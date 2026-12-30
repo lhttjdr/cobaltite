@@ -1,0 +1,26 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. F.
+       ENVIRONMENT DIVISION.
+       INPUT-OUTPUT SECTION.
+       FILE-CONTROL.
+           SELECT S1 ASSIGN TO "sw.dat".
+           SELECT  U1 ASSIGN TO "srtin.dat" .
+           SELECT G1 ASSIGN TO "srtout.dat".
+       DATA DIVISION.
+       FILE SECTION.
+       SD S1. 
+       01 SR. 02 SK PIC X. 02 SV PIC X(4).
+       FD U1 .
+       01 UR PIC X(5).
+       FD G1 .
+       01 GR PIC X(5).
+       WORKING-STORAGE SECTION.
+       01 FS PIC XX VALUE "--".
+       PROCEDURE DIVISION.
+       M SECTION. 
+       N. SORT S1 DESCENDING KEY SK USING U1 OUTPUT PROCEDURE O.
+           DISPLAY "DONE". STOP RUN.
+       O SECTION.
+       P. RETURN S1 AT END DISPLAY "EOF" GO TO Q.
+           DISPLAY SR. GO TO P.
+       Q. RETURN S1 AT END DISPLAY "AGAIN" END-RETURN.

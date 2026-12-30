@@ -1,0 +1,843 @@
+# target/debug/cobaltite of main, 12-30 12:41; run, compiled, Java; programs in ~/.cobaltite/scratch-moved/T1125-design/b
+## iadd0 IBM
+- run
+iadd0.cbl:24:16: a subscript of E is 0, and has to be from 1 to 3
+st 3
+- comp
+iadd0.cbl:24:16: a subscript of E is 0, and has to be from 1 to 3
+st 3
+- java
+AFTER 1 0007
+-- status 0
+## iaddgo IBM
+- run
+iaddgo.cbl:24:17: a subscript of TN is 0, and has to be from 1 to 3
+st 3
+- comp
+iaddgo.cbl:24:17: a subscript of TN is 0, and has to be from 1 to 3
+st 3
+- java
+0006
+AFTER 1 0007
+-- status 0
+## iaddnew IBM
+- run
+8225
+AFTER 2 0007
+st 0
+- comp
+8225
+AFTER 2 0007
+st 0
+- java
+iaddnew.cbl:24:29: TN is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 tells what these b
+-- status 3
+## iaddzero IBM
+- run
+iaddzero.cbl:24:1: a subscript of TN is 0, and has to be from 1 to 3
+st 3
+- comp
+iaddzero.cbl:24:1: a subscript of TN is 0, and has to be from 1 to 3
+st 3
+- java
+iaddzero.cbl:24:1: TN is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 tells what these b
+-- status 3
+## icallno IBM
+- run
+icallno.cbl:24:1: a subscript of E is 0, and has to be from 1 to 3
+st 3
+- comp
+icallno.cbl:24:1: a subscript of E is 0, and has to be from 1 to 3
+st 3
+- java
+icallno.cbl:24:1: UF is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 tells what these by
+-- status 3
+## icomgiv IBM
+- run
+0002
+AFTER 2 0007
+st 0
+- comp
+0002
+AFTER 2 0007
+st 0
+- java
+0002
+AFTER 2 0007
+-- status 0
+## icomnew IBM
+- run
+icomnew.cbl:24:29: a subscript of E is 8224, and has to be from 1 to 3
+st 3
+- comp
+icomnew.cbl:24:29: a subscript of E is 8224, and has to be from 1 to 3
+st 3
+- java
+icomnew.cbl:24:29: TN is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 tells what these b
+-- status 3
+## icomold IBM
+- run
+icomold.cbl:24:29: TN is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 tells what these b
+st 3
+- comp
+icomold.cbl:24:29: TN is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 tells what these b
+st 3
+- java
+AFTER 2 0007
+-- status 0
+## icond IBM
+- run
+AFTER 0 0007
+st 0
+- comp
+AFTER 0 0007
+st 0
+- java
+AFTER 0 0007
+-- status 0
+## idivnew IBM
+- run
+4112
+AFTER 1 0007
+st 0
+- comp
+4112
+AFTER 1 0007
+st 0
+- java
+idivnew.cbl:24:29: TN is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 tells what these b
+-- status 3
+## idivold IBM
+- run
+idivold.cbl:24:29: TN is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 tells what these b
+st 3
+- comp
+idivold.cbl:24:29: TN is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 tells what these b
+st 3
+- java
+0002
+AFTER 1 0007
+-- status 0
+## iinit IBM
+- run
+iinit.cbl:24:1: a subscript of E is 0, and has to be from 1 to 3
+st 3
+- comp
+iinit.cbl:24:1: a subscript of E is 0, and has to be from 1 to 3
+st 3
+- java
+iinit.cbl:24:1: a subscript of E is 0, and has to be from 1 to 3
+-- status 3
+## iinsp IBM
+- run
+iinsp.cbl:24:1: a subscript of E is 0, and has to be from 1 to 3
+st 3
+- comp
+iinsp.cbl:24:1: a subscript of E is 0, and has to be from 1 to 3
+st 3
+- java
+iinsp.cbl:24:1: a subscript of E is 0, and has to be from 1 to 3
+-- status 3
+## imovnew IBM
+- run
+imovnew.cbl:24:29: a subscript of E is 8224, and has to be from 1 to 3
+st 3
+- comp
+imovnew.cbl:24:29: a subscript of E is 8224, and has to be from 1 to 3
+st 3
+- java
+imovnew.cbl:24:29: TN is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 tells what these b
+-- status 3
+## imovold IBM
+- run
+imovold.cbl:24:29: TN is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 tells what these b
+st 3
+- comp
+imovold.cbl:24:29: TN is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 tells what these b
+st 3
+- java
+AFTER 2 0007
+-- status 0
+## imulnew IBM
+- run
+6448
+AFTER 2 0007
+st 0
+- comp
+6448
+AFTER 2 0007
+st 0
+- java
+imulnew.cbl:24:29: TN is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 tells what these b
+-- status 3
+## imulold IBM
+- run
+imulold.cbl:24:29: TN is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 tells what these b
+st 3
+- comp
+imulold.cbl:24:29: TN is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 tells what these b
+st 3
+- java
+0010
+AFTER 2 0007
+-- status 0
+## imv IBM
+- run
+imv.cbl:24:1: a subscript of E is 0, and has to be from 1 to 3
+st 3
+- comp
+imv.cbl:24:1: a subscript of E is 0, and has to be from 1 to 3
+st 3
+- java
+imv.cbl:24:1: a subscript of E is 0, and has to be from 1 to 3
+-- status 3
+## iremgiv IBM
+- run
+0001
+AFTER 2 0007
+st 0
+- comp
+0001
+AFTER 2 0007
+st 0
+- java
+0001
+AFTER 2 0007
+-- status 0
+## iremnew IBM
+- run
+iremnew.cbl:24:29: a subscript of E is 8224, and has to be from 1 to 3
+st 3
+- comp
+iremnew.cbl:24:29: a subscript of E is 8224, and has to be from 1 to 3
+st 3
+- java
+iremnew.cbl:24:29: TN is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 tells what these b
+-- status 3
+## iremold IBM
+- run
+iremold.cbl:24:29: TN is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 tells what these b
+st 3
+- comp
+iremold.cbl:24:29: TN is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 tells what these b
+st 3
+- java
+AFTER 2 0007
+-- status 0
+## irnd IBM
+- run
+0002
+AFTER 0 1540
+st 0
+- comp
+0002
+AFTER 0 1540
+st 0
+- java
+irnd.cbl:24:81: not supported in Java: FUNCTION RANDOM in a subscript, a position or a length
+-- java refuses, status 1
+## isebefore IBM
+- run
+isebefore.cbl:24:1: a subscript of E is 0, and has to be from 1 to 3
+st 3
+- comp
+isebefore.cbl:24:1: a subscript of E is 0, and has to be from 1 to 3
+st 3
+- java
+isebefore.cbl:24:1: a subscript of E is 0, and has to be from 1 to 3
+-- status 3
+## isenone IBM
+- run
+isenone.cbl:24:1: a subscript of E is 0, and has to be from 1 to 3
+st 3
+- comp
+isenone.cbl:24:1: a subscript of E is 0, and has to be from 1 to 3
+st 3
+- java
+isenone.cbl:24:1: division by zero
+-- status 3
+## iseold IBM
+- run
+iseold.cbl:24:1: a subscript of E is 0, and has to be from 1 to 3
+st 3
+- comp
+iseold.cbl:24:1: a subscript of E is 0, and has to be from 1 to 3
+st 3
+- java
+SE
+AFTER 0 0007
+-- status 0
+## iseunk IBM
+- run
+iseunk.cbl:24:1: TN is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 tells what these byt
+st 3
+- comp
+iseunk.cbl:24:1: TN is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 tells what these byt
+st 3
+- java
+iseunk.cbl:24:1: TN is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 tells what these byt
+-- status 3
+## istr IBM
+- run
+istr.cbl:24:1: a subscript of EX is 0, and has to be from 1 to 3
+st 3
+- comp
+istr.cbl:24:1: a subscript of EX is 0, and has to be from 1 to 3
+st 3
+- java
+istr.cbl:24:1: a subscript of EX is 0, and has to be from 1 to 3
+-- status 3
+## istrunk IBM
+- run
+istrunk.cbl:24:1: TN is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 tells what these by
+st 3
+- comp
+istrunk.cbl:24:1: TN is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 tells what these by
+st 3
+- java
+istrunk.cbl:24:1: TN is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 tells what these by
+-- status 3
+## isubnew IBM
+- run
+8223
+AFTER 1 0007
+st 0
+- comp
+8223
+AFTER 1 0007
+st 0
+- java
+isubnew.cbl:24:29: TN is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 tells what these b
+-- status 3
+## isubold IBM
+- run
+isubold.cbl:24:29: TN is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 tells what these b
+st 3
+- comp
+isubold.cbl:24:29: TN is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 tells what these b
+st 3
+- java
+0004
+AFTER 1 0007
+-- status 0
+## iuns IBM
+- run
+iuns.cbl:24:1: a subscript of EX is 0, and has to be from 1 to 3
+st 3
+- comp
+iuns.cbl:24:1: a subscript of EX is 0, and has to be from 1 to 3
+st 3
+- java
+iuns.cbl:24:1: a subscript of EX is 0, and has to be from 1 to 3
+-- status 3
+## madd0 MF
+- run
+madd0.cbl:24:1: a subscript of E is 0, and has to be from 1 to 3
+st 3
+- comp
+madd0.cbl:24:1: a subscript of E is 0, and has to be from 1 to 3
+st 3
+- java
+AFTER 1 0007 211 pqr
+-- status 0
+## maddgiv MF
+- run
+00001
+AFTER 1 0007 111 pqr
+st 0
+- comp
+00001
+AFTER 1 0007 111 pqr
+st 0
+- java
+00001
+AFTER 1 0007 111 pqr
+-- status 0
+## maddgo MF
+- run
+maddgo.cbl:24:17: a subscript of TN is 0, and has to be from 1 to 3
+st 3
+- comp
+maddgo.cbl:24:17: a subscript of TN is 0, and has to be from 1 to 3
+st 3
+- java
+00006
+AFTER 1 0007 111 pqr
+-- status 0
+## maddnew MF
+- run
+00001
+AFTER 2 0007 111 pqr
+st 0
+- comp
+00001
+AFTER 2 0007 111 pqr
+st 0
+- java
+maddnew.cbl:24:29: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, undefined: the contents o
+-- status 3
+## maddse MF
+- run
+AFTER 2 0007 111 pqr
+st 0
+- comp
+AFTER 2 0007 111 pqr
+st 0
+- java
+maddse.cbl:24:29: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, undefined: the contents of
+-- status 3
+## maddzero MF
+- run
+maddzero.cbl:24:1: a subscript of TN is 0, and has to be from 1 to 3
+st 3
+- comp
+maddzero.cbl:24:1: a subscript of TN is 0, and has to be from 1 to 3
+st 3
+- java
+maddzero.cbl:24:1: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, undefined: the contents o
+-- status 3
+## mcallname MF
+- run
+mcallname.cbl:24:1: a subscript of EX is 0, and has to be from 1 to 3
+st 3
+- comp
+mcallname.cbl:24:1: a subscript of EX is 0, and has to be from 1 to 3
+st 3
+- java
+mcallname.cbl:24:1: a subscript of EX is 0, and has to be from 1 to 3
+-- status 3
+## mcallno MF
+- run
+mcallno.cbl:24:1: a subscript of E is 0, and has to be from 1 to 3
+st 3
+- comp
+mcallno.cbl:24:1: a subscript of E is 0, and has to be from 1 to 3
+st 3
+- java
+EXC
+AFTER 0 0007 111 pqr
+-- status 0
+## mcomgiv MF
+- run
+00002
+AFTER 2 0007 111 pqr
+st 0
+- comp
+00002
+AFTER 2 0007 111 pqr
+st 0
+- java
+00002
+AFTER 2 0007 111 pqr
+-- status 0
+## mcomnew MF
+- run
+mcomnew.cbl:24:29: a subscript of E is 0, and has to be from 1 to 3
+st 3
+- comp
+mcomnew.cbl:24:29: a subscript of E is 0, and has to be from 1 to 3
+st 3
+- java
+mcomnew.cbl:24:29: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, undefined: the contents o
+-- status 3
+## mcomold MF
+- run
+mcomold.cbl:24:29: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, undefined: the contents o
+st 3
+- comp
+mcomold.cbl:24:29: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, undefined: the contents o
+st 3
+- java
+AFTER 2 0007 112 pqr
+-- status 0
+## mcond MF
+- run
+AFTER 0 0007 111 pqr
+st 0
+- comp
+AFTER 0 0007 111 pqr
+st 0
+- java
+AFTER 0 0007 111 pqr
+-- status 0
+## mcondx MF
+- run
+mcondx.cbl:24:1: a subscript of E is 0, and has to be from 1 to 3
+st 3
+- comp
+mcondx.cbl:24:1: a subscript of E is 0, and has to be from 1 to 3
+st 3
+- java
+mcondx.cbl:24:1: a subscript of E is 0, and has to be from 1 to 3
+-- status 3
+## mdisp MF
+- run
+mdisp.cbl:24:1: a subscript of E is 0, and has to be from 1 to 3
+st 3
+- comp
+mdisp.cbl:24:1: a subscript of E is 0, and has to be from 1 to 3
+st 3
+- java
+mdisp.cbl:24:1: a subscript of E is 0, and has to be from 1 to 3
+-- status 3
+## mdivnew MF
+- run
+00000
+AFTER 1 0007 111 pqr
+st 0
+- comp
+00000
+AFTER 1 0007 111 pqr
+st 0
+- java
+mdivnew.cbl:24:29: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, undefined: the contents o
+-- status 3
+## mdivold MF
+- run
+mdivold.cbl:24:29: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, undefined: the contents o
+st 3
+- comp
+mdivold.cbl:24:29: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, undefined: the contents o
+st 3
+- java
+00002
+AFTER 1 0007 111 pqr
+-- status 0
+## minit MF
+- run
+minit.cbl:24:1: a subscript of E is 0, and has to be from 1 to 3
+st 3
+- comp
+minit.cbl:24:1: a subscript of E is 0, and has to be from 1 to 3
+st 3
+- java
+minit.cbl:24:1: a subscript of E is 0, and has to be from 1 to 3
+-- status 3
+## minsp MF
+- run
+minsp.cbl:24:1: a subscript of E is 0, and has to be from 1 to 3
+st 3
+- comp
+minsp.cbl:24:1: a subscript of E is 0, and has to be from 1 to 3
+st 3
+- java
+minsp.cbl:24:1: a subscript of E is 0, and has to be from 1 to 3
+-- status 3
+## mmov0 MF
+- run
+AFTER 1 0007 111 pqr
+st 0
+- comp
+AFTER 1 0007 111 pqr
+st 0
+- java
+AFTER 1 0007 111 pqr
+-- status 0
+## mmovnew MF
+- run
+mmovnew.cbl:24:29: a subscript of E is 0, and has to be from 1 to 3
+st 3
+- comp
+mmovnew.cbl:24:29: a subscript of E is 0, and has to be from 1 to 3
+st 3
+- java
+mmovnew.cbl:24:29: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, undefined: the contents o
+-- status 3
+## mmovold MF
+- run
+mmovold.cbl:24:29: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, undefined: the contents o
+st 3
+- comp
+mmovold.cbl:24:29: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, undefined: the contents o
+st 3
+- java
+AFTER 2 0007 112 pqr
+-- status 0
+## mmulnew MF
+- run
+00000
+AFTER 2 0007 111 pqr
+st 0
+- comp
+00000
+AFTER 2 0007 111 pqr
+st 0
+- java
+mmulnew.cbl:24:29: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, undefined: the contents o
+-- status 3
+## mmulold MF
+- run
+mmulold.cbl:24:29: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, undefined: the contents o
+st 3
+- comp
+mmulold.cbl:24:29: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, undefined: the contents o
+st 3
+- java
+00010
+AFTER 2 0007 111 pqr
+-- status 0
+## mmv MF
+- run
+mmv.cbl:24:1: a subscript of E is 0, and has to be from 1 to 3
+st 3
+- comp
+mmv.cbl:24:1: a subscript of E is 0, and has to be from 1 to 3
+st 3
+- java
+mmv.cbl:24:1: a subscript of E is 0, and has to be from 1 to 3
+-- status 3
+## mremgiv MF
+- run
+00001
+AFTER 2 0007 111 pqr
+st 0
+- comp
+00001
+AFTER 2 0007 111 pqr
+st 0
+- java
+00001
+AFTER 2 0007 111 pqr
+-- status 0
+## mremnew MF
+- run
+mremnew.cbl:24:29: a subscript of E is 0, and has to be from 1 to 3
+st 3
+- comp
+mremnew.cbl:24:29: a subscript of E is 0, and has to be from 1 to 3
+st 3
+- java
+mremnew.cbl:24:29: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, undefined: the contents o
+-- status 3
+## mremold MF
+- run
+mremold.cbl:24:29: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, undefined: the contents o
+st 3
+- comp
+mremold.cbl:24:29: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, undefined: the contents o
+st 3
+- java
+AFTER 2 0007 111 pqr
+-- status 0
+## mseaddr MF
+- run
+mseaddr.cbl:24:1: Q is used, but it has no address
+st 3
+- comp
+mseaddr.cbl:24:1: Q is used, but it has no address
+st 3
+- java
+SE
+AFTER 0 0007 111 pqr
+-- status 0
+## msebefore MF
+- run
+msebefore.cbl:24:1: a subscript of E is 0, and has to be from 1 to 3
+st 3
+- comp
+msebefore.cbl:24:1: a subscript of E is 0, and has to be from 1 to 3
+st 3
+- java
+SE
+AFTER 0 0007 111 pqr
+-- status 0
+## msecount MF
+- run
+msecount.cbl:24:1: the number of occurrences in V is 9, and has to be from 0 to 3
+st 3
+- comp
+msecount.cbl:24:1: the number of occurrences in V is 9, and has to be from 0 to 3
+st 3
+- java
+msecount.cbl:24:1: not supported in Java: a division in fixed point with a FUNCTION in floating point and ON SIZE ERROR
+-- java refuses, status 1
+## msedigit MF
+- run
+msedigit.cbl:24:1: X does not have a valid number in it, but X"7A" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)
+st 3
+- comp
+msedigit.cbl:24:1: X does not have a valid number in it, but X"7A" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)
+st 3
+- java
+SE
+AFTER 0 0007 111 pqr
+-- status 0
+## msediv MF
+- run
+msediv.cbl:24:1: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, undefined: the contents of 
+st 3
+- comp
+msediv.cbl:24:1: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, undefined: the contents of 
+st 3
+- java
+SE
+AFTER 0 0007 111 pqr
+-- status 0
+## mselarge MF
+- run
+mselarge.cbl:24:1: a subscript of E is 4, and has to be from 1 to 3
+st 3
+- comp
+mselarge.cbl:24:1: a subscript of E is 4, and has to be from 1 to 3
+st 3
+- java
+SE
+AFTER 0 0007 111 pqr
+-- status 0
+## msenone MF
+- run
+msenone.cbl:24:1: a subscript of E is 0, and has to be from 1 to 3
+st 3
+- comp
+msenone.cbl:24:1: a subscript of E is 0, and has to be from 1 to 3
+st 3
+- java
+msenone.cbl:24:1: not supported: division by zero without ON SIZE ERROR, whose result is undefined with this CHECKDIV or NOCHECKDIV of Micro Focus (Z6vC1BSsRIsd7rmAXRBZ4A, HRCDRHCDIR1U)
+-- status 3
+## mseold MF
+- run
+mseold.cbl:24:1: a subscript of E is 0, and has to be from 1 to 3
+st 3
+- comp
+mseold.cbl:24:1: a subscript of E is 0, and has to be from 1 to 3
+st 3
+- java
+SE
+AFTER 0 0007 111 pqr
+-- status 0
+## msepart MF
+- run
+msepart.cbl:24:1: W(0:1) is not within its 8 characters
+st 3
+- comp
+msepart.cbl:24:1: W(0:1) is not within its 8 characters
+st 3
+- java
+msepart.cbl:24:1: not supported in Java: a division in fixed point with a FUNCTION in floating point and ON SIZE ERROR
+-- java refuses, status 1
+## msetup MF
+- run
+00006
+AFTER 1 0007 111 pqr
+st 0
+- comp
+00006
+AFTER 1 0007 111 pqr
+st 0
+- java
+00006
+AFTER 1 0007 111 pqr
+-- status 0
+## mseunk MF
+- run
+mseunk.cbl:24:1: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, undefined: the contents of 
+st 3
+- comp
+mseunk.cbl:24:1: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, undefined: the contents of 
+st 3
+- java
+mseunk.cbl:24:1: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, undefined: the contents of 
+-- status 3
+## mstrdel MF
+- run
+mstrdel.cbl:24:1: a subscript of E is 0, and has to be from 1 to 3
+st 3
+- comp
+mstrdel.cbl:24:1: a subscript of E is 0, and has to be from 1 to 3
+st 3
+- java
+mstrdel.cbl:24:1: a subscript of E is 0, and has to be from 1 to 3
+-- status 3
+## mstr MF
+- run
+AFTER 0 0007 111 pqr
+st 0
+- comp
+AFTER 0 0007 111 pqr
+st 0
+- java
+mstr.cbl:24:1: a subscript of EX is 0, and has to be from 1 to 3
+-- status 3
+## mstrnum MF
+- run
+mstrnum.cbl:24:1: a subscript of E is 0, and has to be from 1 to 3
+st 3
+- comp
+mstrnum.cbl:24:1: a subscript of E is 0, and has to be from 1 to 3
+st 3
+- java
+mstrnum.cbl:24:1: a subscript of E is 0, and has to be from 1 to 3
+-- status 3
+## mstrunk MF
+- run
+mstrunk.cbl:24:1: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, undefined: the contents of
+st 3
+- comp
+mstrunk.cbl:24:1: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, undefined: the contents of
+st 3
+- java
+mstrunk.cbl:24:1: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, undefined: the contents of
+-- status 3
+## msubnew MF
+- run
+65535
+AFTER 1 0007 111 pqr
+st 0
+- comp
+65535
+AFTER 1 0007 111 pqr
+st 0
+- java
+msubnew.cbl:24:29: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, undefined: the contents o
+-- status 3
+## msubold MF
+- run
+msubold.cbl:24:29: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, undefined: the contents o
+st 3
+- comp
+msubold.cbl:24:29: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, undefined: the contents o
+st 3
+- java
+00004
+AFTER 1 0007 111 pqr
+-- status 0
+## mtwodim MF
+- run
+mtwodim.cbl:24:17: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, undefined: the contents o
+st 3
+- comp
+mtwodim.cbl:24:17: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, undefined: the contents o
+st 3
+- java
+mtwodim.cbl:24:17: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, undefined: the contents o
+-- status 3
+## mtwo MF
+- run
+mtwo.cbl:24:1: a subscript of E is 0, and has to be from 1 to 3
+st 3
+- comp
+mtwo.cbl:24:1: a subscript of E is 0, and has to be from 1 to 3
+st 3
+- java
+'z' is not a number (error 163, COBRT163: the characters of a numeric item do not agree with its picture)
+-- status 3
+## mtwomiss MF
+- run
+mtwomiss.cbl:24:1: a subscript of E is 0, and has to be from 1 to 3
+st 3
+- comp
+mtwomiss.cbl:24:1: a subscript of E is 0, and has to be from 1 to 3
+st 3
+- java
+mtwomiss.cbl:24:1: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, undefined: the contents o
+-- status 3
+## muns MF
+- run
+AFTER 0 0007 111 pqr
+st 0
+- comp
+AFTER 0 0007 111 pqr
+st 0
+- java
+muns.cbl:24:1: a subscript of EX is 0, and has to be from 1 to 3
+-- status 3

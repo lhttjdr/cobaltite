@@ -20,3 +20,7 @@ Verdict PASS or RETURN, never "go with changes". Give all findings in the first 
 Read `selfcheck/T####-design.tsv` first and take samples: run two of its searches and look for what they miss. A line that is not true is a return by itself. Name in each point its cause (a kind of the self-check), so that the author looks for all of that kind, and give ALL points of the work in the first round: go through every kind before you write.
 
 Before a design or code of a task begins you may be asked for its review points: `.claude/ledger/selfcheck/T####-points.md`. 8 to 15 lines `P1 …`: each a concrete question about THIS task that decides whether it is right (the statement, the item, the file or function by name; the program for which it would be wrong), taken from its study or design, `cases.md` and the returns of the same area in `returns.tsv`. No general advice. In the review you judge first by these points; a point you find later that you could have named before is entered in the file and in `cases.md`.
+
+## The table of combinations
+
+- Begin with `selfcheck/T####-matrix.tsv`: is a dimension missing (what, where to, size or state, dialect, level, version, way)? Then go through ALL its cells in the first round and name every wrong or empty one; a point found in a later round that was there before is marked "missed before".

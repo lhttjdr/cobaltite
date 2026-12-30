@@ -1,0 +1,18 @@
+---
+id: T1217
+title: "Micro Focus: a plain record sequential file with mixed WRITEs gets x"0A" before a record written without ADVANCING"
+short: "Micro Focus：顺序文件混用 WRITE 时多写一个换行字节"
+state: running
+priority: high
+size: S
+estimate_h: 2
+depends: []
+claims: []
+progress: 0
+batch: 303
+updated: 2026-12-30 13:47
+---
+
+## Brief
+
+studies/points-web/files-screens.md, item 5 (UFI052): the page has that only for PRINTER, a published run has none. Wrong bytes in files today, without a word and without a point. Table: ORGANIZATION, ASSIGN (PRINTER, disk), ADVANCING BEFORE/AFTER/0/PAGE, mixed order, ADV directive, run, compiled, Java. Beside it UFI042 (LINE SEQUENTIAL, AFTER 1 and AFTER 0; the COBOL for UNIX 5.0 page wins for that version).

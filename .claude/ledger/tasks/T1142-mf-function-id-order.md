@@ -11,7 +11,7 @@ worktree: ../koopa-rs-t1142-functions
 branch: t1142-functions
 depends: [T0966]
 claims: []
-progress: 0
+progress: 40
 batch: 302
 ---
 
@@ -22,10 +22,11 @@ Slice 2 (41 rows) of design/mf-user-functions.md, whose design passes with T0966
 ## Log
 
 - 2026-12-30 13:04 task-investigator: study written, studies/T1142.md; points of slice 1, selfcheck/T1142-points.md. No code.
+- 2026-12-30 13:59 internal-designer: design handed in, 062280cef in t1142-functions: slice 1b of design/mf-user-functions.md, 31 rows (MUF-078, 103, 104, 330 to 357). docs tests 11/11. New beside the study: a unit with RECURSIVE or LOCAL-STORAGE changes its own items when it is called again (rule 4, MUF-356); the question "given away" has its answer already, Program::gives_away. Affected: none; the text of UCA081 gets the way out. T1127: MUF-357 and SHS-069 expect URR061.
 
 ## Time
 
-- 2026-12-30 13:16 → (open) internal-designer
+- 2026-12-30 13:16 → 13:59 internal-designer (43 min, T1143 included)
 
 ## Result
 

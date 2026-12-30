@@ -7,11 +7,11 @@ priority: high
 size: S
 estimate_h: 2.5
 owner: runtime-engineer
-worktree:
-branch:
+worktree: /home/demo/Workspaces/koopa-rs-t1141-dli-bytes
+branch: t1141-dli-bytes
 depends: [T1009]
 claims: []
-progress: 0
+progress: 25
 batch: 302
 ---
 
@@ -22,6 +22,12 @@ By reading (T1009): MQPUT, MQGET, DL/I and OpenTP1 need their arguments known wh
 Change with it the rows LKP-153 and DFL-834 of T1017: MQGET with a length within the item no longer gives the buffer away.
 
 ## Log
+
+- 2026-12-30 14:02 runtime-engineer: code begun; main merged into the branch.
+
+- 2026-12-30 13:57 internal-designer: design corrected after review 1, commit 0398a602c: DLI-001 to 119 and 180 to 193 (82 defect, 51 no-test), log design-today-6.log.
+
+- 2026-12-30 13:45 internal-designer: design of slice A, commit 7378135ac: design/dli.md, "The bytes which a CALL uses", design/cases/dli.tsv DLI-001 to 114 (69 defect today, 45 hold), selfcheck/T1141-design.tsv, logs selfcheck/T1141-logs/design-today-*.log. The engineer sets the rows to ok or refused and names `dli_cases`.
 
 - 2026-12-30 13:18 feasibility-checker: study PASSED for slice A (DL/I) with four corrections for the design; points P1 to P14 in selfcheck/T1141-points.md.
 
@@ -34,13 +40,20 @@ Change with it the rows LKP-153 and DFL-834 of T1017: MQGET with a length within
 
 - 2026-12-30 12:48 → 13:01 task-investigator (study of T0614 and T1141 together, 13 min)
 - 2026-12-30 13:08 → 13:15 task-investigator (correction of the study, 7 min)
+- 2026-12-30 13:19 → 13:45 internal-designer (design of slice A, 26 min)
+- 2026-12-30 13:52 → 13:57 internal-designer (correction after review 1)
+- 2026-12-30 14:02 → (open) runtime-engineer (code of slice A)
 
 ## Result
 
 ## Notes for others
+
+- T1182: T1141 is coded first. design/dli.md is one page with a section each: take this one from main and add yours. DLI-045 (ISRT without SSA) then gives AH; REPL again after REPL asks for its area (your row).
+- Found by the design, not in this slice: `DLET` with a changed key gives no `DA` (MC6 1027); `CALL 'CBLTDLI' USING` with `ROLL` alone is refused though it is the format (IMS13 68); `OMITTED` for MODNAME gives `MOD()`; GU and GN of the I/O PCB without an area are refused after the commit (T1206); a file record passed to DL/I is refused before the run where a program sets the address of a LINKAGE item (`undefined::refused_calls`), though DL/I keeps no address.
 
 ## Cut and decisions (PM, 2026-12-30)
 
 This task: slices 1 (MQI) and 2 (DL/I) of studies/T1141.md. OpenTP1 is T1179, lint and graph T1180. Bytes behind the message of MQGET stay unknown (8.2 a).
 - 2026-12-30 13:15 pm: study returned (section Feasibility, 6 points). Slice 2 (DL/I) first.
 - 2026-12-30 pm: this task is slice A (DL/I) only, before slice 2 of T1182. MQI: T1207. Decisions: 1 and 2 as recommended; 3 is T1206.
+- 2026-12-30 pm: design passed (0398a602c); coded now, P17 and P18 of the points bind the code.

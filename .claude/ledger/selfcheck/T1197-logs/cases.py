@@ -42,30 +42,35 @@ F={
 'M75':('01 X pic x(10) value "vwxyzvwxyz".','','accept X at 0176',['X']),
 'Sreq':(ab,scr('required','required'),'display S accept S',['A','B']),
 'Link':('01 X pic x(5).','','call "u" using X',['X']),
+'SM':('01 A pic x(170).\n01 B pic x(5).','01 S.\n 02 line 1 column 1 pic x(170) to A.\n 02 line 5 column 1 pic x(5) to B.','display S accept S',['A1!A(1:5)','A80!A(80:1)','A81!A(81:5)','A101!A(101:5)','B']),
+'SMx':('01 A pic x(170).\n01 B pic x(5).','01 S.\n 02 line 1 column 1 pic x(170) using A.\n 02 line 5 column 1 pic x(5) to B.','move all "x" to A(1:100) display S accept S',['A1!A(1:5)','A80!A(80:1)','A81!A(81:5)','A101!A(101:5)','B']),
+'SM1':('01 A pic x(170).','01 S.\n 02 line 1 column 1 pic x(170) to A.','display S accept S',['A1!A(1:5)','A81!A(81:5)']),
+'Sc1':('01 A pic x(5).','01 S.\n 02 line 1 column 1 pic x(5) to A.','display S accept S',['A']),'Sc2':(ab,scr(),'display S accept S',['A','B']),
+'Su':('01 A pic x(10) value "Tokyo".','01 S.\n 02 line 1 column 1 pic x(10) using A.','display S accept S',['A']),
 'Sord':(ab,'01 S.\n 02 line 3 column 1 pic x(5) to A.\n 02 line 1 column 1 pic x(5) to B.','display S accept S',['A','B']),
 }
 def program(fr,exp):
     ws,ss,st,items=F[fr]; cur=';C=' in exp
     src='identification division.\nprogram-id. t.\n'
     if cur: src+='environment division.\nconfiguration section.\nspecial-names.\n    cursor is C.\n'
-    src+='data division.\nworking-storage section.\n'+ws+'\n'+('01 C pic 9(4) value 0101.\n' if cur else '')
+    src+='data division.\nworking-storage section.\n'+ws+'\n'+(f'01 C pic 9(4) value {"0104" if fr in ("Sc1","Sc2") else "0101"}.\n' if cur else '')
     shown=[]
     for i in items:
-        if ':' in i: shown.append(('X','Y'))
+        if ':' in i and '!' not in i: shown.append(('X','Y'))
         elif i=='M': shown+=[('X1','X(1:5)'),('X80','X(80:1)'),('X81','X(81:5)'),('X161','X(161:5)'),('X170','X(170:1)')]
         elif '!' in i: shown.append(tuple(i.split('!')))
         else: shown.append((i,i))
     if cur: shown.append(('C','C'))
     if ss: src+='screen section.\n'+ss+'\n'
     src+='procedure division.\n    '+st+'\n'
-    for k,(n,x) in enumerate(shown): src+=f'    display "{n}=[" at {1001+100*k} {x} "]"\n'
+    for k,(n,x) in enumerate(shown): src+=f'    display "{n}=[" at {1201+100*k} {x} "]"\n'
     src+='    stop run.\n'
     if fr=='Xms': src='$SET MS\n'+src
     if fr=='Link': src+='end program t.\nidentification division.\nprogram-id. u.\ndata division.\nlinkage section.\n01 L pic x(5).\nprocedure division using L.\n    accept L at 0101\n    goback.\nend program u.\n'
     return src,shown
 if __name__=='__main__':
     out=[]; 
-    for l in open(S+'/'+(sys.argv[1] if len(sys.argv)>1 else 'cases.txt')):
+    for l in open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'cases.txt')):
         if l[0]=='#' or not l.strip(): continue
         fr,num,keys,exp,sit,tag=l.rstrip('\n').split('|')
         src,shown=program(fr,exp); f=f'{S}/p/r{int(num):03}.cbl'; open(f,'w').write(src)
@@ -74,7 +79,7 @@ if __name__=='__main__':
         t=o.stdout+o.stderr; got=dict((a,b.rstrip()) for a,b in re.findall(r'^\s*(\w+)=\[(.*?)\s*\]?$',t.split('--- screen at the end')[-1],re.M)) if 'screen at the end' in t else {}
         if exp.startswith('POINT'): ok=None
         else:
-            want=dict(x.split('=',1) for x in exp.split(';')); ok=bool(got) and all(got.get(k,'?').rstrip()==v.rstrip() for k,v in want.items())
+            want=dict(x.split('=',1) for x in exp.split(';')); ok=bool(got) and all(got.get(k,'?').rstrip()==v.rstrip() for k,v in want.items() if k!='W')
         now=';'.join(f'{k}={v}' for k,v in got.items()) or 'STOPS: '+re.sub(r'\s+',' ',t)[-170:]
         out.append(dict(frame=fr,num=int(num),keys=keys,exp=exp,sit=sit,tag=tag,ok=ok,now=now))
         print(f'{int(num):03} {fr:6} {"point" if ok is None else "RIGHT" if ok else "WRONG"} {keys:36} want {exp} | now {now}')

@@ -1,0 +1,17 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. F.
+       ENVIRONMENT DIVISION.
+       INPUT-OUTPUT SECTION.
+       FILE-CONTROL.
+           SELECT F1 ASSIGN TO "adv.dat".
+       DATA DIVISION.
+       FILE SECTION.
+       FD F1 .
+       01 R1 PIC X(5).
+       PROCEDURE DIVISION.
+       MAIN-P.
+           OPEN OUTPUT F1. MOVE "AAAAA" TO R1.
+           WRITE R1 AFTER ADVANCING 3. WRITE R1 AFTER PAGE.
+           WRITE R1 BEFORE 3. WRITE R1.
+           CLOSE F1.
+           STOP RUN.

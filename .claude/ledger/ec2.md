@@ -826,3 +826,5 @@ stale: check with `pgrep` before trusting them.
 - 2026-12-30 12:05 pm: batch 300 pushed (24f07a29e), day 24.4 USD, one machine left.
 - 2026-12-30 13:12 pm: second machine i-052f33a4405c40331 (load 53, six runs waiting; the first ends 13:54); 25.3 USD.
 - 2026-12-30 13:29 pm: third machine as successor of i-00bc7fc535ae9c7a5, which is drained; 25.7 USD, keep 1.2 for the full test of 301.
+- 2026-12-30 13:41 pm: i-052f33a4405c40331 drained: two runs on two machines; 26.1 USD.
+- 2026-12-30 13:53 pm: second machine for about an hour (11 runs waiting, batch 301 among them); 26.3 USD.

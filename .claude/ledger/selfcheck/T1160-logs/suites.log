@@ -1,4 +1,5 @@
-# run2: product code of the commit; after it only one option in a_routine_in_the_documents changed. The two red binaries are in run2-before-correction-red.log
+# table rows of return 1 and the library suites of ce2758876
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 31 filtered out; finished in 13.15s
      Running tests/check_for.rs (/home/ubuntu/t/debug/build/cobaltite-cli/84316acb6d674bcc/out/check_for-84316acb6d674bcc)
 test result: ok. 35 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.17s
      Running tests/guide_program_names.rs (/home/ubuntu/t/debug/build/cobaltite-cli/fe1a0a98e7d288b9/out/guide_program_names-fe1a0a98e7d288b9)

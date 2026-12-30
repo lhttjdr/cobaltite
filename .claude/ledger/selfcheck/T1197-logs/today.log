@@ -5,7 +5,7 @@
 005 E      WRONG 12{Tab}9                             want X= 12.09;C=0106 | now X=129.00;C=0105
 006 S      RIGHT {Tab}{Tab}Z                          want A=;B=Z;C=0202 | now A=;B=Z;C=0202
 007 Sn     RIGHT a{Tab}b{Tab}                         want A=a;B=b | now A=a;B=b
-008 Sn     point a{Tab}b{Tab}Z                        want POINT USC053 | now A=a;B=bZ
+008 Sn     RIGHT a{Tab}b{Tab}Z                        want A=a;B=bZ;W=USC053 | now A=a;B=bZ
 009 Sauto  RIGHT a{Tab}b{Tab}                         want A=a;B=b | now A=a;B=b
 010 Treq   RIGHT {Tab}x                               want A=x;B=;C=0102 | now A=x;B=;C=0102
 011 T      WRONG abc{Tab}de{BackTab}Z                 want A=abc;B=Ze;C=0202 | now A=Zbc;B=de;C=0102
@@ -25,7 +25,7 @@
 025 E      WRONG 12.3{Left}{Left}9                    want X= 19.30;C=0104 | now X= 19.30;C=0105
 026 S      WRONG {Tab}{Left}Z                         want A=Z;B=;C=0102 | now A=    Z;B=;C=0105
 027 S      RIGHT abcde{Tab}{Left}Z                    want A=abcdZ;B=;C=0105 | now A=abcdZ;B=;C=0105
-028 Sn     point ab{Tab}{Left}Z                       want POINT USC053 | now A=ab  Z;B=
+028 Sn     WRONG ab{Tab}{Left}Z                       want A=abZ;B=;W=USC053 | now A=ab  Z;B=
 029 X      RIGHT ab{Right}c                           want X=ab c;C=0105 | now X=ab c;C=0105
 030 T      RIGHT ab{End}{Right}Z                      want A=ab;B=Z;C=0202 | now A=ab;B=Z;C=0202
 031 T      RIGHT {Tab}{End}{Right}Z                   want A=;B=    Z;C=0205 | now A=;B=    Z;C=0205
@@ -33,7 +33,7 @@
 033 S      WRONG {Right}c                             want A=;B=c;C=0202 | now A= c;B=;C=0103
 034 S      WRONG {Tab}ab{Right}c                      want A=;B=abc;C=0204 | now A=;B=ab c;C=0205
 035 S      RIGHT abc{Left}{Left}{Right}d              want A=abd;B=;C=0104 | now A=abd;B=;C=0104
-036 Sn     point abc{Left}{Right}d                    want POINT USC053 | now A=abcd;B=
+036 Sn     RIGHT abc{Left}{Right}d                    want A=abcd;B=;W=USC053 | now A=abcd;B=
 037 Xp     WRONG ab{Right}c                           want X=abc;C=0104 | now X=ab c;C=0105
 038 Tp     WRONG ab{Right}c                           want A=ab;B=c;C=0202 | now A=ab c;B=;C=0105
 039 Xps    RIGHT ab{Right}c                           want X=ab c;C=0105 | now X=ab c;C=0105
@@ -56,7 +56,7 @@
 056 Tes    WRONG abcdef{Down}9                        want A=abcdef;B= 12.39- | now A=abcdef;B= 92.34-
 057 S      RIGHT abc{Down}xy                          want A=abc;B=xy;C=0203 | now A=abc;B=xy;C=0203
 058 Sv     WRONG ab{Down}Z                            want A=ab;B=pqZs | now A=ab;B=Zqrs
-059 Svn    point abcd{Down}Z                          want POINT USC053 | now A=abcd;B=Zq
+059 Svn    WRONG abcd{Down}Z                          want A=abcd;B=pqZ;W=USC053 | now A=abcd;B=Zq
 060 Treq   RIGHT {Down}x                              want A=x;B=;C=0102 | now A=x;B=;C=0102
 061 T      WRONG abc{Tab}de{Home}Z                    want A=Zbc;B=de;C=0102 | now A=abc;B=Ze;C=0202
 062 T      WRONG abc{Tab}de{Home}{Home}Z              want A=Zbc;B=de;C=0102 | now A=abc;B=Ze;C=0202
@@ -77,13 +77,13 @@
 077 M      WRONG ab{End}{End}{End}Z                   want X1=Zb;X170= | now X1=ab;X80=;X81=;X161=;X170=Z
 078 S      WRONG {End}Z                               want A=;B=Z;C=0202 | now A=    Z;B=;C=0105
 079 S      WRONG abcde{End}Z                          want A=abcde;B=Z;C=0202 | now A=abcdZ;B=;C=0105
-080 Sn     point ab{End}Z                             want POINT USC053 | now A=ab  Z;B=
+080 Sn     WRONG ab{End}Z                             want A=abZ;B=;W=USC053 | now A=ab  Z;B=
 081 Xv     RIGHT abc{Undo}                            want X=vwxyz | now X=vwxyz
 082 T      WRONG abc{Tab}{BackTab}Z{Undo}             want A=abc;B= | now A=;B=
 083 T      WRONG abcde{BackTab}Z{Undo}                want A=abcde;B= | now A=;B=
 084 Xv     RIGHT {Undo}Z                              want X=Zwxyz;C=0102 | now X=Zwxyz;C=0102
 085 Xv     RIGHT abc{Undo}{Home}Z                     want X=Zwxyz;C=0102 | now X=Zwxyz;C=0102
-086 Xvn    point abc{Undo}Z                           want POINT USC054 | now X=Zwxyz
+086 Xvn    RIGHT abc{Undo}Z                           want X=Zwxyz;W=USC054 | now X=Zwxyz
 087 M      WRONG abc{Down}Z{Undo}                     want X1=abc;X81= | now X1=;X80=;X81=;X161=;X170=
 088 N      RIGHT 12{Undo}                             want X=00000 | now X=00000
 089 X      RIGHT abc{Left}{Left}{ClearToEnd}          want X=a;C=0102 | now X=a;C=0102
@@ -102,7 +102,7 @@
 102 Tn     RIGHT {Insert}1{Tab}Z                      want A=1000;B=Zpq | now A=1000;B=Zpq
 103 Tq     RIGHT a{Tab}{Backspace}Z                   want A=a;B=Zq | now A=a;B=Zq
 104 X      RIGHT ab{F3}{Esc}{PgUp}{PgDn}c             want X=abc;C=0104 | now X=abc;C=0104
-105 Sn3    point {End}Z                               want POINT USC053 | now A=    Z;B=;D=
+105 Sn3    WRONG {End}Z                               want A=;B=;D=Z | now A=    Z;B=;D=
 107 Sone   WRONG {End}Z                               want A=Z | now A=    Z
 108 Sone   RIGHT {Down}x                              want A=x | now A=x
 109 Xms    WRONG ab{Right}c                           want X=abc | now X=ab c
@@ -124,16 +124,32 @@
 126 Xv     RIGHT ab{ClearToEnd}{Undo}                 want X=vwxyz | now X=vwxyz
 127 Xv     RIGHT ab{ClearField}{Undo}                 want X=vwxyz | now X=vwxyz
 128 Sreq   RIGHT {Tab}x                               want A=x;B= | now A=x;B=
-129 S      WRONG ab{End}{BackTab}Z                    want A=Zb;B=;C=0102 | now A=ab  Z;B=;C=0105
+129 S      WRONG ab{End}{BackTab}Z                    want A=Zb;B=;C=0102;W=USC053 | now A=ab  Z;B=;C=0105
 130 Sn     RIGHT ab{End}                              want A=ab;B= | now A=ab;B=
 131 Sn     RIGHT abcd{Left}{Down}                     want A=abcd;B= | now A=abcd;B=
-132 Tp     RIGHT ab{End}{Right}Z                      want A=ab;B=Z;C=0202 | now A=ab;B=Z;C=0202
+132 Tp     RIGHT ab{End}{Right}Z                      want A=ab;B=Z;C=0202;W=USC053 | now A=ab;B=Z;C=0202
 133 X      WRONG abcde{Left}Z                         want X=abcZe;C=0105 | now X=abcdZ;C=0105
 134 N      WRONG 12345{Left}9                         want X=12395;C=0105 | now X=12349;C=0105
 135 E      WRONG 123.45{Left}9                        want X=123.95;C=0106 | now X=123.49;C=0106
 136 X      WRONG abcde{ClearToEnd}                    want X=abcd;C=0105 | now X=abcde;C=0105
 137 N      WRONG 12345{ClearToEnd}                    want X=12340;C=0105 | now X=12345;C=0105
 138 X      RIGHT abcde{Backspace}Z                    want X=abcdZ;C=0105 | now X=abcdZ;C=0105
-139 Z      point 12{Left}9                            want POINT none | now X= 19
-140 S      point ab{Left}{End}Z                       want POINT USC053 | now A=ab  Z;B=
-58 right 71 wrong 9 points
+139 Z      RIGHT 12{Left}9                            want X= 19 | now X= 19
+140 S      WRONG ab{Left}{End}Z                       want A=abZ;B=;W=USC053 | now A=ab  Z;B=
+170 Z      WRONG 123{Left}9                           want X=193 | now X=129
+171 SM     WRONG abc{End}Z                            want A1=abcZ;B=;W=USC053 | now A1=abc;A80=;A81=;A101=;B=
+172 S      WRONG ab{End}{End}Z                        want A=abZ;B=;W=USC053 | now A=ab  Z;B=
+173 SM     RIGHT abc{Down}Z                           want A1=abc;B=Z;W=USC053 | now A1=abc;A80=;A81=;A101=;B=Z
+174 SMx    WRONG {Down}Z                              want A81=Zxxxx | now A1=xxxxx;A80=x;A81=xxxxx;A101=;B=Z
+175 SMx    WRONG {End}{End}Z                          want A81=xxxxx;A101=Z;W=USC053 | now A1=xxxxx;A80=x;A81=xxxxx;A101=;B=
+176 SMx    WRONG {End}{Down}Z                         want A80=Z;A101=;B=;W=USC053 | now A1=xxxxx;A80=x;A81=xxxxx;A101=;B=Z
+177 SMx    RIGHT {Down}Z{Undo}                        want A81=xxxxx | now A1=xxxxx;A80=x;A81=xxxxx;A101=;B=
+178 S      RIGHT ab {Left}{Right}c                    want A=ab c;B=;W=USC053 | now A=ab c;B=
+179 S      RIGHT ab {Backspace}{Left}{Right}c         want A=abc;B=;W=USC053 | now A=abc;B=
+180 Su     RIGHT {Right}{Right}{Right}{Right}{Right}-to want A=Tokyo-to;W=USC053 | now A=Tokyo-to
+187 T      WRONG abc{Tab}{Left}{Left}Z{Undo}Y         want A=abc Y;B=;W=USC054 | now A=Y;B=
+188 S      RIGHT ab{Right}{Left}c                     want A=abc;B=;W=USC053 | now A=abc;B=
+189 SM1    RIGHT abc{Down}Z                           want A1=abcZ | now A1=abcZ;A81=
+196 Sc1    WRONG {Tab}Z                               want A=Z;C=0102 | now A=   Z;C=0105
+197 Sc2    WRONG {Right}Z                             want A=;B=Z;C=0202 | now A=    Z;B=;C=0105
+69 right 85 wrong 0 points

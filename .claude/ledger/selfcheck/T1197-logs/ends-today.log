@@ -48,3 +48,8 @@ console.cbl:14:1: not supported in Java: display S
 console.cbl:14:11: not supported in Java: ACCEPT on the screen
 java 1
 p/af3.cbl:11:1: X"AF" needs a byte with the function, and a group of 4 bytes
+## x"AF" function 3
+p/af3.toml: not used: 1 of the 1 values of keys
+## x"AF" function 3, all of the output
+p/af3.cbl:12:1: not supported: function 3 of X"AF" for '\u{e}'
+p/af3.toml: not used: 1 of the 1 values of keys

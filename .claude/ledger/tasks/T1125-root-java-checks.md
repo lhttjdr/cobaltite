@@ -62,7 +62,11 @@ No slice for the proof at the end: each proves its own check. Before 1, 4 and 5 
 
 - 2026-12-30 13:27 task-investigator: studies/T1125.md and selfcheck/T1125-points.md (slice 1). The branch is in main (batch 296), nothing to take. Root smaller: holes H1 (run, compiled), H2 (Java, RETURNING), then a probe; decisions D1 to D3.
 
+- 2026-12-30 13:40 feasibility-checker: study PASS, slices 1 to 4, points 1 to 7 of studies/T1125.md "Feasibility" binding (look at the turn of a receiver; 1 and 2 after T1127; 3 free now); points P11 to P15 added.
+
 ## Time
+
+- 2026-12-30 13:28 (first trial; reading before it not counted) → 2026-12-30 13:40 feasibility-checker (study check, no pool)
 
 - 2026-12-30 12:48 → 2026-12-30 13:27 task-investigator (study; read-only, trials with the binary of 12:41)
 
@@ -131,3 +135,5 @@ Guide: en, zh and ja agree. Note: "stops at each statement which uses" is too wi
 - 2026-12-30 04:28 pm: takes over a line of found.md: B | 2026-12-29 | crates/cobaltite-llvm/src/emit.rs, `evaluate` / `expression` | compiled: all items of an expression are read before anything is computed, so `1 / K + Q` and `0 ** K + Q` (K = 0, Q a missing parameter) end for Q where run has the size error, goes on or tells the division by zero; IBM, MF, GC. Row CALLS-889, lines in differences.tsv | HRLHLHPDF620S001 | T1118 | 1 | a rare form
 - 2026-12-30 04:28 pm: takes over a line of found.md: B | 2026-12-29 | crates/cobaltite-llvm/src/emit.rs, CALL | compiled, GnuCOBOL: `CALL 'SUBX' USING T(1:1)` with T missing goes into the called program, run and Java end at the CALL. Row CALLS-890 | HRLHLHPDF620S001 | T1118 | 1 | a rare form
 - 2026-12-30 13:32 pm: cut again (studies/T1125.md): slices 1 to 4 (H1 in run, H1 compiled, H2, the probe). D1: no Step list. D2: H1 first, H2 next. D3: a line in found.md, web search with T1208. H3, H4: T1188 and after T1127. The old worktree and branch go.
+- 2026-12-30 13:55 pm: study passed; slice 3 is T1215. Slices 1, 2, 4: design now on the branch of T1127, code after T1127 is merged.
+- 2026-12-30 14:09 internal-designer: design of slices 1, 2 and 4 submitted: a7cbb83c6 in branch t1125-design-2, worktree ../koopa-rs-t1125-design, on t1127-shared-storage-code 28fa02412 (the name t1125-design is taken by the first design). design/checks-of-operations.md sections 5 ("When an operand is asked") and 7 (probe); CHK-029 to 098 (68 rows), TWC-046 to 049. Self-check selfcheck/T1125-design.tsv, logs selfcheck/T1125-logs/design-*.log. Docs tests green. No code, no pool.

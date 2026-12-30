@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # local-run.sh <worktree> docs | rules | check <crate>
 #
-# What the development machine (4 cores, always on) does itself instead of a machine of the pool: one run at a time.
+# What the development machine (4 cores, always on) does itself instead of a machine of the pool: two runs at a time.
 #   docs     docs_contents, manual_pages and design_cases: after a change of docs, design pages or case tables alone (seconds)
 #   rules    all tests of cobaltite-rules
 #   check    cargo check --tests of one crate, to see errors and warnings
@@ -11,16 +11,19 @@ set -euo pipefail
 usage() { sed -n '2,9p' "$0" | cut -c3-; exit 2; }
 [ $# -ge 2 ] || usage
 cd "$1"; what=$2; shift 2
-exec 9>/tmp/cobaltite-local-run.lock
-flock -n 9 || { echo "local-run: another run is under way; waiting" >&2; flock 9; }
-export CARGO_TARGET_DIR=$HOME/.cobaltite/local-target
-# cargo gives the crates of each worktree the same names here and compares times only: after another worktree, build our own crates
-# again, or the library of the other one is linked
-last=$CARGO_TARGET_DIR/worktree
-if [ "$(cat "$last" 2>/dev/null)" != "$PWD" ]; then
-    rm -rf "$CARGO_TARGET_DIR"/debug/.fingerprint/cobaltite*
-    mkdir -p "$CARGO_TARGET_DIR"; echo "$PWD" > "$last"
+# Each worktree has a build folder of its own: cargo gives the crates of all worktrees the same names and compares times only, so in a
+# common folder the library of another worktree was linked. A new one is a copy of the base which shares its blocks (btrfs), without
+# our own crates. Two runs at a time.
+B=$HOME/.cobaltite/local-targets; mkdir -p "$B"; T=$B/$(basename "$PWD")
+if [ ! -d "$T" ]; then
+    find "$B" -mindepth 1 -maxdepth 1 -mtime +2 -not -name base -exec rm -rf {} +
+    if [ -d "$B/base" ]; then cp -a --reflink=auto "$B/base" "$T.$$"; else mkdir -p "$T.$$"; fi
+    rm -rf "$T.$$"/debug/.fingerprint/cobaltite* "$T.$$"/debug/incremental; mv -T "$T.$$" "$T"
 fi
+export CARGO_TARGET_DIR=$T
+exec 8>"/tmp/cobaltite-local-run-$(basename "$PWD").lock"; flock 8
+exec 9>/tmp/cobaltite-local-run-1.lock
+if ! flock -n 9; then exec 9>/tmp/cobaltite-local-run-2.lock; flock -n 9 || { echo "local-run: two runs are under way; waiting" >&2; flock 9; }; fi
 cargo=(nice -n 10 mise exec -- cargo)
 case $what in
 docs) "${cargo[@]}" test --locked --no-fail-fast -p cobaltite-rules --test docs_contents --test manual_pages --test design_cases "$@" ;;

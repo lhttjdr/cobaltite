@@ -1,0 +1,69 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. INSP.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 I14 PIC X(14).
+       01 I6 PIC X(6).
+       01 I4 PIC X(4).
+       01 I3 PIC X(3).
+       01 I16 PIC X(16).
+       01 I7 PIC X(7).
+       01 I9 PIC X(9).
+       01 C0 PIC 99. 01 C1 PIC 99. 01 C2 PIC 99. 01 C3 PIC 99.
+       01 C4 PIC 99.
+       PROCEDURE DIVISION.
+       MAIN-P.
+           PERFORM Z. MOVE "EFABDBCGABCFGG" TO I14.
+           INSPECT I14 TALLYING C0 FOR ALL "AB", ALL "D"
+             C1 FOR ALL "BC" C2 FOR LEADING "EF" C3 FOR LEADING "B"
+             C4 FOR CHARACTERS.
+           INSPECT I14 REPLACING ALL "AB" BY "XY", "D" BY "X"
+             ALL "BC" BY "VW" LEADING "EF" BY "TU" LEADING "B" BY "S"
+             FIRST "G" BY "R" FIRST "G" BY "P" CHARACTERS BY "Z".
+           DISPLAY C0 C1 C2 C3 C4 " " I14.
+           PERFORM Z. MOVE "BABABC" TO I6.
+           INSPECT I6 TALLYING C0 FOR ALL "AB", ALL "D"
+             C1 FOR ALL "BC" C2 FOR LEADING "EF" C3 FOR LEADING "B"
+             C4 FOR CHARACTERS.
+           INSPECT I6 REPLACING ALL "AB" BY "XY", "D" BY "X"
+             ALL "BC" BY "VW" LEADING "EF" BY "TU" LEADING "B" BY "S"
+             FIRST "G" BY "R" FIRST "G" BY "P" CHARACTERS BY "Z".
+           DISPLAY C0 C1 C2 C3 C4 " " I6.
+           PERFORM Z. MOVE "BBBC" TO I4.
+           INSPECT I4 TALLYING C0 FOR ALL "AB", ALL "D"
+             C1 FOR ALL "BC" C2 FOR LEADING "EF" C3 FOR LEADING "B"
+             C4 FOR CHARACTERS.
+           INSPECT I4 REPLACING ALL "AB" BY "XY", "D" BY "X"
+             ALL "BC" BY "VW" LEADING "EF" BY "TU" LEADING "B" BY "S"
+             FIRST "G" BY "R" FIRST "G" BY "P" CHARACTERS BY "Z".
+           DISPLAY C0 C1 C2 C3 C4 " " I4.
+           PERFORM Z. MOVE "ABA" TO I3.
+           INSPECT I3 TALLYING C0 FOR CHARACTERS C1 FOR ALL "A".
+           INSPECT I3 REPLACING CHARACTERS BY "Z" ALL "A" BY "X".
+           DISPLAY C0 C1 " " I3.
+           MOVE "BBEABDABABBCABEE" TO I16. PERFORM Z.
+           INSPECT I16 TALLYING C0 FOR ALL "AB" BEFORE "BC"
+             C1 FOR LEADING "B" AFTER "D"
+             C2 FOR CHARACTERS AFTER "A" BEFORE "C".
+           INSPECT I16 REPLACING ALL "AB" BY "XY" BEFORE "BC"
+             LEADING "B" BY "W" AFTER "D" FIRST "E" BY "V" AFTER "D"
+             CHARACTERS BY "Z" AFTER "A" BEFORE "C".
+           DISPLAY C0 C1 C2 " " I16.
+           MOVE "BDBBBDB" TO I7. PERFORM Z.
+           INSPECT I7 TALLYING C0 FOR ALL "AB" BEFORE "BC"
+             C1 FOR LEADING "B" AFTER "D"
+             C2 FOR CHARACTERS AFTER "A" BEFORE "C".
+           INSPECT I7 REPLACING ALL "AB" BY "XY" BEFORE "BC"
+             LEADING "B" BY "W" AFTER "D" FIRST "E" BY "V" AFTER "D"
+             CHARACTERS BY "Z" AFTER "A" BEFORE "C".
+           DISPLAY C0 C1 C2 " " I7.
+           MOVE "ABABABABC" TO I9. PERFORM Z.
+           INSPECT I9 TALLYING C0 FOR ALL "AB" AFTER "BA" BEFORE "BC".
+           INSPECT I9 REPLACING ALL "AB" BY "XY" AFTER "BA" BEFORE "BC".
+           DISPLAY C0 " " I9.
+           MOVE "AC'AEBDFBCD#AB'D" TO I16.
+           INSPECT I16 CONVERTING "ABCD" TO "XYZX" AFTER QUOTE
+             BEFORE "#".
+           DISPLAY I16.
+           STOP RUN.
+       Z. MOVE 0 TO C0 C1 C2 C3 C4.

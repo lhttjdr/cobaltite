@@ -16,3 +16,5 @@ P11 SUB describes 3 bytes and passes A on to SUB2 with 6, by a literal, by a nam
 P12 CALL of a program which is not there, with and without ON EXCEPTION, literal and item: does ON EXCEPTION run now, and does a CALL which `[[calls]]`, DL/I or MQ answers still stop?
 P13 A parameter with 01 B REDEFINES A longer than A, OCCURS DEPENDING ON, UNBOUNDED (Java lets this one through); more arguments than parameters; a program of CICS, whose arguments shift by DFHEIBLK.
 P14 Slice 2: does a run with SET ADDRESS OF and a CALL with a record of one length still start (`g/keepone`)? Does compiled arithmetic stay inlined?
+P15 (design review) Java: each question "does a program behind the one called pass its parameter on" asked for the argument of THIS CALL alone: a CALL by an item with a longer program which is never called, a chain which passes something else, A(1:N) within its length. Does the message say what is true?
+P16 (design review) A place taken out of `call_forgotten` is also read by `looks.rs` (`read_by_looks`): RETURNING E(I) in PERFORM VARYING I in Java still translates?

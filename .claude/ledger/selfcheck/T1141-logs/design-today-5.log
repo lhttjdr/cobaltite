@@ -1,0 +1,41 @@
+== guide example
+example.cbl:31:12: OUT-SEG is used, but READ left it undefined, as the record of TEXTS was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 tells what these bytes hold, see docs/evidence/README.md#ibm-rest-of-area)
+replies.toml: not used: the message in line 12
+== guide late
+YES                                 
+== guide full
+YES
+DL/I message to PRINTER1: 'HELLO'
+== MF cics.toml cics.cbl
+cics.cbl:14:17: A is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, undefined: the contents of memory of CBL_ALLOC_MEM before the program puts something there is not settled by the manuals (searched: docs/evidence/micro-focus.md#mf-alloc-mem: "The memory allocated is not initialized to 
+== MF in.toml entry.cbl
+ENTRY
+entry.cbl:17:1: A is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, undefined: the contents of memory of CBL_ALLOC_MEM before the program puts something there is not settled by the manuals (searched: docs/evidence/micro-focus.md#mf-alloc-mem: "The memory allocated is not initialized to 
+== MF in.toml ex1.cbl
+CUST|
+IO=   ALT=   MOD=     DB=  
+== MF in.toml ex2.cbl
+^@^@^@^@|
+IO=   ALT=   MOD=     DB=  
+== IBM no.toml no.cbl
+no.cbl:15:17: A is used, but READ left it undefined, as the record of F1 was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 tells what these bytes hold, see docs/evidence/README.md#ibm-rest-of-area)
+== IBM no.toml no2.cbl
+no2.cbl:15:35: there is no program "CBLTDLI", and nothing about it in the description of the input
+== cics, known bytes
+cics2.cbl:14:34: not supported: CALL 'CBLTDLI' in CICS, which schedules the PSB with the call PCB and gives the PCBs in the UIB
+== check, lint, java of gu-db-IBM-part
+check 0
+/home/demo/.cobaltite/scratch-moved/T1141/design/t/gu-db-IBM-part/m.cbl:15:48: info: WRITE is not ended by END-WRITE [SCP001]
+/home/demo/.cobaltite/scratch-moved/T1141/design/t/gu-db-IBM-part/m.cbl:15:79: info: READ is not ended by END-READ [SCP001]
+/home/demo/.cobaltite/scratch-moved/T1141/design/t/gu-db-IBM-part/m.cbl:16:17: info: CALL is not ended by END-CALL [SCP001]
+/home/demo/.cobaltite/scratch-moved/T1141/design/t/gu-db-IBM-part/m.cbl:16:17: not supported in Java: CALL of CBLTDLI, which is not among the given programs
+== isrt-io-MF-less, UCA072=unguaranteed
+IO=   ALT=   MOD=     DB=  
+DL/I message to LTERM1: X'C1C2C3C400'
+warning: UCA072 unspecified.calls.contents-of-allocated-memory-mf, undefined: the contents of memory of CBL_ALLOC_MEM before the program puts something there: low-values is used, which no manual guarantees (each byte is x'00') (reached 1 times)
+in.toml: not used: the message in line 34
+== gu-behind-MF-part, UCA072=unguaranteed
+HELLO^@
+IO=   ALT=   MOD=     DB=  
+warning: UCA072 unspecified.calls.contents-of-allocated-memory-mf, undefined: the contents of memory of CBL_ALLOC_MEM before the program puts something there: low-values is used, which no manual guarantees (each byte is x'00') (reached 1 times)
+in.toml: not used: the message in line 34

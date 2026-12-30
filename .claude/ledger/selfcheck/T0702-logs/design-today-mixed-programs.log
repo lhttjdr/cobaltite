@@ -1,0 +1,8 @@
+mix A=gc B=mf: A 00|B 00|B 00|A 00|Aaaaaa|Bbbbbb|
+mixi A=gc B=mf: A 00|B 00|B 00|A 00|001aaa|002old|
+mix A=ibm B=mf: A 00|B 00|B 00|A 00|Aaaaaa|Bbbbbb|
+mixi A=ibm B=mf: A 00|B 00|B 00|A 00|001aaa|002old|
+mix A=iso:1985 B=mf: A 00|B 00|B 00|A 00|Aaaaaa|Bbbbbb|
+mixi A=iso:1985 B=mf: A 00|B 00|B 00|A 00|001aaa|002old|
+mix A=mf B=gc: A 00|A.cbl:17:35: the size of the system area of B is not known, as that of addresses is not|
+mixi A=mf B=gc: A 00|A.cbl:17:35: the size of the system area of B is not known, as that of addresses is not|

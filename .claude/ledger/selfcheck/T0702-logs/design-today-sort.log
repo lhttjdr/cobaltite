@@ -1,0 +1,6 @@
+GC SORT U beside I-O: sorted ---- +000000000|00|0001old |
+GC SORT G beside I-O: sorted ---- +000000000|00|in01    |
+IBM:6.4 SORT U beside I-O: sorted 0000 0000|00|0001old |
+IBM:6.4 SORT G beside I-O: sorted 0000 0000|00|in01    |
+ISO:1985 SORT U beside I-O: sorted 0000 +000000000|00|0001old |
+ISO:1985 SORT G beside I-O: sorted 0000 +000000000|00|in01    |

@@ -1,0 +1,12 @@
+== shortcall
+ run : What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names~GHI~
+ comp: GHI~
+ java: GHI~
+== longer
+ run : What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names~GHI~
+ comp: GHI~
+ java: /home/demo/.cobaltite/scratch-moved/T0048-design/t3/longer.cbl:23:12: not supported in Java: CALL with R3, which is shorter than A~-- java refuses, status 1~
+== mfret
+ run : What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names~NONE OLD ~
+ comp: NONE OLD ~
+ java: /home/demo/.cobaltite/scratch-moved/T0048-design/t3/mfret.cbl:8:12: not supported in Java: the arguments, the command line and the values of environment variables (ACCEPT FROM ARGUMENT-VALUE, ENVIRONMENT and th~-- java refuses, status 1~

@@ -1,0 +1,17 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. T.
+       ENVIRONMENT DIVISION.
+       INPUT-OUTPUT SECTION.
+       FILE-CONTROL.
+           SELECT F ASSIGN TO "h5.dat".
+       DATA DIVISION.
+       FILE SECTION.
+       FD F.
+       01 R PIC S9(3).
+       01 R2 PIC 9(3) .
+       WORKING-STORAGE SECTION.
+       01 N PIC S9(3) VALUE -12.
+       PROCEDURE DIVISION.
+       M.
+           OPEN OUTPUT F. MOVE N TO R. WRITE R. CLOSE F.
+           STOP RUN.

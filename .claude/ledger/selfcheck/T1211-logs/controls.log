@@ -1,0 +1,764 @@
+pool-run: 5 runs are under way on each machine; waiting for a place
+pool-run: running now
+pool-run: took i-028999688ff54d86c (4 other runs there)
+pool-run: t1211-ids starts from the build of none
+   Compiling proc-macro2 v1.0.107
+   Compiling cfg-if v1.0.5
+   Compiling unicode-ident v1.0.27
+   Compiling quote v1.0.47
+   Compiling rustversion v1.0.23
+   Compiling scopeguard v1.2.0
+   Compiling serde_core v1.0.230
+   Compiling multiversion_no_op v1.0.0
+   Compiling simdutf8 v0.1.5
+   Compiling core_detect v1.0.0
+   Compiling serde v1.0.230
+   Compiling hashbrown v0.17.2
+   Compiling autocfg v1.5.1
+   Compiling winnow v1.0.5
+   Compiling libc v0.2.191
+   Compiling equivalent v1.0.3
+   Compiling toml_writer v1.2.0+spec-1.1.0
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling memchr v2.8.4
+   Compiling iana-time-zone v0.1.65
+   Compiling regex-syntax v0.8.12
+   Compiling cobaltite-plsql-base v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql-base)
+   Compiling log v0.4.35
+   Compiling zmij v1.0.23
+   Compiling libm v0.2.16
+   Compiling signal-hook v0.3.18
+   Compiling version_check v0.9.5
+   Compiling unicode-segmentation v1.14.0
+   Compiling parking_lot_core v0.9.12
+   Compiling serde_json v1.0.157
+   Compiling tinyvec v1.13.3
+   Compiling smallvec v1.16.6
+   Compiling cobaltite-copybooks v0.1.0 (/home/ubuntu/src/crates/cobaltite-copybooks)
+   Compiling thiserror v2.0.21
+   Compiling rustix v1.1.6
+   Compiling itoa v1.0.19
+   Compiling pxfm v0.1.30
+   Compiling unicode-normalization v0.1.26
+   Compiling lock_api v0.4.14
+   Compiling linux-raw-sys v0.12.1
+   Compiling typenum v1.20.1
+   Compiling bitflags v2.13.2
+   Compiling litrs v1.1.0
+   Compiling aho-corasick v1.1.5
+   Compiling bstr v1.14.0
+   Compiling crc32fast v1.5.6
+   Compiling generic-array v0.14.7
+   Compiling num-traits v0.2.19
+   Compiling indexmap v2.14.2
+   Compiling convert_case v0.10.0
+   Compiling simd-adler32 v0.3.10
+   Compiling utf8parse v0.2.2
+   Compiling toml_parser v1.1.7+spec-1.1.0
+   Compiling adler2 v2.0.1
+   Compiling anstyle v1.0.15
+   Compiling is_terminal_polyfill v1.70.2
+   Compiling colorchoice v1.0.6
+   Compiling document-features v0.2.12
+   Compiling cpufeatures v0.2.17
+   Compiling anstyle-query v1.1.6
+   Compiling same-file v1.0.6
+   Compiling anstyle-parse v1.0.1
+   Compiling miniz_oxide v0.9.1
+   Compiling regex-automata v0.4.19
+   Compiling anstream v1.0.1
+   Compiling crypto-common v0.1.7
+   Compiling block-buffer v0.10.4
+   Compiling flate2 v1.1.11
+   Compiling encoding_rs v0.8.44
+   Compiling digest v0.10.7
+   Compiling serde_spanned v1.1.3
+   Compiling toml_datetime v1.1.3+spec-1.1.0
+   Compiling chrono v0.4.46
+   Compiling num-integer v0.1.47
+   Compiling sha2 v0.10.9
+   Compiling syn v2.0.119
+   Compiling toml_edit v0.25.21+spec-1.1.0
+   Compiling num-bigint v0.4.8
+   Compiling regex v1.13.2
+   Compiling globset v0.4.22
+   Compiling syn v3.0.10
+   Compiling errno v0.3.15
+   Compiling mio v1.2.6
+   Compiling cobaltite-terminal v0.1.0 (/home/ubuntu/src/crates/cobaltite-terminal)
+   Compiling cobaltite-plsql v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql)
+   Compiling signal-hook-registry v1.4.9
+   Compiling parking_lot v0.12.5
+   Compiling cobaltite-core v0.1.0 (/home/ubuntu/src/crates/cobaltite-core)
+   Compiling derive_more-impl v2.1.1
+   Compiling serde_derive v1.0.230
+   Compiling thiserror-impl v2.0.21
+   Compiling signal-hook-mio v0.2.5
+   Compiling cobaltite-kg v0.1.0 (/home/ubuntu/src/crates/cobaltite-kg)
+   Compiling cobaltite-cobol v0.1.0 (/home/ubuntu/src/crates/cobaltite-cobol)
+   Compiling cobaltite-xpath v0.1.0 (/home/ubuntu/src/crates/cobaltite-xpath)
+   Compiling cobaltite-grammars v0.1.0 (/home/ubuntu/src/crates/cobaltite-grammars)
+   Compiling derive_more v2.1.1
+   Compiling crossterm v0.29.0
+   Compiling cobs v0.3.0
+   Compiling postcard v1.2.0
+   Compiling cobaltite-api v0.1.0 (/home/ubuntu/src/crates/cobaltite-api)
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling cobaltite-semantics v0.1.0 (/home/ubuntu/src/crates/cobaltite-semantics)
+   Compiling cobaltite-parser v0.1.0 (/home/ubuntu/src/crates/cobaltite-parser)
+   Compiling cobaltite-project v0.1.0 (/home/ubuntu/src/crates/cobaltite-project)
+   Compiling cobaltite-graph v0.1.0 (/home/ubuntu/src/crates/cobaltite-graph)
+   Compiling cobaltite-lint v0.1.0 (/home/ubuntu/src/crates/cobaltite-lint)
+   Compiling cobaltite-backend v0.1.0 (/home/ubuntu/src/crates/cobaltite-backend)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-console v0.1.0 (/home/ubuntu/src/crates/cobaltite-console)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-ir v0.1.0 (/home/ubuntu/src/crates/cobaltite-ir)
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+   Compiling cobaltite-llvm v0.1.0 (/home/ubuntu/src/crates/cobaltite-llvm)
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 14.00s
+  Executable tests/coverage.rs (/home/ubuntu/t/debug/build/cobaltite-cli/00d487fcd01c46d6/out/coverage-00d487fcd01c46d6)
+    Finished `test` profile [optimized] target(s) in 0.11s
+     Running tests/coverage.rs (/home/ubuntu/t/debug/build/cobaltite-cli/00d487fcd01c46d6/out/coverage-00d487fcd01c46d6)
+
+running 2 tests
+
+thread 'ids_are_those_of_the_graph' (82420) panicked at apps/cobaltite-cli/tests/coverage.rs:339:9:
+["analyze", "--compress", "none", "-o", "out"]: .: line 4: unknown field `copybooks`, expected one of `name`, `sources`, `exclude`
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test ids_are_those_of_the_graph ... FAILED
+   Compiling serde_core v1.0.230
+   Compiling toml_datetime v1.1.3+spec-1.1.0
+   Compiling aho-corasick v1.1.5
+   Compiling toml_edit v0.25.21+spec-1.1.0
+   Compiling regex-automata v0.4.19
+   Compiling serde v1.0.230
+   Compiling serde_json v1.0.157
+   Compiling regex v1.13.2
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling postcard v1.2.0
+   Compiling cobaltite-plsql v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql)
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-console v0.1.0 (/home/ubuntu/src/crates/cobaltite-console)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+    Finished `dev` profile [optimized] target(s) in 3.12s
+test counts_are_added_by_their_statements ... ok
+
+failures:
+
+failures:
+    ids_are_those_of_the_graph
+
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 14 filtered out; finished in 5.15s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test coverage`
+error: 1 target failed:
+    `-p cobaltite-cli --test coverage`
+== MUT 1
+    Finished `test` profile [optimized] target(s) in 0.10s
+     Running tests/coverage.rs (/home/ubuntu/t/debug/build/cobaltite-cli/00d487fcd01c46d6/out/coverage-00d487fcd01c46d6)
+
+running 2 tests
+
+thread 'ids_are_those_of_the_graph' (84975) panicked at apps/cobaltite-cli/tests/coverage.rs:339:9:
+["analyze", "--compress", "none", "-o", "out"]: .: line 4: unknown field `copybooks`, expected one of `name`, `sources`, `exclude`
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test ids_are_those_of_the_graph ... FAILED
+    Finished `dev` profile [optimized] target(s) in 0.09s
+test counts_are_added_by_their_statements ... ok
+
+failures:
+
+failures:
+    ids_are_those_of_the_graph
+
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 14 filtered out; finished in 0.47s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test coverage`
+error: 1 target failed:
+    `-p cobaltite-cli --test coverage`
+== MUT 2
+    Finished `test` profile [optimized] target(s) in 0.10s
+     Running tests/coverage.rs (/home/ubuntu/t/debug/build/cobaltite-cli/00d487fcd01c46d6/out/coverage-00d487fcd01c46d6)
+
+running 2 tests
+
+thread 'ids_are_those_of_the_graph' (85150) panicked at apps/cobaltite-cli/tests/coverage.rs:339:9:
+["analyze", "--compress", "none", "-o", "out"]: .: line 4: unknown field `copybooks`, expected one of `name`, `sources`, `exclude`
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test ids_are_those_of_the_graph ... FAILED
+    Finished `dev` profile [optimized] target(s) in 0.09s
+test counts_are_added_by_their_statements ... ok
+
+failures:
+
+failures:
+    ids_are_those_of_the_graph
+
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 14 filtered out; finished in 0.47s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test coverage`
+error: 1 target failed:
+    `-p cobaltite-cli --test coverage`
+== MUT 3
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Finished `test` profile [optimized] target(s) in 0.16s
+     Running tests/coverage.rs (/home/ubuntu/t/debug/build/cobaltite-cli/00d487fcd01c46d6/out/coverage-00d487fcd01c46d6)
+
+running 2 tests
+
+thread 'ids_are_those_of_the_graph' (85364) panicked at apps/cobaltite-cli/tests/coverage.rs:339:9:
+["analyze", "--compress", "none", "-o", "out"]: .: line 4: unknown field `copybooks`, expected one of `name`, `sources`, `exclude`
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test ids_are_those_of_the_graph ... FAILED
+    Finished `dev` profile [optimized] target(s) in 0.09s
+
+thread 'counts_are_added_by_their_statements' (85363) panicked at apps/cobaltite-cli/tests/coverage.rs:429:17:
+assertion `left == right` failed: added.json
+  left: 1
+ right: 2
+test counts_are_added_by_their_statements ... FAILED
+
+failures:
+
+failures:
+    counts_are_added_by_their_statements
+    ids_are_those_of_the_graph
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 14 filtered out; finished in 0.47s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test coverage`
+error: 1 target failed:
+    `-p cobaltite-cli --test coverage`
+== MUT 4
+    Finished `test` profile [optimized] target(s) in 0.10s
+     Running tests/coverage.rs (/home/ubuntu/t/debug/build/cobaltite-cli/00d487fcd01c46d6/out/coverage-00d487fcd01c46d6)
+
+running 2 tests
+test ids_are_those_of_the_graph ... FAILED
+
+thread 'ids_are_those_of_the_graph' (85617) panicked at apps/cobaltite-cli/tests/coverage.rs:339:9:
+["analyze", "--compress", "none", "-o", "out"]: .: line 4: unknown field `copybooks`, expected one of `name`, `sources`, `exclude`
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+    Finished `dev` profile [optimized] target(s) in 0.09s
+test counts_are_added_by_their_statements ... FAILED
+
+thread 'counts_are_added_by_their_statements' (85616) panicked at apps/cobaltite-cli/tests/coverage.rs:437:17:
+assertion `left == right` failed: added.json: procedures
+  left: {"\"paragraph:SHOP//NEVER\"nullnull": 0}
+ right: {"\"paragraph:SHOP//MAIN\"nullnull": 1, "\"paragraph:SHOP//NEVER\"nullnull": 0}
+
+failures:
+
+failures:
+    counts_are_added_by_their_statements
+    ids_are_those_of_the_graph
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 14 filtered out; finished in 0.40s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test coverage`
+error: 1 target failed:
+    `-p cobaltite-cli --test coverage`
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 3.89s
+  Executable tests/three_ways.rs (/home/ubuntu/t/debug/build/cobaltite-cli/e45b2300d6536730/out/three_ways-e45b2300d6536730)
+    Finished `test` profile [optimized] target(s) in 0.10s
+
+running 1 test
+     Running tests/three_ways.rs (/home/ubuntu/t/debug/build/cobaltite-cli/e45b2300d6536730/out/three_ways-e45b2300d6536730)
+    Finished `dev` profile [optimized] target(s) in 0.09s
+ids of coverage: 187984 statements of 26087 programs, of 49488
+
+thread 'ids_of_coverage_are_those_of_the_graph' (86058) panicked at apps/cobaltite-cli/tests/three_ways.rs:771:5:
+464 are wrong:
+apps/cobaltite-cli/tests/coverage.rs::search_all_is_counted#0df9a8bc (GC): statement:HALVES//MAIN#4 is at (25, 24), in the graph at Some((24, 26))
+apps/cobaltite-cli/tests/coverage.rs::search_all_is_counted#0df9a8bc (GC): statement:HALVES//MAIN#5 is at (24, 26), in the graph at Some((25, 24))
+apps/cobaltite-cli/tests/coverage.rs::search_all_is_counted#0df9a8bc (GC): statement:HALVES//MAIN#7 is at (27, 24), in the graph at Some((26, 26))
+apps/cobaltite-cli/tests/coverage.rs::search_all_is_counted#0df9a8bc (GC): statement:HALVES//MAIN#8 is at (26, 26), in the graph at Some((27, 24))
+apps/cobaltite-cli/tests/coverage.rs::search_all_is_counted#0df9a8bc (GC): statement:HALVES//MAIN#10 is at (29, 26), in the graph at Some((28, 26))
+apps/cobaltite-cli/tests/coverage.rs::search_all_is_counted#0df9a8bc (GC): statement:HALVES//MAIN#11 is at (28, 26), in the graph at Some((29, 26))
+apps/cobaltite-cli/tests/coverage.rs::search_all_is_counted#0df9a8bc (GC): statement:HALVES//MAIN#13 is at (31, 25), in the graph at Some((30, 26))
+apps/cobaltite-cli/tests/coverage.rs::search_all_is_counted#0df9a8bc (GC): statement:HALVES//MAIN#14 is at (30, 26), in the graph at Some((31, 25))
+apps/cobaltite-cli/tests/coverage.rs::search_all_is_counted#0df9a8bc (GC): statement:HALVES//MAIN#16 is at (33, 26), in the graph at Some((32, 26))
+apps/cobaltite-cli/tests/coverage.rs::search_all_is_counted#0df9a8bc (GC): statement:HALVES//MAIN#17 is at (32, 26), in the graph at Some((33, 26))
+apps/cobaltite-cli/tests/coverage.rs::search_all_is_counted#0df9a8bc (GC): statement:HALVES//MAIN#19 is at (35, 40), in the graph at Some((34, 26))
+apps/cobaltite-cli/tests/coverage.rs::search_all_is_counted#0df9a8bc (GC): statement:HALVES//MAIN#20 is at (34, 26), in the graph at Some((35, 40))
+apps/cobaltite-cli/tests/coverage.rs::search_all_is_counted#0df9a8bc (GC): statement:HALVES//MAIN#22 is at (37, 37), in the graph at Some((36, 26))
+apps/cobaltite-cli/tests/coverage.rs::search_all_is_counted#0df9a8bc (GC): statement:HALVES//MAIN#23 is at (36, 26), in the graph at Some((37, 37))
+apps/cobaltite-cli/tests/coverage.rs::search_all_is_counted#0df9a8bc (GC): statement:HALVES//MAIN#25 is at (39, 24), in the graph at Some((38, 26))
+apps/cobaltite-cli/tests/coverage.rs::search_all_is_counted#0df9a8bc (GC): statement:HALVES//MAIN#26 is at (38, 26), in the graph at Some((39, 24))
+apps/cobaltite-cli/tests/coverage.rs::search_all_is_counted#0df9a8bc (GC): statement:HALVES//MAIN#28 is at (41, 24), in the graph at Some((40, 26))
+apps/cobaltite-cli/tests/coverage.rs::search_all_is_counted#0df9a8bc (GC): statement:HALVES//MAIN#29 is at (40, 26), in the graph at Some((41, 24))
+apps/cobaltite-cli/tests/coverage.rs::search_all_is_counted#0df9a8bc (GC): statement:HALVES//MAIN#31 is at (43, 24), in the graph at Some((42, 26))
+apps/cobaltite-cli/tests/coverage.rs::search_all_is_counted#0df9a8bc (GC): statement:HALVES//MAIN#32 is at (42, 26), in the graph at Some((43, 24))
+apps/cobaltite-cli/tests/coverage.rs::search_all_is_counted#0df9a8bc (GC): statement:HALVES//MAIN#35 is at (46, 24), in the graph at Some((45, 22))
+apps/cobaltite-cli/tests/coverage.rs::search_all_is_counted#0df9a8bc (GC): statement:HALVES//MAIN#36 is at (45, 22), in the graph at Some((46, 24))
+apps/cobaltite-cli/tests/coverage.rs::search_all_is_counted#7e9c7ff3 (IBM): statement:HALVES//MAIN#4 is at (25, 24), in the graph at Some((24, 26))
+apps/cobaltite-cli/tests/coverage.rs::search_all_is_counted#7e9c7ff3 (IBM): statement:HALVES//MAIN#5 is at (24, 26), in the graph at Some((25, 24))
+apps/cobaltite-cli/tests/coverage.rs::search_all_is_counted#7e9c7ff3 (IBM): statement:HALVES//MAIN#7 is at (27, 24), in the graph at Some((26, 26))
+apps/cobaltite-cli/tests/coverage.rs::search_all_is_counted#7e9c7ff3 (IBM): statement:HALVES//MAIN#8 is at (26, 26), in the graph at Some((27, 24))
+apps/cobaltite-cli/tests/coverage.rs::search_all_is_counted#7e9c7ff3 (IBM): statement:HALVES//MAIN#10 is at (29, 26), in the graph at Some((28, 26))
+apps/cobaltite-cli/tests/coverage.rs::search_all_is_counted#7e9c7ff3 (IBM): statement:HALVES//MAIN#11 is at (28, 26), in the graph at Some((29, 26))
+apps/cobaltite-cli/tests/coverage.rs::search_all_is_counted#7e9c7ff3 (IBM): statement:HALVES//MAIN#13 is at (31, 25), in the graph at Some((30, 26))
+apps/cobaltite-cli/tests/coverage.rs::search_all_is_counted#7e9c7ff3 (IBM): statement:HALVES//MAIN#14 is at (30, 26), in the graph at Some((31, 25))
+apps/cobaltite-cli/tests/coverage.rs::search_all_is_counted#7e9c7ff3 (IBM): statement:HALVES//MAIN#16 is at (33, 26), in the graph at Some((32, 26))
+apps/cobaltite-cli/tests/coverage.rs::search_all_is_counted#7e9c7ff3 (IBM): statement:HALVES//MAIN#17 is at (32, 26), in the graph at Some((33, 26))
+apps/cobaltite-cli/tests/coverage.rs::search_all_is_counted#7e9c7ff3 (IBM): statement:HALVES//MAIN#19 is at (35, 40), in the graph at Some((34, 26))
+apps/cobaltite-cli/tests/coverage.rs::search_all_is_counted#7e9c7ff3 (IBM): statement:HALVES//MAIN#20 is at (34, 26), in the graph at Some((35, 40))
+apps/cobaltite-cli/tests/coverage.rs::search_all_is_counted#7e9c7ff3 (IBM): statement:HALVES//MAIN#22 is at (37, 37), in the graph at Some((36, 26))
+apps/cobaltite-cli/tests/coverage.rs::search_all_is_counted#7e9c7ff3 (IBM): statement:HALVES//MAIN#23 is at (36, 26), in the graph at Some((37, 37))
+apps/cobaltite-cli/tests/coverage.rs::search_all_is_counted#7e9c7ff3 (IBM): statement:HALVES//MAIN#25 is at (39, 24), in the graph at Some((38, 26))
+apps/cobaltite-cli/tests/coverage.rs::search_all_is_counted#7e9c7ff3 (IBM): statement:HALVES//MAIN#26 is at (38, 26), in the graph at Some((39, 24))
+apps/cobaltite-cli/tests/coverage.rs::search_all_is_counted#7e9c7ff3 (IBM): statement:HALVES//MAIN#28 is at (41, 24), in the graph at Some((40, 26))
+apps/cobaltite-cli/tests/coverage.rs::search_all_is_counted#7e9c7ff3 (IBM): statement:HALVES//MAIN#29 is at (40, 26), in the graph at Some((41, 24))
+apps/cobaltite-cli/tests/coverage.rs::search_all_is_counted#7e9c7ff3 (IBM): statement:HALVES//MAIN#31 is at (43, 24), in the graph at Some((42, 26))
+apps/cobaltite-cli/tests/coverage.rs::search_all_is_counted#7e9c7ff3 (IBM): statement:HALVES//MAIN#32 is at (42, 26), in the graph at Some((43, 24))
+apps/cobaltite-cli/tests/coverage.rs::search_all_is_counted#7e9c7ff3 (IBM): statement:HALVES//MAIN#35 is at (46, 24), in the graph at Some((45, 22))
+apps/cobaltite-cli/tests/coverage.rs::search_all_is_counted#7e9c7ff3 (IBM): statement:HALVES//MAIN#36 is at (45, 22), in the graph at Some((46, 24))
+apps/cobaltite-cli/tests/coverage.rs::search_all_is_counted#5c1085ad (MF): statement:HALVES//MAIN#4 is at (25, 24), in the graph at Some((24, 26))
+apps/cobaltite-cli/tests/coverage.rs::search_all_is_counted#5c1085ad (MF): statement:HALVES//MAIN#5 is at (24, 26), in the graph at Some((25, 24))
+apps/cobaltite-cli/tests/coverage.rs::search_all_is_counted#5c1085ad (MF): statement:HALVES//MAIN#7 is at (27, 24), in the graph at Some((26, 26))
+apps/cobaltite-cli/tests/coverage.rs::search_all_is_counted#5c1085ad (MF): statement:HALVES//MAIN#8 is at (26, 26), in the graph at Some((27, 24))
+apps/cobaltite-cli/tests/coverage.rs::search_all_is_counted#5c1085ad (MF): statement:HALVES//MAIN#10 is at (29, 26), in the graph at Some((28, 26))
+apps/cobaltite-cli/tests/coverage.rs::search_all_is_counted#5c1085ad (MF): statement:HALVES//MAIN#11 is at (28, 26), in the graph at Some((29, 26))
+apps/cobaltite-cli/tests/coverage.rs::search_all_is_counted#5c1085ad (MF): statement:HALVES//MAIN#13 is at (31, 25), in the graph at Some((30, 26))
+apps/cobaltite-cli/tests/coverage.rs::search_all_is_counted#5c1085ad (MF): statement:HALVES//MAIN#14 is at (30, 26), in the graph at Some((31, 25))
+apps/cobaltite-cli/tests/coverage.rs::search_all_is_counted#5c1085ad (MF): statement:HALVES//MAIN#16 is at (33, 26), in the graph at Some((32, 26))
+apps/cobaltite-cli/tests/coverage.rs::search_all_is_counted#5c1085ad (MF): statement:HALVES//MAIN#17 is at (32, 26), in the graph at Some((33, 26))
+apps/cobaltite-cli/tests/coverage.rs::search_all_is_counted#5c1085ad (MF): statement:HALVES//MAIN#19 is at (35, 40), in the graph at Some((34, 26))
+apps/cobaltite-cli/tests/coverage.rs::search_all_is_counted#5c1085ad (MF): statement:HALVES//MAIN#20 is at (34, 26), in the graph at Some((35, 40))
+apps/cobaltite-cli/tests/coverage.rs::search_all_is_counted#5c1085ad (MF): statement:HALVES//MAIN#22 is at (37, 37), in the graph at Some((36, 26))
+apps/cobaltite-cli/tests/coverage.rs::search_all_is_counted#5c1085ad (MF): statement:HALVES//MAIN#23 is at (36, 26), in the graph at Some((37, 37))
+apps/cobaltite-cli/tests/coverage.rs::search_all_is_counted#5c1085ad (MF): statement:HALVES//MAIN#25 is at (39, 24), in the graph at Some((38, 26))
+apps/cobaltite-cli/tests/coverage.rs::search_all_is_counted#5c1085ad (MF): statement:HALVES//MAIN#26 is at (38, 26), in the graph at Some((39, 24))
+apps/cobaltite-cli/tests/coverage.rs::search_all_is_counted#5c1085ad (MF): statement:HALVES//MAIN#28 is at (41, 24), in the graph at Some((40, 26))
+apps/cobaltite-cli/tests/coverage.rs::search_all_is_counted#5c1085ad (MF): statement:HALVES//MAIN#29 is at (40, 26), in the graph at Some((41, 24))
+apps/cobaltite-cli/tests/coverage.rs::search_all_is_counted#5c1085ad (MF): statement:HALVES//MAIN#31 is at (43, 24), in the graph at Some((42, 26))
+apps/cobaltite-cli/tests/coverage.rs::search_all_is_counted#5c1085ad (MF): statement:HALVES//MAIN#32 is at (42, 26), in the graph at Some((43, 24))
+apps/cobaltite-cli/tests/coverage.rs::search_all_is_counted#5c1085ad (MF): statement:HALVES//MAIN#35 is at (46, 24), in the graph at Some((45, 22))
+apps/cobaltite-cli/tests/coverage.rs::search_all_is_counted#5c1085ad (MF): statement:HALVES//MAIN#36 is at (45, 22), in the graph at Some((46, 24))
+apps/cobaltite-cli/tests/coverage.rs::search_all_is_counted#7de38106 (GC): statement:HALVES//MAIN#4 is at (26, 24), in the graph at Some((25, 26))
+apps/cobaltite-cli/tests/coverage.rs::search_all_is_counted#7de38106 (GC): statement:HALVES//MAIN#5 is at (25, 26), in the graph at Some((26, 24))
+apps/cobaltite-cli/tests/coverage.rs::search_all_is_counted#7de38106 (GC): statement:HALVES//MAIN#7 is at (28, 24), in the graph at Some((27, 26))
+apps/cobaltite-cli/tests/coverage.rs::search_all_is_counted#7de38106 (GC): statement:HALVES//MAIN#8 is at (27, 26), in the graph at Some((28, 24))
+apps/cobaltite-cli/tests/coverage.rs::search_all_is_counted#7de38106 (GC): statement:HALVES//MAIN#10 is at (30, 26), in the graph at Some((29, 26))
+apps/cobaltite-cli/tests/coverage.rs::search_all_is_counted#7de38106 (GC): statement:HALVES//MAIN#11 is at (29, 26), in the graph at Some((30, 26))
+apps/cobaltite-cli/tests/coverage.rs::search_all_is_counted#7de38106 (GC): statement:HALVES//MAIN#13 is at (32, 25), in the graph at Some((31, 26))
+apps/cobaltite-cli/tests/coverage.rs::search_all_is_counted#7de38106 (GC): statement:HALVES//MAIN#14 is at (31, 26), in the graph at Some((32, 25))
+apps/cobaltite-cli/tests/coverage.rs::search_all_is_counted#7de38106 (GC): statement:HALVES//MAIN#16 is at (34, 26), in the graph at Some((33, 26))
+apps/cobaltite-cli/tests/coverage.rs::search_all_is_counted#7de38106 (GC): statement:HALVES//MAIN#17 is at (33, 26), in the graph at Some((34, 26))
+apps/cobaltite-cli/tests/coverage.rs::search_all_is_counted#7de38106 (GC): statement:HALVES//MAIN#19 is at (36, 40), in the graph at Some((35, 26))
+apps/cobaltite-cli/tests/coverage.rs::search_all_is_counted#7de38106 (GC): statement:HALVES//MAIN#20 is at (35, 26), in the graph at Some((36, 40))
+apps/cobaltite-cli/tests/coverage.rs::search_all_is_counted#7de38106 (GC): statement:HALVES//MAIN#22 is at (38, 37), in the graph at Some((37, 26))
+apps/cobaltite-cli/tests/coverage.rs::search_all_is_counted#7de38106 (GC): statement:HALVES//MAIN#23 is at (37, 26), in the graph at Some((38, 37))
+apps/cobaltite-cli/tests/coverage.rs::search_all_is_counted#7de38106 (GC): statement:HALVES//MAIN#25 is at (40, 24), in the graph at Some((39, 26))
+apps/cobaltite-cli/tests/coverage.rs::search_all_is_counted#7de38106 (GC): statement:HALVES//MAIN#26 is at (39, 26), in the graph at Some((40, 24))
+apps/cobaltite-cli/tests/coverage.rs::search_all_is_counted#7de38106 (GC): statement:HALVES//MAIN#28 is at (42, 24), in the graph at Some((41, 26))
+apps/cobaltite-cli/tests/coverage.rs::search_all_is_counted#7de38106 (GC): statement:HALVES//MAIN#29 is at (41, 26), in the graph at Some((42, 24))
+apps/cobaltite-cli/tests/coverage.rs::search_all_is_counted#7de38106 (GC): statement:HALVES//MAIN#31 is at (44, 24), in the graph at Some((43, 26))
+apps/cobaltite-cli/tests/coverage.rs::search_all_is_counted#7de38106 (GC): statement:HALVES//MAIN#32 is at (43, 26), in the graph at Some((44, 24))
+apps/cobaltite-cli/tests/coverage.rs::search_all_is_counted#7de38106 (GC): statement:HALVES//MAIN#35 is at (47, 24), in the graph at Some((46, 22))
+apps/cobaltite-cli/tests/coverage.rs::search_all_is_counted#7de38106 (GC): statement:HALVES//MAIN#36 is at (46, 22), in the graph at Some((47, 24))
+apps/cobaltite-cli/tests/coverage.rs::search_all_is_counted#8d593f82 (MF): statement:HALVES//MAIN#4 is at (26, 24), in the graph at Some((25, 26))
+apps/cobaltite-cli/tests/coverage.rs::search_all_is_counted#8d593f82 (MF): statement:HALVES//MAIN#5 is at (25, 26), in the graph at Some((26, 24))
+apps/cobaltite-cli/tests/coverage.rs::search_all_is_counted#8d593f82 (MF): statement:HALVES//MAIN#7 is at (28, 24), in the graph at Some((27, 26))
+apps/cobaltite-cli/tests/coverage.rs::search_all_is_counted#8d593f82 (MF): statement:HALVES//MAIN#8 is at (27, 26), in the graph at Some((28, 24))
+apps/cobaltite-cli/tests/coverage.rs::search_all_is_counted#8d593f82 (MF): statement:HALVES//MAIN#10 is at (30, 26), in the graph at Some((29, 26))
+apps/cobaltite-cli/tests/coverage.rs::search_all_is_counted#8d593f82 (MF): statement:HALVES//MAIN#11 is at (29, 26), in the graph at Some((30, 26))
+apps/cobaltite-cli/tests/coverage.rs::search_all_is_counted#8d593f82 (MF): statement:HALVES//MAIN#13 is at (32, 25), in the graph at Some((31, 26))
+apps/cobaltite-cli/tests/coverage.rs::search_all_is_counted#8d593f82 (MF): statement:HALVES//MAIN#14 is at (31, 26), in the graph at Some((32, 25))
+apps/cobaltite-cli/tests/coverage.rs::search_all_is_counted#8d593f82 (MF): statement:HALVES//MAIN#16 is at (34, 26), in the graph at Some((33, 26))
+apps/cobaltite-cli/tests/coverage.rs::search_all_is_counted#8d593f82 (MF): statement:HALVES//MAIN#17 is at (33, 26), in the graph at Some((34, 26))
+apps/cobaltite-cli/tests/coverage.rs::search_all_is_counted#8d593f82 (MF): statement:HALVES//MAIN#19 is at (36, 40), in the graph at Some((35, 26))
+apps/cobaltite-cli/tests/coverage.rs::search_all_is_counted#8d593f82 (MF): statement:HALVES//MAIN#20 is at (35, 26), in the graph at Some((36, 40))
+apps/cobaltite-cli/tests/coverage.rs::search_all_is_counted#8d593f82 (MF): statement:HALVES//MAIN#22 is at (38, 37), in the graph at Some((37, 26))
+apps/cobaltite-cli/tests/coverage.rs::search_all_is_counted#8d593f82 (MF): statement:HALVES//MAIN#23 is at (37, 26), in the graph at Some((38, 37))
+apps/cobaltite-cli/tests/coverage.rs::search_all_is_counted#8d593f82 (MF): statement:HALVES//MAIN#25 is at (40, 24), in the graph at Some((39, 26))
+apps/cobaltite-cli/tests/coverage.rs::search_all_is_counted#8d593f82 (MF): statement:HALVES//MAIN#26 is at (39, 26), in the graph at Some((40, 24))
+apps/cobaltite-cli/tests/coverage.rs::search_all_is_counted#8d593f82 (MF): statement:HALVES//MAIN#28 is at (42, 24), in the graph at Some((41, 26))
+apps/cobaltite-cli/tests/coverage.rs::search_all_is_counted#8d593f82 (MF): statement:HALVES//MAIN#29 is at (41, 26), in the graph at Some((42, 24))
+apps/cobaltite-cli/tests/coverage.rs::search_all_is_counted#8d593f82 (MF): statement:HALVES//MAIN#31 is at (44, 24), in the graph at Some((43, 26))
+apps/cobaltite-cli/tests/coverage.rs::search_all_is_counted#8d593f82 (MF): statement:HALVES//MAIN#32 is at (43, 26), in the graph at Some((44, 24))
+apps/cobaltite-cli/tests/coverage.rs::search_all_is_counted#8d593f82 (MF): statement:HALVES//MAIN#35 is at (47, 24), in the graph at Some((46, 22))
+apps/cobaltite-cli/tests/coverage.rs::search_all_is_counted#8d593f82 (MF): statement:HALVES//MAIN#36 is at (46, 22), in the graph at Some((47, 24))
+apps/cobaltite-cli/tests/coverage.rs::jacoco_report_maps_phrases_to_their_statements#60a704ea (IBM): statement:PHRASES//DONE-6#3 is at (71, 25), in the graph at Some((70, 16))
+apps/cobaltite-cli/tests/coverage.rs::jacoco_report_maps_phrases_to_their_statements#60a704ea (IBM): statement:PHRASES//DONE-6#4 is at (72, 24), in the graph at Some((71, 25))
+apps/cobaltite-cli/tests/coverage.rs::jacoco_report_maps_phrases_to_their_statements#60a704ea (IBM): statement:PHRASES//DONE-6#5 is at (70, 16), in the graph at Some((72, 24))
+apps/cobaltite-cli/tests/coverage.rs::jacoco_report_maps_phrases_to_their_statements#60a704ea (IBM): statement:PHRASES//NEVER-6#3 is at (117, 25), in the graph at Some((116, 16))
+apps/cobaltite-cli/tests/coverage.rs::jacoco_report_maps_phrases_to_their_statements#60a704ea (IBM): statement:PHRASES//NEVER-6#4 is at (118, 24), in the graph at Some((117, 25))
+apps/cobaltite-cli/tests/coverage.rs::jacoco_report_maps_phrases_to_their_statements#60a704ea (IBM): statement:PHRASES//NEVER-6#5 is at (116, 16), in the graph at Some((118, 24))
+crates/cobaltite-interp/tests/gnucobol.rs::searching_with_another_item#2d2f0218 (GC): statement:T//#5 is at (8, 91), in the graph at Some((8, 61))
+crates/cobaltite-interp/tests/gnucobol.rs::searching_with_another_item#2d2f0218 (GC): statement:T//#6 is at (8, 61), in the graph at Some((8, 91))
+crates/cobaltite-interp/tests/gnucobol.rs::searching_with_another_item#fbcdd33e (IBM): statement:T//#5 is at (8, 91), in the graph at Some((8, 61))
+crates/cobaltite-interp/tests/gnucobol.rs::searching_with_another_item#fbcdd33e (IBM): statement:T//#6 is at (8, 61), in the graph at Some((8, 91))
+crates/cobaltite-interp/tests/gnucobol.rs::searching_with_another_item#c3457d8c (GC): statement:T//#5 is at (8, 91), in the graph at Some((8, 61))
+crates/cobaltite-interp/tests/gnucobol.rs::searching_with_another_item#c3457d8c (GC): statement:T//#6 is at (8, 61), in the graph at Some((8, 91))
+crates/cobaltite-interp/tests/gnucobol.rs::searching_with_another_item#bea4bb77 (IBM): statement:T//#5 is at (8, 91), in the graph at Some((8, 61))
+crates/cobaltite-interp/tests/gnucobol.rs::searching_with_another_item#bea4bb77 (IBM): statement:T//#6 is at (8, 61), in the graph at Some((8, 91))
+crates/cobaltite-interp/tests/gnucobol.rs::calls#9a117664 (IBM): statement:T//#2 is at (4, 57), in the graph at Some((4, 25))
+crates/cobaltite-interp/tests/gnucobol.rs::calls#9a117664 (IBM): statement:T//#3 is at (4, 25), in the graph at Some((4, 57))
+crates/cobaltite-interp/tests/gnucobol.rs::calls#9a117664 (IBM): statement:T//#5 is at (5, 57), in the graph at Some((5, 25))
+crates/cobaltite-interp/tests/gnucobol.rs::calls#9a117664 (IBM): statement:T//#6 is at (5, 25), in the graph at Some((5, 57))
+crates/cobaltite-interp/tests/gnucobol.rs::declaratives_of_closed_files#0328ce43 (GC): statement:F/DI/#1 is at (13, 49), in the graph at Some((13, 13))
+crates/cobaltite-interp/tests/gnucobol.rs::declaratives_of_closed_files#0328ce43 (GC): statement:F/DO1/#1 is at (14, 51), in the graph at Some((14, 14))
+crates/cobaltite-interp/tests/gnucobol.rs::declaratives_of_closed_files#6a9908cf (IBM): statement:F/DI/#1 is at (13, 49), in the graph at Some((13, 13))
+crates/cobaltite-interp/tests/gnucobol.rs::declaratives_of_closed_files#6a9908cf (IBM): statement:F/DO1/#1 is at (14, 51), in the graph at Some((14, 14))
+crates/cobaltite-interp/tests/gnucobol.rs::global_files#7560930b (GC): statement:M/D1/#1 is at (18, 52), in the graph at Some((18, 13))
+crates/cobaltite-interp/tests/gnucobol.rs::global_files#7560930b (GC): statement:M/D2/#1 is at (19, 45), in the graph at Some((19, 13))
+crates/cobaltite-interp/tests/gnucobol.rs::global_files#7560930b (GC): statement:M/D3/#1 is at (20, 56), in the graph at Some((20, 13))
+crates/cobaltite-interp/tests/gnucobol.rs::global_files#7560930b (GC): statement:M/N1/D2/#1 is at (30, 57), in the graph at Some((30, 13))
+crates/cobaltite-interp/tests/gnucobol.rs::global_files#f68e9e37 (IBM): statement:M/D1/#1 is at (18, 52), in the graph at Some((18, 13))
+crates/cobaltite-interp/tests/gnucobol.rs::global_files#f68e9e37 (IBM): statement:M/D2/#1 is at (19, 45), in the graph at Some((19, 13))
+crates/cobaltite-interp/tests/gnucobol.rs::global_files#f68e9e37 (IBM): statement:M/D3/#1 is at (20, 56), in the graph at Some((20, 13))
+crates/cobaltite-interp/tests/gnucobol.rs::global_files#f68e9e37 (IBM): statement:M/N1/D2/#1 is at (30, 57), in the graph at Some((30, 13))
+crates/cobaltite-interp/tests/gnucobol.rs::global_files#7436432b (GC): statement:M/D1/#1 is at (18, 52), in the graph at Some((18, 13))
+crates/cobaltite-interp/tests/gnucobol.rs::global_files#7436432b (GC): statement:M/D2/#1 is at (19, 45), in the graph at Some((19, 13))
+crates/cobaltite-interp/tests/gnucobol.rs::global_files#7436432b (GC): statement:M/D3/#1 is at (20, 56), in the graph at Some((20, 13))
+crates/cobaltite-interp/tests/gnucobol.rs::global_files#7436432b (GC): statement:M/N1/D2/#1 is at (30, 56), in the graph at Some((30, 13))
+crates/cobaltite-interp/tests/gnucobol.rs::global_files#0433a5e2 (IBM): statement:M/D1/#1 is at (18, 52), in the graph at Some((18, 13))
+crates/cobaltite-interp/tests/gnucobol.rs::global_files#0433a5e2 (IBM): statement:M/D2/#1 is at (19, 45), in the graph at Some((19, 13))
+crates/cobaltite-interp/tests/gnucobol.rs::global_files#0433a5e2 (IBM): statement:M/D3/#1 is at (20, 56), in the graph at Some((20, 13))
+crates/cobaltite-interp/tests/gnucobol.rs::global_files#0433a5e2 (IBM): statement:M/N1/D2/#1 is at (30, 56), in the graph at Some((30, 13))
+crates/cobaltite-interp/tests/gnucobol.rs::external_files#688db00b (GC): statement:T/D/#1 is at (14, 53), in the graph at Some((14, 26))
+crates/cobaltite-interp/tests/gnucobol.rs::external_files#688db00b (GC): statement:S/D/#1 is at (29, 53), in the graph at Some((29, 26))
+crates/cobaltite-interp/tests/gnucobol.rs::external_files#2cdfd216 (IBM): statement:T/D/#1 is at (14, 53), in the graph at Some((14, 26))
+crates/cobaltite-interp/tests/gnucobol.rs::external_files#2cdfd216 (IBM): statement:S/D/#1 is at (29, 53), in the graph at Some((29, 26))
+crates/cobaltite-interp/tests/gnucobol.rs::orders_of_characters#3e62be35 (GC): statement:T//#3 is at (25, 70), in the graph at Some((25, 39))
+crates/cobaltite-interp/tests/gnucobol.rs::orders_of_characters#3e62be35 (GC): statement:T//#4 is at (25, 39), in the graph at Some((25, 70))
+crates/cobaltite-interp/tests/gnucobol.rs::orders_of_characters#791ccc39 (IBM): statement:T//#3 is at (25, 70), in the graph at Some((25, 39))
+crates/cobaltite-interp/tests/gnucobol.rs::orders_of_characters#791ccc39 (IBM): statement:T//#4 is at (25, 39), in the graph at Some((25, 70))
+crates/cobaltite-interp/tests/micro_focus.rs::unknown_rules#1f8e15f9 (MF): statement:T//#2 is at (12, 56), in the graph at Some((12, 26))
+crates/cobaltite-interp/tests/micro_focus.rs::unknown_rules#1f8e15f9 (MF): statement:T//#3 is at (12, 26), in the graph at Some((12, 56))
+crates/cobaltite-interp/tests/micro_focus_prototypes.rs::relaxed_binary_item_after_returning_hrcdrhcdir7k_hrlhlhdpf602#ff8888f4 (MF): statement:MAIN//#3 is at (45, 24), in the graph at Some((44, 20))
+crates/cobaltite-interp/tests/micro_focus_prototypes.rs::relaxed_binary_item_after_returning_hrcdrhcdir7k_hrlhlhdpf602#ff8888f4 (MF): statement:MAIN//#4 is at (45, 34), in the graph at Some((45, 24))
+crates/cobaltite-interp/tests/micro_focus_prototypes.rs::relaxed_binary_item_after_returning_hrcdrhcdir7k_hrlhlhdpf602#ff8888f4 (MF): statement:MAIN//#5 is at (44, 20), in the graph at Some((45, 34))
+crates/cobaltite-interp/tests/micro_focus_prototypes.rs::relaxed_binary_item_after_returning_hrcdrhcdir7k_hrlhlhdpf602#71e51cd2 (MF): statement:MAIN//#3 is at (45, 24), in the graph at Some((44, 20))
+crates/cobaltite-interp/tests/micro_focus_prototypes.rs::relaxed_binary_item_after_returning_hrcdrhcdir7k_hrlhlhdpf602#71e51cd2 (MF): statement:MAIN//#4 is at (45, 36), in the graph at Some((45, 24))
+crates/cobaltite-interp/tests/micro_focus_prototypes.rs::relaxed_binary_item_after_returning_hrcdrhcdir7k_hrlhlhdpf602#71e51cd2 (MF): statement:MAIN//#5 is at (44, 20), in the graph at Some((45, 36))
+crates/cobaltite-interp/tests/micro_focus_prototypes.rs::relaxed_binary_item_after_returning_hrcdrhcdir7k_hrlhlhdpf602#d413ee6f (MF): statement:MAIN//#3 is at (45, 24), in the graph at Some((44, 20))
+crates/cobaltite-interp/tests/micro_focus_prototypes.rs::relaxed_binary_item_after_returning_hrcdrhcdir7k_hrlhlhdpf602#d413ee6f (MF): statement:MAIN//#4 is at (45, 37), in the graph at Some((45, 24))
+crates/cobaltite-interp/tests/micro_focus_prototypes.rs::relaxed_binary_item_after_returning_hrcdrhcdir7k_hrlhlhdpf602#d413ee6f (MF): statement:MAIN//#5 is at (44, 20), in the graph at Some((45, 37))
+crates/cobaltite-interp/tests/micro_focus_prototypes.rs::relaxed_binary_item_after_returning_hrcdrhcdir7k_hrlhlhdpf602#8e247c5c (MF): statement:MAIN//#3 is at (45, 24), in the graph at Some((44, 20))
+crates/cobaltite-interp/tests/micro_focus_prototypes.rs::relaxed_binary_item_after_returning_hrcdrhcdir7k_hrlhlhdpf602#8e247c5c (MF): statement:MAIN//#4 is at (45, 34), in the graph at Some((45, 24))
+crates/cobaltite-interp/tests/micro_focus_prototypes.rs::relaxed_binary_item_after_returning_hrcdrhcdir7k_hrlhlhdpf602#8e247c5c (MF): statement:MAIN//#5 is at (44, 20), in the graph at Some((45, 34))
+crates/cobaltite-interp/tests/micro_focus_prototypes.rs::relaxed_binary_item_after_returning_hrcdrhcdir7k_hrlhlhdpf602#a6ec4532 (MF): statement:MAIN//#3 is at (45, 24), in the graph at Some((44, 20))
+crates/cobaltite-interp/tests/micro_focus_prototypes.rs::relaxed_binary_item_after_returning_hrcdrhcdir7k_hrlhlhdpf602#a6ec4532 (MF): statement:MAIN//#4 is at (45, 34), in the graph at Some((45, 24))
+crates/cobaltite-interp/tests/micro_focus_prototypes.rs::relaxed_binary_item_after_returning_hrcdrhcdir7k_hrlhlhdpf602#a6ec4532 (MF): statement:MAIN//#5 is at (44, 20), in the graph at Some((45, 34))
+crates/cobaltite-interp/tests/micro_focus_prototypes.rs::relaxed_binary_item_after_returning_hrcdrhcdir7k_hrlhlhdpf602#479459be (MF): statement:MAIN//#3 is at (45, 24), in the graph at Some((44, 20))
+crates/cobaltite-interp/tests/micro_focus_prototypes.rs::relaxed_binary_item_after_returning_hrcdrhcdir7k_hrlhlhdpf602#479459be (MF): statement:MAIN//#4 is at (45, 37), in the graph at Some((45, 24))
+crates/cobaltite-interp/tests/micro_focus_prototypes.rs::relaxed_binary_item_after_returning_hrcdrhcdir7k_hrlhlhdpf602#479459be (MF): statement:MAIN//#5 is at (44, 20), in the graph at Some((45, 37))
+crates/cobaltite-interp/tests/objects.rs::overloading#ee95831c (IBM): statement:CLIENT//#7 is at (20, 30), in the graph at Some((19, 26))
+crates/cobaltite-interp/tests/objects.rs::overloading#ee95831c (IBM): statement:CLIENT//#8 is at (19, 26), in the graph at Some((20, 30))
+crates/cobaltite-interp/tests/objects.rs::micro_focus_returned_object_is_of_the_class_of_the_reference_hrlhlhpdf620s008#77519ebe (MF): statement:ZOO//#3 is at (16, 73), in the graph at Some((16, 43))
+crates/cobaltite-interp/tests/objects.rs::micro_focus_returned_object_is_of_the_class_of_the_reference_hrlhlhpdf620s008#77519ebe (MF): statement:ZOO//#4 is at (16, 43), in the graph at Some((16, 73))
+crates/cobaltite-interp/tests/programs.rs::declaratives#ba73f3f0 (IBM): statement:K/DI/#1 is at (32, 50), in the graph at Some((32, 13))
+crates/cobaltite-interp/tests/programs.rs::declaratives#ba73f3f0 (IBM): statement:K/DO1/#1 is at (33, 51), in the graph at Some((33, 14))
+crates/cobaltite-interp/tests/programs.rs::declaratives#7d47683d (IBM): statement:K/DI/#1 is at (32, 50), in the graph at Some((32, 13))
+crates/cobaltite-interp/tests/programs.rs::declaratives#7d47683d (IBM): statement:K/DO1/#1 is at (33, 51), in the graph at Some((33, 14))
+crates/cobaltite-interp/tests/programs.rs::declaratives#000ad0ed (IBM): statement:K/DX/#1 is at (28, 45), in the graph at Some((28, 13))
+crates/cobaltite-interp/tests/programs.rs::declaratives#000ad0ed (IBM): statement:K/DX/#2 is at (28, 56), in the graph at Some((28, 45))
+crates/cobaltite-interp/tests/programs.rs::searching#bfff3f02 (IBM): statement:T//#3 is at (13, 62), in the graph at Some((13, 32))
+crates/cobaltite-interp/tests/programs.rs::searching#bfff3f02 (IBM): statement:T//#4 is at (13, 32), in the graph at Some((13, 62))
+crates/cobaltite-interp/tests/programs.rs::searching#7f18ceca (IBM): statement:T//#3 is at (13, 62), in the graph at Some((13, 32))
+crates/cobaltite-interp/tests/programs.rs::searching#7f18ceca (IBM): statement:T//#4 is at (13, 32), in the graph at Some((13, 62))
+crates/cobaltite-interp/tests/programs.rs::searching#62844c10 (IBM): statement:T//#4 is at (13, 68), in the graph at Some((13, 43))
+crates/cobaltite-interp/tests/programs.rs::searching#62844c10 (IBM): statement:T//#5 is at (13, 43), in the graph at Some((13, 68))
+crates/cobaltite-interp/tests/programs.rs::searching#c885a5b1 (IBM): statement:T//#3 is at (13, 62), in the graph at Some((13, 32))
+crates/cobaltite-interp/tests/programs.rs::searching#c885a5b1 (IBM): statement:T//#4 is at (13, 32), in the graph at Some((13, 62))
+crates/cobaltite-interp/tests/programs.rs::searching#3d8859a3 (IBM): statement:T//#3 is at (13, 62), in the graph at Some((13, 32))
+crates/cobaltite-interp/tests/programs.rs::searching#3d8859a3 (IBM): statement:T//#4 is at (13, 32), in the graph at Some((13, 62))
+crates/cobaltite-interp/tests/programs.rs::searching#24714426 (IBM): statement:T//#3 is at (13, 62), in the graph at Some((13, 32))
+crates/cobaltite-interp/tests/programs.rs::searching#24714426 (IBM): statement:T//#4 is at (13, 32), in the graph at Some((13, 62))
+crates/cobaltite-interp/tests/programs.rs::searching#43bd8cbf (IBM): statement:T//#4 is at (13, 74), in the graph at Some((13, 44))
+crates/cobaltite-interp/tests/programs.rs::searching#43bd8cbf (IBM): statement:T//#5 is at (13, 44), in the graph at Some((13, 74))
+crates/cobaltite-interp/tests/programs.rs::searching_by_keys#5e920789 (IBM): statement:T//#14 is at (14, 411), in the graph at Some((14, 344))
+crates/cobaltite-interp/tests/programs.rs::searching_by_keys#5e920789 (IBM): statement:T//#15 is at (14, 422), in the graph at Some((14, 411))
+crates/cobaltite-interp/tests/programs.rs::searching_by_keys#5e920789 (IBM): statement:T//#16 is at (14, 344), in the graph at Some((14, 422))
+crates/cobaltite-interp/tests/programs.rs::searching_by_keys#fc9c6a20 (IBM): statement:T//#14 is at (14, 393), in the graph at Some((14, 344))
+crates/cobaltite-interp/tests/programs.rs::searching_by_keys#fc9c6a20 (IBM): statement:T//#15 is at (14, 404), in the graph at Some((14, 393))
+crates/cobaltite-interp/tests/programs.rs::searching_by_keys#fc9c6a20 (IBM): statement:T//#16 is at (14, 344), in the graph at Some((14, 404))
+crates/cobaltite-interp/tests/programs.rs::searching_by_keys#14bcd94a (IBM): statement:T//#14 is at (14, 395), in the graph at Some((14, 344))
+crates/cobaltite-interp/tests/programs.rs::searching_by_keys#14bcd94a (IBM): statement:T//#15 is at (14, 406), in the graph at Some((14, 395))
+crates/cobaltite-interp/tests/programs.rs::searching_by_keys#14bcd94a (IBM): statement:T//#16 is at (14, 344), in the graph at Some((14, 406))
+crates/cobaltite-interp/tests/programs.rs::searching_by_keys#cc5eed66 (IBM): statement:T//#14 is at (14, 415), in the graph at Some((14, 344))
+crates/cobaltite-interp/tests/programs.rs::searching_by_keys#cc5eed66 (IBM): statement:T//#15 is at (14, 426), in the graph at Some((14, 415))
+crates/cobaltite-interp/tests/programs.rs::searching_by_keys#cc5eed66 (IBM): statement:T//#16 is at (14, 344), in the graph at Some((14, 426))
+crates/cobaltite-interp/tests/programs.rs::searching_by_keys#190c89da (IBM): statement:T//#14 is at (14, 405), in the graph at Some((14, 344))
+crates/cobaltite-interp/tests/programs.rs::searching_by_keys#190c89da (IBM): statement:T//#15 is at (14, 416), in the graph at Some((14, 405))
+crates/cobaltite-interp/tests/programs.rs::searching_by_keys#190c89da (IBM): statement:T//#16 is at (14, 344), in the graph at Some((14, 416))
+crates/cobaltite-interp/tests/programs.rs::searching_by_keys#6ad47a39 (IBM): statement:T//#14 is at (14, 377), in the graph at Some((14, 344))
+crates/cobaltite-interp/tests/programs.rs::searching_by_keys#6ad47a39 (IBM): statement:T//#15 is at (14, 388), in the graph at Some((14, 377))
+crates/cobaltite-interp/tests/programs.rs::searching_by_keys#6ad47a39 (IBM): statement:T//#16 is at (14, 344), in the graph at Some((14, 388))
+crates/cobaltite-interp/tests/programs.rs::searching_by_keys#963ed197 (IBM): statement:T//#14 is at (14, 393), in the graph at Some((14, 344))
+crates/cobaltite-interp/tests/programs.rs::searching_by_keys#963ed197 (IBM): statement:T//#15 is at (14, 404), in the graph at Some((14, 393))
+crates/cobaltite-interp/tests/programs.rs::searching_by_keys#963ed197 (IBM): statement:T//#16 is at (14, 344), in the graph at Some((14, 404))
+crates/cobaltite-interp/tests/programs.rs::searching_by_keys#e4eefbf1 (IBM): statement:T//#14 is at (14, 393), in the graph at Some((14, 344))
+crates/cobaltite-interp/tests/programs.rs::searching_by_keys#e4eefbf1 (IBM): statement:T//#15 is at (14, 404), in the graph at Some((14, 393))
+crates/cobaltite-interp/tests/programs.rs::searching_by_keys#e4eefbf1 (IBM): statement:T//#16 is at (14, 344), in the graph at Some((14, 404))
+crates/cobaltite-interp/tests/programs.rs::searching_elsewhere#5deda00e (IBM): statement:M/A//#5 is at (7, 121), in the graph at Some((7, 90))
+crates/cobaltite-interp/tests/programs.rs::searching_elsewhere#5deda00e (IBM): statement:M/A//#6 is at (7, 90), in the graph at Some((7, 121))
+crates/cobaltite-java/tests/files_and_calls.rs::what_is_refused#785c6927 (IBM): statement:M//#2 is at (11, 50), in the graph at Some((11, 21))
+crates/cobaltite-java/tests/files_and_calls.rs::what_is_refused#785c6927 (IBM): statement:M//#3 is at (11, 21), in the graph at Some((11, 50))
+crates/cobaltite-java/tests/files_and_calls.rs::call_of_a_program_not_given_hrlhlhpdf902#c1d3d23d (MF): statement:M//#6 is at (9, 29), in the graph at Some((9, 1))
+crates/cobaltite-java/tests/files_and_calls.rs::call_of_a_program_not_given_hrlhlhpdf902#c1d3d23d (MF): statement:M//#7 is at (9, 1), in the graph at Some((9, 29))
+crates/cobaltite-java/tests/filled_binaries.rs::long_items_as_positions_hrcdrhcdir73#e133446c (GC): statement:POSITIONS//TWO#8 is at (24, 123), in the graph at Some((24, 93))
+crates/cobaltite-java/tests/filled_binaries.rs::long_items_as_positions_hrcdrhcdir73#e133446c (GC): statement:POSITIONS//TWO#9 is at (24, 93), in the graph at Some((24, 123))
+crates/cobaltite-java/tests/filled_binaries.rs::long_items_as_positions_hrcdrhcdir73#e133446c (GC): statement:POSITIONS//TWO#12 is at (25, 59), in the graph at Some((25, 29))
+crates/cobaltite-java/tests/filled_binaries.rs::long_items_as_positions_hrcdrhcdir73#e133446c (GC): statement:POSITIONS//TWO#13 is at (25, 29), in the graph at Some((25, 59))
+crates/cobaltite-java/tests/filled_binaries.rs::long_items_as_positions_hrcdrhcdir73#ff58b51d (IBM): statement:POSITIONS//TWO#8 is at (24, 123), in the graph at Some((24, 93))
+crates/cobaltite-java/tests/filled_binaries.rs::long_items_as_positions_hrcdrhcdir73#ff58b51d (IBM): statement:POSITIONS//TWO#9 is at (24, 93), in the graph at Some((24, 123))
+crates/cobaltite-java/tests/filled_binaries.rs::long_items_as_positions_hrcdrhcdir73#ff58b51d (IBM): statement:POSITIONS//TWO#12 is at (25, 59), in the graph at Some((25, 29))
+crates/cobaltite-java/tests/filled_binaries.rs::long_items_as_positions_hrcdrhcdir73#ff58b51d (IBM): statement:POSITIONS//TWO#13 is at (25, 29), in the graph at Some((25, 59))
+crates/cobaltite-java/tests/filled_binaries.rs::long_items_as_positions_hrcdrhcdir73#49d41c29 (MF): statement:POSITIONS//TWO#8 is at (28, 123), in the graph at Some((28, 93))
+crates/cobaltite-java/tests/filled_binaries.rs::long_items_as_positions_hrcdrhcdir73#49d41c29 (MF): statement:POSITIONS//TWO#9 is at (28, 93), in the graph at Some((28, 123))
+crates/cobaltite-java/tests/filled_binaries.rs::long_items_as_positions_hrcdrhcdir73#49d41c29 (MF): statement:POSITIONS//TWO#12 is at (29, 59), in the graph at Some((29, 29))
+crates/cobaltite-java/tests/filled_binaries.rs::long_items_as_positions_hrcdrhcdir73#49d41c29 (MF): statement:POSITIONS//TWO#13 is at (29, 29), in the graph at Some((29, 59))
+crates/cobaltite-java/tests/filled_binaries.rs::long_items_as_positions_hrcdrhcdir73#82c846be (GC): statement:POSITIONS//TWO#8 is at (24, 123), in the graph at Some((24, 93))
+crates/cobaltite-java/tests/filled_binaries.rs::long_items_as_positions_hrcdrhcdir73#82c846be (GC): statement:POSITIONS//TWO#9 is at (24, 93), in the graph at Some((24, 123))
+crates/cobaltite-java/tests/filled_binaries.rs::long_items_as_positions_hrcdrhcdir73#82c846be (GC): statement:POSITIONS//TWO#12 is at (25, 59), in the graph at Some((25, 29))
+crates/cobaltite-java/tests/filled_binaries.rs::long_items_as_positions_hrcdrhcdir73#82c846be (GC): statement:POSITIONS//TWO#13 is at (25, 29), in the graph at Some((25, 59))
+crates/cobaltite-java/tests/filled_binaries.rs::long_items_as_positions_hrcdrhcdir73#06767071 (IBM): statement:POSITIONS//TWO#8 is at (24, 123), in the graph at Some((24, 93))
+crates/cobaltite-java/tests/filled_binaries.rs::long_items_as_positions_hrcdrhcdir73#06767071 (IBM): statement:POSITIONS//TWO#9 is at (24, 93), in the graph at Some((24, 123))
+crates/cobaltite-java/tests/filled_binaries.rs::long_items_as_positions_hrcdrhcdir73#06767071 (IBM): statement:POSITIONS//TWO#12 is at (25, 59), in the graph at Some((25, 29))
+crates/cobaltite-java/tests/filled_binaries.rs::long_items_as_positions_hrcdrhcdir73#06767071 (IBM): statement:POSITIONS//TWO#13 is at (25, 29), in the graph at Some((25, 59))
+crates/cobaltite-java/tests/filled_binaries.rs::long_items_as_positions_hrcdrhcdir73#3e3ad80f (MF): statement:POSITIONS//TWO#8 is at (28, 123), in the graph at Some((28, 93))
+crates/cobaltite-java/tests/filled_binaries.rs::long_items_as_positions_hrcdrhcdir73#3e3ad80f (MF): statement:POSITIONS//TWO#9 is at (28, 93), in the graph at Some((28, 123))
+crates/cobaltite-java/tests/filled_binaries.rs::long_items_as_positions_hrcdrhcdir73#3e3ad80f (MF): statement:POSITIONS//TWO#12 is at (29, 59), in the graph at Some((29, 29))
+crates/cobaltite-java/tests/filled_binaries.rs::long_items_as_positions_hrcdrhcdir73#3e3ad80f (MF): statement:POSITIONS//TWO#13 is at (29, 29), in the graph at Some((29, 59))
+crates/cobaltite-java/tests/filled_binaries.rs::long_items_as_positions_hrcdrhcdir73#59973ed6 (GC): statement:POSITIONS//TWO#8 is at (24, 123), in the graph at Some((24, 93))
+crates/cobaltite-java/tests/filled_binaries.rs::long_items_as_positions_hrcdrhcdir73#59973ed6 (GC): statement:POSITIONS//TWO#9 is at (24, 93), in the graph at Some((24, 123))
+crates/cobaltite-java/tests/filled_binaries.rs::long_items_as_positions_hrcdrhcdir73#59973ed6 (GC): statement:POSITIONS//TWO#12 is at (25, 59), in the graph at Some((25, 29))
+crates/cobaltite-java/tests/filled_binaries.rs::long_items_as_positions_hrcdrhcdir73#59973ed6 (GC): statement:POSITIONS//TWO#13 is at (25, 29), in the graph at Some((25, 59))
+crates/cobaltite-java/tests/filled_binaries.rs::long_items_as_positions_hrcdrhcdir73#9312ab66 (IBM): statement:POSITIONS//TWO#8 is at (24, 123), in the graph at Some((24, 93))
+crates/cobaltite-java/tests/filled_binaries.rs::long_items_as_positions_hrcdrhcdir73#9312ab66 (IBM): statement:POSITIONS//TWO#9 is at (24, 93), in the graph at Some((24, 123))
+crates/cobaltite-java/tests/filled_binaries.rs::long_items_as_positions_hrcdrhcdir73#9312ab66 (IBM): statement:POSITIONS//TWO#12 is at (25, 59), in the graph at Some((25, 29))
+crates/cobaltite-java/tests/filled_binaries.rs::long_items_as_positions_hrcdrhcdir73#9312ab66 (IBM): statement:POSITIONS//TWO#13 is at (25, 29), in the graph at Some((25, 59))
+crates/cobaltite-java/tests/filled_binaries.rs::long_items_as_positions_hrcdrhcdir73#7a87f17b (MF): statement:POSITIONS//TWO#8 is at (28, 123), in the graph at Some((28, 93))
+crates/cobaltite-java/tests/filled_binaries.rs::long_items_as_positions_hrcdrhcdir73#7a87f17b (MF): statement:POSITIONS//TWO#9 is at (28, 93), in the graph at Some((28, 123))
+crates/cobaltite-java/tests/filled_binaries.rs::long_items_as_positions_hrcdrhcdir73#7a87f17b (MF): statement:POSITIONS//TWO#12 is at (29, 59), in the graph at Some((29, 29))
+crates/cobaltite-java/tests/filled_binaries.rs::long_items_as_positions_hrcdrhcdir73#7a87f17b (MF): statement:POSITIONS//TWO#13 is at (29, 29), in the graph at Some((29, 59))
+crates/cobaltite-java/tests/filled_binaries.rs::long_items_as_positions_hrcdrhcdir73#8ce2afce (GC): statement:POSITIONS//TWO#8 is at (24, 123), in the graph at Some((24, 93))
+crates/cobaltite-java/tests/filled_binaries.rs::long_items_as_positions_hrcdrhcdir73#8ce2afce (GC): statement:POSITIONS//TWO#9 is at (24, 93), in the graph at Some((24, 123))
+crates/cobaltite-java/tests/filled_binaries.rs::long_items_as_positions_hrcdrhcdir73#8ce2afce (GC): statement:POSITIONS//TWO#12 is at (25, 59), in the graph at Some((25, 29))
+crates/cobaltite-java/tests/filled_binaries.rs::long_items_as_positions_hrcdrhcdir73#8ce2afce (GC): statement:POSITIONS//TWO#13 is at (25, 29), in the graph at Some((25, 59))
+crates/cobaltite-java/tests/filled_binaries.rs::long_items_as_positions_hrcdrhcdir73#6ba02133 (IBM): statement:POSITIONS//TWO#8 is at (24, 123), in the graph at Some((24, 93))
+crates/cobaltite-java/tests/filled_binaries.rs::long_items_as_positions_hrcdrhcdir73#6ba02133 (IBM): statement:POSITIONS//TWO#9 is at (24, 93), in the graph at Some((24, 123))
+crates/cobaltite-java/tests/filled_binaries.rs::long_items_as_positions_hrcdrhcdir73#6ba02133 (IBM): statement:POSITIONS//TWO#12 is at (25, 59), in the graph at Some((25, 29))
+crates/cobaltite-java/tests/filled_binaries.rs::long_items_as_positions_hrcdrhcdir73#6ba02133 (IBM): statement:POSITIONS//TWO#13 is at (25, 29), in the graph at Some((25, 59))
+crates/cobaltite-java/tests/filled_binaries.rs::long_items_as_positions_hrcdrhcdir73#656a6907 (MF): statement:POSITIONS//TWO#8 is at (28, 123), in the graph at Some((28, 93))
+crates/cobaltite-java/tests/filled_binaries.rs::long_items_as_positions_hrcdrhcdir73#656a6907 (MF): statement:POSITIONS//TWO#9 is at (28, 93), in the graph at Some((28, 123))
+crates/cobaltite-java/tests/filled_binaries.rs::long_items_as_positions_hrcdrhcdir73#656a6907 (MF): statement:POSITIONS//TWO#12 is at (29, 59), in the graph at Some((29, 29))
+crates/cobaltite-java/tests/filled_binaries.rs::long_items_as_positions_hrcdrhcdir73#656a6907 (MF): statement:POSITIONS//TWO#13 is at (29, 29), in the graph at Some((29, 59))
+crates/cobaltite-java/tests/filled_binaries.rs::long_items_as_positions_hrcdrhcdir73#506e2de9 (GC): statement:POSITIONS//TWO#8 is at (24, 123), in the graph at Some((24, 93))
+crates/cobaltite-java/tests/filled_binaries.rs::long_items_as_positions_hrcdrhcdir73#506e2de9 (GC): statement:POSITIONS//TWO#9 is at (24, 93), in the graph at Some((24, 123))
+crates/cobaltite-java/tests/filled_binaries.rs::long_items_as_positions_hrcdrhcdir73#506e2de9 (GC): statement:POSITIONS//TWO#12 is at (25, 59), in the graph at Some((25, 29))
+crates/cobaltite-java/tests/filled_binaries.rs::long_items_as_positions_hrcdrhcdir73#506e2de9 (GC): statement:POSITIONS//TWO#13 is at (25, 29), in the graph at Some((25, 59))
+crates/cobaltite-java/tests/filled_binaries.rs::long_items_as_positions_hrcdrhcdir73#9aff4ac6 (IBM): statement:POSITIONS//TWO#8 is at (24, 123), in the graph at Some((24, 93))
+crates/cobaltite-java/tests/filled_binaries.rs::long_items_as_positions_hrcdrhcdir73#9aff4ac6 (IBM): statement:POSITIONS//TWO#9 is at (24, 93), in the graph at Some((24, 123))
+crates/cobaltite-java/tests/filled_binaries.rs::long_items_as_positions_hrcdrhcdir73#9aff4ac6 (IBM): statement:POSITIONS//TWO#12 is at (25, 59), in the graph at Some((25, 29))
+crates/cobaltite-java/tests/filled_binaries.rs::long_items_as_positions_hrcdrhcdir73#9aff4ac6 (IBM): statement:POSITIONS//TWO#13 is at (25, 29), in the graph at Some((25, 59))
+crates/cobaltite-java/tests/filled_binaries.rs::long_items_as_positions_hrcdrhcdir73#39f2e903 (MF): statement:POSITIONS//TWO#8 is at (28, 123), in the graph at Some((28, 93))
+crates/cobaltite-java/tests/filled_binaries.rs::long_items_as_positions_hrcdrhcdir73#39f2e903 (MF): statement:POSITIONS//TWO#9 is at (28, 93), in the graph at Some((28, 123))
+crates/cobaltite-java/tests/filled_binaries.rs::long_items_as_positions_hrcdrhcdir73#39f2e903 (MF): statement:POSITIONS//TWO#12 is at (29, 59), in the graph at Some((29, 29))
+crates/cobaltite-java/tests/filled_binaries.rs::long_items_as_positions_hrcdrhcdir73#39f2e903 (MF): statement:POSITIONS//TWO#13 is at (29, 29), in the graph at Some((29, 59))
+crates/cobaltite-java/tests/programs.rs::search#69d4b2dc (GC): statement:SEARCHES//#6 is at (22, 69), in the graph at Some((22, 37))
+crates/cobaltite-java/tests/programs.rs::search#69d4b2dc (GC): statement:SEARCHES//#7 is at (22, 104), in the graph at Some((22, 69))
+crates/cobaltite-java/tests/programs.rs::search#69d4b2dc (GC): statement:SEARCHES//#8 is at (22, 37), in the graph at Some((22, 104))
+crates/cobaltite-java/tests/programs.rs::search#69d4b2dc (GC): statement:SEARCHES//#11 is at (23, 78), in the graph at Some((23, 47))
+crates/cobaltite-java/tests/programs.rs::search#69d4b2dc (GC): statement:SEARCHES//#12 is at (23, 47), in the graph at Some((23, 78))
+crates/cobaltite-java/tests/programs.rs::search#69d4b2dc (GC): statement:SEARCHES//#36 is at (33, 78), in the graph at Some((33, 29))
+crates/cobaltite-java/tests/programs.rs::search#69d4b2dc (GC): statement:SEARCHES//#37 is at (33, 29), in the graph at Some((33, 78))
+crates/cobaltite-java/tests/programs.rs::search#69d4b2dc (GC): statement:SEARCHES//#39 is at (34, 78), in the graph at Some((34, 29))
+crates/cobaltite-java/tests/programs.rs::search#69d4b2dc (GC): statement:SEARCHES//#40 is at (34, 29), in the graph at Some((34, 78))
+crates/cobaltite-java/tests/programs.rs::search#69d4b2dc (GC): statement:SEARCHES//#46 is at (36, 62), in the graph at Some((36, 29))
+crates/cobaltite-java/tests/programs.rs::search#69d4b2dc (GC): statement:SEARCHES//#47 is at (36, 29), in the graph at Some((36, 62))
+crates/cobaltite-java/tests/programs.rs::search#69d4b2dc (GC): statement:SEARCHES//#52 is at (37, 69), in the graph at Some((37, 37))
+crates/cobaltite-java/tests/programs.rs::search#69d4b2dc (GC): statement:SEARCHES//#53 is at (37, 37), in the graph at Some((37, 69))
+crates/cobaltite-java/tests/programs.rs::search#69d4b2dc (GC): statement:SEARCHES//#57 is at (38, 82), in the graph at Some((38, 50))
+crates/cobaltite-java/tests/programs.rs::search#69d4b2dc (GC): statement:SEARCHES//#58 is at (38, 50), in the graph at Some((38, 82))
+crates/cobaltite-java/tests/programs.rs::search#8df6726d (IBM): statement:SEARCHES//#6 is at (22, 69), in the graph at Some((22, 37))
+crates/cobaltite-java/tests/programs.rs::search#8df6726d (IBM): statement:SEARCHES//#7 is at (22, 104), in the graph at Some((22, 69))
+crates/cobaltite-java/tests/programs.rs::search#8df6726d (IBM): statement:SEARCHES//#8 is at (22, 37), in the graph at Some((22, 104))
+crates/cobaltite-java/tests/programs.rs::search#8df6726d (IBM): statement:SEARCHES//#11 is at (23, 78), in the graph at Some((23, 47))
+crates/cobaltite-java/tests/programs.rs::search#8df6726d (IBM): statement:SEARCHES//#12 is at (23, 47), in the graph at Some((23, 78))
+crates/cobaltite-java/tests/programs.rs::search#8df6726d (IBM): statement:SEARCHES//#36 is at (33, 78), in the graph at Some((33, 29))
+crates/cobaltite-java/tests/programs.rs::search#8df6726d (IBM): statement:SEARCHES//#37 is at (33, 29), in the graph at Some((33, 78))
+crates/cobaltite-java/tests/programs.rs::search#8df6726d (IBM): statement:SEARCHES//#39 is at (34, 78), in the graph at Some((34, 29))
+crates/cobaltite-java/tests/programs.rs::search#8df6726d (IBM): statement:SEARCHES//#40 is at (34, 29), in the graph at Some((34, 78))
+crates/cobaltite-java/tests/programs.rs::search#8df6726d (IBM): statement:SEARCHES//#46 is at (36, 62), in the graph at Some((36, 29))
+crates/cobaltite-java/tests/programs.rs::search#8df6726d (IBM): statement:SEARCHES//#47 is at (36, 29), in the graph at Some((36, 62))
+crates/cobaltite-java/tests/programs.rs::search#8df6726d (IBM): statement:SEARCHES//#52 is at (37, 69), in the graph at Some((37, 37))
+crates/cobaltite-java/tests/programs.rs::search#8df6726d (IBM): statement:SEARCHES//#53 is at (37, 37), in the graph at Some((37, 69))
+crates/cobaltite-java/tests/programs.rs::search#8df6726d (IBM): statement:SEARCHES//#57 is at (38, 82), in the graph at Some((38, 50))
+crates/cobaltite-java/tests/programs.rs::search#8df6726d (IBM): statement:SEARCHES//#58 is at (38, 50), in the graph at Some((38, 82))
+crates/cobaltite-parser/tests/dialects.rs::words_of_syntax_which_a_dialect_does_not_have#9ca34ef3 (GC): statement:P//MAIN#2 is at (6, 30), in the graph at Some((6, 20))
+crates/cobaltite-parser/tests/dialects.rs::micro_focus_syntax_of_levels_20_and_21#49abcf07 (MF): statement:P//MAIN#2 is at (6, 57), in the graph at Some((6, 33))
+crates/cobaltite-parser/tests/dialects.rs::micro_focus_syntax_of_levels_20_and_21#49abcf07 (MF): statement:P//MAIN#3 is at (6, 33), in the graph at Some((6, 57))
+crates/cobaltite-semantics/tests/flow.rs::old_next_sentence_hrcdrhcdir4q#82d1f24f (MF): statement:T//B#2 is at (10, 44), in the graph at Some((10, 20))
+crates/cobaltite-semantics/tests/flow.rs::old_next_sentence_hrcdrhcdir4q#82d1f24f (MF): statement:T//B#3 is at (10, 20), in the graph at Some((10, 44))
+crates/cobaltite-semantics/tests/flow.rs::old_next_sentence_hrcdrhcdir4q#ccd2df26 (MF): statement:T//B#2 is at (12, 44), in the graph at Some((12, 20))
+crates/cobaltite-semantics/tests/flow.rs::old_next_sentence_hrcdrhcdir4q#ccd2df26 (MF): statement:T//B#3 is at (12, 20), in the graph at Some((12, 44))
+crates/cobaltite-semantics/tests/flow.rs::old_next_sentence_hrcdrhcdir4q#34da38b7 (MF): statement:T//B#2 is at (14, 41), in the graph at Some((14, 17))
+crates/cobaltite-semantics/tests/flow.rs::old_next_sentence_hrcdrhcdir4q#34da38b7 (MF): statement:T//B#3 is at (14, 17), in the graph at Some((14, 41))
+apps/cobaltite-cli/tests/compile/returned-object-class-call-mf.cbl#f53ef966 (MF): statement:RETOBJC//#6 is at (22, 31), in the graph at Some((21, 27))
+apps/cobaltite-cli/tests/compile/returned-object-class-call-mf.cbl#f53ef966 (MF): statement:RETOBJC//#7 is at (21, 27), in the graph at Some((22, 31))
+apps/cobaltite-cli/tests/graph/cases/mf/src/dfl003.cbl#3514e649 (IBM): statement:DFL003//#2 is at (26, 46), in the graph at Some((26, 18))
+apps/cobaltite-cli/tests/graph/cases/mf/src/dfl003.cbl#3514e649 (IBM): statement:DFL003//#3 is at (26, 18), in the graph at Some((26, 46))
+apps/cobaltite-cli/tests/graph/cases/mf/src/dfl187.cbl#2cec7095 (IBM): statement:DFL187//#2 is at (26, 46), in the graph at Some((26, 18))
+apps/cobaltite-cli/tests/graph/cases/mf/src/dfl187.cbl#2cec7095 (IBM): statement:DFL187//#3 is at (26, 74), in the graph at Some((26, 46))
+apps/cobaltite-cli/tests/graph/cases/mf/src/dfl187.cbl#2cec7095 (IBM): statement:DFL187//#4 is at (26, 18), in the graph at Some((26, 74))
+apps/cobaltite-cli/tests/graph/cases/mf/src/dfl189.cbl#383fb426 (IBM): statement:DFL189//#3 is at (26, 73), in the graph at Some((26, 44))
+apps/cobaltite-cli/tests/graph/cases/mf/src/dfl189.cbl#383fb426 (IBM): statement:DFL189//#4 is at (26, 44), in the graph at Some((26, 73))
+apps/cobaltite-cli/tests/graph/cases/mf/src/dfl771.cbl#d097204b (IBM): statement:DFL771//#5 is at (26, 143), in the graph at Some((26, 105))
+apps/cobaltite-cli/tests/graph/cases/mf/src/dfl771.cbl#d097204b (IBM): statement:DFL771//#6 is at (26, 105), in the graph at Some((26, 143))
+apps/cobaltite-cli/tests/arithmetic_cases.txt::NUM-252#4d4d7585 (MF): statement:M//#6 is at (12, 47), in the graph at Some((12, 17))
+apps/cobaltite-cli/tests/arithmetic_cases.txt::NUM-252#4d4d7585 (MF): statement:M//#7 is at (12, 58), in the graph at Some((12, 47))
+apps/cobaltite-cli/tests/arithmetic_cases.txt::NUM-252#4d4d7585 (MF): statement:M//#8 is at (12, 17), in the graph at Some((12, 58))
+apps/cobaltite-cli/tests/arithmetic_cases.txt::NUM-252#4d4d7585 (MF): statement:M//#11 is at (14, 46), in the graph at Some((14, 17))
+apps/cobaltite-cli/tests/arithmetic_cases.txt::NUM-252#4d4d7585 (MF): statement:M//#12 is at (14, 57), in the graph at Some((14, 46))
+apps/cobaltite-cli/tests/arithmetic_cases.txt::NUM-252#4d4d7585 (MF): statement:M//#13 is at (14, 17), in the graph at Some((14, 57))
+apps/cobaltite-cli/tests/arithmetic_cases.txt::NUM-253#88ae98fe (MF): statement:M//#5 is at (12, 47), in the graph at Some((12, 21))
+apps/cobaltite-cli/tests/arithmetic_cases.txt::NUM-253#88ae98fe (MF): statement:M//#6 is at (12, 58), in the graph at Some((12, 47))
+apps/cobaltite-cli/tests/arithmetic_cases.txt::NUM-253#88ae98fe (MF): statement:M//#7 is at (12, 21), in the graph at Some((12, 58))
+apps/cobaltite-cli/tests/arithmetic_cases.txt::NUM-253#88ae98fe (MF): statement:M//#10 is at (14, 47), in the graph at Some((14, 21))
+apps/cobaltite-cli/tests/arithmetic_cases.txt::NUM-253#88ae98fe (MF): statement:M//#11 is at (14, 58), in the graph at Some((14, 47))
+apps/cobaltite-cli/tests/arithmetic_cases.txt::NUM-253#88ae98fe (MF): statement:M//#12 is at (14, 21), in the graph at Some((14, 58))
+apps/cobaltite-cli/tests/control_cases.txt::CTL-158#2f564e01 (MF): statement:M//#3 is at (10, 1), in the graph at Some((9, 1))
+apps/cobaltite-cli/tests/control_cases.txt::CTL-158#2f564e01 (MF): statement:M//#4 is at (9, 1), in the graph at Some((10, 1))
+apps/cobaltite-cli/tests/directive_cases.txt::mdv-128#b23bec42 (MF): statement:M//#3 is at (14, 50), in the graph at Some((14, 21))
+apps/cobaltite-cli/tests/directive_cases.txt::mdv-128#b23bec42 (MF): statement:M//#4 is at (14, 21), in the graph at Some((14, 50))
+apps/cobaltite-cli/tests/directive_cases.txt::mdv-128#b23bec42 (MF): statement:M//#7 is at (16, 50), in the graph at Some((16, 21))
+apps/cobaltite-cli/tests/directive_cases.txt::mdv-128#b23bec42 (MF): statement:M//#8 is at (16, 21), in the graph at Some((16, 50))
+apps/cobaltite-cli/tests/directive_cases.txt::mdv-128#b23bec42 (MF): statement:M//#11 is at (18, 50), in the graph at Some((18, 21))
+apps/cobaltite-cli/tests/directive_cases.txt::mdv-128#b23bec42 (MF): statement:M//#12 is at (18, 21), in the graph at Some((18, 50))
+apps/cobaltite-cli/tests/directive_cases.txt::mdv-128#b23bec42 (MF): statement:M//#15 is at (20, 50), in the graph at Some((20, 21))
+apps/cobaltite-cli/tests/directive_cases.txt::mdv-128#b23bec42 (MF): statement:M//#16 is at (20, 21), in the graph at Some((20, 50))
+apps/cobaltite-cli/tests/directive_cases.txt::mdv-212#a2a45a59 (MF): statement:M//#15 is at (24, 48), in the graph at Some((24, 17))
+apps/cobaltite-cli/tests/directive_cases.txt::mdv-212#a2a45a59 (MF): statement:M//#16 is at (24, 17), in the graph at Some((24, 48))
+apps/cobaltite-cli/tests/directive_cases.txt::mdv-234#5d379721 (MF): statement:M//#4 is at (15, 50), in the graph at Some((15, 21))
+apps/cobaltite-cli/tests/directive_cases.txt::mdv-234#5d379721 (MF): statement:M//#5 is at (15, 21), in the graph at Some((15, 50))
+apps/cobaltite-cli/tests/library_byte_cases.txt::mlb-066#ae6a1bac (MF): statement:M//#2 is at (18, 100), in the graph at Some((18, 59))
+apps/cobaltite-cli/tests/library_byte_cases.txt::mlb-066#ae6a1bac (MF): statement:M//#3 is at (18, 59), in the graph at Some((18, 100))
+apps/cobaltite-cli/tests/library_file_cases.txt::mlf-089#fe0f9a74 (MF): statement:M//#2 is at (16, 91), in the graph at Some((16, 50))
+apps/cobaltite-cli/tests/library_file_cases.txt::mlf-089#fe0f9a74 (MF): statement:M//#3 is at (16, 50), in the graph at Some((16, 91))
+apps/cobaltite-cli/tests/library_memory_cases.txt::mlm-008#16751094 (MF): statement:M//T#2 is at (21, 110), in the graph at Some((21, 69))
+apps/cobaltite-cli/tests/library_memory_cases.txt::mlm-008#16751094 (MF): statement:M//T#3 is at (21, 69), in the graph at Some((21, 110))
+apps/cobaltite-cli/tests/library_text_cases.txt::mlt-050#04111d0d (MF): statement:M//#2 is at (8, 83), in the graph at Some((8, 52))
+apps/cobaltite-cli/tests/library_text_cases.txt::mlt-050#04111d0d (MF): statement:M//#3 is at (8, 52), in the graph at Some((8, 83))
+apps/cobaltite-cli/tests/program_address_cases.txt::PGA-051#10520c4a (MF): statement:M//#4 is at (10, 37), in the graph at Some((9, 18))
+apps/cobaltite-cli/tests/program_address_cases.txt::PGA-051#10520c4a (MF): statement:M//#5 is at (9, 18), in the graph at Some((10, 37))
+apps/cobaltite-cli/tests/structure_cases.txt::STR-175#9f0896b1 (MF): statement:M/D1/#1 is at (15, 1), in the graph at Some((14, 1))
+apps/cobaltite-cli/tests/structure_cases.txt::STR-175#9f0896b1 (MF): statement:M/D1/#2 is at (15, 15), in the graph at Some((15, 1))
+apps/cobaltite-cli/tests/structure_cases.txt::STR-176#334e499a (MF): statement:M/D1/#1 is at (15, 1), in the graph at Some((14, 1))
+apps/cobaltite-cli/tests/structure_cases.txt::STR-176#334e499a (MF): statement:M/D1/#2 is at (15, 15), in the graph at Some((15, 1))
+apps/cobaltite-cli/tests/structure_cases.txt::STR-177#9b304a30 (MF): statement:M/D1/#1 is at (15, 1), in the graph at Some((14, 1))
+apps/cobaltite-cli/tests/structure_cases.txt::STR-177#9b304a30 (MF): statement:M/D1/#2 is at (15, 15), in the graph at Some((15, 1))
+apps/cobaltite-cli/tests/table_cases.txt::table-057#150eb83d (MF): statement:M//#4 is at (12, 56), in the graph at Some((12, 28))
+apps/cobaltite-cli/tests/table_cases.txt::table-057#150eb83d (MF): statement:M//#5 is at (12, 28), in the graph at Some((12, 56))
+apps/cobaltite-cli/tests/table_cases.txt::table-058#548dd97f (MF): statement:M//#4 is at (12, 56), in the graph at Some((12, 28))
+apps/cobaltite-cli/tests/table_cases.txt::table-058#548dd97f (MF): statement:M//#5 is at (12, 28), in the graph at Some((12, 56))
+apps/cobaltite-cli/tests/table_cases.txt::table-058#548dd97f (MF): statement:M//#8 is at (13, 56), in the graph at Some((13, 28))
+apps/cobaltite-cli/tests/table_cases.txt::table-058#548dd97f (MF): statement:M//#9 is at (13, 28), in the graph at Some((13, 56))
+apps/cobaltite-cli/tests/table_cases.txt::table-059#818c8fe4 (MF): statement:M//#4 is at (12, 53), in the graph at Some((12, 28))
+apps/cobaltite-cli/tests/table_cases.txt::table-059#818c8fe4 (MF): statement:M//#5 is at (12, 28), in the graph at Some((12, 53))
+apps/cobaltite-cli/tests/table_cases.txt::table-063#5107cb2b (MF): statement:M//#4 is at (13, 47), in the graph at Some((13, 17))
+apps/cobaltite-cli/tests/table_cases.txt::table-063#5107cb2b (MF): statement:M//#5 is at (13, 17), in the graph at Some((13, 47))
+apps/cobaltite-cli/tests/table_cases.txt::table-069#71a50f3e (MF): statement:M//#5 is at (10, 88), in the graph at Some((10, 58))
+apps/cobaltite-cli/tests/table_cases.txt::table-069#71a50f3e (MF): statement:M//#6 is at (10, 58), in the graph at Some((10, 88))
+apps/cobaltite-cli/tests/table_cases.txt::table-069#71a50f3e (MF): statement:M//#13 is at (11, 58), in the graph at Some((11, 28))
+apps/cobaltite-cli/tests/table_cases.txt::table-069#71a50f3e (MF): statement:M//#14 is at (11, 28), in the graph at Some((11, 58))
+apps/cobaltite-cli/tests/table_cases.txt::table-070#7f8573d2 (MF): statement:M//#6 is at (9, 98), in the graph at Some((9, 70))
+apps/cobaltite-cli/tests/table_cases.txt::table-070#7f8573d2 (MF): statement:M//#7 is at (9, 70), in the graph at Some((9, 98))
+apps/cobaltite-cli/tests/table_cases.txt::table-070#7f8573d2 (MF): statement:M//#11 is at (10, 68), in the graph at Some((10, 40))
+apps/cobaltite-cli/tests/table_cases.txt::table-070#7f8573d2 (MF): statement:M//#12 is at (10, 40), in the graph at Some((10, 68))
+apps/cobaltite-cli/tests/table_cases.txt::table-071#6772281a (MF): statement:M//#3 is at (9, 53), in the graph at Some((9, 28))
+apps/cobaltite-cli/tests/table_cases.txt::table-071#6772281a (MF): statement:M//#4 is at (9, 28), in the graph at Some((9, 53))
+apps/cobaltite-cli/tests/table_cases.txt::table-075#14426443 (MF): statement:M//#4 is at (12, 60), in the graph at Some((12, 32))
+apps/cobaltite-cli/tests/table_cases.txt::table-075#14426443 (MF): statement:M//#5 is at (12, 32), in the graph at Some((12, 60))
+apps/cobaltite-cli/tests/table_cases.txt::table-077#04e52131 (MF): statement:M//#3 is at (12, 49), in the graph at Some((12, 21))
+apps/cobaltite-cli/tests/table_cases.txt::table-077#04e52131 (MF): statement:M//#4 is at (12, 21), in the graph at Some((12, 49))
+apps/cobaltite-cli/tests/table_cases.txt::table-079#3a27326e (MF): statement:M//#3 is at (11, 90), in the graph at Some((11, 49))
+apps/cobaltite-cli/tests/table_cases.txt::table-079#3a27326e (MF): statement:M//#4 is at (11, 49), in the graph at Some((11, 90))
+apps/cobaltite-cli/tests/table_cases.txt::table-081#8fae412e (MF): statement:M//#3 is at (11, 72), in the graph at Some((11, 42))
+apps/cobaltite-cli/tests/table_cases.txt::table-081#8fae412e (MF): statement:M//#4 is at (11, 42), in the graph at Some((11, 72))
+apps/cobaltite-cli/tests/table_cases.txt::table-082#aab08c98 (MF): statement:M//#3 is at (12, 49), in the graph at Some((12, 21))
+apps/cobaltite-cli/tests/table_cases.txt::table-082#aab08c98 (MF): statement:M//#4 is at (12, 21), in the graph at Some((12, 49))
+apps/cobaltite-cli/tests/table_cases.txt::table-083#9b62c6e3 (MF): statement:M//#4 is at (12, 69), in the graph at Some((12, 33))
+apps/cobaltite-cli/tests/table_cases.txt::table-083#9b62c6e3 (MF): statement:M//#5 is at (12, 33), in the graph at Some((12, 69))
+apps/cobaltite-cli/tests/table_cases.txt::table-085#b3fdf9b1 (MF): statement:M//#4 is at (9, 79), in the graph at Some((9, 51))
+apps/cobaltite-cli/tests/table_cases.txt::table-085#b3fdf9b1 (MF): statement:M//#5 is at (9, 51), in the graph at Some((9, 79))
+apps/cobaltite-cli/tests/table_cases.txt::table-085#b3fdf9b1 (MF): statement:M//#8 is at (9, 169), in the graph at Some((9, 141))
+apps/cobaltite-cli/tests/table_cases.txt::table-085#b3fdf9b1 (MF): statement:M//#9 is at (9, 141), in the graph at Some((9, 169))
+apps/cobaltite-cli/tests/table_cases.txt::table-157#dbf66366 (MF): statement:M//#5 is at (18, 75), in the graph at Some((18, 21))
+apps/cobaltite-cli/tests/table_cases.txt::table-157#dbf66366 (MF): statement:M//#6 is at (18, 21), in the graph at Some((18, 75))
+apps/cobaltite-cli/tests/table_cases.txt::table-157#dbf66366 (MF): statement:M//#8 is at (19, 77), in the graph at Some((19, 21))
+apps/cobaltite-cli/tests/table_cases.txt::table-157#dbf66366 (MF): statement:M//#9 is at (19, 21), in the graph at Some((19, 77))
+apps/cobaltite-cli/tests/table_cases.txt::table-157#dbf66366 (MF): statement:M//#11 is at (20, 75), in the graph at Some((20, 21))
+apps/cobaltite-cli/tests/table_cases.txt::table-157#dbf66366 (MF): statement:M//#12 is at (20, 21), in the graph at Some((20, 75))
+apps/cobaltite-cli/tests/table_cases.txt::table-157#dbf66366 (MF): statement:M//#14 is at (21, 77), in the graph at Some((21, 21))
+apps/cobaltite-cli/tests/table_cases.txt::table-157#dbf66366 (MF): statement:M//#15 is at (21, 21), in the graph at Some((21, 77))
+apps/cobaltite-cli/tests/table_cases.txt::table-157#dbf66366 (MF): statement:M//#17 is at (22, 82), in the graph at Some((22, 21))
+apps/cobaltite-cli/tests/table_cases.txt::table-157#dbf66366 (MF): statement:M//#18 is at (22, 21), in the graph at Some((22, 82))
+apps/cobaltite-cli/tests/table_cases.txt::table-157#dbf66366 (MF): statement:M//#20 is at (23, 70), in the graph at Some((23, 21))
+apps/cobaltite-cli/tests/table_cases.txt::table-157#dbf66366 (MF): statement:M//#21 is at (23, 21), in the graph at Some((23, 70))
+apps/cobaltite-cli/tests/table_cases.txt::table-157#dbf66366 (MF): statement:M//#23 is at (24, 68), in the graph at Some((24, 21))
+apps/cobaltite-cli/tests/table_cases.txt::table-157#dbf66366 (MF): statement:M//#24 is at (24, 21), in the graph at Some((24, 68))
+apps/cobaltite-cli/tests/table_cases.txt::table-157#dbf66366 (MF): statement:M//#26 is at (25, 84), in the graph at Some((25, 21))
+apps/cobaltite-cli/tests/table_cases.txt::table-157#dbf66366 (MF): statement:M//#27 is at (25, 21), in the graph at Some((25, 84))
+apps/cobaltite-cli/tests/table_cases.txt::table-158#2c6da8dc (MF): statement:M//#5 is at (18, 70), in the graph at Some((18, 21))
+apps/cobaltite-cli/tests/table_cases.txt::table-158#2c6da8dc (MF): statement:M//#6 is at (18, 21), in the graph at Some((18, 70))
+apps/cobaltite-cli/tests/table_cases.txt::table-158#2c6da8dc (MF): statement:M//#8 is at (19, 70), in the graph at Some((19, 21))
+apps/cobaltite-cli/tests/table_cases.txt::table-158#2c6da8dc (MF): statement:M//#9 is at (19, 21), in the graph at Some((19, 70))
+apps/cobaltite-cli/tests/table_cases.txt::table-158#2c6da8dc (MF): statement:M//#11 is at (20, 70), in the graph at Some((20, 21))
+apps/cobaltite-cli/tests/table_cases.txt::table-158#2c6da8dc (MF): statement:M//#12 is at (20, 21), in the graph at Some((20, 70))
+apps/cobaltite-cli/tests/table_cases.txt::table-158#2c6da8dc (MF): statement:M//#14 is at (21, 70), in the graph at Some((21, 21))
+apps/cobaltite-cli/tests/table_cases.txt::table-158#2c6da8dc (MF): statement:M//#15 is at (21, 21), in the graph at Some((21, 70))
+apps/cobaltite-cli/tests/table_cases.txt::table-158#2c6da8dc (MF): statement:M//#17 is at (22, 62), in the graph at Some((22, 21))
+apps/cobaltite-cli/tests/table_cases.txt::table-158#2c6da8dc (MF): statement:M//#18 is at (22, 21), in the graph at Some((22, 62))
+apps/cobaltite-cli/tests/table_cases.txt::table-158#2c6da8dc (MF): statement:M//#20 is at (23, 78), in the graph at Some((23, 21))
+apps/cobaltite-cli/tests/table_cases.txt::table-158#2c6da8dc (MF): statement:M//#21 is at (23, 21), in the graph at Some((23, 78))
+apps/cobaltite-cli/tests/table_cases.txt::table-158#2c6da8dc (MF): statement:M//#23 is at (24, 74), in the graph at Some((24, 21))
+apps/cobaltite-cli/tests/table_cases.txt::table-158#2c6da8dc (MF): statement:M//#24 is at (24, 21), in the graph at Some((24, 74))
+apps/cobaltite-cli/tests/table_cases.txt::table-158#2c6da8dc (MF): statement:M//#26 is at (25, 72), in the graph at Some((25, 21))
+apps/cobaltite-cli/tests/table_cases.txt::table-158#2c6da8dc (MF): statement:M//#27 is at (25, 21), in the graph at Some((25, 72))
+apps/cobaltite-cli/tests/table_cases.txt::table-159#4ec61711 (MF): statement:M//#5 is at (18, 72), in the graph at Some((18, 21))
+apps/cobaltite-cli/tests/table_cases.txt::table-159#4ec61711 (MF): statement:M//#6 is at (18, 21), in the graph at Some((18, 72))
+apps/cobaltite-cli/tests/table_cases.txt::table-159#4ec61711 (MF): statement:M//#8 is at (19, 72), in the graph at Some((19, 21))
+apps/cobaltite-cli/tests/table_cases.txt::table-159#4ec61711 (MF): statement:M//#9 is at (19, 21), in the graph at Some((19, 72))
+apps/cobaltite-cli/tests/table_cases.txt::table-161#54c83b7b (MF): statement:M//#5 is at (18, 59), in the graph at Some((18, 26))
+apps/cobaltite-cli/tests/table_cases.txt::table-161#54c83b7b (MF): statement:M//#6 is at (18, 26), in the graph at Some((18, 59))
+apps/cobaltite-cli/tests/table_cases.txt::table-208#09f594a2 (MF): statement:M//#3 is at (14, 105), in the graph at Some((14, 46))
+apps/cobaltite-cli/tests/table_cases.txt::table-208#09f594a2 (MF): statement:M//#4 is at (14, 46), in the graph at Some((14, 105))
+apps/cobaltite-cli/tests/table_cases.txt::table-288#7549c719 (MF): statement:M//#5 is at (11, 88), in the graph at Some((11, 58))
+apps/cobaltite-cli/tests/table_cases.txt::table-288#7549c719 (MF): statement:M//#6 is at (11, 58), in the graph at Some((11, 88))
+apps/cobaltite-cli/tests/table_cases.txt::table-461#ab64a3a1 (MF): statement:M//#4 is at (16, 59), in the graph at Some((16, 28))
+apps/cobaltite-cli/tests/table_cases.txt::table-461#ab64a3a1 (MF): statement:M//#5 is at (16, 28), in the graph at Some((16, 59))
+apps/cobaltite-cli/tests/table_cases.txt::table-461#ab64a3a1 (MF): statement:M//#8 is at (17, 59), in the graph at Some((17, 28))
+apps/cobaltite-cli/tests/table_cases.txt::table-461#ab64a3a1 (MF): statement:M//#9 is at (17, 28), in the graph at Some((17, 59))
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test ids_of_coverage_are_those_of_the_graph ... FAILED
+
+failures:
+
+failures:
+    ids_of_coverage_are_those_of_the_graph
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 28 filtered out; finished in 44.46s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test three_ways`
+error: 1 target failed:
+    `-p cobaltite-cli --test three_ways`
+pool-run: sccache: Compile requests 178 Cache hits 134 Cache misses 1 Non-cacheable calls 37 
+exit 101

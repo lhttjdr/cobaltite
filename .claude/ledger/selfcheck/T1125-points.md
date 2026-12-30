@@ -12,3 +12,16 @@ P7 Order of messages with two errors in one statement: CALLS-1225, 1227, 1228 as
 P8 The rows CALLS-1220, 1221, 1223, 1225, 1227, 1230, 1231, 1236, 1364, 1365: which become `ok` for run, which stay `defect` for compiled or Java; the line of `looks_at_new_memory` in differences.tsv goes, and a line for compiled has its reason.
 P9 `flow_trace` is green without a new line in `unlisted.tsv` that excuses an item by name; `Changed-results:` names each program whose result changed.
 P10 The guide: "Where run stops and Java goes on" (calls.md, en, zh, ja, tested by CALLS-1249), `design/calls.md` "Not yet" and `design/checks-of-operations.md` sections 5 and 9 tell the new state; compiled programs are named as not yet.
+
+Added by feasibility-checker, 2026-12-30 (studies/T1125.md, "Feasibility"). P2 does not hold for a receiver whose place an earlier receiver can change: P11.
+
+P11 In the same commit as P1: such a receiver is asked at its turn, not before. COMP-5 items in new memory, Micro Focus: `ADD 1 TO K TN(K)` with K = 0, TN(1) not known (stops today for the subscript, must not go on), K = 1 with TN(2) not known (goes on today: wrong), `SUBTRACT 1 FROM K TN(K)` with K = 2 (must go on), MULTIPLY; IBM the same with COMP after a short READ. Is the set of these receivers the one of Java's `turns_of`?
+P12 `CALL "NOSUCH" USING E(K) ON EXCEPTION` after CBL_ALLOC_MEM goes to ON EXCEPTION as without it; a CALL of a program which is there still stops for E(0).
+P13 The other sources of unknown bytes have a row: a copied SQLCA without `row-count` (run, compiled), `rest = "unknown"`. A look leaves `random` and `zero_power` as they were.
+P14 Slice 2: `if_there` of T1127 for each place alone; two places, the first missing, the second not known: stops for the second. A function in a subscript stays a defect (SHS-127), told.
+P15 Slice 3: only Micro Focus; `CALL "NOPE" RETURNING LN ON EXCEPTION` with LN without address still goes to ON EXCEPTION; IBM still runs the program called; nothing of the program called is seen before the stop, also with GIVING, LE(I1), a part.
+
+Added by design-reviewer, 2026-12-30 (could have been named before):
+
+P16 GnuCOBOL finds the operands of INSPECT TALLYING, STRING and UNSTRING in turn: a counter, receiver or TALLYING item which an earlier one moves is passed over before the statement and then used without a look. `INSPECT W TALLYING K FOR ALL "b" TN(K) FOR ALL "a"`, K = 0, two b, TN(2) not known: has to stop in run and Java.
+P17 `SET ADDRESS OF NM E(TN(1) + 1) TO PT`, Micro Focus, NM without an address, TN in NM, PT at new memory: the first receiver moves TN(1), but its register is no item, so `can_share` says no. Has to stop for TN in run, compiled and Java; also where NM had an address before.

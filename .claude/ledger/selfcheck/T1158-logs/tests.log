@@ -1,0 +1,82 @@
+    Finished `test` profile [optimized] target(s) in 0.07s
+     Running tests/forbidden.rs (/home/ubuntu/t/debug/build/cobaltite-semantics/4ad39a8cc3de9331/out/forbidden-4ad39a8cc3de9331)
+
+running 17 tests
+test records_of_the_precompilers_have_their_values ... ok
+test an_item_with_the_name_constant_hrlhlhares01u005 ... ok
+test the_words_for_a_constant_before_its_entry ... ok
+test a_value_in_an_external_record_hrlhlhpdf409 ... ok
+test a_record_with_a_constant_by_its_type_bfc1742953038379 ... ok
+test entries_which_define_new_character_positions_hrlhlhpdf40k ... ok
+test a_value_in_a_group_with_value_hrlhlhpdf40r ... ok
+test other_dialects_are_as_before ... ok
+test an_external_clause_out_of_its_place_hrlhlhpdf402 ... ok
+test items_which_are_constant_by_their_type_hrlhlhpdf40q ... ok
+test groups_which_a_level_78_measures_hrlhlhpdf40r ... ok
+test beside_a_gap_nothing_is_sure ... ok
+test a_value_in_a_redefinition_hrlhlhpdf40k_hrlhlhpdf40r ... ok
+test names_before_their_entries_hrlhlhclanu014f005 ... ok
+test statements_which_could_change_a_constant_guid_7f6b6b3b ... ok
+test places_where_uses_does_not_tell ... ok
+test what_constant_cannot_be_on_guid_7f6b6b3b ... ok
+
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.52s
+
+    Finished `test` profile [optimized] target(s) in 0.09s
+     Running tests/data_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/6de4ef186afec299/out/data_cases-6de4ef186afec299)
+
+running 4 tests
+test rows_and_programs ... ok
+    Finished `dev` profile [optimized] target(s) in 0.10s
+test forbidden_forms_are_told_once_guid_7f6b6b3b ... ok
+test guide_on_data_descriptions ... ok
+test data_cases has been running for over 60 seconds
+test data_cases ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 28 filtered out; finished in 100.89s
+
+pool-run: sccache: Compile requests 1163 Cache hits 597 Cache misses 10 Non-cacheable calls 538 
+== on 2a53b8134 (one space in docs/zh changed since)
+    Finished `test` profile [optimized] target(s) in 0.07s
+     Running tests/design_cases.rs (/home/ubuntu/t/debug/build/cobaltite-rules/717b02df795f241d/out/design_cases-717b02df795f241d)
+
+running 5 tests
+test faults_of_a_design_page_are_found ... ok
+test faults_of_a_case_table_are_found ... ok
+test defects_of_host_variables_have_their_programs ... ok
+test design_pages_name_what_is_there_and_no_tasks ... ok
+test case_tables_name_tests_which_are_there ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.44s
+
+     Running tests/docs_contents.rs (/home/ubuntu/t/debug/build/cobaltite-rules/15b10a21415a821e/out/docs_contents-15b10a21415a821e)
+
+running 3 tests
+test every_doc_opens_with_a_related_line ... ok
+test parts_count_through_their_index ... ok
+test every_doc_is_in_the_contents_and_every_entry_exists ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.19s
+
+     Running tests/manual_pages.rs (/home/ubuntu/t/debug/build/cobaltite-rules/80960a400e589b81/out/manual_pages-80960a400e589b81)
+
+running 3 tests
+test ids_of_pages ... ok
+test ids_of_pages_in_other_forms ... ok
+test cited_pages_are_tested ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.93s
+
+    Finished `test` profile [optimized] target(s) in 2.19s
+  Executable tests/data_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/6de4ef186afec299/out/data_cases-6de4ef186afec299)
+    Finished `test` profile [optimized] target(s) in 0.09s
+     Running tests/data_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/6de4ef186afec299/out/data_cases-6de4ef186afec299)
+
+running 2 tests
+test rows_and_programs ... ok
+    Finished `dev` profile [optimized] target(s) in 0.08s
+test guide_on_data_descriptions ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 30 filtered out; finished in 14.03s
+
+pool-run: sccache: Compile requests 46 Cache hits 0 Cache misses 0 Non-cacheable calls 46 

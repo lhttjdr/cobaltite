@@ -14,6 +14,7 @@ P7 NOT before `>=`, `<=` and their words is refused only where a later operand t
 P8 `string-operands`: reference modification of what UNSTRING takes apart runs (S 551), of the target of STRING is refused (S 542, rule 3); the message names S, not ANSI X3.23. The other dialects are unchanged. check tells the same as run.
 P9 An item without a VALUE: X'00', told once; FILLER, a group with some VALUEs, SIGN SEPARATE, LOCAL-STORAGE. Used as a number it stops: does the text say that it has no VALUE?
 P10 The byte of a negative number is 7n (NTSO0086, NTSO0442, EY430072): seen through REDEFINES, a group move and a record; positive 3n; leading and trailing.
+P19 The sign of a zero (H 837, 838): -10000 moved to S9(4) DISPLAY and COMP-3, seen through REDEFINES, a group and a record, in run, compiled and Java; the same by COMPUTE, ROUNDED, and -0.1 cut to an integer; it is equal to 0 and not below 0. IBM, RM, GC and Micro Focus unchanged. By COMPUTE and the other arithmetic it is a registered point, refused by default: is it refused only where the sign can be seen (group, REDEFINES, record), as both readings are 0 for a number? At which place, and before what effect?
 
 Slices 2a and 2b
 
@@ -21,10 +22,18 @@ P11 Each file is refused until 2b gives `files.status`: 2a alone opens none with
 P12 Names (H 124, 125, 129): a literal and an item are the path itself; an environment variable `DD_<name>` or `<name>` changes nothing; cut at the first space or X'00'; `stdin`, `stdout`, `stderr` refused by name, `STDOUT` is a file. A word which is no item is refused and names `CBL_`. The message of a failed OPEN shows the cut name. In SORT USING and GIVING too.
 P13 Refused before anything runs, each with its page and a remedy that was tried: ADVANCING, POSITIONING, LINAGE, REPORT; variable records (VARYING, DEPENDING ON, different lengths, RECORDING MODE V, U, S); RECORD CONTAINS longer than the record. A WRITE without ADVANCING to a file with none runs. A CLOSE, OPEN or READ alone of such a file?
 P14 Statuses: 30 for a short last record (H 183), what the record area, the next READ, REWRITE and CLOSE then do; 90 for a folder in all four modes (H 1084); a missing folder; 05, 10, 35, 41, 42, 44, 46, 47, 48, 49 as tried. IBM, MF, RM, GC unchanged.
-P15 READ at the end without AT END, USE and FILE STATUS goes on (H 131 note 3, 132, 458); with NOT AT END it is skipped; the record area is as it was; 35 without FILE STATUS still ends the run. The three ways ask in one place each.
+P15 READ at the end without AT END, USE and FILE STATUS goes on (H 131 note 3, 132, 458); with NOT AT END it is skipped; the record area is undefined then (S 504, rule 15), so no row expects the last record in it; INTO moves nothing; the next READ is 46; 35 without FILE STATUS still ends the run. One place in run and compiled, two in Java: `done` of CobolFile.java and the READ without a test which java/files.rs:968 writes.
 P16 SORT and MERGE with a missing file and FILE STATUS: refused by name, not "failed with the status 35"; without FILE STATUS and USE the run ends (H 247).
 
 Both
 
 P17 `three_ways` takes in the HITACHI programs of the tests: each line which differs is explained; `results.tsv` is left to the batch. Places which ask for the dialect by name and never ran for HITACHI: national.rs:859, calls.rs:1218, lower.rs:2590, intrinsics.rs:319. pointers.rs:276, dynamic_length.rs:26, national.rs:428, programs.rs:499 are corrected, not weakened.
 P18 Told in en, zh, ja: compatibility README lines 90, 733, 737, execution.md:18 and 357, using/input/README.md:919, semantic-rules.md: what runs, what does not yet (division first), how to accept the display of numbers. FUJITSU stays refused as a whole, and the text says so.
+
+Added by the design review (2026-12-30); P20 to P24 could have been named before
+
+P20 -0 leaves an item by a MOVE to a GROUP: `MOVE A TO G` copies the byte `p` (MF, tried: scratch-moved/T0614/rev/a.cbl). Does the question for URR071 see that way, and with SIGN LEADING and SEPARATE?
+P21 The record area after a READ that failed or came to the end is undefined (S 504, rule 15): what does a program get which uses it, now that READ without a phrase goes on? No use of it without a word (T1186).
+P22 STOP with a literal: H 225 has stderr and KCCC2003R-I; main writes the literal to stdout and goes on.
+P23 Usual forms whose rule has no value: USE ON INPUT, OUTPUT, I-O, EXTEND (run.files.declaratives-after-close), INITIALIZE of a group with DEPENDING ON, SAME RECORD AREA, ORD and CHAR: each a row and a reason, or a value from S. LOCK MODE, OPEN WITH LOCK and status 93 (H 190 to 195).
+P24 Each commit alone: with which rule file do the rows run while HITACHI is refused as a whole (lines 1 to 6), and which row turns red when a later line gives the value?
