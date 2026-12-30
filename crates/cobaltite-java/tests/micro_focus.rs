@@ -3437,8 +3437,9 @@ fn external_files_shared_in_two_ways_hrcdrhcdir1f_hrlhlhdmso01u913() {
         let errors = common::with_rules(unix_rules(None), || translated_together(&[locking(first, second, "CALL 'PATHE2'")], Dialect::MicroFocus)).map(|_| ()).unwrap_err();
         assert!(errors.iter().any(|e| e.contains("not supported in Java: the EXTERNAL file F, as its description is not the same in all programs")), "{errors:?}");
     }
-    let alike = [vec![locking(EXCLUSIVE, EXCLUSIVE, "CALL 'PATHE2' OPEN INPUT F PERFORM TELL OPEN INPUT G PERFORM TELL")]];
-    common::with_rules(unix_rules(None), || check_groups_by("mf-one-path-external-exclusive", &alike, &[], Dialect::MicroFocus));
+    let alike = |second: &str| [vec![locking(EXCLUSIVE, second, "CALL 'PATHE2' OPEN INPUT F PERFORM TELL OPEN INPUT G PERFORM TELL")]];
+    common::with_rules(unix_rules(None), || check_groups_by("mf-one-path-external-exclusive", &alike(EXCLUSIVE), &[], Dialect::MicroFocus));
+    common::with_rules(unix_rules(None), || check_groups_by("mf-one-path-external-lock-mode", &alike("LOCK MODE IS EXCLUSIVE"), &[], Dialect::MicroFocus));
 }
 
 /// What the interpreter refuses of these files Java refuses at the same OPEN with the same words: with AUTOLOCK and FILESHARE a relative file beside a

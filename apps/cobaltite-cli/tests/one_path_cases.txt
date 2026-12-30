@@ -1042,7 +1042,7 @@ if s1 = "9" and s2 = x"41" display "9/065" else display s end-if.
 00
 00
 aaaaaaaaaa
-=== FBR-131d record sequential without a clause, two for INPUT, as without MS (HRLHLHPDF61FU904)
+=== FBR-125 record sequential without a clause, two for INPUT: as without MS (HRLHLHDMSO01U913 and HRLHLHPDF61FU904 disagree)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 $set MS"2"
@@ -1079,7 +1079,7 @@ if s1 = "9" and s2 = x"41" display "9/065" else display s end-if.
 00
 00
 aaaaaaaaaa
-=== FBR-131e line sequential, EXCLUSIVE: I-O beside INPUT stays locked out (HRLHLHPDFA07)
+=== FBR-131d line sequential, EXCLUSIVE: I-O beside INPUT stays locked out (HRLHLHPDFA07)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 $set MS"2"

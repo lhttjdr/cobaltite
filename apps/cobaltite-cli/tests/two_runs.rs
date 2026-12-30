@@ -775,12 +775,48 @@ fn locking_is_exclusive_of_ms_between_runs_hrlhlhpdf61f_hrlhlhdmso01u913_hrlhlhd
     for dialect in ["MF:OC-4.1", "MF:LEVEL-10"] {
         let name = dialect.replace([':', '.'], "-");
         let folder = place.data(&format!("data-{name}"), Some(&made(&place, RELATIVE_IN_ORDER, dialect)));
-        let program = |what: &str, then: &str| Program::new(&format!("{what}-{name}"), &text(RELATIVE_IN_ORDER, EXCLUSIVE, "INPUT", then), dialect, Way::Run);
-        let (first, second) = (program("first", "ACCEPT W"), program("second", "CONTINUE"));
-        let holding = first.holding(&folder);
-        assert_eq!(second.shown(&folder), LOCKED, "{dialect}");
-        assert_eq!(holding.end(), "00\n", "{dialect}");
+        let program = |what: &str, then: &str, way: Way| Program::new(&format!("{what}-{name}"), &text(RELATIVE_IN_ORDER, EXCLUSIVE, "INPUT", then), dialect, way);
+        let programs = parallel::each(&ways, || (), |_, way| (*way, program("first", "ACCEPT W", *way), program("second", "CONTINUE", *way)));
+        for (one, first, _) in &programs {
+            let holding = first.holding(&folder);
+            for (two, _, second) in &programs {
+                assert_eq!(second.shown(&folder), LOCKED, "{dialect}: {two:?} beside {one:?}");
+            }
+            assert_eq!(holding.end(), "00\n", "{dialect}: {one:?}");
+        }
     }
+}
+
+/// LOCKING IS EXCLUSIVE and NO LOCKING of MS with two SELECTs of one run, in each way: the file counts and not its name, a symbolic and a hard link
+/// (HRLHLHPDF61F, HRLHLHCPRO01U019). /dev/null holds no records, so it is no such file.
+#[cfg(unix)]
+#[test]
+fn exclusive_by_other_names_in_one_run_hrlhlhpdf61f_hrlhlhcpro01u019() {
+    let place = Place::new("ms-exclusive-names");
+    let there = made(&place, RELATIVE_IN_ORDER, "MF");
+    const CLAUSE: &str = "LOCKING IS EXCLUSIVE";
+    // The names of F and of G, the clause of both SELECTs, the OPEN of F, and what the OPEN of G gets.
+    let cases = [
+        ("data", "hard", CLAUSE, "INPUT", "9/065\n"),
+        ("hard", "data", "", "NO LOCKING INPUT", "9/065\n"),
+        ("data", "link", CLAUSE, "INPUT", "9/065\n"),
+        ("link", "data", "", "NO LOCKING INPUT", "9/065\n"),
+        ("data", "hard", "", "INPUT", "00\n"),
+        ("/dev/null", "/dev/null", CLAUSE, "INPUT", "00\n"),
+    ];
+    let all: Vec<_> = cases.iter().enumerate().flat_map(|(i, c)| ways().into_iter().map(move |way| (i, c, way))).collect();
+    parallel::each(&all, || (), |_, (i, (f, g, clause, mode, expected), way)| {
+        let organization = if *f == "/dev/null" { "SEQUENTIAL" } else { RELATIVE_IN_ORDER };
+        let text = with_g(&source("$SET MS\"2\"", &format!("{organization} {clause}"), &format!("OPEN {mode} F PERFORM TELL OPEN INPUT G PERFORM TELL")));
+        let of_g = format!("SELECT G ASSIGN TO \"{g}\" ORGANIZATION {} {clause}", if *f == "/dev/null" { "SEQUENTIAL" } else { "RELATIVE ACCESS SEQUENTIAL" });
+        let text = text.replace("SELECT F ASSIGN TO \"data\"", &format!("SELECT F ASSIGN TO \"{f}\"")).replace("SELECT G ASSIGN TO \"data\" ORGANIZATION RELATIVE ACCESS SEQUENTIAL", &of_g);
+        let folder = place.data(&format!("data-{i}-{way:?}"), Some(&there));
+        fs::hard_link(folder.join("data"), folder.join("hard")).unwrap();
+        std::os::unix::fs::symlink(folder.join("data"), folder.join("link")).unwrap();
+        let program = Program::new(&format!("names-{i}"), &text, "MF", *way);
+        assert_eq!(program.shown(&folder), format!("00\n{expected}"), "{way:?}: {f} {g} {clause} {mode}");
+        assert_eq!(fs::read(folder.join("data")).unwrap(), there, "{way:?}: {f} {g}");
+    });
 }
 
 /// UFI025 between runs (HRLHLHPDFA07): a relative file which is open EXTEND with SHARING WITH ALL OTHER, beside one which could share it. By default
