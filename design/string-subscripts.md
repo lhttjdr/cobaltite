@@ -28,12 +28,12 @@ A statement which changes, by itself, what its operands depend on: a subscript, 
 
 ### An operand which is not there
 
-**`STRING` and `UNSTRING` ask whether an operand is there when they come to it, and not before.** Its subscripts have the numbers of the beginning, or for GnuCOBOL those of its turn; whether the table has that element, the item that part, and the record an address, is asked at the turn. `run` and compiled programs do so; not yet Java (CALLS-1221, 1222, 1650 to 1661).
+**`STRING` and `UNSTRING` ask whether an operand is there when they come to it, and not before.** Its subscripts have the numbers of the beginning, or for GnuCOBOL those of its turn; whether the table has that element, the item that part, and the record an address, is asked at the turn. `run` and compiled programs do so; not yet Java (CALLS-1221, 1222, 1720 to 1731).
 
 Java has the code for it already, for parameters which the first program was called without. Its question is too narrow, `areas_in_operand` and `areas_in_place`. In `strings.rs` one question takes their place, in `missing.rs`:
 
 - `can_fail(operand)`: one of the places in it, those in subscripts and in the arguments of functions too, `can_be_nowhere` (`looks.rs`: a subscript, start, length or count which is no literal, a place that slides, a record at an address) or is a parameter of the first program (`areas_in_place`).
-- A function can fail by the value of its argument too, as `FUNCTION CHAR (Z)` with 0 in Z (CALLS-1661). So each function counts, but `TRIM`, `UPPER-CASE`, `LOWER-CASE` and `REVERSE` of operands which cannot fail, without a number and without a part: they take any characters. The names stand beside the question.
+- A function can fail by the value of its argument too, as `FUNCTION CHAR (Z)` with 0 in Z (CALLS-1731). So each function counts, but `TRIM`, `UPPER-CASE`, `LOWER-CASE` and `REVERSE` of operands which cannot fail, without a number and without a part: they take any characters. The names stand beside the question.
 - The characters of a number which are no digits are no fault here: `STRING` and `UNSTRING` take them as they are.
 
 | Where in `strings.rs` | With it |
@@ -48,7 +48,7 @@ Java has the code for it already, for parameters which the first program was cal
 - `target_is_first` and the looks at parameters (`reach_of_operands`, `reach_of_places`) stay, as they are only for the first program. No lambda is added, so a variable of a loop stays one.
 - With literals in all subscripts and parts, and no record at an address, the Java text is that of now. With others a `STRING` which can overflow has one step for each sender.
 - A parameter which a `CALL` leaves out, or gives too short, stays refused at that `CALL` (SHS-113, 114).
-- With GnuCOBOL and bytes which are not known, `run` and compiled programs still look at all operands before the statement and stop; Java goes on (CALLS-1660).
+- With GnuCOBOL and bytes which are not known, `run` and compiled programs still look at all operands before the statement and stop; Java goes on (CALLS-1730).
 
 Who is affected: translated programs which stopped at such a statement go on, as with `run`; translate them again. The test before the statement, `IF K > 0`, is not needed any more.
 
