@@ -23,3 +23,6 @@ Slice 1 of studies/T0900.md (A1 to A7), pages and places there. Two tests of tod
 - 2026-12-30 14:09 Design after review 1 handed over: 27655dab2. USC053 and USC054 go on by default with one warning each (a point gets a `default`, shared with T1186; `Levels::of` and `sql_levels` must keep a chosen refuse). cobc 3.2 measured: Ctrl+Home and Ctrl+End do nothing. 151 programs tried, docs tests 11/11.
 - 2026-12-30 14:20 pm: Ctrl+T as the UNIX key for insert mode (uiadis) is added in this task, so nobody loses insert mode. The registry feature "a point whose default is not refuse" is built HERE first (it is coded before T1186): Levels::of and sql_levels included, with a test that a chosen `refuse` still refuses; T1186 uses it.
 - 2026-12-30 14:15 Design after review 2 handed over: efa86d4fb. SCR-176 warns; Ctrl+T is Key::InsertMode, told apart from Insert by dialect and system; five rules of the model compared into the page; screens_time_out.rs:321 has to change on UNIX. 154 programs, docs tests 11/11.
+
+## Time
+- 2026-12-30 14:17 → (open) coder T1197

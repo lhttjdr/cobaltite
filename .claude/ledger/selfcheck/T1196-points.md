@@ -11,3 +11,6 @@ P7 DAT008 by `indicating`, `converting`, `ignoring`: is every identifier in the 
 P8 The guide's list of what FLW001 leaves out against `only_ends`: `STOP "WAIT"` behind GOBACK.
 P9 Each program which was refused and now runs: a test with run, compiled and Java; the row says what Java refuses.
 P10 `or_insert` for the rounds (uses.rs, return_code.rs): the program which turns red without it.
+
+Round 2 (6372ff2ce):
+P11 registers.rs, `ancestor("varying").is_none()`: the section in FROM instead of UNTIL, `PERFORM VARYING X FROM S1(3) BY 1 UNTIL X > 6 DISPLAY X`, where S1 sets X: X gets its value after S1, so the DISPLAY has X from the PERFORM (as main has it).

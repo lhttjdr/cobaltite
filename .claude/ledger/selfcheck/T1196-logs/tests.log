@@ -1,69 +1,47 @@
-pool-run: took i-052f33a4405c40331 (2 other runs there)
-   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
-    Finished `test` profile [optimized] target(s) in 0.91s
-  Executable tests/lint.rs (/home/ubuntu/t/debug/build/cobaltite-cli/e744ccbaf0dc1627/out/lint-e744ccbaf0dc1627)
     Finished `test` profile [optimized] target(s) in 0.11s
-     Running tests/lint.rs (/home/ubuntu/t/debug/build/cobaltite-cli/e744ccbaf0dc1627/out/lint-e744ccbaf0dc1627)
+     Running tests/reads.rs (/home/ubuntu/t/debug/build/cobaltite-cli/254e8a9b05dc2b04/out/reads-254e8a9b05dc2b04)
 
-running 13 tests
-test list_rules ... ok
-test wrong_settings ... ok
-test grammars_with_a_project_are_refused ... ok
-test call_of_a_program_with_cics_sc34_7401 ... ok
-test sql_rules_of_pro_cobol ... ok
-test copy_replacing_clash ... ok
-test options_of_the_project ... ok
-test host_length_needs_the_credentials ... ok
-test settings_of_the_project ... ok
-test a_section_as_a_function_with_check_lint_and_flow_guid_5f718dac_guid_7241be36 ... ok
-test jobs_do_not_change_the_output ... ok
-test lint_and_check ... ok
-test codes_prefixes_and_sources ... ok
+running 9 tests
+test a_part_of_a_statement_without_an_answer_needs_a_line ... ok
+test selection::selection_of_cases ... ok
+test a_use_with_another_access_is_found ... ok
+test a_file_which_cannot_be_written_is_told ... ok
+test a_use_taken_out_is_found ... ok
+test what_a_statement_does_not_use_is_not_asked_for ... ok
+test a_register_is_asked_for_where_the_source_names_it ... ok
+test the_known_lines_cover_only_their_programs ... ok
+test the_graph_has_what_the_lowered_programs_use ... ok
 
-test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.41s
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.61s
 
-    Finished `test` profile [optimized] target(s) in 0.09s
-     Running tests/micro_focus_p64.rs (/home/ubuntu/t/debug/build/cobaltite-interp/c838665b50fc4d5e/out/micro_focus_p64-c838665b50fc4d5e)
+    Finished `test` profile [optimized] target(s) in 0.18s
+     Running tests/three_ways.rs (/home/ubuntu/t/debug/build/cobaltite-cli/e45b2300d6536730/out/three_ways-e45b2300d6536730)
 
-running 12 tests
-test without_a_platform_runs_where_the_size_does_not_show ... ok
-test group_with_a_pointer_wxl1742952461947 ... ok
-test return_code_by_reference_hrcdrhcdir5s ... ok
-test by_value_of_eight_bytes_hrlhlhpdf804 ... ok
-test example_of_a_handle_hhclchcall12 ... ok
-test long_binaries_hrcdrhcdir3t ... ok
-test return_code_beyond_four_bytes_hrcdrhcdir5s ... ok
-test return_code_to_a_qualified_item_hrcdrhcdir5s ... ok
-test sizes_by_platform_hrcdrhcdir92 ... ok
-test the_advice_without_a_platform_works_hrcdrhcdir92_hrcdrhcdir5s ... ok
-test without_a_platform_refused_where_the_size_shows_wxl1742952461947 ... ok
-test return_code_beyond_four_bytes_by_other_senders_hrcdrhcdir5s_hrlhlhdrmf01u922 ... ok
+running 2 tests
+test three_ways_worker ... ignored, a process of three_ways
+    Finished `dev` profile [optimized] target(s) in 0.10s
+three_ways: 297 of 50554 programs of the tests, in 17 s
+three_ways: 0 generated: 0 sources of 20 of them, 0 run alone
+three_ways: 297 programs: 59 refused by run too, 224 compiled, 126 in Java, 3 differ, in 18 s
+three_ways: 14 not compared: EXEC SQL, CICS or DL/I, which needs a description of the input
+three_ways: 36 tests followed only in part, as they have too many steps
+three_ways: 1143 tests in which no program is found
+three_ways: 297 of 60449 programs, not a whole run (COBALTITE_THREE_WAYS)
+three_ways: the programs of each kind are in /home/ubuntu/t/tmp/three-ways-summary.txt
+test three_ways ... ok
 
-test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.25s
+test result: ok. 1 passed; 0 failed; 1 ignored; 0 measured; 26 filtered out; finished in 18.22s
 
-   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
-    Finished `test` profile [optimized] target(s) in 0.40s
-  Executable tests/design_cases.rs (/home/ubuntu/t/debug/build/cobaltite-rules/717b02df795f241d/out/design_cases-717b02df795f241d)
-  Executable tests/manual_pages.rs (/home/ubuntu/t/debug/build/cobaltite-rules/80960a400e589b81/out/manual_pages-80960a400e589b81)
-    Finished `test` profile [optimized] target(s) in 0.08s
-     Running tests/design_cases.rs (/home/ubuntu/t/debug/build/cobaltite-rules/717b02df795f241d/out/design_cases-717b02df795f241d)
+commit   ok        0 s
+text     ok        0 s
+check    ok        2 s
+clippy   ok       22 s
+rules    ok        8 s
+tests    ok       10 s
 
-running 5 tests
-test faults_of_a_case_table_are_found ... ok
-test faults_of_a_design_page_are_found ... ok
-test defects_of_host_variables_have_their_programs ... ok
-test design_pages_name_what_is_there_and_no_tasks ... ok
-test case_tables_name_tests_which_are_there ... ok
-
-test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.54s
-
-     Running tests/manual_pages.rs (/home/ubuntu/t/debug/build/cobaltite-rules/80960a400e589b81/out/manual_pages-80960a400e589b81)
-
-running 3 tests
-test ids_of_pages_in_other_forms ... ok
-test ids_of_pages ... ok
-test cited_pages_are_tested ... ok
-
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.07s
-
-pool-run: sccache: Compile requests 2 Cache hits 0 Cache misses 0 Non-cacheable calls 2 
+precheck of 6372ff2ce against 9a24b7f48: ok (42 s)
+  commit ok, text ok, check ok, clippy ok, rules ok, tests ok
+  cargo test -p cobaltite-rules --test dialect_questions --test docs_contents --test manual_pages --test unspecified --test old_names --test design_cases --test every_form: 45 passed, 0 failed, 0 ignored (7 binaries)
+  cargo test -p cobaltite-cli --test reads: 9 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-interp --test count_items: 9 passed, 0 failed, 0 ignored (1 binaries)
+pool-run: sccache: Compile requests 47 Cache hits 0 Cache misses 0 Non-cacheable calls 47 

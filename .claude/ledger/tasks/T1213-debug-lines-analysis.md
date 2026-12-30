@@ -2,13 +2,14 @@
 id: T1213
 title: "check, lint and analyze read debugging lines as comments even WITH DEBUGGING MODE (MF, IBM, GC)"
 short: "check/lint/流程图：WITH DEBUGGING MODE 时调试行被当注释"
-state: open
+state: running
 priority: high
 size: S
 estimate_h: 2
 depends: []
 claims: []
 progress: 0
+batch: 303
 updated: 2026-12-30 13:37
 ---
 

@@ -15,7 +15,7 @@ reader	another task in the same function: T1205 changes can_show for Micro Focus
 valid	P2 + - * with decimals, up to 30 digits	selfcheck/T0614-logs/design-today.log , a1, ar : HIT-070
 valid	P2 INSPECT, SEARCH VARYING, OCCURS DEPENDING ON, 88, collating sequence	selfcheck/T0614-logs/design-today.log , insp, s519, c7, s317, sett, c9, s195 ; compiled too: selfcheck/T0614-logs/design-java-and-compiled.log c7 : HIT-071 to 077
 valid	P2 NUMVAL with the comma: valid, refused until division is done	selfcheck/T0614-logs/design-programs/s628.cbl with s9.toml in selfcheck/T0614-logs/design-today.log (a9) : HIT-008; P2 asks it of slice 1, but a numeric function is arithmetic without its rule
-valid	P2 collating sequence of a contained program needs CALL, which is refused	selfcheck/T0614-logs/design-today.log , s195 with program-names given : HIT-077, HIT-091 with a rule file
+valid	P2 collating sequence of a contained program needs CALL, which is refused	selfcheck/T0614-logs/design-today.log , s195 with program-names given : HIT-077, 091, 165, 166 with a rule file
 valid	P7 NOT before the simple operators, A NOT >= D, NOT A >= C OR D	selfcheck/T0614-logs/design-today.log , nega : HIT-060, 061
 valid	P9 texts without a VALUE, LOCAL-STORAGE	selfcheck/T0614-logs/design-today.log , q18, c14 : HIT-082
 valid	P13 a WRITE without ADVANCING, with RECORD CONTAINS, F, BLOCK	selfcheck/T0614-logs/design-java-and-compiled.log , h6 : HIT-115
@@ -54,8 +54,8 @@ control	P15 status 1x only, READ only	HIT-147 and HIT-151 turn red if it is wide
 question	a refusal that asks for what is certain: do all readings agree	HIT-029, 032, 060
 question	a program of two dialects in one run	HIT-036
 question	a new refusal of something which runs on main	none runs on main in this dialect; a user rule file: HIT-018, 039
-question	a new rule for files: SORT USING and GIVING, USE, EXTERNAL	HIT-091, 108, 148, 154 to 158
-question	two descriptions, locks, killed runs, side files	does not apply: a fixed sequential file has no side file and COBOL2002 no lock is done here; EXTERNAL needs CALL
+question	a new rule for files: SORT USING and GIVING, USE, EXTERNAL	HIT-108, 112, 165, 166, 148, 154 to 158
+question	two descriptions of one file, WITH LOCK, a run beside it, side files	HIT-144 (two files on one path stop unless both read), HIT-143 (LOCK), a file that another run has open: a limit in section 7 and the guide; a fixed sequential file has no side file: does not apply
 question	a feature built in slices: each later form has its refusal in the earlier slice	HIT-008, 087, 088, 105, 113 to 122
 question	P2 HITACHI and HITACHI64	every row runs with both, section 8; HIT-095
 reader	P20 every way by which bytes of an item get out	crates/cobaltite-ir/src/checks.rs:228 to 646, the one list of what is read; section 4.4 lists what is NO look, all else is one; tried: selfcheck/T0614-logs/design-return-1.log a, sd
@@ -69,3 +69,8 @@ refusal	P23 OPEN WITH LOCK, LOCK MODE, two files on one path	selfcheck/T0614-log
 claim	P24 each row is in one line of section 8 and none turns red later	section 8; script over design/cases/hitachi.tsv and the table: none missing, none twice : design/cases/hitachi.tsv
 question	two pages fit two statuses	HIT-131, 137 stop; 34 at WRITE and 90 at CLOSE by H 1085, item 5: HIT-139
 told	P19 the changed result in a run of two dialects	docs/using/other-results.md in en, zh, ja, with line 3; HIT-036
+claim	round 2: each row that names another one names the right one	design/cases/hitachi.tsv : script, each reference printed beside the row it names and read: selfcheck/T0614-logs/design-row-references.log ; two were wrong, HIT-045 and 093
+claim	round 2: first-declarative innermost gives what S 557 and 558 say, in the three ways	selfcheck/T0614-logs/design-return-2.log , ud : HIT-166
+claim	P12 an empty literal: run and compiled stop for a space, Java makes the file; a leading space makes a file in all three	selfcheck/T0614-logs/design-return-2.log , z1, z2 : HIT-111, 112
+reader	P12 where a name enters CobolFile	crates/cobaltite-java/src/CobolFile.java:304, 364, 7421, and 3096, 3537 for isNameless : section 4.9
+cause	return 2: a row or value was changed or added, and what points to it or has to show it was not gone through again (two references, one line of this self-check, one value without a row)	selfcheck/T0614-logs/design-row-references.log : every reference in table, page and self-check, printed and read; section 3 read key by key against the rows: the values no row can show are now named there; not yet looked at with the PM
