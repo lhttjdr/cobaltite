@@ -243,3 +243,4 @@
 | XMLF | 001 to 020 | T0918 xml file syntax |
 | THR | 001 to 040 | T0918 threads |
 | JVM | 001 to 080 | T0918 jvm-cobol |
+| OTP | 107 to 125 | T0613 S1 |
