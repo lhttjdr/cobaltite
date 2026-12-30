@@ -567,7 +567,7 @@ impl<'a> Gen<'a> {
         if self.first_starts && !matches!(programs[0].unit, Unit::Program) {
             self.refuse(format_args!("{} is not a program, and a run starts with the first program", programs[0].name));
         }
-        for (program, position, text) in cobaltite_ir::undefined::refused_calls(programs).into_iter().chain(cobaltite_ir::untold_arguments(programs)) {
+        for (program, position, text) in cobaltite_ir::undefined::refused_calls(programs).into_iter().chain(cobaltite_ir::untold_arguments(programs)).chain(cobaltite_ir::externals::refused_records(programs)) {
             let (before, at) = (self.program, self.position.clone());
             (self.program, self.position) = (program, position);
             self.refuse(text);
@@ -818,10 +818,6 @@ impl<'a> Gen<'a> {
     /// `external` does. Gives the largest size of each.
     fn external_records(&mut self) -> Vec<usize> {
         let programs = self.programs;
-        // Which of them makes a record depends on the order in which they are called.
-        if cobaltite_ir::externals::letters_differ(programs).is_some() {
-            self.refuse(cobaltite_ir::externals::LETTERS_DIFFER);
-        }
         let mut first: Vec<(usize, usize)> = Vec::new();
         let mut sizes = Vec::new();
         self.externals = programs

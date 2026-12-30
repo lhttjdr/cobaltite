@@ -402,7 +402,23 @@ END PROGRAM S.
 
 - **直し方：** すべてのプログラムで定数を同じ文字で書きます。この例では両方を `AS "rec"` にします。そうすれば再び一つのレコードを共用します。
 - IBM と GnuCOBOL はこれまでどおり大文字と小文字を区別しません。cobc 3.2 も同じです。
-- Micro Focus のプログラムと他の方言のプログラムを一緒にし、外部名に小文字があると、`compile` と `java` は拒否します：`EXTERNAL records in programs with different rules for the letters of their names`。`run` は、レコードを後に記述するプログラムの規則に従います。
+- **Net Express 3.0 と Server Express 1.0 より前の版**では、大文字と小文字を区別するかを述べるページがありません。Cobaltite はそこでも同じ規則を使います。
+- **一つの実行に Micro Focus のプログラムと他の方言のプログラムがあるとき**は、両方の規則で同じレコードになる場合、たとえば両方が `AS "rec"` の場合に、レコードを共用します。一方が `"REC"`、他方が `"rec"` なら、一方の規則では一つ、他方の規則では二つのレコードです。`run`、`compile`、`java` はどれも、何も実行しないうちに拒否し、メッセージに `which are one by the rules of one of these programs and two by those of the other` とあります。以前の版ではこの場合、一つのレコードでした。両方で同じ文字を使ってください。
+
+### external-record-names のない規則ファイル
+
+**方言を継承しない規則ファイルで、`AS` または `BY` の後に定数のある `EXTERNAL` のレコードを扱うには、`external-record-names` が必要です。** このようなプログラムは以前は動きましたが、今は実行前に拒否します。定数のない `EXTERNAL` は動きます。メッセージに次の文があります。
+
+```
+there is no rule for run.external-record-names
+```
+
+- **直し方：** 規則を加えるか、方言を継承します。`"same-case"` は Micro Focus のもの、`"any-case"` はそのほかすべてのものです。
+
+```toml
+[run]
+external-record-names = "same-case"
+```
 
 ## 接頭辞の付いた定数で名前を付けたプログラム
 

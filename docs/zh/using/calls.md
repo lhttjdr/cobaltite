@@ -402,7 +402,23 @@ END PROGRAM S.
 
 - **办法：** 在所有程序中用相同的大小写写该文字，本例中两处都写 `AS "rec"`。它们就又共用一个记录。
 - IBM 和 GnuCOBOL 与以前一样不区分大小写；cobc 3.2 也是如此。
-- 如果 Micro Focus 程序与其他方言的程序一起编译或转换，而外部名中有小写字母，`compile` 和 `java` 会拒绝：`EXTERNAL records in programs with different rules for the letters of their names`。`run` 采用后描述该记录的程序的规则。
+- **Net Express 3.0 和 Server Express 1.0 之前的版本**，没有页面说明是否区分大小写。Cobaltite 在那里采用同样的规则。
+- **一次运行中既有 Micro Focus 程序又有其他方言的程序时**，如果两边的规则都认为是同一个记录，它们就共用，例如两边都写 `AS "rec"`。一边是 `"REC"`、另一边是 `"rec"` 时，按一方的规则是一个记录，按另一方是两个：`run`、`compile` 和 `java` 都在运行任何内容之前拒绝，消息中有 `which are one by the rules of one of these programs and two by those of the other`。旧版在这种情形下是一个记录。请在两边使用相同的大小写。
+
+### 缺少 external-record-names 的规则文件
+
+**不继承任何方言的规则文件，要处理 `AS` 或 `BY` 之后带文字的 `EXTERNAL` 记录，就需要 `external-record-names`。** 这样的程序以前能运行，现在在运行前被拒绝。不带文字的 `EXTERNAL` 照常运行。消息中有：
+
+```
+there is no rule for run.external-record-names
+```
+
+- **办法：** 补上这条规则，或继承一个方言。`"same-case"` 用于 Micro Focus，`"any-case"` 用于其他所有情形：
+
+```toml
+[run]
+external-record-names = "same-case"
+```
 
 ## 用带前缀的字面量命名的程序
 

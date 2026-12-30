@@ -393,7 +393,23 @@ END PROGRAM S.
 
 - **What to do:** write the literal with the same letters in all programs, here `AS "rec"` in both. They share one record again.
 - IBM and GnuCOBOL do not tell the letters apart, as before; cobc 3.2 does the same.
-- `compile` and `java` refuse programs of Micro Focus and of another dialect together if an external name has small letters: `EXTERNAL records in programs with different rules for the letters of their names`. `run` takes the rule of the program which describes the record later.
+- **Before Net Express 3.0 and Server Express 1.0** no page tells whether the letters count. Cobaltite has the same rule there.
+- **Programs of Micro Focus and of another dialect in one run** share a record if both rules say so, as with `AS "rec"` in both. `"REC"` in one and `"rec"` in the other is one record by one rule and two by the other: `run`, `compile` and `java` refuse it before anything runs, with `which are one by the rules of one of these programs and two by those of the other`. Earlier builds had one record there. Write the same letters in both.
+
+### A rule file without external-record-names
+
+**A rule file which extends no dialect needs `external-record-names` for an `EXTERNAL` record with a literal after `AS` or `BY`.** Such programs ran before; now they are refused before the run. `EXTERNAL` without a literal runs. The message has:
+
+```
+there is no rule for run.external-record-names
+```
+
+- **Remedy:** add the rule, or extend a dialect. `"same-case"` is for Micro Focus, `"any-case"` for all others:
+
+```toml
+[run]
+external-record-names = "same-case"
+```
 
 ## A program named by a literal with a prefix
 

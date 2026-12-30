@@ -290,7 +290,23 @@ END PROGRAM S.
     for o in &ran {
         assert_eq!((o.status.code(), String::from_utf8_lossy(&o.stdout).as_ref()), (Some(0), "S[ ]\nM[x]\n"), "{}", shown(o));
     }
-    assert!(String::from_utf8_lossy(&java.stderr).contains("not supported in Java: the EXTERNAL index I, with EXTINDEX"), "{}", shown(&java));
+    assert!(!java.status.success() && String::from_utf8_lossy(&java.stderr).contains("not supported in Java: the EXTERNAL index I, with EXTINDEX"), "{}", shown(&java));
+}
+
+/// docs/using/calls.md, a rule file without `external-record-names` (HRLHLHCLANU005): a record with a literal after AS is refused; an
+/// EXTERNAL record without one and a program without EXTERNAL run, and the lines of the page are enough.
+#[test]
+fn a_rule_file_without_external_record_names_hrlhlhclanu005() {
+    let pages = [include_str!("../../../docs/using/calls.md"), include_str!("../../../docs/zh/using/calls.md"), include_str!("../../../docs/ja/using/calls.md")];
+    let (line, told) = (block_of(pages, "toml", "external-record-names"), block_of(pages, "", "run.external-record-names"));
+    let source = |clause: &str| with_items(&format!("01 R PIC X {clause}."), "MOVE \"a\" TO R\nDISPLAY R");
+    let [without, with] = without_and_with_the_rule("rule-letters", &source("EXTERNAL AS \"rec\""), "MF", "external-record-names", &line);
+    assert!(!without.status.success() && without.stdout.is_empty() && String::from_utf8_lossy(&without.stderr).contains(told.trim()), "{}", shown(&without));
+    assert_eq!((with.status.code(), String::from_utf8_lossy(&with.stdout).as_ref()), (Some(0), "a\n"), "{}", shown(&with));
+    for clause in ["EXTERNAL", ""] {
+        let [without, _] = without_and_with_the_rule("rule-letters", &source(clause), "MF", "external-record-names", &line);
+        assert_eq!((without.status.code(), String::from_utf8_lossy(&without.stdout).as_ref()), (Some(0), "a\n"), "{clause}: {}", shown(&without));
+    }
 }
 
 /// The program of docs/using/calls.md on the letters of an external name is that of DAT-750, which `data_cases` runs; the page has what

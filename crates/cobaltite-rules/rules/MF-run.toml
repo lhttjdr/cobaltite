@@ -288,7 +288,8 @@ integer-dates = "ansi"
 external-records = "same-length"
 # "The content of the literal is the name that is externalized to the operating environment in a case-sensitive manner. If no
 # literal is specified, the externalized name is created by folding the name to upper case" (HRLHLHCLANU005 of Enterprise
-# Developer 2.1, the same up to 11.0; lrclan from Net Express 3.0 and Server Express 1.0 on). Object COBOL 4.1 has AS and is silent.
+# Developer 2.1, the same up to 11.0; lrclan from Net Express 3.0 and Server Express 1.0 on). Ours for the releases
+# before: Object COBOL 4.1 has AS and is silent, and no page has another rule.
 external-record-names = "same-case"
 # (HRLHLHPDF204)
 collating-sequence = "inherited"

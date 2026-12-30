@@ -1860,7 +1860,8 @@ impl<'a> Lowerer<'a> {
             return error(&item.node, "not supported: EXTERNAL here");
         };
         let (name, external_name) = match item.node.child_named("externalClause").map(|c| nodes(&c)).as_deref() {
-            None | Some([]) => (name.clone(), name.to_uppercase()),
+            // "Folding the name to upper case" (HRLHLHCLANU005) is done: the names of items are in capitals from the parser on.
+            None | Some([]) => (name.clone(), name),
             Some([literal]) => match self.literal(literal)? {
                 Operand::Text(t) => {
                     self.needs("run.external-record-names", literal)?;

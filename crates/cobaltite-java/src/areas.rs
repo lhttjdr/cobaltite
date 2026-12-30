@@ -813,7 +813,7 @@ impl Translator<'_> {
         let area = &self.fields.areas.all[id];
         let (first, size, name, area_members) = (area.first, area.size, area.name.clone(), area.members.clone());
         if let Some(e) = self.external_of(first) {
-            let key = cobaltite_ir::externals::key(self.ir, e);
+            let key = cobaltite_ir::externals::key(self.world.all.iter().map(|a| a.1), self.ir, e);
             let (shorter, program) = (self.ir.rules.externals_can_be_shorter, crate::encoded::quoted_text(&self.ir.name));
             let (record, key) = (crate::encoded::quoted_text(&e.name), quoted(key.as_bytes()));
             let nulls: String = e.nulls.iter().map(|(at, size)| format!(", {}, {size}", at + 1)).collect();

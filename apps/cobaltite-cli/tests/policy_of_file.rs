@@ -611,38 +611,48 @@ fn sizes_and_organization_of_an_indexed_file_ufi045_ufi046_hrlhlhglos01_hrlhlpdf
     }
 }
 
-/// EXTERNAL records in a program of GnuCOBOL and one of Micro Focus below it, for which the letters of the literal count (HRLHLHCLANU005):
-/// `run` takes the rule of the program which describes the record later, and compiled programs and Java refuse the mix, but only where a
-/// name has small letters.
+/// EXTERNAL records in a program of GnuCOBOL, P, and one of Micro Focus, Q, for which alone the letters of the literal count
+/// (HRLHLHCLANU005), called in both orders: `run`, the compiled program and Java do the same where both rules have one answer (DAT-771,
+/// 773), and refuse before anything runs where they have two (DAT-772).
 #[test]
 fn external_records_of_two_dialects_hrlhlhclanu005() {
-    let program = |name: &str, record: &str, procedure: &str| {
-        format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. {name}.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 R PIC X EXTERNAL AS \"{record}\".\nPROCEDURE DIVISION.\n    {procedure}\n    GOBACK.\n")
+    let program = |name: &str, other: &str, entry: &str| {
+        format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. {name}.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 {entry}.\n    05 R PIC X.\nPROCEDURE DIVISION.\n    \
+             IF R = '{other}' DISPLAY '{name} SEES {other}' ELSE DISPLAY '{name} ALONE' END-IF\n    MOVE '{name}' TO R\n    GOBACK.\n"
+        )
     };
     let settings = "[project]\nsources = [\".\"]\n[source]\nformat = \"free\"\ndialect = \"gc\"\n[[override]]\nfiles = \"sub/**\"\ndialect = \"mf\"\n";
-    let refusal = "EXTERNAL records in programs with different rules for the letters of their names";
-    for (n, first, below, is_one) in [(1, "rec", "rec", true), (2, "REC", "rec", false), (3, "REC", "REC", true)] {
-        let f = Folder::new(
-            &format!("external-letters-{n}"),
-            &[("A.cbl", &program("M", first, "MOVE 'a' TO R CALL 'P'")), ("sub/P.cbl", &program("P", below, "DISPLAY '[' R ']'")), ("cobaltite.toml", settings)],
-        );
-        let o = f.cobaltite(&["run", "--project", ".", "A.cbl", "sub/P.cbl"]);
-        assert_eq!((o.status.code(), text(&o.stdout).as_str()), (Some(0), if is_one { "[a]\n" } else { "[ ]\n" }), "{n}: {}", shown(&o));
-        let has_small = first != "REC" || below != "REC";
-        match compile_options() {
-            Ok(options) => {
-                let o = f.cobaltite(&[&["compile", "--project", ".", "-o", "program", "A.cbl", "sub/P.cbl"], &options[..]].concat());
-                assert_eq!(text(&o.stderr).contains(refusal), has_small, "{n}: {}", shown(&o));
-                assert_eq!(o.status.success(), !has_small, "{n}: {}", shown(&o));
+    let refusal = "which are one by the rules of one of these programs and two by those of the other, as only one of them tells capital and small letters apart";
+    let (rec, capitals, name, other) = ("G EXTERNAL AS \"rec\"", "G EXTERNAL AS \"REC\"", "REC EXTERNAL", "G EXTERNAL AS \"abc\"");
+    let sources = ["A.cbl", "P.cbl", "sub/Q.cbl"];
+    // Whether the two have one record; `None` where the rules do not agree.
+    let cases = [(rec, rec, Some(true)), (capitals, capitals, Some(true)), (name, name, Some(true)), (capitals, rec, None), (rec, capitals, None), (name, rec, None), (other, rec, Some(false))];
+    for (n, (of_gc, of_mf, is_one)) in cases.into_iter().enumerate() {
+        for [first, second] in [["P", "Q"], ["Q", "P"]] {
+            let main = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nPROCEDURE DIVISION.\n    DISPLAY 'START'\n    CALL '{first}'\n    CALL '{second}'\n    GOBACK.\n");
+            let files = [("A.cbl", main.as_str()), ("P.cbl", &program("P", "Q", of_gc)), ("sub/Q.cbl", &program("Q", "P", of_mf)), ("cobaltite.toml", settings)];
+            let f = Folder::new(&format!("external-letters-{n}-{first}"), &files);
+            let ran = f.cobaltite(&[&["run", "--project", "."], &sources[..]].concat());
+            let made = compile_options().map(|options| f.cobaltite(&[&["compile", "--project", ".", "-o", "program"], &sources[..], &options[..]].concat()));
+            if let Err(why) = &made {
+                eprintln!("Skipped: {why}.");
             }
-            Err(why) => eprintln!("Skipped: {why}."),
-        }
-        if has_small {
-            let o = f.cobaltite(&["java", "--project", ".", "-o", "java", "A.cbl", "sub/P.cbl"]);
-            assert!(!o.status.success() && text(&o.stderr).contains(&format!("not supported in Java: {refusal}")), "{n}: {}", shown(&o));
-        } else {
-            let o = f.java(&["A.cbl", "sub/P.cbl"], "M");
-            assert_eq!(text(&o.stdout), "[a]\n", "{n}: {}", shown(&o));
+            let Some(is_one) = is_one else {
+                let java = f.cobaltite(&[&["java", "--project", ".", "-o", "java"], &sources[..]].concat());
+                for o in [Some(ran), made.ok(), Some(java)].into_iter().flatten() {
+                    assert!(!o.status.success() && o.stdout.is_empty() && text(&o.stderr).contains(refusal), "{of_gc}, {of_mf}, {first}: {}", shown(&o));
+                }
+                continue;
+            };
+            let expected = format!("START\n{first} ALONE\n{second} {}\n", if is_one { format!("SEES {first}") } else { "ALONE".into() });
+            let compiled = made.ok().map(|made| {
+                assert!(made.status.success(), "{of_gc}, {of_mf}: {}", shown(&made));
+                f.output(&mut Command::new(f.0.join("program")))
+            });
+            for o in [Some(ran), compiled, Some(f.java(&sources, "M"))].into_iter().flatten() {
+                assert_eq!((o.status.code(), text(&o.stdout)), (Some(0), expected.clone()), "{of_gc}, {of_mf}, {first}: {}", shown(&o));
+            }
         }
     }
 }

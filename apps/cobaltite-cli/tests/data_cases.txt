@@ -12371,6 +12371,8 @@ END PROGRAM S.
 --- out
 S[ ]
 M[a]
+--- items
+R=1
 === DAT-751 REC EXTERNAL and AS "rec" (HRLHLHCLANU005 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -12398,6 +12400,8 @@ END PROGRAM S.
 --- out
 S[ ]
 M[a]
+--- items
+REC=1 R=1
 === DAT-752 rec EXTERNAL and BY "REC" (HRLHLHCLANU005 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -12425,6 +12429,8 @@ END PROGRAM S.
 --- out
 S[a]
 M[b]
+--- items
+REC=1 R=1
 === DAT-753 rec EXTERNAL and REC EXTERNAL (HRLHLHCLANU005 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -12453,6 +12459,8 @@ END PROGRAM S.
 --- out
 S[a]
 M[b]
+--- items
+REC=1 R=1
 === DAT-754 AS "rec" and AS "REC" in one program (HRLHLHCLANU005 (ED 2.1 en); HRLHLHPDF409 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -12468,6 +12476,8 @@ STOP RUN.
 END PROGRAM M.
 --- out
 ab
+--- items
+A=1 B=1
 === DAT-755 AS "rec" twice in one program (HRLHLHPDF409 (ED 2.1 en))
 --- status stops run yes compiled yes java yes check yes graph n/a
 IDENTIFICATION DIVISION.
@@ -12511,6 +12521,8 @@ END PROGRAM S.
 --- out
 S[  ]
 M[a]
+--- items
+R=1
 === DAT-757 AS "rec" with one character, and with two in a program which does not use it (HRLHLHPDF409, HRLHLHCLANU005 (ED 2.1 en))
 --- status stops run yes compiled yes java yes check n/a graph n/a
 IDENTIFICATION DIVISION.
@@ -12567,6 +12579,8 @@ END PROGRAM S.
 --- out
 S[ac]
 M[b]
+--- items
+R=1 R2=1
 === DAT-759 AS X"41" and the record A in one program (HRLHLHPDF409 (ED 2.1 en); HRLHLHCLANU005 (ED 2.1 en))
 --- status stops run yes compiled yes java yes check yes graph n/a
 IDENTIFICATION DIVISION.
@@ -12610,6 +12624,8 @@ END PROGRAM M.
 --- out
 S[ ]
 M[a]
+--- items
+R=1
 === DAT-761 two names of characters other than ASCII: AS "顧客" in both; AS "é" and AS "É" (HRLHLHCLANU005 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -12638,6 +12654,8 @@ END PROGRAM S.
 --- out
 S[a ]
 M[b]
+--- items
+R=1 R2=1
 === DAT-762 an EXTERNAL file and the item with its name, AS "fname" in both programs (HRLHLHPDF409, HRLHLHCLANU005 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -12676,6 +12694,8 @@ GOBACK.
 END PROGRAM S.
 --- out
 abcd
+--- items
+FR=4 FN=8
 === DAT-764 GnuCOBOL: AS "rec" and AS "REC" (measured: design/probes/external-names/cobc-3.2.txt)
 --- options --dialect gc
 --- status 0 run yes compiled yes java yes check yes graph yes
@@ -12703,6 +12723,8 @@ END PROGRAM S.
 --- out
 S[a]
 M[b]
+--- items
+R=1
 === DAT-765 GnuCOBOL: REC EXTERNAL and AS "rec" (measured: design/probes/external-names/cobc-3.2.txt)
 --- options --dialect gc
 --- status 0 run yes compiled yes java yes check yes graph yes
@@ -12731,6 +12753,8 @@ END PROGRAM S.
 --- out
 S[a]
 M[b]
+--- items
+REC=1 R=1
 === DAT-766 IBM: AS "rec" and AS "REC" (ours: IBM Enterprise COBOL 6.4 Language Reference SC27-8713-03, p. 197 has only the data-name, a word)
 --- options --dialect ibm
 --- status 0 run yes compiled yes java yes check yes graph yes
@@ -12758,6 +12782,8 @@ END PROGRAM S.
 --- out
 S[a]
 M[b]
+--- items
+R=1
 === DAT-767 the rules of MF for a program of the dialect IBM (HRLHLHCLANU005 (ED 2.1 en))
 --- options --dialect IBM --rules MF
 --- status 0 run yes compiled yes java yes check yes graph n/a
@@ -12785,3 +12811,64 @@ END PROGRAM S.
 --- out
 S[ ]
 M[a]
+=== DAT-769 X3.23-1985: rec EXTERNAL and REC EXTERNAL (ours: a name is a word, in which small letters are the same as capitals; X3.23-1985, X-23 has no literal)
+--- options --dialect iso:1985
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 rec EXTERNAL.
+   05 R PIC X.
+PROCEDURE DIVISION.
+MOVE "a" TO R
+CALL "S"
+DISPLAY "M[" R "]"
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 REC EXTERNAL.
+   05 Q PIC X.
+PROCEDURE DIVISION.
+DISPLAY "S[" Q "]"
+MOVE "b" TO Q
+GOBACK.
+END PROGRAM S.
+--- out
+S[a]
+M[b]
+--- items
+REC=1 R=1
+=== DAT-770 RM/COBOL: rec EXTERNAL and REC EXTERNAL (RM/COBOL User's Guide, second edition, pp. 205, 367)
+--- options --dialect rm
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 rec EXTERNAL.
+   05 R PIC X.
+PROCEDURE DIVISION.
+MOVE "a" TO R
+CALL "S"
+DISPLAY "M[" R "]"
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 REC EXTERNAL.
+   05 Q PIC X.
+PROCEDURE DIVISION.
+DISPLAY "S[" Q "]"
+MOVE "b" TO Q
+GOBACK.
+END PROGRAM S.
+--- out
+
+--- told
+which RM/COBOL fills with its fill character

@@ -598,12 +598,7 @@ fn translate_into(models: &[&sem::Model], lowerings: Vec<Lowering>, options: Opt
     let routines = ir::library::refused_routines(&lowered).into_iter().map(|r| (r.program, r.position, r.text));
     // [MF] And a literal which names several programs only by AS, which `run` refuses before the run (`ir::refused_calls`).
     let by_as = ir::shared_names(&lowered).into_iter().filter(|s| s.is_by_as).map(|s| (s.program, s.position, s.text));
-    // Which program makes an EXTERNAL record is only known when they run.
-    let letters = ir::externals::letters_differ(&lowered).map(|(_, n)| {
-        let position = lowered[n].blocks.get(lowered[n].entry).and_then(|b| b.operations.first().map(|o| o.1.clone())).unwrap_or_default();
-        (n, position, format!("not supported: {}", ir::externals::LETTERS_DIFFER))
-    });
-    let refused = ir::undefined::refused_calls(&lowered).into_iter().chain(ir::untold_arguments(&lowered)).chain(routines).chain(by_as).chain(letters);
+    let refused = ir::undefined::refused_calls(&lowered).into_iter().chain(ir::untold_arguments(&lowered)).chain(routines).chain(by_as).chain(ir::externals::refused_records(&lowered));
     let errors = placed(refused.map(|(n, position, text)| (n, Error { position, text: text.replacen("not supported: ", "not supported in Java: ", 1) })).collect());
     if !errors.is_empty() {
         return Err(errors);

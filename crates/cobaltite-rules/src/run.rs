@@ -725,6 +725,8 @@ const SELDOM_NEEDED: Run = Run {
     pointers: Some(Pointers::Ibm),
     surroundings: Some(Surroundings::None),
     external_files_have_case: Some(false),
+    // Asked for by a record with a literal after AS or BY.
+    external_records_have_case: Some(false),
     same_area: Some(SameArea::NoEffect),
     advancing_names: Some(AdvancingNames::ByName),
     reports: Some(Reports::Cobol85),

@@ -211,7 +211,7 @@ impl World<'_> {
     fn storage(&self, program: usize, p: &Place) -> Option<Storage> {
         if let Area::External(n) = p.area {
             let (lowered, e) = (self.all[program].1, self.all[program].1.externals.get(n)?);
-            return Some(Storage::External(cobaltite_ir::externals::key(lowered, e)));
+            return Some(Storage::External(cobaltite_ir::externals::key(self.all.iter().map(|a| a.1), lowered, e)));
         }
         Some(match self.root(program, p)? {
             Root::Record(record) => Storage::Record(self.sharing.units[program], record),

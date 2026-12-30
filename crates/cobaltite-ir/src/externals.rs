@@ -4,37 +4,57 @@
 
 use cobaltite_runtime::files::Organization;
 
-use crate::{Area, External, File, Operand, Place, Program};
+use crate::{Area, External, File, Operand, Place, Position, Program};
 
-/// The name by which `program` finds the EXTERNAL record `e`, its own or that of another program. That of an EXTERNAL file has the
-/// name of the file, and is another one than a record of that name.
-pub fn key(program: &Program, e: &External) -> String {
+/// Whether `x` is the same EXTERNAL record as `e` of `program`, by the rules of that program. The record of an EXTERNAL file is another
+/// one than a record with its name.
+pub fn is_same_record(program: &Program, e: &External, x: &External) -> bool {
+    x.of_file == e.of_file
+        && match e.of_file {
+            true if program.rules.external_files_have_case => x.name == e.name,
+            false if program.rules.external_records_have_case => x.external_name == e.external_name,
+            _ => x.name.eq_ignore_ascii_case(&e.name),
+        }
+}
+
+/// The name by which Java finds the EXTERNAL record `e` of `program`: one for all of `programs`, those of the run, which have the same.
+/// Where only some of these count letters, their name is the one of the others too, as [`refused_records`] refuses a run in which that
+/// is not the same record for all.
+pub fn key<'a>(programs: impl IntoIterator<Item = &'a Program>, program: &Program, e: &External) -> String {
     match e.of_file {
         true if program.rules.external_files_have_case => format!("FD {}", e.name),
         true => format!("FD {}", e.name.to_ascii_uppercase()),
         false if program.rules.external_records_have_case => e.external_name.clone(),
-        false => e.name.to_ascii_uppercase(),
+        false => {
+            let counting = programs.into_iter().filter(|p| p.rules.external_records_have_case);
+            let same = counting.flat_map(|p| &p.externals).find(|x| is_same_record(program, e, x));
+            same.map_or_else(|| e.name.to_ascii_uppercase(), |x| x.external_name.clone())
+        }
     }
 }
 
-/// Whether `x` is the same EXTERNAL record as `e` of `program`.
-pub fn is_same_record(program: &Program, e: &External, x: &External) -> bool {
-    x.of_file == e.of_file && key(program, x) == key(program, e)
-}
-
-/// The first two programs which would not find the same EXTERNAL records by one name, as only one of them counts letters
-/// (`run.external-record-names`), and one of the records has small letters in its external name.
-pub fn letters_differ(programs: &[Program]) -> Option<(usize, usize)> {
-    let of_records = |p: &Program| p.externals.iter().any(|e| !e.of_file);
-    let has_small = |p: &Program| p.externals.iter().any(|e| !e.of_file && e.external_name != e.external_name.to_ascii_uppercase());
-    let all: Vec<usize> = (0..programs.len()).filter(|&i| of_records(&programs[i])).collect();
-    let first = *all.first().filter(|_| all.iter().any(|&i| has_small(&programs[i])))?;
+/// Before the run: two EXTERNAL records of two programs which are one by the rules of the one and two by those of the other
+/// (`run.external-record-names`). No page tells what they are then. The index of the second program, the position and why.
+pub fn refused_records(programs: &[Program]) -> Option<(usize, Position, String)> {
+    let of_records = |i: usize| programs[i].externals.iter().filter(|e| !e.of_file);
     let has_case = |i: usize| programs[i].rules.external_records_have_case;
-    all.into_iter().find(|&i| has_case(i) != has_case(first)).map(|i| (first, i))
+    for q in 0..programs.len() {
+        for p in (0..q).filter(|&p| has_case(p) != has_case(q)) {
+            for (a, b) in of_records(p).flat_map(|a| of_records(q).map(move |b| (a, b))) {
+                if is_same_record(&programs[p], a, b) != is_same_record(&programs[q], a, b) {
+                    let first = programs[q].blocks.get(programs[q].entry).and_then(|b| b.operations.first());
+                    let text = format!(
+                        "not supported: the EXTERNAL records {} of {} and {} of {}, which are one by the rules of one of these programs and two by \
+                         those of the other, as only one of them tells capital and small letters apart",
+                        a.name, programs[p].name, b.name, programs[q].name
+                    );
+                    return Some((q, first.map(|o| o.1.clone()).unwrap_or_default(), text));
+                }
+            }
+        }
+    }
+    None
 }
-
-/// Why compiled programs and Java refuse such programs.
-pub const LETTERS_DIFFER: &str = "EXTERNAL records in programs with different rules for the letters of their names";
 
 /// The name of an EXTERNAL file, if it is one which is not of a program around this one.
 pub fn external_name(f: &File) -> Option<&str> {

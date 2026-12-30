@@ -1223,8 +1223,8 @@ fn examples_of_the_guide_on_calls_hrlhlhdpf602_hrlhlhpdf101_sjz1742952238557_hrl
     assert_eq!(shown(lowered(&[&redefined.replacen("USING NAME-IN NAME-2", "USING NAME-IN", 1).replacen("DISPLAY NAME-IN", "DISPLAY NAME-2", 1)], &[])), "Anna \n");
     // Also where control never reaches the CALL.
     refused_at(&[&twice.replacen("    CALL \"GREET\"", "    STOP RUN\n    CALL \"GREET\"", 1)], "", of_twice, "UCA066");
-    // The messages, up to the text of the registry.
-    let messages: Vec<&str> = all.iter().filter_map(|b| b.strip_prefix('\n')).filter(|b| !b.starts_with("cobaltite ")).flat_map(str::lines).map(|l| l.split(" (UCA").next().unwrap()).collect();
+    // The messages, up to the text of the registry. That of a rule file without a rule is tested in `data_cases.rs` of cobaltite-cli.
+    let messages: Vec<&str> = all.iter().filter_map(|b| b.strip_prefix('\n')).filter(|b| !b.starts_with("cobaltite ") && !b.starts_with("there is no rule for")).flat_map(str::lines).map(|l| l.split(" (UCA").next().unwrap()).collect();
     let [of_class, of_several, of_program, of_text, of_nested, of_level_12, of_level_21, ..] = messages[..] else { panic!("{messages:?}") };
 
     let getpet = |class: &str| {
