@@ -598,3 +598,5 @@ Every line comes from a review return. Go through the common part and the part o
 - 2026-12-30 T1250, reader: a new field of `Options` or `Source`: every place which builds it with `..Default::default()` drops it without a warning of the compiler; search for the neighbouring field, and test through the command.
 - 2026-12-30 T1250, valid: REDEFINES at level 01 is a record of its own: a list made by record misses it.
 - 2026-12-30 T1250, claim: a warning counted by its text: does the text contain a value of the data?
+- "As today": the statement is given to the program before the sentence is written, also for a side sentence; a page named for a phrase is searched for the word of the phrase. (T1268, 2026-12-30)
+- 2026-12-30 T1268, claim: "as today" and a page reference are each one act: the statement is run, the page is opened; a script can search each cited page for the phrase.

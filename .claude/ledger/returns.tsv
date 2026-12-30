@@ -916,3 +916,4 @@ batch	task	first review	cause of each return
 304	T1254	pass	design round 2
 304	T1271	pass	design round 2
 304	T1250	return	code round 1: a new field dropped by Default; level 01 redefinition; warning once for each value
+304	T1268	return	design round 2: "as today" and pages written without a run or a look
