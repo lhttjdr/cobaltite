@@ -1,0 +1,23 @@
+pool-run: took i-0bc5e5670584d428c (0 other runs there)
+test result: ok. 37 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.95s
+test result: ok. 48 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.90s
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.14s
+test result: ok. 41 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.12s
+== stand_in: 929; CONTROL: 931; UPDATE of the statement inside: 932
+thread 'accept_with_the_rules_of_micro_focus_standing_in_8_1_3_p_6_32' (1466935) panicked at apps/cobaltite-cli/tests/graph_cases.rs:332:13:
+thread 'cases_of_the_table' (1466936) panicked at apps/cobaltite-cli/tests/graph_cases.rs:271:5:
+DFL931 uses 2=w:X ir:X r:Y: {"r:Y", "w:X"}
+DFL931 reach 2:X<1: {}
+DFL932 uses 2=w:X ir:X iw:CS: {"iw:CS", "u:X"}
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 39 filtered out; finished in 1.01s
+error: test failed, to rerun pass `-p cobaltite-cli --test graph_cases`
+error: 1 target failed:
+== SECURE: 915
+thread 'cases_of_the_table' (1467386) panicked at apps/cobaltite-cli/tests/graph_cases.rs:271:5:
+DFL915 reach 2:X<: {"1"}
+DFL915 reach 3:X<: {"1", "2"}
+DFL915 reach 4:X<: {"1", "2", "3"}
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 39 filtered out; finished in 1.01s
+error: test failed, to rerun pass `-p cobaltite-cli --test graph_cases`
+error: 1 target failed:
+pool-run: sccache: Compile requests 58 Cache hits 28 Cache misses 0 Non-cacheable calls 30 

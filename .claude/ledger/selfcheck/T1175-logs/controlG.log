@@ -1,0 +1,54 @@
+pool-run: took i-0bc5e5670584d428c (2 other runs there)
+   Compiling cobaltite-core v0.1.0 (/home/ubuntu/src/crates/cobaltite-core)
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling cobaltite-kg v0.1.0 (/home/ubuntu/src/crates/cobaltite-kg)
+   Compiling cobaltite-cobol v0.1.0 (/home/ubuntu/src/crates/cobaltite-cobol)
+   Compiling cobaltite-api v0.1.0 (/home/ubuntu/src/crates/cobaltite-api)
+   Compiling cobaltite-xpath v0.1.0 (/home/ubuntu/src/crates/cobaltite-xpath)
+   Compiling cobaltite-grammars v0.1.0 (/home/ubuntu/src/crates/cobaltite-grammars)
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling cobaltite-semantics v0.1.0 (/home/ubuntu/src/crates/cobaltite-semantics)
+   Compiling cobaltite-parser v0.1.0 (/home/ubuntu/src/crates/cobaltite-parser)
+   Compiling cobaltite-project v0.1.0 (/home/ubuntu/src/crates/cobaltite-project)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-console v0.1.0 (/home/ubuntu/src/crates/cobaltite-console)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+   Compiling cobaltite-ir v0.1.0 (/home/ubuntu/src/crates/cobaltite-ir)
+   Compiling cobaltite-graph v0.1.0 (/home/ubuntu/src/crates/cobaltite-graph)
+   Compiling cobaltite-lint v0.1.0 (/home/ubuntu/src/crates/cobaltite-lint)
+   Compiling cobaltite-backend v0.1.0 (/home/ubuntu/src/crates/cobaltite-backend)
+   Compiling cobaltite-llvm v0.1.0 (/home/ubuntu/src/crates/cobaltite-llvm)
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 1m 00s
+  Executable tests/source_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/d5db0d0854487ea2/out/source_cases-d5db0d0854487ea2)
+    Finished `test` profile [optimized] target(s) in 0.10s
+     Running tests/source_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/d5db0d0854487ea2/out/source_cases-d5db0d0854487ea2)
+
+running 1 test
+139 of 743 cases (COBALTITE_CASES)
+test source_cases ... FAILED
+
+failures:
+
+---- source_cases stdout ----
+
+thread 'source_cases' (1556506) panicked at apps/cobaltite-cli/tests/source_cases.rs:109:5:
+1 rows:
+PHC-083m (GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)): Some(1)
+a.cbl:9:36: not supported: the host variable P, of which REPLACE changes the entries, at /home/ubuntu/t/tmp/source-cases-1556505/PHC-083m/a.cbl: line 18, and no page tells whether Pro*COBOL reads it before or after that; write the text as it is to be, or end the REPLACE before it with REPLACE OFF (USR013 unspecified.source.replace-in-exec-sql, unknown: REPLACE of text of the program in EXEC SQL, in an entry which describes a host variable, or with COMP5=YES in one of a binary item, with Pro*COBOL is not settled by the manuals (searched: docs/evidence/micro-focus.md#mf-replace-in-exec-sql: the guide of Pro*COBOL (GUID-0499C071 of 19) tells of COPY alone, which it does not do; its README files and release notes tell of errors in reading the syntax of REPLACE (706521, 903909, 7288085), not whether it is carried out; the CP preprocessor returns information on the effects of REPLACE to the preprocessor above it, as in P(COBSQL) END-COBSQL P(CP), and its page does not tell what Pro*COBOL then reads (HRPPRHPREP0F of Visual COBOL 11.0)); [unspecified] in cobaltite.toml or --unspecified USR013=<level> accepts it with unguaranteed)
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    source_cases
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 12 filtered out; finished in 0.69s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test source_cases`
+error: 1 target failed:
+    `-p cobaltite-cli --test source_cases`
+pool-run: sccache: Compile requests 26 Cache hits 14 Cache misses 9 Non-cacheable calls 3 

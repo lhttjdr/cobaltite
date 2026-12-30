@@ -11,8 +11,8 @@ worktree: ../koopa-rs-t1123-accept
 branch: t1123-accept
 depends: [T1132]
 claims: [access in semantics uses.rs, cli flow_trace.rs, tests/flow, tests/reads]
-progress: 50
-batch: 300
+progress: 70
+batch: 301
 ---
 
 ## Brief
@@ -35,18 +35,28 @@ Root and place: ~/.cobaltite/patches/roots.md, no. 2. Differences are lines of o
 
 - 2026-12-30 10:17 task-investigator: studies/T1123.md and selfcheck/T1123-points.md. Wrong results are left (19 lines of known.tsv, and `T(ALL)` in no list): the task goes on. First slice: ACCEPT from the screen reads the old contents (Micro Focus).
 - 2026-12-30 10:18 runtime-engineer: started slice 1 (ACCEPT from the screen reads the old contents) in koopa-rs-t1123-accept.
+- 2026-12-30 11:12 runtime-engineer: slice 1 done, cd21ea56e on 24d9bbef6. Rows DFL-903 to 927 (in no other worktree), 45 lines red before the code. progress: 70 = 50 before, 20 for one of three slices.
+- 2026-12-30 11:12 The assumptions of studies/T1123.md section 5: 2, 3, 4 and 5 hold. 1 did not: `is_on_screen` took the AT of Pointer Dereferencing for a position, so such an ACCEPT set the CRT STATUS in the graph; corrected (DFL-917).
+- 2026-12-30 11:12 flow_trace is red for one-path-external-exclusive-mf and -first-mf (9514ea08c, T0651, in batch299): they stop before a record and are not in NOTHING_TO_COMPARE. No ACCEPT in them; not touched here.
+- 2026-12-30 11:25 Design return of slice 1 corrected in b7b2be8b7: SECURE and NO-ECHO, sources of another dialect, FILLER told as ours; DFL-928 to 932. main (dabc8d493) merged before.
 
 ## Time
 
 - 2026-12-29 13:36 → 2026-12-29 14:27 runtime-engineer, together with the return of T0987 (about half of it)
 - 2026-12-30 10:09 → 2026-12-30 10:17 task-investigator (study)
-- 2026-12-30 10:18 → (open) runtime-engineer
+- 2026-12-30 10:18 → 2026-12-30 11:12 runtime-engineer (54 min)
+- 2026-12-30 11:12 → (open) runtime-engineer (slices 2 and 3)
 
 ## Result
 
 Not told by the comparison: EXEC SQL (its host variables are not in the lowered program; folders db2, oes, ora left out), the items of screens and of XML and JSON, and a wrong direction where the lowered program has only that an item is used (files, SORT of a table, areas of EXEC CICS and EXEC DLI, arguments).
 
+Slice 1, 2026-12-30 11:12: cd21ea56e in t1123-accept. An ACCEPT from the screen without UPDATE has an implicit read of its item (Micro Focus, not with MS). Tests and precheck: selfcheck/T1123-logs. Docs: graph-export README and unused-values in en, zh, ja. Slices 2 and 3 not begun.
+
 ## Notes for others
+
+- T0651 or the PM: add the two programs of 9514ea08c to NOTHING_TO_COMPARE of apps/cobaltite-cli/tests/flow_trace.rs, or the full test of batch 299 is red.
+- Found, not corrected: WITH UPDATE of `T(1)` or `X(1:2)` counts as a read of the whole item in `REACHES` (`is_one_place` of cobaltite-graph/src/pieces.rs has no ACCEPT), so there is an edge too much.
 
 ## Decisions of the PM, 2026-12-30 10:22
 The task is slices 1 to 3 of studies/T1123.md, one commit each; then it ends. Slice 1: the read of ACCEPT is `implicit` beside the `write`. Slices 4 to 11 are one line in found.md until these are in.

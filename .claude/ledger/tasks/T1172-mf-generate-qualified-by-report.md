@@ -2,11 +2,11 @@
 id: T1172
 title: MF: GENERATE D1 OF R1 does not parse
 short: MF：GENERATE 用报表名限定被拒
-state: running
+state: ready-to-merge
 priority: high
 size: S
 estimate_h: 1
-actual_min: 167
+actual_min: 183
 owner: grammar-engineer
 worktree: ../koopa-rs-t1172-report-names
 branch: t1172-report-names
@@ -14,8 +14,8 @@ depends: []
 claims: []
 progress: 100
 batch: 300
-commits: [b51b47eed, afa560d4f, 68328731d, 25806fba9]
-updated: 2026-12-30 11:00
+commits: [b51b47eed, afa560d4f, 68328731d, 25806fba9, ad048f41a]
+updated: 2026-12-30 11:17
 ---
 
 ## Brief
@@ -29,6 +29,7 @@ One rule: a detail group named in GENERATE can be qualified by its report-name (
 - 2026-12-30 09:11 grammar-engineer: rows green, suites, golden full, 13 dropped conditions, precheck ok; self-check whole
 - 2026-12-30 10:11 grammar-engineer: return of the three reviews done in 68328731d: points 1 to 8; REPORT-100 to 124
 - 2026-12-30 10:38 grammar-engineer: second return done in 25806fba9, joined with T1173 and batch299; REPORT-125 to 170
+- 2026-12-30 11:17 grammar-engineer: messages and remedies done in ad048f41a, joined with batch299 (9624848d2); REPORT-171 to 176
 
 ## Cases
 
@@ -41,11 +42,12 @@ What study and points missed, each with a row: a printed item without SUM never 
 - 2026-12-30 08:25 → 09:11 grammar-engineer (47 min)
 - 2026-12-30 09:13 → 10:16 grammar-engineer (64 min)
 - 2026-12-30 10:18 → 11:00 grammar-engineer (42 min)
+- 2026-12-30 11:01 → 11:17 grammar-engineer (16 min)
 
 ## Result
-Branch t1172-report-names at 25806fba9: b51b47eed, afa560d4f, 68328731d, merges of a0193e60b (T1173) and 24d9bbef6 (batch299), 25806fba9.
-Rows: REPORT-029 to 069 and 100 to 170. 137 of 137 REPORT rows of table_cases, report_copy_cases, guide, graph and flow tests green on 25806fba9 (tests.log). Precheck (precheck-25806fba9.log): all steps ok but one test, the_graph_has_what_the_runs_show, for one-path-external-exclusive-mf and -first-mf (T0651). It is red on 24d9bbef6 alone too (red-on-batch299.log); batch299 has corrected it in ed788f285.
-Golden full on 25806fba9: 971 files, 0 differ.
+Branch t1172-report-names at ad048f41a, with T1173 (a0193e60b) and batch299 (9624848d2) in it.
+Rows: REPORT-029 to 069 and 100 to 176; 143 of 143 REPORT rows of table_cases, report_copy_cases, guide, graph and flow tests and the whole precheck green on ad048f41a (tests.log, precheck.log).
+Golden full: 971 files, 0 differ, on 25806fba9; not run again after batch299 at 9624848d2 was taken in.
 
 ## Notes for others
-- row-ids.md: REPORT 100 to 170 are taken by this task (070 to 079 are those of T1173).
+- row-ids.md: REPORT 100 to 176 are taken by this task (070 to 079 are those of T1173).
