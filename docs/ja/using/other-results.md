@@ -26,6 +26,10 @@
 | IBM メインフレームの方言：`ROUNDED` を付けた、または商が数字編集項目である[同じ文](#商に-p-があるときの剰余) | 実行された | 実行の前に拒否（`UAR026`） | `P` のない項目に入れるか、商が実際に持つ値による剰余を受け入れる |
 | `REMAINDER"2"` の Micro Focus：[同じ文](#商に-p-があるときの剰余) | 実行された | 実行の前に拒否（`UAR025`） | `P` のない項目に入れるか、商が実際に持つ値による剰余を受け入れる |
 | プリコンパイラのオプションのない Micro Focus：`EXEC SQL` で [8 バイトを超える 2 進ホスト変数](input/sql.md#procobol-を使わないときの-8-バイトを超える-2-進ホスト変数)（`PIC S9(19) COMP-5` など）を使う | 実行した | 実行前に拒否 | プリコンパイラのオプションを指定するか、`COMP-3` の項目を使って転記する |
+| Pro\*COBOL：[語が `REPLACING` にあるか、中に `COPY` がある `EXEC SQL` または `EXEC ORACLE` のブロック](input/procobol-options.md#procobol-exec-sql-in-replacing)。`USR013=unguaranteed` で `REPLACE` が登録集の上に作るブロックと、登録集の `REPLACE` 文が変えるブロックも含む | 動いた | 実行前に拒否 | ブロックの全体をプログラムか `EXEC SQL INCLUDE` のメンバーに書く。登録集の `REPLACE` に対しては、その前に `REPLACE OFF` を書く |
+| Db2 の `EXEC SQL`：[ブロックの中の `COPY` 文](input/procobol-options.md#procobol-exec-sql-in-replacing) | 登録集の文字列で動いた | 実行前に拒否 | 登録集の文字列をブロックに直接書く |
+| どのプリコンパイラの `EXEC SQL` でも：登録集のない `COPY` 文が[ブロックの中](input/procobol-options.md#procobol-exec-sql-in-replacing)にあるもの、または `--preprocess` がないもの。Pro\*COBOL ではそこにある `-INC` と `++INCLUDE` も同じ | 動き、データベースは文字列 `COPY NOPE.` を受け取った | 実行前に拒否 | OpenESQL：`--preprocess` を付けて `-I` で登録集のフォルダーを指定する。Pro\*COBOL と Db2：ブロックに文字列を直接書く |
+| Pro\*COBOL：[`REPLACE` が記述項か集団項目を変えるホスト変数](replace.md#exec-sql-の中の-replace)。COMP5=YES ではほかの 2 進項目も含む。`REPLACE` が変える `EXEC ORACLE` も同じ | 動いた | 実行前に拒否（`USR013`） | 最終的な内容で文字列を書く。`--unspecified USR013=unguaranteed` で以前の結果になる |
 | Pro\*COBOL：[記述項の一部が `COPY` の登録集にあるホスト変数](input/procobol-options.md#procobol-host-partly-in-copy)。`01 P COPY M.` など。または記述項がその `REPLACING` にあるもの | 動いた | 実行前に拒否 | 記述項の全体をプログラムか `EXEC SQL INCLUDE` のメンバーに書く。登録集に `VALUE`、終止符、注記しかない場合は、`--unspecified USQ140=unguaranteed` で以前の結果になる |
 | Pro\*COBOL：[登録集の記述項が記述するホスト変数](input/procobol-options.md#procobol-host-partly-in-copy)。`PICTURE` や `OCCURS` のレベル 78、`SAME AS`、型、レベル 66、記述項全体への `REPLACE` | 動いた | 実行前に拒否 | それを記述するものをプログラムか `EXEC SQL INCLUDE` のメンバーに書く |
 | COMP5=YES の Pro\*COBOL：[`USAGE COMP` が `COPY` の `REPLACING` に書かれた 2 進項目](input/procobol-options.md#procobol-comp5) | `COMP-5` | 登録集の項目と同じく `COMP` | `COMP-5` が必要なら、そう宣言する |
@@ -49,6 +53,8 @@
 | Java：`RD` か `GENERATE` がコピーブックにある、[`SUM` のある報告書](#java-でのコピーブックにある報告書) | 合計が 0 だった。コピーブックで `GENERATE` の前にある文が二度実行されることがあった | `run` と同じ | 変換し直し、報告書を作り直す |
 | Micro Focus：[画面節の集団項目に書いた句](#画面の集団項目の句)。例：`01 S BLANK SCREEN JUSTIFIED` | 集団項目そのものにだけ効く句があり、`JUSTIFIED` はまったく効かなかった | 各項目に書いたときと同じく、集団の中の項目に効く。`BELL`、`ERASE`、`BLANK LINE`、`SIGN` は集団項目では拒否する（`USC051`、`USC052`） | 句を、必要な項目に書く |
 | Micro Focus：[一方のプログラムが `EXTERNAL AS "rec"`、他方が `AS "REC"`](calls.md#external-as-の大文字と小文字)、または `01 REC EXTERNAL.` と `AS "rec"` | 一つのレコード | 二つのレコードで、内容は別々。何も知らせません | すべてのプログラムで定数を同じ文字で書く |
+| IBM と Micro Focus：[自分の項目と、それが戻ってくるパラメータまたはアドレスとの間の文](overlapping-operands.md#自分の項目がパラメータとして戻る場合)。例えば `CALL "AGAIN" USING KEPT` の後の `MOVE GIVEN(3:6) TO KEPT(1:6)` | メッセージなしで続き、`KEPT` は `CDEFGHGH` になった | そこで実行が止まる（`URR061`） | 先にパラメータを別の項目へ転記する。`--unspecified URR061=unguaranteed` で、警告付きで元の結果になる |
+| IBM と Micro Focus：[アドレスがないか添字が範囲外で、文が使わない作用対象](overlapping-operands.md#存在しない作用対象)。例えばゼロで割る `DIVIDE` の `REMAINDER` | 別の作用対象と記憶域を共有する可能性があれば、文の前で実行が止まった | 続く。文に別の誤りがあれば、先に達する方が表示される | 何もしない |
 
 ## 30 桁を超える途中の結果
 

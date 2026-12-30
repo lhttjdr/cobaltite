@@ -1,0 +1,11 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. lea5.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 S PIC X(6) VALUE "aaabbb".
+       01 A PIC 9 VALUE 0.
+       01 B PIC 9 VALUE 0.
+       PROCEDURE DIVISION.
+           INSPECT S TALLYING A FOR ALL "aa" B FOR LEADING "a"
+           DISPLAY S A B
+           GOBACK.

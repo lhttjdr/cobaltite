@@ -8,7 +8,7 @@
 //! status (`stops`: any but that of a program which ended well), and for `run`, compiled programs and Java `yes`, `no`
 //! (refused there, not yet, with the words of `--- not yet`: `not_yet/mod.rs`) or `wrong` (a known defect, `defect` in the table: not run here; who corrects it writes `yes`).
 //! For Java also `stops`: the program is translated, and its run stops where the others go on, not yet, with the words of
-//! `--- not yet`.
+//! `--- not yet`. What it shows before that is the beginning of `--- out`, and the files of `--- wrote` are there as in the other ways.
 //! Then the source, and lines which start with `--- `:
 //! - `directives`, `arguments`: options of the command, and arguments of the program;
 //! - `release`: the release of Micro Focus, as `VC-3.0`, where it is another than the latest;
@@ -19,7 +19,7 @@
 //! - `given <name>`: another file, which is there before; one ending in `.cbl` is a source of the same run;
 //! - `out`: what is shown; `told`: a part of the messages, which a case with `stops` has to have;
 //! - `wrote <name> <contents>`: a file afterwards, its bytes as `escape_ascii` of Rust writes them, or `there`, `absent` or `varying`, a file of
-//!   records of varying length.
+//!   records of varying length; with a text behind it, one which has this text behind its header.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -109,22 +109,30 @@ fn differs(case: &Case, told: Option<&String>, o: &Output, folder: &Path) -> Opt
     };
     let out = String::from_utf8_lossy(&o.stdout).replace("\r\n", "\n");
     let is_told = told.is_none_or(|t| String::from_utf8_lossy(&o.stderr).contains(t.as_str()));
-    let files: Vec<String> = case
-        .wrote
+    let files = other_files(case, folder);
+    (!is_status || !is_told || out.trim_end_matches('\n') != case.out || !files.is_empty()).then(|| format!("{}{}", shown(o), files.join("\n")))
+}
+
+/// The files in this folder which are not as the case has them.
+fn other_files(case: &Case, folder: &Path) -> Vec<String> {
+    case.wrote
         .iter()
         .filter_map(|(name, wanted)| {
             let found = fs::read(folder.join(name)).ok();
             let fits = match wanted.as_str() {
                 "there" => found.is_some(),
                 "absent" => found.is_none(),
-                // The header of the files of Micro Focus with records of varying length.
+                // The header of the files of Micro Focus with records of varying length: 128 bytes.
                 "varying" => found.as_ref().is_some_and(|f| f.starts_with(b"0~")),
+                text if text.starts_with("varying ") => {
+                    let text = text["varying ".len()..].as_bytes();
+                    found.as_ref().is_some_and(|f| f.starts_with(b"0~") && f.get(128..).is_some_and(|f| f.windows(text.len()).any(|w| w == text)))
+                }
                 text => found.as_ref().is_some_and(|f| format!("\"{}\"", f.escape_ascii()) == *text),
             };
             (!fits).then(|| format!("the file {name}: {:?}", found.map(|f| f.escape_ascii().to_string())))
         })
-        .collect();
-    (!is_status || !is_told || out.trim_end_matches('\n') != case.out || !files.is_empty()).then(|| format!("{}{}", shown(o), files.join("\n")))
+        .collect()
 }
 
 fn javac(folder: &Path, classes: Option<&Path>, files: &[String]) -> Output {
@@ -249,6 +257,7 @@ fn directive_cases() {
                         wrong.push(format!("java does not stop: {}", shown(&ran)));
                     }
                     wrong.extend(not_yet.stops_otherwise(case.title.split(' ').next().unwrap(), "java", &ran));
+                    wrong.extend(other_files(case, &java).iter().map(|f| format!("java, which stops: {f}")));
                 } else {
                     wrong.extend(differs(case, case.told.as_ref(), &ran, &java).map(|d| format!("java: {d}")));
                 }

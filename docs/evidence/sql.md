@@ -213,6 +213,16 @@ Question: does Pro\*COBOL take `:P` with `01 P COPY M.` or `01 P PIC X(5) COPY V
   - by the HTML page of DuckDuckGo without a browser: Japanese and Chinese gave the README of 11.1, the guides and pages of Db2; three queries in English gave no result to read.
 - COMP5=YES for such an entry (`USQ141`): "All COMP data items (if they are potential host variables) are converted to COMP-5" (Getting Started for Windows 10.2, A96113-04, 2-2) against "Oracle converts all COMP, BINARY or COMP-4 data items to COMP-5" (Net Express 3.1 and 4.0, `dbcsql.htm`; Visual COBOL 12.0, wsr1742952511382). They disagree on items which cannot be host variables, and neither tells whether the precompiler changes an entry of which a part is in a `COPY`, or one whose `PICTURE` needs a constant of a copybook.
 
+<a id="copy-in-exec-sql"></a>
+
+## COPY of COBOL inside a block of EXEC SQL, with OpenESQL and Db2
+
+Question: is a `COPY` statement between `EXEC SQL` and `END-EXEC` carried out?
+
+- **Db2: no.** "Use the 'EXEC SQL' and 'END-EXEC' keyword pair to include SQL statements only. COBOL statements, such as COPY or REPLACE, are not allowed" (Db2 12 Application Programming and SQL Guide, SC27-8845-02, p. 289, "Including code"). "If you use the Db2 coprocessor, you can use COBOL COPY" (p. 288) is about declarations of host variables.
+- **OpenESQL: no page speaks of it.** A `COPY` statement "can occur in the compilation group anywhere a character-string or a separator can occur" (HRLHLHCOMP02 of Enterprise Developer 2.1), so it is carried out. `EXEC SQL INCLUDE` is "equivalent to the COBOL COPY facility" (HRDBRHESQL0J of Visual COBOL 5.0), which tells nothing of a `COPY` in a statement.
+- Searched: "COPY" in the pages `HRDB*` of Visual COBOL and Enterprise Developer in `reference/micro-focus`, in SC27-8845-02 and in the Programming Guides of Enterprise COBOL 4.2 and 6.2. The web, for OpenESQL, in English and Japanese: no page tells whether COPY may stand between EXEC SQL and END-EXEC. Near it: Server Express on its DB2 module ("exec sql include filename end-exec are permitted and are processed in exactly the same way as the statement: copy filename", `sx10/books/dbedb2.htm`), and the guide of COBOL-IT CitOESQL (its preprocessor expands copybooks, or the compiler with `-preprocess` does).
+
 <a id="procobol-areas-tabs-host-whenever"></a>
 
 ## Pro*COBOL: area ends in blocks, tabs, COPY and host names, WHENEVER DO PERFORM
@@ -1406,7 +1416,7 @@ Searched with WebSearch/WebFetch, no browser, in English, Japanese and Chinese (
 - **`USQ128`, more decimals than the format of a DECIMAL of an SQLDA:** the chapters on datatypes and Method 4 of 8.1.7 to 26, nothing more than the guides at hand.
 - **`USQ124`, `USQ125`:** the chapters on dynamic SQL; "each appearance must correspond to a host variable", nothing on two values for one, nor on VALUE above MAX.
 - **`UPL002`:** "If the statement affects no rows, then the values of the variables are undefined" (PL/SQL Language Reference 11.1, RETURNING INTO Clause). Oracle calls the values after TOO_MANY_ROWS undefined too. It stays undefined.
-- **`USR013`, `REPLACE` of text in `EXEC SQL`:** nothing for Pro\*COBOL; what IBM says of its own precompiler is no evidence here.
+- **`USR013`, `REPLACE` of text in `EXEC SQL`:** nothing for Pro\*COBOL but fixed bugs in reading its syntax ([record](micro-focus.md#mf-replace-in-exec-sql)); what IBM says of its own precompiler is no evidence here.
 
 <a id="hirdb-binary-host-variables"></a>
 

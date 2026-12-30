@@ -1,0 +1,75 @@
+form or file	place	dialect	way	rows
+SEARCH with AT END	paragraph	all, by the programs of the tests	run	COV-010
+SEARCH with AT END	paragraph	all, by the programs of the tests	compiled	COV-010
+SEARCH with AT END	paragraph	all	Java (coverage jacoco)	none: it takes the ids of the lowered program from counted, as run; what it knows of them is T1221
+SEARCH with AT END	paragraph	all	graph	COV-010, the measure
+SEARCH ALL with AT END	paragraph	all, by the programs of the tests	run	COV-010
+SEARCH ALL with AT END	paragraph	all, by the programs of the tests	compiled	COV-010
+SEARCH ALL with AT END	paragraph	all	Java (coverage jacoco)	none: it takes the ids of the lowered program from counted, as run; what it knows of them is T1221
+SEARCH ALL with AT END	paragraph	all	graph	COV-010, the measure
+CALL with ON EXCEPTION and NOT ON EXCEPTION	paragraph	all, by the programs of the tests	run	COV-019
+CALL with ON EXCEPTION and NOT ON EXCEPTION	paragraph	all, by the programs of the tests	compiled	COV-019
+CALL with ON EXCEPTION and NOT ON EXCEPTION	paragraph	all	Java (coverage jacoco)	none: it takes the ids of the lowered program from counted, as run; what it knows of them is T1221
+CALL with ON EXCEPTION and NOT ON EXCEPTION	paragraph	all	graph	COV-019, the measure
+INVOKE with both phrases	paragraph	all, by the programs of the tests	run	COV-016
+INVOKE with both phrases	paragraph	all, by the programs of the tests	compiled	none: the ids come from the same lowered program and the same function (templates and counted call statement_ids), COV-019 compares both lists whole
+INVOKE with both phrases	paragraph	all	Java (coverage jacoco)	none: it takes the ids of the lowered program from counted, as run; what it knows of them is T1221
+INVOKE with both phrases	paragraph	all	graph	COV-016, the measure
+arithmetic, ON SIZE ERROR first	paragraph	all, by the programs of the tests	run	COV-019
+arithmetic, ON SIZE ERROR first	paragraph	all, by the programs of the tests	compiled	COV-019
+arithmetic, ON SIZE ERROR first	paragraph	all	Java (coverage jacoco)	none: it takes the ids of the lowered program from counted, as run; what it knows of them is T1221
+arithmetic, ON SIZE ERROR first	paragraph	all	graph	COV-019, the measure
+arithmetic, NOT ON SIZE ERROR first	paragraph	all, by the programs of the tests	run	COV-016
+arithmetic, NOT ON SIZE ERROR first	paragraph	all, by the programs of the tests	compiled	none: the ids come from the same lowered program and the same function (templates and counted call statement_ids), COV-019 compares both lists whole
+arithmetic, NOT ON SIZE ERROR first	paragraph	all	Java (coverage jacoco)	none: it takes the ids of the lowered program from counted, as run; what it knows of them is T1221
+arithmetic, NOT ON SIZE ERROR first	paragraph	all	graph	COV-016, the measure
+IF	paragraph	all, by the programs of the tests	run	COV-019
+IF	paragraph	all, by the programs of the tests	compiled	COV-019
+IF	paragraph	all	Java (coverage jacoco)	none: it takes the ids of the lowered program from counted, as run; what it knows of them is T1221
+IF	paragraph	all	graph	COV-019, the measure
+EVALUATE	paragraph	all, by the programs of the tests	run	COV-019
+EVALUATE	paragraph	all, by the programs of the tests	compiled	COV-019
+EVALUATE	paragraph	all	Java (coverage jacoco)	none: it takes the ids of the lowered program from counted, as run; what it knows of them is T1221
+EVALUATE	paragraph	all	graph	COV-019, the measure
+READ with AT END and NOT AT END	paragraph	all, by the programs of the tests	run	COV-019
+READ with AT END and NOT AT END	paragraph	all, by the programs of the tests	compiled	COV-019
+READ with AT END and NOT AT END	paragraph	all	Java (coverage jacoco)	none: it takes the ids of the lowered program from counted, as run; what it knows of them is T1221
+READ with AT END and NOT AT END	paragraph	all	graph	COV-019, the measure
+inline PERFORM	paragraph	all, by the programs of the tests	run	COV-019
+inline PERFORM	paragraph	all, by the programs of the tests	compiled	COV-019
+inline PERFORM	paragraph	all	Java (coverage jacoco)	none: it takes the ids of the lowered program from counted, as run; what it knows of them is T1221
+inline PERFORM	paragraph	all	graph	COV-019, the measure
+USE of a declarative	paragraph	all, by the programs of the tests	run	COV-019
+USE of a declarative	paragraph	all, by the programs of the tests	compiled	COV-019
+USE of a declarative	paragraph	all	Java (coverage jacoco)	none: it takes the ids of the lowered program from counted, as run; what it knows of them is T1221
+USE of a declarative	paragraph	all	graph	COV-019, the measure
+EXEC SQL with WHENEVER, CICS, DL/I	paragraph	all, by the programs of the tests	run	COV-016
+EXEC SQL with WHENEVER, CICS, DL/I	paragraph	all, by the programs of the tests	compiled	none: the ids come from the same lowered program and the same function (templates and counted call statement_ids), COV-019 compares both lists whole
+EXEC SQL with WHENEVER, CICS, DL/I	paragraph	all	Java (coverage jacoco)	none: it takes the ids of the lowered program from counted, as run; what it knows of them is T1221
+EXEC SQL with WHENEVER, CICS, DL/I	paragraph	all	graph	COV-016, the measure
+debugging section which is a comment	paragraph	all, by the programs of the tests	run	COV-020, COV-025
+debugging section which is a comment	paragraph	all, by the programs of the tests	compiled	COV-020, COV-025
+debugging section which is a comment	paragraph	all	Java (coverage jacoco)	none: it takes the ids of the lowered program from counted, as run; what it knows of them is T1221
+debugging section which is a comment	paragraph	all	graph	COV-020, COV-025, the measure
+copybook twice in a paragraph	paragraph	all, by the programs of the tests	run	COV-018, COV-023
+copybook twice in a paragraph	paragraph	all, by the programs of the tests	compiled	COV-018, COV-023
+copybook twice in a paragraph	paragraph	all	Java (coverage jacoco)	none: it takes the ids of the lowered program from counted, as run; what it knows of them is T1221
+copybook twice in a paragraph	paragraph	all	graph	COV-018, COV-023, the measure
+any statement	before the first paragraph of the program	all	run	COV-016
+any statement	before the first paragraph of the program	all	graph	COV-016
+any statement	section before its first paragraph	all	run	COV-017
+any statement	section before its first paragraph	all	graph	COV-017
+any statement	declarative section before its first paragraph	all	run	COV-019
+any statement	declarative section before its first paragraph	all	graph	COV-019
+any statement	contained program, method	all	run	COV-016
+any statement	contained program, method	all	graph	COV-016
+file without some entries	added to	none of it depends on the dialect	run	COV-021
+file without some entries	added to	none of it depends on the dialect	coverage merge	COV-021
+file without some entries	added to	none of it depends on the dialect	compiled	COV-021
+file with other ids at the same places	added to	none of it depends on the dialect	run	COV-022
+file with other ids at the same places	added to	none of it depends on the dialect	coverage merge	COV-022
+file with other ids at the same places	added to	none of it depends on the dialect	compiled	COV-022
+file with the same entries	added to	none of it depends on the dialect	run	COV-021
+file with the same entries	added to	none of it depends on the dialect	coverage merge	COV-021
+file with the same entries	added to	none of it depends on the dialect	compiled	COV-021
+any	any	all	check, lint	none: they make no id of a statement (searched "statement:" in crates and apps)

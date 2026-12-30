@@ -28,6 +28,7 @@ ibm/dfl688	not supported: SORT-CONTROL here
 ibm/dfl689	not supported: SORT-CORE-SIZE here
 ibm/dfl712	not supported: EXEC CICS INQUIRE
 ibm/dfl786	not supported: EXEC CICS POST
+ibm/dfl951	not supported: Z, as there are both REDEFINES and OCCURS DEPENDING ON
 mf/dfl122	1 characters cannot be replaced by 4
 mf/dfl136	not supported: TRANSFORM X FROM Y TO Z
 mf/dfl138	not supported: A after GIVING as the status of the run, as i
@@ -143,5 +144,9 @@ mf/dfl789	this compiler does not have the communication module of COBOL 85
 mf/dfl821	DFL821 is not a class in the CLASS-CONTROL paragraph
 mf/dfl835	not supported yet: the function F has P(1:N), which can go beyond P
 mf/dfl881	not supported: X BY VALUE, which has 8 bytes
+mf/dfl917	not supported: ACCEPT F1 AT P1
+mf/dfl926	not supported: ACCEPT with SIZE
+mf/dfl931	not supported: CONTROL Y
 rm/dfl600	it is not known how RM executes this: there is no rule for r
 rm/dfl601	it is not known how RM executes this: there is no rule for r
+rm/dfl920	not supported: ACCEPT X LINE 1 POSITION 1

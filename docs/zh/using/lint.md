@@ -204,7 +204,7 @@ lint = { rules = { FLW003 = "off" } }
   - 2 设置或命令行有误；
   - 3 文件无法读取。
 
-  严重度为 info 的结果不影响退出码，`check` 不能确定的内容（例如源程序中没有程序）也不影响。
+  严重度为 info 的结果不影响退出码，`check` 不能确定的内容（例如源程序中没有程序）也不影响，[无法单独读取的 copybook](source-units.md#a-copybook-which-is-a-part-of-an-entry) 也不影响。
 
 ## 实现位置
 

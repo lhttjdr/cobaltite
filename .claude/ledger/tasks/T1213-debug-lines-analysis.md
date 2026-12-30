@@ -8,11 +8,23 @@ size: S
 estimate_h: 2
 depends: []
 claims: []
-progress: 0
+progress: 15          # study handed in
 batch: 303
-updated: 2026-12-30 13:37
+updated: 2026-12-30 15:03
+branch: t1213-debugging
+worktree: koopa-rs-t1213-debugging
 ---
 
 ## Brief
 
 OLC-082. A valid program gets 'problem: X is not defined', and the graph lacks those lines. The parser takes them as text only with its option executing. Found by T1196. Decide: how COPY, D lines in copybooks, $SET and the compile option change it.
+
+## Time
+
+- 2026-12-30 14:20 → 14:48 task-investigator (both tasks in one session)
+- 2026-12-30 15:03 → (open) feasibility-checker as internal-designer
+
+## Log
+
+- 2026-12-30 14:48: study in studies/T1213.md, 96 lines of table, 20 points; check, lint and graph read D lines as comments because only `executing` sets the source stage; valid files of two programs are refused by run too (MF, IBM); web not searched (EXEC SQL, slice 3). Hand-over: decisions D1 to D5 of the study.
+- 2026-12-30 15:02: feasibility-checker: study passed for slice 1; the clause ends with the program that has it, ir/debugging.rs:97 is a second place; Db2 has a page for D lines in SQL; section 9 of the study.

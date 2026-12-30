@@ -2,16 +2,37 @@
 id: T1221
 title: "coverage jacoco tells branches, paragraphs and copies wrongly"
 short: "JaCoCo 覆盖率：已执行的分支、段落被报成未执行"
-state: open
+state: running
 priority: high
 size: S
-estimate_h: 2.5
+estimate_h: 3
 depends: [T1189]
 claims: []
-progress: 0
-updated: 2026-12-30 13:48
+branch: t1221-jacoco
+worktree: /home/demo/Workspaces/koopa-rs-t1221-jacoco
+commits: [35cfc9c2f, eb0bfff9a, 8731ca708]
+actual_min: 33
+progress: 30
+batch: 303
+updated: 2026-12-30 15:07
 ---
 
 ## Brief
 
 Split off T1189 (review 1, points 1 to 4). (1) A PERFORM not covered although its procedure was executed (STOP RUN, GOBACK, ABEND): unknown, not 0, with everything derived from it (branch, WHEN, loop, paragraph). (2) Copies keyed by class: COV-005, 013 told exactly; a class in the folder of another source. (3) What is not known is told by `coverage jacoco` and `coverage report` (number, places); the 0 stays where every copy has Java code. (4) Guide with an example before and after. Doubt: is_copied for parameterized sections.
+- 2026-12-30 pm: COV-023: yes, each copy its own statement (P2). Points are written; first the table of all combinations (selfcheck/T1221-matrix.tsv).
+
+## Time
+
+- 2026-12-30 14:27 → 14:44 T1189 author (design; 17 min, with the return of T1211)
+
+- 2026-12-30 14:51 → 15:07 T1189 author (design 2; 16 min)
+
+- 2026-12-30 15:20 → (open) T1189 author (design 3)
+
+## Log
+- 2026-12-30 14:44 design 35cfc9c2f: design/coverage.md, COV-030 to 065; matrix (1064 lines) and proof whole. gate.py takes the design only after the study (submitted 14:27) has passed.
+- Tried on raw lines of JaCoCo (selfcheck/T1221-logs/raw-lines.log): when an exception leaves a line, the condition before it and a PERFORM which came back before it are uncovered too, so the false 0 is wider than review 1 says. After a run-time error more is not known.
+- Size: new estimate 5 hours (SMAP with program, COPY and hash; a new derivation; the reports; the statement of each copy in run and compiled).
+- 2026-12-30 pm: size 5 h agreed; classes of an older cobaltite are refused with exit 2 and the remedy in the message: agreed.
+- 2026-12-30 15:07 design round 2: 8731ca708. The runtime records the lines (tried with a throwaway copy of Cobol.java: patch.py, trial.sh, trial.log). T1248 and T1249: studies/T1221.md. New estimate for this slice: 3 hours.

@@ -1,0 +1,45 @@
+commit 75ca2e8de A CALL uses the bytes of its arguments, and the rest of the record only as far as the program called reaches (IBM; run and compiled)
+all programs of tests/compile, arithmetic_cases (the guide), lint, three_ways, options, files_and_calls, on the commit, from the precheck:
+  cargo test -p cobaltite-rules --test dialect_questions --test docs_contents --test manual_pages --test unspecified --test old_names --test design_cases --test every_form: 45 passed, 0 failed, 0 ignored (7 binaries)
+  cargo test -p cobaltite-cli --test arithmetic_cases --test compile --test lint --test three_ways: 128 passed, 0 failed, 1 ignored (4 binaries)
+  cargo test -p cobaltite-interp --lib --test options: 43 passed, 0 failed, 0 ignored (2 binaries)
+  cargo test -p cobaltite-ir --lib: 23 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-java --test files_and_calls: 45 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-llvm --lib: 2 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-native --lib: 0 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-runtime --lib: 286 passed, 0 failed, 0 ignored (1 binaries)
+
+the same programs by name, before the commit, same product code:
+test compiled_programs_do_what_run_does ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 67 filtered out; finished in 49.30s
+test the_guide_on_a_call_with_a_part_of_a_shorter_record ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 17 filtered out; finished in 6.83s
+test ibm_rest_of_area_moved_to_linkage ... ok
+test ibm_rest_of_area_passed_to_a_routine_which_is_not_executed ... ok
+test ibm_rest_of_area_kept_between_calls ... ok
+test ibm_rest_of_area_rewrite ... ok
+test ibm_entry_with_parameters_refused_before_the_run ... ok
+test ibm_rest_of_area ... ok
+test ibm_rest_of_area_global_and_returning ... ok
+test ibm_lengths_of_records_read ... ok
+test ibm_rest_of_area_address_kept ... ok
+test ibm_records_for_the_printer ... ok
+test ibm_rest_of_area_kept_by_callee ... ok
+test ibm_numbers ... ok
+test ibm_currency_option_case_sc27_8714_03_p358_language_reference_p129 ... ok
+test ibm_static_calls ... ok
+test ibm_rest_of_area_read_by_set ... ok
+test ibm_extended_floats_sc27_8714_03_p800 ... ok
+test ibm_digits ... ok
+test ibm_rest_of_area_global_and_external_reads ... ok
+test ibm_lengths_of_keyed_records_read ... ok
+test ibm_others ... ok
+test ibm_rest_of_area_passed_with_addresses ... ok
+test ibm_parts_of_length_0 ... ok
+test ibm_rest_of_area_released ... ok
+test ibm_program_names ... ok
+test ibm_rest_of_area_carried_by_move ... ok
+test ibm_rest_of_area_forgetting ... ok
+test ibm_signs_in_comparisons ... ok
+test ibm_rest_of_area_passed_by_call ... ok
+test result: ok. 28 passed; 0 failed; 0 ignored; 0 measured; 13 filtered out; finished in 0.15s

@@ -4,3 +4,8 @@
 2. EXECUTE IMMEDIATE of a procedure with OUT or INOUT is refused with "what comes back would not be for its host variable" (odbc.rs:720): no spelling can satisfy that. **PM: it runs, and what comes back is discarded, as its page says of results (ezh1742952515167); say in design and guide what PostgreSQL's row of parameters does to SQLCODE (+1 is for a result set of a query). If the page speaks against it: refused with a true reason and a tried remedy.**
 3. P9: FOR :N below 0 and above the table: two rows with asserts.
 4. Small: ODY-054: the guide's bullet on 34000 names UseDeclareFetch, CURSORCASE and lower-case names for dynamic SQL too; after COMMIT a server other than PostgreSQL may still take the positioned statement: one clause (en, zh, ja).
+
+# Round 2 (4d02d21a0): RETURN, one point, new in this commit
+`DECLARE C2 CURSOR FOR :N:IB = CALL F(:N:IA)`: for a cursor the lowering puts the result LAST in `uses` (ir/src/sql.rs:2766), its marker is first in the text; `places_of` is told results = 0 for cursors: the indicators are swapped in all four cursor uses (to_odbc.rs params 231, 246; receiving 587; CLOSE 699; call_values_of). One function gives the number of results. Row: result AND parameter with one item, IA -1 at OPEN, NULL result at CLOSE.
+Cause: the order of `uses` was taken from the text, not looked up where the lowering builds it.
+**Before the next hand-over: selfcheck/T0739-matrix.tsv: kind of use (static CALL, cursor of a static call, prepared, cursor of a prepared, SELECT INTO, FETCH, INSERT, SQLDA) x result yes/no x parameter IN, OUT, INOUT x the same item twice yes/no x scalar/table x sent/given back; the place in the code for each cell; every cell with one item twice has a test.**

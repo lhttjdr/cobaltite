@@ -441,6 +441,7 @@ pub fn diagnostic(range: Range, severity: Severity, message: String) -> Diagnost
     let severity = match severity {
         Severity::Error => DiagnosticSeverity::ERROR,
         Severity::Warning => DiagnosticSeverity::WARNING,
+        Severity::Info => DiagnosticSeverity::INFORMATION,
     };
     Diagnostic { range, severity: Some(severity), source: Some("cobaltite".into()), message, ..Default::default() }
 }

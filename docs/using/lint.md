@@ -250,7 +250,7 @@ The text after the comment marker:
   - 2 the settings or the command line are wrong;
   - 3 a file could not be read.
 
-  A finding of severity info does not change it, nor does what `check` is not certain of, such as a source without a program.
+  A finding of severity info does not change it, nor does what `check` is not certain of, such as a source without a program, nor a copybook which [cannot be read alone](source-units.md#a-copybook-which-is-a-part-of-an-entry).
 
 ## Where it is
 

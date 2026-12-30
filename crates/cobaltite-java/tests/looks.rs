@@ -238,7 +238,7 @@ fn places_which_are_not_come_to() {
 fn the_order_of_the_looks() {
     // CALLS-1225, and CALLS-1228
     rows("looks-order-gc", &[Dialect::GnuCobol], &[(FIRST, "ADD TN(2) TO U", "", NOT_KNOWN, Run)]);
-    rows("looks-order", &CHECKED, &[(FIRST, "ADD TN(2) TO U", "", NOT_KNOWN, Design)]);
+    rows("looks-order", &CHECKED, &[(FIRST, "ADD TN(2) TO U", "", NOT_KNOWN, Run)]);
     rows("looks-order-if", &EACH, &[(FIRST, "IF X = TN(2) AND U = 1 DISPLAY 'yes' END-IF", "", NOT_KNOWN, Run)]);
     // CALLS-1226 and 1227
     rows(
@@ -417,7 +417,7 @@ fn a_status_which_is_compared_with_zero() {
 /// CALLS-1249: the example of docs/using/calls.md, "Where run stops and Java goes on", and the messages of its table, in three languages.
 #[test]
 fn the_guide() {
-    const RUN: [(&str, &str, &[(Dialect, &str)]); 8] = [
+    const RUN: [(&str, &str, &[(Dialect, &str)]); 7] = [
         ("COMPUTE C = 1 / K + E(K) ON SIZE ERROR", "COMPUTE C = 1 / K + E(K) ON SIZE ERROR DISPLAY 'se' END-COMPUTE", &[(Dialect::MicroFocus, "a subscript of E is 0, and has to be from 1 to 3")]),
         (
             "COMPUTE C = 1 / K + TN(X) ON SIZE ERROR",
@@ -425,7 +425,6 @@ fn the_guide() {
             &[(Dialect::MicroFocus, "X does not have a valid number in it"), (Dialect::Ibm, "X does not have a valid number in it"), (Dialect::GnuCobol, "a subscript of TN is 10, and has to be from 1 to 3")],
         ),
         ("COMPUTE C = X + TN(K)", "COMPUTE C = X + TN(K)", &[(Dialect::MicroFocus, "a subscript of TN is 0, and has to be from 1 to 3"), (Dialect::Ibm, "a subscript of TN is 0, and has to be from 1 to 3")]),
-        ("ADD TN(2) TO U", "ADD TN(2) TO U", &[(Dialect::MicroFocus, "U is used, but the program was called without it"), (Dialect::Ibm, "U is used, but the program was called without it")]),
         ("ADD 1 TO K TN(K)", "ADD 1 TO K TN(K)", &[(Dialect::MicroFocus, "a subscript of TN is 0, and has to be from 1 to 3"), (Dialect::GnuCobol, "a subscript of TN is 0, and has to be from 1 to 3")]),
         ("ADD 1 TO K TN(K)", "MOVE 1 TO K ADD 1 TO K TN(K)", &[(Dialect::MicroFocus, "TN does not have a valid number in it"), (Dialect::Ibm, "TN does not have a valid number in it")]),
         ("SUBTRACT 1 FROM K TN(K)", "MOVE 2 TO K SUBTRACT 1 FROM K TN(K)", &[(Dialect::MicroFocus, "TN is used, but what is in it is not known"), (Dialect::GnuCobol, "TN is used, but what is in it is not known")]),

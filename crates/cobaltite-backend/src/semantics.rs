@@ -53,9 +53,10 @@ fn without_program(model: &Model) -> bool {
 }
 
 /// What `analyze` tells of the programs of a source beside its graph, which shows the units as they are: a source without any,
-/// text which is a program of its own that does nothing, and a unit which is no program. As `check --json` has it.
-pub(crate) fn told_of_programs(retained: &Retained, model: &Model, file: &str) -> Vec<cobaltite_graph::Warning> {
-    if !retained.is_whole {
+/// text which is a program of its own that does nothing, and a unit which is no program. As `check --json` has it: it is no fault of a copybook that no
+/// program is in it.
+pub(crate) fn told_of_programs(retained: &Retained, model: &Model, file: &str, is_copybook: bool) -> Vec<cobaltite_graph::Warning> {
+    if !retained.is_whole || is_copybook && without_program(model) {
         return Vec::new();
     }
     let kind = |certainty| if certainty == Certainty::Sure { "problem" } else { "uncertain" }.to_string();

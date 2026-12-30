@@ -1,0 +1,73 @@
+Controls on the tree of 015a6d457 with 14 switches (MUT) in it, pool runs 2 and 3. FAILED is what a control is for.
+CONTROL 1 mdn-010
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 4.09s
+CONTROL 3 mdn-047
+mdn-047 DIALECT"ENTCOBOL" at 2.2: other numbers than COMP-3 with a sign (HRLHLHPDF80D, gwe1742953112886)
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2 filtered out; finished in 4.10s
+CONTROL 4 mdn-067
+mdn-067 DIALECT"ENTCOBOL" at 3.0: an included sign as it is stored (release notes of Visual COBOL 3.0, 2879364)
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2 filtered out; finished in 4.11s
+CONTROL 5 mdn-058-dialect-mf
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 4.80s
+CONTROL 6 mdn-055-dosvs-nodosvs-2.2
+mdn-055-dosvs-nodosvs-2.2 DOSVS NODOSVS without DIALECT at 2.2, COMP-3 with a sign: UDT078 (KB 2315, docs/evidence/micro-focus.md#mf-display-signs, HRCDRHCDIR8N, HRCDRHCDIR4Y)
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2 filtered out; finished in 4.87s
+CONTROL 7 mdn-058-no
+mdn-058-no no directive of the mainframe is left (HRCDRHCDIR76, HRCDRHCDIRB7)
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2 filtered out; finished in 4.16s
+CONTROL 8 mdn-045-2.2-minus
+mdn-045-2.2-minus COMP-3 with a sign with DIALECT"ENTCOBOL" at 2.2: UDT078 (KB 2315, docs/evidence/micro-focus.md#mf-display-signs)
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2 filtered out; finished in 4.45s
+CONTROL 9 mdn-053-vsc2-2.2
+mdn-053-vsc2-2.2 VSC2 without DIALECT at 2.2, COMP-3 with a sign: UDT078 (KB 2315, docs/evidence/micro-focus.md#mf-display-signs, HRCDRHCDIR76)
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2 filtered out; finished in 4.72s
+CONTROL 10 mdn-047
+mdn-047 DIALECT"ENTCOBOL" at 2.2: other numbers than COMP-3 with a sign (HRLHLHPDF80D, gwe1742953112886)
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2 filtered out; finished in 4.12s
+CONTROL 11 mdn-059-ascii
+mdn-059-ascii UDT078=unguaranteed with VSC2 and SIGN"ASCII": UDI076 (GUID-D16C5A95)
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2 filtered out; finished in 4.82s
+CONTROL 12 mdn-020
+mdn-020 COMP-X: as COMP-5 without a sign (mzy1742953323607, HRLHLHCLANU943, bhx1742953021833)
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2 filtered out; finished in 3.97s
+CONTROL 2
+test rule_files_and_numbers_hrlhlhclanu943 ... FAILED
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.58s
+CONTROL 13
+test solaris_display_comp5_not_taken_for_comp_x_hrlhlhclanu943 ... FAILED
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.08s
+CONTROL 14
+test the_note_of_java_hrlhlhpdf80d ... FAILED
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 4 filtered out; finished in 2.61s
+test directive_cases ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 5.03s
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.58s
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 183.17s
+test result: ok. 35 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.39s
+test result: ok. 66 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 67.04s
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.46s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 42.83s
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.10s
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.23s
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.04s
+test result: ok. 32 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 78.21s
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 91.75s
+test result: ok. 33 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 199.94s
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.26s
+test result: ok. 30 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.96s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 17.73s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.32s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.60s
+test result: ok. 59 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 19.54s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 36.69s
+CONTROL 1 mdn-052-trunc
+mdn-052-trunc COMP with TRUNC: the digits of the picture (HRLHLHPDF80D; KB 2487)
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2 filtered out; finished in 6.05s
+CONTROL 5 mdn-058-dialect-mf-mvs
+mdn-058-dialect-mf-mvs no directive of the mainframe is left (HRCDRHCDIR76, HRCDRHCDIRB7)
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2 filtered out; finished in 6.13s
+CONTROL 0 mdn-052-trunc,mdn-058-dialect-mf-mvs,mdn-045-2.2-minus,mdn-045-2.2-plus
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 7.57s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 13 filtered out; finished in 0.18s
+test result: ok. 1 passed; 0 failed; 1 ignored; 0 measured; 26 filtered out; finished in 22.05s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 27 filtered out; finished in 209.30s

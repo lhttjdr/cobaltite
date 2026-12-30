@@ -4,7 +4,7 @@
 use std::rc::Rc;
 
 use cobaltite_core::data::Position;
-use cobaltite_core::trees::{is_left, Tree};
+use cobaltite_core::trees::{copy_left_in_block, is_left, Tree};
 use cobaltite_core::Tag;
 use cobaltite_grammars::dialects::{Dialect, EXEC_STATEMENTS};
 
@@ -39,6 +39,8 @@ fn is_include(node: &Tree) -> bool {
 fn collect(node: &Rc<Tree>, ignored: &[Rc<Tree>], out: &mut Vec<(String, Option<Position>)>) {
     if ignored.iter().any(|i| Rc::ptr_eq(i, node)) {
         // A comment.
+    } else if let Some((copy, start)) = Some(node).filter(|n| is_left(n) && !n.is_node_named("copyStatement")).and_then(|n| copy_left_in_block(n)) {
+        out.push((copy, Some(start)));
     } else if is_left(node) || is_include(node) {
         out.push((words_of(node).join(" "), node.start_position()));
     } else if let Some(skipped) = in_skipped_text(node) {

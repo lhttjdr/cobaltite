@@ -1,0 +1,432 @@
+ROW	record, one item	stores	no address	CALL	stops before	stops before	stops before	same	m.cbl:18:1: LG is used, but it has no address	m.cbl:18:1: LG is used, but it has no address
+ROW	record, one item	stores	no address	INVOKE	stops before	stops before	stops before	same	m.cbl:18:1: LG is used, but it has no address	m.cbl:18:1: LG is used, but it has no address
+ROW	record, one item	stores	too short	CALL	stops before	stops before	stops before	same	m.cbl:18:1: LG goes up to byte 4, but there are only 1 bytes from the address of its record on	m.cbl:18:1: LG goes up to byte 4, but there are only 1 bytes from the address of its record on
+ROW	record, one item	stores	too short	INVOKE	stops before	stops before	stops before	same	m.cbl:18:1: LG goes up to byte 4, but there are only 1 bytes from the address of its record on	m.cbl:18:1: LG goes up to byte 4, but there are only 1 bytes from the address of its record on
+ROW	record, one item	stores	there	CALL	goes on	goes on	goes on	same		
+ROW	record, one item	stores	there	INVOKE	goes on	goes on	goes on	same		
+ROW	record, one item	names	no address	CALL	stops before	stops before	stops before	same	m.cbl:18:1: LG is used, but it has no address	m.cbl:18:1: LG is used, but it has no address
+ROW	record, one item	names	no address	INVOKE	stops before	stops before	stops before	same	m.cbl:18:1: LG is used, but it has no address	m.cbl:18:1: LG is used, but it has no address
+ROW	record, one item	names	too short	CALL	stops before	stops before	stops before	same	m.cbl:18:1: LG goes up to byte 4, but there are only 1 bytes from the address of its record on	m.cbl:18:1: LG goes up to byte 4, but there are only 1 bytes from the address of its record on
+ROW	record, one item	names	too short	INVOKE	stops before	stops before	stops before	same	m.cbl:18:1: LG goes up to byte 4, but there are only 1 bytes from the address of its record on	m.cbl:18:1: LG goes up to byte 4, but there are only 1 bytes from the address of its record on
+ROW	record, one item	names	there	CALL	goes on	goes on	goes on	same		
+ROW	record, one item	names	there	INVOKE	goes on	goes on	goes on	same		
+ROW	record, one item	never names	no address	CALL	stops before	stops before	stops before	same	m.cbl:18:1: LG is used, but it has no address	m.cbl:18:1: LG is used, but it has no address
+ROW	record, one item	never names	no address	INVOKE	stops before	stops before	stops before	same	m.cbl:18:1: LG is used, but it has no address	m.cbl:18:1: LG is used, but it has no address
+ROW	record, one item	never names	too short	CALL	stops before	stops before	stops before	same	m.cbl:18:1: LG goes up to byte 4, but there are only 1 bytes from the address of its record on	m.cbl:18:1: LG goes up to byte 4, but there are only 1 bytes from the address of its record on
+ROW	record, one item	never names	too short	INVOKE	stops before	stops before	stops before	same	m.cbl:18:1: LG goes up to byte 4, but there are only 1 bytes from the address of its record on	m.cbl:18:1: LG goes up to byte 4, but there are only 1 bytes from the address of its record on
+ROW	record, one item	never names	there	CALL	goes on	goes on	goes on	same		
+ROW	record, one item	never names	there	INVOKE	goes on	goes on	goes on	same		
+ROW	item of a group	stores	no address	CALL	stops before	stops before	stops before	same	m.cbl:20:1: LG is used, but it has no address	m.cbl:20:1: LG is used, but it has no address
+ROW	item of a group	stores	no address	INVOKE	stops before	stops before	stops before	same	m.cbl:20:1: LG is used, but it has no address	m.cbl:20:1: LG is used, but it has no address
+ROW	item of a group	stores	too short	CALL	stops before	stops before	stops before	same	m.cbl:20:1: LB goes up to byte 4, but there are only 1 bytes from the address of its record on	m.cbl:20:1: LB goes up to byte 4, but there are only 1 bytes from the address of its record on
+ROW	item of a group	stores	too short	INVOKE	stops before	stops before	stops before	same	m.cbl:20:1: LB goes up to byte 4, but there are only 1 bytes from the address of its record on	m.cbl:20:1: LB goes up to byte 4, but there are only 1 bytes from the address of its record on
+ROW	item of a group	stores	there	CALL	goes on	goes on	goes on	same		
+ROW	item of a group	stores	there	INVOKE	goes on	goes on	goes on	same		
+ROW	item of a group	names	no address	CALL	stops before	stops before	stops before	same	m.cbl:20:1: LG is used, but it has no address	m.cbl:20:1: LG is used, but it has no address
+ROW	item of a group	names	no address	INVOKE	stops before	stops before	stops before	same	m.cbl:20:1: LG is used, but it has no address	m.cbl:20:1: LG is used, but it has no address
+ROW	item of a group	names	too short	CALL	stops before	stops before	stops before	same	m.cbl:20:1: LB goes up to byte 4, but there are only 1 bytes from the address of its record on	m.cbl:20:1: LB goes up to byte 4, but there are only 1 bytes from the address of its record on
+ROW	item of a group	names	too short	INVOKE	stops before	stops before	stops before	same	m.cbl:20:1: LB goes up to byte 4, but there are only 1 bytes from the address of its record on	m.cbl:20:1: LB goes up to byte 4, but there are only 1 bytes from the address of its record on
+ROW	item of a group	names	there	CALL	goes on	goes on	goes on	same		
+ROW	item of a group	names	there	INVOKE	goes on	goes on	goes on	same		
+ROW	item of a group	never names	no address	CALL	stops before	stops before	stops before	same	m.cbl:20:1: LG is used, but it has no address	m.cbl:20:1: LG is used, but it has no address
+ROW	item of a group	never names	no address	INVOKE	stops before	stops before	stops before	same	m.cbl:20:1: LG is used, but it has no address	m.cbl:20:1: LG is used, but it has no address
+ROW	item of a group	never names	too short	CALL	stops before	stops before	stops before	same	m.cbl:20:1: LB goes up to byte 4, but there are only 1 bytes from the address of its record on	m.cbl:20:1: LB goes up to byte 4, but there are only 1 bytes from the address of its record on
+ROW	item of a group	never names	too short	INVOKE	stops before	stops before	stops before	same	m.cbl:20:1: LB goes up to byte 4, but there are only 1 bytes from the address of its record on	m.cbl:20:1: LB goes up to byte 4, but there are only 1 bytes from the address of its record on
+ROW	item of a group	never names	there	CALL	goes on	goes on	goes on	same		
+ROW	item of a group	never names	there	INVOKE	goes on	goes on	goes on	same		
+ROW	number, zoned	stores	no address	CALL	stops before	stops before	stops before	same	m.cbl:20:1: LG is used, but it has no address	m.cbl:20:1: LG is used, but it has no address
+ROW	number, zoned	stores	no address	INVOKE	stops before	stops before	stops before	same	m.cbl:20:1: LG is used, but it has no address	m.cbl:20:1: LG is used, but it has no address
+ROW	number, zoned	stores	too short	CALL	stops before	stops before	stops before	same	m.cbl:20:1: LB goes up to byte 4, but there are only 1 bytes from the address of its record on	m.cbl:20:1: LB goes up to byte 4, but there are only 1 bytes from the address of its record on
+ROW	number, zoned	stores	too short	INVOKE	stops before	stops before	stops before	same	m.cbl:20:1: LB goes up to byte 4, but there are only 1 bytes from the address of its record on	m.cbl:20:1: LB goes up to byte 4, but there are only 1 bytes from the address of its record on
+ROW	number, zoned	stores	there	CALL	goes on	goes on	goes on	same		
+ROW	number, zoned	stores	there	INVOKE	goes on	goes on	goes on	same		
+ROW	number, zoned	names	no address	CALL	stops before	stops before	stops before	same	m.cbl:20:1: LG is used, but it has no address	m.cbl:20:1: LG is used, but it has no address
+ROW	number, zoned	names	no address	INVOKE	stops before	stops before	stops before	same	m.cbl:20:1: LG is used, but it has no address	m.cbl:20:1: LG is used, but it has no address
+ROW	number, zoned	names	too short	CALL	stops before	stops before	stops before	same	m.cbl:20:1: LB goes up to byte 4, but there are only 1 bytes from the address of its record on	m.cbl:20:1: LB goes up to byte 4, but there are only 1 bytes from the address of its record on
+ROW	number, zoned	names	too short	INVOKE	stops before	stops before	stops before	same	m.cbl:20:1: LB goes up to byte 4, but there are only 1 bytes from the address of its record on	m.cbl:20:1: LB goes up to byte 4, but there are only 1 bytes from the address of its record on
+ROW	number, zoned	names	there	CALL	goes on	goes on	goes on	same		
+ROW	number, zoned	names	there	INVOKE	goes on	goes on	goes on	same		
+ROW	number, zoned	never names	no address	CALL	stops before	stops before	stops before	same	m.cbl:20:1: LG is used, but it has no address	m.cbl:20:1: LG is used, but it has no address
+ROW	number, zoned	never names	no address	INVOKE	stops before	stops before	stops before	same	m.cbl:20:1: LG is used, but it has no address	m.cbl:20:1: LG is used, but it has no address
+ROW	number, zoned	never names	too short	CALL	stops before	stops before	stops before	same	m.cbl:20:1: LB goes up to byte 4, but there are only 1 bytes from the address of its record on	m.cbl:20:1: LB goes up to byte 4, but there are only 1 bytes from the address of its record on
+ROW	number, zoned	never names	too short	INVOKE	stops before	stops before	stops before	same	m.cbl:20:1: LB goes up to byte 4, but there are only 1 bytes from the address of its record on	m.cbl:20:1: LB goes up to byte 4, but there are only 1 bytes from the address of its record on
+ROW	number, zoned	never names	there	CALL	goes on	goes on	goes on	same		
+ROW	number, zoned	never names	there	INVOKE	goes on	goes on	goes on	same		
+ROW	number, COMP-5	stores	no address	CALL	stops before	stops before	stops before	same	m.cbl:20:1: LG is used, but it has no address	m.cbl:20:1: LG is used, but it has no address
+ROW	number, COMP-5	stores	no address	INVOKE	stops before	stops before	stops before	same	m.cbl:20:1: LG is used, but it has no address	m.cbl:20:1: LG is used, but it has no address
+ROW	number, COMP-5	stores	too short	CALL	stops before	stops before	stops before	same	m.cbl:20:1: LB goes up to byte 4, but there are only 1 bytes from the address of its record on	m.cbl:20:1: LB goes up to byte 4, but there are only 1 bytes from the address of its record on
+ROW	number, COMP-5	stores	too short	INVOKE	stops before	stops before	stops before	same	m.cbl:20:1: LB goes up to byte 4, but there are only 1 bytes from the address of its record on	m.cbl:20:1: LB goes up to byte 4, but there are only 1 bytes from the address of its record on
+ROW	number, COMP-5	stores	there	CALL	goes on	goes on	goes on	same		
+ROW	number, COMP-5	stores	there	INVOKE	goes on	goes on	goes on	same		
+ROW	number, COMP-5	names	no address	CALL	stops before	stops before	stops before	same	m.cbl:20:1: LG is used, but it has no address	m.cbl:20:1: LG is used, but it has no address
+ROW	number, COMP-5	names	no address	INVOKE	stops before	stops before	stops before	same	m.cbl:20:1: LG is used, but it has no address	m.cbl:20:1: LG is used, but it has no address
+ROW	number, COMP-5	names	too short	CALL	stops before	stops before	stops before	same	m.cbl:20:1: LB goes up to byte 4, but there are only 1 bytes from the address of its record on	m.cbl:20:1: LB goes up to byte 4, but there are only 1 bytes from the address of its record on
+ROW	number, COMP-5	names	too short	INVOKE	stops before	stops before	stops before	same	m.cbl:20:1: LB goes up to byte 4, but there are only 1 bytes from the address of its record on	m.cbl:20:1: LB goes up to byte 4, but there are only 1 bytes from the address of its record on
+ROW	number, COMP-5	names	there	CALL	goes on	goes on	goes on	same		
+ROW	number, COMP-5	names	there	INVOKE	goes on	goes on	goes on	same		
+ROW	number, COMP-5	never names	no address	CALL	stops before	stops before	stops before	same	m.cbl:20:1: LG is used, but it has no address	m.cbl:20:1: LG is used, but it has no address
+ROW	number, COMP-5	never names	no address	INVOKE	stops before	stops before	stops before	same	m.cbl:20:1: LG is used, but it has no address	m.cbl:20:1: LG is used, but it has no address
+ROW	number, COMP-5	never names	too short	CALL	stops before	stops before	stops before	same	m.cbl:20:1: LB goes up to byte 4, but there are only 1 bytes from the address of its record on	m.cbl:20:1: LB goes up to byte 4, but there are only 1 bytes from the address of its record on
+ROW	number, COMP-5	never names	too short	INVOKE	stops before	stops before	stops before	same	m.cbl:20:1: LB goes up to byte 4, but there are only 1 bytes from the address of its record on	m.cbl:20:1: LB goes up to byte 4, but there are only 1 bytes from the address of its record on
+ROW	number, COMP-5	never names	there	CALL	goes on	goes on	goes on	same		
+ROW	number, COMP-5	never names	there	INVOKE	goes on	goes on	goes on	same		
+ROW	edited item	stores	no address	CALL	stops before	stops before	stops before	same	m.cbl:20:1: LG is used, but it has no address	m.cbl:20:1: LG is used, but it has no address
+ROW	edited item	stores	no address	INVOKE	stops before	stops before	stops before	same	m.cbl:20:1: LG is used, but it has no address	m.cbl:20:1: LG is used, but it has no address
+ROW	edited item	stores	too short	CALL	stops before	stops before	stops before	same	m.cbl:20:1: LB goes up to byte 6, but there are only 1 bytes from the address of its record on	m.cbl:20:1: LB goes up to byte 6, but there are only 1 bytes from the address of its record on
+ROW	edited item	stores	too short	INVOKE	stops before	stops before	stops before	same	m.cbl:20:1: LB goes up to byte 6, but there are only 1 bytes from the address of its record on	m.cbl:20:1: LB goes up to byte 6, but there are only 1 bytes from the address of its record on
+ROW	edited item	stores	there	CALL	goes on	goes on	goes on	same		
+ROW	edited item	stores	there	INVOKE	goes on	goes on	goes on	same		
+ROW	edited item	names	no address	CALL	stops before	stops before	stops before	same	m.cbl:20:1: LG is used, but it has no address	m.cbl:20:1: LG is used, but it has no address
+ROW	edited item	names	no address	INVOKE	stops before	stops before	stops before	same	m.cbl:20:1: LG is used, but it has no address	m.cbl:20:1: LG is used, but it has no address
+ROW	edited item	names	too short	CALL	stops before	stops before	stops before	same	m.cbl:20:1: LB goes up to byte 6, but there are only 1 bytes from the address of its record on	m.cbl:20:1: LB goes up to byte 6, but there are only 1 bytes from the address of its record on
+ROW	edited item	names	too short	INVOKE	stops before	stops before	stops before	same	m.cbl:20:1: LB goes up to byte 6, but there are only 1 bytes from the address of its record on	m.cbl:20:1: LB goes up to byte 6, but there are only 1 bytes from the address of its record on
+ROW	edited item	names	there	CALL	goes on	goes on	goes on	same		
+ROW	edited item	names	there	INVOKE	goes on	goes on	goes on	same		
+ROW	edited item	never names	no address	CALL	stops before	stops before	stops before	same	m.cbl:20:1: LG is used, but it has no address	m.cbl:20:1: LG is used, but it has no address
+ROW	edited item	never names	no address	INVOKE	stops before	stops before	stops before	same	m.cbl:20:1: LG is used, but it has no address	m.cbl:20:1: LG is used, but it has no address
+ROW	edited item	never names	too short	CALL	stops before	stops before	stops before	same	m.cbl:20:1: LB goes up to byte 6, but there are only 1 bytes from the address of its record on	m.cbl:20:1: LB goes up to byte 6, but there are only 1 bytes from the address of its record on
+ROW	edited item	never names	too short	INVOKE	stops before	stops before	stops before	same	m.cbl:20:1: LB goes up to byte 6, but there are only 1 bytes from the address of its record on	m.cbl:20:1: LB goes up to byte 6, but there are only 1 bytes from the address of its record on
+ROW	edited item	never names	there	CALL	goes on	goes on	goes on	same		
+ROW	edited item	never names	there	INVOKE	goes on	goes on	goes on	same		
+ROW	element, subscript in an item	stores	no address	CALL	stops before	stops before	stops before	same	m.cbl:19:1: LG is used, but it has no address	m.cbl:19:1: LG is used, but it has no address
+ROW	element, subscript in an item	stores	no address	INVOKE	stops before	stops before	stops before	same	m.cbl:19:1: LG is used, but it has no address	m.cbl:19:1: LG is used, but it has no address
+ROW	element, subscript in an item	stores	too short	CALL	stops before	stops before	stops before	same	m.cbl:19:1: E goes up to byte 4, but there are only 1 bytes from the address of its record on	m.cbl:19:1: E goes up to byte 4, but there are only 1 bytes from the address of its record on
+ROW	element, subscript in an item	stores	too short	INVOKE	stops before	stops before	stops before	same	m.cbl:19:1: E goes up to byte 4, but there are only 1 bytes from the address of its record on	m.cbl:19:1: E goes up to byte 4, but there are only 1 bytes from the address of its record on
+ROW	element, subscript in an item	stores	there	CALL	goes on	goes on	goes on	same		
+ROW	element, subscript in an item	stores	there	INVOKE	goes on	goes on	goes on	same		
+ROW	element, subscript in an item	names	no address	CALL	stops before	stops before	stops before	same	m.cbl:19:1: LG is used, but it has no address	m.cbl:19:1: LG is used, but it has no address
+ROW	element, subscript in an item	names	no address	INVOKE	stops before	stops before	stops before	same	m.cbl:19:1: LG is used, but it has no address	m.cbl:19:1: LG is used, but it has no address
+ROW	element, subscript in an item	names	too short	CALL	stops before	stops before	stops before	same	m.cbl:19:1: E goes up to byte 4, but there are only 1 bytes from the address of its record on	m.cbl:19:1: E goes up to byte 4, but there are only 1 bytes from the address of its record on
+ROW	element, subscript in an item	names	too short	INVOKE	stops before	stops before	stops before	same	m.cbl:19:1: E goes up to byte 4, but there are only 1 bytes from the address of its record on	m.cbl:19:1: E goes up to byte 4, but there are only 1 bytes from the address of its record on
+ROW	element, subscript in an item	names	there	CALL	goes on	goes on	goes on	same		
+ROW	element, subscript in an item	names	there	INVOKE	goes on	goes on	goes on	same		
+ROW	element, subscript in an item	never names	no address	CALL	stops before	stops before	stops before	same	m.cbl:19:1: LG is used, but it has no address	m.cbl:19:1: LG is used, but it has no address
+ROW	element, subscript in an item	never names	no address	INVOKE	stops before	stops before	stops before	same	m.cbl:19:1: LG is used, but it has no address	m.cbl:19:1: LG is used, but it has no address
+ROW	element, subscript in an item	never names	too short	CALL	stops before	stops before	stops before	same	m.cbl:19:1: E goes up to byte 4, but there are only 1 bytes from the address of its record on	m.cbl:19:1: E goes up to byte 4, but there are only 1 bytes from the address of its record on
+ROW	element, subscript in an item	never names	too short	INVOKE	stops before	stops before	stops before	same	m.cbl:19:1: E goes up to byte 4, but there are only 1 bytes from the address of its record on	m.cbl:19:1: E goes up to byte 4, but there are only 1 bytes from the address of its record on
+ROW	element, subscript in an item	never names	there	CALL	goes on	goes on	goes on	same		
+ROW	element, subscript in an item	never names	there	INVOKE	goes on	goes on	goes on	same		
+ROW	element of two subscripts	stores	no address	CALL	stops before	stops before	stops before	same	m.cbl:20:1: LG is used, but it has no address	m.cbl:20:1: LG is used, but it has no address
+ROW	element of two subscripts	stores	no address	INVOKE	stops before	stops before	stops before	same	m.cbl:20:1: LG is used, but it has no address	m.cbl:20:1: LG is used, but it has no address
+ROW	element of two subscripts	stores	too short	CALL	stops before	stops before	stops before	same	m.cbl:20:1: E goes up to byte 4, but there are only 1 bytes from the address of its record on	m.cbl:20:1: E goes up to byte 4, but there are only 1 bytes from the address of its record on
+ROW	element of two subscripts	stores	too short	INVOKE	stops before	stops before	stops before	same	m.cbl:20:1: E goes up to byte 4, but there are only 1 bytes from the address of its record on	m.cbl:20:1: E goes up to byte 4, but there are only 1 bytes from the address of its record on
+ROW	element of two subscripts	stores	there	CALL	goes on	goes on	goes on	same		
+ROW	element of two subscripts	stores	there	INVOKE	goes on	goes on	goes on	same		
+ROW	element of two subscripts	names	no address	CALL	stops before	stops before	stops before	same	m.cbl:20:1: LG is used, but it has no address	m.cbl:20:1: LG is used, but it has no address
+ROW	element of two subscripts	names	no address	INVOKE	stops before	stops before	stops before	same	m.cbl:20:1: LG is used, but it has no address	m.cbl:20:1: LG is used, but it has no address
+ROW	element of two subscripts	names	too short	CALL	stops before	stops before	stops before	same	m.cbl:20:1: E goes up to byte 4, but there are only 1 bytes from the address of its record on	m.cbl:20:1: E goes up to byte 4, but there are only 1 bytes from the address of its record on
+ROW	element of two subscripts	names	too short	INVOKE	stops before	stops before	stops before	same	m.cbl:20:1: E goes up to byte 4, but there are only 1 bytes from the address of its record on	m.cbl:20:1: E goes up to byte 4, but there are only 1 bytes from the address of its record on
+ROW	element of two subscripts	names	there	CALL	goes on	goes on	goes on	same		
+ROW	element of two subscripts	names	there	INVOKE	goes on	goes on	goes on	same		
+ROW	element of two subscripts	never names	no address	CALL	stops before	stops before	stops before	same	m.cbl:20:1: LG is used, but it has no address	m.cbl:20:1: LG is used, but it has no address
+ROW	element of two subscripts	never names	no address	INVOKE	stops before	stops before	stops before	same	m.cbl:20:1: LG is used, but it has no address	m.cbl:20:1: LG is used, but it has no address
+ROW	element of two subscripts	never names	too short	CALL	stops before	stops before	stops before	same	m.cbl:20:1: E goes up to byte 4, but there are only 1 bytes from the address of its record on	m.cbl:20:1: E goes up to byte 4, but there are only 1 bytes from the address of its record on
+ROW	element of two subscripts	never names	too short	INVOKE	stops before	stops before	stops before	same	m.cbl:20:1: E goes up to byte 4, but there are only 1 bytes from the address of its record on	m.cbl:20:1: E goes up to byte 4, but there are only 1 bytes from the address of its record on
+ROW	element of two subscripts	never names	there	CALL	goes on	goes on	goes on	same		
+ROW	element of two subscripts	never names	there	INVOKE	goes on	goes on	goes on	same		
+ROW	part, literal start	stores	no address	CALL	stops before	stops before	stops before	same	m.cbl:18:1: LG is used, but it has no address	m.cbl:18:1: LG is used, but it has no address
+ROW	part, literal start	stores	no address	INVOKE	stops before	stops before	stops before	same	m.cbl:18:1: LG is used, but it has no address	m.cbl:18:1: LG is used, but it has no address
+ROW	part, literal start	stores	too short	CALL	stops before	stops before	stops before	same	m.cbl:18:1: LG goes up to byte 4, but there are only 1 bytes from the address of its record on	m.cbl:18:1: LG goes up to byte 4, but there are only 1 bytes from the address of its record on
+ROW	part, literal start	stores	too short	INVOKE	stops before	stops before	stops before	same	m.cbl:18:1: LG goes up to byte 4, but there are only 1 bytes from the address of its record on	m.cbl:18:1: LG goes up to byte 4, but there are only 1 bytes from the address of its record on
+ROW	part, literal start	stores	there	CALL	goes on	goes on	goes on	same		
+ROW	part, literal start	stores	there	INVOKE	goes on	goes on	goes on	same		
+ROW	part, literal start	names	no address	CALL	stops before	stops before	stops before	same	m.cbl:18:1: LG is used, but it has no address	m.cbl:18:1: LG is used, but it has no address
+ROW	part, literal start	names	no address	INVOKE	stops before	stops before	stops before	same	m.cbl:18:1: LG is used, but it has no address	m.cbl:18:1: LG is used, but it has no address
+ROW	part, literal start	names	too short	CALL	stops before	stops before	stops before	same	m.cbl:18:1: LG goes up to byte 4, but there are only 1 bytes from the address of its record on	m.cbl:18:1: LG goes up to byte 4, but there are only 1 bytes from the address of its record on
+ROW	part, literal start	names	too short	INVOKE	stops before	stops before	stops before	same	m.cbl:18:1: LG goes up to byte 4, but there are only 1 bytes from the address of its record on	m.cbl:18:1: LG goes up to byte 4, but there are only 1 bytes from the address of its record on
+ROW	part, literal start	names	there	CALL	goes on	goes on	goes on	same		
+ROW	part, literal start	names	there	INVOKE	goes on	goes on	goes on	same		
+ROW	part, literal start	never names	no address	CALL	stops before	stops before	stops before	same	m.cbl:18:1: LG is used, but it has no address	m.cbl:18:1: LG is used, but it has no address
+ROW	part, literal start	never names	no address	INVOKE	stops before	stops before	stops before	same	m.cbl:18:1: LG is used, but it has no address	m.cbl:18:1: LG is used, but it has no address
+ROW	part, literal start	never names	too short	CALL	stops before	stops before	stops before	same	m.cbl:18:1: LG goes up to byte 4, but there are only 1 bytes from the address of its record on	m.cbl:18:1: LG goes up to byte 4, but there are only 1 bytes from the address of its record on
+ROW	part, literal start	never names	too short	INVOKE	stops before	stops before	stops before	same	m.cbl:18:1: LG goes up to byte 4, but there are only 1 bytes from the address of its record on	m.cbl:18:1: LG goes up to byte 4, but there are only 1 bytes from the address of its record on
+ROW	part, literal start	never names	there	CALL	goes on	goes on	goes on	same		
+ROW	part, literal start	never names	there	INVOKE	goes on	goes on	goes on	same		
+ROW	part, start in an item	stores	no address	CALL	stops before	stops before	stops before	same	m.cbl:18:1: LG is used, but it has no address	m.cbl:18:1: a record is used, but it has no address
+ROW	part, start in an item	stores	no address	INVOKE	stops before	stops before	stops before	same	m.cbl:18:1: LG is used, but it has no address	m.cbl:18:1: a record is used, but it has no address
+ROW	part, start in an item	stores	too short	CALL	stops before	stops before	stops before	same	m.cbl:18:1: LG goes up to byte 3, but there are only 1 bytes from the address of its record on	m.cbl:18:1: LG goes up to byte 3, but there are only 1 bytes from the address of its record on
+ROW	part, start in an item	stores	too short	INVOKE	stops before	stops before	stops before	same	m.cbl:18:1: LG goes up to byte 3, but there are only 1 bytes from the address of its record on	m.cbl:18:1: LG goes up to byte 3, but there are only 1 bytes from the address of its record on
+ROW	part, start in an item	stores	there	CALL	goes on	goes on	goes on	same		
+ROW	part, start in an item	stores	there	INVOKE	goes on	goes on	goes on	same		
+ROW	part, start in an item	names	no address	CALL	stops before	stops before	stops before	same	m.cbl:18:1: LG is used, but it has no address	m.cbl:18:1: a record is used, but it has no address
+ROW	part, start in an item	names	no address	INVOKE	stops before	stops before	stops before	same	m.cbl:18:1: LG is used, but it has no address	m.cbl:18:1: a record is used, but it has no address
+ROW	part, start in an item	names	too short	CALL	stops before	stops before	stops before	same	m.cbl:18:1: LG goes up to byte 3, but there are only 1 bytes from the address of its record on	m.cbl:18:1: LG goes up to byte 3, but there are only 1 bytes from the address of its record on
+ROW	part, start in an item	names	too short	INVOKE	stops before	stops before	stops before	same	m.cbl:18:1: LG goes up to byte 3, but there are only 1 bytes from the address of its record on	m.cbl:18:1: LG goes up to byte 3, but there are only 1 bytes from the address of its record on
+ROW	part, start in an item	names	there	CALL	goes on	goes on	goes on	same		
+ROW	part, start in an item	names	there	INVOKE	goes on	goes on	goes on	same		
+ROW	part, start in an item	never names	no address	CALL	stops before	stops before	stops before	same	m.cbl:18:1: LG is used, but it has no address	m.cbl:18:1: a record is used, but it has no address
+ROW	part, start in an item	never names	no address	INVOKE	stops before	stops before	stops before	same	m.cbl:18:1: LG is used, but it has no address	m.cbl:18:1: a record is used, but it has no address
+ROW	part, start in an item	never names	too short	CALL	stops before	stops before	stops before	same	m.cbl:18:1: LG goes up to byte 3, but there are only 1 bytes from the address of its record on	m.cbl:18:1: LG goes up to byte 3, but there are only 1 bytes from the address of its record on
+ROW	part, start in an item	never names	too short	INVOKE	stops before	stops before	stops before	same	m.cbl:18:1: LG goes up to byte 3, but there are only 1 bytes from the address of its record on	m.cbl:18:1: LG goes up to byte 3, but there are only 1 bytes from the address of its record on
+ROW	part, start in an item	never names	there	CALL	goes on	goes on	goes on	same		
+ROW	part, start in an item	never names	there	INVOKE	goes on	goes on	goes on	same		
+ROW	part of an element, start in an item	stores	no address	CALL	stops before	stops before	stops before	same	m.cbl:19:1: LG is used, but it has no address	m.cbl:19:1: a record is used, but it has no address
+ROW	part of an element, start in an item	stores	no address	INVOKE	stops before	stops before	stops before	same	m.cbl:19:1: LG is used, but it has no address	m.cbl:19:1: a record is used, but it has no address
+ROW	part of an element, start in an item	stores	too short	CALL	stops before	stops before	stops before	same	m.cbl:19:1: E goes up to byte 3, but there are only 1 bytes from the address of its record on	m.cbl:19:1: E goes up to byte 3, but there are only 1 bytes from the address of its record on
+ROW	part of an element, start in an item	stores	too short	INVOKE	stops before	stops before	stops before	same	m.cbl:19:1: E goes up to byte 3, but there are only 1 bytes from the address of its record on	m.cbl:19:1: E goes up to byte 3, but there are only 1 bytes from the address of its record on
+ROW	part of an element, start in an item	stores	there	CALL	goes on	goes on	goes on	same		
+ROW	part of an element, start in an item	stores	there	INVOKE	goes on	goes on	goes on	same		
+ROW	part of an element, start in an item	names	no address	CALL	stops before	stops before	stops before	same	m.cbl:19:1: LG is used, but it has no address	m.cbl:19:1: a record is used, but it has no address
+ROW	part of an element, start in an item	names	no address	INVOKE	stops before	stops before	stops before	same	m.cbl:19:1: LG is used, but it has no address	m.cbl:19:1: a record is used, but it has no address
+ROW	part of an element, start in an item	names	too short	CALL	stops before	stops before	stops before	same	m.cbl:19:1: E goes up to byte 3, but there are only 1 bytes from the address of its record on	m.cbl:19:1: E goes up to byte 3, but there are only 1 bytes from the address of its record on
+ROW	part of an element, start in an item	names	too short	INVOKE	stops before	stops before	stops before	same	m.cbl:19:1: E goes up to byte 3, but there are only 1 bytes from the address of its record on	m.cbl:19:1: E goes up to byte 3, but there are only 1 bytes from the address of its record on
+ROW	part of an element, start in an item	names	there	CALL	goes on	goes on	goes on	same		
+ROW	part of an element, start in an item	names	there	INVOKE	goes on	goes on	goes on	same		
+ROW	part of an element, start in an item	never names	no address	CALL	stops before	stops before	stops before	same	m.cbl:19:1: LG is used, but it has no address	m.cbl:19:1: a record is used, but it has no address
+ROW	part of an element, start in an item	never names	no address	INVOKE	stops before	stops before	stops before	same	m.cbl:19:1: LG is used, but it has no address	m.cbl:19:1: a record is used, but it has no address
+ROW	part of an element, start in an item	never names	too short	CALL	stops before	stops before	stops before	same	m.cbl:19:1: E goes up to byte 3, but there are only 1 bytes from the address of its record on	m.cbl:19:1: E goes up to byte 3, but there are only 1 bytes from the address of its record on
+ROW	part of an element, start in an item	never names	too short	INVOKE	stops before	stops before	stops before	same	m.cbl:19:1: E goes up to byte 3, but there are only 1 bytes from the address of its record on	m.cbl:19:1: E goes up to byte 3, but there are only 1 bytes from the address of its record on
+ROW	part of an element, start in an item	never names	there	CALL	goes on	goes on	goes on	same		
+ROW	part of an element, start in an item	never names	there	INVOKE	goes on	goes on	goes on	same		
+ROW	group	stores	no address	CALL	stops before	stops before	stops before	same	m.cbl:20:1: LG is used, but it has no address	m.cbl:20:1: LG is used, but it has no address
+ROW	group	stores	no address	INVOKE	stops before	stops before	stops before	same	m.cbl:20:1: LG is used, but it has no address	m.cbl:20:1: LG is used, but it has no address
+ROW	group	stores	too short	CALL	stops before	stops before	stops before	same	m.cbl:20:1: LG goes up to byte 4, but there are only 1 bytes from the address of its record on	m.cbl:20:1: LG goes up to byte 4, but there are only 1 bytes from the address of its record on
+ROW	group	stores	too short	INVOKE	stops before	stops before	stops before	same	m.cbl:20:1: LG goes up to byte 4, but there are only 1 bytes from the address of its record on	m.cbl:20:1: LG goes up to byte 4, but there are only 1 bytes from the address of its record on
+ROW	group	stores	there	CALL	goes on	goes on	goes on	same		
+ROW	group	stores	there	INVOKE	goes on	goes on	goes on	same		
+ROW	group	names	no address	CALL	stops before	stops before	stops before	same	m.cbl:20:1: LG is used, but it has no address	m.cbl:20:1: LG is used, but it has no address
+ROW	group	names	no address	INVOKE	stops before	stops before	stops before	same	m.cbl:20:1: LG is used, but it has no address	m.cbl:20:1: LG is used, but it has no address
+ROW	group	names	too short	CALL	stops before	stops before	stops before	same	m.cbl:20:1: LG goes up to byte 4, but there are only 1 bytes from the address of its record on	m.cbl:20:1: LG goes up to byte 4, but there are only 1 bytes from the address of its record on
+ROW	group	names	too short	INVOKE	stops before	stops before	stops before	same	m.cbl:20:1: LG goes up to byte 4, but there are only 1 bytes from the address of its record on	m.cbl:20:1: LG goes up to byte 4, but there are only 1 bytes from the address of its record on
+ROW	group	names	there	CALL	goes on	goes on	goes on	same		
+ROW	group	names	there	INVOKE	goes on	goes on	goes on	same		
+ROW	group	never names	no address	CALL	stops before	stops before	stops before	same	m.cbl:20:1: LG is used, but it has no address	m.cbl:20:1: LG is used, but it has no address
+ROW	group	never names	no address	INVOKE	stops before	stops before	stops before	same	m.cbl:20:1: LG is used, but it has no address	m.cbl:20:1: LG is used, but it has no address
+ROW	group	never names	too short	CALL	stops before	stops before	stops before	same	m.cbl:20:1: LG goes up to byte 4, but there are only 1 bytes from the address of its record on	m.cbl:20:1: LG goes up to byte 4, but there are only 1 bytes from the address of its record on
+ROW	group	never names	too short	INVOKE	stops before	stops before	stops before	same	m.cbl:20:1: LG goes up to byte 4, but there are only 1 bytes from the address of its record on	m.cbl:20:1: LG goes up to byte 4, but there are only 1 bytes from the address of its record on
+ROW	group	never names	there	CALL	goes on	goes on	goes on	same		
+ROW	group	never names	there	INVOKE	goes on	goes on	goes on	same		
+ROW	group of varying length	stores	no address	CALL	stops before	stops before	stops before	same	m.cbl:19:1: LG is used, but it has no address	m.cbl:19:1: LG is used, but it has no address
+ROW	group of varying length	stores	no address	INVOKE	stops before	stops before	refused	refused	m.cbl:19:1: LG is used, but it has no address	m.cbl:19:1: not supported in Java: LG, whose length depends on an item
+ROW	group of varying length	stores	too short	CALL	stops before	stops before	stops before	same	m.cbl:19:1: LG goes up to byte 4, but there are only 1 bytes from the address of its record on	m.cbl:19:1: LG goes up to byte 4, but there are only 1 bytes from the address of its record on
+ROW	group of varying length	stores	too short	INVOKE	stops before	stops before	refused	refused	m.cbl:19:1: LG goes up to byte 4, but there are only 1 bytes from the address of its record on	m.cbl:19:1: not supported in Java: LG, whose length depends on an item
+ROW	group of varying length	stores	there	CALL	goes on	goes on	goes on	same		
+ROW	group of varying length	stores	there	INVOKE	goes on	goes on	refused	refused		m.cbl:19:1: not supported in Java: LG, whose length depends on an item
+ROW	group of varying length	names	no address	CALL	stops before	stops before	stops before	same	m.cbl:19:1: LG is used, but it has no address	m.cbl:19:1: LG is used, but it has no address
+ROW	group of varying length	names	no address	INVOKE	stops before	stops before	refused	refused	m.cbl:19:1: LG is used, but it has no address	m.cbl:19:1: not supported in Java: LG, whose length depends on an item
+ROW	group of varying length	names	too short	CALL	stops before	stops before	stops before	same	m.cbl:19:1: LG goes up to byte 4, but there are only 1 bytes from the address of its record on	m.cbl:19:1: LG goes up to byte 4, but there are only 1 bytes from the address of its record on
+ROW	group of varying length	names	too short	INVOKE	stops before	stops before	refused	refused	m.cbl:19:1: LG goes up to byte 4, but there are only 1 bytes from the address of its record on	m.cbl:19:1: not supported in Java: LG, whose length depends on an item
+ROW	group of varying length	names	there	CALL	goes on	goes on	goes on	same		
+ROW	group of varying length	names	there	INVOKE	goes on	goes on	refused	refused		m.cbl:19:1: not supported in Java: LG, whose length depends on an item
+ROW	group of varying length	never names	no address	CALL	stops before	stops before	stops before	same	m.cbl:19:1: LG is used, but it has no address	m.cbl:19:1: LG is used, but it has no address
+ROW	group of varying length	never names	no address	INVOKE	stops before	stops before	refused	refused	m.cbl:19:1: LG is used, but it has no address	m.cbl:19:1: not supported in Java: LG, whose length depends on an item
+ROW	group of varying length	never names	too short	CALL	stops before	stops before	stops before	same	m.cbl:19:1: LG goes up to byte 4, but there are only 1 bytes from the address of its record on	m.cbl:19:1: LG goes up to byte 4, but there are only 1 bytes from the address of its record on
+ROW	group of varying length	never names	too short	INVOKE	stops before	stops before	refused	refused	m.cbl:19:1: LG goes up to byte 4, but there are only 1 bytes from the address of its record on	m.cbl:19:1: not supported in Java: LG, whose length depends on an item
+ROW	group of varying length	never names	there	CALL	goes on	goes on	goes on	same		
+ROW	group of varying length	never names	there	INVOKE	goes on	goes on	refused	refused		m.cbl:19:1: not supported in Java: LG, whose length depends on an item
+ROW	element of OCCURS UNBOUNDED	stores	no address	CALL	stops before	stops before	stops before	same	m.cbl:19:1: LG is used, but it has no address	m.cbl:19:1: LG is used, but it has no address
+ROW	element of OCCURS UNBOUNDED	stores	no address	INVOKE	stops before	stops before	stops before	same	m.cbl:19:1: LG is used, but it has no address	m.cbl:19:1: LG is used, but it has no address
+ROW	element of OCCURS UNBOUNDED	stores	too short	CALL	stops before	stops before	stops before	same	m.cbl:19:1: E goes up to byte 4, but there are only 1 bytes from the address of its record on	m.cbl:19:1: E goes up to byte 4, but there are only 1 bytes from the address of its record on
+ROW	element of OCCURS UNBOUNDED	stores	too short	INVOKE	stops before	stops before	stops before	same	m.cbl:19:1: E goes up to byte 4, but there are only 1 bytes from the address of its record on	m.cbl:19:1: E goes up to byte 4, but there are only 1 bytes from the address of its record on
+ROW	element of OCCURS UNBOUNDED	stores	there	CALL	goes on	goes on	goes on	same		
+ROW	element of OCCURS UNBOUNDED	stores	there	INVOKE	goes on	goes on	goes on	same		
+ROW	element of OCCURS UNBOUNDED	names	no address	CALL	stops before	stops before	stops before	same	m.cbl:19:1: LG is used, but it has no address	m.cbl:19:1: LG is used, but it has no address
+ROW	element of OCCURS UNBOUNDED	names	no address	INVOKE	stops before	stops before	stops before	same	m.cbl:19:1: LG is used, but it has no address	m.cbl:19:1: LG is used, but it has no address
+ROW	element of OCCURS UNBOUNDED	names	too short	CALL	stops before	stops before	stops before	same	m.cbl:19:1: E goes up to byte 4, but there are only 1 bytes from the address of its record on	m.cbl:19:1: E goes up to byte 4, but there are only 1 bytes from the address of its record on
+ROW	element of OCCURS UNBOUNDED	names	too short	INVOKE	stops before	stops before	stops before	same	m.cbl:19:1: E goes up to byte 4, but there are only 1 bytes from the address of its record on	m.cbl:19:1: E goes up to byte 4, but there are only 1 bytes from the address of its record on
+ROW	element of OCCURS UNBOUNDED	names	there	CALL	goes on	goes on	goes on	same		
+ROW	element of OCCURS UNBOUNDED	names	there	INVOKE	goes on	goes on	goes on	same		
+ROW	element of OCCURS UNBOUNDED	never names	no address	CALL	stops before	stops before	stops before	same	m.cbl:19:1: LG is used, but it has no address	m.cbl:19:1: LG is used, but it has no address
+ROW	element of OCCURS UNBOUNDED	never names	no address	INVOKE	stops before	stops before	stops before	same	m.cbl:19:1: LG is used, but it has no address	m.cbl:19:1: LG is used, but it has no address
+ROW	element of OCCURS UNBOUNDED	never names	too short	CALL	stops before	stops before	stops before	same	m.cbl:19:1: E goes up to byte 4, but there are only 1 bytes from the address of its record on	m.cbl:19:1: E goes up to byte 4, but there are only 1 bytes from the address of its record on
+ROW	element of OCCURS UNBOUNDED	never names	too short	INVOKE	stops before	stops before	stops before	same	m.cbl:19:1: E goes up to byte 4, but there are only 1 bytes from the address of its record on	m.cbl:19:1: E goes up to byte 4, but there are only 1 bytes from the address of its record on
+ROW	element of OCCURS UNBOUNDED	never names	there	CALL	goes on	goes on	goes on	same		
+ROW	element of OCCURS UNBOUNDED	never names	there	INVOKE	goes on	goes on	goes on	same		
+ROW	part of an element of OCCURS UNBOUNDED	stores	no address	CALL	stops before	stops before	stops before	same	m.cbl:19:1: LG is used, but it has no address	m.cbl:19:1: a record is used, but it has no address
+ROW	part of an element of OCCURS UNBOUNDED	stores	no address	INVOKE	stops before	stops before	stops before	same	m.cbl:19:1: LG is used, but it has no address	m.cbl:19:1: a record is used, but it has no address
+ROW	part of an element of OCCURS UNBOUNDED	stores	too short	CALL	stops before	stops before	stops before	same	m.cbl:19:1: E goes up to byte 6, but there are only 1 bytes from the address of its record on	m.cbl:19:1: E goes up to byte 6, but there are only 1 bytes from the address of its record on
+ROW	part of an element of OCCURS UNBOUNDED	stores	too short	INVOKE	stops before	stops before	stops before	same	m.cbl:19:1: E goes up to byte 6, but there are only 1 bytes from the address of its record on	m.cbl:19:1: E goes up to byte 6, but there are only 1 bytes from the address of its record on
+ROW	part of an element of OCCURS UNBOUNDED	stores	there	CALL	goes on	goes on	goes on	same		
+ROW	part of an element of OCCURS UNBOUNDED	stores	there	INVOKE	goes on	goes on	goes on	same		
+ROW	part of an element of OCCURS UNBOUNDED	names	no address	CALL	stops before	stops before	stops before	same	m.cbl:19:1: LG is used, but it has no address	m.cbl:19:1: a record is used, but it has no address
+ROW	part of an element of OCCURS UNBOUNDED	names	no address	INVOKE	stops before	stops before	stops before	same	m.cbl:19:1: LG is used, but it has no address	m.cbl:19:1: a record is used, but it has no address
+ROW	part of an element of OCCURS UNBOUNDED	names	too short	CALL	stops before	stops before	stops before	same	m.cbl:19:1: E goes up to byte 6, but there are only 1 bytes from the address of its record on	m.cbl:19:1: E goes up to byte 6, but there are only 1 bytes from the address of its record on
+ROW	part of an element of OCCURS UNBOUNDED	names	too short	INVOKE	stops before	stops before	stops before	same	m.cbl:19:1: E goes up to byte 6, but there are only 1 bytes from the address of its record on	m.cbl:19:1: E goes up to byte 6, but there are only 1 bytes from the address of its record on
+ROW	part of an element of OCCURS UNBOUNDED	names	there	CALL	goes on	goes on	goes on	same		
+ROW	part of an element of OCCURS UNBOUNDED	names	there	INVOKE	goes on	goes on	goes on	same		
+ROW	part of an element of OCCURS UNBOUNDED	never names	no address	CALL	stops before	stops before	stops before	same	m.cbl:19:1: LG is used, but it has no address	m.cbl:19:1: a record is used, but it has no address
+ROW	part of an element of OCCURS UNBOUNDED	never names	no address	INVOKE	stops before	stops before	stops before	same	m.cbl:19:1: LG is used, but it has no address	m.cbl:19:1: a record is used, but it has no address
+ROW	part of an element of OCCURS UNBOUNDED	never names	too short	CALL	stops before	stops before	stops before	same	m.cbl:19:1: E goes up to byte 6, but there are only 1 bytes from the address of its record on	m.cbl:19:1: E goes up to byte 6, but there are only 1 bytes from the address of its record on
+ROW	part of an element of OCCURS UNBOUNDED	never names	too short	INVOKE	stops before	stops before	stops before	same	m.cbl:19:1: E goes up to byte 6, but there are only 1 bytes from the address of its record on	m.cbl:19:1: E goes up to byte 6, but there are only 1 bytes from the address of its record on
+ROW	part of an element of OCCURS UNBOUNDED	never names	there	CALL	goes on	goes on	goes on	same		
+ROW	part of an element of OCCURS UNBOUNDED	never names	there	INVOKE	goes on	goes on	goes on	same		
+ROW	REDEFINES in the record	stores	no address	CALL	stops before	stops before	stops before	same	m.cbl:20:1: LG is used, but it has no address	m.cbl:20:1: LG is used, but it has no address
+ROW	REDEFINES in the record	stores	no address	INVOKE	stops before	stops before	stops before	same	m.cbl:20:1: LG is used, but it has no address	m.cbl:20:1: LG is used, but it has no address
+ROW	REDEFINES in the record	stores	too short	CALL	stops before	stops before	stops before	same	m.cbl:20:1: LB goes up to byte 2, but there are only 1 bytes from the address of its record on	m.cbl:20:1: LB goes up to byte 2, but there are only 1 bytes from the address of its record on
+ROW	REDEFINES in the record	stores	too short	INVOKE	stops before	stops before	stops before	same	m.cbl:20:1: LB goes up to byte 2, but there are only 1 bytes from the address of its record on	m.cbl:20:1: LB goes up to byte 2, but there are only 1 bytes from the address of its record on
+ROW	REDEFINES in the record	stores	there	CALL	goes on	goes on	goes on	same		
+ROW	REDEFINES in the record	stores	there	INVOKE	goes on	goes on	goes on	same		
+ROW	REDEFINES in the record	names	no address	CALL	stops before	stops before	stops before	same	m.cbl:20:1: LG is used, but it has no address	m.cbl:20:1: LG is used, but it has no address
+ROW	REDEFINES in the record	names	no address	INVOKE	stops before	stops before	stops before	same	m.cbl:20:1: LG is used, but it has no address	m.cbl:20:1: LG is used, but it has no address
+ROW	REDEFINES in the record	names	too short	CALL	stops before	stops before	stops before	same	m.cbl:20:1: LB goes up to byte 2, but there are only 1 bytes from the address of its record on	m.cbl:20:1: LB goes up to byte 2, but there are only 1 bytes from the address of its record on
+ROW	REDEFINES in the record	names	too short	INVOKE	stops before	stops before	stops before	same	m.cbl:20:1: LB goes up to byte 2, but there are only 1 bytes from the address of its record on	m.cbl:20:1: LB goes up to byte 2, but there are only 1 bytes from the address of its record on
+ROW	REDEFINES in the record	names	there	CALL	goes on	goes on	goes on	same		
+ROW	REDEFINES in the record	names	there	INVOKE	goes on	goes on	goes on	same		
+ROW	REDEFINES in the record	never names	no address	CALL	stops before	stops before	stops before	same	m.cbl:20:1: LG is used, but it has no address	m.cbl:20:1: LG is used, but it has no address
+ROW	REDEFINES in the record	never names	no address	INVOKE	stops before	stops before	stops before	same	m.cbl:20:1: LG is used, but it has no address	m.cbl:20:1: LG is used, but it has no address
+ROW	REDEFINES in the record	never names	too short	CALL	stops before	stops before	stops before	same	m.cbl:20:1: LB goes up to byte 2, but there are only 1 bytes from the address of its record on	m.cbl:20:1: LB goes up to byte 2, but there are only 1 bytes from the address of its record on
+ROW	REDEFINES in the record	never names	too short	INVOKE	stops before	stops before	stops before	same	m.cbl:20:1: LB goes up to byte 2, but there are only 1 bytes from the address of its record on	m.cbl:20:1: LB goes up to byte 2, but there are only 1 bytes from the address of its record on
+ROW	REDEFINES in the record	never names	there	CALL	goes on	goes on	goes on	same		
+ROW	REDEFINES in the record	never names	there	INVOKE	goes on	goes on	goes on	same		
+ROW	RENAMES of several items	stores	no address	CALL	stops before	stops before	refused	refused	m.cbl:21:1: LG is used, but it has no address	m.cbl:21:1: not supported in Java: CALL with LR
+ROW	RENAMES of several items	stores	no address	INVOKE	stops before	stops before	refused	refused	m.cbl:21:1: LG is used, but it has no address	m.cbl:21:1: not supported in Java: CALL with LR
+ROW	RENAMES of several items	stores	too short	CALL	stops before	stops before	refused	refused	m.cbl:21:1: LR goes up to byte 4, but there are only 1 bytes from the address of its record on	m.cbl:21:1: not supported in Java: CALL with LR
+ROW	RENAMES of several items	stores	too short	INVOKE	stops before	stops before	refused	refused	m.cbl:21:1: LR goes up to byte 4, but there are only 1 bytes from the address of its record on	m.cbl:21:1: not supported in Java: CALL with LR
+ROW	RENAMES of several items	stores	there	CALL	goes on	goes on	refused	refused		m.cbl:21:1: not supported in Java: CALL with LR
+ROW	RENAMES of several items	stores	there	INVOKE	goes on	goes on	refused	refused		m.cbl:21:1: not supported in Java: CALL with LR
+ROW	RENAMES of several items	names	no address	CALL	stops before	stops before	refused	refused	m.cbl:21:1: LG is used, but it has no address	m.cbl:21:1: not supported in Java: CALL with LR
+ROW	RENAMES of several items	names	no address	INVOKE	stops before	stops before	refused	refused	m.cbl:21:1: LG is used, but it has no address	m.cbl:21:1: not supported in Java: CALL with LR
+ROW	RENAMES of several items	names	too short	CALL	stops before	stops before	refused	refused	m.cbl:21:1: LR goes up to byte 4, but there are only 1 bytes from the address of its record on	m.cbl:21:1: not supported in Java: CALL with LR
+ROW	RENAMES of several items	names	too short	INVOKE	stops before	stops before	refused	refused	m.cbl:21:1: LR goes up to byte 4, but there are only 1 bytes from the address of its record on	m.cbl:21:1: not supported in Java: CALL with LR
+ROW	RENAMES of several items	names	there	CALL	goes on	goes on	refused	refused		m.cbl:21:1: not supported in Java: CALL with LR
+ROW	RENAMES of several items	names	there	INVOKE	goes on	goes on	refused	refused		m.cbl:21:1: not supported in Java: CALL with LR
+ROW	RENAMES of several items	never names	no address	CALL	stops before	stops before	stops before	same	m.cbl:21:1: LG is used, but it has no address	m.cbl:21:1: LG is used, but it has no address
+ROW	RENAMES of several items	never names	no address	INVOKE	stops before	stops before	stops before	same	m.cbl:21:1: LG is used, but it has no address	m.cbl:21:1: LG is used, but it has no address
+ROW	RENAMES of several items	never names	too short	CALL	stops before	stops before	stops before	same	m.cbl:21:1: LR goes up to byte 4, but there are only 1 bytes from the address of its record on	m.cbl:21:1: LR goes up to byte 4, but there are only 1 bytes from the address of its record on
+ROW	RENAMES of several items	never names	too short	INVOKE	stops before	stops before	stops before	same	m.cbl:21:1: LR goes up to byte 4, but there are only 1 bytes from the address of its record on	m.cbl:21:1: LR goes up to byte 4, but there are only 1 bytes from the address of its record on
+ROW	RENAMES of several items	never names	there	CALL	goes on	goes on	goes on	same		
+ROW	RENAMES of several items	never names	there	INVOKE	goes on	goes on	goes on	same		
+ROW	RENAMES of one text	stores	no address	CALL	stops before	stops before	refused	refused	m.cbl:21:1: LG is used, but it has no address	m.cbl:21:1: not supported in Java: CALL with LR
+ROW	RENAMES of one text	stores	no address	INVOKE	stops before	stops before	refused	refused	m.cbl:21:1: LG is used, but it has no address	m.cbl:21:1: not supported in Java: CALL with LR
+ROW	RENAMES of one text	stores	too short	CALL	stops before	stops before	refused	refused	m.cbl:21:1: LR goes up to byte 4, but there are only 1 bytes from the address of its record on	m.cbl:21:1: not supported in Java: CALL with LR
+ROW	RENAMES of one text	stores	too short	INVOKE	stops before	stops before	refused	refused	m.cbl:21:1: LR goes up to byte 4, but there are only 1 bytes from the address of its record on	m.cbl:21:1: not supported in Java: CALL with LR
+ROW	RENAMES of one text	stores	there	CALL	goes on	goes on	refused	refused		m.cbl:21:1: not supported in Java: CALL with LR
+ROW	RENAMES of one text	stores	there	INVOKE	goes on	goes on	refused	refused		m.cbl:21:1: not supported in Java: CALL with LR
+ROW	RENAMES of one text	names	no address	CALL	stops before	stops before	refused	refused	m.cbl:21:1: LG is used, but it has no address	m.cbl:21:1: not supported in Java: CALL with LR
+ROW	RENAMES of one text	names	no address	INVOKE	stops before	stops before	refused	refused	m.cbl:21:1: LG is used, but it has no address	m.cbl:21:1: not supported in Java: CALL with LR
+ROW	RENAMES of one text	names	too short	CALL	stops before	stops before	refused	refused	m.cbl:21:1: LR goes up to byte 4, but there are only 1 bytes from the address of its record on	m.cbl:21:1: not supported in Java: CALL with LR
+ROW	RENAMES of one text	names	too short	INVOKE	stops before	stops before	refused	refused	m.cbl:21:1: LR goes up to byte 4, but there are only 1 bytes from the address of its record on	m.cbl:21:1: not supported in Java: CALL with LR
+ROW	RENAMES of one text	names	there	CALL	goes on	goes on	refused	refused		m.cbl:21:1: not supported in Java: CALL with LR
+ROW	RENAMES of one text	names	there	INVOKE	goes on	goes on	refused	refused		m.cbl:21:1: not supported in Java: CALL with LR
+ROW	RENAMES of one text	never names	no address	CALL	stops before	stops before	stops before	same	m.cbl:21:1: LG is used, but it has no address	m.cbl:21:1: LG is used, but it has no address
+ROW	RENAMES of one text	never names	no address	INVOKE	stops before	stops before	stops before	same	m.cbl:21:1: LG is used, but it has no address	m.cbl:21:1: LG is used, but it has no address
+ROW	RENAMES of one text	never names	too short	CALL	stops before	stops before	stops before	same	m.cbl:21:1: LR goes up to byte 4, but there are only 1 bytes from the address of its record on	m.cbl:21:1: LR goes up to byte 4, but there are only 1 bytes from the address of its record on
+ROW	RENAMES of one text	never names	too short	INVOKE	stops before	stops before	stops before	same	m.cbl:21:1: LR goes up to byte 4, but there are only 1 bytes from the address of its record on	m.cbl:21:1: LR goes up to byte 4, but there are only 1 bytes from the address of its record on
+ROW	RENAMES of one text	never names	there	CALL	goes on	goes on	goes on	same		
+ROW	RENAMES of one text	never names	there	INVOKE	goes on	goes on	goes on	same		
+ROW	RENAMES of one number	stores	no address	CALL	stops before	stops before	refused	refused	m.cbl:21:1: LG is used, but it has no address	m.cbl:21:1: not supported in Java: CALL with LR
+ROW	RENAMES of one number	stores	no address	INVOKE	stops before	stops before	refused	refused	m.cbl:21:1: LG is used, but it has no address	m.cbl:21:1: not supported in Java: CALL with LR
+ROW	RENAMES of one number	stores	too short	CALL	stops before	stops before	refused	refused	m.cbl:21:1: LR goes up to byte 4, but there are only 1 bytes from the address of its record on	m.cbl:21:1: not supported in Java: CALL with LR
+ROW	RENAMES of one number	stores	too short	INVOKE	stops before	stops before	refused	refused	m.cbl:21:1: LR goes up to byte 4, but there are only 1 bytes from the address of its record on	m.cbl:21:1: not supported in Java: CALL with LR
+ROW	RENAMES of one number	stores	there	CALL	goes on	goes on	refused	refused		m.cbl:21:1: not supported in Java: CALL with LR
+ROW	RENAMES of one number	stores	there	INVOKE	goes on	goes on	refused	refused		m.cbl:21:1: not supported in Java: CALL with LR
+ROW	RENAMES of one number	names	no address	CALL	stops before	stops before	refused	refused	m.cbl:21:1: LG is used, but it has no address	m.cbl:21:1: not supported in Java: CALL with LR
+ROW	RENAMES of one number	names	no address	INVOKE	stops before	stops before	refused	refused	m.cbl:21:1: LG is used, but it has no address	m.cbl:21:1: not supported in Java: CALL with LR
+ROW	RENAMES of one number	names	too short	CALL	stops before	stops before	refused	refused	m.cbl:21:1: LR goes up to byte 4, but there are only 1 bytes from the address of its record on	m.cbl:21:1: not supported in Java: CALL with LR
+ROW	RENAMES of one number	names	too short	INVOKE	stops before	stops before	refused	refused	m.cbl:21:1: LR goes up to byte 4, but there are only 1 bytes from the address of its record on	m.cbl:21:1: not supported in Java: CALL with LR
+ROW	RENAMES of one number	names	there	CALL	goes on	goes on	refused	refused		m.cbl:21:1: not supported in Java: CALL with LR
+ROW	RENAMES of one number	names	there	INVOKE	goes on	goes on	refused	refused		m.cbl:21:1: not supported in Java: CALL with LR
+ROW	RENAMES of one number	never names	no address	CALL	stops before	stops before	stops before	same	m.cbl:21:1: LG is used, but it has no address	m.cbl:21:1: LG is used, but it has no address
+ROW	RENAMES of one number	never names	no address	INVOKE	stops before	stops before	stops before	same	m.cbl:21:1: LG is used, but it has no address	m.cbl:21:1: LG is used, but it has no address
+ROW	RENAMES of one number	never names	too short	CALL	stops before	stops before	stops before	same	m.cbl:21:1: LR goes up to byte 4, but there are only 1 bytes from the address of its record on	m.cbl:21:1: LR goes up to byte 4, but there are only 1 bytes from the address of its record on
+ROW	RENAMES of one number	never names	too short	INVOKE	stops before	stops before	stops before	same	m.cbl:21:1: LR goes up to byte 4, but there are only 1 bytes from the address of its record on	m.cbl:21:1: LR goes up to byte 4, but there are only 1 bytes from the address of its record on
+ROW	RENAMES of one number	never names	there	CALL	goes on	goes on	goes on	same		
+ROW	RENAMES of one number	never names	there	INVOKE	goes on	goes on	goes on	same		
+ROW	RENAMES of a group	stores	no address	CALL	stops before	stops before	refused	refused	m.cbl:22:1: LG is used, but it has no address	m.cbl:22:1: not supported in Java: CALL with LR
+ROW	RENAMES of a group	stores	no address	INVOKE	stops before	stops before	refused	refused	m.cbl:22:1: LG is used, but it has no address	m.cbl:22:1: not supported in Java: CALL with LR
+ROW	RENAMES of a group	stores	too short	CALL	stops before	stops before	refused	refused	m.cbl:22:1: LR goes up to byte 4, but there are only 1 bytes from the address of its record on	m.cbl:22:1: not supported in Java: CALL with LR
+ROW	RENAMES of a group	stores	too short	INVOKE	stops before	stops before	refused	refused	m.cbl:22:1: LR goes up to byte 4, but there are only 1 bytes from the address of its record on	m.cbl:22:1: not supported in Java: CALL with LR
+ROW	RENAMES of a group	stores	there	CALL	goes on	goes on	refused	refused		m.cbl:22:1: not supported in Java: CALL with LR
+ROW	RENAMES of a group	stores	there	INVOKE	goes on	goes on	refused	refused		m.cbl:22:1: not supported in Java: CALL with LR
+ROW	RENAMES of a group	names	no address	CALL	stops before	stops before	refused	refused	m.cbl:22:1: LG is used, but it has no address	m.cbl:22:1: not supported in Java: CALL with LR
+ROW	RENAMES of a group	names	no address	INVOKE	stops before	stops before	refused	refused	m.cbl:22:1: LG is used, but it has no address	m.cbl:22:1: not supported in Java: CALL with LR
+ROW	RENAMES of a group	names	too short	CALL	stops before	stops before	refused	refused	m.cbl:22:1: LR goes up to byte 4, but there are only 1 bytes from the address of its record on	m.cbl:22:1: not supported in Java: CALL with LR
+ROW	RENAMES of a group	names	too short	INVOKE	stops before	stops before	refused	refused	m.cbl:22:1: LR goes up to byte 4, but there are only 1 bytes from the address of its record on	m.cbl:22:1: not supported in Java: CALL with LR
+ROW	RENAMES of a group	names	there	CALL	goes on	goes on	refused	refused		m.cbl:22:1: not supported in Java: CALL with LR
+ROW	RENAMES of a group	names	there	INVOKE	goes on	goes on	refused	refused		m.cbl:22:1: not supported in Java: CALL with LR
+ROW	RENAMES of a group	never names	no address	CALL	stops before	stops before	stops before	same	m.cbl:22:1: LG is used, but it has no address	m.cbl:22:1: LG is used, but it has no address
+ROW	RENAMES of a group	never names	no address	INVOKE	stops before	stops before	stops before	same	m.cbl:22:1: LG is used, but it has no address	m.cbl:22:1: LG is used, but it has no address
+ROW	RENAMES of a group	never names	too short	CALL	stops before	stops before	stops before	same	m.cbl:22:1: LR goes up to byte 4, but there are only 1 bytes from the address of its record on	m.cbl:22:1: LR goes up to byte 4, but there are only 1 bytes from the address of its record on
+ROW	RENAMES of a group	never names	too short	INVOKE	stops before	stops before	stops before	same	m.cbl:22:1: LR goes up to byte 4, but there are only 1 bytes from the address of its record on	m.cbl:22:1: LR goes up to byte 4, but there are only 1 bytes from the address of its record on
+ROW	RENAMES of a group	never names	there	CALL	goes on	goes on	goes on	same		
+ROW	RENAMES of a group	never names	there	INVOKE	goes on	goes on	goes on	same		
+ROW	part of RENAMES, literal start	stores	no address	CALL	stops before	stops before	refused	refused	m.cbl:21:1: LG is used, but it has no address	m.cbl:21:1: not supported in Java: CALL with LR
+ROW	part of RENAMES, literal start	stores	no address	INVOKE	stops before	stops before	refused	refused	m.cbl:21:1: LG is used, but it has no address	m.cbl:21:1: not supported in Java: CALL with LR
+ROW	part of RENAMES, literal start	stores	too short	CALL	stops before	stops before	refused	refused	m.cbl:21:1: LR goes up to byte 3, but there are only 1 bytes from the address of its record on	m.cbl:21:1: not supported in Java: CALL with LR
+ROW	part of RENAMES, literal start	stores	too short	INVOKE	stops before	stops before	refused	refused	m.cbl:21:1: LR goes up to byte 3, but there are only 1 bytes from the address of its record on	m.cbl:21:1: not supported in Java: CALL with LR
+ROW	part of RENAMES, literal start	stores	there	CALL	goes on	goes on	refused	refused		m.cbl:21:1: not supported in Java: CALL with LR
+ROW	part of RENAMES, literal start	stores	there	INVOKE	goes on	goes on	refused	refused		m.cbl:21:1: not supported in Java: CALL with LR
+ROW	part of RENAMES, literal start	names	no address	CALL	stops before	stops before	refused	refused	m.cbl:21:1: LG is used, but it has no address	m.cbl:21:1: not supported in Java: CALL with LR
+ROW	part of RENAMES, literal start	names	no address	INVOKE	stops before	stops before	refused	refused	m.cbl:21:1: LG is used, but it has no address	m.cbl:21:1: not supported in Java: CALL with LR
+ROW	part of RENAMES, literal start	names	too short	CALL	stops before	stops before	refused	refused	m.cbl:21:1: LR goes up to byte 3, but there are only 1 bytes from the address of its record on	m.cbl:21:1: not supported in Java: CALL with LR
+ROW	part of RENAMES, literal start	names	too short	INVOKE	stops before	stops before	refused	refused	m.cbl:21:1: LR goes up to byte 3, but there are only 1 bytes from the address of its record on	m.cbl:21:1: not supported in Java: CALL with LR
+ROW	part of RENAMES, literal start	names	there	CALL	goes on	goes on	refused	refused		m.cbl:21:1: not supported in Java: CALL with LR
+ROW	part of RENAMES, literal start	names	there	INVOKE	goes on	goes on	refused	refused		m.cbl:21:1: not supported in Java: CALL with LR
+ROW	part of RENAMES, literal start	never names	no address	CALL	stops before	stops before	stops before	same	m.cbl:21:1: LG is used, but it has no address	m.cbl:21:1: LG is used, but it has no address
+ROW	part of RENAMES, literal start	never names	no address	INVOKE	stops before	stops before	stops before	same	m.cbl:21:1: LG is used, but it has no address	m.cbl:21:1: LG is used, but it has no address
+ROW	part of RENAMES, literal start	never names	too short	CALL	stops before	stops before	stops before	same	m.cbl:21:1: LR goes up to byte 3, but there are only 1 bytes from the address of its record on	m.cbl:21:1: LR goes up to byte 3, but there are only 1 bytes from the address of its record on
+ROW	part of RENAMES, literal start	never names	too short	INVOKE	stops before	stops before	stops before	same	m.cbl:21:1: LR goes up to byte 3, but there are only 1 bytes from the address of its record on	m.cbl:21:1: LR goes up to byte 3, but there are only 1 bytes from the address of its record on
+ROW	part of RENAMES, literal start	never names	there	CALL	goes on	goes on	goes on	same		
+ROW	part of RENAMES, literal start	never names	there	INVOKE	goes on	goes on	goes on	same		
+ROW	part of RENAMES, start in an item	stores	no address	CALL	stops before	stops before	refused	refused	m.cbl:21:1: LG is used, but it has no address	m.cbl:21:1: not supported in Java: CALL with LR
+ROW	part of RENAMES, start in an item	stores	no address	INVOKE	stops before	stops before	refused	refused	m.cbl:21:1: LG is used, but it has no address	m.cbl:21:1: not supported in Java: CALL with LR
+ROW	part of RENAMES, start in an item	stores	too short	CALL	stops before	stops before	refused	refused	m.cbl:21:1: LR goes up to byte 3, but there are only 1 bytes from the address of its record on	m.cbl:21:1: not supported in Java: CALL with LR
+ROW	part of RENAMES, start in an item	stores	too short	INVOKE	stops before	stops before	refused	refused	m.cbl:21:1: LR goes up to byte 3, but there are only 1 bytes from the address of its record on	m.cbl:21:1: not supported in Java: CALL with LR
+ROW	part of RENAMES, start in an item	stores	there	CALL	goes on	goes on	refused	refused		m.cbl:21:1: not supported in Java: CALL with LR
+ROW	part of RENAMES, start in an item	stores	there	INVOKE	goes on	goes on	refused	refused		m.cbl:21:1: not supported in Java: CALL with LR
+ROW	part of RENAMES, start in an item	names	no address	CALL	stops before	stops before	refused	refused	m.cbl:21:1: LG is used, but it has no address	m.cbl:21:1: not supported in Java: CALL with LR
+ROW	part of RENAMES, start in an item	names	no address	INVOKE	stops before	stops before	refused	refused	m.cbl:21:1: LG is used, but it has no address	m.cbl:21:1: not supported in Java: CALL with LR
+ROW	part of RENAMES, start in an item	names	too short	CALL	stops before	stops before	refused	refused	m.cbl:21:1: LR goes up to byte 3, but there are only 1 bytes from the address of its record on	m.cbl:21:1: not supported in Java: CALL with LR
+ROW	part of RENAMES, start in an item	names	too short	INVOKE	stops before	stops before	refused	refused	m.cbl:21:1: LR goes up to byte 3, but there are only 1 bytes from the address of its record on	m.cbl:21:1: not supported in Java: CALL with LR
+ROW	part of RENAMES, start in an item	names	there	CALL	goes on	goes on	refused	refused		m.cbl:21:1: not supported in Java: CALL with LR
+ROW	part of RENAMES, start in an item	names	there	INVOKE	goes on	goes on	refused	refused		m.cbl:21:1: not supported in Java: CALL with LR
+ROW	part of RENAMES, start in an item	never names	no address	CALL	stops before	stops before	refused	refused	m.cbl:21:1: LG is used, but it has no address	m.cbl:21:1: not supported in Java: CALL with LR
+ROW	part of RENAMES, start in an item	never names	no address	INVOKE	stops before	stops before	refused	refused	m.cbl:21:1: LG is used, but it has no address	m.cbl:21:1: not supported in Java: CALL with LR
+ROW	part of RENAMES, start in an item	never names	too short	CALL	stops before	stops before	refused	refused	m.cbl:21:1: LR goes up to byte 3, but there are only 1 bytes from the address of its record on	m.cbl:21:1: not supported in Java: CALL with LR
+ROW	part of RENAMES, start in an item	never names	too short	INVOKE	stops before	stops before	refused	refused	m.cbl:21:1: LR goes up to byte 3, but there are only 1 bytes from the address of its record on	m.cbl:21:1: not supported in Java: CALL with LR
+ROW	part of RENAMES, start in an item	never names	there	CALL	goes on	goes on	refused	refused		m.cbl:21:1: not supported in Java: CALL with LR
+ROW	part of RENAMES, start in an item	never names	there	INVOKE	goes on	goes on	refused	refused		m.cbl:21:1: not supported in Java: CALL with LR
+ROW	pointer	stores	no address	CALL	stops before	stops before	stops before	same	m.cbl:18:1: LG is used, but it has no address	m.cbl:18:1: LG is used, but it has no address
+ROW	pointer	stores	no address	INVOKE	stops before	stops before	stops before	same	m.cbl:18:1: LG is used, but it has no address	m.cbl:18:1: LG is used, but it has no address
+ROW	pointer	stores	too short	CALL	stops before	stops before	stops before	same	m.cbl:18:1: LG goes up to byte 4, but there are only 1 bytes from the address of its record on	m.cbl:18:1: LG goes up to byte 4, but there are only 1 bytes from the address of its record on
+ROW	pointer	stores	too short	INVOKE	stops before	stops before	stops before	same	m.cbl:18:1: LG goes up to byte 4, but there are only 1 bytes from the address of its record on	m.cbl:18:1: LG goes up to byte 4, but there are only 1 bytes from the address of its record on
+ROW	pointer	stores	there	CALL	goes on	goes on	goes on	same		
+ROW	pointer	stores	there	INVOKE	goes on	goes on	goes on	same		
+ROW	pointer	names	no address	CALL	stops before	stops before	stops before	same	m.cbl:18:1: LG is used, but it has no address	m.cbl:18:1: LG is used, but it has no address
+ROW	pointer	names	no address	INVOKE	stops before	stops before	stops before	same	m.cbl:18:1: LG is used, but it has no address	m.cbl:18:1: LG is used, but it has no address
+ROW	pointer	names	too short	CALL	stops before	stops before	stops before	same	m.cbl:18:1: LG goes up to byte 4, but there are only 1 bytes from the address of its record on	m.cbl:18:1: LG goes up to byte 4, but there are only 1 bytes from the address of its record on
+ROW	pointer	names	too short	INVOKE	stops before	stops before	stops before	same	m.cbl:18:1: LG goes up to byte 4, but there are only 1 bytes from the address of its record on	m.cbl:18:1: LG goes up to byte 4, but there are only 1 bytes from the address of its record on
+ROW	pointer	names	there	CALL	goes on	goes on	goes on	same		
+ROW	pointer	names	there	INVOKE	goes on	goes on	goes on	same		
+ROW	pointer	never names	no address	CALL	stops before	stops before	stops before	same	m.cbl:18:1: LG is used, but it has no address	m.cbl:18:1: LG is used, but it has no address
+ROW	pointer	never names	no address	INVOKE	stops before	stops before	stops before	same	m.cbl:18:1: LG is used, but it has no address	m.cbl:18:1: LG is used, but it has no address
+ROW	pointer	never names	too short	CALL	stops before	stops before	stops before	same	m.cbl:18:1: LG goes up to byte 4, but there are only 1 bytes from the address of its record on	m.cbl:18:1: LG goes up to byte 4, but there are only 1 bytes from the address of its record on
+ROW	pointer	never names	too short	INVOKE	stops before	stops before	stops before	same	m.cbl:18:1: LG goes up to byte 4, but there are only 1 bytes from the address of its record on	m.cbl:18:1: LG goes up to byte 4, but there are only 1 bytes from the address of its record on
+ROW	pointer	never names	there	CALL	goes on	goes on	goes on	same		
+ROW	pointer	never names	there	INVOKE	goes on	goes on	goes on	same		
+ROW	object reference	stores	no address	CALL	stops before	stops before	refused	refused	m.cbl:18:1: LG is used, but it has no address	m.cbl:18:1: not supported in Java: CALL of S with LG after RETURNING, which is an object reference
+ROW	object reference	stores	no address	INVOKE	stops before	stops before	stops before	same	m.cbl:18:1: LG is used, but it has no address	m.cbl:18:1: LG is used, but it has no address
+ROW	object reference	stores	too short	CALL	stops before	stops before	refused	refused	m.cbl:18:1: LG goes up to byte 4, but there are only 1 bytes from the address of its record on	m.cbl:18:1: not supported in Java: CALL of S with LG after RETURNING, which is an object reference
+ROW	object reference	stores	too short	INVOKE	stops before	stops before	stops before	same	m.cbl:18:1: LG goes up to byte 4, but there are only 1 bytes from the address of its record on	m.cbl:18:1: LG goes up to byte 4, but there are only 1 bytes from the address of its record on
+ROW	object reference	stores	there	CALL	goes on	goes on	refused	refused		m.cbl:18:1: not supported in Java: CALL of S with LG after RETURNING, which is an object reference
+ROW	object reference	stores	there	INVOKE	goes on	goes on	goes on	same		
+ROW	object reference	names	no address	CALL	stops before	stops before	refused	refused	m.cbl:18:1: LG is used, but it has no address	m.cbl:18:1: not supported in Java: CALL of S with LG after RETURNING, which is an object reference
+ROW	object reference	names	no address	INVOKE	stops before	stops before	stops before	same	m.cbl:18:1: LG is used, but it has no address	m.cbl:18:1: LG is used, but it has no address
+ROW	object reference	names	too short	CALL	stops before	stops before	refused	refused	m.cbl:18:1: LG goes up to byte 4, but there are only 1 bytes from the address of its record on	m.cbl:18:1: not supported in Java: CALL of S with LG after RETURNING, which is an object reference
+ROW	object reference	names	too short	INVOKE	stops before	stops before	stops before	same	m.cbl:18:1: LG goes up to byte 4, but there are only 1 bytes from the address of its record on	m.cbl:18:1: LG goes up to byte 4, but there are only 1 bytes from the address of its record on
+ROW	object reference	names	there	CALL	goes on	goes on	refused	refused		m.cbl:18:1: not supported in Java: CALL of S with LG after RETURNING, which is an object reference
+ROW	object reference	names	there	INVOKE	goes on	goes on	goes on	same		
+ROW	object reference	never names	no address	CALL	stops before	stops before	refused	refused	m.cbl:18:1: LG is used, but it has no address	m.cbl:18:1: not supported in Java: CALL of S with LG after RETURNING, which is an object reference
+ROW	object reference	never names	no address	INVOKE	stops before	stops before	stops before	same	m.cbl:18:1: LG is used, but it has no address	m.cbl:18:1: LG is used, but it has no address
+ROW	object reference	never names	too short	CALL	stops before	stops before	refused	refused	m.cbl:18:1: LG goes up to byte 4, but there are only 1 bytes from the address of its record on	m.cbl:18:1: not supported in Java: CALL of S with LG after RETURNING, which is an object reference
+ROW	object reference	never names	too short	INVOKE	stops before	stops before	stops before	same	m.cbl:18:1: LG goes up to byte 4, but there are only 1 bytes from the address of its record on	m.cbl:18:1: LG goes up to byte 4, but there are only 1 bytes from the address of its record on
+ROW	object reference	never names	there	CALL	goes on	goes on	refused	refused		m.cbl:18:1: not supported in Java: CALL of S with LG after RETURNING, which is an object reference
+ROW	object reference	never names	there	INVOKE	goes on	goes on	goes on	same		
+ROW	national item	stores	no address	CALL	refused	refused	refused	same	m.cbl:28:1: not supported: R, and other items with USAGE NATIONAL or DISPLAY-1, as they are only for IBM: the manuals of Micro Focus do not tell how t	m.cbl:28:1: not supported: R, and other items with USAGE NATIONAL or DISPLAY-1, as they are only for IBM: the manuals of Micro Focus do not tell how t
+ROW	national item	stores	no address	INVOKE	refused	refused	refused	same	m.cbl:32:1: not supported: R, and other items with USAGE NATIONAL or DISPLAY-1, as they are only for IBM: the manuals of Micro Focus do not tell how t	m.cbl:32:1: not supported: R, and other items with USAGE NATIONAL or DISPLAY-1, as they are only for IBM: the manuals of Micro Focus do not tell how t
+ROW	national item	stores	too short	CALL	refused	refused	refused	same	m.cbl:28:1: not supported: R, and other items with USAGE NATIONAL or DISPLAY-1, as they are only for IBM: the manuals of Micro Focus do not tell how t	m.cbl:28:1: not supported: R, and other items with USAGE NATIONAL or DISPLAY-1, as they are only for IBM: the manuals of Micro Focus do not tell how t
+ROW	national item	stores	too short	INVOKE	refused	refused	refused	same	m.cbl:32:1: not supported: R, and other items with USAGE NATIONAL or DISPLAY-1, as they are only for IBM: the manuals of Micro Focus do not tell how t	m.cbl:32:1: not supported: R, and other items with USAGE NATIONAL or DISPLAY-1, as they are only for IBM: the manuals of Micro Focus do not tell how t
+ROW	national item	stores	there	CALL	refused	refused	refused	same	m.cbl:28:1: not supported: R, and other items with USAGE NATIONAL or DISPLAY-1, as they are only for IBM: the manuals of Micro Focus do not tell how t	m.cbl:28:1: not supported: R, and other items with USAGE NATIONAL or DISPLAY-1, as they are only for IBM: the manuals of Micro Focus do not tell how t
+ROW	national item	stores	there	INVOKE	refused	refused	refused	same	m.cbl:32:1: not supported: R, and other items with USAGE NATIONAL or DISPLAY-1, as they are only for IBM: the manuals of Micro Focus do not tell how t	m.cbl:32:1: not supported: R, and other items with USAGE NATIONAL or DISPLAY-1, as they are only for IBM: the manuals of Micro Focus do not tell how t
+ROW	national item	names	no address	CALL	refused	refused	refused	same	m.cbl:28:1: not supported: R, and other items with USAGE NATIONAL or DISPLAY-1, as they are only for IBM: the manuals of Micro Focus do not tell how t	m.cbl:28:1: not supported: R, and other items with USAGE NATIONAL or DISPLAY-1, as they are only for IBM: the manuals of Micro Focus do not tell how t
+ROW	national item	names	no address	INVOKE	refused	refused	refused	same	m.cbl:32:1: not supported: R, and other items with USAGE NATIONAL or DISPLAY-1, as they are only for IBM: the manuals of Micro Focus do not tell how t	m.cbl:32:1: not supported: R, and other items with USAGE NATIONAL or DISPLAY-1, as they are only for IBM: the manuals of Micro Focus do not tell how t
+ROW	national item	names	too short	CALL	refused	refused	refused	same	m.cbl:28:1: not supported: R, and other items with USAGE NATIONAL or DISPLAY-1, as they are only for IBM: the manuals of Micro Focus do not tell how t	m.cbl:28:1: not supported: R, and other items with USAGE NATIONAL or DISPLAY-1, as they are only for IBM: the manuals of Micro Focus do not tell how t
+ROW	national item	names	too short	INVOKE	refused	refused	refused	same	m.cbl:32:1: not supported: R, and other items with USAGE NATIONAL or DISPLAY-1, as they are only for IBM: the manuals of Micro Focus do not tell how t	m.cbl:32:1: not supported: R, and other items with USAGE NATIONAL or DISPLAY-1, as they are only for IBM: the manuals of Micro Focus do not tell how t
+ROW	national item	names	there	CALL	refused	refused	refused	same	m.cbl:28:1: not supported: R, and other items with USAGE NATIONAL or DISPLAY-1, as they are only for IBM: the manuals of Micro Focus do not tell how t	m.cbl:28:1: not supported: R, and other items with USAGE NATIONAL or DISPLAY-1, as they are only for IBM: the manuals of Micro Focus do not tell how t
+ROW	national item	names	there	INVOKE	refused	refused	refused	same	m.cbl:32:1: not supported: R, and other items with USAGE NATIONAL or DISPLAY-1, as they are only for IBM: the manuals of Micro Focus do not tell how t	m.cbl:32:1: not supported: R, and other items with USAGE NATIONAL or DISPLAY-1, as they are only for IBM: the manuals of Micro Focus do not tell how t
+ROW	national item	never names	no address	CALL	refused	refused	refused	same	m.cbl:28:1: not supported: R, and other items with USAGE NATIONAL or DISPLAY-1, as they are only for IBM: the manuals of Micro Focus do not tell how t	m.cbl:28:1: not supported: R, and other items with USAGE NATIONAL or DISPLAY-1, as they are only for IBM: the manuals of Micro Focus do not tell how t
+ROW	national item	never names	no address	INVOKE	refused	refused	refused	same	m.cbl:32:1: not supported: R, and other items with USAGE NATIONAL or DISPLAY-1, as they are only for IBM: the manuals of Micro Focus do not tell how t	m.cbl:32:1: not supported: R, and other items with USAGE NATIONAL or DISPLAY-1, as they are only for IBM: the manuals of Micro Focus do not tell how t
+ROW	national item	never names	too short	CALL	refused	refused	refused	same	m.cbl:28:1: not supported: R, and other items with USAGE NATIONAL or DISPLAY-1, as they are only for IBM: the manuals of Micro Focus do not tell how t	m.cbl:28:1: not supported: R, and other items with USAGE NATIONAL or DISPLAY-1, as they are only for IBM: the manuals of Micro Focus do not tell how t
+ROW	national item	never names	too short	INVOKE	refused	refused	refused	same	m.cbl:32:1: not supported: R, and other items with USAGE NATIONAL or DISPLAY-1, as they are only for IBM: the manuals of Micro Focus do not tell how t	m.cbl:32:1: not supported: R, and other items with USAGE NATIONAL or DISPLAY-1, as they are only for IBM: the manuals of Micro Focus do not tell how t
+ROW	national item	never names	there	CALL	refused	refused	refused	same	m.cbl:28:1: not supported: R, and other items with USAGE NATIONAL or DISPLAY-1, as they are only for IBM: the manuals of Micro Focus do not tell how t	m.cbl:28:1: not supported: R, and other items with USAGE NATIONAL or DISPLAY-1, as they are only for IBM: the manuals of Micro Focus do not tell how t
+ROW	national item	never names	there	INVOKE	refused	refused	refused	same	m.cbl:32:1: not supported: R, and other items with USAGE NATIONAL or DISPLAY-1, as they are only for IBM: the manuals of Micro Focus do not tell how t	m.cbl:32:1: not supported: R, and other items with USAGE NATIONAL or DISPLAY-1, as they are only for IBM: the manuals of Micro Focus do not tell how t

@@ -1,0 +1,8 @@
+commit   ok        0 s
+text     ok       12 s
+precheck: this machine does not compile; for check, clippy, rules and tests: tools/dev/pool-run.sh <machine> <worktree> tools/dev/precheck.sh
+
+precheck of 015a6d457 against 1b44ab183: FAILED: not run here: check clippy rules tests (13 s)
+  commit ok, text ok
+look at again:
+  mf-library-files.tsv MLF-004: compiled, java `yes`, but the_example_tells_the_size_hhclchcall17 shows no call of it: call it, or write `read`

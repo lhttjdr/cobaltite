@@ -10,9 +10,9 @@ depends: []
 worktree: /home/demo/Workspaces/koopa-rs-t1182-cics-dli
 branch: t1182-cics-dli
 claims: [design/dli.md, design/cics-files-queues.md, design/cases/cics-dli.tsv, design/cases/dli.tsv, crates/cobaltite-description/src/cics/exec/store.rs, crates/cobaltite-description/src/cics/exec/commands.rs, crates/cobaltite-description/src/dli/exec.rs, crates/cobaltite-description/src/dli/exec/store.rs]
-progress: 25
+progress: 60
 batch: 303
-updated: 2026-12-30 13:02
+updated: 2026-12-30 15:01
 ---
 
 ## Brief
@@ -23,6 +23,8 @@ Slices 1, 2 and 4 of studies/T0902.md, with pages and places there. The study is
 
 - 2026-12-30 13:35 internal-designer: design/cics-files-queues.md, design/dli.md, design/cases/cics-dli.tsv (83 rows, CICS) and design/cases/dli.tsv (54 rows, DLI-120 to 179 and 200 to 202, in the page and table of T1141, whose commit 0398a602c is merged); together 68 defect, 53 right today, 16 unsettled. All trials: selfcheck/T1182-logs/today.log; the programs: ~/.cobaltite/scratch-moved/T1182 (today.py makes them, t1.py to t8.py, folder d).
 - New against the study: any other call on the PCB ends the hold, a rejected one too (IMS13 p. 9); GNP with search arguments after P and an ISRT elsewhere panics or gives a wrong key; an address of zeros is the start of an ESDS (APG p. 595); CICS/MVS 1991 p. 81 confirms READ RRN GTEQ and GTEQ of an ESDS.
+
+- 2026-12-30 15:01 engineer: CICS part coded and tested: 029862be8, on the merge of T1141 7a784c4ea. One build with controls (selfcheck/T1182-logs/cics-controls-1.log), a second narrow run for two of them, precheck ok. DL/I part begun.
 
 ## The six open points, as decided
 
@@ -54,7 +56,10 @@ Three commits: 1. EIB (CDL-001 to 019). 2. DL/I (DLI-120 to 179, 200 to 202), af
 - 2026-12-30 13:08 → 13:54 internal-designer (design; about 15 min of it waiting for the docs tests)
 - 2026-12-30 14:00 → 14:10 internal-designer (corrections after review 1)
 - 2026-12-30 14:12 → 14:20 internal-designer (corrections after review 2)
+- 2026-12-30 14:22 → (open) engineer (code, CICS part)
 
 ## Hand-over
+
+2026-12-30 15:01 CICS part, code: 029862be8, submitted. Next: code review. One commit for EIB and browses, not two: both were tested in one build. Merged with T1141 before the hand-over, as design/dli.md names its files and `design_cases` was red without them.
 
 Branch t1182-cics-dli. CICS part: ae6841d90 (coded before T1141, after its own pass). DL/I part: 5200ce6c9, on 0398a602c of T1141 (coded after it). Docs tests 11/11 for each. State: both submitted. Next: design review.

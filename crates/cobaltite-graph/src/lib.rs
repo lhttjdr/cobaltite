@@ -131,6 +131,8 @@ pub struct Unit {
     /// Why the lines are not all of the file: the source could not be parsed, `warnings` has the errors of the parser, and
     /// the programs after the place of the error are missing. One which the error cut has `cut`.
     pub failed: Option<String>,
+    /// The source is a copybook which cannot be read alone: no fault, but the lines are not all of the file either.
+    pub is_only_part: bool,
 }
 
 /// A warning or error of what was read for a unit, at its place; `line` and `column` are `None` where only
@@ -139,6 +141,8 @@ pub struct Unit {
 pub struct Warning {
     /// `error` rather than `warning`, as `check --json` has it.
     pub is_error: bool,
+    /// `info`, which `analyze` does not tell on standard error.
+    pub is_info: bool,
     pub file: String,
     pub line: Option<u32>,
     pub column: Option<u32>,
@@ -183,7 +187,7 @@ pub fn unit(tree: &Rc<Tree>, model: &Model, source: &Source) -> Unit {
 /// [`unit`], in the same order.
 pub fn unit_with(tree: &Rc<Tree>, model: &Model, source: &Source, with_reaches: bool) -> Unit {
     let g = build_with(tree, model, source, with_reaches);
-    Unit { lines: g.lines().collect(), interface: g.interface, bad_bytes: Vec::new(), warnings: Vec::new(), failed: None }
+    Unit { lines: g.lines().collect(), interface: g.interface, bad_bytes: Vec::new(), warnings: Vec::new(), failed: None, is_only_part: false }
 }
 
 /// Where the source file is.

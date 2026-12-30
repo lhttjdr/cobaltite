@@ -72,6 +72,7 @@ How the kinds map to severities:
 |---|---|---|---|
 | `syntax` | `error` | yes, when the file could not be parsed | the parser's errors, and "Could not parse FILE" |
 | `syntax` | `warning` | no | the parser's warnings |
+| `syntax` | `info` | no | a copybook which cannot be read alone, as it is only a part of an entry or a statement ([source-units.md](source-units.md#a-copybook-which-is-a-part-of-an-entry)); only with `--json`. It has one diagnostic in place of the errors |
 | `dialect` | `error` | yes | what `--strict` finds which check counts as problems |
 | `preprocessing` | `warning` | no | the preprocessor's problems, such as a missing copybook; without `--preprocess`, one for a file with statements which were not read ([copybooks](copybooks.md#a-copy-which-is-not-done-stops-the-program)) |
 | `problem` | `error` | yes | a certain problem |
@@ -107,6 +108,7 @@ not by the text.
 | `check.syntax.error` | an error of the parser |
 | `check.syntax.warning` | a warning of the parser |
 | `check.syntax.unparsable` | the file could not be parsed |
+| `check.syntax.copybook-part` | a copybook which cannot be read alone, as it is a part of an entry or a statement, or has a mistake |
 | `check.syntax.skipped` | a clause which the grammar does not know, and skips |
 | `check.preprocessing.problem` | a problem of the preprocessor, such as a missing copybook, or `COPY`, `REPLACE` and `EXEC SQL INCLUDE` statements which were not read |
 | `check.encoding.bytes` | bytes of a source, copybook or member which are no character of its encoding |
@@ -369,7 +371,7 @@ checked.
 | Code | `check` |
 |---|---|
 | 0 | nothing counted: no certain problem, and every file could be parsed |
-| 1 | a certain problem, a `dialect` diagnostic, a file which could not be parsed, or with `--for` a refusal |
+| 1 | a certain problem, a `dialect` diagnostic, a file which could not be parsed and is not such a [copybook](source-units.md#a-copybook-which-is-a-part-of-an-entry), or with `--for` a refusal |
 | 2 | the command line or a description is wrong; nothing was checked, and there is no document |
 | 3 | a file could not be read, or the output could not be written; there is no document |
 

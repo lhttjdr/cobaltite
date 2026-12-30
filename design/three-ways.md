@@ -58,7 +58,13 @@ By default one program in 100 runs, chosen by the hash of its id. That takes abo
 - A name for which there is no program fails, before anything runs. A test without a program, and a case which needs options, files or a description of the input, is only told, unless nothing else is selected.
 - With `COBALTITE_GOLDEN=full` a selection fails, so a full test is never a part.
 - Lines of `differences.tsv` are judged for the selected programs only, those of the other two tables not at all.
-- The programs of the case tables run only when they are selected, as their own tests run them in the three ways. What that test knows is no finding: a way which the case marks (`java no`), and the words of messages.
+- The programs of the case tables run only when they are selected, as their own tests run them in the three ways. What that test knows is no finding and needs no line in `not_yet.tsv` or `differences.tsv`:
+  - a way which the case marks (`java no`), and the words of messages;
+  - `status stops` with words behind `--- told` and nothing behind `--- out`, where `run` too ends with an error and shows nothing: `compile` or `java` can refuse then what `run` finds when it starts, with another status. If `run` shows something, or a way executes the program, that is still wrong;
+  - `java stops` and `compiled stops`: the other status, output, messages and files of that way, as `run` can write a file behind the place where it stops; with `run stops` those of both others. A refusal, a panic, no end, or another output with the same status is still wrong; but where the case has `status stops` too, both ends have one status, and another output is that of a way which stops earlier. The own test of the case compares what is shown before the stop with the beginning of `--- out` (`not_yet/mod.rs`), or with `--- java out` in the cases of the library routines. It compares files only in `directive_cases.txt`, those which the case names behind `--- wrote`: other files of a way which stops are compared by nobody.
+
+  A case which says `yes` and differs is wrong. So is one which says that `run` executes its program, where `run` refuses it, or shows nothing and ends with an error although the case has an output or the status 0: nothing would be compared.
+- A case of a table runs with the rules of its own test (`rules_of` in `three_ways/selection.rs`): addresses of 4 bytes for those of `call_cases.rs`, what RM/COBOL leaves to a user for files, and no rule file for those of `arithmetic_cases.rs` and `data_cases.rs`. One which needs a level, a release, a platform, an encoding, options or other files is only told. The test `results_of_run` (section 5) gives all programs of a dialect the same rules.
 - The last line says `<n> of <m> programs, not a whole run`.
 
 ## 5. Whose result a change altered

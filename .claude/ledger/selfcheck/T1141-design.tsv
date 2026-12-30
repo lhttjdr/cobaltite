@@ -51,3 +51,5 @@ claim	known_argument_bytes is there in both ways	crates/cobaltite-interp/src/lib
 control	names in part: without step 3 DLI-116 and 118 turn red; without step 4 DLI-115 and 117	design/cases/dli.tsv
 control	LL out of range: asked for all the same: DLI-187; the segment behind it: DLI-189; early V1: DLI-188	design/cases/dli.tsv
 control	has_text: dropped, DLI-182 to 185 turn red (refused) or DLI-186 (reply goes out)	design/cases/dli.tsv
+claim	L and F at the root level are disregarded (IMS13 218, 220); GU CUST*L gives 002BBB in run: defect W6, row DLI-194	reference/ibm/ims-13-application-programming-apis-sc19-3647-01.pdf selfcheck/T1141-logs/design-programs/progs.py (ssa-nd)
+claim	Java: a CALL by an item (IBM) and one with an own program CBLTDLI are translated; the program refuses ims before its first statement	crates/cobaltite-java/src/CobolDescription.java:949 crates/cobaltite-java/src/calls.rs:1071

@@ -9,7 +9,7 @@ estimate_h: 2.5
 branch: t1205-display-signs
 depends: []
 claims: []
-progress: 25
+progress: 75
 batch: 302
 updated: 2026-12-30 14:10
 ---
@@ -65,3 +65,4 @@ Design `design/mf-display-numbers.md`, table `design/cases/mf-display-numbers.ts
 - 2026-12-30 13:57 design corrected after review 1: 485e4c576 in t1205-display-signs; docs_contents, manual_pages, design_cases 11/11; no code.
 - 2026-12-30 14:05 design corrected after review 2 (Java cells): 6a6b36711 in t1205-display-signs; docs tests 11/11; no code. Next: a coder.
 - 2026-12-30 14:40 pm, for the coder, from the review of T0377 (which is merged first or with it): `report_assumed` gets the models and `moves_floats` (step 8) AND `unsettled`, or java cannot tell the four rules by use; COMP-X falls into the `Wrapped` arm and is told as run.display-comp-5: meant only for more than one byte; SIGN LEADING falls into `is_in_digit`, COMP-3 with a sign into display-numbers: decide `follows_micro_focus` for the new `Shown` values; design/three-ways.md ("`cobaltite java` does not tell it") and the `n/a` for Java in RAD-070 to 073 change.
+- 2026-12-30 14:48 coder: code, tests, docs (en, zh, ja) written; main merged (68abef969). First pool build with the controls behind MUT: rules, interp, runtime, java micro_focus green; found by it: 3.0 needs --rules MF (guide and tests say so), MDN-003 had q05 for -5 (q is 1 with a minus; p05 now, as MDN-068 has it). Java suites run now.

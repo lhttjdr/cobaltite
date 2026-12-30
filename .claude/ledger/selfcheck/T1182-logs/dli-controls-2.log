@@ -1,0 +1,33 @@
+pool-run: took i-0d1bd53cba1272875 (4 other runs there)
+pool-run: t1182-cics-dli starts from the build of none
+test selection::selection_of_cases ... ok
+test rows_and_programs ... ok
+test first_and_last_of_insert_are_refused_at_each_level ... ok
+test check_and_lint_do_not_know_the_bytes ... ok
+test example_of_the_guide_on_an_area_filled_in_part ... ok
+test examples_of_the_guide_on_hold_place_and_parentage ... ok
+test ways_out_of_the_guide_for_short_items ... ok
+test dli_cases ... ok
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 52.40s
+@@@MUT 3:132
+1 of 3 cases differ:
+dli-132-isrt REPL after ISRT (EXEC DLI Commands SC18-7811-02, pp. 36, 61, 62)
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 7 filtered out; finished in 0.72s
+@@@MUT 4:200
+1 of 5 cases differ:
+dli-200-there insert here, a unique key which is there (IMS 13 Application Programming APIs SC19-3647-01, pp. 27-28, 220)
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 7 filtered out; finished in 0.97s
+@@@MUT 5:152
+1 of 4 cases differ:
+dli-152-other insert here, the position at another root (IMS 13 Application Programming APIs SC19-3647-01, pp. 27-28)
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 7 filtered out; finished in 0.84s
+@@@MUT 9:175
+1 of 3 cases differ:
+dli-175-other P at the level of the parent, of another type (IMS 13 Application Programming APIs SC19-3647-01, pp. 18, 222)
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 7 filtered out; finished in 1.12s
+@@@MUT 12:164
+1 of 2 cases differ:
+dli-164-later P, and a GNP before the ISRT (IMS 13 Application Programming APIs SC19-3647-01, p. 222)
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 7 filtered out; finished in 1.08s
+pool-run: sccache: Compile requests 177 Cache hits 133 Cache misses 2 Non-cacheable calls 36 
+exit 0

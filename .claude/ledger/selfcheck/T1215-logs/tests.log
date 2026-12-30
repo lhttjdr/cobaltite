@@ -1,0 +1,262 @@
+# ran on 59c6cacb9; ec2320727 differs from it in two cells of design/cases/calls.tsv (1478, 1479: java wrong -> no) and in nothing else
+pool-run: 5 runs are under way on each machine; waiting for a place
+pool-run: running now
+pool-run: took i-0d1bd53cba1272875 (4 other runs there)
+    Finished `test` profile [optimized] target(s) in 0.14s
+     Running tests/call_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/a39a9dc1ddfd1ea7/out/call_cases-a39a9dc1ddfd1ea7)
+
+running 3 tests
+test table_and_cases ... ok
+    Finished `dev` profile [optimized] target(s) in 0.14s
+test a_program_called_does_nothing_without_an_address_for_returning_hrlhlhdpf602 ... ok
+34 of 955 cases (COBALTITE_CASES)
+test call_cases ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 12.76s
+
+    Finished `test` profile [optimized] target(s) in 0.11s
+     Running tests/files_and_calls.rs (/home/ubuntu/t/debug/build/cobaltite-java/60a248d9f1c8ddec/out/files_and_calls-60a248d9f1c8ddec)
+
+running 45 tests
+test how_programs_were_called ... ok
+test addresses_kept_of_passed_records_are_refused ... ok
+test micro_focus_entry_points_which_are_refused ... ok
+test options_of_files ... ok
+test externals ... ok
+test global_declaratives ... ok
+test call_of_a_program_not_given_hrlhlhpdf902 ... ok
+test declaratives ... ok
+test external_record_of_two_programs_with_another_defaultbyte_hrcdrhcdir2l ... ok
+test unit_test_routines_outside_a_test_suite ... ok
+test unbounded_tables_end_with_the_view_of_an_external_record ... ok
+test class_with_declaratives_is_final ... ok
+test pointer_which_is_no_number_stays ... ok
+test characters_of_signed_numbers_which_are_no_digits ... ok
+test what_it_looks_like ... ok
+test passed_indexes ... ok
+test what_is_refused ... ok
+test placed_devices_and_unplaced_failures_docs_using_input ... ok
+test undefined_global_and_external_reads ... ok
+test object_references_of_external_and_file_records_are_null_hrlhlhpdf40r ... ok
+test linage_counter_of_a_global_file_hrlhlhpdf40e_hrlhlhpdf40a ... ok
+test edited_item_of_returning_hrlhlhdpf602 ... ok
+test external_file_with_one_advancing_program_ufi052_hrlhlhpdfc0e ... ok
+test calls ... ok
+test files ... ok
+test variables_which_allocate_files_of_ibm ... ok
+test other_parameters_have_all_of_their_argument_in_external_records ... ok
+test part_of_the_item_after_returning_hrlhlhpdf804 ... ok
+test characters_which_are_no_digits_stay_in_a_group ... ok
+test stop_run_with_open_files_of_the_caller_hrlhlhpdfc06 ... ok
+test edited_items_of_returning_for_ibm ... ok
+test external_numbers_without_a_value_hrlhlhpdf409 ... ok
+test number_of_occurrences_of_an_argument_by_reference_is_not_looked_at_hrlhlhpdf804 ... ok
+test files_which_the_description_places_docs_using_input ... ok
+test file_records_start_with_defaultbyte_hrlhlhcpro01u052 ... ok
+test values_and_returning ... ok
+test undefined_passed_and_released ... ok
+test external_records_start_with_defaultbyte_hrcdrhcdir2l ... ok
+test subscript_of_the_item_after_returning_ansi_1985_iv_18 ... ok
+test micro_focus_entry_points ... ok
+test undefined_rest_of_area ... ok
+test examples_of_the_guide_on_calls_in_java_hrlhlhpdf409_hrlhlhpdf804 ... ok
+test length_of_the_part_after_returning_hrlhlhpdf804 ... ok
+test argument_out_of_range_which_the_program_does_not_use_hrlhlhpdf804 ... ok
+test description_without_sql_files_or_stop_docs_using_input ... ok
+
+test result: ok. 45 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 18.69s
+
+     Running tests/looks.rs (/home/ubuntu/t/debug/build/cobaltite-java/5d71e4881779ae12/out/looks-5d71e4881779ae12)
+
+running 15 tests
+test looks_in_loops_with_exec_sql ... ok
+test looks_at_a_turn_of_several_pointers ... ok
+test a_status_which_is_compared_with_zero ... ok
+test looks_at_new_memory ... ok
+test marks_of_initialize_at_its_operation ... ok
+test loops_which_stay_as_they_are ... ok
+test the_guide ... ok
+test undefined_bytes_in_loops ... ok
+test marks_of_a_move_at_each_receiver ... ok
+test the_order_of_the_looks ... ok
+test looks_at_a_turn ... ok
+test places_which_are_not_come_to ... ok
+test looks_at_a_turn_of_several_operations ... ok
+test looks_at_each_operation ... ok
+test looks_in_loops ... ok
+
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 12.09s
+
+     Running tests/nested_and_shared.rs (/home/ubuntu/t/debug/build/cobaltite-java/93b56c5d0c6d77d3/out/nested_and_shared-93b56c5d0c6d77d3)
+
+running 5 tests
+test what_is_taken_only_once ... ok
+test initialize_global_table_by_item ... ok
+test files ... ok
+test nested ... ok
+test shared ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.10s
+
+     Running tests/objects.rs (/home/ubuntu/t/debug/build/cobaltite-java/cba3cf31c920d0d3/out/objects-cba3cf31c920d0d3)
+
+running 103 tests
+test arguments ... ok
+test callbacks_give_back_objects_in_java ... ok
+test association_instances ... ok
+test delegation ... ok
+test becomes ... ok
+test abstract_methods_and_properties_hrlhlhpdfx06 ... ok
+test conversions_of_collections ... ok
+test characters ... ok
+test collections_of_values ... ok
+test argument_of_invoke_out_of_range_which_the_method_does_not_use_hrlhlhpdf804 ... ok
+test collections ... ok
+test collection_pages ... ok
+test copies_of_sequenced_collections ... ok
+test callbacks ... ok
+test classes_and_objects ... ok
+test dependent_of_the_run_pcw ... ok
+test components ... ok
+test collections_send_equal ... ok
+test instance_of_is_not_translated_hrlhlhpdf60m ... ok
+test class_extension_by_item ... ok
+test dependent ... ok
+test class_extension_with_data ... ok
+test bag ... ok
+test class_extensions ... ok
+test array_and_ordered_collection ... ok
+test dictionary ... ok
+test a_program_called_again_through_a_method_hrlhlhpdf804 ... ok
+test dictionary_of_associations ... ok
+test initialization_of_class_data_11_4_2 ... ok
+test initialization_of_classes ... ok
+test filename ... ok
+test dictionary_family ... ok
+test event ... ok
+test exception_manager_as_in_the_interpreter ... ok
+test callbacks_as_in_the_interpreter ... ok
+test method_modifiers_refused_hrlhlhpdfx06 ... ok
+test method_modifiers_which_change_nothing_hrlhlhpdfx06 ... ok
+test names ... ok
+test inheritance ... ok
+test recursive_set_refused ... ok
+test nil ... ok
+test invoke_as ... ok
+test other_methods_of_base_and_behavior ... ok
+test intrinsic_objects ... ok
+test iterators_of_collections ... ok
+test deep_copy_of_objects_written_in_cobol ... ok
+test private_method_of_the_same_name_udt058_hrlhlhpdfx06 ... ok
+test recursion ... ok
+test exception_messages ... ok
+test object_storage_passed_to_another_object ... ok
+test intrinsic_methods ... ok
+test a_recursive_program_entered_by_the_class_library_has_a_frame_of_its_own_hrlhlhpdf804_clentr08 ... ok
+test returned_object_is_checked_where_the_invoke_put_it_hrlhlhpdf620s008_hrlhlhdpf602 ... ok
+test returned_object_of_another_class_hrlhlhpdf620s008 ... ok
+test returning_never_set_for_the_class_library_hrlhlhdpf602 ... ok
+test static_item_of_another_class_refused_guid_1dfadc8f ... ok
+test remove_and_finalize ... ok
+test dependent_library ... ok
+test returning_of_methods_is_the_item_of_invoke_hrlhlhdpf602_hrlhlhpdf907 ... ok
+test static_item_by_its_class_guid_cf8f85bd ... ok
+test static_on_items_with_copies_udt065_hrlhlhpdf305_hrlhlhpdf306_hrlhlhpdfx02 ... ok
+test threaded_callback_refused ... ok
+test dbcs_environment_as_in_the_interpreter ... ok
+test unbounded_tables_in_methods_and_invoke_are_refused_hrlhlhpdf40f ... ok
+test signed_comp5 ... ok
+test methods_of_base_from_its_source ... ok
+test returning_to_data_of_objects ... ok
+test static_item_by_type_and_with_subscripts_guid_cf8f85bd ... ok
+test iterators_of_dictionaries_as_in_the_interpreter ... ok
+test unordered_with_one_element_or_none_pcw ... ok
+test what_was_not_understood ... ok
+test system_handler ... ok
+test set_of_library_objects_hrlhlhpdf620s008_clbeha00 ... ok
+test shared_groups ... ok
+test working_storage_of_extensions ... ok
+test sets ... ok
+test sequenced_collections ... ok
+test arguments_of_invoke_are_one_storage_hrlhlhpdf90d ... ok
+test delegation_as_in_the_interpreter ... ok
+test item_after_returning_of_invoke_is_found_once_ansi_1985_iv_18 ... ok
+test with_data_of_parents ... ok
+test working_storage_with_plus_w ... ok
+test unregistered_class_extension ... ok
+test working_storage_of_objects ... ok
+test working_storage_of_methods ... ok
+test sorted_collection ... ok
+test text_pages ... ok
+test object_references_given_twice_are_refused_hrlhlhpdf804 ... ok
+test the_same_item_after_using_and_returning_of_invoke_hrlhlhdpf602 ... ok
+test whole_collections ... ok
+test character_array_by_the_dbcs_environment_as_in_the_interpreter ... ok
+test sequenced_collections_refused ... ok
+test sorted_collection_as_in_the_interpreter ... ok
+test a_program_entered_again_by_the_class_library_hrlhlhpdf804_clentr08 ... ok
+test position_of_an_invoke_which_goes_on_after_a_method_opfwcl ... ok
+test cobolpicx_by_the_dbcs_environment_as_in_the_interpreter ... ok
+test hexadecimal_contents ... ok
+test status_of_a_run_which_ends_in_a_method_hrlhlhpdfc06 ... ok
+test dictionary_of_associations_as_in_the_interpreter ... ok
+test order_of_dictionaries ... ok
+test part_of_the_item_after_returning_of_invoke_hrlhlhpdf90d ... ok
+test character_array_by_its_source ... ok
+test dictionary_family_as_in_the_interpreter ... ok
+
+test result: ok. 103 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 20.86s
+
+     Running tests/pointers.rs (/home/ubuntu/t/debug/build/cobaltite-java/016f089cdf132b91/out/pointers-016f089cdf132b91)
+
+running 26 tests
+test accept_from_environment_into_an_elementary_item_is_refused_hrlhlhpdf801 ... ok
+test loop_around_a_routine_with_a_number_in_memory_hrclrhcall53_hrclrhcall1b ... ok
+test tables_of_pointers ... ok
+test memory_of_a_program_run_by_java_code_hrclrhcall1b ... ok
+test address_of_a_global_linkage_record_in_a_contained_program_hrlhlhpdfc03_hrlhlhpdf804 ... ok
+test items_named_as_methods_of_areas ... ok
+test moves_and_arithmetic ... ok
+test elementary_item_of_returning_beside_parameters_hrlhlhdpf602 ... ok
+test pointers_into_records_of_files ... ok
+test initialize_pointers_at_level_14_udi071_lhpdf90b ... ok
+test micro_focus ... ok
+test giving_addresses ... ok
+test initialize_tables_of_pointers ... ok
+test parameters ... ok
+test address_of_linkage_items ... ok
+test addresses_and_the_heap_come_to_an_end_hrclrhcall1b ... ok
+test missing_program_with_on_exception_hrlhlhpdf804 ... ok
+test global_linkage_items_in_a_contained_program_hrlhlhpdf40a ... ok
+test storage_which_is_gone ... ok
+test initialize_and_alphabetic_by_the_level_hrlhlhpdf90b_guid_71314ec2 ... ok
+test circular_tables_are_refused_hrlhlhpdf40f ... ok
+test numbers_of_addresses ... ok
+test pointers_to_programs ... ok
+test address_of_parameters ... ok
+test argument_without_storage_which_the_program_does_not_use ... ok
+test allocate_and_free ... ok
+
+test result: ok. 26 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.80s
+
+     Running tests/recursion.rs (/home/ubuntu/t/debug/build/cobaltite-java/b4bb0c278853ab6c/out/recursion-b4bb0c278853ab6c)
+
+running 4 tests
+test programs_which_call_each_other ... ok
+test recursive ... ok
+test recursive_program_with_parameterized_sections ... ok
+test recursive_program_with_others_in_it ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.00s
+
+    Finished `test` profile [optimized] target(s) in 2.29s
+  Executable tests/arithmetic_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/67a87cf462c25163/out/arithmetic_cases-67a87cf462c25163)
+    Finished `test` profile [optimized] target(s) in 0.09s
+     Running tests/arithmetic_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/67a87cf462c25163/out/arithmetic_cases-67a87cf462c25163)
+
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 0.08s
+test the_guide_on_other_results ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 15 filtered out; finished in 33.76s
+

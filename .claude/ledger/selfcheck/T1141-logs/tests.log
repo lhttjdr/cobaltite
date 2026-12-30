@@ -1,0 +1,68 @@
+pool-run: took i-0d1bd53cba1272875 (3 other runs there)
+pool-run: 3 builds are running (t1205-display-signs t0614-hitachi-run t0377-evidence ); waiting
+pool-run: building now
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 0.88s
+  Executable tests/dli_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/9e6a63f6f9a3cabc/out/dli_cases-9e6a63f6f9a3cabc)
+    Finished `test` profile [optimized] target(s) in 0.09s
+     Running tests/dli_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/9e6a63f6f9a3cabc/out/dli_cases-9e6a63f6f9a3cabc)
+
+running 6 tests
+test selection::selection_of_cases ... ok
+test rows_and_programs ... ok
+    Finished `dev` profile [optimized] target(s) in 0.08s
+test example_of_the_guide_on_an_area_filled_in_part ... ok
+test check_and_lint_do_not_know_the_bytes ... ok
+test ways_out_of_the_guide_for_short_items ... ok
+test dli_cases ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.26s
+
+pool-run: 3 builds are running (t1205-display-signs t0614-hitachi-run t0377-evidence ); waiting
+pool-run: building now
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 0.95s
+  Executable tests/call_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/a39a9dc1ddfd1ea7/out/call_cases-a39a9dc1ddfd1ea7)
+    Finished `test` profile [optimized] target(s) in 0.13s
+     Running tests/call_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/a39a9dc1ddfd1ea7/out/call_cases-a39a9dc1ddfd1ea7)
+
+running 7 tests
+test selection::selection_of_cases ... ok
+test the_guide_on_move_measured ... ok
+test table_and_cases ... ok
+    Finished `dev` profile [optimized] target(s) in 0.08s
+test address_cases ... ok
+test name_letters_cases ... ok
+test linkage_part_cases ... ok
+test call_cases has been running for over 60 seconds
+test call_cases ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 78.09s
+
+    Finished `test` profile [optimized] target(s) in 0.09s
+     Running tests/compile.rs (/home/ubuntu/t/debug/build/cobaltite-cli/c46549513f6d1887/out/compile-c46549513f6d1887)
+
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 0.08s
+test returning_of_routines_of_the_run_time_system_uca040_hrlhlhpdf804_sc18_9698_01_a_2 ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 65 filtered out; finished in 0.65s
+
+   Compiling serde_json v1.0.157
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+    Finished `test` profile [optimized] target(s) in 24.97s
+  Executable tests/descriptions.rs (/home/ubuntu/t/debug/build/cobaltite-java/74c6691a8a7f65e1/out/descriptions-74c6691a8a7f65e1)
+    Finished `test` profile [optimized] target(s) in 0.10s
+     Running tests/descriptions.rs (/home/ubuntu/t/debug/build/cobaltite-java/74c6691a8a7f65e1/out/descriptions-74c6691a8a7f65e1)
+
+running 6 tests
+test java_refuses_ims ... ok
+test java_refuses_mq_q101640_ ... ok
+test java_refuses_opentp1_pcbl0114 ... ok
+test java_refuses_openesql_through_odbc_bcj1764777205979 ... ok
+test database_and_its_session_read_the_same_in_rust_and_java ... ok
+test numbers_with_too_many_digits_t0653 ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.26s
+
+pool-run: sccache: Compile requests 5 Cache hits 1 Cache misses 1 Non-cacheable calls 3 

@@ -4,11 +4,13 @@
 //!
 //! `linkage_part_cases.txt` has those of `design/cases/mf-linkage-parts.tsv` in the same form: parts of items of LINKAGE which go
 //! beyond their end. `address_cases.txt` has more programs of the rows on the address of an item which a parameter redefines: `calls-1114-group`
-//! is one of CALLS-1114, whose first one is in `call_cases.txt`.
+//! is one of CALLS-1114, whose first one is in `call_cases.txt`. `shared_storage_cases.txt` has those of `design/cases/shared-storage.tsv`,
+//! each for Micro Focus and IBM; `-reached` is the same program where the statement comes to the operand which is not there.
 //!
 //! A case starts with `=== <id> <what it is> (<page>)`; `calls-012` is the row CALLS-012 of the table. The line after it has the status (`stops`: any but that of a program which ended
 //! well; with `windows` behind it that of Windows, which takes all of the number, where the others keep its low 8 bits), the dialect, and for compiled programs and Java `yes`, `no` (refused there, not yet, with the words of `--- not yet`: `not_yet/mod.rs`) or `wrong` (a known defect,
 //! `defect` in the table: what the case has is what the page tells, and the test fails when that way does it; who corrects it writes `yes`)
+//! `stops` is such a defect whose run stops, with the words of `--- not yet (<way>)`,
 //! or `open` (`unsettled` in the table: not run here). `run` can have them too, and is `yes` without. `unspecified URR061` is a point of
 //! `docs/unspecified-behaviour.md` which stops the program by default: each way is run so first, and then with the point accepted,
 //! which is what the case has; with several, as `UCA078,UCA067`, the first one stops it by default, and all are accepted then. A line `*>file <name>` starts another file, given to the command after the first.
@@ -131,8 +133,8 @@ fn table_and_cases() {
 /// What is wrong with what a program did, by the mark of its case.
 fn compared(case: &Case, how: &str, mark: &str, o: &Output, accepts: bool) -> Option<String> {
     match (mark, fits(case, how, o, accepts)) {
-        ("wrong", true) => Some(format!("{how}: right now; write `yes` in the case and change its row in the table")),
-        ("wrong", false) | (_, true) => None,
+        ("wrong" | "stops", true) => Some(format!("{how}: right now; write `yes` in the case and change its row in the table")),
+        ("wrong" | "stops", false) | (_, true) => None,
         (_, false) => Some(format!("{how}: {}", shown(o))),
     }
 }
@@ -156,6 +158,9 @@ fn fits(case: &Case, way: &str, o: &Output, accepts: bool) -> bool {
     let errors = String::from_utf8_lossy(&o.stderr);
     // Java does not name the record (`three_ways/messages.tsv`).
     let is_told = |t: &String| errors.contains(t.as_str()) || way == "java" && t.split_once(" is used, but ").is_some_and(|(_, why)| errors.contains(&format!("a record is used, but {why}")));
+    // Nor which of the items of a line with several subscripts it is.
+    let is_one_of = |t: &String| way == "java" && t.strip_prefix("a subscript of ").and_then(|t| t.split_once(" is ")).is_some_and(|(name, why)| errors.lines().filter_map(|l| l.split_once("a subscript of ")).filter_map(|(_, l)| l.split_once(" is ")).any(|(names, w)| w == why && names.split(" or ").any(|n| n == name)));
+    let is_told = |t: &String| is_told(t) || is_one_of(t);
     is_status && out.trim_end_matches('\n') == case.out && case.told.as_ref().is_none_or(is_told)
 }
 
@@ -186,6 +191,19 @@ fn call_cases() {
 #[test]
 fn linkage_part_cases() {
     all_ways("linkage_part_cases.txt", 60);
+}
+
+/// [IBM, MF] A statement stops for two operands which share storage only if both are there, and an operand which is not there is told only
+/// if the statement comes to it: the rows of design/cases/shared-storage.tsv which name this test (HRLHLHDPF60RU031; Enterprise COBOL 6.4
+/// Language Reference, PDF p. 327, for STRING p. 487).
+#[test]
+fn shared_storage_cases() {
+    let table = fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../design/cases/shared-storage.tsv")).unwrap();
+    let named: Vec<&str> = table.lines().filter(|l| l.contains("call_cases.rs::shared_storage_cases")).map(|l| l.split('\t').next().unwrap()).collect();
+    let rows: Vec<String> = cases("shared_storage_cases.txt").iter().map(|c| c.title[..7].to_uppercase()).collect();
+    let wrong: Vec<&str> = rows.iter().map(String::as_str).filter(|r| !named.contains(r)).chain(named.iter().copied().filter(|n| !rows.iter().any(|r| r == n))).collect();
+    assert!(wrong.is_empty(), "only in the cases or only in the table: {wrong:?}");
+    all_ways("shared_storage_cases.txt", 50);
 }
 
 /// [IBM, MF] More programs on the address of an item which a parameter redefines (Enterprise COBOL 6.4 Language Reference, pp. 261,
@@ -279,6 +297,8 @@ fn all_ways(file: &str, least: usize) {
         let mut wrong = Vec::new();
         // A refusal which is what the case has is `yes`.
         let holds = |way: &str, o: &Output| fits(case, way, o, true).then(|| format!("{way}, which is no in the case, holds"));
+        // A known defect whose words the case has.
+        let stops = |way: &str, mark: &str, o: &Output| if mark == "stops" { not_yet.stops_otherwise(case.title.split(' ').next().unwrap(), way, o) } else { None };
         // By default a way which refuses the program anyway can tell the point first.
         let refused = |way: &str, o: &Output, accepts: bool| {
             let is_point = !accepts && fits(case, way, o, false);
@@ -302,6 +322,7 @@ fn all_ways(file: &str, least: usize) {
                     wrong.extend(refused("compiled", &ran, accepts));
                 } else {
                     wrong.extend(compared(case, "compiled", &case.compiled, &ran, accepts));
+                    wrong.extend(stops("compiled", &case.compiled, &ran));
                 }
             }
             let made = cobaltite("java", case, &java, accepts).args(["-o", "."]).output().unwrap();
@@ -320,6 +341,7 @@ fn all_ways(file: &str, least: usize) {
                     made
                 };
                 wrong.extend(compared(case, "java", &case.java, &ran, accepts));
+                wrong.extend(stops("java", &case.java, &ran));
             }
         }
         (!wrong.is_empty()).then(|| format!("{}\n{}", case.title, wrong.join("\n")))
