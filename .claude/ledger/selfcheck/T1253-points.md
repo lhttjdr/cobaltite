@@ -11,3 +11,9 @@ P6 `IF N NUMERIC` is right today by luck (65 is X"3635") and has to stay right: 
 P7 What `9(m) COMP-5` of ours refuses and cobc does (HIGH-VALUES, comparison with a text, `N (1:1)`, STRING INTO N, INSPECT N, VALUE "AB"): refused before the run, with words for this item, and a remedy that was tried.
 P8 GC+IBM: MOVE of a text which is no number gives 188 with cobc and 0 with ours, for 9(4) too: a finding of its own, not a row with the wrong value.
 P9 JUSTIFIED, SYNC, EXTERNAL, REDEFINES, OCCURS, TYPEDEF, level 66 of such an item; a sort key orders by the number (3, 200, 256).
+P10 (design review 1) A result below zero in the item itself: SUBTRACT 1 FROM N, ADD -3 TO N, SET N DOWN BY 1, SUBTRACT CORRESPONDING: cobc 65535, 65534, 65535, 65533; ours for 9(4) COMP-5 gives 1, 2, 1, 3. Refused today for X(2): no silent wrong value may come. Log: ~/.cobaltite/scratch-moved/T1253-review/negative.log.
+P11 (design review 1) `kind` in types.rs for X(n) with COMP-X of GnuCOBOL and with COMP-X and COMP-5 of ACUCOBOL-GT (EVENT-TYPE PIC X(4) COMP-X): check may not call them alphanumeric.
+P12 (design review 1) What check, lint and graph say for each group of statements, with a level 88 and without: rows, not "by is_number".
+P13 (design review 1) Where the item is: record of a file, RECORD KEY, SD key, SEARCH ALL, JSON and XML GENERATE, MOVE of the group. Log: where-and-forms.log.
+P14 (design review 1) Every form that is refused then and runs today, each named: comparison with HIGH-VALUES, LOW-VALUES, SPACES (right today), EVALUATE WHEN '65', MOVE ALL '1', INSPECT CONVERTING, REVERSE, UPPER-CASE, NUMVAL. Log: forms2.log.
+P15 (design review 1) SAME AS an item with a level 88 is characters too; of two redefinitions only the one with the level 88.

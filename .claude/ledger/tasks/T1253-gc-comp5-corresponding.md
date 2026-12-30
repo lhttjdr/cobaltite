@@ -6,7 +6,7 @@ state: running
 priority: medium
 size: S
 estimate_h: 2
-depends: [T1143]
+depends: [T1256, T1270]
 branch: t1256-usage
 claims: []
 batch: 304

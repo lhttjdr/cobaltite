@@ -23,3 +23,7 @@ P18 The number of bytes is a field beside `usage`: every place which copies or c
 P19 Two methods whose parameters differ only in the bytes (`S9(9) COMP (4)`, `S9(9) COMP (8)`) keep two ids in the graph; FORMAT rises, as ids and `usage` change for the same source.
 P20 COMP-5 (n) with X(n), and X(n) in a group with COMP-5 (n): as today, named by a row with its words, not by accident another message.
 P21 The two lowerings of a binary number (`kind_of`, `kind_of_parameter`) and Java's `number_of_item` give the same number for `COMP (n)` with TRUNC, NOTRUNC and TRUNC"ACU"; NOTRUNC in Java stays refused with its words.
+P22 (design review 1) COBSQL and SQLADR with COMP (n), COMP-4 (n), BINARY (n): refused by default by a registered point, and `unguaranteed` goes on as today (PM). Rows for both levels, in run, compiled, Java and check; USQ053 has no value today, and plain COMP stays as it is.
+P23 (design review 1) Readers of Usage outside of the table: forbidden.rs:375 (VALUE of a redefinition), types.rs:1646 (`can_hold`), objects.rs:774, layout.rs:878: each named with its answer.
+P24 (design review 1) The pair test has the item in a record of a file, as RECORD KEY and sort key, on a screen, in JSON and XML GENERATE too.
+P25 (design review 1) docs/ai/graph-export (en, zh, ja) tells the form BINARY(4) in the id of a method.

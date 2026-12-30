@@ -1122,3 +1122,6 @@ time	task	verb	gate	who	what	back to
 2026-12-30 19:17	T1269	pass	study	design-reviewer	sections 2, 5, 6, 9 of studies/T1223.md cover UCA052 (18676, 12161, places, rows) and UCA021 (2351, remedy); remedy tried again with run, literal and item; compiled open, binding	
 2026-12-30 19:17	T1269	submit	design	feasibility-checker	7d0a89ef3, b92f14abe t1236-names	
 2026-12-30 19:18	T1269	submit	design	feasibility-checker	7d0a89ef3, b92f14abe t1236-names: slice 1 of T1223; MLB-020, MLT-068	
+2026-12-30 19:18	T1261	return	design	design-reviewer	UBY-010 expects 9, MF with the key alone gives 8 (B has 1 byte); programs refused today by UDT046 which run then, and the way to convert an old file, have no row (P9 to P11). The rule itself, pages and places are right	
+2026-12-30 19:18	T1256	return	design	design-reviewer	COBSQL and SQLADR are refused without a level; decided: a registered point, refused by default, unguaranteed as today (UBY-070, 072); readers outside the table, pair test without files and keys, id form in graph-export (P22 to P25)	
+2026-12-30 19:18	T1253	return	design	design-reviewer	results below zero become silently wrong (cobc 65535, ours 1 as for 9(4)); check calls COMP-X of GnuCOBOL and ACUCOBOL-GT alphanumeric; no row for check, lint, graph, files, keys, JSON; refused forms not listed (P10 to P15)	

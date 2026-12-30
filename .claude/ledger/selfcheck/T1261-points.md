@@ -10,3 +10,6 @@ P5 Who tells the rule: one key of the rule files, set by RM and by the list of D
 P6 A program with DIALECT"RM" does not run (`Settings::why_not_run`): is the MF half tested where it can be seen (check, layout, graph) and with a rule file in run and Java, as the other storage of DIALECT"RM"?
 P7 releases: DIALECT"RM" at 2.3 takes BINARY (n), COMP-4 (n), COMP-5 (n); at 2.2 the form is refused by the grammar, as before.
 P8 `docs/using/other-results.md` names RM/COBOL (files with such records) and says that with DIALECT"RM" only what reads the program changes; en, zh, ja.
+P9 (design review 1) UBY-010 with MF and the key alone: B PIC 9(2) BINARY has 1 byte there (the table of MF), so LENGTH OF G is 8, not 9; 9 is the rule file with the storage of DIALECT"RM". Each expected length names the table of bytes it rests on.
+P10 (design review 1) The bytes of the group against the digits of the item with its own USAGE: `01 G BINARY (1). 05 N PIC 9(4) BINARY` and `01 G COMP-1. 05 B PIC 9(9) BINARY` are refused today (UDT046) and run then: a row and a sentence of the guide.
+P11 (design review 1) An old file: read with BINARY (4) at the item, written with the new description: a row with both programs; the guide says these steps.
