@@ -90,6 +90,12 @@ Before a design or code is handed over, write `ledger/selfcheck/T####-design.tsv
 
 Fill in "Result" and `commits`, close your time line and add its minutes to `actual_min`, set `state: review` or `blocked`. The final message is the short summary of `.claude/rules/handoffs.md`; details stay in the task file.
 
+## Every deliverable carries its own docs; hand-overs stay short
+
+- A task is not finished until its documentation is written in the same change: the design page and its case-table rows, the guide pages in en, zh and ja with a tested example, the compatibility tables when support changes, and the task file's Result and Affected lines. A change without that is a return, not a result.
+- Keep the task file's log and a short "Where it stands" block (what is committed, what is uncommitted in which file, what is next, what is blocked and why — at most 10 lines) current: it is the hand-over if the session ends.
+- A hand-over to another agent or session is the summary format of `.claude/rules/handoffs.md`: goal, task id, worktree, committed and dirty paths, facts with page IDs, what is ruled out, done when — paths instead of pasted text, no transcript, no logs.
+
 ## Keep each response small (a session once died at the 128000-token output limit)
 
 A single response that runs past the model's output limit ends the session at once, and hours of uncommitted work wait for a hand-over. So:
