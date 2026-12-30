@@ -34,7 +34,7 @@ Cases: [cases/mf-mainframe-dialects.tsv](cases/mf-mainframe-dialects.tsv). For u
 ## Decisions
 
 - `ACCEPT` reads the file of `INDD`: [mf-indd.md](mf-indd.md). `DISPLAY` writes that of `OUTDD`: [mf-outdd.md](mf-outdd.md). Its records of `R` are refused at the statement and not at the directive: a program which only uses `UPON CONSOLE` has no need of them (HRCDRHCDIR4Z).
-- `DISPSIGN` counts only with a dialect of the IBM mainframe and is `"COMPAT"` by default (GUID-D16C5A95). It came with 4.0 (Cumulative Changes from Server Express to Visual COBOL 12.0, p. 63). Before that the sign is separate, as without a dialect (HRLHLHPDF80D).
+- `DISPSIGN` counts only with a dialect of the IBM mainframe and is `"COMPAT"` by default (GUID-D16C5A95). It came with 4.0 (Cumulative Changes from Server Express to Visual COBOL 12.0, p. 63). At 3.0 an included sign of `USAGE DISPLAY` is shown as it is stored (release notes of 3.0, 2879364), before that as a separate one (HRLHLHPDF80D): [mf-display-numbers.md](mf-display-numbers.md).
 - `"ROCKET"` came with 11.0 and gives `micro-focus`, the sign by the data definition: [mf-display-numbers.md](mf-display-numbers.md).
 - `"COMPAT"` is the option `DISPSIGN(COMPAT)` of IBM, so it shares the way of showing stored signs of the IBM dialects.
 - `PRESERVECASE` is the default with `ENTCOBOL` up to 2.3, whatever comes first, as its page tells of a default (HRCDRHCDIRC9).
