@@ -39,6 +39,7 @@ FILES-326, 329, 332 pin it. A group move is an alphanumeric move (LR 6.5 p. 418;
   4. `tools/dev/pool-run.sh any /home/demo/Workspaces/koopa-rs-t1226-justified 'cargo test --locked --no-fail-fast -p cobaltite-cli --test into_moves && cargo test --locked --no-fail-fast -p cobaltite-interp --test micro_focus noioconv && cargo test --locked --no-fail-fast -p cobaltite-semantics --test types'`
   5. `tools/dev/pool-run.sh any /home/demo/Workspaces/koopa-rs-t1226-justified 'tools/dev/precheck.sh 5be86e562'`
 - 2026-12-30 20:54 runtime-engineer: bound words P13 to P15 in 18a825ebf: old value of RETURN INTO of a short record, File::length_read, the design table; the remedies of the guide name their dialects too.
+- 2026-12-30 21:21 runtime-engineer: paused; the unit runs go on in the pool, logs and next step: tasks/T1254-*.md, last log entry.
 
 ## Time
 

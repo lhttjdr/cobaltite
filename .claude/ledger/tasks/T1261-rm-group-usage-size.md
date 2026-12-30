@@ -21,7 +21,7 @@ build.rs:2338; LRM 12 p. 141, HRLHLHDRMF01U909. Slice E of studies/T1256.md.
 ## Time
 - 2026-12-30 19:18 → 2026-12-30 20:00 feasibility-checker (0 min, counted in T1270)
 - 2026-12-30 18:44 → 2026-12-30 19:09 feasibility-checker (0 min, counted in T1256; study check and designs of T1261, T1256, T1253)
-- 2026-12-30 19:26 → (open) semantics engineer (code)
+- 2026-12-30 19:26 → 2026-12-30 21:20 semantics engineer (code; with the start of T1256)
 
 ## Log
 - 2026-12-30 18:54 feasibility-checker: study passed with corrections (studies/T1256.md section 11); points written; design begun in koopa-rs-t1256-usage
@@ -36,6 +36,11 @@ build.rs:2338; LRM 12 p. 141, HRLHLHDRMF01U909. Slice E of studies/T1256.md.
 - 2026-12-30 20:54 submitted for the review of the code: `git show refs/wip/t1261` (base f926dbb54), a commit outside of refs/heads, as the hashes of the options are missing in it. cobaltite-semantics and cobaltite-cli compile with their tests, no warning
 - 2026-12-30 20:54 why each of the 9 rows of the dump differs: 4 `(none) rules.storage.group_binary_bytes` (mf, ibm, gc, iso): a new field of the rules; 3 `(none) rules.known.storage.binary.group-bytes.*`: MF.toml gives it with its evidence; `DIALECT"RM"` and `"rm"`: its list sets it to items-without-usage. DIALECT"MF", "ACU" and all other options do not differ, as `without-dialect` gives what MF.toml has. The writing runs now locally, with the column `after`; what differs there has to have DIALECT"RM" in its course
 - 2026-12-30 20:54 open point of the design: a user's rule file which sets group-bytes to 'unknown' over MF: an item with a USAGE keeps its own bytes, without a word, as in a rule set without the key
+
+- 2026-12-30 21:20 PAUSED. Tree: ~/.cobaltite/scratch-moved/T1261/koopa-rs-t1261-check (W, detached at refs/wip/t1261 43211d4d6), with P13, P14 and P16 and the new hashes.tsv UNCOMMITTED on it; cargo check of cli, semantics and rules there: no warning (logs/pool1.log beside W)
+- 2026-12-30 21:20 P16 found: with extends = ["MF-run", "RM"] no 9/018 comes but one record more; guide (en, zh, ja), rows and test corrected. New rows UBY-037, UBY-038 (P13). NOT submitted again yet; T1261-code.tsv has no lines for P13 to P16 yet
+- 2026-12-30 21:20 P15: 7 new rows, 2 changed alone (DIALECT"RM", "rm"), 26 changed `after`, all of them options with a DIALECT (logs/hashes-check.txt). That each course has DIALECT"RM" is not shown yet: the pool run logs/both.log compares the texts of base and now (behind ==CMP==); it goes on by itself
+- 2026-12-30 21:20 Next: read both.log, delete W/t1261-both.sh, proof lines, new ref refs/wip/t1261-2 of W, `gate.py submit T1261 code`. The scratch folder of the older log lines in /tmp is gone; use ~/.cobaltite/scratch-moved/T1261
 
 ## Pool run (after midnight, UTC+9)
 

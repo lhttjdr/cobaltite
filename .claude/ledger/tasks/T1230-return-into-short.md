@@ -32,6 +32,7 @@ Defect row FILES-1113. IBM LR p. 444 calls the bytes undefined. run, compiled, J
   - `tools/dev/pool-run.sh any /home/demo/Workspaces/koopa-rs-t1226-justified 'tools/dev/precheck.sh 9d0e0e75b'`
 - 2026-12-30 20:14 runtime-engineer: committed 82f399c39 and submitted. Check of cobaltite-cli without warnings, docs 11 of 11, precheck commit and text ok. Open: the pool run (progress 75: all but the unit test).
 - 2026-12-30 20:54 runtime-engineer: after the return: 18a825ebf: remedies and values by dialect, a packed item stops where it is used, the key in all records, with their runs in the guide test. Submitted again. Time in the line of T1254.
+- 2026-12-30 21:21 runtime-engineer: paused; the unit runs go on in the pool, logs and next step: tasks/T1254-*.md, last log entry.
 
 ## Time
 
