@@ -539,4 +539,5 @@ str, operand is there	target: part with a variable start; group; national	MF, IB
 str-send	characters not known, item there: TRIM (B) with POINTER 0; B DELIMITED BY "," behind an overflow	MF	goes on	B is used, but what is in it is not known	DEFECT Java stops	not yet, told in the guide	CALLS-1730 b
 str-target, POINTER 0, sender there	target is a parameter which was not given; the same GLOBAL from a contained program	MF, IBM, GC	L is used, but the program was called without it	main: the same; first form of this change: went on	wrong result, corrected (P16)	as run	CALLS-1727 n, o
 str-target, POINTER 0, sender a parameter too	target is a parameter which was not given	MF, IBM, GC	T is used, but the program was called without it	the same	both stop	as today	first_without_parameters.rs::string_gets_to_a_parameter_only_without_an_overflow_hrlhlhpdf620s001
-str, two functions	both cannot be evaluated	MF, IBM	the subscript of the delimiter	main: that of the item	both stop, words differ	as run	CALLS-1727 p
+str, two functions	both cannot be evaluated, once	MF, IBM	the subscript of the delimiter	main: that of the item	both stop, words differ	as run	CALLS-1727 p
+str, two functions	both cannot be evaluated, in turn	GC	the subscript of the item	the item	both stop	as today	CALLS-1727 p

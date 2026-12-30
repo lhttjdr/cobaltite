@@ -1,0 +1,75 @@
+pool-run: took i-027d94ad73c766d36 (2 other runs there)
+pool-run: t1188-java starts from the build of c0ba18f03
+commit   ok        1 s
+text     ok        0 s
+check    ok       10 s
+clippy   ok       23 s
+rules    ok       13 s
+tests    FAILED  317 s
+              try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                               ^
+  error: warnings found and -Werror specified
+  thread 'loops_which_stay_as_they_are' (276815) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+  the Java runtime in /home/ubuntu/t/tmp/java-runtime-276803:
+  Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+              try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                               ^
+  error: warnings found and -Werror specified
+  thread 'looks_at_a_turn_of_several_operations' (276808) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+  the Java runtime in /home/ubuntu/t/tmp/java-runtime-276803:
+  Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+              try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                               ^
+  error: warnings found and -Werror specified
+  thread 'looks_in_loops' (276813) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+  the Java runtime in /home/ubuntu/t/tmp/java-runtime-276803:
+  Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+              try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                               ^
+  error: warnings found and -Werror specified
+  thread 'looks_in_loops_with_exec_sql' (276814) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+  the Java runtime in /home/ubuntu/t/tmp/java-runtime-276803:
+  Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+              try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                               ^
+  error: warnings found and -Werror specified
+  thread 'string_waits_for_what_can_end_the_run_hrlhlhpdfc07' (276821) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+  the Java runtime in /home/ubuntu/t/tmp/java-runtime-276803:
+  Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+              try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                               ^
+  error: warnings found and -Werror specified
+  thread 'operands_which_are_found_once_have_no_turn_hrlhlhpdf90c_hrlhlhpdfc0b_hrlhlhpdfc07' (276818) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+  the Java runtime in /home/ubuntu/t/tmp/java-runtime-276803:
+  Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+              try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                               ^
+  error: warnings found and -Werror specified
+  thread 'a_status_which_is_compared_with_zero' (276806) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+  the Java runtime in /home/ubuntu/t/tmp/java-runtime-276803:
+  Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+              try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                               ^
+  error: warnings found and -Werror specified
+  thread 'looks_at_a_turn' (276807) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+  the Java runtime in /home/ubuntu/t/tmp/java-runtime-276803:
+  Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+              try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                               ^
+  error: warnings found and -Werror specified
+  thread 'places_which_are_not_come_to' (276819) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+  the Java runtime in /home/ubuntu/t/tmp/java-runtime-276803:
+  Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+              try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                               ^
+  error: warnings found and -Werror specified
+  test result: FAILED. 0 passed; 19 failed; 0 ignored; 0 measured; 0 filtered out; finished in 44.40s
+  error: test failed, to rerun pass `-p cobaltite-java --test looks`
+  error: 2 targets failed:
+
+precheck of 15f83f3dc against 4bc073078: FAILED: tests (364 s)
+  commit ok, text ok, check ok, clippy ok, rules ok, tests FAILED
+  cargo test -p cobaltite-rules --test dialect_questions --test docs_contents --test manual_pages --test unspecified --test old_names --test design_cases --test every_form: 46 passed, 0 failed, 0 ignored (7 binaries)
+  cargo test -p cobaltite-cli --test call_cases --test string_subscripts --test three_ways: 58 passed, 5 failed, 1 ignored (3 binaries)
+  cargo test -p cobaltite-java --lib --test looks: 9 passed, 20 failed, 0 ignored (2 binaries)
+pool-run: sccache: Compile requests 271 Cache hits 61 Cache misses 3 Non-cacheable calls 206 

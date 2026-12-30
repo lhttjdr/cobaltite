@@ -2,7 +2,7 @@
 id: T1142
 title: MF user functions, slice 2: order of evaluation and points looked at in the run
 short: MF 自定义函数：求值顺序
-state: blocked
+state: review
 priority: high
 size: S
 estimate_h: 2
@@ -11,7 +11,8 @@ worktree: ../koopa-rs-t1142-functions
 branch: t1142-functions
 depends: [T0966]
 claims: []
-progress: 85
+progress: 95
+actual_min: 108
 batch: 302
 ---
 
@@ -32,6 +33,7 @@ Slice 2 (41 rows) of design/mf-user-functions.md, whose design passes with T0966
 - 2026-12-30 17:10 runtime-engineer: review 1 of the code answered (selfcheck/T1142-code.tsv, P20 and cause): registers are given away in every way of items (`registers_given`, given.rs), COMMAREA too; MUF-366 to 368, MLB-080, guide and other-results. CALL ... RETURNING RETURN-CODE is not closed: with RTNCODE-SIZE"2" main takes PIC S9(4) COMP, so it is covered (MUF-368). tomorrow.sh renewed.
 - 2026-12-30 17:18 runtime-engineer: review 2 of the code: indexes of tables are given away too (`others_given`, by program and number), all kinds of names without an item listed there; MUF-369.
 - 2026-12-30 17:56 runtime-engineer: joined into batch302-try2 ("Merge side-t1143 (trial)"); NUM-725 is NUM-731 now, in both worktrees too. Commands for the joined tree: ~/.cobaltite/scratch-moved/T1143/joined-tests.sh, all by tests-for.py: joined-commands.txt there.
+- 2026-12-30 23:21 runtime-engineer: took over after the pause. The reds of batch 302 trial 6fa19ec44 fixed in ../koopa-rs-t1143-forms and committed on t1142-functions as 5fedc2370: user_function_cases all four tests green (expected outputs; COMP-1 bytes; IBMCOMP for SYNC; NCHAR"2" own rules; class of the class library for INVOKE); arithmetic NUM-724/727 java refused and rows java no, guide note; run end-of-run RETURN-CODE position as compiled (STOP RUN), three_ways selected 283 programs green, five differences.tsv lines removed.
 
 ## Time
 
@@ -42,7 +44,15 @@ Slice 2 (41 rows) of design/mf-user-functions.md, whose design passes with T0966
 - 2026-12-30 17:00 → 17:15 runtime-engineer (answers to review 1 of the code, both tasks)
 - 2026-12-30 17:16 → 17:19 runtime-engineer (answers to review 2 of the code, both tasks; local checks until 17:50)
 
+- 2026-12-30 21:43 → 23:31 runtime-engineer (108 min)
+
 ## Result
+
+- Commit: 5fedc2370 on t1142-functions, parent 049761606. Content is the joined T1142 (slice 1b) and T1143 (slices 1c and 1d) work plus the fixes after the batch 302 trial (6fa19ec44): the trial commit f6ea0f3bb has the same content without the fixes and the NUM-731 rename. Worktrees ../koopa-rs-t1142-functions (branch) and ../koopa-rs-t1143-forms (detached at 5fedc2370) are clean.
+- Tests run on the pool (i-0092a60435f5f4496 and i-027d94ad73c766d36): user_function_cases groups_as_results, groups_in_statements, numbers_not_taken, registers_beside_a_function green; arithmetic_cases NUM-724, NUM-727, the_table_has_the_cases, the_guide_on_numbers_hrlhlhpdfa02 green; COBALTITE_THREE_WAYS selection of 5 tests (283 programs) green; results_of_run 50703 programs, 42 changed and all told in the commit (Changed-results). Precheck of 5fedc2370 against 049761606: ok (542 s), commit, text, check, clippy, rules, results, tests green; changed tests 84 passed, 1 ignored; rules 45 passed; results 42 changed told.
+- Docs: docs/using/functions.md and numbers.md (en, zh, ja), design/mf-user-functions.md, design/cases/mf-user-functions.tsv, design/cases/move-arithmetic.tsv, apps/cobaltite-cli/tests/three_ways/differences.tsv (five lines gone, the run position now matches compiled).
+- Changes after the trial: tests corrected where the trial's expectation was wrong (the space of PIC X(5), padding of a shorter move to PIC X(4), COMP-1 compared by bytes as arithmetic with it is UAR001, IBMCOMP for SYNCHRONIZED, NCHAR"2" is not DBCS but has its own length and MOVE rules, INVOKE of a class of the class library so compiled programs emit it); Java refuses NUM-724 and NUM-727 by design (case rows java refused, table java no, guide notes); run gives the end-of-run RETURN-CODE refusal the STOP RUN position as compiled does.
+- Open: none for T1142. The extra batch red for compiled_programs_do_what_run_does (undefined-call-dli-ibm, undefined-call-passed-on-dli-ibm) is from T1141's f9e78bfc1 (asks_for_dli in is_routine), not this work; T1141's b0102110b on batch302-dli-answers-fix corrects its .shows, rows and guides, as the coordinator confirmed.
 
 ## Notes for others
 

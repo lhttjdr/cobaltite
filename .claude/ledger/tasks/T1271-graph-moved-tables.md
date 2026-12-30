@@ -2,7 +2,7 @@
 id: T1271
 title: "Data flow: tables which a count moves: before and after each single change of the count"
 short: "数据流图：表里项目位移后读写配对"
-state: review
+state: running
 priority: high
 branch: t1187-graph
 batch: 304
@@ -11,8 +11,8 @@ estimate_h: 3
 depends: [T1187]
 claims: []
 actual_min: 28
-progress: 65
-updated: 2026-12-30 21:19
+progress: 80
+updated: 2026-12-30 23:25
 ---
 
 ## Brief
@@ -23,6 +23,7 @@ Slice 3 of T1187, cut out: its rule keeps one before and one after set per count
 
 - 2026-12-30 19:27 → 2026-12-30 19:58 design (after T1268; about 12 minutes of it waiting for a place of local-run)
 - 2026-12-30 20:31 → 2026-12-30 20:59 semantics-engineer (code, 28 min)
+- 2026-12-30 22:45 → (open) internal-designer and semantics-engineer (T1187 design and code, T1271 code round 2)
 
 ## Log
 
@@ -47,3 +48,5 @@ W=/home/demo/Workspaces/koopa-rs-t1187-graph; R="/home/demo/Workspaces/koopa-rs/
 4. The controls of selfcheck/T1271-code.tsv in one build with MUT.
 5. `$R tools/dev/precheck.sh 5c24400ea`, with everything committed; one run for T1187 and T1271.
 - 2026-12-30 21:19 semantics-engineer: paused; P18 to P20 are corrected in the tree, not submitted again. State of both tasks: end of tasks/T1187-graph-more-reads.md.
+
+- 2026-12-30 23:25 semantics-engineer: T1271 code round 2: P18 (covers, Moved::counted), P19 (changing_counts is_other), P20 and B3 guide in en/zh/ja, B2 (!calls.is_empty() gone), B1 relations as bits and cost test 3,000 fields; graph_cases rows of T1271 green in the pool (items_which_a_count_moves, what_changes_the_count, order_in_a_statement, shared_items_which_a_count; only rows_and_lines_agree red on the base DFL-970, 971); flow_trace green (giving-rm fixed in T1187's area_name); MUT build controls: MUT=1 DFL-1068 and DFL-1041, MUT=2 DFL-1071, MUT=3 order rows, MUT=4 DFL-1068, MUT=5 DFL-1059, 1060, MUT=6 DFL-1003, 1062; selfcheck/T1271-logs/controls-mut.log.

@@ -2,7 +2,7 @@
 id: T1188
 title: "Java: STRING and UNSTRING use an operand when the statement comes to it"
 short: "Java：STRING/UNSTRING 过早取用操作数而误停"
-state: running
+state: review
 priority: high
 size: M
 estimate_h: 4.5
@@ -16,8 +16,8 @@ batch: 304
 branch: t1188-java
 worktree: koopa-rs-t1188-java
 progress: 85
-updated: 2026-12-30 23:11
-actual_min: 99
+updated: 2026-12-30 23:25
+actual_min: 136
 commits: [cb7d294b5, 798837589, 15f83f3dc]
 ---
 
@@ -31,7 +31,7 @@ studies/found-2026-12-30.md section 2, No. 2, with the assumption of G4 (section
 - 2026-12-30 18:40 → 2026-12-30 19:26 feasibility-checker (from the first trial; check and design of T1257, T1258, T1227, T1188 in one session)
 - 2026-12-30 19:30 → 2026-12-30 20:55 java-engineer (85 min, about 45 of them waiting for a place of local-run.sh)
 - 2026-12-30 21:05 → 2026-12-30 21:19 java-engineer (14 min) (return of the code, round 1)
-- 2026-12-30 22:48 → (open) java-engineer (return 1, round 2)
+- 2026-12-30 22:48 → 2026-12-30 23:25 java-engineer (37 min, return 1 round 2)
 
 ## Log
 
@@ -54,6 +54,8 @@ studies/found-2026-12-30.md section 2, No. 2, with the assumption of G4 (section
 - 2026-12-30 22:57 java-engineer: run2 to run4 green (call_cases 3 tests, file_cases 8/1442, string_subscripts 16, strings_cases 5, strings_dialects 17). run5 red in the base's T1125 trial work only: 3 stale differences.tsv lines of looks.rs::the_guide (main-style GUIDE programs retired when 3020ed8b0 rewrote the_guide), and looks.rs::unknown_bytes_change_nothing_else #6fcee379 MF / #4a5a5f19 GC, both compiled and Java, which is its ADD 1 TO K E(5 / J) ON SIZE ERROR program run without description by three_ways; the 112 string_turn_cases and our looks tests in the selection had no finding. run6 red in the base's T1143 trial work: arithmetic_cases the_guide_on_numbers m.cbl refuses ADD CORRESPONDING ... ON SIZE ERROR in Java (program has no STRING or UNSTRING). Later run5 on the selection showed the same 7 findings.
 - 2026-12-30 23:04 java-engineer: run1 with T1221's lock fix in Cobol.java applied to the worktree only (reverted after): 7 of 9 test binaries green (first_without_parameters 21, filled_binaries 17, programs 40, micro_focus 166, gnucobol 26, pointers 45, refused_when_run 20); looks 16 passed 3 failed and files_and_calls 44 passed 1 failed, all four in base T1125 trial tests (operands_which_are_found_once LOOK9, the_guide LOOK3 CALL NOSUCH ON EXCEPTION, unknown_bytes LOOK0 ADD E(5/J), EXTERNAL file with ADVANCING in files_and_calls); our string_does_not_come_to_a_subscript_while_bytes_are_not_known and string_waits_for_what_can_end_the_run pass. javac -encoding UTF-8 -Xlint:all -Werror of the runtime copy with the lock fix: exit 0.
 - 2026-12-30 23:09 java-engineer: B2 order made conditional on run.string-subscripts (once: delimiter first; in turn: item first, as interp strings.rs first and body); case calls-1727-p-gc added (run measured: a subscript of E is 0), row CALLS-1727 p extended, design sentence qualified. call_cases string_turn_cases and three_ways of string_turn_cases.txt: 112 of 112 programs compiled and in Java, 0 differ. Committed 15f83f3dc. Precheck against 4bc073078 started.
+- 2026-12-30 23:25 java-engineer: matrix row for two functions in turn added (CALLS-1727 p GC); code round 2 submitted at the gate; proof whole.
+- 2026-12-30 23:16 java-engineer: precheck 15f83f3dc against 4bc073078: commit, text, check, clippy, rules ok; tests FAILED (364 s), every failure outside T1188: cobaltite-java --lib names::tests::the_runtime_uses_these_of_java_lang (Runtime in the runtime, base) and looks 19 tests fail on base Cobol.java:307 javac -Werror before running; cobaltite-cli call_cases contained_cases (CALLS-1537 base), own_part_cases (OWP-036 base), three_ways selection::programs_of_the_case_tables and no_other_program_of_the_tests_has_text_before_it (debugging_lines base) and three_ways sample (3 stale T1125 the_guide hashes). Our string_turn_cases, shared_storage_cases, table_and_cases, call_cases and string_subscripts (16/16) passed; results_of_run and marks_change_nothing passed. Logs: selfcheck/T1188-logs/precheck-base-reds.log, cli-tests-base-reds.log, java-lib-base-red.log, run1-base-reds.log.
 
 ## For the reviewer: where the code does more than the design, or stops short of it
 
@@ -88,7 +90,8 @@ Counts expected: string_turn_cases 101 programs in three ways, CHK 8, no `kipped
 
 ## Result
 
-- Code: `can_fail`, `place_can_fail`, `takes_any_characters` in missing.rs; five users in strings.rs, and the target of STRING.
-- Tests: `string_turn_cases` (101 programs, CALLS-1221, 1222, 1720 to 1732 without 1730), two tests in looks.rs (1730; ten operands which never wait and ten which do), a new example in the guide test of string_subscripts.rs; 16 rows of SHS and CHK are `ok`.
-- NOT run: anything in Java with this change. No program was translated with it; the commands are above.
-- Open: point 4 of "For the reviewer". Outside of the task, a wrong result of Java on main: FUNCTION REVERSE of a national item reverses the bytes, not the characters (functions.rs, `TextFunction::Reverse`; nrev.cbl in selfcheck/T1188-logs/found-while-coding.log).
+- Code: `can_fail`, `place_can_fail`, `takes_any_characters` in missing.rs; the five users in strings.rs; the target of STRING asks place_can_fail; with `once` the delimiter before its item, in turn the item first.
+- Tests: `string_turn_cases.txt` 112 programs, in run, compiled and Java: 0 differ; `looks.rs` (1730; 10 operands which never wait and 10 which do), two new cases in the guide test of string_subscripts.rs; rows CALLS-1727 n o p, CALLS-1730 b. Pool: call_cases string_turn_cases 1/1; three_ways of string_turn_cases 112/112 in three ways; file_cases 8/8 CHK; string_subscripts 16/16, strings_cases 5/5, strings_dialects 17/17.
+- Pool reds outside this task: run1 is red on the base (Cobol.java:307 javac -Werror; with T1221's lock fix temporarily applied and reverted, 7 of 9 binaries passed and looks 16/19, files_and_calls 44/45; the 3 looks and 1 files_and_calls failures and the lib names test are base T1125/other trial reds). run5 red from base T1125 (3 stale `differences.tsv` lines of `looks.rs::the_guide` retired by 3020ed8b0, and `looks.rs::unknown_bytes_change_nothing_else` #6fcee379 MF / #4a5a5f19 GC, the `ADD 1 TO K E(5 / J)` program of its new test, both compiled and Java). run6 red from base T1143 (arithmetic_cases the_guide_on_numbers refuses ADD CORRESPONDING ... ON SIZE ERROR in Java).
+- Precheck 15f83f3dc against 4bc073078: commit, text, check, clippy, rules ok; tests FAILED only by the base reds above. Logs: selfcheck/T1188-logs/tests.log, precheck-base-reds.log, run1-base-reds.log, cli-tests-base-reds.log, java-lib-base-red.log.
+- Open: point 4 of "For the reviewer" (B1 not yet: characters not known in an item which is present) is told in the guide and CALLS-1730 b; its cure is a design change. Outside the task, a wrong result of Java on main: FUNCTION REVERSE of a national item reverses the bytes, not the characters (functions.rs, `TextFunction::Reverse`; nrev.cbl in selfcheck/T1188-logs/found-while-coding.log).

@@ -10,8 +10,8 @@ depends: [T1149, T1223]
 branch: t1236-names
 claims: []
 batch: 304
-progress: 65
-updated: 2026-12-30 22:49
+progress: 90
+updated: 2026-12-30 23:26
 ---
 
 ## Brief
@@ -42,6 +42,9 @@ Slices 3 and 4 of studies/T1149.md; the note at the end of tasks T1149.
 - 2026-12-30 21:00 semantics-engineer: return of round 1 (P19 to P24) corrected: refs/review/T1236-round2 on refs/review/T1236-slice1. The overflow was in two places, the second one crashes `run` of main (sqlca.rs:189). T1223 is set aside as refs/review/T1223-wip.
 
 - 2026-12-30 22:49 semantics-engineer: resumed after the pause; machine i-0092a60435f5f4496 is up. First: reproduce the reds (check text vs check --json, graph and export of a call by item) with the binary in the pool.
+- 2026-12-30 23:10 semantics-engineer: cause of the reds found: (1) names_in_items graph() and index test wrote `sources = ["p.cbl"]`, and the project walks sources as folders -> empty project; corrected to `"."`. (2) the guide example MOVE "S" TO OTHER (1:1) changes nothing in the start SUBA, so by design a part which changes nothing goes and OTHER is known SUBA/SUBB, no remark; the example now uses the overlapping parts MOVE "X" TO OTHER (1:1). MOVE "SUBB" TO OTHER (1:4) (the message stays: OTHER is given values in parts; it can name SUBA), en/zh/ja. (3) GRF-111 case-item already corrected in the unit tests to MAIN>SUBP (as run). (4) graph_cases rows_and_lines_agree (DFL-970, 971), lint own_part_checks and parameters_which_are_items_of_another_program, name_letters qualified_argument_with_case are red on HEAD 28234d40b too (run in the pool, pool/6-base.log), not from T1236.
+- 2026-12-30 23:16 semantics-engineer: unit tests green in the pool (pool/5.log): semantics calls 43, given_away 31, graph 44, names_in_items 3 (CALLS-1621 with the two largest numbers included, B3), lint 22 (+2 base red skipped), name_letters 19 (+1 base red skipped), graph_cases 58 (+1 base red skipped), library_routines 20, check_for 38, project 14, guide_program_names 10, graph old_base_format_is_refused 1. Docs tests green locally (design_cases, docs_contents, manual_pages).
+- 2026-12-30 23:17 semantics-engineer: committed 43329fd9d on t1236-names (round 2, B1 rows CALLS-1764/1765, B2 VALUE texts worked out once, the test and guide corrections). Precheck with default base main compares against 944 files of the trial base (pool/7-precheck.log: 331 results, clippy of cobaltite-core, UDT078 line): not ours. Started `tools/dev/precheck.sh 5c24400ea` (the trial commit the branch was cut from), pool/8-precheck.log.
 
 ### Paused 2026-12-30 21:20 (the user's wish), semantics-engineer
 

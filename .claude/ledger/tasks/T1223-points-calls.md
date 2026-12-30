@@ -12,7 +12,7 @@ branch: t1223-files
 claims: []
 batch: 304
 progress: 60
-updated: 2026-12-30 21:20
+updated: 2026-12-30 23:26
 ---
 
 ## Brief
@@ -24,6 +24,7 @@ studies/points-web/calls-source.md. UCA082 before T1150: with CASE the default o
 - 2026-12-30 18:12 → 2026-12-30 18:32 task-investigator (20 min, both studies T1223 and T1236 together)
 - 2026-12-30 20:44 → 2026-12-30 20:49 semantics-engineer (code of 2a, begun)
 - 2026-12-30 21:03 → 2026-12-30 21:20 semantics-engineer (code of 2a and 2b)
+- 2026-12-30 23:24 → (open) semantics-engineer
 
 ## Log
 
@@ -43,6 +44,8 @@ studies/points-web/calls-source.md. UCA082 before T1150: with CASE the default o
 - The last check (pool/2.log in ~/.cobaltite/scratch-moved/T1223) compiled all but two types in file_names.rs, corrected since. No test has run, so the states `ok` in the rows are not proved yet.
 - Pool run under way: ~/.cobaltite/scratch-moved/T1223/pool/3.log: check of cobaltite-cli, hashes.tsv and Unspecified.java written anew (base64 of gzip behind `#### hashes` and `#### unspecified`: take both into the worktree), then file_name_cases.
 - Next: read 3.log, take the two files, correct, then file_names, guide_program_names, semantics calls, rules, unspecified. CALLS-1658 has no test; the "active" part of 1586 is in the row and Known limits without a test.
+
+- 2026-12-30 23:24 semantics-engineer: resumed. t1223-files reset onto T1236's commit 43329fd9d and the WIP applied (one conflict in design/cases/calls.tsv resolved: T1223 rows 1659-1662 + T1236 rows 1764-1765). Taken from 3.log: hashes.tsv and Unspecified.java. Fixed for the 7 red cases: Java `called_by_literal` no longer counts a file-name CALL to the program which starts the run (UCA083 at run time; CALLS-1581); lambda parameters of `files_called_back` get fresh names (duplicate `found`, CALLS-1586); file_names.rs graph() writes `sources = ["."]` (a file in sources is walked as a folder); cases 1594 (literal, item) and 1583 are `java no` with `--- not yet` (MAPNAME is native COBOL only in Java; a shorter argument than the parameter is refused in Java, as lkp-191) and their calls.tsv java column `no`; case 1662 is dropped and row CALLS-1662 back to `no-test` with Known limits: all ways refuse Q in a phrase which is never done, as the lowering does not leave out such a phrase. First pool run of T1223 started: ~/.cobaltite/scratch-moved/T1223/pool/4.log. Local `cargo check` of cobaltite-cli and java runtime: clean, 38 s.
 
 ## Design (2026-12-30; worktree koopa-rs-t1236-names)
 
