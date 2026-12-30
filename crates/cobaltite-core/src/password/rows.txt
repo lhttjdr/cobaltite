@@ -8,7 +8,7 @@
 # procedure NAME place...  an argument of EXEC NAME ..., CALL NAME(...)
 #
 # place: the number of the argument, `.n` its n-th part between semicolons. `c` before it: a connection string with the password in
-# it, `u`: a URL. `@NAME` behind it: the name of the parameter, where no `parameter` row has it. Without a place, or with only a number, the value is the password.
+# it, `u`: a URL, `s`: the text of a statement. `@NAME` behind it: the name of the parameter, where no `parameter` row has it. Without a place, or with only a number, the value is the password.
 #
 # Transact-SQL reference, statements: CREATE and ALTER of LOGIN, USER, APPLICATION ROLE, MASTER KEY, CERTIFICATE, ASYMMETRIC KEY and
 # SYMMETRIC KEY; OPEN MASTER KEY and SYMMETRIC KEY; BACKUP and RESTORE of keys and certificates; ADD SIGNATURE; BACKUP and RESTORE
@@ -49,7 +49,8 @@ function DECRYPTBYKEYAUTOASYMKEY 2
 function DECRYPTBYKEYAUTOCERT 2
 function SIGNBYASYMKEY 3
 function SIGNBYCERT 3
-function OPENROWSET c2 2.3
+function OPENROWSET c2 2.3 s3
+function OPENQUERY s2
 function OPENDATASOURCE c2
 # Db2: ENCRYPT_TDES and DECRYPT_BIT, _CHAR, _DB (z/OS 12, pp. 488, 479); ENCRYPT, DECRYPT_BIN and _CHAR (11.5, pp. 373, 367)
 function ENCRYPT 2

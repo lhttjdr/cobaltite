@@ -5,7 +5,7 @@
 //! what stands between them are put together to the text which the database gets, and that one is read, so that a password which
 //! begins in one literal and ends in another is found; each of its characters keeps the place it has in the statement.
 
-use super::{can_hold_statements, host_at, in_part, quoted_at, Kind, Part, HIDDEN_PART};
+use super::{host_at, in_part, quoted_at, Kind, Part, HIDDEN_PART};
 use std::ops::Range;
 use std::sync::OnceLock;
 
@@ -35,6 +35,7 @@ fn shape(word: &'static str) -> (Part, &'static str) {
     match word.as_bytes().first() {
         Some(b'c') => (Part::Other, &word[1..]),
         Some(b'u') => (Part::Url, &word[1..]),
+        Some(b's') => (Part::Statement, &word[1..]),
         _ => (Part::Password, word),
     }
 }
@@ -104,6 +105,21 @@ fn is_word(c: char) -> bool {
     c.is_alphanumeric() || matches!(c, '_' | '@' | '#' | '$' | HIDDEN_PART)
 }
 
+/// The end of the comment which `text` begins with. In SQL Server and Db2 one can have another in it, in Oracle not: where they do not
+/// close evenly, the first end counts.
+fn comment_end(text: &str) -> usize {
+    let mut depth = 0;
+    let mut at = 0;
+    while let Some(i) = text[at..].find("/*").into_iter().chain(text[at..].find("*/")).min() {
+        depth += if text[at + i..].starts_with("/*") { 1 } else { -1 };
+        at += i + 2;
+        if depth == 0 {
+            return at;
+        }
+    }
+    text.find("*/").map_or(text.len(), |i| i + 2)
+}
+
 fn pieces(text: &str) -> Vec<Piece> {
     let mut found: Vec<Piece> = Vec::new();
     let mut at = 0;
@@ -116,7 +132,7 @@ fn pieces(text: &str) -> Vec<Piece> {
                 continue;
             }
             '/' if rest.starts_with("/*") => {
-                at += rest.find("*/").map_or(rest.len(), |i| i + 2);
+                at += comment_end(rest);
                 continue;
             }
             '-' if rest.starts_with("--") => {
@@ -125,12 +141,11 @@ fn pieces(text: &str) -> Vec<Piece> {
             }
             '\'' | '"' | '[' => {
                 // N'...' and the like: the prefix is no word of its own.
-                let is_prefix = |p: &Piece| p.kind == PieceKind::Word && p.range.end == at && super::is_prefix(&text[p.range.clone()]);
-                if c != '[' && found.last().is_some_and(is_prefix) {
+                let q = quoted_at(text, at, c);
+                while q.start < at && found.last().is_some_and(|p| p.range.start >= q.start) {
                     found.pop();
                 }
-                let (end, next) = quoted_at(text, at, c);
-                (at + 1..end, PieceKind::Quoted, next)
+                (q.content, PieceKind::Quoted, q.next)
             }
             ':' if rest.starts_with(":=") => mark(':', 2),
             ':' => {
@@ -163,8 +178,8 @@ struct Place {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Source {
-    /// A literal, each of which has a number, or the statement itself.
-    Text(usize),
+    /// A literal, or the statement itself.
+    Text,
     /// All of a host variable.
     Host,
     /// Something else which stands between literals, as a variable of Transact-SQL: it is no password.
@@ -184,9 +199,30 @@ struct Call {
     is_named: bool,
 }
 
-pub(super) struct Reader {
+#[derive(Default)]
+struct Reader<'a> {
+    /// The statement.
+    whole: &'a str,
     out: Vec<(Range<usize>, Part, Kind)>,
-    literals: usize,
+    /// The variables of Transact-SQL, `@P`, which are used where a password is, or a text with one, as a connection string.
+    variables: Vec<(String, Part)>,
+    /// Where the literals of the statement begin which can have a statement in them.
+    opened: Vec<usize>,
+    /// Whether each host variable which can hold a statement is told.
+    holders: bool,
+}
+
+/// What a word at the place `i` begins: a query or a change of rows, in which NAME = value is a column of the program and a literal
+/// is a value; or another statement, `Some(false)`. Transact-SQL needs nothing between two statements.
+fn begins(upper: &dyn Fn(usize) -> String, i: usize) -> Option<bool> {
+    let next = || upper(i + 1);
+    match upper(i).as_str() {
+        "SELECT" | "INSERT" | "UPDATE" | "DELETE" | "MERGE" | "VALUES" | "FETCH" => Some(true),
+        "CREATE" | "ALTER" | "BACKUP" | "RESTORE" | "EXEC" | "EXECUTE" | "EXECSP" | "CALL" | "PREPARE" | "DECLARE" => Some(false),
+        "COPY" if next() == "INTO" => Some(false),
+        "SET" if next() == "ENCRYPTION" => Some(false),
+        _ => None,
+    }
 }
 
 /// The words which can be before the name of a procedure which is executed.
@@ -194,15 +230,29 @@ const EXECUTES: [&str; 5] = ["EXEC", "EXECUTE", "EXECSP", "CALL", "SQL"];
 /// The words which can be in the place of a value and are none.
 const NO_VALUES: [&str; 7] = ["NULL", "DEFAULT", "OUTPUT", "OUT", "IN", "INOUT", "WITH"];
 
-/// The passwords of a statement by the list, in the order of their places.
-pub(super) fn of(text: &str) -> Vec<(Range<usize>, Part, Kind)> {
-    if !may_have(text) {
-        return Vec::new();
+fn read(text: &str, holders: bool) -> Reader<'_> {
+    let places: Vec<Place> = (0..text.len()).map(|i| Place { at: i..i + 1, of: Source::Text }).collect();
+    let mut variables = Vec::new();
+    loop {
+        let known = variables.len();
+        let mut r = Reader { whole: text, variables, holders, ..Default::default() };
+        r.read(text, &places, true);
+        // What a variable gets is before its use, and can be another variable.
+        if r.variables.len() == known {
+            return r;
+        }
+        variables = r.variables;
     }
-    let mut r = Reader { out: Vec::new(), literals: 0 };
-    let places: Vec<Place> = (0..text.len()).map(|i| Place { at: i..i + 1, of: Source::Text(0) }).collect();
-    r.read(text, &places, true);
-    r.out
+}
+
+/// The passwords of a statement by the list. `holders`: also each host variable which can hold a statement.
+pub(super) fn of(text: &str, holders: bool) -> Vec<(Range<usize>, Part, Kind)> {
+    if holders || may_have(text) { read(text, holders).out } else { Vec::new() }
+}
+
+/// Where the literals of a statement begin which can have a statement in them.
+pub(super) fn opened(text: &str) -> Vec<usize> {
+    read(text, false).opened
 }
 
 /// The places of the parameter markers `?` of a statement.
@@ -210,7 +260,7 @@ pub(super) fn markers(text: &str) -> Vec<Range<usize>> {
     pieces(text).into_iter().filter(|p| p.kind == PieceKind::Mark('?')).map(|p| p.range).collect()
 }
 
-impl Reader {
+impl Reader<'_> {
     /// Reads `text`, whose byte `i` is at `places[i]` of the statement. `is_outer`: it is the statement, not one in its literals.
     fn read(&mut self, text: &str, places: &[Place], is_outer: bool) {
         let all = pieces(text);
@@ -218,9 +268,9 @@ impl Reader {
         let is_mark = |i: usize, c: char| all.get(i).is_some_and(|p| p.kind == PieceKind::Mark(c));
         let is_value = |i: usize| all.get(i).is_some_and(|p| p.kind == PieceKind::Quoted || p.kind == PieceKind::Host && is_outer);
         let r = rows();
-        // In a query or a change of rows, NAME = value is a value of a column. What the grammar skipped can begin with WITH.
-        let is_with = upper(0) == "WITH" && r.assigned.iter().any(|(n, _)| *n == upper(1));
-        let is_of_rows = !can_hold_statements(text) && !is_with;
+        // Whether the reading is in a query or a change of rows (`begins`), and whether it was before each parenthesis which is open.
+        let mut is_of_rows = false;
+        let mut outside: Vec<bool> = Vec::new();
         let mut calls: Vec<Call> = Vec::new();
         let mut depth: usize = 0;
         // Up to here the literals were read, as parts of one text.
@@ -229,9 +279,13 @@ impl Reader {
         while let Some(piece) = all.get(i) {
             if let PieceKind::Mark(c) = piece.kind {
                 match c {
-                    '(' => depth += 1,
+                    '(' => {
+                        depth += 1;
+                        outside.push(is_of_rows);
+                    }
                     ')' => {
                         depth = depth.saturating_sub(1);
+                        is_of_rows = outside.pop().unwrap_or(is_of_rows);
                         while calls.last().is_some_and(|c| c.depth > depth) {
                             calls.pop();
                         }
@@ -246,10 +300,10 @@ impl Reader {
                         Some(c) if c.depth == depth => {
                             calls.pop();
                         }
-                        _ => {}
+                        _ => is_of_rows = false,
                     },
                     '?' if is_outer => {
-                        if let Some(is) = slot(&calls) {
+                        if let Some(is) = slot(&calls).or((self.holders && !is_of_rows).then_some(Part::Statement)) {
                             self.out.push((piece.range.clone(), is, Kind::Host));
                         }
                     }
@@ -259,6 +313,7 @@ impl Reader {
                 continue;
             }
             let word = upper(i);
+            is_of_rows = begins(&upper, i).unwrap_or(is_of_rows);
             // The value of a parameter, of a clause and of an option.
             let mut value = None;
             if !word.is_empty() && is_mark(i + 1, '=') {
@@ -267,17 +322,28 @@ impl Reader {
                     value = Some((i + 2, s.is));
                 } else if word.starts_with('@') || of_procedure {
                     value = r.parameters.iter().find(|(n, _)| word.contains(n)).map(|(_, is)| (i + 2, *is));
+                    value = value.or_else(|| self.variable(&word).map(|is| (i + 2, is)));
+                    // SELECT @S = 'CREATE LOGIN ...'
+                    value = value.or((is_of_rows && word.starts_with('@')).then_some((i + 2, Part::Statement)));
                 }
                 if of_procedure {
                     calls.last_mut().expect("it is there").is_named = true;
                 }
-                if value.is_none() && !is_of_rows {
+                // WITH PASSWORD = and BY PASSWORD = are of no query.
+                let is_clause = i > 0 && matches!(upper(i - 1).as_str(), "WITH" | "BY");
+                if value.is_none() && (!is_of_rows || is_clause) {
                     value = r.assigned.iter().find(|(n, _)| *n == word).map(|(_, is)| (i + 2, *is));
                 }
+            } else if let Some(of) = declared(&all, &upper, i) {
+                // DECLARE @P NVARCHAR(9) = value
+                let is = r.parameters.iter().find(|(n, _)| word.contains(n)).map(|(_, is)| *is);
+                value = is.or_else(|| self.variable(&word)).map(|is| (of, is));
             } else if !word.is_empty() && !is_of_rows {
                 let before = if i > 0 { upper(i - 1) } else { String::new() };
                 let is_authorization = i > 1 && upper(i - 2) == "AUTHORIZATION" && word == "PASSWORD" && !upper(i + 1).is_empty();
-                if is_value(i + 1) || is_authorization || is_mark(i + 1, '?') {
+                // A literal, one in parentheses or in a function; not the type of a column.
+                let is_expression = is_mark(i + 1, '(') || !upper(i + 1).is_empty() && is_mark(i + 2, '(');
+                if is_value(i + 1) || is_authorization || is_mark(i + 1, '?') || is_expression {
                     value = r.options.iter().find(|(b, n, _)| *n == word && (b.is_empty() || *b == before)).map(|(_, _, is)| (i + 1, *is));
                 }
             }
@@ -296,13 +362,25 @@ impl Reader {
                 continue;
             }
             if let Some(call) = self.call(text, &all, i, depth) {
+                // The number of a procedure: `sp_addlogin;1`.
+                i += if is_mark(i + 1, ';') && !call.in_parentheses && is_number(&upper(i + 2)) || is_mark(i + 1, ';') && is_mark(i + 3, '(') { 3 } else { 1 };
                 calls.push(call);
-                i += 1;
                 continue;
             }
             let slot = slot(&calls);
             match (piece.kind, slot) {
-                (PieceKind::Quoted, Some(is)) => self.found(text, places, piece.range.clone(), is),
+                (PieceKind::Quoted, Some(is)) if i >= joined_to => {
+                    if let Some(j) = Self::joined(text, places, &all, i, is_outer) {
+                        if is == Part::Statement {
+                            self.open(&all[i..j.next], is_outer);
+                            self.read(&j.text, &j.places, false);
+                        } else if !is_only_quotes(&j.text) || calls.last().is_some_and(|c| c.depth == depth) {
+                            // Not the quotes which a function is given.
+                            self.found(&j.text, &j.places, 0..j.text.len(), is);
+                        }
+                        joined_to = j.next;
+                    }
+                }
                 (PieceKind::Host, Some(is)) if is_outer => self.out.push((piece.range.clone(), is, Kind::Host)),
                 (PieceKind::Word, Some(is)) => {
                     // A word of a procedure is a literal without quotes, if it is not before one, as in {ENCRYPT N'...'}; that of a
@@ -311,11 +389,21 @@ impl Reader {
                     let is_literal = calls.iter().any(|c| c.is_procedure) && !is_before && !is_no_value(&word);
                     if is_literal || word.starts_with("0X") {
                         self.found(text, places, piece.range.clone(), is);
+                    } else if word.starts_with('@') {
+                        self.used(&word, is);
                     }
                 }
-                _ if i >= joined_to && !is_of_rows => {
-                    if let Some(j) = self.joined(text, places, &all, i, is_outer) {
+                _ if !is_of_rows => {
+                    if piece.kind == PieceKind::Host && is_outer && self.holders {
+                        self.out.push((piece.range.clone(), Part::Statement, Kind::Host));
+                    }
+                    if i < joined_to {
+                        i += 1;
+                        continue;
+                    }
+                    if let Some(j) = Self::joined(text, places, &all, i, is_outer) {
                         if j.has_text && (j.operands > 1 || piece.kind == PieceKind::Quoted) {
+                            self.open(&all[i..j.next], is_outer);
                             self.read(&j.text, &j.places, false);
                             joined_to = j.next;
                         }
@@ -327,6 +415,25 @@ impl Reader {
         }
     }
 
+    /// The literals among `pieces` can have a statement in them.
+    fn open(&mut self, pieces: &[Piece], is_outer: bool) {
+        if is_outer {
+            self.opened.extend(pieces.iter().filter(|p| p.kind == PieceKind::Quoted).map(|p| p.range.start));
+        }
+    }
+
+    /// The variable `name`, `@P`, is used where `is` is.
+    fn used(&mut self, name: &str, is: Part) {
+        if !self.variables.iter().any(|(v, _)| v == name) {
+            self.variables.push((name.to_string(), is));
+        }
+    }
+
+    /// What the variable `name` is used as.
+    fn variable(&self, name: &str) -> Option<Part> {
+        self.variables.iter().find(|(v, _)| v == name).map(|(_, is)| *is)
+    }
+
     /// The call of a row of the list whose name is the piece `i`.
     fn call(&self, text: &str, all: &[Piece], i: usize, depth: usize) -> Option<Call> {
         let piece = &all[i];
@@ -336,7 +443,8 @@ impl Reader {
             return None;
         }
         let name = text[piece.range.clone()].to_uppercase();
-        let in_parentheses = is_mark(i + 1, '(');
+        // Behind the number of a procedure, `sp_addlogin;1(...)`.
+        let in_parentheses = is_mark(i + 1, '(') || is_mark(i + 1, ';') && is_mark(i + 3, '(');
         let of = |all: &'static [(&'static str, Vec<Slot>)]| all.iter().find(|(n, _)| *n == name).map(|(_, slots)| &slots[..]);
         let call = |slots, is_procedure| Call { slots, depth: depth + usize::from(in_parentheses), in_parentheses, is_procedure, argument: 1, part: 1, is_named: false };
         if let Some(slots) = of(&rows().functions).filter(|_| in_parentheses) {
@@ -372,7 +480,11 @@ impl Reader {
         }
         // A value without quotes, as the hash of CREATE LOGIN.
         if piece.kind == PieceKind::Word && !is_mark(i + 1, &['(', '+', '|']) {
-            if is_no_value(&text[piece.range.clone()].to_uppercase()) {
+            let word = text[piece.range.clone()].to_uppercase();
+            if is_no_value(&word) {
+                if word.starts_with('@') {
+                    self.used(&word, is);
+                }
                 return i + 1;
             }
             let rest = &text[piece.range.start..];
@@ -380,7 +492,7 @@ impl Reader {
             self.found(text, places, piece.range.start..end, is);
             return i + all[i..].iter().take_while(|p| p.range.start < end).count();
         }
-        match self.joined(text, places, all, i, is_outer) {
+        match Self::joined(text, places, all, i, is_outer) {
             Some(j) => {
                 self.found(&j.text, &j.places, 0..j.text.len(), is);
                 j.next
@@ -390,14 +502,14 @@ impl Reader {
     }
 
     /// The text to which literals, host variables and others are joined from the piece `from` on.
-    fn joined(&mut self, text: &str, places: &[Place], all: &[Piece], from: usize, is_outer: bool) -> Option<Joined> {
+    fn joined(text: &str, places: &[Place], all: &[Piece], from: usize, is_outer: bool) -> Option<Joined> {
         let mut j = Joined { text: String::new(), places: Vec::new(), next: from, operands: 0, has_text: false };
         let is_mark = |i: usize, c: char| all.get(i).is_some_and(|p| p.kind == PieceKind::Mark(c));
         let whole = |range: Range<usize>| places[range.start].at.start..places[range.end - 1].at.end;
         while let Some(piece) = all.get(j.next) {
             match piece.kind {
                 PieceKind::Quoted => {
-                    self.add_literal(&mut j, text, places, piece);
+                    Self::add_literal(&mut j, text, places, piece);
                     j.next += 1;
                 }
                 PieceKind::Host if is_outer => {
@@ -443,7 +555,7 @@ impl Reader {
                         }
                         for p in inside {
                             if p.kind == PieceKind::Quoted && !is_only_quotes(&text[p.range.clone()]) {
-                                self.add_literal(&mut j, text, places, p);
+                                Self::add_literal(&mut j, text, places, p);
                                 has_any = true;
                             } else if p.kind == PieceKind::Host && is_outer {
                                 j.add(HIDDEN_PART, Place { at: p.range.clone(), of: Source::Host });
@@ -475,22 +587,19 @@ impl Reader {
     }
 
     /// Adds the content of a literal, in which a quote is written twice.
-    fn add_literal(&mut self, j: &mut Joined, text: &str, places: &[Place], piece: &Piece) {
-        self.literals += 1;
+    fn add_literal(j: &mut Joined, text: &str, places: &[Place], piece: &Piece) {
         let quote = text[..piece.range.start].chars().next_back().unwrap_or_default();
         let content = &text[piece.range.clone()];
         let mut chars = content.char_indices().peekable();
         while let Some((at, c)) = chars.next() {
             let mut last = at + c.len_utf8() - 1;
-            if c == quote {
-                if let Some((second, _)) = chars.next_if(|(_, next)| *next == quote) {
+            if c == quote && matches!(c, '\'' | '"') {
+                if let Some((second, _)) = chars.next_if(|(_, next)| *next == c) {
                     last = second;
                 }
             }
             let (first, last) = (&places[piece.range.start + at], &places[piece.range.start + last]);
-            // In a literal of a literal, the outer one is what tells which characters lie together.
-            let of = if first.of == Source::Text(0) { Source::Text(self.literals) } else { first.of };
-            j.add(c, Place { at: first.at.start..last.at.end, of });
+            j.add(c, Place { at: first.at.start..last.at.end, of: first.of });
         }
         j.has_text = true;
     }
@@ -509,7 +618,8 @@ impl Reader {
             let mut run: Option<Place> = None;
             for p in &places[range.start + secret.start..range.start + secret.end] {
                 match &mut run {
-                    Some(r) if r.of == p.of && matches!(p.of, Source::Text(_)) => r.at.end = p.at.end,
+                    // Two literals which are joined within another one do not lie together.
+                    Some(r) if r.of == Source::Text && p.of == Source::Text && r.at.end == p.at.start => r.at.end = p.at.end,
                     Some(r) if r == p => {}
                     _ => {
                         self.hide(run.take());
@@ -523,9 +633,15 @@ impl Reader {
 
     fn hide(&mut self, run: Option<Place>) {
         match run {
-            Some(Place { at, of: Source::Text(_) }) => self.out.push((at, Part::Password, Kind::Quoted)),
+            Some(Place { at, of: Source::Text }) => self.out.push((at, Part::Password, Kind::Quoted)),
             Some(Place { at, of: Source::Host }) => self.out.push((at, Part::Password, Kind::Host)),
-            _ => {}
+            Some(Place { at, of: Source::Other }) => {
+                let whole = &self.whole[at];
+                for p in pieces(whole).into_iter().filter(|p| p.kind == PieceKind::Word && whole[p.range.clone()].starts_with('@')) {
+                    self.used(&whole[p.range].to_uppercase(), Part::Password);
+                }
+            }
+            None => {}
         }
     }
 }
@@ -534,6 +650,30 @@ impl Reader {
 fn slot(calls: &[Call]) -> Option<Part> {
     let of = |c: &Call| c.slots.iter().find(|s| !c.is_named && s.argument == c.argument && s.part == c.part).map(|s| s.is);
     calls.iter().rev().find_map(of)
+}
+
+/// The place of the value of the variable or parameter `i` which is declared with one: `@P NVARCHAR(9) = value`, `@P AS SYSNAME = value`.
+fn declared(all: &[Piece], upper: &dyn Fn(usize) -> String, i: usize) -> Option<usize> {
+    let is_mark = |i: usize, c: char| all.get(i).is_some_and(|p| p.kind == PieceKind::Mark(c));
+    if !upper(i).starts_with('@') {
+        return None;
+    }
+    let mut at = i + 1 + usize::from(upper(i + 1) == "AS");
+    if upper(at).is_empty() {
+        return None;
+    }
+    at += 1;
+    while is_mark(at, '.') {
+        at += 2;
+    }
+    if is_mark(at, '(') {
+        at += all[at..].iter().position(|p| p.kind == PieceKind::Mark(')'))? + 1;
+    }
+    is_mark(at, '=').then_some(at + 1)
+}
+
+fn is_number(word: &str) -> bool {
+    !word.is_empty() && word.chars().all(|c| c.is_ascii_digit())
 }
 
 fn is_no_value(upper: &str) -> bool {

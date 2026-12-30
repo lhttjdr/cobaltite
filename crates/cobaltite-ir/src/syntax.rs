@@ -96,9 +96,15 @@ pub fn copies(root: &Rc<Tree>) -> Copies {
 /// `text`, which has the text of `node` in it, with `***` for the passwords of the statements of EXEC SQL: of the one which the
 /// node is in, or of each which is in the node ([`cobaltite_rules::password`]). To be asked for before the text is cut.
 fn without_passwords(node: &Tree, text: String) -> String {
-    fn collect(node: &Tree, out: &mut Vec<String>) {
+    /// The text of a statement, and what is shown of it.
+    fn whole(statement: &Tree) -> (String, String) {
+        let own = text_of(statement);
+        let shown = cobaltite_rules::password::in_statement(&own).into_owned();
+        (own, shown)
+    }
+    fn collect(node: &Tree, out: &mut Vec<(String, String)>) {
         if node.is_node_named("execSQLStatement") {
-            out.push(text_of(node));
+            out.push(whole(node));
         } else {
             node.children().iter().for_each(|c| collect(c, out));
         }
@@ -106,18 +112,22 @@ fn without_passwords(node: &Tree, text: String) -> String {
     let mut all = Vec::new();
     match node.ancestor("execSQLStatement") {
         Some(around) => {
-            all.push(text_of(&around));
-            // Only a part of the statement is in the message.
-            all.push(text_of(node));
+            all.push(whole(&around));
+            // Only a part of the statement is in the message: a node, or a literal of it.
+            all.push((text_of(node), cobaltite_semantics::without_passwords(&around, &node.tokens_after_preprocessing())));
+            let own = &all[0].0;
+            let quoted = |p: std::ops::Range<usize>| {
+                let quote = own[..p.start].chars().next_back().filter(|c| matches!(c, '\'' | '"') && own[p.end..].starts_with(*c))?;
+                Some((format!("{quote}{}{quote}", &own[p]), format!("{quote}***{quote}")))
+            };
+            let literals: Vec<(String, String)> = cobaltite_rules::password::places(own).into_iter().filter_map(quoted).collect();
+            all.extend(literals);
         }
         None => collect(node, &mut all),
     }
     // The longest first, so that one which begins as another does is not taken for it.
-    all.sort_by_key(|own| std::cmp::Reverse(own.len()));
-    all.iter().filter(|own| !own.is_empty()).fold(text, |text, own| match cobaltite_rules::password::in_statement(own) {
-        std::borrow::Cow::Owned(shown) => text.replace(own.as_str(), &shown),
-        std::borrow::Cow::Borrowed(_) => text,
-    })
+    all.sort_by_key(|(own, _)| std::cmp::Reverse(own.len()));
+    all.iter().filter(|(own, shown)| own != shown).fold(text, |text, (own, shown)| text.replace(own.as_str(), shown))
 }
 
 /// The error `text` at a node, without the passwords of EXEC SQL ([`without_passwords`]).

@@ -54,3 +54,61 @@ EXEC ('CREATE LOGIN 山 WITH PASSWORD = ''密' + N'碼	EXEC ('CREATE LOGIN 山 W
 EXEC ('X' + UPPER('CREATE LOGIN L WITH PASSWORD = ''p'''	EXEC ('X' + UPPER('CREATE LOGIN L WITH PASSWORD = ''***'''
 # Parentheses which are not even.
 EXEC sp_addlogin(('a'), ('b'))) , ; ? 'c'	EXEC sp_addlogin(('a'), ('***'))) , ; ? 'c'
+# A query and a change of rows stay, wherever they stand.
+DECLARE C CURSOR FOR SELECT A FROM T WHERE PASSWORD = 'x' AND B = 'PASSWORD = ''y'''
+DECLARE C CURSOR WITH HOLD FOR SELECT A FROM T WHERE SECRET = 'x' FOR UPDATE OF A
+OPEN C FOR SELECT A FROM T WHERE PASSWORD = 'x'
+BEGIN UPDATE T SET PASSWORD = 'x'; INSERT INTO T VALUES ('IDENTIFIED BY x', 'PASSWORD = ''y'''); END;
+EXEC ('SELECT A FROM T WHERE PASSWORD = ''x''')
+SELECT A FROM OPENQUERY(S, 'SELECT A FROM T WHERE PASSWORD = ''x''')
+CREATE VIEW V AS SELECT A FROM T WHERE PASSWORD = 'x'
+MERGE INTO T USING S ON T.A = S.A WHEN MATCHED THEN UPDATE SET PASSWORD = 'x'
+SELECT A FROM T WHERE B IN (SELECT B FROM S WHERE C = 1) AND PASSWORD = 'x'
+# A query and another statement in one text.
+SELECT A FROM T WHERE PASSWORD = 'x'; ALTER LOGIN L WITH PASSWORD = 'p'	SELECT A FROM T WHERE PASSWORD = 'x'; ALTER LOGIN L WITH PASSWORD = '***'
+SELECT A FROM T WHERE PASSWORD = 'x' CREATE CREDENTIAL C WITH IDENTITY = 'U', SECRET = 'p'	SELECT A FROM T WHERE PASSWORD = 'x' CREATE CREDENTIAL C WITH IDENTITY = 'U', SECRET = '***'
+UPDATE T SET SECRET = 'x' OPEN MASTER KEY DECRYPTION BY PASSWORD = 'p' SELECT A FROM T WHERE SECRET = 'y'	UPDATE T SET SECRET = 'x' OPEN MASTER KEY DECRYPTION BY PASSWORD = '***' SELECT A FROM T WHERE SECRET = 'y'
+SELECT 1; SET PASSWORD = 'p'	SELECT 1; SET PASSWORD = '***'
+SELECT 1 SET ENCRYPTION PASSWORD 'p'	SELECT 1 SET ENCRYPTION PASSWORD '***'
+IF 1 = (SELECT 1) SET PASSWORD = 'p'	IF 1 = (SELECT 1) SET PASSWORD = '***'
+SELECT A FROM OPENQUERY(S, 'SELECT PWDENCRYPT(''p'')')	SELECT A FROM OPENQUERY(S, 'SELECT PWDENCRYPT(''***'')')
+INSERT INTO T EXEC ('ALTER USER U IDENTIFIED BY p')	INSERT INTO T EXEC ('ALTER USER U IDENTIFIED BY ***')
+SELECT A FROM T WHERE B = '' EXEC ('ALTER USER U IDENTIFIED BY p')	SELECT A FROM T WHERE B = '' EXEC ('ALTER USER U IDENTIFIED BY ***')
+# Notations of a literal, of a value in a connection string and of a name.
+SET ENCRYPTION PASSWORD = U&'p\00e4' WITH HINT U&'h'	SET ENCRYPTION PASSWORD = U&'***' WITH HINT U&'h'
+SET ENCRYPTION PASSWORD = BX'0101'	SET ENCRYPTION PASSWORD = BX'***'
+EXEC sp_addlinkedserver @server = 'S', @provstr = 'PWD="a;b";UID=U'	EXEC sp_addlinkedserver @server = 'S', @provstr = 'PWD=***;UID=U'
+EXEC sp_addlinkedserver @server = 'S', @provstr = 'PWD=''a;b'';UID=U'	EXEC sp_addlinkedserver @server = 'S', @provstr = 'PWD=***;UID=U'
+SELECT A FROM OPENDATASOURCE('P', 'Password="a"";b" ; User ID=U').D.S.T	SELECT A FROM OPENDATASOURCE('P', 'Password=*** ; User ID=U').D.S.T
+SELECT A FROM OPENDATASOURCE('P', 'Password=''a;b').D.S.T	SELECT A FROM OPENDATASOURCE('P', 'Password=***').D.S.T
+CONNECT USING 'DSN=D;PWD="a;b";UID=U'	CONNECT USING 'DSN=D;PWD=***;UID=U'
+CONNECT USING 'DSN=D;PWD=''a;b'';UID=U'	CONNECT USING 'DSN=D;PWD=***;UID=U'
+CONNECT USING 'DSN=D;PWD="";UID=U'	CONNECT USING 'DSN=D;PWD=***;UID=U'
+EXEC sp_addlogin;1 'L', 'p'	EXEC sp_addlogin;1 'L', '***'
+CALL sp_addlogin;1('L', 'p')	CALL sp_addlogin;1('L', '***')
+EXEC [a]]b].[dbo].[sp_addlogin] 'L', 'p'	EXEC [a]]b].[dbo].[sp_addlogin] 'L', '***'
+CREATE LOGIN [a]]b'c] WITH PASSWORD = 'p', DEFAULT_DATABASE = [M]	CREATE LOGIN [a]]b'c] WITH PASSWORD = '***', DEFAULT_DATABASE = [M]
+BEGIN EXECUTE IMMEDIATE q'[CREATE USER U IDENTIFIED BY VALUES 'p' PROFILE P]'; END;	BEGIN EXECUTE IMMEDIATE q'[CREATE USER U IDENTIFIED BY VALUES '***' PROFILE P]'; END;
+BEGIN EXECUTE IMMEDIATE nq'!SET ENCRYPTION PASSWORD = 'p'!'; P('a'); END;	BEGIN EXECUTE IMMEDIATE nq'!SET ENCRYPTION PASSWORD = '***'!'; P('a'); END;
+# A variable of Transact-SQL whose name tells it, or whose use does.
+DECLARE @PWD NVARCHAR(50) = 'p', @N INT = 1; EXEC sp_addlogin 'L', @PWD	DECLARE @PWD NVARCHAR(50) = '***', @N INT = 1; EXEC sp_addlogin 'L', @PWD
+DECLARE @MY_PASSWORD AS dbo.T = N'p'	DECLARE @MY_PASSWORD AS dbo.T = N'***'
+DECLARE @A SYSNAME = 'L', @B SYSNAME = 'p'; EXEC sp_addlogin @A, @B	DECLARE @A SYSNAME = 'L', @B SYSNAME = '***'; EXEC sp_addlogin @A, @B
+DECLARE @A VARCHAR(9), @B VARCHAR(9); SET @A = 'p'; SET @B = @A; EXEC sp_setapprole 'R', @password = @B	DECLARE @A VARCHAR(9), @B VARCHAR(9); SET @A = '***'; SET @B = @A; EXEC sp_setapprole 'R', @password = @B
+DECLARE @B VARCHAR(9) = 'p'; EXEC ('CREATE LOGIN L WITH PASSWORD = ''' + @B + '''')	DECLARE @B VARCHAR(9) = '***'; EXEC ('CREATE LOGIN L WITH PASSWORD = ''' + @B + '''')
+DECLARE @B VARCHAR(9) = 'p'; EXEC ('CREATE LOGIN L WITH PASSWORD = ' + QUOTENAME(@B, ''''))	DECLARE @B VARCHAR(9) = '***'; EXEC ('CREATE LOGIN L WITH PASSWORD = ' + QUOTENAME(@B, ''''))
+EXEC sp_executesql N'EXEC sp_addlogin @a, @b', N'@a sysname, @b sysname', @a = 'L', @b = 'p'	EXEC sp_executesql N'EXEC sp_addlogin @a, @b', N'@a sysname, @b sysname', @a = 'L', @b = '***'
+SELECT @B = 'p' EXEC sp_addlogin 'L', @B	SELECT @B = '***' EXEC sp_addlogin 'L', @B
+DECLARE @A VARCHAR(9) = 'a'; EXEC sp_addlogin @A, 'p'	DECLARE @A VARCHAR(9) = 'a'; EXEC sp_addlogin @A, '***'
+# A variable with a connection string, or with a statement.
+DECLARE @C VARCHAR(99) = 'UID=U;PWD=p'; SELECT A FROM OPENDATASOURCE('P', @C).D.S.T	DECLARE @C VARCHAR(99) = 'UID=U;PWD=***'; SELECT A FROM OPENDATASOURCE('P', @C).D.S.T
+SELECT @S = 'CREATE LOGIN L WITH PASSWORD = ''p''' EXEC (@S)	SELECT @S = 'CREATE LOGIN L WITH PASSWORD = ''***''' EXEC (@S)
+SELECT 1 DECLARE @S VARCHAR(99) = 'ALTER USER U IDENTIFIED BY p'	SELECT 1 DECLARE @S VARCHAR(99) = 'ALTER USER U IDENTIFIED BY ***'
+# Comments which do not close evenly, as Oracle has them.
+SET /* a /* b */ ENCRYPTION PASSWORD = 'p' /* c */ WITH HINT 'h'	SET /* a /* b */ ENCRYPTION PASSWORD = '***' /* c */ WITH HINT 'h'
+# Two literals are one text: the second is of the query which the first begins. A password which is a quote.
+EXEC ('SELECT A FROM T WHERE B = 1 ' + 'AND PASSWORD = ''x''')
+SELECT A FROM OPENQUERY(S, 'SELECT A FROM T WHERE B = 1 ' + 'AND PASSWORD = ''x''')
+EXEC sp_addlogin 'L', ''''	EXEC sp_addlogin 'L', '***'
+# Not known as one: the command of an operating system.
+EXEC xp_cmdshell 'net use X: p /user:U'

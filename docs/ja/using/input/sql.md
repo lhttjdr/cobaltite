@@ -948,8 +948,10 @@ sql CREATE LOGIN L WITH PASSWORD = '***'
   - システム ストアド プロシージャ（`sp_addlogin`、`sp_password`、`sp_setapprole`、`sp_addlinkedsrvlogin` など）のパスワードの引数。位置でも名前でも同じです。また、名前に `passw`、`pwd`、`passphrase`、`secret` を含むすべてのパラメータ。利用者自身のプロシージャのものも含みます。
 - Db2（11.5 と Db2 12 for z/OS の SQL Reference による）：`SET ENCRYPTION PASSWORD`、`ENCRYPT`、`ENCRYPT_TDES`、`DECRYPT_...` の 2 番目の引数、ユーザー マッピングの `REMOTE_PASSWORD`、`CREATE SERVER` の `PASSWORD` と `CONNECTSTRING`、外部表の秘密キー、`ADMIN_JOB_SUBMIT` など Db2 のプロシージャのパスワード。ヒント（`WITH HINT`）は表示します。
 - 文が `EXECUTE IMMEDIATE`、`PREPARE`、ブロック、`EXEC ('...')` のリテラルの中にあるときも、動的な文がホスト変数の中にあるときも同じです。`||` や `+` でパスワードの位置につなぐ変数も、`USING` がプレースホルダーやパラメータ マーカー（`?`）にその値を渡す場合を含めて同じです。
-- つないだ内容は、その文の中でだけ読み取ります。次の 2 つはそのまま表示します。`EXECUTE IMMEDIATE :A || :P` で `IDENTIFIED BY` が `:A` の値の中にあるときの `:P` の値と、PL/SQL の変数がリテラルとして持つパスワード（`PW VARCHAR2(30) := 'Secret9'`）です。
-- `SELECT`、`INSERT`、`UPDATE`、`DELETE`、`MERGE` では、`PASSWORD` や `SECRET` という名前の列は利用者自身の列なので、その値を表示します。ブロックやほかの文では、`PASSWORD = 'x'` のような値を隠します。
+- つないだ内容は、その文の中でだけ読み取ります。次のものはそのまま表示します。`EXECUTE IMMEDIATE :A || :P` で `IDENTIFIED BY` が `:A` の値の中にあるときの `:P` の値と、PL/SQL の変数がリテラルとして持つパスワード（`PW VARCHAR2(30) := 'Secret9'`。Db2 の SQL PL の変数も同じです）、`xp_cmdshell` のコマンドの中のパスワードです。
+- テキストの中のどの文も調べます。問合せと `;` の後の文、`EXEC`、`sp_executesql`、`OPENQUERY` のテキストの中の文、ブロックの中の文も同じです。
+- `SELECT`、`INSERT`、`UPDATE`、`DELETE`、`MERGE` では（カーソルの問合せやブロックの中のものも含みます）、`PASSWORD` や `SECRET` という名前の列は利用者自身の列なので、その値を表示します。ほかの文では `PASSWORD = 'x'` を隠します。
+- Transact-SQL の変数の値は、名前に `passw`、`pwd`、`passphrase`、`secret` を含むとき（`DECLARE @PWD NVARCHAR(50) = 'Secret9'`）、または同じテキストがそれをパスワードとして使うとき（`EXEC sp_addlogin 'L', @B`）に隠します。
 - パスワードを含むプログラムの `MOVE` や `VALUE` は、そのまま表示します。`cobaltite parse` と `query`、カバレッジの HTML レポートは、ソースを書かれたとおりに出力します。Java への変換はプログラムの注釈を残します。注釈の中では、完全な `EXEC SQL ... END-EXEC` のパスワードを隠し、それ以外では引用符の中のものだけを隠します。
 - まだ隠さないもの：PostgreSQL、MySQL、Db2 for i のリファレンスにだけある形式。これらのリファレンスは、まだこのために調べていません。
 - `CONNECT`：[OpenESQL](openesql.md) を参照してください。

@@ -948,8 +948,10 @@ sql CREATE LOGIN L WITH PASSWORD = '***'
   - 系统存储过程（如 `sp_addlogin`、`sp_password`、`sp_setapprole` 和 `sp_addlinkedsrvlogin`）的密码参数，按位置或按名字；以及名字中含有 `passw`、`pwd`、`passphrase` 或 `secret` 的任何参数，也包括您自己的过程的参数。
 - Db2，依据 11.5 和 Db2 12 for z/OS 的 SQL Reference：`SET ENCRYPTION PASSWORD`；`ENCRYPT`、`ENCRYPT_TDES` 和 `DECRYPT_...` 的第二个参数；用户映射的 `REMOTE_PASSWORD`；`CREATE SERVER` 的 `PASSWORD` 和 `CONNECTSTRING`；外部表的密钥；`ADMIN_JOB_SUBMIT` 等 Db2 过程的密码。提示（`WITH HINT`）照常显示。
 - 语句在 `EXECUTE IMMEDIATE`、`PREPARE`、语句块或 `EXEC ('...')` 的字面量中，或者动态语句在宿主变量中时，也是如此；用 `||` 或 `+` 拼接到密码位置的变量也一样，包括由 `USING` 为占位符或参数标记（`?`）给出其值的情况。
-- 拼接的内容只在语句本身中识别。以下两种按原样显示：`EXECUTE IMMEDIATE :A || :P` 中 `IDENTIFIED BY` 位于 `:A` 的值里时 `:P` 的值；PL/SQL 变量以字面量形式给出的密码（`PW VARCHAR2(30) := 'Secret9'`）。
-- 在 `SELECT`、`INSERT`、`UPDATE`、`DELETE` 和 `MERGE` 中，名为 `PASSWORD` 或 `SECRET` 的列是您自己的列，其值照常显示。在语句块或其他语句中则会隐藏，例如那里的 `PASSWORD = 'x'`。
+- 拼接的内容只在语句本身中识别。以下几种按原样显示：`EXECUTE IMMEDIATE :A || :P` 中 `IDENTIFIED BY` 位于 `:A` 的值里时 `:P` 的值；PL/SQL 变量以字面量形式给出的密码（`PW VARCHAR2(30) := 'Secret9'`），Db2 的 SQL PL 变量也一样；`xp_cmdshell` 的命令中的密码。
+- 文本中的每条语句都会检查，包括查询和 `;` 之后的语句，`EXEC`、`sp_executesql` 和 `OPENQUERY` 的文本中的语句，以及语句块中的语句。
+- 在 `SELECT`、`INSERT`、`UPDATE`、`DELETE` 和 `MERGE` 中（包括游标的查询和语句块中的这些语句），名为 `PASSWORD` 或 `SECRET` 的列是您自己的列，其值照常显示。在其他语句中 `PASSWORD = 'x'` 会隐藏。
+- Transact-SQL 变量的名字含有 `passw`、`pwd`、`passphrase` 或 `secret` 时（`DECLARE @PWD NVARCHAR(50) = 'Secret9'`），或者同一文本把它用作密码时（`EXEC sp_addlogin 'L', @B`），其值会隐藏。
 - 程序中含有密码的 `MOVE` 或 `VALUE` 按原样显示；`cobaltite parse` 和 `query` 以及覆盖率的 HTML 报告按源程序原文输出。Java 译文保留程序的注释：其中完整的 `EXEC SQL ... END-EXEC` 的密码会隐藏，其他文字中只隐藏引号内的密码。
 - 尚未隐藏：只在 PostgreSQL、MySQL 和 Db2 for i 的参考手册中出现的形式，因为尚未为此查阅这些手册。
 - `CONNECT`：见 [OpenESQL](openesql.md)。

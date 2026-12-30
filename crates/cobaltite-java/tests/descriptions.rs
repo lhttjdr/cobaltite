@@ -379,8 +379,10 @@ fn the_rows_with_passwords_are_those_of_rust() {
     assert_eq!(of_java, ours);
 }
 
+include!("../../cobaltite-core/tests/data/combinations.rs");
+
 /// Java hides the same as Rust in each form with a password (CONNECT, and the statements of Oracle, SQL Server and Db2), whole and cut at
-/// each place, and in the texts which show what is no password and what is joined.
+/// each place, at each place of a text and in each notation, and in the texts which show what is no password and what is joined.
 #[test]
 fn passwords_are_hidden_as_in_rust() {
     let mut texts: Vec<String> = Vec::new();
@@ -399,7 +401,9 @@ fn passwords_are_hidden_as_in_rust() {
             texts.push(text);
         }
     }
-    assert!(texts.len() > 5000, "{}", texts.len());
+    texts.extend(combinations(include_str!("../../cobaltite-core/tests/data/statement-passwords.txt"), true).into_iter().map(|(_, t)| t));
+    texts.extend(combinations(include_str!("../../cobaltite-core/tests/data/sqlserver-db2-passwords.txt"), false).into_iter().map(|(_, t)| t));
+    assert!(texts.len() > 40000, "{}", texts.len());
     let file = classes().join("passwords.txt");
     std::fs::write(&file, texts.join("\0")).unwrap();
     let run = Command::new("java").args(["-XX:TieredStopAtLevel=1", "-XX:+UseSerialGC", "-XX:-UsePerfData", "-cp"]).arg(classes()).arg("HidePasswords").arg(&file).output().expect("java");

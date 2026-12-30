@@ -20477,6 +20477,13 @@ fn passwords_of_statements_of_sql_server_and_db2_are_not_shown() {
     let seen: Vec<String> = d.statements().iter().map(|s| format!("{} {:?} {:?} {:?}", s.text, s.dynamic, s.executes, s.values)).collect();
     assert!(seen.len() == 3 && !seen.concat().contains("Secret9"), "{seen:?}");
     assert!(seen[0].contains("CREATE LOGIN L WITH PASSWORD = '***'") && seen[2].contains("***"), "{seen:?}");
+    // A host variable behind another statement holds a statement; that of INSERT has a value.
+    let block = "EXECUTE BEGIN INSERT INTO T VALUES (:NAME); EXECUTE IMMEDIATE :Q; END;";
+    let procedure = format!("MOVE 'Me' TO NAME. MOVE \"{login}\" TO Q. SQL{{{block}}}. DISPLAY SQLCODE.");
+    let (out, result, d) = outcome_for(&answer(block, "sqlcode = 0"), &source(&procedure), true);
+    assert_eq!((out.as_str(), result), ("+0000000000\n", Ok(0)));
+    let seen: Vec<String> = d.statements().iter().map(|s| format!("{:?}", s.values)).collect();
+    assert!(seen.len() == 1 && seen[0].contains("PASSWORD = '***'") && seen[0].contains("Me") && !seen[0].contains("Secret9"), "{seen:?}");
 }
 
 /// CALL (iaq1742951816041 of Visual COBOL 12.0) and EXECSP (gmc1742952483983) through ODBC: parameters which go in, come back

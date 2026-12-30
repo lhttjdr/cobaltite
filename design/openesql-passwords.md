@@ -19,7 +19,7 @@ Every output with the text of a statement asks `password.rs` or its twin:
 | Output | Where it asks |
 | --- | --- |
 | messages before the run (`run`, `compile`, `java`, `check --for`, `ir`) | `without_passwords`, `error` and `shortened` of `cobaltite-ir/src/syntax.rs` |
-| what the grammar did not know: `unknown`, `format`, the messages "not understood", the desktop application | `NotUnderstood::text` of `cobaltite-semantics/src/syntax.rs` |
+| what the grammar did not know: `unknown`, `format`, the messages "not understood", the index and the desktop application | `NotUnderstood::text` of `cobaltite-semantics/src/syntax.rs` |
 | `ir` | `show.rs` of `cobaltite-ir` |
 | comments of the Java translation | `sql.rs` of `cobaltite-java` |
 | comments of the program which the Java translation keeps | `Comments::of` of `cobaltite-java/src/comments.rs`, by `in_comment` |
@@ -36,13 +36,17 @@ Every output with the text of a statement asks `password.rs` or its twin:
 
 1. A text without any name of the rows is not read.
 2. It is cut into pieces: words, literals and names in quotes or brackets, host variables, and single marks. Comments are passed.
-3. `NAME = value` (`assigned`), `NAME 'value'` (`option`), `@..PART.. = value` (`parameter`), `NAME(...)` (`function`) and `EXEC NAME ...` or `CALL NAME(...)` (`procedure`) give the places of the passwords. An argument by its name (`@rolename = 'R'`) has no place.
-4. Literals which `+` or `||` joins, with what stands between them, are put together to one text, and that is read by step 2 again. Each character keeps its place in the statement, so a password over several literals, or with a host variable in it, is found. `CHAR(39)` and `CHR(39)` are a quote; a function is what its arguments are.
-5. The places are joined with those of the statements of Oracle.
+3. Each piece belongs to a query or a change of rows, or to another statement (`begins`): `SELECT`, `INSERT`, `UPDATE`, `DELETE`, `MERGE`, `VALUES` and `FETCH` begin the one, `CREATE`, `ALTER`, `EXEC`, `DECLARE` and the like the other, wherever they stand, as Transact-SQL needs no `;` between two. A `;` ends both, and after a parenthesis it is as before it.
+4. `NAME = value` (`assigned`), `NAME 'value'` (`option`), `@..PART.. = value` (`parameter`), `NAME(...)` (`function`) and `EXEC NAME ...` or `CALL NAME(...)` (`procedure`) give the places of the passwords. An argument by its name (`@rolename = 'R'`) has no place.
+5. Literals which `+` or `||` joins, with what stands between them, are put together to one text, and that is read by step 2 again, but not in a query. So is the query of `OPENQUERY` and `OPENROWSET`. Each character keeps its place in the statement, so a password over several literals, or with a host variable in it, is found. `CHAR(39)` and `CHR(39)` are a quote; a function is what its arguments are.
+6. The name of a variable of Transact-SQL at the place of a password (`@P`) is kept, and the text is read again: the value which that variable gets is a password too, or a connection string, until no new one is found. What `SELECT @S = '...'` gives is read as a statement.
+7. The places are joined with those of the statements of Oracle.
 
 ## Decisions
 
-- **`NAME = value` and dynamic texts are not read in a query or a change of rows** (`can_hold_statements`): there `PASSWORD` is a column of the program. Functions and `@` parameters are read everywhere. A fragment of the grammar which begins with `WITH PASSWORD` is no query.
+- **`NAME = value` and dynamic texts are not read in a query or a change of rows**, also in `DECLARE CURSOR` and a block: there `PASSWORD` is a column of the program. `WITH PASSWORD =`, `BY PASSWORD =`, functions and `@` parameters are read everywhere.
+- **A part of a statement is cut from the whole one** (`without_passwords` of cobaltite-semantics): `'U'; 'p'` alone does not tell that it is of `OPENROWSET`.
+- **A comment in a comment** is one of SQL Server and Db2. Where they do not close evenly, the first end counts, as in Oracle.
 - **An argument is hidden whole**: each literal and host variable in it, also within another function.
 - **A word without quotes** is hidden after `NAME =`, after `AUTHORIZATION a PASSWORD` and as an argument of a procedure; not a variable (`@P`), `?`, `NULL` or `DEFAULT`. In a function a word is a column, but one with `0x` is a hash.
 - **Too much rather than too little**: a flag such as `@encrypted_password = 1`, and `PASSWORD 'Y'` of a server option of Db2, are hidden.
@@ -56,4 +60,5 @@ None: nothing is refused, and nothing is executed in another way.
 ## Known limits
 
 - A URL which is cut before its `@` has no user, and is shown.
+- A variable of PL/SQL or SQL PL, and the command of `xp_cmdshell`, tell nothing of a password in them.
 - What a host variable of COBOL joins to another (`EXECUTE IMMEDIATE :A || :P`) is not known in the text, as for Oracle.

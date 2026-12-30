@@ -802,6 +802,58 @@ fn commands_show_no_password_of_sql_server_and_db2() {
     assert!(java.lines().filter(|l| l.contains("Secret9")).all(|l| l.contains("CobolSql.statement(")), "{java}");
 }
 
+/// Each form of a statement with a password (`tests/data` of cobaltite-core: the statements of Oracle, SQL Server and Db2), in one
+/// program: whatever part of it the grammar skips, no command shows the password, nor does the index which the desktop application
+/// reads. OPENROWSET has it in a part without its name.
+#[test]
+fn no_part_of_a_statement_which_was_skipped_shows_a_password() {
+    let mut program = "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nPROCEDURE DIVISION.\n".to_string();
+    let mut forms = 0;
+    for form in [include_str!("../../../crates/cobaltite-core/tests/data/statement-passwords.txt"), include_str!("../../../crates/cobaltite-core/tests/data/sqlserver-db2-passwords.txt")].concat().lines() {
+        if !form.starts_with('#') {
+            program += &format!("    EXEC SQL {form} END-EXEC.\n    IF 1 = 1 EXEC SQL {form} END-EXEC END-IF.\n");
+            forms += 1;
+        }
+    }
+    assert!(forms > 100, "{forms}");
+    let project = "[project]\nname = \"passwords\"\nsources = [\"src\"]\n\n[source]\nformat = \"free\"\n";
+    let f = Folder::new("no-password-in-parts", &[("cobaltite.toml", project)]);
+    std::fs::create_dir_all(f.0.join("src")).unwrap();
+    std::fs::write(f.0.join("src/p.cbl"), program + "    STOP RUN.\n").unwrap();
+    for args in [
+        &["unknown", "src/p.cbl", "--format", "free"][..],
+        &["unknown", "src/p.cbl", "--format", "free", "--dialect", "mf", "--sql", "openesql"],
+        &["format", "--check", "src/p.cbl", "--format", "free"],
+        &["ir", "src/p.cbl", "--format", "free"],
+        &["java", "src/p.cbl", "--format", "free"],
+        &["check", "--json", "--for", "run,compile,java", "src/p.cbl", "--format", "free"],
+        &["lint", "src/p.cbl", "--format", "free"],
+        &["export", "--project", ".", "-o", "out"],
+    ] {
+        let run = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(args).current_dir(&f.0).output().unwrap();
+        let said = format!("{}{}", String::from_utf8_lossy(&run.stdout), String::from_utf8_lossy(&run.stderr));
+        let shown: Vec<&str> = said.lines().filter(|l| l.contains("Secret9")).collect();
+        assert!(shown.is_empty(), "{args:?}: {shown:?}");
+        assert!(said.contains("***") || matches!(args[0], "lint" | "export"), "{args:?}: {said}");
+    }
+    // What export keeps of the project, the skipped parts among it.
+    let mut read = 0;
+    let mut folders = vec![f.0.join(".cobaltite"), f.0.join("out")];
+    while let Some(folder) = folders.pop() {
+        for entry in std::fs::read_dir(&folder).unwrap_or_else(|e| panic!("{}: {e}", folder.display())) {
+            let path = entry.unwrap().path();
+            if path.is_dir() {
+                folders.push(path);
+                continue;
+            }
+            let text = String::from_utf8_lossy(&std::fs::read(&path).unwrap()).into_owned();
+            assert!(!text.contains("Secret9"), "{}", path.display());
+            read += usize::from(text.contains("***"));
+        }
+    }
+    assert_eq!(read, 1, "no skipped part is in the index");
+}
+
 /// A lowering error (run.program.not-executable) in a copybook has the COPY chain too, as the
 /// errors of the statements and of check do (docs/using/json.md, Positions).
 #[test]
