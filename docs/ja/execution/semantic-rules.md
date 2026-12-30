@@ -715,6 +715,7 @@ Hitachi COBOL2002 で他の方言と異なる規則、またはまだ値のな�
   - `"dropped"`：IBM、RM/COBOL、GnuCOBOL 用です。GnuCOBOL では `USAGE DISPLAY` の項目どうしの `MOVE` は `zoned-moves = "by-characters"` により異なります。cobc 3.2 は、先頭の桁が切り捨てられるもっと多くの場合に符号を保ちます（実測）。
   - `"kept-by-move"`：`MOVE` は符号を保ち、編集項目はゼロを正として受け取り、算術文は [URR071](../unspecified-behaviour.md#登録済みの点) の点です。Hitachi COBOL2002 用です（3021-3-602-50、837、838 ページ）。オプション `-MinusZero` は `"dropped"` にあたります。
   - 1 回の実行に二つの方言のプログラムがあるときは、文のあるプログラムの規則に従います。
+- `string-operands = "no-parts-of-target"`：`"no-parts"` と同じですが、`UNSTRING S(4:)` のように `UNSTRING` は項目の一部を分解できます。`STRING` の送り先には引き続き部分参照を付けられません（ISO/IEC FCD 1989:2001、542、551 ページ）。
 - `files.write-without-advancing` と `files.lines-of-page`：依存するのは `ADVANCING`、`LINAGE`、`END-OF-PAGE` だけなので、これらのない規則ファイルでも他のプログラムはすべて実行できます。
 
 ### Micro Focus の 2 バイト環境

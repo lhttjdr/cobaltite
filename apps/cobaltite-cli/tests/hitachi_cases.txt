@@ -1367,6 +1367,195 @@ stop run.
 --- out
 before
 --- told not supported: storing a negative result which is cut to zero, as the program looks at the bytes of the item (3021-3-602-50, pp. 837 and 838) (URR071 
+=== HIT-042 a part of an item as the target of STRING (ISO/IEC FCD 1989:2001, p. 542, syntax rule 3)
+--- status 1 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t pic x(10) value spaces.
+procedure division.
+display 'not reached'
+string 'AB' delimited by size into t(3:)
+stop run.
+--- out
+--- told t(3:) has a reference modification, which the target of STRING cannot have (ISO/IEC FCD 1989:2001, p. 542, syntax rule 3)
+=== HIT-043 a part of an item is taken apart by UNSTRING (ISO/IEC FCD 1989:2001, p. 551: no such rule)
+--- status 0 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 s pic x(10) value 'xyzAB,CD'.
+01 a pic x(3).
+01 b pic x(3).
+procedure division.
+unstring s(4:) delimited by ',' into a b
+display a '.' b '.'
+stop run.
+--- out
+AB .CD .
+=== HIT-044a a POINTER which is too small (ISO/IEC FCD 1989:2001, p. 542, syntax rule 5)
+--- status 1 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t pic x(10) value spaces.
+01 p pic 9 value 1.
+procedure division.
+display 'not reached'
+string 'AB' delimited by size into t pointer p
+stop run.
+--- out
+--- told cannot hold 11, 1 more than the size of t, as the POINTER of STRING has to (ISO/IEC FCD 1989:2001, p. 542, syntax rule 5)
+=== HIT-044b COUNT IN without DELIMITED BY (ISO/IEC FCD 1989:2001, p. 551, syntax rule 7)
+--- status 1 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 s pic x(10) value 'ABCD'.
+01 a pic x(3).
+01 n pic 99.
+procedure division.
+display 'not reached'
+unstring s into a count in n
+stop run.
+--- out
+--- told COUNT IN n is in an UNSTRING without DELIMITED BY, which it needs (ISO/IEC FCD 1989:2001, p. 551, syntax rule 7)
+=== HIT-044c a POINTER of UNSTRING which is too small (ISO/IEC FCD 1989:2001, p. 551, syntax rule 6)
+--- status 1 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 s pic x(10) value 'ABCD'.
+01 a pic x(3).
+01 p pic 9 value 1.
+procedure division.
+display 'not reached'
+unstring s delimited by ',' into a pointer p
+stop run.
+--- out
+--- told as the POINTER of UNSTRING has to (ISO/IEC FCD 1989:2001, p. 551, syntax rule 6)
+=== HIT-045a the target of STRING in COBOL 85 (ANSI X3.23-1985, VI-131)
+--- status 1 run yes compiled yes java yes
+--- dialects ISO:1985
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t pic x(10) value spaces.
+procedure division.
+display 'not reached'
+string 'AB' delimited by size into t(3:)
+stop run.
+--- out
+--- told (X3.23-1985, VI-131, syntax rule 3)
+=== HIT-045b what UNSTRING takes apart in COBOL 85 (ANSI X3.23-1985, VI-136)
+--- status 1 run yes compiled yes java yes
+--- dialects ISO:1985
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 s pic x(10) value 'xyzAB,CD'.
+01 a pic x(3).
+01 b pic x(3).
+procedure division.
+display 'not reached'
+unstring s(4:) delimited by ',' into a b
+stop run.
+--- out
+--- told (X3.23-1985, VI-136, syntax rule 7)
+=== HIT-045c the target of STRING in RM/COBOL (Language Reference 12, PDF p. 441)
+--- status 1 run yes compiled yes java yes
+--- dialects RM
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t pic x(10) value spaces.
+procedure division.
+display 'not reached'
+string 'AB' delimited by size into t(3:)
+stop run.
+--- out
+--- told (RM/COBOL Language Reference 12, PDF p. 441)
+=== HIT-045d what UNSTRING takes apart in RM/COBOL (Language Reference 12, PDF p. 448)
+--- status 1 run yes compiled yes java yes
+--- dialects RM
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 s pic x(10) value 'xyzAB,CD'.
+01 a pic x(3).
+01 b pic x(3).
+procedure division.
+display 'not reached'
+unstring s(4:) delimited by ',' into a b
+stop run.
+--- out
+--- told (RM/COBOL Language Reference 12, PDF p. 448)
+=== HIT-046a STRING with POINTER and ON OVERFLOW (ISO/IEC FCD 1989:2001, pp. 542 and 543)
+--- status 0 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t pic x(5) value '-----'.
+01 p pic 99 value 2.
+01 e pic z9.
+procedure division.
+string 'AB' ',' 'C' delimited by ',' into t pointer p
+on overflow display 'overflow' not on overflow display 'fits' end-string
+move p to e display t ' ' e
+string 'WXYZ' delimited by size into t pointer p
+on overflow display 'overflow' end-string
+move p to e display t ' ' e
+stop run.
+--- out
+fits
+-ABC-  5
+overflow
+-ABCW  6
+=== HIT-046b UNSTRING into numbers with DELIMITER and COUNT, from a function (ISO/IEC FCD 1989:2001, pp. 551 to 553)
+--- status 0 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 s pic x(12) value 'ab,12;345'.
+01 a pic x(4).
+01 n pic 9(4).
+01 m pic 9(4).
+01 d pic x.
+01 k pic 9.
+01 e1 pic z(3)9.
+01 e2 pic z.
+procedure division.
+unstring function upper-case(s) delimited by ',' or ';' or space into a delimiter in d count in k n m
+move k to e2 display a '.' d ' ' e2
+move n to e1 display e1
+move m to e1 display e1
+stop run.
+--- out
+AB  ., 2
+  12
+ 345
 === HIT-056 STOP with a literal (3021-3-602-50, p. 225)
 --- status 1 run yes compiled yes java yes
 --- source

@@ -1476,12 +1476,12 @@ impl Checker<'_> {
             match keyword_of(s, &n).as_str() {
                 "POINTER" => {
                     self.integer(&n);
-                    let page = self.string_page(["HRLHLHPDFC07", "SC27-8713-03, p. 458", "X3.23-1985, VI-131, syntax rule 5", "RM/COBOL Language Reference 12, PDF p. 441"]);
+                    let page = self.string_page(["HRLHLHPDFC07", "SC27-8713-03, p. 458", "X3.23-1985, VI-131, syntax rule 5", "RM/COBOL Language Reference 12, PDF p. 441", "ISO/IEC FCD 1989:2001, p. 542, syntax rule 5"]);
                     self.string_pointer(&n, receiver.as_ref(), "STRING", page);
                 }
                 "INTO" => {
                     self.string_receiver(&n);
-                    self.string_part(&n, "the target of STRING", ["X3.23-1985, VI-131, syntax rule 3", "RM/COBOL Language Reference 12, PDF p. 441"]);
+                    self.string_part(&n, "the target of STRING", ["X3.23-1985, VI-131, syntax rule 3", "RM/COBOL Language Reference 12, PDF p. 441", "ISO/IEC FCD 1989:2001, p. 542, syntax rule 3"]);
                     receiver = Some(n);
                 }
                 _ => self.characters_of(&n),
@@ -1498,23 +1498,26 @@ impl Checker<'_> {
         self.string_operands() != StringOperands::NotChecked
     }
 
-    /// The page of the manual of the dialect: of Micro Focus, of the Language Reference of Enterprise COBOL 6.4, of COBOL 85 and
-    /// of the Language Reference of RM/COBOL 12.
-    fn string_page(&self, pages: [&'static str; 4]) -> &'static str {
+    /// The page of the manual of the dialect: of Micro Focus, of the Language Reference of Enterprise COBOL 6.4, of COBOL 85, of the
+    /// Language Reference of RM/COBOL 12 and of the draft of the standard of 2002, which Hitachi COBOL2002 has.
+    fn string_page(&self, pages: [&'static str; 5]) -> &'static str {
         pages[match self.string_operands() {
             StringOperands::NotChecked | StringOperands::Checked => 0,
             StringOperands::GroupsAllowed => 1,
             StringOperands::NoParts => 2,
             StringOperands::NoPartsAnyPointer => 3,
+            StringOperands::NoPartsOfTarget => 4,
         }]
     }
 
     /// [ISO] "Identifier-3 must not be reference modified" (STRING, X3.23-1985, VI-131, syntax rule 3), nor what UNSTRING takes apart
-    /// (VI-136, syntax rule 7); [RM] the same (Language Reference 12, PDF pp. 441, 448).
-    fn string_part(&mut self, node: &Rc<Tree>, what: &str, pages: [&'static str; 2]) {
+    /// (VI-136, syntax rule 7); [RM] the same (Language Reference 12, PDF pp. 441, 448). [HI] Only the first: UNSTRING has no such rule in
+    /// ISO/IEC FCD 1989:2001, p. 551, so it has no page here.
+    fn string_part(&mut self, node: &Rc<Tree>, what: &str, pages: [&'static str; 3]) {
         let page = match self.string_operands() {
             StringOperands::NoParts => pages[0],
             StringOperands::NoPartsAnyPointer => pages[1],
+            StringOperands::NoPartsOfTarget if !pages[2].is_empty() => pages[2],
             _ => return,
         };
         // Not one in a subscript or in an argument of a function.
@@ -1604,7 +1607,7 @@ impl Checker<'_> {
         let from = s.children().into_iter().find(|c| c.is_node());
         let is_delimited = s.children().iter().any(|c| c.token().is_some_and(|t| t.text().eq_ignore_ascii_case("DELIMITED")));
         if let Some(from) = &from {
-            self.string_part(from, "what UNSTRING takes apart", ["X3.23-1985, VI-136, syntax rule 7", "RM/COBOL Language Reference 12, PDF p. 448"]);
+            self.string_part(from, "what UNSTRING takes apart", ["X3.23-1985, VI-136, syntax rule 7", "RM/COBOL Language Reference 12, PDF p. 448", ""]);
         }
         for n in s.children_named("identifier") {
             let word = keyword_of(s, &n);
@@ -1612,13 +1615,13 @@ impl Checker<'_> {
                 self.integer(&n);
             }
             if word == "POINTER" {
-                let page = self.string_page(["HRLHLHPDFC0B", "SC27-8713-03, p. 466", "X3.23-1985, VI-136, syntax rule 5", ""]);
+                let page = self.string_page(["HRLHLHPDFC0B", "SC27-8713-03, p. 466", "X3.23-1985, VI-136, syntax rule 5", "", "ISO/IEC FCD 1989:2001, p. 551, syntax rule 6"]);
                 self.string_pointer(&n, from.as_ref(), "UNSTRING", page);
             }
             // [MF] "The DELIMITER IN phrase and the COUNT IN phrase can be specified only if the DELIMITED BY phrase is specified."
             // [IBM] SC27-8713-03, p. 467; [ISO] X3.23-1985, VI-136, syntax rule 6; [RM] Language Reference 12, PDF p. 448.
             if matches!(word.as_str(), "DELIMITER" | "COUNT") && !is_delimited && self.checks_operands() {
-                let page = self.string_page(["HRLHLHPDFC0B", "SC27-8713-03, p. 467", "X3.23-1985, VI-136, syntax rule 6", "RM/COBOL Language Reference 12, PDF p. 448"]);
+                let page = self.string_page(["HRLHLHPDFC0B", "SC27-8713-03, p. 467", "X3.23-1985, VI-136, syntax rule 6", "RM/COBOL Language Reference 12, PDF p. 448", "ISO/IEC FCD 1989:2001, p. 551, syntax rule 7"]);
                 let text = format!("{word} IN {} is in an UNSTRING without DELIMITED BY, which it needs ({page})", text_of(&n));
                 self.report(Certainty::Sure, ids::STRING_DELIMITED, &n, text);
             }
@@ -1631,10 +1634,10 @@ impl Checker<'_> {
     fn function(&mut self, f: &Rc<Tree>) {
         let Some(name) = first_below(f, "functionName").map(|n| name_of(&n)).filter(|_| self.checks_operands()) else { return };
         let page = self.string_page(match name.as_str() {
-            "REVERSE" => ["HRLHLHPDF71A", "SC27-8713-03, p. 627", "X3.23a-1989, A-67", ""],
-            "UPPER-CASE" => ["HRLHLHPDF71H", "SC27-8713-03, p. 663", "ISO/IEC FCD 1989:20xx of 2010, 15.90.2", ""],
-            "LOWER-CASE" => ["HRLHLHPDF70S", "SC27-8713-03, p. 589", "X3.23a-1989, A-51", ""],
-            "TRIM" => ["GUID-9DE0BF67", "SC27-8713-03, p. 657", "", ""],
+            "REVERSE" => ["HRLHLHPDF71A", "SC27-8713-03, p. 627", "X3.23a-1989, A-67", "", "ISO/IEC FCD 1989:2001, p. 641"],
+            "UPPER-CASE" => ["HRLHLHPDF71H", "SC27-8713-03, p. 663", "ISO/IEC FCD 1989:20xx of 2010, 15.90.2", "", "ISO/IEC FCD 1989:2001, p. 654"],
+            "LOWER-CASE" => ["HRLHLHPDF70S", "SC27-8713-03, p. 589", "X3.23a-1989, A-51", "", "ISO/IEC FCD 1989:2001, p. 619"],
+            "TRIM" => ["GUID-9DE0BF67", "SC27-8713-03, p. 657", "", "", ""],
             _ => return,
         });
         if page.is_empty() {

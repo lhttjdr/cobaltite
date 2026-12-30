@@ -40,11 +40,11 @@ HIT-038	USAGE INDEX in a group which is moved to a group of the same form, and S
 HIT-039	A rule file without run.sign-of-zero: `MOVE` of S9(5) to S9(4) whose group is displayed; the same without the group	Refused with the name of the key; runs	ours: see HIT-018	yes	yes	yes	apps/cobaltite-cli/tests/hitachi_cases.rs::hitachi_cases	ok
 HIT-040	HIT-020 with SIGN LEADING, SIGN LEADING SEPARATE and TRAILING SEPARATE, seen through the group	p000; -0000; 0000-	3021-3-602-50, p. 837; SORT manual NTSO0086	yes	yes	yes	apps/cobaltite-cli/tests/hitachi_cases.rs::hitachi_cases	ok
 HIT-041	HIT-027 with SIGN LEADING and with SIGN SEPARATE; `MOVE A TO G` as the only use of A	Stops by URR071	3021-3-602-50, p. 838	yes	yes	yes	apps/cobaltite-cli/tests/hitachi_cases.rs::hitachi_cases	refused
-HIT-042	`STRING ... INTO T(3:)`	Refused, with ISO/IEC FCD 1989:2001, p. 542, syntax rule 3, in run, check and lint	ISO/IEC FCD 1989:2001, p. 542, syntax rule 3	read	read	read		no-test
-HIT-043	`UNSTRING S(4:) DELIMITED BY ',' INTO A B`	Runs	ISO/IEC FCD 1989:2001, p. 551: no such rule	yes	yes	yes		defect
-HIT-044	POINTER PIC 9 for a target of 10 characters; COUNT IN without DELIMITED BY	Refused with p. 542, rule 5, and p. 551	ISO/IEC FCD 1989:2001, pp. 542 and 551	read	read	read		no-test
-HIT-045	HIT-042 and 043 with ISO:1985 and RM	Both refused with their own pages, as before	ANSI X3.23-1985, VI-131 and VI-136	read	read	read		no-test
-HIT-046	STRING with POINTER and ON OVERFLOW; UNSTRING into numbers with DELIMITER and COUNT, from a function	The results of the rules	ISO/IEC FCD 1989:2001, pp. 542, 543, 551 to 553	yes	yes	yes		defect
+HIT-042	`STRING ... INTO T(3:)`	Refused, with ISO/IEC FCD 1989:2001, p. 542, syntax rule 3, in run, check and lint	ISO/IEC FCD 1989:2001, p. 542, syntax rule 3	yes	yes	yes	apps/cobaltite-cli/tests/hitachi_cases.rs::hitachi_cases	refused
+HIT-043	`UNSTRING S(4:) DELIMITED BY ',' INTO A B`	Runs	ISO/IEC FCD 1989:2001, p. 551: no such rule	yes	yes	yes	apps/cobaltite-cli/tests/hitachi_cases.rs::hitachi_cases	ok
+HIT-044	POINTER PIC 9 for a target of 10 characters; COUNT IN without DELIMITED BY	Refused with p. 542, rule 5, and p. 551	ISO/IEC FCD 1989:2001, pp. 542 and 551	yes	yes	yes	apps/cobaltite-cli/tests/hitachi_cases.rs::hitachi_cases	refused
+HIT-045	HIT-042 and 043 with ISO:1985 and RM	Both refused with their own pages, as before	ANSI X3.23-1985, VI-131 and VI-136	yes	yes	yes	apps/cobaltite-cli/tests/hitachi_cases.rs::hitachi_cases	refused
+HIT-046	STRING with POINTER and ON OVERFLOW; UNSTRING into numbers with DELIMITER and COUNT, from a function	The results of the rules	ISO/IEC FCD 1989:2001, pp. 542, 543, 551 to 553	yes	yes	yes	apps/cobaltite-cli/tests/hitachi_cases.rs::hitachi_cases	ok
 HIT-047	`DISPLAY A`, A PIC 9(3) without a sign	Refused by URR070, with the way to accept it	ISO/IEC FCD 1989:2001, p. 442, rule 1; 3021-3-605-60, p. 107; 3021-3-602-50, p. 674	read	read	read		no-test
 HIT-048	The same item in a table, qualified, UPON a device; COMP-3; with P; RETURN-CODE	The same	ISO/IEC FCD 1989:2001, p. 442, rule 1	read	read	read		no-test
 HIT-049	With `URR070=unguaranteed`: 9(3) 33, S9(3) -12 and +12, SIGN TRAILING SEPARATE -12	033, -012, +012, 012-, and one warning	3021-3-605-60, p. 541: as LEADING SEPARATE; ours for the rest	read	read	read		no-test

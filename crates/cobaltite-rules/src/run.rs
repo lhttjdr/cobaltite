@@ -92,6 +92,9 @@ pub enum StringOperands {
     NoParts,
     /// The same as that, but any POINTER of UNSTRING.
     NoPartsAnyPointer,
+    /// As [`StringOperands::NoParts`], but a reference modification of what UNSTRING takes apart is allowed, as in the standard of 2002
+    /// (ISO/IEC FCD 1989:2001, pp. 542 and 551).
+    NoPartsOfTarget,
 }
 
 /// Whether a number below zero whose digits are cut to zero keeps its minus sign, in an item with a sign of USAGE DISPLAY or COMP-3.
@@ -1395,6 +1398,7 @@ run_rules! {
             ("groups-allowed", StringOperands::GroupsAllowed),
             ("no-parts", StringOperands::NoParts),
             ("no-parts-any-pointer", StringOperands::NoPartsAnyPointer),
+            ("no-parts-of-target", StringOperands::NoPartsOfTarget),
         ])
     };
     /// DEBUG-ITEM tells what made control go to a procedure, and which statement
