@@ -5,7 +5,7 @@ short: "OpenESQL：SQLDA 整数项字节序错误"
 state: running
 priority: high
 size: S
-estimate_h: 2
+estimate_h: 3.5
 depends: [T1212]
 claims: []
 batch: 304

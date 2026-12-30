@@ -5,7 +5,7 @@ short: "Pro*COBOL：块只读的 NULL 变量被填空格"
 state: running
 priority: high
 size: S
-estimate_h: 2
+estimate_h: 3
 depends: []
 claims: []
 batch: 304
