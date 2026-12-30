@@ -78,3 +78,10 @@ for i,more in {'012':('ISO:1985','RM'),'033':('ISO:1985','RM'),'056':('GC','ISO:
     P[i]=(tuple(dict.fromkeys(P[i][0]+more)),)+P[i][1:]
 add('039',two(SC,NO).replace('PROGRAM-ID. M.','PROGRAM-ID. "M".').replace('END PROGRAM M.','END PROGRAM "M".'),('MF','IBM'))
 add('040',two(SC,NO).replace('       PROGRAM-ID. M.','       Program-Id.\n           m.').replace('END PROGRAM M.','End Program\n           M.'),('MF','IBM','ISO:1985'))
+S_=pid('M')+ENV+SC+PD+st('CALL "J".','STOP RUN.')+pid('M')+PD+st('GOBACK.')+end('M')+pid('J')+PD+d('DISPLAY "DJ".')+st('DISPLAY "J".','GOBACK.')+end('J')+end('M')
+add('041',S_+pid('S')+PD+d('MOVE MOVE ( TO')+st('GOBACK.')+end('S'),('MF',))
+add('042',two(SC,NO).replace('PROGRAM-ID. M.','PROGRAM-ID M.').replace('PROGRAM-ID. S.','PROGRAM-ID S.'),('MF','IBM','ISO:1985'))
+add('043',P['026'][2]['a.cbl'].replace('END CLASS K.','END CLASS.'),('MF',))
+add('044','       REPLACE ==EFUN== BY ==END FUNCTION==.\n'+P['025'][2]['a.cbl'].replace('END FUNCTION FU.','EFUN FU.'),('MF',),['--preprocess'])
+add('045','       REPLACE ==ECLS== BY ==END CLASS==.\n'+P['026'][2]['a.cbl'].replace('END CLASS K.','ECLS K.'),('MF',),['--preprocess'])
+P['046']=P['041']; add('041',S_,('MF',))

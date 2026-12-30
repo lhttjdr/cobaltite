@@ -2,7 +2,7 @@
 id: T1221
 title: "coverage jacoco tells branches, paragraphs and copies wrongly"
 short: "JaCoCo 覆盖率：已执行的分支、段落被报成未执行"
-state: review
+state: running
 priority: high
 size: S
 estimate_h: 3
@@ -33,6 +33,8 @@ Split off T1189 (review 1, points 1 to 4). (1) A PERFORM not covered although it
 - 2026-12-30 16:11 → 16:28 T1189 author (design 4; 17 min)
 
 - 2026-12-30 16:29 → 16:53 T1189 author (design 5, code of the record; 24 min)
+
+- 2026-12-30 16:53 → (open) T1189 author (code)
 
 ## Log
 - 2026-12-30 14:44 design 35cfc9c2f: design/coverage.md, COV-030 to 065; matrix (1064 lines) and proof whole. gate.py takes the design only after the study (submitted 14:27) has passed.

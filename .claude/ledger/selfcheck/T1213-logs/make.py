@@ -7,7 +7,7 @@ five=['MF','IBM','GC','ISO:1985','RM']
 W1='the debugging line in line %d stands before WITH DEBUGGING MODE of its program, and is read as a comment'
 W2='the debugging line in line %d is read as a comment, though REPLACE or COPY REPLACING makes WITH DEBUGGING MODE in its program'
 W3='the debugging line in line %d is read as program text, though REPLACE or COPY REPLACING takes WITH DEBUGGING MODE out of its program'
-W4='the debugging line in line %d is read as program text, as the end of the program WITH DEBUGGING MODE before it was not found'
+W4='the debugging line in line %d is read as program text, as the end of the unit WITH DEBUGGING MODE before it was not found'
 T1='the debugging lines from line %d on are read as comments: WITH DEBUGGING MODE can be in what was not read before them'
 T2='the debugging lines from line %d on are read as comments: whether they are program text depends on the program which copies this file'
 T3='the debugging lines from line %d on are read as comments: Hitachi takes them for program text by the option -DebugLine'
@@ -45,6 +45,10 @@ e('032',five,'a wrong statement on a debugging line, with the clause: refused as
 e('033',['MF','IBM','GC','ISO:1985'],'USE FOR DEBUGGING and a debugging line, without the clause: both are comments','HRLHLHDEBU01S002 (ED 2.1 en)','1',[4,5,9,10,12])
 e('039',['MF','IBM'],'DBL-016 with the name of the program as a literal in PROGRAM-ID and END PROGRAM',MF+'; '+STD,'D1 2',[6,7,8,16,17])
 e('040',['MF','IBM','ISO:1985'],'DBL-016 with the words and the name in other letters, and the name in the line behind PROGRAM-ID and END PROGRAM',MF+'; '+STD,'D1 2',[7,8,9,18,19])
+e('041',['MF'],'a contained program with the name of the outer one, which has the clause, and behind it another one with a debugging line','HRLHLHPDF102 (ED 2.1 en): the end marker of a program inside comes before that of the outer one; '+MF,'DJ J',[6,7,10,14,15,16])
+e('046',['MF'],'the same, and a program behind the outer one with a wrong debugging line','HRLHLHPDF102, HRLHLHPDF203 (ED 2.1 en)','DJ J',[6,7,10,14,15,16,22])
+e('042',['MF','IBM','ISO:1985'],'DBL-016 without a period behind PROGRAM-ID','ours: the grammar takes it so; '+MF,'D1 2',[6,7,8,16,17])
+e('043',['MF'],'DBL-026 with END CLASS without a name','ours: the grammar takes END CLASS without a name; '+MF,'2',[12,13,20,21])
 NS='not supported: '; MFN='ours: whether it counts no page of Micro Focus tells; HRLHLHDEBU01S002 (ED 2.1 en) has the clause alone'; STDR='Enterprise COBOL 6.5 Language Reference, PDF page 150; X3.23-1985, VI-141'
 def ref(i,dia,sit,src,w,prog=None,unc=()): e(i,dia,sit,src,None,None,['a.cbl:'+w,*unc],NS+w,prog)
 ref('050',['MF'],'REPLACE makes the clause',MFN,W2%9,None,['11~X is not defined'])
@@ -52,6 +56,8 @@ e('051',['IBM','ISO:1985','RM'],'REPLACE makes the clause: valid, and not done y
 ref('052',['MF','IBM','ISO:1985','RM'],'a debugging line before the clause','HRLHLHDEBU01S004 (ED 2.1 en); Enterprise COBOL 6.5 Language Reference, PDF page 150: only after OBJECT-COMPUTER',W1%4,'053')
 e('053',['GC'],'a debugging line before the clause is a comment','measured:','2',[11,12,13])
 ref('054',['MF','IBM','ISO:1985'],'REPLACE makes END PROGRAM of the program with the clause; the next one has a debugging line','ours: END PROGRAM is looked for before REPLACE; HRLHLHPDF203 (ED 2.1 en)',W4%16)
+ref('044',['MF'],'FUNCTION-ID with the clause, whose END FUNCTION REPLACE makes: the message names FUNCTION-ID and END FUNCTION','ours: as DBL-054',W4%23)
+ref('045',['MF'],'CLASS-ID with the clause, whose END CLASS REPLACE makes: the message names CLASS-ID and END CLASS','ours: as DBL-054',W4%20)
 ref('062',['MF','IBM','ISO:1985','RM'],'REPLACE makes PROGRAM-ID of the program with the clause, so its name is not known; the next one has a debugging line','ours: as DBL-054',W4%13)
 ref('063',['MF'],'REPLACE takes the clause away',MFN,W3%7)
 e('064',['IBM','ISO:1985','RM'],'REPLACE takes the clause away: valid, and not done yet',STDR,'M',None,['a.cbl:'+W3%7],NS+W3%7,'063')
@@ -123,11 +129,11 @@ for i,(p,dia,sit,src,o,st,ck,told) in E.items():
     if st: st=[int(x) if isinstance(x,int) else x+' of the copybook' for x in st]; exp+='; statements of the graph in lines '+', '.join(map(str,st))
     rid='DBL-'+(i if i!='016g' else '015')
     gcol='n/a' if refused or i in(*NOTYET,'058','059') else v('x')
-    if i in('028','029','038','050','051','052','054','055','056','062','063','064','066','067','069','085','088','089','090'): gcol=v('x')
+    if i in('028','029','038','044','045','050','051','052','054','055','056','062','063','064','066','067','069','085','088','089','090'): gcol=v('x')
     rows.append([rid,', '.join(dia).replace('ISO:1985','ISO 1985')+': '+sit,exp,src]+[v(w) for w in ways]+['',state,'',v('x'),gcol])
     out.append('=== %s %s (%s)\n--- dialects %s\n%s--- %s\n%s%s%s--- check\n%s%s'%(rid,sit,src,' '.join(dia),'--- options '+' '.join(opts)+'\n' if opts else '','status 0' if not refused and o!='n/a' else 'stops' if refused else 'not executed',
       ''.join(('' if n==next(iter(files)) and n=='a.cbl' else '--- file %s\n'%n)+t for n,t in files.items()),
-      '--- out\n'+('END PROGRAM M.\nD1\n2\n' if i=='023' else ''.join(x+'\n' for x in o.split(' '))) if o not in(None,'n/a') and i not in('051','053') else '',
+      '--- out\n'+('END PROGRAM M.\nD1\n2\n' if i=='023' else ''.join(x+'\n' for x in o.split(' '))) if o not in(None,'n/a') and i not in NOTYET else '',
       '--- told\n%s\n'%told if told else '',''.join(c+'\n' for c in ck),'--- statements %s\n'%' '.join(map(str,st)) if st else ''))
 def tool(n,sit,exp,src,r,c,j,state,ck,g): rows.append(['DBL-'+n,sit,exp,src,r,c,j,'',state,'',ck,g])
 O='ours: design/debugging-lines.md, Who reads them so'

@@ -786,7 +786,7 @@ D1
 --- check
 --- statements 7 8 9 18 19
 
-=== DBL-041 a contained program with the name of the outer one, which has the clause, and behind it another one with a debugging line (HRLHLHPDF102 (ED 2.1 en): END PROGRAM ends the last program of that name; HRLHLHPDF203, HRLHLHDEBU01S002, HRLHLHDEBU01S004 (ED 2.1 en))
+=== DBL-041 a contained program with the name of the outer one, which has the clause, and behind it another one with a debugging line (HRLHLHPDF102 (ED 2.1 en): the end marker of a program inside comes before that of the outer one; HRLHLHPDF203, HRLHLHDEBU01S002, HRLHLHDEBU01S004 (ED 2.1 en))
 --- dialects MF
 --- status 0
        PROGRAM-ID. M.
@@ -872,7 +872,7 @@ D1
 --- check
 --- statements 6 7 8 16 17
 
-=== DBL-043 DBL-026 with END CLASS without a name (HRLHLHOOXT02 (ED 2.1 en); HRLHLHPDF203, HRLHLHDEBU01S002, HRLHLHDEBU01S004 (ED 2.1 en))
+=== DBL-043 DBL-026 with END CLASS without a name (ours: the grammar takes END CLASS without a name; HRLHLHPDF203, HRLHLHDEBU01S002, HRLHLHDEBU01S004 (ED 2.1 en))
 --- dialects MF
 --- status 0
        CLASS-ID. K INHERITS FROM BASE.
