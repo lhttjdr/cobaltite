@@ -2,7 +2,7 @@
 id: T1193
 title: "Micro Focus: five valid forms refused"
 short: "Micro Focus：5 种合法写法被拒绝"
-state: running
+state: blocked
 priority: high
 size: M
 estimate_h: 6.5
@@ -11,8 +11,8 @@ claims: []
 branch: t1193-code
 worktree: ../koopa-rs-t1193-code
 batch: 304
-progress: 80
-updated: 2026-12-30 20:06
+progress: 85
+updated: 2026-12-30 21:20
 ---
 
 ## Brief
@@ -30,6 +30,12 @@ studies/found-2026-12-30.md section 2, No. 7; five commits. Lines 45, 61, 87, 90
 - 2026-12-30 20:06 feasibility-checker: **for the coder: fb16ea9b9 in t1193-forms has the eight points** (pages grammar-files, data-descriptions, opentp1-openesql; rows KGFILE-022, 024, DAT-910, OES-099, 101 to 105). `glued` as in the worktree, not through the name of another rule. Text sent unread: 44 statements run with an answer before and after, none that ran stops (selfcheck/T1193-logs/design-unread.log). No further change asked of the code.
 - 2026-12-30 20:15 parser-engineer: tests for every row, guide, compatibility and tables written; fb16ea9b9 taken, 6fa19ec44 cherry-picked (280117400). Own row OES-106 (CALL P :N FOO is refused, as with parentheses). gate proof whole, precheck text clean. Waiting for a place of local-run.sh check since 19:52.
 - 2026-12-30 20:44 parser-engineer: rows 1650 to 1653 of CALLS are 1760 to 1763 now (T1236 had the ids first), in table, page, tests and self-check. First local check: core, semantics, description compile; two wrong paths in sql.rs of ir and an unused parameter corrected; second check, with the tests of cli, waits in line.
+- 2026-12-30 21:20 parser-engineer: PAUSED. Where it stands:
+  - Done: code, tests, guide, tables of all rows; workspace check in the pool without errors or warnings (selfcheck/T1193-logs/code-check.log); gate proof whole; precheck text clean. Everything is uncommitted in koopa-rs-t1193-code (HEAD 280117400).
+  - Golden full ended: test result: ok. 3 passed; 0 failed; 0 ignored; lines with "kipped": 0, with FAILED, panicked or error: 0. Log: ~/.cobaltite/scratch-moved/T1193/pool/golden.log. The counts of programs in it are not read yet.
+  - Comparison of trees (P18, KGFILE-023): the base has run, pool/trees-base.log, not read yet; the branch has NOT run. No pool run of mine is under way.
+  - Next: copy koopa-rs-t1193-base/t1193-corpus.tar.zst into koopa-rs-t1193-code for the run only, `bash ~/.cobaltite/scratch-moved/T1193/pool/trees.sh <worktree> <log>`, compare both lists (base64 of gzip between BEGIN and END); a difference beyond the named rows goes back to the design. Then submit the code at the gate; then the other pool commands below.
+  - To remove at the end: worktree koopa-rs-t1193-base with its corpus file, and both folders on the pool machine (pool-run.sh --clean).
 
 ## Points for the design (code, 2026-12-30 19:51)
 
@@ -78,5 +84,5 @@ None that runs today stops. Programs refused today run: names with a digit or `_
 - 2026-12-30 18:13 → 2026-12-30 18:41 task-investigator (T1190, T1193 and T1195 together)
 - 2026-12-30 18:44 → 2026-12-30 19:26 feasibility-checker (T1190, T1193 and T1195 together, study and design)
 - 2026-12-30 19:36 → 2026-12-30 19:51 parser-engineer (15 min)
-- 2026-12-30 19:51 → (open) parser-engineer
+- 2026-12-30 19:51 → 2026-12-30 21:20 parser-engineer (89 min, waiting for the local line included)
 - 2026-12-30 19:33 → 2026-12-30 20:06 feasibility-checker (corrections of the designs, T1190, T1193 and T1195 together)

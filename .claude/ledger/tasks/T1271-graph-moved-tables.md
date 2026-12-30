@@ -12,7 +12,7 @@ depends: [T1187]
 claims: []
 actual_min: 28
 progress: 65
-updated: 2026-12-30 20:59
+updated: 2026-12-30 21:19
 ---
 
 ## Brief
@@ -46,3 +46,4 @@ W=/home/demo/Workspaces/koopa-rs-t1187-graph; R="/home/demo/Workspaces/koopa-rs/
 3. DFL-1031, on an idle machine: `$R 'cargo test --locked --release -p cobaltite-cli --test graph_cases -- --ignored --nocapture cost_of_items_which_a_count_moves'`; memory: `/usr/bin/time -v` before the same.
 4. The controls of selfcheck/T1271-code.tsv in one build with MUT.
 5. `$R tools/dev/precheck.sh 5c24400ea`, with everything committed; one run for T1187 and T1271.
+- 2026-12-30 21:19 semantics-engineer: paused; P18 to P20 are corrected in the tree, not submitted again. State of both tasks: end of tasks/T1187-graph-more-reads.md.

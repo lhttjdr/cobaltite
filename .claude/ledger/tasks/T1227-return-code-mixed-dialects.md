@@ -6,7 +6,7 @@ state: running
 priority: high
 size: S
 estimate_h: 2.5
-actual_min: 59
+actual_min: 65
 depends: []
 claims: []
 batch: 304
@@ -14,7 +14,7 @@ branch: t1227-calls
 worktree: /home/demo/Workspaces/koopa-rs-t1227-calls
 commits: [eaf94b798]
 progress: 70
-updated: 2026-12-30 21:11
+updated: 2026-12-30 21:20
 ---
 
 ## Brief
@@ -44,7 +44,7 @@ Not affected: programs of one dialect; GnuCOBOL and ISO 1985 with each other; a 
 - 2026-12-30 18:40 → 2026-12-30 19:26 feasibility-checker (from the first trial; check and design of T1257, T1258, T1227, T1188 in one session)
 - 2026-12-30 19:29 → 2026-12-30 20:00 feasibility-checker (round 2 of T1257, T1258, T1227 in one session)
 - 2026-12-30 20:12 → 2026-12-30 21:11 runtime-engineer (59 min, about 35 of them waiting for the local queue)
-- 2026-12-30 21:14 → (open) runtime-engineer (round 2 of the code)
+- 2026-12-30 21:14 → 2026-12-30 21:20 runtime-engineer (6 min, round 2 of the code, paused)
 
 ## Log
 
@@ -57,6 +57,12 @@ Not affected: programs of one dialect; GnuCOBOL and ISO 1985 with each other; a 
 - 2026-12-30 20:12 runtime-engineer: code started in koopa-rs-t1227-calls (88eeb9a61).
 - 2026-12-30 21:11 runtime-engineer: eaf94b798 in t1227-calls (base 88eeb9a61). cargo check of cli, ir, interp, llvm, java with tests in the pool: 0 warnings. Docs tests 11 of 11, precheck commit and text ok. No test of the new code has run: they wait for the review ("Pool commands"). Progress 70: code, tests, docs done, the run is left.
 - 2026-12-30 21:11 runtime-engineer: my folder in the scratchpad was gone at 21:01, not deleted by me; nothing needed was in it.
+- 2026-12-30 21:20 runtime-engineer: PAUSED (user's wish), round 2 after the return of eaf94b798. State stays running.
+  - Done, UNCOMMITTED in koopa-rs-t1227-calls (14 files): P19 `refused_returning_item` gets `given.len()`; P20 "not yet" for Java with the remedy in calls.md, compatibility README, java.md (en, zh, ja) and design/calls.md; 7 new cases (58 in all) in rows CALLS-1749, 1755 and the new defect row CALLS-1766.
+  - Tried with the program of before: the 7 cases (selfcheck/T1227-logs/cases-before-round2.log); the remedy MOVE 7 TO RETURN-CODE and GOBACK gives 7 in all three ways for callers GC and IBM.
+  - Not done: this round is not compiled, no docs test since the change, no test of the new code has ever run.
+  - Next: lines in T1227-matrix.tsv (length of now: 2 and 4 bytes; GOBACK GIVING), "Affected" (4 bytes means the length of now) and T1227-code.tsv for P19, P20; local-run.sh docs; cargo check in the pool; commit; precheck text with base eaf94b798; `gate.py submit T1227 code`. After the second reading: "Pool commands".
+  - For the PM: CALLS-1766 is not in row-ids.md; I took it as no worktree has it. Please register or change it.
 
 ## Pool commands
 

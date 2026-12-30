@@ -11,7 +11,7 @@ branch: t1236-names
 claims: []
 batch: 304
 progress: 65
-updated: 2026-12-30 21:02
+updated: 2026-12-30 21:20
 ---
 
 ## Brief
@@ -39,6 +39,14 @@ Slices 3 and 4 of studies/T1149.md; the note at the end of tasks T1149.
 - 2026-12-30 20:43 semantics-engineer: slices 0 and 1 submitted for reading: refs/review/T1236-slice0, refs/review/T1236-slice1; nothing committed on the branch. Not compiled: the one check that ran (before the last corrections of slice 0) ended with a lifetime error, which is corrected; the next waits for a place since 19:29, with about 25 others.
 - 2026-12-30 20:44 semantics-engineer: the waiting check ended with a failure of sccache (dep-info empty), which tells nothing of the code; queued again. T1193 takes CALLS-1760 to 1763, so 1650 to 1653 stay here.
 - 2026-12-30 21:00 semantics-engineer: return of round 1 (P19 to P24) corrected: refs/review/T1236-round2 on refs/review/T1236-slice1. The overflow was in two places, the second one crashes `run` of main (sqlca.rs:189). T1223 is set aside as refs/review/T1223-wip.
+
+### Paused 2026-12-30 21:20 (the user's wish), semantics-engineer
+
+- Worktree koopa-rs-t1236-names, all uncommitted: round 2, B1, B2 (1764, 1765), and the corrections of the unit test (MOVE I TO I (4:1) is a gift; words of a circle; ODO case for IBM; GRF-111 now joins as run). The last three are newer than refs/review/T1236-round2.
+- Pool, logs in ~/.cobaltite/scratch-moved/T1236/pool: 2.log: semantics calls 43 of 43, check_knows_what_run_calls (57 forms, 3 dialects) green, B3 with it; no run after GRF-111 was corrected. No run goes on.
+- Red and open: names_in_items graph and index, lint the_guide_on_names_of_programs_in_items, parameters_which_are_items_of_another_program, own_part_checks, name_letters qualified_argument_with_case. By hand (3.log) `check` shows nothing in text form and `export` of a project has no calls, status 0, while check --json is right. Cause NOT found; not known whether the older ones are red on the base too.
+- Not from T1236: graph_cases rows_and_lines_agree: DFL-970, 971 are rows of the base without a program.
+- Next: find that cause (first the same two commands with the binary of the base), then the red tests and graph_cases again, precheck, commit, submit unit.
 
 ## Result (code, before compile)
 

@@ -11,8 +11,8 @@ worktree: /home/demo/Workspaces/koopa-rs-t1223-files
 branch: t1223-files
 claims: []
 batch: 304
-progress: 15
-updated: 2026-12-30 21:03
+progress: 60
+updated: 2026-12-30 21:20
 ---
 
 ## Brief
@@ -23,7 +23,7 @@ studies/points-web/calls-source.md. UCA082 before T1150: with CASE the default o
 
 - 2026-12-30 18:12 → 2026-12-30 18:32 task-investigator (20 min, both studies T1223 and T1236 together)
 - 2026-12-30 20:44 → 2026-12-30 20:49 semantics-engineer (code of 2a, begun)
-- 2026-12-30 21:03 → (open) semantics-engineer (code of 2a and 2b)
+- 2026-12-30 21:03 → 2026-12-30 21:20 semantics-engineer (code of 2a and 2b)
 
 ## Log
 
@@ -36,6 +36,13 @@ studies/points-web/calls-source.md. UCA082 before T1150: with CASE the default o
 - 2026-12-30 20:44 semantics-engineer: code of slices 2a and 2b started on top of T1236 slices 0 and 1 (uncommitted, refs/review/T1236-slice1); 6fa19ec44 picked.
 - 2026-12-30 21:02 semantics-engineer: 2a set aside for the return of T1236: refs/review/T1223-wip (rules, semantics, runtime, IR, interpreter CALL, CANCEL and link levels; never compiled, no tests). Next steps as scripts in ~/.cobaltite/scratch-moved/T1223/code: b.py (checks before the run, entryCallback) is written and not applied. Left: compiled programs, check, lint, data flow with the platform, then 2b, all rows, guide, UCA083 in the inventory. Finding: "active" of an entryCallback asks for a program by its name alone (letters.rs is_executing), no row names it.
 - 2026-12-30 21:03 semantics-engineer: goes on in koopa-rs-t1223-files. PM: "active" of an entryCallback keeps to the own name: a row and Known limits.
+
+### Paused 2026-12-30 21:20 (the user's wish), semantics-engineer
+
+- Worktree koopa-rs-t1223-files, all uncommitted: 2a and 2b written: run, compiled, Java, check, lint, data flow, graph; 60 cases in file_name_cases.txt, file_names.rs, guide, table, evidence, rows. The unit corrections of T1236 are in this tree too, B1 and B2 not.
+- The last check (pool/2.log in ~/.cobaltite/scratch-moved/T1223) compiled all but two types in file_names.rs, corrected since. No test has run, so the states `ok` in the rows are not proved yet.
+- Pool run under way: ~/.cobaltite/scratch-moved/T1223/pool/3.log: check of cobaltite-cli, hashes.tsv and Unspecified.java written anew (base64 of gzip behind `#### hashes` and `#### unspecified`: take both into the worktree), then file_name_cases.
+- Next: read 3.log, take the two files, correct, then file_names, guide_program_names, semantics calls, rules, unspecified. CALLS-1658 has no test; the "active" part of 1586 is in the row and Known limits without a test.
 
 ## Design (2026-12-30; worktree koopa-rs-t1236-names)
 

@@ -10,9 +10,9 @@ depends: []
 claims: []
 batch: 304
 branch: t1187-graph
-actual_min: 69
+actual_min: 88
 progress: 70
-updated: 2026-12-30 20:31
+updated: 2026-12-30 21:19
 ---
 
 ## Brief
@@ -28,7 +28,7 @@ studies/found-2026-12-30.md section 2, No. 1; slices in studies/T1123.md. Lines 
 - 2026-12-30 19:11 → 2026-12-30 19:19 design, return 2 (with T1268)
 - 2026-12-30 19:21 → 2026-12-30 19:26 semantics-engineer (code, stopped: the design is wrong; 5 min)
 - 2026-12-30 19:27 → 2026-12-30 20:31 semantics-engineer (code of slice 1, 64 min, about 35 of them waiting for a place of local-run.sh)
-- 2026-12-30 21:00 → (open) semantics-engineer (return 1 of the code: waits for the design of RIF-079 ff.; type check of T1271 meanwhile)
+- 2026-12-30 21:00 → 2026-12-30 21:19 semantics-engineer (return 1 of T1187 and T1271, 19 min for both; paused)
 
 ## Log
 
@@ -42,6 +42,13 @@ studies/found-2026-12-30.md section 2, No. 1; slices in studies/T1123.md. Lines 
 - 2026-12-30 20:01 semantics-engineer: slice 3 is out of the branch (8c6076c5e): design/dataflow.md, flow-trace.md and cases/dataflow.tsv are those of the batch (5c24400ea). A merge with t1268-places (0adbc7ae0, built on d630cc8a7) conflicts in these three files: take those of t1268-places whole. Tried with git merge-tree.
 - 2026-12-30 20:01 semantics-engineer: code, 12 new tests, rows, guide in en, zh, ja written, not committed; the type check waits for a place of local-run.sh since 19:42.
 - 2026-12-30 20:31 semantics-engineer: slice 1 handed to the code review: refs/review/T1187-code (4d74773f4), to be read as `git diff 6fe2a84c4 refs/review/T1187-code`. Type check: rules, semantics, graph and lint passed as libraries; it then stopped at the Java runtime of the base (6fa19ec44, taken as 6fe2a84c4). The tests of all crates and the CLI wait for a place. No test has run, precheck neither. progress 70: code, rows and guide of 100 %, no run.
+- 2026-12-30 21:20 internal-designer: PAUSED (user) in the design correction for P30 to P35, B1 to B3. Not committed, not submitted at the gate.
+  - Written, uncommitted in koopa-rs-t1187-graph: design/returning-item-flow.md (missing header, RETURN-CODE at the end of a program, "Older and now", limits) and design/cases/returning-item-flow.tsv (RIF-066 corrected, RIF-079 to 099 new, without tests). Both files also hold the coder's uncommitted edits of refs/review/T1187-code; the other changed files there are not mine.
+  - The same correction on top of HEAD alone, meant for the commit: /tmp/claude-1000/s/880630107846/scratchpad/T1187-design/head-returning-item-flow.md and .tsv (/tmp, lost at a reboot; ed.py there makes most of it).
+  - Written in the ledger: selfcheck/T1187-design.tsv, T1187-matrix.tsv, T1187-logs/ (rule-against-rows.log, older-trials.log, gnucobol-return-code.log). `gate.py proof` said whole before the last small edit (RIF-099). "Now" is a Python model; no product code has run.
+  - Found, against the points: STOP RUN reads RETURN-CODE before and after, so it does not change (P31). GIVING alone in GC keeps its read, as P35 makes GC hand on the register; ACU, TANDEM and ISO:1985 go with GC in the design. LINK and XCTL get `parameter` too (P30, RIF-084). The last two go beyond what was decided.
+  - Left: the docs tests (local-run.sh docs was queued, result in /tmp/claude-1000/s/880630107846/scratchpad/T1187-design/docs.log, last line "exit N"), the commit of the two files, the submit.
+  - Left for the coder: tests of RIF-079 to 099, the guide in en, zh, ja by the table "Older and now".
 
 ## Result
 
@@ -80,3 +87,13 @@ W=/home/demo/Workspaces/koopa-rs-t1187-graph; R="/home/demo/Workspaces/koopa-rs/
 4. `$R tools/dev/precheck.sh 5c24400ea`
 
 DFL-1031 is not in this branch: it is measured with T1271.
+
+## Paused 2026-12-30 21:19 (user), T1187 and T1271, both in koopa-rs-t1187-graph
+
+- Uncommitted: all code of both tasks (HEAD 6fe2a84c4). The refs refs/review/T1187-code and T1271-code are the state BEFORE the corrections; no new ref yet, neither is submitted again.
+- Done in the tree: T1271 P18 (covers, Moved::counted), P19 (changing_counts), P20 (guide in three languages), B2, B1 as code (relations as bits, all_placing; the cost test has 3,000 items). model.py: 57 programs, 0 wrong. T1187: two faults of its own tests corrected.
+- Pool: no run of mine is under way. Last one: ~/.cobaltite/scratch-moved/T1187/pool2.log, with P18 to P20 in it: everything compiles, the row tests of T1187 and T1271 are green.
+- Red there and on the base too (pool-base.log, pool-base2.log), not mine: passwords_of_statements_of_sql_server_and_db2, rows_and_lines_agree (DFL-970, 971 without a program), reads (undefined-call-returning-*-ibm at GOBACK).
+- Red by T1187: flow_trace, giving-rm: Y of GIVING in RM, ADD to ADD of a later call. Seen so far: Y counts as passed now (calls::parameters), so its storage is new in each call; open is why the rule later-call of tests/flow/mod.rs does not take it. Trace: scratch-moved/T1187/rm/t.json.
+- Next: settle giving-rm; T1187 P30 to P35 and B1 to B3 when the design commit (RIF-079 ff.) is named here, none yet at 21:20; measure DFL-1031 (time and memory); correct both self-checks; new refs, submit both.
+- Clean up at the end: worktree koopa-rs-t1187-base (detached, only for comparing, nothing in it).

@@ -16,8 +16,8 @@ batch: 304
 branch: t1188-java
 worktree: koopa-rs-t1188-java
 progress: 70
-updated: 2026-12-30 20:55
-actual_min: 85
+updated: 2026-12-30 21:19
+actual_min: 99
 commits: [cb7d294b5, 798837589]
 ---
 
@@ -30,7 +30,7 @@ studies/found-2026-12-30.md section 2, No. 2, with the assumption of G4 (section
 - 2026-12-30 18:12 → 18:39 task-investigator (T1257, T1258, T1227, T1188 in one session)
 - 2026-12-30 18:40 → 2026-12-30 19:26 feasibility-checker (from the first trial; check and design of T1257, T1258, T1227, T1188 in one session)
 - 2026-12-30 19:30 → 2026-12-30 20:55 java-engineer (85 min, about 45 of them waiting for a place of local-run.sh)
-- 2026-12-30 21:05 → (open) java-engineer (return of the code, round 1)
+- 2026-12-30 21:05 → 2026-12-30 21:19 java-engineer (14 min) (return of the code, round 1)
 
 ## Log
 
@@ -43,6 +43,12 @@ studies/found-2026-12-30.md section 2, No. 2, with the assumption of G4 (section
 - 2026-12-30 20:55: committed as 798837589. local-run.sh check cobaltite-java and cobaltite-cli with their tests: no warning (selfcheck/T1188-logs/check.log). It ended with 1 for a fault of the base, isAlphanumeric twice in CobolSql.java: 6fa19ec44 picked as cb7d294b5, the Java runtime compiles. docs_contents, manual_pages, design_cases: 11 passed. Text part of the precheck clean; its other parts, and every Java program, wait for the pool.
 
 - 2026-12-30 21:08: round 2: P16 the target asks place_can_fail (1727 n, o); P17 design :48 and the matrix; B1 told in the guide, CALLS-1730 b with two programs of which Java is `stops`, no new id taken; B2 the delimiter first in `late` (1727 p). 111 programs right with run of main; remedies of the guide tried in run and Java (r1 to r3). Pool run begun.
+
+- 2026-12-30 21:19: PAUSED (user's wish). Where it stands:
+  - Written, NOT committed, in koopa-rs-t1188-java: P16, P17, B1, B2 (strings.rs, string_turn_cases.txt with 111 programs, call_cases.rs, calls.tsv, string-subscripts.md of design and guide en zh ja). Not compiled by itself before the pool; proof is whole.
+  - Pool run goes on by itself: ~/.cobaltite/scratch-moved/T1188/round2/pool.sh, the six test commands above one after the other; logs run1.log to run6.log there, `all.done` at the end.
+  - run1 (cobaltite-java) is red for the base, not for this change: javac -Xlint:all -Werror, Cobol.java:307 "[try] auto-closeable resource lock is never referenced", from c7cfff39e (trial merge of T1221). No other worktree searched has a correction. So run1 says nothing about this change yet; every test of cobaltite-java on this base is red.
+  - Next: read run2 to run6; PM: who corrects Cobol.java:307 (T1221); then run1 again, commit, precheck.sh 4bc073078, gate submit for the reviewer.
 
 ## For the reviewer: where the code does more than the design, or stops short of it
 

@@ -1,0 +1,28 @@
+== calls-1749-odo-ibm want stops run yes compiled wrong java no
+  run: differs (101, 'in A\n', ' (3848972) panicked at crates/cobaltite-interp/src/lib.rs:1796:33:\ncopy_from_slice: source slice length (2) does not match destination slice length (4)\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n')
+  compiled: differs (0, 'in A\nback\n', '')
+  java: differs (1, '', '/home/demo/.cobaltite/scratch-moved/T1227/code/r2/cases/calls-1749-odo-ibm/m.cbl:5:1: not supported in Java: CALL of B with BY VALUE or RETURNING where its header has something else\n')
+== calls-1749-odo-mf want stops run yes compiled wrong java no
+  run: differs (101, 'in A\n', ' (3848971) panicked at crates/cobaltite-interp/src/lib.rs:1796:33:\ncopy_from_slice: source slice length (2) does not match destination slice length (4)\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n')
+  compiled: differs (0, 'in A\nback\n', '')
+  java: differs (1, '', '/home/demo/.cobaltite/scratch-moved/T1227/code/r2/cases/calls-1749-odo-mf/m.cbl:5:1: not supported in Java: CALL of B with BY VALUE or RETURNING where its header has something else\n')
+== calls-1755-odo-ibm want 0 run yes compiled yes java no
+  run: FITS 
+  compiled: FITS 
+  java: differs (1, '', '/home/demo/.cobaltite/scratch-moved/T1227/code/r2/cases/calls-1755-odo-ibm/m.cbl:5:1: not supported in Java: CALL of B with BY VALUE or RETURNING where its header has something else\n')
+== calls-1755-odo-mf want 0 run yes compiled yes java no
+  run: FITS 
+  compiled: FITS 
+  java: differs (1, '', '/home/demo/.cobaltite/scratch-moved/T1227/code/r2/cases/calls-1755-odo-mf/m.cbl:5:1: not supported in Java: CALL of B with BY VALUE or RETURNING where its header has something else\n')
+== calls-1766-gc want 0 run yes compiled yes java wrong
+  run: FITS 
+  compiled: FITS 
+  java: differs (0, '      0\n', '')
+== calls-1766-ibm want 0 run yes compiled yes java wrong
+  run: FITS 
+  compiled: FITS 
+  java: differs (0, '      0\n', '')
+== calls-1766-exit want 0 run yes compiled yes java wrong
+  run: FITS 
+  compiled: FITS 
+  java: differs (0, '      0\n', '')
