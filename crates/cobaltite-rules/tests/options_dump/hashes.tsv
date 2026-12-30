@@ -918,7 +918,7 @@ mf	(none) rules.known.run.files.variable-contents.file	f8c74b0ca95fb734	-	-
 mf	(none) rules.known.run.files.variable-contents.value	0612ccea9fcf111c	-	-
 mf	(none) rules.known.run.files.write-without-advancing.evidence	4c024a0bae0403fc	-	-
 mf	(none) rules.known.run.files.write-without-advancing.file	f8c74b0ca95fb734	-	-
-mf	(none) rules.known.run.files.write-without-advancing.value	6fd9697ad8c03178	-	-
+mf	(none) rules.known.run.files.write-without-advancing.value	dc763fd8e7b138bc	-	-
 mf	(none) rules.known.run.finding-programs.evidence	4c024a0bae0403fc	-	-
 mf	(none) rules.known.run.finding-programs.file	f8c74b0ca95fb734	-	-
 mf	(none) rules.known.run.finding-programs.value	1594bbcda10171b0	-	-
@@ -1451,7 +1451,7 @@ mf	(none) rules.run.surroundings	5c459ab8b17e8f70	-	-
 mf	(none) rules.run.unstring_items	acdf128ee0d38e4a	-	-
 mf	(none) rules.run.variable_contents	5c459ab8b17e8f70	-	-
 mf	(none) rules.run.wraps_binaries	b2f32228ac65b3f8	-	-
-mf	(none) rules.run.writes_without_line	7fe82d2660d282c8	-	-
+mf	(none) rules.run.writes_without_line	b2f32228ac65b3f8	-	-
 mf	(none) rules.run.zoned_moves	8ad34fd4618df60c	-	-
 mf	(none) rules.sort_by_ebcdic_alphabet	b2f32228ac65b3f8	-	-
 mf	(none) rules.sort_registers	4c43e96c49114300	-	-

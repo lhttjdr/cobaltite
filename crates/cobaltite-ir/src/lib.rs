@@ -78,7 +78,7 @@ use std::fmt;
 use std::ops::Range;
 use std::rc::Rc;
 
-use cobaltite_runtime::files::{OpenMode, Organization};
+use cobaltite_runtime::files::{OpenMode, Organization, PlainRecord};
 pub use cobaltite_runtime::keyed::{Access, Key, Start};
 use cobaltite_runtime::text::Search;
 use cobaltite_runtime::{Class, Collation, DateTimeFormat, Decimal, Figurative, Form, Kind};
@@ -577,6 +577,9 @@ pub struct File {
     pub if_blank: Option<Vec<u8>>,
     /// How its records are kept one after the other.
     pub organization: Organization,
+    /// What a WRITE without ADVANCING does if another one of the file has it, by the description of the file alone, before
+    /// ADVANCING changes the organization. For an EXTERNAL file see [`externals::agreed`].
+    pub plain_write: PlainRecord,
     /// If it is indexed or relative.
     pub keyed: Option<Keyed>,
     /// It is the work file of SORT or MERGE.

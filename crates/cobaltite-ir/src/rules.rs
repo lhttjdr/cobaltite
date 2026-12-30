@@ -159,6 +159,7 @@ pub fn shape(f: &crate::File, p: &crate::Program) -> cobaltite_runtime::connecti
     });
     cobaltite_runtime::connection::Shape {
         organization: f.organization,
+        plain_write: f.plain_write,
         largest: f.record.size,
         smallest: f.smallest,
         fits: f.fits,
@@ -206,7 +207,6 @@ fn one_writer(f: &crate::File, rules: &Rules) -> Option<cobaltite_runtime::conne
 pub fn file_rules(rules: &Rules, windows: Option<bool>) -> cobaltite_runtime::files::FileRules {
     cobaltite_runtime::files::FileRules {
         keeps_rest_of_area: rules.keeps_rest_of_area(),
-        writes_without_line: rules.writes_without_line,
         has_gnucobol_statuses: rules.has_gnucobol_statuses,
         // By the file, see `shape`.
         has_micro_focus_statuses: false,

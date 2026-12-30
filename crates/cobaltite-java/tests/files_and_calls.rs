@@ -1288,8 +1288,8 @@ fn other_parameters_have_all_of_their_argument_in_external_records() {
 }
 
 /// [MF] An EXTERNAL file which only one of two programs writes with ADVANCING. To a list device a WRITE without it is as AFTER ADVANCING
-/// 1 LINE (HRLHLHPDFC0E). For another record sequential file no page tells it: UFI052, refused before the run, and written so with
-/// `unguaranteed`. The programs and what they show are those of the compiled ones.
+/// 1 LINE (HRLHLHPDFC0E). For a record sequential file of variable format no page tells it: UFI052, refused before the run, and written so
+/// with `unguaranteed`. The programs and what they show are those of the compiled ones.
 #[test]
 fn external_file_with_one_advancing_program_ufi052_hrlhlhpdfc0e() {
     let read = |name: &str| std::fs::read_to_string(format!("{}/../../apps/cobaltite-cli/tests/compile/{name}", env!("CARGO_MANIFEST_DIR"))).unwrap().replace("\r\n", "\n");

@@ -27184,3 +27184,2039 @@ close g1
 stop run.
 --- out
 bytes
+
+=== FILES-1170 plain-before-1: a record sequential file on disk, WRITE without and with the phrase: plain, BEFORE 1, plain (HRLHLHPDFC0E system-reference-2-54)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status is s.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+working-storage section.
+01 s pic xx.
+01 n pic 9 value 2.
+01 k pic 9 value 1.
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r before 1
+move "CC" to r write r
+close f
+display s
+goback.
+--- out
+00
+--- file f.dat AA  BB  \nCC  
+=== FILES-1171 plain-after-1: a record sequential file on disk, WRITE without and with the phrase: plain, AFTER 1, plain (HRLHLHPDFC0E system-reference-2-54)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status is s.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+working-storage section.
+01 s pic xx.
+01 n pic 9 value 2.
+01 k pic 9 value 1.
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after 1
+move "CC" to r write r
+close f
+display s
+goback.
+--- out
+00
+--- file f.dat AA  \nBB  CC  \n
+=== FILES-1172 plain-before-2: a record sequential file on disk, WRITE without and with the phrase: plain, BEFORE 2, plain (HRLHLHPDFC0E system-reference-2-54)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status is s.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+working-storage section.
+01 s pic xx.
+01 n pic 9 value 2.
+01 k pic 9 value 1.
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r before 2
+move "CC" to r write r
+close f
+display s
+goback.
+--- out
+00
+--- file f.dat AA  BB  \n\nCC  
+=== FILES-1173 plain-after-2-by-an-item: a record sequential file on disk, WRITE without and with the phrase: plain, AFTER 2 by an item, plain (HRLHLHPDFC0E system-reference-2-54)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status is s.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+working-storage section.
+01 s pic xx.
+01 n pic 9 value 2.
+01 k pic 9 value 1.
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after advancing n lines
+move "CC" to r write r
+close f
+display s
+goback.
+--- out
+00
+--- file f.dat AA  \n\nBB  CC  \n
+=== FILES-1174 plain-before-page: a record sequential file on disk, WRITE without and with the phrase: plain, BEFORE PAGE, plain (HRLHLHPDFC0E system-reference-2-54)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status is s.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+working-storage section.
+01 s pic xx.
+01 n pic 9 value 2.
+01 k pic 9 value 1.
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r before page
+move "CC" to r write r
+close f
+display s
+goback.
+--- out
+00
+--- file f.dat AA  BB  \x0cCC  
+=== FILES-1175 plain-after-page: a record sequential file on disk, WRITE without and with the phrase: plain, AFTER PAGE, plain (HRLHLHPDFC0E system-reference-2-54)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status is s.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+working-storage section.
+01 s pic xx.
+01 n pic 9 value 2.
+01 k pic 9 value 1.
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after page
+move "CC" to r write r
+close f
+display s
+goback.
+--- out
+00
+--- file f.dat AA  \x0cBB  CC  \n
+=== FILES-1176 plain-after-0: a record sequential file on disk, WRITE without and with the phrase: plain, AFTER 0, plain (HRLHLHPDFC0E system-reference-2-54)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status is s.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+working-storage section.
+01 s pic xx.
+01 n pic 9 value 2.
+01 k pic 9 value 1.
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after 0
+move "CC" to r write r
+close f
+display s
+goback.
+--- out
+00
+--- file f.dat AA  \rBB  CC  \n
+=== FILES-1177 plain-before-0: a record sequential file on disk, WRITE without and with the phrase: plain, BEFORE 0, plain (HRLHLHPDFC0E system-reference-2-54)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status is s.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+working-storage section.
+01 s pic xx.
+01 n pic 9 value 2.
+01 k pic 9 value 1.
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r before 0
+move "CC" to r write r
+close f
+display s
+goback.
+--- out
+00
+--- file f.dat AA  BB  \rCC  \n
+=== FILES-1178 plain-between-after: AFTER 1, plain, AFTER 1 (HRLHLHPDFC0E system-reference-2-54)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status is s.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+working-storage section.
+01 s pic xx.
+01 n pic 9 value 2.
+01 k pic 9 value 1.
+procedure division.
+open output f
+move "AA" to r write r after 1
+move "BB" to r write r
+move "CC" to r write r after 1
+close f
+display s
+goback.
+--- out
+00
+--- file f.dat \nAA  BB  \nCC  \n
+=== FILES-1179 plain-between-before: BEFORE 1, plain, BEFORE 1 (HRLHLHPDFC0E system-reference-2-54)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status is s.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+working-storage section.
+01 s pic xx.
+01 n pic 9 value 2.
+01 k pic 9 value 1.
+procedure division.
+open output f
+move "AA" to r write r before 1
+move "BB" to r write r
+move "CC" to r write r before 1
+close f
+display s
+goback.
+--- out
+00
+--- file f.dat AA  \nBB  CC  \n
+=== FILES-1180 plain-last-after: AFTER 1, plain and CLOSE: the x"0A" at CLOSE stays (HRLHLHPDFC0E system-reference-2-54)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status is s.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+working-storage section.
+01 s pic xx.
+01 n pic 9 value 2.
+01 k pic 9 value 1.
+procedure division.
+open output f
+move "AA" to r write r after 1
+move "BB" to r write r
+close f
+display s
+goback.
+--- out
+00
+--- file f.dat \nAA  BB  \n
+=== FILES-1181 plain-name: plain, AFTER a mnemonic-name for C01 (as AFTER 1, prdevc), plain (HRLHLHPDFC0E system-reference-2-54)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+configuration section.
+special-names. c01 is topp.
+input-output section.
+file-control.
+select f assign to "f.dat" file status is s.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+working-storage section.
+01 s pic xx.
+01 n pic 9 value 2.
+01 k pic 9 value 1.
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after advancing topp
+move "CC" to r write r
+close f
+display s
+goback.
+--- out
+00
+--- file f.dat AA  \nBB  CC  \n
+=== FILES-1182 plain-unreached: plain, plain; a WRITE with the phrase is not reached: the file without it (HRLHLHPDFC0E system-reference-2-54)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status is s.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+working-storage section.
+01 s pic xx.
+01 n pic 9 value 2.
+01 k pic 9 value 1.
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r
+if k = 9 write r after 1 end-if
+close f
+display s
+goback.
+--- out
+00
+--- file f.dat AA  BB  
+=== FILES-1183 plain-from: WRITE FROM without the phrase, AFTER 1, WRITE FROM (HRLHLHPDFC0E system-reference-2-54)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status is s.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+working-storage section.
+01 s pic xx.
+01 n pic 9 value 2.
+01 k pic 9 value 1.
+procedure division.
+open output f
+write r from "AA" write r from "BB" after 1 write r from "CC"
+close f
+display s
+goback.
+--- out
+00
+--- file f.dat AA  \nBB  CC  \n
+=== FILES-1184 plain-extend: plain, AFTER 1, CLOSE, OPEN EXTEND, plain (HRLHLHPDFC0E system-reference-2-54)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status is s.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+working-storage section.
+01 s pic xx.
+01 n pic 9 value 2.
+01 k pic 9 value 1.
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after 1
+close f open extend f
+move "CC" to r write r
+close f
+display s
+goback.
+--- out
+00
+--- file f.dat AA  \nBB  \nCC  
+=== FILES-1185 only-phrases: AFTER 1 and BEFORE 1 alone: as before (HRLHLHPDFC0E system-reference-2-54)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status is s.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+working-storage section.
+01 s pic xx.
+01 n pic 9 value 2.
+01 k pic 9 value 1.
+procedure division.
+open output f
+move "AA" to r write r after 1
+move "BB" to r write r before 1
+close f
+display s
+goback.
+--- out
+00
+--- file f.dat \nAA  BB  \n
+=== FILES-1186 plain-lengths-0: records of 4 and 8 bytes, 01 of 4 and 8: the plain record is the record area, 8 bytes; that with AFTER 1 has its own 4 (HRLHLHPDFC0E system-reference-2-54)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status is s.
+data division.
+file section.
+fd f.
+01 r8 pic x(8).
+01 r pic x(4).
+working-storage section.
+01 s pic xx.
+01 n pic 9 value 2.
+01 k pic 9 value 1.
+procedure division.
+open output f
+move spaces to r8 move "AA" to r write r
+move "BB" to r write r after 1
+move "LONGCCCC" to r8 write r8
+move spaces to r8 move "AA" to r write r
+close f
+display s
+goback.
+--- out
+00
+--- file f.dat AA      \nBB  LONGCCCCAA      \n
+=== FILES-1187 plain-lengths-1: records of 4 and 8 bytes, RECORDING MODE F: the plain record is the record area, 8 bytes; that with AFTER 1 has its own 4 (HRLHLHPDFC0E system-reference-2-54)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status is s.
+data division.
+file section.
+fd f recording mode f.
+01 r8 pic x(8).
+01 r pic x(4).
+working-storage section.
+01 s pic xx.
+01 n pic 9 value 2.
+01 k pic 9 value 1.
+procedure division.
+open output f
+move spaces to r8 move "AA" to r write r
+move "BB" to r write r after 1
+move "LONGCCCC" to r8 write r8
+move spaces to r8 move "AA" to r write r
+close f
+display s
+goback.
+--- out
+00
+--- file f.dat AA      \nBB  LONGCCCCAA      \n
+=== FILES-1188 plain-lengths-2: records of 4 and 8 bytes, RECORD CONTAINS 4 TO 8: the plain record is the record area, 8 bytes; that with AFTER 1 has its own 4 (HRLHLHPDFC0E system-reference-2-54)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status is s.
+data division.
+file section.
+fd f record contains 4 to 8.
+01 r8 pic x(8).
+01 r pic x(4).
+working-storage section.
+01 s pic xx.
+01 n pic 9 value 2.
+01 k pic 9 value 1.
+procedure division.
+open output f
+move spaces to r8 move "AA" to r write r
+move "BB" to r write r after 1
+move "LONGCCCC" to r8 write r8
+move spaces to r8 move "AA" to r write r
+close f
+display s
+goback.
+--- out
+00
+--- file f.dat AA      \nBB  LONGCCCCAA      \n
+=== FILES-1189 plain-rest-of-area: a record of 4 in an area of 8: the bytes behind it are those of the area (HRLHLHPDFC0E system-reference-2-54)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status is s.
+data division.
+file section.
+fd f.
+01 r8 pic x(8).
+01 r pic x(4).
+working-storage section.
+01 s pic xx.
+01 n pic 9 value 2.
+01 k pic 9 value 1.
+procedure division.
+open output f
+move "ABCDefgh" to r8 write r
+move "XX" to r write r after 1
+move "ABCDefgh" to r8 write r
+close f
+display s
+goback.
+--- out
+00
+--- file f.dat ABCDefgh\nXX  ABCDefgh\n
+=== FILES-1190 plain-depending: OCCURS DEPENDING ON in a file of RECORDING MODE F with a phrase which is not reached: the record area, as without the phrase (HRLHLHPDFC0E system-reference-2-54)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status is s.
+data division.
+file section.
+fd f recording mode f.
+01 r8 pic x(8).
+01 t. 05 c pic x occurs 1 to 6 depending on n.
+working-storage section.
+01 s pic xx.
+01 n pic 9 value 2.
+01 k pic 9 value 1.
+procedure division.
+open output f
+move "ABCDEFGH" to r8 write t
+if k = 9 write r8 after 1 end-if
+close f
+display s
+goback.
+--- out
+00
+--- file f.dat ABCDEFGH
+=== FILES-1191 variable-0: RECORDING MODE V: plain, BEFORE 1, plain: as before, a new line before each plain record, and no header (HRLHLHPDFC0E system-reference-2-54)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status is s.
+data division.
+file section.
+fd f recording mode v.
+01 r pic x(4).
+working-storage section.
+01 s pic xx.
+01 n pic 9 value 2.
+01 k pic 9 value 1.
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r before 1
+move "CC" to r write r
+close f
+display s
+goback.
+--- out
+00
+--- file f.dat \nAA  BB  \n\nCC  \n
+=== FILES-1192 variable-1: $SET RECMODE"V": plain, BEFORE 1, plain: as before, a new line before each plain record, and no header (HRLHLHPDFC0E system-reference-2-54)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+$SET RECMODE"V"
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status is s.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+working-storage section.
+01 s pic xx.
+01 n pic 9 value 2.
+01 k pic 9 value 1.
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r before 1
+move "CC" to r write r
+close f
+display s
+goback.
+--- out
+00
+--- file f.dat \nAA  BB  \n\nCC  \n
+=== FILES-1193 variable-2: RECORD VARYING FROM 1 TO 4 DEPENDING ON: plain, BEFORE 1, plain: as before, a new line before each plain record, and no header (HRLHLHPDFC0E system-reference-2-54)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status is s.
+data division.
+file section.
+fd f record varying from 1 to 4 depending on n.
+01 r pic x(4).
+working-storage section.
+01 s pic xx.
+01 n pic 9 value 2.
+01 k pic 9 value 1.
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r before 1
+move "CC" to r write r
+close f
+display s
+goback.
+--- out
+00
+--- file f.dat \nAABB\n\nCC\n
+=== FILES-1194 variable-unreached: RECORDING MODE V, plain, plain; the phrase is not reached: as before; OPEN INPUT of the file by the same description in another program: 39 (HRLHLHPDFC0E system-reference-2-54)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status is s.
+data division.
+file section.
+fd f recording mode v.
+01 r pic x(4).
+working-storage section.
+01 s pic xx.
+01 n pic 9 value 2.
+01 k pic 9 value 1.
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r
+if k = 9 write r after 1 end-if
+close f
+display s
+call "R"
+goback.
+end program M.
+identification division.
+program-id. R.
+environment division.
+input-output section.
+file-control.
+select g assign to "f.dat" file status is s.
+data division.
+file section.
+fd g recording mode v.
+01 q pic x(4).
+working-storage section.
+01 s pic xx.
+procedure division.
+open input g display s goback.
+end program R.
+--- out
+00
+39
+--- file f.dat \nAA  \nBB  \n
+=== FILES-1195 plain-linage: LINAGE IS 5: plain, AFTER 1, plain: each plain record on a new line, as before; LINAGE-COUNTER 4 (HRLHLHPDFC0E system-reference-2-54)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status is s.
+data division.
+file section.
+fd f linage is 5 lines.
+01 r pic x(4).
+working-storage section.
+01 s pic xx.
+01 n pic 9 value 2.
+01 k pic 9 value 1.
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after 1
+move "CC" to r write r
+display linage-counter
+close f
+display s
+goback.
+--- out
+4
+00
+--- file f.dat \nAA  \nBB  \nCC  \n
+=== FILES-1196 plain-printer: ASSIGN TO PRINTER with a name: plain, AFTER 1, plain: the plain record is AFTER 1, as before (HRLHLHPDFC0E system-reference-2-54)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to printer "f.dat" file status is s.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+working-storage section.
+01 s pic xx.
+01 n pic 9 value 2.
+01 k pic 9 value 1.
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after 1
+move "CC" to r write r
+close f
+display s
+goback.
+--- out
+00
+--- file f.dat \r\nAA\r\nBB\r\nCC\r
+=== FILES-1197 plain-ebcdic: CHARSET"EBCDIC": plain, AFTER 1, plain: as before, the whole file in ASCII and the plain record as AFTER 1 (HRLHLHPDFC0E system-reference-2-54)
+--- status 0 dialect MF run yes compiled yes java no
+--- not yet EBCDIC data
+--- source
+$SET CHARSET"EBCDIC"
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status is s.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+working-storage section.
+01 s pic xx.
+01 n pic 9 value 2.
+01 k pic 9 value 1.
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after 1
+move "CC" to r write r
+close f
+display s
+goback.
+--- out
+00
+--- file f.dat \nAA  \nBB  \nCC  \n
+=== FILES-1198 plain-read: plain, BEFORE 1, plain, read by another program with records of 4: the first two are whole (HRLHLHPDFC0E system-reference-2-54)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status is s.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+working-storage section.
+01 s pic xx.
+01 n pic 9 value 2.
+01 k pic 9 value 1.
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r before 1
+move "CC" to r write r
+close f
+display s
+call "R"
+goback.
+end program M.
+identification division.
+program-id. R.
+environment division.
+input-output section.
+file-control.
+select g assign to "f.dat".
+data division.
+file section.
+fd g.
+01 q pic x(4).
+procedure division.
+open input g read g display q read g display q close g goback.
+end program R.
+--- out
+00
+AA  
+BB  
+--- file f.dat AA  BB  \nCC  
+=== FILES-1199 global-outer-plain: a GLOBAL file: the outer program without the phrase, the contained one BEFORE 1 (HRLHLHPDFC0E system-reference-2-54)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat".
+data division.
+file section.
+fd f global.
+01 r pic x(4).
+procedure division.
+open output f
+move "AA" to r write r
+call "X"
+move "CC" to r write r
+close f display "00" goback.
+identification division.
+program-id. X.
+procedure division.
+move "BB" to r write r before 1 goback.
+end program X.
+end program M.
+--- out
+00
+--- file f.dat AA  BB  \nCC  
+=== FILES-1200 global-inner-plain: the other way round, with AFTER 1 (HRLHLHPDFC0E system-reference-2-54)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat".
+data division.
+file section.
+fd f global.
+01 r pic x(4).
+procedure division.
+open output f
+move "AA" to r write r after 1
+call "X"
+move "CC" to r write r after 1
+close f display "00" goback.
+identification division.
+program-id. X.
+procedure division.
+move "BB" to r write r goback.
+end program X.
+end program M.
+--- out
+00
+--- file f.dat \nAA  BB  \nCC  \n
+=== FILES-1201 external-plain-first: an EXTERNAL file of fixed format: one program without the phrase, the other BEFORE 1 (HRLHLHPDFC0E system-reference-2-54)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat".
+data division.
+file section.
+fd f external.
+01 r pic x(4).
+procedure division.
+open output f
+move "AA" to r write r
+call "X"
+move "CC" to r write r
+close f display "00" goback.
+end program M.
+identification division.
+program-id. X.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat".
+data division.
+file section.
+fd f external.
+01 r pic x(4).
+procedure division.
+move "BB" to r write r before 1 goback.
+end program X.
+--- out
+00
+--- file f.dat AA  BB  \nCC  
+=== FILES-1202 external-plain-second: an EXTERNAL file of fixed format: one program AFTER 1, the other without the phrase (HRLHLHPDFC0E system-reference-2-54)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat".
+data division.
+file section.
+fd f external.
+01 r pic x(4).
+procedure division.
+open output f
+move "AA" to r write r after 1
+call "X"
+move "CC" to r write r after 1
+close f display "00" goback.
+end program M.
+identification division.
+program-id. X.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat".
+data division.
+file section.
+fd f external.
+01 r pic x(4).
+procedure division.
+move "BB" to r write r goback.
+end program X.
+--- out
+00
+--- file f.dat \nAA  BB  \nCC  \n
+=== FILES-1203 external-lengths: an EXTERNAL file with records of 4 and 8 bytes: one program without the phrase, the other BEFORE 1 (HRLHLHPDFC0E system-reference-2-54)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat".
+data division.
+file section.
+fd f external.
+01 r8 pic x(8).
+01 r pic x(4).
+procedure division.
+open output f move spaces to r8
+move "AA" to r write r
+call "X"
+move "CC" to r write r
+close f display "00" goback.
+end program M.
+identification division.
+program-id. X.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat".
+data division.
+file section.
+fd f external.
+01 r8 pic x(8).
+01 r pic x(4).
+procedure division.
+move "BB" to r write r before 1 goback.
+end program X.
+--- out
+00
+--- file f.dat AA      BB  \nCC      
+=== FILES-1206 external-read: an EXTERNAL file: the program without the phrase also reads it: the file is written, and the run ends at OPEN INPUT; Java refuses the programs before the run (HRLHLHPDFC0E system-reference-2-54)
+--- status stops dialect MF run yes compiled yes java no
+--- not yet whether it is written with ADVANCING is not the same in all programs
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat".
+data division.
+file section.
+fd f external.
+01 r pic x(4).
+procedure division.
+open output f
+move "AA" to r write r
+call "X"
+move "CC" to r write r
+close f open input f display "00" goback.
+end program M.
+identification division.
+program-id. X.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat".
+data division.
+file section.
+fd f external.
+01 r pic x(4).
+procedure division.
+move "BB" to r write r before 1 goback.
+end program X.
+--- out
+--- told reading the EXTERNAL file F, which another program writes with ADVANCING
+--- file f.dat AA  BB  \nCC  
+=== FILES-1204 recmode-osvs: RECMODE"OSVS", records of 4 and 8: as before: a new line for each plain record (HRLHLHPDFC0E system-reference-2-54)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+$SET RECMODE"OSVS"
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status is s.
+data division.
+file section.
+fd f.
+01 r8 pic x(8).
+01 r pic x(4).
+working-storage section.
+01 s pic xx.
+01 n pic 9 value 2.
+01 k pic 9 value 1.
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r before 1
+move "CC" to r write r
+close f
+display s
+goback.
+--- out
+00
+--- file f.dat \nAA  BB  \n\nCC  \n
+=== FILES-1205 recmode-rmcobol: RECMODE"RMCOBOL", RECORD CONTAINS 4 TO 8: as before: a new line for each plain record (HRLHLHPDFC0E system-reference-2-54)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+$SET RECMODE"RMCOBOL"
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status is s.
+data division.
+file section.
+fd f record contains 4 to 8.
+01 r8 pic x(8).
+01 r pic x(4).
+working-storage section.
+01 s pic xx.
+01 n pic 9 value 2.
+01 k pic 9 value 1.
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r before 1
+move "CC" to r write r
+close f
+display s
+goback.
+--- out
+00
+--- file f.dat \nAA  BB  \n\nCC  \n
+=== FILES-1210 dialect-entcobol: DIALECT"ENTCOBOL", which sets RECMODE"OSVS" and CHARSET"EBCDIC", one length: as before: a new line for each plain record, in ASCII (HRLHLHPDFC0E system-reference-2-54)
+--- status 0 dialect MF run yes compiled yes java no
+--- not yet EBCDIC data
+--- source
+$SET DIALECT"ENTCOBOL" SOURCEFORMAT"FREE"
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status is s.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+working-storage section.
+01 s pic xx.
+01 n pic 9 value 2.
+01 k pic 9 value 1.
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r before 1
+move "CC" to r write r
+close f
+goback.
+--- out
+
+--- file f.dat \nAA  BB  \n\nCC  \n
+=== FILES-1211 depending-alone: OCCURS DEPENDING ON without RECORDING MODE F: as before: a new line for each plain record, records of their own length (HRLHLHPDFC0E system-reference-2-54)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status is s.
+data division.
+file section.
+fd f.
+01 r. 05 c pic x occurs 1 to 8 depending on n.
+working-storage section.
+01 s pic xx.
+01 n pic 9 value 2.
+01 k pic 9 value 1.
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r before 1
+move "CC" to r write r
+close f
+display s
+goback.
+--- out
+00
+--- file f.dat \nAABB\n\nCC\n
+=== FILES-1212 depending-fixed: OCCURS DEPENDING ON with RECORDING MODE F, plain, BEFORE 1, plain: the plain records are the record area (HRLHLHPDFC0E system-reference-2-54)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status is s.
+data division.
+file section.
+fd f recording mode f.
+01 r. 05 c pic x occurs 1 to 8 depending on n.
+working-storage section.
+01 s pic xx.
+01 n pic 9 value 2.
+01 k pic 9 value 1.
+procedure division.
+open output f move 8 to n move all "x" to r move 2 to n
+move "AA" to r write r
+move "BB" to r write r before 1
+move "CC" to r write r
+close f
+display s
+goback.
+--- out
+00
+--- file f.dat AAxxxxxxBB\nCCxxxxxx
+=== FILES-1213 assign-item: ASSIGN TO an item (HRLHLHPDFC0E system-reference-2-54)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to w file status is s.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+working-storage section.
+01 s pic xx.
+01 n pic 9 value 2.
+01 w pic x(9) value "f.dat".
+01 k pic 9 value 1.
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r before 1
+move "CC" to r write r
+close f
+display s
+goback.
+--- out
+00
+--- file f.dat AA  BB  \nCC  
+=== FILES-1214 assign-dynamic: ASSIGN TO DYNAMIC and an item (HRLHLHPDFC0E system-reference-2-54)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to dynamic w file status is s.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+working-storage section.
+01 s pic xx.
+01 n pic 9 value 2.
+01 w pic x(9) value "f.dat".
+01 k pic 9 value 1.
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r before 1
+move "CC" to r write r
+close f
+display s
+goback.
+--- out
+00
+--- file f.dat AA  BB  \nCC  
+=== FILES-1215 assign-external: ASSIGN TO EXTERNAL and a word (HRLHLHPDFC0E system-reference-2-54)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to external fdat file status is s.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+working-storage section.
+01 s pic xx.
+01 n pic 9 value 2.
+01 w pic x(9) value "f.dat".
+01 k pic 9 value 1.
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r before 1
+move "CC" to r write r
+close f
+display s
+goback.
+--- out
+00
+--- file FDAT AA  BB  \nCC  
+=== FILES-1216 assign-disk: ASSIGN TO DISK without a name (HRLHLHPDFC0E system-reference-2-54)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to disk file status is s.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+working-storage section.
+01 s pic xx.
+01 n pic 9 value 2.
+01 w pic x(9) value "f.dat".
+01 k pic 9 value 1.
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r before 1
+move "CC" to r write r
+close f
+display s
+goback.
+--- out
+00
+--- file F AA  BB  \nCC  
+=== FILES-1217 assign-file-id: ASSIGN TO DISK and VALUE OF FILE-ID (HRLHLHPDFC0E system-reference-2-54)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to disk file status is s.
+data division.
+file section.
+fd f value of file-id is "f.dat".
+01 r pic x(4).
+working-storage section.
+01 s pic xx.
+01 n pic 9 value 2.
+01 w pic x(9) value "f.dat".
+01 k pic 9 value 1.
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r before 1
+move "CC" to r write r
+close f
+display s
+goback.
+--- out
+00
+--- file f.dat AA  BB  \nCC  
+=== FILES-1218 assign-printer-1: ASSIGN TO PRINTER-1 without a name: LPT2 on UNIX, as before (HRLHLHPDFC0E system-reference-2-54)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to printer-1 file status is s.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+working-storage section.
+01 s pic xx.
+01 n pic 9 value 2.
+01 w pic x(9) value "f.dat".
+01 k pic 9 value 1.
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r before 1
+move "CC" to r write r
+close f
+display s
+goback.
+--- out
+00
+--- file LPT2 \r\nAA\rBB\r\n\nCC\r
+=== FILES-1219 assign-lpt1: ASSIGN TO "LPT1", a file on UNIX: as before: a new line for each plain record (HRLHLHPDFC0E system-reference-2-54)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "LPT1" file status is s.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+working-storage section.
+01 s pic xx.
+01 n pic 9 value 2.
+01 w pic x(9) value "f.dat".
+01 k pic 9 value 1.
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r before 1
+move "CC" to r write r
+close f
+display s
+goback.
+--- out
+00
+--- file LPT1 \nAA  BB  \n\nCC  \n
+=== FILES-1220 assign-co: ASSIGN TO ":CO:", the standard output: as before: a new line for each plain record (HRLHLHPDFC0E system-reference-2-54)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to ":CO:" file status is s.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+working-storage section.
+01 s pic xx.
+01 n pic 9 value 2.
+01 w pic x(9) value "f.dat".
+01 k pic 9 value 1.
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r before 1
+move "CC" to r write r
+close f
+display s
+goback.
+--- out
+
+AA  BB  
+
+CC  
+00
+=== FILES-1221 assign-dev-stdout: ASSIGN TO "/dev/stdout": as before: a new line for each plain record (HRLHLHPDFC0E system-reference-2-54)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "/dev/stdout" file status is s.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+working-storage section.
+01 s pic xx.
+01 n pic 9 value 2.
+01 w pic x(9) value "f.dat".
+01 k pic 9 value 1.
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r before 1
+move "CC" to r write r
+close f
+display s
+goback.
+--- out
+
+AA  BB  
+
+CC  
+00
+=== FILES-1222 assign-pipe: ASSIGN TO a process, ">cat > f.dat": as before: a new line for each plain record (HRLHLHPDFC0E system-reference-2-54)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to ">cat > f.dat" file status is s.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+working-storage section.
+01 s pic xx.
+01 n pic 9 value 2.
+01 w pic x(9) value "f.dat".
+01 k pic 9 value 1.
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r before 1
+move "CC" to r write r
+close f
+display s
+goback.
+--- out
+00
+--- file f.dat \nAA  BB  \n\nCC  \n
+=== FILES-1223 two-selects-phrase-first: two SELECTs of one path: OUTPUT by the one with the phrase, EXTEND by the one without any: each by its own statements (HRLHLHPDFC0E system-reference-2-54)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat".
+select g assign to "f.dat".
+data division.
+file section.
+fd f.
+01 r pic x(4).
+fd g.
+01 q pic x(4).
+working-storage section.
+01 s pic xx.
+01 n pic 9 value 2.
+01 k pic 9 value 1.
+procedure division.
+open output f move "AA" to r write r move "BB" to r write r after 1 close f
+open extend g move "CC" to q write q move "DD" to q write q close g
+display "00" goback.
+--- out
+00
+--- file f.dat AA  \nBB  \nCC  DD  
+=== FILES-1224 two-selects-plain-first: the other way round (HRLHLHPDFC0E system-reference-2-54)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat".
+select g assign to "f.dat".
+data division.
+file section.
+fd f.
+01 r pic x(4).
+fd g.
+01 q pic x(4).
+working-storage section.
+01 s pic xx.
+01 n pic 9 value 2.
+01 k pic 9 value 1.
+procedure division.
+open output g move "CC" to q write q move "DD" to q write q close g
+open extend f move "AA" to r write r move "BB" to r write r after 1 close f
+display "00" goback.
+--- out
+00
+--- file f.dat CC  DD  AA  \nBB  \n
+=== FILES-1225 external-v-phrase-first: an EXTERNAL file: the first program of RECORDING MODE V with AFTER 1, the second of fixed format without the phrase: the point UFI052, as before (HRLHLHPDFC0E system-reference-2-54)
+--- status stops dialect MF run yes compiled yes java no
+--- not yet whether it is written with ADVANCING is not the same in all programs (UFI052
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat".
+data division.
+file section.
+fd f external recording mode v.
+01 r pic x(4).
+procedure division.
+open output f
+move "AA" to r write r after 1
+call "X"
+move "CC" to r write r after 1
+close f display "00" goback.
+end program M.
+identification division.
+program-id. X.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat".
+data division.
+file section.
+fd f external.
+01 r pic x(4).
+procedure division.
+move "BB" to r write r goback.
+end program X.
+--- out
+--- told writing without ADVANCING to the EXTERNAL file F, which another program writes with ADVANCING (UFI052
+=== FILES-1226 external-v-plain-second: an EXTERNAL file: the first of fixed format with AFTER 1, the second of RECORDING MODE V without the phrase: the point UFI052, as before (HRLHLHPDFC0E system-reference-2-54)
+--- status stops dialect MF run yes compiled yes java no
+--- not yet whether it is written with ADVANCING is not the same in all programs (UFI052
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat".
+data division.
+file section.
+fd f external.
+01 r pic x(4).
+procedure division.
+open output f
+move "AA" to r write r after 1
+call "X"
+move "CC" to r write r after 1
+close f display "00" goback.
+end program M.
+identification division.
+program-id. X.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat".
+data division.
+file section.
+fd f external recording mode v.
+01 r pic x(4).
+procedure division.
+move "BB" to r write r goback.
+end program X.
+--- out
+--- told writing without ADVANCING to the EXTERNAL file F, which another program writes with ADVANCING (UFI052
+=== FILES-1227 external-v-phrase-second: an EXTERNAL file: the first of fixed format without the phrase, the second of RECORDING MODE V with AFTER 1: the point UFI052, as before (HRLHLHPDFC0E system-reference-2-54)
+--- status stops dialect MF run yes compiled yes java no
+--- not yet whether it is written with ADVANCING is not the same in all programs (UFI052
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat".
+data division.
+file section.
+fd f external.
+01 r pic x(4).
+procedure division.
+open output f
+move "AA" to r write r
+call "X"
+move "CC" to r write r
+close f display "00" goback.
+end program M.
+identification division.
+program-id. X.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat".
+data division.
+file section.
+fd f external recording mode v.
+01 r pic x(4).
+procedure division.
+move "BB" to r write r after 1 goback.
+end program X.
+--- out
+--- told writing without ADVANCING to the EXTERNAL file F, which another program writes with ADVANCING (UFI052
+=== FILES-1228 external-v-plain-first: an EXTERNAL file: the first of RECORDING MODE V without the phrase, the second of fixed format with AFTER 1: the point UFI052, as before (HRLHLHPDFC0E system-reference-2-54)
+--- status stops dialect MF run yes compiled yes java no
+--- not yet whether it is written with ADVANCING is not the same in all programs (UFI052
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat".
+data division.
+file section.
+fd f external recording mode v.
+01 r pic x(4).
+procedure division.
+open output f
+move "AA" to r write r
+call "X"
+move "CC" to r write r
+close f display "00" goback.
+end program M.
+identification division.
+program-id. X.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat".
+data division.
+file section.
+fd f external.
+01 r pic x(4).
+procedure division.
+move "BB" to r write r after 1 goback.
+end program X.
+--- out
+--- told writing without ADVANCING to the EXTERNAL file F, which another program writes with ADVANCING (UFI052
+=== FILES-1229 external-device: an EXTERNAL file on ":CO:", both of fixed format, one with the phrase: the point UFI052, as before (HRLHLHPDFC0E system-reference-2-54)
+--- status stops dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to ":CO:".
+data division.
+file section.
+fd f external.
+01 r pic x(4).
+procedure division.
+open output f
+move "AA" to r write r
+call "X"
+move "CC" to r write r
+close f display "00" goback.
+end program M.
+identification division.
+program-id. X.
+environment division.
+input-output section.
+file-control.
+select f assign to ":CO:".
+data division.
+file section.
+fd f external.
+01 r pic x(4).
+procedure division.
+move "BB" to r write r before 1 goback.
+end program X.
+--- out
+--- told writing without ADVANCING to the EXTERNAL file F, which another program writes with ADVANCING (UFI052
+=== FILES-1230 recmode-osvs-one: RECMODE"OSVS", one length, in ASCII: as before: a new line for each plain record (HRLHLHPDFC0E system-reference-2-54)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+$SET RECMODE"OSVS"
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status is s.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+working-storage section.
+01 s pic xx.
+01 n pic 9 value 2.
+01 k pic 9 value 1.
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r before 1
+move "CC" to r write r
+close f
+display s
+goback.
+--- out
+00
+--- file f.dat \nAA  BB  \n\nCC  \n
+=== FILES-1232 assign-lpt1-mapped: ASSIGN TO "LPT1" with dd_LPT1=rep.txt: as before: a new line for each plain record (HRLHLHPDFC0E system-reference-2-54)
+--- status 0 dialect MF run yes compiled yes java yes
+--- env dd_LPT1 rep.txt
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "LPT1" file status is s.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+working-storage section.
+01 s pic xx.
+01 n pic 9 value 2.
+01 w pic x(9) value "f.dat".
+01 k pic 9 value 1.
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r before 1
+move "CC" to r write r
+close f
+display s
+goback.
+--- out
+00
+--- file rep.txt \nAA  BB  \n\nCC  \n
+=== FILES-1233 assign-mapped-to-lpt1: ASSIGN TO "REP" with dd_REP=LPT1: as before: a new line for each plain record (HRLHLHPDFC0E system-reference-2-54)
+--- status 0 dialect MF run yes compiled yes java yes
+--- env dd_REP LPT1
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "REP" file status is s.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+working-storage section.
+01 s pic xx.
+01 n pic 9 value 2.
+01 w pic x(9) value "f.dat".
+01 k pic 9 value 1.
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r before 1
+move "CC" to r write r
+close f
+display s
+goback.
+--- out
+00
+--- file LPT1 \nAA  BB  \n\nCC  \n
+=== FILES-1207 gc-plain: GnuCOBOL: plain, AFTER 1, plain, as before, the record alone (HRLHLHPDFC0E system-reference-2-54)
+--- status 0 dialect GC run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status is s.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+working-storage section.
+01 s pic xx.
+01 n pic 9 value 2.
+01 k pic 9 value 1.
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after 1
+move "CC" to r write r
+close f
+display s
+goback.
+--- out
+00
+--- file f.dat AA  \nBB  CC  \n
+=== FILES-1208 ibm-plain: IBM: plain, AFTER 1, plain: the plain record is AFTER 1, as before (HRLHLHPDFC0E system-reference-2-54)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to F file status is s.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+working-storage section.
+01 s pic xx.
+01 n pic 9 value 2.
+01 k pic 9 value 1.
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after 1
+move "CC" to r write r
+close f
+display s
+goback.
+--- out
+00
+--- file f.dat \nAA  \nBB  \nCC  \n
+=== FILES-1209 line-sequential: LINE SEQUENTIAL: plain, BEFORE 1, plain: one end of a line each, as before (HRLHLHPDFC0E system-reference-2-54)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" organization line sequential file status is s.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+working-storage section.
+01 s pic xx.
+01 n pic 9 value 2.
+01 k pic 9 value 1.
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r before 1
+move "CC" to r write r
+close f
+display s
+goback.
+--- out
+00
+--- file f.dat AA\nBB\nCC\n
+=== FILES-1234 external-device-accepted: an EXTERNAL file on ":CO:", both of fixed format, UFI052 unguaranteed: the plain record is AFTER 1, with a warning (HRLHLHPDFC0E system-reference-2-54)
+--- status 0 dialect MF run yes compiled yes java yes
+--- unguaranteed UFI052
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to ":CO:".
+data division.
+file section.
+fd f external.
+01 r pic x(4).
+procedure division.
+open output f
+move "AA" to r write r
+call "X"
+move "CC" to r write r
+close f display "00" goback.
+end program M.
+identification division.
+program-id. X.
+environment division.
+input-output section.
+file-control.
+select f assign to ":CO:".
+data division.
+file section.
+fd f external.
+01 r pic x(4).
+procedure division.
+move "BB" to r write r before 1 goback.
+end program X.
+--- out
+
+AA  BB  
+
+CC  
+00
+--- told warning: UFI052 unspecified.files.external-advancing-in-one-program
+=== FILES-1235 external-device-lengths: the same with records of 4 and 8 bytes: the plain record is the record area, as its program describes the file; the compiled program writes 4 bytes of it (HRLHLHPDFC0E system-reference-2-54)
+--- status 0 dialect MF run yes compiled wrong java yes
+--- unguaranteed UFI052
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to ":CO:".
+data division.
+file section.
+fd f external.
+01 r8 pic x(8).
+01 r pic x(4).
+procedure division.
+open output f move spaces to r8
+move "AA" to r write r
+call "X"
+move "CC" to r write r
+close f display "00" goback.
+end program M.
+identification division.
+program-id. X.
+environment division.
+input-output section.
+file-control.
+select f assign to ":CO:".
+data division.
+file section.
+fd f external.
+01 r8 pic x(8).
+01 r pic x(4).
+procedure division.
+move "BB" to r write r before 1 goback.
+end program X.
+--- out
+
+AA      BB  
+
+CC      
+00
+--- told warning: UFI052 unspecified.files.external-advancing-in-one-program
+=== FILES-1236 external-global: an EXTERNAL file which is GLOBAL in the program without the phrase, whose contained program writes it too; another program BEFORE 1; Java refuses the programs before the run (HRLHLHPDFC0E system-reference-2-54)
+--- status 0 dialect MF run yes compiled yes java no
+--- not yet whether it is written with ADVANCING is not the same in all programs
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat".
+data division.
+file section.
+fd f external global.
+01 r pic x(4).
+procedure division.
+open output f
+move "AA" to r write r
+call "I"
+call "X"
+move "CC" to r write r
+close f display "00" goback.
+identification division.
+program-id. I.
+procedure division.
+move "DD" to r write r goback.
+end program I.
+end program M.
+identification division.
+program-id. X.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat".
+data division.
+file section.
+fd f external.
+01 r pic x(4).
+procedure division.
+move "BB" to r write r before 1 goback.
+end program X.
+--- out
+00
+--- file f.dat AA  DD  BB  \nCC  

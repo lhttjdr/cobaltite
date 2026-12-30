@@ -4,7 +4,7 @@ use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
 use cobaltite_rules::{FirstValue, RecordHeader, RecordLengths, VariableContents};
-use cobaltite_runtime::files::Mapping;
+use cobaltite_runtime::files::{Mapping, PlainRecord};
 use cobaltite_runtime::one_path::{Locking, Shares};
 use cobaltite_runtime::record_locks::{Locks, ReadLock, RecordLocks};
 use cobaltite_runtime::{Number, Repr};
@@ -757,7 +757,8 @@ impl Lowerer<'_> {
         let name = name.clone();
         let writes_through = self.program.settings_of_select(select).writes_through;
         let written = text_of(&file.name_node);
-        Ok(File { name, written, outer: None, external, is_optional, is_not_optional, assigned, if_blank, organization, keyed, is_for_sort, area_while_open, record, shares_record, smallest, length, length_read: None, record_word: None, status, linage, has_reports, has_control_byte, rm_file_errors: self.program.settings.rm_file_errors, rm_statuses, is_opened: false, shares_file, record_locks, writes_through, windows: self.program.settings.rules.platform.map(|p| p == cobaltite_rules::Platform::Windows), mapping, fits, declaratives, by_directive: false, cuts_longer: false })
+        let plain_write = self.plain_record(organization, keyed.is_some(), says_fixed, &file.records);
+        Ok(File { name, written, outer: None, external, is_optional, is_not_optional, assigned, if_blank, organization, plain_write, keyed, is_for_sort, area_while_open, record, shares_record, smallest, length, length_read: None, record_word: None, status, linage, has_reports, has_control_byte, rm_file_errors: self.program.settings.rm_file_errors, rm_statuses, is_opened: false, shares_file, record_locks, writes_through, windows: self.program.settings.rules.platform.map(|p| p == cobaltite_rules::Platform::Windows), mapping, fits, declaratives, by_directive: false, cuts_longer: false })
     }
 
     /// [MF] How the name of a file is mapped. The separator of the elements of a name is that of the platform (BKFHFHNAMEU002); the
@@ -814,6 +815,8 @@ impl Lowerer<'_> {
             assigned,
             if_blank: None,
             organization,
+            // No WRITE is for it.
+            plain_write: PlainRecord::NextLine,
             keyed: None,
             is_for_sort: false,
             area_while_open: false,
@@ -980,6 +983,31 @@ impl Lowerer<'_> {
             return self.decide("UFI058", &place).map(|_| character).or_else(|why| error(suppress, why));
         }
         Ok(character)
+    }
+
+    /// What a WRITE without ADVANCING does to a file which also has one with it, by its description: `organization` and `is_keyed` are as they
+    /// are without ADVANCING, `says_fixed` is RECORDING MODE F.
+    ///
+    /// [MF] The record area alone for record sequential files whose records are without doubt of fixed format (HRLHLHPDFC0E;
+    /// system-reference-2-54 of COBOL for UNIX 5.0). What makes variable format is in file.1 of COBOL 3.2 and in HRCDRHCDIR5H: RECORDING MODE V
+    /// and RECORD VARYING, which are other organizations here; RECMODE other than "F"; and OCCURS DEPENDING ON without RECORDING MODE F. With
+    /// EBCDIC data the records would be in EBCDIC without the phrase and in ASCII with it. No page tells what is written then.
+    fn plain_record(&self, organization: Organization, is_keyed: bool, says_fixed: bool, records: &[ItemId]) -> PlainRecord {
+        if !self.rules.writes_without_line {
+            return PlainRecord::NextLine;
+        }
+        if !self.rules.lines_of_micro_focus {
+            return PlainRecord::Alone;
+        }
+        let is_record_sequential = organization == Organization::Fixed && !is_keyed;
+        let is_fixed = self.rules.record_lengths == RecordLengths::Fixed && (says_fixed || !records.iter().any(|&r| self.has_variable_table(r)));
+        if is_record_sequential && is_fixed && !self.is_ebcdic() { PlainRecord::WholeArea } else { PlainRecord::NextLine }
+    }
+
+    /// Whether the item has OCCURS DEPENDING ON, or one below it.
+    fn has_variable_table(&self, id: ItemId) -> bool {
+        let item = &self.program.items[id];
+        item.occurs.as_ref().is_some_and(|o| o.variable) || item.children.iter().any(|&c| self.has_variable_table(c))
     }
 
     fn has_national(&self, id: ItemId) -> bool {

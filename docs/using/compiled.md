@@ -7,7 +7,7 @@ Related: [compiled programs](../translation/native.md) · [the input of a progra
 | Program | earlier | now | What to do |
 | --- | --- | --- | --- |
 | It has `EXEC CICS` or `EXEC DLI`, or `DFHCOMMAREA` in the first program, and is started without a description of the input | ran up to the first `EXEC`, and to its end with its own exit code if it never reached one | ends before anything is executed, with exit code 3, also if the run would never reach the `EXEC` | [Give a description](#cics-or-dli-without-a-description) |
-| IBM and Micro Focus: a record sequential `EXTERNAL` file which one program writes with `ADVANCING` and another without | wrote the file | ends at the `WRITE` without `ADVANCING`, with exit code 3 | [Write `ADVANCING` in all programs](#an-external-file-with-and-without-advancing) |
+| IBM, and Micro Focus with a file of variable format, a device or a process: a record sequential `EXTERNAL` file which one program writes with `ADVANCING` and another without | wrote the file | ends at the `WRITE` without `ADVANCING`, with exit code 3 | [Write `ADVANCING` in all programs](#an-external-file-with-and-without-advancing) |
 | A recursive program whose parameter is in the `LOCAL-STORAGE SECTION` of the call before | after a call inside it came back, the parameter had the value `X'00'` | the parameter keeps its value | nothing |
 | GnuCOBOL: a record without an address as an argument | ended: `L is used, but it has no address` | the program gets the address `NULL`, as with cobc 3.2 | nothing |
 
@@ -34,10 +34,13 @@ sub/orders.cbl:0:0: the program needs CICS, but there is no `cics` in the descri
 
 ## An EXTERNAL file with and without ADVANCING
 
-**If one program of the run writes the file with `ADVANCING`, a `WRITE` without it in another program ends the run.**
+**If one program of the run writes the file with `ADVANCING`, a `WRITE` without it in another program ends the run for IBM. For Micro Focus it does so only where the file is not on disk, or not of fixed format in every program.**
 
 - IBM: the manual asks for it (Enterprise COBOL 6.4 Language Reference, p. 474).
-- Micro Focus: no page forbids it, but none tells what is written, so it is refused by default (`UFI052`).
+- Micro Focus: a file on disk is written if every program describes it with [records of fixed format](files.md#a-report-which-has-write-with-and-without-advancing). A `WRITE` without the phrase writes the record area alone (HRLHLHPDFC0E). `UFI052` is not asked for such a file. `cobaltite run` has changed in the same way:
+  - without a setting, earlier programs stopped there; now they write the file;
+  - with `UFI052=unguaranteed`, each record without the phrase was on a new line, as with `AFTER ADVANCING 1 LINE`, with a warning; now it follows what is there, without a warning. Write `AFTER ADVANCING 1 LINE` in each of these `WRITE`s to keep the lines.
+- Micro Focus, a file of variable format in one of the programs, a device or a process: no page tells what is written, so it is refused by default (`UFI052`).
   - A file with `ASSIGN TO PRINTER` is not affected: a `WRITE` without the phrase is as `AFTER ADVANCING 1 LINE` there (HRLHLHPDFC0E).
 
 ```cobol
@@ -78,14 +81,23 @@ sub/orders.cbl:0:0: the program needs CICS, but there is no `cics` in the descri
        END PROGRAM S.
 ```
 
+With `--dialect IBM`:
+
 | Result | shown |
 | --- | --- |
 | now | `OPEN`, then `writing without ADVANCING to the EXTERNAL file F, which another program writes with ADVANCING` |
 | earlier | `OPEN`, `END` |
 
-**What to do:** write `AFTER ADVANCING 1 LINE` in every `WRITE` where the phrase is missing, in all programs, which is what a `WRITE` without it means there.
+With `--dialect MF`, and `"OUTF"` in place of `OUTF` in both programs, it shows `OPEN` and `END`. The file `OUTF`, with `<LF>` for x"0A":
 
-For Micro Focus the programs can also stay as they are. The file is then written as before, as with `AFTER ADVANCING 1 LINE`, with a warning:
+| Result | bytes |
+| --- | --- |
+| now | `aaaa<LF>bbbbeeeecccc<LF>` |
+| earlier with `UFI052=unguaranteed`, and now with `AFTER ADVANCING 1 LINE` in every `WRITE` without the phrase | `<LF>aaaa<LF>bbbb<LF>eeee<LF>cccc<LF>` |
+
+**What to do:** write `AFTER ADVANCING 1 LINE` in every `WRITE` where the phrase is missing, in all programs, which is what a `WRITE` without it means for IBM.
+
+For Micro Focus the programs which are refused can also stay as they are. The file is then written as before, as with `AFTER ADVANCING 1 LINE`, with a warning:
 
 ```
 cobaltite compile --dialect MF --unspecified UFI052=unguaranteed program.cbl -o program

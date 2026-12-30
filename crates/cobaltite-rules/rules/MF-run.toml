@@ -375,8 +375,13 @@ length-of-record = "micro-focus"
 # 4.0 SP2). So "spaces" is one value which is possible, and nothing tells of its use, unlike "undefined", the value of IBM.
 # Lines are followed by spaces, with SPACEFILL=ON, the default (fhorgs and fhcnfg of Server Express 4.0 SP2): from the manual.
 rest-of-area = "spaces"
-# (HRLHLHPDFC0E)
-write-without-advancing = "next-line"
+# Beside WRITEs with ADVANCING. "When output is directed to a list device", and only then, one without the phrase is as AFTER ADVANCING
+# 1 LINE; with records of fixed length "the entire record area is written to the file" (HRLHLHPDFC0E). "No additional control characters
+# are written to the file unless you use WRITE BEFORE or WRITE AFTER ADVANCING statements" (Fixed Format Sequential Structure,
+# system-reference-2-54 of COBOL for UNIX 5.0). "same-line" is for record sequential files on disk which are without doubt of fixed format:
+# RECMODE"F", neither RECORDING MODE V nor RECORD VARYING, OCCURS DEPENDING ON only with RECORDING MODE F, and no EBCDIC data. Any other
+# file, as one of variable format, a printer, a device or a process, has each such record on a new line.
+write-without-advancing = "same-line"
 # On DOS, Windows and OS/2 a WRITE which references C01 to C12, S01 to S05 or CSP acts as if the
 # AFTER 1 phrase had been specified (the Programmer's Guide of Object COBOL 4.1, prdevc.htm,
 # Function Names and Printer Channels; Windows is assumed, see byte-order). TAB and FORMFEED

@@ -1,6 +1,6 @@
 # Micro Focus 的文件：文件夹、`WRITE ADVANCING` 和 `USE`
 
-使用 Micro Focus 方言的程序，`OPEN OUTPUT` 得到的状态与旧版 Cobaltite 不同时，或 `WRITE ADVANCING` 被拒绝时，应修改什么；还包括[相对文件的记录 0](#write-相对文件的记录-0-得到-9129)、[带 `NOT OPTIONAL` 的 `OPEN EXTEND`](#open-extend-会创建带-not-optional-的文件) 和[使运行结束的文件语句](#使运行结束的文件语句)。
+使用 Micro Focus 方言的程序，`OPEN OUTPUT` 得到的状态与旧版 Cobaltite 不同时，或 `WRITE ADVANCING` 被拒绝时，应修改什么；还包括[同时有带和不带 `ADVANCING` 的 `WRITE` 的报表](#同时有带和不带-advancing-的-write-的报表)、[相对文件的记录 0](#write-相对文件的记录-0-得到-9129)、[带 `NOT OPTIONAL` 的 `OPEN EXTEND`](#open-extend-会创建带-not-optional-的文件) 和[使运行结束的文件语句](#使运行结束的文件语句)。
 
 相关：[磁盘已满](input/README.md#磁盘已满micro-focus) · [兼容性](../dialects/compatibility/execution.md#open-output-and-folders) · [全部文档](../README.md)
 
@@ -300,3 +300,60 @@ rules = { UFI067 = "unguaranteed" }
 | `not supported: START of the file F WITH SIZE 3, where the key has 2 bytes` | 长度取 1 到键的长度 |
 | `not supported: READ of the file F, which was opened REVERSED and ends with a part of a record` | 读取文件时不用 `REVERSED`，或改正文件，使它以完整的记录结尾 |
 | `not supported: DELETE FILE of the file F (f.dat), which another SELECT or another run has open` | 先在另一个 `SELECT` 或另一次运行中 `CLOSE` 该文件 |
+
+## 同时有带和不带 `ADVANCING` 的 `WRITE` 的报表
+
+**在磁盘上的记录顺序文件中，不带 `ADVANCING` 的 `WRITE` 只写记录区，不写其他内容，即使该文件的其他 `WRITE` 带有该短语。** 只有对打印机，它才相当于 `AFTER ADVANCING 1 LINE`（HRLHLHPDFC0E）；其他文件中除 `ADVANCING` 的控制字符外没有别的控制字符（COBOL for UNIX 5.0 的 system-reference-2-54）。
+
+- 受影响：使用 Micro Focus 方言、用两种 `WRITE` 写同一个文件的程序，例如标题用 `AFTER ADVANCING PAGE`，各行不带该短语。该文件在磁盘上，记录为固定格式；它不是 `LINE SEQUENTIAL`，没有 `LINAGE`，也没有指定给 `PRINTER` 或 `LINE ADVANCING FILE`。没有消息提示这一点。
+- 同样受影响：带该短语的 `WRITE` 从未执行的文件。其中只有记录。
+- 不受影响：所有 `WRITE` 都带该短语或都不带的文件；可变格式的文件（`RECORDING MODE V`、`RECORD VARYING`、`"F"` 以外的 `RECMODE`、没有 `RECORDING MODE F` 的 `OCCURS DEPENDING ON`）；EBCDIC 数据；设备、进程、`LPT1` 和 `LPT2`；其他方言。
+
+```cobol
+       identification division.
+       program-id. mixed.
+       environment division.
+       input-output section.
+       file-control.
+           select f assign to "report.txt".
+       data division.
+       file section.
+       fd f.
+       01 r             pic x(8).
+       procedure division.
+       main-paragraph.
+           open output f
+           move "Heading" to r
+           write r after advancing page
+           move "line 1" to r
+           write r
+           move "line 2" to r
+           write r
+           close f
+           stop run.
+```
+
+| `report.txt` | 字节；`<FF>` 是 x"0C"，`<LF>` 是 x"0A"，`<CR>` 是 x"0D" |
+| --- | --- |
+| 旧版 | `<FF>Heading <LF>line 1  <LF>line 2  <LF>` |
+| 现在 | `<FF>Heading line 1  line 2  <LF>` |
+
+- 比文件中最长的记录短的记录，后面跟着记录区的其余部分。如果那里有别的内容，请先把空格送入记录区。
+- 按记录读取这种文件的程序，只有在第一个带该短语的 `WRITE` 之前才能得到完整的记录。
+- 没有手册逐个说明该短语写出的字节，也没有说明最后一个 `AFTER` 之后 `CLOSE` 时的 `<LF>`。它们与旧版相同。
+
+**怎么办**，如果每条记录都应独占一行：
+
+- 在每个 `WRITE` 中都写上该短语。文件就与旧版写出的相同，即 `<FF>Heading <LF>line 1  <LF>line 2  <LF>`：
+
+```cobol
+           write r after advancing 1 line
+```
+
+- 或者，对于要打印的文件，把它作为打印文件。这时不带该短语的 `WRITE` 会另起一行。文件是 `<CR><FF>Heading<CR><LF>line 1<CR><LF>line 2<CR>`，记录末尾没有空格：
+
+```cobol
+           select f assign to line advancing file "report.txt".
+```
+
+多个程序共用的 `EXTERNAL` 文件见[编译后的程序](compiled.md#external-文件有的用-advancing有的不用)。
