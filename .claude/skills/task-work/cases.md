@@ -524,3 +524,4 @@ Every line comes from a review return. Go through the common part and the part o
 - 2026-12-30 T1221, reader: files which are appended to (coverage, records, logs): what an entry of an older text of the program says of the new one: compare a hash, not only a name and a line.
 - 2026-12-30 T1221, claim: "none of the others, so this one": list for each kind of statement whether it can leave by none of its phrases (READ with an error status and AT END).
 - A rule that now counts rejected calls for one state (hold): what do the same rejected calls do to the other states (parentage, position)? (T1182, 2026-12-30)
+- A note or mark for a property of bytes: list every function which makes such bytes (pointers, registers, copies for CALL), not only the items which are declared (T0377, 2026-12-30).

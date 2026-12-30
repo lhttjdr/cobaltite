@@ -1,1 +1,3 @@
 local-run: all places are taken; waiting
+   Compiling cobaltite-rules v0.1.0 (/home/demo/Workspaces/koopa-rs-t1217-plain-write/crates/cobaltite-rules)
+   Compiling cobaltite-core v0.1.0 (/home/demo/Workspaces/koopa-rs-t1217-plain-write/crates/cobaltite-core)
