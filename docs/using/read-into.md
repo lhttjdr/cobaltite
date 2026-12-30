@@ -1,6 +1,6 @@
 # When `READ INTO` gives another result
 
-What to know when a program gives another result after `READ ... INTO` or `RETURN ... INTO` than with an older version of Cobaltite: files [with `RECORD VARYING`](#with-record-varying), files [with one record description and without it](#one-record-description-without-record-varying), and [GnuCOBOL](#gnucobol).
+What to know when a program gives another result after `READ ... INTO` or `RETURN ... INTO` than with an older version of Cobaltite: files [with `RECORD VARYING`](#with-record-varying), files [with one record description and without it](#one-record-description-without-record-varying), [a short record after `SORT` or `MERGE`](#return-into-of-a-short-record-after-sort-or-merge), and [GnuCOBOL](#gnucobol).
 
 Related: [the rule](../execution/semantic-rules.md) · [your own rule files](rule-files.md) · [all docs](../README.md)
 
@@ -219,6 +219,104 @@ R is alphabetic, so it cannot be moved to amount, which is numeric-edited: READ 
 - To have the characters of a number, make the record a group: `01 r.` and `05 r-number pic 9(3)v9.` instead of `01 r pic 9(3)v9.`
 - To have the number in a `PIC A` record, describe the record with `PIC X`.
 - With `MF` and `ISO:1985` the message for decimals begins `T cannot receive a number with decimals`, where T is the item, and `check` does not count it as an error: with `MF` it is a remark (`which not all compilers can move`), with `ISO:1985` it is `uncertain`.
+
+## `RETURN INTO` of a short record after `SORT` or `MERGE`
+
+**If the records of the `SD` have one length, `SORT` and `MERGE` fill a shorter record of a file after `USING` with spaces, and `RETURN ... INTO` moves the filled record.** A binary or packed item in it then has the bytes of spaces, and the number is not the one which the short record seems to have.
+
+- `MF`: the pages on `SORT` and `MERGE` tell it (HRLHLHPDFC04, HRLHLHPDFA01).
+- `ISO:1985`: X3.23-1985, XI-17 and XI-9: the record "is space filled on the right".
+- `IBM`: the same rule of X3.23-1985. The pages of Enterprise COBOL are silent on what fills the record; [what was searched](../evidence/README.md#ibm-sort-and-merge-of-a-file-whose-records-are-shorter-than-the-one-record-of-the-sd).
+- `GC`: the record is filled too, but [`INTO` takes its characters](#gnucobol), so the program below shows `0000000056.00` (cobc 3.2).
+
+The file has a record of the two characters `56`, the `SD` one of four bytes. The four bytes are `56` and two spaces, X"35362020", which is the binary number 892739616. With `IBM` and `MF` the program shows `089273961600`, the 12 digits of `amount`; `ISO:1985` shows the decimal point too, `0892739616.00`:
+
+```cobol
+       identification division.
+       program-id. sorted.
+       environment division.
+       input-output section.
+       file-control.
+           select w assign to "f.dat".
+           select g assign to "f.dat".
+           select s assign to "s.wrk".
+       data division.
+       file section.
+       fd w record varying from 2 to 4 depending on len.
+       01 w-short       pic x(2).
+       01 w-long        pic x(4).
+       fd g record varying from 2 to 4.
+       01 q             pic x(4).
+       sd s.
+       01 r             pic 9(9) comp.
+       working-storage section.
+       01 len           pic 99.
+       01 amount        pic 9(10)v99.
+       procedure division.
+       main-paragraph.
+           open output w.
+           move 2 to len.
+           move "56" to w-short.
+           write w-short.
+           close w.
+           sort s on ascending key r using g
+             output procedure is show-it.
+           stop run.
+       show-it.
+           return s into amount at end continue end-return.
+           display amount.
+```
+
+A packed item which is the key stops the `SORT`, as spaces are no packed number: `R does not have a valid number in it`.
+
+What to do, one of the two:
+
+- Write the file with records of one length, that of the record of the `SD`. With `01 w-long pic 9(9) comp.`, `move 4 to len`, `move 56 to w-long` and `write w-long` the program shows `000000005600`.
+- Describe the short records in the `SD` too, and ask for the length after a `RETURN` without `INTO`. `SORT` does not fill the records then. The key has to be in all of them. This program shows `000000005600`:
+
+```cobol
+       identification division.
+       program-id. asked.
+       environment division.
+       input-output section.
+       file-control.
+           select w assign to "f.dat".
+           select g assign to "f.dat".
+           select s assign to "s.wrk".
+       data division.
+       file section.
+       fd w record varying from 2 to 4 depending on len.
+       01 w-short       pic x(2).
+       01 w-long        pic x(4).
+       fd g record varying from 2 to 4.
+       01 q             pic x(4).
+       sd s record varying from 2 to 4 depending on len.
+       01 r             pic 9(9) comp.
+       01 r-short       pic x(2).
+       working-storage section.
+       01 len           pic 99.
+       01 amount        pic 9(10)v99.
+       procedure division.
+       main-paragraph.
+           open output w.
+           move 2 to len.
+           move "56" to w-short.
+           write w-short.
+           close w.
+           sort s on ascending key r-short using g
+             output procedure is show-it.
+           stop run.
+       show-it.
+           return s at end continue end-return.
+           if len = 4
+             move r to amount
+           else
+             move r-short to amount
+           end-if.
+           display amount.
+```
+
+**Not yet:** if the `SD` has records of several lengths, the bytes behind a shorter record are undefined with `IBM`, and with `MF` and `HOSTFD`. After `READ` the run stops when they are used; after `RETURN` it goes on with them, without a message. The last program without the `IF`, with `move r to amount` alone, shows `089273961600`. So ask for the length, as the program does.
 
 ## GnuCOBOL
 

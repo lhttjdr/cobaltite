@@ -24876,8 +24876,8 @@ stop run.
 --- out
 56      .
 --- told R2 is used, but READ left it undefined, as the record of G2 was shorter (HOSTFD, HRLHLHPDFB02) (UFI041
-=== FILES-1113 into-return-short: IBM: RETURN INTO a number after SORT USING a file whose record of 2 bytes is shorter than the SD record 9(9) COMP (Enterprise COBOL 6.5 Language Reference, p. 444)
---- status stops dialect IBM run wrong compiled wrong java wrong
+=== FILES-1113 into-return-short: IBM: RETURN INTO a number after SORT USING a file whose record of 2 bytes is shorter than the SD record 9(9) COMP: SORT fills it with spaces, X"35362020" (X3.23-1985 XI-17; ours by the standard: the pages of IBM are silent)
+--- status 0 dialect IBM run yes compiled yes java yes
 --- source
 identification division.
 program-id. M.
@@ -24910,7 +24910,7 @@ outp.
 return s into t at end continue end-return
 display t.
 --- out
---- told undefined
+089273961600
 === FILES-1114 into-kinds-iso: ISO:1985: COMP and COMP-1 into an edited item, SIGN SEPARATE, edited and COMP-3 into a number, 99PP and S9(4) COMP into X, a group into a number (X3.23-1985 VII-45, VI-104, VI-105)
 --- status 0 dialect ISO:1985 run yes compiled yes java yes
 --- source
@@ -27186,3 +27186,356 @@ close g1
 stop run.
 --- out
 bytes
+=== FILES-1290 merge-short: IBM: MERGE of a file with a record of 2 bytes, 56, and one with 9999, SD record 9(9) COMP: filled with spaces (X3.23-1985 XI-9)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select g assign to "g.dat".
+select h assign to "h.dat".
+select s assign to "s.wrk".
+data division.
+file section.
+fd g record varying from 2 to 4 depending on len.
+01 q.
+03 q2 pic xx.
+03 q3 pic xx.
+fd h.
+01 hr pic x(4).
+sd s.
+01 r pic 9(9) comp.
+working-storage section.
+01 len pic 9.
+01 t pic 9(10)v99.
+procedure division.
+p1.
+open output g
+move 2 to len
+move "56" to q2
+write q
+close g
+open output h
+move "9999" to hr
+write hr
+close h
+merge s on ascending key r using g h output procedure outp
+stop run.
+outp.
+return s into t at end continue end-return
+display t
+return s into t at end continue end-return
+display t.
+--- out
+089273961600
+096005151300
+=== FILES-1291a return-into-short-mf: Micro Focus: row 1113 (HRLHLHPDFC04 (ED 2.1 en))
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select g assign to "g.dat".
+select s assign to "s.wrk".
+data division.
+file section.
+fd g record varying from 2 to 4 depending on len.
+01 q.
+03 q2 pic xx.
+03 q3 pic xx.
+sd s.
+01 r pic 9(9) comp.
+working-storage section.
+01 len pic 9.
+01 t pic 9(10)v99.
+procedure division.
+p1.
+open output g
+move 2 to len
+move "56" to q2
+write q
+close g
+sort s on ascending key r using g output procedure outp
+stop run.
+outp.
+return s into t at end continue end-return
+display t.
+--- out
+089273961600
+=== FILES-1291b merge-short-mf: Micro Focus: row 1290 (HRLHLHPDFA01 (ED 2.1 en))
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select g assign to "g.dat".
+select h assign to "h.dat".
+select s assign to "s.wrk".
+data division.
+file section.
+fd g record varying from 2 to 4 depending on len.
+01 q.
+03 q2 pic xx.
+03 q3 pic xx.
+fd h.
+01 hr pic x(4).
+sd s.
+01 r pic 9(9) comp.
+working-storage section.
+01 len pic 9.
+01 t pic 9(10)v99.
+procedure division.
+p1.
+open output g
+move 2 to len
+move "56" to q2
+write q
+close g
+open output h
+move "9999" to hr
+write hr
+close h
+merge s on ascending key r using g h output procedure outp
+stop run.
+outp.
+return s into t at end continue end-return
+display t
+return s into t at end continue end-return
+display t.
+--- out
+089273961600
+096005151300
+=== FILES-1292a sort-giving-short: IBM: SORT USING a file with a record of 2 bytes GIVING a file of 4 bytes, read into X(12) (X3.23-1985 XI-17, XI-20)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select g assign to "g.dat".
+select h assign to "h.dat".
+select s assign to "s.wrk".
+data division.
+file section.
+fd g record varying from 2 to 4 depending on len.
+01 q.
+03 q2 pic xx.
+03 q3 pic xx.
+fd h.
+01 hr pic x(4).
+sd s.
+01 r pic 9(9) comp.
+working-storage section.
+01 len pic 9.
+01 t pic x(12).
+procedure division.
+p1.
+open output g
+move 2 to len
+move "56" to q2
+write q
+close g
+sort s on ascending key r using g giving h
+open input h
+read h into t
+display t "."
+close h
+stop run.
+--- out
+56          .
+=== FILES-1292b sort-giving-short-mf: Micro Focus: the same (HRLHLHPDFC04 (ED 2.1 en))
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select g assign to "g.dat".
+select h assign to "h.dat".
+select s assign to "s.wrk".
+data division.
+file section.
+fd g record varying from 2 to 4 depending on len.
+01 q.
+03 q2 pic xx.
+03 q3 pic xx.
+fd h.
+01 hr pic x(4).
+sd s.
+01 r pic 9(9) comp.
+working-storage section.
+01 len pic 9.
+01 t pic x(12).
+procedure division.
+p1.
+open output g
+move 2 to len
+move "56" to q2
+write q
+close g
+sort s on ascending key r using g giving h
+open input h
+read h into t
+display t "."
+close h
+stop run.
+--- out
+56          .
+=== FILES-1293 sort-short-packed: IBM: row 1113 with the SD record 9(5) COMP-3, the key: the filled record has no valid number, so the SORT stops (X3.23-1985 XI-17)
+--- status stops dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select g assign to "g.dat".
+select s assign to "s.wrk".
+data division.
+file section.
+fd g record varying from 2 to 3 depending on len.
+01 q.
+03 q2 pic xx.
+03 q3 pic x.
+sd s.
+01 r pic 9(5) comp-3.
+working-storage section.
+01 len pic 9.
+01 t pic 9(10)v99.
+procedure division.
+p1.
+open output g
+move 2 to len
+move "56" to q2
+write q
+close g
+sort s on ascending key r using g output procedure outp
+stop run.
+outp.
+return s into t at end continue end-return
+display t.
+--- out
+--- told R does not have a valid number in it
+=== FILES-1294a return-into-short-gc: GnuCOBOL: row 1113: as characters (cobc 3.2)
+--- status 0 dialect GC run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select g assign to "g.dat".
+select s assign to "s.wrk".
+data division.
+file section.
+fd g record varying from 2 to 4 depending on len.
+01 q.
+03 q2 pic xx.
+03 q3 pic xx.
+sd s.
+01 r pic 9(9) comp.
+working-storage section.
+01 len pic 9.
+01 t pic 9(10)v99.
+procedure division.
+p1.
+open output g
+move 2 to len
+move "56" to q2
+write q
+close g
+sort s on ascending key r using g output procedure outp
+stop run.
+outp.
+return s into t at end continue end-return
+display t.
+--- out
+0000000056.00
+=== FILES-1294b merge-short-gc: GnuCOBOL: row 1290: as characters (cobc 3.2)
+--- status 0 dialect GC run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select g assign to "g.dat".
+select h assign to "h.dat".
+select s assign to "s.wrk".
+data division.
+file section.
+fd g record varying from 2 to 4 depending on len.
+01 q.
+03 q2 pic xx.
+03 q3 pic xx.
+fd h.
+01 hr pic x(4).
+sd s.
+01 r pic 9(9) comp.
+working-storage section.
+01 len pic 9.
+01 t pic 9(10)v99.
+procedure division.
+p1.
+open output g
+move 2 to len
+move "56" to q2
+write q
+close g
+open output h
+move "9999" to hr
+write hr
+close h
+merge s on ascending key r using g h output procedure outp
+stop run.
+outp.
+return s into t at end continue end-return
+display t
+return s into t at end continue end-return
+display t.
+--- out
+0000000056.00
+0000009999.00
+=== FILES-1295 return-into-short-iso: ISO:1985: row 1113 (X3.23-1985 XI-17)
+--- status 0 dialect ISO:1985 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select g assign to "g.dat".
+select s assign to "s.wrk".
+data division.
+file section.
+fd g record varying from 2 to 4 depending on len.
+01 q.
+03 q2 pic xx.
+03 q3 pic xx.
+sd s.
+01 r pic 9(9) comp.
+working-storage section.
+01 len pic 9.
+01 t pic 9(10)v99.
+procedure division.
+p1.
+open output g
+move 2 to len
+move "56" to q2
+write q
+close g
+sort s on ascending key r using g output procedure outp
+stop run.
+outp.
+return s into t at end continue end-return
+display t.
+--- out
+0892739616.00

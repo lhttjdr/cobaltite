@@ -1,6 +1,6 @@
 # `READ INTO` の結果が変わる場合
 
-`READ ... INTO` や `RETURN ... INTO` の結果が Cobaltite の古い版と違うときに知っておくことです：[`RECORD VARYING` がある](#record-varying-があるとき)ファイル、[レコード記述が一つでその句がない](#レコード記述が一つで-record-varying-がないとき)ファイル、[GnuCOBOL](#gnucobol)。
+`READ ... INTO` や `RETURN ... INTO` の結果が Cobaltite の古い版と違うときに知っておくことです：[`RECORD VARYING` がある](#record-varying-があるとき)ファイル、[レコード記述が一つでその句がない](#レコード記述が一つで-record-varying-がないとき)ファイル、[`SORT` や `MERGE` の後の短いレコード](#sort-や-merge-の後の短いレコードの-return-into)、[GnuCOBOL](#gnucobol)。
 
 関連：[この規則](../execution/semantic-rules.md) · [独自の規則ファイル](rule-files.md) · [すべての文書](../README.md)
 
@@ -219,6 +219,104 @@ R is alphabetic, so it cannot be moved to amount, which is numeric-edited: READ 
 - 数の文字がほしいときは、レコードを集団項目にします：`01 r pic 9(3)v9.` の代わりに `01 r.` と `05 r-number pic 9(3)v9.`
 - `PIC A` のレコードにある数がほしいときは、レコードを `PIC X` で記述します。
 - `MF` と `ISO:1985` では、小数のメッセージは `T cannot receive a number with decimals` で始まります（T は受取り側の項目）。`check` は誤りとしません：`MF` では注意（`which not all compilers can move`）、`ISO:1985` では `uncertain` です。
+
+## `SORT` や `MERGE` の後の、短いレコードの `RETURN INTO`
+
+**`SD` のレコードの長さが一つなら、`SORT` と `MERGE` は `USING` のファイルの短いレコードを空白で埋め、`RETURN ... INTO` は埋めたレコードを転記します。** その中の 2 進項目やパック 10 進項目には空白のバイトが入るので、短いレコードから見える数とは違う数になります。
+
+- `MF`：`SORT` と `MERGE` のページに規則があります（HRLHLHPDFC04、HRLHLHPDFA01）。
+- `ISO:1985`：X3.23-1985、XI-17 と XI-9：レコードは "is space filled on the right"（右側を空白で埋める）。
+- `IBM`：X3.23-1985 の同じ規則に従います。何で埋めるかについて Enterprise COBOL のページには記述がありません。[調べた資料](../../evidence/README.md#ibm-sort-and-merge-of-a-file-whose-records-are-shorter-than-the-one-record-of-the-sd)。
+- `GC`：レコードは同じように埋められますが、[`INTO` はその文字を使う](#gnucobol)ので、下のプログラムは `0000000056.00` を表示します（cobc 3.2）。
+
+ファイルには 2 文字 `56` のレコードがあり、`SD` のレコードは 4 バイトです。4 バイトは `56` と空白二つ、X"35362020" で、2 進数としては 892739616 です。`IBM` と `MF` ではプログラムは `amount` の 12 桁 `089273961600` を表示し、`ISO:1985` では小数点も付いて `0892739616.00` になります：
+
+```cobol
+       identification division.
+       program-id. sorted.
+       environment division.
+       input-output section.
+       file-control.
+           select w assign to "f.dat".
+           select g assign to "f.dat".
+           select s assign to "s.wrk".
+       data division.
+       file section.
+       fd w record varying from 2 to 4 depending on len.
+       01 w-short       pic x(2).
+       01 w-long        pic x(4).
+       fd g record varying from 2 to 4.
+       01 q             pic x(4).
+       sd s.
+       01 r             pic 9(9) comp.
+       working-storage section.
+       01 len           pic 99.
+       01 amount        pic 9(10)v99.
+       procedure division.
+       main-paragraph.
+           open output w.
+           move 2 to len.
+           move "56" to w-short.
+           write w-short.
+           close w.
+           sort s on ascending key r using g
+             output procedure is show-it.
+           stop run.
+       show-it.
+           return s into amount at end continue end-return.
+           display amount.
+```
+
+キーがパック 10 進項目なら、空白はパック 10 進数ではないので `SORT` が止まります：`R does not have a valid number in it`。
+
+対処は次のどちらかです：
+
+- ファイルのレコードをすべて `SD` のレコードと同じ長さで書きます。`01 w-long pic 9(9) comp.`、`move 4 to len`、`move 56 to w-long`、`write w-long` とすると、プログラムは `000000005600` を表示します。
+- 短いレコードも `SD` に記述し、`INTO` のない `RETURN` の後で長さを調べます。この場合 `SORT` はレコードを埋めません。キーはすべてのレコードの中になければなりません。このプログラムは `000000005600` を表示します：
+
+```cobol
+       identification division.
+       program-id. asked.
+       environment division.
+       input-output section.
+       file-control.
+           select w assign to "f.dat".
+           select g assign to "f.dat".
+           select s assign to "s.wrk".
+       data division.
+       file section.
+       fd w record varying from 2 to 4 depending on len.
+       01 w-short       pic x(2).
+       01 w-long        pic x(4).
+       fd g record varying from 2 to 4.
+       01 q             pic x(4).
+       sd s record varying from 2 to 4 depending on len.
+       01 r             pic 9(9) comp.
+       01 r-short       pic x(2).
+       working-storage section.
+       01 len           pic 99.
+       01 amount        pic 9(10)v99.
+       procedure division.
+       main-paragraph.
+           open output w.
+           move 2 to len.
+           move "56" to w-short.
+           write w-short.
+           close w.
+           sort s on ascending key r-short using g
+             output procedure is show-it.
+           stop run.
+       show-it.
+           return s at end continue end-return.
+           if len = 4
+             move r to amount
+           else
+             move r-short to amount
+           end-if.
+           display amount.
+```
+
+**未対応：** `SD` に長さの違うレコードがあると、`IBM` と、`MF` と `HOSTFD` では、短いレコードの後ろのバイトは未定義です。`READ` の後でそれを使うと実行が止まりますが、`RETURN` の後ではメッセージなしにそのまま使って続きます。最後のプログラムで `IF` をなくして `move r to amount` だけにすると、`089273961600` を表示します。このプログラムのように長さを調べてください。
 
 ## GnuCOBOL
 

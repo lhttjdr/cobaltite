@@ -1,6 +1,6 @@
 # `READ INTO` 的结果不同时
 
-程序在 `READ ... INTO` 或 `RETURN ... INTO` 之后得到的结果与旧版 Cobaltite 不同时，应了解的内容：[带 `RECORD VARYING`](#带-record-varying) 的文件、[只有一个记录描述且没有该子句](#只有一个记录描述且没有-record-varying)的文件，以及 [GnuCOBOL](#gnucobol)。
+程序在 `READ ... INTO` 或 `RETURN ... INTO` 之后得到的结果与旧版 Cobaltite 不同时，应了解的内容：[带 `RECORD VARYING`](#带-record-varying) 的文件、[只有一个记录描述且没有该子句](#只有一个记录描述且没有-record-varying)的文件、[`SORT` 或 `MERGE` 之后的短记录](#sort-或-merge-之后对短记录使用-return-into)，以及 [GnuCOBOL](#gnucobol)。
 
 相关：[该规则](../execution/semantic-rules.md) · [自己的规则文件](rule-files.md) · [全部文档](../README.md)
 
@@ -219,6 +219,104 @@ R is alphabetic, so it cannot be moved to amount, which is numeric-edited: READ 
 - 要得到数字的字符，请把记录写成组项：用 `01 r.` 和 `05 r-number pic 9(3)v9.` 代替 `01 r pic 9(3)v9.`
 - 要得到 `PIC A` 记录中的数字，请用 `PIC X` 描述该记录。
 - 使用 `MF` 和 `ISO:1985` 时，小数的消息以 `T cannot receive a number with decimals` 开头，其中 T 是接收项；`check` 不把它算作错误：使用 `MF` 时是提示（`which not all compilers can move`），使用 `ISO:1985` 时是 `uncertain`。
+
+## `SORT` 或 `MERGE` 之后对短记录使用 `RETURN INTO`
+
+**如果 `SD` 的记录只有一种长度，`SORT` 和 `MERGE` 会用空格补足 `USING` 文件中较短的记录，`RETURN ... INTO` 传送的是补足后的记录。** 记录中的二进制项或压缩十进制项这时含有空格的字节，得到的数不是短记录看上去的那个数。
+
+- `MF`：关于 `SORT` 和 `MERGE` 的页面有这条规则（HRLHLHPDFC04、HRLHLHPDFA01）。
+- `ISO:1985`：X3.23-1985，XI-17 和 XI-9：记录 "is space filled on the right"（右侧用空格填充）。
+- `IBM`：采用 X3.23-1985 的同一规则。Enterprise COBOL 的页面没有说明用什么补足记录；[查找过的资料](../../evidence/README.md#ibm-sort-and-merge-of-a-file-whose-records-are-shorter-than-the-one-record-of-the-sd)。
+- `GC`：记录同样被补足，但 [`INTO` 取其字符](#gnucobol)，因此下面的程序显示 `0000000056.00`（cobc 3.2）。
+
+文件中有一个由两个字符 `56` 组成的记录，`SD` 的记录是四个字节。这四个字节是 `56` 和两个空格，即 X"35362020"，作为二进制数是 892739616。使用 `IBM` 和 `MF` 时程序显示 `089273961600`，即 `amount` 的 12 位数字；`ISO:1985` 还显示小数点，即 `0892739616.00`：
+
+```cobol
+       identification division.
+       program-id. sorted.
+       environment division.
+       input-output section.
+       file-control.
+           select w assign to "f.dat".
+           select g assign to "f.dat".
+           select s assign to "s.wrk".
+       data division.
+       file section.
+       fd w record varying from 2 to 4 depending on len.
+       01 w-short       pic x(2).
+       01 w-long        pic x(4).
+       fd g record varying from 2 to 4.
+       01 q             pic x(4).
+       sd s.
+       01 r             pic 9(9) comp.
+       working-storage section.
+       01 len           pic 99.
+       01 amount        pic 9(10)v99.
+       procedure division.
+       main-paragraph.
+           open output w.
+           move 2 to len.
+           move "56" to w-short.
+           write w-short.
+           close w.
+           sort s on ascending key r using g
+             output procedure is show-it.
+           stop run.
+       show-it.
+           return s into amount at end continue end-return.
+           display amount.
+```
+
+如果键是压缩十进制项，`SORT` 会停止，因为空格不是压缩十进制数：`R does not have a valid number in it`。
+
+怎么办，两种方法任选其一：
+
+- 让文件的记录都是同一长度，即 `SD` 记录的长度。使用 `01 w-long pic 9(9) comp.`、`move 4 to len`、`move 56 to w-long` 和 `write w-long` 时，程序显示 `000000005600`。
+- 在 `SD` 中也描述短记录，并在不带 `INTO` 的 `RETURN` 之后检查长度。这时 `SORT` 不补足记录。键必须在所有记录之内。这个程序显示 `000000005600`：
+
+```cobol
+       identification division.
+       program-id. asked.
+       environment division.
+       input-output section.
+       file-control.
+           select w assign to "f.dat".
+           select g assign to "f.dat".
+           select s assign to "s.wrk".
+       data division.
+       file section.
+       fd w record varying from 2 to 4 depending on len.
+       01 w-short       pic x(2).
+       01 w-long        pic x(4).
+       fd g record varying from 2 to 4.
+       01 q             pic x(4).
+       sd s record varying from 2 to 4 depending on len.
+       01 r             pic 9(9) comp.
+       01 r-short       pic x(2).
+       working-storage section.
+       01 len           pic 99.
+       01 amount        pic 9(10)v99.
+       procedure division.
+       main-paragraph.
+           open output w.
+           move 2 to len.
+           move "56" to w-short.
+           write w-short.
+           close w.
+           sort s on ascending key r-short using g
+             output procedure is show-it.
+           stop run.
+       show-it.
+           return s at end continue end-return.
+           if len = 4
+             move r to amount
+           else
+             move r-short to amount
+           end-if.
+           display amount.
+```
+
+**尚未支持：** 如果 `SD` 有多种长度的记录，使用 `IBM`，或使用 `MF` 和 `HOSTFD` 时，较短记录后面的字节是未定义的。在 `READ` 之后使用这些字节，程序会停止；在 `RETURN` 之后程序会继续使用它们，不给出消息。去掉最后这个程序中的 `IF`，只写 `move r to amount`，就会显示 `089273961600`。因此请像该程序那样检查长度。
 
 ## GnuCOBOL
 

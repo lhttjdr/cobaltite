@@ -1781,6 +1781,71 @@ fn rm_files_as_the_guide_tells_bkcgcgrmscs003_guid_d5474b13() {
     fs::remove_dir_all(&work).unwrap();
 }
 
+/// `docs/using/read-into.md`, a short record after SORT: the records of an SD with one length are filled with spaces (HRLHLHPDFC04 of Enterprise
+/// Developer 2.1, HRLHLHPDFA01 for MERGE; X3.23-1985 XI-17, which counts for IBM too), and the two ways to have the number.
+#[test]
+fn return_into_of_a_short_record_as_the_guide_tells_hrlhlhpdfc04_hrlhlhpdfa01() {
+    let (pages, _) = guide("read-into.md", "cobol");
+    let program = |id: &str| {
+        let of = |p: &String| p.split("```cobol\n").find(|b| b.contains(&format!("program-id. {id}."))).unwrap().split("```").next().unwrap().to_string();
+        let source = of(&pages[0]);
+        assert!(pages.iter().all(|p| of(p) == source), "{id}");
+        source
+    };
+    let replaced = |source: &str, all: &[(&str, &str)]| {
+        all.iter().fold(source.to_string(), |s, (from, to)| {
+            assert!(s.contains(from), "{from}");
+            s.replace(from, to)
+        })
+    };
+    let (sorted, asked) = (program("sorted"), program("asked"));
+    // The remedy, as the page writes it.
+    for part in ["`01 w-long pic 9(9) comp.`", "`move 4 to len`", "`move 56 to w-long`", "`write w-long`", "`move r to amount`"] {
+        assert!(pages.iter().all(|p| p.contains(part)), "{part}");
+    }
+    let of_one_length = replaced(&sorted, &[
+        ("01 w-long        pic x(4).", "01 w-long        pic 9(9) comp."),
+        ("move 2 to len", "move 4 to len"),
+        ("move \"56\" to w-short", "move 56 to w-long"),
+        ("write w-short", "write w-long"),
+    ]);
+    let packed = replaced(&sorted, &[("01 r             pic 9(9) comp.", "01 r             pic 9(7) comp-3.")]);
+    // Not yet told as undefined after RETURN: who does that changes the page and this line.
+    let not_asked = replaced(&asked, &[
+        ("           if len = 4\n             move r to amount\n           else\n             move r-short to amount\n           end-if.\n", "           move r to amount.\n"),
+    ]);
+    let (ibm, mf, hostfd, iso): (&[&str], &[&str], &[&str], &[&str]) = (&["--dialect", "IBM"], &["--dialect", "MF"], &["--dialect", "MF", "--directives", "HOSTFD"], &["--dialect", "ISO:1985"]);
+    let (filled, number, invalid) = ("089273961600", "000000005600", "R does not have a valid number in it");
+    for shown in [filled, number, "0892739616.00", "0000000056.00", invalid] {
+        assert!(pages.iter().all(|p| p.contains(&format!("`{shown}`"))), "{shown}");
+    }
+    let runs: Vec<(&str, &str, &[&str], &str)> = vec![
+        ("sorted-ibm", &sorted, ibm, filled),
+        ("sorted-mf", &sorted, mf, filled),
+        ("sorted-iso", &sorted, iso, "0892739616.00"),
+        ("sorted-gc", &sorted, &["--dialect", "GC"], "0000000056.00"),
+        ("one-length-ibm", &of_one_length, ibm, number),
+        ("one-length-mf", &of_one_length, mf, number),
+        ("asked-ibm", &asked, ibm, number),
+        ("asked-mf", &asked, mf, number),
+        ("asked-hostfd", &asked, hostfd, number),
+        ("packed-ibm", &packed, ibm, ""),
+        ("packed-mf", &packed, mf, ""),
+        ("not-asked-ibm", &not_asked, ibm, filled),
+        ("not-asked-hostfd", &not_asked, hostfd, filled),
+    ];
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("return-into-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&work);
+    parallel::each(&runs, || (), |_, &(name, source, args, shows)| {
+        let id = source.split("program-id. ").nth(1).unwrap().split('.').next().unwrap();
+        for (o, _) in in_the_ways(&work.join(name), &format!("{id}.cbl"), source, args, &[]) {
+            assert!(o.status.success() != shows.is_empty() && String::from_utf8_lossy(&o.stdout).trim_end() == shows, "{name}: {}", shown(&o));
+            assert!(!shows.is_empty() || String::from_utf8_lossy(&o.stderr).contains(invalid), "{name}: {}", shown(&o));
+        }
+    });
+    fs::remove_dir_all(&work).unwrap();
+}
+
 /// `docs/using/read-into.md`, GnuCOBOL: INTO takes the characters of the record, MOVE the number (cobc 3.2).
 #[test]
 fn read_into_of_gnucobol_as_the_guide_tells() {
