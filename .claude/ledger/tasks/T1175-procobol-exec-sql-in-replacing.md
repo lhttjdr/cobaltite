@@ -12,7 +12,7 @@ branch: t1175-sql-replacing
 depends: [T1165]
 claims: []
 commits: [613d7d388, 8f30ae505, fb8fe7ee0, 1863081aa]
-actual_min: 65
+actual_min: 83
 updated: 2026-12-30 11:49
 progress: 100
 batch: 301
@@ -32,6 +32,7 @@ Found in T1165: EXEC SQL brought in by the text of REPLACING runs, though in a c
 
 ## Time
 - 2026-12-30 09:55 → 11:00 procobol-engineer (65 min)
+- 2026-12-30 11:06 → 11:24 procobol-engineer (18 min; its last runs went on beside T1176)
 
 ## Result
 - 1863081aa (after the return): text taken away is asked by its place among the words, not by a tag.
@@ -41,7 +42,7 @@ Found in T1165: EXEC SQL brought in by the text of REPLACING runs, though in a c
 - Not run: suites with a real Oracle database (the change only refuses, before anything is sent).
 
 ## Notes for others
-- `EXEC SQL LOB COPY :A TO :B END-EXEC` gives "preprocessing: Could not parse COPY :A TO :B END-EXEC." in check, lint and run, on main too: COPY inside a block is taken for a COPY statement.
+- T1176 settles this: `EXEC SQL LOB COPY :A TO :B END-EXEC` gives "preprocessing: Could not parse COPY :A TO :B END-EXEC." in check, lint and run, on main too: COPY inside a block is taken for a COPY statement.
 - PREPROCESS(CP) behind COBSQL with a block in a copybook is told EXEC_IN_COPYBOOK, whose reason does not hold there (from the study, section 5; not looked at again).
 
 ## Decisions of the PM, 2026-12-30 09:56

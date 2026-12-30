@@ -1,19 +1,17 @@
-commit 3475e645825c4c2f7b26892f917302851df05f05
-pool-run: took i-00bc7fc535ae9c7a5 (2 other runs there)
-commit   ok        0 s
-text     ok       10 s
-check    ok       19 s
-clippy   ok       48 s
-rules    ok       15 s
-results  FAILED  184 s
-  apps/cobaltite-cli/tests/guide_copybooks.rs::oldcopy_and_each_of_its_messages_hrcdrhcdir90_zzo1742953059363#63618ed3 (IBM) and 2 more of it: messages changed: refused - 91c0d9 - -> refused - 54609f -
-  run gives another result for 3 programs. If it is meant, tell in the guide who is affected, and in a commit message in one line: Changed-results: <dialect, file or file::test>, ...: <why, or the page of the guide>
-tests    ok      159 s
+commit faf8f12ec1f4e40b244bafe5ee51a3d45a8e8852
+pool-run: took i-00bc7fc535ae9c7a5 (3 other runs there)
+commit   ok        1 s
+text     ok        9 s
+check    ok        7 s
+clippy   ok       27 s
+rules    ok       10 s
+results  ok      178 s
+tests    ok       58 s
 
-precheck of 3475e6458 against 94d4e6e42: FAILED: results (437 s)
-  commit ok, text ok, check ok, clippy ok, rules ok, results FAILED, tests ok
+precheck of faf8f12ec against 94d4e6e42: ok (291 s)
+  commit ok, text ok, check ok, clippy ok, rules ok, results ok, tests ok
   cargo test -p cobaltite-rules --test dialect_questions --test docs_contents --test manual_pages --test unspecified --test old_names --test design_cases --test every_form: 45 passed, 0 failed, 0 ignored (7 binaries)
-  run results: 47771 programs, 47743 of them in the list, 3 changed, 1 vary by the list, in 163 s
+  run results: 47771 programs, 47743 of them in the list, 3 changed, 1 vary by the list, in 158 s
   run results: left out, EXEC SQL, CICS or DL/I, which needs a description of the input: 35 GC, 3 HITACHI, 1 HITACHI64, 3734 IBM, 1029 MF, 2 MF:LEVEL-18, 1 MF:VC-12.0, 3 MF:VC-2.1, 2 MF:VC-2.3-U1, 5 MF:VC-2.3-U2
   run results: left out, a dialect which is not known: 1 IBM:6.5, 7 MF:, 1 MF:2.4, 3 MF:COBOL-3.2 on Windows, 8 MF:LEVEL-, 3 MF:NE-3.1 on Windows, 28 MF:VC-2., 2 MF:VC-2.1, MF:VC-2.2, 1 MF:VC-2.3 --rules MF, 1 MF:VC-2.3-U2-HF07, 2 MF:VC-2.3-U2-HF07 is a patch which is not listed: it is taken as MF:VC-2.3-U2, the release before it., 1 MF:VC-4.0 --rules MF, 1 MF:VC-5.0 --rules MF
   run results: left out, a dialect without rules: 160 ISO, 110 ISO:2002, 62 ISO:2014, 4 ISO:2023
@@ -23,6 +21,7 @@ precheck of 3475e6458 against 94d4e6e42: FAILED: results (437 s)
   run results: apps/cobaltite-cli/tests/data_cases.rs::the_guide_on_clauses_of_a_screen_group_hrlhlhpdf501: 3 gone, 3 new, 21 programs before and 21 now: other texts
   run results: apps/cobaltite-cli/tests/file_cases.rs::the_page_of_other_results_has_the_message_of_files_1030: 3 gone, 3 new, 4 programs before and 4 now: other texts
   run results: 3 lines on what is gone and new, by test, are in /home/ubuntu/t/tmp/run-results-by-test.txt
+  run gives another result, as told: 3 programs of apps/cobaltite-cli/tests/guide_copybooks.rs::oldcopy_and_each_of_its_messages_hrcdrhcdir90_zzo1742953059363 (faf8f12ec)
   cargo test -p cobaltite-cli --test guide_replace --test oracle --test source_cases: 28 passed, 0 failed, 0 ignored (3 binaries)
   cargo test -p cobaltite-cobol --lib: 19 passed, 0 failed, 0 ignored (1 binaries)
   cargo test -p cobaltite-core --lib: 71 passed, 0 failed, 0 ignored (1 binaries)
@@ -30,4 +29,4 @@ precheck of 3475e6458 against 94d4e6e42: FAILED: results (437 s)
   cargo test -p cobaltite-parser --lib: 13 passed, 0 failed, 0 ignored (1 binaries)
   cargo test -p cobaltite-rules --lib: 177 passed, 0 failed, 0 ignored (1 binaries)
   cargo test -p cobaltite-semantics --lib: 44 passed, 0 failed, 0 ignored (1 binaries)
-pool-run: sccache: Compile requests 990 Cache hits 463 Cache misses 9 Non-cacheable calls 506 
+pool-run: sccache: Compile requests 44 Cache hits 0 Cache misses 0 Non-cacheable calls 44 
