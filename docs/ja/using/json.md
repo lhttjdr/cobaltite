@@ -455,7 +455,7 @@ COPY の連鎖には `--preprocess` が必要です。これがないと copyboo
 - `codes`：SQLCODE と SQLSTATE の組ごとの文の数。SQLCODE、次に SQLSTATE の順です。
   - 入力の記述もデータベースも SQLSTATE を返さなかったときは `sqlstate` が `null` です。
   - 結果を得られなかった文は両方 `null` です。入力の記述に必要なものがなかったか、文のテキストが一部しか分からなかった場合です。このとき実行は `error` で終わり、`failure` が理由を示します。
-- `last_error`：SQLCODE が 0 未満で終わった最後の文。なければ `null`。その中のパスワードは `***` です：`CONNECT` のものと、Oracle の文のもの（[パスワード](input/sql.md#oracle-の文の中のパスワード)）。
+- `last_error`：SQLCODE が 0 未満で終わった最後の文。なければ `null`。その中のパスワードは `***` です：`CONNECT` のものと、Oracle、SQL Server、Db2 の文のもの（[パスワード](input/sql.md#文の中のパスワード)）。
   - `message`：SQLERRMC。返されなかったときは `null`。
   - `statement`：プログラム中の文のテキスト。上のパスワードだけは除きます。
   - `position`：文の位置。実行時エラーと同じで、`copy` が付きます。

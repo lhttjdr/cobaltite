@@ -455,7 +455,7 @@ COPY 链需要 `--preprocess`。没有它就不读 copybook，其中的文本也
 - `codes`：每种 SQLCODE 与 SQLSTATE 组合的条数，按 SQLCODE、再按 SQLSTATE 排序。
   - 输入描述和数据库都没给出 SQLSTATE 时，`sqlstate` 为 `null`。
   - 没有得到结果的语句两者都为 `null`：输入描述缺少所需内容，或只知道语句文本的一部分。此时运行以 `error` 结束，`failure` 说明原因。
-- `last_error`：最后一条 SQLCODE 小于 0 的语句，没有则为 `null`。其中的密码显示为 `***`：`CONNECT` 的密码，以及 Oracle 语句的密码（[密码](input/sql.md#oracle-语句中的密码)）。
+- `last_error`：最后一条 SQLCODE 小于 0 的语句，没有则为 `null`。其中的密码显示为 `***`：`CONNECT` 的密码，以及 Oracle、SQL Server 和 Db2 语句的密码（[密码](input/sql.md#语句中的密码)）。
   - `message`：SQLERRMC，没有给出时为 `null`。
   - `statement`：语句在程序中的文本，只有上述密码除外。
   - `position`：语句所在位置，与运行时错误相同，带 `copy`。

@@ -285,6 +285,10 @@ fn identification_area(tree: &Rc<Tree>, found: &mut Vec<(&'static str, Rc<Tree>,
             false => all.iter().find(|b| b.is_node_named("directive") && b.tokens().iter().any(|x| !x.has_tag(Tag::COMMENT) && key(x) == key(t))).cloned(),
         };
         let Some(node) = node else { continue };
+        // It can be the end of a password (`cobaltite_core::password`).
+        let is_block = |b: &&Rc<Tree>| b.tokens().iter().any(|x| !x.has_any_tag(&areas) && key(x) == key(t));
+        let is_secret = all.iter().find(is_block).is_some_and(|b| is_in_password(b, &tokens, i));
+        let shown = if is_secret { "***" } else { shown.trim_start() };
         // The text before it goes up to the area without a space: a word may go on into it.
         let joined = t.has_tag(Tag::IDENTIFICATION_AREA)
             && !t.text().starts_with(char::is_whitespace)
@@ -293,10 +297,31 @@ fn identification_area(tree: &Rc<Tree>, found: &mut Vec<(&'static str, Rc<Tree>,
         // The area is counted in columns of the line as read (tabs, bytes), and holds what follows column 80 too.
         let text = format!(
             "`{}` in the identification area of a line of EXEC SQL or EXEC ORACLE, which Pro*COBOL ignores with FORMAT=ANSI (\"columns 73 through 80 are ignored\", Programmer's Guide 8.0.5, 3-2), and so does Cobaltite: the statement is read without it{run_on}",
-            shown.trim_start()
+            shown
         );
         found.push((IDENTIFICATION_AREA, node, text));
     }
+}
+
+/// Whether the token `area` of `tokens`, those of the tree, is within a password of the statement `block` if it is read with it.
+fn is_in_password(block: &Rc<Tree>, tokens: &[cobaltite_core::data::TokenRef], area: usize) -> bool {
+    let own = block.tokens();
+    let place = |t: Option<&cobaltite_core::data::TokenRef>| t.and_then(|t| tokens.iter().position(|x| Rc::ptr_eq(x, t)));
+    let (Some(first), Some(last)) = (place(own.first()), place(own.last())) else { return false };
+    let mut text = String::new();
+    let mut range = 0..0;
+    for (i, t) in tokens.iter().enumerate().take(last.max(area) + 1).skip(first) {
+        let start = text.len();
+        if i == area || !t.has_any_tag(&[Tag::COMMENT, Tag::SEQUENCE_NUMBER_AREA, Tag::INDICATOR_AREA, Tag::IDENTIFICATION_AREA, Tag::END_OF_LINE]) {
+            text += t.text();
+        } else if t.has_tag(Tag::END_OF_LINE) {
+            text.push('\n');
+        }
+        if i == area {
+            range = start..text.trim_end().len();
+        }
+    }
+    cobaltite_core::password::is_in_password(&text, &range)
 }
 
 /// What the rules of this group find in the model. `schema` is the database, if there is one.

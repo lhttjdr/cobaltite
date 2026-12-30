@@ -1966,6 +1966,8 @@ final class CobolSql {
         String dynamic;
         String executes;
         List<CobolDescription.Pair<String, String>> values = new ArrayList<>();
+        /** One of the values has the text of a statement with a password (`hasSecret`). */
+        boolean hasSecret;
         Integer code;
         boolean partial;
     }
@@ -2520,7 +2522,7 @@ final class CobolSql {
         } finally {
             SESSION.executed = true;
             if (x.seen != null) {
-                record(withoutPassword(s.text), x.seen);
+                record(withoutPassword(s.text, x.seen.hasSecret), x.seen);
             }
         }
     }
@@ -2531,8 +2533,8 @@ final class CobolSql {
         if (file == null) {
             return;
         }
-        StringBuilder line = new StringBuilder("[").append(Json.quoted(text)).append(',').append(Json.quoted(seen.dynamic == null ? null : withoutPassword(seen.dynamic))).append(',')
-                .append(Json.quoted(seen.executes == null ? null : withoutPassword(seen.executes))).append(",[");
+        StringBuilder line = new StringBuilder("[").append(Json.quoted(text)).append(',').append(Json.quoted(seen.dynamic == null ? null : withoutPassword(seen.dynamic, seen.hasSecret))).append(',')
+                .append(Json.quoted(seen.executes == null ? null : withoutPassword(seen.executes, seen.hasSecret))).append(",[");
         for (int i = 0; i < seen.values.size(); i++) {
             CobolDescription.Pair<String, String> v = seen.values.get(i);
             line.append(i == 0 ? "" : ",").append('[').append(Json.quoted(v.first)).append(',').append(Json.quoted(v.second)).append(']');
@@ -4147,8 +4149,9 @@ final class CobolSql {
         };
     }
 
-    /** `Part` of cobaltite_core::password: the password itself, the user, which can have it after `.` or `/`, or any other. */
-    private enum SecretPart { PASSWORD, LOGIN, OTHER }
+    /** `Part` of cobaltite_core::password: the password itself, the user, which can have it after `.` or `/`, any other, or what may be a password, or
+     * a text with one. */
+    private enum SecretPart { PASSWORD, LOGIN, OTHER, TEXT }
 
     /** `Kind` of cobaltite_core::password: a literal without its quotes, a word, a host variable, or `.` and `/`. */
     private enum ConnectKind { QUOTED, WORD, HOST, SEPARATOR }
@@ -4177,7 +4180,7 @@ final class CobolSql {
         for (int end = at; end < limit; end++) {
             char c = text.charAt(end);
             depth += c == '(' ? 1 : c == ')' ? -1 : 0;
-            if (c == '|' || depth < 0) {
+            if (c == '|' || depth < 0 || depth == 0 && (c == '+' || c == '=')) {
                 return end;
             }
         }
@@ -4190,6 +4193,80 @@ final class CobolSql {
             end += 1;
         }
         return end;
+    }
+
+    /** `host_at`: the end of the host variable at `at`, and what comes after its indicator. */
+    private static int[] hostAt(String text, int at) {
+        // `:STRUCT.FIELD` is one host variable; a dot before another colon or a quote is a separator.
+        int end = hostWordEnd(text, afterBlanks(text, at + 1));
+        while (true) {
+            int dot = afterBlanks(text, end);
+            if (!text.startsWith(".", dot)) {
+                break;
+            }
+            int name = afterBlanks(text, dot + 1);
+            if (hostWordEnd(text, name) == name) {
+                break;
+            }
+            end = hostWordEnd(text, name);
+        }
+        // The indicator, `:I` or `INDICATOR :I`.
+        int after = afterBlanks(text, end);
+        if (text.substring(after, connectWordEnd(text, after)).equalsIgnoreCase("INDICATOR")) {
+            after = afterBlanks(text, connectWordEnd(text, after));
+        }
+        return new int[] {end, text.startsWith(":", after) ? hostWordEnd(text, afterBlanks(text, after + 1)) : end};
+    }
+
+    /**
+     * `quoted_at`: a literal or a name in quotes or brackets: where its content is, what comes after it, and where it begins, with N, U& or
+     * the like before its quote.
+     */
+    private record QuotedText(int from, int to, int next, int start) {
+    }
+
+    /** `is_alphanumeric` of Rust. */
+    private static boolean isAlphanumeric(int c) {
+        int type = Character.getType(c);
+        return Character.isAlphabetic(c) || type == Character.DECIMAL_DIGIT_NUMBER || type == Character.LETTER_NUMBER || type == Character.OTHER_NUMBER;
+    }
+
+    /** `quoted_at`: the literal or the name which `c` opens at `at`. */
+    private static QuotedText quotedAt(String text, int at, char c) {
+        int word = at;
+        while (word > 0 && (isAlphanumeric(text.codePointBefore(word)) || "_@#$".indexOf(text.charAt(word - 1)) >= 0)) {
+            word -= Character.charCount(text.codePointBefore(word));
+        }
+        String prefix = text.substring(word, at).toUpperCase(Locale.ROOT);
+        // q'[...]' of Oracle: what follows the quote ends it before another one, and a quote in it stands once.
+        if (c == '\'' && (prefix.equals("Q") || prefix.equals("NQ")) && at + 1 < text.length()) {
+            int open = text.codePointAt(at + 1);
+            int mark = "[({<".indexOf(open);
+            String close = mark < 0 ? new String(Character.toChars(open)) : "])}>".substring(mark, mark + 1);
+            int from = at + 1 + Character.charCount(open);
+            int end = text.indexOf(close + "'", from);
+            return new QuotedText(Math.min(from, text.length()), end < 0 ? text.length() : end, end < 0 ? text.length() : end + close.length() + 1, word);
+        }
+        int start = at;
+        if (c != '[' && at >= 2 && text.charAt(at - 1) == '&' && "Uu".indexOf(text.charAt(at - 2)) >= 0
+                && (at == 2 || !isAlphanumeric(text.codePointBefore(at - 2)) && text.charAt(at - 3) != '_')) {
+            // U&'...' of Db2.
+            start = at - 2;
+        } else if (c != '[' && word < at && isLiteralPrefix(prefix)) {
+            start = word;
+        }
+        // What closes it is written twice in it.
+        char close = c == '[' ? ']' : c;
+        int end = text.indexOf(close, at + 1);
+        while (end >= 0 && end + 1 < text.length() && text.charAt(end + 1) == close) {
+            end = text.indexOf(close, end + 2);
+        }
+        return new QuotedText(at + 1, end < 0 ? text.length() : end, end < 0 ? text.length() : end + 1, start);
+    }
+
+    /** `is_prefix`: whether a word directly before a quote is of the literal, as that of N'...'. */
+    private static boolean isLiteralPrefix(String word) {
+        return List.of("N", "X", "NX", "BX", "G", "GX", "U", "UX", "E").contains(word.toUpperCase(Locale.ROOT));
     }
 
     /** `tokens` of cobaltite_core::password. */
@@ -4206,49 +4283,21 @@ final class CobolSql {
             } else if (text.startsWith("--", at)) {
                 int end = text.indexOf('\n', at);
                 at = end < 0 ? text.length() : end;
-            } else if (c == '\'' || c == '"') {
+            } else if (c == '\'' || c == '"' || c == '[') {
+                QuotedText q = quotedAt(text, at, c);
                 // N'...' and the like: the prefix is no word of its own.
-                if (!found.isEmpty()) {
-                    ConnectToken last = found.get(found.size() - 1);
-                    if (last.kind() == ConnectKind.WORD && last.end() == at
-                            && List.of("N", "X", "NX", "G", "GX", "U", "UX", "E").contains(text.substring(last.start(), last.end()).toUpperCase(Locale.ROOT))) {
-                        found.remove(found.size() - 1);
-                    }
+                if (!found.isEmpty() && found.get(found.size() - 1).start() == q.start()) {
+                    found.remove(found.size() - 1);
                 }
-                int end = text.indexOf(c, at + 1);
-                while (end >= 0 && end + 1 < text.length() && text.charAt(end + 1) == c) {
-                    end = text.indexOf(c, end + 2);
-                }
-                found.add(new ConnectToken(at + 1, end < 0 ? text.length() : end, ConnectKind.QUOTED));
-                at = end < 0 ? text.length() : end + 1;
-            } else if (c == '[') {
-                int end = text.indexOf(']', at);
-                found.add(new ConnectToken(at + 1, end < 0 ? text.length() : end, ConnectKind.QUOTED));
-                at = end < 0 ? text.length() : end + 1;
+                found.add(new ConnectToken(q.from(), q.to(), ConnectKind.QUOTED));
+                at = q.next();
             } else if (c == '.' || c == '/') {
                 found.add(new ConnectToken(at, at + 1, ConnectKind.SEPARATOR));
                 at += 1;
             } else if (c == ':') {
-                // `:STRUCT.FIELD` is one host variable; a dot before another colon or a quote is a separator.
-                int end = hostWordEnd(text, afterBlanks(text, at + 1));
-                while (true) {
-                    int dot = afterBlanks(text, end);
-                    if (!text.startsWith(".", dot)) {
-                        break;
-                    }
-                    int name = afterBlanks(text, dot + 1);
-                    if (hostWordEnd(text, name) == name) {
-                        break;
-                    }
-                    end = hostWordEnd(text, name);
-                }
-                found.add(new ConnectToken(at, end, ConnectKind.HOST));
-                // The indicator, `:I` or `INDICATOR :I`.
-                int after = afterBlanks(text, end);
-                if (text.substring(after, connectWordEnd(text, after)).equalsIgnoreCase("INDICATOR")) {
-                    after = afterBlanks(text, connectWordEnd(text, after));
-                }
-                at = text.startsWith(":", after) ? hostWordEnd(text, afterBlanks(text, after + 1)) : end;
+                int[] host = hostAt(text, at);
+                found.add(new ConnectToken(at, host[0], ConnectKind.HOST));
+                at = host[1];
             } else {
                 int end = connectWordEnd(text, at);
                 if (text.substring(at, end).equalsIgnoreCase("END-EXEC")) {
@@ -4270,21 +4319,97 @@ final class CobolSql {
 
     /** `parts` of cobaltite_core::password: the values of a CONNECT, or those of another statement. */
     private static List<ConnectPart> secretParts(String text) {
-        List<ConnectPart> parts = connectParts(text);
-        return parts != null ? parts : Secrets.of(text);
+        return secretParts(text, false);
     }
 
-    /** `can_hold_statements`: whether a literal of the statement can have a statement in it, not one of a query or of a change of rows. */
-    private static boolean canHoldStatements(String text) {
-        List<ConnectToken> all = connectTokens(text);
-        int at = 0;
-        if (List.of("EXEC", "EXECUTE").contains(tokenWord(text, all, 0)) && tokenWord(text, all, 1).equals("SQL")) {
-            at = 2;
+    /** `isForced`: a value which it is given has a clause with a password. */
+    private static List<ConnectPart> secretParts(String text, boolean isForced) {
+        List<ConnectPart> urls = new ArrayList<>();
+        for (Url u : inUrls(text)) {
+            if (u.from() < u.to()) {
+                urls.add(new ConnectPart(u.from(), u.to(), SecretPart.PASSWORD, ConnectKind.QUOTED));
+            }
         }
-        while (List.of("AT", "FOR").contains(tokenWord(text, all, at))) {
-            at += 2;
+        List<ConnectPart> connect = connectParts(text);
+        if (connect != null && urls.isEmpty()) {
+            return connect;
         }
-        return !List.of("SELECT", "INSERT", "UPDATE", "DELETE", "MERGE", "WITH", "VALUES", "FETCH").contains(tokenWord(text, all, at));
+        List<ConnectPart> all = new ArrayList<>(connect == null ? SecretRows.of(text, isForced) : connect);
+        all.addAll(urls);
+        all.sort(java.util.Comparator.comparingInt(ConnectPart::start).thenComparingInt(ConnectPart::end));
+        // What both found, or one found twice.
+        List<ConnectPart> out = new ArrayList<>();
+        for (ConnectPart p : all) {
+            ConnectPart last = out.isEmpty() ? null : out.get(out.size() - 1);
+            if (last != null && p.start() < last.end()) {
+                SecretPart part = p.part() == SecretPart.PASSWORD ? p.part() : last.part();
+                out.set(out.size() - 1, new ConnectPart(last.start(), Math.max(last.end(), p.end()), part, last.kind()));
+            } else {
+                out.add(p);
+            }
+        }
+        return out;
+    }
+
+    /** `Url`: a URL with a user: where its password is, and whether the `@` behind it was found. */
+    private record Url(int from, int to, boolean isWhole) {
+    }
+
+    /**
+     * `in_urls`: the URLs with a user and a password in `text`, `scheme://user:password@host`, wherever they stand. Digits alone behind the
+     * colon are a port. The last `@` before a space or the end of the literal counts; where there is none, the rest is hidden.
+     */
+    private static List<Url> inUrls(String text) {
+        List<Url> out = new ArrayList<>();
+        int end = 0;
+        int last = -1;
+        for (int i = text.indexOf("://"); i >= 0;) {
+            int start = i + 3;
+            if (start > end) {
+                // Of the quotes only that ends it in which it stands, and it is no end if it is written twice.
+                int before = i;
+                while (before > 0 && (text.charAt(before - 1) < 128 && Character.isLetterOrDigit(text.charAt(before - 1)) || "+.-_:".indexOf(text.charAt(before - 1)) >= 0)) {
+                    before -= 1;
+                }
+                char quote = before == 0 ? 0 : text.charAt(before - 1);
+                end = start;
+                while (end < text.length() && !isBlank(text.charAt(end))) {
+                    char c = text.charAt(end);
+                    if ((c == '\'' || c == '"') && quote != 0 && (quote == c || quote != '\'' && quote != '"')) {
+                        if (end + 1 >= text.length() || text.charAt(end + 1) != c) {
+                            break;
+                        }
+                        end += 1;
+                    }
+                    end += 1;
+                }
+                last = text.substring(start, end).lastIndexOf('@');
+                last = last < 0 ? -1 : start + last;
+            }
+            int stop = start;
+            while (stop < end && "/?#;".indexOf(text.charAt(stop)) < 0) {
+                stop += 1;
+            }
+            String authority = text.substring(start, stop);
+            int colon = authority.indexOf(':');
+            int next = start;
+            if (colon >= 0) {
+                int user = authority.lastIndexOf('@');
+                boolean isPort = user >= 0 ? user < colon : authority.startsWith("[") || authority.substring(colon + 1).matches("[0-9]+");
+                if (!isPort) {
+                    int from = start + colon + 1;
+                    out.add(new Url(from, last >= from ? last : end, last >= from));
+                    next = end;
+                }
+            }
+            i = text.indexOf("://", next);
+        }
+        return out;
+    }
+
+    /** `may_have`: whether a text can be a statement with a password. */
+    private static boolean mayHaveSecret(String text) {
+        return hasAny(text, SECRET_WORDS) || SecretRows.mayHave(text);
     }
 
     /** The word of a token in upper case, "" for what is none. */
@@ -4295,146 +4420,775 @@ final class CobolSql {
         return text.substring(all.get(i).start(), all.get(i).end()).toUpperCase(Locale.ROOT);
     }
 
-    /** `Secrets` of cobaltite_core::password: finds the passwords of the statements of Oracle, also of one in a literal. */
-    private static final class Secrets {
-        private enum State { OTHER, IDENTIFIED, EXPECTED, AFTER }
-
-        private State state = State.OTHER;
-        private boolean opensLiterals;
-        private boolean isList;
-        private boolean isKeyManagement;
-        private boolean isPluggable;
-        private final List<ConnectPart> out = new ArrayList<>();
-
-        static List<ConnectPart> of(String text) {
-            if (!hasAny(text, SECRET_WORDS)) {
-                return List.of();
-            }
-            Secrets s = new Secrets();
-            List<ConnectToken> all = connectTokens(text);
-            s.isList = !all.isEmpty() && text.substring(all.get(0).start(), all.get(0).end()).equalsIgnoreCase("IDENTIFIED");
-            s.opensLiterals = canHoldStatements(text);
-            int[] places = new int[text.length() + 1];
-            for (int i = 0; i < places.length; i++) {
-                places[i] = i;
-            }
-            s.read(text, places, true);
-            return s.out;
+    /**
+     * `Secrets` of cobaltite_core::password: finds the passwords in the clauses of the statements of Oracle. A text in a literal is not
+     * opened here (`SecretRows`).
+     */
+    private static List<ConnectPart> secretsOfOracle(String text) {
+        List<ConnectPart> out = new ArrayList<>();
+        if (!hasAny(text, SECRET_WORDS)) {
+            return out;
         }
-
-        /** `calls_with_value`: whether the word `i`, after a literal, begins the name of a function of a block whose first argument is a host variable or a literal. */
-        private static boolean callsWithValue(String text, List<ConnectToken> all, int i) {
-            if (all.subList(0, i).stream().noneMatch(t -> t.kind() == ConnectKind.QUOTED)) {
-                return false;
+        List<ConnectToken> all = connectTokens(text);
+        // What the grammar did not know of a statement can begin with IDENTIFIED: a list as that of GRANT is possible.
+        boolean isList = tokenWord(text, all, 0).equals("IDENTIFIED");
+        boolean isKeyManagement = false;
+        boolean isPluggable = false;
+        // IDENTIFIED was read, a password is expected, one was read.
+        boolean isIdentified = false;
+        boolean isExpected = false;
+        boolean isAfter = false;
+        int end = 0;
+        for (int i = 0; i < all.size(); i++) {
+            ConnectToken token = all.get(i);
+            // Of a password which was taken with it.
+            if (token.start() < end) {
+                continue;
             }
-            int at = i;
-            while (text.charAt(all.get(at).end() - 1) != '(') {
-                ConnectToken next = at + 1 < all.size() ? all.get(at + 1) : null;
-                boolean goesOn = next != null && (next.kind() == ConnectKind.WORD || next.kind() == ConnectKind.SEPARATOR)
-                    && (next.start() == all.get(at).end() || text.charAt(next.start()) == '(');
-                if (!goesOn) {
-                    return false;
-                }
-                at += 1;
+            boolean hasComma = text.substring(end, token.start()).contains(",");
+            String word = tokenWord(text, all, i);
+            String next = tokenWord(text, all, i + 1);
+            // Another password behind a comma, as in GRANT.
+            if (isAfter && hasComma && isList && !next.equals("IDENTIFIED")) {
+                isAfter = false;
+                isExpected = true;
             }
-            return at + 1 < all.size() && (all.get(at + 1).kind() == ConnectKind.HOST || all.get(at + 1).kind() == ConnectKind.QUOTED);
-        }
-
-        private void read(String text, int[] places, boolean isOuter) {
-            List<ConnectToken> all = connectTokens(text);
-            int end = 0;
-            for (int i = 0; i < all.size(); i++) {
-                ConnectToken token = all.get(i);
-                if (token.start() < end) {
+            end = token.end();
+            if (token.kind() == ConnectKind.SEPARATOR) {
+                continue;
+            }
+            if (isExpected) {
+                boolean isNextQuoted = i + 1 < all.size() && all.get(i + 1).kind() == ConnectKind.QUOTED;
+                String bare = trimmed(text.substring(token.start(), token.end()));
+                boolean isEmpty = token.kind() == ConnectKind.QUOTED && bare.chars().allMatch(c -> c == '"');
+                // The quotes around a password can be quotes of a literal which is not all there.
+                if (word.equals("VALUES") && isNextQuoted || isEmpty) {
                     continue;
                 }
-                boolean hasComma = text.substring(end, token.start()).contains(",");
-                String next = tokenWord(text, all, i + 1);
-                if (state == State.AFTER && hasComma && isList && !next.equals("IDENTIFIED")) {
-                    state = State.EXPECTED;
+                isExpected = false;
+                if (word.equals("EXTERNAL") && next.equals("STORE") || word.equals("FOR") && next.equals("CLIENT")) {
+                    continue;
                 }
-                end = token.end();
-                switch (token.kind()) {
-                    case WORD -> {
-                        String word = tokenWord(text, all, i);
-                        boolean joins = word.contains("||") || word.startsWith("CHR(") || word.startsWith(")");
-                        if (state == State.EXPECTED) {
-                            boolean isNextQuoted = i + 1 < all.size() && all.get(i + 1).kind() == ConnectKind.QUOTED;
-                            if (joins || word.equals("VALUES") && isNextQuoted || isOuter && callsWithValue(text, all, i)) {
-                                continue;
-                            }
-                            if (word.equals("EXTERNAL") && next.equals("STORE") || word.equals("FOR") && next.equals("CLIENT")) {
-                                state = State.OTHER;
-                                continue;
-                            }
-                            int stop = token.start();
-                            while (stop < text.length() && !isBlank(text.charAt(stop)) && ",;)'\"".indexOf(text.charAt(stop)) < 0) {
-                                stop += 1;
-                            }
-                            int comment = text.indexOf("/*", token.start());
-                            end = comment >= 0 && comment < stop ? comment : stop;
-                            found(token.start(), end, token.kind(), places);
-                            continue;
-                        }
-                        if (joins) {
-                            continue;
-                        }
-                        String before = tokenWord(text, all, i - 1);
-                        isList |= word.equals("GRANT");
-                        isKeyManagement |= word.equals("ADMINISTER");
-                        isPluggable |= word.equals("PLUGGABLE");
-                        boolean isExpected = switch (word) {
-                            case "BY" -> state == State.IDENTIFIED;
-                            case "REPLACE" -> state == State.AFTER;
-                            case "SET" -> state == State.AFTER && isKeyManagement;
-                            case "SECRET" -> isKeyManagement;
-                            case "USING" -> isKeyManagement && before.equals("MIGRATE") || isPluggable && (before.equals("ENCRYPT") || before.equals("DECRYPT"));
-                            default -> false;
-                        };
-                        state = isExpected ? State.EXPECTED : word.equals("IDENTIFIED") ? State.IDENTIFIED : State.OTHER;
+                if (token.kind() == ConnectKind.WORD) {
+                    // A password without quotes, with what cannot be in one too: the statement is an error, and is shown for it.
+                    int stop = bareEnd(text, token.start());
+                    int comment = text.substring(token.start(), stop).indexOf("/*");
+                    end = comment >= 0 ? token.start() + comment : stop;
+                }
+                out.add(new ConnectPart(token.start(), end, SecretPart.PASSWORD, token.kind()));
+                isAfter = true;
+                continue;
+            }
+            String before = tokenWord(text, all, i - 1);
+            isList |= word.equals("GRANT");
+            isKeyManagement |= word.equals("ADMINISTER");
+            isPluggable |= word.equals("PLUGGABLE");
+            isExpected = switch (word) {
+                case "BY" -> isIdentified;
+                case "REPLACE" -> isAfter;
+                case "SET" -> isAfter && isKeyManagement;
+                case "SECRET" -> isKeyManagement;
+                case "USING" -> isKeyManagement && before.equals("MIGRATE") || isPluggable && (before.equals("ENCRYPT") || before.equals("DECRYPT"));
+                default -> false;
+            };
+            isIdentified = word.equals("IDENTIFIED");
+            isAfter = false;
+        }
+        return out;
+    }
+
+    /** The end of a value without quotes. */
+    private static int bareEnd(String text, int start) {
+        int end = start;
+        while (end < text.length() && !isBlank(text.charAt(end)) && ",;)'\"".indexOf(text.charAt(end)) < 0) {
+            end += 1;
+        }
+        return end;
+    }
+
+    /** `trim` of Rust: without the spaces of `isBlank` around it. */
+    private static String trimmed(String text) {
+        int from = 0;
+        int to = text.length();
+        while (from < to && isBlank(text.charAt(from))) {
+            from += 1;
+        }
+        while (to > from && isBlank(text.charAt(to - 1))) {
+            to -= 1;
+        }
+        return text.substring(from, to);
+    }
+
+    /**
+     * `rows` of cobaltite_core::password: the passwords of the statements of SQL Server and Db2, by a list, and of a text with other texts in
+     * it. A clause as `PASSWORD = 'p'` tells its value. Where something else than such a clause has to do with a password, a literal with
+     * one, a variable, a function or a procedure, or a text which is not known, no reading of the statement tells which value is the
+     * password: then each literal and host variable of the whole text is hidden (`isOpen`). What is hidden without need by this is no defect.
+     */
+    static final class SecretRows {
+        /** The rows of crates/cobaltite-core/src/password/rows.txt, which has their pages; a test compares both. */
+        static final String ROWS = """
+            assigned PASSWORD
+            assigned OLD_PASSWORD
+            assigned NEW_PASSWORD
+            assigned MEDIAPASSWORD
+            assigned SECRET
+            assigned PWD
+            assigned KEY_SOURCE
+            assigned IDENTITY_VALUE
+            option PASSWORD
+            option REMOTE_PASSWORD
+            option CONNECTSTRING
+            option EXTERNAL NAME
+            parameter PASSW
+            parameter PWD
+            parameter PASSPHRASE
+            parameter SECRET
+            parameter PROVSTR
+            parameter PROVIDER_STRING
+            function PWDENCRYPT
+            function PWDCOMPARE
+            function ENCRYPTBYPASSPHRASE
+            function DECRYPTBYPASSPHRASE
+            function CERTPRIVATEKEY
+            function DECRYPTBYASYMKEY
+            function DECRYPTBYCERT
+            function DECRYPTBYKEYAUTOASYMKEY
+            function DECRYPTBYKEYAUTOCERT
+            function SIGNBYASYMKEY
+            function SIGNBYCERT
+            function OPENROWSET
+            function OPENDATASOURCE
+            function ENCRYPT
+            function ENCRYPT_TDES
+            function DECRYPT_BIN
+            function DECRYPT_BIT
+            function DECRYPT_CHAR
+            function DECRYPT_DB
+            function SWIFT
+            function S3
+            function AZURE
+            function HDFS_READ
+            function JAQL_SUBMIT
+            function SOAPHTTPNC
+            function SOAPHTTPNV
+            procedure SYSMAIL_ADD_ACCOUNT_SP
+            procedure SYSMAIL_UPDATE_ACCOUNT_SP
+            text SP_EXECUTESQL
+            text SP_PREPEXEC
+            harmless SP_HELP
+            harmless SP_HELPTEXT
+            harmless SP_WHO
+            harmless SP_LOCK
+            harmless SP_SPACEUSED
+            harmless SP_COLUMNS
+            harmless SP_TABLES
+            harmless SP_PKEYS
+            harmless SP_FKEYS
+            harmless SP_STATISTICS
+            harmless SP_STORED_PROCEDURES
+            harmless SP_SPROC_COLUMNS
+            harmless SP_DATABASES
+            harmless SP_DATATYPE_INFO
+            harmless SP_SERVER_INFO
+            harmless SP_DEPENDS
+            harmless SP_RECOMPILE
+            harmless SP_REFRESHVIEW
+            harmless SP_RENAME
+            harmless SP_CONFIGURE
+            harmless SP_TABLEOPTION
+            harmless SP_GETAPPLOCK
+            harmless SP_RELEASEAPPLOCK
+            harmless SP_UNSETAPPROLE
+            harmless SP_DROPLOGIN
+            harmless SP_DROPUSER
+            harmless SP_DROPAPPROLE
+            harmless SP_ADDROLE
+            harmless SP_ADDROLEMEMBER
+            harmless SP_DROPROLEMEMBER
+            procedure ADMIN_COMMAND_UNIX
+            procedure ADMIN_JOB_CANCEL
+            procedure ADMIN_JOB_FETCH
+            procedure ADMIN_JOB_QUERY
+            procedure ADMIN_JOB_SUBMIT
+            procedure ADMIN_TASK_ADD
+            procedure DSNLEUSR
+            """;
+
+        private static final List<String> ASSIGNED = new ArrayList<>();
+        /** With the word which has to be before it, or "". */
+        private static final List<String[]> OPTIONS = new ArrayList<>();
+        private static final List<String> PARAMETERS = new ArrayList<>();
+        private static final List<String> FUNCTIONS = new ArrayList<>();
+        private static final List<String> PROCEDURES = new ArrayList<>();
+        private static final List<String> TEXTS = new ArrayList<>();
+        private static final List<String> HARMLESS = new ArrayList<>();
+        /** What a text has which can have a password. */
+        private static final List<String> NAMES = new ArrayList<>(List.of("EXEC", "CALL", "OPEN", "SP_", "XP_", "://"));
+
+        static {
+            for (String line : ROWS.lines().toList()) {
+                String[] words = line.split(" ");
+                String name = words[words.length - 1];
+                switch (words[0]) {
+                    case "assigned" -> ASSIGNED.add(name);
+                    case "option" -> OPTIONS.add(new String[] {words.length > 2 ? words[1] : "", name});
+                    case "parameter" -> PARAMETERS.add(name);
+                    case "function" -> FUNCTIONS.add(name);
+                    case "procedure" -> PROCEDURES.add(name);
+                    case "text" -> TEXTS.add(name);
+                    case "harmless" -> HARMLESS.add(name);
+                    default -> throw new IllegalStateException(line);
+                }
+                if (!words[0].equals("text") && !words[0].equals("harmless")) {
+                    NAMES.add(name);
+                }
+            }
+        }
+
+        /** `may_have`: whether a text can have a password by the list, or executes something. */
+        static boolean mayHave(String text) {
+            String upper = text.toUpperCase(Locale.ROOT);
+            // The shortest of the names has three letters.
+            return text.length() >= 3 && NAMES.stream().anyMatch(upper::contains);
+        }
+
+        /** NAME: a name in brackets. */
+        private enum PieceKind { WORD, QUOTED, NAME, HOST, MARK }
+
+        /** `mark`: the character of a MARK; `|` for `||`, and `=` for `=>` too. */
+        private record Piece(int start, int end, PieceKind kind, char mark) {
+        }
+
+        private static boolean isWord(int c) {
+            return isAlphanumeric(c) || "_@#$\uFFFC".indexOf(c) >= 0;
+        }
+
+        /**
+         * `comment_end`: the end of the comment at `at`. In SQL Server and Db2 one can have another in it, in Oracle not: where they do not
+         * close evenly, the first end counts.
+         */
+        private static int commentEnd(String text, int start) {
+            int depth = 0;
+            int first = -1;
+            int at = start;
+            while (at + 1 < text.length() && depth < DEEPEST) {
+                boolean isOpen = text.startsWith("/*", at);
+                if (!isOpen && !text.startsWith("*/", at)) {
+                    at += 1;
+                    continue;
+                }
+                at += 2;
+                depth += isOpen ? 1 : -1;
+                first = first < 0 && !isOpen ? at : first;
+                if (depth == 0) {
+                    return at;
+                }
+            }
+            int next = first < 0 ? text.indexOf("*/", at) + 2 : first;
+            return next < 2 ? text.length() : next;
+        }
+
+        private static List<Piece> pieces(String text) {
+            List<Piece> found = new ArrayList<>();
+            int at = 0;
+            while (at < text.length()) {
+                char c = text.charAt(at);
+                Piece piece;
+                int next;
+                if (isBlank(c)) {
+                    at += 1;
+                    continue;
+                } else if (text.startsWith("/*", at)) {
+                    at = commentEnd(text, at);
+                    continue;
+                } else if (text.startsWith("--", at)) {
+                    int end = text.indexOf('\n', at);
+                    at = end < 0 ? text.length() : end;
+                    continue;
+                } else if (c == '\'' || c == '"' || c == '[') {
+                    QuotedText q = quotedAt(text, at, c);
+                    // N'...' and the like: the prefix is no word of its own.
+                    while (q.start() < at && !found.isEmpty() && found.get(found.size() - 1).start() >= q.start()) {
+                        found.remove(found.size() - 1);
                     }
-                    case QUOTED -> {
-                        String content = text.substring(token.start(), token.end());
-                        if (content.chars().allMatch(c -> c == '"' || isBlank((char) c))) {
-                            continue;
-                        }
-                        if (state == State.EXPECTED) {
-                            found(token.start(), token.end(), token.kind(), places);
-                        } else if (opensLiterals) {
-                            char quote = text.charAt(token.start() - 1);
-                            StringBuilder inner = new StringBuilder();
-                            int[] innerPlaces = new int[content.length() + 1];
-                            boolean isSecond = false;
-                            for (int at = 0; at < content.length(); at++) {
-                                char c = content.charAt(at);
-                                isSecond = c == quote && !isSecond && at > 0 && content.charAt(at - 1) == quote;
-                                if (!isSecond) {
-                                    innerPlaces[inner.length()] = places[token.start() + at];
-                                    inner.append(c);
-                                }
-                            }
-                            innerPlaces[inner.length()] = places[token.end()];
-                            read(inner.toString(), innerPlaces, false);
-                        } else {
-                            state = State.OTHER;
-                        }
+                    piece = new Piece(q.from(), q.to(), c == '[' ? PieceKind.NAME : PieceKind.QUOTED, ' ');
+                    next = q.next();
+                } else if (c == ':' && at + 1 < text.length() && isBlank(text.charAt(at + 1)) && !found.isEmpty() && found.get(found.size() - 1).kind() == PieceKind.WORD
+                        && found.get(found.size() - 1).end() == at) {
+                    // A label, `X: EXEC ...`.
+                    next = at + 1;
+                    piece = new Piece(at, next, PieceKind.MARK, c);
+                } else if (c == ':' && !text.startsWith(":=", at)) {
+                    int[] host = hostAt(text, at);
+                    boolean isHost = !trimmed(text.substring(at + 1, host[0])).isEmpty();
+                    piece = isHost ? new Piece(at, host[0], PieceKind.HOST, ' ') : new Piece(at, at + 1, PieceKind.MARK, ':');
+                    next = isHost ? host[1] : at + 1;
+                } else if (text.startsWith("||", at) || text.startsWith("=>", at) || text.startsWith(":=", at)) {
+                    next = at + 2;
+                    piece = new Piece(at, next, PieceKind.MARK, c);
+                } else if (isWord(text.codePointAt(at))) {
+                    if (text.regionMatches(true, at, "END-EXEC", 0, 8)) {
+                        break;
                     }
-                    case HOST -> {
-                        if (state == State.EXPECTED && isOuter) {
-                            found(token.start(), token.end(), token.kind(), places);
-                        } else {
-                            state = State.OTHER;
-                        }
+                    next = at;
+                    while (next < text.length() && isWord(text.codePointAt(next))) {
+                        next += Character.charCount(text.codePointAt(next));
                     }
-                    case SEPARATOR -> {
+                    piece = new Piece(at, next, PieceKind.WORD, ' ');
+                } else {
+                    next = at + Character.charCount(text.codePointAt(at));
+                    piece = new Piece(at, next, PieceKind.MARK, c);
+                }
+                found.add(piece);
+                at = next;
+            }
+            return found;
+        }
+
+        /** How deep comments and literals in one another are read. A literal below it is hidden whole. */
+        private static final int DEEPEST = 12;
+        /** The words which can be before the name of a procedure which is executed. */
+        private static final List<String> EXECUTES = List.of("EXEC", "EXECUTE", "EXECSP", "CALL", "SQL");
+        /** The words which can be in the place of a value and are none. */
+        private static final List<String> NO_VALUES = List.of("NULL", "DEFAULT", "OUTPUT", "OUT", "IN", "INOUT", "WITH", "EXPIRE");
+        /** The words which end the arguments of a procedure: words of a statement which cannot be a name without quotes. */
+        private static final List<String> ENDS = List.of("ADD", "ALTER", "BACKUP", "BEGIN", "CREATE", "DECLARE", "DELETE", "DENY", "DROP", "ELSE", "END", "GRANT", "IF", "INSERT",
+            "MERGE", "OPEN", "PRINT", "RESTORE", "RETURN", "REVOKE", "SELECT", "SET", "UPDATE", "WHILE");
+        /** The words behind EXECUTE which are no name of a procedure. */
+        private static final List<String> NO_NAMES = List.of("AS", "IMMEDIATE", "ON", "SQL");
+        /** The words before a parenthesis which are no function. */
+        private static final List<String> NO_FUNCTIONS = List.of("AND", "AS", "FROM", "NOT", "ON", "OR");
+        /** The words of statements which are no query, INSERT, UPDATE or DELETE. They can be names of columns, which is not looked at. */
+        private static final List<String> OTHERS = List.of("ADD", "ALTER", "BACKUP", "BEGIN", "CALL", "COPY", "CREATE", "CREDENTIAL", "DECLARE", "DENY", "DROP", "ENCRYPTION",
+            "EXEC", "EXECSP", "EXECUTE", "GRANT", "IDENTIFIED", "IF", "MERGE", "OPEN", "PREPARE", "PRINT", "RESTORE", "RETURN", "REVOKE", "WHILE");
+
+        private SecretRows() {
+        }
+
+        /** The passwords of a statement. `isForced`: a value which it is given has a clause with a password. */
+        static List<ConnectPart> of(String text, boolean isForced) {
+            List<ConnectPart> out = new ArrayList<>();
+            if (isForced || mayHaveSecret(text)) {
+                int[] from = new int[text.length()];
+                int[] to = new int[text.length()];
+                for (int i = 0; i < from.length; i++) {
+                    from[i] = i;
+                    to[i] = i + 1;
+                }
+                read(text, new Places(from, to), 0, isForced, out);
+            }
+            return out;
+        }
+
+        /** `Place`: where a piece is of a statement which executes a procedure. NAME: behind EXEC, before the end of the name. */
+        private enum Place { OTHER, NAME, ARGUMENTS }
+
+        private static boolean isNumber(String text, List<Piece> all, int i) {
+            String word = upper(text, all, i);
+            return !word.isEmpty() && word.charAt(0) >= '0' && word.charAt(0) <= '9';
+        }
+
+        /** Whether the piece `i` is given to a variable: a number (`@A = 1`), or any word if the variable has a name of the rows: EXEC can be left out (`MINE @PWD = p`). */
+        private static boolean isGiven(String text, List<Piece> all, int i) {
+            String variable = isMark(all, i - 1, "=") ? upper(text, all, i - 2) : "";
+            String word = upper(text, all, i);
+            boolean isWord = !isMark(all, i + 1, "(+|") && !word.equals("CASE") && !isNoValue(word);
+            return variable.startsWith("@") && (isNumber(text, all, i) || isWord && PARAMETERS.stream().anyMatch(variable::contains));
+        }
+
+        /** Where each character of a text which is read is in the statement. */
+        private record Places(int[] from, int[] to) {
+        }
+
+        private static boolean isMark(List<Piece> all, int i, String marks) {
+            return i >= 0 && i < all.size() && all.get(i).kind() == PieceKind.MARK && marks.indexOf(all.get(i).mark()) >= 0;
+        }
+
+        private static boolean isOf(List<Piece> all, int i, PieceKind... kinds) {
+            return i >= 0 && i < all.size() && java.util.Arrays.asList(kinds).contains(all.get(i).kind());
+        }
+
+        /** The word of a piece in upper case, "" for what is none. */
+        private static String upper(String text, List<Piece> all, int i) {
+            return isOf(all, i, PieceKind.WORD) ? text.substring(all.get(i).start(), all.get(i).end()).toUpperCase(Locale.ROOT) : "";
+        }
+
+        /** Reads `text`, whose character `i` is at the place `i` of the statement. `level`: 0 for the statement, more for a text in its literals. */
+        private static void read(String text, Places places, int level, boolean isForced, List<ConnectPart> out) {
+            List<Piece> all = pieces(text);
+            for (ConnectPart p : secretsOfOracle(text)) {
+                hide(places, p.start(), p.end(), p.part(), p.kind(), out);
+            }
+            if (isConnection(text)) {
+                // One in quotes is read below, as that of a clause.
+                for (int[] p : inConnection(text)) {
+                    String value = trimmed(text.substring(p[0], p[1]));
+                    if (!value.startsWith("'") && !value.startsWith("\"")) {
+                        hide(places, p[0], p[1], SecretPart.PASSWORD, ConnectKind.WORD, out);
+                    }
+                }
+            }
+            Boolean plain = level == 0 ? plain(text, all) : null;
+            for (int i = 0; i < all.size(); i++) {
+                int from = clause(text, all, i);
+                if (from < 0 || from >= all.size() || plain != null && isColumn(text, all, i, plain)) {
+                    continue;
+                }
+                Piece piece = all.get(from);
+                if (piece.kind() == PieceKind.QUOTED && !trimmed(text.substring(piece.start(), piece.end())).isEmpty()) {
+                    hide(places, piece.start(), piece.end(), SecretPart.PASSWORD, ConnectKind.QUOTED, out);
+                } else if (piece.kind() == PieceKind.HOST || isMark(all, from, "?")) {
+                    hide(places, piece.start(), piece.end(), SecretPart.PASSWORD, ConnectKind.HOST, out);
+                } else if (piece.kind() == PieceKind.WORD && !isNoValue(upper(text, all, from)) && !isMark(all, from + 1, "(+|")) {
+                    // A value without quotes, as the hash of CREATE LOGIN.
+                    hide(places, piece.start(), bareEnd(text, piece.start()), SecretPart.PASSWORD, ConnectKind.WORD, out);
+                }
+            }
+            if (!isForced && !isOpen(text, all, plain != null, level)) {
+                return;
+            }
+            // The arguments of a procedure can have no quotes: "treated as an nvarchar string" (EXECUTE, Transact-SQL reference).
+            Place place = Place.OTHER;
+            for (int i = 0; i < all.size(); i++) {
+                Piece piece = all.get(i);
+                String word = upper(text, all, i);
+                if (piece.kind() != PieceKind.MARK && (isProcedure(text, all, i) || place == Place.NAME && !ENDS.contains(word) && !NO_NAMES.contains(word))) {
+                    // `A.B`, and `@RESULT = A`.
+                    place = isMark(all, i + 1, ".=") ? Place.NAME : Place.ARGUMENTS;
+                    if (isOf(all, i, PieceKind.WORD, PieceKind.NAME)) {
+                        continue;
+                    }
+                }
+                if (piece.kind() == PieceKind.QUOTED) {
+                    int[] from = new int[piece.end() - piece.start()];
+                    int[] to = new int[from.length];
+                    String content = literal(text, places, piece, from, to);
+                    Places inner = new Places(from, to);
+                    if (level < DEEPEST && hasClause(content, level + 1) && !isConnection(content)) {
+                        read(content, inner, level + 1, false, out);
+                    } else if (!trimmed(content).isEmpty()) {
+                        hide(inner, 0, content.length(), SecretPart.PASSWORD, ConnectKind.QUOTED, out);
+                    }
+                } else if (piece.kind() == PieceKind.HOST || isMark(all, i, "?")) {
+                    hide(places, piece.start(), piece.end(), SecretPart.TEXT, ConnectKind.HOST, out);
+                } else if (isMark(all, i, ";") && !isNumber(text, all, i + 1) || place == Place.NAME && piece.kind() == PieceKind.MARK && !isMark(all, i, ".=")) {
+                    // Not that before the number of a procedure, `P;1`.
+                    place = Place.OTHER;
+                } else if (piece.kind() == PieceKind.NAME && (place == Place.ARGUMENTS || isGiven(text, all, i))) {
+                    hide(places, piece.start(), piece.end(), SecretPart.PASSWORD, ConnectKind.WORD, out);
+                } else if (piece.kind() == PieceKind.WORD) {
+                    // CALL and USING can be arguments too.
+                    boolean isArgument = place == Place.ARGUMENTS && (isMark(all, i + 1, ",") || isMark(all, i - 1, ",="));
+                    if (List.of("EXEC", "EXECUTE", "EXECSP", "CALL").contains(word) && !isArgument) {
+                        place = Place.NAME;
+                    } else if (ENDS.contains(word) || place == Place.NAME || word.equals("USING") && !isArgument) {
+                        place = Place.OTHER;
+                    } else if (word.startsWith("0X") || isGiven(text, all, i) || place == Place.ARGUMENTS && !isNoValue(word) && !isMark(all, i - 1, ";")) {
+                        hide(places, piece.start(), piece.end(), SecretPart.PASSWORD, ConnectKind.WORD, out);
                     }
                 }
             }
         }
 
-        private void found(int start, int end, ConnectKind kind, int[] places) {
-            out.add(new ConnectPart(places[start], places[end], SecretPart.PASSWORD, kind));
-            state = State.AFTER;
+        private static void hide(Places places, int from, int to, SecretPart is, ConnectKind kind, List<ConnectPart> out) {
+            if (from < to) {
+                out.add(new ConnectPart(places.from()[from], places.to()[to - 1], is, kind));
+            }
+        }
+
+        /** The content of a literal, in which a quote is written twice; `from` and `to` get the place of each character. */
+        private static String literal(String text, Places places, Piece piece, int[] from, int[] to) {
+            char quote = text.charAt(piece.start() - 1);
+            StringBuilder content = new StringBuilder();
+            for (int at = piece.start(); at < piece.end(); at++) {
+                char c = text.charAt(at);
+                from[content.length()] = places.from()[at];
+                if ((c == '\'' || c == '"') && c == quote && at + 1 < piece.end() && text.charAt(at + 1) == c) {
+                    at += 1;
+                }
+                to[content.length()] = places.to()[at];
+                content.append(c);
+            }
+            return content.toString();
+        }
+
+        /** The piece of the value of the clause with a password which the word `i` begins, or -1. */
+        private static int clause(String text, List<Piece> all, int i) {
+            String word = upper(text, all, i);
+            if (word.isEmpty()) {
+                return -1;
+            }
+            if (isMark(all, i + 1, "=")) {
+                return ASSIGNED.contains(word) ? i + 2 : -1;
+            }
+            String before = upper(text, all, i - 1);
+            if (OPTIONS.stream().noneMatch(o -> o[1].equals(word) && (o[0].isEmpty() || o[0].equals(before)))) {
+                return -1;
+            }
+            String next = upper(text, all, i + 1);
+            boolean isAuthorization = word.equals("PASSWORD") && upper(text, all, i - 2).equals("AUTHORIZATION");
+            boolean isFunction = !next.isEmpty() && isMark(all, i + 2, "(") && !NO_FUNCTIONS.contains(next);
+            boolean isValue = isOf(all, i + 1, PieceKind.QUOTED, PieceKind.HOST) || isMark(all, i + 1, "?(");
+            // Behind SET ENCRYPTION PASSWORD something can be joined which is not in the same literal.
+            return isValue || isFunction || isAuthorization || before.equals("ENCRYPTION") ? i + 1 : -1;
+        }
+
+        /**
+         * `has_clause`: whether `text` has a clause with a password, or something else which has to do with one: a literal of this content has
+         * the text of a statement with a password, or a part of one.
+         */
+        static boolean hasClause(String text) {
+            return hasClause(text, 1);
+        }
+
+        private static boolean hasClause(String text, int level) {
+            if (!mayHaveSecret(text)) {
+                return false;
+            }
+            if (level > DEEPEST) {
+                return true;
+            }
+            List<Piece> all = pieces(text);
+            return hasOwnClause(text, all) || isOpen(text, all, false, level);
+        }
+
+        /**
+         * `is_secret`: whether the text of a statement which is executed has to do with a password. One plain query or change of rows with a
+         * column of such a name has not.
+         */
+        static boolean isSecret(String text) {
+            if (!hasClause(text)) {
+                return false;
+            }
+            List<Piece> all = pieces(text);
+            Boolean plain = plain(text, all);
+            boolean isShown = plain != null && !isOpen(text, all, true, 0);
+            for (int i = 0; isShown && i < all.size(); i++) {
+                isShown = clause(text, all, i) < 0 || isColumn(text, all, i, plain);
+            }
+            return !isShown;
+        }
+
+        /** `has_own_clause`: `hasClause` without what is in the literals of the text. */
+        private static boolean hasOwnClause(String text, List<Piece> all) {
+            // The two words alone can be a value of a column, but not with a space for what is joined to them.
+            boolean isPart = all.size() > 2 || !text.isEmpty() && isBlank(text.charAt(text.length() - 1));
+            for (int i = 0; i < all.size(); i++) {
+                if (clause(text, all, i) >= 0 || isPart && upper(text, all, i).equals("IDENTIFIED") && upper(text, all, i + 1).equals("BY")) {
+                    return true;
+                }
+            }
+            return !secretsOfOracle(text).isEmpty();
+        }
+
+        /** `is_connection`: whether `text` begins with a keyword and `=`, as a connection string: a password in it can have spaces and marks without quotes. */
+        private static boolean isConnection(String text) {
+            List<Piece> all = pieces(text);
+            int words = 0;
+            while (isOf(all, words, PieceKind.WORD)) {
+                words += 1;
+            }
+            String first = upper(text, all, 0);
+            return words >= 1 && words <= 3 && isMark(all, words, "=") && !first.equals("SET") && !first.equals("SELECT") && !OTHERS.contains(first);
+        }
+
+        /**
+         * `is_open`: whether something of `text` has to do with a password of which no clause tells where it is: a literal with a clause, or
+         * literals which have one together; a clause whose value is an expression or a variable; a variable or parameter with such a name; a
+         * function or a procedure of the rows; a procedure or a text which is executed and not known.
+         */
+        private static boolean isOpen(String text, List<Piece> all, boolean isPlain, int level) {
+            List<String> literals = new ArrayList<>();
+            for (Piece p : all) {
+                if (p.kind() == PieceKind.QUOTED) {
+                    String content = text.substring(p.start(), p.end());
+                    String quote = text.substring(p.start() - 1, p.start());
+                    literals.add(quote.equals("'") || quote.equals("\"") ? content.replace(quote + quote, quote) : content);
+                }
+            }
+            for (String literal : literals) {
+                if (hasClause(literal, level + 1)) {
+                    return true;
+                }
+            }
+            // `EXEC P 'sp_addlogin', 'L', 'p'`.
+            if (hasOpenUrl(literals) || !isPlain && literals.stream().anyMatch(SecretRows::namesSecret)) {
+                return true;
+            }
+            if (!isPlain && literals.size() > 1) {
+                for (String joined : List.of(String.join("", literals), String.join(" ", literals))) {
+                    if (mayHaveSecret(joined) && hasOwnClause(joined, pieces(joined))) {
+                        return true;
+                    }
+                }
+            }
+            for (int i = 0; i < all.size(); i++) {
+                String word = upper(text, all, i);
+                int from = isPlain ? -1 : clause(text, all, i);
+                boolean isExpression = from >= 0 && (isMark(all, from, "({") || isMark(all, from + 1, "(+|") || upper(text, all, from).startsWith("@") || upper(text, all, from).equals("CASE"));
+                if (word.startsWith("@") && PARAMETERS.stream().anyMatch(word::contains)
+                        || FUNCTIONS.contains(word) && isMark(all, i + 1, "(") && !upper(text, all, i - 1).equals("INTO")
+                        || !isPlain && i + 1 < all.size() && isProcedure(text, all, i) || runsUnknown(text, all, i) || isExpression) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        /** `has_open_url`: whether something is joined to one of `literals` which can be the password of a URL. */
+        private static boolean hasOpenUrl(List<String> literals) {
+            int own = 0;
+            for (String literal : literals) {
+                for (Url u : inUrls(literal)) {
+                    if (!u.isWhole() || u.from() == u.to()) {
+                        return true;
+                    }
+                    own += 1;
+                }
+            }
+            return literals.size() > 1 && inUrls(String.join("", literals)).size() > own;
+        }
+
+        /** `names_secret`: whether `text` is only the name of a function or a procedure with a password. */
+        private static boolean namesSecret(String text) {
+            List<Piece> all = pieces(text);
+            return all.size() == 1 && FUNCTIONS.contains(upper(text, all, 0)) || !all.isEmpty() && isProcedure(text, all, all.size() - 1);
+        }
+
+        /**
+         * `is_procedure`: whether the piece `i` is the name of a procedure which is executed and can have a password: one of the rows, or an
+         * sp_... or xp_... which is not known as harmless.
+         */
+        private static boolean isProcedure(String text, List<Piece> all, int i) {
+            Piece piece = all.get(i);
+            if (!isOf(all, i, PieceKind.WORD, PieceKind.NAME) && (piece.kind() != PieceKind.QUOTED || text.charAt(piece.start() - 1) == '\'')) {
+                return false;
+            }
+            String name = text.substring(piece.start(), piece.end()).toUpperCase(Locale.ROOT);
+            boolean isSystem = name.startsWith("SP_") || name.startsWith("XP_");
+            if (!PROCEDURES.contains(name) && (!isSystem || HARMLESS.contains(name) || TEXTS.contains(name))) {
+                return false;
+            }
+            // It is executed if it is given something, whatever is before it.
+            boolean isGiven = upper(text, all, i + 1).startsWith("@") || isOf(all, i + 1, PieceKind.QUOTED, PieceKind.HOST) || isMark(all, i + 1, "(?{");
+            return isGiven || isRun(text, all, i);
+        }
+
+        /** `is_run`: whether a word before the name `i` executes it, or it is the first. */
+        private static boolean isRun(String text, List<Piece> all, int i) {
+            // Without the database and the schema, `master..sp_addlogin`.
+            int first = i;
+            for (int n = 0; n < 4 && isMark(all, first - 1, "."); n++) {
+                first -= 1;
+                if (isOf(all, first - 1, PieceKind.WORD, PieceKind.NAME, PieceKind.QUOTED)) {
+                    first -= 1;
+                }
+            }
+            String before = upper(text, all, first - 1);
+            return first == 0 || isMark(all, first - 1, "=;") || List.of("BEGIN", "THEN", "ELSE").contains(before) || EXECUTES.contains(before);
+        }
+
+        /**
+         * `runs_unknown`: whether the word `i` executes a procedure or a text which is not known here: `EXEC @P`, `EXEC (@S)`, `EXECUTE IMMEDIATE
+         * S`, `OPEN C FOR S`, `EXEC sp_executesql @S`. A text is known if it is only literals.
+         */
+        private static boolean runsUnknown(String text, List<Piece> all, int i) {
+            String name = upper(text, all, i);
+            boolean isExecute = List.of("EXEC", "EXECUTE", "EXECSP", "CALL").contains(name);
+            // EXEC @RETURN = ...
+            int to = isExecute && isMark(all, i + 2, "=") ? i + 3 : i + 1;
+            boolean isText = TEXTS.contains(name);
+            int from = i + 1;
+            if (isExecute && isMark(all, to, "(")) {
+                from = to + 1;
+            } else if (name.equals("OPEN") && upper(text, all, i + 2).equals("FOR") && !upper(text, all, i + 3).equals("SELECT")) {
+                from = i + 3;
+            } else if (!isText && !name.equals("IMMEDIATE")) {
+                return isExecute && (upper(text, all, to).startsWith("@") || isOf(all, to, PieceKind.HOST));
+            }
+            int depth = 0;
+            for (int p = from; p < all.size(); p++) {
+                String word = upper(text, all, p);
+                if (isMark(all, p, "(")) {
+                    depth += 1;
+                } else if (isMark(all, p, ")") && depth > 0) {
+                    depth -= 1;
+                } else if (isMark(all, p, ");") || word.equals("USING") || word.equals("INTO") || isText && OTHERS.contains(word)) {
+                    return false;
+                } else if (TEXTS.contains(word)) {
+                    // The next one is looked at by itself.
+                    return true;
+                } else if (isOf(all, p, PieceKind.WORD, PieceKind.HOST) || isMark(all, p, "?")) {
+                    // Of a procedure the names of its parameters, and what it gives back.
+                    boolean isName = isText && !word.isEmpty() && (!word.startsWith("@") || isMark(all, p + 1, "=") || List.of("OUTPUT", "OUT").contains(upper(text, all, p + 1)));
+                    if (!isName) {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+
+        private static boolean isNoValue(String upper) {
+            return upper.startsWith("@") || NO_VALUES.contains(upper);
+        }
+
+        /**
+         * `plain`: whether `text` is one plain query, INSERT, UPDATE or DELETE, or the query of a cursor: only in it a value beside a word as
+         * PASSWORD can be one of a column of the program, which is shown. It has no other statement in it, and no variable of Transact-SQL. In
+         * doubt it is not plain: null. Else whether it has SET.
+         */
+        private static Boolean plain(String text, List<Piece> all) {
+            int first = List.of("EXEC", "EXECUTE").contains(upper(text, all, 0)) && upper(text, all, 1).equals("SQL") ? 2 : 0;
+            // AT and FOR of Pro*COBOL, each with a value.
+            while (List.of("AT", "FOR").contains(upper(text, all, first))) {
+                first += 2;
+            }
+            // DECLARE C CURSOR ... FOR, OPEN C FOR.
+            boolean isDeclared = upper(text, all, first).equals("DECLARE");
+            if (isDeclared || upper(text, all, first).equals("OPEN")) {
+                int at = first;
+                boolean hasCursor = !isDeclared;
+                while (at < all.size() && !upper(text, all, at).equals("FOR")) {
+                    hasCursor |= at >= first + 2 && upper(text, all, at).equals("CURSOR");
+                    at += 1;
+                }
+                first = hasCursor && upper(text, all, at + 1).equals("SELECT") ? at + 1 : all.size();
+            }
+            String verb = upper(text, all, first);
+            if (!List.of("SELECT", "INSERT", "UPDATE", "DELETE").contains(verb)) {
+                return null;
+            }
+            int sets = verb.equals("INSERT") || verb.equals("UPDATE") ? 1 : 0;
+            boolean hasSet = false;
+            for (int i = first; i < all.size(); i++) {
+                String word = upper(text, all, i);
+                hasSet |= word.equals("SET");
+                // INSERT has VALUES or SET: a SET behind VALUES begins another statement.
+                sets -= word.equals("SET") || verb.equals("INSERT") && word.equals("VALUES") ? 1 : 0;
+                if (isMark(all, i, ";") && i + 1 < all.size() || word.startsWith("@") || OTHERS.contains(word) || sets < 0) {
+                    return null;
+                }
+            }
+            return hasSet;
+        }
+
+        /** `is_column`: whether the word `i` of a plain statement is a column which is compared or set. */
+        private static boolean isColumn(String text, List<Piece> all, int i, boolean hasSet) {
+            int at = i;
+            // Its table.
+            while (at > 1 && isMark(all, at - 1, ".")) {
+                at -= 2;
+            }
+            if (isMark(all, at - 1, ",")) {
+                return hasSet;
+            }
+            while (isMark(all, at - 1, "(")) {
+                at -= 1;
+            }
+            String before = upper(text, all, at - 1);
+            return List.of("WHERE", "AND", "OR", "NOT", "ON", "HAVING", "WHEN", "SET").contains(before) || before.equals("WITH") && upper(text, all, at - 2).equals("START");
         }
     }
 
@@ -4524,7 +5278,27 @@ final class CobolSql {
     }
 
     private static boolean isBlank(char c) {
-        return Character.isWhitespace(c) || Character.isSpaceChar(c);
+        // Those of Rust (White_Space of Unicode), with U+0085, the end of a line of EBCDIC, and without U+001C to U+001F.
+        return c >= '\t' && c <= '\r' || c == '\u0085' || Character.isSpaceChar(c);
+    }
+
+    /**
+     * `connection_quoted`: the end of the value which begins at the quote at `at`: a quote in it is written twice. In a literal which is not
+     * taken apart each quote of it is written twice.
+     */
+    private static int connectionQuotedEnd(String text, int at) {
+        String quote = text.substring(at, at + 1);
+        String rest = text.startsWith(quote + quote, at) ? text.substring(at + 2) : ";";
+        int first = 0;
+        while (first < rest.length() && isBlank(rest.charAt(first))) {
+            first += 1;
+        }
+        quote = first == rest.length() || rest.charAt(first) == ';' ? quote : quote + quote;
+        int end = text.indexOf(quote, at + quote.length());
+        while (end >= 0 && text.startsWith(quote, end + quote.length())) {
+            end = text.indexOf(quote, end + 2 * quote.length());
+        }
+        return end < 0 ? text.length() : end + quote.length();
     }
 
     /** `in_connection`: where the passwords of a connection string are, as start and end. */
@@ -4554,6 +5328,8 @@ final class CobolSql {
                     end = connection.indexOf('}', end + 2);
                 }
                 end = end < 0 ? connection.length() : end + 1;
+            } else if (connection.startsWith("'", value) || connection.startsWith("\"", value)) {
+                end = connectionQuotedEnd(connection, value);
             } else {
                 end = connection.indexOf(';', start);
                 end = end < 0 ? connection.length() : end;
@@ -4568,25 +5344,37 @@ final class CobolSql {
         return out;
     }
 
-    /** `in_part` and `hidden`: the text of a part with `***` for each password in it. */
-    private static String hidden(String value, SecretPart part) {
-        List<int[]> places = List.of();
-        if (part == SecretPart.PASSWORD) {
-            places = List.<int[]>of(new int[] {0, value.length()});
-        } else {
-            int first = 0;
-            while (first < value.length() && "./=".indexOf(value.charAt(first)) < 0) {
-                first += 1;
+    /** `in_part`: where the passwords in the value of a part are, as start and end. */
+    private static List<int[]> inPart(String value, SecretPart part) {
+        int from = 0;
+        if (part == SecretPart.OTHER) {
+            return inConnection(value);
+        } else if (part == SecretPart.TEXT && SecretRows.hasClause(value)) {
+            return secretPlaces(value, false);
+        } else if (part == SecretPart.LOGIN) {
+            while (from < value.length() && "./=".indexOf(value.charAt(from)) < 0) {
+                from += 1;
             }
             // `user.password` or `user/password`; in a connection string an `=` comes before both.
-            boolean isLogin = part == SecretPart.LOGIN && first < value.length() && value.charAt(first) != '=';
-            places = isLogin ? List.<int[]>of(new int[] {first + 1, value.length()}) : inConnection(value);
+            if (from >= value.length() || value.charAt(from) == '=') {
+                return inConnection(value);
+            }
+            from += 1;
         }
+        boolean isEmpty = value.substring(from).chars().allMatch(c -> isBlank((char) c));
+        return isEmpty ? List.of() : List.<int[]>of(new int[] {from, value.length()});
+    }
+
+    /** `hidden`: the text of a part with `***` for each password in it. */
+    private static String hidden(String value, SecretPart part) {
+        return hidden(value, inPart(value, part));
+    }
+
+    private static String hidden(String value, List<int[]> places) {
         StringBuilder out = new StringBuilder();
         int from = 0;
         for (int[] p : places) {
-            boolean isEmpty = value.substring(p[0], p[1]).chars().allMatch(c -> isBlank((char) c));
-            out.append(value, from, p[0]).append(isEmpty ? value.substring(p[0], p[1]) : "***");
+            out.append(value, from, p[0]).append("***");
             from = p[1];
         }
         return out.append(value, from, value.length()).toString();
@@ -4594,55 +5382,60 @@ final class CobolSql {
 
     /** `cobaltite_core::password::in_statement`: the text of a statement with `***` for each password in it. */
     static String withoutPassword(String text) {
-        StringBuilder out = new StringBuilder();
-        int from = 0;
-        for (ConnectPart p : secretParts(text)) {
-            String value = text.substring(p.start(), p.end());
-            out.append(text, from, p.start()).append(p.kind() == ConnectKind.HOST ? value : hidden(value, p.part()));
-            from = p.end();
-        }
-        return out.append(text, from, text.length()).toString();
+        return hidden(text, secretPlaces(text, false));
     }
 
-    /** `cobaltite_core::password::in_values`: the values of the host variables of a statement, with `***` for each password in them. */
-    static List<CobolDescription.Pair<String, String>> withoutPasswords(String text, List<CobolDescription.Pair<String, String>> values) {
-        List<ConnectPart> parts = secretParts(text);
-        boolean holdsStatements = values.stream().anyMatch(v -> v.second != null && hasAny(v.second, SECRET_WORDS)) && canHoldStatements(text);
-        List<CobolDescription.Pair<String, String>> out = new ArrayList<>();
-        for (CobolDescription.Pair<String, String> v : values) {
-            String value = v.second;
-            for (ConnectPart p : parts) {
-                String host = text.substring(p.start(), p.end());
-                if (value != null && p.kind() == ConnectKind.HOST && isSameName(bareName(host), bareName(v.first))) {
-                    value = hidden(value, p.part());
+    /**
+     * `in_statement_with`: that of a statement which is executed with values of host variables. `hasSecret`: one of them has the text of a
+     * statement with a password, so any literal can be the password.
+     */
+    static String withoutPassword(String text, boolean hasSecret) {
+        return hidden(text, secretPlaces(text, hasSecret));
+    }
+
+    /** `has_secret`: whether one of the values, as they are and not as they are shown, has the text of a statement with a password, or a part of one. */
+    private static boolean hasSecret(List<CobolDescription.Pair<String, String>> values) {
+        return values.stream().anyMatch(v -> v.second != null && SecretRows.isSecret(v.second));
+    }
+
+    /** `places`: where the passwords in the text of a statement are. The password of a host variable is in its value, not here. */
+    private static List<int[]> secretPlaces(String text, boolean isForced) {
+        List<int[]> out = new ArrayList<>();
+        for (ConnectPart p : secretParts(text, isForced)) {
+            if (p.kind() != ConnectKind.HOST) {
+                for (int[] i : inPart(text.substring(p.start(), p.end()), p.part())) {
+                    out.add(new int[] {p.start() + i[0], p.start() + i[1]});
                 }
             }
-            if (value != null && holdsStatements) {
-                value = withoutPassword(value);
-            }
-            out.add(new CobolDescription.Pair<>(v.first, value));
         }
         return out;
     }
 
-    /** `in_used_values`: `***` for the value of a host variable which USING gives for a place-holder in the place of a password. */
-    static List<CobolDescription.Pair<String, String>> withoutUsedPasswords(String text, List<String> placeHolders, List<Host> hosts, List<CobolDescription.Pair<String, String>> values) {
-        List<String> secret = new ArrayList<>();
-        for (ConnectPart p : secretParts(text)) {
+    /**
+     * `cobaltite_core::password::in_values`: the values of the host variables of a statement as they are shown: in the record of the statements,
+     * and in each message. `executed`: the text which the statement executes, or null: which value is for which of its place-holders is not
+     * looked at. If it has to do with a password, or is known only in part, or if a value has the text of a statement with one, each value is
+     * hidden; else those which `text` has at the place of a password.
+     */
+    static List<CobolDescription.Pair<String, String>> withoutPasswords(String text, String executed, List<CobolDescription.Pair<String, String>> values) {
+        boolean isForced = hasSecret(values) || executed != null && (executed.indexOf('\uFFFC') >= 0 || SecretRows.isSecret(executed));
+        List<CobolDescription.Pair<String, SecretPart>> secret = new ArrayList<>();
+        for (ConnectPart p : secretParts(text, isForced)) {
             if (p.kind() == ConnectKind.HOST) {
-                secret.add(bareName(text.substring(p.start(), p.end())));
-            }
-        }
-        List<String> hiddenHosts = new ArrayList<>();
-        for (int i = 0; i < placeHolders.size() && i < hosts.size(); i++) {
-            if (secret.contains(bareName(placeHolders.get(i)))) {
-                hiddenHosts.add(bareName(hosts.get(i).name));
+                secret.add(new CobolDescription.Pair<>(bareName(text.substring(p.start(), p.end())), p.part()));
             }
         }
         List<CobolDescription.Pair<String, String>> out = new ArrayList<>();
         for (CobolDescription.Pair<String, String> v : values) {
-            boolean isHidden = v.second != null && hiddenHosts.stream().anyMatch(h -> isSameName(h, bareName(v.first)));
-            out.add(isHidden ? new CobolDescription.Pair<>(v.first, hidden(v.second, SecretPart.PASSWORD)) : v);
+            String name = bareName(v.first);
+            String value = v.second;
+            for (SecretPart part : List.of(SecretPart.PASSWORD, SecretPart.TEXT, SecretPart.LOGIN, SecretPart.OTHER)) {
+                // A host variable which is written twice hides what any of its places does. Those of a descriptor have names of their own.
+                boolean isIt = isForced && part == SecretPart.TEXT || secret.stream().anyMatch(s -> s.second == part && isSameName(s.first, name));
+                value = value != null && isIt ? hidden(value, part) : value;
+            }
+            // Each can have the text of a statement.
+            out.add(new CobolDescription.Pair<>(v.first, value == null ? null : withoutPassword(value)));
         }
         return out;
     }
@@ -6880,10 +7673,8 @@ final class CobolSql {
             seen = new Seen();
             seen.dynamic = dynamic;
             seen.executes = executes;
-            seen.values = withoutPasswords(s.text, values);
-            if (s.oracle != null && !partial && !s.uses.isEmpty() && other != null) {
-                seen.values = withoutUsedPasswords(other, CobolDatabase.boundDynamic(other).second, s.uses, seen.values);
-            }
+            seen.hasSecret = hasSecret(values);
+            seen.values = withoutPasswords(s.text, other, values);
             seen.partial = partial;
             if (partial) {
                 // What it does is not known: it may lock rows (`copiedInto`, T0508).
@@ -9147,13 +9938,13 @@ final class CobolSql {
                         return notOpen(s);
                     }
                     if (open == null) {
-                        throw wrong("the cursor " + name + " is not open, and the description of the input has no answer for " + s.text);
+                        throw wrong("the cursor " + name + " is not open, and the description of the input has no answer for " + shortly(s.text));
                     }
                     if (s.openEsql != null && open.endedBy != null && CLOSED_WITH_CONNECTION.contains(open.endedBy)) {
-                        throw wrong(closedWithConnection(name, open.endedBy, s.text, true));
+                        throw wrong(closedWithConnection(name, open.endedBy, shortly(s.text), true));
                     }
                     if (open.endedBy != null) {
-                        throw wrong("whether the cursor " + name + " is still open after " + open.endedBy + " depends on the database: the description of the input needs an answer for " + s.text);
+                        throw wrong("whether the cursor " + name + " is still open after " + open.endedBy + " depends on the database: the description of the input needs an answer for " + shortly(s.text));
                     }
                     // A scrollable cursor of Pro*COBOL (Programmer's Guide 23, 5.6.1.3), by OCI: rows are numbered from 1,
                     // CURRENT is RELATIVE 0, and a FETCH which does not get its row is NOT FOUND (OCI Programmer's Guide 19c,
@@ -9331,7 +10122,7 @@ final class CobolSql {
                     Key closeKey = cursorKey();
                     Open ended = session.open.get(closeKey);
                     if (answer == null && s.openEsql != null && ended != null && ended.endedBy != null && CLOSED_WITH_CONNECTION.contains(ended.endedBy)) {
-                        throw wrong(closedWithConnection(closeKey.name(), ended.endedBy, s.text, false));
+                        throw wrong(closedWithConnection(closeKey.name(), ended.endedBy, shortly(s.text), false));
                     }
                     Open open = noLongerOpen(closeKey);
                     Result2 closing;
@@ -17857,7 +18648,7 @@ final class CobolSql {
                 throw wrong("not supported: " + shortly(s.text) + ", as the cursor variable " + host.name + " is not open: the manual says that it cannot be fetched from then, but not what happens (Pro*COBOL Programmer's Guide 10.2, 6-25), and the description of the input has no answer for it");
             }
             if (open.endedBy != null) {
-                throw wrong("whether the cursor variable " + host.name + " is still open after " + open.endedBy + " depends on the database: the description of the input needs an answer for " + s.text);
+                throw wrong("whether the cursor variable " + host.name + " is still open after " + open.endedBy + " depends on the database: the description of the input needs an answer for " + shortly(s.text));
             }
             int wanted = n == null ? 1 : n;
             int start = Math.min(open.fetched, open.rows.size());
@@ -18271,7 +19062,8 @@ final class CobolSql {
         List<String> own = withAt.apply(written);
         List<String> uncounted = withAt.apply(withoutCount(written));
         List<String> otherWords = other == null ? null : withAt.apply(CobolDescription.words(other));
-        String ownText = withoutPassword(s.text);
+        boolean hasSecret = hasSecret(values);
+        String ownText = withoutPassword(s.text, hasSecret);
         String shown = at == null ? ownText : at + " " + ownText;
         String sText = shortly(shown);
         boolean describes = s.describes != null || s.describesAnsi != null && !s.describesAnsiIsInput || s.describesOracle != null && !s.describesOracleIsBind;
@@ -18329,7 +19121,7 @@ final class CobolSql {
         String text;
         if (found.isEmpty() && otherValues > 0) {
             List<String> parts = new ArrayList<>();
-            for (CobolDescription.Pair<String, String> v : withoutPasswords(s.text, values)) {
+            for (CobolDescription.Pair<String, String> v : withoutPasswords(s.text, other, values)) {
                 parts.add(v.first + " = " + (v.second == null ? "NULL" : shownRaw(v.second)));
             }
             text = "the description of the input has no answer with " + String.join(", ", parts) + " for " + sText;
@@ -18339,7 +19131,7 @@ final class CobolSql {
             text = "the description of the input has an answer for this " + found.size() + " times, but not once more: " + sText;
         }
         if (other != null) {
-            text += ", which is " + shortly(other);
+            text += ", which is " + shortly(withoutPassword(other, hasSecret));
         }
         throw wrong(text);
     }

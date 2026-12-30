@@ -497,6 +497,19 @@ Searched without result (2026-12-23):
 
 <a id="openesql-numbers-into-characters"></a>
 
+## OpenESQL: statements of SQL Server and Db2 with a password
+
+Question: which clauses, functions and procedures take a password, so that it is hidden in what is shown.
+
+- SQL Server: the sources of the Transact-SQL reference, `github.com/MicrosoftDocs/sql-docs` at commit 28064c4cdbf77365b03bc3d8a988d23f1cbd4a69 (2026-12-28). All pages of `docs/t-sql` and `docs/relational-databases/system-stored-procedures` were searched for `passw`, `secret`, `passphrase`, `pass_phrase`, and the syntax of the procedures for parameters with `passw`, `pwd`, `secret`, `provstr`.
+  - The rows are in `crates/cobaltite-core/src/password/rows.txt`; the places of the arguments are counted from the syntax of each page.
+  - `KEY_SOURCE` and `IDENTITY_VALUE`: "Anyone with these values can re-create the key and decrypt your data" (CREATE SYMMETRIC KEY).
+  - Values which are given with a dynamic text: EXECUTE (`EXEC ('...', value) AT`), sp_executesql, sp_prepexec, sp_execute.
+- Db2 11.5 (Linux, UNIX, Windows): SQL Reference, 2023-02-07, `ibm/db2-11.5-sql-reference.pdf` (PDF pages): ENCRYPT p. 373, DECRYPT_BIN and DECRYPT_CHAR p. 367, SET ENCRYPTION PASSWORD p. 1881, CREATE SERVER pp. 1376 to 1380, user mappings pp. 953 and 1561 to 1563, connect string pp. 1224 and 1227, external tables pp. 705, 706, 1149, 1150. `WITH HINT` is no secret: GETHINT gives it to who reads the data (p. 384).
+- Db2 12 for z/OS: SQL Reference, SC27-8859-02 (PDF pages): ENCRYPT_TDES p. 488, DECRYPT_BIT, DECRYPT_CHAR and DECRYPT_DB p. 479, SET ENCRYPTION PASSWORD p. 2316, SOAPHTTPNC and SOAPHTTPNV p. 600, HDFS_READ p. 2966, JAQL_SUBMIT p. 2976, the procedures ADMIN_COMMAND_UNIX p. 755, ADMIN_JOB_CANCEL p. 820, ADMIN_JOB_FETCH p. 823, ADMIN_JOB_QUERY p. 827, ADMIN_JOB_SUBMIT p. 831, ADMIN_TASK_ADD p. 835, DSNLEUSR p. 955.
+- `www.ibm.com/docs` answers 403 to scripts. The PDF of 11.5 is on `public.dhe.ibm.com`.
+- Not searched: PostgreSQL, MySQL and Db2 for i.
+
 ## OpenESQL: a FETCH of a cursor which is not open, and a NULL without an indicator
 
 - SQLSTATE of the `FETCH`: pih1742952490398 (`ANSI92ENTRY`, Enterprise Developer 11.0 and 12.0) has 24000, with `ODBCV3` 07005, and no SQLCODE. hqm1742952528237 (SQLCODE Values) has no code for it.
