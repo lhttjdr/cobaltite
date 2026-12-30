@@ -21479,8 +21479,9 @@ fn one_item_for_two_uses_in_every_statement_through_odbc_iaq1742951816041_cdz174
         MOVE 1 TO NUMS(1) MOVE 2 TO NUMS(2) MOVE 3 TO NUMS(3). SQL{{EXECUTE S1 USING :NUMS:IT-A, :NUMS:IT-B, :NUMS}} {count}"
     );
     assert_eq!(run(start, &prepared_table, "N I IC"), ("+0000000000+0003+0002+0002\n".into(), Ok(0)));
-    // An SQLDA whose entries have one storage and an indicator each.
-    let sqlda = "MOVE 2 TO SQLN SQLD. MOVE 501 TO SQLTYPE(1) SQLTYPE(2). MOVE 2 TO SQLLEN(1) SQLLEN(2). SET SQLDATA(1) TO ADDRESS OF N. SET SQLDATA(2) TO ADDRESS OF N.
+    // An SQLDA whose entries have one storage and an indicator each. N is COMP, and with OpenESQL SQLTYPE 500 is for a COMP-5
+    // item; 500 + 8192 says COMP (cck1742952470485; guide, "Who is affected": a COMP item is read in the other order without it).
+    let sqlda = "MOVE 2 TO SQLN SQLD. MOVE 8693 TO SQLTYPE(1) SQLTYPE(2). MOVE 2 TO SQLLEN(1) SQLLEN(2). SET SQLDATA(1) TO ADDRESS OF N. SET SQLDATA(2) TO ADDRESS OF N.
         SET SQLIND(1) TO ADDRESS OF IA. SET SQLIND(2) TO ADDRESS OF IB. MOVE 7 TO N. MOVE -1 TO IA. MOVE 0 TO IB. MOVE '<<call CBL_ODBC_M4(? inout, ? inout)>>' TO Q. SQL{PREPARE S1 FROM :Q}";
     for statements in ["SQL{EXECUTE S1 USING DESCRIPTOR :SQLDA}", "SQL{DECLARE C1 CURSOR FOR S1} SQL{OPEN C1 USING DESCRIPTOR :SQLDA} SQL{CLOSE C1}"] {
         assert_eq!(run(sqlda, statements, "N IA IB"), ("+0000000000+0001+0000-0001\n".into(), Ok(0)), "{statements}");

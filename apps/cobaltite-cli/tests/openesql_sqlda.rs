@@ -259,6 +259,60 @@ fn warning_in_the_document_cck1742952470485() {
     fs::remove_dir_all(&work).unwrap();
 }
 
+/// OSD-058: big-endian rules with MF:VC-2.3-U2: 448 with a COMP and with a COMP-5 length give the text, with no warning and no point
+/// (HRDBRHESQL18 of Enterprise Developer 2.3, rhesql18.htm of Server Express 5.1; our rule file says the order of the bytes).
+#[test]
+fn big_endian_rules_with_mf_vc_2_3_u2() {
+    let work = work("openesql-sqlda-big-endian");
+    let all = cases(FILES);
+    let options = native::options();
+    if let Err(why) = &options {
+        eprintln!("Skipped: compiled programs: {why}.");
+    }
+    let runtime = runtime(&work, &all[0]);
+    let rules = "format = 1\nname = 'own'\nextends = ['MF']\nsyntax = 'MF:VC-2.3-U2'\n\n[run]\nbyte-order = \"big-endian\"\n";
+    let input = "format = 1\nother-sql = { sqlcode = 0 }\n[[sql]]\nstatement = \"SELECT B FROM T\"\nrows = [[\"abc\"]]\n";
+    for usage in ["comp", "comp-5"] {
+        let mut case = all[0].clone();
+        case.title = format!("osd-058-448-{usage} Big-endian rules with MF:VC-2.3-U2");
+        case.dialect = "MF".into();
+        case.sql = Some("openesql".into());
+        case.rules = Some("own.toml".into());
+        case.source = format!(
+            "identification division.\nprogram-id. M.\ndata division.\nworking-storage section.\n\
+01 SQLCODE pic s9(9) comp-5.\n01 Q pic x(60).\n01 E pic -(19)9.\n01 SQLDA.\n  05 SQLDAID pic x(8).\n\
+  05 SQLDABC pic s9(9) comp-5.\n  05 SQLN pic s9(4) comp-5 value 3.\n  05 SQLD pic s9(4) comp-5 value 1.\n\
+  05 SQLVAR occurs 3.\n    10 SQLTYPE pic s9(4) comp-5.\n    10 SQLLEN pic s9(4) comp-5.\n    10 SQLDATA pointer.\n\
+    10 SQLIND pointer.\n    10 SQLNAME.\n      49 SQLNAMEL pic s9(4) comp-5 value 0.\n      49 SQLNAMEC pic x(30).\n\
+01 X.\n  49 XL pic s9(4) {usage}.\n  49 XT pic x(20).\n01 I pic s9(4) comp-5 value 0.\nprocedure division.\n\
+move 448 to SQLTYPE(1)\nmove 20 to SQLLEN(1)\nset SQLDATA(1) to address of X\nset SQLIND(1) to address of I\n\
+exec sql declare C1 cursor for select B from T end-exec\nexec sql open C1 end-exec\n\
+exec sql fetch C1 using descriptor :SQLDA end-exec\nmove XL to E display E display XT(1:3).\nstop run.\n"
+        );
+        case.input = Some(input.to_string());
+        case.out = "3\nabc".into();
+        case.warned = None;
+        case.told = None;
+        case.ends_well = true;
+        case.compiled = true;
+        case.java = Java::Runs;
+        let here = folder(&work, &case);
+        fs::write(here.join("own.toml"), rules).unwrap();
+        let ran = cobaltite("run", &case, &here).args(["--input", "in.toml"]).output().unwrap();
+        assert!(is_right(&case, &ran), "run, {usage}: {}", shown(&ran));
+        if let Ok(options) = &options {
+            if let Some(wrong) = compiled(&case, &here, options) {
+                panic!("compiled, {usage}: {wrong}");
+            }
+        }
+        if let Some(wrong) = in_java(&case, &here, &runtime) {
+            panic!("java, {usage}: {wrong}");
+        }
+        fs::remove_dir_all(&here).unwrap();
+    }
+    fs::remove_dir_all(&work).unwrap();
+}
+
 /// The example of docs/using/input/openesql.md, "The order of bytes behind an SQLDA": the program as it was gives the warning which the page
 /// quotes, and the number with its bytes swapped; with the line of the page, or with COMP-5, it gives the number (cck1742952470485). The
 /// messages which the page quotes are those of the programs of `order_of_bytes_behind_an_sqlda`.
