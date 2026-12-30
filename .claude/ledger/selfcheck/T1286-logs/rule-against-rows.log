@@ -125,62 +125,62 @@
     exit: 3
     out: 
     err: No such file or folder: nocase-caller-phrase.cbl
---- ROW CALLS-1656 sub found literal/item/phrase and no phrase
+--- ROW CALLS-1785 sub found literal/item/phrase and no phrase
     cmd: cobaltite run --dialect MF p1656.cbl
     exit: 0
     out: sub N=1 | sub N=2 | sub N=3
     err: 
---- ROW CALLS-1657 SUB with phrase literal/item runs phrase (literal in 1657 phrase)
+--- ROW CALLS-1786 SUB with phrase literal/item runs phrase (literal in 1657 phrase)
     cmd: cobaltite run --dialect MF p1657.cbl
     exit: 0
     out: none | none
     err: 
---- ROW CALLS-1658 SUB without phrase (literal)
+--- ROW CALLS-1787 SUB without phrase (literal)
     cmd: cobaltite run --dialect MF p1658.cbl
     exit: 3
     out: sub
     err: p1658.cbl:8:8: there is no program "SUB"
---- ROW CALLS-1658 SUB without phrase (item)
+--- ROW CALLS-1787 SUB without phrase (item)
     cmd: cobaltite run --dialect MF p1658i.cbl
     exit: 3
     out: sub
     err: p1658i.cbl:8:8: there is no program "SUB"
---- ROW CALLS-1659 CANCEL sub / CANCEL SUB / CANCEL after call
+--- ROW CALLS-1788 CANCEL sub / CANCEL SUB / CANCEL after call
     cmd: cobaltite run --dialect MF p1659.cbl
     exit: 0
     out: sub N=1 | sub N=2 | sub N=1
     err: 
---- ROW CALLS-1659 CANCEL "M" of main m (post quoted m)
+--- ROW CALLS-1788 CANCEL "M" of main m (post quoted m)
     cmd: cobaltite run --dialect MF p1659m.cbl
     exit: 0
     out: back
     err: 
---- ROW CALLS-1660 SET TO ENTRY sub literal/item
+--- ROW CALLS-1789 SET TO ENTRY sub literal/item
     cmd: cobaltite run --dialect MF p1660.cbl
     exit: 0
     out: sub N=1 | sub N=2
     err: 
---- ROW CALLS-1660 SET TO ENTRY SUB missing
+--- ROW CALLS-1789 SET TO ENTRY SUB missing
     cmd: cobaltite run --dialect MF p1660c.cbl
     exit: 3
     out: 
     err: p1660c.cbl:8:8: P is called, but there was no program "SUB" when SET gave it the address (HRLHLHPDFC03)
---- ROW CALLS-1661 ADDRESS OF PROGRAM sub and SUB literal
+--- ROW CALLS-1790 ADDRESS OF PROGRAM sub and SUB literal
     cmd: cobaltite run --dialect MF p1661a.cbl
     exit: 3
     out: F | T
     err: p1661a.cbl:9:8: warning: ADDRESS OF PROGRAM "SUB": no separate program of that name was given, so its value is NULL (HRLHLHCLANU045F012) | p1661a.cbl:11:8: the program in P is called, but it is NULL
---- ROW CALLS-1661 ADDRESS OF PROGRAM item SUB
+--- ROW CALLS-1790 ADDRESS OF PROGRAM item SUB
     cmd: cobaltite run --dialect MF p1661i.cbl
     exit: 3
     out: T
     err: p1661i.cbl:10:8: the program in P is called, but it is NULL | warning: ADDRESS OF PROGRAM N: no separate program "SUB" was given, so its value is NULL (HRLHLHCLANU045F012) (reached 1 times)
---- ROW CALLS-1662 quoted sub, CALL sub finds; unguaranteed level
+--- ROW CALLS-1791 quoted sub, CALL sub finds; unguaranteed level
     cmd: cobaltite run --dialect MF --unspecified UCA082=unguaranteed p1662.cbl
     exit: 0
     out: sub N=1 | sub N=2
     err: 
---- ROW CALLS-1662 two names sub and SUB by their letters
+--- ROW CALLS-1791 two names sub and SUB by their letters
     cmd: cobaltite run --dialect MF p1662b.cbl
     exit: 0
     out: lower | upper
@@ -207,44 +207,44 @@ p1660.cbl:19:8: note: N can los; run exit 0, out sub N=1 | sub N=2, err
     exit: 0
     out: none
     err: 
---- ROW CALLS-1658 SUB without phrase literal (counter)
+--- ROW CALLS-1787 SUB without phrase literal (counter)
     cmd: cobaltite run --dialect MF p1658.cbl
     exit: 3
     out: sub N=1
     err: p1658.cbl:8:8: there is no program "SUB"
---- ROW CALLS-1658 SUB without phrase item
+--- ROW CALLS-1787 SUB without phrase item
     cmd: cobaltite run --dialect MF p1658i.cbl
     exit: 3
     out: sub N=1
     err: p1658i.cbl:8:8: there is no program "SUB"
---- ROW CALLS-1660 SET TO ENTRY item SUB missing
+--- ROW CALLS-1789 SET TO ENTRY item SUB missing
     cmd: cobaltite run --dialect MF p1660ci.cbl
     exit: 3
     out: 
     err: p1660ci.cbl:9:8: P is called, but there was no program "SUB" when SET gave it the address (HRLHLHPDFC03)
---- ROW CALLS-1661 ADDRESS OF PROGRAM sub and SUB literal
+--- ROW CALLS-1790 ADDRESS OF PROGRAM sub and SUB literal
     cmd: cobaltite run --dialect MF p1661a.cbl
     exit: 0
     out: F | T
     err: p1661a.cbl:9:8: warning: ADDRESS OF PROGRAM "SUB": no separate program of that name was given, so its value is NULL (HRLHLHCLANU045F012)
---- ROW CALLS-1661 ADDRESS OF PROGRAM item SUB
+--- ROW CALLS-1790 ADDRESS OF PROGRAM item SUB
     cmd: cobaltite run --dialect MF p1661i.cbl
     exit: 1
     out: 
     err: p1661i.cbl: error: 14:8: Incomplete parse. Last successful match: cobolWord < justAName < dataName < pointerAtStart < identifier < mnemonicName < header < procedureDivision < programDefinition < sourceUnit < compilationGroup. The text which could not be parsed starts at 14:16. | Could not parse p1661i.cbl
---- ROW CALLS-1661 ADDRESS OF PROGRAM sub in conditions
+--- ROW CALLS-1790 ADDRESS OF PROGRAM sub in conditions
     cmd: cobaltite run --dialect MF p1661c.cbl
     exit: 1
     out: 
     err: p1661c.cbl: error: 8:67: Incomplete parse. Last successful match: managedStart < identifier < displayStatement < statement < nestedStatements < thenBranch < ifStatement < statement < sentence < procedureDivision < programDefinition < sourceUnit < compilationGroup. The text which could not be parsed starts at 9:8. | Could not parse p1661c.cbl
 
 # corrected 1661 runs (free format)
---- ROW CALLS-1661 ADDRESS OF PROGRAM item SUB
+--- ROW CALLS-1790 ADDRESS OF PROGRAM item SUB
     cmd: cobaltite run --dialect MF --format FREE p1661i.cbl
     exit: 0
     out: T
     err: warning: ADDRESS OF PROGRAM N: no separate program "SUB" was given, so its value is NULL (HRLHLHCLANU045F012) (reached 1 times)
---- ROW CALLS-1661 ADDRESS OF PROGRAM sub in conditions (free)
+--- ROW CALLS-1790 ADDRESS OF PROGRAM sub in conditions (free)
     cmd: cobaltite run --dialect MF --format FREE p1661c.cbl
     exit: 0
     out: F | F
@@ -325,13 +325,13 @@ ROW CALLS-1352: two-conventions.cbl quoted sub -> exit3 UCA019 (no UCA082)
 ROW CALLS-1358: read: description part sub N=1|sub N=2 + no program SUB (same rule); Pro*C DO CALL: name as written, no run in design loop (no SQL test binary built; code review path cases.rs)
 ROW CALLS-1403: read: CALL "SUB" finds quoted "SUB" with two storages; UCA067 refused before run; same as CALLS-1404 probe name_letters_cases; no UCA082
 ROW CALLS-1404: read: unchanged expected; source only (see CALLS-1403)
-ROW CALLS-1656: p1656 -> exit0 sub N=1|sub N=2|sub N=3
-ROW CALLS-1657: p1657 -> exit0 none|none
-ROW CALLS-1658: p1658 literal and p1658i item -> exit3 sub N=1 then there is no program "SUB"
-ROW CALLS-1659: p1659 -> exit0 sub N=1|sub N=2|sub N=1; p1659m cancel main -> exit0 back
-ROW CALLS-1660: p1660 -> exit0 sub N=1|sub N=2; p1660c/p1660ci SUB -> exit3 HRLHLHPDFC03
-ROW CALLS-1661: p1661a -> exit0 F|T warning; p1661i -> exit0 T warning reached 1 times; p1661c -> exit0 F|F; Java not yet in condition
-ROW CALLS-1662: p1662b.cbl quoted -> exit0 lower|upper; p1662 unguaranteed -> exit0 sub N=1|sub N=2 no warning; Java p1662b run exit0 lower|upper
+ROW CALLS-1785: p1656 -> exit0 sub N=1|sub N=2|sub N=3
+ROW CALLS-1786: p1657 -> exit0 none|none
+ROW CALLS-1787: p1658 literal and p1658i item -> exit3 sub N=1 then there is no program "SUB"
+ROW CALLS-1788: p1659 -> exit0 sub N=1|sub N=2|sub N=1; p1659m cancel main -> exit0 back
+ROW CALLS-1789: p1660 -> exit0 sub N=1|sub N=2; p1660c/p1660ci SUB -> exit3 HRLHLHPDFC03
+ROW CALLS-1790: p1661a -> exit0 F|T warning; p1661i -> exit0 T warning reached 1 times; p1661c -> exit0 F|F; Java not yet in condition
+ROW CALLS-1791: p1662b.cbl quoted -> exit0 lower|upper; p1662 unguaranteed -> exit0 sub N=1|sub N=2 no warning; Java p1662b run exit0 lower|upper
 ROW PGA-073: read/run equivalent p1661a ADDRESS sub F; compiled read; Java read
 ROW PGA-074: p1661a ADDRESS SUB T warning; exit0
 ROW PGA-075: p1661i item SUB T warning reached 1 times; exit0
@@ -339,3 +339,100 @@ ROW PGA-076: p1661c conditions F|F; exit0; Java not yet in condition
 ROW PGA-110: q_entry-and-program-like contained/outer; read: CALL sub contained inner; ADDRESS sub outer; CALL P outer
 ROW GRF-111: read: graph_cases.rs GRF-111 updated in post-304 tree; wording row updated
 ROW PRT-052: prt.cbl quoted with default unguaranteed -> exit0 1234|5678|1234 UDT074+URR020; Java quoted translate+run exit0 same
+
+# Round 2 (design return 1): row ids CALLS-1785..1662 of the earlier sections are now CALLS-1785..1791 (1785=1656, 1786=1657, 1787=1658, 1788=1659, 1789=1660, 1790=1661, 1791=1662; row 1792 is new); the programs p1656..p1662 are those of CALLS-1785..1791
+=== NameOfSet SET literal, default (refusal)
+fold-lower-set-capitals.cbl:7:8: SET ... TO ENTRY SUB with FOLD-CALL-NAME"LOWER" and without CASE, which finds sub only if NOCASE puts both names in capitals: the directive does not affect the name in this statement (HRCDRHCDIR3F), and no page tells what NOCASE does then (HRCDRHCDIR1R); the name in small letters settles it (UCA082 unspecified.calls.unquoted-program-id-with-case-mf, unknown: whether the name of a separate program or prototype whose PROGRAM-ID has no quotation marks is in capitals with CASE, and whether a name with a capital letter in SET ... TO ENTRY or ADDRESS OF PROGRAM finds a program with NOCASE and FOLD-CALL-NAME"LOWER" is not settled by the manuals (searched: docs/evidence/micro-focus.md#mf-case-default: as it is written by HRCDRHCDIR1R, in capitals by HRLHLHCLANU005; HRCDRHCDIR3F has only that FOLD-CALL-NAME does not affect the name in SET; HRLHLHPDFX02; COBOL for UNIX on HP MPE/iX 5.0, user-guide-24, which does not name CASE); [unspecified] in cobaltite.toml or --unspecified UCA082=<level> accepts it with unguaranteed)
+exit=3
+=== NameOfSet SET literal, unguaranteed
+fold-lower-set-capitals.cbl:8:8: P is called, but there was no program "SUB" when SET gave it the address (HRLHLHPDFC03)
+warning: UCA082 unspecified.calls.unquoted-program-id-with-case-mf, unknown: whether the name of a separate program or prototype whose PROGRAM-ID has no quotation marks is in capitals with CASE, and whether a name with a capital letter in SET ... TO ENTRY or ADDRESS OF PROGRAM finds a program with NOCASE and FOLD-CALL-NAME"LOWER": as-written is used, which no manual guarantees (the name is as it is written, as in the example of the User Guide of COBOL for UNIX on HP MPE/iX 5.0 (user-guide-24), which does not name CASE, and as HRCDRHCDIR1R has it for external symbols) (reached 1 times)
+exit=3
+=== NameOfSet SET literal, measured
+fold-lower-set-capitals.cbl:7:8: SET ... TO ENTRY SUB with FOLD-CALL-NAME"LOWER" and without CASE, which finds sub only if NOCASE puts both names in capitals: the directive does not affect the name in this statement (HRCDRHCDIR3F), and no page tells what NOCASE does then (HRCDRHCDIR1R); the name in small letters settles it (UCA082 unspecified.calls.unquoted-program-id-with-case-mf, unknown: whether the name of a separate program or prototype whose PROGRAM-ID has no quotation marks is in capitals with CASE, and whether a name with a capital letter in SET ... TO ENTRY or ADDRESS OF PROGRAM finds a program with NOCASE and FOLD-CALL-NAME"LOWER" is not settled by the manuals (searched: docs/evidence/micro-focus.md#mf-case-default: as it is written by HRCDRHCDIR1R, in capitals by HRLHLHCLANU005; HRCDRHCDIR3F has only that FOLD-CALL-NAME does not affect the name in SET; HRLHLHPDFX02; COBOL for UNIX on HP MPE/iX 5.0, user-guide-24, which does not name CASE); measured was asked, but no source may be measured for MF; [unspecified] in cobaltite.toml or --unspecified UCA082=<level> accepts it with unguaranteed)
+exit=3
+=== NameOfSet SET phrase, default (refusal)
+No such file or folder: fold-lower-set-phrase.cbl
+exit=3
+=== NameOfSet SET phrase, unguaranteed
+No such file or folder: fold-lower-set-phrase.cbl
+exit=3
+=== NameOfSet ADDRESS literal, default
+p1792addr.cbl:7:8: ADDRESS OF PROGRAM SUB with FOLD-CALL-NAME"LOWER" and without CASE, which finds sub only if NOCASE puts both names in capitals: the directive does not affect the name in this statement (HRCDRHCDIR3F), and no page tells what NOCASE does then (HRCDRHCDIR1R); the name in small letters settles it (UCA082 unspecified.calls.unquoted-program-id-with-case-mf, unknown: whether the name of a separate program or prototype whose PROGRAM-ID has no quotation marks is in capitals with CASE, and whether a name with a capital letter in SET ... TO ENTRY or ADDRESS OF PROGRAM finds a program with NOCASE and FOLD-CALL-NAME"LOWER" is not settled by the manuals (searched: docs/evidence/micro-focus.md#mf-case-default: as it is written by HRCDRHCDIR1R, in capitals by HRLHLHCLANU005; HRCDRHCDIR3F has only that FOLD-CALL-NAME does not affect the name in SET; HRLHLHPDFX02; COBOL for UNIX on HP MPE/iX 5.0, user-guide-24, which does not name CASE); [unspecified] in cobaltite.toml or --unspecified UCA082=<level> accepts it with unguaranteed)
+exit=3
+=== NameOfSet ADDRESS literal, unguaranteed
+T
+warning: UCA082 unspecified.calls.unquoted-program-id-with-case-mf, unknown: whether the name of a separate program or prototype whose PROGRAM-ID has no quotation marks is in capitals with CASE, and whether a name with a capital letter in SET ... TO ENTRY or ADDRESS OF PROGRAM finds a program with NOCASE and FOLD-CALL-NAME"LOWER": as-written is used, which no manual guarantees (the name is as it is written, as in the example of the User Guide of COBOL for UNIX on HP MPE/iX 5.0 (user-guide-24), which does not name CASE, and as HRCDRHCDIR1R has it for external symbols) (reached 1 times)
+warning: ADDRESS OF PROGRAM "SUB": no separate program of that name was given, so its value is NULL (HRLHLHCLANU045F012) (reached 1 times)
+exit=0
+=== NameOfSet ADDRESS literal, measured
+p1792addr.cbl:7:8: ADDRESS OF PROGRAM SUB with FOLD-CALL-NAME"LOWER" and without CASE, which finds sub only if NOCASE puts both names in capitals: the directive does not affect the name in this statement (HRCDRHCDIR3F), and no page tells what NOCASE does then (HRCDRHCDIR1R); the name in small letters settles it (UCA082 unspecified.calls.unquoted-program-id-with-case-mf, unknown: whether the name of a separate program or prototype whose PROGRAM-ID has no quotation marks is in capitals with CASE, and whether a name with a capital letter in SET ... TO ENTRY or ADDRESS OF PROGRAM finds a program with NOCASE and FOLD-CALL-NAME"LOWER" is not settled by the manuals (searched: docs/evidence/micro-focus.md#mf-case-default: as it is written by HRCDRHCDIR1R, in capitals by HRLHLHCLANU005; HRCDRHCDIR3F has only that FOLD-CALL-NAME does not affect the name in SET; HRLHLHPDFX02; COBOL for UNIX on HP MPE/iX 5.0, user-guide-24, which does not name CASE); measured was asked, but no source may be measured for MF; [unspecified] in cobaltite.toml or --unspecified UCA082=<level> accepts it with unguaranteed)
+exit=3
+=== check of NameOfSet ADDRESS literal (run.program.letters)
+[('run.program.letters', 'warning', 'ADDRESS OF PROGRAM SUB with FOLD-CALL-NAME"LOWER" and without CASE, which finds sub only i')]
+=== PGA-102 quoted equivalent (warning before first statement)
+pga102.cbl:7:12: warning: ADDRESS OF PROGRAM "SUB": no separate program of that name was given, so its value is NULL (HRLHLHCLANU045F012)
+sub
+T
+exit=0
+=== PGA-077 quoted equivalent
+sub
+sub
+exit=0
+=== PGA-071 (CASE PROGRAM-ID S) ADDRESS s
+pga071.cbl:7:1: warning: ADDRESS OF PROGRAM "s": no separate program of that name was given, so its value is NULL (HRLHLHCLANU045F012)
+T
+exit=0
+=== CALLS-1792 prototypes with FOLD-CALL-NAME
+--- program-prototype-word_foldcallnameLOWER.cbl
+sub
+exit=0
+--- program-prototype-word_foldcallnameUPPER.cbl
+sub
+exit=0
+--- program-prototype-word_nocase.cbl
+sub
+exit=0
+--- program-prototype-as_foldcallnameLOWER.cbl
+sub
+exit=0
+--- program-prototype-as_foldcallnameUPPER.cbl
+sub
+exit=0
+--- program-prototype-as_nocase.cbl
+sub
+exit=0
+--- prototype-word-and-program_foldcallnameLOWER.cbl
+M ab
+exit=0
+--- prototype-word-and-program_foldcallnameUPPER.cbl
+M ab
+exit=0
+--- prototype-word-and-program_nocase.cbl
+M ab
+exit=0
+--- split program prototype pp AS sub, FOLD-LOWER (pp_proto.cbl pp_sub.cbl)
+sub
+exit=0
+--- split call prototype f, FOLD-LOWER (f_proto.cbl f_prog.cbl)
+M ab
+exit=0
+=== Java PGA-076 equivalent p1661c (condition, literal sub), translated and run
+p1661c.cbl: error: 1:8: Incomplete parse. Last successful match: sourceUnit < compilationGroup. The text which could not be parsed starts at 2:8.
+Could not parse p1661c.cbl
+gen=1
+=== DLI-213 (post-304): read; no DL/I test built on devbox (design/cases/dli.tsv on t1223-files: routine CBLTDLI answers 001AAA, no UCA082; dli_cases.txt dli-213)
+=== PHC-091: read; Pro*COBOL source_cases not built on devbox; result hello, none unchanged by name as written
+=== Item letters (post-304, T1236 slice 1): read; rows 1422/1630/1640/GRF-118 on t1223-files: 'sub' joins sub, 'SUB' joins nothing (no binary with that slice on devbox)
+=== NameOfSet SET phrase, default (refusal) (corrected: file copied)
+fold-lower-set-phrase.cbl:7:8: SET ... TO ENTRY SUB with FOLD-CALL-NAME"LOWER" and without CASE, which finds sub only if NOCASE puts both names in capitals: the directive does not affect the name in this statement (HRCDRHCDIR3F), and no page tells what NOCASE does then (HRCDRHCDIR1R); the name in small letters settles it (UCA082 unspecified.calls.unquoted-program-id-with-case-mf, unknown: whether the name of a separate program or prototype whose PROGRAM-ID has no quotation marks is in capitals with CASE, and whether a name with a capital letter in SET ... TO ENTRY or ADDRESS OF PROGRAM finds a program with NOCASE and FOLD-CALL-NAME"LOWER" is not settled by the manuals (searched: docs/evidence/micro-focus.md#mf-case-default: as it is written by HRCDRHCDIR1R, in capitals by HRLHLHCLANU005; HRCDRHCDIR3F has only that FOLD-CALL-NAME does not affect the name in SET; HRLHLHPDFX02; COBOL for UNIX on HP MPE/iX 5.0, user-guide-24, which does not name CASE); [unspecified] in cobaltite.toml or --unspecified UCA082=<level> accepts it with unguaranteed)
+exit=3
+=== NameOfSet SET phrase, unguaranteed
+fold-lower-set-phrase.cbl:8:8: P is called, but there was no program "SUB" when SET gave it the address (HRLHLHPDFC03)
+warning: UCA082 unspecified.calls.unquoted-program-id-with-case-mf, unknown: whether the name of a separate program or prototype whose PROGRAM-ID has no quotation marks is in capitals with CASE, and whether a name with a capital letter in SET ... TO ENTRY or ADDRESS OF PROGRAM finds a program with NOCASE and FOLD-CALL-NAME"LOWER": as-written is used, which no manual guarantees (the name is as it is written, as in the example of the User Guide of COBOL for UNIX on HP MPE/iX 5.0 (user-guide-24), which does not name CASE, and as HRCDRHCDIR1R has it for external symbols) (reached 1 times)
+exit=3
+=== Java PGA-076 equivalent p1661c (conditions, literal sub, --format FREE)
+gen=0
+F
+F
+run=0

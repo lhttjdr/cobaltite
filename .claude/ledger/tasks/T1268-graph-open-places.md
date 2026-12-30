@@ -49,6 +49,9 @@ Design in design/reads.md on t1187-graph. First count how many of the 271 places
 - 2026-12-31 05:59 runtime-engineer: code loop starts from passed design 190d38512; read design/reads.md, points, logs; implementing forms walk and arms in uses.rs, form in graph, tests and guide
 - 2026-12-30 19:19: design in 26f57af0b (t1268-places, on t1187-graph): reads.md, SORT and WAIT in dataflow.md; DFL-1012 to 1027, 1032 to 1034, 1050, RDS-012 to 026. Of the 271 places 76 are none of their own, 113 have an answer today in all or some of their statements, 82 none; for each statement 133 with an answer and 131 without; about 120 stay open.
 
+- 2026-12-31 07:09 runtime-engineer: code in worktree: uses.rs Place/by_place, WAIT grammar, resolve pictureClause, forbidden SUPPRESS, graph forms_unknown + FORMAT 28, SORT/MERGE roles, forms walker/tests, docs graph guide format/is form; pool empty since 07:05 so walker dump still waits for a machine
+
+
 ## Study
 
 studies/T1187.md, sections 3, 4 and 12; the list by statement: selfcheck/T1268-logs/count.txt.
