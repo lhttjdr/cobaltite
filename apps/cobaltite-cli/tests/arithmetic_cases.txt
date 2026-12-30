@@ -9713,3 +9713,36 @@ display c(2) "/" d "/" e
 2/10002/0010002
 3/04123
 0002/10002/0010002
+=== NUM-730 IBM: DIVIDE A BY B GIVING A REMAINDER R in a called program, all three given by reference, COMP-3, with a quotient of 35 digits (Programming Guide of Enterprise COBOL 6.5, pp. 837, 839, 840; Language Reference of Enterprise COBOL 6.5, p. 347)
+--- run right compiled right java right dialect IBM
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic 9(18) comp-3 value 100000000000000000.
+01 b pic v9(17) comp-3 value .00000000000000001.
+01 r pic 9(18) comp-3 value 7.
+procedure division.
+call 'sub' using a b r
+display a ' ' r
+goback.
+end program M.
+identification division.
+program-id. sub.
+data division.
+linkage section.
+01 a pic 9(18) comp-3.
+01 b pic v9(17) comp-3.
+01 r pic 9(18) comp-3.
+procedure division using a b r.
+divide a by b giving a remainder r
+not on size error display 'ok'
+on size error display 'too large'
+end-divide
+goback.
+end program sub.
+--- out
+OK
+000000000000000000 000000000000000000
+--- warned
+an intermediate result has more than 30 digits: its first digits are cut off

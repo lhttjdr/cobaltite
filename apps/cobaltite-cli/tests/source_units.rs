@@ -1802,3 +1802,17 @@ fn a_value_in_a_copybook_under_a_redefinition_hrlhlhpdf40r() {
     let done = mf.command(&[&["check"], free, &["all/GOOD.cbl"]].concat());
     assert!(done.status == Some(0) && !format!("{}{}", done.out, done.err).contains("VALUE"), "{done:?}");
 }
+
+/// STR-288 (docs/using/json.md, `run.program.routine-address`; HRLHLHCOMP02): the warning of SET ... TO ENTRY of a routine in a copybook is told once, for the copy which has that name, at its
+/// line of the copybook and with the COPY.
+#[test]
+fn a_routine_named_by_replacing_is_told_at_the_copybook_hrlhlhcomp02() {
+    let f = Folder::new("routine-in-copybook", &[("M.cbl", "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 P PROCEDURE-POINTER.\nPROCEDURE DIVISION.\n    DISPLAY \"a\"\n    COPY SETP REPLACING ==:N:== BY ==\"MQCONN\"==.\n    COPY SETP REPLACING ==:N:== BY ==\"S\"==.\n    CALL P\n    STOP RUN.\nEND PROGRAM M.\nIDENTIFICATION DIVISION.\nPROGRAM-ID. S.\nPROCEDURE DIVISION.\n    DISPLAY \"S\"\n    GOBACK.\nEND PROGRAM S.\n"), ("SETP.cpy", "    SET P TO ENTRY :N:\n")]);
+    let json = document(&f, &["check", "--json", "--for", "run,compile", "--format", "free", "--dialect", "MF", "--preprocess", "M.cbl"]);
+    let told: Vec<&Value> = json["diagnostics"].as_array().unwrap().iter().filter(|d| d["id"] == "run.program.routine-address").collect();
+    assert_eq!(told.len(), 1, "{json}");
+    let place = &told[0]["position"];
+    let ends = |v: &Value, name: &str| v.as_str().unwrap().ends_with(name);
+    assert!(told[0]["text"].as_str().unwrap().contains("\"MQCONN\"") && ends(&place["file"], "SETP.cpy") && place["line"] == 1, "{json}");
+    assert!(place["copy"].as_array().unwrap().len() == 1 && ends(&place["copy"][0]["file"], "M.cbl") && place["copy"][0]["line"] == 8, "{json}");
+}

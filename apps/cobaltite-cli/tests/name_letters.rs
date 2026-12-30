@@ -516,5 +516,18 @@ fn qualified_argument_with_case_hrcdrhcdir1r() {
         let said = format!("{}{}", String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr));
         assert_eq!(said.contains("SUB uses 5 bytes of L, but A OF G has only 2 bytes"), is_told, "{name}: {said}");
         assert_eq!(said.contains("SUB uses"), is_told, "{name}: {said}");
+        let o = f.cobaltite(&["lint", "--format", "free", "--dialect", "MF", "main.cbl"]);
+        let said = format!("{}{}", String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr));
+        assert_eq!(said.contains("A OF G has only 2 bytes") && said.contains("[CAL002]"), is_told, "{name}: {said}");
+        // The graph passes A of G to L, or knows no program.
+        std::fs::write(f.0.join("cobaltite.toml"), "[project]\nname = \"p\"\nsources = [\"main.cbl\"]\n\n[source]\nformat = \"free\"\ndialect = \"mf\"\n").unwrap();
+        let _ = std::fs::remove_dir_all(f.0.join("graph"));
+        let o = f.cobaltite(&["analyze", "--project", ".", "--compress", "none", "-o", "graph"]);
+        assert!(o.status.success(), "{}", String::from_utf8_lossy(&o.stderr));
+        let graph: Vec<serde_json::Value> = std::fs::read_to_string(f.0.join("graph/graph.ndjson")).unwrap().lines().map(|l| serde_json::from_str(l).unwrap()).collect();
+        let given: Vec<&str> = graph.iter().filter(|v| v["label"] == "PASSES" && v["end"]["id"] == "data:SUB/L").map(|v| v["start"]["id"].as_str().unwrap()).collect();
+        assert_eq!(given, if is_told { vec!["data:MAIN/G.A"] } else { vec![] }, "{name}");
+        let call = graph.iter().find(|v| v["id"] == "statement:MAIN//#1").unwrap();
+        assert_eq!(call["properties"]["unknown"].as_array().is_some_and(|u| u.iter().any(|r| r == "not-found")), !is_told, "{name}: {call}");
     }
 }

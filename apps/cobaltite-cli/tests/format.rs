@@ -2055,3 +2055,68 @@ fn the_programs_of_the_compile_tests_run_the_same() {
     assert!(!is_whole || changed * 2 > cases.len(), "only {changed} of {} files changed", cases.len());
     std::fs::remove_dir_all(&work).unwrap();
 }
+
+/// FML-146 and FML-147 (docs/using/formatter.md, "EXEC SQL and EXEC CICS"; docs/using/source-units.md, "`format`, `unknown` and `detect`"; HRLHLHCOMP02; HRCDRHCDIRCE; cobc 3.2,
+/// measured): a block of OpenESQL with tabs and a COPY in it stays as written but for its numbers; a copybook which is only a part, with a tab too, is named and stays. What `check` says
+/// and what the programs show is the same before and after: the tab of the literal in the copybook is the spaces up to its stop there.
+#[test]
+fn copies_and_parts_with_tabs_stay_as_written_hrlhlhcomp02() {
+    let dir = std::env::temp_dir().join(format!("cobaltite-format-copy-tab-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let head = |step: usize, lines: &[&str]| -> String { lines.iter().enumerate().map(|(i, l)| format!("{:06}{l}\n", (i + 1) * step)).collect() };
+    let program = [
+        " IDENTIFICATION DIVISION.",
+        " PROGRAM-ID. P.",
+        " DATA DIVISION.",
+        " WORKING-STORAGE SECTION.",
+        "     EXEC SQL INCLUDE SQLCA END-EXEC.",
+        " 01 AMOUNT PIC 9.",
+        " PROCEDURE DIVISION.",
+        "       EXEC SQL SELECT A\tINTO :AMOUNT FROM",
+        "\t\tCOPY\tTAB.",
+        "       END-EXEC.",
+        "     DISPLAY AMOUNT.",
+        "     STOP RUN.",
+    ];
+    let part = "           ORDERS\tWHERE A = 1\n";
+    let entry = "           PIC X(9) VALUE \"A\tB\".\n";
+    let copies = "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. K.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n       01 K\n           COPY TPART.\n       PROCEDURE DIVISION.\n           DISPLAY K \"|\".\n           STOP RUN.\n";
+    std::fs::write(dir.join("in.toml"), "format = 1\n[[sql]]\nstatement = \"SELECT A INTO :AMOUNT FROM ORDERS WHERE A = 1\"\nrows = [[7]]\n").unwrap();
+    for (name, text) in [("TAB.cpy", part), ("TPART.cpy", entry), ("K.cbl", copies)] {
+        std::fs::write(dir.join(name), text).unwrap();
+    }
+    let read = |name: &str| std::fs::read_to_string(dir.join(name)).unwrap();
+    for dialect in ["MF", "GC"] {
+        let cobaltite = |words: &[&str]| {
+            let o = std::process::Command::new(env!("CARGO_BIN_EXE_cobaltite")).current_dir(&dir).args(words).args(["--dialect", dialect]).output().unwrap();
+            (o.status.code(), String::from_utf8_lossy(&o.stdout).into_owned(), String::from_utf8_lossy(&o.stderr).into_owned())
+        };
+        let sql = |words: &[&str]| cobaltite(&[words, &["--sql", "openesql"]].concat());
+        let checked = || sql(&["check", "--preprocess", "-I", ".", "P.cbl"]);
+        let runs = || {
+            if dialect == "MF" {
+                let o = sql(&["run", "--preprocess", "-I", ".", "--input", "in.toml", "P.cbl"]);
+                assert_eq!((o.0, o.1.as_str()), (Some(0), "7\n"), "{}", o.2);
+            }
+            let o = cobaltite(&["run", "--preprocess", "-I", ".", "K.cbl"]);
+            assert_eq!((o.0, o.1.as_str()), (Some(0), "A    B   |\n"), "{dialect}: {}", o.2);
+        };
+        std::fs::write(dir.join("P.cbl"), head(100, &program)).unwrap();
+        runs();
+        let before = checked();
+        for (option, step) in [(None, 100), (Some("--renumber"), 10)] {
+            let words: Vec<&str> = ["format"].into_iter().chain(option).chain(["P.cbl"]).collect();
+            let o = sql(&words);
+            assert_eq!((o.0, read("P.cbl")), (Some(0), head(step, &program)), "{dialect} {option:?}: {}", o.2);
+            assert_eq!(sql(&[&words[..], &["--check"]].concat()).0, Some(0), "{dialect} {option:?}");
+            assert_eq!(checked(), before, "{dialect} {option:?}");
+        }
+        for (name, text) in [("TAB.cpy", part), ("TPART.cpy", entry)] {
+            let o = if name == "TAB.cpy" { sql(&["format", name]) } else { cobaltite(&["format", name]) };
+            assert!(o.0 == Some(0) && format!("{}{}", o.1, o.2).contains(name) && read(name) == text, "{dialect} {name}: {o:?}");
+        }
+        assert_eq!((cobaltite(&["format", "K.cbl"]).0, read("K.cbl").as_str()), (Some(0), copies), "{dialect}");
+        runs();
+    }
+    std::fs::remove_dir_all(&dir).unwrap();
+}

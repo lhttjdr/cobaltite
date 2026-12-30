@@ -26199,5 +26199,251 @@
   "not": [
    "does not read"
   ]
+ },
+ {
+  "id": "PHC-128",
+  "page": "cdz1742952471651 (VC 12.0 en); HRLHLHCOMP02 (ED 2.1 en); HRCDRHCDIRCE (VC 11.0 ja)",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "openesql"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       01 N PIC S9(4) COMP-5 VALUE 4.",
+    "       01 D PIC X(5) VALUE \"OLD\".",
+    "       PROCEDURE DIVISION.",
+    "           EXEC SQL PREPARE S1 FROM '{call\tP(?, ? out)}' END-EXEC",
+    "           EXEC SQL EXECUTE S1 USING",
+    "           COPY ARGS.",
+    "           END-EXEC",
+    "           DISPLAY D",
+    "           STOP RUN.",
+    ""
+   ],
+   "ARGS.cpy": [
+    "           :N, :D",
+    ""
+   ],
+   "in.toml": [
+    "format = 1",
+    "other-sql = { sqlcode = 0 }",
+    "[[sql]]",
+    "statement = \"{call P(?, ? out)}\"",
+    "sqlcode = 0",
+    "sets = { D = \"FOUR\" }",
+    ""
+   ]
+  },
+  "shows": [
+   "FOUR"
+  ]
+ },
+ {
+  "id": "PHC-129a",
+  "page": "cdz1742952471651 (VC 12.0 en); HRLHLHPDF40F (ED 2.1 en)",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "openesql"
+  ],
+  "files": {
+   "a.cbl": [
+    "      $SET ODOSLIDE",
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       01 H. 05 N PIC 9 VALUE 7.",
+    "       01 G.",
+    "          05 N PIC 9.",
+    "          05 T PIC X OCCURS 1 TO 8 DEPENDING ON N OF G.",
+    "          05 TAIL PIC X(3).",
+    "       01 A PIC S9(4) COMP-5 VALUE 4.",
+    "       PROCEDURE DIVISION.",
+    "           MOVE \"8abcdefghXYZ\" TO G",
+    "           MOVE 2 TO N OF G",
+    "           EXEC SQL PREPARE S1 FROM '{call P(?, ? out)}' END-EXEC",
+    "           EXEC SQL EXECUTE S1 USING :A, :TAIL END-EXEC",
+    "           DISPLAY G",
+    "           MOVE 8 TO N OF G",
+    "           DISPLAY G",
+    "           STOP RUN.",
+    "       END PROGRAM A.",
+    ""
+   ],
+   "in.toml": [
+    "format = 1",
+    "other-sql = { sqlcode = 0 }",
+    "[[sql]]",
+    "statement = \"{call P(?, ? out)}\"",
+    "sqlcode = 0",
+    "sets = { TAIL = \"new\" }",
+    ""
+   ]
+  },
+  "shows": [
+   "2abnew",
+   "8abnewfghXYZ"
+  ],
+  "java": "not supported in Java: TAIL, as its place or length depends on an OCCURS DEPENDING ON which is not at the end"
+ },
+ {
+  "id": "PHC-129b",
+  "page": "cdz1742952471651 (VC 12.0 en); HRLHLHPDF40F (ED 2.1 en)",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "openesql"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       01 H. 05 N PIC 9 VALUE 7.",
+    "       01 G.",
+    "          05 N PIC 9.",
+    "          05 T PIC X OCCURS 1 TO 8 DEPENDING ON N OF G.",
+    "          05 TAIL PIC X(3).",
+    "       01 A PIC S9(4) COMP-5 VALUE 4.",
+    "       PROCEDURE DIVISION.",
+    "           MOVE \"8abcdefghXYZ\" TO G",
+    "           MOVE 2 TO N OF G",
+    "           EXEC SQL PREPARE S1 FROM '{call P(?, ? out)}' END-EXEC",
+    "           EXEC SQL EXECUTE S1 USING :A, :TAIL END-EXEC",
+    "           DISPLAY G",
+    "           MOVE 8 TO N OF G",
+    "           DISPLAY G",
+    "           STOP RUN.",
+    "       END PROGRAM A.",
+    ""
+   ],
+   "in.toml": [
+    "format = 1",
+    "other-sql = { sqlcode = 0 }",
+    "[[sql]]",
+    "statement = \"{call P(?, ? out)}\"",
+    "sqlcode = 0",
+    "sets = { TAIL = \"new\" }",
+    ""
+   ]
+  },
+  "shows": [
+   "2abcdefghnew",
+   "8abcdefghnew"
+  ]
+ },
+ {
+  "id": "PHC-130a",
+  "page": "HRDBRHESQL0L (VC 11.0 ja); HRLHLHPDF40F (ED 2.1 en)",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "openesql"
+  ],
+  "files": {
+   "a.cbl": [
+    "      $SET ODOSLIDE",
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       01 H. 05 N PIC 9 VALUE 7.",
+    "       01 G.",
+    "          05 N PIC 9.",
+    "          05 T PIC X OCCURS 1 TO 8 DEPENDING ON N OF G.",
+    "          05 TAIL PIC X(3).",
+    "       01 A PIC S9(4) COMP-5 VALUE 4.",
+    "       PROCEDURE DIVISION.",
+    "           MOVE \"8abcdefghXYZ\" TO G",
+    "           MOVE 2 TO N OF G",
+    "           EXEC SQL DECLARE C1 CURSOR FOR :TAIL = CALL F(:A) END-EXEC",
+    "           EXEC SQL OPEN C1 END-EXEC",
+    "           EXEC SQL CLOSE C1 END-EXEC",
+    "           DISPLAY G",
+    "           MOVE 8 TO N OF G",
+    "           DISPLAY G",
+    "           STOP RUN.",
+    "       END PROGRAM A.",
+    ""
+   ],
+   "in.toml": [
+    "format = 1",
+    "[[sql]]",
+    "statement = \":TAIL = CALL F(:A)\"",
+    "rows = [[\"x\"]]",
+    "[[sql]]",
+    "statement = \"CLOSE C1\"",
+    "sqlcode = 0",
+    "sets = { TAIL = \"new\" }",
+    ""
+   ]
+  },
+  "shows": [
+   "2abnew",
+   "8abnewfghXYZ"
+  ],
+  "java": "not supported in Java: TAIL, as its place or length depends on an OCCURS DEPENDING ON which is not at the end"
+ },
+ {
+  "id": "PHC-130b",
+  "page": "HRDBRHESQL0L (VC 11.0 ja); HRLHLHPDF40F (ED 2.1 en)",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "openesql"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       01 H. 05 N PIC 9 VALUE 7.",
+    "       01 G.",
+    "          05 N PIC 9.",
+    "          05 T PIC X OCCURS 1 TO 8 DEPENDING ON N OF G.",
+    "          05 TAIL PIC X(3).",
+    "       01 A PIC S9(4) COMP-5 VALUE 4.",
+    "       PROCEDURE DIVISION.",
+    "           MOVE \"8abcdefghXYZ\" TO G",
+    "           MOVE 2 TO N OF G",
+    "           EXEC SQL DECLARE C1 CURSOR FOR :TAIL = CALL F(:A) END-EXEC",
+    "           EXEC SQL OPEN C1 END-EXEC",
+    "           EXEC SQL CLOSE C1 END-EXEC",
+    "           DISPLAY G",
+    "           MOVE 8 TO N OF G",
+    "           DISPLAY G",
+    "           STOP RUN.",
+    "       END PROGRAM A.",
+    ""
+   ],
+   "in.toml": [
+    "format = 1",
+    "[[sql]]",
+    "statement = \":TAIL = CALL F(:A)\"",
+    "rows = [[\"x\"]]",
+    "[[sql]]",
+    "statement = \"CLOSE C1\"",
+    "sqlcode = 0",
+    "sets = { TAIL = \"new\" }",
+    ""
+   ]
+  },
+  "shows": [
+   "2abcdefghnew",
+   "8abcdefghnew"
+  ]
  }
 ]

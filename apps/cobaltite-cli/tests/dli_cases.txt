@@ -8558,26 +8558,26 @@ HELLO
 DL/I message to PRINTER1: 'HELLO'
 --- java
 not supported in Java: passing on
-=== dli-215-slide LL and not the count tells the length, with ODOSLIDE (IMS 13 Application Programming APIs, SC19-3647-01, p. 113; ours: DL/I gets an address alone)
+=== dli-215-slide LL and not the count tells the length, with ODOSLIDE and the count named with its group (IMS 13 Application Programming APIs, SC19-3647-01, p. 113; ours: DL/I gets an address alone)
 --- status 0 dialect MF compiled yes java refused
 $SET ODOSLIDE
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 DATA DIVISION.
 WORKING-STORAGE SECTION.
-01 FN PIC X(4) VALUE "GU". 01 ISR PIC X(4) VALUE "ISRT". 01 N PIC 99 VALUE 1. 01 E4 PIC 9(4).
+01 FN PIC X(4) VALUE "GU". 01 ISR PIC X(4) VALUE "ISRT". 01 C. 05 N PIC 99 VALUE 1. 01 H. 05 N PIC 99 VALUE 7. 01 E4 PIC 9(4).
 01 SEG.
    05 LL PIC S9(4) COMP.
    05 ZZ PIC XX.
-   05 T PIC X OCCURS 1 TO 36 DEPENDING ON N.
+   05 T PIC X OCCURS 1 TO 36 DEPENDING ON N OF C.
 LINKAGE SECTION.
 01 IOPCB PIC X(64). 01 ALTPCB PIC X(12). 01 MODPCB PIC X(12). 01 DBPCB PIC X(41).
 PROCEDURE DIVISION USING IOPCB ALTPCB MODPCB DBPCB.
     CALL "CBLTDLI" USING FN IOPCB SEG
     MOVE LL TO E4 DISPLAY E4
-    MOVE 5 TO N
+    MOVE 5 TO N OF C
     DISPLAY SEG(5:5)
-    MOVE 1 TO N
+    MOVE 1 TO N OF C
     CALL "CBLTDLI" USING ISR ALTPCB SEG
     DISPLAY "[" ALTPCB(11:2) "]"
     GOBACK.

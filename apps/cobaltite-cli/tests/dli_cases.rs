@@ -107,6 +107,23 @@ fn check_and_lint_do_not_know_the_bytes() {
     fs::remove_dir_all(&work).unwrap();
 }
 
+/// DLI-211, DLI-212 (docs/using/program-names.md, "Arguments in check, lint and the graph"; HRCDRHCDIR1R): with CASE `check` and `lint` compare the arguments with the program
+/// "cbltdli", whose third parameter is longer, only where the CALL has its letters.
+#[test]
+fn arguments_beside_a_program_with_the_name_of_dli_hrcdrhcdir1r() {
+    let work = work("dli-letters");
+    let all = cases(FILES);
+    for (name, is_told) in [("dli-211-large", false), ("dli-212", true)] {
+        let case = all.iter().find(|c| id(c) == name).unwrap();
+        for command in ["check", "lint"] {
+            let said = shown(&cobaltite(command, case, &folder(&work, case)).output().unwrap());
+            assert_eq!(said.contains("MSG has 40 bytes, but L of CBLTDLI has 60 bytes"), is_told, "{command} {name}: {said}");
+            assert_eq!(said.contains("of CBLTDLI"), is_told, "{command} {name}: {said}");
+        }
+    }
+    fs::remove_dir_all(&work).unwrap();
+}
+
 /// DLI-216 after `format` (docs/using/formatter.md, "What is not touched"; HRCDRHCDIRCE): the tab in the name of the segment is the spaces which the compiler reads for it, so the
 /// same segment is found.
 #[test]

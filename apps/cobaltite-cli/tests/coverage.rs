@@ -604,6 +604,12 @@ fn search_all_in_a_redefinition_hrlhlhpdf40r() {
     };
     let without = refused(&[]);
     assert_eq!(refused(&["--coverage=run.json"]), without);
+    // `compile`, with coverage and without, and `check` tell the same, and make nothing.
+    for words in [&["compile", "--project", ".", "-o", "refused"][..], &["compile", "--project", ".", "--coverage", "-o", "refused"], &["check", "--project", "."]] {
+        let o = Command::new(env!("CARGO_BIN_EXE_cobaltite")).current_dir(&folder).args(words).arg("c.cbl").output().unwrap();
+        let said = format!("{}{}", String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr));
+        assert!(!o.status.success() && said.contains("CITY cannot have VALUE, as CITY-TABLE, which it is in, redefines NAMES") && !folder.join("refused").exists(), "{words:?}: {said}");
+    }
     assert!(without.0 == Some(1) && without.1.is_empty() && without.2.contains("CITY cannot have VALUE, as CITY-TABLE, which it is in, redefines NAMES (HRLHLHPDF40K, HRLHLHPDF40R)"), "{without:?}");
     assert!(!folder.join("run.json").exists());
     std::fs::remove_dir_all(&folder).unwrap();
@@ -629,6 +635,8 @@ fn search_all_in_a_table_which_moves_hrlhlhpdf40f() {
             let folder = folder_with("slide", &[("s.cbl", source)]);
             let counted = counted_with_graph(&folder, FREE_MF, &["s.cbl"]);
             assert_eq!((counted.status, counted.out.as_str()), (Some(0), shown), "{}", counted.told);
+            let o = Command::new(env!("CARGO_BIN_EXE_cobaltite")).current_dir(&folder).args(["check", "--project", ".", "s.cbl"]).output().unwrap();
+            assert!(o.status.success() && !String::from_utf8_lossy(&o.stdout).contains("problem:") && !String::from_utf8_lossy(&o.stderr).contains("problem:"), "{o:?}");
             assert_eq!((1..=6).map(|i| counted.of(&format!("statement:S//LOOK#{i}"))).collect::<Vec<_>>(), counts, "{shown}");
             std::fs::remove_dir_all(&folder).unwrap();
         }
@@ -906,6 +914,10 @@ fn counted_by_both(name: &str, program: &str, files: &[(&str, &str)], options: &
     let agent = format!("-javaagent:{}=destfile=jacoco.exec", lib.join("jacocoagent.jar").display());
     let java = Command::new("java").arg("-XX:-UsePerfData").current_dir(&folder).args([agent.as_str(), "-Xss64m", "-cp", "classes", &class]).output().unwrap();
     assert_eq!(String::from_utf8_lossy(&java.stdout), shown, "{}", String::from_utf8_lossy(&java.stderr));
+    // The translation tells what the run tells of the calculation, as often.
+    let ran = Command::new(env!("CARGO_BIN_EXE_cobaltite")).current_dir(&folder).arg("run").args(options).args(["--free-format", "--preprocess", "-I", ".", source]).output().unwrap();
+    let cut = |o: &std::process::Output| String::from_utf8_lossy(&o.stderr).matches("an intermediate result has more than").count();
+    assert_eq!(cut(&java), cut(&ran), "{}", String::from_utf8_lossy(&java.stderr));
     let report = ["report", "jacoco.exec", "--classfiles", "classes", "--xml", "jacoco.xml"];
     let report = Command::new("java").arg("-XX:-UsePerfData").current_dir(&folder).arg("-jar").arg(lib.join("jacococli.jar")).args(report).output().unwrap();
     assert!(report.status.success(), "{}", String::from_utf8_lossy(&report.stderr));
