@@ -16,7 +16,7 @@ What a program of OpenESQL sees over several statements: cursors, connections, t
 | `crates/cobaltite-description/src/sql.rs` | `Session` (`open`, `prepared`, `connection`, `autocommit`), `closes_cursors`, `autocommits`, `connection_change`; the path with the answers of a description, for run and compiled programs |
 | `crates/cobaltite-description/src/sql/connections.rs` | `Connections`: which connections are left; the cursors which end with one, and what a statement gets without one; only with answers. `connection_at`, the connection of a statement, is for both |
 | `crates/cobaltite-description/src/sql/open_esql_errors.rs` | What a `FETCH` of a cursor which is not open gives, a NULL without an indicator, and the rows of `EXECUTE IMMEDIATE` |
-| `crates/cobaltite-description/src/sql/to_odbc.rs`, `odbc.rs` | The same statements with a database through ODBC, for run and compiled programs |
+| `crates/cobaltite-description/src/sql/to_odbc.rs`, `odbc.rs` | The same statements with a database through ODBC, for run |
 | `crates/cobaltite-java/src/CobolSql.java` | The path with answers, in Java. Java refuses a database through ODBC |
 | `crates/cobaltite-description/src/opentp1/tx.rs`, `opentp1.rs` | The calls of TX, and `Session::serve`, which makes a service a branch |
 

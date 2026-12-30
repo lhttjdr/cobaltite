@@ -216,7 +216,8 @@ impl OwnRow {
     }
 }
 
-/// A statement which PREPARE prepared, with the number of the columns of its result set.
+/// A statement which PREPARE prepared, with the number of the columns of its result set; of a call of a stored procedure only
+/// the connection is used ([`Odbc::prepare_call`]).
 struct Prepared {
     statement: HStmt,
     connection: String,
@@ -1461,6 +1462,13 @@ impl Odbc for Driver {
 
     fn prepared(&self, name: &str) -> Option<(usize, String)> {
         self.prepared.get(name).map(|p| (p.columns, p.connection.clone()))
+    }
+
+    fn prepare_call(&mut self, name: &str) -> Odbced<()> {
+        self.free_prepared(name);
+        let (statement, connection) = self.statement()?;
+        self.prepared.insert(name.to_string(), Prepared { statement, connection, columns: 0 });
+        Ok(())
     }
 
     fn unprepare(&mut self, name: &str) {

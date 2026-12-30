@@ -628,13 +628,28 @@ cargo の機能 `odbc` があり、`[database]` が ODBC の種類のとき、�
   - `COMP-1` か `COMP-2` のホスト変数に入る浮動小数点の列は `SQL_C_DOUBLE` で受け取り、そのまま入れます。`COMP-1` には最も近い値です。`COMP-1` の最大値を超えるものは点 `USQ088` で、どのレベルでも拒否します。ホスト変数は「代入される値と互換性がなければならない」（HRDBRHESQL0T）とあり、そうでないとき何が起きるかを述べるページはありません。
   - ほかのホスト変数には、浮動小数点の列もほかの数値と同じくドライバーのテキストで入ります。`REAL` 0.1 を `PIC V9(9)` に入れると .1 です。テスト `floating_point_through_odbc_uie1742952528511`。
 - ホスト変数を使う動的 SQL：`PREPARE` はテキストの SQLPrepare、`EXECUTE` は `USING` のホスト変数をパラメーター マーカーの位置に置き、`EXECUTE IMMEDIATE` はパラメーターのないテキストを実行し、準備済みの問い合わせのカーソルは `USING` のホスト変数で開きます（Visual COBOL 12.0 の PREPARE jmt1742952515913、EXECUTE xhp1742952515067、EXECUTE IMMEDIATE ezh1742952515167、OPEN xth1742952515813）。テスト `dynamic_sql_through_odbc_jmt1742952515913`。
-  - テキストはそのままドライバーに渡るので、エラーが `PREPARE` で来るか `EXECUTE` で来るかはドライバーが決めます。`SQLERRD(3)` とトランザクションの終わりはプログラムに書いた文と同じです。そこと同じく、問い合わせと書いたとおりに送る文だけを実行し、ほかはドライバーの前で拒否します。
+  - テキストはそのままドライバーに渡るので、エラーが `PREPARE` で来るか `EXECUTE` で来るかはドライバーが決めます。`SQLERRD(3)` とトランザクションの終わりはプログラムに書いた文と同じです。そこと同じく、問い合わせと書いたとおりに送る文、それにストアド プロシージャの呼び出しだけを実行し、ほかはドライバーの前で拒否します。
   - `EXECUTE IMMEDIATE` の結果セットは破棄します："If any rows are returned, SQLCODE is set to +1"（ezh1742952515167）。行のない結果セットは行を返さないので 0 です。+1 の SQLSTATE をページは示さず、行が来るかは文が動いたあとでしかわからないので、プログラムは +1 の後で SQLSTATE を参照するところで終わります。`TESTSQLSTATE` では文そのものが SQLSTATE に従うので、結果セットを返す文をドライバーが実行する前に拒否します（そのために `EXECUTE IMMEDIATE` はまずテキストを準備します）。
   - 空のテキストは -19957 "Statement text not found or empty"（hqm1742952528237）です。
   - その接続を `CONNECT RESET` または `DISCONNECT` したあと、文の `EXECUTE` は点 `USQ131` で、常に拒否します。準備し直してください。テスト `prepared_before_disconnect_through_odbc_usq131_iij1742952484981`。
   - 結果セットを返す文の `EXECUTE` は点 `USQ063` です：ページはできないと言うだけです。既定ではドライバーが実行する前に拒否し、`unguaranteed` では `EXECUTE IMMEDIATE` と同じく結果セットを破棄します。テスト `execute_of_a_query_through_odbc_usq063`。
   - 動的な文が持てないとページが言うものは点 `USQ064` です：`PREPARE` のテキストの `SELECT INTO`、ホスト変数、注釈、`EXECUTE IMMEDIATE` のテキストの `SELECT INTO`、ホスト変数、パラメーター マーカー、そしてホスト変数の数がパラメーター マーカーの数と違う `USING`。既定ではドライバーに尋ねる前に拒否し、`unguaranteed` ではそのままドライバーに渡します。テスト `dynamic_sql_through_odbc_usq064`。
   - 準備済みの文は `PREPARE` のときの接続に属します。別の接続が現在の接続のときの `EXECUTE` やそのカーソルの `OPEN` は点 `USQ065` で、どちらの接続で動くかをどのページも書いていないので、どのレベルでも拒否します。テスト `prepared_at_another_connection_through_odbc_usq065`。
+  - ストアド プロシージャの呼び出しは中かっこで囲みます："The whole call statement must be enclosed in braces"（CALL Statements、Visual COBOL 12.0 の cdz1742952471651）。パラメーター マーカーのあとの `IN`、`INPUT`、`OUT`、`OUTPUT`、`INOUT` は、静的な `CALL` のホスト変数のあとのものと同じです。テスト `calls_in_dynamic_sql_through_odbc_cdz1742952471651`。
+
+      ```cobol
+      MOVE '{call GETPRICE(?, ? out)}' TO STMT.
+      EXEC SQL PREPARE S1 FROM :STMT END-EXEC.
+      EXEC SQL EXECUTE S1 USING :ITEM-NO, :PRICE-OF END-EXEC.
+      IF SQLCODE = 0 DISPLAY 'PRICE ' PRICE-OF.
+      ```
+
+    - `{? = call F(?)}` の最初のマーカーは関数の結果を受け取ります。返るだけのパラメーターは読まず、NULL には標識が要ります。
+    - サーバーへのテキストはパラメーターとその値から作るので、`PREPARE` は何も送りません。ストアド プロシージャがない、またはパラメーターが違うときは、`EXECUTE` か `OPEN` のエラーです。`PREPARE` のあとだけでなく、そこで SQLCODE を調べてください。
+    - `USING` にテーブルがあれば、その行ごとに、または `FOR` が示す回数だけ実行します。テスト `calls_in_dynamic_sql_with_tables_through_odbc_cdz1742952471651`。
+    - 準備済みの呼び出しのカーソルは、ベンダーの例のように `SCROLL ... FOR READ ONLY` と宣言できますが（esh1742952471732）、結果セットは "forward only read only" なので（yiw1742952217328）、できるのは `FETCH NEXT` だけです。`CLOSE` は、返る値を `OPEN ... USING` のときのホスト変数に入れます。テスト `cursors_of_calls_in_dynamic_sql_through_odbc_esh1742952471732_hrdbrhesql0l`。
+    - `EXECUTE IMMEDIATE` はマーカーのない呼び出しを実行し、上記のとおり結果セットを捨てます。結果セットを返す呼び出しの `EXECUTE` は、静的な `CALL` と同じく点 `USQ112` です。カーソルを宣言してください。テスト `result_sets_of_calls_in_dynamic_sql_through_odbc_ezh1742952515167_usq112`。
+    - `USQ064` のどのレベルでも拒否するもの：中かっこのない `CALL`、テキストの中のホスト変数、`EXECUTE IMMEDIATE` のパラメーター マーカー、マーカーと数の違うホスト変数。まだないもの：テキストの中のコメント、呼び出しの `DESCRIBE` と `PREPARE INTO`。テスト `refused_calls_in_dynamic_sql_through_odbc_cdz1742952471651`。
   - `DESCRIBE` と `PREPARE INTO` は、準備済みの文の SQLDescribeCol の結果を SQLDA に入れます：SQLD は列の数（問い合わせでない文では 0）、各列の SQLTYPE、SQLLEN、SQLNAME（名前のない列は列番号）（DESCRIBE HRDBRHESQL0C、SQLDA HRDBRHESQL18、BKDBDBDATAS019、BKDBDBDATAS022、Visual COBOL 11.0）。テスト `describe_through_odbc_hrdbrhesql0c`、`sqlvars_of_odbc_types_hrdbrhesql18`。
     - `TINYINT`、`SMALLINT`、`INTEGER` は 502、500、496 で SQLLEN は 1、2、4（COMP-5）。`NUMERIC` と `DECIMAL` は 484 で、SQLLEN の最初のバイトが精度、次のバイトが位取り（COMP-3）。`CHAR` は 452、`VARCHAR` は 452（`DESCRIBEVARCHARPICX`、既定）か 448（`DESCRIBEVARCHAR49`）で、SQLLEN は列の長さ。NULL を許す列は奇数の SQLTYPE です。
     - 日付・時刻・タイムスタンプは `DESCRIBEDTREC`（`BEHAVIOR=ANSI` か `UNOPTIMIZED` でも設定）で 386、390、394、`DESCRIBEDTCHAR`（`BEHAVIOR=OPTIMIZED` か `MAINFRAME` でも設定）で 384、388、392 です。どれもないときはページの記述が食い違います：点 `USQ075`、既定で拒否、`unguaranteed` ではレコード形式。明示した `DESCRIBEDTCHAR` か `DESCRIBEDTREC` は `BEHAVIOR` の前でも後でも優先します：`DESCRIBEDTREC` は `BEHAVIOR=OPTIMIZED` を上書きし（GUID-D9FDAD96）、`DESCRIBEDTCHAR` を設定するのは `OPTIMIZED` だけです（GUID-158F8CE2）。
@@ -652,4 +667,4 @@ cargo の機能 `odbc` があり、`[database]` が ODBC の種類のとき、�
   - `FETCH`、`EXECUTE`、`OPEN` の `USING DESCRIPTOR`（と `FETCH INTO DESCRIPTOR`）は、プログラムが設定した SQLTYPE と SQLLEN に従い、SQLDATA のホスト変数と SQLIND の標識変数を使います。データベースがないときと同じです（BKDBDBDATAS020、BKDBDBDATAS021）。テスト `describe_through_odbc_hrdbrhesql0c`。
 - ドライバーに尋ねる前に拒否するもの：符号なしパック 10 進数のホスト変数（uie1742952528511）、`kind = "postgresql"` での `ALLOWNULLCHAR`（HRDBRHSQLO04）、`AT`、`kind = "oracle"` が要る Pro\*COBOL の文と、OpenESQL でも Pro\*COBOL でもない文、`kind = "oracle"` での OpenESQL。テスト `open_esql_through_odbc_without_a_driver_bcj1764777205979`。
 - `INIT=S` と `INIT=X` はどの実行でも拒否します（テスト `other_options_of_open_esql`）。
-- まだなく、拒否するもの：動的 SQL の `CALL`、`INSERT`、探索 `UPDATE` と `DELETE`、`SELECT INTO`、`FETCH NEXT`、`CALL`、準備済みの `INSERT`、`UPDATE`、`DELETE` の `EXECUTE` 以外の文のホスト テーブル、`NEXT`、`PRIOR`、`FIRST`、`LAST` 以外の `FETCH`、動的 SQL の `WHERE CURRENT OF`、`AT`、SQL でない OpenESQL の文（`BEGIN TRAN`、`QUERY ODBC` など）、ホスト変数の表の残り、Java への翻訳（`[database]` の ODBC の kind を、まだないとして拒否します。テスト `java_refuses_openesql_through_odbc_bcj1764777205979`）。`CONNECT` のあとのこれらの文は、ドライバーが実行する前に拒否します（テスト `not_done_through_odbc_yet_hrdbrhsqlo0b`）。
+- まだなく、拒否するもの：`INSERT`、探索 `UPDATE` と `DELETE`、`SELECT INTO`、`FETCH NEXT`、`CALL`、準備済みの `INSERT`、`UPDATE`、`DELETE`、呼び出しの `EXECUTE` 以外の文のホスト テーブル、`NEXT`、`PRIOR`、`FIRST`、`LAST` 以外の `FETCH`、動的 SQL の `WHERE CURRENT OF`、`AT`、SQL でない OpenESQL の文（`BEGIN TRAN`、`QUERY ODBC` など）、ホスト変数の表の残り、Java への翻訳（`[database]` の ODBC の kind を、まだないとして拒否します。テスト `java_refuses_openesql_through_odbc_bcj1764777205979`）。`CONNECT` のあとのこれらの文は、ドライバーが実行する前に拒否します（テスト `not_done_through_odbc_yet_hrdbrhsqlo0b`）。

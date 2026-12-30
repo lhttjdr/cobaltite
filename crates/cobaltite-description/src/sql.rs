@@ -301,6 +301,9 @@ pub struct Session<P = ()> {
     /// After GET DIAGNOSTICS, which leaves the SQLCODE of the statement before it: why it is not known whether WHENEVER acts
     /// again on what that statement met ([`Session::outcome`]).
     odbc_kept: Option<String>,
+    /// OpenESQL through ODBC: the host variables of USING of the last OPEN of each cursor of a prepared call of a stored
+    /// procedure, for its CLOSE.
+    called_cursors: HashMap<(usize, String), CalledCursor<P>>,
     /// With a database: the ROWID of the row which each cursor of CURRENT OF fetched last, as a text. The cursors are
     /// those of the runtime context which is used.
     current_rows: HashMap<(usize, String), String>,
@@ -401,6 +404,7 @@ impl<P> Default for Session<P> {
             odbc_records: Vec::new(),
             odbc_diagnosed: None,
             odbc_kept: None,
+            called_cursors: HashMap::new(),
             current_rows: HashMap::new(),
             ahead_doubt: HashMap::new(),
             ahead_failed: HashMap::new(),
@@ -671,6 +675,14 @@ pub fn take_warnings() -> Vec<&'static str> {
 /// how often each was given.
 pub fn unused<'a>(description: &'a Description, given: &'a [usize]) -> impl Iterator<Item = String> + 'a {
     description.sql.iter().zip(given).filter(|(_, n)| **n == 0).map(|(a, _)| format!("the answer in line {}", a.line))
+}
+
+/// See [`Session::called_cursors`].
+struct CalledCursor<P> {
+    /// With places which stay ([`Memory::lasting`]).
+    uses: Vec<Host<P>>,
+    /// Which of them get a value back.
+    back: Vec<bool>,
 }
 
 struct Open {
@@ -2953,7 +2965,10 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         let mut values = match through_odbc && matches!(s.action, SqlAction::Call) {
             true => self.call_values(s, used)?,
             false if executes_none => Vec::new(),
-            false => self.host_values(&s.uses, used)?,
+            false => match self.dynamic_call_of(s).filter(|_| through_odbc) {
+                Some(text) => self.dynamic_call_values(&text, &s.uses, used)?,
+                None => self.host_values(&s.uses, used)?,
+            },
         };
         // What else it can be found by: the statement which it executes.
         let mut other = None;
@@ -4708,10 +4723,20 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         let closes_call = match (&s.action, s.open_esql) {
             (SqlAction::Close { .. }, Some(_)) => match &self.cursor().query {
                 Query::Text { text, uses, .. } if to_odbc::is_open_esql_call(text) => Some(uses.clone()),
-                _ => None,
+                Query::Text { .. } => None,
+                // Through ODBC: into the host variables of USING of its OPEN.
+                Query::Prepared(_) => {
+                    let key = self.cursor_key();
+                    self.session.called_cursors.remove(&key).map(|c| c.uses)
+                }
             },
             _ => None,
         };
+        // A call of a stored procedure in dynamic SQL through ODBC gives its values back as a static one (cdz1742952471651 of Visual COBOL 12.0).
+        let calls_dynamically = !by_answer
+            && s.open_esql.is_some()
+            && matches!(s.action, SqlAction::ExecutePrepared { .. } | SqlAction::ExecuteImmediate { .. })
+            && other.is_some_and(|t| odbc::dynamic_call(t).is_some());
         self.code_told = by_answer && answer.as_ref().is_ok_and(|a| a.tells_code);
         if let Ok(a) = &answer {
             // "Processing stops at the row that caused the error" (Pro*COBOL Programmer's Guide 10.2, 7-6, 8-8): the rows before it.
@@ -4720,7 +4745,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 let text = short(&s.text);
                 return wrong(format!("the answer in line {} of the description of the input has rows and an error, which only SELECT INTO and FETCH of Pro*COBOL into host tables have, the rows before the error (Programmer's Guide 10.2, 7-6, 8-8): {text}", a.line));
             }
-            if !a.sets.is_empty() && !matches!(s.action, SqlAction::Call) && !dynamic_block && closes_call.is_none() {
+            if !a.sets.is_empty() && !matches!(s.action, SqlAction::Call) && !dynamic_block && !calls_dynamically && closes_call.is_none() {
                 let text = short(&s.text);
                 return wrong(format!("the answer in line {} of the description of the input has `sets`, which is only for CALL: {text}", a.line));
             }
@@ -5064,6 +5089,13 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     return only(&a.ending);
                 }
                 returned(s, a, description)
+            }
+            SqlAction::ExecutePrepared { .. } | SqlAction::ExecuteImmediate { .. } if calls_dynamically => {
+                let a = answer?;
+                if !a.sets.is_empty() && !self.set_by_call(s, a)? {
+                    return self.null_without_indicator(s);
+                }
+                only(&a.ending)
             }
             // A PL/SQL block of dynamic SQL Method 2 takes its host variables all in USING, and
             // assigns the output ones there too (Pro*COBOL Programmer's Guide 10.2, 9-22).
@@ -9235,13 +9267,19 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         Ok(None)
     }
 
-    /// Refuses a statement whose descriptor has REF of a host variable whose storage is gone, before it does anything: the address
-    /// leads nowhere, and no page says what comes of it (docs/evidence/sql.md, procobol-ref-data-address).
-    fn ansi_storage(&self, area: &AnsiArea<M::Place>, statement: &str, name: &str) -> Done<()> {
-        let is_there = |h: &Host<M::Place>| match &h.value {
+    /// Whether the storage of a host variable which stays ([`Self::lasting_host`]) is still there.
+    fn host_is_there(&self, h: &Host<M::Place>) -> bool {
+        let value = match &h.value {
             HostValue::Item(p) => self.m.is_there(p),
             HostValue::Varying { length, text } => self.m.is_there(length) && self.m.is_there(text),
         };
+        value && h.indicator.as_ref().is_none_or(|p| self.m.is_there(p))
+    }
+
+    /// Refuses a statement whose descriptor has REF of a host variable whose storage is gone, before it does anything: the address
+    /// leads nowhere, and no page says what comes of it (docs/evidence/sql.md, procobol-ref-data-address).
+    fn ansi_storage(&self, area: &AnsiArea<M::Place>, statement: &str, name: &str) -> Done<()> {
+        let is_there = |h: &Host<M::Place>| self.host_is_there(h);
         for (i, entry) in area.items.iter().enumerate() {
             let data = match &entry.data {
                 Some(AnsiData::Ref(h)) => Some(h),

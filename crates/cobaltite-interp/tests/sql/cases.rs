@@ -16410,7 +16410,6 @@ fn not_done_through_odbc_yet_hrdbrhsqlo0b() {
         ("SQL{DECLARE C9 CURSOR FOR (SELECT 1)} SQL{OPEN C9}.", "a cursor of other than a query"),
         ("SQL{SYNCPOINT}.", "this statement"),
         ("SQL{PREPARE S1 FROM 'COMMIT'}.", "PREPARE of a statement which begins with COMMIT"),
-        ("SQL{EXECUTE IMMEDIATE 'CALL P()'}.", "EXECUTE IMMEDIATE of a statement which begins with CALL"),
         ("SQL{EXECUTE IMMEDIATE 'SET OPTION DATE EUR'}.", "EXECUTE IMMEDIATE of a statement which begins with SET"),
         ("SQL{EXECUTE IMMEDIATE '/* nothing */'}.", "EXECUTE IMMEDIATE of a text without a statement"),
         ("SQL{EXECUTE IMMEDIATE 'DELETE FROM T WHERE CURRENT OF C1'}.", "WHERE CURRENT OF"),
@@ -20536,6 +20535,253 @@ fn calls_of_postgresql_through_odbc_iaq1742951816041() {
         let failed = result.unwrap_err();
         assert!(out.is_empty() && failed.contains(why) && failed.ends_with(PROCEDURE_ROLLED_BACK) == why.starts_with("the row"), "{statements}: {out}{failed}");
     }
+}
+
+/// As `odbc_with_data`, but `more` is behind the data of the tests, and with `<<` and `>>` for the braces of a call of a stored procedure in dynamic SQL, which `source` would
+/// take for END-EXEC.
+fn odbc_with_braces(directive: &str, more: &str, toml: &str, procedure: &str) -> (String, Result<i32, String>) {
+    let source = format!("$SET {directive}\n{}", source(procedure).replace(SQLCA, OPEN_ESQL_SQLCA)).replace("PROCEDURE DIVISION.", &format!("{more} PROCEDURE DIVISION.")).replace("<<", "{").replace(">>", "}");
+    MICRO_FOCUS.with(|m| m.set(true));
+    let out = outcome(toml, &source);
+    MICRO_FOCUS.with(|m| m.set(false));
+    (out.0, out.1)
+}
+
+/// The stored procedures and functions of the tests of calls in dynamic SQL, in the transaction of the test.
+const DYNAMIC_CALLS: &str = "SQL{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'}
+    SQL{CREATE TEMPORARY TABLE CBL_ODBC_Y (K NUMERIC)}
+    SQL{CREATE PROCEDURE CBL_ODBC_Y1(IN A NUMERIC, INOUT B NUMERIC, OUT T TEXT) LANGUAGE SQL AS 'SELECT A + B, ''T'' || A'}
+    SQL{CREATE PROCEDURE CBL_ODBC_Y2(OUT A NUMERIC) LANGUAGE SQL AS 'SELECT CAST(NULL AS NUMERIC)'}
+    SQL{CREATE PROCEDURE CBL_ODBC_Y3(OUT A NUMERIC) LANGUAGE SQL AS 'SELECT 5.0'}
+    SQL{CREATE PROCEDURE CBL_ODBC_Y4() LANGUAGE SQL AS 'INSERT INTO CBL_ODBC_Y VALUES (1)'}
+    SQL{CREATE FUNCTION CBL_ODBC_YF(A NUMERIC) RETURNS NUMERIC LANGUAGE SQL AS 'SELECT A * 2'}
+    SQL{CREATE FUNCTION CBL_ODBC_YS(A NUMERIC) RETURNS TABLE (K NUMERIC, V TEXT) LANGUAGE SQL AS 'SELECT X, ''V'' || X FROM (VALUES (1.0), (2.0), (3.0)) AS Y(X) WHERE X >= A ORDER BY X'}";
+
+/// A call of a stored procedure in dynamic SQL through ODBC (CALL Statements, cdz1742952471651 of Visual COBOL 12.0; dbdyna.htm of
+/// Server Express 5.1): PREPARE takes it in braces, and EXECUTE puts the host variables of USING in place of its parameter markers.
+/// IN, INPUT, OUT, OUTPUT and INOUT after a marker are "the same as their use after host variable parameters in static SQL": what
+/// only comes back is not read, so that it may hold anything, and NULL comes by the indicator. The result of a function is the first
+/// marker. Each EXECUTE sends the values of now, and another PREPARE of the name another call. The procedure is looked for at
+/// EXECUTE: one which is not there is the error of the driver then, not at PREPARE. EXECUTE IMMEDIATE runs a call without markers
+/// (ezh1742952515167). Rows ODY-001 to ODY-009.
+#[test]
+fn calls_in_dynamic_sql_through_odbc_cdz1742952471651() {
+    let Some(c) = odbc_connection("calls_in_dynamic_sql_through_odbc_cdz1742952471651") else { return };
+    let toml = format!("[database]\nkind = \"postgresql\"\nconnect = \"{c}\"");
+    let procedure = format!(
+        "{DYNAMIC_CALLS} MOVE '<<call CBL_ODBC_Y1(?, ? inout, ? out)>>' TO Q. SQL{{PREPARE S1 FROM :Q}} DISPLAY SQLCODE.
+        MOVE 4 TO N. MOVE 3 TO I. SQL{{EXECUTE S1 USING :N, :I, :NAME}} DISPLAY SQLCODE ' ' N ' ' I ' ' NAME.
+        MOVE 5 TO N. SQL{{EXECUTE S1 USING :N, :I, :NAME}} DISPLAY SQLCODE ' ' N ' ' I ' ' NAME.
+        MOVE '  <<  CALL CBL_ODBC_Y1( 6 , ?  INOUT , ? OUTPUT )  >>' TO Q. SQL{{PREPARE S1 FROM :Q}}
+        SQL{{EXECUTE S1 USING :I, :NAME}} DISPLAY SQLCODE ' ' I ' ' NAME.
+        MOVE '<<call CBL_ODBC_Y1(? IN, ? INOUT, ? OUT)>>' TO Q. SQL{{PREPARE S1 FROM :Q}}
+        MOVE 1 TO N. MOVE -1 TO IA IB. SQL{{EXECUTE S1 USING :N, :I:IA, :NAME:IB}} DISPLAY SQLCODE ' ' IA ' ' IB ' ' NAME.
+        MOVE '<<? = call CBL_ODBC_YF(? INPUT)>>' TO Q. SQL{{PREPARE S2 FROM :Q}}
+        MOVE 7 TO I. SQL{{EXECUTE S2 USING :N, :I}} DISPLAY SQLCODE ' ' N.
+        MOVE '<<call CBL_ODBC_Y3(? OUT)>>' TO Q. SQL{{PREPARE S3 FROM :Q}}
+        MOVE SPACES TO GX. SQL{{EXECUTE S3 USING :GP}} DISPLAY SQLCODE ' ' GP.
+        MOVE '<<call CBL_ODBC_Y2(? OUT)>>' TO Q. SQL{{PREPARE S3 FROM :Q}}
+        MOVE 0 TO I. SQL{{EXECUTE S3 USING :N:I}} DISPLAY SQLCODE ' ' I.
+        SQL{{EXECUTE IMMEDIATE '<<call CBL_ODBC_Y4()>>'}} DISPLAY SQLCODE. SQL{{SELECT COUNT(*) INTO :N FROM CBL_ODBC_Y}} DISPLAY N.
+        MOVE '<<call CBL_ODBC_NONE(?)>>' TO Q. SQL{{PREPARE S4 FROM :Q}} DISPLAY SQLCODE. SQL{{EXECUTE S4 USING :N}} DISPLAY SQLCODE ' ' SQLSTATE.
+        SQL{{ROLLBACK}} SQL{{CONNECT RESET}}."
+    );
+    let expected = "+0000000000\n+0000000000 +0004 +0007 T4   \n+0000000000 +0005 +0012 T5   \n+0000000000 +0018 T6   \n+0000000000 -0001 +0000 T1   \n\
+        +0000000000 +0014\n+0000000000 +005\n+0000000000 -0001\n+0000000000\n+0001\n+0000000000\n-0000010000 42883\n";
+    assert_eq!(odbc_with_braces("SQL", "01 GX. 05 GP PIC S9(3) COMP-3. 01 IA PIC S9(4) COMP. 01 IB PIC S9(4) COMP.", &toml, &procedure), (expected.into(), Ok(0)));
+    // A text longer than its host variable is cut with a warning as that of a static CALL is (iaf1742952518103).
+    let cut = format!("{DYNAMIC_CALLS} MOVE '<<call CBL_ODBC_Y1(? IN, ? INOUT, ? OUT)>>' TO Q. SQL{{PREPARE S1 FROM :Q}} MOVE 1234 TO N. MOVE 1 TO I. SQL{{EXECUTE S1 USING :N, :I, :X3}} DISPLAY SQLCODE ' ' SQLWARN1 ' ' I ' ' X3. SQL{{ROLLBACK}} SQL{{CONNECT RESET}}.");
+    assert_eq!(odbc_with_braces("SQL", "01 X3 PIC X(3).", &toml, &cut), ("+0000000001 W +1235 T12\n".into(), Ok(0)));
+    // NULL without an indicator, after the procedure ran.
+    let null = format!("{DYNAMIC_CALLS} MOVE '<<call CBL_ODBC_Y2(? OUT)>>' TO Q. SQL{{PREPARE S1 FROM :Q}} SQL{{EXECUTE S1 USING :N}} DISPLAY 'AFTER'.");
+    let (out, result) = odbc_with_braces("SQL", "", &toml, &null);
+    let failed = result.unwrap_err();
+    assert!(out.is_empty() && failed.contains("NULL for :N, which has no indicator") && failed.ends_with(PROCEDURE_ROLLED_BACK), "{out}{failed}");
+}
+
+/// The host variables of USING of a prepared call at SQLDATA of an SQLDA (EXECUTE USING DESCRIPTOR, xhp1742952515067 of Visual COBOL
+/// 12.0), and host tables: the call is executed for each row of them, as many as "a FOR clause on the EXECUTE" says (CALL
+/// Statements, cdz1742952471651), with OUT into the elements. Rows ODY-010 to ODY-012.
+#[test]
+fn calls_in_dynamic_sql_with_tables_through_odbc_cdz1742952471651() {
+    let Some(c) = odbc_connection("calls_in_dynamic_sql_with_tables_through_odbc_cdz1742952471651") else { return };
+    let toml = format!("[database]\nkind = \"postgresql\"\nconnect = \"{c}\"");
+    let tables = "MOVE 1 TO NUMS(1) MOVE 2 TO NUMS(2) MOVE 3 TO NUMS(3).
+        MOVE '<<? = call CBL_ODBC_YF(?)>>' TO Q. SQL{PREPARE S1 FROM :Q}";
+    let procedure = format!(
+        "{DYNAMIC_CALLS} {tables} MOVE 0 TO NUM-INDS(1) NUM-INDS(2) NUM-INDS(3).
+        SQL{{EXECUTE S1 USING :NUM-INDS, :NUMS}} DISPLAY SQLCODE ' ' NUM-INDS(1) NUM-INDS(2) NUM-INDS(3).
+        MOVE 5 TO NUMS(1) MOVE 6 TO NUMS(2) MOVE 7 TO NUMS(3) MOVE 2 TO N.
+        SQL{{FOR :N EXECUTE S1 USING :NUM-INDS, :NUMS}} DISPLAY SQLCODE ' ' NUM-INDS(1) NUM-INDS(2) NUM-INDS(3).
+        SQL{{ROLLBACK}} SQL{{CONNECT RESET}}."
+    );
+    assert_eq!(odbc_with_braces("SQL", "", &toml, &procedure), ("+0000000000 +0002+0004+0006\n+0000000000 +0010+0012+0006\n".into(), Ok(0)));
+    // FOR of 0 processes no row: the point USQ103, as of any other statement.
+    let none = format!("{DYNAMIC_CALLS} {tables} MOVE 0 TO N. SQL{{FOR :N EXECUTE S1 USING :NUM-INDS, :NUMS}} DISPLAY 'AFTER'.");
+    let (out, result) = odbc_with_braces("SQL", "", &toml, &none);
+    assert!(out.is_empty() && result.as_ref().is_err_and(|e| e.contains(&unspecified_text("USQ103", None))), "{out}{result:?}");
+    let descriptor = format!(
+        "{DYNAMIC_CALLS} MOVE '<<? = call CBL_ODBC_YF(?)>>' TO Q. SQL{{PREPARE S1 FROM :Q}} MOVE 2 TO SQLN SQLD.
+        MOVE 500 TO SQLTYPE(1) SQLTYPE(2). MOVE 2 TO SQLLEN(1) SQLLEN(2). SET SQLDATA(1) TO ADDRESS OF R5. SET SQLDATA(2) TO ADDRESS OF D5.
+        MOVE 0 TO R5. MOVE 21 TO D5. SQL{{EXECUTE S1 USING DESCRIPTOR :SQLDA}} DISPLAY SQLCODE ' ' R5. SQL{{ROLLBACK}} SQL{{CONNECT RESET}}."
+    );
+    assert_eq!(odbc_with_braces("SQL", "01 R5 PIC S9(4) COMP-5. 01 D5 PIC S9(4) COMP-5.", &toml, &descriptor), ("+0000000000 +00042\n".into(), Ok(0)));
+}
+
+/// The cursor of a prepared call of a stored procedure through ODBC, in the form of the example of the vendor: DECLARE C1 SCROLL
+/// CURSOR FOR S2 FOR READ ONLY, OPEN USING, FETCH to 100 (esh1742952471732 of Visual COBOL 12.0). CLOSE gives what comes back into
+/// the host variables of OPEN USING (OPEN, HRDBRHESQL0L of 11.0), those which OPEN had: another address of the item since and another
+/// PREPARE of the name change nothing. The next OPEN of the cursor can be for a query, which scrolls again. Rows ODY-020 to ODY-026.
+#[test]
+fn cursors_of_calls_in_dynamic_sql_through_odbc_esh1742952471732_hrdbrhesql0l() {
+    let Some(c) = odbc_connection("cursors_of_calls_in_dynamic_sql_through_odbc_esh1742952471732_hrdbrhesql0l") else { return };
+    let toml = format!("[database]\nkind = \"postgresql\"\nconnect = \"{c}\"");
+    let example = format!(
+        "{DYNAMIC_CALLS} SQL{{DECLARE C1 SCROLL CURSOR FOR S2 FOR READ ONLY}} MOVE '<<call CBL_ODBC_YS(?)>>' TO Q. SQL{{PREPARE S2 FROM :Q}} DISPLAY SQLCODE.
+        MOVE 2 TO I. SQL{{OPEN C1 USING :I}} DISPLAY SQLCODE.
+        PERFORM UNTIL SQLCODE NOT = 0 SQL{{FETCH C1 INTO :N, :NAME}} IF SQLCODE = 0 DISPLAY N ' ' NAME END-IF END-PERFORM.
+        DISPLAY SQLCODE. SQL{{CLOSE C1}} DISPLAY SQLCODE. SQL{{ROLLBACK}} SQL{{CONNECT RESET}}."
+    );
+    let expected = "+0000000000\n+0000000000\n+0002 V2.0 \n+0003 V3.0 \n+0000000100\n+0000000000\n";
+    assert_eq!(odbc_with_braces("SQL", "", &toml, &example), (expected.into(), Ok(0)));
+    let gives_back = format!(
+        "{DYNAMIC_CALLS} SQL{{DECLARE C1 CURSOR FOR S1}} MOVE '<<call CBL_ODBC_Y1(1, ? INOUT, ? OUT)>>' TO Q. SQL{{PREPARE S1 FROM :Q}}
+        MOVE 5 TO NUMS(1) NUMS(2). SET ADDRESS OF L TO ADDRESS OF NUMS(1). SQL{{OPEN C1 USING :L, :NAME}} DISPLAY SQLCODE ' ' NUMS(1).
+        SET ADDRESS OF L TO ADDRESS OF NUMS(2). MOVE 'SELECT K FROM CBL_ODBC_Y' TO Q. SQL{{PREPARE S1 FROM :Q}}
+        SQL{{CLOSE C1}} DISPLAY SQLCODE ' ' NUMS(1) ' ' NUMS(2) ' ' NAME.
+        SQL{{INSERT INTO CBL_ODBC_Y VALUES (8)}} MOVE 'Q' TO NAME. SQL{{OPEN C1}} SQL{{FETCH C1 INTO :I}} DISPLAY SQLCODE ' ' I. SQL{{CLOSE C1}} DISPLAY SQLCODE ' ' NAME.
+        SQL{{ROLLBACK}} SQL{{CONNECT RESET}}."
+    );
+    let expected = "+0000000000 +0005\n+0000000000 +0006 +0005 T1   \n+0000000000 +0008\n+0000000000 Q    \n";
+    assert_eq!(odbc_with_braces("SQL", "LINKAGE SECTION. 01 L PIC S9(4) COMP.", &toml, &gives_back), (expected.into(), Ok(0)));
+    let opened = |declare: &str, after: &str| {
+        let procedure = format!("{DYNAMIC_CALLS} SQL{{DECLARE C1 {declare}}} MOVE '<<call CBL_ODBC_YS(?)>>' TO Q. SQL{{PREPARE S1 FROM :Q}} MOVE 1 TO I. DISPLAY 'BEFORE'. SQL{{OPEN C1 USING :I}} {after} DISPLAY 'AFTER'.");
+        let (out, result) = odbc_with_braces("SQL(TARGETDB=DB2)", "", &toml, &procedure);
+        assert_eq!(out, "BEFORE\n", "{declare} {after}");
+        result.expect_err(declare)
+    };
+    // "Forward only read only result sets" (yiw1742952217328 of Visual COBOL 12.0).
+    let failed = opened("SCROLL CURSOR FOR S1 FOR READ ONLY", "SQL{FETCH PRIOR C1 INTO :N, :NAME}");
+    assert!(failed.contains("not supported: FETCH other than FETCH NEXT of the cursor C1 of a stored procedure"), "{failed}");
+    for declare in ["SCROLL CURSOR FOR S1", "KEYSET CURSOR FOR S1 FOR READ ONLY", "CURSOR FOR S1 FOR UPDATE", "FORWARD LOCK CURSOR FOR S1", "INSENSITIVE CURSOR FOR S1"] {
+        let failed = opened(declare, "");
+        assert!(failed.contains("not supported with a database through ODBC yet: a cursor of a prepared call of a stored procedure which is declared FOR UPDATE, with a scroll option"), "{declare}: {failed}");
+    }
+    // COMMIT closes the cursor, so CLOSE has nothing to give, as with a static call.
+    let failed = opened("CURSOR FOR S1", "SQL{COMMIT} SQL{CLOSE C1}");
+    assert!(failed.contains("not supported: CLOSE of the cursor C1, which is not open"), "{failed}");
+}
+
+/// CLOSE of the cursor of a prepared call gives its values to the addresses of OPEN USING: where the storage is gone, that of the
+/// LOCAL-STORAGE of a call which ended, it is refused before the driver closes anything; one in WORKING-STORAGE gets them, in a
+/// later call too (OPEN, HRDBRHESQL0L of Visual COBOL 11.0). Row ODY-027.
+#[test]
+fn storage_of_a_call_in_dynamic_sql_which_is_gone_through_odbc_hrdbrhesql0l() {
+    let Some(c) = odbc_connection("storage_of_a_call_in_dynamic_sql_which_is_gone_through_odbc_hrdbrhesql0l") else { return };
+    let toml = format!("[database]\nkind = \"postgresql\"\nconnect = \"{c}\"");
+    let run = |host: &str| {
+        let sub = source(&format!(
+            "IF W = 1 SQL{{DECLARE C1 CURSOR FOR S1}} MOVE '<<call CBL_ODBC_Y3(? OUT)>>' TO Q SQL{{PREPARE S1 FROM :Q}} SQL{{OPEN C1 USING :{host}}} DISPLAY SQLCODE
+            ELSE SQL{{CLOSE C1}} DISPLAY SQLCODE ' ' {host} END-IF. GOBACK."
+        ))
+        .replace("PROGRAM-ID. P.", "PROGRAM-ID. S.")
+        .replace("PROCEDURE DIVISION.", "LOCAL-STORAGE SECTION. 01 LB PIC S9(4) COMP VALUE 1. LINKAGE SECTION. 01 W PIC 9. PROCEDURE DIVISION USING W.");
+        let main = source(&format!("{DYNAMIC_CALLS} MOVE 1 TO VAR-N. CALL 'S' USING VAR-N. MOVE 2 TO VAR-N. CALL 'S' USING VAR-N. SQL{{ROLLBACK}} SQL{{CONNECT RESET}}."));
+        let ready = |s: &str| format!("$SET SQL\n{}", s.replace(SQLCA, OPEN_ESQL_SQLCA)).replace("<<", "{").replace(">>", "}");
+        MICRO_FOCUS.with(|m| m.set(true));
+        let (out, result, _) = ran(&[model_with(&ready(&main), None), model_with(&ready(&sub), None)], true, Some(&description(&toml)));
+        MICRO_FOCUS.with(|m| m.set(false));
+        (out, result)
+    };
+    assert_eq!(run("N"), ("+0000000000\n+0000000000 +0005\n".into(), Ok(0)));
+    let (out, result) = run("LB");
+    let failed = result.unwrap_err();
+    assert!(out == "+0000000000\n" && failed.contains("not supported: CLOSE of the cursor C1, as its OPEN kept the address of :LB for what the stored procedure gives back, whose storage is gone"), "{out}{failed}");
+}
+
+/// A result set of a call in dynamic SQL: EXECUTE IMMEDIATE discards it, with SQLCODE +1 "if any rows are returned" and 0 for one of
+/// no row (ezh1742952515167 of Visual COBOL 12.0), and SQLSTATE after the +1 is not known, so that with TESTSQLSTATE it is refused;
+/// EXECUTE of one is the point USQ112, as a static CALL without a cursor is (yiw1742952217328). Rows ODY-013 to ODY-015.
+#[test]
+fn result_sets_of_calls_in_dynamic_sql_through_odbc_ezh1742952515167_usq112() {
+    let Some(c) = odbc_connection("result_sets_of_calls_in_dynamic_sql_through_odbc_ezh1742952515167_usq112") else { return };
+    let toml = format!("[database]\nkind = \"postgresql\"\nconnect = \"{c}\"");
+    let immediate = format!(
+        "{DYNAMIC_CALLS} SQL{{EXECUTE IMMEDIATE '<<call CBL_ODBC_YS(2)>>'}} DISPLAY SQLCODE. SQL{{EXECUTE IMMEDIATE '<<call CBL_ODBC_YS(9)>>'}} DISPLAY SQLCODE.
+        SQL{{ROLLBACK}} SQL{{CONNECT RESET}}."
+    );
+    assert_eq!(odbc_with_braces("SQL", "", &toml, &immediate), ("+0000000001\n+0000000000\n".into(), Ok(0)));
+    let tested = format!("{DYNAMIC_CALLS} SQL{{EXECUTE IMMEDIATE '<<call CBL_ODBC_YS(2)>>'}} DISPLAY 'AFTER'.");
+    let (out, result) = odbc_with_braces("SQL(TESTSQLSTATE)", "", &toml, &tested);
+    let failed = result.unwrap_err();
+    assert!(out.is_empty() && failed.contains("not supported: SQLSTATE after a dynamic statement which returns a result set") && failed.ends_with(PROCEDURE_ROLLED_BACK), "{out}{failed}");
+    for level in [None, Some("USQ112=unguaranteed")] {
+        let execute = || odbc_with_braces("SQL", "", &toml, &format!("{DYNAMIC_CALLS} MOVE '<<call CBL_ODBC_YS(?)>>' TO Q. SQL{{PREPARE S1 FROM :Q}} MOVE 2 TO I. SQL{{EXECUTE S1 USING :I}} DISPLAY 'AFTER'."));
+        let (out, result) = match level {
+            Some(l) => with_unspecified(l, execute),
+            None => execute(),
+        };
+        let failed = result.unwrap_err();
+        assert!(out.is_empty() && failed.contains(&unspecified_text("USQ112", level)) && failed.ends_with(PROCEDURE_ROLLED_BACK), "{out}{failed}");
+    }
+}
+
+/// What a call in dynamic SQL cannot have, refused before the driver is asked, at every level of USQ064, as its text does not go to
+/// the driver as it is: a CALL without the braces ("The whole call statement must be enclosed in braces", cdz1742952471651 of
+/// Visual COBOL 12.0), a host variable in the text (jmt1742952515913), a marker in EXECUTE IMMEDIATE (ezh1742952515167), and other
+/// than one host variable for each marker (xhp1742952515067). CURSOR after a marker is of Oracle. Not yet: a comment, DESCRIBE, and
+/// what a static CALL does not have either. At another connection it is the point USQ065. Rows ODY-030 to ODY-040.
+#[test]
+fn refused_calls_in_dynamic_sql_through_odbc_cdz1742952471651() {
+    let Some(c) = odbc_connection("refused_calls_in_dynamic_sql_through_odbc_cdz1742952471651") else { return };
+    let toml = format!("[database]\nkind = \"postgresql\"\nconnect = \"{c}\"");
+    let yet = "not supported with a database through ODBC yet: ";
+    let prepare = |text: &str, after: &str| format!("MOVE '{text}' TO Q. DISPLAY 'BEFORE'. SQL{{PREPARE S1 FROM :Q}} {after}");
+    let immediate = |text: &str| format!("MOVE '{text}' TO Q. DISPLAY 'BEFORE'. SQL{{EXECUTE IMMEDIATE :Q}}");
+    let braces = "of a CALL which is not in braces, as in dynamic SQL \"the whole call statement must be enclosed in braces\" (cdz1742952471651";
+    for (statements, why) in [
+        (prepare("CALL CBL_ODBC_Y3(? OUT)", ""), format!("not supported: PREPARE {braces}")),
+        (prepare("? = CALL CBL_ODBC_YF(?)", ""), format!("not supported: PREPARE {braces}")),
+        (prepare("<<CALL CBL_ODBC_Y4()>> X", ""), format!("not supported: PREPARE {braces}")),
+        (immediate("call CBL_ODBC_Y4()"), format!("not supported: EXECUTE IMMEDIATE {braces}")),
+        (prepare("<<CALL CBL_ODBC_Y3(:N OUT)>>", ""), "not supported: PREPARE of a call of a stored procedure with a host variable, as the text of PREPARE \"cannot contain host variables\"".into()),
+        (immediate("<<CALL CBL_ODBC_Y3(? OUT)>>"), "not supported: EXECUTE IMMEDIATE of a call of a stored procedure with a parameter marker, as EXECUTE IMMEDIATE \"cannot contain".into()),
+        (prepare("<<CALL CBL_ODBC_Y4() /* no */>>", ""), format!("{yet}PREPARE of a call of a stored procedure with a comment in its text")),
+        (prepare("<<CALL CBL_ODBC_Y3(? CURSOR)>>", ""), format!("{yet}a parameter with CURSOR, a result set of Oracle as a parameter")),
+        (prepare("<<CALL CBL_ODBC_Y1(?, , ?)>>", ""), format!("{yet}a parameter which is left out")),
+        (prepare("<<EXECSP CBL_ODBC_Y3 ? OUT>>", ""), format!("{yet}PREPARE of a statement which begins with {{")),
+        (prepare("<<CALL CBL_ODBC_Y3(? OUT)>>", "SQL{EXECUTE S1}"), "not supported: EXECUTE with 0 host variables in USING for a call of a stored procedure with 1 parameter markers".into()),
+        (prepare("<<CALL CBL_ODBC_Y3(? OUT)>>", "SQL{EXECUTE S1 USING :N, :I}"), "not supported: EXECUTE with 2 host variables in USING".into()),
+        (prepare("<<CALL CBL_ODBC_YS(?)>>", "SQL{DECLARE C1 CURSOR FOR S1} SQL{OPEN C1}"), "not supported: OPEN with 0 host variables in USING for a call of a stored procedure with 1 parameter markers".into()),
+        (prepare("<<CALL CBL_ODBC_YS(?)>>", "SQL{DESCRIBE S1 INTO :SQLDA}"), format!("{yet}DESCRIBE of a call of a stored procedure")),
+        ("MOVE '<<CALL CBL_ODBC_YS(?)>>' TO Q. DISPLAY 'BEFORE'. SQL{PREPARE S1 INTO :SQLDA FROM :Q}".into(), format!("{yet}PREPARE INTO of a call of a stored procedure")),
+        (prepare("<<CALL CBL_ODBC_Y4()>>", "SQL{CONNECT USING :CS AS C2} SQL{EXECUTE S1}"), unspecified_text("USQ065", None)),
+        (prepare("<<CALL CBL_ODBC_Y4()>>", "SQL{ROLLBACK} SQL{CONNECT RESET} SQL{CONNECT USING :CS} SQL{EXECUTE S1}"), unspecified_text("USQ131", None)),
+    ] {
+        for level in [None, Some("USQ064=unguaranteed")] {
+            let cs = format!("01 CS PIC X(200) VALUE '{c};Uid=cobaltite;Pwd=cobaltite'.");
+            let run = || odbc_with_braces("SQL", &cs, &toml, &format!("{DYNAMIC_CALLS} {statements} DISPLAY 'AFTER'."));
+            let (out, result) = match level {
+                Some(l) => with_unspecified(l, run),
+                None => run(),
+            };
+            let failed = result.expect_err(&statements);
+            assert!(out == "BEFORE\n" && failed.contains(&why), "{statements}: {out}{failed}");
+        }
+    }
+}
+
+/// The example of the guide for a stored procedure in dynamic SQL runs as it is written there.
+#[test]
+fn guide_of_calls_in_dynamic_sql_through_odbc_cdz1742952471651() {
+    let Some(c) = odbc_connection("guide_of_calls_in_dynamic_sql_through_odbc_cdz1742952471651") else { return };
+    let toml = format!("[database]\nkind = \"postgresql\"\nconnect = \"{c}\"");
+    let page = include_str!("../../../../docs/using/input/openesql.md").replace('\r', "");
+    let example = page.split("```").find(|b| b.starts_with("cobol\n") && b.contains("{call GETPRICE(?, ? out)}")).expect("the example").strip_prefix("cobol\n").unwrap();
+    let made = "SQL{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'} SQL{CREATE PROCEDURE GETPRICE(IN I NUMERIC, OUT P NUMERIC) LANGUAGE SQL AS 'SELECT I * 1.5'} MOVE 4 TO ITEM-NO.";
+    let example = example.replace('{', "<<").replace('}', ">>");
+    let procedure = format!("{made}\n{example}\nSQL{{ROLLBACK}} SQL{{CONNECT RESET}}.");
+    assert_eq!(odbc_with_braces("SQL", "01 ITEM-NO PIC S9(4) COMP. 01 PRICE-OF PIC S9(5)V99 COMP-3. 01 STMT PIC X(80).", &toml, &procedure), ("PRICE +00006.00\n".into(), Ok(0)));
 }
 
 /// OUT for an INOUT parameter, the example of the page (CALL, iaq1742951816041 of Visual COBOL 12.0: GETDEPT), and INOUT for an OUT
