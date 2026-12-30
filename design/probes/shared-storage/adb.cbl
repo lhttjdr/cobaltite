@@ -1,0 +1,25 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. ADB.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 W PIC X(8) VALUE "ABCDEFGH".
+       01 PT USAGE POINTER.
+       LINKAGE SECTION.
+       01 L PIC X(8).
+       PROCEDURE DIVISION.
+           CALL "GIVE" USING W PT
+           SET ADDRESS OF L TO PT
+           MOVE L(1:6) TO W(3:6)
+           DISPLAY "[" W "]"
+           GOBACK.
+       END PROGRAM ADB.
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. GIVE.
+       DATA DIVISION.
+       LINKAGE SECTION.
+       01 P PIC X(8).
+       01 PT USAGE POINTER.
+       PROCEDURE DIVISION USING P PT.
+           SET PT TO ADDRESS OF P
+           GOBACK.
+       END PROGRAM GIVE.

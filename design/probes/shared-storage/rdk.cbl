@@ -1,0 +1,32 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. RDK.
+       ENVIRONMENT DIVISION.
+       INPUT-OUTPUT SECTION.
+       FILE-CONTROL.
+           SELECT F1 ASSIGN TO F1.
+       DATA DIVISION.
+       FILE SECTION.
+       FD F1 GLOBAL.
+       01 R1 PIC X(8).
+       WORKING-STORAGE SECTION.
+       01 OTHER-1 PIC X(8) VALUE "ABCDEFGH".
+       PROCEDURE DIVISION.
+           OPEN OUTPUT F1
+           MOVE "abcdefgh" TO R1
+           WRITE R1
+           CLOSE F1
+           OPEN INPUT F1
+           CALL "RDS" USING OTHER-1
+           CLOSE F1
+           GOBACK.
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. RDS.
+       DATA DIVISION.
+       LINKAGE SECTION.
+       01 P PIC X(8).
+       PROCEDURE DIVISION USING P.
+           READ F1 INTO P END-READ
+           DISPLAY "[" P "]"
+           GOBACK.
+       END PROGRAM RDS.
+       END PROGRAM RDK.

@@ -1,0 +1,10 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. GZ1.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 W PIC X(8) VALUE "12345678".
+       01 N REDEFINES W PIC 9(4).
+       PROCEDURE DIVISION.
+           MOVE N TO W
+           DISPLAY "[" W "]"
+           GOBACK.

@@ -1,0 +1,23 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. CIC.
+       ENVIRONMENT DIVISION.
+       INPUT-OUTPUT SECTION.
+       FILE-CONTROL.
+           SELECT F1 ASSIGN TO F1.
+       DATA DIVISION.
+       FILE SECTION.
+       FD F1.
+       01 R1.
+          05 PT USAGE POINTER.
+       01 R2 PIC X(8).
+       WORKING-STORAGE SECTION.
+       01 W1 PIC X(8).
+       LINKAGE SECTION.
+       01 E.
+          05 E1 PIC X(8).
+       PROCEDURE DIVISION.
+           EXEC CICS ADDRESS EIB(PT) END-EXEC
+           SET ADDRESS OF E TO PT
+           MOVE R2 TO W1
+           DISPLAY "ran"
+           GOBACK.

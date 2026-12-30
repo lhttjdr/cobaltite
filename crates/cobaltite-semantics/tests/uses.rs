@@ -522,6 +522,27 @@ fn arguments_in_parentheses_hrlhlhclanu045f009_guid_6b8bb4bf() {
     }
 }
 
+/// [IBM, MF] What a program gives away is known for both, as a parameter can then be that storage; only for Micro Focus it leads to words in
+/// remarks and to edges of the graph (HRLHLHDPF60RU031; Enterprise COBOL 6.4 Language Reference, PDF p. 327).
+#[test]
+fn storage_given_away_hrlhlhdpf60ru031() {
+    let of = |statement: &str, dialect: Dialect| {
+        let m = analyzed("01 G.\n 05 A PIC 9.\n01 R REDEFINES G PIC X(4).\n01 B PIC 9.", &format!("{statement} STOP RUN."), Options::of(dialect));
+        let p = &m.programs[0];
+        let names = cobaltite_semantics::given::reachable(&m)[0].iter().map(|&i| p.items[i].name.clone().unwrap()).collect::<Vec<_>>();
+        (names, p.gives_away.is_empty())
+    };
+    for statement in ["CALL 'X' USING A.", "CALL 'X' USING R.", "CALL 'X' USING BY CONTENT B BY REFERENCE A."] {
+        assert_eq!(of(statement, Dialect::Ibm), (vec!["G".to_string()], true), "{statement}");
+        assert_eq!(of(statement, Dialect::MicroFocus), (vec!["G".to_string()], false), "{statement}");
+        assert_eq!(of(statement, Dialect::GnuCobol), (Vec::new(), true), "{statement}");
+    }
+    for statement in ["CALL 'X' USING BY CONTENT A.", "CALL 'X' USING BY VALUE A.", "CALL 'X'.", "MOVE 1 TO A."] {
+        assert_eq!(of(statement, Dialect::Ibm).0, Vec::<String>::new(), "{statement}");
+        assert_eq!(of(statement, Dialect::MicroFocus).0, Vec::<String>::new(), "{statement}");
+    }
+}
+
 /// A program of Micro Focus which calls another one with an item R after RETURNING, and what is before it in the source, its
 /// SPECIAL-NAMES, its header and its statements.
 fn returning(before: &str, names: &str, header: &str, statements: &str, rules: Dialect) -> Model {

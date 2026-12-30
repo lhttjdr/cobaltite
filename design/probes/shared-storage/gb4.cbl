@@ -1,0 +1,16 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. GB4.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 SS PIC X(8) VALUE "12131441".
+       01 SR REDEFINES SS.
+          05 C1 PIC 9.
+          05 FILLER PIC X(6).
+          05 C8 PIC 9.
+       01 DD PIC 9 VALUE 0.
+       01 CC PIC 9 VALUE 0.
+       PROCEDURE DIVISION.
+           INSPECT SS TALLYING C1 FOR ALL "2"
+              DD FOR ALL "2" AFTER "2"
+           DISPLAY SS DD
+           GOBACK.

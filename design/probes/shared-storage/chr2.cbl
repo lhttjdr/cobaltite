@@ -1,0 +1,16 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. chr2.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 SS PIC X(4) VALUE "1223".
+       01 SR REDEFINES SS.
+          05 C1 PIC 9.
+          05 FILLER PIC X(2).
+          05 C4 PIC 9.
+       01 DD PIC 9 VALUE 0.
+       01 EE PIC 9 VALUE 0.
+       PROCEDURE DIVISION.
+           INSPECT SS TALLYING C1 FOR CHARACTERS BEFORE "2"
+              DD FOR ALL "2" EE FOR CHARACTERS
+           DISPLAY SS DD EE
+           GOBACK.
