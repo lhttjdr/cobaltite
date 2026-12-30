@@ -11,8 +11,8 @@ worktree: ../koopa-rs-t1158-forbidden-2
 branch: t1158-forbidden-2
 depends: [T1063]
 claims: []
-actual_min: 59
-commits: [4d176f269, fc99346ed, 020893367, 7f4309453]
+actual_min: 85
+commits: [4d176f269, fc99346ed, 020893367, 7f4309453, 2a53b8134]
 progress: 26  # slices 1 to 4 of 17 by the hours of the study, 5.5 of 21; these four are ready for review
 batch: 302
 ---
@@ -31,8 +31,12 @@ Slices 2 to 5 of studies/T1063.md. Decided: 5 = refuse a table DEPENDING ON in a
 ## Time
 - 2026-12-30 12:26 → 12:44 task-investigator (study of T1158 and T0048 together, 18 min)
 - 2026-12-30 12:49 → 13:30 runtime-engineer (slices 1 to 4, code, 41 min)
+- 2026-12-30 13:48 → 14:14 runtime-engineer (review 1: C1 to C5, U1, 26 min)
 
 ## Result
+Hand-over 2, 2026-12-30 14:14: 2a53b8134 answers review 1.
+- C1, C2: `in_place_of_value` decides by bytes and kind (design: "What to do with the VALUE of a redefinition"); rows DAT-860 to 867. C3: `unfit_external` tells REDEFINES first and all that the entry lacks; all groups with VALUE are named; DAT-868, 869, 872, 873. C4: DAT-870, 871, sentence and "not yet" for instance data. C5: the probes hold rows up to DAT-813. U1: guide (3 languages), design table, DAT-874, guide test with INITIALIZE; also that a MOVE counts at each CALL (DAT-875).
+- Precheck of ddd45c3cf against 7f4309453: all ok but text, one space in docs/zh. That space is the only difference of 2a53b8134; there text is ok, and docs, guide and rows_and_programs ran again.
 Hand-over 2026-12-30 13:30: slices 1 to 4 in t1158-forbidden-2, one commit each: 4d176f269 (VALUE in a redefinition), fc99346ed (VALUE in a group with VALUE), 020893367 (VALUE in an EXTERNAL record or file), 7f4309453 (EXTERNAL out of its place).
 - precheck of 7f4309453 against f7b22ebce: ok; data_cases 32/32, semantics lib and forbidden 61/61, interp gnucobol 80/80 and micro_focus 241/241 (5 ignored); each earlier slice: semantics forbidden green (14, 15, 16). The CLI tests of slices 1 to 3 ran only on the tree with all four.
 - results_of_run: of 48423 programs only the 8 meant changed. Not in it: programs with EXEC SQL, CICS and DL/I.

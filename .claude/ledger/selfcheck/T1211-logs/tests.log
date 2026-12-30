@@ -2,3 +2,44 @@ pool-run: took i-028999688ff54d86c (4 other runs there)
 pool-run: 3 builds are running (b301-it t1215-returning t1215-mut ); waiting
 pool-run: building now
    Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 8.07s
+  Executable tests/coverage.rs (/home/ubuntu/t/debug/build/cobaltite-cli/00d487fcd01c46d6/out/coverage-00d487fcd01c46d6)
+    Finished `test` profile [optimized] target(s) in 0.11s
+     Running tests/coverage.rs (/home/ubuntu/t/debug/build/cobaltite-cli/00d487fcd01c46d6/out/coverage-00d487fcd01c46d6)
+
+running 16 tests
+test tcpserver_which_cannot_listen ... ok
+test conditions_and_mcdc ... ok
+test evaluate_also ... ok
+    Finished `dev` profile [optimized] target(s) in 0.11s
+test counts_of_runs_are_added ... ok
+test dump_and_reset_while_running ... ok
+test the_example_of_search_all_runs ... ok
+test agent_sessions_merge_and_reports ... ok
+test compiled_program_counts_into_the_same_file ... ok
+test search_all_is_refused_as_without_coverage ... ok
+test counts_are_added_by_their_statements ... ok
+test java_classes_carry_the_cobol_lines ... ok
+test ids_are_those_of_the_graph ... ok
+test search_all_is_counted ... ok
+test jacoco_report_tells_nothing_false_of_loops_in_copybooks ... ok
+test jacoco_report_maps_to_the_cobol ... ok
+test jacoco_report_maps_phrases_to_their_statements ... ok
+
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.55s
+
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+    Finished `test` profile [optimized] target(s) in 12.45s
+  Executable unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-native/4ce655ce6b818d89/out/cobaltite_native-4ce655ce6b818d89)
+    Finished `test` profile [optimized] target(s) in 0.09s
+     Running unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-native/4ce655ce6b818d89/out/cobaltite_native-4ce655ce6b818d89)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+commit   ok        1 s
+text     ok        0 s
+check    ok       36 s
+clippy   ok       27 s
+rules    ok       10 s

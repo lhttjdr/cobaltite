@@ -142,11 +142,14 @@
 173 SM     RIGHT abc{Down}Z                           want A1=abc;B=Z;W=USC053 | now A1=abc;A80=;A81=;A101=;B=Z
 174 SMx    WRONG {Down}Z                              want A81=Zxxxx | now A1=xxxxx;A80=x;A81=xxxxx;A101=;B=Z
 175 SMx    WRONG {End}{End}Z                          want A81=xxxxx;A101=Z;W=USC053 | now A1=xxxxx;A80=x;A81=xxxxx;A101=;B=
-176 SMx    WRONG {End}{Down}Z                         want A80=Z;A101=;B= | now A1=xxxxx;A80=x;A81=xxxxx;A101=;B=Z
+176 SMx    WRONG {End}{Down}Z                         want A80=Z;A101=;B=;W=USC053 | now A1=xxxxx;A80=x;A81=xxxxx;A101=;B=Z
 177 SMx    RIGHT {Down}Z{Undo}                        want A81=xxxxx | now A1=xxxxx;A80=x;A81=xxxxx;A101=;B=
 178 S      RIGHT ab {Left}{Right}c                    want A=ab c;B=;W=USC053 | now A=ab c;B=
 179 S      RIGHT ab {Backspace}{Left}{Right}c         want A=abc;B=;W=USC053 | now A=abc;B=
 180 Su     RIGHT {Right}{Right}{Right}{Right}{Right}-to want A=Tokyo-to;W=USC053 | now A=Tokyo-to
 187 T      WRONG abc{Tab}{Left}{Left}Z{Undo}Y         want A=abc Y;B=;W=USC054 | now A=Y;B=
 188 S      RIGHT ab{Right}{Left}c                     want A=abc;B=;W=USC053 | now A=abc;B=
-68 right 83 wrong 0 points
+189 SM1    RIGHT abc{Down}Z                           want A1=abcZ | now A1=abcZ;A81=
+196 Sc1    WRONG {Tab}Z                               want A=Z;C=0102 | now A=   Z;C=0105
+197 Sc2    WRONG {Right}Z                             want A=;B=Z;C=0202 | now A=    Z;B=;C=0105
+69 right 85 wrong 0 points

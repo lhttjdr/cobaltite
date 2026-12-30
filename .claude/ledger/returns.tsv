@@ -770,3 +770,6 @@ batch	task	first review	cause of each return
 302	T0048	pass	design round 2
 303	T1145	pass	design round 2
 303	T0702	pass	design round 2, with a condition
+302	T0377	return	code: "the only page" without the release notes of the version before
+302	T1197	pass	design round 3
+302	T1158	pass	unit round 2

@@ -20,3 +20,8 @@ P12 `CALL "NOSUCH" USING E(K) ON EXCEPTION` after CBL_ALLOC_MEM goes to ON EXCEP
 P13 The other sources of unknown bytes have a row: a copied SQLCA without `row-count` (run, compiled), `rest = "unknown"`. A look leaves `random` and `zero_power` as they were.
 P14 Slice 2: `if_there` of T1127 for each place alone; two places, the first missing, the second not known: stops for the second. A function in a subscript stays a defect (SHS-127), told.
 P15 Slice 3: only Micro Focus; `CALL "NOPE" RETURNING LN ON EXCEPTION` with LN without address still goes to ON EXCEPTION; IBM still runs the program called; nothing of the program called is seen before the stop, also with GIVING, LE(I1), a part.
+
+Added by design-reviewer, 2026-12-30 (could have been named before):
+
+P16 GnuCOBOL finds the operands of INSPECT TALLYING, STRING and UNSTRING in turn: a counter, receiver or TALLYING item which an earlier one moves is passed over before the statement and then used without a look. `INSPECT W TALLYING K FOR ALL "b" TN(K) FOR ALL "a"`, K = 0, two b, TN(2) not known: has to stop in run and Java.
+P17 `SET ADDRESS OF NM E(TN(1) + 1) TO PT`, Micro Focus, NM without an address, TN in NM, PT at new memory: the first receiver moves TN(1), but its register is no item, so `can_share` says no. Has to stop for TN in run, compiled and Java; also where NM had an address before.
