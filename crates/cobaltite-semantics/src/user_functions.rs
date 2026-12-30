@@ -15,7 +15,7 @@ use cobaltite_core::trees::Tree;
 use cobaltite_rules::unspecified::registry;
 
 use crate::storage::Usage;
-use crate::syntax::{all_below, first_below, has_own_text, has_text, is_unit, name_of, says, text_of};
+use crate::syntax::{all_below, first_below, has_own_text, has_text, is_unit, name_of, own_name, says, text_of};
 use crate::{ids, Category, Certainty, DataItem, Definition, ItemId, Model, Options, Outcome, Program, ProgramId, Section, Target};
 
 /// One reference to a function of the user, in the order in which the source has them.
@@ -839,7 +839,7 @@ impl Unit<'_> {
                     self.not_yet(n, name, &format!("has {words}"), "EXIT FUNCTION and GOBACK end a function, and its value is that of the returning item");
                 }
                 "setStatement" => {
-                    let target = first_below(n, "dataName").and_then(|d| self.outcomes.get(&Rc::as_ptr(&d)).map(|&r| p.references[r].outcome.clone()));
+                    let target = own_name(n).and_then(|d| self.outcomes.get(&Rc::as_ptr(&d)).map(|&r| p.references[r].outcome.clone()));
                     let is_taken = matches!(target, Some(Outcome::Resolved(Target { definition: Definition::Index(_) | Definition::Condition(_), .. })) | Some(Outcome::Undefined | Outcome::Ambiguous(_)));
                     let has_address = first_below(n, "addressOf").is_some() || first_below(n, "dataAddressIdentifier").is_some();
                     if !is_taken && !has_address {

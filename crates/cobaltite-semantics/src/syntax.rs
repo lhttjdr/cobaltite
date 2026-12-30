@@ -404,6 +404,22 @@ pub(crate) fn all_below(node: &Rc<Tree>, name: &str) -> Vec<Rc<Tree>> {
     out
 }
 
+/// The name of an operand itself, without what qualifies it: N of `N OF G` and of `G::N`, where the qualifiers come first, and of
+/// `G(1)::N` ([`high_low_names`]), the last one of `SELF::G::N` ([`member_names`]). Of several names in the node that of the first one.
+pub fn own_name(node: &Rc<Tree>) -> Option<Rc<Tree>> {
+    match node.name() {
+        Some("dataName") => return Some(node.clone()),
+        Some("qualifier") => return None,
+        Some("managedExpression") => {
+            if let Some((name, _)) = high_low_names(node).or_else(|| member_names(node)).and_then(|mut names| names.pop()) {
+                return Some(name);
+            }
+        }
+        _ => {}
+    }
+    node.children().iter().find_map(own_name)
+}
+
 pub(crate) fn first_below(node: &Rc<Tree>, name: &str) -> Option<Rc<Tree>> {
     node.children().iter().find_map(|c| if c.is_node_named(name) { Some(c.clone()) } else { first_below(c, name) })
 }

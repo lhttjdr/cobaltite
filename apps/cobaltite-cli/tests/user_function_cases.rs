@@ -576,6 +576,11 @@ fn statements_of_a_function() {
     ] {
         all.push(case("MUF-310", source, Runs(shows)));
     }
+    // The condition of a group, by OF and by `::` (format 5 of HRLHLHCLANU045F001 of 9.0).
+    let inner = "01 G.\n   05 W PIC 9(4) VALUE 0.\n      88 IS-SET VALUE 9.\n";
+    for name in ["IS-SET OF G", "G::IS-SET", "G::W::IS-SET"] {
+        all.push(case("MUF-322", number(inner, &format!("    SET {name} TO TRUE.\n    MOVE W TO R.\n")), Runs("0009")));
+    }
     all_hold("statements", all);
 }
 

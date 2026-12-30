@@ -111,3 +111,35 @@ fn other_dialects_have_no_such_rule() {
         assert_eq!(told(dialect, &program("", TWO, "DISPLAY 'RAN'")).0, Vec::new(), "{dialect:?}");
     }
 }
+
+/// TLK-043 to 045: the item is the one which the name means, not a group which qualifies it: OF and IN, one and two levels, `::`
+/// (format 5 of HRLHLHCLANU045F001 of 9.0), a name which another record has too. With ODOSLIDE the program runs as well.
+#[test]
+fn a_qualified_item_before_its_table_hrlhlhpdf40f_hrlhlhclanu045f001() {
+    let data = "01 OTHER.\n    05 T0 PIC X OCCURS 1 TO 3 DEPENDING ON M.\n    05 N PIC 9.\n01 M PIC 9 VALUE 1.\n01 G.\n    05 H.\n        10 N PIC 9 VALUE 2.\n    05 T PIC X OCCURS 1 TO 3 DEPENDING ON @.";
+    for name in ["N OF G", "N IN G", "N OF H", "N OF H OF G", "N IN H IN G", "G::N", "G::H::N"] {
+        for set in ["", "ODOSLIDE"] {
+            let source = program(set, &data.replace('@', name), "MOVE 'A' TO T(2)\nDISPLAY T(2) N OF G");
+            assert_eq!(told(Dialect::MicroFocus, &source), (Vec::new(), "A2\n".into()), "{name} {set}");
+        }
+    }
+    // GnuCOBOL takes no item behind a variable table, as OTHER has.
+    let data = data.replace("    05 T0 PIC X OCCURS 1 TO 3 DEPENDING ON M.\n", "");
+    for dialect in [Dialect::Ibm, Dialect::GnuCobol] {
+        assert_eq!(told(dialect, &program("", &data.replace('@', "N OF G"), "DISPLAY N OF G")), (Vec::new(), "2\n".into()), "{dialect:?}");
+    }
+}
+
+/// TLK-046, 047: a qualified item at a wrong place is told by its own name, also with the name of the file as the last qualifier.
+#[test]
+fn a_qualified_item_at_a_wrong_place_hrlhlhpdf40f() {
+    for name in ["C OF G", "C IN G", "G::C"] {
+        let data = TWO.replace("DEPENDING ON C", &format!("DEPENDING ON {name}"));
+        assert_eq!(told(Dialect::MicroFocus, &program("", &data, USES)), (warned(&[FOLLOWS]), "A3B\n".into()), "{name}");
+        let behind = format!("01 G.\n    05 T1 PIC X OCCURS 1 TO 3 DEPENDING ON {name}.\n    05 C PIC 9 VALUE 3.");
+        assert_eq!(told(Dialect::MicroFocus, &program("", &behind, "DISPLAY 'RAN'")).0, warned(&[WITHIN]), "{name}");
+    }
+    let file = "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n    SELECT F ASSIGN 'count-items-2.dat'.\n\
+                DATA DIVISION.\nFILE SECTION.\nFD F.\n01 G.\n    05 T1 PIC X OCCURS 1 TO 3 DEPENDING ON C OF G OF F.\n    05 C PIC 9.\nPROCEDURE DIVISION.\n    STOP RUN.\n";
+    assert_eq!(told(Dialect::MicroFocus, file).0, warned(&[WITHIN]));
+}

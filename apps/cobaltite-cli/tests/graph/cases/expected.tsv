@@ -1835,3 +1835,9 @@ ok	DFL901	reach M1.3:P1<S1.2
 ok	DFL901	reach S1.1:P2<M1.1
 ok	DFL902	reach M1.3:P1<S1.2
 ok	DFL902	reach S1.1:P2<M1.1
+ok	DFL955	uses 3=r:X ir:N w:Y
+ok	DFL955	reach 2:G<
+ok	DFL955	reach 3:G<
+ok	DFL955	reach 3:N<2
+ok	DFL956	uses 2=r:TE r:T1 r:IX iu:IX
+ok	DFL956	reach 4:IX<1,2

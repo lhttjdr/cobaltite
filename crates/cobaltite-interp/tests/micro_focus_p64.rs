@@ -284,3 +284,25 @@ fn return_code_by_reference_hrcdrhcdir5s() {
         assert_eq!(shown("MF", UNIX, &(main.clone() + &sub)), "AS TOLD\n", "{picture}");
     }
 }
+
+/// MDR-584: MOVE of RETURN-CODE without a platform to an item which a group qualifies: that item gets it, with a warning if it is of
+/// characters, and the program runs; only a group itself is refused (HRCDRHCDIR5S).
+#[test]
+fn return_code_to_a_qualified_item_hrcdrhcdir5s() {
+    let data = "01 G.\n    05 N PIC 9(4).\n    05 H OCCURS 2.\n        10 K PIC 9(4).";
+    for name in ["N OF G", "N IN G", "G::N", "K OF H OF G(1)", "K OF G(1)", "G::H(1)::K"] {
+        let source = program("", data, &format!("MOVE 7 TO RETURN-CODE\nMOVE RETURN-CODE TO {name}\nDISPLAY {name}\nMOVE 0 TO RETURN-CODE"));
+        assert_eq!(shown("MF", None, &source), "0007\n", "{name}");
+    }
+    for name in ["H OF G(1)", "G::H(1)"] {
+        let out = shown("MF", None, &program("", data, &format!("DISPLAY 'BEFORE'\nMOVE RETURN-CODE TO {name}")));
+        assert!(out.starts_with("refused: ") && out.contains("not supported: moving RETURN-CODE to the group H, which gets its 4 or 8 bytes"), "{name}: {out}");
+    }
+    // An item of the object by SELF (GUID-C5989ABA): the group is found there too, and its item is none.
+    let class = |to: &str| {
+        format!("CLASS-ID. BANK INHERITS FROM BASE.\nOBJECT SECTION.\nCLASS-CONTROL.\n    BASE IS CLASS \"base\"\n    BANK IS CLASS \"bank\".\nOBJECT-STORAGE SECTION.\n01 G.\n    05 N PIC 9(4).\n\
+                 METHOD-ID. \"go\".\nPROCEDURE DIVISION.\n    MOVE RETURN-CODE TO {to}\n    EXIT METHOD.\nEND METHOD \"go\".\nEND CLASS BANK.\n")
+    };
+    let told = |to: &str| lowered("MF", None, &class(to)).err().unwrap_or_default().contains("moving RETURN-CODE to the group G, ");
+    assert_eq!((told("SELF::G"), told("SELF::N"), told("SELF::G::N"), told("N OF G")), (true, false, false, false));
+}

@@ -34,7 +34,7 @@ fn counters(model: &Model) -> Vec<Counter> {
         for r in model.programs.iter().flat_map(|q| &q.references) {
             let Outcome::Resolved(t) = r.outcome else { continue };
             let Definition::Item(counter) = t.definition else { continue };
-            if r.node.ancestor("dependingOn").is_none() || r.node.ancestor("occursClause").is_none() {
+            if r.node.ancestor("dependingOn").is_none() || r.node.ancestor("occursClause").is_none() || r.node.ancestor("qualifier").is_some() {
                 continue;
             }
             let entry = std::iter::successors(r.node.parent(), |n| n.parent()).find_map(|n| tables.get(&Rc::as_ptr(&n)));

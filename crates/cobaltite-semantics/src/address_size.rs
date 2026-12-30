@@ -10,7 +10,7 @@ use cobaltite_rules::UsageSize;
 
 use crate::picture::Category;
 use crate::storage::{SqlPseudo, Usage};
-use crate::syntax::{first_below, text_of};
+use crate::syntax::{first_below, own_name, text_of};
 use crate::{ids, Certainty, Definition, ItemId, Model, Outcome, Program, ProgramId, Target};
 
 impl Program {
@@ -150,8 +150,9 @@ fn digits_seen(model: &Model, id: ProgramId, code: &Rc<Tree>) -> Vec<(Certainty,
 
 /// The same for a MOVE of RETURN-CODE to `to`.
 fn moved(model: &Model, id: ProgramId, to: &Rc<Tree>, why: &str) -> Option<(Certainty, String)> {
-    let is_in = |node: &Rc<Tree>| std::iter::successors(Some(node.clone()), |n| n.parent()).any(|n| Rc::ptr_eq(&n, to));
-    let r = model.programs[id].references.iter().find(|r| is_in(&r.node))?;
+    // The groups which qualify it have references of their own.
+    let name = own_name(to)?;
+    let r = model.programs[id].references.iter().find(|r| Rc::ptr_eq(&r.node, &name))?;
     let Outcome::Resolved(Target { program, definition: Definition::Item(item) }) = r.outcome else { return None };
     let item = &model.programs[program].items[item];
     let is_part = first_below(to, "referenceModifier").is_some();
