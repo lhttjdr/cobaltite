@@ -1468,3 +1468,16 @@ Which texts are a number, and which error the others give, no page tells in full
 - **Measured** with the client and server of Oracle Database Free 23.26.4 (design/probes/procobol-sqlca/oci-10.txt, oci-17.txt, oci-18.txt; the last two are the same at databases of AL32UTF8 and JA16SJIS): ORA-03400 and ORA-00932, with other texts than those manuals have. ORA-00932 comes when the query is executed, whatever its rows are; for a cursor, whose columns the `FETCH` defines after `OPEN`, by each `FETCH` and not by `OPEN`, also for a NULL and without a row, and the cursor stays at its row. After ORA-03400 the row of the next `FETCH` depends on how many rows were fetched ahead (`USQ117`).
 - **Not settled by the measurement**: a text beyond the range of a NUMBER into COMP-2 (1E127 gives 1E126, -1E126 gives 0) and a BINARY_FLOAT or BINARY_DOUBLE (-2.7 gives the double next to the nearest one). No rule was found, so they are refused.
 - **Searched**: `reference/oracle/` (Error Messages, Pro\*COBOL, Pro\*C, Precompilers, OCI 7.3, 19 and 26, the sample programs), and the web in English, Japanese and Chinese for ORA-01722, 01454, 03400 and 00932 with fetch, define, OCIStmtFetch, Pro\*C, Pro\*COBOL, ODPI-C, python-oracledb, node-oracledb and DBD::Oracle: no page names the error of a fetch before 23.
+
+## The order of the bytes behind an SQLDA of Db2 and OpenESQL
+<a id="sqlda-order-of-bytes"></a>
+
+**Question**: on a little-endian machine, is an integer, a length at level 49 or an indicator which an SQLDA points to COMP or COMP-5?
+
+- **OpenESQL, integers and indicators: COMP-5; a COMP item is told by adding 8192 to SQLTYPE, a COMP indicator by adding 4096.** "The OPEN or EXECUTE Statements", cck1742952470485 (Visual COBOL 12.0) and BKDBDBDATAS021 (Visual COBOL 11.0, Japanese). The page of FETCH, zbg1742952470400, does not name the flags; it lets the program overwrite SQLTYPE. BKDBDBDATAS021 has them since Visual COBOL 3.0 (web search, English); older books (`dbdata_1.htm` of Server Express 5.1) name only the fields to fill.
+- **OpenESQL, the length of 448 and 456: not told** (`USQ143`). xmk1742952487196 allows COMP and COMP-5 for host variables; fnw1742952544182, the SQLDA, has only the values.
+- **Db2: COMP-5 for all three.** Table 33 of the Db2 7 Application Development Guide (db2a0180.htm) has `PIC S9(4) COMP-5` for 500, `S9(9) COMP-5` for 496, `S9(18) COMP-5` for 492 and a length `PIC S9(4) COMP-5` for 448 and 456, and says that these are the values of SQLTYPE in the SQLDA; db2a0179.htm has indicators as `PIC S9(4) COMP-5`.
+  - dbedb2.htm of Net Express 3.0: the embedded SQL support "requires the format of integers to be USAGE COMP-5"; for host variables with COMP, COMP-4 and BINARY the DB2 ECM "generates additional code to convert the format". An SQLDA has no such code.
+  - Db2 for z/OS (SC27-8859-02, Table 242) runs on a big-endian machine, where both are one.
+  - ibm.com/docs, with the table of 11.5, answers 403 to scripts, and was left at that. The Db2 11.5 SQL Reference (PDF) has the SQLDA without COBOL.
+- **HiRDB: not told** (`USQ142`): its UAP Development Guide is not held.
