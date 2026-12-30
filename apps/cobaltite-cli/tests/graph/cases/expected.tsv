@@ -1943,3 +1943,51 @@ ok	DFL940	reach 3:M<1
 ok	DFL940	reach 3:N<
 ok	DFL940	uses 4=w:I l:T ir:M
 ok	DFL940	reach 4:N<
+ok	DFL941	uses 2=w:TAIL ir:N
+ok	DFL941	uses 4=r:TAIL ir:N
+ok	DFL941	reach 2:N<1
+ok	DFL941	reach 4:N<3
+ok	DFL941	reach 5:N<
+ok	DFL941	reach 6:N<
+ok	DFL941	reach 7:N<3
+ok	DFL942	uses 2=w:TAIL ir:N
+ok	DFL942	uses 4=r:TAIL ir:N
+ok	DFL942	reach 2:N<1
+ok	DFL942	reach 4:N<3
+ok	DFL942	reach 5:N<
+ok	DFL942	reach 6:N<
+ok	DFL942	reach 7:N<3
+ok	DFL943	reach 2:N<
+ok	DFL943	reach 4:N<
+ok	DFL943	reach 5:N<
+ok	DFL943	reach 7:N<3
+ok	DFL944	reach 2:N<1
+ok	DFL944	reach 3:N<1
+ok	DFL944	reach 4:N<1
+ok	DFL944	reach 5:N<1
+ok	DFL944	reach 6:N<1
+ok	DFL944	reach 8:N<1
+ok	DFL944	reach 9:N<1
+ok	DFL944	reach 10:N<1
+ok	DFL944	reach 11:N<1
+ok	DFL944	uses 3=r:X w:B ir:N
+ok	DFL944	uses 9=r:FE r:B2 ir:N
+ok	DFL945	reach 2:M<1
+ok	DFL945	reach 3:M<1
+ok	DFL945	reach 4:M<1
+ok	DFL945	reach 5:M<1
+ok	DFL945	reach 6:M<1
+ok	DFL945	uses 6=r:X w:K r:I ir:M
+ok	DFL946	uses 3=r:TAIL ir:N ir:M
+ok	DFL946	reach 3:N<2
+ok	DFL946	reach 3:M<1
+ok	DFL946	reach 4:M<1
+ok	DFL946	reach 4:N<
+ok	DFL946	reach 5:M<1
+ok	DFL946	reach 5:N<
+ok	DFL947	reach 2:N<1
+ok	DFL947	reach 3:N<1
+ok	DFL947	reach 4:N<
+ok	DFL947	reach 5:N<
+ok	DFL949	uses N1.1=r:TAIL ir:N
+ok	DFL949	reach N1.1:N<M1.1

@@ -740,6 +740,29 @@ fn storage_beside_an_argument_as_the_guide_tells_hrlhlhexam04() {
     std::fs::remove_dir_all(&work).unwrap();
 }
 
+/// DFL-948. `check` and `lint` say nothing about the count of a table for what is behind it or named with ALL (Enterprise COBOL 6.4 Language
+/// Reference SC27-8713-03, pp. 206 and 503; HRLHLHPDF40F): that read is implicit.
+#[test]
+fn counts_of_tables_in_check_and_lint_p206_hrlhlhpdf40f() {
+    let work = std::env::temp_dir().join(format!("cobaltite-counts-{}", std::process::id()));
+    std::fs::create_dir_all(&work).unwrap();
+    let file = work.join("t.cbl");
+    let data = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 N PIC 9.\n01 G.\n   05 E PIC 9 OCCURS 1 TO 5 DEPENDING ON N.\n   05 TAIL PIC X(3).\nPROCEDURE DIVISION.\n";
+    let never = ["TAIL is used, but never given a value", "E is used, but never given a value"];
+    for (dialect, directives) in [("IBM", ""), ("MF", "$SET ODOSLIDE\n"), ("MF", "")] {
+        for (statements, expected) in [("MOVE 4 TO N. MOVE '>>>' TO TAIL. DISPLAY TAIL.", &never[..0]), ("DISPLAY TAIL. IF FUNCTION SUM(E(ALL)) > 1 CONTINUE END-IF.", &never[..])] {
+            std::fs::write(&file, format!("{directives}{data}{statements} STOP RUN.\n")).unwrap();
+            for command in ["check", "lint"] {
+                let out = std::process::Command::new(env!("CARGO_BIN_EXE_cobaltite")).arg(command).args(["--dialect", dialect, "--format", "free"]).arg(&file).output().unwrap();
+                let text = format!("{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr));
+                let found: Vec<&str> = text.lines().filter(|l| ["[DAT001]", "[DAT002]", "[DAT003]"].iter().any(|c| l.contains(c))).collect();
+                assert!(found.len() == expected.len() && expected.iter().zip(&found).all(|(e, l)| l.contains(e)), "{command} {dialect} {directives}{statements}: {text}");
+            }
+        }
+    }
+    std::fs::remove_dir_all(&work).unwrap();
+}
+
 /// DFL-921 to 923. The remarks of `check` and `lint` about an item of ACCEPT: from the screen it shows the old contents (HRLHLHPDF801; uiadcf of
 /// Server Express 4.0 SP2), in format 1 and with MS and no UPDATE it does not (HRLHLHDMSO01U909).
 #[test]

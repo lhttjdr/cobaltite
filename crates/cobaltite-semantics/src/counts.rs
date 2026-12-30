@@ -80,6 +80,8 @@ pub fn counted_from_outside(model: &Model) -> HashMap<(ProgramId, ItemId), Vec<I
 /// - Of the table itself in SEARCH and SORT, which go through its occurrences (HRLHLHPDFC01, HRLHLHPDFC04).
 /// - With the subscript ALL, which stands for the occurrences of a table: "the range of values is determined by the object of the
 ///   OCCURS DEPENDING ON clause" (Enterprise COBOL 6.4 Language Reference SC27-8713-03, p. 503; HRLHLHPDF791). See [`all_of`].
+/// - Of a table which tells where the item is, whatever is done with it but for its length: "its location is affected by the value of
+///   the OCCURS DEPENDING ON object" (the same, p. 206; HRLHLHPDF40F for ODOSLIDE). See [`placing`].
 pub(crate) fn add_counts(model: &Model, found: &mut [Vec<Use>]) {
     // The items of DEPENDING ON by the program and the table, each with its name in the clause, and the tables which have one by the
     // program and each group around them, the table itself too.
@@ -103,7 +105,8 @@ pub(crate) fn add_counts(model: &Model, found: &mut [Vec<Use>]) {
     let mut seen: HashSet<(ProgramId, ItemId, ProgramId, Option<StepId>)> = HashSet::new();
     for (owner, uses) in found.iter().enumerate() {
         let p = &model.programs[owner];
-        for u in uses.iter().filter(|u| u.step.is_some() && !u.implicit) {
+        let is_placed = crate::layout::moves_what_follows(&p.settings.rules);
+        for u in uses.iter().filter(|u| u.step.is_some()) {
             let mut read = |table: ItemId| {
                 for (t, counter, node) in counts.get(&(owner, table)).into_iter().flatten() {
                     let is_inside = t.program == owner && is_in(p, *counter, u.item);
@@ -114,6 +117,13 @@ pub(crate) fn add_counts(model: &Model, found: &mut [Vec<Use>]) {
                     added.push((t.program, read));
                 }
             };
+            if is_placed && u.access != Access::Length {
+                placing(p, u.item, &|i| within.get(&(owner, i)).map_or(&[], |t| &t[..])).into_iter().for_each(&mut read);
+            }
+            // The rest is of the names in the statement.
+            if u.implicit {
+                continue;
+            }
             if u.access != Access::Any {
                 // Of the table itself only SEARCH and SORT go through the elements; others name one of them.
                 let is_taken = |&&table: &&ItemId| table != u.item || goes_through(&u.node);
@@ -125,6 +135,21 @@ pub(crate) fn add_counts(model: &Model, found: &mut [Vec<Use>]) {
     for (owner, u) in added {
         found[owner].push(u);
     }
+}
+
+/// The tables with DEPENDING ON which tell where an item is: those before it in its record, and those in the elements of a table around it, or
+/// of itself, which say how far these are from each other. `within`: the tables in an item, itself too.
+fn placing<'a>(p: &Program, item: ItemId, within: &impl Fn(ItemId) -> &'a [ItemId]) -> Vec<ItemId> {
+    let items = &p.items;
+    let mut out = Vec::new();
+    for at in std::iter::successors(Some(item), |&i| items[i].parent) {
+        if items[at].occurs.is_some() {
+            out.extend(within(at).iter().filter(|&&t| t != at));
+        }
+        let Some(parent) = items[at].parent else { break };
+        out.extend(items[parent].children.iter().take_while(|&&c| c != at).flat_map(|&c| within(c)));
+    }
+    out
 }
 
 /// The tables whose occurrences a name stands for, all of them: those at the place of a subscript ALL. In JSON GENERATE and JSON PARSE

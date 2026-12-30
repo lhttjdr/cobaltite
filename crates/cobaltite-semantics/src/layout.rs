@@ -839,9 +839,9 @@ impl Layouter<'_> {
         occurrences.saturating_sub(1) * between + length * occurrences.min(1)
     }
 
-    /// Whether items after this one may move. If the rules do not tell, they may.
+    /// Whether items after this one may move.
     fn moves_others(&self, id: ItemId) -> bool {
-        self.rules.storage.after_variable_table != Some(AfterTable::Stays) && self.has_variable_table(id)
+        moves_what_follows(self.rules) && self.has_variable_table(id)
     }
 
     fn has_variable_table(&self, id: ItemId) -> bool {
@@ -1003,6 +1003,11 @@ impl Layouter<'_> {
 /// The grammar ends such an entry with an `unknown` which has no text. Not one of level 77, which is no group, nor one
 /// whose usage, that of the group it is in, needs no PICTURE, such as INDEX: "If the USAGE clause is written at a group
 /// level, it applies to each elementary item in the group" (RM/COBOL Language Reference 12, p. 141; INDEX and POINTER, p. 145).
+/// Whether what follows a table with DEPENDING ON may move with its number of occurrences. If the rules do not tell, it may.
+pub(crate) fn moves_what_follows(rules: &Rules) -> bool {
+    rules.storage.after_variable_table != Some(AfterTable::Stays)
+}
+
 fn is_empty_group(item: &DataItem, rules: &Rules) -> bool {
     item.children.is_empty()
         && item.level != 77

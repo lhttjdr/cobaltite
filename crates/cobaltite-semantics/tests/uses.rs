@@ -925,6 +925,30 @@ fn remarks_of(data: &str, procedure: &str, options: Options) -> Vec<String> {
 
 const NOTHING: [&str; 0] = [];
 
+/// DFL-948. The count of a table is an implicit read of what is behind it, where that moves (Enterprise COBOL 6.4 Language Reference
+/// SC27-8713-03, p. 206; HRLHLHPDF40F for ODOSLIDE; after-variable-table of GC+IBM.toml, measured), so the remarks are as without it.
+#[test]
+fn counts_behind_a_table_and_of_all_p206_hrlhlhpdf40f() {
+    let data = "01 N PIC 9.\n01 G.\n   05 E PIC 9 OCCURS 1 TO 5 DEPENDING ON N.\n   05 TAIL PIC X(3).\n";
+    let moved = "MOVE 4 TO N. MOVE '>>>' TO TAIL. DISPLAY TAIL. STOP RUN.";
+    let of = |name: &str, directives: &str, procedure: &str| {
+        let source = format!("{directives}IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{data}PROCEDURE DIVISION.\n{procedure}\n");
+        let config = ParserConfig { format: SourceFormat::FREE, dialect: cobaltite_parser::Dialect::from_name(name.split('+').next().unwrap()), ..Default::default() };
+        let results = CobolParser::new(config).unwrap().parse_string(&source);
+        assert!(results.valid, "{:?}\n{source}", results.errors);
+        let rules = std::sync::Arc::new(Rules::load(&[name.to_string()], std::path::Path::new("")).unwrap());
+        let m = analyze(&results.tree.unwrap(), Options { rules, ..Default::default() });
+        let p = &m.programs[0];
+        let counts = p.uses.iter().filter(|u| u.implicit && u.step.is_some() && p.items[u.item].name.as_deref() == Some("N")).count();
+        (counts, p.issues.iter().map(|i| i.text.clone()).collect::<Vec<_>>())
+    };
+    for (name, directives, counts) in [("IBM", "", 2), ("MF", "$SET ODOSLIDE\n", 2), ("GC+IBM", "", 2), ("MF", "", 0)] {
+        assert_eq!(of(name, directives, moved), (counts, Vec::new()), "{name} {directives}");
+    }
+    let never = |item: &str| format!("{item} is used, but never given a value");
+    assert_eq!(of("IBM", "", "DISPLAY TAIL. IF FUNCTION SUM(E(ALL)) > 1 CONTINUE END-IF. STOP RUN."), (2, vec![never("TAIL"), never("E")]));
+}
+
 /// DFL-866 to 871. The item of INVOKE ... AS is the instance data of the method, which can set it and read it ("setValue", clintr0k of
 /// Server Express 4.0 SP2; 18.2.2 of opfwin, Server Express 2.0), also a group, an occurrence or a redefined item.
 #[test]

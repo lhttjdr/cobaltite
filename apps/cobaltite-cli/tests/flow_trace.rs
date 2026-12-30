@@ -261,19 +261,17 @@ fn a_read_without_a_check_is_found() {
     fs::remove_dir_all(&work).unwrap();
 }
 
-/// The line for the number of occurrences of a table does not cover a statement which names that item. The graph has that number
-/// for a statement which needs it only for the length of the table too.
+/// A lost read of the number of occurrences of a table is found, where a statement names that item and where it needs it only for the
+/// length of the table.
 #[test]
 fn a_lost_read_of_a_count_is_found() {
     let (work, file) = small("count", "count-named");
     assert!(flow::compare(&file).unwrap().0.is_empty());
     let all = fs::read_to_string(&file).unwrap();
     changed(&file, &all, |l| l["label"] != "USES" || !l["end"]["id"].as_str().unwrap().ends_with("/N"));
-    let findings = flow::compare(&file).unwrap().0;
-    assert!(findings.iter().any(|f| f.kind == "count" && f.example == "N at 14:12"), "{findings:?}");
     let wrong = wrong_in("count-named", &file);
-    assert_eq!(wrong.len(), 2, "{wrong:?}");
-    for (verb, place) in [("MOVE", "N at 12:12"), ("DISPLAY", "N at 13:12")] {
+    assert_eq!(wrong.len(), 3, "{wrong:?}");
+    for (verb, place) in [("MOVE", "N at 12:12"), ("DISPLAY", "N at 13:12"), ("MOVE", "N at 14:12")] {
         assert!(wrong.iter().any(|w| w.contains(&format!("read\t-\t{verb}\t")) && w.ends_with(place)), "{wrong:?}");
     }
     fs::remove_dir_all(&work).unwrap();
