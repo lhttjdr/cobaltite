@@ -25,3 +25,7 @@ Design in design/reads.md on t1187-graph. First count how many of the 271 places
 ## Log
 
 - 2026-12-30 19:19: design in 26f57af0b (t1268-places, on t1187-graph): reads.md, SORT and WAIT in dataflow.md; DFL-1012 to 1027, 1032 to 1034, 1050, RDS-012 to 026. Of the 271 places 76 are none of their own, 113 have an answer today in all or some of their statements, 82 none; for each statement 133 with an answer and 131 without; about 120 stay open.
+
+## Study
+
+studies/T1187.md, sections 3, 4 and 12; the list by statement: selfcheck/T1268-logs/count.txt.

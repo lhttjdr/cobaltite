@@ -571,3 +571,4 @@ Every line comes from a review return. Go through the common part and the part o
 - A check that says "a number, else characters" from a rule of one dialect: run `check` with the same item in every dialect, also those without run rules (ACU). (T1253, 2026-12-30)
 - An expected length in a row: which table of bytes does that rule file have? The same picture has 1 byte with one and 2 with another. (T1261, 2026-12-30)
 - 2026-12-30 T1269, evidence: a published result: does the same program give the other result when only the point in question changes? A buffer which stays blank in both proves nothing.
+- "The sender is read first": subscripts and reference modifiers of the second receiver are read after the first got its value (MOVE 2 TO N X(I)); and an operand of WRITE FROM which is not behind FROM. (T1187, 2026-12-30)

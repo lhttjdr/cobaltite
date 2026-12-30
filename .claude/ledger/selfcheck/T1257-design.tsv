@@ -1,0 +1,15 @@
+reader	P6 every in_use of areas.rs (grep "in_use.get"): 18 places, five have the filter; one function for all; the lists of the others are not empty as `used` has the whole chain of each named item	crates/cobaltite-java/src/areas.rs:301 crates/cobaltite-java/src/data.rs:585
+reader	who reads by_value and the constant (grep "by_value.contains", "initial_values"): the field alone; ir, interp, llvm, check, lint, graph have none	crates/cobaltite-java/src/data.rs:1271 crates/cobaltite-java/src/assigned.rs:122
+reader	is_negative_zero asks the rule of the running program (grep "zero_keeps_its_sign"): not set in a translation, so the design splits it	crates/cobaltite-runtime/src/number.rs:1153 crates/cobaltite-runtime/src/running.rs:42
+valid	P1 P2 P4 HIT-200 to 202: the number which is shown, ten forms, a table with other numbers, a later value: run is right, Java wrong on main	selfcheck/T1257-logs/today.log
+valid	P1 P2 the area does the rest: the same items with one more use are right in Java on main	selfcheck/T1257-logs/as-view-mf.tsv
+valid	P5 SHS-141 to 144 in MF, IBM and GC, by MOVE, IF, STRING, CALL; WRITE goes by the same MOVE of the group (study, gredef.write); cobc 3.2 shows the same	selfcheck/T1257-logs/today.log
+valid	P7 P11 SHS-145, HIT-203: programs which keep their Java: right on main, the condition does not touch them	selfcheck/T1257-logs/today.log
+valid	EXTERNAL, redefined, neither description named; INITIALIZE; no VALUE: right on main	selfcheck/T1257-logs/more.tsv
+refusal	none: a program with such a zero stops at UAR022, a point which is there; its remedy is in docs/using/numbers.md	none
+claim	P8 HIT-199 has the new place, design/hitachi-execution.md no longer names find_filled	design/hitachi-execution.md design/cases/hitachi.tsv
+claim	an unused redefinition which is not the first description: item is not first, the list is empty: skipped	crates/cobaltite-java/src/data.rs:760
+when	P3 where run.sign-of-zero is not dropped: MF kept, IBM, GC, RM, ISO dropped, a rule file kept-by-move (HIT-204, read: the key is not in the binary of 12:41); the first defect in every dialect	crates/cobaltite-rules/src/run.rs:1090
+told	P9 for the code: docs/using/other-results.md two rows in the table, docs/using/numbers.md "Zero with a minus sign" one sentence on Java, each en, zh, ja, with the program of HIT-200 and SHS-141 as tested examples; design/hitachi-execution.md:407 goes; HIT-199 loses "not yet"	grep "HIT-199" over docs and design: two places
+control	P10 the filter dropped: SHS-141 turns red; the skip of a hidden description dropped: SHS-145 is the row at the edge; the sign condition dropped: HIT-200; `any occurrence` read as `the first`: HIT-200 with 0012 first; the rule not asked: HIT-203 stays right, only the text of Java changes	to run once, one build
+question	two descriptions of one storage, tables, COMP, figurative VALUE, LOCAL-STORAGE, a second value later: SHS-143, 144, HIT-201, 202	design/cases/hitachi.tsv

@@ -1,0 +1,16 @@
+reader	P5 every place that gives RETURN-CODE back (grep "return_code" in interp, llvm, native, java, ir): leave, emit.rs, call_one; the copy is asked by one function of ir	crates/cobaltite-interp/src/lib.rs:1832 crates/cobaltite-llvm/src/emit.rs:4703 crates/cobaltite-java/src/calls.rs:2419
+reader	EXEC CICS LINK, XCTL: tried in five pairs: the RETURN-CODE of the caller stays; the code of a described program goes by its kind	crates/cobaltite-native/src/cics.rs:413
+reader	code_of_function compares numbers by their kinds; INVOKE: check_return_codes is asked there too	crates/cobaltite-java/src/objects.rs:733 crates/cobaltite-runtime/src/undefined.rs:98
+reader	P9 the marks: follows_statuses is for the library of Micro Focus alone, whose programs give a system area	crates/cobaltite-ir/src/library.rs:147
+valid	P1 P2 P6 CALLS-1740 to 1742: 7, -5, 70007, -70005, nobody names it, the status of the run	selfcheck/T1227-logs/today.log selfcheck/T1227-logs/compiled-today.log
+valid	P7 CALLS-1744: three levels, two CALLs, ON EXCEPTION. A contained program has the dialect of its file, and a recursive one that of itself: alike, copied as today	selfcheck/T1227-logs/today.log
+valid	P1 one size and system area: CALLS-1745 right on main and kept	selfcheck/T1227-logs/today.log
+valid	P10 CALLS-1747: relative and indexed files open in both; run reads them before the crash; the null error of Java is cured by T0702 in this tree	selfcheck/T1227-logs/today.log
+refusal	P8 CALLS-1749: "B has RETURNING, but is called without it": place check_returning, words there already; the remedy, RETURNING in the CALL, tried in run and compiled: 1749 e. Other CALL RETURNING between dialects untouched	selfcheck/T1227-logs/today.log
+refusal	P9 D3: a caller of Micro Focus stops in Java with the words of run: CALLS-1746; remedy: none, as the pair is not executed in any way	selfcheck/T1227-logs/today.log
+claim	P3 P13 compiled, IBM calls GC: two bytes of WORKING-STORAGE are overwritten: CALLS-1740 b shows the item in front	selfcheck/T1227-logs/compiled-today.log
+claim	the page, printed p. 24, read: "set to the value of the RETURN-CODE special register in the called program"	reference/ibm/enterprise-cobol-6.4-language-reference.pdf
+when	P4 not by dialects: by kind and size, so a rule file with byte-order = "big-endian" counts: CALLS-1748, wrong in run and compiled today	selfcheck/T1227-logs/byte-order-today.log
+told	P11 for the code: docs/using/calls.md a section with a tested example (project with two dialects), docs/using/other-results.md one row: run crashed, compiled gave 1792 and overwrote data: compile again; Java with more than 4 digits: translate again; GC calling a program with RETURNING; en, zh, ja	grep "another dialect" over docs/using
+control	P12 copy in place of the MOVE: CALLS-1740 a red in run and compiled, 1741 a in Java; kind compared without size or byte order: CALLS-1748; by_value condition dropped in check_return_codes: a pair of Micro Focus programs stays as it is; Integers dropped in check_returning: CALLS-1749 b	to run once, one build
+question	a rule by dialect: files of two dialects in both orders, a rule file with all keys, each kind of receiver: CALLS-1740, 1741, 1748	design/cases/calls.tsv

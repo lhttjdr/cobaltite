@@ -1,0 +1,15 @@
+reader	P5 who asks whether the area is written (grep writes_whole_area, record_bytes): Java one caller, run and compiled the shared function	crates/cobaltite-java/src/files.rs:1372 crates/cobaltite-runtime/src/connection.rs:1108
+reader	P9 writeWhole of T1217 (read in the same tree): has_rest has the cut already, the organization is Print, so the new condition does not reach it	crates/cobaltite-java/src/files.rs:1396
+reader	check, lint, graph, formatter: nothing (grep "smallest" in crates/cobaltite-graph, cobaltite-lint: none)	crates/cobaltite-java/src/files.rs:171
+valid	P1 P2 P3 P4 FILES-1300 to 1305: sequential, relative, indexed; WRITE, FROM, REWRITE; no clause, MODE F, RECORD CONTAINS; MF, IBM, ISO 1985: run right, Java wrong on main	selfcheck/T1258-logs/today.log
+valid	P5 P6 P10 the trial: the text of Java replaced by the whole record, compiled and run: every defect gives the bytes of run, 223 programs x 3 dialects and 21 more (COMP, COMP-3, signs, two records, nested, never set, EXTERNAL, EXTEND)	selfcheck/T1258-logs/patched-mf.tsv selfcheck/T1258-logs/patched-rest.tsv
+valid	P7 P13 MODE V, GC, line sequential, several lengths, ADVANCING keep their bytes: FILES-1312, FILES-1186 to 1190; the trial made line sequential wrong where it was changed too, so is_text is needed	selfcheck/T1258-logs/patched-rest.tsv
+valid	P8 RELEASE, RELEASE FROM, SORT GIVING: equal on main: FILES-1313	selfcheck/T1258-logs/today.log
+valid	P10 FDCLEAR: FILES-1309; HOSTFD with the file open: the same bytes in the trial; marks of READ: only for files with a record shorter than the area by its description, not these	selfcheck/T1258-logs/hostfd.tsv crates/cobaltite-ir/src/undefined.rs:84
+refusal	none new: MODE F with several lengths in IBM and an item behind the table stay refused	none
+claim	P11 the remedy tried: spaces with N = 8 first: FILES-1311, run and Java, MF and IBM	selfcheck/T1258-logs/today.log
+claim	the page: "When the file contains fixed-length records, the entire record area is written to the file"	reference/micro-focus/enterprise-developer-2.1-en/HRLHLHPDFC0E.html
+when	P2 all dialects whose record files are of fixed length; not GC (variable), not with RECORD VARYING DEPENDING ON (f.length)	crates/cobaltite-java/src/files.rs:173
+told	P11 for the code: docs/using/other-results.md one row (who, old, new, remedy of FILES-1311 with a tested example) and docs/using/files.md:341 has the sentence for WRITE with ADVANCING already; en, zh, ja; design/files.md "not yet in Java" goes	grep "record area" over docs/using
+control	P12 the cut dropped: FILES-1300 turns red; is_text dropped: FILES-1312 a; smallest = size dropped: FILES-1312 b; Release asked too: FILES-1313 decides	to run once, one build
+question	cases.md, files: two descriptions, EXTERNAL, EXTEND, SAME RECORD AREA, devices (Print: T1217): FILES-1306 to 1309	design/cases/files.tsv

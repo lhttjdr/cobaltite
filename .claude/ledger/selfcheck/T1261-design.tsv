@@ -12,5 +12,10 @@ when	P7: 2.3 and later as before: the grammar decides, nothing changes there	UBY
 told	P8: option-effects.md says that DIALECT"RM" sets four rules: five; semantic-rules.md gets the key; other-results.md the RM row, in en, zh, ja: "Docs which change with the code"	search given-bytes, empty-groups, "first four" in docs
 control	the condition group-bytes = binary-items dropped: UBY-001 red; made always false: UBY-009 red	UBY-001, UBY-009
 control	the key left out of the list of DIALECT"RM": UBY-008 red; left out of without-dialect: UBY-009 red	UBY-008, UBY-009
+valid	P9: UBY-010: MF with the key alone gives 8 (len-new with MF), 9 with the table of RM; each length names its table	selfcheck/T1261-logs/round1.log
+valid	P10: p10a, p10b refused today with UDT046, p10a-new, p10b-new (the layout of then, written with numbers at the items) run and show 1234: UBY-012, 013	selfcheck/T1261-logs/round1.log
+refusal	P11: the steps of the guide run: w-old, conv, r-new; r-wrong shows the old file with the new description; r-keep the number at the item: UBY-014	selfcheck/T1261-logs/round1.log
+claim	P11: --dialect RM refuses every file (run.files.assigned-name and four more), so no old file of it exists; the sentence of the first round was wrong	selfcheck/T1261-logs/round1.log
+valid	where the item is: RECORD KEY, SD key, SEARCH ALL, group MOVE, a redefinition which is longer now, RECORD CONTAINS 11 (filled with spaces): run in both layouts, none stops: UBY-015, 016, 011	selfcheck/T1261-logs/round1.log
 question	a rule set by a dialect: the dialect behind another one; a user's rule file with all keys of yesterday	UBY-009, UBY-010
 question	a row whose value differs from main is a line of the guide	UBY-001 to UBY-006: other-results.md
