@@ -7,6 +7,8 @@ State: not in the code yet. Rows which are wrong today are `defect`; rows `no-te
 ## Purpose and limits
 
 - A reference modification belongs to the identifier which it follows, and is evaluated after the subscripts of that (HRLHLHCLANU045F005; Enterprise COBOL 6.4 Language Reference, PDF p. 104). So `T (FUNCTION NUMVAL (P (1:1)))` is the whole element of T, with the class and length of T; the part is one of P.
+- **The rule for every statement and kind of item: the answer is that of the plain form, `T (I)` or `T (FUNCTION NUMVAL (Q))`.** What the plain form runs, runs; what it is refused for, or what `check` tells of it, holds here too, whatever ran before by accident.
+- IBM: the format of a subscript has no function (Enterprise COBOL 6.4 Language Reference, PDF p. 102). That Cobaltite takes one there is ours, and not a matter of this page.
 - For all dialects, as the function reads only the tree. No rule file and no directive counts.
 - Not here: what the name of an operand is (`own_name`, [format-lint](format-lint.md)), whether a dialect takes a function in a subscript, and new findings on parts.
 
@@ -43,11 +45,11 @@ Why `argument` is in the list and `function` is not:
 
 | Place | Asks today | Asks then | Rows |
 | --- | --- | --- | --- |
-| `types.rs`, `operand` | `first_below (…, "referenceModifier")` | `own_part`; the length is that of this part | OWP-001 to 009, 011 to 015 |
+| `types.rs`, `operand` | `first_below (…, "referenceModifier")` | `own_part`; the length is that of this part | OWP-001 to 009, 011 to 015, 060 to 091 |
 | `types.rs`, `local_of` | the same, behind the question for a subscript | `has_part` | no effect |
 | `types.rs`, `initialize` | the same | `has_part` | OWP-016, 017 |
-| `prototypes.rs`, `given`, `COMPUTED` | any function, address or length below the identifier | `own_below (&identifier, &COMPUTED)`. USING and RETURNING come here, of a CALL with a call prototype and of one by the header of the program (`prototypes/called_as.rs`) | OWP-020 to 035 |
-| `prototypes.rs`, `given`, the part | `first_below` | `own_part` | OWP-025, 027, 028 |
+| `prototypes.rs`, `given`, `COMPUTED` | any function, address or length below the identifier | `own_below (&identifier, &COMPUTED)`. USING and RETURNING come here, of a CALL with a call prototype and of one by the header of the program (`prototypes/called_as.rs`) | OWP-018, 020 to 039 |
+| `prototypes.rs`, `given`, the part | `first_below` | `own_part` | OWP-025, 027, 028, 036 to 039 |
 | `calls.rs`, `misused`: `is_text`, `is_whole` | `first_below` | `has_part` | OWP-040, 041 |
 | `calls.rs`, `arguments` | `first_below` | `has_part` | OWP-042 to 044 |
 | `calls.rs`, `in_item`, and `values` for a MOVE to the name | `first_below` | `has_part` | OWP-045, 046 |
@@ -80,37 +82,61 @@ After this, no place of `cobaltite-semantics` asks `first_below (…, "reference
 - **The lowering needs no change.** It asks the direct child, and executes the operand as it does with `T (2)`: the same operand written `G::T (…)`, which `types.rs` does not look at, runs right today in all three ways (OWP-010). An argument with a prototype is passed by the code of a CALL without one (`prototyped_argument`).
 - **IBM keeps its refusal of an expression with a function as a subscript** (OWP-008); only the wrong message beside it goes.
 - **A part of the operand itself is still a part** when a subscript has one too, and its own length counts, not that of the inner one (OWP-009, 012, 014, 027, 049, 051).
-- **`has_part` now sees the part of a function without FUNCTION.** Those who ask it already, the operands of STRING and UNSTRING (`string_part`) and the receiver of RETURN-CODE (`address_size.rs`), get what they get with the word FUNCTION.
+- **A function or a length in the operand's own part does not make the operand a function** (OWP-036 to 039). `own_below` passes over `referenceModifier` when it is asked for `COMPUTED`, and `length_of_part` finds the bytes: with an integer as the length they are known, whatever the start is; with a function or `LENGTH OF` as the length they are not known before the run. The result is that of the same part with an item N.
 - Ruled out: a second function for functions without FUNCTION, and a stop at `function`, which needs one.
 
 ## What changes for users
 
-- Programs which were refused run. None that runs stops.
-- False findings go: DAT005, DAT006, CAL001 "is part of an item", and problems on routines of the library.
-- Findings which were lost come. Three messages are problems, with which `check` ends with status 1 (OWP-013 and 016; 043; 050, 052 and 053). The section "Findings on operands whose subscript has a part" of `docs/using/lint.md` (en, zh, ja) names them, each with its message and what to do, and a test runs its examples:
+Affected are only programs with a reference modification within a subscript, and a `CALL` with a prototype whose argument has a function or a length in its subscript or part.
 
-| Message | What to do |
-| --- | --- |
-| `"ab" does not represent an integer, so zero is moved to T (HRLHLHPDFA02)` | move ZERO, or a number |
-| `LN (…) is binary, but L of S is DISPLAY` | describe L as LN is |
-| `S uses 7 bytes of L, but A has only 5 bytes` | make A as long as L |
+**Programs which were refused run** (OWP-001 to 007, 018, 020 to 024, 028, 030, 032, 033, 035, 036, 060 to 068): arithmetic, `PERFORM TIMES` and `VARYING`, `GO TO DEPENDING ON`, `SET UP BY`, `POINTER` and `COUNT IN`, `INSPECT`, `SET` of pointers. cobc 3.2 takes all of these without a prototype.
+
+**Programs which ran by accident stop before the run**, as the plain form does. cobc 3.2 refuses those marked GC too.
+
+| Dialects | Statement | An earlier Cobaltite | Now | What to do |
+| --- | --- | --- | --- | --- |
+| MF, IBM, GC | `MOVE` of a number or an edited item to an item `PIC A`, and back (OWP-070) | ran: `001` | `T (…) is numeric, so it cannot be moved to AA, which is alphabetic` | describe `AA` with `PIC X`, or move over an item `PIC X` |
+| MF, IBM, GC | `MOVE` of a number, `12`, `-1`, `ZERO` or an edited item to an element `PIC A`, and of that to a number (OWP-071) | ran, or stopped at the `MOVE` | `N is numeric, so it cannot be moved to AL (…), which is alphabetic` | describe `AL` with `PIC X`; `FUNCTION NUMVAL (AL (…))` for the number |
+| IBM; GC to and from `PIC A` only | `MOVE` with an element of `USAGE INDEX` (OWP-072) | ran | `IDX (…) is an index, so it cannot be moved to TX` | `SET J TO IDX (…)`, then `SET N TO J` |
+| MF, IBM | `UPPER-CASE`, `REVERSE`, `TRIM` of a number of `USAGE DISPLAY` (OWP-073) | ran | `T (…) is a number, but the argument of UPPER-CASE has to be of letters or other characters` | move the number to an item `PIC X`, and take the function of that |
+| MF | `STRING … INTO` a group (OWP-074) | ran | `GR (…) is a group, but the target of STRING has to be an elementary alphanumeric item (HRLHLHPDFC07)` | name an item of the group, or a part, `GR (…) (1:4)` |
+
+**`check` ends with status 1 where it ended with 0**, for the statements above and for these. Their run is as before: it was refused already, or, for text moved to a number, it gives its warning.
+
+| Dialects | What is told | Rows | What to do |
+| --- | --- | --- | --- |
+| MF | `"ab" does not represent an integer, so zero is moved to T (HRLHLHPDFA02)`, for `MOVE` and `INITIALIZE` | OWP-013, 016, 082 | move ZERO, or a number |
+| MF, IBM, GC | `MOVE` and `SET` of a pointer, `MOVE` of an index; IBM and GC: comparison of both with a text or number, MF: of an index with a text | OWP-080, 085, 087 | `SET`, and a comparison with another pointer or index |
+| IBM, GC; MF to and from `PIC A` | `MOVE` of a number with decimals or in floating point to characters; IBM: comparison of a number with an item `PIC X` | OWP-081, 085 | an integer of `USAGE DISPLAY`, or an edited item |
+| IBM, GC; MF for pointers and indexes | `STRING` of an item which is not of `USAGE DISPLAY` | OWP-083 | move it to an item of `USAGE DISPLAY` |
+| MF, IBM, GC | `INSPECT … REPLACING ALL "a" BY X (…)` of another length | OWP-084 | texts of the same length |
+| MF, IBM | the functions above with a number of any usage | OWP-086 | an item `PIC X` |
+| IBM, GC | `MOVE SPACES` to a numeric-edited item | OWP-088 | `MOVE ZERO`, or an item `PIC X` |
+| MF, IBM, GC | `LN (…) is binary, but L of S is DISPLAY` | OWP-043 | describe L as LN is |
+| MF, IBM, GC | `S uses 7 bytes of L, but A has only 5 bytes` | OWP-050, 052, 053 | make A as long as L |
+
+**Remarks** are those of the plain form (OWP-011, 012, 014, 015, 042, 045, 047 to 049, 090): some go, some come, with status 0.
+
+**The guide** has a section "A reference modification within a subscript" in `docs/using/other-results.md`, with a line in its table, for what runs and what stops, and one in `docs/using/lint.md` for what `check` tells (en, zh, ja). They have the tables above and, for each line of the first one, a program to copy. A test runs the programs, compares the messages, and runs what the last column says.
 
 ## Tests
 
 | Rows | Test |
 | --- | --- |
-| OWP-001 to 010, 020 to 035 | programs of `call_cases.txt`, run in three ways, in a table function of their own as `linkage_part_cases`; a case for each dialect named |
+| OWP-001 to 010, 018, 020 to 039, 060 to 074 | programs of `call_cases.txt`, run in three ways, in a table function of their own as `linkage_part_cases`; a case for each dialect named |
 | OWP-011 to 017, 040 to 053, 058 | `crates/cobaltite-semantics/tests/types.rs` and `calls.rs`; status and words of `check` and `lint` in `apps/cobaltite-cli/tests/lint.rs` |
 | OWP-047, 048 | also `graph_cases` |
+| OWP-080 to 091 | a table of statement, kind and dialect in `crates/cobaltite-semantics/tests/types.rs`, with all pairs of these rows: the findings with a part in the subscript are those of the plain form, but for the text of the subscript |
 | OWP-054 to 056 | `crates/cobaltite-semantics/tests/dataflow.rs`; OWP-054 with `cobaltite sql` too |
 | OWP-057 | a unit test in `syntax.rs`: each form with its part |
 
 ## Order of the work
 
-1. `syntax.rs`, `types.rs`, `prototypes.rs`: OWP-001 to 035, 057. Valid programs run.
-2. The other places: OWP-040 to 056, 058, and the guide for all problems which are new. OWP-013 and 016 come with step 1, so their lines of the guide do too.
+1. `syntax.rs`, `types.rs`, `prototypes.rs`: OWP-001 to 039, 057, 060 to 091, with both sections of the guide.
+2. The other places: OWP-040 to 056, 058, and the lines of the guide for OWP-043, 050, 052 and 053.
 
 ## Known limits
 
+- A part whose length is `LENGTH OF` or `FUNCTION LENGTH` of an item has a length which is known by the page, and is refused as not known before the run (OWP-039), as `known_number` has integers and constants of level 78 only.
 - `local_of` of `types.rs` takes the local item in `FUNCTION ABS (D)` for the operand. No wrong finding by it is known.
 - The size of an argument which is a part is not compared with the parameter (OWP-044).
