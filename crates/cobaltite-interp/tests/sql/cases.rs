@@ -16628,17 +16628,18 @@ fn order_of_bytes_behind_an_sqlda_through_odbc_cck1742952470485_ocn1742952539566
     assert_eq!(fetched, ("+0000000000\n         7\n       256\n        -2\n       513\n+0000000000\n         1\n".into(), Ok(0)));
     // The types are those which static host variables of these usages send: the overloaded function tells them
     // (integers_for_routines_of_postgresql_through_odbc_uie1742952528511_jaa1742952539433_kpz1742952539497_ocn1742952539566).
-    let typed = |kind: u32, item: &str| {
+    let typed = |kind: u32, item: &str, n: i32| {
         run(&format!(
             "SQL{{CREATE FUNCTION CBL_ODBC_T8(A BIGINT) RETURNS INTEGER LANGUAGE SQL AS 'SELECT 8'}}
             SQL{{CREATE FUNCTION CBL_ODBC_T8(A NUMERIC) RETURNS INTEGER LANGUAGE SQL AS 'SELECT 10'}}
             MOVE 7 TO {item}. MOVE 2 TO SQLN SQLD. MOVE 501 TO SQLTYPE(1) MOVE 2 TO SQLLEN(1) SET SQLDATA(1) TO ADDRESS OF R5 SET SQLIND(1) TO ADDRESS OF I5.
             MOVE {kind} TO SQLTYPE(2) MOVE 8 TO SQLLEN(2) SET SQLDATA(2) TO ADDRESS OF {item}.
-            MOVE '<<? = call CBL_ODBC_T8(?)>>' TO Q. SQL{{PREPARE S1 FROM :Q}} SQL{{EXECUTE S1 USING DESCRIPTOR :SQLDA}} DISPLAY R5. SQL{{ROLLBACK}}."
+            MOVE '<<? = call CBL_ODBC_T8(?)>>' TO Q. SQL{{PREPARE S1 FROM :Q}} SQL{{EXECUTE S1 USING DESCRIPTOR :SQLDA}}
+            IF R5 = {n} DISPLAY 'YES' ELSE DISPLAY 'NO' END-IF. SQL{{ROLLBACK}}."
         ))
     };
-    assert_eq!(typed(492, "B5"), ("8\n".into(), Ok(0)));
-    assert_eq!(typed(492 + 8192, "BC"), ("10\n".into(), Ok(0)));
+    assert_eq!(typed(492, "B5", 8), ("YES\n".into(), Ok(0)));
+    assert_eq!(typed(492 + 8192, "BC", 10), ("YES\n".into(), Ok(0)));
     let (out, result) = run(&format!(
         "MOVE 1 TO SQLN SQLD. {} SET SQLIND(1) TO ADDRESS OF I5. MOVE 'SELECT ''ABCDEFGH''' TO Q. SQL{{PREPARE S1 FROM :Q}} SQL{{DECLARE C1 CURSOR FOR S1}}
         SQL{{OPEN C1}} SQL{{FETCH C1 USING DESCRIPTOR :SQLDA}} DISPLAY 'FETCHED'.",
