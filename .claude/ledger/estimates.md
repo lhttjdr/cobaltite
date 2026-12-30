@@ -986,3 +986,4 @@ Median of |factor - 1|: 0.19. Passed at the first review: design 0 of 3, code 0 
 - T1172 took four rounds: its question had four dialects, each with its own book. The estimate was for one. An estimate counts dialects x clauses from now on.
 - Memory: the debug lane had 313 JVMs at once and 1 GB left; it gets 16 GB of swap by itself now.
 
+- 2026-12-30 12:28 user: the 17 old wish tasks (T0014 T0026 T0030 T0045 T0050 T0052 T0053 T0062 T0064 T0067 T0329 T0439 T0584 T0585 T0586 T0699 T0700) are NOT closed; do not ask again.

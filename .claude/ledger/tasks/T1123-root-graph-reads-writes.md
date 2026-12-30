@@ -2,7 +2,7 @@
 id: T1123
 title: Root 2: the graph has its own table of reads and writes (access in semantics uses.rs, _ => Any); compare it with ir unknown::places
 short: 根源：流程图自带一份读写表
-state: review
+state: running
 priority: high
 size: M
 estimate_h: 4.5
@@ -47,6 +47,7 @@ Root and place: ~/.cobaltite/patches/roots.md, no. 2. Differences are lines of o
 - 2026-12-30 10:09 → 2026-12-30 10:17 task-investigator (study)
 - 2026-12-30 10:18 → 2026-12-30 11:12 runtime-engineer (54 min)
 - 2026-12-30 11:12 → 2026-12-30 12:05 runtime-engineer, design return of slice 1, slices 2 and 3 (53 min)
+- 2026-12-30 12:08 → (open) runtime-engineer (return of slice 3)
 
 ## Result
 
