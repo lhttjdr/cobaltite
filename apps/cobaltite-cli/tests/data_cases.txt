@@ -11725,8 +11725,8 @@ XY
 --- items
 V=5
 
-=== DAT-637 INITIALIZE of a group with an item of an elementary type with CONSTANT, which would have to keep its value, is refused as not yet (HRLHLHPDF90B (ED 2.1 en); HRLHLHPDF40Q (ED 2.1 en); bfc1742953038379 (VC 12.0 en))
---- status stops run yes compiled yes java yes check yes graph n/a
+=== DAT-637 INITIALIZE of a group with an item of an elementary type with CONSTANT, which keeps its value (HRLHLHPDF90B (ED 2.1 en); HRLHLHPDF40Q (ED 2.1 en); bfc1742953038379 (VC 12.0 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 DATA DIVISION.
@@ -11737,31 +11737,32 @@ WORKING-STORAGE SECTION.
  05 V2 PIC 9(2) VALUE 12.
 PROCEDURE DIVISION.
 INITIALIZE V
-DISPLAY "RAN"
+DISPLAY V2
 STOP RUN.
 END PROGRAM M.
 --- out
---- told
-not yet: INITIALIZE of V, in which V1 would have to keep its value, as its type T is described with CONSTANT
-
-=== DAT-638 INITIALIZE REPLACING ALPHANUMERIC of a group with an alphanumeric item of a type with CONSTANT, which would have to keep its value, is refused as not yet (HRLHLHPDF90B (ED 2.1 en); HRLHLHPDF40Q (ED 2.1 en); bfc1742953038379 (VC 12.0 en))
---- status stops run yes compiled yes java yes check yes graph n/a
+00
+--- items
+V=5 V1=3 V2=2
+=== DAT-638 INITIALIZE REPLACING ALPHANUMERIC of a group with an alphanumeric item of a type with CONSTANT, which keeps its value (HRLHLHPDF90B (ED 2.1 en); HRLHLHPDF40Q (ED 2.1 en); bfc1742953038379 (VC 12.0 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 DATA DIVISION.
 WORKING-STORAGE SECTION.
-01 T TYPEDEF CONSTANT PIC X(3).
+01 T TYPEDEF CONSTANT PIC X(3) VALUE "abc".
 01 V.
  05 V1 USAGE T.
  05 V2 PIC 9(2) VALUE 12.
 PROCEDURE DIVISION.
 INITIALIZE V REPLACING ALPHANUMERIC DATA BY "Z"
-DISPLAY "RAN"
+DISPLAY V1 V2
 STOP RUN.
 END PROGRAM M.
 --- out
---- told
-not yet: INITIALIZE of V, in which V1 would have to keep its value, as its type T is described with CONSTANT
+abc12
+--- items
+V=5 V1=3 V2=2
 === DAT-507 FILE STATUS which is an item of a type with CONSTANT in the record of another file is refused (ours: bfc1742953038379 (VC 12.0 en) forbids "an operand that the statement could modify"; a data item of FILE STATUS is named to be written, unlike the record which READ fills (DAT-634))
 --- status stops run yes compiled yes java yes check yes graph n/a
 IDENTIFICATION DIVISION.
@@ -11937,8 +11938,8 @@ END PROGRAM M.
 2
 --- items
 N=1
-=== DAT-542 a statement with an item which has the name CONSTANT (HRLHLHARES01U005 (ED 2.1 ja))
---- status 0 run no compiled no java no check no graph no
+=== DAT-542 a statement with an item which has the name CONSTANT, at the latest level (fac1742952204520 (VC 12.0 en); HRLHLHARES01U005 (ED 2.1 ja))
+--- status stops run yes compiled yes java yes check yes graph n/a
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 DATA DIVISION.
@@ -11950,10 +11951,8 @@ DISPLAY CONSTANT
 STOP RUN.
 END PROGRAM M.
 --- out
-B
---- not yet CONSTANT is not defined
---- items
-CONSTANT=1
+--- told
+CONSTANT is not defined: the word is reserved from leve
 === DAT-543 a missing copybook in the program around a constant which is used before its entry: nothing is certain beside the gap (ours: the copybook can have a constant of the name; HRLHLHCLANU014F005 (ED 2.1 en))
 --- status stops run yes compiled yes java yes check yes graph n/a
 IDENTIFICATION DIVISION.
@@ -15991,3 +15990,382 @@ END PROGRAM FILL.
 --- out
 --- told
 LL cannot have VALUE, as SEG, which it is in, redefines AREA-X
+=== DAT-910 T is a TYPEDEF PIC X CONSTANT VALUE "Q". INITIALIZE G, G shown whole and, in a second program, only its items shown (Java: an area, and fields); V1 USAGE T is first, in the middle, last and in a group in G (HRLHLHPDF90B (ED 2.1 en); HRLHLHPDF40Q (ED 2.1 en); bfc1742953038379 (VC 12.0 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 T TYPEDEF CONSTANT PIC X VALUE "Q".
+01 A.
+ 05 V1 USAGE T.
+ 05 A2 PIC X VALUE "Z".
+ 05 A3 PIC 9 VALUE 5.
+01 B.
+ 05 B1 PIC X VALUE "Z".
+ 05 V1 USAGE T.
+ 05 B3 PIC 9 VALUE 5.
+01 C.
+ 05 C1 PIC X VALUE "Z".
+ 05 V1 USAGE T.
+01 D.
+ 05 D1 PIC X VALUE "Z".
+ 05 E.
+  10 V1 USAGE T.
+  10 E2 PIC X VALUE "Z".
+PROCEDURE DIVISION.
+INITIALIZE A B C D
+DISPLAY "[" V1 OF A A2 A3 "] [" B1 V1 OF B B3 "] [" C1 V1 OF C "] [" D1 V1 OF E E2 "]"
+CALL "S"
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 T TYPEDEF CONSTANT PIC X VALUE "Q".
+01 A.
+ 05 V1 USAGE T.
+ 05 A2 PIC X VALUE "Z".
+ 05 A3 PIC 9 VALUE 5.
+01 B.
+ 05 B1 PIC X VALUE "Z".
+ 05 V1 USAGE T.
+ 05 B3 PIC 9 VALUE 5.
+01 C.
+ 05 C1 PIC X VALUE "Z".
+ 05 V1 USAGE T.
+01 D.
+ 05 D1 PIC X VALUE "Z".
+ 05 E.
+  10 V1 USAGE T.
+  10 E2 PIC X VALUE "Z".
+PROCEDURE DIVISION.
+INITIALIZE A B C D
+DISPLAY "[" A "] [" B "] [" C "] [" D "]"
+GOBACK.
+END PROGRAM S.
+--- out
+[Q 0] [ Q0] [ Q] [ Q ]
+[Q 0] [ Q0] [ Q] [ Q ]
+--- items
+A=3 B=3 C=2 D=3 E=2 data:S/A=3 data:S/D=3
+=== DAT-911 T is a TYPEDEF PIC X CONSTANT VALUE "Q". INITIALIZE G ALL TO VALUE; REPLACING ALPHANUMERIC BY "W"; REPLACING NUMERIC BY 1 THEN TO DEFAULT; V1 USAGE T, V2 PIC X VALUE "Z" (HRLHLHPDF90B (ED 2.1 en); HRLHLHPDF40Q (ED 2.1 en); bfc1742953038379 (VC 12.0 en))
+--- status 0 run yes compiled yes java no check no graph yes
+--- not yet (java) not supported in Java: INITIALIZE G ALL TO VALUE
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 T TYPEDEF CONSTANT PIC X VALUE "Q".
+01 G.
+ 05 V1 USAGE T.
+ 05 V2 PIC X VALUE "Z".
+PROCEDURE DIVISION.
+MOVE "x" TO V2
+INITIALIZE G ALL TO VALUE
+DISPLAY "[" V1 V2 "]"
+INITIALIZE G REPLACING ALPHANUMERIC BY "W"
+DISPLAY "[" V1 V2 "]"
+INITIALIZE G REPLACING NUMERIC BY 1 THEN TO DEFAULT
+DISPLAY "[" V1 V2 "]"
+STOP RUN.
+END PROGRAM M.
+--- out
+[QZ]
+[QW]
+[Q ]
+--- items
+G=2 V1=1 V2=1
+=== DAT-912 T is a TYPEDEF PIC X CONSTANT VALUE "Q". INITIALIZE G, V1 USAGE T OCCURS 2, V2 PIC X (HRLHLHPDF90B (ED 2.1 en); HRLHLHPDF40Q (ED 2.1 en); bfc1742953038379 (VC 12.0 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 T TYPEDEF CONSTANT PIC X VALUE "Q".
+01 G.
+ 05 V1 USAGE T OCCURS 2.
+ 05 V2 PIC X VALUE "Z".
+PROCEDURE DIVISION.
+INITIALIZE G
+DISPLAY "[" V1(1) V1(2) V2 "]"
+STOP RUN.
+END PROGRAM M.
+--- out
+[QQ ]
+--- items
+G=3 V1=1 V2=1
+=== DAT-913 T is a TYPEDEF PIC X CONSTANT VALUE "Q". INITIALIZE G, in which V1 USAGE T is the only item (HRLHLHPDF90B (ED 2.1 en); HRLHLHPDF40Q (ED 2.1 en); bfc1742953038379 (VC 12.0 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 T TYPEDEF CONSTANT PIC X VALUE "Q".
+01 G.
+ 05 V1 USAGE T.
+PROCEDURE DIVISION.
+INITIALIZE G
+DISPLAY "[" V1 "]"
+STOP RUN.
+END PROGRAM M.
+--- out
+[Q]
+--- items
+G=1 V1=1
+=== DAT-914 T is a TYPEDEF PIC X CONSTANT VALUE "Q". INITIALIZE G, V0 PIC X, V1 REDEFINES V0 USAGE T (HRLHLHPDF90B (ED 2.1 en); HRLHLHPDF40Q (ED 2.1 en); bfc1742953038379 (VC 12.0 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 T TYPEDEF CONSTANT PIC X VALUE "Q".
+01 G.
+ 05 V0 PIC X.
+ 05 V1 REDEFINES V0 USAGE T.
+ 05 V2 PIC X VALUE "Z".
+PROCEDURE DIVISION.
+INITIALIZE G
+DISPLAY "RAN"
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+V0 cannot be given a value, as V1, which shares its storage and whose type T is described with CONSTANT, would change
+=== DAT-915 T is a TYPEDEF PIC X CONSTANT VALUE "Q". INITIALIZE G WITH FILLER, FILLER USAGE T and FILLER PIC X VALUE "Z" in G (HRLHLHPDF90B (ED 2.1 en); HRLHLHPDF40Q (ED 2.1 en); bfc1742953038379 (VC 12.0 en))
+--- status 0 run yes compiled yes java no check no graph yes
+--- not yet (java) not supported in Java: INITIALIZE G WITH FILLER
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 T TYPEDEF CONSTANT PIC X VALUE "Q".
+01 G.
+ 05 FILLER USAGE T.
+ 05 FILLER PIC X VALUE "Z".
+ 05 V3 PIC X VALUE "Y".
+PROCEDURE DIVISION.
+INITIALIZE G WITH FILLER
+DISPLAY "[" G "]"
+STOP RUN.
+END PROGRAM M.
+--- out
+[Q  ]
+--- items
+G=3 V3=1
+=== DAT-916 T is a TYPEDEF PIC X CONSTANT VALUE "Q". INITIALIZE L, a group of the LINKAGE SECTION with V1 USAGE T, given by a caller (HRLHLHPDF90B (ED 2.1 en); HRLHLHPDF40Q (ED 2.1 en); bfc1742953038379 (VC 12.0 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 R PIC X(3) VALUE "abc".
+PROCEDURE DIVISION.
+CALL "S" USING R
+DISPLAY "[" R "]"
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 T TYPEDEF CONSTANT PIC X VALUE "Q".
+LINKAGE SECTION.
+01 L.
+ 05 V1 USAGE T.
+ 05 L2 PIC X.
+ 05 L3 PIC 9.
+PROCEDURE DIVISION USING L.
+INITIALIZE L
+GOBACK.
+END PROGRAM S.
+--- out
+[a 0]
+--- items
+R=3 data:S/L=3
+=== DAT-918 T is a TYPEDEF PIC X CONSTANT VALUE "Q". INITIALIZE G REPLACING ALPHANUMERIC BY X1, an item: a MOVE for each item (HRLHLHPDF90B (ED 2.1 en); HRLHLHPDF40Q (ED 2.1 en); bfc1742953038379 (VC 12.0 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 T TYPEDEF CONSTANT PIC X VALUE "Q".
+01 G.
+ 05 V1 USAGE T.
+ 05 V2 PIC X VALUE "Z".
+01 X1 PIC X VALUE "w".
+PROCEDURE DIVISION.
+INITIALIZE G REPLACING ALPHANUMERIC BY X1
+DISPLAY "[" V1 V2 "]"
+STOP RUN.
+END PROGRAM M.
+--- out
+[Qw]
+--- items
+G=2 X1=1
+=== DAT-919 MF with texts as integers: T9 is a TYPEDEF PIC 9(3) CONSTANT VALUE 5; INITIALIZE G REPLACING NUMERIC BY "AB1", V1 USAGE T9, N PIC 9(3) (HRLHLHPDFA02, HRLHLHPDF90B (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 T9 TYPEDEF CONSTANT PIC 9(3) VALUE 5.
+01 G.
+ 05 V1 USAGE T9.
+ 05 N PIC 9(3) VALUE 5.
+PROCEDURE DIVISION.
+INITIALIZE G REPLACING NUMERIC BY "AB1"
+DISPLAY V1 N
+STOP RUN.
+END PROGRAM M.
+--- out
+005000
+--- items
+G=6 V1=3 N=3
+=== DAT-920 01 T CONSTANT TYPEDEF. and 01 T CONSTANT IS TYPEDEF. with items below, 01 V USAGE T, V is read (bfc1742953038379 (VC 12.0 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 T CONSTANT TYPEDEF.
+ 05 A PIC X(2).
+ 05 B PIC 9(3).
+01 U CONSTANT IS TYPEDEF.
+ 05 A PIC X.
+01 V USAGE T.
+01 W USAGE U.
+01 X PIC X(5).
+PROCEDURE DIVISION.
+MOVE V TO X
+MOVE W TO X
+DISPLAY LENGTH OF V " " LENGTH OF W
+STOP RUN.
+END PROGRAM M.
+--- out
+000000005 000000001
+--- items
+V=5 W=1
+=== DAT-921 01 K CONSTANT EXTERNAL. with an item below, which is read (bfc1742953038379 (VC 12.0 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 K CONSTANT EXTERNAL.
+ 05 A PIC X.
+PROCEDURE DIVISION.
+CALL "S"
+DISPLAY A
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 K EXTERNAL.
+ 05 A PIC X.
+PROCEDURE DIVISION.
+MOVE "B" TO A
+GOBACK.
+END PROGRAM S.
+--- out
+B
+--- items
+K=1 A=1
+=== DAT-922 01 K CONSTANT GLOBAL. with an item with VALUE "A"; GC and ISO 2002, check: 01 K CONSTANT AS 5, 01 L CONSTANT 7, 01 N CONSTANT FROM M (bfc1742953038379 (VC 12.0 en); ISO/IEC FCD 1989:2001, p. 249)
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 K CONSTANT GLOBAL.
+ 05 A PIC X VALUE "A".
+PROCEDURE DIVISION.
+DISPLAY A
+STOP RUN.
+END PROGRAM M.
+--- out
+A
+--- items
+K=1 A=1
+=== DAT-923 01 T CONSTANT TYPEDEF. as a group, 01 G with 05 V USAGE T: INITIALIZE G, MOVE to A OF V (HRLHLHPDF40Q (ED 2.1 en); UDT075)
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 T CONSTANT TYPEDEF.
+ 05 A PIC X.
+01 G.
+ 05 V USAGE T.
+ 05 W PIC X.
+PROCEDURE DIVISION.
+INITIALIZE G
+MOVE "Z" TO A OF V
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+G is given a value, and V, which would change, is an item of the group type T, which is described with CONSTANT
+=== DAT-924 01 T CONSTANT GLOBAL TYPEDEF. (HRLHLHPDF40Q (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 T CONSTANT GLOBAL TYPEDEF.
+ 05 A PIC X.
+01 V USAGE T.
+PROCEDURE DIVISION.
+DISPLAY "RAN"
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+GLOBAL cannot be given beside TYPEDEF
+=== DAT-925 MF: 01 CONSTANT PIC X VALUE "Q", DISPLAY CONSTANT (fac1742952204520 (VC 12.0 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 CONSTANT PIC X VALUE "Q".
+PROCEDURE DIVISION.
+DISPLAY CONSTANT
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+CONSTANT is not defined: the word is reserved from level 21 on (fac1742952204520), so 01 CONSTANT is an item without a name: give the item another name, or write $SET REMOVE"CONSTANT" before the program
+=== DAT-926 MF: the same with $SET REMOVE"CONSTANT" before the program (fac1742952204520 (VC 12.0 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+$SET REMOVE"CONSTANT"
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 CONSTANT PIC X VALUE "Q".
+PROCEDURE DIVISION.
+DISPLAY CONSTANT
+STOP RUN.
+END PROGRAM M.
+--- out
+Q
+--- items
+CONSTANT=1
+=== DAT-927 MF:VC-2.3 (level 18): the same without REMOVE (HRLHLHARES01U005 (ED 2.1 ja))
+--- options --dialect MF:VC-2.3 --rules MF
+--- status 0 run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 CONSTANT PIC X VALUE "Q".
+PROCEDURE DIVISION.
+DISPLAY CONSTANT
+STOP RUN.
+END PROGRAM M.
+--- out
+Q

@@ -5074,12 +5074,10 @@ display w
 01 i redefines w pic 9.
 01 vv pic 9 value 2.
 procedure division.
-display "no"
 initialize v(i)
 display w
---- told
-not yet: INITIALIZE of V, in which V1 would have to keep its value
 --- out
+0x03y45z6
 === WHN-309a GC
 identification division.
 program-id. M.

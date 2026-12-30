@@ -696,7 +696,7 @@ impl Translator<'_> {
         let mut out: Vec<(usize, Vec<u8>)> = Vec::new();
         for &c in &i.children {
             let child = &self.program.items[c];
-            if child.redefines.is_some() || (child.name.is_none() && !child.is_group()) {
+            if child.redefines.is_some() || child.keeps_constant || (child.name.is_none() && !child.is_group()) {
                 continue;
             }
             let (Some(l), Some(own)) = (child.layout, i.layout) else { continue };

@@ -55,7 +55,7 @@ A program does not parse the grammar files it was built with: the build step doe
 
 | Place | Before | Rows |
 | --- | --- | --- |
-| `'C'`, `'PASCAL'`, `'STDCALL'` of `fujitsuLinkage`, behind the literal of ENTRY | the call convention `C0`: incomplete parse | CALLS-1650 to 1653 |
+| `'C'`, `'PASCAL'`, `'STDCALL'` of `fujitsuLinkage`, behind the literal of ENTRY | the call convention `C0`: incomplete parse | CALLS-1760 to 1763 |
 | `'PROGRAM'`, `'PROCEDURE'`, `'FUNCTION'` of `addressOf` | the item `PROGRAM1` or `PROGRAM_X`: refused as `1` or `_X is not defined`, in every dialect; cobc 3.2 takes them ([probes](probes/quoted-words/cobc-3.2.txt)) | PGA-180, 181 |
 
 - **What could parse otherwise:** a source which had a quoted word and a digit without a space between them on purpose. No format of any dialect has one but the exponent.

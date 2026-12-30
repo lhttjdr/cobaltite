@@ -853,6 +853,12 @@ impl Rules {
         options::is_micro_focus(self)
     }
 
+    /// [MF] Whether the word CONSTANT is reserved, from level 21 on (fac1742952204520 of Visual COBOL 10.0 to 12.0), so that an entry
+    /// `01 CONSTANT` has no name and the clause is the word.
+    pub fn mf_constant_is_reserved(&self) -> bool {
+        self.run.surroundings == Some(Surroundings::MicroFocus) && self.mf_level().is_none_or(|l| l >= 21)
+    }
+
     /// Whether a page tells what a comma or a period at the end of a picture is which has spaces and the period of the entry behind it:
     /// that of IBM (Enterprise COBOL 6.4 Language Reference, p. 794). Else it is the point UDT076 where the parser leaves it. As the parser
     /// does, this goes by the dialect of the source, and not by that of the rules.

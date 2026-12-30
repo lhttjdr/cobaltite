@@ -1780,7 +1780,11 @@ impl Resolver<'_> {
             Outcome::Undefined if procedure => Some(format!("there is no section or paragraph {full}")),
             Outcome::Undefined => Some(match unfilled_after(node) {
                 Some(p) => format!("{full} is not defined; {}", cobaltite_core::placeholders::advice(&p)),
-                None => crate::class_body::why_not_used(&self.model.programs[self.id].node, &name).unwrap_or_else(|| format!("{full} is not defined")),
+                None => {
+                    let p = &self.model.programs[self.id];
+                    let why = crate::forbidden::why_no_name_constant(p, &name).map(|why| format!("{full} is not defined: {why}"));
+                    crate::class_body::why_not_used(&p.node, &name).or(why).unwrap_or_else(|| format!("{full} is not defined"))
+                }
             }),
             // Pro*COBOL: "Qualify elementary names to avoid ambiguity", as GROUP.ITEM (Pro*COBOL
             // Programmer's Guide 10.2, 4-17 and 4-18; 12.2, 4-18 and 4-19); its message PCB-00224

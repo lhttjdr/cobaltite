@@ -836,6 +836,10 @@ impl Checker<'_> {
                     }));
                     continue;
                 }
+                // It keeps the value of its type, whatever the phrase (HRLHLHPDF90B).
+                if item.keeps_constant {
+                    continue;
+                }
                 let Some(kind) = kind(item) else { continue };
                 let category = match kind {
                     Kind::Numeric(_) => "NUMERIC",

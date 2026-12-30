@@ -267,7 +267,7 @@ warning: SET ... TO ENTRY "SQLPRC", a routine of the run-time system, which no p
 <a id="address-of-program"></a>
 ## ADDRESS OF PROGRAM
 
-**在 Micro Focus 中，`ADDRESS OF PROGRAM` 给出该名字的独立程序的地址；没有这样的程序时为 `NULL`**（HRLHLHCLANU045F012），从级别 12 开始（Net Express 4.0、Server Express 4.0）。它可以用作 `SET` 的值，也可以用在带 `=` 和 `NOT =` 的条件中。`ADDRESS.cbl`：
+**在 Micro Focus 中，`ADDRESS OF PROGRAM` 给出该名字的独立程序的地址；没有这样的程序时为 `NULL`**（HRLHLHCLANU045F012），从级别 12 开始（Net Express 4.0、Server Express 4.0）。它可以用作 `SET` 的值，用在带 `=` 和 `NOT =` 的条件中，也可作 `EVALUATE` 的主体或写在 `WHEN` 之后，以及 `INITIALIZE … REPLACING PROGRAM-POINTER` 的 `BY` 之后。`ADDRESS.cbl`：
 
 ```cobol
        IDENTIFICATION DIVISION.

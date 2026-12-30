@@ -1040,7 +1040,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         let Some(odbc::DynamicCall::Enclosed(inside)) = odbc::dynamic_call(dynamic) else { return Ok(None) };
         self.ways_are_read(dynamic, text)?;
         let server = self.description.database.as_ref().map_or(crate::Server::PostgreSql, |d| d.server);
-        let call = odbc::call_of(inside, server).or_else(|why| refuse_call(&why, text))?;
+        let call = odbc::call_of_dynamic(inside, server).or_else(|why| refuse_call(&why, text))?;
         Ok(Some((inside.to_string(), call)))
     }
 

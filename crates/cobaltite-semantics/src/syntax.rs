@@ -605,6 +605,28 @@ pub fn not_understood(tree: &Rc<Tree>) -> Vec<NotUnderstood> {
     out
 }
 
+/// The parameters of each CALL of EXEC SQL which has them without parentheses, with what follows them: "a comma separated list,
+/// optionally enclosed in parentheses" (dbesql.htm of Net Express 5.1) is of OpenESQL alone, and not understood for the others.
+pub fn sql_calls_without_parentheses(tree: &Rc<Tree>) -> Vec<NotUnderstood> {
+    let mut out = Vec::new();
+    collect_calls_without_parentheses(tree, &mut out);
+    out
+}
+
+fn collect_calls_without_parentheses(node: &Rc<Tree>, out: &mut Vec<NotUnderstood>) {
+    if let Some(at) = node.children().iter().position(|c| c.is_node_named("callArgument")).filter(|_| node.is_node_named("callStatement")) {
+        let is_open = node.children()[..at].iter().any(|c| c.token().is_some_and(|t| t.text() == "("));
+        let tokens: Vec<TokenRef> = node.children()[at..].iter().flat_map(|c| c.token().map_or_else(|| c.tokens(), |t| vec![t.clone()])).collect();
+        if let (false, Some(first), Some(last)) = (is_open, tokens.iter().position(is_text), tokens.iter().rposition(is_text)) {
+            out.push(NotUnderstood { within: node.clone(), tokens: tokens[first..=last].to_vec() });
+        }
+        return;
+    }
+    for c in node.children().iter().filter(|c| c.is_node()) {
+        collect_calls_without_parentheses(c, out);
+    }
+}
+
 fn collect_not_understood(node: &Rc<Tree>, out: &mut Vec<NotUnderstood>) {
     let mut run: Vec<TokenRef> = Vec::new();
     let finish = |run: &mut Vec<TokenRef>, out: &mut Vec<NotUnderstood>| {

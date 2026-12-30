@@ -137,7 +137,8 @@ impl Lowerer<'_> {
                             c @ ("DATA-POINTER" | "PROGRAM-POINTER") if is_mf => {
                                 let of_program = c == "PROGRAM-POINTER";
                                 let at = match self.as_address(&self.value(&node)?) {
-                                    Some(at @ (Address::In(_) | Address::Of(_))) => at,
+                                    // ADDRESS OF PROGRAM is an identifier which only cannot receive (HRLHLHCLANU045F012).
+                                    Some(at @ (Address::In(_) | Address::Of(_) | Address::Outermost(_))) => at,
                                     _ => return error(&node, format!("{} is not a pointer, which REPLACING {c} needs", upper(&node))),
                                 };
                                 if crate::pointers::is_of_program(&at).is_some_and(|x| x != of_program) {
@@ -554,7 +555,8 @@ impl Lowerer<'_> {
         let is_ibm = self.rules.pointers == Pointers::Ibm;
         let is_pointer = self.pointer_usage(&item.usage).is_some() || item.usage == Usage::ObjectReference && !is_ibm;
         let is_left = is_pointer && (is_ibm || !sets_pointers) || item.usage == Usage::ObjectReference && is_ibm;
-        item.redefines.is_none() && item.usage != Usage::Index && !is_unnamed && !is_left
+        // [MF] An item of a type with CONSTANT is no valid receiving operand of a MOVE (HRLHLHPDF90B).
+        item.redefines.is_none() && item.usage != Usage::Index && !is_unnamed && !is_left && !item.keeps_constant
     }
 
     /// [MF] Refuses pointers, object references and bit data items in what INITIALIZE with FILLER, VALUE or DEFAULT names: not yet.

@@ -267,7 +267,7 @@ warning: SET ... TO ENTRY "SQLPRC", a routine of the run-time system, which no p
 <a id="address-of-program"></a>
 ## ADDRESS OF PROGRAM
 
-**Micro Focus の `ADDRESS OF PROGRAM` は、その名前の独立したプログラムのアドレスを返し、なければ `NULL` を返します**（HRLHLHCLANU045F012）。レベル 12（Net Express 4.0、Server Express 4.0）から使えます。`SET` の値と、`=` と `NOT =` の条件に書けます。`ADDRESS.cbl`：
+**Micro Focus の `ADDRESS OF PROGRAM` は、その名前の独立したプログラムのアドレスを返し、なければ `NULL` を返します**（HRLHLHCLANU045F012）。レベル 12（Net Express 4.0、Server Express 4.0）から使えます。`SET` の値と、`=` と `NOT =` の条件に書けます。`EVALUATE` の主体や `WHEN` の後ろ、`INITIALIZE … REPLACING PROGRAM-POINTER` の `BY` の後ろにも書けます。`ADDRESS.cbl`：
 
 ```cobol
        IDENTIFICATION DIVISION.

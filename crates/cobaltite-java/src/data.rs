@@ -1367,6 +1367,10 @@ impl<'a> Translator<'a> {
         let mut lines = initialize_head(counted);
         for &c in &self.program.items[group].children {
             let i = &self.program.items[c];
+            // [MF] The CONSTANT of its type keeps its value (HRLHLHPDF90B).
+            if i.keeps_constant {
+                continue;
+            }
             let table = self.table_in(c).filter(|_| counted);
             if let Some(id) = self.fields.areas.at(c) {
                 if table.is_some() {

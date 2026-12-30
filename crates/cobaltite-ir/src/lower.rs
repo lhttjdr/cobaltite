@@ -1580,7 +1580,9 @@ impl<'a> Lowerer<'a> {
         for e in all {
             self.fail(e);
         }
-        for n in sem::not_understood(&self.program.node).iter().filter(|n| !crate::sql::is_only_text(n)) {
+        // CALL P :N is of OpenESQL alone; for the others its parameters are as text which the grammar does not read.
+        let of_calls = if self.open_esql.is_none() { sem::sql_calls_without_parentheses(&self.program.node) } else { Vec::new() };
+        for n in sem::not_understood(&self.program.node).iter().chain(&of_calls).filter(|n| !crate::sql::is_only_text(n)) {
             let at = n.tokens.first().map(|t| {
                 let p = t.start();
                 Position { file: p.resource().cloned(), line: p.linenumber, column: p.position_in_line, copied_at: None }

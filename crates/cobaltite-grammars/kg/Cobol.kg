@@ -2938,7 +2938,9 @@ end
 private def constantEntry_level01 =
     ( levelNumber : (1 | 01) ) (++ delimited)
     ( entryName   : (FILLER | justAName) )
-    CONSTANT [globalClause]
+    # `01 T CONSTANT TYPEDEF.` describes a type, and with EXTERNAL a record: CONSTANT can stand beside
+    # both (bfc1742953038379 of Visual COBOL 12.0). They are no names.
+    CONSTANT [globalClause] (%not ([IS] (TYPEDEF | EXTERNAL) .))
     ( [AS] (LENGTH | 'BYTE-LENGTH') [OF] (identifier (%at .) | literal (%at .) | %only(GC) usageOperand (%at .))
     | [AS] (literal | identifier) (%at .)
     | [AS] arithmeticExpression                  # ISO 2002
@@ -6301,6 +6303,7 @@ def subject =
     | arithmeticExpression (%at (ALSO | WHEN))
     | condition
     | literal    (%not moreArithmeticOp)
+    | programAddress
     | identifier (%not moreArithmeticOp)
     | arithmeticExpression
     )
@@ -6366,7 +6369,8 @@ def object =
     | condition (%not moreArithmeticOp)
     
     | [NOT]
-      ( identifier (%not moreArithmeticOp)
+      ( programAddress
+      | identifier (%not moreArithmeticOp)
       | literal    (%not moreArithmeticOp)
       | arithmeticExpression
       )
@@ -6836,7 +6840,7 @@ def initializeStatement = %except(FLAGOSVS FLAGDOSVS ICONANS85 STDNUC2)
   # 1.7.2 of COBOL2002 言語 拡張仕様編 04-70, p. 48).
   where def replacing =
       [%except(IBM<6.1) THEN] REPLACING
-      ( entry: categoryName [%only(ISO>=2002 HITACHI) (categoryName)+] [DATA] BY (identifier | literal) )+
+      ( entry: categoryName [%only(ISO>=2002 HITACHI) (categoryName)+] [DATA] BY (programAddress | identifier | literal) )+
   end
 
   # [MF] Net Express 4.0 (level 12) has it, FILLER and VALUE, 3.0 and 3.1 do not (lrpdf9.htm; p. 399 of the
@@ -10421,6 +10425,10 @@ def addressOf =
     | %except(ISO<2002) ADDRESS [OF | %only(RM) IN] identifier    # [RM] IN as well (SET, p. 406 of the RM/COBOL Language Reference Manual)
     )
 end
+# ADDRESS OF PROGRAM where an identifier can stand: "treated as an identifier that references" the
+# pointer (HRLHLHCLANU045F012 of Enterprise Developer 2.1). ADDRESS OF an item is an identifier there.
+private def programAddress =  (%at (ADDRESS [OF] 'PROGRAM' (literal | identifier))) addressOf  end
+
 # [MF] A literal after LENGTH OF is of the dialect MF (the LENGTH OF special register, HRLHLHCLANU020
 # of Enterprise Developer 11.0), boxed ROCKET in CALL of the English pages of Visual COBOL 12.0.
 def lengthOf     =  LENGTH      [OF | %only(RM) IN] (identifier | %only(MF RM ICONMF) literal)  end

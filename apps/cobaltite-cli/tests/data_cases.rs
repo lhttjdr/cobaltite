@@ -508,6 +508,42 @@ fn the_guide_on_reports_in_copybooks_hrlhlhrwri10() {
     }
 }
 
+/// INITIALIZE leaves out an item of a type with CONSTANT, as it is no valid receiving operand of a MOVE (HRLHLHPDF90B): `check` tells a
+/// literal which is no integer of the other number alone (HRLHLHPDFA02). DAT-919.
+#[test]
+fn a_literal_which_a_constant_never_gets_is_not_told_hrlhlhpdf90b() {
+    let case = cases("data_cases").into_iter().find(|c| c.id == "DAT-919").unwrap();
+    let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("constant-literal-{}", std::process::id()));
+    case.write(&folder);
+    for command in ["check", "lint"] {
+        let o = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args([command, "--format", "FREE", "--dialect", "MF", "M.cbl"]).current_dir(&folder).output().unwrap();
+        let told = shown(&o);
+        assert!(told.contains("\"AB1\" does not represent an integer, so zero is moved to N ") && !told.contains("moved to V1"), "{command}: {told}");
+    }
+    fs::remove_dir_all(&folder).unwrap();
+}
+
+/// The constants of ISO and GnuCOBOL at level 01, whose entry is also tried for `01 T CONSTANT TYPEDEF.` of Micro Focus, stay constants
+/// (ISO/IEC FCD 1989:2001, p. 249): with a literal, AS and FROM. DAT-922.
+#[test]
+fn constants_of_iso_and_gnucobol_at_level_01_p249() {
+    let source = with_items("01 K CONSTANT AS 5.\n01 L CONSTANT 7.\n01 A PIC X(K) VALUE \"abcde\".", "DISPLAY K L\nDISPLAY A");
+    let (ran, java) = ran_and_java("constants-gc", &source, &["--dialect", "GC"]);
+    for o in &ran {
+        assert_eq!(String::from_utf8_lossy(&o.stdout).replace("\r\n", "\n"), "57\nabcde\n", "{}", shown(o));
+    }
+    assert!(java.status.success(), "{}", shown(&java));
+    let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("constants-iso-{}", std::process::id()));
+    fs::create_dir_all(&folder).unwrap();
+    fs::write(folder.join("M.cbl"), source.replace("01 A PIC", "01 N CONSTANT FROM M.\n01 A PIC")).unwrap();
+    for dialect in ["GC", "ISO:2002"] {
+        let o = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(["query", "//constantEntry/entryName", "--format", "FREE", "--dialect", dialect, "M.cbl"]).current_dir(&folder).output().unwrap();
+        let names: Vec<String> = String::from_utf8_lossy(&o.stdout).lines().filter_map(|l| l.rsplit('\t').next()).map(String::from).collect();
+        assert_eq!(names, ["K", "L", "N"], "{dialect}: {}", shown(&o));
+    }
+    fs::remove_dir_all(&folder).unwrap();
+}
+
 /// A program of sentences alone (HRLHLHPDF601) is refused, with its own message and nothing on the output: it is not taken for one
 /// without a Procedure Division, which does nothing. STR-003 is the same program.
 #[test]
@@ -679,8 +715,8 @@ fn guide_on_data_descriptions() {
     ];
     let of = |page: &str| -> Vec<String> { page.replace('\r', "").split("```").skip(1).step_by(2).map(|b| b.split_once('\n').unwrap().1.to_string()).collect() };
     let [english, chinese, japanese] = pages.map(of);
-    assert!(english == chinese && english == japanese && english.len() == 8);
-    let (settings, constant, length, redefines, value, group, external, place) = (&english[0], &english[1], &english[2], &english[3], &english[4], &english[5], &english[6], &english[7]);
+    assert!(english == chinese && english == japanese && english.len() == 9);
+    let (named, settings, constant, length, redefines, value, group, external, place) = (&english[0], &english[1], &english[2], &english[3], &english[4], &english[5], &english[6], &english[7], &english[8]);
     let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("guide-data-{}", std::process::id()));
     let native = native::options().map(|o| [vec!["compile"], o.iter().map(|o| &**o).collect(), vec!["-o", "program"]].concat());
     // What each way makes of a program in fixed format, and does when it is made.
@@ -718,6 +754,12 @@ fn guide_on_data_descriptions() {
             assert!(o.status.success() && String::from_utf8_lossy(&o.stdout).trim_end() == line, "{line}: {}\n{source}", shown(&o));
         }
     };
+    // An item with the name CONSTANT (DAT-925 to DAT-927): another name, the directive, and an older release.
+    tells(named, "CONSTANT is not defined: the word is reserved from level 21 on (fac1742952204520), so 01 CONSTANT is an item without a name: give the item another name, or write $SET REMOVE\"CONSTANT\" before the program");
+    let directive = "$SET REMOVE\"CONSTANT\"";
+    assert!(pages.iter().all(|p| p.contains(&format!("`{directive}`")) && p.contains("`--dialect MF:VC-2.3`")));
+    shows(&format!("      {directive}\n{named}"), "OPEN");
+    shows(&named.replace("01 CONSTANT", "01 STATE-NAME").replace("DISPLAY CONSTANT", "DISPLAY STATE-NAME"), "OPEN");
     tells(constant, "RATE cannot be given a value, as it is described with CONSTANT (GUID-7F6B6B3B): leave CONSTANT out, or move RATE to another item and change that");
     shows(&constant.replace(" CONSTANT PIC", " PIC"), "020");
     shows(&constant.replace("ADD 1 TO RATE", "MOVE RATE TO NEW-RATE\n           ADD 1 TO NEW-RATE").replace("DISPLAY RATE", "DISPLAY RATE NEW-RATE"), "019020");
@@ -767,7 +809,6 @@ fn guide_on_data_descriptions() {
         ("DAT-211", "a group which is not complete there"),
         ("DAT-212", "which is described only after it"),
         ("DAT-545", "K is used before it has been described"),
-        ("DAT-637", "not yet: INITIALIZE of V, in which V1 would have to keep its value"),
         ("DAT-502", "B cannot redefine K, which is described with CONSTANT"),
         ("DAT-122", "C cannot have VALUE, as B, which it is in, redefines A"),
         ("DAT-138", "A cannot have VALUE, as G, which it is in, has one"),
@@ -782,11 +823,6 @@ fn guide_on_data_descriptions() {
             let is_told = told.contains(message) || message.split(", as ").nth(1).is_some_and(|m| told.contains(m.split_once(", ").map_or(m, |(_, rest)| rest)));
             assert!(!o.status.success() && is_told, "{id}: {told}");
         }
-    }
-    // The way out of what is not yet carried out.
-    let case = all.iter().find(|c| c.id == "DAT-637").unwrap();
-    for o in made("guide-initialize", &case.source.replace("INITIALIZE V\n", "INITIALIZE V2\n"), &["--dialect", "MF"]) {
-        assert!(o.status.success(), "{}", shown(&o));
     }
     // The setting of the page takes the program of DAT-518.
     let case = all.iter().find(|c| c.id == "DAT-518").unwrap();

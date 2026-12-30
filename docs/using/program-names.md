@@ -267,7 +267,7 @@ Some routines are refused for a `CALL` of their name too, such as `MQSUB`, `CBLD
 <a id="address-of-program"></a>
 ## ADDRESS OF PROGRAM
 
-**For Micro Focus `ADDRESS OF PROGRAM` gives the address of the separate program with that name, or `NULL` if there is none** (HRLHLHCLANU045F012), from level 12 on (Net Express 4.0, Server Express 4.0). It is a value for `SET` and for conditions with `=` and `NOT =`. `ADDRESS.cbl`:
+**For Micro Focus `ADDRESS OF PROGRAM` gives the address of the separate program with that name, or `NULL` if there is none** (HRLHLHCLANU045F012), from level 12 on (Net Express 4.0, Server Express 4.0). It is a value for `SET`, for conditions with `=` and `NOT =`, for `EVALUATE`, as subject or after `WHEN`, and after `BY` of `INITIALIZE … REPLACING PROGRAM-POINTER`. `ADDRESS.cbl`:
 
 ```cobol
        IDENTIFICATION DIVISION.
