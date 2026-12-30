@@ -3488,3 +3488,40 @@ Question: where `DISPLAY` puts the sign of `SIGN LEADING` and of `COMP-3`, and w
 - Release 3.0 with a dialect of the mainframe: an included sign of `USAGE DISPLAY` is "shown exactly as stored, without conversion for readability" (release notes of Visual COBOL 3.0 and Enterprise Developer 3.0 for Eclipse, 2879364).
 - `COMP` with ten digits for `S9(9)`: KB 2487 ([21853](https://community.rocketsoftware.com/rocket-net-express-server-express-30/mainframe-express-and-mainframe-display-statement-output-differences-21853)), as with `NOTRUNC`. The page has lost each `+`.
 - Not found: a form for `COMP-2` with `COMP2"DECIMAL"` or `COMP` with `COMP"UNPACKED"`, both with a sign.
+
+<a id="mf-file-name-points"></a>
+## File name mapping: what the pages settle, and the points that stay
+
+Result: ten rules which were taken as silent are told by a page; sixteen situations stay unsettled. The table is `design/cases/mf-file-names.tsv`.
+
+| Question | Source | What it says |
+| --- | --- | --- |
+| `$` in Object COBOL 4.1 | 2.3.5 of its fhname | "This causes the system to search for the environment variable dd_file1 then $file1 ... If this is not found, the system returns a "file not found" condition" |
+| Lists in Object COBOL 4.1 | 2.3.1 of its fhname | "dd_dir=\a\b;\c\d;"; a file of I/O, OUTPUT or EXTEND which is on no path "will be created in the first directory" |
+| `$filename` for `EXTERNAL` | p. 51 of B2433-90044 (COBOL 3.2), 2.3.2 of fhname (Object COBOL 4.1) | Third in the search order, before the name without `dd_` |
+| An empty entry in front of a list | the tables of the same two pages | "current directory/file1", then d1/d2/file1. The row of 4.1 is printed without the separator |
+| A hyphen or slash in front of a name | p. 72 of B2433-90046, 2.3.7 of fhname (Object COBOL 4.1), cyaenv (Server Express 4.0 SP2), `omy1763463770907` (Visual COBOL 12.0, UNIX) | "Any dd_ and COBDATA mappings are ignored" |
+| A file on the path which cannot be read | the same | for `COBDATA` and `dd_` alike, "not found, or is not readable, the search continues" |
+| `setenv` against the environment | p. 19 of B2433-90046, cyconf (Server Express 4.0 SP2) | "override values already set in the environment"; the example is `setenv dd_MYFILE` |
+| Comments in mfextmap.dat | 2.2.3.2.1 of fhname (Object COBOL 4.1) | "making the first character in the record a # character" |
+| `COBDATA` beside `dd_` | the pages of the hyphen above | "The full mapping order for files is" `dd_`, `EXTERNAL`, `COBDATA`. Not told: whether `COBDATA` is applied to the name which `dd_` gave |
+
+Examples read:
+
+- HHFLCHNAME03 and 06 to 09 of Visual COBOL 2.3 Update 2: `$file1` looks for `dd_file1`, then `file1`; none has a list, `COBDATA` or an unmapped name with hyphens.
+- `dd_dir=/a/b;/c/d;` in each version from Object COBOL 4.1 to 12.0 (`gkf1742952583527`): a separator at the end, and two paths told.
+- The program of 2.4 of pradva (Object COBOL 4.1) sets a variable with Mfextmap installed; it has no entry of the same name in the file.
+- Forum copies in `reference/micro-focus/community/`: two name MFEXTMAP, neither with an order.
+
+Searched without result, for the points:
+
+- fhname of Net Express 3.0, 3.1, 4.0, 5.0 and 5.1 WP1, of Server Express 1.0, 2.0, 2.2, 4.0 SP1 (Japanese), 4.0 SP2, 5.0 and 5.1 WP2; BKFHFHNAME* of Visual COBOL 2.3 Update 2 and Enterprise Developer 7.0 and 11.0; HRENRHENVV01 and BKCYCYAENV of 2.1 to 11.0.
+- Searched with WebSearch/WebFetch, no browser, in English, Japanese and Chinese: `dd_` with `COBDATA`, lists with an empty entry, mfextmap.dat with its order and case, hyphens in `EXTERNAL` without a variable, `COBCONFIG_` with `COBCONFIG`. Only other versions of the same pages (GUID-8DB535E5, GUID-F0C24B4E, BKFHFHNAMES009, "Visual COBOL Co-existing with Earlier Micro Focus Products"), and a note of the forum that Mfextmap is not supported in .NET. www.microfocus.com answers 403 to a fetch.
+
+Read for the rules of `$` and path lists (COBOL 3.2 and Object COBOL 4.1):
+
+- COBOL 3.2, `reference/micro-focus/cobol-for-unix-hp-mpeix-5.0/system-reference-1-51.htm` (System Reference Vol 1, ch 11, p. 51): `"$" Character in File-names` says the same as 2.3.5 of Object COBOL 4.1, and its Search Sequence lists for `ASSIGN`ed `EXTERNAL` the order `dd_`, environment variables defined in cobconfig, `"$filename environment variables"`, file-name literals (variables which may or may not be preceded by `dd_`), COBDATA, unmapped name. Its path lists are apart by `:` and OPENed I/O or OUTPUT creates the file in the first directory.
+- Object COBOL 4.1, `fhname` 2.3.5: after `dd_file1` then `$file1`, "If this is found, the system follows the rules for filename mapping given in the previous sections"; "It is not supported to a directory path list, pipes or to split index and data-names." 2.3.2: EXTERNAL order `dd_`, `$filename`, filename literals, COBDATA. 2.3.1: `dd_dir=\a\b;\c\d;` and "For files opened I/O, OUTPUT, or EXTEND, if the file is not found on any part of the path, it will be created in the first directory in the search sequence." 2.3: a period in a logical name is written `_` in the environment variable.
+- COBOL 3.2 p. 51 and Object COBOL 4.1 2.3.5 both say that with `$file1` and no `dd_file1` or `$file1` the system does not search for `file1`; HHFLCHNAME06 (Visual COBOL 2.3 Update 2) and mgfile (Server Express 4.0 SP2) look for `file1`. The reading is kept open: a refusal names both.
+- Object COBOL 4.1 2.3.4 gives `dd_dir=&\disk1\data.dat&\disk2\data.idx` for a split index and data-name, and says `&` cannot be used with multiple paths; 2.3.5 says forcing `$` is not supported to split index and data-names, without giving a syntax for a list with `&`. Open, not guessed: `&` is not done here and a forced `$` name with a value beginning `&` is refused with the sentence of 2.3.5.
+- COBDATA on UNIX: 2.3.7 prints `set COBDATA=; directory ; directory ...`; HRENRHENVV01 says the separator is `;` on Windows and `:` on UNIX, and the runtime uses `:` on UNIX. Whether 2.3.7's example puts the locations apart by `;` on UNIX is not followed here; open.
