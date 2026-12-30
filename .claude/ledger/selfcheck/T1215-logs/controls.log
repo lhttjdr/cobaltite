@@ -110,3 +110,31 @@ test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 5 filtered out; 
 error: test failed, to rerun pass `-p cobaltite-cli --test call_cases`
 error: 1 target failed:
 pool-run: sccache: Compile requests 1 Cache hits 0 Cache misses 0 Non-cacheable calls 1 
+=== MUT 1, third run
+pool-run: took i-028999688ff54d86c (2 other runs there)
+pool-run: t1215-mut starts from the build of none
+    Finished `test` profile [optimized] target(s) in 13.31s
+  Executable tests/call_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/a39a9dc1ddfd1ea7/out/call_cases-a39a9dc1ddfd1ea7)
+    Finished `test` profile [optimized] target(s) in 0.51s
+     Running tests/call_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/a39a9dc1ddfd1ea7/out/call_cases-a39a9dc1ddfd1ea7)
+
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 6.18s
+
+thread 'a_program_called_does_nothing_without_an_address_for_returning_hrlhlhdpf602' (854068) panicked at apps/cobaltite-cli/tests/call_cases.rs:372:5:
+Some(0)
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test a_program_called_does_nothing_without_an_address_for_returning_hrlhlhdpf602 ... FAILED
+
+failures:
+
+failures:
+    a_program_called_does_nothing_without_an_address_for_returning_hrlhlhdpf602
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 7 filtered out; finished in 8.69s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test call_cases`
+error: 1 target failed:
+    `-p cobaltite-cli --test call_cases`
+pool-run: sccache: Compile requests 177 Cache hits 135 Cache misses 0 Non-cacheable calls 36 

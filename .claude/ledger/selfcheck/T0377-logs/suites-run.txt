@@ -837,3 +837,33 @@ test sizes_and_organization_of_an_indexed_file_ufi045_ufi046_hrlhlhglos01_hrlhlp
 test numbers_uar020_uar022_hrlhlhclanu942_hrlhlhdpf60rs005 ... ok
 test files_ufi033_ufi037_ufi038_hrlhlhpdfb03 ... ok
 test folder_and_shorter_line_ufi055_ufi009_hrerrhrerr0b_hrlhlhpdfb05 ... ok
+test a_pipe_left_open_ufi020_hrlhlhpdfc06_hrlhlhpdf805 ... ok
+
+test result: ok. 32 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 43.38s
+
+
+running 8 tests
+     Running tests/rules.rs (/home/ubuntu/t/debug/build/cobaltite-cli/0a95272fa7262aee/out/rules-0a95272fa7262aee)
+    Finished `dev` profile [optimized] target(s) in 0.12s
+test showing_rules ... ok
+test the_standard ... ok
+test unknown_version_in_a_rule_file ... ok
+test rules_from_files ... ok
+test probing_ourselves ... ok
+test moved_floats_are_told_where_a_program_has_them ... ok
+test dialect_with_a_version_has_its_storage_rules ... ok
+test assumed_rules_are_told_where_a_program_uses_them ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.34s
+
+     Running tests/settings.rs (/home/ubuntu/t/debug/build/cobaltite-cli/e78a8ec98cb8bdb1/out/settings-e78a8ec98cb8bdb1)
+
+running 8 tests
+    Finished `dev` profile [optimized] target(s) in 0.13s
+test the_configuration_file_of_pro_cobol_gives_the_same_options_14_8_8 ... ok
+test graph_of_the_project_hrlhlhclanu935_hrlhlhdbcs01s007 ... ok
+test kanji_items_hrcdrhcdir2j_hrlhlhdbcs15 ... ok
+test check_finds_no_errors_guid_bc811861 ... ok
+test spaces_in_numeric_items_hrcdrhcdir64_hrrtrhrtsw0e ... ok
+test formatted_programs_do_the_same ... ok
+test test_suite_guid_e6b7ebe0 ... ok

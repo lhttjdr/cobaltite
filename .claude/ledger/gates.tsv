@@ -892,3 +892,7 @@ time	task	verb	gate	who	what	back to
 2026-12-30 14:29	T1211	return	design	rules-reviewer	guide en zh ja, design and COV-019 name only ON SIZE ERROR for the NOT phrase written first; READ, DELETE, START, STRING, UNSTRING, ACCEPT, XML, JSON changed too (ran on main); code itself without a finding	
 2026-12-30 14:29	T1189	submit	unit	a9b6a2b0450c9b59f	4ae9d4cdb, logs with --nocapture	
 2026-12-30 14:29	T1189	pass	unit	a6b84ed60a35f840c	14/14, compiled half ran	
+2026-12-30 14:29	T1142	submit	design	internal-designer	f9c791a5f in t1142-functions: review 1 answered, 39 rows, matrix 790 cells	
+2026-12-30 14:29	T1143	submit	design	internal-designer	95809af6a in t1142-functions: review 1 answered, 36 rows and NUM-720 to 723, matrix 316 cells	
+2026-12-30 14:29	T1070	submit	design	java-engineer	small: after return 1, fae227a38 in t1070-t1089: guide and TINY (P11), NUM-725 with the value of p. 837 as a defect (P12)	
+2026-12-30 14:29	T1089	submit	design	java-engineer	small: after return 1, 71003ab04 in t1070-t1089: EXEC blocks with a tab stay, FML-142, 143 (P11); manuals searched, SRL-015, 022 to 024 (P12); header	
