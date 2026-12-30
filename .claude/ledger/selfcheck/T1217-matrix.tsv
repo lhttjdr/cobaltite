@@ -269,7 +269,6 @@ literal	not told	GLOBAL: plain in the outer, AFTER in the contained program, and
 literal	not told	WRITE FROM; the phrase with an item of value 0, 1, 2	item of 2 tried only	same	same	as the literal number			FILES-1183, 1173
 literal	not told	SORT GIVING of the file	not tried; refused where the file is Print (ir/files.rs:41, read)	not tried	not tried	as today			none: refused where the file is written with the phrase (ir/files.rs:41), as today
 literal	platform windows	plain-b1	\nAA  BB  \n\nCC  \n	not tried	not tried	LF or CR LF: D3			FILES-1170
-literal	DIALECT"ENTCOBOL"	plain-b1	\nAA  BB  \n\nCC  \n	not tried	not tried	as the literal without a directive			FILES-1170
 literal	SUPPRESSADV, MAINFRAMEPRINT, WRITELINE = ON	any	not tried; only the default is taken (handler.rs, read)	not tried	not tried	as today			none: refused as options
 literal	fixed, one length (4)	plain, plain	AA  BB  	same	same	as today: 2-54, HRLHLHPDFC0E	G00|[AA  ]00|[BB  ]00	H00|[AA  BB … ]00|	FILES-470: no phrase in the program, organization not changed
 literal	fixed, one length (4)	plain, BEFORE 1, plain	\nAA  BB  \n\nCC  \n	same	same	AA  BB  \nCC   : HRLHLHPDFC0E, 2-54; bytes of the phrase: no page, as today (D3)	G00|[|AA ]00|[ BB ]00|[ ||C]00|[C  |]00	H00|[ … ]00|[AA  BB … ]00|[ … ]00|[CC … ]00|	FILES-1170
@@ -397,11 +396,121 @@ literal	LINE SEQUENTIAL (UNIX), 4 and 8	plain, AFTER 0, plain	refused: not suppo
 literal	LINE SEQUENTIAL (UNIX), 4 and 8	plain, plain; AFTER 1 never reached	refused: not supported: WRITE AFTER ADVANCING for the file F, which is LINE SEQUENTIAL	same	same	as today: UFI042, refused by default	-	-	none: UFI042, slice 4 of the study; today: refused by default
 literal	LINE SEQUENTIAL (UNIX), 4 and 8	AFTER 1, AFTER 1	refused: not supported: WRITE AFTER ADVANCING for the file F, which is LINE SEQUENTIAL	same	same	as today: UFI042, refused by default	-	-	none: UFI042, slice 4 of the study; today: refused by default
 literal	LINE SEQUENTIAL (UNIX), 4 and 8	plain of 4, AFTER 1 of 8, plain of 8	refused: not supported: WRITE AFTER ADVANCING for the file F, which is LINE SEQUENTIAL	same	same	as today: UFI042, refused by default	-	-	none: UFI042, slice 4 of the study; today: refused by default
-literal	CHARSET"EBCDIC", fixed	plain, AFTER 1, plain	\nAA  \nBB  \nCC  \n	same	refused	plain records alone, ASCII as today			FILES-1197
-literal	OCCURS DEPENDING ON, fixed	plain; phrase never reached	\nAB\n	same	same	the record area			FILES-1190
-literal	EXTERNAL, records of 4 and 8	plain in the first, BEFORE 1 in the second program	UFI052	same	refused	the record area			FILES-1203
-literal	EXTERNAL, RECORDING MODE V	the same	UFI052	same	refused	the same (D6)			FILES-422, 424
+any	any	check, lint, graph, formatter	nothing about bytes	n/a	n/a	the same			none: they do not read the value
+item	ASSIGN: item	plain, BEFORE 1, plain	\nAA  BB  \n\nCC  \n	same	same	the plain record is the record area alone			FILES-1213
+item	ASSIGN: item	plain, AFTER 1, plain	\nAA  \nBB  \nCC  \n	same	same	the plain record is the record area alone			FILES-1213, with FILES-1171 for the order
+item	ASSIGN: item	plain, AFTER PAGE, plain	\nAA  \x0cBB  \nCC  \n	same	same	the plain record is the record area alone			FILES-1213, with FILES-1175 for the order
+item	ASSIGN: item	AFTER 1, plain	\nAA  \nBB  \n	same	same	the plain record is the record area alone			FILES-1213, with FILES-1180 for the order
+item	ASSIGN: item	plain, plain; phrase never reached	\nAA  \nBB  \n	same	same	the plain record is the record area alone			FILES-1213, with FILES-1182 for the order
+DYNAMIC item	ASSIGN: DYNAMIC	plain, BEFORE 1, plain	\nAA  BB  \n\nCC  \n	same	same	the plain record is the record area alone			FILES-1214
+DYNAMIC item	ASSIGN: DYNAMIC	plain, AFTER 1, plain	\nAA  \nBB  \nCC  \n	same	same	the plain record is the record area alone			FILES-1214, with FILES-1171 for the order
+DYNAMIC item	ASSIGN: DYNAMIC	plain, AFTER PAGE, plain	\nAA  \x0cBB  \nCC  \n	same	same	the plain record is the record area alone			FILES-1214, with FILES-1175 for the order
+DYNAMIC item	ASSIGN: DYNAMIC	AFTER 1, plain	\nAA  \nBB  \n	same	same	the plain record is the record area alone			FILES-1214, with FILES-1180 for the order
+DYNAMIC item	ASSIGN: DYNAMIC	plain, plain; phrase never reached	\nAA  \nBB  \n	same	same	the plain record is the record area alone			FILES-1214, with FILES-1182 for the order
+EXTERNAL word	ASSIGN: EXTERNAL	plain, BEFORE 1, plain	\nAA  BB  \n\nCC  \n	same	same	the plain record is the record area alone			FILES-1215
+EXTERNAL word	ASSIGN: EXTERNAL	plain, AFTER 1, plain	\nAA  \nBB  \nCC  \n	same	same	the plain record is the record area alone			FILES-1215, with FILES-1171 for the order
+EXTERNAL word	ASSIGN: EXTERNAL	plain, AFTER PAGE, plain	\nAA  \x0cBB  \nCC  \n	same	same	the plain record is the record area alone			FILES-1215, with FILES-1175 for the order
+EXTERNAL word	ASSIGN: EXTERNAL	AFTER 1, plain	\nAA  \nBB  \n	same	same	the plain record is the record area alone			FILES-1215, with FILES-1180 for the order
+EXTERNAL word	ASSIGN: EXTERNAL	plain, plain; phrase never reached	\nAA  \nBB  \n	same	same	the plain record is the record area alone			FILES-1215, with FILES-1182 for the order
+DISK	ASSIGN: DISK without a name	plain, BEFORE 1, plain	\nAA  BB  \n\nCC  \n	same	same	the plain record is the record area alone			FILES-1216
+DISK	ASSIGN: DISK without a name	plain, AFTER 1, plain	\nAA  \nBB  \nCC  \n	same	same	the plain record is the record area alone			FILES-1216, with FILES-1171 for the order
+DISK	ASSIGN: DISK without a name	plain, AFTER PAGE, plain	\nAA  \x0cBB  \nCC  \n	same	same	the plain record is the record area alone			FILES-1216, with FILES-1175 for the order
+DISK	ASSIGN: DISK without a name	AFTER 1, plain	\nAA  \nBB  \n	same	same	the plain record is the record area alone			FILES-1216, with FILES-1180 for the order
+DISK	ASSIGN: DISK without a name	plain, plain; phrase never reached	\nAA  \nBB  \n	same	same	the plain record is the record area alone			FILES-1216, with FILES-1182 for the order
+DISK	ASSIGN: VALUE OF FILE-ID	plain, BEFORE 1, plain	\nAA  BB  \n\nCC  \n	same	same	the plain record is the record area alone			FILES-1217
+DISK	ASSIGN: VALUE OF FILE-ID	plain, AFTER 1, plain	\nAA  \nBB  \nCC  \n	same	same	the plain record is the record area alone			FILES-1217, with FILES-1171 for the order
+DISK	ASSIGN: VALUE OF FILE-ID	plain, AFTER PAGE, plain	\nAA  \x0cBB  \nCC  \n	same	same	the plain record is the record area alone			FILES-1217, with FILES-1175 for the order
+DISK	ASSIGN: VALUE OF FILE-ID	AFTER 1, plain	\nAA  \nBB  \n	same	same	the plain record is the record area alone			FILES-1217, with FILES-1180 for the order
+DISK	ASSIGN: VALUE OF FILE-ID	plain, plain; phrase never reached	\nAA  \nBB  \n	same	same	the plain record is the record area alone			FILES-1217, with FILES-1182 for the order
+literal	OCCURS DEPENDING ON, RECORDING MODE F	plain, BEFORE 1, plain	\nAABB\n\nCC\n	same	same	the plain record is the record area alone			FILES-1212
+literal	OCCURS DEPENDING ON, RECORDING MODE F	plain, AFTER 1, plain	\nAA\nBB\nCC\n	same	same	the plain record is the record area alone			FILES-1212, with FILES-1171 for the order
+literal	OCCURS DEPENDING ON, RECORDING MODE F	plain, AFTER PAGE, plain	\nAA\x0cBB\nCC\n	same	same	the plain record is the record area alone			FILES-1212, with FILES-1175 for the order
+literal	OCCURS DEPENDING ON, RECORDING MODE F	AFTER 1, plain	\nAA\nBB\n	same	same	the plain record is the record area alone			FILES-1212, with FILES-1180 for the order
+literal	OCCURS DEPENDING ON, RECORDING MODE F	plain, plain; phrase never reached	\nAA\nBB\n	same	same	the plain record is the record area alone			FILES-1212, with FILES-1182 for the order
+PRINTER-1	ASSIGN: PRINTER-1 without a name	plain, BEFORE 1, plain	\r\nAA\rBB\r\n\nCC\r	same	same	as today			FILES-1218
+PRINTER-1	ASSIGN: PRINTER-1 without a name	plain, AFTER 1, plain	\r\nAA\r\nBB\r\nCC\r	same	same	as today			FILES-1218
+PRINTER-1	ASSIGN: PRINTER-1 without a name	plain, AFTER PAGE, plain	\r\nAA\r\x0cBB\r\nCC\r	same	same	as today			FILES-1218
+PRINTER-1	ASSIGN: PRINTER-1 without a name	AFTER 1, plain	\r\nAA\r\nBB\r	same	same	as today			FILES-1218
+PRINTER-1	ASSIGN: PRINTER-1 without a name	plain, plain; phrase never reached	\r\nAA\r\nBB\r	same	same	as today			FILES-1218
+"LPT1"	ASSIGN: name of a printer, UNIX	plain, BEFORE 1, plain	\nAA  BB  \n\nCC  \n	same	same	as today			FILES-1219
+"LPT1"	ASSIGN: name of a printer, UNIX	plain, AFTER 1, plain	\nAA  \nBB  \nCC  \n	same	same	as today			FILES-1219
+"LPT1"	ASSIGN: name of a printer, UNIX	plain, AFTER PAGE, plain	\nAA  \x0cBB  \nCC  \n	same	same	as today			FILES-1219
+"LPT1"	ASSIGN: name of a printer, UNIX	AFTER 1, plain	\nAA  \nBB  \n	same	same	as today			FILES-1219
+"LPT1"	ASSIGN: name of a printer, UNIX	plain, plain; phrase never reached	\nAA  \nBB  \n	same	same	as today			FILES-1219
+":CO:"	ASSIGN: standard output	plain, BEFORE 1, plain	\nAA  BB  \n\nCC  \n00\n	same	same	as today			FILES-1220
+":CO:"	ASSIGN: standard output	plain, AFTER 1, plain	\nAA  \nBB  \nCC  \n00\n	same	same	as today			FILES-1220
+":CO:"	ASSIGN: standard output	plain, AFTER PAGE, plain	\nAA  \x0cBB  \nCC  \n00\n	same	same	as today			FILES-1220
+":CO:"	ASSIGN: standard output	AFTER 1, plain	\nAA  \nBB  \n00\n	same	same	as today			FILES-1220
+":CO:"	ASSIGN: standard output	plain, plain; phrase never reached	\nAA  \nBB  \n00\n	same	same	as today			FILES-1220
+"/dev/stdout"	ASSIGN: special file	plain, BEFORE 1, plain	\nAA  BB  \n\nCC  \n00\n	same	same	as today			FILES-1221
+"/dev/stdout"	ASSIGN: special file	plain, AFTER 1, plain	\nAA  \nBB  \nCC  \n00\n	same	same	as today			FILES-1221
+"/dev/stdout"	ASSIGN: special file	plain, AFTER PAGE, plain	\nAA  \x0cBB  \nCC  \n00\n	same	same	as today			FILES-1221
+"/dev/stdout"	ASSIGN: special file	AFTER 1, plain	\nAA  \nBB  \n00\n	same	same	as today			FILES-1221
+"/dev/stdout"	ASSIGN: special file	plain, plain; phrase never reached	\nAA  \nBB  \n00\n	same	same	as today			FILES-1221
+">cat > f.dat"	ASSIGN: process	plain, BEFORE 1, plain	\nAA  BB  \n\nCC  \n	same	same	as today			FILES-1222
+">cat > f.dat"	ASSIGN: process	plain, AFTER 1, plain	\nAA  \nBB  \nCC  \n	same	same	as today			FILES-1222
+">cat > f.dat"	ASSIGN: process	plain, AFTER PAGE, plain	\nAA  \x0cBB  \nCC  \n	same	same	as today			FILES-1222
+">cat > f.dat"	ASSIGN: process	AFTER 1, plain	\nAA  \nBB  \n	same	same	as today			FILES-1222
+">cat > f.dat"	ASSIGN: process	plain, plain; phrase never reached	\nAA  \nBB  \n	same	same	as today			FILES-1222
+literal	RECMODE: "OSVS", 4 and 8	plain, BEFORE 1, plain	\nAA  BB  \n\nCC  \n	same	same	as today			FILES-1204
+literal	RECMODE: "OSVS", 4 and 8	plain, AFTER 1, plain	\nAA  \nBB  \nCC  \n	same	same	as today			FILES-1204
+literal	RECMODE: "OSVS", 4 and 8	plain, AFTER PAGE, plain	\nAA  \x0cBB  \nCC  \n	same	same	as today			FILES-1204
+literal	RECMODE: "OSVS", 4 and 8	AFTER 1, plain	\nAA  \nBB  \n	same	same	as today			FILES-1204
+literal	RECMODE: "OSVS", 4 and 8	plain, plain; phrase never reached	\nAA  \nBB  \n	same	same	as today			FILES-1204
+literal	RECMODE: "OSVS", one length	plain, BEFORE 1, plain	\nAA  BB  \n\nCC  \n	same	same	as today			FILES-1230
+literal	RECMODE: "OSVS", one length	plain, AFTER 1, plain	\nAA  \nBB  \nCC  \n	same	same	as today			FILES-1230
+literal	RECMODE: "OSVS", one length	plain, AFTER PAGE, plain	\nAA  \x0cBB  \nCC  \n	same	same	as today			FILES-1230
+literal	RECMODE: "OSVS", one length	AFTER 1, plain	\nAA  \nBB  \n	same	same	as today			FILES-1230
+literal	RECMODE: "OSVS", one length	plain, plain; phrase never reached	\nAA  \nBB  \n	same	same	as today			FILES-1230
+literal	RECMODE: "RMCOBOL", 4 TO 8	plain, BEFORE 1, plain	\nAA  BB  \n\nCC  \n	same	same	as today			FILES-1205
+literal	RECMODE: "RMCOBOL", 4 TO 8	plain, AFTER 1, plain	\nAA  \nBB  \nCC  \n	same	same	as today			FILES-1205
+literal	RECMODE: "RMCOBOL", 4 TO 8	plain, AFTER PAGE, plain	\nAA  \x0cBB  \nCC  \n	same	same	as today			FILES-1205
+literal	RECMODE: "RMCOBOL", 4 TO 8	AFTER 1, plain	\nAA  \nBB  \n	same	same	as today			FILES-1205
+literal	RECMODE: "RMCOBOL", 4 TO 8	plain, plain; phrase never reached	\nAA  \nBB  \n	same	same	as today			FILES-1205
+literal	RECMODE: by DIALECT"ENTCOBOL", ENTCOBOL, one length, EBCDIC	plain, BEFORE 1, plain	\nAA  BB  \n\nCC  \n	same	refused	as today			FILES-1210
+literal	RECMODE: by DIALECT"ENTCOBOL", ENTCOBOL, one length, EBCDIC	plain, AFTER 1, plain	\nAA  \nBB  \nCC  \n	same	refused	as today			FILES-1210
+literal	RECMODE: by DIALECT"ENTCOBOL", ENTCOBOL, one length, EBCDIC	plain, AFTER PAGE, plain	\nAA  \x0cBB  \nCC  \n	same	refused	as today			FILES-1210
+literal	RECMODE: by DIALECT"ENTCOBOL", ENTCOBOL, one length, EBCDIC	AFTER 1, plain	\nAA  \nBB  \n	same	refused	as today			FILES-1210
+literal	RECMODE: by DIALECT"ENTCOBOL", ENTCOBOL, one length, EBCDIC	plain, plain; phrase never reached	\nAA  \nBB  \n	same	refused	as today			FILES-1210
+literal	OCCURS DEPENDING ON, no RECORDING MODE	plain, BEFORE 1, plain	\nAABB\n\nCC\n	same	same	as today			FILES-1211
+literal	OCCURS DEPENDING ON, no RECORDING MODE	plain, AFTER 1, plain	\nAA\nBB\nCC\n	same	same	as today			FILES-1211
+literal	OCCURS DEPENDING ON, no RECORDING MODE	plain, AFTER PAGE, plain	\nAA\x0cBB\nCC\n	same	same	as today			FILES-1211
+literal	OCCURS DEPENDING ON, no RECORDING MODE	AFTER 1, plain	\nAA\nBB\n	same	same	as today			FILES-1211
+literal	OCCURS DEPENDING ON, no RECORDING MODE	plain, plain; phrase never reached	\nAA\nBB\n	same	same	as today			FILES-1211
+literal	CHARSET"EBCDIC", fixed	plain, BEFORE 1, plain	\nAA  BB  \n\nCC  \n	same	refused	as today			FILES-1197
+literal	CHARSET"EBCDIC", fixed	plain, AFTER 1, plain	\nAA  \nBB  \nCC  \n	same	refused	as today			FILES-1197
+literal	CHARSET"EBCDIC", fixed	plain, AFTER PAGE, plain	\nAA  \x0cBB  \nCC  \n	same	refused	as today			FILES-1197
+literal	CHARSET"EBCDIC", fixed	AFTER 1, plain	\nAA  \nBB  \n	same	refused	as today			FILES-1197
+literal	CHARSET"EBCDIC", fixed	plain, plain; phrase never reached	\nAA  \nBB  \n	same	refused	as today			FILES-1197
+"/dev/stdout"	ASSIGN: special file, output redirected to a file or a pipe	plain, BEFORE 1, plain	AA  BB  |CC  |	same	same	status 0, shown:  / AA  BB   /  / CC			FILES-1231
+"LPT1"	ASSIGN: name of a printer, mapped by dd_LPT1	plain, BEFORE 1, plain	\nAA  BB  \n\nCC  \n	same	same	status 0, shown: 00, file rep.txt: "\nAA  BB  \n\nCC  \n"			FILES-1232
+"REP"	ASSIGN: another name, mapped to LPT1	plain, BEFORE 1, plain	\nAA  BB  \n\nCC  \n	same	same	status 0, shown: 00, file LPT1: "\nAA  BB  \n\nCC  \n"			FILES-1233
+PRINTER	ASSIGN: PRINTER without a name	any	printer file LPT1 on UNIX, refused on Windows (tried)	not tried	not tried	as today			none: the organization is line advancing, FILES-1218 the same branch
+PRINTER item	ASSIGN: PRINTER and an item	any	printer file (tried)	not tried	not tried	as today			none: the same branch as FILES-1196
+"LPT1:", "LST:"	ASSIGN: device names with a colon	any	refused at OPEN (tried)	not tried	not tried	as today			none: nothing is written
+":CO:"	ASSIGN: standard output, Windows	any	as on UNIX (tried)	not tried	not tried	as today			none: the same code as FILES-1220
+"|cat"	ASSIGN: two-way pipe	any	refused at OPEN OUTPUT (tried)	not tried	not tried	as today			none: nothing is written
+DISPLAY	ASSIGN: DISPLAY	any	refused before the run (tried)	not tried	not tried	as today			none: nothing is written
+literal	RECMODE: other values (VSC21 to VSC24, COB370, MVS, OS390)	any	no RecordLengths::Fixed (read: directives/MF.toml, RECMODE)	not tried	not tried	as today			none: the branch of FILES-1204
+literal	RECMODE: "V" with RECORDING MODE F	any	as AFTER 1 (tried)	same	same	as today			none: not in the narrow rule: RECMODE has to be F; the branch of FILES-1192
+literal	DIALECT"RM", FILETYPE"4", DATACOMPRESS"1"	any	refused before the run (tried)	not tried	not tried	as today			none: nothing is written
+literal	MS, LOCK MODE	any	as AFTER 1 (tried)	same	same	as today			none: not asked by the rule: FILES-1170
+literal	DIALECT"ACU"	any	as without (tried)	not tried	not tried	as today			none: not asked by the rule: FILES-1170
+literal	EXTERNAL, two programs	phrase in the V program, first; plain in the fixed one	\nAA  \n	same	refused	refused: writing without ADVANCING to the EXTERNAL file F, which another program writes with ADVANCING (UFI052			FILES-1225
+literal	EXTERNAL, two programs	phrase in the fixed program, first; plain in the V one	\nAA  \n	same	refused	refused: writing without ADVANCING to the EXTERNAL file F, which another program writes with ADVANCING (UFI052			FILES-1226
+literal	EXTERNAL, two programs	plain in the fixed program, first; phrase in the V one		same	refused	refused: writing without ADVANCING to the EXTERNAL file F, which another program writes with ADVANCING (UFI052			FILES-1227
+literal	EXTERNAL, two programs	plain in the V program, first; phrase in the fixed one		same	refused	refused: writing without ADVANCING to the EXTERNAL file F, which another program writes with ADVANCING (UFI052			FILES-1228
+literal	EXTERNAL, two programs	both V	UFI052 (tried)	same	refused	as today			FILES-422, 424
+literal	EXTERNAL, two programs	both fixed, one length: plain first		same	refused	status 0, shown: 00, file f.dat: "AA  BB  \nCC"			FILES-1201
+literal	EXTERNAL, two programs	both fixed, one length: phrase first	\nAA  \n	same	refused	status 0, shown: 00, file f.dat: "\nAA  BB  \nCC  \n"			FILES-1202
+literal	EXTERNAL, two programs	both fixed, 4 and 8		same	refused	status 0, shown: 00, file f.dat: "AA      BB  \nCC"			FILES-1203
+literal	EXTERNAL, two programs	both fixed, the plain program also reads		same	refused	the run ends at OPEN INPUT: reading the EXTERNAL file F, which another program writes with ADVANCING, file f.dat: "AA  BB  \nCC"			FILES-1206
+literal	EXTERNAL, two programs	both fixed, on ":CO:"		same	refused	refused: writing without ADVANCING to the EXTERNAL file F, which another program writes with ADVANCING (UFI052			FILES-1229
+literal	OCCURS DEPENDING ON, RECORDING MODE F	plain alone; phrase never reached	\nAB\n	same	same	status 0, shown: 00, file f.dat: "ABCDEFGH"			FILES-1190
 literal	GnuCOBOL	plain, AFTER 1, plain	AA  \nBB  CC  \n	same	same	the same (cobc 3.2)			FILES-1207
 literal	IBM	plain, AFTER 1, plain	\nAA  \nBB  \nCC  \n	same	same	the same			FILES-1208
-literal	ISO 1985, RM/COBOL	plain, AFTER 1, plain	next-line (read: ISO1985.toml:101, RM-run.toml:174)	same	same	the same			FILES-1208: the same value and code
-any	any	check, lint, graph, formatter	nothing about bytes	n/a	n/a	the same			none: they do not read the value
+literal	ISO 1985, RM/COBOL	plain, AFTER 1, plain	next-line (read: ISO1985.toml:101, RM-run.toml:174)	read	read	the same			FILES-1208: the same value and code
+literal	fixed, one length (4)	AFTER 1, plain, AFTER 1	\nAA  \nBB  \nCC  \n	same	same	status 0, shown: 00, file f.dat: "\nAA  BB  \nCC  \n"			FILES-1178
+literal	two SELECTs of one path	OUTPUT with the phrase, then EXTEND without	\nAA  \nBB  \nCC  DD  	same	same	status 0, shown: 00, file f.dat: "AA  \nBB  \nCC  DD"			FILES-1223
+literal	two SELECTs of one path	OUTPUT without, then EXTEND with the phrase	CC  DD  \nAA  \nBB  \n	same	same	status 0, shown: 00, file f.dat: "CC  DD  AA  \nBB  \n"			FILES-1224
+literal	two SELECTs of one path	OUTPUT with the phrase, then INPUT by the other	AA of the record (tried)	same	same	the records of 4 bytes			FILES-1198: the same reading, by another program

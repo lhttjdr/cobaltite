@@ -1,0 +1,180 @@
+4,5,12,42 | MF:801~mnemonic-name in Format 1 ;; IMG 801IMG
+7 | IMG j11 GUID-8DFE6307 (env-name)
+8 | IMG 802IMG
+13 | IMG 805IMG
+6 | ACU:6-68~STANDARD OBJECT object-name ;; ACU:6-92~STANDARD OBJECT option
+9 | MFhp:additional-topics-13~MESSAGE COUNT field specified for cd-name to be updated
+10 | RM:268~value of identifier-2 or literal-1 in the UNIT phrase
+11 | ours: GnuCOBOL's LINES and COLUMNS, no page read: the target of ACCEPT
+14 | MF:801~Identifier-4 must be a PIC 9\(4\) ;; IMG 804IMG (AT identifier-4)
+15 | MF:801~LINE and COLUMN phrases ;; IMG 805IMG
+16 | ACU:6-72~line-num, col-num ;; ours: + and - behind the number are not drawn there, a value
+17,19 | ACU:6-27~AT .COLUMN .*col-num ;; ours: PLUS, + and - are not drawn there, a value
+20,21,111,112 | ours: what stands behind a parameter of a copybook which is not replaced
+22,23 | MF:503~Integer-1 or identifier-1 specifies the background color ;; ACU:6-65~BACKGROUND-COLOR . IS bg-color
+28,29 | MF:50B~Integer-1 or identifier-1 specifies the foreground color ;; ACU:6-65~FOREGROUND-COLOR . IS fg-color
+24,30,115,121 | ours: no manual has BACK or FORE; kept to parse such programs, a number
+25 | ACU:6-65~COLOR . color-val ;; ACU:6-25~color-val can be set
+26 | IMG 805IMG (CONTROL IS identifier-7) ;; MF:509~contents of the data item referenced by identifier-1 ;; RM:258~value of identifier-4 or literal-3 in the CONTROL
+27 | RM:261~returned to the program in identifier-5 ;; ACU:6-75~cursor offset
+31 | MF:50N~single-character alphabetic ;; IMG 805IMG
+32 | FUJ:492~PROMPT +CHARACTER IS
+33,34 | ACU:6-65~SCROLL .UP .*scrl-num ;; ACU:6-52~SCROLL phrase specifies the number of lines
+35 | IMG 805IMG (SIZE IS identifier-6) ;; RM:267~value of identifier-7 or literal-7 in the SIZE
+36 | RM:268~value of identifier-8 or literal-8 in the TIME ;; ACU:6-77~timeout value specifies
+37,38 | IMG 805IMG (TIMEOUT AFTER identifier-8) ;; MF:801~TIMEOUT value specifies the number
+39,40,130,131 | MF:HRLHLHDMSO01U908~specifies the screen position in the ACCEPT, DISPLAY
+41 | RM:262~stored in identifier-9 ;; ACU:6-77~key-dest receives
+43 | ours: a mnemonic name or a function name in each page (MF:801, ACU:6-69, RM:251); an item has the answer of UPON
+132 | ACU:6-137~UPON new-window ;; ACU:6-139~New-window is a USAGE HANDLE ;; ACU:6-56~HANDLE or PIC X\(10\) data item that contains a valid
+44,45,46,47,48,49 | IMG 806IMG, 807IMG
+50 | IMG 808IMG ;; MF:60U~CORRESPONDING
+51,54,55 | IBM:313~arithmetic-expression-1 +CHARACTERS ;; IBM:313~RETURNING +data-name-2
+52 | IBM:315~address of the 01 or 77 LINKAGE SECTION data item
+53 | ours: TO behind INITIALIZED is of GnuCOBOL, no page read: a value (ISO/IEC FCD 1989:20xx, p. 452, has INITIALIZED alone)
+57 | MF:804~Mnemonic-name is necessary only ;; IMG SOLARHRLHLHPDF810IMG
+150 | IMG 901IMG, 902IMG (mnemonic-name)
+58,64,61 | IMG SOLARHRLHLHPDF810IMG
+60 | IMG SOLARHRLHLHPDF810IMG (integer-1 SIZE IS integer-2)
+59 | IBM:318~AS FIXED LENGTH|FIXED LENGTH
+65 | HPE:311~file-mnemonic must specify
+66,74,179,191,233,335,377 | IMG HRLHLHCLAN36IMG ;; MF:HRLHLHCLANU045F012~Identifier-1 must of of category alphanumeric
+70,71 | IMG Hitachi 3021-3-605-60, p. 286 (CANCEL MESSAGE, identifiers 2 and 3)
+72 | MF:805~content of the data item referenced by identifier-1
+73 | IMG 812IMG (CHAIN identifier-1)
+77 | MFvc11ja:BKUIUIWNSYS003F002~CLOSE WINDOW window-save-area
+79 | ours: a boolean expression of Fujitsu and Hitachi, no page read: a value
+80,81 | IMG 816IMG
+83,84 | MFhp:additional-topics-13~DISABLE statement will be honored only if literal-1 or the contents of the data item referenced by identifier-1
+85 | RM:300~contents of the data item referenced by identifier-1
+86 | IMG Hitachi 3021-3-605-60, p. 143 (DISABLE ... WITH identifier 1)
+142 | IMG Hitachi 3021-3-605-60, p. 144 (ENABLE ... WITH identifier 1)
+89 | ours: DISPLAY of Hitachi (3021-3-605-60, p. 287) does not draw FIRST FIELD, REPLY (p. 291) and ACCEPT (p. 284) do
+90,104 | IMG 820IMG
+91 | RM:310~value of identifier-2 or literal-2 in the UNIT phrase
+92,93,94,95,96,97,98,99,100,101,102,103 | IMG vc11ja BKUIUIWNSY01IMG on BKUIUIWNSYS003F003 ;; MFvc11ja:BKUIUIWNSYS003F003~save-area
+105 | MF:80D~identifier-4 must be 4 or 6 digits
+106 | IMG 822IMG (AT LINE NUMBER identifier-2) ;; MF:80D~LINE and COLUMN phrases
+107 | ACU:6-137~AT LINE NUMBER line-num ;; ACU:6-139~Line-num, col-num, and length ;; ours: + and - behind the number are not drawn there, a value
+108,110 | ACU:6-137~NUMBER col-num ;; ours: PLUS, + and - are not drawn there, a value
+113,114 | ACU:6-138~BACKGROUND-COLOR . IS bg-color ;; MF:503~identifier-1 specifies the background color
+119,120 | ACU:6-138~FOREGROUND-COLOR . IS fg-color ;; MF:50B~identifier-1 specifies the foreground color
+116 | ACU:6-138~COLOR . color-val
+117 | IMG 822IMG (CONTROL IS identifier-6)
+118 | ours: no page has CURSOR in DISPLAY (RM/COBOL, p. 303, and ACUCOBOL-GT, pp. 6-137 to 6-138, do not draw it); the value as at the start of ACCEPT
+122,123 | ours: no page has PROMPT in DISPLAY (HRLHLHPDF822IMG does not draw it); the character as in ACCEPT
+124,125 | ACU:6-138~SCROLL .UP .*scrl-num
+126 | IMG 822IMG (SIZE IS identifier-5) ;; RM:310~value of identifier-6 or literal-6 in the SIZE
+127 | ours: no page has BEFORE TIME in DISPLAY (RM/COBOL, p. 303, does not draw it); the value as in ACCEPT
+128,129 | ours: no page has TIME-OUT in DISPLAY (HRLHLHPDF822IMG does not draw it); the value as in ACCEPT
+133,134 | IMG 823IMG
+135,138 | IMG 826IMG
+136,137 | IMG 824IMG, 825IMG
+139,140 | MFhp:additional-topics-13~ENABLE statement will be honored only if literal-1 or the contents of the data item referenced by identifier-1
+141 | RM:320~KEY COM-PASSWORD
+143 | HPE:341~return-value
+145 | HPE:340~file-mnemonic
+146,147,148,149 | IMG 902IMG
+167 | IMG 904IMG, 905IMG
+168,171 | IMS:305~WHERE\(KEYA=SEGKEYA\)
+169,170,172,173 | IMS:305~SEGLENGTH\(80\)
+174 | MF:906~identifiers displayed by the EXHIBIT statement
+175 | MF:HRLHLHDMSO01U911~Mnemonic-name should be associated with ;; IMG HRLHLHDMSO08IMG
+176,177 | IMG 911IMG
+178 | FCD:481~RAISING
+190 | FCD:489~RAISING
+182 | IBM:345~FREE +data-name-1
+183 | IBM:345~FREE +data-name-1
+185 | IMG 914IMG
+187,188 | IMG 912IMG
+195,196 | IMG 916IMG
+197,200,201,202,208 | IMG 917IMG
+203,204,205,206,207 | IMG 918IMG
+198,199 | IMG 920IMG
+209,210,211,212,214,215,219,223,224,225,226,227,213 | IMG 922IMG
+216 | IMG 922IMG (BY REFERENCE identifier-3)
+230,231 | IMG 922IMG (RETURNING, GIVING, INTO identifier-9)
+236,237,238,239 | IBM:370~JSON GENERATE +identifier-1 +FROM +identifier-2 ;; IBM:374~identifier-3 contains
+240,241,242 | IBM:374~INDICATING phrase is specified with an indicated item, identifier-9, and an indicator item
+245,246,247,248 | IBM:378~identifier-7 must be a single-byte ;; IBM:378~identifier-8 must be a group
+249,250 | IBM:383~JSON PARSE +identifier-1 +INTO +identifier-2
+254,255,256,257,258 | IBM:386~JSON null values for the indicated item, identifier-9 ;; IBM:384~IN +identifier-10
+259,260,261,262,263 | IBM:389~moved into identifier-7 when ;; IBM:390~moved to identifier-8 when
+251 | IBM:389~unconditionally exclude items ;; MFvc12:5REaL_eZtlBY1RU2381z3w~SUPPRESS
+243,244 | IBM:370~SUPPRESS +identifier-5
+252,253 | IBM:383~NAME +identifier-3
+264 | IMG A01IMG
+265,341 | IMG A01IMG, C15IMG (procedure-name)
+267,268,269,270 | IMG A02IMG
+266 | IMG A03IMG
+271,272 | IMG A04IMG
+273,274 | IMG A05IMG
+276,277 | IMG B14IMG
+280,282,284 | IMG B16IMG
+275,286,287 | IMG enterprise-developer-9.0-ja GUID-BDFEB990, GUID-D8820FEE on GUID-FF194F09
+289 | IMG B06IMG
+290,293 | IMG B06IMG, B08IMG ;; ACU:6-300~INTO ;; RM:379~INTO identifier-1
+291 | HPE:429~key of reference
+292 | FUJ:338~KEY +IS .data-name-1
+294,295 | MFhp:additional-topics-13~message is stored in the area referenced by identifier-1
+296,297 | IMG B11IMG
+298 | IMG Hitachi 3021-3-605-60, p. 291 (UPON WINDOW or a mnemonic name)
+300 | IMG B12IMG
+301,303 | IMG C02IMG, C03IMG, C40IMG
+302 | IMG j11 GUID-7FC564F6 on GUID-54161CCB (KEY key-identifier)
+304 | IMG C06IMG
+306,307 | IMG C05IMG
+309,310 | ACU:6-325~SEND src-item TO
+312 | IMG Hitachi 3021-3-605-60, p. 145 (WITH identifier 2) ;; MFhp:additional-topics-13~contents of the data item referenced by identifier-2 indicate
+311 | MFhp:additional-topics-13~characters of the data item referenced by identifier-1 are transferred
+313,314 | MFhp:additional-topics-13~value of the data item referenced by identifier-3 can be zero
+317 | MFhp:additional-topics-13~mnemonic-name
+315 | IMG Hitachi 3021-3-605-60, p. 145 (BEFORE RECEIVING MESSAGE INTO identifier 4)
+316 | IMG Hitachi 3021-3-605-60, p. 145 (PAGE CONTROL IS identifier 3)
+318,319,333,334 | IMG C12IMG, C10IMG
+322 | IMG GUID-924AD690 ;; MFvc12:djy1776928851455~creates an a .NET array
+332 | MFvc12:djy1776928851455~SET SIZE \(Dynamic Length\) Identifier-24 or integer-7 specifies
+323,338 | MFvc12:djy1776928851455~SET LENGTH \(Dynamic Length\) Integer-6 or identifier-22 specifies ;; MFvc12:djy1776928851455~SET LENGTH UP/DOWN \(Dynamic Length\) Integer-8 ;; IBM:446~SET +LENGTH OF +identifier-1
+324,325,326,327 | MFvc12:djy1776928851455~Identifier-28 or integer-9 specifies, in characters, the amount
+328,329,330,331 | IMG C11IMG, C13IMG
+339,340 | IMG C15IMG, C16IMG
+342 | HPE:478~wait-time in the START statement
+343 | ILE:481~FORMAT phrase contains the name
+347 | ILE:481~Identifier-2 must be a boolean
+344 | ours: no such phrase in START on its page (ILE:481, 482); the value as in WRITE, ILE:518
+348,349,350 | ours: no such phrase in START on its page (ILE:481, 482); the value as in WRITE, ILE:519
+345 | ours: no such phrase in START on its page (ILE:481, 482); the value as in READ, ILE:438
+351 | FUJ:503~FIRST RECORD
+352 | FUJ:364~FIRST
+353 | RM:416~IS FIRST ;; RM:417~FIRST or LAST are specified in the KEY phrase
+354,355 | IMG C17IMG, C18IMG
+356 | FUJ:363~.data-name-1....
+357 | FCD:575~WITH LENGTH arithmetic-expression-1
+358,359 | IMG HRLHLHXMLS12IMG ;; MF:HRLHLHXMLS12~occurrence of that key specified by data-name-1
+360,361,362,363,364 | IMG C45IMG
+365 | HPE:485~AFTER POSITION EMP-NO ;; HPE:477~position-key
+366,367 | IMG C18IMG (WITH SIZE identifier-1) ;; MF:C05~WITH SIZE specifies the number
+368 | RM:420~data item referenced by identifier-2 or the value of literal-1 is the pattern
+370,371,372 | IMG C20IMG
+373 | FCD:579~identifier-1 are passed to the operating system
+374 | RM:424~STOP RUN STATUS-CODE
+376 | RM:424~STOP identifier-2 or literal-1 is specified, the value of the operand is displayed
+375 | ACU:6-354~STOP THREAD . thread-id ;; ACU:6-355~Thread-id identifies
+380,381,382,383,384 | IMG C21IMG
+386,387,388 | IMG C22IMG
+389,390 | IMG C23IMG
+385 | MF:60U~CORRESPONDING
+391,392,393 | IMG C25IMG
+394,395,396,397,398,399,400,401,402 | IMG C27IMG
+403,404,406 | ours: what USE FOR DEBUGGING watches; no page read for this list
+184,405 | ours: a report group; report_groups.rs has its uses
+407,412 | IMG C31IMG, C33IMG, C34IMG (FROM identifier-1)
+408 | IMG j11 GUID-C13D0E12 on GUID-9F37A708 (KEY key-identifier)
+409 | IMG C32IMG (AFTER POSITIONING identifier-2 LINES)
+411,413 | IMG C31IMG (BEFORE ADVANCING identifier-2, mnemonic-name)
+410 | RM:436~TO LINE
+414,415,416,417,418 | IBM:479~XML GENERATE +identifier-1 +FROM +identifier-2 ;; IBM:479~NAMESPACE-PREFIX +identifier-5 ;; IBM:482~identifier-3 contains
+419,420 | IBM:479~NAME +identifier-6 ;; IBM:479~TYPE +identifier-7
+421,422 | IBM:479~SUPPRESS +identifier-8
+423,424 | IBM:489~XML PARSE +identifier-1 ;; IBM:489~VALIDATING +identifier-2
+56,186,288,299,425 | ours: a name of a paragraph or section, a number too, is no item

@@ -1,0 +1,14 @@
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 13.99s
+  Executable tests/graph.rs (/home/ubuntu/t/debug/build/cobaltite-cli/b5d369b88385c86f/out/graph-b5d369b88385c86f)
+    Finished `test` profile [optimized] target(s) in 0.21s
+     Running tests/graph.rs (/home/ubuntu/t/debug/build/cobaltite-cli/b5d369b88385c86f/out/graph-b5d369b88385c86f)
+
+running 3 tests
+test missing_header_cics_without_commarea_and_call_look_alikes_rif_101_102 ... ok
+test entry_giving_alone_in_rm_rif_103_108 ... ok
+test rules_standing_in_rif_104_105_106_107 ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 129 filtered out; finished in 6.17s
+
+pool-run: sccache: Compile requests 1 Cache hits 0 Cache misses 0 Non-cacheable calls 1 

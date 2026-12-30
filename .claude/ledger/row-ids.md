@@ -117,7 +117,7 @@
 | GRF | 116 to 124 | T1149 |
 | COV | 001 to 019, 024 | T1189, T1211, T1221 |
 | COV | 020 to 023, 025 to 029 | T1211 |
-| COV | 030 to 099 | T1221, T1248 (046 to 055, 061), T1249 (056 to 060) |
+| COV | 030 to 065, 100 to 149 | T1221, T1248 (046 to 055, 061), T1249 (056 to 060) |
 | PWD | 001 to 060 | T1192 |
 | TLK | 043 to 049 | T1196 |
 | FML | 124 to 131 | T1196 |
@@ -130,24 +130,25 @@
 | SRL | 010 to 029 | T1089 |
 | FML | 142 to 143 | T1089 |
 | RAD | 070 to 075 | T0377 |
-| FILES | 1042 to 1169 | T0948 |
+| FILES | 1042 to 1169, 1240 to 1242 | T0948 |
 | CDL | 001 to 199 (cics-dli.tsv, only CICS; T1183 from 200) | T1182 |
 | DLI | 120 to 179, 200 to 209 | T1182 |
 | UKC | 070 to 134 | T0048 |
 | MUF | 330 to 369 | T1142 |
 | MUF | 370 to 409 | T1143 |
-| NUM | 720 to 724 | T1143 |
+| NUM | 720 to 724, 726 to 729, 731 | T1143 |
+| MLB | 080 | T1142 |
 | UDT | 078 (point) | T1205 |
 | MDN | 001 to 079 | T1205 |
 | SCR | 001 to 299 | T1197 |
 | DLI | 001 to 119, 180 to 199 (dli.tsv) | T1141 |
 | GRF | 125 to 134 | T1149 |
-| FBR | 140 to 194 | T0702, T1209 |
+| FBR | 140 to 206 | T0702, T1209 |
 | ANL | 001 to 199 | T1145 (new table mf-any-length), later slices T1202 |
 | ODY | 060 to 099 | T0739, T1212 |
 | OES | 060 to 079 | T1212 |
 | CALLS | 1445 to 1479 | T1215 |
-| HIT | 001 to 179 (new table hitachi) | T0614 |
+| HIT | 001 to 199 (new table hitachi) | T0614 (001 to 069, 171 to 199), T1251 (070 to 170) |
 | CHK | 029 to 098, 118 to 140 | T1125 |
 | CHK | 099 to 117 | T1246 |
 | TWC | 046 to 049 | T1125 |
@@ -166,12 +167,67 @@
 | COV | 070 to 079 | B302 it |
 | DLI | 210 to 216 | B302 it |
 | DAT | 902 to 909 | B302 it |
-| PGA | 171 to 177 | B302 it |
-| FML | 144, 145 | B302 it |
-| SHS | 138, 139 | B302 it |
+| PGA | 171 to 178 | B302 it |
+| FML | 144 to 147 | B302 it |
+| SHS | 138 to 140 | B302 it |
+| PHC | 128 to 131 | B302 it |
+| DFL | 991 | B302 it |
+| NUM | 730 | B302 it |
 | GRF | 135, 136 | B302 it |
-| STR | 287 | B302 it |
-| CALLS | 1480 | B302 it |
-| DBL | 001 to 099 (new table debugging-lines) | T1213 |
-| FILES | 1170 to 1229 | T1217 |
+| STR | 287, 288 | B302 it |
+| CALLS | 1480 to 1483 | B302 it |
+| DBL | 001 to 119 (new table debugging-lines) | T1213 |
+| FILES | 1170 to 1239 | T1217 |
 | OES | 080 to 087 | T1212 |
+| OES | 088, 089, 091 | T1212 |
+| DFL | 992 | T1212 |
+| OES | 090 | B302 it |
+| CALLS | 1548 to 1551 | T1203 |
+| OWP | 001 to 095 | T1242 |
+| RIF | 053 to 078 | T1187 |
+| DFL | 993 to 1011, 1028 to 1031, 1035 to 1049, 1055 to 1063, 1068 to 1072 | T1271 |
+| DFL | 1012 to 1027, 1032 to 1034, 1050 to 1054, 1064 to 1067 | T1268 |
+| RDS | 012 to 030 | T1268 |
+| IDX | 001 to 057 (new table index) | T1191 |
+| PCN | 001 to 099 (new table procobol-calls-and-nulls) | T1260 (001 to 039), T1194 (040 to 099) |
+| OSD | 001 to 099 (new table openesql-sqlda) | T1250 |
+| USQ | 142, 143 (points) | T1250 |
+| FILES | 1243 to 1265 | T1254 (from the study) |
+| FILES | 1270 to 1277 | T1226 (from the study) |
+| FILES | 1290 to 1292 | T1230 (from the study) |
+| CALLS | 1560 to 1599, 1656 to 1662 | T1223 |
+| CALLS | 1600 to 1655 | T1236 |
+| GRF | 137 to 141 | T1236 |
+| GRF | 142 | T1223 |
+| UBY | 001 to 011 (new table usage-bytes) | T1261 |
+| UBY | 020 to 097 | T1256 |
+| GCX | 001 to 099 (new table gc-comp5-characters) | T1253 |
+| UDT | 079 (point) | T1256 |
+| KGFILE | 019 to 024 | T1193 |
+| CALLS | 1760 to 1763 (were 1650 to 1653, taken by T1236) | T1193 |
+| CALLS | 1764, 1765 | T1236 (defect rows of P22, P23) |
+| CALLS | 1766 | T1227 (defect: GOBACK GIVING in Java) |
+| PGA | 180 to 196 | T1193 |
+| DAT | 910 to 927 | T1193 |
+| OES | 095 to 105 | T1193 |
+| MDR | 590 to 628 | T1195 |
+| PHV | 420 to 442 | T1190 |
+| CALLS | 1720 to 1732 | T1188 |
+| CALLS | 1740 to 1756 | T1227 (1753 to 1755: its second part) |
+| FILES | 1300 to 1321 | T1258 |
+| SHS | 141 to 150 | T1257 |
+| HIT | 200 to 204 | T1257 |
+| FILES | 1266 to 1269, 1280 to 1289, 1296 | T1254 |
+| FILES | 1278, 1279 | T1226 |
+| FILES | 1293 to 1295 | T1230 |
+| UBY | 012 to 019, 037, 038 | T1261 |
+| UBY | 056 to 060, 081 to 088 | T1256 |
+| NUM | 740 to 768 | T1270 |
+| USQ | 144, 145 (points) | T1256 |
+| FILES | 1330 to 1332 | T1226 |
+| FILES | 1340 to 1344 | T1254 |
+| OES | 106 | T1193 |
+| CALLS | 1767 to 1769 | T1193 |
+| CALLS | 1770 to 1784 | T1150 slice 1 |
+| MDR | 629 to 642 | T1150 slice 1 |
+| GRF | 143 to 146 | T1150 slice 1 |

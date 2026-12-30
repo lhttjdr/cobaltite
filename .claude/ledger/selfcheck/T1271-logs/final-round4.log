@@ -1,0 +1,55 @@
+   Compiling cobaltite-semantics v0.1.0 (/home/ubuntu/src/crates/cobaltite-semantics)
+   Compiling cobaltite-ir v0.1.0 (/home/ubuntu/src/crates/cobaltite-ir)
+   Compiling cobaltite-graph v0.1.0 (/home/ubuntu/src/crates/cobaltite-graph)
+   Compiling cobaltite-lint v0.1.0 (/home/ubuntu/src/crates/cobaltite-lint)
+   Compiling cobaltite-backend v0.1.0 (/home/ubuntu/src/crates/cobaltite-backend)
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+   Compiling cobaltite-llvm v0.1.0 (/home/ubuntu/src/crates/cobaltite-llvm)
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 1m 22s
+  Executable tests/graph_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/5d726684759e58e5/out/graph_cases-5d726684759e58e5)
+    Finished `test` profile [optimized] target(s) in 0.23s
+     Running tests/graph_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/5d726684759e58e5/out/graph_cases-5d726684759e58e5)
+
+running 5 tests
+test cost_of_items_which_a_count_moves ... ignored, cost: run by name in release
+test shared_items_which_a_count_moves_sc27_8713_03_p_206 ... ok
+test what_changes_the_count_of_a_table_sc27_8713_03_p_206 ... ok
+test order_in_a_statement_which_changes_the_count_sc27_8713_03_p_298 ... ok
+test items_which_a_count_moves_sc27_8713_03_p_206_hrlhlhpdf40f ... ok
+
+test result: ok. 4 passed; 0 failed; 1 ignored; 0 measured; 57 filtered out; finished in 10.19s
+
+   Compiling cobaltite-semantics v0.1.0 (/home/ubuntu/src/crates/cobaltite-semantics)
+   Compiling cobaltite-ir v0.1.0 (/home/ubuntu/src/crates/cobaltite-ir)
+   Compiling cobaltite-graph v0.1.0 (/home/ubuntu/src/crates/cobaltite-graph)
+   Compiling cobaltite-lint v0.1.0 (/home/ubuntu/src/crates/cobaltite-lint)
+   Compiling cobaltite-backend v0.1.0 (/home/ubuntu/src/crates/cobaltite-backend)
+   Compiling cobaltite-llvm v0.1.0 (/home/ubuntu/src/crates/cobaltite-llvm)
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `release` profile [optimized + debuginfo] target(s) in 2m 37s
+  Executable tests/graph_cases.rs (/home/ubuntu/t/release/build/cobaltite-cli/39eed10cfb2e8516/out/graph_cases-39eed10cfb2e8516)
+    Finished `release` profile [optimized + debuginfo] target(s) in 0.19s
+     Running tests/graph_cases.rs (/home/ubuntu/t/release/build/cobaltite-cli/39eed10cfb2e8516/out/graph_cases-39eed10cfb2e8516)
+
+running 1 test
+1 counts, 300 items: 2.04 s without ODOSLIDE, 2.34 s with it: 1.15 (bound 2.5)
+1 counts, 300 items: 376 MB peak
+test cost_of_items_which_a_count_moves has been running for over 60 seconds
+3 counts, 300 items: 1.98 s without ODOSLIDE, 2.08 s with it: 1.05 (bound 2.5)
+3 counts, 300 items: 377 MB peak
+1 counts, 300 items GLOBAL: 2.13 s without ODOSLIDE, 2.76 s with it: 1.29 (bound 2.5)
+1 counts, 300 items GLOBAL: 377 MB peak
+3 counts, 300 items GLOBAL: 1.42 s without ODOSLIDE, 2.41 s with it: 1.70 (bound 2.5)
+3 counts, 300 items GLOBAL: 377 MB peak
+1 counts, 3000 items: 2.76 s without ODOSLIDE, 3.26 s with it: 1.18 (bound 1.5)
+3 counts, 3000 items: 2.71 s without ODOSLIDE, 3.35 s with it: 1.24 (bound 1.5)
+1 counts, 3000 items GLOBAL: 2.88 s without ODOSLIDE, 3.20 s with it: 1.11 (bound 1.5)
+test cost_of_items_which_a_count_moves ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 61 filtered out; finished in 301.50s
+
+pool-run: sccache: Compile requests 22 Cache hits 0 Cache misses 18 Non-cacheable calls 4 

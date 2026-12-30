@@ -1,0 +1,306 @@
+# fig-high
+   default 'n y n n n y n n y n n y n y n n n y n n n y n n n y n n n y n n ' 0 
+   mf same
+   ibm same
+   ours X 'n y n n n y n n y n n y n y n n n y n n n y n n n y n n n y n n ' 0 
+   ours 9 '' 1 17:4: only an integer with USAGE DISPLAY can be compared with characters ; 18:4: only an integer with USAGE DISPLAY can be compare
+# fig-low
+   default 'n y n n y n n y n y n n n y n n y n n y n y n n ' 0 
+   mf same
+   ibm same
+   ours X 'n y n n y n n y n y n n n y n n y n n y n n y n ' 0 
+   ours 9 '' 1 17:4: only an integer with USAGE DISPLAY can be compared with characters ; 18:4: only an integer with USAGE DISPLAY can be compare
+# fig-space
+   default 'n y n n y n n y n n n y y n n n y n n y n n n y ' 0 
+   mf same
+   ibm same
+   ours X 'n y n n y n n y n n n y y n n n y n n y n n y n ' 0 
+   ours 9 '' 1 17:4: only an integer with USAGE DISPLAY can be compared with characters ; 18:4: only an integer with USAGE DISPLAY can be compare
+# fig-quote
+   default 'n y n y n y n n n n n y n y n n ' 0 
+   mf same
+   ibm same
+   ours X 'n y n y n y n n n n n y n y n y ' 0 
+   ours 9 '' 1 17:4: only an integer with USAGE DISPLAY can be compared with characters ; 18:4: only an integer with USAGE DISPLAY can be compare
+# fig-all
+   default 'n n y n n y n n y n y n n n n y n y n n y n y n ' 0 
+   mf same
+   ibm same
+   ours X 'n n y n n y n n y n n n n n n n n y n n y n n n ' 0 
+   ours 9 '' 1 17:4: only an integer with USAGE DISPLAY can be compared with characters ; 18:4: only an integer with USAGE DISPLAY can be compare
+# lit
+   default 'n n y n n n n n y n y n n n n n n n y y n n n n n n n n n y y n n n n n n n n n n y n n n n n n n n n y n n n n n n n n n n n y n n n n n n n n y n y n n n n n n n n n n y n n ' 0 
+   mf same
+   ibm same
+   ours X 'n y n n y n n y y n n n n n n n n n y n y n n n n n n n n y n n n n n n n n n n n y n n n n n n n n n n y n n n n n n n n n n y n n n n n n n n n n y n n n n n n n n n n y n n ' 0 
+   ours 9 '' 1 17:4: only an integer with USAGE DISPLAY can be compared with characters ; 18:4: only an integer with USAGE DISPLAY can be compare
+# item
+   default 'y n n n n n n n n n n y n n n n n n n n n n n n n n n n y n n n n n n y n n n n n n n n n n n n n n n n n n n n n n n n y n n n ' 0 
+   mf same
+   ibm same
+   ours X 'n y n n n n n n n n n y n n y n n n n y n n y n n n n n y n n n n n n n y n n n n n n n n n n n n n n n n n n n n n n n y n n n ' 0 
+   ours 9 '' 1 18:4: only an integer with USAGE DISPLAY can be compared with characters ; 19:4: only an integer with USAGE DISPLAY can be compare
+# eval-lit
+   default 'b o o o o o e o ' 0 
+   mf same
+   ibm same
+   ours X 'a d o o o o o o ' 0 
+   ours 9 '' 1 17:17: only an integer with USAGE DISPLAY can be compared with characters ; 19:17: only an integer with USAGE DISPLAY can be compa
+# eval-fig
+   default 'o o h l s o o l ' 0 
+   mf same
+   ibm same
+   ours X 'o o h l s o o o ' 0 
+   ours 9 '' 1 17:17: only an integer with USAGE DISPLAY can be compared with characters ; 19:17: only an integer with USAGE DISPLAY can be compa
+# eval-thru
+   default 'o t t o o t t o ' 0 
+   mf same
+   ibm same
+   ours X 't o o o o t t o ' 0 
+   ours 9 '' 1 17:17: only an integer with USAGE DISPLAY can be compared with characters ; 19:17: only an integer with USAGE DISPLAY can be compa
+# move-all1
+   default '29127 C771 ' 0 
+   mf same
+   ibm same
+   ours X '11 3131 ' 0 
+   ours 9 '' 1 16:17: N is a number, which cannot receive this constant
+# move-all0
+   default '00000 0000 ' 0 
+   mf same
+   ibm same
+   ours X '00 3030 ' 0 
+   ours 9 '' 1 16:17: N is a number, which cannot receive this constant
+# move-allab
+   default '61564 7CF0 ' 0 
+   mf '00000 0000 ' 0 
+   ibm '61564 7CF0 ' 0 
+   ours X 'ab 6162 ' 0 
+   ours 9 '' 1 16:18: N is a number, which cannot receive this constant
+# move-all12
+   default '61564 7CF0 ' 0 
+   mf same
+   ibm same
+   ours X '12 3132 ' 0 
+   ours 9 '' 1 16:18: N is a number, which cannot receive this constant
+# move-zero
+   default '00000 0000 ' 0 
+   mf same
+   ibm same
+   ours X '00 3030 ' 0 
+   ours 9 '00000 0000 ' 0 
+# move-low
+   default '00000 0000 ' 0 
+   mf same
+   ibm same
+   ours X '\x00\x00 0000 ' 0 
+   ours 9 '' 1 16:20: N is a number, which cannot receive this constant
+# move-high
+   default '65535 FFFF ' 0 
+   mf '00000 0000 ' 0 
+   ibm '65535 FFFF ' 0 
+   ours X '�� FFFF ' 0 
+   ours 9 '' 1 16:21: N is a number, which cannot receive this constant
+# move-space
+   default REF  MOVE of figurative constant SPACE to numeric item used
+   mf '00000 0000 ' 0 
+   ibm REF  MOVE of figurative constant SPACE to numeric item used
+   ours X '   2020 ' 0 
+   ours 9 '' 1 16:16: N is a number, which cannot receive this constant
+# move-quote
+   default '08738 2222 ' 0 
+   mf '00000 0000 ' 0 
+   ibm '08738 2222 ' 0 
+   ours X '"" 2222 ' 0 
+   ours 9 '' 1 16:15: N is a number, which cannot receive this constant
+# move-hexlit
+   default '00000 00000 ' 0 
+   mf same
+   ibm '00188 00047 ' 0 
+   ours X 'AB \x01  ' 0 
+   ours 9 '00000 00000 ' 0 
+# insp-conv
+   default '00066 16962 12345 ' 0 
+   mf same
+   ibm same
+   ours X '65 BB 12 ' 0 
+   ours 9 '' 1 17:9: N has to be an integer with USAGE DISPLAY here ; 19:9: N has to be an integer with USAGE DISPLAY here ; 21:9: N has to be an
+# insp-repl
+   default '00066 16962 12345 ' 0 
+   mf same
+   ibm same
+   ours X '65 BB 12 ' 0 
+   ours 9 '' 1 17:9: N has to be an integer with USAGE DISPLAY here ; 19:9: N has to be an integer with USAGE DISPLAY here ; 21:9: N has to be an
+# insp-repl0
+   default '00065 16961 12601 ' 0 
+   mf same
+   ibm same
+   ours X '65 AB 12 ' 0 
+   ours 9 '' 1 17:9: N has to be an integer with USAGE DISPLAY here ; 19:9: N has to be an integer with USAGE DISPLAY here ; 21:9: N has to be an
+# insp-first
+   default '00065 16961 12345 ' 0 
+   mf same
+   ibm same
+   ours X '75 AB 12 ' 0 
+   ours 9 '' 1 17:9: N has to be an integer with USAGE DISPLAY here ; 19:9: N has to be an integer with USAGE DISPLAY here ; 21:9: N has to be an
+# insp-tally
+   default '0001 0002 0000 0001 0002 0000 0000 0002 0000 ' 0 
+   mf same
+   ibm same
+   ours X '0000 0002 0001 0001 0002 0000 0000 0002 0000 ' 0 
+   ours 9 '' 1 17:21: N has to be an integer with USAGE DISPLAY here ; 17:76: N has to be an integer with USAGE DISPLAY here ; 17:134: N has to b
+# reverse
+   default REF  FUNCTION 'hex-of' has invalid argument ;  FUNCTION 'hex-of' has invalid argument ;  FUNCTION 'hex-of' has invalid argum
+   mf same
+   ibm same
+   ours X '56    . 3536 BA    . 4241 21    . 3231 ' 0 
+   ours 9 '' 1 17:24: N has to be an integer with USAGE DISPLAY here ; 17:89: N has to be an integer with USAGE DISPLAY here ; 19:24: N has to be
+# upper
+   default '0065  . 00097. 6961  . 25185. 2345  . 12345. ' 0 
+   mf same
+   ibm same
+   ours X '65    . 65. AB    . ab. 12    . 12. ' 0 
+   ours 9 '' 1 17:27: N has to be an integer with USAGE DISPLAY here ; 17:78: N has to be an integer with USAGE DISPLAY here ; 19:27: N has to be
+# trim
+   default '0065  . 000000002 6961  . 000000002 2345  . 000000002 ' 0 
+   mf same
+   ibm '0065  . 0000000002 6961  . 0000000002 2345  . 0000000002 ' 0 
+   ours X '65    . 000000002 AB    . 000000002 12    . 000000002 ' 0 
+   ours 9 '' 1 17:21: N has to be an integer with USAGE DISPLAY here ; 17:83: N has to be an integer with USAGE DISPLAY here ; 19:21: N has to be
+# numval
+   default '0000 0000 0090 ' 0 
+   mf same
+   ibm same
+   ours X '0065 ' 3 19:1: NUMVAL cannot get a number from "AB"
+   ours 9 '' 1 17:30: N has to be an integer with USAGE DISPLAY here ; 19:30: N has to be an integer with USAGE DISPLAY here ; 21:30: N has to be
+# numval-c
+   default '0000 0000 0090 ' 0 
+   mf same
+   ibm same
+   ours X '0065 ' 3 19:1: NUMVAL cannot get a number from "AB"
+   ours 9 '' 1 17:32: N has to be an integer with USAGE DISPLAY here ; 19:32: N has to be an integer with USAGE DISPLAY here ; 21:32: N has to be
+# test-numval
+   default '000000001 000000001 000000000 ' 0 
+   mf same
+   ibm '0000000001 0000000001 0000000000 ' 0 
+   ours X '000000000 000000001 000000000 ' 0 
+   ours 9 '' 1 17:31: N has to be an integer with USAGE DISPLAY here ; 19:31: N has to be an integer with USAGE DISPLAY here ; 21:31: N has to be
+# ord
+   default '000000066 000000066 000000058 ' 0 
+   mf same
+   ibm '0000000066 0000000066 0000000058 ' 0 
+   ours X '' 3 17:1: ORD needs one character, not 2
+   ours 9 '' 1 17:23: N has to be an integer with USAGE DISPLAY here ; 19:23: N has to be an integer with USAGE DISPLAY here ; 21:23: N has to be
+# hexof
+   default '4100 4142 3930 ' 0 
+   mf same
+   ibm same
+   ours X '3635 4142 3132 ' 0 
+   ours 9 '4100 4142 3930 ' 0 
+# concat
+   default 'A\x00x. ABx. 90x. ' 0 
+   mf same
+   ibm same
+   ours X '65x. ABx. 12x. ' 0 
+   ours 9 '' 1 17:31: N has to be an integer with USAGE DISPLAY here ; 19:31: N has to be an integer with USAGE DISPLAY here ; 21:31: N has to be
+# subst
+   default REF  FUNCTION 'substitute' has invalid first argument ;  FUNCTION 'substitute' has invalid first argument ;  FUNCTION 'subst
+   mf same
+   ibm same
+   ours X '75. AB. 12. ' 0 
+   ours 9 '' 1 17:30: N has to be an integer with USAGE DISPLAY here ; 19:30: N has to be an integer with USAGE DISPLAY here ; 21:30: N has to be
+# bytelen
+   default '22 22 22 ' 0 
+   mf same
+   ibm same
+   ours X '22 22 22 ' 0 
+   ours 9 '22 22 22 ' 0 
+# max-text
+   default 'A A A ' 0 
+   mf same
+   ibm same
+   ours X 'A AB A ' 0 
+   ours 9 '' 1 17:25: 'A' is not a number ; 19:25: 'A' is not a number ; 21:25: 'A' is not a number
+# string-into
+   default '00049 12849 16961 4142 ' 0 
+   mf same
+   ibm same
+   ours X '15 12 AB 4142 ' 0 
+   ours 9 '' 1 16:48: N cannot be the target of STRING: not supported: a binary, packed, floating-point or national edited item there ; 17:49: N 
+# string-from
+   default REF  STRING item 'N' must be USAGE DISPLAY or NATIONAL
+   mf same
+   ibm same
+   ours X '' 1 16:21: N is binary, so it cannot be used in STRING
+   ours 9 '' 1 16:21: N is binary, so it cannot be used in STRING ; 16:21: N has to be an integer with USAGE DISPLAY here
+# string-delim
+   default 'aAb    ' 0 
+   mf same
+   ibm same
+   ours X '' 1 16:40: N is binary, so it cannot be used in STRING
+   ours 9 '' 1 16:40: N is binary, so it cannot be used in STRING ; 16:40: N has to be an integer with USAGE DISPLAY here
+# unstring-from
+   default 'A\x00    . ' 0 
+   mf same
+   ibm same
+   ours X '65    . ' 0 
+   ours 9 '' 1 16:14: N is a number, which UNSTRING cannot take apart
+# unstring-into
+   default '0000000000 0001200345 ' 0 
+   mf same
+   ibm same
+   ours X 'abcd 1234 ' 0 
+   ours 9 '0000000000 0001200345 ' 0 
+# refmod-read
+   default 'A. \x00. A\x00. A. B. AB. 9. 0. 90. ' 0 
+   mf same
+   ibm same
+   ours X '6. 5. 65. A. B. AB. 1. 2. 12. ' 0 
+   ours 9 '' 1 17:11: N has no characters to take a part of ; 17:31: N has no characters to take a part of ; 17:48: N has no characters to take a
+# refmod-write
+   default '00066 12610 16962 12610 12354 12610 ' 0 
+   mf same
+   ibm same
+   ours X 'B5 B1 BB B1 B2 B1 ' 0 
+   ours 9 '' 1 17:15: N has no characters to take a part of ; 17:45: N has no characters to take a part of ; 19:15: N has no characters to take a
+# refmod-cond
+   default 'y y n ' 0 
+   mf same
+   ibm same
+   ours X 'n y n ' 0 
+   ours 9 '' 1 17:6: N has no characters to take a part of ; 19:6: N has no characters to take a part of ; 21:6: N has no characters to take a pa
+# value
+   default '' 0 
+   mf same
+   ibm same
+   ours X '' 0 
+   ours 9 '' 0 
+# accept-date
+   default 'd ' 0 
+   mf same
+   ibm same
+   ours X 'd ' 0 
+   ours 9 'd ' 0 
+# accept-env
+   default '00000 ' 0 
+   mf same
+   ibm same
+   ours X '/h ' 0 
+   ours 9 '' 3 16:1: N cannot get "/home/demo", which is not a number
+# display-env
+   default 'd ' 0 
+   mf same
+   ibm same
+   ours X 'd ' 0 
+   ours 9 'd ' 0 
+# call-name
+   default 'x ' 0 
+   mf same
+   ibm same
+   ours X 'x ' 0 
+   ours 9 '' 1 16:19: N cannot have the name of a program
+# init-text
+   default '00065 00000 ' 0 
+   mf same
+   ibm same
+   ours X '' 1 16:80: not supported: to default
+   ours 9 '' 1 16:80: not supported: to default

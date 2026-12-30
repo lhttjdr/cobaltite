@@ -1,0 +1,82 @@
+pool-run: t1187-graph starts from the build of c0ba18f03
+=== MUT=1 counted (P18) ===
+test shared_items_which_a_count_moves_sc27_8713_03_p_206 ... FAILED
+test items_which_a_count_moves_sc27_8713_03_p_206_hrlhlhpdf40f ... FAILED
+thread 'shared_items_which_a_count_moves_sc27_8713_03_p_206' (1005046) panicked at apps/cobaltite-cli/tests/graph_cases.rs:2001:5:
+DFL-1041 ibm MOVE "z" TO T2(3). MOVE 1 TO M. MOVE "ab" TO TG. MOVE 3 TO M. DISPLAY T2(3). DISPLAY B. STOP RUN.
+thread 'items_which_a_count_moves_sc27_8713_03_p_206_hrlhlhpdf40f' (1005045) panicked at apps/cobaltite-cli/tests/graph_cases.rs:1895:5:
+DFL-1068 ibm MOVE "z" TO T2(3). MOVE 1 TO M. MOVE "ab" TO TG. MOVE 3 TO M. DISPLAY T2(3). DISPLAY B. STOP RUN.
+DFL-1068 mf MOVE "z" TO T2(3). MOVE 1 TO M. MOVE "ab" TO TG. MOVE 3 TO M. DISPLAY T2(3). DISPLAY B. STOP RUN.
+test result: FAILED. 0 passed; 2 failed; 1 ignored; 0 measured; 59 filtered out; finished in 8.93s
+=== MUT=2 is_other (P19) ===
+test shared_items_which_a_count_moves_sc27_8713_03_p_206 ... FAILED
+thread 'shared_items_which_a_count_moves_sc27_8713_03_p_206' (1008904) panicked at apps/cobaltite-cli/tests/graph_cases.rs:2001:5:
+DFL-1071 ibm SET ADDRESS OF L TO ADDRESS OF N. MOVE "3" TO T(3). MOVE 2 TO L. DISPLAY TAIL. STOP RUN.
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 61 filtered out; finished in 3.09s
+=== MUT=3 order free ===
+test order_in_a_statement_which_changes_the_count_sc27_8713_03_p_298 ... FAILED
+thread 'order_in_a_statement_which_changes_the_count_sc27_8713_03_p_298' (1010533) panicked at apps/cobaltite-cli/tests/graph_cases.rs:1976:5:
+DFL-1035 ibm MOVE 2 TO N. MOVE 4 TO N TAIL. DISPLAY T(3). STOP RUN.
+DFL-1040 ibm MOVE 4 TO N. MOVE 3 TO T(3). SUBTRACT 2 FROM TAIL N. STOP RUN.
+DFL-1030 ibm MOVE 4 TO N. MOVE 3 TO T(3). MOVE 5 TO TAIL. MOVE TAIL TO N Y. DISPLAY Y. STOP RUN.
+DFL-1049 ibm MOVE 4 TO N. MOVE 3 TO T(3). COMPUTE N Y = TAIL + 1. STOP RUN.
+DFL-1049 ibm MOVE 4 TO N. MOVE 3 TO T(3). CALL "S" USING N BY CONTENT TAIL. STOP RUN.
+DFL-1049 ibm MOVE 4 TO N. MOVE 3 TO T(3). WRITE R FROM TAIL. STOP RUN.
+=== MUT=4 no own-name bit ===
+test items_which_a_count_moves_sc27_8713_03_p_206_hrlhlhpdf40f ... FAILED
+thread 'items_which_a_count_moves_sc27_8713_03_p_206_hrlhlhpdf40f' (1013517) panicked at apps/cobaltite-cli/tests/graph_cases.rs:1895:5:
+DFL-1068 ibm MOVE 4 TO N. MOVE "aaa" TO TAIL. MOVE 2 TO N. MOVE "bbb" TO TAIL. DISPLAY TAIL. STOP RUN.
+test result: FAILED. 1 passed; 1 failed; 1 ignored; 0 measured; 59 filtered out; finished in 7.51s
+=== MUT=5 no marks ===
+test items_which_a_count_moves_sc27_8713_03_p_206_hrlhlhpdf40f ... FAILED
+thread 'items_which_a_count_moves_sc27_8713_03_p_206_hrlhlhpdf40f' (1018822) panicked at apps/cobaltite-cli/tests/graph_cases.rs:1895:5:
+DFL-1059 ibm MOVE 4 TO N. MOVE "x" TO R1. MOVE 2 TO N. DISPLAY TAIL. DISPLAY A. MOVE "yy" TO R2. DISPLAY TAIL. STOP RUN.
+DFL-1060 ibm MOVE "3" TO T(3). MOVE "cc" TO TAIL. PERFORM 3 TIMES DISPLAY TAIL MOVE I TO N MOVE "bb" TO TAIL END-PERFORM. STOP RUN.
+test result: FAILED. 1 passed; 1 failed; 1 ignored; 0 measured; 59 filtered out; finished in 7.33s
+=== MUT=6 no given_at ===
+test what_changes_the_count_of_a_table_sc27_8713_03_p_206 ... FAILED
+thread 'what_changes_the_count_of_a_table_sc27_8713_03_p_206' (1024339) panicked at apps/cobaltite-cli/tests/graph_cases.rs:1938:5:
+DFL-1003 ibm MOVE "3" TO T(3). SET ADDRESS OF L TO ADDRESS OF Q. DISPLAY TAIL. STOP RUN.
+DFL-1062 ibm MOVE "3" TO T(3). SET ADDRESS OF L TO P. DISPLAY TAIL. STOP RUN.
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 61 filtered out; finished in 3.49s
+=== MUT=11 header_missing without item test ===
+test header_of_a_missing_copybook_rif_079_080_081 ... FAILED
+failures:
+thread 'header_of_a_missing_copybook_rif_079_080_081' (1031113) panicked at apps/cobaltite-cli/tests/graph.rs:5289:5:
+mf: passes and told ([], 7)
+mf: parameter at ["statement:W//#1", "statement:W//#2", "statement:W//#3", "statement:W//#4", "statement:W//#5", "statement:W//#6", "statement:W//#7"]
+rm: passes and told ([], 7)
+rm: parameter at ["statement:W//#1", "statement:W//#2", "statement:W//#3", "statement:W//#4", "statement:W//#5", "statement:W//#6", "statement:W//#7"]
+ibm: passes and told ([], 7)
+ibm: parameter at ["statement:W//#1", "statement:W//#2", "statement:W//#3", "statement:W//#4", "statement:W//#5", "statement:W//#6", "statement:W//#7"]
+gc: passes and told ([], 7)
+=== MUT=12 old is_elsewhere ===
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 128 filtered out; finished in 4.77s
+=== MUT=13 gives_item old ===
+test return_code_at_the_end_of_a_program_rif_086_087_088_089_090 ... FAILED
+thread 'return_code_at_the_end_of_a_program_rif_086_087_088_089_090' (1037957) panicked at apps/cobaltite-cli/tests/graph.rs:5451:5:
+gc RETURNING Q GOBACK: no read or no reach
+gc RETURNING Q EXIT PROGRAM: no read or no reach
+gc USING P RETURNING Q GOBACK: no read or no reach
+gc USING P RETURNING Q EXIT PROGRAM: no read or no reach
+gc USING P GIVING Q GOBACK: no read or no reach
+gc USING P GIVING Q EXIT PROGRAM: no read or no reach
+gc GIVING Q GOBACK: no read or no reach
+gc GIVING Q EXIT PROGRAM: no read or no reach
+=== MUT=14 flow area old ===
+test the_graph_has_what_the_runs_show ... FAILED
+thread 'the_graph_has_what_the_runs_show' (1051047) panicked at apps/cobaltite-cli/tests/flow_trace.rs:159:5:
+not in the graph: giving-rm: reaches	later-call	ADD	ADD	linkage	Y from 36:16 to 36:16
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 47 filtered out; finished in 7.56s
+=== MUT=15 no is_missing ===
+test header_of_a_missing_copybook_rif_079_080_081 ... FAILED
+failures:
+thread 'header_of_a_missing_copybook_rif_079_080_081' (1054471) panicked at apps/cobaltite-cli/tests/graph.rs:5289:5:
+mf: passes and told (["A>P 1", "P>A 1 back"], 0)
+mf: parameter at []
+check mf: /tmp/cobaltite-graph-copy-missing-header-0-1054470/src/s0.cbl:8:6: remark: SUB has only 0 parameters, but gets 1 argument [CAL002]
+/tmp/cobaltite-graph-copy-missing-header-0-1054470/src/s0.cbl:9:6: remark: SUB has only 0 parameters, but gets 1 argument [CAL002]
+/tmp/cobaltite-graph-copy-missing-header-0-1054470/src/s0.cbl:12:6: remark: SUB has only 0 parameters, but gets 1 argument [CAL002]
+src/s1.cbl: preprocessing: Missing copybook NOPE
+src/s2.cbl: preprocessing: Missing copybook NOPE
+pool-run: sccache: Compile requests 34 Cache hits 19 Cache misses 9 Non-cacheable calls 6 

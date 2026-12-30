@@ -57,19 +57,23 @@ Only looked for in the texts on disk (release notes, readmes, about 200 threads,
 
 Not done: searches in Chinese (none), in Japanese only for COMP-3 and INDD/OUTDD; Google Groups after 2013, GitHub, Qiita, teratail.
 
-## 6. To read later (the forum answers 403)
+## 6. Read later (T1222, 2026-12-30)
 
-My crawl caused at least my own block: 3 requests at once, about 3 pages a second, over a list of 1024 threads; 197 came, 827 were refused with 403 while the script ran on, and one later try got 403 too. One request went to its search page before I had read robots.txt, which forbids it. archive.org answers 429 since 13:48, after about 20 requests. Whole list: `~/.cobaltite/scratch-moved/points-web/directives/unread.txt` (597).
+"RC n" is the thread with that number at the end of its address on community.rocketsoftware.com; fetched 2026-12-30, T1222, pages in `~/.cobaltite/scratch-moved/points-web/later/<n>.txt`. "KB" is an old article of the vendor (dates of 2013-02-15 are those of the move to the forum). The listed threads are read, but 10956, the German text of 17716. The rest of `unread.txt` is in `later/remaining.txt`.
 
-| Point | Threads |
-| --- | --- |
-| UDI068, 067 | 17716, 10956, 24724, 17993, 5303 |
-| UDI078, 079, 030 | 11855, 35737, 4415, 20479, 24178, 16067 (read before by others: 4989, 20953) |
-| UDI040 | 16731 |
-| UDI007, 070, 075 | 4845, 4880, 23251, 22562, 23360 |
-| UDI084 | 18060, 13470, 14322 |
-| UDI029; UDI019; UDI071, 072; UDI073 | 17194; 20134; 7294; 21240 |
-| COMP-3 | 4357 |
+| Point | What the thread gives | Result |
+| --- | --- | --- |
+| UDI068 | KB 6724, RC 24724 (program shown): `x'00000c'` in `9(5) COMP-3` "may" be unequal to ZERO; with HOSTNUMMOVE, HOSTNUMCOMPARE and SIGNFIXUP it "should" be equal, as NUMPROC(NOPFD) sets the sign of the unsigned item to F before the comparison. SIGNFIXUP works "in intermediate code only", in Mainframe Express 2.5 and 3.0, Net Express 4.0 and Server Express 4.0 SP2, "some" of it since Server Express 2.2. 17716 names no more | **Narrowed**: sign C of an unsigned COMP-3 is F for a comparison. A "should", no output; moves and wrong digits open |
+| UDI019 | KB 14613, RC 20134: RM"ANSI" makes ACCEPT beep; "the (currently) undocumented compiler directive RM(NOBEEP)" stops it | **Narrowed**: the beep is a setting of its own under RM"ANSI". Whether RM"BEEP" sets RM"ANSI" is not told. Ours refuses `RM(NOBEEP)` as an unknown option |
+| UDI030, 078, 079 | 4415 (KB 2474): from Mainframe Express 3.0 on OUTDD has no `E`, the file handler converts. 11855 (KB 5056): the file of INDD must be EBCDIC there. 20479 (KB 7266): records below 95 were cut wrongly, corrected in a fix pack of Server Express 4.0 SP1. 24178: nothing | Open |
+| UDI073 | 21240, see below: no value 2 | Open |
+| UDI084 | 18060 (2017-11-01, Enterprise Developer 3.0, NATIVE"EBCDIC", "expected output"): space, `(`, small letters, capitals, digits. 13470 (KB 14584): the pipe is X"6A" on Linux and X"4F" on Windows by CODESET. 14322: an ALTSEQ | Open. 13470 speaks against **one** code page for all systems: `code-page-37` has X"4F" |
+| UDI040, 007, 070, 075, 029, 071, 072 | 16731, 4845, 4880, 23251, 22562, 23360, 7294: nothing; 17194 has another text than its title | Open |
+| COMP-3 (T1205) | 4357, 5303: no COMP-3 | Open for Visual COBOL |
+
+New facts beside the points:
+- **NOBOUND before SSRANGE**: RC 21240 (2022-11-22, Visual COBOL Development Hub): in 6.0 the program runs, in 7.0 it stops with "153 Subscript out of range"; the employee: in 6.0 NOBOUND stayed in effect. The release notes of 7.0 (00491644, 69551) name the correction. Ours stops at VC-6.0 too (tried).
+- **OUTDD with SHARE-OUTDD**: RC 35737 (2026-10-07, Enterprise Developer 9 PU 23, Linux): `227 EXTERNAL data definition is inconsistent (Symbol `_sysout')`; the cause was "misconfiguration … related to the size". So programs with OUTDD of other sizes in one run do not fit together there.
 
 ## 7. Text for `docs/evidence` (English)
 

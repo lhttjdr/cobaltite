@@ -7,8 +7,8 @@ description: The PM's procedure for the build pool and a batch of Cobaltite - st
 
 ## 1. Machines
 
-- `~/.cobaltite/ec2/pool.sh up | list | spend | down <id>`; never another way to launch. At most 7 machines, 3 hours each, 30 USD a day in all (Tokyo day), sparingly (user, 2026-12-30): inside these no approval is needed, the limits themselves are the user's. About 0.8 USD an hour for each; four together use the day's money in about 3 hours.
-- Start one when tasks are ready to compile, not before. About 3 tasks a machine; tasks with Oracle together on one, at most 2 with wide builds beside its databases (they take the memory).
+- `~/.cobaltite/ec2/pool.sh up [32|16|8] | list | spend | down <id>`; never another way to launch. At most 7 machines, 3 hours each, 45 USD a day in all (Tokyo day), sparingly (user, 2026-12-30): inside these no approval is needed, the limits themselves are the user's. 0.80 USD an hour with 32 cores, 0.45 with 16, 0.26 with 8. A core costs the same in each size: a small one saves only where a large one would stand half empty. Small: one or two crates, a small change, one thread. Large: full test, the whole Oracle suite, `pool-merge.sh`, several tasks together.
+- Start one when tasks are ready to compile, not before. About 3 tasks on a machine of 32 cores, one on a small one (`pool-run.sh` lets 5, 3 or 2 runs in, and 3, 1 or 1 builds); tasks with Oracle together on one, at most 2 with wide builds beside its databases (they take the memory).
 - Before a join: `python3 -I .claude/ledger/codes.py` (point codes) and `python3 -I .claude/ledger/rows.py <base> <worktree> ...` (row ids of the case tables) list what two trees have taken.
 - No machine for a single task. Tasks are written, reviewed by reading and corrected first; then the tasks of one area are joined in one tree, which is compiled and tested once. Exception: a measurement at Oracle that decides how the code must be. (2026-12-29: about 990 calls for single tasks, over 90 % of the cost; 59 % of the first reviews were returns, so much of it ran twice.)
 - Plan the money of a day first: keep back the full test (about 1.50 USD), and start machines for the joined trees in one or two windows.
@@ -20,7 +20,7 @@ description: The PM's procedure for the build pool and a batch of Cobaltite - st
 
 ## 2. Batch
 
-- This is the integration test (ledger README "Stages": what it is and how it differs from the unit tests of a task). Only tasks which passed design, code and unit test (`python3 -I gate.py check <batch>` in the ledger); a tree joined earlier for compiling and for unit tests needs the first two. Its cases (`it/B###.md`) are ready before. A task returned late leaves the batch; the full run does not wait for it.
+- This is the integration test (ledger README "Stages": what it is and how it differs from the unit tests of a task). Dynamic batch (user, 2026-12-31): at the window take every open task which has passed loops 0 to 3, whatever its planned batch, give them the next free batch number (`batch:` in their task files; `python3 -I gate.py check <batch>` must then be green), and open the batch's integration cases for exactly this set. A task not through stays open for the next window; nothing waits for it. A tree joined earlier for compiling and for unit tests needs the first two loops. Its cases (`it/B###.md`) are ready before. A task returned late leaves the batch; the full run does not wait for it.
 - Merge the commits into one tree, run the whole workspace once as soon as it compiles, and give out all failures together.
 - A red test whose only difference is an empty `there.cobaltite-writes` is the race of T0875 until that is merged: run it again alone.
 - After the last merge, a `docs-writer` checks README and docs of the merged tree as one (`.claude/rules/git-and-merging.md`, "Docs of the whole"). Its corrections go in before the full test; without its report nothing is pushed.

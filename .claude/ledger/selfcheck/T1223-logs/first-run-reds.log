@@ -1,0 +1,384 @@
+pool-run: took i-027d94ad73c766d36 (2 other runs there)
+pool-run: t1223-files starts from the build of c0ba18f03
+=== cargo test --locked --no-fail-fast -p cobaltite-cli --test call_cases -- --exact file_name_cases --nocapture
+   Compiling smallvec v1.16.6
+   Compiling syn v3.0.10
+   Compiling parking_lot_core v0.9.12
+   Compiling parking_lot v0.12.5
+   Compiling serde_derive v1.0.230
+   Compiling thiserror-impl v2.0.21
+   Compiling crossterm v0.29.0
+   Compiling thiserror v2.0.21
+   Compiling cobs v0.3.0
+   Compiling serde v1.0.230
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling cobaltite-api v0.1.0 (/home/ubuntu/src/crates/cobaltite-api)
+   Compiling postcard v1.2.0
+   Compiling cobaltite-grammars v0.1.0 (/home/ubuntu/src/crates/cobaltite-grammars)
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling cobaltite-parser v0.1.0 (/home/ubuntu/src/crates/cobaltite-parser)
+   Compiling cobaltite-project v0.1.0 (/home/ubuntu/src/crates/cobaltite-project)
+   Compiling cobaltite-semantics v0.1.0 (/home/ubuntu/src/crates/cobaltite-semantics)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-console v0.1.0 (/home/ubuntu/src/crates/cobaltite-console)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+   Compiling cobaltite-ir v0.1.0 (/home/ubuntu/src/crates/cobaltite-ir)
+   Compiling cobaltite-graph v0.1.0 (/home/ubuntu/src/crates/cobaltite-graph)
+   Compiling cobaltite-lint v0.1.0 (/home/ubuntu/src/crates/cobaltite-lint)
+   Compiling cobaltite-backend v0.1.0 (/home/ubuntu/src/crates/cobaltite-backend)
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+   Compiling cobaltite-llvm v0.1.0 (/home/ubuntu/src/crates/cobaltite-llvm)
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 57.49s
+  Executable tests/call_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/1c60ec1b02eda486/out/call_cases-1c60ec1b02eda486)
+    Finished `test` profile [optimized] target(s) in 0.12s
+     Running tests/call_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/1c60ec1b02eda486/out/call_cases-1c60ec1b02eda486)
+
+running 1 test
+   Compiling serde_core v1.0.230
+   Compiling toml_datetime v1.1.3+spec-1.1.0
+   Compiling aho-corasick v1.1.5
+   Compiling toml_edit v0.25.21+spec-1.1.0
+   Compiling regex-automata v0.4.19
+   Compiling regex v1.13.2
+   Compiling serde v1.0.230
+   Compiling serde_json v1.0.157
+   Compiling cobaltite-plsql v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql)
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling postcard v1.2.0
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-console v0.1.0 (/home/ubuntu/src/crates/cobaltite-console)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+    Finished `dev` profile [optimized] target(s) in 3.61s
+test file_name_cases ... FAILED
+
+failures:
+
+failures:
+    file_name_cases
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 12 filtered out; finished in 16.84s
+
+
+thread 'file_name_cases' (846735) panicked at apps/cobaltite-cli/tests/call_cases.rs:387:5:
+12 of 59 cases differ:
+calls-1560 a program called by the name of its file, with a phrase (prcall and cycomp of SE 2.0; HRLHLHPDF804 of ED 2.1)
+java: Some(1)
+M.java:7: error: cannot find symbol
+        Bar.program.run();
+           ^
+  symbol:   variable program
+  location: class Bar
+1 error
+
+
+calls-1561 the same without a phrase (prcall and cycomp of SE 2.0; HRLHLHPDF804 of ED 2.1)
+java: Some(1)
+M.java:7: error: cannot find symbol
+        Bar.program.run();
+           ^
+  symbol:   variable program
+  location: class Bar
+1 error
+
+
+calls-1562-case UNIX, CASE: the letters of the file count (article 10994 of the vendor; HRCDRHCDIR1R of ED 2.1)
+java: Some(1)
+M.java:7: error: cannot find symbol
+        Bar.program.run();
+           ^
+  symbol:   variable program
+  location: class Bar
+1 error
+
+
+calls-1593-lower FOLD-CALL-NAME"LOWER": foo.cbl is found and FOO.cbl not (HRCDRHCDIR3F of VC 11.0)
+java: Some(1)
+M.java:7: error: cannot find symbol
+        Bar.program.run();
+           ^
+  symbol:   variable program
+  location: class Bar
+1 error
+
+
+calls-1593-upper FOLD-CALL-NAME"UPPER": the reverse (HRCDRHCDIR3F of VC 11.0)
+java: Some(1)
+M.java:7: error: cannot find symbol
+        Bar.program.run();
+           ^
+  symbol:   variable program
+  location: class Bar
+1 error
+
+
+calls-1565 the first program of a file has its name, not a contained nor a later one (prcall and cycomp of SE 2.0)
+java: Some(1)
+M.java:7: error: cannot find symbol
+        Bar.program.run();
+           ^
+  symbol:   variable program
+  location: class Bar
+1 error
+
+
+calls-1566-file AS: the name of the file (prcall and cycomp of SE 2.0)
+java: Some(1)
+M.java:7: error: cannot find symbol
+        Ext.program.run();
+           ^
+  symbol:   variable program
+  location: class Ext
+1 error
+
+
+calls-1568-own CANCEL by the own name of a program called by that of its file (HRLHLHPDF804 of ED 2.1)
+java: Some(1)
+M.java:7: error: cannot find symbol
+        Bar.program.run();
+           ^
+  symbol:   variable program
+  location: class Bar
+1 error
+
+
+calls-1569 CANCEL by the name of the file (HRLHLHPDF805 of ED 2.1)
+java: Some(1)
+M.java:7: error: cannot find symbol
+        Bar.program.run();
+           ^
+  symbol:   variable program
+  location: class Bar
+M.java:10: error: cannot find symbol
+        Bar.program.run();
+           ^
+  symbol:   variable program
+  location: class Bar
+M.java:16: error: cannot find symbol
+        Bar.program.run();
+           ^
+  symbol:   variable program
+  location: class Bar
+3 errors
+
+
+calls-1580 a prototype before the first program does not count (HRLHLHPDF601 of ED 2.1)
+java: Some(1)
+M.java:7: error: cannot find symbol
+        Bar.program.run();
+           ^
+  symbol:   variable program
+  location: class Bar
+1 error
+
+
+calls-1581 the main program by the name of its file (HRLHLHPDF804 of ED 2.1)
+java: Some(1)
+Main.java:7: error: cannot find symbol
+        Main.program.run();
+            ^
+  symbol:   variable program
+  location: class Main
+1 error
+
+
+calls-1597 CALL of a program prototype whose name a file has (HRLHLHPDFX02 of ED 2.1)
+java: Some(1)
+M.java:7: error: cannot find symbol
+        Bar.program.run();
+           ^
+  symbol:   variable program
+  location: class Bar
+1 error
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+error: test failed, to rerun pass `-p cobaltite-cli --test call_cases`
+error: 1 target failed:
+    `-p cobaltite-cli --test call_cases`
+=== cargo test --locked --no-fail-fast -p cobaltite-cli --test file_names -- --nocapture
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 0.80s
+  Executable tests/file_names.rs (/home/ubuntu/t/debug/build/cobaltite-cli/b8b3bf1f8843485e/out/file_names-b8b3bf1f8843485e)
+    Finished `test` profile [optimized] target(s) in 0.12s
+     Running tests/file_names.rs (/home/ubuntu/t/debug/build/cobaltite-cli/b8b3bf1f8843485e/out/file_names-b8b3bf1f8843485e)
+
+running 12 tests
+
+thread 'whenever_do_call_of_a_file_prcall' (870291) panicked at apps/cobaltite-cli/tests/file_names.rs:230:5:
+assertion `left == right` failed: sql.toml, line 2: an answer of SQL must have a statement
+
+  left: (false, "")
+ right: (true, "bar1\n")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test whenever_do_call_of_a_file_prcall ... FAILED
+
+thread 'check_lint_and_graph_know_the_file_prcall' (870285) panicked at apps/cobaltite-cli/tests/file_names.rs:257:13:
+assertion `left == right` failed: check call "FOO" using a
+  left: ["BAR uses 5 bytes of L, but a has only 2 bytes"]
+ right: ["BAR uses 5 bytes of L, but A has only 2 bytes"]
+
+thread 'cics_names_no_file_prcall' (870286) panicked at apps/cobaltite-cli/tests/file_names.rs:175:5:
+assertion `left == right` failed: What the program does may depend on rules which are only assumed: run.program-names
+m.cbl:0:0: the program needs CICS, but there is no `cics` in the description of the input
+
+  left: ""
+ right: "pgmiderr"
+test check_lint_and_graph_know_the_file_prcall ... FAILED
+test cics_names_no_file_prcall ... FAILED
+    Finished `dev` profile [optimized] target(s) in 0.11s
+test check_before_the_run_prcall ... ok
+test a_program_from_a_copybook_prcall ... ok
+test each_link_level_has_its_own_name_prcall ... FAILED
+
+thread 'each_link_level_has_its_own_name_prcall' (870288) panicked at apps/cobaltite-cli/tests/file_names.rs:185:5:
+assertion `left == right` failed: What the program does may depend on rules which are only assumed: run.program-names
+m.cbl:0:0: the program needs CICS, but there is no `cics` in the description of the input
+
+  left: (false, "")
+ right: (true, "bar1\nbar1\nbar2\n")
+test conventions_and_kept_links_of_a_program_called_by_its_file_hrcdrhcdir6s ... ok
+test executable_file_named_by_a_directive_hrcdrhcdir3r ... ok
+test a_call_of_the_mqi_is_no_file_prcall ... ok
+test a_description_of_the_input_and_a_file_prcall ... ok
+test files_of_two_dialects_prcall ... ok
+test windows_and_the_letters_of_a_file_kb_4108 ... ok
+
+failures:
+
+failures:
+    check_lint_and_graph_know_the_file_prcall
+    cics_names_no_file_prcall
+    each_link_level_has_its_own_name_prcall
+    whenever_do_call_of_a_file_prcall
+
+test result: FAILED. 8 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.06s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test file_names`
+error: 1 target failed:
+    `-p cobaltite-cli --test file_names`
+=== cargo test --locked --no-fail-fast -p cobaltite-cli --test guide_program_names
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 0.92s
+  Executable tests/guide_program_names.rs (/home/ubuntu/t/debug/build/cobaltite-cli/46857bc1e308721c/out/guide_program_names-46857bc1e308721c)
+    Finished `test` profile [optimized] target(s) in 0.12s
+     Running tests/guide_program_names.rs (/home/ubuntu/t/debug/build/cobaltite-cli/46857bc1e308721c/out/guide_program_names-46857bc1e308721c)
+
+running 11 tests
+test a_rule_file_without_the_rule_hrlhlhpdfx02 ... ok
+test address_of_program_hrlhlhclanu045f012 ... ok
+test graph_with_case_hrcdrhcdir1r_hrlhlhclanu005 ... ok
+test a_program_called_by_its_file_hrlhlhpdf804 ... ok
+test small_letters_with_case_hrcdrhcdir1r_hrlhlhclanu005 ... ok
+test missing_and_active_programs_hrlhlhpdfc03_hrlhlhpdf805 ... ok
+test arguments_with_case_hrcdrhcdir1r_hrlhlhclanu005 ... ok
+test names_after_as_hrlhlhpdfx02 ... ok
+test a_contained_program_which_calls_its_own_name_hrlhlhclanu008 ... ok
+test a_routine_of_the_run_time_system_hrlhlhpdfc03 ... ok
+test as_with_the_name_of_another_program_hrlhlhpdfx02_hrlhlhclanu008 ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.25s
+
+=== cargo test --locked --no-fail-fast -p cobaltite-semantics --test calls
+   Compiling proc-macro2 v1.0.107
+   Compiling serde_core v1.0.230
+   Compiling serde v1.0.230
+   Compiling num-traits v0.2.19
+   Compiling chrono v0.4.46
+   Compiling quote v1.0.47
+   Compiling syn v3.0.10
+   Compiling serde_derive v1.0.230
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling cobaltite-grammars v0.1.0 (/home/ubuntu/src/crates/cobaltite-grammars)
+   Compiling cobaltite-parser v0.1.0 (/home/ubuntu/src/crates/cobaltite-parser)
+   Compiling cobaltite-semantics v0.1.0 (/home/ubuntu/src/crates/cobaltite-semantics)
+    Finished `test` profile [optimized] target(s) in 18.49s
+  Executable tests/calls.rs (/home/ubuntu/t/debug/build/cobaltite-semantics/4f63a81e20820e19/out/calls-4f63a81e20820e19)
+    Finished `test` profile [optimized] target(s) in 0.08s
+     Running tests/calls.rs (/home/ubuntu/t/debug/build/cobaltite-semantics/4f63a81e20820e19/out/calls-4f63a81e20820e19)
+
+running 44 tests
+test a_table_of_names_at_a_filler_byte_p_139 ... ok
+test data_lengths ... ok
+test literal_names_with_a_prefix ... ok
+test prototype_does_not_tell_what_is_done_hrlhlhpdf601 ... ok
+test candidates_of_an_item ... ok
+test name_in_the_record_of_a_file_hrlhlhpdfb02 ... ok
+test numeric_literals_only_by_value ... ok
+test entries_and_nested_programs ... ok
+test the_programs_an_item_names ... ok
+test the_name_in_an_item ... ok
+test a_program_with_cics_has_unknown_parameters_sc34_7401 ... ok
+test items_whose_names_are_not_known_hrlhlhpdf804 ... ok
+test passed_on ... ok
+test commareas_with_nolinkage_apg_page_91_hrcorhcpre04 ... ok
+test numeric_literals_of_other_compilers ... ok
+test a_parameter_outside_the_linkage_section_is_a_copy_hrlhlhdpf602 ... ok
+test commareas_which_do_not_fit ... ok
+test commareas_which_are_missing ... ok
+test a_common_program_is_not_seen_inside_itself_hrlhlhclanu008 ... ok
+test data_flow_of_a_call_by_its_file_prcall ... ok
+test groups_and_tables_of_names ... ok
+test a_call_by_the_external_name_hrlhlhpdfx02 ... ok
+test transactions ... ok
+test numeric_literals ... ok
+test item_after_returning_which_nothing_uses_hrlhlhdpf602_hrlhlhpdf804 ... ok
+test unknown_ends_of_returning_hhmxchmixl19_hrlhlhpdf804 ... ok
+test what_is_done_with_commareas ... ok
+test containers ... ok
+test item_after_returning_in_part_and_by_other_names_hrlhlhdpf602 ... ok
+test what_is_done_with_arguments ... ok
+test constants_of_hitachi_call_25_4_5 ... ok
+test data_flow_of_a_call_by_its_letters_hrcdrhcdir1r_hrlhlhclanu005 ... ok
+test unsettled_items_after_returning_hhmxchmixl19_hrlhlhpdf804 ... ok
+test containers_which_are_passed_on ... ok
+test wrong_calls_of_library_routines_which_are_executed ... ok
+test value_of_the_system_area_comes_after_the_program_hrlhlhpdf804 ... ok
+test arguments_which_do_not_fit ... ok
+test data_flow_of_a_call_by_an_item_hrcdrhcdir1r_hrlhlhpdf804_hrclrhcall1b ... ok
+test arguments_of_library_routines_which_are_executed ... ok
+test an_item_at_two_places_of_a_call_is_one_storage_hrlhlhdpf602 ... ok
+test what_is_done_with_the_item_after_returning_hrlhlhdpf602_hrlhlhpdf804 ... ok
+test containers_passed_on_in_the_current_channel ... ok
+test what_an_item_can_hold_hrlhlhpdf804 ... ok
+test known_names_against_every_order_hrlhlhpdf804 ... ok
+
+test result: ok. 44 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.88s
+
+=== cargo test --locked --no-fail-fast -p cobaltite-java --test unspecified
+   Compiling serde_json v1.0.157
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling cobaltite-semantics v0.1.0 (/home/ubuntu/src/crates/cobaltite-semantics)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-ir v0.1.0 (/home/ubuntu/src/crates/cobaltite-ir)
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+    Finished `test` profile [optimized] target(s) in 40.02s
+  Executable tests/unspecified.rs (/home/ubuntu/t/debug/build/cobaltite-java/b6cc0d4de430c307/out/unspecified-b6cc0d4de430c307)
+    Finished `test` profile [optimized] target(s) in 0.11s
+     Running tests/unspecified.rs (/home/ubuntu/t/debug/build/cobaltite-java/b6cc0d4de430c307/out/unspecified-b6cc0d4de430c307)
+
+running 2 tests
+test unspecified_java_is_generated_from_the_registry ... ok
+test java_decides_as_rust_does ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.01s
+
+=== cargo test --locked --no-fail-fast -p cobaltite-cli --test graph_cases -- --exact letters_of_a_program_and_an_entry_hrcdrhcdir1r
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 3.94s
+  Executable tests/graph_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/5d726684759e58e5/out/graph_cases-5d726684759e58e5)
+    Finished `test` profile [optimized] target(s) in 0.12s
+     Running tests/graph_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/5d726684759e58e5/out/graph_cases-5d726684759e58e5)
+
+running 1 test
+test letters_of_a_program_and_an_entry_hrcdrhcdir1r ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 58 filtered out; finished in 2.19s
+
+T1223_EXIT=1
+pool-run: sccache: Compile requests 84 Cache hits 51 Cache misses 14 Non-cacheable calls 17 

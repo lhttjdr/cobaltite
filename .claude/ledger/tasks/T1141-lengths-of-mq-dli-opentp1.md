@@ -6,12 +6,14 @@ state: ready-to-merge
 priority: high
 size: S
 estimate_h: 2.5
+actual_min: 111
 owner: runtime-engineer
 worktree: /home/demo/Workspaces/koopa-rs-t1141-dli-bytes
 branch: t1141-dli-bytes
 depends: [T1009]
 claims: []
 progress: 100
+updated: 2026-12-30 23:13
 batch: 302
 ---
 
@@ -22,6 +24,12 @@ By reading (T1009): MQPUT, MQGET, DL/I and OpenTP1 need their arguments known wh
 Change with it the rows LKP-153 and DFL-834 of T1017: MQGET with a length within the item no longer gives the buffer away.
 
 ## Log
+
+- 2026-12-30 23:13 runtime-engineer: coordinator note addressed. `asks_for_dli` in `is_routine` came from f9e78bfc1 (T1141), not f6ea0f3bb (git log -S asks_for_dli: only f9e78bfc1); f6ea0f3bb has no asks_for_dli. It is T1141's rule as designed (design/dli.md, "Which call it holds for"; P10), so f9e78bfc1 has no fault of its own in this red: in the merged tree with T0048 the two programs are DL/I calls and stop at the CALL with DL/I's PCB refusal; T0048's `.shows`, rows UKC-113/114, design/unknown-contents.md and its guide assumed DL/I was an `answers` answer, and they pass on 45dfbcc38 alone because that branch has no T1141. Per the coordinator, t1141-dli-bytes is left at 7a784c4ea (no change to T1141). The tested fix for the integration (merge d1d634581 of t0048-call-reach 45dfbcc38 into 7a784c4ea, then b0102110b: T0048's two `.shows`, UKC-113/114, design/unknown-contents.md, design/dli.md, docs/using/other-results.md, docs/dialects/compatibility/national-dbcs.md, docs/translation/native.md en/zh/ja; no product code) is kept on side branch `batch302-dli-answers-fix`. On pool i-028: compile cases 2 of 687 selected passed (50.66 s), arithmetic_cases guide test passed (10.41 s), docs 11/11 locally, precheck b0102110b vs d1d634581 ok (183 s: commit, text, check, clippy, rules, tests 45 + 68 passed); logs selfcheck/T1141-logs/batch302-fix-1.log, batch302-fix-docs.log, batch302-fix-precheck.log. Pool folders cleaned on i-028.
+
+- 2026-12-30 23:07 runtime-engineer: (before the coordinator's note) merge d1d634581 (t0048-call-reach 45dfbcc38 into 7a784c4ea, .claude kept as before the merge) and fix b0102110b made and tested; then moved as a whole to side branch `batch302-dli-answers-fix`, t1141-dli-bytes reset to 7a784c4ea. The two `.shows` now expect DL/I's refusal (the second argument is not a PCB), and T0048's rows, design and docs (en/zh/ja) say DL/I asks for its bytes itself; [[calls]] and MQ unchanged.
+
+- 2026-12-30 22:53 runtime-engineer: trial 302 red taken (T1141 on branch, worktree recreated at /home/demo/Workspaces/koopa-rs-t1141-dli-bytes). In 6fa19ec44 `undefined-call-dli-ibm` and `undefined-call-passed-on-dli-ibm` of T0048 fail their `.shows`: run gives `the second argument of CALL 'CBLTDLI' SUB is not a PCB which IMS gave the program` (23:12), not T0048's `what is after R3 ... which is no program of the run`. With T1141, `[ims]` makes CBLTDLI DL/I which asks itself for the bytes (design/dli.md, "Which call it holds for"), so T0048's "answers" stop is left out and T0048's rows UKC-113/114, design/unknown-contents.md and docs/using/other-results.md (en/zh/ja) say otherwise. Repro in the pool queued (repro1.log).
 
 - 2026-12-30 14:38 runtime-engineer: return 1 answered, 7a784c4ea (on af35e0a2a of the designer): U1 to U5, C4, a line each in selfcheck/T1141-code.tsv.
 
@@ -51,6 +59,7 @@ Change with it the rows LKP-153 and DFL-834 of T1017: MQGET with a length within
 - 2026-12-30 14:28 → 14:34 internal-designer (words corrected)
 - 2026-12-30 14:02 → 14:27 runtime-engineer (code of slice A, 25 min)
 - 2026-12-30 14:32 → 14:38 runtime-engineer (return 1 of the code, 6 min)
+- 2026-12-30 22:50 → 23:13 runtime-engineer (trial 302 red: T0048 tests of a DL/I call with [ims], 23 min)
 
 ## Result
 
@@ -58,10 +67,13 @@ Slice A: commit f9e78bfc1 on t1141-dli-bytes (main of 13:59 merged, 5a2406db6). 
 
 Return 1: 7a784c4ea. DLI-022 no longer shows a segment: L is disregarded at the root level (IMS13 220), so the program is wrong there, DLI-194 (finding W6, T1183). The design was right; the engineer had read p. 219 only.
 
+Batch 302 trial red (6fa19ec44, `undefined-call-dli-ibm` and `undefined-call-passed-on-dli-ibm`): no fault of T1141. `asks_for_dli` in `is_routine` is f9e78bfc1's change, as design/dli.md states (P10), not f6ea0f3bb's; the two programs pass on T0048's 45dfbcc38 alone because it has no T1141. In the merged tree they are DL/I calls and end with DL/I's refusal ("the second argument of CALL 'CBLTDLI' ... is not a PCB which IMS gave the program"), while T0048's `.shows` and its guide/design rows still expect "which is no program of the run". The tested correction of those T0048 parts (no product code) is on side branch `batch302-dli-answers-fix`: d1d634581 (merge t0048-call-reach 45dfbcc38) + b0102110b; precheck ok (183 s), compile cases 2/687 pass, arithmetic_cases guide test passes, docs 11/11; logs selfcheck/T1141-logs/batch302-fix-*.log. `t1141-dli-bytes` stays at 7a784c4ea.
+
 ## Notes for others
 
 - T1182: T1141 is coded first. design/dli.md is one page with a section each: take this one from main and add yours. DLI-045 (ISRT without SSA) then gives AH; REPL again after REPL asks for its area (your row).
 - Found by the design, not in this slice: `DLET` with a changed key gives no `DA` (MC6 1027); `CALL 'CBLTDLI' USING` with `ROLL` alone is refused though it is the format (IMS13 68); `OMITTED` for MODNAME gives `MOD()`; GU and GN of the I/O PCB without an area are refused after the commit (T1206); a file record passed to DL/I is refused before the run where a program sets the address of a LINKAGE item (`undefined::refused_calls`), though DL/I keeps no address.
+- PM/T0048: the batch 302 red of T0048's undefined-call-dli-ibm and undefined-call-passed-on-dli-ibm is not a fault of T1141: f9e78bfc1 made DL/I a routine in is_routine as design/dli.md says, so in the merged tree those programs are DL/I calls with DL/I's PCB refusal. T0048's `.shows`, UKC-113/114, design/unknown-contents.md, docs/using/other-results.md, docs/dialects/compatibility/national-dbcs.md, docs/translation/native.md (en, zh, ja) assumed T0048's reach to the end of the record for DL/I; the correction of those T0048 parts is on side branch `batch302-dli-answers-fix` (d1d634581 + b0102110b, precheck and cases green), not on t1141-dli-bytes.
 
 ## Cut and decisions (PM, 2026-12-30)
 

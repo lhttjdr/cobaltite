@@ -1,0 +1,74 @@
+### UNIT
+pool-run: 1 build(s) running (t0739-describe ); waiting
+pool-run: building now
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 4.21s
+  Executable unittests src/main.rs (/home/ubuntu/t/debug/build/cobaltite-cli/38c21f54769eec3b/out/cobaltite-38c21f54769eec3b)
+    Finished `test` profile [optimized] target(s) in 0.11s
+     Running unittests src/main.rs (/home/ubuntu/t/debug/build/cobaltite-cli/38c21f54769eec3b/out/cobaltite-38c21f54769eec3b)
+
+running 7 tests
+test jacoco_lines::tests::a_record_is_read_as_the_runtime_writes_it ... ok
+test jacoco_lines::tests::a_recorded_line_tells_of_itself_only ... ok
+test jacoco_lines::tests::a_session_needs_one_whole_run ... ok
+test jacoco_lines::tests::a_class_is_known_if_every_run_measured_it ... ok
+test jacoco_lines::tests::states_of_several_lines ... ok
+test jacoco_lines::tests::statements_by_their_phrases_and_what_is_in_them ... ok
+test jacoco_lines::tests::the_text_has_its_places ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 18 filtered out; finished in 0.00s
+
+pool-run: 1 build(s) running (t0739-describe ); waiting
+pool-run: building now
+   Compiling serde_json v1.0.157
+   Compiling cobaltite-ir v0.1.0 (/home/ubuntu/src/crates/cobaltite-ir)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+    Finished `test` profile [optimized] target(s) in 43.36s
+  Executable unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-java/060722b87c91026f/out/cobaltite_java-060722b87c91026f)
+    Finished `test` profile [optimized] target(s) in 0.11s
+     Running unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-java/060722b87c91026f/out/cobaltite_java-060722b87c91026f)
+
+running 10 tests
+test areas::tests::assignments ... ok
+test areas::tests::repeated_characters ... ok
+test encoded::tests::decoders_are_those_of_cobaltite_core ... ok
+test names::tests::names ... ok
+test statements::tests::occurrences_from_offsets ... ok
+test wrap::tests::long_lines ... ok
+test files::tests::points_of_objects_are_those_which_the_runtime_asks_for ... ok
+test names::tests::items_have_no_name_of_a_method_of_the_area ... ok
+test texts::tests::long_texts_without_a_period ... ok
+test names::tests::the_runtime_uses_these_of_java_lang ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+    Finished `test` profile [optimized] target(s) in 0.09s
+     Running unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-ir/c849fab5004ec95a/out/cobaltite_ir-c849fab5004ec95a)
+
+running 21 tests
+test checks::tests::nothing_is_left_out_of_a_pattern ... ok
+test when::tests::each_statement_has_an_answer ... ok
+test sections::tests::ways_are_followed_once ... ok
+test error_tests::refused_point_keeps_its_code_hrcdrhcdir2j ... ok
+test when::tests::a_plain_sender_of_gnucobol_is_known_at_the_turn_of_each_receiver ... ok
+test when::tests::an_implied_move_has_one_receiver ... ok
+test when::tests::a_receiver_is_known_at_its_turn_hrlhlhpdfa02 ... ok
+test when::tests::a_receiver_of_unstring_is_known_when_its_subscript_is_filled_hrlhlhpdfc0b ... ok
+test when::tests::parameters_which_could_be_one_item_hrlhlhpdfa02 ... ok
+test when::tests::a_held_subscript_is_known_when_it_is_filled_hrlhlhpdfa02 ... ok
+test when::tests::looks_keep_the_order_of_the_operands_hrlhlhpdfa02 ... ok
+test when::tests::nothing_is_kept_without_a_dependency_hrlhlhpdfa02 ... ok
+test when::tests::an_item_of_set_is_known_at_its_turn ... ok
+test when::tests::what_is_found_again_is_an_internal_error_hrlhlhpdfa02 ... ok
+test when::tests::what_a_pair_of_corresponding_sends_is_known_at_its_turn_or_when_filled ... ok
+test when::tests::a_pair_of_corresponding_is_known_at_its_turn_or_when_filled ... ok
+test when::tests::what_initialize_finds_again_is_an_internal_error_hrlhlhpdf90b ... ok
+test when::tests::initialize_holds_each_subscript_once_hrlhlhpdf90b ... ok
+test when::tests::initialize_has_an_answer_but_for_gnucobol_hrlhlhpdf90b ... ok
+test when::tests::a_receiver_of_arithmetic_is_known_at_its_turn ... ok
+test when::tests::initialize_keeps_nothing_which_is_not_needed_hrlhlhpdf90b ... ok
+
+test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.14s
+

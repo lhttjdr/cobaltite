@@ -1,0 +1,80 @@
+e915fbdd8 (t1205-return-1), development machine. The run of all rules tests was of the tree before one test was corrected; the correction is only in that test (NOMVS given for $IF), which ran again with the docs tests.
+== rules, all
+     Running unittests src/lib.rs (/home/demo/.cobaltite/local-targets/koopa-rs-t1205-display-signs/debug/build/cobaltite-rules/af664fbd968d61c5/out/cobaltite_rules-af664fbd968d61c5)
+test options::tests::directives_of_the_mainframe_and_signs_kb_2315_hrcdrhcdir76_hrcdrhcdir4y_hrcdrhcdir8n ... FAILED
+test result: FAILED. 177 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 52.31s
+     Running tests/cics_translator.rs (/home/demo/.cobaltite/local-targets/koopa-rs-t1205-display-signs/debug/build/cobaltite-rules/78e30dd7d57ab0a9/out/cics_translator-78e30dd7d57ab0a9)
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+     Running tests/cobsql.rs (/home/demo/.cobaltite/local-targets/koopa-rs-t1205-display-signs/debug/build/cobaltite-rules/2fae51a57cf3994b/out/cobsql-2fae51a57cf3994b)
+test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+     Running tests/design_cases.rs (/home/demo/.cobaltite/local-targets/koopa-rs-t1205-display-signs/debug/build/cobaltite-rules/628a659b3371cf31/out/design_cases-628a659b3371cf31)
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.13s
+     Running tests/dialect_questions.rs (/home/demo/.cobaltite/local-targets/koopa-rs-t1205-display-signs/debug/build/cobaltite-rules/fad303506eab324c/out/dialect_questions-fad303506eab324c)
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.54s
+     Running tests/dialect_rules.rs (/home/demo/.cobaltite/local-targets/koopa-rs-t1205-display-signs/debug/build/cobaltite-rules/b692e62ae8ad3d8b/out/dialect_rules-b692e62ae8ad3d8b)
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+     Running tests/directive_files.rs (/home/demo/.cobaltite/local-targets/koopa-rs-t1205-display-signs/debug/build/cobaltite-rules/0b2254bb454020f0/out/directive_files-0b2254bb454020f0)
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+     Running tests/directive_sets.rs (/home/demo/.cobaltite/local-targets/koopa-rs-t1205-display-signs/debug/build/cobaltite-rules/5b2f258c15b77af7/out/directive_sets-5b2f258c15b77af7)
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.29s
+     Running tests/docs_contents.rs (/home/demo/.cobaltite/local-targets/koopa-rs-t1205-display-signs/debug/build/cobaltite-rules/fdd3501dd85fb07e/out/docs_contents-fdd3501dd85fb07e)
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.67s
+     Running tests/every_form.rs (/home/demo/.cobaltite/local-targets/koopa-rs-t1205-display-signs/debug/build/cobaltite-rules/08dd3063707fb415/out/every_form-08dd3063707fb415)
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.34s
+     Running tests/files.rs (/home/demo/.cobaltite/local-targets/koopa-rs-t1205-display-signs/debug/build/cobaltite-rules/330756af785a59f4/out/files-330756af785a59f4)
+test result: ok. 25 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.85s
+     Running tests/handler_entries.rs (/home/demo/.cobaltite/local-targets/koopa-rs-t1205-display-signs/debug/build/cobaltite-rules/22048b944df2a854/out/handler_entries-22048b944df2a854)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+     Running tests/manual_pages.rs (/home/demo/.cobaltite/local-targets/koopa-rs-t1205-display-signs/debug/build/cobaltite-rules/4e42fc8873ac1618/out/manual_pages-4e42fc8873ac1618)
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.62s
+     Running tests/mf_directives.rs (/home/demo/.cobaltite/local-targets/koopa-rs-t1205-display-signs/debug/build/cobaltite-rules/c1891a466ae935f8/out/mf_directives-c1891a466ae935f8)
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.39s
+     Running tests/old_names.rs (/home/demo/.cobaltite/local-targets/koopa-rs-t1205-display-signs/debug/build/cobaltite-rules/307e9dfafe12d973/out/old_names-307e9dfafe12d973)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/probe.rs (/home/demo/.cobaltite/local-targets/koopa-rs-t1205-display-signs/debug/build/cobaltite-rules/ec6786e2bdb5cb48/out/probe-ec6786e2bdb5cb48)
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.26s
+     Running tests/releases.rs (/home/demo/.cobaltite/local-targets/koopa-rs-t1205-display-signs/debug/build/cobaltite-rules/ca6daa3e2e8b122e/out/releases-ca6daa3e2e8b122e)
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+     Running tests/rm_cobol.rs (/home/demo/.cobaltite/local-targets/koopa-rs-t1205-display-signs/debug/build/cobaltite-rules/f50807951bde942d/out/rm_cobol-f50807951bde942d)
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+     Running tests/size_errors.rs (/home/demo/.cobaltite/local-targets/koopa-rs-t1205-display-signs/debug/build/cobaltite-rules/ff4568d960b33630/out/size_errors-ff4568d960b33630)
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+     Running tests/start.rs (/home/demo/.cobaltite/local-targets/koopa-rs-t1205-display-signs/debug/build/cobaltite-rules/258063339cdbeae3/out/start-258063339cdbeae3)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+     Running tests/unspecified.rs (/home/demo/.cobaltite/local-targets/koopa-rs-t1205-display-signs/debug/build/cobaltite-rules/8a68808afbd06b66/out/unspecified-8a68808afbd06b66)
+test result: ok. 25 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.62s
+     Running tests/unspecified_cics.rs (/home/demo/.cobaltite/local-targets/koopa-rs-t1205-display-signs/debug/build/cobaltite-rules/2b90d170f3134aef/out/unspecified_cics-2b90d170f3134aef)
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+     Running tests/unspecified_files.rs (/home/demo/.cobaltite/local-targets/koopa-rs-t1205-display-signs/debug/build/cobaltite-rules/085071decdfe2510/out/unspecified_files-085071decdfe2510)
+test result: ok. 27 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+     Running tests/unspecified_screens.rs (/home/demo/.cobaltite/local-targets/koopa-rs-t1205-display-signs/debug/build/cobaltite-rules/ac9fa82c7181fe14/out/unspecified_screens-ac9fa82c7181fe14)
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+     Running tests/unspecified_sql.rs (/home/demo/.cobaltite/local-targets/koopa-rs-t1205-display-signs/debug/build/cobaltite-rules/f3ebcee51e15ca4b/out/unspecified_sql-f3ebcee51e15ca4b)
+test result: ok. 46 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+     Running tests/user_rule_files.rs (/home/demo/.cobaltite/local-targets/koopa-rs-t1205-display-signs/debug/build/cobaltite-rules/77ebbfea98efaf07/out/user_rule_files-77ebbfea98efaf07)
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.56s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+exit 101
+== rules --lib, the corrected test and its neighbours
+test options::in_effect::tests::binlit_guid_9b910adc ... ok
+test options::in_effect::tests::named_values_hrcdrhcdir24_guid_57c303c9 ... ok
+test options::in_effect::tests::names_of_what_directives_set ... ok
+test options::in_effect::tests::directives_which_are_not_known_hrlhlhcomp0n ... ok
+test options::in_effect::tests::directives_which_hold_hrlhlhcomp0n ... ok
+test options::tests::origin_of_the_signs_after_a_dialect_guid_d16c5a95 ... ok
+test options::tests::rules_of_a_file_hold_after_other_directives_guid_d16c5a95 ... ok
+test options::tests::dispsign_guid_d16c5a95 ... ok
+test options::tests::directives_of_the_mainframe_and_signs_kb_2315_hrcdrhcdir76_hrcdrhcdir4y_hrcdrhcdir8n ... ok
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 169 filtered out; finished in 0.60s
+exit 0
+== docs
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.55s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.49s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.14s
+exit 0
+== check cobaltite-semantics
+    Finished `dev` profile [optimized + debuginfo] target(s) in 53.95s
+exit 0
+== check cobaltite-cli
+    Finished `dev` profile [optimized + debuginfo] target(s) in 2m 53s
+exit 0

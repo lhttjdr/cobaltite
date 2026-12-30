@@ -1,0 +1,125 @@
+dialect	description of the SD	item T	verb	how the records come	today INTO	today RETURN and MOVE	cobc	shall	answered by
+IBM	9(9)C, alone	9V9	SORT	USING a file with 2 bytes	0 089273961600.	0 089273961600.		filled with spaces: as today	FILES-1113
+IBM	9(9)C, alone	9V9	MERGE	USING a file with 2 bytes	0 089273961600.	0 089273961600.		filled with spaces: as today	FILES-1290
+IBM	9(9)C, and 01 R2 PIC XX	9V9	SORT	RELEASE of 2 bytes	3 m.cbl:37:1: S does not have a valid number in it, but X"35362020"	0 089273961600.		stops where a byte behind the 2 is used	none: an SD with records of several lengths is T1263, no page of this task
+IBM	9(9)C, alone	X	SORT	USING a file with 2 bytes	0 892739616 .	0 892739616 .		filled with spaces: as today	FILES-1113
+IBM	9(9)C, alone	X	MERGE	USING a file with 2 bytes	0 892739616 .	0 892739616 .		filled with spaces: as today	FILES-1290
+IBM	9(9)C, and 01 R2 PIC XX	X	SORT	RELEASE of 2 bytes	0 56 .	0 892739616 .		stops where a byte behind the 2 is used	none: an SD with records of several lengths is T1263, no page of this task
+IBM	9(4), alone	9V9	SORT	USING a file with 2 bytes	3 m.cbl:33:1: R does not have a valid number in it, but X"35362020"	3 m.cbl:33:1: R does not have a valid number in it, but X"35362020"		filled with spaces: as today	FILES-1293
+IBM	9(4), and 01 R2 PIC XX	9V9	SORT	RELEASE of 2 bytes	3 m.cbl:37:1: S does not have a valid number in it, but X"35362020"	3 m.cbl:38:1: R does not have a valid number in it, but X"35362020"		stops where a byte behind the 2 is used	none: an SD with records of several lengths is T1263, no page of this task
+IBM	9(4), alone	X	SORT	USING a file with 2 bytes	3 m.cbl:33:1: R does not have a valid number in it, but X"35362020"	3 m.cbl:33:1: R does not have a valid number in it, but X"35362020"		filled with spaces: as today	FILES-1293
+IBM	9(4), and 01 R2 PIC XX	X	SORT	RELEASE of 2 bytes	0 56 .	0 56 .		stops where a byte behind the 2 is used	none: an SD with records of several lengths is T1263, no page of this task
+IBM	9(5)C3, alone	9V9	SORT	USING a file with 2 bytes	3 m.cbl:33:1: R does not have a valid number in it, but X"353620"	3 m.cbl:33:1: R does not have a valid number in it, but X"353620"		filled with spaces: as today	FILES-1293
+IBM	9(5)C3, and 01 R2 PIC XX	9V9	SORT	RELEASE of 2 bytes	3 m.cbl:37:1: S does not have a valid number in it, but X"353620"	3 m.cbl:38:1: R does not have a valid number in it, but X"353620"		stops where a byte behind the 2 is used	none: an SD with records of several lengths is T1263, no page of this task
+IBM	9(5)C3, alone	X	SORT	USING a file with 2 bytes	3 m.cbl:33:1: R does not have a valid number in it, but X"353620"	3 m.cbl:33:1: R does not have a valid number in it, but X"353620"		filled with spaces: as today	FILES-1293
+IBM	9(5)C3, and 01 R2 PIC XX	X	SORT	RELEASE of 2 bytes	0 56 .	3 m.cbl:38:1: R does not have a valid number in it, but X"353620"		stops where a byte behind the 2 is used	none: an SD with records of several lengths is T1263, no page of this task
+IBM	X4, alone	9V9	SORT	USING a file with 2 bytes	3 m.cbl:37:1: T does not have a valid number in it, but X"35362020"	3 m.cbl:38:1: R does not have a valid number in it, but X"35362020"		filled with spaces: as today	FILES-1113
+IBM	X4, alone	9V9	MERGE	USING a file with 2 bytes	3 m.cbl:37:1: T does not have a valid number in it, but X"35362020"	3 m.cbl:38:1: R does not have a valid number in it, but X"35362020"		filled with spaces: as today	FILES-1290
+IBM	X4, and 01 R2 PIC XX	9V9	SORT	RELEASE of 2 bytes	3 m.cbl:37:1: S does not have a valid number in it, but X"35362020"	3 m.cbl:38:1: R does not have a valid number in it, but X"35362020"		stops where a byte behind the 2 is used	none: an SD with records of several lengths is T1263, no page of this task
+IBM	X4, alone	X	SORT	USING a file with 2 bytes	0 56 .	0 56 .		filled with spaces: as today	FILES-1113
+IBM	X4, alone	X	MERGE	USING a file with 2 bytes	0 56 .	0 56 .		filled with spaces: as today	FILES-1290
+IBM	X4, and 01 R2 PIC XX	X	SORT	RELEASE of 2 bytes	0 56 .	0 56 .		stops where a byte behind the 2 is used	none: an SD with records of several lengths is T1263, no page of this task
+IBM	X4, alone	XJ	SORT	USING a file with 2 bytes	0 56 .	0 56 .		filled with spaces: as today	FILES-1113
+IBM	X4, alone	XJ	MERGE	USING a file with 2 bytes	0 56 .	0 56 .		filled with spaces: as today	FILES-1290
+IBM	X4, and 01 R2 PIC XX	XJ	SORT	RELEASE of 2 bytes	0 56 .	0 56 .		stops where a byte behind the 2 is used	none: an SD with records of several lengths is T1263, no page of this task
+IBM	grp, alone	9V9	SORT	USING a file with 2 bytes	0 56 .	0 56 .		filled with spaces: as today	FILES-1113
+IBM	grp, and 01 R2 PIC XX	9V9	SORT	RELEASE of 2 bytes	3 m.cbl:40:1: S does not have a valid number in it, but X"35362020"	0 56 .		stops where a byte behind the 2 is used	none: an SD with records of several lengths is T1263, no page of this task
+IBM	grp, alone	X	SORT	USING a file with 2 bytes	0 56 .	0 56 .		filled with spaces: as today	FILES-1113
+IBM	grp, and 01 R2 PIC XX	X	SORT	RELEASE of 2 bytes	0 56 .	0 56 .		stops where a byte behind the 2 is used	none: an SD with records of several lengths is T1263, no page of this task
+IBM	ed, alone	9V9	SORT	USING a file with 2 bytes	3 m.cbl:37:1: T does not have a valid number in it, but X"35362020"	3 m.cbl:38:1: R does not have a valid number in it, but X"35362020"		filled with spaces: as today	FILES-1293
+IBM	ed, and 01 R2 PIC XX	9V9	SORT	RELEASE of 2 bytes	3 m.cbl:37:1: S does not have a valid number in it, but X"35362020"	3 m.cbl:38:1: R does not have a valid number in it, but X"35362020"		stops where a byte behind the 2 is used	none: an SD with records of several lengths is T1263, no page of this task
+IBM	ed, alone	X	SORT	USING a file with 2 bytes	0 56 .	0 56 .		filled with spaces: as today	FILES-1293
+IBM	ed, and 01 R2 PIC XX	X	SORT	RELEASE of 2 bytes	0 56 .	0 56 .		stops where a byte behind the 2 is used	none: an SD with records of several lengths is T1263, no page of this task
+ISO	9(9)C, alone	9V9	SORT	USING a file with 2 bytes	0 089273961600.	0 089273961600.		filled with spaces: as today	FILES-1295
+ISO	9(9)C, alone	9V9	MERGE	USING a file with 2 bytes	0 089273961600.	0 089273961600.		filled with spaces: as today	FILES-1295
+ISO	9(9)C, and 01 R2 PIC XX	9V9	SORT	RELEASE of 2 bytes	3 m.cbl:37:1: S does not have a valid number in it, but X"35362020"	0 089273961600.		as today	none: rest-of-area is spaces or kept there, no change
+ISO	9(9)C, alone	X	SORT	USING a file with 2 bytes	0 892739616 .	0 892739616 .		filled with spaces: as today	FILES-1295
+ISO	9(9)C, alone	X	MERGE	USING a file with 2 bytes	0 892739616 .	0 892739616 .		filled with spaces: as today	FILES-1295
+ISO	9(9)C, and 01 R2 PIC XX	X	SORT	RELEASE of 2 bytes	0 56 .	0 892739616 .		as today	none: rest-of-area is spaces or kept there, no change
+ISO	9(4), alone	9V9	SORT	USING a file with 2 bytes	3 m.cbl:33:1: R does not have a valid number in it, but X"35362020"	3 m.cbl:33:1: R does not have a valid number in it, but X"35362020"		filled with spaces: as today	FILES-1295
+ISO	9(4), and 01 R2 PIC XX	9V9	SORT	RELEASE of 2 bytes	3 m.cbl:37:1: S does not have a valid number in it, but X"35362020"	3 m.cbl:38:1: R does not have a valid number in it, but X"35362020"		as today	none: rest-of-area is spaces or kept there, no change
+ISO	9(4), alone	X	SORT	USING a file with 2 bytes	3 m.cbl:33:1: R does not have a valid number in it, but X"35362020"	3 m.cbl:33:1: R does not have a valid number in it, but X"35362020"		filled with spaces: as today	FILES-1295
+ISO	9(4), and 01 R2 PIC XX	X	SORT	RELEASE of 2 bytes	0 56 .	0 56 .		as today	none: rest-of-area is spaces or kept there, no change
+ISO	9(5)C3, alone	9V9	SORT	USING a file with 2 bytes	3 m.cbl:33:1: R does not have a valid number in it, but X"353620"	3 m.cbl:33:1: R does not have a valid number in it, but X"353620"		filled with spaces: as today	FILES-1295
+ISO	9(5)C3, and 01 R2 PIC XX	9V9	SORT	RELEASE of 2 bytes	3 m.cbl:37:1: S does not have a valid number in it, but X"353620"	3 m.cbl:38:1: R does not have a valid number in it, but X"353620"		as today	none: rest-of-area is spaces or kept there, no change
+ISO	9(5)C3, alone	X	SORT	USING a file with 2 bytes	3 m.cbl:33:1: R does not have a valid number in it, but X"353620"	3 m.cbl:33:1: R does not have a valid number in it, but X"353620"		filled with spaces: as today	FILES-1295
+ISO	9(5)C3, and 01 R2 PIC XX	X	SORT	RELEASE of 2 bytes	0 56 .	3 m.cbl:38:1: R does not have a valid number in it, but X"353620"		as today	none: rest-of-area is spaces or kept there, no change
+ISO	X4, alone	9V9	SORT	USING a file with 2 bytes	3 m.cbl:37:1: T does not have a valid number in it, but X"35362020"	3 m.cbl:38:1: R does not have a valid number in it, but X"35362020"		filled with spaces: as today	FILES-1295
+ISO	X4, alone	9V9	MERGE	USING a file with 2 bytes	3 m.cbl:37:1: T does not have a valid number in it, but X"35362020"	3 m.cbl:38:1: R does not have a valid number in it, but X"35362020"		filled with spaces: as today	FILES-1295
+ISO	X4, and 01 R2 PIC XX	9V9	SORT	RELEASE of 2 bytes	3 m.cbl:37:1: S does not have a valid number in it, but X"35362020"	3 m.cbl:38:1: R does not have a valid number in it, but X"35362020"		as today	none: rest-of-area is spaces or kept there, no change
+ISO	X4, alone	X	SORT	USING a file with 2 bytes	0 56 .	0 56 .		filled with spaces: as today	FILES-1295
+ISO	X4, alone	X	MERGE	USING a file with 2 bytes	0 56 .	0 56 .		filled with spaces: as today	FILES-1295
+ISO	X4, and 01 R2 PIC XX	X	SORT	RELEASE of 2 bytes	0 56 .	0 56 .		as today	none: rest-of-area is spaces or kept there, no change
+ISO	X4, alone	XJ	SORT	USING a file with 2 bytes	0 56 .	0 56 .		filled with spaces: as today	FILES-1295
+ISO	X4, alone	XJ	MERGE	USING a file with 2 bytes	0 56 .	0 56 .		filled with spaces: as today	FILES-1295
+ISO	X4, and 01 R2 PIC XX	XJ	SORT	RELEASE of 2 bytes	0 56 .	0 56 .		as today	none: rest-of-area is spaces or kept there, no change
+ISO	grp, alone	9V9	SORT	USING a file with 2 bytes	0 56 .	0 56 .		filled with spaces: as today	FILES-1295
+ISO	grp, and 01 R2 PIC XX	9V9	SORT	RELEASE of 2 bytes	3 m.cbl:40:1: S does not have a valid number in it, but X"35362020"	0 56 .		as today	none: rest-of-area is spaces or kept there, no change
+ISO	grp, alone	X	SORT	USING a file with 2 bytes	0 56 .	0 56 .		filled with spaces: as today	FILES-1295
+ISO	grp, and 01 R2 PIC XX	X	SORT	RELEASE of 2 bytes	0 56 .	0 56 .		as today	none: rest-of-area is spaces or kept there, no change
+ISO	ed, alone	9V9	SORT	USING a file with 2 bytes	3 m.cbl:37:1: T does not have a valid number in it, but X"35362020"	3 m.cbl:38:1: R does not have a valid number in it, but X"35362020"		filled with spaces: as today	FILES-1295
+ISO	ed, and 01 R2 PIC XX	9V9	SORT	RELEASE of 2 bytes	3 m.cbl:37:1: S does not have a valid number in it, but X"35362020"	3 m.cbl:38:1: R does not have a valid number in it, but X"35362020"		as today	none: rest-of-area is spaces or kept there, no change
+ISO	ed, alone	X	SORT	USING a file with 2 bytes	0 56 .	0 56 .		filled with spaces: as today	FILES-1295
+ISO	ed, and 01 R2 PIC XX	X	SORT	RELEASE of 2 bytes	0 56 .	0 56 .		as today	none: rest-of-area is spaces or kept there, no change
+MF	9(9)C, and 01 R2 PIC XX	9V9	SORT	RELEASE of 2 bytes	3 m.cbl:37:1: S does not have a valid number in it, but X"35362020" (error 163, COBRT163: the characters of a 	0 089273961600.		as today	none: rest-of-area is spaces or kept there, no change
+MF	9(9)C, and 01 R2 PIC XX	X	SORT	RELEASE of 2 bytes	0 56 .	0 892739616 .		as today	none: rest-of-area is spaces or kept there, no change
+MF	9(4), and 01 R2 PIC XX	9V9	SORT	RELEASE of 2 bytes	3 m.cbl:37:1: S does not have a valid number in it, but X"35362020" (error 163, COBRT163: the characters of a 	3 m.cbl:38:1: R does not have a valid number in it, but X"35362020" (error 163, COBRT163: the characters of a 		as today	none: rest-of-area is spaces or kept there, no change
+MF	9(4), and 01 R2 PIC XX	X	SORT	RELEASE of 2 bytes	0 56 .	0 56 .		as today	none: rest-of-area is spaces or kept there, no change
+MF	9(5)C3, and 01 R2 PIC XX	9V9	SORT	RELEASE of 2 bytes	3 m.cbl:37:1: S does not have a valid number in it, but X"353620" (error 163, COBRT163: the characters of a nu	3 m.cbl:38:1: R does not have a valid number in it, but X"353620" (error 163, COBRT163: the characters of a nu		as today	none: rest-of-area is spaces or kept there, no change
+MF	9(5)C3, and 01 R2 PIC XX	X	SORT	RELEASE of 2 bytes	0 56 .	3 m.cbl:38:1: R does not have a valid number in it, but X"353620" (error 163, COBRT163: the characters of a nu		as today	none: rest-of-area is spaces or kept there, no change
+MF	X4, and 01 R2 PIC XX	9V9	SORT	RELEASE of 2 bytes	3 m.cbl:37:1: S does not have a valid number in it, but X"35362020" (error 163, COBRT163: the characters of a 	3 m.cbl:38:1: R does not have a valid number in it, but X"35362020" (error 163, COBRT163: the characters of a 		as today	none: rest-of-area is spaces or kept there, no change
+MF	X4, and 01 R2 PIC XX	X	SORT	RELEASE of 2 bytes	0 56 .	0 56 .		as today	none: rest-of-area is spaces or kept there, no change
+MF	X4, and 01 R2 PIC XX	XJ	SORT	RELEASE of 2 bytes	0 56 .	0 56 .		as today	none: rest-of-area is spaces or kept there, no change
+MF	grp, and 01 R2 PIC XX	9V9	SORT	RELEASE of 2 bytes	3 m.cbl:40:1: S does not have a valid number in it, but X"35362020" (error 163, COBRT163: the characters of a 	0 56 .		as today	none: rest-of-area is spaces or kept there, no change
+MF	grp, and 01 R2 PIC XX	X	SORT	RELEASE of 2 bytes	0 56 .	0 56 .		as today	none: rest-of-area is spaces or kept there, no change
+MF	ed, and 01 R2 PIC XX	9V9	SORT	RELEASE of 2 bytes	3 m.cbl:37:1: S does not have a valid number in it, but X"35362020" (error 163, COBRT163: the characters of a 	0 000000000000.		as today	none: rest-of-area is spaces or kept there, no change
+MF	ed, and 01 R2 PIC XX	X	SORT	RELEASE of 2 bytes	0 56 .	0 56 .		as today	none: rest-of-area is spaces or kept there, no change
+HOSTFD	9(9)C, and 01 R2 PIC XX	9V9	SORT	RELEASE of 2 bytes	3 m.cbl:37:1: S does not have a valid number in it, but X"35362020" (error 163, COBRT163: the characters of a 	0 089273961600.		stops where a byte behind the 2 is used	none: an SD with records of several lengths is T1263, no page of this task
+HOSTFD	9(9)C, and 01 R2 PIC XX	X	SORT	RELEASE of 2 bytes	0 56 .	0 892739616 .		stops where a byte behind the 2 is used	none: an SD with records of several lengths is T1263, no page of this task
+HOSTFD	9(4), and 01 R2 PIC XX	9V9	SORT	RELEASE of 2 bytes	3 m.cbl:37:1: S does not have a valid number in it, but X"35362020" (error 163, COBRT163: the characters of a 	3 m.cbl:38:1: R does not have a valid number in it, but X"35362020" (error 163, COBRT163: the characters of a 		stops where a byte behind the 2 is used	none: an SD with records of several lengths is T1263, no page of this task
+HOSTFD	9(4), and 01 R2 PIC XX	X	SORT	RELEASE of 2 bytes	0 56 .	0 56 .		stops where a byte behind the 2 is used	none: an SD with records of several lengths is T1263, no page of this task
+HOSTFD	9(5)C3, and 01 R2 PIC XX	9V9	SORT	RELEASE of 2 bytes	3 m.cbl:37:1: S does not have a valid number in it, but X"353620" (error 163, COBRT163: the characters of a nu	3 m.cbl:38:1: R does not have a valid number in it, but X"353620" (error 163, COBRT163: the characters of a nu		stops where a byte behind the 2 is used	none: an SD with records of several lengths is T1263, no page of this task
+HOSTFD	9(5)C3, and 01 R2 PIC XX	X	SORT	RELEASE of 2 bytes	0 56 .	3 m.cbl:38:1: R does not have a valid number in it, but X"353620" (error 163, COBRT163: the characters of a nu		stops where a byte behind the 2 is used	none: an SD with records of several lengths is T1263, no page of this task
+HOSTFD	X4, and 01 R2 PIC XX	9V9	SORT	RELEASE of 2 bytes	3 m.cbl:37:1: S does not have a valid number in it, but X"35362020" (error 163, COBRT163: the characters of a 	3 m.cbl:38:1: R does not have a valid number in it, but X"35362020" (error 163, COBRT163: the characters of a 		stops where a byte behind the 2 is used	none: an SD with records of several lengths is T1263, no page of this task
+HOSTFD	X4, and 01 R2 PIC XX	X	SORT	RELEASE of 2 bytes	0 56 .	0 56 .		stops where a byte behind the 2 is used	none: an SD with records of several lengths is T1263, no page of this task
+HOSTFD	X4, and 01 R2 PIC XX	XJ	SORT	RELEASE of 2 bytes	0 56 .	0 56 .		stops where a byte behind the 2 is used	none: an SD with records of several lengths is T1263, no page of this task
+HOSTFD	grp, and 01 R2 PIC XX	9V9	SORT	RELEASE of 2 bytes	3 m.cbl:40:1: S does not have a valid number in it, but X"35362020" (error 163, COBRT163: the characters of a 	0 56 .		stops where a byte behind the 2 is used	none: an SD with records of several lengths is T1263, no page of this task
+HOSTFD	grp, and 01 R2 PIC XX	X	SORT	RELEASE of 2 bytes	0 56 .	0 56 .		stops where a byte behind the 2 is used	none: an SD with records of several lengths is T1263, no page of this task
+HOSTFD	ed, and 01 R2 PIC XX	9V9	SORT	RELEASE of 2 bytes	3 m.cbl:37:1: S does not have a valid number in it, but X"35362020" (error 163, COBRT163: the characters of a 	0 000000000000.		stops where a byte behind the 2 is used	none: an SD with records of several lengths is T1263, no page of this task
+HOSTFD	ed, and 01 R2 PIC XX	X	SORT	RELEASE of 2 bytes	0 56 .	0 56 .		stops where a byte behind the 2 is used	none: an SD with records of several lengths is T1263, no page of this task
+GC	9(9)C, alone	9V9	SORT	USING a file with 2 bytes	0 000000000000.	0 000013107200.	other program: v/V6	filled with spaces: as today	FILES-1294
+GC	9(9)C, alone	9V9	MERGE	USING a file with 2 bytes	0 000000000000.	0 000013107200.	other program: v/V6	filled with spaces: as today	FILES-1294
+GC	9(9)C, and 01 R2 PIC XX	9V9	SORT	RELEASE of 2 bytes	0 000000000000.	0 089273139200.	other program: v/V6	as today	none: rest-of-area is spaces or kept there, no change
+GC	9(9)C, alone	X	SORT	USING a file with 2 bytes	0 .... .	0 000131072 .	other program: v/V6	filled with spaces: as today	FILES-1294
+GC	9(9)C, alone	X	MERGE	USING a file with 2 bytes	0 .... .	0 000131072 .	other program: v/V6	filled with spaces: as today	FILES-1294
+GC	9(9)C, and 01 R2 PIC XX	X	SORT	RELEASE of 2 bytes	0 56.. .	0 892731392 .	other program: v/V6	as today	none: rest-of-area is spaces or kept there, no change
+GC	9(4), alone	9V9	SORT	USING a file with 2 bytes	0 000000000000.	0 0000000.0000.	other program: v/V6	filled with spaces: as today	FILES-1294
+GC	9(4), and 01 R2 PIC XX	9V9	SORT	RELEASE of 2 bytes	0 000000000000.	0 000000560000.	other program: v/V6	as today	none: rest-of-area is spaces or kept there, no change
+GC	9(4), alone	X	SORT	USING a file with 2 bytes	0 .... .	0 .... .	other program: v/V6	filled with spaces: as today	FILES-1294
+GC	9(4), and 01 R2 PIC XX	X	SORT	RELEASE of 2 bytes	0 56.. .	0 56.. .	other program: v/V6	as today	none: rest-of-area is spaces or kept there, no change
+GC	9(5)C3, alone	9V9	SORT	USING a file with 2 bytes	3 m.cbl:33:1: R does not have a valid number in it, but X"000200"	3 m.cbl:33:1: R does not have a valid number in it, but X"000200"	other program: v/V6	filled with spaces: as today	FILES-1294
+GC	9(5)C3, and 01 R2 PIC XX	9V9	SORT	RELEASE of 2 bytes	0 000000000000.	3 m.cbl:38:1: R does not have a valid number in it, but X"353600"	other program: v/V6	as today	none: rest-of-area is spaces or kept there, no change
+GC	9(5)C3, alone	X	SORT	USING a file with 2 bytes	3 m.cbl:33:1: R does not have a valid number in it, but X"000200"	3 m.cbl:33:1: R does not have a valid number in it, but X"000200"	other program: v/V6	filled with spaces: as today	FILES-1294
+GC	9(5)C3, and 01 R2 PIC XX	X	SORT	RELEASE of 2 bytes	0 56. .	3 m.cbl:38:1: R does not have a valid number in it, but X"353600"	other program: v/V6	as today	none: rest-of-area is spaces or kept there, no change
+GC	X4, alone	9V9	SORT	USING a file with 2 bytes	0 000000000000.	0 000000000000.	other program: v/V6	filled with spaces: as today	FILES-1294
+GC	X4, alone	9V9	MERGE	USING a file with 2 bytes	0 000000000000.	0 000000000000.	other program: v/V6	filled with spaces: as today	FILES-1294
+GC	X4, and 01 R2 PIC XX	9V9	SORT	RELEASE of 2 bytes	0 000000000000.	0 000000000000.	other program: v/V6	as today	none: rest-of-area is spaces or kept there, no change
+GC	X4, alone	X	SORT	USING a file with 2 bytes	0 .... .	0 .... .	other program: v/V6	filled with spaces: as today	FILES-1294
+GC	X4, alone	X	MERGE	USING a file with 2 bytes	0 .... .	0 .... .	other program: v/V6	filled with spaces: as today	FILES-1294
+GC	X4, and 01 R2 PIC XX	X	SORT	RELEASE of 2 bytes	0 56.. .	0 56.. .	other program: v/V6	as today	none: rest-of-area is spaces or kept there, no change
+GC	X4, alone	XJ	SORT	USING a file with 2 bytes	0 .....	0 .....	other program: v/V6	filled with spaces: as today	FILES-1294
+GC	X4, alone	XJ	MERGE	USING a file with 2 bytes	0 .....	0 .....	other program: v/V6	filled with spaces: as today	FILES-1294
+GC	X4, and 01 R2 PIC XX	XJ	SORT	RELEASE of 2 bytes	0 56...	0 56...	other program: v/V6	as today	none: rest-of-area is spaces or kept there, no change
+GC	grp, alone	9V9	SORT	USING a file with 2 bytes	0 .... .	0 .... .	other program: v/V6	filled with spaces: as today	FILES-1294
+GC	grp, and 01 R2 PIC XX	9V9	SORT	RELEASE of 2 bytes	0 000000000000.	0 56.. .	other program: v/V6	as today	none: rest-of-area is spaces or kept there, no change
+GC	grp, alone	X	SORT	USING a file with 2 bytes	0 .... .	0 .... .	other program: v/V6	filled with spaces: as today	FILES-1294
+GC	grp, and 01 R2 PIC XX	X	SORT	RELEASE of 2 bytes	0 56.. .	0 56.. .	other program: v/V6	as today	none: rest-of-area is spaces or kept there, no change
+GC	ed, alone	9V9	SORT	USING a file with 2 bytes	0 000000000000.	3 m.cbl:38:1: R does not have a valid number in it, but X"00020000"	other program: v/V6	filled with spaces: as today	FILES-1294
+GC	ed, and 01 R2 PIC XX	9V9	SORT	RELEASE of 2 bytes	0 000000000000.	3 m.cbl:38:1: R does not have a valid number in it, but X"35360000"	other program: v/V6	as today	none: rest-of-area is spaces or kept there, no change
+GC	ed, alone	X	SORT	USING a file with 2 bytes	0 .... .	0 .... .	other program: v/V6	filled with spaces: as today	FILES-1294
+GC	ed, and 01 R2 PIC XX	X	SORT	RELEASE of 2 bytes	0 56.. .	0 56.. .	other program: v/V6	as today	none: rest-of-area is spaces or kept there, no change
+IBM, ISO, MF, HOSTFD	9(9) COMP, alone	9V9	SORT	USING RECORD VARYING, 2 bytes (V6)	892739616	892739616	GC 56, cobc 56	as today: XI-17, HRLHLHPDFC04	FILES-1113
+all	9(9) COMP, alone	X	SORT GIVING 4 bytes	USING RECORD VARYING, 2 bytes (V7)	56__		56__	as today: XI-20	FILES-1292
+IBM, HOSTFD	RECORD VARYING DEPENDING ON	9V9	RETURN	RELEASE with LEN 2 (V3)		892739616, status 0		stops	none: an SD with records of several lengths is T1263, no page of this task
+IBM, MF	9(9)C, alone	X(12)	SORT	USING, GIVING a file of 4 bytes	56__		56__	as today	FILES-1292
+IBM	9(9)C, alone, RECORD CONTAINS 2 TO 4	9V9	SORT	USING	089273961600			as today: one description gives one length	FILES-1113

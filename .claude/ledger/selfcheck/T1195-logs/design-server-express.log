@@ -1,0 +1,77 @@
+COBIDY
+    No | object-cobol-4.1 object-cobol-developer-suite-4.1.40 object-cobol-developer-suite-4.2 reuze-developer-6.0d server-express-1.0 server-express-2.0 server-express-2.0.11-sp1 server-express-2.2-sp1
+    最初の行 | server-express-4.0-sp2 server-express-5.0-ja server-express-5.1-ja
+    不可 | server-express-4.0-sp2 server-express-5.0-ja server-express-5.1-ja
+CONFIRM
+    No | object-cobol-4.1 object-cobol-developer-suite-4.1.40 object-cobol-developer-suite-4.2 reuze-developer-6.0d server-express-2.0.11-sp1 server-express-2.2-sp1
+    不可 | server-express-4.0-sp2 server-express-5.0-ja server-express-5.1-ja
+COPYLBR
+    No | object-cobol-4.1 object-cobol-developer-suite-4.1.40 object-cobol-developer-suite-4.2 reuze-developer-6.0d server-express-1.0 server-express-2.0 server-express-2.0.11-sp1 server-express-2.2-sp1
+    Any | server-express-1.0 server-express-2.0 server-express-2.0.11-sp1 server-express-2.2-sp1
+    不可 | server-express-4.0-sp2 server-express-5.0-ja server-express-5.1-ja
+    任意の行 | server-express-4.0-sp2 server-express-5.0-ja server-express-5.1-ja
+DATE
+    No | object-cobol-4.1 object-cobol-developer-suite-4.1.40 object-cobol-developer-suite-4.2 reuze-developer-6.0d server-express-1.0 server-express-2.0 server-express-2.0.11-sp1 server-express-2.2-sp1
+    Initial | object-cobol-4.1 object-cobol-developer-suite-4.1.40 object-cobol-developer-suite-4.2 server-express-1.0 server-express-2.0 server-express-2.0.11-sp1 server-express-2.2-sp1
+    不可 | server-express-4.0-sp2 server-express-5.0-ja server-express-5.1-ja
+    最初の行 | server-express-4.0-sp2 server-express-5.0-ja server-express-5.1-ja
+ECHOALL
+    No | object-cobol-4.1 object-cobol-developer-suite-4.1.40 object-cobol-developer-suite-4.2 reuze-developer-6.0d server-express-1.0 server-express-2.0 server-express-2.0.11-sp1 server-express-2.2-sp1
+    不可 | server-express-4.0-sp2 server-express-5.0-ja server-express-5.1-ja
+ERRLIST
+    No | object-cobol-4.1 object-cobol-developer-suite-4.1.40 object-cobol-developer-suite-4.2 server-express-1.0 server-express-2.0 server-express-2.0.11-sp1 server-express-2.2-sp1
+    不可 | server-express-4.0-sp2 server-express-5.0-ja server-express-5.1-ja
+FCD3
+    No | reuze-developer-6.0d server-express-2.0 server-express-2.0.11-sp1 server-express-2.2-sp1
+    Any | server-express-2.0 server-express-2.0.11-sp1 server-express-2.2-sp1
+    不可 | server-express-4.0-sp2 server-express-5.0-ja server-express-5.1-ja
+    任意の行 | server-express-4.0-sp2 server-express-5.0-ja server-express-5.1-ja
+FLAGSINEDIT
+    No | object-cobol-4.1 object-cobol-developer-suite-4.1.40 object-cobol-developer-suite-4.2 reuze-developer-6.0d server-express-1.0 server-express-2.0 server-express-2.0.11-sp1 server-express-2.2-sp1
+    初期 | server-express-4.0-sp2 server-express-5.0-ja server-express-5.1-ja
+    不可 | server-express-4.0-sp2 server-express-5.0-ja server-express-5.1-ja
+IDYSRCPATH
+    No | reuze-developer-6.0d
+INT
+    No | object-cobol-4.1 object-cobol-developer-suite-4.1.40 object-cobol-developer-suite-4.2 reuze-developer-6.0d
+LNKALIGN
+    No | object-cobol-4.1 object-cobol-developer-suite-4.1.40 object-cobol-developer-suite-4.2 reuze-developer-6.0d server-express-1.0 server-express-2.0 server-express-2.0.11-sp1 server-express-2.2-sp1
+    不可 | server-express-4.0-sp2 server-express-5.0-ja server-express-5.1-ja
+PREPLIST
+    No | object-cobol-4.1 object-cobol-developer-suite-4.1.40 object-cobol-developer-suite-4.2 reuze-developer-6.0d server-express-1.0 server-express-2.0 server-express-2.0.11-sp1 server-express-2.2-sp1
+    不可 | server-express-4.0-sp2 server-express-5.0-ja server-express-5.1-ja
+PROFILE
+    No | object-cobol-4.1 object-cobol-developer-suite-4.1.40 object-cobol-developer-suite-4.2 reuze-developer-6.0d server-express-1.0 server-express-2.0 server-express-2.0.11-sp1 server-express-2.2-sp1
+    不可 | server-express-4.0-sp2 server-express-5.0-ja server-express-5.1-ja
+REFNO
+    No | object-cobol-4.1 object-cobol-developer-suite-4.1.40 object-cobol-developer-suite-4.2 reuze-developer-6.0d server-express-1.0 server-express-2.0 server-express-2.0.11-sp1 server-express-2.2-sp1
+    不可 | server-express-4.0-sp2 server-express-5.0-ja server-express-5.1-ja
+REMAINDER
+    Any | reuze-developer-6.0d
+    Initial | server-express-1.0 server-express-2.0 server-express-2.0.11-sp1 server-express-2.2-sp1
+    最初の行 | server-express-4.0-sp2 server-express-5.0-ja server-express-5.1-ja
+RETRYLOCK
+    Any | object-cobol-4.1 object-cobol-developer-suite-4.1.40 object-cobol-developer-suite-4.2 reuze-developer-6.0d server-express-1.0 server-express-2.0 server-express-2.0.11-sp1 server-express-2.2-sp1
+    任意の行 | server-express-4.0-sp2 server-express-5.0-ja server-express-5.1-ja
+SWITCHTYPE
+    Any | reuze-developer-6.0d server-express-1.0 server-express-2.0 server-express-2.0.11-sp1 server-express-2.2-sp1
+    任意の行 | server-express-4.0-sp2 server-express-5.0-ja server-express-5.1-ja
+TIME
+    No | object-cobol-4.1 object-cobol-developer-suite-4.1.40 object-cobol-developer-suite-4.2 reuze-developer-6.0d server-express-1.0 server-express-2.0 server-express-2.0.11-sp1 server-express-2.2-sp1
+    不可 | server-express-4.0-sp2 server-express-5.0-ja server-express-5.1-ja
+VERBOSE
+    Any | object-cobol-4.1 object-cobol-developer-suite-4.1.40 object-cobol-developer-suite-4.2 server-express-1.0 server-express-2.0 server-express-2.0.11-sp1 server-express-2.2-sp1
+    No | object-cobol-4.1 object-cobol-developer-suite-4.1.40 object-cobol-developer-suite-4.2 reuze-developer-6.0d server-express-1.0 server-express-2.0 server-express-2.0.11-sp1 server-express-2.2-sp1
+    任意の行 | server-express-4.0-sp2 server-express-5.0-ja server-express-5.1-ja
+    不可 | server-express-4.0-sp2 server-express-5.0-ja server-express-5.1-ja
+WB
+    No | object-cobol-4.1 object-cobol-developer-suite-4.1.40 object-cobol-developer-suite-4.2 reuze-developer-6.0d server-express-1.0 server-express-2.0 server-express-2.0.11-sp1 server-express-2.2-sp1
+    不可 | server-express-4.0-sp2 server-express-5.0-ja server-express-5.1-ja
+WB2
+    No | object-cobol-4.1 object-cobol-developer-suite-4.1.40 object-cobol-developer-suite-4.2 reuze-developer-6.0d server-express-1.0 server-express-2.0 server-express-2.0.11-sp1 server-express-2.2-sp1
+    不可 | server-express-4.0-sp2 server-express-5.0-ja server-express-5.1-ja
+WB3
+    Shows whether you ca | object-cobol-4.1 object-cobol-developer-suite-4.1.40 object-cobol-developer-suite-4.2 server-express-1.0 server-express-2.0 server-express-2.0.11-sp1 server-express-2.2-sp1
+    No | object-cobol-4.1 object-cobol-developer-suite-4.1.40 object-cobol-developer-suite-4.2 reuze-developer-6.0d server-express-1.0 server-express-2.0 server-express-2.0.11-sp1 server-express-2.2-sp1
+    その指令を原始プログラムの $SET 文 | server-express-4.0-sp2 server-express-5.0-ja server-express-5.1-ja
+    不可 | server-express-4.0-sp2 server-express-5.0-ja server-express-5.1-ja

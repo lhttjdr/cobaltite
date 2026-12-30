@@ -15,3 +15,4 @@ updated: 2026-12-30 14:51
 ## Brief
 
 Slice b of T1221: rows COV-046..055 and 061; design sections marked T1248. Review points 7, 11, 13, 15 of T1221 round 1.
+- 2026-12-30 16:20 row ids: the rows of T1221 from COV-066 up are now COV-100 up (066 + 34); those of this task (046 to 061) stay.

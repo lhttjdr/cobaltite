@@ -1,0 +1,139 @@
+commit   ok        1 s
+text     ok        9 s
+check    ok        3 s
+clippy   ok       45 s
+rules    ok       16 s
+results  ok      244 s
+tests    ok       59 s
+
+precheck of df449f273 against c7a885a17: ok (380 s)
+  commit ok, text ok, check ok, clippy ok, rules ok, results ok, tests ok
+  cargo test -p cobaltite-rules --test dialect_questions --test docs_contents --test manual_pages --test unspecified --test old_names --test design_cases --test every_form: 45 passed, 0 failed, 0 ignored (7 binaries)
+  run results: 49807 programs, 49633 of them in the list, 641 changed, 1 vary by the list, in 221 s
+  run results: left out, EXEC SQL, CICS or DL/I, which needs a description of the input: 35 GC, 3 HITACHI, 1 HITACHI64, 3749 IBM, 1054 MF, 2 MF:LEVEL-18, 1 MF:VC-12.0, 3 MF:VC-2.1, 2 MF:VC-2.3-U1, 5 MF:VC-2.3-U2
+  run results: left out, a dialect which is not known: 1 IBM:6.5, 7 MF:, 1 MF:2.4, 3 MF:COBOL-3.2 on Windows, 8 MF:LEVEL-, 3 MF:NE-3.1 on Windows, 28 MF:VC-2., 2 MF:VC-2.1, MF:VC-2.2, 1 MF:VC-2.3 --rules MF, 1 MF:VC-2.3-U2-HF07, 2 MF:VC-2.3-U2-HF07 is a patch which is not listed: it is taken as MF:VC-2.3-U2, the release before it., 1 MF:VC-4.0 --rules MF, 1 MF:VC-5.0 --rules MF
+  run results: left out, a dialect without rules: 164 ISO, 110 ISO:2002, 62 ISO:2014, 4 ISO:2023
+  run results: left out, a version whose storage rules are not known: 5 FUJITSU:11, 18 FUJITSU:11.1, 8 FUJITSU:12, 5 IBM:4.2, 1 IBM:5.1, 2 IBM:5.2, 5 IBM:6.1, 6 IBM:6.2, 3 IBM:6.3, 689 MF:COBOL-3.2, 14 MF:LEVEL-1, 674 MF:LEVEL-10, 111 MF:LEVEL-11, 226 MF:LEVEL-12, 48 MF:LEVEL-13, 31 MF:LEVEL-14, 65 MF:LEVEL-15, 166 MF:LEVEL-19, 8 MF:LEVEL-2, 68 MF:LEVEL-20, 57 MF:LEVEL-21, 47 MF:LEVEL-22, 17 MF:LEVEL-23, 7 MF:LEVEL-3, 2 MF:LEVEL-4, 2 MF:LEVEL-5, 12 MF:LEVEL-6, 50 MF:LEVEL-7, 36 MF:LEVEL-8, 644 MF:LEVEL-9, 50 MF:NE-3.0, 94 MF:NE-3.1, 38 MF:NE-4.0, 42 MF:NE-5.0, 67 MF:NE-5.1, 201 MF:OC-4.1, 167 MF:SX-2.0, 193 MF:SX-2.2, 29 MF:SX-4.0-SP1, 202 MF:SX-4.0-SP2, 133 MF:SX-5.0, 110 MF:VC-10.0, 262 MF:VC-3.0, 170 MF:VC-4.0, 177 MF:VC-5.0, 75 MF:VC-6.0, 8 MF:VC-7.0, 15 MF:VC-8.0, 141 MF:VC-9.0
+  run results: 9 programs of the list are in no test any more
+  run results: apps/cobaltite-cli/tests/arithmetic_cases.rs::the_guide_on_other_results: 9 gone, 21 new, 102 programs before and 114 now: other texts
+  run results: apps/cobaltite-cli/tests/data_cases.rs::a_sum_in_a_copybook_is_named_hrlhlhrwri10: 3 gone, 3 new, 3 programs before and 3 now: other texts
+  run results: apps/cobaltite-cli/tests/data_cases.rs::the_guide_on_clauses_of_a_screen_group_hrlhlhpdf501: 3 gone, 7 new, 21 programs before and 25 now: other texts
+  run results: apps/cobaltite-cli/tests/data_cases.rs::the_guide_on_reports_in_copybooks_hrlhlhrwri10: 3 gone, 3 new, 3 programs before and 3 now: other texts
+  run results: apps/cobaltite-cli/tests/file_cases.rs::the_page_of_other_results_has_the_message_of_files_1030: 3 gone, 3 new, 4 programs before and 4 now: other texts
+  run results: 5 lines on what is gone and new, by test, are in /home/ubuntu/t/tmp/run-results-by-test.txt
+  run gives another result, as told: 12 programs of FUJITSU64 (df449f273)
+    apps/cobaltite-cli/tests/help.rs::dialects_of_layout (FUJITSU64)
+    crates/cobaltite-backend/tests/project.rs::strict_warns_about_the_syntax_of_others (FUJITSU64)
+    crates/cobaltite-interp/tests/communication.rs::hitachi_and_fujitsu_refuse_the_communication_module (FUJITSU64)
+    crates/cobaltite-interp/tests/national.rs::netcobol_national_items_need_encode (FUJITSU64), 3 programs
+    crates/cobaltite-interp/tests/pointers.rs::null_as_an_argument_of_call (FUJITSU64), 3 programs
+    crates/cobaltite-semantics/tests/model.rs::encodings_of_fujitsu (FUJITSU64)
+    crates/cobaltite-semantics/tests/model.rs::fujitsu_and_hitachi_boundaries (FUJITSU64)
+    crates/cobaltite-semantics/tests/names.rs::program_status_of_netcobol_2_3_12 (FUJITSU64)
+  run gives another result, as told: 24 programs of HITACHI64 (df449f273)
+    apps/cobaltite-cli/tests/help.rs::dialects_of_layout (HITACHI64)
+    crates/cobaltite-interp/tests/communication.rs::hitachi_and_fujitsu_refuse_the_communication_module (HITACHI64)
+    crates/cobaltite-interp/tests/dynamic_length.rs::hitachi_dynamic_length_items_are_refused_3021_3_605_60_22_5_1 (HITACHI64), 2 programs
+    crates/cobaltite-interp/tests/national.rs::cobol2002_national_items_need_uniobjgen (HITACHI64), 2 programs
+    crates/cobaltite-interp/tests/pointers.rs::constants_of_hitachi_call_25_4_5 (HITACHI64), 7 programs
+    crates/cobaltite-semantics/tests/calls.rs::constants_of_hitachi_call_25_4_5 (HITACHI64), 6 programs
+    crates/cobaltite-semantics/tests/model.rs::fujitsu_slack_bytes_and_bits (HITACHI64), 5 programs
+  run gives another result, as told: 307 programs of FUJITSU (df449f273)
+    apps/cobaltite-cli/tests/rules.rs::dialect_with_a_version_has_its_storage_rules (FUJITSU)
+    apps/cobaltite-cli/tests/rules.rs::dialect_with_a_version_has_its_storage_rules (FUJITSU:10.2)
+    apps/cobaltite-cli/tests/rules.rs::rules_from_files (FUJITSU), 2 programs
+    apps/cobaltite-cli/tests/source_units.rs::each_dialect_tells_a_unit_without_program_id (FUJITSU), 2 programs
+    apps/cobaltite-cli/tests/source_units.rs::other_dialects_tell_a_program_id_which_is_taken_in (FUJITSU), 2 programs
+    apps/cobaltite-cli/tests/source_units.rs::other_dialects_with_the_rules_of_micro_focus (FUJITSU), 2 programs
+    apps/cobaltite-cli/tests/user_function_cases.rs::dialects_and_releases (FUJITSU)
+    crates/cobaltite-backend/tests/backend.rs::preprocessing_expands_copybooks (FUJITSU), 2 programs
+    crates/cobaltite-interp/tests/communication.rs::hitachi_and_fujitsu_refuse_the_communication_module (FUJITSU)
+    crates/cobaltite-interp/tests/entries.rs::names_after_using_which_are_refused_hrlhlhdpf602_hrlhlhpdf902 (FUJITSU), 2 programs
+    crates/cobaltite-interp/tests/micro_focus.rs::qualification_with_colons (FUJITSU)
+    crates/cobaltite-interp/tests/national.rs::netcobol_national_items_need_encode (FUJITSU), 3 programs
+    crates/cobaltite-interp/tests/pointers.rs::null_as_an_argument_of_call (FUJITSU), 3 programs
+    crates/cobaltite-interp/tests/programs.rs::abbreviation_after_a_condition_name_is_refused_hrlhlhpdf60q_vi_61 (FUJITSU), 9 programs
+    crates/cobaltite-interp/tests/programs.rs::alphanumeric_item_in_parentheses_by_dialect_vi_51 (FUJITSU), 2 programs
+    crates/cobaltite-interp/tests/programs.rs::alphanumeric_item_in_parentheses_in_evaluate_by_dialect_vi_85 (FUJITSU), 5 programs
+    crates/cobaltite-interp/tests/programs.rs::condition_name_as_relation_object_is_refused_hrlhlhpdf60a_vi_54 (FUJITSU), 6 programs
+    crates/cobaltite-interp/tests/programs.rs::functions_of_other_dialects (FUJITSU)
+    crates/cobaltite-interp/tests/programs.rs::string_into_a_number_by_dialect_vi_131_hrlhlhpdfc07 (FUJITSU), 3 programs
+    crates/cobaltite-interp/tests/screens.rs::a_second_position_is_refused (FUJITSU), 2 programs
+    crates/cobaltite-parser/tests/diagrams.rs::syntax_diagram_overview_is_current (FUJITSU:10.2), 2 programs
+    crates/cobaltite-parser/tests/dialects.rs::a_comma_between_digits_is_no_separator (FUJITSU), 3 programs
+    crates/cobaltite-parser/tests/dialects.rs::a_comma_ends_a_picture_hrlhlhclanu904 (FUJITSU)
+    crates/cobaltite-parser/tests/dialects.rs::a_concatenation_operator_has_spaces_around_it (FUJITSU), 4 programs
+    crates/cobaltite-parser/tests/dialects.rs::a_floating_point_literal_with_a_decimal_comma_ends_at_a_separator (FUJITSU), 3 programs
+    crates/cobaltite-parser/tests/dialects.rs::a_minus_sign_after_a_closing_quote_concatenates_for_gnucobol (FUJITSU), 17 programs
+    crates/cobaltite-parser/tests/dialects.rs::a_numeric_literal_ends_at_a_separator (FUJITSU), 14 programs
+    crates/cobaltite-parser/tests/dialects.rs::a_report_name_after_a_report_group_hrlhlhrwri17 (FUJITSU), 5 programs
+    crates/cobaltite-parser/tests/dialects.rs::an_operator_or_a_quote_is_no_separator (FUJITSU), 31 programs
+    crates/cobaltite-parser/tests/dialects.rs::fujitsu_and_hitachi (FUJITSU), 5 programs
+    crates/cobaltite-parser/tests/dialects.rs::fujitsu_and_ile_screen_phrases_after_with (FUJITSU), 13 programs
+    crates/cobaltite-parser/tests/dialects.rs::fujitsu_screen_phrases_in_any_order_p493_p496 (FUJITSU), 3 programs
+    crates/cobaltite-parser/tests/dialects.rs::fujitsu_screen_phrases_in_any_order_p493_p496 (FUJITSU:10.2), 3 programs
+    crates/cobaltite-parser/tests/dialects.rs::goback_gives_one_operand (FUJITSU), 42 programs
+    crates/cobaltite-parser/tests/dialects.rs::qualified_name_in_assign_hrlhlhpdf209 (FUJITSU)
+    crates/cobaltite-parser/tests/dialects.rs::syntax_of_some (FUJITSU), 7 programs
+    crates/cobaltite-parser/tests/dialects.rs::the_decimal_point_is_the_one_of_the_program (FUJITSU), 21 programs
+    crates/cobaltite-parser/tests/dialects.rs::the_decimal_point_of_copy_and_directives_is_the_period (FUJITSU), 6 programs
+    crates/cobaltite-parser/tests/dialects.rs::usages_and_types (FUJITSU), 3 programs
+    crates/cobaltite-parser/tests/dialects.rs::versions_of_compilers (FUJITSU)
+    crates/cobaltite-parser/tests/dialects.rs::words_of_statements_after_set_call_accept_and_go_to_guid_057a5a55 (FUJITSU), 3 programs
+    crates/cobaltite-parser/tests/dialects.rs::words_of_syntax_which_a_dialect_does_not_have (FUJITSU), 14 programs
+    crates/cobaltite-parser/tests/dialects.rs::words_with_numbers (FUJITSU)
+    crates/cobaltite-parser/tests/micro_focus.rs::copy_joining_names (FUJITSU)
+    crates/cobaltite-parser/tests/micro_focus.rs::not_equal_with_a_space_fhfsha (FUJITSU)
+    crates/cobaltite-semantics/tests/calls.rs::numeric_literals_of_other_compilers (FUJITSU)
+    crates/cobaltite-semantics/tests/forbidden.rs::other_dialects_are_as_before (FUJITSU)
+    crates/cobaltite-semantics/tests/model.rs::fujitsu_and_hitachi_boundaries (FUJITSU)
+    crates/cobaltite-semantics/tests/model.rs::fujitsu_slack_bytes_and_bits (FUJITSU), 8 programs
+    crates/cobaltite-semantics/tests/names.rs::program_status_of_netcobol_2_3_12 (FUJITSU)
+    crates/cobaltite-semantics/tests/options.rs::blank_when_zero_of_no_number_hrlhlhpdf404 (FUJITSU), 12 programs
+    crates/cobaltite-semantics/tests/options.rs::picture_of_a_group_hrlhlhpdf40g (FUJITSU), 2 programs
+    crates/cobaltite-semantics/tests/understood.rs::fujitsu (FUJITSU), 25 programs
+  run gives another result, as told: 297 programs of HITACHI (df449f273)
+    apps/cobaltite-cli/tests/source_units.rs::each_dialect_tells_a_unit_without_program_id (HITACHI), 2 programs
+    apps/cobaltite-cli/tests/source_units.rs::other_dialects_tell_a_program_id_which_is_taken_in (HITACHI), 2 programs
+    apps/cobaltite-cli/tests/source_units.rs::other_dialects_with_the_rules_of_micro_focus (HITACHI), 2 programs
+    crates/cobaltite-backend/tests/hirdb.rs::only_for_hirdb_and_programs_with_sql (HITACHI)
+    crates/cobaltite-backend/tests/project.rs::opentp1_copybooks (HITACHI)
+    crates/cobaltite-interp/tests/communication.rs::hitachi_and_fujitsu_refuse_the_communication_module (HITACHI)
+    crates/cobaltite-interp/tests/dynamic_length.rs::hitachi_dynamic_length_items_are_refused_3021_3_605_60_22_5_1 (HITACHI), 2 programs
+    crates/cobaltite-interp/tests/national.rs::cobol2002_national_items_need_uniobjgen (HITACHI), 2 programs
+    crates/cobaltite-interp/tests/pointers.rs::constants_of_hitachi_call_25_4_5 (HITACHI), 7 programs
+    crates/cobaltite-interp/tests/programs.rs::conditions_refused_where_read_appendix_b_p64_hrlhlhpdf60l (HITACHI)
+    crates/cobaltite-interp/tests/programs.rs::functions_of_other_dialects (HITACHI), 5 programs
+    crates/cobaltite-parser/tests/diagrams.rs::syntax_diagram_overview_is_current (HITACHI), 2 programs
+    crates/cobaltite-parser/tests/dialects.rs::a_comma_between_digits_is_no_separator (HITACHI), 3 programs
+    crates/cobaltite-parser/tests/dialects.rs::a_comma_ends_a_picture_hrlhlhclanu904 (HITACHI), 20 programs
+    crates/cobaltite-parser/tests/dialects.rs::a_concatenation_operator_has_spaces_around_it (HITACHI), 4 programs
+    crates/cobaltite-parser/tests/dialects.rs::a_minus_sign_after_a_closing_quote_concatenates_for_gnucobol (HITACHI), 17 programs
+    crates/cobaltite-parser/tests/dialects.rs::fujitsu_and_hitachi (HITACHI), 4 programs
+    crates/cobaltite-parser/tests/dialects.rs::goback_gives_one_operand (HITACHI), 41 programs
+    crates/cobaltite-parser/tests/dialects.rs::qualified_name_in_assign_hrlhlhpdf209 (HITACHI)
+    crates/cobaltite-parser/tests/dialects.rs::syntax_of_some (HITACHI), 6 programs
+    crates/cobaltite-parser/tests/dialects.rs::words_with_numbers (HITACHI)
+    crates/cobaltite-semantics/tests/calls.rs::constants_of_hitachi_call_25_4_5 (HITACHI), 15 programs
+    crates/cobaltite-semantics/tests/model.rs::fujitsu_and_hitachi_boundaries (HITACHI), 2 programs
+    crates/cobaltite-semantics/tests/options.rs::a_space_before_the_period_of_a_picture_udt076 (HITACHI), 31 programs
+    crates/cobaltite-semantics/tests/options.rs::blank_when_zero_of_no_number_hrlhlhpdf404 (HITACHI), 12 programs
+    crates/cobaltite-semantics/tests/options.rs::what_is_not_supported (HITACHI)
+    crates/cobaltite-semantics/tests/types.rs::pointers (HITACHI), 2 programs
+    crates/cobaltite-semantics/tests/understood.rs::hitachi (HITACHI), 109 programs
+  run gives another result, as told: 1 programs of RM (df449f273)
+    crates/cobaltite-interp/tests/rm_cobol.rs::arithmetic_not_told_lrm_p201 (RM)
+  cargo test -p cobaltite-cli --test hitachi_cases: 8 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-interp --lib --test micro_focus_probes --test micro_focus_prototypes: 48 passed, 0 failed, 0 ignored (3 binaries)
+  cargo test -p cobaltite-ir --lib: 23 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-java --lib: 10 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-llvm --lib: 2 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-native --lib: 0 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-rules --lib --test files --test probe: 211 passed, 0 failed, 0 ignored (3 binaries)
+  cargo test -p cobaltite-runtime --lib: 287 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-semantics --lib: 44 passed, 0 failed, 0 ignored (1 binaries)
+look at again:
+  URR070 is new and docs/using does not name it: does a program which ran before stop now? Then the guide says who is affected, the message and what to set, and a test runs the example
+  URR071 is new and docs/using does not name it: does a program which ran before stop now? Then the guide says who is affected, the message and what to set, and a test runs the example
+pool-run: sccache: Compile requests 44 Cache hits 0 Cache misses 0 Non-cacheable calls 44 
+EXIT=0

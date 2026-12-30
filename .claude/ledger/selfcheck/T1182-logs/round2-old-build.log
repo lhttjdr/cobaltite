@@ -180,3 +180,18 @@ DIFF dli-209
         GNP  [  ] 0001AA      | 
    err  
 23 21
+ok   dli-208-repl-ac
+ok   dli-208-repl-aj
+ok   dli-208-repl-da
+ok   dli-208-repl-dj
+ok   dli-208-dlet-ac
+ok   dli-208-dlet-aj
+ok   dli-208-dlet-dj
+ok   dli-208-repl-ak
+ok   dli-208-dlet-ak
+ok   dli-208-repl-gl
+ok   dli-208-dlet-gl
+ok   dli-208-repl-am
+ok   dli-208-dlet-am
+ok   dli-209-forced
+14 0

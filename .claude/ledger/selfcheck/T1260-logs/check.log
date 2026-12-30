@@ -1,0 +1,49 @@
+local-run: all places are taken; waiting
+    Checking cobaltite-rules v0.1.0 (/home/demo/Workspaces/koopa-rs-t1194-sql/crates/cobaltite-rules)
+   Compiling cobaltite-core v0.1.0 (/home/demo/Workspaces/koopa-rs-t1194-sql/crates/cobaltite-core)
+   Compiling syn v1.0.109
+    Checking cobaltite-plsql v0.1.0 (/home/demo/Workspaces/koopa-rs-t1194-sql/crates/cobaltite-plsql)
+   Compiling find-msvc-tools v0.1.18
+   Compiling cobaltite-kg v0.1.0 (/home/demo/Workspaces/koopa-rs-t1194-sql/crates/cobaltite-kg)
+   Compiling strsim v0.10.0
+   Compiling ident_case v1.0.1
+    Checking cobaltite-copybooks v0.1.0 (/home/demo/Workspaces/koopa-rs-t1194-sql/crates/cobaltite-copybooks)
+   Compiling fnv v1.0.7
+   Compiling shlex v2.0.1
+   Compiling darling_core v0.13.4
+    Checking cobaltite-cobol v0.1.0 (/home/demo/Workspaces/koopa-rs-t1194-sql/crates/cobaltite-cobol)
+   Compiling cc v1.14.0
+   Compiling cobaltite-grammars v0.1.0 (/home/demo/Workspaces/koopa-rs-t1194-sql/crates/cobaltite-grammars)
+   Compiling odpic-sys v0.1.1 (/home/demo/Workspaces/koopa-rs-t1194-sql/vendor/odpic-sys)
+   Compiling darling_macro v0.13.4
+    Checking cobaltite-runtime v0.1.0 (/home/demo/Workspaces/koopa-rs-t1194-sql/crates/cobaltite-runtime)
+   Compiling paste v1.0.15
+   Compiling darling v0.13.4
+   Compiling oracle_procmacro v0.1.2
+    Checking once_cell v1.21.4
+    Checking cobaltite-parser v0.1.0 (/home/demo/Workspaces/koopa-rs-t1194-sql/crates/cobaltite-parser)
+    Checking cobaltite-api v0.1.0 (/home/demo/Workspaces/koopa-rs-t1194-sql/crates/cobaltite-api)
+warning: odpic-sys@0.1.1: In file included from odpi/embed/dpi.c:51:
+warning: odpic-sys@0.1.1: odpi/embed/../src/dpiOci.c: In function 'dpiOci__loadLibInModuleDir':
+warning: odpic-sys@0.1.1: odpi/embed/../src/dpiOci.c:1904:17: warning: assignment discards 'const' qualifier from pointer target type [-Wdiscarded-qualifiers]
+warning: odpic-sys@0.1.1:  1904 |         dirName = strrchr(info.dli_fname, '/');
+warning: odpic-sys@0.1.1:       |                 ^
+    Checking cobaltite-mcs v0.1.0 (/home/demo/Workspaces/koopa-rs-t1194-sql/crates/cobaltite-mcs)
+    Checking cobaltite-semantics v0.1.0 (/home/demo/Workspaces/koopa-rs-t1194-sql/crates/cobaltite-semantics)
+    Checking cobaltite-console v0.1.0 (/home/demo/Workspaces/koopa-rs-t1194-sql/crates/cobaltite-console)
+    Checking oracle v0.6.3 (/home/demo/Workspaces/koopa-rs-t1194-sql/vendor/oracle)
+    Checking cobaltite-project v0.1.0 (/home/demo/Workspaces/koopa-rs-t1194-sql/crates/cobaltite-project)
+    Checking cobaltite-xpath v0.1.0 (/home/demo/Workspaces/koopa-rs-t1194-sql/crates/cobaltite-xpath)
+    Checking cobaltite-terminal v0.1.0 (/home/demo/Workspaces/koopa-rs-t1194-sql/crates/cobaltite-terminal)
+    Checking cobaltite-description v0.1.0 (/home/demo/Workspaces/koopa-rs-t1194-sql/crates/cobaltite-description)
+    Checking cobaltite-ir v0.1.0 (/home/demo/Workspaces/koopa-rs-t1194-sql/crates/cobaltite-ir)
+    Checking cobaltite-graph v0.1.0 (/home/demo/Workspaces/koopa-rs-t1194-sql/crates/cobaltite-graph)
+    Checking cobaltite-backend v0.1.0 (/home/demo/Workspaces/koopa-rs-t1194-sql/crates/cobaltite-backend)
+    Checking cobaltite-lint v0.1.0 (/home/demo/Workspaces/koopa-rs-t1194-sql/crates/cobaltite-lint)
+    Checking cobaltite-native v0.1.0 (/home/demo/Workspaces/koopa-rs-t1194-sql/crates/cobaltite-native)
+    Checking cobaltite-interp v0.1.0 (/home/demo/Workspaces/koopa-rs-t1194-sql/crates/cobaltite-interp)
+    Checking cobaltite-java v0.1.0 (/home/demo/Workspaces/koopa-rs-t1194-sql/crates/cobaltite-java)
+    Checking cobaltite-llvm v0.1.0 (/home/demo/Workspaces/koopa-rs-t1194-sql/crates/cobaltite-llvm)
+    Checking cobaltite-cli v0.1.0 (/home/demo/Workspaces/koopa-rs-t1194-sql/apps/cobaltite-cli)
+    Finished `dev` profile [optimized + debuginfo] target(s) in 17m 53s
+exit 0

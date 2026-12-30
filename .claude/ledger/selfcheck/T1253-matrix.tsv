@@ -1,0 +1,652 @@
+statement	the item	where it is	dialect	run	compiled	Java	check and lint	graph	rows
+MOVE to it: number	elementary, no level 88	WORKING-STORAGE	GC	measured	as run	as run	GCX-080	as the item is	GCX-001, GCX-003
+MOVE to it: number	elementary, no level 88	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-080	as the item is	GCX-001, GCX-003
+MOVE to it: number	elementary, no level 88	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-080	as the item is	GCX-001, GCX-003
+MOVE to it: number	in a group with COMP-5	WORKING-STORAGE	GC	measured	as run	as run	GCX-080	as the item is	GCX-022, GCX-044, GCX-001, GCX-003
+MOVE to it: number	in a group with COMP-5	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-080	as the item is	GCX-022, GCX-044, GCX-001, GCX-003
+MOVE to it: number	in a group with COMP-5	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-080	as the item is	GCX-022, GCX-044, GCX-001, GCX-003
+MOVE to it: number	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC, SAME AS	WORKING-STORAGE	GC	measured	as run	as run	GCX-080	as the item is	GCX-024, GCX-047, GCX-001, GCX-003
+MOVE to it: number	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC, SAME AS	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-080	as the item is	GCX-024, GCX-047, GCX-001, GCX-003
+MOVE to it: number	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC, SAME AS	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-080	as the item is	GCX-024, GCX-047, GCX-001, GCX-003
+MOVE to it: number	with a level 88	WORKING-STORAGE	GC	measured	as run	as run	GCX-081	as the item is	GCX-040
+MOVE to it: number	with a level 88	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-081	as the item is	GCX-040
+MOVE to it: number	with a level 88	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-081	as the item is	GCX-040
+MOVE to it: number	9(m) COMP-5	WORKING-STORAGE	GC	measured	as run	as run	GCX-080	as the item is	none: a number today, unchanged; below zero NUM-741
+MOVE to it: number	9(m) COMP-5	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-080	as the item is	none: a number today, unchanged; below zero NUM-741
+MOVE to it: number	9(m) COMP-5	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-080	as the item is	none: a number today, unchanged; below zero NUM-741
+MOVE to it: number	Micro Focus	WORKING-STORAGE	MF	today	as run	as run	as today	as the item is	GCX-068
+MOVE to it: text, group, ACCEPT FROM ENVIRONMENT	elementary, no level 88	WORKING-STORAGE	GC	measured	as run	as run	GCX-080	as the item is	GCX-005, GCX-072
+MOVE to it: text, group, ACCEPT FROM ENVIRONMENT	elementary, no level 88	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-080	as the item is	GCX-005, GCX-072
+MOVE to it: text, group, ACCEPT FROM ENVIRONMENT	elementary, no level 88	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-080	as the item is	GCX-005, GCX-072
+MOVE to it: text, group, ACCEPT FROM ENVIRONMENT	in a group with COMP-5	WORKING-STORAGE	GC	measured	as run	as run	GCX-080	as the item is	GCX-022, GCX-044, GCX-005, GCX-072
+MOVE to it: text, group, ACCEPT FROM ENVIRONMENT	in a group with COMP-5	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-080	as the item is	GCX-022, GCX-044, GCX-005, GCX-072
+MOVE to it: text, group, ACCEPT FROM ENVIRONMENT	in a group with COMP-5	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-080	as the item is	GCX-022, GCX-044, GCX-005, GCX-072
+MOVE to it: text, group, ACCEPT FROM ENVIRONMENT	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC, SAME AS	WORKING-STORAGE	GC	measured	as run	as run	GCX-080	as the item is	GCX-024, GCX-047, GCX-005, GCX-072
+MOVE to it: text, group, ACCEPT FROM ENVIRONMENT	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC, SAME AS	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-080	as the item is	GCX-024, GCX-047, GCX-005, GCX-072
+MOVE to it: text, group, ACCEPT FROM ENVIRONMENT	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC, SAME AS	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-080	as the item is	GCX-024, GCX-047, GCX-005, GCX-072
+MOVE to it: text, group, ACCEPT FROM ENVIRONMENT	with a level 88	WORKING-STORAGE	GC	measured	as run	as run	GCX-081	as the item is	GCX-043
+MOVE to it: text, group, ACCEPT FROM ENVIRONMENT	with a level 88	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-081	as the item is	GCX-043
+MOVE to it: text, group, ACCEPT FROM ENVIRONMENT	with a level 88	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-081	as the item is	GCX-043
+MOVE to it: text, group, ACCEPT FROM ENVIRONMENT	9(m) COMP-5	WORKING-STORAGE	GC	measured	as run	as run	GCX-080	as the item is	none: a number today, unchanged; below zero NUM-741
+MOVE to it: text, group, ACCEPT FROM ENVIRONMENT	9(m) COMP-5	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-080	as the item is	none: a number today, unchanged; below zero NUM-741
+MOVE to it: text, group, ACCEPT FROM ENVIRONMENT	9(m) COMP-5	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-080	as the item is	none: a number today, unchanged; below zero NUM-741
+MOVE to it: text, group, ACCEPT FROM ENVIRONMENT	Micro Focus	WORKING-STORAGE	MF	today	as run	as run	as today	as the item is	GCX-068
+MOVE to it: figurative constant, ALL	elementary, no level 88	WORKING-STORAGE	GC	measured	as run	as run	GCX-080	as the item is	GCX-064, GCX-065
+MOVE to it: figurative constant, ALL	elementary, no level 88	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-080	as the item is	GCX-064, GCX-065
+MOVE to it: figurative constant, ALL	elementary, no level 88	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-080	as the item is	GCX-064, GCX-065
+MOVE to it: figurative constant, ALL	in a group with COMP-5	WORKING-STORAGE	GC	measured	as run	as run	GCX-080	as the item is	GCX-022, GCX-044, GCX-064, GCX-065
+MOVE to it: figurative constant, ALL	in a group with COMP-5	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-080	as the item is	GCX-022, GCX-044, GCX-064, GCX-065
+MOVE to it: figurative constant, ALL	in a group with COMP-5	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-080	as the item is	GCX-022, GCX-044, GCX-064, GCX-065
+MOVE to it: figurative constant, ALL	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC, SAME AS	WORKING-STORAGE	GC	measured	as run	as run	GCX-080	as the item is	GCX-024, GCX-047, GCX-064, GCX-065
+MOVE to it: figurative constant, ALL	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC, SAME AS	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-080	as the item is	GCX-024, GCX-047, GCX-064, GCX-065
+MOVE to it: figurative constant, ALL	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC, SAME AS	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-080	as the item is	GCX-024, GCX-047, GCX-064, GCX-065
+MOVE to it: figurative constant, ALL	with a level 88	WORKING-STORAGE	GC	measured	as run	as run	GCX-081	as the item is	none: an item of characters as today; what it is, GCX-040
+MOVE to it: figurative constant, ALL	with a level 88	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-081	as the item is	none: an item of characters as today; what it is, GCX-040
+MOVE to it: figurative constant, ALL	with a level 88	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-081	as the item is	none: an item of characters as today; what it is, GCX-040
+MOVE to it: figurative constant, ALL	9(m) COMP-5	WORKING-STORAGE	GC	measured	as run	as run	GCX-080	as the item is	GCX-073
+MOVE to it: figurative constant, ALL	9(m) COMP-5	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-080	as the item is	GCX-073
+MOVE to it: figurative constant, ALL	9(m) COMP-5	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-080	as the item is	GCX-073
+MOVE to it: figurative constant, ALL	Micro Focus	WORKING-STORAGE	MF	today	as run	as run	as today	as the item is	GCX-068
+MOVE of it	elementary, no level 88	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	GCX-004, GCX-019
+MOVE of it	elementary, no level 88	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	GCX-004, GCX-019
+MOVE of it	elementary, no level 88	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	GCX-004, GCX-019
+MOVE of it	in a group with COMP-5	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	GCX-022, GCX-044, GCX-004, GCX-019
+MOVE of it	in a group with COMP-5	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	GCX-022, GCX-044, GCX-004, GCX-019
+MOVE of it	in a group with COMP-5	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	GCX-022, GCX-044, GCX-004, GCX-019
+MOVE of it	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC, SAME AS	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	GCX-024, GCX-047, GCX-004, GCX-019
+MOVE of it	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC, SAME AS	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	GCX-024, GCX-047, GCX-004, GCX-019
+MOVE of it	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC, SAME AS	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	GCX-024, GCX-047, GCX-004, GCX-019
+MOVE of it	with a level 88	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	GCX-040
+MOVE of it	with a level 88	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	GCX-040
+MOVE of it	with a level 88	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	GCX-040
+MOVE of it	9(m) COMP-5	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	none: a number today, unchanged; below zero NUM-741
+MOVE of it	9(m) COMP-5	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	none: a number today, unchanged; below zero NUM-741
+MOVE of it	9(m) COMP-5	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	none: a number today, unchanged; below zero NUM-741
+MOVE of it	Micro Focus	WORKING-STORAGE	MF	today	as run	as run	as today	as the item is	GCX-068
+arithmetic	elementary, no level 88	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	GCX-006
+arithmetic	elementary, no level 88	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	GCX-006
+arithmetic	elementary, no level 88	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	GCX-006
+arithmetic	in a group with COMP-5	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	GCX-022, GCX-044, GCX-006
+arithmetic	in a group with COMP-5	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	GCX-022, GCX-044, GCX-006
+arithmetic	in a group with COMP-5	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	GCX-022, GCX-044, GCX-006
+arithmetic	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC, SAME AS	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	GCX-024, GCX-047, GCX-006
+arithmetic	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC, SAME AS	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	GCX-024, GCX-047, GCX-006
+arithmetic	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC, SAME AS	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	GCX-024, GCX-047, GCX-006
+arithmetic	with a level 88	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	GCX-042
+arithmetic	with a level 88	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	GCX-042
+arithmetic	with a level 88	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	GCX-042
+arithmetic	9(m) COMP-5	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	none: a number today, unchanged; below zero NUM-741
+arithmetic	9(m) COMP-5	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	none: a number today, unchanged; below zero NUM-741
+arithmetic	9(m) COMP-5	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	none: a number today, unchanged; below zero NUM-741
+arithmetic	Micro Focus	WORKING-STORAGE	MF	today	as run	as run	as today	as the item is	GCX-068
+a sum below zero	elementary, no level 88	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	GCX-026
+a sum below zero	elementary, no level 88	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	GCX-026
+a sum below zero	elementary, no level 88	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	GCX-026
+a sum below zero	in a group with COMP-5	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	GCX-022, GCX-044, GCX-026
+a sum below zero	in a group with COMP-5	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	GCX-022, GCX-044, GCX-026
+a sum below zero	in a group with COMP-5	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	GCX-022, GCX-044, GCX-026
+a sum below zero	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC, SAME AS	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	GCX-024, GCX-047, GCX-026
+a sum below zero	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC, SAME AS	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	GCX-024, GCX-047, GCX-026
+a sum below zero	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC, SAME AS	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	GCX-024, GCX-047, GCX-026
+a sum below zero	with a level 88	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	GCX-042
+a sum below zero	with a level 88	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	GCX-042
+a sum below zero	with a level 88	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	GCX-042
+a sum below zero	9(m) COMP-5	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	none: a number today, unchanged; below zero NUM-741
+a sum below zero	9(m) COMP-5	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	none: a number today, unchanged; below zero NUM-741
+a sum below zero	9(m) COMP-5	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	none: a number today, unchanged; below zero NUM-741
+a sum below zero	Micro Focus	WORKING-STORAGE	MF	today	as run	as run	as today	as the item is	GCX-068
+SIZE ERROR	elementary, no level 88	WORKING-STORAGE	GC	measured	as run	not yet, as for 9(4)	GCX-084	as the item is	GCX-007
+SIZE ERROR	elementary, no level 88	WORKING-STORAGE	GC+MF	measured	as run	not yet, as for 9(4)	GCX-084	as the item is	GCX-007
+SIZE ERROR	elementary, no level 88	WORKING-STORAGE	GC+IBM	measured	as run	not yet, as for 9(4)	GCX-084	as the item is	GCX-007
+SIZE ERROR	in a group with COMP-5	WORKING-STORAGE	GC	measured	as run	not yet, as for 9(4)	GCX-084	as the item is	GCX-022, GCX-044, GCX-007
+SIZE ERROR	in a group with COMP-5	WORKING-STORAGE	GC+MF	measured	as run	not yet, as for 9(4)	GCX-084	as the item is	GCX-022, GCX-044, GCX-007
+SIZE ERROR	in a group with COMP-5	WORKING-STORAGE	GC+IBM	measured	as run	not yet, as for 9(4)	GCX-084	as the item is	GCX-022, GCX-044, GCX-007
+SIZE ERROR	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC, SAME AS	WORKING-STORAGE	GC	measured	as run	not yet, as for 9(4)	GCX-084	as the item is	GCX-024, GCX-047, GCX-007
+SIZE ERROR	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC, SAME AS	WORKING-STORAGE	GC+MF	measured	as run	not yet, as for 9(4)	GCX-084	as the item is	GCX-024, GCX-047, GCX-007
+SIZE ERROR	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC, SAME AS	WORKING-STORAGE	GC+IBM	measured	as run	not yet, as for 9(4)	GCX-084	as the item is	GCX-024, GCX-047, GCX-007
+SIZE ERROR	with a level 88	WORKING-STORAGE	GC	measured	as run	not yet, as for 9(4)	GCX-084	as the item is	none: an item of characters as today; what it is, GCX-040
+SIZE ERROR	with a level 88	WORKING-STORAGE	GC+MF	measured	as run	not yet, as for 9(4)	GCX-084	as the item is	none: an item of characters as today; what it is, GCX-040
+SIZE ERROR	with a level 88	WORKING-STORAGE	GC+IBM	measured	as run	not yet, as for 9(4)	GCX-084	as the item is	none: an item of characters as today; what it is, GCX-040
+SIZE ERROR	9(m) COMP-5	WORKING-STORAGE	GC	measured	as run	not yet, as for 9(4)	GCX-084	as the item is	none: a number today, unchanged; below zero NUM-741
+SIZE ERROR	9(m) COMP-5	WORKING-STORAGE	GC+MF	measured	as run	not yet, as for 9(4)	GCX-084	as the item is	none: a number today, unchanged; below zero NUM-741
+SIZE ERROR	9(m) COMP-5	WORKING-STORAGE	GC+IBM	measured	as run	not yet, as for 9(4)	GCX-084	as the item is	none: a number today, unchanged; below zero NUM-741
+SIZE ERROR	Micro Focus	WORKING-STORAGE	MF	today	as run	not yet, as for 9(4)	as today	as the item is	GCX-068
+CORRESPONDING	elementary, no level 88	WORKING-STORAGE	GC	measured	as run	as run	GCX-086	GCX-087	GCX-008
+CORRESPONDING	elementary, no level 88	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-086	GCX-087	GCX-008
+CORRESPONDING	elementary, no level 88	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-086	GCX-087	GCX-008
+CORRESPONDING	in a group with COMP-5	WORKING-STORAGE	GC	measured	as run	as run	GCX-086	GCX-087	GCX-022, GCX-044, GCX-008
+CORRESPONDING	in a group with COMP-5	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-086	GCX-087	GCX-022, GCX-044, GCX-008
+CORRESPONDING	in a group with COMP-5	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-086	GCX-087	GCX-022, GCX-044, GCX-008
+CORRESPONDING	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC, SAME AS	WORKING-STORAGE	GC	measured	as run	as run	GCX-086	GCX-087	GCX-024, GCX-047, GCX-008
+CORRESPONDING	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC, SAME AS	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-086	GCX-087	GCX-024, GCX-047, GCX-008
+CORRESPONDING	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC, SAME AS	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-086	GCX-087	GCX-024, GCX-047, GCX-008
+CORRESPONDING	with a level 88	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	GCX-087	GCX-045
+CORRESPONDING	with a level 88	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	GCX-087	GCX-045
+CORRESPONDING	with a level 88	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	GCX-087	GCX-045
+CORRESPONDING	9(m) COMP-5	WORKING-STORAGE	GC	measured	as run	as run	GCX-086	GCX-087	none: a number today, unchanged; below zero NUM-741
+CORRESPONDING	9(m) COMP-5	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-086	GCX-087	none: a number today, unchanged; below zero NUM-741
+CORRESPONDING	9(m) COMP-5	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-086	GCX-087	none: a number today, unchanged; below zero NUM-741
+CORRESPONDING	Micro Focus	WORKING-STORAGE	MF	today	as run	as run	as today	GCX-087	GCX-068
+comparison with a number, EVALUATE	elementary, no level 88	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	GCX-009
+comparison with a number, EVALUATE	elementary, no level 88	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	GCX-009
+comparison with a number, EVALUATE	elementary, no level 88	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	GCX-009
+comparison with a number, EVALUATE	in a group with COMP-5	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	GCX-022, GCX-044, GCX-009
+comparison with a number, EVALUATE	in a group with COMP-5	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	GCX-022, GCX-044, GCX-009
+comparison with a number, EVALUATE	in a group with COMP-5	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	GCX-022, GCX-044, GCX-009
+comparison with a number, EVALUATE	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC, SAME AS	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	GCX-024, GCX-047, GCX-009
+comparison with a number, EVALUATE	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC, SAME AS	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	GCX-024, GCX-047, GCX-009
+comparison with a number, EVALUATE	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC, SAME AS	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	GCX-024, GCX-047, GCX-009
+comparison with a number, EVALUATE	with a level 88	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	GCX-040
+comparison with a number, EVALUATE	with a level 88	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	GCX-040
+comparison with a number, EVALUATE	with a level 88	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	GCX-040
+comparison with a number, EVALUATE	9(m) COMP-5	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	none: a number today, unchanged; below zero NUM-741
+comparison with a number, EVALUATE	9(m) COMP-5	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	none: a number today, unchanged; below zero NUM-741
+comparison with a number, EVALUATE	9(m) COMP-5	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	none: a number today, unchanged; below zero NUM-741
+comparison with a number, EVALUATE	Micro Focus	WORKING-STORAGE	MF	today	as run	as run	as today	as the item is	GCX-068
+comparison with a literal or item of characters, EVALUATE	elementary, no level 88	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	GCX-061, GCX-062, GCX-063
+comparison with a literal or item of characters, EVALUATE	elementary, no level 88	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	GCX-061, GCX-062, GCX-063
+comparison with a literal or item of characters, EVALUATE	elementary, no level 88	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	GCX-061, GCX-062, GCX-063
+comparison with a literal or item of characters, EVALUATE	in a group with COMP-5	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	GCX-022, GCX-044, GCX-061, GCX-062, GCX-063
+comparison with a literal or item of characters, EVALUATE	in a group with COMP-5	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	GCX-022, GCX-044, GCX-061, GCX-062, GCX-063
+comparison with a literal or item of characters, EVALUATE	in a group with COMP-5	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	GCX-022, GCX-044, GCX-061, GCX-062, GCX-063
+comparison with a literal or item of characters, EVALUATE	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC, SAME AS	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	GCX-024, GCX-047, GCX-061, GCX-062, GCX-063
+comparison with a literal or item of characters, EVALUATE	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC, SAME AS	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	GCX-024, GCX-047, GCX-061, GCX-062, GCX-063
+comparison with a literal or item of characters, EVALUATE	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC, SAME AS	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	GCX-024, GCX-047, GCX-061, GCX-062, GCX-063
+comparison with a literal or item of characters, EVALUATE	with a level 88	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	none: an item of characters as today; what it is, GCX-040
+comparison with a literal or item of characters, EVALUATE	with a level 88	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	none: an item of characters as today; what it is, GCX-040
+comparison with a literal or item of characters, EVALUATE	with a level 88	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	none: an item of characters as today; what it is, GCX-040
+comparison with a literal or item of characters, EVALUATE	9(m) COMP-5	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	GCX-073
+comparison with a literal or item of characters, EVALUATE	9(m) COMP-5	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	GCX-073
+comparison with a literal or item of characters, EVALUATE	9(m) COMP-5	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	GCX-073
+comparison with a literal or item of characters, EVALUATE	Micro Focus	WORKING-STORAGE	MF	today	as run	as run	as today	as the item is	GCX-068
+comparison with a figurative constant	elementary, no level 88	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	GCX-060, GCX-063
+comparison with a figurative constant	elementary, no level 88	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	GCX-060, GCX-063
+comparison with a figurative constant	elementary, no level 88	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	GCX-060, GCX-063
+comparison with a figurative constant	in a group with COMP-5	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	GCX-022, GCX-044, GCX-060, GCX-063
+comparison with a figurative constant	in a group with COMP-5	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	GCX-022, GCX-044, GCX-060, GCX-063
+comparison with a figurative constant	in a group with COMP-5	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	GCX-022, GCX-044, GCX-060, GCX-063
+comparison with a figurative constant	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC, SAME AS	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	GCX-024, GCX-047, GCX-060, GCX-063
+comparison with a figurative constant	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC, SAME AS	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	GCX-024, GCX-047, GCX-060, GCX-063
+comparison with a figurative constant	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC, SAME AS	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	GCX-024, GCX-047, GCX-060, GCX-063
+comparison with a figurative constant	with a level 88	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	none: an item of characters as today; what it is, GCX-040
+comparison with a figurative constant	with a level 88	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	none: an item of characters as today; what it is, GCX-040
+comparison with a figurative constant	with a level 88	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	none: an item of characters as today; what it is, GCX-040
+comparison with a figurative constant	9(m) COMP-5	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	GCX-073
+comparison with a figurative constant	9(m) COMP-5	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	GCX-073
+comparison with a figurative constant	9(m) COMP-5	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	GCX-073
+comparison with a figurative constant	Micro Focus	WORKING-STORAGE	MF	today	as run	as run	as today	as the item is	GCX-068
+class	elementary, no level 88	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	GCX-010, GCX-011
+class	elementary, no level 88	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	GCX-010, GCX-011
+class	elementary, no level 88	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	GCX-010, GCX-011
+class	in a group with COMP-5	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	GCX-022, GCX-044, GCX-010, GCX-011
+class	in a group with COMP-5	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	GCX-022, GCX-044, GCX-010, GCX-011
+class	in a group with COMP-5	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	GCX-022, GCX-044, GCX-010, GCX-011
+class	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC, SAME AS	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	GCX-024, GCX-047, GCX-010, GCX-011
+class	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC, SAME AS	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	GCX-024, GCX-047, GCX-010, GCX-011
+class	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC, SAME AS	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	GCX-024, GCX-047, GCX-010, GCX-011
+class	with a level 88	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	none: an item of characters as today; what it is, GCX-040
+class	with a level 88	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	none: an item of characters as today; what it is, GCX-040
+class	with a level 88	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	none: an item of characters as today; what it is, GCX-040
+class	9(m) COMP-5	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	GCX-073
+class	9(m) COMP-5	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	GCX-073
+class	9(m) COMP-5	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	GCX-073
+class	Micro Focus	WORKING-STORAGE	MF	today	as run	as run	as today	as the item is	GCX-068
+INITIALIZE	elementary, no level 88	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	GCX-087	GCX-012
+INITIALIZE	elementary, no level 88	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	GCX-087	GCX-012
+INITIALIZE	elementary, no level 88	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	GCX-087	GCX-012
+INITIALIZE	in a group with COMP-5	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	GCX-087	GCX-022, GCX-044, GCX-012
+INITIALIZE	in a group with COMP-5	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	GCX-087	GCX-022, GCX-044, GCX-012
+INITIALIZE	in a group with COMP-5	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	GCX-087	GCX-022, GCX-044, GCX-012
+INITIALIZE	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC, SAME AS	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	GCX-087	GCX-024, GCX-047, GCX-012
+INITIALIZE	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC, SAME AS	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	GCX-087	GCX-024, GCX-047, GCX-012
+INITIALIZE	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC, SAME AS	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	GCX-087	GCX-024, GCX-047, GCX-012
+INITIALIZE	with a level 88	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	GCX-087	GCX-041
+INITIALIZE	with a level 88	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	GCX-087	GCX-041
+INITIALIZE	with a level 88	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	GCX-087	GCX-041
+INITIALIZE	9(m) COMP-5	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	GCX-087	none: a number today, unchanged; below zero NUM-741
+INITIALIZE	9(m) COMP-5	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	GCX-087	none: a number today, unchanged; below zero NUM-741
+INITIALIZE	9(m) COMP-5	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	GCX-087	none: a number today, unchanged; below zero NUM-741
+INITIALIZE	Micro Focus	WORKING-STORAGE	MF	today	as run	as run	as today	GCX-087	GCX-068
+TIMES, subscript, VARYING, GO TO	elementary, no level 88	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	GCX-013
+TIMES, subscript, VARYING, GO TO	elementary, no level 88	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	GCX-013
+TIMES, subscript, VARYING, GO TO	elementary, no level 88	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	GCX-013
+TIMES, subscript, VARYING, GO TO	in a group with COMP-5	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	GCX-022, GCX-044, GCX-013
+TIMES, subscript, VARYING, GO TO	in a group with COMP-5	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	GCX-022, GCX-044, GCX-013
+TIMES, subscript, VARYING, GO TO	in a group with COMP-5	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	GCX-022, GCX-044, GCX-013
+TIMES, subscript, VARYING, GO TO	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC, SAME AS	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	GCX-024, GCX-047, GCX-013
+TIMES, subscript, VARYING, GO TO	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC, SAME AS	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	GCX-024, GCX-047, GCX-013
+TIMES, subscript, VARYING, GO TO	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC, SAME AS	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	GCX-024, GCX-047, GCX-013
+TIMES, subscript, VARYING, GO TO	with a level 88	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	none: an item of characters as today; what it is, GCX-040
+TIMES, subscript, VARYING, GO TO	with a level 88	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	none: an item of characters as today; what it is, GCX-040
+TIMES, subscript, VARYING, GO TO	with a level 88	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	none: an item of characters as today; what it is, GCX-040
+TIMES, subscript, VARYING, GO TO	9(m) COMP-5	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	none: a number today, unchanged; below zero NUM-741
+TIMES, subscript, VARYING, GO TO	9(m) COMP-5	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	none: a number today, unchanged; below zero NUM-741
+TIMES, subscript, VARYING, GO TO	9(m) COMP-5	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	none: a number today, unchanged; below zero NUM-741
+TIMES, subscript, VARYING, GO TO	Micro Focus	WORKING-STORAGE	MF	today	as run	as run	as today	as the item is	GCX-068
+DEPENDING ON	elementary, no level 88	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	GCX-014
+DEPENDING ON	elementary, no level 88	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	GCX-014
+DEPENDING ON	elementary, no level 88	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	GCX-014
+DEPENDING ON	in a group with COMP-5	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	GCX-022, GCX-044, GCX-014
+DEPENDING ON	in a group with COMP-5	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	GCX-022, GCX-044, GCX-014
+DEPENDING ON	in a group with COMP-5	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	GCX-022, GCX-044, GCX-014
+DEPENDING ON	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC, SAME AS	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	GCX-024, GCX-047, GCX-014
+DEPENDING ON	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC, SAME AS	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	GCX-024, GCX-047, GCX-014
+DEPENDING ON	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC, SAME AS	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	GCX-024, GCX-047, GCX-014
+DEPENDING ON	with a level 88	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	none: an item of characters as today; what it is, GCX-040
+DEPENDING ON	with a level 88	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	none: an item of characters as today; what it is, GCX-040
+DEPENDING ON	with a level 88	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	none: an item of characters as today; what it is, GCX-040
+DEPENDING ON	9(m) COMP-5	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	none: a number today, unchanged; below zero NUM-741
+DEPENDING ON	9(m) COMP-5	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	none: a number today, unchanged; below zero NUM-741
+DEPENDING ON	9(m) COMP-5	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	none: a number today, unchanged; below zero NUM-741
+DEPENDING ON	Micro Focus	WORKING-STORAGE	MF	today	as run	as run	as today	as the item is	GCX-068
+VALUE number, none	elementary, no level 88	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	GCX-015
+VALUE number, none	elementary, no level 88	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	GCX-015
+VALUE number, none	elementary, no level 88	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	GCX-015
+VALUE number, none	in a group with COMP-5	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	GCX-022, GCX-044, GCX-015
+VALUE number, none	in a group with COMP-5	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	GCX-022, GCX-044, GCX-015
+VALUE number, none	in a group with COMP-5	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	GCX-022, GCX-044, GCX-015
+VALUE number, none	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC, SAME AS	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	GCX-024, GCX-047, GCX-015
+VALUE number, none	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC, SAME AS	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	GCX-024, GCX-047, GCX-015
+VALUE number, none	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC, SAME AS	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	GCX-024, GCX-047, GCX-015
+VALUE number, none	with a level 88	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	GCX-046
+VALUE number, none	with a level 88	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	GCX-046
+VALUE number, none	with a level 88	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	GCX-046
+VALUE number, none	9(m) COMP-5	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	none: a number today, unchanged; below zero NUM-741
+VALUE number, none	9(m) COMP-5	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	none: a number today, unchanged; below zero NUM-741
+VALUE number, none	9(m) COMP-5	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	none: a number today, unchanged; below zero NUM-741
+VALUE number, none	Micro Focus	WORKING-STORAGE	MF	today	as run	as run	as today	as the item is	GCX-068
+VALUE text	elementary, no level 88	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	GCX-076, GCX-088, GCX-089
+VALUE text	elementary, no level 88	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	GCX-076, GCX-088, GCX-089
+VALUE text	elementary, no level 88	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	GCX-076, GCX-088, GCX-089
+VALUE text	in a group with COMP-5	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	GCX-022, GCX-044, GCX-076, GCX-088, GCX-089
+VALUE text	in a group with COMP-5	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	GCX-022, GCX-044, GCX-076, GCX-088, GCX-089
+VALUE text	in a group with COMP-5	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	GCX-022, GCX-044, GCX-076, GCX-088, GCX-089
+VALUE text	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC, SAME AS	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	GCX-024, GCX-047, GCX-076, GCX-088, GCX-089
+VALUE text	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC, SAME AS	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	GCX-024, GCX-047, GCX-076, GCX-088, GCX-089
+VALUE text	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC, SAME AS	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	GCX-024, GCX-047, GCX-076, GCX-088, GCX-089
+VALUE text	with a level 88	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	GCX-043
+VALUE text	with a level 88	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	GCX-043
+VALUE text	with a level 88	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	GCX-043
+VALUE text	9(m) COMP-5	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	GCX-073
+VALUE text	9(m) COMP-5	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	GCX-073
+VALUE text	9(m) COMP-5	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	GCX-073
+VALUE text	Micro Focus	WORKING-STORAGE	MF	today	as run	as run	as today	as the item is	GCX-068
+ACCEPT, SET	elementary, no level 88	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	GCX-016
+ACCEPT, SET	elementary, no level 88	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	GCX-016
+ACCEPT, SET	elementary, no level 88	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	GCX-016
+ACCEPT, SET	in a group with COMP-5	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	GCX-022, GCX-044, GCX-016
+ACCEPT, SET	in a group with COMP-5	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	GCX-022, GCX-044, GCX-016
+ACCEPT, SET	in a group with COMP-5	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	GCX-022, GCX-044, GCX-016
+ACCEPT, SET	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC, SAME AS	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	GCX-024, GCX-047, GCX-016
+ACCEPT, SET	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC, SAME AS	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	GCX-024, GCX-047, GCX-016
+ACCEPT, SET	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC, SAME AS	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	GCX-024, GCX-047, GCX-016
+ACCEPT, SET	with a level 88	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	GCX-041
+ACCEPT, SET	with a level 88	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	GCX-041
+ACCEPT, SET	with a level 88	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	GCX-041
+ACCEPT, SET	9(m) COMP-5	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	none: a number today, unchanged; below zero NUM-741
+ACCEPT, SET	9(m) COMP-5	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	none: a number today, unchanged; below zero NUM-741
+ACCEPT, SET	9(m) COMP-5	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	none: a number today, unchanged; below zero NUM-741
+ACCEPT, SET	Micro Focus	WORKING-STORAGE	MF	today	as run	as run	as today	as the item is	GCX-068
+INSPECT TALLYING N, UNSTRING INTO, COUNT	elementary, no level 88	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	GCX-017
+INSPECT TALLYING N, UNSTRING INTO, COUNT	elementary, no level 88	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	GCX-017
+INSPECT TALLYING N, UNSTRING INTO, COUNT	elementary, no level 88	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	GCX-017
+INSPECT TALLYING N, UNSTRING INTO, COUNT	in a group with COMP-5	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	GCX-022, GCX-044, GCX-017
+INSPECT TALLYING N, UNSTRING INTO, COUNT	in a group with COMP-5	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	GCX-022, GCX-044, GCX-017
+INSPECT TALLYING N, UNSTRING INTO, COUNT	in a group with COMP-5	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	GCX-022, GCX-044, GCX-017
+INSPECT TALLYING N, UNSTRING INTO, COUNT	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC, SAME AS	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	GCX-024, GCX-047, GCX-017
+INSPECT TALLYING N, UNSTRING INTO, COUNT	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC, SAME AS	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	GCX-024, GCX-047, GCX-017
+INSPECT TALLYING N, UNSTRING INTO, COUNT	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC, SAME AS	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	GCX-024, GCX-047, GCX-017
+INSPECT TALLYING N, UNSTRING INTO, COUNT	with a level 88	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	none: an item of characters as today; what it is, GCX-040
+INSPECT TALLYING N, UNSTRING INTO, COUNT	with a level 88	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	none: an item of characters as today; what it is, GCX-040
+INSPECT TALLYING N, UNSTRING INTO, COUNT	with a level 88	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	none: an item of characters as today; what it is, GCX-040
+INSPECT TALLYING N, UNSTRING INTO, COUNT	9(m) COMP-5	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	GCX-073
+INSPECT TALLYING N, UNSTRING INTO, COUNT	9(m) COMP-5	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	GCX-073
+INSPECT TALLYING N, UNSTRING INTO, COUNT	9(m) COMP-5	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	GCX-073
+INSPECT TALLYING N, UNSTRING INTO, COUNT	Micro Focus	WORKING-STORAGE	MF	today	as run	as run	as today	as the item is	GCX-068
+INSPECT of it	elementary, no level 88	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	GCX-066
+INSPECT of it	elementary, no level 88	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	GCX-066
+INSPECT of it	elementary, no level 88	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	GCX-066
+INSPECT of it	in a group with COMP-5	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	GCX-022, GCX-044, GCX-066
+INSPECT of it	in a group with COMP-5	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	GCX-022, GCX-044, GCX-066
+INSPECT of it	in a group with COMP-5	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	GCX-022, GCX-044, GCX-066
+INSPECT of it	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC, SAME AS	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	GCX-024, GCX-047, GCX-066
+INSPECT of it	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC, SAME AS	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	GCX-024, GCX-047, GCX-066
+INSPECT of it	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC, SAME AS	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	GCX-024, GCX-047, GCX-066
+INSPECT of it	with a level 88	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	none: an item of characters as today; what it is, GCX-040
+INSPECT of it	with a level 88	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	none: an item of characters as today; what it is, GCX-040
+INSPECT of it	with a level 88	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	none: an item of characters as today; what it is, GCX-040
+INSPECT of it	9(m) COMP-5	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	GCX-073
+INSPECT of it	9(m) COMP-5	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	GCX-073
+INSPECT of it	9(m) COMP-5	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	GCX-073
+INSPECT of it	Micro Focus	WORKING-STORAGE	MF	today	as run	as run	as today	as the item is	GCX-068
+a part	elementary, no level 88	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	GCX-067, GCX-097
+a part	elementary, no level 88	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	GCX-067, GCX-097
+a part	elementary, no level 88	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	GCX-067, GCX-097
+a part	in a group with COMP-5	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	GCX-022, GCX-044, GCX-067, GCX-097
+a part	in a group with COMP-5	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	GCX-022, GCX-044, GCX-067, GCX-097
+a part	in a group with COMP-5	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	GCX-022, GCX-044, GCX-067, GCX-097
+a part	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC, SAME AS	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	GCX-024, GCX-047, GCX-067, GCX-097
+a part	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC, SAME AS	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	GCX-024, GCX-047, GCX-067, GCX-097
+a part	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC, SAME AS	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	GCX-024, GCX-047, GCX-067, GCX-097
+a part	with a level 88	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	none: an item of characters as today; what it is, GCX-040
+a part	with a level 88	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	none: an item of characters as today; what it is, GCX-040
+a part	with a level 88	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	none: an item of characters as today; what it is, GCX-040
+a part	9(m) COMP-5	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	GCX-073
+a part	9(m) COMP-5	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	GCX-073
+a part	9(m) COMP-5	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	GCX-073
+a part	Micro Focus	WORKING-STORAGE	MF	today	as run	as run	as today	as the item is	GCX-068
+STRING INTO, DELIMITED BY, UNSTRING of it, CALL N	elementary, no level 88	WORKING-STORAGE	GC	measured	as run	as run	GCX-082	as the item is	GCX-069
+STRING INTO, DELIMITED BY, UNSTRING of it, CALL N	elementary, no level 88	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-082	as the item is	GCX-069
+STRING INTO, DELIMITED BY, UNSTRING of it, CALL N	elementary, no level 88	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-082	as the item is	GCX-069
+STRING INTO, DELIMITED BY, UNSTRING of it, CALL N	in a group with COMP-5	WORKING-STORAGE	GC	measured	as run	as run	GCX-082	as the item is	GCX-022, GCX-044, GCX-069
+STRING INTO, DELIMITED BY, UNSTRING of it, CALL N	in a group with COMP-5	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-082	as the item is	GCX-022, GCX-044, GCX-069
+STRING INTO, DELIMITED BY, UNSTRING of it, CALL N	in a group with COMP-5	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-082	as the item is	GCX-022, GCX-044, GCX-069
+STRING INTO, DELIMITED BY, UNSTRING of it, CALL N	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC, SAME AS	WORKING-STORAGE	GC	measured	as run	as run	GCX-082	as the item is	GCX-024, GCX-047, GCX-069
+STRING INTO, DELIMITED BY, UNSTRING of it, CALL N	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC, SAME AS	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-082	as the item is	GCX-024, GCX-047, GCX-069
+STRING INTO, DELIMITED BY, UNSTRING of it, CALL N	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC, SAME AS	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-082	as the item is	GCX-024, GCX-047, GCX-069
+STRING INTO, DELIMITED BY, UNSTRING of it, CALL N	with a level 88	WORKING-STORAGE	GC	measured	as run	as run	GCX-083	as the item is	none: an item of characters as today; what it is, GCX-040
+STRING INTO, DELIMITED BY, UNSTRING of it, CALL N	with a level 88	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-083	as the item is	none: an item of characters as today; what it is, GCX-040
+STRING INTO, DELIMITED BY, UNSTRING of it, CALL N	with a level 88	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-083	as the item is	none: an item of characters as today; what it is, GCX-040
+STRING INTO, DELIMITED BY, UNSTRING of it, CALL N	9(m) COMP-5	WORKING-STORAGE	GC	measured	as run	as run	GCX-082	as the item is	GCX-073
+STRING INTO, DELIMITED BY, UNSTRING of it, CALL N	9(m) COMP-5	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-082	as the item is	GCX-073
+STRING INTO, DELIMITED BY, UNSTRING of it, CALL N	9(m) COMP-5	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-082	as the item is	GCX-073
+STRING INTO, DELIMITED BY, UNSTRING of it, CALL N	Micro Focus	WORKING-STORAGE	MF	today	as run	as run	as today	as the item is	GCX-068
+N or a part as a pattern: INSPECT FOR, REPLACING, CONVERTING, UNSTRING DELIMITED BY; STRING of a part	elementary, no level 88	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	GCX-094
+N or a part as a pattern: INSPECT FOR, REPLACING, CONVERTING, UNSTRING DELIMITED BY; STRING of a part	elementary, no level 88	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	GCX-094
+N or a part as a pattern: INSPECT FOR, REPLACING, CONVERTING, UNSTRING DELIMITED BY; STRING of a part	elementary, no level 88	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	GCX-094
+N or a part as a pattern: INSPECT FOR, REPLACING, CONVERTING, UNSTRING DELIMITED BY; STRING of a part	in a group with COMP-5	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	GCX-022, GCX-044, GCX-094
+N or a part as a pattern: INSPECT FOR, REPLACING, CONVERTING, UNSTRING DELIMITED BY; STRING of a part	in a group with COMP-5	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	GCX-022, GCX-044, GCX-094
+N or a part as a pattern: INSPECT FOR, REPLACING, CONVERTING, UNSTRING DELIMITED BY; STRING of a part	in a group with COMP-5	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	GCX-022, GCX-044, GCX-094
+N or a part as a pattern: INSPECT FOR, REPLACING, CONVERTING, UNSTRING DELIMITED BY; STRING of a part	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC, SAME AS	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	GCX-024, GCX-047, GCX-094
+N or a part as a pattern: INSPECT FOR, REPLACING, CONVERTING, UNSTRING DELIMITED BY; STRING of a part	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC, SAME AS	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	GCX-024, GCX-047, GCX-094
+N or a part as a pattern: INSPECT FOR, REPLACING, CONVERTING, UNSTRING DELIMITED BY; STRING of a part	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC, SAME AS	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	GCX-024, GCX-047, GCX-094
+N or a part as a pattern: INSPECT FOR, REPLACING, CONVERTING, UNSTRING DELIMITED BY; STRING of a part	with a level 88	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	none: an item of characters as today; what it is, GCX-040
+N or a part as a pattern: INSPECT FOR, REPLACING, CONVERTING, UNSTRING DELIMITED BY; STRING of a part	with a level 88	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	none: an item of characters as today; what it is, GCX-040
+N or a part as a pattern: INSPECT FOR, REPLACING, CONVERTING, UNSTRING DELIMITED BY; STRING of a part	with a level 88	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	none: an item of characters as today; what it is, GCX-040
+N or a part as a pattern: INSPECT FOR, REPLACING, CONVERTING, UNSTRING DELIMITED BY; STRING of a part	9(m) COMP-5	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	GCX-073
+N or a part as a pattern: INSPECT FOR, REPLACING, CONVERTING, UNSTRING DELIMITED BY; STRING of a part	9(m) COMP-5	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	GCX-073
+N or a part as a pattern: INSPECT FOR, REPLACING, CONVERTING, UNSTRING DELIMITED BY; STRING of a part	9(m) COMP-5	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	GCX-073
+N or a part as a pattern: INSPECT FOR, REPLACING, CONVERTING, UNSTRING DELIMITED BY; STRING of a part	Micro Focus	WORKING-STORAGE	MF	today	as run	as run	as today	as the item is	GCX-068
+STRING of it	elementary, no level 88	WORKING-STORAGE	GC	measured	as run	as run	GCX-082	as the item is	GCX-075
+STRING of it	elementary, no level 88	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-082	as the item is	GCX-075
+STRING of it	elementary, no level 88	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-082	as the item is	GCX-075
+STRING of it	in a group with COMP-5	WORKING-STORAGE	GC	measured	as run	as run	GCX-082	as the item is	GCX-022, GCX-044, GCX-075
+STRING of it	in a group with COMP-5	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-082	as the item is	GCX-022, GCX-044, GCX-075
+STRING of it	in a group with COMP-5	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-082	as the item is	GCX-022, GCX-044, GCX-075
+STRING of it	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC, SAME AS	WORKING-STORAGE	GC	measured	as run	as run	GCX-082	as the item is	GCX-024, GCX-047, GCX-075
+STRING of it	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC, SAME AS	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-082	as the item is	GCX-024, GCX-047, GCX-075
+STRING of it	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC, SAME AS	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-082	as the item is	GCX-024, GCX-047, GCX-075
+STRING of it	with a level 88	WORKING-STORAGE	GC	measured	as run	as run	GCX-083	as the item is	none: an item of characters as today; what it is, GCX-040
+STRING of it	with a level 88	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-083	as the item is	none: an item of characters as today; what it is, GCX-040
+STRING of it	with a level 88	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-083	as the item is	none: an item of characters as today; what it is, GCX-040
+STRING of it	9(m) COMP-5	WORKING-STORAGE	GC	measured	as run	as run	GCX-082	as the item is	none: a number today, unchanged; below zero NUM-741
+STRING of it	9(m) COMP-5	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-082	as the item is	none: a number today, unchanged; below zero NUM-741
+STRING of it	9(m) COMP-5	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-082	as the item is	none: a number today, unchanged; below zero NUM-741
+STRING of it	Micro Focus	WORKING-STORAGE	MF	today	as run	as run	as today	as the item is	GCX-068
+functions of numbers	elementary, no level 88	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	GCX-018, GCX-098
+functions of numbers	elementary, no level 88	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	GCX-018, GCX-098
+functions of numbers	elementary, no level 88	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	GCX-018, GCX-098
+functions of numbers	in a group with COMP-5	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	GCX-022, GCX-044, GCX-018, GCX-098
+functions of numbers	in a group with COMP-5	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	GCX-022, GCX-044, GCX-018, GCX-098
+functions of numbers	in a group with COMP-5	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	GCX-022, GCX-044, GCX-018, GCX-098
+functions of numbers	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC, SAME AS	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	GCX-024, GCX-047, GCX-018, GCX-098
+functions of numbers	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC, SAME AS	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	GCX-024, GCX-047, GCX-018, GCX-098
+functions of numbers	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC, SAME AS	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	GCX-024, GCX-047, GCX-018, GCX-098
+functions of numbers	with a level 88	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	none: an item of characters as today; what it is, GCX-040
+functions of numbers	with a level 88	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	none: an item of characters as today; what it is, GCX-040
+functions of numbers	with a level 88	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	none: an item of characters as today; what it is, GCX-040
+functions of numbers	9(m) COMP-5	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	none: a number today, unchanged; below zero NUM-741
+functions of numbers	9(m) COMP-5	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	none: a number today, unchanged; below zero NUM-741
+functions of numbers	9(m) COMP-5	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	none: a number today, unchanged; below zero NUM-741
+functions of numbers	Micro Focus	WORKING-STORAGE	MF	today	as run	as run	as today	as the item is	GCX-068
+REVERSE, UPPER-CASE, LOWER-CASE, TRIM: MOVE, comparison, number	elementary, no level 88	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	GCX-070, GCX-096
+REVERSE, UPPER-CASE, LOWER-CASE, TRIM: MOVE, comparison, number	elementary, no level 88	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	GCX-070, GCX-096
+REVERSE, UPPER-CASE, LOWER-CASE, TRIM: MOVE, comparison, number	elementary, no level 88	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	GCX-070, GCX-096
+REVERSE, UPPER-CASE, LOWER-CASE, TRIM: MOVE, comparison, number	in a group with COMP-5	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	GCX-022, GCX-044, GCX-070, GCX-096
+REVERSE, UPPER-CASE, LOWER-CASE, TRIM: MOVE, comparison, number	in a group with COMP-5	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	GCX-022, GCX-044, GCX-070, GCX-096
+REVERSE, UPPER-CASE, LOWER-CASE, TRIM: MOVE, comparison, number	in a group with COMP-5	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	GCX-022, GCX-044, GCX-070, GCX-096
+REVERSE, UPPER-CASE, LOWER-CASE, TRIM: MOVE, comparison, number	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC, SAME AS	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	GCX-024, GCX-047, GCX-070, GCX-096
+REVERSE, UPPER-CASE, LOWER-CASE, TRIM: MOVE, comparison, number	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC, SAME AS	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	GCX-024, GCX-047, GCX-070, GCX-096
+REVERSE, UPPER-CASE, LOWER-CASE, TRIM: MOVE, comparison, number	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC, SAME AS	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	GCX-024, GCX-047, GCX-070, GCX-096
+REVERSE, UPPER-CASE, LOWER-CASE, TRIM: MOVE, comparison, number	with a level 88	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	none: an item of characters as today; what it is, GCX-040
+REVERSE, UPPER-CASE, LOWER-CASE, TRIM: MOVE, comparison, number	with a level 88	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	none: an item of characters as today; what it is, GCX-040
+REVERSE, UPPER-CASE, LOWER-CASE, TRIM: MOVE, comparison, number	with a level 88	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	none: an item of characters as today; what it is, GCX-040
+REVERSE, UPPER-CASE, LOWER-CASE, TRIM: MOVE, comparison, number	9(m) COMP-5	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	GCX-073
+REVERSE, UPPER-CASE, LOWER-CASE, TRIM: MOVE, comparison, number	9(m) COMP-5	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	GCX-073
+REVERSE, UPPER-CASE, LOWER-CASE, TRIM: MOVE, comparison, number	9(m) COMP-5	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	GCX-073
+REVERSE, UPPER-CASE, LOWER-CASE, TRIM: MOVE, comparison, number	Micro Focus	WORKING-STORAGE	MF	today	as run	as run	as today	as the item is	GCX-068
+the same: STRING, UNSTRING, INSPECT	elementary, no level 88	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	GCX-095
+the same: STRING, UNSTRING, INSPECT	elementary, no level 88	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	GCX-095
+the same: STRING, UNSTRING, INSPECT	elementary, no level 88	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	GCX-095
+the same: STRING, UNSTRING, INSPECT	in a group with COMP-5	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	GCX-022, GCX-044, GCX-095
+the same: STRING, UNSTRING, INSPECT	in a group with COMP-5	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	GCX-022, GCX-044, GCX-095
+the same: STRING, UNSTRING, INSPECT	in a group with COMP-5	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	GCX-022, GCX-044, GCX-095
+the same: STRING, UNSTRING, INSPECT	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC, SAME AS	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	GCX-024, GCX-047, GCX-095
+the same: STRING, UNSTRING, INSPECT	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC, SAME AS	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	GCX-024, GCX-047, GCX-095
+the same: STRING, UNSTRING, INSPECT	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC, SAME AS	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	GCX-024, GCX-047, GCX-095
+the same: STRING, UNSTRING, INSPECT	with a level 88	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	none: an item of characters as today; what it is, GCX-040
+the same: STRING, UNSTRING, INSPECT	with a level 88	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	none: an item of characters as today; what it is, GCX-040
+the same: STRING, UNSTRING, INSPECT	with a level 88	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	none: an item of characters as today; what it is, GCX-040
+the same: STRING, UNSTRING, INSPECT	9(m) COMP-5	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	GCX-073
+the same: STRING, UNSTRING, INSPECT	9(m) COMP-5	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	GCX-073
+the same: STRING, UNSTRING, INSPECT	9(m) COMP-5	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	GCX-073
+the same: STRING, UNSTRING, INSPECT	Micro Focus	WORKING-STORAGE	MF	today	as run	as run	as today	as the item is	GCX-068
+the same: DISPLAY	elementary, no level 88	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	GCX-096, GCX-077
+the same: DISPLAY	elementary, no level 88	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	GCX-096, GCX-077
+the same: DISPLAY	elementary, no level 88	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	GCX-096, GCX-077
+the same: DISPLAY	in a group with COMP-5	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	GCX-022, GCX-044, GCX-096, GCX-077
+the same: DISPLAY	in a group with COMP-5	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	GCX-022, GCX-044, GCX-096, GCX-077
+the same: DISPLAY	in a group with COMP-5	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	GCX-022, GCX-044, GCX-096, GCX-077
+the same: DISPLAY	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC, SAME AS	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	GCX-024, GCX-047, GCX-096, GCX-077
+the same: DISPLAY	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC, SAME AS	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	GCX-024, GCX-047, GCX-096, GCX-077
+the same: DISPLAY	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC, SAME AS	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	GCX-024, GCX-047, GCX-096, GCX-077
+the same: DISPLAY	with a level 88	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	none: an item of characters as today; what it is, GCX-040
+the same: DISPLAY	with a level 88	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	none: an item of characters as today; what it is, GCX-040
+the same: DISPLAY	with a level 88	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	none: an item of characters as today; what it is, GCX-040
+the same: DISPLAY	9(m) COMP-5	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	GCX-073
+the same: DISPLAY	9(m) COMP-5	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	GCX-073
+the same: DISPLAY	9(m) COMP-5	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	GCX-073
+the same: DISPLAY	Micro Focus	WORKING-STORAGE	MF	today	as run	as run	as today	as the item is	GCX-068
+ORD, NUMVAL, CONCATENATE	elementary, no level 88	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	GCX-071, GCX-098
+ORD, NUMVAL, CONCATENATE	elementary, no level 88	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	GCX-071, GCX-098
+ORD, NUMVAL, CONCATENATE	elementary, no level 88	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	GCX-071, GCX-098
+ORD, NUMVAL, CONCATENATE	in a group with COMP-5	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	GCX-022, GCX-044, GCX-071, GCX-098
+ORD, NUMVAL, CONCATENATE	in a group with COMP-5	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	GCX-022, GCX-044, GCX-071, GCX-098
+ORD, NUMVAL, CONCATENATE	in a group with COMP-5	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	GCX-022, GCX-044, GCX-071, GCX-098
+ORD, NUMVAL, CONCATENATE	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC, SAME AS	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	GCX-024, GCX-047, GCX-071, GCX-098
+ORD, NUMVAL, CONCATENATE	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC, SAME AS	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	GCX-024, GCX-047, GCX-071, GCX-098
+ORD, NUMVAL, CONCATENATE	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC, SAME AS	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	GCX-024, GCX-047, GCX-071, GCX-098
+ORD, NUMVAL, CONCATENATE	with a level 88	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	none: an item of characters as today; what it is, GCX-040
+ORD, NUMVAL, CONCATENATE	with a level 88	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	none: an item of characters as today; what it is, GCX-040
+ORD, NUMVAL, CONCATENATE	with a level 88	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	none: an item of characters as today; what it is, GCX-040
+ORD, NUMVAL, CONCATENATE	9(m) COMP-5	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	GCX-073
+ORD, NUMVAL, CONCATENATE	9(m) COMP-5	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	GCX-073
+ORD, NUMVAL, CONCATENATE	9(m) COMP-5	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	GCX-073
+ORD, NUMVAL, CONCATENATE	Micro Focus	WORKING-STORAGE	MF	today	as run	as run	as today	as the item is	GCX-068
+MAX, MIN with characters: DISPLAY	elementary, no level 88	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	GCX-090
+MAX, MIN with characters: DISPLAY	elementary, no level 88	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	GCX-090
+MAX, MIN with characters: DISPLAY	elementary, no level 88	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	GCX-090
+MAX, MIN with characters: DISPLAY	in a group with COMP-5	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	GCX-022, GCX-044, GCX-090
+MAX, MIN with characters: DISPLAY	in a group with COMP-5	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	GCX-022, GCX-044, GCX-090
+MAX, MIN with characters: DISPLAY	in a group with COMP-5	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	GCX-022, GCX-044, GCX-090
+MAX, MIN with characters: DISPLAY	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC, SAME AS	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	GCX-024, GCX-047, GCX-090
+MAX, MIN with characters: DISPLAY	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC, SAME AS	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	GCX-024, GCX-047, GCX-090
+MAX, MIN with characters: DISPLAY	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC, SAME AS	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	GCX-024, GCX-047, GCX-090
+MAX, MIN with characters: DISPLAY	with a level 88	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	none: an item of characters as today; what it is, GCX-040
+MAX, MIN with characters: DISPLAY	with a level 88	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	none: an item of characters as today; what it is, GCX-040
+MAX, MIN with characters: DISPLAY	with a level 88	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	none: an item of characters as today; what it is, GCX-040
+MAX, MIN with characters: DISPLAY	9(m) COMP-5	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	GCX-073
+MAX, MIN with characters: DISPLAY	9(m) COMP-5	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	GCX-073
+MAX, MIN with characters: DISPLAY	9(m) COMP-5	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	GCX-073
+MAX, MIN with characters: DISPLAY	Micro Focus	WORKING-STORAGE	MF	today	as run	as run	as today	as the item is	GCX-068
+the same: MOVE, comparison, EVALUATE, STRING, LENGTH	elementary, no level 88	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	GCX-091
+the same: MOVE, comparison, EVALUATE, STRING, LENGTH	elementary, no level 88	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	GCX-091
+the same: MOVE, comparison, EVALUATE, STRING, LENGTH	elementary, no level 88	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	GCX-091
+the same: MOVE, comparison, EVALUATE, STRING, LENGTH	in a group with COMP-5	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	GCX-022, GCX-044, GCX-091
+the same: MOVE, comparison, EVALUATE, STRING, LENGTH	in a group with COMP-5	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	GCX-022, GCX-044, GCX-091
+the same: MOVE, comparison, EVALUATE, STRING, LENGTH	in a group with COMP-5	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	GCX-022, GCX-044, GCX-091
+the same: MOVE, comparison, EVALUATE, STRING, LENGTH	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC, SAME AS	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	GCX-024, GCX-047, GCX-091
+the same: MOVE, comparison, EVALUATE, STRING, LENGTH	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC, SAME AS	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	GCX-024, GCX-047, GCX-091
+the same: MOVE, comparison, EVALUATE, STRING, LENGTH	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC, SAME AS	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	GCX-024, GCX-047, GCX-091
+the same: MOVE, comparison, EVALUATE, STRING, LENGTH	with a level 88	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	none: an item of characters as today; what it is, GCX-040
+the same: MOVE, comparison, EVALUATE, STRING, LENGTH	with a level 88	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	none: an item of characters as today; what it is, GCX-040
+the same: MOVE, comparison, EVALUATE, STRING, LENGTH	with a level 88	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	none: an item of characters as today; what it is, GCX-040
+the same: MOVE, comparison, EVALUATE, STRING, LENGTH	9(m) COMP-5	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	GCX-073
+the same: MOVE, comparison, EVALUATE, STRING, LENGTH	9(m) COMP-5	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	GCX-073
+the same: MOVE, comparison, EVALUATE, STRING, LENGTH	9(m) COMP-5	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	GCX-073
+the same: MOVE, comparison, EVALUATE, STRING, LENGTH	Micro Focus	WORKING-STORAGE	MF	today	as run	as run	as today	as the item is	GCX-068
+ORD-MAX, ORD-MIN with characters	elementary, no level 88	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	GCX-092
+ORD-MAX, ORD-MIN with characters	elementary, no level 88	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	GCX-092
+ORD-MAX, ORD-MIN with characters	elementary, no level 88	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	GCX-092
+ORD-MAX, ORD-MIN with characters	in a group with COMP-5	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	GCX-022, GCX-044, GCX-092
+ORD-MAX, ORD-MIN with characters	in a group with COMP-5	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	GCX-022, GCX-044, GCX-092
+ORD-MAX, ORD-MIN with characters	in a group with COMP-5	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	GCX-022, GCX-044, GCX-092
+ORD-MAX, ORD-MIN with characters	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC, SAME AS	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	GCX-024, GCX-047, GCX-092
+ORD-MAX, ORD-MIN with characters	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC, SAME AS	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	GCX-024, GCX-047, GCX-092
+ORD-MAX, ORD-MIN with characters	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC, SAME AS	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	GCX-024, GCX-047, GCX-092
+ORD-MAX, ORD-MIN with characters	with a level 88	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	none: an item of characters as today; what it is, GCX-040
+ORD-MAX, ORD-MIN with characters	with a level 88	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	none: an item of characters as today; what it is, GCX-040
+ORD-MAX, ORD-MIN with characters	with a level 88	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	none: an item of characters as today; what it is, GCX-040
+ORD-MAX, ORD-MIN with characters	9(m) COMP-5	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	GCX-073
+ORD-MAX, ORD-MIN with characters	9(m) COMP-5	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	GCX-073
+ORD-MAX, ORD-MIN with characters	9(m) COMP-5	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	GCX-073
+ORD-MAX, ORD-MIN with characters	Micro Focus	WORKING-STORAGE	MF	today	as run	as run	as today	as the item is	GCX-068
+MAX, MIN of numbers	elementary, no level 88	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	GCX-093
+MAX, MIN of numbers	elementary, no level 88	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	GCX-093
+MAX, MIN of numbers	elementary, no level 88	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	GCX-093
+MAX, MIN of numbers	in a group with COMP-5	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	GCX-022, GCX-044, GCX-093
+MAX, MIN of numbers	in a group with COMP-5	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	GCX-022, GCX-044, GCX-093
+MAX, MIN of numbers	in a group with COMP-5	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	GCX-022, GCX-044, GCX-093
+MAX, MIN of numbers	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC, SAME AS	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	GCX-024, GCX-047, GCX-093
+MAX, MIN of numbers	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC, SAME AS	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	GCX-024, GCX-047, GCX-093
+MAX, MIN of numbers	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC, SAME AS	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	GCX-024, GCX-047, GCX-093
+MAX, MIN of numbers	with a level 88	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	none: an item of characters as today; what it is, GCX-040
+MAX, MIN of numbers	with a level 88	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	none: an item of characters as today; what it is, GCX-040
+MAX, MIN of numbers	with a level 88	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	none: an item of characters as today; what it is, GCX-040
+MAX, MIN of numbers	9(m) COMP-5	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	GCX-073
+MAX, MIN of numbers	9(m) COMP-5	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	GCX-073
+MAX, MIN of numbers	9(m) COMP-5	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	GCX-073
+MAX, MIN of numbers	Micro Focus	WORKING-STORAGE	MF	today	as run	as run	as today	as the item is	GCX-068
+CALL by reference and value	elementary, no level 88	WORKING-STORAGE	GC	measured	as run	as run	GCX-086	as the item is	GCX-020, GCX-021
+CALL by reference and value	elementary, no level 88	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-086	as the item is	GCX-020, GCX-021
+CALL by reference and value	elementary, no level 88	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-086	as the item is	GCX-020, GCX-021
+CALL by reference and value	in a group with COMP-5	WORKING-STORAGE	GC	measured	as run	as run	GCX-086	as the item is	GCX-022, GCX-044, GCX-020, GCX-021
+CALL by reference and value	in a group with COMP-5	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-086	as the item is	GCX-022, GCX-044, GCX-020, GCX-021
+CALL by reference and value	in a group with COMP-5	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-086	as the item is	GCX-022, GCX-044, GCX-020, GCX-021
+CALL by reference and value	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC, SAME AS	WORKING-STORAGE	GC	measured	as run	as run	GCX-086	as the item is	GCX-024, GCX-047, GCX-020, GCX-021
+CALL by reference and value	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC, SAME AS	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-086	as the item is	GCX-024, GCX-047, GCX-020, GCX-021
+CALL by reference and value	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC, SAME AS	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-086	as the item is	GCX-024, GCX-047, GCX-020, GCX-021
+CALL by reference and value	with a level 88	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	none: an item of characters as today; what it is, GCX-040
+CALL by reference and value	with a level 88	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	none: an item of characters as today; what it is, GCX-040
+CALL by reference and value	with a level 88	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	none: an item of characters as today; what it is, GCX-040
+CALL by reference and value	9(m) COMP-5	WORKING-STORAGE	GC	measured	as run	as run	GCX-086	as the item is	none: a number today, unchanged; below zero NUM-741
+CALL by reference and value	9(m) COMP-5	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-086	as the item is	none: a number today, unchanged; below zero NUM-741
+CALL by reference and value	9(m) COMP-5	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-086	as the item is	none: a number today, unchanged; below zero NUM-741
+CALL by reference and value	Micro Focus	WORKING-STORAGE	MF	today	as run	as run	as today	as the item is	GCX-068
+bytes and DISPLAY	elementary, no level 88	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	GCX-002
+bytes and DISPLAY	elementary, no level 88	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	GCX-002
+bytes and DISPLAY	elementary, no level 88	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	GCX-002
+bytes and DISPLAY	in a group with COMP-5	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	GCX-022, GCX-044, GCX-002
+bytes and DISPLAY	in a group with COMP-5	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	GCX-022, GCX-044, GCX-002
+bytes and DISPLAY	in a group with COMP-5	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	GCX-022, GCX-044, GCX-002
+bytes and DISPLAY	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC, SAME AS	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	GCX-024, GCX-047, GCX-002
+bytes and DISPLAY	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC, SAME AS	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	GCX-024, GCX-047, GCX-002
+bytes and DISPLAY	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC, SAME AS	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	GCX-024, GCX-047, GCX-002
+bytes and DISPLAY	with a level 88	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	GCX-040
+bytes and DISPLAY	with a level 88	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	GCX-040
+bytes and DISPLAY	with a level 88	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	GCX-040
+bytes and DISPLAY	9(m) COMP-5	WORKING-STORAGE	GC	measured	as run	as run	GCX-084	as the item is	none: a number today, unchanged; below zero NUM-741
+bytes and DISPLAY	9(m) COMP-5	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	none: a number today, unchanged; below zero NUM-741
+bytes and DISPLAY	9(m) COMP-5	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	none: a number today, unchanged; below zero NUM-741
+bytes and DISPLAY	Micro Focus	WORKING-STORAGE	MF	today	as run	as run	as today	as the item is	GCX-068
+the usual statement there	elementary, no level 88	record of a file	GC	measured	as run	as run	GCX-084	as the item is	GCX-028, GCX-027
+the usual statement there	with a level 88	record of a file	GC	as today	as run	as run	GCX-084	as the item is	none: characters, as today; GCX-040
+the usual statement there	elementary, no level 88	record of a file	GC+MF	measured	as run	as run	GCX-084	as the item is	GCX-028, GCX-027
+the usual statement there	with a level 88	record of a file	GC+MF	as today	as run	as run	GCX-084	as the item is	none: characters, as today; GCX-040
+the usual statement there	elementary, no level 88	record of a file	GC+IBM	measured	as run	as run	GCX-084	as the item is	GCX-028, GCX-027
+the usual statement there	with a level 88	record of a file	GC+IBM	as today	as run	as run	GCX-084	as the item is	none: characters, as today; GCX-040
+the usual statement there	elementary, no level 88	RECORD KEY	GC	measured	as run	as run	GCX-084	as the item is	GCX-028
+the usual statement there	with a level 88	RECORD KEY	GC	as today	as run	as run	GCX-084	as the item is	none: as today
+the usual statement there	elementary, no level 88	RECORD KEY	GC+MF	measured	as run	as run	GCX-084	as the item is	GCX-028
+the usual statement there	with a level 88	RECORD KEY	GC+MF	as today	as run	as run	GCX-084	as the item is	none: as today
+the usual statement there	elementary, no level 88	RECORD KEY	GC+IBM	measured	as run	as run	GCX-084	as the item is	GCX-028
+the usual statement there	with a level 88	RECORD KEY	GC+IBM	as today	as run	as run	GCX-084	as the item is	none: as today
+the usual statement there	elementary, no level 88	RELATIVE KEY	GC	measured	as run	as run	GCX-084	as the item is	GCX-028
+the usual statement there	with a level 88	RELATIVE KEY	GC	as today	as run	as run	GCX-084	as the item is	GCX-042: no number
+the usual statement there	elementary, no level 88	RELATIVE KEY	GC+MF	measured	as run	as run	GCX-084	as the item is	GCX-028
+the usual statement there	with a level 88	RELATIVE KEY	GC+MF	as today	as run	as run	GCX-084	as the item is	GCX-042: no number
+the usual statement there	elementary, no level 88	RELATIVE KEY	GC+IBM	measured	as run	as run	GCX-084	as the item is	GCX-028
+the usual statement there	with a level 88	RELATIVE KEY	GC+IBM	as today	as run	as run	GCX-084	as the item is	GCX-042: no number
+the usual statement there	elementary, no level 88	RECORD VARYING DEPENDING ON	GC	measured	as run	as run	GCX-084	as the item is	GCX-028
+the usual statement there	with a level 88	RECORD VARYING DEPENDING ON	GC	as today	as run	as run	GCX-084	as the item is	GCX-042: no number
+the usual statement there	elementary, no level 88	RECORD VARYING DEPENDING ON	GC+MF	measured	as run	as run	GCX-084	as the item is	GCX-028
+the usual statement there	with a level 88	RECORD VARYING DEPENDING ON	GC+MF	as today	as run	as run	GCX-084	as the item is	GCX-042: no number
+the usual statement there	elementary, no level 88	RECORD VARYING DEPENDING ON	GC+IBM	measured	as run	as run	GCX-084	as the item is	GCX-028
+the usual statement there	with a level 88	RECORD VARYING DEPENDING ON	GC+IBM	as today	as run	as run	GCX-084	as the item is	GCX-042: no number
+the usual statement there	elementary, no level 88	SD key	GC	measured	as run	as run	GCX-084	as the item is	GCX-028
+the usual statement there	with a level 88	SD key	GC	as today	as run	as run	GCX-084	as the item is	none: as today
+the usual statement there	elementary, no level 88	SD key	GC+MF	measured	as run	as run	GCX-084	as the item is	GCX-028
+the usual statement there	with a level 88	SD key	GC+MF	as today	as run	as run	GCX-084	as the item is	none: as today
+the usual statement there	elementary, no level 88	SD key	GC+IBM	measured	as run	as run	GCX-084	as the item is	GCX-028
+the usual statement there	with a level 88	SD key	GC+IBM	as today	as run	as run	GCX-084	as the item is	none: as today
+the usual statement there	elementary, no level 88	SORT of a table	GC	measured	as run	not yet for SORT of a table	GCX-084	as the item is	GCX-023
+the usual statement there	with a level 88	SORT of a table	GC	as today	as run	as run	GCX-084	as the item is	none: as today
+the usual statement there	elementary, no level 88	SORT of a table	GC+MF	measured	as run	not yet for SORT of a table	GCX-084	as the item is	GCX-023
+the usual statement there	with a level 88	SORT of a table	GC+MF	as today	as run	as run	GCX-084	as the item is	none: as today
+the usual statement there	elementary, no level 88	SORT of a table	GC+IBM	measured	as run	not yet for SORT of a table	GCX-084	as the item is	GCX-023
+the usual statement there	with a level 88	SORT of a table	GC+IBM	as today	as run	as run	GCX-084	as the item is	none: as today
+the usual statement there	elementary, no level 88	SEARCH ALL	GC	measured	as run	as run	GCX-084	as the item is	GCX-029
+the usual statement there	with a level 88	SEARCH ALL	GC	as today	as run	as run	GCX-084	as the item is	none: as today
+the usual statement there	elementary, no level 88	SEARCH ALL	GC+MF	measured	as run	as run	GCX-084	as the item is	GCX-029
+the usual statement there	with a level 88	SEARCH ALL	GC+MF	as today	as run	as run	GCX-084	as the item is	none: as today
+the usual statement there	elementary, no level 88	SEARCH ALL	GC+IBM	measured	as run	as run	GCX-084	as the item is	GCX-029
+the usual statement there	with a level 88	SEARCH ALL	GC+IBM	as today	as run	as run	GCX-084	as the item is	none: as today
+the usual statement there	elementary, no level 88	screen	GC	measured	as run	as run	GCX-084	as the item is	GCX-029
+the usual statement there	with a level 88	screen	GC	as today	as run	as run	GCX-084	as the item is	none: as today
+the usual statement there	elementary, no level 88	screen	GC+MF	measured	as run	as run	GCX-084	as the item is	GCX-029
+the usual statement there	with a level 88	screen	GC+MF	as today	as run	as run	GCX-084	as the item is	none: as today
+the usual statement there	elementary, no level 88	screen	GC+IBM	measured	as run	as run	GCX-084	as the item is	GCX-029
+the usual statement there	with a level 88	screen	GC+IBM	as today	as run	as run	GCX-084	as the item is	none: as today
+the usual statement there	elementary, no level 88	JSON, XML GENERATE	GC	measured	as run	as run	GCX-084	as the item is	GCX-029
+the usual statement there	with a level 88	JSON, XML GENERATE	GC	as today	as run	as run	GCX-084	as the item is	none: a text, as today
+the usual statement there	elementary, no level 88	JSON, XML GENERATE	GC+MF	measured	as run	as run	GCX-084	as the item is	GCX-029
+the usual statement there	with a level 88	JSON, XML GENERATE	GC+MF	as today	as run	as run	GCX-084	as the item is	none: a text, as today
+the usual statement there	elementary, no level 88	JSON, XML GENERATE	GC+IBM	measured	as run	as run	GCX-084	as the item is	GCX-029
+the usual statement there	with a level 88	JSON, XML GENERATE	GC+IBM	as today	as run	as run	GCX-084	as the item is	none: a text, as today
+the usual statement there	elementary, no level 88	MOVE of the group	GC	measured	as run	as run	GCX-084	as the item is	GCX-029
+the usual statement there	with a level 88	MOVE of the group	GC	as today	as run	as run	GCX-084	as the item is	GCX-040
+the usual statement there	elementary, no level 88	MOVE of the group	GC+MF	measured	as run	as run	GCX-084	as the item is	GCX-029
+the usual statement there	with a level 88	MOVE of the group	GC+MF	as today	as run	as run	GCX-084	as the item is	GCX-040
+the usual statement there	elementary, no level 88	MOVE of the group	GC+IBM	measured	as run	as run	GCX-084	as the item is	GCX-029
+the usual statement there	with a level 88	MOVE of the group	GC+IBM	as today	as run	as run	GCX-084	as the item is	GCX-040
+the usual statement there	elementary, no level 88	LINKAGE	GC	measured	as run	as run	GCX-084	as the item is	GCX-020
+the usual statement there	with a level 88	LINKAGE	GC	as today	as run	as run	GCX-084	as the item is	none: as today
+the usual statement there	elementary, no level 88	LINKAGE	GC+MF	measured	as run	as run	GCX-084	as the item is	GCX-020
+the usual statement there	with a level 88	LINKAGE	GC+MF	as today	as run	as run	GCX-084	as the item is	none: as today
+the usual statement there	elementary, no level 88	LINKAGE	GC+IBM	measured	as run	as run	GCX-084	as the item is	GCX-020
+the usual statement there	with a level 88	LINKAGE	GC+IBM	as today	as run	as run	GCX-084	as the item is	none: as today
+the usual statement there	elementary, no level 88	FILE STATUS	GC	measured	as run	as run	GCX-084	as the item is	GCX-075
+the usual statement there	with a level 88	FILE STATUS	GC	as today	as run	as run	GCX-084	as the item is	none: as today
+the usual statement there	elementary, no level 88	FILE STATUS	GC+MF	measured	as run	as run	GCX-084	as the item is	GCX-075
+the usual statement there	with a level 88	FILE STATUS	GC+MF	as today	as run	as run	GCX-084	as the item is	none: as today
+the usual statement there	elementary, no level 88	FILE STATUS	GC+IBM	measured	as run	as run	GCX-084	as the item is	GCX-075
+the usual statement there	with a level 88	FILE STATUS	GC+IBM	as today	as run	as run	GCX-084	as the item is	none: as today
+MOVE, ADD, DISPLAY	bytes against digits: value within 9(m)	WORKING-STORAGE	GC	measured	as run	as run	GCX-080	as the item is	GCX-001
+MOVE, ADD, DISPLAY	bytes against digits: value within 9(m)	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-080	as the item is	GCX-001
+MOVE, ADD, DISPLAY	bytes against digits: value within 9(m)	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-080	as the item is	GCX-001
+MOVE, ADD, DISPLAY	bytes against digits: within the bytes alone	WORKING-STORAGE	GC	measured	as run	as run	GCX-080	as the item is	GCX-004, GCX-061 (12345)
+MOVE, ADD, DISPLAY	bytes against digits: within the bytes alone	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-080	as the item is	GCX-004, GCX-061 (12345)
+MOVE, ADD, DISPLAY	bytes against digits: within the bytes alone	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-080	as the item is	GCX-004, GCX-061 (12345)
+MOVE, ADD, DISPLAY	bytes against digits: above the bytes	WORKING-STORAGE	GC	measured	as run	as run	GCX-080	as the item is	GCX-001, GCX-003, GCX-007
+MOVE, ADD, DISPLAY	bytes against digits: above the bytes	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-080	as the item is	GCX-001, GCX-003, GCX-007
+MOVE, ADD, DISPLAY	bytes against digits: above the bytes	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-080	as the item is	GCX-001, GCX-003, GCX-007
+MOVE, ADD, DISPLAY	bytes against digits: below zero	WORKING-STORAGE	GC	measured	as run	as run	GCX-080	as the item is	GCX-001, GCX-026
+MOVE, ADD, DISPLAY	bytes against digits: below zero	WORKING-STORAGE	GC+MF	measured	as run	as run	GCX-080	as the item is	GCX-001, GCX-026
+MOVE, ADD, DISPLAY	bytes against digits: below zero	WORKING-STORAGE	GC+IBM	measured	as run	as run	GCX-080	as the item is	GCX-001, GCX-026
+DISPLAY UPON SYSERR	elementary, no level 88	WORKING-STORAGE	GC+ACU	measured	as run	as run	GCX-084	as the item is	GCX-025
+DISPLAY UPON SYSERR	elementary, no level 88	WORKING-STORAGE	GC+RM	measured	as run	as run	GCX-084	as the item is	GCX-025
+DISPLAY UPON SYSERR	elementary, no level 88	WORKING-STORAGE	GC+MVS	measured	as run	as run	GCX-084	as the item is	GCX-025
+COMP-X	X(n) and 9(n)	WORKING-STORAGE	GC, GC+ACU, ACU	refused	refused	refused	GCX-085	as today	GCX-078, GCX-085
+X(9), A(2), BLANK WHEN ZERO	elementary	WORKING-STORAGE	GC	refused	refused	refused	as today	as today	GCX-075
+RENAMES	level 66	WORKING-STORAGE	GC	refused	refused	refused	as today	as today	GCX-079
+S9, decimals, COMP in the forms of characters	elementary	WORKING-STORAGE	GC	refused	refused	refused	as today	as today	GCX-074

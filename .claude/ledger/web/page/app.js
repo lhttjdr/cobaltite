@@ -31,6 +31,7 @@ function card(t) {
   const [b, kind] = badge(t), n = t.returns?.[t.loop] || 0;
   return `<button class="card" data-id="${esc(t.id)}"><div>${esc(t.short)}</div>` +
     (b ? `<div class="badge ${kind}">${b}${n ? `，已退回 ${n} 次` : ''}</div>` : '') +
+    (!closed(t) && inWork(t) && t.progress != null ? `<div class="prog" data-p="${t.progress}" role="progressbar" aria-valuenow="${t.progress}"><i style="width:${t.progress}%"></i></div>` : '') +
     `<div class="meta"><span>${esc(t.id)}</span>${t.batch ? `<span>第 ${esc(t.batch)} 批</span>` : ''}<span>${PRIO[t.priority] || ''}</span>${t.points != null ? `<span>${t.points} 分</span>` : ''}${t.est ? `<span>${t.est} h</span>` : ''}</div></button>`;
 }
 function kanban(T, S, ui) {
@@ -159,9 +160,16 @@ function start() {
   if (location.hash.slice(1) in MAKE) ui.view = location.hash.slice(1);
   $('tabs').innerHTML = VIEWS.map(([k, n]) => `<button role="tab" data-view="${k}">${n}</button>`).join('');
   $('prio').value = ui.prio || ''; $('find').value = ui.find || ''; $('range').value = String(ui.hours);
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches, sig = t => [t.state, t.loop, t.progress, t.events.length, JSON.stringify(t.gates || {}), JSON.stringify(t.returns || {})].join('|');
+  let prevSig = new Map(), lastView = '', changedIds = new Set();
   const draw = () => {
     if (!S) return;
     S.now = Date.now() / 1000; S.open = new Set(S.tasks.filter(t => !closed(t)).map(t => t.id)); ui.width = $('view').clientWidth - 40;
+    changedIds = new Set(); for (const t of S.tasks) { const k = sig(t), was = prevSig.get(t.id); if (was != null && was !== k) changedIds.add(t.id); prevSig.set(t.id, k); }
+    const before = new Map(), widths = new Map();
+    for (const el of $('view').querySelectorAll('.card[data-id], g[data-id]')) before.set(el.dataset.id + el.tagName, el.getBoundingClientRect());
+    for (const b of $('view').querySelectorAll('.prog')) widths.set(b.closest('[data-id]').dataset.id, b.dataset.p);
+    const beforeFigs = [...$('figures').querySelectorAll('.fig b')].map(b => b.textContent), same = ui.view === lastView;
     const old = ['done', 'batches'].includes(ui.view), All = old ? [...S.tasks, ...S.archive] : S.tasks, nums = [...new Set(All.filter(t => old || !closed(t)).map(t => t.batch).filter(Boolean))].sort((a, b) => b - a), opts = '<option value="">全部</option>' + nums.map(b => `<option value="${esc(b)}">第 ${esc(b)} 批</option>`).join('');
     if ($('batch').dataset.made !== opts) { $('batch').innerHTML = opts; $('batch').dataset.made = opts; }
     const batch = nums.includes(ui.batch) ? ui.batch : ''; $('batch').value = batch;
@@ -169,21 +177,39 @@ function start() {
     $('rangebox').hidden = !['gantt', 'burn'].includes(ui.view); $('filters').hidden = ['aoe', 'aov'].includes(ui.view);
     const q = (ui.find || '').toLowerCase(), T = All.filter(t => (!batch || t.batch === batch) && (!ui.prio || t.priority === ui.prio) && (!q || `${t.id} ${t.short} ${t.title}`.toLowerCase().includes(q)));
     $('figures').innerHTML = figures(S);
+    if (!reduce) $('figures').querySelectorAll('.fig b').forEach((b, i) => { if (beforeFigs[i] !== undefined && beforeFigs[i] !== b.textContent) b.animate([{opacity: .25, transform: 'translateY(-5px)'}, {opacity: 1, transform: 'none'}], {duration: 380, easing: 'cubic-bezier(.2,.8,.2,1)'}); });
     const html = MAKE[ui.view](T, S, ui);
     if (html !== shown) {
       const keep = [...document.querySelectorAll('.columns,.chart')].map(e => [e.scrollLeft, e.scrollTop]), focus = document.activeElement?.dataset?.id;
       $('view').innerHTML = shown = html;
       document.querySelectorAll('.columns,.chart').forEach((e, i) => { if (keep[i]) [e.scrollLeft, e.scrollTop] = keep[i]; });
       if (focus) $('view').querySelector(`button[data-id="${CSS.escape(focus)}"]`)?.focus({preventScroll: true});
+      if (!reduce) {
+        // FLIP: a card which moved slides from where it was; a new one fades in; a task whose state changed glows once.
+        for (const el of $('view').querySelectorAll('.card[data-id], g[data-id]')) {
+          const a = same && before.get(el.dataset.id + el.tagName);
+          if (a) {
+            const r = el.getBoundingClientRect(), dx = a.left - r.left, dy = a.top - r.top;
+            if (Math.abs(dx) > .5 || Math.abs(dy) > .5) el.animate([{transform: `translate(${dx}px, ${dy}px)`}, {transform: 'none'}], {duration: 380, easing: 'cubic-bezier(.2,.8,.2,1)'});
+            if (el.classList.contains('card') && changedIds.has(el.dataset.id)) el.animate([{boxShadow: '0 0 0 2px var(--s1)'}, {boxShadow: '0 0 0 2px transparent'}], {duration: 1400, easing: 'ease-out'});
+          } else el.animate([{opacity: 0, transform: 'scale(.97)'}, {opacity: 1, transform: 'none'}], {duration: 260, easing: 'ease-out'});
+        }
+        if (same) for (const b of $('view').querySelectorAll('.prog')) {
+          const was = widths.get(b.closest('[data-id]').dataset.id);
+          if (was != null && was !== b.dataset.p) b.querySelector('i').animate([{width: was + '%'}, {width: b.dataset.p + '%'}], {duration: 450, easing: 'ease-out'});
+        }
+      }
     }
+    lastView = ui.view;
   };
   const save = () => { try { localStorage.setItem('board', JSON.stringify({view: ui.view, batch: ui.batch, prio: ui.prio, find: ui.find, hours: ui.hours, sort: ui.sort})); } catch {} draw(); };
+  const setLive = (cls, text) => { $('live').className = cls; $('live').textContent = text; };
+  const accept = next => { if (!next || !next.tasks) return; S = next; ok = Date.now(); setLive('', `● 实时，${new Date().toLocaleTimeString('zh-CN')} 已更新`); draw(); };
   const load = async () => {
     try {
       const r = await fetch('/api/state', {headers: tag ? {'If-None-Match': tag} : {}, cache: 'no-store'});
-      if (r.status === 200) { tag = r.headers.get('ETag') || ''; const next = await r.json(); if (next.tasks) S = next; } else if (r.status !== 304) throw new Error(r.status);
-      ok = Date.now(); $('live').className = ''; $('live').textContent = `● 实时，${new Date().toLocaleTimeString('zh-CN')} 已核对`; draw();
-    } catch { $('live').className = 'off'; $('live').textContent = ok ? `连不上服务，显示的是 ${new Date(ok).toLocaleTimeString('zh-CN')} 的内容` : '连不上服务'; }
+      if (r.status === 200) { tag = r.headers.get('ETag') || ''; accept(await r.json()); } else if (r.status !== 304) throw new Error(r.status);
+    } catch { setLive('off', ok ? `连不上服务，显示的是 ${new Date(ok).toLocaleTimeString('zh-CN')} 的内容` : '连不上服务'); }
   };
   $('tabs').onclick = e => { const v = e.target.dataset.view; if (v) { ui.view = v; history.replaceState(null, '', '#' + v); save(); } };
   $('batch').onchange = e => { ui.batch = e.target.value; save(); }; $('prio').onchange = e => { ui.prio = e.target.value; save(); };
@@ -198,6 +224,18 @@ function start() {
   $('detail').onclick = e => { if (e.target === $('detail') || e.target.closest('[data-close]')) $('detail').close(); };
   document.onpointermove = e => { const t = e.target.closest?.('[data-tip]'), b = $('tip'); b.hidden = !t; if (!t) return; b.textContent = t.dataset.tip; b.style.left = Math.max(8, Math.min(e.clientX + 14, innerWidth - b.offsetWidth - 8)) + 'px'; b.style.top = Math.max(8, Math.min(e.clientY + 14, innerHeight - b.offsetHeight - 8)) + 'px'; };
   addEventListener('resize', draw);
-  // The server says when something changed; the time line moves on by itself.
-  const live = new EventSource('/api/events'); live.onmessage = load; live.onerror = load; setInterval(draw, 60000);
+  // The server pushes the whole state over a WebSocket after each change; the time line moves on by itself.
+  let ws = null, retry = 0, again = null;
+  const schedule = () => { clearTimeout(again); again = setTimeout(connect, Math.min(10000, 1000 * 2 ** Math.min(retry++, 4))); };
+  const connect = () => {
+    if (typeof WebSocket === 'undefined') { load(); setInterval(load, 5000); return; }
+    setLive('', '连接中…');
+    try { ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/api/ws'); } catch { ws = null; return schedule(); }
+    ws.onopen = () => { retry = 0; };
+    ws.onmessage = ev => { try { accept(JSON.parse(ev.data)); } catch {} };
+    ws.onclose = () => { ws = null; setLive('off', ok ? `连接断开，正在重连…（显示的是 ${new Date(ok).toLocaleTimeString('zh-CN')} 的内容）` : '连不上服务，正在重连…'); schedule(); };
+    ws.onerror = () => { try { ws && ws.close(); } catch {} };
+  };
+  connect();
+  setInterval(draw, 60000);
 }

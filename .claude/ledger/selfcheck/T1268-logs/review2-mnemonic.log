@@ -1,0 +1,8 @@
+MF g1 | ACCEPT A FROM B | write:A write:B | want r:B 
+MF g2 | DISPLAY A UPON B | any:B read:A | want ? 
+MF g7 | ACCEPT A FROM CONSOLE | write:A | want ? 
+MF g8 | ACCEPT A FROM ENVIRONMENT B | read:B write:A | want r:B 
+ACU g3 | ACCEPT A FROM B | write:A write:B | want ? 
+IBM g4 | ACCEPT A FROM B | write:A write:B | want ? 
+GC g5 | ACCEPT A FROM B | write:A write:B | want ? 
+RM g6 | ACCEPT A FROM B | write:A write:B | want ? 

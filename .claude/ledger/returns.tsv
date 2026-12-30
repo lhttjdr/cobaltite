@@ -816,3 +816,134 @@ batch	task	first review	cause of each return
 303	T0702	return	code round 1: a failed OPEN keeps the stronger lock; older MF releases; guide
 303	T1209	return	design and code round 1: 39 said where 00 is right; hard links
 302	T0948	return	code round 1 (before the run): INTO against each branch of move_to not compared
+302	B302	return	itdesign round 1: 2 pairs without a real case; ways named but not tested
+303	T1213	return	design round 1: words inside pseudo-text; a clause taken away by REPLACE
+303	T1217	return	design round 1: makers of variable format, kinds of ASSIGN; rule made narrow
+302	T0377	pass	design round 4, code by reading
+303	T1242	return	design round 1: statement x kind of element not crossed
+303	T1203	return	design round 1: other dialects, call prototype; ten rows of others deleted
+303	T1221	return	design round 4: ALTER and an empty section, two sentences
+302	T0614	return	code round 1 (before the run): mixed dialects, a user rule file, kinds of receiver
+302	T1192	return	design round 4: rule per statement; made one for the whole block
+303	T1213	return	design round 2: a unit of the same name inside
+303	T1217	return	design round 2: cells copied, a condition without its program
+303	T1221	pass	design round 5, with a model over 280 programs
+302	B302	return	itdesign round 2: four corrections
+303	T1242	pass	design round 2
+303	T1203	pass	design round 2
+302	T1197	return	code round 2: words; the second place of a told change not searched
+302	T1142	return	code round 1 (before the run): registers given away; a new stop outside functions not told
+302	T1143	return	code round 1 (before the run): GC COMP-5 text; overflow not told
+302	T1192	return	code round 1: values in messages of the executed text; time
+303	T1213	pass	design round 3
+303	T1217	pass	design round 3
+303	T1125	return	code round 1 (before the run): marks taken away before a value is stored
+303	T0702	return	code round 2 (before the run): "we hold it" taken for "nobody else does"
+302	T0948	return	code round 2 (before the run): DBCS receivers, four small
+302	B302	pass	itdesign round 3, 38 cases
+302	T1212	return	design round 2: INOUT of EXECSP unknown to the grammar
+302	T1197	pass	code round 3
+302	T1205	return	code round 2: three sentences checked with one item or release
+302	T0614	return	code round 2 (before the run): a missing key in a user rule file; default of yesterday
+303	T0702	pass	code round 3 by reading
+303	T1209	pass	design and code round 3 by reading
+302	T1142	return	code round 2 (before the run): an index in neither list
+302	T1143	return	code round 2 (before the run): a remedy that changes the record
+303	T1221	return	code round 1 (before the run): how the run started and ended in Java
+303	T1125	return	code round 2 (before the run): one line in Java; free for the run after it
+302	T1205	pass	code round 3
+303	T1221	return	code round 2 (before the run): a class that extends the translated one; free for the run after it
+302	T0614	return	code round 3 (before the run): rule files that extend common; free for the run after it
+303	T1213	return	code round 1 (before the run): rest of a COPY line counted twice; SQL comment in column 8
+303	T1217	return	code round 1 (before the run): words; older pages on the same point
+302	T1212	pass	design round 4
+302	T1142	pass	code round 3 by reading
+302	T1143	pass	code round 3 by reading
+302	T1192	return	design round 5: arguments without quotes; code passed but for words
+303	T1213	pass	code round 2 by reading, but for words
+303	T1217	pass	code round 2 by reading
+303	T1242	return	code round 1 (before the run): one place not moved; check told more
+303	T1203	return	code round 1 (before the run): parameter told of an own item below 01
+303	T1242	pass	code round 2 by reading
+303	T1203	pass	code round 2 by reading
+303	T1125	pass	code round 3 by reading, joined tree
+302	T1192	pass	design round 6, code round 2 by reading
+304	T1187	return	design round 1: the closing test does not close; write and count in one statement
+304	T1191	return	design round 1: a foreign table taken for ours; rows without a value
+304	T1260	return	design round 1: Java with a database, kinds of item (not in gates: same reviewer as the study)
+304	T1194	return	design round 1: which Sql is asked; STRING, VARCHAR
+304	T1250	return	design round 1: items known by address only in one program; dialects
+304	T1236	return	design round 1: "all known" where something was cut off
+304	T1223	return	design round 1: readers of the name not named; CANCEL
+304	T1191	pass	design round 2
+304	T1187	return	design round 2: a catch-all removed without asking what it answered rightly; slice 4 is T1268
+304	T1194	pass	design round 2
+304	T1260	return	design round 2: a failed question taken for a failed CALL
+304	T1250	return	design round 2: indicators other than 0 and -1
+304	T1236	pass	design round 2
+304	T1223	pass	design round 2 (T1269 cut out, passed)
+304	T1250	pass	design round 3
+304	T1260	pass	design round 3
+304	T1187	pass	design round 3; slice 3 refuted by the coder afterwards: its own row DFL-997 not run against the rule, neither by author nor reviewer (T1271)
+304	T1261	return	design round 1: a length computed for the wrong storage table; bytes of the group against digits of the item
+304	T1261	pass	design round 2
+304	T1256	return	design round 1: page open but no registered point; readers of Usage
+304	T1253	return	design round 1: rests on a behaviour which is itself wrong below zero; where the item is; forms which run today
+304	T1188	pass	design round 1
+304	T1227	return	design round 1: decision of the PM stops programs which run right; Affected missing
+304	T1190	return	design round 1: the remedy not run with NULL and empty text; cells claimed without a log
+304	T1193	pass	design round 1
+304	T1195	return	design round 1: a default taken from one page where three others say otherwise; forms which stop not in the guide
+304	T1257	return	design round 1: length of the redefinition
+304	T1258	return	design round 1: only valid counts tried; the replaced text also held the check
+304	T1226	pass	design round 1
+304	T1230	pass	design round 1
+304	T1254	return	design round 1: Java refuses what runs today, though it can do it
+304	T1226	return	by the coder after a pass: the row of plain Micro Focus was not run on the way chosen
+304	T1193	return	by the coder after a pass: a row called refused what runs today; readers in Java
+304	T1268	return	design round 1: a third class of names; answers of today kept without their page
+304	T1271	return	design round 1: a row contradicts the rule; page and model differ
+304	T1257	pass	design round 2
+304	T1258	pass	design round 2
+304	T1193	pass	design round 2
+304	T1195	pass	design round 2
+304	T1227	pass	design round 2
+304	T1256	return	design round 2: a rule for a family tried on one member
+304	T1253	return	design round 2: a rule for a family tried on one member
+304	T1270	return	study: measured for COMP-5 only, claimed for all
+304	T1190	return	design round 2: the remedy changes what is sent
+304	T1226	pass	design round 2 (after the coder)
+304	T1254	pass	design round 2
+304	T1271	pass	design round 2
+304	T1250	return	code round 1: a new field dropped by Default; level 01 redefinition; warning once for each value
+304	T1268	return	design round 2: "as today" and pages written without a run or a look
+304	T1191	return	code round 1: an ENTRY in a contained program; names written differently in two lists
+304	T1190	pass	design round 3
+304	T1190	return	by the coder after a pass: a list used for another purpose exempts a cursor; typed groups
+304	T1256	pass	design round 3
+304	T1195	return	by the coder after a pass: a field in a record which is compared between programs (RETRYLOCK, now T1282)
+304	T1230	return	code round 1: a remedy in the guide without its dialect
+304	T1226	pass	code round 1
+304	T1191	pass	design round 3 (correction after the code review)
+304	T1260	return	code round 1: changed programs not told for a descriptor; an error of a literal taken as the answer
+304	T1194	return	code round 1: words, rows of the interpreter
+304	T1253	pass	design round 3
+304	T1270	pass	design round 2 (to be recorded after the study)
+304	T1236	return	code round 1: unchecked addition from a new caller; changes of check and graph not told as changes
+304	T1190	return	design round 4: exemptions named by a node without reading what it holds
+304	T1270	pass	study round 2
+304	T1187	return	code round 1: what changes is told untruly or not; a header from a missing copybook
+304	T1230	pass	code round 2
+304	T1261	return	code round 1: a new key missing in the rule file of a user
+304	T1250	return	code round 2: a page of data types not read by study, design and both reviews
+304	T1269	pass	code round 1
+304	T1236	pass	code round 2
+304	T1271	return	code round 1: a shape which the model does not have; a count changed by a linkage name
+304	T1188	return	code round 1: a question made wider, its neighbour relied on the narrow one
+304	T1190	pass	design round 5
+304	T1190	return	code round 1 (before the submit): a condition 'below node X' misses X itself
+304	T1227	return	code round 1: the largest size asked, the length of now copied; the guide untrue for Java
+304	T1191	pass	code round 2
+304	T1257	return	code round 1: a rule with a value tried with two values only
+304	T1258	return	code round 1: the guide tells affected users that they are not
+304	T1270	pass	design round 3

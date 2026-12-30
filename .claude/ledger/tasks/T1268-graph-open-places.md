@@ -1,0 +1,62 @@
+---
+id: T1268
+title: "Graph: every place of the grammar without an answer is told as unknown: form (slice 4 of T1187)"
+short: "流程图：没分析到的位置一律标明未知"
+state: running
+priority: high
+size: L
+estimate_h: 7
+depends: [T1187]
+claims:
+  - crates/cobaltite-semantics/src/uses.rs
+  - crates/cobaltite-semantics/src/resolve.rs
+  - crates/cobaltite-semantics/src/forbidden.rs
+  - crates/cobaltite-semantics/src/lib.rs
+  - crates/cobaltite-semantics/tests/forms.rs
+  - crates/cobaltite-semantics/tests/forms/
+  - crates/cobaltite-graph/src/data.rs
+  - crates/cobaltite-graph/src/lib.rs
+  - crates/cobaltite-grammars/kg/Cobol.kg
+  - apps/cobaltite-cli/tests/reads.rs
+  - apps/cobaltite-cli/tests/reads/
+  - apps/cobaltite-cli/tests/graph/cases/
+  - apps/cobaltite-cli/tests/graph_cases.rs
+  - design/reads.md
+  - design/dataflow.md
+  - design/cases/
+  - docs/
+batch: 304
+branch: t1268-places
+progress: 35
+updated: 2026-12-31 05:59
+---
+
+## Brief
+
+Design in design/reads.md on t1187-graph. First count how many of the 271 places have a right answer today: each keeps its arm and gets its line (P28 of T1187); only places without a right answer are open; the list equals what the fallback catches.
+
+## Time
+- 2026-12-31 05:59 → (open) runtime-engineer
+
+- 2026-12-30 19:11 → 2026-12-30 19:19 design (with T1187, return 2)
+- 2026-12-30 20:18 → 2026-12-30 21:21 design, return 2, taken over by internal-designer (63 minutes, about 35 of them waiting for local-run)
+- 2026-12-30 23:40 → 2026-12-31 00:10 design, return 3 (internal-designer, 30 minutes)
+- 2026-12-31 00:15 → 2026-12-31 00:45 design, return 4 (internal-designer, 30 minutes)
+- 2026-12-31 00:50 → 2026-12-31 01:05 design, return 5 (internal-designer, 15 minutes)
+- 2026-12-31 01:10 → 2026-12-31 01:20 design, return 6 (internal-designer, 10 minutes)
+
+## Log
+- 2026-12-31 05:59 runtime-engineer: code loop starts from passed design 190d38512; read design/reads.md, points, logs; implementing forms walk and arms in uses.rs, form in graph, tests and guide
+- 2026-12-30 19:19: design in 26f57af0b (t1268-places, on t1187-graph): reads.md, SORT and WAIT in dataflow.md; DFL-1012 to 1027, 1032 to 1034, 1050, RDS-012 to 026. Of the 271 places 76 are none of their own, 113 have an answer today in all or some of their statements, 82 none; for each statement 133 with an answer and 131 without; about 120 stay open.
+
+## Study
+
+studies/T1187.md, sections 3, 4 and 12; the list by statement: selfcheck/T1268-logs/count.txt.
+- 2026-12-30 19:29: four points corrected in c3198665e: P2 (DFL-1051), P10 (answers.tsv by the real by_place, RDS-025, 028), P12 (three answers change; BEFORE TIME is none), P14 (28 for the batch); counted again: 125 with an answer, 139 without. Rows DFL-1050, RDS-025, 026 put in: my script had written them into koopa-rs-t1187-graph.
+- 2026-12-30 20:14: return 1 answered in c3255c383: P16 (NoUse, 29 places, RDS-029), P17 to P19 (CURSOR, ON EXCEPTION, STATUS of WAIT), P20 (a page or ours for each answer, RDS-030, selfcheck/T1268-logs/answers-by-page.tsv); found: SUPPRESS of JSON PARSE is write today. Submitted again.
+- 2026-12-30 21:01 PM: no new work is begun (user): after what runs now it waits.
+- 2026-12-30 21:21: return 2 answered in 821b59b20: P21 to P25. Every place with an answer was run (today-by-place.log) and every page searched for the phrase (pages-checked.log). FROM and UPON with an item: Read, as ACUCOBOL-GT has an item behind UPON. New rows DFL-1073 to 1077; DFL-1020 corrected, its own rule refuted it. Docs tests 11/11. For the PM: ACCEPT ... ON ESCAPE M is not parsed (RM/COBOL p. 262, ACUCOBOL-GT p. 6-67); START ... KEY = K FORMAT IS A of ILE is not parsed; NAMED of INVOKE (Hitachi) is read as a name.
+- 2026-12-31 00:10: return 3 findings 1-7 answered in 9a1764a9e (koopa-rs-t1268-places): What the guide gets lists every run remark and the constant refusals in docs/using/data-descriptions.md en/zh/ja; graph guide older-version names the six any-today NoUse places; PIC open now any and form with the name looked up; GC CALL ADDRESS OF PROGRAM is as today (351 right, 28 any meant) and 14 address rows have pages or ours; WRITE/SEND AFTER ADVANCING row text fixed to read; 7 acceptFromWindow and 2 Hitachi SET moved to becomes open (17 open then, 177 open); rule-against-rows.log applies the rule to every T1268 row, open places say why form cannot be run; round3-check.log, round3-pages.log; docs tests 11/11
+- 2026-12-31 00:45: return 4 findings 1-5 answered in 61af99356 (koopa-rs-t1268-places): ADVANCING of WRITE/SEND is writeStatement/identifier and sendStatement/integer (read, matrix row 142), not mnemonicName; DFL-1079 and the guide row removed and answers-by-page rows 434/592 corrected; DFL-1076 expected labelled for the 8 programs; PIC/LOCALE guide row added (DAT001 for a MOVE to N gone, undefined N told); INVOKE NAMED B guide row removed; NoUse counts 27 in all, 8 with a use/any today (6 any + 2 write; the 2 read were the lines Ref, other places); round3-check and rule-against-rows regenerated; docs tests 11/11
+- 2026-12-31 01:05: return 5 findings 1-3 answered in 04ea83247 (koopa-rs-t1268-places): ACCEPT FROM WINDOW target A is any too (any:A, any:B and form; all win-* forms run); PIC/LOCALE guide row split by dialect (DEPENDING ON GC; LOCALE SIZE GC, ILE, Hitachi, ISO 2002+; DAT001 for MOVE to N gone after any:N, undefined N told); matrix citations fixed (INVOKE USING NAMED RDS-022/RDS-025; send/write mnemonicName RDS-029); round3-check.log regenerated with ILE/ISO syntax; docs tests 11/11
+- 2026-12-31 01:20: return 6 only point answered in 190d38512 (koopa-rs-t1268-places): LOCALE SIZE guide row and matrix row 1267 now tell DAT003 for a read of N elsewhere unset (ILE, Hitachi, ISO 2002+; GC none) disappearing after any:N; round3-check.log shows the runs; docs tests 11/11

@@ -1,0 +1,48 @@
+two literals                                 default WRONG  '65534\n' 0 | '00002\n' 0
+two literals                                 mf      WRONG  '65534\n' 0 | '00002\n' 0
+two literals                                 ibm     WRONG  '65534\n' 0 | '00002\n' 0
+three literals add                           default WRONG  '65531\n' 0 | '00005\n' 0
+three literals add                           mf      WRONG  '65531\n' 0 | '00005\n' 0
+three literals add                           ibm     WRONG  '65531\n' 0 | '00005\n' 0
+level 78                                     default WRONG  '65532\n' 0 | '00004\n' 0
+level 78                                     mf      WRONG  '65532\n' 0 | '00004\n' 0
+level 78                                     ibm     WRONG  '65532\n' 0 | '00004\n' 0
+literal int-min                              default WRONG  '18446744071562067968\n' 0 | '00000000002147483648\n' 0
+literal int-min                              mf      WRONG  '18446744071562067968\n' 0 | '00000000002147483648\n' 0
+literal int-min                              ibm     WRONG  '18446744071562067968\n' 0 | '00000000002147483648\n' 0
+set address-like up                          default WRONG  '65534\n' 0 | '00002\n' 0
+set address-like up                          mf      WRONG  '65534\n' 0 | '00002\n' 0
+set address-like up                          ibm     WRONG  '65534\n' 0 | '00002\n' 0
+set two                                      default WRONG  '6553565535\n' 0 | '0000100001\n' 0
+set two                                      mf      WRONG  '6553565535\n' 0 | '0000100001\n' 0
+set two                                      ibm     WRONG  '6553565535\n' 0 | '0000100001\n' 0
+json                                         default WRONG  '{"G":{"N":5535}}                        \nFFF | '{"G":{"N":1}}                           \n0100\n' 0
+json                                         mf      WRONG  '{"G":{"N":5535}}                        \nFFF | '{"G":{"N":1}}                           \n0100\n' 0
+json                                         ibm     WRONG  '{"G":{"N":5535}}                        \nFFF | '{"G":{"N":1}}                           \n0100\n' 0
+search                                       default WRONG  'found\n65535\n' 0 | '00001\n' 0
+search                                       mf      WRONG  'found\n65535\n' 0 | '00001\n' 0
+search                                       ibm     WRONG  'found\n65535\n' 0 | '00001\n' 0
+evaluate                                     default WRONG  'a\n' 0 | 'o\n' 0
+evaluate                                     mf      WRONG  'a\n' 0 | 'o\n' 0
+evaluate                                     ibm     WRONG  'a\n' 0 | 'o\n' 0
+times                                        default refuse '65535\n' 0 | REF
+times                                        mf      refuse '65535\n' 0 | REF
+times                                        ibm     refuse '65535\n' 0 | REF
+decrement loop                               default refuse '00002\n00001\n00000\n65535\n' 0 | REF
+decrement loop                               mf      refuse '00002\n00001\n00000\n65535\n' 0 | REF
+decrement loop                               ibm     refuse '00002\n00001\n00000\n65535\n' 0 | REF
+inline if se global                          default ok     '00001\n' 0 
+inline if se global                          mf      ok     '00001\n' 0 
+inline if se global                          ibm     ok     '00001\n' 0 
+v99 two ibm                                  default ok     '00600\n00300\n' 0 
+v99 two ibm                                  mf      ok     '00600\n00300\n' 0 
+v99 two ibm                                  ibm     WRONG  '00200\n00300\n' 0 | '00600\n00300\n' 0
+return-code                                  default ok     '-000000001\n' 0 
+return-code                                  mf      ok     '-000000001\n' 0 
+return-code                                  ibm     ok     '-000000001\n' 0 
+add to self                                  default ok     '00004\n' 0 
+add to self                                  mf      ok     '00004\n' 0 
+add to self                                  ibm     ok     '00004\n' 0 
+neg numeric func                             default ok     '00005\n' 0 
+neg numeric func                             mf      ok     '00005\n' 0 
+neg numeric func                             ibm     ok     '00005\n' 0 

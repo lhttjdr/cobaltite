@@ -1,0 +1,29 @@
+# T1191: design/index.md, design/cases/index.tsv. Worktree koopa-rs-t1187-graph
+reader	P2: who knows the scope: Linker::find, Scopes::reached, runtime programs.rs; within asks the first, and drops which name was not found	crates/cobaltite-semantics/src/calls.rs:2051 crates/cobaltite-graph/src/calls.rs:395 crates/cobaltite-runtime/src/programs.rs
+reader	P1, P9: readers of CallEntry.programs and ProgramEntry.is_nested: project.rs, workspace.rs called_from, lsp lib.rs, analysis.rs, projects.rs, gui project.ts, inspector.ts, main.ts, overview.ts; main.ts and overview.ts only list or count	apps/cobaltite-cli/src/project.rs crates/cobaltite-project/src/workspace.rs:158 apps/cobaltite-lsp/src/analysis.rs:289 apps/cobaltite-lsp/src/projects.rs:350 apps/cobaltite-gui/src/project.ts:164 apps/cobaltite-gui/src/inspector.ts:317
+reader	P14: who asks for the first row of a table: Made::Shape in targets.rs; the file with another first row is refused, tried	apps/cobaltite-cli/src/targets.rs:38 selfcheck/T1191-logs/design-trials.log
+valid	P1, P3, P5, P6: own INNER, INNER in INNER, SIB COMMON, two values, a caller outside: today and what run says	selfcheck/T1191-logs/design-trials.log
+claim	P4: find path SEPB SIB gives a chain through INNER which SEPB cannot reach, status 0; external.csv has the calls of OUTER	selfcheck/T1191-logs/design-trials.log
+claim	P13: the key of the kept index has the hash of the executable	apps/cobaltite-cli/src/index_cache.rs:109
+when	P5, P7: all dialects with contained programs, by Linker::find; CICS never; INNER in itself by dialect	IDX-008, IDX-011
+told	P10: docs/dialects/compatibility/README.md lines 1135 to 1158 in en, zh, ja (columns, find path, A/B); docs/using/written-files.md line 14: the first row, also of an earlier version; the note that found is empty for a contained program elsewhere	to be written with the code, in one commit
+control	P3, P9: contained first IDX-006; a parent counts IDX-009; the node of a chain by around IDX-019, 020; old first row IDX-022	the rows named
+question	P8: letters: contained in any letters IDX-012; separate ones with CASE: a known limit, told	design/index.md, Known limits
+question	P11: IDX-025, 026; P12: IDX-027	design/index.md
+question	P15: caller within and OUTER/INNER: IDX-014, 016, 017	design/index.md, Decisions
+refusal	P16: a table with one column more than the old ones is of somebody else: tried with a tenth column, refused today and after; each first row is asked whole	selfcheck/T1191-logs/design-trials.log IDX-022, IDX-023
+control	P16: the line end left out of the old first row turns IDX-023 red; the old row left out turns IDX-022 red	the rows named
+claim	P17: a CALL of INNER by MAIN reaches none, and the command is documented as the shortest chain of known calls, so the chain through OUTER is one; today the answer is MAIN, INNER	selfcheck/T1191-logs/design-trials-2.log
+question	P18: OUTER/INNER in two files: rows IDX-033, 034 and a limit for the guide; the file is already in calls.csv, find and the nodes of find path	design/index.md, Known limits
+claim	P19: values of IDX-008, 010, 012, 018, 022 to 024, 028: all 30 rows read again for an expected value. IDX-008 from is_seen_inside; IDX-012 tried: GnuCOBOL does not find a contained program in other letters, so it has rows of its own (031, 032)	selfcheck/T1191-logs/design-trials-2.log crates/cobaltite-semantics/src/calls.rs:1903
+# round 3: P20 to P22
+reader	P20: who joins contained with ProgramEntry: fn path of project.rs, Analysis::programs, definers and callers of project.ts; called_from and projects.rs ask is_nested only. All right with is_nested and around of the program for an ENTRY	apps/cobaltite-cli/src/project.rs apps/cobaltite-lsp/src/analysis.rs apps/cobaltite-lsp/src/projects.rs:350 crates/cobaltite-project/src/workspace.rs:162
+reader	P21: who makes the name of a program: headers, index.rs (four places), now entry_name; lower.rs written_name trims too; graph lib.rs:541 compares its own name with the entries and takes the first entry if none is equal, which is that of the program	crates/cobaltite-semantics/src/calls.rs crates/cobaltite-ir/src/lower.rs:1309 crates/cobaltite-graph/src/lib.rs:541
+claim	P21: the premise of the return was wrong: the header has "INNER " with the space too (no CAL002, no CALLS edge today), so the one place has to drop it; check and the graph change with it	selfcheck/T1191-logs/design-trials-3.log
+claim	P20: today MAIN and OUTER both have found OUTER.cbl for E1, external.csv has neither, find path has a chain for both; run refuses the source	selfcheck/T1191-logs/design-trials-3.log
+claim	P22: ids of the graph: program:OUTER/INNER with AS "XX", program:CLS/FACTORY/M1() and program:CLS/OBJECT/M1()	selfcheck/T1191-logs/design-trials-3.log
+valid	P20: an ENTRY of OUTER itself stays separate, for MAIN and for INNER: IDX-051	selfcheck/T1191-logs/rule-against-rows.log
+question	P20 P22: members which the two lists write differently: ENTRY in a method IDX-052, methods of FACTORY and OBJECT IDX-056, class and prototype IDX-057, function a known limit, alias of REPOSITORY in neither list	selfcheck/T1191-logs/design-trials-3.log
+control	P20: is_nested left false turns IDX-045 red; around left empty turns IDX-046, 047 red; the ENTRY of OUTER made nested would turn IDX-051 red (no test yet)	the rows named, by reading
+control	P21: trim left out of entry_name turns IDX-053 red	the row named, by reading
+told	P22: "as in the ids of the graph" is gone from design/index.md and from the source of IDX-017; guide: AS and all programs around are told; still to tell: the ENTRY in the table of changes, class, function and prototype in the limits, en, zh, ja (coder)	docs/using/contained-calls.md

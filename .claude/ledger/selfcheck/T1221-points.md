@@ -22,3 +22,13 @@ Added by the design review, round 3:
 P15 A recorded line `} else if (...)`: what is above it is another branch.
 P16 Edges by kind of statement: which statements leave by none of their phrases (READ with an error); AFTER in a loop; a section of which only a later paragraph is performed.
 P17 Report and record are appended to: lines of an older text of the program, and a class which only one of the runs measured.
+
+Added by the code review, round 1 (they could have been named before):
+P18 Who is at the bottom of the stack when the runtime is loaded: `main`, `<clinit>` of the class with `main` (static blocks: pointers of 4 bytes, the class library calling back), the driver of `test --java`.
+P19 Errors which the JVM makes itself: OutOfMemoryError has at most 32 frames or none, whatever MaxJavaStackTraceDepth says.
+P20 A sweep which counts "not known" as no error hides a record which is wrongly not whole: there each reason `Run ...` is a fault.
+P21 "Has no record": who sees it (classes of an older cobaltite, one run of several without the property) and what to do.
+
+Added by the code review, round 2:
+P22 `<clinit>` at the bottom of the stack does not name the class which was started: a class of the user which extends the translated one has the same.
+P23 A test of an exception which the statement takes: is there anything else in the statement which tells it as executed (a DISPLAY in ON SIZE ERROR)? Then it cannot turn red.

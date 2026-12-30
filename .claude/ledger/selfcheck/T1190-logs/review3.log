@@ -1,0 +1,22 @@
+## n1unsafe oracle:11.2 MF run 3 n1unsafe.cbl:14:16: A-SQL-LEN is used, but what is in it is not known, as it comes from a NULL, which Pro*COBOL leaves as it is with UNSAFE_NULL=YES (Pro*COBOL Programmer's Guide 10.2, 5-4)
+## n0unsafe oracle:11.2 MF run 3 n0unsafe.cbl:12:12: A is used, but what is in it is not known, as it comes from a NULL, which Pro*COBOL leaves as it is with UNSAFE_NULL=YES (Pro*COBOL Programmer's Guide 10.2, 5-4)
+## n1plain oracle:11.2 MF run 0 [ZZZZZ] -000001405 +8224
+## n0plain oracle:11.2 MF run 0 [ZZZZZ] -000001405
+## l1unsafe oracle:11.2 MF run 3 [   AB] +000000000 +0002
+## l0unsafe oracle:11.2 MF run 3 [AB   ] +000000000
+## n1unsafe oracle:11.2 IBM run 3 n1unsafe.cbl:14:16: A-SQL-LEN is used, but what is in it is not known, as it comes from a NULL, which Pro*COBOL leaves as it is with UNSAFE_NULL=YES (Pro*COBOL Programmer's Guide 10.2, 5-4)
+## n0unsafe oracle:11.2 IBM run 3 n0unsafe.cbl:12:12: A is used, but what is in it is not known, as it comes from a NULL, which Pro*COBOL leaves as it is with UNSAFE_NULL=YES (Pro*COBOL Programmer's Guide 10.2, 5-4)
+## n1plain oracle:11.2 IBM run 0 [ZZZZZ] 00000140N 0000
+## n0plain oracle:11.2 IBM run 0 [ZZZZZ] 00000140N
+## l1unsafe oracle:11.2 IBM run 3 [   AB] 000000000 0002 / l1unsafe.cbl:17:16: A-SQL-LEN is used, but what is in it is not known, as it comes from a NULL, which Pro*COBOL leaves as it is with UNSAFE_NULL=YES (Pro*COBOL Programmer's Guide 10.2, 5-4)
+## l0unsafe oracle:11.2 IBM run 3 [AB   ] 000000000 / l0unsafe.cbl:15:12: A is used, but what is in it is not known, as it comes from a NULL, which Pro*COBOL leaves as it is with UNSAFE_NULL=YES (Pro*COBOL Programmer's Guide 10.2, 5-4)
+## n1unsafe oracle:11.2 GC run 3 n1unsafe.cbl:14:16: A-SQL-LEN is used, but what is in it is not known, as it comes from a NULL, which Pro*COBOL leaves as it is with UNSAFE_NULL=YES (Pro*COBOL Programmer's Guide 10.2, 5-4)
+## n0unsafe oracle:11.2 GC run 3 n0unsafe.cbl:12:12: A is used, but what is in it is not known, as it comes from a NULL, which Pro*COBOL leaves as it is with UNSAFE_NULL=YES (Pro*COBOL Programmer's Guide 10.2, 5-4)
+## n1plain oracle:11.2 GC run 0 [ZZZZZ] -000001405 +0000
+## n0plain oracle:11.2 GC run 0 [ZZZZZ] -000001405
+## l1unsafe oracle:11.2 GC run 3 [   AB] +000000000 +0002 / l1unsafe.cbl:17:16: A-SQL-LEN is used, but what is in it is not known, as it comes from a NULL, which Pro*COBOL leaves as it is with UNSAFE_NULL=YES (Pro*COBOL Programmer's Guide 10.2, 5-4)
+## l0unsafe oracle:11.2 GC run 3 [AB   ] +000000000 / l0unsafe.cbl:15:12: A is used, but what is in it is not known, as it comes from a NULL, which Pro*COBOL leaves as it is with UNSAFE_NULL=YES (Pro*COBOL Programmer's Guide 10.2, 5-4)
+## tab0 oracle:11.2 MF run 0 [ZZZZZ][ZZZZZ] +000001403
+## tab0b oracle:11.2 MF run 3 tab0b.cbl:12:12: the answer in line 2 of the description of the input needs `sqlcode`, as there are less rows than in the tables
+## tab1403 oracle:11.2 MF run 0 [   AB][ZZZZZ] +000001403
+## tab1403b oracle:11.2 MF run 3 tab1403b.cbl:12:12: the answer in line 2 of the description of the input needs `sqlcode`, as there are less rows than in the tables

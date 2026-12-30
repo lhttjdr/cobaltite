@@ -1,0 +1,33 @@
+pool-run: took i-0cf817116765b1558 (1 other runs there)
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 1.06s
+  Executable tests/from_moves.rs (/home/ubuntu/t/debug/build/cobaltite-cli/7af8db25360bc997/out/from_moves-7af8db25360bc997)
+    Finished `test` profile [optimized] target(s) in 0.10s
+     Running tests/from_moves.rs (/home/ubuntu/t/debug/build/cobaltite-cli/7af8db25360bc997/out/from_moves-7af8db25360bc997)
+
+running 4 tests
+    Finished `dev` profile [optimized] target(s) in 0.09s
+test dbcs_literals_after_from_hrlhlhpdfc0e ... ok
+test check_tells_from_as_move_hrlhlhpdfc0e ... ok
+test trunc_acu_cuts_each_number_guid_04c1cff2 ... ok
+ibm: 882 pairs, 626 run, 587 in Java
+ibm-dbcs: 25 pairs, 9 run, 9 in Java
+iso: 608 pairs, 472 run, 472 in Java
+test from_is_the_written_move has been running for over 60 seconds
+gc: 720 pairs, 573 run, 573 in Java
+mf: 940 pairs, 709 run, 702 in Java
+hostfd: 336 pairs, 273 run, 273 in Java
+signdiscard: 176 pairs, 141 run, 136 in Java
+host-nummove: 208 pairs, 163 run, 163 in Java
+de-edit: 176 pairs, 124 run, 119 in Java
+trunc-acu: 558 pairs, 438 run, 438 in Java
+rm: 176 pairs, 125 run, 112 in Java
+odoslide: 16 pairs, 16 run, 16 in Java
+dbcs: 25 pairs, 21 run, 9 in Java
+nodbspace: 25 pairs, 23 run, 9 in Java
+test from_is_the_written_move ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 153.02s
+
+pool-run: sccache: Compile requests 1 Cache hits 0 Cache misses 0 Non-cacheable calls 1 
+exit 0

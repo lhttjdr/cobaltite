@@ -27,3 +27,15 @@ P22 The bytes behind a short plain record are those of the record area, not spac
 P23 The length of a short record with the phrase is as the PM decided in D7, also where every WRITE has the phrase.
 P24 Variable format keeps today's bytes in every order, also where the phrase is never reached, and reading it back gives 39 as today: it is told in the guide or the evidence that no page tells it.
 P25 The LF at CLOSE after a last plain record is as today, with a row which says that no page tells it.
+P26 (design review 1) EXTERNAL, one program of variable, the other of fixed format, the phrase in either, first or second: UFI052 as today, not written without a word (`review/g4.py`).
+P27 (design review 1) Every maker of variable format: RECMODE"OSVS", "ENTCOBOL", "RMCOBOL" and the others, DIALECT"ENTCOBOL" with several lengths, OCCURS DEPENDING ON without RECORDING MODE (file.1 of COBOL 3.2: variable with NOODOSLIDE).
+P28 (design review 1) Every kind of ASSIGN: item, DYNAMIC, EXTERNAL word, DISK, PRINTER and PRINTER-1 without a name, PRINTER with an item, "LPT1", :CO:, /dev/stdout, a pipe to a command, FILE-ID.
+P29 (design review 1) Two SELECTs of one path, one with the phrase and one without, OUTPUT then EXTEND, both orders.
+P30 (design review 1) CHARSET"EBCDIC" and DIALECT"ENTCOBOL" with a phrase which is never reached: ASCII or EBCDIC; Java refuses.
+Programs of the review: `~/.cobaltite/scratch-moved/T1217/review`.
+P31 (design review 2) /dev/stdout redirected to a file is a regular file by its metadata: the bytes must not depend on the redirection.
+P32 (design review 2) RECMODE"OSVS" with records of one length and ASCII: the only program which shows the RECMODE condition.
+P33 (design review 2) "LPT1" with dd_LPT1: which name is compared, that of ASSIGN or that of the file opened?
+P34 (design review 3, binding for the code) 16 rows of design/cases/files.tsv lost the spaces at the end of the last record (FILES-1170, 1172, 1174, 1182, 1184, 1198, 1199, 1201, 1203, 1206, 1213 to 1217, 1223): "CC" for "CC  ", FILES-1203 "CC      ". T1217-programs.txt is right: the programs are taken from there, the rows are put right before the code.
+P35 (code review 1) Every sentence on EXTERNAL holds for the new state: the lead sentence and the table of `docs/using/compiled.md`, UFI052 in `docs/unspecified-behaviour.md`, the row EXTERNAL of the compatibility README, the words of the point; what Java refuses though run writes it (the program without the phrase reads the file too, or has it GLOBAL) is told and has a row.
+P36 (code review 1) UFI052 on a device with fixed format in all programs, at `unguaranteed` too, in run, compiled and Java.

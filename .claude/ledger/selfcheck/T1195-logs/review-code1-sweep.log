@@ -1,0 +1,53 @@
+51 names 2275 runs
+NOACU guide line 0 MF ok
+ACUUNDERSCORE guide line 0 MF ok
+NOACUUNDERSCORE guide line 0 MF ok
+NOCALLMCS guide line 2 ['MF:VC-4.0', 'MF:VC-3.0', 'MF:VC-2.3-U2', 'MF:VC-2.2-U2', 'MF:VC-2.1']
+NOCHECKREFMOD guide line 0 MF ok
+COLLECTION guide line 0 MF ok
+NOCOLLECTION guide line 0 MF ok
+COLLECTION"1" guide line 0 MF ok
+COLLECTION"2" guide line 0 MF ok
+COLLECTION"REFERENCE" guide line 0 MF ok
+COLLECTION"x" guide line 0 MF ok
+NOCOMMAND-LINE-LINKAGE guide line 0 MF ok
+COMP5-BYTE-ORDER"NATIVE" guide line 4 ['MF:VC-2.2-U2', 'MF:VC-2.1']
+COMS85 guide line 2 ['MF:VC-4.0', 'MF:VC-3.0', 'MF:VC-2.3-U2', 'MF:VC-2.2-U2', 'MF:VC-2.1']
+NOCOMS85 guide line 0 MF ok
+NODISPLAYAT guide line 0 MF ok
+DPC-IN-DATA"XML" guide line 0 MF ok
+EBC-COL-SEQ"1" guide line 0 MF ok
+FASTINIT guide line 0 MF ok
+NOFASTINIT guide line 3 ['MF:VC-2.3-U2', 'MF:VC-2.2-U2', 'MF:VC-2.1']
+GNTLITLINKSTD guide line 0 MF ok
+NOGNTLITLINKSTD guide line 0 MF ok
+NOHOSTRW guide line 0 MF ok
+NOHOSTSIGNS guide line 3 ['MF:VC-2.3-U2', 'MF:VC-2.2-U2', 'MF:VC-2.1']
+NOILCLR guide line 0 MF ok
+NOILCUTPREFIX guide line 0 MF ok
+NOILOPTIMIZEDATA guide line 0 MF ok
+NOILSMARTLINKAGE guide line 0 MF ok
+NOILSMARTRESTRICT guide line 0 MF ok
+NOILSMARTSERIAL guide line 0 MF ok
+NOILSTRINGLOAD guide line 1 ['MF']
+NOINIT-BY-TYPE guide line 0 MF ok
+INITPTR guide line 0 MF ok
+JAVA-CALLABLE guide line 0 MF ok
+NOJAVA-CALLABLE guide line 0 MF ok
+NOJVMCLASSPATH guide line 1 ['MF', 'MF:VC-5.0', 'MF:VC-4.0', 'MF:VC-3.0', 'MF:VC-2.3-U2', 'MF:VC-2.2-U2', 'MF:VC-2.1']
+NOJVMDECIMAL guide line 0 MF ok
+NOJVMTARGET guide line 1 ['MF', 'MF:VC-5.0']
+NOMAINFRAME-FLOATING-POINT guide line 0 MF ok
+NOMANAGED-FNC-PARAM-BY guide line 0 MF ok
+METHODDEFAULT"REFERENCE" guide line 0 MF ok
+NONUMPROC guide line 0 MF ok
+NORMFILEERRORS guide line 0 MF ok
+RTNCODE-TYPE"COMP" guide line 0 MF ok
+NOSIGNDISCARD guide line 0 MF ok
+SORTTYPE"DFSORT" guide line 0 MF ok
+NOSYNC guide line 1 ['MF', 'MF:VC-5.0', 'MF:VC-4.0', 'MF:VC-3.0', 'MF:VC-2.3-U2', 'MF:VC-2.2-U2', 'MF:VC-2.1']
+NOTRUNCALLNAME guide line 3 ['MF:VC-2.3-U2', 'MF:VC-2.2-U2', 'MF:VC-2.1']
+XMLPARSE"XMLSS" guide line 0 MF ok
+in guide, not late: ['COPYSEARCH"MF"', 'COPYSEARCH"RM"', 'COPYSEARCH"RM-EXPANDED"']
+
+[exited with code 0]

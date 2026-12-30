@@ -1,0 +1,4 @@
+vf ['\\nAA  BB  \\n\\nCC  \\n', '\\nAA  BB  \\n\\nCC  \\n', '\\nAA  BB  \\n\\nCC  \\n']
+acu ['refused: ames m.cbl:22:1: this needs a screen: a terminal, or `keys` in a description of the input ', '\\nAA  BB  \\n\\nCC  \\n', 'refused']
+ms ['\\nAA  BB  \\n\\nCC  \\n', '\\nAA  BB  \\n\\nCC  \\n', '\\nAA  BB  \\n\\nCC  \\n']
+lock ['\\nAA  BB  \\n\\nCC  \\n', '\\nAA  BB  \\n\\nCC  \\n', '\\nAA  BB  \\n\\nCC  \\n']

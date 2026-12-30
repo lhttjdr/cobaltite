@@ -6,7 +6,7 @@ priority: medium
 owner: runtime-engineer
 size: S
 estimate_h: 5
-actual_min: 119
+actual_min: 206
 progress: 90
 branch: t0702-locks
 worktree: ../koopa-rs-t0702-locks
@@ -21,11 +21,17 @@ T0676 locks the file only for Micro Focus. For IBM, GnuCOBOL, Fujitsu, Hitachi, 
 From the final review of T0676: in a folder without write permission CLOSE now writes in place (before: status 30), so two runs of the other dialects can undo each other's changes there too.
 
 ## Time
+- 2026-12-30 17:16 → 2026-12-30 17:46 runtime-engineer (CBL_OPEN_FILE, after review 3) 30 min, about 22 of them waiting for local-run.sh
+- 2026-12-30 17:06 → 2026-12-30 17:14 runtime-engineer (review 2 of the code) 8 min
+- 2026-12-30 16:14 → 2026-12-30 17:03 runtime-engineer (review 1 of the code) 49 min, about 35 of them waiting for local-run.sh
 - 2026-12-30 14:12 → 2026-12-30 16:09 runtime-engineer (code), without the stop from 15:20 to 15:59: 78 min
 - 2026-12-30 14:02 → 2026-12-30 14:11 internal-designer (design, return 1) 9 min
 - 2026-12-30 13:24 → 2026-12-30 13:56 internal-designer (design) 32 min
 
 ## Log
+- 2026-12-30 17:46 runtime-engineer: after review 3 (pass by reading): CBL_OPEN_FILE gives the lock back after a failed open and at the close of the handle which writes (FBR-206), guide rows, Known limits. This code was written after the version which the review read; that one is review3-passed.patch in the scratch folder.
+- 2026-12-30 17:14 runtime-engineer: review 2 of the code answered, points 1 to 3, P18, P19; rows FBR-203 to 205. In Rust a run has one lock on each mark now, as in Java. review1.patch renewed (the one before: review1-round1.patch).
+- 2026-12-30 16:26 runtime-engineer: review 1 of the code answered, written and not committed (no machine): scratch T0702/code/review1.patch on de0472b73, the same in the worktree. The missing dimensions were the state of the lock after a failed OPEN or a CLOSE, the version of MF, and the name of the file. Rows FBR-195 to 202, 159 and 046; selfcheck/T1209-matrix.tsv. Java tried here (java-review1.log); Rust and the tests compile without a warning, docs tests green, none of the new tests run.
 - 2026-12-30 16:07 runtime-engineer: no machine until tomorrow. Precheck of 89c06be75 (selfcheck/T0702-logs/precheck-89c06be75.log): two_runs 148/148, results, check, clippy, text ok; red: design_cases (measured: without a file first; edition of HRCLRHCALL1M) and `the_runtime_uses_these_of_java_lang` (a class name of Java more in my wait for Windows). Both corrected, not run in the pool yet. Commit 1 alone: green (commit-1-dc0e798ab.log).
 - 2026-12-30 16:07 runtime-engineer: the endless program (GC-Relative): no lock and no second run. My case program read ACCEPT behind the end of its input, where GnuCOBOL leaves the item as it was, so it did the last step for ever after its test had failed. Corrected twice: it ends with its input, and `Session` ends its run when it is dropped. 0 left over after the next run on that machine.
 - 2026-12-30 16:07 runtime-engineer: local-run.sh docs was green for nothing here until 15:20: its test binary was that of koopa-rs-t1145-any-length, whose tables it read (strings of the binary). The copied build folder keeps builds of other worktrees. `touch crates/cobaltite-rules/tests/*.rs` forces a new one.
@@ -77,19 +83,27 @@ Two commits: 1. T0702 (FBR-140 to 148, 159 to 180), 2. T1209 (FBR-151 to 158, 18
 | IBM and ISO:1985: OPEN OUTPUT of an indexed file which another SELECT has open to write | its CLOSE put the old records back | it is emptied for both | CLOSE first |
 | A program of MF opens a relative or indexed file which a GC, IBM or ISO:1985 program of its run has open, `run` and compiled | 00 | 9/065, as in Java | CLOSE before the CALL |
 | The same, sequential access, record deleted by the other SELECT | 00, lost | UFI028 stops the run | `--unspecified UFI028=unguaranteed` (23) |
+| A program of MF level 10 or older, COBOL 3.2, Object COBOL 4.1 opens such a file of its caller, not both INPUT; run and compiled | 00 | the point UFI024 stops the run | CLOSE before the CALL, or `--unspecified UFI024=unguaranteed` |
+| A program which converts a file: F INPUT, OPEN OUTPUT G with other keys or length | 00 | 00 | nothing |
+| One run, two SELECTs by two hard links of one file; relative GC, IBM, ISO:1985, indexed IBM, ISO:1985 | the last CLOSE won | both changes kept | nothing |
+| MF: a second CBL_OPEN_FILE of one run to write a file which it and another run read | run, compiled: the run stopped; Java: 14657 | 14657 where the other run denies writing, else the run stops | close the file in the other run first |
+| MF: CBL_OPEN_FILE to read, after a writing handle of another run failed or was closed | denied, or the run stopped | opened | nothing |
 | A program of MF copies or deletes a file which a GC or IBM program of its run has open | done | UCA060, UCA056, UFI069 | CLOSE first |
 
 ## Tomorrow, one command
 
-Merges main without a commit, tests all of it on the merged tree, about 15 minutes with a machine that has a seed:
+Merges main without a commit, puts review1.patch on it (tried here in another worktree), tests all of it:
 
 ```
 C=~/.cobaltite/scratch-moved/T0702/code; $C/merge.sh && $C/run.sh tomorrow.log "$(cat $C/tomorrow.sh)"; cat $C/tomorrow.log
 ```
 
-Green: commit the merge, copy tomorrow.log to selfcheck/T0702-logs/tests.log, `tools/dev/precheck.sh` once on that commit (its log to precheck.log), `gate.py submit T0702 code`, the same for T1209. Then the run of GitHub for Windows: `an_open_beside_another_run_ends_soon_on_windows` and `a_killed_run_keeps_nobody_out`; FBR-164 is `no-test` until then.
+Expected: two_runs 161 passed. New: T0702 `an_open_which_fails_keeps_no_reader_out_ufi024`, `an_older_version_keeps_the_file_alone_ufi024_fhmusr_6_2_2`, `an_older_version_of_micro_focus_beside_a_file_of_its_run_ufi024`, `sort_with_a_file_of_another_run_and_a_use_procedure`, `a_shared_file_which_micro_focus_changed_and_left_open_hrlhlhpdfa07`; T1209 `a_file_which_is_converted`, `an_open_with_other_keys_keeps_no_reader_out_ix_11`, `two_hard_links_in_one_run_sc23_6855_02_ix_33`, `a_reader_in_sequence_finds_the_changes_ix_33`, `every_pair_of_opens_in_one_run_ix_11_xvii_75`; from review 2 `a_hard_link_to_write_beside_another_reader`, `a_second_handle_of_a_byte_stream_file_beside_another_run_hrclrhcall3g`, `a_handle_which_failed_or_is_closed_keeps_no_reader_out_hrclrhcall3g`, in cobaltite-runtime `a_lost_lock_is_not_had_again`, `asked_whether_another_one_has_it_too`, `a_lost_lock_keeps_the_run_out`, in cobaltite-java `a_lock_which_was_lost_and_one_which_another_run_has_too`.
+
+Green: commit the merge and then the correction, tomorrow.log to selfcheck/T0702-logs/tests.log, precheck once (precheck.log), `gate.py submit T0702 code`, `gate.py submit T1209 code`. Then the run of GitHub for Windows: `an_open_beside_another_run_ends_soon_on_windows`, `a_killed_run_keeps_nobody_out`, and the lock given back (FBR-159); FBR-164 is `no-test` until then.
 
 ## Result
+- 2026-12-30 17:03 review 1 of the code answered, not committed: review1.patch (T0702 and T1209 together); waits for "Tomorrow, one command".
 - 2026-12-30 16:09 code: 9aa24482b (T0702), de0472b73 (T1209) in t0702-locks; not handed over: the correction of two red tests was not run in the pool, main is not merged. Blocked by: no machine. Next: "Tomorrow, one command".
 - 2026-12-30 14:11 design after review 1: ea11c1444; reply to each point: OUTPUT 1 → FBR-154, 155, 181, 182; 39 → "With what it is compared", FBR-156, 183 to 188; 9/065 → FBR-161; Windows → FBR-164; tests → table "Which row is tested where".
 - 2026-12-30 13:56 design handed over: b049c0aee in t0702-locks; FBR-140 to 180; selfcheck/T0702-design.tsv whole. For the PM: one store and never 93 inside a run (IBM); 39 for a second SELECT with other keys; the retry of 0.2 s on Windows.

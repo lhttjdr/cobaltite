@@ -1,0 +1,25 @@
+# T1270, branch t1256-usage, design/
+reader	P5: who stores a sum: store_result (run, compiled through cbl_store), inline.rs of LLVM, numbers.rs of Java; who knows the operand: adds_to_half, for packed receivers today: the five steps of the design	crates/cobaltite-runtime/src/statements.rs:59 crates/cobaltite-ir/src/statements.rs:2456 crates/cobaltite-java/src/numbers.rs:1133
+reader	P5: Java takes ADDS_SMALL off where it is not packed: that line changes	crates/cobaltite-java/src/statements.rs:1422
+valid	P2, P3: 13 items x 31 statements, -std default, mf, ibm, beside ours: NUM-740 to 744, 748, 749	selfcheck/T1270-logs/n.log
+valid	P1: 33 kinds of operand and 11 literals for receivers of 2, 4 and 8 bytes: both sides of each edge: NUM-745, 746, 747	selfcheck/T1270-logs/ops.log selfcheck/T1270-logs/lit.log
+valid	P4: 4000000000 in 4 bytes, for binary, zoned, packed, signed, INDEX: NUM-750, 751	selfcheck/T1270-logs/big.log selfcheck/T1270-logs/sgn.log
+valid	P8: table, odd offset, LINKAGE, EXTERNAL, SYNC, level 66, JSON, group, SEARCH ALL, SORT, EVALUATE; options of cobc and other -std: NUM-752 to 754	selfcheck/T1270-logs/tgt.log selfcheck/T1270-logs/last.log
+refusal	the remedies of the guide (COMPUTE, an operand of 10 digits) give the old result with cobc and here (rem.cbl)	~/.cobaltite/scratch-moved/T1270/fam/rem.cbl
+cause	each rule was written for a family (binary items, operands, phrases, -std) and tried on COMP-5 with three -std. Now every rule has the list of its members, and all pairs were run: 82 receivers x 160 statements x 10 -std, judged by a model, and 3100 random programs	selfcheck/T1270-logs/family.log selfcheck/T1270-logs/random.log
+claim	P9 (both), P14: NOT ON SIZE ERROR alone is cut out (T1283): every statement with it stays as today, right for COMP, "not yet" for COMP-5: NUM-759. Rules 1, 1a and 2 and their rows stand without it	selfcheck/T1270-logs/family.log selfcheck/T1270-logs/not-alone.log
+when	P15: bs2000 gets GC+BS2000 first in the same commit: GC+MVS with run.binary "picture" and performs-left as default. Tried as a rule file over 40 programs: 29 as cobc (GC+MVS 25), 7 refused by both, zero sign other in both, and 3 endless loops which rule 1a ends: NUM-765 to 768	selfcheck/T1270-logs/bs2000.log
+claim	C1: a loop upward to the largest number of the picture ends with cobc in each -std and never here where COMP is cut: NUM-765 and a line of the guide	selfcheck/T1270-logs/upward.log
+when	C2: cobol2002 and cobol2014 are in the table: GC, COMP cut (1), no COMP-5	selfcheck/T1270-logs/upward.log
+claim	P10: a packed item of 10 or more digits keeps the sum by arithmetic, 4 for 5 less 1: decision of the PM, NUM-758; rule 2 for COMP-1, COMP-2, decimals, COMP-6: NUM-751	selfcheck/T1270-logs/family.log
+claim	P11: BYTE-LENGTH is folded or a NumberFunction of its own, as LENGTH: step 1: NUM-762; the model run again with 3100 random programs: unlike is only SUBTRACT -2147483648, a known limit	crates/cobaltite-ir/src/functions.rs:398 selfcheck/T1270-logs/random.log
+when	P12: cut is asked of each dialect for COMP and for COMP-5: the table; GC+GCOS and GC+COBOL85 have no rules to run; bs2000 a known limit: NUM-744	NUM-744, NUM-761, NUM-763
+claim	P13: the literal 0 behind an item: one operand, not with acu and realia; 0 before it and ZERO: two: NUM-762, 763	selfcheck/T1270-logs/family.log
+claim	P7: a loop UNTIL N > 4 never ends today (two runs stopped after 60 seconds) and ends with cobc: NUM-742	selfcheck/T1270-logs/last.log
+claim	P6: with the unused half byte not zero add_with_half answers as today; with zero it hands back, and the operand of 32 bits counts then, which cobc shows for 9(9) COMP-3: NUM-751, 756	selfcheck/T1270-logs/sgn.log
+claim	level 66: cobc 12592, ours 1: a defect row, NUM-754	selfcheck/T1270-logs/tgt.log
+when	P5: only where unused_half is LeftOut (GnuCOBOL); Micro Focus has Repr::Wrapped and does not come here: NUM-755	NUM-755
+when	COMP by run.binary: "picture" in GC, "bytes" in GC+MF and GC+IBM: NUM-744	NUM-744
+told	other-results.md (en, zh, ja); gnucobol-layout.md names bs2000 with GC+MVS in the table and in the sentence on the sets which run; search "negative number loses", "below zero" in docs/using, docs/execution, design/cases: no row tells the old value for COMP-5 of GnuCOBOL	search "unsigned", "below zero", "without a sign"
+control	each condition dropped alone: no phrase NUM-759; VARYING NUM-761, 765; binary = picture NUM-766; performs-left NUM-767; literals apart NUM-763; BYTE-LENGTH and 0 NUM-762; digits 9 NUM-745; 4 bytes NUM-745; literal range NUM-746; one operand NUM-747; phrase, ROUNDED NUM-748; cut NUM-744; 32 bits NUM-750; packed ADD of 10 digits NUM-751	the rows named
+question	a result that changes: which loops and comparisons rest on it: NUM-742, 753	NUM-742, NUM-753

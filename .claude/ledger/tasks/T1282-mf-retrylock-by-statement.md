@@ -1,0 +1,17 @@
+---
+id: T1282
+title: "RETRYLOCK by statement (cut out of T1195)"
+short: "Micro Focus：RETRYLOCK 按语句生效"
+state: open
+priority: high
+size: S
+estimate_h: 2
+depends: [T1195]
+claims: []
+progress: 0
+updated: 2026-12-30 20:27
+---
+
+## Brief
+
+The design of T1195 put lets_retry into RecordLocks of every file; that record is compared between programs with one EXTERNAL file, so programs which run today would stop (selfcheck/T1195-logs/code-external-locks.log). Direction decided by the PM: (A) only the READ carries the flag, RecordLocks loses the field, as the page speaks of READ. Matrix needs: two programs with one EXTERNAL file, with and without RETRYLOCK, FILE STATUS and USE; a second open of the path. Until then RETRYLOCK is refused late as today. Batch 305.

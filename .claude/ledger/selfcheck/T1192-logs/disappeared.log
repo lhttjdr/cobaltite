@@ -1,34 +1,27 @@
-52661 texts
+87856 texts
 
-== against e01cda0fa : texts where only more is hidden: 13730 ; not aligned: 0
+== against e01cda0fa : texts where only more is hidden: 40496 ; not aligned: 0
 1036	no value: the prefix of a literal, a word, a comment or a sign between two literals (c)
 	old CALL sp_addlogin('L', /* a /* b */ *** */ '***')
-	new CALL sp_addlogin('L', /* a /* b */ c */ '***')
+	new CALL sp_addlogin('***', /* a /* b */ c */ '***')
 	old EXEC sp_addapprole 'R', /* a /* b */ *** */ '***'
-	new EXEC sp_addapprole 'R', /* a /* b */ c */ '***'
+	new EXEC sp_addapprole '***', /* a /* b */ c */ '***'
 	old SET ENCRYPTION PASSWORD = /* a /* b */ *** */ 'Secret9'
 	new SET ENCRYPTION PASSWORD = /* a /* b */ c */ '***'
-807	no value: the prefix of a literal, a word, a comment or a sign between two literals (U&)
+814	no value: the prefix of a literal, a word, a comment or a sign between two literals (U&)
+	old CONNECT TO D USER U USING ***'
+	new CONNECT TO D USER U USING U&'
 	old SET ENCRYPTION PASSWORD = ***'
 	new SET ENCRYPTION PASSWORD = U&'
-	old SET ENCRYPTION PASSWORD = ***'p
-	new SET ENCRYPTION PASSWORD = U&'***
-	old SET ENCRYPTION PASSWORD = ***'p\
-	new SET ENCRYPTION PASSWORD = U&'***
-777	no value: the prefix of a literal, a word, a comment or a sign between two literals (u&)
+	old CONNECT TO D USER U USING ***'***
+	new CONNECT TO D USER U USING U&'***
+778	no value: the prefix of a literal, a word, a comment or a sign between two literals (u&)
 	old SET ENCRYPTION PASSWORD = ***'Secret9'
 	new SET ENCRYPTION PASSWORD = u&'***'
+	old connect to d user u using ***'***'
+	new connect to d user u using u&'***'
 	old CREATE LOGIN L WITH PASSWORD = ***'Secret9'
 	new CREATE LOGIN L WITH PASSWORD = u&'***'
-	old EXEC ('SET ENCRYPTION PASSWORD = ***''Secret9''')
-	new EXEC ('SET ENCRYPTION PASSWORD = u&''***''')
-455	no value: the prefix of a literal, a word, a comment or a sign between two literals ('')
-	old CALL sp_addlogin('L', QUOTENAME('***', '***'))
-	new CALL sp_addlogin('L', QUOTENAME('***', ''''))
-	old EXEC sp_addapprole 'R', QUOTENAME('***', '***')
-	new EXEC sp_addapprole 'R', QUOTENAME('***', '''')
-	old EXEC sp_addlogin 'L', QUOTENAME('***', '***'), 'D'
-	new EXEC sp_addlogin 'L', QUOTENAME('***', ''''), 'D'
 378	no value: the prefix of a literal, a word, a comment or a sign between two literals ('' + '')
 	old EXEC ('SET ENCRYPTION PASSWORD = ''***''')
 	new EXEC ('SET ENCRYPTION PASSWORD = ''***'' + ''***''')
@@ -45,25 +38,32 @@
 	new PREPARE S1 FROM 'SET ENCRYPTION PASSWORD = ''***''||N''***'''
 260	no value: the prefix of a literal, a word, a comment or a sign between two literals (U)
 	old CALL sp_addlogin('L', ***&'***')
-	new CALL sp_addlogin('L', U&'***')
+	new CALL sp_addlogin('***', U&'***')
 	old EXEC sp_addapprole 'R', ***&'***'
-	new EXEC sp_addapprole 'R', U&'***'
+	new EXEC sp_addapprole '***', U&'***'
 	old EXEC sp_addlogin 'L', ***&'***', 'D'
-	new EXEC sp_addlogin 'L', U&'***', 'D'
+	new EXEC sp_addlogin '***', U&'***', '***'
 260	no value: the prefix of a literal, a word, a comment or a sign between two literals (u)
 	old CALL sp_addlogin('L', ***&'***')
-	new CALL sp_addlogin('L', u&'***')
+	new CALL sp_addlogin('***', u&'***')
 	old EXEC sp_addapprole 'R', ***&'***'
-	new EXEC sp_addapprole 'R', u&'***'
+	new EXEC sp_addapprole '***', u&'***'
 	old EXEC sp_addlogin 'L', ***&'***', 'D'
-	new EXEC sp_addlogin 'L', u&'***', 'D'
-210	no value: the prefix of a literal, a word, a comment or a sign between two literals ('''')
-	old EXEC ('CALL sp_addlogin(''L'', QUOTENAME(''***'', ''***''))')
-	new EXEC ('CALL sp_addlogin(''L'', QUOTENAME(''***'', ''''''''))')
-	old EXEC ('EXEC sp_addapprole ''R'', QUOTENAME(''***'', ''***'')')
-	new EXEC ('EXEC sp_addapprole ''R'', QUOTENAME(''***'', '''''''')')
-	old EXEC ('EXEC sp_approlepassword ''R'', QUOTENAME(''***'', ''***'')')
-	new EXEC ('EXEC sp_approlepassword ''R'', QUOTENAME(''***'', '''''''')')
+	new EXEC sp_addlogin '***', u&'***', '***'
+136	narrow form: the query of a cursor
+	old OPEN C FOR SELECT A FROM T WHERE PASSWORD = '***
+	new OPEN C FOR SELECT A FROM T WHERE PASSWORD = 'x
+	old OPEN C FOR SELECT A FROM T WHERE PASSWORD = '***'
+	new OPEN C FOR SELECT A FROM T WHERE PASSWORD = 'x'
+	old open c for select a from t where password = '***'
+	new open c for select a from t where password = 'x'
+126	no value: a name of a variable or a word of the next statement
+	old EXEC sp_addlogin L, *** *** ***
+	new EXEC sp_addlogin ***, *** CALL s
+	old EXEC sp_addlogin L, *** *** ***
+	new EXEC sp_addlogin ***, *** EXEC s
+	old EXEC sp_addlogin L, *** *** ***
+	new EXEC sp_addlogin ***, *** EXEC sp
 63	no value: the prefix of a literal, a word, a comment or a sign between two literals ('''' + '''')
 	old EXEC ('EXEC (''SET ENCRYPTION PASSWORD = ''''***'''''')')
 	new EXEC ('EXEC (''SET ENCRYPTION PASSWORD = ''''***'''' + ''''***'''''')')
@@ -78,94 +78,617 @@
 	new EXEC ('EXEC (''CREATE LOGIN L WITH PASSWORD = ''''***''''||N''''***'''''')')
 	old EXEC ('EXEC (''OPEN MASTER KEY DECRYPTION BY PASSWORD = ''''***'''''')')
 	new EXEC ('EXEC (''OPEN MASTER KEY DECRYPTION BY PASSWORD = ''''***''''||N''''***'''''')')
-61	narrow form: the query of a cursor
-	old OPEN C FOR SELECT A FROM T WHERE PASSWORD = '***
-	new OPEN C FOR SELECT A FROM T WHERE PASSWORD = 'x
-	old open c for select a from t where password = '***'
-	new open c for select a from t where password = 'x'
-	old OPEN C FOR SELECT A FROM T WHERE PASSWORD = '***'
-	new OPEN C FOR SELECT A FROM T WHERE PASSWORD = 'x'
+37	cut within the word of a function: no value
+	old EXEC sp_addlogin L, *** ***
+	new EXEC sp_addlogin ***, *** CALL
+	old EXEC sp_addlogin L, *** ***
+	new EXEC sp_addlogin ***, *** EXEC
+	old EXEC sp_addlogin L, *** *** 
+	new EXEC sp_addlogin ***, *** EXEC 
 36	no value: the prefix of a literal, a word, a comment or a sign between two literals (CASE)
+	old SET @PWD = ***
+	new SET @PWD = CASE
+	old SET @PWD = *** 
+	new SET @PWD = CASE 
 	old SET @PWD = *** W
 	new SET @PWD = CASE W
-	old SET @PWD = *** WH
-	new SET @PWD = CASE WH
-	old SET @PWD = *** WHE
-	new SET @PWD = CASE WHE
-35	no value: the prefix of a literal, a word, a comment or a sign between two literals ('''''''')
-	old EXEC ('EXEC (''CALL sp_addlogin(''''L'''', QUOTENAME(''''***'''', ''''***''''))'')')
-	new EXEC ('EXEC (''CALL sp_addlogin(''''L'''', QUOTENAME(''''***'''', ''''''''''''''''))'')')
-	old EXEC ('EXEC (''EXEC sp_addapprole ''''R'''', QUOTENAME(''''***'''', ''''***'''')'')')
-	new EXEC ('EXEC (''EXEC sp_addapprole ''''R'''', QUOTENAME(''''***'''', '''''''''''''''')'')')
-	old EXEC ('EXEC (''EXEC sp_changedistributor_password QUOTENAME(''''***'''', ''''***'''')'')')
-	new EXEC ('EXEC (''EXEC sp_changedistributor_password QUOTENAME(''''***'''', '''''''''''''''')'')')
-31	no value: the prefix of a literal, a word, a comment or a sign between two literals (VALUES)
+32	no value: the prefix of a literal, a word, a comment or a sign between two literals (VALUES)
+	old '[CREATE USER U IDENTIFIED BY *** 'p' PROFILE P]'; END;
+	new '[CREATE USER U IDENTIFIED BY VALUES 'p' PROFILE P]'; END;
 	old E q'[CREATE USER U IDENTIFIED BY *** 'p' PROFILE P]'; END;
 	new E q'[CREATE USER U IDENTIFIED BY VALUES '***' PROFILE P]'; END;
 	old BEGIN EXECUTE IMMEDIATE q'[CREATE USER U IDENTIFIED BY *** '
 	new BEGIN EXECUTE IMMEDIATE q'[CREATE USER U IDENTIFIED BY VALUES '
-	old BEGIN EXECUTE IMMEDIATE q'[CREATE USER U IDENTIFIED BY *** 'p
-	new BEGIN EXECUTE IMMEDIATE q'[CREATE USER U IDENTIFIED BY VALUES '***
-13	no value: the prefix of a literal, a word, a comment or a sign between two literals (BX)
-	old N PASSWORD = ***'0101'
-	new N PASSWORD = BX'***'
-	old TION PASSWORD = ***'0101'
-	new TION PASSWORD = BX'***'
-	old RYPTION PASSWORD = ***'0101'
-	new RYPTION PASSWORD = BX'***'
-9	no value: the prefix of a literal, a word, a comment or a sign between two literals (END)
+26	no value: the prefix of a literal, a word, a comment or a sign between two literals (END)
 	old  sp_addlogin 'L', '***' ***
-	new  sp_addlogin 'L', '***' END
+	new  sp_addlogin '***', '***' END
+	old  sp_addlogin L, *** ***
+	new  sp_addlogin ***, *** END
 	old N EXEC sp_addlogin 'L', '***' ***
-	new N EXEC sp_addlogin 'L', '***' END
-	old EGIN EXEC sp_addlogin 'L', '***' ***
-	new EGIN EXEC sp_addlogin 'L', '***' END
+	new N EXEC sp_addlogin '***', '***' END
+17	cut within a literal: the quotes of the text are not even
+	old e' IDENTIFIED BY '***'
+	new e' IDENTIFIED BY 'Secret9'
+	old ;Password={***;Secret9}'
+	new ;Password={Secret9;Secret9}'
+	old ' AS C1 USER 'Me' IDENTIFIED BY '***'
+	new '***'Me' IDENTIFIED BY 'Secret9'
+11	the text of a literal which is read itself now: only its password is hidden
+	old = ENCRYPT('a', '***')
+	new = ENCRYPT('***', 'X IDENTIFIED BY ***')
+	old SET :A = ENCRYPT('a', '***
+	new SET :A = ENCRYPT('***', 'X IDENTIFIED BY
+	old :A = ENCRYPT('a', '***')
+	new :A = ENCRYPT('***', 'X IDENTIFIED BY ***')
+9	no value: the prefix of a literal, a word, a comment or a sign between two literals (BX)
+	old SET ENCRYPTION PASSWORD = ***'
+	new SET ENCRYPTION PASSWORD = BX'
+	old ENCRYPTION PASSWORD = ***'0101'
+	new ENCRYPTION PASSWORD = BX'***'
+	old SET ENCRYPTION PASSWORD = ***'0
+	new SET ENCRYPTION PASSWORD = BX'***
+9	no value: a word
+	old  sp_addlogin L, *** *** ***
+	new  sp_addlogin ***, *** SELECT 1
+	old EXEC sp_addlogin L, *** ***
+	new EXEC sp_addlogin ***, *** SELECT
+	old EXEC sp_addlogin L, *** *** 
+	new EXEC sp_addlogin ***, *** SELECT 
+9	no value: a word behind a literal IDENTIFIED BY
+	old  'IDENTIFIED BY' *** PASSWORD = '***'
+	new  '***' AND PASSWORD = '***'
+	old B = 'IDENTIFIED BY' *** PASSWORD = '***'
+	new B = '***' AND PASSWORD = '***'
+	old RE B = 'IDENTIFIED BY' *** PASSWORD = '***'
+	new RE B = '***' AND PASSWORD = '***'
+6	no value: the prefix of a literal, a word, a comment or a sign between two literals (|)
+	old BEGIN DBMS_SQL.PARSE(C, 'BEGIN SP(''IDENTIFIED BY '' ***
+	new BEGIN DBMS_SQL.PARSE(C, 'BEGIN SP(''IDENTIFIED BY '' |
+	old BEGIN EXECUTE IMMEDIATE 'ALTER USER U IDENTIFIED BY "' ***
+	new BEGIN EXECUTE IMMEDIATE 'ALTER USER U IDENTIFIED BY "' |
+	old BEGIN OPEN C FOR 'SELECT A FROM T WHERE B = F(''IDENTIFIED BY '' ***
+	new BEGIN OPEN C FOR 'SELECT A FROM T WHERE B = F(''IDENTIFIED BY '' |
+5	no value: the prefix of a literal, a word, a comment or a sign between two literals (||)
+	old ' || CHR(32) || 'IDENTIFIED' || ' BY '***'Secret9'; END;
+	new ' || CHR(32) || 'IDENTIFIED' || ' BY ' || 'Secret9'; END;
+	old R ' || 'U' || CHR(32) || 'IDENTIFIED' || ' BY '***'Secret9'; END;
+	new R ' || 'U' || CHR(32) || 'IDENTIFIED' || ' BY ' || 'Secret9'; END;
+	old USER ' || 'U' || CHR(32) || 'IDENTIFIED' || ' BY '***'Secret9'; END;
+	new USER ' || 'U' || CHR(32) || 'IDENTIFIED' || ' BY ' || 'Secret9'; END;
+4	no value: the prefix of a literal, a word, a comment or a sign between two literals (,)
+	old U IDENTIFIED', 'BY'***'Secret9'
+	new U IDENTIFIED', 'BY', 'Secret9'
+	old ER U IDENTIFIED', 'BY'***'Secret9'
+	new ER U IDENTIFIED', 'BY', 'Secret9'
+	old  USER U IDENTIFIED', 'BY'***'Secret9'
+	new  USER U IDENTIFIED', 'BY', 'Secret9'
+3	no value: a number of the next statement
+	old  sp_addlogin L, *** *** ***
+	new  sp_addlogin ***, *** SELECT 1
+	old EXEC sp_addlogin L, *** *** ***
+	new EXEC sp_addlogin ***, *** SELECT 1
+	old EXEC SQL EXEC sp_addlogin L, *** *** *** END-EXEC
+	new EXEC SQL EXEC sp_addlogin ***, *** SELECT 1 END-EXEC
+3	no value: the prefix of a literal, a word, a comment or a sign between two literals (end)
+	old if 1 = 1 begin exec sp_addlogin 'l', '***' ***
+	new if 1 = 1 begin exec sp_addlogin '***', '***' end
+	old if 1 = 1 begin exec sp_addlogin l, *** ***
+	new if 1 = 1 begin exec sp_addlogin ***, *** end
+	old if 1=1 begin exec sp_addlogin 'l', '***' ***
+	new if 1=1 begin exec sp_addlogin '***', '***' end
+2	NOT EXPLAINED 1
+	old EXEC\n /* PASSWORD = 1 */ sp_addlogin\n /* PASSWORD = 1 */ L,\n /* PASSWORD = 1 */ ***\n /* PASSWORD = 1 */ ***\n /* PASSWORD = 1 */ ***
+	new EXEC\n /* PASSWORD = 1 */ sp_addlogin\n /* PASSWORD = 1 */ ***,\n /* PASSWORD = 1 */ ***\n /* PASSWORD = 1 */ SELECT\n /* PASSWORD = 1 */ 1
+	old exec sp_addlogin l, *** *** ***
+	new exec sp_addlogin ***, *** select 1
 1	no value: the prefix of a literal, a word, a comment or a sign between two literals (bx)
 	old set encryption password = ***'0101'
 	new set encryption password = bx'***'
-1	no value: the prefix of a literal, a word, a comment or a sign between two literals (1 */)
-	old SELECT\n /* PASSWORD = 1 */ A\n /* PASSWORD = 1 */ FROM\n /* PASSWORD = 1 */ OPENDATASOURCE('P',\n /* PASSWORD = 1 */ 'Password=***;b"\n /* PASSWORD =***;\n /* PASSWORD =***').D.S.T
-	new SELECT\n /* PASSWORD = 1 */ A\n /* PASSWORD = 1 */ FROM\n /* PASSWORD = 1 */ OPENDATASOURCE('P',\n /* PASSWORD = 1 */ 'Password=***\n /* PASSWORD = 1 */ ;\n /* PASSWORD =***').D.S.T
 1	no value: the prefix of a literal, a word, a comment or a sign between two literals (values)
 	old begin execute immediate q'[create user u identified by *** 'p' profile p]'; end;
 	new begin execute immediate q'[create user u identified by values '***' profile p]'; end;
-1	no value: the prefix of a literal, a word, a comment or a sign between two literals (E)
-	old IF 1 = 1 BEGIN EXEC sp_addlogin 'L', '***' ***
-	new IF 1 = 1 BEGIN EXEC sp_addlogin 'L', '***' E
-1	no value: the prefix of a literal, a word, a comment or a sign between two literals (EN)
-	old IF 1 = 1 BEGIN EXEC sp_addlogin 'L', '***' ***
-	new IF 1 = 1 BEGIN EXEC sp_addlogin 'L', '***' EN
-1	no value: the prefix of a literal, a word, a comment or a sign between two literals (end)
-	old if 1 = 1 begin exec sp_addlogin 'l', '***' ***
-	new if 1 = 1 begin exec sp_addlogin 'l', '***' end
 1	no value: the prefix of a literal, a word, a comment or a sign between two literals (case)
 	old set @pwd = *** when a = 1 then 'p' else 'q' end
-	new set @pwd = case when a = *** then '***' else '***' end
+	new set @pwd = case when a = 1 then '***' else '***' end
+1	no value: the prefix of a literal, a word, a comment or a sign between two literals (E)
+	old DECLARE C CURSOR FOR SELECT A FROM T WHERE PASSWORD = ***
+	new DECLARE C CURSOR FOR SELECT A FROM T WHERE PASSWORD = E
+1	no value: the prefix of a literal, a word, a comment or a sign between two literals (EN)
+	old DECLARE C CURSOR FOR SELECT A FROM T WHERE PASSWORD = ***
+	new DECLARE C CURSOR FOR SELECT A FROM T WHERE PASSWORD = EN
+1	no value: the prefix of a literal, a word, a comment or a sign between two literals (ENC)
+	old DECLARE C CURSOR FOR SELECT A FROM T WHERE PASSWORD = ***
+	new DECLARE C CURSOR FOR SELECT A FROM T WHERE PASSWORD = ENC
+1	in a comment in a comment
+	old CREATE\n /* PASSWORD = 1 */ LOGIN\n /* PASSWORD = 1 */ L\n /* PASSWORD = 1 */ WITH\n /* PASSWORD = 1 */ /*\n /* PASSWORD = 1 */ old:\n /* PASSWORD = 1 */ PASSWORD\n /* PASSWORD = 1 */ =\n /* PASSWORD = 1 */ '***'\n /* PASSWORD = 1 */ */\n /* PASSWORD = 1 */ PA
+	new CREATE\n /* PASSWORD = 1 */ LOGIN\n /* PASSWORD = 1 */ L\n /* PASSWORD = 1 */ WITH\n /* PASSWORD = 1 */ /*\n /* PASSWORD = 1 */ old:\n /* PASSWORD = 1 */ PASSWORD\n /* PASSWORD = 1 */ =\n /* PASSWORD = 1 */ 'Secret9'\n /* PASSWORD = 1 */ */\n /* PASSWORD = 1 *
+1	no value: the prefix of a literal, a word, a comment or a sign between two literals (N)
+	old  IDENTIFIED BY ***', ***'@p sysname', 'Secret9'
+	new  IDENTIFIED BY ***', N'@p sysname', 'Secret9'
+1	no value: the prefix of a literal, a word, a comment or a sign between two literals () ||)
+	old  IDENTIFIED BY "***"', ''***'"'; END;
+	new  IDENTIFIED BY "***"', '') || '"'; END;
+1	no value: the prefix of a literal, a word, a comment or a sign between two literals ('')
+	old  sp_addlogin ''L'', ''Secret9'***'x'
+	new  sp_addlogin ''***'', ''***'''***'x'
+1	cut before EXEC: the first word of the text is not whole
+	old XECUTE IMMEDIATE 'ALTER USER U IDENTIFIED BY ' || ***; END;
+	new XECUTE IMMEDIATE 'ALTER USER U IDENTIFIED BY ' || PW; END;
 
-== against b3038e6fc : texts where only more is hidden: 1815 ; not aligned: 0
+== against b3038e6fc : texts where only more is hidden: 33975 ; not aligned: 0
+126	no value: a name of a variable or a word of the next statement
+	old EXEC sp_addlogin L, *** *** ***
+	new EXEC sp_addlogin ***, *** CALL s
+	old EXEC sp_addlogin L, *** *** ***
+	new EXEC sp_addlogin ***, *** EXEC s
+	old EXEC sp_addlogin L, *** *** ***
+	new EXEC sp_addlogin ***, *** EXEC sp
+37	cut within the word of a function: no value
+	old EXEC sp_addlogin L, *** ***
+	new EXEC sp_addlogin ***, *** CALL
+	old EXEC sp_addlogin L, *** ***
+	new EXEC sp_addlogin ***, *** EXEC
+	old EXEC sp_addlogin L, *** *** 
+	new EXEC sp_addlogin ***, *** EXEC 
 36	no value: the prefix of a literal, a word, a comment or a sign between two literals (CASE)
+	old SET @PWD = ***
+	new SET @PWD = CASE
+	old SET @PWD = *** 
+	new SET @PWD = CASE 
 	old SET @PWD = *** W
 	new SET @PWD = CASE W
-	old SET @PWD = *** WH
-	new SET @PWD = CASE WH
-	old SET @PWD = *** WHE
-	new SET @PWD = CASE WHE
-9	no value: the prefix of a literal, a word, a comment or a sign between two literals (END)
+30	narrow form: one plain statement by its first word
+	old SELECT A FROM T START WITH PASSWORD = '***
+	new SELECT A FROM T START WITH PASSWORD = 'z
+	old SELECT A FROM T START WITH PASSWORD = '***
+	new SELECT A FROM T START WITH PASSWORD = 'zz
+	old SELECT A FROM T START WITH PASSWORD = '***
+	new SELECT A FROM T START WITH PASSWORD = 'zzz
+26	no value: the prefix of a literal, a word, a comment or a sign between two literals (END)
 	old  sp_addlogin 'L', '***' ***
-	new  sp_addlogin 'L', '***' END
+	new  sp_addlogin '***', '***' END
+	old  sp_addlogin L, *** ***
+	new  sp_addlogin ***, *** END
 	old N EXEC sp_addlogin 'L', '***' ***
-	new N EXEC sp_addlogin 'L', '***' END
-	old EGIN EXEC sp_addlogin 'L', '***' ***
-	new EGIN EXEC sp_addlogin 'L', '***' END
-1	no value: the prefix of a literal, a word, a comment or a sign between two literals (E)
-	old IF 1 = 1 BEGIN EXEC sp_addlogin 'L', '***' ***
-	new IF 1 = 1 BEGIN EXEC sp_addlogin 'L', '***' E
-1	no value: the prefix of a literal, a word, a comment or a sign between two literals (EN)
-	old IF 1 = 1 BEGIN EXEC sp_addlogin 'L', '***' ***
-	new IF 1 = 1 BEGIN EXEC sp_addlogin 'L', '***' EN
-1	no value: the prefix of a literal, a word, a comment or a sign between two literals (end)
+	new N EXEC sp_addlogin '***', '***' END
+21	no value: a word
+	old  sp_addlogin L, *** *** ***
+	new  sp_addlogin ***, *** SELECT 1
+	old EXEC sp_addlogin L, *** ***
+	new EXEC sp_addlogin ***, *** SELECT
+	old EXEC sp_addlogin L, *** *** 
+	new EXEC sp_addlogin ***, *** SELECT 
+17	cut within a literal: the quotes of the text are not even
+	old e' IDENTIFIED BY '***'
+	new e' IDENTIFIED BY 'Secret9'
+	old ;Password={***;Secret9}'
+	new ;Password={Secret9;Secret9}'
+	old ' AS C1 USER 'Me' IDENTIFIED BY '***'
+	new '***'Me' IDENTIFIED BY 'Secret9'
+11	the text of a literal which is read itself now: only its password is hidden
+	old = ENCRYPT('a', '***')
+	new = ENCRYPT('***', 'X IDENTIFIED BY ***')
+	old SET :A = ENCRYPT('a', '***
+	new SET :A = ENCRYPT('***', 'X IDENTIFIED BY
+	old :A = ENCRYPT('a', '***')
+	new :A = ENCRYPT('***', 'X IDENTIFIED BY ***')
+9	no value: a word behind a literal IDENTIFIED BY
+	old  'IDENTIFIED BY' *** PASSWORD = '***'
+	new  '***' AND PASSWORD = '***'
+	old B = 'IDENTIFIED BY' *** PASSWORD = '***'
+	new B = '***' AND PASSWORD = '***'
+	old RE B = 'IDENTIFIED BY' *** PASSWORD = '***'
+	new RE B = '***' AND PASSWORD = '***'
+8	no value: the prefix of a literal, a word, a comment or a sign between two literals (A)
+	old @B = *** = 'Secret9'; EXEC sp_addlogin 'L', @B
+	new @B = A = '***'; EXEC sp_addlogin '***', @B
+	old ET @B = *** = 'Secret9'; EXEC sp_addlogin 'L', @B
+	new ET @B = A = '***'; EXEC sp_addlogin '***', @B
+	old T SET @B = *** = 'Secret9'; EXEC sp_addlogin 'L', @B
+	new T SET @B = A = '***'; EXEC sp_addlogin '***', @B
+6	no value: the prefix of a literal, a word, a comment or a sign between two literals (|)
+	old BEGIN DBMS_SQL.PARSE(C, 'BEGIN SP(''IDENTIFIED BY '' ***
+	new BEGIN DBMS_SQL.PARSE(C, 'BEGIN SP(''IDENTIFIED BY '' |
+	old BEGIN EXECUTE IMMEDIATE 'ALTER USER U IDENTIFIED BY "' ***
+	new BEGIN EXECUTE IMMEDIATE 'ALTER USER U IDENTIFIED BY "' |
+	old BEGIN OPEN C FOR 'SELECT A FROM T WHERE B = F(''IDENTIFIED BY '' ***
+	new BEGIN OPEN C FOR 'SELECT A FROM T WHERE B = F(''IDENTIFIED BY '' |
+5	no value: the prefix of a literal, a word, a comment or a sign between two literals (||)
+	old ' || CHR(32) || 'IDENTIFIED' || ' BY '***'Secret9'; END;
+	new ' || CHR(32) || 'IDENTIFIED' || ' BY ' || 'Secret9'; END;
+	old R ' || 'U' || CHR(32) || 'IDENTIFIED' || ' BY '***'Secret9'; END;
+	new R ' || 'U' || CHR(32) || 'IDENTIFIED' || ' BY ' || 'Secret9'; END;
+	old USER ' || 'U' || CHR(32) || 'IDENTIFIED' || ' BY '***'Secret9'; END;
+	new USER ' || 'U' || CHR(32) || 'IDENTIFIED' || ' BY ' || 'Secret9'; END;
+4	no value: the prefix of a literal, a word, a comment or a sign between two literals (,)
+	old U IDENTIFIED', 'BY'***'Secret9'
+	new U IDENTIFIED', 'BY', 'Secret9'
+	old ER U IDENTIFIED', 'BY'***'Secret9'
+	new ER U IDENTIFIED', 'BY', 'Secret9'
+	old  USER U IDENTIFIED', 'BY'***'Secret9'
+	new  USER U IDENTIFIED', 'BY', 'Secret9'
+3	no value: a number of the next statement
+	old  sp_addlogin L, *** *** ***
+	new  sp_addlogin ***, *** SELECT 1
+	old EXEC sp_addlogin L, *** *** ***
+	new EXEC sp_addlogin ***, *** SELECT 1
+	old EXEC SQL EXEC sp_addlogin L, *** *** *** END-EXEC
+	new EXEC SQL EXEC sp_addlogin ***, *** SELECT 1 END-EXEC
+3	no value: the prefix of a literal, a word, a comment or a sign between two literals (end)
 	old if 1 = 1 begin exec sp_addlogin 'l', '***' ***
-	new if 1 = 1 begin exec sp_addlogin 'l', '***' end
+	new if 1 = 1 begin exec sp_addlogin '***', '***' end
+	old if 1 = 1 begin exec sp_addlogin l, *** ***
+	new if 1 = 1 begin exec sp_addlogin ***, *** end
+	old if 1=1 begin exec sp_addlogin 'l', '***' ***
+	new if 1=1 begin exec sp_addlogin '***', '***' end
+3	no clause: the word PASSWORD is the name of a column
+	old PASSWORD FROM (SELECT A FROM T WHERE B = '***'); END;
+	new PASSWORD FROM (SELECT A FROM T WHERE B = 'x'); END;
+	old CT PASSWORD FROM (SELECT A FROM T WHERE B = '***'); END;
+	new CT PASSWORD FROM (SELECT A FROM T WHERE B = 'x'); END;
+	old ELECT PASSWORD FROM (SELECT A FROM T WHERE B = '***'); END;
+	new ELECT PASSWORD FROM (SELECT A FROM T WHERE B = 'x'); END;
+2	no value: the prefix of a literal, a word, a comment or a sign between two literals (N)
+	old DECLARE @MY_PASSWORD AS dbo.T = ***
+	new DECLARE @MY_PASSWORD AS dbo.T = N
+	old  IDENTIFIED BY ***', ***'@p sysname', 'Secret9'
+	new  IDENTIFIED BY ***', N'@p sysname', 'Secret9'
+2	NOT EXPLAINED 1
+	old EXEC\n /* PASSWORD = 1 */ sp_addlogin\n /* PASSWORD = 1 */ L,\n /* PASSWORD = 1 */ ***\n /* PASSWORD = 1 */ ***\n /* PASSWORD = 1 */ ***
+	new EXEC\n /* PASSWORD = 1 */ sp_addlogin\n /* PASSWORD = 1 */ ***,\n /* PASSWORD = 1 */ ***\n /* PASSWORD = 1 */ SELECT\n /* PASSWORD = 1 */ 1
+	old exec sp_addlogin l, *** *** ***
+	new exec sp_addlogin ***, *** select 1
+1	cut before CALL: the first word of the text is not whole
+	old ALL sp_addlogin;1('L', '***')
+	new ALL sp_addlogin;1('L', 'p')
+1	no value: the prefix of a literal, a word, a comment or a sign between two literals (VALUES)
+	old '[CREATE USER U IDENTIFIED BY *** 'p' PROFILE P]'; END;
+	new '[CREATE USER U IDENTIFIED BY VALUES 'p' PROFILE P]'; END;
 1	no value: the prefix of a literal, a word, a comment or a sign between two literals (case)
 	old set @pwd = *** when a = 1 then 'p' else 'q' end
-	new set @pwd = case when a = *** then '***' else '***' end
+	new set @pwd = case when a = 1 then '***' else '***' end
+1	no value: the prefix of a literal, a word, a comment or a sign between two literals (a)
+	old update t set @b = *** = 'secret9'; exec sp_addlogin 'l', @b
+	new update t set @b = a = '***'; exec sp_addlogin '***', @b
+1	no value: the prefix of a literal, a word, a comment or a sign between two literals () ||)
+	old  IDENTIFIED BY "***"', ''***'"'; END;
+	new  IDENTIFIED BY "***"', '') || '"'; END;
+1	no value: the prefix of a literal, a word, a comment or a sign between two literals ('')
+	old  sp_addlogin ''L'', ''Secret9'***'x'
+	new  sp_addlogin ''***'', ''***'''***'x'
+1	cut before EXEC: the first word of the text is not whole
+	old XECUTE IMMEDIATE 'ALTER USER U IDENTIFIED BY ' || ***; END;
+	new XECUTE IMMEDIATE 'ALTER USER U IDENTIFIED BY ' || PW; END;
+
+== against r2 : texts where only more is hidden: 31967 ; not aligned: 0
+212	narrow form: one plain statement by its first word
+	old UPDATE T SET PASSWORD = ***
+	new UPDATE T SET PASSWORD = ENCRYPT
+	old UPDATE T SET PASSWORD = ***
+	new UPDATE T SET PASSWORD = PWDENCRYPT
+	old UPDATE T SET A = 1, T.PASSWORD = '***
+	new UPDATE T SET A = 1, T.PASSWORD = 'z
+126	no value: a name of a variable or a word of the next statement
+	old EXEC sp_addlogin L, *** *** ***
+	new EXEC sp_addlogin ***, *** CALL s
+	old EXEC sp_addlogin L, *** *** ***
+	new EXEC sp_addlogin ***, *** EXEC s
+	old EXEC sp_addlogin L, *** *** ***
+	new EXEC sp_addlogin ***, *** EXEC sp
+41	cut within the word of a function: no value
+	old EXEC sp_addlogin L, *** ***
+	new EXEC sp_addlogin ***, *** CALL
+	old EXEC sp_addlogin L, *** ***
+	new EXEC sp_addlogin ***, *** EXEC
+	old EXEC sp_addlogin L, *** *** 
+	new EXEC sp_addlogin ***, *** EXEC 
+23	cut within a literal: the quotes of the text are not even
+	old e' IDENTIFIED BY '***'
+	new e' IDENTIFIED BY 'Secret9'
+	old ;Password={***;Secret9}'
+	new ;Password={Secret9;Secret9}'
+	old C sp_addlogin L, [***]'***
+	new C sp_addlogin L, [Secret9]')
+22	no value: a number in the condition of CASE
+	old SET @PWD = CASE WHEN A = ***
+	new SET @PWD = CASE WHEN A = 1
+	old SET @PWD = CASE WHEN A = *** 
+	new SET @PWD = CASE WHEN A = 1 
+	old SET @PWD = CASE WHEN A = *** T
+	new SET @PWD = CASE WHEN A = 1 T
+16	no clause: the word PASSWORD is the name of a column
+	old PASSWORD FROM (SELECT A FROM T WHERE B = '***'); END;
+	new PASSWORD FROM (SELECT A FROM T WHERE B = 'x'); END;
+	old CT PASSWORD FROM (SELECT A FROM T WHERE B = '***'); END;
+	new CT PASSWORD FROM (SELECT A FROM T WHERE B = 'x'); END;
+	old BEGIN SELECT PASSWORD FROM (SELECT A FROM T WHERE B = '***'
+	new BEGIN SELECT PASSWORD FROM (SELECT A FROM T WHERE B = 'x'
+11	the text of a literal which is read itself now: only its password is hidden
+	old = ENCRYPT('a', '***')
+	new = ENCRYPT('***', 'X IDENTIFIED BY ***')
+	old SET :A = ENCRYPT('a', '***
+	new SET :A = ENCRYPT('***', 'X IDENTIFIED BY
+	old :A = ENCRYPT('a', '***')
+	new :A = ENCRYPT('***', 'X IDENTIFIED BY ***')
+10	cut before EXEC: the first word of the text is not whole
+	old XEC sp_addlogin;1 'L', '***'
+	new XEC sp_addlogin;1 'L', 'p'
+	old XEC sp_addlogin L, [***]
+	new XEC sp_addlogin L, [Secret9]
+	old XEC sp_addlogin L, "***"
+	new XEC sp_addlogin L, "Secret9"
+9	no value: the prefix of a literal, a word, a comment or a sign between two literals (A)
+	old EXECUTE IMMEDIATE S USING ***
+	new EXECUTE IMMEDIATE S USING A
+	old EXECUTE IMMEDIATE S USING ***,
+	new EXECUTE IMMEDIATE S USING A,
+	old EXECUTE IMMEDIATE S USING ***, 
+	new EXECUTE IMMEDIATE S USING A, 
+9	no value: a word
+	old  sp_addlogin L, *** *** ***
+	new  sp_addlogin ***, *** SELECT 1
+	old EXEC sp_addlogin L, *** ***
+	new EXEC sp_addlogin ***, *** SELECT
+	old EXEC sp_addlogin L, *** *** 
+	new EXEC sp_addlogin ***, *** SELECT 
+9	no value: the prefix of a literal, a word, a comment or a sign between two literals (END)
+	old  sp_addlogin L, *** ***
+	new  sp_addlogin ***, *** END
+	old N EXEC sp_addlogin L, *** ***
+	new N EXEC sp_addlogin ***, *** END
+	old EGIN EXEC sp_addlogin L, *** ***
+	new EGIN EXEC sp_addlogin ***, *** END
+9	no value: a word behind a literal IDENTIFIED BY
+	old  'IDENTIFIED BY' *** PASSWORD = '***'
+	new  '***' AND PASSWORD = '***'
+	old B = 'IDENTIFIED BY' *** PASSWORD = '***'
+	new B = '***' AND PASSWORD = '***'
+	old RE B = 'IDENTIFIED BY' *** PASSWORD = '***'
+	new RE B = '***' AND PASSWORD = '***'
+6	narrow form: the query of a cursor
+	old DECLARE C CURSOR FOR SELECT A FROM T WHERE PASSWORD = ***
+	new DECLARE C CURSOR FOR SELECT A FROM T WHERE PASSWORD = ENCRYPT
+	old DECLARE C CURSOR FOR SELECT A FROM T WHERE PASSWORD = '***' AND B = 'PASSW
+	new DECLARE C CURSOR FOR SELECT A FROM T WHERE PASSWORD = 'x' AND B = 'PASSW
+	old DECLARE C CURSOR FOR SELECT A FROM T WHERE PASSWORD = '***' AND B = 'PASSWO
+	new DECLARE C CURSOR FOR SELECT A FROM T WHERE PASSWORD = 'x' AND B = 'PASSWO
+6	no value: the prefix of a literal, a word, a comment or a sign between two literals (|)
+	old BEGIN DBMS_SQL.PARSE(C, 'BEGIN SP(''IDENTIFIED BY '' ***
+	new BEGIN DBMS_SQL.PARSE(C, 'BEGIN SP(''IDENTIFIED BY '' |
+	old BEGIN EXECUTE IMMEDIATE 'ALTER USER U IDENTIFIED BY "' ***
+	new BEGIN EXECUTE IMMEDIATE 'ALTER USER U IDENTIFIED BY "' |
+	old BEGIN OPEN C FOR 'SELECT A FROM T WHERE B = F(''IDENTIFIED BY '' ***
+	new BEGIN OPEN C FOR 'SELECT A FROM T WHERE B = F(''IDENTIFIED BY '' |
+5	no value: the prefix of a literal, a word, a comment or a sign between two literals (||)
+	old ' || CHR(32) || 'IDENTIFIED' || ' BY '***'Secret9'; END;
+	new ' || CHR(32) || 'IDENTIFIED' || ' BY ' || 'Secret9'; END;
+	old R ' || 'U' || CHR(32) || 'IDENTIFIED' || ' BY '***'Secret9'; END;
+	new R ' || 'U' || CHR(32) || 'IDENTIFIED' || ' BY ' || 'Secret9'; END;
+	old USER ' || 'U' || CHR(32) || 'IDENTIFIED' || ' BY '***'Secret9'; END;
+	new USER ' || 'U' || CHR(32) || 'IDENTIFIED' || ' BY ' || 'Secret9'; END;
+4	no value: the prefix of a literal, a word, a comment or a sign between two literals (,)
+	old U IDENTIFIED', 'BY'***'Secret9'
+	new U IDENTIFIED', 'BY', 'Secret9'
+	old ER U IDENTIFIED', 'BY'***'Secret9'
+	new ER U IDENTIFIED', 'BY', 'Secret9'
+	old  USER U IDENTIFIED', 'BY'***'Secret9'
+	new  USER U IDENTIFIED', 'BY', 'Secret9'
+3	no value: a number of the next statement
+	old  sp_addlogin L, *** *** ***
+	new  sp_addlogin ***, *** SELECT 1
+	old EXEC sp_addlogin L, *** *** ***
+	new EXEC sp_addlogin ***, *** SELECT 1
+	old EXEC SQL EXEC sp_addlogin L, *** *** *** END-EXEC
+	new EXEC SQL EXEC sp_addlogin ***, *** SELECT 1 END-EXEC
+2	no value: the prefix of a literal, a word, a comment or a sign between two literals (N)
+	old DECLARE @MY_PASSWORD AS dbo.T = ***
+	new DECLARE @MY_PASSWORD AS dbo.T = N
+	old  IDENTIFIED BY ***', ***'@p sysname', 'Secret9'
+	new  IDENTIFIED BY ***', N'@p sysname', 'Secret9'
+2	no value: the prefix of a literal, a word, a comment or a sign between two literals (CASE)
+	old SET @PWD = ***
+	new SET @PWD = CASE
+	old SET @PWD = *** 
+	new SET @PWD = CASE 
+2	no value: the prefix of a literal, a word, a comment or a sign between two literals ('')
+	old  sp_addlogin ''L'', ''Secret9'***'x'
+	new  sp_addlogin ''***'', ''***'''***'x'
+	old XEC sp_addlogin ''L'', ''Secret9'***'x'
+	new XEC sp_addlogin ''***'', ''***'''***'x'
+2	NOT EXPLAINED 1
+	old EXEC\n /* PASSWORD = 1 */ sp_addlogin\n /* PASSWORD = 1 */ L,\n /* PASSWORD = 1 */ ***\n /* PASSWORD = 1 */ ***\n /* PASSWORD = 1 */ ***
+	new EXEC\n /* PASSWORD = 1 */ sp_addlogin\n /* PASSWORD = 1 */ ***,\n /* PASSWORD = 1 */ ***\n /* PASSWORD = 1 */ SELECT\n /* PASSWORD = 1 */ 1
+	old exec sp_addlogin l, *** *** ***
+	new exec sp_addlogin ***, *** select 1
+2	no value: the prefix of a literal, a word, a comment or a sign between two literals ())
+	old C sp_addlogin L, Secret9'***
+	new C sp_addlogin L, Secret9')
+	old C sp_addlogin L, [***]'***
+	new C sp_addlogin L, [Secret9]')
+1	cut before CALL: the first word of the text is not whole
+	old ALL sp_addlogin;1('L', '***')
+	new ALL sp_addlogin;1('L', 'p')
+1	no value: the prefix of a literal, a word, a comment or a sign between two literals (VALUES)
+	old '[CREATE USER U IDENTIFIED BY *** 'p' PROFILE P]'; END;
+	new '[CREATE USER U IDENTIFIED BY VALUES 'p' PROFILE P]'; END;
+1	no value: the prefix of a literal, a word, a comment or a sign between two literals () ||)
+	old  IDENTIFIED BY "***"', ''***'"'; END;
+	new  IDENTIFIED BY "***"', '') || '"'; END;
+1	no value: the prefix of a literal, a word, a comment or a sign between two literals (AN)
+	old SELECT A FROM T WHERE B = 'IDENTIFIED BY' ***
+	new SELECT A FROM T WHERE B = 'IDENTIFIED BY' AN
+1	no value: the prefix of a literal, a word, a comment or a sign between two literals (a)
+	old execute immediate s using ***, '***'
+	new execute immediate s using a, '***'
+1	no value: the prefix of a literal, a word, a comment or a sign between two literals (end)
+	old if 1 = 1 begin exec sp_addlogin l, *** ***
+	new if 1 = 1 begin exec sp_addlogin ***, *** end
+
+== against r3 : texts where only more is hidden: 30021 ; not aligned: 0
+126	no value: a name of a variable or a word of the next statement
+	old EXEC sp_addlogin L, *** *** ***
+	new EXEC sp_addlogin ***, *** CALL s
+	old EXEC sp_addlogin L, *** *** ***
+	new EXEC sp_addlogin ***, *** EXEC s
+	old EXEC sp_addlogin L, *** *** ***
+	new EXEC sp_addlogin ***, *** EXEC sp
+92	the text of a literal which is read itself now: only its password is hidden
+	old = ENCRYPT('a', '***')
+	new = ENCRYPT('***', 'X IDENTIFIED BY ***')
+	old :A = ENCRYPT('a', '***')
+	new :A = ENCRYPT('***', 'X IDENTIFIED BY ***')
+	old SET :A = ENCRYPT('a', '***
+	new SET :A = ENCRYPT('***', 'X IDENTIFIED BY
+80	cut within a literal: the quotes of the text are not even
+	old e' IDENTIFIED BY '***'
+	new e' IDENTIFIED BY 'Secret9'
+	old ;Password={***;Secret9}'
+	new ;Password={Secret9;Secret9}'
+	old C sp_addlogin L, [***]'***
+	new C sp_addlogin L, [Secret9]')
+51	no value: the prefix of a literal, a word, a comment or a sign between two literals ('')
+	old EXEC (@A+' L WITH PASSWORD='''+@P+'***
+	new EXEC (@A+'***'+@P+'''***
+	old  sp_addlogin ''L'', ''Secret9'***'x'
+	new  sp_addlogin ''***'', ''***'''***'x'
+	old EXEC (@A+' L WITH PASSWORD='''+@P+'***'
+	new EXEC (@A+'***'+@P+'''***'
+43	cut within the word of a function: no value
+	old EXEC sp_addlogin L, *** ***
+	new EXEC sp_addlogin ***, *** CALL
+	old EXEC sp_addlogin L, *** ***
+	new EXEC sp_addlogin ***, *** EXEC
+	old EXEC sp_addlogin L, *** *** 
+	new EXEC sp_addlogin ***, *** EXEC 
+33	narrow form: one plain statement by its first word
+	old UPDATE T SET PASSWORD = ***
+	new UPDATE T SET PASSWORD = ENCRYPT
+	old UPDATE T SET PASSWORD = ***
+	new UPDATE T SET PASSWORD = PWDENCRYPT
+	old SELECT A FROM T WHERE B = 'IDENTIFIED BY' ***
+	new SELECT A FROM T WHERE B = 'IDENTIFIED BY' AND
+22	no value: a number in the condition of CASE
+	old SET @PWD = CASE WHEN A = ***
+	new SET @PWD = CASE WHEN A = 1
+	old SET @PWD = CASE WHEN A = *** 
+	new SET @PWD = CASE WHEN A = 1 
+	old SET @PWD = CASE WHEN A = *** T
+	new SET @PWD = CASE WHEN A = 1 T
+16	no clause: the word PASSWORD is the name of a column
+	old PASSWORD FROM (SELECT A FROM T WHERE B = '***'); END;
+	new PASSWORD FROM (SELECT A FROM T WHERE B = 'x'); END;
+	old CT PASSWORD FROM (SELECT A FROM T WHERE B = '***'); END;
+	new CT PASSWORD FROM (SELECT A FROM T WHERE B = 'x'); END;
+	old BEGIN SELECT PASSWORD FROM (SELECT A FROM T WHERE B = '***'
+	new BEGIN SELECT PASSWORD FROM (SELECT A FROM T WHERE B = 'x'
+10	cut before EXEC: the first word of the text is not whole
+	old XEC sp_addlogin;1 'L', '***'
+	new XEC sp_addlogin;1 'L', 'p'
+	old XEC sp_addlogin L, [***]
+	new XEC sp_addlogin L, [Secret9]
+	old XEC sp_addlogin L, "***"
+	new XEC sp_addlogin L, "Secret9"
+9	no value: the prefix of a literal, a word, a comment or a sign between two literals (''))
+	old EXEC sp_cursorprepare @H OUTPUT, N'***', N'***
+	new EXEC sp_cursorprepare @H OUTPUT, N'***', N'SELECT PWDENCRYPT(''***'')
+	old  sp_cursorprepare @H OUTPUT, N'***', N'***', ***
+	new  sp_cursorprepare @H OUTPUT, N'***', N'SELECT PWDENCRYPT(''***'')', ***
+	old EXEC sp_cursorprepare @H OUTPUT, N'***', N'***'
+	new EXEC sp_cursorprepare @H OUTPUT, N'***', N'SELECT PWDENCRYPT(''***'')'
+9	no value: the prefix of a literal, a word, a comment or a sign between two literals (A)
+	old EXECUTE IMMEDIATE S USING ***
+	new EXECUTE IMMEDIATE S USING A
+	old EXECUTE IMMEDIATE S USING ***,
+	new EXECUTE IMMEDIATE S USING A,
+	old EXECUTE IMMEDIATE S USING ***, 
+	new EXECUTE IMMEDIATE S USING A, 
+9	no value: a word
+	old  sp_addlogin L, *** *** ***
+	new  sp_addlogin ***, *** SELECT 1
+	old EXEC sp_addlogin L, *** ***
+	new EXEC sp_addlogin ***, *** SELECT
+	old EXEC sp_addlogin L, *** *** 
+	new EXEC sp_addlogin ***, *** SELECT 
+9	no value: the prefix of a literal, a word, a comment or a sign between two literals (END)
+	old  sp_addlogin L, *** ***
+	new  sp_addlogin ***, *** END
+	old N EXEC sp_addlogin L, *** ***
+	new N EXEC sp_addlogin ***, *** END
+	old EGIN EXEC sp_addlogin L, *** ***
+	new EGIN EXEC sp_addlogin ***, *** END
+9	no value: a word behind a literal IDENTIFIED BY
+	old  'IDENTIFIED BY' *** PASSWORD = '***'
+	new  '***' AND PASSWORD = '***'
+	old B = 'IDENTIFIED BY' *** PASSWORD = '***'
+	new B = '***' AND PASSWORD = '***'
+	old RE B = 'IDENTIFIED BY' *** PASSWORD = '***'
+	new RE B = '***' AND PASSWORD = '***'
+6	no value: the prefix of a literal, a word, a comment or a sign between two literals (|)
+	old BEGIN DBMS_SQL.PARSE(C, 'BEGIN SP(''IDENTIFIED BY '' ***
+	new BEGIN DBMS_SQL.PARSE(C, 'BEGIN SP(''IDENTIFIED BY '' |
+	old BEGIN EXECUTE IMMEDIATE 'ALTER USER U IDENTIFIED BY "' ***
+	new BEGIN EXECUTE IMMEDIATE 'ALTER USER U IDENTIFIED BY "' |
+	old BEGIN OPEN C FOR 'SELECT A FROM T WHERE B = F(''IDENTIFIED BY '' ***
+	new BEGIN OPEN C FOR 'SELECT A FROM T WHERE B = F(''IDENTIFIED BY '' |
+5	no value: the prefix of a literal, a word, a comment or a sign between two literals (||)
+	old ' || CHR(32) || 'IDENTIFIED' || ' BY '***'Secret9'; END;
+	new ' || CHR(32) || 'IDENTIFIED' || ' BY ' || 'Secret9'; END;
+	old R ' || 'U' || CHR(32) || 'IDENTIFIED' || ' BY '***'Secret9'; END;
+	new R ' || 'U' || CHR(32) || 'IDENTIFIED' || ' BY ' || 'Secret9'; END;
+	old USER ' || 'U' || CHR(32) || 'IDENTIFIED' || ' BY '***'Secret9'; END;
+	new USER ' || 'U' || CHR(32) || 'IDENTIFIED' || ' BY ' || 'Secret9'; END;
+4	no value: the prefix of a literal, a word, a comment or a sign between two literals (,)
+	old U IDENTIFIED', 'BY'***'Secret9'
+	new U IDENTIFIED', 'BY', 'Secret9'
+	old ER U IDENTIFIED', 'BY'***'Secret9'
+	new ER U IDENTIFIED', 'BY', 'Secret9'
+	old  USER U IDENTIFIED', 'BY'***'Secret9'
+	new  USER U IDENTIFIED', 'BY', 'Secret9'
+3	no value: a number of the next statement
+	old  sp_addlogin L, *** *** ***
+	new  sp_addlogin ***, *** SELECT 1
+	old EXEC sp_addlogin L, *** *** ***
+	new EXEC sp_addlogin ***, *** SELECT 1
+	old EXEC SQL EXEC sp_addlogin L, *** *** *** END-EXEC
+	new EXEC SQL EXEC sp_addlogin ***, *** SELECT 1 END-EXEC
+2	no value: the prefix of a literal, a word, a comment or a sign between two literals (N)
+	old DECLARE @MY_PASSWORD AS dbo.T = ***
+	new DECLARE @MY_PASSWORD AS dbo.T = N
+	old  IDENTIFIED BY ***', ***'@p sysname', 'Secret9'
+	new  IDENTIFIED BY ***', N'@p sysname', 'Secret9'
+2	no value: the prefix of a literal, a word, a comment or a sign between two literals (CASE)
+	old SET @PWD = ***
+	new SET @PWD = CASE
+	old SET @PWD = *** 
+	new SET @PWD = CASE 
+2	NOT EXPLAINED 1
+	old EXEC\n /* PASSWORD = 1 */ sp_addlogin\n /* PASSWORD = 1 */ L,\n /* PASSWORD = 1 */ ***\n /* PASSWORD = 1 */ ***\n /* PASSWORD = 1 */ ***
+	new EXEC\n /* PASSWORD = 1 */ sp_addlogin\n /* PASSWORD = 1 */ ***,\n /* PASSWORD = 1 */ ***\n /* PASSWORD = 1 */ SELECT\n /* PASSWORD = 1 */ 1
+	old exec sp_addlogin l, *** *** ***
+	new exec sp_addlogin ***, *** select 1
+2	no value: the prefix of a literal, a word, a comment or a sign between two literals ())
+	old C sp_addlogin L, Secret9'***
+	new C sp_addlogin L, Secret9')
+	old C sp_addlogin L, [***]'***
+	new C sp_addlogin L, [Secret9]')
+1	cut before CALL: the first word of the text is not whole
+	old ALL sp_addlogin;1('L', '***')
+	new ALL sp_addlogin;1('L', 'p')
+1	no value: the prefix of a literal, a word, a comment or a sign between two literals (VALUES)
+	old '[CREATE USER U IDENTIFIED BY *** 'p' PROFILE P]'; END;
+	new '[CREATE USER U IDENTIFIED BY VALUES 'p' PROFILE P]'; END;
+1	narrow form: the query of a cursor
+	old DECLARE C CURSOR FOR SELECT A FROM T WHERE PASSWORD = ***
+	new DECLARE C CURSOR FOR SELECT A FROM T WHERE PASSWORD = ENCRYPT
+1	no value: the prefix of a literal, a word, a comment or a sign between two literals () ||)
+	old  IDENTIFIED BY "***"', ''***'"'; END;
+	new  IDENTIFIED BY "***"', '') || '"'; END;
+1	no value: the prefix of a literal, a word, a comment or a sign between two literals (AN)
+	old SELECT A FROM T WHERE B = 'IDENTIFIED BY' ***
+	new SELECT A FROM T WHERE B = 'IDENTIFIED BY' AN
+1	no value: the prefix of a literal, a word, a comment or a sign between two literals (a)
+	old execute immediate s using ***, '***'
+	new execute immediate s using a, '***'
+1	no value: the prefix of a literal, a word, a comment or a sign between two literals (end)
+	old if 1 = 1 begin exec sp_addlogin l, *** ***
+	new if 1 = 1 begin exec sp_addlogin ***, *** end

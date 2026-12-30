@@ -1,0 +1,51 @@
+# c1
+   default 'alp\nnum\nalp\nn\n' 0 
+   mf same
+   ibm same
+   OURS 'alp\nnon\nalp\nnn\n' 0 
+# c2
+   default 'num\nnon\n' 0 
+   mf same
+   ibm same
+   OURS 'non\nnon\n' 0 
+# c3
+   default 'num\nalp\n' 0 
+   mf same
+   ibm same
+   OURS 'non\nalp\n' 0 
+# c4
+   default 'num\nalp\n' 0 
+   mf same
+   ibm same
+   OURS '' 1 9:15: N cannot have this class condition ; 10:15: N cannot have this class condition
+# g88
+   default '5 /00005\n' 0 
+   mf same
+   ibm same
+   OURS '5 /5 \n' 0 
+# td
+   default '00005\n' 0 
+   mf same
+   ibm same
+   OURS '5 \n' 0 
+# init88
+   default '2020\n' 0 
+   mf same
+   ibm same
+   OURS '2020\n' 0 
+# val88
+   default '5 \n' 0 
+   mf same
+   ibm same
+   OURS '' 1 5:29: only a number can have a numeric VALUE
+# corr88
+   default '000053\n' 0 
+   mf same
+   ibm same
+   OURS '5 3\n' 0 
+# cpx
+   default '5 /0005\n' 0 
+   mf same
+   ibm '5 /00005\n' 0 
+   OURS '' 1 5:8: not supported: N has USAGE CompX ; 7:8: not supported: M has USAGE CompX
+'                                                                                                                                                                                                                                                                                                           

@@ -1,0 +1,14 @@
+pool-run: took i-0cf817116765b1558 (1 other runs there)
+test_exit=0
+run results: 55511 programs, 49483 of them in the list, 1111 changed, 1 vary by the list, in 106 s
+run results: left out, EXEC SQL, CICS or DL/I, which needs a description of the input: 57 GC, 3 HITACHI, 1 HITACHI64, 3802 IBM, 1100 MF, 2 MF:LEVEL-18, 1 MF:VC-12.0, 3 MF:VC-2.1, 2 MF:VC-2.3-U1, 5 MF:VC-2.3-U2, 5 RM
+run results: left out, a dialect which is not known: 1 IBM:6.5, 7 MF:, 1 MF:2.4, 3 MF:COBOL-3.2 on Windows, 8 MF:LEVEL-, 3 MF:NE-3.1 on Windows, 28 MF:VC-2., 2 MF:VC-2.1, MF:VC-2.2, 1 MF:VC-2.3 --rules MF, 1 MF:VC-2.3-U2-HF07, 2 MF:VC-2.3-U2-HF07 is a patch which is not listed: it is taken as MF:VC-2.3-U2, the release before it., 1 MF:VC-4.0 --rules MF, 1 MF:VC-5.0 --rules MF
+python_exit=1
+crates/cobaltite-semantics/tests/options.rs::blank_when_zero_of_no_number_hrlhlhpdf404#fe800fef (HITACHI) and 11 more of it: messages changed: refused - 1d6f51 - -> refused - fbad4f -
+crates/cobaltite-semantics/tests/options.rs::what_is_not_supported#59242332 (HITACHI): messages changed: refused - 1d6f51 - -> refused - fbad4f -
+crates/cobaltite-semantics/tests/types.rs::pointers#87baa703 (HITACHI) and 1 more of it: messages changed: refused - 1d6f51 - -> refused - fbad4f -
+crates/cobaltite-semantics/tests/understood.rs::hitachi#499d7e9f (HITACHI) and 108 more of it: messages changed: refused - 1d6f51 - -> refused - fbad4f -
+crates/cobaltite-semantics/tests/uses.rs::records_which_share_storage_hrlhlhpdfb02_hrlhlhpdfb04_hrlhlhpdfc0e_hrlhlhpdfb03_hrlhlhpdfb05#8a7866c0 (IBM): messages changed: 3 - 6031c0 - -> 3 - 818963 -
+run gives another result for 331 programs. If it is meant, tell in the guide who is affected, and in a commit message in one line: Changed-results: <dialect, file or file::test>, ...: <why, or the page of the guide>
+1112
+pool-run: sccache: Compile requests 12 Cache hits 10 Cache misses 0 Non-cacheable calls 2 

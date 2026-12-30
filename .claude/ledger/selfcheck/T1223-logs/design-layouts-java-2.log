@@ -1,0 +1,9 @@
+## item: none|-- status 0|none|-- status 0|
+## as: none|bar|-- status 0|none|bar|-- status 0|
+## both-names: none|bar1|-- status 0|none|bar1|-- status 0|
+## both-names-cancel: bar1|bar2|-- status 0|bar1|bar2|-- status 0|
+## cancel-other: none|bar1|-- status 0|none|bar1|-- status 0|
+## main-by-file: none|-- status 0|none|-- status 0|
+## pointer: bar|none|-- status 0|bar|none|-- status 0|
+## short-argument: M0.cbl:7:8: there is no program "FOO"|-- status 3|M0.cbl:7:8: there is no program "FOO"|-- status 3|
+## copied-id: M0.cbl:3:8: there are several programs OLD|-- status 3|M0.cbl:3:8: there are several programs OLD|-- status 3|

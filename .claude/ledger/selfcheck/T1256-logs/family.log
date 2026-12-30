@@ -1,0 +1,343 @@
+number = bytes             comp (2)                           st 0 '-0007-00070002' 
+number = bytes             comp(2)                            st 0 '-0007-00070002' 
+number = bytes             usage comp (2)                     st 0 '-0007-00070002' 
+number = bytes             usage is comp ( 2 )                st 0 '-0007-00070002' 
+number = bytes             computational (2)                  st 0 '-0007-00070002' 
+number = bytes             computational(2)                   st 0 '-0007-00070002' 
+number = bytes             usage computational (2)            st 0 '-0007-00070002' 
+number = bytes             usage is computational ( 2 )       st 0 '-0007-00070002' 
+number = bytes             comp-4 (2)                         st 0 '-0007-00070002' 
+number = bytes             comp-4(2)                          st 0 '-0007-00070002' 
+number = bytes             usage comp-4 (2)                   st 0 '-0007-00070002' 
+number = bytes             usage is comp-4 ( 2 )              st 0 '-0007-00070002' 
+number = bytes             computational-4 (2)                st 0 '-0007-00070002' 
+number = bytes             computational-4(2)                 st 0 '-0007-00070002' 
+number = bytes             usage computational-4 (2)          st 0 '-0007-00070002' 
+number = bytes             usage is computational-4 ( 2 )     st 0 '-0007-00070002' 
+number = bytes             binary (2)                         st 0 '-0007-00070002' 
+number = bytes             binary(2)                          st 0 '-0007-00070002' 
+number = bytes             usage binary (2)                   st 0 '-0007-00070002' 
+number = bytes             usage is binary ( 2 )              st 0 '-0007-00070002' 
+number = bytes             comp-5 (2)                         st 0 '-00007-000070002' 
+number = bytes             comp-5(2)                          st 0 '-00007-000070002' 
+number = bytes             usage comp-5 (2)                   st 0 '-00007-000070002' 
+number = bytes             usage is comp-5 ( 2 )              st 0 '-00007-000070002' 
+number = bytes             computational-5 (2)                st 0 '-00007-000070002' 
+number = bytes             computational-5(2)                 st 0 '-00007-000070002' 
+number = bytes             usage computational-5 (2)          st 0 '-00007-000070002' 
+number = bytes             usage is computational-5 ( 2 )     st 0 '-00007-000070002' 
+1 to 16, constant          comp (0)                           st 1 '' the length of N is not known: not supported: USAGE COMP (0), with its number of bytes ; not supported: N, as it does not have storage of its own, nor 
+1 to 16, constant          comp (1)                           st 0 '-070001' 
+1 to 16, constant          comp (2)                           st 0 '-070002' 
+1 to 16, constant          comp (3)                           st 0 '-070003' 
+1 to 16, constant          comp (4)                           st 0 '-070004' 
+1 to 16, constant          comp (8)                           st 0 '-070008' 
+1 to 16, constant          comp (16)                          st 0 '-070016' 
+1 to 16, constant          comp (17)                          st 1 '' the length of N is not known: not supported: USAGE COMP (17), with its number of bytes ; not supported: N, as it does not have storage of its own, nor
+1 to 16, constant          comp (-1)                          st 1 '' the length of N is not known: not supported: USAGE COMP (-1), with its number of bytes ; not supported: N, as it does not have storage of its own, nor
+1 to 16, constant          comp (K)                           st 1 '' the length of N is not known: not supported: USAGE COMP (K), with its number of bytes ; not supported: N, as it does not have storage of its own, nor 
+1 to 16, constant          comp (Q)                           st 1 '' the length of N is not known: not supported: USAGE COMP (Q), with its number of bytes ; not supported: N, as it does not have storage of its own, nor 
+1 to 16, constant          computational (0)                  st 1 '' the length of N is not known: not supported: USAGE COMPUTATIONAL (0), with its number of bytes ; not supported: N, as it does not have storage of its 
+1 to 16, constant          computational (1)                  st 0 '-070001' 
+1 to 16, constant          computational (2)                  st 0 '-070002' 
+1 to 16, constant          computational (3)                  st 0 '-070003' 
+1 to 16, constant          computational (4)                  st 0 '-070004' 
+1 to 16, constant          computational (8)                  st 0 '-070008' 
+1 to 16, constant          computational (16)                 st 0 '-070016' 
+1 to 16, constant          computational (17)                 st 1 '' the length of N is not known: not supported: USAGE COMPUTATIONAL (17), with its number of bytes ; not supported: N, as it does not have storage of its
+1 to 16, constant          computational (-1)                 st 1 '' the length of N is not known: not supported: USAGE COMPUTATIONAL (-1), with its number of bytes ; not supported: N, as it does not have storage of its
+1 to 16, constant          computational (K)                  st 1 '' the length of N is not known: not supported: USAGE COMPUTATIONAL (K), with its number of bytes ; not supported: N, as it does not have storage of its 
+1 to 16, constant          computational (Q)                  st 1 '' the length of N is not known: not supported: USAGE COMPUTATIONAL (Q), with its number of bytes ; not supported: N, as it does not have storage of its 
+1 to 16, constant          comp-4 (0)                         st 1 '' the length of N is not known: not supported: USAGE COMP-4 (0), with its number of bytes ; not supported: N, as it does not have storage of its own, no
+1 to 16, constant          comp-4 (1)                         st 0 '-070001' 
+1 to 16, constant          comp-4 (2)                         st 0 '-070002' 
+1 to 16, constant          comp-4 (3)                         st 0 '-070003' 
+1 to 16, constant          comp-4 (4)                         st 0 '-070004' 
+1 to 16, constant          comp-4 (8)                         st 0 '-070008' 
+1 to 16, constant          comp-4 (16)                        st 0 '-070016' 
+1 to 16, constant          comp-4 (17)                        st 1 '' the length of N is not known: not supported: USAGE COMP-4 (17), with its number of bytes ; not supported: N, as it does not have storage of its own, n
+1 to 16, constant          comp-4 (-1)                        st 1 '' the length of N is not known: not supported: USAGE COMP-4 (-1), with its number of bytes ; not supported: N, as it does not have storage of its own, n
+1 to 16, constant          comp-4 (K)                         st 1 '' the length of N is not known: not supported: USAGE COMP-4 (K), with its number of bytes ; not supported: N, as it does not have storage of its own, no
+1 to 16, constant          comp-4 (Q)                         st 1 '' the length of N is not known: not supported: USAGE COMP-4 (Q), with its number of bytes ; not supported: N, as it does not have storage of its own, no
+1 to 16, constant          computational-4 (0)                st 1 '' the length of N is not known: not supported: USAGE COMPUTATIONAL-4 (0), with its number of bytes ; not supported: N, as it does not have storage of it
+1 to 16, constant          computational-4 (1)                st 0 '-070001' 
+1 to 16, constant          computational-4 (2)                st 0 '-070002' 
+1 to 16, constant          computational-4 (3)                st 0 '-070003' 
+1 to 16, constant          computational-4 (4)                st 0 '-070004' 
+1 to 16, constant          computational-4 (8)                st 0 '-070008' 
+1 to 16, constant          computational-4 (16)               st 0 '-070016' 
+1 to 16, constant          computational-4 (17)               st 1 '' the length of N is not known: not supported: USAGE COMPUTATIONAL-4 (17), with its number of bytes ; not supported: N, as it does not have storage of i
+1 to 16, constant          computational-4 (-1)               st 1 '' the length of N is not known: not supported: USAGE COMPUTATIONAL-4 (-1), with its number of bytes ; not supported: N, as it does not have storage of i
+1 to 16, constant          computational-4 (K)                st 1 '' the length of N is not known: not supported: USAGE COMPUTATIONAL-4 (K), with its number of bytes ; not supported: N, as it does not have storage of it
+1 to 16, constant          computational-4 (Q)                st 1 '' the length of N is not known: not supported: USAGE COMPUTATIONAL-4 (Q), with its number of bytes ; not supported: N, as it does not have storage of it
+1 to 16, constant          binary (0)                         st 1 '' the length of N is not known: not supported: USAGE BINARY (0), with its number of bytes ; not supported: N, as it does not have storage of its own, no
+1 to 16, constant          binary (1)                         st 0 '-070001' 
+1 to 16, constant          binary (2)                         st 0 '-070002' 
+1 to 16, constant          binary (3)                         st 0 '-070003' 
+1 to 16, constant          binary (4)                         st 0 '-070004' 
+1 to 16, constant          binary (8)                         st 0 '-070008' 
+1 to 16, constant          binary (16)                        st 0 '-070016' 
+1 to 16, constant          binary (17)                        st 1 '' the length of N is not known: not supported: USAGE BINARY (17), with its number of bytes ; not supported: N, as it does not have storage of its own, n
+1 to 16, constant          binary (-1)                        st 1 '' the length of N is not known: not supported: USAGE BINARY (-1), with its number of bytes ; not supported: N, as it does not have storage of its own, n
+1 to 16, constant          binary (K)                         st 1 '' the length of N is not known: not supported: USAGE BINARY (K), with its number of bytes ; not supported: N, as it does not have storage of its own, no
+1 to 16, constant          binary (Q)                         st 1 '' the length of N is not known: not supported: USAGE BINARY (Q), with its number of bytes ; not supported: N, as it does not have storage of its own, no
+1 to 16, constant          comp-5 (0)                         st 1 '' the length of N is not known: not supported: USAGE COMP-5 (0), with its number of bytes ; not supported: N, as it does not have storage of its own, no
+1 to 16, constant          comp-5 (1)                         st 0 '-0070001' 
+1 to 16, constant          comp-5 (2)                         st 0 '-0070002' 
+1 to 16, constant          comp-5 (3)                         st 0 '-0070003' 
+1 to 16, constant          comp-5 (4)                         st 0 '-0070004' 
+1 to 16, constant          comp-5 (8)                         st 0 '-0070008' 
+1 to 16, constant          comp-5 (16)                        st 0 '-0070016' 
+1 to 16, constant          comp-5 (17)                        st 1 '' the length of N is not known: not supported: USAGE COMP-5 (17), with its number of bytes ; not supported: N, as it does not have storage of its own, n
+1 to 16, constant          comp-5 (-1)                        st 1 '' the length of N is not known: not supported: USAGE COMP-5 (-1), with its number of bytes ; not supported: N, as it does not have storage of its own, n
+1 to 16, constant          comp-5 (K)                         st 1 '' the length of N is not known: not supported: USAGE COMP-5 (K), with its number of bytes ; not supported: N, as it does not have storage of its own, no
+1 to 16, constant          comp-5 (Q)                         st 1 '' the length of N is not known: not supported: USAGE COMP-5 (Q), with its number of bytes ; not supported: N, as it does not have storage of its own, no
+1 to 16, constant          computational-5 (0)                st 1 '' the length of N is not known: not supported: USAGE COMPUTATIONAL-5 (0), with its number of bytes ; not supported: N, as it does not have storage of it
+1 to 16, constant          computational-5 (1)                st 0 '-0070001' 
+1 to 16, constant          computational-5 (2)                st 0 '-0070002' 
+1 to 16, constant          computational-5 (3)                st 0 '-0070003' 
+1 to 16, constant          computational-5 (4)                st 0 '-0070004' 
+1 to 16, constant          computational-5 (8)                st 0 '-0070008' 
+1 to 16, constant          computational-5 (16)               st 0 '-0070016' 
+1 to 16, constant          computational-5 (17)               st 1 '' the length of N is not known: not supported: USAGE COMPUTATIONAL-5 (17), with its number of bytes ; not supported: N, as it does not have storage of i
+1 to 16, constant          computational-5 (-1)               st 1 '' the length of N is not known: not supported: USAGE COMPUTATIONAL-5 (-1), with its number of bytes ; not supported: N, as it does not have storage of i
+1 to 16, constant          computational-5 (K)                st 1 '' the length of N is not known: not supported: USAGE COMPUTATIONAL-5 (K), with its number of bytes ; not supported: N, as it does not have storage of it
+1 to 16, constant          computational-5 (Q)                st 1 '' the length of N is not known: not supported: USAGE COMPUTATIONAL-5 (Q), with its number of bytes ; not supported: N, as it does not have storage of it
+texts in a group           comp text                          st 0 'abc0003' 
+texts in a group           comp (4) text                      st 1 '' the length of N is not known: USAGE COMP (4) needs a numeric picture ; not supported: N, as it does not have storage of its own, nor is it a parameter
+texts in a group           comp alphabetic                    st 0 'abc0003' 
+texts in a group           comp (4) alphabetic                st 1 '' the length of N is not known: USAGE COMP (4) needs a numeric picture ; not supported: N, as it does not have storage of its own, nor is it a parameter
+texts in a group           comp edited                        st 0 '70003' 
+texts in a group           comp (4) edited                    st 1 '' the length of N is not known: USAGE COMP (4) needs a numeric picture ; not supported: N, as it does not have storage of its own, nor is it a parameter
+texts in a group           comp x-edited                      st 0 'ab/c 0005' 
+texts in a group           comp (4) x-edited                  st 1 '' the length of N is not known: USAGE COMP (4) needs a numeric picture ; not supported: N, as it does not have storage of its own, nor is it a parameter
+texts in a group           comp number                        st 0 '+00070002' 
+texts in a group           comp (4) number                    st 0 '+00070004' 
+texts in a group           computational text                 st 0 'abc0003' 
+texts in a group           computational (4) text             st 1 '' the length of N is not known: USAGE COMPUTATIONAL (4) needs a numeric picture ; not supported: N, as it does not have storage of its own, nor is it a 
+texts in a group           computational alphabetic           st 0 'abc0003' 
+texts in a group           computational (4) alphabetic       st 1 '' the length of N is not known: USAGE COMPUTATIONAL (4) needs a numeric picture ; not supported: N, as it does not have storage of its own, nor is it a 
+texts in a group           computational edited               st 0 '70003' 
+texts in a group           computational (4) edited           st 1 '' the length of N is not known: USAGE COMPUTATIONAL (4) needs a numeric picture ; not supported: N, as it does not have storage of its own, nor is it a 
+texts in a group           computational x-edited             st 0 'ab/c 0005' 
+texts in a group           computational (4) x-edited         st 1 '' the length of N is not known: USAGE COMPUTATIONAL (4) needs a numeric picture ; not supported: N, as it does not have storage of its own, nor is it a 
+texts in a group           computational number               st 0 '+00070002' 
+texts in a group           computational (4) number           st 0 '+00070004' 
+texts in a group           comp-4 text                        st 0 'abc0003' 
+texts in a group           comp-4 (4) text                    st 1 '' the length of N is not known: USAGE COMP-4 (4) needs a numeric picture ; not supported: N, as it does not have storage of its own, nor is it a paramet
+texts in a group           comp-4 alphabetic                  st 0 'abc0003' 
+texts in a group           comp-4 (4) alphabetic              st 1 '' the length of N is not known: USAGE COMP-4 (4) needs a numeric picture ; not supported: N, as it does not have storage of its own, nor is it a paramet
+texts in a group           comp-4 edited                      st 0 '70003' 
+texts in a group           comp-4 (4) edited                  st 1 '' the length of N is not known: USAGE COMP-4 (4) needs a numeric picture ; not supported: N, as it does not have storage of its own, nor is it a paramet
+texts in a group           comp-4 x-edited                    st 0 'ab/c 0005' 
+texts in a group           comp-4 (4) x-edited                st 1 '' the length of N is not known: USAGE COMP-4 (4) needs a numeric picture ; not supported: N, as it does not have storage of its own, nor is it a paramet
+texts in a group           comp-4 number                      st 0 '+00070002' 
+texts in a group           comp-4 (4) number                  st 0 '+00070004' 
+texts in a group           computational-4 text               st 0 'abc0003' 
+texts in a group           computational-4 (4) text           st 1 '' the length of N is not known: USAGE COMPUTATIONAL-4 (4) needs a numeric picture ; not supported: N, as it does not have storage of its own, nor is it 
+texts in a group           computational-4 alphabetic         st 0 'abc0003' 
+texts in a group           computational-4 (4) alphabetic     st 1 '' the length of N is not known: USAGE COMPUTATIONAL-4 (4) needs a numeric picture ; not supported: N, as it does not have storage of its own, nor is it 
+texts in a group           computational-4 edited             st 0 '70003' 
+texts in a group           computational-4 (4) edited         st 1 '' the length of N is not known: USAGE COMPUTATIONAL-4 (4) needs a numeric picture ; not supported: N, as it does not have storage of its own, nor is it 
+texts in a group           computational-4 x-edited           st 0 'ab/c 0005' 
+texts in a group           computational-4 (4) x-edited       st 1 '' the length of N is not known: USAGE COMPUTATIONAL-4 (4) needs a numeric picture ; not supported: N, as it does not have storage of its own, nor is it 
+texts in a group           computational-4 number             st 0 '+00070002' 
+texts in a group           computational-4 (4) number         st 0 '+00070004' 
+texts in a group           binary text                        st 0 'abc0003' 
+texts in a group           binary (4) text                    st 1 '' the length of N is not known: USAGE BINARY (4) needs a numeric picture ; not supported: N, as it does not have storage of its own, nor is it a paramet
+texts in a group           binary alphabetic                  st 0 'abc0003' 
+texts in a group           binary (4) alphabetic              st 1 '' the length of N is not known: USAGE BINARY (4) needs a numeric picture ; not supported: N, as it does not have storage of its own, nor is it a paramet
+texts in a group           binary edited                      st 0 '70003' 
+texts in a group           binary (4) edited                  st 1 '' the length of N is not known: USAGE BINARY (4) needs a numeric picture ; not supported: N, as it does not have storage of its own, nor is it a paramet
+texts in a group           binary x-edited                    st 0 'ab/c 0005' 
+texts in a group           binary (4) x-edited                st 1 '' the length of N is not known: USAGE BINARY (4) needs a numeric picture ; not supported: N, as it does not have storage of its own, nor is it a paramet
+texts in a group           binary number                      st 0 '+00070002' 
+texts in a group           binary (4) number                  st 0 '+00070004' 
+texts in a group           comp-5 text                        st 0 '000000000003' warning: 'abc' does not represent an integer, so zero is moved to N (HRLHLHPDFA02)
+texts in a group           comp-5 (4) text                    st 1 '' the length of N is not known: USAGE COMP-5 (4) needs a numeric picture ; not supported: N, as it does not have storage of its own, nor is it a paramet
+texts in a group           comp-5 alphabetic                  st 0 'abc0003' 
+texts in a group           comp-5 (4) alphabetic              st 1 '' the length of N is not known: USAGE COMP-5 (4) needs a numeric picture ; not supported: N, as it does not have storage of its own, nor is it a paramet
+texts in a group           comp-5 edited                      st 0 '70003' 
+texts in a group           comp-5 (4) edited                  st 1 '' the length of N is not known: USAGE COMP-5 (4) needs a numeric picture ; not supported: N, as it does not have storage of its own, nor is it a paramet
+texts in a group           comp-5 x-edited                    st 0 'ab/c 0005' 
+texts in a group           comp-5 (4) x-edited                st 1 '' the length of N is not known: USAGE COMP-5 (4) needs a numeric picture ; not supported: N, as it does not have storage of its own, nor is it a paramet
+texts in a group           comp-5 number                      st 0 '+000070002' 
+texts in a group           comp-5 (4) number                  st 0 '+000070004' 
+texts in a group           computational-5 text               st 0 '000000000003' warning: 'abc' does not represent an integer, so zero is moved to N (HRLHLHPDFA02)
+texts in a group           computational-5 (4) text           st 1 '' the length of N is not known: USAGE COMPUTATIONAL-5 (4) needs a numeric picture ; not supported: N, as it does not have storage of its own, nor is it 
+texts in a group           computational-5 alphabetic         st 0 'abc0003' 
+texts in a group           computational-5 (4) alphabetic     st 1 '' the length of N is not known: USAGE COMPUTATIONAL-5 (4) needs a numeric picture ; not supported: N, as it does not have storage of its own, nor is it 
+texts in a group           computational-5 edited             st 0 '70003' 
+texts in a group           computational-5 (4) edited         st 1 '' the length of N is not known: USAGE COMPUTATIONAL-5 (4) needs a numeric picture ; not supported: N, as it does not have storage of its own, nor is it 
+texts in a group           computational-5 x-edited           st 0 'ab/c 0005' 
+texts in a group           computational-5 (4) x-edited       st 1 '' the length of N is not known: USAGE COMPUTATIONAL-5 (4) needs a numeric picture ; not supported: N, as it does not have storage of its own, nor is it 
+texts in a group           computational-5 number             st 0 '+000070002' 
+texts in a group           computational-5 (4) number         st 0 '+000070004' 
+X(4) at the item           comp                               st 1 '' the length of N is not known: USAGE COMP needs a numeric picture, not X(4) ; not supported: N, as it does not have storage of its own, nor is it a par
+X(4) at the item, check    comp                               st 1 '/home/demo/.cobaltite/scratch-moved/T1256/r2/q' 
+X(4) at the item           comp (4)                           st 1 '' the length of N is not known: USAGE COMP (4) needs a numeric picture ; not supported: N, as it does not have storage of its own, nor is it a parameter
+X(4) at the item, check    comp (4)                           st 0 '/home/demo/.cobaltite/scratch-moved/T1256/r2/q' 
+X(4) at the item           computational                      st 1 '' the length of N is not known: USAGE COMP needs a numeric picture, not X(4) ; not supported: N, as it does not have storage of its own, nor is it a par
+X(4) at the item, check    computational                      st 1 '/home/demo/.cobaltite/scratch-moved/T1256/r2/q' 
+X(4) at the item           computational (4)                  st 1 '' the length of N is not known: USAGE COMPUTATIONAL (4) needs a numeric picture ; not supported: N, as it does not have storage of its own, nor is it a 
+X(4) at the item, check    computational (4)                  st 0 '/home/demo/.cobaltite/scratch-moved/T1256/r2/q' 
+X(4) at the item           comp-4                             st 1 '' the length of N is not known: USAGE COMP needs a numeric picture, not X(4) ; not supported: N, as it does not have storage of its own, nor is it a par
+X(4) at the item, check    comp-4                             st 1 '/home/demo/.cobaltite/scratch-moved/T1256/r2/q' 
+X(4) at the item           comp-4 (4)                         st 1 '' the length of N is not known: USAGE COMP-4 (4) needs a numeric picture ; not supported: N, as it does not have storage of its own, nor is it a paramet
+X(4) at the item, check    comp-4 (4)                         st 0 '/home/demo/.cobaltite/scratch-moved/T1256/r2/q' 
+X(4) at the item           computational-4                    st 1 '' the length of N is not known: USAGE COMP needs a numeric picture, not X(4) ; not supported: N, as it does not have storage of its own, nor is it a par
+X(4) at the item, check    computational-4                    st 1 '/home/demo/.cobaltite/scratch-moved/T1256/r2/q' 
+X(4) at the item           computational-4 (4)                st 1 '' the length of N is not known: USAGE COMPUTATIONAL-4 (4) needs a numeric picture ; not supported: N, as it does not have storage of its own, nor is it 
+X(4) at the item, check    computational-4 (4)                st 0 '/home/demo/.cobaltite/scratch-moved/T1256/r2/q' 
+X(4) at the item           binary                             st 1 '' the length of N is not known: USAGE COMP needs a numeric picture, not X(4) ; not supported: N, as it does not have storage of its own, nor is it a par
+X(4) at the item, check    binary                             st 1 '/home/demo/.cobaltite/scratch-moved/T1256/r2/q' 
+X(4) at the item           binary (4)                         st 1 '' the length of N is not known: USAGE BINARY (4) needs a numeric picture ; not supported: N, as it does not have storage of its own, nor is it a paramet
+X(4) at the item, check    binary (4)                         st 0 '/home/demo/.cobaltite/scratch-moved/T1256/r2/q' 
+X(4) at the item           comp-5                             st 0 '0000000005' 
+X(4) at the item, check    comp-5                             st 0 '' 
+X(4) at the item           comp-5 (4)                         st 1 '' the length of N is not known: USAGE COMP-5 (4) needs a numeric picture ; not supported: N, as it does not have storage of its own, nor is it a paramet
+X(4) at the item, check    comp-5 (4)                         st 0 '/home/demo/.cobaltite/scratch-moved/T1256/r2/q' 
+X(4) at the item           computational-5                    st 0 '0000000005' 
+X(4) at the item, check    computational-5                    st 0 '' 
+X(4) at the item           computational-5 (4)                st 1 '' the length of N is not known: USAGE COMPUTATIONAL-5 (4) needs a numeric picture ; not supported: N, as it does not have storage of its own, nor is it 
+X(4) at the item, check    computational-5 (4)                st 0 '/home/demo/.cobaltite/scratch-moved/T1256/r2/q' 
+directive comp"display"    comp (2) item                      st 0 '0002+2345' 
+directive comp"display"    comp (2) group                     st 0 '0002+2345' 
+directive comp"display"    computational (2) item             st 0 '0002+2345' 
+directive comp"display"    computational (2) group            st 0 '0002+2345' 
+directive comp"display"    comp-4 (2) item                    st 0 '0002+2345' 
+directive comp"display"    comp-4 (2) group                   st 0 '0002+2345' 
+directive comp"display"    computational-4 (2) item           st 0 '0002+2345' 
+directive comp"display"    computational-4 (2) group          st 0 '0002+2345' 
+directive comp"display"    binary (2) item                    st 0 '0002+2345' 
+directive comp"display"    binary (2) group                   st 0 '0002+2345' 
+directive comp"display"    comp-5 (2) item                    st 0 '0002+12345' 
+directive comp"display"    comp-5 (2) group                   st 0 '0002+12345' 
+directive comp"display"    computational-5 (2) item           st 0 '0002+12345' 
+directive comp"display"    computational-5 (2) group          st 0 '0002+12345' 
+directive comp"packed"     comp (2) item                      st 0 '0002' 
+directive comp"packed"     comp (2) group                     st 0 '0002' 
+directive comp"packed"     computational (2) item             st 0 '0002' 
+directive comp"packed"     computational (2) group            st 0 '0002' 
+directive comp"packed"     comp-4 (2) item                    st 0 '0002' 
+directive comp"packed"     comp-4 (2) group                   st 0 '0002' 
+directive comp"packed"     computational-4 (2) item           st 0 '0002' 
+directive comp"packed"     computational-4 (2) group          st 0 '0002' 
+directive comp"packed"     binary (2) item                    st 0 '0002' 
+directive comp"packed"     binary (2) group                   st 0 '0002' 
+directive comp"packed"     comp-5 (2) item                    st 0 '0002' 
+directive comp"packed"     comp-5 (2) group                   st 0 '0002' 
+directive comp"packed"     computational-5 (2) item           st 0 '0002' 
+directive comp"packed"     computational-5 (2) group          st 0 '0002' 
+directive comp"unpacked"   comp (2) item                      st 0 '0002' 
+directive comp"unpacked"   comp (2) group                     st 0 '0002' 
+directive comp"unpacked"   computational (2) item             st 0 '0002' 
+directive comp"unpacked"   computational (2) group            st 0 '0002' 
+directive comp"unpacked"   comp-4 (2) item                    st 0 '0002' 
+directive comp"unpacked"   comp-4 (2) group                   st 0 '0002' 
+directive comp"unpacked"   computational-4 (2) item           st 0 '0002' 
+directive comp"unpacked"   computational-4 (2) group          st 0 '0002' 
+directive comp"unpacked"   binary (2) item                    st 0 '0002' 
+directive comp"unpacked"   binary (2) group                   st 0 '0002' 
+directive comp"unpacked"   comp-5 (2) item                    st 0 '0002' 
+directive comp"unpacked"   comp-5 (2) group                   st 0 '0002' 
+directive comp"unpacked"   computational-5 (2) item           st 0 '0002' 
+directive comp"unpacked"   computational-5 (2) group          st 0 '0002' 
+directive ms               comp (2) item                      st 0 '0002+2345' 
+directive ms               comp (2) group                     st 0 '0002+2345' 
+directive ms               computational (2) item             st 0 '0002+2345' 
+directive ms               computational (2) group            st 0 '0002+2345' 
+directive ms               comp-4 (2) item                    st 0 '0002+2345' 
+directive ms               comp-4 (2) group                   st 0 '0002+2345' 
+directive ms               computational-4 (2) item           st 0 '0002+2345' 
+directive ms               computational-4 (2) group          st 0 '0002+2345' 
+directive ms               binary (2) item                    st 0 '0002+2345' 
+directive ms               binary (2) group                   st 0 '0002+2345' 
+directive ms               comp-5 (2) item                    st 0 '0002+12345' 
+directive ms               comp-5 (2) group                   st 0 '0002+12345' 
+directive ms               computational-5 (2) item           st 0 '0002+12345' 
+directive ms               computational-5 (2) group          st 0 '0002+12345' 
+directive comp"binary"     comp (2) item                      st 0 '0002+2345' 
+directive comp"binary"     comp (2) group                     st 0 '0002+2345' 
+directive comp"binary"     computational (2) item             st 0 '0002+2345' 
+directive comp"binary"     computational (2) group            st 0 '0002+2345' 
+directive comp"binary"     comp-4 (2) item                    st 0 '0002+2345' 
+directive comp"binary"     comp-4 (2) group                   st 0 '0002+2345' 
+directive comp"binary"     computational-4 (2) item           st 0 '0002+2345' 
+directive comp"binary"     computational-4 (2) group          st 0 '0002+2345' 
+directive comp"binary"     binary (2) item                    st 0 '0002+2345' 
+directive comp"binary"     binary (2) group                   st 0 '0002+2345' 
+directive comp"binary"     comp-5 (2) item                    st 0 '0002+12345' 
+directive comp"binary"     comp-5 (2) group                   st 0 '0002+12345' 
+directive comp"binary"     computational-5 (2) item           st 0 '0002+12345' 
+directive comp"binary"     computational-5 (2) group          st 0 '0002+12345' 
+directive ibmcomp          comp (2) item                      st 0 '0002+2345' 
+directive ibmcomp          comp (2) group                     st 0 '0002+2345' 
+directive ibmcomp          computational (2) item             st 0 '0002+2345' 
+directive ibmcomp          computational (2) group            st 0 '0002+2345' 
+directive ibmcomp          comp-4 (2) item                    st 0 '0002+2345' 
+directive ibmcomp          comp-4 (2) group                   st 0 '0002+2345' 
+directive ibmcomp          computational-4 (2) item           st 0 '0002+2345' 
+directive ibmcomp          computational-4 (2) group          st 0 '0002+2345' 
+directive ibmcomp          binary (2) item                    st 0 '0002+2345' 
+directive ibmcomp          binary (2) group                   st 0 '0002+2345' 
+directive ibmcomp          comp-5 (2) item                    st 0 '0002+12345' 
+directive ibmcomp          comp-5 (2) group                   st 0 '0002+12345' 
+directive ibmcomp          computational-5 (2) item           st 0 '0002+12345' 
+directive ibmcomp          computational-5 (2) group          st 0 '0002+12345' 
+directive notrunc          comp (2) item                      st 0 '0002+12345' 
+directive notrunc          comp (2) group                     st 0 '0002+12345' 
+directive notrunc          computational (2) item             st 0 '0002+12345' 
+directive notrunc          computational (2) group            st 0 '0002+12345' 
+directive notrunc          comp-4 (2) item                    st 0 '0002+12345' 
+directive notrunc          comp-4 (2) group                   st 0 '0002+12345' 
+directive notrunc          computational-4 (2) item           st 0 '0002+12345' 
+directive notrunc          computational-4 (2) group          st 0 '0002+12345' 
+directive notrunc          binary (2) item                    st 0 '0002+12345' 
+directive notrunc          binary (2) group                   st 0 '0002+12345' 
+directive notrunc          comp-5 (2) item                    st 0 '0002+12345' 
+directive notrunc          comp-5 (2) group                   st 0 '0002+12345' 
+directive notrunc          computational-5 (2) item           st 0 '0002+12345' 
+directive notrunc          computational-5 (2) group          st 0 '0002+12345' 
+directive trunc"ansi"      comp (2) item                      st 0 '0002+2345' 
+directive trunc"ansi"      comp (2) group                     st 0 '0002+2345' 
+directive trunc"ansi"      computational (2) item             st 0 '0002+2345' 
+directive trunc"ansi"      computational (2) group            st 0 '0002+2345' 
+directive trunc"ansi"      comp-4 (2) item                    st 0 '0002+2345' 
+directive trunc"ansi"      comp-4 (2) group                   st 0 '0002+2345' 
+directive trunc"ansi"      computational-4 (2) item           st 0 '0002+2345' 
+directive trunc"ansi"      computational-4 (2) group          st 0 '0002+2345' 
+directive trunc"ansi"      binary (2) item                    st 0 '0002+2345' 
+directive trunc"ansi"      binary (2) group                   st 0 '0002+2345' 
+directive trunc"ansi"      comp-5 (2) item                    st 0 '0002+12345' 
+directive trunc"ansi"      comp-5 (2) group                   st 0 '0002+12345' 
+directive trunc"ansi"      computational-5 (2) item           st 0 '0002+12345' 
+directive trunc"ansi"      computational-5 (2) group          st 0 '0002+12345' 
+SQLADR buffer              comp                               st 1 '' not supported: the buffer BF of CALL "SQLADR" begins with VL, which is COMP (big-endian) here: as the length field of VARCHAR, VARRAW, LONG VARCHAR or
+COMP5=YES                  comp                               st 0 'ran' 
+SQLADR buffer              comp (2)                           st 0 'ran' 
+COMP5=YES                  comp (2)                           st 1 '' not supported: N, whose USAGE COMP, COMP-4 or BINARY a directive or a number of bytes makes another one, with COMP5=YES of Pro*COBOL, which converts C
+SQLADR buffer              computational                      st 1 '' not supported: the buffer BF of CALL "SQLADR" begins with VL, which is COMP (big-endian) here: as the length field of VARCHAR, VARRAW, LONG VARCHAR or
+COMP5=YES                  computational                      st 0 'ran' 
+SQLADR buffer              computational (2)                  st 0 'ran' 
+COMP5=YES                  computational (2)                  st 1 '' not supported: N, whose USAGE COMP, COMP-4 or BINARY a directive or a number of bytes makes another one, with COMP5=YES of Pro*COBOL, which converts C
+SQLADR buffer              comp-4                             st 1 '' not supported: the buffer BF of CALL "SQLADR" begins with VL, which is COMP (big-endian) here: as the length field of VARCHAR, VARRAW, LONG VARCHAR or
+COMP5=YES                  comp-4                             st 0 'ran' 
+SQLADR buffer              comp-4 (2)                         st 0 'ran' 
+COMP5=YES                  comp-4 (2)                         st 1 '' not supported: N, whose USAGE COMP, COMP-4 or BINARY a directive or a number of bytes makes another one, with COMP5=YES of Pro*COBOL, which converts C
+SQLADR buffer              computational-4                    st 1 '' not supported: the buffer BF of CALL "SQLADR" begins with VL, which is COMP (big-endian) here: as the length field of VARCHAR, VARRAW, LONG VARCHAR or
+COMP5=YES                  computational-4                    st 0 'ran' 
+SQLADR buffer              computational-4 (2)                st 0 'ran' 
+COMP5=YES                  computational-4 (2)                st 1 '' not supported: N, whose USAGE COMP, COMP-4 or BINARY a directive or a number of bytes makes another one, with COMP5=YES of Pro*COBOL, which converts C
+SQLADR buffer              binary                             st 1 '' not supported: the buffer BF of CALL "SQLADR" begins with VL, which is COMP (big-endian) here: as the length field of VARCHAR, VARRAW, LONG VARCHAR or
+COMP5=YES                  binary                             st 0 'ran' 
+SQLADR buffer              binary (2)                         st 0 'ran' 
+COMP5=YES                  binary (2)                         st 1 '' not supported: N, whose USAGE COMP, COMP-4 or BINARY a directive or a number of bytes makes another one, with COMP5=YES of Pro*COBOL, which converts C
+SQLADR buffer              comp-5                             st 0 'ran' 
+COMP5=YES                  comp-5                             st 0 'ran' 
+SQLADR buffer              comp-5 (2)                         st 0 'ran' 
+COMP5=YES                  comp-5 (2)                         st 0 'ran' 
+SQLADR buffer              computational-5                    st 0 'ran' 
+COMP5=YES                  computational-5                    st 0 'ran' 
+SQLADR buffer              computational-5 (2)                st 0 'ran' 
+COMP5=YES                  computational-5 (2)                st 0 'ran' 

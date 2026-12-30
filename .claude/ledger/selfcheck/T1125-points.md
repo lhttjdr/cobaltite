@@ -34,3 +34,7 @@ P19 A statement which keeps the look of today can still move an operand which th
 Added by design-reviewer, round 3 (new in 4669ba7e7):
 
 P20 A CALL of OpenTP1 without any undefined or unknown byte does what it does today: `CALL "CBLDCRPC" USING UA UB(K) UC`, K = 0, before OPEN (OT.cbl) gives status 00302 and goes on. The question for the place of each argument in `call_mq` and `call_opentp1` is asked only while there are such bytes.
+
+Added by code-reviewer, 2026-12-30 (could have been named before):
+
+P21 Marks are taken only where a statement stores. The old place is found but gets nothing: `SET Q1 TP(N + 1) TO NULL`, N = 1 redefines Q1, then TP(2) (a1.cbl); `CALL "NOSUCH" RETURNING E(1) ON EXCEPTION`, then E(1) (c1.cbl); RETURNING E(K) where the program called changes K (b2.cbl). Each later use has to stop in run, compiled and Java.

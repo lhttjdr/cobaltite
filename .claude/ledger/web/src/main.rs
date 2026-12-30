@@ -358,6 +358,42 @@ async fn events(board: web::Data<Board>) -> HttpResponse {
     HttpResponse::Ok().content_type("text/event-stream").streaming(stream)
 }
 
+/// The same news as `/api/events`, over a WebSocket (`/api/ws`): the whole state when the page comes, and again after each change.
+async fn socket(board: web::Data<Board>, request: HttpRequest, body: web::Payload) -> actix_web::Result<HttpResponse> {
+    let (response, mut session, mut messages) = actix_ws::handle(&request, body)?;
+    actix_web::rt::spawn(async move {
+        let mut changes = board.changed.subscribe();
+        loop {
+            let text = board.answer.read().expect("no panic while it is held").to_string();
+            if session.text(text).await.is_err() {
+                return;
+            }
+            // Until the next change, a message from the page, or 15 seconds (the page knows the line is alive by what arrives).
+            let go_on = loop {
+                tokio::select! {
+                    changed = changes.changed() => break changed.is_ok(),
+                    message = messages.recv() => match message {
+                        Some(Ok(actix_ws::Message::Ping(bytes))) => {
+                            if session.pong(&bytes).await.is_err() {
+                                break false;
+                            }
+                        }
+                        Some(Ok(actix_ws::Message::Close(_))) | None => break false,
+                        Some(Err(_)) => break false,
+                        Some(Ok(_)) => {}
+                    },
+                    () = tokio::time::sleep(Duration::from_secs(15)) => break true,
+                }
+            };
+            if !go_on {
+                break;
+            }
+        }
+        let _ = session.close(None).await;
+    });
+    Ok(response)
+}
+
 async fn network(board: web::Data<Board>, name: web::Path<String>) -> HttpResponse {
     let sources = board.sources.read().expect("no panic while it is held");
     match sources.networks.get(name.as_str()) {
@@ -385,6 +421,7 @@ fn routes(config: &mut web::ServiceConfig) {
             .route("/style.css", web::get().to(async || file("text/css; charset=utf-8", include_str!("../page/style.css"))))
             .route("/api/state", web::get().to(state))
             .route("/api/events", web::get().to(events))
+            .route("/api/ws", web::get().to(socket))
             .route("/{name}.svg", web::get().to(network)),
     );
 }
@@ -402,7 +439,7 @@ async fn main() -> std::io::Result<()> {
         let headers = DefaultHeaders::new()
             .add((header::CACHE_CONTROL, "no-cache"))
             .add((header::X_CONTENT_TYPE_OPTIONS, "nosniff"))
-            .add((header::CONTENT_SECURITY_POLICY, "default-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'self' vscode-webview:"));
+            .add((header::CONTENT_SECURITY_POLICY, "default-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' ws://127.0.0.1:* ws://localhost:*; frame-ancestors 'self' vscode-webview:"));
         App::new().app_data(data.clone()).wrap(headers).configure(routes)
     });
     println!("http://127.0.0.1:{port}/");

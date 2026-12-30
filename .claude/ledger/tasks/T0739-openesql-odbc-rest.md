@@ -63,6 +63,7 @@ Pages of Visual COBOL 12.0 unless told. "ODBC": run and compiled, as Java has no
 - 2026-12-29 12:04 → 12:24 docs-writer (shared with T0970: only the case table)
 
 ## Log
+- 2026-12-30 23:33 procobol-engineer: take-over with T1212 after the pause: 6c69c2f98 on t0739-abe carries T1212's rounds 2 and 3 and the fix that `other-sql` does not hide the refusal of `with`; no change of T0739's code or tests. Red 2 of the trial tree (`rows_and_lines_agree`, DFL-970/971) is the merge resolution of ef40240a2: this branch has only DFL-989/990/992.
 - 2026-12-30 15:58 procobol-engineer: round 2 answered, 36686c79b: the lowering puts the result of the cursor of a static call first in `uses`, in the order of the text; selfcheck/T0739-matrix.tsv has all 257 cells with the place in the code; every cell with one item twice has a test (ODY-070 to 077) or is refused or not read. No further fault of the kind. ODBC 97/97, precheck of de0139603 against 80e02642d ok.
 - Found, not of this task: an SQLDA entry of SQLTYPE 500 or 501 is read and written big-endian (`in_sqlda`, Repr::WholeBinary), so a COMP-5 item at SQLDATA gets 256 for 1 (seen through ODBC), though the guide says COMP-5 for 500 and 496.
 - Found, not of this task: with the answers of a description a static CALL reads a parameter with OUT, and its indicator, before the call; through ODBC it does not (flow_trace: the graph has no read).

@@ -830,3 +830,4 @@ stale: check with `pgrep` before trusting them.
 - 2026-12-30 13:53 pm: second machine for about an hour (11 runs waiting, batch 301 among them); 26.3 USD.
 - 2026-12-30 15:25 pm: i-0d1bd53cba1272875 drained; i-028999688ff54d86c ended after the retest of batch 301 (taken back). 29.5 of 30 USD, no machine up; next start 2026-12-31.
 - 2026-12-30 16:03 pm: batch 301 pushed (c7a885a17).
+- 2026-12-30 21:05 pm: the user raised the day to 45 USD; full test of the trial tree of 302 on 4 x 32 cores (start at 29.5 USD), one more machine of 32 cores (i-0607c40f7d14cf935) for the trees of 303 and 304, seeded with c0ba18f03.

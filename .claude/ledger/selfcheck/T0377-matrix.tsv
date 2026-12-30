@@ -8,7 +8,7 @@ run.byte-order	lower.rs kind_of	level 66 of one item: that item; a group: charac
 run.byte-order	lower.rs kind_of	COMP, COMP-X, BINARY, BINARY (n): high byte first on every machine	RAD-071 (not told)	micro_focus.rs unsettled_parts_of_the_run_rules	not told
 run.byte-order	calls.rs header	PROCEDURE DIVISION USING BY VALUE	RAD-071	micro_focus.rs unsettled_parts_of_the_run_rules	semantic-rules, run.byte-order: parameters BY VALUE
 run.byte-order	taking.rs entry_names	ENTRY USING BY VALUE	RAD-071	micro_focus.rs unsettled_parts_of_the_run_rules	semantic-rules, run.byte-order: parameters BY VALUE
-run.byte-order	calls.rs argument, value_argument, argument_of	CALL USING BY VALUE	RAD-071	micro_focus.rs unsettled_parts_of_the_run_rules	semantic-rules, run.byte-order: arguments BY VALUE
+run.byte-order	calls.rs argument, value_argument	CALL USING BY VALUE	RAD-071	micro_focus.rs unsettled_parts_of_the_run_rules	semantic-rules, run.byte-order: arguments BY VALUE
 run.byte-order	calls.rs null_argument	a pointer NULL BY VALUE: Hitachi only, whose rules have no assumed byte order	none	n/a: Hitachi is not run with an assumed rule	n/a
 run.byte-order	prototypes.rs prototyped_argument, binary_argument	CALL by a prototype with a BY VALUE parameter	RAD-071	the same key run.by-value; no row of its own	semantic-rules, run.byte-order: arguments BY VALUE
 run.byte-order	calls.rs returning_phrase	CALL GIVING, CALL RETURNING	RAD-071	micro_focus.rs unsettled_parts_of_the_run_rules	semantic-rules, run.byte-order: GIVING or RETURNING of CALL
@@ -25,7 +25,7 @@ run.byte-order	sql.rs ansi_descriptor	ALLOCATE DESCRIPTOR and what names one	RAD
 run.byte-order	sql.rs sql_form	SQL TYPE IS CHAR-VARYING, LONG-VARCHAR, *-RECORD; DATE, TIME, TIMESTAMP not told	RAD-074	sql.rs unsettled_parts_of_the_run_rules_in_sql_guid_5ebbe48c_guid_f3afccf2	semantic-rules, run.byte-order: SQL TYPE
 run.byte-order	sql.rs gen_sqlca	SQL(GEN-SQLCA)	RAD-074	sql.rs unsettled_parts_of_the_run_rules_in_sql_guid_5ebbe48c_guid_f3afccf2	semantic-rules, run.byte-order: GEN-SQLCA
 run.byte-order	sql.rs sqladr_buffer, sqladr_indicator, varying_var; calls.rs is_of_type; statements.rs 3130	compare the kind of an item, which kind_of gave	RAD-071	n/a: no bytes made	n/a
-run.byte-order	rules.rs return_code; files.rs, reports.rs LINAGE-COUNTER and the like; calls.rs system_area of a RETURN-CODE	registers: no name of the program reaches their bytes	none	n/a: their order cannot be seen	n/a
+run.byte-order	files.rs, reports.rs LINAGE-COUNTER, PAGE-COUNTER, LINE-COUNTER	registers in machine order: named in found.md (as an argument or moved to a group)	none	found.md	n/a
 run.program-names	calls.rs call, called_program	CALL	RAD-073	micro_focus.rs unsettled_parts_of_the_run_rules	semantic-rules, run.program-names: CALL
 run.program-names	calls.rs cancel	CANCEL	RAD-073	micro_focus.rs unsettled_parts_of_the_run_rules	semantic-rules, run.program-names: CANCEL
 run.program-names	pointers.rs entry_address	SET ... TO ENTRY	RAD-073	micro_focus.rs unsettled_parts_of_the_run_rules	semantic-rules, run.program-names: SET ... TO ENTRY
@@ -54,3 +54,23 @@ run.files.status	none: evidence manual, so Rules::assumed leaves it out	lnq17429
 run.pointers	none: evidence manual, so Rules::assumed leaves it out	xkg1742953046390, egh1742953021911	RAD-070	files.rs evidence_of_the_run_rules_of_micro_focus	not in the table: never told
 run.sort.return-after-end	none: evidence manual	ael1742953054297	none: no note	files.rs evidence_of_the_run_rules_of_micro_focus	inventory URR030
 run.files.rest-of-area	none: evidence open, which the run does not name	sxw1742952255288	none: no note	files.rs evidence_of_the_run_rules_of_micro_focus	inventory URR029
+run.byte-order	MAKES A VALUE: pointers.rs pointer()	caller based_record: the register of a record of the linkage section	RAD-071: told where it is passed (passed_pointer), else nobody sees the bytes, because no statement but CALL takes them	micro_focus.rs unsettled_parts_of_the_run_rules (SET ADDRESS OF: not told)	n/a
+run.byte-order	pointers.rs pointer()	caller passed_address, from calls.rs passed_pointer: ADDRESS OF A, BY REFERENCE and BY CONTENT	RAD-071: told	micro_focus.rs unsettled_parts_of_the_run_rules	semantic-rules, run.byte-order: ADDRESS OF as an argument
+run.byte-order	pointers.rs pointer()	caller passed_address, from value_argument: BY VALUE	RAD-071: told by run.by-value	micro_focus.rs unsettled_parts_of_the_run_rules (BY VALUE)	semantic-rules, run.byte-order: BY VALUE
+run.byte-order	pointers.rs pointer()	caller passed_address, from null_argument: Hitachi	RAD-071: nobody: Hitachi has no assumed byte order	n/a	n/a
+run.byte-order	pointers.rs passed_register (register of pointer())	caller calls.rs passed_pointer: BY REFERENCE ADDRESS OF a linkage record	RAD-071: told	micro_focus.rs unsettled_parts_of_the_run_rules	semantic-rules, run.byte-order: ADDRESS OF as an argument
+run.byte-order	MAKES A VALUE: has_little_pointers()	pointers.rs pointer_usage, lower.rs handles of SQL: items	RAD-071: told by kind_of	micro_focus.rs unsettled_parts_of_the_run_rules	semantic-rules, run.byte-order: pointers
+run.byte-order	has_little_pointers()	pointers.rs pointer()	RAD-071: see above	see above	see above
+run.byte-order	has_little_pointers()	statements.rs system_area_with: GIVING ADDRESS OF	RAD-071: told by run.by-value	micro_focus.rs unsettled_parts_of_the_run_rules (GIVING)	semantic-rules, run.byte-order: GIVING or RETURNING
+run.byte-order	MAKES A VALUE: native()	calls.rs number_to_pass, integers of GnuCOBOL	RAD-071: told by run.by-value; its order is measured, so no note	n/a	n/a
+run.byte-order	native()	calls.rs number_to_pass, BY VALUE for Micro Focus	RAD-071: told by run.by-value	micro_focus.rs unsettled_parts_of_the_run_rules	semantic-rules, run.byte-order: BY VALUE
+run.byte-order	native()	calls.rs value_argument, a number for GnuCOBOL	RAD-071: as the line of its integers	n/a	n/a
+run.byte-order	native()	held.rs item_held, prototypes.rs settle	RAD-071: nobody sees the bytes, because it holds a number for the statement and is read as a number	n/a	n/a
+run.byte-order	native()	statements.rs system_area_with, item_in_system_area	RAD-071: told by run.by-value	micro_focus.rs unsettled_parts_of_the_run_rules (GOBACK, EXIT PROGRAM, STOP RUN)	semantic-rules, run.byte-order: GIVING or RETURNING
+run.byte-order	MAKES A VALUE: return_code()	lower.rs register, named by the program (storage_of): COMP-5 with RTNCODE-TYPE"COMP5"	RAD-071: told wherever it is named, as an item of COMP-5 is: CALL BY REFERENCE and BY CONTENT, MOVE to a group	micro_focus.rs unsettled_parts_of_the_run_rules	semantic-rules, run.byte-order: RETURN-CODE as COMP-5
+run.byte-order	return_code()	the same as COMP, the default	RAD-071: not told: highest byte first on every machine	micro_focus.rs unsettled_parts_of_the_run_rules (not told)	n/a
+run.byte-order	return_code()	the register where the program does not name it	RAD-071: nobody sees the bytes, because a CALL and the end of a program take it as a number	micro_focus.rs unsettled_parts_of_the_run_rules (DISPLAY A: not told)	n/a
+run.byte-order	return_code()	lower.rs 632, before storage is given	RAD-071: nobody: a stand-in which storage() replaces	n/a	n/a
+run.byte-order	return_code()	rules.rs sort_return, markup.rs registers of GnuCOBOL	RAD-071: nobody: SORT-RETURN of Micro Focus is COMP; the order of GnuCOBOL is measured	n/a	n/a
+run.byte-order	TOLD FOR NO REASON: calls.rs argument_of	LENGTH OF BY REFERENCE and BY CONTENT of Micro Focus: highest byte first	RAD-071: not told any more	micro_focus.rs unsettled_parts_of_the_run_rules (not told)	n/a
+run.byte-order	calls.rs argument	OMITTED BY REFERENCE: a null address, no bytes	RAD-071: not told any more	micro_focus.rs unsettled_parts_of_the_run_rules (not told)	n/a

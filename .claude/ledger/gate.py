@@ -122,7 +122,8 @@ def record(verb, task, gate, who, what, to=''):
     if verb == 'pass' and gate == 'study' and not os.path.exists(f'selfcheck/{task}-points.md'):
         sys.exit(f'{task}: the checker of the study writes selfcheck/{task}-points.md first: what the reviews of design and code will ask')
     if verb != 'submit':
-        if st[gate] != 'submitted': sys.exit(f'{task}: {gate} was not submitted (it is {st[gate]})')
+        # Who codes can send a passed design back (T1187, T1226: a rule which its own rows refute).
+        if st[gate] != 'submitted' and (verb, gate, st[gate]) != ('return', 'design', 'passed'): sys.exit(f'{task}: {gate} was not submitted (it is {st[gate]})')
         if who == by[gate]: sys.exit(f'{task}: the author cannot review the own work')
         if verb == 'pass' and who == 'pm': sys.exit('the PM passes nothing: a reviewer does')
     # Separate roles: the designer does not code, the reviewer of the design does not review the code.

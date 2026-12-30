@@ -1,0 +1,877 @@
+######## t1.py
+from t import *
+print("### P34 / P33"); 
+for d in ('mf','rm','ibm','gc','fujitsu','hitachi','ILE','ACU','TANDEM'):
+    show(f'{d} CALL GIVING R | GIVING Q',two(d,'GIVING R',' GIVING Q'))
+    show(f'{d} CALL RETURNING R | RETURNING Q',two(d,'RETURNING R',' RETURNING Q'))
+-------- result
+### P34 / P33
+== mf CALL GIVING R | GIVING Q
+   check (0, [])
+   passes ['SUB/Q>W/R 0 back', 'W/R>SUB/Q 0', 'SUB/Q>W/R 0 back', 'W/R>SUB/Q 0']
+   reach ['W/R#a136cb97efa9fcf7>W//#2']
+== mf CALL RETURNING R | RETURNING Q
+   check (0, [])
+   passes ['SUB/Q>W/R 0 back', 'W/R>SUB/Q 0', 'SUB/Q>W/R 0 back', 'W/R>SUB/Q 0']
+   reach ['W/R#a136cb97efa9fcf7>W//#2']
+== rm CALL GIVING R | GIVING Q
+   check (1, ['s0.cbl:13:6: problem: SUB uses its parameter Q, which is not given'])
+   reach ['W/R#a136cb97efa9fcf7>W//#2']
+   props ['W hands_on']
+== rm CALL RETURNING R | RETURNING Q
+   check (0, [])
+   reach ['W/R#a136cb97efa9fcf7>W//#2']
+   props ['W hands_on']
+== ibm CALL GIVING R | GIVING Q
+   check (1, ['s0.cbl:13:6: problem: SUB uses its parameter Q, which is not given'])
+   reach ['W/R#a136cb97efa9fcf7>W//#2']
+== ibm CALL RETURNING R | RETURNING Q
+   check (0, [])
+   reach ['W/R#a136cb97efa9fcf7>W//#2']
+== gc CALL GIVING R | GIVING Q
+   check (1, ['s0.cbl:13:6: problem: SUB uses its parameter Q, which is not given'])
+   reach ['W/R#a136cb97efa9fcf7>W//#2']
+== gc CALL RETURNING R | RETURNING Q
+   check (0, [])
+   reach ['W/R#a136cb97efa9fcf7>W//#2']
+== fujitsu CALL GIVING R | GIVING Q
+   check (1, ['s0.cbl:13:6: problem: SUB uses its parameter Q, which is not given'])
+   reach ['W/R#a136cb97efa9fcf7>W//#2']
+== fujitsu CALL RETURNING R | RETURNING Q
+   check (0, [])
+   reach ['W/R#a136cb97efa9fcf7>W//#2']
+== hitachi CALL GIVING R | GIVING Q
+   check (1, ['s0.cbl:13:6: problem: SUB uses its parameter Q, which is not given'])
+   reach ['W/R#a136cb97efa9fcf7>W//#2']
+== hitachi CALL RETURNING R | RETURNING Q
+   check (0, [])
+   reach ['W/R#a136cb97efa9fcf7>W//#2']
+== ILE CALL GIVING R | GIVING Q
+   check (0, [])
+   passes ['SUB/Q>W/R 0 back', 'W/R>SUB/Q 0', 'SUB/Q>W/R 0 back', 'W/R>SUB/Q 0']
+   reach ['W/R#a136cb97efa9fcf7>W//#2']
+== ILE CALL RETURNING R | RETURNING Q
+   check (0, [])
+   passes ['SUB/Q>W/R 0 back', 'W/R>SUB/Q 0', 'SUB/Q>W/R 0 back', 'W/R>SUB/Q 0']
+   reach ['W/R#a136cb97efa9fcf7>W//#2']
+== ACU CALL GIVING R | GIVING Q
+   check (0, [])
+   passes ['SUB/Q>W/R 0 back', 'W/R>SUB/Q 0', 'SUB/Q>W/R 0 back', 'W/R>SUB/Q 0']
+   reach ['W/R#a136cb97efa9fcf7>W//#2']
+== ACU CALL RETURNING R | RETURNING Q
+   check (0, [])
+   passes ['SUB/Q>W/R 0 back', 'W/R>SUB/Q 0', 'SUB/Q>W/R 0 back', 'W/R>SUB/Q 0']
+   reach ['W/R#a136cb97efa9fcf7>W//#2']
+== TANDEM CALL GIVING R | GIVING Q
+   check (0, [])
+   passes ['SUB/Q>W/R 0 back', 'W/R>SUB/Q 0', 'SUB/Q>W/R 0 back', 'W/R>SUB/Q 0']
+   reach ['W/R#a136cb97efa9fcf7>W//#2']
+== TANDEM CALL RETURNING R | RETURNING Q
+   check (0, [])
+   passes ['SUB/Q>W/R 0 back', 'W/R>SUB/Q 0', 'SUB/Q>W/R 0 back', 'W/R>SUB/Q 0']
+   reach ['W/R#a136cb97efa9fcf7>W//#2']
+######## t2.py
+from t import *
+D=('mf','rm','ibm','gc','fujitsu','hitachi','ILE','ACU','TANDEM')
+H=('',' RETURNING Q',' USING P RETURNING Q',' GIVING Q',' USING P GIVING Q',' GIVING Q USING P')
+E=('GOBACK.','EXIT PROGRAM.','STOP RUN.','CONTINUE.')
+print("### A: MOVE 3 TO RETURN-CODE (#1) and the end (#2). 'read' = USES of the register by the end; 'reaches' = REACHES of the MOVE to it; 'hands' = hands_on_return_code. Older = main")
+for d in D:
+    for h in H:
+        row=[]
+        for e in E:
+            o=case(d,[prog('SUB',h,'MOVE 3 TO RETURN-CODE.\n'+e)],check=False)
+            if 'analyze' in o: row.append('REFUSED '+o['analyze'][:80]); continue
+            rd=[x for x in o.get('rc',[]) if '#2' in x and 'read' in x]
+            re_=[x for x in o.get('reach',[]) if '#2' in x]
+            row.append(('read' if rd else '-')+('+reaches' if re_ else '')+('+hands' if o.get('props') else ''))
+        print(f'{d:8}|{h:20}|',' | '.join(f'{e} {x}' for e,x in zip(E,row)),flush=True)
+print("### A2: a program which does not name the register, with CALL 'OTHER' and GOBACK, or falling off its end: hands_on_return_code")
+for d in D:
+    for h in H[:4]:
+        row=[]
+        for e in E:
+            o=case(d,[prog('SUB',h,'CALL "OTHER".\n'+e),'IDENTIFICATION DIVISION.\nPROGRAM-ID. OTHER.\nPROCEDURE DIVISION.\nMOVE 3 TO RETURN-CODE.\nGOBACK.\n'],check=False)
+            row.append('hands' if any('SUB' in x for x in o.get('props',[])) else '-')
+        print(f'{d:8}|{h:20}|',' | '.join(f'{e} {x}' for e,x in zip(E,row)),flush=True)
+-------- result
+### A: MOVE 3 TO RETURN-CODE (#1) and the end (#2). 'read' = USES of the register by the end; 'reaches' = REACHES of the MOVE to it; 'hands' = hands_on_return_code. Older = main
+mf      |                    | GOBACK. read+reaches | EXIT PROGRAM. read+reaches+hands | STOP RUN. read+reaches | CONTINUE. -+hands
+mf      | RETURNING Q        | GOBACK. - | EXIT PROGRAM. - | STOP RUN. read+reaches | CONTINUE. -
+mf      | USING P RETURNING Q| GOBACK. - | EXIT PROGRAM. - | STOP RUN. read+reaches | CONTINUE. -
+mf      | GIVING Q           | GOBACK. - | EXIT PROGRAM. - | STOP RUN. read+reaches | CONTINUE. -
+mf      | USING P GIVING Q   | GOBACK. - | EXIT PROGRAM. - | STOP RUN. read+reaches | CONTINUE. -
+mf      | GIVING Q USING P   | GOBACK. - | EXIT PROGRAM. - | STOP RUN. read+reaches | CONTINUE. -
+rm      |                    | GOBACK. read+reaches | EXIT PROGRAM. read+reaches+hands | STOP RUN. read+reaches | CONTINUE. -+hands
+rm      | RETURNING Q        | GOBACK. - | EXIT PROGRAM. - | STOP RUN. read+reaches | CONTINUE. -
+rm      | USING P RETURNING Q| GOBACK. - | EXIT PROGRAM. - | STOP RUN. read+reaches | CONTINUE. -
+rm      | GIVING Q           | GOBACK. read+reaches | EXIT PROGRAM. read+reaches+hands | STOP RUN. read+reaches | CONTINUE. -+hands
+rm      | USING P GIVING Q   | GOBACK. - | EXIT PROGRAM. - | STOP RUN. read+reaches | CONTINUE. -
+rm      | GIVING Q USING P   | GOBACK. - | EXIT PROGRAM. - | STOP RUN. read+reaches | CONTINUE. -
+ibm     |                    | GOBACK. read+reaches | EXIT PROGRAM. read+reaches+hands | STOP RUN. read+reaches | CONTINUE. -+hands
+ibm     | RETURNING Q        | GOBACK. - | EXIT PROGRAM. - | STOP RUN. read+reaches | CONTINUE. -
+ibm     | USING P RETURNING Q| GOBACK. - | EXIT PROGRAM. - | STOP RUN. read+reaches | CONTINUE. -
+ibm     | GIVING Q           | GOBACK. read+reaches | EXIT PROGRAM. read+reaches+hands | STOP RUN. read+reaches | CONTINUE. -+hands
+ibm     | USING P GIVING Q   | GOBACK. - | EXIT PROGRAM. - | STOP RUN. read+reaches | CONTINUE. -
+ibm     | GIVING Q USING P   | GOBACK. - | EXIT PROGRAM. - | STOP RUN. read+reaches | CONTINUE. -
+gc      |                    | GOBACK. read+reaches | EXIT PROGRAM. read+reaches+hands | STOP RUN. read+reaches | CONTINUE. -+hands
+gc      | RETURNING Q        | GOBACK. - | EXIT PROGRAM. - | STOP RUN. read+reaches | CONTINUE. -
+gc      | USING P RETURNING Q| GOBACK. - | EXIT PROGRAM. - | STOP RUN. read+reaches | CONTINUE. -
+gc      | GIVING Q           | GOBACK. read+reaches | EXIT PROGRAM. read+reaches+hands | STOP RUN. read+reaches | CONTINUE. -+hands
+gc      | USING P GIVING Q   | GOBACK. - | EXIT PROGRAM. - | STOP RUN. read+reaches | CONTINUE. -
+gc      | GIVING Q USING P   | GOBACK. - | EXIT PROGRAM. - | STOP RUN. read+reaches | CONTINUE. -
+fujitsu |                    | GOBACK. read+reaches | EXIT PROGRAM. read+reaches+hands | STOP RUN. read+reaches | CONTINUE. -+hands
+fujitsu | RETURNING Q        | GOBACK. - | EXIT PROGRAM. - | STOP RUN. read+reaches | CONTINUE. -
+fujitsu | USING P RETURNING Q| GOBACK. - | EXIT PROGRAM. - | STOP RUN. read+reaches | CONTINUE. -
+fujitsu | GIVING Q           | GOBACK. read+reaches | EXIT PROGRAM. read+reaches+hands | STOP RUN. read+reaches | CONTINUE. -+hands
+fujitsu | USING P GIVING Q   | GOBACK. - | EXIT PROGRAM. - | STOP RUN. read+reaches | CONTINUE. -
+fujitsu | GIVING Q USING P   | GOBACK. - | EXIT PROGRAM. - | STOP RUN. read+reaches | CONTINUE. -
+hitachi |                    | GOBACK. read+reaches | EXIT PROGRAM. read+reaches+hands | STOP RUN. read+reaches | CONTINUE. -+hands
+hitachi | RETURNING Q        | GOBACK. - | EXIT PROGRAM. - | STOP RUN. read+reaches | CONTINUE. -
+hitachi | USING P RETURNING Q| GOBACK. - | EXIT PROGRAM. - | STOP RUN. read+reaches | CONTINUE. -
+hitachi | GIVING Q           | GOBACK. read+reaches | EXIT PROGRAM. read+reaches+hands | STOP RUN. read+reaches | CONTINUE. -+hands
+hitachi | USING P GIVING Q   | GOBACK. - | EXIT PROGRAM. - | STOP RUN. read+reaches | CONTINUE. -
+hitachi | GIVING Q USING P   | GOBACK. - | EXIT PROGRAM. - | STOP RUN. read+reaches | CONTINUE. -
+ILE     |                    | GOBACK. read+reaches | EXIT PROGRAM. read+reaches+hands | STOP RUN. read+reaches | CONTINUE. -+hands
+ILE     | RETURNING Q        | GOBACK. - | EXIT PROGRAM. - | STOP RUN. read+reaches | CONTINUE. -
+ILE     | USING P RETURNING Q| GOBACK. - | EXIT PROGRAM. - | STOP RUN. read+reaches | CONTINUE. -
+ILE     | GIVING Q           | GOBACK. - | EXIT PROGRAM. - | STOP RUN. read+reaches | CONTINUE. -
+ILE     | USING P GIVING Q   | GOBACK. - | EXIT PROGRAM. - | STOP RUN. read+reaches | CONTINUE. -
+ILE     | GIVING Q USING P   | GOBACK. - | EXIT PROGRAM. - | STOP RUN. read+reaches | CONTINUE. -
+ACU     |                    | GOBACK. read+reaches | EXIT PROGRAM. read+reaches+hands | STOP RUN. read+reaches | CONTINUE. -+hands
+ACU     | RETURNING Q        | GOBACK. - | EXIT PROGRAM. - | STOP RUN. read+reaches | CONTINUE. -
+ACU     | USING P RETURNING Q| GOBACK. - | EXIT PROGRAM. - | STOP RUN. read+reaches | CONTINUE. -
+ACU     | GIVING Q           | GOBACK. - | EXIT PROGRAM. - | STOP RUN. read+reaches | CONTINUE. -
+ACU     | USING P GIVING Q   | GOBACK. - | EXIT PROGRAM. - | STOP RUN. read+reaches | CONTINUE. -
+ACU     | GIVING Q USING P   | GOBACK. - | EXIT PROGRAM. - | STOP RUN. read+reaches | CONTINUE. -
+TANDEM  |                    | GOBACK. -+hands | EXIT PROGRAM. read+reaches+hands | STOP RUN. read+reaches | CONTINUE. -+hands
+TANDEM  | RETURNING Q        | GOBACK. - | EXIT PROGRAM. - | STOP RUN. read+reaches | CONTINUE. -
+TANDEM  | USING P RETURNING Q| GOBACK. - | EXIT PROGRAM. - | STOP RUN. read+reaches | CONTINUE. -
+TANDEM  | GIVING Q           | GOBACK. - | EXIT PROGRAM. - | STOP RUN. read+reaches | CONTINUE. -
+TANDEM  | USING P GIVING Q   | GOBACK. - | EXIT PROGRAM. - | STOP RUN. read+reaches | CONTINUE. -
+TANDEM  | GIVING Q USING P   | GOBACK. - | EXIT PROGRAM. - | STOP RUN. read+reaches | CONTINUE. -
+### A2: a program which does not name the register, with CALL 'OTHER' and GOBACK, or falling off its end: hands_on_return_code
+mf      |                    | GOBACK. hands | EXIT PROGRAM. hands | STOP RUN. hands | CONTINUE. hands
+mf      | RETURNING Q        | GOBACK. - | EXIT PROGRAM. - | STOP RUN. hands | CONTINUE. -
+mf      | USING P RETURNING Q| GOBACK. - | EXIT PROGRAM. - | STOP RUN. hands | CONTINUE. -
+mf      | GIVING Q           | GOBACK. - | EXIT PROGRAM. - | STOP RUN. hands | CONTINUE. -
+rm      |                    | GOBACK. hands | EXIT PROGRAM. hands | STOP RUN. hands | CONTINUE. hands
+rm      | RETURNING Q        | GOBACK. - | EXIT PROGRAM. - | STOP RUN. hands | CONTINUE. -
+rm      | USING P RETURNING Q| GOBACK. - | EXIT PROGRAM. - | STOP RUN. hands | CONTINUE. -
+rm      | GIVING Q           | GOBACK. hands | EXIT PROGRAM. hands | STOP RUN. hands | CONTINUE. hands
+ibm     |                    | GOBACK. hands | EXIT PROGRAM. hands | STOP RUN. hands | CONTINUE. hands
+ibm     | RETURNING Q        | GOBACK. - | EXIT PROGRAM. - | STOP RUN. hands | CONTINUE. -
+ibm     | USING P RETURNING Q| GOBACK. - | EXIT PROGRAM. - | STOP RUN. hands | CONTINUE. -
+ibm     | GIVING Q           | GOBACK. hands | EXIT PROGRAM. hands | STOP RUN. hands | CONTINUE. hands
+gc      |                    | GOBACK. hands | EXIT PROGRAM. hands | STOP RUN. hands | CONTINUE. hands
+gc      | RETURNING Q        | GOBACK. - | EXIT PROGRAM. - | STOP RUN. hands | CONTINUE. -
+gc      | USING P RETURNING Q| GOBACK. - | EXIT PROGRAM. - | STOP RUN. hands | CONTINUE. -
+gc      | GIVING Q           | GOBACK. hands | EXIT PROGRAM. hands | STOP RUN. hands | CONTINUE. hands
+fujitsu |                    | GOBACK. hands | EXIT PROGRAM. hands | STOP RUN. hands | CONTINUE. hands
+fujitsu | RETURNING Q        | GOBACK. - | EXIT PROGRAM. - | STOP RUN. hands | CONTINUE. -
+fujitsu | USING P RETURNING Q| GOBACK. - | EXIT PROGRAM. - | STOP RUN. hands | CONTINUE. -
+fujitsu | GIVING Q           | GOBACK. hands | EXIT PROGRAM. hands | STOP RUN. hands | CONTINUE. hands
+hitachi |                    | GOBACK. hands | EXIT PROGRAM. hands | STOP RUN. hands | CONTINUE. hands
+hitachi | RETURNING Q        | GOBACK. - | EXIT PROGRAM. - | STOP RUN. hands | CONTINUE. -
+hitachi | USING P RETURNING Q| GOBACK. - | EXIT PROGRAM. - | STOP RUN. hands | CONTINUE. -
+hitachi | GIVING Q           | GOBACK. hands | EXIT PROGRAM. hands | STOP RUN. hands | CONTINUE. hands
+ILE     |                    | GOBACK. hands | EXIT PROGRAM. hands | STOP RUN. hands | CONTINUE. hands
+ILE     | RETURNING Q        | GOBACK. - | EXIT PROGRAM. - | STOP RUN. hands | CONTINUE. -
+ILE     | USING P RETURNING Q| GOBACK. - | EXIT PROGRAM. - | STOP RUN. hands | CONTINUE. -
+ILE     | GIVING Q           | GOBACK. - | EXIT PROGRAM. - | STOP RUN. hands | CONTINUE. -
+ACU     |                    | GOBACK. hands | EXIT PROGRAM. hands | STOP RUN. hands | CONTINUE. hands
+ACU     | RETURNING Q        | GOBACK. - | EXIT PROGRAM. - | STOP RUN. hands | CONTINUE. -
+ACU     | USING P RETURNING Q| GOBACK. - | EXIT PROGRAM. - | STOP RUN. hands | CONTINUE. -
+ACU     | GIVING Q           | GOBACK. - | EXIT PROGRAM. - | STOP RUN. hands | CONTINUE. -
+TANDEM  |                    | GOBACK. hands | EXIT PROGRAM. hands | STOP RUN. hands | CONTINUE. hands
+TANDEM  | RETURNING Q        | GOBACK. - | EXIT PROGRAM. - | STOP RUN. hands | CONTINUE. -
+TANDEM  | USING P RETURNING Q| GOBACK. - | EXIT PROGRAM. - | STOP RUN. hands | CONTINUE. -
+TANDEM  | GIVING Q           | GOBACK. - | EXIT PROGRAM. - | STOP RUN. hands | CONTINUE. -
+######## t3.py
+from t import *
+D=('mf','rm','ibm','gc','fujitsu','hitachi','ILE','ACU','TANDEM')
+print("### B: header with a COPY of a missing copybook")
+C=(('USING A RETURNING R','\nCOPY NOPE'),('USING A','\nCOPY NOPE'),('RETURNING R','\nCOPY NOPE'),('','\nCOPY NOPE'),('USING A RETURNING R',' USING P\nCOPY NOPE'),('USING A RETURNING R',' USING\nCOPY NOPE'),('USING A RETURNING R',' USING P RETURNING\nCOPY NOPE'))
+for d in D:
+    for c,h in C:
+        o=two(d,c,h); o.pop('reach',0); o.pop('props',0); show(f'{d} CALL {c} |{h!r}',o)
+print("### E: an item of WORKING-STORAGE in the header")
+for d in D: 
+    o=two(d,'USING A RETURNING R',' USING P RETURNING WS','MOVE "q" TO WS.\nGOBACK.'); o.pop('reach',0); show(d,o)
+-------- result
+### B: header with a COPY of a missing copybook
+== mf CALL USING A RETURNING R |'\nCOPY NOPE'
+   check (0, ['s1.cbl: preprocessing: Missing copybook NOPE'])
+== mf CALL USING A |'\nCOPY NOPE'
+   check (0, ['s1.cbl: preprocessing: Missing copybook NOPE'])
+== mf CALL RETURNING R |'\nCOPY NOPE'
+   check (0, ['s1.cbl: preprocessing: Missing copybook NOPE'])
+== mf CALL  |'\nCOPY NOPE'
+   check (0, ['s1.cbl: preprocessing: Missing copybook NOPE'])
+== mf CALL USING A RETURNING R |' USING P\nCOPY NOPE'
+   check (0, ['s1.cbl: preprocessing: Missing copybook NOPE'])
+== mf CALL USING A RETURNING R |' USING\nCOPY NOPE'
+   check (0, ['s1.cbl: preprocessing: Missing copybook NOPE'])
+== mf CALL USING A RETURNING R |' USING P RETURNING\nCOPY NOPE'
+   check (1, ['s1.cbl: error: 13:1: Incomplete parse. Last successful match: cobolWord < justAName < dataName < returning < header < procedureDivision < programDefinition < sourceUnit <', 's1.cbl: preprocessing: Missing copybook NOPE', 's1.cbl'])
+   unknown ["W//#1 ['not-found']"]
+== rm CALL USING A RETURNING R |'\nCOPY NOPE'
+   check (0, ['s1.cbl: preprocessing: Missing copybook NOPE'])
+== rm CALL USING A |'\nCOPY NOPE'
+   check (0, ['s1.cbl: preprocessing: Missing copybook NOPE'])
+== rm CALL RETURNING R |'\nCOPY NOPE'
+   check (0, ['s1.cbl: preprocessing: Missing copybook NOPE'])
+== rm CALL  |'\nCOPY NOPE'
+   check (0, ['s1.cbl: preprocessing: Missing copybook NOPE'])
+== rm CALL USING A RETURNING R |' USING P\nCOPY NOPE'
+   check (0, ['s1.cbl: preprocessing: Missing copybook NOPE'])
+== rm CALL USING A RETURNING R |' USING\nCOPY NOPE'
+   check (0, ['s1.cbl: preprocessing: Missing copybook NOPE'])
+== rm CALL USING A RETURNING R |' USING P RETURNING\nCOPY NOPE'
+   check (1, ['s1.cbl: error: 13:1: Incomplete parse. Last successful match: cobolWord < justAName < dataName < returning < header < procedureDivision < programDefinition < sourceUnit <', 's1.cbl: preprocessing: Missing copybook NOPE', 's1.cbl'])
+   unknown ["W//#1 ['not-found']"]
+== ibm CALL USING A RETURNING R |'\nCOPY NOPE'
+   check (0, ['s1.cbl: preprocessing: Missing copybook NOPE'])
+== ibm CALL USING A |'\nCOPY NOPE'
+   check (0, ['s1.cbl: preprocessing: Missing copybook NOPE'])
+== ibm CALL RETURNING R |'\nCOPY NOPE'
+   check (0, ['s1.cbl: preprocessing: Missing copybook NOPE'])
+== ibm CALL  |'\nCOPY NOPE'
+   check (0, ['s1.cbl: preprocessing: Missing copybook NOPE'])
+== ibm CALL USING A RETURNING R |' USING P\nCOPY NOPE'
+   check (0, ['s1.cbl: preprocessing: Missing copybook NOPE'])
+== ibm CALL USING A RETURNING R |' USING\nCOPY NOPE'
+   check (0, ['s1.cbl: preprocessing: Missing copybook NOPE'])
+== ibm CALL USING A RETURNING R |' USING P RETURNING\nCOPY NOPE'
+   check (1, ['s1.cbl: error: 13:1: Incomplete parse. Last successful match: cobolWord < justAName < dataName < returning < header < procedureDivision < programDefinition < sourceUnit <', 's1.cbl: preprocessing: Missing copybook NOPE', 's1.cbl'])
+   unknown ["W//#1 ['not-found']"]
+== gc CALL USING A RETURNING R |'\nCOPY NOPE'
+   check (0, ['s1.cbl: preprocessing: Missing copybook NOPE'])
+== gc CALL USING A |'\nCOPY NOPE'
+   check (0, ['s1.cbl: preprocessing: Missing copybook NOPE'])
+== gc CALL RETURNING R |'\nCOPY NOPE'
+   check (0, ['s1.cbl: preprocessing: Missing copybook NOPE'])
+== gc CALL  |'\nCOPY NOPE'
+   check (0, ['s1.cbl: preprocessing: Missing copybook NOPE'])
+== gc CALL USING A RETURNING R |' USING P\nCOPY NOPE'
+   check (0, ['s1.cbl: preprocessing: Missing copybook NOPE'])
+== gc CALL USING A RETURNING R |' USING\nCOPY NOPE'
+   check (0, ['s1.cbl: preprocessing: Missing copybook NOPE'])
+== gc CALL USING A RETURNING R |' USING P RETURNING\nCOPY NOPE'
+   check (1, ['s1.cbl: error: 13:1: Incomplete parse. Last successful match: cobolWord < justAName < dataName < returning < header < procedureDivision < programDefinition < sourceUnit <', 's1.cbl: preprocessing: Missing copybook NOPE', 's1.cbl'])
+   unknown ["W//#1 ['not-found']"]
+== fujitsu CALL USING A RETURNING R |'\nCOPY NOPE'
+   check (0, ['s1.cbl: preprocessing: Missing copybook NOPE'])
+== fujitsu CALL USING A |'\nCOPY NOPE'
+   check (0, ['s1.cbl: preprocessing: Missing copybook NOPE'])
+== fujitsu CALL RETURNING R |'\nCOPY NOPE'
+   check (0, ['s1.cbl: preprocessing: Missing copybook NOPE'])
+== fujitsu CALL  |'\nCOPY NOPE'
+   check (0, ['s1.cbl: preprocessing: Missing copybook NOPE'])
+== fujitsu CALL USING A RETURNING R |' USING P\nCOPY NOPE'
+   check (0, ['s1.cbl: preprocessing: Missing copybook NOPE'])
+== fujitsu CALL USING A RETURNING R |' USING\nCOPY NOPE'
+   check (0, ['s1.cbl: preprocessing: Missing copybook NOPE'])
+== fujitsu CALL USING A RETURNING R |' USING P RETURNING\nCOPY NOPE'
+   check (1, ['s1.cbl: error: 13:1: Incomplete parse. Last successful match: cobolWord < justAName < dataName < returning < header < procedureDivision < programDefinition < sourceUnit <', 's1.cbl: preprocessing: Missing copybook NOPE', 's1.cbl'])
+   unknown ["W//#1 ['not-found']"]
+== hitachi CALL USING A RETURNING R |'\nCOPY NOPE'
+   check (0, ['s1.cbl: preprocessing: Missing copybook NOPE'])
+== hitachi CALL USING A |'\nCOPY NOPE'
+   check (0, ['s1.cbl: preprocessing: Missing copybook NOPE'])
+== hitachi CALL RETURNING R |'\nCOPY NOPE'
+   check (0, ['s1.cbl: preprocessing: Missing copybook NOPE'])
+== hitachi CALL  |'\nCOPY NOPE'
+   check (0, ['s1.cbl: preprocessing: Missing copybook NOPE'])
+== hitachi CALL USING A RETURNING R |' USING P\nCOPY NOPE'
+   check (0, ['s1.cbl: preprocessing: Missing copybook NOPE'])
+== hitachi CALL USING A RETURNING R |' USING\nCOPY NOPE'
+   check (0, ['s1.cbl: preprocessing: Missing copybook NOPE'])
+== hitachi CALL USING A RETURNING R |' USING P RETURNING\nCOPY NOPE'
+   check (1, ['s1.cbl: error: 13:1: Incomplete parse. Last successful match: cobolWord < justAName < dataName < returning < header < procedureDivision < programDefinition < sourceUnit <', 's1.cbl: preprocessing: Missing copybook NOPE', 's1.cbl'])
+   unknown ["W//#1 ['not-found']"]
+== ILE CALL USING A RETURNING R |'\nCOPY NOPE'
+   check (0, ['s1.cbl: preprocessing: Missing copybook NOPE'])
+== ILE CALL USING A |'\nCOPY NOPE'
+   check (0, ['s1.cbl: preprocessing: Missing copybook NOPE'])
+== ILE CALL RETURNING R |'\nCOPY NOPE'
+   check (0, ['s1.cbl: preprocessing: Missing copybook NOPE'])
+== ILE CALL  |'\nCOPY NOPE'
+   check (0, ['s1.cbl: preprocessing: Missing copybook NOPE'])
+== ILE CALL USING A RETURNING R |' USING P\nCOPY NOPE'
+   check (0, ['s1.cbl: preprocessing: Missing copybook NOPE'])
+== ILE CALL USING A RETURNING R |' USING\nCOPY NOPE'
+   check (0, ['s1.cbl: preprocessing: Missing copybook NOPE'])
+== ILE CALL USING A RETURNING R |' USING P RETURNING\nCOPY NOPE'
+   check (1, ['s1.cbl: error: 13:1: Incomplete parse. Last successful match: cobolWord < justAName < dataName < returning < header < procedureDivision < programDefinition < sourceUnit <', 's1.cbl: preprocessing: Missing copybook NOPE', 's1.cbl'])
+   unknown ["W//#1 ['not-found']"]
+== ACU CALL USING A RETURNING R |'\nCOPY NOPE'
+   check (0, ['s1.cbl: preprocessing: Missing copybook NOPE'])
+== ACU CALL USING A |'\nCOPY NOPE'
+   check (0, ['s1.cbl: preprocessing: Missing copybook NOPE'])
+== ACU CALL RETURNING R |'\nCOPY NOPE'
+   check (0, ['s1.cbl: preprocessing: Missing copybook NOPE'])
+== ACU CALL  |'\nCOPY NOPE'
+   check (0, ['s1.cbl: preprocessing: Missing copybook NOPE'])
+== ACU CALL USING A RETURNING R |' USING P\nCOPY NOPE'
+   check (0, ['s1.cbl: preprocessing: Missing copybook NOPE'])
+== ACU CALL USING A RETURNING R |' USING\nCOPY NOPE'
+   check (0, ['s1.cbl: preprocessing: Missing copybook NOPE'])
+== ACU CALL USING A RETURNING R |' USING P RETURNING\nCOPY NOPE'
+   check (1, ['s1.cbl: error: 13:1: Incomplete parse. Last successful match: cobolWord < justAName < dataName < returning < header < procedureDivision < programDefinition < sourceUnit <', 's1.cbl: preprocessing: Missing copybook NOPE', 's1.cbl'])
+   unknown ["W//#1 ['not-found']"]
+== TANDEM CALL USING A RETURNING R |'\nCOPY NOPE'
+   check (0, ['s1.cbl: preprocessing: Missing copybook NOPE'])
+== TANDEM CALL USING A |'\nCOPY NOPE'
+   check (0, ['s1.cbl: preprocessing: Missing copybook NOPE'])
+== TANDEM CALL RETURNING R |'\nCOPY NOPE'
+   check (0, ['s1.cbl: preprocessing: Missing copybook NOPE'])
+== TANDEM CALL  |'\nCOPY NOPE'
+   check (0, ['s1.cbl: preprocessing: Missing copybook NOPE'])
+== TANDEM CALL USING A RETURNING R |' USING P\nCOPY NOPE'
+   check (0, ['s1.cbl: preprocessing: Missing copybook NOPE'])
+== TANDEM CALL USING A RETURNING R |' USING\nCOPY NOPE'
+   check (0, ['s1.cbl: preprocessing: Missing copybook NOPE'])
+== TANDEM CALL USING A RETURNING R |' USING P RETURNING\nCOPY NOPE'
+   check (1, ['s1.cbl: error: 13:1: Incomplete parse. Last successful match: cobolWord < justAName < dataName < returning < header < procedureDivision < programDefinition < sourceUnit <', 's1.cbl: preprocessing: Missing copybook NOPE', 's1.cbl'])
+   unknown ["W//#1 ['not-found']"]
+### E: an item of WORKING-STORAGE in the header
+== mf
+   check (0, [])
+   passes ['SUB/P>W/A 1 back', 'W/A>SUB/P 1', 'SUB/P>W/A 1 back', 'W/A>SUB/P 1']
+== rm
+   check (0, [])
+   passes ['SUB/P>W/A 1 back', 'W/A>SUB/P 1', 'SUB/P>W/A 1 back', 'W/A>SUB/P 1']
+   props ['W hands_on']
+== ibm
+   check (0, [])
+   passes ['SUB/P>W/A 1 back', 'W/A>SUB/P 1', 'SUB/P>W/A 1 back', 'W/A>SUB/P 1']
+== gc
+   check (0, [])
+   passes ['SUB/P>W/A 1 back', 'W/A>SUB/P 1', 'SUB/P>W/A 1 back', 'W/A>SUB/P 1']
+== fujitsu
+   check (0, [])
+   passes ['SUB/P>W/A 1 back', 'W/A>SUB/P 1', 'SUB/P>W/A 1 back', 'W/A>SUB/P 1']
+== hitachi
+   check (0, [])
+   passes ['SUB/P>W/A 1 back', 'W/A>SUB/P 1', 'SUB/P>W/A 1 back', 'W/A>SUB/P 1']
+== ILE
+   check (0, [])
+   passes ['SUB/P>W/A 1 back', 'W/A>SUB/P 1', 'SUB/P>W/A 1 back', 'W/A>SUB/P 1']
+== ACU
+   check (0, [])
+   passes ['SUB/P>W/A 1 back', 'W/A>SUB/P 1', 'SUB/P>W/A 1 back', 'W/A>SUB/P 1']
+== TANDEM
+   check (0, [])
+   passes ['SUB/P>W/A 1 back', 'W/A>SUB/P 1', 'SUB/P>W/A 1 back', 'W/A>SUB/P 1']
+######## t4.py
+from t import *
+D=('mf','rm','ibm','gc','fujitsu','hitachi','ILE','ACU','TANDEM')
+print("### C: a program alone: K is read first (#1), set last (#2): next-call, and REACHES #2>#1")
+for d in D:
+    for h in ('',' RETURNING Q',' GIVING Q',' USING P'):
+        o=case(d,[prog('SUB',h,'DISPLAY K.\nMOVE "k" TO K.\nGOBACK.')],check=False)
+        print(f'{d:8}|{h:14}|', [u for u in o.get('unknown',[])], [x for x in o.get('reach',[]) if '#1' in x],flush=True)
+print("### D: PASSES and check, by phrase")
+for d in D:
+    for c,h in (('USING A',' GIVING Q'),('USING A GIVING R',' GIVING Q'),('USING A GIVING R',' USING P GIVING Q'),('USING A RETURNING R',' USING P RETURNING Q'),('USING A GIVING R',' GIVING Q USING P'),('GIVING R',' GIVING Q'),('GIVING R',''),('',' GIVING Q')):
+        o=two(d,c,h); o.pop('reach',0); o.pop('props',0);o.pop('rc',0); show(f'{d} CALL {c} |{h}',o)
+-------- result
+### C: a program alone: K is read first (#1), set last (#2): next-call, and REACHES #2>#1
+mf      |              | ["SUB ['next-call']"] []
+mf      | RETURNING Q  | [] ['SUB/K#9abd6a3453350f75>SUB//#1']
+mf      | GIVING Q     | [] ['SUB/K#9abd6a3453350f75>SUB//#1']
+mf      | USING P      | [] ['SUB/K#9abd6a3453350f75>SUB//#1']
+rm      |              | ["SUB ['next-call']"] []
+rm      | RETURNING Q  | ["SUB ['next-call']"] []
+rm      | GIVING Q     | [] ['SUB/K#9abd6a3453350f75>SUB//#1']
+rm      | USING P      | [] ['SUB/K#9abd6a3453350f75>SUB//#1']
+ibm     |              | ["SUB ['next-call']"] []
+ibm     | RETURNING Q  | ["SUB ['next-call']"] []
+ibm     | GIVING Q     | [] ['SUB/K#9abd6a3453350f75>SUB//#1']
+ibm     | USING P      | [] ['SUB/K#9abd6a3453350f75>SUB//#1']
+gc      |              | ["SUB ['next-call']"] []
+gc      | RETURNING Q  | ["SUB ['next-call']"] []
+gc      | GIVING Q     | [] ['SUB/K#9abd6a3453350f75>SUB//#1']
+gc      | USING P      | [] ['SUB/K#9abd6a3453350f75>SUB//#1']
+fujitsu |              | ["SUB ['next-call']"] []
+fujitsu | RETURNING Q  | ["SUB ['next-call']"] []
+fujitsu | GIVING Q     | [] ['SUB/K#9abd6a3453350f75>SUB//#1']
+fujitsu | USING P      | [] ['SUB/K#9abd6a3453350f75>SUB//#1']
+hitachi |              | ["SUB ['next-call']"] []
+hitachi | RETURNING Q  | ["SUB ['next-call']"] []
+hitachi | GIVING Q     | [] ['SUB/K#9abd6a3453350f75>SUB//#1']
+hitachi | USING P      | [] ['SUB/K#9abd6a3453350f75>SUB//#1']
+ILE     |              | ["SUB ['next-call']"] []
+ILE     | RETURNING Q  | [] ['SUB/K#9abd6a3453350f75>SUB//#1']
+ILE     | GIVING Q     | [] ['SUB/K#9abd6a3453350f75>SUB//#1']
+ILE     | USING P      | [] ['SUB/K#9abd6a3453350f75>SUB//#1']
+ACU     |              | ["SUB ['next-call']"] []
+ACU     | RETURNING Q  | [] ['SUB/K#9abd6a3453350f75>SUB//#1']
+ACU     | GIVING Q     | [] ['SUB/K#9abd6a3453350f75>SUB//#1']
+ACU     | USING P      | [] ['SUB/K#9abd6a3453350f75>SUB//#1']
+TANDEM  |              | ["SUB ['next-call']"] []
+TANDEM  | RETURNING Q  | [] ['SUB/K#9abd6a3453350f75>SUB//#1']
+TANDEM  | GIVING Q     | [] ['SUB/K#9abd6a3453350f75>SUB//#1']
+TANDEM  | USING P      | [] ['SUB/K#9abd6a3453350f75>SUB//#1']
+### D: PASSES and check, by phrase
+== mf CALL USING A | GIVING Q
+   check (0, ['s0.cbl:13:6: remark: SUB has only 0 parameters, but gets 1 argument [CAL002]'])
+== mf CALL USING A GIVING R | GIVING Q
+   check (0, ['s0.cbl:13:6: remark: SUB has only 0 parameters, but gets 1 argument [CAL002]'])
+   passes ['SUB/Q>W/R 0 back', 'W/R>SUB/Q 0', 'SUB/Q>W/R 0 back', 'W/R>SUB/Q 0']
+== mf CALL USING A GIVING R | USING P GIVING Q
+   check (0, [])
+   passes ['SUB/P>W/A 1 back', 'SUB/Q>W/R 0 back', 'W/A>SUB/P 1', 'W/R>SUB/Q 0', 'SUB/P>W/A 1 back', 'SUB/Q>W/R 0 back', 'W/A>SUB/P 1', 'W/R>SUB/Q 0']
+== mf CALL USING A RETURNING R | USING P RETURNING Q
+   check (0, [])
+   passes ['SUB/P>W/A 1 back', 'SUB/Q>W/R 0 back', 'W/A>SUB/P 1', 'W/R>SUB/Q 0', 'SUB/P>W/A 1 back', 'SUB/Q>W/R 0 back', 'W/A>SUB/P 1', 'W/R>SUB/Q 0']
+== mf CALL USING A GIVING R | GIVING Q USING P
+   check (0, [])
+   passes ['SUB/P>W/A 1 back', 'SUB/Q>W/R 0 back', 'W/A>SUB/P 1', 'W/R>SUB/Q 0', 'SUB/P>W/A 1 back', 'SUB/Q>W/R 0 back', 'W/A>SUB/P 1', 'W/R>SUB/Q 0']
+== mf CALL GIVING R | GIVING Q
+   check (0, [])
+   passes ['SUB/Q>W/R 0 back', 'W/R>SUB/Q 0', 'SUB/Q>W/R 0 back', 'W/R>SUB/Q 0']
+== mf CALL GIVING R |
+   check (0, [])
+== mf CALL  | GIVING Q
+   check (0, [])
+== rm CALL USING A | GIVING Q
+   check (1, ['s0.cbl:13:18: problem: SUB uses 4 bytes of Q, but A has only 1 byte'])
+   passes ['SUB/Q>W/A 1 back', 'W/A>SUB/Q 1', 'SUB/Q>W/A 1 back', 'W/A>SUB/Q 1']
+== rm CALL USING A GIVING R | GIVING Q
+   check (1, ['s0.cbl:13:18: problem: SUB uses 4 bytes of Q, but A has only 1 byte'])
+   passes ['SUB/Q>W/A 1 back', 'W/A>SUB/Q 1', 'SUB/Q>W/A 1 back', 'W/A>SUB/Q 1']
+== rm CALL USING A GIVING R | USING P GIVING Q
+   check (0, [])
+   passes ['SUB/P>W/A 1 back', 'W/A>SUB/P 1', 'SUB/P>W/A 1 back', 'W/A>SUB/P 1']
+== rm CALL USING A RETURNING R | USING P RETURNING Q
+   check (0, [])
+   passes ['SUB/P>W/A 1 back', 'W/A>SUB/P 1', 'SUB/P>W/A 1 back', 'W/A>SUB/P 1']
+== rm CALL USING A GIVING R | GIVING Q USING P
+   check (0, [])
+   passes ['SUB/P>W/A 1 back', 'W/A>SUB/P 1', 'SUB/P>W/A 1 back', 'W/A>SUB/P 1']
+== rm CALL GIVING R | GIVING Q
+   check (1, ['s0.cbl:13:6: problem: SUB uses its parameter Q, which is not given'])
+== rm CALL GIVING R |
+   check (0, [])
+== rm CALL  | GIVING Q
+   check (1, ['s0.cbl:13:6: problem: SUB uses its parameter Q, which is not given'])
+== ibm CALL USING A | GIVING Q
+   check (1, ['s0.cbl:13:18: problem: SUB uses 4 bytes of Q, but A has only 1 byte'])
+   passes ['SUB/Q>W/A 1 back', 'W/A>SUB/Q 1', 'SUB/Q>W/A 1 back', 'W/A>SUB/Q 1']
+== ibm CALL USING A GIVING R | GIVING Q
+   check (1, ['s0.cbl:13:18: problem: SUB uses 4 bytes of Q, but A has only 1 byte'])
+   passes ['SUB/Q>W/A 1 back', 'W/A>SUB/Q 1', 'SUB/Q>W/A 1 back', 'W/A>SUB/Q 1']
+== ibm CALL USING A GIVING R | USING P GIVING Q
+   check (0, [])
+   passes ['SUB/P>W/A 1 back', 'W/A>SUB/P 1', 'SUB/P>W/A 1 back', 'W/A>SUB/P 1']
+== ibm CALL USING A RETURNING R | USING P RETURNING Q
+   check (0, [])
+   passes ['SUB/P>W/A 1 back', 'W/A>SUB/P 1', 'SUB/P>W/A 1 back', 'W/A>SUB/P 1']
+== ibm CALL USING A GIVING R | GIVING Q USING P
+   check (0, [])
+   passes ['SUB/P>W/A 1 back', 'W/A>SUB/P 1', 'SUB/P>W/A 1 back', 'W/A>SUB/P 1']
+== ibm CALL GIVING R | GIVING Q
+   check (1, ['s0.cbl:13:6: problem: SUB uses its parameter Q, which is not given'])
+== ibm CALL GIVING R |
+   check (0, [])
+== ibm CALL  | GIVING Q
+   check (1, ['s0.cbl:13:6: problem: SUB uses its parameter Q, which is not given'])
+== gc CALL USING A | GIVING Q
+   check (1, ['s0.cbl:13:18: problem: SUB uses 4 bytes of Q, but A has only 1 byte'])
+   passes ['SUB/Q>W/A 1 back', 'W/A>SUB/Q 1', 'SUB/Q>W/A 1 back', 'W/A>SUB/Q 1']
+== gc CALL USING A GIVING R | GIVING Q
+   check (1, ['s0.cbl:13:18: problem: SUB uses 4 bytes of Q, but A has only 1 byte'])
+   passes ['SUB/Q>W/A 1 back', 'W/A>SUB/Q 1', 'SUB/Q>W/A 1 back', 'W/A>SUB/Q 1']
+== gc CALL USING A GIVING R | USING P GIVING Q
+   check (0, [])
+   passes ['SUB/P>W/A 1 back', 'W/A>SUB/P 1', 'SUB/P>W/A 1 back', 'W/A>SUB/P 1']
+== gc CALL USING A RETURNING R | USING P RETURNING Q
+   check (0, [])
+   passes ['SUB/P>W/A 1 back', 'W/A>SUB/P 1', 'SUB/P>W/A 1 back', 'W/A>SUB/P 1']
+== gc CALL USING A GIVING R | GIVING Q USING P
+   check (0, [])
+   passes ['SUB/P>W/A 1 back', 'W/A>SUB/P 1', 'SUB/P>W/A 1 back', 'W/A>SUB/P 1']
+== gc CALL GIVING R | GIVING Q
+   check (1, ['s0.cbl:13:6: problem: SUB uses its parameter Q, which is not given'])
+== gc CALL GIVING R |
+   check (0, [])
+== gc CALL  | GIVING Q
+   check (1, ['s0.cbl:13:6: problem: SUB uses its parameter Q, which is not given'])
+== fujitsu CALL USING A | GIVING Q
+   check (1, ['s0.cbl:13:18: problem: SUB uses 4 bytes of Q, but A has only 1 byte'])
+   passes ['SUB/Q>W/A 1 back', 'W/A>SUB/Q 1', 'SUB/Q>W/A 1 back', 'W/A>SUB/Q 1']
+== fujitsu CALL USING A GIVING R | GIVING Q
+   check (1, ['s0.cbl:13:18: problem: SUB uses 4 bytes of Q, but A has only 1 byte'])
+   passes ['SUB/Q>W/A 1 back', 'W/A>SUB/Q 1', 'SUB/Q>W/A 1 back', 'W/A>SUB/Q 1']
+== fujitsu CALL USING A GIVING R | USING P GIVING Q
+   check (0, [])
+   passes ['SUB/P>W/A 1 back', 'W/A>SUB/P 1', 'SUB/P>W/A 1 back', 'W/A>SUB/P 1']
+== fujitsu CALL USING A RETURNING R | USING P RETURNING Q
+   check (0, [])
+   passes ['SUB/P>W/A 1 back', 'W/A>SUB/P 1', 'SUB/P>W/A 1 back', 'W/A>SUB/P 1']
+== fujitsu CALL USING A GIVING R | GIVING Q USING P
+   check (0, [])
+   passes ['SUB/P>W/A 1 back', 'W/A>SUB/P 1', 'SUB/P>W/A 1 back', 'W/A>SUB/P 1']
+== fujitsu CALL GIVING R | GIVING Q
+   check (1, ['s0.cbl:13:6: problem: SUB uses its parameter Q, which is not given'])
+== fujitsu CALL GIVING R |
+   check (0, [])
+== fujitsu CALL  | GIVING Q
+   check (1, ['s0.cbl:13:6: problem: SUB uses its parameter Q, which is not given'])
+== hitachi CALL USING A | GIVING Q
+   check (1, ['s0.cbl:13:18: problem: SUB uses 4 bytes of Q, but A has only 1 byte'])
+   passes ['SUB/Q>W/A 1 back', 'W/A>SUB/Q 1', 'SUB/Q>W/A 1 back', 'W/A>SUB/Q 1']
+== hitachi CALL USING A GIVING R | GIVING Q
+   check (1, ['s0.cbl:13:18: problem: SUB uses 4 bytes of Q, but A has only 1 byte'])
+   passes ['SUB/Q>W/A 1 back', 'W/A>SUB/Q 1', 'SUB/Q>W/A 1 back', 'W/A>SUB/Q 1']
+== hitachi CALL USING A GIVING R | USING P GIVING Q
+   check (0, [])
+   passes ['SUB/P>W/A 1 back', 'W/A>SUB/P 1', 'SUB/P>W/A 1 back', 'W/A>SUB/P 1']
+== hitachi CALL USING A RETURNING R | USING P RETURNING Q
+   check (0, [])
+   passes ['SUB/P>W/A 1 back', 'W/A>SUB/P 1', 'SUB/P>W/A 1 back', 'W/A>SUB/P 1']
+== hitachi CALL USING A GIVING R | GIVING Q USING P
+   check (0, [])
+   passes ['SUB/P>W/A 1 back', 'W/A>SUB/P 1', 'SUB/P>W/A 1 back', 'W/A>SUB/P 1']
+== hitachi CALL GIVING R | GIVING Q
+   check (1, ['s0.cbl:13:6: problem: SUB uses its parameter Q, which is not given'])
+== hitachi CALL GIVING R |
+   check (0, [])
+== hitachi CALL  | GIVING Q
+   check (1, ['s0.cbl:13:6: problem: SUB uses its parameter Q, which is not given'])
+== ILE CALL USING A | GIVING Q
+   check (0, ['s0.cbl:13:6: remark: SUB has only 0 parameters, but gets 1 argument [CAL002]'])
+== ILE CALL USING A GIVING R | GIVING Q
+   check (0, ['s0.cbl:13:6: remark: SUB has only 0 parameters, but gets 1 argument [CAL002]'])
+   passes ['SUB/Q>W/R 0 back', 'W/R>SUB/Q 0', 'SUB/Q>W/R 0 back', 'W/R>SUB/Q 0']
+== ILE CALL USING A GIVING R | USING P GIVING Q
+   check (0, [])
+   passes ['SUB/P>W/A 1 back', 'SUB/Q>W/R 0 back', 'W/A>SUB/P 1', 'W/R>SUB/Q 0', 'SUB/P>W/A 1 back', 'SUB/Q>W/R 0 back', 'W/A>SUB/P 1', 'W/R>SUB/Q 0']
+== ILE CALL USING A RETURNING R | USING P RETURNING Q
+   check (0, [])
+   passes ['SUB/P>W/A 1 back', 'SUB/Q>W/R 0 back', 'W/A>SUB/P 1', 'W/R>SUB/Q 0', 'SUB/P>W/A 1 back', 'SUB/Q>W/R 0 back', 'W/A>SUB/P 1', 'W/R>SUB/Q 0']
+== ILE CALL USING A GIVING R | GIVING Q USING P
+   check (0, [])
+   passes ['SUB/P>W/A 1 back', 'SUB/Q>W/R 0 back', 'W/A>SUB/P 1', 'W/R>SUB/Q 0', 'SUB/P>W/A 1 back', 'SUB/Q>W/R 0 back', 'W/A>SUB/P 1', 'W/R>SUB/Q 0']
+== ILE CALL GIVING R | GIVING Q
+   check (0, [])
+   passes ['SUB/Q>W/R 0 back', 'W/R>SUB/Q 0', 'SUB/Q>W/R 0 back', 'W/R>SUB/Q 0']
+== ILE CALL GIVING R |
+   check (0, [])
+== ILE CALL  | GIVING Q
+   check (0, [])
+== ACU CALL USING A | GIVING Q
+   check (0, ['s0.cbl:13:6: remark: SUB has only 0 parameters, but gets 1 argument [CAL002]'])
+== ACU CALL USING A GIVING R | GIVING Q
+   check (0, ['s0.cbl:13:6: remark: SUB has only 0 parameters, but gets 1 argument [CAL002]'])
+   passes ['SUB/Q>W/R 0 back', 'W/R>SUB/Q 0', 'SUB/Q>W/R 0 back', 'W/R>SUB/Q 0']
+== ACU CALL USING A GIVING R | USING P GIVING Q
+   check (0, [])
+   passes ['SUB/P>W/A 1 back', 'SUB/Q>W/R 0 back', 'W/A>SUB/P 1', 'W/R>SUB/Q 0', 'SUB/P>W/A 1 back', 'SUB/Q>W/R 0 back', 'W/A>SUB/P 1', 'W/R>SUB/Q 0']
+== ACU CALL USING A RETURNING R | USING P RETURNING Q
+   check (0, [])
+   passes ['SUB/P>W/A 1 back', 'SUB/Q>W/R 0 back', 'W/A>SUB/P 1', 'W/R>SUB/Q 0', 'SUB/P>W/A 1 back', 'SUB/Q>W/R 0 back', 'W/A>SUB/P 1', 'W/R>SUB/Q 0']
+== ACU CALL USING A GIVING R | GIVING Q USING P
+   check (0, [])
+   passes ['SUB/P>W/A 1 back', 'SUB/Q>W/R 0 back', 'W/A>SUB/P 1', 'W/R>SUB/Q 0', 'SUB/P>W/A 1 back', 'SUB/Q>W/R 0 back', 'W/A>SUB/P 1', 'W/R>SUB/Q 0']
+== ACU CALL GIVING R | GIVING Q
+   check (0, [])
+   passes ['SUB/Q>W/R 0 back', 'W/R>SUB/Q 0', 'SUB/Q>W/R 0 back', 'W/R>SUB/Q 0']
+== ACU CALL GIVING R |
+   check (0, [])
+== ACU CALL  | GIVING Q
+   check (0, [])
+== TANDEM CALL USING A | GIVING Q
+   check (0, ['s0.cbl:13:6: remark: SUB has only 0 parameters, but gets 1 argument [CAL002]'])
+== TANDEM CALL USING A GIVING R | GIVING Q
+   check (0, ['s0.cbl:13:6: remark: SUB has only 0 parameters, but gets 1 argument [CAL002]'])
+   passes ['SUB/Q>W/R 0 back', 'W/R>SUB/Q 0', 'SUB/Q>W/R 0 back', 'W/R>SUB/Q 0']
+== TANDEM CALL USING A GIVING R | USING P GIVING Q
+   check (0, [])
+   passes ['SUB/P>W/A 1 back', 'SUB/Q>W/R 0 back', 'W/A>SUB/P 1', 'W/R>SUB/Q 0', 'SUB/P>W/A 1 back', 'SUB/Q>W/R 0 back', 'W/A>SUB/P 1', 'W/R>SUB/Q 0']
+== TANDEM CALL USING A RETURNING R | USING P RETURNING Q
+   check (0, [])
+   passes ['SUB/P>W/A 1 back', 'SUB/Q>W/R 0 back', 'W/A>SUB/P 1', 'W/R>SUB/Q 0', 'SUB/P>W/A 1 back', 'SUB/Q>W/R 0 back', 'W/A>SUB/P 1', 'W/R>SUB/Q 0']
+== TANDEM CALL USING A GIVING R | GIVING Q USING P
+   check (0, [])
+   passes ['SUB/P>W/A 1 back', 'SUB/Q>W/R 0 back', 'W/A>SUB/P 1', 'W/R>SUB/Q 0', 'SUB/P>W/A 1 back', 'SUB/Q>W/R 0 back', 'W/A>SUB/P 1', 'W/R>SUB/Q 0']
+== TANDEM CALL GIVING R | GIVING Q
+   check (0, [])
+   passes ['SUB/Q>W/R 0 back', 'W/R>SUB/Q 0', 'SUB/Q>W/R 0 back', 'W/R>SUB/Q 0']
+== TANDEM CALL GIVING R |
+   check (0, [])
+== TANDEM CALL  | GIVING Q
+   check (0, [])
+######## t5.py
+from t import *
+D=('mf','rm','ibm','gc')
+def w(t,d,o,*k):
+    show(t,{x:v for x,v in o.items() if x in ('check','passes','unknown','analyze')+k})
+print("### F: remarks on R before the CALL, header COPY / none / RETURNING Q")
+for d in D:
+    for h in ('\nCOPY NOPE','',' RETURNING Q'):
+        w(f'{d} MOVE R; CALL RETURNING R |{h!r}',d,case(d,[prog('W','','MOVE "x" TO R.\nCALL "SUB" RETURNING R.\nDISPLAY R.\nSTOP RUN.'),prog('SUB',h,'GOBACK.')]))
+print("### G: ENTRY with a COPY of a missing copybook")
+for d in ('mf','ibm'):
+    for e in ('ENTRY "E"\nCOPY NOPE.','ENTRY "E" USING\nCOPY NOPE.','ENTRY "E" USING P\nCOPY NOPE.'):
+        w(f'{d} {e!r}',d,case(d,[prog('W','','CALL "E" USING A RETURNING R.\nDISPLAY R.\nSTOP RUN.'),prog('SUB','','GOBACK.\n'+e+'\nGOBACK.')]))
+print("### H: ENTRY with its own USING in a program whose header is a COPY")
+for d in ('mf','ibm'):
+    w(d,d,case(d,[prog('W','','CALL "E" USING A.\nSTOP RUN.'),prog('SUB','\nCOPY NOPE','GOBACK.\nENTRY "E" USING P.\nGOBACK.')]))
+print("### I: the CALL itself has the COPY; skipped text in the header; literal argument; COPY in place of the header")
+for d in D:
+    w(f'{d} CALL USING COPY',d,case(d,[prog('W','','CALL "SUB" USING\nCOPY NOPE\n.\nSTOP RUN.'),prog('SUB',' USING P','GOBACK.')]))
+    w(f'{d} USING P FOO BAR',d,two(d,'USING A RETURNING R',' USING P FOO BAR'))
+    w(f'{d} CALL USING literal',d,two(d,'USING "x"','\nCOPY NOPE'))
+    s=prog('SUB','','GOBACK.').replace('PROCEDURE DIVISION.','COPY NOPE.')
+    w(f'{d} COPY NOPE for the header',d,case(d,[prog('W','','CALL "SUB" USING A RETURNING R.\nDISPLAY R.\nSTOP RUN.'),s]))
+print("### J: RETURN-CODE and next-call of a program whose header is a COPY")
+for d in D: w(d,d,case(d,[prog('SUB','\nCOPY NOPE','DISPLAY K.\nMOVE "k" TO K.\nMOVE 3 TO RETURN-CODE.\nGOBACK.')]),'rc','reach','props')
+print("### K: the copybook is there"); 
+-------- result
+### F: remarks on R before the CALL, header COPY / none / RETURNING Q
+== mf MOVE R; CALL RETURNING R |'\nCOPY NOPE'
+   check (0, ['s1.cbl: preprocessing: Missing copybook NOPE'])
+== mf MOVE R; CALL RETURNING R |''
+   check (0, [])
+== mf MOVE R; CALL RETURNING R |' RETURNING Q'
+   check (0, [])
+   passes ['SUB/Q>W/R 0 back', 'W/R>SUB/Q 0', 'SUB/Q>W/R 0 back', 'W/R>SUB/Q 0']
+== rm MOVE R; CALL RETURNING R |'\nCOPY NOPE'
+   check (0, ['s1.cbl: preprocessing: Missing copybook NOPE'])
+== rm MOVE R; CALL RETURNING R |''
+   check (0, [])
+== rm MOVE R; CALL RETURNING R |' RETURNING Q'
+   check (0, [])
+== ibm MOVE R; CALL RETURNING R |'\nCOPY NOPE'
+   check (0, ['s1.cbl: preprocessing: Missing copybook NOPE'])
+== ibm MOVE R; CALL RETURNING R |''
+   check (0, [])
+== ibm MOVE R; CALL RETURNING R |' RETURNING Q'
+   check (0, [])
+== gc MOVE R; CALL RETURNING R |'\nCOPY NOPE'
+   check (0, ['s1.cbl: preprocessing: Missing copybook NOPE'])
+== gc MOVE R; CALL RETURNING R |''
+   check (0, [])
+== gc MOVE R; CALL RETURNING R |' RETURNING Q'
+   check (0, [])
+### G: ENTRY with a COPY of a missing copybook
+== mf 'ENTRY "E"\nCOPY NOPE.'
+   check (0, ['s0.cbl:13:6: remark: E has only 0 parameters, but gets 1 argument [CAL002]', 's1.cbl: preprocessing: Missing copybook NOPE'])
+== mf 'ENTRY "E" USING\nCOPY NOPE.'
+   check (1, ['s1.cbl: error: 15:1: Incomplete parse. Last successful match: managedStart < identifier < mnemonicName < entryPoint < entryStatement < statement < sentence < procedureDiv', 's1.cbl: preprocessing: Missing copybook NOPE', 's1.cbl'])
+   unknown ["W//#1 ['not-found']"]
+== mf 'ENTRY "E" USING P\nCOPY NOPE.'
+   check (0, ['s1.cbl: preprocessing: Missing copybook NOPE'])
+   passes ['SUB/P>W/A 1 back', 'W/A>SUB/P 1', 'SUB/P>W/A 1 back', 'W/A>SUB/P 1']
+== ibm 'ENTRY "E"\nCOPY NOPE.'
+   check (0, ['s0.cbl:13:6: remark: E has only 0 parameters, but gets 1 argument [CAL002]', 's1.cbl: preprocessing: Missing copybook NOPE'])
+== ibm 'ENTRY "E" USING\nCOPY NOPE.'
+   check (1, ['s1.cbl: error: 15:1: Incomplete parse. Last successful match: managedStart < identifier < mnemonicName < entryPoint < entryStatement < statement < sentence < procedureDiv', 's1.cbl: preprocessing: Missing copybook NOPE', 's1.cbl'])
+   unknown ["W//#1 ['not-found']"]
+== ibm 'ENTRY "E" USING P\nCOPY NOPE.'
+   check (0, ['s1.cbl: preprocessing: Missing copybook NOPE'])
+   passes ['SUB/P>W/A 1 back', 'W/A>SUB/P 1', 'SUB/P>W/A 1 back', 'W/A>SUB/P 1']
+### H: ENTRY with its own USING in a program whose header is a COPY
+== mf
+   check (0, ['s1.cbl: preprocessing: Missing copybook NOPE'])
+   passes ['SUB/P>W/A 1 back', 'W/A>SUB/P 1', 'SUB/P>W/A 1 back', 'W/A>SUB/P 1']
+== ibm
+   check (0, ['s1.cbl: preprocessing: Missing copybook NOPE'])
+   passes ['SUB/P>W/A 1 back', 'W/A>SUB/P 1', 'SUB/P>W/A 1 back', 'W/A>SUB/P 1']
+### I: the CALL itself has the COPY; skipped text in the header; literal argument; COPY in place of the header
+== mf CALL USING COPY
+   check (0, ['s0.cbl: preprocessing: Missing copybook NOPE'])
+== mf USING P FOO BAR
+   check (1, ['s1.cbl:12:28: problem: FOO is not defined', 's1.cbl:12:32: problem: BAR is not defined'])
+   passes ['SUB/P>W/A 1 back', 'W/A>SUB/P 1', 'SUB/P>W/A 1 back', 'W/A>SUB/P 1']
+== mf CALL USING literal
+   check (0, ['s1.cbl: preprocessing: Missing copybook NOPE'])
+== mf COPY NOPE for the header
+   check (1, ['s1.cbl: error: 13:1: Incomplete parse. Last successful match: copyStatementBody < copyStatement < recordDescriptionEntry < linkageSection < body < dataDivision < programD', 's1.cbl: preprocessing: Missing copybook NOPE', 's1.cbl'])
+   unknown ["W//#1 ['not-found']"]
+== rm CALL USING COPY
+   check (0, ['s0.cbl: preprocessing: Missing copybook NOPE'])
+== rm USING P FOO BAR
+   check (1, ['s1.cbl:12:28: problem: FOO is not defined', 's1.cbl:12:32: problem: BAR is not defined'])
+   passes ['SUB/P>W/A 1 back', 'W/A>SUB/P 1', 'SUB/P>W/A 1 back', 'W/A>SUB/P 1']
+== rm CALL USING literal
+   check (0, ['s1.cbl: preprocessing: Missing copybook NOPE'])
+== rm COPY NOPE for the header
+   check (1, ['s1.cbl: error: 13:1: Incomplete parse. Last successful match: copyStatementBody < copyStatement < recordDescriptionEntry < linkageSection < body < dataDivision < programD', 's1.cbl: preprocessing: Missing copybook NOPE', 's1.cbl'])
+   unknown ["W//#1 ['not-found']"]
+== ibm CALL USING COPY
+   check (0, ['s0.cbl: preprocessing: Missing copybook NOPE'])
+== ibm USING P FOO BAR
+   check (1, ['s1.cbl:12:28: problem: FOO is not defined', 's1.cbl:12:32: problem: BAR is not defined'])
+   passes ['SUB/P>W/A 1 back', 'W/A>SUB/P 1', 'SUB/P>W/A 1 back', 'W/A>SUB/P 1']
+== ibm CALL USING literal
+   check (0, ['s1.cbl: preprocessing: Missing copybook NOPE'])
+== ibm COPY NOPE for the header
+   check (1, ['s1.cbl: error: 13:1: Incomplete parse. Last successful match: copyStatementBody < copyStatement < recordDescriptionEntry < linkageSection < body < dataDivision < programD', 's1.cbl: preprocessing: Missing copybook NOPE', 's1.cbl'])
+   unknown ["W//#1 ['not-found']"]
+== gc CALL USING COPY
+   check (0, ['s0.cbl: preprocessing: Missing copybook NOPE'])
+== gc USING P FOO BAR
+   check (1, ['s1.cbl:12:28: problem: FOO is not defined', 's1.cbl:12:32: problem: BAR is not defined'])
+   passes ['SUB/P>W/A 1 back', 'W/A>SUB/P 1', 'SUB/P>W/A 1 back', 'W/A>SUB/P 1']
+== gc CALL USING literal
+   check (0, ['s1.cbl: preprocessing: Missing copybook NOPE'])
+== gc COPY NOPE for the header
+   check (1, ['s1.cbl: error: 13:1: Incomplete parse. Last successful match: copyStatementBody < copyStatement < recordDescriptionEntry < linkageSection < body < dataDivision < programD', 's1.cbl: preprocessing: Missing copybook NOPE', 's1.cbl'])
+   unknown ["W//#1 ['not-found']"]
+### J: RETURN-CODE and next-call of a program whose header is a COPY
+== mf
+   check (0, ['s0.cbl: preprocessing: Missing copybook NOPE'])
+   rc ['SUB//#3 write', 'SUB//#4 read']
+   reach ['SUB/K#9abd6a3453350f75>SUB//#1', 'SUB/RETURN-CODE#9aba003453322580>SUB//#4']
+== rm
+   check (0, ['s0.cbl: preprocessing: Missing copybook NOPE'])
+   rc ['SUB//#3 write', 'SUB//#4 read']
+   reach ['SUB/K#9abd6a3453350f75>SUB//#1', 'SUB/RETURN-CODE#9aba003453322580>SUB//#4']
+== ibm
+   check (0, ['s0.cbl: preprocessing: Missing copybook NOPE'])
+   rc ['SUB//#3 write', 'SUB//#4 read']
+   reach ['SUB/K#9abd6a3453350f75>SUB//#1', 'SUB/RETURN-CODE#9aba003453322580>SUB//#4']
+== gc
+   check (0, ['s0.cbl: preprocessing: Missing copybook NOPE'])
+   rc ['SUB//#3 write', 'SUB//#4 read']
+   reach ['SUB/K#9abd6a3453350f75>SUB//#1', 'SUB/RETURN-CODE#9aba003453322580>SUB//#4']
+### K: the copybook is there
+######## t6.py
+from t import *
+def w(t,o,*k): show(t,{x:v for x,v in o.items() if x in ('check','passes','unknown','analyze')+k})
+print("### L: dialects by their own name, and the standard; older")
+for d in ('ILE_','ACU_','TANDEM_','ISO:1985','ISO:2002','ISO:2023'):
+    n=d.strip('_')
+    import t; o=t.cfg; t.cfg=lambda x,n=n:f'dialect="{n}"\n'
+    for c,h in (('USING A RETURNING R',' USING P RETURNING Q'),('GIVING R',' GIVING Q')): w(f'{n} CALL {c} |{h}',two(n,c,h))
+    w(f'{n} header COPY',two(n,'USING A RETURNING R','\nCOPY NOPE'))
+    t.cfg=o
+print("### M: LINK with a COMMAREA to a program whose header is a COPY")
+w('ibm',case('ibm',[prog('W','','EXEC CICS LINK PROGRAM("SUB") COMMAREA(A) END-EXEC.\nGOBACK.'),prog('SUB','\nCOPY NOPE','GOBACK.')]))
+w('ibm USING P',case('ibm',[prog('W','','EXEC CICS LINK PROGRAM("SUB") COMMAREA(A) END-EXEC.\nGOBACK.'),prog('SUB','','GOBACK.').replace('01 P PIC X.','01 DFHCOMMAREA PIC X.')]))
+print("### N: a contained program and two programs of one name")
+w('ibm contained',case('ibm',[prog('W','','CALL "SUB" USING A RETURNING R.\nDISPLAY R.\nSTOP RUN.')+prog('SUB','\nCOPY NOPE','GOBACK.')+'END PROGRAM SUB.\nEND PROGRAM W.\n']))
+w('rm two SUB',case('rm',[prog('W','','CALL "SUB" USING A GIVING R.\nDISPLAY R.\nSTOP RUN.'),prog('SUB','\nCOPY NOPE','GOBACK.'),prog('SUB',' USING P GIVING Q','GOBACK.')]))
+print("### O: K, the copybook is there")
+def cp(d):
+    import os
+    r=two(d,'USING A RETURNING R','\nCOPY YES')
+    open('p/src/YES.cpy','w').write('USING P RETURNING Q\n'); 
+    return r
+-------- result
+### L: dialects by their own name, and the standard; older
+== ILE CALL USING A RETURNING R | USING P RETURNING Q
+   check (2, ['./cobaltite.toml: line 6: unknown variant `ILE`, expected one of `ibm`, `mf`, `fujitsu`, `fujitsu64`, `hitachi`, `hitachi64`, `gc`, `iso:1985`, `rm`'])
+   analyze .: line 6: unknown variant `ILE`, expected one of `ibm`, `mf`, `fujitsu`, `fujitsu64`, `hitachi`, `hitachi64`, `gc`, `iso:1985`, `rm`
+
+== ILE CALL GIVING R | GIVING Q
+   check (2, ['./cobaltite.toml: line 6: unknown variant `ILE`, expected one of `ibm`, `mf`, `fujitsu`, `fujitsu64`, `hitachi`, `hitachi64`, `gc`, `iso:1985`, `rm`'])
+   analyze .: line 6: unknown variant `ILE`, expected one of `ibm`, `mf`, `fujitsu`, `fujitsu64`, `hitachi`, `hitachi64`, `gc`, `iso:1985`, `rm`
+
+== ILE header COPY
+   check (2, ['./cobaltite.toml: line 6: unknown variant `ILE`, expected one of `ibm`, `mf`, `fujitsu`, `fujitsu64`, `hitachi`, `hitachi64`, `gc`, `iso:1985`, `rm`'])
+   analyze .: line 6: unknown variant `ILE`, expected one of `ibm`, `mf`, `fujitsu`, `fujitsu64`, `hitachi`, `hitachi64`, `gc`, `iso:1985`, `rm`
+
+== ACU CALL USING A RETURNING R | USING P RETURNING Q
+   check (2, ['./cobaltite.toml: line 6: unknown variant `ACU`, expected one of `ibm`, `mf`, `fujitsu`, `fujitsu64`, `hitachi`, `hitachi64`, `gc`, `iso:1985`, `rm`'])
+   analyze .: line 6: unknown variant `ACU`, expected one of `ibm`, `mf`, `fujitsu`, `fujitsu64`, `hitachi`, `hitachi64`, `gc`, `iso:1985`, `rm`
+
+== ACU CALL GIVING R | GIVING Q
+   check (2, ['./cobaltite.toml: line 6: unknown variant `ACU`, expected one of `ibm`, `mf`, `fujitsu`, `fujitsu64`, `hitachi`, `hitachi64`, `gc`, `iso:1985`, `rm`'])
+   analyze .: line 6: unknown variant `ACU`, expected one of `ibm`, `mf`, `fujitsu`, `fujitsu64`, `hitachi`, `hitachi64`, `gc`, `iso:1985`, `rm`
+
+== ACU header COPY
+   check (2, ['./cobaltite.toml: line 6: unknown variant `ACU`, expected one of `ibm`, `mf`, `fujitsu`, `fujitsu64`, `hitachi`, `hitachi64`, `gc`, `iso:1985`, `rm`'])
+   analyze .: line 6: unknown variant `ACU`, expected one of `ibm`, `mf`, `fujitsu`, `fujitsu64`, `hitachi`, `hitachi64`, `gc`, `iso:1985`, `rm`
+
+== TANDEM CALL USING A RETURNING R | USING P RETURNING Q
+   check (2, ['./cobaltite.toml: line 6: unknown variant `TANDEM`, expected one of `ibm`, `mf`, `fujitsu`, `fujitsu64`, `hitachi`, `hitachi64`, `gc`, `iso:1985`, `rm`'])
+   analyze .: line 6: unknown variant `TANDEM`, expected one of `ibm`, `mf`, `fujitsu`, `fujitsu64`, `hitachi`, `hitachi64`, `gc`, `iso:1985`, `rm`
+
+== TANDEM CALL GIVING R | GIVING Q
+   check (2, ['./cobaltite.toml: line 6: unknown variant `TANDEM`, expected one of `ibm`, `mf`, `fujitsu`, `fujitsu64`, `hitachi`, `hitachi64`, `gc`, `iso:1985`, `rm`'])
+   analyze .: line 6: unknown variant `TANDEM`, expected one of `ibm`, `mf`, `fujitsu`, `fujitsu64`, `hitachi`, `hitachi64`, `gc`, `iso:1985`, `rm`
+
+== TANDEM header COPY
+   check (2, ['./cobaltite.toml: line 6: unknown variant `TANDEM`, expected one of `ibm`, `mf`, `fujitsu`, `fujitsu64`, `hitachi`, `hitachi64`, `gc`, `iso:1985`, `rm`'])
+   analyze .: line 6: unknown variant `TANDEM`, expected one of `ibm`, `mf`, `fujitsu`, `fujitsu64`, `hitachi`, `hitachi64`, `gc`, `iso:1985`, `rm`
+
+== ISO:1985 CALL USING A RETURNING R | USING P RETURNING Q
+   check (0, [])
+   passes ['SUB/P>W/A 1 back', 'W/A>SUB/P 1', 'SUB/P>W/A 1 back', 'W/A>SUB/P 1']
+== ISO:1985 CALL GIVING R | GIVING Q
+   check (1, ['s0.cbl:13:6: problem: SUB uses its parameter Q, which is not given'])
+== ISO:1985 header COPY
+   check (0, ['s1.cbl: preprocessing: Missing copybook NOPE'])
+== ISO:2002 CALL USING A RETURNING R | USING P RETURNING Q
+   check (2, ['./cobaltite.toml: line 6: unknown dialect "ISO:2002", the versions of ISO have no storage rules: give the storage rules with `dialect` (or `rules`) and the version with `'])
+   analyze .: line 6: unknown dialect "ISO:2002", the versions of ISO have no storage rules: give the storage rules with `dialect` (or `rules`) and the version with `syntax = "ISO:2002"`
+
+== ISO:2002 CALL GIVING R | GIVING Q
+   check (2, ['./cobaltite.toml: line 6: unknown dialect "ISO:2002", the versions of ISO have no storage rules: give the storage rules with `dialect` (or `rules`) and the version with `'])
+   analyze .: line 6: unknown dialect "ISO:2002", the versions of ISO have no storage rules: give the storage rules with `dialect` (or `rules`) and the version with `syntax = "ISO:2002"`
+
+== ISO:2002 header COPY
+   check (2, ['./cobaltite.toml: line 6: unknown dialect "ISO:2002", the versions of ISO have no storage rules: give the storage rules with `dialect` (or `rules`) and the version with `'])
+   analyze .: line 6: unknown dialect "ISO:2002", the versions of ISO have no storage rules: give the storage rules with `dialect` (or `rules`) and the version with `syntax = "ISO:2002"`
+
+== ISO:2023 CALL USING A RETURNING R | USING P RETURNING Q
+   check (2, ['./cobaltite.toml: line 6: unknown dialect "ISO:2023", the versions of ISO have no storage rules: give the storage rules with `dialect` (or `rules`) and the version with `'])
+   analyze .: line 6: unknown dialect "ISO:2023", the versions of ISO have no storage rules: give the storage rules with `dialect` (or `rules`) and the version with `syntax = "ISO:2023"`
+
+== ISO:2023 CALL GIVING R | GIVING Q
+   check (2, ['./cobaltite.toml: line 6: unknown dialect "ISO:2023", the versions of ISO have no storage rules: give the storage rules with `dialect` (or `rules`) and the version with `'])
+   analyze .: line 6: unknown dialect "ISO:2023", the versions of ISO have no storage rules: give the storage rules with `dialect` (or `rules`) and the version with `syntax = "ISO:2023"`
+
+== ISO:2023 header COPY
+   check (2, ['./cobaltite.toml: line 6: unknown dialect "ISO:2023", the versions of ISO have no storage rules: give the storage rules with `dialect` (or `rules`) and the version with `'])
+   analyze .: line 6: unknown dialect "ISO:2023", the versions of ISO have no storage rules: give the storage rules with `dialect` (or `rules`) and the version with `syntax = "ISO:2023"`
+
+### M: LINK with a COMMAREA to a program whose header is a COPY
+== ibm
+   check (0, ['s1.cbl: preprocessing: Missing copybook NOPE'])
+   unknown ["W ['next-call']"]
+== ibm USING P
+   check (0, [])
+   passes ['SUB/DFHCOMMAREA>W/A 1 back', 'W/A>SUB/DFHCOMMAREA 1', 'SUB/DFHCOMMAREA>W/A 1 back', 'W/A>SUB/DFHCOMMAREA 1']
+   unknown ["W ['next-call']"]
+### N: a contained program and two programs of one name
+== ibm contained
+   check (0, ['s0.cbl: preprocessing: Missing copybook NOPE'])
+== rm two SUB
+   check (0, ['s1.cbl: preprocessing: Missing copybook NOPE'])
+   passes ['SUB@src/s2.cbl/P>W/A 1 back', 'W/A>SUB@src/s2.cbl/P 1', 'SUB@src/s2.cbl/P>W/A 1 back', 'W/A>SUB@src/s2.cbl/P 1']
+### O: K, the copybook is there
+######## x/t7.py
+import sys; sys.path.insert(0,'..')
+from t import *
+def w(t,o): show(t,{x:v for x,v in o.items() if x in ('check','passes','unknown','analyze','rc')})
+w('ENTRY in a program with a missing header: RETURN',case('mf',[prog('W','','CALL "E" USING A RETURNING R.\nSTOP RUN.'),prog('SUB','\nCOPY NOPE','GOBACK.\nENTRY "E" USING P RETURNING Q.\nGOBACK.')]))
+w('TANDEM GOBACK',case('TANDEM',[prog('SUB','','MOVE 3 TO RETURN-CODE.\nGOBACK.')]))
+w('ISO:1985 RETURNING, MOVE RETURN-CODE',case('ISO:1985',[prog('SUB',' RETURNING Q','MOVE 3 TO RETURN-CODE.\nGOBACK.')]))
+== ENTRY in a program with a missing header: RETURN
+   check (0, ['s1.cbl: preprocessing: Missing copybook NOPE'])
+   passes ['SUB/P>W/A 1 back', 'W/A>SUB/P 1', 'SUB/P>W/A 1 back', 'W/A>SUB/P 1']
+== TANDEM GOBACK
+   check (0, [])
+   rc ['SUB//#1 write']
+== ISO:1985 RETURNING, MOVE RETURN-CODE
+   check (0, [])
+   rc ['SUB//#1 write']
+######## x/t8.py: using null without a missing header
+== ibm CICS translator
+   check (0, [])
+   unknown ["W ['next-call']"]
+== mf USING ANY
+   check (0, [])
+== mf USING REPEATED P
+   check (1, ['s1.cbl: error: 12:26: Incomplete parse. Last successful match: managedStart < identifier < mnemonicName < header < procedureDivision < programDefinition < sourceUnit < co', 's1.cbl'])
+   unknown ["W//#1 ['not-found']"]
+== mf USING P REPEATED
+   check (0, [])
+== mf USING BY REFERENCE ANY
+   check (0, [])

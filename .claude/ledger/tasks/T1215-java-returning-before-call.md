@@ -12,9 +12,9 @@ worktree: ../koopa-rs-t1215-returning
 branch: t1215-returning
 claims: []
 progress: 100
-actual_min: 100
+actual_min: 117
 batch: 302
-updated: 2026-12-30 16:00
+updated: 2026-12-30 23:02
 ---
 
 ## Brief
@@ -38,15 +38,18 @@ design/cases/calls.tsv, CALLS-1445 to 1479 (branch t1215-returning).
 - 2026-12-30 13:50 trials of about 50 programs in three ways before the change (selfcheck/T1215-logs/before.log). Two findings against the study: INVOKE is wrong in the same way, and Java ends with status 0 where the called program stores nothing or ends with STOP RUN.
 - 2026-12-30 14:00 rule: only where the header has RETURNING (one storage). Without it run and compiled run the program first too.
 - 2026-12-30 14:10 controls in one build (controls.log); three_ways on call_cases.txt: 0 differ, the same two red tests as main.
+- 2026-12-30 22:45 batch 302 full run (trial tree 6fa19ec44): reads `the_graph_has_what_the_lowered_programs_use` red with 10 differences; five IBM programs of t0048 hide the RETURNING item of the GOBACK (cause `returning` of known.tsv, graph has no USES there, T1187 RIF-074 keeps the line). Added them to the `returning` line of tests/flow/known.tsv (b13830636); no crates/cobaltite-graph or semantics touched.
+- 2026-12-30 23:02 reads test on 6fa19ec44 with b13830636 cherry-picked: 1 passed, 1254 programs, 0 differences (scratch-moved/T1215/reads-fix.log). Precheck of b13830636 against ec2320727 on the pool: ok (91 s) — commit, text, check, clippy, rules, tests; 45 passed (scratch-moved/T1215/precheck-b13830636.log).
 
 ## Time
 
 - 2026-12-30 13:40 → 14:30 java-engineer (50 min)
 - 2026-12-30 14:37 → 15:20, 15:57 → 16:02 java-engineer (48 min)
+- 2026-12-30 22:45 → 23:02 java-engineer (17 min)
 
 ## Result
 
-Java looks at the item after RETURNING or GIVING after the arguments and before the program or method runs (`check_returned_is_there`), for CALL and INVOKE, where the header has RETURNING (Micro Focus). Commits 2 on t1215-returning, last 6de4000f6. Tests: selfcheck/T1215-logs/tests.log, precheck.log.
+Java looks at the item after RETURNING or GIVING after the arguments and before the program or method runs (`check_returned_is_there`), for CALL and INVOKE, where the header has RETURNING (Micro Focus). Commits on t1215-returning, last b13830636: the five t0048 programs whose IBM header has RETURNING are named in the `returning` line of tests/flow/known.tsv. Tests: selfcheck/T1215-logs/tests.log, precheck.log; the reads test on 6fa19ec44 with b13830636 cherry-picked: 1254 programs, 0 differences (scratch-moved/T1215/reads-fix.log); precheck of b13830636 against ec2320727: ok, 91 s (scratch-moved/T1215/precheck-b13830636.log).
 
 ## Notes for others
 
