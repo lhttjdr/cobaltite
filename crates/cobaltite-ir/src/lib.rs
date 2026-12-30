@@ -593,8 +593,9 @@ pub struct File {
     pub smallest: usize,
     /// Gets the length of a record, and gives it.
     pub length: Option<Place>,
-    /// Gets the length of a record which was read, for INTO. Only if the rest of
-    /// the area is not cleared or undefined, see [`Rules::rest_of_area`].
+    /// Gets the length of a record which was read, for INTO. Only where the rest of the area is kept or
+    /// undefined, see [`Rules::rest_of_area`], or where it is cleared and INTO is a group move by RECORD VARYING,
+    /// which sends no more than was read; not for the files of SORT.
     pub length_read: Option<Place>,
     /// [MF] RDW (HRCDRHCDIR95): the first two of the four bytes before the record area, which get the length of a record which
     /// was read and four more, for a sequential file with records of varying length.

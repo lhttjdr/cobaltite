@@ -1822,16 +1822,19 @@ fn justified_items_as_the_guide_tells_hrlhlhpdfa02_hrlhlhpdfb04_hrcdrhcdir3u() {
         ("sides-iso", &sides, iso, right),
         ("sides-mf", &sides, mf, right),
         ("sides-hostfd", &sides, hostfd, right),
+        ("sides-gc", &sides, &["--dialect", "GC"], right),
         ("sides-noioconv", &sides, noioconv, right),
         ("narrow-ibm", &narrow, ibm, "34.\n12.\n"),
         ("narrow-mf", &narrow, mf, "34.\n12.\n"),
         ("left-ibm", &left, ibm, "1234    .\n12      .\n"),
         ("left-mf", &left, mf, "1234    .\n12      .\n"),
+        ("left-iso", &left, iso, "1234    .\n12      .\n"),
         ("no-clause-noioconv", &no_clause, noioconv, "    1234.\n    12  .\n"),
         ("sent", &sent, noioconv, "  0123.\n"),
         ("sent-left", &sent_left, noioconv, "0123  .\n"),
         ("after-sort-ibm", &after_sort, ibm, "      56\n"),
         ("after-sort-mf", &after_sort, mf, "      56\n"),
+        ("after-sort-iso", &after_sort, iso, "      56\n"),
     ];
     let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("justified-{}", std::process::id()));
     let _ = fs::remove_dir_all(&work);
@@ -1873,27 +1876,44 @@ fn return_into_of_a_short_record_as_the_guide_tells_hrlhlhpdfc04_hrlhlhpdfa01() 
         ("write w-short", "write w-long"),
     ]);
     let packed = replaced(&sorted, &[("01 r             pic 9(9) comp.", "01 r             pic 9(7) comp-3.")]);
+    let not_key = replaced(&sorted, &[
+        ("01 r             pic 9(9) comp.", "01 r.\n       05 k             pic x(2).\n       05 n             pic 9(3) comp-3."),
+        ("key r using", "key k using"),
+        ("return s into amount at end", "return s at end"),
+        ("           display amount", "           move n to amount.\n           display amount"),
+    ]);
+    let key_in_one = replaced(&asked, &[("key r-short", "key r")]);
     // Not yet told as undefined after RETURN: who does that changes the page and this line.
     let not_asked = replaced(&asked, &[
         ("           if len = 4\n             move r to amount\n           else\n             move r-short to amount\n           end-if.\n", "           move r to amount.\n"),
     ]);
     let (ibm, mf, hostfd, iso): (&[&str], &[&str], &[&str], &[&str]) = (&["--dialect", "IBM"], &["--dialect", "MF"], &["--dialect", "MF", "--directives", "HOSTFD"], &["--dialect", "ISO:1985"]);
-    let (filled, number, invalid) = ("089273961600", "000000005600", "R does not have a valid number in it");
-    for shown in [filled, number, "0892739616.00", "0000000056.00", invalid] {
+    let gc: &[&str] = &["--dialect", "GC"];
+    let (filled, number, with_point, invalid, invalid_used) = ("089273961600", "000000005600", "0000000056.00", "R does not have a valid number in it", "N does not have a valid number in it");
+    let refused = "R is not in all records of S";
+    for shown in [filled, number, "0892739616.00", with_point, "0000000000.00", invalid, invalid_used, refused] {
         assert!(pages.iter().all(|p| p.contains(&format!("`{shown}`"))), "{shown}");
     }
     let runs: Vec<(&str, &str, &[&str], &str)> = vec![
         ("sorted-ibm", &sorted, ibm, filled),
         ("sorted-mf", &sorted, mf, filled),
         ("sorted-iso", &sorted, iso, "0892739616.00"),
-        ("sorted-gc", &sorted, &["--dialect", "GC"], "0000000056.00"),
+        ("sorted-gc", &sorted, gc, with_point),
         ("one-length-ibm", &of_one_length, ibm, number),
         ("one-length-mf", &of_one_length, mf, number),
+        ("one-length-iso", &of_one_length, iso, with_point),
+        ("one-length-gc", &of_one_length, gc, "0000000000.00"),
         ("asked-ibm", &asked, ibm, number),
         ("asked-mf", &asked, mf, number),
         ("asked-hostfd", &asked, hostfd, number),
-        ("packed-ibm", &packed, ibm, ""),
-        ("packed-mf", &packed, mf, ""),
+        ("asked-iso", &asked, iso, with_point),
+        // The run stops.
+        ("packed-ibm", &packed, ibm, invalid),
+        ("packed-mf", &packed, mf, invalid),
+        ("packed-iso", &packed, iso, invalid),
+        ("not-key-ibm", &not_key, ibm, invalid_used),
+        ("not-key-mf", &not_key, mf, invalid_used),
+        ("not-key-iso", &not_key, iso, invalid_used),
         ("not-asked-ibm", &not_asked, ibm, filled),
         ("not-asked-hostfd", &not_asked, hostfd, filled),
     ];
@@ -1902,10 +1922,19 @@ fn return_into_of_a_short_record_as_the_guide_tells_hrlhlhpdfc04_hrlhlhpdfa01() 
     parallel::each(&runs, || (), |_, &(name, source, args, shows)| {
         let id = source.split("program-id. ").nth(1).unwrap().split('.').next().unwrap();
         for (o, _) in in_the_ways(&work.join(name), &format!("{id}.cbl"), source, args, &[]) {
-            assert!(o.status.success() != shows.is_empty() && String::from_utf8_lossy(&o.stdout).trim_end() == shows, "{name}: {}", shown(&o));
-            assert!(!shows.is_empty() || String::from_utf8_lossy(&o.stderr).contains(invalid), "{name}: {}", shown(&o));
+            let stops = shows.contains("valid number");
+            assert!(o.status.success() != stops && String::from_utf8_lossy(&o.stdout).trim_end() == if stops { "" } else { shows }, "{name}: {}", shown(&o));
+            assert!(!stops || String::from_utf8_lossy(&o.stderr).contains(shows), "{name}: {}", shown(&o));
         }
     });
+    // A key which is not in all records is refused before the run, in each way.
+    let here = work.join("refused");
+    fs::create_dir_all(&here).unwrap();
+    fs::write(here.join("asked.cbl"), &key_in_one).unwrap();
+    for (args, way) in [ibm, mf, iso].iter().flat_map(|a| [&["run"][..], &["compile", "-o", "program"], &["java", "-o", "."]].map(|w| (a, w))) {
+        let o = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(way).args(*args).arg("asked.cbl").current_dir(&here).stdin(Stdio::null()).output().unwrap();
+        assert!(!o.status.success() && format!("{}{}", String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr)).contains(refused), "{way:?} {args:?}: {}", shown(&o));
+    }
     fs::remove_dir_all(&work).unwrap();
 }
 

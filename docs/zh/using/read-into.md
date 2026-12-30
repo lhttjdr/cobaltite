@@ -236,9 +236,9 @@ R is alphabetic, so it cannot be moved to amount, which is numeric-edited: READ 
 | 同上，没有 `RECORD VARYING`，4 个字符中只读到 2 个：传送的是记录区，包括记录后面的空格 | `12      ` | `    12  ` |
 | `MF` 和 `NOIOCONV`：`WRITE ... FROM` 的记录带 `JUSTIFIED`；`0123` 传送到 `PIC X(6)` | `0123  ` | `  0123` |
 
-程序不会因此停止。要从左边填充，请使用不带 `JUSTIFIED` 的项或记录。
+程序不会因此停止。`GC` 没有变化，它以前就从右边填充。使用 `IBM`、`ISO:1985` 和 `MF` 时，要从左边填充，请使用不带 `JUSTIFIED` 的项或记录。
 
-第一个程序显示 `    1234.` 和 `      12.`；旧版显示 `1234    .` 和 `12      .`
+使用 `IBM`、`ISO:1985` 和 `MF` 时，第一个程序显示 `    1234.` 和 `      12.`；旧版显示 `1234    .` 和 `12      .`
 
 ```cobol
        identification division.
@@ -299,11 +299,11 @@ R is alphabetic, so it cannot be moved to amount, which is numeric-edited: READ 
            stop run.
 ```
 
-**尚未支持：** 记录比 `SD` 中最长的记录短时，`RETURN ... INTO` 传送整个记录区，因此右端是记录后面的内容：得到 `    12  `，而不是 `      12`。请像[下面的第二个程序](#sort-或-merge-之后对短记录使用-return-into)那样检查长度，并从短记录自己的描述传送。
+**尚未支持**（同样是这三种方言）：记录比 `SD` 中最长的记录短时，`RETURN ... INTO` 传送整个记录区，因此右端是记录后面的内容：得到 `    12  `，而不是 `      12`。旧版得到 `12      `，同样不正确。请像[下面的第二个程序](#sort-或-merge-之后对短记录使用-return-into)那样检查长度，并从短记录自己的描述传送。
 
 ## `SORT` 或 `MERGE` 之后对短记录使用 `RETURN INTO`
 
-**如果 `SD` 的记录只有一种长度，`SORT` 和 `MERGE` 会用空格补足 `USING` 文件中较短的记录，`RETURN ... INTO` 传送的是补足后的记录。** 记录中的二进制项或压缩十进制项这时含有空格的字节，得到的数不是短记录看上去的那个数。
+**如果 `SD` 的记录只有一种长度，`SORT` 和 `MERGE` 会用空格补足 `USING` 文件中较短的记录，`RETURN ... INTO` 传送的是补足后的记录。** 记录中数字的字节这时可能是空格：二进制项的数不是短记录看上去的那个数，压缩十进制项则根本没有数。
 
 - `MF`：关于 `SORT` 和 `MERGE` 的页面有这条规则（HRLHLHPDFC04、HRLHLHPDFA01）。
 - `ISO:1985`：X3.23-1985，XI-17 和 XI-9：记录 "is space filled on the right"（右侧用空格填充）。
@@ -348,12 +348,14 @@ R is alphabetic, so it cannot be moved to amount, which is numeric-edited: READ 
            display amount.
 ```
 
-如果键是压缩十进制项，`SORT` 会停止，因为空格不是压缩十进制数：`R does not have a valid number in it`。
+空格不是压缩十进制数，因此在 `IBM`、`MF` 和 `ISO:1985` 下遇到压缩十进制项时程序会停止：如果该项是键，在 `SORT` 处停止，消息为 `R does not have a valid number in it`；否则在使用该项的地方停止，消息为 `N does not have a valid number in it`。
 
-怎么办，两种方法任选其一：
+使用 `GC` 时什么都不用做，因为 `INTO` 已经得到 56。这时请保持文件原样：对二进制记录，`INTO` 取的是字符，而这些字符不是数，下面的第一种方法会显示 `0000000000.00`。
 
-- 让文件的记录都是同一长度，即 `SD` 记录的长度。使用 `01 w-long pic 9(9) comp.`、`move 4 to len`、`move 56 to w-long` 和 `write w-long` 时，程序显示 `000000005600`。
-- 在 `SD` 中也描述短记录，并在不带 `INTO` 的 `RETURN` 之后检查长度。这时 `SORT` 不补足记录。键必须在所有记录之内。这个程序显示 `000000005600`：
+使用 `IBM`、`MF` 和 `ISO:1985` 时，两种方法任选其一：
+
+- 让文件的记录都是同一长度，即 `SD` 记录的长度。使用 `01 w-long pic 9(9) comp.`、`move 4 to len`、`move 56 to w-long` 和 `write w-long` 时，程序在 `IBM` 和 `MF` 下显示 `000000005600`，在 `ISO:1985` 下显示 `0000000056.00`。
+- 在 `SD` 中也描述短记录，并在不带 `INTO` 的 `RETURN` 之后检查长度。这时 `SORT` 不补足记录。键必须在所有记录之内，否则程序被拒绝：`R is not in all records of S`。这个程序在 `IBM` 和 `MF` 下显示 `000000005600`，在 `ISO:1985` 下显示 `0000000056.00`：
 
 ```cobol
        identification division.
@@ -397,7 +399,7 @@ R is alphabetic, so it cannot be moved to amount, which is numeric-edited: READ 
            display amount.
 ```
 
-**尚未支持：** 如果 `SD` 有多种长度的记录，使用 `IBM`，或使用 `MF` 和 `HOSTFD` 时，较短记录后面的字节是未定义的。在 `READ` 之后使用这些字节，程序会停止；在 `RETURN` 之后程序会继续使用它们，不给出消息。去掉最后这个程序中的 `IF`，只写 `move r to amount`，就会显示 `089273961600`。因此请像该程序那样检查长度。
+**尚未支持：** 如果 `SD` 有多种长度的记录，使用 `IBM`，或使用 `MF` 和 `HOSTFD` 时，较短记录后面的字节是未定义的。在 `READ` 之后使用这些字节，程序会停止；在 `RETURN` 之后程序会继续使用它们，不给出消息。去掉最后这个程序中的 `IF`，只写 `move r to amount`，在这些方言下就会显示 `089273961600`。因此请像该程序那样检查长度。
 
 ## GnuCOBOL
 

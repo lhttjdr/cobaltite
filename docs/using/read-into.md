@@ -236,9 +236,9 @@ The pages: a group move is one of characters to characters (Enterprise COBOL 6.5
 | The same without `RECORD VARYING`, and 2 of 4 characters were read: the area is moved, with the spaces behind the record | `12      ` | `    12  ` |
 | `MF` with `NOIOCONV`: `WRITE ... FROM` to a `JUSTIFIED` record; `0123` to `PIC X(6)` | `0123  ` | `  0123` |
 
-No program stops for it. To have the left side, use an item or a record without `JUSTIFIED`.
+No program stops for it. Nothing changes with `GC`, which filled the item from the right before. To have the left side with `IBM`, `ISO:1985` and `MF`, use an item or a record without `JUSTIFIED`.
 
-The first program shows `    1234.` and `      12.`; older versions showed `1234    .` and `12      .`
+With `IBM`, `ISO:1985` and `MF` the first program shows `    1234.` and `      12.`; older versions showed `1234    .` and `12      .`
 
 ```cobol
        identification division.
@@ -299,11 +299,11 @@ The next one, with `MF` and `--directives NOIOCONV`, shows `  0123.`; older vers
            stop run.
 ```
 
-**Not yet:** `RETURN ... INTO` of a record which is shorter than the longest of the `SD` moves the whole area, so what is behind the record stands at the right end: `    12  ` instead of `      12`. Ask for the length, and move the short record from a description of its own, as [the second program below](#return-into-of-a-short-record-after-sort-or-merge) does.
+**Not yet**, with the same three: `RETURN ... INTO` of a record which is shorter than the longest of the `SD` moves the whole area, so what is behind the record stands at the right end: `    12  ` instead of `      12`. Older versions gave `12      `, which was not right either. Ask for the length, and move the short record from a description of its own, as [the second program below](#return-into-of-a-short-record-after-sort-or-merge) does.
 
 ## `RETURN INTO` of a short record after `SORT` or `MERGE`
 
-**If the records of the `SD` have one length, `SORT` and `MERGE` fill a shorter record of a file after `USING` with spaces, and `RETURN ... INTO` moves the filled record.** A binary or packed item in it then has the bytes of spaces, and the number is not the one which the short record seems to have.
+**If the records of the `SD` have one length, `SORT` and `MERGE` fill a shorter record of a file after `USING` with spaces, and `RETURN ... INTO` moves the filled record.** The bytes of a number in it can then be spaces: a binary item has another number than the short record seems to have, and a packed item has no number at all.
 
 - `MF`: the pages on `SORT` and `MERGE` tell it (HRLHLHPDFC04, HRLHLHPDFA01).
 - `ISO:1985`: X3.23-1985, XI-17 and XI-9: the record "is space filled on the right".
@@ -348,12 +348,14 @@ The file has a record of the two characters `56`, the `SD` one of four bytes. Th
            display amount.
 ```
 
-A packed item which is the key stops the `SORT`, as spaces are no packed number: `R does not have a valid number in it`.
+Spaces are no packed number, so with `IBM`, `MF` and `ISO:1985` the run stops for a packed item: at the `SORT` if the item is the key, `R does not have a valid number in it`, and else where the item is used, `N does not have a valid number in it`.
 
-What to do, one of the two:
+With `GC` there is nothing to do, as `INTO` gives 56 already. Leave the file as it is there: from a binary record `INTO` takes the characters, which are no number, and the first way below shows `0000000000.00`.
 
-- Write the file with records of one length, that of the record of the `SD`. With `01 w-long pic 9(9) comp.`, `move 4 to len`, `move 56 to w-long` and `write w-long` the program shows `000000005600`.
-- Describe the short records in the `SD` too, and ask for the length after a `RETURN` without `INTO`. `SORT` does not fill the records then. The key has to be in all of them. This program shows `000000005600`:
+What to do with `IBM`, `MF` and `ISO:1985`, one of the two:
+
+- Write the file with records of one length, that of the record of the `SD`. With `01 w-long pic 9(9) comp.`, `move 4 to len`, `move 56 to w-long` and `write w-long` the program shows `000000005600` with `IBM` and `MF`, and `0000000056.00` with `ISO:1985`.
+- Describe the short records in the `SD` too, and ask for the length after a `RETURN` without `INTO`. `SORT` does not fill the records then. The key has to be in all of them, else the program is refused: `R is not in all records of S`. This program shows `000000005600` with `IBM` and `MF`, and `0000000056.00` with `ISO:1985`:
 
 ```cobol
        identification division.
@@ -397,7 +399,7 @@ What to do, one of the two:
            display amount.
 ```
 
-**Not yet:** if the `SD` has records of several lengths, the bytes behind a shorter record are undefined with `IBM`, and with `MF` and `HOSTFD`. After `READ` the run stops when they are used; after `RETURN` it goes on with them, without a message. The last program without the `IF`, with `move r to amount` alone, shows `089273961600`. So ask for the length, as the program does.
+**Not yet:** if the `SD` has records of several lengths, the bytes behind a shorter record are undefined with `IBM`, and with `MF` and `HOSTFD`. After `READ` the run stops when they are used; after `RETURN` it goes on with them, without a message. The last program without the `IF`, with `move r to amount` alone, shows `089273961600` with these. So ask for the length, as the program does.
 
 ## GnuCOBOL
 
