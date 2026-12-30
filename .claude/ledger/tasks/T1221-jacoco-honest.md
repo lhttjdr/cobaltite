@@ -10,11 +10,11 @@ depends: [T1189]
 claims: []
 branch: t1221-jacoco
 worktree: /home/demo/Workspaces/koopa-rs-t1221-jacoco
-commits: [35cfc9c2f, eb0bfff9a, 8731ca708, 3d0679e5f, 1007b862a, f1d39771e, 32829f0ba, d4ebfe4ec, df2fe9303, dec6b286d, a1d24f667, 84ab89883]
-actual_min: 315
-progress: 95
+commits: [35cfc9c2f, eb0bfff9a, 8731ca708, 3d0679e5f, 1007b862a, f1d39771e, 32829f0ba, d4ebfe4ec, df2fe9303, dec6b286d, a1d24f667, 84ab89883, bcf0018c3, 43f968eb6]
+actual_min: 478
+progress: 98
 batch: 303
-updated: 2026-12-31 03:50
+updated: 2026-12-31 06:35
 ---
 
 ## Brief
@@ -50,6 +50,8 @@ Split off T1189 (review 1, points 1 to 4). (1) A PERFORM not covered although it
 
 - 2026-12-31 03:29 → 03:50 T1221 author (code round 2 fixes and logs; 21 min)
 
+- 2026-12-31 03:52 → 06:35 T1221 author (unit loop: COV-142, cut-short fix, precheck, full sweep, logs; 163 min)
+
 ## Log
 - 2026-12-30 14:44 design 35cfc9c2f: design/coverage.md, COV-030 to 065; matrix (1064 lines) and proof whole. gate.py takes the design only after the study (submitted 14:27) has passed.
 - Tried on raw lines of JaCoCo (selfcheck/T1221-logs/raw-lines.log): when an exception leaves a line, the condition before it and a PERFORM which came back before it are uncovered too, so the false 0 is wider than review 1 says. After a run-time error more is not known.
@@ -73,15 +75,17 @@ Split off T1189 (review 1, points 1 to 4). (1) A PERFORM not covered although it
 
 - 2026-12-31 03:50 T1221 author: code round 2 returned; answers in 84ab89883: Statement::enters is Vec<ProcedureId> (COV-141 two sections in one statement), class_names with Scope suffix (COV-142), proof lines 12/24/28 corrected, controls-size.log (MUT 1/2/3 fail power/divide/float), drill.log restored + drill-rerun.log (same counts, slower times under load) + docs.log 11/11 + tests.log per --test on 84ab89883: jacoco_lines 7/7, coverage 16/16, jacoco 17/17, unit_test 21/21, help 6/6, written_files 16/16, java_names 2/2, record 5/5, java lib 10/10, ir lib 21/21, sample sweep 282/750 0 wrong. Gate code resubmitted.
 
+- 2026-12-31 06:35 T1221 author: unit loop binding done on final tip 43f968eb6: COV-142 test adds CONTINUE and asserts only one NoCode line (ENDS2 is NoText); parameterized section coverage uses its own statements (IR parameterized_sections), cut-short full sweep case fixed; precheck on 43f968eb6 commit/text/check/clippy/rules/results ok, tests red only base three_ways no_other_program (74364d98c) (precheck-base-reds.log); full COBALTITE_GOLDEN=full sweep 1 passed, 26168/73447 compared, 0 wrong (suites.log); tests.log and unit.log distinct and green on 43f968eb6 (jacoco_lines 7, coverage 16, jacoco 17, unit_test 21, help 6, written_files 16, java_names 2, record 5; unit: jacoco_lines 7, java lib 10, ir lib 21); docs.log 11/11; controls-size.log renewed. Gate unit submitted.
+
 ## Result
 
-Commits on t1221-jacoco: 32829f0ba (the whole T1221 work; javac -Xlint:all -Werror at Cobol.java fixed by releasing the lock in finally), d4ebfe4ec (tests and sweep fixes, empty COBOL_LINES field, javac without -javaagent, Places.without_text, behind for nested statements, sweep leaves out run-refusals and message differences, trace depth for the sweep), df2fe9303 (ai-loop numbers measured), dec6b286d (JAVA_LANG names used by the record), a1d24f667 (code round 1: docs Times table/phases/step 8, parameterized section enters + COV-141, ENTRY section in paragraph, bad_text exact, sweep multiset, P23 three constructors, tests-for, proof), 84ab89883 (code round 2: enters list, class_names suffix + COV-142, truthful proof lines 12/24/28, controls/tests/drill/docs logs renewed).
+Commits on t1221-jacoco (tip 43f968eb6): 32829f0ba (whole T1221 work; javac blocker fixed), d4ebfe4ec (tests/sweep fixes), df2fe9303 (ai-loop numbers), dec6b286d (JAVA_LANG names), a1d24f667 (code round 1), 84ab89883 (code round 2: enters list, class_names suffix, proof), bcf0018c3 (COV-142 pins the no-code half), 43f968eb6 (parameterized section counted by its own statements; IR parameterized_sections).
 
-Tests: on 84ab89883: jacoco_lines 7/7, coverage 16/16, jacoco 17/17, unit_test 21/21, help 6/6, written_files 16/16, java_names 2/2, record 5/5, java lib 10/10, ir lib 21/21, coverage_of_java sample 282/750 0 wrong, docs/design 11/11; controls-size.log (three constructors fail when Left.here is omitted); drill counts same as drill.log; full sweep on df2fe9303 26148 of 73421 compared, 0 wrong (suites.log). Precheck on df2fe9303: commit/text/check/clippy/rules/results ok; tests red only the base test fixed on main (74364d98c) and the names test fixed in dec6b286d.
+Tests on final 43f968eb6: tests.log (jacoco_lines 7/7, coverage 16/16, jacoco 17/17, unit_test 21/21, help 6/6, written_files 16/16, java_names 2/2, record 5/5); unit.log distinct (jacoco_lines 7/7, java lib 10/10, ir lib 21/21); docs.log 11/11; full COBALTITE_GOLDEN=full coverage_of_java_is_that_of_run 1 passed, 26168/73447 compared, 0 wrong, told0 37728, told1 166195 (suites.log); controls-size.log three constructors red under MUT 1/2/3; precheck 43f968eb6 commit/text/check/clippy/rules/results ok, tests red only base three_ways no_other_program fixed on main 74364d98c (precheck-base-reds.log); drill.log matches docs, drill-rerun.log same counts slower under load.
 
-Docs: docs/ai/ai-loop.md (en/zh/ja) numbers of Java coverage and batch measured again; docs/execution/coverage.md earlier commit.
+Docs: docs/ai/ai-loop.md (en/zh/ja after round 1), design/coverage.md and design/cases/coverage.tsv (COV-141, COV-142), docs/execution/coverage.md and written-files earlier commits.
 
-Open: unit gate waits for code pass; precheck not rerun after dec6b286d (only names.rs changed and its test passed).
+Open: unit review at gate (submitted); no other open item.
 
 ## Notes for others
 

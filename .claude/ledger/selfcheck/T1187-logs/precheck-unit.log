@@ -1,0 +1,22 @@
+pool-run: took i-04b0149e37776d314 (1 other runs there)
+commit   ok        0 s
+text     ok        0 s
+check    ok        1 s
+clippy   ok       19 s
+rules    ok        8 s
+tests    FAILED   27 s
+  test passwords_of_statements_of_sql_server_and_db2_are_not_in_the_graph ... FAILED
+  thread 'passwords_of_statements_of_sql_server_and_db2_are_not_in_the_graph' (40357) panicked at apps/cobaltite-cli/tests/graph.rs:601:9:
+  EXEC SQL INSERT INTO T VALUES (ENCRYPTBYPASSPHRASE('***', :NAME, 1, 'A')) END-EXEC: [("statement:P//#1", "EXEC SQL CREATE LOGIN L WITH PASSWORD = '***' END-EXEC", None), ("statement:P//#10", "EXEC SQL CREATE MASTER KEY ENCRYPTION BY PASSWORD = '***' END-EXEC", None), ("statement:P//#100", "EXEC SQL CALL SYSPROC.DSNLEUSR('***', '***', '***', '***', '***', :NAME) END-EXEC", None), ("statement:P//#101", "EXEC SQL EXECUTE IMMEDIATE 'SET ENCRYPTION PASSWORD = ''***''' END-EXEC", None), ("statement:P//#102", "EXEC SQL SET ENCRYPTION PASSWORD = :Q END-EXEC", None), ("statement:P//#103", "EXEC SQL SET
+  note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+  
+  
+  test result: FAILED. 130 passed; 1 failed; 2 ignored; 0 measured; 0 filtered out; finished in 19.55s
+  error: test failed, to rerun pass `-p cobaltite-cli --test graph`
+  error: 1 target failed:
+
+precheck of 6170c5fe4 against a2be76fc9: FAILED: tests (55 s)
+  commit ok, text ok, check ok, clippy ok, rules ok, tests FAILED
+  cargo test -p cobaltite-rules --test dialect_questions --test docs_contents --test manual_pages --test unspecified --test old_names --test design_cases --test every_form: 46 passed, 0 failed, 0 ignored (7 binaries)
+  cargo test -p cobaltite-cli --test graph: 130 passed, 1 failed, 2 ignored (1 binaries)
+pool-run: sccache: Compile requests 45 Cache hits 0 Cache misses 0 Non-cacheable calls 45 

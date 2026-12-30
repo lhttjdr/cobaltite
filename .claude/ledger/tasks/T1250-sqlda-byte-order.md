@@ -6,14 +6,14 @@ state: review
 priority: high
 size: S
 estimate_h: 5
-actual_min: 403
+actual_min: 447
 depends: [T1212]
 claims: []
 branch: t1250-sqlda
 commits: [c2dba2c58, e0ad02798, 976a77943, de5f6ecc6]
 batch: 304
 progress: 100
-updated: 2026-12-31 05:54
+updated: 2026-12-31 06:40
 ---
 
 ## Brief
@@ -36,6 +36,7 @@ A COMP-5 item described by an SQLDA got 256 for 1 through ODBC, though the guide
 - 2026-12-31 02:00 → 03:01 procobol engineer (P31 code, tests, docs; 61 min)
 - 2026-12-31 03:10 → 05:31 procobol engineer (continued after session restart; 141 min)
 - 2026-12-31 05:45 → 05:54 procobol engineer (code return 3: P27 and self-check; 9 min)
+- 2026-12-31 05:56 → 06:40 procobol engineer (unit loop on de5f6ecc6; 44 min)
 
 ## Log
 
@@ -66,6 +67,8 @@ A COMP-5 item described by an SQLDA got 256 for 1 through ODBC, though the guide
 - 2026-12-31 03:38 procobol engineer: committed c2dba2c58 on t1250-sqlda (amended from c9cbe493f to move the release question into Rules::sqlda_length_of_release, as dialect_questions requires) (58 files; tests and docs with the code). Tests: openesql_sqlda 400 programs three ways and 8 tests green (full2-p31.log); runtime pointer 6, rules 79, semantics ids 1, docs 11; interp sql 37; java unspecified 2; java sql 539/544 with T1221 lock fix applied temporarily and reverted (5 red are base T1192/trial: GI/R ambiguous, password masking; java-full-p31.log), without it red at Cobol.java:307 javac -Werror (base T1221, as T1188 log; java-base-red.log). Precheck ec4e3d472 started. Test fixes to previous coder's cases: described() answer rows=[]; check/lint/graph analyze via project; osd-004-double 1.50; osd-033 missing rules text; USQ142 length text; 034-comp COMP value 512 and warning reached 2 times.
 
 - 2026-12-31 05:48 procobol engineer: return 3 fixed in de5f6ecc6: guide row USQ142 length remedy in en/zh/ja now names db2 and the release-dependent OpenESQL (USQ143 before SX-2.0 and with 8192); T1250-code.tsv lines 10, 12, 21, 27, 28, 30 corrected (length message names both, 400 programs run three ways evidence tests.log, Options maker in interp cases.rs:81, P27, needs is new here, HiRDB words decided) and third cause line added. docs 11/11; precheck 976a77943 base started.
+
+- 2026-12-31 06:40 procobol engineer: unit loop on de5f6ecc6 in the pool, distinct logs in selfcheck/T1250-logs: tests.log (runtime pointer 6, rules dialect_questions 3/unspecified 26/unspecified_sql 47, semantics ids 1, openesql_sqlda 8 tests 400 programs three ways, interp sql targeted 37, java unspecified 2); docs.log (local-run docs 11/11); interp-base-red.log (interp lib+sql 498 passed 4 failed base T1192/trial); java-with-fix.log (java sql 539 passed 5 failed base T1192/trial, T1221 lock fix applied temporarily and reverted); odbc.log (description lib odbc 37, interp odbc 97 passed 2 failed base T1192/trial, T1250 OSD-006/014 passes); precheck-unit-de5f.log (de5f6ecc6 vs c2dba2c58: commit/text/check/clippy/rules ok, tests red only 4 base T1192; 46 rules tests ok); precheck-base-reds.log (c2dba2c58 vs ec4e3d472: results/tests red only base trial reds); precheck-return3.log (de5f6ecc6 vs 976a77943: all ok, 46 rules tests). Worktree clean after reverting the temporary T1221 lock fix.
 
 ## Pool
 

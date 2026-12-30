@@ -12,7 +12,7 @@ branch: t1193-code
 worktree: ../koopa-rs-t1193-code
 batch: 304
 progress: 95
-updated: 2026-12-31 05:16
+updated: 2026-12-31 06:40
 ---
 
 ## Brief
@@ -65,6 +65,8 @@ studies/found-2026-12-30.md section 2, No. 7; five commits. Lines 45, 61, 87, 90
 - 2026-12-31 05:16 parser-engineer: design passed round 6; `gate.py submit T1193 code grammar-engineer` accepted on 74da1ac17 (code=submitted, returns of code: 1); logs unit.log green on 74da1ac17, precheck-base-reds.log vs 4b93c5e5c; code review follows.
 
 - 2026-12-31 05:58 parser-engineer: code review round 2 (05:39) fixed in 10b94ad35 on t1193-code: dynamic CALL requires enclosed(list).is_some(), new tests {CALL P (?), ?}, {CALL P (1 + 2) * 3, ?}, {CALL P (?), ? OUT} in description and ODBC tests, OES-104; CALL P WITH FOO refused through ODBC; guide data-descriptions qualifies elementary type vs UDT075 (en/zh/ja), shared-storage row V2 + guide test tries both remedies and --dialect MF:VC-2.3; design/mf-program-address.md and initialize.rs comment corrected; openesql without a precompiler (en/zh/ja); OES-095/096/098/099/101/102/105/106 java read with reason; is_constant look for 05 CONSTANT documented in design + pinned in forbidden.rs; selfcheck lines 2/14/15/17 and controls added; Changed-results line for call_of rewrite. RunO tests green except base GI odbc and guide source fixed (runP green); full unit+precheck (runQ vs 74da1ac17) started.
+
+- 2026-12-31 06:40 parser-engineer: runQ on 10b94ad35: unit.log green (all task tests incl guide remedies and --dialect MF:VC-2.3), precheck-base-reds.log vs 74da1ac17 (commit/text/check/clippy/rules ok; results FAILED only base 331; tests only base interp sql 4 + ir when 1; no look-at-again). ODBC runC2.log: calls_through_odbc and refused_calls_in_dynamic_sql ok, one base GI group test red. Code resubmitted at gate (`gate.py submit` accepted, code=submitted, returns of code: 2); design passed. Code review follows.
 
 ## Points for the design (code, 2026-12-30 19:51)
 

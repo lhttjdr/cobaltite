@@ -1,0 +1,151 @@
+# T1286 today on main (055bf2291) with target/debug/cobaltite of 2026-12-30 12:41
+--- second.cbl default (today)
+    cmd: cobaltite run --dialect MF q_second.cbl
+    exit: 3
+    out: 
+    err: q_second.cbl:5:8: CALL of sub, which finds the program sub only if its name is sub and not SUB: without quotation marks and with CASE no page settles which it is (HRCDRHCDIR1R, HRLHLHCLANU005); PROGRAM-ID "sub" or PROGRAM-ID "SUB" does (UCA082 unspecified.calls.unquoted-program-id-with-case-mf, unknown: whether the name of a separate program or prototype whose PROGRAM-ID has no quotation marks is in capitals with CASE, and whether a name with a capital letter in SET ... TO ENTRY or ADDRESS OF PROGRAM finds a program with NOCASE and FOLD-CALL-NAME"LOWER" is not settled by the manuals (searched:
+--- plain-small.cbl default (today)
+    cmd: cobaltite run --dialect MF q_plain-small.cbl
+    exit: 0
+    out: sub N=1
+    err: 
+--- plain-capitals.cbl default (today)
+    cmd: cobaltite run --dialect MF q_plain-capitals.cbl
+    exit: 0
+    out: sub N=1
+    err: 
+--- cancel-main.cbl default (today)
+    cmd: cobaltite run --dialect MF q_cancel-main.cbl
+    exit: 3
+    out: 
+    err: q_cancel-main.cbl:11:8: CANCEL of M, which finds the program m only if its name is M and not m: without quotation marks and with CASE no page settles which it is (HRCDRHCDIR1R, HRLHLHCLANU005); PROGRAM-ID "m" or PROGRAM-ID "M" does (UCA082 unspecified.calls.unquoted-program-id-with-case-mf, unknown: whether the name of a separate program or prototype whose PROGRAM-ID has no quotation marks is in capitals with CASE, and whether a name with a capital letter in SET ... TO ENTRY or ADDRESS OF PROGRAM finds a program with NOCASE and FOLD-CALL-NAME"LOWER" is not settled by the manuals (searched: doc
+--- set.cbl default (today)
+    cmd: cobaltite run --dialect MF q_set.cbl
+    exit: 3
+    out: 
+    err: q_set.cbl:7:8: SET ... TO ENTRY sub, which finds the program sub only if its name is sub and not SUB: without quotation marks and with CASE no page settles which it is (HRCDRHCDIR1R, HRLHLHCLANU005); PROGRAM-ID "sub" or PROGRAM-ID "SUB" does (UCA082 unspecified.calls.unquoted-program-id-with-case-mf, unknown: whether the name of a separate program or prototype whose PROGRAM-ID has no quotation marks is in capitals with CASE, and whether a name with a capital letter in SET ... TO ENTRY or ADDRESS OF PROGRAM finds a program with NOCASE and FOLD-CALL-NAME"LOWER" is not settled by the manuals (sea
+--- set-capitals.cbl default (today)
+    cmd: cobaltite run --dialect MF q_set-capitals.cbl
+    exit: 3
+    out: 
+    err: q_set-capitals.cbl:7:8: SET ... TO ENTRY SUB, which finds the program sub only if its name is SUB and not sub: without quotation marks and with CASE no page settles which it is (HRCDRHCDIR1R, HRLHLHCLANU005); PROGRAM-ID "sub" or PROGRAM-ID "SUB" does (UCA082 unspecified.calls.unquoted-program-id-with-case-mf, unknown: whether the name of a separate program or prototype whose PROGRAM-ID has no quotation marks is in capitals with CASE, and whether a name with a capital letter in SET ... TO ENTRY or ADDRESS OF PROGRAM finds a program with NOCASE and FOLD-CALL-NAME"LOWER" is not settled by the man
+--- item.cbl default (today)
+    cmd: cobaltite run --dialect MF q_item.cbl
+    exit: 0
+    out: sub N=1
+    err: 
+--- item-phrase.cbl default (today)
+    cmd: cobaltite run --dialect MF q_item-phrase.cbl
+    exit: 3
+    out: 
+    err: q_item-phrase.cbl:8:8: CALL of SUB, which finds the program sub only if its name is SUB and not sub: without quotation marks and with CASE no page settles which it is (HRCDRHCDIR1R, HRLHLHCLANU005); PROGRAM-ID "sub" or PROGRAM-ID "SUB" does (UCA082 unspecified.calls.unquoted-program-id-with-case-mf, unknown: whether the name of a separate program or prototype whose PROGRAM-ID has no quotation marks is in capitals with CASE, and whether a name with a capital letter in SET ... TO ENTRY or ADDRESS OF PROGRAM finds a program with NOCASE and FOLD-CALL-NAME"LOWER" is not settled by the manuals (sear
+--- two-programs.cbl default (today)
+    cmd: cobaltite run --dialect MF q_two-programs.cbl
+    exit: 3
+    out: 
+    err: q_two-programs.cbl:5:8: CALL of SUB, which does not find the same if the name of the program sub is sub and if it is SUB: without quotation marks and with CASE no page settles which it is (HRCDRHCDIR1R, HRLHLHCLANU005); PROGRAM-ID "sub" does (UCA082 unspecified.calls.unquoted-program-id-with-case-mf, unknown: whether the name of a separate program or prototype whose PROGRAM-ID has no quotation marks is in capitals with CASE, and whether a name with a capital letter in SET ... TO ENTRY or ADDRESS OF PROGRAM finds a program with NOCASE and FOLD-CALL-NAME"LOWER" is not settled by the manuals (sea
+--- two-unquoted.cbl default (today)
+    cmd: cobaltite run --dialect MF q_two-unquoted.cbl
+    exit: 3
+    out: 
+    err: q_two-unquoted.cbl:5:8: CALL of SUB, which does not find the same if the name of the program sub is sub and if it is SUB: without quotation marks and with CASE no page settles which it is (HRCDRHCDIR1R, HRLHLHCLANU005); PROGRAM-ID "sub" does (UCA082 unspecified.calls.unquoted-program-id-with-case-mf, unknown: whether the name of a separate program or prototype whose PROGRAM-ID has no quotation marks is in capitals with CASE, and whether a name with a capital letter in SET ... TO ENTRY or ADDRESS OF PROGRAM finds a program with NOCASE and FOLD-CALL-NAME"LOWER" is not settled by the manuals (sea
+--- two-small.cbl default (today)
+    cmd: cobaltite run --dialect MF q_two-small.cbl
+    exit: 3
+    out: 
+    err: q_two-small.cbl:5:8: there are several programs SUB
+--- library-small.cbl default (today)
+    cmd: cobaltite run --dialect MF q_library-small.cbl
+    exit: 3
+    out: 
+    err: q_library-small.cbl:8:8: CALL of cbl_or, which finds the program cbl_or only if its name is cbl_or and not CBL_OR: without quotation marks and with CASE no page settles which it is (HRCDRHCDIR1R, HRLHLHCLANU005); PROGRAM-ID "cbl_or" or PROGRAM-ID "CBL_OR" does (UCA082 unspecified.calls.unquoted-program-id-with-case-mf, unknown: whether the name of a separate program or prototype whose PROGRAM-ID has no quotation marks is in capitals with CASE, and whether a name with a capital letter in SET ... TO ENTRY or ADDRESS OF PROGRAM finds a program with NOCASE and FOLD-CALL-NAME"LOWER" is not settled 
+--- library-capitals.cbl default (today)
+    cmd: cobaltite run --dialect MF q_library-capitals.cbl
+    exit: 3
+    out: 
+    err: q_library-capitals.cbl:8:8: CALL of CBL_OR, which finds the program cbl_or only if its name is CBL_OR and not cbl_or: without quotation marks and with CASE no page settles which it is (HRCDRHCDIR1R, HRLHLHCLANU005); PROGRAM-ID "cbl_or" or PROGRAM-ID "CBL_OR" does (UCA082 unspecified.calls.unquoted-program-id-with-case-mf, unknown: whether the name of a separate program or prototype whose PROGRAM-ID has no quotation marks is in capitals with CASE, and whether a name with a capital letter in SET ... TO ENTRY or ADDRESS OF PROGRAM finds a program with NOCASE and FOLD-CALL-NAME"LOWER" is not settl
+--- name-with-hyphen.cbl default (today)
+    cmd: cobaltite run --dialect MF q_name-with-hyphen.cbl
+    exit: 3
+    out: 
+    err: q_name-with-hyphen.cbl:5:8: CALL of s-1, which finds the program s-1 only if its name is s-1 and not S-1: without quotation marks and with CASE no page settles which it is (HRCDRHCDIR1R, HRLHLHCLANU005); PROGRAM-ID "s-1" or PROGRAM-ID "S-1" does (UCA082 unspecified.calls.unquoted-program-id-with-case-mf, unknown: whether the name of a separate program or prototype whose PROGRAM-ID has no quotation marks is in capitals with CASE, and whether a name with a capital letter in SET ... TO ENTRY or ADDRESS OF PROGRAM finds a program with NOCASE and FOLD-CALL-NAME"LOWER" is not settled by the manuals 
+--- truncated-short.cbl default (today)
+    cmd: cobaltite run --dialect MF q_truncated-short.cbl
+    exit: 3
+    out: 
+    err: q_truncated-short.cbl:5:8: CALL of abcdefgh, which finds the program abcdefgh only if its name is abcdefgh and not ABCDEFGH: without quotation marks and with CASE no page settles which it is (HRCDRHCDIR1R, HRLHLHCLANU005); PROGRAM-ID "abcdefgh" or PROGRAM-ID "ABCDEFGH" does (UCA082 unspecified.calls.unquoted-program-id-with-case-mf, unknown: whether the name of a separate program or prototype whose PROGRAM-ID has no quotation marks is in capitals with CASE, and whether a name with a capital letter in SET ... TO ENTRY or ADDRESS OF PROGRAM finds a program with NOCASE and FOLD-CALL-NAME"LOWER" i
+--- cancel-several.cbl default (today)
+    cmd: cobaltite run --dialect MF q_cancel-several.cbl
+    exit: 3
+    out: 
+    err: q_cancel-several.cbl:4:8: CANCEL of SUB, which finds the program sub only if its name is SUB and not sub: without quotation marks and with CASE no page settles which it is (HRCDRHCDIR1R, HRLHLHCLANU005); PROGRAM-ID "sub" does (UCA082 unspecified.calls.unquoted-program-id-with-case-mf, unknown: whether the name of a separate program or prototype whose PROGRAM-ID has no quotation marks is in capitals with CASE, and whether a name with a capital letter in SET ... TO ENTRY or ADDRESS OF PROGRAM finds a program with NOCASE and FOLD-CALL-NAME"LOWER" is not settled by the manuals (searched: docs/evid
+--- prototype-word-program-quoted.cbl default (today)
+    cmd: cobaltite run --dialect MF q_prototype-word-program-quoted.cbl
+    exit: 3
+    out: 
+    err: q_prototype-word-program-quoted.cbl:13:8: CALL of f, whose call prototype f counts only if its name is f and not F: without quotation marks and with CASE no page settles which it is (HRCDRHCDIR1R, HRLHLHCLANU005); PROGRAM-ID "f" or PROGRAM-ID "F" does (UCA082 unspecified.calls.unquoted-program-id-with-case-mf, unknown: whether the name of a separate program or prototype whose PROGRAM-ID has no quotation marks is in capitals with CASE, and whether a name with a capital letter in SET ... TO ENTRY or ADDRESS OF PROGRAM finds a program with NOCASE and FOLD-CALL-NAME"LOWER" is not settled by the ma
+--- prototype-word-capitals.cbl default (today)
+    cmd: cobaltite run --dialect MF q_prototype-word-capitals.cbl
+    exit: 3
+    out: 
+    err: q_prototype-word-capitals.cbl:13:8: CALL of F, whose call prototype f counts only if its name is F and not f: without quotation marks and with CASE no page settles which it is (HRCDRHCDIR1R, HRLHLHCLANU005); PROGRAM-ID "f" or PROGRAM-ID "F" does (UCA082 unspecified.calls.unquoted-program-id-with-case-mf, unknown: whether the name of a separate program or prototype whose PROGRAM-ID has no quotation marks is in capitals with CASE, and whether a name with a capital letter in SET ... TO ENTRY or ADDRESS OF PROGRAM finds a program with NOCASE and FOLD-CALL-NAME"LOWER" is not settled by the manuals 
+--- prototype-word-settled.cbl default (today)
+    cmd: cobaltite run --dialect MF q_prototype-word-settled.cbl
+    exit: 3
+    out: 
+    err: q_prototype-word-settled.cbl:14:8: not supported: CALL of f, whose call prototype f does not count, as the name of a program without quotation marks is F in this run: the CALL is only made with the prototype yet; quotation marks in the PROGRAM-ID of the prototype settle whether it counts
+--- program-prototype-as-phrase.cbl default (today)
+    cmd: cobaltite run --dialect MF q_program-prototype-as-phrase.cbl
+    exit: 3
+    out: 
+    err: q_program-prototype-as-phrase.cbl:11:8: CALL of SUB, which finds the program sub only if its name is SUB and not sub: without quotation marks and with CASE no page settles which it is (HRCDRHCDIR1R, HRLHLHCLANU005); PROGRAM-ID "sub" or PROGRAM-ID "SUB" does (UCA082 unspecified.calls.unquoted-program-id-with-case-mf, unknown: whether the name of a separate program or prototype whose PROGRAM-ID has no quotation marks is in capitals with CASE, and whether a name with a capital letter in SET ... TO ENTRY or ADDRESS OF PROGRAM finds a program with NOCASE and FOLD-CALL-NAME"LOWER" is not settled by 
+--- two-conventions.cbl default (today)
+    cmd: cobaltite run --dialect MF q_two-conventions.cbl
+    exit: 3
+    out: 
+    err: q_two-conventions.cbl:4:8: CALL of SUB, which does not find the same if the name of the program sub is sub and if it is SUB: without quotation marks and with CASE no page settles which it is (HRCDRHCDIR1R, HRLHLHCLANU005); PROGRAM-ID "sub" does (UCA082 unspecified.calls.unquoted-program-id-with-case-mf, unknown: whether the name of a separate program or prototype whose PROGRAM-ID has no quotation marks is in capitals with CASE, and whether a name with a capital letter in SET ... TO ENTRY or ADDRESS OF PROGRAM finds a program with NOCASE and FOLD-CALL-NAME"LOWER" is not settled by the manuals (
+--- entry-and-program.cbl default (today)
+    cmd: cobaltite run --dialect MF q_entry-and-program.cbl
+    exit: 0
+    out: s | e
+    err: 
+--- nocase-caller.cbl + case-sub.cbl default (today)
+    cmd: cobaltite run --dialect MF nocase-caller.cbl case-sub.cbl
+    exit: 3
+    out: 
+    err: No such file or folder: nocase-caller.cbl
+--- nocase-caller-phrase.cbl + case-sub.cbl default (today)
+    cmd: cobaltite run --dialect MF nocase-caller-phrase.cbl case-sub.cbl
+    exit: 3
+    out: 
+    err: No such file or folder: nocase-caller-phrase.cbl
+--- case-caller.cbl + nocase-entries.cbl default (today)
+    cmd: cobaltite run --dialect MF case-caller.cbl nocase-entries.cbl
+    exit: 3
+    out: 
+    err: No such file or folder: case-caller.cbl
+--- entryCallback active/finalize: cases calls-1282-active/finalize are in name_letters_cases.txt; read today: UCA082 where the two readings differ
+
+# corrected: the caller files were missing in the lines above
+--- nocase-caller.cbl + case-sub.cbl default (today)
+    cmd: cobaltite run --dialect MF nocase-caller.cbl case-sub.cbl
+    exit: 0
+    out: sub
+    err: 
+--- nocase-caller-phrase.cbl + case-sub.cbl default (today)
+    cmd: cobaltite run --dialect MF nocase-caller-phrase.cbl case-sub.cbl
+    exit: 3
+    out: 
+    err: nocase-caller-phrase.cbl:5:8: CALL of sub, which finds the program sub only if its name is SUB and not sub: without quotation marks and with CASE no page settles which it is (HRCDRHCDIR1R, HRLHLHCLANU005); PROGRAM-ID "sub" or PROGRAM-ID "SUB" does (UCA082 unspecified.calls.unquoted-program-id-with-case-mf, unknown: whether the name of a separate program or prototype whose PROGRAM-ID has no quotation marks is in capitals with CASE, and whether a name with a capital letter in SET ... TO ENTRY or ADDRESS OF PROGRAM finds a program with NOCASE and FOLD-CALL-NAME"LOWER" is not settled by the manual
+--- case-caller.cbl + nocase-entries.cbl default (today)
+    cmd: cobaltite run --dialect MF case-caller.cbl nocase-entries.cbl
+    exit: 3
+    out: 
+    err: No such file or folder: case-caller.cbl
+
+# corrected case-caller run (file copied)
+--- case-caller.cbl + nocase-entries.cbl default (today)
+    cmd: cobaltite run --dialect MF case-caller.cbl nocase-entries.cbl
+    exit: 0
+    out: s | none | e
+    err: 
