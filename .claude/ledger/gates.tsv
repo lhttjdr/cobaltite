@@ -848,3 +848,7 @@ time	task	verb	gate	who	what	back to
 2026-12-30 14:10	T0948	pass	design	design-reviewer	round 3, bf7b9c7ea: diff against 670ead4d7 read: step 3 and the longer record, rows 1096, 1119 to 1125; P15 answered	
 2026-12-30 14:10	T1205	pass	design	acaeee79533b48498	7645e7ca0: MDN-048, 062, 065, 069 java no with the reason; all points of rounds 1 to 3 answered (its message of 14:12)	
 2026-12-30 14:10	T1125	submit	design	a40fc3b634cc57643	a7cbb83c6	
+2026-12-30 14:10	T1149	submit	design	a10b981fa31aa9090	small: d8286d885	
+2026-12-30 14:10	T1149	pass	design	reviewer-T1149-1	round 2, diff 69d7bab47..d8286d885 read whole; C1 to C5 corrected, each with rows (CALLS-1431 to 1433, GRF-122 to 124); logs read, not run again. The submit was recorded by this reviewer for the author on the word of the PM, who allows one reviewer here	
+2026-12-30 14:10	T1149	submit	code	a10b981fa31aa9090	small: d8286d885	
+2026-12-30 14:10	T1149	pass	code	reviewer-T1149-1	round 2, diff 69d7bab47..d8286d885 read whole; C1 to C5 corrected, each with rows (CALLS-1431 to 1433, GRF-122 to 124); logs read, not run again. The submit was recorded by this reviewer for the author on the word of the PM, who allows one reviewer here	

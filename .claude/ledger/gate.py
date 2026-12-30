@@ -95,6 +95,14 @@ def proof(task, gate, returns):
     told = {p for r in rows if len(r) > 2 and r[2].strip() for p in re.findall(r'\bP\d+\b', r[1])}
     bad += [f'point {p} of {points} has no line which answers it (name it in the second column)' for p in P if p not in told]
     bad += [f'no line of kind {k}: {w}' for k, w in KINDS.items() if not any(r[0] == k for r in rows)]
+    # Every design has the table of all combinations (selfcheck/T####-matrix.tsv): the first line names the dimensions, each other line
+    # is a combination and what answers it: row ids, or `none: <reason>`. 30 of 58 designs were returned twice or more for a cell
+    # which nobody had looked at (2026-12-30). Not for designs handed over before.
+    if gate == 'design' and not any(e[1] == task and e[3] == 'design' and e[2] == 'submit' and e[0] < '2026-12-30 14:30' for e in events()):
+        m = f'selfcheck/{task}-matrix.tsv'
+        cells = [l.rstrip('\n').split('\t') for l in open(m, encoding='utf8') if l.strip()][1:] if os.path.exists(m) else []
+        if len(cells) < 4: bad.append(f'{m} is missing: all combinations (what x where to x size x dialect x way), each with its row ids or `none: <reason>` in the last column')
+        bad += [f'{m}: nothing answers {" / ".join(c[:-1])[:90]}' for c in cells if not c[-1].strip() or c[-1].strip() in ('none', 'none:', '?')][:12]
     if returns > 1 and sum(r[0] == 'cause' for r in rows) < returns - 1:
         bad.append(f'{returns} returns: a line `cause` for each from the second on: the common cause, found with the PM, and the search that shows no other place has it')
     return bad
