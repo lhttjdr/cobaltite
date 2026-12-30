@@ -11,7 +11,7 @@ branch: t1236-names
 claims: []
 batch: 304
 progress: 0
-updated: 2026-12-30 18:32
+updated: 2026-12-30 19:17
 ---
 
 ## Brief
@@ -21,6 +21,7 @@ Slices 3 and 4 of studies/T1149.md; the note at the end of tasks T1149.
 ## Time
 
 - 2026-12-30 18:12 → 2026-12-30 18:32 task-investigator (20 min, both studies T1223 and T1236 together)
+- 2026-12-30 19:17 → (open) semantics-engineer (code)
 
 ## Log
 
@@ -29,6 +30,8 @@ Slices 3 and 4 of studies/T1149.md; the note at the end of tasks T1149.
 - 2026-12-30 18:53 feasibility-checker: study passed (section 9); slices 0 and 1 designed, commit 7d0a89ef3 in t1236-names; docs tests green; handed to the design review.
 
 - 2026-12-30 feasibility-checker: round 2 after P15 to P18: one function `held`, checked by a model against all orders; T1264 taken in.
+
+- 2026-12-30 19:17 semantics-engineer: code of slice 0 started; no pool machine is up, code is checked with local-run.sh check only.
 
 ## Design (2026-12-30; worktree koopa-rs-t1236-names)
 

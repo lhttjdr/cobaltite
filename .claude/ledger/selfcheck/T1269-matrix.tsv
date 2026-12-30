@@ -2,3 +2,6 @@ what (PROGRAM-ID, ENTRY)	directives	statement	name asked	way	run today (tried)	w
 buffer	any	CBL_READ_FILE flags 128, then DISPLAY, MOVE, CBL_WRITE_FILE of the buffer	-	run, compiled, Java	UCA052	as before the call	refused -> runs	MLB-020, MLM-116, 139, 147, 149, 150 (corrected)
 routine	DEFAULTCALLS"1024"	CALL "CBL_OR"	-	run, compiled; Java refuses the convention	UCA021	UCA021, words with the remedy	words	PRT-004, MLT-068, MLM-010
 routine	DEFAULTCALLS"1024"	CALL STD "CBL_OR", CALL-CONVENTION 0 IS STD	-	run (tried)	runs	runs	none	new: the remedy, in each way
+buffer without VALUE	any	CBL_READ_FILE flags 128, then a look at the buffer	-	run, compiled, Java	UCA052	unknown as before the call	words of the point of an item without a value	MLB-020
+details	any	CBL_CHECK_FILE_EXIST, then a look at the details	-	run, compiled, Java	UCA059	UCA059	none	MLM-116, 139, 147, 149, 150 (rewritten on it)
+INVOKE with RETURNING, header with 1024	1024	INVOKE, method header	-	run, compiled	UCA021	UCA021, words as today	none	none: conventions.rs:119 is not changed; tests micro_focus_conventions.rs:280, 283, 285
