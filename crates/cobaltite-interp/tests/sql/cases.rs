@@ -21078,17 +21078,22 @@ fn parameters_with_and_without_parentheses_dbesql_gmc1742952483983_iaq1742951816
     }
 }
 
-/// Parentheses with more behind them are those of an expression, and not of the list (dbesql.htm of Net Express 5.1; gmc1742952483983 of Visual
-/// COBOL 12.0): `(:A), :B` is two parameters. Row OES-097. CURSOR and a literal are parameters in both forms, sent as they are written (row
-/// OES-105); text which the grammar does not read and which has no host variable goes to the database as it is (row OES-102).
+/// Parentheses with more behind them are those of an expression, and not of the list (dbesql.htm of Net Express 5.1; gmc1742952483983 and
+/// iaq1742951816041 of Visual COBOL 12.0): `(:A), :B` is two parameters, for EXECSP (OES-097) and CALL (OES-107). CURSOR and a literal are
+/// parameters in both forms, sent as they are written (row OES-105); text which the grammar does not read and which has no host variable goes
+/// to the database as it is (row OES-102).
 #[test]
 fn parentheses_of_an_expression_and_what_is_sent_as_written_dbesql_gmc1742952483983() {
-    for call in ["EXECSP P (:N:IA), :N:IB OUT", "EXECSP P (1 + 2) * 3, :N:IA, :N:IB OUT"] {
+    for call in [
+        "EXECSP P (:N:IA), :N:IB OUT", "EXECSP P (1 + 2) * 3, :N:IA, :N:IB OUT",
+        "CALL P (:N:IA), :N:IB OUT", "CALL P (1 + 2) * 3, :N:IA, :N:IB OUT",
+    ] {
         let shown = odbc_with_braces("SQL", GROUP_IN_SQL, &answer(call, "sqlcode = 0\nsets = { N = 5 }"), &format!("MOVE 4 TO N. MOVE 1 TO IA. MOVE -1 TO IB. SQL{{{call}}} DISPLAY N IA IB."));
         assert_eq!(shown, ("+0005+0001+0000\n".into(), Ok(0)), "{call}");
     }
     for call in [
-        "EXECSP P (1 + 2)", "EXECSP P (1 + 2) * 3", "CALL P CURSOR", "CALL P (CURSOR)", "CALL P :N, CURSOR", "CALL P (:N, CURSOR)", "EXECSP P CURSOR", "EXECSP P (CURSOR)",
+        "EXECSP P (1 + 2)", "EXECSP P (1 + 2) * 3", "CALL P (1 + 2)", "CALL P (1 + 2) * 3", "CALL P (')', :N)",
+        "CALL P CURSOR", "CALL P (CURSOR)", "CALL P :N, CURSOR", "CALL P (:N, CURSOR)", "EXECSP P CURSOR", "EXECSP P (CURSOR)",
         "CALL P 5", "CALL P (5)", "CALL P 'a', -5", "CALL P ('a', -5)", "EXECSP P 'a', -5", "EXECSP P ('a', -5)",
         "CALL P WITH FOO", "CALL P () FOO", "EXECSP P (:N) FOO", "EXECSP P FOR UPDATE",
     ] {

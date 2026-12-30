@@ -13,7 +13,8 @@ If a copybook of the program is missing, the messages are only warnings of `chec
 | The program has | Older builds | Now it is refused with | What to do |
 | --- | --- | --- | --- |
 | A statement which changes an item with `CONSTANT`. Also: `CALL … RETURNING` it, `FILE STATUS`, `CRT STATUS`, `USING` or `TO` in a screen, and `PROCEDURE DIVISION USING` or `ENTRY … USING` one of the `WORKING-STORAGE SECTION` or the `FILE SECTION` | The item was changed | `K cannot be given a value, as it is described with CONSTANT` | Leave `CONSTANT` out, or [change a copy](#a-constant-which-is-changed). Describe a parameter in the `LINKAGE SECTION` |
-| A change of an item whose elementary `TYPEDEF` has `CONSTANT`, of a group with it (but not by `INITIALIZE`), or of a redefinition of it | The item was changed | `U cannot be given a value, as its type T is described with CONSTANT` | Leave `CONSTANT` out of the type, or change the other items of the group one by one |
+| A change of an item whose elementary `TYPEDEF` has `CONSTANT`, of a group with it (but not by `INITIALIZE` where no other item shares the constant's storage), or of a redefinition of it | The item was changed | `U cannot be given a value, as its type T is described with CONSTANT` | Leave `CONSTANT` out of the type, or change the other items of the group one by one |
+| `INITIALIZE` of a group with an item of a type with `CONSTANT` and another item which shares its storage, as `V1 REDEFINES V0 USAGE T` | The bytes of the constant changed through the other item | `V0 cannot be given a value, as V1, which shares its storage and whose type T is described with CONSTANT, would change` | Leave `CONSTANT` out of the type, or change the items beside `V1` one by one |
 | `SET ADDRESS OF L TO ADDRESS OF K`, with `CONSTANT` at `K` | `L` had the storage of the constant | `the address of K cannot be given to L, as K is described with CONSTANT` | Move `K` to another item, and take the address of that |
 | `CONSTANT` below level 01, in another section, without `VALUE`, or with `COMP-1`, `COMP-2`, `PIC 1`, a pointer, `REDEFINES`, `EXTERNAL-FORM`, an index-name, `THREAD-LOCAL` or a table in a table | An item as without the word | `K cannot have CONSTANT, as it has no VALUE`, or another reason | What the message says: mostly, leave `CONSTANT` out or give `VALUE` |
 | `REDEFINES` of an item with `CONSTANT` | It lay on the constant | `B cannot redefine K, which is described with CONSTANT` | Leave out one of the two clauses: the word `CONSTANT`, or `REDEFINES`, and move the constant to the other item |
@@ -29,7 +30,7 @@ If a copybook of the program is missing, the messages are only warnings of `chec
 With an item whose type has `CONSTANT` these run:
 
 - `READ` of a file whose record has such an item, and a `MOVE` to another record of that file. The item can change then;
-- `INITIALIZE` of a group, with every phrase: the constant keeps its value, and the other items are initialized, as what cannot be the receiving item of a `MOVE` is left out (HRLHLHPDF90B). It is refused only where another item of the group shares its storage;
+- `INITIALIZE` of a group, with every phrase: the constant keeps its value, and the other items are initialized, as what cannot be the receiving item of a `MOVE` is left out (HRLHLHPDF90B). It is refused only where another item of the group shares its storage, with the message in the table above;
 - a part of the group, `MOVE … TO V(1:3)`, and a change through a pointer. The item changes.
 
 ## An item with the name CONSTANT

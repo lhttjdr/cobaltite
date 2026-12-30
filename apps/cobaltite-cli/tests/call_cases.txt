@@ -22758,3 +22758,75 @@ end program S.
 S
 E
 F
+
+=== calls-1767 ENTRY with C0 and RETURNING: only format 2 of call prototypes has it (HRLHLHPDF902)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+procedure division.
+call "S" call "E" goback.
+end program M.
+identification division.
+program-id. S.
+environment division.
+configuration section.
+special-names. call-convention 0 is c0.
+data division.
+linkage section.
+01 a pic x.
+01 b pic x.
+procedure division using a.
+display a goback. entry "E" c0 using a returning b. display "E" goback.
+end program S.
+--- out
+
+--- told
+only format 2 of call prototypes has (HRLHLHPDF902)
+
+=== calls-1768 ENTRY with PASCAL1 and GIVING: only format 2 of call prototypes has it (HRLHLHPDF902)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+procedure division.
+call "S" call "F" goback.
+end program M.
+identification division.
+program-id. S.
+environment division.
+configuration section.
+special-names. call-convention 0 is pascal1.
+data division.
+linkage section.
+01 a pic x.
+01 b pic x.
+procedure division using a.
+display a goback. entry "F" pascal1 using a giving b. display "F" goback.
+end program S.
+--- out
+
+--- told
+only format 2 of call prototypes has (HRLHLHPDF902)
+
+=== calls-1769 ENTRY with STDCALL2 and RETURNING: only format 2 of call prototypes has it (HRLHLHPDF902)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+procedure division.
+call "S" call "G" goback.
+end program M.
+identification division.
+program-id. S.
+environment division.
+configuration section.
+special-names. call-convention 0 is stdcall2.
+data division.
+linkage section.
+01 a pic x.
+01 b pic x.
+procedure division using a.
+display a goback. entry "G" stdcall2 using a returning b. display "G" goback.
+end program S.
+--- out
+
+--- told
+only format 2 of call prototypes has (HRLHLHPDF902)

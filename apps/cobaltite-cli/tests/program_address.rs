@@ -342,26 +342,35 @@ fn items_whose_names_begin_with_program_hrlhlhclanu005() {
     let shows: String = names.iter().map(|n| format!("SET P TO ADDRESS OF {n}\nSET ADDRESS OF L TO P\nDISPLAY L\n")).collect();
     let source = format!(
         "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{items}01 P USAGE POINTER.\nLINKAGE SECTION.\n01 L PIC X(4).\nPROCEDURE DIVISION.\n{shows}\
-         IF ADDRESS OF PROGRAM_X = P DISPLAY \"same\" END-IF\nIF ADDRESS OF PROGRAM1 = P DISPLAY \"wrong\" END-IF\nSTOP RUN.\nEND PROGRAM M.\n"
+         IF ADDRESS OF PROGRAM_X = P DISPLAY \"same\" END-IF\nIF ADDRESS OF PROGRAM1 = P DISPLAY \"wrong\" END-IF\nSET P TO ADDRESS OF PROCEDURE1\nIF ADDRESS OF PROCEDURE1 = P DISPLAY \"proc\" END-IF\nSET P TO ADDRESS OF FUNCTION1\nIF ADDRESS OF FUNCTION1 = P DISPLAY \"func\" END-IF\nSTOP RUN.\nEND PROGRAM M.\n"
     );
     // A record of the LINKAGE SECTION which gets an address in a program that is called is not yet in Java for Micro Focus (PGA-181).
     let not_yet = "not supported in Java: records of the LINKAGE SECTION which are not parameters and get an address";
     for dialect in ["MF", "IBM", "GC"] {
         let f = Folder::with(&format!("begins-{dialect}"), &source);
         for (way, ended, shown, told) in f.each_way(&["--format", "FREE", "--dialect", dialect]) {
-            assert!(ended && shown == "PROG\nPROC\nFUNC\nUNDE\nsame\n", "{dialect} {way}: {shown}{told}");
+            assert!(ended && shown == "PROG\nPROC\nFUNC\nUNDE\nsame\nproc\nfunc\n", "{dialect} {way}: {shown}{told}");
         }
     }
-    let by_value = "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 PROGRAM1 PIC X(4) VALUE \"PROG\".\nPROCEDURE DIVISION.\nCALL \"S\" USING BY VALUE ADDRESS OF PROGRAM1\n\
-        STOP RUN.\nEND PROGRAM M.\nIDENTIFICATION DIVISION.\nPROGRAM-ID. S.\nDATA DIVISION.\nLINKAGE SECTION.\n01 P USAGE POINTER.\n01 L PIC X(4).\nPROCEDURE DIVISION USING BY VALUE P.\nSET ADDRESS OF L TO P\nDISPLAY L\nGOBACK.\nEND PROGRAM S.\n";
+    let by_reference = "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nDATA DIVISION.\nLINKAGE SECTION.\n01 PROGRAM1 PIC X(4).\n01 PROCEDURE1 PIC X(4).\n01 FUNCTION1 PIC X(4).\nPROCEDURE DIVISION.\nCALL \"S\" USING BY REFERENCE ADDRESS OF PROGRAM1 ADDRESS OF PROCEDURE1 ADDRESS OF FUNCTION1\nDISPLAY \"OK\"\nSTOP RUN.\nEND PROGRAM M.\nIDENTIFICATION DIVISION.\nPROGRAM-ID. S.\nDATA DIVISION.\nLINKAGE SECTION.\n01 P1 USAGE POINTER.\n01 P2 USAGE POINTER.\n01 P3 USAGE POINTER.\nPROCEDURE DIVISION USING P1 P2 P3.\nGOBACK.\nEND PROGRAM S.\n";
+    for dialect in ["MF", "IBM", "GC"] {
+        let f = Folder::with(&format!("begins-ref-{dialect}"), by_reference);
+        for (way, ended, shown, told) in f.each_way(&["--format", "FREE", "--dialect", dialect]) {
+            assert!(ended && shown == "OK\n", "{dialect} {way}: {shown}{told}");
+        }
+    }
+    let by_value = format!(
+        "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{items}PROCEDURE DIVISION.\nCALL \"S\" USING BY VALUE ADDRESS OF PROGRAM1\nCALL \"S\" USING BY VALUE ADDRESS OF PROCEDURE1\nCALL \"S\" USING BY VALUE ADDRESS OF FUNCTION1\n\
+        STOP RUN.\nEND PROGRAM M.\nIDENTIFICATION DIVISION.\nPROGRAM-ID. S.\nDATA DIVISION.\nLINKAGE SECTION.\n01 P USAGE POINTER.\n01 L PIC X(4).\nPROCEDURE DIVISION USING BY VALUE P.\nSET ADDRESS OF L TO P\nDISPLAY L\nGOBACK.\nEND PROGRAM S.\n"
+    );
     for dialect in ["MF", "IBM"] {
-        let f = Folder::with(&format!("begins-value-{dialect}"), by_value);
+        let f = Folder::with(&format!("begins-value-{dialect}"), &by_value);
         for (way, ended, shown, told) in f.each_way(&["--format", "FREE", "--dialect", dialect]) {
             if dialect == "MF" && way == "java" {
                 assert!(!ended && shown.is_empty() && told.contains(not_yet), "{dialect} {way}: {told}");
                 continue;
             }
-            assert!(ended && shown == "PROG\n", "{dialect} {way}: {shown}{told}");
+            assert!(ended && shown == "PROG\nPROC\nFUNC\n", "{dialect} {way}: {shown}{told}");
         }
     }
 }

@@ -59,6 +59,13 @@ fn a_quoted_word_is_a_whole_word() {
     assert!(takes_tokens(all(els![c(), any()]), lines("X")));
 }
 
+/// A quoted word which ends in no letter is the word alone, and no look for a longer word behind it: the `-` of `A - 1` is
+/// followed by a number (KGFILE-019).
+#[test]
+fn a_quoted_word_which_ends_in_no_letter() {
+    assert!(takes(all(els![quoted("A"), quoted("-"), number()]), "A - 1"));
+}
+
 /// KGFILE-020: with `++` behind it something is to stand right behind the word, as in the exponent and in BINARY_FLOAT of SQL.kg.
 #[test]
 fn a_glued_word_goes_on() {

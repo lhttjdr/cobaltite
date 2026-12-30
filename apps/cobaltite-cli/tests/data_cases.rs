@@ -523,6 +523,34 @@ fn a_literal_which_a_constant_never_gets_is_not_told_hrlhlhpdf90b() {
     fs::remove_dir_all(&folder).unwrap();
 }
 
+/// [MF] An item named CONSTANT is told with the table and the directive when the source is MF and the rules are those of an older
+/// release: the words of the source parse the entry (fac1742952204520).
+#[test]
+fn a_mixed_dialect_and_older_rules_tell_the_reserved_word_fac1742952204520() {
+    let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("mixed-constant-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&folder);
+    fs::create_dir_all(&folder).unwrap();
+    fs::write(folder.join("rules.toml"), "format = 1\nname = 'old'\nextends = ['MF']\nsyntax = 'MF:VC-2.3'\n").unwrap();
+    fs::write(
+        folder.join("M.cbl"),
+        "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. M.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n       01 CONSTANT PIC X VALUE \"Q\".\n       PROCEDURE DIVISION.\n           DISPLAY CONSTANT\n           STOP RUN.\n",
+    )
+    .unwrap();
+    let message = "CONSTANT is not defined: the word is reserved from level 21 on (fac1742952204520), so 01 CONSTANT is an item without a name: give the item another name, or write $SET REMOVE\"CONSTANT\" before the program";
+    for way in [&["run"][..], &["java", "-o", "j"][..], &["check"][..]] {
+        let o = Command::new(env!("CARGO_BIN_EXE_cobaltite"))
+            .args(way)
+            .args(["--dialect", "MF", "--rules", "rules.toml", "M.cbl"])
+            .current_dir(&folder)
+            .stdin(Stdio::null())
+            .output()
+            .unwrap();
+        let told = shown(&o);
+        assert!(!o.status.success() && !told.contains("Usage:") && told.contains(message), "{:?}: {told}", way);
+    }
+    fs::remove_dir_all(&folder).unwrap();
+}
+
 /// The constants of ISO and GnuCOBOL at level 01, whose entry is also tried for `01 T CONSTANT TYPEDEF.` of Micro Focus, stay constants
 /// (ISO/IEC FCD 1989:2001, p. 249): with a literal, AS and FROM. DAT-922.
 #[test]
@@ -761,6 +789,9 @@ fn guide_on_data_descriptions() {
     shows(&format!("      {directive}\n{named}"), "OPEN");
     shows(&named.replace("01 CONSTANT", "01 STATE-NAME").replace("DISPLAY CONSTANT", "DISPLAY STATE-NAME"), "OPEN");
     tells(constant, "RATE cannot be given a value, as it is described with CONSTANT (GUID-7F6B6B3B): leave CONSTANT out, or move RATE to another item and change that");
+    // INITIALIZE of a group with an item which shares the storage of a constant (DAT-914).
+    let shared = "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. SHARED.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n       01 T TYPEDEF CONSTANT PIC X.\n       01 G.\n           05 V0 PIC X.\n           05 V1 REDEFINES V0 USAGE T.\n       PROCEDURE DIVISION.\n           INITIALIZE G\n           STOP RUN.\n";
+    tells(shared, "V0 cannot be given a value, as V1, which shares its storage and whose type T is described with CONSTANT, would change");
     shows(&constant.replace(" CONSTANT PIC", " PIC"), "020");
     shows(&constant.replace("ADD 1 TO RATE", "MOVE RATE TO NEW-RATE\n           ADD 1 TO NEW-RATE").replace("DISPLAY RATE", "DISPLAY RATE NEW-RATE"), "019020");
     tells(length, "CUST-LEN has LENGTH OF CUSTOMER, a group which is not complete there (HRLHLHPDF40R): put the level 78 behind the next item of the same or a lower level number, or describe such an item between the two");
@@ -1429,6 +1460,8 @@ fn rows_of(file: &str, table: &str) {
         assert_eq!(cells.len(), 12, "{line}");
         assert!(rows.insert(cells[0].clone(), cells).is_none(), "twice: {line}");
     }
+    let runner = format!("apps/cobaltite-cli/tests/data_cases.rs::{file}");
+    let has_runner = |cell: &str| cell.split("; ").any(|t| t == runner);
     let mut programs = BTreeMap::new();
     for case in cases(file) {
         let row = rows.remove(&case.id).unwrap_or_else(|| panic!("{} has no row", case.id));
@@ -1438,7 +1471,7 @@ fn rows_of(file: &str, table: &str) {
         assert!(case.marks[..3].iter().all(|m| ["yes", "no", "wrong"].contains(&m.as_str())), "{}", case.id);
         assert!((case.marks[4] == "n/a") == case.status.is_none() || case.options.iter().any(|o| o == "--rules"), "{}", case.id);
         assert!(!compares_nothing(&case), "{}: `graph {}` without `--- items` compares nothing", case.id, case.marks[4]);
-        assert_eq!(row[7], format!("apps/cobaltite-cli/tests/data_cases.rs::{file}"), "{}", case.id);
+        assert!(has_runner(&row[7]), "{}: {}", case.id, row[7]);
         assert!(case.title.ends_with(&format!("({})", row[3])), "{}: other pages", case.id);
         let is_defect = case.marks.iter().any(|m| m == "no" || m == "wrong");
         assert!(["ok", "refused", "defect", "unsettled"].contains(&row[8].as_str()), "{}: {}", case.id, row[8]);
@@ -1451,6 +1484,6 @@ fn rows_of(file: &str, table: &str) {
         }
     }
     // A row which only another test holds yet has no program here.
-    rows.retain(|_, row| row[7] == format!("apps/cobaltite-cli/tests/data_cases.rs::{file}"));
+    rows.retain(|_, row| has_runner(&row[7]));
     assert!(rows.is_empty(), "rows without a program: {:?}", rows.keys());
 }

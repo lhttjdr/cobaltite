@@ -2444,7 +2444,7 @@ def callStatement =                                  # [IBM DB2 SQL Statements]
     CALL ( hostParameterSpecification | procedureName )
     # OpenESQL: "a comma separated list, optionally enclosed in parentheses" (dbesql.htm of Net Express 5.1). The other precompilers have
     # no form without them, and are refused where the statement is carried out.
-    [ '(' [ callArgument (',' callArgument)* ] ')'
+    [ '(' [ callArgument (',' callArgument)* ] ')' (%at (callInto | eof))
     | (%not INTO) ( callArgument : bareArgument ) (',' ( callArgument : bareArgument ))*
     ]
     [ callInto ]

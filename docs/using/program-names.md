@@ -304,7 +304,7 @@ warning: ADDRESS OF PROGRAM N: no separate program "RATE" was given, so its valu
 - **After `CANCEL`** of the program a `CALL` of the pointer stops the run (HRLHLHPDF804). Set the pointer again.
 - **The letters of the name** count as in `SET … TO ENTRY`: with `CASE` see [small letters](#small-letters-with-case), and with `FOLD-CALL-NAME"LOWER"` write the name in small letters.
 - **A routine** of the library or of the run-time system, such as `MQCONN`, stops the run there: in Cobaltite no pointer can call it.
-- **Not yet, and refused before the run:** as an argument of `CALL` or `INVOKE`, after `GIVING`, in `EVALUATE P WHEN`, with a program prototype, and with a national literal or item, as `N"S"` with `NSYMBOL"NATIONAL"`. In Java also a name in an item within a condition; put the address into a pointer with `SET` first.
+- **Not yet, and refused before the run:** as an argument of `CALL` or `INVOKE`, after `GIVING`, with a program prototype, and with a national literal or item, as `N"S"` with `NSYMBOL"NATIONAL"`. In Java also a name in an item within a condition; put the address into a pointer with `SET` first.
 
 <a id="small-letters-with-case"></a>
 ## Small letters with CASE

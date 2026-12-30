@@ -876,9 +876,25 @@ fn read_call(text: &str, server: crate::Server, is_dynamic: bool) -> Result<Call
     }
     let (name, arguments) = if let Some(rest) = after_word(t, "CALL") {
         let (name, list) = after_name(rest);
-        // Parentheses right behind the name are those of the parameters.
+        // Parentheses right behind the name are those of the parameters, or one expression of a list (`(?)` and `(1 + 2) * 3`).
         if list.starts_with('(') && enclosed(list).is_none() {
-            return Err("CALL with something after its parameters (iaq1742951816041 of Visual COBOL 12.0)".into());
+            let mut depth = 0usize;
+            let close = outside(list).find_map(|(i, c)| {
+                match c {
+                    '(' => depth += 1,
+                    ')' => {
+                        depth = depth.saturating_sub(1);
+                        if depth == 0 { return Some(i); }
+                    }
+                    _ => {}
+                }
+                None
+            });
+            let after = close.map_or("", |i| list[i + 1..].trim_start());
+            let continues = after.starts_with(',') || after.starts_with(['+', '-', '*', '/']) || after.starts_with("||");
+            if !continues {
+                return Err("CALL with something after its parameters (iaq1742951816041 of Visual COBOL 12.0)".into());
+            }
         }
         if is_dynamic && !list.is_empty() && !list.starts_with('(') {
             return Err("parameters without parentheses, which the syntax of ODBC for a call in braces has (cdz1742952471651 of Visual COBOL 12.0)".into());
@@ -2082,6 +2098,12 @@ mod tests {
         assert_eq!(call("EXECSP P (1 + 2) * 3"), made("{call P((1 + 2) * 3)}", &[]));
         assert_eq!(call("EXECSP P (')', ?)"), made("{call P(')', ?)}", &[In]));
         assert_eq!(call("EXECSP ? = P (?)"), made("{? = call P(?)}", &[Out, In]));
+        // Rows OES-097 and OES-107: the same for CALL.
+        assert_eq!(call("CALL P (?), ?"), made("{call P((?), ?)}", &[In, In]));
+        assert_eq!(call("CALL P (1 + 2)"), made("{call P(1 + 2)}", &[]));
+        assert_eq!(call("CALL P (1 + 2) * 3"), made("{call P((1 + 2) * 3)}", &[]));
+        assert_eq!(call("CALL P (')', ?)"), made("{call P(')', ?)}", &[In]));
+        assert_eq!(call("? = CALL P (?)"), made("{? = call P(?)}", &[Out, In]));
         // The name ends at a space or a parenthesis, but not in brackets or quotation marks, nor beside a period. Row OES-103.
         assert_eq!(call("CALL [MY PROC](?)"), made("{call [MY PROC](?)}", &[In]));
         assert_eq!(call("EXECSP [MY PROC] ?"), made("{call [MY PROC](?)}", &[In]));

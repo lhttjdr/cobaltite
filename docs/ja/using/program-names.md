@@ -304,7 +304,7 @@ warning: ADDRESS OF PROGRAM N: no separate program "RATE" was given, so its valu
 - **そのプログラムを `CANCEL` した後**にポインターを `CALL` すると、実行が止まります（HRLHLHPDF804）。ポインターを設定し直してください。
 - **名前の大文字と小文字**は `SET … TO ENTRY` と同じです。`CASE` では[小文字](#small-letters-with-case)を参照し、`FOLD-CALL-NAME"LOWER"` では名前を小文字で書いてください。
 - **ルーチン：** ライブラリのルーチンや `MQCONN` のような実行時システムのルーチンでは、実行がそこで止まります。Cobaltite ではポインターで呼び出せません。
-- **まだ対応せず、実行の前に拒否するもの：** `CALL` や `INVOKE` の引数、`GIVING` の後、`EVALUATE P WHEN`、プログラムプロトタイプ、国際文字の定数や項目（`NSYMBOL"NATIONAL"` での `N"S"` など）。Java では、条件の中で名前が項目にある場合も同じです。先に `SET` でアドレスをポインターに入れてください。
+- **まだ対応せず、実行の前に拒否するもの：** `CALL` や `INVOKE` の引数、`GIVING` の後、プログラムプロトタイプ、国際文字の定数や項目（`NSYMBOL"NATIONAL"` での `N"S"` など）。Java では、条件の中で名前が項目にある場合も同じです。先に `SET` でアドレスをポインターに入れてください。
 
 <a id="small-letters-with-case"></a>
 ## CASE を使うときの小文字

@@ -204,6 +204,10 @@ fn statements_of_openesql() {
         ("CALL P K = :A, 'x', 5", "callStatement"),
         ("CALL P CURSOR", "callStatement"),
         ("CALL P :A, CURSOR", "callStatement"),
+        // Rows OES-097, OES-107 and OES-108: the same look as EXECSP, and CALL with INTO.
+        ("CALL P (:A), :B", "callStatement"),
+        ("CALL P (1 + 2) * 3", "callStatement"),
+        ("CALL P (:N) INTO :R", "callStatement"),
         ("DECLARE C1 CURSOR FOR CALL P :A INOUT, :B", "declareCursorStatement"),
         ("EXECSP :R = P K = :A INOUT, :B IN WITH RECOMPILE", "execspStatement"),
         ("DECLARE C1 CURSOR FOR EXECSP P :A INOUT, :B", "declareCursorStatement"),

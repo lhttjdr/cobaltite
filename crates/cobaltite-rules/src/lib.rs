@@ -853,10 +853,11 @@ impl Rules {
         options::is_micro_focus(self)
     }
 
-    /// [MF] Whether the word CONSTANT is reserved, from level 21 on (fac1742952204520 of Visual COBOL 10.0 to 12.0), so that an entry
-    /// `01 CONSTANT` has no name and the clause is the word.
+    /// [MF] Whether an entry whose word behind the level-number is CONSTANT has no name, as the word is a reserved word from level 21 on
+    /// (fac1742952204520 of Visual COBOL 10.0 to 12.0). The source is Micro Focus: its words decide the parse, also with `--rules` of
+    /// an older release.
     pub fn mf_constant_is_reserved(&self) -> bool {
-        self.run.surroundings == Some(Surroundings::MicroFocus) && self.mf_level().is_none_or(|l| l >= 21)
+        self.source_is_of_micro_focus()
     }
 
     /// Whether a page tells what a comma or a period at the end of a picture is which has spaces and the period of the entry behind it:
