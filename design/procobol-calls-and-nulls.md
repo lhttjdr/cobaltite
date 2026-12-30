@@ -28,7 +28,7 @@ A `CALL` in the text of dynamic SQL is the `CALL` of EXEC SQL: "the concepts pre
 1. **Who executes it.** `to_the_database` for `ExecutePrepared` and `ExecuteImmediate`: with `plsql = "interpreter"` also a `CALL`, as `parses_at_prepare` has it. With `plsql = "mock"` and `connect` it stays with the database. An `OPEN` of such a statement is an `ExecutePrepared` already (`executed_by_open`).
 2. **Its place-holders.** `bound_dynamic` leaves `INTO :B` of a `CALL` in the text (`into_stays`), so that it is a place-holder, as `binds` counts it for DESCRIBE. `INTO` of a query is still left out.
 3. **Before it runs**, for `gives_back(t)` where the code asks `is_plsql_block(t)`: `refuse_two_places`, the names of USING (`of_using`) and `raw_reads`. In Java `refuseTwoPlaces` and `rawReads` of `ExecuteImmediate` and `ExecutePrepared` in `CobolSql.fromDatabase`.
-4. **A descriptor**, also in `OPEN`, which is an `ExecutePrepared` then. A block with one is refused as before. For a `CALL` each bind is asked with `mode_of`. All are `In`: it runs. One is `Gives` or `Unknown`: refused, and nothing runs. `NotCompiled`: it runs, as the database refuses it with its own SQLCODE.
+4. **A descriptor**, also in `OPEN`, which is an `ExecutePrepared` then. A block with one is refused as before. For a `CALL` each bind is asked with `mode_of`. All are `In`: it runs. One is `Gives` or `Unknown`: refused, and nothing runs. `NotCompiled`: it runs, as the database refuses it with its own SQLCODE; if it succeeds all the same, step 5 of [the mode](#the-mode-of-a-parameter).
 5. **After it**: `sets`, as for a block, and no longer `compiled`. A number is cut and not rounded (`rounded_by_block` leaves out `CALL`).
 6. **Answers.** `sets` is allowed for it, also for an element of a host table. With host variables or a descriptor in USING it needs an answer of its own. `other-sql` may answer where it has no place-holders, and where USING has a host table, as such programs run with it today.
 
@@ -36,16 +36,15 @@ The places which ask `is_plsql_block` and stay: the semicolon at the end and bin
 
 ### The mode of a parameter
 
-`mode_of` has the database compile, and not execute, the block of the `CALL` with an expression in the place of the bind (`compiled_only`). `compiled_so` tells more than it does now:
+`mode_of` answers for one bind, in this order. Java has the same steps in `modeOf`.
 
-| Answer | When |
-| --- | --- |
-| `In` | It compiles |
-| `Gives` | ORA-06550 with PLS-00363 in its text: "expression cannot be used as an assignment target" |
-| `Unknown` | Another ORA-06550, but the same block with a variable for each bind compiles; or it cannot be asked |
-| `NotCompiled` | Another ORA-06550, and that block does not compile either |
+1. **The text first** (`gives`). `Not`, as in `UPPER(:A)`: `In`. `Surely`, as in `INTO :B` of a function: `Gives`. Only an argument of a routine (`Perhaps`) is asked.
+2. **The question**: the database compiles, and does not execute, the block of the `CALL` with an expression in the place of the bind (`compiled_only`). It compiles: `In`. ORA-06550 with PLS-00363, "expression cannot be used as an assignment target": `Gives`. It cannot be asked, as the text is too long: `Unknown`. An error which is not ORA-06550 is the statement's, as now.
+3. **Another ORA-06550: can this user ask at all?** The same question with the text `BEGIN NULL; END;`. It fails too where the user may not call DBMS_SQL, which the question uses: `Unknown`.
+4. **Does the `CALL` compile?** The same question with a variable for each bind. It compiles: `Unknown`. Else `NotCompiled`.
+5. **A `CALL` which succeeds after `NotCompiled`** is refused, with a descriptor and in Java, and the message says that it ran. A value may have been lost, and the question was wrong.
 
-An error which is not ORA-06550 is the statement's, as now. `raw_reads` takes `In` as "only read" and the others as not. With the interpreter `Database::parameters_of_call` answers instead: it compiles the block which `call_block` writes. A `CALL` has no SQL of its own, so no answer of the description is asked for; an error there is `NotCompiled`.
+`raw_reads` takes `In` as "only read" and the others as not, and asks no more than step 2. With the interpreter `Database::parameters_of_call` answers instead of 2 to 4: it compiles the block which `call_block` writes. A `CALL` has no SQL of its own, so no answer of the description is asked for; an error there is `NotCompiled`.
 
 ### CALL in Java with a database
 
@@ -55,7 +54,7 @@ Static and prepared, as both go through `CobolDatabase.execute` or `executeBlock
 2. `In`: the bind is not registered as an OUT parameter, and its host variable keeps its value. This holds for a CHARF too.
 3. `Gives`: NULL which comes back is NULL. A CHARF is refused (`refuseCharfGiven`): not yet.
 4. `Unknown`: a bind with a value and a CHARF are refused. `NotCompiled`: the `CALL` runs and has its SQLCODE.
-5. All refusals come before the `CALL` runs. `calledBack` keeps no refusal.
+5. These refusals come before the `CALL` runs. The only one after it is that of a `CALL` which succeeds after `NotCompiled`; it takes the place of the refusal of `calledBack`.
 
 At a connection which keeps bytes (`rawRoute`) a text in a `CALL` is refused before it runs, as before. A block asks as before: `rawReads` for a NULL before it, `readsEmpty` for an empty text after it, so no bind is asked twice; both call `modeOf`.
 
@@ -76,6 +75,7 @@ A host variable which a block only reads, or gives only to parameters IN, gets n
 | Decision | Reason |
 | --- | --- |
 | The interpreter tells the parameters of a block after it, and those of a `CALL` before it | The descriptor of a `CALL` has to be refused before it runs, and compiling a `CALL` asks for no answer; compiling a block does |
+| Three questions before a `CALL` is taken for one which does not compile | The first one fails also where the user may not call DBMS_SQL, and then the `CALL` succeeds |
 | A `CALL` which does not compile is run | Its SQLCODE is what the program gets today, and tests |
 | The answer of the database is not kept for the next execution | The program can create the procedure anew with another mode. In Java a `CALL` with a value costs one question for each execution |
 | A CHARF for OUT in Java is not yet | A `CALL` in EXECUTE IMMEDIATE of a block, with a CHAR variable, would have it, but its errors get lines of the block, which are not measured. The block of the remedy runs |
@@ -91,12 +91,13 @@ A host variable which a block only reads, or gives only to parameters IN, gets n
 | A prepared `CALL` with a descriptor which gives a value | `not supported with a database yet: a CALL with a descriptor or an SQLDA which gives the place-holder :A a value, or may give it one: name the host variables in USING` | `to_database.rs`, before it runs |
 | A prepared `CALL` with a host table | the words of today, and `; for a CALL write the block BEGIN ...; END; in its place` | the same |
 | Java: a CHARF for a parameter which is OUT, or not known | the words of today, and `; write the block BEGIN ...; END; in its place` | `refuseCharfGiven`, before it runs |
-| Java: a value for a parameter whose mode is not known | `not supported in Java: whether CALL gives the bind variable 1 a value, which the database does not tell: write the block BEGIN ...; END; in its place` | before it runs |
+| Java: a value for a parameter whose mode is not known | `not supported in Java: whether CALL gives the bind variable 1 a value, which the database does not tell, as where the user may not call DBMS_SQL: write the block BEGIN ...; END; in its place` | before it runs |
+| A `CALL` which succeeds although its question says that it does not compile, with a descriptor or, in Java, with a bind which was asked | `not supported: what the CALL gave its parameters, as the database compiled it when it ran, but not when it was asked: ` and the remedy of the row it belongs to, `; the CALL was executed: what it committed stays in the database, and its other changes are rolled back, as the program ends here without COMMIT` | after it |
 | An answer which is not there | the words of today, `the description of the input has no answer for` | `answered` |
 
 ## Who is affected
 
-For the guide, in three languages, with an example which a test runs. The rows of a `CALL` go into databases.md, the last three into the table of sqlca.md.
+For the guide, in three languages, with an example which a test runs. The rows of a `CALL` go into databases.md, the last three into the table of sqlca.md. sql.md says beside `CALL` with host variables: a prepared `CALL` with a host table and without an answer of its own gets what `other-sql` says, and the table stays as it was.
 
 | A program which | Old | New | What to do |
 | --- | --- | --- | --- |
@@ -106,6 +107,8 @@ For the guide, in three languages, with an example which a test runs. The rows o
 | does so with a descriptor, by `EXECUTE` or `OPEN`, and the procedure gives a value | nothing came back | refused | Name the host variables in USING |
 | does so with a host table and the interpreter without `connect` | the procedure did not run | refused | `BEGIN P(:A); END;` |
 | is translated to Java, and gives a value to a parameter IN of a `CALL`, static or prepared | the run stopped after the `CALL` had run | it goes on | Translate again |
+| is translated to Java, and has a value in the item of a parameter of a `CALL` whose mode the database does not tell, as where the user may not call DBMS_SQL; the parameter is OUT and comes back with a value | it ran | it stops before the `CALL` | Write `BEGIN P(:A); END;`, or give the user the right to call DBMS_SQL |
+| executes a prepared `CALL` with a descriptor, with a user who may not call DBMS_SQL, by `run`, compiled or in Java | it ran, and what came back was lost | it stops before the `CALL`, also where all parameters are IN | Name the host variables in USING, or give the right |
 | gives a NULL VARCHAR2 to a parameter IN, with the interpreter | blanks | the item keeps its text | None; test the indicator |
 | gives blanks with PICX=VARCHAR2, or a VARYING or a VAR STRING, CHARZ, VARCHAR or LONG VARCHAR of no characters, without an indicator to a parameter IN, with the interpreter | SQLCODE -1405 after the block had run | 0, as with a database | None; a test for -1405 there finds nothing |
 | does so with an indicator of 0 | the indicator was -1 | it stays 0, as with a database | Test the item, not the indicator |
