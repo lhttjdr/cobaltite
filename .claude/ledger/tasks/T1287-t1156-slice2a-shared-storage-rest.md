@@ -12,8 +12,8 @@ worktree: /home/demo/Workspaces/koopa-rs-t1287
 branch: t1287
 depends: [T1156]
 claims: []
-progress: 55
-commits: [5fe8e5db4, 6f7d9ed70, 8e8799fe0, cba3b2a78]
+progress: 75
+commits: [5fe8e5db4, 6f7d9ed70, 8e8799fe0, cba3b2a78, 3cdf3e9c0]
 batch: 306
 ---
 
@@ -22,6 +22,8 @@ batch: 306
 First slice of T1156 (root: one overlap judgement everywhere). Brief: studies/T1156.md section 7 slice 2a and Checked; design page design/shared-storage.md section 12; PM decisions D1(a) all remaining slices, D2 split, D3(a) as cobc by the rule, D4 follow the run (IBM keyed SAME AREA one storage), D5 SHS rows from 151, D6 RM TRAILING is T1204. Neighbours merged in batch 302 (T0048, T1242/T1203, T0948, T1070/T1196/T1211); T1268/T1187/T1271 in items 2b/3/4/5/7/8 wait for their merges.
 
 ## Log
+- 2026-12-31 08:25 committed 3cdf3e9c0; selected SHS cases green (66/67 then SHS-159 after probe fix 2/2); precheck running in pool.
+- 2026-12-31 08:22 design probe fix: design/probes/shared-storage/subpat.cbl had VALUE on redefining CC, refused on current tree (4d176f269); removed VALUE (row SHS-159 expected unchanged). First pool runs: uses.rs ok, design_cases+unspecified ok, guide test ok (79 s), 66/67 selected cases ok, shs-159 rerun queued.
 - 2026-12-31 08:25 code written: shared.rs Tally cross-phrase + IBM item-region + dedup, overlaps.rs IBM check branch, texts (ids/run.toml/Unspecified/java/overlaps), docs en/zh/ja (overlapping-operands new section + title/opening/Which, unspecified 1130, json, compat README/execution, README index), cases shs-015..170 (67 added), tsv rows ok, uses.rs 3 check cases, arithmetic guide test extended; docs 11/11 local; pool build/test started.
 - 2026-12-31 08:01 round 2 return fixed: model.py rewritten for patterns + BEFORE/AFTER regions (SHS-166/167 PP-CC, SHS-168 QQ-DD then PP-SS, SHS-170 no pair), full warning reached 1 times line in log, header 015..170; SHS-157/158/159/161 compiled/java read; design/shared-storage.md line 3 guide link new title and uses.rs three cases wording; cause line in design.tsv; docs 11/11; commit cba3b2a78; gate resubmitted.
 - 2026-12-31 07:55 design review returned 8 findings; fixed: told corrections (overlapping-operands title/opening/Which, unspecified-behaviour:1130 en/zh/ja, ids.rs:124, overlaps.rs doc, run.toml/Unspecified, json, compatibility), IBM p.387 wording/6.5 p.394, Tally-only dedup, function item skip, rows SHS-162/163 check read + semantics test cases named, SHS-164 removed (NUM-569/570), new probes and rows SHS-165..170, matrix/log/design.tsv redone; docs 11/11; commit 8e8799fe0; gate design resubmitted.

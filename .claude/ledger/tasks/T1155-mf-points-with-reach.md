@@ -2,19 +2,19 @@
 id: T1155
 title: Registered points that reach most programs: UAR012 (SQRT, MEAN), UXJ001, USQ081
 short: 影响面大的未定点
-state: review
+state: running
 priority: high
 size: S
 estimate_h: 4
 actual_min: 138
-owner: internal-designer
+owner: runtime-engineer
 worktree: /home/demo/Workspaces/koopa-rs-t1155
 branch: t1155
 depends: []
 claims: []
 progress: 70
 batch: 303
-updated: 2026-12-31 08:17
+updated: 2026-12-31 08:18
 ---
 
 ## Brief
@@ -42,6 +42,7 @@ From studies/T0964.md, decision 5: a study of each, whether a page or a vendor e
 - 2026-12-31 08:03 → 08:06 internal-designer (3 min)
 - 2026-12-31 08:06 → 08:13 internal-designer (7 min)
 - 2026-12-31 08:13 → 08:17 internal-designer (4 min)
+- 2026-12-31 08:18 → (open) runtime-engineer
 
 ## Result
 - Design round 4: four stale proof lines fixed (12 exact SUM unchanged, 22 no form>39 wrapper, 28 cut condition/ids/Forty typo, 36 cause) and second cause line added; guide plan now says exact functions over 39 digits are "not yet" decided with the reason (docs conclusions only); commit 8474d0433 on t1155; docs 11/11; proof whole; resubmitted 08:17.

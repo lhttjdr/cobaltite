@@ -11,7 +11,7 @@ worktree: ../koopa-rs-t1145-any-length
 branch: t1145-any-length
 depends: [T0048]
 claims: []
-progress: 45
+progress: 80
 batch: 303
 ---
 
@@ -39,6 +39,7 @@ Cause D of studies/T1108.md (DAT-260, 353): forbidden in an outermost program up
 - 2026-12-31 07:32 runtime-engineer: PM decision received; resuming code loop after correcting case table cells and tests; core IR/interp in progress.
 - 2026-12-31 07:56 runtime-engineer: core code written (rules any-length, cobaltite-ir any_length.rs storage/gate/refusals/argument lengths, interp pending lengths, llvm cbl_any_length + argument own length, native cbl_any_length, Java refusal, check_called_by_system/opentp1); case table cells fixed (test column, java/check marks, ANL-081, 023 compiled, 064 graph, states) and any_length_cases.txt generated from probes (108 cases, items block after out); guide pages docs/using/any-length.md en/zh/ja + links + compatibility rows + semantic-rules + UDT060 + design data-descriptions known limits; extra tests (022,049,065,131-135, guide) written; rows_and_programs green in pool; running any_length_cases.
 - 2026-12-31 08:08 runtime-engineer: probe ANL-010 had RECURSIVE without LOCAL-STORAGE, which HRLHLHPDF306 and structure_cases refuse; added an empty LOCAL-STORAGE SECTION to ANL-010 (ANL-011 keeps one with an item) so both test the count in local storage. Any_length_cases run3: 103 of 108 green; remaining five ODO/DBCS rows fixed to java no (Java lowering succeeds, Java refuses with its ANY LENGTH message). Running all ANY LENGTH tests (data_cases, opentp1, graph, file_cases, cobaltite-ir).
+- 2026-12-31 08:20 runtime-engineer: commit f86dea621 on t1145-any-length. Pool tests green: cobaltite-rules all tests; docs (design_cases, docs_contents, manual_pages); any_length_cases 108/108 (run, compiled, Java refusal, check --for, graph); data_cases full (DAT incl. DAT-260/261/263/352/353); extra tests any_length_two_sources, any_length_accept_input_and_date, any_length_check_and_lint_silent, any_length_check_for, any_length_other_dialects, any_length_time_and_memory; opentp1 any_length_service_program_refused; graph any_length_graph; file_cases any_length_as_the_guide_tells_hrlhlhpdf403; cobaltite-ir memory test. Fixed without_storage to report clause errors at the item position so an ANY LENGTH refusal is told once. Precheck running in pool. Selfcheck T1145-code.tsv whole.
 
 ## Result
 

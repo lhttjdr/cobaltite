@@ -251,3 +251,7 @@
 | CALLS | 1793 to 1810 | T1134 CHAIN |
 | MFN | 001 to 060 | T0504 file naming |
 | UFI | 070 to 090 | T0504 file naming |
+| CALLS | 1811 to 1824 | T1135 Java LINKAGE address (unlink, RETURNING/GIVING ADDRESS OF) |
+| LKP | 205 to 208 | T1135 |
+| MLM | 180 to 184 | T1135 |
+| MDR | 643 to 644 | T1135 |

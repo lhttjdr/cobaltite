@@ -2,7 +2,7 @@
 id: T1146
 title: Micro Focus: external floating-point items (valid, refused today)
 short: MF：外部浮点数据
-state: blocked
+state: review
 priority: high
 size: S
 estimate_h: 6
@@ -15,7 +15,7 @@ depends: []
 claims: []
 actual_min: 56
 progress: 25
-updated: 2026-12-31 08:17
+updated: 2026-12-31 08:21
 ---
 
 ## Brief
@@ -43,9 +43,11 @@ Cause E of studies/T1108.md (DAT-152, 153).
 
 - 2026-12-31 08:16 internal-designer: slice 1a design written (design/mf-external-floating.md, 347 lines; rows MFL-035..055 appended, DAT-151..153/NUM-096/097/MFL-022 updated); matrix 36 cells; proof whole; docs tests passed 5+3+3; design commit 061337289 on t1146; added study pages 40B/40F/40K/802/C08/A03/80E/B01/903; gate design submitted; progress 25% = loop 0 + design submitted.
 
+- 2026-12-31 08:21 internal-designer: study revision passed 08:19; design updated for citation precision (903 [VSC2][MF] own wording; DIVIDE formats 4-5 REMAINDER page refusal per 80E), commit 0de805880 on t1146; docs tests 5+3+3 passed; gate design submitted.
+
 ## Result
 Loop 0 study revised after return: `studies/T1146.md` (159 lines incl. §9 and §10); feasibility round 2 PASSED at 08:01; after that pass added clause pages 40B/40F/40K and arithmetic/condition pages 802/C08/A03/80E/B01/903 (floating-point items allowed as numeric operands, precision untold) and fixed both minor notes (DAT-152/153 place 6:8 fixed / 6:1 free; CALL BY CONTENT page to cite in design). Evidence search recorded in `docs/evidence/README.md#mf-external-floating-point`, commits `c5925f95b` and `2877997e5` in t1146 (docs only, no product code). Slice 1a is this task (core data item, layout, MOVE between external float and its alphanumeric/numeric formats per pages, run/compiled/Java parity; rows DAT-151/152/153, NUM-096/097, MFL-022; 4-5 h M); slice 1b (INSPECT 90C, SORT/MERGE keys C04/A01, distinct ItemKind with rule tables, ~2-3 h) is a separate task later; slice 2 numeric use later. Site map: 151 Kind::Floating lines in 49 files of 9 crates (ir 81, description 35, runtime 15, java 12, rules 3, native 2, semantics/llvm/interp 1 each) plus kind_by_picture callers (lower.rs:3302,3324,3357, prototypes.rs:199,310, reports.rs:832, screens.rs:1032); audit table of every statement/condition in 1a. A5: 14th ItemKind forces IBM/GC pairs in rules/tests/files.rs:673 or rule work and options-dump hashes, for 1b. Evidence search found no MF page for the unsettled cases; COBCH0635/0636 (VC 11/12 messages) conflict with 40R and are noted; 40R wins per PM. Rows MFL 035-055. Review points: `selfcheck/T1146-points.md` P1-P15.
 
 ## Notes for others
-- Gate blocked: study gate is `submitted` (resubmitted 08:06/08:07 after the 08:02 pass, study 159 lines adding pages 40B/40F/40K/802/C08/A03/80E/B01/903); `gate.py submit T1146 design` refuses until feasibility-checker passes the study revision. Design is committed on t1146 (061337289), matrix 36 cells, proof whole, docs tests 5+3+3 passed; submit design after the study pass.
+- Design submitted at gate (0de805880 on t1146); design review follows.
 - Claims left empty for the study; slice 1 owner to claim the touched paths (running tasks T1145/T1202, T1268, T1188/T0007 touch some of them).
