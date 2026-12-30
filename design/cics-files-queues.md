@@ -31,7 +31,6 @@ A `Browse` has the name of the file, the number, a `State` and `failed: Option<F
 | `is_equal` | `EQUAL` was given, or the file is entry-sequenced |
 | `key: Vec<u8>` | The identifier which CICS holds: after a `READNEXT` or `READPREV` that of the record, **whole**, also in a generic browse (APR p. 456). Before the first one what `RIDFLD` had, as far as it counts; after `KEYLENGTH(0)` its first byte as it is in storage, known or not |
 | `at` | `Start`, `End` (after X'FF'), `Next`, `Previous`, as now |
-| `has_gteq: bool`, new | An entry-sequenced file and `GTEQ` was given |
 
 `Failed` is there after a `NOTFND` of `READNEXT`, `READPREV` or `RESETBR`: the command which ended so, and the `State` which it would have left: its key length, for `RESETBR` also its options, and as `key` the bytes of `RIDFLD` which it looked for. The first `State` stays that of before.
 
@@ -42,14 +41,14 @@ A command which gives a record changes the `State`. After `ENDFILE`, and after e
 ### STARTBR and RESETBR (`start_of_browse`)
 
 1. `wanted_key` as now: kind of `RIDFLD`, `KEYLENGTH` (25, 26, 42).
-2. `is_equal` is `EQUAL`, or an entry-sequenced file (`address` is there). `has_gteq` is `GTEQ` of such a file.
+2. `is_equal` is `EQUAL`, or an entry-sequenced file (`address` is there). `GTEQ` changes nothing for such a file.
 3. `GENERIC KEYLENGTH(0)` with `is_equal`: refused, `UCI054`.
 4. **The search**, one function for `STARTBR`, `RESETBR` and `READNEXT`, around `first_from`:
    - with `is_equal` only that key or generic key, else the next greater one;
    - in an entry-sequenced file an address of zeros is the start of the file, so the first record, whatever its address;
-   - with `has_gteq`, no record at the address, and one behind it: refused, `UCI055`. In every other case `GTEQ` and `EQUAL` give the same: the record at the address, the first one for 0, nothing behind the last one.
-5. Nothing found: `At::End` for a full identifier of X'FF', else `NOTFND` 80. X'FF' is looked at before `UCI055`, which it cannot reach, as nothing is behind it.
-6. `RESETBR` which ends with `NOTFND` leaves the `State` of the browse and sets `failed`; with success the new `Browse`, without `failed`, takes its place.
+   - nothing found in an entry-sequenced file is **`ILLOGIC`**, `RESP2` 110: "If no record is found matching the RBA specified in the STARTBR command, the ILLOGIC condition is raised" (CICS/MVS p. 80). Everywhere else it is `NOTFND` 80, or what the step says which searches.
+5. A full identifier of X'FF' of which no record is there is `At::End`, in every kind of file; it is looked at before the condition of step 4.
+6. `RESETBR` which ends with `ILLOGIC`: see [below](#after-illogic-in-a-browse). `RESETBR` which ends with `NOTFND` leaves the `State` of the browse and sets `failed`; with success the new `Browse`, without `failed`, takes its place.
 
 ### READNEXT and READPREV (`browse`, `read_on`)
 
@@ -68,11 +67,11 @@ A command which gives a record changes the `State`. After `ENDFILE`, and after e
    | another | The current length is n, and the browse is repositioned |
 
 6. The bytes of `RIDFLD` are asked for (`sent_bytes`) only as far as they count: the full length without `GENERIC`, else the current length, which can be 0. The place for the output is still the full length (`part_of`).
-7. The browse is **repositioned** when the length changed, when these bytes differ from the same bytes of `key`, or for a `READNEXT` when `at` is `End` (APR p. 457: after a `STARTBR` or `RESETBR` with a 'last' key it "is treated as though the RIDFLD value has been modified"). The search is that of step 4 above, with the current length; nothing found is `NOTFND` 80, which sets `failed`.
-8. Else it **goes on** from `key`, never from `RIDFLD`: `Next` after it, `Previous` with it again, `Start` with the first record of the search. Nothing found is `ENDFILE` 90. `READPREV` stays as it is: `End` gives the last record; at `Start`, and with a changed `RIDFLD`, the identifier has to be that of a record, else `NOTFND` 80, which sets `failed` too.
+7. The browse is **repositioned** when the length changed, when these bytes differ from the same bytes of `key`, or for a `READNEXT` when `at` is `End` (APR p. 457: after a `STARTBR` or `RESETBR` with a 'last' key it "is treated as though the RIDFLD value has been modified"). The search is that of step 4 above, with the current length; nothing found is its condition: `NOTFND` 80, which sets `failed`, or `ILLOGIC`. A `READNEXT` at `End` is `NOTFND` in an entry-sequenced file too (APR p. 466: "a complete key of X'FF's").
+8. Else it **goes on** from `key`, never from `RIDFLD`: `Next` after it, `Previous` with it again, `Start` with the first record of the search. Nothing found is `ENDFILE` 90. `READPREV` stays as it is: `End` gives the last record; at `Start`, and with a changed `RIDFLD`, the identifier has to be that of a record, else `NOTFND` 80, which sets `failed` too, or `ILLOGIC` in an entry-sequenced file.
 9. `key` becomes the whole identifier of the record, `generic` the current length, `at` the direction.
 
-The refusals and conditions of steps 1 to 8 leave `INTO` and `RIDFLD` as they were, and of the browse set `failed` only.
+The refusals and conditions of steps 1 to 8 leave `INTO` and `RIDFLD` as they were, and of the browse set `failed` only; `ILLOGIC` ends it.
 
 ### After NOTFND in a browse
 
@@ -105,9 +104,15 @@ All cases; H is the identifier which the browse held before, X the one which was
 | The next one has `KEYLENGTH(0)`, `GTEQ` | The first record of the file |
 | The failed `RESETBR` had other options (`GENERIC`, its length, `EQUAL`, `GTEQ`) | Each with its own options: goes on where the record or the condition is the same, else refused. `READPREV` after a failed `RESETBR` with `GENERIC` is refused: the record, or `INVREQ` 24 |
 
+### After ILLOGIC in a browse
+
+- `READNEXT`, `READPREV`: "The browse that is currently in progress is terminated when this condition is raised" (APR pp. 463, 474). The browse is taken out as by `ENDBR`, with its `SET`: the next `READNEXT` is `INVREQ` 34, `ENDBR` 35, and `STARTBR` begins a new one.
+- `RESETBR`: its page (APR p. 534) does not have this sentence, so whether the browse goes on is open. The browse is marked, and each later command for it (`READNEXT`, `READPREV`, `RESETBR`, `ENDBR`, `STARTBR` with its `REQID`) is refused, `UCI056`; `SYNCPOINT` and the end of the task end it as ever.
+- An `ILLOGIC` which the description forces does nothing to the browse, as every forced condition.
+
 ### The key length after KEYLENGTH(0)
 
-It is **zero** by APR pp. 459-460 and **one** by APG pp. 595-597, in 5.2 as in 5.3; CICS/MVS is silent. While `generic` is `Some(0)`, `READNEXT` works out what each page gives:
+It is **zero** by APR pp. 459-460 and **one** by APG pp. 595-597, in 5.2 as in 5.3 and in CICS/ESA 4.1; CICS/MVS is silent. While `generic` is `Some(0)`, `READNEXT` works out what each page gives:
 
 | `KEYLENGTH` of this command | Zero (APR) | One (APG) |
 | --- | --- | --- |
@@ -119,7 +124,12 @@ The same record or the same condition: it is given. Else `UCI053`. So the usual 
 
 ### READ
 
-`GTEQ` counts only for a file which is not `is_relative`: "a direct-read GTEQ command specifying an RRN that does not exist will return NOTFND" (CICS/MVS p. 81; APG p. 595, item 7). The same with `UPDATE`. `GTEQ` with `RBA` is refused as now.
+`GTEQ` counts only for a key-sequenced file:
+
+- relative: "a direct-read GTEQ command specifying an RRN that does not exist will return NOTFND" (CICS/MVS p. 80; APG p. 595, item 7);
+- entry-sequenced: "An access to a VSAM ESDS specifying an incorrect RBA, or an RBA where there is no record, will return the ILLOGIC condition" (CICS/MVS p. 80), with `GTEQ` and without. `GTEQ` with `RBA` or `XRBA` is no longer refused (`wanted_number`), as at the address of a record it gives that record. 0 and X'FF' have no meaning of their own for `READ`.
+
+The same with `UPDATE`.
 
 ### The EIB
 
@@ -128,14 +138,14 @@ The same record or the same condition: it is given. Else `UCI053`. So the usual 
   - `put_text` is not changed: for every other field and command a longer text is still refused. `begins` cuts before it calls.
 - **`EIBRCODE`** (`RETURN_CODES`), after APR pp. 895-898. Byte 0 is the first one.
   - For 04: `EOC` is byte 1 = X'20'. New: ENDINPT C2, SESSIONERR D2, SYSBUSY D3, SESSBUSY D4, NOTALLOC D5, WRBRK E3, RDATT E4, NOPASSBKRD E7, NOPASSBKWR E8, IGREQCD EA, CBIDERR EB, PARTNERIDERR EC, NETNAMEIDERR ED in byte 0; INBFMH 40 in byte 1; NOSTART F6 and NONVAL F7 in byte 3.
-  - SESSIONERR has more bytes: "further information is provided in bytes 1 and 2" (note 2, p. 899), and no value of figure 6 is X'0000'. The description does not tell the cause, so the answer is that of SYSIDERR in `ends`: a program which uses `EIBRCODE` (`program_uses`) is refused, any other gets the condition. Its row in the table stays, as `found_row` asks for it. SYSBUSY has byte 3 only "on an ALLOCATE command" (note 3), which is not executed here, so byte 0 is all.
+  - SESSIONERR has more bytes: "further information is provided in bytes 1 and 2" (note 2, p. 899), and no value of figure 6 is X'0000'. The description does not tell the cause, so the answer is that of SYSIDERR in `ends`: a program which uses `EIBRCODE` (`program_uses`) is refused, any other gets the condition. Its row in the table stays, as `found_row` asks for it. The same for `ILLOGIC` of a file command, raised here or forced: bytes 1 to 4 have the codes of VSAM (note 6, figure 10, p. 901), of which no page of CICS gives the values for an address without a record. SYSBUSY has byte 3 only "on an ALLOCATE command" (note 3), which is not executed here, so byte 0 is all.
   - For 18, new, all in byte 1: PARTNFAIL 02, INVPARTN 04, INVPARTNSET 08, UNEXPIN 20, IGREQCD 40. `EOC` stays byte 2 = X'08'.
 
 ## Decisions
 
 - **`ENDFILE` after X'FF' becomes `NOTFND`.** APR p. 466 names just this case. It holds for key-sequenced, relative and entry-sequenced files, and after `RESETBR` too (p. 457).
-- **`NOTFND`, not `ILLOGIC`, for an address without a record.** CICS/MVS p. 81 has `ILLOGIC`; CICS TS is later and defines `NOTFND` 80 as "an attempt to position on a record based on the search argument provided is unsuccessful" (APR p. 697), and `ILLOGIC` for errors "not in one of the other CICS response categories".
-- **An address of zeros is the start of an entry-sequenced file.** APG p. 595, item 1, and p. 596 for a changed `RIDFLD`. In a real data set the first record is at 0; a description can begin elsewhere, and such programs go on.
+- **`ILLOGIC` for an address without a record**, also behind the last one, for `READ`, `STARTBR`, `RESETBR` and a changed `RIDFLD`. CICS/MVS p. 80 says it for an entry-sequenced file. CICS TS has only the general text of `NOTFND` 80, "an attempt to position on a record based on the search argument provided is unsuccessful" (APR p. 697), which names no such file; `ILLOGIC` is there for "a VSAM error … not in one of the other CICS response categories" (p. 695). So it does not speak against the older page.
+- **An address of zeros is the start of an entry-sequenced file.** APG p. 595, item 1, and p. 596 for a changed `RIDFLD`. In a real data set the first record is at 0; a description can begin elsewhere, and such programs go on. In a file without records 0 is `ILLOGIC`.
 - **`READPREV` of a generic browse is always 24.** With another `KEYLENGTH` 26 is true as well, and the page gives no order. The condition, `INVREQ`, is certain; that 24 comes first is our choice, as such a browse cannot go backwards at all (APG p. 596, item 3). The next lines of APG p. 596 speak of `KEYLENGTH` "in your READPREV command", which contradicts item 3; APR p. 474 has 24.
 - **`KEYLENGTH` equal to the current length does not start the browse anew**, as APR p. 460 says. CICS/MVS p. 97 has it the other way; the later page wins.
 
@@ -147,13 +157,11 @@ No level accepts the points of CICS. Each is decided at the command, before it c
 | --- | --- | --- | --- | --- |
 | `UCI053` | `unspecified.cics.key-length-after-zero`, unknown | `read_on` | `not supported: READNEXT after KEYLENGTH(0), with another first byte in RIDFLD or with KEYLENGTH(1), as the pages of CICS give the current key length then as 0 and as 1, and the next record differs: {command}` | `RESETBR` with the new key |
 | `UCI054` | `unspecified.cics.key-length-zero-with-equal`, undefined | `read_on`, `start_of_browse` | `not supported: KEYLENGTH(0) with EQUAL in a browse, whose results are unpredictable: {command}` | `GTEQ`, or `RESETBR` with a key of `LOW-VALUES` |
-| `UCI055` | `unspecified.cics.gteq-of-entry-sequenced-browse`, unknown | the search | `not supported: {STARTBR, RESETBR or READNEXT} at an address without a record in a browse with GTEQ and {RBA or XRBA}, which is not valid for an entry-sequenced file, as the API reference does not say what then: {command}` | Give the address of a record, or 0 for the start |
-| `UCI056` | `unspecified.cics.browse-position-after-notfnd`, unknown | `read_on` | `not supported: {READNEXT or READPREV} after NOTFND in the same browse, where the next record depends on what CICS holds then, which no page says: {command}` | `RESETBR` with the key to go on from, or `ENDBR` and `STARTBR` |
+| `UCI056` | `unspecified.cics.browse-position-after-notfnd`, unknown | `read_on` | `not supported: {READNEXT or READPREV} after NOTFND in the same browse, where the next record depends on what CICS holds then, which no page says: {command}`; after `RESETBR` with `ILLOGIC`: `not supported: {command name} after ILLOGIC of RESETBR in the same browse, as no page says whether that ends the browse: {command}` | `RESETBR` with the key to go on from, or `ENDBR` and `STARTBR`; after `ILLOGIC` of `RESETBR` another `REQID` |
 
 - `UCI054`: APR pp. 459, 694 and the page of `RESETBR` (p. 533) say "unpredictable"; p. 697 adds that `NOTFND` "can also occur". The same with `READ` and `DELETE` is not asked for yet.
-- `UCI055`: APR p. 694, "not valid for directly browsing an ESDS"; p. 533, "only with keyed or RRN"; CICS/MVS p. 81, "invalid". None gives a condition.
 - `UCI056`: CICS/MVS p. 95 has "If the NOTFND condition occurs during a browse, you must include a RESETBR command to reset, or an ENDBR command to terminate, the browse". The pages of CICS TS are later and let a changed `RIDFLD` go on, so that wins; the older page is why the rest is not taken for certain.
-- **Refused by the same answer as SYSIDERR, no point:** `not supported: SESSIONERR of the description of the input in a program which uses EIBRCODE, as its bytes 1 and 2 tell the cause (figure 6 of EIBRCODE in the API reference), which the description does not give: {command}`. What to do: test `RESP` or `EIBRESP`.
+- **Refused by the same answer as SYSIDERR, no point:** `not supported: ILLOGIC in a program which uses EIBRCODE, as its bytes 1 to 4 have the codes of VSAM (figure 10 of EIBRCODE in the API reference), which are not known here: {command}`, and `not supported: SESSIONERR of the description of the input in a program which uses EIBRCODE, as its bytes 1 and 2 tell the cause (figure 6 of EIBRCODE in the API reference), which the description does not give: {command}`. What to do: test `RESP` or `EIBRESP`.
 - `UCI054` is the first point of CICS with the class undefined: `points_of_cics_and_dli_are_these` and `cics_points_are_refused_at_every_level` take the class of each point from their table.
 
 ## What changes for programs
@@ -165,8 +173,8 @@ No level accepts the points of CICS. Each is decided at the command, before it c
 | `KEYLENGTH(0)`, then another key in `RIDFLD` | `STARTBR` with `KEYLENGTH(0)`, then skips by `RIDFLD` | Went on behind that key | Stops, `UCI053`, where the pages give two records | `RESETBR` with the key |
 | `KEYLENGTH(0)` with `EQUAL` | `STARTBR` or `RESETBR` | The first record | Stops, `UCI054` | `GTEQ` |
 | Another `KEYLENGTH` | `READNEXT` | Stopped | Works, or `INVREQ` 25, 42 | - |
-| Entry-sequenced file | `STARTBR`, `RESETBR` or a changed `RIDFLD` with an address between two records | The next record | `NOTFND` 80 | Give the address of a record, or 0 |
-| The same with `GTEQ` | `STARTBR`, `RESETBR` with `GTEQ`, an address between two records there or later in `RIDFLD` | The next record | Stops, `UCI055` | Give the address of a record, or 0 |
+| Entry-sequenced file, browse | `STARTBR`, `RESETBR` or a changed `RIDFLD` with an address where no record begins, with `GTEQ` or not | The next record, or `NOTFND` 80 behind the last one | `ILLOGIC`, `RESP2` 110, abend AEIU; after `READNEXT` and `READPREV` the browse has ended | Give the address of a record, or 0; test or handle `ILLOGIC` |
+| Entry-sequenced file, `READ` | The same address | `NOTFND` 80, abend AEIM; with `GTEQ` stopped | `ILLOGIC`, `RESP2` 110; with `GTEQ` the same as without | Test or handle `ILLOGIC` |
 | `NOTFND` in a browse | Goes on after it with the same `RIDFLD`, or with the one of before the `NOTFND`; also `READPREV` after X'FF' and `READNEXT`. Not who gives the next key of a list | Went on as before the `NOTFND` | Stops, `UCI056`, where the pages leave the record open | `RESETBR` with the key; after X'FF' begin with `READPREV` |
 | X'FF', then `READNEXT` | Tests or handles `ENDFILE` there | `ENDFILE` 90 | `NOTFND` 80 | Handle `NOTFND` too, or begin with `READPREV` |
 | `READ` with `RRN` and `GTEQ` | A number without a record | The next record | `NOTFND` 80 | `STARTBR` and `READNEXT` |
@@ -174,18 +182,19 @@ No level accepts the points of CICS. Each is decided at the command, before it c
 | Names of temporary storage queues | 9 to 16 characters | Stopped | Works | - |
 | `EIBRSRCE` | After `START` with `QUEUE` | The queue | The transaction | Test the transaction |
 | `EIBRCODE` | Tests it after `EOC` and the conditions above | X'C2', or `EIBRESP` in byte 3 | As the table of APR | Test the new value, or `EIBRESP` |
-| The same, `SESSIONERR` in `cics.conditions` | The program uses `EIBRCODE` | `EIBRESP` in byte 3 | Stops at the command | Test `EIBRESP` |
+| The same, `SESSIONERR` in `cics.conditions`, or `ILLOGIC` | The program uses `EIBRCODE` | `EIBRESP` in byte 3; X'02' and zeros | Stops at the command | Test `EIBRESP` |
 
 ## To tell with the code
 
-- `docs/execution/cics.md` (en, zh, ja): the table above as a section of its own with an example for each stop; under "Entry-sequenced files" the sentence "A browse starts at the first address from RIDFLD on without `EQUAL`" is wrong and goes; in the bullet on names in the encoding of the source, "`EIBRSRCE`, `EIBDS` and `EIBREQID` get the bytes of the name which the command gave" needs "of a temporary storage queue the first 8"; where bytes 1 and 2 of `EIBRCODE` for `SYSIDERR` are told, `SESSIONERR` comes beside it.
-- `docs/using/other-results.md`: one line, with a link there. `docs/unspecified-behaviour.md`: four rows, and "`UCI001` to `UCI052`". `docs/unspecified-inventory.tsv`: four rows. `docs/evidence/cics-mq.md`: the search.
+- `docs/execution/cics.md` (en, zh, ja): the table above as a section of its own with an example for each stop; under "Entry-sequenced files" the sentence "A browse starts at the first address from RIDFLD on without `EQUAL`" is wrong and goes, and "`GTEQ` of `READ` with `RBA`" under "Refused" too; in the bullet on names in the encoding of the source, "`EIBRSRCE`, `EIBDS` and `EIBREQID` get the bytes of the name which the command gave" needs "of a temporary storage queue the first 8"; where bytes 1 and 2 of `EIBRCODE` for `SYSIDERR` are told, `SESSIONERR` comes beside it.
+- `docs/using/other-results.md`: one line, with a link there. `docs/unspecified-behaviour.md`: three rows, and "`UCI001` to `UCI052`". `docs/unspecified-inventory.tsv`: three rows. `docs/evidence/cics-mq.md`: the search.
 - `Unspecified.java` is generated anew.
-- The tests `relative_records` (`eee` after `GTEQ`) and `entry_sequenced_files` (a browse from 50) pin the old results and take those of the pages.
+- The tests `relative_records` (`eee` after `GTEQ`) and `entry_sequenced_files` (a browse from 50, `READ` at 7 with `NOTFND` 80, the refusal of `GTEQ`) pin the old results and take those of the pages.
 
 ## Known limits
 
+- An `ILLOGIC` which the description forces for `READNEXT` or `READPREV` does not end the browse, though APR p. 463 says it of the condition: a forced condition only tells the program its number. Not yet.
 - A record which the program deletes or adds during its own browse: "unpredictable results" (APG p. 597). The browse goes on with the next identifier, as before.
 - `RIDFLD` changed to X'FF' before `READPREV` gives the last record, though X'FF' "cannot be used for repositioning" (APG p. 596). Not yet a point.
 - `EOF` has two rows for 04, X'04' and X'C1', and no page says which is when: X'04' stays.
-- The further bytes of `EIBRCODE` in notes 4 to 7 of APR pp. 898-901 (INVREQ and LENGERR of 04, ILLOGIC and IOERR of files, INVMPSZ) are X'00' as before, without a word (CDL-017). Not yet: INVREQ and LENGERR come from commands which are executed here, so each command needs its own value and not a refusal.
+- The further bytes of `EIBRCODE` in notes 4 to 7, but for ILLOGIC, of APR pp. 898-901 (INVREQ and LENGERR of 04, IOERR of files, INVMPSZ) are X'00' as before, without a word (CDL-017). Not yet: INVREQ and LENGERR come from commands which are executed here, so each command needs its own value and not a refusal.
