@@ -10,11 +10,11 @@ depends: [T1189]
 claims: []
 branch: t1221-jacoco
 worktree: /home/demo/Workspaces/koopa-rs-t1221-jacoco
-commits: [35cfc9c2f, eb0bfff9a, 8731ca708, 3d0679e5f, 1007b862a, f1d39771e]
+commits: [35cfc9c2f, eb0bfff9a, 8731ca708, 3d0679e5f, 1007b862a, f1d39771e, 32829f0ba]
 actual_min: 118
-progress: 80
+progress: 85
 batch: 303
-updated: 2026-12-30 17:38
+updated: 2026-12-30 22:46
 ---
 
 ## Brief
@@ -40,6 +40,8 @@ Split off T1189 (review 1, points 1 to 4). (1) A PERFORM not covered although it
 
 - 2026-12-30 17:29 → 17:38 T1189 author (code 3; 9 min)
 
+- 2026-12-30 22:42 → (open) T1221 author
+
 ## Log
 - 2026-12-30 14:44 design 35cfc9c2f: design/coverage.md, COV-030 to 065; matrix (1064 lines) and proof whole. gate.py takes the design only after the study (submitted 14:27) has passed.
 - Tried on raw lines of JaCoCo (selfcheck/T1221-logs/raw-lines.log): when an exception leaves a line, the condition before it and a PERFORM which came back before it are uncovered too, so the false 0 is wider than review 1 says. After a run-time error more is not known.
@@ -54,6 +56,7 @@ Split off T1189 (review 1, points 1 to 4). (1) A PERFORM not covered although it
 - After it: ai-loop.md measured again, commit, precheck, hand-over.
 - 2026-12-30 17:28 code round 2: the points of T1221-review-code-1.md are corrected in the worktree, not committed (code-written.patch; that of round 1: code-round1.patch). cargo check of both crates without warnings, docs tests 11/11; full memory and static block tried by hand with their controls (controls-record.log). No test of the code has run: tomorrow.sh, which also runs the drill for the numbers of ai-loop.md.
 - 2026-12-30 17:38 code round 3: P22, P23 corrected, patch renewed, tomorrow.sh unchanged but still valid. Controls: controls-record-2.log.
+- 2026-12-30 22:46 T1221 author: javac -Xlint:all -Werror failed at Cobol.java:307 (auto-closeable resource lock never referenced); the lock is now released in finally. javac clean. Whole work committed 32829f0ba on t1221-jacoco. Tests started in the pool (tomorrow.sh, i-0092a60435f5f4496); progress 85 (code committed, tests not run yet).
 
 ## Notes for others
 

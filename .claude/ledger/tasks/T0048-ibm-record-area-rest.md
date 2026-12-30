@@ -2,7 +2,7 @@
 id: T0048
 title: "IBM: rest of the record area through pointers, and after a failed READ"
 owner: runtime-engineer
-state: blocked
+state: running
 priority: high
 size: S
 actual_min: 59
@@ -15,7 +15,7 @@ depends: []
 claims: [crates/cobaltite-ir, llvm, native, runtime, java, interp: the CALL]
 evidence: []
 commits: [75ca2e8de]
-updated: 2026-12-30
+updated: 2026-12-30 22:45
 batch: 302
 estimate_h: 2
 ---
@@ -32,6 +32,7 @@ todo.md "Execute more of COBOL": using the rest of the record area after a short
 - 2026-12-30 14:06 → 14:12 internal-designer (review 1)
 - 2026-12-30 14:13 → 15:12 runtime-engineer, code of slice 1 (59 min)
 - 2026-12-30 15:18 → 15:21, 15:57 → 16:02 runtime-engineer, return 1 of the code
+- 2026-12-30 22:45 → (open) runtime-engineer
 
 ## Log
 - 2026-12-30 16:02 runtime-engineer: return 1, points 1 to 5 written, NOT run and NOT committed (no pool machine): changes lie in the worktree on top of 75ca2e8de. cargo check of cobaltite-llvm and cobaltite-cli --tests (also --features mq) without errors, docs tests 11/11. The machine went away in the first run; a commit made for it (f7ec65174) was taken back.
@@ -47,6 +48,8 @@ todo.md "Execute more of COBOL": using the rest of the record area after a short
 - 2026-12-29 pm: takes over T0468 (brief: tasks/done/T0468-ibm-record-area.md); its points are part of this task.
 
 - 2026-12-21 pm: entered from docs/todo.md
+
+- 2026-12-30 22:45 runtime-engineer: take over from pause (return 1 of code). MQ lane of batch 302 trial failed only in the new test rest_of_a_shorter_record_p320_q101760_: its in.toml has no files entry and the program opens ASSIGN TO 'f.out' (test fault, not the change); added other-files = 'environment' to in.toml. Testing on the pool.
 
 ## Result
 
