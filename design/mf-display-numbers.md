@@ -69,7 +69,7 @@ The sign is `-` below zero and for a zero with a minus, else `+`. With `micro-fo
 - **`COMP-3` has its sign in front.** No page tells it, and three printed runs of compilers of Micro Focus agree. `run.display-numbers` stays `assumed`, so that `run`, `compile` and `java` tell it. No run of Visual COBOL with `COMP-3` was found.
   - Server Express 4.x (comp.lang.cobol, 2008-05-27, `g1hvnj$jol$00$1@news.t-online.com`): `S9(05)`, `S9(03)V9(02)`, `S9(09)` and `S9(11)V9(02)` give `[00000+]` ... in `USAGE DISPLAY` and `[+00000]` ... in `COMP-3`, side by side; without a sign `[00000]`.
   - Micro Focus COBOL 3.2.50, the same program with `SPZERO` or `BLANK WHEN ZERO` (2008-06-01, `xKOdnQ8aLcIAv9_VnZ2dnUVZ_iydnZ2d@posted.mid-floridainternet`): the same.
-  - Microsoft COBOL 4.5 by Micro Focus (2008-12-31, `1230742707@f1.n250.z2.fidonet.ftn`): `S9(3)` and `S9(5)` `PACKED-DECIMAL` give `+246` and `-23000`.
+  - Microsoft COBOL 4.5 by Micro Focus (2008-12-31, `1230742707@f1.n250.z2.fidonet.ftn`; its program 2008-12-16, `bLY1l.352867$6p1.52192@en-nntp-07.dc1.easynews.com`): `S9(3)` and `S9(5)` `PACKED-DECIMAL` give `+246` and `-23000`.
   - In the first thread a run with `[00000+]` for `COMP-3` is one of `cobc -std=mf`, which is no evidence here.
   - So an item converted to `USAGE DISPLAY` has its sign in front, as `COMP` and `COMP-5` have it; "depending on the data definition" speaks of the `SIGN` clause.
 - **`USAGE DISPLAY` without a `SIGN` clause has it behind.** The first two runs print it, and the thread [6381](https://community.rocketsoftware.com/rocket-visual-cobol-28/display-wrong-format-in-micro-focus-visual-cobol-6381) for Visual COBOL (2016), with the program: `12345-`. A post of 2003 (`217e491a.0304231342.3bffa80f@posting.google.com`) has `DISPLAY F9 -> +0000000120` for `S9(8)V99` without a clause. It does not count against them: it is a comment beside three statements which explain `DE-EDIT"1"`, with no program, version or directives and no output of a run.
@@ -98,7 +98,13 @@ All in `can_show`, before the run, the same for run, compiled programs and Java:
 | `COMP-2` with `COMP2"DECIMAL"` and a sign | as it is | none |
 | `COMP` with `COMP"UNPACKED"` and a sign | as it is | `UDT049` |
 
-Java refuses `micro-focus-sep` with a sign, `SIGN"EBCDIC"` and EBCDIC data for all items, not yet done; both are older than this page.
+Java refuses more, not yet done and older than this page:
+
+- a dialect of the mainframe with its own directives: `MAPNAME`, EBCDIC data and the limits of `ARITHMETIC`. With `CHARSET"ASCII" NOMAPNAME TRUNC ARITHMETIC"VSC2"` after `DIALECT` it translates;
+- `SIGN"EBCDIC"`, in every program;
+- `micro-focus-sep` with a sign.
+
+So the form of `COMPAT` for `COMP-3` never comes out of Java: with `SIGN"ASCII"` `UDI076` stops the program, with `SIGN"EBCDIC"` the translation does. `texts.rs` has no code for it, and a comment there says why. `micro-focus-as-stored` does come out, for ASCII data.
 
 ## Known limits
 
