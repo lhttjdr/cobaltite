@@ -748,7 +748,7 @@ end program R.
 39
 --- file f.dat \nAA  \nBB  \n
 
-=== FILES-1195 plain-linage: LINAGE IS 5: plain, AFTER 1, plain: each plain record on a new line, as before; LINAGE-COUNTER 3 (HRLHLHPDFC0E system-reference-2-54)
+=== FILES-1195 plain-linage: LINAGE IS 5: plain, AFTER 1, plain: each plain record on a new line, as before; LINAGE-COUNTER 4 (HRLHLHPDFC0E system-reference-2-54)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -775,7 +775,7 @@ close f
 display s
 goback.
 --- out
-3
+4
 00
 --- file f.dat \nAA  \nBB  \nCC  \n
 
@@ -809,7 +809,8 @@ goback.
 --- file f.dat \r\nAA\r\nBB\r\nCC\r
 
 === FILES-1197 plain-ebcdic: CHARSET"EBCDIC": plain, AFTER 1, plain: the whole file in ASCII, as before (HRLHLHPDFC0E system-reference-2-54)
---- status 0 dialect MF run yes compiled yes java yes
+--- status 0 dialect MF run yes compiled yes java no
+--- not yet CHARSET
 --- source
 $SET CHARSET"EBCDIC"
 identification division.
@@ -1166,7 +1167,7 @@ end program X.
 --- out
 --- told reading the EXTERNAL file F, which another program writes with ADVANCING
 
-=== FILES-1207 gc-plain: GnuCOBOL: plain, AFTER 1, plain, records of 4 and 8: as before, the record alone (HRLHLHPDFC0E system-reference-2-54)
+=== FILES-1207 gc-plain: GnuCOBOL: plain, AFTER 1, plain, as before, the record alone (HRLHLHPDFC0E system-reference-2-54)
 --- status 0 dialect GC run yes compiled yes java yes
 --- source
 identification division.

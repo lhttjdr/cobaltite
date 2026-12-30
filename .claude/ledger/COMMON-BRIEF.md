@@ -12,3 +12,4 @@
 - **No `find /`, `ls -R /` or search outside this repository, its worktrees and `~/.cobaltite`**: it would enter a folder that is off limits; the check blocks it. A built program of a branch exists only in the pool; here is only `target/debug/cobaltite` of main.
 - Never write which release or site anybody uses in production. Never compare with vendor compilers. Trailer: `Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>`.
 - Report in the short form of `.claude/rules/handoffs.md`; write the same hand-over line into the task file, as a report can get lost.
+- 2026-12-30, T0702: until 16:20 `local-run.sh docs` could run the test binary of another worktree. A local docs result older than that counts only if the pool repeated it.
