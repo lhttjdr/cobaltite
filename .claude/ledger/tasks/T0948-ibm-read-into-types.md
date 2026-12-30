@@ -2,7 +2,7 @@
 id: T0948
 title: IBM - READ INTO of a record without VARYING follows the MOVE rules of the record's type
 short: IBM READ INTO 的类型转换
-state: running
+state: blocked
 priority: high
 owner: runtime-engineer
 worktree: /home/demo/Workspaces/koopa-rs-t0948-into
@@ -12,7 +12,7 @@ claims: [crates/cobaltite-ir/src/files.rs, crates/cobaltite-java/src, design/fil
 size: S
 estimate_h: 3
 progress: 85
-actual_min: 46
+actual_min: 124
 batch: 302
 ---
 
@@ -53,7 +53,8 @@ design/cases/files.tsv FILES-1042 to 1153 in branch t0948-into; design: design/f
 - 2026-12-30 13:11 → 2026-12-30 13:48 (37 min) runtime-engineer, slice 1: feasibility and design
 - 2026-12-30 13:56 → 2026-12-30 14:02 (6 min) runtime-engineer, design after return 1
 - 2026-12-30 14:04 → 2026-12-30 14:07 (3 min) runtime-engineer, design after return 2
-- 2026-12-30 14:11 → (open) runtime-engineer, code of slice 1
+- 2026-12-30 14:11 → 2026-12-30 15:21 (70 min) runtime-engineer, code of slice 1
+- 2026-12-30 15:59 → 2026-12-30 16:07 (8 min) runtime-engineer, code of slice 1, without a machine
 
 ## Result
 

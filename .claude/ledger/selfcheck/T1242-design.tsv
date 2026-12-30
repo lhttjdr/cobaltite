@@ -20,3 +20,5 @@ control	P2: own_below compares the name before the list: else OWP-012 (own part 
 control	COMPUTED with own_below: a function as the whole argument stays unknown, OWP-029; without the change OWP-020 is red	design/own-part.md
 question	A loop up through the ancestors: where does it end? At the first node of WITHIN: OWP-052, 053; without it they stay a remark	design/own-part.md
 question	P2: the four forms side by side: T (I), T (I) (1:2), T (@), T (@) (1:2) in OWP-001 to 015, 025 to 028, 040 to 051	design/cases/own-part.tsv
+reader	Who else asks `given`: grep "given(" in prototypes.rs and prototypes/: called_as.rs, a CALL by the header of a program, was not in the study: rows OWP-032 to 035	crates/cobaltite-semantics/src/prototypes/called_as.rs:263 selfcheck/T1242-logs/design-specifier.log
+reader	Tests which expect "is not known here": SPACES, NX"...", an undefined name: none has a function in a subscript, so all stay	crates/cobaltite-interp/tests/micro_focus_prototypes.rs:769

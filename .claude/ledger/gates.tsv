@@ -987,3 +987,5 @@ time	task	verb	gate	who	what	back to
 2026-12-30 16:03	T1215	submit	code	java-engineer	small: ec2320727 on t1215-returning (3 commits)	
 2026-12-30 16:03	T1215	pass	code	code-reviewer	same review as the design (small task): pointers.rs, sharing.rs, calls.rs, tests, docs in en, zh, ja read	
 2026-12-30 16:04	T1215	submit	unit	java-engineer	ec2320727; one command of the task file still to run 2026-12-31	
+2026-12-30 16:06	T1182	submit	code	engineer	both parts: CICS 029862be8 (precheck ok), DL/I 17d344aff (94 programs of 54 rows ok run and compiled, docs and rules tests ok; its precheck waits for a pool machine, command in the task file)	
+2026-12-30 16:07	T0377	submit	design	runtime-engineer-t0377	small: words and rows of review 2, cca3b684d in t0377-evidence-2 (NOT all tested: no pool); selfcheck/T0377-reply-2.md, T0377-matrix.tsv	

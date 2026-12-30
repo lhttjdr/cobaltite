@@ -11,7 +11,7 @@ worktree: ../koopa-rs-t1142-functions
 branch: t1142-functions
 depends: [T0966]
 claims: []
-progress: 40
+progress: 85
 batch: 302
 ---
 
@@ -26,6 +26,8 @@ Slice 2 (41 rows) of design/mf-user-functions.md, whose design passes with T0966
 - 2026-12-30 14:30 internal-designer: design after review 1 handed in, f9c791a5f: missing dimension = kind of operand (registers, index); rules 2 and 3 by gives_away of the function; RETURN-CODE asked at the look, exit status included; new: STICKY-LINKAGE"2" with an argument left out (MUF-358, runs today with a silent value, refused then). Rows 330 to 365.
 - 2026-12-30 14:37 internal-designer: P19 answered, 86cc6cea8: one scope, the family, for rules 3, 4 and STICKY-LINKAGE.
 - 2026-12-30 14:38 runtime-engineer: code begins; base batch301 98724459f merged into t1142-functions.
+- 2026-12-30 15:12 runtime-engineer: pool run of T1142 with controls behind MUT (selfcheck/T1142-logs/controls-1230.log): user_function_cases 30/31 (the one red: EXTINDEX is no directive at the current level; the program now runs at level 12), shs-068 and 069 ok; controls 1 to 22: 3, 11, 16 stayed green. 3: the question was superfluous and went out; 11 and 16: a program and a unit case added.
+- 2026-12-30 16:10 runtime-engineer: since then not built with tests. All is staged and NOT committed in ../koopa-rs-t1142-functions (branch at the merge of batch301, 049761606). Proof selfcheck/T1142-code.tsv.
 
 ## Time
 
@@ -36,6 +38,9 @@ Slice 2 (41 rows) of design/mf-user-functions.md, whose design passes with T0966
 ## Result
 
 ## Notes for others
+
+**When a machine is up, one command:** `~/.cobaltite/scratch-moved/T1143/tomorrow.sh test` builds T1142 and T1143 together (worktree ../koopa-rs-t1143-forms: index = T1142 + slice 1c, working tree = slice 1d), runs the tests, then the controls; log ~/.cobaltite/scratch-moved/T1143/test.log. Green: `tomorrow.sh commit` commits T1142 on t1142-functions and runs its precheck; then `gate.py submit T1142 code`; `tomorrow.sh commit2` commits 1c and 1d and runs their precheck. A correction for T1142 has to go into both worktrees. If the precheck names changed results, add the lines `Changed-results:` (SHS-069 is expected).
+Open: a register behind RETURNING of a CALL (`CALL "S" RETURNING RETURN-CODE`, S with RETURNING in its header) could keep its address; the design asks only arguments BY REFERENCE for registers.
 
 ## Cut and decisions (PM, 2026-12-30)
 
