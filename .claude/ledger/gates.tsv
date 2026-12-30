@@ -1055,3 +1055,6 @@ time	task	verb	gate	who	what	back to
 2026-12-30 18:39	T1258	submit	study	task-investigator	studies/T1258.md, selfcheck/T1258-points.md, T1258-matrix.tsv (868 cells); programs in ~/.cobaltite/scratch-moved/T1258	
 2026-12-30 18:39	T1227	submit	study	task-investigator	studies/T1227.md, selfcheck/T1227-points.md, T1227-matrix.tsv (44 cells); programs in ~/.cobaltite/scratch-moved/T1227	
 2026-12-30 18:39	T1188	submit	study	task-investigator	studies/T1188.md, selfcheck/T1188-points.md, T1188-matrix.tsv (501 cells); programs in ~/.cobaltite/scratch-moved/T1188	
+2026-12-30 18:41	T1193	submit	study	task-investigator	studies/T1193.md: 3 of 5 forms valid and refused, one done, one not valid; 5 slices, 6.5 h; points and matrix (71 lines)	
+2026-12-30 18:41	T1195	submit	study	task-investigator	studies/T1195.md: matrix of 1650 lines directive x place; REMAINDER, RETRYLOCK, SWITCH-TYPE; 4 slices, 5 h; points	
+2026-12-30 18:41	T1190	submit	study	task-investigator	studies/T1190.md: REPLACE done by T1175, JUSTIFIED forbidden up to 11.2 only; 1 slice, 1.5 h; points and matrix	
