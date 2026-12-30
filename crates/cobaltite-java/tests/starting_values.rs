@@ -120,7 +120,7 @@ fn behind_the_first_description_hrcdrhcdir2l() {
         "01 A PIC X(4) VALUE 'abcd'.\n01 R REDEFINES A.\n 05 R1 PIC X(4).\n 05 R2 PIC X(2) VALUE 'zz'.",
         "IF R2 = 'zz' DISPLAY 'zz' END-IF. IF R2 = SPACES DISPLAY 'spaces' END-IF. IF R2 = LOW-VALUES DISPLAY 'low' END-IF. DISPLAY A. STOP RUN.",
     );
-    check_groups_by("behind-valued-mf", &[vec![valued.clone()]], &[], Dialect::MicroFocus);
+    // Under Micro Focus a VALUE in a redefinition is refused, so GC+MF is the dialect of this case.
     with_rules(gc_mf(), || check_groups_by("behind-valued-gc-mf", &[vec![valued]], &[], Dialect::GnuCobol));
     // A VALUE of another record stops no byte here.
     let other = source(
