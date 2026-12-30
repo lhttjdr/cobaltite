@@ -383,3 +383,70 @@ fn a_run_in_java_and_another_one_see_the_same_locks_bkfhfhshafs012() {
     java.run.wait().unwrap();
     let _ = std::fs::remove_dir_all(&folder);
 }
+
+/// The lock on a file in Java, as `run_lock` and its tests in cobaltite-runtime have it: one which was lost while it was changed is not had again, though the file is empty and nobody has it (FBR-204);
+/// and whether another run has a lock which this one has too.
+const LOCK_PROBE: &str = r#"
+import java.nio.channels.FileLock;
+import java.nio.file.*;
+
+public class LockProbe {
+    static void is(boolean what, String text) {
+        if (!what) {
+            throw new AssertionError(text);
+        }
+    }
+
+    public static void main(String[] names) throws Exception {
+        Path path = Paths.get(names[0]);
+        CobolFile.RunLock one = CobolFile.RunLock.take(path, false, 20);
+        is(!one.isWithOthers(1) && one.isHeld(), "alone");
+        java.lang.reflect.Field field = CobolFile.RunLock.class.getDeclaredField("lock");
+        field.setAccessible(true);
+        ((FileLock) field.get(one)).release();
+        field.set(one, null);
+        is(Files.size(path) == 0, "empty");
+        is(!one.strengthen() && !one.isHeld() && one.isWithOthers(1), "lost");
+        one.free();
+        one = CobolFile.RunLock.take(path, true, 20);
+        is(one != null && !one.isWithOthers(1), "taken anew");
+        one.free();
+        one = CobolFile.RunLock.take(path, false, 20);
+        System.out.println("reads");
+        System.in.read();
+        is(one.isWithOthers(1) && one.isHeld(), "beside another run");
+        System.out.println("asked");
+        System.in.read();
+        is(!one.isWithOthers(1) && one.isHeld(), "alone again");
+        System.out.println("done");
+    }
+}
+"#;
+
+#[test]
+fn a_lock_which_was_lost_and_one_which_another_run_has_too() {
+    use cobaltite_runtime::run_lock::{take, Taken};
+    let folder = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("lock-probe-{}", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    std::fs::write(folder.join("LockProbe.java"), LOCK_PROBE).unwrap();
+    let classes = std::env::join_paths([common::runtime_classes(), folder.as_path()]).unwrap();
+    let made = Command::new("javac").args(common::JAVAC_FLAGS).args(["-encoding", "UTF-8", "-cp"]).arg(&classes).arg("LockProbe.java").current_dir(&folder).output().unwrap();
+    assert!(made.status.success(), "{}", String::from_utf8_lossy(&made.stderr));
+    let path = folder.join("lock");
+    let mut run = Command::new("java").args(common::JAVA_FLAGS).arg("-cp").arg(&classes).arg("LockProbe").arg(&path).stdin(Stdio::piped()).stdout(Stdio::piped()).spawn().unwrap();
+    let (mut to, mut from) = (run.stdin.take().unwrap(), BufReader::new(run.stdout.take().unwrap()));
+    let mut line = || {
+        let mut line = String::new();
+        from.read_line(&mut line).unwrap();
+        line.trim_end().to_string()
+    };
+    assert_eq!(line(), "reads");
+    let Taken::Lock(lock) = take(&path, false, 20).unwrap() else { panic!("both read") };
+    to.write_all(b"x").unwrap();
+    assert_eq!(line(), "asked");
+    drop(lock);
+    to.write_all(b"x").unwrap();
+    assert_eq!(line(), "done");
+    assert!(run.wait().unwrap().success());
+    std::fs::remove_dir_all(&folder).unwrap();
+}

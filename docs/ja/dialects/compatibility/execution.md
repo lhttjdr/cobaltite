@@ -947,7 +947,7 @@ Java とコンパイルしたプログラムも同じ動作をします。テス
 - 実行時チューナー `intra_process_record_locking`（HRRTRHRTCF0S）と `strict_file_locking`（GUID-0DC41FD2）の既定は TRUE で、それがここに述べた動作です。FALSE は拒否します。
 - 1 つの索引ファイルを同時に開いているファイルは、メモリ上のレコードを共有し、位置はそれぞれが持ちます（HRLHLHCPRO01U019）。`INPUT` で開き、キーやレコード長の記述が異なるファイルは、それぞれ別にレコードを持ちます。その間にほかのものがディスク上のファイルを変更した場合、すべてが `INPUT` なら次の `OPEN` はファイルを読み直し、そうでなければ拒否されます。
 - COBOL 3.2、Object COBOL 4.1、レベル 10 以前では、このような `OPEN` は検査されず、レコードがどうなるかを述べたページはありません。これは点 `UFI024` で、既定では `OPEN` で拒否します。`unguaranteed` では両方を開き、それぞれが独立して読み書きします。両方が `INPUT` のファイルはここでも許されます。
-- 2 つの相対ファイルが同じパスを `I-O` で開いていると、一方が読んだレコードをもう一方が削除できます。その後の順アクセスの `REWRITE` または `DELETE` の状態を述べたページはありません。これは点 `UFI028` で、既定ではその文で拒否します。`unguaranteed` では 23 になり、何も変更しません。GnuCOBOL 以外のすべての方言に当てはまります。GnuCOBOL では点 `UFI030` で、既定では拒否し、`measured` では `cobc` 3.2 と同じく 00 になり、何も変更しません（[evidence](../../evidence/README.md#change-of-a-deleted-record)）。
+- 2 つの相対ファイル、または Micro Focus、IBM、ISO 1985 の 2 つの索引ファイルが同じパスを `I-O` で開いていると、一方が読んだレコードをもう一方が削除できます。その後の順アクセスの `REWRITE` または `DELETE` の状態を述べたページはありません。これは点 `UFI028` で、既定ではその文で拒否します。`unguaranteed` では 23 になり、何も変更しません。GnuCOBOL 以外のすべての方言に当てはまります。GnuCOBOL では点 `UFI030` で、既定では拒否し、`measured` では `cobc` 3.2 と同じく 00 になり、何も変更しません（[evidence](../../evidence/README.md#change-of-a-deleted-record)）。
 
 調査の記録は [evidence](../../evidence/README.md#mf-one-path-t0641) にあります。
 

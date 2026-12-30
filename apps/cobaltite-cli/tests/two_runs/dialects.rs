@@ -423,7 +423,7 @@ fn two_files_of_one_run_on_an_indexed_file_of_gnucobol() {
     }
 }
 
-/// FBR-159. The run keeps the file until its last SELECT is closed, and for itself alone if one of them could write.
+/// FBR-159. The run keeps the file for itself alone until its last SELECT which can write is closed. While only one which reads is open after that, others read too.
 #[test]
 fn the_lock_goes_with_the_last_file_of_the_run() {
     let place = Place::new("dialects-last");
@@ -433,14 +433,18 @@ fn the_lock_goes_with_the_last_file_of_the_run() {
         &cases,
         || (),
         |_, (kit, program)| {
-            for (i, (opens, first, last)) in [("FU GI", "FC", "GC"), ("FI GU", "GC", "FC"), ("FU GU", "FC", "GC")].into_iter().enumerate() {
+            for (i, (opens, first, last, only_reads)) in
+                [("FU GI", "FC", "GC", true), ("FI GU", "GC", "FC", true), ("FU GU", "FC", "GC", false), ("FU GI", "GC", "FC", false)].into_iter().enumerate()
+            {
                 let what = format!("{}: {:?}: {opens}", kit.name(), program.way);
                 let folder = kit.data(&place, &format!("{:?}-{i}", program.way));
                 let mut holds = Session::new(program, &folder);
                 assert_eq!(holds.all(&format!("{opens} {first}")), "00, 00, 00", "{what}");
-                for mode in ["FI", "FU"] {
-                    kept_out(kit.run(), &folder, mode, kit.status);
+                match only_reads {
+                    true => assert_eq!(done(kit.run(), &folder, "FI FR1 FC"), "00, 00 001old, 00", "{what}"),
+                    false => kept_out(kit.run(), &folder, "FI", kit.status),
                 }
+                kept_out(kit.run(), &folder, "FU", kit.status);
                 assert_eq!(holds.does(last), "00", "{what}");
                 assert_eq!(done(kit.run(), &folder, "FU FC"), "00, 00", "{what}");
                 holds.ends_well();
@@ -475,6 +479,60 @@ fn a_reader_which_writes_too_beside_another_reader_sc23_6855_02() {
             assert_eq!(names(&folder), ["data"], "{what}");
         },
     );
+}
+
+/// FBR-196. An OPEN which fails gives back what it took of the lock: beside F, which only reads, OPEN OUTPUT of a file which may only be read has 37, and other runs still read. So it is in
+/// Micro Focus, where a version which does not look at its run unit opens both (UFI024).
+#[cfg(unix)]
+#[test]
+fn an_open_which_fails_keeps_no_reader_out_ufi024() {
+    use std::os::unix::fs::PermissionsExt;
+    let place = Place::new("dialects-failed");
+    let kits = kits(&place, &ALL, &ORGS);
+    let ways = ways();
+    let old_mf: Vec<Program> = parallel::each(&ways, || (), |_, way| Program::by("steps", &steps(Org::Relative), "MF:OC-4.1", *way, &["UFI024=unguaranteed"]));
+    let there = old(&place, &old_mf[0], "MF-OC-4.1");
+    let mut cases: Vec<(&Program, &Program, &[u8], &str, String)> =
+        kits.iter().flat_map(|k| k.programs.iter().map(move |p| (p, k.run(), &k.there[..], "GO", format!("{}: {:?}", k.name(), p.way)))).collect();
+    // I-O of such a file has 37 in Micro Focus.
+    cases.extend(old_mf.iter().map(|p| (p, &old_mf[0], &there[..], "GU", format!("MF:OC-4.1: {:?}", p.way))));
+    parallel::each(
+        &cases,
+        || (),
+        |_, (program, other, there, fails, what)| {
+            let folder = place.data(&what.replace([':', ' '], "-"), Some(there));
+            let data = folder.join("data");
+            fs::set_permissions(&data, fs::Permissions::from_mode(0o444)).unwrap();
+            if fs::OpenOptions::new().append(true).open(&data).is_ok() {
+                return eprintln!("Skipped: the user can write every file.");
+            }
+            let mut reads = Session::new(program, &folder);
+            assert_eq!(reads.all(&format!("FI {fails}")), "00, 37", "{what}");
+            assert_eq!(done(other, &folder, "FI FR1 FC"), "00, 00 001old, 00", "{what}");
+            assert_eq!(reads.all("FR1 FC"), "00 001old, 00", "{what}");
+            let (code, errors) = reads.ends();
+            assert_eq!(code, Some(0), "{what}: {errors}");
+            assert_eq!(names(&folder), ["data"], "{what}");
+            fs::set_permissions(&data, fs::Permissions::from_mode(0o644)).unwrap();
+        },
+    );
+}
+
+/// FBR-046. In Micro Focus a run which has the file for reading and for writing has it alone from then on, also after the CLOSE of the one which writes.
+#[test]
+fn an_older_version_keeps_the_file_alone_ufi024_fhmusr_6_2_2() {
+    let place = Place::new("dialects-stays");
+    let programs: Vec<Program> = parallel::each(&ways(), || (), |_, way| Program::by("steps", &steps(Org::Relative), "MF:OC-4.1", *way, &["UFI024=unguaranteed"]));
+    let there = old(&place, &programs[0], "MF-OC-4.1-stays");
+    for program in &programs {
+        let folder = place.data(&format!("{:?}", program.way), Some(&there));
+        let mut first = Session::new(program, &folder);
+        assert_eq!(first.all("FI GU GC"), "00, 00, 00", "{:?}", program.way);
+        assert_eq!(done(&programs[0], &folder, "FI"), "9A", "{:?}", program.way);
+        assert_eq!(first.does("FC"), "00", "{:?}", program.way);
+        assert_eq!(done(&programs[0], &folder, "FI FC"), "00, 00", "{:?}", program.way);
+        assert_eq!(first.ends().0, Some(0), "{:?}", program.way);
+    }
 }
 
 /// FBR-163. The lock of a run which was killed is free at once, and the next run takes the empty file away. On Windows it can take a moment: FBR-164.
@@ -764,8 +822,8 @@ fn sort_with_a_file_of_another_run() {
             let what = format!("{}: {way:?}, {}", kit.name(), if *is_using { "USING" } else { "GIVING" });
             let sorts = if *is_using { "USING F GIVING O" } else { "USING O GIVING F" };
             // Java does not translate SORT-RETURN.
-        let has_return = kit.dialect == "GC" && *way != Way::Java;
-        let shown = if has_return { "MOVE SORT-RETURN TO C. DISPLAY S \" \" C." } else { "DISPLAY S." };
+            let has_return = kit.dialect == "GC" && *way != Way::Java;
+            let shown = if has_return { "MOVE SORT-RETURN TO C. DISPLAY S \" \" C." } else { "DISPLAY S." };
             let text =
                 plain("T", Org::Relative, "", "01 C PIC 9(4).\n", &format!("P. ACCEPT W. MOVE \"--\" TO S. SORT D ON ASCENDING KEY DR {sorts}. {shown} ACCEPT W. STOP RUN."))
                     .replace("DATA DIVISION.", "SELECT O ASSIGN TO \"other\" ORGANIZATION SEQUENTIAL.\nSELECT D ASSIGN TO \"work\".\nDATA DIVISION.")
@@ -795,6 +853,58 @@ fn sort_with_a_file_of_another_run() {
                     assert_eq!((line.as_str(), code), ("", Some(3)), "{what}: {errors}");
                     no_status(&errors, "F", if *is_using { "INPUT" } else { "OUTPUT" }, &what);
                     assert_eq!(other, "009new", "{what}");
+                }
+            }
+            assert_eq!(fs::read(folder.join("data")).unwrap(), kit.there, "{what}");
+            assert_eq!(first.does("FC"), "00", "{what}");
+            first.ends_well();
+        },
+    );
+}
+
+/// FBR-199. SORT with a USE procedure for the file of USING: IBM performs it with 93, and the run ends after it unless it puts 16 into SORT-RETURN; GnuCOBOL does not perform it;
+/// in ISO 1985 the run ends before it.
+#[test]
+fn sort_with_a_file_of_another_run_and_a_use_procedure() {
+    let place = Place::new("dialects-sort-use");
+    let kits = kits(&place, &ALL, &[Org::Relative]);
+    let ways = ways();
+    let cases: Vec<(&Kit, Way, bool)> = kits.iter().flat_map(|k| ways.iter().flat_map(move |w| [false, true].map(|goes_on| (k, *w, goes_on)))).collect();
+    parallel::each(
+        &cases,
+        || (),
+        |_, (kit, way, goes_on)| {
+            // Java does not translate SORT-RETURN.
+            if *goes_on && (*way == Way::Java || kit.dialect != "IBM:6.4") {
+                return;
+            }
+            let what = format!("{}: {way:?}, {goes_on}", kit.name());
+            let more = if *goes_on { " MOVE 16 TO SORT-RETURN." } else { "" };
+            let body = format!(
+                "DECLARATIVES.\nBAD SECTION.\n    USE AFTER STANDARD ERROR PROCEDURE ON F.\nB. DISPLAY \"used \" S \" \" WITH NO ADVANCING.{more}\nEND DECLARATIVES.\n\
+                 MAIN SECTION.\nP. ACCEPT W. MOVE \"--\" TO S. SORT D ON ASCENDING KEY DR USING F GIVING O. DISPLAY \"goes on\". ACCEPT W. STOP RUN."
+            );
+            let text = plain("T", Org::Relative, "", "", &body)
+                .replace("DATA DIVISION.", "SELECT O ASSIGN TO \"other\" ORGANIZATION SEQUENTIAL.\nSELECT D ASSIGN TO \"work\".\nDATA DIVISION.")
+                .replace("WORKING-STORAGE", "FD O.\n01 Q PIC X(6).\nSD D.\n01 DR PIC X(6).\nWORKING-STORAGE");
+            let program = Program::new("sorts-use", &text, kit.dialect, *way);
+            let folder = kit.data(&place, &format!("{way:?}-{goes_on}"));
+            fs::write(folder.join("other"), "009new").unwrap();
+            let mut first = Session::new(kit.run(), &folder);
+            assert_eq!(first.does("FU"), "00", "{what}");
+            let mut second = Session::new(&program, &folder);
+            let line = second.does("x");
+            let (code, errors) = second.ends();
+            match kit.dialect {
+                "GC" => assert_eq!((line.as_str(), code), ("goes on", Some(0)), "{what}: {errors}"),
+                "ISO:1985" => {
+                    assert_eq!((line.as_str(), code), ("", Some(3)), "{what}: {errors}");
+                    no_status(&errors, "F", "INPUT", &what);
+                }
+                _ if *goes_on => assert_eq!((line.as_str(), code), ("used 93 goes on", Some(0)), "{what}: {errors}"),
+                _ => {
+                    assert_eq!((line.as_str(), code), ("used 93", Some(3)), "{what}: {errors}");
+                    assert!(errors.contains("SORT and MERGE after the USE procedure for F came to its end, unless that puts 16 in SORT-RETURN"), "{what}: {errors}");
                 }
             }
             assert_eq!(fs::read(folder.join("data")).unwrap(), kit.there, "{what}");
@@ -915,7 +1025,11 @@ fn a_sequential_file_of_gnucobol_takes_no_lock() {
 
 /// The part of docs/using/other-results.md under this heading, in each of its three languages.
 fn parts_of_the_guide(headings: [&str; 3]) -> [String; 3] {
-    let pages = [include_str!("../../../../docs/using/other-results.md"), include_str!("../../../../docs/zh/using/other-results.md"), include_str!("../../../../docs/ja/using/other-results.md")];
+    let pages = [
+        include_str!("../../../../docs/using/other-results.md"),
+        include_str!("../../../../docs/zh/using/other-results.md"),
+        include_str!("../../../../docs/ja/using/other-results.md"),
+    ];
     let mut parts = pages.into_iter().zip(headings).map(|(page, heading)| {
         let page = page.replace('\r', "");
         let (_, part) = page.split_once(&format!("\n## {heading}\n")).unwrap_or_else(|| panic!("{heading}"));
@@ -934,9 +1048,11 @@ fn block(parts: &[String; 3], kind: &str) -> String {
 /// The example of the guide, BUSY, asks for the status, and the guide quotes what the others are told: the statuses, the message of ISO 1985 and the warning.
 #[test]
 fn the_program_of_the_guide_for_a_file_of_another_run() {
-    let parts = parts_of_the_guide(["A relative or indexed file which another run has open", "另一个运行打开着的相对文件或索引文件", "別の実行が開いている相対ファイルと索引ファイル"]);
+    let parts =
+        parts_of_the_guide(["A relative or indexed file which another run has open", "另一个运行打开着的相对文件或索引文件", "別の実行が開いている相対ファイルと索引ファイル"]);
     let (source, shown) = (block(&parts, "cobol"), block(&parts, "text"));
-    let no_status = "not supported: OPEN I-O of the file STOCK (stock.dat), which another run has open: X3.23-1985 leaves the status for that to the implementor (9x, VIII-5, IX-6), and \
+    let no_status =
+        "not supported: OPEN I-O of the file STOCK (stock.dat), which another run has open: X3.23-1985 leaves the status for that to the implementor (9x, VIII-5, IX-6), and \
                      there is none here; the file was not opened. Start this run again when the other one has closed it";
     for part in &parts {
         for text in [no_status, "opening STOCK (stock.dat) failed with the status 61", "other runs are not kept from the file"] {
@@ -982,25 +1098,32 @@ struct Mixed {
     way: Way,
     what: String,
     file: PathBuf,
+    levels: Vec<String>,
 }
 
 impl Mixed {
     fn new(dialect: &str, main: &str, sub: &str, way: Way) -> Mixed {
+        Mixed::by(dialect, "dialect = \"mf\"", main, sub, way, &[])
+    }
+
+    /// `of_sub`: the settings of the program of Micro Focus. `levels`: for points which no manual settles.
+    fn by(dialect: &str, of_sub: &str, main: &str, sub: &str, way: Way, levels: &[&str]) -> Mixed {
         assert_eq!(HELD.get(), 0, "it has to be made before a run has the file open");
+        let levels: Vec<String> = levels.iter().flat_map(|l| ["--unspecified".to_string(), l.to_string()]).collect();
         // The settings have the names in small letters.
         let dialect = dialect.split(":6").next().unwrap().to_lowercase();
-        let file = once(format!("mixed {way:?} {dialect} {main} {sub}"), |folder| {
+        let file = once(format!("mixed {way:?} {dialect} {of_sub} {levels:?} {main} {sub}"), |folder| {
             fs::create_dir_all(folder.join("sub")).unwrap();
             fs::write(
                 folder.join("cobaltite.toml"),
-                format!("[project]\nsources = [\".\"]\n[source]\nformat = \"free\"\ndialect = \"{dialect}\"\n[[override]]\nfiles = \"sub/**\"\ndialect = \"mf\"\n"),
+                format!("[project]\nsources = [\".\"]\n[source]\nformat = \"free\"\ndialect = \"{dialect}\"\n[[override]]\nfiles = \"sub/**\"\n{of_sub}\n"),
             )
             .unwrap();
             fs::write(folder.join("T.cbl"), short_lines::parted(main)).unwrap();
             fs::write(folder.join("sub/SUB1.cbl"), short_lines::parted(sub)).unwrap();
             let cobaltite = |command: &str| {
                 let mut c = Command::new(env!("CARGO_BIN_EXE_cobaltite"));
-                c.args([command, "--project", ".", "T.cbl", "sub/SUB1.cbl"]).current_dir(folder);
+                c.args([command, "--project", "."]).args(&levels).args(["T.cbl", "sub/SUB1.cbl"]).current_dir(folder);
                 c
             };
             match way {
@@ -1018,14 +1141,14 @@ impl Mixed {
                 }
             }
         });
-        Mixed { way, what: format!("{dialect} with MF, {way:?}"), file }
+        Mixed { way, what: format!("{dialect} with MF, {way:?}"), file, levels }
     }
 
     fn session(&self, folder: &Path) -> Session {
         let mut c = match self.way {
             Way::Run => {
                 let mut c = Command::new(env!("CARGO_BIN_EXE_cobaltite"));
-                c.args(["run", "--project"]).arg(&self.file).arg(self.file.join("T.cbl")).arg(self.file.join("sub/SUB1.cbl"));
+                c.args(["run", "--project"]).arg(&self.file).args(&self.levels).arg(self.file.join("T.cbl")).arg(self.file.join("sub/SUB1.cbl"));
                 c
             }
             Way::Compiled => Command::new(&self.file),
@@ -1137,6 +1260,68 @@ fn routines_of_micro_focus_beside_a_file_of_the_run_uca060_uca056_ufi069() {
             assert!(errors.contains(code), "{what}: {errors}");
             assert_eq!(fs::read(folder.join("data")).unwrap(), kit.there, "{what}");
             assert!(!folder.join("copy").exists(), "{what}");
+        },
+    );
+}
+
+/// FBR-197. The versions of Micro Focus which do not look at the files of their run unit ask UFI024 for a file which a program of another dialect in the run has open, as for one of
+/// Micro Focus: refused at the default, both open with `unguaranteed`. INPUT beside INPUT is no question.
+#[test]
+fn an_older_version_of_micro_focus_beside_a_file_of_its_run_ufi024() {
+    let place = Place::new("dialects-older");
+    let kits = kits(&place, &ALL, &ORGS);
+    let cases: Vec<(&Kit, Way, &str)> = kits.iter().flat_map(|k| mixed_ways(k.dialect).into_iter().flat_map(move |w| ["mf:level-10", "mf:oc-4.1"].map(|v| (k, w, v)))).collect();
+    parallel::each(
+        &cases,
+        || (),
+        |_, (kit, way, version)| {
+            let what = format!("{}: {way:?}, {version}", kit.name());
+            let of_sub = format!("dialect = \"{version}\"\nrules = [\"MF\"]");
+            let main = |mode: &str| plain("T", kit.org, "", "", &format!("P. ACCEPT W. OPEN {mode} F. CALL \"SUB1\". ACCEPT W. CLOSE F. DISPLAY S. ACCEPT W. STOP RUN."));
+            let sub = |mode: &str| sub_of_micro_focus(kit.org, &format!("P. OPEN {mode} F. DISPLAY S. IF S = \"00\" CLOSE F. GOBACK."));
+            let program = |mode: &str, levels: &[&str]| Mixed::by(kit.dialect, &of_sub, &main(mode), &sub(mode), *way, levels);
+            let (refused, accepted, reads) = (program("I-O", &[]), program("I-O", &["UFI024=unguaranteed"]), program("INPUT", &[]));
+            let folder = kit.data(&place, &format!("{way:?}-{}", version.replace(':', "-")));
+            let mut session = refused.session(&folder);
+            assert_eq!(session.does("x"), "", "{what}");
+            let (code, errors) = session.ends();
+            assert!(code == Some(3) && errors.contains("UFI024"), "{what}: {code:?} {errors}");
+            for program in [accepted, reads] {
+                let mut session = program.session(&folder);
+                assert_eq!(session.all("x x"), "00, 00", "{what}");
+                let (code, errors) = session.ends();
+                assert_eq!(code, Some(0), "{what}: {errors}");
+            }
+            assert_eq!(fs::read(folder.join("data")).unwrap(), kit.there, "{what}");
+            assert_eq!(names(&folder), ["data"], "{what}");
+        },
+    );
+}
+
+/// FBR-200. With LOCK MODE IS AUTOMATIC the changes of the program of Micro Focus are beside the file until its CLOSE, and the caller of another dialect cannot apply them: its OPEN is refused, as in
+/// another run (FBR-147), and the change is not lost.
+#[test]
+fn a_shared_file_which_micro_focus_changed_and_left_open_hrlhlhpdfa07() {
+    let place = Place::new("dialects-mixed-shared");
+    let kits = kits(&place, &ALL, &ORGS);
+    let cases: Vec<(&Kit, Way, &str)> = kits.iter().flat_map(|k| mixed_ways(k.dialect).into_iter().flat_map(move |w| ["INPUT", "I-O"].map(|mode| (k, w, mode)))).collect();
+    parallel::each(
+        &cases,
+        || (),
+        |_, (kit, way, mode)| {
+            let what = format!("{}: {way:?}, {mode}", kit.name());
+            let main = plain("T", kit.org, "", "", &format!("P. ACCEPT W. CALL \"SUB1\". OPEN {mode} F. DISPLAY \"goes on\". ACCEPT W. STOP RUN."));
+            let sub =
+                sub_of_micro_focus(kit.org, "P. OPEN I-O F. READ F. MOVE \"one\" TO V. REWRITE R. GOBACK.").replace("FILE STATUS S.", "LOCK MODE IS AUTOMATIC FILE STATUS S.");
+            let program = Mixed::new(kit.dialect, &main, &sub, *way);
+            let folder = kit.data(&place, &format!("{way:?}-{mode}"));
+            let mut session = program.session(&folder);
+            assert_eq!(session.does("x"), "", "{what}");
+            let (code, errors) = session.ends();
+            assert_eq!(code, Some(3), "{what}: {errors}");
+            assert!(errors.contains("has changes of Micro Focus programs which are not in the data file yet"), "{what}: {errors}");
+            let left: Vec<u8> = names(&folder).iter().flat_map(|name| fs::read(folder.join(name)).unwrap()).collect();
+            assert!(String::from_utf8_lossy(&left).contains("001one"), "{what}: {:?}", names(&folder));
         },
     );
 }

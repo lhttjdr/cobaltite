@@ -546,6 +546,12 @@ pub fn forget_unsaved() {
     MADE.with_borrow_mut(HashMap::clear);
 }
 
+/// The name by which [`MADE`] has the file at `path`: this one, or another one of the same file, a hard link.
+fn made_at(made: &HashMap<PathBuf, (Vec<Key>, Option<Stamp>)>, path: &Path) -> Option<PathBuf> {
+    let is_it = |name: &&PathBuf| name.as_path() == path || crate::one_path::is_same(name, path) == Some(true);
+    made.contains_key(path).then(|| path.into()).or_else(|| made.keys().find(is_it).cloned())
+}
+
 /// For each of the keys `theirs` the place of the one in `ours` which is the same but for its DUPLICATES; none if the two do not have the same keys. Their order is
 /// no attribute of a file: the record key, and the place, the length and the number of the alternate keys are (X3.23-1985, IX-11, XVII-76).
 fn same_keys(ours: &[Key], theirs: &[Key]) -> Option<Vec<usize>> {
@@ -1204,9 +1210,18 @@ impl KeyedFile {
     /// file in another way have their own, each as if it were alone. Where one can change it that would not do, and the attributes of
     /// the file are those of who has it open: a conflict is 39 (HRLHLHPDFA07, HRLHLPDF613U907; keys with KEYCHECK, HRCDRHCDIR3Z). So it is for
     /// another record length of a relative file.
+    ///
+    /// Of Micro Focus only the same name leads to a store, as an OPEN by a hard link is refused or 9/065 before (`is_locked` of [`crate::one_path`]). The others find it
+    /// by the file: another name of it, a hard link, is the same one. Where the system does not tell that, each name has records of its own.
     fn store_at(&self, path: &Path, mode: OpenMode, now: Option<Stamp>) -> Found {
         let is_relative = self.keys.is_empty();
-        let all: Vec<Rc<Store>> = STORES.with_borrow(|s| s.get(path).into_iter().flatten().filter_map(Weak::upgrade).filter(|s| s.is_relative == is_relative).collect());
+        let all: Vec<Rc<Store>> = STORES.with_borrow(|s| {
+            let is_it = |name: &Path| name == path || !self.rules.has_micro_focus_statuses && crate::one_path::is_same(name, path) == Some(true);
+            let mut all: Vec<Rc<Store>> = s.iter().filter(|(name, _)| is_it(name)).flat_map(|(_, all)| all).filter_map(Weak::upgrade).filter(|s| s.is_relative == is_relative).collect();
+            // The newest one last, whatever its name is.
+            all.sort_by_key(|s| s.id);
+            all
+        });
         if is_relative {
             let differs = |s: &Rc<Store>| self.has_one_store && s.lengths.borrow().iter().any(|(_, n)| *n != self.largest) && (mode != OpenMode::Input || s.writers.get() > 0);
             return match all.into_iter().next_back() {
@@ -2027,7 +2042,7 @@ impl KeyedFile {
             let order = match &store {
                 Some(store) => Some(store.keys.clone()),
                 None if mode == OpenMode::Output || before.is_none() => None,
-                None => MADE.with_borrow(|made| made.get(&real).filter(|(_, stamp)| *stamp == before).map(|(keys, _)| keys.clone())),
+                None => MADE.with_borrow(|made| made_at(made, &real).and_then(|name| made.get(&name)).filter(|(_, stamp)| *stamp == before).map(|(keys, _)| keys.clone())),
             };
             if let Some(order) = order {
                 self.take_order(&order);
@@ -2182,7 +2197,10 @@ impl KeyedFile {
     /// Notes in [`MADE`] that this OPEN made or emptied the file.
     fn made(&self, path: &Path, now: Option<Stamp>) {
         if self.is_together() {
-            MADE.with_borrow_mut(|made| made.insert(path.into(), (self.keys.clone(), now)));
+            MADE.with_borrow_mut(|made| {
+                let name = made_at(made, path).unwrap_or_else(|| path.into());
+                made.insert(name, (self.keys.clone(), now))
+            });
         }
     }
 
@@ -2641,7 +2659,8 @@ impl KeyedFile {
                 if let Some(store) = open.store.as_ref().filter(|s| !s.is_relative) {
                     let now = stamp(&open.path);
                     MADE.with_borrow_mut(|made| {
-                        if let Some((_, stamp)) = made.get_mut(&open.path).filter(|(_, stamp)| *stamp == store.stamp.get()) {
+                        let name = made_at(made, &open.path);
+                        if let Some((_, stamp)) = name.and_then(|name| made.get_mut(&name)).filter(|(_, stamp)| *stamp == store.stamp.get()) {
                             *stamp = now;
                         }
                     });

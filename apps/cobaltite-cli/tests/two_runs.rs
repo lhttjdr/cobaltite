@@ -4237,6 +4237,84 @@ fn byte_stream_files_in_two_runs_hrclrhcall3g_hrflrhfsta02() {
     });
 }
 
+/// A run which reads a byte-stream file, lets others write it, and opens it once more to write, while another run reads it: denied (14657) where that one denies writing, and not done where both could
+/// have it. That this run has the mark of those which let others write does not tell that the other one has it too.
+#[test]
+fn a_second_handle_of_a_byte_stream_file_beside_another_run_hrclrhcall3g() {
+    let place = Place::new("byte-streams-twice");
+    let ways = ways();
+    let text = |deny: u8, then: &str| {
+        format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A PIC X COMP-X VALUE 1.\n01 D PIC X COMP-X VALUE {deny}.\n\
+             01 Z PIC X COMP-X VALUE 0.\n01 H PIC X(4) COMP-5.\n01 W PIC X(2).\n01 N PIC 9(5).\nPROCEDURE DIVISION.\nCALL \"CBL_OPEN_FILE\" USING \"data\" A D Z H\n{then}\nSTOP RUN.\n"
+        )
+    };
+    let again = "MOVE 3 TO A CALL \"CBL_OPEN_FILE\" USING \"data\" A D Z H MOVE RETURN-CODE TO N DISPLAY N MOVE 0 TO RETURN-CODE";
+    let program = |name: &str, text: &str| parallel::each(&ways, || (), |_, way| Program::new(name, text, "MF", *way));
+    let twice = program("twice", &text(3, again));
+    let denies = program("denies", &text(1, "DISPLAY '00' ACCEPT W"));
+    let allows = program("allows-3", &text(3, "DISPLAY '00' ACCEPT W"));
+    let there = made(&place, RELATIVE, "MF");
+    for way in 0..ways.len() {
+        for (other, is_denied) in [(&denies[0], true), (&allows[0], false)] {
+            let what = format!("{:?}, {is_denied}", ways[way]);
+            let folder = place.data(&format!("data-{way}-{is_denied}"), Some(&there));
+            let held = other.holding(&folder);
+            let (code, out, errors) = twice[way].ran(&folder);
+            match is_denied {
+                true => assert_eq!((code, out.as_str()), (Some(0), "14657\n"), "{what}: {errors}"),
+                false => assert!(code != Some(0) && out.is_empty() && errors.contains("which another run has open with a deny-mode by which both could have it"), "{what}: {out}{errors}"),
+            }
+            held.end();
+            assert_eq!(names(&folder), ["data"], "{what}");
+        }
+    }
+}
+
+/// A run which reads a byte-stream file has the lock for itself only while a second handle writes: when that one could not be opened, as the file may only be read, and when it is closed, other runs read
+/// the file again.
+#[cfg(unix)]
+#[test]
+fn a_handle_which_failed_or_is_closed_keeps_no_reader_out_hrclrhcall3g() {
+    use std::os::unix::fs::PermissionsExt;
+    let place = Place::new("byte-streams-back");
+    let ways = ways();
+    let text = |then: &str| {
+        format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A PIC X COMP-X VALUE 1.\n01 D PIC X COMP-X VALUE 3.\n01 Z PIC X COMP-X VALUE 0.\n\
+             01 H PIC X(4) COMP-5.\n01 H2 PIC X(4) COMP-5.\n01 W PIC X(2).\n01 N PIC 9(5).\nPROCEDURE DIVISION.\nCALL \"CBL_OPEN_FILE\" USING \"data\" A D Z H\nMOVE RETURN-CODE TO N\n{then}\n\
+             MOVE 0 TO RETURN-CODE\nSTOP RUN.\n"
+        )
+    };
+    let second = "MOVE 3 TO A CALL \"CBL_OPEN_FILE\" USING \"data\" A D Z H2";
+    let program = |name: &str, text: &str| parallel::each(&ways, || (), |_, way| Program::new(name, text, "MF", *way));
+    let fails = program("fails", &text(&format!("{second} IF N = 0 AND RETURN-CODE NOT = 0 DISPLAY '00' ELSE DISPLAY 'opened' END-IF ACCEPT W")));
+    let closes = program(
+        "closes",
+        &text(&format!("{second} IF N = 0 AND RETURN-CODE = 0 DISPLAY '00' ELSE DISPLAY 'not opened' END-IF ACCEPT W CALL \"CBL_CLOSE_FILE\" USING H2 DISPLAY 'closed' ACCEPT W")),
+    );
+    let reads = Program::new("reads-too", &text("DISPLAY N"), "MF", Way::Run);
+    let there = made(&place, RELATIVE, "MF");
+    for (way, (fails, closes)) in ways.iter().zip(fails.iter().zip(&closes)) {
+        let folder = place.data(&format!("data-{way:?}"), Some(&there));
+        let mut held = closes.holding(&folder);
+        held.go_on();
+        held.waits_for("closed");
+        assert_eq!(reads.shown(&folder), "00000\n", "{way:?}: closed");
+        assert_eq!(held.end(), "", "{way:?}");
+        let data = folder.join("data");
+        fs::set_permissions(&data, fs::Permissions::from_mode(0o444)).unwrap();
+        if fs::OpenOptions::new().append(true).open(&data).is_ok() {
+            return eprintln!("Skipped: the user can write every file.");
+        }
+        let held = fails.holding(&folder);
+        assert_eq!(reads.shown(&folder), "00000\n", "{way:?}: failed");
+        assert_eq!(held.end(), "", "{way:?}");
+        assert_eq!(names(&folder), ["data"], "{way:?}");
+        fs::set_permissions(&data, fs::Permissions::from_mode(0o644)).unwrap();
+    }
+}
+
 /// The routines for whole files beside another run (MLF-018): a file which that one has open by a COBOL OPEN is neither deleted, renamed nor
 /// copied, onto or from it (HRCLRHCALL1S, HRCLRHCALL3R, HRCLRHCALL1M). It is said, and nothing changes.
 #[test]
