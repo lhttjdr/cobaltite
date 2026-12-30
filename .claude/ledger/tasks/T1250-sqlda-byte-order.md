@@ -2,7 +2,7 @@
 id: T1250
 title: "OpenESQL SQLDA: an entry of SQLTYPE 500 (496, 492 by reading) is read and written big-endian"
 short: "OpenESQL：SQLDA 整数项字节序错误"
-state: review
+state: running
 priority: high
 size: S
 estimate_h: 5
@@ -11,7 +11,7 @@ claims: []
 branch: t1250-sqlda
 batch: 304
 progress: 25
-updated: 2026-12-30 19:14
+updated: 2026-12-30 19:16
 ---
 
 ## Brief
@@ -24,6 +24,7 @@ A COMP-5 item described by an SQLDA got 256 for 1 through ODBC, though the guide
 - 2026-12-30 18:32 → 2026-12-30 18:50 feasibility-checker (check and design; T1260, T1194 and T1250 in this time)
 - 2026-12-30 18:56 → 2026-12-30 19:08 feasibility-checker (designs after the return; all three in this time)
 - 2026-12-30 19:12 → 2026-12-30 19:14 feasibility-checker (second return; T1260 and T1250 in this time)
+- 2026-12-30 19:16 → (open) procobol engineer (code)
 
 ## Log
 

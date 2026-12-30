@@ -1,11 +1,11 @@
 organization	record shape	format of the file	statement	dialect	run	Java	judgement	shall	row
-idx	odofix	contains	from	MF	x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00QQ xxxxx'	x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00QQ      '	DEFECT other result	as run	the design names it
-idx	odofix	contains	rewrite	MF	x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00BB xxxxx'	x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00BB      '	DEFECT other result	as run	the design names it
-idx	odofix	contains	write	MF	x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00AA xxxxx'	x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00AA      '	DEFECT other result	as run	the design names it
-idx	odofix	F	from	MF	x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00QQ xxxxx'	x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00QQ      '	DEFECT other result	as run	the design names it
-idx	odofix	F	rewrite	MF	x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00BB xxxxx'	x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00BB      '	DEFECT other result	as run	the design names it
-idx	odofix	F	write	MF	x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00AA xxxxx'	x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00AA      '	DEFECT other result	as run	the design names it
-idx	odofix	none	write	MF	x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00AA xxxxx'	x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00AA      '	DEFECT other result	as run	the design names it
+idx	odofix	contains	from	MF	x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00QQ xxxxx'	x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00QQ      '	DEFECT other result	as run	FILES-1305
+idx	odofix	contains	rewrite	MF	x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00BB xxxxx'	x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00BB      '	DEFECT other result	as run	FILES-1305
+idx	odofix	contains	write	MF	x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00AA xxxxx'	x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00AA      '	DEFECT other result	as run	FILES-1305
+idx	odofix	F	from	MF	x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00QQ xxxxx'	x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00QQ      '	DEFECT other result	as run	FILES-1305
+idx	odofix	F	rewrite	MF	x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00BB xxxxx'	x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00BB      '	DEFECT other result	as run	FILES-1305
+idx	odofix	F	write	MF	x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00AA xxxxx'	x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00AA      '	DEFECT other result	as run	FILES-1305
+idx	odofix	none	write	MF	x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00AA xxxxx'	x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00AA      '	DEFECT other result	as run	FILES-1305
 idx	odofix	V	write	MF	\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00	\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00	same	as today	none: right today
 line	odo2	none	write	MF	y `--rules` or by `rules = [...]` in cobaltite.toml DATA=b''	y `--rules` or by `rules = [...]` in cobaltite.toml DATA=b''	both stop (words may differ)	as today	none: right today
 line	odofix	none	write	MF	y `--rules` or by `rules = [...]` in cobaltite.toml DATA=b''	y `--rules` or by `rules = [...]` in cobaltite.toml DATA=b''	both stop (words may differ)	as today	none: right today
@@ -14,36 +14,36 @@ line	odonum	none	write	MF	y `--rules` or by `rules = [...]` in cobaltite.toml DA
 line	odoshort	none	write	MF	y `--rules` or by `rules = [...]` in cobaltite.toml DATA=b''	y `--rules` or by `rules = [...]` in cobaltite.toml DATA=b''	both stop (words may differ)	as today	none: right today
 line	odotail	none	write	MF	y `--rules` or by `rules = [...]` in cobaltite.toml DATA=b''	y `--rules` or by `rules = [...]` in cobaltite.toml DATA=b''	both stop (words may differ)	as today	none: right today
 line	short	none	write	MF	y `--rules` or by `rules = [...]` in cobaltite.toml DATA=b''	y `--rules` or by `rules = [...]` in cobaltite.toml DATA=b''	both stop (words may differ)	as today	none: right today
-rel	odo2	contains	from	MF	b'\x08\x00\x00\x00\x00\x00\x00\x00QQxxxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00QQ      '	DEFECT other result	as run	the design names it
-rel	odo2	contains	rewrite	MF	b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00AA      '	DEFECT other result	as run	the design names it
-rel	odo2	contains	write	MF	b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00AA      '	DEFECT other result	as run	the design names it
-rel	odo2	F	from	MF	b'\x08\x00\x00\x00\x00\x00\x00\x00QQxxxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00QQ      '	DEFECT other result	as run	the design names it
-rel	odo2	F	rewrite	MF	b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00AA      '	DEFECT other result	as run	the design names it
-rel	odo2	F	write	MF	b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00AA      '	DEFECT other result	as run	the design names it
-rel	odo2	none	write	MF	b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00AA      '	DEFECT other result	as run	the design names it
+rel	odo2	contains	from	MF	b'\x08\x00\x00\x00\x00\x00\x00\x00QQxxxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00QQ      '	DEFECT other result	as run	FILES-1304
+rel	odo2	contains	rewrite	MF	b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00AA      '	DEFECT other result	as run	FILES-1304
+rel	odo2	contains	write	MF	b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00AA      '	DEFECT other result	as run	FILES-1304
+rel	odo2	F	from	MF	b'\x08\x00\x00\x00\x00\x00\x00\x00QQxxxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00QQ      '	DEFECT other result	as run	FILES-1304
+rel	odo2	F	rewrite	MF	b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00AA      '	DEFECT other result	as run	FILES-1304
+rel	odo2	F	write	MF	b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00AA      '	DEFECT other result	as run	FILES-1304
+rel	odo2	none	write	MF	b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00AA      '	DEFECT other result	as run	FILES-1304
 rel	odo2	V	write	MF	'\x02\x00\x00\x00\x00\x00\x00\x00AA\x00\x00\x00\x00\x00\x00'	'\x02\x00\x00\x00\x00\x00\x00\x00AA\x00\x00\x00\x00\x00\x00'	same	as today	none: right today
-rel	odo	contains	from	MF	b'\x08\x00\x00\x00\x00\x00\x00\x00QQxxxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00QQ      '	DEFECT other result	as run	the design names it
-rel	odo	contains	rewrite	MF	b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00AA      '	DEFECT other result	as run	the design names it
-rel	odo	contains	write	MF	b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00AA      '	DEFECT other result	as run	the design names it
-rel	odo	F	from	MF	b'\x08\x00\x00\x00\x00\x00\x00\x00QQxxxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00QQ      '	DEFECT other result	as run	the design names it
-rel	odofix	contains	from	MF	b'\x08\x00\x00\x00\x00\x00\x00\x00QQ xxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00QQ      '	DEFECT other result	as run	the design names it
-rel	odofix	contains	rewrite	MF	b'\x08\x00\x00\x00\x00\x00\x00\x00AA xxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00AA      '	DEFECT other result	as run	the design names it
-rel	odofix	contains	write	MF	b'\x08\x00\x00\x00\x00\x00\x00\x00AA xxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00AA      '	DEFECT other result	as run	the design names it
-rel	odofix	F	from	MF	b'\x08\x00\x00\x00\x00\x00\x00\x00QQ xxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00QQ      '	DEFECT other result	as run	the design names it
-rel	odofix	F	rewrite	MF	b'\x08\x00\x00\x00\x00\x00\x00\x00AA xxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00AA      '	DEFECT other result	as run	the design names it
-rel	odofix	F	write	MF	b'\x08\x00\x00\x00\x00\x00\x00\x00AA xxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00AA      '	DEFECT other result	as run	the design names it
-rel	odofix	none	write	MF	b'\x08\x00\x00\x00\x00\x00\x00\x00AA xxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00AA      '	DEFECT other result	as run	the design names it
+rel	odo	contains	from	MF	b'\x08\x00\x00\x00\x00\x00\x00\x00QQxxxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00QQ      '	DEFECT other result	as run	FILES-1304
+rel	odo	contains	rewrite	MF	b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00AA      '	DEFECT other result	as run	FILES-1304
+rel	odo	contains	write	MF	b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00AA      '	DEFECT other result	as run	FILES-1304
+rel	odo	F	from	MF	b'\x08\x00\x00\x00\x00\x00\x00\x00QQxxxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00QQ      '	DEFECT other result	as run	FILES-1304
+rel	odofix	contains	from	MF	b'\x08\x00\x00\x00\x00\x00\x00\x00QQ xxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00QQ      '	DEFECT other result	as run	FILES-1304
+rel	odofix	contains	rewrite	MF	b'\x08\x00\x00\x00\x00\x00\x00\x00AA xxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00AA      '	DEFECT other result	as run	FILES-1304
+rel	odofix	contains	write	MF	b'\x08\x00\x00\x00\x00\x00\x00\x00AA xxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00AA      '	DEFECT other result	as run	FILES-1304
+rel	odofix	F	from	MF	b'\x08\x00\x00\x00\x00\x00\x00\x00QQ xxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00QQ      '	DEFECT other result	as run	FILES-1304
+rel	odofix	F	rewrite	MF	b'\x08\x00\x00\x00\x00\x00\x00\x00AA xxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00AA      '	DEFECT other result	as run	FILES-1304
+rel	odofix	F	write	MF	b'\x08\x00\x00\x00\x00\x00\x00\x00AA xxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00AA      '	DEFECT other result	as run	FILES-1304
+rel	odofix	none	write	MF	b'\x08\x00\x00\x00\x00\x00\x00\x00AA xxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00AA      '	DEFECT other result	as run	FILES-1304
 rel	odofix	V	write	MF	b'\x03\x00\x00\x00\x00\x00\x00\x00AA \x00\x00\x00\x00\x00'	b'\x03\x00\x00\x00\x00\x00\x00\x00AA \x00\x00\x00\x00\x00'	same	as today	none: right today
-rel	odo	F	rewrite	MF	b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00AA      '	DEFECT other result	as run	the design names it
-rel	odo	F	write	MF	b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00AA      '	DEFECT other result	as run	the design names it
-rel	odo	none	write	MF	b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00AA      '	DEFECT other result	as run	the design names it
-rel	odonum	contains	from	MF	b'\x08\x00\x00\x00\x00\x00\x00\x00QQ777777'	b'\x08\x00\x00\x00\x00\x00\x00\x00QQ      '	DEFECT other result	as run	the design names it
-rel	odonum	contains	rewrite	MF	b'\x08\x00\x00\x00\x00\x00\x00\x00AA777777'	b'\x08\x00\x00\x00\x00\x00\x00\x00AA      '	DEFECT other result	as run	the design names it
-rel	odonum	contains	write	MF	b'\x08\x00\x00\x00\x00\x00\x00\x00AA777777'	b'\x08\x00\x00\x00\x00\x00\x00\x00AA      '	DEFECT other result	as run	the design names it
-rel	odonum	F	from	MF	b'\x08\x00\x00\x00\x00\x00\x00\x00QQ777777'	b'\x08\x00\x00\x00\x00\x00\x00\x00QQ      '	DEFECT other result	as run	the design names it
-rel	odonum	F	rewrite	MF	b'\x08\x00\x00\x00\x00\x00\x00\x00AA777777'	b'\x08\x00\x00\x00\x00\x00\x00\x00AA      '	DEFECT other result	as run	the design names it
-rel	odonum	F	write	MF	b'\x08\x00\x00\x00\x00\x00\x00\x00AA777777'	b'\x08\x00\x00\x00\x00\x00\x00\x00AA      '	DEFECT other result	as run	the design names it
-rel	odonum	none	write	MF	b'\x08\x00\x00\x00\x00\x00\x00\x00AA777777'	b'\x08\x00\x00\x00\x00\x00\x00\x00AA      '	DEFECT other result	as run	the design names it
+rel	odo	F	rewrite	MF	b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00AA      '	DEFECT other result	as run	FILES-1304
+rel	odo	F	write	MF	b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00AA      '	DEFECT other result	as run	FILES-1304
+rel	odo	none	write	MF	b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00AA      '	DEFECT other result	as run	FILES-1304
+rel	odonum	contains	from	MF	b'\x08\x00\x00\x00\x00\x00\x00\x00QQ777777'	b'\x08\x00\x00\x00\x00\x00\x00\x00QQ      '	DEFECT other result	as run	FILES-1304
+rel	odonum	contains	rewrite	MF	b'\x08\x00\x00\x00\x00\x00\x00\x00AA777777'	b'\x08\x00\x00\x00\x00\x00\x00\x00AA      '	DEFECT other result	as run	FILES-1304
+rel	odonum	contains	write	MF	b'\x08\x00\x00\x00\x00\x00\x00\x00AA777777'	b'\x08\x00\x00\x00\x00\x00\x00\x00AA      '	DEFECT other result	as run	FILES-1304
+rel	odonum	F	from	MF	b'\x08\x00\x00\x00\x00\x00\x00\x00QQ777777'	b'\x08\x00\x00\x00\x00\x00\x00\x00QQ      '	DEFECT other result	as run	FILES-1304
+rel	odonum	F	rewrite	MF	b'\x08\x00\x00\x00\x00\x00\x00\x00AA777777'	b'\x08\x00\x00\x00\x00\x00\x00\x00AA      '	DEFECT other result	as run	FILES-1304
+rel	odonum	F	write	MF	b'\x08\x00\x00\x00\x00\x00\x00\x00AA777777'	b'\x08\x00\x00\x00\x00\x00\x00\x00AA      '	DEFECT other result	as run	FILES-1304
+rel	odonum	none	write	MF	b'\x08\x00\x00\x00\x00\x00\x00\x00AA777777'	b'\x08\x00\x00\x00\x00\x00\x00\x00AA      '	DEFECT other result	as run	FILES-1304
 rel	odonum	V	write	MF	'\x02\x00\x00\x00\x00\x00\x00\x00AA\x00\x00\x00\x00\x00\x00'	'\x02\x00\x00\x00\x00\x00\x00\x00AA\x00\x00\x00\x00\x00\x00'	same	as today	none: right today
 rel	odoshort	contains	from	MF	b'\x08\x00\x00\x00\x00\x00\x00\x00QQxxxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00QQxxxxxx'	same	as today	none: right today
 rel	odoshort	contains	rewrite	MF	b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	same	as today	none: right today
@@ -71,75 +71,75 @@ rel	short	F	write	MF	b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	b'\x08\x00\x00\
 rel	short	none	write	MF	b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	same	as today	none: right today
 rel	short	V	write	MF	'\x02\x00\x00\x00\x00\x00\x00\x00AA\x00\x00\x00\x00\x00\x00'	'\x02\x00\x00\x00\x00\x00\x00\x00AA\x00\x00\x00\x00\x00\x00'	same	as today	none: right today
 seq	odo2	contains	adv	MF	b'\nAA\n'	b'\nAA\n'	same	as today	none: right today
-seq	odo2	contains	from	MF	b'QQxxxxxx'	b'QQ      '	DEFECT other result	as run	the design names it
+seq	odo2	contains	from	MF	b'QQxxxxxx'	b'QQ      '	DEFECT other result	as run	FILES-1301
 seq	odo2	contains	mixed	MF	b'\nAA\nAA\n'	b'\nAA\nAA\n'	same	as today	none: right today
-seq	odo2	contains	rewrite	MF	b'AAxxxxxx'	b'AA      '	DEFECT other result	as run	the design names it
-seq	odo2	contains	write	MF	b'AAxxxxxx'	b'AA      '	DEFECT other result	as run	the design names it
+seq	odo2	contains	rewrite	MF	b'AAxxxxxx'	b'AA      '	DEFECT other result	as run	FILES-1303
+seq	odo2	contains	write	MF	b'AAxxxxxx'	b'AA      '	DEFECT other result	as run	FILES-1306, 1302
 seq	odo2	F	adv	MF	b'\nAA\n'	b'\nAA\n'	same	as today	none: right today
-seq	odo2	F	from	MF	b'QQxxxxxx'	b'QQ      '	DEFECT other result	as run	the design names it
+seq	odo2	F	from	MF	b'QQxxxxxx'	b'QQ      '	DEFECT other result	as run	FILES-1301
 seq	odo2	F	mixed	MF	b'\nAA\nAA\n'	b'\nAA\nAA\n'	same	as today	none: right today
-seq	odo2	F	rewrite	MF	b'AAxxxxxx'	b'AA      '	DEFECT other result	as run	the design names it
-seq	odo2	F	write	MF	b'AAxxxxxx'	b'AA      '	DEFECT other result	as run	the design names it
+seq	odo2	F	rewrite	MF	b'AAxxxxxx'	b'AA      '	DEFECT other result	as run	FILES-1303
+seq	odo2	F	write	MF	b'AAxxxxxx'	b'AA      '	DEFECT other result	as run	FILES-1306, 1302
 seq	odo2	none	adv	MF	b'\nAA\n'	b'\nAA\n'	same	as today	none: right today
-seq	odo2	none	from	MF	b'QQxxxxxx'	b'QQ      '	DEFECT other result	as run	the design names it
+seq	odo2	none	from	MF	b'QQxxxxxx'	b'QQ      '	DEFECT other result	as run	FILES-1301
 seq	odo2	none	mixed	MF	b'\nAA\nAA\n'	b'\nAA\nAA\n'	same	as today	none: right today
-seq	odo2	none	rewrite	MF	b'AAxxxxxx'	b'AA      '	DEFECT other result	as run	the design names it
-seq	odo2	none	write	MF	b'AAxxxxxx'	b'AA      '	DEFECT other result	as run	the design names it
+seq	odo2	none	rewrite	MF	b'AAxxxxxx'	b'AA      '	DEFECT other result	as run	FILES-1303
+seq	odo2	none	write	MF	b'AAxxxxxx'	b'AA      '	DEFECT other result	as run	FILES-1300
 seq	odo2	V	adv	MF	b'\nAA\n'	b'\nAA\n'	same	as today	none: right today
 seq	odo2	V	from	MF	\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00@\x02QQ    '	\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00@\x02QQ    '	same	as today	none: right today
 seq	odo2	V	mixed	MF	b'\nAA\nAA\n'	b'\nAA\nAA\n'	same	as today	none: right today
 seq	odo2	V	rewrite	MF	\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00@\x02AA    '	\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00@\x02AA    '	same	as today	none: right today
 seq	odo2	V	write	MF	\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00@\x02AA    '	\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00@\x02AA    '	same	as today	none: right today
 seq	odo	contains	adv	MF	b'\nAA\n'	b'\nAA\n'	same	as today	none: right today
-seq	odo	contains	from	MF	b'QQxxxxxx'	b'QQ      '	DEFECT other result	as run	the design names it
+seq	odo	contains	from	MF	b'QQxxxxxx'	b'QQ      '	DEFECT other result	as run	FILES-1301
 seq	odo	contains	mixed	MF	b'\nAA\nAA\n'	b'\nAA\nAA\n'	same	as today	none: right today
-seq	odo	contains	rewrite	MF	b'AAxxxxxx'	b'AA      '	DEFECT other result	as run	the design names it
-seq	odo	contains	write	MF	b'AAxxxxxx'	b'AA      '	DEFECT other result	as run	the design names it
+seq	odo	contains	rewrite	MF	b'AAxxxxxx'	b'AA      '	DEFECT other result	as run	FILES-1303
+seq	odo	contains	write	MF	b'AAxxxxxx'	b'AA      '	DEFECT other result	as run	FILES-1302
 seq	odo	F	adv	MF	b'\nAA\n'	b'\nAA\n'	same	as today	none: right today
-seq	odo	F	from	MF	b'QQxxxxxx'	b'QQ      '	DEFECT other result	as run	the design names it
+seq	odo	F	from	MF	b'QQxxxxxx'	b'QQ      '	DEFECT other result	as run	FILES-1301
 seq	odofix	contains	adv	MF	b'\nAA \n'	b'\nAA \n'	same	as today	none: right today
-seq	odofix	contains	from	MF	b'QQ xxxxx'	b'QQ      '	DEFECT other result	as run	the design names it
+seq	odofix	contains	from	MF	b'QQ xxxxx'	b'QQ      '	DEFECT other result	as run	FILES-1301
 seq	odofix	contains	mixed	MF	b'\nAA \nAA \n'	b'\nAA \nAA \n'	same	as today	none: right today
-seq	odofix	contains	rewrite	MF	b'AA xxxxx'	b'AA      '	DEFECT other result	as run	the design names it
-seq	odofix	contains	write	MF	b'AA xxxxx'	b'AA      '	DEFECT other result	as run	the design names it
+seq	odofix	contains	rewrite	MF	b'AA xxxxx'	b'AA      '	DEFECT other result	as run	FILES-1303
+seq	odofix	contains	write	MF	b'AA xxxxx'	b'AA      '	DEFECT other result	as run	FILES-1302
 seq	odofix	F	adv	MF	b'\nAA \n'	b'\nAA \n'	same	as today	none: right today
-seq	odofix	F	from	MF	b'QQ xxxxx'	b'QQ      '	DEFECT other result	as run	the design names it
+seq	odofix	F	from	MF	b'QQ xxxxx'	b'QQ      '	DEFECT other result	as run	FILES-1301
 seq	odofix	F	mixed	MF	b'\nAA \nAA \n'	b'\nAA \nAA \n'	same	as today	none: right today
-seq	odofix	F	rewrite	MF	b'AA xxxxx'	b'AA      '	DEFECT other result	as run	the design names it
-seq	odofix	F	write	MF	b'AA xxxxx'	b'AA      '	DEFECT other result	as run	the design names it
+seq	odofix	F	rewrite	MF	b'AA xxxxx'	b'AA      '	DEFECT other result	as run	FILES-1303
+seq	odofix	F	write	MF	b'AA xxxxx'	b'AA      '	DEFECT other result	as run	FILES-1302
 seq	odofix	none	adv	MF	b'\nAA \n'	b'\nAA \n'	same	as today	none: right today
-seq	odofix	none	from	MF	b'QQ xxxxx'	b'QQ      '	DEFECT other result	as run	the design names it
+seq	odofix	none	from	MF	b'QQ xxxxx'	b'QQ      '	DEFECT other result	as run	FILES-1301
 seq	odofix	none	mixed	MF	b'\nAA \nAA \n'	b'\nAA \nAA \n'	same	as today	none: right today
-seq	odofix	none	rewrite	MF	b'AA xxxxx'	b'AA      '	DEFECT other result	as run	the design names it
-seq	odofix	none	write	MF	b'AA xxxxx'	b'AA      '	DEFECT other result	as run	the design names it
+seq	odofix	none	rewrite	MF	b'AA xxxxx'	b'AA      '	DEFECT other result	as run	FILES-1303
+seq	odofix	none	write	MF	b'AA xxxxx'	b'AA      '	DEFECT other result	as run	FILES-1300
 seq	odofix	V	adv	MF	b'\nAA \n'	b'\nAA \n'	same	as today	none: right today
 seq	odofix	V	from	MF	\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00@\x03QQ    '	\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00@\x03QQ    '	same	as today	none: right today
 seq	odofix	V	mixed	MF	b'\nAA \nAA \n'	b'\nAA \nAA \n'	same	as today	none: right today
 seq	odofix	V	rewrite	MF	\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00@\x03AA    '	\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00@\x03AA    '	same	as today	none: right today
 seq	odofix	V	write	MF	\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00@\x03AA    '	\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00@\x03AA    '	same	as today	none: right today
 seq	odo	F	mixed	MF	b'\nAA\nAA\n'	b'\nAA\nAA\n'	same	as today	none: right today
-seq	odo	F	rewrite	MF	b'AAxxxxxx'	b'AA      '	DEFECT other result	as run	the design names it
-seq	odo	F	write	MF	b'AAxxxxxx'	b'AA      '	DEFECT other result	as run	the design names it
+seq	odo	F	rewrite	MF	b'AAxxxxxx'	b'AA      '	DEFECT other result	as run	FILES-1303
+seq	odo	F	write	MF	b'AAxxxxxx'	b'AA      '	DEFECT other result	as run	FILES-1302
 seq	odo	none	adv	MF	b'\nAA\n'	b'\nAA\n'	same	as today	none: right today
-seq	odo	none	from	MF	b'QQxxxxxx'	b'QQ      '	DEFECT other result	as run	the design names it
+seq	odo	none	from	MF	b'QQxxxxxx'	b'QQ      '	DEFECT other result	as run	FILES-1301
 seq	odo	none	mixed	MF	b'\nAA\nAA\n'	b'\nAA\nAA\n'	same	as today	none: right today
-seq	odo	none	rewrite	MF	b'AAxxxxxx'	b'AA      '	DEFECT other result	as run	the design names it
-seq	odo	none	write	MF	b'AAxxxxxx'	b'AA      '	DEFECT other result	as run	the design names it
+seq	odo	none	rewrite	MF	b'AAxxxxxx'	b'AA      '	DEFECT other result	as run	FILES-1303
+seq	odo	none	write	MF	b'AAxxxxxx'	b'AA      '	DEFECT other result	as run	FILES-1300
 seq	odonum	contains	adv	MF	b'\nAA\n'	b'\nAA\n'	same	as today	none: right today
-seq	odonum	contains	from	MF	b'QQ777777'	b'QQ      '	DEFECT other result	as run	the design names it
+seq	odonum	contains	from	MF	b'QQ777777'	b'QQ      '	DEFECT other result	as run	FILES-1301
 seq	odonum	contains	mixed	MF	b'\nAA\nAA\n'	b'\nAA\nAA\n'	same	as today	none: right today
-seq	odonum	contains	rewrite	MF	b'AA777777'	b'AA      '	DEFECT other result	as run	the design names it
-seq	odonum	contains	write	MF	b'AA777777'	b'AA      '	DEFECT other result	as run	the design names it
+seq	odonum	contains	rewrite	MF	b'AA777777'	b'AA      '	DEFECT other result	as run	FILES-1303
+seq	odonum	contains	write	MF	b'AA777777'	b'AA      '	DEFECT other result	as run	FILES-1307, 1302
 seq	odonum	F	adv	MF	b'\nAA\n'	b'\nAA\n'	same	as today	none: right today
-seq	odonum	F	from	MF	b'QQ777777'	b'QQ      '	DEFECT other result	as run	the design names it
+seq	odonum	F	from	MF	b'QQ777777'	b'QQ      '	DEFECT other result	as run	FILES-1301
 seq	odonum	F	mixed	MF	b'\nAA\nAA\n'	b'\nAA\nAA\n'	same	as today	none: right today
-seq	odonum	F	rewrite	MF	b'AA777777'	b'AA      '	DEFECT other result	as run	the design names it
-seq	odonum	F	write	MF	b'AA777777'	b'AA      '	DEFECT other result	as run	the design names it
+seq	odonum	F	rewrite	MF	b'AA777777'	b'AA      '	DEFECT other result	as run	FILES-1303
+seq	odonum	F	write	MF	b'AA777777'	b'AA      '	DEFECT other result	as run	FILES-1307, 1302
 seq	odonum	none	adv	MF	b'\nAA\n'	b'\nAA\n'	same	as today	none: right today
-seq	odonum	none	from	MF	b'QQ777777'	b'QQ      '	DEFECT other result	as run	the design names it
+seq	odonum	none	from	MF	b'QQ777777'	b'QQ      '	DEFECT other result	as run	FILES-1301
 seq	odonum	none	mixed	MF	b'\nAA\nAA\n'	b'\nAA\nAA\n'	same	as today	none: right today
-seq	odonum	none	rewrite	MF	b'AA777777'	b'AA      '	DEFECT other result	as run	the design names it
-seq	odonum	none	write	MF	b'AA777777'	b'AA      '	DEFECT other result	as run	the design names it
+seq	odonum	none	rewrite	MF	b'AA777777'	b'AA      '	DEFECT other result	as run	FILES-1303
+seq	odonum	none	write	MF	b'AA777777'	b'AA      '	DEFECT other result	as run	FILES-1300
 seq	odonum	V	adv	MF	b'\nAA\n'	b'\nAA\n'	same	as today	none: right today
 seq	odonum	V	from	MF	\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00@\x02QQ    '	\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00@\x02QQ    '	same	as today	none: right today
 seq	odonum	V	mixed	MF	b'\nAA\nAA\n'	b'\nAA\nAA\n'	same	as today	none: right today
@@ -210,21 +210,21 @@ seq	short	V	from	MF	\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00@\x02QQ    '
 seq	short	V	mixed	MF	b'\nAA\nAA\n'	b'\nAA\nAA\n'	same	as today	none: right today
 seq	short	V	rewrite	MF	\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00@\x02AA    '	\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00@\x02AA    '	same	as today	none: right today
 seq	short	V	write	MF	\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00@\x02AA    '	\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00@\x02AA    '	same	as today	none: right today
-seq (program afterread)	odo	contains	-	MF	b'AA345678'	b'AA      '	DEFECT other result	as run	the design names it
-seq (program dynacc)	odo	contains	-	MF	x00\x00\x00\x00\x00\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	x00\x00\x00\x00\x00\x08\x00\x00\x00\x00\x00\x00\x00AA      '	DEFECT other result	as run	the design names it
-seq (program extend)	odo	contains	-	MF	b'AAxxxxxx'	b'AA      '	DEFECT other result	as run	the design names it
-seq (program extern)	odo	contains	-	MF	b'AAxxxxxx'	b'AA      '	DEFECT other result	as run	the design names it
-seq (program extra-use)	odo	contains	-	MF	AA DATA=b'AAxxxxxx'	AA DATA=b'AA      '	DEFECT other result	as run	the design names it
-seq (program from-literal)	odo	contains	-	MF	b'QQxxxxxx'	b'QQ      '	DEFECT other result	as run	the design names it
-seq (program from-odo)	odo	contains	-	MF	b'QQxxxxxx'	b'QQ      '	DEFECT other result	as run	the design names it
+seq (program afterread)	odo	contains	-	MF	b'AA345678'	b'AA      '	DEFECT other result	as run	FILES-1303
+seq (program dynacc)	odo	contains	-	MF	x00\x00\x00\x00\x00\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	x00\x00\x00\x00\x00\x08\x00\x00\x00\x00\x00\x00\x00AA      '	DEFECT other result	as run	FILES-1304
+seq (program extend)	odo	contains	-	MF	b'AAxxxxxx'	b'AA      '	DEFECT other result	as run	FILES-1308
+seq (program extern)	odo	contains	-	MF	b'AAxxxxxx'	b'AA      '	DEFECT other result	as run	FILES-1308
+seq (program extra-use)	odo	contains	-	MF	AA DATA=b'AAxxxxxx'	AA DATA=b'AA      '	DEFECT other result	as run	FILES-1302
+seq (program from-literal)	odo	contains	-	MF	b'QQxxxxxx'	b'QQ      '	DEFECT other result	as run	FILES-1301
+seq (program from-odo)	odo	contains	-	MF	b'QQxxxxxx'	b'QQ      '	DEFECT other result	as run	FILES-1301
 seq (program full)	odo	contains	-	MF	b'xxxxxxxx'	b'xxxxxxxx'	same	as today	none: right today
-seq (program grow)	odo	contains	-	MF	b'1234567812345678'	b'12      12345   '	DEFECT other result	as run	the design names it
-seq (program loop)	odo	contains	-	MF	b'AAxxxxxxCCxxxxxx'	b'AA      CC      '	DEFECT other result	as run	the design names it
+seq (program grow)	odo	contains	-	MF	b'1234567812345678'	b'12      12345   '	DEFECT other result	as run	FILES-1300
+seq (program loop)	odo	contains	-	MF	b'AAxxxxxxCCxxxxxx'	b'AA      CC      '	DEFECT other result	as run	FILES-1300
 seq (program noinit)	odo	contains	-	MF	b'AA      '	b'AA      '	same	as today	none: right today
 seq (program sort-release)	odo	contains	-	MF	ort-release.cbl:18:24: SC needs 1 subscripts, not 0 DATA=b''	sort-release.cbl:18:24: SC needs 1 subscripts, not 0	both refuse before the run	as today	none: right today
-idx	odofix	contains	from	IBM	b'QQ xxxxx'	b'QQ      '	DEFECT other result	as run	the design names it
-idx	odofix	contains	rewrite	IBM	b'BB xxxxx'	b'BB      '	DEFECT other result	as run	the design names it
-idx	odofix	contains	write	IBM	b'AA xxxxx'	b'AA      '	DEFECT other result	as run	the design names it
+idx	odofix	contains	from	IBM	b'QQ xxxxx'	b'QQ      '	DEFECT other result	as run	FILES-1305
+idx	odofix	contains	rewrite	IBM	b'BB xxxxx'	b'BB      '	DEFECT other result	as run	FILES-1305
+idx	odofix	contains	write	IBM	b'AA xxxxx'	b'AA      '	DEFECT other result	as run	FILES-1305
 idx	odofix	F	from	IBM	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
 idx	odofix	F	rewrite	IBM	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
 idx	odofix	F	write	IBM	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
@@ -237,21 +237,21 @@ line	odonum	none	write	IBM	b'AA\n'	b'AA\n'	same	as today	none: right today
 line	odoshort	none	write	IBM	b'AA\n'	b'AA\n'	same	as today	none: right today
 line	odotail	none	write	IBM	b'AA\n'	th depends on an OCCURS DEPENDING ON which is not at the end	Java refuses with a message; run goes on	as today	none: right today
 line	short	none	write	IBM	b'AA\n'	b'AA\n'	same	as today	none: right today
-rel	odo2	contains	from	IBM	b'\x08\x00\x00\x00\x00\x00\x00\x00QQxxxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00QQ      '	DEFECT other result	as run	the design names it
-rel	odo2	contains	rewrite	IBM	b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00AA      '	DEFECT other result	as run	the design names it
-rel	odo2	contains	write	IBM	b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00AA      '	DEFECT other result	as run	the design names it
+rel	odo2	contains	from	IBM	b'\x08\x00\x00\x00\x00\x00\x00\x00QQxxxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00QQ      '	DEFECT other result	as run	FILES-1304
+rel	odo2	contains	rewrite	IBM	b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00AA      '	DEFECT other result	as run	FILES-1304
+rel	odo2	contains	write	IBM	b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00AA      '	DEFECT other result	as run	FILES-1304
 rel	odo2	F	from	IBM	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
 rel	odo2	F	rewrite	IBM	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
 rel	odo2	F	write	IBM	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
 rel	odo2	none	write	IBM	'\x02\x00\x00\x00\x00\x00\x00\x00AA\x00\x00\x00\x00\x00\x00'	'\x02\x00\x00\x00\x00\x00\x00\x00AA\x00\x00\x00\x00\x00\x00'	same	as today	none: right today
 rel	odo2	V	write	IBM	'\x02\x00\x00\x00\x00\x00\x00\x00AA\x00\x00\x00\x00\x00\x00'	'\x02\x00\x00\x00\x00\x00\x00\x00AA\x00\x00\x00\x00\x00\x00'	same	as today	none: right today
-rel	odo	contains	from	IBM	b'\x08\x00\x00\x00\x00\x00\x00\x00QQxxxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00QQ      '	DEFECT other result	as run	the design names it
-rel	odo	contains	rewrite	IBM	b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00AA      '	DEFECT other result	as run	the design names it
-rel	odo	contains	write	IBM	b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00AA      '	DEFECT other result	as run	the design names it
+rel	odo	contains	from	IBM	b'\x08\x00\x00\x00\x00\x00\x00\x00QQxxxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00QQ      '	DEFECT other result	as run	FILES-1304
+rel	odo	contains	rewrite	IBM	b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00AA      '	DEFECT other result	as run	FILES-1304
+rel	odo	contains	write	IBM	b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00AA      '	DEFECT other result	as run	FILES-1304
 rel	odo	F	from	IBM	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
-rel	odofix	contains	from	IBM	b'\x08\x00\x00\x00\x00\x00\x00\x00QQ xxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00QQ      '	DEFECT other result	as run	the design names it
-rel	odofix	contains	rewrite	IBM	b'\x08\x00\x00\x00\x00\x00\x00\x00AA xxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00AA      '	DEFECT other result	as run	the design names it
-rel	odofix	contains	write	IBM	b'\x08\x00\x00\x00\x00\x00\x00\x00AA xxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00AA      '	DEFECT other result	as run	the design names it
+rel	odofix	contains	from	IBM	b'\x08\x00\x00\x00\x00\x00\x00\x00QQ xxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00QQ      '	DEFECT other result	as run	FILES-1304
+rel	odofix	contains	rewrite	IBM	b'\x08\x00\x00\x00\x00\x00\x00\x00AA xxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00AA      '	DEFECT other result	as run	FILES-1304
+rel	odofix	contains	write	IBM	b'\x08\x00\x00\x00\x00\x00\x00\x00AA xxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00AA      '	DEFECT other result	as run	FILES-1304
 rel	odofix	F	from	IBM	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
 rel	odofix	F	rewrite	IBM	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
 rel	odofix	F	write	IBM	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
@@ -260,9 +260,9 @@ rel	odofix	V	write	IBM	b'\x03\x00\x00\x00\x00\x00\x00\x00AA \x00\x00\x00\x00\x00
 rel	odo	F	rewrite	IBM	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
 rel	odo	F	write	IBM	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
 rel	odo	none	write	IBM	'\x02\x00\x00\x00\x00\x00\x00\x00AA\x00\x00\x00\x00\x00\x00'	'\x02\x00\x00\x00\x00\x00\x00\x00AA\x00\x00\x00\x00\x00\x00'	same	as today	none: right today
-rel	odonum	contains	from	IBM	b'\x08\x00\x00\x00\x00\x00\x00\x00QQ777777'	b'\x08\x00\x00\x00\x00\x00\x00\x00QQ      '	DEFECT other result	as run	the design names it
-rel	odonum	contains	rewrite	IBM	b'\x08\x00\x00\x00\x00\x00\x00\x00AA777777'	b'\x08\x00\x00\x00\x00\x00\x00\x00AA      '	DEFECT other result	as run	the design names it
-rel	odonum	contains	write	IBM	b'\x08\x00\x00\x00\x00\x00\x00\x00AA777777'	b'\x08\x00\x00\x00\x00\x00\x00\x00AA      '	DEFECT other result	as run	the design names it
+rel	odonum	contains	from	IBM	b'\x08\x00\x00\x00\x00\x00\x00\x00QQ777777'	b'\x08\x00\x00\x00\x00\x00\x00\x00QQ      '	DEFECT other result	as run	FILES-1304
+rel	odonum	contains	rewrite	IBM	b'\x08\x00\x00\x00\x00\x00\x00\x00AA777777'	b'\x08\x00\x00\x00\x00\x00\x00\x00AA      '	DEFECT other result	as run	FILES-1304
+rel	odonum	contains	write	IBM	b'\x08\x00\x00\x00\x00\x00\x00\x00AA777777'	b'\x08\x00\x00\x00\x00\x00\x00\x00AA      '	DEFECT other result	as run	FILES-1304
 rel	odonum	F	from	IBM	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
 rel	odonum	F	rewrite	IBM	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
 rel	odonum	F	write	IBM	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
@@ -294,10 +294,10 @@ rel	short	F	write	IBM	 supported: the records of F have different lengths DATA=b
 rel	short	none	write	IBM	'\x02\x00\x00\x00\x00\x00\x00\x00AA\x00\x00\x00\x00\x00\x00'	'\x02\x00\x00\x00\x00\x00\x00\x00AA\x00\x00\x00\x00\x00\x00'	same	as today	none: right today
 rel	short	V	write	IBM	'\x02\x00\x00\x00\x00\x00\x00\x00AA\x00\x00\x00\x00\x00\x00'	'\x02\x00\x00\x00\x00\x00\x00\x00AA\x00\x00\x00\x00\x00\x00'	same	as today	none: right today
 seq	odo2	contains	adv	IBM	b'\nAA\n'	b'\nAA\n'	same	as today	none: right today
-seq	odo2	contains	from	IBM	b'QQxxxxxx'	b'QQ      '	DEFECT other result	as run	the design names it
+seq	odo2	contains	from	IBM	b'QQxxxxxx'	b'QQ      '	DEFECT other result	as run	FILES-1301
 seq	odo2	contains	mixed	IBM	b'\nAA\nAA\n'	b'\nAA\nAA\n'	same	as today	none: right today
-seq	odo2	contains	rewrite	IBM	b'AAxxxxxx'	b'AA      '	DEFECT other result	as run	the design names it
-seq	odo2	contains	write	IBM	b'AAxxxxxx'	b'AA      '	DEFECT other result	as run	the design names it
+seq	odo2	contains	rewrite	IBM	b'AAxxxxxx'	b'AA      '	DEFECT other result	as run	FILES-1303
+seq	odo2	contains	write	IBM	b'AAxxxxxx'	b'AA      '	DEFECT other result	as run	FILES-1306, 1302
 seq	odo2	F	adv	IBM	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
 seq	odo2	F	from	IBM	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
 seq	odo2	F	mixed	IBM	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
@@ -314,17 +314,17 @@ seq	odo2	V	mixed	IBM	b'\nAA\nAA\n'	b'\nAA\nAA\n'	same	as today	none: right today
 seq	odo2	V	rewrite	IBM	b'\x00\x06\x00\x00AA'	b'\x00\x06\x00\x00AA'	same	as today	none: right today
 seq	odo2	V	write	IBM	b'\x00\x06\x00\x00AA'	b'\x00\x06\x00\x00AA'	same	as today	none: right today
 seq	odo	contains	adv	IBM	b'\nAA\n'	b'\nAA\n'	same	as today	none: right today
-seq	odo	contains	from	IBM	b'QQxxxxxx'	b'QQ      '	DEFECT other result	as run	the design names it
+seq	odo	contains	from	IBM	b'QQxxxxxx'	b'QQ      '	DEFECT other result	as run	FILES-1301
 seq	odo	contains	mixed	IBM	b'\nAA\nAA\n'	b'\nAA\nAA\n'	same	as today	none: right today
-seq	odo	contains	rewrite	IBM	b'AAxxxxxx'	b'AA      '	DEFECT other result	as run	the design names it
-seq	odo	contains	write	IBM	b'AAxxxxxx'	b'AA      '	DEFECT other result	as run	the design names it
+seq	odo	contains	rewrite	IBM	b'AAxxxxxx'	b'AA      '	DEFECT other result	as run	FILES-1303
+seq	odo	contains	write	IBM	b'AAxxxxxx'	b'AA      '	DEFECT other result	as run	FILES-1302
 seq	odo	F	adv	IBM	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
 seq	odo	F	from	IBM	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
 seq	odofix	contains	adv	IBM	b'\nAA \n'	b'\nAA \n'	same	as today	none: right today
-seq	odofix	contains	from	IBM	b'QQ xxxxx'	b'QQ      '	DEFECT other result	as run	the design names it
+seq	odofix	contains	from	IBM	b'QQ xxxxx'	b'QQ      '	DEFECT other result	as run	FILES-1301
 seq	odofix	contains	mixed	IBM	b'\nAA \nAA \n'	b'\nAA \nAA \n'	same	as today	none: right today
-seq	odofix	contains	rewrite	IBM	b'AA xxxxx'	b'AA      '	DEFECT other result	as run	the design names it
-seq	odofix	contains	write	IBM	b'AA xxxxx'	b'AA      '	DEFECT other result	as run	the design names it
+seq	odofix	contains	rewrite	IBM	b'AA xxxxx'	b'AA      '	DEFECT other result	as run	FILES-1303
+seq	odofix	contains	write	IBM	b'AA xxxxx'	b'AA      '	DEFECT other result	as run	FILES-1302
 seq	odofix	F	adv	IBM	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
 seq	odofix	F	from	IBM	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
 seq	odofix	F	mixed	IBM	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
@@ -349,10 +349,10 @@ seq	odo	none	mixed	IBM	b'\nAA\nAA\n'	b'\nAA\nAA\n'	same	as today	none: right tod
 seq	odo	none	rewrite	IBM	b'\x00\x06\x00\x00AA'	b'\x00\x06\x00\x00AA'	same	as today	none: right today
 seq	odo	none	write	IBM	b'\x00\x06\x00\x00AA'	b'\x00\x06\x00\x00AA'	same	as today	none: right today
 seq	odonum	contains	adv	IBM	b'\nAA\n'	b'\nAA\n'	same	as today	none: right today
-seq	odonum	contains	from	IBM	b'QQ777777'	b'QQ      '	DEFECT other result	as run	the design names it
+seq	odonum	contains	from	IBM	b'QQ777777'	b'QQ      '	DEFECT other result	as run	FILES-1301
 seq	odonum	contains	mixed	IBM	b'\nAA\nAA\n'	b'\nAA\nAA\n'	same	as today	none: right today
-seq	odonum	contains	rewrite	IBM	b'AA777777'	b'AA      '	DEFECT other result	as run	the design names it
-seq	odonum	contains	write	IBM	b'AA777777'	b'AA      '	DEFECT other result	as run	the design names it
+seq	odonum	contains	rewrite	IBM	b'AA777777'	b'AA      '	DEFECT other result	as run	FILES-1303
+seq	odonum	contains	write	IBM	b'AA777777'	b'AA      '	DEFECT other result	as run	FILES-1307, 1302
 seq	odonum	F	adv	IBM	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
 seq	odonum	F	from	IBM	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
 seq	odonum	F	mixed	IBM	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
@@ -656,9 +656,9 @@ seq (program grow)	odo	contains	-	GC	b'\x00\x02\x00\x0012\x00\x05\x00\x0012345'	
 seq (program loop)	odo	contains	-	GC	b'\x00\x02\x00\x00AA\x00\x02\x00\x00CC'	b'\x00\x02\x00\x00AA\x00\x02\x00\x00CC'	same	as today	none: right today
 seq (program noinit)	odo	contains	-	GC	b'\x00\x02\x00\x00AA'	b'\x00\x02\x00\x00AA'	same	as today	none: right today
 seq (program sort-release)	odo	contains	-	GC	ort-release.cbl:18:24: SC needs 1 subscripts, not 0 DATA=b''	sort-release.cbl:18:24: SC needs 1 subscripts, not 0	both refuse before the run	as today	none: right today
-idx	odofix	contains	from	ISO	b'QQ xxxxx'	b'QQ      '	DEFECT other result	as run	the design names it
-idx	odofix	contains	rewrite	ISO	b'BB xxxxx'	b'BB      '	DEFECT other result	as run	the design names it
-idx	odofix	contains	write	ISO	b'AA xxxxx'	b'AA      '	DEFECT other result	as run	the design names it
+idx	odofix	contains	from	ISO	b'QQ xxxxx'	b'QQ      '	DEFECT other result	as run	FILES-1305
+idx	odofix	contains	rewrite	ISO	b'BB xxxxx'	b'BB      '	DEFECT other result	as run	FILES-1305
+idx	odofix	contains	write	ISO	b'AA xxxxx'	b'AA      '	DEFECT other result	as run	FILES-1305
 idx	odofix	F	from	ISO	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
 idx	odofix	F	rewrite	ISO	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
 idx	odofix	F	write	ISO	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
@@ -671,21 +671,21 @@ line	odonum	none	write	ISO	b'AA\n'	b'AA\n'	same	as today	none: right today
 line	odoshort	none	write	ISO	b'AA\n'	b'AA\n'	same	as today	none: right today
 line	odotail	none	write	ISO	 as there is something after an OCCURS DEPENDING ON DATA=b''	orted: R, as there is something after an OCCURS DEPENDING ON	both refuse before the run	as today	none: right today
 line	short	none	write	ISO	b'AA\n'	b'AA\n'	same	as today	none: right today
-rel	odo2	contains	from	ISO	b'\x08\x00\x00\x00\x00\x00\x00\x00QQxxxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00QQ      '	DEFECT other result	as run	the design names it
-rel	odo2	contains	rewrite	ISO	b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00AA      '	DEFECT other result	as run	the design names it
-rel	odo2	contains	write	ISO	b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00AA      '	DEFECT other result	as run	the design names it
+rel	odo2	contains	from	ISO	b'\x08\x00\x00\x00\x00\x00\x00\x00QQxxxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00QQ      '	DEFECT other result	as run	FILES-1304
+rel	odo2	contains	rewrite	ISO	b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00AA      '	DEFECT other result	as run	FILES-1304
+rel	odo2	contains	write	ISO	b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00AA      '	DEFECT other result	as run	FILES-1304
 rel	odo2	F	from	ISO	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
 rel	odo2	F	rewrite	ISO	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
 rel	odo2	F	write	ISO	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
 rel	odo2	none	write	ISO	b'\x02\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	b'\x02\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	same	as today	none: right today
 rel	odo2	V	write	ISO	b'\x02\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	b'\x02\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	same	as today	none: right today
-rel	odo	contains	from	ISO	b'\x08\x00\x00\x00\x00\x00\x00\x00QQxxxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00QQ      '	DEFECT other result	as run	the design names it
-rel	odo	contains	rewrite	ISO	b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00AA      '	DEFECT other result	as run	the design names it
-rel	odo	contains	write	ISO	b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00AA      '	DEFECT other result	as run	the design names it
+rel	odo	contains	from	ISO	b'\x08\x00\x00\x00\x00\x00\x00\x00QQxxxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00QQ      '	DEFECT other result	as run	FILES-1304
+rel	odo	contains	rewrite	ISO	b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00AA      '	DEFECT other result	as run	FILES-1304
+rel	odo	contains	write	ISO	b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00AA      '	DEFECT other result	as run	FILES-1304
 rel	odo	F	from	ISO	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
-rel	odofix	contains	from	ISO	b'\x08\x00\x00\x00\x00\x00\x00\x00QQ xxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00QQ      '	DEFECT other result	as run	the design names it
-rel	odofix	contains	rewrite	ISO	b'\x08\x00\x00\x00\x00\x00\x00\x00AA xxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00AA      '	DEFECT other result	as run	the design names it
-rel	odofix	contains	write	ISO	b'\x08\x00\x00\x00\x00\x00\x00\x00AA xxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00AA      '	DEFECT other result	as run	the design names it
+rel	odofix	contains	from	ISO	b'\x08\x00\x00\x00\x00\x00\x00\x00QQ xxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00QQ      '	DEFECT other result	as run	FILES-1304
+rel	odofix	contains	rewrite	ISO	b'\x08\x00\x00\x00\x00\x00\x00\x00AA xxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00AA      '	DEFECT other result	as run	FILES-1304
+rel	odofix	contains	write	ISO	b'\x08\x00\x00\x00\x00\x00\x00\x00AA xxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00AA      '	DEFECT other result	as run	FILES-1304
 rel	odofix	F	from	ISO	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
 rel	odofix	F	rewrite	ISO	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
 rel	odofix	F	write	ISO	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
@@ -694,9 +694,9 @@ rel	odofix	V	write	ISO	b'\x03\x00\x00\x00\x00\x00\x00\x00AA xxxxx'	b'\x03\x00\x0
 rel	odo	F	rewrite	ISO	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
 rel	odo	F	write	ISO	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
 rel	odo	none	write	ISO	b'\x02\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	b'\x02\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	same	as today	none: right today
-rel	odonum	contains	from	ISO	b'\x08\x00\x00\x00\x00\x00\x00\x00QQ777777'	b'\x08\x00\x00\x00\x00\x00\x00\x00QQ      '	DEFECT other result	as run	the design names it
-rel	odonum	contains	rewrite	ISO	b'\x08\x00\x00\x00\x00\x00\x00\x00AA777777'	b'\x08\x00\x00\x00\x00\x00\x00\x00AA      '	DEFECT other result	as run	the design names it
-rel	odonum	contains	write	ISO	b'\x08\x00\x00\x00\x00\x00\x00\x00AA777777'	b'\x08\x00\x00\x00\x00\x00\x00\x00AA      '	DEFECT other result	as run	the design names it
+rel	odonum	contains	from	ISO	b'\x08\x00\x00\x00\x00\x00\x00\x00QQ777777'	b'\x08\x00\x00\x00\x00\x00\x00\x00QQ      '	DEFECT other result	as run	FILES-1304
+rel	odonum	contains	rewrite	ISO	b'\x08\x00\x00\x00\x00\x00\x00\x00AA777777'	b'\x08\x00\x00\x00\x00\x00\x00\x00AA      '	DEFECT other result	as run	FILES-1304
+rel	odonum	contains	write	ISO	b'\x08\x00\x00\x00\x00\x00\x00\x00AA777777'	b'\x08\x00\x00\x00\x00\x00\x00\x00AA      '	DEFECT other result	as run	FILES-1304
 rel	odonum	F	from	ISO	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
 rel	odonum	F	rewrite	ISO	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
 rel	odonum	F	write	ISO	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
@@ -728,10 +728,10 @@ rel	short	F	write	ISO	 supported: the records of F have different lengths DATA=b
 rel	short	none	write	ISO	b'\x02\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	b'\x02\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	same	as today	none: right today
 rel	short	V	write	ISO	b'\x02\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	b'\x02\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	same	as today	none: right today
 seq	odo2	contains	adv	ISO	b'\nAA\n'	b'\nAA\n'	same	as today	none: right today
-seq	odo2	contains	from	ISO	b'QQxxxxxx'	b'QQ      '	DEFECT other result	as run	the design names it
+seq	odo2	contains	from	ISO	b'QQxxxxxx'	b'QQ      '	DEFECT other result	as run	FILES-1301
 seq	odo2	contains	mixed	ISO	b'\nAA\nAA\n'	b'\nAA\nAA\n'	same	as today	none: right today
-seq	odo2	contains	rewrite	ISO	b'AAxxxxxx'	b'AA      '	DEFECT other result	as run	the design names it
-seq	odo2	contains	write	ISO	b'AAxxxxxx'	b'AA      '	DEFECT other result	as run	the design names it
+seq	odo2	contains	rewrite	ISO	b'AAxxxxxx'	b'AA      '	DEFECT other result	as run	FILES-1303
+seq	odo2	contains	write	ISO	b'AAxxxxxx'	b'AA      '	DEFECT other result	as run	FILES-1306, 1302
 seq	odo2	F	adv	ISO	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
 seq	odo2	F	from	ISO	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
 seq	odo2	F	mixed	ISO	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
@@ -748,17 +748,17 @@ seq	odo2	V	mixed	ISO	b'\nAA\nAA\n'	b'\nAA\nAA\n'	same	as today	none: right today
 seq	odo2	V	rewrite	ISO	b'\x00\x02\x00\x00AA'	b'\x00\x02\x00\x00AA'	same	as today	none: right today
 seq	odo2	V	write	ISO	b'\x00\x02\x00\x00AA'	b'\x00\x02\x00\x00AA'	same	as today	none: right today
 seq	odo	contains	adv	ISO	b'\nAA\n'	b'\nAA\n'	same	as today	none: right today
-seq	odo	contains	from	ISO	b'QQxxxxxx'	b'QQ      '	DEFECT other result	as run	the design names it
+seq	odo	contains	from	ISO	b'QQxxxxxx'	b'QQ      '	DEFECT other result	as run	FILES-1301
 seq	odo	contains	mixed	ISO	b'\nAA\nAA\n'	b'\nAA\nAA\n'	same	as today	none: right today
-seq	odo	contains	rewrite	ISO	b'AAxxxxxx'	b'AA      '	DEFECT other result	as run	the design names it
-seq	odo	contains	write	ISO	b'AAxxxxxx'	b'AA      '	DEFECT other result	as run	the design names it
+seq	odo	contains	rewrite	ISO	b'AAxxxxxx'	b'AA      '	DEFECT other result	as run	FILES-1303
+seq	odo	contains	write	ISO	b'AAxxxxxx'	b'AA      '	DEFECT other result	as run	FILES-1302
 seq	odo	F	adv	ISO	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
 seq	odo	F	from	ISO	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
 seq	odofix	contains	adv	ISO	b'\nAA \n'	b'\nAA \n'	same	as today	none: right today
-seq	odofix	contains	from	ISO	b'QQ xxxxx'	b'QQ      '	DEFECT other result	as run	the design names it
+seq	odofix	contains	from	ISO	b'QQ xxxxx'	b'QQ      '	DEFECT other result	as run	FILES-1301
 seq	odofix	contains	mixed	ISO	b'\nAA \nAA \n'	b'\nAA \nAA \n'	same	as today	none: right today
-seq	odofix	contains	rewrite	ISO	b'AA xxxxx'	b'AA      '	DEFECT other result	as run	the design names it
-seq	odofix	contains	write	ISO	b'AA xxxxx'	b'AA      '	DEFECT other result	as run	the design names it
+seq	odofix	contains	rewrite	ISO	b'AA xxxxx'	b'AA      '	DEFECT other result	as run	FILES-1303
+seq	odofix	contains	write	ISO	b'AA xxxxx'	b'AA      '	DEFECT other result	as run	FILES-1302
 seq	odofix	F	adv	ISO	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
 seq	odofix	F	from	ISO	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
 seq	odofix	F	mixed	ISO	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
@@ -783,10 +783,10 @@ seq	odo	none	mixed	ISO	b'\nAA\nAA\n'	b'\nAA\nAA\n'	same	as today	none: right tod
 seq	odo	none	rewrite	ISO	b'\x00\x02\x00\x00AA'	b'\x00\x02\x00\x00AA'	same	as today	none: right today
 seq	odo	none	write	ISO	b'\x00\x02\x00\x00AA'	b'\x00\x02\x00\x00AA'	same	as today	none: right today
 seq	odonum	contains	adv	ISO	b'\nAA\n'	b'\nAA\n'	same	as today	none: right today
-seq	odonum	contains	from	ISO	b'QQ777777'	b'QQ      '	DEFECT other result	as run	the design names it
+seq	odonum	contains	from	ISO	b'QQ777777'	b'QQ      '	DEFECT other result	as run	FILES-1301
 seq	odonum	contains	mixed	ISO	b'\nAA\nAA\n'	b'\nAA\nAA\n'	same	as today	none: right today
-seq	odonum	contains	rewrite	ISO	b'AA777777'	b'AA      '	DEFECT other result	as run	the design names it
-seq	odonum	contains	write	ISO	b'AA777777'	b'AA      '	DEFECT other result	as run	the design names it
+seq	odonum	contains	rewrite	ISO	b'AA777777'	b'AA      '	DEFECT other result	as run	FILES-1303
+seq	odonum	contains	write	ISO	b'AA777777'	b'AA      '	DEFECT other result	as run	FILES-1307, 1302
 seq	odonum	F	adv	ISO	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
 seq	odonum	F	from	ISO	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
 seq	odonum	F	mixed	ISO	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
@@ -867,3 +867,16 @@ seq	short	V	from	ISO	b'\x00\x02\x00\x00QQ'	b'\x00\x02\x00\x00QQ'	same	as today	n
 seq	short	V	mixed	ISO	b'\nAA\nAA\n'	b'\nAA\nAA\n'	same	as today	none: right today
 seq	short	V	rewrite	ISO	b'\x00\x02\x00\x00AA'	b'\x00\x02\x00\x00AA'	same	as today	none: right today
 seq	short	V	write	ISO	b'\x00\x02\x00\x00AA'	b'\x00\x02\x00\x00AA'	same	as today	none: right today
+seq	table of COMP, COMP-3, signed numbers	contains	write	MF	the area	spaces	DEFECT other result	as run	FILES-1307
+seq	two records with a table; nested table	contains	write	MF	the area	spaces	DEFECT other result	as run	FILES-1306
+seq	odo, nothing moved to the area	contains	write	MF	spaces	spaces	same	as run	FILES-1310
+seq	SAME RECORD AREA; FDCLEAR (MF)	contains	write	MF	the area	spaces	DEFECT other result	as run	FILES-1309
+sort file	odofix	contains	RELEASE, RELEASE FROM, SORT GIVING	MF	spaces	spaces	same	as today	FILES-1313
+seq	odo, spaces moved with the largest N first	contains	write	MF	spaces	spaces	same	as today	FILES-1311
+seq	table of COMP, COMP-3, signed numbers	contains	write	IBM	the area	spaces	DEFECT other result	as run	FILES-1307
+seq	two records with a table; nested table	contains	write	IBM	the area	spaces	DEFECT other result	as run	FILES-1306
+seq	odo, nothing moved to the area	contains	write	IBM	x00	spaces	DEFECT other result	as run	FILES-1310
+seq	SAME RECORD AREA; FDCLEAR (MF)	contains	write	IBM	the area	spaces	DEFECT other result	as run	FILES-1309
+sort file	odofix	contains	RELEASE, RELEASE FROM, SORT GIVING	IBM	spaces	spaces	same	as today	FILES-1313
+seq	odo, spaces moved with the largest N first	contains	write	IBM	spaces	spaces	same	as today	FILES-1311
+line	odo	none	write	IBM, ISO:1985	the record alone	the same	same	as today	FILES-1312

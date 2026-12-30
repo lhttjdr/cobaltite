@@ -60,3 +60,10 @@ Pages `design/mf-file-names-of-programs.md`, `mf-library-byte-streams.md`, `mf-l
 Slice 1a: a program which looked at the buffer after flags 128 stopped with UCA052 and runs. A level for UCA052 in cobaltite.toml: as for every retired code.
 
 **Evidence text** (`docs/evidence/micro-focus.md`): the pages of the table on the design page; article 10994 (KB 4108), 480 as a statement without a run; 18676 and 12161 for UCA052; 2351 for UCA021. D4: articles 15896 and 480 stand against each other on Windows with CASE; as today.
+
+## Binding for the code (design review, round 2, 2026-12-30: pass)
+
+- **check, lint, data flow and graph need the platform.** `semantics/src/calls.rs` and `letters.rs` know nothing of Windows, and "the letters by `Wanted`" alone does not find foo.cbl for FOO with NOCASE on Windows, where run does (CALLS-1563). `Unit` and the summary of the graph carry it; CALLS-1563 is a row for check and graph too.
+- **An item with one letter in EBCDIC data:** `number_for_letter` is asked in `named_callable`, before the file (interp pointers.rs:352). It stays first; one row with A.cbl, PROGRAM-ID bar.
+- **Guide:** the row of "Affected" on two names also names a program entered by a pointer, or as the main program, before the CALL by the file name (CALLS-1587).
+- Compiled is `read` in every row: CALLS-1656, 1592 and 1599 are run compiled first.

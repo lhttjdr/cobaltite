@@ -1117,3 +1117,7 @@ time	task	verb	gate	who	what	back to
 2026-12-30 19:15	T1260	pass	design	code-reviewer	round 3, 24a158179: the probe BEGIN NULL; END; tells the missing right; NotCompiled with a success is refused; text first; rows PCN-060 to 065; who is affected	
 2026-12-30 19:15	T1250	pass	design	code-reviewer	round 3, 24a158179: sent indicator by its sign, warning or USQ142, all four orders, OSD-039 to 046; USQ081 has no level which accepts, so FETCH puts only 0 and -1; binding: the row on an address which is not known names the indicator too	
 2026-12-30 19:15	T1187	submit	design	feasibility-checker	d630cc8a7 in koopa-rs-t1187-graph, slices 1 and 3 alone: P29 answered (DFL-1042..1049, a statement is in both sets unless a page says it reads first); slice 4 taken out to T1268; matrix 702 cells; docs tests green	
+2026-12-30 19:17	T1236	pass	design	design-reviewer	round 2, 583a2b1bc: P15 to P18 answered; the two tables of held rebuilt and run on 200000 random programs: no false certain name, none lost; three points binding for the code in the task file	
+2026-12-30 19:17	T1223	pass	design	design-reviewer	round 2, 349a3e08a: P15 to P25 answered, places read; four points binding for the code in the task file, first the platform in check and graph	
+2026-12-30 19:17	T1269	pass	study	design-reviewer	sections 2, 5, 6, 9 of studies/T1223.md cover UCA052 (18676, 12161, places, rows) and UCA021 (2351, remedy); remedy tried again with run, literal and item; compiled open, binding	
+2026-12-30 19:17	T1269	submit	design	feasibility-checker	7d0a89ef3, b92f14abe t1236-names	

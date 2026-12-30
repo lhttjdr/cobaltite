@@ -1,0 +1,646 @@
+statement	form and operand	dialect	what is compared	new or --base	today	answer
+MOVE	MOVE A TO B C	MF	one program	new	as expected: r:A w:B w:C	RDS-012: a line of forms.tsv (right today, tried)
+MOVE	MOVE T(I) TO U(J)	MF	one program	new	as expected: r:T r:I w:U r:J	RDS-012: a line of forms.tsv (right today, tried)
+MOVE	MOVE TG TO UG	MF	one program	new	as expected: r:TG w:UG	RDS-012: a line of forms.tsv (right today, tried)
+MOVE	MOVE VG TO BG	MF	one program	new	as expected: r:VG r:NV w:BG	RDS-012: a line of forms.tsv (right today, tried)
+MOVE	MOVE BG TO VG	MF	one program	new	as expected: r:BG w:VG r:NV	RDS-012: a line of forms.tsv (right today, tried)
+MOVE	MOVE BG TO WG	MF	one program	new	as expected: r:BG w:WG	RDS-012: a line of forms.tsv (right today, tried)
+MOVE	MOVE WG TO BG	MF	one program	new	as expected: r:WG r:NW w:BG	RDS-012: a line of forms.tsv (right today, tried)
+MOVE	MOVE A(I:J) TO B(N:M)	MF	one program	new	as expected: r:A r:I r:J w:B r:N r:M	RDS-012: a line of forms.tsv (right today, tried)
+MOVE	MOVE CORRESPONDING G1 TO G2	MF	one program	new	as expected: r:X w:X	RDS-012: a line of forms.tsv (right today, tried)
+MOVE	MOVE RD TO A	MF	one program	new	as expected: r:RD w:A	RDS-012: a line of forms.tsv (right today, tried)
+MOVE	MOVE ALL "X" TO A	MF	one program	new	as expected: w:A	RDS-012: a line of forms.tsv (right today, tried)
+MOVE	MOVE LENGTH OF A TO N	MF	one program	new	as expected: l:A w:N	RDS-012: a line of forms.tsv (right today, tried)
+MOVE	MOVE FUNCTION MAX(N M) TO O	MF	one program	new	as expected: r:N r:M w:O	RDS-012: a line of forms.tsv (right today, tried)
+MOVE	MOVE FUNCTION UPPER-CASE(A)(I:J) TO B	MF	one program	new	as expected: r:A r:I r:J w:B	RDS-012: a line of forms.tsv (right today, tried)
+MOVE	MOVE V(I) TO A	MF	one program	new	as expected: r:V r:I w:A	RDS-012: a line of forms.tsv (right today, tried)
+MOVE	MOVE T(IX) TO A	MF	one program	new	as expected: r:T r:IX w:A	RDS-012: a line of forms.tsv (right today, tried)
+MOVE	MOVE T(IX + N) TO A	MF	one program	new	as expected: r:T r:IX r:N w:A	RDS-012: a line of forms.tsv (right today, tried)
+MOVE	MOVE T(FUNCTION MOD(I J)) TO A	MF	one program	new	as expected: r:T r:I r:J w:A	RDS-012: a line of forms.tsv (right today, tried)
+ADD	ADD N TO M	MF	one program	new	as expected: r:N rw:M	RDS-012: a line of forms.tsv (right today, tried)
+ADD	ADD N M GIVING O Q	MF	one program	new	as expected: r:N r:M w:O w:Q	RDS-012: a line of forms.tsv (right today, tried)
+ADD	ADD N TO M GIVING O	MF	one program	new	as expected: r:N r:M w:O	RDS-012: a line of forms.tsv (right today, tried)
+ADD	ADD CORRESPONDING H1 TO H2	MF	one program	new	as expected: rw:HX	RDS-012: a line of forms.tsv (right today, tried)
+ADD	ADD N TO M ON SIZE ERROR MOVE A TO B END-ADD	MF	one program	new	as expected: r:N rw:M r:A w:B	RDS-012: a line of forms.tsv (right today, tried)
+SUBTRACT	SUBTRACT N FROM M	MF	one program	new	as expected: r:N rw:M	RDS-012: a line of forms.tsv (right today, tried)
+SUBTRACT	SUBTRACT N FROM M GIVING O	MF	one program	new	as expected: r:N r:M w:O	RDS-012: a line of forms.tsv (right today, tried)
+MULTIPLY	MULTIPLY N BY M	MF	one program	new	as expected: r:N rw:M	RDS-012: a line of forms.tsv (right today, tried)
+MULTIPLY	MULTIPLY N BY M GIVING O	MF	one program	new	as expected: r:N r:M w:O	RDS-012: a line of forms.tsv (right today, tried)
+DIVIDE	DIVIDE N INTO M	MF	one program	new	as expected: r:N rw:M	RDS-012: a line of forms.tsv (right today, tried)
+DIVIDE	DIVIDE N INTO M GIVING O REMAINDER Q	MF	one program	new	as expected: r:N r:M w:O w:Q	RDS-012: a line of forms.tsv (right today, tried)
+DIVIDE	DIVIDE N BY M GIVING O	MF	one program	new	as expected: r:N r:M w:O	RDS-012: a line of forms.tsv (right today, tried)
+COMPUTE	COMPUTE N = M + O	MF	one program	new	as expected: w:N r:M r:O	RDS-012: a line of forms.tsv (right today, tried)
+COMPUTE	COMPUTE N ROUNDED M = O * Q	MF	one program	new	as expected: w:N w:M r:O r:Q	RDS-012: a line of forms.tsv (right today, tried)
+COMPUTE	COMPUTE N = N + 1	MF	one program	new	as expected: rw:N	RDS-012: a line of forms.tsv (right today, tried)
+ACCEPT	ACCEPT A	MF	one program	new	as expected: w:A	RDS-012: a line of forms.tsv (right today, tried)
+ACCEPT	ACCEPT A FROM DATE	MF	one program	new	as expected: w:A	RDS-012: a line of forms.tsv (right today, tried)
+ACCEPT	ACCEPT A FROM ENVIRONMENT "X"	MF	one program	new	as expected: w:A	RDS-012: a line of forms.tsv (right today, tried)
+ACCEPT	ACCEPT A FROM ENVIRONMENT B	MF	one program	new	as expected: w:A r:B	RDS-012: a line of forms.tsv (right today, tried)
+ACCEPT	ACCEPT A FROM COMMAND-LINE	MF	one program	new	as expected: w:A	RDS-012: a line of forms.tsv (right today, tried)
+ACCEPT	ACCEPT A AT LINE N COLUMN M WITH UPDATE FOREGROUND-COLOR O	MF	one program	new	as expected: rw:A r:N r:M r:O	RDS-012: a line of forms.tsv (right today, tried)
+ACCEPT	ACCEPT T(I) FROM TIME	MF	one program	new	as expected: w:T r:I	RDS-012: a line of forms.tsv (right today, tried)
+ACCEPT	ACCEPT A FROM ESCAPE KEY	MF	one program	new	as expected: w:A	RDS-012: a line of forms.tsv (right today, tried)
+ACCEPT	ACCEPT A FROM ENVIRONMENT-VALUE	MF	one program	new	as expected: w:A	RDS-012: a line of forms.tsv (right today, tried)
+DISPLAY	DISPLAY A B	MF	one program	new	as expected: r:A r:B	RDS-012: a line of forms.tsv (right today, tried)
+DISPLAY	DISPLAY A AT N WITH FOREGROUND-COLOR M	MF	one program	new	as expected: r:A r:N r:M	RDS-012: a line of forms.tsv (right today, tried)
+DISPLAY	DISPLAY A UPON ENVIRONMENT-NAME	MF	one program	new	as expected: r:A	RDS-012: a line of forms.tsv (right today, tried)
+DISPLAY	DISPLAY A AT LINE N COL M	MF	one program	new	as expected: r:A r:N r:M	RDS-012: a line of forms.tsv (right today, tried)
+DISPLAY	DISPLAY T(I) VG	MF	one program	new	as expected: r:T r:I r:VG r:NV	RDS-012: a line of forms.tsv (right today, tried)
+DISPLAY	DISPLAY MESSAGE BOX A TITLE B TYPE N GIVING M	MF	one program	new	A: any for r; B: any for r; N: any for r; M: any for w	DFL-1025
+CALL	CALL "SUBX" USING A	MF	one program	new	as expected: rw:A	RDS-012: a line of forms.tsv (right today, tried)
+CALL	CALL "SUBX" USING BY CONTENT A BY VALUE N BY REFERENCE B	MF	one program	new	as expected: r:A r:N rw:B	RDS-012: a line of forms.tsv (right today, tried)
+CALL	CALL A USING B	MF	one program	new	as expected: r:A rw:B	RDS-012: a line of forms.tsv (right today, tried)
+CALL	CALL "SUBX" USING A RETURNING N	MF	one program	new	as expected: rw:A rw:N	RDS-012: a line of forms.tsv (right today, tried)
+CALL	CALL "SUBX" GIVING N	MF	one program	new	as expected: rw:N	RDS-012: a line of forms.tsv (right today, tried)
+CALL	CALL "SUBX" USING T(I)	MF	one program	new	as expected: rw:T r:I	RDS-012: a line of forms.tsv (right today, tried)
+CALL	CALL "SUBX" USING ADDRESS OF A	MF	one program	new	as expected: a:A	RDS-012: a line of forms.tsv (right today, tried)
+CALL	CALL "SUBX" USING VG	MF	one program	new	as expected: rw:VG	RDS-012: a line of forms.tsv (right today, tried)
+CALL	CALL "SUBX" USING BY CONTENT VG	MF	one program	new	as expected: r:VG r:NV	RDS-012: a line of forms.tsv (right today, tried)
+CALL	CALL "SUBX" RETURNING INTO N	MF	one program	new	as expected: rw:N	RDS-012: a line of forms.tsv (right today, tried)
+CALL	CALL "SUBX" USING BY VALUE LENGTH OF A	MF	one program	new	as expected: l:A	RDS-012: a line of forms.tsv (right today, tried)
+CALL	CALL P1 USING A	MF	one program	new	as expected: r:P1 rw:A	RDS-012: a line of forms.tsv (right today, tried)
+CALL	CALL "SUBX" ON EXCEPTION MOVE A TO B END-CALL	MF	one program	new	as expected: r:A w:B	RDS-012: a line of forms.tsv (right today, tried)
+CALL	CALL "SUBX" RETURNING T(I)	MF	one program	new	as expected: rw:T r:I	RDS-012: a line of forms.tsv (right today, tried)
+CANCEL	CANCEL A	MF	one program	new	as expected: r:A	RDS-012: a line of forms.tsv (right today, tried)
+CHAIN	CHAIN A USING B BY CONTENT C	MF	one program	new	B: any for r; C: any for r	DFL-1013
+CLOSE	CLOSE F1	MF	one program	new	as expected: w:FS1	RDS-012: a line of forms.tsv (right today, tried)
+DELETE	DELETE F2	MF	one program	new	as expected: r:K2 w:FS2	RDS-012: a line of forms.tsv (right today, tried)
+DELETE	DELETE F3	MF	one program	new	as expected: r:RK3 w:FS3	RDS-012: a line of forms.tsv (right today, tried)
+DELETE	DELETE FILE F1	MF	one program	new	as expected: w:FS1	RDS-012: a line of forms.tsv (right today, tried)
+EVALUATE	EVALUATE A WHEN B MOVE C TO D WHEN OTHER CONTINUE END-EVALUATE	MF	one program	new	as expected: r:A r:B r:C w:D	RDS-012: a line of forms.tsv (right today, tried)
+EVALUATE	EVALUATE TRUE WHEN N > M CONTINUE WHEN SW-ON CONTINUE END-EVALUATE	MF	one program	new	as expected: r:N r:M r:SW	RDS-012: a line of forms.tsv (right today, tried)
+EVALUATE	EVALUATE N WHEN M THRU O CONTINUE END-EVALUATE	MF	one program	new	as expected: r:N r:M r:O	RDS-012: a line of forms.tsv (right today, tried)
+IF	IF A = B AND T(I) > C CONTINUE END-IF	MF	one program	new	as expected: r:A r:B r:T r:I r:C	RDS-012: a line of forms.tsv (right today, tried)
+IF	IF SW-ON CONTINUE END-IF	MF	one program	new	as expected: r:SW	RDS-012: a line of forms.tsv (right today, tried)
+IF	IF VG = BG CONTINUE END-IF	MF	one program	new	as expected: r:VG r:NV r:BG	RDS-012: a line of forms.tsv (right today, tried)
+IF	IF A IS NUMERIC CONTINUE END-IF	MF	one program	new	as expected: r:A	RDS-012: a line of forms.tsv (right today, tried)
+EXHIBIT	EXHIBIT NAMED A	MF	one program	new	as expected: r:A	RDS-012: a line of forms.tsv (right today, tried)
+EXHIBIT	EXHIBIT CHANGED A	MF	one program	new	as expected: r:A	RDS-012: a line of forms.tsv (right today, tried)
+EXAMINE	EXAMINE A TALLYING ALL "X"	MF	one program	new	as expected: r:A	RDS-012: a line of forms.tsv (right today, tried)
+EXAMINE	EXAMINE A REPLACING ALL "X" BY "Y"	MF	one program	new	as expected: rw:A	RDS-012: a line of forms.tsv (right today, tried)
+TRANSFORM	TRANSFORM A FROM B TO C	MF	one program	new	as expected: rw:A r:B r:C	RDS-012: a line of forms.tsv (right today, tried)
+ON	ON N AND EVERY M UNTIL O CONTINUE	MF	one program	new	N: any for r; M: any for r; O: any for r	DFL-1013
+GO	GO TO END-P Q-P DEPENDING ON N	MF	one program	new	as expected: r:N	RDS-012: a line of forms.tsv (right today, tried)
+GOBACK	GOBACK RETURNING N	MF	one program	new	as expected: r:N	RDS-012: a line of forms.tsv (right today, tried)
+GOBACK	GOBACK GIVING ADDRESS OF A	MF	one program	new	as expected: a:A	RDS-012: a line of forms.tsv (right today, tried)
+EXIT	EXIT PROGRAM RETURNING N	MF	one program	new	as expected: r:N	RDS-012: a line of forms.tsv (right today, tried)
+STOP	STOP RUN RETURNING N	MF	one program	new	as expected: r:N	RDS-012: a line of forms.tsv (right today, tried)
+STOP	STOP RUN GIVING N	MF	one program	new	as expected: r:N	RDS-012: a line of forms.tsv (right today, tried)
+INITIALIZE	INITIALIZE A TG	MF	one program	new	as expected: w:A w:TG	RDS-012: a line of forms.tsv (right today, tried)
+INITIALIZE	INITIALIZE G1 REPLACING ALPHANUMERIC DATA BY A	MF	one program	new	as expected: w:X w:Y r:A	RDS-012: a line of forms.tsv (right today, tried)
+INITIALIZE	INITIALIZE VG	MF	one program	new	as expected: w:VG r:NV	RDS-012: a line of forms.tsv (right today, tried)
+INITIALIZE	INITIALIZE T(I)	MF	one program	new	as expected: w:T r:I	RDS-012: a line of forms.tsv (right today, tried)
+INSPECT	INSPECT A TALLYING N FOR ALL B BEFORE INITIAL C	MF	one program	new	as expected: r:A rw:N r:B r:C	RDS-012: a line of forms.tsv (right today, tried)
+INSPECT	INSPECT A REPLACING ALL B BY C	MF	one program	new	as expected: rw:A r:B r:C	RDS-012: a line of forms.tsv (right today, tried)
+INSPECT	INSPECT A CONVERTING B TO C AFTER INITIAL D	MF	one program	new	as expected: rw:A r:B r:C r:D	RDS-012: a line of forms.tsv (right today, tried)
+INSPECT	INSPECT A TALLYING N FOR CHARACTERS REPLACING ALL B BY C	MF	one program	new	as expected: rw:A rw:N r:B r:C	RDS-012: a line of forms.tsv (right today, tried)
+STRING	STRING A DELIMITED BY B C DELIMITED BY SIZE INTO D WITH POINTER N	MF	one program	new	as expected: r:A r:B r:C w:D rw:N	RDS-012: a line of forms.tsv (right today, tried)
+STRING	STRING A DELIMITED BY SIZE INTO D ON OVERFLOW MOVE A TO B END-STRING	MF	one program	new	as expected: r:A w:D w:B	RDS-012: a line of forms.tsv (right today, tried)
+UNSTRING	UNSTRING BG DELIMITED BY A OR ALL B INTO C DELIMITER IN D COUNT IN N WITH POINTER M TALLYING IN O	MF	one program	new	as expected: r:BG r:A r:B w:C w:D w:N rw:M rw:O	RDS-012: a line of forms.tsv (right today, tried)
+UNSTRING	UNSTRING BG INTO T(I) T(J)	MF	one program	new	as expected: r:BG w:T r:I r:J	RDS-012: a line of forms.tsv (right today, tried)
+PERFORM	PERFORM Q-P N TIMES	MF	one program	new	as expected: r:N	RDS-012: a line of forms.tsv (right today, tried)
+PERFORM	PERFORM Q-P VARYING N FROM M BY O UNTIL N > Q	MF	one program	new	as expected: rw:N r:M r:O r:Q	RDS-012: a line of forms.tsv (right today, tried)
+PERFORM	PERFORM VARYING N FROM 1 BY 1 UNTIL N > 3 AFTER M FROM 1 BY O UNTIL M > 5 CONTINUE END-PERFORM	MF	one program	new	as expected: rw:N rw:M r:O	RDS-012: a line of forms.tsv (right today, tried)
+PERFORM	PERFORM Q-P UNTIL A = B	MF	one program	new	as expected: r:A r:B	RDS-012: a line of forms.tsv (right today, tried)
+PERFORM	PERFORM VARYING IX FROM N BY 1 UNTIL T(IX) = A CONTINUE END-PERFORM	MF	one program	new	as expected: rw:IX r:N r:T r:A	RDS-012: a line of forms.tsv (right today, tried)
+SET	SET IX TO N	MF	one program	new	as expected: w:IX r:N	RDS-012: a line of forms.tsv (right today, tried)
+SET	SET IX UP BY N	MF	one program	new	as expected: rw:IX r:N	RDS-012: a line of forms.tsv (right today, tried)
+SET	SET SW-ON TO TRUE	MF	one program	new	as expected: w:SW	RDS-012: a line of forms.tsv (right today, tried)
+SET	SET P1 TO ADDRESS OF A	MF	one program	new	as expected: w:P1 a:A	RDS-012: a line of forms.tsv (right today, tried)
+SET	SET ADDRESS OF L1 TO P1	MF	one program	new	as expected: a:L1 r:P1	RDS-012: a line of forms.tsv (right today, tried)
+SET	SET P1 TO P2	MF	one program	new	as expected: w:P1 r:P2	RDS-012: a line of forms.tsv (right today, tried)
+SET	SET P1 UP BY N	MF	one program	new	as expected: rw:P1 r:N	RDS-012: a line of forms.tsv (right today, tried)
+SET	SET N TO IX	MF	one program	new	as expected: w:N r:IX	RDS-012: a line of forms.tsv (right today, tried)
+SET	SET P1 TO NULL	MF	one program	new	as expected: w:P1	RDS-012: a line of forms.tsv (right today, tried)
+SET	SET ADDRESS OF L1 TO ADDRESS OF L2	MF	one program	new	as expected: a:L1 a:L2	RDS-012: a line of forms.tsv (right today, tried)
+SET	SET PP TO ENTRY A	MF	one program	new	as expected: w:PP r:A	RDS-012: a line of forms.tsv (right today, tried)
+SET	SET ADDRESS OF L1 UP BY N	MF	one program	new	as expected: a:L1 r:N	RDS-012: a line of forms.tsv (right today, tried)
+SEARCH	SEARCH T VARYING N AT END MOVE A TO B WHEN T(IX) = C CONTINUE END-SEARCH	MF	one program	new	as expected: r:T rw:N rw:IX r:A w:B r:C	RDS-012: a line of forms.tsv (right today, tried)
+SEARCH	SEARCH ALL KT WHEN KK(KX) = A CONTINUE END-SEARCH	MF	one program	new	as expected: r:KT w:KX r:KK r:A	RDS-012: a line of forms.tsv (right today, tried)
+SORT	SORT S1 ON ASCENDING KEY SK1 USING F1 GIVING F4	MF	one program	new	as expected: r:SK1 w:FS1	RDS-012: a line of forms.tsv (right today, tried)
+SORT	SORT S2 ON ASCENDING KEY SK2 USING F1 GIVING F4	MF	one program	new	LS2: any for rw; LN4: any for r	DFL-1021, DFL-1022, DFL-1023, DFL-1032, DFL-1033, DFL-1034
+SORT	SORT KT ON ASCENDING KEY KK	MF	one program	new	as expected: rw:KT r:KK	RDS-012: a line of forms.tsv (right today, tried)
+SORT	SORT V ON ASCENDING KEY V	MF	one program	new	as expected: rw:V r:NV	RDS-012: a line of forms.tsv (right today, tried)
+SORT	SORT T DESCENDING USING U	MF	one program	new	U: any for r	DFL-1025
+MERGE	MERGE S1 ON ASCENDING KEY SK1 USING F1 F2 GIVING F4	MF	one program	new	as expected: r:SK1 w:FS1 w:FS2	RDS-012: a line of forms.tsv (right today, tried)
+RELEASE	RELEASE SR1	MF	one program	new	as expected: r:SR1	RDS-012: a line of forms.tsv (right today, tried)
+RELEASE	RELEASE SR1 FROM A	MF	one program	new	as expected: w:SR1 r:A	RDS-012: a line of forms.tsv (right today, tried)
+RELEASE	RELEASE SR2 FROM A	MF	one program	new	as expected: w:SR2 r:A r:LS2	RDS-012: a line of forms.tsv (right today, tried)
+RETURN	RETURN S1 INTO A AT END CONTINUE END-RETURN	MF	one program	new	as expected: w:SR1 w:A	RDS-012: a line of forms.tsv (right today, tried)
+RETURN	RETURN S2 AT END CONTINUE END-RETURN	MF	one program	new	as expected: w:SR2 w:LS2	RDS-012: a line of forms.tsv (right today, tried)
+READ	READ F1	MF	one program	new	as expected: w:R1 w:FS1	RDS-012: a line of forms.tsv (right today, tried)
+READ	READ F1 INTO A AT END CONTINUE END-READ	MF	one program	new	as expected: w:R1 w:FS1 w:A	RDS-012: a line of forms.tsv (right today, tried)
+READ	READ F2 KEY IS A2	MF	one program	new	as expected: w:R2 r:A2 w:FS2	RDS-012: a line of forms.tsv (right today, tried)
+READ	READ F2 NEXT	MF	one program	new	as expected: w:R2 w:FS2	RDS-012: a line of forms.tsv (right today, tried)
+READ	READ F3	MF	one program	new	as expected: w:R3 r:RK3 w:FS3	RDS-012: a line of forms.tsv (right today, tried)
+READ	READ F3 NEXT	MF	one program	new	as expected: w:R3 w:RK3 w:FS3	RDS-012: a line of forms.tsv (right today, tried)
+READ	READ F4	MF	one program	new	as expected: w:R4 w:L4	RDS-012: a line of forms.tsv (right today, tried)
+READ	READ F2 RETRY N TIMES	MF	one program	new	N: any for r	DFL-1012
+READ	READ F1 INTO T(I)	MF	one program	new	as expected: w:R1 w:FS1 w:T r:I	RDS-012: a line of forms.tsv (right today, tried)
+WRITE	WRITE R1	MF	one program	new	as expected: r:R1 w:FS1	RDS-012: a line of forms.tsv (right today, tried)
+WRITE	WRITE R1 FROM A	MF	one program	new	as expected: w:R1 r:A w:FS1	RDS-012: a line of forms.tsv (right today, tried)
+WRITE	WRITE R4 AFTER ADVANCING N LINES	MF	one program	new	as expected: r:R4 r:N r:L4 r:LN4	RDS-012: a line of forms.tsv (right today, tried)
+WRITE	WRITE R2	MF	one program	new	as expected: r:R2 r:K2 r:A2 w:FS2	RDS-012: a line of forms.tsv (right today, tried)
+WRITE	WRITE R3	MF	one program	new	as expected: r:R3 r:RK3 w:FS3	RDS-012: a line of forms.tsv (right today, tried)
+REWRITE	REWRITE R2 FROM A	MF	one program	new	as expected: w:R2 r:A r:K2 r:A2 w:FS2	RDS-012: a line of forms.tsv (right today, tried)
+REWRITE	REWRITE R1	MF	one program	new	as expected: r:R1 w:FS1	RDS-012: a line of forms.tsv (right today, tried)
+REWRITE	REWRITE R4	MF	one program	new	as expected: r:R4 r:L4	RDS-012: a line of forms.tsv (right today, tried)
+START	START F2 KEY >= K2	MF	one program	new	as expected: r:K2 w:FS2	RDS-012: a line of forms.tsv (right today, tried)
+START	START F3 KEY = RK3	MF	one program	new	as expected: r:RK3 w:FS3	RDS-012: a line of forms.tsv (right today, tried)
+START	START F2 KEY = K2 WITH SIZE N	MF	one program	new	as expected: r:K2 r:N w:FS2	RDS-012: a line of forms.tsv (right today, tried)
+OPEN	OPEN INPUT F1 OUTPUT F4	MF	one program	new	as expected: w:FS1 r:LN4	RDS-012: a line of forms.tsv (right today, tried)
+OPEN	OPEN I-O F2	MF	one program	new	as expected: w:FS2	RDS-012: a line of forms.tsv (right today, tried)
+UNLOCK	UNLOCK F1 RECORD	MF	one program	new	as expected: w:FS1	RDS-012: a line of forms.tsv (right today, tried)
+COMMIT	COMMIT	MF	one program	new	as expected: no item	RDS-012: a line of forms.tsv (right today, tried)
+JSON	JSON GENERATE DOCU FROM G1 COUNT IN N	MF	one program	new	as expected: w:DOCU r:G1 w:N	RDS-012: a line of forms.tsv (right today, tried)
+JSON	JSON GENERATE DOCU FROM VG	MF	one program	new	as expected: w:DOCU r:VG r:NV	RDS-012: a line of forms.tsv (right today, tried)
+JSON	JSON PARSE DOCU INTO G1	MF	one program	new	as expected: r:DOCU w:G1	RDS-012: a line of forms.tsv (right today, tried)
+XML	XML GENERATE DOCU FROM G1 COUNT IN N	MF	one program	new	as expected: w:DOCU r:G1 w:N	RDS-012: a line of forms.tsv (right today, tried)
+XML	XML GENERATE DOCU FROM G1 NAMESPACE A NAMESPACE-PREFIX B	MF	one program	new	as expected: w:DOCU r:G1 r:A r:B	RDS-012: a line of forms.tsv (right today, tried)
+XML	XML PARSE DOCU PROCESSING PROCEDURE Q-P	MF	one program	new	as expected: r:DOCU	RDS-012: a line of forms.tsv (right today, tried)
+ALLOCATE	ALLOCATE N CHARACTERS RETURNING P1	MF	one program	new	as expected: r:N w:P1	RDS-012: a line of forms.tsv (right today, tried)
+ALLOCATE	ALLOCATE L1 RETURNING P1	MF	one program	new	as expected: a:L1 w:P1	RDS-012: a line of forms.tsv (right today, tried)
+FREE	FREE P1	MF	one program	new	as expected: rw:P1	RDS-012: a line of forms.tsv (right today, tried)
+ENTRY	ENTRY "EN1" USING L1	MF	one program	new	as expected: no item	RDS-012: a line of forms.tsv (right today, tried)
+START	START "TH" USING A IDENTIFIED BY P1 STATUS N	MF	one program	new	as expected: r:A w:P1 w:N	RDS-012: a line of forms.tsv (right today, tried)
+WAIT	WAIT FOR P1 RETURNING A STATUS N	MF	one program	new	P1: no r, has nothing; A: any for w; N: any for w	DFL-1014, DFL-1015
+SET	SET P1 TO ENTRY "SUBX"	MF	one program	new	as expected: w:P1	RDS-012: a line of forms.tsv (right today, tried)
+SUBTRACT	SUBTRACT CORR H1 FROM H2	MF	one program	new	as expected: rw:HX	RDS-012: a line of forms.tsv (right today, tried)
+SET	SET LENGTH OF L1 TO N	MF	one program	new	L1: no a, has l; +L1=l	DFL-1020
+SET	SET SW-ON TO FALSE	MF	one program	new	as expected: w:SW	RDS-012: a line of forms.tsv (right today, tried)
+SET	SET N M TO O	MF	one program	new	as expected: w:N w:M r:O	RDS-012: a line of forms.tsv (right today, tried)
+SET	SET P1 TO ADDRESS OF PROGRAM A	MF	one program	new	as expected: w:P1 r:A	RDS-012: a line of forms.tsv (right today, tried)
+WRITE	WRITE R1 FROM A RETRY N TIMES	MF	one program	new	N: any for r	DFL-1012
+WRITE	WRITE R1 FROM T(I) BEFORE ADVANCING N	MF	one program	new	as expected: w:R1 r:T r:I w:FS1 r:N	RDS-012: a line of forms.tsv (right today, tried)
+REWRITE	REWRITE R1 RETRY FOR N SECONDS	MF	one program	new	N: any for r	DFL-1012
+DELETE	DELETE F2 RETRY N TIMES	MF	one program	new	N: any for r	DFL-1012
+OPEN	OPEN INPUT RETRY N TIMES F1	MF	one program	new	N: any for r	DFL-1012
+OPEN	OPEN I-O SHARING WITH ALL OTHER RETRY FOR N SECONDS F1	MF	one program	new	N: any for r	DFL-1012
+WAIT	WAIT FOR P1	MF	one program	new	P1: no r, has nothing	DFL-1014, DFL-1015
+WAIT	WAIT FOR TH RETURNING A STATUS N	MF	one program	new	TH: no r, has nothing; A: any for w; N: any for w	DFL-1014, DFL-1015
+WAIT	WAIT FOR EV	MF	one program	new	EV: no r, has nothing	DFL-1014, DFL-1015
+OPEN	OPEN MX	MF	one program	new	MX: any for rw	DFL-1016
+SET	SET MX TO ON	MF	one program	new	MX: no r, has w	RDS-012: w, as the page of SET tells
+SET	SET EV TO TRUE	MF	one program	new	as expected: w:EV	RDS-012: a line of forms.tsv (right today, tried)
+INVOKE	INVOKE OB B	MF	one program	new	as expected: r:OB r:B	RDS-012: a line of forms.tsv (right today, tried)
+TRY	TRY MOVE A TO B CATCH OB MOVE C TO D END-TRY	MF	one program	new	OB: any for w	DFL-1017
+DECLARE	DECLARE DX AS BINARY-LONG = N	MF	one program	new	as expected: r:N w:DX	RDS-012: a line of forms.tsv (right today, tried)
+SYNC	SYNC ON OB MOVE A TO B END-SYNC	MF	one program	new	OB: any for r	DFL-1017
+RAISE	RAISE OB	MF	one program	new	OB: any for r	DFL-1017
+CREATE	CREATE LI	MF	one program	new	LI: any for w	DFL-1018
+RESET	RESET LI	MF	one program	new	LI: any for w	DFL-1018
+DISPLAY	DISPLAY WINDOW LINE N COLUMN M POP-UP AREA A	MF	one program	new	as expected: r:N r:M w:A	RDS-012: a line of forms.tsv (right today, tried)
+DISPLAY	DISPLAY A UPON CONSOLE	MF	one program	new	as expected: r:A	RDS-012: a line of forms.tsv (right today, tried)
+PERFORM	PERFORM Q-P THROUGH END-P T(I) TIMES	MF	one program	new	as expected: r:T r:I	RDS-012: a line of forms.tsv (right today, tried)
+PERFORM	PERFORM Q-P VARYING T(I) FROM 1 BY 1 UNTIL T(I) = "3"	MF	one program	new	as expected: rw:T r:I	RDS-012: a line of forms.tsv (right today, tried)
+SORT	SORT V ON ASCENDING KEY V USING U	MF	one program	new	U: any for r	DFL-1025
+RETURN	RETURN S1 INTO T(I) AT END CONTINUE END-RETURN	MF	one program	new	as expected: w:SR1 w:T r:I	RDS-012: a line of forms.tsv (right today, tried)
+MOVE	MOVE AFT TO A	MF	one program	new	as expected: r:AFT w:A	RDS-012: a line of forms.tsv (right today, tried)
+GENERATE	GENERATE GRP1	MF	one program	new	as expected: no item	RDS-012: a line of forms.tsv (right today, tried)
+WRITE	WRITE R1 KEY IS R1A	MF	one program	new	R1A: any for r	DFL-1019
+CONTINUE	CONTINUE	MF	one program	new	as expected: no item	RDS-012: a line of forms.tsv (right today, tried)
+COMPUTE	COMPUTE N = FUNCTION LENGTH(A)	MF	one program	new	as expected: w:N l:A	RDS-012: a line of forms.tsv (right today, tried)
+MOVE	MOVE FUNCTION TRIM(T(I)) TO B	MF	one program	new	as expected: r:T r:I w:B	RDS-012: a line of forms.tsv (right today, tried)
+MOVE	MOVE VG TO BG	IBM	one program	new	as expected: r:VG r:NV w:BG	RDS-012: a line of forms.tsv (right today, tried)
+MOVE	MOVE BG TO VG	IBM	one program	new	as expected: r:BG w:VG r:NV	RDS-012: a line of forms.tsv (right today, tried)
+MOVE	MOVE BG TO WG	IBM	one program	new	as expected: r:BG w:WG	RDS-012: a line of forms.tsv (right today, tried)
+CALL	CALL "SUBX" USING A RETURNING N	IBM	one program	new	as expected: rw:A w:N	RDS-012: a line of forms.tsv (right today, tried)
+CALL	CALL "SUBX" USING VG	IBM	one program	new	as expected: rw:VG	RDS-012: a line of forms.tsv (right today, tried)
+SORT	SORT S2 ON ASCENDING KEY SK2 USING F1 GIVING F4	IBM	one program	new	LS2: any for rw; LN4: any for r	DFL-1021, DFL-1022, DFL-1023, DFL-1032, DFL-1033, DFL-1034
+SORT	SORT KT ON ASCENDING KEY KK	IBM	one program	new	as expected: rw:KT r:KK	RDS-012: a line of forms.tsv (right today, tried)
+MERGE	MERGE S2 ON ASCENDING KEY SK2 USING F1 F2 GIVING F4	IBM	one program	new	LS2: any for rw; LN4: any for r	DFL-1021, DFL-1022, DFL-1023, DFL-1032, DFL-1033, DFL-1034
+ALLOCATE	ALLOCATE N CHARACTERS INITIALIZED RETURNING P1	IBM	one program	new	as expected: r:N w:P1	RDS-012: a line of forms.tsv (right today, tried)
+FREE	FREE P1 P2	IBM	one program	new	as expected: rw:P1 rw:P2	RDS-012: a line of forms.tsv (right today, tried)
+JSON	JSON PARSE DOCU INTO G1 WITH DETAIL ON EXCEPTION CONTINUE END-JSON	IBM	one program	new	as expected: r:DOCU w:G1	RDS-012: a line of forms.tsv (right today, tried)
+JSON	JSON GENERATE DOCU FROM G1 COUNT IN N NAME OF X OF G1 IS "q" SUPPRESS Y	IBM	one program	new	as expected: w:DOCU r:G1 w:N	RDS-012: a line of forms.tsv (right today, tried)
+XML	XML GENERATE DOCU FROM G1 COUNT IN N ENCODING M	IBM	one program	new	M: any for r	DFL-1024
+XML	XML PARSE DOCU VALIDATING WITH A PROCESSING PROCEDURE Q-P	IBM	one program	new	as expected: r:DOCU r:A	RDS-012: a line of forms.tsv (right today, tried)
+XML	XML PARSE DOCU WITH ENCODING N PROCESSING PROCEDURE Q-P	IBM	one program	new	N: any for r	DFL-1024
+SERVICE	SERVICE RELOAD L1	IBM	one program	new	L1: any for r	DFL-1025
+ACCEPT	ACCEPT A FROM SYSIN	IBM	one program	new	as expected: w:A	RDS-012: a line of forms.tsv (right today, tried)
+STOP	STOP RUN	IBM	one program	new	as expected: no item	RDS-012: a line of forms.tsv (right today, tried)
+DIVIDE	DIVIDE N INTO M GIVING O REMAINDER T(I)	IBM	one program	new	as expected: r:N r:M w:O w:T r:I	RDS-012: a line of forms.tsv (right today, tried)
+UNSTRING	UNSTRING BG DELIMITED BY A INTO C DELIMITER IN D COUNT IN N WITH POINTER M TALLYING IN O	IBM	one program	new	as expected: r:BG r:A w:C w:D w:N rw:M rw:O	RDS-012: a line of forms.tsv (right today, tried)
+SEARCH	SEARCH ALL KT WHEN KK(KX) = A CONTINUE END-SEARCH	IBM	one program	new	as expected: r:KT w:KX r:KK r:A	RDS-012: a line of forms.tsv (right today, tried)
+INVOKE	INVOKE OB "m" USING BY VALUE N RETURNING M	IBM	one program	new	as expected: r:OB r:N w:M	RDS-012: a line of forms.tsv (right today, tried)
+CALL	CALL "SUBX" USING A RETURNING N	GC	one program	new	as expected: rw:A w:N	RDS-012: a line of forms.tsv (right today, tried)
+SORT	SORT S2 ON ASCENDING KEY SK2 USING F1 GIVING F4	GC	one program	new	LS2: any for rw; LN4: any for r; +FS1=w	DFL-1021, DFL-1022, DFL-1023, DFL-1032, DFL-1033, DFL-1034
+SET	SET ENVIRONMENT A TO B	GC	one program	new	A: any for r	RDS-021, RDS-022: open, so told by form
+SET	SET ADDRESS OF L1 TO P1	GC	one program	new	as expected: a:L1 r:P1	RDS-012: a line of forms.tsv (right today, tried)
+TRANSFORM	TRANSFORM A FROM B TO C	GC	one program	new	as expected: rw:A r:B r:C	RDS-012: a line of forms.tsv (right today, tried)
+EXAMINE	EXAMINE A TALLYING ALL "X"	GC	one program	new	as expected: r:A	RDS-012: a line of forms.tsv (right today, tried)
+DISPLAY	DISPLAY MESSAGE BOX A TITLE B GIVING M	GC	one program	new	A: any for r; B: any for r; M: any for w	RDS-021, RDS-022: open, so told by form
+DISPLAY	DISPLAY A AT N	GC	one program	new	as expected: r:A r:N	RDS-012: a line of forms.tsv (right today, tried)
+DISPLAY	DISPLAY A UNIT N	GC	one program	new	as expected: r:A r:N	RDS-012: a line of forms.tsv (right today, tried)
+ACCEPT	ACCEPT A FROM ARGUMENT-VALUE	GC	one program	new	as expected: w:A	RDS-012: a line of forms.tsv (right today, tried)
+ACCEPT	ACCEPT A FROM ENVIRONMENT B	GC	one program	new	as expected: w:A r:B	RDS-012: a line of forms.tsv (right today, tried)
+ACCEPT	ACCEPT A FROM ENVIRONMENT "Q" ON EXCEPTION MOVE B TO C END-ACCEPT	GC	one program	new	as expected: w:A r:B w:C	RDS-012: a line of forms.tsv (right today, tried)
+ALLOCATE	ALLOCATE L1 INITIALIZED TO A RETURNING P1	GC	one program	new	as expected: a:L1 r:A w:P1	RDS-012: a line of forms.tsv (right today, tried)
+ALLOCATE	ALLOCATE N CHARACTERS INITIALIZED TO "A" RETURNING P1	GC	one program	new	as expected: r:N w:P1	RDS-012: a line of forms.tsv (right today, tried)
+FREE	FREE ADDRESS OF L1	GC	one program	new	as expected: a:L1	RDS-012: a line of forms.tsv (right today, tried)
+GOBACK	GOBACK RETURNING N	GC	one program	new	as expected: r:N	RDS-012: a line of forms.tsv (right today, tried)
+STOP	STOP RUN WITH ERROR STATUS N	GC	one program	new	as expected: r:N	RDS-012: a line of forms.tsv (right today, tried)
+STOP	STOP A	GC	one program	new	as expected: r:A	RDS-012: a line of forms.tsv (right today, tried)
+CONTINUE	CONTINUE AFTER N SECONDS	GC	one program	new	as expected: r:N	RDS-012: a line of forms.tsv (right today, tried)
+WRITE	WRITE FILE F1 FROM A	GC	one program	new	R1: no w, has nothing	RDS-024
+REWRITE	REWRITE FILE F1 FROM A	GC	one program	new	R1: no w, has nothing	RDS-024
+VALIDATE	VALIDATE A	GC	one program	new	A: any for r	RDS-021, RDS-022: open, so told by form
+ON	ON N AND EVERY M UNTIL O CONTINUE	GC	one program	new	N: any for r; M: any for r; O: any for r	RDS-021, RDS-022: open, so told by form
+START	START F2 FIRST	GC	one program	new	as expected: w:FS2	RDS-012: a line of forms.tsv (right today, tried)
+START	START F2 KEY = K2 WITH LENGTH N	GC	one program	new	as expected: r:K2 r:N w:FS2	RDS-012: a line of forms.tsv (right today, tried)
+READ	READ F2 PREVIOUS	GC	one program	new	as expected: w:R2 w:FS2	RDS-012: a line of forms.tsv (right today, tried)
+UNSTRING	UNSTRING "a,b" DELIMITED BY A INTO B	GC	one program	new	as expected: r:A w:B	RDS-012: a line of forms.tsv (right today, tried)
+JSON	JSON GENERATE DOCU FROM G1 COUNT IN N	GC	one program	new	as expected: w:DOCU r:G1 w:N	RDS-012: a line of forms.tsv (right today, tried)
+UNLOCK	UNLOCK F1 RECORD	GC	one program	new	as expected: w:FS1	RDS-012: a line of forms.tsv (right today, tried)
+CHAIN	CHAIN "X" USING B	GC	one program	new	B: any for r	RDS-021, RDS-022: open, so told by form
+SET	SET LAST EXCEPTION TO OFF	GC	one program	new	as expected: no item	RDS-012: a line of forms.tsv (right today, tried)
+OPEN	OPEN INPUT F1	GC	one program	new	as expected: w:FS1	RDS-012: a line of forms.tsv (right today, tried)
+CALL	CALL "SUBX" USING A GIVING N	RM	one program	new	as expected: rw:A rw:N	RDS-012: a line of forms.tsv (right today, tried)
+CALL	CALL "SUBX" GIVING N USING A	RM	one program	new	as expected: rw:A rw:N	RDS-012: a line of forms.tsv (right today, tried)
+CALL	CALL PROGRAM "SUBX" USING A	RM	one program	new	as expected: rw:A	RDS-012: a line of forms.tsv (right today, tried)
+CALL	CALL A USING B OMITTED	RM	one program	new	as expected: r:A rw:B	RDS-012: a line of forms.tsv (right today, tried)
+ACCEPT	ACCEPT A LINE N POSITION M SIZE O	RM	one program	new	as expected: w:A r:N r:M r:O	RDS-012: a line of forms.tsv (right today, tried)
+ACCEPT	ACCEPT A LINE N ON EXCEPTION M CONTINUE	RM	one program	new	M: no w, has r; +M=r	DFL-1027
+ACCEPT	ACCEPT A UNIT N B	RM	one program	new	as expected: w:A r:N w:B	RDS-012: a line of forms.tsv (right today, tried)
+DISPLAY	DISPLAY A LINE N POSITION M SIZE O UNIT Q	RM	one program	new	as expected: r:A r:N r:M r:O r:Q	RDS-012: a line of forms.tsv (right today, tried)
+DISPLAY	DISPLAY A CONTROL B	RM	one program	new	as expected: r:A r:B	RDS-012: a line of forms.tsv (right today, tried)
+ACCEPT	ACCEPT A CONTROL B	RM	one program	new	as expected: w:A r:B	RDS-012: a line of forms.tsv (right today, tried)
+ACCEPT	ACCEPT A UPDATE	RM	one program	new	as expected: rw:A	RDS-012: a line of forms.tsv (right today, tried)
+SET	SET ADDRESS OF L1 TO P1	RM	one program	new	as expected: a:L1 r:P1	RDS-012: a line of forms.tsv (right today, tried)
+STOP	STOP A	RM	one program	new	as expected: r:A	RDS-012: a line of forms.tsv (right today, tried)
+STOP	STOP RUN N	RM	one program	new	as expected: r:N	RDS-012: a line of forms.tsv (right today, tried)
+START	START F2 KEY = K2 SIZE N WHILE KEY LIKE A	RM	one program	new	as expected: r:K2 r:N r:A w:FS2	RDS-012: a line of forms.tsv (right today, tried)
+START	START F2 KEY IS FIRST K2	RM	one program	new	as expected: w:FS2 r:K2	RDS-012: a line of forms.tsv (right today, tried)
+READ	READ F2 WITH NO LOCK INTO A	RM	one program	new	as expected: w:R2 r:K2 w:FS2 w:A	RDS-012: a line of forms.tsv (right today, tried)
+WRITE	WRITE R4 AFTER ADVANCING TO LINE N ON NEXT PAGE	RM	one program	new	as expected: r:R4 r:N r:L4 r:LN4	RDS-012: a line of forms.tsv (right today, tried)
+SORT	SORT S2 ON ASCENDING KEY SK2 USING F1 GIVING F4	RM	one program	new	LS2: any for rw; LN4: any for r	DFL-1021, DFL-1022, DFL-1023, DFL-1032, DFL-1033, DFL-1034
+UNLOCK	UNLOCK F1 RECORD	RM	one program	new	as expected: w:FS1	RDS-012: a line of forms.tsv (right today, tried)
+INITIALIZE	INITIALIZE G1 REPLACING ALPHANUMERIC DATA BY A	RM	one program	new	as expected: w:X w:Y r:A	RDS-012: a line of forms.tsv (right today, tried)
+UNSTRING	UNSTRING BG INTO A B BY CSV-FORMAT	FUJITSU	one program	new	A: any for w; B: any for w	RDS-021, RDS-022: open, so told by form
+STRING	STRING A B INTO BG BY CSV-FORMAT	FUJITSU	one program	new	A: any for r; B: any for r; BG: any for w	RDS-021, RDS-022: open, so told by form
+CALL	CALL "SUBX" USING A RETURNING N	FUJITSU	one program	new	as expected: rw:A w:N	RDS-012: a line of forms.tsv (right today, tried)
+CALL	CALL "SUBX" WITH C LINKAGE USING BY VALUE N	FUJITSU	one program	new	as expected: r:N	RDS-012: a line of forms.tsv (right today, tried)
+READ	READ F2 KEY IS A2	FUJITSU	one program	new	as expected: w:R2 r:A2 w:FS2	RDS-012: a line of forms.tsv (right today, tried)
+DISPLAY	DISPLAY A AT LINE N COLUMN M	FUJITSU	one program	new	as expected: r:A r:N r:M	RDS-012: a line of forms.tsv (right today, tried)
+START	START F2 KEY >= K2 WITH REVERSED ORDER	FUJITSU	one program	new	as expected: r:K2 w:FS2	RDS-012: a line of forms.tsv (right today, tried)
+SORT	SORT S2 ON ASCENDING KEY SK2 USING F1 GIVING F4	FUJITSU	one program	new	LS2: any for rw; LN4: any for r	DFL-1021, DFL-1022, DFL-1023, DFL-1032, DFL-1033, DFL-1034
+ACCEPT	ACCEPT A FROM ARGUMENT-VALUE	FUJITSU	one program	new	as expected: w:A	RDS-012: a line of forms.tsv (right today, tried)
+DISPLAY	DISPLAY A UPON CONSOLE	HITACHI	one program	new	as expected: r:A	RDS-012: a line of forms.tsv (right today, tried)
+CALL	CALL "SUBX" USING A RETURNING N	HITACHI	one program	new	as expected: rw:A w:N	RDS-012: a line of forms.tsv (right today, tried)
+CANCEL	CANCEL MESSAGE A B	HITACHI	one program	new	as expected: r:A r:B	RDS-012: a line of forms.tsv (right today, tried)
+ERASE	ERASE UNPROTECTED FIELD A	HITACHI	one program	new	A: any for w	RDS-021, RDS-022: open, so told by form
+ROLLBACK	ROLLBACK WITH STOPPING	HITACHI	one program	new	as expected: no item	RDS-012: a line of forms.tsv (right today, tried)
+COMPUTE	COMPUTE B1 = B2 AND B3	HITACHI	one program	new	as expected: w:B1 r:B2 r:B3	RDS-012: a line of forms.tsv (right today, tried)
+WAIT	WAIT	HITACHI	one program	new	as expected: no item	RDS-012: a line of forms.tsv (right today, tried)
+SORT	SORT S2 ON ASCENDING KEY SK2 USING F1 GIVING F4	HITACHI	one program	new	LS2: any for rw; LN4: any for r	DFL-1021, DFL-1022, DFL-1023, DFL-1032, DFL-1033, DFL-1034
+CALL	CALL "SUBX" USING A	ISO:1985	one program	new	as expected: rw:A	RDS-012: a line of forms.tsv (right today, tried)
+MOVE	MOVE VG TO BG	ISO:1985	one program	new	as expected: r:VG r:NV w:BG	RDS-012: a line of forms.tsv (right today, tried)
+MOVE	REDEFINES, element, reference modification: which write reaches which read	IBM	REACHES	new	as expected (own/COU)	RDS-012: a line of forms.tsv (right today, tried)
+CALL	RETURNING, called program in another file; then that loses RETURNING	MF	PASSES	--base	PASSES both ways, both deleted in the upper layer (base/)	RDS-012: a line of forms.tsv (right today, tried)
+CALL	USING A, header GIVING Q alone	MF	PASSES	new	no PASSES for A	RDS-012: a line of forms.tsv (right today, tried)
+TRANSCEIVE, REPLY, ERASE, FETCH, STORE, ACQUIRE, DROP, CHECKPOINT, STARTBACKUP	items	HITACHI; ILE; TANDEM	USES	new	no arm: `any`, by reading (ERASE tried)	RDS-021, RDS-022: open, so told by form
+a statement which the grammar gets later	all operands	all	test	new	`any`, seen only if a program of the tests has it and is lowered	RDS-013, RDS-014
+SORT	USING; RECORD VARYING of the SD	MF	USES	new	any, or right	DFL-1021: none by USING alone, DFL-1034
+SORT	USING; RECORD VARYING of the SD	IBM	USES	new	any, or right	DFL-1021: none by USING alone, DFL-1034
+SORT	USING; RECORD VARYING of the SD	GC, RM, Fujitsu, Hitachi, ISO	USES	new	any, or right	DFL-1021: none by USING alone, DFL-1034; the words of the standard, GnuCOBOL by sort.records
+SORT	GIVING; RECORD VARYING of the SD	MF	USES	new	any, or right	DFL-1021, DFL-1034
+SORT	GIVING; RECORD VARYING of the SD	IBM	USES	new	any, or right	DFL-1021, DFL-1034
+SORT	GIVING; RECORD VARYING of the SD	GC, RM, Fujitsu, Hitachi, ISO	USES	new	any, or right	DFL-1021, DFL-1034; the words of the standard, GnuCOBOL by sort.records
+SORT	INPUT PROCEDURE; RECORD VARYING of the SD	MF	USES	new	any, or right	DFL-1032
+SORT	INPUT PROCEDURE; RECORD VARYING of the SD	IBM	USES	new	any, or right	DFL-1032
+SORT	INPUT PROCEDURE; RECORD VARYING of the SD	GC, RM, Fujitsu, Hitachi, ISO	USES	new	any, or right	DFL-1032; the words of the standard, GnuCOBOL by sort.records
+SORT	OUTPUT PROCEDURE; RECORD VARYING of the SD	MF	USES	new	any, or right	DFL-1032
+SORT	OUTPUT PROCEDURE; RECORD VARYING of the SD	IBM	USES	new	any, or right	DFL-1032
+SORT	OUTPUT PROCEDURE; RECORD VARYING of the SD	GC, RM, Fujitsu, Hitachi, ISO	USES	new	any, or right	DFL-1032; the words of the standard, GnuCOBOL by sort.records
+SORT	USING; RECORD VARYING of the file	MF	USES	new	any, or right	DFL-1021, DFL-1034
+SORT	USING; RECORD VARYING of the file	IBM	USES	new	any, or right	DFL-1021, DFL-1034
+SORT	USING; RECORD VARYING of the file	GC, RM, Fujitsu, Hitachi, ISO	USES	new	any, or right	DFL-1021, DFL-1034; the words of the standard, GnuCOBOL by sort.records
+SORT	GIVING; RECORD VARYING of the file	MF	USES	new	any, or right	DFL-1021 (none), DFL-1023 (IBM, GC: read)
+SORT	GIVING; RECORD VARYING of the file	IBM	USES	new	any, or right	DFL-1021 (none), DFL-1023 (IBM, GC: read)
+SORT	GIVING; RECORD VARYING of the file	GC, RM, Fujitsu, Hitachi, ISO	USES	new	any, or right	DFL-1021 (none), DFL-1023 (IBM, GC: read); the words of the standard, GnuCOBOL by sort.records
+SORT	USING; RELATIVE KEY	MF	USES	new	any, or right	DFL-1033
+SORT	USING; RELATIVE KEY	IBM	USES	new	any, or right	DFL-1033
+SORT	USING; RELATIVE KEY	GC, RM, Fujitsu, Hitachi, ISO	USES	new	any, or right	DFL-1033; the words of the standard, GnuCOBOL by sort.records
+SORT	GIVING; RELATIVE KEY	MF	USES	new	any, or right	DFL-1033
+SORT	GIVING; RELATIVE KEY	IBM	USES	new	any, or right	DFL-1033
+SORT	GIVING; RELATIVE KEY	GC, RM, Fujitsu, Hitachi, ISO	USES	new	any, or right	DFL-1033; the words of the standard, GnuCOBOL by sort.records
+SORT	USING; RECORD KEY, ALTERNATE	MF	USES	new	any, or right	DFL-1034
+SORT	USING; RECORD KEY, ALTERNATE	IBM	USES	new	any, or right	DFL-1034
+SORT	USING; RECORD KEY, ALTERNATE	GC, RM, Fujitsu, Hitachi, ISO	USES	new	any, or right	DFL-1034; the words of the standard, GnuCOBOL by sort.records
+SORT	GIVING; RECORD KEY, ALTERNATE	MF	USES	new	any, or right	DFL-1034
+SORT	GIVING; RECORD KEY, ALTERNATE	IBM	USES	new	any, or right	DFL-1034
+SORT	GIVING; RECORD KEY, ALTERNATE	GC, RM, Fujitsu, Hitachi, ISO	USES	new	any, or right	DFL-1034; the words of the standard, GnuCOBOL by sort.records
+SORT	USING; LINAGE	MF	USES	new	any, or right	DFL-1022
+SORT	USING; LINAGE	IBM	USES	new	any, or right	DFL-1022
+SORT	USING; LINAGE	GC, RM, Fujitsu, Hitachi, ISO	USES	new	any, or right	DFL-1022; the words of the standard, GnuCOBOL by sort.records
+SORT	GIVING; LINAGE	MF	USES	new	any, or right	DFL-1022
+SORT	GIVING; LINAGE	IBM	USES	new	any, or right	DFL-1022
+SORT	GIVING; LINAGE	GC, RM, Fujitsu, Hitachi, ISO	USES	new	any, or right	DFL-1022; the words of the standard, GnuCOBOL by sort.records
+MERGE	USING; RECORD VARYING of the SD	MF	USES	new	any, or right	DFL-1021: none by USING alone, DFL-1034
+MERGE	USING; RECORD VARYING of the SD	IBM	USES	new	any, or right	DFL-1021: none by USING alone, DFL-1034
+MERGE	USING; RECORD VARYING of the SD	GC, RM, Fujitsu, Hitachi, ISO	USES	new	any, or right	DFL-1021: none by USING alone, DFL-1034; the words of the standard, GnuCOBOL by sort.records
+MERGE	GIVING; RECORD VARYING of the SD	MF	USES	new	any, or right	DFL-1021, DFL-1034
+MERGE	GIVING; RECORD VARYING of the SD	IBM	USES	new	any, or right	DFL-1021, DFL-1034
+MERGE	GIVING; RECORD VARYING of the SD	GC, RM, Fujitsu, Hitachi, ISO	USES	new	any, or right	DFL-1021, DFL-1034; the words of the standard, GnuCOBOL by sort.records
+MERGE	OUTPUT PROCEDURE; RECORD VARYING of the SD	MF	USES	new	any, or right	DFL-1032
+MERGE	OUTPUT PROCEDURE; RECORD VARYING of the SD	IBM	USES	new	any, or right	DFL-1032
+MERGE	OUTPUT PROCEDURE; RECORD VARYING of the SD	GC, RM, Fujitsu, Hitachi, ISO	USES	new	any, or right	DFL-1032; the words of the standard, GnuCOBOL by sort.records
+MERGE	USING; RECORD VARYING of the file	MF	USES	new	any, or right	DFL-1021, DFL-1034
+MERGE	USING; RECORD VARYING of the file	IBM	USES	new	any, or right	DFL-1021, DFL-1034
+MERGE	USING; RECORD VARYING of the file	GC, RM, Fujitsu, Hitachi, ISO	USES	new	any, or right	DFL-1021, DFL-1034; the words of the standard, GnuCOBOL by sort.records
+MERGE	GIVING; RECORD VARYING of the file	MF	USES	new	any, or right	DFL-1021 (none), DFL-1023 (IBM, GC: read)
+MERGE	GIVING; RECORD VARYING of the file	IBM	USES	new	any, or right	DFL-1021 (none), DFL-1023 (IBM, GC: read)
+MERGE	GIVING; RECORD VARYING of the file	GC, RM, Fujitsu, Hitachi, ISO	USES	new	any, or right	DFL-1021 (none), DFL-1023 (IBM, GC: read); the words of the standard, GnuCOBOL by sort.records
+MERGE	USING; RELATIVE KEY	MF	USES	new	any, or right	DFL-1033
+MERGE	USING; RELATIVE KEY	IBM	USES	new	any, or right	DFL-1033
+MERGE	USING; RELATIVE KEY	GC, RM, Fujitsu, Hitachi, ISO	USES	new	any, or right	DFL-1033; the words of the standard, GnuCOBOL by sort.records
+MERGE	GIVING; RELATIVE KEY	MF	USES	new	any, or right	DFL-1033
+MERGE	GIVING; RELATIVE KEY	IBM	USES	new	any, or right	DFL-1033
+MERGE	GIVING; RELATIVE KEY	GC, RM, Fujitsu, Hitachi, ISO	USES	new	any, or right	DFL-1033; the words of the standard, GnuCOBOL by sort.records
+MERGE	USING; RECORD KEY, ALTERNATE	MF	USES	new	any, or right	DFL-1034
+MERGE	USING; RECORD KEY, ALTERNATE	IBM	USES	new	any, or right	DFL-1034
+MERGE	USING; RECORD KEY, ALTERNATE	GC, RM, Fujitsu, Hitachi, ISO	USES	new	any, or right	DFL-1034; the words of the standard, GnuCOBOL by sort.records
+MERGE	GIVING; RECORD KEY, ALTERNATE	MF	USES	new	any, or right	DFL-1034
+MERGE	GIVING; RECORD KEY, ALTERNATE	IBM	USES	new	any, or right	DFL-1034
+MERGE	GIVING; RECORD KEY, ALTERNATE	GC, RM, Fujitsu, Hitachi, ISO	USES	new	any, or right	DFL-1034; the words of the standard, GnuCOBOL by sort.records
+MERGE	USING; LINAGE	MF	USES	new	any, or right	DFL-1022
+MERGE	USING; LINAGE	IBM	USES	new	any, or right	DFL-1022
+MERGE	USING; LINAGE	GC, RM, Fujitsu, Hitachi, ISO	USES	new	any, or right	DFL-1022; the words of the standard, GnuCOBOL by sort.records
+MERGE	GIVING; LINAGE	MF	USES	new	any, or right	DFL-1022
+MERGE	GIVING; LINAGE	IBM	USES	new	any, or right	DFL-1022
+MERGE	GIVING; LINAGE	GC, RM, Fujitsu, Hitachi, ISO	USES	new	any, or right	DFL-1022; the words of the standard, GnuCOBOL by sort.records
+the grammar or an arm	a second operand without a word	all	test, form	new	not tried before the return	RDS-014
+the grammar or an arm	a new phrase with an old last word	all	test, form	new	not tried before the return	RDS-014
+the grammar or an arm	a new word	all	test, form	new	not tried before the return	RDS-014
+the grammar or an arm	a line taken out	all	test, form	new	not tried before the return	RDS-015
+the grammar or an arm	a wrong access in an arm	all	test, form	new	not tried before the return	RDS-020
+the grammar or an arm	an arm taken out	all	test, form	new	not tried before the return	RDS-020
+the grammar or an arm	a place without an answer	all	test, form	new	not tried before the return	RDS-021, RDS-022
+the grammar or an arm	text which is skipped	all	test, form	new	not tried before the return	RDS-023
+the grammar or an arm	a place in EXEC	all	test, form	new	not tried before the return	none: embedded.rs and cics_options.tsv have their own; RDS-023
+acceptStatement	acceptScreenFormat/screenEntryPhrase/pictureClause/qualifiedDataName [PICTURE DEPENDING] 1	its dialects	USES	new	today: Read (by a `_`)	RDS-025: the answer of today, with a line
+acceptStatement	acceptScreenFormat/screenEntryPhrase/pictureClause/pictureLocaleClause/integer [LOCALE SIZE] 1	its dialects	USES	new	today: Read (by a `_`)	RDS-025: the answer of today, with a line
+acceptStatement	acceptFromOther/identifier [FROM STANDARD OBJECT] 1	its dialects	USES	new	today: Read	RDS-025: the answer of today, with a line
+acceptStatement	acceptScreenSizeData/identifier [] 1	its dialects	USES	new	today: Write (by a `_`)	RDS-025: the answer of today, with a line
+acceptStatement	acceptScreenFormat/dtLineColPositioning/dtLinePos/identifier [LINE PLUS] 2	its dialects	USES	new	today: Read,Read (by a `_`)	RDS-025: the answer of today, with a line
+acceptStatement	acceptScreenFormat/dtLineColPositioning/dtColPos/arithmeticExpression [COL] 1	its dialects	USES	new	today: Read	RDS-025: the answer of today, with a line
+acceptStatement	acceptScreenFormat/dtLineColPositioning/dtColPos/identifier [POS NUMBER PLUS] 2	its dialects	USES	new	today: Read,Read (by a `_`)	RDS-025: the answer of today, with a line
+acceptStatement	acceptScreenFormat/screenEntryPhrase/identifier [] 2	its dialects	USES	new	today: Read (by a `_`)	RDS-025: the answer of today, with a line
+acceptStatement	acceptScreenFormat/screenEntryPhrase/identifier [] 2	its dialects	USES	new	today: Read (by a `_`)	RDS-025: the answer of today, with a line
+acceptStatement	acceptScreenFormat/screenEntryPhrase/backgroundPhrase/identifier [BACKGROUND-COLOUR IS] 1	its dialects	USES	new	today: Read (by a `_`)	RDS-025: the answer of today, with a line
+acceptStatement	acceptScreenFormat/screenEntryPhrase/backgroundPhrase/integer [BACK] 1	its dialects	USES	new	today: Read (by a `_`)	RDS-025: the answer of today, with a line
+acceptStatement	acceptScreenFormat/screenEntryPhrase/colorPhrase/identifier_format2 [COLOR IS] 1	its dialects	USES	new	today: Read (by a `_`)	RDS-025: the answer of today, with a line
+acceptStatement	acceptScreenFormat/screenEntryPhrase/cursorPhrase/identifier [CURSOR] 1	its dialects	USES	new	today: Read (by a `_`)	RDS-025: the answer of today, with a line
+acceptStatement	acceptScreenFormat/screenEntryPhrase/foregroundPhrase/identifier [FOREGROUND-COLOUR] 1	its dialects	USES	new	today: Read (by a `_`)	RDS-025: the answer of today, with a line
+acceptStatement	acceptScreenFormat/screenEntryPhrase/foregroundPhrase/integer [FORE] 1	its dialects	USES	new	today: Read (by a `_`)	RDS-025: the answer of today, with a line
+acceptStatement	acceptScreenFormat/screenEntryPhrase/promptPhrase/identifier [PROMPT CHARACTER IS] 1	its dialects	USES	new	today: Read (by a `_`)	RDS-025: the answer of today, with a line
+acceptStatement	acceptScreenFormat/screenEntryPhrase/promptPhrase/identifier [PROMPT IS] 1	its dialects	USES	new	today: Read (by a `_`)	RDS-025: the answer of today, with a line
+acceptStatement	acceptScreenFormat/screenEntryPhrase/scrollPhrase/integer [SCROLL UP] 1	its dialects	USES	new	today: Read (by a `_`)	RDS-025: the answer of today, with a line
+acceptStatement	acceptScreenFormat/screenEntryPhrase/scrollPhrase/identifier [SCROLL UP] 1	its dialects	USES	new	today: Read (by a `_`)	RDS-025: the answer of today, with a line
+acceptStatement	acceptScreenFormat/screenEntryPhrase/timePhrase/identifier [TIME] 1	its dialects	USES	new	today: Read (by a `_`)	RDS-025: the answer of today, with a line
+acceptStatement	acceptScreenFormat/positionSpecification/col/identifier [] 1	its dialects	USES	new	today: Read (by a `_`)	RDS-025: the answer of today, with a line
+callStatement	using/byContent/fixedLength/integer [AS FIXED LENGTH] 1	its dialects	USES	new	today: Length	RDS-025: the answer of today, with a line
+callStatement	using/byValue/arg/arithmeticExpression [] 1	its dialects	USES	new	today: Read	RDS-025: the answer of today, with a line
+callStatement	using/byValue/arg/lengthOfLiteral/identifier [LENGTH OF] 1	its dialects	USES	new	today: Length	RDS-025: the answer of today, with a line
+disableStatement	identifier [DISABLE WITH] 1	its dialects	USES	new	today: Read	RDS-025: the answer of today, with a line
+displayStatement	screenEntryPhrase/pictureClause/qualifiedDataName [PICTURE DEPENDING] 1	its dialects	USES	new	today: Read	RDS-025: the answer of today, with a line
+displayStatement	screenEntryPhrase/pictureClause/pictureLocaleClause/integer [LOCALE SIZE] 1	its dialects	USES	new	today: Read	RDS-025: the answer of today, with a line
+displayStatement	identifier [FIRST FIELD IS] 1	its dialects	USES	new	today: Read	RDS-025: the answer of today, with a line
+displayStatement	displayWindow/kind/windowTitle/identifier [TITLE IS] 1	its dialects	USES	new	today: Read	RDS-025: the answer of today, with a line
+displayStatement	displayWindow/kind/windowWidth/identifier [SIZE] 1	its dialects	USES	new	today: Read	RDS-025: the answer of today, with a line
+displayStatement	displayWindow/kind/windowHeight/identifier [LINES] 1	its dialects	USES	new	today: Read	RDS-025: the answer of today, with a line
+displayStatement	displayWindow/kind/windowColorNumber/integer [COLOR] 1	its dialects	USES	new	today: Read	RDS-025: the answer of today, with a line
+displayStatement	displayWindow/kind/windowForeground/integer [FOREGROUND-COLOUR] 1	its dialects	USES	new	today: Read	RDS-025: the answer of today, with a line
+displayStatement	displayWindow/kind/windowBackground/identifier [BACKGROUND-COLOUR IS] 1	its dialects	USES	new	today: Read	RDS-025: the answer of today, with a line
+displayStatement	dtLineColPositioning/dtLinePos/identifier [LINE PLUS] 2	its dialects	USES	new	today: Read	RDS-025: the answer of today, with a line
+displayStatement	dtLineColPositioning/dtColPos/arithmeticExpression [COL] 1	its dialects	USES	new	today: Read	RDS-025: the answer of today, with a line
+displayStatement	dtLineColPositioning/dtColPos/identifier [POS NUMBER PLUS] 2	its dialects	USES	new	today: Read	RDS-025: the answer of today, with a line
+displayStatement	screenEntryPhrase/identifier [] 2	its dialects	USES	new	today: Read	RDS-025: the answer of today, with a line
+displayStatement	screenEntryPhrase/identifier [] 2	its dialects	USES	new	today: Read	RDS-025: the answer of today, with a line
+displayStatement	screenEntryPhrase/backgroundPhrase/identifier [BACKGROUND-COLOUR IS] 1	its dialects	USES	new	today: Read	RDS-025: the answer of today, with a line
+displayStatement	screenEntryPhrase/backgroundPhrase/integer [BACK] 1	its dialects	USES	new	today: Read	RDS-025: the answer of today, with a line
+displayStatement	screenEntryPhrase/colorPhrase/identifier_format2 [COLOR IS] 1	its dialects	USES	new	today: Read	RDS-025: the answer of today, with a line
+displayStatement	screenEntryPhrase/cursorPhrase/identifier [CURSOR] 1	its dialects	USES	new	today: Read	RDS-025: the answer of today, with a line
+displayStatement	screenEntryPhrase/foregroundPhrase/identifier [FOREGROUND-COLOUR] 1	its dialects	USES	new	today: Read	RDS-025: the answer of today, with a line
+displayStatement	screenEntryPhrase/foregroundPhrase/integer [FORE] 1	its dialects	USES	new	today: Read	RDS-025: the answer of today, with a line
+displayStatement	screenEntryPhrase/promptPhrase/identifier [PROMPT CHARACTER IS] 1	its dialects	USES	new	today: Read	RDS-025: the answer of today, with a line
+displayStatement	screenEntryPhrase/promptPhrase/identifier [PROMPT IS] 1	its dialects	USES	new	today: Read	RDS-025: the answer of today, with a line
+displayStatement	screenEntryPhrase/scrollPhrase/integer [SCROLL UP] 1	its dialects	USES	new	today: Read	RDS-025: the answer of today, with a line
+displayStatement	screenEntryPhrase/scrollPhrase/identifier [SCROLL UP] 1	its dialects	USES	new	today: Read	RDS-025: the answer of today, with a line
+displayStatement	screenEntryPhrase/timePhrase/identifier [TIME] 1	its dialects	USES	new	today: Read	RDS-025: the answer of today, with a line
+displayStatement	positionSpecification/col/identifier [] 1	its dialects	USES	new	today: Read	RDS-025: the answer of today, with a line
+enableStatement	identifier [ENABLE WITH] 1	its dialects	USES	new	today: Read	RDS-025: the answer of today, with a line
+enterStatement	using/arithmeticExpression [USING] 1	its dialects	USES	new	today: Read	RDS-025: the answer of today, with a line
+evaluateStatement	subject/arithmeticExpression [] 1	its dialects	USES	new	today: Read	RDS-025: the answer of today, with a line
+evaluateStatement	subject/arithmeticExpression [] 1	its dialects	USES	new	today: Read	RDS-025: the answer of today, with a line
+evaluateStatement	subject/identifier [] 1	its dialects	USES	new	today: Read	RDS-025: the answer of today, with a line
+evaluateStatement	subject/arithmeticExpression [] 1	its dialects	USES	new	today: Read	RDS-025: the answer of today, with a line
+evaluateStatement	when/object/arithmeticExpression [NOT] 1	its dialects	USES	new	today: Read	RDS-025: the answer of today, with a line
+evaluateStatement	when/object/identifier [NOT] 1	its dialects	USES	new	today: Read	RDS-025: the answer of today, with a line
+evaluateStatement	when/object/arithmeticExpression [NOT] 1	its dialects	USES	new	today: Read	RDS-025: the answer of today, with a line
+evaluateStatement	when/object/rangeExpression/arithmeticExpression [NOT] 1	its dialects	USES	new	today: Read	RDS-025: the answer of today, with a line
+evaluateStatement	when/object/rangeExpression/arithmeticExpression [NOT THROUGH] 1	its dialects	USES	new	today: Read	RDS-025: the answer of today, with a line
+exitStatement	raisingPhrase/identifier [RAISING] 1	its dialects	USES	new	today: Read (by a `_`)	RDS-025: the answer of today, with a line
+gobackStatement	arithmeticExpression [GOBACK GIVING] 1	its dialects	USES	new	today: Read	RDS-025: the answer of today, with a line
+gobackStatement	raisingPhrase/identifier [RAISING] 1	its dialects	USES	new	today: Read (by a `_`)	RDS-025: the answer of today, with a line
+inspectStatement	tallyingPhrase/tallyingAllLeadingOrTrailingPhrase/operand [LEADING] 1	its dialects	USES	new	today: Read (by a `_`)	RDS-025: the answer of today, with a line
+inspectStatement	tallyingPhrase/tallyingAllLeadingOrTrailingPhrase/operand [TRAILING] 2	its dialects	USES	new	today: Read (by a `_`)	RDS-025: the answer of today, with a line
+inspectStatement	replacingPhrase/replacingAllLeadingFirstOrTrailingPhrase/operand [LEADING] 1	its dialects	USES	new	today: Read (by a `_`)	RDS-025: the answer of today, with a line
+inspectStatement	replacingPhrase/replacingAllLeadingFirstOrTrailingPhrase/operand [TRAILING] 2	its dialects	USES	new	today: Read (by a `_`)	RDS-025: the answer of today, with a line
+inspectStatement	replacingPhrase/replacingCharactersPhrase/locationPhrase/identifier [AFTER INITIAL OR] 1	its dialects	USES	new	today: Read (by a `_`)	RDS-025: the answer of today, with a line
+invokeStatement	plainIdentifier [INVOKE AWAIT] 1	its dialects	USES	new	today: Read (by a `_`)	RDS-025: the answer of today, with a line
+invokeStatement	identifier [INVOKE AWAIT AS] 2	its dialects	USES	new	today: Read (by a `_`)	RDS-025: the answer of today, with a line
+invokeStatement	identifier [CONTENT LENGTH OF] 1	its dialects	USES	new	today: Length	RDS-025: the answer of today, with a line
+invokeStatement	identifier [USING CONTENT LENGTH] 1	its dialects	USES	new	today: Length	RDS-025: the answer of today, with a line
+invokeStatement	arithmeticExpression [USING BY CONTENT] 1	its dialects	USES	new	today: Length,Read	RDS-025: the answer of today, with a line
+invokeStatement	identifier [VALUE LENGTH OF] 1	its dialects	USES	new	today: Length	RDS-025: the answer of today, with a line
+invokeStatement	identifier [USING VALUE LENGTH] 1	its dialects	USES	new	today: Length	RDS-025: the answer of today, with a line
+invokeStatement	integer [VALUE SIZE IS] 1	its dialects	USES	new	today: Read (by a `_`)	RDS-025: the answer of today, with a line
+invokeStatement	integer [USING VALUE SIZE] 1	its dialects	USES	new	today: Read (by a `_`)	RDS-025: the answer of today, with a line
+invokeStatement	identifier [USING BY VALUE] 1	its dialects	USES	new	today: Length,Read (by a `_`)	RDS-025: the answer of today, with a line
+invokeStatement	arithmeticExpression [USING BY VALUE] 1	its dialects	USES	new	today: Length,Read	RDS-025: the answer of today, with a line
+invokeStatement	identifier [INVOKE USING NAMED] 1	its dialects	USES	new	today: Any!,Read (by a `_`)	RDS-025: the answer of today, with a line
+invokeStatement	identifier [INVOKE GIVING INTO] 1	its dialects	USES	new	today: Write (by a `_`)	RDS-025: the answer of today, with a line
+jsonGenerateStatement	identifier [COUNT BYTES IN] 1	its dialects	USES	new	today: Write (by a `_`)	RDS-025: the answer of today, with a line
+jsonGenerateStatement	converting/identifier [TO NULL] 1	its dialects	USES	new	today: Read	RDS-025: the answer of today, with a line
+jsonParseStatement	indicating/identifier [NULL USING AND] 1	its dialects	USES	new	today: Write	RDS-025: the answer of today, with a line
+jsonParseStatement	converting/identifier [JSON BOOLEAN] 2	its dialects	USES	new	today: Write	RDS-025: the answer of today, with a line
+jsonParseStatement	converting/identifier [FROM NULL] 1	its dialects	USES	new	today: Write	RDS-025: the answer of today, with a line
+performStatement	varying/after/by/arithmeticExpression [BY] 1	its dialects	USES	new	today: Read	RDS-025: the answer of today, with a line
+readStatement	qualifiedDataName [READ PRIOR KEY] 2	its dialects	USES	new	today: Read	RDS-025: the answer of today, with a line
+receiveStatement	identifier [THREAD BEFORE TIME] 1	its dialects	USES	new	today: Write	RDS-025: Read, corrected
+receiveStatement	identifier [FROM THREAD SIZE] 1	its dialects	USES	new	today: Write	RDS-025: the answer of today, with a line
+receiveStatement	identifier [FROM THREAD STATUS] 1	its dialects	USES	new	today: Write	RDS-025: the answer of today, with a line
+rewriteStatement	identifier [REWRITE KEY] 1	its dialects	USES	new	today: Read	RDS-025: the answer of today, with a line
+sendStatement	dataName [SEND] 1	its dialects	USES	new	today: Read	RDS-025: the answer of today, with a line
+sendStatement	dataName [SEND TO THREAD] 1	its dialects	USES	new	today: Read	RDS-025: the answer of today, with a line
+sendStatement	identifier [SEND AFTER] 1	its dialects	USES	new	today: Read	RDS-025: the answer of today, with a line
+sendStatement	identifier [BEFORE RECEIVING INTO] 1	its dialects	USES	new	today: Write	RDS-025: the answer of today, with a line
+sendStatement	identifier [SEND PAGE CONTROL] 1	its dialects	USES	new	today: Read	RDS-025: the answer of today, with a line
+setStatement	identifier [SET FIELD] 1	its dialects	USES	new	today: by the word after it	RDS-025: the answer of today, with a line
+setStatement	identifier [SET TO] 1	its dialects	USES	new	today: by the word after it	RDS-025: the answer of today, with a line
+setStatement	identifier [SET TO WITH] 1	its dialects	USES	new	today: by the word after it	RDS-025: the answer of today, with a line
+setStatement	identifier [SET WITH] 1	its dialects	USES	new	today: by the word after it	RDS-025: the answer of today, with a line
+setStatement	identifier [SET WITH TO] 1	its dialects	USES	new	today: by the word after it	RDS-025: the answer of today, with a line
+setStatement	identifier [SET SIZE CONTENT] 1	its dialects	USES	new	today: by the word after it	RDS-025: the answer of today, with a line
+setStatement	identifier [SET LENGTH OF] 1	its dialects	USES	new	today: Length,byword	DFL-1020, RDS-025
+setStatement	down/identifier [DOWN BY] 1	its dialects	USES	new	today: Read	RDS-025: the answer of today, with a line
+setStatement	down/identifier [DOWN BY] 1	its dialects	USES	new	today: Read	RDS-025: the answer of today, with a line
+setStatement	identifier [SET SIZE OF] 1	its dialects	USES	new	today: by the word after it	RDS-025: the answer of today, with a line
+startStatement	timeLimit/identifier [TIME LIMIT] 1	its dialects	USES	new	today: Read (by a `_`)	RDS-025: the answer of today, with a line
+startStatement	formatPhrase/identifier [FORMAT] 1	its dialects	USES	new	today: Read (by a `_`)	RDS-025: the answer of today, with a line
+startStatement	startingPhrase/identifier [STARTING AT LINE] 1	its dialects	USES	new	today: Read (by a `_`)	RDS-025: the answer of today, with a line
+startStatement	terminalPhrase/identifier [TERMINAL IS] 1	its dialects	USES	new	today: Read (by a `_`)	RDS-025: the answer of today, with a line
+startStatement	indicatorsPhrase/identifier [INDICATOR IS] 1	its dialects	USES	new	today: Read (by a `_`)	RDS-025: the answer of today, with a line
+startStatement	nullMapPhrase/identifier [NULL-KEY-MAP] 1	its dialects	USES	new	today: Read (by a `_`)	RDS-025: the answer of today, with a line
+startStatement	rollingPhrase/identifier [ROLLING LINES] 1	its dialects	USES	new	today: Read (by a `_`)	RDS-025: the answer of today, with a line
+startStatement	rollingPhrase/identifier [ROLLING LINES THRU] 1	its dialects	USES	new	today: Read (by a `_`)	RDS-025: the answer of today, with a line
+startStatement	rollingPhrase/identifier [ROLLING THRU DOWN] 1	its dialects	USES	new	today: Read (by a `_`)	RDS-025: the answer of today, with a line
+startStatement	identifier [START LAST KEY] 1	its dialects	USES	new	today: Read (by a `_`)	RDS-025: the answer of today, with a line
+startStatement	identifier [FIRST RECORD KEY] 2	its dialects	USES	new	today: Read (by a `_`)	RDS-025: the answer of today, with a line
+startStatement	identifier [START LOCK KEY] 3	its dialects	USES	new	today: Read (by a `_`)	RDS-025: the answer of today, with a line
+startStatement	qualifiedDataName [START LOCK KEY] 1	its dialects	USES	new	today: Read (by a `_`)	RDS-025: the answer of today, with a line
+startStatement	identifier [START KEY INDEX] 1	its dialects	USES	new	today: Read (by a `_`)	RDS-025: the answer of today, with a line
+startStatement	startThread/identifier [] 1	its dialects	USES	new	today: Read (by a `_`)	RDS-025: the answer of today, with a line
+startStatement	startThread/identifier [RETURNING] 1	its dialects	USES	new	today: Write	RDS-025: the answer of today, with a line
+startStatement	position/identifier [AFTER] 1	its dialects	USES	new	today: Read (by a `_`)	RDS-025: the answer of today, with a line
+startStatement	size/integer [WITH SIZE] 1	its dialects	USES	new	today: Read (by a `_`)	RDS-025: the answer of today, with a line
+stopStatement	integer [GIVING SIZE IS] 1	its dialects	USES	new	today: Read (by a `_`)	RDS-025: the answer of today, with a line
+stopStatement	identifier [STOP THREAD] 1	its dialects	USES	new	today: Read (by a `_`)	RDS-025: the answer of today, with a line
+unstringStatement	identifier [UNSTRING DELIMITED BY] 2	its dialects	USES	new	today: Read (by a `_`)	RDS-025: the answer of today, with a line
+writeStatement	identifier [KEY PLAIN-TEXT KEY] 1	its dialects	USES	new	today: Read	RDS-025: the answer of today, with a line
+writeStatement	identifier [WRITE AFTER POSITIONING] 1	its dialects	USES	new	today: Read	RDS-025: the answer of today, with a line
+enterStatement	identifier [ENTER GIVING] 1	its dialects	USES	new	today: None,Write	RDS-025: the answer of today, with a line
+acceptStatement	acceptFromWindow/identifier [FIRST FIELD IS] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+acceptStatement	acceptFromWindow/integer [FROM WINDOW AUTO-SHIFT] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+acceptStatement	acceptFromWindow/integer [LINE NUMBER IS] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+acceptStatement	acceptFromWindow/dataName [LINE NUMBER IS] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+acceptStatement	acceptFromWindow/integer [LINE IS THRU] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+acceptStatement	acceptFromWindow/dataName [LINE IS THRU] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+acceptStatement	acceptFromWindow/identifier [] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+acquireStatement	identifier [ACQUIRE] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+allocateStatement	integer [ALLOCATE INITIALIZED LOC] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+attachStatement	identifier [ATTACH METHOD TO] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+attachStatement	identifier [ATTACH METHOD] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+callStatement	handlePhrase/identifier [HANDLE] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+chainStatement	chainUsing/identifier [USING BY VALUE] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+chainStatement	chainUsing/integer [USING BY VALUE] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+chainStatement	chainUsing/integer [USING VALUE SIZE] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+checkpointStatement	dataName [CHECKPOINT QUEUE] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+checkpointStatement	identifier [CHECKPOINT] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+definedStatement	identifier [] 2	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+deleteStatement	retryPhrase/integer [RETRY] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+deleteStatement	retryPhrase/integer [RETRY FOR] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+deleteStatement	qualifiedDataName [DELETE KEY IS] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+deleteStatement	identifier [DELETE RECORD VALUE] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+detachStatement	identifier [DETACH METHOD FROM] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+detachStatement	identifier [DETACH METHOD] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+displayStatement	integer [UPON WINDOW AUTO-SHIFT] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+displayStatement	integer [UPON HELP COLUMN] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+displayStatement	dataName [UPON HELP COLUMN] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+displayStatement	integer [LINE NUMBER THROUGH] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+displayStatement	dataName [LINE NUMBER THROUGH] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+displayStatement	dataName [DISPLAY] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+displayStatement	dataName [DISPLAY THRU] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+displayStatement	displayObject/title/identifier [TITLE IS] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+dropStatement	identifier [DROP] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+entryStatement	integer [USING CONSTANT REPEATED] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+entryStatement	integer [USING REPEATED TO] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+entryStatement	dataName [DELIMITED SIZE GIVING] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+exhibitStatement	positionSpecification/col/identifier [] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+jsonGenerateStatement	jsonEncoding/identifier [WITH ENCODING] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+jsonParseStatement	jsonEncoding/identifier [WITH ENCODING] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+lockFileStatement	timeLimit/identifier [TIME LIMIT] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+mergeStatement	keyArea/identifier [KEY AREA] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+moveStatement	conversion/identifier [CONV] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+moveStatement	conversion/identifier [CONVERSION TO] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+openStatement	retryPhrase/integer [RETRY] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+openStatement	retryPhrase/integer [RETRY FOR] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+performStatement	usingResource/condition [USING AUTO] 2	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+performStatement	handlePhrase/identifier [HANDLE] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+performStatement	handlePhrase/identifier [HANDLE] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+performStatement	varyingThrough/dataName [VARYING KEY] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+performStatement	varyingThrough/dataName [VARYING KEY VALUE] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+performStatement	varyingThrough/dataName [VARYING VALUE] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+performStatement	varyingThrough/dataName [VALUE AS KEY] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+performStatement	varyingThrough/dataName [VARYING AUTO] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+performStatement	varyingThrough/dataName [VARYING] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+performStatement	varyingThrough/identifier [VARYING AUTO THRU] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+performStatement	usingResource/dataName [USING AUTO] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+performStatement	usingResource/dataName [USING] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+performStatement	usingResource/dataName [USING] 2	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+readStatement	retryPhrase/integer [RETRY] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+readStatement	retryPhrase/integer [RETRY FOR] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+readStatement	timeLimit/identifier [TIME LIMIT] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+readStatement	formatPhrase/identifier [FORMAT] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+readStatement	startingPhrase/identifier [STARTING AT LINE] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+readStatement	terminalPhrase/identifier [TERMINAL IS] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+readStatement	indicatorsPhrase/identifier [INDICATOR IS] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+readStatement	nullMapPhrase/identifier [NULL-KEY-MAP] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+readStatement	rollingPhrase/identifier [ROLLING LINES] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+readStatement	rollingPhrase/identifier [ROLLING LINES THRU] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+readStatement	rollingPhrase/identifier [ROLLING THRU DOWN] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+readStatement	promptItem/identifier [PROMPT] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+receiveStatement	dataName [RECEIVE] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+receiveStatement	dataName [RECEIVE FROM THREAD] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+receiveStatement	dataName [THREAD THREAD IN] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+receiveStatement	numeric/integer [] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+replyStatement	identifier [REPLY] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+replyStatement	identifier [FIRST FIELD IS] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+replyStatement	integer [REPLY UPON AUTO-SHIFT] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+replyStatement	integer [HELP LINE IS] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+replyStatement	dataName [HELP LINE IS] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+replyStatement	integer [COLUMN NUMBER THRU] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+replyStatement	dataName [COLUMN NUMBER THRU] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+rewriteStatement	retryPhrase/integer [RETRY] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+rewriteStatement	retryPhrase/integer [RETRY FOR] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+rewriteStatement	formatPhrase/identifier [FORMAT] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+rewriteStatement	startingPhrase/identifier [STARTING AT LINE] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+rewriteStatement	terminalPhrase/identifier [TERMINAL IS] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+rewriteStatement	indicatorsPhrase/identifier [INDICATOR IS] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+rewriteStatement	nullMapPhrase/identifier [NULL-KEY-MAP] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+rewriteStatement	rollingPhrase/identifier [ROLLING LINES] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+rewriteStatement	rollingPhrase/identifier [ROLLING LINES THRU] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+rewriteStatement	rollingPhrase/identifier [ROLLING THRU DOWN] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+rewriteStatement	qualifiedDataName [REWRITE KEY] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+setStatement	configuration/identifier [CONFIGURATION] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+setStatement	environment/identifier [] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+setStatement	filePrefix/identifier [FILE-PREFIX TO] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+setStatement	windowOf/identifier [INPUT-OUTPUT WINDOW] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+setStatement	exceptionValues/identifier [EXCEPTION VALUE] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+setStatement	exceptionValues/integer [EXCEPTION VALUE] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+setStatement	integer [BACK KEY TO] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+setStatement	integer [SET FIXED-SCROLL-LINE TO] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+setStatement	integer [SET FIXED-SCROLL-LINE TO] 2	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+setStatement	setSizes/sizeOf/identifier [SIZE OF] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+setStatement	setSizes/identifier [] 3	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+setStatement	setSizes/integer [] 3	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+sortStatement	keyArea/identifier [KEY AREA] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+startBackupStatement	identifier [STARTBACKUP] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+startBackupStatement	identifier [STARTBACKUP] 2	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+transceiveStatement	identifier [TRANSCEIVE FROM] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+transceiveStatement	identifier [TRANSCEIVE FROM INTO] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+useStatement	errorDeclarative/dataName [EXCEPTION PROCEDURE GIVING] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+useStatement	errorDeclarative/dataName [EXCEPTION PROCEDURE GIVING] 2	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+useStatement	windowDeclarative/dataName [WINDOW ON] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+waitStatement	identifier [FOR BEFORE TIME] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+waitStatement	identifier [FOR THREAD THREAD] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+waitStatement	identifier [FOR THREAD SIZE] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+waitStatement	threadPointer/justAName [] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+waitStatement	eventPointer/justAName [] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+windowEraseStatement	identifier [ERASE ATTRIBUTE] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+writeStatement	retryPhrase/integer [RETRY] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+writeStatement	retryPhrase/integer [RETRY FOR] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+writeStatement	formatPhrase/identifier [FORMAT] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+writeStatement	startingPhrase/identifier [STARTING AT LINE] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+writeStatement	terminalPhrase/identifier [TERMINAL IS] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+writeStatement	indicatorsPhrase/identifier [INDICATOR IS] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+writeStatement	nullMapPhrase/identifier [NULL-KEY-MAP] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+writeStatement	rollingPhrase/identifier [ROLLING LINES] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+writeStatement	rollingPhrase/identifier [ROLLING LINES THRU] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+writeStatement	rollingPhrase/identifier [ROLLING THRU DOWN] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+writeStatement	dataName [WRITE KEY PLAIN-TEXT] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+writeStatement	integer [WRITE AFTER POSITIONING] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+writeStatement	integer [AFTER TO LINE] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
+START, READ	timeLimit, one rule in two statements	TANDEM	USES	new	read; none	RDS-026
+START, INSPECT, UNSTRING, SET, EVALUATE, DISPLAY, PERFORM, GOBACK	the program V1	MF	USES	new	right, tried	DFL-1050

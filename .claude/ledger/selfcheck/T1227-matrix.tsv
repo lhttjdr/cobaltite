@@ -1,45 +1,54 @@
 caller	called	what is given back	run	compiled	Java	shall (D1a, D2a)	row
-GC	IBM	nothing: RETURN-CODE is never named	CRASH (panic, lib.rs:1796)	refused: different rules for CALL (IBM without DYNAM)	runs	runs	the design names it
-GC	IBM	7	CRASH (panic, lib.rs:1796)	with DYNAM: +000001792, WRONG	7	7	the design names it
-IBM	GC	nothing: RETURN-CODE is never named	CRASH (panic, lib.rs:1796)	refused: different rules for CALL (IBM without DYNAM)	runs	runs	the design names it
-IBM	GC	7	CRASH (panic, lib.rs:1796)	with DYNAM: 1792, WRONG; 4 bytes are written into 2	7	7	the design names it
-ISO 1985	IBM	nothing: RETURN-CODE is never named	CRASH (panic, lib.rs:1796)	refused: different rules for CALL (IBM without DYNAM); with CBL DYNAM in the IBM program: runs	runs	runs	the design names it
-ISO 1985	IBM	7	CRASH (panic, lib.rs:1796)	refused: different rules for CALL (IBM without DYNAM)	7	7	the design names it
-IBM	ISO 1985	nothing: RETURN-CODE is never named	CRASH (panic, lib.rs:1796)	refused: different rules for CALL (IBM without DYNAM)	runs	runs	the design names it
-IBM	ISO 1985	7	CRASH (panic, lib.rs:1796)	not tried	not tried	7	the design names it
-GC	IBM	-5	CRASH (panic, lib.rs:1796)	not tried	-5	-5	the design names it
-IBM	GC	-5	CRASH (panic, lib.rs:1796)	not tried	-5	-5	the design names it
-GC	IBM	70000 in the called	CRASH (panic, lib.rs:1796)	not tried	0 (note: 70000 becomes 0 in RETURN-CODE)	0, as the called has no more	the design names it
-IBM	GC	70000: more than S9(4) holds	CRASH (panic, lib.rs:1796)	not tried	70000: no value of S9(4), WRONG	0, as IBM calls MF today	the design names it
-IBM	MF	70000	0000	not tried	70000: no value of S9(4), WRONG	0000 (run)	the design names it
+GC	IBM	nothing: RETURN-CODE is never named	CRASH (panic, lib.rs:1796)	refused: different rules for CALL (IBM without DYNAM)	runs	runs	CALLS-1742
+GC	IBM	7	CRASH (panic, lib.rs:1796)	with DYNAM: +000001792, WRONG	7	7	CALLS-1740
+IBM	GC	nothing: RETURN-CODE is never named	CRASH (panic, lib.rs:1796)	refused: different rules for CALL (IBM without DYNAM)	runs	runs	CALLS-1742
+IBM	GC	7	CRASH (panic, lib.rs:1796)	with DYNAM: 1792, WRONG; 4 bytes are written into 2	7	7	CALLS-1740
+ISO 1985	IBM	nothing: RETURN-CODE is never named	CRASH (panic, lib.rs:1796)	refused: different rules for CALL (IBM without DYNAM); with CBL DYNAM in the IBM program: runs	runs	runs	CALLS-1742
+ISO 1985	IBM	7	CRASH (panic, lib.rs:1796)	refused: different rules for CALL (IBM without DYNAM)	7	7	CALLS-1740
+IBM	ISO 1985	nothing: RETURN-CODE is never named	CRASH (panic, lib.rs:1796)	refused: different rules for CALL (IBM without DYNAM)	runs	runs	CALLS-1742
+IBM	ISO 1985	7	CRASH (panic, lib.rs:1796)	not tried	not tried	7	CALLS-1740
+GC	IBM	-5	CRASH (panic, lib.rs:1796)	not tried	-5	-5	CALLS-1740
+IBM	GC	-5	CRASH (panic, lib.rs:1796)	not tried	-5	-5	CALLS-1740
+GC	IBM	70000 in the called	CRASH (panic, lib.rs:1796)	not tried	0 (note: 70000 becomes 0 in RETURN-CODE)	0, as the called has no more	CALLS-1740
+IBM	GC	70000: more than S9(4) holds	CRASH (panic, lib.rs:1796)	not tried	70000: no value of S9(4), WRONG	0, as IBM calls MF today	CALLS-1741
+IBM	MF	70000	0000	not tried	70000: no value of S9(4), WRONG	0000 (run)	CALLS-1741
 IBM	MF	7	right	not tried	right	as today	none: right today
 IBM	MF	-5	right	not tried	right	as today	none: right today
 IBM	MF	nothing	right	not tried	right	as today	none: right today
-GC	MF	7	right	not tried	right	as today	none: right today
-GC	MF	-5	right	not tried	right	as today	none: right today
-GC	MF	70000	right	not tried	right	as today	none: right today
-GC	MF	nothing	right	not tried	right	as today	none: right today
-MF	GC	7	stops: the size of the system area is not known, as that of addresses is not	not tried	runs, right	one answer in both (D3)	the design names it
-MF	GC	-5	stops: the size of the system area is not known, as that of addresses is not	not tried	runs, right	one answer in both (D3)	the design names it
-MF	GC	70000	stops: the size of the system area is not known, as that of addresses is not	not tried	runs, right	one answer in both (D3)	the design names it
-MF	IBM	7	stops: the size of the system area is not known	not tried	stops: RETURN-CODE has 2 bytes and its own 4 (RTNCODE-SIZE)	a stop with one message (D3)	the design names it
-MF	IBM	-5	stops: the size of the system area is not known	not tried	stops: RETURN-CODE has 2 bytes and its own 4 (RTNCODE-SIZE)	a stop with one message (D3)	the design names it
-MF	IBM	70000	stops: the size of the system area is not known	not tried	stops: RETURN-CODE has 2 bytes and its own 4 (RTNCODE-SIZE)	a stop with one message (D3)	the design names it
-MF	IBM	nothing	stops: the size of the system area is not known	not tried	stops: RETURN-CODE has 2 bytes and its own 4 (RTNCODE-SIZE)	a stop with one message (D3)	the design names it
-MF	GC	nothing	stops: the size of the system area is not known	not tried	runs	one answer in both (D3)	the design names it
-GC	ISO 1985	7 / nothing	right	not tried	right	as today	none: right today
-ISO 1985	GC	7	right	not tried	right	as today	none: right today
-GC	RM	7	CRASH (panic, lib.rs:1796)	not tried	refused before the run (sign in digits)	7 in run	the design names it
+GC	MF	7	right	not tried	right	as today	CALLS-1745
+GC	MF	-5	right	not tried	right	as today	CALLS-1745
+GC	MF	70000	right	not tried	right	as today	CALLS-1745
+GC	MF	nothing	right	not tried	right	as today	CALLS-1745
+MF	GC	7	stops: the size of the system area is not known, as that of addresses is not	not tried	runs, right	one answer in both (D3)	CALLS-1746
+MF	GC	-5	stops: the size of the system area is not known, as that of addresses is not	not tried	runs, right	one answer in both (D3)	CALLS-1746
+MF	GC	70000	stops: the size of the system area is not known, as that of addresses is not	not tried	runs, right	one answer in both (D3)	CALLS-1746
+MF	IBM	7	stops: the size of the system area is not known	not tried	stops: RETURN-CODE has 2 bytes and its own 4 (RTNCODE-SIZE)	a stop with one message (D3)	CALLS-1746
+MF	IBM	-5	stops: the size of the system area is not known	not tried	stops: RETURN-CODE has 2 bytes and its own 4 (RTNCODE-SIZE)	a stop with one message (D3)	CALLS-1746
+MF	IBM	70000	stops: the size of the system area is not known	not tried	stops: RETURN-CODE has 2 bytes and its own 4 (RTNCODE-SIZE)	a stop with one message (D3)	CALLS-1746
+MF	IBM	nothing	stops: the size of the system area is not known	not tried	stops: RETURN-CODE has 2 bytes and its own 4 (RTNCODE-SIZE)	a stop with one message (D3)	CALLS-1746
+MF	GC	nothing	stops: the size of the system area is not known	not tried	runs	one answer in both (D3)	CALLS-1746
+GC	ISO 1985	7 / nothing	right	not tried	right	as today	CALLS-1745
+ISO 1985	GC	7	right	not tried	right	as today	CALLS-1745
+GC	RM	7	CRASH (panic, lib.rs:1796)	not tried	refused before the run (sign in digits)	7 in run	CALLS-1743
 RM	GC	7	refused: URR042	not tried	refused: URR042	as today	none: refused before the CALL
 GC	IBM	CALL RETURNING item, called has RETURNING	right	not tried	refused with a message	as today	none: refused
 GC	IBM	CALL RETURNING item, called has none: 7	right	not tried	right	as today	none: right today
 IBM	GC	CALL RETURNING item, called has none	stops with a message	not tried	refused with a message	as today	none: refused
-IBM	GC	relative file open in both	CRASH (panic, lib.rs:1796)	not tried	null error at READ on main; T0702 cures it (batch 303)	right after the CALL is cured	the design names it
-GC	IBM	relative file open in both	CRASH (panic, lib.rs:1796)	not tried	right	right	the design names it
-MF	GC	relative file open in both	stops at the CALL (D3)	not tried	null error at READ on main; T0702 cures it	D3	the design names it
+IBM	GC	relative file open in both	CRASH (panic, lib.rs:1796)	not tried	null error at READ on main; T0702 cures it (batch 303)	right after the CALL is cured	CALLS-1747
+GC	IBM	relative file open in both	CRASH (panic, lib.rs:1796)	not tried	right	right	CALLS-1747
+MF	GC	relative file open in both	stops at the CALL (D3)	not tried	null error at READ on main; T0702 cures it	D3	CALLS-1746
 GC / IBM	MF	relative file open in both	status 00 on main	not tried	status 9/065 on main	9/065 in all: T0702 (batch 303)	none: T0702
-IBM	GC	indexed file open in both	CRASH (panic, lib.rs:1796)	not tried	right on main; T0702 cures it (batch 303)	right after the CALL is cured	the design names it
-GC	IBM	indexed file open in both	not tried	not tried	not tried	right	the design names it
-MF	GC	indexed file open in both	stops at the CALL (D3)	not tried	right on main; T0702 cures it	D3	the design names it
+IBM	GC	indexed file open in both	CRASH (panic, lib.rs:1796)	not tried	right on main; T0702 cures it (batch 303)	right after the CALL is cured	CALLS-1747
+GC	IBM	indexed file open in both	not tried	not tried	not tried	right	CALLS-1747
+MF	GC	indexed file open in both	stops at the CALL (D3)	not tried	right on main; T0702 cures it	D3	CALLS-1746
 GC / IBM	MF	indexed file open in both	status 00 on main	not tried	status 9/065 on main	9/065 in all: T0702 (batch 303)	none: T0702
 any	Fujitsu, Hitachi	-	not executed by any way	not tried	the same	as today	none: no program of them runs
+ISO 1985	IBM	-5	CRASH	with DYNAM: 64511, WRONG	-5	-5	CALLS-1740
+IBM	GC	-5, item in front in WORKING-STORAGE	CRASH	with DYNAM: -1025, two bytes overwritten	right	it stays	CALLS-1740
+GC	IBM, which calls GC	12, then 13	CRASH	not tried	right	right	CALLS-1744
+GC	GC, byte-order big-endian by a rule file	7	117440512, WRONG	117440512, WRONG	7	7	CALLS-1748
+GC	MF	header with RETURNING S9(9) COMP-5, CALL without	7	0	refused at the translation	stops at the CALL	CALLS-1749
+GC	IBM	header with RETURNING S9(9) COMP-5, CALL without	117440512, WRONG	0	refused at the translation	stops at the CALL	CALLS-1749
+GC	MF	header with RETURNING S9(4) COMP, CALL without	CRASH	0	refused at the translation	stops at the CALL	CALLS-1749
+GC	IBM	header with RETURNING X(4), CALL without	538976311, WRONG	0	refused at the translation	stops at the CALL	CALLS-1749
+IBM, GC, MF	each other	EXEC CICS LINK	RETURN-CODE of the caller stays	not tried: the levels of LINK are apart (native/cics.rs)	refused: EXEC CICS	as today	none: no RETURN-CODE goes back, right today

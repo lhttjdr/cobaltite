@@ -1,7 +1,7 @@
-The programs of CALLS-1670 to 1678: a project with [source] dialect = that of the caller and [[override]] files = "sub/**" dialect = that of the called program.
+The programs of CALLS-1740 to 1748: a project with [source] dialect = that of the caller and [[override]] files = "sub/**" dialect = that of the called program.
 For the compiled program `cbl dynam` is the first line of each program of IBM: without it both are refused together.
 
-=== CALLS-1670a RETURN-CODE of 7 and of -5
+=== CALLS-1740a RETURN-CODE of 7 and of -5
 --- caller gc called ibm status 251 compiled too
 *>file A.cbl
 identification division.
@@ -34,7 +34,7 @@ end program B2.
 --- out
       7abcdefgh
      -5abcdefgh
-=== CALLS-1670b RETURN-CODE of 7 and of -5
+=== CALLS-1740b RETURN-CODE of 7 and of -5
 --- caller ibm called gc status 251 compiled too
 *>file A.cbl
 identification division.
@@ -67,7 +67,7 @@ end program B2.
 --- out
       7abcdefgh
      -5abcdefgh
-=== CALLS-1670c RETURN-CODE of 7 and of -5
+=== CALLS-1740c RETURN-CODE of 7 and of -5
 --- caller iso:1985 called ibm status 251 compiled too
 *>file A.cbl
 identification division.
@@ -100,7 +100,7 @@ end program B2.
 --- out
       7abcdefgh
      -5abcdefgh
-=== CALLS-1670d RETURN-CODE of 7 and of -5
+=== CALLS-1740d RETURN-CODE of 7 and of -5
 --- caller ibm called iso:1985 status 251 compiled too
 *>file A.cbl
 identification division.
@@ -133,7 +133,7 @@ end program B2.
 --- out
       7abcdefgh
      -5abcdefgh
-=== CALLS-1671a RETURN-CODE of 70007, for one of S9(4)
+=== CALLS-1741a RETURN-CODE of 70007, for one of S9(4)
 --- caller ibm called gc status 7 compiled too
 *>file A.cbl
 identification division.
@@ -156,7 +156,7 @@ move 70007 to return-code
 goback.
 --- out
       7abcdefgh
-=== CALLS-1671b RETURN-CODE of 70007, for one of S9(4)
+=== CALLS-1741b RETURN-CODE of 70007, for one of S9(4)
 --- caller ibm called iso:1985 status 7 compiled too
 *>file A.cbl
 identification division.
@@ -179,7 +179,7 @@ move 70007 to return-code
 goback.
 --- out
       7abcdefgh
-=== CALLS-1671c RETURN-CODE of 70007, for one of S9(4)
+=== CALLS-1741c RETURN-CODE of 70007, for one of S9(4)
 --- caller ibm called mf status 7 compiled too
 *>file A.cbl
 identification division.
@@ -202,7 +202,7 @@ move 70007 to return-code
 goback.
 --- out
       7abcdefgh
-=== CALLS-1671d RETURN-CODE of -70005, for one of S9(4)
+=== CALLS-1741d RETURN-CODE of -70005, for one of S9(4)
 --- caller ibm called gc status 251
 *>file A.cbl
 identification division.
@@ -225,7 +225,7 @@ move -70005 to return-code
 goback.
 --- out
      -5abcdefgh
-=== CALLS-1672a no program names RETURN-CODE
+=== CALLS-1742a no program names RETURN-CODE
 --- caller gc called ibm status 0 compiled too
 *>file A.cbl
 identification division.
@@ -249,7 +249,7 @@ in A
 in B
 in B
 efgh
-=== CALLS-1672b no program names RETURN-CODE
+=== CALLS-1742b no program names RETURN-CODE
 --- caller ibm called gc status 0 compiled too
 *>file A.cbl
 identification division.
@@ -273,7 +273,7 @@ in A
 in B
 in B
 efgh
-=== CALLS-1672c no program names RETURN-CODE
+=== CALLS-1742c no program names RETURN-CODE
 --- caller iso:1985 called ibm status 0
 *>file A.cbl
 identification division.
@@ -297,7 +297,7 @@ in A
 in B
 in B
 efgh
-=== CALLS-1672d no program names RETURN-CODE
+=== CALLS-1742d no program names RETURN-CODE
 --- caller ibm called iso:1985 status 0
 *>file A.cbl
 identification division.
@@ -321,7 +321,7 @@ in A
 in B
 in B
 efgh
-=== CALLS-1673 a program of RM/COBOL gives 7
+=== CALLS-1743 a program of RM/COBOL gives 7
 --- caller gc called rm status 7
 *>file A.cbl
 identification division.
@@ -344,7 +344,7 @@ move 7 to return-code
 goback.
 --- out
       7abcdefgh
-=== CALLS-1674a three programs, the third as the first; ON EXCEPTION
+=== CALLS-1744a three programs, the third as the first; ON EXCEPTION
 --- caller gc called ibm status 13
 *>file A.cbl
 identification division.
@@ -379,7 +379,7 @@ goback.
 none
 B 12
      13abcdefgh
-=== CALLS-1674b three programs, the third as the first; ON EXCEPTION
+=== CALLS-1744b three programs, the third as the first; ON EXCEPTION
 --- caller ibm called gc status 13
 *>file A.cbl
 identification division.
@@ -414,7 +414,7 @@ goback.
 none
 B 12
      13abcdefgh
-=== CALLS-1675a descriptions of one size, and the system area: as before
+=== CALLS-1745a descriptions of one size, and the system area: as before
 --- caller gc called iso:1985 status 119
 *>file A.cbl
 identification division.
@@ -437,7 +437,7 @@ move 70007 to return-code
 goback.
 --- out
   70007abcdefgh
-=== CALLS-1675b descriptions of one size, and the system area: as before
+=== CALLS-1745b descriptions of one size, and the system area: as before
 --- caller iso:1985 called gc status 119
 *>file A.cbl
 identification division.
@@ -460,7 +460,7 @@ move 70007 to return-code
 goback.
 --- out
   70007abcdefgh
-=== CALLS-1675c descriptions of one size, and the system area: as before
+=== CALLS-1745c descriptions of one size, and the system area: as before
 --- caller gc called mf status 119
 *>file A.cbl
 identification division.
@@ -483,7 +483,7 @@ move 70007 to return-code
 goback.
 --- out
   70007abcdefgh
-=== CALLS-1676a a caller of Micro Focus: the run stops at the CALL
+=== CALLS-1746a a caller of Micro Focus: the run stops at the CALL
 --- caller mf called gc status stops compiled too
 *>file A.cbl
 identification division.
@@ -509,7 +509,7 @@ goback.
 in A
 --- told
 the size of the system area of B is not known, as that of addresses is not
-=== CALLS-1676b a caller of Micro Focus: the run stops at the CALL
+=== CALLS-1746b a caller of Micro Focus: the run stops at the CALL
 --- caller mf called ibm status stops compiled too
 *>file A.cbl
 identification division.
@@ -535,7 +535,7 @@ goback.
 in A
 --- told
 the size of the system area of B is not known, as that of addresses is not
-=== CALLS-1679a the header of the called program has RETURNING, the CALL has not
+=== CALLS-1749a the header of the called program has RETURNING, the CALL has not
 --- caller gc called mf status 7 compiled too
 *>file A.cbl
 identification division.
@@ -563,7 +563,7 @@ goback.
 --- out
 in A
       7abcdefgh
-=== CALLS-1679b the header of the called program has RETURNING, the CALL has not
+=== CALLS-1749b the header of the called program has RETURNING, the CALL has not
 --- caller gc called ibm status stops compiled too
 *>file A.cbl
 identification division.
@@ -592,7 +592,7 @@ goback.
 in A
 --- told
 B has RETURNING, but is called without it
-=== CALLS-1679c the header of the called program has RETURNING, the CALL has not
+=== CALLS-1749c the header of the called program has RETURNING, the CALL has not
 --- caller gc called mf status stops compiled too
 *>file A.cbl
 identification division.
@@ -621,7 +621,7 @@ goback.
 in A
 --- told
 B has RETURNING, but is called without it
-=== CALLS-1679d the header of the called program has RETURNING, the CALL has not
+=== CALLS-1749d the header of the called program has RETURNING, the CALL has not
 --- caller gc called ibm status stops compiled too
 *>file A.cbl
 identification division.
@@ -650,7 +650,7 @@ goback.
 in A
 --- told
 B has RETURNING, but is called without it
-=== CALLS-1677a a relative and an indexed file which the caller has open
+=== CALLS-1747a a relative and an indexed file which the caller has open
 --- caller ibm called gc status 0
 *>file A.cbl
 identification division.
@@ -710,7 +710,7 @@ B rrrr00
 B k1ii00
 A rrrr00
 A k1ii00
-=== CALLS-1677b a relative and an indexed file which the caller has open
+=== CALLS-1747b a relative and an indexed file which the caller has open
 --- caller gc called ibm status 0
 *>file A.cbl
 identification division.
@@ -770,7 +770,7 @@ B rrrr00
 B k1ii00
 A rrrr00
 A k1ii00
-=== CALLS-1678 two programs of GnuCOBOL, one with a rule file with [run] byte-order = "big-endian"
+=== CALLS-1748 two programs of GnuCOBOL, one with a rule file with [run] byte-order = "big-endian"
 --- caller gc called gc with rules = ["big.toml"] (format = 1, name = "big", extends = ["GC"], [run] byte-order = "big-endian") status 7 compiled too
 *>file A.cbl
 identification division.
