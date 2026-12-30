@@ -1,6 +1,6 @@
 # Micro Focus: a program called by the name of its file
 
-Cases: [cases/calls.tsv](cases/calls.tsv), CALLS-1560 to CALLS-1590, and GRF-142 of [cases/graph-and-dataflow.tsv](cases/graph-and-dataflow.tsv). The letters of a name: [mf-names-of-programs.md](mf-names-of-programs.md). How a CALL works otherwise: [calls.md](calls.md).
+Cases: [cases/calls.tsv](cases/calls.tsv), CALLS-1560 to CALLS-1599 and CALLS-1656 to CALLS-1662, and GRF-142 of [cases/graph-and-dataflow.tsv](cases/graph-and-dataflow.tsv). The letters of a name: [mf-names-of-programs.md](mf-names-of-programs.md). How a CALL works otherwise: [calls.md](calls.md).
 
 ## Purpose and limits
 
@@ -25,7 +25,7 @@ Cases: [cases/calls.tsv](cases/calls.tsv), CALLS-1560 to CALLS-1590, and GRF-142
 
 1. `types.programs-named-by-file` is true: Micro Focus.
 2. It is a program with a PROGRAM-ID, not contained, and no unit of the source is before it but prototypes, which are never executed. After a function or a class it is not the first.
-3. The file has no `PROGID-INT-NAME`, and no `INT`, `GNT` or `OBJ` with a name.
+3. `PROGID-INT-NAME` is not on. And `INT`, `GNT` and `OBJ`, which only the command gives, do not name another file: the name behind the last `/` or `\`, without its extension, is the basename of the source, or there is none, as in `INT()` and `INT"lib/"` (HRCDRHCDIR3R (ED 2.1 ja)).
 4. The basename has no `.`, `/`, `\` or `$`: in a CALL these begin an extension, a folder or a variable.
 
 The source is the file given to the command. `base_of_file` takes the file of the first word, which is a copybook where `COPY` brings the PROGRAM-ID: both go to the outermost file of the chain of COPY statements.
@@ -34,51 +34,82 @@ A program without PROGRAM-ID has the basename as its own name (CALLS-1356, 1357)
 
 ## Which program
 
-`by_file(programs, rules, windows, name, is_dynamic) -> Result<Option<usize>, String>` in `crates/cobaltite-runtime/src/programs.rs`, for `Named` with a new `file_name()`. Run, compiled programs and Java ask it, and nobody compares file names in another place.
+`by_file(programs, rules, windows, name, is_dynamic) -> Result<Option<usize>, String>` in `crates/cobaltite-runtime/src/programs.rs`, for `Named` with a new `file_name()`. Nobody compares file names in another place.
 
 - Nothing if the rules are not those of Micro Focus.
-- The name goes through `ProgramNames::referenced`, as for a program: capitals with `NOCASE`. It is compared with the letters of the file; on Windows (`Program::windows` is `Some(true)`) in any letters. Where the platform is not known the letters count, as such a name is found on both.
+- Nothing for a name of a routine, whether it is executed or not, and whatever the mode of the run is: `libraries::routine` for the library, `services::is_routine` (now `pub`) for DL/I, SQLLIB, OpenTP1, the MQI and the unit tests. The caller passes the second as a function, as `cobaltite-runtime` does not know it.
+- The name goes through `ProgramNames::referenced`, as for a program: capitals with `NOCASE`, small letters with `FOLD-CALL-NAME"LOWER"`. A literal has been changed by `MAPNAME` or `TRUNCCALLNAME` before, as for a program.
+- It is compared with the letters of the file. Only on Windows with rules by which letters do not count (`has_case` is false) any letters do. So with `CASE` on Windows nothing is found in other letters, as for programs: two articles of the vendor stand against each other there (15896 and 480). Where the platform is not known, the letters count.
 - So `foo.cbl` is not found with `NOCASE` on UNIX: the name is `FOO` (HRCDRHCDIR1R).
-- Two files of that name: `there are several programs FOO`, as for programs. Which one is loaded depends on `COBPATH`.
+- Two files of that name: `there are several programs FOO`, for a CALL. Which one is loaded depends on `COBPATH`. A CANCEL does nothing then, as no CALL can have found one of them.
 
-It is asked **last**, only if all of these have nothing: programs and entry points by their names, a class extension, a routine of the library, executed or not (`libraries::routine`), and `Answering::answers` (the description of the input, unit test, SQLLIB, DL/I, OpenTP1, MQ). Before it ends a run with a description which does not tell of the name, and before the phrase. So no statement which finds something today finds another program.
+It is asked **last**: after programs and entry points by their names, a class extension, and a description of the input which tells of the name (`is_described`). It is asked **before anything looks at the arguments** or at the convention, before a run ends as the description does not tell of the name, and before the phrase. A program found so goes on as one found by its name. So no statement which finds something today finds another program.
 
 `look` and `judge` of `letters.rs` are not changed: they come first.
 
 ## Two names in one run
 
-The run keeps for each program with a `file_name` by which name it was called, `Option<ByName>` with `Own` and `File`, at first `None`.
+For each program with a `file_name` the run keeps by which name it is there, `Option<ByName>`, `Own` or `File`. It is a part of what is loaded: each link level of CICS has its own, set aside and taken back where `loaded` is (`crates/cobaltite-interp/src/cics.rs`, `crates/cobaltite-native/src/levels.rs`).
 
-| Statement | `None` | the same name | the other name |
+| How the program comes in | Noted |
+| --- | --- |
+| CALL by its own name, CALL of a pointer, start of the main program, LINK and XCTL | `Own` |
+| CALL which `by_file` answers | `File` |
+| CANCEL of it, end of the link level | `None` |
+
+| Statement | `None` | `Own` | `File` |
 | --- | --- | --- | --- |
-| CALL by a name | noted | goes | the point UCA083 |
-| CANCEL by a name | does nothing, as the program was not called | cancelled; `None` again | the point UCA083 |
+| CALL by the own name | goes | goes | UCA083 |
+| CALL of a pointer | goes | goes | goes, and `File` stays |
+| CALL by the file name | goes | UCA083 | goes |
+| CANCEL by the own name | as without a file name | as without a file name | UCA083 |
+| CANCEL by the file name | does nothing | UCA083 | cancelled |
 
-- The start of the main program notes nothing. A CALL of a pointer and one of an ENTRY neither: they give no name of the file.
-- It is asked when the program is found, before the arguments are compared and before anything of it is executed.
+- So a program which uses no file name does all as before, a CANCEL of the main program and one after a CALL of a pointer too (CALLS-1581, 1599).
+- An ENTRY of the program changes nothing: it can only be called after the program was.
+- The point is asked when the program is found, before "called again before it came back", the arguments and anything of the program.
+- `check --for` does not tell of UCA083: only the run knows what is there (CALLS-1660).
 
 | Field | Value |
 | --- | --- |
 | Code, name | UCA083, `unspecified.calls.two-names-of-one-file-mf`, class `unknown`, scope `MF`, no value |
-| Text | `not supported: CALL of FOO, the file name of the program BAR, which this run has called as BAR: what two names for one file give depends on the operating system (HRLHLHPDF804); use one of the two names in every CALL and CANCEL` |
-| The other way | `not supported: CALL of BAR, the name of a program which this run has called by its file name FOO: …`, the rest the same; `CANCEL of` for a CANCEL |
+| Text, the file name second | `not supported: CALL of FOO, the file name of the program BAR, which this run has under its own name: what two names for one file give depends on the operating system (HRLHLHPDF804); use one of the two names in every CALL and CANCEL` |
+| Text, the own name second | `not supported: CALL of BAR, the name of a program which this run has under its file name FOO: …`, the rest the same; `CANCEL of` for a CANCEL |
 
 ## In each way
 
 | Way | Where |
 | --- | --- |
 | Lowering | `file_name` in `lower.rs` beside `name` |
-| Run | in the CALL after the class extension and before `call_described`; in CANCEL where `find` gives nothing. The names used: a field of `Machine` |
-| Compiled | `cbl_find_by_file(ctx, caller, name, len, what)`, before `described` in `call_finding` for `Finding::Nothing` and in the branch for an item, with a `switch` over the programs with a `file_name`, each by `call_found`. A literal which no file name fits, by the comparison above, has no such code. CANCEL: in `cbl_find_program` with `is_cancel`, and for a literal which finds nothing but a file. The names used: a field of `Ctx`, noted by `cbl_called_by` where `call_found` goes to a program with a `file_name`. `VERSION` up by one |
-| Java | `call_missing` for a literal, before `not_given`; for an item in `default ->`, before the line for a description: `if (Cobol.isFile(name, "FOO", anyLetters))` with the CALL in it. `Cobol.Names` has the names used, set back by `start` |
-| What asks before the run | `can_find`, `can_miss`, the `find` of `keep_links_to_copies` and `refused_calls` in `cobaltite-ir`; `called_by_literal`, `seen_from` and `by_item` in Java, from which it knows what can be running |
-| check, lint, data flow | `Linker::find`: after `named`, and if no routine has the name, the units with that `file_name`, by the letters of `Wanted`; `is_there` too |
-| Graph | `file` in the summary of a program; `Scopes::reached` with nothing found asks a map of them. `FORMAT` up by one |
+| Run, CALL | `Machine::call`, branch `Callable::Described`: behind the class extension and before `if self.answers(&name)`. If `is_described` is false and `by_file` gives a program: `counts_prototype`, the note, and on with its `id` as from `Callable::Program` |
+| Run, CANCEL | where `find` gives nothing, before `is_no_function` |
+| Compiled | `cbl_find_by_file(ctx, caller, name, len, what) -> i32`, which asks `is_described` and `by_file`. In `call_finding` for `Finding::Nothing` and in the branch for an item: behind `extension`, before `cbl_with_1024` and before `described`, whose first lines look at the arguments. A `switch` over the programs with a `file_name`, each by `call_found`. A literal which no file name fits has no such code. A CANCEL which finds nothing asks the same function. The note: `cbl_loaded_as`, before `call_found`, only for a program with a `file_name`. `VERSION` up by one |
+| Java, literal | `call_missing`, behind the routines and before `not_given`, whose `check_given` looks at the arguments; the program goes on in `call_one` |
+| Java, item | first in `default ->`, behind the class extensions: `if (Cobol.isFile(name, "FOO", anyLetters))`, before `refuses_routine` and the line for a description |
+| Java, `WHENEVER … DO CALL` | its own search at `calls.rs`, "WHENEVER ... DO CALL": the same as for a literal. In run and compiled it is a CALL like others |
+| Java, the note | `Cobol.Names`, set back by `start` |
 
-`LINK` and `XCTL` of CICS name a program of their table and stay. An `entryCallback` calls as a CALL without a phrase.
+## Who else asks for a program
+
+| Place | The file | Why |
+| --- | --- | --- |
+| `can_find`, `can_miss` in `cobaltite-ir` | no | their callers ask for names of routines, before which no file comes: `library.rs` (`follow_statuses`, `refused_routines`), `mq.rs`, `opentp1.rs`, `emit/mq.rs`, `untold_arguments`; `described_data` of `emit.rs` keeps more items than it needs; `pointers.rs` asks for `ADDRESS OF PROGRAM` |
+| `refused_calls`, `keep_links_to_copies` | yes | what is refused for the program which is called |
+| `shared_names` | yes | `there are several programs FOO` for a CALL of a literal, before the run (CALLS-1574, 1660) |
+| `open_letters` | no | UCA082 comes first |
+| `called_by_literal`, `seen_from`, `by_item` of Java | yes | which programs can be running, and which are translated as called |
+| `can_miss_program` of Java | yes | a CALL which finds a file has no phrase to do |
+| `service_program` of `opentp1.rs`, `LINK`, `XCTL`, `START` | no | the names are those of a table of the system, which has programs (CALLS-1584, 1658) |
+| `entryCallback` | yes | it calls as a CALL without a phrase |
+| `Linker` of `cobaltite-semantics`: check, lint, data flow | yes | `find` and `is_there`, with nothing by name and no routine of the name: a second map of the separate programs by their `file_name` in capitals, then the letters by `Wanted` |
+| `Settled` and `passed`: the editor, and the data flow of one file | yes | `Settled` has the units under the name of the file too, with a mark that it is the file; `settled` copies `Unit::file_name`. Else the editor would not know what check knows (CALLS-1661) |
+| `Scopes::reached` of the graph | yes | `file` in the summary of a program; `FORMAT` up by one |
+| index: `find`, `export`, language server | not yet | [Known limits](#known-limits) |
 
 ## Known limits
 
+- **`find`, `export` and the language server do not know the file name:** not yet, as `ProgramEntry` of the index has names by PROGRAM-ID alone. `export` lists `FOO` in `external.csv`, and `find callers bar` lacks the CALL (CALLS-1591).
+- **An ENTRY of a program which was not called** ends the run, though `prcall` goes on to the disk, where `FOO.cbl` is (CALLS-1598): not yet, as it needs what is loaded.
 - **What is loaded is not looked at:** not yet, as all sources given count as loaded. A program of another file which has the name by PROGRAM-ID is taken before the file (CALLS-1572), and with two programs of one PROGRAM-ID the one whose file has the name too is not preferred (CALLS-1573).
 - A name with a folder or an extension, `"lib/FOO"` or `"FOO.int"`, finds nothing: not yet, for programs by their own name neither (CALLS-1575).
 - With `CASE` and `PROGRAM-ID. sub.` in `SUB.cbl`, `CALL "SUB"` with a phrase is the point UCA082 (CALLS-1564), as long as that name has two readings.
