@@ -262,3 +262,15 @@ fn small_letters_with_case_hrcdrhcdir1r_hrlhlhclanu005() {
     assert_eq!(document.matches("\"run.program.letters\"").count(), 2, "{document}");
     // The capital letters of a SET ... TO ENTRY with FOLD-CALL-NAME"LOWER" are in `call_cases` (CALLS-1335, 1336).
 }
+
+/// ADDRESS OF PROGRAM (HRLHLHCLANU045F012): the example of the guide with its warning, and with the program given.
+#[test]
+fn address_of_program_hrlhlhclanu045f012() {
+    let f = Folder::new("address");
+    let (source, run) = (example("ADDRESS OF PROGRAM N\n"), example("MF ADDRESS.cbl"));
+    f.write("ADDRESS.cbl", &source);
+    let (ended, out, errors) = f.command(&run);
+    assert_eq!((ended, out), (true, "no RATE\n".to_string()), "{errors}");
+    assert!(errors.contains(example("warning: ADDRESS OF PROGRAM N").trim()), "{errors}");
+    f.shows(&run, &(source + "       PROGRAM-ID. RATE.\n       PROCEDURE DIVISION.\n           DISPLAY \"rate\"\n           GOBACK.\n       END PROGRAM RATE.\n"), "rate\n");
+}

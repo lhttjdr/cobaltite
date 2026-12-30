@@ -82,6 +82,7 @@ pub fn add(o: &Options, shared: &Shared, files: &[PathBuf], found: &mut Vec<Valu
         if let Some(all) = &lowered {
             told.warn(found, shared_names(all, sink()));
             told.warn(found, open_letters(all, sink()));
+            told.warn(found, not_given(all, sink()));
         }
         for &command in &lowering {
             match (command, &lowered) {
@@ -360,6 +361,16 @@ fn open_letters(all: &Lowered, mut sink: Sink) -> Sink {
         let text = format!("{text}, so a run which gets to this statement can end there");
         let line = format!("{}: {text}", all.file_of(&position, &file));
         sink.warning(&line, "not-executable", ids::RUN_NAME_LETTERS, &text, |p| json::ir_position(p, Path::new(&file), &position));
+    }
+    sink
+}
+
+/// [MF] ADDRESS OF PROGRAM with a literal for which no program was given: NULL, and no refusal (HRLHLHCLANU045F012).
+fn not_given(all: &Lowered, mut sink: Sink) -> Sink {
+    for (program, position, text) in crate::run::not_given(all, &|_, _| false) {
+        let file = all.file(program);
+        let line = format!("{}: {text}", all.file_of(&position, &file));
+        sink.warning(&line, "uncertain", ids::RUN_NOT_GIVEN, &text, |p| json::ir_position(p, Path::new(&file), &position));
     }
     sink
 }

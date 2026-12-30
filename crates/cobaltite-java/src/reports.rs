@@ -60,6 +60,11 @@ impl Translator<'_> {
         self.fields.report_places.get(&key(p)).cloned()
     }
 
+    /// Whether the field of a place of a report is a number.
+    pub(crate) fn is_number_of_report(&self, p: &Place) -> bool {
+        self.ir.report_storage.places.iter().any(|s| key(s) == key(p) && matches!(&*s.kind, Kind::Number(_)))
+    }
+
     /// The fields for the places of reports, and the methods of the items of their lines.
     pub(crate) fn report_declarations(&self, out: &mut Vec<String>) -> Result<()> {
         let storage = &self.ir.report_storage;
@@ -258,17 +263,20 @@ impl<'a> Translator<'a> {
         let start = crate::syntax::position(s);
         let at = crate::key(&start);
         let is_here = |p: &crate::Position| crate::key(p) == at;
-        // What GENERATE adds to the counters of SUM is at these items, in the REPORT SECTION.
-        let is_before = |p: &crate::Position| p.file == start.file && (p.line, p.column) < (start.line, start.column);
+        // What GENERATE adds to the counters of SUM is at the entries with SUM of the REPORT SECTION, whichever copybooks have the
+        // entries and the statement; the statement behind it is at none of them.
+        let entries = crate::syntax::all_named(&self.program.node, &["reportGroupDescriptionEntry"]);
+        let sums: HashSet<_> = entries.iter().filter(|e| e.has_child("sumClause")).map(|e| crate::key(&crate::syntax::position(e))).collect();
+        let is_addition = |p: &crate::Position| sums.contains(&crate::key(p));
         let Some(mut b) = self.ir.blocks.iter().position(|b| b.operations.iter().any(|o| is_here(&o.1)) || is_here(&b.end_position)) else {
-            return Ok(());
+            return self.no("internal error: a statement for a report without its operations");
         };
         let mut is_first = true;
         loop {
             let ir = self.ir;
             let block = &ir.blocks[b];
             // The first block has the statements before it, and the others those after it.
-            let own = block.operations.iter().skip_while(|o| is_first && !is_here(&o.1)).take_while(|o| is_here(&o.1) || (!is_first && is_before(&o.1)));
+            let own = block.operations.iter().skip_while(|o| is_first && !is_here(&o.1)).take_while(|o| is_here(&o.1) || (!is_first && is_addition(&o.1)));
             for (o, position) in own {
                 self.position = position.clone();
                 self.operation(o, s)?;

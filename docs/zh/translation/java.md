@@ -447,6 +447,7 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <块，:k 换成 
 - `ALLOCATE` 给出新的存储（全为零，或 `INITIALIZED` 放入的内容），作为有自己地址的 `Cobol.Area`；与解释器相同，总共至多 2^30 字节，没有空间时（包括堆中没有空间）指针得到 `NULL`。它的字符是一个 Java `char` 数组，直接以零创建，从不复制，所以最大的 `ALLOCATE`（2^30 个字符）占 2 GiB 堆。
 - `FREE` 忘掉它的地址并使指针为 `NULL`；不是 `ALLOCATE` 给出的地址结束程序，但 GnuCOBOL 下什么也不做。位于指针所指记录中的实参与参数共享，所以该存储被释放后，被调程序也不能再用它。
 - `SET ... TO ENTRY` 用同一套数给程序一个地址，每次相同，记在从地址到程序的表中，通过指针的 `CALL` 在那里找到它；`CANCEL` 使它失效，但 GnuCOBOL 下不会。嵌套在其他程序中的程序没有地址，会被拒绝；未知的名字也被拒绝，GnuCOBOL 下则为 `NULL`。
+- [MF] `ADDRESS OF PROGRAM` 由 `calls.rs` 的 `outermost_address` 处理：文字在翻译时确定，数据项中的名字用覆盖所有独立程序的 `switch`。`0L` 即 `NULL`，名字在数据项中时的警告由 `Cobol.noted` 记录。条件在到达之前不能执行任何内容，因此条件中数据项里的名字被拒绝。对指针的 `CALL` 可以找到所有独立程序，即使有同名的内含程序。
 
 解释器在哪里给出地址（`crates/cobaltite-interp/src`），以及 Java 在哪里给出：
 
@@ -526,7 +527,7 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <块，:k 换成 
 - **文件错误的说明性过程**是类 `CobolFile.Declarative` 的字段，执行它们的节。语句告诉文件程序为它准备了哪些说明性过程：`f.declaring(errors).openInput()`；`f.declare()` 执行此时需要的那个，即对文件打开方式而言的第一个。如果执行了，语句的其余部分就被略过：`if (!f.declare()) { ... }`。`unexpected()` 表示文件结束或无效键是错误，因为语句没有处理它的短语。外层程序中的 `USE GLOBAL` 说明性过程是该程序的类的字段，这个类包含本程序的类：`Outer.this.errUse`。除 Micro Focus 外，所有方言都是 `Outer.this.errUse.apart()`，它有自己的 PERFORM 和 `TIMES` 计数。
 - **文件错误的说明性过程**是类 `CobolFile.Declarative` 的字段，执行它们的节。语句告诉文件程序为它准备了哪些说明性过程：`f.declaring(errors).openInput()`；`f.declare()` 执行此时需要的那个，即对文件打开方式而言的第一个。如果执行了，语句的其余部分就被略过：`if (!f.declare()) { ... }`。`unexpected()` 表示文件结束或无效键是错误，因为语句没有处理它的短语。外层程序中的 `USE GLOBAL` 说明性过程是该程序的类的字段，这个类包含本程序的类：`Outer.this.errUse`。对 Micro Focus，`SORT` 和 `MERGE` 也为 `USING` 和 `GIVING` 的每个文件调用 `f.declare()`；过程返回后语句是否继续，由 `CobolSort.goOn` 决定（`UFI043`）。
 - **SORT** 是 `CobolSort`（`sorting.rs`），一个内存中的列表。每个键是一个比较器，从记录的文本中取出它的部分。区位数字按解释器的读法读取（`Cobol.fromZoned`），字符不是数字时也一样：按规则 `run.invalid-zoned`，对 GnuCOBOL 取每个字符的最后四位，对其他方言则结束程序，对 Micro Focus 给出错误 163。程序的 main 方法按该规则设置 `Cobol.readsLowBits` 和 `Cobol.stopsWith163`。如果记录长度不同，每个记录保留属于它的末尾空格，但按 GnuCOBOL 的规则（`asGnuCobol`），所有记录都与记录区一样长。
-- **报表**（`reports.rs`）：IR 把报表语句做成其他操作，作用于不属于任何数据项的位置（`ReportStorage`）。LINE-COUNTER、PAGE-COUNTER、SUM 的计数器以及控制项的已知内容是字段；每个要打印的行是一个 `Cobol.Area`，其中的项像区域中的项一样有方法。IR 的每个例程（例如打印一个组的例程）是一个方法：控制会返回时，它的块是循环中 `switch` 的各个 case，否则依次排列。`CobolFile.print` 和 `printPage` 打印行并换到下一页，与解释器相同。
+- **报表**（`reports.rs`）：IR 把报表语句做成其他操作，作用于不属于任何数据项的位置（`ReportStorage`）。LINE-COUNTER、PAGE-COUNTER、SUM 的计数器以及控制项的已知内容是字段；每个要打印的行是一个 `Cobol.Area`，其中的项像区域中的项一样有方法。IR 的每个例程（例如打印一个组的例程）是一个方法：控制会返回时，它的块是循环中 `switch` 的各个 case，否则依次排列。`GENERATE` 所加的内容按带 `SUM` 的条目的位置查找，条目在 copybook 中时也一样。`CobolFile.print` 和 `printPage` 打印行并换到下一页，与解释器相同。
 
 ## 测试
 

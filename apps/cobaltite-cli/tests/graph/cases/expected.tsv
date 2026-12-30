@@ -1829,6 +1829,12 @@ ok	DFL890	uses 3=u:DA
 ok	DFL890	uses 4=u:DA
 ok	DFL891	among D1.1=abend-program
 ok	DFL892	unknown D1.1:abend M1.1:abend
+ok	DFL900	reach M1.3:P1<M1.1
+ok	DFL900	reach S1.1:P2<
+ok	DFL901	reach M1.3:P1<S1.2
+ok	DFL901	reach S1.1:P2<M1.1
+ok	DFL902	reach M1.3:P1<S1.2
+ok	DFL902	reach S1.1:P2<M1.1
 ok	DFL903	uses 2=w:X ir:X
 ok	DFL903	reach 2:X<1
 ok	DFL903	reach 3:X<1,2

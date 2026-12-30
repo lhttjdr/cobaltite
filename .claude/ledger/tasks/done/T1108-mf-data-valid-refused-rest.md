@@ -2,7 +2,7 @@
 id: T1108
 title: MF: the rest of the valid data descriptions and program structure forms which are refused
 short: 数据描述：合法写法被拒（其余）
-state: ready-to-merge
+state: merged
 priority: high
 size: S
 estimate_h: 4
@@ -15,6 +15,7 @@ progress: 100
 actual_min: 187
 commits: [301953990, dabec4746, bc175f9ed, 10cb6c4fb, b9c881a04, 15d32687e]
 batch: 300
+updated: 2026-12-30 12:14
 ---
 
 ## Brief

@@ -984,33 +984,19 @@ fn use_reporting_is_of_the_program_of_the_report() {
     r.done();
 }
 
-/// FLT-055. A group of one name in two reports: `D1 OF R2` is that of R2 (HRLHLHRWRI17: "can be qualified by a report-name"). The parser does not
-/// take that form, so the names are put into the record.
+/// FLT-055. A group of one name in two reports: `D1 OF R2` is that of R2 (HRLHLHRWRI17: "can be qualified by a report-name").
 #[test]
 fn use_reporting_respects_the_report_after_of() {
-    let r = Record::of("reporting-of", CONTROLS, "reporting-of");
+    let r = Record::of("reporting-qualified", CONTROLS, "reporting-qualified");
     assert_eq!(r.wrong(|_| true), NOTHING);
-    let one_name = |of: &'static str| {
-        move |l: &mut Value| {
-            if l["type"] == "run" {
-                l["programs"][0]["reports"].as_array_mut().unwrap().iter_mut().for_each(|x| x["names"][1] = json!("D1"));
-                return true;
-            }
-            // Only the GENERATE keeps its word.
-            if let Some(verb) = l["properties"]["verb"].as_str().map(String::from) {
-                match verb.as_str() {
-                    "GENERATE" if l["properties"]["unknown"].is_array() => l["properties"]["text"] = json!(format!("GENERATE D1 {of}")),
-                    "TERMINATE" => l["properties"]["unknown"] = json!([]),
-                    _ => {}
-                }
-            }
-            true
+    // The word only at the GENERATE for the other report.
+    let lost = r.wrong(|l| {
+        if l["labels"][0] == "Statement" {
+            l["properties"]["unknown"] = if l["properties"]["text"] == "GENERATE D1 OF R1" { json!(["use-reporting"]) } else { json!([]) };
         }
-    };
-    assert_eq!(r.wrong(one_name("OF R2")), NOTHING);
-    assert_eq!(r.wrong(one_name("IN R2.")), NOTHING);
-    let lost = r.wrong(one_name("OF R1"));
-    assert!(lost.len() == 1 && lost[0].starts_with("reaches no-path GENERATE MOVE working-storage B from 35:12 to "), "{lost:?}");
+        true
+    });
+    assert_eq!(lost, ["reaches no-path GENERATE MOVE working-storage B from 35:12 to 29:14"]);
     r.done();
 }
 

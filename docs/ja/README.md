@@ -65,11 +65,11 @@
 - [Java に変換したプログラムの `GO TO`](using/java-go-to.md)：古い版の Java コードが終わっていた所で、変換したプログラムが先へ進む理由。
 - [`VALUE OF FILE-ID` のあるファイル](using/file-id.md)：古い版と違うファイルを開く理由と、書き方。
 - [JSON と XML での `#` 付きのデータ名](using/json-names.md)：Micro Focus のプログラムが読み書きする名前が以前と違う理由と、`#` を残す方法。
-- [JSON の null](using/json-null.md)：Micro Focus と IBM の `JSON GENERATE` と `JSON PARSE` が `null` をどう扱うか、また IBM のプログラムが `JSON-STATUS` を読むところで止まるようになった理由。
+- [JSON の null](using/json-null.md)：Micro Focus と IBM の `JSON GENERATE` と `JSON PARSE` が `null` をどう扱うか、`SUPPRESS` が何も残さないときに `JSON GENERATE` が何を書くか、また IBM のプログラムが `JSON-STATUS` を読むところで止まるようになった理由。
 - [JSON と XML での表の出現の数](using/json-tables.md)：Micro Focus のプログラムが `JSON GENERATE`、`JSON PARSE`、`XML GENERATE` で止まるようになった理由と、書き方。
 - [GnuCOBOL で文字を数へ `MOVE` するとき](using/characters-to-numbers.md)：結果が古い版と違う理由と、プログラムが止まるとき。
 - [ファイル状態](using/file-statuses.md)：Micro Focus のどのファイル状態が古い版と違うか、`OPEN` や `REWRITE` でプログラムが止まるときに何をするか。
-- [レポート名を書いた `GENERATE`](using/report-totals.md)：レポートの合計が古い版と違う理由、DETAIL が二つ以上あるプログラムが拒否される理由と、書き方。
+- [レポート名を書いた `GENERATE`](using/report-totals.md)：レポートの合計が古い版と違う理由、DETAIL が二つ以上あるプログラムが拒否される理由と、書き方、二つのレポートにある同じ名前の集団の示し方。
 - [自分の規則ファイル](using/rule-files.md)：Cobaltite の知らないリリース、リリースごとの規則、指令の加え方と、規則の出どころ。
 - [上書きするファイル](using/written-files.md)：`-o` がどのファイルを上書きするか、コマンドが書き込みを拒否したときに何をするか。
 - [formatter](using/formatter.md)：レイアウトだけを変える `cobaltite format`。

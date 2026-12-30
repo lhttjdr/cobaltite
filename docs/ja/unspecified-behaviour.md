@@ -877,8 +877,8 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - `UCA080`：1 つのソースにある、同じ名前のプログラムと関数（HRLHLHPDFX08、HRLHLHPDF206）。実行の前に拒否します。受け入れるレベルはありません。
   - `UCA081`：この呼び出しで何も値を与えていない関数の返却項目を見ること（HRLHLHDPF602、HRLHLHCPRO01U052）。`unguaranteed`：数字項目はゼロ、ほかは空白です。コンパイルしたプログラムも同じです。Java はユーザー関数に対応していません。
 - `UCA082`（MF）：`CASE` を使うときのプログラム名の大文字と小文字。対処は[小文字を含む名前](using/program-names.md#small-letters-with-case)にあります。検索の記録は[証拠](../evidence/micro-focus.md#mf-case-default)にあります。
-  - `CALL`、`CANCEL`、`SET ... TO ENTRY` の結果が、引用符のない `PROGRAM-ID. sub.` が `sub`（HRCDRHCDIR1R）か `SUB`（HRLHLHCLANU005）かで変わるとき、その文で判定します。`ON EXCEPTION` のない `CALL` が一方の読み方でだけ先へ進めるときは、その実行全体の読み方が決まり、その後は判定しません。
-  - `NOCASE` と `FOLD-CALL-NAME"LOWER"` では、名前に大文字がある `SET ... TO ENTRY` でも判定します。この指令はその名前に影響しません（HRCDRHCDIR3F）。
+  - `CALL`、`CANCEL`、`SET ... TO ENTRY`、`ADDRESS OF PROGRAM` の結果が、引用符のない `PROGRAM-ID. sub.` が `sub`（HRCDRHCDIR1R）か `SUB`（HRLHLHCLANU005）かで変わるとき、その文で判定します。`ON EXCEPTION` のない `CALL` が一方の読み方でだけ先へ進めるときは、その実行全体の読み方が決まり、その後は判定しません。
+  - `NOCASE` と `FOLD-CALL-NAME"LOWER"` では、名前に大文字がある `SET ... TO ENTRY` と `ADDRESS OF PROGRAM` でも判定します。この指令はその名前に影響しません（HRCDRHCDIR3F）。
   - `unguaranteed`：名前は書いたとおりです。Java はこの点で止まり、この水準を拒否します。
 - `UCI001` から `UCI052`（CICS）：受け入れるレベルはありません。CICS には許可された実測元がなく、記録された選択もないためです。各点の調査記録は [evidence.md](evidence/cics-mq.md#cics-and-dli-points-no-manual-settles) にあります。
   - 実行中に見つかる点はプログラムのポリシーを使わずに判定し、どのレベルでも同じ拒否になります。lowering 時に見つかる点（`UCI051`、`UCI052`）はプログラムのポリシーを使います。
@@ -1211,7 +1211,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
     - `UXJ039`、`UXJ040`：標識への `NAME` と `SUPPRESS` は効果がありません。
     - `UXJ041`、`UXJ042`：テキストにある標識の名前は、項目のない名前として扱い、`JSON-STATUS` は 2 です。
     - `UXJ036` と `UXJ037`（互いに矛盾する `JSON PARSE` の句）と `UXJ038`（名前のある表への添字 `ALL`）は、どのレベルも受け入れません。
-  - `UXJ007`、`UXJ026`、`UXJ031` は廃止です：ほかの方言はまだ調べていません。Micro Focus の `JSON GENERATE` で `SUPPRESS` が何も残さないときに書かれるものは版によって違い（GUID-EA039140）、規則ファイルの扱いです。`NOODOSLIDE` で表の後に何かが続くとき、表が今持たない出現の領域は集団項目の一部です（HRLHLHPDF40F）。そこにある項目は集団項目と重なります。
+  - `UXJ007`、`UXJ026`、`UXJ031` は廃止です：ほかの方言はまだ調べていません。Micro Focus の `JSON GENERATE` で `SUPPRESS` が何も残さないときに書かれるものは版によって違い（GUID-EA039140）、規則 `run.json-all-suppressed` が定めます。`NOODOSLIDE` で表の後に何かが続くとき、表が今持たない出現の領域は集団項目の一部です（HRLHLHPDF40F）。そこにある項目は集団項目と重なります。
 
 ## EXEC SQL の点
 

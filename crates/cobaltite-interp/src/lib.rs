@@ -219,6 +219,7 @@ pub fn refused(programs: &[Program]) -> Vec<(usize, Position, String)> {
         out.push((i, Position::default(), text));
     }
     out.extend(undefined::refused_calls(programs));
+    out.extend(cobaltite_ir::externals::refused_records(programs));
     // [MF] A group with a pointer given to a program with the name of a call of IBM MQ (HRCDRHCDIR92).
     out.extend(cobaltite_ir::untold_arguments(programs));
     // [MF] The call conventions of a CALL and of what it calls (HRLHLHPDF804, HHMXCHMIXL19).

@@ -90,7 +90,7 @@ repeat = true
 
 ## 実行の前に見つける
 
-- `check` は `CALL` と `SET ... TO ENTRY` のそれぞれを注意として、`lint` は警告として示します：ルール `CAL003`、`lint.call.library-routine`（[lint](lint.md)）。
+- `check` は `CALL`、`SET ... TO ENTRY`、`ADDRESS OF PROGRAM` のそれぞれを注意として、`lint` は警告として示します：ルール `CAL003`、`lint.call.library-routine`（[lint](lint.md)）。
 - `check --for run` はそのルールの重大度で示し、警告かエラーなら終了コードは 1 です。`[lint]` の `rules = { CAL003 = "info" }` か、コメント `cobaltite-lint: allow CAL003` で変えられます。
 - `analyze` のグラフには、ルーチンのページを持つ `Routine` があります。
 - 項目にある名前は、その値が分かるときだけ示します。分からなければ、前もって警告せずに `CALL` で実行が終わります。`CHARSET"EBCDIC"` では、項目にあるバイト `X"91"` は文字 `j` でもあります。まずプログラム `j`、または `[[calls]]` の `j` への答えを使います。どちらもなければ、`ON EXCEPTION` があっても `CALL` で実行が終わります。定数やレベル 78 の `X"91"` は常に番号、`"j"` は常に名前です。

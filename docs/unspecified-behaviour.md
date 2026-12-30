@@ -877,8 +877,8 @@ The points in the registry now, with the levels that can accept them. A test kee
   - `UCA080`: a program and a function of one source with the same name (HRLHLHPDFX08, HRLHLHPDF206). It is refused before the run. No level accepts it.
   - `UCA081`: a look at the returning item of a function to which nothing has given a value in this activation (HRLHLHDPF602, HRLHLHCPRO01U052). `unguaranteed`: zero for a numeric item, spaces for others. Compiled programs do the same; Java does not have functions of the user.
 - `UCA082` (MF): the letters of a program name with `CASE`. What to do: [names with small letters](using/program-names.md#small-letters-with-case). The search is in [evidence](evidence/micro-focus.md#mf-case-default).
-  - Asked at a `CALL`, `CANCEL` or `SET ... TO ENTRY` whose result depends on whether `PROGRAM-ID. sub.` without quotation marks is `sub` (HRCDRHCDIR1R) or `SUB` (HRLHLHCLANU005). A `CALL` without `ON EXCEPTION` which one reading alone lets go on settles the reading for the run, and nothing after it is asked.
-  - Asked too at a `SET ... TO ENTRY` whose name has a capital letter, with `NOCASE` and `FOLD-CALL-NAME"LOWER"`: the directive does not affect that name (HRCDRHCDIR3F).
+  - Asked at a `CALL`, `CANCEL`, `SET ... TO ENTRY` or `ADDRESS OF PROGRAM` whose result depends on whether `PROGRAM-ID. sub.` without quotation marks is `sub` (HRCDRHCDIR1R) or `SUB` (HRLHLHCLANU005). A `CALL` without `ON EXCEPTION` which one reading alone lets go on settles the reading for the run, and nothing after it is asked.
+  - Asked too at a `SET ... TO ENTRY` or `ADDRESS OF PROGRAM` whose name has a capital letter, with `NOCASE` and `FOLD-CALL-NAME"LOWER"`: the directive does not affect that name (HRCDRHCDIR3F).
   - `unguaranteed`: names are as they are written. Java stops at the point and refuses that level.
 - `UCI001` to `UCI052` (CICS): no level accepts them, as no source may be measured for CICS and none has a recorded choice. The search of each is in [evidence.md](evidence/cics-mq.md#cics-and-dli-points-no-manual-settles).
   - The places found while running decide without the policy of the program, which gives the same refusal at every level; those found when lowering (`UCI051`, `UCI052`) use it.
@@ -1211,7 +1211,7 @@ The points in the registry now, with the levels that can accept them. A test kee
     - `UXJ039`, `UXJ040`: `NAME` and `SUPPRESS` of the indicator have no effect.
     - `UXJ041`, `UXJ042`: the name of the indicator in the text is one without an item, `JSON-STATUS` 2.
     - No level accepts `UXJ036` and `UXJ037`, phrases of `JSON PARSE` against each other, and `UXJ038`, the subscript `ALL` for a table with a name.
-  - `UXJ007`, `UXJ026` and `UXJ031` are retired: other dialects are not researched yet, and `SUPPRESS` which leaves nothing in `JSON GENERATE` of Micro Focus differs by version (GUID-EA039140), which is for the rule files. With `NOODOSLIDE` the room of a table for occurrences which it does not have now is a part of the group where something follows the table (HRLHLHPDF40F), so an item in it overlaps the group.
+  - `UXJ007`, `UXJ026` and `UXJ031` are retired: other dialects are not researched yet, and `SUPPRESS` which leaves nothing in `JSON GENERATE` of Micro Focus differs by version (GUID-EA039140), which the rule `run.json-all-suppressed` has. With `NOODOSLIDE` the room of a table for occurrences which it does not have now is a part of the group where something follows the table (HRLHLHPDF40F), so an item in it overlaps the group.
 
 ## Points of EXEC SQL
 

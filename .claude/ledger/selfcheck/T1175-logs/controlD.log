@@ -1,0 +1,99 @@
+pool-run: took i-00bc7fc535ae9c7a5 (2 other runs there)
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling cobaltite-semantics v0.1.0 (/home/ubuntu/src/crates/cobaltite-semantics)
+   Compiling cobaltite-grammars v0.1.0 (/home/ubuntu/src/crates/cobaltite-grammars)
+   Compiling cobaltite-parser v0.1.0 (/home/ubuntu/src/crates/cobaltite-parser)
+   Compiling cobaltite-project v0.1.0 (/home/ubuntu/src/crates/cobaltite-project)
+   Compiling cobaltite-graph v0.1.0 (/home/ubuntu/src/crates/cobaltite-graph)
+   Compiling cobaltite-lint v0.1.0 (/home/ubuntu/src/crates/cobaltite-lint)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-console v0.1.0 (/home/ubuntu/src/crates/cobaltite-console)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-ir v0.1.0 (/home/ubuntu/src/crates/cobaltite-ir)
+   Compiling cobaltite-backend v0.1.0 (/home/ubuntu/src/crates/cobaltite-backend)
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+   Compiling cobaltite-llvm v0.1.0 (/home/ubuntu/src/crates/cobaltite-llvm)
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 1m 23s
+  Executable tests/source_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/d5db0d0854487ea2/out/source_cases-d5db0d0854487ea2)
+    Finished `test` profile [optimized] target(s) in 0.14s
+     Running tests/source_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/d5db0d0854487ea2/out/source_cases-d5db0d0854487ea2)
+
+running 1 test
+139 of 743 cases (COBALTITE_CASES)
+test source_cases ... FAILED
+
+failures:
+
+---- source_cases stdout ----
+
+thread 'source_cases' (786487) panicked at apps/cobaltite-cli/tests/source_cases.rs:109:5:
+12 rows:
+PHC-074h (GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)): Some(1)
+a.cbl: error: /home/ubuntu/t/tmp/source-cases-786484/PHC-074h/REP.cpy: line 1: not supported: EXEC SQL in a copybook of COPY, which Pro*COBOL does not read: "Copy statements are not parsed by Pro*COBOL. Therefore, files included with the COPY command should not contain ... embedded SQL statements. Instead, use the INCLUDE precompiler statement" (Programmer's Guide 26, 2.2.8, GUID-0499C071; 10.2, 2-10; "only INCLUDEd files are precompiled", 8.0.5, 2-12); include the member with EXEC SQL INCLUDE
+Could not parse a.cbl
+
+
+PHC-076r (GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)): Some(3)
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+a.cbl:12:12: the description of the input has no answer for SELECT N INTO :P FROM T
+
+
+PHC-077r (GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)): Some(0)
+world
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+
+
+PHC-076s (GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)): Some(3)
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+a.cbl:14:12: the description of the input has no answer for SELECT N INTO :P FROM T
+
+
+PHC-077s (GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)): Some(0)
+world
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+
+
+PHC-080m (Getting Started for Windows 10.2, A96113-04, 2-2): Some(1)
+a.cbl: warning: USQ141 unspecified.sql.comp5-of-entry-partly-in-copy, unknown: whether COMP5=YES of Pro*COBOL makes a COMP, COMP-4 or BINARY item COMP-5 where the precompiler does not read all of the entry with the USAGE, of the entry of the item, or of its PICTURE, as a part is in a COPY; also the length of an item with VARYING: comp-5 is used, which no manual guarantees (the USAGE stands in the text which Pro*COBOL reads, and it takes such an entry without an error (README of 11.1, bug 616243))
+a.cbl:7:8: not supported: N, a binary item whose entry is changed by REPLACE, at /home/ubuntu/t/tmp/source-cases-786484/PHC-080m/a.cbl: line 7, with COMP5=YES of Pro*COBOL, which converts "All COMP data items (if they are potential host variables)" to COMP-5 (Getting Started for Windows 10.2, A96113-04, 2-2), or "all COMP, BINARY or COMP-4 data items" (Visual COBOL 12.0, wsr1742952511382): no page tells whether it reads the entry before or after REPLACE; write the entry as it is to be, or end the REPLACE before it with REPLACE OFF, or declare the item COMP-5 (USR013 unspecified.source.replace-in-exec-sql, unknown: REPLACE of text of the program in EXEC SQL, in an entry which describes a host variable, or with COMP5=YES in one of a binary item, with Pro*COBOL is not settled by the manuals (searched: docs/evidence/micro-focus.md#mf-replace-in-exec-sql: the guide of Pro*COBOL (GUID-0499C071 of 19) tells of COPY alone, which it does not do; its README files and release notes tell of errors in reading the syntax of REPLACE (706521, 903909, 7288085), not whether it is carried out; the CP preprocessor returns information on the effects of REPLACE to the preprocessor above it, as in P(COBSQL) END-COBSQL P(CP), and its page does not tell what Pro*COBOL then reads (HRPPRHPREP0F of Visual COBOL 11.0)); [unspecified] in cobaltite.toml or --unspecified USR013=<level> accepts it with unguaranteed)
+
+
+PHC-081e (Getting Started for Windows 10.2, A96113-04, 2-2): Some(1)
+a.cbl:7:8: not supported: N, a binary item whose entry is changed by REPLACE, at /home/ubuntu/t/tmp/source-cases-786484/PHC-081e/a.cbl: line 7, with COMP5=YES of Pro*COBOL, which converts "All COMP data items (if they are potential host variables)" to COMP-5 (Getting Started for Windows 10.2, A96113-04, 2-2), or "all COMP, BINARY or COMP-4 data items" (Visual COBOL 12.0, wsr1742952511382): no page tells whether it reads the entry before or after REPLACE; write the entry as it is to be, or end the REPLACE before it with REPLACE OFF, or declare the item COMP-5 (USR013 unspecified.source.replace-in-exec-sql, unknown: REPLACE of text of the program in EXEC SQL, in an entry which describes a host variable, or with COMP5=YES in one of a binary item, with Pro*COBOL is not settled by the manuals (searched: docs/evidence/micro-focus.md#mf-replace-in-exec-sql: the guide of Pro*COBOL (GUID-0499C071 of 19) tells of COPY alone, which it does not do; its README files and release notes tell of errors in reading the syntax of REPLACE (706521, 903909, 7288085), not whether it is carried out; the CP preprocessor returns information on the effects of REPLACE to the preprocessor above it, as in P(COBSQL) END-COBSQL P(CP), and its page does not tell what Pro*COBOL then reads (HRPPRHPREP0F of Visual COBOL 11.0)); [unspecified] in cobaltite.toml or --unspecified USR013=<level> accepts it with unguaranteed)
+
+
+PHC-081f (Getting Started for Windows 10.2, A96113-04, 2-2): Some(1)
+a.cbl:3:8: not supported: a binary item, whose USAGE is changed by REPLACE, at /home/ubuntu/t/tmp/source-cases-786484/PHC-081f/a.cbl: line 7, with COMP5=YES of Pro*COBOL, which converts "All COMP data items (if they are potential host variables)" to COMP-5 (Getting Started for Windows 10.2, A96113-04, 2-2), or "all COMP, BINARY or COMP-4 data items" (Visual COBOL 12.0, wsr1742952511382): no page tells whether it reads the entry before or after REPLACE; write the entry as it is to be, or end the REPLACE before it with REPLACE OFF (USR013 unspecified.source.replace-in-exec-sql, unknown: REPLACE of text of the program in EXEC SQL, in an entry which describes a host variable, or with COMP5=YES in one of a binary item, with Pro*COBOL is not settled by the manuals (searched: docs/evidence/micro-focus.md#mf-replace-in-exec-sql: the guide of Pro*COBOL (GUID-0499C071 of 19) tells of COPY alone, which it does not do; its README files and release notes tell of errors in reading the syntax of REPLACE (706521, 903909, 7288085), not whether it is carried out; the CP preprocessor returns information on the effects of REPLACE to the preprocessor above it, as in P(COBSQL) END-COBSQL P(CP), and its page does not tell what Pro*COBOL then reads (HRPPRHPREP0F of Visual COBOL 11.0)); [unspecified] in cobaltite.toml or --unspecified USR013=<level> accepts it with unguaranteed)
+
+
+PHC-081g (Getting Started for Windows 10.2, A96113-04, 2-2): Some(1)
+a.cbl:3:8: not supported: a binary item, whose USAGE is changed by REPLACE, at /home/ubuntu/t/tmp/source-cases-786484/PHC-081g/a.cbl: line 11, with COMP5=YES of Pro*COBOL, which converts "All COMP data items (if they are potential host variables)" to COMP-5 (Getting Started for Windows 10.2, A96113-04, 2-2), or "all COMP, BINARY or COMP-4 data items" (Visual COBOL 12.0, wsr1742952511382): no page tells whether it reads the entry before or after REPLACE; write the entry as it is to be, or end the REPLACE before it with REPLACE OFF (USR013 unspecified.source.replace-in-exec-sql, unknown: REPLACE of text of the program in EXEC SQL, in an entry which describes a host variable, or with COMP5=YES in one of a binary item, with Pro*COBOL is not settled by the manuals (searched: docs/evidence/micro-focus.md#mf-replace-in-exec-sql: the guide of Pro*COBOL (GUID-0499C071 of 19) tells of COPY alone, which it does not do; its README files and release notes tell of errors in reading the syntax of REPLACE (706521, 903909, 7288085), not whether it is carried out; the CP preprocessor returns information on the effects of REPLACE to the preprocessor above it, as in P(COBSQL) END-COBSQL P(CP), and its page does not tell what Pro*COBOL then reads (HRPPRHPREP0F of Visual COBOL 11.0)); [unspecified] in cobaltite.toml or --unspecified USR013=<level> accepts it with unguaranteed)
+
+
+PHC-081i (Getting Started for Windows 10.2, A96113-04, 2-2): Some(1)
+a.cbl:3:8: not supported: a binary item, whose USAGE is changed by REPLACE, at /home/ubuntu/t/tmp/source-cases-786484/PHC-081i/NUM.cpy: line 1, with COMP5=YES of Pro*COBOL, which converts "All COMP data items (if they are potential host variables)" to COMP-5 (Getting Started for Windows 10.2, A96113-04, 2-2), or "all COMP, BINARY or COMP-4 data items" (Visual COBOL 12.0, wsr1742952511382): no page tells whether it reads the entry before or after REPLACE; write the entry as it is to be, or end the REPLACE before it with REPLACE OFF (USR013 unspecified.source.replace-in-exec-sql, unknown: REPLACE of text of the program in EXEC SQL, in an entry which describes a host variable, or with COMP5=YES in one of a binary item, with Pro*COBOL is not settled by the manuals (searched: docs/evidence/micro-focus.md#mf-replace-in-exec-sql: the guide of Pro*COBOL (GUID-0499C071 of 19) tells of COPY alone, which it does not do; its README files and release notes tell of errors in reading the syntax of REPLACE (706521, 903909, 7288085), not whether it is carried out; the CP preprocessor returns information on the effects of REPLACE to the preprocessor above it, as in P(COBSQL) END-COBSQL P(CP), and its page does not tell what Pro*COBOL then reads (HRPPRHPREP0F of Visual COBOL 11.0)); [unspecified] in cobaltite.toml or --unspecified USR013=<level> accepts it with unguaranteed)
+
+
+PHC-083k (GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)): Some(1)
+a.cbl:11:36: not supported: the host variable P, of which REPLACE changes the entries, at /home/ubuntu/t/tmp/source-cases-786484/PHC-083k/a.cbl: line 8, and no page tells whether Pro*COBOL reads it before or after that; write the text as it is to be, or end the REPLACE before it with REPLACE OFF (USR013 unspecified.source.replace-in-exec-sql, unknown: REPLACE of text of the program in EXEC SQL, in an entry which describes a host variable, or with COMP5=YES in one of a binary item, with Pro*COBOL is not settled by the manuals (searched: docs/evidence/micro-focus.md#mf-replace-in-exec-sql: the guide of Pro*COBOL (GUID-0499C071 of 19) tells of COPY alone, which it does not do; its README files and release notes tell of errors in reading the syntax of REPLACE (706521, 903909, 7288085), not whether it is carried out; the CP preprocessor returns information on the effects of REPLACE to the preprocessor above it, as in P(COBSQL) END-COBSQL P(CP), and its page does not tell what Pro*COBOL then reads (HRPPRHPREP0F of Visual COBOL 11.0)); [unspecified] in cobaltite.toml or --unspecified USR013=<level> accepts it with unguaranteed)
+
+
+PHC-083l (GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)): Some(1)
+a.cbl:12:36: not supported: the host variable P, of which REPLACE changes the entries, at /home/ubuntu/t/tmp/source-cases-786484/PHC-083l/BODY.cpy: line 1, and no page tells whether Pro*COBOL reads it before or after that; write the text as it is to be, or end the REPLACE before it with REPLACE OFF (USR013 unspecified.source.replace-in-exec-sql, unknown: REPLACE of text of the program in EXEC SQL, in an entry which describes a host variable, or with COMP5=YES in one of a binary item, with Pro*COBOL is not settled by the manuals (searched: docs/evidence/micro-focus.md#mf-replace-in-exec-sql: the guide of Pro*COBOL (GUID-0499C071 of 19) tells of COPY alone, which it does not do; its README files and release notes tell of errors in reading the syntax of REPLACE (706521, 903909, 7288085), not whether it is carried out; the CP preprocessor returns information on the effects of REPLACE to the preprocessor above it, as in P(COBSQL) END-COBSQL P(CP), and its page does not tell what Pro*COBOL then reads (HRPPRHPREP0F of Visual COBOL 11.0)); [unspecified] in cobaltite.toml or --unspecified USR013=<level> accepts it with unguaranteed)
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    source_cases
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 12 filtered out; finished in 1.40s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test source_cases`
+error: 1 target failed:
+    `-p cobaltite-cli --test source_cases`
+pool-run: sccache: Compile requests 20 Cache hits 0 Cache misses 18 Non-cacheable calls 2 

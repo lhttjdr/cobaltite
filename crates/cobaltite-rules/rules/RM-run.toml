@@ -27,7 +27,7 @@
 # - string-subscripts: STRING and UNSTRING do not tell when the subscripts of their operands are evaluated (LRM of 8.0,
 #   chapter 6). Refused: a STRING or UNSTRING which can change what one of its operands depends on. INSPECT does not need the
 #   rule: it evaluates them once (p. 6-100, rule 4).
-# - json-and-xml: there are no statements JSON and XML.
+# - json-and-xml, json-all-suppressed: there are no statements JSON and XML.
 # - debug-item, debug-subjects, reports: the modules Debug and Report Writer "are not implemented"
 #   (LRM p. 443; UG p. 673).
 # - pointers: they are compared with any relational operator (LRM pp. 207, 209).
@@ -135,6 +135,8 @@ on-exception-after-display = "of-call"
 environment = "none"
 # Each program has the same number of characters for an EXTERNAL record (LRM p. 118).
 external-records = "same-length"
+# The name of the record, a word: the clause has no literal (LRM p. 118), and case does not count in a word (p. 8).
+external-record-names = "any-case"
 # A contained program has no Configuration Section, and that of the program which contains it
 # counts (LRM pp. 61-62).
 collating-sequence = "inherited"
@@ -233,6 +235,7 @@ return-after-end = "error"
 "run.on-exception-after-display" = "manual"
 "run.environment" = "manual"
 "run.external-records" = "manual"
+"run.external-record-names" = "manual"
 "run.collating-sequence" = "manual"
 "run.recursion" = "manual"
 "run.finding-programs" = "manual"

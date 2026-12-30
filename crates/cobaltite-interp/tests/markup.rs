@@ -63,3 +63,21 @@ fn without_a_rule_for_json_and_xml() {
         assert_eq!(refusal.is_some_and(|e| e.contains("which cobc 3.2 does not execute")), statement.contains("PARSE"), "{statement}");
     }
 }
+
+/// Rules which do not tell what is written when SUPPRESS leaves nothing (`run.json-all-suppressed`) refuse JSON GENERATE with SUPPRESS,
+/// and nothing else (GUID-EA039140 of Visual COBOL 3.0 and 4.0 differ in it).
+#[test]
+fn without_a_rule_for_json_all_suppressed() {
+    let data = "01 G.\n 05 A PIC X.\n 05 B PIC X.\n01 D PIC X(80).";
+    for dialect in [Dialect::Ibm, Dialect::MicroFocus] {
+        for (statement, is_refused) in [("JSON GENERATE D FROM G SUPPRESS A", true), ("JSON GENERATE D FROM G", false), ("XML GENERATE D FROM G SUPPRESS A", false)] {
+            let mut model = model_of(&program(data, &format!("{statement}\nGOBACK.")), dialect).unwrap();
+            assert!(lowered_from(&model).is_ok(), "{statement}");
+            for p in &mut model.programs {
+                std::sync::Arc::make_mut(&mut std::sync::Arc::make_mut(&mut p.settings).rules).run.all_suppressed_is_null = None;
+            }
+            let refusal = lowered_from(&model).err();
+            assert_eq!(refusal.is_some_and(|e| e.contains("there is no rule for run.json-all-suppressed")), is_refused, "{statement}");
+        }
+    }
+}

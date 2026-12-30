@@ -354,13 +354,72 @@ cobaltite java --dialect MF -o out MAIN.cbl
 
 ## 两个 EXTERNAL 描述的外部名相同
 
-**一个程序中各个 `EXTERNAL` 记录和文件的外部名必须不同（HRLHLHPDF409）。** 外部名是 `AS` 或 `BY` 之后的文字，没有时是记录或文件的名字；不区分大小写。
+**一个程序中各个 `EXTERNAL` 记录和文件的外部名必须不同（HRLHLHPDF409）。** 外部名是 `AS` 或 `BY` 之后的文字，按原样；没有时是记录或文件名字的大写形式：[文字区分大小写](#external-as-中的大小写)。
 
 - **受影响的程序：** Micro Focus 程序中同时有 `01 R1 PIC X EXTERNAL AS "SHARED".` 和 `01 R2 PIC X EXTERNAL AS "SHARED".`，或同一个 `EXTERNAL` 记录出现两次，例如同一个副本文件被复制了两次。以前能运行，两者共用一块存储。现在在运行之前被拒绝：`R2 has the external name SHARED, as R1 has`。
 - **办法：** 给其中一个在 `AS` 之后写另一个名字，或去掉第二个。要对一块存储作两种描述，请写 `01 R2 REDEFINES R1.`
 - 不同的程序可以有相同的外部名，包括一个程序包含另一个的情形：它们正是这样共用记录的。
 
 <a id="a-program-named-by-a-literal-with-a-prefix"></a>
+## EXTERNAL AS 中的大小写
+
+**对 Micro Focus，`EXTERNAL AS "rec"` 和 `EXTERNAL AS "REC"` 是两个记录。** 文字就是外部名，并区分大小写；没有文字时，名字转换为大写（HRLHLHCLANU005）。所以 `01 rec EXTERNAL.`、`01 REC EXTERNAL.` 和 `AS "REC"` 是同一个记录，而 `AS "rec"` 是另一个。
+
+**受影响的程序：** 用只有大小写不同的名字共用记录的 Micro Focus 程序。运行时没有任何提示：每个程序有自己的记录，初值是空格，或 `DEFAULTBYTE` 的字节。
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 R PIC X EXTERNAL AS "rec".
+PROCEDURE DIVISION.
+MOVE "a" TO R
+CALL "S"
+DISPLAY "M[" R "]"
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 Q PIC X EXTERNAL AS "REC".
+PROCEDURE DIVISION.
+DISPLAY "S[" Q "]"
+MOVE "b" TO Q
+GOBACK.
+END PROGRAM S.
+```
+
+| 程序中有 | 旧版 | 现在 |
+| --- | --- | --- |
+| `AS "rec"` 和 `AS "REC"`，如本例 | 一个记录：`S[a]`、`M[b]` | 两个：`S[ ]`、`M[a]` |
+| `01 REC EXTERNAL.` 和 `AS "rec"` | 一个记录 | 两个 |
+| 同一个程序中有 `AS "rec"` 和 `AS "REC"` | 拒绝 | 两个记录 |
+| 同上，而且长度不同 | 运行在 `CALL` 处结束 | 两个记录 |
+| `EXTERNAL` 文件的 `ASSIGN` 或 `RECORD KEY` 数据项，或其描述中的其他数据项，有两个这样的名字 | 一个文件 | 运行在 `CALL` 处结束：`what it is assigned to is not the same for the EXTERNAL file F`；`java` 拒绝并显示 `the EXTERNAL file F, as its description is not the same in all programs` |
+| 同一个程序中有 `AS X"41"` 和记录 `A` | 一块存储 | 运行前拒绝：`A has the external name A, as B has` |
+
+- **办法：** 在所有程序中用相同的大小写写该文字，本例中两处都写 `AS "rec"`。它们就又共用一个记录。
+- IBM 和 GnuCOBOL 与以前一样不区分大小写；cobc 3.2 也是如此。
+- **Net Express 3.0 和 Server Express 1.0 之前的版本**，没有页面说明是否区分大小写。Cobaltite 在那里采用同样的规则。
+- **一次运行中既有 Micro Focus 程序又有其他方言的程序时**，如果两边的规则都认为是同一个记录，它们就共用，例如两边都写 `AS "rec"`。一边是 `"REC"`、另一边是 `"rec"` 时，按一方的规则是一个记录，按另一方是两个：`run`、`compile` 和 `java` 都在运行任何内容之前拒绝，消息中有 `which are one by the rules of one of these programs and two by those of the other`。旧版在这种情形下是一个记录。请在两边使用相同的大小写。
+
+### 缺少 external-record-names 的规则文件
+
+**不继承任何方言的规则文件，要处理 `AS` 或 `BY` 之后带文字的 `EXTERNAL` 记录，就需要 `external-record-names`。** 这样的程序以前能运行，现在在运行前被拒绝。不带文字的 `EXTERNAL` 照常运行。消息中有：
+
+```
+there is no rule for run.external-record-names
+```
+
+- **办法：** 补上这条规则，或继承一个方言。`"same-case"` 用于 Micro Focus，`"any-case"` 用于其他所有情形：
+
+```toml
+[run]
+external-record-names = "same-case"
+```
+
 ## 用带前缀的字面量命名的程序
 
 **`PROGRAM-ID. z"SUB".`、`c"SUB"` 和 `x"535542"` 把程序命名为 SUB，`ENTRY z"E1"` 把入口点命名为 E1，与 `CALL` 中相同（HRLHLHPDFX02、HRLHLHPDF902）。** IBM 和 GnuCOBOL 有 `Z"SUB"` 和 `X"535542"` 这两种写法，它们的 `PROGRAM-ID` 也是如此。较早的构建把前缀当作程序名的一部分，把 null 当作入口点名的一部分，所以没有 `CALL` 能找到它们。

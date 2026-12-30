@@ -351,7 +351,7 @@ pub(crate) fn operation_places<'p>(o: &'p Operation, out: &mut Vec<&'p Place>) {
 pub(crate) fn address<'p>(a: &'p cobaltite_ir::Address, out: &mut Vec<&'p Place>) {
     match a {
         cobaltite_ir::Address::Of(p) | cobaltite_ir::Address::In(p) => place(p, out),
-        cobaltite_ir::Address::Program(o) => operand(o, out),
+        cobaltite_ir::Address::Program(o) | cobaltite_ir::Address::Outermost(o) => operand(o, out),
         cobaltite_ir::Address::Null => {}
     }
 }

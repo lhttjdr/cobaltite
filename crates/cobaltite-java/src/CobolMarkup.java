@@ -347,6 +347,8 @@ final class CobolMarkup {
         private final boolean isOmitted;
         private final char point;
         private final boolean isMicroFocus;
+        /** `all_suppressed_is_null` */
+        private final boolean allSuppressedIsNull;
         /** The name of the group, or of the item. */
         private final String group;
         private final Unsettled unsettled;
@@ -368,6 +370,7 @@ final class CobolMarkup {
             group = Item.of(shape.get("place")).name;
             point = ((String) o.get("point")).charAt(0);
             isMicroFocus = CobolSql.bool(o.get("micro_focus"));
+            allSuppressedIsNull = CobolSql.bool(o.get("all_suppressed_is_null"));
             unsettled = new Unsettled(o.get("unsettled"));
         }
     }
@@ -903,8 +906,8 @@ final class CobolMarkup {
         if (found.node == null && g.isGnucobol) {
             return ascii("{}");
         }
-        // What is left of the outermost group.
-        Node node = found.node != null ? found.node : new ObjectNode(List.of());
+        // What is left of the outermost group (`run.json-all-suppressed`).
+        Node node = found.node != null ? found.node : g.allSuppressedIsNull ? new NullNode() : new ObjectNode(List.of());
         writeJson(g.isOmitted ? node : new ObjectNode(List.of(new Part(g.from, node))), g.isGnucobol, out);
         return out.toString().getBytes(StandardCharsets.ISO_8859_1);
     }
@@ -1197,10 +1200,6 @@ final class CobolMarkup {
     private static Generated generatedText(Generate g, Cobol.Order order, Cobol.Area from, IntFunction<BigDecimal> counts, IntFunction<Cobol.Area> names, boolean hasAll) {
         boolean isNational = g.into.kind.isNational();
         Found found = new Maker(g, order, from, counts, hasAll).found(g.from, new ArrayList<>());
-        if (g.isMicroFocus && !g.isXml && found.node == null) {
-            // {"identifier-2":{}} from 5.0 on, null in 3.0 and 4.0.
-            throw unsupported("SUPPRESS which leaves nothing of " + g.from.name + ", as the manuals of Micro Focus do not agree on what JSON GENERATE writes then");
-        }
         if (!g.isXml) {
             byte[] json = jsonText(g, found);
             return new Generated(isNational ? CobolDescription.national(json) : json, null);

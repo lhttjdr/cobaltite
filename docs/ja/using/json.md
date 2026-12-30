@@ -226,12 +226,13 @@
 | `check.cics.commarea-size` | DFHCOMMAREA と長さの違う COMMAREA |
 | `check.sql.sqlca-not-filled` | 全体を転記するか渡す SQLCA。設定しないフィールドや値が不明になりうるフィールドがある（[SQL](input/sql.md#sqlca-全体)） |
 | `check.unsupported.feature` | Cobaltite が対応していない、または規則が示さないもの |
-| `run.program.letters` | CASE で、引用符のない名前の一方の読み方でだけプログラムが見つかる CALL、CANCEL、SET ... TO ENTRY |
-| `run.program.shared-name` | 複数のプログラムまたは入口点が持つ名前の CALL、CANCEL、SET ... TO ENTRY |
+| `run.program.letters` | CASE で、引用符のない名前の一方の読み方でだけプログラムが見つかる CALL、CANCEL、SET ... TO ENTRY、ADDRESS OF PROGRAM |
+| `run.program.shared-name` | 複数のプログラムまたは入口点が持つ名前の CALL、CANCEL、SET ... TO ENTRY、ADDRESS OF PROGRAM |
 | `run.program.not-executable` | ソースにある、実行できないもの |
 | `run.program.inherited-data` | 継承できないクラスのデータ |
 | `run.rules.assumed` | プログラムの動作が依存する、仮定にすぎない規則 |
-| `run.call.library-routine` | Cobaltite にないコンパイラのライブラリのルーチンへの `CALL` や `SET ... TO ENTRY`（[ライブラリのルーチン](library-routines.md)） |
+| `run.call.library-routine` | Cobaltite にないコンパイラのライブラリのルーチンへの `CALL`、`SET ... TO ENTRY`、`ADDRESS OF PROGRAM`（[ライブラリのルーチン](library-routines.md)） |
+| `run.program.not-given` | 渡されていないプログラムの `ADDRESS OF PROGRAM`。値は `NULL` になる（[program-names.md](program-names.md#address-of-program)）。`run`、`test`、`compile`、`java`、`check --for` が示す |
 | `run.input.unused` | 入力の記述にあって、プログラムが使わなかったもの |
 | `run.sql.not-done` | SQL 文が結果のほかに求め、行わなかったもの。トレースなど |
 
@@ -317,8 +318,8 @@ cobaltite check --json --dialect mf --for run,compile,java P.cbl
 - check 自身が見つけたエラー（定義されていない名前など）は繰り返されず、`refused_by` が付きます。
 - ポリシーが受け入れた点は、`run` が示すのと同じ警告で、拒否ではありません。
 - Cobaltite にない[コンパイラのライブラリのルーチン](library-routines.md)の `CALL` は拒否ではありません。実行はそこに達したときだけ終わるからです。`--for` があるとき、注意 `CAL003` の重大度は `[lint]` のそのルールの重大度で、既定は `warning` です。警告かエラーなら終了コードは 1 です。
-- 複数のプログラムまたは入口点が持つ名前の `CALL`、`CANCEL`、`SET ... TO ENTRY` も警告で（`run.program.shared-name`）、`refused_by` は付きません。実行はそこに来たときにだけ終わります（[program-names.md](program-names.md#as-with-the-name-of-another-program)）。
-- Micro Focus の指令 `CASE` で、`CALL`、`CANCEL`、`SET ... TO ENTRY` の結果が引用符のないプログラム名の大文字と小文字で変わるときも警告で（`run.program.letters`）、`refused_by` は付きません。実行がそこに来ると `UCA082` で終わることがありますが、その前の `CALL` で名前が決まっていることもあります（[program-names.md](program-names.md#small-letters-with-case)）。ポリシーがその点を受け入れるときと、名前が項目にあるときは出ません。入力の記述がないと、`check` はその `[[calls]]` がどの名前に応答するかを知りません。そのような名前の `CALL` でも実行が終わることがあります。
+- 複数のプログラムまたは入口点が持つ名前の `CALL`、`CANCEL`、`SET ... TO ENTRY`、`ADDRESS OF PROGRAM` も警告で（`run.program.shared-name`）、`refused_by` は付きません。実行はそこに来たときにだけ終わります（[program-names.md](program-names.md#as-with-the-name-of-another-program)）。
+- Micro Focus の指令 `CASE` で、`CALL`、`CANCEL`、`SET ... TO ENTRY`、`ADDRESS OF PROGRAM` の結果が引用符のないプログラム名の大文字と小文字で変わるときも警告で（`run.program.letters`）、`refused_by` は付きません。実行がそこに来ると `UCA082` で終わることがありますが、その前の `CALL` で名前が決まっていることもあります（[program-names.md](program-names.md#small-letters-with-case)）。ポリシーがその点を受け入れるときと、名前が項目にあるときは出ません。入力の記述がないと、`check` はその `[[calls]]` がどの名前に応答するかを知りません。そのような名前の `CALL` でも実行が終わることがあります。
 
 オブジェクト `for` には、書いたコマンドごとに項目があります。
 

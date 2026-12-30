@@ -1439,6 +1439,10 @@ impl Lowerer<'_> {
     /// `size` is that of SIZE, which only a numeric literal can have (HRLHLHPDF804).
     fn value_argument(&mut self, node: &Rc<Tree>, size: Option<usize>, s: &Tree) -> Result<Argument> {
         self.needs("run.by-value", node)?;
+        // [MF] Not yet, as the other ways to pass it.
+        if cobaltite_semantics::is_program_address(node) || only(node).is_ok_and(|n| cobaltite_semantics::is_program_address(&n)) {
+            return unsupported(node);
+        }
         let text = text_of(node);
         let is_length = self.length_of(node).is_some();
         // "Use the BY VALUE LENGTH OF directory-name SIZE 4 construct" (HRCLRHCALL2C); HRLHLHPDF804 has SIZE after a literal.

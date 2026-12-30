@@ -341,7 +341,7 @@ An INITIALIZE which is one operation with one receiver needs nothing held. Somet
 ### Data
 
 - `wanted(Statement::Initialize, …)`: for both roles `Unasked` where `rules.surroundings` is `GnuCobol`, else `Once` with these pages: `ANSI X3.23-1985, IV-18 and VI-93; Enterprise COBOL 6.4 Language Reference, pp. 67 and 352; HRLHLHPDF90B`. `is_asked` says yes.
-- `operands` has an arm for `Point { to, at }` and one for `SetObject { to, from, .. }`: each receiver is changed. A place in `Address::In` or `Address::Of`, and `from`, is sent, with what tells where it is. `Address::Null` and `Address::Program` send nothing here.
+- `operands` has an arm for `Point { to, at }` and one for `SetObject { to, from, .. }`: each receiver is changed. A place in `Address::In` or `Address::Of`, and `from`, is sent, with what tells where it is. `Address::Null`, `Address::Program` and `Address::Outermost` send nothing here.
 - `Found` takes the start and the length of the reference modification beside the subscripts, and no count of OCCURS DEPENDING ON.
 
 ### Steps of `initialize`

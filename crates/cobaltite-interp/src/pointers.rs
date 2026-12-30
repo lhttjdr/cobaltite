@@ -175,6 +175,7 @@ impl<'a> Machine<'a> {
                 }
             }
             Address::Program(name) => self.address_of_program(name)?,
+            Address::Outermost(name) => self.address_of_outermost(name)?,
         })
     }
 
@@ -303,6 +304,32 @@ impl<'a> Machine<'a> {
             self.called_as(id, name_operand)?;
         }
         Ok(self.addresses.borrow_mut().of_program(callable))
+    }
+
+    /// [MF] ADDRESS OF PROGRAM: the address of the outermost program with the name, or NULL (HRLHLHCLANU045F012; the steps R1 to R7 of
+    /// design/mf-program-address.md, as `cbl_outermost_address` of compiled programs).
+    fn address_of_outermost(&self, operand: &Operand) -> Result1<u64> {
+        const STATEMENT: &str = "ADDRESS OF PROGRAM";
+        let written = self.name_of_program(operand)?;
+        let is_dynamic = self.is_dynamic(operand);
+        self.settles(&Wanted { name: &written, in_capitals: None, by: By::Address, is_dynamic }, true)?;
+        if let Some(id) = self.find(By::Address, &written, is_dynamic)? {
+            self.called_as(id, operand)?;
+            return Ok(self.addresses.borrow_mut().of_program(Callable::Program(id)));
+        }
+        let name = self.number_for_letter(operand, &written, STATEMENT)?.unwrap_or_else(|| written.clone());
+        if self.is_described(&name) {
+            return Ok(self.addresses.borrow_mut().of_program(Callable::Described(name)));
+        }
+        if let Some(text) = self.lacks_routine(&name, STATEMENT).or_else(|| crate::description::services::no_address(&name)) {
+            return Err(Problem::Text(text));
+        }
+        // A literal which nothing finds by any reading was told before the run.
+        let item = if let Operand::Item(p) = operand { Some(&*p.name) } else { None };
+        if item.is_some() || cobaltite_ir::programs::can_find(self.programs, self.current.program, By::Address, (&written, None), is_dynamic) {
+            cobaltite_rules::unspecified::tell(cobaltite_runtime::programs::NOT_GIVEN, cobaltite_runtime::programs::not_given(&name, item));
+        }
+        Ok(0)
     }
 
     /// The program which CALL names.

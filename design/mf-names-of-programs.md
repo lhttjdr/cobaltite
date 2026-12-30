@@ -6,7 +6,7 @@ Cases: [cases/calls.tsv](cases/calls.tsv), CALLS-1280 to CALLS-1359. Their progr
 
 Whether `CALL`, `CANCEL`, `SET … TO ENTRY` and `ADDRESS OF PROGRAM` find a program whose name has other letters (`sub`, `SUB`), and whether a `CALL` has a prototype of such a name, for Micro Focus with the directives `CASE`, `NOCASE` and `FOLD-CALL-NAME`. The other dialects keep their rules.
 
-- `ADDRESS OF PROGRAM` is not coded yet; what it asks is laid down here, the rest of it and its rows are its own design.
+- `ADDRESS OF PROGRAM` asks for the letters of its name here; the rest of it and its rows are in [mf-program-address.md](mf-program-address.md).
 - Not here: which level and platform has `CASE` as its default (still `NOCASE`), and names in the graph and lint, which are joined in any letters ([below](#check-lint-and-graph)).
 - `CHAIN` is refused before it looks for a program. `LINK` and `XCTL` of CICS find a program in any letters and stay so.
 - `INVOKE` and names of classes and methods are not concerned.
@@ -68,7 +68,7 @@ All other cases are settled.
   - for `lower-case` and an outer program two entries: the name as written with `folds_program` false, which is compared with the names as they are stored, `sub`; and the name in capitals with `folds_program` true, for which the stored name of each program and `ENTRY` of a file with `lower-case` is put in capitals before it is compared. For a contained one there is one entry, folded;
   - for all others one entry, what `referenced` gives.
 - `any-case` keeps capitals for the `SET`, also with `FOLD-CALL-NAME"UPPER"` (CALLS-1337): the program then has the name `SUB`, which it has without the directive too, and the directive does not affect the `SET`. So the result is that of `NOCASE` alone.
-- `enum By { Call, Cancel, Entry }` says what asks. `Call` and `Cancel` take `referenced`, `Entry` (`SET … TO ENTRY`) takes `pointed`. `Cancel` finds no entry points. `ADDRESS OF PROGRAM` gets a value of its own, `Address`, which takes `pointed` and finds only programs which are not in others.
+- `enum By { Call, Cancel, Entry, Address }` says what asks. `Call` and `Cancel` take `referenced`, `Entry` (`SET … TO ENTRY`) takes `pointed`. `Cancel` finds no entry points. `Address` is `ADDRESS OF PROGRAM`: it takes `pointed` and finds only programs which are not in others.
 - One function in `settings.rs` derives the value from whether `CASE` is on and what `FOLD-CALL-NAME` says, after each directive, so the order does not matter. A value from a user's rule file stays, but `same-case` there with dialect MF counts as `CASE` when `FOLD-CALL-NAME` is given.
 - `DIALECT"ENTCOBOL"` and other directives which set `FOLD-CALL-NAME` go through the same function (CALLS-1324).
 - `ProgramNames::has_case` is true for `same-case-outside`. `probe.rs` compares with it and accepts the new value where it accepts `same-case`.
@@ -257,7 +257,7 @@ If no program of the run is open, no `CALL` has a mark and no program has `lower
 
 A program which the default runs to its end has the same result with `unguaranteed`.
 
-One function in `programs.rs` makes the words for all three ways. A remedy in capitals is left out where another program has that name already (CALLS-1294, 1296, 1338). `X` is `CALL of`, `CANCEL of`, `SET ... TO ENTRY` or `ADDRESS OF PROGRAM`, `sub` after it the name in the statement, and `sub` as the program its PROGRAM-ID; `SUB` is its name in capitals:
+One function in `programs.rs` makes the words for all three ways. A remedy in capitals is left out where another program has that name already (CALLS-1294, 1296, 1338). `X` is `CALL of`, `CANCEL of`, `SET ... TO ENTRY` or `ADDRESS OF PROGRAM` (`By::Address`, [mf-program-address.md](mf-program-address.md)), `sub` after it the name in the statement, and `sub` as the program its PROGRAM-ID; `SUB` is its name in capitals:
 
 | Doubt | Text (the usual end of a point follows) |
 | --- | --- |
