@@ -61,7 +61,7 @@ Three commits: 1. EIB (CDL-001 to 019). 2. DL/I (DLI-120 to 179, 200 to 202), af
 - 2026-12-30 14:12 → 14:20 internal-designer (corrections after review 2)
 - 2026-12-30 14:22 → 15:36 engineer (code, both parts; the end is that of the last run before the usage limit) (74 min)
 - 2026-12-30 15:59 → 2026-12-30 16:06 engineer (local tests, hand-over)
-- 2026-12-30 16:13 → (open) engineer (code review, round 1)
+- 2026-12-30 16:13 → 2026-12-30 16:47 engineer (code review, round 1; part of it waiting for a local place)
 
 ## For the pool, one command
 

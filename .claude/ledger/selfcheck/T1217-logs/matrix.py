@@ -91,5 +91,6 @@ cell('literal','fixed, one length (4)','AFTER 1, plain, AFTER 1',1178)
 cell('literal','two SELECTs of one path','OUTPUT with the phrase, then EXTEND without',1223); cell('literal','two SELECTs of one path','OUTPUT without, then EXTEND with the phrase',1224)
 L.append(['literal','two SELECTs of one path','OUTPUT with the phrase, then INPUT by the other','AA of the record (tried)','same','same','the records of 4 bytes','','','FILES-1198: the same reading, by another program'])
 
+L=[list(x) for x in dict.fromkeys(tuple(l) for l in L)]
 open(p,'w',encoding='utf8').write('\n'.join('\t'.join(l) for l in L)+'\n'); print(len(L)-1,left)
 print([l[:3] for l in L[1:] if not l[-1].strip() or l[-1].startswith('open')][:9])

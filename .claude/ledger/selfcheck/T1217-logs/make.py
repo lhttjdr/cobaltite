@@ -104,7 +104,7 @@ asg(1218,'assign-printer-1','ASSIGN TO PRINTER-1 without a name: LPT2 on UNIX, a
 asg(1219,'assign-lpt1','ASSIGN TO "LPT1", a file on UNIX: '+KEEP,'assign to "LPT1"',old3(),fname='LPT1',defect=False,src='ours: the name of a printer, on UNIX of a file (prdevc (Server Express 4.0 SP2), 15.2.3): no page tells whether it is a list device')
 asg(1220,'assign-co','ASSIGN TO ":CO:", the standard output: '+KEEP,'assign to ":CO:"','',fname=None,out='\nAA  BB  \n\nCC  \n00',defect=False,src='ours: no page tells whether a device is a list device')
 asg(1221,'assign-dev-stdout','ASSIGN TO "/dev/stdout": '+KEEP,'assign to "/dev/stdout"','',fname=None,out='\nAA  BB  \n\nCC  \n00',defect=False,src='ours: as FILES-1220')
-asg(1222,'assign-pipe','ASSIGN TO a process, ">cat > f.dat": '+KEEP,'assign to ">cat > f.dat"',old3(),defect=False,src='BKFHFHNAMES012 (VC 11.0 ja): the pipe; ours: no page tells whether it is a list device')
+asg(1222,'assign-pipe','ASSIGN TO a process, ">cat > f.dat": '+KEEP,'assign to ">cat > f.dat"',old3(),defect=False,src='BKFHFHNAMES012 (VC 2.3 U2 ja): the pipe; ours: no page tells whether it is a list device')
 def sel2(first,second):
     b=HEAD%('','','','01 r pic x(4).'); b=b.replace(' file status is s.\n','.\nselect g assign to "f.dat".\n').replace('working-storage','fd g.\n01 q pic x(4).\nworking-storage')
     return b+first+second+'display "00" goback.\n'

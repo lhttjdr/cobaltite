@@ -16,17 +16,29 @@ when	P19 a run with programs of two dialects	the_sign_of_zero_in_a_run_of_two_di
 told	P19 docs	docs/using/other-results.md, docs/execution/semantic-rules.md, docs/unspecified-behaviour.md in en, zh, ja; the pages which say that HITACHI is refused as a whole stay true until line 7
 question	cases.md: a warning told when the program is made	the runner joins what compile and java told with what the program tells: HIT-028, 049, 050d
 reader	P8 check and lint	crates/cobaltite-semantics/src/types.rs string_part, string_page : check_and_lint_tell_the_operands_of_string; written after the last run, runs tomorrow
-told	statements about the state before	grep of HITACHI and COBOL2002 in docs/ : all say that the programs are not executed, true until T1251; docs/using/hitachi.md in en, zh, ja says so too
 question	P24 with which rule file the rows run	apps/cobaltite-cli/tests/hitachi-rules.toml ; each commit ran alone: selfcheck/T0614-logs/code-each-commit-3-to-6.log
 question	P2 P9 P11 P12 P13 P14 P15 P16 P17 P18 P21 P22 P23 values and files	P22 is answered here: HIT-056. P2 in part: HIT-009, 043, 046. The others: none: commits 7 to 13 of the design are task T1251
 question	P10 the byte of a negative number	apps/cobaltite-cli/tests/hitachi_cases.txt : HIT-059, 040, 041; a record of a file is HIT-141 of T1251
-control	looked_at decides	crates/cobaltite-ir/src/looked_at.rs and others, controls.patch in ~/.cobaltite/scratch-moved/T0614/controls.patch : MUT=1: HIT-029, HIT-032 turns red; by reading, runs tomorrow
-control	MOVE to an item without a sign is no look	crates/cobaltite-ir/src/looked_at.rs and others, controls.patch in ~/.cobaltite/scratch-moved/T0614/controls.patch : MUT=2: HIT-029 turns red; by reading, runs tomorrow
-control	ON SIZE ERROR leaves the number out	crates/cobaltite-ir/src/looked_at.rs and others, controls.patch in ~/.cobaltite/scratch-moved/T0614/controls.patch : MUT=3: HIT-031 turns red; by reading, runs tomorrow
-control	only a number below zero	crates/cobaltite-ir/src/looked_at.rs and others, controls.patch in ~/.cobaltite/scratch-moved/T0614/controls.patch : MUT=4: HIT-031 (c) turns red; by reading, runs tomorrow
-control	the parenthesis	crates/cobaltite-ir/src/looked_at.rs and others, controls.patch in ~/.cobaltite/scratch-moved/T0614/controls.patch : MUT=5: HIT-064 turns red; by reading, runs tomorrow
-control	a subject read again clears it	crates/cobaltite-ir/src/looked_at.rs and others, controls.patch in ~/.cobaltite/scratch-moved/T0614/controls.patch : MUT=6: HIT-060 (b) turns red; by reading, runs tomorrow
-control	only with NOT	crates/cobaltite-ir/src/looked_at.rs and others, controls.patch in ~/.cobaltite/scratch-moved/T0614/controls.patch : MUT=7: HIT-060 (a) turns red; by reading, runs tomorrow
-control	GLOBAL	crates/cobaltite-ir/src/looked_at.rs and others, controls.patch in ~/.cobaltite/scratch-moved/T0614/controls.patch : MUT=8: HIT-033 (b) turns red; by reading, runs tomorrow
-control	index items only for Hitachi	crates/cobaltite-ir/src/looked_at.rs and others, controls.patch in ~/.cobaltite/scratch-moved/T0614/controls.patch : MUT=9: HIT-037 (b) turns red; by reading, runs tomorrow
-control	NUMERIC takes the number	crates/cobaltite-ir/src/looked_at.rs and others, controls.patch in ~/.cobaltite/scratch-moved/T0614/controls.patch : MUT=10: HIT-029 turns red; by reading, runs tomorrow
+reader	P25 every kind of receiver and every place that asks for the sign of a zero	crates/cobaltite-runtime/src/lib.rs : Kind::zero_sign is the one function; its readers: moves.rs, statements.rs of the runtime, looked_at.rs and statements.rs of ir, numbers.rs and filled.rs of java; edit.rs has the edited item itself : HIT-185, 186, 190
+valid	P25 a program of Micro Focus which IBM calls	apps/cobaltite-cli/tests/hitachi_cases.rs : the_sign_of_zero_in_a_run_of_two_dialects, five runs in run and Java; it ran with main and stops now at UAR022, told in docs/using/other-results.md in en, zh, ja with ADD 0 and the level
+valid	P25 a rule file with all keys of yesterday, without extends, IBM and Micro Focus	apps/cobaltite-cli/tests/hitachi_cases.txt : HIT-018, 186 run; HIT-019, 039, 185 stop by name; HIT-187 has the lines of docs/using/rule-files.md
+valid	P26 MOVE A TO RETURN-CODE; BINARY-LONG and USAGE INDEX as numbers	apps/cobaltite-cli/tests/hitachi_cases.txt : HIT-190, HIT-189
+refusal	P26 both rules of the options together; NOT <> and NOT UNEQUAL TO; functions of a number; measured	apps/cobaltite-cli/tests/hitachi_cases.txt : HIT-188, 191, 182, 183; the way to write it: HIT-066, HIT-060
+told	P27 each sentence for one who tries it today	docs/using/hitachi.md : the_guide_on_hitachi runs it; docs/execution/semantic-rules.md and docs/unspecified-behaviour.md say now that the programs are not executed yet and that accepting a point changes nothing; searched: HITACHI, Hitachi COBOL2002, URR07 in docs/ in three languages
+claim	cobc 3.2 and the rows of GnuCOBOL	apps/cobaltite-cli/tests/hitachi_cases.txt : HIT-176, HIT-177 are defects, measured; selfcheck/T0614-logs/gc-zero.cob is the program
+control	looked_at decides	~/.cobaltite/scratch-moved/T0614/controls.patch : MUT=1, HIT-029, 032 turns red; by reading, runs tomorrow
+control	MOVE to an item without a sign is no look	~/.cobaltite/scratch-moved/T0614/controls.patch : MUT=2, HIT-029 turns red; by reading, runs tomorrow
+control	ON SIZE ERROR leaves the number out	~/.cobaltite/scratch-moved/T0614/controls.patch : MUT=3, HIT-031 turns red; by reading, runs tomorrow
+control	only a number below zero	~/.cobaltite/scratch-moved/T0614/controls.patch : MUT=4, HIT-031 (c) turns red; by reading, runs tomorrow
+control	the parenthesis, by the place of the message	~/.cobaltite/scratch-moved/T0614/controls.patch : MUT=5, HIT-064 turns red; by reading, runs tomorrow
+control	a subject read again clears it	~/.cobaltite/scratch-moved/T0614/controls.patch : MUT=6, HIT-060 (b) turns red; by reading, runs tomorrow
+control	only with NOT	~/.cobaltite/scratch-moved/T0614/controls.patch : MUT=7, HIT-060 (a) turns red; by reading, runs tomorrow
+control	GLOBAL	~/.cobaltite/scratch-moved/T0614/controls.patch : MUT=8, HIT-033 (b) turns red; by reading, runs tomorrow
+control	native items only for Hitachi	~/.cobaltite/scratch-moved/T0614/controls.patch : MUT=9, HIT-194 turns red; by reading, runs tomorrow
+control	NUMERIC takes the number	~/.cobaltite/scratch-moved/T0614/controls.patch : MUT=10, HIT-029 turns red; by reading, runs tomorrow
+control	an edited receiver is asked	~/.cobaltite/scratch-moved/T0614/controls.patch : MUT=11, HIT-185 (a) turns red; by reading, runs tomorrow
+control	only an item which gets bytes	~/.cobaltite/scratch-moved/T0614/controls.patch : MUT=12, HIT-186 turns red; by reading, runs tomorrow
+control	only a number that can be negative	~/.cobaltite/scratch-moved/T0614/controls.patch : MUT=13, HIT-186 turns red; by reading, runs tomorrow
+control	only one that is cut	~/.cobaltite/scratch-moved/T0614/controls.patch : MUT=14, HIT-186 turns red; by reading, runs tomorrow
+control	an edited sender is asked	~/.cobaltite/scratch-moved/T0614/controls.patch : MUT=15, HIT-185 (c) turns red; by reading, runs tomorrow
+cause	of the 11 points of review 1	selfcheck/T0614-review-code-1.md : a rule taken out of a flag was compared for the built-in rule files, one dialect at a time. The matrix has the three dimensions now: caller of another dialect, rule file of a user, kind of receiver. Searched the same for the two other new keys: STOP and the order of COMP are read at one place each

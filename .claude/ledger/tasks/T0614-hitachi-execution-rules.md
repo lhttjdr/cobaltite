@@ -22,6 +22,7 @@ Piece of the OpenTP1 split: tasks/T0589-opentp1-impl.md (Notes for others, sizes
 
 ## Time
 
+- 2026-12-30 16:36 → (open) runtime-engineer (corrections of code review 1)
 - 2026-12-30 16:01 → 16:30 runtime-engineer (commits 1 to 6 on main of batch 301, 29 min)
 - 2026-12-30 15:59 → 16:00 runtime-engineer (1 min)
 - 2026-12-30 14:21 → 15:28 runtime-engineer (code, commits 1 to 6, 67 min; then the usage limit)
@@ -35,6 +36,7 @@ Piece of the OpenTP1 split: tasks/T0589-opentp1-impl.md (Notes for others, sizes
 
 ## Log
 
+- 2026-12-30 16:46 runtime-engineer: the eleven points of selfcheck/T0614-review-code-1.md corrected in code, rows, design and guide (en, zh, ja): `Kind::zero_sign` is the one function for each kind of receiver; items whose form no page tells are USAGE INDEX and BINARY-LONG and the like, for Hitachi alone; `NOT <>` has words of its own; each row runs all its programs the same ways (rows 172 to 194), a defect is marked `wrong`. Matrix 288 cells, controls 1 to 15, tomorrow.sh renewed. Remark on point 6: 3021-3-605-60, p. 455, has no `<>` in its list of the operators whose NOT can be read in two ways, so by both books that NOT is a logical one; it could run by that later, as PM decides.
 - 2026-12-30 16:30 runtime-engineer: on this machine green on the merged branch: all of cobaltite-rules, cargo check --tests of seven crates without a warning, docs (selfcheck/T0614-logs/code-local-*.log). Design committed. Waits for the pool: tomorrow.sh.
 - 2026-12-30 16:15 runtime-engineer: main with batch 301 merged, commits 3 to 6 on the branch: bbc573d5a, c24ee6342, 4cd2dd571, 9ccf618a7, proved line by line the same as the tested ones; the only conflict was a table row of other-results.md, both kept. Worktree koopa-rs-t0614-snap removed. Design says what is built (lines 1 to 6), line 8 before 7, the reason for probe.rs, GC `open`. Matrix (206 cells) and self-check are whole. The matrix showed that nobody tested check and lint of HIT-042; the controls showed three conditions without a program at their edge: a test and three programs are written, UNCOMMITTED in the worktree until they ran.
 - 2026-12-30 16:00 runtime-engineer: stopped at line 7 as ordered, it cannot be built as written (question of 14:23 below). Commits 1 and 2 are on the branch (7ee360899, 0f930104f). Commits 3 to 6 are written with docs in en, zh, ja and each passed its rows and the registry tests alone in the pool (selfcheck/T0614-logs/code-each-commit-3-to-6.log); they stand as 6e68f5c7f, 545fce8ec, b3320af84, 9112c67d9 at the detached head of the worktree koopa-rs-t0614-snap, which must not be removed, and not on the branch, as the pages of batch 301 are not on main. The task worktree has the same files uncommitted. Progress: 6 of 13 lines.
@@ -56,6 +58,11 @@ Piece of the OpenTP1 split: tasks/T0589-opentp1-impl.md (Notes for others, sizes
 - 2026-12-26 pm: created from T0589's split.
 
 ## Result
+
+## Affected
+
+- A run in which a program of another dialect calls one of Micro Focus: the called one keeps the minus sign of a zero by its own rule, shows `-0` in an edited item, and stops at UAR022 at a MOVE of such a zero to one. Page: docs/using/other-results.md, "The minus sign of a zero in a run of two dialects": `ADD 0 TO A`, or `UAR022=unguaranteed`.
+- A rule file of a user which extends no dialect and lacks `run.binary-byte-order`, `run.stop-with-text` or `run.sign-of-zero`: programs which need one stop before the run with its name. Page: docs/using/rule-files.md, "Which value counts", with the three lines to add.
 
 ## Notes for others
 - 2026-12-26 pm: blocked: needs the user to decide whether HITACHI execution rules are high now (OpenTP1 is only usable for real with them). Split before dispatch.

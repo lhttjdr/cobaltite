@@ -399,8 +399,6 @@ literal	LINE SEQUENTIAL (UNIX), 4 and 8	plain of 4, AFTER 1 of 8, plain of 8	ref
 any	any	check, lint, graph, formatter	nothing about bytes	n/a	n/a	the same			none: they do not read the value
 literal	DIALECT"RM", FILETYPE"4", DATACOMPRESS"1"	any	refused before the run (tried)	same	same	as today			none: nothing is written
 literal	DIALECT"ACU", MS, LOCK MODE	any	as without (tried)	same	same	as today			none: not asked by the rule: FILES-1170
-literal	DIALECT"RM", FILETYPE"4", DATACOMPRESS"1"	any	refused before the run (tried)	same	same	as today			none: nothing is written
-literal	DIALECT"ACU", MS, LOCK MODE	any	as without (tried)	same	same	as today			none: not asked by the rule: FILES-1170
 item	ASSIGN: item	plain, BEFORE 1, plain	\nAA  BB  \n\nCC  \n	same	same	status 0, shown: 00, file f.dat: "AA  BB  \nCC  "			FILES-1213
 item	ASSIGN: item	plain, AFTER 1, plain	\nAA  BB  \n\nCC  \n	same	same	status 0, shown: 00, file f.dat: "AA  BB  \nCC  "			FILES-1213, with FILES-1171 for the order
 item	ASSIGN: item	plain, AFTER PAGE, plain	\nAA  BB  \n\nCC  \n	same	same	status 0, shown: 00, file f.dat: "AA  BB  \nCC  "			FILES-1213, with FILES-1175 for the order
@@ -489,8 +487,6 @@ PRINTER item	ASSIGN: PRINTER and an item	any	printer file (tried)	same	same	as t
 DISPLAY	ASSIGN: DISPLAY	any	refused before the run (tried)	same	same	as today			none: nothing is written
 literal	RECMODE: other values (VSC21 to VSC24, COB370, MVS, OS390)	any	no RecordLengths::Fixed (read: directives/MF.toml, RECMODE)	same	same	as today			none: the branch of FILES-1204
 literal	RECMODE: "V" with RECORDING MODE F	any	fixed format, as today	same	same	as today			none: not in the narrow rule: RECMODE has to be F; the branch of FILES-1192
-literal	DIALECT"RM", FILETYPE"4", DATACOMPRESS"1"	any	refused before the run (tried)	same	same	as today			none: nothing is written
-literal	DIALECT"ACU", MS, LOCK MODE	any	as without (tried)	same	same	as today			none: not asked by the rule: FILES-1170
 literal	EXTERNAL, two programs	phrase in the V program, first; plain in the fixed one	\nAA  \n	same	refused	refused: writing without ADVANCING to the EXTERNAL file F, which another program writes with ADVANCING (UFI052			FILES-1225
 literal	EXTERNAL, two programs	phrase in the fixed program, first; plain in the V one	\nAA  \n	same	refused	refused: writing without ADVANCING to the EXTERNAL file F, which another program writes with ADVANCING (UFI052			FILES-1226
 literal	EXTERNAL, two programs	plain in the fixed program, first; phrase in the V one		same	refused	refused: writing without ADVANCING to the EXTERNAL file F, which another program writes with ADVANCING (UFI052			FILES-1227
