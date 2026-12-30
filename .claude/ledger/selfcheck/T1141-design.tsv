@@ -7,7 +7,7 @@ reader	P8: who writes through mask: set_status, set_feedback, get_message, chang
 reader	P2: first effect of each function against its reads: only PURG reads behind one (232 before 238, 239); CHKP with messages does not read its ID (256)	crates/cobaltite-description/src/dli/exec/call.rs:230
 reader	P13: lint, check and the graph take the arguments whole and know no bytes (rows DFL-832, LKP-152, LKP-155 stay); Java refuses. MQI and OpenTP1 have checks of their own and are not in asks_itself. Nothing changes in them (T1180, T1207)	selfcheck/T1141-logs/design-today-5.log crates/cobaltite-java/src/calls.rs:1071
 reader	P13: T1182 changes insert, replace and lines of the statuses: T1141 first. It keeps call_dli, ssas and Executes. REPL again after REPL will ask for its area by the same rule ("each segment held"): its row is in T1182. Its table is cics-dli.tsv (CDL), this one dli.tsv (DLI); design/dli.md is one page, one section each	.claude/ledger/selfcheck/T1182-points.md
-valid	P1 to P7: 63 programs with exactly the bytes named known, IBM and Micro Focus: each stops today at the CALL; with all bytes known each gives the expected result of its row	selfcheck/T1141-logs/design-today-1.log selfcheck/T1141-logs/design-today-3.log
+valid	P1 to P7: 95 programs in these two logs, IBM and Micro Focus, with exactly the bytes named known: they stop today at the CALL, but for content, content-r, omitted, purg-none (they run), refmod (runs in MF), dlet-none (crash) and roll (refused); with all bytes known (`full`) they give the expected result of their rows, but for the new order of PURG (purg-bad)	selfcheck/T1141-logs/design-today-1.log selfcheck/T1141-logs/design-today-3.log
 valid	P11: count, table element, A(1:9), BY CONTENT, two arguments in one record, one item twice, an item in LINKAGE	selfcheck/T1141-logs/design-today-2.log
 valid	P7: AIB with holes, name not found, XRST, SYNC, PURG, ROLB, symbolic CHKP	selfcheck/T1141-logs/design-today-2.log selfcheck/T1141-logs/design-today-3.log
 valid	P10: small letters, name in an item, [[calls]], own program, ENTRY, CICS, no ims	selfcheck/T1141-logs/design-today-2.log selfcheck/T1141-logs/design-today-5.log
@@ -39,3 +39,4 @@ question	every caller of the changed helper (mask, segment_data): EXEC DLI	row D
 question	a name in lower case, in an item; too few or short parameters	rows DLI-048, 062, 079, 099
 question	a second program: an item of LINKAGE, an own program or ENTRY of the name	rows DLI-101, 102, 112
 question	a refused row checks what stood on the output before the CALL	page, "Tests"
+claim	page and table pass design_cases, docs_contents, manual_pages (11 tests)	selfcheck/T1141-logs/design-docs.log

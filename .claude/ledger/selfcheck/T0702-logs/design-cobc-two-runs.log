@@ -1,0 +1,56 @@
+# cobc 3.2.0, relative file held I-O by another run
+I then I: 00
+I then U: 61
+I then O: 61
+I then E: 61
+U then I: 61
+U then U: 61
+U then O: 61
+U then E: 61
+O then I: 61
+O then U: 61
+O then O: 61
+O then E: 61
+E then I: 61
+E then U: 61
+E then O: 61
+E then E: 61
+# the same, indexed (BDB)
+I then I: 00
+I then U: 00
+I then O: 00
+I then E: 00
+U then I: 00
+U then U: 00
+U then O: 00
+U then E: 00
+O then I: 00
+O then U: 00
+O then O: 00
+O then E: 00
+E then I: 00
+E then U: 00
+E then O: 00
+E then E: 00
+# hard link, protected file
+held I-O, by a hard link I 61
+held I-O, by a hard link U 61
+held I-O, by a hard link E 61
+held I-O, by a hard link O 61
+# no FILE STATUS; EXCEPTION-STATUS; SORT
+before
+libcob: error: file sharing conflict (status = 61) for file F ('MREL_dat' => MREL.dat)
+exit 1
+before
+EC-I-O-FILE-SHARING            
+61F
+sorted ---- +000000016
+00
+none    
+sorted ---- +000000016
+00
+in01    
+License GPLv3+: GNU GPL version 3 or later <https://gnu.org/licenses/gpl.html>
+C version "16.2.0"
+C version                : "16.2.0"
+indexed file handler     : BDB

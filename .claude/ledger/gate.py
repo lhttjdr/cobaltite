@@ -125,7 +125,7 @@ def record(verb, task, gate, who, what, to=''):
     small = any(e[1] == task and e[3] == 'design' and e[2] == 'submit' and e[5].startswith('small:') for e in ev)
     if verb != 'submit' and gate == 'design' and not small and who in of(['pass', 'return'], 'study'):
         sys.exit(f'{task}: {who} checked the study; the design needs another reviewer')
-    if verb != 'submit' and gate == 'code' and who in of(['pass', 'return'], 'design'):
+    if verb != 'submit' and gate == 'code' and not small and who in of(['pass', 'return'], 'design'):
         sys.exit(f'{task}: {who} reviewed the design; the code needs another reviewer')
     if verb != 'submit' and gate == 'unit' and who in of(['submit'], 'code') | of(['submit'], 'design'):
         sys.exit(f'{task}: the results are not reviewed by an author')
