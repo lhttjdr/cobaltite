@@ -1,0 +1,18 @@
+-- E(IX) = 3
+r.cbl:18:24: WHEN of SEARCH ALL can only tell which values the keys of TE have, with IX as the subscript
+r.cbl:19:24: WHEN of SEARCH ALL can only tell which values the keys of TE have, with IX as the subscript
+r.cbl:20:24: WHEN of SEARCH ALL can only tell which values the keys of TE have, with IX as the subscript
+r.cbl:21:24: WHEN of SEARCH ALL can only tell which values the keys of TE have, with IX as the subscript
+r.cbl:22:24: WHEN of SEARCH ALL can only tell which values the keys of UE have, with IU as the subscript
+r.cbl:23:24: WHEN of SEARCH ALL can only tell which values the keys of UE have, with IU as the subscript
+r.cbl:24:24: WHEN of SEARCH ALL can only tell which values the keys of UE have, with IU as the subscript
+r.cbl:25:46: WHEN of SEARCH ALL can only tell which values the keys of TE have, with IX as the subscript
+-- E(IX) = 1 OR 3
+r.cbl:18:24: WHEN of SEARCH ALL can only tell which values the keys of TE have, with IX as the subscript
+r.cbl:19:24: WHEN of SEARCH ALL can only tell which values the keys of TE have, with IX as the subscript
+r.cbl:20:24: WHEN of SEARCH ALL can only tell which values the keys of TE have, with IX as the subscript
+r.cbl:21:24: WHEN of SEARCH ALL can only tell which values the keys of TE have, with IX as the subscript
+r.cbl:22:24: WHEN of SEARCH ALL can only tell which values the keys of UE have, with IU as the subscript
+r.cbl:23:24: WHEN of SEARCH ALL can only tell which values the keys of UE have, with IU as the subscript
+r.cbl:24:24: WHEN of SEARCH ALL can only tell which values the keys of UE have, with IU as the subscript
+r.cbl:25:46: WHEN of SEARCH ALL can only tell which values the keys of TE have, with IX as the subscript

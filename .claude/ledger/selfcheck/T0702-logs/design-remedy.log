@@ -1,0 +1,7 @@
+cobc, held I-O:
+STOCK is in use, start this program again later
+cobc, after the other run:
+00 0001old 
+GC today: 00 0001old 
+IBM:6.4 today: 00 0001old 
+ISO:1985 today: 00 0001old 

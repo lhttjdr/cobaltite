@@ -89,3 +89,9 @@ Before a design or code is handed over, write `ledger/selfcheck/T####-design.tsv
 ## End
 
 Fill in "Result" and `commits`, close your time line and add its minutes to `actual_min`, set `state: review` or `blocked`. The final message is the short summary of `.claude/rules/handoffs.md`; details stay in the task file.
+
+## The table of combinations comes first (2026-12-30)
+
+- Before the page and the rows of a design: `selfcheck/T####-matrix.tsv`. First line: the dimensions (what is used, where it goes, size or state, dialect and level or version, run / compiled / Java / check / graph). Each line below is one combination; the last column has the row ids which answer it, or `none: <why it cannot be, with page>`. Write it with a small script, not by hand. `gate.py` takes no design without it.
+- Each cell is tried or read before it is filled. "Java yes" without a run is not filled.
+- After a return: first find the dimension which was missing, add it, fill all its cells, then correct the rows. The reply names the dimension.

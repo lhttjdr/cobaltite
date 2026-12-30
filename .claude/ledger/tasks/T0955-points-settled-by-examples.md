@@ -25,7 +25,11 @@ From T0951; pages and quoted code in `~/.cobaltite/patches/examples/procobol.tsv
 - A point which is settled leaves the registry (retired, code not used again); its test runs the example.
 
 ## Log
+- 2026-12-30 13:14 manual-researcher: study of the points in studies/points-2026-12-30.md (results, pages, decisions D1 to D5). No code.
+
 
 ## Time
 
 ## Result
+- 2026-12-30 pm: USQ081, 085 settled; 089, 030, 041, 053, 112, 038 narrowed: studies/points-2026-12-30.md; D3: 0 and 00000 at unguaranteed; D4: converted to COMP-5 at unguaranteed.
+- 2026-12-30 14:12 pm: more from studies/points-web/procobol.md: settled USQ053 (COMP5=YES), USQ116 (ORA-01007), USQ133 (SQLCODE 0); narrowed USQ077, 032, 017, 028, 067, 076, 096, 118, 141; and from openesql-markup.md USQ055 (STOP RUN without COMMIT rolls back). USQ032: the READMEs of 10.1 and 11.1 and the guides disagree: it stays a point that names both. First read the bug lists of the four READMEs in reference/oracle whole (USQ028, 032, 067, 076, 077).

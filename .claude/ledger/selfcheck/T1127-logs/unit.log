@@ -1,0 +1,13 @@
+pool-run: 5 runs are under way on i-028999688ff54d86c; waiting for a place
+pool-run: running now
+pool-run: t1127-shared-storage starts from the build of none
+309255ec1bff2a96336f13ab16a8991b3cbe9348
+   Compiling thiserror v2.0.21
+   Compiling thiserror-impl v2.0.21
+test shared_storage_cases ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in 9.33s
+test a_commarea_of_link_and_xctl_enterprise_cobol_6_4_p_327 ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 67 filtered out; finished in 1.26s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.31s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.17s
+pool-run: sccache: Compile requests 193 Cache hits 143 Cache misses 0 Non-cacheable calls 43 

@@ -1,0 +1,52 @@
+## l1
+== run
+IN
+l1.cbl:18:1: LG is used, but it has no address
+-- status 3
+== java
+IN
+l1.cbl:18:1: LG is used, but it has no address
+-- status 3
+== compiled
+IN
+l1.cbl:18:1: LG is used, but it has no address
+-- status 3
+## l2
+== run
+IN
+l2.cbl:18:1: LG is used, but it has no address
+-- status 3
+== java
+IN
+l2.cbl:18:1: LG is used, but it has no address
+-- status 3
+== compiled
+IN
+l2.cbl:18:1: LG is used, but it has no address
+-- status 3
+## l3
+== run
+IN
+l3.cbl:18:1: LG is used, but it has no address
+-- status 3
+== java
+IN
+l3.cbl:18:1: LG is used, but it has no address
+-- status 3
+== compiled
+IN
+l3.cbl:18:1: LG is used, but it has no address
+-- status 3
+## l4
+== run
+IN
+l4.cbl:18:1: LG is used, but it has no address
+-- status 3
+== java
+IN
+l4.cbl:18:1: LG is used, but it has no address
+-- status 3
+== compiled
+IN
+l4.cbl:18:1: LG is used, but it has no address
+-- status 3

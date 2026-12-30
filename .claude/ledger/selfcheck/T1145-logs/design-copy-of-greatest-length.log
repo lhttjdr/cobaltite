@@ -1,0 +1,12 @@
+PROGRAM M()  (14 bytes of data)
+0:
+    call "S" (A@4+3), then 2
+1:
+    leave
+2:
+    display REC@4+10
+    stop
+3:
+    go to 1
+PROGRAM S(P)  (1000000015 bytes of data)
+0:

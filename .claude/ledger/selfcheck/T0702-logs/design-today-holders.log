@@ -1,0 +1,13 @@
+# a program which holds the file, and another run beside it, today
+GC XEXT ['00', 'held', 'other run I-O 00', '00', 'free', 'other run I-O 00', 'data 0001ext '] 
+GC XCAN ['00', 'held', 'other run I-O 00', 'free', 'other run I-O 00', 'data 0001can '] 
+GC XSTP ['00', 'held', 'other run I-O 00', 'data 0001stp '] 
+GC XAGN ['00', 'held', 'other run I-O 00', '00', 'free', 'other run I-O 00', 'data 0001old '] 
+IBM:6.4 XEXT ['00', 'held', 'other run I-O 00', '00', 'free', 'other run I-O 00', 'data 0001ext '] 
+IBM:6.4 XCAN ['00', 'held', 'other run I-O 00', 'free', 'other run I-O 00', 'data 0001can '] 
+IBM:6.4 XSTP ['00', 'held', 'other run I-O 00', 'data 0001stp '] 
+IBM:6.4 XAGN ['00', 'held', 'other run I-O 00', '00', 'free', 'other run I-O 00', 'data 0001old '] 
+ISO:1985 XEXT ['00', 'held', 'other run I-O 00', '00', 'free', 'other run I-O 00', 'data 0001ext '] 
+ISO:1985 XCAN ['00', 'held', 'other run I-O 00', 'free', 'other run I-O 00', 'data 0001can '] 
+ISO:1985 XSTP ['00', 'held', 'other run I-O 00', 'data 0001stp '] 
+ISO:1985 XAGN ['00', 'held', 'other run I-O 00', '00', 'free', 'other run I-O 00', 'data 0001old '] 

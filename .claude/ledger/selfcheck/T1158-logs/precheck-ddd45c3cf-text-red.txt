@@ -1,0 +1,35 @@
+pool-run: took i-0d1bd53cba1272875 (4 other runs there)
+pool-run: t1158-forbidden-2 starts from the build of none
+commit   ok        0 s
+text     FAILED    0 s
+  docs/zh/using/data-descriptions.md:143: a space next to full-width punctuation: 一个 `x`： `x` 程序
+check    ok       22 s
+clippy   ok       23 s
+rules    ok       13 s
+results  ok      207 s
+tests    ok      104 s
+
+precheck of ddd45c3cf against 7f4309453: FAILED: text (369 s)
+  commit ok, text FAILED, check ok, clippy ok, rules ok, results ok, tests ok
+  cargo test -p cobaltite-rules --test dialect_questions --test docs_contents --test manual_pages --test unspecified --test old_names --test design_cases --test every_form: 45 passed, 0 failed, 0 ignored (7 binaries)
+  run results: 48470 programs, 48096 of them in the list, 8 changed, 1 vary by the list, in 178 s
+  run results: left out, EXEC SQL, CICS or DL/I, which needs a description of the input: 32 GC, 3 HITACHI, 1 HITACHI64, 3730 IBM, 1026 MF, 2 MF:LEVEL-18, 1 MF:VC-12.0, 3 MF:VC-2.1, 2 MF:VC-2.3-U1, 5 MF:VC-2.3-U2
+  run results: left out, a dialect which is not known: 1 IBM:6.5, 7 MF:, 1 MF:2.4, 3 MF:COBOL-3.2 on Windows, 8 MF:LEVEL-, 3 MF:NE-3.1 on Windows, 28 MF:VC-2., 2 MF:VC-2.1, MF:VC-2.2, 1 MF:VC-2.3 --rules MF, 1 MF:VC-2.3-U2-HF07, 2 MF:VC-2.3-U2-HF07 is a patch which is not listed: it is taken as MF:VC-2.3-U2, the release before it., 1 MF:VC-4.0 --rules MF, 1 MF:VC-5.0 --rules MF
+  run results: left out, a dialect without rules: 160 ISO, 110 ISO:2002, 62 ISO:2014, 4 ISO:2023
+  run results: left out, a version whose storage rules are not known: 5 FUJITSU:11, 18 FUJITSU:11.1, 8 FUJITSU:12, 5 IBM:4.2, 1 IBM:5.1, 2 IBM:5.2, 5 IBM:6.1, 6 IBM:6.2, 3 IBM:6.3, 689 MF:COBOL-3.2, 14 MF:LEVEL-1, 674 MF:LEVEL-10, 111 MF:LEVEL-11, 226 MF:LEVEL-12, 48 MF:LEVEL-13, 31 MF:LEVEL-14, 65 MF:LEVEL-15, 166 MF:LEVEL-19, 8 MF:LEVEL-2, 68 MF:LEVEL-20, 57 MF:LEVEL-21, 47 MF:LEVEL-22, 17 MF:LEVEL-23, 7 MF:LEVEL-3, 2 MF:LEVEL-4, 2 MF:LEVEL-5, 12 MF:LEVEL-6, 50 MF:LEVEL-7, 36 MF:LEVEL-8, 644 MF:LEVEL-9, 50 MF:NE-3.0, 94 MF:NE-3.1, 38 MF:NE-4.0, 42 MF:NE-5.0, 67 MF:NE-5.1, 201 MF:OC-4.1, 167 MF:SX-2.0, 193 MF:SX-2.2, 29 MF:SX-4.0-SP1, 202 MF:SX-4.0-SP2, 133 MF:SX-5.0, 110 MF:VC-10.0, 262 MF:VC-3.0, 170 MF:VC-4.0, 177 MF:VC-5.0, 75 MF:VC-6.0, 8 MF:VC-7.0, 15 MF:VC-8.0, 141 MF:VC-9.0
+  run results: 6 programs of the list are in no test any more
+  run results: apps/cobaltite-cli/tests/data_cases.rs::guide_on_data_descriptions: 3 gone, 7 new, 7 programs before and 11 now: other texts
+  run results: apps/cobaltite-cli/tests/data_cases.txt: 3 gone, 61 new, 691 programs before and 750 now: other texts
+  run results: 2 lines on what is gone and new, by test, are in /home/ubuntu/t/tmp/run-results-by-test.txt
+  run gives another result, as told: 8 programs of MF (ddd45c3cf)
+    apps/cobaltite-cli/tests/data_cases.txt::DAT-122 (MF)
+    apps/cobaltite-cli/tests/data_cases.txt::DAT-138 (MF)
+    apps/cobaltite-cli/tests/data_cases.txt::DAT-238 (MF)
+    apps/cobaltite-cli/tests/data_cases.txt::DAT-240 (MF)
+    apps/cobaltite-cli/tests/data_cases.txt::DAT-241 (MF)
+    apps/cobaltite-cli/tests/data_cases.txt::DAT-254 (MF)
+    apps/cobaltite-cli/tests/data_cases.txt::DAT-330 (MF)
+    apps/cobaltite-cli/tests/structure_cases.txt::STR-196 (MF)
+  cargo test -p cobaltite-cli --test data_cases: 32 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-semantics --lib --test forbidden: 61 passed, 0 failed, 0 ignored (2 binaries)
+PRECHECK_EXIT 1

@@ -1,0 +1,16 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. T.
+       ENVIRONMENT DIVISION.
+       INPUT-OUTPUT SECTION.
+       FILE-CONTROL.
+           SELECT F ASSIGN TO NM.
+       DATA DIVISION.
+       FILE SECTION.
+        FD F.
+        01 R PIC X(5).
+       WORKING-STORAGE SECTION.
+        01 NM PIC X(9) VALUE " e.dat".
+       PROCEDURE DIVISION.
+       M.
+           OPEN INPUT F. READ F. DISPLAY R. CLOSE F.
+           STOP RUN.

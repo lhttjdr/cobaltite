@@ -12,7 +12,7 @@ branch:
 depends: []
 claims: []
 progress: 0
-batch: 301
+batch: 303
 ---
 
 ## Brief
@@ -20,9 +20,12 @@ batch: 301
 From studies/T0964.md, decision 5: a study of each, whether a page or a vendor example settles or narrows it.
 
 ## Log
+- 2026-12-30 13:14 manual-researcher: study of the points in studies/points-2026-12-30.md (results, pages, decisions D1 to D5). No code.
+
 
 ## Time
 
 ## Result
 
 ## Notes for others
+- 2026-12-30 pm: section 1 (MEAN, MEDIAN, MIDRANGE, UXJ001) and 2 (UAR012 trigonometric) of studies/points-2026-12-30.md; D2: the refusal stays, unguaranteed with 39 digits.

@@ -1,0 +1,414 @@
+# the same statements without unknown bytes (d); more programs (e, g), causes (c), first program with a description (h)
+## nadd0 MF
+- run
+AFTER 1 0007 211 pqr
+st 0
+- comp
+AFTER 1 0007 211 pqr
+st 0
+- java
+AFTER 1 0007 211 pqr
+-- status 0
+## ncallno MF
+- run
+EXC
+AFTER 0 0007 111 pqr
+st 0
+- comp
+EXC
+AFTER 0 0007 111 pqr
+st 0
+- java
+EXC
+AFTER 0 0007 111 pqr
+-- status 0
+## ncondx MF
+- run
+ncondx.cbl:23:1: a subscript of E is 0, and has to be from 1 to 3
+st 3
+- comp
+ncondx.cbl:23:1: a subscript of E is 0, and has to be from 1 to 3
+st 3
+- java
+ncondx.cbl:23:1: a subscript of E is 0, and has to be from 1 to 3
+-- status 3
+## ndisp MF
+- run
+ndisp.cbl:23:1: a subscript of E is 0, and has to be from 1 to 3
+st 3
+- comp
+ndisp.cbl:23:1: a subscript of E is 0, and has to be from 1 to 3
+st 3
+- java
+ndisp.cbl:23:1: a subscript of E is 0, and has to be from 1 to 3
+-- status 3
+## ninsp MF
+- run
+ninsp.cbl:23:1: a subscript of E is 0, and has to be from 1 to 3
+st 3
+- comp
+ninsp.cbl:23:1: a subscript of E is 0, and has to be from 1 to 3
+st 3
+- java
+ninsp.cbl:23:1: a subscript of E is 0, and has to be from 1 to 3
+-- status 3
+## nseaddr MF
+- run
+SE
+AFTER 0 0007 111 pqr
+st 0
+- comp
+nseaddr.cbl:23:1: Q is used, but it has no address
+st 3
+- java
+SE
+AFTER 0 0007 111 pqr
+-- status 0
+## nsebefore MF
+- run
+nsebefore.cbl:23:1: a subscript of E is 0, and has to be from 1 to 3
+st 3
+- comp
+nsebefore.cbl:23:1: a subscript of E is 0, and has to be from 1 to 3
+st 3
+- java
+SE
+AFTER 0 0007 111 pqr
+-- status 0
+## nsecount MF
+- run
+SE
+AFTER 0 0007 111 pqr
+st 0
+- comp
+SE
+AFTER 0 0007 111 pqr
+st 0
+- java
+nsecount.cbl:23:1: not supported in Java: a division in fixed point with a FUNCTION in floating point and ON SIZE ERROR
+-- java refuses, status 1
+## nsedigit MF
+- run
+SE
+AFTER 0 0007 111 pqr
+st 0
+- comp
+SE
+AFTER 0 0007 111 pqr
+st 0
+- java
+SE
+AFTER 0 0007 111 pqr
+-- status 0
+## nselarge MF
+- run
+SE
+AFTER 0 0007 111 pqr
+st 0
+- comp
+SE
+AFTER 0 0007 111 pqr
+st 0
+- java
+SE
+AFTER 0 0007 111 pqr
+-- status 0
+## nseold MF
+- run
+SE
+AFTER 0 0007 111 pqr
+st 0
+- comp
+SE
+AFTER 0 0007 111 pqr
+st 0
+- java
+SE
+AFTER 0 0007 111 pqr
+-- status 0
+## nsepart MF
+- run
+SE
+AFTER 0 0007 111 pqr
+st 0
+- comp
+SE
+AFTER 0 0007 111 pqr
+st 0
+- java
+nsepart.cbl:23:1: not supported in Java: a division in fixed point with a FUNCTION in floating point and ON SIZE ERROR
+-- java refuses, status 1
+## nstrdel MF
+- run
+AFTER 0 0007 111 pqr
+st 0
+- comp
+AFTER 0 0007 111 pqr
+st 0
+- java
+nstrdel.cbl:23:1: a subscript of E is 0, and has to be from 1 to 3
+-- status 3
+## nstrnum MF
+- run
+AFTER 0 0007 111 pqr
+st 0
+- comp
+AFTER 0 0007 111 pqr
+st 0
+- java
+nstrnum.cbl:23:1: a subscript of E is 0, and has to be from 1 to 3
+-- status 3
+## ntwo MF
+- run
+ntwo.cbl:23:1: X does not have a valid number in it, but X"7A" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)
+st 3
+- comp
+ntwo.cbl:23:1: X does not have a valid number in it, but X"7A" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)
+st 3
+- java
+'z' is not a number (error 163, COBRT163: the characters of a numeric item do not agree with its picture)
+-- status 3
+## xacos MF
+- run
+xacos.cbl:24:29: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, undefined: the contents of 
+st 3
+- comp
+xacos.cbl:24:29: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, undefined: the contents of 
+st 3
+- java
+AFTER 1 0007 111 pqr
+-- status 0
+## xagiven MF
+- run
+AFTER 2 0007 121 pqr
+st 0
+- comp
+AFTER 2 0007 121 pqr
+st 0
+- java
+AFTER 2 0007 121 pqr
+-- status 0
+## xbad2 MF
+- run
+xbad2.cbl:24:29: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, undefined: the contents of 
+st 3
+- comp
+xbad2.cbl:24:29: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, undefined: the contents of 
+st 3
+- java
+xbad2.cbl:24:29: a subscript of TN is 4, and has to be from 1 to 3
+-- status 3
+## xbehind MF
+- run
+xbehind.cbl:24:29: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, undefined: the contents o
+st 3
+- comp
+xbehind.cbl:24:29: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, undefined: the contents o
+st 3
+- java
+xbehind.cbl:24:29: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, undefined: the contents o
+-- status 3
+## xcanc MF
+- run
+xcanc.cbl:24:1: a subscript of EX is 0, and has to be from 1 to 3
+st 3
+- comp
+xcanc.cbl:24:1: a subscript of EX is 0, and has to be from 1 to 3
+st 3
+- java
+xcanc.cbl:24:1: a subscript of EX is 0, and has to be from 1 to 3
+-- status 3
+## xcgiven MF
+- run
+xcgiven.cbl:24:1: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, undefined: the contents of
+st 3
+- comp
+xcgiven.cbl:24:1: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, undefined: the contents of
+st 3
+- java
+AFTER 0 0007 121 pqr
+-- status 0
+## xfront MF
+- run
+xfront.cbl:24:29: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, undefined: the contents of
+st 3
+- comp
+xfront.cbl:24:29: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, undefined: the contents of
+st 3
+- java
+xfront.cbl:24:29: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, undefined: the contents of
+-- status 3
+## xgiven MF
+- run
+xgiven.cbl:24:1: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, undefined: the contents of 
+st 3
+- comp
+xgiven.cbl:24:1: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, undefined: the contents of 
+st 3
+- java
+AFTER 0 0007 121 pqr
+-- status 0
+## xthree MF
+- run
+AFTER 0 0007 111 pqr
+st 0
+- comp
+AFTER 0 0007 111 pqr
+st 0
+- java
+xthree.cbl:24:29: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, undefined: the contents of
+-- status 3
+## xtwod MF
+- run
+xtwod.cbl:24:29: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, undefined: the contents of 
+st 3
+- comp
+xtwod.cbl:24:29: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, undefined: the contents of 
+st 3
+- java
+xtwod.cbl:24:29: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, undefined: the contents of 
+-- status 3
+## gforget IBM
+- run
+gforget.cbl:24:22: a subscript of EX is 0, and has to be from 1 to 3
+st 3
+- comp
+gforget.cbl:24:22: a subscript of EX is 0, and has to be from 1 to 3
+st 3
+- java
+gforget.cbl:24:22: a subscript of EX is 0, and has to be from 1 to 3
+-- status 3
+## ghost MF
+- run
+ghost.cbl:25:16: a subscript of E is 0, and has to be from 1 to 3
+st 3
+- comp
+ghost.cbl:25:16: a subscript of E is 0, and has to be from 1 to 3
+st 3
+- java
+AFTER 1 0007
+-- status 0
+## gname IBM
+- run
+gname.cbl:25:1: E is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 tells what these bytes
+st 3
+- comp
+gname.cbl:25:1: a subscript of PX is 0, and has to be from 1 to 3
+st 3
+- java
+gname.cbl:25:1: E is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 tells what these bytes
+-- status 3
+## gpt MF
+- run
+gpt.cbl:17:1: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, undefined: the contents of mem
+st 3
+- comp
+gpt.cbl:17:1: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, undefined: the contents of mem
+st 3
+- java
+AFTER +0000000000
+-- status 0
+## gws IBM
+- run
+AFTER 1 0007
+st 0
+- comp
+AFTER 1 0007
+st 0
+- java
+AFTER 1 0007
+-- status 0
+## brnd --dialect IBM --format FREE
+- run
+IN
+0001
+AFTER 0 3871
+st 0
+- comp
+: No such file or directory (os error 2)
+st 2
+- java
+/home/demo/.cobaltite/scratch-moved/T1125-design/c/brnd.cbl:24:81: not supported in Java: FUNCTION RANDOM in a subscript, a position or a length
+-- java refuses, status 1
+## env --dialect MF --format FREE
+- run
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+IN
+env.cbl:14:1: a subscript of E is 0, and has to be from 1 to 3
+st 3
+- comp
+: No such file or directory (os error 2)
+st 2
+- java
+/home/demo/.cobaltite/scratch-moved/T1125-design/c/env.cbl:12:15: not supported in Java: the arguments, the command line and the values of environment variables (ACCEPT FROM ARGUMENT-VALUE, ENVIRONMEN
+-- java refuses, status 1
+## null --preprocess --dialect MF --sql oracle --precompiler-option UNSAFE_NULL=YES
+- run
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+IN
+nullf.cbl:16:12: a subscript of E is 0, and has to be from 1 to 3
+st 3
+- comp
+IN
+nullf.cbl:16:12: a subscript of E is 0, and has to be from 1 to 3
+st 3
+- java
+/home/demo/.cobaltite/scratch-moved/T1125-design/c/nullf.cbl:16:12: note: K can lose the first digits of a large number here
+/home/demo/.cobaltite/scratch-moved/T1125-design/c/nullf.cbl:16:12: note: E can lose the first digits of a large number here
+IN
+AFTER 1 211
+-- status 0
+## plsql --preprocess --dialect MF --sql oracle
+- run
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+IN
+plsqlf.cbl:18:12: a subscript of E is 0, and has to be from 1 to 3
+st 3
+- comp
+IN
+plsqlf.cbl:18:12: a subscript of E is 0, and has to be from 1 to 3
+st 3
+- java
+/home/demo/.cobaltite/scratch-moved/T1125-design/c/plsqlf.cbl:18:12: note: K can lose the first digits of a large number here
+/home/demo/.cobaltite/scratch-moved/T1125-design/c/plsqlf.cbl:18:12: note: E can lose the first digits of a large number here
+not supported in Java yet: plsql = "interpreter" of [database], as the interpreter of PL/SQL is not in the Java runtime
+-- status 3
+## restmf --dialect MF --format FREE
+- run
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+IN
+rest.cbl:15:1: a subscript of E is 0, and has to be from 1 to 3
+st 3
+- comp
+not supported in compiled programs: `rest = "unknown"` for the parameter T
+st 3
+- java
+/home/demo/.cobaltite/scratch-moved/T1125-design/c/rest.cbl:15:1: note: K can lose the first digits of a large number here
+/home/demo/.cobaltite/scratch-moved/T1125-design/c/rest.cbl:15:1: note: E can lose the first digits of a large number here
+IN
+AFTER 1 211
+-- status 0
+## sq4mf --dialect MF --format FREE
+- run
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+sq4.cbl:14:1: a subscript of E is 0, and has to be from 1 to 3
+st 3
+- comp
+sq4.cbl:14:1: a subscript of E is 0, and has to be from 1 to 3
+st 3
+- java
+/home/demo/.cobaltite/scratch-moved/T1125-design/c/sq4.cbl:13:6: warning: the SQLCA goes as a whole to a copy or to another program. SQLERRD(1), SQLERRD(4), SQLERRD(5) and SQLERRD(6) are not filled, n
+/home/demo/.cobaltite/scratch-moved/T1125-design/c/sq4.cbl:14:1: note: K can lose the first digits of a large number here
+/home/demo/.cobaltite/scratch-moved/T1125-design/c/sq4.cbl:14:1: note: E can lose the first digits of a large number here
+AFTER 1 211
+-- status 0
+## cthere MF
+- run
+cthere.cbl:21:60: a subscript of E is 0, and has to be from 1 to 3
+st 3
+- comp
+cthere.cbl:21:60: a subscript of E is 0, and has to be from 1 to 3
+st 3
+- java
+cthere.cbl:21:60: Index -1 out of bounds for length 3
+-- status 3

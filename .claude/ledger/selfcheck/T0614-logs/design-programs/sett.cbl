@@ -1,0 +1,15 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. SETT.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 J PIC X(5) JUSTIFIED. 88 JV VALUE "AB".
+       01 E PIC ZZ9.9. 88 EV VALUE "12".
+       01 N PIC 9(3). 88 NV VALUE 7 8.
+       01 G. 88 GV VALUE "ABCDE". 
+          02 M PIC 9. 02 T PIC X OCCURS 1 TO 4 DEPENDING ON M.
+       PROCEDURE DIVISION.
+       MAIN-P.
+           SET JV TO TRUE. DISPLAY "[" J "]".
+           SET EV TO TRUE. DISPLAY "[" E "]".
+           SET NV TO TRUE. DISPLAY "[" N "]".
+           STOP RUN.

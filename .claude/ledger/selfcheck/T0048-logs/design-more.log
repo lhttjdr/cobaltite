@@ -1,0 +1,29 @@
+== twook
+ run : twook.cbl:22:12: F is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 te~
+ comp: twook.cbl:22:12: F is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 te~
+ java: twook.cbl:22:12: F is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 te~
+== twook_f
+ run : SUB GHI~
+ comp: SUB GHI~
+ java: SUB GHI~
+== unbl
+ run : unbl.cbl:25:24: F is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 tel~
+ comp: unbl.cbl:25:24: F is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 tel~
+ java: /home/demo/.cobaltite/scratch-moved/T0048-design/t3/unbl.cbl:24:12: note: L can lose the first digits of a large number here~unbl.cbl:25:24: F is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 tel~
+== keepone
+SUB GHIJKL
+== keepvar
+/home/demo/.cobaltite/scratch-moved/T0048-feas/g/keepvar.cbl:22:12: not supported: R is passed BY REFERENCE, and a program of the run takes the address of a LINKAGE item: a program called could keep the address of the record ("ADDRESS OF", p. 19 of the Language Reference of 6.4) and read it later, when a shorter record left its rest undefined ("READ statement notes"), which is not followed
+== two files, full record
+SUB GHI
+== passunused
+ run : passunused.cbl:22:12: F is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual
+ comp: passunused.cbl:22:12: F is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual
+ java: passunused.cbl:22:12: F is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual
+== dret and dargs with [[calls]] returning ABC, run and compiled
+GHIABC
+GHIABC
+/home/demo/.cobaltite/scratch-moved/T0048-design/dargs.cbl:24:12: F is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in the Lan
+../calls.toml: not used: the call of SUB in line 4
+/home/demo/.cobaltite/scratch-moved/T0048-design/dargs.cbl:24:12: F is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in the Lan
+../calls.toml: not used: the call of SUB in line 4
