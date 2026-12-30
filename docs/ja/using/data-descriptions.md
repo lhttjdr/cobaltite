@@ -22,6 +22,7 @@ Micro Focus のプログラムが `CONSTANT`、`REDEFINES`、`VALUE`、または
 | `REDEFINES` とその対象の間に別の項目がある | 対象の上に置かれた | `C cannot redefine A, as B, which is between the two, has storage of its own` | [対象のすぐ後ろに置く](#別の項目の後ろにある-redefines) |
 | `REDEFINES` の項目、またはその中の項目の `VALUE`。条件名（レベル 88）の `VALUE` は除く | 再定義される項目の初期値を上書きした | `C cannot have VALUE, as B, which it is in, redefines A` | [再定義される項目に書く](#再定義の中の-value) |
 | 集団項目の `VALUE` と、その中の項目の `VALUE`。条件名（レベル 88）の `VALUE` は除く | 記憶域は集団項目の値を持ち、その上に項目の値が入った | `A cannot have VALUE, as G, which it is in, has one` | [どちらか一方を残す](#集団項目とその中の項目の-value) |
+| `EXTERNAL` のレコードの中、または `EXTERNAL` のファイルのレコードの中の `VALUE`。条件名（レベル 88）の `VALUE` は除く | `WORKING-STORAGE SECTION` のレコードでは働かず、項目は空白で始まった | `A cannot have VALUE, as E, which it is in, is EXTERNAL` | [`MOVE` で値を入れる](#external-のレコードの中の-value) |
 | `78 L VALUE LENGTH OF G` で、集団項目 `G` の後ろにまだ項目がない | 集団項目全体の長さ。定数より後ろの項目も含む | `L has LENGTH OF G, a group which is not complete there` | [レベル 78 を次の項目の後ろに置く](#集団項目の長さ) |
 | 後で記述する項目の `LENGTH OF`、`SIZE OF`、`START OF` | その項目の値 | `L has LENGTH OF G, which is described only after it` | レベル 78 をその項目の後ろに置く |
 | 記述より前でのレベル 78 の使用。`VALUE`、条件名、ファイル記述、`SELECT`、画面、別のレベル 78 で | その値 | `K is used before it has been described` | 記述項を前に置くか、値を書く。ファイル記述なら、`FILE SECTION` の前の `WORKING-STORAGE SECTION` に置ける。`ENVIRONMENT DIVISION` には値しか書けない |
@@ -160,3 +161,22 @@ rules = { UDT074 = "unguaranteed" }
 
 - 古い版の結果を保つには、集団項目の `VALUE` を取り、各項目に値を書きます：`05 TITLE-LINE PIC X(5) VALUE SPACES.` プログラムは空白 5 つと 000 を表示します。集団項目の中のすべての項目を確認してください。`VALUE` のない項目は、集団項目のバイトを持っていました。
 - 集団項目の値が正しいときは、項目の `VALUE` を取ります。
+
+## EXTERNAL のレコードの中の VALUE
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. VALUE3.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 COUNTERS EXTERNAL.
+           05 RUN-NO PIC 9(4) VALUE 1.
+       PROCEDURE DIVISION.
+           DISPLAY RUN-NO
+           STOP RUN.
+```
+
+メッセージは `RUN-NO cannot have VALUE, as COUNTERS, which it is in, is EXTERNAL (HRLHLHPDF409): leave VALUE out, and give the value with a statement, such as MOVE` です。
+
+- `VALUE` を取り、最初に動くプログラムの初めに `MOVE 1 TO RUN-NO` と書きます。プログラムは 0001 を表示します。古い版は空白 4 つを表示しました。
+- このレコードを持つほかのプログラムには書かないでください。項目が元の値に戻ってしまいます。

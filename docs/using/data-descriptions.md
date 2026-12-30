@@ -20,6 +20,7 @@ If a copybook of the program is missing, the messages are only warnings of `chec
 | `REDEFINES` with an item between it and its object | It lay on its object | `C cannot redefine A, as B, which is between the two, has storage of its own` | [Put it right behind the object](#redefines-behind-another-item) |
 | `VALUE` at an item with `REDEFINES`, or at one in it. Not the `VALUE` of a condition-name (level 88) | It was written over the first value of the redefined item | `C cannot have VALUE, as B, which it is in, redefines A` | [Give it to the redefined item](#value-in-a-redefinition) |
 | `VALUE` at a group, and at an item in it. Not the `VALUE` of a condition-name (level 88) | The storage had the value of the group, and over it that of the item | `A cannot have VALUE, as G, which it is in, has one` | [Keep one of the two](#value-of-a-group-and-of-an-item-in-it) |
+| `VALUE` in an `EXTERNAL` record, or in a record of an `EXTERNAL` file. Not the `VALUE` of a condition-name (level 88) | In a record of the `WORKING-STORAGE SECTION` it had no effect: the item started with spaces | `A cannot have VALUE, as E, which it is in, is EXTERNAL` | [Give the value with `MOVE`](#value-in-an-external-record) |
 | `78 L VALUE LENGTH OF G`, with no item behind the group `G` yet | The length of the whole group, also of items behind the constant | `L has LENGTH OF G, a group which is not complete there` | [Put the level 78 behind the next item](#the-length-of-a-group) |
 | `LENGTH OF`, `SIZE OF` or `START OF` an item which comes later | The value of that item | `L has LENGTH OF G, which is described only after it` | Put the level 78 behind the item |
 | A level 78 which is used before its entry, in `VALUE`, a condition-name, a file description, `SELECT`, a screen or another level 78 | Its value | `K is used before it has been described` | Put its entry before, or write the value. For a file description, a `WORKING-STORAGE SECTION` before the `FILE SECTION` can have it; in the `ENVIRONMENT DIVISION` only the value can stand |
@@ -158,3 +159,22 @@ The message is `AMOUNT cannot have VALUE, as TOTALS, which it is in, has one (HR
 
 - To keep the result of older builds, leave the `VALUE` of the group out, and give each item its own: `05 TITLE-LINE PIC X(5) VALUE SPACES.` The program shows five spaces and 000. Look at every item of the group: one without a `VALUE` had the bytes of the group.
 - If the value of the group is the right one, leave the `VALUE` of the item out.
+
+## VALUE in an EXTERNAL record
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. VALUE3.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 COUNTERS EXTERNAL.
+           05 RUN-NO PIC 9(4) VALUE 1.
+       PROCEDURE DIVISION.
+           DISPLAY RUN-NO
+           STOP RUN.
+```
+
+The message is `RUN-NO cannot have VALUE, as COUNTERS, which it is in, is EXTERNAL (HRLHLHPDF409): leave VALUE out, and give the value with a statement, such as MOVE`.
+
+- Leave the `VALUE` out, and write `MOVE 1 TO RUN-NO` where the program which runs first starts. The program shows 0001; older builds showed four spaces.
+- Do not write it in the other programs with the record, as they would set the item back.

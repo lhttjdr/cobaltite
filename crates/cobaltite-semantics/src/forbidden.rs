@@ -282,12 +282,29 @@ fn unfit_value(p: &Program, id: ItemId) -> Option<(String, &'static str, String)
         let why = format!("{} redefines {}", in_it(group), name_of_item(&p.items[of]));
         return Some((why, "HRLHLHPDF40K, HRLHLHPDF40R", value_of_first(p, first)));
     }
+    if let Some((why, page)) = external(p, id) {
+        return Some((why, page, BY_STATEMENT.to_string()));
+    }
     // "The VALUE clause cannot be specified at subordinate levels within this group" (HRLHLHPDF40R).
     if let Some(group) = with_groups(p, id).skip(1).find(|&g| p.items[g].value_clause.is_some()) {
         let name = name_of_item(&p.items[group]);
         return Some((format!("{} has one", in_it(group)), "HRLHLHPDF40R", format!(", or leave it out of {name} and give it to the items in {name}")));
     }
     None
+}
+
+const BY_STATEMENT: &str = ", and give the value with a statement, such as MOVE";
+
+/// Why the item `id` is external, and the pages: by "any data description entry that includes, or is subordinate to an entry that includes, the
+/// EXTERNAL clause" (HRLHLHPDF409). The entries of a record are "subordinate to an FD or SD entry" (HRLHLHPDF40D).
+fn external(p: &Program, id: ItemId) -> Option<(String, &'static str)> {
+    if let Some(group) = with_groups(p, id).find(|&g| p.items[g].node.has_child("externalClause")) {
+        let why = if group == id { "it is EXTERNAL".to_string() } else { format!("{}, which it is in, is EXTERNAL", name_of_item(&p.items[group])) };
+        return Some((why, "HRLHLHPDF409"));
+    }
+    let file = &p.files[p.items[p.record_of(id)].file?];
+    let is_external = file.description.as_ref().is_some_and(|d| first_below(d, "externalClause").is_some());
+    is_external.then(|| (format!("its file {} is EXTERNAL", file.name), "HRLHLHPDF409, HRLHLHPDF40D"))
 }
 
 /// What to do with the VALUE of a redefinition of `first`, which redefines nothing itself.
@@ -298,9 +315,9 @@ fn value_of_first(p: &Program, first: ItemId) -> String {
     if let Some(with_value) = with_value {
         return format!(", as the storage has the first value of {}", name_of_item(&p.items[with_value]));
     }
-    // Beside a type there can be none (HRLHLHPDF40Q), and a pointer or an index has another one than its redefinition.
-    if item.type_of.is_some() || item.usage.is_pointer() || item.usage == Usage::Index {
-        return ", and give the value with a statement, such as MOVE".to_string();
+    // Beside a type or EXTERNAL there can be none (HRLHLHPDF40Q, HRLHLHPDF409), and a pointer or an index has another one than its redefinition.
+    if item.type_of.is_some() || item.usage.is_pointer() || item.usage == Usage::Index || external(p, first).is_some() {
+        return BY_STATEMENT.to_string();
     }
     let or_in_it = if item.is_group() { " or to items in it" } else { "" };
     format!(", and give it to {name}{or_in_it}")

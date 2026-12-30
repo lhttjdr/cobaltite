@@ -145,7 +145,7 @@
 | `check.data.redefines` | 同じレベルの前の項目でないもの、または後ろに別の記憶域があるものの REDEFINES |
 | `check.data.level-78` | 記述項より前で使われるレベル 78、または後で記述される項目や完結していない項目を測るレベル 78 |
 | `check.data.constant-item` | CONSTANT を持てない項目の CONSTANT、または変更されうる CONSTANT の項目 |
-| `check.data.value-place` | 別の項目を再定義する項目、その中の項目、または VALUE のある集団項目の中の項目の VALUE |
+| `check.data.value-place` | 別の項目を再定義する項目、その中の項目、VALUE のある集団項目の中の項目、または EXTERNAL のレコードの中の項目の VALUE |
 | `check.data.renames-record` | レコード全体の RENAMES |
 | `check.data.renames` | そのレコードにないものの RENAMES |
 | `check.data.varying` | 英数字でない PICTURE の Pro*COBOL の VARYING |

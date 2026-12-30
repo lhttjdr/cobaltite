@@ -22,6 +22,7 @@ Micro Focus 程序因为 `CONSTANT`、`REDEFINES`、`VALUE` 或级别 78 的常�
 | `REDEFINES` 与其对象之间有另一个项 | 它位于其对象之上 | `C cannot redefine A, as B, which is between the two, has storage of its own` | [紧接在对象之后](#位于另一个项之后的-redefines) |
 | 带 `REDEFINES` 的项或其中的项带有 `VALUE`。条件名（级别 88）的 `VALUE` 除外 | 它覆盖了被重定义项的初值 | `C cannot have VALUE, as B, which it is in, redefines A` | [把它写在被重定义的项上](#重定义中的-value) |
 | 组项带有 `VALUE`，其中的项也带有 `VALUE`。条件名（级别 88）的 `VALUE` 除外 | 存储先有组项的值，再被该项的值覆盖 | `A cannot have VALUE, as G, which it is in, has one` | [只保留其中一个](#组项及其中的项的-value) |
+| `EXTERNAL` 记录中，或 `EXTERNAL` 文件的记录中带有 `VALUE`。条件名（级别 88）的 `VALUE` 除外 | 在 `WORKING-STORAGE SECTION` 的记录中它不起作用：该项以空格开始 | `A cannot have VALUE, as E, which it is in, is EXTERNAL` | [用 `MOVE` 赋值](#external-记录中的-value) |
 | `78 L VALUE LENGTH OF G`，而组项 `G` 之后还没有任何项 | 整个组项的长度，也包括常量之后的项 | `L has LENGTH OF G, a group which is not complete there` | [把级别 78 放在下一个项之后](#组项的长度) |
 | 对后面才描述的项使用 `LENGTH OF`、`SIZE OF` 或 `START OF` | 该项的值 | `L has LENGTH OF G, which is described only after it` | 把级别 78 放在该项之后 |
 | 在描述之前使用级别 78：在 `VALUE`、条件名、文件描述、`SELECT`、屏幕或另一个级别 78 中 | 它的值 | `K is used before it has been described` | 把它的描述项放在前面，或直接写值。对于文件描述，可以放在 `FILE SECTION` 之前的 `WORKING-STORAGE SECTION` 中；在 `ENVIRONMENT DIVISION` 中只能写值 |
@@ -160,3 +161,22 @@ rules = { UDT074 = "unguaranteed" }
 
 - 要保持旧版的结果，去掉组项的 `VALUE`，给每个项写上自己的值：`05 TITLE-LINE PIC X(5) VALUE SPACES.` 程序显示五个空格和 000。请检查组中的每个项：没有 `VALUE` 的项以前得到的是组项的字节。
 - 如果组项的值才是正确的，就去掉该项的 `VALUE`。
+
+## EXTERNAL 记录中的 VALUE
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. VALUE3.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 COUNTERS EXTERNAL.
+           05 RUN-NO PIC 9(4) VALUE 1.
+       PROCEDURE DIVISION.
+           DISPLAY RUN-NO
+           STOP RUN.
+```
+
+消息是 `RUN-NO cannot have VALUE, as COUNTERS, which it is in, is EXTERNAL (HRLHLHPDF409): leave VALUE out, and give the value with a statement, such as MOVE`。
+
+- 去掉 `VALUE`，在最先运行的程序开始处写 `MOVE 1 TO RUN-NO`。程序显示 0001；旧版显示四个空格。
+- 不要在使用该记录的其他程序中也这样写，否则它们会把该项改回去。

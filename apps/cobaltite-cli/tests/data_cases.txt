@@ -5013,7 +5013,7 @@ END PROGRAM S.
 --- told
 the EXTERNAL record E has 5 bytes in S, but 3 bytes
 === DAT-238 VALUE in an EXTERNAL record is refused (HRLHLHPDF409 (ED 2.1 en))
---- status stops run wrong compiled wrong java wrong check wrong graph n/a
+--- status stops run yes compiled yes java yes check yes graph n/a
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 DATA DIVISION.
@@ -5025,6 +5025,8 @@ DISPLAY "RAN"
 STOP RUN.
 END PROGRAM M.
 --- out
+--- told
+A cannot have VALUE, as E, which it is in, is EXTERNAL (HRLHLHPDF409): leave VALUE out, and give the value with a statement, such as MOVE
 === DAT-239 level 88 in an EXTERNAL record (HRLHLHPDF409 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -14964,3 +14966,145 @@ END PROGRAM M.
 --- out
 --- told
 A cannot have VALUE, as G, which it is in, has one
+=== DAT-843 VALUE of an elementary EXTERNAL item is refused (HRLHLHPDF409 (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 E EXTERNAL PIC X(4) VALUE "ABCD".
+PROCEDURE DIVISION.
+DISPLAY E
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+E cannot have VALUE, as it is EXTERNAL (HRLHLHPDF409): leave VALUE out, and give the value with a statement, such as MOVE
+=== DAT-844 MOVE in place of the VALUE of an EXTERNAL record (ours: the remedy of DAT-238; HRLHLHPDF409 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 E EXTERNAL.
+ 02 A PIC X(4).
+PROCEDURE DIVISION.
+MOVE "MAIN" TO A
+CALL "S"
+DISPLAY A
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 E EXTERNAL.
+ 02 A PIC X(4).
+PROCEDURE DIVISION.
+DISPLAY A
+MOVE "SUBS" TO A
+GOBACK.
+END PROGRAM S.
+--- out
+MAIN
+SUBS
+--- items
+E=4
+A=4
+=== DAT-845 level 88 with VALUE of an EXTERNAL item, and VALUE behind the record (HRLHLHPDF409 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 E EXTERNAL.
+ 88 YES VALUE "Y".
+ 02 A PIC X.
+  88 Y VALUE "Y".
+01 B PIC X VALUE "B".
+PROCEDURE DIVISION.
+SET Y TO TRUE
+IF YES DISPLAY A B END-IF
+STOP RUN.
+END PROGRAM M.
+--- out
+YB
+--- items
+E=1
+B=1
+=== DAT-846 VALUE of a record of an EXTERNAL file is refused, as the record is subordinate to the FD (HRLHLHPDF409 (ED 2.1 en); HRLHLHPDF40D (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+ SELECT F ASSIGN "x.out".
+DATA DIVISION.
+FILE SECTION.
+FD F EXTERNAL.
+01 R.
+ 02 A PIC X VALUE "A".
+PROCEDURE DIVISION.
+DISPLAY "RAN"
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+A cannot have VALUE, as its file F is EXTERNAL (HRLHLHPDF409, HRLHLHPDF40D)
+=== DAT-847 VALUE of a record of a file beside an EXTERNAL one, and level 88 of the EXTERNAL one (HRLHLHPDF409 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+ SELECT F ASSIGN "x.out".
+ SELECT G ASSIGN "y.out".
+DATA DIVISION.
+FILE SECTION.
+FD F EXTERNAL.
+01 R PIC X.
+ 88 Y VALUE "Y".
+FD G.
+01 S PIC X VALUE "S".
+PROCEDURE DIVISION.
+DISPLAY "RAN"
+STOP RUN.
+END PROGRAM M.
+--- out
+RAN
+--- items
+R=1
+S=1
+=== DAT-848 VALUE of a redefinition of an EXTERNAL record is refused, and the record can have none (HRLHLHPDF40K (ED 2.1 en); HRLHLHPDF40R (ED 2.1 en); HRLHLHPDF409 (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 E EXTERNAL PIC X(4).
+01 B REDEFINES E PIC 9(4) VALUE 1.
+PROCEDURE DIVISION.
+DISPLAY E
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+B cannot have VALUE, as it redefines E (HRLHLHPDF40K, HRLHLHPDF40R): leave VALUE out, and give the value with a statement, such as MOVE
+=== DAT-849 VALUE in an EXTERNAL record, refused in Visual COBOL 2.1 too (HRLHLHPDF409 (ED 2.1 en))
+--- options --dialect MF:VC-2.1
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 E EXTERNAL.
+ 02 A PIC X(4) VALUE "ABCD".
+PROCEDURE DIVISION.
+DISPLAY A
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+A cannot have VALUE, as E, which it is in, is EXTERNAL

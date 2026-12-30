@@ -324,6 +324,7 @@ fn beside_a_gap_nothing_is_sure() {
         ("LINKAGE SECTION.\n01 A PIC X.\n01 B PIC X.\n01 C REDEFINES A PIC X.\n", "CONTINUE"),
         ("01 A PIC X.\n01 B REDEFINES A PIC X VALUE \"B\".\n", "CONTINUE"),
         ("01 G VALUE \"A\".\n 05 A PIC X VALUE \"B\".\n", "CONTINUE"),
+        ("01 E EXTERNAL PIC X VALUE \"B\".\n", "CONTINUE"),
     ] {
         let source = working(data, procedure);
         let sure = told(&source);
@@ -566,6 +567,36 @@ fn a_value_in_a_group_with_value_hrlhlhpdf40r() {
     assert_eq!(told_by_pro_cobol(&working("01 V PIC X(5) VARYING VALUE \"V\".", "CONTINUE")), NONE);
 }
 
+/// VALUE in an EXTERNAL record (HRLHLHPDF409), and in the records of an EXTERNAL file, which are subordinate to its FD (HRLHLHPDF40D).
+#[test]
+fn a_value_in_an_external_record_hrlhlhpdf409() {
+    const WHAT: &str = "is EXTERNAL (HRLHLHPDF409): leave VALUE out, and give the value with a statement, such as MOVE";
+    for (data, name, whose) in [
+        ("01 E EXTERNAL PIC X VALUE \"A\".", "E", "it"),
+        ("01 E PIC X VALUE \"A\" IS EXTERNAL AS \"name\".", "E", "it"),
+        ("01 E EXTERNAL VALUE \"A\".\n 05 A PIC X.", "E", "it"),
+        ("01 E EXTERNAL.\n 05 A PIC X VALUE \"A\".", "A", "E, which it is in,"),
+        ("01 E EXTERNAL.\n 05 G.\n  10 A PIC X OCCURS 3 VALUE \"A\".", "A", "E, which it is in,"),
+    ] {
+        one(&working(data, "CONTINUE"), &format!("{name} cannot have VALUE, as {whose} {WHAT}"));
+    }
+    one(&working("01 T TYPEDEF PIC X VALUE \"A\".\n01 E EXTERNAL USAGE T.", "CONTINUE"), "E cannot have VALUE, as it is EXTERNAL (HRLHLHPDF409): leave VALUE out of its type");
+    // With a VALUE around it too, the record is named, and each is told once.
+    let both = told(&working("01 E EXTERNAL VALUE \"A\".\n 05 A PIC X VALUE \"A\".", "CONTINUE"));
+    assert!(both.len() == 2 && both.iter().all(|t| t.contains("EXTERNAL (HRLHLHPDF409)")), "{both:?}");
+    let file = |external: &str, records: &str| {
+        format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n SELECT F ASSIGN \"f\".\n SELECT G ASSIGN \"g\".\nDATA DIVISION.\nFILE SECTION.\nFD F{external}.\n{records}\nFD G.\n01 S PIC X VALUE \"S\".\nWORKING-STORAGE SECTION.\n01 W PIC X VALUE \"W\".\nPROCEDURE DIVISION.\nSTOP RUN.\n")
+    };
+    const RECORDS: &str = "01 R1 PIC X.\n01 R2.\n 05 A PIC X VALUE \"A\".";
+    one(&file(" IS EXTERNAL", RECORDS), "A cannot have VALUE, as its file F is EXTERNAL (HRLHLHPDF409, HRLHLHPDF40D): leave VALUE out, and give the value with a statement");
+    nothing(&file("", RECORDS));
+    nothing(&file(" IS EXTERNAL", "01 R1 PIC X.\n 88 Y VALUE \"Y\"."));
+    // The redefinition of an EXTERNAL record can have none, and neither can the record.
+    one(&working("01 E EXTERNAL PIC X.\n01 B REDEFINES E PIC 9 VALUE 1.", "CONTINUE"), "redefines E (HRLHLHPDF40K, HRLHLHPDF40R): leave VALUE out, and give the value with a statement");
+    // Condition-names (HRLHLHPDF409), items behind the record, and another program with the record.
+    nothing(&working("01 E EXTERNAL.\n 88 E1 VALUE \"A\".\n 05 A PIC X.\n  88 A1 VALUE \"A\".\n01 B PIC X VALUE \"B\".\n77 C PIC X VALUE \"C\".", "CONTINUE"));
+}
+
 /// The copybooks which Cobaltite has, with their VALUEs, and SQLWARNA, which redefines, in the SQLCA of OpenESQL.
 #[test]
 fn records_of_the_precompilers_have_their_values() {
@@ -589,7 +620,7 @@ fn records_of_the_precompilers_have_their_values() {
 fn other_dialects_are_as_before() {
     let redefines = working("01 G.\n 05 A PIC XX.\n 05 C PIC X.\n 05 B REDEFINES A PIC XX.\n01 X PIC X.\n01 Y PIC X.\n01 Z REDEFINES X PIC X.", "CONTINUE");
     let level_78 = working("01 G.\n 05 A PIC XX.\n78 L VALUE LENGTH OF G.\n01 N PIC 9 VALUE K.\n78 K VALUE 1.", "CONTINUE");
-    let value = working("01 A PIC XX.\n01 B REDEFINES A PIC XX VALUE \"BB\".\n01 G VALUE \"CC\".\n 05 D PIC XX VALUE \"DD\".", "CONTINUE");
+    let value = working("01 A PIC XX.\n01 B REDEFINES A PIC XX VALUE \"BB\".\n01 G VALUE \"CC\".\n 05 D PIC XX VALUE \"DD\".\n01 E EXTERNAL PIC X VALUE \"E\".", "CONTINUE");
     for (name, dialect) in [("IBM", Dialect::Ibm), ("GC", Dialect::GnuCobol), ("ISO:1985", Dialect::Iso1985), ("RM", Dialect::Rm), ("FUJITSU", Dialect::Fujitsu)] {
         for source in [&redefines, &value] {
             assert_eq!(issues(&model_by(name, dialect, source, |_, _| {})), NONE, "{name}");

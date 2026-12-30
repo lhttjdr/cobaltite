@@ -958,6 +958,7 @@ Three rules differ from those of other compilers.
   - Between `REDEFINES` and its object no entry has storage of its own (HRLHLHPDF40K).
   - No item which redefines another, and none in it, has a `VALUE`; condition-names have theirs (HRLHLHPDF40K, HRLHLHPDF40R).
   - In a group with a `VALUE` no item has one; condition-names have theirs (HRLHLHPDF40R). Not refused, though the page forbids it: the `VALUE` of a group with items which are not `DISPLAY`, or are `JUSTIFIED` or `SYNCHRONIZED`. Its bytes fill the group, as that page tells.
+  - An `EXTERNAL` record, and the records of an `EXTERNAL` file, have no `VALUE`; condition-names have theirs (HRLHLHPDF409, HRLHLHPDF40D).
   - `LENGTH OF` and `SIZE OF` in a level 78 take a group which a later item has completed, and an item described before (HRLHLHPDF40R). A constant is described before it is used (HRLHLHCLANU014F005).
   - Refused by default, as no page settles it: [UDT073, UDT074, UDT075 and UDT077](../../unspecified-behaviour.md#registered-points).
   - Not yet refused: `CONSTANT` with `REENTRANT"2"`. Not yet done, and refused: `INITIALIZE` of a group with an item whose type has `CONSTANT`, which keeps its value (HRLHLHPDF90B); a statement with an item which has the name `CONSTANT`.
