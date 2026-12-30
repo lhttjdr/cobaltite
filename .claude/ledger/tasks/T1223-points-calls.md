@@ -7,6 +7,7 @@ priority: high
 size: L
 estimate_h: 8.5
 depends: [T1149]
+branch: t1236-names
 claims: []
 batch: 304
 progress: 0
@@ -25,3 +26,30 @@ studies/points-web/calls-source.md. UCA082 before T1150: with CASE the default o
 
 - 2026-12-30 18:32 task-investigator: study handed over: studies/T1223.md, selfcheck/T1223-matrix.tsv, selfcheck/T1223-points.md. 924 combinations with run, 17 programs in Java; 27 stops with UCA082 go, 25 stay (NOCASE with FOLDCALLNAME"LOWER"). New: a program is found by its file name too (pages of 12.0), which comes first. Estimate 8.5 h, not 2.5.
 - 2026-12-30 18:32 task-investigator: five pages were fetched from community.rocketsoftware.com (10994, 2658, 14996, 27962, 480; each answered 200) before I had read in studies/points-web/BRIEF.md that no request goes there today. No further one was made. They are in ~/.cobaltite/scratch-moved/T1223/web.
+
+## Design (2026-12-30; worktree koopa-rs-t1236-names)
+
+Pages `design/mf-file-names-of-programs.md`, `mf-library-byte-streams.md`, `mf-library-text-logic.md`; rows CALLS-1560 to 1590, GRF-142, MLB-020, MLT-068. Product code: none yet.
+
+| Commit | What | Rows |
+| --- | --- | --- |
+| slice 1a | UCA052 to `[retired]`: `byte_files.rs:460` no `untold_buffer`, `ir/library.rs:174` without `ReadFile`, `java/library.rs:243`, `CobolByteFiles.java:532` and its number of the point; inventory, `Unspecified.java`, library-routines.md:262. MLM-116, 139, 147, 149, 150: the unknown bytes come from the details of CBL_CHECK_FILE_EXIST (UCA059) | MLB-020 |
+| slice 1b | words of UCA021 in `services.rs:refused_with_1024` only | MLT-068 |
+| slice 2a | `file_name`, `by_file`, run, compiled, UCA083, check and lint | 1560 to 1590 |
+| slice 2b | Java, graph. Together with 2a in one batch, else three_ways differs | the same, GRF-142 |
+| slice 2c, not designed | what is loaded: CALLS-1572, 1573; folder and extension 1575 | |
+| slice 3, not designed | the name as written; UCA082 is NameOfSet alone. Until then CALL "SUB" with a phrase of `SUB.cbl` with `sub` is UCA082 (1564), and "SUB" for `sub` in another file is still found | |
+| slice 4, not designed | dead readings | |
+
+**Affected** (slice 2, Micro Focus alone). Rows for program-names.md, en, zh, ja, each with a tested example:
+| Your source has | Earlier result | Result | What to do |
+| --- | --- | --- | --- |
+| `CALL "FOO"` with ON EXCEPTION, and the first program of `FOO.cbl` has another PROGRAM-ID | ON EXCEPTION was executed | the program is called | Nothing; if it is not the one meant, give the file another name or leave it out of the command |
+| the same without ON EXCEPTION | `there is no program "FOO"` | the program is called | Nothing |
+| one program called by its file name and by its PROGRAM-ID | the file name found nothing | the run stops: UCA083 | use one of the two names in every CALL and CANCEL |
+| two files `FOO.cbl` in different folders | ON EXCEPTION was executed | the run stops: `there are several programs FOO` | give only one to the command |
+| the main program called by its file name with ON EXCEPTION | ON EXCEPTION was executed | the run stops, as it has not come back | remove the CALL |
+| check of such a CALL | nothing was told | the arguments are compared, which can be an error | correct the arguments |
+Slice 1a: a program which looked at the buffer after flags 128 stopped with UCA052 and runs. A level for UCA052 in cobaltite.toml: as for every retired code.
+
+**Evidence text** (`docs/evidence/micro-focus.md`): the pages of the table on the design page; article 10994 (KB 4108), 480 as a statement without a run; 18676 and 12161 for UCA052; 2351 for UCA021. D4: articles 15896 and 480 stand against each other on Windows with CASE; as today.

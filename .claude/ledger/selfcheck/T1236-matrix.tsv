@@ -119,3 +119,201 @@ main program "x", CALL "X" of another	X	SCP004	x not called	told nothing	told	re
 main program "x", CALL "x"	x	SCP004	called	told nothing	told nothing	read	new
 main program "x", CALL of an item "X"	X	SCP004	x not called	told nothing	told	read	new, after slice 1
 main program x, NOCASE, CALL "X"	X	SCP004	called	told nothing	told nothing	read	new
+slice 0, MF: MOVE to a part: literal, last byte (4:1)	-	check, lint, data flow	by the content	B certain	SUBA, SUBB	tried	CALLS-1600
+slice 0, MF: MOVE to a part: literal, last byte (4:1)	-	graph	by the content	B certain	SUBA, SUBB	read: the same Call::to	CALLS-1600, GRF-137
+slice 0, MF: MOVE to a part: literal, last byte (4:1)	-	index: export, find	by the content	B certain	SUBA, SUBB	read: the same Call::to	CALLS-1600, CALLS-1620
+slice 0, IBM: MOVE to a part: literal, last byte (4:1)	-	check, lint, data flow	by the content	B certain	SUBA, SUBB	tried	CALLS-1600
+slice 0, IBM: MOVE to a part: literal, last byte (4:1)	-	graph	by the content	B certain	SUBA, SUBB	read: the same Call::to	CALLS-1600, GRF-137
+slice 0, IBM: MOVE to a part: literal, last byte (4:1)	-	index: export, find	by the content	B certain	SUBA, SUBB	read: the same Call::to	CALLS-1600, CALLS-1620
+slice 0, GC: MOVE to a part: literal, last byte (4:1)	-	check, lint, data flow	by the content	B certain	SUBA, SUBB	tried	CALLS-1600
+slice 0, GC: MOVE to a part: literal, last byte (4:1)	-	graph	by the content	B certain	SUBA, SUBB	read: the same Call::to	CALLS-1600, GRF-137
+slice 0, GC: MOVE to a part: literal, last byte (4:1)	-	index: export, find	by the content	B certain	SUBA, SUBB	read: the same Call::to	CALLS-1600, CALLS-1620
+slice 0, MF: MOVE to a part: literal, first bytes (1:3)	-	check, lint, data flow	by the content	SUB certain	SUBA	tried	CALLS-1601
+slice 0, MF: MOVE to a part: literal, first bytes (1:3)	-	graph	by the content	SUB certain	SUBA	read: the same Call::to	CALLS-1601, GRF-137
+slice 0, MF: MOVE to a part: literal, first bytes (1:3)	-	index: export, find	by the content	SUB certain	SUBA	read: the same Call::to	CALLS-1601, CALLS-1620
+slice 0, IBM: MOVE to a part: literal, first bytes (1:3)	-	check, lint, data flow	by the content	SUB certain	SUBA	tried	CALLS-1601
+slice 0, IBM: MOVE to a part: literal, first bytes (1:3)	-	graph	by the content	SUB certain	SUBA	read: the same Call::to	CALLS-1601, GRF-137
+slice 0, IBM: MOVE to a part: literal, first bytes (1:3)	-	index: export, find	by the content	SUB certain	SUBA	read: the same Call::to	CALLS-1601, CALLS-1620
+slice 0, GC: MOVE to a part: literal, first bytes (1:3)	-	check, lint, data flow	by the content	SUB certain	SUBA	tried	CALLS-1601
+slice 0, GC: MOVE to a part: literal, first bytes (1:3)	-	graph	by the content	SUB certain	SUBA	read: the same Call::to	CALLS-1601, GRF-137
+slice 0, GC: MOVE to a part: literal, first bytes (1:3)	-	index: export, find	by the content	SUB certain	SUBA	read: the same Call::to	CALLS-1601, CALLS-1620
+slice 0, MF: MOVE to a part: literal, without a length (4:)	-	check, lint, data flow	by the content	B certain	SUBA, SUBB	tried	CALLS-1602
+slice 0, MF: MOVE to a part: literal, without a length (4:)	-	graph	by the content	B certain	SUBA, SUBB	read: the same Call::to	CALLS-1602, GRF-137
+slice 0, MF: MOVE to a part: literal, without a length (4:)	-	index: export, find	by the content	B certain	SUBA, SUBB	read: the same Call::to	CALLS-1602, CALLS-1620
+slice 0, IBM: MOVE to a part: literal, without a length (4:)	-	check, lint, data flow	by the content	B certain	SUBA, SUBB	tried	CALLS-1602
+slice 0, IBM: MOVE to a part: literal, without a length (4:)	-	graph	by the content	B certain	SUBA, SUBB	read: the same Call::to	CALLS-1602, GRF-137
+slice 0, IBM: MOVE to a part: literal, without a length (4:)	-	index: export, find	by the content	B certain	SUBA, SUBB	read: the same Call::to	CALLS-1602, CALLS-1620
+slice 0, GC: MOVE to a part: literal, without a length (4:)	-	check, lint, data flow	by the content	B certain	SUBA, SUBB	tried	CALLS-1602
+slice 0, GC: MOVE to a part: literal, without a length (4:)	-	graph	by the content	B certain	SUBA, SUBB	read: the same Call::to	CALLS-1602, GRF-137
+slice 0, GC: MOVE to a part: literal, without a length (4:)	-	index: export, find	by the content	B certain	SUBA, SUBB	read: the same Call::to	CALLS-1602, CALLS-1620
+slice 0, MF: MOVE to a part: whole (1:8), (1:)	-	check, lint, data flow	by the content	right	as without a part	tried	CALLS-1603
+slice 0, MF: MOVE to a part: whole (1:8), (1:)	-	graph	by the content	right	as without a part	read: the same Call::to	CALLS-1603, GRF-137
+slice 0, MF: MOVE to a part: whole (1:8), (1:)	-	index: export, find	by the content	right	as without a part	read: the same Call::to	CALLS-1603, CALLS-1620
+slice 0, IBM: MOVE to a part: whole (1:8), (1:)	-	check, lint, data flow	by the content	right	as without a part	tried	CALLS-1603
+slice 0, IBM: MOVE to a part: whole (1:8), (1:)	-	graph	by the content	right	as without a part	read: the same Call::to	CALLS-1603, GRF-137
+slice 0, IBM: MOVE to a part: whole (1:8), (1:)	-	index: export, find	by the content	right	as without a part	read: the same Call::to	CALLS-1603, CALLS-1620
+slice 0, GC: MOVE to a part: whole (1:8), (1:)	-	check, lint, data flow	by the content	right	as without a part	tried	CALLS-1603
+slice 0, GC: MOVE to a part: whole (1:8), (1:)	-	graph	by the content	right	as without a part	read: the same Call::to	CALLS-1603, GRF-137
+slice 0, GC: MOVE to a part: whole (1:8), (1:)	-	index: export, find	by the content	right	as without a part	read: the same Call::to	CALLS-1603, CALLS-1620
+slice 0, MF: MOVE to a part: variable or expression as bounds	-	check, lint, data flow	by the content	B certain	not all known	tried	CALLS-1604
+slice 0, MF: MOVE to a part: variable or expression as bounds	-	graph	by the content	B certain	not all known	read: the same Call::to	CALLS-1604, GRF-137
+slice 0, MF: MOVE to a part: variable or expression as bounds	-	index: export, find	by the content	B certain	not all known	read: the same Call::to	CALLS-1604, CALLS-1620
+slice 0, IBM: MOVE to a part: variable or expression as bounds	-	check, lint, data flow	by the content	B certain	not all known	tried	CALLS-1604
+slice 0, IBM: MOVE to a part: variable or expression as bounds	-	graph	by the content	B certain	not all known	read: the same Call::to	CALLS-1604, GRF-137
+slice 0, IBM: MOVE to a part: variable or expression as bounds	-	index: export, find	by the content	B certain	not all known	read: the same Call::to	CALLS-1604, CALLS-1620
+slice 0, GC: MOVE to a part: variable or expression as bounds	-	check, lint, data flow	by the content	B certain	not all known	tried	CALLS-1604
+slice 0, GC: MOVE to a part: variable or expression as bounds	-	graph	by the content	B certain	not all known	read: the same Call::to	CALLS-1604, GRF-137
+slice 0, GC: MOVE to a part: variable or expression as bounds	-	index: export, find	by the content	B certain	not all known	read: the same Call::to	CALLS-1604, CALLS-1620
+slice 0, MF: MOVE to a part: item as the sender	-	check, lint, data flow	by the content	B certain	SUBA, SUBB	tried	CALLS-1605
+slice 0, MF: MOVE to a part: item as the sender	-	graph	by the content	B certain	SUBA, SUBB	read: the same Call::to	CALLS-1605, GRF-137
+slice 0, MF: MOVE to a part: item as the sender	-	index: export, find	by the content	B certain	SUBA, SUBB	read: the same Call::to	CALLS-1605, CALLS-1620
+slice 0, IBM: MOVE to a part: item as the sender	-	check, lint, data flow	by the content	B certain	SUBA, SUBB	tried	CALLS-1605
+slice 0, IBM: MOVE to a part: item as the sender	-	graph	by the content	B certain	SUBA, SUBB	read: the same Call::to	CALLS-1605, GRF-137
+slice 0, IBM: MOVE to a part: item as the sender	-	index: export, find	by the content	B certain	SUBA, SUBB	read: the same Call::to	CALLS-1605, CALLS-1620
+slice 0, GC: MOVE to a part: item as the sender	-	check, lint, data flow	by the content	B certain	SUBA, SUBB	tried	CALLS-1605
+slice 0, GC: MOVE to a part: item as the sender	-	graph	by the content	B certain	SUBA, SUBB	read: the same Call::to	CALLS-1605, GRF-137
+slice 0, GC: MOVE to a part: item as the sender	-	index: export, find	by the content	B certain	SUBA, SUBB	read: the same Call::to	CALLS-1605, CALLS-1620
+slice 0, MF: MOVE to a part: SPACE in the name	-	check, lint, data flow	by the content	nothing told	SUB, SUBA	tried	CALLS-1606
+slice 0, MF: MOVE to a part: SPACE in the name	-	graph	by the content	nothing told	SUB, SUBA	read: the same Call::to	CALLS-1606, GRF-137
+slice 0, MF: MOVE to a part: SPACE in the name	-	index: export, find	by the content	nothing told	SUB, SUBA	read: the same Call::to	CALLS-1606, CALLS-1620
+slice 0, IBM: MOVE to a part: SPACE in the name	-	check, lint, data flow	by the content	nothing told	SUB, SUBA	tried	CALLS-1606
+slice 0, IBM: MOVE to a part: SPACE in the name	-	graph	by the content	nothing told	SUB, SUBA	read: the same Call::to	CALLS-1606, GRF-137
+slice 0, IBM: MOVE to a part: SPACE in the name	-	index: export, find	by the content	nothing told	SUB, SUBA	read: the same Call::to	CALLS-1606, CALLS-1620
+slice 0, GC: MOVE to a part: SPACE in the name	-	check, lint, data flow	by the content	nothing told	SUB, SUBA	tried	CALLS-1606
+slice 0, GC: MOVE to a part: SPACE in the name	-	graph	by the content	nothing told	SUB, SUBA	read: the same Call::to	CALLS-1606, GRF-137
+slice 0, GC: MOVE to a part: SPACE in the name	-	index: export, find	by the content	nothing told	SUB, SUBA	read: the same Call::to	CALLS-1606, CALLS-1620
+slice 0, MF: MOVE to a part: SPACES behind the name	-	check, lint, data flow	by the content	right	SUBA	tried	CALLS-1607
+slice 0, MF: MOVE to a part: SPACES behind the name	-	graph	by the content	right	SUBA	read: the same Call::to	CALLS-1607, GRF-137
+slice 0, MF: MOVE to a part: SPACES behind the name	-	index: export, find	by the content	right	SUBA	read: the same Call::to	CALLS-1607, CALLS-1620
+slice 0, IBM: MOVE to a part: SPACES behind the name	-	check, lint, data flow	by the content	right	SUBA	tried	CALLS-1607
+slice 0, IBM: MOVE to a part: SPACES behind the name	-	graph	by the content	right	SUBA	read: the same Call::to	CALLS-1607, GRF-137
+slice 0, IBM: MOVE to a part: SPACES behind the name	-	index: export, find	by the content	right	SUBA	read: the same Call::to	CALLS-1607, CALLS-1620
+slice 0, GC: MOVE to a part: SPACES behind the name	-	check, lint, data flow	by the content	right	SUBA	tried	CALLS-1607
+slice 0, GC: MOVE to a part: SPACES behind the name	-	graph	by the content	right	SUBA	read: the same Call::to	CALLS-1607, GRF-137
+slice 0, GC: MOVE to a part: SPACES behind the name	-	index: export, find	by the content	right	SUBA	read: the same Call::to	CALLS-1607, CALLS-1620
+slice 0, MF: MOVE to a part: ZERO	-	check, lint, data flow	by the content	not known	not all known	tried	CALLS-1608
+slice 0, MF: MOVE to a part: ZERO	-	graph	by the content	not known	not all known	read: the same Call::to	CALLS-1608, GRF-137
+slice 0, MF: MOVE to a part: ZERO	-	index: export, find	by the content	not known	not all known	read: the same Call::to	CALLS-1608, CALLS-1620
+slice 0, IBM: MOVE to a part: ZERO	-	check, lint, data flow	by the content	not known	not all known	tried	CALLS-1608
+slice 0, IBM: MOVE to a part: ZERO	-	graph	by the content	not known	not all known	read: the same Call::to	CALLS-1608, GRF-137
+slice 0, IBM: MOVE to a part: ZERO	-	index: export, find	by the content	not known	not all known	read: the same Call::to	CALLS-1608, CALLS-1620
+slice 0, GC: MOVE to a part: ZERO	-	check, lint, data flow	by the content	not known	not all known	tried	CALLS-1608
+slice 0, GC: MOVE to a part: ZERO	-	graph	by the content	not known	not all known	read: the same Call::to	CALLS-1608, GRF-137
+slice 0, GC: MOVE to a part: ZERO	-	index: export, find	by the content	not known	not all known	read: the same Call::to	CALLS-1608, CALLS-1620
+slice 0, MF: MOVE to a part: part of a group; of an item in it; qualified	-	check, lint, data flow	by the content	B, SUB certain	SUBA, SUBB	tried	CALLS-1609
+slice 0, MF: MOVE to a part: part of a group; of an item in it; qualified	-	graph	by the content	B, SUB certain	SUBA, SUBB	read: the same Call::to	CALLS-1609, GRF-137
+slice 0, MF: MOVE to a part: part of a group; of an item in it; qualified	-	index: export, find	by the content	B, SUB certain	SUBA, SUBB	read: the same Call::to	CALLS-1609, CALLS-1620
+slice 0, IBM: MOVE to a part: part of a group; of an item in it; qualified	-	check, lint, data flow	by the content	B, SUB certain	SUBA, SUBB	tried	CALLS-1609
+slice 0, IBM: MOVE to a part: part of a group; of an item in it; qualified	-	graph	by the content	B, SUB certain	SUBA, SUBB	read: the same Call::to	CALLS-1609, GRF-137
+slice 0, IBM: MOVE to a part: part of a group; of an item in it; qualified	-	index: export, find	by the content	B, SUB certain	SUBA, SUBB	read: the same Call::to	CALLS-1609, CALLS-1620
+slice 0, GC: MOVE to a part: part of a group; of an item in it; qualified	-	check, lint, data flow	by the content	B, SUB certain	SUBA, SUBB	tried	CALLS-1609
+slice 0, GC: MOVE to a part: part of a group; of an item in it; qualified	-	graph	by the content	B, SUB certain	SUBA, SUBB	read: the same Call::to	CALLS-1609, GRF-137
+slice 0, GC: MOVE to a part: part of a group; of an item in it; qualified	-	index: export, find	by the content	B, SUB certain	SUBA, SUBB	read: the same Call::to	CALLS-1609, CALLS-1620
+slice 0, MF: MOVE to a part: part of a group around the item called	-	check, lint, data flow	by the content	not known	not all known	tried	CALLS-1610
+slice 0, MF: MOVE to a part: part of a group around the item called	-	graph	by the content	not known	not all known	read: the same Call::to	CALLS-1610, GRF-137
+slice 0, MF: MOVE to a part: part of a group around the item called	-	index: export, find	by the content	not known	not all known	read: the same Call::to	CALLS-1610, CALLS-1620
+slice 0, IBM: MOVE to a part: part of a group around the item called	-	check, lint, data flow	by the content	not known	not all known	tried	CALLS-1610
+slice 0, IBM: MOVE to a part: part of a group around the item called	-	graph	by the content	not known	not all known	read: the same Call::to	CALLS-1610, GRF-137
+slice 0, IBM: MOVE to a part: part of a group around the item called	-	index: export, find	by the content	not known	not all known	read: the same Call::to	CALLS-1610, CALLS-1620
+slice 0, GC: MOVE to a part: part of a group around the item called	-	check, lint, data flow	by the content	not known	not all known	tried	CALLS-1610
+slice 0, GC: MOVE to a part: part of a group around the item called	-	graph	by the content	not known	not all known	read: the same Call::to	CALLS-1610, GRF-137
+slice 0, GC: MOVE to a part: part of a group around the item called	-	index: export, find	by the content	not known	not all known	read: the same Call::to	CALLS-1610, CALLS-1620
+slice 0, MF: MOVE to a part: another receiver without a part	-	check, lint, data flow	by the content	right	B	tried	CALLS-1611
+slice 0, MF: MOVE to a part: another receiver without a part	-	graph	by the content	right	B	read: the same Call::to	CALLS-1611, GRF-137
+slice 0, MF: MOVE to a part: another receiver without a part	-	index: export, find	by the content	right	B	read: the same Call::to	CALLS-1611, CALLS-1620
+slice 0, IBM: MOVE to a part: another receiver without a part	-	check, lint, data flow	by the content	right	B	tried	CALLS-1611
+slice 0, IBM: MOVE to a part: another receiver without a part	-	graph	by the content	right	B	read: the same Call::to	CALLS-1611, GRF-137
+slice 0, IBM: MOVE to a part: another receiver without a part	-	index: export, find	by the content	right	B	read: the same Call::to	CALLS-1611, CALLS-1620
+slice 0, GC: MOVE to a part: another receiver without a part	-	check, lint, data flow	by the content	right	B	tried	CALLS-1611
+slice 0, GC: MOVE to a part: another receiver without a part	-	graph	by the content	right	B	read: the same Call::to	CALLS-1611, GRF-137
+slice 0, GC: MOVE to a part: another receiver without a part	-	index: export, find	by the content	right	B	read: the same Call::to	CALLS-1611, CALLS-1620
+slice 0, MF: MOVE to a part: the item twice, whole and part	-	check, lint, data flow	by the content	B certain	not all known	tried	CALLS-1612
+slice 0, MF: MOVE to a part: the item twice, whole and part	-	graph	by the content	B certain	not all known	read: the same Call::to	CALLS-1612, GRF-137
+slice 0, MF: MOVE to a part: the item twice, whole and part	-	index: export, find	by the content	B certain	not all known	read: the same Call::to	CALLS-1612, CALLS-1620
+slice 0, IBM: MOVE to a part: the item twice, whole and part	-	check, lint, data flow	by the content	B certain	not all known	tried	CALLS-1612
+slice 0, IBM: MOVE to a part: the item twice, whole and part	-	graph	by the content	B certain	not all known	read: the same Call::to	CALLS-1612, GRF-137
+slice 0, IBM: MOVE to a part: the item twice, whole and part	-	index: export, find	by the content	B certain	not all known	read: the same Call::to	CALLS-1612, CALLS-1620
+slice 0, GC: MOVE to a part: the item twice, whole and part	-	check, lint, data flow	by the content	B certain	not all known	tried	CALLS-1612
+slice 0, GC: MOVE to a part: the item twice, whole and part	-	graph	by the content	B certain	not all known	read: the same Call::to	CALLS-1612, GRF-137
+slice 0, GC: MOVE to a part: the item twice, whole and part	-	index: export, find	by the content	B certain	not all known	read: the same Call::to	CALLS-1612, CALLS-1620
+slice 0, MF: MOVE to a part: part, then whole	-	check, lint, data flow	by the content	B certain	SUBA, SUBB	tried	CALLS-1613
+slice 0, MF: MOVE to a part: part, then whole	-	graph	by the content	B certain	SUBA, SUBB	read: the same Call::to	CALLS-1613, GRF-137
+slice 0, MF: MOVE to a part: part, then whole	-	index: export, find	by the content	B certain	SUBA, SUBB	read: the same Call::to	CALLS-1613, CALLS-1620
+slice 0, IBM: MOVE to a part: part, then whole	-	check, lint, data flow	by the content	B certain	SUBA, SUBB	tried	CALLS-1613
+slice 0, IBM: MOVE to a part: part, then whole	-	graph	by the content	B certain	SUBA, SUBB	read: the same Call::to	CALLS-1613, GRF-137
+slice 0, IBM: MOVE to a part: part, then whole	-	index: export, find	by the content	B certain	SUBA, SUBB	read: the same Call::to	CALLS-1613, CALLS-1620
+slice 0, GC: MOVE to a part: part, then whole	-	check, lint, data flow	by the content	B certain	SUBA, SUBB	tried	CALLS-1613
+slice 0, GC: MOVE to a part: part, then whole	-	graph	by the content	B certain	SUBA, SUBB	read: the same Call::to	CALLS-1613, GRF-137
+slice 0, GC: MOVE to a part: part, then whole	-	index: export, find	by the content	B certain	SUBA, SUBB	read: the same Call::to	CALLS-1613, CALLS-1620
+slice 0, MF: MOVE to a part: two parts; EVALUATE	-	check, lint, data flow	by the content	B certain	not all known	tried	CALLS-1614
+slice 0, MF: MOVE to a part: two parts; EVALUATE	-	graph	by the content	B certain	not all known	read: the same Call::to	CALLS-1614, GRF-137
+slice 0, MF: MOVE to a part: two parts; EVALUATE	-	index: export, find	by the content	B certain	not all known	read: the same Call::to	CALLS-1614, CALLS-1620
+slice 0, IBM: MOVE to a part: two parts; EVALUATE	-	check, lint, data flow	by the content	B certain	not all known	tried	CALLS-1614
+slice 0, IBM: MOVE to a part: two parts; EVALUATE	-	graph	by the content	B certain	not all known	read: the same Call::to	CALLS-1614, GRF-137
+slice 0, IBM: MOVE to a part: two parts; EVALUATE	-	index: export, find	by the content	B certain	not all known	read: the same Call::to	CALLS-1614, CALLS-1620
+slice 0, GC: MOVE to a part: two parts; EVALUATE	-	check, lint, data flow	by the content	B certain	not all known	tried	CALLS-1614
+slice 0, GC: MOVE to a part: two parts; EVALUATE	-	graph	by the content	B certain	not all known	read: the same Call::to	CALLS-1614, GRF-137
+slice 0, GC: MOVE to a part: two parts; EVALUATE	-	index: export, find	by the content	B certain	not all known	read: the same Call::to	CALLS-1614, CALLS-1620
+slice 0, MF: MOVE to a part: no whole value	-	check, lint, data flow	by the content	SUBB certain	not known	tried	CALLS-1615
+slice 0, MF: MOVE to a part: no whole value	-	graph	by the content	SUBB certain	not known	read: the same Call::to	CALLS-1615, GRF-137
+slice 0, MF: MOVE to a part: no whole value	-	index: export, find	by the content	SUBB certain	not known	read: the same Call::to	CALLS-1615, CALLS-1620
+slice 0, IBM: MOVE to a part: no whole value	-	check, lint, data flow	by the content	SUBB certain	not known	tried	CALLS-1615
+slice 0, IBM: MOVE to a part: no whole value	-	graph	by the content	SUBB certain	not known	read: the same Call::to	CALLS-1615, GRF-137
+slice 0, IBM: MOVE to a part: no whole value	-	index: export, find	by the content	SUBB certain	not known	read: the same Call::to	CALLS-1615, CALLS-1620
+slice 0, GC: MOVE to a part: no whole value	-	check, lint, data flow	by the content	SUBB certain	not known	tried	CALLS-1615
+slice 0, GC: MOVE to a part: no whole value	-	graph	by the content	SUBB certain	not known	read: the same Call::to	CALLS-1615, GRF-137
+slice 0, GC: MOVE to a part: no whole value	-	index: export, find	by the content	SUBB certain	not known	read: the same Call::to	CALLS-1615, CALLS-1620
+slice 0, MF: MOVE to a part: through a second item	-	check, lint, data flow	by the content	B certain	SUBA, SUBB	tried	CALLS-1616
+slice 0, MF: MOVE to a part: through a second item	-	graph	by the content	B certain	SUBA, SUBB	read: the same Call::to	CALLS-1616, GRF-137
+slice 0, MF: MOVE to a part: through a second item	-	index: export, find	by the content	B certain	SUBA, SUBB	read: the same Call::to	CALLS-1616, CALLS-1620
+slice 0, IBM: MOVE to a part: through a second item	-	check, lint, data flow	by the content	B certain	SUBA, SUBB	tried	CALLS-1616
+slice 0, IBM: MOVE to a part: through a second item	-	graph	by the content	B certain	SUBA, SUBB	read: the same Call::to	CALLS-1616, GRF-137
+slice 0, IBM: MOVE to a part: through a second item	-	index: export, find	by the content	B certain	SUBA, SUBB	read: the same Call::to	CALLS-1616, CALLS-1620
+slice 0, GC: MOVE to a part: through a second item	-	check, lint, data flow	by the content	B certain	SUBA, SUBB	tried	CALLS-1616
+slice 0, GC: MOVE to a part: through a second item	-	graph	by the content	B certain	SUBA, SUBB	read: the same Call::to	CALLS-1616, GRF-137
+slice 0, GC: MOVE to a part: through a second item	-	index: export, find	by the content	B certain	SUBA, SUBB	read: the same Call::to	CALLS-1616, CALLS-1620
+slice 0, MF: MOVE to a part: digits	-	check, lint, data flow	by the content	P0005 certain	not all known	tried	CALLS-1617
+slice 0, MF: MOVE to a part: digits	-	graph	by the content	P0005 certain	not all known	read: the same Call::to	CALLS-1617, GRF-137
+slice 0, MF: MOVE to a part: digits	-	index: export, find	by the content	P0005 certain	not all known	read: the same Call::to	CALLS-1617, CALLS-1620
+slice 0, IBM: MOVE to a part: digits	-	check, lint, data flow	by the content	P0005 certain	not all known	tried	CALLS-1617
+slice 0, IBM: MOVE to a part: digits	-	graph	by the content	P0005 certain	not all known	read: the same Call::to	CALLS-1617, GRF-137
+slice 0, IBM: MOVE to a part: digits	-	index: export, find	by the content	P0005 certain	not all known	read: the same Call::to	CALLS-1617, CALLS-1620
+slice 0, GC: MOVE to a part: digits	-	check, lint, data flow	by the content	P0005 certain	not all known	tried	CALLS-1617
+slice 0, GC: MOVE to a part: digits	-	graph	by the content	P0005 certain	not all known	read: the same Call::to	CALLS-1617, GRF-137
+slice 0, GC: MOVE to a part: digits	-	index: export, find	by the content	P0005 certain	not all known	read: the same Call::to	CALLS-1617, CALLS-1620
+slice 0, MF: MOVE to a part: part of another item	-	check, lint, data flow	by the content	right	no change	tried	CALLS-1618
+slice 0, MF: MOVE to a part: part of another item	-	graph	by the content	right	no change	read: the same Call::to	CALLS-1618, GRF-137
+slice 0, MF: MOVE to a part: part of another item	-	index: export, find	by the content	right	no change	read: the same Call::to	CALLS-1618, CALLS-1620
+slice 0, IBM: MOVE to a part: part of another item	-	check, lint, data flow	by the content	right	no change	tried	CALLS-1618
+slice 0, IBM: MOVE to a part: part of another item	-	graph	by the content	right	no change	read: the same Call::to	CALLS-1618, GRF-137
+slice 0, IBM: MOVE to a part: part of another item	-	index: export, find	by the content	right	no change	read: the same Call::to	CALLS-1618, CALLS-1620
+slice 0, GC: MOVE to a part: part of another item	-	check, lint, data flow	by the content	right	no change	tried	CALLS-1618
+slice 0, GC: MOVE to a part: part of another item	-	graph	by the content	right	no change	read: the same Call::to	CALLS-1618, GRF-137
+slice 0, GC: MOVE to a part: part of another item	-	index: export, find	by the content	right	no change	read: the same Call::to	CALLS-1618, CALLS-1620
+slice 0, MF: MOVE to a part: table without REDEFINES	-	check, lint, data flow	by the content	not known	not known	tried	CALLS-1619
+slice 0, MF: MOVE to a part: table without REDEFINES	-	graph	by the content	not known	not known	read: the same Call::to	CALLS-1619, GRF-137
+slice 0, MF: MOVE to a part: table without REDEFINES	-	index: export, find	by the content	not known	not known	read: the same Call::to	CALLS-1619, CALLS-1620
+slice 0, IBM: MOVE to a part: table without REDEFINES	-	check, lint, data flow	by the content	not known	not known	tried	CALLS-1619
+slice 0, IBM: MOVE to a part: table without REDEFINES	-	graph	by the content	not known	not known	read: the same Call::to	CALLS-1619, GRF-137
+slice 0, IBM: MOVE to a part: table without REDEFINES	-	index: export, find	by the content	not known	not known	read: the same Call::to	CALLS-1619, CALLS-1620
+slice 0, GC: MOVE to a part: table without REDEFINES	-	check, lint, data flow	by the content	not known	not known	tried	CALLS-1619
+slice 0, GC: MOVE to a part: table without REDEFINES	-	graph	by the content	not known	not known	read: the same Call::to	CALLS-1619, GRF-137
+slice 0, GC: MOVE to a part: table without REDEFINES	-	index: export, find	by the content	not known	not known	read: the same Call::to	CALLS-1619, CALLS-1620
+slice 0, MF: MOVE to a part: over the end	-	check, lint, data flow	by the content	B certain	refused by run; not all known	tried	CALLS-1621
+slice 0, MF: MOVE to a part: over the end	-	graph	by the content	B certain	refused by run; not all known	read: the same Call::to	CALLS-1621, GRF-137
+slice 0, MF: MOVE to a part: over the end	-	index: export, find	by the content	B certain	refused by run; not all known	read: the same Call::to	CALLS-1621, CALLS-1620
+slice 0, IBM: MOVE to a part: over the end	-	check, lint, data flow	by the content	B certain	refused by run; not all known	tried	CALLS-1621
+slice 0, IBM: MOVE to a part: over the end	-	graph	by the content	B certain	refused by run; not all known	read: the same Call::to	CALLS-1621, GRF-137
+slice 0, IBM: MOVE to a part: over the end	-	index: export, find	by the content	B certain	refused by run; not all known	read: the same Call::to	CALLS-1621, CALLS-1620
+slice 0, GC: MOVE to a part: over the end	-	check, lint, data flow	by the content	B certain	refused by run; not all known	tried	CALLS-1621
+slice 0, GC: MOVE to a part: over the end	-	graph	by the content	B certain	refused by run; not all known	read: the same Call::to	CALLS-1621, GRF-137
+slice 0, GC: MOVE to a part: over the end	-	index: export, find	by the content	B certain	refused by run; not all known	read: the same Call::to	CALLS-1621, CALLS-1620
+slice 0, MF: MOVE to a part: whole MOVE to a group of two items	-	check, lint, data flow	by the content	SUBB certain	XYZB, SUBA: not yet	tried	CALLS-1622
+slice 0, MF: MOVE to a part: whole MOVE to a group of two items	-	graph	by the content	SUBB certain	XYZB, SUBA: not yet	read: the same Call::to	CALLS-1622, GRF-137
+slice 0, MF: MOVE to a part: whole MOVE to a group of two items	-	index: export, find	by the content	SUBB certain	XYZB, SUBA: not yet	read: the same Call::to	CALLS-1622, CALLS-1620
+slice 0, IBM: MOVE to a part: whole MOVE to a group of two items	-	check, lint, data flow	by the content	SUBB certain	XYZB, SUBA: not yet	tried	CALLS-1622
+slice 0, IBM: MOVE to a part: whole MOVE to a group of two items	-	graph	by the content	SUBB certain	XYZB, SUBA: not yet	read: the same Call::to	CALLS-1622, GRF-137
+slice 0, IBM: MOVE to a part: whole MOVE to a group of two items	-	index: export, find	by the content	SUBB certain	XYZB, SUBA: not yet	read: the same Call::to	CALLS-1622, CALLS-1620
+slice 0, GC: MOVE to a part: whole MOVE to a group of two items	-	check, lint, data flow	by the content	SUBB certain	XYZB, SUBA: not yet	tried	CALLS-1622
+slice 0, GC: MOVE to a part: whole MOVE to a group of two items	-	graph	by the content	SUBB certain	XYZB, SUBA: not yet	read: the same Call::to	CALLS-1622, GRF-137
+slice 0, GC: MOVE to a part: whole MOVE to a group of two items	-	index: export, find	by the content	SUBB certain	XYZB, SUBA: not yet	read: the same Call::to	CALLS-1622, CALLS-1620

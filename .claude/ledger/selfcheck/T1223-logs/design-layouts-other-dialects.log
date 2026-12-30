@@ -1,0 +1,8 @@
+phrase	IBM	run 0: none	java 0: 	check 0: 
+phrase	GC	run 0: none	java 0: 	check 0: 
+plain	IBM	run 3: M0.cbl:3:8: there is no program "FOO"	java 0: 	check 0: 
+plain	GC	run 3: M0.cbl:3:8: there is no program "FOO"	java 0: 	check 0: 
+item	IBM	run 0: none	java 0: 	check 0: 
+item	GC	run 0: none	java 0: 	check 0: 
+case-small	IBM	run 1: M0.cbl:1:8: not supported: the option case, as the compiler has no SET directive / foo.cbl:1:8: not supported: the option case, as the compiler has no SET directive	java 1: M0.cbl:1:8: not supported: the option case, as the compiler has no SET directive / foo.cbl:1:8: not supported: the option case, as the compiler has no SET directive	check 0: /home/demo/.cobaltite/scratch-moved/T1223/check/lay/case-small-IBM/M0.cbl:1:8: uncertain: not supported: the o / /home/demo/.cobaltite/scratch-moved/T1223/check/lay/case-small-IBM/foo.cbl:1:8: uncertain: not supported: the 
+case-small	GC	run 0: none	java 0: 	check 0: 

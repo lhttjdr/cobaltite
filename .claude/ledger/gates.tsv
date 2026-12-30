@@ -1070,3 +1070,6 @@ time	task	verb	gate	who	what	back to
 2026-12-30 18:49	T1260	submit	study	feasibility-checker	studies/T1260.md, points, matrix; about 45 programs with the interpreter and answers, Java with answers; no database run	
 2026-12-30 18:50	T1194	submit	design	feasibility-checker	t1194-sql 9c0e8bb87: design/procobol-calls-and-nulls.md (Only read), PCN-040 to 057; matrix, proof; local-run docs green	
 2026-12-30 18:50	T1250	submit	design	feasibility-checker	t1194-sql 9c0e8bb87: design/openesql-sqlda.md, OSD-001 to 028, points USQ142, USQ143, a warning for COMP items; matrix, proof; local-run docs green	
+2026-12-30 18:52	T1254	submit	study	task-investigator	studies/T1254.md, selfcheck/T1254-points.md, selfcheck/T1254-matrix.tsv; run and Java tried on main of 12-30 12:41, compiled not	
+2026-12-30 18:52	T1226	submit	study	task-investigator	studies/T1226.md, selfcheck/T1226-points.md, selfcheck/T1226-matrix.tsv; run and Java tried on main of 12-30 12:41, compiled not	
+2026-12-30 18:52	T1230	submit	study	task-investigator	studies/T1230.md, selfcheck/T1230-points.md, selfcheck/T1230-matrix.tsv; run and Java tried on main of 12-30 12:41, compiled not	

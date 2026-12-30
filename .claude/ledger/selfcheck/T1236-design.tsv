@@ -1,0 +1,20 @@
+# T1236, branch t1236-names
+reader	P3: grep "Asked::by" and ".wanted" in all crates: 8 users in calls.rs (within, targets, of_routine twice, can_leave, findings, is_reached, of_library, follow), lacking, uses.rs:94, graph calls.rs:303; each is a line of the table "Every reader asks all pairs"; CALLS-1635, 1642, GRF-139	crates/cobaltite-semantics/src/calls.rs:2057 crates/cobaltite-graph/src/calls.rs:303
+reader	P1: who answers "where is the part of a receiver": texts.rs:332 to 340 (own_part, part, is_within); the design uses its functions; given.rs bytes_of and parts.rs beyond ask other questions	crates/cobaltite-semantics/src/texts.rs:618
+reader	P9: index.rs takes to or candidates in capitals; slice 0 corrects it with them, CALLS-1620; slice 3 not yet, named in Known limits	crates/cobaltite-backend/src/index.rs:102
+valid	P1: 38 forms of a MOVE to a part, run beside check, MF, IBM, GC	selfcheck/T1236-logs/design-parts-mf.log selfcheck/T1236-logs/design-parts-ibm.log selfcheck/T1236-logs/design-parts-gc.log
+valid	P2, P4: VALUE, MOVE of literal, item, level 78, a level 78 called, X"..", table, group, SET, ADDRESS OF, contained, each with "sub" and "SUB": CALLS-1630 to 1636	selfcheck/T1236-logs/design-items.log
+valid	P1: right today and unchanged: CALLS-1603, 1607, 1610, 1611, 1618, 1619	selfcheck/T1236-logs/design-parts-mf.log
+claim	P4: it.cbl and twoitem.cbl are CALLS-1422 with 1630, and 1635; the lost error is seen: run stops, check 0 (c-two)	selfcheck/T1236-logs/design-items.log
+claim	P2: a name in a table is not put in capitals: in_item returns before it; NOCASE too (n-table-small): CALLS-1632	crates/cobaltite-semantics/src/calls.rs:1482 selfcheck/T1236-logs/design-items.log
+claim	P12: the language server reads names in capitals: not in these slices, Known limits	apps/cobaltite-lsp/src/analysis.rs:281
+claim	P13: SCP003 and SCP004 compare Call::to: slice 2, not yet, Known limits; slice 0 changes their names with Call::to	crates/cobaltite-lint/src/rules/scope.rs:155
+claim	Open, not tried: compiled binary: no row needs one, the run does not change; edges of the graph are read from Call::to, my trial of analyze printed none	none: no run changes; the unit test shows GRF-137 to 141
+refusal	none: nothing is refused newly but --base of the older format, GRF-140, words of GRF-124	none
+when	P1: slice 0 holds in every dialect; P5: letters only where Wanted or Stored is of Micro Focus and names count: NOCASE and FOLDCALLNAME CALLS-1637, CICS 1638, contained 1636, IBM and GC 1643 not yet, two dialects 1641	design/names-in-items.md
+when	P6: SET TO ENTRY and ADDRESS OF PROGRAM by an item, also with FOLDCALLNAME"LOWER": CALLS-1634	design/names-in-items.md
+told	P7, P14: search "it can name", "Not yet", "name in an item" in docs/using, en zh ja: program-names.md:390 (slice 1 takes the sentence away for an item, keeps GnuCOBOL and LONGMIXED), compatibility README.md:177, mf-names-of-programs.md:254; CALLS-1422 and GRF-118 become ok with slice 1	tasks/T1236-case-items-search.md
+control	P1: line 1 of the receiver (whole part): CALLS-1603 red without it; line 3 (no byte in common) 1609; line 5 cut to the part 1601; result line 1: 1607 and 1613; "one w and one p": 1612 and 1614 with it wider, 1600 without it; is_within: 1611	design/names-in-items.md
+control	P3: first pair only: CALLS-1635, GRF-139; P8: FORMAT not raised: GRF-140	design/names-in-items.md
+question	P10, P11: external.csv and the cache belong to slice 3; the cache key has a hash of the program (study A4), so slice 0 and 1 need nothing	studies/T1236.md
+question	T1244-kind question of cases.md, "a value told as false for one statement: what is derived from it?": edges, known, callers: GRF-137, CALLS-1620	design/cases/calls.tsv
