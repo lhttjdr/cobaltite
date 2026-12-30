@@ -9,8 +9,8 @@ actual_min: 0
 progress: 0
 started:
 finished:
-worktree:
-branch:
+worktree: ../koopa-rs-t0048-call-reach
+branch: t0048-call-reach
 depends: []
 claims:
   - crates/cobaltite-interp/src/files/**
@@ -29,6 +29,7 @@ todo.md "Execute more of COBOL": using the rest of the record area after a short
 - 2026-12-30 12:26 → 12:44 task-investigator (study of T1158 and T0048 together, 18 min)
 
 - 2026-12-30 12:48 → 13:02 feasibility-checker
+- 2026-12-30 13:03 → (open) internal-designer
 
 ## Log
 - 2026-12-30 13:02 feasibility-checker: **slice 1 PASS** with the rule of studies/T0048.md section 9; **slice 2 RETURN**: not before slice 3, as `refused_calls` would refuse valid programs before the run (`g/keepone`). Assumption 1 is refuted as written (the IR has no length, and a program called passes its parameter on), but one field and one function in cobaltite-ir give it to run, compiled and Java. Points P11 to P14 added.
@@ -40,7 +41,14 @@ todo.md "Execute more of COBOL": using the rest of the record area after a short
 
 ## Result
 
+### For the code of slice 1 (internal-designer)
+- Design: design/unknown-contents.md of t0048-call-reach, "CALL", "Refusals"; rows UKC-070 to 127. Rows of state `defect` get their test and `ok` or `refused`; those of `no-test` get one where they have `read`.
+- Three rules, three commits: 1 the question about the rest (with the CICS check of LINK and XCTL, without which it would let bytes through); 2 RETURNING; do 2 first or together, as 1 alone reads undefined bytes in `CALL 'SUB' USING R3 RETURNING R2`; 3 docs of both, in the commit of each.
+- Tests: programs `undefined-call-*-ibm.cbl` in apps/cobaltite-cli/tests/compile with `.shows` (run and compiled; three_ways adds Java), groups in crates/cobaltite-java/tests/files_and_calls.rs, the two changed tests of options.rs. Pages that change: `told` lines of selfcheck/T0048-design.tsv.
+- The programs of the trials: ~/.cobaltite/scratch-moved/T0048-design (`*.cbl`, `feas/`, `t3/`), logs selfcheck/T0048-logs.
+
 ## Notes for others
+- 2026-12-30 13:45 internal-designer, seen while designing, none of slice 1: (a) CANCEL, and each statement which does not tell what it changes, forgets all marks of its program, so `CANCEL 'SUB' DISPLAY R` shows undefined bytes without a word in the three ways (documented as a rule in unknown-contents.md, "not followed"; T0048-design/cancelafter.cbl). (b) Micro Focus: ACCEPT X FROM ENVIRONMENT without the variable, CALL 'NONE' RETURNING X ON EXCEPTION DISPLAY X shows X (mfret.cbl): the same defect as rule 2, left as it is, since the PM wants all of MF to go on. (c) A GLOBAL file stops each CALL, also of a program which is not contained: could ask who is called now. (d) A record with OCCURS DEPENDING ON passed BY REFERENCE stops after each shorter record, by LR p. 206; it is a common form, and BY CONTENT is the way out: the guide should say so.
 - 2026-12-30 13:02 feasibility-checker: new defect, wrong result today: a RECURSIVE caller reads a shorter record while the program called has its record; undefined bytes are shown in silence, run and compiled (`~/.cobaltite/scratch-moved/T0048-feas/g/rec.cbl`). Fits slice 3.
 - 2026-12-30 04:24 pm: backlog check: 60 points, next batch: Micro Focus is met too, which the brief does not say; a refusal would stop MF programs which run today, so the policy is a decision.
 

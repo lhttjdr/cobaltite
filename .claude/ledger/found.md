@@ -119,3 +119,4 @@ One line each: class (A now, B next batch, C later; README "Convergence"), date,
 | B | 2026-12-30 | MF, unnamed record of an EXTERNAL or GLOBAL file | runs, against the page | HRLHLHPDF402 | T1158 | 1 | later slice of T1158 |
 | B | 2026-12-30 | IBM, VALUE in or under REDEFINES | IBM has the rule too, unchanged | - | T1158 | 1 | T0904 family |
 | B | 2026-12-30 | MF 12.0, DISPSIGN"SEP" with DIALECT"MF" | the page of 12.0 drops "only with mainframe dialects": today`s `005-` may be wrong there | DISPSIGN of 12.0 | T1205 | 1 | changes running programs: page of each release first |
+| C | 2026-12-30 | Java, CALL of an item with a short argument | "SUB cannot be called here" does not name the cause | - | T1149 | 1 | message |

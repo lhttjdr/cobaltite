@@ -1,1 +1,4 @@
 pool-run: took i-0d1bd53cba1272875 (4 other runs there)
+commit   ok        0 s
+text     ok        1 s
+check    ok       50 s
