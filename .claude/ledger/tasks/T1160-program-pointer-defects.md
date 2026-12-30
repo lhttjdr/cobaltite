@@ -26,3 +26,6 @@ Two existing defects found by the design of T1108 (its task file, Notes): (1) Ja
 ## Result
 
 ## Notes for others
+
+## Decision of the PM, 2026-12-30 12:45
+Part 1 (Java, namesake) is done by T1108 (PGA-119). Part 2, D1: (c): the message at the CALL is corrected and a warning comes before the run; valid programs do not stop.

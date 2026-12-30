@@ -11,7 +11,7 @@ worktree: /home/demo/Workspaces/koopa-rs-t1127-shared-storage
 branch: t1127-shared-storage-code
 depends: [T1045, T1126, T1017]
 claims: [design/shared-storage.md, design/cases/shared-storage.tsv, design/probes/shared-storage]
-progress: 30
+progress: 60
 batch: 301
 ---
 
@@ -20,6 +20,7 @@ batch: 301
 Root and place: ~/.cobaltite/patches/roots.md, no. 6.
 
 ## Log
+- 2026-12-30 12:35 runtime-engineer: **code of 1a handed in b28258295**, on design 35fbdc237 (can_touch by record, CALL and pointer; SHS-109 to 111). Rows SHS-058 to 065, 092, 093, 112 to 123, 76 programs in MF and IBM, three ways. CALLS-1225 was a defect of run and is ok. Left as defects: STRING and UNSTRING in Java, COMPUTE of compiled programs after a division by zero (SHS-061).
 - 2026-12-30 11:01 runtime-engineer: **design handed in f7890f307** after the return: can_touch follows the arguments of PERFORM (SHS-066, 106 to 108, tried in the three ways), nothing refused; SHS-068 has inv, ivn, ivo; SHS-058 to 060, 065 stay defects of Java. Found: COMPUTE of compiled programs looks for the address of an operand after a division by zero, also without a pair (`cbl_based` does not ask `Ctx::skips`): SHS-061 stays a defect there, not of 1a. No code of 1a yet.
 - 2026-12-30 10:46 runtime-engineer: **design handed in 3dabedd48** on t1127-shared-storage-code, no code. That branch is main 01f642d1e with the five design commits: the old branch stands on a join of batch 297 which is not in main. Slices 1 and 2 are five rules: 1a, 1b, 2a, 2b, 2c (section 12). Tried on main with every own item kept for given away: Java stops as run does, but for a section parameter (SHS-066). Logs: ~/.cobaltite/scratch-moved/T1127/.
 - 2026-12-30 09:32 runtime-engineer: code of slices 1 and 2 begun: main merged, the design compared with batches 297 and 298. selfcheck/T1127-points.md is not there yet: no code before it.
@@ -31,6 +32,7 @@ Root and place: ~/.cobaltite/patches/roots.md, no. 6.
 - 2026-12-29 23:59 Loop 1 written: design/shared-storage.md, 57 rows SHS-001 to 057, probes. Commit 1c134e09d. Tried with target/debug/cobaltite.296 (run, Java, check, some graphs) and cobc 3.2; compiled programs and batch 297 only read.
 
 ## Time
+- 2026-12-30 11:01 → 2026-12-30 12:35 runtime-engineer (design corrected, code of 1a, 94 min; waits for the pool are in it)
 - 2026-12-30 09:32 → 2026-12-30 10:46 runtime-engineer (design, round 5, 74 min; the return of T1108 and waits for the pool are in it)
 - 2026-12-30 00:27 → 2026-12-30 00:28 runtime-engineer (design, round 4)
 - 2026-12-30 00:17 → 2026-12-30 00:25 runtime-engineer (design, round 3)

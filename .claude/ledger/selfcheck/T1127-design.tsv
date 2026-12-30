@@ -1,4 +1,4 @@
-# T1127 design f7890f307, slices 1a and 1b
+# T1127 design 35fbdc237, slices 1a and 1b
 reader	P1, P2: who reads gives_away and what `find` asks for each dialect: `reachable` is a second entry, the three gates of `find` stay, so ways, the remarks and the graph have the input of today (SHS-070, 071)	crates/cobaltite-semantics/src/given.rs ; design/shared-storage.md section 4, "Given away"
 reader	P3: given_storage is a field of its own; the readers of global_storage (search in crates/cobaltite-ir/src: undefined.rs, shared.rs, lower.rs) keep theirs	crates/cobaltite-ir/src/undefined.rs crates/cobaltite-ir/src/shared.rs ; design/shared-storage.md section 2
 reader	P5: who says in Java that two places can be one storage: can_touch = can_overlap (aliases of calls) or can_overlap_by_pointer; neither knows PERFORM. The argument and the parameter of a section are areas already: shared_by_sections, shared_with	crates/cobaltite-java/src/sent.rs crates/cobaltite-java/src/sharing.rs crates/cobaltite-java/src/sections.rs
@@ -22,3 +22,4 @@ question	An argument which is itself a parameter of a section, a redefinition, o
 cause	Return 2 and 3: an exception was written for operands which are not there, before it was tried whether a program reaches it	one rule now, "dropped"; each row of 1a names its probe
 cause	Return 4: how Java holds an item was told from memory; the experiment showed that Java differs, and the reason was not looked for in its code	each sentence on Java in section 4 was read again beside sent.rs, sharing.rs, sections.rs and tried; the search found two more: COMPUTE of compiled programs (SHS-061), and INVOKE of IBM, which gives nothing (SHS-068)
 cause	Common to them: "read" stood for "tried" in the columns compiled and Java	probes of 1a and of the Java part of 1b ran in the three ways: the logs design-*.log
+valid	P5: can_touch asks for all that both can be, by record, CALL and pointer: sq, ss, sr stop in the three ways, sec, sc1, sc2, inv, ivo too; sc3, ose, ivn run; 'not in areas' is reached by none	selfcheck/T1127-logs/design-sections-all.log ; the change tried: selfcheck/T1127-logs/design-experiment.py

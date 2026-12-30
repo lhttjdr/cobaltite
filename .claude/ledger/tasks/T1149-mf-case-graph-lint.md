@@ -26,3 +26,6 @@ Slice 2 of studies/T0997.md: with CASE they link CALL "s" to S today. Ids of the
 ## Result
 
 ## Notes for others
+
+## Decision of the PM, 2026-12-30 12:45
+D1: GnuCOBOL and LONGMIXED get rows, no code, in slice 1. Order: slices 1 and 2 before T1150.
