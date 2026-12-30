@@ -8,7 +8,7 @@ size: S
 estimate_h: 2
 depends: []
 claims: []
-progress: 15          # study handed in
+progress: 30
 batch: 303
 branch: t1217-plain-write
 worktree: koopa-rs-t1217-plain-write
@@ -37,3 +37,4 @@ studies/points-web/files-screens.md, item 5 (UFI052): the page has that only for
 - PM 2026-12-30: tell the user before the merge: Micro Focus reports which mix WRITE with and without the phrase change their bytes.
 - 2026-12-30 16:48: design round 2 handed in: missing dimensions "makers of variable format" and "ASSIGN"; narrow rule; 60 rows; 7b5834ab6; docs tests green.
 - 2026-12-30 16:59: design round 3: /dev/, LPT1 by either name, RECMODE alone (FILES-1230 to 1233), cells of 17 kinds x 5 orders from a run; 9aa8d6cf1; docs tests green.
+- 2026-12-30 17:07: P34 (rows compared with their programs) and the web search in docs/evidence/micro-focus.md; ba452c219; docs tests green. Design finished, for the coder.

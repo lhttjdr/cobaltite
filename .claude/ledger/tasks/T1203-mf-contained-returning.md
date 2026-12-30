@@ -2,7 +2,7 @@
 id: T1203
 title: "Micro Focus: a contained program with RETURNING is refused"
 short: "Micro Focus：内含程序带 RETURNING 被拒绝"
-state: review
+state: running
 priority: high
 size: S
 estimate_h: 2.5
@@ -10,7 +10,7 @@ depends: []
 claims: [crates/cobaltite-semantics/src/{calls,uses,prototypes}.rs, crates/cobaltite-graph/src/again.rs, crates/cobaltite-ir/src/calls.rs, crates/cobaltite-java/tests/micro_focus.rs, design/calls.md, design/cases/calls.tsv]
 branch: t1203-returning
 worktree: ../koopa-rs-t1203-returning
-progress: 25
+progress: 30
 batch: 303
 updated: 2026-12-30 16:56
 ---

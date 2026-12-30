@@ -8,7 +8,7 @@ size: S
 estimate_h: 2
 depends: []
 claims: []
-progress: 15          # study handed in
+progress: 30
 batch: 303
 updated: 2026-12-30 15:03
 branch: t1213-debugging
@@ -33,3 +33,4 @@ OLC-082. A valid program gets 'problem: X is not defined', and the graph lacks t
 - 2026-12-30 16:07: design of slices 1 and 2 handed in, 658b13786 in t1213-debugging: design/debugging-lines.md, 55 rows DBL; programs with expected results in selfcheck/T1213-programs.txt; docs tests green. New beside the study: COPY and REPLACE in column 8 of a D line are refused today; RM/COBOL runs D lines of a second program.
 - 2026-12-30 16:48: design round 2 handed in: missing dimension "what COPY and REPLACE change or hold in pseudo-text"; end of the clause by the name of its program; causes W1 to W4; 81 rows; 36fbd7932; docs tests green.
 - 2026-12-30 16:59: design round 3: units of the owner's name are counted, forms of the name, W4 by kind; DBL-041 to 046; 907218f74; docs tests green.
+- 2026-12-30 17:07: P29 (DBL-047) and the web search in docs/evidence/micro-focus.md; 83f15aaea; docs tests green. Design finished, for the coder.

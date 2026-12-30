@@ -2,7 +2,7 @@
 id: T1242
 title: "A reference modification inside a subscript is taken for the operand's own: 15 other places in semantics"
 short: "下标里的部分引用被当成字段本身的：另外 15 处"
-state: review
+state: running
 priority: high
 size: S
 estimate_h: 3
@@ -10,7 +10,7 @@ depends: [T1196]
 claims: [crates/cobaltite-semantics/src/{syntax,types,prototypes,calls,given,uses,texts,resolve}.rs, design/own-part.md, design/cases/own-part.tsv]
 branch: t1242-own-part
 worktree: ../koopa-rs-t1242-own-part
-progress: 25
+progress: 30
 batch: 303
 updated: 2026-12-30 16:56
 ---

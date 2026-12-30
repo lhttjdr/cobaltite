@@ -35,5 +35,5 @@ reader	point 2: which use `with` means, at OPEN, in a static and in a prepared c
 refusal	point 2: `with` for an item which is sent twice with two values	OES-086
 valid	point 3: DECLARE C1 CURSOR FOR CALL :NAME (:N), with a group too; a subscript of the parameter beside it stays refused	crates/cobaltite-ir/src/sql.rs unread_subscript, the name of each callStatement below; OES-064, OES-087
 reader	search by name instead of by place, all of ir, description and Java: eight places, each with its reason	selfcheck/T1212-matrix.tsv, the rows "search by name"
-control	Host::way of the items of a group	OES-080 red without it (static_gives_back gave nothing where a group is); outside: OES-076
-control	asked_uses: not the result, not OUT beside a use which is sent	OES-084 and OES-085 red without it; outside: OES-086
+control	Host::way of the items of a group	without it the reviewer's g.cbl sets the first indicator on de0139603; OES-080 is that case, not run yet; outside: OES-076
+control	asked_uses: not the result, not OUT beside a use which is sent	without it the reviewer's c.cbl loses the parameter on de0139603; OES-084 is that case, OES-085 the one with OUT, neither run yet; outside: OES-086

@@ -1,6 +1,11 @@
-# T1221, code. What the review looks at first (coordinator, 2026-12-30 16:55); lines without evidence are open
-# (1) COV-132 with all programs once, --nocapture: counts of 0, 1, not known, Skipped
-# (2) a test of its own for joined runs, changed text, class not measured, ENTRY, copies, and each <how>: other-main, running, cut, no-trace, full, dumped
-# (3) each remedy in a message tried exactly as written
-# (4) COV-118: without the property nothing changes
-# (5) guide en, zh, ja: who is affected, what to set, COV-063 tested; docs/ai/ai-loop.md:32 measured again
+# T1221, code. Points of the coordinator (2026-12-30 16:55) first. A line which begins with # is open: no test has run yet
+#valid	(1) COV-132, all programs once with --nocapture: counts of 0, 1, not known, Skipped	apps/cobaltite-cli/tests/three_ways.rs::coverage_of_java_is_that_of_run ; last command of selfcheck/T1221-logs/tomorrow.sh
+#valid	(2) joined runs: apps/cobaltite-cli/tests/jacoco.rs::several_runs_in_one_report; changed text, class not measured: classes_which_a_run_did_not_measure; ENTRY: sections_and_paragraphs; copies: copybooks_which_are_copied_several_times; other-main, dumped, no-trace, cut, full: records_which_are_not_whole; running: runs_which_are_ended_from_outside	apps/cobaltite-cli/tests/jacoco.rs
+#refusal	(3) each remedy as the message says it: a sessionid each, the own class, output=file without jmx=true, the option of the trace, the depth of the trace, the record made again; run --coverage for a full stack is in the message only	apps/cobaltite-cli/tests/jacoco.rs
+#when	(4) COV-118: without the property output, messages and exit status are the same	crates/cobaltite-java/tests/record.rs::the_file_and_a_run_without_the_property
+#told	(5) guide in three languages with who is affected and what to set; COV-063 runs its commands as they stand and compares both messages	docs/execution/coverage.md ; apps/cobaltite-cli/tests/jacoco.rs::the_example_of_the_guide
+#told	(5) docs/ai/ai-loop.md:32 and its steps 7 and 8: measure again with the record, by tools/ai-loop/drill.py, and correct the numbers	docs/ai/ai-loop.md
+reader	the text of a class has one entry less than its SMAP (lib.rs:1165 adds one for the end): found by reading, else every class would have been without its text	crates/cobaltite-java/src/lib.rs:1165 ; apps/cobaltite-cli/src/jacoco_lines.rs
+reader	who reads the lists of the lowering which are new (behind, enters, tests_after): jacoco_lines.rs alone; without coverage behind is not computed	crates/cobaltite-ir/src/statements.rs ; apps/cobaltite-cli/src/jacoco_lines.rs
+claim	-Xss does not help where a program is deep: Cobol.nesting has a thread with a stack of its own, so the message and the guide say run --coverage	crates/cobaltite-java/src/Cobol.java
+claim	a suite of test --java has no text of its classes, as the folder is removed and classdumpdir keeps classes only: only what was executed is told (COV-044)	apps/cobaltite-cli/tests/unit_test.rs::records_of_test_cases_in_java
