@@ -544,3 +544,78 @@ fn mfu_assert_fail_guid_4f11d926() {
         assert_eq!(of(arguments), unless(unused, "QA, which MFU_ASSERT_FAIL gets"), "{arguments}");
     }
 }
+
+/// MUF-343, 345, 361 and 362 (HRCDRHCDIR6S, HRLHLHPDFC03; design/mf-user-functions.md): what a program which was called earlier can have kept of a
+/// unit and of those around it and in it, by the names of the items; and which functions pass their parameter on. A CALL which Pro*COBOL makes of
+/// WHENEVER ... DO CALL is one (Programmer's Guide 10.2, 8-13).
+#[test]
+fn what_a_family_gives_away() {
+    let function = |name: &str, does: &str| {
+        format!("IDENTIFICATION DIVISION.\nFUNCTION-ID. {name}.\nDATA DIVISION.\nLINKAGE SECTION.\n01 P PIC X(4).\n01 PR PIC X(4).\nPROCEDURE DIVISION USING P RETURNING PR.\n{does}\nMOVE 'a' TO PR.\nGOBACK.\nEND FUNCTION {name}.\n")
+    };
+    let data = "WORKING-STORAGE SECTION.\n01 A.\n 05 A1 PIC X(4).\n01 A2 REDEFINES A PIC X(4).\n01 B PIC X(4).\n01 C PIC X(4).\n01 D PIC X(4).\n01 E PIC X(4).\n01 Z PIC X(4).\n01 PT POINTER.\n01 K OBJECT REFERENCE.\n01 TT.\n 05 T PIC 9 OCCURS 9 INDEXED BY IX IY.";
+    let last_indexes = std::cell::RefCell::new(Vec::new());
+    // The storages which the family keeps, by the name of their first item, of the outer program and of the one in it.
+    let kept = |outer: &str, inner: &str| {
+        let main = format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. MAIN.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nREPOSITORY. FUNCTION PASSES FUNCTION KEEPS.\nDATA DIVISION.\n{}\nPROCEDURE DIVISION.\nMAIN-ONE SECTION.\n{outer}\nSTOP RUN.\nBY-REF SECTION (REFERENCE H AS BINARY-LONG).\nCONTINUE.\nBY-VAL SECTION (VALUE V AS BINARY-LONG).\nCONTINUE.\nIDENTIFICATION DIVISION.\nPROGRAM-ID. IN-IT.\nPROCEDURE DIVISION.\n{inner}\nGOBACK.\nEND PROGRAM IN-IT.\nEND PROGRAM MAIN.\n",
+            data.replace("PIC X(4).\n01 C", "PIC X(4) GLOBAL.\n01 C")
+        );
+        let source = format!("{}{}{main}{}", function("PASSES", "CALL 'S' USING P."), function("KEEPS", "CALL 'CBL_TOUPPER' USING P BY VALUE 4."), program("OTHER", data, "", "CALL 'S' USING E.\nGOBACK."));
+        let results = CobolParser::new(ParserConfig { format: SourceFormat::FREE, ..Default::default() }).unwrap().parse_string(&source);
+        assert!(results.valid, "{:?}\n{source}", results.errors);
+        let model = analyze(&results.tree.unwrap(), Options { pro_cobol: source.contains("EXEC SQL"), ..Options::of(Dialect::MicroFocus) });
+        let of = |name: &str| model.programs.iter().position(|p| p.name == name).unwrap();
+        let parameter = |f: usize| model.programs[f].items.iter().position(|i| i.name.as_deref() == Some("P")).unwrap();
+        let [passes, keeps] = ["PASSES", "KEEPS"].map(of);
+        assert!(given::passes_on(&model, passes, parameter(passes)) && !given::passes_on(&model, keeps, parameter(keeps)));
+        let own = given::kept_in_family(&model, of("MAIN"));
+        assert_eq!(own.storages, given::kept_in_family(&model, of("IN-IT")).storages);
+        let mut names: Vec<String> = own.storages.iter().map(|&(p, i)| model.programs[p].items[i].name.clone().unwrap()).collect();
+        names.sort();
+        let mut indexes: Vec<String> = own.indexes.iter().map(|&(p, i)| model.programs[p].indexes[i].name.to_uppercase()).collect();
+        indexes.sort();
+        last_indexes.replace(indexes);
+        (names.join(" "), own.registers.contains("RETURN-CODE"))
+    };
+    let indexes = |outer: &str| {
+        kept(outer, "CONTINUE.");
+        last_indexes.take()
+    };
+    let of = |outer: &str| kept(outer, "CONTINUE.");
+    assert_eq!(of("CALL 'S'."), (String::new(), false));
+    assert_eq!(of("CALL 'S' USING A2 BY CONTENT B."), ("A".into(), false));
+    assert_eq!(of("CALL 'S' USING BY VALUE 1 RETURNING C.\nSET PT TO ADDRESS OF D."), ("C D".into(), false));
+    assert_eq!(of("CALL 'CBL_TOUPPER' USING C BY VALUE 4."), (String::new(), false));
+    assert_eq!(of("MOVE PASSES (C) TO Z.\nMOVE KEEPS (D) TO Z."), ("C".into(), false));
+    assert_eq!(of("CALL 'S' USING RETURN-CODE."), (String::new(), true));
+    assert_eq!(of("CALL 'S' USING BY CONTENT RETURN-CODE."), (String::new(), false));
+    // Every other way to a register, and beside each what gives it only its value.
+    for (given, of_value) in [
+        ("CALL 'S' RETURNING RETURN-CODE.", "CALL 'S' USING BY VALUE RETURN-CODE."),
+        ("CALL 'S' GIVING RETURN-CODE.", "MOVE RETURN-CODE TO Z."),
+        ("PERFORM BY-REF (RETURN-CODE).", "PERFORM BY-VAL (RETURN-CODE)."),
+        ("PERFORM BY-REF (REFERENCE RETURN-CODE).", "PERFORM BY-REF (CONTENT RETURN-CODE)."),
+        ("INVOKE K 'M' USING RETURN-CODE.", "INVOKE K 'M' USING BY VALUE RETURN-CODE."),
+        ("INVOKE K 'M' RETURNING RETURN-CODE.", "INVOKE K 'M' USING BY CONTENT RETURN-CODE."),
+        ("EXEC CICS LINK PROGRAM('S') COMMAREA(RETURN-CODE) END-EXEC.", "EXEC CICS START TRANSID('S') FROM(RETURN-CODE) END-EXEC."),
+        ("SET PT TO ADDRESS OF RETURN-CODE.", "IF PT = ADDRESS OF RETURN-CODE CONTINUE."),
+        ("EXEC SQL WHENEVER SQLERROR DO CALL 'S' USING RETURN-CODE END-EXEC.", "DISPLAY RETURN-CODE."),
+    ] {
+        assert_eq!((of(given).1, of(of_value).1), (true, false), "{given} / {of_value}");
+    }
+    // An index is neither an item nor a register: that of its own program, and not another one of the table.
+    for (given, is_kept) in [
+        ("CALL 'S' USING IX.", true),
+        ("CALL 'S' RETURNING IX.", true),
+        ("INVOKE K 'M' USING IX.", true),
+        ("CALL 'S' USING BY CONTENT IX.", false),
+        ("INVOKE K 'M' USING BY VALUE IX.", false),
+        ("SET IX TO 1.", false),
+    ] {
+        assert_eq!(indexes(given), if is_kept { vec!["IX"] } else { vec![] }, "{given}");
+        assert_eq!(of(given), (String::new(), false), "{given}");
+    }
+    assert_eq!(kept("CONTINUE.", "CALL 'S' USING B."), ("B".into(), false));
+    assert_eq!(of("EXEC SQL WHENEVER SQLERROR DO CALL 'S' USING C END-EXEC."), ("C".into(), false));
+}

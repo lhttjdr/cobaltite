@@ -15,7 +15,6 @@ use cobaltite_core::trees::Tree;
 use crate::calls::{ArgumentId, Depends, Effect, Pending};
 use crate::flow::{Flow, StepId, StepKind};
 use crate::given::Way;
-use crate::picture::Category;
 use crate::syntax::*;
 use crate::*;
 
@@ -1153,21 +1152,11 @@ pub fn correspond(own: (&Program, ItemId), its: (&Program, ItemId), (is_move, ha
             }
             match (x.is_group(), y.is_group()) {
                 (true, true) => correspond((own.0, a), (its.0, b), (is_move, has_pointers), out),
-                (false, false) if is_move || is_number(x) && is_number(y) => out.push((a, b)),
+                (false, false) if is_move || own.0.is_number(a) && its.0.is_number(b) => out.push((a, b)),
                 (true, false) | (false, true) if is_move => out.push((a, b)),
                 _ => {}
             }
         }
-    }
-}
-
-fn is_number(item: &DataItem) -> bool {
-    match &item.picture {
-        Some(p) => matches!(p.category, Category::Numeric | Category::ExternalFloat),
-        None => matches!(
-            item.usage,
-            Usage::Binary | Usage::NativeBinary | Usage::CompX | Usage::Packed | Usage::Float | Usage::Double
-        ),
     }
 }
 
@@ -1977,7 +1966,7 @@ impl<'a> Judge<'a> {
             return None;
         }
         // For an element that of the first one, as it is at least that.
-        let is_number = !item.is_group() && is_number(item);
+        let is_number = self.p.is_number(u.item);
         let kind = path.first()?.name()?.to_string();
         let is_all = match (u.access, kind.as_str()) {
             (Access::Any | Access::Length, _) => false,

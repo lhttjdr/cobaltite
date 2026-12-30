@@ -55,6 +55,10 @@
 | Micro Focus：[一方のプログラムが `EXTERNAL AS "rec"`、他方が `AS "REC"`](calls.md#external-as-の大文字と小文字)、または `01 REC EXTERNAL.` と `AS "rec"` | 一つのレコード | 二つのレコードで、内容は別々。何も知らせません | すべてのプログラムで定数を同じ文字で書く |
 | IBM と Micro Focus：[自分の項目と、それが戻ってくるパラメータまたはアドレスとの間の文](overlapping-operands.md#自分の項目がパラメータとして戻る場合)。例えば `CALL "AGAIN" USING KEPT` の後の `MOVE GIVEN(3:6) TO KEPT(1:6)` | メッセージなしで続き、`KEPT` は `CDEFGHGH` になった | そこで実行が止まる（`URR061`） | 先にパラメータを別の項目へ転記する。`--unspecified URR061=unguaranteed` で、警告付きで元の結果になる |
 | IBM と Micro Focus：[アドレスがないか添字が範囲外で、文が使わない作用対象](overlapping-operands.md#存在しない作用対象)。例えばゼロで割る `DIVIDE` の `REMAINDER` | 別の作用対象と記憶域を共有する可能性があれば、文の前で実行が止まった | 続く。文に別の誤りがあれば、先に達する方が表示される | 何もしない |
+| `STICKY-LINKAGE"2"` を指定した Micro Focus：[利用者関数の隣にある項目で、その参照がパラメーターの引数を省略しているもの](functions.md#sticky-linkage2-と省略した引数)。別の参照がこの項目を同じパラメーターに渡している場合で、`NEXT-ONE (X K)` が別の所にあるときの `K + NEXT-ONE (X)` など | 動き、関数が残した値を使った | 実行の前に拒否する | 前の文で結果を項目に `MOVE` するか、引数をすべて書く |
+| Micro Focus、コンパイルしたプログラム：[`CALL … GIVING RETURN-CODE`](library-routines.md) で呼び出したプログラムの `RETURN-CODE` に、失敗したバイトストリームファイルのルーチン（`CBL_CLOSE_FILE` など）の状態があるもの | どのページにもない数で続いた | `run` や Java と同じく、そこで `UCA053` により実行が止まる | `GIVING` なしで呼び出して 0 と比較するか、呼び出されるプログラムで自分の数を `RETURN-CODE` に `MOVE` する |
+| すべての方言：[`CORRESPONDING` を指定した `ADD` や `SUBTRACT`](numbers.md#binary-long-や-pic-xn-comp-x-のある-corresponding) で、2 つの集団項目に同じ名前の `BINARY-CHAR`、`BINARY-SHORT`、`BINARY-LONG`、`BINARY-DOUBLE` の項目、Micro Focus では `COMP-X` か `COMP-5` を指定した `PIC X(n)` の項目もあるもの | この組を何も言わずに飛ばした | ほかの組と同じように加算、減算する。Micro Focus では、収まらない結果で実行が終わるか、`ON SIZE ERROR` が実行される | 以前の結果が必要なら、2 つの項目の一方に別の名前を付ける。そうでなければ `ON SIZE ERROR` を書くか、大きい項目を使う |
+| Micro Focus：[利用者関数の `PIC X` の結果](functions.md#結果としての集団項目)と、DBCS クラスの項目、または `NCHAR"2"` での NCHAR クラスの項目との比較 | 集団項目と同じように動いた | `PIC X` の項目と同じように、実行の前に拒否する | 結果を集団項目に `MOVE` し、それを比較する |
 
 ## 30 桁を超える途中の結果
 

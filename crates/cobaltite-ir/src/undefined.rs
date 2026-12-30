@@ -284,7 +284,7 @@ pub fn results(program: &Program) -> impl Iterator<Item = &Place> {
 /// statement which refers to it (HRLHLHDPF602, HRLHLHCPRO01U052).
 pub fn no_value_text(function: &Program) -> String {
     let item = function.returning.as_ref().map_or("", |r| r.name.as_str());
-    format!("not supported: the returning item {item} of the function {} is used, but nothing has given it a value in this activation", function.name)
+    format!("not supported: the returning item {item} of the function {} is used, but nothing has given it a value in this activation; MOVE a value to it first, also in front of a CALL which passes it", function.name)
 }
 
 /// [MF] Whether a place is in the returning item of the function which `program` is. As an item of UNSTRING it gets all of its characters, or

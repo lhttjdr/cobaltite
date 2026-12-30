@@ -115,7 +115,8 @@ fn given(program: &Program, a: &Argument) -> Given {
 /// Finds the CALLs of the routines for byte-stream files in the programs of a run, and whether there can be one. RETURN-CODE goes
 /// from program to program, so that all of them follow then what a status does not tell (UCA051, UCA053;
 /// design/mf-library-byte-streams.md). For a name in an item the programs are searched for it; where it is made otherwise the
-/// point is decided at the CALL.
+/// point is decided at the CALL. They follow RETURN-CODE too where a function of the user has a CALL: whether the unit which refers to it has the
+/// code of that is not told (`cobaltite_runtime::undefined::Marks::code_of_function`).
 pub fn follow_statuses(programs: &mut [Program]) {
     let is_file = |p: &Program, name: &str| executed(p.library, name).is_some_and(|e| e.does.is_file());
     let mut calls: Vec<Vec<crate::BlockId>> = Vec::new();
@@ -140,6 +141,8 @@ pub fn follow_statuses(programs: &mut [Program]) {
         is_there |= !of_program.is_empty();
         calls.push(of_program);
     }
+    let calls_in_function = |p: &Program| matches!(p.unit, crate::Unit::Function) && p.blocks.iter().any(|b| matches!(b.end, End::Call { .. }));
+    is_there |= programs.iter().any(calls_in_function);
     for (p, calls) in programs.iter_mut().zip(calls) {
         let follows = is_there && p.library == Some(Library::MicroFocus);
         if follows != p.follows_statuses || calls != p.byte_file_calls {

@@ -518,3 +518,42 @@ It shows `[  -12]` and `[     ]`.
 - `PIC SZZ9` is refused also without the clause: write `-ZZ9` or `+ZZ9`.
 - `ISO:1985`: the message for `S` names [`UDT072`](../unspecified-behaviour.md#registered-points), as the standard of 1985 does not tell whether it is allowed. No level of `--unspecified` accepts it.
 - RM/COBOL: the compile option S, with which the sign is a trailing `+`, is not supported yet; write `9(4)+`.
+
+## CORRESPONDING with BINARY-LONG and PIC X(n) COMP-X
+
+**`ADD` and `SUBTRACT` with `CORRESPONDING` take each pair of numbers, whatever their usage is** (HRLHLHPDF60U, HRLHLHPDF40Q): `BINARY-CHAR`, `BINARY-SHORT`, `BINARY-LONG` and `BINARY-DOUBLE`, which have no picture, and for Micro Focus `PIC X(n)` with `COMP-X` or `COMP-5` too. An earlier Cobaltite left such pairs out without a word, and `AMOUNT` stayed 5:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. TOTALS.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 NEW-ONES.
+          05 AMOUNT BINARY-LONG VALUE 1.
+          05 PIECES PIC 9(4) VALUE 1.
+       01 ALL-OF-THEM.
+          05 AMOUNT BINARY-LONG VALUE 5.
+          05 PIECES PIC 9(4) VALUE 5.
+       01 SHOWN PIC 9(4).
+       PROCEDURE DIVISION.
+           ADD CORRESPONDING NEW-ONES TO ALL-OF-THEM
+           MOVE AMOUNT OF ALL-OF-THEM TO SHOWN
+           DISPLAY SHOWN " " PIECES OF ALL-OF-THEM
+           GOBACK.
+```
+
+```text
+0006 0006
+```
+
+To keep the older result, give one of the two items another name.
+
+**With Micro Focus such a pair can end the run.** Where the result does not fit the bytes of the item, as 100 and 100 in `BINARY-CHAR`, the statement stops as the `ADD` of the two items does (HRLHLHPDF60TU903):
+
+```text
+a size error without ON SIZE ERROR, where the result does not fit the bytes of the target
+```
+
+Write `ON SIZE ERROR`, with which the item keeps its value and the other pairs are added, or take a larger item, as `BINARY-SHORT`.
+
+With GnuCOBOL a pair of `PIC X(n) COMP-5` is still left out, though cobc 3.2 adds it: not yet. Describe the items with as many 9s as the bytes hold, and the record stays as it is ([layout](../dialects/gnucobol-layout.md)): `PIC X(1)` to `PIC X(8)` as `9(2)`, `9(4)`, `9(7)`, `9(9)`, `9(12)`, `9(14)`, `9(16)` and `9(18)`. So `PIC X(2) COMP-5` becomes `PIC 9(4) COMP-5`; `9(2)` would have one byte.

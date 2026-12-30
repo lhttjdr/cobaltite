@@ -544,6 +544,23 @@ impl DataItem {
         self.node.is_node_named("pictureClause")
     }
 
+    /// Whether it is an elementary number: COMP-1 and COMP-2, what has a numeric picture, and BINARY-LONG and the like, which have none. No index,
+    /// pointer or object reference. `text_is_binary`: so is `PIC X(n)` with COMP-5 or COMP-X, see [`Program::is_number`], which is to be asked.
+    pub(crate) fn is_number(&self, text_is_binary: bool) -> bool {
+        if self.is_group() || self.usage.is_pointer() || matches!(self.usage, Usage::Index | Usage::ObjectReference) {
+            return false;
+        }
+        match &self.picture {
+            _ if matches!(self.usage, Usage::Float | Usage::Double) => true,
+            Some(p) => match p.category {
+                Category::Numeric | Category::ExternalFloat => true,
+                Category::Alphanumeric => text_is_binary && matches!(self.usage, Usage::NativeBinary | Usage::CompX),
+                _ => false,
+            },
+            None => matches!(self.usage, Usage::Binary | Usage::NativeBinary | Usage::CompX | Usage::Packed) || self.layout.is_some_and(|l| self.usage.as_native(l.size).is_some()),
+        }
+    }
+
     /// Whether it is a TYPEDEF.
     pub fn is_type(&self) -> bool {
         self.node.has_child("typedefClause")
@@ -963,6 +980,12 @@ impl Program {
     /// (HRLHLHPDF40F; Enterprise COBOL 6.5 Language Reference, p. 209).
     pub fn is_unbounded_group(&self, item: ItemId) -> bool {
         is_unbounded_group(&self.items, item)
+    }
+
+    /// Whether an item is an elementary number. The analysis and the lowering ask this alone. `PIC X(n)` with COMP-5 or COMP-X is a number of
+    /// n bytes for Micro Focus (HRLHLHPDF40Q). cobc 3.2 has it so too, but for GnuCOBOL it is still characters here: not yet.
+    pub fn is_number(&self, item: ItemId) -> bool {
+        self.items[item].is_number(self.settings.rules.run.wraps_binaries == Some(true))
     }
 
     /// The most occurrences which an item has: with OCCURS UNBOUNDED those of its [`Layout`]. None without OCCURS.

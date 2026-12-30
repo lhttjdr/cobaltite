@@ -145,6 +145,9 @@ pub unsafe extern "C" fn cbl_library_call(
     let name = crate::programs::name_in(ctx, name, len);
     let program = &ctx.meta.programs[caller as usize];
     let e = executed(program.library, &name).expect("cbl_library_is came before");
+    if is_code && e.sets_return_code {
+        ctx.has_given_code[caller as usize] = true;
+    }
     let arguments = std::slice::from_raw_parts(arguments, count as usize);
     if e.does.is_memory() {
         let item = (!status.is_null() && !is_code).then(|| status as usize..status as usize + status_len as usize);

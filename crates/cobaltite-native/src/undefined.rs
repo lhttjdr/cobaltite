@@ -11,7 +11,7 @@ use std::ops::Range;
 
 use cobaltite_rules::unspecified::Policy;
 use cobaltite_runtime::calls::TextFunction;
-use cobaltite_runtime::undefined::{Marks, Taken};
+use cobaltite_runtime::undefined::{Marks, Register, Taken};
 use cobaltite_runtime::unknown::{self, Unknown};
 
 use crate::Ctx;
@@ -210,6 +210,11 @@ impl Undefined {
     /// The item of ACCEPT ... FROM ENVIRONMENT, whose variable is not there.
     pub(crate) fn mark_accepted(&mut self, ptr: *const u8, len: u64) {
         self.marks.mark_accepted(ptr as usize..ptr as usize + len as usize);
+    }
+
+    /// [MF] See [`Marks::code_of_function`].
+    pub(crate) fn code_of_function(&mut self, function: &Register, caller: &Register) -> Result<(), String> {
+        self.marks.code_of_function(function, caller)
     }
 
     /// JSON-STATUS, where no page tells what it has.

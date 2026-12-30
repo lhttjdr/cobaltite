@@ -155,20 +155,16 @@ impl Gen<'_> {
         match operation {
             Operation::Fill { to, pieces } => {
                 let a = self.place(to);
-                let hostfd = cobaltite_ir::hostfd::any(&self.programs[self.program]);
-                if hostfd {
-                    // [MF] HOSTFD (HRCDRHCDIR8S): INITIALIZE leaves FILLER undefined, which no piece fills.
-                    self.line(format!("call void @cbl_forget_reads(ptr %ctx, ptr {}, i64 {})", a.ptr, a.len));
-                    for (offset, bytes) in pieces {
-                        if bytes.is_empty() {
-                            continue;
-                        }
-                        let at = self.value();
-                        self.line(format!("{at} = getelementptr i8, ptr {}, i64 {offset}", a.ptr));
-                        self.line(format!("call void @cbl_defines(ptr %ctx, ptr {at}, i64 {})", bytes.len()));
+                // [MF] INITIALIZE leaves FILLER as it was (HRLHLHPDF90B), which no piece fills: with HOSTFD (HRCDRHCDIR8S) and in the returning
+                // item of a function it has no value then. The marks of READ are forgotten in the whole item, as in the interpreter.
+                self.line(format!("call void @cbl_forget_reads(ptr %ctx, ptr {}, i64 {})", a.ptr, a.len));
+                for (offset, bytes) in pieces {
+                    if bytes.is_empty() {
+                        continue;
                     }
-                } else {
-                    self.line(format!("call void @cbl_defines(ptr %ctx, ptr {}, i64 {})", a.ptr, a.len));
+                    let at = self.value();
+                    self.line(format!("{at} = getelementptr i8, ptr {}, i64 {offset}", a.ptr));
+                    self.line(format!("call void @cbl_defines(ptr %ctx, ptr {at}, i64 {})", bytes.len()));
                 }
             }
             Operation::Read { file, .. } => {

@@ -81,14 +81,17 @@ impl Machine<'_> {
 impl<'a> Machine<'a> {
     /// Where the status goes, found with its subscripts before the routine reads or changes anything: the item after RETURNING, or
     /// RETURN-CODE if the routine sets it (HRCLRHCALL18).
-    fn place_of_status<'p>(&self, e: &Executed, returning: Option<&'p Returning>) -> Result1<StatusPlace<'p>>
+    fn place_of_status<'p>(&mut self, e: &Executed, returning: Option<&'p Returning>) -> Result1<StatusPlace<'p>>
     where
         'a: 'p,
     {
         let to: &'p Place = match returning {
             Some(Returning::Item(to)) => to,
             Some(Returning::Nothing) => return Ok(None),
-            None if e.sets_return_code => &self.programs[self.current.program].return_code,
+            None if e.sets_return_code => {
+                self.current.has_given_code = true;
+                &self.programs[self.current.program].return_code
+            }
             None => return Ok(None),
         };
         Ok(Some((to, self.memory.during(RETURNING, || self.range(to))?)))

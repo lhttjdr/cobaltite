@@ -520,3 +520,42 @@ AMOUNT cannot have BLANK WHEN ZERO, as its USAGE, its own or that of a group aro
 - `PIC SZZ9` は句がなくても拒否されます。`-ZZ9` か `+ZZ9` と書いてください。
 - `ISO:1985`：`S` についてのメッセージは [`UDT072`](../unspecified-behaviour.md#登録済みの点) を挙げます。1985 年の規格が、許されるかどうかを述べていないためです。`--unspecified` のどの段階でも受け入れません。
 - RM/COBOL：符号を末尾の `+` にするコンパイルオプション S は、まだサポートしていません。`9(4)+` と書いてください。
+
+## BINARY-LONG や PIC X(n) COMP-X のある CORRESPONDING
+
+**`CORRESPONDING` を指定した `ADD` と `SUBTRACT` は、`USAGE` が何であっても、数の組をすべて対象にします**（HRLHLHPDF60U、HRLHLHPDF40Q）。`PICTURE` のない `BINARY-CHAR`、`BINARY-SHORT`、`BINARY-LONG`、`BINARY-DOUBLE` を含み、Micro Focus では `COMP-X` か `COMP-5` を指定した `PIC X(n)` も含みます。以前の Cobaltite は、このような組を何も言わずに飛ばし、`AMOUNT` は 5 のままでした。
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. TOTALS.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 NEW-ONES.
+          05 AMOUNT BINARY-LONG VALUE 1.
+          05 PIECES PIC 9(4) VALUE 1.
+       01 ALL-OF-THEM.
+          05 AMOUNT BINARY-LONG VALUE 5.
+          05 PIECES PIC 9(4) VALUE 5.
+       01 SHOWN PIC 9(4).
+       PROCEDURE DIVISION.
+           ADD CORRESPONDING NEW-ONES TO ALL-OF-THEM
+           MOVE AMOUNT OF ALL-OF-THEM TO SHOWN
+           DISPLAY SHOWN " " PIECES OF ALL-OF-THEM
+           GOBACK.
+```
+
+```text
+0006 0006
+```
+
+以前の結果を保つには、2 つの項目の一方に別の名前を付けてください。
+
+**Micro Focus では、このような組で実行が終わることがあります。** `BINARY-CHAR` の 100 と 100 のように、結果が項目のバイトに収まらなければ、2 つの項目の `ADD` と同じように文が止まります（HRLHLHPDF60TU903）。
+
+```text
+a size error without ON SIZE ERROR, where the result does not fit the bytes of the target
+```
+
+`ON SIZE ERROR` を書けば、その項目は値を保ち、ほかの組は加算されます。または `BINARY-SHORT` のような大きい項目を使ってください。
+
+GnuCOBOL では、cobc 3.2 が加算する `PIC X(n) COMP-5` の組をまだ飛ばします。未対応です。バイトに入る桁数だけ 9 を書いてください。レコードはそのままです（[配置](../dialects/gnucobol-layout.md)）。`PIC X(1)` から `PIC X(8)` は、順に `9(2)`、`9(4)`、`9(7)`、`9(9)`、`9(12)`、`9(14)`、`9(16)`、`9(18)` です。たとえば `PIC X(2) COMP-5` は `PIC 9(4) COMP-5` と書きます。`9(2)` では 1 バイトになります。

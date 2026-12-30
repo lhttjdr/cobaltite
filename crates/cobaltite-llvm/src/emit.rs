@@ -164,6 +164,9 @@ declare void @cbl_described_call(ptr, i32, ptr, ptr, i64, ptr, ptr, i64, ptr, i6
 declare void @cbl_described_given(ptr, ptr, i64, i32, i32)
 declare void @cbl_calls(ptr, i32, i1)
 declare void @cbl_called_again(ptr, i32)
+declare void @cbl_activates(ptr, i32, i32)
+declare void @cbl_code_given(ptr, i32)
+declare void @cbl_code_of_function(ptr, i32, ptr, i64, i32, i32, ptr, i64, i32)
 declare i1 @cbl_enter(ptr, i32)
 declare ptr @cbl_activation(ptr, i32, ptr, ptr)
 declare ptr @cbl_local(ptr, i32, ptr)
@@ -4520,7 +4523,10 @@ impl<'a> Gen<'a> {
             self.line(format!("call void @cbl_eib_arguments(ptr %ctx, i32 {id}, ptr {ptrs}, i64 {count})"));
         }
         // After the arguments, as the interpreter's `enter_program_at`.
-        self.line(format!("call void @cbl_called_again(ptr %ctx, i32 {id})"));
+        match callee.unit {
+            Unit::Function => self.line(format!("call void @cbl_activates(ptr %ctx, i32 {id}, i32 {program})")),
+            _ => self.line(format!("call void @cbl_called_again(ptr %ctx, i32 {id})")),
+        }
         let (count, returning) = match shared {
             Some((n, to)) => {
                 // "For an operand that is described as a variable-occurrence data item, the maximum length is used"
@@ -4625,6 +4631,10 @@ impl<'a> Gen<'a> {
             // RETURN-CODE is COMP, and gets it as without GIVING, by a MOVE.
             Some(Returning::Item(to)) if is_area && cobaltite_ir::is_register_code(to) => {
                 let Some(area) = area_of(callee) else { return };
+                if callee.follows_statuses {
+                    let name = self.text("RETURN-CODE");
+                    self.line(format!("call void @cbl_used(ptr %ctx, ptr @sa{id}, i64 {}, i32 {name}, i32 {id})", area.size));
+                }
                 let a = self.place(to);
                 let (kind, name) = (self.t.kind(&area.kind), self.text(&area.name));
                 self.line(format!("call void @cbl_move_from(ptr %ctx, i32 {}, i32 {kind}, ptr @sa{id}, i64 {}, i32 {name})", cobaltite_native::ITEM, area.size));
@@ -4660,6 +4670,7 @@ impl<'a> Gen<'a> {
                     let kind = self.t.kind(&return_code.kind);
                     self.line(format!("call void @cbl_move_to(ptr %ctx, i32 {kind}, ptr {at}, i64 {})", return_code.size));
                     self.passes_status(&format!("@sa{id}"), area.size, &at, return_code.size);
+                    self.gives_code();
                 }
                 // Refused with @sa.
                 (None, _) => {}
@@ -4674,11 +4685,15 @@ impl<'a> Gen<'a> {
                     if callee.returning.is_none() {
                         self.passes_status(&source, callee.return_code.size, &at, callee.return_code.size);
                     }
+                    self.gives_code();
                 }
                 _ => self.refuse("a RETURN-CODE which is not at a fixed place"),
             },
         }
         self.line(format!("call void @cbl_leave(ptr %ctx, i32 {id})"));
+        if matches!(callee.unit, Unit::Function) {
+            self.code_of_function(id);
+        }
         if let Some((to, ptr)) = settled {
             self.returned_to(to, &ptr);
             // [MF] The result of a function of the user keeps the marks of what the function gave no value.
@@ -4787,6 +4802,31 @@ impl<'a> Gen<'a> {
         if self.programs[self.program].follows_statuses {
             self.line(format!("call void @cbl_passes(ptr %ctx, ptr {from}, i64 {from_len}, ptr {to}, i64 {to_len})"));
         }
+    }
+
+    /// [MF] A program which came back gave RETURN-CODE of this unit a code: a function of the user has it from what it called.
+    fn gives_code(&mut self) {
+        let program = self.program;
+        if matches!(self.programs[program].unit, Unit::Function) {
+            self.line(format!("call void @cbl_code_given(ptr %ctx, i32 {program})"));
+        }
+    }
+
+    /// [MF] The function of the user `id` came back: whether its RETURN-CODE and that of this unit are the same is asked if something it called
+    /// gave it one, see `Marks::code_of_function`.
+    fn code_of_function(&mut self, id: usize) {
+        let programs = self.programs;
+        let program = self.program;
+        // Where no RETURN-CODE is followed no function has a CALL.
+        if !programs[program].follows_statuses {
+            return;
+        }
+        let (Some(code), Some(own)) = (self.return_code_at(id), self.return_code_at(program)) else {
+            return self.refuse("a RETURN-CODE which is not at a fixed place");
+        };
+        let (of, to) = (&programs[id].return_code, &programs[program].return_code);
+        let (code_kind, own_kind) = (self.t.kind(&of.kind), self.t.kind(&to.kind));
+        self.line(format!("call void @cbl_code_of_function(ptr %ctx, i32 {id}, ptr {code}, i64 {}, i32 {code_kind}, i32 {program}, ptr {own}, i64 {}, i32 {own_kind})", of.size, to.size));
     }
 
     /// Where the RETURN-CODE of a program is, which it gives back if it has no system area.

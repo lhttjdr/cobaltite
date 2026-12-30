@@ -408,6 +408,8 @@ impl Machine<'_> {
             (None, _) => {
                 let code = &self.programs[self.current.program].return_code;
                 let range = self.range(code)?;
+                self.undefined.defines(range.clone());
+                self.current.has_given_code = true;
                 self.give("RETURN-CODE", &code.kind, range, &Value::Number(return_code.unwrap_or(Decimal::new(0, 0))))?;
             }
         }
