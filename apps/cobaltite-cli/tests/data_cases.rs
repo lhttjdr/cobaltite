@@ -1,12 +1,12 @@
 //! Data description entries and the structure of programs of Micro Focus: the rows of `design/cases/data-descriptions.tsv` and
 //! `program-structure.tsv`, ADDRESS OF PROGRAM, `mf-program-address.tsv`, those of `json-null.tsv` about SUPPRESS, and those of
-//! `reports.tsv` with a copybook, each a program in `data_cases.txt`, `structure_cases.txt`, `program_address_cases.txt`, `json_cases.txt`
-//! or `report_copy_cases.txt` with the pages it rests on. `run`, the
+//! `reports.tsv` with a copybook, and of `usage-bytes.tsv`, each a program in `data_cases.txt`, `structure_cases.txt`,
+//! `program_address_cases.txt`, `json_cases.txt`, `report_copy_cases.txt` or `usage_bytes_cases.txt` with the pages it rests on. `run`, the
 //! compiled program and Java have to show the same, `check --for` has to say beforehand whether they refuse it, and `analyze` has
 //! to have its items with their lengths, its programs, sections and paragraphs.
 //!
 //! A case starts with `=== <id> <what it is> (<pages>)`. A line `--- options` has options which the commands get besides, as an
-//! older level of the dialect. The next line has the status (`stops`: refused, nothing is shown), and
+//! older level of the dialect, or a rule file: `{rules}` is the folder of those in `tests/compile/rules`. The next line has the status (`stops`: refused, nothing is shown), and
 //! for each of the five ways `yes`, `no` (a valid program is refused, or an item is not known) or `wrong` (another result, or a
 //! program is executed which has to be refused). Both are known defects: the test fails if the case holds, and who corrects it
 //! writes `yes`. `no` of the first three has the words of the refusal, `--- not yet` (`not_yet/mod.rs`). A row `unsettled` has `stops`, as no page decides; it can be executed today (`wrong`), until it is refused or is
@@ -32,9 +32,11 @@ use graph_items::{Item, Nodes};
 use not_yet::NotYet;
 
 /// The programs of a table: `tests/<first>.txt`, `design/cases/<second>.tsv`.
-const TABLES: [(&str, &str); 5] = [("data_cases", "data-descriptions"), ("structure_cases", "program-structure"), ("program_address_cases", "mf-program-address"), ("json_cases", "json-null"), ("report_copy_cases", "reports")];
+const TABLES: [(&str, &str); 6] = [("data_cases", "data-descriptions"), ("structure_cases", "program-structure"), ("program_address_cases", "mf-program-address"), ("json_cases", "json-null"), ("report_copy_cases", "reports"), ("usage_bytes_cases", "usage-bytes")];
 /// A line of `program_address_cases.txt`, one for each warning which every way gives that carries the program out. Without a line there is none.
 const WARNED: &str = "--- warned ";
+/// The folder of the rule files, `{rules}` in the options of a case.
+const RULES: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/compile/rules");
 const WAYS: [&str; 5] = ["run", "compiled", "java", "check", "graph"];
 
 struct Case {
@@ -76,7 +78,7 @@ fn cases(file: &str) -> Vec<Case> {
         all.push(Case {
             id: title.split(' ').next().unwrap().to_string(),
             title: title.to_string(),
-            options: options.split_whitespace().map(String::from).collect(),
+            options: options.split_whitespace().map(|o| o.replace("{rules}", RULES)).collect(),
             status: fact("status").parse().ok(),
             marks: WAYS.map(fact),
             source: source.to_string(),
@@ -211,7 +213,9 @@ fn graph(case: &Case, folder: &Path) -> Result<Nodes, String> {
         if value.is_empty() { String::new() } else { format!("{} = \"{value}\"\n", &name[2..]) }
     };
     let format = case.options.iter().position(|o| o == "--format").map_or("free", |at| &case.options[at + 1]);
-    let settings = format!("[project]\nname = \"case\"\nsources = [\"src\"]\n\n[source]\nformat = \"{}\"\n{}{}", format.to_lowercase(), option("--dialect", "mf"), option("--encoding", ""));
+    // The rule file of a case; built-in rules beside another dialect are not given to the graph.
+    let rules = case.options.iter().find(|o| o.ends_with(".toml")).map_or(String::new(), |file| format!("rules = ['{file}']\n"));
+    let settings = format!("[project]\nname = \"case\"\nsources = [\"src\"]\n\n[source]\nformat = \"{}\"\n{}{}{rules}", format.to_lowercase(), option("--dialect", "mf"), option("--encoding", ""));
     fs::write(folder.join("cobaltite.toml"), settings).unwrap();
     let o = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(["analyze", "--compress", "none", "--project", ".", "-o", "out"]).current_dir(folder).output().unwrap();
     let Ok(lines) = fs::read_to_string(folder.join("out/graph.ndjson")) else { return Err(shown(&o)) };
@@ -1009,6 +1013,8 @@ struct Way {
     status: Option<i32>,
     out: String,
     told: String,
+    /// What the program wrote to `new.dat`.
+    new_file: Option<Vec<u8>>,
 }
 
 /// `run`, `compile` with its program, and `java` with its classes for `M.cbl` in free format and the files beside it, of which `in.toml`
@@ -1023,7 +1029,9 @@ fn in_each_way(name: &str, files: &[(&str, &str)], options: &[&str]) -> Vec<Way>
     let of = |name, made: Option<&Output>, ran: Option<&Output>| {
         let last = ran.or(made).unwrap();
         let told = [made, ran].into_iter().flatten().map(|o| text(&o.stderr)).collect();
-        Way { name, is_made: made.is_none_or(|m| m.status.success()), status: last.status.code(), out: text(&last.stdout), told }
+        let new_file = fs::read(folder.join("new.dat")).ok();
+        let _ = fs::remove_file(folder.join("new.dat"));
+        Way { name, new_file, is_made: made.is_none_or(|m| m.status.success()), status: last.status.code(), out: text(&last.stdout), told }
     };
     let input = files.iter().any(|(file, _)| *file == "in.toml").then_some("in.toml");
     let mut all = vec![of("run", None, Some(&cobaltite(&[&["run"][..], &input.map_or(vec![], |i| vec!["--input", i])].concat())))];
@@ -1269,6 +1277,161 @@ fn bytes_not_told_before_a_missing_parameter() {
     }
 }
 
+/// Items of a group with a number of bytes, `BINARY (4)` and the like (HRLHLHPDF40Q; RM/COBOL Language Reference 12, p. 141;
+/// HRLHLHDRMF01U909): the programs of `usage_bytes_cases.txt`.
+#[test]
+fn usage_bytes_cases() {
+    each_in_every_way("usage_bytes_cases");
+}
+
+/// UBY-008, DIALECT"RM" (HRLHLHDRMF01U909): `layout`, `check` and the graph have 2 bytes for the item with a USAGE of its own, and with
+/// IBMCOMP behind the dialect still, where C gets the 4 of the next word (HRLHLHPDF40Q). The program does not run, as every one with the dialect.
+#[test]
+fn dialect_rm_and_the_number_of_a_group_hrlhlhdrmf01u909() {
+    for (directives, lengths) in [("DIALECT\"RM\"", [9, 4, 2, 3]), ("DIALECT\"RM\" IBMCOMP", [10, 4, 2, 4])] {
+        let mut case = cases("usage_bytes_cases").into_iter().find(|c| c.id == "UBY-001").unwrap();
+        case.options.clear();
+        case.source = format!("$SET {directives}\n{}", case.source);
+        let wanted: Vec<(&str, u64)> = ["G", "A", "B", "C"].into_iter().zip(lengths).collect();
+        let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("dialect-rm-group-{}-{}", lengths[0], std::process::id()));
+        fs::create_dir_all(folder.join("w")).unwrap();
+        case.write(&folder);
+        let o = Command::new(env!("CARGO_BIN_EXE_cobaltite")).arg("layout").args(case.arguments()).current_dir(folder.join("w")).output().unwrap();
+        let text = String::from_utf8_lossy(&o.stdout).to_string();
+        for (name, length) in &wanted {
+            // offset, length, level, name
+            let has = |line: &str| line.split_whitespace().collect::<Vec<_>>().get(1..4).is_some_and(|w| w[0] == length.to_string() && w[2] == *name);
+            assert!(text.lines().any(has), "{directives} {name} {length}: {}", shown(&o));
+        }
+        let items: String = wanted.iter().map(|(name, length)| format!("{name}={length} ")).collect();
+        let nodes = graph(&case, &folder.join("g")).unwrap();
+        let (mark, other) = graph_items::mark(&nodes, &graph_items::items(items.trim()));
+        assert_eq!(mark, "yes", "{directives}: {other}");
+        fs::remove_dir_all(&folder).unwrap();
+        let found = checked("dialect-rm-group", &files_of(&case), &["--dialect", "MF"]);
+        assert!(found.is_empty(), "{directives}: {found:?}");
+        for way in in_each_way("dialect-rm-group", &files_of(&case), &["--dialect", "MF"]) {
+            assert!(way.status == Some(1) && way.out.is_empty() && way.told.contains("not supported: running a program with DIALECT\"RM\""), "{directives} {}: {}", way.name, way.told);
+        }
+    }
+}
+
+/// UBY-010: `storage.binary.group-bytes` in a rule file with the other rules of Micro Focus. B PIC 9(2) BINARY has 1 byte in its table of bytes
+/// (HRLHLHCLANU935), or the 4 of the group (HRLHLHPDF40Q). Another word is refused, with the two which it can be.
+#[test]
+fn a_rule_file_with_group_bytes_hrlhlhpdf40q() {
+    let case = cases("usage_bytes_cases").into_iter().find(|c| c.id == "UBY-018").unwrap();
+    for (word, wanted) in [("items-without-usage", Some("G 0008\nB 0001\n")), ("binary-items", Some("G 0011\nB 0004\n")), ("all-items", None)] {
+        let rules = format!("format = 1\nname = 'own'\nextends = ['MF']\n[storage.binary]\ngroup-bytes = '{word}'\n");
+        for way in in_each_way(&format!("group-bytes-{word}"), &[("M.cbl", &case.source), ("own.toml", &rules)], &["--dialect", "MF", "--rules", "own.toml"]) {
+            match wanted {
+                Some(out) => assert!(way.status == Some(0) && way.out == out, "{word} {}: {}{}", way.name, way.out, way.told),
+                None => assert!(way.status != Some(0) && way.out.is_empty() && ["storage.binary.group-bytes", "\"binary-items\", \"items-without-usage\""].iter().all(|w| way.told.contains(w)), "{word} {}: {}", way.name, way.told),
+            }
+        }
+    }
+}
+
+/// UBY-037 and UBY-038, docs/using/other-results.md: a rule file which has the number of bytes and not `group-bytes`, and one which says 'unknown'.
+/// The item with a USAGE has no known length, and the message names the rule; one without a USAGE or with a number of its own has. The line of
+/// the page gives the length of before (HRLHLHPDF40Q).
+#[test]
+fn a_rule_file_without_group_bytes_hrlhlhpdf40q() {
+    let pages = [include_str!("../../../docs/using/other-results.md"), include_str!("../../../docs/zh/using/other-results.md"), include_str!("../../../docs/ja/using/other-results.md")];
+    let line = block_of(pages, "toml", "group-bytes");
+    assert!(pages.iter().all(|p| p.contains("(storage.binary.group-bytes)`")));
+    let own = "format = 1\nname = 'own'\nsyntax = 'MF'\nextends = ['GC-run']\n[storage.binary]\nsigned = { 4 = 2, 9 = 4, 18 = 8 }\nunsigned = { 4 = 2, 9 = 4, 18 = 8 }\ngiven-bytes = true\n";
+    let unknown = "format = 1\nname = 'own'\nextends = ['MF']\n[storage.binary]\ngroup-bytes = 'unknown'\n";
+    let with_line = format!("format = 1\nname = 'more'\n{line}");
+    let told = "the length of B is not known: the rules of own do not tell whether the number of bytes of its group is for an item with a USAGE clause too (storage.binary.group-bytes)";
+    let shown = |items: &str| with_items(&format!("{items}\n01 L PIC 9(4)."), "MOVE LENGTH OF G TO L DISPLAY L");
+    // B in the group, and an item without a USAGE in a group B with one and no number.
+    let untold = ["01 G BINARY (4).\n   05 A PIC 9(2).\n   05 B PIC 9(2) BINARY.", "01 G BINARY (4).\n   05 H BINARY.\n      10 B PIC 9(2)."];
+    let known = [("01 G BINARY (4).\n   05 A PIC 9(2).\n   05 B PIC 9(2) BINARY (3).", "0007\n"), ("01 G BINARY.\n   05 B PIC 9(4) BINARY.", "0002\n")];
+    for (name, rules) in [("without", own), ("unknown", unknown)] {
+        let files = |source: &'_ str| [("M.cbl", source.to_string()), ("own.toml", rules.to_string()), ("more.toml", with_line.clone())];
+        for (at, items) in untold.iter().enumerate() {
+            let files = files(&shown(items));
+            let files: Vec<(&str, &str)> = files.iter().map(|(n, t)| (*n, t.as_str())).collect();
+            let options = ["--dialect", "MF", "--rules", "own.toml"];
+            for way in in_each_way(&format!("group-bytes-{name}-{at}"), &files, &options) {
+                assert!(way.status == Some(1) && way.out.is_empty() && way.told.contains(told), "{name} {}: {}{}", way.name, way.out, way.told);
+            }
+            let found = checked(&format!("group-bytes-{name}-{at}"), &files, &options);
+            assert!(found.iter().any(|d| d["text"].as_str().is_some_and(|t| t.contains(told))), "{name}: {found:?}");
+        }
+        for (items, out) in known {
+            let files = files(&shown(items));
+            let files: Vec<(&str, &str)> = files.iter().map(|(n, t)| (*n, t.as_str())).collect();
+            for way in in_each_way(&format!("group-bytes-{name}-known"), &files, &["--dialect", "MF", "--rules", "own.toml"]) {
+                assert!(way.status == Some(0) && way.out == out, "{name} {items} {}: {}{}", way.name, way.out, way.told);
+            }
+        }
+        let files = files(&shown(untold[0]));
+        let files: Vec<(&str, &str)> = files.iter().map(|(n, t)| (*n, t.as_str())).collect();
+        for way in in_each_way(&format!("group-bytes-{name}-remedy"), &files, &["--dialect", "MF", "--rules", "own.toml", "--rules", "more.toml"]) {
+            assert!(way.status == Some(0) && way.out == "0008\n", "{name} {}: {}{}", way.name, way.out, way.told);
+        }
+    }
+}
+
+/// UBY-014, docs/using/other-results.md (RM/COBOL Language Reference 12, p. 141; HRLHLHDRMF01U909): a file with records of 11 bytes, as an
+/// earlier Cobaltite wrote them, is converted by the program of the page, and is read wrongly with the description as it is, and rightly with
+/// the number at the item. With the rules of Micro Focus and the storage of RM/COBOL, and with RM/COBOL and the rules for files of GnuCOBOL and
+/// of Micro Focus, for which Java has no signs.
+#[test]
+fn guide_on_the_number_of_a_group_lrm_p141_hrlhlhdrmf01u909() {
+    const OLD: &str = "\0\0\0\x01\0\0\0\x02\0\0\x03\0\0\0\x0b\0\0\0\x0c\0\0\x0d";
+    const NEW: &[u8] = b"\0\0\0\x01\0\x02\0\0\x03\0\0\0\x0b\0\x0c\0\0\x0d";
+    let pages = [include_str!("../../../docs/using/other-results.md"), include_str!("../../../docs/zh/using/other-results.md"), include_str!("../../../docs/ja/using/other-results.md")];
+    let (group, conversion) = (block_of(pages, "cobol", "01 G BINARY (4)."), block_of(pages, "cobol", "OLD-FILE"));
+    assert!(conversion.contains(&group));
+    // The group of the page, and with the number at B, for who wants the bytes of before.
+    let keeps = group.replace("05 B PIC 9(2) BINARY.", "05 B PIC 9(2) BINARY (4).");
+    for (group, out) in [(&group, "0009\n"), (&keeps, "0011\n")] {
+        let source = with_items(&format!("{group}01 L PIC 9(4)."), "MOVE LENGTH OF G TO L DISPLAY L");
+        for way in in_each_way("group-of-the-page", &[("M.cbl", &source)], &["--dialect", "RM"]).iter().filter(|w| w.name != "java") {
+            assert!(way.status == Some(0) && way.out == out, "{}: {}{}", way.name, way.out, way.told);
+        }
+    }
+    let reads = |group: &str| {
+        format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n    SELECT F ASSIGN TO \"old.dat\" ORGANIZATION SEQUENTIAL.\n\
+             DATA DIVISION.\nFILE SECTION.\nFD F.\n{group}WORKING-STORAGE SECTION.\n01 AT-END PIC X VALUE \"N\".\n01 E PIC 9(4).\nPROCEDURE DIVISION.\nMAIN-1.\n    OPEN INPUT F\n\
+             \x20   PERFORM UNTIL AT-END = \"Y\"\n        READ F\n            AT END MOVE \"Y\" TO AT-END\n\
+             \x20           NOT AT END MOVE A TO E DISPLAY E MOVE B TO E DISPLAY E MOVE C TO E DISPLAY E\n        END-READ\n    END-PERFORM\n    CLOSE F\n    STOP RUN.\n"
+        )
+    };
+    const RIGHT: &str = "0001\n0002\n0003\n0011\n0012\n0013\n";
+    const WRONG: &str = "0001\n0000\n0512\n6608\n0011\n0000\n";
+    let of_page = block_of(pages, "toml", "MF-run");
+    for (at, (dialect, file)) in [("MF", "dialect-rm-storage-mf.toml"), ("RM", "comp-rm.toml"), ("RM", "own.toml")].into_iter().enumerate() {
+        let rules = if file == "own.toml" { file.to_string() } else { format!("{RULES}/{file}") };
+        let options = ["--dialect", dialect, "--rules", &rules];
+        let ways = |source: &str, old: &str| {
+            let mut all = in_each_way(&format!("group-file-{at}"), &[("M.cbl", source), ("old.dat", old), ("own.toml", &of_page)], &options);
+            if dialect == "RM" {
+                let java = all.pop().unwrap();
+                assert!(!java.is_made && java.told.contains("not supported in Java: signs in digits other than those of SIGN\"ASCII\""), "{}", java.told);
+            }
+            all
+        };
+        for way in ways(&conversion, OLD) {
+            assert!(way.status == Some(0) && way.new_file.as_deref() == Some(NEW), "{dialect} {}: {:?}\n{}", way.name, way.new_file, way.told);
+        }
+        for way in ways(&reads(&group), std::str::from_utf8(NEW).unwrap()).into_iter().chain(ways(&reads(&keeps), OLD)) {
+            assert!(way.status == Some(0) && way.out == RIGHT, "{dialect} {}: {}{}", way.name, way.out, way.told);
+        }
+        for way in ways(&reads(&group), OLD) {
+            match dialect {
+                "MF" => assert!(way.status == Some(3) && way.out == WRONG && way.told.contains("reading F (old.dat) failed with the status 9/018"), "{}: {}{}", way.name, way.out, way.told),
+                // The rest of the file is no whole record: one more is read, without a status.
+                _ => assert!(way.out.starts_with(WRONG), "{}: {}{}", way.name, way.out, way.told),
+            }
+        }
+    }
+}
+
 fn each_in_every_way(file: &str) {
     let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("{file}-{}", std::process::id()));
     let _ = fs::remove_dir_all(&work);
@@ -1353,7 +1516,6 @@ fn each_in_every_way(file: &str) {
         });
         let (said, text) = check(case, &run);
         found.push((3, said, text));
-        // `analyze` does not take `--rules`.
         if case.status.is_some() && case.marks[4] != "n/a" {
             let graph = graph(case, &here.join("g"));
             let (mark, other) = match graph {

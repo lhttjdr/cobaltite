@@ -106,6 +106,11 @@ Related: [semantic rules](../execution/semantic-rules.md) · [Java translation](
 | Java: [a program of IBM calls one which gives a `RETURN-CODE` of more than four digits](calls.md#return-code-of-a-program-of-another-dialect) | 70007 | 7: the first digits are lost, as with `run` | Translate again, and give numbers of up to four digits |
 | Java: [a program of Micro Focus calls one of GnuCOBOL, ISO 1985 or IBM](calls.md#return-code-of-a-program-of-another-dialect) | The `CALL` was made; for IBM the run stopped with `RTNCODE-SIZE` | The run stops at the `CALL`, as with `run`: `the size of the system area of … is not known` | Give both programs one dialect, as no way executes these two together |
 | `run`: [GnuCOBOL or ISO 1985 calls, without `RETURNING`, a program of another dialect whose header has it](calls.md#return-code-of-a-program-of-another-dialect), with an item which has not 4 bytes | A crash when the called program came back | The run stops there: `… has RETURNING in its header, and is called without it` | Give the `CALL` the phrase `RETURNING` with a number |
+| RM/COBOL: [an item with a `USAGE` and no number of bytes in a group with a number](#the-number-of-bytes-of-a-group-with-rmcobol), as `05 B PIC 9(2) BINARY` in `01 G BINARY (4)` | `B` had the 4 bytes of the group | `B` has 2, those of its picture. `LENGTH OF G`, a `MOVE` of `G` and what redefines it change | Nothing where only the program uses the group; `BINARY (4)` at the item keeps the bytes |
+| RM/COBOL: the same where the bytes of the group are too few for the item, as `05 N PIC 9(4) BINARY` in `01 G BINARY (1)`, or `05 N PIC 9(9) BINARY` in a group with `COMP-1` | Refused (`UDT046`) | Runs: `N` has the bytes of its picture | Nothing |
+| [A rule file of your own](rule-files.md) which extends `RM` and has rules for files: records with such an item | They had the longer item | They are shorter. An old file read with the same description gives other numbers | [Convert the file](#the-number-of-bytes-of-a-group-with-rmcobol), or write the number at the item |
+| [A rule file of your own](rule-files.md) with `given-bytes` which extends neither `MF` nor `RM`, or with `group-bytes = "unknown"`: a program with such an item | The item had the bytes of the group | The program is refused before the run where it needs the length of the item | [Add the rule `group-bytes`](#the-number-of-bytes-of-a-group-with-rmcobol) |
+| Micro Focus with `DIALECT"RM"`: `layout`, `check` and the graph of a program with such an item | The item had the bytes of the group | It has those of its picture | Nothing. Programs with this dialect do not run yet |
 
 ## More than 30 digits on the way
 
@@ -1033,3 +1038,83 @@ It shows:
 ```text
 today
 ```
+## The number of bytes of a group with RM/COBOL
+
+**The number in the `USAGE` of a group is for the items in it which have no `USAGE` clause of their own** (RM/COBOL Language Reference 12, p. 141; for `DIALECT"RM"` of Micro Focus HRLHLHDRMF01U909). In this group `A` has 4 bytes, `B` 2 and `C` 3, so `LENGTH OF G` is 9; it was 11.
+
+```cobol
+01 G BINARY (4).
+   05 A PIC 9(2).
+   05 B PIC 9(2) BINARY.
+   05 C PIC 9(2) BINARY (3).
+```
+
+- A group in it with a `USAGE` and no number ends the number for its own items; a group without a `USAGE` passes it on.
+- `COMP-1` of a group is the same here: its 2 bytes are for the items without a `USAGE` clause. The page has the rule for `BINARY`, `COMP-4` and `COMP-5` only, so this is a choice of Cobaltite.
+- Micro Focus without `DIALECT"RM"` gives the number to `B` too (HRLHLHPDF40Q): `LENGTH OF G` is 11, as before.
+- With `05 B PIC 9(2) BINARY (4).` the group has the 11 bytes of before.
+
+**Files:** with `--dialect RM` alone no file is read or written, as its rules for files are not known, so there is no old file. With a rule file which extends `RM` and has rules for files, as this one, there can be one:
+
+```toml
+format = 1
+name = "rm-files"
+extends = ["MF-run", "RM"]
+```
+
+Read with the unchanged description, `A`, `B` and `C` with 1, 2 and 3 become 1, 0 and 512, and at the end a record more can come, without an error. A file which RM/COBOL itself wrote has the new bytes.
+
+To convert an old file:
+
+1. Copy the record description and give it other names. In the copy, write the number of the group at the binary items (and groups) which have a `USAGE` and no number: `05 OLD-B PIC 9(2) BINARY (4)`. This is the old record.
+2. Run a program which reads the old file with this record and writes the new file with the unchanged description. It moves item by item, not the group.
+3. Put the new file in the place of the old one.
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+    SELECT OLD-FILE ASSIGN TO "old.dat" ORGANIZATION SEQUENTIAL.
+    SELECT NEW-FILE ASSIGN TO "new.dat" ORGANIZATION SEQUENTIAL.
+DATA DIVISION.
+FILE SECTION.
+FD OLD-FILE.
+01 OLD-G BINARY (4).
+   05 OLD-A PIC 9(2).
+   05 OLD-B PIC 9(2) BINARY (4).
+   05 OLD-C PIC 9(2) BINARY (3).
+FD NEW-FILE.
+01 G BINARY (4).
+   05 A PIC 9(2).
+   05 B PIC 9(2) BINARY.
+   05 C PIC 9(2) BINARY (3).
+WORKING-STORAGE SECTION.
+01 AT-END PIC X VALUE "N".
+PROCEDURE DIVISION.
+MAIN-1.
+    OPEN INPUT OLD-FILE OUTPUT NEW-FILE
+    PERFORM UNTIL AT-END = "Y"
+        READ OLD-FILE
+            AT END MOVE "Y" TO AT-END
+            NOT AT END
+                MOVE OLD-A TO A
+                MOVE OLD-B TO B
+                MOVE OLD-C TO C
+                WRITE G
+        END-READ
+    END-PERFORM
+    CLOSE OLD-FILE NEW-FILE
+    STOP RUN.
+```
+
+Where the record has to stay as it was, change only the description: write the number at the items in it, as in step 1.
+
+**A rule file of your own needs the rule** if it has `given-bytes` and extends neither `MF` nor `RM`. Without it, or with `"unknown"`, the length of `B` is not known, and the message is `the length of B is not known: the rules of own do not tell whether the number of bytes of its group is for an item with a USAGE clause too (storage.binary.group-bytes)`. An item without a `USAGE` clause and one with its own number are not concerned. These lines give the bytes of before; `"items-without-usage"` those of RM/COBOL:
+
+```toml
+[storage.binary]
+group-bytes = "binary-items"
+```
+

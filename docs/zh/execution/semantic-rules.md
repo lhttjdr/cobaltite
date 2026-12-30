@@ -63,6 +63,14 @@ unsigned = { 4 = 2, 9 = 4, 18 = 8 }
 
 这个示例中的数字没有用 Micro Focus 核对过，因此没有这样的内置文件。
 
+`[storage.binary]` 中的 `group-bytes` 说明组的 `USAGE` 中的字节数（如 `01 G BINARY (4)`）用于组内哪些项：
+
+- `"binary-items"`：用于每个自己没有字节数的二进制项。`MF` 采用它（HRLHLHPDF40Q）。
+- `"items-without-usage"`：只用于没有 `USAGE` 子句、也不在更近的带 `USAGE` 的组中的项。`RM` 采用它（RM/COBOL Language Reference 12，第 141 页），`DIALECT"RM"` 也设定它（HRLHLHDRMF01U909）。
+- 没有这条规则时，这种组中有 `USAGE` 而没有字节数的项，长度未知。
+
+它改变什么：[用户指南](../using/other-results.md#rmcobol-中组的字节数)。
+
 使用方法：`cobaltite layout --rules our-mf.toml PROG.CBL`，或者在 `cobaltite.toml` 的 `[source]` 或某个 `[[override]]` 下写 `rules = ["our-mf.toml"]`。两者也都接受内置文件的名称，例如 `GC, GC+MF`。`cobaltite rules --rules our-mf.toml` 显示此时生效的所有规则：每条规则的值、它是如何得知的、它来自哪个文件，以及哪些规则没有值。
 
 每个文件都需要 `format = 1`。如果文件的含义会与以前不同，这个数字就会增加，这样旧文件永远不会被错误地读取。数字更高的文件会被拒绝，并提示需要更新版本的 Cobaltite。

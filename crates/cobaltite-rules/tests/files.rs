@@ -2,7 +2,7 @@
 
 use std::path::{Path, PathBuf};
 
-use cobaltite_rules::{built_in, AssignDevices, Boundaries, Dialect, Evidence, GivenBytes, ImplicitItems, ItemKind, Platform, Rules, SignOfZero, Sizes, Shown, Word};
+use cobaltite_rules::{built_in, AssignDevices, Boundaries, Dialect, Evidence, GivenBytes, GroupBytes, ImplicitItems, ItemKind, Platform, Rules, SignOfZero, Sizes, Shown, Word};
 
 struct Folder(PathBuf);
 
@@ -131,6 +131,36 @@ fn given_bytes_and_boundaries_hrlhlhpdf40q() {
         assert_eq!(load("sync.boundaries", value).unwrap().sync.boundaries, expected, "{value}");
     }
     assert!(load("sync.boundaries", "'odd'").unwrap_err().contains("\"by-usage\", \"even\""));
+}
+
+/// `storage.binary.group-bytes`: the number of bytes of a group goes to each binary item without one with Micro Focus (HRLHLHPDF40Q), and to
+/// the items without a USAGE clause with RM/COBOL (Language Reference 12, p. 141). The other rules do not have it, as their
+/// dialects have no such number: a rule file on one of them, or with 'unknown', leaves the length of such an item unknown
+/// (UBY-037, UBY-038). UBY-010: the message for another word.
+#[test]
+fn bytes_of_a_group_hrlhlhpdf40q_lrm_p141() {
+    let f = Folder::new("group-bytes");
+    let load = |value: &str| {
+        f.write("x.toml", &format!("format = 1\nname = 'x'\nextends = ['MF']\n[storage.binary]\ngroup-bytes = {value}\n"));
+        f.load(&["x.toml"]).map(|r| r.storage.group_binary_bytes)
+    };
+    for (value, expected) in [("'binary-items'", Some(GroupBytes::BinaryItems)), ("'items-without-usage'", Some(GroupBytes::ItemsWithoutUsage)), ("'unknown'", None)] {
+        assert_eq!(load(value).unwrap(), expected, "{value}");
+    }
+    assert!(load("'all'").unwrap_err().contains("\"binary-items\", \"items-without-usage\""));
+    for (name, _) in built_in() {
+        let r = Rules::load(&[name.to_string()], Path::new("")).unwrap();
+        if r.syntax.is_none() {
+            continue;
+        }
+        let has_number = r.storage.given_binary_bytes == Some(GivenBytes::Exact);
+        assert_eq!(r.storage.group_binary_bytes.is_some(), has_number, "{name}");
+        match name {
+            "MF" => assert_eq!(r.storage.group_binary_bytes, Some(GroupBytes::BinaryItems)),
+            "RM" => assert_eq!(r.storage.group_binary_bytes, Some(GroupBytes::ItemsWithoutUsage)),
+            _ => assert_eq!(r.storage.group_binary_bytes, None, "{name}"),
+        }
+    }
 }
 
 /// The rules for what RM/COBOL and DIALECT"RM" have of their own: `names.assign-devices` (Language Reference 12, p. 79;

@@ -634,8 +634,8 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
       qualified data-name of `ASSIGN` (p. 80) and `STOP RUN` with an integer of `USAGE DISPLAY` (p. 424) are also done for
       RM/COBOL itself (`--dialect RM`), without the warnings.
     - Each of these is a rule, which a rule file can set: `names.assign-devices`, `names.implicit-items`,
-      `names.keys-qualified-by-file`, `storage.empty-groups` and `types.stop-run-number`. `DIALECT"RM"` sets the first
-      four and `DIALECT"ACU"` the third; another `DIALECT` after it sets them back.
+      `names.keys-qualified-by-file`, `storage.empty-groups`, `storage.binary.group-bytes` and `types.stop-run-number`.
+      `DIALECT"RM"` sets the first five and `DIALECT"ACU"` the third; another `DIALECT` after it sets them back.
       Tests: `what_rm_has_of_its_own_sjz1742952238557_rdi1742952335634` and `micro_focus_dialect_rm_by_version`
       (options.rs), both of cobaltite-rules.
     - An item without a clause of its own in a group with `USAGE INDEX`, `POINTER` or `COMP-1` (two bytes with
@@ -659,6 +659,9 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
     not run, the tests take this storage from a rule file, which a test compares with what the list sets.
     - Binary items take 2 bytes for 1 to 4 digits, 4 for 5 to 9, 8 for 10 to 18 and 16 for 19 to 30 (Language Reference
       12, p. 143). `BINARY (n)` keeps its n bytes, 1 to 16, which `IBMCOMP` by itself raises (sjz1742952238557).
+    - The n of a group is for the items in it without a `USAGE` clause (HRLHLHDRMF01U909), also with `IBMCOMP` behind the
+      dialect, and not for each binary item, as without the dialect (HRLHLHPDF40Q). Test
+      `dialect_rm_and_the_number_of_a_group_hrlhlhdrmf01u909`.
     - An item of any usage with `SYNCHRONIZED` begins on an even byte. One of an odd length has a FILLER byte after it, or
       before it with `RIGHT`; `INDEX` is so without the clause (sjz1742952238557; pp. 139-140, 145). A redefinition of
       an item with `RIGHT` begins at that byte (p. 139); Java refuses such a redefinition.

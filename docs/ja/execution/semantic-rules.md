@@ -63,6 +63,14 @@ unsigned = { 4 = 2, 9 = 4, 18 = 8 }
 
 この例の数値は Micro Focus で確認していません。そのため、そのような内蔵のファイルはありません。
 
+`[storage.binary]` の `group-bytes` は、`01 G BINARY (4)` のような集団項目の `USAGE` のバイト数が、その中のどの項目に及ぶかを表します：
+
+- `"binary-items"`：自分のバイト数がない 2 進項目すべて。`MF` の値です（HRLHLHPDF40Q）。
+- `"items-without-usage"`：`USAGE` 句がなく、`USAGE` のあるより近い集団項目の中にもない項目だけ。`RM` の値で（RM/COBOL Language Reference 12、141 ページ）、`DIALECT"RM"` もこれを設定します（HRLHLHDRMF01U909）。
+- この規則がなければ、そのような集団項目の中で `USAGE` がありバイト数のない項目の長さはわかりません。
+
+これで何が変わるか：[利用者の手引き](../using/other-results.md#rmcobol-での集団項目のバイト数)。
+
 使い方：`cobaltite layout --rules our-mf.toml PROG.CBL`、または `cobaltite.toml` の `[source]` か `[[override]]` の中に `rules = ["our-mf.toml"]` と書きます。どちらも `GC, GC+MF` のような内蔵ファイルの名前も受け付けます。`cobaltite rules --rules our-mf.toml` は、そのとき有効なすべての規則を表示します：それぞれの値、それがどのようにわかったか、それがどのファイルから来たか、そしてどれが値を持たないか。
 
 `format = 1` は各ファイルに必要です。ファイルの意味が以前と変わる場合はこの番号が上がるので、古いファイルが誤って読まれることはありません。より大きい番号のファイルは、新しいバージョンの Cobaltite が必要であるというメッセージとともに拒否されます。

@@ -221,7 +221,7 @@ fn write_rules(out: &mut Out, before: Option<&Rules>, after: &Rules) {
     write_parts!(
         out, "rules.storage.", Storage, before.map(|b| &b.storage), &after.storage;
         placing after_variable_table picture_from_value address index procedure_pointer bit comp_1 comp_2 comp
-        signed_binary unsigned_binary given_binary_bytes embedded_sign ebcdic default_sign signed_native
+        signed_binary unsigned_binary given_binary_bytes group_binary_bytes embedded_sign ebcdic default_sign signed_native
         unsigned_native native_characters comp_x_digits comp_x_characters empty_groups
         ; without usages sync
     );

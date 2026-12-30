@@ -284,6 +284,8 @@ pub struct Storage {
     pub unsigned_binary: Option<Sizes>,
     /// The bytes of `BINARY (2)` and the like, which give the number of bytes of each binary item.
     pub given_binary_bytes: Option<GivenBytes>,
+    /// To which items of a group with `BINARY (n)` and the like its number of bytes goes.
+    pub group_binary_bytes: Option<GroupBytes>,
     /// How the sign is in the first or the last digit of a zoned item, and in the last half byte
     /// of a packed one: the conventions of `SIGN` of Micro Focus, see [`EmbeddedSign`].
     pub embedded_sign: Option<EmbeddedSign>,
@@ -328,6 +330,16 @@ pub enum HandlerEntries {
     BeforeDirectives,
     /// No page of the release tells: UFI050.
     Untold,
+}
+
+/// To which binary items of a group the number of bytes in the USAGE of the group goes. An item with a number of its own keeps that.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum GroupBytes {
+    /// To each one without a number, also one with a USAGE clause: Micro Focus (HRLHLHPDF40Q).
+    BinaryItems,
+    /// To those without a USAGE clause which are in no nearer group with one: RM/COBOL (Language Reference 12, p. 141) and
+    /// DIALECT"RM" of Micro Focus (HRLHLHDRMF01U909).
+    ItemsWithoutUsage,
 }
 
 /// How many bytes `BINARY (n)` and the like take.

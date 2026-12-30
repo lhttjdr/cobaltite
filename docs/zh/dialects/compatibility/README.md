@@ -263,6 +263,7 @@ RM/COBOL 的布局来自其 User's Guide 第二版的附录 C（规则 `RM`）�
 - `COMP` 每字节一位数字，另有一个符号字节。
 - `COMP-1` 占两字节。
 - `COMP-6` 每字节两位数字，不带符号。
+- 组的字节数（如 `BINARY (4)`）用于组内没有 `USAGE` 子句的项（Language Reference Manual，p. 141；测试 `usage_bytes_cases`）。有哪些变化：[用户指南](../../using/other-results.md#rmcobol-中组的字节数)。
 - 带 `SYNCHRONIZED` 的任何用法的数据项以及 `INDEX` 数据项从偶数字节开始，长度为奇数时加一个 FILLER 字节（Language Reference Manual，pp. 139–140、145；测试 `synchronized_on_even_bytes`）。重定义带 `RIGHT` 的数据项时，也包括其前面的那个字节（第 139 页）。被拒绝的：没有页面说明该字节位置的四种布局（UDT050），长度为奇数的数据项同时带该子句和 `OCCURS`，以及重定义带 `RIGHT` 的这种记录。
 
 RM/COBOL 的特殊寄存器都有（pp. 14–21）：

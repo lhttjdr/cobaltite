@@ -2312,12 +2312,15 @@ impl DataBuilder<'_> {
             Usage::NativeBinary => !(takes_texts && is_no_number && category != Some(Category::Alphanumeric)),
             _ => true,
         });
-        // HRLHLHPDF40Q: the number of bytes of the group is for its binary items
-        // which do not give one.
-        if let (Some(Usage::Binary | Usage::NativeBinary), Some(bytes), Some(own)) =
-            (&own_usage, inherited.as_ref().and_then(Usage::given_bytes), operand.as_deref())
-        {
-            own_usage = Some(Usage::Other(format!("{own}({bytes})")));
+        // The number of bytes of the group is for its binary items which do not give one (HRLHLHPDF40Q). In RM/COBOL and with
+        // DIALECT"RM" it is for those without a USAGE clause alone, which have it from `inherited` (RM/COBOL Language Reference 12,
+        // p. 141; HRLHLHDRMF01U909). Without the rule such an item has no known length (`lacks_bytes_of_group` in layout.rs).
+        if self.p.settings.rules.storage.group_binary_bytes == Some(cobaltite_rules::GroupBytes::BinaryItems) {
+            if let (Some(Usage::Binary | Usage::NativeBinary), Some(bytes), Some(own)) =
+                (&own_usage, inherited.as_ref().and_then(Usage::given_bytes), operand.as_deref())
+            {
+                own_usage = Some(Usage::Other(format!("{own}({bytes})")));
+            }
         }
         let national_group = match clause("groupUsageClause") {
             Some(c) => name_of(&c).ends_with("NATIONAL"),

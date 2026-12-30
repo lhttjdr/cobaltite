@@ -2,6 +2,7 @@
 # in src/options.rs of cobaltite-rules compares them). A program with the dialect itself does not run, for what else the dialect changes.
 # - Words as those of RM/COBOL (Language Reference 12, p. 143; GUID-FFB75D4D, byc1742952256386).
 # - BINARY (n) keeps its n bytes (sjz1742952238557).
+# - The number of a group is for the items in it without a USAGE clause (HRLHLHDRMF01U909; Language Reference 12, p. 141).
 # - SYNCHRONIZED as in RM/COBOL (Language Reference 12, pp. 139-140; sjz1742952238557).
 format = 1
 name = 'dialect-rm-storage-mf'
@@ -11,6 +12,7 @@ extends = ['MF']
 signed = { 4 = 2, 9 = 4, 18 = 8, 30 = 16 }
 unsigned = { 4 = 2, 9 = 4, 18 = 8, 30 = 16 }
 given-bytes = true
+group-bytes = "items-without-usage"
 
 [storage.comp-5]
 signed = { 4 = 2, 9 = 4, 18 = 8, 30 = 16 }

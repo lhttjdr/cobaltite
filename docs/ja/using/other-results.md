@@ -108,6 +108,11 @@
 | Java：[4 桁を超える `RETURN-CODE` を返すプログラムを IBM のプログラムが呼び出す](calls.md#return-code-of-a-program-of-another-dialect) | 70007 | 7。`run` と同じく先頭の桁が失われる | 変換し直し、返す数を 4 桁までにする |
 | Java：[Micro Focus のプログラムが GnuCOBOL、ISO 1985、IBM のプログラムを呼び出す](calls.md#return-code-of-a-program-of-another-dialect) | `CALL` を実行した。IBM では `RTNCODE-SIZE` で止まった | `run` と同じく `CALL` で止まる：`the size of the system area of … is not known` | 両方のプログラムを同じ方言にする。この二つを一緒に実行する方法はない |
 | `run`：[見出しに `RETURNING` がある別の方言のプログラムを、GnuCOBOL か ISO 1985 が `RETURNING` なしで呼び出し](calls.md#return-code-of-a-program-of-another-dialect)、その項目が 4 バイトでない | 呼び出されたプログラムが戻るときに異常終了した | そこで止まる：`… has RETURNING in its header, and is called without it` | `CALL` に数字項目を持つ `RETURNING` 句を付ける |
+| RM/COBOL：[バイト数のある集団項目の中の、自分の `USAGE` がありバイト数のない項目](#rmcobol-での集団項目のバイト数)。例：`01 G BINARY (4)` の中の `05 B PIC 9(2) BINARY` | `B` は集団項目の 4 バイトだった | `B` は PICTURE どおりの 2 バイト。`LENGTH OF G`、`G` の `MOVE`、`G` を再定義するものが変わる | 集団項目をプログラムの中だけで使うなら不要。項目に `BINARY (4)` と書けば元のバイト数のまま |
+| RM/COBOL：同じもので、集団項目のバイト数が項目には足りないもの。例：`01 G BINARY (1)` の中の `05 N PIC 9(4) BINARY`、`COMP-1` の集団項目の中の `05 N PIC 9(9) BINARY` | 拒否（`UDT046`） | 動く。`N` は PICTURE どおりのバイト数 | 不要 |
+| `RM` を拡張し、ファイルの規則もある[自分の規則ファイル](rule-files.md)：そのような項目のあるレコード | 長いほうの項目だった | レコードが短くなる。同じ記述で古いファイルを読むと別の数になる | [ファイルを変換する](#rmcobol-での集団項目のバイト数)か、項目にバイト数を書く |
+| `given-bytes` があり `MF` も `RM` も拡張しない[自分の規則ファイル](rule-files.md)、または `group-bytes = "unknown"` と書いた規則ファイル：そのような項目のあるプログラム | 項目は集団項目のバイト数だった | プログラムが項目の長さを必要とすれば、実行前に拒否 | [規則 `group-bytes` を加える](#rmcobol-での集団項目のバイト数) |
+| `DIALECT"RM"` を使う Micro Focus：そのような項目のあるプログラムの `layout`、`check`、グラフ | 項目は集団項目のバイト数だった | PICTURE どおりのバイト数 | 不要。この方言のプログラムはまだ実行しない |
 
 ## 30 桁を超える途中の結果
 
@@ -1035,3 +1040,85 @@ java -cp out LocalDate2
 ```text
 today
 ```
+## RM/COBOL での集団項目のバイト数
+
+**集団項目の `USAGE` のバイト数は、その中で自分の `USAGE` 句がない項目のためのものです**（RM/COBOL Language Reference 12、141 ページ。Micro Focus の `DIALECT"RM"` は HRLHLHDRMF01U909）。次の集団項目では `A` が 4 バイト、`B` が 2 バイト、`C` が 3 バイトなので、`LENGTH OF G` は 9 です。以前は 11 でした。
+
+```cobol
+01 G BINARY (4).
+   05 A PIC 9(2).
+   05 B PIC 9(2) BINARY.
+   05 C PIC 9(2) BINARY (3).
+```
+
+- その中の、`USAGE` がありバイト数のない集団項目では、外側のバイト数はその項目に及びません。`USAGE` のない集団項目は、バイト数を中の項目に渡します。
+- 集団項目の `COMP-1` もここでは同じです。その 2 バイトは `USAGE` 句のない項目のためのものです。ページの規則は `BINARY`、`COMP-4`、`COMP-5` だけのものなので、これは Cobaltite の選択です。
+- `DIALECT"RM"` を使わない Micro Focus では `B` もこのバイト数になります（HRLHLHPDF40Q）。`LENGTH OF G` は以前と同じ 11 です。
+- `05 B PIC 9(2) BINARY (4).` と書けば、集団項目は以前の 11 バイトのままです。
+
+**ファイル：** `--dialect RM` だけでは、ファイルの規則がわからないためファイルを読み書きしないので、古いファイルはありません。`RM` を拡張し、ファイルの規則もある次のような規則ファイルでは、古いファイルがあり得ます：
+
+```toml
+format = 1
+name = "rm-files"
+extends = ["MF-run", "RM"]
+```
+
+変えていない記述で読むと、1、2、3 だった `A`、`B`、`C` は 1、0、512 になり、終わりにレコードが 1 件多く、誤りなしで読まれることがあります。RM/COBOL 自身が書いたファイルは新しいバイト数です。
+
+古いファイルの変換：
+
+1. レコード記述を写して別の名前を付けます。写しの中で、`USAGE` がありバイト数のない 2 進項目（と集団項目）に集団項目のバイト数を書きます：`05 OLD-B PIC 9(2) BINARY (4)`。これが古いレコードです。
+2. 古いファイルをこのレコードで読み、新しいファイルを変えていない記述で書くプログラムを実行します。集団項目ごとではなく、項目ごとに `MOVE` します。
+3. 古いファイルを新しいファイルに置き換えます。
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+    SELECT OLD-FILE ASSIGN TO "old.dat" ORGANIZATION SEQUENTIAL.
+    SELECT NEW-FILE ASSIGN TO "new.dat" ORGANIZATION SEQUENTIAL.
+DATA DIVISION.
+FILE SECTION.
+FD OLD-FILE.
+01 OLD-G BINARY (4).
+   05 OLD-A PIC 9(2).
+   05 OLD-B PIC 9(2) BINARY (4).
+   05 OLD-C PIC 9(2) BINARY (3).
+FD NEW-FILE.
+01 G BINARY (4).
+   05 A PIC 9(2).
+   05 B PIC 9(2) BINARY.
+   05 C PIC 9(2) BINARY (3).
+WORKING-STORAGE SECTION.
+01 AT-END PIC X VALUE "N".
+PROCEDURE DIVISION.
+MAIN-1.
+    OPEN INPUT OLD-FILE OUTPUT NEW-FILE
+    PERFORM UNTIL AT-END = "Y"
+        READ OLD-FILE
+            AT END MOVE "Y" TO AT-END
+            NOT AT END
+                MOVE OLD-A TO A
+                MOVE OLD-B TO B
+                MOVE OLD-C TO C
+                WRITE G
+        END-READ
+    END-PERFORM
+    CLOSE OLD-FILE NEW-FILE
+    STOP RUN.
+```
+
+レコードを元のままにする必要があるときは、記述だけを変えます。手順 1 のように、その中の項目にバイト数を書きます。
+
+**自分の規則ファイルにはこの規則が必要です。** `given-bytes` があり、`MF` も `RM` も拡張しない場合です。規則がないか `"unknown"` のとき、`B` の長さはわからず、メッセージは `the length of B is not known: the rules of own do not tell whether the number of bytes of its group is for an item with a USAGE clause too (storage.binary.group-bytes)` です。`USAGE` 句のない項目と、自分のバイト数がある項目には関係しません。次の行で以前のバイト数になります。`"items-without-usage"` なら RM/COBOL のバイト数です：
+
+```toml
+[storage.binary]
+group-bytes = "binary-items"
+```
+
+<a id="receivers-and-subscripts-while-bytes-are-not-known"></a>
+

@@ -294,9 +294,9 @@ const SECTIONS: [&str; 16] = [
 ];
 
 /// Those which have one key, without the ones in `run`.
-const KEYS: [&str; 85] = [
+const KEYS: [&str; 86] = [
     "storage.placing", "storage.after-variable-table", "storage.picture-from-value", "storage.address", "storage.index", "storage.procedure-pointer", "storage.bit", "storage.comp-1", "storage.comp-2", "storage.comp", "storage.binary.signed",
-    "storage.binary.unsigned", "storage.binary.given-bytes", "storage.embedded-sign", "storage.default-sign", "storage.charset", "storage.comp-5.signed", "storage.comp-5.unsigned", "storage.comp-5.characters", "storage.comp-x.digits",
+    "storage.binary.unsigned", "storage.binary.given-bytes", "storage.binary.group-bytes", "storage.embedded-sign", "storage.default-sign", "storage.charset", "storage.comp-5.signed", "storage.comp-5.unsigned", "storage.comp-5.characters", "storage.comp-x.digits",
     "storage.comp-x.characters", "storage.sync.boundaries", "storage.sync.on-group", "storage.sync.groups", "storage.sync.binary", "storage.sync.comp-x", "storage.sync.address",
     "storage.sync.index", "storage.sync.procedure-pointer", "storage.sync.float", "storage.sync.double", "storage.sync.other", "storage.sync.characters", "storage.empty-groups",
     "names.length", "names.assign-to-items", "names.assign-defines-items", "names.assign-devices", "names.implicit-items", "names.keys-qualified-by-file", "names.rename-records", "names.registers", "names.file-registers",
@@ -476,6 +476,9 @@ pub(crate) fn set(rules: &mut Rules, key: &str, v: &Value) -> Result<(), String>
         "storage.binary.signed" => put!(s.signed_binary, sizes),
         "storage.binary.unsigned" => put!(s.unsigned_binary, sizes),
         "storage.binary.given-bytes" => put!(s.given_binary_bytes, given_bytes),
+        "storage.binary.group-bytes" => {
+            put!(s.group_binary_bytes, |v| choice(v, &[("binary-items", GroupBytes::BinaryItems), ("items-without-usage", GroupBytes::ItemsWithoutUsage)]))
+        }
         "storage.embedded-sign" => put!(
             s.embedded_sign,
             |v| choice(

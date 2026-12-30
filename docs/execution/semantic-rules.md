@@ -78,6 +78,15 @@ unsigned = { 4 = 2, 9 = 4, 18 = 8 }
 The numbers in this example have not been checked with Micro Focus, which is why
 there is no such built-in file.
 
+`group-bytes` in `[storage.binary]` tells to which items of a group the number in its `USAGE` goes, as in `01 G BINARY (4)`:
+
+- `"binary-items"`: to each binary item without a number of its own. `MF` has it (HRLHLHPDF40Q).
+- `"items-without-usage"`: only to the items without a `USAGE` clause which are in no nearer group with one. `RM` has it
+  (RM/COBOL Language Reference 12, p. 141), and `DIALECT"RM"` sets it (HRLHLHDRMF01U909).
+- Without the rule the length of an item with a `USAGE` and no number in such a group is not known.
+
+What it changes: [the user guide](../using/other-results.md#the-number-of-bytes-of-a-group-with-rmcobol).
+
 To use it: `cobaltite layout --rules our-mf.toml PROG.CBL`, or in `cobaltite.toml`
 `rules = ["our-mf.toml"]` under `[source]` or an `[[override]]`. Both also take names of
 built-in files, such as `GC, GC+MF`. `cobaltite rules --rules our-mf.toml` shows all rules

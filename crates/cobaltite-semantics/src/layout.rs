@@ -221,6 +221,15 @@ impl Layouter<'_> {
         if item.picture.is_none() && !item.usage.is_self_describing(self.rules) && node.has_child("pictureClause") {
             return None; // Reported when parsing the picture.
         }
+        if self.lacks_bytes_of_group(id) {
+            let text = format!(
+                "the length of {name} is not known: the rules of {} do not tell whether the number of bytes of its group is for an item with a USAGE \
+                 clause too (storage.binary.group-bytes)",
+                self.rules.name
+            );
+            self.p.issue(Certainty::Unsure, ids::LAYOUT_LENGTH, &node, text);
+            return None;
+        }
         let size = size_of(item.picture.as_ref(), &item.usage, item.sign, self.rules).ok();
         if let Some(size) = size.filter(|&size| item.synchronized && has_untold_boundary(&item.usage, size, self.rules)) {
             let place = format!("not supported: {name}, a binary item of {size} bytes with SYNCHRONIZED and IBMCOMP");
@@ -270,6 +279,21 @@ impl Layouter<'_> {
                 None
             }
         }
+    }
+
+    /// Whether its bytes depend on `storage.binary.group-bytes`, which the rules do not have: it, or the nearest group with a USAGE clause,
+    /// is COMP, COMP-4, BINARY or COMP-5 without a number, and a group around that has one.
+    fn lacks_bytes_of_group(&self, id: ItemId) -> bool {
+        if self.rules.storage.group_binary_bytes.is_some() {
+            return false;
+        }
+        let up = std::iter::successors(Some(id), |&i| self.p.items[i].parent).map(|i| &self.p.items[i]);
+        let mut written = up.filter(|i| i.node.has_child("usageClause")).peekable();
+        let is_plain = |i: &&DataItem| matches!(i.usage, Usage::Binary | Usage::NativeBinary);
+        if !written.peek().is_some_and(is_plain) {
+            return false;
+        }
+        written.find(|i| !is_plain(i)).is_some_and(|i| i.usage.given_bytes().is_some())
     }
 
     /// `01 A VALUE "abc".` has the picture `X(3)` for some compilers.

@@ -300,6 +300,8 @@ Layouts of RM/COBOL are from Appendix C of its User's Guide, second edition (the
 - `COMP` with a digit in each byte and a byte for the sign.
 - `COMP-1` of two bytes.
 - `COMP-6` with two digits in each byte and no sign.
+- The number of bytes of a group, as in `BINARY (4)`, for the items in it without a `USAGE` clause (Language Reference Manual,
+  p. 141; test `usage_bytes_cases`). What changes: [the user guide](../../using/other-results.md#the-number-of-bytes-of-a-group-with-rmcobol).
 - Items of any usage with `SYNCHRONIZED`, and `INDEX` items, begin on an even byte, with a FILLER byte for an odd length
   (Language Reference Manual, pp. 139-140, 145; test `synchronized_on_even_bytes`). A redefinition of an item with
   `RIGHT` has the byte before it too (p. 139). Refused: four layouts for which no page tells where that byte goes

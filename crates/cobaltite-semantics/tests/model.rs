@@ -799,8 +799,8 @@ fn micro_focus_dialect_rm_binary_sizes_sjz1742952238557() {
     for n in [0, 17] {
         assert_eq!(rm_layouts("", &format!("01 R PIC 9 BINARY({n}).")), ["R ?"], "{n}");
     }
-    // The bytes of a group are for its binary items without their own (HRLHLHDRMF01U909).
-    assert_eq!(rm_layouts("", "01 R USAGE COMP(3). 05 A PIC 9. 05 B PIC 9 BINARY(1). 05 G BINARY. 10 C PIC 9."), ["R 0+7", "A 0+3", "B 3+1", "G 4+3", "C 4+3"]);
+    // The bytes of a group are for its items without a USAGE clause (HRLHLHDRMF01U909), so G BINARY and its C take the table of RM/COBOL.
+    assert_eq!(rm_layouts("", "01 R USAGE COMP(3). 05 A PIC 9. 05 B PIC 9 BINARY(1). 05 G BINARY. 10 C PIC 9."), ["R 0+6", "A 0+3", "B 3+1", "G 4+2", "C 4+2"]);
 }
 
 /// SYNCHRONIZED of DIALECT"RM" "follows ... RM/COBOL specifications" (sjz1742952238557): an item of any usage begins on an

@@ -108,6 +108,11 @@
 | Java：[IBM 的程序调用给出四位以上 `RETURN-CODE` 的程序](calls.md#return-code-of-a-program-of-another-dialect) | 70007 | 7：前面的数字丢失，与 `run` 相同 | 重新翻译，并只给出最多四位的数 |
 | Java：[Micro Focus 的程序调用 GnuCOBOL、ISO 1985 或 IBM 的程序](calls.md#return-code-of-a-program-of-another-dialect) | 执行了 `CALL`；对 IBM，运行以 `RTNCODE-SIZE` 停止 | 与 `run` 相同，在 `CALL` 处停止：`the size of the system area of … is not known` | 给两个程序同一种方言，因为没有任何方式能一起执行这两者 |
 | `run`：[GnuCOBOL 或 ISO 1985 不带 `RETURNING` 调用首部带有它的其他方言程序](calls.md#return-code-of-a-program-of-another-dialect)，且数据项不是 4 个字节 | 被调用的程序返回时崩溃 | 在该处停止：`… has RETURNING in its header, and is called without it` | 给 `CALL` 加上带数字项的 `RETURNING` 短语 |
+| RM/COBOL：[带字节数的组中，自己有 `USAGE` 而没有字节数的项](#rmcobol-中组的字节数)，例如 `01 G BINARY (4)` 中的 `05 B PIC 9(2) BINARY` | `B` 占组的 4 个字节 | `B` 占其 PICTURE 的 2 个字节。`LENGTH OF G`、对 `G` 的 `MOVE` 以及重定义它的内容都随之改变 | 组只在程序内使用时无需处理；在该项上写 `BINARY (4)` 可保持原来的字节数 |
+| RM/COBOL：同上，而组的字节数对该项太少，例如 `01 G BINARY (1)` 中的 `05 N PIC 9(4) BINARY`，或带 `COMP-1` 的组中的 `05 N PIC 9(9) BINARY` | 被拒绝（`UDT046`） | 可以运行：`N` 占其 PICTURE 的字节数 | 无需处理 |
+| 扩展 `RM` 并带有文件规则的[自己的规则文件](rule-files.md)：含有这种项的记录 | 记录中的项较长 | 记录变短。用同一描述读取旧文件会得到别的数 | [转换文件](#rmcobol-中组的字节数)，或在该项上写字节数 |
+| 带 `given-bytes` 而既不扩展 `MF` 也不扩展 `RM` 的[自己的规则文件](rule-files.md)，或写有 `group-bytes = "unknown"` 的规则文件：含有这种项的程序 | 该项占组的字节数 | 程序需要该项长度时，在运行前被拒绝 | [加上规则 `group-bytes`](#rmcobol-中组的字节数) |
+| 使用 `DIALECT"RM"` 的 Micro Focus：含有这种项的程序的 `layout`、`check` 和图 | 该项占组的字节数 | 占其 PICTURE 的字节数 | 无需处理。使用这种方言的程序尚不能运行 |
 
 ## 中间结果超过 30 位
 
@@ -1035,3 +1040,85 @@ java -cp out LocalDate2
 ```text
 today
 ```
+## RM/COBOL 中组的字节数
+
+**组的 `USAGE` 中的字节数只用于组内自己没有 `USAGE` 子句的项**（RM/COBOL Language Reference 12，第 141 页；Micro Focus 的 `DIALECT"RM"` 见 HRLHLHDRMF01U909）。下面的组中 `A` 占 4 个字节，`B` 占 2 个，`C` 占 3 个，所以 `LENGTH OF G` 是 9；以前是 11。
+
+```cobol
+01 G BINARY (4).
+   05 A PIC 9(2).
+   05 B PIC 9(2) BINARY.
+   05 C PIC 9(2) BINARY (3).
+```
+
+- 组内带 `USAGE` 而没有字节数的组，使外层的字节数对它自己的项不再有效；没有 `USAGE` 的组则把字节数传下去。
+- 组的 `COMP-1` 在这里也一样：它的 2 个字节用于没有 `USAGE` 子句的项。该页面的规则只针对 `BINARY`、`COMP-4` 和 `COMP-5`，所以这是 Cobaltite 的选择。
+- 不使用 `DIALECT"RM"` 的 Micro Focus 把字节数也给 `B`（HRLHLHPDF40Q）：`LENGTH OF G` 是 11，与以前相同。
+- 写成 `05 B PIC 9(2) BINARY (4).` 时，组仍占以前的 11 个字节。
+
+**文件：** 只用 `--dialect RM` 时不读写任何文件，因为它的文件规则未知，所以没有旧文件。使用扩展 `RM` 并带有文件规则的规则文件时，可能有旧文件，例如：
+
+```toml
+format = 1
+name = "rm-files"
+extends = ["MF-run", "RM"]
+```
+
+用未改动的描述读取时，值为 1、2、3 的 `A`、`B`、`C` 变成 1、0、512，末尾还可能多出一条记录，且没有错误。RM/COBOL 自己写的文件用的就是新的字节数。
+
+转换旧文件的步骤：
+
+1. 复制记录描述并换用别的名字。在副本中，给有 `USAGE` 而没有字节数的二进制项（和组）写上组的字节数：`05 OLD-B PIC 9(2) BINARY (4)`。这就是旧记录。
+2. 运行一个程序，用这个记录读旧文件，用未改动的描述写新文件。逐项 `MOVE`，不要移动整个组。
+3. 用新文件替换旧文件。
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+    SELECT OLD-FILE ASSIGN TO "old.dat" ORGANIZATION SEQUENTIAL.
+    SELECT NEW-FILE ASSIGN TO "new.dat" ORGANIZATION SEQUENTIAL.
+DATA DIVISION.
+FILE SECTION.
+FD OLD-FILE.
+01 OLD-G BINARY (4).
+   05 OLD-A PIC 9(2).
+   05 OLD-B PIC 9(2) BINARY (4).
+   05 OLD-C PIC 9(2) BINARY (3).
+FD NEW-FILE.
+01 G BINARY (4).
+   05 A PIC 9(2).
+   05 B PIC 9(2) BINARY.
+   05 C PIC 9(2) BINARY (3).
+WORKING-STORAGE SECTION.
+01 AT-END PIC X VALUE "N".
+PROCEDURE DIVISION.
+MAIN-1.
+    OPEN INPUT OLD-FILE OUTPUT NEW-FILE
+    PERFORM UNTIL AT-END = "Y"
+        READ OLD-FILE
+            AT END MOVE "Y" TO AT-END
+            NOT AT END
+                MOVE OLD-A TO A
+                MOVE OLD-B TO B
+                MOVE OLD-C TO C
+                WRITE G
+        END-READ
+    END-PERFORM
+    CLOSE OLD-FILE NEW-FILE
+    STOP RUN.
+```
+
+如果记录必须保持原样，只需修改描述：像第 1 步那样在其中的项上写字节数。
+
+**自己的规则文件需要这条规则**，如果它带有 `given-bytes` 而既不扩展 `MF` 也不扩展 `RM`。没有它，或写成 `"unknown"` 时，`B` 的长度未知，消息是 `the length of B is not known: the rules of own do not tell whether the number of bytes of its group is for an item with a USAGE clause too (storage.binary.group-bytes)`。没有 `USAGE` 子句的项和自己带字节数的项不受影响。下面几行给出以前的字节数；`"items-without-usage"` 给出 RM/COBOL 的字节数：
+
+```toml
+[storage.binary]
+group-bytes = "binary-items"
+```
+
+<a id="receivers-and-subscripts-while-bytes-are-not-known"></a>
+

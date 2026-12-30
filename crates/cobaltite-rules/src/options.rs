@@ -3548,18 +3548,19 @@ mod tests {
             let tested = Rules::load(&[file.to_string()], std::path::Path::new("")).unwrap().storage;
             let words = |s: &crate::Storage| {
                 let binaries = [&s.signed_binary, &s.unsigned_binary, &s.signed_native, &s.unsigned_native].map(Clone::clone);
-                (binaries, s.given_binary_bytes, s.sync.clone())
+                (binaries, s.given_binary_bytes, s.group_binary_bytes, s.sync.clone())
             };
             assert_eq!(words(&s.rules.storage), words(&tested), "{syntax}");
             assert_eq!((tested.given_binary_bytes, tested.sync.boundaries), (Some(crate::GivenBytes::Exact), Some(crate::Boundaries::Even)));
             assert_eq!([4, 5, 9, 10, 18, 19, 30, 31].map(|n| tested.signed_binary.as_ref().unwrap().get(n)), [Some(2), Some(4), Some(4), Some(8), Some(8), Some(16), Some(16), None]);
             // What only the dialect does beside its list is in rules (sjz1742952238557; rdi1742952335634, sxw1742952255288,
-            // xha1742952401834), and another dialect takes them back; DIALECT"ACU" has the one for keys.
-            let of_dialect = |s: &Settings| (s.rules.assign_devices, s.rules.implicit_items, s.rules.keys_qualified_by_file, s.rules.storage.empty_groups);
-            let none = (Some(crate::AssignDevices::None), Some(crate::ImplicitItems::None), Some(false), Some(false));
+            // xha1742952401834; the number of bytes of a group, HRLHLHDRMF01U909 against HRLHLHPDF40Q), and another dialect takes them
+            // back; DIALECT"ACU" has the one for keys.
+            let of_dialect = |s: &Settings| (s.rules.assign_devices, s.rules.implicit_items, s.rules.keys_qualified_by_file, s.rules.storage.empty_groups, s.rules.storage.group_binary_bytes);
+            let none = (Some(crate::AssignDevices::None), Some(crate::ImplicitItems::None), Some(false), Some(false), Some(crate::GroupBytes::BinaryItems));
             assert_eq!(of_dialect(&plain), none, "{syntax}");
-            assert_eq!(of_dialect(&s), (Some(crate::AssignDevices::RmAndPrinters), Some(crate::ImplicitItems::AssumedWithMessage), Some(true), Some(true)), "{syntax}");
-            for (after, expected) in [("DIALECT\"MF\"", none), ("DIALECT\"ACU\"", (none.0, none.1, Some(true), none.3))] {
+            assert_eq!(of_dialect(&s), (Some(crate::AssignDevices::RmAndPrinters), Some(crate::ImplicitItems::AssumedWithMessage), Some(true), Some(true), Some(crate::GroupBytes::ItemsWithoutUsage)), "{syntax}");
+            for (after, expected) in [("DIALECT\"MF\"", none), ("DIALECT\"ACU\"", (none.0, none.1, Some(true), none.3, none.4))] {
                 let mut s = s.clone();
                 assert_eq!(s.apply(&Line::Set(after.into()), Place::BeforeAll), [""; 0], "{syntax} {after}");
                 assert_eq!(of_dialect(&s), expected, "{syntax} {after}");
@@ -3567,7 +3568,7 @@ mod tests {
             // DIALECT"ACU" alone, and DIALECT"MF" after it.
             let mut acu = plain.clone();
             assert_eq!(acu.apply(&Line::Set("DIALECT\"ACU\"".into()), Place::BeforeAll), [""; 0], "{syntax}");
-            assert_eq!(of_dialect(&acu), (none.0, none.1, Some(true), none.3), "{syntax}");
+            assert_eq!(of_dialect(&acu), (none.0, none.1, Some(true), none.3, none.4), "{syntax}");
             assert_eq!(acu.apply(&Line::Set("DIALECT\"MF\"".into()), Place::BeforeAll), [""; 0], "{syntax}");
             assert_eq!(of_dialect(&acu), none, "{syntax}");
             // IBMCOMP and NOIBMCOMP given afterwards are those of any other program (HRCDRHCDIR3M, HRLHLHPDF40Q). MFSYNC
@@ -3580,6 +3581,8 @@ mod tests {
                 let mut s = s.clone();
                 assert_eq!(s.apply(&Line::Set(after.into()), Place::BeforeAll), [""; 0], "{syntax} {after}");
                 assert_eq!((s.rules.storage.given_binary_bytes, s.rules.storage.sync.boundaries), expected, "{syntax} {after}");
+                // To which items the number of a group goes is not theirs (HRLHLHDRMF01U909).
+                assert_eq!(s.rules.storage.group_binary_bytes, Some(crate::GroupBytes::ItemsWithoutUsage), "{syntax} {after}");
             }
         }
     }
