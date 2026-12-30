@@ -28,7 +28,10 @@ todo.md "Execute more of COBOL": using the rest of the record area after a short
 ## Time
 - 2026-12-30 12:26 → 12:44 task-investigator (study of T1158 and T0048 together, 18 min)
 
+- 2026-12-30 12:48 → 13:02 feasibility-checker
+
 ## Log
+- 2026-12-30 13:02 feasibility-checker: **slice 1 PASS** with the rule of studies/T0048.md section 9; **slice 2 RETURN**: not before slice 3, as `refused_calls` would refuse valid programs before the run (`g/keepone`). Assumption 1 is refuted as written (the IR has no length, and a program called passes its parameter on), but one field and one function in cobaltite-ir give it to run, compiled and Java. Points P11 to P14 added.
 - 2026-12-30 12:44 task-investigator: study written, studies/T0048.md: one point of the brief closed, three open, one new (a valid CALL stops); 4 slices; slice 1 = what a CALL uses; points in selfcheck/T0048-points.md.
 
 - 2026-12-29 pm: takes over T0468 (brief: tasks/done/T0468-ibm-record-area.md); its points are part of this task.
@@ -38,6 +41,7 @@ todo.md "Execute more of COBOL": using the rest of the record area after a short
 ## Result
 
 ## Notes for others
+- 2026-12-30 13:02 feasibility-checker: new defect, wrong result today: a RECURSIVE caller reads a shorter record while the program called has its record; undefined bytes are shown in silence, run and compiled (`~/.cobaltite/scratch-moved/T0048-feas/g/rec.cbl`). Fits slice 3.
 - 2026-12-30 04:24 pm: backlog check: 60 points, next batch: Micro Focus is met too, which the brief does not say; a refusal would stop MF programs which run today, so the policy is a decision.
 
 ## Decisions of the PM, 2026-12-30 13:05

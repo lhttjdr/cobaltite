@@ -703,3 +703,6 @@ time	task	verb	gate	who	what	back to
 2026-12-30 12:47	T1176	return	design	af7242a2a37f9db9a	Db2 forbids COPY in a block (SC27-8845-02 p. 289)	
 2026-12-30 12:54	T1171	submit	design	a06499b3a705be814	small: 707dea593	
 2026-12-30 13:01	T1171	return	design	a39a8d5ba02dff43f	4 points: studies/T1171-points-1.md	
+2026-12-30 13:01	T0614	submit	study	a2e81f37a0b681644	studies/T0614.md, slices 1 and 2	
+2026-12-30 13:01	T1141	submit	study	a2e81f37a0b681644	studies/T1141.md, slices 1 and 2	
+2026-12-30 13:02	T1177	submit	study	runtime-engineer	small: selfcheck/T1177-points.md	

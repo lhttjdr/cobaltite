@@ -12,3 +12,7 @@ P7 The record of a GLOBAL file and a contained program: that CALL still stops (`
 P8 The other callers of `call_uses`: INVOKE, LINK and XCTL with COMMAREA, functions of the user, routines of the library, and for MF the RELATIVE KEY after a lock (`numbers`, UFI037) and HOSTFD (UFI041). Each gives what it gave; a row for each.
 P9 Run, compiled and Java from one place, stopping at the same statement with the same words. Each existing test which pins today's stop (UKC-025; `options.rs` 727, 759; `files_and_calls.rs`) is changed with a page, not dropped; `undefined-passed-ibm.cbl` passes all of R and still has to stop.
 P10 `design/unknown-contents.md` (CALL, Refusals), the comment of `call_uses` ("the whole record is used then") and the guide tell the new rule in en, zh and ja.
+P11 SUB describes 3 bytes and passes A on to SUB2 with 6, by a literal, by a name in an item and from a contained program: does the CALL of SUB stop? No way checks a CALL inside SUB. Does the reach end for a program which passes A(2:) to itself?
+P12 CALL of a program which is not there, with and without ON EXCEPTION, literal and item: does ON EXCEPTION run now, and does a CALL which `[[calls]]`, DL/I or MQ answers still stop?
+P13 A parameter with 01 B REDEFINES A longer than A, OCCURS DEPENDING ON, UNBOUNDED (Java lets this one through); more arguments than parameters; a program of CICS, whose arguments shift by DFHEIBLK.
+P14 Slice 2: does a run with SET ADDRESS OF and a CALL with a record of one length still start (`g/keepone`)? Does compiled arithmetic stay inlined?

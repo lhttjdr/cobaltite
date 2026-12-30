@@ -2,17 +2,17 @@
 id: T1141
 title: MQI, DL/I and OpenTP1: only the bytes a CALL names have to be known (BufferLength, segment length)
 short: MQ、DL/I、OpenTP1：只检查实际用到的字节
-state: planned
+state: running
 priority: high
 size: S
-estimate_h: 3
+estimate_h: 3.5
 owner: runtime-engineer
 worktree:
 branch:
 depends: [T1009]
 claims: []
 progress: 0
-batch: 301
+batch: 302
 ---
 
 ## Brief
@@ -32,3 +32,7 @@ Change with it the rows LKP-153 and DFL-834 of T1017: MQGET with a length within
 ## Result
 
 ## Notes for others
+
+## Cut and decisions (PM, 2026-12-30)
+
+This task: slices 1 (MQI) and 2 (DL/I) of studies/T1141.md. OpenTP1 is T1179, lint and graph T1180. Bytes behind the message of MQGET stay unknown (8.2 a).
