@@ -19617,6 +19617,154 @@
   "told": "USR013"
  },
  {
+  "id": "PHC-076v",
+  "page": "GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       REPLACE ==05 P XX== BY ==05 P PIC==.",
+    "       01 G.",
+    "      D    05 Q PIC X.",
+    "           05 P XX X(5).",
+    "       REPLACE OFF.",
+    "       PROCEDURE DIVISION.",
+    "           EXEC SQL SELECT N INTO :P FROM T END-EXEC.",
+    "           DISPLAY P.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "P, whose entry is changed by REPLACE, at ",
+  "also": [
+   "a.cbl: line 9",
+   "USR013"
+  ]
+ },
+ {
+  "id": "PHC-077v",
+  "page": "GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle",
+   "--unspecified",
+   "USR013=unguaranteed"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       REPLACE ==05 P XX== BY ==05 P PIC==.",
+    "       01 G.",
+    "      D    05 Q PIC X.",
+    "           05 P XX X(5).",
+    "       REPLACE OFF.",
+    "       PROCEDURE DIVISION.",
+    "           EXEC SQL SELECT N INTO :P FROM T END-EXEC.",
+    "           DISPLAY P.",
+    "           GOBACK.",
+    ""
+   ],
+   "in.toml": [
+    "format = 1",
+    "name = \"x\"",
+    "",
+    "[[sql]]",
+    "statement = \"SELECT N ...\"",
+    "rows = [[\"world\"]]",
+    ""
+   ]
+  },
+  "shows": [
+   "world"
+  ],
+  "told": "USR013"
+ },
+ {
+  "id": "PHC-076w",
+  "page": "GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       REPLACE ==JUNK== BY ====.",
+    "       01 P PIC X(5), JUNK.",
+    "       REPLACE OFF.",
+    "       PROCEDURE DIVISION.",
+    "           EXEC SQL SELECT N INTO :P FROM T END-EXEC.",
+    "           DISPLAY P.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "P, whose entry is changed by REPLACE, at ",
+  "also": [
+   "a.cbl: line 7",
+   "USR013"
+  ]
+ },
+ {
+  "id": "PHC-077w",
+  "page": "GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle",
+   "--unspecified",
+   "USR013=unguaranteed"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       REPLACE ==JUNK== BY ====.",
+    "       01 P PIC X(5), JUNK.",
+    "       REPLACE OFF.",
+    "       PROCEDURE DIVISION.",
+    "           EXEC SQL SELECT N INTO :P FROM T END-EXEC.",
+    "           DISPLAY P.",
+    "           GOBACK.",
+    ""
+   ],
+   "in.toml": [
+    "format = 1",
+    "name = \"x\"",
+    "",
+    "[[sql]]",
+    "statement = \"SELECT N ...\"",
+    "rows = [[\"world\"]]",
+    ""
+   ]
+  },
+  "shows": [
+   "world"
+  ],
+  "told": "USR013"
+ },
+ {
   "id": "PHC-076h",
   "page": "GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)",
   "state": "holds",

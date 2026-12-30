@@ -168,6 +168,14 @@ impl Replacing {
         }
     }
 
+    /// Notes a word which stays as it is as the last one of the program, by which the place of a change is found. Not one of a debugging line
+    /// which is a comment: it is none of the words of the program.
+    fn passed(&mut self, word: &TokenRef) {
+        if is_word(word) {
+            (self.last, self.written_since, self.after_period) = (Some(word.clone()), 0, word.text() == ".");
+        }
+    }
+
     fn nxt1(&mut self) -> Option<Data> {
         'replacing: loop {
             // An active replacement is processed first.
@@ -210,6 +218,7 @@ impl Replacing {
             // comparison."
             let text = leftmost.text();
             if text == "," || text == ";" {
+                self.passed(&leftmost);
                 return Some(data);
             }
 
@@ -234,11 +243,13 @@ impl Replacing {
                         if from_sql || to_sql {
                             self.in_sql.push((leftmost.clone(), self.over));
                         }
-                        let written = words(&mut self.replacement_tokens.iter());
+                        // On a debugging line which is a comment it changes no text of the program, and what it writes is a comment too.
+                        let is_comment = is_debugging_text(&leftmost);
+                        let written = if is_comment { Vec::new() } else { words(&mut self.replacement_tokens.iter()) };
                         let (written_since, after_period) = (self.written_since, self.after_period);
                         self.written_since += written.len();
                         self.after_period = written.last().map_or(after_period, |t| t.text() == ".");
-                        if let Some(statement) = statement {
+                        if let Some(statement) = statement.as_ref().filter(|_| !is_comment) {
                             let text = |all: &mut dyn Iterator<Item = &Data>| all.filter_map(Data::as_token).filter(|t| t.has_tag(Tag::END_OF_LINE) || t.has_tag(Tag::PROGRAM_TEXT_AREA) && !t.has_tag(Tag::COMMENT)).map(|t| t.text()).collect::<String>();
                             let (text, gives) = (text(&mut self.source.read.iter()), text(&mut self.replacement_tokens.iter()));
                             let before = self.last.clone();
@@ -265,11 +276,11 @@ impl Replacing {
             // 1 in A-1.)
             self.follow(&leftmost);
             let first = self.source.next();
-            (self.last, self.written_since, self.after_period) = (Some(leftmost.clone()), 0, leftmost.text() == ".");
+            self.passed(&leftmost);
             if self.micro_focus {
                 if let Some(d) = self.source.next() {
                     if d.as_token().is_some_and(|t| is_operator_of_two(&leftmost, t)) {
-                        self.last = d.as_token().cloned();
+                        d.as_token().into_iter().for_each(|t| self.passed(t));
                         self.replacement_tokens.push_back(d);
                         return first;
                     }
@@ -290,7 +301,7 @@ impl Replacing {
                     }
                     self.replacement_tokens.push_back(d);
                 }
-                self.last = Some(before);
+                self.passed(&before);
             }
             return first;
         }
