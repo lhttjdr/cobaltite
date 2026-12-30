@@ -1720,7 +1720,9 @@ fn a_project_which_does_not_read_its_parts() {
         for command in ["check", "lint"] {
             let done = f.command(&[command, "--project", ".", "src"]);
             let all = format!("{}{}", done.out, done.err);
-            assert!(done.status == Some(0) && all.matches(&not_read).count() == 1 && lines_about(&done, &part_file).is_empty(), "{name} {command}: {done:?}");
+            // SQL005 is a warning, with which lint ends with 1 (docs/using/lint.md, "Exit code").
+            let status = i32::from(command == "lint" && name == "sql");
+            assert!(done.status == Some(status) && all.matches(&not_read).count() == 1 && lines_about(&done, &part_file).is_empty(), "{name} {command}: {done:?}");
             assert_eq!(all.contains("[SQL005]"), command == "lint" && name == "sql", "{name} {command}: {all}");
         }
         let json = document(&f, &["check", "--json", "--project", ".", "src"]);
@@ -1731,7 +1733,9 @@ fn a_project_which_does_not_read_its_parts() {
         assert_eq!(json["exit"], 1, "{name}: {json}");
         let of_part = told_at(&json, &part_file);
         assert!(of_part.contains(&("error".to_string(), "check.syntax.unparsable".to_string())) && of_part.iter().all(|(severity, _)| severity != "info"), "{name}: {of_part:?}");
-        let refused = |d: &&Value| d["severity"] == "error" && d["refused_by"] == json!(["run", "compile", "java"]) && d["position"]["file"].as_str().is_some_and(|p| p.ends_with(program));
+        // STR-286: java does not name the program beside a file which cannot be parsed, and says that its list is not complete.
+        assert!(["run", "compile", "java"].iter().all(|way| json["for"][way]["complete"] == json!(false)), "{name}: {json}");
+        let refused = |d: &&Value| d["severity"] == "error" && d["refused_by"] == json!(["run", "compile"]) && d["position"]["file"].as_str().is_some_and(|p| p.ends_with(program));
         assert!(json["diagnostics"].as_array().unwrap().iter().any(|d| refused(&d)), "{name}: {json}");
         for (way, made) in ways() {
             let done = f.command(&[&way[..], &["--project", ".", &source_file]].concat());

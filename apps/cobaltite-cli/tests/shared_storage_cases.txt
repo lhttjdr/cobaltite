@@ -4849,3 +4849,278 @@ procedure division using p.
 end program R.
 --- out
 CDEFGHGH
+=== shs-137-external-ibm COMPUTE of a COMP-5 parameter from itself and an EXTERNAL item (Enterprise COBOL 6.4 Language Reference, PDF p. 327)
+--- status 0 dialect IBM compiled yes java no
+--- not yet not supported in Java: compute tv rounded = (sv + tv) / 7 on size error
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 tw pic 9(4) comp-5.
+01 shown pic 9(4).
+procedure division.
+    call "R" using tw
+    move tw to shown
+    display shown
+    goback.
+end program M.
+identification division.
+program-id. R.
+data division.
+working-storage section.
+01 i pic 9(4) comp value 1.
+01 sv pic 9(9) comp external.
+linkage section.
+01 tv pic 9(4) comp-5.
+procedure division using tv.
+    move 6 to tv
+    move 700 to sv
+    compute tv rounded = (sv + tv) / 7 on size error display "SIZE" end-compute
+    goback.
+end program R.
+--- out
+0101
+=== shs-137-local-ibm COMPUTE of a packed parameter from itself and an item of LOCAL-STORAGE (Enterprise COBOL 6.4 Language Reference, PDF p. 327)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 tw pic 9(4) comp-3.
+01 shown pic 9(4).
+procedure division.
+    call "R" using tw
+    move tw to shown
+    display shown
+    goback.
+end program M.
+identification division.
+program-id. R.
+data division.
+working-storage section.
+01 i pic 9(4) comp value 1.
+local-storage section.
+01 sv pic 9(9) comp.
+linkage section.
+01 tv pic 9(4) comp-3.
+procedure division using tv.
+    move 6 to tv
+    move 700 to sv
+    compute tv rounded = (sv + tv) / 7 on size error display "SIZE" end-compute
+    goback.
+end program R.
+--- out
+0101
+=== shs-137-group-ibm COMPUTE of a COMP-2 parameter from itself and an element of a group (Enterprise COBOL 6.4 Language Reference, PDF p. 327)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 tw comp-2.
+01 shown pic 9(4).
+procedure division.
+    call "R" using tw
+    move tw to shown
+    display shown
+    goback.
+end program M.
+identification division.
+program-id. R.
+data division.
+working-storage section.
+01 i pic 9(4) comp value 1.
+01 sg.
+   05 sv pic 9(4) comp-5 occurs 3.
+linkage section.
+01 tv comp-2.
+procedure division using tv.
+    move 6 to tv
+    move 708 to sv(i + 1)
+    compute tv rounded = (sv(i + 1) + tv) / 7 on size error display "SIZE" end-compute
+    goback.
+end program R.
+--- out
+0102
+=== shs-137-binary-ibm COMPUTE of a COMP parameter from itself and an item (Enterprise COBOL 6.4 Language Reference, PDF p. 327)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 tw pic 9(4) comp.
+01 shown pic 9(4).
+procedure division.
+    call "R" using tw
+    move tw to shown
+    display shown
+    goback.
+end program M.
+identification division.
+program-id. R.
+data division.
+working-storage section.
+01 i pic 9(4) comp value 1.
+01 sv pic 9(4) comp.
+linkage section.
+01 tv pic 9(4) comp.
+procedure division using tv.
+    move 6 to tv
+    move 700 to sv
+    compute tv rounded = (sv + tv) / 7 on size error display "SIZE" end-compute
+    goback.
+end program R.
+--- out
+0101
+=== shs-137-external-mf COMPUTE of a COMP-5 parameter from itself and an EXTERNAL item (HRLHLHDPF60RU031)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 tw pic 9(4) comp-5.
+01 shown pic 9(4).
+procedure division.
+    call "R" using tw
+    move tw to shown
+    display shown
+    goback.
+end program M.
+identification division.
+program-id. R.
+data division.
+working-storage section.
+01 i pic 9(4) comp value 1.
+01 sv pic 9(9) comp external.
+linkage section.
+01 tv pic 9(4) comp-5.
+procedure division using tv.
+    move 6 to tv
+    move 700 to sv
+    compute tv rounded = (sv + tv) / 7 on size error display "SIZE" end-compute
+    goback.
+end program R.
+--- out
+0101
+=== shs-137-local-mf COMPUTE of a packed parameter from itself and an item of LOCAL-STORAGE (HRLHLHDPF60RU031)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 tw pic 9(4) comp-3.
+01 shown pic 9(4).
+procedure division.
+    call "R" using tw
+    move tw to shown
+    display shown
+    goback.
+end program M.
+identification division.
+program-id. R.
+data division.
+working-storage section.
+01 i pic 9(4) comp value 1.
+local-storage section.
+01 sv pic 9(9) comp.
+linkage section.
+01 tv pic 9(4) comp-3.
+procedure division using tv.
+    move 6 to tv
+    move 700 to sv
+    compute tv rounded = (sv + tv) / 7 on size error display "SIZE" end-compute
+    goback.
+end program R.
+--- out
+0101
+=== shs-137-group-mf COMPUTE of a COMP parameter from itself and an element of a group (HRLHLHDPF60RU031)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 tw pic 9(4) comp.
+01 shown pic 9(4).
+procedure division.
+    call "R" using tw
+    move tw to shown
+    display shown
+    goback.
+end program M.
+identification division.
+program-id. R.
+data division.
+working-storage section.
+01 i pic 9(4) comp value 1.
+01 sg.
+   05 sv pic 9(4) comp-5 occurs 3.
+linkage section.
+01 tv pic 9(4) comp.
+procedure division using tv.
+    move 6 to tv
+    move 708 to sv(i + 1)
+    compute tv rounded = (sv(i + 1) + tv) / 7 on size error display "SIZE" end-compute
+    goback.
+end program R.
+--- out
+0102
+=== shs-137-binary-mf COMPUTE of a COMP parameter from itself and an item (HRLHLHDPF60RU031)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 tw pic 9(4) comp.
+01 shown pic 9(4).
+procedure division.
+    call "R" using tw
+    move tw to shown
+    display shown
+    goback.
+end program M.
+identification division.
+program-id. R.
+data division.
+working-storage section.
+01 i pic 9(4) comp value 1.
+01 sv pic 9(4) comp.
+linkage section.
+01 tv pic 9(4) comp.
+procedure division using tv.
+    move 6 to tv
+    move 700 to sv
+    compute tv rounded = (sv + tv) / 7 on size error display "SIZE" end-compute
+    goback.
+end program R.
+--- out
+0101
+=== shs-137-plain-ibm the same without ROUNDED and SIZE ERROR (Enterprise COBOL 6.4 Language Reference, PDF p. 327)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 tw pic 9(4) comp-5.
+01 shown pic 9(4).
+procedure division.
+    call "R" using tw
+    move tw to shown
+    display shown
+    goback.
+end program M.
+identification division.
+program-id. R.
+data division.
+working-storage section.
+01 i pic 9(4) comp value 1.
+01 sv pic 9(9) comp external.
+linkage section.
+01 tv pic 9(4) comp-5.
+procedure division using tv.
+    move 6 to tv
+    move 700 to sv
+    compute tv = (sv + tv) / 7
+    goback.
+end program R.
+--- out
+0100

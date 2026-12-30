@@ -2,11 +2,11 @@
 id: T0048
 title: "IBM: rest of the record area through pointers, and after a failed READ"
 owner: runtime-engineer
-state: running
+state: review
 priority: high
 size: S
-actual_min: 0
-progress: 0
+actual_min: 59
+progress: 85
 started:
 finished:
 worktree: ../koopa-rs-t0048-call-reach
@@ -14,8 +14,8 @@ branch: t0048-call-reach
 depends: []
 claims: [crates/cobaltite-ir, llvm, native, runtime, java, interp: the CALL]
 evidence: []
-commits: []
-updated: 2026-12-21
+commits: [75ca2e8de]
+updated: 2026-12-30
 batch: 302
 estimate_h: 2
 ---
@@ -30,9 +30,12 @@ todo.md "Execute more of COBOL": using the rest of the record area after a short
 - 2026-12-30 12:48 → 13:02 feasibility-checker
 - 2026-12-30 13:03 → 13:57 internal-designer (design of slice 1, 54 min)
 - 2026-12-30 14:06 → 14:12 internal-designer (review 1)
-- 2026-12-30 14:13 → (open) runtime-engineer, code of slice 1
+- 2026-12-30 14:13 → 15:12 runtime-engineer, code of slice 1 (59 min)
 
 ## Log
+- 2026-12-30 15:12 runtime-engineer: code handed over: 75ca2e8de in t0048-call-reach (batch301 merged at adad5a5f3). Rules 1 and 2 in one commit, as 1 alone reads undefined bytes. Precheck green (commit, text, check, clippy, rules, results, tests: compile, arithmetic_cases, lint, three_ways 128; options 43; ir 23; files_and_calls 45; runtime 286); flow_trace 48, format 60, graph_warnings 12, call_cases, file_cases, control_cases, mq_mode, cics, described, dli, objects green. Controls: selfcheck/T0048-code.tsv.
+  Two words of design/unknown-contents.md, "In run and compiled programs", for the designer (page not changed): (1) the question comes AFTER cbl_eib_arguments, not before it, as "Order" and run have it; (2) cbl_used_by_answer does not ask Ctx::answers itself, but cbl_answered before the arguments are found, else a compiled `CALL 'NONE' USING E(9) ON EXCEPTION` in a program called ends at the subscript where run does the phrase (undefined-call-passed-on-none-ibm.cbl).
+  Two programs more than the rows ask: undefined-call-part-longer-ibm (UKC-085, a length known only to the run) and undefined-call-longer-full-ibm (UKC-086, the end of the record).
 - 2026-12-30 14:12 internal-designer: review 1 answered, 6c226762c: Java as today, own lists for run and compiled, rows UKC-128 to 131 (128: RETURNING in Java, open for T1232), reasons for areas, ENTRY and USING A A; docs tests 11/11, proof whole.
 - 2026-12-30 13:57 internal-designer: design of slice 1 handed over: ba3906167 in t0048-call-reach, design/unknown-contents.md (CALL) and rows UKC-070 to 127, selfcheck/T0048-design.tsv (gate proof: whole), docs tests 11/11 on the commit. Departs from studies/T0048.md section 9 in one point: a parameter passed on is asked for at the CALL which passes it on, not by a reach through all programs. Two traps found: RETURNING loses its mark before the CALL (wrong result today with ON EXCEPTION), and LINK with a LENGTH behind the parameter.
 - 2026-12-30 13:02 feasibility-checker: **slice 1 PASS** with the rule of studies/T0048.md section 9; **slice 2 RETURN**: not before slice 3, as `refused_calls` would refuse valid programs before the run (`g/keepone`). Assumption 1 is refuted as written (the IR has no length, and a program called passes its parameter on), but one field and one function in cobaltite-ir give it to run, compiled and Java. Points P11 to P14 added.

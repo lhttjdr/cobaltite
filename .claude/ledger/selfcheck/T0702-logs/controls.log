@@ -1,0 +1,417 @@
+pool-run: took i-028999688ff54d86c (4 other runs there)
+pool-run: t0702-locks starts from the build of none
+thread 'dialects::beside_a_run_of_micro_focus_hrlhlhpdfa07' (1939172) panicked at apps/cobaltite-cli/tests/two_runs/dialects.rs:122:9:
+test dialects::beside_a_run_of_micro_focus_hrlhlhpdfa07 ... FAILED
+thread 'dialects::beside_a_shared_file_of_micro_focus_hrlhlhpdfa07' (1939274) panicked at apps/cobaltite-cli/tests/two_runs/dialects.rs:122:9:
+test dialects::beside_a_shared_file_of_micro_focus_hrlhlhpdfa07 ... FAILED
+test a_cobdir_with_several_paths_bkfhfhcnfgu002 has been running for over 60 seconds
+test a_data_file_which_has_the_changes_beside_it_already_hrlhlhpdfa07 has been running for over 60 seconds
+test a_file_of_two_closed_keeps_the_lock_bkfhfhshafs012_hrcdrhcdir1f has been running for over 60 seconds
+test a_file_written_in_place_is_broken_off_hrlhlhpdfa07 has been running for over 60 seconds
+test a_folder_which_cannot_be_written has been running for over 60 seconds
+test a_full_disk_at_close_bkfhfhfstas008_hrerrhrerr09 has been running for over 60 seconds
+thread 'dialects::a_relative_file_which_micro_focus_left_open_ix_33' (1938754) panicked at apps/cobaltite-cli/tests/two_runs/dialects.rs:94:13:
+test dialects::a_relative_file_which_micro_focus_left_open_ix_33 ... FAILED
+thread '<unnamed>' (1947710) panicked at apps/cobaltite-cli/tests/two_runs.rs:158:5:
+thread '<unnamed>' (1947698) panicked at apps/cobaltite-cli/tests/two_runs/dialects.rs:1059:13:
+thread '<unnamed>' (1947700) panicked at apps/cobaltite-cli/tests/two_runs/dialects.rs:1059:13:
+thread '<unnamed>' (1947714) panicked at apps/cobaltite-cli/tests/two_runs.rs:158:5:
+thread '<unnamed>' (1947702) panicked at apps/cobaltite-cli/tests/two_runs.rs:158:5:
+thread '<unnamed>' (1947715) panicked at apps/cobaltite-cli/tests/two_runs.rs:158:5:
+thread '<unnamed>' (1947699) panicked at apps/cobaltite-cli/tests/two_runs.rs:158:5:
+thread '<unnamed>' (1947709) panicked at apps/cobaltite-cli/tests/two_runs.rs:158:5:
+thread '<unnamed>' (1947711) panicked at apps/cobaltite-cli/tests/two_runs.rs:158:5:
+thread '<unnamed>' (1947701) panicked at apps/cobaltite-cli/tests/two_runs.rs:158:5:
+thread '<unnamed>' (1947704) panicked at apps/cobaltite-cli/tests/two_runs/dialects.rs:1059:13:
+thread '<unnamed>' (1947707) panicked at apps/cobaltite-cli/tests/two_runs/dialects.rs:1059:13:
+thread '<unnamed>' (1947713) panicked at apps/cobaltite-cli/tests/two_runs.rs:158:5:
+thread '<unnamed>' (1947705) panicked at apps/cobaltite-cli/tests/two_runs/dialects.rs:1059:13:
+thread '<unnamed>' (1947712) panicked at apps/cobaltite-cli/tests/two_runs/dialects.rs:1059:13:
+test dialects::routines_of_micro_focus_beside_a_file_of_the_run_uca060_uca056_ufi069 ... FAILED
+thread 'dialects::one_store::an_indexed_file_which_micro_focus_left_open_sc23_6855_02_ix_33' (1943989) panicked at apps/cobaltite-cli/tests/two_runs/dialects.rs:94:13:
+test dialects::one_store::an_indexed_file_which_micro_focus_left_open_sc23_6855_02_ix_33 ... FAILED
+thread '<unnamed>' (1949394) panicked at apps/cobaltite-cli/tests/two_runs.rs:158:5:
+thread '<unnamed>' (1949397) panicked at apps/cobaltite-cli/tests/two_runs.rs:158:5:
+thread '<unnamed>' (1949398) panicked at apps/cobaltite-cli/tests/two_runs.rs:158:5:
+thread '<unnamed>' (1949391) panicked at apps/cobaltite-cli/tests/two_runs.rs:158:5:
+thread '<unnamed>' (1949380) panicked at apps/cobaltite-cli/tests/two_runs/dialects.rs:993:13:
+thread '<unnamed>' (1949396) panicked at apps/cobaltite-cli/tests/two_runs/dialects.rs:993:13:
+thread '<unnamed>' (1949388) panicked at apps/cobaltite-cli/tests/two_runs.rs:158:5:
+thread '<unnamed>' (1949389) panicked at apps/cobaltite-cli/tests/two_runs.rs:158:5:
+thread '<unnamed>' (1949382) panicked at apps/cobaltite-cli/tests/two_runs/dialects.rs:993:13:
+thread '<unnamed>' (1949395) panicked at apps/cobaltite-cli/tests/two_runs/dialects.rs:993:13:
+thread '<unnamed>' (1949381) panicked at apps/cobaltite-cli/tests/two_runs/dialects.rs:993:13:
+thread '<unnamed>' (1949393) panicked at apps/cobaltite-cli/tests/two_runs.rs:158:5:
+thread '<unnamed>' (1949390) panicked at apps/cobaltite-cli/tests/two_runs.rs:158:5:
+thread '<unnamed>' (1949378) panicked at apps/cobaltite-cli/tests/two_runs/dialects.rs:993:13:
+thread '<unnamed>' (1949392) panicked at apps/cobaltite-cli/tests/two_runs.rs:158:5:
+thread '<unnamed>' (1949387) panicked at apps/cobaltite-cli/tests/two_runs.rs:158:5:
+test dialects::a_program_of_micro_focus_beside_a_file_of_its_run_hrlhlhpdfa07 ... FAILED
+thread '<unnamed>' (1950439) panicked at apps/cobaltite-cli/tests/two_runs.rs:158:5:
+thread '<unnamed>' (1950445) panicked at apps/cobaltite-cli/tests/two_runs/dialects.rs:778:21:
+thread '<unnamed>' (1950434) panicked at apps/cobaltite-cli/tests/two_runs.rs:158:5:
+thread '<unnamed>' (1950438) panicked at apps/cobaltite-cli/tests/two_runs/dialects.rs:778:21:
+thread '<unnamed>' (1950449) panicked at apps/cobaltite-cli/tests/two_runs/dialects.rs:778:21:
+thread '<unnamed>' (1950442) panicked at apps/cobaltite-cli/tests/two_runs/dialects.rs:778:21:
+thread 'dialects::the_rules_tell_the_status_and_not_the_dialect' (1949224) panicked at apps/cobaltite-cli/tests/two_runs/dialects.rs:122:9:
+test dialects::the_rules_tell_the_status_and_not_the_dialect ... FAILED
+thread '<unnamed>' (1950435) panicked at apps/cobaltite-cli/tests/two_runs/dialects.rs:778:21:
+thread '<unnamed>' (1950437) panicked at apps/cobaltite-cli/tests/two_runs/dialects.rs:778:21:
+test dialects::sort_with_a_file_of_another_run ... FAILED
+test result: FAILED. 138 passed; 8 failed; 0 ignored; 0 measured; 0 filtered out; finished in 113.98s
+error: test failed, to rerun pass `-p cobaltite-cli --test two_runs`
+error: 1 target failed:
+thread 'dialects::beside_a_run_of_micro_focus_hrlhlhpdfa07' (1939172) panicked at apps/cobaltite-cli/tests/two_runs/dialects.rs:122:9:
+assertion `left == right` failed: MF Run
+  left: (Some(0), "What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names\n")
+ right: (Some(0), "")
+--
+thread 'dialects::beside_a_shared_file_of_micro_focus_hrlhlhpdfa07' (1939274) panicked at apps/cobaltite-cli/tests/two_runs/dialects.rs:122:9:
+assertion `left == right` failed: MF Run
+  left: (Some(0), "What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names\n")
+ right: (Some(0), "")
+--
+thread 'dialects::a_relative_file_which_micro_focus_left_open_ix_33' (1938754) panicked at apps/cobaltite-cli/tests/two_runs/dialects.rs:94:13:
+GC with MF, Run: it ended before x: Broken pipe (os error 32)
+Held for 108 ms: Run
+test dialects::a_relative_file_which_micro_focus_left_open_ix_33 ... FAILED
+--
+thread '<unnamed>' (1947710) panicked at apps/cobaltite-cli/tests/two_runs.rs:158:5:
+mixed: ./cobaltite.toml: line 8: unknown variant `MF`, expected one of `ibm`, `mf`, `fujitsu`, `fujitsu64`, `hitachi`, `hitachi64`, `gc`, `iso:1985`, `rm`
+
+
+thread '<unnamed>' (1947698) panicked at apps/cobaltite-cli/tests/two_runs/dialects.rs:1059:13:
+assertion `left == right` failed: GC-Relative: Run, UFI069: /home/ubuntu/t/tmp/two-runs-made-1880747/927/cobaltite.toml: line 5: unknown variant `GC`, expected one of `ibm`, `mf`, `fujitsu`, `fujitsu64`, `hitachi`, `hitachi64`, `gc`, `iso:1985`, `rm`
+
+  left: Some(2)
+--
+thread '<unnamed>' (1947700) panicked at apps/cobaltite-cli/tests/two_runs/dialects.rs:1059:13:
+assertion `left == right` failed: IBM-6.4-Relative: Run, UCA060: /home/ubuntu/t/tmp/two-runs-made-1880747/934/cobaltite.toml: line 8: unknown variant `MF`, expected one of `ibm`, `mf`, `fujitsu`, `fujitsu64`, `hitachi`, `hitachi64`, `gc`, `iso:1985`, `rm`
+
+  left: Some(2)
+--
+thread '<unnamed>' (1947714) panicked at apps/cobaltite-cli/tests/two_runs.rs:158:5:
+mixed: ./cobaltite.toml: line 8: unknown variant `MF`, expected one of `ibm`, `mf`, `fujitsu`, `fujitsu64`, `hitachi`, `hitachi64`, `gc`, `iso:1985`, `rm`
+
+
+thread '<unnamed>' (1947702) panicked at apps/cobaltite-cli/tests/two_runs.rs:158:5:
+mixed: ./cobaltite.toml: line 5: unknown variant `GC`, expected one of `ibm`, `mf`, `fujitsu`, `fujitsu64`, `hitachi`, `hitachi64`, `gc`, `iso:1985`, `rm`
+
+
+thread '<unnamed>' (1947715) panicked at apps/cobaltite-cli/tests/two_runs.rs:158:5:
+mixed: ./cobaltite.toml: line 5: unknown variant `GC`, expected one of `ibm`, `mf`, `fujitsu`, `fujitsu64`, `hitachi`, `hitachi64`, `gc`, `iso:1985`, `rm`
+
+
+thread '<unnamed>' (1947699) panicked at apps/cobaltite-cli/tests/two_runs.rs:158:5:
+mixed: ./cobaltite.toml: line 5: unknown variant `GC`, expected one of `ibm`, `mf`, `fujitsu`, `fujitsu64`, `hitachi`, `hitachi64`, `gc`, `iso:1985`, `rm`
+
+
+thread '<unnamed>' (1947709) panicked at apps/cobaltite-cli/tests/two_runs.rs:158:5:
+mixed: ./cobaltite.toml: line 5: unknown variant `GC`, expected one of `ibm`, `mf`, `fujitsu`, `fujitsu64`, `hitachi`, `hitachi64`, `gc`, `iso:1985`, `rm`
+
+Held for 230 ms: Run
+--
+thread '<unnamed>' (1947711) panicked at apps/cobaltite-cli/tests/two_runs.rs:158:5:
+mixed: ./cobaltite.toml: line 5: unknown variant `GC`, expected one of `ibm`, `mf`, `fujitsu`, `fujitsu64`, `hitachi`, `hitachi64`, `gc`, `iso:1985`, `rm`
+
+Held for 246 ms: Compiled
+--
+thread '<unnamed>' (1947701) panicked at apps/cobaltite-cli/tests/two_runs.rs:158:5:
+mixed: ./cobaltite.toml: line 5: unknown variant `GC`, expected one of `ibm`, `mf`, `fujitsu`, `fujitsu64`, `hitachi`, `hitachi64`, `gc`, `iso:1985`, `rm`
+
+
+thread '<unnamed>' (1947704) panicked at apps/cobaltite-cli/tests/two_runs/dialects.rs:1059:13:
+assertion `left == right` failed: GC-Relative: Run, UCA060: /home/ubuntu/t/tmp/two-runs-made-1880747/925/cobaltite.toml: line 5: unknown variant `GC`, expected one of `ibm`, `mf`, `fujitsu`, `fujitsu64`, `hitachi`, `hitachi64`, `gc`, `iso:1985`, `rm`
+
+  left: Some(2)
+--
+thread '<unnamed>' (1947707) panicked at apps/cobaltite-cli/tests/two_runs/dialects.rs:1059:13:
+assertion `left == right` failed: IBM-6.4-Relative: Run, UFI069: /home/ubuntu/t/tmp/two-runs-made-1880747/936/cobaltite.toml: line 8: unknown variant `MF`, expected one of `ibm`, `mf`, `fujitsu`, `fujitsu64`, `hitachi`, `hitachi64`, `gc`, `iso:1985`, `rm`
+
+  left: Some(2)
+--
+thread '<unnamed>' (1947713) panicked at apps/cobaltite-cli/tests/two_runs.rs:158:5:
+mixed: ./cobaltite.toml: line 8: unknown variant `MF`, expected one of `ibm`, `mf`, `fujitsu`, `fujitsu64`, `hitachi`, `hitachi64`, `gc`, `iso:1985`, `rm`
+
+Held for 152 ms: Compiled
+--
+thread '<unnamed>' (1947705) panicked at apps/cobaltite-cli/tests/two_runs/dialects.rs:1059:13:
+assertion `left == right` failed: GC-Relative: Run, UCA056: /home/ubuntu/t/tmp/two-runs-made-1880747/926/cobaltite.toml: line 5: unknown variant `GC`, expected one of `ibm`, `mf`, `fujitsu`, `fujitsu64`, `hitachi`, `hitachi64`, `gc`, `iso:1985`, `rm`
+
+  left: Some(2)
+--
+thread '<unnamed>' (1947712) panicked at apps/cobaltite-cli/tests/two_runs/dialects.rs:1059:13:
+assertion `left == right` failed: IBM-6.4-Relative: Run, UCA056: /home/ubuntu/t/tmp/two-runs-made-1880747/935/cobaltite.toml: line 8: unknown variant `MF`, expected one of `ibm`, `mf`, `fujitsu`, `fujitsu64`, `hitachi`, `hitachi64`, `gc`, `iso:1985`, `rm`
+
+  left: Some(2)
+--
+thread 'dialects::one_store::an_indexed_file_which_micro_focus_left_open_sc23_6855_02_ix_33' (1943989) panicked at apps/cobaltite-cli/tests/two_runs/dialects.rs:94:13:
+GC with MF, Run: it ended before x: Broken pipe (os error 32)
+Held for 73 ms: Run
+test dialects::one_store::an_indexed_file_which_micro_focus_left_open_sc23_6855_02_ix_33 ... FAILED
+--
+thread '<unnamed>' (1949394) panicked at apps/cobaltite-cli/tests/two_runs.rs:158:5:
+mixed: ./cobaltite.toml: line 5: unknown variant `GC`, expected one of `ibm`, `mf`, `fujitsu`, `fujitsu64`, `hitachi`, `hitachi64`, `gc`, `iso:1985`, `rm`
+
+Held for 267 ms: Compiled
+--
+thread '<unnamed>' (1949397) panicked at apps/cobaltite-cli/tests/two_runs.rs:158:5:
+mixed: ./cobaltite.toml: line 5: unknown variant `GC`, expected one of `ibm`, `mf`, `fujitsu`, `fujitsu64`, `hitachi`, `hitachi64`, `gc`, `iso:1985`, `rm`
+
+
+thread '<unnamed>' (1949398) panicked at apps/cobaltite-cli/tests/two_runs.rs:158:5:
+mixed: ./cobaltite.toml: line 5: unknown variant `GC`, expected one of `ibm`, `mf`, `fujitsu`, `fujitsu64`, `hitachi`, `hitachi64`, `gc`, `iso:1985`, `rm`
+
+
+thread '<unnamed>' (1949391) panicked at apps/cobaltite-cli/tests/two_runs.rs:158:5:
+mixed: ./cobaltite.toml: line 8: unknown variant `MF`, expected one of `ibm`, `mf`, `fujitsu`, `fujitsu64`, `hitachi`, `hitachi64`, `gc`, `iso:1985`, `rm`
+
+
+thread '<unnamed>' (1949380) panicked at apps/cobaltite-cli/tests/two_runs/dialects.rs:993:13:
+assertion `left == right` failed: IBM-6.4-Relative: Run, I-O
+  left: ""
+ right: "9A"
+--
+thread '<unnamed>' (1949396) panicked at apps/cobaltite-cli/tests/two_runs/dialects.rs:993:13:
+assertion `left == right` failed: GC-Indexed: Run, INPUT
+  left: ""
+ right: "00"
+--
+thread '<unnamed>' (1949388) panicked at apps/cobaltite-cli/tests/two_runs.rs:158:5:
+mixed: ./cobaltite.toml: line 5: unknown variant `GC`, expected one of `ibm`, `mf`, `fujitsu`, `fujitsu64`, `hitachi`, `hitachi64`, `gc`, `iso:1985`, `rm`
+
+
+thread '<unnamed>' (1949389) panicked at apps/cobaltite-cli/tests/two_runs.rs:158:5:
+mixed: ./cobaltite.toml: line 5: unknown variant `GC`, expected one of `ibm`, `mf`, `fujitsu`, `fujitsu64`, `hitachi`, `hitachi64`, `gc`, `iso:1985`, `rm`
+
+
+thread '<unnamed>' (1949382) panicked at apps/cobaltite-cli/tests/two_runs/dialects.rs:993:13:
+assertion `left == right` failed: IBM-6.4-Relative: Run, INPUT
+  left: ""
+ right: "00"
+--
+thread '<unnamed>' (1949395) panicked at apps/cobaltite-cli/tests/two_runs/dialects.rs:993:13:
+assertion `left == right` failed: GC-Indexed: Run, I-O
+  left: ""
+ right: "9A"
+--
+thread '<unnamed>' (1949381) panicked at apps/cobaltite-cli/tests/two_runs/dialects.rs:993:13:
+assertion `left == right` failed: GC-Relative: Run, INPUT
+  left: ""
+ right: "00"
+--
+thread '<unnamed>' (1949393) panicked at apps/cobaltite-cli/tests/two_runs.rs:158:5:
+mixed: ./cobaltite.toml: line 5: unknown variant `GC`, expected one of `ibm`, `mf`, `fujitsu`, `fujitsu64`, `hitachi`, `hitachi64`, `gc`, `iso:1985`, `rm`
+
+Held for 330 ms: Compiled
+--
+thread '<unnamed>' (1949390) panicked at apps/cobaltite-cli/tests/two_runs.rs:158:5:
+mixed: ./cobaltite.toml: line 5: unknown variant `GC`, expected one of `ibm`, `mf`, `fujitsu`, `fujitsu64`, `hitachi`, `hitachi64`, `gc`, `iso:1985`, `rm`
+
+Held for 243 ms: Compiled
+--
+thread '<unnamed>' (1949378) panicked at apps/cobaltite-cli/tests/two_runs/dialects.rs:993:13:
+assertion `left == right` failed: GC-Relative: Run, I-O
+  left: ""
+ right: "9A"
+--
+thread '<unnamed>' (1949392) panicked at apps/cobaltite-cli/tests/two_runs.rs:158:5:
+mixed: ./cobaltite.toml: line 5: unknown variant `GC`, expected one of `ibm`, `mf`, `fujitsu`, `fujitsu64`, `hitachi`, `hitachi64`, `gc`, `iso:1985`, `rm`
+
+Held for 190 ms: Run
+--
+thread '<unnamed>' (1949387) panicked at apps/cobaltite-cli/tests/two_runs.rs:158:5:
+mixed: ./cobaltite.toml: line 8: unknown variant `MF`, expected one of `ibm`, `mf`, `fujitsu`, `fujitsu64`, `hitachi`, `hitachi64`, `gc`, `iso:1985`, `rm`
+
+test dialects::a_program_of_micro_focus_beside_a_file_of_its_run_hrlhlhpdfa07 ... FAILED
+--
+thread '<unnamed>' (1950439) panicked at apps/cobaltite-cli/tests/two_runs.rs:158:5:
+sorts: /home/ubuntu/t/tmp/two-runs-made-1880747/1004/T.cbl:1:1: not supported in Java: SORT-RETURN
+
+Held for 858 ms: Java
+--
+thread '<unnamed>' (1950445) panicked at apps/cobaltite-cli/tests/two_runs/dialects.rs:778:21:
+IBM-6.4-Relative: Run, GIVING: /home/ubuntu/t/tmp/two-runs-made-1880747/1006/T.cbl:24:72: opening F (data) failed with the status 93
+
+Held for 1066 ms: Run
+--
+thread '<unnamed>' (1950434) panicked at apps/cobaltite-cli/tests/two_runs.rs:158:5:
+sorts: /home/ubuntu/t/tmp/two-runs-made-1880747/1003/T.cbl:1:1: not supported in Java: SORT-RETURN
+
+Held for 1302 ms: Run
+--
+thread '<unnamed>' (1950438) panicked at apps/cobaltite-cli/tests/two_runs/dialects.rs:778:21:
+IBM-6.4-Relative: Run, USING: /home/ubuntu/t/tmp/two-runs-made-1880747/1005/T.cbl:24:63: opening F (data) failed with the status 93
+
+Held for 1525 ms: Run
+--
+thread '<unnamed>' (1950449) panicked at apps/cobaltite-cli/tests/two_runs/dialects.rs:778:21:
+IBM-6.4-Relative: Compiled, USING: /home/ubuntu/t/tmp/two-runs-made-1880747/1007/T.cbl:24:63: opening F (data) failed with the status 93
+
+Held for 366 ms: Run
+--
+thread '<unnamed>' (1950442) panicked at apps/cobaltite-cli/tests/two_runs/dialects.rs:778:21:
+IBM-6.4-Relative: Compiled, GIVING: /home/ubuntu/t/tmp/two-runs-made-1880747/1008/T.cbl:24:72: opening F (data) failed with the status 93
+
+Held for 1139 ms: Run
+--
+thread 'dialects::the_rules_tell_the_status_and_not_the_dialect' (1949224) panicked at apps/cobaltite-cli/tests/two_runs/dialects.rs:122:9:
+assertion `left == right` failed: ACU Some("MF")
+  left: (Some(0), "What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names\n")
+ right: (Some(0), "")
+--
+thread '<unnamed>' (1950435) panicked at apps/cobaltite-cli/tests/two_runs/dialects.rs:778:21:
+IBM-6.4-Relative: Java, USING: /home/ubuntu/t/tmp/two-runs-made-1880747/1009/T.cbl:24:63: opening F (data) failed with the status 93
+
+Held for 2329 ms: Run
+--
+thread '<unnamed>' (1950437) panicked at apps/cobaltite-cli/tests/two_runs/dialects.rs:778:21:
+IBM-6.4-Relative: Java, GIVING: /home/ubuntu/t/tmp/two-runs-made-1880747/1010/T.cbl:24:72: opening F (data) failed with the status 93
+
+Held for 2206 ms: Run
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.87s
+== controls
+== MUT 2
+test dialects::beside_a_run_of_micro_focus_hrlhlhpdfa07 ... FAILED
+test dialects::beside_a_shared_file_of_micro_focus_hrlhlhpdfa07 ... FAILED
+test dialects::the_rules_tell_the_status_and_not_the_dialect ... FAILED
+test dialects::one_store::an_indexed_file_which_micro_focus_left_open_sc23_6855_02_ix_33 ... FAILED
+test dialects::routines_of_micro_focus_beside_a_file_of_the_run_uca060_uca056_ufi069 ... FAILED
+test dialects::a_relative_file_which_micro_focus_left_open_ix_33 ... FAILED
+test dialects::a_program_of_micro_focus_beside_a_file_of_its_run_hrlhlhpdfa07 ... FAILED
+test dialects::a_folder_in_which_no_lock_can_be_made ... FAILED
+test dialects::sort_with_a_file_of_another_run ... FAILED
+test result: FAILED. 28 passed; 9 failed; 0 ignored; 0 measured; 109 filtered out; finished in 19.49s
+== MUT 3
+test dialects::beside_a_shared_file_of_micro_focus_hrlhlhpdfa07 ... FAILED
+test dialects::beside_a_run_of_micro_focus_hrlhlhpdfa07 ... FAILED
+test dialects::the_rules_tell_the_status_and_not_the_dialect ... FAILED
+test dialects::one_store::an_indexed_file_which_micro_focus_left_open_sc23_6855_02_ix_33 ... FAILED
+test dialects::routines_of_micro_focus_beside_a_file_of_the_run_uca060_uca056_ufi069 ... FAILED
+test dialects::one_store::output_twice_and_a_third_open ... FAILED
+test dialects::a_relative_file_which_micro_focus_left_open_ix_33 ... FAILED
+test dialects::a_program_of_micro_focus_beside_a_file_of_its_run_hrlhlhpdfa07 ... FAILED
+test dialects::sort_with_a_file_of_another_run ... FAILED
+test result: FAILED. 28 passed; 9 failed; 0 ignored; 0 measured; 109 filtered out; finished in 25.68s
+== MUT 4
+test dialects::beside_a_run_of_micro_focus_hrlhlhpdfa07 ... FAILED
+test dialects::beside_a_shared_file_of_micro_focus_hrlhlhpdfa07 ... FAILED
+test dialects::the_rules_tell_the_status_and_not_the_dialect ... FAILED
+test dialects::one_store::an_indexed_file_which_micro_focus_left_open_sc23_6855_02_ix_33 ... FAILED
+test dialects::routines_of_micro_focus_beside_a_file_of_the_run_uca060_uca056_ufi069 ... FAILED
+test dialects::one_store::a_file_which_is_read_and_written_anew ... FAILED
+test dialects::a_relative_file_which_micro_focus_left_open_ix_33 ... FAILED
+test dialects::a_program_of_micro_focus_beside_a_file_of_its_run_hrlhlhpdfa07 ... FAILED
+test dialects::sort_with_a_file_of_another_run ... FAILED
+test result: FAILED. 28 passed; 9 failed; 0 ignored; 0 measured; 109 filtered out; finished in 27.17s
+== MUT 5
+test dialects::beside_a_run_of_micro_focus_hrlhlhpdfa07 ... FAILED
+test dialects::beside_a_shared_file_of_micro_focus_hrlhlhpdfa07 ... FAILED
+test dialects::the_rules_tell_the_status_and_not_the_dialect ... FAILED
+test dialects::routines_of_micro_focus_beside_a_file_of_the_run_uca060_uca056_ufi069 ... FAILED
+test dialects::one_store::alternate_keys_in_another_order_ix_11_xvii_76 ... FAILED
+test dialects::one_store::an_indexed_file_which_micro_focus_left_open_sc23_6855_02_ix_33 ... FAILED
+test dialects::a_relative_file_which_micro_focus_left_open_ix_33 ... FAILED
+test dialects::a_program_of_micro_focus_beside_a_file_of_its_run_hrlhlhpdfa07 ... FAILED
+test dialects::sort_with_a_file_of_another_run ... FAILED
+test result: FAILED. 28 passed; 9 failed; 0 ignored; 0 measured; 109 filtered out; finished in 28.08s
+== MUT 6
+test dialects::beside_a_shared_file_of_micro_focus_hrlhlhpdfa07 ... FAILED
+test dialects::beside_a_run_of_micro_focus_hrlhlhpdfa07 ... FAILED
+test dialects::the_rules_tell_the_status_and_not_the_dialect ... FAILED
+test dialects::routines_of_micro_focus_beside_a_file_of_the_run_uca060_uca056_ufi069 ... FAILED
+test dialects::one_store::an_indexed_file_which_micro_focus_left_open_sc23_6855_02_ix_33 ... FAILED
+test dialects::a_relative_file_which_micro_focus_left_open_ix_33 ... FAILED
+test dialects::a_program_of_micro_focus_beside_a_file_of_its_run_hrlhlhpdfa07 ... FAILED
+test dialects::one_store::alternate_keys_in_another_order_ix_11_xvii_76 ... FAILED
+test dialects::sort_with_a_file_of_another_run ... FAILED
+test result: FAILED. 28 passed; 9 failed; 0 ignored; 0 measured; 109 filtered out; finished in 26.68s
+== MUT 7
+test dialects::beside_a_shared_file_of_micro_focus_hrlhlhpdfa07 ... FAILED
+test dialects::beside_a_run_of_micro_focus_hrlhlhpdfa07 ... FAILED
+test dialects::the_rules_tell_the_status_and_not_the_dialect ... FAILED
+test dialects::one_store::alternate_keys_in_another_order_ix_11_xvii_76 ... FAILED
+test dialects::one_store::an_indexed_file_which_micro_focus_left_open_sc23_6855_02_ix_33 ... FAILED
+test dialects::routines_of_micro_focus_beside_a_file_of_the_run_uca060_uca056_ufi069 ... FAILED
+test dialects::a_relative_file_which_micro_focus_left_open_ix_33 ... FAILED
+test dialects::a_program_of_micro_focus_beside_a_file_of_its_run_hrlhlhpdfa07 ... FAILED
+test dialects::sort_with_a_file_of_another_run ... FAILED
+test result: FAILED. 28 passed; 9 failed; 0 ignored; 0 measured; 109 filtered out; finished in 15.80s
+== MUT 8
+test dialects::beside_a_shared_file_of_micro_focus_hrlhlhpdfa07 ... FAILED
+test dialects::beside_a_run_of_micro_focus_hrlhlhpdfa07 ... FAILED
+test dialects::the_rules_tell_the_status_and_not_the_dialect ... FAILED
+test dialects::one_store::an_indexed_file_which_micro_focus_left_open_sc23_6855_02_ix_33 ... FAILED
+test dialects::routines_of_micro_focus_beside_a_file_of_the_run_uca060_uca056_ufi069 ... FAILED
+test dialects::a_relative_file_which_micro_focus_left_open_ix_33 ... FAILED
+test dialects::a_program_of_micro_focus_beside_a_file_of_its_run_hrlhlhpdfa07 ... FAILED
+test dialects::one_store::a_relative_file_which_is_read_and_written_anew ... FAILED
+test dialects::sort_with_a_file_of_another_run ... FAILED
+test result: FAILED. 28 passed; 9 failed; 0 ignored; 0 measured; 109 filtered out; finished in 26.38s
+== MUT 9
+test dialects::beside_a_shared_file_of_micro_focus_hrlhlhpdfa07 ... FAILED
+test dialects::beside_a_run_of_micro_focus_hrlhlhpdfa07 ... FAILED
+test dialects::the_rules_tell_the_status_and_not_the_dialect ... FAILED
+test dialects::routines_of_micro_focus_beside_a_file_of_the_run_uca060_uca056_ufi069 ... FAILED
+test dialects::one_store::an_indexed_file_which_micro_focus_left_open_sc23_6855_02_ix_33 ... FAILED
+test dialects::a_relative_file_which_micro_focus_left_open_ix_33 ... FAILED
+test dialects::a_program_of_micro_focus_beside_a_file_of_its_run_hrlhlhpdfa07 ... FAILED
+test dialects::sort_with_a_file_of_another_run ... FAILED
+test result: FAILED. 29 passed; 8 failed; 0 ignored; 0 measured; 109 filtered out; finished in 17.09s
+== MUT 10
+test dialects::beside_a_run_of_micro_focus_hrlhlhpdfa07 ... FAILED
+test dialects::beside_a_shared_file_of_micro_focus_hrlhlhpdfa07 ... FAILED
+test dialects::the_rules_tell_the_status_and_not_the_dialect ... FAILED
+test dialects::routines_of_micro_focus_beside_a_file_of_the_run_uca060_uca056_ufi069 ... FAILED
+test dialects::one_store::an_indexed_file_which_micro_focus_left_open_sc23_6855_02_ix_33 ... FAILED
+test dialects::a_relative_file_which_micro_focus_left_open_ix_33 ... FAILED
+test dialects::a_program_of_micro_focus_beside_a_file_of_its_run_hrlhlhpdfa07 ... FAILED
+test dialects::a_folder_in_which_no_lock_can_be_made ... FAILED
+test dialects::sort_with_a_file_of_another_run ... FAILED
+test result: FAILED. 28 passed; 9 failed; 0 ignored; 0 measured; 109 filtered out; finished in 13.54s
+== MUT 11
+test dialects::beside_a_shared_file_of_micro_focus_hrlhlhpdfa07 ... FAILED
+test dialects::beside_a_run_of_micro_focus_hrlhlhpdfa07 ... FAILED
+test dialects::the_rules_tell_the_status_and_not_the_dialect ... FAILED
+test dialects::routines_of_micro_focus_beside_a_file_of_the_run_uca060_uca056_ufi069 ... FAILED
+test dialects::one_store::an_indexed_file_which_micro_focus_left_open_sc23_6855_02_ix_33 ... FAILED
+test dialects::a_relative_file_which_micro_focus_left_open_ix_33 ... FAILED
+test dialects::one_store::alternate_keys_in_another_order_ix_11_xvii_76 ... FAILED
+test dialects::a_program_of_micro_focus_beside_a_file_of_its_run_hrlhlhpdfa07 ... FAILED
+test dialects::sort_with_a_file_of_another_run ... FAILED
+test result: FAILED. 28 passed; 9 failed; 0 ignored; 0 measured; 109 filtered out; finished in 18.16s
+== MUT 12
+test dialects::beside_a_shared_file_of_micro_focus_hrlhlhpdfa07 ... FAILED
+test dialects::beside_a_run_of_micro_focus_hrlhlhpdfa07 ... FAILED
+test dialects::the_rules_tell_the_status_and_not_the_dialect ... FAILED
+test dialects::one_store::only_duplicates_differ_ix_11_ix_4 ... FAILED
+test dialects::one_store::an_indexed_file_which_micro_focus_left_open_sc23_6855_02_ix_33 ... FAILED
+test dialects::routines_of_micro_focus_beside_a_file_of_the_run_uca060_uca056_ufi069 ... FAILED
+test dialects::a_relative_file_which_micro_focus_left_open_ix_33 ... FAILED
+test dialects::a_program_of_micro_focus_beside_a_file_of_its_run_hrlhlhpdfa07 ... FAILED
+test dialects::sort_with_a_file_of_another_run ... FAILED
+test result: FAILED. 28 passed; 9 failed; 0 ignored; 0 measured; 109 filtered out; finished in 21.82s
+== MUT 13
+test dialects::beside_a_shared_file_of_micro_focus_hrlhlhpdfa07 ... FAILED
+test dialects::beside_a_run_of_micro_focus_hrlhlhpdfa07 ... FAILED
+test dialects::the_rules_tell_the_status_and_not_the_dialect ... FAILED
+test dialects::exception_functions_of_gnucobol_after_61 ... FAILED
+test dialects::clauses_of_gnucobol_change_nothing ... FAILED
+test dialects::one_store::an_indexed_file_which_micro_focus_left_open_sc23_6855_02_ix_33 ... FAILED
+test dialects::routines_of_micro_focus_beside_a_file_of_the_run_uca060_uca056_ufi069 ... FAILED
+test dialects::a_program_of_micro_focus_beside_a_file_of_its_run_hrlhlhpdfa07 ... FAILED
+test dialects::a_relative_file_which_micro_focus_left_open_ix_33 ... FAILED
+test dialects::a_reader_which_writes_too_beside_another_reader_sc23_6855_02 ... FAILED
+test dialects::other_names_of_the_file ... FAILED
+test dialects::modes_of_two_runs_sc23_6855_02 ... FAILED
+test dialects::a_killed_run_keeps_nobody_out ... FAILED
+test dialects::updates_of_two_runs_sc23_6855_02 ... FAILED
+test dialects::a_file_which_may_only_be_read ... FAILED
+test dialects::without_a_status_and_with_a_use_procedure ... FAILED
+test dialects::an_external_file_sc23_6855_02 ... FAILED
+test dialects::the_lock_goes_with_the_last_file_of_the_run ... FAILED
+test dialects::sort_with_a_file_of_another_run ... FAILED
+test dialects::a_file_which_is_left_open_sc23_6855_02 ... FAILED
+test result: FAILED. 17 passed; 20 failed; 0 ignored; 0 measured; 109 filtered out; finished in 21.87s
+pool-run: sccache: Compile requests 201 Cache hits 132 Cache misses 21 Non-cacheable calls 41 
+exit 0

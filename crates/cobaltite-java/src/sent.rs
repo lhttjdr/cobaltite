@@ -577,7 +577,13 @@ impl<'a> Translator<'a> {
             self.method.lines.truncate(from);
             return Ok(());
         };
-        let reached = [self.reached(&p.a)?, self.reached(&p.b)?];
+        // A parameter which is no area is a field of a number, which has all its bytes: only of an area can a part be missing (SHS-137).
+        let mut reached = Vec::new();
+        for q in [&p.a, &p.b] {
+            if q.item.is_some_and(|i| self.is_viewed(i)) {
+                reached.extend(self.reached(q)?);
+            }
+        }
         let mut all = Vec::new();
         // Two parts of one record share a byte wherever it is, but not if it has no address, which only their areas tell.
         for q in [&p.a, &p.b] {
@@ -591,7 +597,7 @@ impl<'a> Translator<'a> {
         }
         all.extend([&p.a, &p.b].into_iter().filter_map(|q| self.arguments_missing(q)).map(|fewer| format!("!({fewer})")));
         let before: Vec<String> = self.method.lines.drain(from..).into_iter().map(|(line, _)| line.trim_start().to_string()).collect();
-        let question: Vec<String> = reached.into_iter().flatten().chain((test != "true").then_some(test)).collect();
+        let question: Vec<String> = reached.into_iter().chain((test != "true").then_some(test)).collect();
         let is_plain = |q: &Place| areas.is_empty() && !can_be_nowhere(q) && q.cut.is_none() && self.arguments_missing(q).is_none();
         if is_plain(&p.a) && is_plain(&p.b) {
             before.into_iter().for_each(|line| self.method.line(line));

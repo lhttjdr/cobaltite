@@ -157,10 +157,13 @@ S|172|ab{End}{End}Z|A=abZ;B=;W=USC053|Screen Section, End twice in a field which
 SM|173|abc{Down}Z|A1=abc;B=Z;W=USC053|Screen Section, a field of three lines, Down where its next lines are empty: they are passed over, to the field below|P53
 SMx|174|{Down}Z|A81=Zxxxx|Screen Section, a field of three lines with 100 characters, Down within the text|F6
 SMx|175|{End}{End}Z|A81=xxxxx;A101=Z;W=USC053|the same, End twice: the end of the line, then behind the text|P53
-SMx|176|{End}{Down}Z|A80=Z;A101=;B=|the same, Down in column 80, where the next line has only prompt characters and nothing is below: the cursor stays|F6L
+SMx|176|{End}{Down}Z|A80=Z;A101=;B=;W=USC053|the same, Down in column 80, where the next lines have only prompt characters and nothing is below: refused, the cursor stays|P53
 SMx|177|{Down}Z{Undo}|A81=xxxxx|the same, Undo in the second line|F25
 S|178|ab {Left}{Right}c|A=ab c;B=;W=USC053|Screen Section, a space typed at the end counts as typed|P53S
 S|179|ab {Backspace}{Left}{Right}c|A=abc;B=;W=USC053|Screen Section, a space typed at the end and taken away again|P53S
 Su|180|{Right}{Right}{Right}{Right}{Right}-to|A=Tokyo-to;W=USC053|Screen Section, Right over the text to its end, and typing on|P53
 T|187|abc{Tab}{Left}{Left}Z{Undo}Y|A=abc Y;B=;W=USC054|Undo in a field which the cursor came into by Left: its last place|P54
 S|188|ab{Right}{Left}c|A=abc;B=;W=USC053|Screen Section, Right to the next field and Left back|P53
+SM1|189|abc{Down}Z|A1=abcZ|Screen Section, one field of three lines, Down behind the text, where its next lines are empty: refused, and the cursor is behind the text by every reading, so no warning|F6L
+Sc1|196|{Tab}Z|A=Z;C=0102|Tab in the last field, empty, with the cursor put behind its end by CURSOR: to its start|F11P
+Sc2|197|{Right}Z|A=;B=Z;C=0202|Right with the cursor put behind the end by CURSOR: the next field|50N
