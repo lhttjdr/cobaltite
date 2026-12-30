@@ -534,3 +534,21 @@ fn whenever_do_call_settles_the_letters_8_12_hrcdrhcdir1r() {
     assert!(out == "hello\n" && told.contains("there is no program \"SUB\""), "{out}{told}");
     fs::remove_dir_all(&folder).unwrap();
 }
+
+/// PHC-094, a known defect: `DESCRIBE S INTO :DX`, DX not described: `run`, `compile` and `java` tell it twice, at the colon and at the name; `INTO DX` and
+/// `check` tell it once (PHC-093, DFL-877). Who corrects it writes 1 here and `ok` in the table.
+#[test]
+fn an_sqlda_with_a_colon_which_is_not_described_is_told_twice_elf1742952514882() {
+    const TIMES: usize = 2;
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("sqlda-twice-{}", std::process::id()));
+    fs::create_dir_all(work.join("java")).unwrap();
+    fs::write(work.join("a.cbl"), "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. A.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n           EXEC SQL INCLUDE SQLCA END-EXEC.\n       01 Q PIC X(30) VALUE \"SELECT N FROM T\".\n       PROCEDURE DIVISION.\n           EXEC SQL PREPARE S FROM :Q END-EXEC.\n           EXEC SQL DESCRIBE S INTO :DX END-EXEC.\n           GOBACK.\n").unwrap();
+    for sql in ["db2", "openesql", "oracle"] {
+        for (command, times) in [(&["run"][..], TIMES), (&["compile", "-o", "made"], TIMES), (&["java", "-o", "java"], TIMES), (&["check"], 1)] {
+            let o = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(command).args(["a.cbl", "--dialect", "MF", "--preprocess", "--sql", sql]).current_dir(&work).stdin(Stdio::null()).output().unwrap();
+            let told = String::from_utf8_lossy(&o.stdout).into_owned() + &String::from_utf8_lossy(&o.stderr);
+            assert_eq!(told.matches("DX is not defined").count(), times, "{sql} {command:?}: {told}");
+        }
+    }
+    fs::remove_dir_all(&work).unwrap();
+}
