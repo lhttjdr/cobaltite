@@ -696,6 +696,25 @@ fn external_names() {
     assert_eq!(String::from_utf8(out).unwrap(), "abcd\n");
 }
 
+/// `run.external-record-names` (HRLHLHCLANU005): the letters of the literal of an EXTERNAL record count, and a name without one is in
+/// capitals.
+#[test]
+fn letters_of_external_records_hrlhlhclanu005() {
+    let program = |id: &str, entry: &str, procedure: &str| {
+        format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. {id}.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 {entry}.\n    05 {id}X PIC X.\nPROCEDURE DIVISION.\n{procedure}\nEND PROGRAM {id}.\n")
+    };
+    for (first, second, is_one) in [
+        ("R EXTERNAL AS \"rec\"", "Q EXTERNAL AS \"rec\"", true),
+        ("R EXTERNAL AS \"rec\"", "Q EXTERNAL AS \"REC\"", false),
+        ("REC EXTERNAL", "Q EXTERNAL AS \"rec\"", false),
+        ("rec EXTERNAL", "Q EXTERNAL AS \"REC\"", true),
+        ("rec EXTERNAL", "REC EXTERNAL", true),
+    ] {
+        let source = program("T", first, "MOVE 'a' TO TX CALL 'S' STOP RUN.") + &program("S", second, "DISPLAY '[' SX ']'.");
+        assert_eq!(shown(lowered_source(&source)), if is_one { "[a]\n" } else { "[ ]\n" }, "{first} {second}");
+    }
+}
+
 /// HRLHLHPDF40R: integers, all operators alike from left to right, logical
 /// operators on each bit.
 #[test]

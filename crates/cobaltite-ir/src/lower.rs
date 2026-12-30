@@ -1599,7 +1599,7 @@ impl<'a> Lowerer<'a> {
                 }
                 let repr = if self.rules.cuts_binaries { Repr::Binary } else { Repr::WholeBinary };
                 let (size, parts) = crate::sql::hirdb_area(self.externals.len(), repr);
-                self.externals.push(External { name: "SQLCA".into(), size, of_file: false, first: 0, nulls: Vec::new() });
+                self.externals.push(External { name: "SQLCA".into(), external_name: "SQLCA".into(), size, of_file: false, first: 0, nulls: Vec::new() });
                 self.sqlca = parts;
             }
         }
@@ -1705,7 +1705,7 @@ impl<'a> Lowerer<'a> {
                             continue;
                         }
                     };
-                    self.externals.push(External { name, size, of_file: true, first: self.first_of_external(), nulls });
+                    self.externals.push(External { external_name: name.clone(), name, size, of_file: true, first: self.first_of_external(), nulls });
                     (Area::External(self.externals.len() - 1), 0)
                 }
                 _ if item.external => match self.external(i) {
@@ -1837,7 +1837,7 @@ impl<'a> Lowerer<'a> {
             let in_external = self.records.get(&p.record_of(p.indexes[i].item)).is_some_and(|r| matches!(r.0, Area::External(_)));
             if p.settings.external_indexes && in_external {
                 let name = format!("INDEX-NAME {}", p.indexes[i].name.to_uppercase());
-                self.externals.push(External { name, size: self.index_size(), of_file: false, first: self.first_of_external(), nulls: Vec::new() });
+                self.externals.push(External { external_name: name.clone(), name, size: self.index_size(), of_file: false, first: self.first_of_external(), nulls: Vec::new() });
                 self.indexes.push((Area::External(self.externals.len() - 1), 0));
                 continue;
             }
@@ -1859,10 +1859,14 @@ impl<'a> Lowerer<'a> {
         let Some(name) = item.name.clone().filter(|_| item.section == Section::WorkingStorage) else {
             return error(&item.node, "not supported: EXTERNAL here");
         };
-        let name = match item.node.child_named("externalClause").map(|c| nodes(&c)).as_deref() {
-            None | Some([]) => name,
+        let (name, external_name) = match item.node.child_named("externalClause").map(|c| nodes(&c)).as_deref() {
+            None | Some([]) => (name.clone(), name.to_uppercase()),
             Some([literal]) => match self.literal(literal)? {
-                Operand::Text(t) => self.name_of(&t, "EXTERNAL", literal)?,
+                Operand::Text(t) => {
+                    self.needs("run.external-record-names", literal)?;
+                    let name = self.name_of(&t, "EXTERNAL", literal)?;
+                    (name.clone(), name)
+                }
                 _ => return unsupported(literal),
             },
             _ => return unsupported(&item.node),
@@ -1881,7 +1885,7 @@ impl<'a> Lowerer<'a> {
         }
         let size = self.size_of_external(id)?;
         let nulls = self.nulls_of(&[id])?;
-        self.externals.push(External { name, size, of_file: false, first: self.first_of_external(), nulls });
+        self.externals.push(External { name, external_name, size, of_file: false, first: self.first_of_external(), nulls });
         Ok(self.externals.len() - 1)
     }
 

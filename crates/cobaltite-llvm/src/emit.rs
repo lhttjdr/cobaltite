@@ -818,6 +818,10 @@ impl<'a> Gen<'a> {
     /// `external` does. Gives the largest size of each.
     fn external_records(&mut self) -> Vec<usize> {
         let programs = self.programs;
+        // Which of them makes a record depends on the order in which they are called.
+        if cobaltite_ir::externals::letters_differ(programs).is_some() {
+            self.refuse(cobaltite_ir::externals::LETTERS_DIFFER);
+        }
         let mut first: Vec<(usize, usize)> = Vec::new();
         let mut sizes = Vec::new();
         self.externals = programs

@@ -97,6 +97,9 @@ recursion = "local-storage"
 # Reference 6.4, "Conventions for program-names", page 114 of the PDF).
 finding-programs = "standard"
 external-records = "same-length"
+# The clause has no literal, so the record is known by its data-name, a word (Language Reference of 6.4, p. 197). A literal which is
+# written all the same is taken as a word.
+external-record-names = "any-case"
 collating-sequence = "inherited"
 ord-and-char = "by-sequence"
 # The argument of NUMVAL-F has its sign only before the number (p. 609 of SC27-8713-03).
@@ -224,6 +227,7 @@ tables = "native"
 "run.files.too-large-length" = "manual"
 "run.files.status" = "manual"
 "run.files.first-declarative" = "manual"
+"run.external-record-names" = "manual"
 "run.files.external-names" = "manual"
 "run.files.external-after-cancel" = "manual"
 "run.sort.missing-files" = "manual"

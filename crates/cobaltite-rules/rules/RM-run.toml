@@ -135,6 +135,8 @@ on-exception-after-display = "of-call"
 environment = "none"
 # Each program has the same number of characters for an EXTERNAL record (LRM p. 118).
 external-records = "same-length"
+# The name of the record, a word: the clause has no literal (LRM p. 118), and case does not count in a word (p. 8).
+external-record-names = "any-case"
 # A contained program has no Configuration Section, and that of the program which contains it
 # counts (LRM pp. 61-62).
 collating-sequence = "inherited"
@@ -233,6 +235,7 @@ return-after-end = "error"
 "run.on-exception-after-display" = "manual"
 "run.environment" = "manual"
 "run.external-records" = "manual"
+"run.external-record-names" = "manual"
 "run.collating-sequence" = "manual"
 "run.recursion" = "manual"
 "run.finding-programs" = "manual"

@@ -673,11 +673,13 @@ fn external_names_of_a_program_differ_hrlhlhpdf409() {
     assert_eq!(two.len(), 1, "{two:?}");
     assert_eq!((two[0].0, two[0].1.as_str()), (Certainty::Sure, told("R2", "SHARED", "R1").as_str()));
     assert!(two[0].2.contains("SHARED"), "{two:?}");
-    // The literal of one is the name of the other, in whatever letters: the storage would be the same.
-    for literal in ["R1", "r1"] {
-        let two = one(&format!("01 R1 PIC X EXTERNAL.\n01 R2 PIC X EXTERNAL AS \"{literal}\"."));
-        assert_eq!(two.iter().map(|i| i.1.clone()).collect::<Vec<_>>(), [told("R2", literal, "R1")]);
+    // The literal of one is the name of the other, which is folded to capitals; the letters of the literal count (HRLHLHCLANU005).
+    for (name, literal, external) in [("R1", "\"R1\"", "R1"), ("r1", "\"R1\"", "R1"), ("R1", "X\"5231\"", "R1"), ("R1", "\"R\" & \"1\"", "R1")] {
+        let two = one(&format!("01 {name} PIC X EXTERNAL.\n01 R2 PIC X EXTERNAL AS {literal}."));
+        assert_eq!(two.iter().map(|i| i.1.clone()).collect::<Vec<_>>(), [told("R2", external, "R1")], "{literal}");
     }
+    assert!(one("01 R1 PIC X EXTERNAL.\n01 R2 PIC X EXTERNAL AS \"r1\".").is_empty());
+    assert!(one("01 R1 PIC X EXTERNAL AS \"rec\".\n01 R2 PIC X EXTERNAL AS \"REC\".").is_empty());
     assert_eq!(one("01 R PIC X EXTERNAL.\n01 R PIC X EXTERNAL.").len(), 1);
     // Not of an item without the clause, nor of two whose external names differ.
     assert!(one("01 R1 PIC X.\n01 R2 PIC X EXTERNAL AS \"R1\".").is_empty());

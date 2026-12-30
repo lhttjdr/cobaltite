@@ -975,7 +975,7 @@ Micro Focus 中没有语句的 `ELSE` 或 `WHEN OTHER` 当作 `CONTINUE`，位�
 | `CLASS`、用于表的 `SORT`、`SORT-RETURN`、`SORT` 文件中长度与记录不同的 `RECORD CONTAINS`、通信模块、Micro Focus 的 `SIGN"EBCDIC"` 和 `CHARSET"EBCDIC"` | ✘ |
 | 开关 | ✔ 初值由 `cobaltite java --switches` 给出，所有程序共用类 `CobolSwitches` 中的开关 |
 | `LINAGE`、`LINAGE-COUNTER`、带 `END-OF-PAGE` 的 `WRITE` | ✔ 页面与 `cobaltite run` 相同，但不能用外层程序的文件的 `LINAGE-COUNTER` |
-| `EXTERNAL` 数据和文件 | ✔ 与 `cobaltite run` 相同，由所有程序共用。把 `EXTERNAL` 记录描述得比之前的程序更长的程序在第一次被调用时失败，即使它不使用该记录。一起翻译的所有程序中，`EXTERNAL` 文件的描述必须相同，是否有 `FILE STATUS`、是否用 `ADVANCING` 也必须一致；对于 Micro Focus，`UFI052` 允许只有部分程序使用 `ADVANCING` |
+| `EXTERNAL` 数据和文件 | ✔ 与 `cobaltite run` 相同，由所有程序共用。把 `EXTERNAL` 记录描述得比之前的程序更长的程序在第一次被调用时失败，即使它不使用该记录。一起翻译的所有程序中，`EXTERNAL` 文件的描述必须相同，是否有 `FILE STATUS`、是否用 `ADVANCING` 也必须一致；对于 Micro Focus，`UFI052` 允许只有部分程序使用 `ADVANCING`。对 Micro Focus，[`AS` 之后的文字区分大小写](../../using/calls.md#external-as-中的大小写)。 |
 | `JSON GENERATE`、`JSON PARSE`、`XML GENERATE` | ✔ 与 `cobaltite run` 相同：文本、`COUNT`、`JSON-CODE`、`JSON-STATUS`、`XML-CODE` 和异常都一致，适用于 IBM、GnuCOBOL 和 Micro Focus；它拒绝的，Java 以相同的文本拒绝。如果数据项的位置或长度取决于不在末尾的 `OCCURS DEPENDING ON`，或者使用长度取决于某个数据项的组的一部分，则不支持 |
 | `XML PARSE` | ✘ |
 | `STRING`、`UNSTRING`、`INSPECT`、`ACCEPT` | ◐ 对 GnuCOBOL，不支持操作数的位置在执行过程中变化的 `STRING` 和 `UNSTRING`（[指南](../../using/string-subscripts.md)）；对 IBM，`ACCEPT` 不能超过 80 个字符，`FROM CONSOLE` 除外；不支持 `STRING` 送入 USAGE DISPLAY 的数字项，ISO、IBM、RM/COBOL 和 GnuCOBOL 允许它，`cobaltite run` 也执行它；对 GnuCOBOL，不支持 `STRING` 送入编辑项或 `JUSTIFIED` 项，也不支持 `UNSTRING` 送入浮点项；`ACCEPT ... FROM ENVIRONMENT`（HRLHLHPDF801）尚未实现。共用存储的操作数与 `cobaltite run` 相同（`URR061`） |

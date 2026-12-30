@@ -354,13 +354,56 @@ cobaltite java --dialect MF -o out MAIN.cbl
 
 ## 同じ外部名を持つ二つの EXTERNAL の記述
 
-**一つのプログラムの `EXTERNAL` のレコードとファイルの外部名は、互いに違わなければなりません（HRLHLHPDF409）。** 外部名は `AS` または `BY` の後の定数で、なければレコードまたはファイルの名前です。大文字と小文字は区別しません。
+**一つのプログラムの `EXTERNAL` のレコードとファイルの外部名は、互いに違わなければなりません（HRLHLHPDF409）。** 外部名は `AS` または `BY` の後の定数を書いたままにしたもので、なければレコードまたはファイルの名前を大文字にしたものです：[定数の大文字と小文字は区別します](#external-as-の大文字と小文字)。
 
 - **影響を受けるもの：** `01 R1 PIC X EXTERNAL AS "SHARED".` と `01 R2 PIC X EXTERNAL AS "SHARED".` の両方がある Micro Focus のプログラムや、登録集を二度複写したときのように同じ `EXTERNAL` のレコードが二度あるもの。以前は動き、二つは一つの記憶域でした。今は実行前に拒否されます：`R2 has the external name SHARED, as R1 has`。
 - **直し方：** 一方の `AS` の後に別の名前を書くか、二つ目を取ります。一つの記憶域を二通りに記述するには `01 R2 REDEFINES R1.` と書きます。
 - 別々のプログラムは、一方が他方に含まれるときも、同じ外部名を持てます。レコードはそのようにして共用します。
 
 <a id="a-program-named-by-a-literal-with-a-prefix"></a>
+## EXTERNAL AS の大文字と小文字
+
+**Micro Focus では、`EXTERNAL AS "rec"` と `EXTERNAL AS "REC"` は二つのレコードです。** 定数がそのまま外部名になり、大文字と小文字を区別します。定数がなければ、名前を大文字にします（HRLHLHCLANU005）。そのため `01 rec EXTERNAL.`、`01 REC EXTERNAL.`、`AS "REC"` は一つのレコードで、`AS "rec"` は別のレコードです。
+
+**影響を受けるもの：** 大文字と小文字だけが違う名前でレコードを共用する Micro Focus のプログラム。実行時には何も知らせません。プログラムごとに自分のレコードがあり、空白か `DEFAULTBYTE` のバイトで始まります。
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 R PIC X EXTERNAL AS "rec".
+PROCEDURE DIVISION.
+MOVE "a" TO R
+CALL "S"
+DISPLAY "M[" R "]"
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 Q PIC X EXTERNAL AS "REC".
+PROCEDURE DIVISION.
+DISPLAY "S[" Q "]"
+MOVE "b" TO Q
+GOBACK.
+END PROGRAM S.
+```
+
+| プログラムにあるもの | 以前の版 | 今 |
+| --- | --- | --- |
+| この例のような `AS "rec"` と `AS "REC"` | 一つのレコード：`S[a]`、`M[b]` | 二つ：`S[ ]`、`M[a]` |
+| `01 REC EXTERNAL.` と `AS "rec"` | 一つのレコード | 二つ |
+| 一つのプログラムに `AS "rec"` と `AS "REC"` | 拒否 | 二つのレコード |
+| 同じで、長さが違う | `CALL` で実行が終わる | 二つのレコード |
+| `EXTERNAL` ファイルの `ASSIGN` や `RECORD KEY` の項目など、記述にある項目がこのような二つの名前を持つ | 一つのファイル | `CALL` で実行が終わる：`what it is assigned to is not the same for the EXTERNAL file F`。`java` は `the EXTERNAL file F, as its description is not the same in all programs` と拒否します |
+| 一つのプログラムに `AS X"41"` とレコード `A` | 一つの記憶域 | 実行前に拒否：`A has the external name A, as B has` |
+
+- **直し方：** すべてのプログラムで定数を同じ文字で書きます。この例では両方を `AS "rec"` にします。そうすれば再び一つのレコードを共用します。
+- IBM と GnuCOBOL はこれまでどおり大文字と小文字を区別しません。cobc 3.2 も同じです。
+- Micro Focus のプログラムと他の方言のプログラムを一緒にし、外部名に小文字があると、`compile` と `java` は拒否します：`EXTERNAL records in programs with different rules for the letters of their names`。`run` は、レコードを後に記述するプログラムの規則に従います。
+
 ## 接頭辞の付いた定数で名前を付けたプログラム
 
 **`PROGRAM-ID. z"SUB".`、`c"SUB"`、`x"535542"` のプログラムの名前は SUB、`ENTRY z"E1"` の入口の名前は E1 で、`CALL` と同じです（HRLHLHPDFX02、HRLHLHPDF902）。** IBM と GnuCOBOL にあるのは `Z"SUB"` と `X"535542"` の書き方で、`PROGRAM-ID` は同じになります。以前のビルドは、接頭辞をプログラムの名前の一部、null を入口の名前の一部としたので、どの `CALL` からも見つかりませんでした。

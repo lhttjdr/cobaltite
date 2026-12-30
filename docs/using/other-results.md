@@ -37,6 +37,7 @@ Related: [semantic rules](../execution/semantic-rules.md) · [Java translation](
 | Java: [`INITIALIZE` of a part of an item](#initialize-of-a-part), such as `INITIALIZE A(3:2)` | The translation was refused | The part gets spaces, as with `run`; not yet for a part of a numeric item | Translate again |
 | Java: `INITIALIZE` with `REPLACING` by a literal, or of an edited item, for an item in a table | `javac` refused the class, or the translation was refused | As with `run` | Translate again |
 | All dialects: [a comma and a space behind a PICTURE](#a-comma-behind-a-picture), as in `PIC 99, VALUE 5` | The comma was a part of the picture: the item was edited and one byte longer, or the program was refused | The comma is a separator | Compile and translate again; write files again whose records have such an item |
+| Micro Focus: [`EXTERNAL AS "rec"` in one program and `AS "REC"` in another](calls.md#capital-and-small-letters-in-external-as), or `01 REC EXTERNAL.` and `AS "rec"` | One record | Two records, each with its own content; nothing tells it | Write the literal with the same letters in all programs |
 
 ## More than 30 digits on the way
 

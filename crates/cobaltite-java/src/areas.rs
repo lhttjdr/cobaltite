@@ -813,9 +813,7 @@ impl Translator<'_> {
         let area = &self.fields.areas.all[id];
         let (first, size, name, area_members) = (area.first, area.size, area.name.clone(), area.members.clone());
         if let Some(e) = self.external_of(first) {
-            let has_case = e.of_file && self.ir.rules.external_files_have_case;
-            let key = if has_case { e.name.clone() } else { e.name.to_ascii_uppercase() };
-            let key = if e.of_file { format!("FD {key}") } else { key };
+            let key = cobaltite_ir::externals::key(self.ir, e);
             let (shorter, program) = (self.ir.rules.externals_can_be_shorter, crate::encoded::quoted_text(&self.ir.name));
             let (record, key) = (crate::encoded::quoted_text(&e.name), quoted(key.as_bytes()));
             let nulls: String = e.nulls.iter().map(|(at, size)| format!(", {}, {size}", at + 1)).collect();

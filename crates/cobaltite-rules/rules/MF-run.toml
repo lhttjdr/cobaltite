@@ -286,6 +286,10 @@ quote = "quotation-mark"
 integer-dates = "ansi"
 # (HRLHLHPDF409)
 external-records = "same-length"
+# "The content of the literal is the name that is externalized to the operating environment in a case-sensitive manner. If no
+# literal is specified, the externalized name is created by folding the name to upper case" (HRLHLHCLANU005 of Enterprise
+# Developer 2.1, the same up to 11.0; lrclan from Net Express 3.0 and Server Express 1.0 on). Object COBOL 4.1 has AS and is silent.
+external-record-names = "same-case"
 # (HRLHLHPDF204)
 collating-sequence = "inherited"
 # (HRLHLHPDF712, HRLHLHPDF706)
@@ -389,7 +393,8 @@ declaratives-after-close = "no"
 # HRLHLHRWRI1C has the same for USE BEFORE REPORTING.
 first-declarative = "innermost"
 # Without a literal, the name of an EXTERNAL file is made upper case for the operating
-# environment; with one, its case matters (HRLHLHCLANU005, the same in 3.0 to 11.0).
+# environment; with one, its case matters (HRLHLHCLANU005, the same in 3.0 to 11.0). The lowering refuses an EXTERNAL file whose
+# literal has small letters (cobaltite-ir files.rs), so all names here are in capitals. Records: `external-record-names`.
 external-names = "any-case"
 # (HRLHLHPDF805)
 external-after-cancel = "open"
@@ -507,6 +512,7 @@ initialize-depending = "all"
 "run.quote" = "manual"
 "run.integer-dates" = "manual"
 "run.external-records" = "manual"
+"run.external-record-names" = "manual"
 "run.collating-sequence" = "manual"
 "run.ord-and-char" = "manual"
 "run.numval-f-sign" = "manual"

@@ -6,11 +6,35 @@ use cobaltite_runtime::files::Organization;
 
 use crate::{Area, External, File, Operand, Place, Program};
 
+/// The name by which `program` finds the EXTERNAL record `e`, its own or that of another program. That of an EXTERNAL file has the
+/// name of the file, and is another one than a record of that name.
+pub fn key(program: &Program, e: &External) -> String {
+    match e.of_file {
+        true if program.rules.external_files_have_case => format!("FD {}", e.name),
+        true => format!("FD {}", e.name.to_ascii_uppercase()),
+        false if program.rules.external_records_have_case => e.external_name.clone(),
+        false => e.name.to_ascii_uppercase(),
+    }
+}
+
 /// Whether `x` is the same EXTERNAL record as `e` of `program`.
 pub fn is_same_record(program: &Program, e: &External, x: &External) -> bool {
-    let has_case = e.of_file && program.rules.external_files_have_case;
-    x.of_file == e.of_file && if has_case { x.name == e.name } else { x.name.eq_ignore_ascii_case(&e.name) }
+    x.of_file == e.of_file && key(program, x) == key(program, e)
 }
+
+/// The first two programs which would not find the same EXTERNAL records by one name, as only one of them counts letters
+/// (`run.external-record-names`), and one of the records has small letters in its external name.
+pub fn letters_differ(programs: &[Program]) -> Option<(usize, usize)> {
+    let of_records = |p: &Program| p.externals.iter().any(|e| !e.of_file);
+    let has_small = |p: &Program| p.externals.iter().any(|e| !e.of_file && e.external_name != e.external_name.to_ascii_uppercase());
+    let all: Vec<usize> = (0..programs.len()).filter(|&i| of_records(&programs[i])).collect();
+    let first = *all.first().filter(|_| all.iter().any(|&i| has_small(&programs[i])))?;
+    let has_case = |i: usize| programs[i].rules.external_records_have_case;
+    all.into_iter().find(|&i| has_case(i) != has_case(first)).map(|i| (first, i))
+}
+
+/// Why compiled programs and Java refuse such programs.
+pub const LETTERS_DIFFER: &str = "EXTERNAL records in programs with different rules for the letters of their names";
 
 /// The name of an EXTERNAL file, if it is one which is not of a program around this one.
 pub fn external_name(f: &File) -> Option<&str> {
@@ -59,7 +83,7 @@ pub fn not_same_file((q, first): (&Program, &File), (p, file): (&Program, &File)
 fn difference((p, a): (&Program, &File), (q, b): (&Program, &File)) -> Option<&'static str> {
     let is_same = |x: &Place, y: &Place| match (x.area, y.area) {
         (Area::External(i), Area::External(j)) => {
-            p.externals[i].name.eq_ignore_ascii_case(&q.externals[j].name) && (x.address, x.size, &x.kind) == (y.address, y.size, &y.kind)
+            is_same_record(p, &p.externals[i], &q.externals[j]) && (x.address, x.size, &x.kind) == (y.address, y.size, &y.kind)
         }
         _ => false,
     };

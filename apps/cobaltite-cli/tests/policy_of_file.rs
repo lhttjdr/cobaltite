@@ -611,6 +611,42 @@ fn sizes_and_organization_of_an_indexed_file_ufi045_ufi046_hrlhlhglos01_hrlhlpdf
     }
 }
 
+/// EXTERNAL records in a program of GnuCOBOL and one of Micro Focus below it, for which the letters of the literal count (HRLHLHCLANU005):
+/// `run` takes the rule of the program which describes the record later, and compiled programs and Java refuse the mix, but only where a
+/// name has small letters.
+#[test]
+fn external_records_of_two_dialects_hrlhlhclanu005() {
+    let program = |name: &str, record: &str, procedure: &str| {
+        format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. {name}.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 R PIC X EXTERNAL AS \"{record}\".\nPROCEDURE DIVISION.\n    {procedure}\n    GOBACK.\n")
+    };
+    let settings = "[project]\nsources = [\".\"]\n[source]\nformat = \"free\"\ndialect = \"gc\"\n[[override]]\nfiles = \"sub/**\"\ndialect = \"mf\"\n";
+    let refusal = "EXTERNAL records in programs with different rules for the letters of their names";
+    for (n, first, below, is_one) in [(1, "rec", "rec", true), (2, "REC", "rec", false), (3, "REC", "REC", true)] {
+        let f = Folder::new(
+            &format!("external-letters-{n}"),
+            &[("A.cbl", &program("M", first, "MOVE 'a' TO R CALL 'P'")), ("sub/P.cbl", &program("P", below, "DISPLAY '[' R ']'")), ("cobaltite.toml", settings)],
+        );
+        let o = f.cobaltite(&["run", "--project", ".", "A.cbl", "sub/P.cbl"]);
+        assert_eq!((o.status.code(), text(&o.stdout).as_str()), (Some(0), if is_one { "[a]\n" } else { "[ ]\n" }), "{n}: {}", shown(&o));
+        let has_small = first != "REC" || below != "REC";
+        match compile_options() {
+            Ok(options) => {
+                let o = f.cobaltite(&[&["compile", "--project", ".", "-o", "program", "A.cbl", "sub/P.cbl"], &options[..]].concat());
+                assert_eq!(text(&o.stderr).contains(refusal), has_small, "{n}: {}", shown(&o));
+                assert_eq!(o.status.success(), !has_small, "{n}: {}", shown(&o));
+            }
+            Err(why) => eprintln!("Skipped: {why}."),
+        }
+        if has_small {
+            let o = f.cobaltite(&["java", "--project", ".", "-o", "java", "A.cbl", "sub/P.cbl"]);
+            assert!(!o.status.success() && text(&o.stderr).contains(&format!("not supported in Java: {refusal}")), "{n}: {}", shown(&o));
+        } else {
+            let o = f.java(&["A.cbl", "sub/P.cbl"], "M");
+            assert_eq!(text(&o.stdout), "[a]\n", "{n}: {}", shown(&o));
+        }
+    }
+}
+
 /// An EXTERNAL file which programs of Micro Focus and of GnuCOBOL share is one object, made with the rules of the first of them,
 /// and it asks by those: each program decides all that it can ask, by the policy of its own file. A.cbl and what is beside it are
 /// of GnuCOBOL, `sub/**` of Micro Focus. UFI030 at REWRITE in a program of Micro Focus of a file made by GnuCOBOL; UFI020 at CLOSE

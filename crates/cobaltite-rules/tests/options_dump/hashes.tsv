@@ -852,6 +852,9 @@ mf	(none) rules.known.run.division-by-zero.value	4a48b9006f5301c4	-	-
 mf	(none) rules.known.run.environment.evidence	4c024a0bae0403fc	-	-
 mf	(none) rules.known.run.environment.file	f8c74b0ca95fb734	-	-
 mf	(none) rules.known.run.environment.value	0612ccea9fcf111c	-	-
+mf	(none) rules.known.run.external-record-names.evidence	4c024a0bae0403fc	-	-
+mf	(none) rules.known.run.external-record-names.file	f8c74b0ca95fb734	-	-
+mf	(none) rules.known.run.external-record-names.value	fbb10d3c1ea8f1f4	-	-
 mf	(none) rules.known.run.external-records.evidence	4c024a0bae0403fc	-	-
 mf	(none) rules.known.run.external-records.file	f8c74b0ca95fb734	-	-
 mf	(none) rules.known.run.external-records.value	447cb9dfe31912a4	-	-
@@ -1372,6 +1375,7 @@ mf	(none) rules.run.display_has_exceptions	7fe82d2660d282c8	-	-
 mf	(none) rules.run.division_by_zero	08721eb482a66724	-	-
 mf	(none) rules.run.evaluates_string_once	b2f32228ac65b3f8	-	-
 mf	(none) rules.run.external_files_have_case	7fe82d2660d282c8	-	-
+mf	(none) rules.run.external_records_have_case	b2f32228ac65b3f8	-	-
 mf	(none) rules.run.externals_can_be_shorter	7fe82d2660d282c8	-	-
 mf	(none) rules.run.finds_files_before_modes	7fe82d2660d282c8	-	-
 mf	(none) rules.run.finds_like_gnucobol	7fe82d2660d282c8	-	-
@@ -6022,6 +6026,9 @@ ibm	(none) rules.known.run.division-by-zero.value	28a62101c1f5317d	-	-
 ibm	(none) rules.known.run.environment.evidence	b223499543dc03b5	-	-
 ibm	(none) rules.known.run.environment.file	7faa22d3e8191f2d	-	-
 ibm	(none) rules.known.run.environment.value	e65668db3bab3fa5	-	-
+ibm	(none) rules.known.run.external-record-names.evidence	b223499543dc03b5	-	-
+ibm	(none) rules.known.run.external-record-names.file	7faa22d3e8191f2d	-	-
+ibm	(none) rules.known.run.external-record-names.value	90967fe87ee2c12d	-	-
 ibm	(none) rules.known.run.external-records.evidence	9c4837a4e989bbb5	-	-
 ibm	(none) rules.known.run.external-records.file	7faa22d3e8191f2d	-	-
 ibm	(none) rules.known.run.external-records.value	c69c56e0ebdd275d	-	-
@@ -6491,6 +6498,7 @@ ibm	(none) rules.run.display_has_exceptions	c6abd1d5ee5a6e75	-	-
 ibm	(none) rules.run.division_by_zero	91125394593a38dd	-	-
 ibm	(none) rules.run.evaluates_string_once	1b619d6bb5fd4a6d	-	-
 ibm	(none) rules.run.external_files_have_case	c6abd1d5ee5a6e75	-	-
+ibm	(none) rules.run.external_records_have_case	c6abd1d5ee5a6e75	-	-
 ibm	(none) rules.run.externals_can_be_shorter	c6abd1d5ee5a6e75	-	-
 ibm	(none) rules.run.finds_files_before_modes	c6abd1d5ee5a6e75	-	-
 ibm	(none) rules.run.finds_like_gnucobol	c6abd1d5ee5a6e75	-	-
@@ -8933,6 +8941,9 @@ gc	(none) rules.known.run.division-by-zero.value	61a9688702d76661	-	-
 gc	(none) rules.known.run.environment.evidence	70751e5e44b458e0	-	-
 gc	(none) rules.known.run.environment.file	0af894c3679013af	-	-
 gc	(none) rules.known.run.environment.value	3d1fbfb748cc3166	-	-
+gc	(none) rules.known.run.external-record-names.evidence	70751e5e44b458e0	-	-
+gc	(none) rules.known.run.external-record-names.file	0af894c3679013af	-	-
+gc	(none) rules.known.run.external-record-names.value	0cf9f1e2eb74c1e8	-	-
 gc	(none) rules.known.run.external-records.evidence	70751e5e44b458e0	-	-
 gc	(none) rules.known.run.external-records.file	0af894c3679013af	-	-
 gc	(none) rules.known.run.external-records.value	56e1bf26349d660d	-	-
@@ -9423,6 +9434,7 @@ gc	(none) rules.run.display_has_exceptions	1c838d37962d7bc8	-	-
 gc	(none) rules.run.division_by_zero	74b11d2457c97e30	-	-
 gc	(none) rules.run.evaluates_string_once	9697c4fe52570ad1	-	-
 gc	(none) rules.run.external_files_have_case	1c838d37962d7bc8	-	-
+gc	(none) rules.run.external_records_have_case	9697c4fe52570ad1	-	-
 gc	(none) rules.run.externals_can_be_shorter	1c838d37962d7bc8	-	-
 gc	(none) rules.run.finds_files_before_modes	1c838d37962d7bc8	-	-
 gc	(none) rules.run.finds_like_gnucobol	1c838d37962d7bc8	-	-
@@ -10736,6 +10748,9 @@ iso	(none) rules.known.run.division-by-zero.value	70a5006ff67952a1	-	-
 iso	(none) rules.known.run.environment.evidence	47a84aa10136c641	-	-
 iso	(none) rules.known.run.environment.file	46ac724f2072994d	-	-
 iso	(none) rules.known.run.environment.value	45cff19caffae6e9	-	-
+iso	(none) rules.known.run.external-record-names.evidence	47a84aa10136c641	-	-
+iso	(none) rules.known.run.external-record-names.file	46ac724f2072994d	-	-
+iso	(none) rules.known.run.external-record-names.value	ba0ae42bd5703ffd	-	-
 iso	(none) rules.known.run.external-records.evidence	47a84aa10136c641	-	-
 iso	(none) rules.known.run.external-records.file	46ac724f2072994d	-	-
 iso	(none) rules.known.run.external-records.value	de42214cabf49f51	-	-
@@ -11226,6 +11241,7 @@ iso	(none) rules.run.display_has_exceptions	b2ca184bc4398399	-	-
 iso	(none) rules.run.division_by_zero	512df9fc9ce4c051	-	-
 iso	(none) rules.run.evaluates_string_once	0072fde69a35dad5	-	-
 iso	(none) rules.run.external_files_have_case	b2ca184bc4398399	-	-
+iso	(none) rules.run.external_records_have_case	b2ca184bc4398399	-	-
 iso	(none) rules.run.externals_can_be_shorter	b2ca184bc4398399	-	-
 iso	(none) rules.run.finds_files_before_modes	b2ca184bc4398399	-	-
 iso	(none) rules.run.finds_like_gnucobol	b2ca184bc4398399	-	-

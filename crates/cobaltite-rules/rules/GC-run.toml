@@ -81,6 +81,8 @@ finding-programs = "gnucobol"
 pointers = "gnucobol"
 byte-order = "little-endian"
 external-records = "can-be-shorter"
+# Measured with cobc 3.2: AS "rec" and AS "REC" are one record, and so are REC and AS "rec" (DAT-764, DAT-765).
+external-record-names = "any-case"
 collating-sequence = "own"
 ord-and-char = "native"
 # Measured with cobc 3.2 (PROBE63), also with -std=ibm and mf (cobol85 has no TEST-NUMVAL-F): 1.5- is taken.

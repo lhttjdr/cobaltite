@@ -1418,7 +1418,7 @@ impl Lowerer<'_> {
     /// has it.
     pub fn describe_eib(&mut self) {
         if !self.externals.iter().any(|e| e.name == EIB) {
-            self.externals.push(External { name: EIB.into(), size: EIB_SIZE, of_file: false, first: 0, nulls: Vec::new() });
+            self.externals.push(External { name: EIB.into(), external_name: EIB.into(), size: EIB_SIZE, of_file: false, first: 0, nulls: Vec::new() });
         }
         // The copybooks which come with Cobaltite have some names without a
         // value.

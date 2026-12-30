@@ -217,6 +217,7 @@ const OTHERS: &[(&str, &str, &str, &str)] = &[
     ("run.not-on-size-error-alone", "size_errors", "micro_focus_not_on_size_error_alone_yagifm", "yaGIFm~isanvDJYFRzN45g: ON SIZE ERROR Phrase Not Specified"),
     ("run.screens", "screens", "what_is_shown", "HRLHLHPDF801, HRLHLHPDF80D, HRLHLHPDF501"),
     ("run.environment", "outside", "variables_of_micro_focus", "HRLHLHPDF801, HRLHLHPDF80D, HRRTRHRTCF0P"),
+    ("run.external-record-names", "micro_focus", "letters_of_external_records_hrlhlhclanu005", "same-case (HRLHLHCLANU005)"),
     ("run.by-value", "micro_focus", "by_value_and_giving", "HRLHLHPDF804, HRLHLHPDF907, HRLHLHPDF908"),
     ("run.dbcs-environment", "objects", "micro_focus_dbcs_environment", "clbase14, cldbar00, base.cbl of Personal COBOL 1.1, cyaenv"),
     ("run.pointers", "micro_focus", "pointers", "assumed in part: HRLHLHPDF60E, HRLHLHPDFC03, HRLHLHPDF90B"),

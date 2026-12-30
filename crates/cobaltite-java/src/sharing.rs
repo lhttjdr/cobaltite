@@ -43,7 +43,7 @@ enum Storage {
     /// Of which program, and its name.
     Index(usize, String),
     /// Whether it is of a file, and its name.
-    External(bool, String),
+    External(String),
 }
 
 /// Which bytes of a storage something can be.
@@ -211,8 +211,7 @@ impl World<'_> {
     fn storage(&self, program: usize, p: &Place) -> Option<Storage> {
         if let Area::External(n) = p.area {
             let (lowered, e) = (self.all[program].1, self.all[program].1.externals.get(n)?);
-            let has_case = e.of_file && lowered.rules.external_files_have_case;
-            return Some(Storage::External(e.of_file, if has_case { e.name.clone() } else { e.name.to_ascii_uppercase() }));
+            return Some(Storage::External(cobaltite_ir::externals::key(lowered, e)));
         }
         Some(match self.root(program, p)? {
             Root::Record(record) => Storage::Record(self.sharing.units[program], record),

@@ -1147,6 +1147,9 @@ run_rules! {
     /// Programs can describe an EXTERNAL record with fewer bytes than the
     /// first one did. Otherwise all need the same number.
     externals_can_be_shorter: bool = "external-records", |v| choice(v, &[("same-length", false), ("can-be-shorter", true)]);
+    /// EXTERNAL records are the same only if the letters of their external names are: the literal of AS or BY as it is written,
+    /// or the name of the record in capitals. Otherwise capitals and small letters are the same in both.
+    external_records_have_case: bool = "external-record-names", |v| choice(v, &[("any-case", false), ("same-case", true)]);
     by_value: ByValue = "by-value", |v| {
         choice(v, &[("as-described", ByValue::AsDescribed), ("integers", ByValue::Integers), ("system-area", ByValue::SystemArea), ("giving-by-reference", ByValue::GivingByReference)])
     };
@@ -1299,8 +1302,8 @@ run_rules! {
     /// a program further in. Otherwise the one further in comes first.
     finds_files_before_modes: bool = "files.first-declarative", |v| choice(v, &[("innermost", false), ("for-the-file", true)]);
 
-    /// The names of EXTERNAL files are the same only if their case is. That of
-    /// other EXTERNAL data never matters.
+    /// The names of EXTERNAL files are the same only if their case is. For
+    /// EXTERNAL records there is `external-record-names`.
     external_files_have_case: bool = "files.external-names", |v| choice(v, &[("any-case", false), ("same-case", true)]);
     /// CANCEL of a program closes the EXTERNAL files which it describes, as does
     /// the end of an INITIAL one. Otherwise only its own files are closed.

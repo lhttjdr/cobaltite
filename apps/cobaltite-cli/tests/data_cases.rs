@@ -220,6 +220,96 @@ fn structure_cases() {
     each_in_every_way("structure_cases");
 }
 
+const OTHER_NAME_OF_FILE: &str = "what it is assigned to is not the same for the EXTERNAL file F";
+const OTHER_FILE_IN_JAVA: &str = "the EXTERNAL file F, as its description is not the same in all programs";
+
+/// What `run` and the compiled program do, and what `java` tells, for a program in free format.
+fn ran_and_java(name: &str, source: &str, options: &[&str]) -> (Vec<Output>, Output) {
+    let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("{name}-{}", std::process::id()));
+    fs::create_dir_all(&folder).unwrap();
+    fs::write(folder.join("M.cbl"), source).unwrap();
+    let cobaltite = |way: &str, more: &[&str]| Command::new(env!("CARGO_BIN_EXE_cobaltite")).arg(way).args(["--format", "FREE"]).args(options).arg("M.cbl").args(more).current_dir(&folder).stdin(Stdio::null()).output().unwrap();
+    let mut ran = vec![cobaltite("run", &[])];
+    match native::options() {
+        Ok(native) => {
+            let made = cobaltite("compile", &[&["-o", "program"], &native.iter().map(|o| &**o).collect::<Vec<_>>()[..]].concat());
+            assert!(made.status.success(), "{}", shown(&made));
+            ran.push(Command::new(folder.join("program")).current_dir(&folder).stdin(Stdio::null()).output().unwrap());
+        }
+        Err(why) => eprintln!("Skipped: compiled programs: {why}."),
+    }
+    let java = cobaltite("java", &["-o", "java"]);
+    fs::remove_dir_all(&folder).unwrap();
+    (ran, java)
+}
+
+/// DAT-763: the item with the name of an EXTERNAL file is AS "fname" in one program and AS "FNAME" in the other, so it is not the same
+/// (HRLHLHPDF409, HRLHLHCLANU005): the CALL ends the run, and Java, which has all programs, is not made. With the same letters it runs
+/// (DAT-762).
+#[test]
+fn items_of_an_external_file_by_letters_hrlhlhpdf409() {
+    let same = cases("data_cases").into_iter().find(|c| c.id == "DAT-762").unwrap().source;
+    let (first, second) = same.rsplit_once("\"fname\"").unwrap();
+    let (ran, java) = ran_and_java("file-letters", &format!("{first}\"FNAME\"{second}"), &["--dialect", "MF"]);
+    for o in &ran {
+        assert!(!o.status.success() && o.stdout.is_empty() && String::from_utf8_lossy(&o.stderr).contains(OTHER_NAME_OF_FILE), "{}", shown(o));
+    }
+    assert!(!java.status.success() && String::from_utf8_lossy(&java.stderr).contains(&format!("not supported in Java: {OTHER_FILE_IN_JAVA}")), "{}", shown(&java));
+}
+
+/// DAT-768: with EXTINDEX the index I of a table in AS "rec" and of one in AS "REC" is EXTERNAL by its own name (cyadir of Object COBOL
+/// 4.1), so it is one index, though the tables are two (HRLHLHCLANU005). Java does not have such an index yet.
+#[test]
+fn index_of_two_external_tables_by_letters_hrlhlhclanu005() {
+    let source = r#"$SET EXTINDEX
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G EXTERNAL AS "rec".
+   05 R PIC X OCCURS 3 INDEXED BY I.
+PROCEDURE DIVISION.
+SET I TO 1 MOVE "a" TO R(I) SET I TO 2 MOVE "x" TO R(I) SET I TO 1
+CALL "S"
+DISPLAY "M[" R(I) "]"
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 H EXTERNAL AS "REC".
+   05 Q PIC X OCCURS 3 INDEXED BY I.
+PROCEDURE DIVISION.
+DISPLAY "S[" Q(I) "]"
+MOVE "b" TO Q(I) SET I TO 2
+GOBACK.
+END PROGRAM S.
+"#;
+    let (ran, java) = ran_and_java("index-letters", source, &["--dialect", "MF:OC-4.1", "--rules", "MF"]);
+    for o in &ran {
+        assert_eq!((o.status.code(), String::from_utf8_lossy(&o.stdout).as_ref()), (Some(0), "S[ ]\nM[x]\n"), "{}", shown(o));
+    }
+    assert!(String::from_utf8_lossy(&java.stderr).contains("not supported in Java: the EXTERNAL index I, with EXTINDEX"), "{}", shown(&java));
+}
+
+/// The program of docs/using/calls.md on the letters of an external name is that of DAT-750, which `data_cases` runs; the page has what
+/// it shows, the messages of DAT-759 and of a file (DAT-763), and its remedy, which makes one record of the two (HRLHLHCLANU005).
+#[test]
+fn guide_on_letters_of_external_names_hrlhlhclanu005() {
+    let all = cases("data_cases");
+    let [case, twice] = ["DAT-750", "DAT-759"].map(|id| all.iter().find(|c| c.id == id).unwrap());
+    for page in [include_str!("../../../docs/using/calls.md"), include_str!("../../../docs/zh/using/calls.md"), include_str!("../../../docs/ja/using/calls.md")] {
+        let page = page.replace('\r', "");
+        assert!(page.contains(&format!("```cobol\n{}```", case.source)) && case.out == "S[ ]\nM[a]" && page.contains("`S[ ]`") && page.contains("`M[a]`"));
+        for told in [twice.told.as_deref().unwrap(), OTHER_NAME_OF_FILE, OTHER_FILE_IN_JAVA] {
+            assert!(page.contains(&format!("`{told}")), "{told}");
+        }
+    }
+    let o = &made("letters-remedy", &case.source.replace("\"REC\"", "\"rec\""), &["--dialect", "MF"])[0];
+    assert_eq!(String::from_utf8_lossy(&o.stdout), "S[a]\nM[b]\n", "{}", shown(o));
+}
+
 /// JSON GENERATE whose SUPPRESS leaves nothing (GUID-EA039140 of Visual COBOL 3.0 and 4.0, bo4qNheOXKz7ZQdSPlaI1g of 12.0).
 #[test]
 fn json_cases() {
