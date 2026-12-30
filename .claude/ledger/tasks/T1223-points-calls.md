@@ -7,11 +7,12 @@ priority: high
 size: L
 estimate_h: 7
 depends: [T1149]
+worktree: /home/demo/Workspaces/koopa-rs-t1223-files
 branch: t1223-files
 claims: []
 batch: 304
 progress: 15
-updated: 2026-12-30 21:02
+updated: 2026-12-30 21:03
 ---
 
 ## Brief
@@ -22,6 +23,7 @@ studies/points-web/calls-source.md. UCA082 before T1150: with CASE the default o
 
 - 2026-12-30 18:12 → 2026-12-30 18:32 task-investigator (20 min, both studies T1223 and T1236 together)
 - 2026-12-30 20:44 → 2026-12-30 20:49 semantics-engineer (code of 2a, begun)
+- 2026-12-30 21:03 → (open) semantics-engineer (code of 2a and 2b)
 
 ## Log
 
@@ -33,6 +35,7 @@ studies/points-web/calls-source.md. UCA082 before T1150: with CASE the default o
 - 2026-12-30 feasibility-checker: round 2 after P15 to P25: how a program came in, per link level; the place before the arguments; all readers in a table; evidence of UCA052 corrected.
 - 2026-12-30 20:44 semantics-engineer: code of slices 2a and 2b started on top of T1236 slices 0 and 1 (uncommitted, refs/review/T1236-slice1); 6fa19ec44 picked.
 - 2026-12-30 21:02 semantics-engineer: 2a set aside for the return of T1236: refs/review/T1223-wip (rules, semantics, runtime, IR, interpreter CALL, CANCEL and link levels; never compiled, no tests). Next steps as scripts in ~/.cobaltite/scratch-moved/T1223/code: b.py (checks before the run, entryCallback) is written and not applied. Left: compiled programs, check, lint, data flow with the platform, then 2b, all rows, guide, UCA083 in the inventory. Finding: "active" of an entryCallback asks for a program by its name alone (letters.rs is_executing), no row names it.
+- 2026-12-30 21:03 semantics-engineer: goes on in koopa-rs-t1223-files. PM: "active" of an entryCallback keeps to the own name: a row and Known limits.
 
 ## Design (2026-12-30; worktree koopa-rs-t1236-names)
 

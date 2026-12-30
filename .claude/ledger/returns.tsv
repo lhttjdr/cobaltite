@@ -935,3 +935,5 @@ batch	task	first review	cause of each return
 304	T1187	return	code round 1: what changes is told untruly or not; a header from a missing copybook
 304	T1230	pass	code round 2
 304	T1261	return	code round 1: a new key missing in the rule file of a user
+304	T1250	return	code round 2: a page of data types not read by study, design and both reviews
+304	T1269	pass	code round 1

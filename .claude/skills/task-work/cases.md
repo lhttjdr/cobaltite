@@ -613,3 +613,4 @@ Every line comes from a review return. Go through the common part and the part o
 - 2026-12-30 T1190, reader: an exemption by the node around a name: read the grammar of that node (descriptorName has an SQLDA and a host variable; varStatement has a form without a type), and the reach of the function it is likened to (own program and those around it, not every program).
 - 2026-12-30 T1187, told: a table 'older / now': is each row tried on main for every dialect and form it names, also for rules which stand in for another dialect?
 - 2026-12-30 T1261, valid: a new key in the rule files needs a row for a file which does not extend the dialect, and one with 'unknown'; compare the result with main.
+- 2026-12-30 T1250, evidence: a point 'no page tells' on a data item: read the chapter on data types of every release in reference/, not only the page of the statement.
