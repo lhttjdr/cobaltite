@@ -1209,7 +1209,8 @@ Where the interpreter gives an address (`crates/cobaltite-interp/src`), and wher
   (`setXxxText`). Elsewhere, as for a record which a nested program reads, spaces in such a number
   become zeros, and other characters which are not digits end the program; there is a note for each.
 - **A group with OCCURS DEPENDING ON** always has all of its table. Only its text is
-  cut, with `substring`, where the group is used as a whole. `INITIALIZE` is a method
+  cut, with `substring`, where the group is used as a whole, but not in a `WRITE` or `REWRITE` to a file
+  whose records have one length: that gets the whole record area (`writes_whole_area`). `INITIALIZE` is a method
   with the number of occurrences.
 - **`USAGE NCHAR` and `JAPANESE`** of Micro Focus are fields of their bytes, as alphanumeric ones. The IR refuses
   all which uses one of them by itself, so only the groups with them use them (`is_text` in `data.rs`).

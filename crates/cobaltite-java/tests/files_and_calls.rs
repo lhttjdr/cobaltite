@@ -1600,3 +1600,25 @@ fn pointer_which_is_no_number_stays() {
     assert_eq!(interpreted_by(&group, Dialect::GnuCobol).trim_end(), "over\n   |wxyz\nover\n   |wxyz");
     check_groups_by("no-digits-pointer", &[group], &[], Dialect::GnuCobol);
 }
+
+/// A program in another one writes a record of its GLOBAL file which OCCURS DEPENDING ON makes shorter: the file gets the whole record area, as
+/// from the program with the file, whether the area has several records or this one alone (HRLHLHPDFC0E; Enterprise COBOL 6.4 Language
+/// Reference, p. 187).
+#[test]
+fn a_short_record_of_the_program_around_gives_its_area_hrlhlhpdfc0e() {
+    let program = |name: &str, records: &str| {
+        let write = "MOVE 2 TO N. MOVE 'AA' TO R. WRITE R.";
+        let outer = with_files(
+            name,
+            &format!("SELECT F ASSIGN TO '@/{name}.txt'."),
+            &format!("FD F GLOBAL RECORD CONTAINS 8 CHARACTERS.\n{records}01 R.\n 05 C PIC X OCCURS 1 TO 8 DEPENDING ON N."),
+            "01 N PIC 9 GLOBAL VALUE 8.",
+            &format!("MOVE ALL 'x' TO R. OPEN OUTPUT F. CALL 'WITHIN'. {write} CLOSE F. STOP RUN."),
+        );
+        format!("{outer}IDENTIFICATION DIVISION.\nPROGRAM-ID. WITHIN.\nPROCEDURE DIVISION.\n{write} EXIT PROGRAM.\nEND PROGRAM WITHIN.\nEND PROGRAM {name}.\n")
+    };
+    let groups = [vec![program("ALONEREC", "")], vec![program("BESIDEREC", "01 R1 PIC X(4).\n")]];
+    for dialect in [Dialect::MicroFocus, Dialect::Ibm] {
+        check_groups_by(&format!("short-record-around-{dialect:?}"), &groups, &[], dialect);
+    }
+}

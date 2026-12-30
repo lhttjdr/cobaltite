@@ -486,7 +486,7 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <块，:k 换成 
   - 分别翻译的程序不会互相调用（见对不在给定程序之中的字面量名称的 `CALL`），因此以不同的 USQ097 级别生成的类之间不会传递这样的数据项。
   - 测试：`tests/filled_binaries.rs`。
 - 通过 `MOVE`（但不包括把 `ZERO` 传送到区位十进制数）、`ACCEPT`、`STRING`、`UNSTRING` 或 `INSPECT` **得到任意字符的组项中的数字项**，以及程序读取的记录中的数字项，在 `Cobol.Area` 中（`areas.rs` 中的 `items_with_any_characters`），以便像解释器中那样保留这些字符。数字只在被使用时才被检查；区位十进制数按其字符显示和传送（`xxxText()`），组项到数字的 `MOVE` 把字符放到那里（`setXxxText`）。在其他地方，例如嵌套程序读取的记录，这种数字中的空格变成零，其他不是数字的字符结束程序；每处都有一条注释。
-- **带 OCCURS DEPENDING ON 的组项**总是拥有其整个表。只有在组项被作为整体使用时，其文本才用 `substring` 截断。`INITIALIZE` 是一个带出现次数的方法。
+- **带 OCCURS DEPENDING ON 的组项**总是拥有其整个表。只有在组项被作为整体使用时，其文本才用 `substring` 截断。对记录长度相同的文件的 `WRITE` 和 `REWRITE` 除外，它们写出整个记录区（`writes_whole_area`）。`INITIALIZE` 是一个带出现次数的方法。
 - **Micro Focus 的 `USAGE NCHAR` 和 `JAPANESE`** 是保存其字节的字段，与字母数字数据项相同。IR 拒绝单独使用它们的一切，所以只有含它们的组项会用到它们（`data.rs` 中的 `is_text`）。
 - **向多个数据项的 MOVE** 对每个目标重新取被传送的内容。如果设置其中一个可能改变它，则在第一个目标之前只取一次，放进局部变量（`sent.rs`）：
   - 发送项的下标、引用修改或函数只求值一次（Enterprise COBOL 6.4 语言参考第 429 页 "MOVE statement"；HRLHLHPDFA02）；

@@ -2183,3 +2183,33 @@ fn the_page_of_other_results_has_the_message_of_files_1030() {
         assert!(page.contains(&format!("`{told}`")), "{told}");
     }
 }
+
+/// The programs of docs/using/other-results.md on the end of a short record in Java, the same in the three languages, leave the bytes which
+/// the page shows, in each way (HRLHLHPDFC0E): spaces before each record, FILES-1319 b and c, and before a REWRITE, FILES-1319 d and e. Without
+/// the spaces there are the bytes of the earlier record, as the page tells.
+#[test]
+fn the_guide_on_the_end_of_a_short_record_hrlhlhpdfc0e() {
+    let pages = ["", "zh/", "ja/"].map(|l| fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("../../docs/{l}using/other-results.md"))).unwrap().replace("\r\n", "\n"));
+    let of = |page: &str, name: &str| {
+        let block = |b: &str| b.split_once("```").unwrap().0.to_string();
+        let mut blocks = page.split("```cobol\n").skip(1);
+        let found = blocks.find(|b| b.contains(&format!("PROGRAM-ID. {name}."))).unwrap();
+        (block(found), block(found.split_once("```text\n").unwrap().1))
+    };
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("short-record-guide-{}", std::process::id()));
+    let spaces = "MOVE SPACES TO R\n";
+    for (name, before, without) in [("Spaced", None, "SECRET12AACRET12AACRET12"), ("Shorten", Some("12345678"), "12345678")] {
+        let (source, text) = of(&pages[0], &name.to_uppercase());
+        assert!(pages.iter().all(|p| of(p, &name.to_uppercase()) == (source.clone(), text.clone())), "{name}");
+        assert!(source.contains(spaces) && pages.iter().all(|p| p.contains(&format!("`{}`", &without[without.len() - 8..]))), "{name}");
+        let files: Vec<(&str, &[u8])> = before.iter().map(|b: &&str| ("list.dat", b.as_bytes())).collect();
+        for (program, expected) in [(source.clone(), text.trim_end_matches('\n')), (source.replace(spaces, "CONTINUE\n"), without)] {
+            for dialect in ["MF", "IBM", "ISO:1985"] {
+                for (o, left) in in_the_ways(&work, &format!("{name}.cbl"), &program, &["--dialect", dialect], &files) {
+                    assert!(o.status.success() && left.get("list.dat").is_some_and(|f| f == expected.as_bytes()), "{name} {dialect}: {} {left:?}", shown(&o));
+                }
+            }
+        }
+    }
+    fs::remove_dir_all(&work).unwrap();
+}

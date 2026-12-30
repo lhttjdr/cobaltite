@@ -20,7 +20,8 @@
 | GnuCOBOL：`MOVE P(I) TO N G`，把带下标、符号无效（如 `12A`）的 `USAGE DISPLAY` 数字送入多个数据项 | `P(I)` 中的符号也被改为有效 | `P(I)` 保持不变，与 cobc 3.2 相同；`G` 仍得到有效的数字 | 如果要改正 `P(I)`，先写 `MOVE P(I) TO N`，再写 `MOVE P(I) TO G` |
 | 使用 `URR061=unguaranteed` 的 IBM：向多个数据项的 [`MOVE`](overlapping-operands.md#按步骤的顺序继续运行)，其中一个已经改变了发送项，后面的一个从发送项内部开始 | 后面的接收项得到语句已经放在那里的内容 | 得到语句执行前的发送项 | 无需处理，或先把发送项送入单独的数据项 |
 | GnuCOBOL：[由带小数的数或除法算出的位置](strings-functions.md)，如 `A(W + W:1)` | 对总和截去小数 | 每个操作数和每个商都截去小数，与 cobc 3.2 相同 | 先把位置算到整数项中 |
-| Java：文件已打开，`OCCURS DEPENDING ON` 使 `WRITE` 或 `REWRITE` 的记录过短 | 写出记录，状态 00 | 不写出，状态 44，与 `run` 相同；[Micro Focus 和 IBM 会停止运行](occurs-count.md) | 重新翻译，并重新生成文件 |
+| Java：文件已打开，且记录有多种长度，`OCCURS DEPENDING ON` 使 `WRITE` 或 `REWRITE` 的记录比最短的记录还短 | 写出记录，状态 00 | 不写出，状态 44，与 `run` 相同；[Micro Focus 和 IBM 会停止运行](occurs-count.md) | 重新翻译，并重新生成文件 |
+| Java，Micro Focus、IBM 或 ISO 1985：对所有记录长度相同的文件，[`WRITE` 或 `REWRITE` 被 `OCCURS DEPENDING ON` 缩短的记录](#java-中短记录的末尾) | 短记录后面是空格 | 是记录区中该处的内容，常常是前一个记录的末尾，与 `run` 相同 | 重新翻译；需要空格时，在填写每个记录之前先传送空格 |
 | Java：`DISPLAY … UPON ENVIRONMENT-VALUE` 或 `ENVIRONMENT-NAME` 的 [`ON EXCEPTION` 和 `NOT ON EXCEPTION`](#environment-value-的异常) | Micro Focus：两者都不执行；GnuCOBOL：拒绝 | 执行，与 `run` 相同 | 重新翻译 |
 | Java：[`PIC N` 项](#java-中的国家字符)与 `ZERO` 或 `SPACE` 的比较、类别条件、引用修改、`STRING`、`UNSTRING` 和 `INSPECT` | 把字节当作字符 | 每个国家字符是一个位置，与 `run` 相同 | 重新翻译 |
 | Java，IBM、ISO 1985、Micro Focus 和 GnuCOBOL：[`STRING` 或 `UNSTRING` 执行不到某个不存在的操作数](string-subscripts.md#不存在的操作数)，例如 `K` 为 0 时溢出之后的 `E(K)` | 运行停止：`a subscript of E is 0, and has to be from 1 to 3` | 继续运行，与 `run` 相同 | 重新翻译 |
@@ -295,6 +296,96 @@ ISO 由实现者决定，IBM 和 Micro Focus 的手册没有说明。所以在�
 49
 44
 ```
+
+## Java 中短记录的末尾
+
+**对所有记录长度相同的文件，Java 中的 `WRITE` 和 `REWRITE` 把整个记录区写入文件，与 `run` 和编译的程序相同。** "When the file contains fixed-length records, the entire record area is written to the file"（HRLHLHPDFC0E）。以前 Java 写出短记录和空格。
+
+以下各项都成立时，您的文件受影响：
+
+- 程序用 Micro Focus、IBM 或 ISO 1985 翻译成 Java。
+- 文件的某个记录以带 `OCCURS DEPENDING ON` 的表结尾，并且写出时出现次数少于最大次数。
+- 所有记录长度相同：写有 `RECORD CONTAINS n` 或 `RECORDING MODE F`，或者对 Micro Focus 没有任何关于长度的子句。
+
+可变格式的文件、`LINE SEQUENTIAL` 文件和 GnuCOBOL 不受影响。在记录有多种长度的文件中，比最短的记录还短的记录是另一种情况：不写出，状态 44。
+
+**短记录后面常常是前一个记录的末尾。** 在 `SECRET12` 之后，记录 `AA` 在文件中是 `AACRET12`。把这样的文件交给别人时，也就交出了这些内容。需要空格时，请在填写每个记录之前（而不是只做一次）以最大的出现次数把空格传送到记录：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. SPACED.
+       ENVIRONMENT DIVISION.
+       INPUT-OUTPUT SECTION.
+       FILE-CONTROL.
+           SELECT F ASSIGN TO "list.dat" ORGANIZATION SEQUENTIAL.
+       DATA DIVISION.
+       FILE SECTION.
+       FD F RECORD CONTAINS 8 CHARACTERS.
+       01 R.
+          05 LETTER PIC X OCCURS 1 TO 8 DEPENDING ON N.
+       WORKING-STORAGE SECTION.
+       01 N PIC 9.
+       01 I PIC 9.
+       PROCEDURE DIVISION.
+           OPEN OUTPUT F
+           PERFORM VARYING I FROM 1 BY 1 UNTIL I > 3
+              MOVE 8 TO N
+              MOVE SPACES TO R
+              IF I = 1
+                 MOVE "SECRET12" TO R
+              ELSE
+                 MOVE 2 TO N
+                 MOVE "AA" TO R
+              END-IF
+              WRITE R
+           END-PERFORM
+           CLOSE F
+           GOBACK.
+```
+
+文件内容如下：
+
+```text
+SECRET12AA      AA      
+```
+
+在 `REWRITE` 之前，空格也会清除读入的内容。请先把需要的内容传送到另一个项：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. SHORTEN.
+       ENVIRONMENT DIVISION.
+       INPUT-OUTPUT SECTION.
+       FILE-CONTROL.
+           SELECT F ASSIGN TO "list.dat" ORGANIZATION SEQUENTIAL.
+       DATA DIVISION.
+       FILE SECTION.
+       FD F RECORD CONTAINS 8 CHARACTERS.
+       01 R.
+          05 LETTER PIC X OCCURS 1 TO 8 DEPENDING ON N.
+       WORKING-STORAGE SECTION.
+       01 N PIC 9 VALUE 8.
+       01 KEPT PIC X(8).
+       PROCEDURE DIVISION.
+           OPEN I-O F
+           READ F
+           MOVE R TO KEPT
+           MOVE SPACES TO R
+           MOVE 2 TO N
+           MOVE KEPT TO R
+           REWRITE R
+           CLOSE F
+           GOBACK.
+```
+
+文件中的 `12345678` 变成如下内容；没有 `MOVE SPACES TO R` 时仍是 `12345678`：
+
+```text
+12      
+```
+
+- 已有的文件保留其中的空格。被扩展或重写的文件会同时含有两种记录，与旧文件比较时会显示差异。这只影响读取出现次数之后那些字节的程序；其他情况下不需要重新生成文件。
+- 表不可能有的出现次数会在写出任何内容之前[结束运行](occurs-count.md)，与以前相同。
 
 ## ENVIRONMENT-VALUE 的异常
 

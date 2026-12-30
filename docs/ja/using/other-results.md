@@ -20,7 +20,8 @@
 | GnuCOBOL：添字を持ち、符号が正しくない（`12A` など）`USAGE DISPLAY` の数字を複数の項目に移す `MOVE P(I) TO N G` | `P(I)` の符号も直した | cobc 3.2 と同じく `P(I)` は変わらない。`G` には以前と同じく正しい数字が入る | `P(I)` を直したいときは、`MOVE P(I) TO N` の後に `MOVE P(I) TO G` と書く |
 | `URR061=unguaranteed` の IBM：[複数の項目への `MOVE`](overlapping-operands.md#手順の順に続ける) で、受取り側の 1 つが送出し側を変え、後の 1 つがその中から始まるもの | 後の受取り側には、文がそこに入れたものが入った | 文の実行前の送出し側が入る | 不要。または、送出し側を別の項目に移しておく |
 | GnuCOBOL：[小数のある数や除算で求める位置](strings-functions.md)、たとえば `A(W + W:1)` | 合計の小数を切り捨て | cobc 3.2 と同じく、各作用対象と各商の小数を切り捨て | 先に位置を整数の項目に計算する |
-| Java：開いているファイルへの `WRITE` や `REWRITE` で、`OCCURS DEPENDING ON` がレコードを短くしすぎる場合 | レコードを書き、状態 00 | 書かず、状態 44。`run` と同じ。[Micro Focus と IBM では実行が止まる](occurs-count.md) | 変換し直し、ファイルも作り直す |
+| Java：長さの異なるレコードを持つ、開いているファイルへの `WRITE` や `REWRITE` で、`OCCURS DEPENDING ON` がレコードを最も短いものより短くする場合 | レコードを書き、状態 00 | 書かず、状態 44。`run` と同じ。[Micro Focus と IBM では実行が止まる](occurs-count.md) | 変換し直し、ファイルも作り直す |
+| Java で Micro Focus、IBM、ISO 1985：すべてのレコードが同じ長さのファイルへの、[`OCCURS DEPENDING ON` で短くなったレコードの `WRITE` や `REWRITE`](#java-での短いレコードの終わり) | 短いレコードの後ろは空白 | レコード領域のその位置の内容。多くは前のレコードの終わりの部分。`run` と同じ | 変換し直す。空白が必要なら、各レコードを埋める前に空白を転記する |
 | Java：`DISPLAY … UPON ENVIRONMENT-VALUE` や `ENVIRONMENT-NAME` の [`ON EXCEPTION` と `NOT ON EXCEPTION`](#environment-value-の例外) | Micro Focus：どちらも実行しない。GnuCOBOL：拒否 | `run` と同じく実行 | 変換し直す |
 | Java：[`PIC N` の項目](#java-での各国文字)と `ZERO` や `SPACE` の比較、字類条件、部分参照、`STRING`、`UNSTRING`、`INSPECT` | バイトを文字として扱う | 各国文字 1 つが 1 つの位置。`run` と同じ | 変換し直す |
 | Java、IBM、ISO 1985、Micro Focus、GnuCOBOL：[`STRING` や `UNSTRING` が、存在しない作用対象に達しない場合](string-subscripts.md#存在しない作用対象)。`K` が 0 のときの、あふれの後の `E(K)` など | 実行が止まった：`a subscript of E is 0, and has to be from 1 to 3` | `run` と同じく続く | 変換し直す |
@@ -295,6 +296,96 @@ ISO は実装者に任せており、IBM と Micro Focus のマニュアルに�
 49
 44
 ```
+
+## Java での短いレコードの終わり
+
+**すべてのレコードが同じ長さのファイルでは、Java の `WRITE` と `REWRITE` はレコード領域の全体をファイルに書きます。`run` やコンパイルしたプログラムと同じです。** "When the file contains fixed-length records, the entire record area is written to the file"（HRLHLHPDFC0E）。以前の Java は、短いレコードと空白を書いていました。
+
+次のすべてが当てはまるとき、そのファイルは影響を受けます。
+
+- プログラムを Micro Focus、IBM、ISO 1985 のいずれかで Java に変換した。
+- ファイルのレコードが `OCCURS DEPENDING ON` のある表で終わり、最大より少ない反復回数で書かれる。
+- すべてのレコードが同じ長さである。`RECORD CONTAINS n` か `RECORDING MODE F` があるか、Micro Focus で長さについての句が何もない場合です。
+
+可変長形式のファイル、`LINE SEQUENTIAL` のファイル、GnuCOBOL は影響を受けません。長さの異なるレコードを持つファイルで、最も短いものより短いレコードは別の場合で、書かれず、状態は 44 になります。
+
+**短いレコードの後ろにあるのは、多くは前のレコードの終わりの部分です。** `SECRET12` の後のレコード `AA` は、ファイルでは `AACRET12` になります。このようなファイルを他の人に渡すと、その内容も渡すことになります。空白が必要なら、一度だけでなく各レコードを埋める前に、最大の反復回数でレコードへ空白を転記してください。
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. SPACED.
+       ENVIRONMENT DIVISION.
+       INPUT-OUTPUT SECTION.
+       FILE-CONTROL.
+           SELECT F ASSIGN TO "list.dat" ORGANIZATION SEQUENTIAL.
+       DATA DIVISION.
+       FILE SECTION.
+       FD F RECORD CONTAINS 8 CHARACTERS.
+       01 R.
+          05 LETTER PIC X OCCURS 1 TO 8 DEPENDING ON N.
+       WORKING-STORAGE SECTION.
+       01 N PIC 9.
+       01 I PIC 9.
+       PROCEDURE DIVISION.
+           OPEN OUTPUT F
+           PERFORM VARYING I FROM 1 BY 1 UNTIL I > 3
+              MOVE 8 TO N
+              MOVE SPACES TO R
+              IF I = 1
+                 MOVE "SECRET12" TO R
+              ELSE
+                 MOVE 2 TO N
+                 MOVE "AA" TO R
+              END-IF
+              WRITE R
+           END-PERFORM
+           CLOSE F
+           GOBACK.
+```
+
+ファイルの内容は次のとおりです。
+
+```text
+SECRET12AA      AA      
+```
+
+`REWRITE` の前では、空白は読んだ内容も消します。必要なものを先に別の項目へ転記してください。
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. SHORTEN.
+       ENVIRONMENT DIVISION.
+       INPUT-OUTPUT SECTION.
+       FILE-CONTROL.
+           SELECT F ASSIGN TO "list.dat" ORGANIZATION SEQUENTIAL.
+       DATA DIVISION.
+       FILE SECTION.
+       FD F RECORD CONTAINS 8 CHARACTERS.
+       01 R.
+          05 LETTER PIC X OCCURS 1 TO 8 DEPENDING ON N.
+       WORKING-STORAGE SECTION.
+       01 N PIC 9 VALUE 8.
+       01 KEPT PIC X(8).
+       PROCEDURE DIVISION.
+           OPEN I-O F
+           READ F
+           MOVE R TO KEPT
+           MOVE SPACES TO R
+           MOVE 2 TO N
+           MOVE KEPT TO R
+           REWRITE R
+           CLOSE F
+           GOBACK.
+```
+
+ファイルの `12345678` は次のようになります。`MOVE SPACES TO R` がなければ `12345678` のままです。
+
+```text
+12      
+```
+
+- すでにあるファイルの空白はそのままです。追加や書き換えをしたファイルには両方の種類のレコードがあり、古いファイルとの比較では違いが出ます。関係するのは、反復回数より後ろのバイトを読むプログラムだけです。それ以外では、ファイルを作り直す必要はありません。
+- 表が持てない反復回数は、以前と同じく、何も書かないうちに[実行を終わらせます](occurs-count.md)。
 
 ## ENVIRONMENT-VALUE の例外
 

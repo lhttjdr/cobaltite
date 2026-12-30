@@ -158,11 +158,13 @@ impl<'a> Translator<'a> {
     }
 
     /// Whether WRITE and REWRITE of this record give all of the record area to the file: a
-    /// record which is shorter than all records of a file have, which is not one of lines. The
-    /// rest is what the area has after it (`connection::record_bytes` with no length).
+    /// record which is shorter than all records of a file have, or which OCCURS DEPENDING ON can make
+    /// so, in a file which is not one of lines (HRLHLHPDFC0E). The rest is what the area has after it
+    /// (`connection::record_bytes` with no length).
     fn writes_whole_area(&self, f: &File, record: &Place) -> bool {
         let is_text = matches!(f.organization, Organization::Lines | Organization::Print);
-        f.length.is_none() && record.size < f.smallest && f.smallest == f.record.size && !is_text
+        let can_be_shorter = record.size < f.smallest || record.cut.is_some();
+        f.length.is_none() && can_be_shorter && f.smallest == f.record.size && !is_text
     }
 
     /// Whether OCCURS DEPENDING ON can make this record shorter than the shortest one of the file, which is then not written
@@ -1365,6 +1367,10 @@ impl<'a> Translator<'a> {
                     if description.is_for_sort { String::new() } else { format!("withLength({size}).") }
                 }
                 None if !matches!(o, Operation::Release { .. }) && self.writes_whole_area(description, record) => {
+                    // The text of the area does not look at the number of occurrences, which ends the run if the table cannot have it.
+                    if let Some(cut) = &record.cut {
+                        self.check_counts(&record.name, cut)?;
+                    }
                     text = self.area_text(file)?;
                     String::new()
                 }
