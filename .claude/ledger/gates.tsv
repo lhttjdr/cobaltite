@@ -702,3 +702,4 @@ time	task	verb	gate	who	what	back to
 2026-12-30 12:45	T1175	pass	unit	a9f61cc449423208f	1863081aa; PHC-076v, w by a940153f5b3091374	
 2026-12-30 12:47	T1176	return	design	af7242a2a37f9db9a	Db2 forbids COPY in a block (SC27-8845-02 p. 289)	
 2026-12-30 12:54	T1171	submit	design	a06499b3a705be814	small: 707dea593	
+2026-12-30 13:01	T1171	return	design	a39a8d5ba02dff43f	4 points: studies/T1171-points-1.md	

@@ -1,0 +1,101 @@
+pool-run: took i-00bc7fc535ae9c7a5 (1 other runs there)
+== 0: 
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in 4.22s
+== 1: shs-001-mf  shs-004-ibm  shs-004-mf  shs-100-ibm  shs-100-mf  
+5 of 7 cases differ:
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 7 filtered out; finished in 3.85s
+error: test failed, to rerun pass `-p cobaltite-cli --test call_cases`
+== 2: 
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in 3.83s
+== 3: 
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in 3.94s
+== 4: shs-109-mf  
+1 of 10 cases differ:
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 7 filtered out; finished in 3.84s
+error: test failed, to rerun pass `-p cobaltite-cli --test call_cases`
+== 5: shs-110-mf  shs-111-mf  
+2 of 10 cases differ:
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 7 filtered out; finished in 4.32s
+error: test failed, to rerun pass `-p cobaltite-cli --test call_cases`
+== 6: shs-106-mf  shs-107-mf  
+2 of 10 cases differ:
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 7 filtered out; finished in 3.81s
+error: test failed, to rerun pass `-p cobaltite-cli --test call_cases`
+pool-run: sccache: Compile requests 7 Cache hits 0 Cache misses 5 Non-cacheable calls 2 
+pool-run: took i-00bc7fc535ae9c7a5 (0 other runs there)
+== 0: shs-130-mf  
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 0.08s
+--
+1 of 8 cases differ:
+shs-130-mf the parameter of a section, which reaches behind the item given (HRLHLHDPF60RU031)
+run: Some(1)
+/home/ubuntu/t/tmp/shared_storage_cases-241459/shs-130-mf/m.cbl:13:11: (4:4) is not within H, which has 4 characters
+
+compiled: Some(1)
+/home/ubuntu/t/tmp/shared_storage_cases-241459/shs-130-mf/m.cbl:13:11: (4:4) is not within H, which has 4 characters
+
+java: Some(1)
+/home/ubuntu/t/tmp/shared_storage_cases-241459/shs-130-mf/m.cbl:13:11: (4:4) is not within H, which has 4 characters
+
+run: Some(1)
+/home/ubuntu/t/tmp/shared_storage_cases-241459/shs-130-mf/m.cbl:13:11: (4:4) is not within H, which has 4 characters
+
+compiled: Some(1)
+/home/ubuntu/t/tmp/shared_storage_cases-241459/shs-130-mf/m.cbl:13:11: (4:4) is not within H, which has 4 characters
+
+java: Some(1)
+/home/ubuntu/t/tmp/shared_storage_cases-241459/shs-130-mf/m.cbl:13:11: (4:4) is not within H, which has 4 characters
+
+--
+== 2: shs-129-ibm  shs-129-mf  
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 0.08s
+--
+2 of 5 cases differ:
+shs-129-mf a longer record of a file is given, and the bytes behind the first one are shared (HRLHLHDPF60RU031)
+run: Some(0)
+[ABCDFGHH]
+--
+compiled: Some(0)
+[ABCDFGHH]
+--
+java: Some(0)
+[ABCDFGHH]
+--
+run: Some(0)
+[ABCDFGHH]
+--
+compiled: Some(0)
+[ABCDFGHH]
+--
+java: Some(0)
+[ABCDFGHH]
+--
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 7 filtered out; finished in 3.79s
+== 3: shs-130-mf  
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 0.08s
+--
+1 of 11 cases differ:
+shs-130-mf the parameter of a section, which reaches behind the item given (HRLHLHDPF60RU031)
+run: Some(1)
+/home/ubuntu/t/tmp/shared_storage_cases-242635/shs-130-mf/m.cbl:13:11: (4:4) is not within H, which has 4 characters
+
+compiled: Some(1)
+/home/ubuntu/t/tmp/shared_storage_cases-242635/shs-130-mf/m.cbl:13:11: (4:4) is not within H, which has 4 characters
+
+java: Some(1)
+/home/ubuntu/t/tmp/shared_storage_cases-242635/shs-130-mf/m.cbl:13:11: (4:4) is not within H, which has 4 characters
+
+run: Some(1)
+/home/ubuntu/t/tmp/shared_storage_cases-242635/shs-130-mf/m.cbl:13:11: (4:4) is not within H, which has 4 characters
+
+compiled: Some(1)
+/home/ubuntu/t/tmp/shared_storage_cases-242635/shs-130-mf/m.cbl:13:11: (4:4) is not within H, which has 4 characters
+
+java: Some(1)
+/home/ubuntu/t/tmp/shared_storage_cases-242635/shs-130-mf/m.cbl:13:11: (4:4) is not within H, which has 4 characters
+
+--
+pool-run: sccache: Compile requests 7 Cache hits 5 Cache misses 0 Non-cacheable calls 2 

@@ -23,7 +23,11 @@ Change with it the rows LKP-153 and DFL-834 of T1017: MQGET with a length within
 
 ## Log
 
+- 2026-12-30 13:01 task-investigator: study written: studies/T1141.md, selfcheck/T1141-points.md. The refusal is reproduced for MQPUT and CBLTDLI; 4 slices, about 9 h, not 3. Two decisions for the PM.
+
 ## Time
+
+- 2026-12-30 12:48 → 13:01 task-investigator (study of T0614 and T1141 together, 13 min)
 
 ## Result
 

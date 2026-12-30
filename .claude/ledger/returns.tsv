@@ -708,3 +708,6 @@ batch	task	first review	cause of each return
 301	T1176	return	code round 2: a condition no row needs; a log older than the commit
 301	T1176	return	design round 2: a page cited, the page behind it forbids it
 301	T1176	return	unit round 2: a remedy which fails; pages of another product; yes without a comparison
+301	T1171	pass	unit: first review
+301	T1171	return	design round 1: units without a heading and kinds of unit missed; an untrue sentence in the guide
+301	T1171	return	code round 1: the same two causes; COBCPY set in COBOPT not known

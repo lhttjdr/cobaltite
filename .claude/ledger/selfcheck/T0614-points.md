@@ -1,0 +1,14 @@
+# T0614 slice 1 review points: the rules every Hitachi program needs
+
+Rule: `HITACHI-run.toml` gets a value for each of the 40 rules without which no program runs, `run.arithmetic` and `run.quote`; what no page settles stays refused by name. From studies/T0614.md, before design and code. H = 3021-3-602-50, X = 3021-3-605-60, S = ISO/IEC FCD 1989:2001.
+
+P1 Each value has its page in the file and in `[evidence]`, and a value taken from S or from no page is not called "manual". Which of the 40 are assumed, and does the run say so before the first statement? A row or named test for each value, not one for the file.
+P2 A program with MOVE, + - * /, IF, PERFORM and DISPLAY of unsigned items gives the same in run, compiled and Java, with HITACHI and HITACHI64. Expected results from the pages: quotient H 89 (6 and 4 digits), REMAINDER X 473, `A > B AND NOT > C OR D` X 456 (and `AND NOT >= C`, S 120), INSPECT H 94 and 95 (all five examples with their results).
+P3 COMP, COMP-4, BINARY, COMP-5, COMP-X are refused before anything runs, with the reason (order of the bytes, H 824): in WORKING-STORAGE, LINKAGE, a table, a type, a file record, BINARY-LONG, and an index or RETURN-CODE, which are binary too: do these run, and can a program see their bytes?
+P4 The new key for the order of COMP: IBM, MF, RM, GC with its layers and ISO1985 have a value and give what they gave. A rule file of the user without the key and without `extends` still runs.
+P5 Size error: without a phrase cut; with ON SIZE ERROR kept; with NOT ON SIZE ERROR alone kept and the phrase skipped; division by zero without a phrase ends the run, with NOT ON SIZE ERROR alone it does not (H 460). DISPLAY and COMP-3 targets, ADD, COMPUTE, DIVIDE, CORRESPONDING.
+P6 An item without a VALUE: the value as the PM decided, told once; WORKING-STORAGE, LOCAL-STORAGE, FILLER, a group with some VALUEs, SIGN SEPARATE, EXTERNAL (X'00' only in some cases, H 70).
+P7 What stays refused says which rule is missing and stops before the first statement: DISPLAY of a signed number, a file, CALL by name, ACCEPT, floating point. No `not known how HITACHI executes programs` is left for a program which needs none of them.
+P8 Places which ask for the dialect by name and never ran for HITACHI: national.rs:859, calls.rs:1218, lower.rs:2590, intrinsics.rs:319. Are their messages still true? pointers.rs:276, dynamic_length.rs:26, national.rs:428 and programs.rs:499 are corrected, not weakened.
+P9 `three_ways` takes in the HITACHI programs of the tests: is each line which differs explained, and is `results.tsv` left to the batch?
+P10 Told: compatibility README lines 90, 733, 737, execution.md:18 and 357, using/input/README.md:919, semantic-rules.md, in en, zh, ja: what runs, what does not yet, and that the byte of a negative number and DISPLAY of signed numbers are in no page. FUJITSU stays refused as a whole, and the text says so.
