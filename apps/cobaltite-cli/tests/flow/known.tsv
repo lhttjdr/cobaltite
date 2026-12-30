@@ -17,7 +17,7 @@ debugging	read|write	no-statement	-	-	register	arguments|debugging|described|DB1
 cics-below	read	-|write	CALL	-	below:register	cics-ibm|cics-return-ibm	cics-ibm
 address-of	read	-	CALL|GOBACK	-	address	*	address-passed	reads
 reports	read|write	no-statement	-	-	*	mf/dfl075|mf/dfl281|mf/dfl747|mf/dfl748|mf/dfl749|mf/dfl750|mf/dfl751|mf/dfl753|mf/dfl754|mf/dfl757|mf/dfl758|report|report-mf|rwhardpage-hardpg1-mf|rwhardpage-hardpg2-mf	mf/dfl075	reads
-returning	read	-|no-statement	GOBACK|-	-	linkage	recursive-ibm|returning-address-ibm|returning-edited-ibm|returning-subscript-depending-ibm|returning-subscript-ibm	recursive-ibm	reads
+returning	read	-|no-statement	GOBACK|-	-	linkage	recursive-ibm|returning-address-ibm|returning-edited-ibm|returning-subscript-depending-ibm|returning-subscript-ibm|undefined-call-returning-depending-all-ibm|undefined-call-returning-depending-ibm|undefined-call-returning-element-ibm|undefined-call-returning-ibm|undefined-call-returning-longer-ibm	recursive-ibm	reads
 debugging	read	write	MOVE	-	working-storage	debugging	debugging	reads
 depending-on	read	any	SORT|MERGE	-	working-storage	mf/dfl026|mf/dfl027	mf/dfl026	reads
 initialize	read	write	INITIALIZE	-	working-storage	mf/dfl615	mf/dfl615	reads
