@@ -113,3 +113,4 @@ One line each: class (A now, B next batch, C later; README "Convergence"), date,
 | B | 2026-12-30 | EXTERNAL files of two dialects in one run (emit.rs:872) | the rule of one of them decides without a word, as for records | - | T1151 | 1 | own task; rare |
 | C | 2026-12-30 | lint: EXTERNAL names of a project which differ only in letters | nothing tells them (MF: two records) | HRLHLHCLANU005 | T1151 | 1 | a lint rule |
 | B | 2026-12-30 | tests: `each_in_every_way` marks `graph yes` as soon as graph.ndjson exists when a case has no `--- items` | hollow yes in the case tables; by a search 723 of 1079: table_cases 606, structure_cases 98, data_cases 19 (batch299) | - | T0374, T1151 | 2 | let rows_and_programs refuse graph yes without items, then fill or write read |
+| C | 2026-12-30 | Java, error 163 (no valid number) | names no place of the source, run does | - | T1173 | 1 | small |

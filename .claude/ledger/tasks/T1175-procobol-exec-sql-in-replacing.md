@@ -20,8 +20,10 @@ batch: 300
 Found in T1165: EXEC SQL brought in by the text of REPLACING runs, though in a copybook it is refused; the precompiler does not see what COPY brings. Pages in design/procobol-copybooks.md (branch batch299). First: what the Pro*COBOL Programmer's Guide says of COPY, REPLACING and REPLACE; which forms run today; one rule, as the one of T1165.
 
 ## Log
+- 2026-12-30 09:55 start: design and rows first; code of the lines, of Replacing and of CopyStatements read
 
 ## Time
+- 2026-12-30 09:55 → (open) procobol-engineer
 
 ## Result
 

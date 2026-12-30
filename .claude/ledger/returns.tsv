@@ -669,3 +669,7 @@ batch	task	first review	cause of each return
 299	T1151	return	code: a rule file without the new key stops every program
 299	T0374	return	unit: graph yes compares nothing without items
 299	T1151	return	unit: graph yes compares nothing; mix of dialects and a refusal without a row
+299	T1170	return	unit: an edition cited which lacks the words
+299	T1173	pass	unit: first review
+299	T1173	return	design: an effect (stops now) not told in the guide
+299	T1173	pass	code: first review

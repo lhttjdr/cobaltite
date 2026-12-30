@@ -611,3 +611,9 @@ time	task	verb	gate	who	what	back to
 2026-12-30 09:51	T1151	return	design	ab57f13bca72b1082	mix of dialects: refuses certain programs, run guesses for the rest; older releases	
 2026-12-30 09:52	T1174	return	design	a684355f46be0cd11	a directive the product lacks answered two ways; source of level 8 cells	
 2026-12-30 09:52	T1169	return	design	a684355f46be0cd11	two sentences: json.md:120 and the table of units, taken-in ones are refused	
+2026-12-30 09:56	T1170	submit	code	a795d6ec0a97f972c	small: 54f1f0a2a	
+2026-12-30 09:56	T1170	pass	code	a6ff34113a0f5e2c6	54f1f0a2a	
+2026-12-30 09:56	T1170	submit	unit	a795d6ec0a97f972c	54f1f0a2a	
+2026-12-30 09:57	T1173	submit	design	a795d6ec0a97f972c	small: 34e44faf0	
+2026-12-30 09:58	T1170	return	unit	af8936dc2aca1c81b	edition of the page for UPPER, LOWER, ERASE; a claim of the guide on groups without a test	code
+2026-12-30 09:58	T1173	return	design	ab57f13bca72b1082	REPORT-077: Java stops where it went on, not told; EXEC in copybooks not run	
