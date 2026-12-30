@@ -1129,3 +1129,22 @@ fn the_formatter_asks_for_no_program() {
         assert!(done.status == Some(0) && !done.err.contains("program"), "{file}: {done:?}");
     }
 }
+
+/// STR-265 (HRLHLHPDF101): the run of GRF-113, and what check tells of its two files: the text once, with the words of each way, and nothing at the CALLs.
+#[test]
+fn a_program_contained_in_the_text_before_it_is_called_by_nobody() {
+    let main = "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nPROCEDURE DIVISION.\nCALL \"S2\" ON EXCEPTION DISPLAY \"none S2\" END-CALL\nCALL \"TEXT\" ON EXCEPTION DISPLAY \"none TEXT\" END-CALL\nGOBACK.\n";
+    let text = "ENVIRONMENT DIVISION.\nIDENTIFICATION DIVISION.\nPROGRAM-ID. S2.\nPROCEDURE DIVISION.\nDISPLAY \"S2\"\nGOBACK.\n";
+    let f = Folder::new("contained-in-text", &[("m.cbl", main), ("text.cbl", text)]);
+    for (way, _) in ways() {
+        let done = f.starts(&way, "MF", &["m.cbl", "text.cbl"], "M");
+        assert_eq!((done.status, &*done.out), (Some(0), "none S2\nnone TEXT\n"), "{way:?}: {done:?}");
+        assert!(done.err.contains("text.cbl:1:1: warning: the text before "), "{way:?}: {done:?}");
+    }
+    let (found, status) = f.json("check", "MF", &["m.cbl", "text.cbl"]);
+    let errors: Vec<&Value> = found.iter().filter(|d| d["severity"] == "error").collect();
+    assert!(status == Some(1) && errors.len() == 1 && errors[0]["position"]["file"] == "text.cbl" && errors[0]["text"].as_str().unwrap().starts_with("the text before "), "{found:?}");
+    assert!(!found.iter().any(|d| d["position"]["file"] == "m.cbl"), "{found:?}");
+    let (of_ways, _) = f.json("check", "MF", &["--for", "run,compile,java", "m.cbl", "text.cbl"]);
+    assert_eq!(of_ways.iter().filter(|d| d["text"].as_str().unwrap().contains("the text before ")).count(), 1, "{of_ways:?}");
+}

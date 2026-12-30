@@ -1705,3 +1705,103 @@ if s1 = "9" and s2 = x"41" display "9/065" else display s end-if.
 9/065
 9/065
 9/065
+=== FBR-137a CASE: CANCEL "SUB" does not close the file of "sub" (HRCDRHCDIR1R, HRLHLHCLANU005, HRLHLHPDF61F, HRLHLHPDF805)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+$set MS"2" case
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select g assign to "one.dat" organization relative locking is exclusive file status is s.
+data division.
+file section.
+fd g.
+01 r-g.
+ 02 k-g pic x.
+ 02 filler pic x(4).
+working-storage section.
+01 s.
+ 02 s1 pic x.
+ 02 s2 pic x.
+procedure division.
+open output g move "aaaaa" to r-g write r-g close g
+call "sub" cancel "SUB"
+open input g perform tell close g
+cancel "sub"
+open input g perform tell close g
+stop run.
+tell.
+if s1 = "9" and s2 = x"41" display "9/065" else display s end-if.
+end program M.
+identification division.
+program-id. "sub".
+environment division.
+input-output section.
+file-control.
+select f assign to "one.dat" organization relative locking is exclusive file status is s.
+data division.
+file section.
+fd f.
+01 r-f pic x(5).
+working-storage section.
+01 s pic xx.
+procedure division.
+open input f display s
+exit program.
+end program "sub".
+--- out
+00
+9/065
+00
+=== FBR-137b the same with NOCASE (HRCDRHCDIR1R, HRLHLHCLANU005, HRLHLHPDF61F, HRLHLHPDF805)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+$set MS"2" nocase
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select g assign to "one.dat" organization relative locking is exclusive file status is s.
+data division.
+file section.
+fd g.
+01 r-g.
+ 02 k-g pic x.
+ 02 filler pic x(4).
+working-storage section.
+01 s.
+ 02 s1 pic x.
+ 02 s2 pic x.
+procedure division.
+open output g move "aaaaa" to r-g write r-g close g
+call "sub" cancel "SUB"
+open input g perform tell close g
+cancel "sub"
+open input g perform tell close g
+stop run.
+tell.
+if s1 = "9" and s2 = x"41" display "9/065" else display s end-if.
+end program M.
+identification division.
+program-id. "sub".
+environment division.
+input-output section.
+file-control.
+select f assign to "one.dat" organization relative locking is exclusive file status is s.
+data division.
+file section.
+fd f.
+01 r-f pic x(5).
+working-storage section.
+01 s pic xx.
+procedure division.
+open input f display s
+exit program.
+end program "sub".
+--- out
+00
+00
+00

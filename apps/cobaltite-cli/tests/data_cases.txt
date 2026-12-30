@@ -13723,3 +13723,78 @@ keys = []
 ---
 --- items
 N=2
+=== DAT-805 a screen group with BLANK WHEN ZERO and JUSTIFIED over FROM a CONSTANT of zero and FROM one of "ab": the clauses go to the items, which are only read (HRLHLHPDF501, HRLHLHPDF506, HRLHLHPDF50G (ED 2.1 en); bfc1742953038379 (VC 12.0 en))
+--- status 0 run yes compiled yes java no check no graph yes
+--- not yet (java) not supported in Java: DISPLAY SC
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 KN PIC 99 VALUE 0 CONSTANT.
+01 KX PIC XX VALUE "ab" CONSTANT.
+SCREEN SECTION.
+01 SC BLANK WHEN ZERO JUSTIFIED.
+ 05 LINE 1 COL 1 PIC 99 FROM KN.
+ 05 LINE 2 COL 1 PIC X(5) FROM KX.
+PROCEDURE DIVISION.
+DISPLAY SC
+STOP RUN.
+END PROGRAM M.
+--- file keys.toml
+format = 1
+keys = []
+--- out
+--- screen at the end, cursor at 2,6 ---
+
+   ab
+---
+--- items
+KN=2 KX=2
+=== DAT-806 the same with PIC 99 USING a CONSTANT below it, and only DISPLAY (HRLHLHPDF501, HRLHLHPDF506, HRLHLHPDF50G (ED 2.1 en); bfc1742953038379 (VC 12.0 en))
+--- status 0 run yes compiled yes java no check no graph yes
+--- not yet (java) not supported in Java: DISPLAY SC
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 KN PIC 99 VALUE 0 CONSTANT.
+01 KX PIC XX VALUE "ab" CONSTANT.
+SCREEN SECTION.
+01 SC BLANK WHEN ZERO JUSTIFIED.
+ 05 LINE 1 COL 1 PIC 99 FROM KN.
+ 05 LINE 2 COL 1 PIC X(5) FROM KX.
+ 05 LINE 3 COL 1 PIC 99 USING KN.
+PROCEDURE DIVISION.
+DISPLAY SC
+STOP RUN.
+END PROGRAM M.
+--- file keys.toml
+format = 1
+keys = []
+--- out
+--- screen at the end, cursor at 3,3 ---
+
+   ab
+---
+--- items
+KN=2 KX=2
+=== DAT-807 the same with ACCEPT, which would give the CONSTANT a value (HRLHLHPDF501, HRLHLHPDF506, HRLHLHPDF50G (ED 2.1 en); bfc1742953038379 (VC 12.0 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 KN PIC 99 VALUE 0 CONSTANT.
+01 KX PIC XX VALUE "ab" CONSTANT.
+SCREEN SECTION.
+01 SC BLANK WHEN ZERO JUSTIFIED.
+ 05 LINE 1 COL 1 PIC 99 FROM KN.
+ 05 LINE 2 COL 1 PIC X(5) FROM KX.
+ 05 LINE 3 COL 1 PIC 99 USING KN.
+PROCEDURE DIVISION.
+ACCEPT SC
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+KN cannot be given a value, as it is described with CONSTANT
