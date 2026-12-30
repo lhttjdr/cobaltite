@@ -31,6 +31,7 @@
 | 不使用 `CASE` 的 `FOLD-CALL-NAME"LOWER"`，并且 `SET … TO ENTRY` 的名字中有大写字母 | Micro Focus | 找到该程序 | 在该语句处拒绝，编号 `UCA082`：该指令不影响这个名字（HRCDRHCDIR3F） | 名字写成小写 |
 | 有 `CASE`，`PROGRAM-ID. "sub".` 带引号，而语句是 `CALL "SUB"` | Micro Focus，`check` 和 `lint` | 参数与 `sub` 的参数比较，命令可能因此失败 | 不对参数作任何提示，因为运行时不会调用任何程序 | [无需处理](#arguments-with-case) |
 | 有 `CASE`，两个程序的名字只差大小写：`"sub"` 和 `"SUB"` | Micro Focus，`check` 和 `lint` | 不对参数作任何提示 | 与运行时调用的程序的参数比较，可能报错 | [改正参数](#arguments-with-case) |
+| 有 `CASE`，而 `CALL` 的名字与程序或 `ENTRY` 的大小写不同 | Micro Focus，`analyze` 的图 | 有指向它的 `CALLS` 边；同时有 `"sub"` 和 `"SUB"` 时指向两者，标为 `ambiguous` | 只有指向运行时所调用程序的边；没有这样的程序时为 `not-found` | [重新建立图的索引](#arguments-with-case) |
 | `CASE` 与 `FOLD-CALL-NAME` 同时使用 | Micro Focus | 以 `UDI005` 拒绝 | 按指令转换名字的大小写（HRCDRHCDIR3F） | 无需修改 |
 | 规则文件既没有 `extends`，也没有 `finding-programs` | 全部 | 程序会执行 | 带有嵌套程序的源程序被拒绝 | [补上这条规则](#a-rule-file-without-the-rule) |
 
@@ -290,7 +291,7 @@ CALL of sub, which finds the program sub only if its name is sub and not SUB: wi
 - 要接受按原样书写的名字，把 `UCA082` 设为 `unguaranteed`。转换为 Java 时会拒绝这个级别。
 
 <a id="arguments-with-case"></a>
-### check 和 lint 中的参数
+### check、lint 和图中的参数
 
 **`check` 和 `lint` 按名字的大小写，把 `CALL` 的参数与运行时调用的程序比较。** `LETTERS.cbl` 运行时显示 `none`，所以不对 `A` 作任何提示：
 
@@ -329,7 +330,8 @@ SUB uses 5 bytes of L, but A has only 2 bytes
 
 - 有 `"sub"` 和 `"SUB"` 两个程序时，以大小写与 `CALL` 相同的那个为准。
 - 不带引号的程序 `PROGRAM-ID. sub.` 对 `CALL "sub"` 和 `CALL "SUB"` 都算数。
-- 尚未支持：数据项中的名字。`check` 和 `lint` 不知道它的大小写，会接受任何大小写的程序，因此可能提示实际上没有程序接收的参数。GnuCOBOL 和 IBM 的 `PGMNAME(LONGMIXED)` 的名字大小写也是如此。
+- `cobaltite analyze` 的图按同样的规则连接：`LETTERS.cbl` 没有 `CALLS` 边，它的 `CALL` 的 `unknown` 含有 `not-found`，缺少的程序是 `missing:SUB`。改成 `CALL "sub"` 后，边指向 `program:SUB`：id 都用大写。源程序无需修改；用旧的图建立的索引需要重新建立。
+- 尚未支持：数据项中的名字。`check`、`lint` 和图不知道它的大小写，会接受任何大小写的程序，因此可能提示实际上没有程序接收的参数。GnuCOBOL 和 IBM 的 `PGMNAME(LONGMIXED)` 的名字大小写也是如此。
 
 <a id="a-rule-file-without-the-rule"></a>
 ## 规则文件中没有这条规则

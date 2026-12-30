@@ -731,8 +731,8 @@ fn calls_of_a_program_before_an_entry_as_run() {
 }
 
 /// GRF-111 (HRCDRHCDIR1R; the order of a program and an ENTRY as `cobaltite run`): [MF] where the letters of a name count, a program INN does not hide
-/// the ENTRY "inn" from CALL "inn", which `run` takes. The graph has the names in capitals and tells both, but for a program whose name is certainly
-/// the one written. With NOCASE it is INN alone.
+/// the ENTRY "inn" from CALL "inn", which `run` takes, and so does the graph. It tells both where the letters are not known: a name in an item, and a
+/// PROGRAM-ID without quotation marks. With NOCASE it is INN alone.
 #[test]
 fn letters_of_a_program_and_an_entry_hrcdrhcdir1r() {
     let quoted = |directive: &str, id: &str, name: &str, source: String| format!("$set {directive}\n{}", source.replace(&format!("PROGRAM {id}."), &format!("PROGRAM {name}.")).replace(&format!("PROGRAM-ID. {id}."), &format!("PROGRAM-ID. {name}.")));
@@ -747,11 +747,11 @@ fn letters_of_a_program_and_an_entry_hrcdrhcdir1r() {
     let item = "MOVE \"inn\" TO PN\nCALL PN USING ME ON EXCEPTION DISPLAY ME \">none\" END-CALL\n";
     let with_item = |source: String| source.replacen("01 ME ", "01 PN PIC X(8).\n01 ME ", 1);
     for (name, sources, graph, run) in [
-        ("case", [main("case", &call("\"inn\"")), inn("case", "\"INN\""), entry("case", "inn")], both, Some(of_entry)),
+        ("case", [main("case", &call("\"inn\"")), inn("case", "\"INN\""), entry("case", "inn")], "MAIN>SUBP", Some(of_entry)),
         ("case-written", [main("case", &call("\"INN\"")), inn("case", "\"INN\""), entry("case", "inn")], only, Some(of_program)),
         ("case-item", [with_item(main("case", item)), inn("case", "\"INN\""), entry("case", "inn")], both, Some(of_entry)),
         ("nocase", [main("nocase", &call("\"inn\"")), inn("nocase", "\"INN\""), entry("nocase", "inn")], only, Some(of_program)),
-        ("nocase-caller", [main("nocase", &call("\"inn\"")), inn("case", "\"inn\""), entry("nocase", "inn")], both, Some(of_entry)),
+        ("nocase-caller", [main("nocase", &call("\"inn\"")), inn("case", "\"inn\""), entry("nocase", "inn")], "MAIN>SUBP", Some(of_entry)),
         ("lower", [main("case fold-call-name\"lower\"", &call("\"INN\"")), inn("case fold-call-name\"lower\"", "\"INN\""), entry("case fold-call-name\"lower\"", "inn")], only, Some(of_program)),
         // The point UCA082: whether the name of the program is Inn or INN.
         ("case-word", [main("case", &call("\"Inn\"")), inn("case", "Inn"), entry("case", "Inn")], both, None),
@@ -762,6 +762,121 @@ fn letters_of_a_program_and_an_entry_hrcdrhcdir1r() {
         if let Some(run) = run {
             assert_eq!(shown, set_of(run), "{name}");
         }
+    }
+}
+
+/// CALLS-1334, GRF-116 and 117 (HRCDRHCDIR1R, HRLHLHCLANU005, HRCDRHCDIR3F, HRLHLHPDFX02): [MF] a CALL has CALLS and PASSES to the separate program or ENTRY
+/// which `run` calls by the letters of its name, and to no other: what is not found is `missing:SUB` beside `program:SUB`. An open name (UCA082) counts
+/// by either reading, and what the two readings find is ambiguous. Each line: the directives and the statement of MAIN, those and the names of the
+/// other programs (`e` with an ENTRY "e"), the graph, and `run`, None where that ends with UCA082.
+#[test]
+fn letters_of_separate_programs_hrcdrhcdir1r_hrlhlhclanu005_hrcdrhcdir3f_hrlhlhpdfx02() {
+    let file = |directive: &str, source: String| format!("$set {directive}\n{source}");
+    let quoted = |source: String, id: &str, name: &str, end: &str| source.replace(&format!("PROGRAM-ID. {id}."), &format!("PROGRAM-ID. {name}.")).replace(&format!("END PROGRAM {id}."), &format!("END PROGRAM {end}."));
+    let (upper, lower) = ("case fold-call-name\"upper\"", "case fold-call-name\"lower\"");
+    let (first, second) = ("MAIN>SUB@src/s1.cbl", "MAIN>SUB@src/s2.cbl");
+    let both = format!("{first}? {second}?");
+    let small = [("case", "\"sub\"")];
+    let two = [("case", "\"sub\""), ("case", "\"SUB\"")];
+    let open_and_capitals = [("case", "sub"), ("case", "\"SUB\"")];
+    let (in_upper, in_lower) = ([(upper, "\"sub\"")], [(lower, "\"sub\"")]);
+    let lines: Vec<(&str, &str, &[(&str, &str)], &str, Option<&str>)> = vec![
+        ("case", "\"SUB\"", &small, "MAIN>none", Some("MAIN>none")),
+        ("case", "\"sub\"", &small, "MAIN>SUB", Some("MAIN>SUB")),
+        ("case", "\"sub\"", &two, first, Some(first)),
+        ("case", "\"SUB\"", &two, second, Some(second)),
+        ("case", "\"Sub\"", &two, "MAIN>none", Some("MAIN>none")),
+        ("case", "\"E\"", &[("case", "e")], "MAIN>E MAIN>none", Some("MAIN>E MAIN>none")),
+        ("case", "\"e\"", &[("case", "e")], "MAIN>E", Some("MAIN>E MAIN>E/ENTRY")),
+        ("nocase", "\"sub\"", &small, "MAIN>none", Some("MAIN>none")),
+        ("case", "\"sub\"", &[("nocase", "\"sub\"")], "MAIN>none", Some("MAIN>none")),
+        ("case", "\"SUB\"", &[("nocase", "\"sub\"")], "MAIN>SUB", Some("MAIN>SUB")),
+        ("nocase", "\"Sub\"", &[("nocase", "\"sub\"")], "MAIN>SUB", Some("MAIN>SUB")),
+        (upper, "\"SUB\"", &in_upper, "MAIN>SUB", Some("MAIN>SUB")),
+        (lower, "\"SUB\"", &in_lower, "MAIN>SUB", Some("MAIN>SUB")),
+        ("fold-call-name\"lower\"", "\"SUB\"", &[("nocase", "\"sub\"")], "MAIN>none", Some("MAIN>none")),
+        ("case", "Z\"SUB\"", &small, "MAIN>none", Some("MAIN>none")),
+        ("case", "X\"737562\"", &small, "MAIN>SUB", Some("MAIN>SUB")),
+        ("case", "\"SUB\"", &[("case", "SUB AS \"sub\"")], "MAIN>none", Some("MAIN>none")),
+        ("case", "\"sub\"", &[("case", "SUB AS \"sub\"")], "MAIN>SUB", Some("MAIN>SUB")),
+        // GRF-117: the point UCA082.
+        ("case", "\"sub\"", &[("case", "sub")], "MAIN>SUB", None),
+        ("case", "\"SUB\"", &[("case", "sub")], "MAIN>SUB", None),
+        ("case", "\"sUb\"", &[("case", "Sub")], "MAIN>none", Some("MAIN>none")),
+        ("case", "\"SUB\"", &open_and_capitals, &both, None),
+        ("case", "\"sub\"", &open_and_capitals, first, None),
+    ];
+    for (n, (directive, name, others, graph, run)) in lines.into_iter().enumerate() {
+        let before = if others[0].1 == "e" { call("\"p\"") } else { String::new() };
+        let main = quoted(named("MAIN", "", &(before + &call(name)), ""), "MAIN", "\"MAIN\"", "\"MAIN\"");
+        let other = |(k, (directive, name)): (usize, &(&str, &str))| match *name {
+            "e" => {
+                let source = named("E", "", "GOBACK.\nENTRY \"e\" USING C.\nDISPLAY C \">E/ENTRY\".", "");
+                file(directive, quoted(source, "E", "\"p\"", "\"p\""))
+            }
+            _ => {
+                let id = if others.len() > 1 { format!("\">SUB@src/s{}.cbl\"", k + 1) } else { "\">SUB\"".to_string() };
+                file(directive, quoted(named("SUB", "", "", ""), "SUB", name, name.split(" AS ").next().unwrap()).replace("\">SUB\"", &id))
+            }
+        };
+        let sources: Vec<String> = [file(directive, main)].into_iter().chain(others.iter().enumerate().map(other)).collect();
+        let (found, shown, all) = who_calls(&format!("separate-{n}"), "mf", &sources);
+        let graph = graph.replace("MAIN>E", "MAIN>P");
+        assert_eq!(found, set_of(&graph), "{n}: {directive} {name} {others:?}");
+        if let Some(run) = run {
+            assert_eq!(shown, set_of(run), "{n}: {directive} {name} {others:?}");
+        }
+        if graph == "MAIN>none" && others.len() == 1 && name.to_uppercase().contains("\"SUB\"") {
+            let is_found = |id: &str| all.iter().find(|v| v["id"] == id).map(|v| v["properties"]["found"] != false);
+            assert_eq!((is_found("program:SUB"), is_found("missing:SUB")), (Some(true), Some(false)), "{n}");
+        }
+    }
+}
+
+/// GRF-116 (HRLHLHCLANU005, HRLHLHPDF902): [MF] with CASE a program "sub" has an ENTRY "SUB": each CALL enters where `run` does, and passes to the parameter there.
+#[test]
+fn entry_with_the_name_of_its_program_in_other_letters_hrlhlhclanu005_hrlhlhpdf902() {
+    let main = "$set case\nIDENTIFICATION DIVISION.\nPROGRAM-ID. \"MAIN\".\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A PIC X VALUE \"a\".\n01 B PIC X VALUE \"b\".\nPROCEDURE DIVISION.\nCALL \"sub\" USING A.\nCALL \"SUB\" USING B.\nSTOP RUN.\n";
+    let sub = "$set case\nIDENTIFICATION DIVISION.\nPROGRAM-ID. \"sub\".\nDATA DIVISION.\nLINKAGE SECTION.\n01 P PIC X.\n01 E PIC X.\nPROCEDURE DIVISION USING P.\nDISPLAY \"P\" P.\nGOBACK.\nENTRY \"SUB\" USING E.\nDISPLAY \"E\" E.\nGOBACK.\n";
+    let (_, run, graph) = who_calls("own-entry", "mf", &[main.to_string(), sub.to_string()]);
+    assert_eq!(run, set_of("Pa Eb"));
+    let passes: BTreeSet<String> = graph.iter().filter(|v| v["label"] == "PASSES" && v["properties"]["back"] != true).map(|v| format!("{}>{}", v["start"]["id"].as_str().unwrap(), v["end"]["id"].as_str().unwrap())).collect();
+    assert_eq!(passes, set_of("data:MAIN/A>data:SUB/P data:MAIN/B>data:SUB/E"));
+    assert!(graph.iter().filter(|v| v["label"] == "CALLS").all(|v| v["properties"]["ambiguous"] != true));
+}
+
+/// GRF-118 and 119: what the graph joins in any letters. [MF] A name in an item with CASE, whose letters it does not know, which `run` does not find; CICS LINK
+/// with CASE, as CICS finds a program in any letters; and the names of GnuCOBOL, whose letters count for `run`.
+#[test]
+fn letters_which_the_graph_does_not_count_hrcdrhcdir1r() {
+    let case = |source: String, id: &str, name: &str| format!("$set case\n{}", source.replace(&format!("PROGRAM {id}."), &format!("PROGRAM {name}.")).replace(&format!("PROGRAM-ID. {id}."), &format!("PROGRAM-ID. {name}.")));
+    let sub = || case(named("SUB", "", "", ""), "SUB", "\"sub\"");
+    let main = named("MAIN", "", &call("PN"), "").replacen("01 ME ", "01 PN PIC X(8) VALUE \"SUB\".\n01 ME ", 1);
+    let (graph, run, _) = who_calls("letters-item", "mf", &[case(main, "MAIN", "\"MAIN\""), sub()]);
+    assert_eq!((graph, run), (set_of("MAIN>SUB"), set_of("MAIN>none")));
+    let main = named("MAIN", "", "EXEC CICS LINK PROGRAM(\"SUB\") END-EXEC.\n", "");
+    let root: PathBuf = std::env::temp_dir().join(format!("cobaltite-graph-letters-link-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(root.join("src")).unwrap();
+    std::fs::write(root.join("cobaltite.toml"), "[project]\nname = \"p\"\nsources = [\"src\"]\n\n[source]\nformat = \"free\"\ndialect = \"mf\"\n").unwrap();
+    std::fs::write(root.join("src/m.cbl"), case(main, "MAIN", "\"MAIN\"")).unwrap();
+    std::fs::write(root.join("src/s.cbl"), sub()).unwrap();
+    assert_eq!(pairs(&graph_of(&root, "letters-link")), set_of("MAIN>SUB"));
+    let _ = std::fs::remove_dir_all(&root);
+    let sub = named("SUB", "", "", "").replace("PROGRAM-ID. SUB.", "PROGRAM-ID. \"sub\".").replace("END PROGRAM SUB.", "END PROGRAM \"sub\".");
+    let (graph, run, _) = who_calls("letters-gnucobol", "gc", &[named("MAIN", "", &call("\"SUB\""), ""), sub]);
+    assert_eq!((graph, run), (set_of("MAIN>SUB"), set_of("MAIN>none")));
+}
+
+/// GRF-120 (HRCDRHCDIR1R, HRLHLHEXAM04): [MF] with CASE a program "cbl_toupper" does not get what a CALL of CBL_TOUPPER passes: the routine stays in its
+/// argument, so nothing is told of the item beside it. A program with the letters of the CALL gets the storage.
+#[test]
+fn routine_beside_a_program_in_other_letters_hrcdrhcdir1r_hrlhlhexam04() {
+    let main = "$set case\nIDENTIFICATION DIVISION.\nPROGRAM-ID. \"MA\".\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 R.\n05 A PIC X.\n05 D PIC X.\nPROCEDURE DIVISION.\nCALL \"CBL_TOUPPER\" USING A BY VALUE 1.\nCALL \"GONE\".\nSTOP RUN.\n";
+    let own = |name: &str| format!("$set case\nIDENTIFICATION DIVISION.\nPROGRAM-ID. {name}.\nPROCEDURE DIVISION.\nGOBACK.\nEND PROGRAM {name}.\n");
+    assert!(linkage_memory_of("routine-small", "mf", &[main, &own("\"cbl_toupper\"")]).is_empty());
+    for (name, program) in [("routine-capitals", "\"CBL_TOUPPER\""), ("routine-open", "cbl_toupper")] {
+        assert_eq!(linkage_memory_of(name, "mf", &[main, &own(program)]), ["data:MA/R.D", "statement:MA//#1"], "{name}");
     }
 }
 
@@ -1271,6 +1386,9 @@ fn argument_of_a_program_with_small_letters_hrcdrhcdir1r() {
     assert_eq!(uses, ["update"]);
     let writer = graph.iter().find(|v| v["label"] == "DEFINES_INTO" && v["start"]["id"] == "statement:LETTERS//#2" && v["end"]["id"].as_str().unwrap().contains("X")).expect("the CALL gives X a value");
     assert!(graph.iter().any(|v| v["label"] == "REACHES" && v["start"]["id"] == writer["end"]["id"] && v["end"]["id"] == "statement:LETTERS//#3"));
+    // The first of the two programs, and not the other.
+    let called: Vec<(&str, bool)> = graph.iter().filter(|v| v["label"] == "CALLS").map(|v| (v["end"]["id"].as_str().unwrap(), v["properties"]["ambiguous"] == true)).collect();
+    assert_eq!(called, [("program:SUB", false)]);
 }
 
 /// The graph of a case of a table in free format, with its copybooks.

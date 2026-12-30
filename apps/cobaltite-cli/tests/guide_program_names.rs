@@ -278,6 +278,26 @@ fn arguments_with_case_hrcdrhcdir1r_hrlhlhclanu005() {
     }
 }
 
+/// The graph of the same example (HRCDRHCDIR1R, HRLHLHCLANU005), and with the CALL in the letters of the program.
+#[test]
+fn graph_with_case_hrcdrhcdir1r_hrlhlhclanu005() {
+    let f = Folder::new("graph");
+    let source = example("CALL \"SUB\" USING A");
+    f.write("cobaltite.toml", "[project]\nname = \"p\"\nsources = [\"src\"]\n\n[source]\nformat = \"fixed\"\ndialect = \"mf\"\n");
+    std::fs::create_dir_all(f.0.join("src")).unwrap();
+    for (name, is_called) in [("\"SUB\"", false), ("\"sub\"", true)] {
+        f.write("src/LETTERS.cbl", &changed(&source, "CALL \"SUB\"", &format!("CALL {name}")));
+        let out = format!("out-{is_called}");
+        let (ended, _, errors) = f.command(&format!("cobaltite analyze --compress none --project . -o {out}"));
+        assert!(ended, "{errors}");
+        let graph: Vec<serde_json::Value> = std::fs::read_to_string(f.0.join(out).join("graph.ndjson")).unwrap().lines().map(|l| serde_json::from_str(l).unwrap()).collect();
+        let called: Vec<&serde_json::Value> = graph.iter().filter(|v| v["label"] == "CALLS").map(|v| &v["end"]["id"]).collect();
+        assert_eq!(called, if is_called { vec!["program:SUB"] } else { vec![] });
+        let is_told = graph.iter().any(|v| v["properties"]["unknown"].as_array().is_some_and(|u| u.iter().any(|r| r == "not-found")));
+        assert_eq!((is_told, graph.iter().any(|v| v["id"] == "missing:SUB")), (!is_called, !is_called), "{name}");
+    }
+}
+
 /// ADDRESS OF PROGRAM (HRLHLHCLANU045F012): the example of the guide with its warning, and with the program given.
 #[test]
 fn address_of_program_hrlhlhclanu045f012() {
