@@ -692,3 +692,8 @@ batch	task	first review	cause of each return
 300	T1123	pass	unit: first review (slice 1)
 300	T1123	pass	code: first review (slice 1)
 300	T1123	return	design: options beside the one of the rule (SECURE, NO-ECHO), their page not opened (slice 1)
+301	T1175	pass	design, unit: round 2
+301	T1176	return	design: comments of the other language in the text searched; the way without the option
+301	T1176	return	unit: a precompiler claimed without a test; a page cited for what it does not say
+301	T1175	return	code round 2: words of a D line which is a comment
+301	T1176	return	code: a word looked for before the comments are known

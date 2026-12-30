@@ -124,3 +124,5 @@ One line each: class (A now, B next batch, C later; README "Convergence"), date,
 | C | 2026-12-30 | IBM and GC, SUM of a group or of a name outside the REPORT SECTION | refused rightly, but with the remedy "write its SOURCE", which does not fit | - | T1172 | 1 | words |
 | B | 2026-12-30 | MF, INITIALIZE ... REPLACING PROGRAM-POINTER BY ADDRESS OF PROGRAM "S" | valid, not taken by the grammar | HRLHLHPDF90B, HRLHLHCLANU045F012 | B300 itdesign | 1 | small; also PGA-052, 098 |
 | B | 2026-12-30 | OpenESQL and Db2, SKIP1 alone on a line of an EXEC SQL block is lost from the SQL without a word; EJECT as a column refused | listing statements read inside a block | not searched | T1176 | 1 | as T1176, for the words SKIP, EJECT, TITLE |
+| B | 2026-12-30 | graph, IBM: a group with its count in it and an item behind it as a receiver | reads the count (actual length, LR p. 206); the graph lacks it | IBM LR p. 206 | T1123 | 1 | with slices 4 to 11 |
+| B | 2026-12-30 | project with dialect = "rm" and rules = ["MF"] | taken as a Micro Focus source (cobaltite-project); the command line has it right | - | T1123 | 1 | own rule, small |
