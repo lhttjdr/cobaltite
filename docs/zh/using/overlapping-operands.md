@@ -189,7 +189,7 @@ MOVE with CODE-KIND and CODE-FIELD, which share storage: the manual calls the re
 
 ## 自己的数据项作为形参返回
 
-程序可能以另一个名称得到自己在 `WORKING-STORAGE SECTION` 或 `FILE SECTION` 中的数据项：调用自己，或调用又调用它的程序时，作为形参；或者通过得到该项的程序所保留的地址。这时两个名称是同一存储，两者之间的语句使程序停止。这适用于 `CALL`、对带 `BY REFERENCE` 形参的节的 `PERFORM`、带 `COMMAREA` 的 `EXEC CICS LINK` 或 `XCTL`，以及 Micro Focus 的 `INVOKE`。以下情况不会停止：形参是另一个数据项；实参以 `BY CONTENT` 或 `BY VALUE` 给出；`LOCAL-STORAGE SECTION` 的数据项，因为每次调用都有新的一份。
+程序可能以另一个名称得到自己在 `WORKING-STORAGE SECTION` 或 `FILE SECTION` 中的数据项：调用自己，或调用又调用它的程序时，作为形参；或者通过得到该项的程序所保留的地址。这时两个名称是同一存储，两者之间的语句使程序停止。这适用于 `CALL`、对带 `BY REFERENCE` 形参的节的 `PERFORM`、带 `COMMAREA` 的 `EXEC CICS LINK` 或 `XCTL`、Pro\*COBOL 的 `EXEC SQL WHENEVER … DO CALL`，以及 Micro Focus 的 `INVOKE`。以下情况不会停止：形参是另一个数据项；实参以 `BY CONTENT` 或 `BY VALUE` 给出；`LOCAL-STORAGE SECTION` 的数据项，因为每次调用都有新的一份。
 
 这个程序在 `MOVE` 处停止：
 

@@ -14739,6 +14739,35 @@ fn whenever_do_call_with_fewer_arguments_hrlhlhpdf620s001() {
     assert!(why.contains("M is used, but the program was called without it"), "{why}");
 }
 
+/// WHENEVER ... DO CALL (Pro*COBOL Programmer's Guide 10.2, 8-13) gives its parameters away as CALL does: a program which gets its own item back
+/// as a parameter has one storage with two names (HRLHLHDPF60RU031; Enterprise COBOL 6.4 Language Reference, PDF p. 327).
+#[test]
+fn storage_given_by_do_call_hrlhlhdpf60ru031() {
+    let program = |condition: &str, given: &str| {
+        let text = format!(
+            "IDENTIFICATION DIVISION. PROGRAM-ID. P. DATA DIVISION. WORKING-STORAGE SECTION. 01 FIRST-ONE PIC X(8). PROCEDURE DIVISION. CALL 'AGAIN' USING FIRST-ONE. STOP RUN. END PROGRAM P.
+            IDENTIFICATION DIVISION. PROGRAM-ID. AGAIN RECURSIVE. DATA DIVISION. WORKING-STORAGE SECTION.\n{SQLCA}
+            01 KEPT PIC X(8) VALUE 'ABCDEFGH'. 01 OTHER PIC X(8) VALUE '12345678'. 01 DEPTH PIC 9 VALUE 0. LOCAL-STORAGE SECTION. 01 L PIC X. LINKAGE SECTION. 01 GIVEN PIC X(8).
+            PROCEDURE DIVISION USING GIVEN. ADD 1 TO DEPTH. IF DEPTH = 1 SQL{{WHENEVER {condition} DO CALL \"AGAIN\" USING {given}}} SQL{{COMMIT}} DISPLAY KEPT
+            ELSE MOVE GIVEN(3:6) TO KEPT(1:6) END-IF. GOBACK. END PROGRAM AGAIN.\n"
+        );
+        text.replace("SQL{", "EXEC SQL ").replace('}', " END-EXEC")
+    };
+    let toml = answer("COMMIT", "sqlcode = -1");
+    for is_mf in [false, true] {
+        MICRO_FOCUS.with(|m| m.set(is_mf));
+        let why = outcome_for(&toml, &program("SQLERROR", "KEPT"), true).1.unwrap_err();
+        assert!(why.contains("MOVE with GIVEN and KEPT, which share storage") && why.contains("(URR061 "), "{why}");
+        for (condition, given, shown) in [("NOTFOUND", "KEPT", "ABCDEFGH\n"), ("SQLERROR", "OTHER", "345678GH\n")] {
+            let (out, result, _) = outcome_for(&toml, &program(condition, given), true);
+            assert_eq!((out.as_str(), result), (shown, Ok(0)), "{condition} {given}");
+        }
+        let (out, result, _) = with_unspecified("URR061=unguaranteed", || outcome_for(&toml, &program("SQLERROR", "KEPT"), true));
+        assert_eq!((out.as_str(), result), ("CDEFGHGH\n", Ok(0)));
+        MICRO_FOCUS.with(|m| m.set(false));
+    }
+}
+
 /// The parameters of WHENEVER ... DO CALL are names (Pro*COBOL Programmer's Guide 10.2, 8-13): one with a subscript is
 /// refused before the run.
 #[test]

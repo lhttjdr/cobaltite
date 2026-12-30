@@ -165,6 +165,15 @@ pub fn reachable(model: &Model) -> Vec<BTreeSet<ItemId>> {
             out[g.owner].insert(first_there(p, p.record_of(g.item)));
         }
     }
+    // Pro*COBOL: the precompiler writes a CALL for WHENEVER ... DO CALL, which passes its parameters BY REFERENCE (Programmer's Guide 10.2, 8-13).
+    // It is the one CALL of COBOL in a statement of another language, which [`walk`] passes by.
+    for r in model.programs.iter().filter(|p| p.settings.overlapping_operands().is_some()).flat_map(|p| &p.references) {
+        let Outcome::Resolved(Target { program, definition: Definition::Item(item) }) = r.outcome else { continue };
+        if r.node.ancestor("doCall").is_some() {
+            let p = &model.programs[program];
+            out[program].insert(first_there(p, p.record_of(item)));
+        }
+    }
     out
 }
 

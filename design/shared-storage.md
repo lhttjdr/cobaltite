@@ -148,6 +148,9 @@ Each level asks the one below first and can only make `Maybe` narrower.
 - is an argument of a user function which is an item (SHS-069);
 - is an argument of PERFORM for a parameter `BY REFERENCE` of a section (SHS-066);
 - is the COMMAREA of LINK or XCTL (SHS-067). START and RETURN pass a copy.
+- is a parameter of `EXEC SQL WHENEVER … DO CALL` of Pro\*COBOL, for which the precompiler writes a CALL that passes it by reference (Programmer's Guide 10.2, 8-13; SHS-131). It counts where it is written, whether or not a statement of SQL comes to it. `reachable` takes it from the names themselves, as `walk` passes by embedded statements; remarks and the graph do not have it yet.
+
+No other embedded statement gives storage away: `DO PERFORM` and `GOTO` stay in the program, `EXEC SQL CALL` sends values, and `HANDLE` of CICS has labels or a program, but no item for it.
 
 What gets it can keep the address, give it back, or call this program again. `keep_possible` therefore keeps the pair, and the run answers it. A program which gives nothing away has no more questions than today.
 
@@ -332,7 +335,7 @@ Each can be coded and tested alone. Wrong results come first.
 | | What | Rows | Results which change |
 | --- | --- | --- | --- |
 | 1a | A pair with a place which is not there is dropped, in the three engines | SHS-058 to 065, 092, 093, 112 to 127 | programs which stopped run |
-| 1b | What a program gives away: `reachable`, `given_storage`, `keep_possible`, and the areas of Java | SHS-001 to 013, 020, 055, 056, 059, 064, 066 to 071, 086, 087, 091, 092, 100 to 104, 106 to 111, 128 to 130 | programs which ran to the end stop with URR061 |
+| 1b | What a program gives away: `reachable`, `given_storage`, `keep_possible`, and the areas of Java | SHS-001 to 013, 020, 055, 056, 059, 064, 066 to 071, 086, 087, 091, 092, 100 to 104, 106 to 111, 128 to 131 | programs which ran to the end stop with URR061 |
 | 2a | INSPECT TALLYING of Micro Focus and IBM: each pattern and text with each counter | SHS-015, 016, 079, 088, 089 | the same |
 | 2b | SET, with `check` | SHS-019, 080 to 085, 090 | the same |
 | 2c | INSPECT of GnuCOBOL phrase by phrase, and LEADING | SHS-014, 017, 018, 072 to 078, 094 to 099 | GnuCOBOL shows what cobc shows, or refuses; LEADING behind another phrase counts and replaces more, also without shared storage |
