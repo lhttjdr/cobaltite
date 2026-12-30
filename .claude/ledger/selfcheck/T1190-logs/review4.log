@@ -64,3 +64,4 @@ j/l-var-group-oracle:11.2-GC java-run [ABCDEFGH]+000000000/
 j/l-var-where-oracle:11.2-MF java-run +000000000/
 j/l-var-where-oracle:11.2-IBM java-run 000000000/
 j/l-var-where-oracle:11.2-GC java-run +000000000/
+j/l-arraylen-oracle:11.2-MF java-run X/

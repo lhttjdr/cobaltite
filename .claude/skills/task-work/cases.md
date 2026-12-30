@@ -608,3 +608,5 @@ Every line comes from a review return. Go through the common part and the part o
 - 2026-12-30 T1260, told: a rule on "host variables in USING" also needs its row and its told line for a descriptor and an SQLDA, with a database and with answers.
 - 2026-12-30 T1260, told: a value which now comes back can meet every point about returned values (USQ051, USQ078, USQ096, USQ125): tell each stop.
 - 2026-12-30 T1260, claim: an error taken as the answer to a question: can another operand of the same statement cause it?
+- 2026-12-30 T1190, reader: a design names a function or list of the code ("but those of is_declaration"): read what it holds. DECLARE CURSOR was in it. And a rule "a group stands for its items": which groups are one value (VARCHAR, EXEC SQL VAR, SQLDA)?
+- 2026-12-30 T1236, reader: a helper made `pub(crate)` for a second caller: try its limits (0, over the end, the largest number) from the new caller.
