@@ -252,7 +252,7 @@ procedure division.
 end program M.
 --- out
 [    ]
-=== shs-060-ibm UNSTRING with one piece does not come to an item without an address (Enterprise COBOL 6.4 Language Reference, PDF p. 487)
+=== shs-060-ibm UNSTRING with one piece does not come to an item without an address (Enterprise COBOL 6.4 Language Reference, PDF p. 327)
 --- status 0 dialect IBM compiled yes java stops
 --- not yet (java) a record is used, but it has no address
 identification division.
@@ -297,7 +297,7 @@ end program M.
 --- out
 --- told
 L is used, but it has no address
-=== shs-060-reached-ibm UNSTRING with one piece does not come to an item without an address: control comes to it (Enterprise COBOL 6.4 Language Reference, PDF p. 487)
+=== shs-060-reached-ibm UNSTRING with one piece does not come to an item without an address: control comes to it (Enterprise COBOL 6.4 Language Reference, PDF p. 327)
 --- status stops dialect IBM compiled yes java yes
 identification division.
 program-id. M.
@@ -557,7 +557,7 @@ procedure division.
 end program M.
 --- out
 [ab  ]
-=== shs-063-ibm UNSTRING into two items, the second one has the storage of the sender (Enterprise COBOL 6.4 Language Reference, PDF p. 487)
+=== shs-063-ibm UNSTRING into two items, the second one has the storage of the sender (Enterprise COBOL 6.4 Language Reference, PDF p. 327)
 --- status 0 dialect IBM compiled yes java yes unspecified URR061
 identification division.
 program-id. M.

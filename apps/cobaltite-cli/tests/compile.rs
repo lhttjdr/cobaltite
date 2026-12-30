@@ -1067,7 +1067,7 @@ fn storage_given_by_do_call_in_a_compiled_program_hrlhlhdpf60ru031() {
 }
 
 /// [IBM] A program which LINK or XCTL started has WORKING-STORAGE of its own, so its COMMAREA is another item than W, also if it is the same program
-/// (CICS TS 5.3 Application Programming Reference, SC34-7402, p. 391). An address which it gives back is that of the item of the caller, and
+/// (CICS TS 5.3 Application Programming Guide, SC34-7401, p. 35; XCTL: p. 308). An address which it gives back is that of the item of the caller, and
 /// the MOVE between both is the point URR061 (Enterprise COBOL 6.4 Language Reference, PDF p. 327).
 #[test]
 fn a_commarea_of_link_and_xctl_enterprise_cobol_6_4_p_327() {
