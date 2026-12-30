@@ -806,6 +806,14 @@ These rules have values which are only for Micro Focus:
   and `GENERATE` with the name of a report adds as if there were one for each DETAIL (COBOL Report Writer Precompiler, SC26-4301-03,
   pp. 183 and 214). Only the report-name qualifies an item with `SUM`, not its group (p. 312). See [totals](../using/report-totals.md).
 - `reports = "gnucobol"`: as cobc 3.2 prints them. The report-name qualifies nothing, and the group of an item with `SUM` does (measured).
+- `json-all-suppressed`: what `JSON GENERATE` writes for the group of `FROM` when `SUPPRESS` leaves nothing of it ([guide](../using/json-null.md#a-group-of-which-suppress-leaves-nothing-micro-focus)).
+  - `"null"`: `null` (Micro Focus 3.0, GUID-EA039140).
+  - `"empty-object"`: `{}` (Micro Focus from 4.0 on, GUID-EA039140 and bo4qNheOXKz7ZQdSPlaI1g; IBM and GnuCOBOL).
+  - A rule file which does not have it is refused only for `JSON GENERATE` with `SUPPRESS`.
+- `external-record-names`: whether the letters of the literal after `AS` or `BY` of an `EXTERNAL` record count ([guide](../using/calls.md#capital-and-small-letters-in-external-as)).
+  - `"same-case"`: `"rec"` and `"REC"` are two records (Micro Focus, HRLHLHCLANU005).
+  - `"any-case"`: they are one (the other dialects).
+  - A rule file which does not have it is refused only for an `EXTERNAL` record with such a literal. Files have `files.external-names`.
 - `string-operands = "checked"`: a group as the target of `STRING`, a `POINTER` too small for the text, `DELIMITER IN` and
   `COUNT IN` without `DELIMITED BY`, and a number as the argument of `REVERSE`, `UPPER-CASE`, `LOWER-CASE` or `TRIM` are errors
   (HRLHLHPDFC07, HRLHLHPDFC0B, HRLHLHPDF71A). See [what to change](../using/strings-functions.md).

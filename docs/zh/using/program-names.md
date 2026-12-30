@@ -243,10 +243,11 @@ warning: ADDRESS OF PROGRAM N: no separate program "RATE" was given, so its valu
 ```
 
 - **该警告**说明 `NULL` 是因为没有把程序交给命令。名字是文字时，警告出现在第一条语句之前；名字在数据项中时，出现在运行之后。其 ID 是 `run.program.not-given`。
-- **能找到的程序：**只有不包含在其他程序中的程序。内含程序或 `ENTRY` 的名字得到 `NULL`；`SET … TO ENTRY` 可以找到 `ENTRY`。
+- **能找到的程序：** 只有不包含在其他程序中的程序。内含程序或 `ENTRY` 的名字得到 `NULL`；`SET … TO ENTRY` 可以找到 `ENTRY`。
 - **对该程序执行 `CANCEL` 之后**，对指针的 `CALL` 会停止运行（HRLHLHPDF804）。请重新设置指针。
-- **例程：**库例程或运行时系统的例程（例如 `MQCONN`）会使运行在该处停止：Cobaltite 只在用名字 `CALL` 时执行它。
-- **尚不支持，在运行之前拒绝：**作为 `CALL` 或 `INVOKE` 的实参、在 `GIVING` 之后、在 `EVALUATE P WHEN` 中、使用程序原型，以及使用国家文字或国家数据项（例如带 `NSYMBOL"NATIONAL"` 的 `N"S"`）。在 Java 中还包括条件里名字在数据项中的情况；请先用 `SET` 把地址放进指针。
+- **名字的大小写**与 `SET … TO ENTRY` 相同：使用 `CASE` 时见[小写字母](#small-letters-with-case)；使用 `FOLD-CALL-NAME"LOWER"` 时，名字写成小写。
+- **例程：** 库例程或运行时系统的例程（例如 `MQCONN`）会使运行在该处停止：Cobaltite 只在用名字 `CALL` 时执行它。
+- **尚不支持，在运行之前拒绝：** 作为 `CALL` 或 `INVOKE` 的实参、在 `GIVING` 之后、在 `EVALUATE P WHEN` 中、使用程序原型，以及使用国家文字或国家数据项（例如带 `NSYMBOL"NATIONAL"` 的 `N"S"`）。在 Java 中还包括条件里名字在数据项中的情况；请先用 `SET` 把地址放进指针。
 
 <a id="small-letters-with-case"></a>
 ## 使用 CASE 时的小写字母
