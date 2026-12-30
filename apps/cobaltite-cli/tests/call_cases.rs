@@ -367,3 +367,60 @@ fn the_guide_on_move_measured() {
         assert!(expected.iter().flat_map(|c| c.out.lines()).all(|line| page.contains(&format!("`{line}`"))));
     }
 }
+
+/// The last program of docs/using/returning.md, the same in the three languages: the item after RETURNING is the storage of the one of the
+/// header (HRLHLHDPF602), so without an address the program called writes no file, in each way. With the remedy of the page it does.
+#[test]
+fn a_program_called_does_nothing_without_an_address_for_returning_hrlhlhdpf602() {
+    let pages = [include_str!("../../../docs/using/returning.md"), include_str!("../../../docs/zh/using/returning.md"), include_str!("../../../docs/ja/using/returning.md")];
+    let program = |page: &str| page.replace('\r', "").rsplit_once("```cobol\n").unwrap().1.split_once("```").unwrap().0.to_string();
+    let source = program(pages[0]);
+    let (old, new) = ("SET ADDRESS OF L TO NULL", "SET ADDRESS OF L TO ADDRESS OF W");
+    for page in pages {
+        assert!(program(page) == source && ["`L is used, but it has no address`", "`SET ADDRESS OF L TO ADDRESS OF W`", "`TO NULL`", "`007`"].iter().all(|t| page.contains(t)));
+    }
+    assert!(source.contains(old));
+    let options = native::options();
+    if let Err(why) = &options {
+        eprintln!("Skipped: compiled programs: {why}.");
+    }
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("returning-address-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&work);
+    // An item with storage of its own, in an area as its address is taken, needs no look: its Java stays short.
+    let look = "Cobol.behind(";
+    fs::create_dir_all(&work).unwrap();
+    fs::write(work.join("own.cbl"), source.replace(old, new).replace("RETURNING L.", "RETURNING W.")).unwrap();
+    let made = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(["java", "--dialect", "MF", "-o", "own", "own.cbl"]).current_dir(&work).output().unwrap();
+    assert!(made.status.success() && !fs::read_to_string(work.join("own/Main.java")).unwrap().contains(look), "{}", shown(&made));
+    for (name, source, is_there) in [("without", source.clone(), false), ("with", source.replace(old, new), true)] {
+        let folders = ["run", "compiled", "java"].map(|w| work.join(name).join(w));
+        folders.iter().for_each(|f| fs::create_dir_all(f).unwrap());
+        fs::write(work.join(name).join("m.cbl"), source).unwrap();
+        let cobaltite = |command: &str, folder: &Path| {
+            let mut c = Command::new(env!("CARGO_BIN_EXE_cobaltite"));
+            c.args([command, "--dialect", "MF", "../m.cbl"]).current_dir(folder).stdin(Stdio::null());
+            c
+        };
+        let mut all = vec![(0, cobaltite("run", &folders[0]).output().unwrap())];
+        if let Ok(options) = &options {
+            let made = cobaltite("compile", &folders[1]).args(*options).args(["-o", "program"]).output().unwrap();
+            assert!(made.status.success(), "{}", shown(&made));
+            all.push((1, Command::new(folders[1].join("program")).current_dir(&folders[1]).stdin(Stdio::null()).output().unwrap()));
+        }
+        let made = cobaltite("java", &folders[2]).args(["-o", "."]).output().unwrap();
+        assert!(made.status.success(), "{}", shown(&made));
+        assert!(fs::read_to_string(folders[2].join("Main.java")).unwrap().contains(look), "{name}");
+        let files: Vec<String> = fs::read_dir(&folders[2]).unwrap().flatten().filter_map(|e| e.file_name().into_string().ok()).filter(|n| n.ends_with(".java")).collect();
+        let made = javac(&folders[2], None, &files);
+        assert!(made.status.success(), "{}", shown(&made));
+        all.push((2, Command::new("java").args(["-XX:TieredStopAtLevel=1", "-XX:+UseSerialGC", "-XX:-UsePerfData", "-cp", ".", "Main"]).current_dir(&folders[2]).stdin(Stdio::null()).output().unwrap()));
+        for (way, o) in all {
+            let text = shown(&o);
+            assert_eq!(o.status.success(), is_there, "{way}: {text}");
+            assert_eq!(String::from_utf8_lossy(&o.stdout).trim_end(), if is_there { "007" } else { "" }, "{way}: {text}");
+            assert_eq!(folders[way].join("number.dat").exists(), is_there, "{way}: {text}");
+            assert!(is_there || text.contains("L is used, but it has no address"), "{way}: {text}");
+        }
+    }
+    fs::remove_dir_all(&work).unwrap();
+}

@@ -136,3 +136,55 @@ Micro Focus の方言のプログラムで、`CALL ... RETURNING`、`CALL ... GI
 | 以前、コンパイルしたプログラム | `+738263040` |
 
 **すること：** 何もありません。ただし、間違った数値に合わせた処理がプログラムやスクリプトにあれば、それを取り除いてください。
+
+<a id="the-item-has-no-address-in-java"></a>
+## Java で項目にアドレスがないとき
+
+**変換したプログラムは、今は `CALL` か `INVOKE` で終わり、呼び出すプログラムやメソッドは先に動きません。`run` とコンパイルしたプログラムと同じです。** 呼び出すプログラムの見出しに `RETURNING` があると、見出しの項目は `CALL` の項目の記憶域そのものなので（HRLHLHDPF602）、その記憶域が先に必要です。
+
+- 影響を受けるもの：Micro Focus の Java で、`RETURNING` か `GIVING` の後に `LINKAGE SECTION` の項目があり、そのレコードにアドレスがないか、記憶域が解放されているか、記憶域が項目より短いもの。
+- 正常に終わっていたプログラムも含みます。呼び出したプログラムが見出しの `RETURNING` の項目を一度も使わないか、`STOP RUN` で終わる場合です。今はこのメッセージで終わります。
+- 影響を受けないもの：プログラムが見つからないときの `ON EXCEPTION` と `ON OVERFLOW`。見出しに `RETURNING` がないプログラムの呼び出し（値は戻った後に入ります）。ほかの方言。
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MAIN.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 W PIC 9(3) VALUE 0.
+       LINKAGE SECTION.
+       01 L PIC 9(3).
+       PROCEDURE DIVISION.
+           SET ADDRESS OF L TO NULL.
+           CALL "NEXTNO" RETURNING L.
+           DISPLAY L.
+           STOP RUN.
+       END PROGRAM MAIN.
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. NEXTNO.
+       ENVIRONMENT DIVISION.
+       INPUT-OUTPUT SECTION.
+       FILE-CONTROL.
+           SELECT F ASSIGN TO "number.dat".
+       DATA DIVISION.
+       FILE SECTION.
+       FD F.
+       01 F-REC PIC 9(3).
+       LINKAGE SECTION.
+       01 N PIC 9(3).
+       PROCEDURE DIVISION RETURNING N.
+           OPEN OUTPUT F.
+           MOVE 7 TO F-REC.
+           WRITE F-REC.
+           CLOSE F.
+           MOVE 7 TO N.
+           GOBACK.
+       END PROGRAM NEXTNO.
+```
+
+| 結果 | 表示 |
+| --- | --- |
+| 今 | `L is used, but it has no address`。`number.dat` は書かれない |
+| 以前、Java | `a record is used, but it has no address`。その前に `number.dat` が書かれた |
+
+**すること：** `CALL` の前にレコードに記憶域を与えます。`TO NULL` の代わりに `SET ADDRESS OF L TO ADDRESS OF W` と書くと、例は `007` を表示します。その後、変換し直します。
