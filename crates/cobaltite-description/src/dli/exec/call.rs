@@ -202,6 +202,9 @@ trait Called: Executes {
         }
         if matches!(kind, PcbKind::Database { .. }) && !matches!(function, "REPL" | "DLET") {
             self.dli_mut().release(p);
+            if matches!(function, "GU" | "GHU" | "GN" | "GHN") {
+                self.dli_mut().loses_parent(p);
+            }
         }
         let needs_area = |area: &Option<Given>| area.clone().ok_or_else(|| Problem::Text(format!("{function} needs an I/O area")));
         let mut used = None;

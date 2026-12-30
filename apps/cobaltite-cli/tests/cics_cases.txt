@@ -2799,3 +2799,197 @@ STARTBR   0   0
 READNEXT 13  80
 --- java
 not supported in Java: EXEC CICS
+=== cdl-175-key a key (CICS TS 5.3 Application Programming Guide SC34-7401-00, p. 596: X'FF' cannot be used for repositioning; CICS TS 5.3 Application Programming Reference SC34-7402-00, p. 466 has NOTFND only right after STARTBR, and p. 457 a reposition after STARTBR or RESETBR; CICS/MVS 2.1.2 Application Programmer's Reference SC33-0512-1, p. 80 has ILLOGIC for an address without a record)
+--- status 0 dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE 'A1' TO K PERFORM ST. PERFORM NX. MOVE HIGH-VALUES TO K PERFORM NX. PERFORM EB.
+GOBACK.
+@key
+@show
+--- input
+@base
+@ksds
+--- out
+STARTBR   0   0
+READNEXT  0   0 A1aaa A1
+READNEXT 13  80
+ENDBR     0   0
+--- java
+not supported in Java: EXEC CICS
+=== cdl-175-rrn a number (CICS TS 5.3 Application Programming Guide SC34-7401-00, p. 596: X'FF' cannot be used for repositioning; CICS TS 5.3 Application Programming Reference SC34-7402-00, p. 466 has NOTFND only right after STARTBR, and p. 457 a reposition after STARTBR or RESETBR; CICS/MVS 2.1.2 Application Programmer's Reference SC33-0512-1, p. 80 has ILLOGIC for an address without a record)
+--- status 0 dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE 2 TO NUM PERFORM ST. PERFORM NX. MOVE -1 TO NUM PERFORM NX. PERFORM EB.
+GOBACK.
+@rrn
+@show
+--- input
+@base
+@rrds
+--- out
+STARTBR   0   0
+READNEXT  0   0 22222   2
+READNEXT 13  80
+ENDBR     0   0
+--- java
+not supported in Java: EXEC CICS
+=== cdl-175-rba an address, RBA (CICS TS 5.3 Application Programming Guide SC34-7401-00, p. 596: X'FF' cannot be used for repositioning; CICS TS 5.3 Application Programming Reference SC34-7402-00, p. 466 has NOTFND only right after STARTBR, and p. 457 a reposition after STARTBR or RESETBR; CICS/MVS 2.1.2 Application Programmer's Reference SC33-0512-1, p. 80 has ILLOGIC for an address without a record)
+--- status 0 dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE 0 TO NUM PERFORM ST. PERFORM NX. MOVE -1 TO NUM PERFORM NX. PERFORM EB.
+GOBACK.
+@rba
+@show
+--- input
+@base
+@esds
+--- out
+STARTBR   0   0
+READNEXT  0   0 AAAAA   0
+READNEXT 13  80
+ENDBR     0   0
+--- java
+not supported in Java: EXEC CICS
+=== cdl-175-xrba an address, XRBA (CICS TS 5.3 Application Programming Guide SC34-7401-00, p. 596: X'FF' cannot be used for repositioning; CICS TS 5.3 Application Programming Reference SC34-7402-00, p. 466 has NOTFND only right after STARTBR, and p. 457 a reposition after STARTBR or RESETBR; CICS/MVS 2.1.2 Application Programmer's Reference SC33-0512-1, p. 80 has ILLOGIC for an address without a record)
+--- status 0 dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE 0 TO XN PERFORM ST. PERFORM NX. MOVE -1 TO XN PERFORM NX. PERFORM EB.
+GOBACK.
+@xrba
+@show
+--- input
+@base
+@xesds
+--- out
+STARTBR   0   0
+READNEXT  0   0 AAAAA   0
+READNEXT 13  80
+ENDBR     0   0
+--- java
+not supported in Java: EXEC CICS
+=== cdl-176 26 or 24 (CICS TS 5.3 Application Programming Reference SC34-7402-00, pp. 474, 532: no page tells which options hold (UCI056))
+--- status stops dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE 'A1' TO K PERFORM ST. PERFORM NX. MOVE 'Z9' TO K MOVE 1 TO N PERFORM RS-GENERIC. PERFORM PV-LENGTH.
+GOBACK.
+@key
+@show
+--- input
+@base
+@ksds
+--- out
+STARTBR   0   0
+READNEXT  0   0 A1aaa A1
+RESETBR  13  80
+--- told
+not supported: READPREV after NOTFND in the same browse, where the next record depends on what CICS holds then, which no page says: 
+--- java
+not supported in Java: EXEC CICS
+=== cdl-177 KEYLENGTH(0) in a file which became empty (CICS TS 5.3 Application Programming Reference SC34-7402-00, pp. 459-460, 532 (UCI056))
+--- status stops dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE 'A1' TO K PERFORM ST. PERFORM NX. EXEC CICS DELETE FILE('F') RIDFLD('A') KEYLENGTH(1) GENERIC END-EXEC. EXEC CICS DELETE FILE('F') RIDFLD('B') KEYLENGTH(1) GENERIC END-EXEC. EXEC CICS DELETE FILE('F') RIDFLD('C') KEYLENGTH(1) GENERIC END-EXEC. MOVE 0 TO N PERFORM RS-GENERIC.
+MOVE 'B5new' TO REC. EXEC CICS WRITE FILE('F') FROM(REC) RIDFLD('B5') END-EXEC. MOVE 'C9' TO K PERFORM NX.
+GOBACK.
+@key
+@show
+--- input
+@base
+@ksds
+--- out
+STARTBR   0   0
+READNEXT  0   0 A1aaa A1
+EXEC CICS DELETE FILE('F') RIDFLD('A') GENERIC
+EXEC CICS DELETE FILE('F') RIDFLD('B') GENERIC
+EXEC CICS DELETE FILE('F') RIDFLD('C') GENERIC
+RESETBR  13  80
+EXEC CICS WRITE FILE('F') FROM('B5new') RIDFLD('B5')
+--- told
+not supported: READNEXT after NOTFND in the same browse, where the next record depends on what CICS holds then, which no page says: 
+--- java
+not supported in Java: EXEC CICS
+=== cdl-178-rba after SYNCPOINT, RBA (CICS TS 5.3 Application Programming Reference SC34-7402-00, p. 693: a browse can end by SYNCPOINT)
+--- status 0 dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE 0 TO NUM PERFORM ST. PERFORM NX. MOVE 3 TO NUM PERFORM RS. EXEC CICS SYNCPOINT END-EXEC. MOVE 5 TO NUM PERFORM ST. PERFORM NX.
+GOBACK.
+@rba
+@show
+--- input
+@base
+@esds
+--- out
+STARTBR   0   0
+READNEXT  0   0 AAAAA   0
+RESETBR  21 110
+EXEC CICS SYNCPOINT
+STARTBR   0   0
+READNEXT  0   0 BBBBB   5
+--- java
+not supported in Java: EXEC CICS
+=== cdl-178-xrba after SYNCPOINT, XRBA (CICS TS 5.3 Application Programming Reference SC34-7402-00, p. 693: a browse can end by SYNCPOINT)
+--- status 0 dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE 0 TO XN PERFORM ST. PERFORM NX. MOVE 3 TO XN PERFORM RS. EXEC CICS SYNCPOINT END-EXEC. MOVE 5 TO XN PERFORM ST. PERFORM NX.
+GOBACK.
+@xrba
+@show
+--- input
+@base
+@xesds
+--- out
+STARTBR   0   0
+READNEXT  0   0 AAAAA   0
+RESETBR  21 110
+EXEC CICS SYNCPOINT
+STARTBR   0   0
+READNEXT  0   0 BBBBB   5
+--- java
+not supported in Java: EXEC CICS
+=== cdl-179 a generic key (CICS TS 5.3 Application Programming Reference SC34-7402-00, pp. 466, 695)
+--- status 0 dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE HIGH-VALUES TO K MOVE 1 TO N PERFORM ST-GENERIC. MOVE 'A1' TO K PERFORM ST. MOVE HIGH-VALUES TO K PERFORM RS-GENERIC.
+GOBACK.
+@key
+@show
+--- input
+@base
+@ksds
+--- out
+STARTBR  13  80
+STARTBR   0   0
+RESETBR  13  80
+--- java
+not supported in Java: EXEC CICS
+=== cdl-180 the pointer of SET (CICS TS 5.3 Application Programming Reference SC34-7402-00, pp. 462, 463)
+--- status stops dialect IBM compiled yes java refused
+@head
+01 P POINTER.
+LINKAGE SECTION. 01 A PIC X(5).
+PROCEDURE DIVISION.
+MOVE 0 TO NUM PERFORM ST. EXEC CICS READNEXT FILE('F') SET(P) LENGTH(L) RIDFLD(NUM) RBA END-EXEC. SET ADDRESS OF A TO P DISPLAY A.
+MOVE 3 TO NUM EXEC CICS READNEXT FILE('F') INTO(REC) RIDFLD(NUM) RBA RESP(R) END-EXEC. MOVE R TO E1 DISPLAY E1. DISPLAY A.
+GOBACK.
+@rba
+@show
+--- input
+@base
+@esds
+--- out
+STARTBR   0   0
+AAAAA
+ 21
+--- told
+A is used, but its address is not that of any storage, or of storage which is gone
+--- java
+not supported in Java: EXEC CICS

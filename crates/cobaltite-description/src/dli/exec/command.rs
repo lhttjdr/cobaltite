@@ -197,6 +197,9 @@ trait Executing: Executes {
         if !matches!(c.command, Replace | Delete) {
             self.dli_mut().release(p);
         }
+        if matches!(c.command, GetUnique | GetNext) {
+            self.dli_mut().loses_parent(p);
+        }
         let mut levels = Vec::new();
         for (s, name) in c.segments.iter().zip(&names) {
             let Some(kind) = kind_of(d, name) else { return self.dli_status(p, *b"AC") };

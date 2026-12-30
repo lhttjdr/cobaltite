@@ -80,12 +80,12 @@ fn rows_and_programs() {
 }
 
 /// The points of browses are refused with each level, as no level accepts them (docs/unspecified-behaviour.md): UCI053 (SC34-7402-00,
-/// pp. 459-460 and SC34-7401-00, pp. 595-597), UCI054 (SC34-7402-00, p. 694) and both places of UCI056 (p. 457; p. 534).
+/// pp. 459-460 and SC34-7401-00, pp. 595-597), UCI054 (SC34-7402-00, pp. 459, 694) and both places of UCI056 (p. 457; p. 534).
 #[test]
 fn points_are_refused_at_each_level() {
     let work = work("cics-levels");
     let all = cases(FILES);
-    for (name, point) in [("cdl-117", "UCI053"), ("cdl-121-startbr", "UCI054"), ("cdl-158-readnext", "UCI056"), ("cdl-172-endbr", "UCI056")] {
+    for (name, point) in [("cdl-117", "UCI053"), ("cdl-121-startbr", "UCI054"), ("cdl-121-readnext", "UCI054"), ("cdl-158-readnext", "UCI056"), ("cdl-172-endbr", "UCI056")] {
         let case = all.iter().find(|c| id(c) == name).unwrap();
         let here = folder(&work, case);
         for level in ["refuse", "measured", "unguaranteed"] {

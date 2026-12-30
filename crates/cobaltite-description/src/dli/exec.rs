@@ -296,6 +296,13 @@ impl Session {
         self.pcbs[p].position.held.clear();
     }
 
+    /// "An unsuccessful GU or GN call cancels parentage" (SC19-3647-01, p. 18), also that of P, which "is canceled by a subsequent GU, GHU, GN,
+    /// or GHN" (p. 222). So it ends when the call begins, also where that is rejected; [`Session::get`] sets it anew.
+    fn loses_parent(&mut self, p: usize) {
+        let position = &mut self.pcbs[p].position;
+        (position.parentage, position.parent_by_code) = (None, false);
+    }
+
     /// GU, GN and GNP, with or without hold. GA and GK come with what was found.
     fn get(&mut self, p: usize, function: Function, given: Vec<Level>, hold: bool) -> Done<(Status, Option<Got>)> {
         let is_unqualified = given.is_empty();
@@ -378,8 +385,8 @@ impl Session {
                 let by_code = levels.iter().rposition(|l| l.sets_parent).and_then(|i| path.get(i)).copied();
                 state.path = path;
                 state.cursor = cursor;
-                if by_code.is_some() || function != Function::GetNextInParent {
-                    (state.parentage, state.parent_by_code) = (by_code, by_code.is_some());
+                if by_code.is_some() {
+                    (state.parentage, state.parent_by_code) = (by_code, true);
                 }
                 return Ok((*b"GE", None));
             }

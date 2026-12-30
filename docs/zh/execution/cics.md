@@ -288,7 +288,7 @@ CICS 翻译器的选项，凡是改变程序行为的都会照做，在这里属
 
 - `READNEXT` 从上一条记录之后继续。`RIDFLD` 改变时，浏览从新的位置重新开始；在通用键浏览中，只有当前键长度之内的字节改变才算（第 460 页）。
 - 通用键浏览中 `READNEXT` 的 `KEYLENGTH`：别的长度从此成为当前长度，并使浏览重新开始；0 每次都从第一条记录开始；完整长度不改变任何东西（第 459-460 页）。大于完整长度是 `INVREQ` 25，小于 0 是 `INVREQ` 42（第 464 页）。通用键浏览的 `READPREV` 是 `INVREQ` 24（第 474 页）。
-- `STARTBR` 或 `RESETBR` 用 X'FF' 之后，`READPREV` 给出最后一条记录，`READNEXT` 是 `NOTFND` 80（第 466 页）。到了浏览的末尾，`READNEXT` 是 `ENDFILE` 90。
+- `STARTBR` 或 `RESETBR` 用 X'FF' 之后，`READPREV` 给出最后一条记录，`READNEXT` 是 `NOTFND` 80（第 457、466 页）。之后才放进 `RIDFLD` 的 X'FF'，对 `READNEXT` 也是 `NOTFND` 80，但没有页面说明这一点。到了浏览的末尾，`READNEXT` 是 `ENDFILE` 90。
 - 浏览中出现 `NOTFND` 之后，`RIDFLD` 换成别的键就从那里继续（第 457、468 页）。如果结果取决于 `NOTFND` 之后 CICS 保存的是什么（没有任何页面说明），运行就停止。
 - `READNEXT` 或 `READPREV` 的 `ILLOGIC` 结束浏览（第 463、474 页）：下一次是 `INVREQ` 34 或 41，`ENDBR` 是 `INVREQ` 35。`RESETBR` 的 `ILLOGIC` 之后，没有页面说明浏览是否继续，所以对它的每个后续命令都使运行停止，通常要写的 `ENDBR` 也一样；`SYNCPOINT` 和任务结束会结束该浏览。
 
@@ -303,8 +303,9 @@ CICS 翻译器的选项，凡是改变程序行为的都会照做，在这里属
 | `KEYLENGTH(0)` 之后：`RIDFLD` 的第一个字节改变，或用 `KEYLENGTH(1)` | 从那个键之后继续；`KEYLENGTH(1)` 停止 | 两种页面给出不同记录时停止（`UCI053`） | 用该键做 `RESETBR` |
 | `KEYLENGTH(0)` 与 `EQUAL` | 第一条记录 | 停止（`UCI054`） | `GTEQ` |
 | `READNEXT` 用别的 `KEYLENGTH` | 停止 | 可以执行，或 `INVREQ` 25、42 | - |
-| 按输入顺序的文件：`STARTBR`、`RESETBR` 或改变后的 `RIDFLD` 的地址处没有记录开始，不论有无 `GTEQ` | 下一条记录；在最后一条之后是 `NOTFND` 80 | `ILLOGIC`，`RESP2` 110，异常终止 `AEIU`；`READNEXT` 和 `READPREV` 之后浏览已结束，`RESETBR` 之后对它的每个后续命令都停止（`UCI056`），`ENDBR` 也一样 | 给出某条记录的地址，或 0；测试或处理 `ILLOGIC` |
+| 按输入顺序的文件：`STARTBR`、`RESETBR` 或改变后的 `RIDFLD` 的地址处没有记录开始，不论有无 `GTEQ` | 下一条记录；在最后一条之后是 `NOTFND` 80 | `ILLOGIC`，`RESP2` 110，异常终止 `AEIU`；`READNEXT` 和 `READPREV` 之后浏览已结束，`RESETBR` 之后对它的每个后续命令都停止（`UCI056`），`ENDBR` 也一样 | 给出某条记录的地址，文件有记录时也可以给 0；测试或处理 `ILLOGIC` |
 | 按输入顺序的文件：用这样的地址 `READ` | `NOTFND` 80，异常终止 `AEIM`；带 `GTEQ` 时停止 | `ILLOGIC`，`RESP2` 110；有无 `GTEQ` 相同 | 测试或处理 `ILLOGIC` |
+| 没有记录的按输入顺序的文件：在 0 处 `STARTBR` 或 `RESETBR` | `NOTFND` 80，异常终止 `AEIM` | `ILLOGIC`，`RESP2` 110，异常终止 `AEIU` | 测试或处理 `ILLOGIC`：那里没有正确的地址，0 也不是 |
 | 浏览中 `NOTFND` 之后，用同样的 `RIDFLD` 或之前的 `RIDFLD` 继续；还有 X'FF' 和 `READNEXT` 之后的 `READPREV`。依次给出一串键中下一个键的程序不受影响 | 像 `NOTFND` 之前那样继续 | 页面没有定下是哪条记录时停止（`UCI056`） | 用该键做 `RESETBR`；X'FF' 之后先用 `READPREV` |
 | X'FF' 之后 `READNEXT`：测试或处理 `ENDFILE` | `ENDFILE` 90 | `NOTFND` 80 | 也处理 `NOTFND`，或先用 `READPREV` |
 | 带 `RRN` 和 `GTEQ` 的 `READ`，该号码没有记录 | 下一条记录 | `NOTFND` 80 | `STARTBR` 和 `READNEXT` |
@@ -972,7 +973,7 @@ out-of-service = true
 
 - 所以对它的 `WRITE` 取描述中 `new-rbas` 的下一个地址（[上文](#five-options-of-enterprise-developer)）；Enterprise Developer 完全支持它（HRRHCAPIAW0X）。
 - RIDFLD 需要 `RBA`，扩展寻址的文件需要 `XRBA`（dfhp3a8）；对其他文件用 `XRBA` 是 `INVREQ` 59，`DELETE` 是 `INVREQ` 21（READ dfhp4_read、DELETE dfhp4_delete）。
-- 没有记录开始的地址是 `ILLOGIC`，`RESP2` 110，对 `READ` 和浏览都是如此，带 `GTEQ` 也一样：“If no record is found matching the RBA specified in the STARTBR command, the ILLOGIC condition is raised”（CICS/MVS 2.1.2 Application Programmer's Reference，SC33-0512-1，第 80 页）。对于浏览，0 是文件的开头，不论第一条记录的地址是多少，X'FF' 是末尾（Application Programming Guide 5.3，SC34-7401-00，第 595-596 页）。
+- 没有记录开始的地址是 `ILLOGIC`，`RESP2` 110，对 `READ` 和浏览都是如此，带 `GTEQ` 也一样：“If no record is found matching the RBA specified in the STARTBR command, the ILLOGIC condition is raised”（CICS/MVS 2.1.2 Application Programmer's Reference，SC33-0512-1，第 80 页）。对于浏览，0 是文件的开头，不论第一条记录的地址是多少，但在没有记录的文件中是 `ILLOGIC`；X'FF' 是末尾（Application Programming Guide 5.3，SC34-7401-00，第 595-596 页）。
 
 被拒绝的有：
 
