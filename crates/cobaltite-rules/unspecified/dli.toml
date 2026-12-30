@@ -12,6 +12,13 @@ scope = "DLI"
 what = "EXEC DLI with KEYS of fewer bytes than the concatenated key of the segment has"
 searched = "docs/evidence/cics-mq.md#cics-and-dli-short-concatenated-key: KEYS and KEYLENGTH (SC18-7811-02 p. 40, SC18-9698-01, SC19-3647-01), the status AJ (GC26-8739-05 p. 1021), CICS/MVS 2.1.2, Enterprise Developer 11.0, the web"
 
+[UDL005]
+name = "unspecified.dli.first-and-last-of-insert"
+class = "unknown"
+scope = "DLI"
+what = "ISRT with the command codes F and L in one search argument, of a segment with insert = \"here\", where others of its type without a key or with an equal key are"
+searched = "docs/evidence/cics-mq.md#cics-and-dli-first-and-last: the table of the insert rules with F and with L (SH20-9026-4 p. 3.5), IMS 13 (SC19-3647-01 pp. 27-28, 218-220), IMS 9 and 14, IMS/ESA 6, the web"
+
 [retired]
 UDL001 = "proposed by the inventory (T0356), the code of the abend after a status of EXEC DLI under CICS: CICS/MVS 2.1.2 Messages and Codes (SC33-0514-2, 1991) p. 263 gives it, DH and the status; that HANDLE ABEND gets it is not implemented yet (T0368)"
 UDL002 = "proposed by the inventory (T0356), going on to the next root where the roots are not in the order of their keys: their order is that of the database, which the description does not tell; not a point (T0368)"

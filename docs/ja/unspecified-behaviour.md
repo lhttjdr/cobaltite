@@ -369,6 +369,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UDI083` | `unspecified.directives.binlit-numeric-size` | unknown | MF | refuse |
 | `UDI084` | `unspecified.directives.native-ebcdic-place` | unknown | MF | refuse, unguaranteed |
 | `UDL004` | `unspecified.dli.short-concatenated-key` | unknown | DLI | refuse |
+| `UDL005` | `unspecified.dli.first-and-last-of-insert` | unknown | DLI | refuse |
 | `UDT042` | `unspecified.data.parenthesized-nonnumeric-operand-mf` | undefined | MF | refuse, unguaranteed |
 | `UDT043` | `unspecified.data.string-into-number-mf` | undefined | MF | refuse, unguaranteed |
 | `UDT044` | `unspecified.data.operator-before-condition-name-gc` | unknown | GC | refuse, measured |
@@ -889,6 +890,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - `--unspecified unguaranteed`（または `measured`）を指定しても CICS の点は拒否されます。実行中に見つかる点は `refuse` レベルのテキストを、lowering 時に見つかる点はそのレベルが求められたが記録された選択がない（または実測してよい情報源がない）ことを示し、どちらも「no level accepts it」で終わります（`cics_points_are_refused_at_every_level`）。
   - 一覧のうち点ではないコードは、理由とともに `cics.toml` と `dli.toml` で退役扱いにしています。
 - `UDL004`（DL/I）：`EXEC DLI` の `KEYS` のバイト数がセグメントの連結キーより少ない場合。長さが `KEYLENGTH`、集団項目の反復の回数、書いた部分のどれによるかは問いません。マニュアルは `KEYLENGTH` が何かだけを述べ、短い場合の動作は述べていません（EXEC DLI Commands for CICS and IMS、SC18-7811-02、40 ページ）。受け入れるレベルはありません。DL/I には許可された実測元がなく、記録された選択もないためです。調査記録は [evidence.md](../evidence/cics-mq.md#cics-and-dli-short-concatenated-key) にあります。
+- `UDL005`（DL/I）：一つの検索引数にコマンドコード `F` と `L` がある `ISRT` で、セグメントが `insert = "here"` であり、キーのない、または同じキーの同じ型のセグメントがすでにある場合。ページはそれぞれのコードの働きを述べていますが（SC19-3647-01、28、218-220 ページ。SH20-9026-4、3.5 ページ）、両方を一緒に使った場合は述べていません。同じ理由で、受け入れるレベルはありません。代わりの書き方は [DL/I](execution/dli.md#calls-which-changed) にあります。調査記録は [evidence.md](../evidence/cics-mq.md#cics-and-dli-first-and-last) にあります。
 - `UDI006`：Visual COBOL の HRCDRHCDIR2J がその動作を未定義としています。受け入れるレベルはありません。
 - `UDI007`：`DBCS` のページは既定値を `NODBCS` としていますが（2.1 から 4.0 ではすべてのプラットフォームで、レベル 12 以降のほかのバージョンでは UNIX で）、既定の方言 `DIALECT"MF"` は `DBCS"3"` を設定します（HRCDRHCDIR2I、HRCDRHCDIR2P、HRCDRHCDIRB7、rhcdir2i、rhcdirb7）。すべてのプラットフォームのレベル 8 から 10 と、Windows のレベル 11 では `MF` の既定値がそう設定します（Object COBOL 4.1 の cyadir、System Reference Volume 2、B2433-90046、Net Express 3.0 と 3.1 の mcdire）。`DBCS` も `NODBCS` も与えずに DBCS 項目を使うプログラムは、既定では拒否されます。`unguaranteed` は警告付きで `DBCS"3"` を採り、`measured` は拒否します。MF には測定してよいソースがないためです。
 - `UDI008`：2.2 ～ 2.3 では `CHECKREFMOD` のページ（Enterprise Developer 2.3 の GUID-874F9C72）が部分参照の境界チェックをオンにし、制約はありませんが、チェックに失敗したときどうなるかを書いていません。同じマニュアルの HRCDRHCDIR0D はマネージ COBOL と書いています。これらのレベルの `$SET CHECKREFMOD` は、採る値がないため、ポリシーのどのレベルでも拒否します。2.3 Update 1 からはページがマネージ COBOL または JVM COBOL に限っており、ここではどちらも作りません。

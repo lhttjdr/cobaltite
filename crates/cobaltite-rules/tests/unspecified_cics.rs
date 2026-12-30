@@ -54,6 +54,7 @@ const POINTS: &[(&str, &str)] = &[
     ("UCI054", "SC34-7402-00"),
     ("UCI056", "SC33-0512-1"),
     ("UDL004", "SC18-7811-02"),
+    ("UDL005", "SH20-9026-4"),
 ];
 
 /// Those which a page calls unpredictable; no page settles the others.

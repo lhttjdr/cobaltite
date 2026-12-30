@@ -541,3 +541,13 @@ Not settled (`UCI056`): which identifier, key length and options CICS holds afte
   - Yahoo! JAPAN: the IBM pages above in other versions, and lists of status codes, whose AJ is "SSA specified for the call is invalid".
   - Bing gave nothing on DL/I. Google and DuckDuckGo asked for a captcha. The browser of the search was not available.
   - ibm.com/docs (IMS 12, 15.3 and 15.4) answered 403, so its page of AJ was not read.
+
+<a id="cics-and-dli-first-and-last"></a>
+## DL/I: F and L in one search argument of ISRT
+
+Not settled (`UDL005`), and only for `insert = "here"`.
+
+- IMS/VS 1.2 Application Programming Reference (SH20-9026-4, 1976) p. 3.5 has a table of what `F` and what `L` does with each insert rule: `F` overrides HERE, not LAST; `L` overrides FIRST and HERE. It has no line for both, so with FIRST and LAST the last place is certain, and with HERE none is. IMS 13 (SC19-3647-01) pp. 28, 218-220 says the same of each.
+- Silent on both together: SH20-9026-8 (1981) pp. 105, 122-123; IMS/ESA 6 (SC26-8727-05) pp. 32, 109; IMS 9 (SC18-7809-00) pp. 205, 238; IMS 14 pp. 25, 199-200. The status `AJ` in IMS 13 Messages and Codes 4 speaks of codes which are not valid for the call and of search arguments against each other, not of two codes in one.
+- With `EXEC DLI` only one of `FIRST` and `LAST` can be written (SC18-7811-02 p. 53).
+- The web in English, Japanese and Chinese ("F and L", "*FL", IMS-L, コマンドコード F L 同時指定): nothing. ibm.com/docs answered 403, so IMS 15 is unread.

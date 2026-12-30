@@ -21,11 +21,11 @@ use cobaltite_runtime::dli::Parts;
 use cobaltite_runtime::functions::Now;
 use cobaltite_runtime::Decimal;
 
-use crate::cics::exec::quoted;
+use crate::cics::exec::{decide, quoted, unsettled};
 use crate::dli::{fits, Database, Ims, PcbKind};
 use crate::executing::Problem;
 use crate::{fits as fits_words, words, Description};
-use store::{satisfies, Cursor, Level, Position, Search, Tree};
+use store::{rule_after, satisfies, Cursor, Here, Level, Position, Search, Tree};
 
 pub use call::{asks_itself, is_dli_call, is_executed, Calls, Given};
 pub use command::Commands;
@@ -290,13 +290,18 @@ impl Session {
         Ok(out)
     }
 
+    /// What was retrieved with hold is not held any more: "IMS rejects the DLET call if the preceding call for the PCB was not a Get Hold,
+    /// REPL, or DLET call" (IMS 13 Application Programming APIs SC19-3647-01, pp. 8-9, 15).
+    fn release(&mut self, p: usize) {
+        self.pcbs[p].position.held.clear();
+    }
+
     /// GU, GN and GNP, with or without hold. GA and GK come with what was found.
     fn get(&mut self, p: usize, function: Function, given: Vec<Level>, hold: bool) -> Done<(Status, Option<Got>)> {
         let is_unqualified = given.is_empty();
         if !self.may(p, 'G') || given.iter().any(|l| l.moved) && !self.database(p).1.contains('P') {
             return Ok((*b"AM", None));
         }
-        self.pcbs[p].position.held.clear();
         let (db, _, sensitive) = self.database(p);
         let sensitive = sensitive.to_vec();
         let ims = self.ims.clone().expect("there is one");
@@ -319,8 +324,7 @@ impl Session {
             };
             match tree.next_in_order(from, &sensitive, under) {
                 Some(n) => {
-                    let mut path: Vec<usize> = std::iter::successors(Some(n), |&x| tree.nodes[x].parent).collect();
-                    path.reverse();
+                    let path = tree.path_to(n);
                     let crosses = position.path.first().is_some_and(|&r| r != path[0]);
                     if tree.has_new_roots && crosses && function == Function::GetNext {
                         return wrong("not supported: going on to the next root, whose order the description does not tell, as roots were inserted");
@@ -338,9 +342,15 @@ impl Session {
                     if levels.len() <= depth {
                         return Ok((*b"GP", None));
                     }
-                    let above = position.path[..depth].to_vec();
-                    let on_path = |(l, &n): (&Level, &usize)| l.kind == tree.nodes[n].kind && satisfies(&tree.nodes[n].data, &l.tests);
-                    if !levels[..depth].iter().zip(&above).all(on_path) {
+                    // Not the path of the position, which is elsewhere after ISRT.
+                    let above = tree.path_to(parent);
+                    let is_above = levels.iter().zip(&above).all(|(l, &n)| l.kind == tree.nodes[n].kind);
+                    // A qualified one is "satisfied by the current position at that level" (SC19-3647-01, p. 19).
+                    let holds = |(i, l): (usize, &Level)| {
+                        let at = position.path.get(i).filter(|&&n| tree.alive(n) && tree.nodes[n].kind == l.kind);
+                        l.tests.is_empty() || at.is_some_and(|&n| satisfies(&tree.nodes[n].data, &l.tests))
+                    };
+                    if !is_above || !levels[..depth].iter().enumerate().all(holds) {
                         // The position is as it was.
                         return Ok((*b"GE", None));
                     }
@@ -364,10 +374,12 @@ impl Session {
                 return Ok((*b"GB", None));
             }
             Err(Some((path, cursor))) => {
+                // At a level which is satisfied "P is still valid", also after GE (SC19-3647-01, p. 222).
+                let by_code = levels.iter().rposition(|l| l.sets_parent).and_then(|i| path.get(i)).copied();
                 state.path = path;
                 state.cursor = cursor;
-                if function != Function::GetNextInParent {
-                    state.parentage = None;
+                if by_code.is_some() || function != Function::GetNextInParent {
+                    (state.parentage, state.parent_by_code) = (by_code, by_code.is_some());
                 }
                 return Ok((*b"GE", None));
             }
@@ -388,10 +400,10 @@ impl Session {
         let state = &mut self.pcbs[p].position;
         state.cursor = Cursor::After(target);
         state.last = Some(kind);
-        state.parentage = match function {
-            _ if sets.is_some() => sets,
-            Function::GetNextInParent => state.parentage,
-            _ => Some(target),
+        (state.parentage, state.parent_by_code) = match function {
+            _ if sets.is_some() => (sets, true),
+            Function::GetNextInParent => (state.parentage, state.parent_by_code),
+            _ => (Some(target), false),
         };
         state.held = if hold { moved.clone() } else { Vec::new() };
         state.path = path.clone();
@@ -409,7 +421,6 @@ impl Session {
         if given.last().is_some_and(|l| !l.tests.is_empty() || l.concatenated.is_some()) {
             return Ok(*b"AJ");
         }
-        self.pcbs[p].position.held.clear();
         let db = self.database(p).0;
         let ims = self.ims.clone().expect("there is one");
         let d = &ims.databases[db];
@@ -446,12 +457,23 @@ impl Session {
             };
             // Where the position is among the segments under the parent, for HERE.
             let here = match self.pcbs[p].position.cursor {
-                Cursor::Before(x) => list.iter().position(|&c| c == x),
-                Cursor::After(x) | Cursor::Past(x) => list.iter().position(|&c| c == x).map(|i| i + 1),
-                _ => None,
+                Cursor::Before(x) => list.iter().position(|&c| c == x).map(|at| Here { at, of: x }),
+                Cursor::After(x) | Cursor::Past(x) => list.iter().position(|&c| c == x).map(|i| Here { at: i + 1, of: x }),
+                Cursor::Start | Cursor::End => None,
             };
             let random = parent.is_none() && d.is_random();
-            match tree.place(d, parent, l.kind, &bytes, Some((d.segments[l.kind].rule, here)), random) {
+            let segment = &d.segments[l.kind];
+            // "This is true for HDAM and PHDAM root segments and for dependent segments in any type of database" (SC19-3647-01, p. 28).
+            let counts = parent.is_some() || matches!(d.organization.as_str(), "HDAM" | "PHDAM");
+            let rule = if counts { rule_after(segment.rule, l.first, l.last) } else { Some(segment.rule) };
+            // Only the first one of a path can have others beside it, so nothing was inserted yet.
+            if rule.is_none() && tree.has_equals(d, parent, l.kind, &bytes) {
+                return unsettled(decide("UDL005"), format!(
+                    "not supported: ISRT of {}, which has insert = \"here\", with the command codes F and L together, as no manual tells which of them counts",
+                    segment.name
+                ));
+            }
+            match tree.place(d, parent, l.kind, &bytes, Some((rule.unwrap_or(segment.rule), here)), random) {
                 Ok(at) => {
                     let n = self.trees[db].add(parent, l.kind, bytes, at);
                     self.trees[db].has_new_roots |= random;
@@ -467,6 +489,11 @@ impl Session {
         }
         let state = &mut self.pcbs[p].position;
         state.cursor = Cursor::After(*path.last().expect("it inserted one"));
+        // "ISRT affects parentage only when you insert a segment that is not a dependent of the established parent" (SC19-3647-01, p. 18).
+        let tree = &self.trees[db];
+        if !state.parent_by_code && state.parentage.is_some_and(|parent| !tree.is_under(path[first], parent)) {
+            state.parentage = None;
+        }
         state.path = path;
         Ok(BLANK)
     }
@@ -532,13 +559,14 @@ impl Session {
         Ok(BLANK)
     }
 
-    /// REPL of those which the last Get Hold retrieved, by their types.
+    /// REPL of those which the last Get Hold retrieved, by their types. They stay held: "After one Get Hold call, multiple REPL calls or a DLET call following a REPL
+    /// call are valid, but multiple DLET calls are not" (IMS/ESA 6 Messages and Codes GC26-8739-05, p. 1028).
     fn replace(&mut self, p: usize, all: Vec<(usize, Vec<u8>)>) -> Done<Status> {
         if !self.may(p, 'R') {
             return Ok(*b"AM");
         }
         let db = self.database(p).0;
-        let held = std::mem::take(&mut self.pcbs[p].position.held);
+        let held = self.pcbs[p].position.held.clone();
         if held.is_empty() {
             return Ok(*b"DJ");
         }

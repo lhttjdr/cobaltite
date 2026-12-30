@@ -116,6 +116,7 @@ UDL001	unknown	none	refused	crates/cobaltite-description/src/dli/exec/command.rs
 UDL002	unknown	none	refused	crates/cobaltite-description/src/dli/exec/store.rs:455	not supported: going on to the next root, whose order the description does not tell, as the roots are not in the order of their keys
 UDL003	unknown	none	refused	crates/cobaltite-description/src/dli/exec.rs:320	not supported: going on to the next root, whose order the description does not tell, as roots were inserted
 UDL004	unknown	none	refused	crates/cobaltite-description/src/dli/exec/command.rs	not supported: EXEC DLI {} with KEYS of {has} bytes for {name}, whose concatenated key has {needed}, as no manual tells what it does then
+UDL005	unknown	none	refused	crates/cobaltite-description/src/dli/exec.rs:471	not supported: ISRT of {}, which has insert = "here", with the command codes F and L together, as no manual tells which of them counts
 UDI001	unknown	none	registered (T0361): refused at every level	crates/cobaltite-description/src/given.rs:268	not supported: {program} gets the command line with COMMAND-LINE-LINKAGE and CHARSET'EBCDIC', as no manual tells whether it is converted to EBCDIC (searched: COMMAND-L...
 UXJ001	unknown	none	registered, refused at every level (T0364)	crates/cobaltite-description/src/markup.rs:104	XML PARSE of a document with a reference (&), with XMLPARSE"XMLSS" in native code
 UXJ002	unknown	none	registered, refused at every level (T0364)	crates/cobaltite-description/src/markup.rs:215	XML GENERATE of Micro Focus of a table which has no occurrences
