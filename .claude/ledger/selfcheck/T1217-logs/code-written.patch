@@ -3388,7 +3388,7 @@ index 8fc40e095..2d6645236 100644
  - [suppressed values of alternate keys of Micro Focus](using/sparse-keys.md): what `SUPPRESS` does, and why a program stops with `UFI057` or `UFI058`.
  - [Files of a Micro Focus program for RM/COBOL](using/rm-files.md): the statuses with `FILETYPE"21"`, `INTEROP=RM`, `CODE-SET` and `CLOSE WITH NO REWIND`.
 diff --git a/docs/dialects/compatibility/README.md b/docs/dialects/compatibility/README.md
-index 3cdbe9c96..9f46113f2 100644
+index 3cdbe9c96..484296714 100644
 --- a/docs/dialects/compatibility/README.md
 +++ b/docs/dialects/compatibility/README.md
 @@ -156,6 +156,7 @@ The Japanese books of 2.1 to 11.0 come from the index `manuals.asp` of amc, and
@@ -3404,7 +3404,7 @@ index 3cdbe9c96..9f46113f2 100644
  | Switches | ✔ at first as `cobaltite java --switches` tells, which all programs have together in the class `CobolSwitches` |
  | `LINAGE`, `LINAGE-COUNTER`, `WRITE` with `END-OF-PAGE` | ✔ the same pages as with `cobaltite run`, but not `LINAGE-COUNTER` of a file of a program around this one |
 -| `EXTERNAL` data and files | ✔ all programs share them, as with `cobaltite run`. A program which describes an `EXTERNAL` record longer than a program before it fails when it is first called, also if it does not use the record. An `EXTERNAL` file has to have the same description, `FILE STATUS` or not, and `ADVANCING` or not in all programs which are translated together; for Micro Focus `UFI052` accepts `ADVANCING` in only some of them. For Micro Focus [the letters of the literal after `AS` count](../../using/calls.md#capital-and-small-letters-in-external-as). |
-+| `EXTERNAL` data and files | ✔ all programs share them, as with `cobaltite run`. A program which describes an `EXTERNAL` record longer than a program before it fails when it is first called, also if it does not use the record. An `EXTERNAL` file has to have the same description, `FILE STATUS` or not, and `ADVANCING` or not in all programs which are translated together; for Micro Focus `ADVANCING` can be in only some of them if the file has fixed format in all (on a device with `UFI052`), or with `UFI052`. The programs without it must then only write the file and not have it `GLOBAL`: else Java refuses them before the run, not yet done, while `cobaltite run` and compiled programs write the file. For Micro Focus [the letters of the literal after `AS` count](../../using/calls.md#capital-and-small-letters-in-external-as). |
++| `EXTERNAL` data and files | ✔ all programs share them, as with `cobaltite run`. A program which describes an `EXTERNAL` record longer than a program before it fails when it is first called, also if it does not use the record. An `EXTERNAL` file has to have the same description, `FILE STATUS` or not, and `ADVANCING` or not in all programs which are translated together; for Micro Focus `ADVANCING` can be in only some of them if the file has fixed format in all (on a device with `UFI052`), or with `UFI052`. The programs without it must then only write the file and not have it `GLOBAL`: else Java refuses them before the run, not yet done, while `cobaltite run` and compiled programs write the file, and end at the `OPEN INPUT` of a program without `ADVANCING` which also reads it. For Micro Focus [the letters of the literal after `AS` count](../../using/calls.md#capital-and-small-letters-in-external-as). |
  | `JSON GENERATE`, `JSON PARSE`, `XML GENERATE` | ✔ as with `cobaltite run`: the same text, `COUNT`, `JSON-CODE`, `JSON-STATUS`, `XML-CODE` and exceptions, for IBM, GnuCOBOL and Micro Focus, and refused with the same text where it refuses; not with items whose place or length depends on an `OCCURS DEPENDING ON` which is not at the end, nor with a part of a group whose length depends on an item |
  | `XML PARSE` | ✘ |
  | `STRING`, `UNSTRING`, `INSPECT`, `ACCEPT` | ◐ for GnuCOBOL not `STRING` and `UNSTRING` whose operands move in their course ([guide](../../using/string-subscripts.md)); for IBM `ACCEPT` not with more than 80 characters, except `FROM CONSOLE`; not `STRING` into a number of USAGE DISPLAY, which ISO, IBM, RM/COBOL and GnuCOBOL allow and `cobaltite run` executes; for GnuCOBOL not `STRING` into an edited or `JUSTIFIED` item, nor `UNSTRING` into one in floating point; not yet `ACCEPT ... FROM ENVIRONMENT` (HRLHLHPDF801). Operands which share storage as in `cobaltite run` (`URR061`) |
@@ -3453,7 +3453,7 @@ index df8fd6378..a26a04ae1 100644
  - [Micro Focus の副キーの抑制される値](using/sparse-keys.md)：`SUPPRESS` の動作と、プログラムが `UFI057`、`UFI058` で止まる理由。
  - [RM/COBOL 向けの Micro Focus プログラムのファイル](using/rm-files.md)：`FILETYPE"21"` のときの状態、`INTEROP=RM`、`CODE-SET`、`CLOSE WITH NO REWIND`。
 diff --git a/docs/ja/dialects/compatibility/README.md b/docs/ja/dialects/compatibility/README.md
-index fb34ef795..8fcc6ccd9 100644
+index fb34ef795..31cf5ae21 100644
 --- a/docs/ja/dialects/compatibility/README.md
 +++ b/docs/ja/dialects/compatibility/README.md
 @@ -136,6 +136,7 @@ Micro Focus では、文法はここにある言語リファレンスに従い
@@ -3469,7 +3469,7 @@ index fb34ef795..8fcc6ccd9 100644
  | スイッチ | ✔ 初期値は `cobaltite java --switches` が与え、すべてのプログラムがクラス `CobolSwitches` のスイッチを共有する |
  | `LINAGE`、`LINAGE-COUNTER`、`END-OF-PAGE` 付きの `WRITE` | ✔ ページは `cobaltite run` と同じ。ただし外側のプログラムのファイルの `LINAGE-COUNTER` は不可 |
 -| `EXTERNAL` のデータとファイル | ✔ `cobaltite run` と同じく、すべてのプログラムが共有する。`EXTERNAL` レコードを前のプログラムより長く記述したプログラムは、そのレコードを使わなくても、最初に呼ばれたときに失敗する。一緒に翻訳するすべてのプログラムで、`EXTERNAL` ファイルの記述、`FILE STATUS` の有無、`ADVANCING` の有無が同じでなければならない。Micro Focus では `UFI052` により、一部のプログラムだけが `ADVANCING` を使うことを認められる。Micro Focus では [`AS` の後の定数の大文字と小文字を区別します](../../using/calls.md#external-as-の大文字と小文字)。 |
-+| `EXTERNAL` のデータとファイル | ✔ `cobaltite run` と同じく、すべてのプログラムが共有する。`EXTERNAL` レコードを前のプログラムより長く記述したプログラムは、そのレコードを使わなくても、最初に呼ばれたときに失敗する。一緒に翻訳するすべてのプログラムで、`EXTERNAL` ファイルの記述、`FILE STATUS` の有無、`ADVANCING` の有無が同じでなければならない。Micro Focus では、すべてのプログラムで固定形式なら（装置では `UFI052` も必要）、または `UFI052` により、一部のプログラムだけが `ADVANCING` を使える。その場合、使わないプログラムはファイルに書くだけで、`GLOBAL` にしていてはならない。そうでなければ、まだ対応していないので Java は実行前に拒否する。`cobaltite run` とコンパイルしたプログラムはファイルに書く。Micro Focus では [`AS` の後の定数の大文字と小文字を区別します](../../using/calls.md#external-as-の大文字と小文字)。 |
++| `EXTERNAL` のデータとファイル | ✔ `cobaltite run` と同じく、すべてのプログラムが共有する。`EXTERNAL` レコードを前のプログラムより長く記述したプログラムは、そのレコードを使わなくても、最初に呼ばれたときに失敗する。一緒に翻訳するすべてのプログラムで、`EXTERNAL` ファイルの記述、`FILE STATUS` の有無、`ADVANCING` の有無が同じでなければならない。Micro Focus では、すべてのプログラムで固定形式なら（装置では `UFI052` も必要）、または `UFI052` により、一部のプログラムだけが `ADVANCING` を使える。その場合、使わないプログラムはファイルに書くだけで、`GLOBAL` にしていてはならない。そうでなければ、まだ対応していないので Java は実行前に拒否する。`cobaltite run` とコンパイルしたプログラムはファイルに書き、`ADVANCING` を使わないプログラムがそのファイルを読みもする場合は、その `OPEN INPUT` で終わる。Micro Focus では [`AS` の後の定数の大文字と小文字を区別します](../../using/calls.md#external-as-の大文字と小文字)。 |
  | `JSON GENERATE`、`JSON PARSE`、`XML GENERATE` | ✔ `cobaltite run` と同じ：テキスト、`COUNT`、`JSON-CODE`、`JSON-STATUS`、`XML-CODE`、例外が一致します。IBM、GnuCOBOL、Micro Focus が対象で、`run` が拒否するものは同じ文で拒否します。位置や長さが末尾にない `OCCURS DEPENDING ON` に依存する項目と、長さが項目に依存する集団の一部分は未対応です |
  | `XML PARSE` | ✘ |
  | `STRING`、`UNSTRING`、`INSPECT`、`ACCEPT` | ◐ GnuCOBOL では、作用対象の位置が途中で変わる `STRING` と `UNSTRING` は不可（[ガイド](../../using/string-subscripts.md)）。IBM では 80 文字を超える `ACCEPT` は不可。ただし `FROM CONSOLE` は除く。USAGE DISPLAY の数字項目への `STRING` は不可（ISO、IBM、RM/COBOL、GnuCOBOL が認め、`cobaltite run` は実行する）。GnuCOBOL では、編集項目や `JUSTIFIED` の項目への `STRING`、浮動小数点の項目への `UNSTRING` は不可。`ACCEPT ... FROM ENVIRONMENT`（HRLHLHPDF801）は未対応。記憶域を共有する作用対象は `cobaltite run` と同じ（`URR061`） |
@@ -3793,7 +3793,7 @@ index 8a4f98e2f..2a44c3d85 100644
  - [Micro Focus 副键中被抑制的值](using/sparse-keys.md)：`SUPPRESS` 做什么，以及程序为什么因 `UFI057` 或 `UFI058` 停止。
  - [面向 RM/COBOL 的 Micro Focus 程序的文件](using/rm-files.md)：`FILETYPE"21"` 下的状态、`INTEROP=RM`、`CODE-SET` 和 `CLOSE WITH NO REWIND`。
 diff --git a/docs/zh/dialects/compatibility/README.md b/docs/zh/dialects/compatibility/README.md
-index ccc5e0cd5..a74347513 100644
+index ccc5e0cd5..5770b60fe 100644
 --- a/docs/zh/dialects/compatibility/README.md
 +++ b/docs/zh/dialects/compatibility/README.md
 @@ -136,6 +136,7 @@
@@ -3809,7 +3809,7 @@ index ccc5e0cd5..a74347513 100644
  | 开关 | ✔ 初值由 `cobaltite java --switches` 给出，所有程序共用类 `CobolSwitches` 中的开关 |
  | `LINAGE`、`LINAGE-COUNTER`、带 `END-OF-PAGE` 的 `WRITE` | ✔ 页面与 `cobaltite run` 相同，但不能用外层程序的文件的 `LINAGE-COUNTER` |
 -| `EXTERNAL` 数据和文件 | ✔ 与 `cobaltite run` 相同，由所有程序共用。把 `EXTERNAL` 记录描述得比之前的程序更长的程序在第一次被调用时失败，即使它不使用该记录。一起翻译的所有程序中，`EXTERNAL` 文件的描述必须相同，是否有 `FILE STATUS`、是否用 `ADVANCING` 也必须一致；对于 Micro Focus，`UFI052` 允许只有部分程序使用 `ADVANCING`。对 Micro Focus，[`AS` 之后的文字区分大小写](../../using/calls.md#external-as-中的大小写)。 |
-+| `EXTERNAL` 数据和文件 | ✔ 与 `cobaltite run` 相同，由所有程序共用。把 `EXTERNAL` 记录描述得比之前的程序更长的程序在第一次被调用时失败，即使它不使用该记录。一起翻译的所有程序中，`EXTERNAL` 文件的描述必须相同，是否有 `FILE STATUS`、是否用 `ADVANCING` 也必须一致；对于 Micro Focus，如果文件在所有程序中都是固定格式（在设备上还需要 `UFI052`），或使用 `UFI052`，可以只有部分程序使用 `ADVANCING`。这时，不使用它的程序只能写该文件，且不能把它声明为 `GLOBAL`；否则 Java 在运行之前拒绝，因为尚未实现，而 `cobaltite run` 和编译后的程序会写入文件。对 Micro Focus，[`AS` 之后的文字区分大小写](../../using/calls.md#external-as-中的大小写)。 |
++| `EXTERNAL` 数据和文件 | ✔ 与 `cobaltite run` 相同，由所有程序共用。把 `EXTERNAL` 记录描述得比之前的程序更长的程序在第一次被调用时失败，即使它不使用该记录。一起翻译的所有程序中，`EXTERNAL` 文件的描述必须相同，是否有 `FILE STATUS`、是否用 `ADVANCING` 也必须一致；对于 Micro Focus，如果文件在所有程序中都是固定格式（在设备上还需要 `UFI052`），或使用 `UFI052`，可以只有部分程序使用 `ADVANCING`。这时，不使用它的程序只能写该文件，且不能把它声明为 `GLOBAL`；否则 Java 在运行之前拒绝，因为尚未实现，而 `cobaltite run` 和编译后的程序会写入文件；如果不使用 `ADVANCING` 的程序还读取该文件，则在其 `OPEN INPUT` 处结束。对 Micro Focus，[`AS` 之后的文字区分大小写](../../using/calls.md#external-as-中的大小写)。 |
  | `JSON GENERATE`、`JSON PARSE`、`XML GENERATE` | ✔ 与 `cobaltite run` 相同：文本、`COUNT`、`JSON-CODE`、`JSON-STATUS`、`XML-CODE` 和异常都一致，适用于 IBM、GnuCOBOL 和 Micro Focus；它拒绝的，Java 以相同的文本拒绝。如果数据项的位置或长度取决于不在末尾的 `OCCURS DEPENDING ON`，或者使用长度取决于某个数据项的组的一部分，则不支持 |
  | `XML PARSE` | ✘ |
  | `STRING`、`UNSTRING`、`INSPECT`、`ACCEPT` | ◐ 对 GnuCOBOL，不支持操作数的位置在执行过程中变化的 `STRING` 和 `UNSTRING`（[指南](../../using/string-subscripts.md)）；对 IBM，`ACCEPT` 不能超过 80 个字符，`FROM CONSOLE` 除外；不支持 `STRING` 送入 USAGE DISPLAY 的数字项，ISO、IBM、RM/COBOL 和 GnuCOBOL 允许它，`cobaltite run` 也执行它；对 GnuCOBOL，不支持 `STRING` 送入编辑项或 `JUSTIFIED` 项，也不支持 `UNSTRING` 送入浮点项；`ACCEPT ... FROM ENVIRONMENT`（HRLHLHPDF801）尚未实现。共用存储的操作数与 `cobaltite run` 相同（`URR061`） |

@@ -38,3 +38,7 @@ B2 RETURNING (CALLS-1505) and GIVING of the header (CALLS-1514): the graph is no
 B3 The reason is given only where a PASSES is missing: the argument is an item (`a["data"]` is there) and the parameter is null. Not for a literal, nor for DFHEIBLK, which neither program describes.
 B4 The `uncertain` text for ENTRY "E" USING R (CALLS-1507) has "after USING of ENTRY", or the row says that nothing is told. A program with two headers for one step (`by_cics`) tells it once.
 B5 docs/evidence/micro-focus.md says "Not searched: the web". evidence.md wants that before a refusal for a silent page. For the PM: the search, or the user's word that it is not needed.
+
+## Code review 1 (2026-12-30): RETURN
+
+P24 (claim) A parameter of the program itself which is below level 01, a condition-name or an index: `using` of the summary is null, and the graph tells `parameter`. Does the definition of the value fit?

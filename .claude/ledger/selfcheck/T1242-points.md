@@ -32,3 +32,9 @@ P20 (claim) The decision on STRING and UNSTRING (`string_part`) has no row, and 
 
 B1 OWP-091 says "refused with the plain form and with @". Some of its pairs are not refused by check in the plain form (MF `COMPUTE N = PT (@)` and `CALL E (@)`: a remark, status 0). Word it "the findings and refusals of the plain form, in its words", and let the test compare the status too.
 B2 The table test for OWP-080 to 091 counts its pairs and names a pair which it does not find; the plain form is the expected side, so OWP-060 to 074 keep their own expected values and messages.
+
+## Code review 1 (2026-12-30): RETURN
+
+P21 (reader) types.rs `is_number` asks for the own function of an argument: `FUNCTION UPPER-CASE (GR::Y (FUNCTION NUMVAL (Q)))` in MF.
+P22 (told) What reads a value which the changed function now gives: `Argument::size` of `X (@)` in the faults of library routines (CBL_CHECK_FILE_EXIST), check 0 to 1.
+P23 (told) A function or LENGTH OF as the length of the own part of an argument stays refused with a prototype; the guide must not say that it runs.

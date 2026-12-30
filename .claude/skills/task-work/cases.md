@@ -551,3 +551,4 @@ Every line comes from a review return. Go through the common part and the part o
 - A stage before COPY sees the rest of the COPY line twice, first before the copybook: what does it count there? (T1213, 2026-12-30)
 - A point becomes narrower: does each older sentence on it (lead, example table, level setting, the point's own text, refusals of Java) still hold for the part which left it? (T1217, 2026-12-30)
 - 2026-12-30 T1192, valid: a reader rewritten smaller: run the forms WITHOUT quotes too (a word, a name in brackets), each with something behind it on the same line; the texts of a review have mostly literals.
+- A changed function: list who reads the value it now gives, and who asks the same question of another node (function, subscript) (T1242, 2026-12-30).

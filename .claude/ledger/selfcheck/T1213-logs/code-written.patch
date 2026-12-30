@@ -5072,7 +5072,7 @@ index 2ff189144..3faee9e73 100644
 +DBL-107	GC: >>IF around the clause and around debugging lines, with the branch of the clause	status 0, shown: D1 / D3 / M; check and lint: nothing; statements of the graph in lines 12, 16, 17, 18	measured: design/debugging-lines.md, cobc 3.2	yes	yes	yes	apps/cobaltite-cli/tests/debugging_lines.rs::debugging_lines_cases	ok		yes	yes
 +DBL-108	GC: DBL-107 with the other branch, without the clause	status 0, shown: M; check and lint: nothing; statements of the graph in lines 17, 18	measured: design/debugging-lines.md, cobc 3.2	yes	yes	yes	apps/cobaltite-cli/tests/debugging_lines.rs::debugging_lines_cases	ok		yes	yes
 diff --git a/design/debugging-lines.md b/design/debugging-lines.md
-index 9971321df..71debd042 100644
+index 9971321df..a23e60113 100644
 --- a/design/debugging-lines.md
 +++ b/design/debugging-lines.md
 @@ -32,8 +32,9 @@ A debugging line is text if its program, or a program around it, has `WITH DEBUG
@@ -5107,7 +5107,7 @@ index 9971321df..71debd042 100644
  
 -- `lines_of(unit)`: the first own debugging line which is a comment, and the first which is text. A line without text is none. It is `debugging_lines` of `ir/src/debugging.rs`, moved, but without the lines of contained units.
 +- **Whose line it is:** that of the unit of the last word of program text before the line. So a comment line behind the last statement of a program without END PROGRAM is its line, though it stands outside its node in the tree. Behind an end marker the line is of the unit around, and of none if there is none. A line of none is a comment in every reading, as such lines are only allowed within a program (HRLHLHDEBU01S004 (ED 2.1 en)); nothing is told of it.
-+- `DebuggingLines::of(tree, reach)` goes through the tokens of the file once, and not at all where no line has the indicator `D`. For each unit it has the first own debugging line which is a comment, and the first which is text. A line without text is none, nor is one which has only an inline comment or a comment of SQL, from column 8 on too.
++- `DebuggingLines::of(tree, reach)` looks for the indicator `D` first, and goes on only where there is one. It is made once in the parse and once in semantics. For each unit it has the first own debugging line which is a comment, and the first which is text. A line without text is none, nor is one which has only an inline comment or a comment of SQL, from column 8 on too.
  - `clause_of(unit)`: its own `withDebuggingMode`, or that of the nearest unit around it.
 -- `misread(unit, reach)`, only for `Program`. For `File` what the stage has done is what cobc does, and nothing is misread.
 +- `misread(unit)`, only for `Program`. For `File` what the stage has done is what cobc does, and nothing is misread.
@@ -5152,11 +5152,16 @@ index 9971321df..71debd042 100644
  | T3 | `the debugging lines from line 8 on are read as comments: Hitachi takes them for program text by the option -DebugLine and not by WITH DEBUGGING MODE (3021-3-602-50), and that option is not known here` |
  
  A run with a COPY which was not read is refused for that COPY, as before.
-@@ -129,11 +132,13 @@ A run with a COPY which was not read is refused for that COPY, as before.
+@@ -125,15 +128,17 @@ A run with a COPY which was not read is refused for that COPY, as before.
+ | --- | --- | --- |
+ | WITH DEBUGGING MODE, with debugging lines: check, lint, editor | "X is not defined", "P1 is never executed" for what such lines have; faults on them not told | no such false findings; the faults on these lines are told. The exit status can change either way |
+ | the same: analyze | the statements of the lines are missing | they are there; the statements behind them in the paragraph have higher numbers in their ids |
+-| a program after, beside or around one with the clause, itself without it, with debugging lines (not GnuCOBOL) | run, compile and java refuse the file | its lines are comments, and it runs |
++| Micro Focus, IBM, ISO 1985: a program after, beside or around one with the clause, itself without it, with debugging lines | run, compile and java refuse the file | its lines are comments, and it runs |
  | the same with RM/COBOL, run | the lines were executed | they are comments |
  | `COPY` or `REPLACE` in column 8 of a debugging line, with the clause | refused | done |
  | Micro Focus, IBM, ISO 1985: W1 to W4 | refused with other words; check silent | refused, with the cause and what to do; check tells it |
-+| not GnuCOBOL: a clause which REPLACE or COPY REPLACING makes, in a program without END PROGRAM whose only debugging lines are behind its last statement | ran without these lines, and told nothing | refused (W2) |
++| Micro Focus, IBM, ISO 1985, RM/COBOL: a clause which REPLACE or COPY REPLACING makes, in a program without END PROGRAM whose only debugging lines are behind its last statement | ran without these lines, and told nothing | refused (W2) |
  | RM/COBOL: a clause which REPLACE or COPY REPLACING takes away, or a program with the clause whose name or END PROGRAM REPLACE makes, with debugging lines behind | run and compiled executed the lines | refused (W3, W4) |
  | WITH DEBUGGING MODE in the pseudo-text of a REPLACE behind SOURCE-COMPUTER, with debugging lines | GnuCOBOL and RM/COBOL executed them; the others refused | they are comments |
 +| WITH DEBUGGING MODE in a comment-entry, as in area B behind AUTHOR or REMARKS, with debugging lines | GnuCOBOL and RM/COBOL executed them; the others refused | they are comments; cobc 3.2 shows the same |
@@ -5224,7 +5229,7 @@ index 87fa2c76d..6a4b5b5b7 100644
  <a id="text-words-of-replacing-and-replace"></a>
  どの方言でも、`_` はそれを含む原文語の文字の一つで、コロンは単独の原文語です。
 diff --git a/docs/ja/using/other-results.md b/docs/ja/using/other-results.md
-index ed7a8eb21..ea0288097 100644
+index ed7a8eb21..9b6123cb8 100644
 --- a/docs/ja/using/other-results.md
 +++ b/docs/ja/using/other-results.md
 @@ -57,6 +57,14 @@
@@ -5232,11 +5237,11 @@ index ed7a8eb21..ea0288097 100644
  | IBM と Micro Focus：[自分の項目と、それが戻ってくるパラメータまたはアドレスとの間の文](overlapping-operands.md#自分の項目がパラメータとして戻る場合)。例えば `CALL "AGAIN" USING KEPT` の後の `MOVE GIVEN(3:6) TO KEPT(1:6)` | メッセージなしで続き、`KEPT` は `CDEFGHGH` になった | そこで実行が止まる（`URR061`） | 先にパラメータを別の項目へ転記する。`--unspecified URR061=unguaranteed` で、警告付きで元の結果になる |
  | IBM と Micro Focus：[アドレスがないか添字が範囲外で、文が使わない作用対象](overlapping-operands.md#存在しない作用対象)。例えばゼロで割る `DIVIDE` の `REMAINDER` | 別の作用対象と記憶域を共有する可能性があれば、文の前で実行が止まった | 続く。文に別の誤りがあれば、先に達する方が表示される | 何もしない |
 +| Hitachi を除くすべての方言：[デバッグ行のある `WITH DEBUGGING MODE` のプログラム](#デバッグ行)の `check`、lint、エディタ、`analyze` | これらの行は注記だった。そこにあるものに `X is not defined` や `P1 is never executed` が出て、その文はグラフになかった | `run` と同じくプログラムテキスト。そこにある誤りを報告するので、終了状態はどちらにも変わり得る。グラフでは、同じ段落でその後にある文の番号が大きくなる | 何もしない。誤った指摘のための抑制の注記は取り除く |
-+| GnuCOBOL と RM/COBOL を除くすべての方言：[`WITH DEBUGGING MODE` のプログラム](#デバッグ行)の後、隣、または外側にあり、自身にはこの句がなくデバッグ行があるプログラム | ファイル全体を拒否 | これらの行は注記で、プログラムは動く | デバッグ行を実行するプログラムごとにこの句を書く |
++| Micro Focus、IBM、ISO 1985：[`WITH DEBUGGING MODE` のプログラム](#デバッグ行)の後、隣、または外側にあり、自身にはこの句がなくデバッグ行があるプログラム | ファイル全体を拒否 | これらの行は注記で、プログラムは動く | デバッグ行を実行するプログラムごとにこの句を書く |
 +| RM/COBOL：同じもの | これらの行を実行した | 注記 | 同じ |
 +| RM/COBOL：[`REPLACE` か `COPY REPLACING` が取り除く `WITH DEBUGGING MODE`](#デバッグ行)、またはこの句があり `PROGRAM-ID` か `END PROGRAM` を `REPLACE` が作るプログラムで、その後にデバッグ行がある | これらの行を実行した | 実行前に拒否 | 句と、プログラムの名前と終わりを、ソースか登録集に直接書く |
 +| 句があるときの、[デバッグ行](#デバッグ行)の 8 桁目からの `COPY` や `REPLACE`。GnuCOBOL：句の前のデバッグ行、または `REPLACE` が句を作るときのデバッグ行 | 拒否 | `COPY` と `REPLACE` を行う。その行は cobc 3.2 と同じく注記 | 何もしない |
-+| GnuCOBOL を除くすべての方言：[`REPLACE` か `COPY REPLACING` が作る `WITH DEBUGGING MODE`](#デバッグ行)があり、`END PROGRAM` がなく、デバッグ行が最後の文の後だけにあるプログラム | これらの行なしで動き、何も報告しなかった | 実行前に拒否 | 句そのものをソースか登録集に書く |
++| Micro Focus、IBM、ISO 1985、RM/COBOL：[`REPLACE` か `COPY REPLACING` が作る `WITH DEBUGGING MODE`](#デバッグ行)があり、`END PROGRAM` がなく、デバッグ行が最後の文の後だけにあるプログラム | これらの行なしで動き、何も報告しなかった | 実行前に拒否 | 句そのものをソースか登録集に書く |
 +| GnuCOBOL と RM/COBOL：`AUTHOR` や `REMARKS` の後の B 領域のように、注記項の中に `WITH DEBUGGING MODE` があり、[デバッグ行](#デバッグ行)がある | これらの行を実行した | cobc 3.2 と同じく注記 | `ENVIRONMENT DIVISION` を A 領域から始める |
 +| GnuCOBOL と RM/COBOL：`SOURCE-COMPUTER` の後の `REPLACE` の仮原文の中だけに `WITH DEBUGGING MODE` があり、デバッグ行がある | これらの行を実行した | 注記 | 句を `SOURCE-COMPUTER` に書く |
  
@@ -5248,7 +5253,7 @@ index ed7a8eb21..ea0288097 100644
  
 +## デバッグ行
 +
-+7 桁目が `D` の行は、そのプログラムか外側のプログラムに `WITH DEBUGGING MODE` があればプログラムテキスト、なければ注記です。句の効力は、それを持つプログラムの終わりまでです（HRLHLHPDF203）。GnuCOBOL ではファイルの終わりまでです。`run`、コンパイルしたプログラム、Java、`check`、lint、エディタ、`analyze` はこの行を同じように読みます。`parse`、`query`、`batch`、`format` は書かれたとおりに示します。
++7 桁目が `D` の行は、そのプログラムか外側のプログラムに `WITH DEBUGGING MODE` があればプログラムテキスト、なければ注記です。句の効力は、それを持つプログラムの終わりまでです（HRLHLHPDF203）。GnuCOBOL ではファイルの終わりまでです。Hitachi ではこの句は注記にすぎず、これらの行はここでは注記です（3021-3-602-50）。`run`、コンパイルしたプログラム、Java、`check`、lint、エディタ、`analyze` はこの行を同じように読みます。`parse`、`query`、`batch`、`format` は書かれたとおりに示します。
 +
 +次のファイルでは、最初のプログラムだけに句があります。
 +
@@ -5277,11 +5282,11 @@ index ed7a8eb21..ea0288097 100644
 +sub
 +```
 +
-+`--dialect GC` では `debug 2` も表示します。ほかの方言で `SUBPROG` のデバッグ行を実行するには、そこにも `SOURCE-COMPUTER. PC WITH DEBUGGING MODE.` を書きます。
++`--dialect GC` では `debug 2` も表示します。Hitachi を除くほかの方言で `SUBPROG` のデバッグ行を実行するには、そこにも `SOURCE-COMPUTER. PC WITH DEBUGGING MODE.` を書きます。
 +
 +`COPY`、`REPLACE`、`EXEC SQL INCLUDE` は、この行の 8 桁目から始められます。
 +
-+次のものは実行前に拒否し、`check` も報告します（GnuCOBOL を除く）。
++次のものは実行前に拒否し、`check` も報告します（GnuCOBOL と Hitachi を除く）。
 +
 +| メッセージ | すること |
 +| --- | --- |
@@ -5302,7 +5307,7 @@ index ed7a8eb21..ea0288097 100644
  
  **プログラムのクラスが、変換後のコードが使う Java のクラスを隠す場合は、名前の後に番号が付きます。** COBOL の名前は変わりません。`CALL` とメッセージはその名前を使います。
 diff --git a/docs/using/other-results.md b/docs/using/other-results.md
-index f2b8e620f..1914653e3 100644
+index f2b8e620f..b6969bece 100644
 --- a/docs/using/other-results.md
 +++ b/docs/using/other-results.md
 @@ -55,6 +55,14 @@ Related: [semantic rules](../execution/semantic-rules.md) · [Java translation](
@@ -5310,11 +5315,11 @@ index f2b8e620f..1914653e3 100644
  | IBM and Micro Focus: [a statement between an own item and the parameter or address by which the program gets it back](overlapping-operands.md#an-own-item-which-comes-back-as-a-parameter), as `MOVE GIVEN(3:6) TO KEPT(1:6)` after `CALL "AGAIN" USING KEPT` | It ran without a message, and `KEPT` had `CDEFGHGH` | The run stops there (`URR061`) | Move the parameter to an item of its own first; `--unspecified URR061=unguaranteed` keeps the result, with a warning |
  | IBM and Micro Focus: [an operand without an address, or with a subscript out of range, to which the statement does not come](overlapping-operands.md#an-operand-which-is-not-there), as the `REMAINDER` of a `DIVIDE` by zero | The run stopped before the statement if another operand could share storage with it | It goes on, and if the statement has another error, the one it comes to first is told | Nothing |
 +| All dialects but Hitachi: `check`, lint, the editor and `analyze` of [a program `WITH DEBUGGING MODE` which has debugging lines](#debugging-lines) | These lines were comments: `X is not defined` and `P1 is never executed` for what stands on them, and their statements were missing in the graph | They are program text, as for `run`. What is wrong on them is told, so the exit status can change either way; the statements behind them in a paragraph have higher numbers in the graph | Nothing. Take suppressions of the false findings out |
-+| All dialects but GnuCOBOL and RM/COBOL: [a program after, beside or around one `WITH DEBUGGING MODE`](#debugging-lines), itself without the clause, with debugging lines | The file was refused | These lines are comments, and it runs | Write the clause in each program whose debugging lines are to be executed |
++| Micro Focus, IBM and ISO 1985: [a program after, beside or around one `WITH DEBUGGING MODE`](#debugging-lines), itself without the clause, with debugging lines | The file was refused | These lines are comments, and it runs | Write the clause in each program whose debugging lines are to be executed |
 +| RM/COBOL: the same | The lines were executed | They are comments | The same |
 +| RM/COBOL: [a `WITH DEBUGGING MODE` which `REPLACE` or `COPY REPLACING` takes away](#debugging-lines), or a program with it whose `PROGRAM-ID` or `END PROGRAM` `REPLACE` makes, with debugging lines behind | The lines were executed | Refused before the run | Write the clause, and the name of the program and its end, in the source or in the copybook |
 +| `COPY` or `REPLACE` in column 8 of [a debugging line](#debugging-lines), with the clause; GnuCOBOL: debugging lines before the clause, or with a clause which `REPLACE` makes | Refused | `COPY` and `REPLACE` are done; those lines are comments, as with cobc 3.2 | Nothing |
-+| All dialects but GnuCOBOL: [`WITH DEBUGGING MODE` which `REPLACE` or `COPY REPLACING` makes](#debugging-lines), in a program without `END PROGRAM` whose only debugging lines are behind its last statement | It ran without these lines, and nothing told it | Refused before the run | Write the clause itself in the source or the copybook |
++| Micro Focus, IBM, ISO 1985 and RM/COBOL: [`WITH DEBUGGING MODE` which `REPLACE` or `COPY REPLACING` makes](#debugging-lines), in a program without `END PROGRAM` whose only debugging lines are behind its last statement | It ran without these lines, and nothing told it | Refused before the run | Write the clause itself in the source or the copybook |
 +| GnuCOBOL and RM/COBOL: `WITH DEBUGGING MODE` in a comment-entry, as in area B behind `AUTHOR` or `REMARKS`, with [debugging lines](#debugging-lines) | The lines were executed | They are comments, as with cobc 3.2 | Begin `ENVIRONMENT DIVISION` in area A |
 +| GnuCOBOL and RM/COBOL: `WITH DEBUGGING MODE` in the pseudo-text of a `REPLACE` behind `SOURCE-COMPUTER`, with debugging lines | The lines were executed | They are comments | Write the clause in `SOURCE-COMPUTER` |
  
@@ -5326,7 +5331,7 @@ index f2b8e620f..1914653e3 100644
  
 +## Debugging lines
 +
-+A line with `D` in column 7 is program text if its program, or one around it, has `WITH DEBUGGING MODE`, and else a comment. The clause ends with the program which has it (HRLHLHPDF203); with GnuCOBOL it holds to the end of the file. `run`, compiled programs, Java, `check`, lint, the editor and `analyze` read such a line alike. `parse`, `query`, `batch` and `format` show it as it is written.
++A line with `D` in column 7 is program text if its program, or one around it, has `WITH DEBUGGING MODE`, and else a comment. The clause ends with the program which has it (HRLHLHPDF203); with GnuCOBOL it holds to the end of the file. For Hitachi the clause is only a note, and these lines are comments here (3021-3-602-50). `run`, compiled programs, Java, `check`, lint, the editor and `analyze` read such a line alike. `parse`, `query`, `batch` and `format` show it as it is written.
 +
 +In this file only the first program has the clause:
 +
@@ -5355,11 +5360,11 @@ index f2b8e620f..1914653e3 100644
 +sub
 +```
 +
-+With `--dialect GC` it shows `debug 2` too. With the other dialects write `SOURCE-COMPUTER. PC WITH DEBUGGING MODE.` in `SUBPROG` as well if its lines are to be executed.
++With `--dialect GC` it shows `debug 2` too. With the other dialects but Hitachi write `SOURCE-COMPUTER. PC WITH DEBUGGING MODE.` in `SUBPROG` as well if its lines are to be executed.
 +
 +`COPY`, `REPLACE` and `EXEC SQL INCLUDE` can begin in column 8 of such a line.
 +
-+Not with GnuCOBOL: these are refused before the run, and `check` tells them too.
++Not with GnuCOBOL and Hitachi: these are refused before the run, and `check` tells them too.
 +
 +| Message | What to do |
 +| --- | --- |
@@ -5405,7 +5410,7 @@ index 3932614b6..760f456d0 100644
  <a id="text-words-of-replacing-and-replace"></a>
  在所有方言中，`_` 是所在文本字的一个字母，冒号自成一个文本字。
 diff --git a/docs/zh/using/other-results.md b/docs/zh/using/other-results.md
-index 28434e7f4..2d925f1fa 100644
+index 28434e7f4..b1216f293 100644
 --- a/docs/zh/using/other-results.md
 +++ b/docs/zh/using/other-results.md
 @@ -57,6 +57,14 @@
@@ -5413,11 +5418,11 @@ index 28434e7f4..2d925f1fa 100644
  | IBM 和 Micro Focus：[自己的数据项与程序重新得到它的形参或地址之间的语句](overlapping-operands.md#自己的数据项作为形参返回)，例如 `CALL "AGAIN" USING KEPT` 之后的 `MOVE GIVEN(3:6) TO KEPT(1:6)` | 没有消息地运行，`KEPT` 为 `CDEFGHGH` | 运行在该处停止（`URR061`） | 先把形参移到单独的项；`--unspecified URR061=unguaranteed` 保留原来的结果，并给出警告 |
  | IBM 和 Micro Focus：[没有地址或下标超出范围、而语句不会用到的操作数](overlapping-operands.md#不存在的操作数)，例如除以零的 `DIVIDE` 的 `REMAINDER` | 如果另一个操作数可能与它共用存储，运行在该语句之前停止 | 继续运行；语句有别的错误时，报告先遇到的那个 | 无需处理 |
 +| 除 Hitachi 外的所有方言：对[带调试行的 `WITH DEBUGGING MODE` 程序](#调试行)执行 `check`、lint、编辑器和 `analyze` | 这些行是注释：对其中的内容报告 `X is not defined` 和 `P1 is never executed`，图中没有其中的语句 | 与 `run` 相同，它们是程序文本。其中的错误会报告，所以退出状态可能向两个方向变化；图中同一段落内它们之后的语句编号变大 | 无需处理。删除为误报而写的抑制注释 |
-+| 除 GnuCOBOL 和 RM/COBOL 外的所有方言：位于 [`WITH DEBUGGING MODE` 程序](#调试行)之后、旁边或外层，自身没有该子句而有调试行的程序 | 拒绝整个文件 | 这些行是注释，程序可以运行 | 在需要执行调试行的每个程序中写该子句 |
++| Micro Focus、IBM 和 ISO 1985：位于 [`WITH DEBUGGING MODE` 程序](#调试行)之后、旁边或外层，自身没有该子句而有调试行的程序 | 拒绝整个文件 | 这些行是注释，程序可以运行 | 在需要执行调试行的每个程序中写该子句 |
 +| RM/COBOL：同上 | 执行了这些行 | 它们是注释 | 同上 |
 +| RM/COBOL：[`WITH DEBUGGING MODE` 被 `REPLACE` 或 `COPY REPLACING` 去掉](#调试行)，或有该子句的程序的 `PROGRAM-ID` 或 `END PROGRAM` 由 `REPLACE` 生成，且其后有调试行 | 执行了这些行 | 运行前拒绝 | 把该子句、程序名和程序结束标记直接写在源程序或副本文件中 |
 +| 有该子句时，从[调试行](#调试行)第 8 列开始的 `COPY` 或 `REPLACE`；GnuCOBOL：子句之前的调试行，或子句由 `REPLACE` 生成时的调试行 | 拒绝 | 执行 `COPY` 和 `REPLACE`；那些行是注释，与 cobc 3.2 相同 | 无需处理 |
-+| 除 GnuCOBOL 外的所有方言：[由 `REPLACE` 或 `COPY REPLACING` 生成的 `WITH DEBUGGING MODE`](#调试行)，程序没有 `END PROGRAM`，且调试行只在最后一条语句之后 | 不执行这些行就运行，也没有任何报告 | 运行前拒绝 | 把子句本身写在源程序或副本文件中 |
++| Micro Focus、IBM、ISO 1985 和 RM/COBOL：[由 `REPLACE` 或 `COPY REPLACING` 生成的 `WITH DEBUGGING MODE`](#调试行)，程序没有 `END PROGRAM`，且调试行只在最后一条语句之后 | 不执行这些行就运行，也没有任何报告 | 运行前拒绝 | 把子句本身写在源程序或副本文件中 |
 +| GnuCOBOL 和 RM/COBOL：`WITH DEBUGGING MODE` 在注释项中，例如 `AUTHOR` 或 `REMARKS` 之后的 B 区，且有[调试行](#调试行) | 执行了这些行 | 它们是注释，与 cobc 3.2 相同 | 让 `ENVIRONMENT DIVISION` 从 A 区开始 |
 +| GnuCOBOL 和 RM/COBOL：`WITH DEBUGGING MODE` 只在 `SOURCE-COMPUTER` 之后的 `REPLACE` 的伪文本中，且有调试行 | 执行了这些行 | 它们是注释 | 把该子句写在 `SOURCE-COMPUTER` 中 |
  
@@ -5429,7 +5434,7 @@ index 28434e7f4..2d925f1fa 100644
  
 +## 调试行
 +
-+第 7 列为 `D` 的行，如果所在程序或其外层程序有 `WITH DEBUGGING MODE`，就是程序文本，否则是注释。该子句的作用到有它的程序结束为止（HRLHLHPDF203）；对 GnuCOBOL 则到文件末尾。`run`、编译后的程序、Java、`check`、lint、编辑器和 `analyze` 对这种行的读法相同。`parse`、`query`、`batch` 和 `format` 按原样显示它。
++第 7 列为 `D` 的行，如果所在程序或其外层程序有 `WITH DEBUGGING MODE`，就是程序文本，否则是注释。该子句的作用到有它的程序结束为止（HRLHLHPDF203）；对 GnuCOBOL 则到文件末尾。对 Hitachi，该子句只是注释，这些行在这里是注释（3021-3-602-50）。`run`、编译后的程序、Java、`check`、lint、编辑器和 `analyze` 对这种行的读法相同。`parse`、`query`、`batch` 和 `format` 按原样显示它。
 +
 +下面的文件中只有第一个程序有该子句：
 +
@@ -5458,11 +5463,11 @@ index 28434e7f4..2d925f1fa 100644
 +sub
 +```
 +
-+使用 `--dialect GC` 时还显示 `debug 2`。使用其他方言时，如果要执行 `SUBPROG` 的调试行，在其中也写 `SOURCE-COMPUTER. PC WITH DEBUGGING MODE.`。
++使用 `--dialect GC` 时还显示 `debug 2`。使用 Hitachi 以外的其他方言时，如果要执行 `SUBPROG` 的调试行，在其中也写 `SOURCE-COMPUTER. PC WITH DEBUGGING MODE.`。
 +
 +`COPY`、`REPLACE` 和 `EXEC SQL INCLUDE` 可以从这种行的第 8 列开始。
 +
-+下列情况在运行前拒绝，`check` 也会报告（GnuCOBOL 除外）：
++下列情况在运行前拒绝，`check` 也会报告（GnuCOBOL 和 Hitachi 除外）：
 +
 +| 消息 | 怎么做 |
 +| --- | --- |

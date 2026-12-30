@@ -130,7 +130,7 @@
 | SRL | 010 to 029 | T1089 |
 | FML | 142 to 143 | T1089 |
 | RAD | 070 to 075 | T0377 |
-| FILES | 1042 to 1179 | T0948 |
+| FILES | 1042 to 1169, 1240 to 1242 | T0948 |
 | CDL | 001 to 199 (cics-dli.tsv, only CICS; T1183 from 200) | T1182 |
 | DLI | 120 to 179, 200 to 209 | T1182 |
 | UKC | 070 to 134 | T0048 |
