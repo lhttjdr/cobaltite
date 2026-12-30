@@ -655,7 +655,7 @@ B も使う場合、最初の `CALL` を `IF ADDRESS OF A = NULL` で調べる�
 
 **プログラムは、呼び出したプログラムの `RETURN-CODE` を数として受け取ります。両者の方言が違うときも同じです。** 「set to the value of the RETURN-CODE special register in the called program」とあります（Enterprise COBOL 6.4 Language Reference、p. 24）。IBM と RM/COBOL では `S9(4) BINARY`、GnuCOBOL と ISO 1985 では `S9(9) COMP-5` です。
 
-**Java ではまだのもの：Micro Focus のプログラムが `GOBACK GIVING` か `EXIT PROGRAM GIVING` で返す数。** 別の方言の呼び出す側の `RETURN-CODE` は元の値のままで、メッセージも出ません。`run` とコンパイルしたプログラムはその数を受け取ります。呼び出されるプログラムに `GOBACK GIVING 7` の代わりに `MOVE 7 TO RETURN-CODE` と `GOBACK` を書けば、どの方法でも正しくなります。
+**Java ではまだのもの：Micro Focus のプログラムが `GOBACK GIVING` か `EXIT PROGRAM GIVING` で返す数。** 別の方言の呼び出す側の `RETURN-CODE` は元の値のままで、`CALL` の `RETURNING` の後の項目は呼ばれたプログラムの `RETURN-CODE`（設定していなければ 0）を受け取り、メッセージも出ません。`run` とコンパイルしたプログラムはその数を受け取ります。呼び出されるプログラムに `GOBACK GIVING 7` の代わりに `MOVE 7 TO RETURN-CODE` と `GOBACK` を書けば、どの方法でも正しくなります。
 
 GnuCOBOL のプログラムが IBM のプログラムを呼び出します。`cobaltite.toml`：
 
@@ -762,4 +762,4 @@ the size of the system area of STOCK is not known, as that of addresses is not
 
 - 以前のビルドは、Java では GnuCOBOL と ISO 1985 に対してこの `CALL` を実行し、IBM に対しては `RTNCODE-SIZE` で止まりました。
 - **対処：** この二つを一緒に実行する方法はありません。両方のプログラムを同じ方言にしてください。
-- 逆に、別の方言のプログラムが Micro Focus のプログラムを呼び出す場合は動きます。ただし Java の `GIVING` は除きます（[上記](#return-code-of-a-program-of-another-dialect)）。
+- 逆に、別の方言のプログラムが Micro Focus のプログラムを呼び出す場合は動きます。ただし Java では `GIVING` の数（`RETURN-CODE` と `RETURNING` の後の項目）は得られません（[上記](#return-code-of-a-program-of-another-dialect)）。

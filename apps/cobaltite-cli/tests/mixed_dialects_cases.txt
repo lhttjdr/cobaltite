@@ -1507,3 +1507,84 @@ procedure division.
 exit program giving 7.
 --- out
       7
+=== calls-1766-ret GC calls MF with RETURNING an item, which gives 7 with GOBACK GIVING (HRLHLHPDF804)
+--- status 0 dialect GC called MF compiled yes java wrong
+identification division.
+program-id. A.
+data division.
+working-storage section.
+01 x pic s9(9) comp-5.
+01 v pic -(6)9.
+procedure division.
+call 'B' returning x
+move x to v display v
+move 0 to return-code
+goback.
+*>file sub/B.cbl
+identification division.
+program-id. B.
+procedure division.
+goback giving 7.
+--- out
+      7
+=== calls-1766-ret-iso ISO:1985 calls MF with RETURNING an item, which gives 7 with GOBACK GIVING (HRLHLHPDF804)
+--- status 0 dialect ISO:1985 called MF compiled yes java wrong
+identification division.
+program-id. A.
+data division.
+working-storage section.
+01 x pic s9(9) comp-5.
+01 v pic -(6)9.
+procedure division.
+call 'B' returning x
+move x to v display v
+move 0 to return-code
+goback.
+*>file sub/B.cbl
+identification division.
+program-id. B.
+procedure division.
+goback giving 7.
+--- out
+      7
+=== calls-1766-rem-gc GC calls MF, which gives 7 with MOVE 7 TO RETURN-CODE and GOBACK, the remedy (Enterprise COBOL 6.4 Language Reference, p. 24; HRLHLHPDF804)
+--- status 0 dialect GC called MF compiled yes java yes
+identification division.
+program-id. A.
+data division.
+working-storage section.
+01 v pic -(6)9.
+procedure division.
+call 'B'
+move return-code to v display v
+move 0 to return-code
+goback.
+*>file sub/B.cbl
+identification division.
+program-id. B.
+procedure division.
+move 7 to return-code
+goback.
+--- out
+      7
+=== calls-1766-rem-ibm IBM calls MF, which gives 7 with MOVE 7 TO RETURN-CODE and GOBACK, the remedy (Enterprise COBOL 6.4 Language Reference, p. 24; HRLHLHPDF804)
+--- status 0 dialect IBM called MF compiled yes java yes
+cbl dynam
+identification division.
+program-id. A.
+data division.
+working-storage section.
+01 v pic -(6)9.
+procedure division.
+call 'B'
+move return-code to v display v
+move 0 to return-code
+goback.
+*>file sub/B.cbl
+identification division.
+program-id. B.
+procedure division.
+move 7 to return-code
+goback.
+--- out
+      7

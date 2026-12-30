@@ -643,7 +643,7 @@ Not affected: a mnemonic name of a call convention before the name of the progra
 
 **A program gets the `RETURN-CODE` of the program which it calls as a number, also where the two have different dialects.** It is "set to the value of the RETURN-CODE special register in the called program" (Enterprise COBOL 6.4 Language Reference, p. 24). For IBM and RM/COBOL it is `S9(4) BINARY`, for GnuCOBOL and ISO 1985 `S9(9) COMP-5`.
 
-**Not yet in Java: the number which a program of Micro Focus gives with `GOBACK GIVING` or `EXIT PROGRAM GIVING`.** `RETURN-CODE` of a caller of another dialect stays as it was, without a message; `run` and compiled programs have the number. Write `MOVE 7 TO RETURN-CODE` and `GOBACK` in the called program instead of `GOBACK GIVING 7`, which all of them do right.
+**Not yet in Java: the number which a program of Micro Focus gives with `GOBACK GIVING` or `EXIT PROGRAM GIVING`.** `RETURN-CODE` of a caller of another dialect stays as it was, and the item after `RETURNING` of its `CALL` gets the `RETURN-CODE` of the called program (0 where it sets none), without a message; `run` and compiled programs have the number. Write `MOVE 7 TO RETURN-CODE` and `GOBACK` in the called program instead of `GOBACK GIVING 7`, which all of them do right.
 
 A program of GnuCOBOL calls one of IBM. `cobaltite.toml`:
 
@@ -750,4 +750,4 @@ the size of the system area of STOCK is not known, as that of addresses is not
 
 - Earlier builds made the `CALL` in Java for GnuCOBOL and ISO 1985, and stopped with `RTNCODE-SIZE` for IBM.
 - **What to do:** no way executes these two together. Give both programs one dialect.
-- The other way round, a program of another dialect which calls one of Micro Focus, runs, but for `GIVING` in Java ([above](#return-code-of-a-program-of-another-dialect)).
+- The other way round, a program of another dialect which calls one of Micro Focus, runs, but for what it gets from `GIVING` in Java: `RETURN-CODE`, or the item after `RETURNING` ([above](#return-code-of-a-program-of-another-dialect)).
