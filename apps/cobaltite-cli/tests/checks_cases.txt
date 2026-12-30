@@ -3566,8 +3566,8 @@ stop run.
 --- out
 in
 after 1 0007 211    
-=== CHK-098 short-call-not-there: CALL "NOSUCH" USING E(K), a CALL passes the whole record (Language Reference of Enterprise COBOL 6.4, pp. 320 and 429)
---- status stops dialect IBM run yes compiled yes java yes
+=== CHK-098 short-call-not-there: CALL "NOSUCH" USING E(K) ON EXCEPTION, K = 0: nothing reaches the record (Language Reference of Enterprise COBOL 6.4, pp. 320 and 429)
+--- status 0 dialect IBM run yes compiled yes java wrong
 --- source
 identification division.
 program-id. M.
@@ -3597,7 +3597,8 @@ display "after " k " " c " " a.
 stop run.
 --- out
 in
---- told UF is used, but READ left it undefined
+exc
+after 0 0007    
 === CHK-118 address-turn-new: SET ADDRESS OF NM E(TN(1) + 1) TO PT, NM has no address before (HRLHLHPDFC03, HRCLRHCALL1B)
 --- status stops dialect MF run yes compiled yes java yes
 --- source
@@ -4292,7 +4293,7 @@ in
 1 null
 --- told TP is used, but READ left it undefined
 === CHK-146 short-returning-gets-nothing: CALL "NOSUCH" RETURNING E(1) ON EXCEPTION, and then E(1), which READ left undefined (Language Reference of Enterprise COBOL 6.4, pp. 323 and 429)
---- status stops dialect IBM run wrong compiled wrong java wrong
+--- status stops dialect IBM run yes compiled yes java wrong
 --- source
 identification division.
 program-id. M.
@@ -4325,7 +4326,7 @@ in
 exc
 --- told E is used, but READ left it undefined
 === CHK-147 short-returning-moved: CALL "MB2" USING K RETURNING E(K), MB2 changes K from 1 to 2, and then E(1), which READ left undefined (Language Reference of Enterprise COBOL 6.4, pp. 323 and 429)
---- status stops dialect IBM run wrong compiled wrong java wrong
+--- status stops dialect IBM run yes compiled yes java wrong
 --- source
 identification division.
 program-id. M.

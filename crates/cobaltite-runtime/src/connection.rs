@@ -1205,6 +1205,7 @@ mod tests {
                 writes_through: false,
                 one_path: None,
                 gnucobol: None,
+                one_writer: None,
             };
             String::from_utf8(record_bytes(b"AB", b"ABcd", &shape, None, false, false, whole).unwrap()).unwrap()
         };

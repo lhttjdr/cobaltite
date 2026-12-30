@@ -118,7 +118,7 @@ What this table shows:
 
 A without B is wrong: `ADD 1 TO K TN(K)` with K = 0 would pass over TN(0) and then add to TN(1) without asking whether that is known (CHK-032).
 
-**`run`, compiled programs and Java have both rules.** What is not yet so is under "Known limits": the item of RETURNING, and the statements which keep the look of today.
+**`run`, compiled programs and Java have both rules.** What is not yet so is under "Known limits": the item of RETURNING in Java, and the statements which keep the look of today.
 
 What the rules rest on:
 
@@ -220,7 +220,8 @@ Every caller of the two functions was gone through; none needs its error of find
 
 | Operation or end | Where its marks go |
 | --- | --- |
-| MOVE, arithmetic, INITIALIZE, SET of numbers and indexes, READ INTO, WRITE FROM | at the store, as before |
+| MOVE, arithmetic, SET of numbers and indexes, READ INTO, WRITE FROM | at the store, as before |
+| INITIALIZE | where a piece is put, so FILLER keeps the marks of HOSTFD and of the returning item of a function. Not so those of READ and ACCEPT: they go in the whole item, FILLER too, though it stays as it was. Not yet |
 | READ, OPEN, CLOSE | where the record area is filled, opened or gone |
 | SET of pointers and of `ADDRESS OF`, also UP BY and DOWN BY, ALLOCATE ... RETURNING | at the store of each pointer, where it was found for that, as the address can change its subscript: `put_address`, `cbl_put_address`, `point_to` of Java (CHK-139, 140, 143, 145, 150, 155) |
 | ACCEPT, from the console, a file, the date and the time, the command line and the environment | at the store. At the end of the file of INDD only the bytes which it filled. Java takes them before the statement: the item is the only one, nothing moves it, and it gets a value or the run ends. **Not yet right in Java at the end of the file of INDD with UDI078 accepted**: the rest of the item keeps what it has and loses its marks (only with `HOSTFD`) |
@@ -229,7 +230,7 @@ Every caller of the two functions was gone through; none needs its error of find
 | EXEC SQL INTO, EXEC CICS INTO and SET, EXEC DLI INTO, JSON GENERATE and PARSE, XML GENERATE | at the store, in the storage of each (`bytes_mut`) |
 | Each `None` of `stored_into`: SORT and MERGE (`SortBegin`, `SortUsing`, `SortRecords`, `SortDeclared`, `SortGiving`, `SortEnd`, `SortTable`), RETURN, FREE, CANCEL, the lines of reports (`Print`, `PrintPage`), PERFORM of a section with parameters (`SaveFrame`, `RestoreFrame`), RECEIVE, SEND, PURGE, ENABLE and DISABLE, ACCEPT MESSAGE COUNT, DISPLAY, ACCEPT and CALL for the screen. Of `end_forgotten`: XML PARSE (`XmlEvent`), STOP of a SORT by SORT-RETURN (`StopSort`) | **all marks of the program go before the statement**: nothing tells what these fill. Not yet: a later use is silent (CHK-152 to 154) |
 | CALL, INVOKE, LINK, XCTL and functions: the arguments BY REFERENCE | before the program is entered: it does not tell the one which called what it fills. Of an argument which is not there none (CHK-138) |
-| CALL ... RETURNING | before the CALL (CHK-146, 147). The cure is in [unknown-contents.md](unknown-contents.md): `call_forgotten_before` leaves the item out, and it is defined where it gets the value. It joins here in `forget_called` of `run` and of compiled programs, in place of `call_forgotten`. It is for a CALL in a program with such a file of IBM: not for INVOKE, nor for the marks of ACCEPT with Micro Focus |
+| CALL ... RETURNING | where the item gets the value (`call_forgotten_before`, [unknown-contents.md](unknown-contents.md), "After the CALL"; CHK-142, 146, 147), in `run` and compiled programs, in a program with a file whose record can be left short. **Not yet**, before the CALL: in Java, with Micro Focus for the marks of ACCEPT, and for INVOKE and functions |
 
 #### Compiled programs
 
@@ -375,7 +376,7 @@ Each with the old and the new TN given a value or not: 8 x 4 for each dialect, `
 - For EXEC SQL, EXEC CICS, EXEC DLI, JSON and XML how much of an item is read is known only when it is read. Their storage checks it there; the list has what finds that storage.
 - Defects, not yet corrected: the count of a table before a FILE STATUS or RELATIVE KEY is read when the statement was done, and the subscripts and lengths of GIVING and RETURNING when the item is looked for. Neither is looked at for undefined or unknown bytes (CHK-026, CHK-027). `unlisted.tsv` has them with the roles `after` and `returning`.
 - The recorder has no list for what a statement does after a program which it called has come back, and none for bytes without a place.
-- The item of RETURNING of a CALL loses its marks before the CALL, also if it gets nothing or the program called moves it (CHK-146, 147); and before the statements which section 5, "Where marks are taken away", names all marks of the program go.
+- The item of RETURNING of a CALL loses its marks before the CALL, also if it gets nothing or the program called moves it: in Java (CHK-146, 147), and with Micro Focus those of ACCEPT; and before the statements which section 5, "Where marks are taken away", names all marks of the program go.
 - Two faults at one turn: Java can name the other one (section 5, "Java").
 - **An operand which the statement moves after the look found it is used without a look.** Defects of today, in statements which keep the look: EXEC CICS (CHK-132), EXEC DLI (CHK-133), a CALL of the MQI or of OpenTP1 in `run` (CHK-134, 135), COUNT IN of XML and JSON GENERATE (CHK-127).
 - STRING, UNSTRING and INSPECT of GnuCOBOL, which finds their operands in turn: the look stands before the statement, with the subscripts of before. So `run` and compiled programs stop for a place which is not there then, and use one which was moved without a look; Java passes over the first too, and goes on.
