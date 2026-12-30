@@ -5,7 +5,7 @@
 Two processes that have one Micro Focus file open must not lose each other's records, and must see the status the manual gives: 9/065 for an OPEN that may not go together with another one, 9/068 for a record which another file connector has locked. The rule is the one between file connectors of any run unit (Sharing Mode, HRLHLHCPRO01U019; table of OPEN, HRLHLHPDFA07).
 
 - The table, the locks for records and the changes beside the file are of Micro Focus only. For the relative and indexed files of GnuCOBOL, IBM and ISO 1985 there is one rule, without clauses: [one run writes, or several read](#other-dialects-one-run-writes-or-several-read). Their sequential files take no lock. Every dialect looks, before each OPEN, whether changes of a Micro Focus run are still kept beside the file.
-- Two files of one run unit follow the same rule in Micro Focus. They are found in a list in memory, not by locks on the disk. In the other dialects both are open: [two SELECTs](#other-dialects-two-selects-of-one-run).
+- Two files of one run unit follow the same rule in Micro Focus. They are found in a list in memory, not by locks on the disk. In the other dialects both are open: [two SELECTs](#other-dialects-two-selects-of-one-run). A file of Micro Focus beside one of another dialect in the same run has 9/065 too.
 - Users read [the guide](../docs/using/input/README.md) and [the execution notes](../docs/dialects/compatibility/execution.md).
 - Cases: [cases/files-between-runs.tsv](cases/files-between-runs.tsv).
 
@@ -116,9 +116,9 @@ A relative or indexed file which one run has open I-O, OUTPUT or EXTEND is opene
   - `refused`: the status (61 or 93), or that the run ends;
   - `has_one_store`: true for IBM and ISO 1985, false for GnuCOBOL ([two SELECTs](#other-dialects-two-selects-of-one-run)).
 - `shape` sets it for a file with `keyed`, and for no other. Nothing else asks for the dialect. `Connection` copies it as it copies `one_path`. `is_shared_as` and the compiler, which clears the shares of an EXTERNAL file, leave it alone.
-- **`OnePath::take` is used as it is**, with a value made for the one call: no clause (`shares: [None]`), no locks for records, not line sequential, the policy of the shape (`Shape::unspecified`). So the marks (`.cobaltite-reads`), hard links (`/var/tmp`), `UNAVAILABLE` and the order of the locks are those of Micro Focus, and runs of both kinds keep each other away. A new function of `one_path.rs`, `take_for_one_writer(name, path, mode, policy)`, does this, and nothing else makes such a value. It never asks `is_locked` or `hold`. The `locking` of the OPEN is not passed: GnuCOBOL gives `NoOther` for WITH LOCK, with which INPUT beside INPUT would be 61, and cobc has 00.
-- **The leases of this run are found in one place.** `take`, `has_mark`, `joined` and `apart_by_names` look for what this run has already in the leases of `OPEN`. A file of another dialect is not in `OPEN`, since `is_locked` would count it. So `one_path.rs` gets a second list, `KEPT`: the path (`canonicalize`) and a `Weak<Lease>`. One function gives the leases of both lists, and the four places ask it. `is_open` and `is_open_here` ask both lists too, so that a routine or DELETE FILE of a Micro Focus program in the same run is told `UCA056`, `UCA060` or `UFI069`, as in Java, and not that another run has the file.
-- **The lease lives in `Open` of `keyed.rs`**, beside `held`, in a field `kept: Option<Rc<Lease>>`. SORT, CANCEL and the end of a run close the file without `Connection::close`; so the lock goes with the open file in each case, and after the data file is written.
+- **`OnePath::take` is used as it is**, with a value made for the one call: no clause (`shares: [None]`), no locks for records, not line sequential, the policy of the shape (`Shape::unspecified`). So the marks (`.cobaltite-reads`), hard links (`/var/tmp`), `UNAVAILABLE` and the order of the locks are those of Micro Focus, and runs of both kinds keep each other away. A new function of `one_path.rs`, `take_for_one_writer(name, path, mode, policy)`, does this, and nothing else makes such a value. It never asks `is_locked`: the table inside a run is for the OPEN of a Micro Focus file. The `locking` of the OPEN is not passed: GnuCOBOL gives `NoOther` for WITH LOCK, with which INPUT beside INPUT would be 61, and cobc has 00.
+- **The open file is in `OPEN`, as one of Micro Focus**: after the OPEN `hold` is called with the same value, `is_told` true, and the lease. So `take`, `has_mark`, `joined` and `apart_by_names` find what the run has already, `is_open` and `is_open_here` find the file for the routines and DELETE FILE of a Micro Focus program in the same run (`UCA056`, `UCA060`, `UFI069`), and `is_locked` finds it for the OPEN of a Micro Focus program: 9/065 unless both read, by the table, which is for every file connector (HRLHLHPDFA07 (VC 11.0 ja)), and `UFI024` for the versions which do not look at their run unit. The other way round, a program of another dialect which opens a file that one of Micro Focus has in the run, gets no status: its rule has none inside a run.
+- **What `hold` gives lives in `Open::held` of `keyed.rs`**, as for Micro Focus. SORT, CANCEL and the end of a run close the file without `Connection::close`; so the lock goes with the open file in each case, and after the data file is written. With `locks` none `keyed.rs` asks `held` for nothing.
 
 ### Steps of the OPEN (`open_there`, the branch without `one_path`)
 
@@ -129,16 +129,17 @@ A relative or indexed file which one run has open I-O, OUTPUT or EXTEND is opene
 3. `refused_by_side_file` again, with the lock, as step 4 of Micro Focus. Java does it in `isTakenFromRuns` already.
 4. `is_of_other_organization`, for every mode but OUTPUT.
 5. The OPEN itself, with `with_one_store(has_one_store)` before it for an indexed file. `without_lock` is not called: OPEN OUTPUT without a lock empties the file at once in these dialects.
-6. If it is open and not missing: the lease goes into `Open` and into `KEPT`; `warn_unlocked` for every mode but INPUT. Otherwise the lease is dropped, and its files go.
+6. If it is open and not missing: `hold`, also where no lock could be had; `warn_unlocked` for every mode but INPUT. Otherwise the lease is dropped, and its files go.
 
-In Windows a lock of a process which has ended can stay for a moment ("the time it takes for the operating system to unlock these locks depends upon available system resources", `LockFileEx`). `run_lock::take` tries a lock for one run once only. So in Windows alone step 2 is tried up to `TRIES` times with `PAUSE` between while it gives `Locked`, 0.2 seconds in all. An OPEN which another run really keeps out takes that much longer there. Micro Focus stays as it is.
+In Windows a lock of a process which has ended can stay for a moment ("the time it takes for the operating system to unlock these locks depends upon available system resources", `LockFileEx`). `run_lock::take` tries a lock for one run once only. So in Windows alone, and for every mode but INPUT, step 2 is tried up to `TRIES` times with `PAUSE` between while it gives `Locked`, 0.2 seconds in all. INPUT has no loop: for a lock with others `take` waits its 20 tries itself, and a loop around it would take 4 seconds. An OPEN which another run really keeps out takes 0.2 seconds longer there. Micro Focus stays as it is.
 
 ### Java
 
 - `files.rs` writes `.forOneWriter("61", false)`, `.forOneWriter("93", true)` or `.forOneWriter(null, true)` for a file with keys whose shape has `one_writer`. It takes both values from `shape`, not from the dialect. `KeyedFile` keeps them; an EXTERNAL file has those of the program that made the object, as `run` has.
-- `isTaken` returns at once for `!microFocus`: it goes on for a file with `forOneWriter`. In it and in `isApartByNames` `shares.contains(NO_OTHER)` counts for Micro Focus only, and `isShared`, which asks `UFI025`, is false for the others: that point is not among theirs, and `point` would throw. `isLockedAt`, `canWriteWithOthers`, `aloneToMake`, `putsThrough` and `warnForeign` keep `microFocus`.
+- `opening` sets `shares` to `NONE` for a file which is not of Micro Focus, whatever the OPEN has: WITH LOCK of GnuCOBOL gives `NO_OTHER` there, and `isLockedAt` of a Micro Focus file in the run, `isTaken` and `isApartByNames` read it.
+- `isTaken` returns at once for `!microFocus`: it goes on for a file with `forOneWriter`. `isShared`, which asks `UFI025`, is false for the others: that point is not among theirs, and `point` would throw. `isLockedAt`, `canWriteWithOthers`, `aloneToMake`, `putsThrough` and `warnForeign` keep `microFocus`.
 - `KeyedFile.load` gives `FILE_LOCKED` where `isTakenFromRuns` is false: it asks one method instead, which gives the status or throws the message. The branches of OPEN OUTPUT with `unlocked != null` (the file is not emptied, and `isChanged`) get `microFocus`, as `unlocked` can now be set for the others.
-- `RunLock.ofThisRun` finds the locks of both kinds. The loop for Windows is around `isTaken`.
+- `RunLock.ofThisRun` finds the locks of both kinds, and `OPEN` has the files of every dialect: a Micro Focus program has 9/065 beside one of another dialect already. The loop for Windows is around `isTaken`, not for INPUT.
 
 ### The message of ISO 1985
 
@@ -154,11 +155,28 @@ Two files of a run on one path are both open in these dialects, also when both w
 - **ISO 1985.** REWRITE "logically replaces a record existing in a mass storage file" (IX-33): in the file, not in what one file connector sees. The standard has no rule on two file connectors for one file.
 - **GnuCOBOL.** As cobc 3.2 with BDB does it, measured: each of the two has the file as it was at OPEN, and the CLOSE that comes last wins. This stays, and the guide tells it.
 
-Rules of the store (`store_at`, `found` in Java) for a file which is not of Micro Focus:
+Rules of the store (`store_at`, `found` in Java) for an indexed file of IBM or ISO 1985. Micro Focus keeps its own in the same functions, told apart by `has_micro_focus_statuses` (Java: `microFocus`).
 
-- The same description (organization, keys, longest record) joins. Another one is 39 if one of the two can change the file, as for Micro Focus: the keys, their number and the record length are fixed attributes (Enterprise COBOL 6.5 Language Reference, p. 154 and status 39; X3.23-1985, IX-11 and IX-6). While all only read each has its own.
-- **OPEN OUTPUT joins too**, and empties the store, as it does for a relative file. Micro Focus never comes here, as its OPEN has 9/065. The branch `mode == OUTPUT` of `store_at` and `found` is for `has_micro_focus_statuses` (Java: `microFocus`) only.
-- After an OPEN OUTPUT which joined, the stamp of the store is that of the emptied file. Else the next SELECT would not find the store.
+**What is compared.** The organization with the record type, the longest record, the record key, and the alternate keys as a set, by place and length.
+
+- The order in which the alternate keys are written is no attribute: XVII-76 names the record key and the alternate record keys, IX-11 their description, their place and their number. A SELECT with another order joins.
+- DUPLICATES alone is none either: the lists of both status 39 do not have it (Programming Guide 6.5, p. 207; XVII-75 and 76). Each SELECT keeps its own for WRITE and REWRITE: 22 where its key has no DUPLICATES.
+- A SELECT that joins takes the order of the store: `keys` become its own keys in that order, each with its own DUPLICATES, and `numbers` leads from the key of the program to its place, as with the keys recorded in a file (`take_keys`, `number_in_file`; Java `keys` and `numberInFile`). `others` of the store and its orders on the disk are by that place. Without it a READ by one key would use the index of the other.
+
+**With what it is compared.** The attributes are "fixed at the time the file is created" (XVII-75), and a mismatch is 39, "the failure of the OPEN statement" (Programming Guide 6.5, p. 207; Language Reference 6.5, pp. 154 and 310; IX-6, IX-11).
+
+1. With the SELECT of the run which made the file, open or closed since: a list `MADE` of the thread has for its path the description, in the order of its keys, and the stamp. An OPEN which makes or empties the file writes it; each `write_content` of the run renews the stamp of an entry whose stamp was that of the file before. If the stamp is another one, something else has written the file, and the entry counts no more. The end of the run empties the list (`forget_unsaved`, for the next run on the thread). Another description is 39 for every mode but OUTPUT, also when no other SELECT has the file open. The same one takes the order of its keys from there. `KeyedFile::open` asks the list after `look` and before `store_at`, so with the lock and before anything is written; Java has a static map in `KeyedFile`, asked in `load` before `found`.
+2. Else with the file: only one with the record of its keys tells them, and `look_in` compares those already.
+3. Else with the SELECT which has the file open, if one of the two can change it: 39 for the second. It can be the first one which does not fit; nobody knows it then. While all only read each has the file by its own description.
+
+**OPEN OUTPUT.** The books keep it apart: "During load mode processing, you cannot share data sets", and a data set opened for create or reset is the program's alone (SC23-6855-02, p. 194). They tell of no result where a COBOL program does it all the same, and no OPEN is refused here for it. So this is ours, and the guide tells it:
+
+- Where the others which have the file only read, each keeps the records which it had: the new file has a store of its own, and a program which reads a file by one SELECT and writes it anew by the other has all records.
+- Where one of them can write (I-O, OUTPUT, EXTEND), its CLOSE would put the old records over the new file. So OUTPUT joins its store and empties it, as for a relative file: a READ there finds nothing, and what each writes afterwards is in the file. The stamp of the store is then that of the emptied file, else the next SELECT would not find it. Another description is 39, before anything is emptied.
+- A relative file is emptied for all who have it, in every dialect, as with cobc.
+
+What else changes:
+
 - `with_one_store` is called for indexed files only. For a relative one it would add the check of the record length and the slots of `is_by_another`.
 - Java: `hasOneStore` of `load`, the condition before `found`, and `withStore` ask `looksAtOnePath()` or, for an indexed file, the second value of `forOneWriter`. `sharer`, `numbered` and `apartFrom` keep `looksAtOnePath()`.
 - `UFI028` can be reached by an indexed file now: REWRITE or DELETE with sequential access of a record which the other SELECT deleted after the READ. `points_of_keys` of `keyed.rs` (Java) names it for these files: `is_others` is true for them.
@@ -259,6 +277,7 @@ READ WITH WAIT and RETRYLOCK give the gate back, pause (1 ms, doubled up to 50 m
 - Other dialects:
   - Sequential files of GnuCOBOL take no lock, while cobc has 61 for them as for relative ones: not yet.
   - A run which has had a file open for INPUT and for writing keeps it alone until its last SELECT is closed, also when that one only reads (as `UFI024` in Micro Focus). cobc loses its lock at the first CLOSE instead.
+  - A file which another run or another program made, and which has no record of its keys: of two SELECTs with different keys the second has 39, also where the first is the wrong one; one alone is opened as it is.
   - One run which opens an indexed or relative file by two hard links has two stores, and the last CLOSE wins. Two runs are kept apart.
   - A file which may only be read has 61 in GnuCOBOL while another run has it, where cobc has 37 for I-O.
   - SHAREOPTIONS 2 to 4 and DISP cannot be told: nothing in a description of the input names them.
