@@ -1097,7 +1097,7 @@ Format 24 has `***` for the passwords of the statements of Oracle ([Passwords](#
 | `P1::X`, `X AT P1`, `DATA AT P1`: a dereference (Micro Focus) | no `read` of the pointer; P1 written by `MOVE 'X' TO DATA(1:4) AT P1` | the pointer is `read`; `pointer` in `unknown` where the storage is not known |
 | WRITE with FDCLEAR or DIALECT"ENTCOBOL" (Micro Focus) | the record is only read | every 01 record of the file is written too; `option` in `unknown` where FDCLEAR is refused |
 | an option which `check` refuses | nothing told | `refused_options` of the `Program` |
-| a file which cannot be parsed to its end | the programs before the place, without a word | the same programs; the unit in the manifest has the error and `incomplete` ([Incomplete units](units.md#incomplete-units)) |
+| a file which cannot be parsed to its end | the programs before the place, without a word | the same programs; the unit in the manifest has the error and `incomplete` ([Incomplete units](units.md#incomplete-units)); a copybook which cannot be read alone has information in place of the error, and `incomplete` |
 | a program in which the error is | as if it were whole | `cut: true`, and in `cut` of the unit; an upper layer keeps the whole one of its base |
 | what the parser warns of, such as a line which is not supported | only `check` tells it | in `warnings` of the unit too |
 | `CALL` of a routine of the compiler's library which Cobaltite does not have, as `PC_PRINT_FILE` or `X"91"` | a `Program` with `found: false`, and `not-found` in `unknown` of the statement; nothing for a number | a `Routine` with its page, and `CALLS` |

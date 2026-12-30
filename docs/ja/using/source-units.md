@@ -96,7 +96,8 @@ cobaltite check --dialect MF --preprocess src
 - **`--preprocess` がないと** copybook を読みません。状態は 0 で、`CUST.cbl` に警告が出ます：`COPY NAMEPIC. in line 6 was not read, so what it brings in is not known here`。
 - **copybook とみなすもの：** copybook の拡張子（`.cpy`）を持つファイル、または `COPY` が探すフォルダーにあって `PROGRAM-ID` のないファイルです。そのフォルダーは、`-I` と `[copybooks]` のもの、それに COBCPY のある方言では COBCPY のもので、`COBOPT` や `COPYPATH` で設定したものも含みます。ほかのファイルは、解析できなければエラーです。
 - **今もエラーになるもの：** 解析できず、プログラム、クラス、関数などのソース単位の始まりがある copybook です。始まりとは、`PROCEDURE DIVISION USING A.` のような部の見出しか、`PROGRAM-ID` のような段落です。Micro Focus のプログラムには、ほかの見出しは要りません（HRLHLHPDF101）。
-- **`run`、`compile`、`java`、`check --for` は**、ソースとして渡されたそのような copybook を以前と同じく拒否します。`layout`、`flow`、`uses` も同じです。
+- **copybook のフォルダーにあって、見出しが一つもない Micro Focus のプログラム**は、copybook とみなされます。文だけのファイルや、`WORKING-STORAGE SECTION` で始まるファイルです。その誤りは以前は状態 1 で示されましたが、今は情報だけで、状態は 0 です。最初の部の見出し `PROCEDURE DIVISION.` か `DATA DIVISION.`、または `PROGRAM-ID` を書くか、copybook のフォルダーに置かないでください。そうすれば、またエラーになります。
+- **`run`、`compile`、`java`、`check --for` は**、ソースとして渡されたそのような copybook を以前と同じく拒否します。`layout`、`flow`、`uses`、`parse`、`query`、`dialects` も同じで、`batch` は失敗に数えます。
 - **`format`、`unknown`、`detect`** はその copybook の名前を示し、状態 0 で終わります（以前は 1）。`format` はそのままにして、整形しなかったファイルに数えます。`unknown` は別に数え、`detect` は `Failed` ではなく `Parts` の行に示します。言語サーバーとデスクトップアプリケーションは、このメッセージをエラーではなく情報として示します。
 
 ## 今もプログラムであるもの

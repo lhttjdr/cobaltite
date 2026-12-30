@@ -96,7 +96,8 @@ cobaltite check --dialect MF --preprocess src
 - **不加 `--preprocess`** 时不读取 copybook。状态为 0，`CUST.cbl` 有一条警告：`COPY NAMEPIC. in line 6 was not read, so what it brings in is not known here`。
 - **什么是 copybook：** 扩展名为 copybook 扩展名（`.cpy`）的文件，或者位于 `COPY` 查找的文件夹中且没有 `PROGRAM-ID` 的文件。这些文件夹是 `-I`、`[copybooks]` 的文件夹，以及有 COBCPY 的方言的 COBCPY 文件夹，由 `COBOPT` 或 `COPYPATH` 设置的也算。其他无法解析的文件都是错误。
 - **仍然是错误的：** 无法解析、并且其中有程序、类、函数或其他源单元开头的 copybook：部的头，如 `PROCEDURE DIVISION USING A.`，或 `PROGRAM-ID` 这样的段。Micro Focus 的程序不需要别的头（HRLHLHPDF101）。
-- **`run`、`compile`、`java` 和 `check --for` 仍然拒绝**作为源程序给出的这种 copybook；`layout`、`flow` 和 `uses` 也是如此。
+- **位于 copybook 文件夹中、没有任何头的 Micro Focus 程序**会被当作 copybook：只有句子的文件，或以 `WORKING-STORAGE SECTION` 开头的文件。它的错误以前报告为状态 1，现在只是信息，状态 0。请写上它第一个部的头 `PROCEDURE DIVISION.` 或 `DATA DIVISION.`，或写上 `PROGRAM-ID`，或不要把它放在 copybook 文件夹中：这样它又会是错误。
+- **`run`、`compile`、`java` 和 `check --for` 仍然拒绝**作为源程序给出的这种 copybook；`layout`、`flow`、`uses`、`parse`、`query` 和 `dialects` 也是如此，`batch` 把它计为失败。
 - **`format`、`unknown` 和 `detect`** 会列出这个 copybook，状态为 0（以前为 1）：`format` 不改动它，并计入未格式化的文件；`unknown` 单独计数；`detect` 把它放在 `Parts` 行，而不是 `Failed` 行。语言服务器和桌面应用把这条消息显示为信息，而不是错误。
 
 ## 哪些仍然是程序

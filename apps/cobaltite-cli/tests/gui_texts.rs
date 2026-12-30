@@ -7,13 +7,18 @@ use std::process::{Command, Stdio};
 
 /// What the window shows for each of `messages`, or `None` without the packages of the application.
 fn shown(language: &str, messages: &[&str]) -> Option<Vec<String>> {
+    said(&["scripts/texts.mjs", language], &messages.join("\n"))
+}
+
+/// The lines which a script of the application gives for `input`.
+fn said(script: &[&str], input: &str) -> Option<Vec<String>> {
     let gui = Path::new(env!("CARGO_MANIFEST_DIR")).join("../cobaltite-gui");
     if !gui.join("node_modules/esbuild").is_dir() {
         eprintln!("Skipped: apps/cobaltite-gui has no node_modules (npm ci).");
         return None;
     }
-    let mut node = Command::new("node").arg("scripts/texts.mjs").arg(language).current_dir(&gui).stdin(Stdio::piped()).stdout(Stdio::piped()).spawn().expect("node");
-    node.stdin.take().unwrap().write_all(messages.join("\n").as_bytes()).unwrap();
+    let mut node = Command::new("node").args(script).current_dir(&gui).stdin(Stdio::piped()).stdout(Stdio::piped()).spawn().expect("node");
+    node.stdin.take().unwrap().write_all(input.as_bytes()).unwrap();
     let out = node.wait_with_output().unwrap();
     assert!(out.status.success());
     Some(String::from_utf8(out.stdout).unwrap().lines().map(str::to_string).collect())
@@ -64,6 +69,20 @@ fn a_copybook_which_cannot_be_read_alone() {
     for (language, words) in [("zh", ["这个 copybook 无法单独读取", "解析在此处中断。"]), ("ja", ["この copybook は単独では読めません", "解析がここで止まりました。"])] {
         let Some(shown) = shown(language, &[&text]) else { return };
         assert!(shown.len() == 1 && words.iter().all(|w| shown[0].contains(w)), "{language}: {shown:?}");
+    }
+}
+
+/// STR-272 (HRLHLHCOMP02): in the overview and the tree of the application such a copybook has no problem, and its details have the
+/// information; a warning and an error count.
+#[test]
+fn an_information_is_no_problem_in_the_overview() {
+    let of = |severities: &[&str]| {
+        let messages: Vec<_> = severities.iter().map(|s| serde_json::json!({ "severity": s, "text": "x" })).collect();
+        serde_json::json!({ "row": { "messages": messages }, "names": [], "between": [] }).to_string()
+    };
+    for (severities, counted) in [(&["info"][..], "0 1"), (&["error", "warning", "info"], "2 3")] {
+        let Some(counts) = said(&["scripts/problems.mjs"], &of(severities)) else { return };
+        assert_eq!(counts, [counted], "{severities:?}");
     }
 }
 

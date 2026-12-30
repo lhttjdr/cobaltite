@@ -13,7 +13,7 @@ import { backendText, t } from "./i18n";
 import { Inspector, inText } from "./inspector";
 import { makeOffsetMap, type OffsetMap } from "./offsets";
 import { basename, samePath } from "./paths";
-import { marks, target, type Project } from "./project";
+import { isProblem, marks, target, type Project } from "./project";
 import { prefs } from "./prefs";
 import { split } from "./split";
 
@@ -348,7 +348,7 @@ export class FileView {
     const messages = this.messages;
     const of = (severity: string) => messages.filter((m) => m.severity === severity);
     const [errors, warnings] = [of("error"), of("warning")];
-    this.bottom.setTitle("problems", `${t.file.tabProblems} ${messages.length + skipped.length}`);
+    this.bottom.setTitle("problems", `${t.file.tabProblems} ${messages.filter(isProblem).length + skipped.length}`);
 
     const go = (cls: string, text: string, place: Place) =>
       h("button", { class: cls, onclick: () => { this.bottom.show("problems"); this.jump(place); } }, text);

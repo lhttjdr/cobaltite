@@ -199,6 +199,7 @@ fn show(given: &Path, r: &Report, all: bool) -> String {
         Verdict::Open => format!("not clear, one of {}", left.join(", ")),
         Verdict::Common => "common COBOL, nothing tells which compiler".into(),
         Verdict::Unknown if r.files == 0 => "there are no COBOL files, by their extensions".into(),
+        Verdict::Unknown if r.files == r.parts.len() => "nothing tells which compiler".into(),
         Verdict::Unknown => "nothing could be parsed".into(),
     };
     let mut out = format!("{}: {verdict}\n", given.display());
