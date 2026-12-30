@@ -7,7 +7,9 @@ Sources: IMS13 is IMS 13 Application Programming APIs, SC19-3647-01; IMS10 is IM
 ## Purpose and limits
 
 - What IMS gives a program comes from the table `ims` of the description of the input. The functions of IMS which are not executed are refused by name (`OTHERS`).
-- Both ways, `run` and compiled programs, share `crates/cobaltite-description/src/dli/exec.rs` and its folder `exec`. Java refuses `EXEC DLI` and both CALLs when it translates (`not supported in Java: CALL of CBLTDLI, which is not among the given programs`), not yet: so each row of the table has `no` for Java.
+- Both ways, `run` and compiled programs, share `crates/cobaltite-description/src/dli/exec.rs` and its folder `exec`. Java executes no DL/I, not yet, so each row of the table has `no` for Java:
+  - `EXEC DLI`, and a CALL by a literal where no program has the name, are refused when the program is translated: `not supported in Java: CALL of CBLTDLI, which is not among the given programs`.
+  - A CALL by a name in an item, and one where a program of the source has the name, can be translated. The program then refuses the description before its first statement: `ims is not taken by a program translated to Java`.
 - `check`, `lint` and the graph do not know the bytes of a call: for them each argument is given to a program which is not there. The rules of this page change nothing in them.
 - This page has the bytes which a CALL uses. The position in the database, holds and the rules of insertion have no section yet.
 
@@ -63,7 +65,7 @@ One function answers it, `asks_itself(name, description, session)` in `call.rs`,
 
 - `Executes` also gets `known_argument_bytes(range)`: the bytes up to the first which is not known or undefined, without a refusal. Both ways have the function (`Machine::known_argument_bytes`, `ctx.undefined.known_argument_bytes`). Only names and operators are looked at so.
 - `sent` stays for `EXEC DLI` only: it takes the place of a command, and a CALL has none (`command: None`).
-- `call_dli` gets each argument as its range and its name: a small structure `Given { range, name }`, where the name is that of the item in the CALL (`A(1:9)`). In `call.rs` nobody calls `bytes`: all reads go through `argument_bytes`. `segment_data` stays for `command.rs`.
+- `call_dli` gets each argument as its range and its name: a small structure `Given { range, name }`, where the name is that of the item in the CALL without its part: `A` for `A(1:9)`, `T` for `T(1)`. Only a copy for BY CONTENT has the name with the part, `A(1:9)`. In `call.rs` nobody calls `bytes`: all reads go through `argument_bytes`. `segment_data` stays for `command.rs`.
 - **The number in the warning of an accepted point** (`reached <n> times`) is that of the reads which met a mark. A read is one part of the tables below: a name, an operator, a value, LL, the bytes behind LL, one segment. Behind LL the next read begins behind these two bytes. The name of an SSA is read twice in a call where `[[ims.status]]` has entries (steps 5 and 7), and counts twice. A name which is settled by its known part does not count. Memory of `CBL_ALLOC_MEM` with `UCA072` accepted has no marks, so its number does not depend on calls.
 - **The count** before the function is an argument as well: `call_dli` gets it as `Option<(Given, &Kind)>` with the range of the item alone, not up to the end of its record. It asks for these bytes, then `statements::integer_of` reads the number. Neither way evaluates the item before.
 - **Interface of compiled programs**: `cbl_dli_call(ctx, name, len, ptrs, lens, names, count, kind)`. `names` has for each argument the number of its text (`self.text(&a.place.name)`), as `cbl_mq_call` gets them. `kind` is the number of the kind of the first argument if that is the count, which then is the first of the `count` arguments with the length of its item; else `u32::MAX`. The emitter does not evaluate the count (no `self.evaluate`, no handle of a number). What tells a count is its kind, in both ways: a number which is not zoned, packed or decimal.
@@ -259,24 +261,27 @@ text = "YES"
 
 Micro Focus: **an argument reaches to the end of its record**, so a call can read bytes behind a short item. If these are new memory of `CBL_ALLOC_MEM`, programs which ran end at the CALL now (`UCA072`). `A(1:n)` is a part of such memory in which only these n bytes were filled:
 
-| In the program | Older versions | Now |
-| --- | --- | --- |
-| `ISRT`, `PURG` or `LOG` of `A(1:4)` with LL 9 | x"00" is sent for the 5 bytes behind | the run ends |
-| `ISRT` or `REPL` of a segment of 6 bytes from `A(1:4)` | x"00" goes into the database | the run ends |
-| `CHKP` with an ID, `CHNG` with a destination or a MODNAME in fewer than 8 bytes | the name has x"00" at its end | the run ends |
-| an area length of `CHKP` or `XRST` in 2 bytes | not looked at | the run ends: the page has 4 bytes |
-| the function `GU` in `A(1:2)` | `AD` | the run ends |
-| an SSA which is cut off: `CUST` in 4 or 8 bytes, no `)`, `*Q` without its letter | `AC`, `AJ`, `GL` | the run ends |
+| In the program | Older versions | Now | The way out |
+| --- | --- | --- | --- |
+| `ISRT` or `PURG` of `A(1:4)` with LL 9 | `x"00"` is sent for the 5 bytes behind | the run ends | fill the memory: 5 blanks are sent |
+| `LOG` of `A(1:5)`, up to its code, with LL 9 | `x"00"` is written for the 4 bytes behind | the run ends | fill the memory: 4 blanks are written |
+| `ISRT` or `REPL` of a segment of 6 bytes from `A(1:4)` | `x"00"` goes into the database | the run ends | fill the memory: blanks go into the database |
+| `CHKP` with an ID, `CHNG` with a destination or a MODNAME in fewer than 8 bytes | the name has `x"00"` at its end | the run ends | fill the memory |
+| an area length of `CHKP` or `XRST` in 2 bytes | not looked at | the run ends: the page has 4 bytes | an item of 4 bytes, `PIC S9(9) COMP` |
+| the function `GU` in `A(1:2)` | `AD` | the run ends | fill the memory |
+| a segment search argument `CUST` in 4 or 8 bytes | `AC`, `AJ` | the run ends | fill the memory |
+| a segment search argument without its `)` | `AJ` | the run ends | write the `)`. In filled memory it is `AJ` again |
+| a segment search argument which ends with `*Q` | `GL` | the run ends | write the class and a blank behind it, `*QA `. In filled memory it is `GL` again |
 
-The way out for all: `MOVE SPACES TO` the whole memory first, or give the item its full length. A function, segment, field or operator of which the known bytes fit no name ends with its status as before, and `DLET` with a short area deletes as before.
+"Fill the memory" is `MOVE SPACES TO` the whole record before the program puts its values there. A function, segment, field or operator of which the known bytes fit no name ends with its status as before, and `DLET` with a short area deletes as before.
 
-A test takes the program and the description from each of the three pages, and runs it as it is, with the `DISPLAY` and with the way out, in `run` and compiled.
+A test takes the program and the description from each of the three pages, and runs it as it is, with the `DISPLAY` and with the way out, in `run` and compiled. Another runs the way out of each line of the last table.
 
 These tell of the same and change with it: `docs/translation/native.md` (en, zh, ja), the paragraph on `CALL 'CBLTDLI'` and the row of `cbl_dli_call`; [mf-library-memory.md](mf-library-memory.md), the table of the accessor, "it is left out only where", and the known limit which names DL/I; the comments of `is_routine`, `calls_routine`, `can_call_routine`, `check_known_given` and `cbl_calls_routine`.
 
 ### Tests
 
-`apps/cobaltite-cli/tests/dli_cases.txt` has the programs, in the form of `library/mod.rs` (free format, `--- input` for the description, `--- out`, `--- told`; `java refused`), and `dli_cases` in `dli_cases.rs` runs each with `run` and compiled, and has Java refuse it. `cases()` of `library/mod.rs` takes the names of its files, and the body of `library_cases` which runs a case in both ways moves there. `rows_and_programs` compares table and programs in both directions; `COBALTITE_CASES` selects, and [README.md](README.md#running-single-cases) lists the test.
+`apps/cobaltite-cli/tests/dli_cases.txt` has the programs, in the form of `library/mod.rs` (free format, `--- input` for the description, `--- out`, `--- told`; `java refused`), and `dli_cases` in `dli_cases.rs` runs each with `run` and compiled, and translates it to Java, which refuses it but for the programs which can be translated (`java no`). `cases()` of `library/mod.rs` takes the names of its files, and the body of `library_cases` which runs a case in both ways moves there. `rows_and_programs` compares table and programs in both directions; `COBALTITE_CASES` selects, and [README.md](README.md#running-single-cases) lists the test.
 
 - A case `dli-041-read` is one of the row DLI-041. "Both kinds" in a row means two cases: `-read`, for IBM, where the bytes behind are the undefined rest of a record after a shorter READ; and `-memory`, for Micro Focus, where they are new memory of `CBL_ALLOC_MEM` (`UCA072`).
 - In the rows A is an item of 40 bytes (an AIB: 128) with only the bytes named known. The PSB has the I/O PCB, an express alternate PCB to PRINTER1, a modifiable one and a DB PCB with PROCOPT=AP. The database has CUST (6 bytes, key CUSTNO 1-3), under it ORDER (5, key ORDNO 1-2) and NOTE (4 to 12, variable), with the records 001AAA, 01xxx, NOTE-1 and 002BBB.
@@ -287,5 +292,6 @@ These tell of the same and change with it: `docs/translation/native.md` (en, zh,
 - An area which is too short for what `GU`, `CHKP` or `ROLB` gives is refused after their effect: the commit or `DL/I ROLB` is on the output already. No unknown bytes take part in it.
 - `DLET` with a changed key does not give `DA` (MC6 1027), so its area is not looked at. With `DA` its key would have to be asked for.
 - AIBREASN is not set after X'900': IMS10 60 says that it "contains the reason code" when the call is completed, and no page here tells which one belongs to a status in the PCB. Its old contents stay.
+- The command code L is followed at the root level, where IMS disregards it (IMS13 220): `GU CUST*L` gives the last root, not the first (DLI-194).
 - `CHNG` with an options list (IMS13 89) is executed as if it were not there. `CALL 'CBLTDLI' USING` with `ROLL` alone, which is its format (IMS13 68), is refused for the missing PCB. `OMITTED` for MODNAME gives an empty name.
 - An item of a file record passed to DL/I is refused before the run where a program of the run takes the address of an item of LINKAGE (`undefined::refused_calls`), though DL/I keeps no address. An item of WORKING-STORAGE is the way out.
