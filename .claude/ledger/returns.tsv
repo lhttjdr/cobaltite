@@ -847,3 +847,5 @@ batch	task	first review	cause of each return
 302	T0614	return	code round 2 (before the run): a missing key in a user rule file; default of yesterday
 303	T0702	pass	code round 3 by reading
 303	T1209	pass	design and code round 3 by reading
+302	T1142	return	code round 2 (before the run): an index in neither list
+302	T1143	return	code round 2 (before the run): a remedy that changes the record

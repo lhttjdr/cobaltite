@@ -16,4 +16,4 @@ It is words and one test only: when they are in both worktrees and I or the PM h
 
 ## Binding for the commit, does not hold the run
 - `initialize.rs`: INITIALIZE without REPLACING now surely sets BINARY-LONG and the like, in every dialect (`Maybe` before). It is right, but `uses`, the graph and lint can change for programs without functions. Name it under `Affected` and in the commit message; MUF-401 has only REPLACING: one line for the plain form.
-- Fujitsu, Hitachi, ISO: the line in the design on `uses` and graph (table of review 1), if it is not there yet.
+- Fujitsu, Hitachi, ISO: the line is in the design (line 171); nothing to do.
