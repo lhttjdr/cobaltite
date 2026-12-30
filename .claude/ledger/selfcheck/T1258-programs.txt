@@ -674,6 +674,7 @@ close f display s
 goback.
 --- out
 00
+--- file f.dat 0~\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\x01\0\0\0\0\0\0\0\0\x01\0\0\0\0\0\0\0\0\x08\0\0\0\x01\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0@\x02AA    
 === FILES-1312c GnuCOBOL: records of variable length (cobc 3.2)
 --- status 0 dialect GC run yes compiled yes java yes
 --- source
@@ -695,6 +696,7 @@ close f display s
 goback.
 --- out
 00
+--- file f.dat \0\x02\0\0AA
 === FILES-1313a RELEASE of a short record, SORT GIVING (HRLHLHPDFC0E (ED 2.1 en))
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
