@@ -72,9 +72,14 @@ class Rule:
         if w[0]=='=': a=s.room(e); return w[1]<=a[0] and a[1]<=w[2]
         if None in w[1]: return False
         if e[0]!='=' and s.r.inside(e[0],w[0]) and tuple(e[1][:len(w[1])])==tuple(w[1]): # the same or in it, and the same occurrence
-            return True if not s.varies(w) or w[0] in s.r.full else not s.c(w) and s.room(e)[1]<=s.room(w)[0]+s.least(w)
+            # a group which moves with a table in it which an item outside counts: only what is before that table
+            return True if not s.varies(w) or w[0] in s.r.full else s.before(e[0],w[0]) if s.c(w) else s.room(e)[1]<=s.room(w)[0]+s.least(w)
         if s.c(w): return False
         a=s.room(e); b=s.room(w); return b[0]<=a[0] and a[1]<=b[0]+s.least(w)
+    def before(s,a,w): # a stands before each counted table in w, and has none in it
+        order=list(s.r.i); inside=[x for x in order if s.r.inside(x,w) and s.r.i[x]['occ'] and s.r.i[x]['occ'][2]]
+        end=max(order.index(x) for x in order if s.r.inside(x,a))
+        return all(end<order.index(t) for t in inside)
     def least(s,w): return min(b-a for v in s.r.all for x in [s.r.at(w,v)] if x for a,b in [x])
     def varies(s,w): # the length of what is written depends on a count: only the least of it is sure
         return len({b-a for v in s.r.all for x in [s.r.at(w,v)] if x for a,b in [x]})>1
@@ -200,6 +205,7 @@ def run(rec,prog,succ,rng,length=40):
         x=rng.choice(succ[x])
     return got
 flat=lambda tail,t2=False,full=():Rec(('G',0,None,[('A',1,None,[]),('T',1,(2,5,'N'),[]),('TAIL',tail,None,[]),*([('T2',1,(1,3,'M'),[])] if t2 else []),('TAIL2',2,None,[])]),full)
+group=Rec(('G',0,None,[('T',1,(2,5,'N'),[]),('TG',0,None,[('B',1,None,[]),('T2',1,(1,3,'M'),[])])])); T2=lambda k:('T2',(k,)); TG=('TG',()); B=('B',())
 nest=Rec(('H',0,None,[('E',0,(3,3,None),[('C',1,(1,5,'M'),[]),('K',2,None,[])])]))
 A,TL,TL2,G=('A',()),('TAIL',()),('TAIL2',()),('G',()); T=lambda k:('T',(k,)); line=lambda n:[[i+1] for i in range(n-1)]+[[]]
 w=lambda r:[('w',r)]; r=lambda x:[('r',x)]; N=[('chg','N')]; M=[('chg','M')]; o=[]
@@ -244,15 +250,18 @@ ROWS=[
 ('1060',0,flat(2),[o,N,w(TL),w(TL),r(TL),o],[[1],[2],[3],[4],[1,5],[]]),
 ('1061',0,flat(2),[o,w(('T',(None,))),r(TL),N,o],[[1],[2],[3],[1,4],[]]),
 ('1068',0,flat(3),[N,w(TL),N,w(TL),r(TL)],None),
+('1068',2,group,[w(T2(3)),M,w(TG),M,r(T2(3)),r(B)],None),
 ('1069',0,nest,[w(('C',(2,1))),r(('=',3,4,'P2'))],None),
 ('1072',0,nest,[w(('=',7,8,'P7')),w(('C',(2,1))),r(('=',7,8,'P7'))],None),
 ]
 SHARED=[ # GLOBAL and EXTERNAL
+('1071',1,flat(2),[o,w(T(3)),N,r(TL)],None),
 ('1004 1071',0,flat(2),[w(T(3)),N,r(TL)],None),
 ('1070',0,flat(1),[r(TL),w(T(3)),N],[[1],[2],[0]]),
 ('1041',0,flat(1),[N,[('w',TL),('chg','N')],r(T(3))],None),
 ('1041',1,flat(1,True),[N,w(TL),M,w(TL),r(TL)],None),
 ('1041',2,flat(1,True),[w(TL),M,w(TL),r(TL)],None),
+('1041',4,group,[w(T2(3)),M,w(TG),M,r(T2(3)),r(B)],None),
 ('1041',3,flat(1),[N,w(T(3)),w(TL),[('once',TL),('chg','N')]],None),
 ]
 def cells(path):
@@ -299,7 +308,7 @@ def flows(n,rec,refs,counts,free,seed,lines=(4,10)):
             t=abstract(rule,prog,succ); lost+=bool(t-got); more+=bool(got-t); edges+=len(t); extra+=len(got-t)
     return wrong,lost,more,edges,extra,ex
 if __name__=='__main__':
-    rows(os.path.expanduser('~/Workspaces/koopa-rs-t1268-places/design/cases/dataflow.tsv')); n=int(sys.argv[1]) if len(sys.argv)>1 else 4000
+    rows(os.path.expanduser('~/Workspaces/koopa-rs-t1187-graph/design/cases/dataflow.tsv')); n=int(sys.argv[1]) if len(sys.argv)>1 else 4000
     red=[('=',0,14),('=',3,4),('=',5,7)]
     for what,rec,refs,counts,free in [
         ('one count, statements in order',flat(2),[A,T(1),T(3),T(4),('T',(None,)),TL,TL2,G]+red,['N'],False),
@@ -307,6 +316,8 @@ if __name__=='__main__':
         ('one count which is in the group',flat(2,False,['G']),[A,T(1),T(3),T(4),TL,TL2,G]+red,['N'],True),
         ('two counts, statements in order',flat(2,True),[A,T(1),T(3),TL,('T2',(1,)),('T2',(3,)),TL2,G]+red,['N','M'],False),
         ('two counts, no order in some statements',flat(2,True),[A,T(1),T(3),TL,('T2',(1,)),('T2',(3,)),TL2,G]+red,['N','M'],True),
+        ('a group which moves, with a counted table in it',group,[T(1),T(3),('T',(None,)),TG,B,T2(1),T2(3),('T2',(None,)),G]+red,['N','M'],False),
+        ('the same, no order in some statements',group,[T(1),T(3),TG,B,T2(1),T2(3),G]+red,['N','M'],True),
         ('a table in the elements of a table',nest,[('C',(1,1)),('C',(1,4)),('C',(2,1)),('C',(3,5)),('K',(1,)),('K',(2,)),('E',(1,)),('E',(2,)),('H',())]+red,['M'],False),
         ('the same, no order in some statements',nest,[('C',(1,1)),('C',(1,4)),('C',(2,1)),('K',(1,)),('K',(2,)),('E',(2,)),('H',())]+red,['M'],True)]:
         t0=time.time(); wr,lo,mo,ed,xt,ex=flows(n,rec,refs,counts,free,1)

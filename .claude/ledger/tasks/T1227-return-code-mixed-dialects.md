@@ -2,17 +2,19 @@
 id: T1227
 title: "run panics when a GC program calls an IBM one, or the reverse (RETURN-CODE length, interp lib.rs:1796)"
 short: "GC 程序调用 IBM 程序时 run 崩溃"
-state: running
+state: review
 priority: high
 size: S
 estimate_h: 2.5
+actual_min: 59
 depends: []
 claims: []
 batch: 304
 branch: t1227-calls
 worktree: /home/demo/Workspaces/koopa-rs-t1227-calls
-progress: 25
-updated: 2026-12-30 20:12
+commits: [eaf94b798]
+progress: 70
+updated: 2026-12-30 21:11
 ---
 
 ## Brief
@@ -41,7 +43,7 @@ Not affected: programs of one dialect; GnuCOBOL and ISO 1985 with each other; a 
 - 2026-12-30 18:12 → 18:39 task-investigator (T1257, T1258, T1227, T1188 in one session)
 - 2026-12-30 18:40 → 2026-12-30 19:26 feasibility-checker (from the first trial; check and design of T1257, T1258, T1227, T1188 in one session)
 - 2026-12-30 19:29 → 2026-12-30 20:00 feasibility-checker (round 2 of T1257, T1258, T1227 in one session)
-- 2026-12-30 20:12 → (open) runtime-engineer
+- 2026-12-30 20:12 → 2026-12-30 21:11 runtime-engineer (59 min, about 35 of them waiting for the local queue)
 
 ## Log
 
@@ -52,6 +54,8 @@ Not affected: programs of one dialect; GnuCOBOL and ISO 1985 with each other; a 
 - 2026-12-30 20:00: round 2: P14 to P18: CALLS-1749 no longer stops a program which runs; "Affected" above; the header with RETURNING is cut off as a second part (studies/T1227.md, section 10, about 4 h, decision on the status of the run). First part 2 h.
 - 2026-12-30 20:01 PM: second part is T1275; status at the end of the run: the called program's RETURN-CODE, with a warning, in all ways.
 - 2026-12-30 20:12 runtime-engineer: code started in koopa-rs-t1227-calls (88eeb9a61).
+- 2026-12-30 21:11 runtime-engineer: eaf94b798 in t1227-calls (base 88eeb9a61). cargo check of cli, ir, interp, llvm, java with tests in the pool: 0 warnings. Docs tests 11 of 11, precheck commit and text ok. No test of the new code has run: they wait for the review ("Pool commands"). Progress 70: code, tests, docs done, the run is left.
+- 2026-12-30 21:11 runtime-engineer: my folder in the scratchpad was gone at 21:01, not deleted by me; nothing needed was in it.
 
 ## Pool commands
 
@@ -67,3 +71,16 @@ For the first run, after the code review. `R=/home/demo/Workspaces/koopa-rs/tool
    `$R any $W 'tools/dev/precheck.sh 88eeb9a61'`
 
 One case alone: `COBALTITE_CASES=CALLS-1740 cargo test --locked -p cobaltite-cli --test call_cases -- --exact mixed_dialects_cases`.
+
+## Result
+
+- Code eaf94b798: `is_same_number`, `refused_returning_item`, `check_return_codes` in cobaltite-ir; `leave`, `call_program` (LLVM), `call_one` (Java).
+- Tests: `mixed_dialects_cases` (51 cases, CALLS-1740 to 1753, 1755, 1756), `the_guide_on_return_code_of_another_dialect`; `policy_of_file.rs` had a CALL of Micro Focus to GnuCOBOL in Java with status 0 and expects the stop now.
+- Before the change 51 cases with the older program: selfcheck/T1227-logs/cases-before.log.
+- For T1275: the cases of CALLS-1749, 1753, 1755 have the marks `wrong` for what is not yet right; they turn red when it is done.
+
+## Notes for others
+
+- Defect, not of this task, no row: Java, a caller of GnuCOBOL or IBM and a program of Micro Focus with `GOBACK GIVING 7`: RETURN-CODE stays 0, `run` gives 7. crates/cobaltite-java/src/calls.rs, `call_one`: `area` is only for callers of Micro Focus, and the line which sets returnCode leaves out programs which give (`!gives`).
+- To look at: GC calls Micro Focus with RETURNING X, X `S9(4) COMP-5` and the item of the header `S9(4) COMP`: 1792 for 7 with `run`, without a word; the same for S9(9). Described alike it is right, as the new message asks for.
+- crates/cobaltite-java/src/calls.rs is shared with T1257, T1258 and T1188 (same base).

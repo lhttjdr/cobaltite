@@ -1,7 +1,7 @@
 import re,subprocess,sys,os
 L='/home/demo/Workspaces/koopa-rs/.claude/ledger/selfcheck/T1188-programs.txt'
 OUT='/home/demo/Workspaces/koopa-rs-t1188-java/apps/cobaltite-cli/tests/string_turn_cases.txt'
-S='/tmp/claude-1000/s/880630107846/scratchpad/T1188'
+S='/home/demo/.cobaltite/scratch-moved/T1188/round2'
 PAGE={'mf':('HRLHLHPDFC07 (ED 2.1 en)','HRLHLHPDFC0B (ED 2.1 en)'),
  'ibm':('Enterprise COBOL 6.4 Language Reference, p. 460','Enterprise COBOL 6.4 Language Reference, p. 468'),
  'iso':('X3.23-1985, VI-133','X3.23-1985, VI-138'),
@@ -38,9 +38,9 @@ working-storage section.
 01 tb value 'pqpqpq'. 05 e pic x(2) occurs 3.
 01 tcs value '0000'. 05 tc pic 99 occurs 2.
 """
-def add(base,what,code,out,dialects,uns=False,data='',told=None,linkage=''):
+def add(base,what,code,out,dialects,uns=False,data='',told=None,linkage='',using='',notyet=''):
     for d in dialects:
-        text=f"--- status {'stops' if told else '0'} dialect {DIALECT[d]} compiled yes java yes\n{DATA}{data}{linkage}procedure division.\n{code}goback.\n--- out\n{out}"
+        text=f"--- status {'stops' if told else '0'} dialect {DIALECT[d]} compiled yes java {'stops' if notyet else 'yes'}\n{notyet}{DATA}{data}{linkage}procedure division{using}.\n{code}goback.\n--- out\n{out}"
         text=text.rstrip('\n') if out else text
         if told: text+=('\n' if out else '')+'--- told\n'+told
         cases.append((f'{base}-{d}',f'{what} ({PAGE[d][1 if uns else 0]})',text))
@@ -82,6 +82,58 @@ move 0 to ptr
 string e(k) delimited by size into l with pointer ptr
 display 'on'
 ""","in",['mf','ibm','gc'],told='L is used, but it has no address',linkage="linkage section.\n01 l pic x(4).\n")
+add('calls-1727-n','STRING finds its target also with POINTER 0: a parameter which the program was called without; the sender is there',
+"""display 'in'
+move 1 to k move 0 to ptr
+string e(k) delimited by size into l with pointer ptr
+display 'on'
+""","in",['mf','ibm','gc'],told='L is used, but the program was called without it',linkage="linkage section.\n01 l pic x(4).\n",using=' using l')
+for d in ['mf','ibm','gc']:
+    cases.append((f'calls-1727-o-{d}',f'the same from a program within it, where the parameter is GLOBAL ({PAGE[d][0]})',f"""--- status stops dialect {DIALECT[d]} compiled yes java yes
+identification division.
+program-id. M.
+data division.
+linkage section.
+01 l global pic x(4).
+procedure division using l.
+display 'in'
+call 'C'
+display 'on'
+goback.
+identification division.
+program-id. C.
+data division.
+working-storage section.
+01 k pic 9 value 1.
+01 ptr pic 99 value 0.
+01 tb value 'pqpqpq'. 05 e pic x(2) occurs 3.
+procedure division.
+string e(k) delimited by size into l with pointer ptr
+goback.
+end program C.
+end program M.
+--- out
+in
+--- told
+L is used, but the program was called without it"""))
+add('calls-1727-p','STRING: a function as item and one as delimiter, neither of which can be evaluated: the delimiter comes first',
+"""display 'in'
+string function trim(e(k)) delimited by function trim(e(k + 7)) into a with pointer ptr
+display 'on'
+""","in",['mf','ibm'],told='a subscript of E is 7')
+UNKNOWN="01 p usage pointer. 01 sz pic x(4) comp-5 value 10. 01 fl pic x(4) comp-5 value 0.\n"
+GIVE="""call 'CBL_ALLOC_MEM' using p by value sz by value fl
+set address of l to p
+move l to b
+"""
+STOPS='--- not yet (java) B is used, but what is in it is not known\n'
+add('calls-1730-function','STRING with POINTER 0: a function of an item whose characters are not known',GIVE+"""move 0 to ptr
+string function trim(b) delimited by size into a with pointer ptr
+display '[' a ']'
+""","[---]",['mf'],data=UNKNOWN,linkage="linkage section.\n01 l pic x(4).\n",notyet=STOPS)
+add('calls-1730-delimited','STRING: an item whose characters are not known, up to a delimiter, behind an overflow',GIVE+"""string w delimited by size b delimited by ',' into a
+display '[' a ']'
+""","[abc]",['mf'],data=UNKNOWN,linkage="linkage section.\n01 l pic x(4).\n",notyet=STOPS)
 add('calls-1729-part','STRING into a part with a start which only the run knows',
 """move 2 to n move 1 to k
 string e(k) 'Z' delimited by size into buf(n:4) with pointer ptr
@@ -134,7 +186,7 @@ bad=0
 open(S+'/unix.toml','w').write("format = 1\nname = 'unix-mf'\nextends = ['MF']\nplatform = 'unix'\n[storage]\naddress = 4\n")
 if 'run' in sys.argv:
   for i,w,t in cases:
-    facts,rest=t.split('\n',1); d=facts.split('dialect ')[1].split()[0]
+    facts,rest=t.split('\n',1); rest=rest.split('\n',1)[1] if rest.startswith('--- not yet') else rest; d=facts.split('dialect ')[1].split()[0]
     src,out=rest.split('--- out\n') if '--- out\n' in rest else (rest.split('--- out')[0],'')
     out,_,told=out.partition('--- told\n'); out=out.rstrip('\n'); told=told.strip()
     open(S+'/m.cbl','w').write(src)

@@ -2,7 +2,7 @@
 id: T1188
 title: "Java: STRING and UNSTRING use an operand when the statement comes to it"
 short: "Java：STRING/UNSTRING 过早取用操作数而误停"
-state: review
+state: running
 priority: high
 size: M
 estimate_h: 4.5
@@ -30,6 +30,7 @@ studies/found-2026-12-30.md section 2, No. 2, with the assumption of G4 (section
 - 2026-12-30 18:12 → 18:39 task-investigator (T1257, T1258, T1227, T1188 in one session)
 - 2026-12-30 18:40 → 2026-12-30 19:26 feasibility-checker (from the first trial; check and design of T1257, T1258, T1227, T1188 in one session)
 - 2026-12-30 19:30 → 2026-12-30 20:55 java-engineer (85 min, about 45 of them waiting for a place of local-run.sh)
+- 2026-12-30 21:05 → (open) java-engineer (return of the code, round 1)
 
 ## Log
 
@@ -40,6 +41,8 @@ studies/found-2026-12-30.md section 2, No. 2, with the assumption of G4 (section
 - 2026-12-30 20:02: three things the design does not say, met while coding: see "For the reviewer".
 
 - 2026-12-30 20:55: committed as 798837589. local-run.sh check cobaltite-java and cobaltite-cli with their tests: no warning (selfcheck/T1188-logs/check.log). It ended with 1 for a fault of the base, isAlphanumeric twice in CobolSql.java: 6fa19ec44 picked as cb7d294b5, the Java runtime compiles. docs_contents, manual_pages, design_cases: 11 passed. Text part of the precheck clean; its other parts, and every Java program, wait for the pool.
+
+- 2026-12-30 21:08: round 2: P16 the target asks place_can_fail (1727 n, o); P17 design :48 and the matrix; B1 told in the guide, CALLS-1730 b with two programs of which Java is `stops`, no new id taken; B2 the delimiter first in `late` (1727 p). 111 programs right with run of main; remedies of the guide tried in run and Java (r1 to r3). Pool run begun.
 
 ## For the reviewer: where the code does more than the design, or stops short of it
 

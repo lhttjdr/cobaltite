@@ -536,4 +536,7 @@ str-send	behind figurative constants, national target	IBM	ov eq	a subscript of N
 str-send	behind a part of an item in LINKAGE longer than the item	MF	[abc] ov	a subscript of E is 0	DEFECT Java stops	as run	CALLS-1720
 str-send, POINTER 0	function with a group whose OCCURS DEPENDING ON is out of range	MF, IBM, GC	[---] ov	number of occurrences	DEFECT Java stops	as run	CALLS-1722
 str, operand is there	target: part with a variable start; group; national	MF, IBM, GC; IBM, GC; IBM	text, POINTER, phrases	the same	same	as run, by another way in Java	CALLS-1729
-str-send	characters not known, item there: TRIM (B) with POINTER 0; B DELIMITED BY "," behind an overflow	MF	goes on	B is used, but what is in it is not known	Java stops: open, see the task file	for the design	none: found while coding, no rule of the design
+str-send	characters not known, item there: TRIM (B) with POINTER 0; B DELIMITED BY "," behind an overflow	MF	goes on	B is used, but what is in it is not known	DEFECT Java stops	not yet, told in the guide	CALLS-1730 b
+str-target, POINTER 0, sender there	target is a parameter which was not given; the same GLOBAL from a contained program	MF, IBM, GC	L is used, but the program was called without it	main: the same; first form of this change: went on	wrong result, corrected (P16)	as run	CALLS-1727 n, o
+str-target, POINTER 0, sender a parameter too	target is a parameter which was not given	MF, IBM, GC	T is used, but the program was called without it	the same	both stop	as today	first_without_parameters.rs::string_gets_to_a_parameter_only_without_an_overflow_hrlhlhpdf620s001
+str, two functions	both cannot be evaluated	MF, IBM	the subscript of the delimiter	main: that of the item	both stop, words differ	as run	CALLS-1727 p

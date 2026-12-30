@@ -22,3 +22,8 @@ NUM-754	known limits	tgt.log (66); family.log "two operands"	GC, GC+MF, GC+IBM: 
 NUM-755	1	family.log; ops, tgt, last.log	Micro Focus, IBM, RM/COBOL, ISO: SUBTRACT 1 FROM N, N 9(4) COMP-5 or COMP with 0
 NUM-756	half byte unchanged	by reading number.rs:1086	GC: the programs NUM-645 to NUM-649, with an unused half byte in a packed receiver, and ADD -2147483648
 NUM-757	1	family.log; ops, tgt, last.log	GC, GC+MF, GC+IBM: compiled: a loop with SUBTRACT 1 FROM N in it, N at offset 0 and at an odd one, and N signed
+NUM-759	NOT ON SIZE ERROR alone: as today	not-alone.log; family.log	SUBTRACT 1 FROM N NOT ON SIZE ERROR alone, N with 0: COMP, COMP-4, BINARY in GC, GC+MF, GC+IBM, GC+MVS; COMP-5
+NUM-765	1a	upward.log	PERFORM VARYING N FROM 1 BY 1 UNTIL N > 99, N 9(2) COMP; UNTIL N > 9999, N 9(4) COMP, COMP-4 and BINARY; in GC, GC+ACU, 
+NUM-766	GC+BS2000	bs2000.log	GC+BS2000: COMP, COMP-4 and BINARY of 9(4) and S9(4): MOVE 123456, COMPUTE 99999, SUBTRACT 1 with 0, ON SIZE ERROR with 
+NUM-767	GC+BS2000	bs2000.log	GC+BS2000 and GC+MVS: a PERFORM A THRU B which is left by a GO TO to its end from an inner PERFORM
+NUM-768	GC+BS2000	bs2000.log	GC+BS2000: data without a VALUE, DISPLAY of each kind of number, MOVE of decimals to characters, ASSIGN TO UT-S-OUTF, IN
