@@ -386,15 +386,18 @@ fn the_guide_on_results_hrcdrhcdir5s_guid_a34a0ad2_guid_fc6ffd2f_hrcdrhcdir6s() 
     shows("dbspace-9", "MF:LEVEL-9", &[], dbspace, double);
     shows("dbspace-set", "MF:LEVEL-8", &[], &set("DBSPACE"), double);
     shows("dbspace-directives", "MF:LEVEL-8", &["--directives", "DBSPACE"], dbspace, double);
-    shows("dbspace-source", "MF:LEVEL-8", &[], &set("NOCONVSPACE"), single);
     shows("dbspace-9-mf", "MF:LEVEL-9", &[], &changed(dbspace, "$SET DBCS", "$SET NODBSPACE MF\"9\" DBCS"), single);
     shows("dbspace-9-mf-7", "MF:LEVEL-9", &[], &changed(dbspace, "$SET DBCS", "$SET MF\"7\" DBCS"), double);
     shows("dbspace-9-mf-7-no", "MF:LEVEL-9", &[], &changed(dbspace, "$SET DBCS", "$SET MF\"7\" NODBSPACE DBCS"), single);
-    let literal = |set: &str| format!("      $SET {set}\n       PROGRAM-ID. MAIN.\n       PROCEDURE DIVISION.\n           DISPLAY \"A\u{3000}B\"\n           STOP RUN.\n");
-    let (is_well, _, errors) = ran("dbspace-literal", "MF:LEVEL-8", &["UTF-8"], &literal("NOBELL"));
-    let quoted = "the double-byte space U+3000";
-    assert!(!is_well && errors.contains(quoted) && GUIDE.iter().all(|page| page.contains(&format!("`{quoted}`"))), "{errors}");
-    for set in ["DBSPACE", "NOCONVSPACE"] {
-        shows(&format!("dbspace-literal-{set}"), "MF:LEVEL-8", &["UTF-8"], &literal(set), "A\u{3000}B");
+    // VSC2 and COBOL370 behind NODBSPACE, with a current product (HRCDRHCDIR76, HRCDRHCDIR8L), and the remedy.
+    for set in ["VSC2", "VSC2\"4\"", "COBOL370\"1\"", "COBOL370\"2\""] {
+        let name = set.replace('"', "-");
+        shows(&format!("dbspace-{name}"), "MF:VC-11.0", &[], &changed(dbspace, "$SET DBCS\"3\"", &format!("$SET NODBSPACE {set} DBCS\"3\"")), double);
+        shows(&format!("dbspace-{name}-no"), "MF:VC-11.0", &[], &changed(dbspace, "$SET DBCS\"3\"", &format!("$SET {set} NODBSPACE DBCS\"3\"")), single);
+    }
+    // The source of level 8 stays as it is, also with NODBSPACE.
+    for set in ["NOBELL", "NODBSPACE", "DBSPACE"] {
+        let literal = format!("      $SET {set}\n       PROGRAM-ID. MAIN.\n       PROCEDURE DIVISION.\n           DISPLAY \"A\u{3000}B\"\n           STOP RUN.\n");
+        shows(&format!("dbspace-literal-{set}"), "MF:LEVEL-8", &["UTF-8"], &literal, "A\u{3000}B");
     }
 }

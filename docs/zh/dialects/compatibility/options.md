@@ -170,7 +170,7 @@ Visual COBOL 11.0 中有语法图的 369 个指令（连同同义词共 376 个�
     - 变成两个，是因为 `NODBSPACE` 下双字节空格“was two ASCII space characters (x"2020")”（2J）。这样行的字节数和列都不变。
     - UTF-8 中拒绝：U+3000 在 UTF-8 中有三个字节，因此占三列，而没有页面说明它变成几个单字节空格（[evidence.md](../../evidence/README.md#convspace-utf8)）。它保持原样；在个数有影响的地方程序不执行：在序号区或标志区中、在字面量中，或在该行其他文本之前（也包括第 73、74 列的文本，它们会移入程序文本）。注释行、`*>` 之后的文本、标识区，或其后只有空白时不拒绝。`NOCONVSPACE` 或 `DBSPACE` 下总是保留原样。
     - 在 `DBSPACE`（`MF"7"` 以上的默认；[级别 8 和 9 的产品](option-effects.md#各产品的-dbspace)）下不起作用，正如其页面所说（“only has an effect when the DBSPACE Compiler directive is off”）。
-    - `$SET DBSPACE` 和 `NODBSPACE` 从所在行起生效；`DBCS"2"`、`SAA`、`VSC2"2"` 和 `"3"`、`COBOL370` 以及 7 以上的 `MF` 会设置 `DBSPACE`（2I、2J），但 `MF` 在级别 8 或 9 的产品中不会。
+    - `$SET DBSPACE` 和 `NODBSPACE` 从所在行起生效；`DBCS"2"`、`SAA`、不带值或值大于 1 的 `VSC2`、`COBOL370` 以及 7 以上的 `MF` 会设置 `DBSPACE`（2I、2J、76、8L），但 `MF` 在级别 8 或 9 的产品中不会。
     - 各版本的页面相同：Visual COBOL 8.0 和 11.0 的 HRCDRHCDIR26，Object COBOL 4.1、Server Express 2.0 和 4.0 SP2 的 cyadir（测试 `double_byte_spaces_of_the_source`）。
   - `NOCONVSPACE`（26）：双字节空格保持原样。
 - 拒绝，并给出页面上的原因：

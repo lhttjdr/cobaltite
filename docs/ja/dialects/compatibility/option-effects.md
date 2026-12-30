@@ -572,6 +572,6 @@ Micro Focus の `OUTDD` があると、`UPON` のない、または `SYSOUT` か
 | レベル 9（リリース 3.1） | `DBSPACE` | 変えない |
 | レベル 10 以降 | `DBSPACE` | 7 より上は `DBSPACE` を設定する。7 までは `NODBSPACE` が既定 |
 
-- レベル 8：`DBCS"2"`、`SAA`、`VSC2`、`VSC2"2"` から `"4"`、`COBOL370` は `DBSPACE` を設定します。`VSC2"1"`、`DBCS"3"`、`XOPEN` は設定しません。その後の `NODBSPACE` で元に戻ります。
-- `NODBSPACE` では、`NOCONVSPACE` がない限り、ソースの 2 バイト空白も 1 バイトの空白 2 個になります（[options.md](options.md)）。
-- これらの製品のプログラムで何が変わるか：[使い方の説明](../../using/directive-results.md#レベル-8-と-9-の製品の-dbspace)。
+- どの製品でも、`DBCS"2"`、`SAA`、値のない `VSC2` と 1 より大きい `VSC2`、`COBOL370` は `DBSPACE` を設定します（HRCDRHCDIR76、HRCDRHCDIR8L）。`VSC2"1"`、`DBCS"3"`、`XOPEN` は設定しません。その後の `NODBSPACE` で元に戻ります。
+- `NODBSPACE` では、`NOCONVSPACE` がない限り、ソースの 2 バイト空白も 1 バイトの空白 2 個になります（[options.md](options.md)）。レベル 8 には `CONVSPACE` がないので、ソースはそのままです。
+- プログラムで何が変わるか：[使い方の説明](../../using/directive-results.md#レベル-8-と-9-の製品の-dbspace)。

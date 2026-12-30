@@ -65,6 +65,7 @@ The digits of a value are the most its pictures allow. Rules 2 and 3 are for the
 - **Fewer decimals are not enough for rule 3.** 1.10 stored in a `COMP-1` is 1.10000002384 or 1.09999990463, and a `PIC 9V9` gets 1.1 or 1.0. Only without decimals is every value safe: a value which is no integer is at least one unit of its last decimal away from one, and the error is smaller; an integer is held exactly.
 - **The words are cut, not the lookups:** COBCH1006 has the word treated "as a name consisting of the first nn characters", without an exception for a kind of name. So no place which compares names can be forgotten.
 - **`DBSPACE`: the product decides, not the number in `MF"n"`.** `MF"8"` given to a product of level 10 or later is the setting of that product (cyadir); a product of level 8 or 9 has a page of its own, whose `DBSPACE` does not depend on `MF`. So `MF` without a level changes nothing of it there, and `UDI070` is not asked for `NODBSPACE` before it.
+- **The source of level 8 is not converted**, as that product has no `CONVSPACE`: `converts_spaces` starts as off there. Level 7 still converts, which no page tells.
 - **Level 9 starts with `DBSPACE`** although its book of 1994 (B2433-90046) has `NODBSPACE`: the notes on release 3.1 in `changes.1` of COBOL 3.2 are later and tell of this very change ([evidence](../docs/evidence/micro-focus.md#dbspace-default-by-level)).
 - **An item in `CALL` is refused by its length**, not by what it has when the program runs: nothing runs before a refusal, and such a program is rare.
 

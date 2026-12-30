@@ -460,19 +460,18 @@ pub fn mapped_name(name: &str) -> String {
 
 /// [MF] Whether a directive, by its name without hyphens in upper case and its arguments, turns DBSPACE
 /// on or off, also "immediately" as another directive's dependency: DBSPACE and NODBSPACE; DBCS"2",
-/// SAA at any level (its page names none), VSC2"2" and "3", COBOL370 and MF above 7 set it
-/// (HRCDRHCDIR2I, HRCDRHCDIR2J), and so does DBSPACE"MIXED". Up to MF"7" NODBSPACE is only the default (HRCDRHCDIR2J),
+/// SAA at any level (its page names none), VSC2 above 1, COBOL370 and MF above 7 set it
+/// (HRCDRHCDIR2I, HRCDRHCDIR2J). VSC2 without a value is "4", or "3" up to level 9, and COBOL370 without one is "2" or "1", by its product
+/// (HRCDRHCDIR76, HRCDRHCDIR8L; cyadir; system-reference-2-33 and 2-44 of B2433-90046; help of Microsoft COBOL 4.5 and 5.0), and so does DBSPACE"MIXED". Up to MF"7" NODBSPACE is only the default (HRCDRHCDIR2J),
 /// which counts if no directive before has turned it on or off (`is_given`). `None` if it does not change it.
 /// `product`: the level of the product, `None` for the latest. The pages of MF of the levels 8 and 9 have it set DBCS or nothing, and those
-/// of DBSPACE do not name it (help of Microsoft COBOL 5.0; system-reference-2-35 and 2-38 of B2433-90046), so there it leaves DBSPACE. At level 8
-/// VSC2 without a value is VSC2"3", VSC2"4" is the same, and COBOL370 is COBOL370"1" (that help).
+/// of DBSPACE do not name it (help of Microsoft COBOL 5.0; system-reference-2-35 and 2-38 of B2433-90046), so there it leaves DBSPACE.
 pub fn dbspace_by(name: &str, arguments: &[&str], is_given: bool, product: Option<u32>) -> Option<bool> {
     let level = arguments.first().and_then(|a| a.trim().parse::<u8>().ok());
     match (name, arguments.len(), level) {
         ("MF" | "MFLEVEL" | "LANGLEVEL", _, _) if matches!(product, Some(8 | 9)) => None,
-        ("VSC2", 0, _) | ("VSC2", 1, Some(4)) | ("COBOL370", 1, Some(1)) if product == Some(8) => Some(true),
         ("DBSPACE", 1, _) if is_mixed(arguments[0]) => Some(true),
-        ("DBSPACE", 0, _) | ("DBCS", 1, Some(2)) | ("NCHAR" | "JAPANESE", 0, _) | ("NCHAR" | "JAPANESE", 1, Some(2)) | ("SAA", _, _) | ("VSC2", 1, Some(2 | 3)) | ("COBOL370", 0, _) => Some(true),
+        ("DBSPACE", 0, _) | ("DBCS", 1, Some(2)) | ("NCHAR" | "JAPANESE", 0, _) | ("NCHAR" | "JAPANESE", 1, Some(2)) | ("SAA", _, _) | ("VSC2", 0, _) | ("VSC2", 1, Some(2..=4)) | ("COBOL370", 0, _) | ("COBOL370", 1, Some(1 | 2)) => Some(true),
         ("MF" | "MFLEVEL" | "LANGLEVEL", 1, Some(n)) if n > 7 => Some(true),
         ("MF" | "MFLEVEL" | "LANGLEVEL", 1, Some(1..=7)) if !is_given => Some(false),
         ("NODBSPACE", 0, _) => Some(false),

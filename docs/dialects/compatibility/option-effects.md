@@ -1368,6 +1368,6 @@ The product (`--dialect MF:LEVEL-8`) decides what `DBSPACE` is before any direct
 | level 9 (release 3.1) | `DBSPACE` | leaves it |
 | level 10 and later | `DBSPACE` | above 7 sets `DBSPACE`; up to 7 the default is `NODBSPACE` |
 
-- Level 8: `DBCS"2"`, `SAA`, `VSC2`, `VSC2"2"` to `"4"` and `COBOL370` set `DBSPACE`; `VSC2"1"`, `DBCS"3"` and `XOPEN` do not. `NODBSPACE` behind them takes it back.
-- With `NODBSPACE` a double-byte space in the source becomes two single-byte spaces too, unless `NOCONVSPACE` is set ([options.md](options.md)).
-- What changes for programs of these products: [the guide](../../using/directive-results.md#dbspace-with-products-of-level-8-and-9).
+- With every product `DBCS"2"`, `SAA`, `VSC2` without a value or above 1, and `COBOL370` set `DBSPACE` (HRCDRHCDIR76, HRCDRHCDIR8L); `VSC2"1"`, `DBCS"3"` and `XOPEN` do not. `NODBSPACE` behind them takes it back.
+- With `NODBSPACE` a double-byte space in the source becomes two single-byte spaces too, unless `NOCONVSPACE` is set ([options.md](options.md)). Not at level 8, which has no `CONVSPACE`: there the source stays as it is.
+- What changes for programs: [the guide](../../using/directive-results.md#dbspace-with-products-of-level-8-and-9).

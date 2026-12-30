@@ -882,7 +882,7 @@ mod tests {
         }
     }
 
-    /// DBSPACE by the level of the product. Level 8 starts with NODBSPACE, and DBCS"2", SAA, VSC2"2" to "4" and COBOL370 set it (help of Microsoft
+    /// DBSPACE by the level of the product. Level 8 starts with NODBSPACE, and DBCS"2", SAA, VSC2 above 1 and COBOL370 set it with each product (help of Microsoft
     /// COBOL 5.0); level 9 starts with DBSPACE (changes.1 of COBOL 3.2), and SAA, VSC2 and COBOL370 set it (system-reference-2-35 of
     /// B2433-90046). MF"n" does not touch it in both. From level 10 on MF"n" does (cyadir of Object COBOL 4.1, HRCDRHCDIR2J).
     #[test]
@@ -909,11 +909,14 @@ mod tests {
                 assert!(!of(syntax, &format!("NODBSPACE {name}")) && of(syntax, &format!("DBSPACE {name}")), "{syntax} {name}");
             }
         }
-        for line in ["DBCS\"2\"", "SAA", "SAA\"1\"", "SAA\"2\"", "VSC2\"2\"", "VSC2\"3\"", "VSC2\"4\"", "VSC2", "COBOL370", "COBOL370\"1\""] {
-            assert!(of("MF:LEVEL-8", line) && !of("MF:LEVEL-8", &format!("{line} NODBSPACE")), "{line}");
-        }
-        for line in ["DBCS\"3\"", "VSC2\"1\"", "XOPEN", "NODBCS"] {
-            assert!(!of("MF:LEVEL-8", line), "{line}");
+        // VSC2 and COBOL370 by their pages: the helps of Microsoft COBOL 4.5 and 5.0, system-reference-2-33 and 2-44, cyadir, HRCDRHCDIR76 and HRCDRHCDIR8L.
+        for syntax in ["MF:LEVEL-7", "MF:LEVEL-8", "MF:LEVEL-9", "MF:OC-4.1", "MF:SX-2.2", "MF:SX-4.0-SP2", "MF:VC-2.1", "MF:VC-11.0", "MF"] {
+            for line in ["DBCS\"2\"", "SAA", "SAA\"1\"", "SAA\"2\"", "VSC2\"2\"", "VSC2\"3\"", "VSC2\"4\"", "VSC2", "COBOL370", "COBOL370\"1\"", "COBOL370\"2\""] {
+                assert!(of(syntax, &format!("NODBSPACE {line}")) && !of(syntax, &format!("{line} NODBSPACE")), "{syntax} {line}");
+            }
+            for line in ["DBCS\"3\"", "VSC2\"1\"", "XOPEN", "NODBCS", "NOVSC2"] {
+                assert!(!of(syntax, &format!("NODBSPACE {line}")), "{syntax} {line}");
+            }
         }
     }
 

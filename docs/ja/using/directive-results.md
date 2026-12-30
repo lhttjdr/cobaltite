@@ -245,9 +245,9 @@ SINGLE-BYTE SPACES
 $ cobaltite run --dialect MF:LEVEL-8 --rules MF --encoding Shift_JIS main.cbl
 ```
 
-- **影響するもの：** `MF:LEVEL-8` で実行し、`DBSPACE`、`DBCS"2"`、`SAA`、`VSC2`、`COBOL370` のどれもなく、DBCS 項目かソースの中の 2 バイト空白があるプログラム。また、`MF:LEVEL-9` で実行し、`NODBSPACE` と `MF"n"` があるプログラム（今は `NODBSPACE` が有効）と、`MF"7"` 以下があるプログラム（今は `DBSPACE` のまま）。
-- **ソースの中の 2 バイト空白**は、レベル 8 では定数の中でも 1 バイトの空白 2 個になります。UTF-8 のソースでは、空白の個数で結果が変わる所でプログラムを拒否し、メッセージに `the double-byte space U+3000` とあります。以前は空白をそのまま残して動きました。
-- **直し方：** プログラムの前に `$SET DBSPACE` と書くか、`--directives DBSPACE` を付けます。結果は以前と同じです。
-- **直し方、ソースだけをそのまま残す場合：** `$SET NOCONVSPACE`。`SPACE` は 1 バイトの空白 2 個のままです。
+- **影響するもの：** `MF:LEVEL-8` で実行し、`DBSPACE`、`DBCS"2"`、`SAA`、`VSC2`、`COBOL370` のどれもなく、DBCS 項目があるプログラム。また、`MF:LEVEL-9` で実行し、`NODBSPACE` と `MF"n"` があるプログラム（今は `NODBSPACE` が有効）と、`MF"7"` 以下があるプログラム（今は `DBSPACE` のまま）。
+- **すべての製品：** `NODBSPACE` の後に、値のない `VSC2`、`VSC2"4"`、`COBOL370"1"`、`COBOL370"2"` のどれかがあるプログラム。これらは `DBSPACE` を設定するので（HRCDRHCDIR76、HRCDRHCDIR8L）、今は `SPACE` が 2 バイト空白になり、ソースの 2 バイト空白も残ります。以前は `NODBSPACE` が有効でした。直し方：`NODBSPACE` をその後に書きます。
+- **直し方、レベル 8：** プログラムの前に `$SET DBSPACE` と書くか、`--directives DBSPACE` を付けます。結果は以前と同じです。
 - **直し方、レベル 9 の `MF"7"`：** `NODBSPACE` を加えます。
-- 影響がないもの：ほかのすべての製品と、それより後の製品のプログラムで指令として書いた `MF"8"`。
+- **レベル 8 のソースの中の 2 バイト空白**は、以前と同じくそのまま残ります。`NODBSPACE` を書いた場合も今は残ります。以前は 1 バイトの空白 2 個でした。
+- 影響がないもの：ほかの製品のほかの指令と、それより後の製品のプログラムで指令として書いた `MF"8"`。

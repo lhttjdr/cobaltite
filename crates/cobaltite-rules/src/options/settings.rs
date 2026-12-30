@@ -1987,7 +1987,7 @@ impl Settings {
 
     /// [MF] DBCS and DBSPACE, also those which other directives set "immediately": SAA, VSC2"2" and
     /// "3" and MF"7" set DBCS"2", COBOL370 and MF above 7 DBCS"3" (HRCDRHCDIR2I); DBCS"2", SAA,
-    /// VSC2"2" and "3", COBOL370 and MF above 7 set DBSPACE (HRCDRHCDIR2I, HRCDRHCDIR2J); XOPEN"4",
+    /// VSC2 above 1 or without a value, COBOL370 and MF above 7 set DBSPACE ([`dbspace_by`]); XOPEN"4",
     /// which XOPEN without a level is, DBCS"3" (HRCDRHCDIR7E). The directives refused are not here.
     pub(crate) fn take_dbcs(&mut self, s: &Setting) -> Result<(), String> {
         let name = s.name.replace('-', "").to_uppercase();

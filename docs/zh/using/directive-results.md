@@ -245,9 +245,9 @@ SINGLE-BYTE SPACES
 $ cobaltite run --dialect MF:LEVEL-8 --rules MF --encoding Shift_JIS main.cbl
 ```
 
-- **受影响的程序：** 以 `MF:LEVEL-8` 运行，没有 `DBSPACE`、`DBCS"2"`、`SAA`、`VSC2` 或 `COBOL370`，并且有 DBCS 项或源程序中有双字节空格的程序；以及以 `MF:LEVEL-9` 运行，并带有 `NODBSPACE` 和 `MF"n"` 的程序（现在以 `NODBSPACE` 为准），或带有 `MF"7"` 或更低级别的程序（现在保持 `DBSPACE`）。
-- **源程序中的双字节空格**在级别 8 会变成两个单字节空格，字面量中也一样。源程序为 UTF-8 时，如果空格的个数有影响，程序会被拒绝，消息中有 `the double-byte space U+3000`；原来程序可以运行，并保留该空格。
-- **办法：** 在程序之前写 `$SET DBSPACE`，或使用 `--directives DBSPACE`。结果与原来相同。
-- **办法，如果只要源程序保持不变：** `$SET NOCONVSPACE`。这时 `SPACE` 仍是两个单字节空格。
+- **受影响的程序：** 以 `MF:LEVEL-8` 运行，没有 `DBSPACE`、`DBCS"2"`、`SAA`、`VSC2` 或 `COBOL370`，并且有 DBCS 项的程序；以及以 `MF:LEVEL-9` 运行，并带有 `NODBSPACE` 和 `MF"n"` 的程序（现在以 `NODBSPACE` 为准），或带有 `MF"7"` 或更低级别的程序（现在保持 `DBSPACE`）。
+- **所有产品：** `NODBSPACE` 之后有不带值的 `VSC2`、`VSC2"4"`、`COBOL370"1"` 或 `COBOL370"2"`。它们设置 `DBSPACE`（HRCDRHCDIR76、HRCDRHCDIR8L），所以现在 `SPACE` 是双字节空格，源程序中的双字节空格保持不变；原来以 `NODBSPACE` 为准。办法：把 `NODBSPACE` 写在它们之后。
+- **办法，级别 8：** 在程序之前写 `$SET DBSPACE`，或使用 `--directives DBSPACE`。结果与原来相同。
 - **办法，级别 9 的 `MF"7"`：** 加上 `NODBSPACE`。
-- 不受影响：其他所有产品，以及在更新的产品的程序中作为指令的 `MF"8"`。
+- **级别 8 源程序中的双字节空格**与原来一样保持不变；写有 `NODBSPACE` 时现在也保持不变，原来是两个单字节空格。
+- 不受影响：其他产品的其他指令，以及在更新的产品的程序中作为指令的 `MF"8"`。

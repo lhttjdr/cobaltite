@@ -559,6 +559,6 @@
 | 级别 9（3.1 版） | `DBSPACE` | 不改变 |
 | 级别 10 及以后 | `DBSPACE` | 7 以上设置 `DBSPACE`；7 及以下默认为 `NODBSPACE` |
 
-- 级别 8：`DBCS"2"`、`SAA`、`VSC2`、`VSC2"2"` 到 `"4"` 以及 `COBOL370` 设置 `DBSPACE`；`VSC2"1"`、`DBCS"3"` 和 `XOPEN` 不设置。其后的 `NODBSPACE` 会取消它。
-- 在 `NODBSPACE` 下，源程序中的双字节空格也会变成两个单字节空格，除非设置了 `NOCONVSPACE`（[options.md](options.md)）。
-- 这些产品的程序有什么变化：[使用指南](../../using/directive-results.md#级别-8-和-9-的产品的-dbspace)。
+- 在每个产品中，`DBCS"2"`、`SAA`、不带值或值大于 1 的 `VSC2` 以及 `COBOL370` 都设置 `DBSPACE`（HRCDRHCDIR76、HRCDRHCDIR8L）；`VSC2"1"`、`DBCS"3"` 和 `XOPEN` 不设置。其后的 `NODBSPACE` 会取消它。
+- 在 `NODBSPACE` 下，源程序中的双字节空格也会变成两个单字节空格，除非设置了 `NOCONVSPACE`（[options.md](options.md)）。级别 8 除外：它没有 `CONVSPACE`，源程序保持不变。
+- 程序有什么变化：[使用指南](../../using/directive-results.md#级别-8-和-9-的产品的-dbspace)。

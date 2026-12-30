@@ -3381,7 +3381,8 @@ Result: NODBSPACE up to level 8, DBSPACE from level 9 (release 3.1) on.
 
 - The note on 3.1 is later than the book of 1994 and speaks of this very change, so it wins for level 9. It confirms the help for level 8.
 - `COBOL370` sets it at level 8 too, by the book of level 9, as the help of level 8 is silent.
-- No page of level 8 which can be read names CONVSPACE; it is in the book of level 9 as the default ("Converts double-byte space characters in COBOL source files to single-byte spaces on input", system-reference-2-34), and is taken for the earlier levels too.
+- Level 8 has no CONVSPACE: the list of all topics of that help (`TOPIC_LIST.html` of cobol2.hlp at <https://dos-help.soulsphere.org/cobol2.hlp/>, read with curl) has CONFIRM, CONSTANT, CONVERTPTR, CONVERTRET and COPYEXT with their pages, and none for it. The book of level 9 has it as the default ("Converts double-byte space characters in COBOL source files to single-byte spaces on input", system-reference-2-34). The help of level 7 is here in part only and does not name it.
+- VSC2 and COBOL370 set DBSPACE with every product from level 9 on (system-reference-2-33 and 2-44; cyadir of Object COBOL 4.1 and Server Express 1.0 to 5.1; HRCDRHCDIR76 and HRCDRHCDIR8L of 2.1 to 11.0): VSC2 "if integer > 1", COBOL370 with each value. VSC2 without a value is "3" at levels 7 to 9 and "4" later; COBOL370 without one is "1" at level 9, "1" and "2" on one page of cyadir of Object COBOL 4.1, and "2" later.
 - cyadir speaks of `MF"8"` given to its own product, not of a product of level 8.
 
 Searched with WebSearch, no browser, in English, Japanese and Chinese: only HRCDRHCDIR2J and rhcdir2j of later versions.

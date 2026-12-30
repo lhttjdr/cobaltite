@@ -1073,9 +1073,12 @@ impl Dialect {
             return Characters::default();
         }
         let ends_at_1a = self.platform.map(|p| p == Platform::Windows);
-        // CONVSPACE is the default (HRCDRHCDIR26).
-        let dbcs_space = cobaltite_rules::options::dbspace_at_first(self.version.and_then(cobaltite_rules::micro_focus_level));
-        let first = Characters { ends_at_1a, null_escapes: true, tabs: Tabs::Stops(8), converts_spaces: true, dbcs_space, dbcs_space_given: false, as_written: false };
+        let product = self.version.and_then(cobaltite_rules::micro_focus_level);
+        // CONVSPACE is the default (HRCDRHCDIR26; system-reference-2-34 of B2433-90046, level 9). The list of directives of level 8 has none (help of
+        // Microsoft COBOL 5.0), so there the source stays as it is.
+        let converts_spaces = product != Some(8);
+        let dbcs_space = cobaltite_rules::options::dbspace_at_first(product);
+        let first = Characters { ends_at_1a, null_escapes: true, tabs: Tabs::Stops(8), converts_spaces, dbcs_space, dbcs_space_given: false, as_written: false };
         self.outside.map_or(first, |o| o.outside.iter().fold(first, |c, t| characters_by(t, c, self.version)))
     }
 

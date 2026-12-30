@@ -243,9 +243,9 @@ SINGLE-BYTE SPACES
 $ cobaltite run --dialect MF:LEVEL-8 --rules MF --encoding Shift_JIS main.cbl
 ```
 
-- **Who is affected:** programs run as `MF:LEVEL-8` without `DBSPACE`, `DBCS"2"`, `SAA`, `VSC2` or `COBOL370`, which have DBCS items or a double-byte space in the source; and programs run as `MF:LEVEL-9` with `NODBSPACE` and `MF"n"`, for which `NODBSPACE` counts now, or with `MF"7"` or lower, for which `DBSPACE` stays now.
-- **A double-byte space in the source** of level 8 becomes two single-byte spaces, in a literal too. In a source in UTF-8 the program is refused where their number matters, and the message has `the double-byte space U+3000`; before, it ran and kept the space.
-- **Remedy:** `$SET DBSPACE` before the program, or `--directives DBSPACE`. The result is that of before.
-- **Remedy, if only the source is to stay as it is:** `$SET NOCONVSPACE`. `SPACE` is then still two single-byte spaces.
+- **Who is affected:** programs run as `MF:LEVEL-8` without `DBSPACE`, `DBCS"2"`, `SAA`, `VSC2` or `COBOL370`, which have DBCS items; and programs run as `MF:LEVEL-9` with `NODBSPACE` and `MF"n"`, for which `NODBSPACE` counts now, or with `MF"7"` or lower, for which `DBSPACE` stays now.
+- **With every product:** `NODBSPACE` and behind it `VSC2` without a value, `VSC2"4"`, `COBOL370"1"` or `COBOL370"2"`. These set `DBSPACE` (HRCDRHCDIR76, HRCDRHCDIR8L), so `SPACE` is double-byte now, and a double-byte space in the source stays; before, `NODBSPACE` counted. Remedy: write `NODBSPACE` behind them.
+- **Remedy at level 8:** `$SET DBSPACE` before the program, or `--directives DBSPACE`. The result is that of before.
 - **Remedy for `MF"7"` at level 9:** add `NODBSPACE`.
-- Not affected: every other product, and `MF"8"` as a directive in a program of a later one.
+- **A double-byte space in the source** of level 8 stays as it is, as before; with `NODBSPACE` told it stays now too, and was two single-byte spaces before.
+- Not affected: other directives with the other products, and `MF"8"` as a directive in a program of a later one.
