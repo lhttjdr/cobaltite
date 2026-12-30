@@ -1288,9 +1288,17 @@ impl<'a> Lowerer<'a> {
             "run.program-names" => self.uses_unsettled("run.program-names"),
             // In the order of the machine are the bytes of what is passed or given back, and in the class library hash values and the numbers which
             // it passes to methods and gets from them, in several places of cobaltite-runtime (`is_little_endian` of objects.rs).
-            "run.by-value" | "run.objects" => self.uses_unsettled("run.byte-order"),
+            // GIVING of RM/COBOL is one more argument by reference: no bytes are made for it.
+            "run.by-value" if self.rules.by_value == ByValue::GivingByReference => {}
+            // The length fields and buffers of SQL which ask for the order itself.
+            "run.by-value" | "run.objects" | "run.byte-order" => self.uses_unsettled("run.byte-order"),
             _ => {}
         }
+        self.has_rule(key, node)
+    }
+
+    /// The same where the program does not depend on what of the rule no page settles: nothing is kept for [`crate::Program::unsettled`].
+    pub(crate) fn has_rule(&self, key: &str, node: &Tree) -> Result<()> {
         match self.unknown.keys.contains(&key) {
             true => error(node, self.with_refusals(&[key], format!("it is not known how {} executes this: there is no rule for {key}", self.unknown.name))),
             false => Ok(()),
@@ -1301,6 +1309,18 @@ impl<'a> Lowerer<'a> {
     /// (docs/execution/semantic-rules.md, "Where a rule comes from").
     pub(crate) fn uses_unsettled(&self, rule: &'static str) {
         self.unsettled.borrow_mut().insert(rule);
+    }
+
+    /// Keeps that the program uses the order of the machine, if an item of this kind has its bytes in it.
+    fn keeps_order_of_machine(&self, kind: &Kind) {
+        let is_of_machine = match kind {
+            Kind::Number(n) => cobaltite_runtime::is_little(n) == Some(self.rules.is_little_endian),
+            Kind::Pointer(_) => true,
+            _ => false,
+        };
+        if is_of_machine {
+            self.uses_unsettled("run.byte-order");
+        }
     }
 
     /// Asks for the rule `run.moved-floats`, and keeps that it is used, where `value` goes into an item of this kind before the
@@ -3031,14 +3051,7 @@ impl<'a> Lowerer<'a> {
 
     pub fn kind_of(&self, id: ItemId) -> Result<Kind> {
         let kind = self.kind_with_any_characters(id)?;
-        let is_of_machine = match &kind {
-            Kind::Number(n) => cobaltite_runtime::is_little(n) == Some(self.rules.is_little_endian),
-            Kind::Pointer(_) => true,
-            _ => false,
-        };
-        if is_of_machine {
-            self.uses_unsettled("run.byte-order");
-        }
+        self.keeps_order_of_machine(&kind);
         let what = match &kind {
             _ if !self.is_ebcdic() => None,
             Kind::National | Kind::RightNational | Kind::NationalEdited(_) | Kind::Number(Number { repr: Repr::National(_), .. }) => Some("national items"),
@@ -3359,7 +3372,11 @@ impl<'a> Lowerer<'a> {
                 return alone(Place { kind, area, ..hidden(&text, address, self.index().digits) });
             }
             // PROGRAM-STATUS of NetCOBOL is another name of it (Language Reference V11.1, 2.3.12, p. 67).
-            None if matches!(text.as_str(), "RETURN-CODE" | "PROGRAM-STATUS") => return alone(self.return_code.clone()),
+            None if matches!(text.as_str(), "RETURN-CODE" | "PROGRAM-STATUS") => {
+                // [MF] With RTNCODE-TYPE"COMP5" as an item of COMP-5: a program which gets it, and a group to which it is moved, have its bytes.
+                self.keeps_order_of_machine(&self.return_code.kind);
+                return alone(self.return_code.clone());
+            }
             None if matches!(text.as_str(), "LIN" | "COL") && self.lin_col.is_some() => {
                 let (lin, col) = self.lin_col.clone().expect("it is there");
                 return alone(if text == "LIN" { lin } else { col });

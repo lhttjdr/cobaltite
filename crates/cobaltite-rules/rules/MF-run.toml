@@ -290,8 +290,8 @@ dbcs-environment = "system"
 # low-order bytes first (bhx1742953021833 of Visual COBOL 12.0). On x86 and x86-64 it is the lowest byte first, on Linux as on
 # Windows: "the least significant byte first", and pointers "in Intel double-word reversed byte format" (prenvi of Object COBOL
 # 4.1); COMP items "are incompatible with the native byte order" there (wsr1742952511382). Assumed is only that the machine is one
-# of these: another one, as SPARC, needs a rule file (docs/execution/semantic-rules.md). The run names the rule
-# only for a program with such items.
+# of these: others can differ, and one which does, as SPARC, needs a rule file (docs/execution/semantic-rules.md). The run names the
+# rule only for a program which uses it; that page says which.
 byte-order = "little-endian"
 # DIALECT"MF" has both APOST and QUOTE in its list in Visual COBOL, and each is told to be the
 # default (HRCDRHCDIRB7, HRCDRHCDIR19, HRCDRHCDIR5E). In Server Express 4.0 SP2 its list has NOAPOST

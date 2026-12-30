@@ -471,7 +471,14 @@ impl<'a> Lowerer<'a> {
         let word = upper(node).trim().to_string();
         let is_it = |l: &&Lowerer<'a>| l.program.others.iter().any(|o| o.kind == "class" && o.name == word);
         match self.outwards().find(is_it) {
-            Some(_) if self.is_micro_focus_objects() => Ok((word.clone(), self.file_of_class(&word, node)?)),
+            Some(_) if self.is_micro_focus_objects() => {
+                let file = self.file_of_class(&word, node)?;
+                // Its "invoke" finds the program as CALL does.
+                if file == cobaltite_runtime::objects::ENTRY_CALLBACK {
+                    self.uses_unsettled("run.program-names");
+                }
+                Ok((word.clone(), file))
+            }
             Some(l) => Ok((word.clone(), l.java_name(&word, node)?)),
             None if self.is_micro_focus_objects() => error(node, format!("{word} is not a class in the CLASS-CONTROL paragraph")),
             None => error(node, format!("{word} is not a class in the REPOSITORY paragraph")),
