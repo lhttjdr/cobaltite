@@ -20901,7 +20901,7 @@ fn answers_for_one_item_twice_in_a_static_call_iaq1742951816041_gmc1742952483983
 }
 
 /// The data of the tests of a group in SQL: two items, and two tables of indicators.
-const GROUP_IN_SQL: &str = "01 IA PIC S9(4) COMP. 01 IB PIC S9(4) COMP. 01 G-ONE. 05 GA PIC S9(4) COMP. 05 GB PIC S9(4) COMP. 01 G-INDS. 05 GI PIC S9(4) COMP OCCURS 2. 05 GJ PIC S9(4) COMP OCCURS 2.";
+const GROUP_IN_SQL: &str = "01 IA PIC S9(4) COMP. 01 IB PIC S9(4) COMP. 01 G-ONE. 05 GA PIC S9(4) COMP. 05 GB PIC S9(4) COMP. 01 G-IND2. 05 GIA PIC S9(4) COMP OCCURS 2. 05 GJB PIC S9(4) COMP OCCURS 2.";
 
 /// A group among the host variables of a call stands for "each of these variables in turn", with the elements of its table of indicators
 /// (iwu1742952492283 of Visual COBOL 12.0), and each of them goes the way of the parameter which it is (CALL, iaq1742951816041, EXECSP,
@@ -20909,8 +20909,8 @@ const GROUP_IN_SQL: &str = "01 IA PIC S9(4) COMP. 01 IB PIC S9(4) COMP. 01 G-ONE
 #[test]
 fn answers_for_a_group_in_a_static_call_iwu1742952492283_iaq1742951816041_gmc1742952483983() {
     let run = |call: &str, sets: &str| {
-        let ready = "MOVE 4 TO N. MOVE 1 TO IA GA GB GI(1) GI(2). MOVE -1 TO IB GJ(1) GJ(2).";
-        let show = "DISPLAY N IA IB ' ' GA GB ' ' GI(1) GI(2) GJ(1) GJ(2).";
+        let ready = "MOVE 4 TO N. MOVE 1 TO IA GA GB GIA(1) GIA(2). MOVE -1 TO IB GJB(1) GJB(2).";
+        let show = "DISPLAY N IA IB ' ' GA GB ' ' GIA(1) GIA(2) GJB(1) GJB(2).";
         let of_statement = odbc_with_braces("SQL", GROUP_IN_SQL, &answer(call, &format!("sqlcode = 0\nsets = {{ {sets} }}")), &format!("{ready} SQL{{{call}}} {show}"));
         let toml = [answer(call, "rows = []"), answer("CLOSE C1", &format!("sqlcode = 0\nsets = {{ {sets} }}"))].concat();
         let of_cursor = odbc_with_braces("SQL", GROUP_IN_SQL, &toml, &format!("{ready} SQL{{DECLARE C1 CURSOR FOR {call}}} SQL{{OPEN C1}} SQL{{CLOSE C1}} {show}"));
@@ -20919,16 +20919,16 @@ fn answers_for_a_group_in_a_static_call_iwu1742952492283_iaq1742951816041_gmc174
     };
     for (call, sets, expected) in [
         ("CALL P(:G-ONE, :N:IA, :N:IB OUT)", "N = 5", "+0005+0001+0000 +0001+0001 +0001+0001-0001-0001"),
-        ("CALL P(:N:IA, :G-ONE:GI, :N:IB INOUT)", "N = 5", "+0005+0001+0000 +0001+0001 +0001+0001-0001-0001"),
-        ("CALL P(:N:IA, :N:IB OUT, :G-ONE:GI)", "N = 5", "+0005+0001+0000 +0001+0001 +0001+0001-0001-0001"),
-        ("EXECSP P :G-ONE:GI, :N:IA, :N:IB OUTPUT", "N = 5", "+0005+0001+0000 +0001+0001 +0001+0001-0001-0001"),
-        ("CALL P(:N:IA, :G-ONE:GJ OUT, :N:IB OUT)", "N = 5, \"G-ONE.GA\" = 6, \"G-ONE.GB\" = 7", "+0005+0001+0000 +0006+0007 +0001+0001+0000+0000"),
-        ("CALL P(:G-ONE:GI, :G-ONE:GJ OUT)", "\"G-ONE.GB\" = 7", "+0004+0001-0001 +0001+0007 +0001+0001-0001+0000"),
+        ("CALL P(:N:IA, :G-ONE:GIA, :N:IB INOUT)", "N = 5", "+0005+0001+0000 +0001+0001 +0001+0001-0001-0001"),
+        ("CALL P(:N:IA, :N:IB OUT, :G-ONE:GIA)", "N = 5", "+0005+0001+0000 +0001+0001 +0001+0001-0001-0001"),
+        ("EXECSP P :G-ONE:GIA, :N:IA, :N:IB OUTPUT", "N = 5", "+0005+0001+0000 +0001+0001 +0001+0001-0001-0001"),
+        ("CALL P(:N:IA, :G-ONE:GJB OUT, :N:IB OUT)", "N = 5, \"G-ONE.GA\" = 6, \"G-ONE.GB\" = 7", "+0005+0001+0000 +0006+0007 +0001+0001+0000+0000"),
+        ("CALL P(:G-ONE:GIA, :G-ONE:GJB OUT)", "\"G-ONE.GB\" = 7", "+0004+0001-0001 +0001+0007 +0001+0001-0001+0000"),
     ] {
         assert_eq!(run(call, sets), (format!("{expected}\n"), Ok(0)), "{call}");
     }
     // The items of a group which comes back twice are two parameters each.
-    let call = "CALL P(:G-ONE:GI OUT, :G-ONE:GJ OUT)";
+    let call = "CALL P(:G-ONE:GIA OUT, :G-ONE:GJB OUT)";
     let (out, result) = odbc_with_braces("SQL", GROUP_IN_SQL, &answer(call, "sqlcode = 0\nsets = { \"G-ONE.GA\" = 7 }"), &format!("DISPLAY 'BEFORE'. SQL{{{call}}} DISPLAY 'AFTER'."));
     assert!(out == "BEFORE\n" && result.as_ref().is_err_and(|e| e.starts_with("not supported: an answer which sets G-ONE.GA, which stands for 2 parameters which come back")), "{out}{result:?}");
 }
@@ -20952,9 +20952,9 @@ fn with_for_two_filler_of_a_group_iwu1742952492283() {
 /// Procedures, iaq1742951816041 and iwu1742952492283 of Visual COBOL 12.0), as a statement and with FOR. Row OES-088.
 #[test]
 fn answers_for_tables_in_a_group_and_a_table_of_groups_iwu1742952492283_iaq1742951816041() {
-    let more = "01 GT. 05 TA PIC S9(4) COMP OCCURS 2. 05 TB PIC S9(4) COMP OCCURS 2. 01 GO. 05 R OCCURS 2. 10 RA PIC S9(4) COMP. 10 RB PIC S9(4) COMP.";
-    let ready = "MOVE 1 TO TA(1) TA(2) TB(1) TB(2) RA(1) RA(2) RB(1) RB(2). MOVE 2 TO N.";
-    for (group, item, show) in [("GT", "GT.TB(2)", "TA(1) TA(2) TB(1) TB(2)"), ("R", "R.RB(2)", "RA(1) RA(2) RB(1) RB(2)")] {
+    let more = "01 GT. 05 TA PIC S9(4) COMP OCCURS 2. 05 TB PIC S9(4) COMP OCCURS 2. 01 GO. 05 RX OCCURS 2. 10 RXA PIC S9(4) COMP. 10 RXB PIC S9(4) COMP.";
+    let ready = "MOVE 1 TO TA(1) TA(2) TB(1) TB(2) RXA(1) RXA(2) RXB(1) RXB(2). MOVE 2 TO N.";
+    for (group, item, show) in [("GT", "GT.TB(2)", "TA(1) TA(2) TB(1) TB(2)"), ("RX", "RX.RXB(2)", "RXA(1) RXA(2) RXB(1) RXB(2)")] {
         for (rows, way) in [("", "OUT"), ("", "OUTPUT"), ("", "INOUT"), ("FOR :N ", "OUT")] {
             for call in [format!("{rows}CALL P(:{group} {way})"), format!("{rows}EXECSP P :{group} {way}")] {
                 let toml = answer(&call, &format!("sqlcode = 0\nsets = {{ \"{item}\" = 8 }}"));
@@ -21042,8 +21042,8 @@ fn a_group_for_one_parameter_with_a_name_or_the_result_is_refused_iwu17429524922
     };
     let (name, result) = ("the parameter which it is for has a name, and one name is for one parameter; write each item with the name of its parameter", "the result of a stored procedure is one value; write the item which gets it");
     for (statement, why) in [
-        ("CALL P(K = :G-ONE)", name), ("CALL P(:N, K = :G-ONE:GI OUT)", name), ("EXECSP P K = :G-ONE", name), ("DECLARE C1 CURSOR FOR CALL P(K = :G-ONE)", name),
-        (":G-ONE = CALL F(:N)", result), ("EXECSP :G-ONE:GI = F :N", result), ("DECLARE C1 CURSOR FOR :G-ONE = CALL F(:N)", result),
+        ("CALL P(K = :G-ONE)", name), ("CALL P(:N, K = :G-ONE:GIA OUT)", name), ("EXECSP P K = :G-ONE", name), ("DECLARE C1 CURSOR FOR CALL P(K = :G-ONE)", name),
+        (":G-ONE = CALL F(:N)", result), ("EXECSP :G-ONE:GIA = F :N", result), ("DECLARE C1 CURSOR FOR :G-ONE = CALL F(:N)", result),
     ] {
         let errors = refused(statement).unwrap_err();
         assert!(errors.iter().any(|e| e.contains("not supported: the group :G-ONE in ") && e.contains("(iwu1742952492283 of Visual COBOL 12.0)") && e.ends_with(why)), "{statement}: {errors:?}");
@@ -21058,10 +21058,10 @@ fn a_group_for_one_parameter_with_a_name_or_the_result_is_refused_iwu17429524922
 /// sent twice, once as NULL by its indicator, `with` does not tell which it means. Rows OES-084 to 086.
 #[test]
 fn with_for_one_item_of_two_uses_hrdbrhesql0l_iaq1742951816041() {
-    let run = |answers: &str, statements: &str| odbc_with_braces("SQL", GROUP_IN_SQL, answers, &format!("MOVE 4 TO N. MOVE 1 TO IA GA GI(1) GI(2). MOVE 2 TO GB. MOVE -1 TO IB. DISPLAY 'BEFORE'. {statements} DISPLAY SQLCODE."));
+    let run = |answers: &str, statements: &str| odbc_with_braces("SQL", GROUP_IN_SQL, answers, &format!("MOVE 4 TO N. MOVE 1 TO IA GA GIA(1) GIA(2). MOVE 2 TO GB. MOVE -1 TO IB. DISPLAY 'BEFORE'. {statements} DISPLAY SQLCODE."));
     let runs = ("BEFORE\n+0000000000\n".to_string(), Ok(0));
     for (call, with) in [
-        (":N:IB = CALL F(:N:IA)", "N = 4"), ("EXECSP :N:IB = F :N:IA", "N = 4"), ("CALL P(:N:IB OUT, :N:IA)", "N = 4"), ("CALL P(:N:IA, :N:IB OUT)", "N = 4"), ("CALL P(:G-ONE:GI, :N:IA)", "N = 4, \"G-ONE.GA\" = 1, \"G-ONE.GB\" = 2"),
+        (":N:IB = CALL F(:N:IA)", "N = 4"), ("EXECSP :N:IB = F :N:IA", "N = 4"), ("CALL P(:N:IB OUT, :N:IA)", "N = 4"), ("CALL P(:N:IA, :N:IB OUT)", "N = 4"), ("CALL P(:G-ONE:GIA, :N:IA)", "N = 4, \"G-ONE.GA\" = 1, \"G-ONE.GB\" = 2"),
         ("CALL P(:N:IA, :N:IA)", "N = 4"),
     ] {
         let cursor = format!("SQL{{DECLARE C1 CURSOR FOR {call}}} SQL{{OPEN C1}}");
@@ -21133,26 +21133,26 @@ fn a_group_in_every_statement_through_odbc_iwu1742952492283_iaq1742951816041() {
         SQL{{CREATE FUNCTION CBL_ODBC_G3(A NUMERIC, B NUMERIC) RETURNS NUMERIC LANGUAGE SQL AS 'SELECT {nulls}'}}"
     );
     let run = |statements: &str| {
-        let ready = "MOVE 4 TO N. MOVE 0 TO I IA IB. MOVE 1 TO GA. MOVE 2 TO GB. MOVE -1 TO GI(1). MOVE 0 TO GI(2) GJ(1) GJ(2).";
-        odbc_with_braces("SQL", &more, &toml, &format!("{made} {ready} {statements} DISPLAY SQLCODE N I ' ' GA GB ' ' GJ(1) GJ(2). SQL{{ROLLBACK}} SQL{{CONNECT RESET}}."))
+        let ready = "MOVE 4 TO N. MOVE 0 TO I IA IB. MOVE 1 TO GA. MOVE 2 TO GB. MOVE -1 TO GIA(1). MOVE 0 TO GIA(2) GJB(1) GJB(2).";
+        odbc_with_braces("SQL", &more, &toml, &format!("{made} {ready} {statements} DISPLAY SQLCODE N I ' ' GA GB ' ' GJB(1) GJB(2). SQL{{ROLLBACK}} SQL{{CONNECT RESET}}."))
     };
     let cursor = |call: &str| format!("SQL{{DECLARE C1 CURSOR FOR {call}}} SQL{{OPEN C1}} SQL{{CLOSE C1}}");
     let mut cases = Vec::new();
     for (call, after) in [
-        ("CALL CBL_ODBC_G1(:G-ONE:GI, :I OUT)", "+0004+0001 +0001+0002 +0000+0000"), ("CALL CBL_ODBC_G2(:N, :G-ONE:GJ OUT)", "+0004+0000 +0005+0002 +0000-0001"),
-        (":I = CALL CBL_ODBC_G3(:G-ONE:GI)", "+0004+0001 +0001+0002 +0000+0000"),
+        ("CALL CBL_ODBC_G1(:G-ONE:GIA, :I OUT)", "+0004+0001 +0001+0002 +0000+0000"), ("CALL CBL_ODBC_G2(:N, :G-ONE:GJB OUT)", "+0004+0000 +0005+0002 +0000-0001"),
+        (":I = CALL CBL_ODBC_G3(:G-ONE:GIA)", "+0004+0001 +0001+0002 +0000+0000"),
     ] {
         cases.extend([(format!("SQL{{{call}}}"), after), (cursor(call), after)]);
     }
     let row = "SQL{INSERT INTO CBL_ODBC_G VALUES (:G-ONE)}";
     let count = "SQL{SELECT COUNT(A), COUNT(B) INTO :N, :I FROM CBL_ODBC_G}";
     cases.extend([
-        (format!("SQL{{INSERT INTO CBL_ODBC_G VALUES (:G-ONE:GI)}} {count}"), "+0000+0001 +0001+0002 +0000+0000"),
-        (format!("MOVE 'INSERT INTO CBL_ODBC_G VALUES (?, ?)' TO Q. SQL{{PREPARE S1 FROM :Q}} SQL{{EXECUTE S1 USING :G-ONE:GI}} {count}"), "+0000+0001 +0001+0002 +0000+0000"),
+        (format!("SQL{{INSERT INTO CBL_ODBC_G VALUES (:G-ONE:GIA)}} {count}"), "+0000+0001 +0001+0002 +0000+0000"),
+        (format!("MOVE 'INSERT INTO CBL_ODBC_G VALUES (?, ?)' TO Q. SQL{{PREPARE S1 FROM :Q}} SQL{{EXECUTE S1 USING :G-ONE:GIA}} {count}"), "+0000+0001 +0001+0002 +0000+0000"),
         (format!("{row} SQL{{UPDATE CBL_ODBC_G SET B = NULL WHERE A IN (:G-ONE)}} {count}"), "+0001+0000 +0001+0002 +0000+0000"),
         (format!("{row} SQL{{DELETE FROM CBL_ODBC_G WHERE A IN (:G-ONE)}} {count}"), "+0000+0000 +0001+0002 +0000+0000"),
-        (format!("{row} SQL{{SELECT A + 6, NULLIF(B, 2) INTO :G-ONE:GJ FROM CBL_ODBC_G WHERE A IN (:G-ONE)}}"), "+0004+0000 +0007+0002 +0000-0001"),
-        (format!("{row} SQL{{DECLARE C1 CURSOR FOR SELECT A + 6, NULLIF(B, 2) FROM CBL_ODBC_G WHERE A IN (:G-ONE)}} SQL{{OPEN C1}} SQL{{FETCH C1 INTO :G-ONE:GJ}}"), "+0004+0000 +0007+0002 +0000-0001"),
+        (format!("{row} SQL{{SELECT A + 6, NULLIF(B, 2) INTO :G-ONE:GJB FROM CBL_ODBC_G WHERE A IN (:G-ONE)}}"), "+0004+0000 +0007+0002 +0000-0001"),
+        (format!("{row} SQL{{DECLARE C1 CURSOR FOR SELECT A + 6, NULLIF(B, 2) FROM CBL_ODBC_G WHERE A IN (:G-ONE)}} SQL{{OPEN C1}} SQL{{FETCH C1 INTO :G-ONE:GJB}}"), "+0004+0000 +0007+0002 +0000-0001"),
         (format!("MOVE 5 TO TA(1) TA(2) TB(1) TB(2). SQL{{INSERT INTO CBL_ODBC_G VALUES (:G-TAB)}} {count}"), "+0002+0002 +0001+0002 +0000+0000"),
     ]);
     for (statements, expected) in cases {

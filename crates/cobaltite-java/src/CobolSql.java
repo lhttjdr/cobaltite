@@ -39,11 +39,20 @@ final class CobolSql {
     }
 
     /** `Wrong::Text`: why the run ends. */
-    static final class Wrong extends RuntimeException {
+    static class Wrong extends RuntimeException {
         private static final long serialVersionUID = 1L;
 
         Wrong(String text) {
             super(text, null, false, false);
+        }
+    }
+
+    /** A refusal about an answer which fits the statement, which `other-sql` must not hide (rust: `Lookup::Refused`). */
+    static final class Refusal extends Wrong {
+        private static final long serialVersionUID = 1L;
+
+        Refusal(String text) {
+            super(text);
         }
     }
 
@@ -9712,7 +9721,7 @@ final class CobolSql {
                     error = e;
                 }
                 // An answer which tells the SQLCODE decides; one of rows, and `other-sql`, are for a statement which has its connection.
-                if (s.openEsql != null && (answer == null || !answer.tellsCode)) {
+                if (s.openEsql != null && !(error instanceof Refusal) && (answer == null || !answer.tellsCode)) {
                     CobolDescription.Answer own = byItsConnection(s, values);
                     if (own != null) {
                         answer = own;
@@ -9787,10 +9796,10 @@ final class CobolSql {
                     r.columns = answer.columns;
                     return r;
                 }
-                if (s.describesAnsi != null && s.describesAnsiIsInput && description.otherSql != null) {
+                if (s.describesAnsi != null && s.describesAnsiIsInput && description.otherSql != null && !(error instanceof Refusal)) {
                     return forOthers();
                 }
-                if (s.describesOracle != null && s.describesOracleIsBind && description.otherSql != null) {
+                if (s.describesOracle != null && s.describesOracleIsBind && description.otherSql != null && !(error instanceof Refusal)) {
                     return forOthers();
                 }
                 String notDescribed = notDescribed(s);
@@ -10067,7 +10076,7 @@ final class CobolSql {
                     if (open != null && open.endedBy == null) {
                         return new Result2();
                     }
-                    if (description.otherSql != null) {
+                    if (description.otherSql != null && !(error instanceof Refusal)) {
                         return forOthers();
                     }
                     throw error;
@@ -10124,7 +10133,7 @@ final class CobolSql {
                         closing = only(answer.ending);
                     } else if (open != null && open.endedBy == null) {
                         closing = new Result2();
-                    } else if (description.otherSql != null) {
+                    } else if (description.otherSql != null && !(error instanceof Refusal)) {
                         closing = forOthers();
                     } else {
                         throw error;
@@ -10211,7 +10220,7 @@ final class CobolSql {
             if (answer != null) {
                 return only(answer.ending);
             }
-            if (description.otherSql != null) {
+            if (description.otherSql != null && !(error instanceof Refusal)) {
                 return forOthers();
             }
             throw error;
@@ -19093,7 +19102,7 @@ final class CobolSql {
                 }
                 for (CobolDescription.Pair<String, String> v : values) {
                     if (s.oracle == null && sameIgnoringCase(withoutColons(v.first), name) && !java.util.Objects.equals(v.second, value.second)) {
-                        throw wrong("not supported: the answer in line " + a.line + " of the description of the input has " + name
+                        throw new Refusal("not supported: the answer in line " + a.line + " of the description of the input has " + name
                                 + " in `with`, which stands for several uses whose values differ, as `with` does not tell which it means; use an item with a name of its own for each: "
                                 + sText);
                     }

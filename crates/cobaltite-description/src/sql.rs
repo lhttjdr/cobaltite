@@ -2016,7 +2016,7 @@ pub fn execute<M: Memory>(w: With<M>, program: &Program<M::Place>, s: &Sql<M::Pl
     let detects_dates = s.open_esql.filter(|o| o.detect_date);
     let refuses_bytes = s.open_esql.is_some_and(|o| !o.picx_binary);
     let keeps_blanks = s.oracle.is_some_and(|o| o.picx == Picx::Charf);
-    let mut x = Executing { m: memory, description, session, given, program, seen: None, at: None, context: None, truncated: false, null_of_open_esql: false, code_told: false, block_compiled: false, by_database: false, parsed: None, cuts_at_null, detects_dates, dates: s.open_esql, directives, run_dates, refuses_bytes, keeps_blanks, encoding: s.encoding.clone(), oracle: s.oracle.is_some(), changed: Default::default(), unspecified: s.unspecified.clone(), procedure_ran: None, asked: Default::default(), to_driver: false, columns: None };
+    let mut x = Executing { m: memory, description, session, given, program, seen: None, at: None, context: None, truncated: false, null_of_open_esql: false, code_told: false, answer_refused: false, block_compiled: false, by_database: false, parsed: None, cuts_at_null, detects_dates, dates: s.open_esql, directives, run_dates, refuses_bytes, keeps_blanks, encoding: s.encoding.clone(), oracle: s.oracle.is_some(), changed: Default::default(), unspecified: s.unspecified.clone(), procedure_ran: None, asked: Default::default(), to_driver: false, columns: None };
     let result = x.in_context(s).and_then(|()| x.oraca(s)).map_err(|e| x.after_procedure(e));
     x.session.executed = true;
     if let Some(out) = seen {
@@ -2045,6 +2045,8 @@ struct Executing<'a, 'b, M: Memory> {
     null_of_open_esql: bool,
     /// An answer of the description tells the SQLCODE of the statement ([`Answer::tells_code`]).
     code_told: bool,
+    /// An answer which fits the statement is refused ([`Lookup::Refused`]), so `other-sql` does not answer it.
+    answer_refused: bool,
     /// The values of the statement come from the database of `[database]`, not from an answer of the description
     /// (`Executing::giver`).
     by_database: bool,
@@ -4618,6 +4620,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
 
     fn answered(&mut self, s: &Sql<M::Place>, other: Option<&str>, codes: &Codes, values: &[(String, Option<HostSent>)]) -> Done<Result2> {
         let description = self.description;
+        self.answer_refused = false;
         // OPEN of an open cursor of OpenESQL, before the database runs the query: with ANSI92ENTRY -19516 and 07005
         // (pih1742952490398 of Visual COBOL 12.0), without it by CHECKDUPCURSOR -19516 and 24000 (ssm1742952490517). The text of
         // -19516 is "Cursor is duplicated" (SQLCODE Values, hqm1742952528237).
@@ -4658,7 +4661,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             // The answers are for the characters of the values.
             false => match self.answer(s, other, &texts_of(values)) {
                 // An answer which tells the SQLCODE decides; one of rows, and `other-sql`, are for a statement which has its connection.
-                answer if s.open_esql.is_some() && !answer.as_ref().is_ok_and(|a| a.tells_code) => match self.by_its_connection(s, &texts_of(values))? {
+                answer if !self.answer_refused && s.open_esql.is_some() && !answer.as_ref().is_ok_and(|a| a.tells_code) => match self.by_its_connection(s, &texts_of(values))? {
                     Some(a) => {
                         from_database = a;
                         Ok(&from_database)
@@ -4785,8 +4788,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 Ok(a) => Ok(Result2 { ending: a.ending.clone(), columns: a.columns.clone(), ..Result2::default() }),
                 // DESCRIBE INPUT and DESCRIBE BIND VARIABLES tell what the text of the statement
                 // has, which needs no answer.
-                Err(_) if s.describes_ansi.as_ref().is_some_and(|(_, is_input)| *is_input) && description.other_sql.is_some() => Ok(for_others()),
-                Err(_) if s.describes_oracle.as_ref().is_some_and(|(_, is_bind)| *is_bind) && description.other_sql.is_some() => Ok(for_others()),
+                Err(_) if !self.answer_refused && s.describes_ansi.as_ref().is_some_and(|(_, is_input)| *is_input) && description.other_sql.is_some() => Ok(for_others()),
+                Err(_) if !self.answer_refused && s.describes_oracle.as_ref().is_some_and(|(_, is_bind)| *is_bind) && description.other_sql.is_some() => Ok(for_others()),
                 Err(e) => match self.not_described(s) {
                     Some(why) => wrong(format!("{why}; the description of the input needs an answer for {}", short(&s.text))),
                     None => Err(e),
@@ -5049,7 +5052,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 match (answer, open) {
                     (Ok(a), _) => only(&a.ending),
                     (_, Some(Open { ended_by: None, .. })) => Ok(Result2::default()),
-                    (Err(e), _) => if description.other_sql.is_some() { Ok(for_others()) } else { Err(e) },
+                    (Err(e), _) => if description.other_sql.is_some() && !self.answer_refused { Ok(for_others()) } else { Err(e) },
                 }
             }
             // The next result set, before its first row; 100 and 02000 when there is none (Visual COBOL
@@ -5098,7 +5101,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 let result = match (answer, open) {
                     (Ok(a), _) => only(&a.ending),
                     (_, Some(Open { ended_by: None, .. })) => Ok(Result2::default()),
-                    (Err(e), _) => if description.other_sql.is_some() { Ok(for_others()) } else { Err(e) },
+                    (Err(e), _) => if description.other_sql.is_some() && !self.answer_refused { Ok(for_others()) } else { Err(e) },
                 };
                 // Pro*COBOL: a cursor which CLOSE closed, whose CLOSE again is settled (`Executing::not_closed`).
                 if let (Some(database), Ok(r), Some(_)) = (database, &result, s.oracle) {
@@ -5178,7 +5181,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     _ => no_place_for_rows(a.line, s),
                 },
                 Ok(a) => only(&a.ending),
-                Err(e) => if description.other_sql.is_some() { Ok(for_others()) } else { Err(e) },
+                Err(e) => if description.other_sql.is_some() && !self.answer_refused { Ok(for_others()) } else { Err(e) },
             },
         }
     }
@@ -5333,7 +5336,14 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     /// Finds the next answer for a statement, by its text or by the one which
     /// it executes, and by what is in its host variables.
     fn answer(&mut self, s: &Sql<M::Place>, other: Option<&str>, values: &[(String, Option<String>)]) -> Done<&'a Answer> {
-        find_answer(self.description, self.given, s, self.at.as_ref().map(|(at, _)| at.as_str()), other, values)
+        match find_answer(self.description, self.given, s, self.at.as_ref().map(|(at, _)| at.as_str()), other, values) {
+            Lookup::Found(a) => Ok(a),
+            Lookup::Missing(text) => wrong(text),
+            Lookup::Refused(text) => {
+                self.answer_refused = true;
+                wrong(text)
+            }
+        }
     }
 
     // -- host variables ------------------------------------------------------
@@ -8758,6 +8768,14 @@ fn returned<P>(s: &Sql<P>, a: &Answer, description: &Description) -> Done<Result
     }
 }
 
+/// What [`find_answer`] tells: the answer for the statement; no answer, which `other-sql` may give; or a refusal about
+/// an answer which fits the statement, which `other-sql` must not hide.
+enum Lookup<'d> {
+    Found(&'d Answer),
+    Missing(String),
+    Refused(String),
+}
+
 /// Finds the next answer for a statement, by its text or by the one which it executes, and
 /// by what is in its host variables, and counts it in `given`.
 /// `at`: AT of Pro*COBOL, as it is written, which goes before the text; also before what the
@@ -8769,7 +8787,7 @@ fn find_answer<'d, P>(
     at: Option<&str>,
     other: Option<&str>,
     values: &[(String, Option<String>)],
-) -> Done<&'d Answer> {
+) -> Lookup<'d> {
     let at_words = at.map(words).unwrap_or_default();
     let with_at = |w: &[String]| [&at_words[..], w].concat();
     let written = words(&s.text);
@@ -8805,11 +8823,11 @@ fn find_answer<'d, P>(
             let is_name = |n: &str| n.trim_start_matches(':').eq_ignore_ascii_case(name);
             let Some((_, value)) = values.iter().find(|(n, _)| is_name(n)) else {
                 let text = s_text.clone();
-                return wrong(format!("the answer in line {} of the description of the input has {name} in `with`, which this does not use: {text}", a.line));
+                return Lookup::Missing(format!("the answer in line {} of the description of the input has {name} in `with`, which this does not use: {text}", a.line));
             };
             // Pro*COBOL takes the first use.
             if s.oracle.is_none() && values.iter().any(|(n, v)| is_name(n) && v != value) {
-                return wrong(format!("not supported: the answer in line {} of the description of the input has {name} in `with`, which stands for several uses whose values differ, as `with` does not tell which it means; use an item with a name of its own for each: {s_text}", a.line));
+                return Lookup::Refused(format!("not supported: the answer in line {} of the description of the input has {name} in `with`, which stands for several uses whose values differ, as `with` does not tell which it means; use an item with a name of its own for each: {s_text}", a.line));
             }
             is_it &= is_value(wanted, value);
         }
@@ -8818,7 +8836,7 @@ fn find_answer<'d, P>(
     let all = || found.iter().copied();
     if let Some((i, a)) = all().find(|(i, a)| a.repeats || given[*i] == 0) {
         given[i] += 1;
-        return Ok(a);
+        return Lookup::Found(a);
     }
     let mut text = match all().count() {
         0 if other_values > 0 => {
@@ -8832,7 +8850,7 @@ fn find_answer<'d, P>(
     if let Some(other) = other {
         text += &format!(", which is {}", short(&cobaltite_rules::password::in_statement_with(other, has_secret)));
     }
-    wrong(text)
+    Lookup::Missing(text)
 }
 
 /// SQL-02112 of SELECT INTO host tables of Pro*COBOL, after which what SQLERRD(3) has is not known.
