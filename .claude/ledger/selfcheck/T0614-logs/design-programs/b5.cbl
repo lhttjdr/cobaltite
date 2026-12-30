@@ -1,0 +1,9 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. T.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 N PIC 9(4) COMP-5. 01 X PIC X VALUE "x".
+       PROCEDURE DIVISION.
+       M.
+           DISPLAY X.
+           STOP RUN.

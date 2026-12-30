@@ -95,6 +95,14 @@ def proof(task, gate, returns):
     told = {p for r in rows if len(r) > 2 and r[2].strip() for p in re.findall(r'\bP\d+\b', r[1])}
     bad += [f'point {p} of {points} has no line which answers it (name it in the second column)' for p in P if p not in told]
     bad += [f'no line of kind {k}: {w}' for k, w in KINDS.items() if not any(r[0] == k for r in rows)]
+    # Every design has the table of all combinations (selfcheck/T####-matrix.tsv): the first line names the dimensions, each other line
+    # is a combination and what answers it: row ids, or `none: <reason>`. 30 of 58 designs were returned twice or more for a cell
+    # which nobody had looked at (2026-12-30). Not for designs handed over before.
+    if gate == 'design' and not any(e[1] == task and e[3] == 'design' and e[2] == 'submit' and e[0] < '2026-12-30 14:30' for e in events()):
+        m = f'selfcheck/{task}-matrix.tsv'
+        cells = [l.rstrip('\n').split('\t') for l in open(m, encoding='utf8') if l.strip()][1:] if os.path.exists(m) else []
+        if len(cells) < 4: bad.append(f'{m} is missing: all combinations (what x where to x size x dialect x way), each with its row ids or `none: <reason>` in the last column')
+        bad += [f'{m}: nothing answers {" / ".join(c[:-1])[:90]}' for c in cells if not c[-1].strip() or c[-1].strip() in ('none', 'none:', '?')][:12]
     if returns > 1 and sum(r[0] == 'cause' for r in rows) < returns - 1:
         bad.append(f'{returns} returns: a line `cause` for each from the second on: the common cause, found with the PM, and the search that shows no other place has it')
     return bad
@@ -120,8 +128,12 @@ def record(verb, task, gate, who, what, to=''):
     def of(v, g): return {e[4] for e in ev if e[1] == task and e[3] == g and e[2] in v}
     if verb == 'submit' and gate == 'code' and who in of(['submit'], 'design') and not what.startswith('small:'):
         sys.exit(f'{task}: the designer does not write the code (a small task: start the text with "small:")')
-    if gate == 'design' and who in of(['pass', 'return'], 'study'): sys.exit(f'{task}: {who} checked the study; the design needs others')
-    if verb != 'submit' and gate == 'code' and who in of(['pass', 'return'], 'design'):
+    # Who checked a study of somebody else may write the design (he knows it best); a third one reviews it. Only a small task may
+    # have one reviewer for study and design.
+    small = any(e[1] == task and e[3] == 'design' and e[2] == 'submit' and e[5].startswith('small:') for e in ev)
+    if verb != 'submit' and gate == 'design' and not small and who in of(['pass', 'return'], 'study'):
+        sys.exit(f'{task}: {who} checked the study; the design needs another reviewer')
+    if verb != 'submit' and gate == 'code' and not small and who in of(['pass', 'return'], 'design'):
         sys.exit(f'{task}: {who} reviewed the design; the code needs another reviewer')
     if verb != 'submit' and gate == 'unit' and who in of(['submit'], 'code') | of(['submit'], 'design'):
         sys.exit(f'{task}: the results are not reviewed by an author')

@@ -29,3 +29,4 @@ Add IBM:6.5 (not in dialects.rs:652) and mark the 6.5 additions in the grammar/d
 ## Result
 
 ## Notes for others
+- 2026-12-30 pm: takes the JSON rules of Enterprise COBOL 6.5 from studies/T0772.md.

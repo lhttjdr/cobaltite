@@ -10,6 +10,7 @@ Manuals are the specification. Behaviour that no document states is refused, but
   - IBM CICS/MVS 2.1.2 manuals of 1991 (SC33-0511, SC33-0514, SC33-0512, bitsavers), where CICS TS is silent.
 - GnuCOBOL (cobc 3.2), measured by running it, with any `-std`. It is evidence for GC dialects only: `cobc -std=mf` is no evidence for Micro Focus (it contradicts the manual on TRUNC). Never read libcob source (LGPL).
 - A real Oracle Database Free, to check the PL/SQL interpreter. The manual is still the specification; a difference is an interpreter defect.
+- Results of a vendor's compiler which others have published (forum posts, run logs, articles), where the pages leave a point open (user, 2026-12-30). Reading them is no comparison of ours. Cite address, date, product and version, and what was printed; the program must be shown or told exactly. It is weaker than a page: a page which says otherwise wins, and the result keeps its note. A table of values or a description without a run is no result.
 - Large, openly licensed COBOL projects with their own expected outputs (GnuCOBOL test suite, NIST). Check the licence before copying anything into the repo. A difference is a defect to fix or a refusal with its page, never a weakened test.
 
 ## Never

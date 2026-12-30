@@ -1,0 +1,239 @@
+The same mechanism today: P is a group with OCCURS UNBOUNDED DEPENDING ON a length given as an argument. run, then compiled.
+=== accept
+xyz1234567
+=== accept-date
+2611234567
+=== address
+ADDR
+ABC1234567
+=== class
+AL
+ABC1234567
+=== compare
+EQ
+GS
+ABC1234567
+=== display
+[ABC]
+ABC1234567
+=== evaluate
+W1
+ABC1234567
+=== exhibit
+P = ABC
+ABC1234567
+=== flength
+unb/flength.cbl:28:20: not supported: DISPLAY of a function which gives a number, for IBM and Micro Focus
+=== func-to
+ABC1234567
+=== initialize
+unb/initialize.cbl:28:23: not supported: INITIALIZE of P, a group with OCCURS UNBOUNDED, which has no maximum number of occurrences
+=== init-repl
+unb/init-repl.cbl:28:23: not supported: INITIALIZE of P, a group with OCCURS UNBOUNDED, which has no maximum number of occurrences
+=== inspect-by
+0001
+ABC1234567
+=== inspect-conv
+xyz1234567
+=== inspect-repl
+A*C1234567
+=== inspect-tally
+0003
+ABC1234567
+=== length-of
+000000003
+0003
+GT
+ABC1234567
+=== missing
+X
+ABC1234567
+=== move-all
+yzy1234567
+=== move-corr
+ ABC     
+ABC1234567
+=== move-from
+[ABC      ]
+ABC1234567
+=== move-kinds
+12  12       
+12 1234567
+=== move-param
+ABC      
+ABC1234567
+=== move-self
+ABC      
+ABC1234567
+=== move-several
+ABC      ABC      
+ABC1234567
+=== move-to-long
+abc1234567
+=== move-to-short
+a  1234567
+=== num-to
+12 1234567
+=== numval
+unb/numval.cbl:28:57: P cannot be an argument of FUNCTION NUMVAL, as it has OCCURS UNBOUNDED (HRLHLHPDF40F; Enterprise COBOL 6.5 Language Reference, p. 209)
+=== part-beyond
+[23]
+ABC1234567
+=== part
+BCBCA
+ABC1234567
+=== part-len
+[ABC]
+ABC1234567
+=== part-lit-beyond
+[23]
+ABC1234567
+=== part-to
+A#C1234567
+=== pass-content
+unb/pass-content.cbl:28:38: P cannot be passed BY CONTENT, as it has OCCURS UNBOUNDED (HRLHLHPDF40F; Enterprise COBOL 6.5 Language Reference, p. 209)
+=== pass-length
+unb/pass-length.cbl:28:39: not supported: LENGTH OF P
+=== pass-part
+T[AB]
+ABC1234567
+=== pass-ref
+T[AB]
+ABC1234567
+=== perform
+A
+B
+C
+ABC1234567
+=== reverse
+unb/reverse.cbl:28:38: P cannot be an argument of FUNCTION REVERSE, as it has OCCURS UNBOUNDED (HRLHLHPDF40F; Enterprise COBOL 6.5 Language Reference, p. 209)
+=== screen
+unb/screen.cbl:28:20: P has more than 8191 bytes, which cannot be on the screen
+=== set-address
+ABC1234567
+=== sortkey
+ABC1234567
+=== string-delim
+x        
+ABC1234567
+=== string-from
+ABC!     
+ABC1234567
+=== string-into
+unb/string-into.cbl:28:50: P is a group, but the target of STRING has to be an elementary alphanumeric item (HRLHLHPDFC07)
+=== to-several
+q        
+q  1234567
+=== unstring-from
+A        C        
+ABC1234567
+=== unstring-into
+unb/unstring-into.cbl:28:21: not supported: "ab,cdefghi"
+=== upper
+unb/upper.cbl:28:38: P cannot be an argument of FUNCTION LOWER-CASE, as it has OCCURS UNBOUNDED (HRLHLHPDF40F; Enterprise COBOL 6.5 Language Reference, p. 209)
+=== xml
+ABC1234567
+COMPILED
+the same as run
+WITH THE PEAK OF THE MEMORY
+=== evaluate-thru  42 MB
+W1
+ABC1234567
+=== exhibit-changed  42 MB
+unb2/exhibit-changed.cbl:28:34: not supported: EXHIBIT CHANGED of P, as its length is only known when it is executed, or it is of bits, not yet
+=== held-kinds2  42 MB
+12  12  
+12 1234567
+=== held-kinds  42 MB
+ABC ABC 
+ABC1234567
+=== inspect-both  42 MB
+0001
+-BC1234567
+=== perform-until  42 MB
+L
+   1234567
+=== string-overlap  42 MB
+ABCQ
+ABC1234567
+=== through  42 MB
+BETWEEN
+ABC1234567
+=== unstring-into  42 MB
+cdef     
+ab 1234567
+=== when-true  42 MB
+T
+ABC1234567
+=== zero-class  42 MB
+unb2/zero-class.cbl:28:24: not supported: a class condition for P, a group which has the length 0 (UDT060 unspecified.data.class-of-empty-group-mf, unknown: whether a class condition of a group which has the length 0 is true is not settled by the manuals (searched: Class Condition (HRLHLHPDF60H) tells that it is false without NOT and true with it, and that ZEROLENGTHFALSE reverses both; the page of ZEROLENGTHFALSE (HRCDRHCDIR7G) changes the way of class tests of items of length 0, and has all comparisons true without the directive and false with it, which conformance to ANSI needs: the two contradict each other in all versions here; docs/evidence/micro-focus.md#mf-class-of-empty-group); no level accepts it)
+=== zero-cmp  42 MB
+EQ
+NEA
+ABC1234567
+=== zero-disp  42 MB
+[]
+[         ]
+0000
+ABC1234567
+=== zero-insp  42 MB
+0000
+!        
+ABC1234567
+=== zero-part  42 MB
+[A]
+ABC1234567
+ARGUMENT NOT GIVEN
+=== fewer
+IN
+0003
+IN
+miss/fewer.cbl:22:12: P is used, but the program was called without it
+=== omitted
+IN
+0003
+IN
+miss/omitted.cbl:22:12: P is used, but the program was called without it
+=== omitted-cond
+IN
+IN
+OM
+=== omitted-f
+IN
+0003
+IN
+miss/omitted-f.cbl:22:12: P is used, but the program was called without it
+=== zero-arg
+IN
+0000
+miss/zero-arg.cbl:9:12: A(1:0) is not within its 3 characters
+MORE STATEMENTS
+== unb4/c88.cbl
+YES
+[x  ]
+x  1234567
+== unb4/exc.cbl
+NO PROGRAM
+ABC1234567
+== unb4/readlong.cbl
+[ghi]
+ghi1234567
+== unb4/search.cbl
+2
+ABC1234567
+== unb4/setidx.cbl
+3
+ABC1234567
+== unb4/sort.cbl
+[ABC]
+ABC1234567
+== unb4/write.cbl
+[ABC]
+ABC1234567
+LENGTH 0, SSRANGE 3
+0000[]
+[  ]
+EQ
+NEA
+0000
+! /

@@ -12,3 +12,11 @@ P7 UCA081 for each kind: refused at the look; with `unguaranteed` zero, not spac
 P8 Directives which change the bytes: COMP"UNPACKED", COMP-5"1", TRUNC; `platform` for the order of the bytes. Function and program under different directives.
 P9 Gate rows MUF-281 and 282 lose exactly these forms; the guide (en, zh, ja: "Parameters and results", "A result is a number in DISPLAY or PIC X") and MUF-134 say what holds now.
 P10 The vendor's `factorial` stays refused for recursion alone (084, 091); the same function written with a loop, BINARY-LONG on both sides, runs at VC 2.3 U2 and 12.0.
+P11 `PIC X(2) COMP-X` and `PIC X(2) COMP-5` as parameter and result: numbers though the PICTURE is alphanumeric (line 577 lets them pass). `F (X + 1)`, `F ("AB")`, DISPLAY of the result as for PIC 9.
+P12 `BINARY-LONG SIGNED` as argument for `BINARY-LONG`, and the reverse: the same description, runs. UNSIGNED: refused.
+P13 Slice 2: `MOVE F (X)` of a group result to S9(7) COMP-3, PIC 9(6), XX/XX, PIC X and a group gives the bytes, as the same MOVE from a group item; a PIC X result still converts. The hidden item has no item to ask (`move_to`, `is_plain_group`).
+P14 Slice 2: a result with OCCURS DEPENDING ON of which only the occurrences there are were filled: refused at the MOVE (UCA081), told in the guide with a remedy which was run. A level 88 in the group: refused by name.
+- P15 `cobaltite uses` does not list BINARY-LONG items in ADD CORRESPONDING (is_number, semantics/src/uses.rs:1129; trial corr.cbl in scratch-moved/feas-1143): the same question "is this item a number"; one answer, corrected here with slice 1.
+P16 (review 1) Each caller of is_plain_group with a PIC X result, before and after: DBCS comparison, DBSPACE"MIXED" (`IF F (X) = SPACES`, result X"8140"), ZEROLENGTHFALSE, MOVE. What stops or changes is told in design and guide, each with a row.
+P17 (review 1) A group result passed to a CALL in F (slice 1b with 1d): behind INITIALIZE with a FILLER, and behind MOVE SPACES. A row each.
+P18 (review 1) The pairs of ADD CORRESPONDING in `uses` and the graph have a row, not only run, compiled and Java.

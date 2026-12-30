@@ -11,7 +11,9 @@ worktree: ../koopa-rs-t1160-library-address
 branch: t1160-library-address
 depends: [T1108]
 claims: []
-progress: 0
+progress: 90 (code and tests done, review open)
+actual_min: 45
+commits: ce2758876
 batch: 302
 ---
 
@@ -20,13 +22,20 @@ batch: 302
 Two existing defects found by the design of T1108 (its task file, Notes): (1) Java 'P is not among the programs'; (2) SET P TO ENTRY "MQCONN" gives an error-procedure address without a word.
 
 ## Log
+- 2026-12-30 13:33 code, rows PGA-138 to 163, guide in three languages: ce2758876. Self-check selfcheck/T1160-code.tsv, logs selfcheck/T1160-logs.
+- 2026-12-30 13:33 The message has no "not supported" in front: with it `cobaltite test` ends the whole suite (exit 42), today only that test case is in error.
 
 ## Time
-- 2026-12-30 12:48 → (open) runtime-engineer
+- 2026-12-30 13:41 → (open) runtime-engineer, return 1
+- 2026-12-30 12:48 → 2026-12-30 13:33 runtime-engineer, 45 min
 
 ## Result
+HAND-OVER ce2758876: for Micro Focus the CALL of a pointer set TO ENTRY of a routine of the run-time system names the routine (run, compiled, Java); a literal is told before the run, ID run.program.routine-address. Precheck ok, 0 of 48319 programs changed.
 
 ## Notes for others
+- Red in this branch, and by reading in main (not run there): three_ways::no_other_program_of_the_tests_has_text_before_it, for the program of PGA-135 in program_address.rs (from 825c41fcb).
+- ADDRESS OF PROGRAM "MQCONN" ends the run and has no warning before it; TO ENTRY has one now.
+- "executes only for a CALL of its name" (also in no_address) is not true for programs of OpenTP1 which are refused by name too, as CBLDCADT: the CALL by name then tells its own refusal.
 
 ## Decision of the PM, 2026-12-30 12:45
 Part 1 (Java, namesake) is done by T1108 (PGA-119). Part 2, D1: (c): the message at the CALL is corrected and a warning comes before the run; valid programs do not stop.

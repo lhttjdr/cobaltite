@@ -1,0 +1,21 @@
+# T0702 review points, slice 1: two runs with one relative or indexed file, GC, IBM and ISO:1985
+
+Rule: only INPUT goes beside INPUT; else the OPEN of the second run fails and changes nothing: 61 (GC), 93 (IBM), the run ends with a message (ISO:1985). From studies/T0702.md with its Feasibility, before design and code. Pages: SC23-6855-02 pp. 199, 200; Enterprise COBOL 6.5 LR p. 312; X3.23-1985 VII-5; cobc 3.2, measured.
+
+P1 All 16 pairs of INPUT, I-O, OUTPUT, EXTEND, relative and indexed, each dialect; an OPEN OUTPUT that fails does not empty the file.
+P2 run, compiled and Java, each beside each; and a run of MF beside one of GC or IBM, in both orders, each with its own state.
+P3 The shape gets no `OnePath`: what `one_path.is_some()` and Java's `microFocus` mean beside the lock (UFI064, WRITETHROUGH, `can_apply`, `is_of_other_organization` with 39, UFI047, UFI049, UFI024) is as before for GC, IBM and ISO. Name each place.
+P4 Two SELECTs, and two programs of one run, on one file: ONE.cbl and TWO*.cbl give what they give today; the second OPEN finds the lock of its own run. The first CLOSE does not free the lock of the other one; INPUT first and then I-O while another run reads is 61 or 93.
+P5 Clauses of GC change nothing: LOCK MODE (each form), SHARING in SELECT and OPEN, WITH LOCK of OPEN (INPUT/INPUT stays 00; `sharing_of_open` gives NoOther today).
+P6 A killed run: the next OPEN is 00, for the three ways on Linux; on Windows a row in the run of GitHub. Is an OPEN just after the end of a process tried again, or a false 61 told?
+P7 No lock to be had (folder without write permission): the run goes on with the warning, once; INPUT without it. `/dev/null`, a pipe, a missing OPTIONAL file, hard links, a symbolic link.
+P8 EXTERNAL (compiled clears its shares and adds them at the CALL), GLOBAL, SORT USING and GIVING, CLOSE and OPEN again, STOP RUN without CLOSE, CANCEL.
+P9 FILE STATUS, USE procedure, neither: the state and message of each. ISO:1985: the message comes before anything is changed and names the file and what to do.
+P10 Affected in docs/using (en, zh, ja) with a tried example: parallel runs; CALL "SYSTEM" of a second run while the file is open; readers of an indexed GC file beside a writer, which cobc allows. input/README.md:543 and :961, design/files-between-runs.md:7 and execution.md tell the new state.
+P11 Not solved and told: indexed, two SELECTs of one run which each change a record (IBM, ISO); sequential files of GC (slice 2).
+
+Found in the review of the design, could have been named before:
+
+P12 One run, indexed, IBM and ISO:1985: F INPUT, G OUTPUT, F is read and G written (INOUT.cbl in ~/.cobaltite/scratch-moved/T0702/rev/t): today all records are there afterwards. What does a shared store make of it?
+P13 Two SELECTs with the same ALTERNATE RECORD KEYs in another order (ORD.cbl, there): the same file attributes, 00 today, never 39.
+P14 INPUT beside a writer on Windows: `run_lock::take` waits its 20 tries itself for a lock with others; how long is a loop around it?

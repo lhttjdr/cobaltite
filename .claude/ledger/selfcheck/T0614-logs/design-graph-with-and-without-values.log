@@ -1,0 +1,17 @@
+analyze of a1, a2, c13, q5 (design-programs): A = hitachi64 as shipped, B = with s9.toml
+oA/manifest.json /units/a1.cbl/inputs len 1 2
+oA/manifest.json /units/a1.cbl/key a0355f740cdd3db897896f0a6e29c7fdb071cca5c386b9b0b947908047887f22 | 2c365f9507194987ed866830de400fdbf94baf297abc44a0a6281e2bf5f3599d
+oA/manifest.json /units/a1.cbl/read/files len 1 2
+oA/manifest.json /units/a1.cbl/read/files/0 /home/demo/.cobaltite/scratch-moved/T0614/design/pjA/a1.cbl | /home/demo/.cobaltite/scratch-moved/T0614/design/pjB/a1.cbl
+oA/manifest.json /units/a2.cbl/inputs len 1 2
+oA/manifest.json /units/a2.cbl/key 0a8aea70191295a90f09bb618e77fc07197f6fbb2efa6668f8d8eac72aa585f6 | 6cddca08d0d4ffa51d1cd58154ed85d5940707da6495e559e9e3733395d766c0
+oA/manifest.json /units/a2.cbl/read/files len 1 2
+oA/manifest.json /units/a2.cbl/read/files/0 /home/demo/.cobaltite/scratch-moved/T0614/design/pjA/a2.cbl | /home/demo/.cobaltite/scratch-moved/T0614/design/pjB/a2.cbl
+oA/manifest.json /units/c13.cbl/inputs len 1 2
+oA/manifest.json /units/c13.cbl/key aac83fbb9fdbea129a097722e7c246b62badd1ff463513218c502e1559d2838f | 67cc212592ff05ed77282a9708f794e0f7da4739bd2db4b18113a0235d093dfe
+oA/manifest.json /units/c13.cbl/read/files len 1 2
+oA/manifest.json /units/c13.cbl/read/files/0 /home/demo/.cobaltite/scratch-moved/T0614/design/pjA/c13.cbl | /home/demo/.cobaltite/scratch-moved/T0614/design/pjB/c13.cbl
+oA/manifest.json /units/q5.cbl/inputs len 1 2
+oA/manifest.json /units/q5.cbl/key 27573a8e8f843ecb68f28dbcd5ac80e0d97506bd60dbb56a95ac48eb9d03343a | 46bb633ac971553000d6c107f9020982ade02146ae20b63df87278c69d8c6431
+oA/manifest.json /units/q5.cbl/read/files len 1 2
+oA/manifest.json /units/q5.cbl/read/files/0 /home/demo/.cobaltite/scratch-moved/T0614/design/pjA/q5.cbl | /home/demo/.cobaltite/scratch-moved/T0614/design/pjB/q5.cbl

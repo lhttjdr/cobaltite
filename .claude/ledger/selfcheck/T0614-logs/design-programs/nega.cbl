@@ -1,0 +1,19 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. NEGA.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 A PIC 9(3) VALUE 5.
+       01 B PIC 9(3) VALUE 3.
+       01 C PIC 9(3) VALUE 4.
+       01 D PIC 9(3) VALUE 9.
+       PROCEDURE DIVISION.
+       MAIN-P.
+           IF A > B AND NOT > C OR D DISPLAY "GT T" ELSE
+             DISPLAY "GT F".
+           IF A > B AND NOT >= C OR D DISPLAY "GE T" ELSE
+             DISPLAY "GE F".
+           IF A > B AND NOT GREATER THAN OR EQUAL TO C OR D
+             DISPLAY "GEW T" ELSE DISPLAY "GEW F".
+           IF NOT A >= C OR D DISPLAY "LOG T" ELSE DISPLAY "LOG F".
+           IF A NOT >= D DISPLAY "PLAIN T" ELSE DISPLAY "PLAIN F".
+           STOP RUN.

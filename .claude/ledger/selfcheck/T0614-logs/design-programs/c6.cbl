@@ -1,0 +1,9 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. T.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 N COMP-1 VALUE 1.5.
+       PROCEDURE DIVISION.
+       M.
+           ADD 1 TO N.
+           STOP RUN.

@@ -1,0 +1,91 @@
+pool-run: 5 runs are under way on each machine; waiting for a place
+pool-run: running now
+pool-run: took i-00bc7fc535ae9c7a5 (4 other runs there)
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+   Compiling cobaltite-terminal v0.1.0 (/home/ubuntu/src/crates/cobaltite-terminal)
+   Compiling proc-macro2 v1.0.107
+   Compiling syn v2.0.119
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 1.82s
+  Executable tests/call_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/a39a9dc1ddfd1ea7/out/call_cases-a39a9dc1ddfd1ea7)
+    Finished `test` profile [optimized] target(s) in 0.12s
+     Running tests/call_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/a39a9dc1ddfd1ea7/out/call_cases-a39a9dc1ddfd1ea7)
+
+running 1 test
+   Compiling serde_core v1.0.230
+   Compiling toml_datetime v1.1.3+spec-1.1.0
+   Compiling aho-corasick v1.1.5
+   Compiling toml_edit v0.25.21+spec-1.1.0
+   Compiling regex-automata v0.4.19
+   Compiling serde v1.0.230
+   Compiling serde_json v1.0.157
+   Compiling regex v1.13.2
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling postcard v1.2.0
+   Compiling cobaltite-plsql v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql)
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-console v0.1.0 (/home/ubuntu/src/crates/cobaltite-console)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+    Finished `dev` profile [optimized] target(s) in 3.38s
+6 of 160 cases (COBALTITE_CASES)
+test shared_storage_cases ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 9.84s
+
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 4.89s
+  Executable tests/three_ways.rs (/home/ubuntu/t/debug/build/cobaltite-cli/e45b2300d6536730/out/three_ways-e45b2300d6536730)
+    Finished `test` profile [optimized] target(s) in 0.11s
+     Running tests/three_ways.rs (/home/ubuntu/t/debug/build/cobaltite-cli/e45b2300d6536730/out/three_ways-e45b2300d6536730)
+
+running 30 tests
+
+thread 'results::a_program_varies_only_by_hand' (1805798) panicked at apps/cobaltite-cli/tests/three_ways/results.rs:33:35:
+apps/cobaltite-cli/tests/three_ways/results.tsv: 01 varies, and the line has to say why
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test differences_need_a_line ... ok
+test results::a_program_which_does_not_run_any_more_is_told ... ok
+test results::a_program_varies_only_by_hand ... ok
+test folders_of_ended_runs_are_removed ... ok
+test results::a_slow_machine_is_no_change ... ok
+test results::changed_results_are_told ... ok
+test results::what_is_gone_is_told_by_test ... ok
+test results_of_run ... ok
+test selection::a_name_without_a_program_is_an_error ... ok
+test selection::what_a_case_tells_is_no_finding ... ok
+test selection::names_of_a_selection ... ok
+test three_ways_worker ... ignored, a process of three_ways
+test the_program_which_nobody_calls_starts ... ok
+test ways::tests::a_panic_is_always_a_difference ... ok
+test ways::tests::a_way_which_shows_nothing_before_its_error_is_silent ... ok
+test ways::tests::a_result_is_that_of_two_runs ... ok
+test ways::tests::each_dialect_which_runs_has_its_rules ... ok
+test ways::tests::a_result_has_all_that_is_seen ... ok
+test ways::tests::each_end_with_1_of_a_command_is_told ... ok
+test ways::tests::a_refused_source_is_split ... ok
+test programs_are_found_in_the_text_of_tests ... ok
+test ways::tests::the_real_commands_decide ... ok
+test a_worker_has_one_processor ... ok
+test ways::tests::what_does_not_end_or_is_not_the_same_twice_is_a_difference ... ok
+test ways::tests::no_process_stays_behind ... ok
+test selection::programs_of_the_case_tables ... ok
+    Finished `dev` profile [optimized] target(s) in 0.19s
+test long_lines_of_programs_are_parted_hrlhlhintr01u008 ... ok
+test no_other_program_of_the_tests_has_text_before_it ... ok
+ids of the graphs of 989 programs
+test ids_of_the_graphs_of_the_case_tables ... ok
+three_ways: 6 of 50645 programs of the tests, in 27 s
+three_ways: 0 generated: 0 sources of 20 of them, 0 run alone
+three_ways: 6 programs: 0 refused by run too, 6 compiled, 6 in Java, 0 differ, in 27 s
+three_ways: 36 tests followed only in part, as they have too many steps
+three_ways: 1147 tests in which no program is found
+three_ways: 6 of 60540 programs, not a whole run (COBALTITE_THREE_WAYS)
+three_ways: the programs of each kind are in /home/ubuntu/t/tmp/three-ways-summary.txt
+test three_ways ... ok
+
+test result: ok. 29 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 27.81s
+
+pool-run: sccache: Compile requests 28 Cache hits 23 Cache misses 0 Non-cacheable calls 4 

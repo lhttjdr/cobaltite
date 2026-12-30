@@ -1,0 +1,15 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. T.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 X PIC X(3) VALUE "abc".
+       88 L VALUE "abc".
+       01 T. 02 E OCCURS 3 INDEXED I. 03 V PIC 9.
+       01 N PIC 9(2) VALUE 1.
+       PROCEDURE DIVISION.
+       M.
+           MOVE "123" TO T. IF L DISPLAY "88".
+           SET I TO 1. SEARCH E VARYING N AT END DISPLAY "E"
+           WHEN V(I) = 3 DISPLAY "F". IF N = 3 DISPLAY "N3".
+           INITIALIZE T. IF T = "000" DISPLAY "INIT".
+           STOP RUN.
