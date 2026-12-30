@@ -1820,6 +1820,23 @@ ovzzpq
 ovzzpq
 ovzzpq
 zz  yyyyyy
+=== calls-1720n-ibm STRING: a national sender behind an overflow (Enterprise COBOL 6.4 Language Reference, p. 460)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic n(3).
+01 nt. 05 ne pic n(2) occurs 3.
+01 z pic 9 value 0.
+procedure division.
+move n'xyz' to a
+string n'abcd' ne(z) delimited by size into a on overflow display 'ov' end-string
+if a = n'abc' display 'eq' else display 'ne' end-if
+goback.
+--- out
+ov
+eq
 === calls-1731a-mf a function whose argument is wrong, with POINTER 0 (HRLHLHPDFC07 (ED 2.1 en))
 --- status 0 dialect MF compiled yes java yes
 identification division.

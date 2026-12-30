@@ -567,3 +567,7 @@ Every line comes from a review return. Go through the common part and the part o
 - 2026-12-30 T1193, reader: a word of the grammar cut from a name: try the name with a digit, with `_` and over a continuation line, not only the one which was found.
 - 2026-12-30 T1195, reader: "no page found by name": the title of the page can have more words than the name ("COLLECTION compiler directive"), and other editions have the page; compare the whole table with the pages by a script.
 - 2026-12-30 T1190, refusal: the remedy "MOVE it to a JUSTIFIED item": two items of one length move the blanks too; run the remedy and look at the bytes.
+- "It is as the item 9(m)": is OURS right for 9(m) in every statement? Compare both with the source, also with a result below zero in the item itself; else a refusal becomes a silent wrong value. (T1253, 2026-12-30)
+- A check that says "a number, else characters" from a rule of one dialect: run `check` with the same item in every dialect, also those without run rules (ACU). (T1253, 2026-12-30)
+- An expected length in a row: which table of bytes does that rule file have? The same picture has 1 byte with one and 2 with another. (T1261, 2026-12-30)
+- 2026-12-30 T1269, evidence: a published result: does the same program give the other result when only the point in question changes? A buffer which stays blank in both proves nothing.

@@ -9,10 +9,19 @@ estimate_h: 7
 depends: [T1187]
 claims: []
 batch: 304
-progress: 0
-updated: 2026-12-30 19:10
+branch: t1268-places
+progress: 30
+updated: 2026-12-30 19:19
 ---
 
 ## Brief
 
 Design in design/reads.md on t1187-graph. First count how many of the 271 places have a right answer today: each keeps its arm and gets its line (P28 of T1187); only places without a right answer are open; the list equals what the fallback catches.
+
+## Time
+
+- 2026-12-30 19:11 → 2026-12-30 19:19 design (with T1187, return 2)
+
+## Log
+
+- 2026-12-30 19:19: design in 26f57af0b (t1268-places, on t1187-graph): reads.md, SORT and WAIT in dataflow.md; DFL-1012 to 1027, 1032 to 1034, 1050, RDS-012 to 026. Of the 271 places 76 are none of their own, 113 have an answer today in all or some of their statements, 82 none; for each statement 133 with an answer and 131 without; about 120 stay open.
