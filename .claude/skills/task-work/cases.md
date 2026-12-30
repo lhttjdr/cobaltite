@@ -562,3 +562,5 @@ Every line comes from a review return. Go through the common part and the part o
 - A list of values which an item can have, gathered with a set of items already looked at: the same sender twice, to a part, to a group of two items, and round in a circle: is an empty answer told as "all known"? (T1236, 2026-12-30)
 - A state "by which name was it called": also entered by a pointer, as the main program, and at another link level of CICS; what does CANCEL do then? (T1223, 2026-12-30)
 - A new way to find a program "asked last": each caller of `can_find` asks for a name which something earlier answers; and nothing may look at the arguments before it is asked. (T1223, 2026-12-30)
+- A catch-all arm goes and what nobody listed becomes "unknown": which forms had a RIGHT answer by it? Try the common ones; "no program of the tests has it" is no proof. (T1187, 2026-12-30)
+- "The statement reads before it changes": also SEARCH VARYING and PERFORM VARYING, whose conditions are read again after the change. (T1187, 2026-12-30)

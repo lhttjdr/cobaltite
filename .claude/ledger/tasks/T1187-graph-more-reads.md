@@ -5,7 +5,7 @@ short: "数据流图：表移动、RETURNING、SORT 等漏读写"
 state: running
 priority: high
 size: M
-estimate_h: 11
+estimate_h: 5.5
 depends: []
 claims: []
 batch: 304
