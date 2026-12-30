@@ -16608,9 +16608,9 @@ fn order_of_bytes_behind_an_sqlda_through_odbc_cck1742952470485_ocn1742952539566
     let Some(c) = odbc_connection("order_of_bytes_behind_an_sqlda_through_odbc_cck1742952470485_ocn1742952539566") else { return };
     let toml = format!("[database]\nkind = \"postgresql\"\nconnect = \"{c}\"");
     let run = |procedure: &str| {
-        let data = "01 C PIC -(4)9. 01 E PIC -(9)9. 01 S5 PIC S9(4) COMP-5. 01 K5 PIC S9(9) COMP-5. 01 B5 PIC S9(18) COMP-5. 01 BC PIC S9(18) COMP. 01 I5 PIC S9(4) COMP-5.";
+        let data = "01 C PIC -(4)9. 01 E PIC -(9)9. 01 S5 PIC S9(4) COMP-5. 01 K5 PIC S9(9) COMP-5. 01 B5 PIC S9(18) COMP-5. 01 BC PIC S9(18) COMP. 01 I5 PIC S9(4) COMP-5. 01 R5 PIC S9(4) COMP-5.";
         let connect = "SQL{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'}";
-        let source = source(&format!("{connect} {procedure} SQL{{CONNECT RESET}}.")).replace(SQLCA, OPEN_ESQL_SQLCA).replace("01 C PIC -(4)9.", data);
+        let source = source(&format!("{connect} {procedure} SQL{{CONNECT RESET}}.")).replace(SQLCA, OPEN_ESQL_SQLCA).replace("01 C PIC -(4)9.", data).replace("<<", "{").replace(">>", "}");
         MICRO_FOCUS.with(|m| m.set(true));
         let (out, result, _) = open_esql(|| outcome(&toml, &source));
         MICRO_FOCUS.with(|m| m.set(false));
@@ -16626,16 +16626,19 @@ fn order_of_bytes_behind_an_sqlda_through_odbc_cck1742952470485_ocn1742952539566
         SQL{{OPEN C2 USING DESCRIPTOR :SQLDA}} MOVE 1 TO SQLD. MOVE 0 TO S5. SQL{{FETCH C2 USING DESCRIPTOR :SQLDA}} DISPLAY SQLCODE. MOVE S5 TO E DISPLAY E. SQL{{CLOSE C2}}"
     ));
     assert_eq!(fetched, ("+0000000000\n         7\n       256\n        -2\n       513\n+0000000000\n         1\n".into(), Ok(0)));
+    // The types are those which static host variables of these usages send: the overloaded function tells them
+    // (integers_for_routines_of_postgresql_through_odbc_uie1742952528511_jaa1742952539433_kpz1742952539497_ocn1742952539566).
     let typed = |kind: u32, item: &str| {
         run(&format!(
-            "MOVE 7 TO {item}. MOVE 1 TO SQLN SQLD. {} MOVE 'SELECT CAST(PG_TYPEOF(?) AS CHAR(5))' TO Q. SQL{{PREPARE S1 FROM :Q}} SQL{{DECLARE C1 CURSOR FOR S1}}
-            SQL{{OPEN C1 USING DESCRIPTOR :SQLDA}} SQL{{FETCH C1 INTO :NAME}} DISPLAY NAME. SQL{{CLOSE C1}}
-            SQL{{SELECT CAST(PG_TYPEOF(:{item}) AS CHAR(5)) INTO :NAME}} DISPLAY NAME.",
-            entry(1, kind, 8, item)
+            "SQL{{CREATE FUNCTION CBL_ODBC_T8(A BIGINT) RETURNS INTEGER LANGUAGE SQL AS 'SELECT 8'}}
+            SQL{{CREATE FUNCTION CBL_ODBC_T8(A NUMERIC) RETURNS INTEGER LANGUAGE SQL AS 'SELECT 10'}}
+            MOVE 7 TO {item}. MOVE 2 TO SQLN SQLD. MOVE 501 TO SQLTYPE(1) MOVE 2 TO SQLLEN(1) SET SQLDATA(1) TO ADDRESS OF R5 SET SQLIND(1) TO ADDRESS OF I5.
+            MOVE {kind} TO SQLTYPE(2) MOVE 8 TO SQLLEN(2) SET SQLDATA(2) TO ADDRESS OF {item}.
+            MOVE '<<? = call CBL_ODBC_T8(?)>>' TO Q. SQL{{PREPARE S1 FROM :Q}} SQL{{EXECUTE S1 USING DESCRIPTOR :SQLDA}} DISPLAY R5. SQL{{ROLLBACK}}."
         ))
     };
-    assert_eq!(typed(492, "B5"), ("bigin\nbigin\n".into(), Ok(0)));
-    assert_eq!(typed(492 + 8192, "BC"), ("numer\nnumer\n".into(), Ok(0)));
+    assert_eq!(typed(492, "B5"), ("8\n".into(), Ok(0)));
+    assert_eq!(typed(492 + 8192, "BC"), ("10\n".into(), Ok(0)));
     let (out, result) = run(&format!(
         "MOVE 1 TO SQLN SQLD. {} SET SQLIND(1) TO ADDRESS OF I5. MOVE 'SELECT ''ABCDEFGH''' TO Q. SQL{{PREPARE S1 FROM :Q}} SQL{{DECLARE C1 CURSOR FOR S1}}
         SQL{{OPEN C1}} SQL{{FETCH C1 USING DESCRIPTOR :SQLDA}} DISPLAY 'FETCHED'.",
