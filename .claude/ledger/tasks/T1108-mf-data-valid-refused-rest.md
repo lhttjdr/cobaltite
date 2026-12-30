@@ -13,7 +13,7 @@ depends: [T1062, T1049, T0997]
 claims: []
 progress: 100
 actual_min: 187
-commits: [301953990, dabec4746, bc175f9ed, 10cb6c4fb, b9c881a04]
+commits: [301953990, dabec4746, bc175f9ed, 10cb6c4fb, b9c881a04, 15d32687e]
 batch: 300
 ---
 
@@ -22,6 +22,7 @@ batch: 300
 The rows left by T1062 (its task file, rows left): ADDRESS OF PROGRAM, CHAIN with CHAINING, EXEC of a text-name, user functions, ANY LENGTH, external floating-point, four pointer usages without a known size, STR-059, 060, 095, DAT-284, and 11 rows which fail only compiled or in Java.
 
 ## Log
+- 2026-12-30 10:58 runtime-engineer: **handed in 15d32687e**, the last unit point: the guide names Micro Focus and GnuCOBOL (IBM's Java found the program before: `seen_from`, `is_hidden`); the TO ENTRY part of PGA-119 runs for IBM and GnuCOBOL in the three ways; controls in selfcheck/T1108-logs/control-pointer.log. Found: cobc 3.2 refuses two programs of one name in one file ("redefinition of program ID"), Cobaltite takes them for GnuCOBOL.
 - 2026-12-30 10:27 runtime-engineer: **handed in b9c881a04** after the return (P15, U1 to U4): the table compares the warnings of each case in the three ways; PGA-118, 121 national literals, not yet; PGA-117 unsettled, PGA-120 CALL P after CANCEL. The pointer in a program with an S of its own was wrong in Java and is corrected (PGA-119): so B298 case 51 now runs in Java too, and PGA-021, 022, 110, 111 are `yes`. 1401 tests in 46 binaries, golden 969 files, precheck. Logs: selfcheck/T1108-logs/.
 - 2026-12-30 09:31 runtime-engineer: **handed in 10cb6c4fb** on t1108-address-of-program-code for the code review; it has T0997 up to 494871194. Precheck against c935aa488 ok. Proof: selfcheck/T1108-code.tsv; logs: ~/.cobaltite/scratch-moved/T1108/.
 - 2026-12-30 07:05 runtime-engineer: code begun on a8967c4bf (T0997); design branch merged.

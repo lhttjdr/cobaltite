@@ -1,0 +1,25 @@
+pool-run: took i-0bc5e5670584d428c (4 other runs there)
+pool-run: t1127-shared-storage starts from the build of none
+error: component download failed for clippy-x86_64-unknown-linux-gnu: could not rename 'downloaded' file from '/home/ubuntu/.rustup/downloads/b52b5e99cefde12a46f861c39f335a4fc441e5c56bddf1f4884536ebf29a6fd7.partial' to '/home/ubuntu/.rustup/downloads/b52b5e99cefde12a46f861c39f335a4fc441e5c56bddf1f4884536ebf29a6fd7': No such file or directory (os error 2): No such file or directory (os error 2)
+    Finished `dev` profile [optimized] target(s) in 26.59s
+MF sli same | 1|2|3| #  [w0]
+IBM sli same | 1|2|3| #  [w0]
+MF ose same |  # p/ose.cbl:8:12: not supported: PERFORM of S1, as a parameter of it has no type, which HRLHLHPDF601 of Visual COBOL 9.0 asks for [w0]
+IBM ose same |  # p/ose.cbl:8:12: not supported: PERFORM of S1, as a parameter of it has no type, which HRLHLHPDF601 of Visual COBOL 9.0 asks for [w0]
+MF oot same | 345678gh| #  [w0]
+IBM oot same | 345678gh| #  [w0]
+MF oin same | no| #  [w0]
+IBM oin same | no| #  [w0]
+MF nsr same |  # p/nsr.cbl:14:12: not supported: STRING with OR2 and OWN, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undef [w0]
+      compiled  # p/nsr.cbl:14:12: not supported: STRING with OR2 and OWN, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undef
+      java      # p/nsr.cbl:14:12: not supported: STRING with OR2 and OWN, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes anothe
+IBM nsr same |  # p/nsr.cbl:14:12: not supported: STRING with OR2 and OWN, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undef [w0]
+      compiled  # p/nsr.cbl:14:12: not supported: STRING with OR2 and OWN, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undef
+      java      # p/nsr.cbl:14:12: not supported: STRING with OR2 and OWN, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes anothe
+MF nur same |  # p/nur.cbl:15:12: not supported: UNSTRING with OWN and OR2, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, und [w0]
+      compiled  # p/nur.cbl:15:12: not supported: UNSTRING with OWN and OR2, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, und
+      java      # p/nur.cbl:15:12: not supported: UNSTRING with OWN and OR2, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes anot
+IBM nur same |  # p/nur.cbl:15:12: not supported: UNSTRING with OWN and OR2, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, und [w0]
+      compiled  # p/nur.cbl:15:12: not supported: UNSTRING with OWN and OR2, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, und
+      java      # p/nur.cbl:15:12: not supported: UNSTRING with OWN and OR2, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes anot
+pool-run: sccache: Compile requests 150 Cache hits 112 Cache misses 0 Non-cacheable calls 33 

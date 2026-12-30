@@ -20,6 +20,7 @@ batch: 300
 Root and place: ~/.cobaltite/patches/roots.md, no. 6.
 
 ## Log
+- 2026-12-30 11:01 runtime-engineer: **design handed in f7890f307** after the return: can_touch follows the arguments of PERFORM (SHS-066, 106 to 108, tried in the three ways), nothing refused; SHS-068 has inv, ivn, ivo; SHS-058 to 060, 065 stay defects of Java. Found: COMPUTE of compiled programs looks for the address of an operand after a division by zero, also without a pair (`cbl_based` does not ask `Ctx::skips`): SHS-061 stays a defect there, not of 1a. No code of 1a yet.
 - 2026-12-30 10:46 runtime-engineer: **design handed in 3dabedd48** on t1127-shared-storage-code, no code. That branch is main 01f642d1e with the five design commits: the old branch stands on a join of batch 297 which is not in main. Slices 1 and 2 are five rules: 1a, 1b, 2a, 2b, 2c (section 12). Tried on main with every own item kept for given away: Java stops as run does, but for a section parameter (SHS-066). Logs: ~/.cobaltite/scratch-moved/T1127/.
 - 2026-12-30 09:32 runtime-engineer: code of slices 1 and 2 begun: main merged, the design compared with batches 297 and 298. selfcheck/T1127-points.md is not there yet: no code before it.
 - 2026-12-30 00:28 Round 4 of the design: slice 1 in 8f1fc9b37 (a pair with a place which is not there is dropped; no turns), slice 2 in 3857a3d90 (SHS-098, 099: LEADING of GnuCOBOL without shared storage).

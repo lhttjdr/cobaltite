@@ -6,7 +6,7 @@ state: running
 priority: high
 size: S
 estimate_h: 1
-actual_min: 145
+actual_min: 167
 owner: grammar-engineer
 worktree: ../koopa-rs-t1172-report-names
 branch: t1172-report-names
@@ -15,7 +15,7 @@ claims: []
 progress: 100
 batch: 300
 commits: [b51b47eed, afa560d4f, 68328731d, 25806fba9]
-updated: 2026-12-30 10:38
+updated: 2026-12-30 11:00
 ---
 
 ## Brief
@@ -40,12 +40,12 @@ What study and points missed, each with a row: a printed item without SUM never 
 - 2026-12-30 07:41 → 07:55 grammar-engineer (14 min)
 - 2026-12-30 08:25 → 09:11 grammar-engineer (47 min)
 - 2026-12-30 09:13 → 10:16 grammar-engineer (64 min)
-- 2026-12-30 10:18 → 10:38 grammar-engineer (20 min)
+- 2026-12-30 10:18 → 11:00 grammar-engineer (42 min)
 
 ## Result
 Branch t1172-report-names at 25806fba9: b51b47eed, afa560d4f, 68328731d, merges of a0193e60b (T1173) and 24d9bbef6 (batch299), 25806fba9.
-Rows: REPORT-029 to 069 and 100 to 170. 137 of 137 REPORT rows of table_cases, report_copy_cases, guide, graph and flow tests green on 25806fba9 (tests.log); precheck: two machines went away during it, runs again.
-Golden full ran on 68328731d without its row ids (suites-2.log); no grammar changed since.
+Rows: REPORT-029 to 069 and 100 to 170. 137 of 137 REPORT rows of table_cases, report_copy_cases, guide, graph and flow tests green on 25806fba9 (tests.log). Precheck (precheck-25806fba9.log): all steps ok but one test, the_graph_has_what_the_runs_show, for one-path-external-exclusive-mf and -first-mf (T0651). It is red on 24d9bbef6 alone too (red-on-batch299.log); batch299 has corrected it in ed788f285.
+Golden full on 25806fba9: 971 files, 0 differ.
 
 ## Notes for others
 - row-ids.md: REPORT 100 to 170 are taken by this task (070 to 079 are those of T1173).

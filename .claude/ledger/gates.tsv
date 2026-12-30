@@ -656,3 +656,5 @@ time	task	verb	gate	who	what	back to
 2026-12-30 10:54	T0374	pass	unit	af8936dc2aca1c81b	428a86811	
 2026-12-30 10:54	T1151	pass	unit	af8936dc2aca1c81b	3d02cc784	
 2026-12-30 10:55	B299	submit	it	a613d4e80b6b391ce	full test pm-20261230-102951 on f1ae94e39; three red in tests, corrected ed788f285 (b299-r1, r2.log)	
+2026-12-30 11:00	T1172	submit	design	a1fda7843983aa127	small: 25806fba9	
+2026-12-30 11:01	T1172	return	design	ab57f13bca72b1082	message of IBM SUM V and GC cells; both IBM remedies only for a total printed once	

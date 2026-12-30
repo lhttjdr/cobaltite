@@ -681,3 +681,6 @@ batch	task	first review	cause of each return
 300	T1127	return	design round after the cut: how Java holds an item was taken from memory, not from the Java it writes
 300	T0374	pass	code, unit: round 2
 300	T1151	pass	design, code, unit: round 2
+300	T1172	return	design round 3: a remedy right only in the simplest case
+300	T1172	return	code round 3: a remedy of the guide never run as written
+300	T1172	pass	unit: round 3
