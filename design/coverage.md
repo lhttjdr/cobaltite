@@ -15,28 +15,14 @@ Counts which statements, procedures and branches a run executed, and what the si
 | `crates/cobaltite-interp`, `crates/cobaltite-llvm`, `crates/cobaltite-native` | Count in the interpreter and in compiled programs |
 | `crates/cobaltite-semantics/src/flow.rs` | `Flow::statements_in_text` numbers the statements of each section and paragraph, for the graph and for coverage |
 | `apps/cobaltite-cli/src/ids.rs` | Makes the ids of coverage of these numbers and the names of the graph |
-| `crates/cobaltite-java/src/lines.rs`, `smap.rs` | The lines of Java of each class with their places, for `coverage jacoco` |
-| `apps/cobaltite-cli/src/coverage_java.rs` | `coverage jacoco`: from the lines which JaCoCo covered to the probes of the program |
-| `apps/cobaltite-cli/src/coverage_report.rs` | The reports, with what is not known |
+| `crates/cobaltite-java/src/Cobol.java`, `Left` | In a run with `-Dcobaltite.record=<file>`: records the lines of Java which an exception leaves |
+| `apps/cobaltite-cli/src/coverage_java.rs` | `coverage jacoco`: from the lines of JaCoCo and the record to the probes of the program |
 
 Check, lint and graph do not lower with coverage.
 
 ## Data and states
 
 - `Condition::Observed` is there only with `Options::coverage`. Its `decision` is `usize::MAX` until a counted branch numbers it; one which stays so is evaluated and not recorded.
-- **A statement is one copy**: `Program::statements` has one for each file, line, column and chain of COPY, as the graph has. Only a statement which is lowered again without another COPY, as a call of a parameterized section, is there once. A program in the file has `ids: 2` for this numbering; one without it is of an older version.
-- **What a line of Java is for**, in the vendor section `cobaltite` of the SMAP:
-
-  | Line | Says |
-  | --- | --- |
-  | `source <file> <hash>` | the source, and the SHA-256 of its text after COPY and REPLACE, as `cobaltite java` reads it. `coverage jacoco` reads the source in the same way for the comparison: conditional compilation can give `run` another text |
-  | `program <line of Java> <n>` | from there on the code is of the n-th program of the source, in the order of the lowering; a contained program is a class in the same file of Java |
-  | `<line of Java> <place>` and, for each COPY from the outermost, a further ` <place>` | the statement or phrase, or `-` |
-  | `leaves <line of Java>` | a `throw` of `StopRun`, `GoBack` or `CameBack` |
-  | `failed <line of Java>`, `started <line of Java>` | in `main`: the program ended by a run-time error; it was started here |
-
-  `COBOL_LINES` in the Java source stays as it is: messages of errors do not name the COPY.
-- **Known or not**: each probe is executed, not executed, or not known with a reason: `left`, `error`, `end` (how the run ended is not known), `no-code`, `no-class`. The file has the probes not known in `unknown` of the program: `id`, or `statement` and `case`, `position`, `why`.
 - `Statement::number` is the number in the text. The list `Program::statements` keeps the order of the lowering, which differs: SEARCH comes to WHEN before AT END, CALL and INVOKE to the NOT phrase first and every other statement to it last, however they are written, and USE is not lowered.
 
 ## Steps
@@ -45,59 +31,85 @@ Each statement and each edge of a counted branch adds one to its count when cont
 
 Adding a file to another (`added`, in `cobaltite-cli` and in `cobaltite-native`): programs are the same by id, file, hash and session, unless a place has another statement id in the one than in the other; then both are kept. Entries are joined by id or statement, case and place, and what is only in one is taken over.
 
-### From JaCoCo to the probes
+### What JaCoCo does not see
 
-JaCoCo sets a probe at the end of a block of bytecode and before a line which calls a method, where control comes to it from the line above. A line is covered if a probe behind it was passed. So **covered means executed, and not covered does not mean not executed**: when an exception leaves a line, that line has no probe passed, nor have the lines before it back to the last probe. Tried (JaCoCo 0.8.13, Java 17): `IF K = 9 PERFORM R ELSE PERFORM S` with STOP RUN in S leaves the condition uncovered too; so does a PERFORM which came back and stands before it.
+JaCoCo sets a probe at the end of a block of bytecode, and before a line which calls a method if control comes to it from the line above. A line is covered if a probe behind it was passed. When an exception leaves a line, it is not covered, nor are the lines before it back to the last probe: the condition of the IF around it, a MOVE, a PERFORM which came back. So **covered means executed, but not covered does not mean not executed**.
 
-What leaves a line in a translated program:
+In a translated program these leave a line by an exception:
 
-| How the performed or called code ends | In Java | What it leaves |
-| --- | --- | --- |
-| comes back; EXIT PARAGRAPH, SECTION, PERFORM; EXIT PROGRAM in the first program; GO TO within the range | returns | nothing |
-| STOP RUN, GOBACK in the first program, the end of the program in a performed range | `StopRun`, but `return` where nothing is behind it | each PERFORM, SORT, statement with a USE procedure, CALL and INVOKE around it |
-| GOBACK, EXIT PROGRAM in a called program | `GoBack`, but `return` where nothing is behind it | each PERFORM, SORT and statement with a USE procedure of that program |
-| an outer PERFORM comes back (PERFORM-TYPE other than MF) | `ComesBack`, `CameBack` | the PERFORMs within it |
-| a run-time error | `RuntimeException` | the statement, and all around it |
+| What | In the runtime |
+| --- | --- |
+| STOP RUN, GOBACK of the first program, the end of the program in a performed range, the end of the run by the class library | `StopRun`, also `StopRun.ofLibrary` |
+| GOBACK and EXIT PROGRAM of a called program | `GoBack` |
+| a PERFORM within which an outer one comes back (PERFORM-TYPE) | `Performs.ComesBack`, `CameBack` |
+| a run-time error | any other exception; it comes to `Cobol.failed`, `Cobol.nesting` or `CobolUnit.failed` |
+| a size error of floating point or of a power, which the statement takes itself | `HexFloat.SizeError`, `Functions.DivisionByZero`, `NoPower` |
 
-ABEND, XCTL and RETURN of CICS and XML PARSE are not in this table: Java refuses the programs.
+`System.exit` is called in `ends`, `failed`, `nesting` and `configurationOfJvm` only, each behind the end of the program or before its start, and `halt` nowhere. EXEC CICS and XML PARSE are refused in Java.
 
-1. **Read** the lines of the report for the classes of the given programs, each with its program, place and COPY. A class of another source is passed over. Another hash, or a class without these lines, stops the command.
-2. **How the runs ended**: by an error if a line `failed` is covered, or the line of `Cobol.nesting` or `CobolUnit` which takes an error. Known if a line `started` or the driver of the test suite is covered; else not known, and handled as an error with the reason `end`.
-3. **Executed**: a covered place. All before it in its group of blocks was executed too. All behind it in the group as well, if no run ended by an error, up to the next covered place if one did. The start of the program is executed if anything in the program is.
-4. **What can have been left**, L: an uncovered place
-   - at the end of a block with PERFORM, SORT, a USE procedure, CALL or INVOKE, if in what it performs or calls, followed through GO TO, PERFORM and CALL, a covered line `leaves` is, of those which leave it by the table, and if the start of what it performs is not known as not executed;
-   - any, if a run ended by an error or it is not known.
-5. **Not executed**: an uncovered place with Java code from which no way through uncovered places comes to L. The others are not known, with the reason of L.
-6. **Groups**: executed or not as one of their places tells; not executed also if control comes to them only from groups not executed; else not known. Control comes to a section or paragraph from the PERFORMs and GO TOs of it and from the end of the one before; to a USE procedure and an ENTRY point also from elsewhere, so they are never told not executed by this. A statement whose phrases have places of their own (UNTIL, VARYING, WHEN) is executed if one of them or a statement in it is.
-7. **Without Java code**: a place which has none tells nothing (`no-code`); its probes are known if their group is.
-8. Statements, edges and procedures take the state of their group. Conditions and MC/DC are not in the report of JaCoCo.
+### The record
 
-### Reports and adding
+With the property, and only then, the runtime
 
-- A line is covered if a statement on it was executed, else not known if one is not known, else missed. Percentages are of covered and missed lines, and the text report has the number of the others beside them.
-- LCOV, the XML of JaCoCo and Cobertura have nothing for a line which is not known: it is left out, and a message on the standard error tells how many.
-- Adding: a count above 0 and `unknown` is the count; 0 and `unknown` is `unknown`.
+1. at its start notes whether the `main` at the bottom of the stack is that of a translated class (it has `COBOL_LINES`) or the driver of a test suite, and adds a hook for the end of the JVM and a handler for exceptions which nothing takes;
+2. notes `file:line` of each frame on the stack when one of the exceptions above is made (`StackWalker`), and for a run-time error those of its stack trace and of its causes where it arrives. **A line on the stack is a line being executed**, so also the lines above the program which a GoBack comes back to are rightly there;
+3. at the end of the JVM appends to the file, in one write: `run <session> <how>`, then the lines. `<session>` is the id which the agent of JaCoCo has in the same JVM (`org.jacoco.agent.rt.RT.getAgent().getSessionId()`), which is in the report too as `sessioninfo id`.
+
+`<how>` is `whole`, or why the record is not:
+
+| `<how>` | When |
+| --- | --- |
+| `other-main` | started by a class of the user, which can take an exception without the runtime |
+| `running` | the JVM is ended from outside, as by SIGTERM, while a translated program runs |
+| `cut` | a stack trace has as many frames as the JVM gives (1024 if `-XX:MaxJavaStackTraceDepth` sets no other number), or none |
+| `dumped` | the agent does not write at the end alone (`output` other than `file`, or `jmx=true`) |
+
+A file which is there and does not begin with `cobaltite record 1` is left as it is, with a message. A JVM which is killed (SIGKILL) writes neither its counts nor a record: the report has nothing of it.
+
+### From the lines to the probes
+
+`coverage jacoco <report.xml> <classes> [--record <file>] …`. The report **has its record** if each `sessioninfo` has one `run` with its id and `whole`, the same number of times. Then:
+
+1. A place is **executed** if one of its lines is covered or recorded.
+2. It is also executed if a recorded place which is not covered comes after it with no other way in between: back through its block, and from the start of a block to the only one which goes on to it. A block to which several go on ends this: there JaCoCo has a probe on each way. Of those which go on to it, one with an uncovered place is not known.
+3. Every other place with a line of Java is **not executed**.
+4. A place was **passed** if it was executed and none of its lines is recorded and not covered. Behind one which was not passed nothing of its block was executed.
+5. A probe has the state of the next place with Java code in its block. If none follows: executed if the last place before it was passed, or if the block has none and the only one going on to it is a PERFORM or CALL which was passed; not executed if that place was not executed or not passed; else not known. A PERFORM with TIMES, UNTIL or VARYING does not count here: its place is that of the loop.
+6. As before: a statement was executed if one of its phrases or a statement in it was; a procedure, if a statement of it was.
+
+Without its record, one rule: what is covered was executed, a program was not if nothing of its file of Java is covered (a contained program has the file of the outer one), and **everything else is not known**.
+
+What is not known is left out of the file, and the command says so on the standard error, with the reason and what to do:
+
+```
+<program>: not known: 7 statements, 4 branches, 2 procedures. <reason>
+```
+
+| Reason | Text |
+| --- | --- |
+| no `--record` | `The report does not tell what an exception left. Run it with -Dcobaltite.record=<file> beside the agent of JaCoCo, and give --record <file>.` |
+| a session without a whole run | `Run <session> of the report <has no record \| was started by another main \| was still running \| has a stack longer than its trace: add -XX:MaxJavaStackTraceDepth=1000000 \| was dumped before its end>.` |
+| no Java code | `They have no Java code.` |
 
 ## Decisions
 
 - **The graph is the measure of the ids**: an index keeps them. Nothing but `statements_in_text` numbers a statement. One which the flow of control does not have is an internal error with coverage, not a number of its own.
-- **Not known instead of 0**: a statement told as not executed though it ran is a wrong answer which nobody sees. That fewer are known after a run-time error is told with its number.
-- **The place carries its COPY and program** instead of leaving out what several copies share: the translation has the code of each copy.
-- **Ruled out: other Java code for coverage**, as a counter behind each call. What is measured has to be the program which is delivered.
-- **Ruled out: the missed branches of JaCoCo** (`mb`, `cb`): the branch into a block which an exception leaves is missed too.
-- **Ruled out: to conclude from an executed paragraph that a PERFORM was executed**: control can fall into it.
+- **Recorded, not concluded.** To conclude from the program which places an exception can have left tells too much as not known (1 of 10 statements known after a run-time error), and is wrong for what it does not think of. The runtime knows the lines.
+- **The translated program stays as it is**: only the runtime records, and only with the property. What is measured is what is delivered.
+- **The session id** joins record and report, not the time: runs can be at the same time, and several can be in one report.
+- **Without the record no 0** but for a program which was never started: a statement told as not executed though it ran is a wrong answer which nobody sees.
+- **Ruled out: the missed branches of JaCoCo** (`mb`): the branch into a block which an exception leaves is missed too.
 - **Not joined by the order of the lists**: `coverage jacoco` leaves out what it does not know, so the lists of two files differ.
 - **What takes a condition apart looks through `Condition::Observed`**, so that a program is taken or refused alike with coverage and without. SEARCH ALL needs the parts of its WHEN (`split` in `searching.rs`) and drops the marks: SEARCH counts no branch, so they are in no decision.
 
 ## Refusals
 
-- The WHEN which SEARCH ALL refuses is refused in the same words with coverage.
-- `coverage jacoco` ends with 2 and writes no file, after the options are read and before anything is counted:
-  - `<file>: the classes in <folder> were made from another text of it. Translate it again with cobaltite java --classes, and run it again under JaCoCo.` (COV-053)
-  - `<class>: made by another version of cobaltite. ` and the same remedy (COV-054)
+None of its own. The WHEN which SEARCH ALL refuses is refused in the same words.
 
 ## Known limits
 
+- What `coverage jacoco` does not know is in its message only, not in the file and the reports.
+- With the record each GOBACK of a called program walks the stack, so a run with many CALLs is slower.
+- A copybook which several programs or paragraphs copy has one place for all in the classes (COV-066).
 - SEARCH has no counted branches and no conditions: the statements of AT END and WHEN tell where control went.
-- An `Error` of the JVM (no memory) in a program which does not run in `Cobol.nesting` leaves no line which tells it: what it left is then told as not executed.
-- After a run-time error the report of JaCoCo does not tell which statement failed; `run --coverage` does.
+- A statement of a copybook copied several times in one program has the id of its first copy and the counts of all, so coverage does not tell which copy was executed (COV-023).
