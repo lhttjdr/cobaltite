@@ -11,7 +11,7 @@ use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::Arc;
 
-use cobaltite_cobol::sources::{CompilerDirectives, ContinuationOfLines, DebuggingMode, InlineComments, LOCCount, ProgramArea, SourceCharacters, SqlComments};
+use cobaltite_cobol::sources::{CompilerDirectives, ContinuationOfLines, DebuggingMode, DebuggingReach, InlineComments, LOCCount, ProgramArea, SourceCharacters, SqlComments};
 use cobaltite_cobol::files::CobolFiles;
 use cobaltite_cobol::{column_rule, SourceFormat, TabStops};
 use cobaltite_core::data::{Data, Position, TokenRef};
@@ -21,6 +21,7 @@ use cobaltite_core::sources::{EndingHyphens, LineEnding, LineSplitter, Source, T
 use cobaltite_core::targets::{Target, TokenTracker};
 use cobaltite_core::trees::{Tree, TreeBuilder};
 use cobaltite_grammars::dialects::{CodeTarget, Dialect};
+use cobaltite_parser::preprocessing::debugging;
 use cobaltite_parser::KeptParse;
 
 /// How to parse one file.
@@ -49,6 +50,8 @@ pub struct ParseOptions {
     pub dialect: Option<Dialect>,
     /// See [`cobaltite_parser::ParserConfig::executing`].
     pub executing: bool,
+    /// See [`cobaltite_parser::ParserConfig::debugging_mode`].
+    pub debugging_mode: bool,
     /// The symbols which are defined from outside the source: those of DEFINE= of Pro*COBOL (Pro*COBOL Programmer's Guide 10.2,
     /// 14-14), for EXEC ORACLE IFDEF and IFNDEF.
     pub symbols: Vec<String>,
@@ -174,7 +177,9 @@ impl GrammarParser {
         };
         let tokens = TokenSeparator::new(Box::new(area));
         let comments: Box<dyn Source> = Box::new(InlineComments::new(Box::new(tokens)));
-        let comments = if opts.executing { Box::new(DebuggingMode::new(comments)) } else { comments };
+        let reach = debugging::reach_of(opts.dialect);
+        let has_debugging_mode = (opts.executing || opts.debugging_mode) && reach != DebuggingReach::Nothing;
+        let comments: Box<dyn Source> = if has_debugging_mode { Box::new(DebuggingMode::new(comments, reach)) } else { comments };
         let comments: Box<dyn Source> = match opts.dialect {
             Some(d) => Box::new(cobaltite_grammars::notes::NoteText::new(comments, d)),
             None => comments,
@@ -391,7 +396,10 @@ impl Parser for GrammarParser {
         }
         // As `CobolParser` tells them without preprocessing.
         let not_read = tree.as_ref().filter(|_| !opts.executing).and_then(|t| cobaltite_parser::preprocessing::statements_not_read(t, opts.dialect));
-        let preprocessing: Vec<cobaltite_parser::Problem> = not_read.into_iter().collect();
+        let mut preprocessing: Vec<cobaltite_parser::Problem> = not_read.into_iter().collect();
+        if let Some(tree) = tree.as_ref().filter(|_| opts.debugging_mode && !opts.executing) {
+            preprocessing.extend(debugging::not_read(tree, debugging::reach_of(opts.dialect)));
+        }
         let mut warnings = warnings;
         warnings.extend(preprocessing.iter().map(|p| (None, p.text.clone())));
         ParseOutcome { accepted, tree, is_only_part: is_not_read && errors.len() == 1 && !begins_unit, tokens, token_trees, errors, warnings, preprocessing, told, loc, source_bytes }
@@ -436,6 +444,7 @@ impl Parser for PreprocessingParser {
             strict: opts.strict,
             dialect: opts.dialect,
             executing: opts.executing,
+            debugging_mode: opts.debugging_mode,
             symbols: opts.symbols.clone(),
             sql_include_folders: opts.sql_include_folders.clone(),
             cobcpy: opts.cobcpy.clone(),

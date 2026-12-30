@@ -43,7 +43,7 @@ use std::sync::{Arc, LazyLock, Mutex};
 
 use cobaltite_cobol::{Extensions, FirstFolder, Later, NameCase, PathsOrder};
 use std::path::PathBuf;
-use cobaltite_cobol::sources::{Characters, CompilerDirectives, ProgramArea, SourceFormat, Tabs};
+use cobaltite_cobol::sources::{Characters, CompilerDirectives, DebuggingReach, ProgramArea, SourceFormat, Tabs};
 use cobaltite_core::data::{self, tokens, Data, DialectMark, DialectUse, Tag, TokenRef};
 use cobaltite_core::grammar::Grammars;
 use cobaltite_core::names::Names;
@@ -889,6 +889,18 @@ impl Dialect {
     /// such a line is a comment before that, unless it compiles these lines.
     pub fn replaces_in_debugging_lines(&self) -> bool {
         self.name != "GC"
+    }
+
+    /// How far WITH DEBUGGING MODE reaches: "all clauses of the Source-Computer paragraph apply to the source unit in which they are
+    /// explicitly or implicitly specified and to any source unit contained within that source unit" (HRLHLHPDF203 of Enterprise
+    /// Developer 2.1; so X3.23-1985, VI-10, and RM/COBOL 12 Language Reference, p. 61). For cobc 3.2 it is on up to the end of the file.
+    /// For Hitachi the clause is only a note, and the option -DebugLine decides (3021-3-602-50, PDF page 784).
+    pub fn debugging_reach(&self) -> DebuggingReach {
+        match self.name {
+            "GC" => DebuggingReach::File,
+            "HITACHI" => DebuggingReach::Nothing,
+            _ => DebuggingReach::Program,
+        }
     }
 
     /// Whether `>=` is one text-word of COPY REPLACING and REPLACE, and `#` a part of one: `#` stands before a data name for Micro

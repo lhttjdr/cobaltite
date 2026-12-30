@@ -101,6 +101,7 @@ pub use report_groups::{facts as report_facts, Facts as ReportFacts};
 pub use storage::{given_binary_size, Sign, SqlPseudo, Usage};
 pub use uses::{correspond, first_there, is_of_old_contents, leaves_its_table, measures, share_storage, undecided, Access, Use};
 pub use cobaltite_core::trees::is_left;
+pub use cobaltite_parser::preprocessing::debugging::Misread;
 pub use syntax::{is_program_address, at_pointer, operator_symbol, control_literal, control_literal_refused, EMPTY_LITERAL, hexadecimal_bytes, high_low_modifier, high_low_names, is_member_called, member_names, is_copied, screen_at, not_understood, octal_literal, octal_literal_refused, own_name, qualifier_names, NotUnderstood, OddDigits, text_of, text_with_places, word_count, whole_word_of};
 
 #[derive(Clone, Debug)]
@@ -375,8 +376,13 @@ pub struct Program {
     /// The same: statements which use something that is not known, each with the reason that `unknown` gets.
     pub untold: Vec<(Rc<Tree>, &'static str)>,
     pub issues: Vec<Issue>,
+    /// A debugging line of its source unit which was read as a comment or as text, and is the other one.
+    pub debugging: Option<Misread>,
+    /// The COPY or REPLACE statement which was not done, and in which WITH DEBUGGING MODE can be for its debugging lines.
+    pub(crate) unread_clause: Option<Rc<Tree>>,
     /// Places where definitions may be missing: COPY and REPLACE statements which were left in the text
-    /// ([`is_left`]), REPLACE also in a program around it, and source text the grammar did not understand. In the order
+    /// ([`is_left`]), REPLACE also in a program around it, and source text the grammar did not understand. Also WITH DEBUGGING MODE,
+    /// or the unit without it, where a debugging line was read wrongly, and the statement in which that clause can be. In the order
     /// in which the program is read: what is found wrong before the first one is certain.
     pub gaps: Vec<Rc<Tree>>,
     pub(crate) names: HashMap<String, Vec<Definition>>,

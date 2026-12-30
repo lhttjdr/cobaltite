@@ -663,6 +663,7 @@ MQI 的 CALL 按 MQI 调用显示：它的语句带 `mqi`，并 `CALLS` 一个 k
 | 没有 UPDATE、SECURE 和 NO-ECHO 的 `ACCEPT X AT 0101`，以及其他从屏幕接收数据项的 ACCEPT（Micro Focus） | `write` | `write`，以及带 `implicit` 的 `read` 和它的 `REACHES`；该值可能是前一次调用留下的时，程序有 `next-call` |
 | `FUNCTION SUM(T(ALL))`，T 有 DEPENDING ON，以及 JSON GENERATE 和 JSON PARSE 中省略最后一个下标的 T（Micro Focus） | 没有计数项的 `USES` | 带 `implicit` 的 `read`，以及它的 `REACHES` |
 | 位于带 DEPENDING ON 的表之后的项：使用 ODOSLIDE（Micro Focus）时、IBM，以及 Cobaltite 的规则尚未登记它是否移动的方言（Fujitsu、Hitachi、RM/COBOL、1985 年标准、GnuCOBOL） | 没有计数项的 `USES` | 带 `implicit` 的 `read`，以及它的 `REACHES` |
+| `WITH DEBUGGING MODE` 程序中第 7 列为 `D` 的[调试行](../../using/other-results.md#调试行)（Hitachi 除外） | 注释：图中没有其中的任何内容 | 与其他行相同。同一段落内它们之后的语句编号 `#n` 变大，所以 id 不同 |
 | 有 CRT STATUS 时的 `ACCEPT F1 AT P1`，P1 是指针（Micro Focus） | CRT STATUS 被写 | 不被写 |
 | 可能是另一程序的退出程序的程序中的 HANDLE ABEND RESET | 不说明 | `unknown` 中有 `abend-program` |
 | `CALL "INN"`，INN 嵌套在别的程序中，调用方不能引用其名字 | 有到嵌套的 INN 的 `CALLS` 和 `PASSES`；另有独立的 INN 或 `ENTRY "INN"` 时带 `ambiguous`；同名的库例程被遮住 | 不再到嵌套的那一个：到独立的 INN，否则到有 `ENTRY "INN"` 的程序，否则到该名字的 `Routine`（如 `CBL_TOUPPER`）；都没有时 `unknown` 中有 `not-found`，并有 `found: false` 的 `Program` INN |

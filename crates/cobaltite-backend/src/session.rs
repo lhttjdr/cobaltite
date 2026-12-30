@@ -234,6 +234,7 @@ pub fn options(path: &str, text: &str, settings: &ParserSettings) -> Result<Pars
         // Without strict mode it does not have to be known.
         dialect: syntax_of(settings).ok(),
         executing: false,
+        debugging_mode: true,
         symbols: match settings.sql {
             SqlPrecompiler::Oracle => {
                 let levels: Vec<&[String]> = settings.precompiler_options.iter().map(Vec::as_slice).collect();
@@ -500,21 +501,21 @@ impl Session {
     /// it too; and the syntax of the file.
     pub fn checking(&mut self, path: &str, settings: &ParserSettings) -> Result<Checking, ApiError> {
         let (text, read) = read_source_checked(path, settings)?;
-        let parser = self.parser_for_text(path, &text, settings, None)?;
+        let parser = self.parser_for_text(path, &text, settings, None, true)?;
         Ok(Checking { parser, text, read, syntax: syntax_of(settings)? })
     }
 
-    /// As [`Session::checking`], for `cobaltite format`: never with preprocessing.
+    /// As [`Session::checking`], for `cobaltite format`: never with preprocessing, and with its debugging lines as they are written.
     pub fn formatting(&mut self, path: &str, settings: &ParserSettings) -> Result<Formatting, ApiError> {
         let text = read_source(path, settings)?;
-        let parser = self.parser_for_text(path, &text, settings, Some(false))?;
+        let parser = self.parser_for_text(path, &text, settings, Some(false), false)?;
         let cuts_ctrl_z = !syntax_of(settings).is_ok_and(|d| d.keeps_ctrl_z());
         Ok(Formatting { parser, encoding: settings.encoding.clone(), cuts_ctrl_z })
     }
 
     /// The parser of [`Session::checking`] for a file and its text; `preprocessing`, if given, in
-    /// place of that of the settings.
-    fn parser_for_text(&mut self, path: &str, text: &str, settings: &ParserSettings, preprocessing: Option<bool>) -> Result<cobaltite_parser::CobolParser, ApiError> {
+    /// place of that of the settings. `debugging_mode`: see [`cobaltite_parser::ParserConfig::debugging_mode`].
+    fn parser_for_text(&mut self, path: &str, text: &str, settings: &ParserSettings, preprocessing: Option<bool>, debugging_mode: bool) -> Result<cobaltite_parser::CobolParser, ApiError> {
         let opts = options(path, text, settings)?;
         // The parser of cobaltite_parser does not take them for one parse; only the GrammarParser does.
         if !has_usual_line_endings(&opts, settings) {
@@ -533,6 +534,7 @@ impl Session {
             build_trees: true,
             strict: opts.strict,
             dialect: opts.dialect,
+            debugging_mode,
             symbols: opts.symbols,
             sql_include_folders: opts.sql_include_folders,
             cobcpy: opts.cobcpy,
