@@ -955,3 +955,8 @@ time	task	verb	gate	who	what	back to
 2026-12-30 14:53	T1196	pass	code	reviewer-T1196-1	small: report of 14:53 at bab85ed60	
 2026-12-30 14:53	T1196	submit	unit	ab13f11e59916a746	bab85ed60, tests.log, docs.log	
 2026-12-30 14:53	T1196	pass	unit	reviewer-T1196-1	report of 14:53; docs green at bab85ed60	
+2026-12-30 15:00	T0377	submit	design	runtime-engineer-t0377	small: 3371a7131 in t0377-evidence after review 1; replies in selfcheck/T0377-reply-1.md; suites and precheck green on the commit	
+2026-12-30 15:01	T1192	submit	design	T1192-author	small: b3038e6fc in t1192-passwords, review 1 answered (selfcheck/T1192-reply-1.md); missing dimension: place of the statement in the text, part or whole; matrix 782 lines, PWD-028 to 037; precheck ok against e01cda0fa	
+2026-12-30 15:01	T1213	pass	study	feasibility-checker	study, matrix, points, code of debugging_mode.rs, tokens.rs, parser.rs, ir/debugging.rs; 14 programs run/compiled/Java, graph free and EXEC SQL. Slice 1, with the corrections of section 9: the clause ends with the program which has it; ir/debugging.rs:97 too. Slice 3 waits for a web search	
+2026-12-30 15:01	T1217	return	study	feasibility-checker	A1 refuted: record format is missing. Fixed file with records of 4 and 8: the value writes 4 bytes, page 2-54 has the maximum length; RECORDING MODE V and RECORD VARYING lose their headers, no page (D6 for the PM). Section 9 of the study	
+2026-12-30 15:01	T1182	submit	code	engineer	CICS part: 029862be8 (t1182-cics-dli, on T1141 7a784c4ea); precheck ok; cics_cases 136 programs of 82 rows, run and compiled	

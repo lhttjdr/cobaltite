@@ -1,0 +1,6 @@
+pool-run: 5 runs are under way on each machine; waiting for a place
+pool-run: running now
+pool-run: took i-028999688ff54d86c (4 other runs there)
+pool-run: error: only 6 GB free on the machine, 8 are needed; remove finished tasks (pool-run.sh --clean <machine> <name>): 3.4G t-batch301,1.7G t-t0614-snap,4.1G t-t0702-locks,15G t-t0948-into,3.6G t-t1182-cics-dli,1.1G t-t1197-screen-keys,2.2G t-t1205-display-signs,15G t-t1215-mut,
+tar: -: Wrote only 4096 of 10240 bytes
+tar: Error is not recoverable: exiting now

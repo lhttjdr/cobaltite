@@ -66,6 +66,8 @@ No slice for the proof at the end: each proves its own check. Before 1, 4 and 5 
 
 ## Time
 
+- 2026-12-30 14:53 → (open) runtime-engineer (code of slices 1, 2, 4)
+
 - 2026-12-30 13:28 (first trial; reading before it not counted) → 2026-12-30 13:40 feasibility-checker (study check, no pool)
 
 - 2026-12-30 12:48 → 2026-12-30 13:27 task-investigator (study; read-only, trials with the binary of 12:41)

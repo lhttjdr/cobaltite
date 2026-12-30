@@ -1,4 +1,4 @@
-# T1182, CICS part, code. 136 programs of 83 rows (run and compiled): apps/cobaltite-cli/tests/cics_cases.txt. DL/I lines (P4 to P9, P18 to P20) follow with that part.
+# T1182, CICS part, code, commit 029862be8. 136 programs of 82 rows (run and compiled): apps/cobaltite-cli/tests/cics_cases.txt. CDL-017 stays a defect, as the page has it under known limits.
 reader	P10: a browse is answered in one place, for run and compiled: Reading::turn, starts_at, goes_on, start_of_browse; search for `browses`, `first_from`, `Browse {` in crates and apps: store.rs only; READ and DELETE keep first_from and starts_with	crates/cobaltite-description/src/cics/exec/store.rs
 reader	EIBRCODE is set in `ends` only; EIBRSRCE and EIBDS in `begins` only	crates/cobaltite-description/src/cics/exec/commands.rs
 reader	the graph lists the conditions of each command after its page: ILLOGIC and NOTFND are there for READ, STARTBR, RESETBR, READNEXT, READPREV already; EIBRSRCE and EIBRCODE as set by START, READQ, RECEIVE: nothing to change; check and lint read names only	crates/cobaltite-graph/src/cics_conditions.tsv crates/cobaltite-semantics/src/registers.rs
@@ -24,3 +24,4 @@ control	two conditions survived the first build: a generic X'FF' in starts_at ch
 question	an order of checks: UPDATE and the kind of RIDFLD, then 24, 26, 42, 25, then RIDFLD; INTO and RIDFLD stay after a condition	crates/cobaltite-description/src/cics/exec/store.rs
 question	two readings: every program refused by UCI053 and UCI056 gives two results by the pages, and where they agree it goes on: CDL-118, 119, 160, 161, 163, 166	selfcheck/T1182-logs/tests.log
 question	an interface of compiled programs: unchanged, the rules are in the runtime which they are linked with	crates/cobaltite-native/src/cics.rs
+claim	P4, P5, P6, P7, P8, P9, P18, P19, P20 are of the DL/I part: nothing of it is in the commit of the CICS part, and each gets its own line when that part is handed over	design/dli.md

@@ -1,4 +1,4 @@
-# T1192, reply to review 1 (153c56cdc)
+# T1192, reply to review 1 (b3038e6fc)
 Missing dimension: **where the statement stands in the text**, and with it whether the reader gets the whole statement or a part. It decided by the first word of what it was given. selfcheck/T1192-matrix.tsv has the dimension; `combinations.rs` makes each combination in the tests of Rust and Java (about 30900 texts, 0 wrong).
 
 1. Corrected. `NotUnderstood::text` finds the places in the whole statement and cuts then; messages of the IR about a part too. Each form went through unknown, format, ir, java, check --for, lint and export with its index.json (PWD-037).

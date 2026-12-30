@@ -20,3 +20,5 @@ P15 Published results of others are named as such, with their date, and not as t
 P16 The guide (en, zh, ja): who is affected (heading AFTER PAGE, lines without the phrase), old and new bytes, what to write; the examples are run by a test. `docs/using/compiled.md` no longer tells AFTER 1 for the plain WRITE of Micro Focus, but does for IBM.
 P17 Which tests of today pinned the LF: list them with the reason each expected result changed.
 P18 `three_ways` results: a line `Changed-results:` for each program.
+P19 Records of 4 and 8 bytes in a fixed file: a plain WRITE beside ADVANCING writes as many bytes as in the file without ADVANCING (2-54, "same length as the maximum length record"), in run, compiled and Java; GC as measured.
+P20 RECORDING MODE V, RECMODE"V", RECORD VARYING with mixed WRITEs, and with the ADVANCING never reached: by D6, not by the fixed-format page.

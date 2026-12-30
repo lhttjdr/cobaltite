@@ -22,3 +22,4 @@ P17 Suppression comments and `cobaltite-lint: allow` on or beside a D line; cove
 P18 USE FOR DEBUGGING without the clause stays what it is here; it is not made worse.
 P19 A copybook with D lines checked alone: no false problem, and not silent.
 P20 Guide in en, zh, ja: who gets new findings or another exit status, and why.
+P21 Sibling contained programs, the first with the clause, the second without (`check/sib.cbl`): comments in the second. Only the contained program has the clause, the outer one with and without D lines (`m_inner`, `inner_only.cbl`): run, compiled and Java execute it; `ir/src/debugging.rs:97` no longer counts lines of contained programs.
