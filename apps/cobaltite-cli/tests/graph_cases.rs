@@ -379,6 +379,7 @@ fn edges_of_invoke_as_server_express_2_0_opfwin_18_2_2_clintr0k() {
 
 /// REPORT-040 (HRLHLHRWRI17, HRLHLHRWRI10; X3.23-1985, XIII-66): two reports have a DETAIL D1, and each statement has the file, the items,
 /// the counters and the USE procedure of the report which it names. A name which can be both has none of them, and that is told.
+/// R1 has another DETAIL D3 with a procedure, which `GENERATE D1 OF R1` does not perform: R1 is no second name there.
 #[test]
 fn files_and_items_of_qualified_details_hrlhlhrwri17() {
     let root: PathBuf = std::env::temp_dir().join(format!("cobaltite-graph-qualified-details-{}", std::process::id()));
@@ -391,9 +392,9 @@ fn files_and_items_of_qualified_details_hrlhlhrwri17() {
     let source = format!(
         "IDENTIFICATION DIVISION.\nPROGRAM-ID. MA.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\nSELECT F ASSIGN TO \"F\".\nSELECT G ASSIGN TO \"G\".\n\
          DATA DIVISION.\nFILE SECTION.\nFD F REPORT IS R1.\nFD G REPORT IS R2.\nWORKING-STORAGE SECTION.\n01 A PIC 9.\n01 B PIC 9.\n01 C PIC 9.\n01 E PIC 9.\n\
-         REPORT SECTION.\n{}{}PROCEDURE DIVISION.\nDECLARATIVES.\nDS SECTION.\nUSE BEFORE REPORTING D1 OF R2.\nDP.\nCONTINUE.\nEND DECLARATIVES.\nMS SECTION.\n\
+         REPORT SECTION.\n{}{}PROCEDURE DIVISION.\nDECLARATIVES.\nDS SECTION.\nUSE BEFORE REPORTING D1 OF R2.\nDP.\nCONTINUE.\nES SECTION.\nUSE BEFORE REPORTING D3.\nEP.\nCONTINUE.\nEND DECLARATIVES.\nMS SECTION.\n\
          M1.\nINITIATE R1 R2.\nGENERATE D1 OF R1.\nGENERATE D1 IN R2.\nGENERATE D1.\nTERMINATE R2.\nDISPLAY PAGE-COUNTER OF R1 PAGE-COUNTER OF R2.\nSTOP RUN.\n",
-        report(1, "A", "C"),
+        report(1, "A", "C") + "01 D3 TYPE DETAIL LINE PLUS 1.\n05 COLUMN 1 PIC 9 SOURCE E.\n",
         report(2, "B", "E"),
     );
     std::fs::write(root.join("src/ma.cbl"), source).unwrap();
