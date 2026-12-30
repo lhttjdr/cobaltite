@@ -26445,5 +26445,59 @@
    "2abcdefghnew",
    "8abcdefghnew"
   ]
+ },
+ {
+  "id": "PHC-131",
+  "page": "HRLHLHDPF602 (VC 11.0 ja); HRLHLHCOMP02 (ED 2.1 en)",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "openesql"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       01 D PIC X(4) VALUE \"ABCD\".",
+    "       PROCEDURE DIVISION.",
+    "           CALL \"S\" USING D RETURNING D",
+    "           DISPLAY D",
+    "           STOP RUN.",
+    "       END PROGRAM A.",
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. S.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       01 N PIC S9(4) COMP-5 VALUE 4.",
+    "       LINKAGE SECTION.",
+    "       01 Z PIC X(4). 01 Q PIC X(4).",
+    "       PROCEDURE DIVISION USING Z RETURNING Q.",
+    "           EXEC SQL CALL P(",
+    "           COPY PARMS.",
+    "           ) END-EXEC",
+    "           GOBACK.",
+    "       END PROGRAM S.",
+    ""
+   ],
+   "PARMS.cpy": [
+    "           :N, :Z OUT",
+    ""
+   ],
+   "in.toml": [
+    "format = 1",
+    "[[sql]]",
+    "statement = \"CALL P(:N, :Z OUT)\"",
+    "sqlcode = 0",
+    "sets = { Z = \"four\" }",
+    ""
+   ]
+  },
+  "shows": [
+   "four"
+  ]
  }
 ]
