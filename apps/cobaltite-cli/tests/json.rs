@@ -873,7 +873,7 @@ fn comment_lines_within_a_statement_show_no_password() {
         assert_eq!(hidden, comments, "{name}: {java}");
         assert!(name != "kept" || java.contains("Only the old ones of 'K'."), "{java}");
         // The index of the desktop application, and the graph.
-        std::fs::write(f.0.join("cobaltite.toml"), "[project]\nname = \"p\"\nsources = [\"m.cbl\"]\nsql = \"openesql\"\n").unwrap();
+        std::fs::write(f.0.join("cobaltite.toml"), "[project]\nname = \"p\"\nsources = [\".\"]\n\n[source]\ndialect = \"mf\"\nsql = \"openesql\"\n").unwrap();
         for args in [&["export", "--project", ".", "-o", "out"][..], &["analyze", "--project", ".", "--units-plain", "--compress", "none", "-o", "graph"]] {
             let run = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(args).current_dir(&f.0).output().unwrap();
             assert!(run.status.success(), "{name} {args:?}: {}", String::from_utf8_lossy(&run.stderr));

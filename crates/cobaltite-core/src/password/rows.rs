@@ -215,7 +215,7 @@ fn read(text: &str, places: &[Range<usize>], level: usize, is_forced: bool, out:
     let all = pieces(text);
     // What is found in `content`, a part of the text, or all of it with its own places.
     let found = |content: &str, own: &[Range<usize>], is: Part, kind: Kind, out: &mut Vec<_>| {
-        let secrets = if kind == Kind::Host { vec![0..own.len()] } else { in_part(content, is) };
+        let secrets = if kind == Kind::Host { std::iter::once(0..own.len()).collect() } else { in_part(content, is) };
         for p in secrets.into_iter().filter(|p| !p.is_empty()) {
             out.push((own[p.start].start..own[p.end - 1].end, if kind == Kind::Host { is } else { Part::Password }, kind));
         }
