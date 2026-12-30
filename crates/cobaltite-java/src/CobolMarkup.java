@@ -1289,13 +1289,14 @@ final class CobolMarkup {
     }
 
     /** `JsonError`: 100 for what is not valid, 101 for nothing, 102 for more after the value, and 0 for too deep. */
-    private static final class NotJson extends RuntimeException {
+    private static final class NotJson extends RuntimeException implements Cobol.Noted {
         private static final long serialVersionUID = 1L;
 
         final int code;
 
         NotJson(int code) {
             super("JSON-CODE " + code, null, false, false);
+            Cobol.Left.here();
             this.code = code;
         }
     }
@@ -1678,13 +1679,14 @@ final class CobolMarkup {
     }
 
     /** `Wrong::Code`: JSON-CODE, for text which is not for the items. */
-    private static final class NotFilled extends RuntimeException {
+    private static final class NotFilled extends RuntimeException implements Cobol.Noted {
         private static final long serialVersionUID = 1L;
 
         final int code;
 
         NotFilled(int code) {
             super("JSON-CODE " + code, null, false, false);
+            Cobol.Left.here();
             this.code = code;
         }
     }

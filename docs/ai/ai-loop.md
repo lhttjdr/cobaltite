@@ -102,15 +102,15 @@ change as an AI would, then runs, in order:
    `COBALTITE_INPUT=input/ORD001.toml` and `COBALTITE_COVERAGE`: its counts are compared with those
    of `run`
 7. `cobaltite test --java --json` of each suite with the agent of JaCoCo
-   (`JAVA_TOOL_OPTIONS=-javaagent:org.jacoco.agent-0.8.16-runtime.jar=destfile=...,classdumpdir=...`),
+   (`JAVA_TOOL_OPTIONS=-javaagent:org.jacoco.agent-0.8.16-runtime.jar=destfile=...,classdumpdir=... -Dcobaltite.record=...`),
    `java -jar org.jacoco.cli-0.8.16-nodeps.jar report` on the classes which ran, and
-   `cobaltite coverage jacoco <report.xml> <classes> -o <file> --project . <suite> <its callees>`,
+   `cobaltite coverage jacoco <report.xml> <classes> --record <file> -o <file> --project . <suite> <its callees>`,
    which maps JaCoCo's report back to the COBOL lines
 8. the batch in Java: `cobaltite java --project . --classes -o <dir>` of the 21 programs which are
    not test suites; the program runs in Java with the agent of JaCoCo, the description of the
    input without its `[files]` (`COBALTITE_INPUT`) and the files by the environment variables
    which Micro Focus reads, `dd_ORDERIN` and `dd_REPORTOUT`; then `org.jacoco.cli report` and
-   `cobaltite coverage jacoco <report.xml> <dir> -o <file> --project . <the 21 programs>`, and
+   `cobaltite coverage jacoco <report.xml> <dir> --record <file> -o <file> --project . <the 21 programs>`, and
    the mapped counts are compared with those of `run --coverage` for the same program and input
 9. `cobaltite analyze --project . -o <dir>` (`graph.ndjson.gz`, the unit files
    `units/<unit>.cgu.gz`), and `analyze --base <previous>/manifest.json --apply-sql` when there
@@ -284,11 +284,11 @@ position of a statement, and writes nothing.
 the SHA-1 of the repository checked (agent `4325ec32eef129534b61041814d25ec88e3023ce`, command line
 `00718402b9bf534b3c8dceb66408b3c568907e64`), under the Eclipse Public License 2.0:
 
-    JAVA_TOOL_OPTIONS="-javaagent:org.jacoco.agent-0.8.16-runtime.jar=destfile=out/TESTMATH.exec,append=true,classdumpdir=out/TESTMATH-classes" \
+    JAVA_TOOL_OPTIONS="-javaagent:org.jacoco.agent-0.8.16-runtime.jar=destfile=out/TESTMATH.exec,append=true,classdumpdir=out/TESTMATH-classes -Dcobaltite.record=out/TESTMATH.record" \
       cobaltite test --java --json --project . -report:noprintfile src/tests/TESTMATH.cbl src/common/UTIL001.cbl src/common/UTIL002.cbl
     java -jar org.jacoco.cli-0.8.16-nodeps.jar report out/TESTMATH.exec --classfiles out/TESTMATH-classes \
       --sourcefiles . --xml out/TESTMATH.xml
-    cobaltite coverage jacoco out/TESTMATH.xml out/TESTMATH-classes -o out/TESTMATH-mapped.json \
+    cobaltite coverage jacoco out/TESTMATH.xml out/TESTMATH-classes --record out/TESTMATH.record -o out/TESTMATH-mapped.json \
       --project . src/tests/TESTMATH.cbl src/common/UTIL001.cbl src/common/UTIL002.cbl
 
 - The three suites pass in Java as they do in the interpreter, 4, 3 and 3 test cases, in 3.5 to 4.0 s

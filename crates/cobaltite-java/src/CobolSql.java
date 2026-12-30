@@ -39,11 +39,12 @@ final class CobolSql {
     }
 
     /** `Wrong::Text`: why the run ends. */
-    static final class Wrong extends RuntimeException {
+    static final class Wrong extends RuntimeException implements Cobol.Noted {
         private static final long serialVersionUID = 1L;
 
         Wrong(String text) {
             super(text, null, false, false);
+            Cobol.Left.here();
         }
     }
 

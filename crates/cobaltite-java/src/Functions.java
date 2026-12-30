@@ -40,10 +40,12 @@ final class Functions {
 
         DivisionByZero() {
             super("division by zero");
+            Cobol.Left.here();
         }
 
         DivisionByZero(String text) {
             super(text);
+            Cobol.Left.here();
         }
     }
 

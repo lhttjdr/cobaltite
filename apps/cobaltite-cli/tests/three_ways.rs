@@ -162,7 +162,7 @@ fn cases_in(root: &Path) -> (Vec<Case>, Vec<Vec<String>>, corpus::Programs) {
                 continue;
             }
             seen.insert(hash, all.len());
-            all.push(Case { id, sources: with_start_first(found.sources.clone()), dialect, is_only_read: false, is_only_run: false, is_only_ids: false, rules: None });
+            all.push(Case { id, sources: with_start_first(found.sources.clone()), dialect, is_only_read: false, is_only_run: false, is_only_ids: false, is_only_covered: false, rules: None });
             others.push(Vec::new());
         }
     }
@@ -422,7 +422,7 @@ fn has_known_messages(o: &Outcome, messages: &[Vec<&str>]) -> bool {
 fn generated(kit: &Kit, messages: &[Vec<&str>], is_taken: impl Fn(&str) -> bool, summary: &mut Vec<String>) -> (Vec<Case>, Vec<Outcome>) {
     let id = |s: &generated::Snippet| format!("generated::{}", s.name);
     let snippets: Vec<generated::Snippet> = generated::snippets().into_iter().filter(|s| is_taken(&id(s))).collect();
-    let case = |all: &[&generated::Snippet], id: String, is_only_read| Case { id, sources: vec![generated::together(all)], dialect: all[0].dialect.clone(), is_only_read, is_only_run: false, is_only_ids: false, rules: None };
+    let case = |all: &[&generated::Snippet], id: String, is_only_read| Case { id, sources: vec![generated::together(all)], dialect: all[0].dialect.clone(), is_only_read, is_only_run: false, is_only_ids: false, is_only_covered: false, rules: None };
     let read: Vec<Case> = snippets.iter().map(|s| case(&[s], id(s), true)).collect();
     let mut outcomes = compared(kit, &read, messages, |_, _| false);
     let of_read = outcomes.clone();
@@ -599,7 +599,7 @@ fn three_ways() {
             } else if s.takes(&[&id], &[]) {
                 of_table.insert(id.clone(), c.known);
                 names.push(vec![id.clone()]);
-                cases.push(Case { id, sources, dialect: c.dialect, is_only_read: false, is_only_run: false, is_only_ids: false, rules: c.rules.map(String::from) });
+                cases.push(Case { id, sources, dialect: c.dialect, is_only_read: false, is_only_run: false, is_only_ids: false, is_only_covered: false, rules: c.rules.map(String::from) });
             }
         }
     }
@@ -679,7 +679,7 @@ fn results_of_run() {
     let mut take = |id: String, others: &[String], sources: Vec<String>, dialect: String| {
         let ids: Vec<&str> = [&id].into_iter().chain(others).map(String::as_str).collect();
         if selection.as_ref().is_none_or(|s| s.takes(&ids, &sources)) && seen.insert(named("", &dialect, &sources)) {
-            cases.push(Case { id, sources, dialect, is_only_read: false, is_only_run: true, is_only_ids: false, rules: None });
+            cases.push(Case { id, sources, dialect, is_only_read: false, is_only_run: true, is_only_ids: false, is_only_covered: false, rules: None });
         }
     };
     let (all, others, _) = crate::cases();
@@ -748,7 +748,7 @@ fn ids_of_coverage_are_those_of_the_graph() {
     Kit::new(&work);
     let mut cases: Vec<Case> = crate::cases().0;
     let tables = selection::table_cases(&root(), &Path::new(env!("CARGO_MANIFEST_DIR")).canonicalize().unwrap().join("tests"));
-    cases.extend(tables.into_iter().filter(|c| !c.needs_more).map(|c| Case { id: named(&c.place, &c.dialect, std::slice::from_ref(&c.source)), sources: vec![c.source], dialect: c.dialect, is_only_read: false, is_only_run: false, is_only_ids: false, rules: c.rules.map(String::from) }));
+    cases.extend(tables.into_iter().filter(|c| !c.needs_more).map(|c| Case { id: named(&c.place, &c.dialect, std::slice::from_ref(&c.source)), sources: vec![c.source], dialect: c.dialect, is_only_read: false, is_only_run: false, is_only_ids: false, is_only_covered: false, rules: c.rules.map(String::from) }));
     cases.retain(|c| is_full || is_in_part(&c.id));
     cases.iter_mut().for_each(|c| c.is_only_ids = true);
     let numbered: Vec<(usize, &Case)> = cases.iter().enumerate().collect();
@@ -779,10 +779,75 @@ fn ids_of_coverage_are_those_of_the_graph() {
     assert!(wrong.is_empty(), "{} are wrong:\n{}", wrong.len(), wrong.iter().take(60).cloned().collect::<Vec<_>>().join("\n"));
 }
 
+/// The program with a STOP RUN behind one of its sentences, which the hash of its name chooses: the programs of the tests execute nearly all
+/// they have, and of what is not executed is to be told too.
+fn cut_short(case: &Case) -> Option<Case> {
+    use sha2::Digest;
+    let source = case.sources.first()?;
+    let lines: Vec<&str> = source.lines().collect();
+    let start = lines.iter().position(|l| l.to_uppercase().contains("PROCEDURE DIVISION"))?;
+    let is_sentence = |l: &str| {
+        let upper = l.to_uppercase();
+        let indent = l.len() - l.trim_start().len();
+        indent >= 4 && l.trim_end().ends_with('.') && !["DECLARATIVES", "SECTION", "DIVISION", "USE ", "END PROGRAM", "EXEC", "COPY", "PIC", "PROGRAM-ID"].iter().any(|w| upper.contains(w))
+    };
+    let all: Vec<usize> = (start + 1..lines.len()).filter(|&i| is_sentence(lines[i])).collect();
+    let hash = sha2::Sha256::digest(&case.id).iter().take(4).fold(0usize, |n, b| n << 8 | usize::from(*b));
+    let at = *all.get(hash % all.len().max(1))?;
+    let mut lines: Vec<String> = lines.into_iter().map(String::from).collect();
+    lines.insert(at + 1, "           STOP RUN.".into());
+    let sources = std::iter::once(lines.join("\n") + "\n").chain(case.sources[1..].iter().cloned()).collect();
+    Some(Case { id: format!("{} cut short", case.id), sources, ..case.clone() })
+}
+
+/// COV-132: each 0 and 1 which `coverage jacoco` tells of a statement, an edge, a section or a paragraph is what `run --coverage` counts, for the
+/// programs of all tests which Java runs, each as it is and cut short. A part of the programs; all of them with `COBALTITE_GOLDEN=full`.
+#[test]
+fn coverage_of_java_is_that_of_run() {
+    if ways::jacoco().is_none() {
+        return eprintln!("Skipped: jacocoagent.jar and jacococli.jar are not in JACOCO_LIB or ~/jacoco/lib.");
+    }
+    let is_full = std::env::var("COBALTITE_GOLDEN").is_ok_and(|v| v == "full");
+    let _alone = ALONE.lock().unwrap_or_else(|e| e.into_inner());
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("coverage-java-{}", std::process::id()));
+    Kit::new(&work);
+    let mut cases: Vec<Case> = crate::cases().0;
+    let tables = selection::table_cases(&root(), &Path::new(env!("CARGO_MANIFEST_DIR")).canonicalize().unwrap().join("tests"));
+    cases.extend(tables.into_iter().filter(|c| !c.needs_more).map(|c| Case { id: named(&c.place, &c.dialect, std::slice::from_ref(&c.source)), sources: vec![c.source], dialect: c.dialect, is_only_read: false, is_only_run: false, is_only_ids: false, is_only_covered: false, rules: c.rules.map(String::from) }));
+    cases.retain(|c| is_full || is_in_part(&c.id));
+    let short: Vec<Case> = cases.iter().filter_map(cut_short).collect();
+    cases.extend(short);
+    cases.iter_mut().for_each(|c| c.is_only_covered = true);
+    let numbered: Vec<(usize, &Case)> = cases.iter().enumerate().collect();
+    let outcomes = each(&numbered, || Worker::start(&work, false), |worker, (n, case)| worker.ask(&work, *n, case));
+    let (mut wrong, mut compared, mut told) = (Vec::new(), 0, [0u64; 2]);
+    let (mut not_known, mut left_out): (BTreeMap<String, u64>, BTreeMap<String, u64>) = Default::default();
+    for (case, outcome) in cases.iter().zip(outcomes) {
+        let Some(o) = outcome else {
+            wrong.push(format!("{} ({}): no answer", case.id, case.dialect));
+            continue;
+        };
+        wrong.extend(o.differs.iter().map(|d| format!("{} ({}): {d}", case.id, case.dialect)));
+        if let Some(result) = o.result.map(|r| serde_json::from_str::<serde_json::Value>(&r).unwrap()) {
+            compared += 1;
+            told[0] += result["zeros"].as_u64().unwrap();
+            told[1] += result["ones"].as_u64().unwrap();
+            result["not_known"].as_object().unwrap().iter().for_each(|(why, n)| *not_known.entry(why.clone()).or_default() += n.as_u64().unwrap());
+        } else if o.differs.is_empty() {
+            *left_out.entry(o.left_out.unwrap_or_else(|| "a program which run does not take".into())).or_default() += 1;
+        }
+    }
+    let list = |all: &BTreeMap<String, u64>| all.iter().map(|(why, n)| format!("\n  {n} {why}")).collect::<String>();
+    eprintln!("coverage of Java: {compared} of {} programs; told 0: {}, told 1: {}; not known:{}\nnot compared:{}", cases.len(), told[0], told[1], list(&not_known), list(&left_out));
+    let _ = fs::remove_dir_all(&work);
+    assert!(compared * 5 > cases.len() && told[0] > 0, "only {compared} of {} programs were compared", cases.len());
+    assert!(wrong.is_empty(), "{} are wrong:\n{}", wrong.len(), wrong.iter().take(60).cloned().collect::<Vec<_>>().join("\n"));
+}
+
 /// The outcomes which are wrong, and those which a line of a table allows.
 #[test]
 fn differences_need_a_line() {
-    let case = |id: &str| Case { id: id.into(), sources: vec!["x".into()], dialect: "MF".into(), is_only_read: false, is_only_run: false, is_only_ids: false, rules: None };
+    let case = |id: &str| Case { id: id.into(), sources: vec!["x".into()], dialect: "MF".into(), is_only_read: false, is_only_run: false, is_only_ids: false, is_only_covered: false, rules: None };
     let not_yet = vec![vec!["java", "USAGE BIT", "bits"]];
     let messages = vec![vec!["java", "(position)", "(position)", "none"], vec!["java", "(code)", "(code)", "none"], vec!["java", " is too small for ", "no room for ", "names"]];
     let judge = |differences: Vec<Vec<&'static str>>, id: &str, outcome: Outcome, is_full: bool| {
@@ -887,7 +952,7 @@ fn long_lines_of_programs_are_parted_hrlhlhintr01u008() {
     let body = format!("PROGRAM-ID. T. PROCEDURE DIVISION. {} DISPLAY '{}'. STOP RUN.\n", "DISPLAY 'one' UPON CONSOLE. ".repeat(12), "a  b ".repeat(20));
     let case = |test: &str, dialect: &str| {
         let sources = vec![body.clone()];
-        Case { id: named(&format!("x.rs::{test}"), dialect, &sources), sources, dialect: dialect.into(), is_only_read: false, is_only_run: true, is_only_ids: false, rules: None }
+        Case { id: named(&format!("x.rs::{test}"), dialect, &sources), sources, dialect: dialect.into(), is_only_read: false, is_only_run: true, is_only_ids: false, is_only_covered: false, rules: None }
     };
     let (long, about, gc) = (case("long", "MF"), case("of_hrlhlhintr01u008", "MF"), case("long", "GC"));
     assert!(long.written()[0].lines().count() > 2 && long.written()[0].lines().all(|l| l.len() <= 256));
