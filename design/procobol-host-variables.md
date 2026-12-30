@@ -115,15 +115,37 @@ The rules for PHV-268 to PHV-404 and PHV-406 to PHV-411. "PCB-" is a message of 
 
 ### JUSTIFIED, by release
 
-**Up to release 11.2 an item with JUSTIFIED is no host variable; from 12.1 on it is one.** PCB-00214, "JUSTIFIED clause not allowed for host variable": "A variable declared with a JUSTIFIED clause was used in a SQL statement or embedded PL/SQL block" (Database Error Messages 8.0.5, 8.1.5 to 9.2, 10.2 and 11.2). The release notes of 12.1 have "Pro\*COBOL non longer returns PCB-S-00214 when JUSTFIED clause is used with host variables (9266470)", as those of 12.2 to 23 do.
+**Up to release 11.2 an item with JUSTIFIED is no host variable; from 12.1 on it is one.** PCB-00214, "JUSTIFIED clause not allowed for host variable": "A variable declared with a JUSTIFIED clause was used in a SQL statement or embedded PL/SQL block". The release notes of 12.1 have "Pro\*COBOL non longer returns PCB-S-00214 when JUSTFIED clause is used with host variables (9266470)", as those of 12.2 to 23 do.
 
-- **Where**: `refuse_justified_host_variables(model, release)` of `semantics/src/pro_cobol.rs`, called behind `refuse_host_variables_in_copybooks` where 805 ≤ release < 1201, so that run, compiled programs, Java, check and lint tell it before anything runs. `ir/src/sql.rs` has no rule.
-- **Which names**: each reference with `is_host_variable`, in any SQL statement or block. An item is refused if its own entry has `justifiedClause` (JUSTIFIED or JUST, with RIGHT or without). For a group, each item one level below which is a value of its own ("the semantics of substituting the group item with elementary items", 11.2, 4-17): not one which redefines another (2-13), and not the two items of a VARCHAR. Each name and item is told once, at its first use.
-- **The message**: `A cannot be a host variable of Pro*COBOL 11.2, as it is described with JUSTIFIED (PCB-00214, Database Error Messages 11.2; allowed from 12.1 on): use an item without the clause in the SQL statement, as A-SQL PIC X(5) VARYING, and MOVE A-SQL-ARR (1:A-SQL-LEN) TO A`. The release is that of the settings. For an item in a group: `C in :G …`.
+- **Where**: `refuse_justified_host_variables(model, release)` of `semantics/src/pro_cobol.rs`, called behind `refuse_host_variables_in_copybooks` where 805 ≤ release < 1201, so that run, compiled programs, Java, check and lint tell it before anything runs. `ir/src/sql.rs` has no rule. The graph is made as for a program which is not refused, and tells no refusal, as for one of COPY (PHV-420).
+- **Which names**: each reference with `is_host_variable`, in any SQL statement or block, but those of a declaration (`is_declaration`: `EXEC SQL VAR A IS …` alone uses no value of A; ours, PHV-432). An item is refused if its own entry has `justifiedClause` (JUSTIFIED or JUST, with RIGHT or without). For a group, each item one level below which is a value of its own ("the semantics of substituting the group item with elementary items", 11.2, 4-17): not one which redefines another (2-13), and not the two items of a VARCHAR. A GLOBAL item is that of its own program, also where a contained program uses it (PHV-433). Each item is told once in a source, at its first use.
+- **The message**: `A cannot be a host variable of Pro*COBOL 11.2, as it is described with JUSTIFIED (PCB-00214, Database Error Messages 11.2; allowed from 12.1 on): use an item of its own without the clause in the SQL statement; MOVE A to it before a statement which reads it, and after one which fills it MOVE its text to A, if there is a row and no NULL (docs/using/input/sqlca.md#justified-host-variables)`. For an item in a group: `C in :G …`, and the group is what gets the other item.
+- **The book in the message** is that of the release where the number stands in it (`book_of_pcb_00214`, one table):
+
+| Release | Named |
+| --- | --- |
+| 8.0.5, 8.1.5, 8.1.6, 8.1.7, 9.0, 9.2, 10.2, 11.2 | Database Error Messages of that release |
+| 10.1 | `Database Error Messages 9.2 and 10.2, before and after it`: inferred, as the book of 10.1 here does not have the number |
+| 11.1 | `Database Error Messages 10.2 and 11.2, before and after it`: inferred, the same |
+
 - **One reason at a time**: where USR013 or a COPY refuses the entry already, this says nothing, as the precompiler does not read the clause then (PHV-431).
-- **Not refused**: an item no SQL uses; one in a group of which the SQL uses another item; a level 66 over such an item and an item of a type with the clause, whose own entries do not have it; OpenESQL, Db2 and HiRDB; release 1.8, whose messages do not have it (Oracle7 Server Messages 7.3, chapter 4, "Precompiler Messages").
+- **Not refused**: an item no SQL uses; one in a group of which the SQL uses another item; a level 66 over such an item and an item of a type with the clause, whose own entries do not have it (ours: PCB-00214 speaks of the variable which is declared with the clause, and no page of Pro\*COBOL has types); OpenESQL, Db2 and HiRDB; release 1.8, whose messages do not have it (Oracle7 Server Messages 7.3, chapter 4, "Precompiler Messages").
 - **From 12.1 on** the text is at the left of the item with blanks behind it (PHV-137). The release notes allow the clause; the place of the text is inferred from 4-4 and 4-24.
-- **A MOVE alone does not put a text at the right**: `MOVE A-SQL TO A` of two items of 5 characters moves the blanks too. With VARYING only the text is moved (PHV-428).
+- **Not yet**: a VARCHAR of two items of level 49, with VARCHAR=YES and JUSTIFIED at its text, is refused as `not supported: A` in every release, also from 12.1 on (`varchar` of `sql.rs`; PHV-429).
+
+**What to do**, each form run in MF, IBM and GnuCOBOL. `A` is `PIC X(5) JUSTIFIED`:
+
+| The SQL | Item for it | Before | After |
+| --- | --- | --- | --- |
+| reads A: VALUES, WHERE, IN, USING, PREPARE FROM (PHV-434) | `A-SQL PIC X(5)` | `MOVE A TO A-SQL`: the same characters as A has, blanks in front included. The indicator is that of before | |
+| CONNECT (PHV-434) | `A-SQL PIC X(5) VARYING` | the text of A without the blanks in front, and its length | |
+| fills A: INTO of SELECT and FETCH (PHV-428) | `A-SQL PIC X(5) VARYING`, `A-IND PIC S9(4) COMP` | | with SQLCODE 0: spaces to A, then, if A-IND is not below 0 and A-SQL-LEN is above 0, `MOVE A-SQL-ARR (1:A-SQL-LEN) TO A` |
+| a block or CALL (PHV-435) | the same | `MOVE A TO A-SQL-ARR`, `MOVE 5 TO A-SQL-LEN`, `MOVE 0 TO A-IND`: the length is to be set before a block (11.2, 6-1) | the same |
+| a host table (PHV-436) | a table of it, and one of indicators | for each element | for each element up to SQLERRD(3) |
+| a group (PHV-437) | a second group, whose item in the place of A has no clause | MOVE of each item | MOVE of each item |
+
+- **What A has then**: a text at the right; one of full length whole; for an empty text and for NULL spaces, also behind a row with a text; without a row what it had.
+- **Why VARYING**: `MOVE A-SQL TO A` of two items of 5 characters moves the blanks behind the text too, and the text stays at the left. **Why the tests**: a MOVE by the length alone stops for a NULL, an empty text and without a row, as `A-SQL-ARR (1:0)` is no part, and behind a NULL it has the text of the row before.
 
 ### Valid programs which look like a refused one
 
