@@ -1,0 +1,18 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MZ.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 A PIC S9(3) VALUE -100.
+       01 B PIC S9(2) VALUE 5.
+       01 BX REDEFINES B PIC X(2).
+       01 P PIC S9(2) COMP-3 VALUE 5.
+       01 PX REDEFINES P PIC X(2).
+       PROCEDURE DIVISION.
+       MAIN-P.
+           MOVE A TO B. MOVE A TO P.
+           IF BX = "0p" DISPLAY "Z NEG" ELSE DISPLAY "Z POS " BX.
+           IF PX = X"000D" DISPLAY "P NEG" ELSE DISPLAY "P POS".
+           COMPUTE B = A + 0.
+           IF BX = "0p" DISPLAY "C NEG" ELSE DISPLAY "C POS " BX.
+           IF B < 0 DISPLAY "LT" ELSE DISPLAY "NOT LT".
+           STOP RUN.

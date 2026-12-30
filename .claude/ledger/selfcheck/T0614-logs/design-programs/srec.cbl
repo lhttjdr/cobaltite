@@ -1,0 +1,19 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. SREC.
+       ENVIRONMENT DIVISION.
+       INPUT-OUTPUT SECTION.
+       FILE-CONTROL.
+           SELECT S1 ASSIGN TO "sw.dat".
+           SELECT G1 ASSIGN TO "srec.dat".
+       DATA DIVISION.
+       FILE SECTION.
+       SD S1.
+       01 SR. 02 SK PIC X. 02 SV PIC X(4).
+       FD G1.
+       01 GR PIC X(7).
+       PROCEDURE DIVISION.
+       M SECTION.
+       N.  SORT S1 ASCENDING KEY SK INPUT PROCEDURE I GIVING G1.
+           STOP RUN.
+       I SECTION.
+       P.  MOVE "B2222" TO SR. RELEASE SR. MOVE "A1" TO SR. RELEASE SR.

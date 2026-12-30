@@ -1,0 +1,16 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. T.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 A PIC 9(2) VALUE 7.
+       01 I PIC 9(2).
+       01 X PIC X(5) VALUE "abcde".
+       PROCEDURE DIVISION.
+       M.
+           PERFORM VARYING I FROM 1 BY 1 UNTIL I > 3
+           CONTINUE END-PERFORM.
+           IF A IS POSITIVE DISPLAY "P".
+           IF - A < 0 DISPLAY "N".
+           MOVE FUNCTION REVERSE(X) TO X. DISPLAY X.
+           MOVE FUNCTION CURRENT-DATE(1:2) TO X. DISPLAY X.
+           STOP RUN.

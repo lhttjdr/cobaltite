@@ -1,0 +1,20 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. STR.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 T PIC X(8) VALUE "--------".
+       01 S PIC X(9) VALUE "12,AB,345".
+       01 A PIC X(3). 01 N PIC 9(4). 01 B PIC X(3). 01 P PIC 99.
+       01 DL PIC X. 01 CT PIC 9.
+       PROCEDURE DIVISION.
+       MAIN-P.
+           MOVE 2 TO P.
+           STRING "AB" "CD,E" DELIMITED BY "," INTO T POINTER P.
+           DISPLAY T P.
+           STRING "123456789" DELIMITED BY SIZE INTO T
+             ON OVERFLOW DISPLAY "OVF " T.
+           UNSTRING S DELIMITED BY "," INTO N A DELIMITER IN DL
+             COUNT IN CT N. DISPLAY N A DL CT.
+           UNSTRING FUNCTION UPPER-CASE("ab,cd") DELIMITED BY ","
+             INTO A B. DISPLAY A B.
+           STOP RUN.

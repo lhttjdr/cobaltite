@@ -1,0 +1,31 @@
+# commit ce2758876
+     Running tests/guide_program_names.rs (/home/ubuntu/t/debug/build/cobaltite-cli/fe1a0a98e7d288b9/out/guide_program_names-fe1a0a98e7d288b9)
+test address_of_program_hrlhlhclanu045f012 ... ok
+test a_rule_file_without_the_rule_hrlhlhpdfx02 ... ok
+test a_routine_of_the_run_time_system_hrlhlhpdfc03 ... ok
+test small_letters_with_case_hrcdrhcdir1r_hrlhlhclanu005 ... ok
+test missing_and_active_programs_hrlhlhpdfc03_hrlhlhpdf805 ... ok
+test names_after_as_hrlhlhpdfx02 ... ok
+test as_with_the_name_of_another_program_hrlhlhpdfx02_hrlhlhclanu008 ... ok
+test a_contained_program_which_calls_its_own_name_hrlhlhclanu008 ... ok
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.70s
+     Running tests/program_address.rs (/home/ubuntu/t/debug/build/cobaltite-cli/b18ea2d27c545eaa/out/program_address-b18ea2d27c545eaa)
+test the_id_is_one ... ok
+test a_routine_in_ibm_and_gnucobol ... ok
+test a_name_which_never_gets_a_value_hrlhlhclanu045f012 ... ok
+test a_level_of_the_source_chooses_words_alone_hrcdrhcdir4e ... ok
+test a_routine_is_executed_for_a_call_of_its_name_pcbl0124 ... ok
+test strict_at_level_11_lrclan ... ok
+test warnings_of_the_run_in_the_document_hrlhlhclanu045f012 ... ok
+test each_test_case_tells_its_own_guid_e6b7ebe0 ... ok
+test the_graph_follows_no_pointer_hrlhlhpdf40q ... ok
+test routines_in_check_and_lint ... ok
+test conditions_are_looked_at_before_the_run_hrlhlhpdf60e ... ok
+test a_condition_is_only_asked_where_it_is_reached_hrlhlhpdf60e ... ok
+test a_routine_which_the_description_answers_lib_051 ... ok
+test a_routine_in_the_documents ... ok
+test an_answer_of_the_description_lib_051 ... ok
+test a_pointer_in_a_program_with_the_same_name_in_ibm_and_gnucobol ... ok
+test addresses_of_what_is_hardly_a_program_hrlhlhpdf601_hrlhlhpdfx01_hrlhlhpdf101 ... ok
+test warnings_in_each_way_hrlhlhclanu045f012 ... ok
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 32.43s

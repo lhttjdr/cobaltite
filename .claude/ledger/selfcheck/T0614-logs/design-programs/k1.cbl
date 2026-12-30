@@ -1,0 +1,11 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. T.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 A PIC 9(5) VALUE 12345.
+       01 C PIC 9(5)V99.
+       01 E PIC Z(5).99.
+       PROCEDURE DIVISION.
+       M.
+           COMPUTE C = A * 0.01. MOVE C TO E. DISPLAY E.
+           STOP RUN.

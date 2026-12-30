@@ -7,8 +7,8 @@ priority: high
 size: M
 estimate_h: 6
 owner: runtime-engineer
-worktree:
-branch:
+worktree: ../koopa-rs-t1142-functions
+branch: t1142-functions
 depends: [T0966]
 claims: []
 progress: 0

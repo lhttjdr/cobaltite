@@ -1,0 +1,11 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. T.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 A PIC S9(3) VALUE -7.
+       01 X PIC X(3).
+       PROCEDURE DIVISION.
+       M.
+           DISPLAY FUNCTION MAX(A 3).
+           DISPLAY FUNCTION MAX("A" "B").
+           STOP RUN.

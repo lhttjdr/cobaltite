@@ -1,0 +1,197 @@
+# run2: the tree of the commit but for one option in a_routine_in_the_documents (red here for it, green in tests.log)
+test accept_time_out_hrlhlhpdf801 ... ok
+test an_error_of_check_is_not_told_twice_udt042_hrlhlhpdf60a ... ok
+test a_refusal_of_all_classes_together_has_its_file_udt058_hrlhlhpdfx06 ... ok
+test native_ebcdic_before_the_run_hrlhlhacha01_hrlhlhpdf205 ... ok
+test trace_on_a_line_of_its_own_hrcdrhcdir71_hrlhlhdebu08_hrlhlhdebu09 ... ok
+test what_only_java_reads_hrlhlhcomp0n ... ok
+test count_item_behind_a_variable_table_hrlhlhpdf40f ... ok
+test all_refusals_of_a_program_udt042_hrlhlhpdf60a_udt043_hrlhlhpdfc07 ... ok
+test the_example_of_the_page_udt042_hrlhlhpdf60a ... ok
+test item_twice_in_a_call_as_the_guide_tells_hrlhlhpdf804 ... ok
+test a_number_with_a_subscript_for_odoslide_hrlhlhpdf40f ... ok
+test json_after_a_variable_table_hrlhlhpdf40f ... ok
+test a_class_with_data_of_another_file_hrlhlhooxt02 ... ok
+test levels_of_a_point_udt042_hrlhlhpdf60a ... ok
+test names_of_several_programs_hrlhlhclanu008_hrlhlhpdf902_hrlhlhpdfx02 ... ok
+test storage_beside_an_argument_as_the_guide_tells_hrlhlhexam04 ... ok
+test a_program_which_is_called_hrlhlhpdf307 ... ok
+test item_of_cursor_as_the_guide_tells_hrlhlhpdf801 ... ok
+test a_number_in_the_element_of_its_table_hrlhlhpdf40f ... ok
+test result: ok. 35 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.17s
+test address_of_program_hrlhlhclanu045f012 ... ok
+test a_rule_file_without_the_rule_hrlhlhpdfx02 ... ok
+test a_routine_of_the_run_time_system_hrlhlhpdfc03 ... ok
+test small_letters_with_case_hrcdrhcdir1r_hrlhlhclanu005 ... ok
+test missing_and_active_programs_hrlhlhpdfc03_hrlhlhpdf805 ... ok
+test names_after_as_hrlhlhpdfx02 ... ok
+test as_with_the_name_of_another_program_hrlhlhpdfx02_hrlhlhclanu008 ... ok
+test a_contained_program_which_calls_its_own_name_hrlhlhclanu008 ... ok
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.69s
+test a_pipe_left_open_is_in_the_document_ufi020_hrlhlhpdfc06_hrlhlhpdf805 ... ok
+test run_ends_with_what_the_system_keeps_of_the_return_code_hrlhlhpdfc06 ... ok
+test result: ok. 29 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 45.81s
+test a_routine_in_ibm_and_gnucobol ... ok
+test a_routine_is_executed_for_a_call_of_its_name_pcbl0124 ... ok
+test the_graph_follows_no_pointer_hrlhlhpdf40q ... ok
+test a_name_which_never_gets_a_value_hrlhlhclanu045f012 ... ok
+test warnings_of_the_run_in_the_document_hrlhlhclanu045f012 ... ok
+test routines_in_check_and_lint ... ok
+test conditions_are_looked_at_before_the_run_hrlhlhpdf60e ... ok
+test a_routine_which_the_description_answers_lib_051 ... ok
+test a_condition_is_only_asked_where_it_is_reached_hrlhlhpdf60e ... ok
+test a_routine_in_the_documents ... FAILED
+test addresses_of_what_is_hardly_a_program_hrlhlhpdf601_hrlhlhpdfx01_hrlhlhpdf101 ... ok
+test warnings_in_each_way_hrlhlhclanu045f012 has been running for over 60 seconds
+test warnings_in_each_way_hrlhlhclanu045f012 ... ok
+test result: FAILED. 17 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 67.51s
+test program_address_cases ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 31 filtered out; finished in 20.08s
+test services::tests::list_of_the_run_time_system_hrlhlhclanu045f012 ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 104 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 14 filtered out; finished in 0.00s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 43 filtered out; finished in 0.01s
+3 of 921 cases (COBALTITE_CASES)
+test call_cases ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 6 filtered out; finished in 3.76s
+test check_tells_them_in_literals_with_a_prefix_hrlhlhclanu014f001 ... ok
+test check_tells_an_address_of_two_parameters_with_one_storage_hrclrhcall1b_hrlhlhpdfc03 ... ok
+test graph_has_them_as_routines ... ok
+test accept_of_an_empty_field_into_new_memory_hrlhlhdmso01u909 ... ok
+test accept_of_a_field_into_new_memory_after_move_spaces_hrlhlhpdf801_hrclrhcall1b ... ok
+test graph_and_check_of_executed_routines ... ok
+test graph_and_check_of_the_routines_for_memory ... ok
+test examples_of_the_guide_on_library_routines ... ok
+test what_a_routine_changes_behind_its_item_is_told_by_lint_hrclrhcall53_hrclrhcall3k ... ok
+test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 17.95s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 65.02s
+test binary_with_fewer_bytes_than_its_picture_is_the_point_udt046_hrlhlhpdf40q ... ok
+test arithmetic_expression_compared_with_characters_refused_hrlhlhpdf60c ... ok
+test date_compiled_in_a_constant_hrlhlhpdf40r ... ok
+test advancing_of_line_sequential_files_hrlhlhpdfc0e ... ok
+test evaluate_when_data_name_compares_for_equality_hrlhlhpdf903 ... ok
+test every_kind_of_name_of_a_function_is_refused_hrlhlhpdf206 ... ok
+test empty_else_and_when_other_and_then_for_than_hrerrhserrn6_hrlhlhpdf60a ... ok
+test alphanumeric_items_in_parentheses_in_evaluate_hrlhlhpdf903 ... ok
+test binaries_of_19_to_38_digits_hrlhlhclanu935_hrlhlhclanu943 ... ok
+test floating_items_unguaranteed_limits_uar001_hrcdrhcdir8r_hrlhlhdpf60r_hrlhlhclanu038_hrcdrhcdir8c ... ok
+test constants_with_offsets_outside_linkage_and_lengths_of_tables_are_points_udt047_udt048_hrlhlhpdf40r ... ok
+test group_with_items_after_a_variable_table_has_all_occurrences_hrlhlhpdf40f ... ok
+test invoked_in_a_call_prototype_is_refused_before_running_uca017_hrlhlhooxt08_hrlhlhpdf604img ... ok
+test length_of_an_item_in_a_picture_hrlhlhpdf40r ... ok
+test invoked_outside_a_method_of_an_external_class_is_refused_before_running_hrlhlhooxt08 ... ok
+test length_of_floating_literals_hrlhlhpdf40r ... ok
+test functions_by_the_repository_hrlhlhpdf206 ... ok
+test floating_items_where_an_integer_is_required_uar001_hrlhlhclanu941 ... ok
+test letters_of_external_records_hrlhlhclanu005 ... ok
+test floating_receivers_which_store_alike_hrcdrhcdir8r_hrlhlhclanu941 ... ok
+test mf_comp5_value_decimal_above_picture_hrlhlhclanu943 ... ok
+test mf_comp_value_above_picture_still_refused_hrlhlhpdf40r ... ok
+test mf_comp5_value_above_picture_fits_storage_hrlhlhclanu943 ... ok
+test name_of_a_function_is_told_in_the_guide_hrlhlhpdf206 ... ok
+test mf_comp5_signed_value_beyond_storage_refused_hrlhlhclanu943 ... ok
+test examples_of_the_user_guide_on_control_flow_hrlhlhpdfb01_hrlhlhpdf60q_hrlhlhpdf40r ... ok
+test odd_hexadecimal_literals_hrlhlhclanu014f001 ... ok
+test picture_implied_by_value_hrlhlhpdf402 ... ok
+test pointers_without_a_value_hrcdrhcdir3v_hrlhlhpdf40r ... ok
+test performs_stay_active_hrlhlhpdfb01 ... ok
+test numval_with_decimal_comma_hrlhlhpdf710_hrlhlhpdf711_guid_5166b535 ... ok
+test literals_by_value_fill_their_bytes_hrlhlhpdf804 ... ok
+test names_of_functions_which_the_version_does_not_have_hrlhlhpdf206 ... ok
+test positions_with_decimals_hrlhlhclanu045f005 ... ok
+test renames_of_level_66_hrlhlhpdf40l ... ok
+test approximate_functions_uar012_hrlhlpdf603s005_hrlhlhpdf70f_hrlhlhpdf715 ... ok
+test string_operands_hrlhlhpdfc07_hrlhlhpdfc0b_hrlhlhpdf71a ... ok
+test stop_run_with_an_integer_hrlhlhdrmf01u922 ... ok
+test thread_local_storage_is_as_working_storage_hrlhlhpdf304 ... ok
+test sort_return_is_s9_4_comp_hrlhlhclanu020 ... ok
+test sixteen_bytes_without_a_sign_hrlhlhpdf40q ... ok
+test typedef_at_level_77_hrlhlhexam02 ... ok
+test unstring_into_any_usage_hrlhlhpdfc0b_hrlhlhpdf792 ... ok
+test unstring_without_delimited_by_into_comp_3_uar019_hrlhlhpdfc0b ... ok
+test value_from_subscripts_of_a_table_hrlhlhpdf40r ... ok
+test stop_run_giving_refused_hrlhlhpdfc06 ... ok
+test result: ok. 241 passed; 0 failed; 5 ignored; 0 measured; 0 filtered out; finished in 2.37s
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.20s
+test bit_items_are_refused_hrlhlhpdf40q ... ok
+test binary_with_fewer_bytes_than_its_picture_is_refused_as_by_run_udt046_hrlhlhpdf40q ... ok
+test constants_with_offsets_outside_linkage_and_lengths_of_tables_are_refused_as_by_run_udt047_udt048_hrlhlhpdf40r ... ok
+test a_name_after_a_device_in_assign_hrlhlhpdf209 ... ok
+test dbcs_length_unc020_hrlhlhpdf70o ... ok
+test arithmetic_with_all_the_bytes_of_comp_5_hrlhlhclanu943 ... ok
+test date_compiled_in_a_constant_hrlhlhpdf40r ... ok
+test display_of_numbers_with_p_hrlhlhpdf80d_hrlhlhpdf40g ... ok
+test an_undeclared_word_of_assign_is_an_item_hrlhlhpdf209_bkfhfhnames005 ... ok
+test assign_printer_with_a_name_and_several_names_hrcdrhcdir1e_hrlhlhpdf209 ... ok
+test empty_else_and_when_other_and_then_for_than_hrerrhserrn6_hrlhlhpdf60a ... ok
+test call_prototypes_hrlhlhdpf602_hrlhlhpdf804_uca030 ... ok
+test fewer_arguments_refused_where_nothing_checks_hrlhlhpdf620s001 ... ok
+test exit_program_gives_a_qualified_item_hrlhlhpdf907 ... ok
+test assign_to_printer_1_prdevc_hrlhlhpdf209_ufi023_hrcdrhcdir1e ... ok
+test display_with_outdd_hrcdrhcdir4z_hrlhlhpdf80d ... ok
+test a_word_which_only_assign_has_ufi027_hrcdrhcdir1d_hrlhlhpdf209 ... ok
+test call_as_hrlhlhpdf804_hrlhlhpdfx02_hrlhlhpdf620s001_hrlhlhpdf620s005 ... ok
+test fewer_arguments_tested_first_hrlhlhpdf620s001_hrlhlhpdf804 ... ok
+test exit_program_giving_without_a_caller_hrlhlhpdf907 ... ok
+test invoked_in_a_call_prototype_is_refused_as_by_run_uca017_hrlhlhooxt08 ... ok
+test invoked_outside_a_method_of_an_external_class_is_refused_as_by_run_hrlhlhooxt08 ... ok
+test fewer_arguments_refused_beside_callbacks_hrlhlhpdf620s001_clentr09 ... ok
+test exit_program_giving_evaluates_nothing_without_a_caller_hrlhlhpdf907 ... ok
+test length_of_an_item_in_a_picture_hrlhlhpdf40r ... ok
+test examples_of_the_guide_on_values_given_back_hrlhlhpdf804 ... ok
+test nchar_items_refused_hrlhlhedbc0o ... ok
+test omitted_argument_condition_is_not_translated_hrlhlhpdf60l ... ok
+test omitted_parameter_passed_on_is_not_translated_hrlhlhpdf60l ... ok
+test literals_8kfo6_dgq24rhrnihkkfrg_hrlhlhclanu014f001_fhfsha ... ok
+test examples_of_the_guide_on_the_status_hrlhlhpdfc06_hrcdrhcdir5s ... ok
+test nonnumeric_items_of_headers_hrlhlhpdf804_hrlhlhpdf620s007_uca022 ... ok
+test numeric_class_of_binary_udt068_hrlhlhpdf60h ... ok
+test pic_n_and_call_prototypes_hrcdrhcdir8a_hrlhlhdbcs01s014 ... ok
+test giving_a_part_of_an_item_without_a_caller_hrlhlhpdfc06 ... ok
+test longer_records_of_indd_and_outdd_by_release_cyadir_hrlhlhpdf80d ... ok
+test giving_a_part_of_an_item_hrlhlhpdf907_hrlhlhpdf908 ... ok
+test recursive_programs_keep_what_a_shared_parameter_changed_hrlhlhpdf307_hrlhlhpdfx02 ... ok
+test record_contains_more_than_the_records_hrcdrhcdir5h_hrlhlhpdf40j ... ok
+test recursive_programs_pass_their_parameters_on_in_other_places_hrlhlhdpf602_hrlhlhpdfx02 ... ok
+test external_files_shared_in_two_ways_hrcdrhcdir1f_hrlhlhdmso01u913 ... ok
+test given_back_to_return_code_hrlhlhpdf804_hrlhlhpdf907 ... ok
+test the_first_name_of_assign_counts_hrlhlhpdf209 ... ok
+test other_files_and_names_with_outdd_hrcdrhcdir4z_hrlhlhpdf409_bkfhfhshafs012_bkfhfhnameu002 ... ok
+test typedef_at_level_77_hrlhlhexam02 ... ok
+test the_item_of_returning_is_that_of_the_call_hrlhlhdpf602_hrlhlhpdf307 ... ok
+test the_occurrence_and_the_storage_of_returning_hrlhlhdpf602_hrlhlhpdf307 ... ok
+test records_and_other_files_with_indd_hrcdrhcdir3o_hrlhlhpdf409_bkfhfhshafs012_bkfhfhnameu002 ... ok
+test two_files_on_one_path_hrlhlhcpro01u019_hrlhlhpdfa07_bkfhfhshafs012 ... ok
+test return_code_given_to_a_contained_program_hrlhlhpdf804_hrlhlhclanu020 ... ok
+test lock_mode_and_sharing_hrlhlhpdf209_hrlhlhpdfa07_hrlhlhpdfb03_ufi025 ... ok
+test change_of_a_deleted_record_ufi028_ufi030_hrlhlhpdfb07_hrlhlhpdf80b ... ok
+test fewer_arguments_end_the_run_hrlhlhpdf620s001_hrlhlhpdf804 ... ok
+test trace_and_enter_on_a_line_of_their_own_hrlhlhdebu08_hrlhlhdebu09_hrlhlhpdf901_hrcdrhcdir71 ... ok
+test close_puts_changes_beside_a_file_into_it_hrlhlhpdf209_hrlhlhpdfa07_bkfhfhshafs008 ... ok
+test status_of_the_run_has_the_size_of_rtncode_size_hrlhlhpdfc06_hrcdrhcdir5s ... ok
+test status_of_the_run_size_by_release_hrlhlhpdfc06 ... ok
+test status_of_the_run_not_comp_5_uca041_hrlhlhpdfc06 ... ok
+test stop_run_giving_hrlhlhpdfc06 ... ok
+test given_back_without_giving_of_the_call_hrlhlhpdf804 ... ok
+test result: ok. 166 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 25.88s
+test accept_from_environment_into_an_elementary_item_is_refused_hrlhlhpdf801 ... ok
+test loop_around_a_routine_with_a_number_in_memory_hrclrhcall53_hrclrhcall1b ... ok
+test elementary_item_of_returning_beside_parameters_hrlhlhdpf602 ... ok
+test address_of_a_global_linkage_record_in_a_contained_program_hrlhlhpdfc03_hrlhlhpdf804 ... ok
+test global_linkage_items_in_a_contained_program_hrlhlhpdf40a ... ok
+test missing_program_with_on_exception_hrlhlhpdf804 ... ok
+test initialize_and_alphabetic_by_the_level_hrlhlhpdf90b_guid_71314ec2 ... ok
+test circular_tables_are_refused_hrlhlhpdf40f ... ok
+test result: ok. 26 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 12.70s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 19 filtered out; finished in 0.84s
+test calls_of_a_pointer_beside_a_contained_program_hrlhlhclanu045f012_hrlhlhclanu008 ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 43 filtered out; finished in 0.36s
+test results::a_slow_machine_is_no_change ... ok
+test results::changed_results_are_told ... ok
+test results::what_is_gone_is_told_by_test ... ok
+test results::a_program_varies_only_by_hand ... ok
+test results::a_program_which_does_not_run_any_more_is_told ... ok
+test results_of_run ... ok
+test long_lines_of_programs_are_parted_hrlhlhintr01u008 ... ok
+test no_other_program_of_the_tests_has_text_before_it ... FAILED
+test result: FAILED. 26 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out; finished in 38.06s

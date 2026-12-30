@@ -1,0 +1,392 @@
+pool-run: took i-0d1bd53cba1272875 (2 other runs there)
+pool-run: t1070-t1089 starts from the build of none
+042193164 GnuCOBOL: a tab in the source is spaces up to its stop, in literals too
+pool-run: 3 builds are running (t1192-passwords t0377-evidence t1177-fix ); waiting
+pool-run: building now
+   Compiling proc-macro2 v1.0.107
+   Compiling cfg-if v1.0.5
+   Compiling unicode-ident v1.0.27
+   Compiling quote v1.0.47
+   Compiling rustversion v1.0.23
+   Compiling scopeguard v1.2.0
+   Compiling serde_core v1.0.230
+   Compiling multiversion_no_op v1.0.0
+   Compiling simdutf8 v0.1.5
+   Compiling core_detect v1.0.0
+   Compiling serde v1.0.230
+   Compiling equivalent v1.0.3
+   Compiling hashbrown v0.17.2
+   Compiling autocfg v1.5.1
+   Compiling winnow v1.0.5
+   Compiling libc v0.2.191
+   Compiling toml_writer v1.2.0+spec-1.1.0
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling memchr v2.8.4
+   Compiling iana-time-zone v0.1.65
+   Compiling regex-syntax v0.8.12
+   Compiling cobaltite-plsql-base v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql-base)
+   Compiling log v0.4.35
+   Compiling zmij v1.0.23
+   Compiling libm v0.2.16
+   Compiling tinyvec v1.13.3
+   Compiling version_check v0.9.5
+   Compiling signal-hook v0.3.18
+   Compiling unicode-segmentation v1.14.0
+   Compiling parking_lot_core v0.9.12
+   Compiling serde_json v1.0.157
+   Compiling itoa v1.0.19
+   Compiling pxfm v0.1.30
+   Compiling smallvec v1.16.6
+   Compiling thiserror v2.0.21
+   Compiling rustix v1.1.6
+   Compiling cobaltite-copybooks v0.1.0 (/home/ubuntu/src/crates/cobaltite-copybooks)
+   Compiling lock_api v0.4.14
+   Compiling linux-raw-sys v0.12.1
+   Compiling typenum v1.20.1
+   Compiling generic-array v0.14.7
+   Compiling bitflags v2.13.2
+   Compiling litrs v1.1.0
+   Compiling unicode-normalization v0.1.26
+   Compiling crc32fast v1.5.6
+   Compiling adler2 v2.0.1
+   Compiling utf8parse v0.2.2
+   Compiling num-traits v0.2.19
+   Compiling convert_case v0.10.0
+   Compiling simd-adler32 v0.3.10
+   Compiling is_terminal_polyfill v1.70.2
+   Compiling anstyle v1.0.15
+   Compiling colorchoice v1.0.6
+   Compiling anstyle-query v1.1.6
+   Compiling document-features v0.2.12
+   Compiling cpufeatures v0.2.17
+   Compiling anstyle-parse v1.0.1
+   Compiling same-file v1.0.6
+   Compiling aho-corasick v1.1.5
+   Compiling bstr v1.14.0
+   Compiling indexmap v2.14.2
+   Compiling miniz_oxide v0.9.1
+   Compiling anstream v1.0.1
+   Compiling toml_parser v1.1.7+spec-1.1.0
+   Compiling block-buffer v0.10.4
+   Compiling crypto-common v0.1.7
+   Compiling regex-automata v0.4.19
+   Compiling flate2 v1.1.11
+   Compiling digest v0.10.7
+   Compiling syn v3.0.10
+   Compiling syn v2.0.119
+   Compiling sha2 v0.10.9
+   Compiling encoding_rs v0.8.44
+   Compiling chrono v0.4.46
+   Compiling num-integer v0.1.47
+   Compiling num-bigint v0.4.8
+   Compiling toml_datetime v1.1.3+spec-1.1.0
+   Compiling serde_spanned v1.1.3
+   Compiling derive_more-impl v2.1.1
+   Compiling toml_edit v0.25.21+spec-1.1.0
+   Compiling serde_derive v1.0.230
+   Compiling thiserror-impl v2.0.21
+   Compiling errno v0.3.15
+   Compiling mio v1.2.6
+   Compiling cobaltite-terminal v0.1.0 (/home/ubuntu/src/crates/cobaltite-terminal)
+   Compiling regex v1.13.2
+   Compiling globset v0.4.22
+   Compiling signal-hook-registry v1.4.9
+   Compiling parking_lot v0.12.5
+   Compiling cobaltite-plsql v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql)
+   Compiling signal-hook-mio v0.2.5
+   Compiling cobaltite-core v0.1.0 (/home/ubuntu/src/crates/cobaltite-core)
+   Compiling derive_more v2.1.1
+   Compiling crossterm v0.29.0
+   Compiling cobs v0.3.0
+   Compiling postcard v1.2.0
+   Compiling cobaltite-kg v0.1.0 (/home/ubuntu/src/crates/cobaltite-kg)
+   Compiling cobaltite-cobol v0.1.0 (/home/ubuntu/src/crates/cobaltite-cobol)
+   Compiling cobaltite-api v0.1.0 (/home/ubuntu/src/crates/cobaltite-api)
+   Compiling cobaltite-xpath v0.1.0 (/home/ubuntu/src/crates/cobaltite-xpath)
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling cobaltite-semantics v0.1.0 (/home/ubuntu/src/crates/cobaltite-semantics)
+   Compiling cobaltite-graph v0.1.0 (/home/ubuntu/src/crates/cobaltite-graph)
+   Compiling cobaltite-lint v0.1.0 (/home/ubuntu/src/crates/cobaltite-lint)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-console v0.1.0 (/home/ubuntu/src/crates/cobaltite-console)
+   Compiling cobaltite-grammars v0.1.0 (/home/ubuntu/src/crates/cobaltite-grammars)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-ir v0.1.0 (/home/ubuntu/src/crates/cobaltite-ir)
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+   Compiling cobaltite-parser v0.1.0 (/home/ubuntu/src/crates/cobaltite-parser)
+   Compiling cobaltite-project v0.1.0 (/home/ubuntu/src/crates/cobaltite-project)
+   Compiling cobaltite-backend v0.1.0 (/home/ubuntu/src/crates/cobaltite-backend)
+   Compiling cobaltite-llvm v0.1.0 (/home/ubuntu/src/crates/cobaltite-llvm)
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 17.23s
+  Executable tests/arithmetic_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/67a87cf462c25163/out/arithmetic_cases-67a87cf462c25163)
+  Executable tests/format.rs (/home/ubuntu/t/debug/build/cobaltite-cli/bac9dca7793f128a/out/format-bac9dca7793f128a)
+  Executable tests/gc_tabs.rs (/home/ubuntu/t/debug/build/cobaltite-cli/fdcab031aa55f6e3/out/gc_tabs-fdcab031aa55f6e3)
+  Executable tests/mf_tabs.rs (/home/ubuntu/t/debug/build/cobaltite-cli/4df398a6ae0eb831/out/mf_tabs-4df398a6ae0eb831)
+    Finished `test` profile [optimized] target(s) in 0.31s
+     Running tests/arithmetic_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/67a87cf462c25163/out/arithmetic_cases-67a87cf462c25163)
+
+running 16 tests
+test selection::selection_of_cases ... ok
+
+thread 'the_table_has_the_cases' (182626) panicked at apps/cobaltite-cli/tests/selection/mod.rs:138:5:
+1 of move-arithmetic.tsv differ:
+the rows are not in the order of the programs
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test the_table_has_the_cases ... FAILED
+   Compiling serde_core v1.0.230
+   Compiling toml_datetime v1.1.3+spec-1.1.0
+   Compiling aho-corasick v1.1.5
+   Compiling toml_edit v0.25.21+spec-1.1.0
+   Compiling regex-automata v0.4.19
+   Compiling serde v1.0.230
+   Compiling serde_json v1.0.157
+   Compiling regex v1.13.2
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling postcard v1.2.0
+   Compiling cobaltite-plsql v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql)
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+test eight_bytes_by_version_hrlhlhpdf40q ... ok
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-console v0.1.0 (/home/ubuntu/src/crates/cobaltite-console)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+    Finished `dev` profile [optimized] target(s) in 4.15s
+test check_tells_what_run_does_hrlhlhpdfa02_hrlhlhpdf40r ... ok
+test edited_quotients_with_p_accepted_uar025_uar026 ... ok
+test binary_types_are_only_moved_to_numbers_hrlhlhpdfa02 ... ok
+test the_guide_on_filler_which_initialize_leaves_hrlhlhpdf90b ... ok
+test the_guide_on_unknown_parameters ... ok
+test the_guide_on_overlapping_operands_hrlhlhdpf60ru031 ... ok
+test floating_moves ... ok
+test the_guide_on_floating_moves_hrlhlhpdfa02 ... ok
+test data_inaccuracies_prwrit ... ok
+test arithmetic_cases has been running for over 60 seconds
+test the_guide_on_bitwise_operators_hrlhlpdf603s002 has been running for over 60 seconds
+test the_guide_on_numbers_hrlhlhpdfa02 has been running for over 60 seconds
+test the_guide_on_other_results has been running for over 60 seconds
+test the_guide_on_bitwise_operators_hrlhlpdf603s002 ... ok
+test the_guide_on_other_results ... ok
+test arithmetic_cases ... ok
+test the_guide_on_numbers_hrlhlhpdfa02 ... ok
+
+failures:
+
+failures:
+    the_table_has_the_cases
+
+test result: FAILED. 15 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 176.46s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test arithmetic_cases`
+     Running tests/format.rs (/home/ubuntu/t/debug/build/cobaltite-cli/bac9dca7793f128a/out/format-bac9dca7793f128a)
+
+running 60 tests
+test a_utf16_byte_order_mark_is_refused_guid_8d8bb85b ... ok
+test an_unknown_encoding_is_refused ... ok
+test a_literal_which_does_not_fit_stays_as_it_was ... ok
+test exec_block_kept_when_it_would_not_fit ... ok
+test a_byte_order_mark_keeps_utf8_under_shift_jis_guid_8d8bb85b ... ok
+test case_leaves_the_currency_sign ... ok
+test json_parse_with_detail_asej0ppo6jrb4gbs5re5fa ... ok
+test kept_lines ... ok
+test fixed_format_lays_out_the_areas ... ok
+test placeholders_keep_their_colons ... ok
+test selection::selection_of_cases ... ok
+test comments_stay_with_their_line ... ok
+test long_lines_are_broken_between_tokens ... ok
+test indent_and_one_statement_per_line ... ok
+test hyphens_before_parentheses_stay ... ok
+test shift_jis_stays_shift_jis ... ok
+test a_fixed_file_already_laid_out_stays_as_it_is ... ok
+test source_format_directive ... ok
+test a_group_with_parentheses_moves_as_a_whole ... ok
+test double_byte_characters_take_two_columns ... ok
+test renumber ... ok
+test free_format_layout ... ok
+test statements_on_several_lines_are_joined ... ok
+test exec_block_layout ... ok
+test exec_block_in_free_format ... ok
+test two_code_characters_changed_by_the_result_are_refused ... ok
+test shift_jis_sample_with_dbcs ... ok
+test the_comparison_finds_changes ... ok
+test variable_format_has_no_right_margin ... ok
+test euc_jp_sample_with_dbcs ... ok
+test what_is_not_understood_is_refused ... ok
+test statements_one_per_line_with_indent ... ok
+test double_byte_spaces_stay_in_exec_blocks ... ok
+test the_comparison_finds_spaces_of_exec_blocks ... ok
+test sourceformat_switch ... ok
+test two_code_characters_of_shift_jis_keep_their_codes ... ok
+test case_of_reserved_words ... ok
+test columns_are_bytes_of_utf8_where_the_dialect_counts_bytes ... ok
+test columns_are_bytes_of_shift_jis_section_and_times_where_the_dialect_counts_bytes ... ok
+test names_of_members_keep_their_case_6xx_edqbhyb7nuofcytpig ... ok
+test exec_block_behind_another_sentence ... ok
+test columns_are_bytes_of_euc_half_width_katakana_where_the_dialect_counts_bytes ... ok
+test the_command_with_case_keeps_names_of_members ... ok
+test free_lines_of_exec_blocks_stay_out_of_column_1_xxevoswdq2d60fsqs5d3mw ... ok
+test the_command_with_a_project_counts_bytes_of_each_file ... ok
+test exec_block_behind_another_sentence_runs_the_same ... ok
+test double_byte_spaces_stay_hrcdrhcdir26 ... ok
+test the_command_with_a_project ... ok
+test a_space_beside_the_end_of_a_picture_hrlhlhclanu904 ... ok
+test the_command ... ok
+test commas_between_numbers_keep_their_space ... ok
+test null_outside_a_literal_guid_4b78f3d5 ... ok
+test free_lines_stay_out_of_column_1_xxevoswdq2d60fsqs5d3mw ... ok
+test text_behind_the_end_of_the_source_stays_guid_f58a04c3 ... ok
+test the_programs_of_the_compile_tests_run_the_same ... ok
+51 files: 48 formatted (47 changed), 3 refused
+  /home/ubuntu/koopa/testsuite/cobol85/K1W02.CPY: not formatted, as it cannot be parsed: 2:21: Incomplete parse. Last successful match: switchStatus < specialNameStatement < copybookHoldingData < copybook. The text which could not be parsed starts at 2:25.
+  /home/ubuntu/koopa/testsuite/cobol85/SM103A.CBL: not formatted, as it cannot be parsed: 48:62: Incomplete parse. Last successful match: cobolWord < justAName < computerName < sourceComputerParagraph < body < configurationSection < body < environmentDivision < programDefinition < sourceUnit < compilationGroup. The text which could not be parsed starts at 48:67.
+  /home/ubuntu/koopa/testsuite/cobol85/SM206A.CBL: not formatted, as it cannot be parsed: 644:20: Incomplete parse. Last successful match: pointerAtStart < identifier < times < performStatement < statement < sentence < paragraph < section < procedureDivision < programDefinition < sourceUnit < compilationGroup. The text which could not be parsed starts at 644:27.
+test cobol85 ... ok
+test escaped_characters_stay_guid_4b78f3d5 ... ok
+test double_byte_spaces_and_form_feeds_are_no_layout ... ok
+test cobol85_case ... ok
+test kept_lines_run_the_same ... ok
+
+test result: ok. 60 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.81s
+
+     Running tests/gc_tabs.rs (/home/ubuntu/t/debug/build/cobaltite-cli/fdcab031aa55f6e3/out/gc_tabs-fdcab031aa55f6e3)
+
+running 9 tests
+    Finished `dev` profile [optimized] target(s) in 0.09s
+test the_formatter_writes_the_spaces ... ok
+test places_behind_a_tab_are_those_of_the_file ... ok
+test literals_beside_exec_sql ... ok
+test literals_in_fixed_format ... ok
+test literals_in_free_format ... ok
+test literals_of_copybooks_replace_and_continued_lines ... ok
+test the_guide_on_a_tab_in_a_literal ... ok
+test other_dialects_keep_the_tab ... ok
+test literals_with_other_stops ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.33s
+
+     Running tests/mf_tabs.rs (/home/ubuntu/t/debug/build/cobaltite-cli/4df398a6ae0eb831/out/mf_tabs-4df398a6ae0eb831)
+
+running 3 tests
+test another_tab_length_is_refused_hrcdrhcdirce ... ok
+test sourcetabstop_of_cobol_dir_hrcdrhcdirce ... ok
+test the_same_tab_length_is_taken_hrcdrhcdirce ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.55s
+
+error: 1 target failed:
+    `-p cobaltite-cli --test arithmetic_cases`
+   Compiling proc-macro2 v1.0.107
+   Compiling serde_core v1.0.230
+   Compiling serde v1.0.230
+   Compiling serde_json v1.0.157
+   Compiling quote v1.0.47
+   Compiling syn v3.0.10
+   Compiling serde_derive v1.0.230
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling cobaltite-semantics v0.1.0 (/home/ubuntu/src/crates/cobaltite-semantics)
+   Compiling cobaltite-grammars v0.1.0 (/home/ubuntu/src/crates/cobaltite-grammars)
+   Compiling cobaltite-parser v0.1.0 (/home/ubuntu/src/crates/cobaltite-parser)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-ir v0.1.0 (/home/ubuntu/src/crates/cobaltite-ir)
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+    Finished `test` profile [optimized] target(s) in 5.16s
+  Executable tests/filled_binaries.rs (/home/ubuntu/t/debug/build/cobaltite-java/6e228aed99eff5d6/out/filled_binaries-6e228aed99eff5d6)
+    Finished `test` profile [optimized] target(s) in 0.07s
+     Running tests/filled_binaries.rs (/home/ubuntu/t/debug/build/cobaltite-java/6e228aed99eff5d6/out/filled_binaries-6e228aed99eff5d6)
+
+running 21 tests
+test only_filled_items_have_the_type_of_their_bytes ... ok
+test quotients_with_remainder_are_cut_only_where_they_can_be_too_long ... ok
+test returned_in_the_same_storage_hrlhlhdpf602 ... ok
+test without_a_value_hrcdrhcdir2l ... ok
+test translated_separately ... ok
+test shown_and_in_eight_bytes_hrcdrhcdir73 ... ok
+test passed_to_a_program_hrcdrhcdir73 ... ok
+test redefined_and_in_a_group_hrcdrhcdir73 ... ok
+test sixteen_bytes_read_elsewhere_hrlhlhpdf40q ... ok
+test read_from_a_file_hrcdrhcdir73 ... ok
+test intermediate_results_of_filled_items ... ok
+test arithmetic_of_the_mainframe_stores_nothing_hrcdrhcdir1a ... ok
+test without_giving_intermediate_results_are_limited_too ... ok
+test binaries_of_19_to_38_digits_hrlhlhclanu935_hrlhlhclanu943 ... ok
+test more_than_eight_bytes_hrlhlhpdf40q ... ok
+test sixteen_bytes_through_a_call_hrlhlhpdf40q ... ok
+test functions_of_filled_items ... ok
+test filled_in_other_ways_hrcdrhcdir73 ... ok
+test in_other_statements_hrcdrhcdir73 ... ok
+test counters_which_are_full_hrlhlhclanu943 ... ok
+test long_items_as_positions_hrcdrhcdir73 ... ok
+
+test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.09s
+
+   Compiling regex-syntax v0.8.12
+   Compiling num-traits v0.2.19
+   Compiling serde v1.0.230
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling cobaltite-api v0.1.0 (/home/ubuntu/src/crates/cobaltite-api)
+   Compiling regex-automata v0.4.19
+   Compiling chrono v0.4.46
+   Compiling globset v0.4.22
+   Compiling cobaltite-grammars v0.1.0 (/home/ubuntu/src/crates/cobaltite-grammars)
+   Compiling cobaltite-semantics v0.1.0 (/home/ubuntu/src/crates/cobaltite-semantics)
+   Compiling cobaltite-project v0.1.0 (/home/ubuntu/src/crates/cobaltite-project)
+   Compiling cobaltite-parser v0.1.0 (/home/ubuntu/src/crates/cobaltite-parser)
+   Compiling cobaltite-graph v0.1.0 (/home/ubuntu/src/crates/cobaltite-graph)
+   Compiling cobaltite-backend v0.1.0 (/home/ubuntu/src/crates/cobaltite-backend)
+    Finished `test` profile [optimized] target(s) in 5.37s
+  Executable tests/backend.rs (/home/ubuntu/t/debug/build/cobaltite-backend/3fbf5bd529643f22/out/backend-3fbf5bd529643f22)
+    Finished `test` profile [optimized] target(s) in 0.07s
+     Running tests/backend.rs (/home/ubuntu/t/debug/build/cobaltite-backend/3fbf5bd529643f22/out/backend-3fbf5bd529643f22)
+
+running 2 tests
+test tabs_in_literals_of_gnucobol ... ok
+test micro_focus_tabs_of_the_settings_hrcdrhcdirce ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 29 filtered out; finished in 0.05s
+
+pool-run: waiting for a place to build (others wait too)
+pool-run: building now
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+    Finished `test` profile [optimized] target(s) in 1.26s
+  Executable tests/design_cases.rs (/home/ubuntu/t/debug/build/cobaltite-rules/717b02df795f241d/out/design_cases-717b02df795f241d)
+  Executable tests/docs_contents.rs (/home/ubuntu/t/debug/build/cobaltite-rules/15b10a21415a821e/out/docs_contents-15b10a21415a821e)
+  Executable tests/manual_pages.rs (/home/ubuntu/t/debug/build/cobaltite-rules/80960a400e589b81/out/manual_pages-80960a400e589b81)
+    Finished `test` profile [optimized] target(s) in 0.10s
+     Running tests/design_cases.rs (/home/ubuntu/t/debug/build/cobaltite-rules/717b02df795f241d/out/design_cases-717b02df795f241d)
+
+running 5 tests
+test faults_of_a_design_page_are_found ... ok
+test faults_of_a_case_table_are_found ... ok
+test defects_of_host_variables_have_their_programs ... ok
+test design_pages_name_what_is_there_and_no_tasks ... ok
+test case_tables_name_tests_which_are_there ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.18s
+
+     Running tests/docs_contents.rs (/home/ubuntu/t/debug/build/cobaltite-rules/15b10a21415a821e/out/docs_contents-15b10a21415a821e)
+
+running 3 tests
+test every_doc_opens_with_a_related_line ... ok
+test parts_count_through_their_index ... ok
+test every_doc_is_in_the_contents_and_every_entry_exists ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s
+
+     Running tests/manual_pages.rs (/home/ubuntu/t/debug/build/cobaltite-rules/80960a400e589b81/out/manual_pages-80960a400e589b81)
+
+running 3 tests
+test ids_of_pages ... ok
+test ids_of_pages_in_other_forms ... ok
+test cited_pages_are_tested ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.44s
+
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 4.53s
+  Executable tests/three_ways.rs (/home/ubuntu/t/debug/build/cobaltite-cli/e45b2300d6536730/out/three_ways-e45b2300d6536730)
+    Finished `test` profile [optimized] target(s) in 0.11s

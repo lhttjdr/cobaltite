@@ -1,0 +1,20 @@
+pool-run: 5 runs are under way on each machine; waiting for a place
+pool-run: running now
+pool-run: took i-028999688ff54d86c (4 other runs there)
+error[E0631]: type mismatch in function arguments
+    --> crates/cobaltite-description/src/sql.rs:4730:63
+     |
+4730 |                     if by_answer && answer.as_ref().is_ok_and(Answer::sets_hosts) {
+     |                                                     --------- ^^^^^^^^^^^^^^^^^^ expected due to this
+     |                                                     |
+     |                                                     required by a bound introduced by this call
+     |
+    ::: crates/cobaltite-description/src/lib.rs:624:5
+     |
+ 624 |     pub fn sets_hosts(&self) -> bool {
+     |     -------------------------------- found signature defined here
+     |
+--
+error: could not compile `cobaltite-description` (lib) due to 1 previous error
+warning: build failed, waiting for other jobs to finish...
+error: could not compile `cobaltite-description` (lib test) due to 1 previous error

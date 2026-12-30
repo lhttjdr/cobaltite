@@ -1,0 +1,17 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. T.
+       ENVIRONMENT DIVISION.
+       INPUT-OUTPUT SECTION.
+       FILE-CONTROL.
+           SELECT F ASSIGN TO "h12.dat"
+           ORGANIZATION CSV.
+       DATA DIVISION.
+       FILE SECTION.
+       FD F.
+       01 R. 02 A PIC X(5).
+       WORKING-STORAGE SECTION.
+       01 FS PIC XX VALUE "--".
+       PROCEDURE DIVISION.
+       M.
+           OPEN OUTPUT F. CLOSE F.
+           STOP RUN.
