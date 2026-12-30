@@ -2,7 +2,7 @@
 id: T1193
 title: "Micro Focus: five valid forms refused"
 short: "Micro Focus：5 种合法写法被拒绝"
-state: blocked
+state: review
 priority: high
 size: M
 estimate_h: 6.5
@@ -12,7 +12,7 @@ branch: t1193-code
 worktree: ../koopa-rs-t1193-code
 batch: 304
 progress: 95
-updated: 2026-12-31 04:35
+updated: 2026-12-31 05:16
 ---
 
 ## Brief
@@ -59,6 +59,10 @@ studies/found-2026-12-30.md section 2, No. 7; five commits. Lines 45, 61, 87, 90
 - 2026-12-31 04:33 parser-engineer: design return 4 fixed (ledger only, no repo change; 4b93c5e5c): T1193-matrix.tsv lines 80-81 and 95-99,103 filled from probes (check/lint/analyze run on probe programs, no not-looked-at; compiled/java cells read or run/Java include); T1193-design.tsv P3,P16 states golden full 1/1 1/1 459/459 510/510 0 differ and actual tree comparison; cause line added for returns 2 and 3. Design resubmitted at gate.
 
 - 2026-12-31 04:43 parser-engineer: design return 5 fixed in 74da1ac17 on t1193-code: OES-097/107/108 rows java yes -> read with reason (Java harness includes cases.rs, not run on this branch: base javac -Werror Cobol.java:307); matrix lines 98-99 java cells say read with the same reason; test assertion messages no longer mention java (reverted); docs/design local 11/11, interp sql 3/3; cause line 3 added for design returns. Design resubmitted after runN logs.
+
+- 2026-12-31 05:15 parser-engineer: runN on 74da1ac17 (unit.log green, precheck-base-reds.log: precheck vs 4b93c5e5c commit/text/check/clippy/rules ok, tests only base interp sql 4; no look-at-again); design resubmitted at gate 05:0x (design=submitted, 4 returns), code submit waits for design pass.
+
+- 2026-12-31 05:16 parser-engineer: design passed round 6; `gate.py submit T1193 code grammar-engineer` accepted on 74da1ac17 (code=submitted, returns of code: 1); logs unit.log green on 74da1ac17, precheck-base-reds.log vs 4b93c5e5c; code review follows.
 
 ## Points for the design (code, 2026-12-30 19:51)
 
