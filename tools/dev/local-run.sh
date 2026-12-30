@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # local-run.sh <worktree> docs | rules | check <crate>
 #
-# What the development machine (4 cores, always on) does itself instead of a machine of the pool: two runs at a time.
+# What the development machine (4 cores, always on) does itself instead of a machine of the pool: two runs at a time, and one more of `docs`.
 #   docs     docs_contents, manual_pages and design_cases: after a change of docs, design pages or case tables alone (seconds)
 #   rules    all tests of cobaltite-rules
 #   check    cargo check --tests of one crate, to see errors and warnings
@@ -18,12 +18,20 @@ B=$HOME/.cobaltite/local-targets; mkdir -p "$B"; T=$B/$(basename "$PWD")
 if [ ! -d "$T" ]; then
     find "$B" -mindepth 1 -maxdepth 1 -mtime +2 -not -name base -exec rm -rf {} +
     if [ -d "$B/base" ]; then cp -a --reflink=auto "$B/base" "$T.$$"; else mkdir -p "$T.$$"; fi
-    rm -rf "$T.$$"/debug/.fingerprint/cobaltite* "$T.$$"/debug/incremental; mv -T "$T.$$" "$T"
+    mv -T "$T.$$" "$T"
 fi
 export CARGO_TARGET_DIR=$T
 exec 8>"/tmp/cobaltite-local-run-$(basename "$PWD").lock"; flock 8
-exec 9>/tmp/cobaltite-local-run-1.lock
-if ! flock -n 9; then exec 9>/tmp/cobaltite-local-run-2.lock; flock -n 9 || { echo "local-run: two runs are under way; waiting" >&2; flock 9; }; fi
+# What another worktree built of our own crates goes, once: cargo would take it for this one's (it compares times only).
+if [ ! -e "$T/of-this-worktree" ]; then
+    rm -rf "$T"/debug/.fingerprint/cobaltite* "$T"/debug/build/cobaltite* "$T"/debug/deps/*cobaltite* "$T"/debug/incremental; touch "$T/of-this-worktree"
+fi
+# `docs` is light and has a place of its own, so that it never waits for a build.
+case $what in docs) places="3 1 2" ;; *) places="1 2" ;; esac
+told=
+until for n in $places; do exec 9>"/tmp/cobaltite-local-run-$n.lock"; flock -n 9 && break; done; flock -n 9; do
+    [ -n "$told" ] || echo "local-run: all places are taken; waiting" >&2; told=1; sleep 1
+done
 cargo=(nice -n 10 mise exec -- cargo)
 case $what in
 docs) "${cargo[@]}" test --locked --no-fail-fast -p cobaltite-rules --test docs_contents --test manual_pages --test design_cases "$@" ;;

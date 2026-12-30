@@ -155,7 +155,7 @@ Visual COBOL 11.0 で構文図のある 369 の指令（同義語を含めて 37
   - `NOALTER`（HRCDRHCDIR16）：`ALTER` を拒否します。ページはプログラムにそれがないとしか書いていないためです。
   - `NOBWZSTAR`（1L）：PICTURE に `*` がある項目の `BLANK WHEN ZERO` はエラー `check.data.bwz-star` で、その句で報告し、データ部のどの節でも同じで、何も実行しません（Server Express 1.0 から 2.2 SP1 の cyadir は "rejected"、Enterprise Developer 2.1 から 11.0 の HRCDRHCDIR1L は「使用できない」）。`BWZSTAR` では、ゼロのとき項目は空白になります。省略値はレベル 12 から `BWZSTAR`（Server Express 4.0 から 5.1 の rhcdir1l、HRCDRHCDIR1L）、レベル 11 までは `NOBWZSTAR`（cyadir）です。Object COBOL 4.1 以前では `BWZSTAR` に `EARLY-RELEASE` が要るので、そこでは拒否されます。
   - `NOIOCONV`（3U）：`READ INTO` と `WRITE FROM` は集団項目として転記します。このページにない `RETURN INTO` は `MOVE` の規則に従います。
-  - どちらの形でも、`FD` または `SD` に `RECORD VARYING` があれば、`READ INTO` と `RETURN INTO` は集団項目として転記します（HRLHLHPDFB04、`READ` は X3.23-1985 VII-45）。行順ファイルではこの句に効果がないため（HRLHLHPDF40I）、対象外です。
+  - どちらの形でも、`FD` または `SD` に `RECORD VARYING` があれば、`READ INTO` と `RETURN INTO` は集団項目として転記します（HRLHLHPDFB04、`READ` は X3.23-1985 VII-45）。行順ファイルではこの句に効果がないため（HRLHLHPDF40I）、対象外です。この句がなくレコード記述が一つのとき、`INTO` はレコードの `MOVE` です。`HOSTFD` でも同じです：[ガイド](../../using/read-into.md)を参照。
   - `NOQUAL` と `NOQUALPROC`（5B、5C）：修飾された名前、または修飾された手続き名を拒否します。ページはソースにそれがないとしか書いていないためです。
   - `NOTERMPAGE`（6Y）：報告書の最後のページを埋めません（下の TERMPAGE を参照）。
   - `NOREWRITE-LS`（5Q）：行順ファイルの `OPEN I-O` を拒否します。ページが `$SET` での指定を認めないため、ソースの外からだけ受け付けます。

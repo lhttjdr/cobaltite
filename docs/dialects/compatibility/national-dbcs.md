@@ -654,7 +654,7 @@ This is the rule `rest-of-area = "undefined"` (`crates/cobaltite-ir/src/undefine
   checked, not those which point there, and only for files whose records can be shorter than the area by
   their descriptions.
 - The bytes themselves are spaces,
-  which is what a program sees where it is not told. `READ ... INTO` moves only the record which was read,
+  which is what a program sees where it is not told. `READ ... INTO` of characters or of a group moves only the record which was read,
   so the rest of the item which gets it has spaces, as `MOVE` pads it.
 - Java checks the places of a statement
   at its start, so a `PERFORM VARYING` whose `FROM` or `BY` uses such an item is not translated.

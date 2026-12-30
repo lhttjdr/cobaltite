@@ -1,0 +1,56 @@
+pool-run: took i-0d1bd53cba1272875 (4 other runs there)
+pool-run: t0702-locks starts from the build of none
+      1 error: 2 targets failed:
+      1 error: test failed, to rerun pass `-p cobaltite-cli --test file_cases`
+      1 error: test failed, to rerun pass `-p cobaltite-cli --test java_names`
+      1 test comp_without_value_overflow_hrcdrhcdir1z ... ok
+      1 test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.64s
+      1 test result: FAILED. 32 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 236.07s
+      1 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 13 filtered out; finished in 0.19s
+      1 test result: ok. 100 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.37s
+      1 test result: ok. 112 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 37.41s
+      1 test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.32s
+      1 test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.14s
+      1 test result: ok. 166 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 16.91s
+      1 test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.52s
+      1 test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 57 filtered out; finished in 0.44s
+      1 test result: ok. 28 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.61s
+      1 test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 58.40s
+      1 test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.50s
+      1 test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 70.43s
+      1 test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 29 filtered out; finished in 1.52s
+      1 test result: ok. 32 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.78s
+      1 test result: ok. 32 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 63.19s
+      1 test result: ok. 39 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.15s
+      1 test result: ok. 39 passed; 0 failed; 0 ignored; 0 measured; 109 filtered out; finished in 34.02s
+      1 test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.69s
+      1 test result: ok. 45 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.66s
+      1 test result: ok. 47 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.56s
+      1 test result: ok. 48 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 44.75s
+      1 test result: ok. 66 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 27.85s
+      1 test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.92s
+      1 test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 9 filtered out; finished in 98.05s
+      1 test result: ok. 80 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.10s
+      1 test rows_of_one_path_have_their_programs ... FAILED
+      1 test the_guide_on_names_of_classes ... FAILED
+thread 'rows_of_one_path_have_their_programs' (3354723) panicked at apps/cobaltite-cli/tests/file_cases.rs:358:5:
+assertion `left == right` failed
+  left: ["FBR-120", "FBR-121", "FBR-122", "FBR-123", "FBR-124", "FBR-125", "FBR-127", "FBR-129", "FBR-131", "FBR-132", "FBR-133", "FBR-134", "FBR-135", "FBR-136", "FBR-137", "FBR-138", "FBR-139", "FBR-180"]
+ right: ["FBR-120", "FBR-121", "FBR-122", "FBR-123", "FBR-124", "FBR-125", "FBR-127", "FBR-129", "FBR-131", "FBR-132", "FBR-133", "FBR-134", "FBR-135", "FBR-136", "FBR-137", "FBR-138", "FBR-139"]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    rows_of_one_path_have_their_programs
+--
+thread 'the_guide_on_names_of_classes' (3558544) panicked at apps/cobaltite-cli/tests/java_names.rs:96:95:
+called `Result::unwrap()` on an `Err` value: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    the_guide_on_names_of_classes
+
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.64s
+pool-run: sccache: Compile requests 227 Cache hits 145 Cache misses 8 Non-cacheable calls 66 
+exit 0

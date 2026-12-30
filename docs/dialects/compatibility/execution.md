@@ -505,7 +505,7 @@ For GnuCOBOL a `MOVE` of characters to a number makes the number which cobc 3.2 
 - A nonnumeric literal which is not all digits is refused before the run for an integer of `USAGE DISPLAY` and for `COMP-3`, where cobc puts its characters.
 - With `DECIMAL-POINT IS COMMA` the comma is the point and the point counts for nothing. The program with the statement counts, not the one which the run starts with.
 - To `COMP-1` and `COMP-2` each character counts as a digit, by its last four bits.
-- `READ INTO` and `RETURN INTO` move the characters of the record in this way, whatever its description is.
+- `READ INTO` and `RETURN INTO` move the characters of the record in this way, whatever its description is, also where it is a group.
 
 `cobaltite run` and compiled programs do this (tests `zoned_moves`, `zoned_moves_to_characters` and
 `zoned_moves_refused` of cobaltite-interp, `tests/compile/zoned-moves-gc.cbl`). Java does less (`zoned_moves` of

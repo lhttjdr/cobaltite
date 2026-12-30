@@ -116,6 +116,14 @@ impl<'a> Translator<'a> {
         found
     }
 
+    /// The statement for `MOVE from TO to` where what is sent is `text`, and not in the storage of the program: the record of INTO.
+    pub(crate) fn moved_from_text(&mut self, from: &'a Operand, to: &Place, text: Text) -> Result<String> {
+        self.sent = Some(Sent { from, is_taken: true, first: self.method.lines.len(), text: Some(text), number: None, packed: None, float: None, place: None, distance: None, over: None });
+        let moved = self.moved(from, to);
+        self.sent = None;
+        moved
+    }
+
     /// The statements for `MOVE from TO to`.
     pub(crate) fn move_to_all(&mut self, from: &'a Operand, to: &[Place]) -> Result<()> {
         let result = self.moves(from, to);

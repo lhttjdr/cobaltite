@@ -10,6 +10,8 @@ depends: []
 claims: []
 progress: 15          # study handed in
 batch: 303
+branch: t1217-plain-write
+worktree: koopa-rs-t1217-plain-write
 updated: 2026-12-30 15:17
 ---
 
@@ -21,6 +23,7 @@ studies/points-web/files-screens.md, item 5 (UFI052): the page has that only for
 
 - 2026-12-30 14:20 → 14:48 task-investigator (both tasks in one session)
 - 2026-12-30 15:03 → 15:17 task-investigator (record format)
+- 2026-12-30 15:58 → 16:15 feasibility-checker: check of the study, then internal-designer
 
 ## Log
 
@@ -28,3 +31,5 @@ studies/points-web/files-screens.md, item 5 (UFI052): the page has that only for
 - 2026-12-30 15:02: feasibility-checker: study returned; record format is missing in the table (records of several lengths, mode V, VARYING), D6 for the PM; section 9 of the study.
 - 2026-12-30 15:17: study extended by the record format: section 3a, D6, D7 (new, for the PM), 126 new lines of table (398 in all; run = compiled = Java in each), points P21 to P25. Submitted again.
 - PM 2026-12-30 15:19, D7: slices 1, 2 keep the length of a short record written with the phrase; slice 3 (web search of published output first) then follows HRLHLHPDFC0E, the entire record area.
+- 2026-12-30 16:15: study passed; design of slices 1 and 2 handed in, 71b3d8406 in t1217-plain-write: design/files.md, 38 rows FILES-1170 to 1209, FILES-422 and 424 now for variable format; programs with expected bytes in selfcheck/T1217-programs.txt; docs tests green. UFI052 stays for variable format.
+- PM 2026-12-30: tell the user before the merge: Micro Focus reports which mix WRITE with and without the phrase change their bytes.

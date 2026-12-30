@@ -138,8 +138,8 @@
 | MUF | 370 to 409 | T1143 |
 | NUM | 720 to 724 | T1143 |
 | UDT | 078 (point) | T1205 |
-| MDN | 001 to 069 | T1205 |
-| SCR | 001 to 199 | T1197 |
+| MDN | 001 to 079 | T1205 |
+| SCR | 001 to 299 | T1197 |
 | DLI | 001 to 119, 180 to 199 (dli.tsv) | T1141 |
 | GRF | 125 to 134 | T1149 |
 | FBR | 140 to 194 | T0702, T1209 |
@@ -163,12 +163,15 @@
 | DFL | 988 | T1196 |
 | PHC | 127 | B301 it |
 | SHS | 137 | B301 |
-| COV | 070 to 077 | B302 it |
+| COV | 070 to 079 | B302 it |
 | DLI | 210 to 216 | B302 it |
 | DAT | 902 to 909 | B302 it |
-| PGA | 171 to 176 | B302 it |
+| PGA | 171 to 177 | B302 it |
 | FML | 144, 145 | B302 it |
 | SHS | 138, 139 | B302 it |
 | GRF | 135, 136 | B302 it |
 | STR | 287 | B302 it |
+| CALLS | 1480 | B302 it |
 | DBL | 001 to 099 (new table debugging-lines) | T1213 |
+| FILES | 1170 to 1229 | T1217 |
+| OES | 080 to 087 | T1212 |

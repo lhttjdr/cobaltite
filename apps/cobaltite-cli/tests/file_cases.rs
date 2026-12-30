@@ -680,6 +680,94 @@ fn read_into_as_the_guide_tells() {
     fs::remove_dir_all(&work).unwrap();
 }
 
+/// The same page on a file with one record description and without RECORD VARYING: what its programs show, how the message of a short record begins,
+/// and the two refusals with their remedies (Enterprise COBOL 6.5 READ and MOVE, pp. 417, 418 and 438 to 442; HRLHLHPDFB02, HRLHLHPDFA02).
+#[test]
+fn read_into_of_one_description_as_the_guide_tells() {
+    let pages = ["", "zh/", "ja/"].map(|l| fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("../../docs/{l}using/read-into.md"))).unwrap().replace('\r', ""));
+    let blocks = |page: &str, kind: &str| page.split(&format!("```{kind}\n")).skip(1).map(|b| b.split("```").next().unwrap().to_string()).collect::<Vec<_>>();
+    for kind in ["cobol", "text"] {
+        assert!(pages.iter().all(|p| blocks(p, kind) == blocks(&pages[0], kind)), "{kind}");
+    }
+    let programs = blocks(&pages[0], "cobol");
+    let program = |id: &str| programs.iter().find(|p| p.contains(&format!("program-id. {id}."))).unwrap().clone();
+    let (amounts, longer, lengths) = (program("amounts"), program("longer"), program("lengths"));
+    let texts = blocks(&pages[0], "text");
+    let [short, decimals, alphabetic] = &texts[..] else { panic!("{texts:?}") };
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("read-into-one-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&work);
+    let replaced = |source: &str, all: &[(&str, &str)]| {
+        all.iter().fold(source.to_string(), |s, (from, to)| {
+            assert!(s.contains(from), "{from}");
+            s.replace(from, to)
+        })
+    };
+    // A short record is read without a look at its length.
+    let unchecked = replaced(&lengths, &[
+        ("varying from 2 to 4 depending on len", "contains 2 to 4"),
+        ("           read g.\n", "           close g.\n           open input h.\n           read h into amount.\n           close h.\n           stop run.\n"),
+        ("select g assign to \"f.dat\".", "select g assign to \"f.dat\".\n           select h assign to \"f.dat\"."),
+        ("       working-storage", "       fd h recording mode v.\n       01 r             pic 9(3)v9.\n       working-storage"),
+    ]);
+    let to_x = replaced(&amounts, &[("01 amount        pic zz9.99", "01 code-x        pic x(6)"), ("into amount", "into code-x"), ("display amount", "display code-x")]);
+    let to_x_as_group = replaced(&to_x, &[("01 r             pic 9(3)v9.", "01 r.\n       05 r-number      pic 9(3)v9."), ("move 12.3 to r.", "move 12.3 to r-number.")]);
+    let of_letters = replaced(&amounts, &[("pic 9(3)v9", "pic a(4)"), ("move 12.3 to r", "move spaces to r")]);
+    let of_x = replaced(&amounts, &[("pic 9(3)v9", "pic x(4)"), ("move 12.3 to r", "move \"0123\" to r")]);
+    let hostfd: &[&str] = &["--dialect", "MF", "--directives", "HOSTFD"];
+    let (ibm, mf, iso): (&[&str], &[&str], &[&str]) = (&["--dialect", "IBM"], &["--dialect", "MF"], &["--dialect", "ISO:1985"]);
+    let short = short.trim_end();
+    let runs: Vec<(&str, &str, &[&str], &str, Option<&str>)> = vec![
+        ("amounts", &amounts, ibm, " 12.30.\n", None),
+        ("amounts-hostfd", &amounts, hostfd, " 12.30.\n", None),
+        ("longer", &longer, ibm, "0123      .\n", None),
+        ("longer-mf", &longer, mf, "0123      .\n", None),
+        ("longer-iso", &longer, iso, "0123      .\n", None),
+        ("lengths", &lengths, ibm, " 56.00.\n", None),
+        ("lengths-hostfd", &lengths, hostfd, " 56.00.\n", None),
+        ("unchecked", &unchecked, ibm, "", Some(short)),
+        ("group", &to_x_as_group, ibm, "0123  .\n", None),
+        ("group-mf", &to_x_as_group, mf, "0123  .\n", None),
+        ("characters", &of_x, ibm, "123.00.\n", None),
+        ("characters-mf", &of_x, mf, "123.00.\n", None),
+    ];
+    let short_told = short.replace("Q is", "R is").replace("of G", "of H");
+    parallel::each(&runs, || (), |_, &(name, source, args, shows, stops)| {
+        let id = source.split("program-id. ").nth(1).unwrap().split('.').next().unwrap();
+        for (o, _) in in_the_ways(&work.join(name), &format!("{id}.cbl"), source, args, &[]) {
+            assert!(o.status.success() == stops.is_none() && String::from_utf8_lossy(&o.stdout).replace("\r\n", "\n") == shows, "{name}: {}", shown(&o));
+            assert!(stops.is_none() || String::from_utf8_lossy(&o.stderr).contains(&short_told), "{name}: {}", shown(&o));
+        }
+    });
+    for shows in [" 12.30.", "0123      .", " 56.00."] {
+        assert!(pages.iter().all(|p| p.contains(&format!("`{shows}`"))), "{shows}");
+    }
+    let refused = |source: &str, args: &[&str], way: &[&str], told: &str| {
+        let here = work.join("refused");
+        fs::create_dir_all(&here).unwrap();
+        fs::write(here.join("shows.cbl"), source).unwrap();
+        let o = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(way).args(args).arg("shows.cbl").current_dir(&here).stdin(Stdio::null()).output().unwrap();
+        assert!(!o.status.success() && format!("{}{}", String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr)).contains(told.trim_end()), "{way:?} {args:?}: {}", shown(&o));
+    };
+    for way in [&["check"][..], &["run"], &["compile", "-o", "program"], &["java", "-o", "."]] {
+        refused(&to_x, ibm, way, decimals);
+        refused(&of_letters, ibm, way, alphabetic);
+        refused(&of_letters, mf, way, alphabetic);
+        if way != ["check"] {
+            for args in [mf, iso] {
+                refused(&to_x, args, way, "code-x cannot receive a number with decimals: READ INTO moves R as MOVE does; a record which is a group is moved as its characters".replace("code-x", "CODE-X").as_str());
+            }
+        }
+    }
+    // No error for `check` where the table of the dialect leaves it open, or is only assumed.
+    fs::write(work.join("shows.cbl"), &to_x).unwrap();
+    for (args, remark) in [(mf, "which not all compilers can move"), (iso, "uncertain")] {
+        assert!(pages.iter().all(|p| p.contains(&format!("`{remark}`"))));
+        let o = Command::new(env!("CARGO_BIN_EXE_cobaltite")).arg("check").args(args).arg("shows.cbl").current_dir(&work).stdin(Stdio::null()).output().unwrap();
+        assert!(o.status.success() && String::from_utf8_lossy(&o.stdout).contains(remark), "{args:?}: {}", shown(&o));
+    }
+    fs::remove_dir_all(&work).unwrap();
+}
+
 /// `docs/using/sort-files.md`: a SORT of a file in the OUTPUT PROCEDURE of another is refused in every way and by `check`, by the dialect, and
 /// runs where the page says to write it (HRLHLHPDFC04; Enterprise COBOL 6.4 Language Reference, p. 453; RM/COBOL 12 Language Reference, p. 410).
 #[test]
@@ -1697,7 +1785,7 @@ fn rm_files_as_the_guide_tells_bkcgcgrmscs003_guid_d5474b13() {
 #[test]
 fn read_into_of_gnucobol_as_the_guide_tells() {
     let (pages, _) = guide("read-into.md", "cobol");
-    let source = pages[0].split("```cobol\n").nth(2).unwrap().split("```").next().unwrap();
+    let source = pages[0].split("```cobol\n").find(|b| b.contains("program-id. price.")).unwrap().split("```").next().unwrap();
     assert!(pages.iter().all(|p| p.contains(source) && p.contains("`into: 123.00`") && p.contains("`move:  12.30`")));
     let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("read-into-gc-{}", std::process::id()));
     let _ = fs::remove_dir_all(&work);

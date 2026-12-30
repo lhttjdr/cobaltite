@@ -2,7 +2,7 @@
 id: T1123
 title: Root 2: the graph has its own table of reads and writes (access in semantics uses.rs, _ => Any); compare it with ir unknown::places
 short: 根源：流程图自带一份读写表
-state: ready-to-merge
+state: merged
 priority: high
 size: M
 estimate_h: 4.5

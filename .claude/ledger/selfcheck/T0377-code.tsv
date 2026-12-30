@@ -17,3 +17,5 @@ claim	C2 IBM REMAINDER: -7 / 2 into 9(3) gives 003 and -1, evidence open, told i
 reader	C3 run.objects: the byte order is read in several places of the class library (hash values, numbers passed to methods and got from them), so the row and the guide	crates/cobaltite-runtime/src/objects.rs:941
 claim	found by the author after the return: RETURN-CODE is shown with 9 digits as COMP, not as COMP-5, so run.display-numbers is told for it	crates/cobaltite-interp/tests/micro_focus.rs
 question	C5 the note in run, compile, run --json (the list of rules) and cobaltite test	apps/cobaltite-cli/tests/unit_test.rs
+cause	second return: the places of a hook were not listed form by form against table and guide; the list of all nine rules found five more places in the code	selfcheck/T0377-matrix.tsv
+reader	places found by the list and hooked, NOT TESTED YET (branch t0377-evidence-2): WHENEVER ... DO CALL, entryCallback, EXEC SQL VAR of VARCHAR, ALLOCATE DESCRIPTOR, SQL TYPE with a length, GEN-SQLCA; RM GIVING no longer	crates/cobaltite-ir/src/sql.rs

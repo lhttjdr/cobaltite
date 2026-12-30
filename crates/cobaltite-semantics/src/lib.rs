@@ -44,6 +44,7 @@ pub mod given;
 mod index_items;
 mod initialize;
 pub mod inherited;
+pub mod into;
 pub mod invoked;
 pub mod hirdb;
 pub mod ids;

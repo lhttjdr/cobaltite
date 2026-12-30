@@ -518,3 +518,12 @@ Every line comes from a review return. Go through the common part and the part o
 - Marks taken away where an item gets its value: by the bytes it has now, or by its maximum length? A group with OCCURS DEPENDING ON after RETURNING, with the number outside of it, in run and compiled (T0048, 2026-12-30).
 - 2026-12-30 T1221, claim: a rule on the blocks of the IR about lines of Java: find what the translation leaves out or joins (an IF with CONTINUE only has no Java code) and try the rule there.
 - 2026-12-30 T1221, reader: a report of another tool: what its options leave out of the measurement (excludes, a repeated name of a session, classes compiled again) looks like "not executed".
+- A rule with "partly filled or empty": try n = 0 in each branch, also where the key is refused. A place set by the program (CURSOR) follows its own page, not that of the keys (T1197, 2026-12-30).
+- A check by USAGE: also the form with a size, `COMP-5 (n)`, `BINARY (n)`, `COMP-X (n)`. A directive which another one switches off: compare with `SETS` in `in_effect.rs` (T1205, 2026-12-30).
+- 2026-12-30 T1192, reader: "what is joined": also by a function (CONCAT, REPLACE, FORMATMESSAGE), not only by an operator; and a list of procedures is compared with the whole family on the vendor's pages (sp_prepexec: sp_cursoropen, sp_cursorprepexec, sp_prepexecrpc).
+- 2026-12-30 T1221, reader: files which are appended to (coverage, records, logs): what an entry of an older text of the program says of the new one: compare a hash, not only a name and a line.
+- 2026-12-30 T1221, claim: "none of the others, so this one": list for each kind of statement whether it can leave by none of its phrases (READ with an error status and AT END).
+- A rule that now counts rejected calls for one state (hold): what do the same rejected calls do to the other states (parentage, position)? (T1182, 2026-12-30)
+- A note or mark for a property of bytes: list every function which makes such bytes (pointers, registers, copies for CALL), not only the items which are declared (T0377, 2026-12-30).
+- An OPEN (or any call) that fails after a lock was strengthened: what does the run still hold? A file newly entered in a shared list: every version that reads the list, also those with another rule (T0702, 2026-12-30).
+- An implicit MOVE whose sender is cut or made characters (INTO, FROM, GIVING, CORRESPONDING): try every branch of `move_to` (directives, DBCS, RETURN-CODE, edited national) against the written MOVE (T0948, 2026-12-30).

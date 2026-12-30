@@ -987,3 +987,18 @@ Median of |factor - 1|: 0.19. Passed at the first review: design 0 of 3, code 0 
 - Memory: the debug lane had 313 JVMs at once and 1 GB left; it gets 16 GB of swap by itself now.
 
 - 2026-12-30 12:28 user: the 17 old wish tasks (T0014 T0026 T0030 T0045 T0050 T0052 T0053 T0062 T0064 T0067 T0329 T0439 T0584 T0585 T0586 T0699 T0700) are NOT closed; do not ask again.
+
+### Batch 301, pushed 2026-12-30 16:03 (c7a885a17)
+
+| Task | Estimate h | Actual min | Factor | Reviews |
+| --- | --- | --- | --- | --- |
+| T1123 | 4.5 | 150 | 0.56 | return / return / pass |
+| T1127 | 3 | 296 | 1.64 | return x 5 (design), 3 (code), 2 (unit) |
+| T1171 | 1 | 82 | 1.37 | return / return / pass |
+| T1175 | 3 | 90 | 0.50 | return / pass |
+| T1176 | 1.5 | 103 | 1.14 | return / return / pass |
+| T1177 | 3 | 77 | 0.43 | pass / return / return / pass |
+
+- Median distance of the factor from 1: 0.47. Tasks on a common root (T1127) take longer than said, tasks on tests and tables (T1175, T1177) half.
+- From the end of the full test (14:33) to the push 90 minutes: 28 the last fix, 25 a retest which did not start because the disk was full and then shared its machine, 20 the usage limit of the model (all agents stood from about 15:20 to 15:40). Change: a retest of a batch gets a machine of its own, and finished folders are cleaned before the full test, not after a refusal.
+- The full test had five red ones, two of them faults of the product, both found by three_ways and source_units; each had passed its own unit test. Cause of both: programs of another task's table. The joined tree gets the whole tables and three_ways of its area before the full test (batch 302: done at once, one red found within 15 minutes).

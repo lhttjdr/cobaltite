@@ -382,7 +382,7 @@ COBOL2002（Hitachi）：
 - 不全是数字的非数值字面量传送到 `USAGE DISPLAY` 的整数或 `COMP-3` 时，在运行之前拒绝：cobc 把它的字符放在那里。
 - 使用 `DECIMAL-POINT IS COMMA` 时，逗号是小数点，句点不起作用。以语句所在的程序为准，而不是运行开始的程序。
 - 到 `COMP-1` 和 `COMP-2` 时，每个字符按其最后四位当作一位数字。
-- `READ INTO` 和 `RETURN INTO` 以同样方式传送记录的字符，与记录的描述无关。
+- `READ INTO` 和 `RETURN INTO` 以同样方式传送记录的字符，与记录的描述无关，组项也一样。
 
 `cobaltite run` 和编译后的程序都这样做（cobaltite-interp 的测试 `zoned_moves`、`zoned_moves_to_characters` 和 `zoned_moves_refused`，`tests/compile/zoned-moves-gc.cbl`）。Java 做得少一些（cobaltite-java 的 `zoned_moves`）：
 

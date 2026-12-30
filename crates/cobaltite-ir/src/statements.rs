@@ -1199,7 +1199,7 @@ impl Lowerer<'_> {
     /// HOST-NUMMOVE of Micro Focus: a numeric item of USAGE DISPLAY which is moved stops the
     /// program if its characters are not a valid number, as the page tells only that it is like
     /// the mainframe for "a subset" of such moves (HRCDRHCDIR8U): what they give is not known.
-    fn check_moved(&mut self, from: &Operand, s: &Tree) {
+    pub(crate) fn check_moved(&mut self, from: &Operand, s: &Tree) {
         let Operand::Item(p) = from else { return };
         if !self.program.settings_at(s).host_num_move || !crate::conditions::is_zoned(p) {
             return;

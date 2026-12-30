@@ -22,9 +22,10 @@ OLC-082. A valid program gets 'problem: X is not defined', and the graph lacks t
 ## Time
 
 - 2026-12-30 14:20 → 14:48 task-investigator (both tasks in one session)
-- 2026-12-30 15:03 → (open) feasibility-checker as internal-designer
+- 2026-12-30 15:03 → 16:07 feasibility-checker as internal-designer (with a pause by the usage limit)
 
 ## Log
 
 - 2026-12-30 14:48: study in studies/T1213.md, 96 lines of table, 20 points; check, lint and graph read D lines as comments because only `executing` sets the source stage; valid files of two programs are refused by run too (MF, IBM); web not searched (EXEC SQL, slice 3). Hand-over: decisions D1 to D5 of the study.
 - 2026-12-30 15:02: feasibility-checker: study passed for slice 1; the clause ends with the program that has it, ir/debugging.rs:97 is a second place; Db2 has a page for D lines in SQL; section 9 of the study.
+- 2026-12-30 16:07: design of slices 1 and 2 handed in, 658b13786 in t1213-debugging: design/debugging-lines.md, 55 rows DBL; programs with expected results in selfcheck/T1213-programs.txt; docs tests green. New beside the study: COPY and REPLACE in column 8 of a D line are refused today; RM/COBOL runs D lines of a second program.

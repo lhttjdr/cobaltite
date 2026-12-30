@@ -1,0 +1,206 @@
+pool-run: 5 runs are under way on each machine; waiting for a place
+pool-run: running now
+pool-run: took i-0d1bd53cba1272875 (4 other runs there)
+##ir
+     Running unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-ir/c849fab5004ec95a/out/cobaltite_ir-c849fab5004ec95a)
+
+running 21 tests
+test when::tests::the_first_receiver_with_a_turn_hrlhlhdpf60ru032_hrlhlhpdfc03 ... FAILED
+
+failures:
+
+---- when::tests::the_first_receiver_with_a_turn_hrlhlhdpf60ru032_hrlhlhpdfc03 stdout ----
+
+thread 'when::tests::the_first_receiver_with_a_turn_hrlhlhdpf60ru032_hrlhlhpdfc03' (271555) panicked at crates/cobaltite-ir/src/when.rs:844:120:
+[Error { position: Position { file: None, line: 16, column: 25, copied_at: None }, text: "not supported: TN, as it does not have storage of its own, nor is it a parameter" }]
+IDENTIFICATION DIVISION.
+PROGRAM-ID. T.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 K PIC 9.
+01 J PIC 9.
+01 W PIC X(9).
+01 T. 02 E PIC 9 OCCURS 9.
+01 V. 02 VE PIC X OCCURS 1 TO 3 DEPENDING ON K.
+01 PT POINTER.
+01 PS. 02 PE POINTER OCCURS 3.
+LINKAGE SECTION.
+01 LT. 02 TN PIC 9 OCCURS 9.
+01 LU. 02 UN PIC 9.
+PROCEDURE DIVISION.
+SET PT ADDRESS OF LU PE(TN(1)) TO NULL
+GOBACK.
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    when::tests::the_first_receiver_with_a_turn_hrlhlhdpf60ru032_hrlhlhpdfc03
+
+test result: FAILED. 20 passed; 1 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.18s
+
+error: test failed, to rerun pass `-p cobaltite-ir --lib`
+error: 1 target failed:
+    `-p cobaltite-ir --lib`
+##cases
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 6.91s
+  Executable tests/file_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/2b5eb281580e002c/out/file_cases-2b5eb281580e002c)
+    Finished `test` profile [optimized] target(s) in 0.13s
+     Running tests/file_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/2b5eb281580e002c/out/file_cases-2b5eb281580e002c)
+
+running 1 test
+   Compiling serde_core v1.0.230
+   Compiling aho-corasick v1.1.5
+   Compiling regex-automata v0.4.19
+   Compiling serde v1.0.230
+   Compiling serde_json v1.0.157
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling postcard v1.2.0
+   Compiling regex v1.13.2
+   Compiling cobaltite-plsql v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql)
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-console v0.1.0 (/home/ubuntu/src/crates/cobaltite-console)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+    Finished `dev` profile [optimized] target(s) in 23.16s
+120 of 1231 cases (COBALTITE_CASES)
+
+thread 'file_cases' (281393) panicked at apps/cobaltite-cli/tests/file_cases.rs:300:5:
+1 of 120 cases differ:
+CHK-073 call-there: CALL "MB2" USING E(K), MB2 is in the run, K = 0 (HRLHLHPDF804)
+java: Some(3)
+in
+/home/ubuntu/t/tmp/file-cases-281391/CHK-073/m.cbl:24:1: Index -1 out of bounds for length 3
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test file_cases ... FAILED
+
+failures:
+
+failures:
+    file_cases
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 33 filtered out; finished in 56.17s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test file_cases`
+error: 1 target failed:
+    `-p cobaltite-cli --test file_cases`
+##opentp1
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 7.41s
+  Executable tests/opentp1.rs (/home/ubuntu/t/debug/build/cobaltite-cli/4262a105349163e3/out/opentp1-4262a105349163e3)
+    Finished `test` profile [optimized] target(s) in 0.13s
+     Running tests/opentp1.rs (/home/ubuntu/t/debug/build/cobaltite-cli/4262a105349163e3/out/opentp1-4262a105349163e3)
+
+running 1 test
+test arguments_are_looked_for_only_while_some_bytes_are_not_known_pcbl0114_hrclrhcall1b ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 112 filtered out; finished in 0.16s
+
+##looks
+   Compiling serde_json v1.0.157
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-ir v0.1.0 (/home/ubuntu/src/crates/cobaltite-ir)
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+error[E0425]: cannot find value `Run` in this scope
+   --> crates/cobaltite-java/tests/looks.rs:230:93
+    |
+230 |     rows("looks-order-gc", &[Dialect::GnuCobol], &[(FIRST, "ADD TN(2) TO U", "", NOT_KNOWN, Run)]);
+    |                                                                                             ^^^ not found in this scope
+
+error[E0425]: cannot find value `Run` in this scope
+   --> crates/cobaltite-java/tests/looks.rs:231:78
+    |
+231 |     rows("looks-order", &CHECKED, &[(FIRST, "ADD TN(2) TO U", "", NOT_KNOWN, Run)]);
+    |                                                                              ^^^ not found in this scope
+
+error[E0425]: cannot find value `Run` in this scope
+   --> crates/cobaltite-java/tests/looks.rs:232:107
+    |
+232 |     rows("looks-order-if", &EACH, &[(FIRST, "IF X = TN(2) AND U = 1 DISPLAY 'yes' END-IF", "", NOT_KNOWN, Run)]);
+    |                                                                                                           ^^^ not found in this scope
+
+error[E0425]: cannot find value `Run` in this scope
+   --> crates/cobaltite-java/tests/looks.rs:367:113
+    |
+367 |     rows("looks-several-known", &EACH, &[(FIRST, "SET IX TO 1 SET K TN(K) TO IX DISPLAY K TN(1)", "11\n", Well, Run)]);
+    |                                                                                                                 ^^^ not found in this scope
+
+error[E0425]: cannot find value `Run` in this scope
+   --> crates/cobaltite-java/tests/looks.rs:547:136
+    |
+547 | ...null' ELSE DISPLAY 'set' END-IF", "null\n", Well, Run)];
+    |                                                      ^^^ not found in this scope
+
+error[E0425]: cannot find value `Run` in this scope
+   --> crates/cobaltite-java/tests/looks.rs:679:76
+    |
+679 |         rows("looks-stay", &[dialect], &[(FIRST, shown, "1\n2\n3\n", Well, Run)]);
+    |                                                                            ^^^ not found in this scope
+
+For more information about this error, try `rustc --explain E0425`.
+error: could not compile `cobaltite-java` (test "looks") due to 6 previous errors
+##flow
+    Finished `test` profile [optimized] target(s) in 0.15s
+     Running tests/flow_trace.rs (/home/ubuntu/t/debug/build/cobaltite-cli/4eef935733bad5a8/out/flow_trace-4eef935733bad5a8)
+
+running 48 tests
+test a_known_defect_which_is_gone_is_found ... ok
+test a_rule_which_nothing_needs_is_found ... ok
+test selection::selection_of_cases ... ok
+test a_run_does_not_record_flow_and_coverage ... ok
+test a_lost_argument_is_found ... ok
+test a_reset_tells_only_what_has_no_way ... ok
+test a_global_item_is_asked_for_below_the_call ... ok
+test a_generate_does_not_reach_itself ... ok
+test an_external_item_by_its_global_name_is_asked_for ... ok
+test an_edge_taken_out_is_found ... ok
+test a_record_with_nothing_to_compare_is_found ... ok
+test each_destination_of_a_cd_is_asked_for ... ok
+test index_names_are_compared ... ok
+test only_the_excused_side_of_a_pair_is_replaced ... ok
+test a_line_clause_is_in_its_entry ... ok
+test the_commarea_of_xctl_is_a_copy ... ok
+test only_a_later_pair_of_a_parameter_is_that_of_the_calls ... ok
+test an_exit_program_which_is_entered_again_is_told ... ok
+test an_address_is_covered_by_no_rule ... ok
+test a_read_without_a_check_is_found ... ok
+test a_record_behind_a_cd_is_not_the_cd ... ok
+test a_lost_read_of_a_count_is_found ... ok
+test a_global_name_without_an_item_is_asked_for_below_the_call ... ok
+test an_entry_of_a_report_is_asked_for_at_its_statement ... ok
+test two_reports_are_told_apart ... ok
+test only_the_area_of_the_cd_is_asked_for_by_its_fields ... ok
+test a_flow_to_the_next_call_is_that_of_the_calls ... ok
+test through_a_use_global_procedure_no_edge_is_asked_for ... ok
+test a_call_with_the_item_as_a_subscript_does_not_count ... ok
+test only_a_control_is_put_back_at_the_first_entry ... ok
+test what_is_not_compared_is_counted ... ok
+test an_index_name_is_of_its_name_and_program ... ok
+test each_field_of_a_cd_is_asked_for ... ok
+test through_a_use_before_reporting_procedure_no_edge_is_asked_for ... ok
+test what_the_graph_tells_is_counted_as_told ... ok
+test two_sources_of_one_name_are_told_apart ... ok
+test use_reporting_at_another_report_tells_nothing ... ok
+test a_call_which_passes_the_item_on_is_asked ... ok
+test the_record_has_the_way_to_the_statement ... ok
+test use_reporting_respects_the_report_after_of ... ok
+test use_reporting_is_of_the_program_of_the_report ... ok
+test an_external_item_is_excused_only_where_it_is_not_passed ... ok
+test the_recorder_does_not_change_the_run ... ok
+test use_global_is_of_a_program_around ... ok
+test what_lies_at_the_addresses_of_an_sqlda_is_told ... ok
+test the_record_has_what_is_passed ... ok
+test the_innermost_statement_with_the_name_is_asked ... ok
+test the_graph_has_what_the_runs_show ... ok
+
+test result: ok. 48 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 13.54s
+
+pool-run: sccache: Compile requests 43 Cache hits 23 Cache misses 11 Non-cacheable calls 8 
+
+real	5m44.822s
+user	0m8.394s
+sys	0m1.069s

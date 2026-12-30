@@ -11,7 +11,7 @@ worktree: ../koopa-rs-t1125-design
 branch: t1125-design-2
 depends: [T1122, T0941, T0942]
 claims: []
-progress: 45
+progress: 80
 batch: 303
 ---
 
@@ -64,9 +64,14 @@ No slice for the proof at the end: each proves its own check. Before 1, 4 and 5 
 
 - 2026-12-30 13:40 feasibility-checker: study PASS, slices 1 to 4, points 1 to 7 of studies/T1125.md "Feasibility" binding (look at the turn of a receiver; 1 and 2 after T1127; 3 free now); points P11 to P15 added.
 
+- 2026-12-30 16:07 runtime-engineer: code of slices 1, 2, 4 written, NOT committed: in the worktree ../koopa-rs-t1125-design on 55d83e377 (batch302 with batch 301 merged); copy ~/.cobaltite/scratch-moved/T1125/work-now.patch. State of the runs: the pool ran an earlier state of it once (selfcheck/T1125-logs/code-run1.log): 119 of 120 programs of CHK-029 to 132 in the three ways, opentp1, flow_trace 48 of 48 green; CHK-073 is Java with other words (now `wrong`). Not run at all: looks.rs with its new rows and the guide, the probe (TWC-046 to 049), the unit test the_first_receiver_with_a_turn (red once, corrected), CHK-095, 138 to 140, controls, results_of_run. The machine went away in the second run.
+- Deviation from the design, to be decided (section 5, "`run`" last line and "Compiled programs" 4): it lets `forget_changed`, `forget_places` and `forget` drop ALL marks of the program if a receiver is not there. With rule A an UNSTRING with one piece INTO A EX(K), K = 0, or a CALL ... ON EXCEPTION goes on then, and every other undefined byte of the program is used later without a word; today the run stops at the statement. Not done so: UNSTRING and a CALL keep today's stop there (CHK-079 stays defect), and SET of pointers asks before the statement and at the turn (CHK-139, 140). Proposal: leave out only the place which is not there, as nothing can be put into it, and keep the other marks. Evidence by reading; tomorrow/controls.sh shows it (MUT=forget, MUT=skip with t1125-gf.cbl).
+- Second deviation: run and compiled in one commit instead of two, to save a run of the pool. CHK-138: CALL ... RETURNING E(K) which is not there goes on in run as today.
+- Tomorrow, on the first machine: `~/.cobaltite/scratch-moved/T1125/tomorrow/go.sh tests` (clean tree, log ../tests.log), then `go.sh controls` (patches only the copy in the pool, log ../controls.log). After green: lines of differences.tsv for the probe, `Changed-results:`, commit, precheck, gate. selfcheck/T1125-code.tsv is a draft: its controls say NOT RUN YET.
+
 ## Time
 
-- 2026-12-30 14:53 → (open) runtime-engineer (code of slices 1, 2, 4)
+- 2026-12-30 14:53 → 2026-12-30 16:07 runtime-engineer (code of slices 1, 2, 4; about 40 minutes of it at the usage limit)
 
 - 2026-12-30 13:28 (first trial; reading before it not counted) → 2026-12-30 13:40 feasibility-checker (study check, no pool)
 

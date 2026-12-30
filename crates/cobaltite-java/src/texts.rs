@@ -782,7 +782,7 @@ impl Translator<'_> {
         let code = match from {
             Operand::Figurative(f) => format!("Cobol.nationalAll({}, {length})", self.national_unit(f)?),
             Operand::National(t) => format!("Cobol.nationalPad({}, {length}, {right})", quoted(t)),
-            Operand::Item(p) if p.kind.is_national() => format!("Cobol.nationalPad({}, {length}, {right})", self.text_of(p)?.full),
+            Operand::Item(p) if p.kind.is_national() => format!("Cobol.nationalPad({}, {length}, {right})", self.text(from, to.size)?.full),
             _ => format!("Cobol.nationalOf({}, {length}, {right})", self.text(from, to.size)?.full),
         };
         self.moved_text(Text { varies: true, ..Text::known(code, to.size) }, to)

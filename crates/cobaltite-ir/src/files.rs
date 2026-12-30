@@ -3,7 +3,7 @@
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
-use cobaltite_rules::{FirstValue, IntoWithVarying, RecordHeader, RecordLengths, VariableContents};
+use cobaltite_rules::{FirstValue, RecordHeader, RecordLengths, VariableContents};
 use cobaltite_runtime::files::Mapping;
 use cobaltite_runtime::one_path::{Locking, Shares};
 use cobaltite_runtime::record_locks::{Locks, ReadLock, RecordLocks};
@@ -67,6 +67,27 @@ pub(crate) fn wrong_files<'a>(blocks: &[Block], files: impl Fn(FileId) -> Option
 /// The place as a group, whose characters a MOVE takes as they are.
 fn as_group(place: Place) -> Place {
     Place { kind: Rc::new(cobaltite_runtime::Kind::Text), ..place }
+}
+
+/// What INTO sends.
+enum Sent {
+    /// Characters, also those of a group, as many as were read.
+    Characters(Place),
+    /// The item, whole. `bytes`: what is sent instead where the record is shorter: characters, or a value if the receiver takes the bytes as they
+    /// are. Without them a shorter record has no value.
+    Item { item: Place, bytes: Option<Place> },
+}
+
+/// Where the number is by which a place of [`Sent`] is cut.
+fn length_of_cut(p: &Place) -> Option<&Place> {
+    match &p.cut.as_deref()?.count {
+        Expression::Item(length) => Some(length),
+        _ => None,
+    }
+}
+
+fn is_at(a: &Place, b: &Place) -> bool {
+    a.area == b.area && a.address == b.address
 }
 
 fn has_duplicates(key: &Tree) -> bool {
@@ -527,7 +548,7 @@ impl Lowerer<'_> {
                     _ => return unsupported(&c),
                 },
                 "recordClause" => {
-                    let says_varying = upper(&c).contains("VARYING");
+                    let says_varying = c.has_child("recordIsVaryingClause");
                     if says_varying {
                         bounds = varying_bounds(&c);
                     }
@@ -1773,59 +1794,142 @@ impl Lowerer<'_> {
         Ok(())
     }
 
-    /// The INTO phrase of READ and RETURN.
+    /// The INTO phrase of READ and RETURN: design/files.md, "INTO of a file with one record description".
     pub fn got_record(&mut self, file: FileId, into: Option<(Place, Rc<Tree>)>, s: &Rc<Tree>) -> Result<()> {
-        if let Some((to, node)) = into {
-            let (program, description) = self.described(file);
-            let has_lines = matches!(&self.files[file], Some(f) if matches!(f.organization, Organization::Lines | Organization::Print | Organization::LineAdvancing));
-            let is_as_described = has_lines && self.rules.into_with_varying == IntoWithVarying::GroupExceptLines;
-            let from = match (description.records.as_slice(), &self.files[file]) {
-                // Only what was read.
-                (_, Some(File { record, length_read: Some(length), .. })) => {
-                    let (count, max) = (Expression::Item(length.clone()), record.size as u64);
-                    // A national one is not a group.
-                    let kind = match (description.records.as_slice(), self.around(program)) {
-                        (&[one], Some((_, l))) if l.has_national(one) => match l.kind_of(one)? {
-                            Kind::National | Kind::RightNational => Rc::new(Kind::National),
-                            _ => record.kind.clone(),
-                        },
-                        _ => record.kind.clone(),
-                    };
-                    Place { kind, cut: Some(Box::new(Cut { count, max, min: 0, least: 0, is_point: false, stride: 1, is_inside: false, within: Vec::new() })), ..record.clone() }
-                }
-                // What was read can be more than is described.
-                (&[one], Some(f)) if !is_as_described && self.around(program).is_some_and(|(_, l)| {
-                    l.program.items[one].layout.is_some_and(|l| (l.total() as usize) < f.record.size)
-                }) => f.record.clone(),
-                (&[one], _) => self.place_in(Some(Target { program, definition: Definition::Item(one) }), &node, Vec::new(), Length::Sent)?,
-                (_, Some(f)) => f.record.clone(),
-                // That is an error already.
-                (_, None) => return Ok(()),
-            };
-            let clause = self.described(file).1.description.as_ref().and_then(|d| d.child_named("recordClause"));
-            let says_varying = match clause.filter(|c| upper(c).contains("VARYING")) {
-                Some(clause) => {
-                    self.needs("run.files.into-with-varying", &clause)?;
-                    !is_as_described && self.rules.into_with_varying != IntoWithVarying::Move
-                }
-                None => false,
-            };
-            // NOIOCONV of Micro Focus: READ INTO is a move of groups (HRCDRHCDIR3U); not RETURN INTO.
-            let is_converted = self.program.settings_at(s).flags.io_conv || self.described(file).1.is_sort_file;
-            // GnuCOBOL moves the characters of the record, whatever its description is (measured with cobc 3.2 and -std=default, ibm and mf).
-            let is_characters = self.rules.surroundings == cobaltite_rules::Surroundings::GnuCobol && !from.kind.is_national();
-            let (from, to) = match says_varying || !is_converted {
-                true => (as_group(from), as_group(to)),
-                false if is_characters => (as_group(from), to),
-                false => (from, to),
-            };
-            let from = Operand::Item(from);
-            let (yes, next) = (self.block(), self.block());
-            self.end(End::Branch { condition: Condition::Succeeded, yes, no: next }, s, yes);
-            self.move_to(from, vec![(to, node)], s)?;
-            self.end(End::Jump(next), s, next);
+        let Some((to, node)) = into else { return Ok(()) };
+        // That it is not there is an error already.
+        let Some(f) = self.files[file].clone() else { return Ok(()) };
+        let (_, description) = self.described(file);
+        let has_lines = matches!(f.organization, Organization::Lines | Organization::Print | Organization::LineAdvancing);
+        if let Some(clause) = cobaltite_semantics::into::varying_clause(description) {
+            self.needs("run.files.into-with-varying", &clause)?;
         }
+        let is_group_move = cobaltite_semantics::into::is_group_move(self.program, description, s, self.rules.into_with_varying, has_lines);
+        let one = self.only_record(file, &node)?;
+        // GnuCOBOL moves the characters of the record, whatever its description is, also a group (measured with cobc 3.2 and -std=default, ibm
+        // and mf).
+        let is_gnucobol = self.rules.surroundings == cobaltite_rules::Surroundings::GnuCobol;
+        let is_characters = is_gnucobol && !one.as_ref().is_some_and(|p| p.kind.is_national());
+        let is_number = matches!(&*to.kind, Kind::Number(_) | Kind::Floating(_)) || to.kind.numeric_editing().is_some();
+        let sent = self.sent_by_into(&f, one.as_ref(), &to, is_group_move || is_characters);
+        let to = if is_group_move { as_group(to) } else { to };
+        let (yes, next) = (self.block(), self.block());
+        self.end(End::Branch { condition: Condition::Succeeded, yes, no: next }, s, yes);
+        let compared = |relation, length: &Place, n: usize| Condition::Numbers(Expression::Item(length.clone()), relation, Expression::Number(Decimal::new(n as i128, 0)));
+        match (sent, &f.length_read) {
+            (Sent::Characters(from), length) => {
+                // The record can be longer than what is sent.
+                if let (Some(cut), Some(length)) = (&from.cut, length) {
+                    let most = cut.max as usize;
+                    if most < f.record.size && length_of_cut(&from).is_some_and(|l| is_at(l, length)) {
+                        let set = Operation::Move { from: Operand::Number(Decimal::new(most as i128, 0), 9), to: vec![length.clone()] };
+                        self.when(compared(Relation::Greater, length, most), s, |l| l.add(set, s));
+                    }
+                }
+                self.move_into(from, to, &node, is_number, one.is_some() && !(is_group_move || is_characters), s)?;
+            }
+            // The bytes which were read are enough: of a whole record the item is moved, as MOVE does it.
+            (Sent::Item { item, bytes: Some(bytes) }, Some(length)) => {
+                let (short, whole, after) = (self.block(), self.block(), self.block());
+                self.end(End::Branch { condition: compared(Relation::Less, length, item.size), yes: short, no: whole }, s, short);
+                self.move_to_all(Operand::Item(bytes), vec![(to.clone(), node.clone())], s)?;
+                self.end(End::Jump(after), s, whole);
+                self.move_into(item, to, &node, is_number, true, s)?;
+                self.end(End::Jump(after), s, after);
+            }
+            (Sent::Item { item, .. }, length) => {
+                // A value: what READ left undefined is used, where the rest is not followed (`undefined::tracks`). HOSTFD has marks.
+                if let Some(length) = length.as_ref().filter(|_| self.rules.rest_of_area == RestOfArea::Undefined) {
+                    let text = crate::undefined::message(&item.name, &f.name);
+                    self.when(compared(Relation::Less, length, item.size), s, |l| l.add(Operation::Fail(text), s));
+                }
+                self.move_into(item, to, &node, is_number, true, s)?;
+            }
+        }
+        self.end(End::Jump(next), s, next);
         Ok(())
+    }
+
+    /// The MOVE of INTO, which is a written one: [`Self::check_moved`] and [`Self::move_to_all`]. `is_told`: what MOVE cannot do is told with what
+    /// INTO is, where [`crate::statements::check_move`] says so.
+    fn move_into(&mut self, from: Place, to: Place, node: &Rc<Tree>, is_number: bool, is_told: bool, s: &Rc<Tree>) -> Result<()> {
+        let verb = if s.is_node_named("returnStatement") { "RETURN" } else { "READ" };
+        let is_other = |k: &Kind| matches!(k, Kind::Pointer(_) | Kind::Object | Kind::Dbcs(..));
+        let refused = match is_told && !is_other(&from.kind) && !is_other(&to.kind) {
+            true => crate::statements::check_move(&Operand::Item(from.clone()), &to.name, &to.kind, node).err(),
+            false => None,
+        };
+        let name = from.name.clone();
+        let from = Operand::Item(from);
+        self.check_moved(&from, s);
+        self.move_to_all(from, vec![(to, node.clone())], s).map_err(|e| match refused.is_some_and(|r| r.text == e.text) {
+            true => Error { text: e.text + &cobaltite_semantics::into::as_move(verb, &name, is_number), ..e },
+            false => e,
+        })
+    }
+
+    /// The record of a file which has one description, with the name of that.
+    fn only_record(&self, file: FileId, node: &Rc<Tree>) -> Result<Option<Place>> {
+        let (program, description) = self.described(file);
+        let (&[one], Some((_, l))) = (description.records.as_slice(), self.around(program)) else { return Ok(None) };
+        let item = &l.program.items[one];
+        let name = item.name.clone().unwrap_or_else(|| description.name.clone());
+        let place = self.place_in(Some(Target { program, definition: Definition::Item(one) }), node, Vec::new(), Length::Sent)?;
+        Ok(Some(Place { name, ..place }))
+    }
+
+    /// What INTO sends to the item `to`. `as_characters`: the record as its characters, whatever `one`, its only description, is.
+    fn sent_by_into(&self, f: &File, one: Option<&Place>, to: &Place, as_characters: bool) -> Sent {
+        // As many as were read, where the rest of the area is not that of a record.
+        let as_read = |kind: Rc<Kind>, size: usize, length: &Place| {
+            let cut = Cut { count: Expression::Item(length.clone()), max: size as u64, min: 0, least: 0, is_point: false, stride: 1, is_inside: false, within: Vec::new() };
+            // With its item, as characters which are none are taken for a group.
+            let (item, name) = one.map_or((None, &f.record.name), |p| (p.item, &p.name));
+            Place { kind, size, cut: Some(Box::new(cut)), item, name: name.clone(), ..f.record.clone() }
+        };
+        let whole = |kind: Rc<Kind>, size: usize| match one {
+            // With as many occurrences as its table has.
+            Some(item) if item.size == size => Place { kind, ..item.clone() },
+            Some(item) => Place { kind, size, item: item.item, name: item.name.clone(), ..f.record.clone() },
+            None => Place { kind, size, ..f.record.clone() },
+        };
+        let characters = |kind: Rc<Kind>, size: usize| match &f.length_read {
+            Some(length) => as_read(kind, size, length),
+            None => whole(kind, size),
+        };
+        let text = || Rc::new(Kind::Text);
+        let Some(item) = one else {
+            return Sent::Characters(characters(if as_characters { text() } else { f.record.kind.clone() }, f.record.size));
+        };
+        // IBM: "the record is truncated on the right to the maximum record definition size" (Enterprise COBOL 6.5 Language Reference, p. 439).
+        let size = if self.rules.rest_of_area == RestOfArea::Undefined { item.size } else { f.record.size };
+        if as_characters {
+            let sent = characters(text(), size);
+            // For GnuCOBOL it is no item, so that no group is found in it.
+            let is_gnucobol = self.rules.surroundings == cobaltite_rules::Surroundings::GnuCobol;
+            return Sent::Characters(Place { item: sent.item.filter(|_| !is_gnucobol), ..sent });
+        }
+        let is_dbcs = |p: &Place| matches!(&*p.kind, Kind::Dbcs(..));
+        let is_value = matches!(&*item.kind, Kind::Number(_) | Kind::Floating(_) | Kind::Pointer(_) | Kind::Object | Kind::Bits(_)) || item.kind.numeric_editing().is_some();
+        if !is_value && !is_dbcs(item) {
+            // MOVE to a DBCS item asks how long the sender is (`check_micro_focus_dbcs_move`): that of a whole record is known.
+            return match f.length_read.as_ref().filter(|_| is_dbcs(to)) {
+                Some(length) => Sent::Item { item: whole(item.kind.clone(), size), bytes: Some(as_read(item.kind.clone(), size, length)) },
+                None => Sent::Characters(characters(item.kind.clone(), size)),
+            };
+        }
+        let is_number = matches!(&*to.kind, Kind::Number(_) | Kind::Floating(_)) || to.kind.numeric_editing().is_some();
+        let to_group = to.part.is_none() && to.item.is_some_and(|i| self.owner(to).program.items[i].is_group());
+        // Its bytes are its characters: an unsigned integer of USAGE DISPLAY without P, and an edited one.
+        let has_characters = match &*item.kind {
+            Kind::Number(n) => matches!(n.repr, Repr::Zoned(_)) && !n.signed && n.scale == 0,
+            Kind::Edited(_) => is_value,
+            _ => false,
+        };
+        // The bytes which were read are enough where no number is needed.
+        let takes_bytes = to_group || !is_number && has_characters && !is_dbcs(to);
+        let bytes = f.length_read.as_ref().filter(|_| takes_bytes).map(|length| as_read(text(), item.size, length));
+        Sent::Item { item: item.clone(), bytes }
     }
 
     /// The phrases for what can happen with a record.
