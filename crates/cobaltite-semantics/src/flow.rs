@@ -37,6 +37,8 @@ pub struct Flow {
     pub asynchronous: bool,
     /// The statements which follow each other.
     blocks: Vec<Vec<StepId>>,
+    /// By the statement: the sections which it uses as functions.
+    pub(crate) functions: HashMap<StepId, crate::registers::Functions>,
 }
 
 #[derive(Clone, Debug)]

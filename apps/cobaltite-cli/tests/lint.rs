@@ -428,7 +428,7 @@ fn the_example_of_the_guide_on_names_and_functions() {
     let _ = std::fs::remove_dir_all(&folder);
 }
 
-/// FML-036, 053, 054, 124 to 129 with the commands: `check` and `lint` tell the rule at these lines and no others, also for FML-130 and 131; the tests of the crates
+/// FML-036, 049, 053, 054, 124 to 129 with the commands: `check` and `lint` tell the rule at these lines and no others, also for FML-130 and 131; the tests of the crates
 /// have all forms. FIL001 is of `lint` alone.
 #[test]
 fn the_remarks_of_these_rows_with_check_and_lint() {
@@ -463,6 +463,10 @@ fn the_remarks_of_these_rows_with_check_and_lint() {
         of(dialect, "DAT008", &more, "    JSON PARSE J INTO G INDICATING C IS JSON NULL USING 'Y' AND 'N' IN K\n    JSON GENERATE J FROM G CONVERTING A TO JSON NULL USING K\n    STOP RUN.", &[7, 8]);
         of(dialect, "DAT008", &more, "    JSON PARSE J INTO G INDICATING B IS JSON NULL USING 'Y' AND 'N' IN K\n    STOP RUN.", &[]);
     }
+    // FML-049: W has no value, which only DISPLAY reads.
+    of("RM", "DAT003", "01 W PIC 9(4).", "    MOVE MAX-VALUE OF W TO X\n    DISPLAY X\n    STOP RUN.", &[]);
+    of("RM", "DAT003", "01 E. 02 W PIC 9 OCCURS 2.", "    MOVE COUNT OF W TO X\n    DISPLAY X\n    STOP RUN.", &[]);
+    of("RM", "DAT003", "01 W PIC 9(4).", "    MOVE MAX-VALUE OF W TO X\n    DISPLAY X W\n    STOP RUN.", &[8]);
     // FML-054, 128
     of("RM", "DAT008", table, "    MOVE COUNT OF T TO X\n    MOVE COUNT-MAX IN T OF G TO X\n    MOVE COUNT-MIN OF T TO X\n    MOVE HIGHEST-VALUE OF A TO J\n    STOP RUN.", &[10]);
     // FML-129

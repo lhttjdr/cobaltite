@@ -357,7 +357,8 @@ pub(crate) fn parameterized(p: &Program, id: ProgramId) -> HashMap<*const Tree, 
 }
 
 /// Puts the sections which the statements use as functions into the flow, each performed after the statement and before what follows
-/// it: `DECLARE D AS BINARY-LONG = PLUS(3)` executes PLUS (GUID-5F718DAC of Micro Focus).
+/// it: `DECLARE D AS BINARY-LONG = PLUS(3)` executes PLUS (GUID-5F718DAC of Micro Focus). Those of a PERFORM with UNTIL stand where
+/// it evaluates its phrases ([`in_perform`]).
 pub(crate) fn call_functions(p: &mut Program, id: ProgramId) {
     if !p.procedures.iter().any(|x| x.node.has_child("sectionParameters")) {
         return;
@@ -367,17 +368,187 @@ pub(crate) fn call_functions(p: &mut Program, id: ProgramId) {
     for step in 0..flow.steps.len() {
         let StepKind::Statement(statement) = &flow.steps[step].kind else { continue };
         let Some(kind) = statement.children().into_iter().find(|c| c.is_node()) else { continue };
-        let mut functions = Vec::new();
-        functions_in(p, &kind, &targets, &mut functions);
-        functions.into_iter().fold(step, |at, section| add_call(&mut flow, at, step, section));
+        let mut all = Vec::new();
+        functions_in(p, &kind, &targets, &mut all);
+        if all.is_empty() {
+            continue;
+        }
+        let phrase = kind.child_named("varying").or_else(|| kind.child_named("until")).filter(|_| kind.is_node_named("performStatement"));
+        let functions = match phrase {
+            Some(phrase) => in_perform(p, &mut flow, step, &phrase, &targets),
+            None => {
+                let mut calls = Vec::new();
+                let enter = all.into_iter().fold(step, |at, function| call(&mut flow, at, step, function, &mut calls));
+                Functions { calls, enter, places: Vec::new() }
+            }
+        };
+        flow.functions.insert(step, functions);
     }
     p.flow = flow;
 }
 
-/// The place after the section which [`call_functions`] put behind a step.
-fn after_call(flow: &Flow, at: StepId) -> StepId {
-    let (perform, _) = flow.steps[at].cases[0];
-    flow.steps[perform].next[0]
+/// The sections which a statement uses as functions, in the flow.
+#[derive(Clone, Debug)]
+pub(crate) struct Functions {
+    calls: Vec<Call>,
+    /// The step from which control goes on into the procedures that the statement performs, or to what follows.
+    enter: StepId,
+    /// Of PERFORM VARYING: for it and each AFTER.
+    places: Vec<Places>,
+}
+
+#[derive(Clone, Debug)]
+struct Call {
+    node: Rc<Tree>,
+    section: usize,
+    /// Where its arguments are evaluated, and where its value is taken.
+    before: StepId,
+    after: StepId,
+}
+
+/// Where a PERFORM evaluates VARYING or AFTER (HRLHLHPDFB01).
+#[derive(Clone, Debug)]
+struct Places {
+    phrase: Rc<Tree>,
+    /// Where FROM is evaluated, where the item gets it, where it goes up by BY, and where the condition is evaluated.
+    from: StepId,
+    set: StepId,
+    by: StepId,
+    until: StepId,
+}
+
+fn call(flow: &mut Flow, at: StepId, statement: StepId, (node, section): (Rc<Tree>, usize), calls: &mut Vec<Call>) -> StepId {
+    let after = add_call(flow, at, statement, section);
+    calls.push(Call { node, section, before: at, after });
+    after
+}
+
+/// A place of a statement in the flow, which goes on so.
+fn add_place(flow: &mut Flow, statement: StepId, cases: Vec<(StepId, Case)>) -> StepId {
+    let next = cases.iter().map(|c| c.0).collect();
+    let procedure = flow.steps[statement].procedure;
+    flow.steps.push(Step { kind: StepKind::Round(statement), procedure, next, cases, after: None });
+    flow.steps.len() - 1
+}
+
+/// Has a step go on so, and gives how it went on.
+fn go_on(flow: &mut Flow, at: StepId, cases: Vec<(StepId, Case)>) -> Vec<(StepId, Case)> {
+    flow.steps[at].next = cases.iter().map(|c| c.0).collect();
+    std::mem::replace(&mut flow.steps[at].cases, cases)
+}
+
+/// The functions in UNTIL and VARYING of a PERFORM, in the order of HRLHLHPDFB01 for the items X and Y of VARYING and AFTER:
+/// - X gets its FROM, then Y; then the conditions of X and of Y;
+/// - after the statements Y goes up by its BY and its condition is evaluated again; when that holds X goes up by its BY, Y gets its
+///   FROM again, and the condition of X comes;
+/// - WITH TEST AFTER the condition of Y comes behind the statements and then that of X, each before its item goes up.
+fn in_perform(p: &Program, flow: &mut Flow, step: StepId, phrase: &Rc<Tree>, targets: &HashMap<*const Tree, usize>) -> Functions {
+    let is_varying = phrase.is_node_named("varying");
+    let phrases: Vec<Rc<Tree>> = std::iter::once(phrase.clone()).chain(phrase.children_named("after")).collect();
+    let of = |node: Option<Rc<Tree>>| {
+        let mut out = Vec::new();
+        node.iter().for_each(|n| functions_in(p, n, targets, &mut out));
+        out
+    };
+    // Those in a subscript of the item come with FROM.
+    let from: Vec<_> = phrases.iter().map(|x| if is_varying { [of(x.child_named("from")), of(x.child_named("identifier"))].concat() } else { Vec::new() }).collect();
+    let by: Vec<_> = phrases.iter().map(|x| of(x.child_named("by").filter(|_| is_varying))).collect();
+    let until: Vec<_> = phrases.iter().map(|x| of(if is_varying { x.child_named("until") } else { Some(x.clone()) })).collect();
+    let is_after = phrase.child_named("testPosition").is_some_and(|t| says(&t, "AFTER"));
+    let round = flow.steps.iter().position(|s| matches!(s.kind, StepKind::Round(of) if of == step));
+    let mut calls = Vec::new();
+    let mut run = |flow: &mut Flow, at: StepId, all: &[(Rc<Tree>, usize)]| all.iter().fold(at, |at, f| call(flow, at, step, f.clone(), &mut calls));
+
+    let mut places: Vec<Places> = Vec::new();
+    let mut at = step;
+    for (phrase, from) in phrases.iter().zip(&from) {
+        // An item of AFTER gets its FROM at a place of its own, to which control comes back when the item before it went up.
+        if !places.is_empty() {
+            let cases = go_on(flow, at, Vec::new());
+            let own = add_place(flow, step, cases);
+            go_on(flow, at, vec![(own, Case::Next)]);
+            at = own;
+        }
+        let set = run(flow, at, from);
+        places.push(Places { phrase: phrase.clone(), from: at, set, by: round.unwrap_or(step), until: step });
+        at = set;
+    }
+    // What a round comes back to: not to the FROM of the first item.
+    let body = if at == step {
+        step
+    } else {
+        let cases = go_on(flow, at, Vec::new());
+        let body = add_place(flow, step, cases);
+        go_on(flow, at, vec![(body, Case::Next)]);
+        body
+    };
+    let last = phrases.len() - 1;
+    let loops_to = round.and_then(|r| flow.steps[r].cases.iter().find(|c| c.1 == Case::Loop).map(|c| c.0));
+    let mut enter = body;
+    match (round, is_after) {
+        (Some(round), true) => {
+            let back = loops_to.filter(|&t| t != step).unwrap_or(body);
+            let mut at = round;
+            for i in (0..phrases.len()).rev() {
+                places[i].until = at;
+                at = run(flow, at, &until[i]);
+                let target = if i == last { back } else { places[i + 1].from };
+                let up = add_place(flow, step, vec![(target, Case::Loop)]);
+                places[i].by = run(flow, up, &by[i]);
+                // The last one is before the end of the PERFORM, the others before the condition of the item before.
+                let mut rest = go_on(flow, at, Vec::new());
+                if i == last {
+                    rest.retain(|c| c.1 != Case::Loop);
+                }
+                if i == 0 {
+                    rest.insert(0, (up, Case::Loop));
+                    go_on(flow, at, rest);
+                } else {
+                    let next = add_place(flow, step, rest);
+                    go_on(flow, at, vec![(up, Case::Loop), (next, Case::Next)]);
+                    at = next;
+                }
+            }
+        }
+        (round, _) => {
+            for i in 0..phrases.len() {
+                places[i].until = enter;
+                enter = run(flow, enter, &until[i]);
+            }
+            if let Some(round) = round {
+                go_on(flow, round, vec![(places[last].until, Case::Loop)]);
+                let mut at = run(flow, round, &by[last]);
+                places[last].by = at;
+                for i in (0..last).rev() {
+                    let up = add_place(flow, step, vec![(places[i + 1].from, Case::Loop)]);
+                    flow.steps[at].next.push(up);
+                    flow.steps[at].cases.push((up, Case::Loop));
+                    at = run(flow, up, &by[i]);
+                    places[i].by = at;
+                }
+            }
+        }
+    }
+    Functions { calls, enter, places: if is_varying { places } else { Vec::new() } }
+}
+
+impl Functions {
+    /// Where a PERFORM VARYING uses a name, which the uses have at the statement or at its round.
+    fn place_of(&self, u: &Use) -> Option<StepId> {
+        let around = || std::iter::successors(Some(u.node.clone()), |n| n.parent());
+        let (at, phrase) = around().find_map(|n| self.places.iter().find(|x| Rc::ptr_eq(&x.phrase, &n)).map(|x| (n, x)))?;
+        if let Some(call) = around().find_map(|n| self.calls.iter().find(|c| Rc::ptr_eq(&c.node, &n))) {
+            return Some(call.before);
+        }
+        let part = around().take_while(|n| !Rc::ptr_eq(n, &at)).last()?;
+        Some(match part.name().unwrap_or_default() {
+            "from" => phrase.from,
+            "by" => phrase.by,
+            "until" => phrase.until,
+            _ if u.access == Access::Update => phrase.by,
+            _ => phrase.set,
+        })
+    }
 }
 
 /// PERFORM of a section with parameters, and such a section as a function (GUID-5F718DAC, GUID-7241BE36, GUID-B798A606 of Micro
@@ -391,17 +562,15 @@ fn sections(model: &mut Model, id: ProgramId) {
     let mut new: Vec<Use> = Vec::new();
     // By the statement: the place after all it performs.
     let mut lasts: HashMap<StepId, StepId> = HashMap::new();
+    let functions = model.programs[id].flow.functions.clone();
     for step in 0..model.programs[id].flow.steps.len() {
         let StepKind::Statement(statement) = &model.programs[id].flow.steps[step].kind else { continue };
         let Some(kind) = statement.children().into_iter().find(|c| c.is_node()) else { continue };
-        let mut functions = Vec::new();
-        functions_in(&model.programs[id], &kind, &targets, &mut functions);
-        let mut at = step;
-        for section in functions {
-            let round = after_call(&model.programs[id].flow, at);
-            new.extend(of_call(&model.programs[id], id, section, &kind, at, round));
-            at = round;
+        let own = functions.get(&step);
+        for c in own.iter().flat_map(|f| &f.calls) {
+            new.extend(of_call(&model.programs[id], id, c.section, &kind, c.before, c.after));
         }
+        let at = own.map_or(step, |f| f.enter);
         if at != step {
             lasts.insert(step, at);
         }
@@ -414,6 +583,8 @@ fn sections(model: &mut Model, id: ProgramId) {
         }
     }
     let of_reference = by_reference(&model.programs[id], &targets);
+    // The statement of its rounds too.
+    let statement_of: Vec<StepId> = model.programs[id].flow.steps.iter().enumerate().map(|(i, s)| if let StepKind::Round(of) = s.kind { of } else { i }).collect();
     for p in &mut model.programs {
         for u in p.uses.iter_mut().filter(|u| u.program == id && !u.implicit) {
             let argument = u.node.ancestor("sectionArgument");
@@ -422,9 +593,17 @@ fn sections(model: &mut Model, id: ProgramId) {
             } else if u.node.ancestor("sectionArguments").is_some() && !["subscript", "referenceModifier"].iter().any(|n| u.node.ancestor(n).is_some()) {
                 u.access = Access::Write;
             }
-            // What the statement itself sets it sets after the section, but not what a PERFORM varies: that has its value from FROM
-            // before the condition is evaluated (HRLHLHPDFB01).
-            if let Some(&last) = u.step.and_then(|s| lasts.get(&s)).filter(|_| argument.is_none() && u.node.ancestor("varying").is_none() && matches!(u.access, Access::Write | Access::Update | Access::ReadWrite)) {
+            if u.node.ancestor("varying").is_some() {
+                // The items of a PERFORM VARYING have their values before what it performs.
+                if let Some(place) = u.step.and_then(|s| functions.get(&statement_of[s])).and_then(|f| f.place_of(u)) {
+                    u.step = Some(place);
+                    // Control comes to this place only where the item goes up.
+                    u.may_keep &= u.access != Access::Update;
+                }
+                continue;
+            }
+            // What the statement itself sets it sets after the section.
+            if let Some(&last) = u.step.and_then(|s| lasts.get(&s)).filter(|_| argument.is_none() && matches!(u.access, Access::Write | Access::Update | Access::ReadWrite)) {
                 u.step = Some(last);
             }
         }
@@ -438,7 +617,7 @@ fn section_in(node: &Rc<Tree>, targets: &HashMap<*const Tree, usize>) -> Option<
 }
 
 /// The sections which a statement uses as functions, but not the statements in it: those in an argument first.
-fn functions_in(p: &Program, node: &Rc<Tree>, targets: &HashMap<*const Tree, usize>, out: &mut Vec<usize>) {
+fn functions_in(p: &Program, node: &Rc<Tree>, targets: &HashMap<*const Tree, usize>, out: &mut Vec<(Rc<Tree>, usize)>) {
     for c in node.children().iter().filter(|c| c.is_node()) {
         if matches!(c.name(), Some("statement" | "nestedStatements" | "procedureName")) {
             continue;
@@ -448,7 +627,7 @@ fn functions_in(p: &Program, node: &Rc<Tree>, targets: &HashMap<*const Tree, usi
         let by_name = own.and_then(|name| (0..p.procedures.len()).find(|&i| p.procedures[i].is_section && p.procedures[i].name == name && returned(p, i).is_some()));
         // Its arguments are beside the name, in the node around it.
         let named = c.children().iter().find_map(|x| targets.get(&Rc::as_ptr(x)).copied()).filter(|&i| returned(p, i).is_some());
-        out.extend(by_name.or(named));
+        out.extend(by_name.or(named).map(|section| (c.clone(), section)));
     }
 }
 
