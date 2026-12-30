@@ -1259,6 +1259,7 @@ fn analyze_by(tree: &Rc<Tree>, options: &Options) -> Model {
         pro_cobol::check_declare_sections(&mut model, &options.oracle);
         pro_cobol::refuse_bytes_of_areas(&mut model, &areas_comp5);
         pro_cobol::refuse_host_variables_in_copybooks(&mut model);
+        pro_cobol::refuse_justified_host_variables(&mut model, &options.oracle);
         pro_cobol::refuse_q_quotes(&mut model);
         pro_cobol::warn_of_mixed_values(&mut model);
         pro_cobol::warn_of_literals_in_for(&mut model, options.oracle.release);

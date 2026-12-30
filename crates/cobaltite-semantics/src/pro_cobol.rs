@@ -142,6 +142,128 @@ pub(crate) fn refuse_host_variables_in_copybooks(model: &mut Model) {
     }
 }
 
+/// Host variables described with JUSTIFIED, which Pro*COBOL refuses up to release 11.2: "JUSTIFIED clause not allowed for host variable
+/// ... A variable declared with a JUSTIFIED clause was used in a SQL statement or embedded PL/SQL block" (PCB-00214, Database Error
+/// Messages 8.0.5 to 11.2). From 12.1 on it "non longer returns PCB-S-00214" (release notes of 12.1, bug 9266470), and the messages of
+/// 1.8 do not have it (Oracle7 Server Messages 7.3, chapter 4).
+///
+/// The clause is that of the item's own entry; what an item has of a type or by SAME AS is written elsewhere. EXEC SQL VAR and ARRAYLEN
+/// use no value of the item; the query of a cursor is sent by OPEN, which does not name its host variables. The name of a descriptor of
+/// ANSI dynamic SQL "is a host variable" (Programmer's Guide 11.2, 10-2), with its colon; an SQLDA is none: a name behind DESCRIPTOR
+/// without a colon, which is the node `descriptorName` itself, and in DESCRIBE ... INTO one with a colon too. An entry is told once in a
+/// source, and not where it is refused already, as Pro*COBOL does not read the clause then.
+pub(crate) fn refuse_justified_host_variables(model: &mut Model, options: &OracleOptions) {
+    // 8.0.5 is 800.
+    if !(800..1201).contains(&options.release) {
+        return;
+    }
+    let item_of = |r: &crate::Reference| match &r.outcome {
+        Outcome::Resolved(t) => match t.definition {
+            Definition::Item(item) => Some((t.program, item)),
+            _ => None,
+        },
+        _ => None,
+    };
+    let is_below = |node: &Tree, names: &[&str]| names.iter().any(|n| node.ancestor(n).is_some());
+    // `:G.A` uses A: G, a reference of its own, only tells which.
+    let is_qualifier = |node: &Rc<Tree>| {
+        let name = node.parent().filter(|p| ["hostParameterName", "bareHostParameterName"].iter().any(|n| p.is_node_named(n)));
+        name.is_some_and(|p| p.children_named("identifier").last().is_some_and(|last| !Rc::ptr_eq(last, node)))
+    };
+    let is_sqlda = |node: &Tree| node.is_node_named("descriptorName") || is_below(node, &["describeOracle", "describeInto"]);
+    // The items to which EXEC SQL VAR gives a type, with the program in which it is: there, and in those within it, a group among them is
+    // one value. VAR with CONVBUFSZ alone gives none.
+    let gives_type = |r: &crate::Reference| r.node.ancestor("varStatement").is_some_and(|v| crate::syntax::first_below(&v, "externalDataType").is_some());
+    let typed: HashSet<(usize, (usize, ItemId))> =
+        model.programs.iter().enumerate().flat_map(|(id, p)| p.references.iter().filter(|r| gives_type(r) && !is_qualifier(&r.node)).filter_map(item_of).map(move |i| (id, i))).collect();
+    let mut told: HashSet<(usize, ItemId)> = HashSet::new();
+    let mut found = Vec::new();
+    for (id, p) in model.programs.iter().enumerate() {
+        for r in p.references.iter().filter(|r| is_host_variable(&r.node) && !is_qualifier(&r.node) && !is_below(&r.node, &["varStatement", "arraylenStatement"]) && !is_sqlda(&r.node)) {
+            let Some((at, used)) = item_of(r) else { continue };
+            let items = &model.programs[at].items;
+            let has_type = std::iter::successors(Some(id), |&i| model.programs[i].parent).any(|i| typed.contains(&(i, (at, used))));
+            let within = if has_type { Vec::new() } else { values_of_group(items, used, options) };
+            for item in std::iter::once(used).chain(within) {
+                let is_justified = items[item].copy_of.is_none() && items[item].node.has_child("justifiedClause");
+                if is_justified && !told.contains(&(at, item)) && !is_refused_unread(model, id, at, item) {
+                    told.insert((at, item));
+                    found.push((id, r.node.clone(), said_of_justified(items, item, item != used, &statement_word(&r.node), options)));
+                }
+            }
+        }
+    }
+    for (id, node, why) in found {
+        model.programs[id].refused.push((node, why));
+    }
+}
+
+/// The items one level below a group which are host variables of their own where the group is one: "the semantics of substituting the
+/// group item with elementary items" (Programmer's Guide 11.2, 4-17), but not one which redefines another (2-13), and none of a VARCHAR,
+/// whose two items are one value (4-21, 14-31).
+fn values_of_group(items: &[crate::DataItem], group: ItemId, options: &OracleOptions) -> Vec<ItemId> {
+    let children = &items[group].children;
+    let is_varchar = match children[..] {
+        [length, text] => {
+            let both = |is: &dyn Fn(&crate::DataItem) -> bool| is(&items[length]) && is(&items[text]);
+            both(&|i| i.is_varying_part()) || options.varchar && items[group].level <= 48 && both(&|i| i.level == 49)
+        }
+        _ => false,
+    };
+    children.iter().copied().filter(|&c| !is_varchar && items[c].redefines.is_none()).collect()
+}
+
+/// The first word of the statement of SQL in which a name is, in capitals: `EXECUTE` for a block, `DECLARE` for the query of a cursor.
+/// `AT :db` and `FOR :n` stand before it.
+fn statement_word(name: &Tree) -> String {
+    let Some(exec) = name.ancestor("execSQLStatement") else { return "SQL".into() };
+    let before: HashSet<*const cobaltite_core::data::Token> =
+        ["atDatabase", "arrayRows"].iter().flat_map(|n| all_below(&exec, n)).flat_map(|n| n.tokens_after_preprocessing()).map(|t| Rc::as_ptr(&t)).collect();
+    let words = exec.tokens_after_preprocessing();
+    let mut words = words.iter().filter(|t| !t.has_tag(Tag::COMMENT) && !before.contains(&Rc::as_ptr(t))).map(|t| t.text().to_uppercase()).filter(|w| !w.trim().is_empty());
+    words.find(|w| w != "EXEC" && w != "SQL").unwrap_or_else(|| "SQL".into())
+}
+
+/// Whether [`refuse_host_variables_in_copybooks`] refuses this item of `program` where the program `user` has it in a statement.
+fn is_refused_unread(model: &Model, user: usize, program: usize, item: ItemId) -> bool {
+    let policy = &model.programs[user].settings.rules.unspecified;
+    unread_of(model, program, item).iter().any(|(_, u)| match u.how {
+        How::Goes => matches!(registry().decide("USQ140", policy), Decision::Refuse(_)),
+        How::Rewritten => matches!(registry().decide("USR013", policy), Decision::Refuse(_)),
+        How::Copied | How::Written | How::Partly | How::ByCopybook => true,
+    })
+}
+
+/// Why a host variable with JUSTIFIED is refused in this statement; `by_group`: the statement names the group which holds it.
+fn said_of_justified(items: &[crate::DataItem], item: ItemId, by_group: bool, statement: &str, options: &OracleOptions) -> String {
+    let (version, book) = book_of_pcb_00214(options);
+    let name_of = |i: ItemId| items[i].name.as_deref().unwrap_or("FILLER");
+    let name = name_of(item);
+    let whole = items[item].parent.map_or_else(|| name.to_string(), |g| format!("{name} OF {}", name_of(g)));
+    let instead = if by_group { format!("use a second group, whose item in the place of {name} has no clause,") } else { "use an item of its own without the clause".to_string() };
+    format!(
+        "{whole} cannot be a host variable of Pro*COBOL {version} in {statement}, as it is described with JUSTIFIED (PCB-00214, {book}; allowed from \
+         12.1 on): {instead} in the SQL statement; MOVE {name} to it before a statement which reads it, and after one which fills it MOVE its text to \
+         {name}, if there is a row and no NULL (docs/using/input/sqlca.md#justified-host-variables)"
+    )
+}
+
+/// The name of a release from 8.0.5 to 11.2, and the book which has PCB-00214 for it. Those of 10.1 and 11.1 do not have the number, but the
+/// books before and after them do.
+fn book_of_pcb_00214(options: &OracleOptions) -> (String, String) {
+    let (major, minor) = (options.release / 100, options.release % 100);
+    let version = match options.third_number {
+        0 => format!("{major}.{minor}"),
+        third => format!("{major}.{minor}.{third}"),
+    };
+    let book = match options.release {
+        1001 => "Database Error Messages 9.2 and 10.2, before and after it".to_string(),
+        1101 => "Database Error Messages 10.2 and 11.2, before and after it".to_string(),
+        _ => format!("Database Error Messages {version}"),
+    };
+    (version, book)
+}
+
 /// What Pro*COBOL does not read of all that describes an item, each with the name of the entry if it is not that of the item: the
 /// item, the groups which hold it, the items in it, for a level 66 those which it renames (all from the first to the last), the item
 /// or type of SAME AS, TYPE and USAGE with what is in it, and the level 78 in its PICTURE or OCCURS. A level 66 or 88 below the item

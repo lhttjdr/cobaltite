@@ -193,10 +193,102 @@ What a host variable of characters gets depends on its datatype (Table 4-6 on 4-
 - It is so for a query, a block and CALL. A block returns no NULL for a host variable which it only reads, or gives to a parameter IN: one sent as NULL, with -1 in its indicator, keeps its text (tests/oracle/hostnull-in). An element of a host table sent as NULL keeps its text where the block only reads the table, or gives the table or its elements only to parameters IN; where one place in the block writes the table, all its elements sent as NULL get blanks (tests/oracle/hostnull-in-tab).
 - After a FETCH of NULL, test the indicator, not the text: with CHARF the item still has the text of the row before.
 - A program which reads a STRING or CHARZ item looks for the first X'00', as with `INSPECT H TALLYING N FOR CHARACTERS BEFORE LOW-VALUE`; what is behind it has no meaning.
-- `JUSTIFIED` has no effect: the text is at the left, with blanks behind it (4-4, 4-24). No page names JUSTIFIED: it is inferred. `MOVE` the text into a JUSTIFIED item to have it at the right.
+- An item with `JUSTIFIED` is a host variable from release 12.1 on (release notes of 12.1, bug 9266470). The text is at the left, with blanks behind it: no page tells its place for such an item, it is inferred from 4-4 and 4-24. Up to 11.2 Pro\*COBOL refuses the item with PCB-00214, and so does Cobaltite with `--sql oracle:8.0.5` to `oracle:11.2`: [what to do](#justified-host-variables), which also puts the text at the right.
 - A `PIC N` of blanks only sends one blank (4-30), not NULL.
 - In a buffer of an SQLDA the datatype VARCHAR2 (1) gets blanks for NULL too (4-8, 11-12).
 - Tests: tests/oracle/hostnull-picx, hostnull-var, hostnull-in, hostnull-in-tab, hoststring, hostjust and hostpicn-blank, `texts_in_and_out_of_a_host_variable_4_4_4_7_4_8_4_24_4_30`, `oracle_method_4_cut_text_warns_8_8_8_9_4_20`.
+
+<a id="justified-host-variables"></a>
+
+### Host variables with JUSTIFIED
+
+**With `--sql oracle:8.0.5` to `oracle:11.2`, or that version of `pro-cobol` in the project, a program whose SQL uses an item with `JUSTIFIED` stops before it runs.** It ran before. Without a version, with 1.8, and from 12.1 on, nothing changes. If the program is precompiled with 12.1 or later, give that version: `--sql oracle:12.1`. An item in a group counts too, if the SQL names the group.
+
+```cobol
+       01 A PIC X(5) JUSTIFIED RIGHT.
+...
+           EXEC SQL SELECT ENAME INTO :A FROM EMP END-EXEC.
+```
+
+```
+A cannot be a host variable of Pro*COBOL 11.2 in SELECT, as it is described with JUSTIFIED (PCB-00214, Database Error Messages 11.2; allowed from 12.1 on): use an item of its own without the clause in the SQL statement; MOVE A to it before a statement which reads it, and after one which fills it MOVE its text to A, if there is a row and no NULL (docs/using/input/sqlca.md#justified-host-variables)
+```
+
+Keep the indicators as they are: use yours with the new item, and add none where there was none.
+
+**The SQL reads the item** (`VALUES`, `WHERE`, `USING`, `PREPARE FROM`, `CONNECT`, also a block or `CALL` which only reads it): move it to an item without the clause first, for a cursor before its `OPEN`. The statement gets the same characters as before.
+
+```cobol
+       01 A-SQL PIC X(5).
+...
+           MOVE A TO A-SQL.
+           EXEC SQL INSERT INTO EMP VALUES (:A-SQL) END-EXEC.
+```
+
+**The SQL fills the item** (`INTO` of `SELECT` and `FETCH`): take the text with its length, and move it back.
+
+```cobol
+       01 A     PIC X(5) JUSTIFIED RIGHT.
+       01 A-SQL PIC X(5) VARYING.
+       01 A-IND PIC S9(4) COMP.
+...
+           EXEC SQL SELECT ENAME INTO :A-SQL:A-IND FROM EMP
+           END-EXEC.
+           IF SQLCODE = 0
+               MOVE SPACES TO A
+               IF A-IND NOT < 0 AND A-SQL-LEN > 0
+                   MOVE A-SQL-ARR (1:A-SQL-LEN) TO A
+               END-IF
+           END-IF.
+```
+
+- `A` has `   AB` for "AB", and spaces for an empty text and for NULL. Without a row and after an error it keeps what it had.
+- Without an indicator leave out `A-IND NOT < 0 AND`. A NULL is SQLCODE -1405 then, as before, and `A` keeps what it had.
+- With an indicator, `A` itself kept its text at a NULL (with `PICX=CHARF`, the default). If your program needs that, write `IF SQLCODE = 0 AND A-IND NOT < 0` in the first line.
+- A `CHAR` column comes with its blanks, so its text stays at the left: select `RTRIM(ENAME)`.
+- Leave none of the tests out: without them the `MOVE` stops the program at a NULL, an empty text or without a row, or moves the text of the row before.
+- `MOVE A-SQL TO A` of a plain `PIC X(5)` is no help: it moves the blanks too, and the text stays at the left.
+
+**A PL/SQL block or `CALL` fills the item**, or it is an `IN OUT` parameter: the length has to be there before it starts (11.2, 6-1). Put this in front, and the same `IF` behind it. Do not use it for a block which only reads the item: a `VARCHAR` is compared with a `CHAR` column without padding.
+
+```cobol
+           MOVE A TO A-SQL-ARR.
+           MOVE 5 TO A-SQL-LEN.
+```
+
+- **Read in one place and filled in another** of the same statement: use one item for each.
+- **A group:** describe a second group with such an item in the place of `A` and use it in the SQL. Move item by item, before the statement too, so that an item which gets a NULL keeps its value.
+- **`EXEC SQL VAR`, `ARRAYLEN` and a Declare Section** which name `A` have to name the new item.
+
+**A host table:** give it a table without the clause, and do the same for each element of the rows which came. The last rows come with SQLCODE 1403, so the test in front of the loop is `IF SQLCODE = 0 OR 1403`: with `IF SQLCODE = 0` they are lost without a word.
+
+```cobol
+       01 T.
+         05 A     PIC X(5) JUSTIFIED RIGHT OCCURS 2.
+       01 T-SQL.
+         05 A-SQL PIC X(5) VARYING OCCURS 2.
+       01 T-IND.
+         05 A-IND PIC S9(4) COMP OCCURS 2.
+       01 I         PIC S9(9) COMP.
+       01 BEFORE-IT PIC S9(9) COMP VALUE 0.
+       01 GOT       PIC S9(9) COMP.
+...
+           EXEC SQL FETCH C INTO :A-SQL:A-IND END-EXEC.
+           IF SQLCODE = 0 OR 1403
+               COMPUTE GOT = SQLERRD (3) - BEFORE-IT
+               MOVE SQLERRD (3) TO BEFORE-IT
+               PERFORM VARYING I FROM 1 BY 1 UNTIL I > GOT
+                   MOVE SPACES TO A (I)
+                   IF A-IND (I) NOT < 0 AND A-SQL-LEN (I) > 0
+                       MOVE A-SQL-ARR (I) (1:A-SQL-LEN (I)) TO A (I)
+                   END-IF
+               END-PERFORM
+           END-IF.
+```
+
+- After a `FETCH` the number of rows is `SQLERRD(3)` less its value after the last `FETCH` of the same cursor, as it counts all rows of that cursor so far (7-6). Move 0 to `BEFORE-IT` after each `OPEN`.
+- After a `SELECT` it is `SQLERRD(3)` itself.
+- A table which the SQL reads gets each element with `MOVE A (I) TO A-SQL (I)` before the statement, without `VARYING`.
 
 ## Programs whose numbers and texts change
 
@@ -216,7 +308,7 @@ In earlier versions these programs had another result, by `run`, compiled and in
 | fetches a number below 1.18E-38, as 1E-38, into COMP-1 | a number with fewer digits, or 0 | SQLCODE -1426 | Declare the item COMP-2 |
 | gets NULL, with an indicator, into a VARCHAR2: `PIC X` with PICX=VARCHAR2, `VAR ... IS VARCHAR2`, or type 1 of an SQLDA; by a query, a block or CALL, also into an element of a host table which was sent as NULL to a parameter IN OUT | the item kept its text | blanks | Test the indicator before the text is used |
 | gets a text into `VAR ... IS STRING` or CHARZ | blanks behind the text, X'00' at the end of the item | X'00' right behind the text, and the rest of the item stays | Look for the first X'00' |
-| gets a text into a `JUSTIFIED` item | the text at the right | the text at the left | `MOVE` it from an item without JUSTIFIED |
+| gets a text into a `JUSTIFIED` item | the text at the right | the text at the left | [Take the text with its length](#justified-host-variables) |
 | sends `VAR ... IS CHAR` with PICX=VARCHAR2 | with its blanks at the end | without them | Declare it `VAR ... IS CHARF` to keep them |
 | sends a `PIC N` of blanks | an empty text, which is NULL | one blank | Send NULL by the indicator, -1 |
 | uses `FETCH LAST` where the database has an error, as after the `COMMIT` of a cursor FOR UPDATE | SQLCODE of no row | the error of the database, as -1002 | Test `SQLCODE < 0` too |

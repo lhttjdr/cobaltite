@@ -314,6 +314,7 @@ crates/cobaltite-semantics/src/calls.rs	semantics cli:library_routines cli:graph
 crates/cobaltite-semantics/src/dataflow.rs	semantics @graph
 crates/cobaltite-semantics/src/flow.rs	semantics @graph
 crates/cobaltite-semantics/src/uses.rs	semantics @graph
+crates/cobaltite-semantics/src/pro_cobol.rs	semantics cli:check_for cli:source_cases cli:host_variable_cases
 crates/cobaltite-semantics/src/inherited.rs	semantics @objects interp:pcw
 crates/cobaltite-semantics/src/prototypes	semantics @prototypes
 crates/cobaltite-semantics/src/with_data.rs	semantics cli:with_data

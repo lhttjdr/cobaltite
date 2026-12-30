@@ -139,7 +139,7 @@ The rules for PHV-268 to PHV-404 and PHV-406 to PHV-411. "PCB-" is a message of 
 | 11.1 | `Database Error Messages 10.2 and 11.2, before and after it`: inferred, the same |
 
 - **One reason for each entry**: where USR013 or a COPY refuses the entry already, this says nothing of it, as the precompiler does not read the clause then. Another entry of the same group is told by itself: `:G` with N from a copybook and A with JUST has two messages (PHV-431).
-- **Not refused**: an item no SQL uses; one in a group of which the SQL uses another item; a level 66 over such an item, an item or a group of a type with the clause, and one with SAME AS, whose own entries do not have it (ours: PCB-00214 speaks of the variable which is declared with the clause, and no page of Pro\*COBOL has types); OpenESQL, Db2 and HiRDB; release 1.8, whose messages do not have it (Oracle7 Server Messages 7.3, chapter 4, "Precompiler Messages").
+- **Not refused**: an item no SQL uses; one in a group of which the SQL uses another item; a level 66 over such an item, an item or a group of a type with the clause, and one with SAME AS, whose own entries do not have it (ours: PCB-00214 speaks of the variable which is declared with the clause, and no page of Pro\*COBOL has types); a parameter of `WHENEVER … DO CALL`, which the precompiler writes into a `CALL` (8-12, 8-13; PHV-426); OpenESQL, Db2 and HiRDB; release 1.8, whose messages do not have it (Oracle7 Server Messages 7.3, chapter 4, "Precompiler Messages").
 - **From 12.1 on** the text is at the left of the item with blanks behind it (PHV-137). The release notes allow the clause; the place of the text is inferred from 4-4 and 4-24.
 - **Not yet**: a VARCHAR of two items of level 49, with VARCHAR=YES and JUSTIFIED at its text, is refused as `not supported: A` in every release, also from 12.1 on (`varchar` of `sql.rs`; PHV-429).
 
@@ -156,9 +156,9 @@ The rules for PHV-268 to PHV-404 and PHV-406 to PHV-411. "PCB-" is a message of 
 
 - **What A has then**: a text at the right; one of full length whole; for an empty text spaces; without a row, after an error, and where a block or CALL leaves it, what it had. A NULL without an indicator is SQLCODE -1405, as before.
 - **Beside the place of the text, a NULL with an indicator is the one value for which A differs from before**: spaces, where the item itself kept its text with PICX=CHARF, the default, and got blanks with PICX=VARCHAR2 (4-4, 4-8). A program which needs the old text puts the indicator into the first test, `IF SQLCODE = 0 AND A-IND NOT < 0` (PHV-439).
-- **A CHAR column comes with its blanks**: A-SQL-LEN is 5 for "AB   ", and the text stays at the left. `RTRIM` in the query takes them away.
+- **A CHAR column comes with its blanks**: A-SQL-LEN is 5 for "AB   ", and the text stays at the left (PHV-428). `RTRIM` in the query takes them away.
 - **What is said of A elsewhere goes to the new item**: `EXEC SQL VAR` and `ARRAYLEN`, and the Declare Section with DECLARE_SECTION=YES.
-- **Why VARYING**: `MOVE A-SQL TO A` of two items of 5 characters moves the blanks behind the text too, and the text stays at the left. It is not for what is only read: a VARCHAR is compared without padding. **Why the tests**: a MOVE by the length alone stops for a NULL, an empty text and without a row, as `A-SQL-ARR (1:0)` is no part, and behind a NULL it has the text of the row before.
+- **Why VARYING**: `MOVE A-SQL TO A` of two items of 5 characters moves the blanks behind the text too, and the text stays at the left (PHV-428). It is not for what is only read: a VARCHAR is compared without padding. **Why the tests**: a MOVE by the length alone stops for a NULL, an empty text and without a row, as `A-SQL-ARR (1:0)` is no part, and behind a NULL it has the text of the row before.
 
 ### Valid programs which look like a refused one
 

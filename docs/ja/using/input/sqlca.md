@@ -195,10 +195,102 @@ cobaltite run --dialect ibm --sql oracle --preprocess --input input.toml --unspe
 - 問い合わせ、ブロック、CALL のどれでも同じです。ブロックが読むだけのホスト変数や、IN のパラメータに渡すホスト変数には NULL は返りません。標識変数を -1 にして NULL として送ったものは、元の文字のままです（tests/oracle/hostnull-in）。ホスト表の要素を NULL として送ったときも、ブロックがその表を読むだけか、表やその要素を IN のパラメータにだけ渡すなら、元の文字のままです。ブロックの中に 1 か所でもその表に書き込むところがあれば、NULL として送った要素はすべて空白になります（tests/oracle/hostnull-in-tab）。
 - FETCH で NULL を受け取った後は、テキストではなく標識変数を調べてください。CHARF の項目には前の行のテキストが残っています。
 - STRING や CHARZ の項目を読むプログラムは、`INSPECT H TALLYING N FOR CHARACTERS BEFORE LOW-VALUE` のように最初の X'00' を探してください。その後ろに意味はありません。
-- `JUSTIFIED` は効きません。テキストは左に置かれ、後ろは空白です（4-4、4-24）。JUSTIFIED に触れたページはなく、推論です。右に寄せるには、テキストを JUSTIFIED の項目に `MOVE` してください。
+- `JUSTIFIED` の付いた項目は、リリース 12.1 からホスト変数にできます（12.1 のリリースノート、バグ 9266470）。テキストは左に置かれ、後ろは空白です。この種の項目での位置を述べたページはなく、4-4 と 4-24 からの推論です。11.2 までの Pro\*COBOL は PCB-00214 で拒否し、Cobaltite も `--sql oracle:8.0.5` ～ `oracle:11.2` では拒否します：[対処](#justified-host-variables)。右に寄せる方法も同じです。
 - 空白だけの `PIC N` は、NULL ではなく空白を 1 つ送ります（4-30）。
 - SQLDA のバッファでも、データ型 VARCHAR2（1）は NULL で空白になります（4-8、11-12）。
 - テスト：tests/oracle/hostnull-picx、hostnull-var、hostnull-in、hostnull-in-tab、hoststring、hostjust、hostpicn-blank、`texts_in_and_out_of_a_host_variable_4_4_4_7_4_8_4_24_4_30`、`oracle_method_4_cut_text_warns_8_8_8_9_4_20`。
+
+<a id="justified-host-variables"></a>
+
+### JUSTIFIED の付いたホスト変数
+
+**`--sql oracle:8.0.5` ～ `oracle:11.2`、またはプロジェクトの `pro-cobol` でその版を指定した場合、SQL が `JUSTIFIED` の付いた項目を使うプログラムは実行前に止まります。** 以前は動いていました。版を指定しない場合、1.8 の場合、12.1 以降の場合は変わりません。実際に 12.1 以降でプリコンパイルしているなら、その版を指定してください：`--sql oracle:12.1`。SQL が集団項目を使うときは、その中の項目も対象です。
+
+```cobol
+       01 A PIC X(5) JUSTIFIED RIGHT.
+...
+           EXEC SQL SELECT ENAME INTO :A FROM EMP END-EXEC.
+```
+
+```
+A cannot be a host variable of Pro*COBOL 11.2 in SELECT, as it is described with JUSTIFIED (PCB-00214, Database Error Messages 11.2; allowed from 12.1 on): use an item of its own without the clause in the SQL statement; MOVE A to it before a statement which reads it, and after one which fills it MOVE its text to A, if there is a row and no NULL (docs/using/input/sqlca.md#justified-host-variables)
+```
+
+標識変数はそのままにします。新しい項目には元の標識変数を使い、なかったところには付け加えないでください。
+
+**SQL が項目を読む場合**（`VALUES`、`WHERE`、`USING`、`PREPARE FROM`、`CONNECT`、および項目を読むだけのブロックや `CALL`）：先に、この句のない項目に転記します。カーソルでは `OPEN` の前です。文に渡る文字は以前と同じです。
+
+```cobol
+       01 A-SQL PIC X(5).
+...
+           MOVE A TO A-SQL.
+           EXEC SQL INSERT INTO EMP VALUES (:A-SQL) END-EXEC.
+```
+
+**SQL が項目に入れる場合**（`SELECT` と `FETCH` の `INTO`）：長さと一緒にテキストを受け取り、転記します。
+
+```cobol
+       01 A     PIC X(5) JUSTIFIED RIGHT.
+       01 A-SQL PIC X(5) VARYING.
+       01 A-IND PIC S9(4) COMP.
+...
+           EXEC SQL SELECT ENAME INTO :A-SQL:A-IND FROM EMP
+           END-EXEC.
+           IF SQLCODE = 0
+               MOVE SPACES TO A
+               IF A-IND NOT < 0 AND A-SQL-LEN > 0
+                   MOVE A-SQL-ARR (1:A-SQL-LEN) TO A
+               END-IF
+           END-IF.
+```
+
+- "AB" なら `A` は `   AB`、空のテキストと NULL なら空白になります。行がないときとエラーのときは元の値のままです。
+- 標識変数がなければ `A-IND NOT < 0 AND` を除きます。そのとき NULL は以前と同じく SQLCODE -1405 で、`A` は元の値のままです。
+- 標識変数があるとき、以前の `A` は NULL でもテキストを保っていました（既定の `PICX=CHARF`）。それが必要なら、最初の行を `IF SQLCODE = 0 AND A-IND NOT < 0` とします。
+- `CHAR` の列は後ろの空白も渡すので、テキストは左のままです。`RTRIM(ENAME)` を問い合わせてください。
+- どの判定も省かないでください。省くと、NULL、空のテキスト、行がない場合に `MOVE` でプログラムが止まるか、前の行のテキストが転記されます。
+- ふつうの `PIC X(5)` で受けて `MOVE A-SQL TO A` としても効果はありません。空白も転記され、テキストは左のままです。
+
+**PL/SQL ブロックや `CALL` が項目に入れる場合**、または `IN OUT` のパラメーターの場合は、始まる前に長さが必要です（11.2、6-1）。前に次の行を置き、後ろに同じ `IF` を置きます。項目を読むだけのブロックには使わないでください。`VARCHAR` は `CHAR` の列と空白を補わずに比較されます。
+
+```cobol
+           MOVE A TO A-SQL-ARR.
+           MOVE 5 TO A-SQL-LEN.
+```
+
+- **一つの文が、ある所で読み、別の所で入れる場合：** それぞれに項目を用意します。
+- **集団項目：** `A` の位置にこの句のない項目を置いた集団をもう一つ記述し、SQL ではそれを使います。項目ごとに転記し、文の前にも転記してください。そうすれば、NULL を受けた項目は元の値を保ちます。
+- **`EXEC SQL VAR`、`ARRAYLEN`、宣言節**に `A` があれば、新しい項目に書き換えます。
+
+**ホスト表：** この句のない表を用意し、届いた行の要素ごとに同じことをします。最後の行は SQLCODE 1403 と一緒に届くので、ループの前の判定は `IF SQLCODE = 0 OR 1403` です。`IF SQLCODE = 0` では、その行が何の知らせもなく失われます。
+
+```cobol
+       01 T.
+         05 A     PIC X(5) JUSTIFIED RIGHT OCCURS 2.
+       01 T-SQL.
+         05 A-SQL PIC X(5) VARYING OCCURS 2.
+       01 T-IND.
+         05 A-IND PIC S9(4) COMP OCCURS 2.
+       01 I         PIC S9(9) COMP.
+       01 BEFORE-IT PIC S9(9) COMP VALUE 0.
+       01 GOT       PIC S9(9) COMP.
+...
+           EXEC SQL FETCH C INTO :A-SQL:A-IND END-EXEC.
+           IF SQLCODE = 0 OR 1403
+               COMPUTE GOT = SQLERRD (3) - BEFORE-IT
+               MOVE SQLERRD (3) TO BEFORE-IT
+               PERFORM VARYING I FROM 1 BY 1 UNTIL I > GOT
+                   MOVE SPACES TO A (I)
+                   IF A-IND (I) NOT < 0 AND A-SQL-LEN (I) > 0
+                       MOVE A-SQL-ARR (I) (1:A-SQL-LEN (I)) TO A (I)
+                   END-IF
+               END-PERFORM
+           END-IF.
+```
+
+- `FETCH` の後の行数は、`SQLERRD(3)` から、同じカーソルの前回の `FETCH` の後の値を引いた数です。`SQLERRD(3)` はそのカーソルのそれまでの行をすべて数えるからです（7-6）。`OPEN` のたびに、その後で 0 を `BEFORE-IT` に転記してください。
+- `SELECT` の後の行数は `SQLERRD(3)` そのものです。
+- SQL が読む表には `VARYING` を付けず、文の前に `MOVE A (I) TO A-SQL (I)` で要素ごとに転記します。
 
 ## 数値とテキストの結果が変わるプログラム
 
@@ -218,7 +310,7 @@ cobaltite run --dialect ibm --sql oracle --preprocess --input input.toml --unspe
 | 1E-38 のように 1.18E-38 より小さい数値を COMP-1 に取り出す | 桁の少ない数値か 0 | SQLCODE は -1426 | 項目を COMP-2 で宣言する |
 | 標識変数を付けて NULL を VARCHAR2 に受け取る：PICX=VARCHAR2 の `PIC X`、`VAR ... IS VARCHAR2`、SQLDA の型 1。問い合わせ、ブロック、CALL のどれでも。NULL として IN OUT パラメータに渡したホスト表の要素も同じ | 項目は元のテキストのまま | 空白 | テキストを使う前に標識変数を調べる |
 | テキストを `VAR ... IS STRING` か CHARZ に受け取る | テキストの後ろは空白、項目の最後に X'00' | テキストの直後に X'00'、項目の残りはそのまま | 最初の X'00' を探す |
-| テキストを `JUSTIFIED` の項目に受け取る | テキストは右 | テキストは左 | JUSTIFIED のない項目から `MOVE` する |
+| テキストを `JUSTIFIED` の項目に受け取る | テキストは右 | テキストは左 | [長さと一緒に受け取る](#justified-host-variables) |
 | PICX=VARCHAR2 で `VAR ... IS CHAR` を送る | 末尾の空白を付けて送る | 末尾の空白を付けない | 空白を残すには `VAR ... IS CHARF` で宣言する |
 | 空白だけの `PIC N` を送る | 空のテキスト、つまり NULL | 空白 1 つ | NULL は標識変数 -1 で送る |
 | データベースにエラーがあるときに `FETCH LAST` を使う。たとえば FOR UPDATE カーソルの `COMMIT` の後 | 行がないときの SQLCODE | データベースのエラー。たとえば -1002 | `SQLCODE < 0` も調べる |

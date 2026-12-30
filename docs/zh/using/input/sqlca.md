@@ -195,10 +195,102 @@ cobaltite run --dialect ibm --sql oracle --preprocess --input input.toml --unspe
 - 对查询、块和 CALL 都是如此。块只读取的宿主变量，或传给 IN 参数的宿主变量，不会返回 NULL：以 NULL 发送（指示变量为 -1）的宿主变量保持原文本（tests/oracle/hostnull-in）。宿主表中以 NULL 发送的元素，在块只读取该表，或只把该表或其元素传给 IN 参数时，也保持原文本；只要块中有一处写入该表，其中所有以 NULL 发送的元素都变为空格（tests/oracle/hostnull-in-tab）。
 - FETCH 得到 NULL 之后，请判断指示变量，而不是文本：使用 CHARF 时该项仍是上一行的文本。
 - 读取 STRING 或 CHARZ 项的程序应查找第一个 X'00'，例如 `INSPECT H TALLYING N FOR CHARACTERS BEFORE LOW-VALUE`；其后的内容没有意义。
-- `JUSTIFIED` 不起作用：文本在左侧，后面补空格（4-4，4-24）。没有页面提到 JUSTIFIED，这是推断。需要右对齐时，请把文本 `MOVE` 到 JUSTIFIED 项。
+- 从 12.1 版起，带 `JUSTIFIED` 的数据项可以作宿主变量（12.1 发行说明，bug 9266470）。文本靠左存放，后面补空格：没有手册说明这种数据项里文本的位置，这是从 4-4 和 4-24 推断的。11.2 及更早的 Pro\*COBOL 以 PCB-00214 拒绝它，Cobaltite 用 `--sql oracle:8.0.5` 至 `oracle:11.2` 时也拒绝：[处理办法](#justified-host-variables)，用同样的办法也能让文本靠右。
 - 只有空格的 `PIC N` 发送一个空格（4-30），而不是 NULL。
 - 在 SQLDA 的缓冲区中，数据类型 VARCHAR2（1）遇到 NULL 时也得到空格（4-8，11-12）。
 - 测试：tests/oracle/hostnull-picx、hostnull-var、hostnull-in、hostnull-in-tab、hoststring、hostjust 和 hostpicn-blank，`texts_in_and_out_of_a_host_variable_4_4_4_7_4_8_4_24_4_30`，`oracle_method_4_cut_text_warns_8_8_8_9_4_20`。
+
+<a id="justified-host-variables"></a>
+
+### 带 JUSTIFIED 的宿主变量
+
+**使用 `--sql oracle:8.0.5` 至 `oracle:11.2`，或在项目里把 `pro-cobol` 设为这些版本时，如果 SQL 用到带 `JUSTIFIED` 的数据项，程序在运行前停止。** 以前可以运行。不写版本、版本为 1.8，或版本为 12.1 及以后时，没有变化。如果程序实际用 12.1 或更新的版本预编译，请写明该版本：`--sql oracle:12.1`。SQL 使用整个组时，组里的数据项同样算在内。
+
+```cobol
+       01 A PIC X(5) JUSTIFIED RIGHT.
+...
+           EXEC SQL SELECT ENAME INTO :A FROM EMP END-EXEC.
+```
+
+```
+A cannot be a host variable of Pro*COBOL 11.2 in SELECT, as it is described with JUSTIFIED (PCB-00214, Database Error Messages 11.2; allowed from 12.1 on): use an item of its own without the clause in the SQL statement; MOVE A to it before a statement which reads it, and after one which fills it MOVE its text to A, if there is a row and no NULL (docs/using/input/sqlca.md#justified-host-variables)
+```
+
+指示变量保持原样：新数据项用程序原有的指示变量；原来没有的，不要添加。
+
+**SQL 读取该数据项**（`VALUES`、`WHERE`、`USING`、`PREPARE FROM`、`CONNECT`，以及只读取它的块或 `CALL`）：先把它移到不带该子句的数据项；用于游标时，在 `OPEN` 之前移动。语句得到的字符与以前相同。
+
+```cobol
+       01 A-SQL PIC X(5).
+...
+           MOVE A TO A-SQL.
+           EXEC SQL INSERT INTO EMP VALUES (:A-SQL) END-EXEC.
+```
+
+**SQL 写入该数据项**（`SELECT` 和 `FETCH` 的 `INTO`）：连同长度一起取回文本，再移回去。
+
+```cobol
+       01 A     PIC X(5) JUSTIFIED RIGHT.
+       01 A-SQL PIC X(5) VARYING.
+       01 A-IND PIC S9(4) COMP.
+...
+           EXEC SQL SELECT ENAME INTO :A-SQL:A-IND FROM EMP
+           END-EXEC.
+           IF SQLCODE = 0
+               MOVE SPACES TO A
+               IF A-IND NOT < 0 AND A-SQL-LEN > 0
+                   MOVE A-SQL-ARR (1:A-SQL-LEN) TO A
+               END-IF
+           END-IF.
+```
+
+- 文本为 "AB" 时，`A` 为 `   AB`；空文本和 NULL 时为空格；没有行或出错时保持原值。
+- 没有指示变量时，去掉 `A-IND NOT < 0 AND`。这时 NULL 与以前一样得到 SQLCODE -1405，`A` 保持原值。
+- 有指示变量时，以前 `A` 遇到 NULL 会保留原文本（`PICX=CHARF`，即默认值）。如果程序需要这样，请把第一行写成 `IF SQLCODE = 0 AND A-IND NOT < 0`。
+- `CHAR` 列的值带有后面的空格，所以文本仍然靠左：请查询 `RTRIM(ENAME)`。
+- 这些判断一个也不能省：省掉后，遇到 NULL、空文本或没有行时，`MOVE` 会使程序停止，或者移动上一行的文本。
+- 用普通的 `PIC X(5)` 再 `MOVE A-SQL TO A` 没有用：空格也会一起移动，文本仍然靠左。
+
+**PL/SQL 块或 `CALL` 写入该数据项**，或它是 `IN OUT` 参数时：开始之前就要设好长度（11.2，6-1）。在它前面加上下面几行，后面用同样的 `IF`。只读取该数据项的块不要这样做：`VARCHAR` 与 `CHAR` 列比较时不补空格。
+
+```cobol
+           MOVE A TO A-SQL-ARR.
+           MOVE 5 TO A-SQL-LEN.
+```
+
+- **同一语句在一处读取、在另一处写入：** 各用一个数据项。
+- **组：** 再描述一个组，在 `A` 的位置放这样的数据项，并在 SQL 中使用它。逐项移动，执行语句之前也要移动，这样得到 NULL 的数据项才能保持原值。
+- **`EXEC SQL VAR`、`ARRAYLEN` 和声明节**中写的 `A`，要改为新数据项。
+
+**宿主表：** 另设一个不带该子句的表，对取到的每一行的元素做同样的处理。最后几行随 SQLCODE 1403 一起到达，所以循环前的判断是 `IF SQLCODE = 0 OR 1403`：如果写 `IF SQLCODE = 0`，这几行会在没有任何提示的情况下丢失。
+
+```cobol
+       01 T.
+         05 A     PIC X(5) JUSTIFIED RIGHT OCCURS 2.
+       01 T-SQL.
+         05 A-SQL PIC X(5) VARYING OCCURS 2.
+       01 T-IND.
+         05 A-IND PIC S9(4) COMP OCCURS 2.
+       01 I         PIC S9(9) COMP.
+       01 BEFORE-IT PIC S9(9) COMP VALUE 0.
+       01 GOT       PIC S9(9) COMP.
+...
+           EXEC SQL FETCH C INTO :A-SQL:A-IND END-EXEC.
+           IF SQLCODE = 0 OR 1403
+               COMPUTE GOT = SQLERRD (3) - BEFORE-IT
+               MOVE SQLERRD (3) TO BEFORE-IT
+               PERFORM VARYING I FROM 1 BY 1 UNTIL I > GOT
+                   MOVE SPACES TO A (I)
+                   IF A-IND (I) NOT < 0 AND A-SQL-LEN (I) > 0
+                       MOVE A-SQL-ARR (I) (1:A-SQL-LEN (I)) TO A (I)
+                   END-IF
+               END-PERFORM
+           END-IF.
+```
+
+- `FETCH` 之后，行数是 `SQLERRD(3)` 减去同一游标上次 `FETCH` 之后的值，因为它累计该游标到目前为止的所有行（7-6）。每次 `OPEN` 之后把 0 移到 `BEFORE-IT`。
+- `SELECT` 之后，行数就是 `SQLERRD(3)`。
+- SQL 读取的表不带 `VARYING`，在语句之前用 `MOVE A (I) TO A-SQL (I)` 逐个移动元素。
 
 ## 数字和文本结果有变化的程序
 
@@ -218,7 +310,7 @@ cobaltite run --dialect ibm --sql oracle --preprocess --input input.toml --unspe
 | 把小于 1.18E-38 的数字（例如 1E-38）取到 COMP-1 | 位数较少的数字或 0 | SQLCODE 为 -1426 | 把该项声明为 COMP-2 |
 | 带指示变量，把 NULL 取到 VARCHAR2：PICX=VARCHAR2 时的 `PIC X`、`VAR ... IS VARCHAR2` 或 SQLDA 的类型 1；来自查询、块或 CALL，也包括作为 NULL 传给 IN OUT 形参的宿主表元素 | 该项保持原来的文本 | 空格 | 使用文本之前先判断指示变量 |
 | 把文本取到 `VAR ... IS STRING` 或 CHARZ | 文本后面是空格，该项末尾是 X'00' | 紧接文本之后是 X'00'，该项的其余部分不变 | 查找第一个 X'00' |
-| 把文本取到 `JUSTIFIED` 项 | 文本在右侧 | 文本在左侧 | 从没有 JUSTIFIED 的项 `MOVE` 过去 |
+| 把文本取到 `JUSTIFIED` 项 | 文本在右侧 | 文本在左侧 | [连同长度取回文本](#justified-host-variables) |
 | 在 PICX=VARCHAR2 时发送 `VAR ... IS CHAR` | 带末尾的空格 | 不带末尾的空格 | 需要保留空格时声明为 `VAR ... IS CHARF` |
 | 发送只有空格的 `PIC N` | 空文本，即 NULL | 一个空格 | 用指示变量 -1 发送 NULL |
 | 使用 `FETCH LAST`，而数据库有错误，例如 FOR UPDATE 游标在 `COMMIT` 之后 | 没有行时的 SQLCODE | 数据库的错误，例如 -1002 | 同时判断 `SQLCODE < 0` |
