@@ -24,7 +24,7 @@ fn id(case: &Case) -> &str {
 
 /// Each program with `run` and compiled: what it displays before the CALL which ends it, the words of the refusal and where it is.
 /// Java refuses it when it translates; one with the name in an item, or with a program of that name, it translates, and that refuses
-/// `ims` in the description before it starts (`CobolInput`).
+/// `ims` in the description before it starts (`java_refuses_ims` in crates/cobaltite-java/tests/descriptions.rs).
 #[test]
 fn dli_cases() {
     let work = work("dli-cases");
@@ -103,6 +103,51 @@ fn check_and_lint_do_not_know_the_bytes() {
             };
             assert_eq!(told(whole), told(less), "{command}");
         }
+    }
+    fs::remove_dir_all(&work).unwrap();
+}
+
+/// The way out of each line of the last table of docs/using/input/README.md, "An I/O area which is filled in part": the program which
+/// ends at the CALL, corrected as the line has it (IMS 13 Application Programming APIs, SC19-3647-01, p. 40, 78; IMS 10 Application
+/// Programming Guide, SC18-9698-01, p. 67). And what the page says of a filled memory where that is not enough: `AJ`, `GL`.
+#[test]
+fn ways_out_of_the_guide_for_short_items() {
+    let work = work("dli-ways-out");
+    let options = native::options();
+    let all = cases(FILES);
+    // The record is filled before the program puts its first bytes there.
+    let filled: (&str, &str) = ("SET ADDRESS OF A TO P.\n", "SET ADDRESS OF A TO P.\nMOVE SPACES TO A.\n");
+    let blank = "IO=   ALT=   MOD=   DB=  |";
+    let ends = |db: &str| format!("IO=   ALT=   MOD=   DB={db}|");
+    let first = "DL/I message to PRINTER1: 'FIRST'\n";
+    for (name, changes, out) in [
+        ("dli-119-memory", &[filled][..], format!("{blank}\nDL/I message to LTERM1: '     '")),
+        ("dli-119-memory-purg", &[filled], format!("{first}{blank}\nDL/I message to PRINTER1: '     '")),
+        ("dli-119-memory-log", &[filled], format!("DL/I LOG X'A0' '    '\n{blank}")),
+        ("dli-119-memory-segment", &[filled], blank.into()),
+        ("dli-119-memory-repl", &[filled], blank.into()),
+        ("dli-180-memory", &[filled], format!("DL/I CHKP 'CHK1    '\n{blank}")),
+        ("dli-180-memory-symbolic", &[filled], format!("DL/I CHKP 'CHK1    '\n{blank}")),
+        ("dli-180-memory-messages", &[filled], format!("DL/I message to LTERM1: 'FIRST'\n{blank}")),
+        ("dli-180-memory-chng", &[filled], blank.into()),
+        ("dli-180-memory-modname", &[filled], format!("{blank}\nDL/I message to LTERM1 MOD(MYMOD): 'FIRST'")),
+        ("dli-181-memory", &[("MOVE X'0028' TO A(1:2)", "MOVE X'00000028' TO A(1:4)"), (" A(1:2) MSG", " A(1:4) MSG")], blank.into()),
+        ("dli-181-memory-chkp", &[("MOVE X'0028' TO A(1:2)", "MOVE X'00000028' TO A(1:4)"), (" A(1:2) MSG", " A(1:4) MSG")], format!("DL/I CHKP 'CHKP0001'\n{blank}")),
+        ("dli-115-memory", &[filled], blank.into()),
+        ("dli-117-memory-name", &[filled], blank.into()),
+        ("dli-117-memory-byte-9", &[filled], blank.into()),
+        ("dli-117-memory-parenthesis", &[("= 002' TO A(1:22)", "= 002)' TO A(1:23)"), ("MSG A(1:22)", "MSG A(1:23)")], blank.into()),
+        ("dli-117-memory-parenthesis", &[filled], ends("AJ")),
+        ("dli-117-memory-class", &[("*Q' TO A(1:10)", "*QA ' TO A(1:12)"), ("MSG A(1:10)", "MSG A(1:12)")], blank.into()),
+        ("dli-117-memory-class", &[filled], ends("GL")),
+    ] {
+        let mut case = all.iter().find(|c| id(c) == name).unwrap().clone();
+        for (from, to) in changes {
+            assert_eq!(case.source.matches(from).count(), 1, "{name}: {from}");
+            case.source = case.source.replace(from, to);
+        }
+        (case.ends_well, case.told, case.out) = (true, None, out);
+        assert_eq!(run_and_compiled(&work, &case, options), None);
     }
     fs::remove_dir_all(&work).unwrap();
 }

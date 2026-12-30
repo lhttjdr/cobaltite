@@ -33,6 +33,7 @@ pub enum Java {
     Stops,
 }
 
+#[derive(Clone)]
 pub struct Case {
     pub title: String,
     /// Of its folder: several cases can have the ID of one row, and they run at the same time.

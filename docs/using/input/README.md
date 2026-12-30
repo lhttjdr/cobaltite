@@ -532,16 +532,19 @@ These programs have another result than in older versions:
 
 Micro Focus: **an argument reaches to the end of its record**, so a call can read bytes behind a short item. If these are new memory of `CBL_ALLOC_MEM`, programs which ran end at the `CALL` now ([UCA072](../../unspecified-behaviour.md#registered-points)). `A(1:n)` is a part of such memory in which only these n bytes were filled:
 
-| In the program | Older versions | Now |
-| --- | --- | --- |
-| `ISRT`, `PURG` or `LOG` of `A(1:4)` with LL 9 | `x"00"` is sent for the 5 bytes behind | the run ends |
-| `ISRT` or `REPL` of a segment of 6 bytes from `A(1:4)` | `x"00"` goes into the database | the run ends |
-| `CHKP` with an ID, `CHNG` with a destination or a MODNAME in fewer than 8 bytes | the name has `x"00"` at its end | the run ends |
-| an area length of `CHKP` or `XRST` in 2 bytes | not looked at | the run ends: the page has 4 bytes |
-| the function `GU` in `A(1:2)` | `AD` | the run ends |
-| a segment search argument which is cut off: `CUST` in 4 or 8 bytes, no `)`, `*Q` without its letter | `AC`, `AJ`, `GL` | the run ends |
+| In the program | Older versions | Now | The way out |
+| --- | --- | --- | --- |
+| `ISRT` or `PURG` of `A(1:4)` with LL 9 | `x"00"` is sent for the 5 bytes behind | the run ends | fill the memory: 5 blanks are sent |
+| `LOG` of `A(1:5)`, up to its code, with LL 9 | `x"00"` is written for the 4 bytes behind | the run ends | fill the memory: 4 blanks are written |
+| `ISRT` or `REPL` of a segment of 6 bytes from `A(1:4)` | `x"00"` goes into the database | the run ends | fill the memory: blanks go into the database |
+| `CHKP` with an ID, `CHNG` with a destination or a MODNAME in fewer than 8 bytes | the name has `x"00"` at its end | the run ends | fill the memory |
+| an area length of `CHKP` or `XRST` in 2 bytes | not looked at | the run ends: the page has 4 bytes | an item of 4 bytes, `PIC S9(9) COMP` |
+| the function `GU` in `A(1:2)` | `AD` | the run ends | fill the memory |
+| a segment search argument `CUST` in 4 or 8 bytes | `AC`, `AJ` | the run ends | fill the memory |
+| a segment search argument without its `)` | `AJ` | the run ends | write the `)`. In filled memory it is `AJ` again |
+| a segment search argument which ends with `*Q` | `GL` | the run ends | write the class and a blank behind it, `*QA `. In filled memory it is `GL` again |
 
-The way out for all: `MOVE SPACES TO` the whole memory first, or give the item its full length. A function, segment, field or operator of which the known bytes fit no name ends with its status as before, and `DLET` with a short area deletes as before.
+"Fill the memory" is `MOVE SPACES TO` the whole record before the program puts its values there. A function, segment, field or operator of which the known bytes fit no name ends with its status as before, and `DLET` with a short area deletes as before.
 
 ## OpenTP1
 
