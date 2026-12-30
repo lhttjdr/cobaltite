@@ -260,14 +260,14 @@ pub type Lines = Vec<(u32, u64, u64)>;
 /// The state of each place, as the SMAP names it, of the classes in `folder`: by the file of Java too, as several can have one.
 pub struct Places {
     pub states: HashMap<String, Vec<State>>,
-    /// The classes whose `.java` is not beside them or is the text of another translation, by class name, with the COBOL files their SMAP names.
-    pub without_text: Vec<(String, HashSet<String>)>,
+    /// The classes whose `.java` is not beside them or is the text of another translation, by class name.
+    pub without_text: Vec<String>,
 }
 
 /// The state of each place, as the SMAP names it, of the classes in `folder`; and the classes without their text.
 pub fn places(lines: &HashMap<String, Lines>, folder: &Path, runs: &Result<Vec<&Run>, Why>) -> std::io::Result<Places> {
     let mut out: HashMap<String, Vec<State>> = HashMap::new();
-    let mut without_text: Vec<(String, HashSet<String>)> = Vec::new();
+    let mut without_text: Vec<String> = Vec::new();
     let mut files: Vec<(String, std::path::PathBuf)> = Vec::new();
     let mut pending = vec![folder.to_path_buf()];
     let mut hashes: HashMap<String, String> = HashMap::new();
@@ -298,8 +298,7 @@ pub fn places(lines: &HashMap<String, Lines>, folder: &Path, runs: &Result<Vec<&
     for (java, table) in &tables {
         let text = texts.get(java).filter(|t| t.is_of(table));
         if text.is_none() {
-            let files: HashSet<String> = table.iter().filter(|(_, place)| place != "-").filter_map(|(_, place)| parsed(place).map(|(file, _)| file)).collect();
-            without_text.push((java.trim_end_matches(".java").to_string(), files));
+            without_text.push(java.trim_end_matches(".java").to_string());
         }
         let Some(lines) = lines.get(java) else {
             let why = State::Unknown(Why::NoReport(java.trim_end_matches(".java").to_string()));
@@ -483,7 +482,12 @@ pub fn procedures(p: &Program, states: &[State], of_copies: &dyn Fn(usize) -> bo
     let is_section = |i: usize| p.procedure_sections.get(i).is_some_and(|s| s.0);
     let own = |i: usize| (0..p.statements.len()).filter(move |&s| p.statements[s].procedure == Some(i));
     // A CALL of an entry point begins in its middle.
-    let has_entry = |i: usize| own(i).any(|s| p.statements[s].kind == "entryStatement");
+    let has_entry = |i: usize| {
+        (0..p.statements.len()).any(|s| {
+            p.statements[s].kind == "entryStatement"
+                && (p.statements[s].procedure == Some(i) || is_section(i) && p.statements[s].procedure.is_some_and(|q| p.procedure_sections.get(q).is_some_and(|x| x.1 == Some(i))))
+        })
+    };
     let is = |s: usize, state: &State| !of_copies(s) && states[s] == *state;
     let not_known = |i: usize| match own(i).find_map(|s| match &states[s] {
         State::Unknown(why @ (Why::NoRecord | Why::Session(..) | Why::Class(_) | Why::NoText(_) | Why::NoReport(_) | Why::Left)) => Some(why.clone()),

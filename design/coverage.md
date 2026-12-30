@@ -111,6 +111,7 @@ What `run` counts, and when the lines tell the same:
 | section | when control comes to **its** start. A PERFORM of a paragraph in it does not count for it, also not of the first one | a statement in it before its first paragraph is; or a `PERFORM` or `GO TO` of the section itself, without TIMES, UNTIL, VARYING and DEPENDING, is, and not a `GO TO` of a paragraph which an ALTER of the program names | it has some, and all its paragraphs and all statements before them are not; an empty section or paragraph is not known |
 
 - Whether a PERFORM or GO TO names the section is asked of the program, which resolves the name: a paragraph in the section around it can have the same one.
+- A parameterized section performed with arguments (`PERFORM SEC(K)`) or used as a function (`COMPUTE X = SEC(...)`) is a PERFORM of the section itself: its start is counted, and the statement enters it.
 - A paragraph or section with an ENTRY statement is not known: a CALL of the entry point begins in it.
 - A loop with AFTER has an edge `loop` for each condition. A body which was executed tells all of them; one which was not tells none.
 - All else is not known; so is a statement without Java code, as CONTINUE, or an IF whose phrases are empty, which Java does not have.

@@ -29,8 +29,7 @@ Java 中运行的 JaCoCo 报告经 `coverage jacoco` 映射后，所列的每条
 完整图——该单元的行、它用到的共享顶点和单元内做出的连接——与全量图中该单元的部分一致，不含其它单元的内容。`check`、`lint`、
 `run`、`test` 的 JSON 文档在每个阶段都能解析，docs/using/json.md 给出的字段齐全（ID、严重级别、种类、文本、位置和复制链，`run` 的
 结束状态、返回码、失败信息和 SQL 摘要，测试用例及其摘要）；文件大小也已记录：`check --json` 670 字节、`lint --json` 669、
-`run --json` 1327，生成的项目中 `test --json` 三个套为 1002、888、910，copybook 改坏时为 4630、4629、15521、8867。调试版下每一阶段 24 到
-34 秒；不算 Java 运行（每阶段 12 到 20 秒）为 11 到 14 秒。演练发现以下缺陷，均已修复：
+`run --json` 1327，生成的项目中 `test --json` 三个套为 1002、888、910，copybook 改坏时为 4630、4629、15521、8867。调试版下每一阶段 15.1 到 16.9 秒（copybook 改坏时为 8.6 秒）；不算 Java 运行（每阶段 10.5 到 12.2 秒）为 4 到 5 秒。演练发现以下缺陷，均已修复：
 
 | 问题 | 归属 | 状态 |
 |---|---|---|
@@ -85,8 +84,7 @@ copybook 目录，并关闭两条 `[lint]` 规则（隐式作用域结束的风�
    对实际运行的类执行 `java -jar org.jacoco.cli-0.8.16-nodeps.jar report`，再执行
    `cobaltite coverage jacoco <report.xml> <classes> --record <file> -o <file> --project . <suite> <其调用的程序>`，把 JaCoCo 的报告映回 COBOL 行
 8. 批处理在 Java 中运行：`cobaltite java --project . --classes -o <dir>` 翻译不是测试套的 21 个程序；程序带 JaCoCo agent、
-   去掉 `[files]` 的输入描述（`COBALTITE_INPUT`）和 Micro Focus 读取的文件环境变量 `dd_ORDERIN`、`dd_REPORTOUT` 在 Java 中
-   运行；然后 `org.jacoco.cli report` 和 `cobaltite coverage jacoco <report.xml> <dir> --record <file> -o <file> --project . <这 21 个程序>`，
+   去掉 `[files]` 并带 `other-files = "environment"` 的输入描述（`COBALTITE_INPUT`）和 Micro Focus 读取的文件环境变量 `dd_ORDERIN`、`dd_REPORTOUT` 在 Java 中运行；然后 `org.jacoco.cli report` 和 `cobaltite coverage jacoco <report.xml> <dir> --record <file> -o <file> --project . <这 21 个程序>`，
    把映射计数与同一程序、同一输入的 `run --coverage` 比较
 9. `cobaltite analyze --project . -o <dir>`（`graph.ndjson.gz`，单元文件 `units/<unit>.cgu.gz`）；有上一阶段时再运行
    `analyze --base <上一阶段>/manifest.json --apply-sql`，写出 `upsert.jsonl.gz`、`delete.jsonl` 和 `apply.sql`
@@ -162,13 +160,13 @@ EC2 构建机（c7a.32xlarge）上的调试版，单位秒；一条命令第一�
 | `test --json`，一个套 | 0.50 到 0.55 |
 | `compile --coverage`（全部 24 个程序，用 clang） | 1.83 到 1.92（拒绝时 0.68） |
 | 编译后的程序，加 `COBALTITE_COVERAGE` | 0.008 到 0.009 |
-| 带 JaCoCo agent 的 `test --java --json`，一个套 | 3.52 到 3.87 |
-| `org.jacoco.cli report`，一个套 | 0.80 到 0.84 |
-| `coverage jacoco`，一个套 | 0.57 到 0.63 |
-| `java --classes`（批处理的 21 个程序，javac） | 2.70 到 2.74（copybook 改坏时 0.64） |
-| 批处理在 Java 中运行（带 `COBALTITE_INPUT`） | 0.42 到 0.43 |
-| 批处理的 `org.jacoco.cli report` | 0.41 到 0.43 |
-| 批处理的 `coverage jacoco` | 0.67 到 0.68 |
+| 带 JaCoCo agent 的 `test --java --json`，一个套 | 2.0 到 3.7 |
+| `org.jacoco.cli report`，一个套 | 0.20 到 0.42 |
+| `coverage jacoco`，一个套 | 0.17 到 0.27 |
+| `java --classes`（批处理的 21 个程序，javac） | 0.93 到 1.38（copybook 改坏时 0.28） |
+| 批处理在 Java 中运行（带 `COBALTITE_INPUT`） | 0.58 到 0.60 |
+| 批处理的 `org.jacoco.cli report` | 0.49 到 0.54 |
+| 批处理的 `coverage jacoco` | 0.40 到 0.41 |
 | `analyze`（全量：24 个单元，3499 行） | 0.54 到 0.56 |
 | `analyze --base`（以上一阶段的完整分析为基准） | 0.54 到 0.55 |
 | `analyze --level control` | 0.55 |
@@ -179,8 +177,8 @@ EC2 构建机（c7a.32xlarge）上的调试版，单位秒；一条命令第一�
 | `schema.sql`（165 条语句） | 0.71 |
 | 上层的 `apply.sql` | 0.15 到 2.33 |
 | 一条 ArcadeDB 查询 | 0.001 到 0.002 |
-| 一个阶段 | 24.1 到 34.3 |
-| 全部 7 个阶段 | 223.1 |
+| 一个阶段 | 15.1 到 16.9（copybook 改坏时 8.6） |
+| 全部 7 个阶段 | 103 |
 
 容器已带设置运行时 ArcadeDB 启动 0.08 秒。`apply.sql` 耗时随上层大小变化：改一个程序 90 条语句（0.15 秒），删除程序 458 条
 （0.61 秒），六七个单元 1666 到 1805 条（1.1 到 2.3 秒）。

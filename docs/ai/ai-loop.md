@@ -43,9 +43,9 @@ every field docs/using/json.md gives them (IDs, severity, kind, text, position a
 run's end, return code, failure and SQL summary, the test cases and their summary); their sizes
 are recorded: 670 bytes for `check --json`, 669 for `lint --json`, 1327 for `run --json`,
 1002, 888 and 910 for the three suites of `test --json` in the generated project, and 4630,
-4629, 15521 and 8867 for the suite with the broken copybook. A phase of the loop takes 24 to 34
-seconds with the debug build; without the Java runs (12 to 20 seconds of a phase), 11 to 14. The
-rehearsal found these defects, all fixed:
+4629, 15521 and 8867 for the suite with the broken copybook. A phase of the loop takes 15.1 to 16.9
+seconds with the debug build (8.6 in the phase with the broken copybook); without the Java runs
+(10.5 to 12.2 seconds of a phase), 4 to 5. The rehearsal found these defects, all fixed:
 
 | What | Who | Status |
 |---|---|---|
@@ -108,8 +108,8 @@ change as an AI would, then runs, in order:
    which maps JaCoCo's report back to the COBOL lines
 8. the batch in Java: `cobaltite java --project . --classes -o <dir>` of the 21 programs which are
    not test suites; the program runs in Java with the agent of JaCoCo, the description of the
-   input without its `[files]` (`COBALTITE_INPUT`) and the files by the environment variables
-   which Micro Focus reads, `dd_ORDERIN` and `dd_REPORTOUT`; then `org.jacoco.cli report` and
+   input without its `[files]` and with `other-files = "environment"` (`COBALTITE_INPUT`) and the
+   files by the environment variables which Micro Focus reads, `dd_ORDERIN` and `dd_REPORTOUT`; then `org.jacoco.cli report` and
    `cobaltite coverage jacoco <report.xml> <dir> --record <file> -o <file> --project . <the 21 programs>`, and
    the mapped counts are compared with those of `run --coverage` for the same program and input
 9. `cobaltite analyze --project . -o <dir>` (`graph.ndjson.gz`, the unit files
@@ -214,13 +214,13 @@ reads the binary from disk.
 | `test --json`, one suite | 0.50 to 0.55 |
 | `compile --coverage` (all 24 programs, with clang) | 1.83 to 1.92 (0.68 when it refuses) |
 | the compiled program, with `COBALTITE_COVERAGE` | 0.008 to 0.009 |
-| `test --java --json` with the agent of JaCoCo, one suite | 3.52 to 3.87 |
-| `org.jacoco.cli report`, one suite | 0.80 to 0.84 |
-| `coverage jacoco`, one suite | 0.57 to 0.63 |
-| `java --classes` (the 21 programs of the batch, javac) | 2.70 to 2.74 (0.64 when the copybook is broken) |
-| the batch run in Java with `COBALTITE_INPUT` | 0.42 to 0.43 |
-| `org.jacoco.cli report` of the batch | 0.41 to 0.43 |
-| `coverage jacoco` of the batch | 0.67 to 0.68 |
+| `test --java --json` with the agent of JaCoCo, one suite | 2.0 to 3.7 |
+| `org.jacoco.cli report`, one suite | 0.20 to 0.42 |
+| `coverage jacoco`, one suite | 0.17 to 0.27 |
+| `java --classes` (the 21 programs of the batch, javac) | 0.93 to 1.38 (0.28 when the copybook is broken) |
+| the batch run in Java with `COBALTITE_INPUT` | 0.58 to 0.60 |
+| `org.jacoco.cli report` of the batch | 0.49 to 0.54 |
+| `coverage jacoco` of the batch | 0.40 to 0.41 |
 | `analyze` (the whole project: 24 units, 3499 lines) | 0.54 to 0.56 |
 | `analyze --base` (measured from the previous phase's full analysis) | 0.54 to 0.55 |
 | `analyze --level control` | 0.55 |
@@ -231,8 +231,8 @@ reads the binary from disk.
 | `schema.sql` (165 statements) | 0.71 |
 | `apply.sql` of an upper layer | 0.15 to 2.33 |
 | one ArcadeDB query | 0.001 to 0.002 |
-| a phase | 24.1 to 34.3 |
-| all seven phases | 223.1 |
+| a phase | 15.1 to 16.9 (8.6 when the copybook is broken) |
+| all seven phases | 103 |
 
 ArcadeDB's start is 0.08 s when its container already runs with the setting. The `apply.sql`
 times follow the size of the upper layer: 90 statements for one program (0.15 s), 458 for a

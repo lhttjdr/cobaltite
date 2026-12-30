@@ -129,21 +129,11 @@ pub fn mapped(programs: &[Program], files: &[std::path::PathBuf], texts: &[Strin
         let p = &programs[outer];
         cobaltite_java::class_name(if p.name_without_as.is_some() { &p.name } else { &p.written_name })
     };
-    let bad_text = |i: usize, file: &str| -> Option<String> {
+    let bad_text = |i: usize| -> Option<String> {
         let want = expected_class(i);
-        let all: Vec<&(String, HashSet<String>)> = places
-            .without_text
-            .iter()
-            .filter(|(class, _)| class == &want || class.strip_prefix(&want).is_some_and(|rest| !rest.is_empty() && rest.bytes().all(|b| b.is_ascii_digit())))
-            .collect();
-        let by_file: Vec<&String> = all.iter().filter(|(_, files)| files.contains(file)).map(|(class, _)| class).collect();
-        match by_file.as_slice() {
-            [one] => Some((*one).clone()),
-            [] => (all.len() == 1).then(|| all[0].0.clone()),
-            _ => None,
-        }
+        places.without_text.iter().find(|class| **class == want).cloned()
     };
-    let states: Vec<Vec<State>> = programs.iter().enumerate().zip(&names).map(|((i, p), file)| probes(p, file, &places.states, &shared, bad_text(i, file).as_deref())).collect();
+    let states: Vec<Vec<State>> = programs.iter().enumerate().zip(&names).map(|((i, p), file)| probes(p, file, &places.states, &shared, bad_text(i).as_deref())).collect();
     let coverage = cobaltite_interp::Coverage { counts: states.iter().map(|all| all.iter().map(|s| u64::from(*s == State::Executed)).collect()).collect(), vectors: Vec::new() };
     let mut all = crate::coverage::counted(programs, files, texts, program_ids, &coverage, None);
     for (i, program) in all["programs"].as_array_mut().into_iter().flatten().enumerate() {

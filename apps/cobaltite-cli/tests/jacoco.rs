@@ -239,18 +239,26 @@ fn what_leaves_a_paragraph() {
 }
 
 /// COV-137: an exception which the statement takes itself, for its ON SIZE ERROR, leaves the lines before it too. JaCoCo covers other lines of the
-/// COMPUTE, so what is told is right without the record; that the line is noted is seen in the record alone.
+/// COMPUTE, so what is told is right without the record; that the line is noted is seen in the record alone, for each constructor which it uses:
+/// a power which has no result, a division by zero, and a size error of hexadecimal floating point.
 #[test]
 fn a_size_error_which_the_statement_takes() {
-    let text = program("ends", "", "MAIN-P.\n    IF K = 5 DISPLAY 'five' ELSE COMPUTE K = 0 ** 0 ON SIZE ERROR CONTINUE END-COMPUTE END-IF.\n    GOBACK.\nUNUSED.\n    DISPLAY 'unused'.\n");
-    let Some(kit) = Kit::of("MF", "power", &[("ends.cbl", &text)], &[]) else { return };
-    let (told, said, _) = kit.once("Ends");
-    assert_eq!((told.get("statement:ENDS//MAIN-P#3"), told.get("paragraph:ENDS//UNUSED")), (Some(true), Some(false)), "{said}");
-    assert_ne!(told.get("statement:ENDS//MAIN-P#1"), Some(false), "{said}");
-    let java = std::fs::read_to_string(kit.folder.join("classes/Ends.java")).unwrap();
-    let line = java.lines().position(|l| l.contains("Functions.fortyPower(")).unwrap() + 1;
-    let record = std::fs::read_to_string(kit.folder.join("r.txt")).unwrap();
-    assert!(record.lines().any(|l| l == format!("at Ends {line}")), "{line}: {record}");
+    let cases = [
+        ("power", "MF", "", "IF K = 5 DISPLAY 'five' ELSE COMPUTE K = 0 ** 0 ON SIZE ERROR CONTINUE END-COMPUTE END-IF.", "Functions.fortyPower("),
+        ("divide", "GC", "01 A PIC 9(3) VALUE 1.\n01 B PIC 9(3) VALUE 0.\n", "IF K = 5 DISPLAY 'five' ELSE COMPUTE K = A / B + FUNCTION RANDOM ON SIZE ERROR CONTINUE END-COMPUTE END-IF.", "Functions.divisor("),
+        ("float", "IBM", "01 A USAGE COMP-1 VALUE 1.5E0.\n01 B USAGE COMP-1 VALUE 0.0E0.\n01 C USAGE COMP-1 VALUE 0.0E0.\n", "IF K = 5 DISPLAY 'five' ELSE COMPUTE C = A / B ON SIZE ERROR CONTINUE END-COMPUTE END-IF.", ".dividedBy("),
+    ];
+    for (what, dialect, data, statement, called) in cases {
+        let text = program("ends", data, &format!("MAIN-P.\n    {statement}\n    GOBACK.\nUNUSED.\n    DISPLAY 'unused'.\n"));
+        let Some(kit) = Kit::of(dialect, &format!("size-{what}"), &[("ends.cbl", &text)], &[]) else { return };
+        let (told, said, _) = kit.once("Ends");
+        assert_eq!((told.get("statement:ENDS//MAIN-P#3"), told.get("paragraph:ENDS//UNUSED")), (Some(true), Some(false)), "{what}: {said}");
+        assert_ne!(told.get("statement:ENDS//MAIN-P#1"), Some(false), "{what}: {said}");
+        let java = std::fs::read_to_string(kit.folder.join("classes/Ends.java")).unwrap();
+        let line = java.lines().position(|l| l.contains(called)).unwrap_or_else(|| panic!("{what}: no {called} in {java}")) + 1;
+        let record = std::fs::read_to_string(kit.folder.join("r.txt")).unwrap();
+        assert!(record.lines().any(|l| l == format!("at Ends {line}")), "{what}: {line}: {record}");
+    }
 }
 
 /// COV-138: a class with a static block, which is made before its `main`: that for pointers of 4 bytes, and that of a program which the
@@ -284,6 +292,23 @@ fn sections_and_paragraphs() {
     let Some(kit) = Kit::of("MF", "entry", &[("ends.cbl", &caller), ("entered.cbl", &entered)], &[]) else { return };
     let (told, _, counted) = kit.once("Ends");
     assert_eq!((counted.get("paragraph:ENTERED//MIDDLE"), told.get("paragraph:ENTERED//MIDDLE")), (Some(false), None));
+    // A section whose paragraph has an ENTRY statement is not known too, although a statement before it ran.
+    let entered_section = program("ends", "", "MAIN-P.\n    PERFORM S1.\n    GOBACK.\nS1 SECTION.\n    GO TO DONE.\nP1.\n    ENTRY 'INSIDE'.\n    DISPLAY 'inside'.\nDONE.\n    GOBACK.\n");
+    let Some(kit) = Kit::of("MF", "entry-section", &[("ends.cbl", &entered_section)], &[]) else { return };
+    let (told, said, counted) = kit.once("Ends");
+    assert_eq!((counted.get("section:ENDS/S1"), told.get("section:ENDS/S1")), (Some(true), None), "{said}");
+}
+
+/// COV-141: a parameterized section performed with arguments, or used as a function, is a PERFORM of the section itself: the statement
+/// enters it, and its start is counted.
+#[test]
+fn parameterized_sections_enter_their_section() {
+    let text = "IDENTIFICATION DIVISION.\nPROGRAM-ID. ends.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 K PIC 9(5) VALUE 0.\n01 T PIC S9(9) COMP-5 VALUE 0.\nPROCEDURE DIVISION.\nMAIN-P.\n    PERFORM SEC(K).\n    COMPUTE T = SEC(K).\n    GOBACK.\nSEC SECTION(I AS BINARY-LONG) RETURNING R AS BINARY-LONG.\nPARA.\n    COMPUTE R = I + 1.\nEND PROGRAM ends.\n";
+    let Some(kit) = Kit::of("MF", "parameterized", &[("ends.cbl", text)], &[]) else { return };
+    let (told, said, counted) = kit.once("Ends");
+    assert_eq!((counted.get("section:ENDS/SEC"), told.get("section:ENDS/SEC")), (Some(true), Some(true)), "{said}");
+    assert_eq!((counted.get("paragraph:ENDS/SEC/PARA"), told.get("paragraph:ENDS/SEC/PARA")), (Some(true), Some(true)), "{said}");
+    assert_eq!(told.get("statement:ENDS/SEC/PARA#1"), Some(true), "{said}");
 }
 
 /// COV-031, COV-032, COV-035, COV-036, COV-127 to COV-129: the edges of each kind of statement.

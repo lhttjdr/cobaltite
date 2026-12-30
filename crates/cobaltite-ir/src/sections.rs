@@ -427,6 +427,9 @@ impl Lowerer<'_> {
                 (pointer, at)
             })
             .collect();
+        // A parameterized section performed with arguments, or used as a function, is a PERFORM of the section itself:
+        // the statement enters it, and its start is counted.
+        self.enters(Some(section));
         let frame = self.frame(section, section);
         self.add(Operation::SaveFrame(frame), s);
         for p in passes {

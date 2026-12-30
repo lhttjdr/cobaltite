@@ -34,9 +34,7 @@ JaCoCo による Java と、それを `cobaltite coverage jacoco` で COBOL の�
 `check`、`lint`、`run`、`test` の JSON ドキュメントはどのフェーズでも解析でき、docs/using/json.md のすべての項目を持つ（ID、
 重大度、種類、テキスト、位置と COPY チェーン、`run` の終了状態、終了コード、失敗情報と SQL の要約、テスト ケースとその
 要約）。ファイルの大きさも記録した：`check --json` が 670 バイト、`lint --json` が 669、`run --json` が 1327、生成した
-プロジェクトの `test --json` の 3 スイートが 1002、888、910、copybook を壊したときが 4630、4629、15521、8867。デバッグ
-ビルドで 1 フェーズは 24 から 34 秒、Java の実行（1 フェーズの 12 から 20 秒）を除けば 11 から 14 秒。演習で次の欠陥が
-見つかった（すべて修正済み）。
+プロジェクトの `test --json` の 3 スイートが 1002、888、910、copybook を壊したときが 4630、4629、15521、8867。デバッグビルドで 1 フェーズは 15.1 から 16.9 秒（copybook を壊したときは 8.6 秒）、Java の実行（1 フェーズの 10.5 から 12.2 秒）を除けば 4 から 5 秒。演習で次の欠陥が見つかった（すべて修正済み）。
 
 | 内容 | 担当 | 状態 |
 |---|---|---|
@@ -95,8 +93,7 @@ MFUnit テスト スイート 3 本、SQL の答えを持つ入力記述があ�
    `cobaltite coverage jacoco <report.xml> <classes> --record <file> -o <file> --project . <suite> <呼ぶプログラム>` で
    JaCoCo のレポートを COBOL の行に戻す
 8. バッチを Java で動かす：テスト スイートでない 21 プログラムを `cobaltite java --project . --classes -o <dir>` で
-   翻訳し、プログラムを JaCoCo のエージェント、`[files]` を除いた入力記述（`COBALTITE_INPUT`）、Micro Focus が
-   ファイルに読む環境変数 `dd_ORDERIN`・`dd_REPORTOUT` 付きで Java で実行する。次に `org.jacoco.cli report` と
+   翻訳し、プログラムを JaCoCo のエージェント、`[files]` を除き `other-files = "environment"` を付けた入力記述（`COBALTITE_INPUT`）、Micro Focus がファイルに読む環境変数 `dd_ORDERIN`・`dd_REPORTOUT` 付きで Java で実行する。次に `org.jacoco.cli report` と
    `cobaltite coverage jacoco <report.xml> <dir> --record <file> -o <file> --project . <その 21 プログラム>` を行い、写した数を
    同じプログラム、同じ入力の `run --coverage` の数と比べる
 9. `cobaltite analyze --project . -o <dir>`（`graph.ndjson.gz`、ユニット ファイル
@@ -184,13 +181,13 @@ EC2 のビルド マシン（c7a.32xlarge）のデバッグ ビルド、単位�
 | `test --json`、スイート 1 本 | 0.50 から 0.55 |
 | `compile --coverage`（24 プログラムすべて、clang で） | 1.83 から 1.92（拒否するときは 0.68） |
 | コンパイルしたプログラム、`COBALTITE_COVERAGE` 付き | 0.008 から 0.009 |
-| JaCoCo のエージェント付きの `test --java --json`、スイート 1 本 | 3.52 から 3.87 |
-| `org.jacoco.cli report`、スイート 1 本 | 0.80 から 0.84 |
-| `coverage jacoco`、スイート 1 本 | 0.57 から 0.63 |
-| `java --classes`（バッチの 21 プログラム、javac） | 2.70 から 2.74（copybook を壊すと 0.64） |
-| バッチを Java で実行（`COBALTITE_INPUT` 付き） | 0.42 から 0.43 |
-| バッチの `org.jacoco.cli report` | 0.41 から 0.43 |
-| バッチの `coverage jacoco` | 0.67 から 0.68 |
+| JaCoCo のエージェント付きの `test --java --json`、スイート 1 本 | 2.0 から 3.7 |
+| `org.jacoco.cli report`、スイート 1 本 | 0.20 から 0.42 |
+| `coverage jacoco`、スイート 1 本 | 0.17 から 0.27 |
+| `java --classes`（バッチの 21 プログラム、javac） | 0.93 から 1.38（copybook を壊すと 0.28） |
+| バッチを Java で実行（`COBALTITE_INPUT` 付き） | 0.58 から 0.60 |
+| バッチの `org.jacoco.cli report` | 0.49 から 0.54 |
+| バッチの `coverage jacoco` | 0.40 から 0.41 |
 | `analyze`（全体：24 ユニット、3499 行） | 0.54 から 0.56 |
 | `analyze --base`（前のフェーズの完全な解析を基準に測定） | 0.54 から 0.55 |
 | `analyze --level control` | 0.55 |
@@ -201,8 +198,8 @@ EC2 のビルド マシン（c7a.32xlarge）のデバッグ ビルド、単位�
 | `schema.sql`（165 文） | 0.71 |
 | 上位レイヤーの `apply.sql` | 0.15 から 2.33 |
 | ArcadeDB のクエリ 1 本 | 0.001 から 0.002 |
-| 1 フェーズ | 24.1 から 34.3 |
-| 7 フェーズ全体 | 223.1 |
+| 1 フェーズ | 15.1 から 16.9（copybook を壊すと 8.6） |
+| 7 フェーズ全体 | 103 |
 
 ArcadeDB の起動は、設定付きのコンテナーがすでに動いていれば 0.08 秒。`apply.sql` の時間は上位レイヤーの大きさに従う。
 プログラム 1 件なら 90 文（0.15 秒）、削除なら 458 文（0.61 秒）、6 から 7 ユニットなら 1666 から 1805 文（1.1 から 2.3 秒）。

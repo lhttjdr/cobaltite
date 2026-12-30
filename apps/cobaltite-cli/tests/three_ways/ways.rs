@@ -858,19 +858,23 @@ fn covered(kit: &Kit, server: &mut compiler::Server, case: &Case, number: usize,
     let (mut differs, mut zeros, mut ones) = (Vec::new(), 0, 0);
     let key = |p: &Value, e: &Value| format!("{} {} {} {} {}", p["id"], e["id"], e["statement"], e["case"], e["position"]);
     for kind in ["procedures", "statements", "branches"] {
-        // Entries with one key, as the edges of two conditions at one place, are in the same order in both only if none is left out: any may be it.
-        let mut counts: BTreeMap<String, BTreeSet<bool>> = BTreeMap::new();
+        // Entries with one key, as the edges of two conditions at one place, are compared as a multiset of 0 and 1: swapped counts differ.
+        let mut counts: BTreeMap<String, [usize; 2]> = BTreeMap::new();
         for p in ours["programs"].as_array().unwrap() {
             p[kind].as_array().unwrap().iter().for_each(|e| {
-                counts.entry(key(p, e)).or_default().insert(e["count"] != 0);
+                counts.entry(key(p, e)).or_default()[usize::from(e["count"] != 0)] += 1;
             });
         }
         for p in theirs["programs"].as_array().unwrap() {
             for e in p[kind].as_array().unwrap() {
                 let is_executed = e["count"] != 0;
                 if is_executed { ones += 1 } else { zeros += 1 }
-                if !counts.get(&key(p, e)).is_some_and(|c| c.contains(&is_executed)) {
-                    differs.push(format!("{} is told {}", key(p, e), u8::from(is_executed)));
+                let at = &key(p, e);
+                if counts.get_mut(at).and_then(|c| {
+                    let n = &mut c[usize::from(is_executed)];
+                    (*n > 0).then(|| *n -= 1)
+                }).is_none() {
+                    differs.push(format!("{at} is told {}", u8::from(is_executed)));
                 }
             }
         }

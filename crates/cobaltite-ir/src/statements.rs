@@ -2824,7 +2824,7 @@ impl Lowerer<'_> {
     }
 
     /// See [`crate::Statement::enters`].
-    fn enters(&mut self, procedure: Option<ProcedureId>) {
+    pub(crate) fn enters(&mut self, procedure: Option<ProcedureId>) {
         if let Some(&s) = self.within.last() {
             self.statements[s].enters = procedure;
         }
