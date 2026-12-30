@@ -166,6 +166,12 @@ pub fn bytes_from_text(text: &str) -> Option<&str> {
     rest.trim_end().strip_suffix(')').filter(|_| is_binary).map(str::trim)
 }
 
+/// Whether the text is an integer literal: an optional sign and one or more ASCII digits.
+pub fn is_integer_text(text: &str) -> bool {
+    let digits = text.strip_prefix(['+', '-']).unwrap_or(text);
+    !digits.is_empty() && digits.chars().all(|c| c.is_ascii_digit())
+}
+
 /// Why an item has no size.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum NoSize {
@@ -243,28 +249,28 @@ pub fn size_of(picture: Option<&Picture>, usage: &Usage, bytes: Option<u64>, sig
         // The words of a number of bytes which cannot be there, see `usage_and_bytes` in build.rs.
         Usage::Other(u) if bytes_from_text(u).is_some() => {
             let number = bytes_from_text(u).unwrap_or_default();
-            return match number.parse::<i128>() {
+            if let Ok(1..=16) = number.parse::<i128>() {
                 // "A non-BINARY usage should not have a length specifier" (COBCH1804, afs1742953264826).
-                Ok(1..=16) => {
-                    let page = "COBCH1804, afs1742953264826";
-                    let (with, remedy) = match s.comp {
-                        Some(Comp::Display) => ("COMP\"DISPLAY\"", ", or give COMP\"BINARY\""),
-                        Some(Comp::Packed) => ("COMP\"PACKED\"", ", or give COMP\"BINARY\""),
-                        Some(Comp::Unpacked) => ("COMP\"UNPACKED\"", ", or give COMP\"BINARY\""),
-                        // MS. No page tells what COMP"BINARY" does beside it.
-                        Some(Comp::Binary | Comp::Decimal) | None => ("MS", ""),
-                    };
-                    wrong(format!(
-                        "USAGE {u} with {with}: only a binary item can have a number of bytes, and COMP is none then ({page}); remove the number{remedy}; \
-                         BINARY ({number}) is binary with every directive"
-                    ))
-                }
-                Ok(_) => {
-                    let page = if rules.has_micro_focus_bits() { "HRLHLHPDF40Q, COBCH1803" } else { "RM/COBOL Language Reference 12, p. 140" };
-                    wrong(format!("USAGE {u}: the number of bytes has to be from 1 to 16 ({page})"))
-                }
-                Err(_) => Err(NoSize::Unknown(format!("USAGE {u}: {number} is no constant of level 78 with an integer which is described before this entry"))),
-            };
+                let page = "COBCH1804, afs1742953264826";
+                let (with, remedy) = match s.comp {
+                    Some(Comp::Display) => ("COMP\"DISPLAY\"", ", or give COMP\"BINARY\""),
+                    Some(Comp::Packed) => ("COMP\"PACKED\"", ", or give COMP\"BINARY\""),
+                    Some(Comp::Unpacked) => ("COMP\"UNPACKED\"", ", or give COMP\"BINARY\""),
+                    // A rule file with COMP decimal: COMP is not binary by the rule, and COMP"BINARY" gives it back.
+                    Some(Comp::Decimal) => ("storage.comp = \"decimal\"", ", or give COMP\"BINARY\""),
+                    // MS. No page tells what COMP"BINARY" does beside it.
+                    Some(Comp::Binary) | None => ("MS", ""),
+                };
+                return wrong(format!(
+                    "USAGE {u} with {with}: only a binary item can have a number of bytes, and COMP is none then ({page}); remove the number{remedy}; \
+                     BINARY ({number}) is binary with every directive"
+                ));
+            }
+            if is_integer_text(number) {
+                let page = if rules.has_micro_focus_bits() { "HRLHLHPDF40Q, COBCH1803" } else { "RM/COBOL Language Reference 12, p. 140" };
+                return wrong(format!("USAGE {u}: the number of bytes has to be from 1 to 16 ({page})"));
+            }
+            return Err(NoSize::Unknown(format!("USAGE {u}: {number} is no constant of level 78 with an integer which is described before this entry")));
         }
         Usage::Other(u) => match s.usage(first_word(u)) {
             None => return Err(unknown(&format!("USAGE {u}"))),

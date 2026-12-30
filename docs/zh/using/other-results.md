@@ -1120,7 +1120,7 @@ MAIN-1.
 
 如果记录必须保持原样，只需修改描述：像第 1 步那样在其中的项上写字节数。
 
-**自己的规则文件需要这条规则**，如果它带有 `given-bytes` 而既不扩展 `MF` 也不扩展 `RM`。没有它，或写成 `"unknown"` 时，`B` 的长度未知，消息是 `the length of B is not known: the rules of own do not tell whether the number of bytes of its group is for an item with a USAGE clause too (storage.binary.group-bytes)`。没有 `USAGE` 子句的项和自己带字节数的项不受影响。下面几行给出以前的字节数；`"items-without-usage"` 给出 RM/COBOL 的字节数：
+**自己的规则文件需要这条规则**，如果它带有 `given-bytes` 而既不扩展 `MF` 也不扩展 `RM`。没有它，或写成 `"unknown"` 时，`B` 的长度未知，消息是 `the length of B is not known: the rules of own do not tell whether the number of bytes of its group is for an item with a USAGE clause too (storage.binary.group-bytes)`。这种项下面没有 `USAGE` 子句的项也一样，例如 `01 G BINARY (4)` 中 `05 H BINARY` 下面的 `10 B PIC 9(2)`。自己带字节数的项保持原有长度；不在这种组中、也不在这种项下面的项也一样。下面几行给出以前的字节数；`"items-without-usage"` 给出 RM/COBOL 的字节数：
 
 ```toml
 [storage.binary]

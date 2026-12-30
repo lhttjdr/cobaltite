@@ -2480,9 +2480,26 @@ impl DataBuilder<'_> {
         // (HRCDRHCDIR1Z, HRLHLHDMSO01U906): then it cannot have the number (COBCH1804).
         let is_comp = ["COMP", "COMPUTATIONAL"].contains(&text.split('(').next().unwrap_or_default().trim());
         let is_binary = !self.p.settings.ms && matches!(self.p.settings.rules.storage.comp, None | Some(cobaltite_rules::Comp::Binary));
-        match self.number(number) {
-            Some(n @ 1..=16) if is_binary || !is_comp => (Usage::from_text(text), Some(n)),
-            Some(n) => (Usage::Other(format!("{} ({n})", text.split('(').next().unwrap_or_default().trim())), None),
+        let word = text.split('(').next().unwrap_or_default().trim();
+        // A literal or a constant of level 78 or of a directive gives an integer (HRLHLHPDF40R): a value outside 1 to 16 is
+        // the number of bytes, as a literal is, and is refused by COBCH1803; a name which is no integer stays its text.
+        let resolved = match number.trim().parse::<i128>() {
+            Ok(_) => Some(number.trim().to_string()),
+            Err(_) => {
+                let name = number.trim().to_uppercase();
+                let own = self.p.constants.iter().rfind(|c| c.name == name);
+                own.map(|c| c.value.clone()).or_else(|| self.constant_around(&name))
+            }
+        };
+        let integer = resolved.as_deref().map(str::trim).and_then(|v| {
+            if v.parse::<i128>().is_ok() || crate::storage::is_integer_text(v) { Some(v.to_string()) } else { None }
+        });
+        let integer = integer.or_else(|| resolved.as_deref().and_then(|v| self.hexadecimal_number(v.trim())).map(|n| n.to_string()));
+        match integer {
+            Some(n) if n.parse::<i128>().is_ok_and(|n| (1..=16).contains(&n)) && (is_binary || !is_comp) => {
+                (Usage::from_text(text), n.parse().ok())
+            }
+            Some(n) => (Usage::Other(format!("{word} ({n})")), None),
             None => (Usage::Other(text.to_string()), None),
         }
     }

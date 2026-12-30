@@ -83,7 +83,7 @@ there is no such built-in file.
 - `"binary-items"`: to each binary item without a number of its own. `MF` has it (HRLHLHPDF40Q).
 - `"items-without-usage"`: only to the items without a `USAGE` clause which are in no nearer group with one. `RM` has it
   (RM/COBOL Language Reference 12, p. 141), and `DIALECT"RM"` sets it (HRLHLHDRMF01U909).
-- Without the rule the length of an item with a `USAGE` and no number in such a group is not known.
+- Without the rule the length of an item with a `USAGE` and no number in such a group is not known, and neither is that of an item without a `USAGE` clause below it.
 
 What it changes: [the user guide](../using/other-results.md#the-number-of-bytes-of-a-group-with-rmcobol).
 

@@ -1423,10 +1423,16 @@ fn guide_on_the_number_of_a_group_lrm_p141_hrlhlhdrmf01u909() {
             assert!(way.status == Some(0) && way.out == RIGHT, "{dialect} {}: {}{}", way.name, way.out, way.told);
         }
         for way in ways(&reads(&group), OLD) {
-            match dialect {
-                "MF" => assert!(way.status == Some(3) && way.out == WRONG && way.told.contains("reading F (old.dat) failed with the status 9/018"), "{}: {}{}", way.name, way.out, way.told),
-                // The rest of the file is no whole record: one more is read, without a status.
-                _ => assert!(way.out.starts_with(WRONG), "{}: {}{}", way.name, way.out, way.told),
+            // The rest of the file is no whole record: with RM one more is read, without a status. With the rules for files of RM the
+            // rest of the record area keeps what the record before left there (11 and 0); with those of Micro Focus it is spaces.
+            let (status, out) = match (dialect, file) {
+                ("MF", _) => (Some(3), WRONG.to_string()),
+                (_, "own.toml") => (Some(0), format!("{WRONG}6605\n8224\n5376\n")),
+                _ => (Some(0), format!("{WRONG}6605\n0011\n0000\n")),
+            };
+            assert!(way.status == status && way.out == out, "{}: {} {:?} {}{}", way.name, file, way.status, way.out, way.told);
+            if dialect == "MF" {
+                assert!(way.told.contains("reading F (old.dat) failed with the status 9/018"), "{}: {}", way.name, way.told);
             }
         }
     }

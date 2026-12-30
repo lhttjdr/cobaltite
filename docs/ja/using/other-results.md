@@ -1120,7 +1120,7 @@ MAIN-1.
 
 レコードを元のままにする必要があるときは、記述だけを変えます。手順 1 のように、その中の項目にバイト数を書きます。
 
-**自分の規則ファイルにはこの規則が必要です。** `given-bytes` があり、`MF` も `RM` も拡張しない場合です。規則がないか `"unknown"` のとき、`B` の長さはわからず、メッセージは `the length of B is not known: the rules of own do not tell whether the number of bytes of its group is for an item with a USAGE clause too (storage.binary.group-bytes)` です。`USAGE` 句のない項目と、自分のバイト数がある項目には関係しません。次の行で以前のバイト数になります。`"items-without-usage"` なら RM/COBOL のバイト数です：
+**自分の規則ファイルにはこの規則が必要です。** `given-bytes` があり、`MF` も `RM` も拡張しない場合です。規則がないか `"unknown"` のとき、`B` の長さはわからず、メッセージは `the length of B is not known: the rules of own do not tell whether the number of bytes of its group is for an item with a USAGE clause too (storage.binary.group-bytes)` です。そのような項目の下にある `USAGE` 句のない項目も同じです。例：`01 G BINARY (4)` の中の `05 H BINARY` の下の `10 B PIC 9(2)`。自分のバイト数がある項目は長さのままです。そのような集団項目の中にもそのような項目の下にもない項目も同じです。次の行で以前のバイト数になります。`"items-without-usage"` なら RM/COBOL のバイト数です：
 
 ```toml
 [storage.binary]

@@ -67,7 +67,7 @@ unsigned = { 4 = 2, 9 = 4, 18 = 8 }
 
 - `"binary-items"`：用于每个自己没有字节数的二进制项。`MF` 采用它（HRLHLHPDF40Q）。
 - `"items-without-usage"`：只用于没有 `USAGE` 子句、也不在更近的带 `USAGE` 的组中的项。`RM` 采用它（RM/COBOL Language Reference 12，第 141 页），`DIALECT"RM"` 也设定它（HRLHLHDRMF01U909）。
-- 没有这条规则时，这种组中有 `USAGE` 而没有字节数的项，长度未知。
+- 没有这条规则时，这种组中有 `USAGE` 而没有字节数的项，以及它下面没有 `USAGE` 子句的项，长度都未知。
 
 它改变什么：[用户指南](../using/other-results.md#rmcobol-中组的字节数)。
 

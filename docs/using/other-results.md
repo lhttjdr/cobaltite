@@ -1118,7 +1118,7 @@ MAIN-1.
 
 Where the record has to stay as it was, change only the description: write the number at the items in it, as in step 1.
 
-**A rule file of your own needs the rule** if it has `given-bytes` and extends neither `MF` nor `RM`. Without it, or with `"unknown"`, the length of `B` is not known, and the message is `the length of B is not known: the rules of own do not tell whether the number of bytes of its group is for an item with a USAGE clause too (storage.binary.group-bytes)`. An item without a `USAGE` clause and one with its own number are not concerned. These lines give the bytes of before; `"items-without-usage"` those of RM/COBOL:
+**A rule file of your own needs the rule** if it has `given-bytes` and extends neither `MF` nor `RM`. Without it, or with `"unknown"`, the length of `B` is not known, and the message is `the length of B is not known: the rules of own do not tell whether the number of bytes of its group is for an item with a USAGE clause too (storage.binary.group-bytes)`. The same holds for an item without a `USAGE` clause below such an item, as `10 B PIC 9(2)` below `05 H BINARY` in `01 G BINARY (4)`. An item with its own number keeps its length, and so does an item in no such group or below no such item. These lines give the bytes of before; `"items-without-usage"` those of RM/COBOL:
 
 ```toml
 [storage.binary]

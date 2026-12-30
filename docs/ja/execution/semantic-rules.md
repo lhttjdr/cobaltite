@@ -67,7 +67,7 @@ unsigned = { 4 = 2, 9 = 4, 18 = 8 }
 
 - `"binary-items"`：自分のバイト数がない 2 進項目すべて。`MF` の値です（HRLHLHPDF40Q）。
 - `"items-without-usage"`：`USAGE` 句がなく、`USAGE` のあるより近い集団項目の中にもない項目だけ。`RM` の値で（RM/COBOL Language Reference 12、141 ページ）、`DIALECT"RM"` もこれを設定します（HRLHLHDRMF01U909）。
-- この規則がなければ、そのような集団項目の中で `USAGE` がありバイト数のない項目の長さはわかりません。
+- この規則がなければ、そのような集団項目の中で `USAGE` がありバイト数のない項目の長さはわかりません。その下にある `USAGE` 句のない項目の長さも同じです。
 
 これで何が変わるか：[利用者の手引き](../using/other-results.md#rmcobol-での集団項目のバイト数)。
 

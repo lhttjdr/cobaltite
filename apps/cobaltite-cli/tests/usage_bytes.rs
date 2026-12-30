@@ -330,8 +330,8 @@ fn own_sqlcode_with_a_number_of_bytes_sc27_8845_02() {
             }
         }
     }
-    for usage in ["COMP-5 (8)", "COMP (8)"] {
-        for way in ways("sqlcode-8", &source(usage), Some(input), &options) {
+    for usage in ["COMP-5 (8)", "COMP (8)", "COMP-5 (2)", "COMP-4 (2)", "BINARY (2)", "COMP (2)"] {
+        for way in ways("sqlcode-wrong-size", &source(usage), Some(input), &options) {
             assert!(way.refused_with("GEN-SQLCA with an own SQLCODE which is not PIC S9(9) BINARY, COMP, COMP-4 or COMP-5"), "{usage} {}: {}{}", way.name, way.out, way.told);
         }
     }
@@ -347,14 +347,18 @@ fn numbers_of_bytes_which_cannot_be_hrlhlhpdf40q_yam1742953264737() {
             cases.push(("MF", format!("01 N PIC S9(9) {word} ({number})."), format!("USAGE {word} ({number}): the number of bytes has to be from 1 to 16 (HRLHLHPDF40Q, COBCH1803)"), true));
         }
     }
-    cases.push(("MF", "78 S VALUE 17.\n01 N PIC S9(9) COMP (S).".into(), "USAGE COMP (17): the number of bytes has to be from 1 to 16".into(), true));
+    for (value, shown) in [("17", "17"), ("-1", "-1"), ("0", "0")] {
+        cases.push(("MF", format!("78 S VALUE {value}.\n01 N PIC S9(9) COMP (S)."), format!("USAGE COMP ({shown}): the number of bytes has to be from 1 to 16"), true));
+    }
+    cases.push(("MF", format!("$SET CONSTANT S(17)\n{}", program("01 N PIC S9(9) COMP (S).", "    DISPLAY \"RUNS\"\n    MOVE 5 TO N\n    DISPLAY N")), "USAGE COMP (17): the number of bytes has to be from 1 to 16".into(), true));
+    cases.push(("MF", "01 N PIC S9(9) BINARY (17) VALUE 1.".into(), "USAGE BINARY (17): the number of bytes has to be from 1 to 16 (HRLHLHPDF40Q, COBCH1803)".into(), true));
     cases.push(("RM", "01 N PIC S9(9) BINARY (17).".into(), "USAGE BINARY (17): the number of bytes has to be from 1 to 16 (RM/COBOL Language Reference 12, p. 140)".into(), true));
     cases.push(("MF", "01 N PIC S9(9) COMP (S).".into(), "USAGE COMP (S): S is no constant of level 78 with an integer which is described before this entry".into(), false));
     cases.push(("MF", "78 S VALUE \"A\".\n01 N PIC S9(9) COMP-5 (S).".into(), "USAGE COMP-5 (S): S is no constant of level 78 with an integer".into(), false));
     let wrong = parallel::each(&cases, || (), |(), (dialect, items, told, is_sure)| {
         let id: String = items.chars().filter(char::is_ascii_alphanumeric).collect();
         let options = ["--format", "FREE", "--dialect", dialect];
-        let source = program(items, "    DISPLAY \"RUNS\"\n    MOVE 5 TO N\n    DISPLAY N");
+        let source = if items.starts_with("$SET ") { items.clone() } else { program(items, "    DISPLAY \"RUNS\"\n    MOVE 5 TO N\n    DISPLAY N") };
         // Java refuses RM/COBOL as a whole.
         let ways = ways(&format!("number-{dialect}-{id}"), &source, None, &options).into_iter().filter(|w| (*dialect, w.name) != ("RM", "java"));
         let mut wrong: Vec<String> = ways.filter(|w| !w.refused_with(told)).map(|w| format!("{items} {}: {}{}", w.name, w.out, w.told)).collect();
@@ -667,6 +671,70 @@ fn releases_without_a_number_of_bytes_hrlhlhpdf40q() {
             let told = format!("does not have this usage operand, which came with Visual COBOL and Enterprise Developer {release}");
             assert!(o.status.code() == Some(1) && o.stdout.is_empty() && text(&o.stderr).contains(&told), "{dialect} {usage} --strict: {}{}", text(&o.stdout), text(&o.stderr));
         }
+    }
+    fs::remove_dir_all(&at).unwrap();
+}
+
+/// UBY-020 (second part): a number which differs from the table of its word is used by the layout, the graph, a group MOVE and Java,
+/// so a place which asks the word alone turns this red (HRLHLHPDF40Q): S9(9) COMP (8) has 8 bytes where the table has 4, and
+/// S9(4) COMP-5 (4) has 4 where the table has 2; COMP-5 (8) holds 4294967296 which 4 bytes do not.
+#[test]
+fn a_number_which_differs_from_the_table_is_used_everywhere_hrlhlhpdf40q() {
+    let source = program(
+        "01 N PIC S9(4) COMP-5 (4) VALUE 7.\n01 M PIC S9(9) COMP (8).\n01 G COMP (8).\n   05 G1 PIC 9(4).\n   05 G2 PIC 9(4) BINARY.\n01 X REDEFINES G PIC X(16).\n01 L PIC 9(4).\n01 C5 PIC S9(9) COMP-5 (8) VALUE 4294967296.\n01 E PIC -(17)9.",
+        "    MOVE LENGTH OF N TO L DISPLAY L\n    MOVE LENGTH OF M TO L DISPLAY L\n    MOVE LENGTH OF G TO L DISPLAY L\n    MOVE LENGTH OF G1 TO L DISPLAY L\n    MOVE LENGTH OF G2 TO L DISPLAY L\n    MOVE LENGTH OF X TO L DISPLAY L\n    MOVE 7 TO G1\n    MOVE 8 TO G2\n    MOVE C5 TO E DISPLAY E",
+    );
+    let out = format!("0004\n0008\n0016\n0008\n0008\n0016\n{:>18}\n", "4294967296");
+    for way in ways("unlike-table", &source, None, &MF) {
+        assert!(way.shows(&out), "{}: {}{}", way.name, way.out, way.told);
+    }
+    let (status, found) = check("unlike-table", &source, &MF);
+    assert!(status == Some(0) && found.iter().all(|(s, _)| s != "error"), "{status:?}: {found:?}");
+    let at = folder("unlike-table-graph");
+    let lines = graph(&at, &source);
+    let items: Vec<(String, u64)> = lines
+        .lines()
+        .map(|l| serde_json::from_str::<serde_json::Value>(l).unwrap())
+        .filter(|v| v["type"] == "node" && v["labels"][0] == "DataItem")
+        .map(|v| {
+            let p = v["properties"].clone();
+            (p["name"].as_str().unwrap_or_default().to_string(), p["length"].as_u64().unwrap_or(0))
+        })
+        .collect();
+    for (name, length) in [("N", 4), ("M", 8), ("G", 16), ("G1", 8), ("G2", 8), ("X", 16), ("C5", 8)] {
+        assert!(items.contains(&(name.to_string(), length)), "{name} {length}: {items:?}");
+    }
+    fs::remove_dir_all(&at).unwrap();
+}
+
+/// P7: the refusal of a GnuCOBOL item of COMP-X names the usage as the program writes it, not the Rust word CompX (the 631
+/// generated programs told by Changed-results: GC).
+#[test]
+fn a_refused_comp_x_item_of_gnucobol_names_the_usage_as_written_hrlhlhpdf40q() {
+    let source = program("01 A PIC 9(4) COMP-X.", "    MOVE 1 TO A\n    DISPLAY A");
+    let options = ["--format", "FREE", "--dialect", "GC"];
+    for way in ways("gc-comp-x", &source, None, &options) {
+        assert!(way.refused_with("not supported: A has USAGE COMP-X") && !way.told.contains("CompX"), "{}: {}{}", way.name, way.out, way.told);
+    }
+}
+
+/// P7: COMP by the rule storage.comp = "decimal" is not binary, so a number behind it is COBCH1804 naming the rule, not MS; COMP"BINARY"
+/// gives the binary item back (afs1742953264826).
+#[test]
+fn comp_decimal_by_the_rule_refuses_a_number_naming_the_rule_afs1742953264826() {
+    let at = folder("comp-decimal");
+    fs::write(at.join("rules.toml"), "format = 1\nname = 'dec'\nextends = ['MF']\n[storage]\ncomp = \"decimal\"\n").unwrap();
+    let wrote = |source: &str| {
+        fs::write(at.join("M.cbl"), source).unwrap();
+        ways_in(&at, &["--format", "FREE", "--dialect", "MF", "--rules", "rules.toml"], true)
+    };
+    let told = "USAGE COMP (2) with storage.comp = \"decimal\": only a binary item can have a number of bytes, and COMP is none then (COBCH1804, afs1742953264826); remove the number, or give COMP\"BINARY\"; BINARY (2) is binary with every directive";
+    for way in wrote(&program("01 N PIC S9(4) COMP (2).", "    MOVE 7 TO N\n    DISPLAY N")) {
+        assert!(way.refused_with(told) && !way.told.contains(" with MS"), "{}: {}{}", way.name, way.out, way.told);
+    }
+    let remedy = format!("$SET COMP\"BINARY\"\n{}", program("01 N PIC S9(4) COMP (2).", "    MOVE 7 TO N\n    DISPLAY N"));
+    for way in wrote(&remedy) {
+        assert!(way.shows("+0007\n"), "{}: {}{}", way.name, way.out, way.told);
     }
     fs::remove_dir_all(&at).unwrap();
 }

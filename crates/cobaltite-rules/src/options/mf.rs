@@ -989,7 +989,7 @@ pub(crate) fn by_code(code: &str, s: &Setting, given: &Rules) -> Effect {
             None => rule("storage.comp", "\"unpacked\""),
         },
         "comp-binary" => {
-            if matches!(given.storage.comp, Some(crate::Comp::Display | crate::Comp::Packed | crate::Comp::Unpacked)) {
+            if matches!(given.storage.comp, Some(crate::Comp::Display | crate::Comp::Packed | crate::Comp::Unpacked | crate::Comp::Decimal)) {
                 rule("storage.comp", "\"binary\"")
             } else {
                 Effect::None
