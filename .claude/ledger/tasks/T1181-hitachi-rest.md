@@ -2,14 +2,14 @@
 id: T1181
 title: Hitachi execution: slices 3 to 12 (device names, COMP, signed DISPLAY, line sequential, CALL, BY VALUE, ACCEPT, SORT, other files, strings)
 short: 日立执行规则：其余 10 片
-state: open
+state: review
 priority: high
 size: L
 estimate_h: 17
-depends: [T0614]
+depends: [T0614, T1251]
 claims: []
-progress: 0
-updated: 2026-12-30 13:10
+progress: 100
+updated: 2026-12-31 07:35
 ---
 
 ## Brief
@@ -25,3 +25,16 @@ In this order, before slices 3 to 12:
 3. `stdin`, `stdout`, `stderr` as files (H 125, 127, 129), about 0.5 h.
 4. `CBLD_<name>` with SAMENDIO and SAMAADV (H 183, 184, 954), about 0.5 h.
 5. With the slice for SORT: a missing file with FILE STATUS goes on (H 131, 247); after a USE procedure too.
+
+
+## Time
+
+- 2026-12-31 07:22 → 07:35 task-investigator (loop 0 study, 13 min)
+
+## Log
+
+- 2026-12-31 07:35 task-investigator: study studies/T1181.md written (95 lines): pages, code places, neighbours, affected, assumptions, 9 slices, 8 decisions. Found: T1251 (open, high, 7 h, rows HIT-070..170, design lines 7-13) overlaps the brief's moved points 3, 4, 5 and slices 3, 5, 10, 11; T1251 must come first; T1181 has no row-id range in row-ids.md (HIT 001-199 are T0614/T1251) — proposed HIT-200..359. Debug binary of 12-30 12:41 predates T0614, so binary probes show the old whole refusal. Remaining size about 17 h after T1251 (22 h if done now).
+
+## Where it stands
+
+Committed: none (ledger only). Study: studies/T1181.md. Next: PM decides section 8 (D1 boundary with T1251, D2 depends T1251, D7 row ids) and sends to feasibility-checker. Blocked: nothing.

@@ -237,3 +237,4 @@
 | USQ | 146 to 150 | T1155 slice 3 |
 | USQ | 151 to 159 | T0955 slices |
 | USQ | 160, 161 (points: CUR-VNAMEL cut; DESCRIBE OUTPUT above MAX) | T0955 |
+| HIT | 200 to 359 | T1181 slices |
