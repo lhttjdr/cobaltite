@@ -2,7 +2,7 @@
 id: T1172
 title: MF: GENERATE D1 OF R1 does not parse
 short: MF：GENERATE 用报表名限定被拒
-state: ready-to-merge
+state: merged
 priority: high
 size: S
 estimate_h: 1
@@ -15,7 +15,7 @@ claims: []
 progress: 100
 batch: 300
 commits: [b51b47eed, afa560d4f, 68328731d, 25806fba9, ad048f41a]
-updated: 2026-12-30 11:17
+updated: 2026-12-30 12:14
 ---
 
 ## Brief

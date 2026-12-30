@@ -971,3 +971,18 @@ Median of |factor - 1|: 0.19. Passed at the first review: design 0 of 3, code 0 
 - What is left are designs: a place beside the rule was not looked at (another level of the product, another clause, a neighbour in the same `match`, a rule file of the user). So the study has a table first: every form of the diagram x every place that asks x dialects or levels (rule in cases.md, asked by the PM in each brief since T1172).
 - Machines now refuse two kinds of return by themselves: a red or old log (gate.py), a column `yes` without a call (precheck).
 
+## Retrospective of batch 300 (2026-12-30 12:05)
+
+| Task | Estimate h | Actual min | Factor | First review: design / code / unit |
+| --- | --- | --- | --- | --- |
+| T0374 | 1 | 83 | 1.38 | pass / return / return |
+| T1151 | 1.5 | 105 | 1.17 | return / return / return |
+| T1108 | 4 | 187 | 0.78 | (night) / return / return |
+| T1172 | 1 | 183 | 3.05 | return / return / return |
+| T1173 | 1.5 | 17 | 0.19 | return / pass / pass |
+
+- Five tasks, 39 min from the cut to the push, 59 min after the push of batch 299. Four of the five were left from 299: cutting the batch at what was ready, and not waiting, brought two pushes in an hour.
+- The tests of the joined tree before the full test (data tables, three_ways of the changed files, unit_test every_jvm) found four of the six red ones for a few cents; the full test had two, both in tests.
+- T1172 took four rounds: its question had four dialects, each with its own book. The estimate was for one. An estimate counts dialects x clauses from now on.
+- Memory: the debug lane had 313 JVMs at once and 1 GB left; it gets 16 GB of swap by itself now.
+
