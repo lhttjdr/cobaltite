@@ -144,7 +144,7 @@ sign-of-zero	every program	any	rule file which calls it unknown: IBM, MF, HITACH
 sign-of-zero	MOVE	group	rule file which extends IBM, environment of Micro Focus	run	HIT-197
 sign-of-zero	MOVE	group	rule file which extends IBM, environment of Micro Focus	compiled	HIT-197
 sign-of-zero	MOVE	group	rule file which extends IBM, environment of Micro Focus	java	HIT-197
-sign-of-zero	which value holds	every environment, own value, unknown, syntax of Hitachi	rule file without the key	all ways	rules_which_a_file_of_a_user_leaves_out (HIT-198)
+sign-of-zero	which value holds	every environment, own value, unknown, syntax of Hitachi, extends common or FUJITSU	rule file without the key	all ways	rules_which_a_file_of_a_user_leaves_out (HIT-198)
 sign-of-zero	DIVIDE	any	HITACHI, HITACHI64	all ways	none: division is refused, HIT-003
 string-operands	part as target of STRING	statement	HITACHI, HITACHI64	run	HIT-042
 string-operands	part as target of STRING	statement	HITACHI, HITACHI64	compiled	HIT-042

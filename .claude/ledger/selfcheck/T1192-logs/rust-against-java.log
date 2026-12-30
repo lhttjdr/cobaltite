@@ -1,7 +1,10 @@
-Rust and Java show the same, compared byte for byte on the final reader (2026-12-30 16:36)
-all combinations and cut texts: 81523 SAME
-behind everything and the texts of the review, whole and cut: 28688 SAME
-42778d6e6b8d7cfdbd2e8db6daf6e3ccd32debbbe997d35f4e503921e7743ac8  crates/cobaltite-core/src/password.rs
-36681f3fc04b0805815986515a1c7ff95b2c1f47b29b7332bd84326264feea96  crates/cobaltite-core/src/password/rows.rs
-c9bde72c4ea23f1c9b5b71881219bfb09f2f6a1fb1bb79f5a5d96648051c5b7d  crates/cobaltite-core/src/password/rows.txt
-7d2b4e9aa7ca4a12b84f6ef5a6be97022a6b6d4d458121929f1a73d65bc91045  crates/cobaltite-java/src/CobolSql.java
+Rust and Java, each reader compiled alone from the files below (Java: the part of CobolSql.java), 2026-12-30 17:38. For each text what is shown of it as a statement, and of two values of host variables given to it (one PWD=p, or the text itself for the last line); compared byte for byte.
+random texts: 120000 outputs SAME
+all combinations and cut texts: 196198 outputs SAME
+behind everything and the texts of the review, whole and cut: 57376 outputs SAME
+texts of the review: 682 outputs SAME
+1 MB of each part over and over: 60 outputs SAME
+b45a7ff52e88a5c46e64da857102d20312a3c298a93676815e461fd5b8a6f202  crates/cobaltite-core/src/password.rs
+aece960a68e7b948e57f3f08cfb79ec186f391837ebb473bdac0dedd6794009f  crates/cobaltite-core/src/password/rows.rs
+6233d2a6d684cc53645d8564740d3f1e095747014fbe0237b658819d6a75620f  crates/cobaltite-core/src/password/rows.txt
+93aa42f740e278eeef1244cc7874fa706cc3d24baa184090e25c07a7f6f60a71  crates/cobaltite-java/src/CobolSql.java
