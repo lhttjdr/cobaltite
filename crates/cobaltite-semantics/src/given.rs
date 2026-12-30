@@ -1,7 +1,7 @@
 //! [MF] Storage which a program gives away, so that what gets it can reach the items beside the one which is named
 //! (design/mf-linkage-parts.md, "Check, lint and graph"). Which of them it reaches is not followed.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap, HashSet};
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
@@ -151,13 +151,32 @@ pub fn is_kept<P>(call: &Call<P>) -> bool {
 /// For each program: what it gives away, in the order of its text, and whether something in it can leave an item of LINKAGE: a part, or
 /// a method, as it is not looked up which one an INVOKE gets. What its CALLs do is only known with the other sources.
 pub(crate) fn find(model: &Model) -> Vec<(Vec<Given>, bool)> {
+    collect(model, &Program::gives_storage_around_items)
+}
+
+/// [IBM, MF] For each program, the storage of its own which a statement of the model gives away, by the first item there ([`first_there`]):
+/// what gets it can call this program with it, or keep its address, so that a parameter or an item at an address can be that storage. A
+/// routine of the library counts as any program, as one of another source can have its name (design/shared-storage.md, "Given away").
+pub fn reachable(model: &Model) -> Vec<BTreeSet<ItemId>> {
+    let mut out = vec![BTreeSet::new(); model.programs.len()];
+    for (gives, _) in collect(model, &|p| p.settings.overlapping_operands().is_some()) {
+        for g in gives {
+            let p = &model.programs[g.owner];
+            out[g.owner].insert(first_there(p, p.record_of(g.item)));
+        }
+    }
+    out
+}
+
+/// What the programs give away for which `is_asked` holds, as [`find`] has it.
+fn collect(model: &Model, is_asked: &dyn Fn(&Program) -> bool) -> Vec<(Vec<Given>, bool)> {
     let mut out: Vec<(Vec<Given>, bool)> = model.programs.iter().map(|_| (Vec::new(), false)).collect();
-    if !model.programs.iter().any(Program::gives_storage_around_items) {
+    if !model.programs.iter().any(is_asked) {
         return out;
     }
     let mut methods: Vec<Vec<(ProgramId, ItemId, Rc<Tree>)>> = vec![Vec::new(); model.programs.len()];
     for (owner, p) in model.programs.iter().enumerate() {
-        for u in p.uses.iter().filter(|u| model.programs[u.program].gives_storage_around_items()) {
+        for u in p.uses.iter().filter(|u| is_asked(&model.programs[u.program])) {
             if p.items[u.item].section == Section::Linkage && !out[u.program].1 {
                 out[u.program].1 = model.programs[u.program].goes_beyond_linkage(p, u);
             }
@@ -168,7 +187,7 @@ pub(crate) fn find(model: &Model) -> Vec<(Vec<Given>, bool)> {
     }
     for (id, of_uses) in methods.into_iter().enumerate() {
         let p = &model.programs[id];
-        if !p.gives_storage_around_items() {
+        if !is_asked(p) {
             continue;
         }
         let targets = resolved(p);

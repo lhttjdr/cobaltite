@@ -186,3 +186,82 @@ MOVE with CODE-KIND and CODE-FIELD, which share storage: the manual calls the re
 - 编译后的程序中，`COMPUTE` 的值里、除以零之后的没有地址的项。
 
 这时请在语句之前先判断：地址用 `IF ADDRESS OF L NOT = NULL`，下标用 `IF K > 0`。
+
+## 自己的数据项作为形参返回
+
+程序可能以另一个名称得到自己在 `WORKING-STORAGE SECTION` 或 `FILE SECTION` 中的数据项：调用自己，或调用又调用它的程序时，作为形参；或者通过得到该项的程序所保留的地址。这时两个名称是同一存储，两者之间的语句使程序停止。这适用于 `CALL`、对带 `BY REFERENCE` 形参的节的 `PERFORM`、带 `COMMAREA` 的 `EXEC CICS LINK` 或 `XCTL`，以及 Micro Focus 的 `INVOKE`。以下情况不会停止：形参是另一个数据项；实参以 `BY CONTENT` 或 `BY VALUE` 给出；`LOCAL-STORAGE SECTION` 的数据项，因为每次调用都有新的一份。
+
+这个程序在 `MOVE` 处停止：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. START-IT.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 FIRST-ONE PIC X(8).
+       PROCEDURE DIVISION.
+           CALL "AGAIN" USING FIRST-ONE
+           GOBACK.
+       END PROGRAM START-IT.
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. AGAIN RECURSIVE.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 KEPT PIC X(8) VALUE "ABCDEFGH".
+       01 DEPTH PIC 9 VALUE 0.
+       LOCAL-STORAGE SECTION.
+       01 COPIED PIC X(8).
+       LINKAGE SECTION.
+       01 GIVEN PIC X(8).
+       PROCEDURE DIVISION USING GIVEN.
+           ADD 1 TO DEPTH
+           IF DEPTH = 1
+              CALL "AGAIN" USING KEPT
+              DISPLAY KEPT
+           ELSE
+              MOVE GIVEN(3:6) TO KEPT(1:6)
+           END-IF
+           GOBACK.
+       END PROGRAM AGAIN.
+```
+
+消息是：
+
+```text
+not supported: MOVE with GIVEN and KEPT, which share storage, as the manual calls the result undefined
+```
+
+先把形参移到单独的项。这会显示 `CDEFGHGH`：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. START-IT.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 FIRST-ONE PIC X(8).
+       PROCEDURE DIVISION.
+           CALL "AGAIN" USING FIRST-ONE
+           GOBACK.
+       END PROGRAM START-IT.
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. AGAIN RECURSIVE.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 KEPT PIC X(8) VALUE "ABCDEFGH".
+       01 DEPTH PIC 9 VALUE 0.
+       LOCAL-STORAGE SECTION.
+       01 COPIED PIC X(8).
+       LINKAGE SECTION.
+       01 GIVEN PIC X(8).
+       PROCEDURE DIVISION USING GIVEN.
+           ADD 1 TO DEPTH
+           IF DEPTH = 1
+              CALL "AGAIN" USING KEPT
+              DISPLAY KEPT
+           ELSE
+              MOVE GIVEN TO COPIED
+              MOVE COPIED(3:6) TO KEPT(1:6)
+           END-IF
+           GOBACK.
+       END PROGRAM AGAIN.
+```

@@ -988,7 +988,7 @@ fn the_guide_on_overlapping_operands_hrlhlhdpf60ru031() {
         PAGES.map(|page| page.replace('\r', "").split("```").skip(1).step_by(2).map(|b| b.split_once('\n').unwrap().1.to_string()).collect::<Vec<_>>());
     assert_eq!(english, chinese);
     assert_eq!(english, japanese);
-    let [program, message, remedy, command, settings, same_start, told, by_itself, not_there] = &english[..] else { panic!("{english:?}") };
+    let [program, message, remedy, command, settings, same_start, told, by_itself, not_there, comes_back, its_message, copied_first] = &english[..] else { panic!("{english:?}") };
 
     let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("guide-overlapping-{}", std::process::id()));
     let _ = fs::remove_dir_all(&work);
@@ -1038,6 +1038,13 @@ fn the_guide_on_overlapping_operands_hrlhlhdpf60ru031() {
     for o in every(&parts.replace("PIECES PIC 9 VALUE 0", "PIECES PIC 9 VALUE 2"), None) {
         assert!(!o.status.success() && o.stdout.is_empty() && String::from_utf8_lossy(&o.stderr).contains("is used, but it has no address"), "{}", shown(&o));
     }
+
+    // The own item of a program, which it gets back as its parameter.
+    for o in every(&comes_back.replace("START-IT", "M"), None) {
+        let errors = String::from_utf8_lossy(&o.stderr);
+        assert!(!o.status.success() && o.stdout.is_empty() && errors.contains(its_message.trim()) && errors.contains("URR061"), "{}", shown(&o));
+    }
+    every(&copied_first.replace("START-IT", "M"), None).iter().for_each(|o| shows(o, "CDEFGHGH"));
 
     // The commands and the settings as they are in the guide.
     fs::write(work.join("NAMES.cbl"), program).unwrap();

@@ -184,3 +184,82 @@ Not yet so, and the program stops with the message for what is missing, in Java 
 - in compiled programs for an item without an address in the value of a `COMPUTE`, behind a division by zero.
 
 There, ask before the statement: `IF ADDRESS OF L NOT = NULL` for an address, `IF K > 0` for a subscript.
+
+## An own item which comes back as a parameter
+
+A program can get its own item from the `WORKING-STORAGE SECTION` or `FILE SECTION` back under another name: as a parameter, when it calls itself or a program which calls it, or by an address which a program that got the item keeps. The two names are one storage then, and a statement between them stops the program. This holds after a `CALL`, a `PERFORM` of a section with a parameter `BY REFERENCE`, `EXEC CICS LINK` or `XCTL` with `COMMAREA`, and for Micro Focus an `INVOKE`. Nothing stops where the parameter is another item, where the argument was given `BY CONTENT` or `BY VALUE`, or for an item of the `LOCAL-STORAGE SECTION`, which each call has anew.
+
+This program stops at the `MOVE`:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. START-IT.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 FIRST-ONE PIC X(8).
+       PROCEDURE DIVISION.
+           CALL "AGAIN" USING FIRST-ONE
+           GOBACK.
+       END PROGRAM START-IT.
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. AGAIN RECURSIVE.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 KEPT PIC X(8) VALUE "ABCDEFGH".
+       01 DEPTH PIC 9 VALUE 0.
+       LOCAL-STORAGE SECTION.
+       01 COPIED PIC X(8).
+       LINKAGE SECTION.
+       01 GIVEN PIC X(8).
+       PROCEDURE DIVISION USING GIVEN.
+           ADD 1 TO DEPTH
+           IF DEPTH = 1
+              CALL "AGAIN" USING KEPT
+              DISPLAY KEPT
+           ELSE
+              MOVE GIVEN(3:6) TO KEPT(1:6)
+           END-IF
+           GOBACK.
+       END PROGRAM AGAIN.
+```
+
+with the message:
+
+```text
+not supported: MOVE with GIVEN and KEPT, which share storage, as the manual calls the result undefined
+```
+
+Move the parameter to an item of its own first. This shows `CDEFGHGH`:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. START-IT.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 FIRST-ONE PIC X(8).
+       PROCEDURE DIVISION.
+           CALL "AGAIN" USING FIRST-ONE
+           GOBACK.
+       END PROGRAM START-IT.
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. AGAIN RECURSIVE.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 KEPT PIC X(8) VALUE "ABCDEFGH".
+       01 DEPTH PIC 9 VALUE 0.
+       LOCAL-STORAGE SECTION.
+       01 COPIED PIC X(8).
+       LINKAGE SECTION.
+       01 GIVEN PIC X(8).
+       PROCEDURE DIVISION USING GIVEN.
+           ADD 1 TO DEPTH
+           IF DEPTH = 1
+              CALL "AGAIN" USING KEPT
+              DISPLAY KEPT
+           ELSE
+              MOVE GIVEN TO COPIED
+              MOVE COPIED(3:6) TO KEPT(1:6)
+           END-IF
+           GOBACK.
+       END PROGRAM AGAIN.
+```

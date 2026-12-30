@@ -186,3 +186,82 @@ MOVE with CODE-KIND and CODE-FIELD, which share storage: the manual calls the re
 - コンパイルしたプログラムで、`COMPUTE` の値の中の、ゼロ除算の後ろにあるアドレスのない項目。
 
 その場合は、文の前に調べてください。アドレスは `IF ADDRESS OF L NOT = NULL`、添字は `IF K > 0` です。
+
+## 自分の項目がパラメータとして戻る場合
+
+プログラムは、自分の `WORKING-STORAGE SECTION` や `FILE SECTION` の項目を、別の名前で受け取ることがあります。自分自身、または自分を呼ぶプログラムを呼んだときのパラメータとして、または項目を受け取ったプログラムが残したアドレスによってです。そのとき 2 つの名前は 1 つの記憶域なので、両者の間の文でプログラムが止まります。`CALL`、`BY REFERENCE` のパラメータを持つ節の `PERFORM`、`COMMAREA` のある `EXEC CICS LINK` と `XCTL`、Micro Focus の `INVOKE` に当てはまります。パラメータが別の項目の場合、引数を `BY CONTENT` または `BY VALUE` で渡した場合、呼び出しごとに新しくなる `LOCAL-STORAGE SECTION` の項目の場合は止まりません。
+
+このプログラムは `MOVE` で止まります。
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. START-IT.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 FIRST-ONE PIC X(8).
+       PROCEDURE DIVISION.
+           CALL "AGAIN" USING FIRST-ONE
+           GOBACK.
+       END PROGRAM START-IT.
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. AGAIN RECURSIVE.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 KEPT PIC X(8) VALUE "ABCDEFGH".
+       01 DEPTH PIC 9 VALUE 0.
+       LOCAL-STORAGE SECTION.
+       01 COPIED PIC X(8).
+       LINKAGE SECTION.
+       01 GIVEN PIC X(8).
+       PROCEDURE DIVISION USING GIVEN.
+           ADD 1 TO DEPTH
+           IF DEPTH = 1
+              CALL "AGAIN" USING KEPT
+              DISPLAY KEPT
+           ELSE
+              MOVE GIVEN(3:6) TO KEPT(1:6)
+           END-IF
+           GOBACK.
+       END PROGRAM AGAIN.
+```
+
+メッセージは次のとおりです。
+
+```text
+not supported: MOVE with GIVEN and KEPT, which share storage, as the manual calls the result undefined
+```
+
+先にパラメータを別の項目へ転記します。次は `CDEFGHGH` を表示します。
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. START-IT.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 FIRST-ONE PIC X(8).
+       PROCEDURE DIVISION.
+           CALL "AGAIN" USING FIRST-ONE
+           GOBACK.
+       END PROGRAM START-IT.
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. AGAIN RECURSIVE.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 KEPT PIC X(8) VALUE "ABCDEFGH".
+       01 DEPTH PIC 9 VALUE 0.
+       LOCAL-STORAGE SECTION.
+       01 COPIED PIC X(8).
+       LINKAGE SECTION.
+       01 GIVEN PIC X(8).
+       PROCEDURE DIVISION USING GIVEN.
+           ADD 1 TO DEPTH
+           IF DEPTH = 1
+              CALL "AGAIN" USING KEPT
+              DISPLAY KEPT
+           ELSE
+              MOVE GIVEN TO COPIED
+              MOVE COPIED(3:6) TO KEPT(1:6)
+           END-IF
+           GOBACK.
+       END PROGRAM AGAIN.
+```

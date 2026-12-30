@@ -14,7 +14,7 @@ use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
 use cobaltite_ir::shared::{is_certain, Pair};
-use cobaltite_ir::{Area, Expression, Operand, Operation, Place};
+use cobaltite_ir::{Address, Area, Expression, Operand, Operation, Place};
 use cobaltite_runtime::shared::{self, Allows};
 use cobaltite_runtime::Kind;
 
@@ -88,9 +88,32 @@ pub(crate) struct LateShares<'a> {
 }
 
 impl<'a> Translator<'a> {
-    /// Whether two places can be the same storage: by their names, or as a pointer says where one of them is.
+    /// Whether two places can be the same storage: by their names, or as a pointer says where one of them is. A parameter BY REFERENCE of a
+    /// section is all which a PERFORM can give it.
     pub(crate) fn can_touch(&self, a: &Place, b: &Place) -> bool {
-        self.can_overlap(a, b) || self.world.can_overlap_by_pointer(self.id, a, b)
+        let y = self.places_given(b);
+        self.places_given(a).iter().any(|p| y.iter().any(|q| self.can_overlap(p, q) || self.world.can_overlap_by_pointer(self.id, p, q)))
+    }
+
+    /// What a place is by its name, and for a parameter BY REFERENCE of a section each argument of a PERFORM, also through other sections.
+    fn places_given(&self, p: &Place) -> Vec<Place> {
+        let mut found = vec![p.clone()];
+        let mut followed = Vec::new();
+        let mut next = 0;
+        while next < found.len() {
+            let record = found[next].item.map(|i| self.record_of(i)).filter(|&r| self.is_section_parameter(r));
+            next += 1;
+            let Some(record) = record.filter(|r| !followed.contains(r)) else { continue };
+            followed.push(record);
+            for (o, _) in self.ir.blocks.iter().flat_map(|b| &b.operations) {
+                let Operation::Point { to, at: Address::Of(argument) } = o else { continue };
+                let is_its_pointer = |b: &cobaltite_ir::Based| b.records.contains(&record) && to.iter().any(|t| b.pointer.area == t.area && b.pointer.address == t.address);
+                if self.ir.based.iter().any(is_its_pointer) {
+                    found.push(argument.clone());
+                }
+            }
+        }
+        found
     }
 
     /// The statements for `MOVE from TO to`.

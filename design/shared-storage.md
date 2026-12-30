@@ -207,10 +207,9 @@ Tried on main with every own item taken for given away, MF and IBM. `find_shared
 - **A parameter `BY REFERENCE` of a section.** It is a `Cobol.Area` which has the storage of the argument (`shareWith`, `sections.rs`), and `shared_by_sections` puts the argument into an area too. So the pair can be asked. But `can_touch` knows only calls, not PERFORM, and says "never": Java shows a result where `run` stops (SHS-066, 107).
   - `can_touch(a, b)` asks for all that the two can be, and not for the two names alone. `places_given(p)` has the place itself and, where it is a parameter `BY REFERENCE` of a section, each argument which an `Operation::Point` for its pointer gives it; for an argument which is such a parameter itself, those of that one, until nothing is added (SHS-106, 107).
   - The answer is yes if for any x of `places_given(a)` and y of `places_given(b)`
-    - x and y are in one record, or
-    - a CALL can make them one: `can_overlap(x, y)` (SHS-109), or
+    - they share bytes of one storage, or a CALL can make them one: `can_overlap(x, y)` (SHS-066, 109), or
     - a pointer can: `can_overlap_by_pointer(x, y)`, also one which another program set (SHS-110, 111).
-  - The question counts whole records, as the argument can be any part of one. Whether a byte is shared is asked in the run: `MOVE H(1:2) TO V(5:2)`, where H is V, goes on (SHS-108), and so does a section which gets another item (SHS-104).
+  - Each argument stands with its own bytes, also two occurrences of one item (SHS-130), as the parameter of a section cannot reach behind it: a part which would is refused. Whether a byte is shared is asked in the run too: `MOVE H(1:2) TO V(5:2)`, where H is V, goes on (SHS-108), and so does a section which gets another item (SHS-104).
   - Nothing is refused by the translation for it.
 - **A user function** is not translated to Java yet: the program is refused, whatever it gives away (SHS-069).
 - **"which can be one storage and are not in areas"** stays an error of the translation. `is_viewed` has to hold for both sides wherever `can_touch` says yes; that is tried and not proved. SHS-066, 068, 103, 106, 107 and 109 to 111 try it and do not reach it: a section, two of them in a row, a section which gets a parameter of the program or a record at an address, a method which calls the program again, a method which gets an item of its object, and an occurrence.
@@ -333,7 +332,7 @@ Each can be coded and tested alone. Wrong results come first.
 | | What | Rows | Results which change |
 | --- | --- | --- | --- |
 | 1a | A pair with a place which is not there is dropped, in the three engines | SHS-058 to 065, 092, 093, 112 to 127 | programs which stopped run |
-| 1b | What a program gives away: `reachable`, `given_storage`, `keep_possible`, and the areas of Java | SHS-001 to 013, 020, 055, 056, 059, 064, 066 to 071, 086, 087, 091, 092, 100 to 104, 106 to 111 | programs which ran to the end stop with URR061 |
+| 1b | What a program gives away: `reachable`, `given_storage`, `keep_possible`, and the areas of Java | SHS-001 to 013, 020, 055, 056, 059, 064, 066 to 071, 086, 087, 091, 092, 100 to 104, 106 to 111, 128 to 130 | programs which ran to the end stop with URR061 |
 | 2a | INSPECT TALLYING of Micro Focus and IBM: each pattern and text with each counter | SHS-015, 016, 079, 088, 089 | the same |
 | 2b | SET, with `check` | SHS-019, 080 to 085, 090 | the same |
 | 2c | INSPECT of GnuCOBOL phrase by phrase, and LEADING | SHS-014, 017, 018, 072 to 078, 094 to 099 | GnuCOBOL shows what cobc shows, or refuses; LEADING behind another phrase counts and replaces more, also without shared storage |
