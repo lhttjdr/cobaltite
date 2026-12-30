@@ -3,7 +3,7 @@ reader	P14 TALLYING: the counter is stored after the statement, only the full on
 reader	P15 the function of GnuCOBOL as delimiter is evaluated before the POINTER: held_operand in unstring: CALLS-1724	crates/cobaltite-java/src/strings.rs:596
 valid	P1 P6 P7 CALLS-1720 to 1724: each form with each fault, MF, IBM, GC: run is right, Java stops on main	selfcheck/T1188-logs/today.log
 valid	P2 CALLS-1727 a to k: the statement comes to it: the same stop in run and Java today, and it stays: the operand is found at its turn	selfcheck/T1188-logs/today.log
-valid	P4 P5 the way "at its turn" with a parameter of the first program, the statement changing the subscript, start, length or having a POINTER: 24 pairs of programs, as run (GC: refused as today); SSC-001 to 037, CHK-067, 131 stay	selfcheck/T1188-logs/late-path.log
+valid	P4 P5 the way "at its turn" with a parameter of the first program, the statement changing the subscript, start, length or having a POINTER: the lines -par of the log, as run (GC: refused where INTO moves the place, as today); SSC-001 to 037, CHK-067, 131 stay	selfcheck/T1188-logs/late-path.log
 valid	P9 national items: string_by_items has them already (tried with shared storage), CALLS-1720; numbers without digits: CALLS-1732; unknown bytes: CHK-063 to 067	selfcheck/T1188-logs/today.log
 valid	P10 literals, or a text which cannot overflow: takes_in_turn keeps its sum of the lengths; TRIM and the like: CALLS-1732	crates/cobaltite-java/src/strings.rs:352
 refusal	none new; Java keeps no_later_place and STRING INTO an item it uses	none

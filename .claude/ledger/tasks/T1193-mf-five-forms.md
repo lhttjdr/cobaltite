@@ -2,7 +2,7 @@
 id: T1193
 title: "Micro Focus: five valid forms refused"
 short: "Micro Focus：5 种合法写法被拒绝"
-state: blocked
+state: running
 priority: high
 size: M
 estimate_h: 6.5
@@ -26,6 +26,7 @@ studies/found-2026-12-30.md section 2, No. 7; five commits. Lines 45, 61, 87, 90
 - 2026-12-30 19:36 parser-engineer: code started in koopa-rs-t1193-code (8ad963b91), slice 1 first. No pool today.
 - 2026-12-30 19:51 parser-engineer: stopped, back to the design: OES-099 and the sentence of opentp1-openesql.md "`CALL P WITH FOO` stays not understood" are wrong. With OpenESQL `CALL P WITH FOO`, `CALL P () FOO`, `EXECSP P :N FOO` and `EXECSP P (:N) FOO` run today: text without a host variable goes to the database as it is (`is_only_text`, ir/src/sql.rs:247). selfcheck/T1193-logs/code-oes-099.log.
 - 2026-12-30 19:51 parser-engineer: product code of slices 1 to 5 is written in the worktree, not committed, never compiled (the local check waited for a place and was cancelled); copy: ~/.cobaltite/scratch-moved/T1193/code-wip.patch. Missing: the words for 01 CONSTANT in resolve.rs, all tests and case programs, guide, compatibility, overview, T1193-code.tsv, P20 (matrix). Progress 40: product code but for one place, no tests or docs.
+- 2026-12-30 19:51 parser-engineer: PM decided: point 1 (a), points 2 to 8 as in the worktree; the pages are written in t1193-forms by the author of the design. Going on: words for 01 CONSTANT, tests, guide, tables, overview, local check.
 
 ## Points for the design (code, 2026-12-30 19:51)
 
@@ -63,3 +64,4 @@ None that runs today stops. Programs refused today run: names with a digit or `_
 - 2026-12-30 18:13 → 2026-12-30 18:41 task-investigator (T1190, T1193 and T1195 together)
 - 2026-12-30 18:44 → 2026-12-30 19:26 feasibility-checker (T1190, T1193 and T1195 together, study and design)
 - 2026-12-30 19:36 → 2026-12-30 19:51 parser-engineer (15 min)
+- 2026-12-30 19:51 → (open) parser-engineer

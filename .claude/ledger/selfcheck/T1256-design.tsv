@@ -16,7 +16,7 @@ refusal	P22: USQ144 and USQ145, each at both levels in run, compiled, Java and c
 reader	P23: forbidden.rs is_alike: compares usage alone, so COMP (4) and COMP (8) would become alike: the bytes are compared: UBY-056 (al0, al8, al-comp4 of the review)	crates/cobaltite-semantics/src/forbidden.rs:375
 reader	P23: can_hold: right by the word and the bytes of the layout: UBY-057; goes_by_mfsync: the word alone: UBY-058	crates/cobaltite-semantics/src/types.rs:1646 crates/cobaltite-semantics/src/layout.rs:878
 reader	P23: java_of: Java types of the classes of IBM, by digits: an item with a number is refused there; no row, as the grammar has the form for Micro Focus and RM alone	crates/cobaltite-ir/src/objects.rs:774
-valid	P24: file, RELATIVE KEY, SD key, table with SEARCH ALL, JSON, XML, group MOVE with and without the number, run, Java and check: the same today (RECORD KEY: k.dat of the second run): UBY-059, 060	~/.cobaltite/scratch-moved/T1256/r1/r.log
+valid	P24: file, RELATIVE KEY, SD key, table with SEARCH ALL, JSON, XML, group MOVE with and without the number, run, Java and check: the same today : UBY-059, 060	selfcheck/T1256-logs/places.log selfcheck/T1256-logs/key.log
 told	P25: docs/ai/graph-export tells the form in the id, in three languages: "Docs which change with the code"	docs/ai/graph-export/README.md:217
 refusal	P12: COMP (0), (17), (-1), S undefined: UBY-034, 035; today "not supported" for all, and for the constant S which is valid: UBY-033	selfcheck/T1256-logs/today.log
 refusal	P20: X(4) COMP-5 (4) and X(2) in such a group: the words and the certainty of today: UBY-023	selfcheck/T1256-logs/today.log

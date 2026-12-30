@@ -1,0 +1,289 @@
+# fig-high check 
+   X  15:16: remark: X is given a value, but it is never used [DAT001] ;  st0
+   9  15:16: remark: X is given a value, but it is never used [DAT001] ;  st0
+   88 16:16: remark: X is given a value, but it is never used [DAT001] ;  st0
+# fig-high lint 
+# fig-low check 
+   X  15:16: remark: X is given a value, but it is never used [DAT001] ;  st0
+   9  15:16: remark: X is given a value, but it is never used [DAT001] ;  st0
+   88 16:16: remark: X is given a value, but it is never used [DAT001] ;  st0
+# fig-low lint 
+# fig-space check 
+   X  15:16: remark: X is given a value, but it is never used [DAT001] ;  st0
+   9  15:16: remark: X is given a value, but it is never used [DAT001] ;  st0
+   88 16:16: remark: X is given a value, but it is never used [DAT001] ;  st0
+# fig-space lint 
+# fig-quote check 
+   X  15:16: remark: X is given a value, but it is never used [DAT001] ;  st0
+   9  15:16: remark: X is given a value, but it is never used [DAT001] ;  st0
+   88 16:16: remark: X is given a value, but it is never used [DAT001] ;  st0
+# fig-quote lint 
+# fig-all check 
+   X  15:16: remark: X is given a value, but it is never used [DAT001] ;  st0
+   9  15:16: remark: X is given a value, but it is never used [DAT001] ;  st0
+   88 16:16: remark: X is given a value, but it is never used [DAT001] ;  st0
+# fig-all lint 
+# lit check 
+   X  15:16: remark: X is given a value, but it is never used [DAT001] ;  st0
+   9  15:16: remark: X is given a value, but it is never used [DAT001] ;  st0
+   88 16:16: remark: X is given a value, but it is never used [DAT001] ;  st0
+# lit lint 
+# item check all:  st0
+# item lint 
+# eval-lit check 
+   X  15:16: remark: X is given a value, but it is never used [DAT001] ;  st0
+   9  15:16: remark: X is given a value, but it is never used [DAT001] ;  st0
+   88 16:16: remark: X is given a value, but it is never used [DAT001] ;  st0
+# eval-lit lint 
+# eval-fig check 
+   X  15:16: remark: X is given a value, but it is never used [DAT001] ;  st0
+   9  15:16: remark: X is given a value, but it is never used [DAT001] ;  st0
+   88 16:16: remark: X is given a value, but it is never used [DAT001] ;  st0
+# eval-fig lint 
+# eval-thru check 
+   X  15:16: remark: X is given a value, but it is never used [DAT001] ;  st0
+   9  15:16: remark: X is given a value, but it is never used [DAT001] ;  st0
+   88 16:16: remark: X is given a value, but it is never used [DAT001] ;  st0
+# eval-thru lint 
+# move-all1 check 
+   X  15:16: remark: X is given a value, but it is never used [DAT001] ;  st0
+   9  15:16: remark: X is given a value, but it is never used [DAT001] ;  st0
+   88 16:16: remark: X is given a value, but it is never used [DAT001] ;  st0
+# move-all1 lint 
+# move-all0 check 
+   X  15:16: remark: X is given a value, but it is never used [DAT001] ;  st0
+   9  15:16: remark: X is given a value, but it is never used [DAT001] ;  st0
+   88 16:16: remark: X is given a value, but it is never used [DAT001] ;  st0
+# move-all0 lint 
+# move-allab check 
+   X  15:16: remark: X is given a value, but it is never used [DAT001] ; 16:18: remark: all 'ab' is not a number, but it is moved to N, which is numeric [DAT007] ;  st0
+   9  15:16: remark: X is given a value, but it is never used [DAT001] ; 16:18: remark: all 'ab' is not a number, but it is moved to N, which is numeric [DAT007] ;  st0
+   88 16:16: remark: X is given a value, but it is never used [DAT001] ; 17:18: remark: all 'ab' is not a number, but it is moved to N, which is numeric [DAT007] ;  st0
+# move-allab lint 
+# move-all12 check 
+   X  15:16: remark: X is given a value, but it is never used [DAT001] ;  st0
+   9  15:16: remark: X is given a value, but it is never used [DAT001] ;  st0
+   88 16:16: remark: X is given a value, but it is never used [DAT001] ;  st0
+# move-all12 lint 
+# move-zero check 
+   X  15:16: remark: X is given a value, but it is never used [DAT001] ;  st0
+   9  15:16: remark: X is given a value, but it is never used [DAT001] ;  st0
+   88 16:16: remark: X is given a value, but it is never used [DAT001] ;  st0
+# move-zero lint 
+# move-low check 
+   X  15:16: remark: X is given a value, but it is never used [DAT001] ; 16:20: remark: low-values is not a number, but it is moved to N, which is numeric [DAT007] ;  st0
+   9  15:16: remark: X is given a value, but it is never used [DAT001] ; 16:20: remark: low-values is not a number, but it is moved to N, which is numeric [DAT007] ;  st0
+   88 16:16: remark: X is given a value, but it is never used [DAT001] ; 17:20: remark: low-values is not a number, but it is moved to N, which is numeric [DAT007] ;  st0
+# move-low lint 
+# move-high check 
+   X  15:16: remark: X is given a value, but it is never used [DAT001] ; 16:21: remark: high-values is not a number, but it is moved to N, which is numeric [DAT007] ;  st0
+   9  15:16: remark: X is given a value, but it is never used [DAT001] ; 16:21: remark: high-values is not a number, but it is moved to N, which is numeric [DAT007] ;  st0
+   88 16:16: remark: X is given a value, but it is never used [DAT001] ; 17:21: remark: high-values is not a number, but it is moved to N, which is numeric [DAT007] ;  st0
+# move-high lint 
+# move-space check 
+   X  15:16: remark: X is given a value, but it is never used [DAT001] ; 16:16: remark: spaces is not a number, but it is moved to N, which is numeric [DAT007] ;  st0
+   9  15:16: remark: X is given a value, but it is never used [DAT001] ; 16:16: remark: spaces is not a number, but it is moved to N, which is numeric [DAT007] ;  st0
+   88 16:16: remark: X is given a value, but it is never used [DAT001] ; 17:16: remark: spaces is not a number, but it is moved to N, which is numeric [DAT007] ;  st0
+# move-space lint 
+# move-quote check 
+   X  15:16: remark: X is given a value, but it is never used [DAT001] ; 16:15: remark: quote is not a number, but it is moved to N, which is numeric [DAT007] ;  st0
+   9  15:16: remark: X is given a value, but it is never used [DAT001] ; 16:15: remark: quote is not a number, but it is moved to N, which is numeric [DAT007] ;  st0
+   88 16:16: remark: X is given a value, but it is never used [DAT001] ; 17:15: remark: quote is not a number, but it is moved to N, which is numeric [DAT007] ;  st0
+# move-quote lint 
+# move-hexlit check 
+   X  15:16: remark: X is given a value, but it is never used [DAT001] ;  st0
+   9  15:16: remark: X is given a value, but it is never used [DAT001] ;  st0
+   88 16:16: remark: X is given a value, but it is never used [DAT001] ;  st0
+# move-hexlit lint 
+# insp-conv check 
+   X  15:16: remark: X is given a value, but it is never used [DAT001] ;  st0
+   9  15:16: remark: X is given a value, but it is never used [DAT001] ;  st0
+   88 16:16: remark: X is given a value, but it is never used [DAT001] ;  st0
+# insp-conv lint 
+# insp-repl check 
+   X  15:16: remark: X is given a value, but it is never used [DAT001] ;  st0
+   9  15:16: remark: X is given a value, but it is never used [DAT001] ;  st0
+   88 16:16: remark: X is given a value, but it is never used [DAT001] ;  st0
+# insp-repl lint 
+# insp-repl0 check 
+   X  15:16: remark: X is given a value, but it is never used [DAT001] ;  st0
+   9  15:16: remark: X is given a value, but it is never used [DAT001] ;  st0
+   88 16:16: remark: X is given a value, but it is never used [DAT001] ;  st0
+# insp-repl0 lint 
+# insp-first check 
+   X  15:16: remark: X is given a value, but it is never used [DAT001] ;  st0
+   9  15:16: remark: X is given a value, but it is never used [DAT001] ;  st0
+   88 16:16: remark: X is given a value, but it is never used [DAT001] ;  st0
+# insp-first lint 
+# insp-tally check 
+   X  15:16: remark: X is given a value, but it is never used [DAT001] ;  st0
+   9  15:16: remark: X is given a value, but it is never used [DAT001] ;  st0
+   88 16:16: remark: X is given a value, but it is never used [DAT001] ;  st0
+# insp-tally lint 
+# reverse check all:  st0
+# reverse lint 
+# upper check all:  st0
+# upper lint 
+# trim check all:  st0
+# trim lint 
+# numval check 
+   X  15:16: remark: X is given a value, but it is never used [DAT001] ;  st0
+   9  15:16: remark: X is given a value, but it is never used [DAT001] ;  st0
+   88 16:16: remark: X is given a value, but it is never used [DAT001] ;  st0
+# numval lint 
+# numval-c check 
+   X  15:16: remark: X is given a value, but it is never used [DAT001] ;  st0
+   9  15:16: remark: X is given a value, but it is never used [DAT001] ;  st0
+   88 16:16: remark: X is given a value, but it is never used [DAT001] ;  st0
+# numval-c lint 
+# test-numval check 
+   X  15:16: remark: X is given a value, but it is never used [DAT001] ;  st0
+   9  15:16: remark: X is given a value, but it is never used [DAT001] ;  st0
+   88 16:16: remark: X is given a value, but it is never used [DAT001] ;  st0
+# test-numval lint 
+# ord check 
+   X  15:16: remark: X is given a value, but it is never used [DAT001] ;  st0
+   9  15:16: remark: X is given a value, but it is never used [DAT001] ;  st0
+   88 16:16: remark: X is given a value, but it is never used [DAT001] ;  st0
+# ord lint 
+# hexof check 
+   X  15:16: remark: X is given a value, but it is never used [DAT001] ;  st0
+   9  15:16: remark: X is given a value, but it is never used [DAT001] ;  st0
+   88 16:16: remark: X is given a value, but it is never used [DAT001] ;  st0
+# hexof lint 
+# concat check 
+   X  15:16: remark: X is given a value, but it is never used [DAT001] ;  st0
+   9  15:16: remark: X is given a value, but it is never used [DAT001] ;  st0
+   88 16:16: remark: X is given a value, but it is never used [DAT001] ;  st0
+# concat lint 
+# subst check 
+   X  15:16: remark: X is given a value, but it is never used [DAT001] ;  st0
+   9  15:16: remark: X is given a value, but it is never used [DAT001] ;  st0
+   88 16:16: remark: X is given a value, but it is never used [DAT001] ;  st0
+# subst lint 
+# bytelen check 
+   X  15:16: remark: X is given a value, but it is never used [DAT001] ; 16:12: remark: N is given a value, but it is never used [DAT001] ; 18:14: remark: NR is given a value, but it is never used [DAT001] ;  st0
+   9  15:16: remark: X is given a value, but it is never used [DAT001] ; 16:12: remark: N is given a value, but it is never used [DAT001] ; 18:14: remark: NR is given a value, but it is never used [DAT001] ;  st0
+   88 16:16: remark: X is given a value, but it is never used [DAT001] ; 17:12: remark: N is given a value, but it is never used [DAT001] ; 19:14: remark: NR is given a value, but it is never used [DAT001] ;  st0
+# bytelen lint 
+   X  15:16: warning: X is given a value, but it is never used [DAT001] ; 16:12: warning: N is given a value, but it is never used [DAT001] ; 18:14: warning: NR is given a value, but it is never used [DAT001] ; 8:4: info: data item X2 i st1
+   9  15:16: warning: X is given a value, but it is never used [DAT001] ; 16:12: warning: N is given a value, but it is never used [DAT001] ; 18:14: warning: NR is given a value, but it is never used [DAT001] ; 8:4: info: data item X2 i st1
+   88 16:16: warning: X is given a value, but it is never used [DAT001] ; 17:12: warning: N is given a value, but it is never used [DAT001] ; 19:14: warning: NR is given a value, but it is never used [DAT001] ; 9:4: info: data item X2 i st1
+# max-text check 
+   X  15:16: remark: X is given a value, but it is never used [DAT001] ;  st0
+   9  15:16: remark: X is given a value, but it is never used [DAT001] ;  st0
+   88 16:16: remark: X is given a value, but it is never used [DAT001] ;  st0
+# max-text lint 
+# string-into check 
+   X  15:16: remark: X is given a value, but it is never used [DAT001] ;  st0
+   9  15:16: remark: X is given a value, but it is never used [DAT001] ;  st0
+   88 16:16: remark: X is given a value, but it is never used [DAT001] ;  st0
+# string-into lint 
+# string-from check 
+   X  16:21: problem: N is binary, so it cannot be used in STRING ;  st1
+   9  16:21: problem: N is binary, so it cannot be used in STRING ;  st1
+   88 17:21: problem: N is binary, so it cannot be used in STRING ;  st1
+# string-from lint 
+# string-delim check 
+   X  16:40: problem: N is binary, so it cannot be used in STRING ;  st1
+   9  16:40: problem: N is binary, so it cannot be used in STRING ;  st1
+   88 17:40: problem: N is binary, so it cannot be used in STRING ;  st1
+# string-delim lint 
+# unstring-from check all:  st0
+# unstring-from lint 
+# unstring-into check 
+   X  15:16: remark: X is given a value, but it is never used [DAT001] ;  st0
+   9  15:16: remark: X is given a value, but it is never used [DAT001] ;  st0
+   88 16:16: remark: X is given a value, but it is never used [DAT001] ;  st0
+# unstring-into lint 
+# refmod-read check 
+   X  15:16: remark: X is given a value, but it is never used [DAT001] ;  st0
+   9  15:16: remark: X is given a value, but it is never used [DAT001] ;  st0
+   88 16:16: remark: X is given a value, but it is never used [DAT001] ;  st0
+# refmod-read lint 
+# refmod-write check 
+   X  15:16: remark: X is given a value, but it is never used [DAT001] ;  st0
+   9  15:16: remark: X is given a value, but it is never used [DAT001] ;  st0
+   88 16:16: remark: X is given a value, but it is never used [DAT001] ;  st0
+# refmod-write lint 
+# refmod-cond check 
+   X  15:16: remark: X is given a value, but it is never used [DAT001] ;  st0
+   9  15:16: remark: X is given a value, but it is never used [DAT001] ;  st0
+   88 16:16: remark: X is given a value, but it is never used [DAT001] ;  st0
+# refmod-cond lint 
+# value check 
+   X  15:16: remark: X is given a value, but it is never used [DAT001] ;  st0
+   9  15:16: remark: X is given a value, but it is never used [DAT001] ;  st0
+   88 16:16: remark: X is given a value, but it is never used [DAT001] ;  st0
+# value lint 
+# accept-date check 
+   X  15:16: remark: X is given a value, but it is never used [DAT001] ; 16:8: remark: N is given a value, but it is never used [DAT001] ;  st0
+   9  15:16: remark: X is given a value, but it is never used [DAT001] ; 16:8: remark: N is given a value, but it is never used [DAT001] ;  st0
+   88 16:16: remark: X is given a value, but it is never used [DAT001] ; 17:8: remark: N is given a value, but it is never used [DAT001] ;  st0
+# accept-date lint 
+# accept-env check 
+   X  15:16: remark: X is given a value, but it is never used [DAT001] ;  st0
+   9  15:16: remark: X is given a value, but it is never used [DAT001] ;  st0
+   88 16:16: remark: X is given a value, but it is never used [DAT001] ;  st0
+# accept-env lint 
+# display-env check 
+   X  15:16: remark: X is given a value, but it is never used [DAT001] ;  st0
+   9  15:16: remark: X is given a value, but it is never used [DAT001] ;  st0
+   88 16:16: remark: X is given a value, but it is never used [DAT001] ;  st0
+# display-env lint 
+# call-name check 
+   X  16:19: remark: the programs which N names are not known: N is no alphanumeric item without JUSTIFIED, nor an unsigned integer of USAGE DISPLAY [CAL001] ; 15:16: remark: X is given a value, but it is never used [DAT001] ;  st0
+   9  16:19: remark: the programs which N names are not known: N is no alphanumeric item without JUSTIFIED, nor an unsigned integer of USAGE DISPLAY [CAL001] ; 15:16: remark: X is given a value, but it is never used [DAT001] ;  st0
+   88 17:19: remark: the programs which N names are not known: N is no alphanumeric item without JUSTIFIED, nor an unsigned integer of USAGE DISPLAY [CAL001] ; 16:16: remark: X is given a value, but it is never used [DAT001] ;  st0
+# call-name lint 
+   X  16:19: info: the programs which N names are not known: N is no alphanumeric item without JUSTIFIED, nor an unsigned integer of USAGE DISPLAY [CAL001] ; 15:16: warning: X is given a value, but it is never used [DAT001] ; 8:4: info: st1
+   9  16:19: info: the programs which N names are not known: N is no alphanumeric item without JUSTIFIED, nor an unsigned integer of USAGE DISPLAY [CAL001] ; 15:16: warning: X is given a value, but it is never used [DAT001] ; 8:4: info: st1
+   88 17:19: info: the programs which N names are not known: N is no alphanumeric item without JUSTIFIED, nor an unsigned integer of USAGE DISPLAY [CAL001] ; 16:16: warning: X is given a value, but it is never used [DAT001] ; 9:4: info: st1
+# init-text check 
+   X  15:16: remark: X is given a value, but it is never used [DAT001] ;  st0
+   9  15:16: remark: X is given a value, but it is never used [DAT001] ;  st0
+   88 16:16: remark: X is given a value, but it is never used [DAT001] ;  st0
+# init-text lint 
+# move check 
+   X  15:16: remark: X is given a value, but it is never used [DAT001] ; 16:27: remark: 'AB' is not a number, but it is moved to N, which is numeric [DAT007] ; 16:43: remark: 70000 loses leading digits in N [DAT006] ;  st0
+   9  15:16: remark: X is given a value, but it is never used [DAT001] ; 16:27: remark: 'AB' is not a number, but it is moved to N, which is numeric [DAT007] ; 16:43: remark: 70000 loses leading digits in N [DAT006] ;  st0
+   88 16:16: remark: X is given a value, but it is never used [DAT001] ; 17:27: remark: 'AB' is not a number, but it is moved to N, which is numeric [DAT007] ; 17:43: remark: 70000 loses leading digits in N [DAT006] ;  st0
+# move lint 
+   X  15:16: warning: X is given a value, but it is never used [DAT001] ; 16:27: warning: 'AB' is not a number, but it is moved to N, which is numeric [DAT007] ; 16:43: warning: 70000 loses leading digits in N [DAT006] ; 8:4: info: data st1
+   9  15:16: warning: X is given a value, but it is never used [DAT001] ; 16:27: warning: 'AB' is not a number, but it is moved to N, which is numeric [DAT007] ; 16:43: warning: 70000 loses leading digits in N [DAT006] ; 8:4: info: data st1
+   88 16:16: warning: X is given a value, but it is never used [DAT001] ; 17:27: warning: 'AB' is not a number, but it is moved to N, which is numeric [DAT007] ; 17:43: warning: 70000 loses leading digits in N [DAT006] ; 9:4: info: data st1
+# arith check 
+   X  15:16: remark: X is given a value, but it is never used [DAT001] ; 16:32: remark: E is given a value, but it is never used [DAT001] ;  st0
+   9  15:16: remark: X is given a value, but it is never used [DAT001] ; 16:32: remark: E is given a value, but it is never used [DAT001] ;  st0
+   88 16:16: remark: X is given a value, but it is never used [DAT001] ; 17:32: remark: E is given a value, but it is never used [DAT001] ;  st0
+# arith lint 
+# cond check 
+   X  15:16: remark: X is given a value, but it is never used [DAT001] ;  st0
+   9  15:16: remark: X is given a value, but it is never used [DAT001] ;  st0
+   88 16:16: remark: X is given a value, but it is never used [DAT001] ;  st0
+# cond lint 
+# times check 
+   X  15:16: remark: X is given a value, but it is never used [DAT001] ;  st0
+   9  15:16: remark: X is given a value, but it is never used [DAT001] ;  st0
+   88 16:16: remark: X is given a value, but it is never used [DAT001] ;  st0
+# times lint 
+# unused check 
+   X  15:16: remark: X is given a value, but it is never used [DAT001] ;  st0
+   9  15:16: remark: X is given a value, but it is never used [DAT001] ;  st0
+   88 16:16: remark: X is given a value, but it is never used [DAT001] ;  st0
+# unused lint 
+# corr check 
+   X  15:16: remark: X is given a value, but it is never used [DAT001] ; 16:11: remark: M is given a value, but it is never used [DAT001] ;  st0
+   9  15:16: remark: X is given a value, but it is never used [DAT001] ; 16:11: remark: M is given a value, but it is never used [DAT001] ;  st0
+   88 16:16: remark: X is given a value, but it is never used [DAT001] ; 17:11: remark: M is given a value, but it is never used [DAT001] ;  st0
+# corr lint 
+# call check 
+   X  15:16: remark: X is given a value, but it is never used [DAT001] ;  st0
+   9  15:16: remark: X is given a value, but it is never used [DAT001] ;  st0
+   88 16:16: remark: X is given a value, but it is never used [DAT001] ;  st0
+# call lint 
+# init check 
+   X  15:16: remark: X is given a value, but it is never used [DAT001] ; 16:12: remark: N is given a value, but it is never used [DAT001] ;  st0
+   9  15:16: remark: X is given a value, but it is never used [DAT001] ; 16:12: remark: N is given a value, but it is never used [DAT001] ;  st0
+   88 16:16: remark: X is given a value, but it is never used [DAT001] ; 17:12: remark: N is given a value, but it is never used [DAT001] ;  st0
+# init lint 
