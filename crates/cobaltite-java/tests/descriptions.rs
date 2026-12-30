@@ -321,6 +321,17 @@ fn java_refuses_mq_q101640_() {
     );
 }
 
+/// DL/I: `[ims]`, which the interpreter and compiled programs take (IMS 13 Application Programming APIs, SC19-3647-01, p. 12; design/dli.md,
+/// "Purpose and limits"), is refused by Java before the program starts: also one which could be translated, as its CALL has the name in
+/// an item, or a program of the source has the name CBLTDLI (DLI-099, DLI-101).
+#[test]
+fn java_refuses_ims() {
+    let ims = "[ims]\n[[ims.pcbs]]\ntype = \"io\"\n";
+    assert!(ours(ims).starts_with("OK"), "{}", ours(ims));
+    let java = theirs(ims);
+    assert!(java.starts_with("ERR ") && java.contains("ims is not taken by a program translated to Java, which takes only what EXEC SQL needs of a description of the input"), "{java}");
+}
+
 /// Hitachi OpenTP1: `[opentp1]`, which the interpreter takes (input/README.md, "OpenTP1";
 /// OpenTP1 V7 3000-3-D55-A0 PCBL0114, the services; PCBL0030 and PCBL0129, service programs and their
 /// requests; PCBL0168, the services of XATMI), is refused by Java as not there yet, before the program starts.

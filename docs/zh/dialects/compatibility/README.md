@@ -1029,7 +1029,7 @@ Micro Focus 中没有语句的 `ELSE` 或 `WHEN OTHER` 当作 `CONTINUE`，位�
 | 指针、`ADDRESS OF`、`ALLOCATE`、`FREE`、`BASED`、`PROCEDURE-POINTER`、`FUNCTION-POINTER`、`PROGRAM-POINTER`、`SET … TO ENTRY` | ✔ 与解释器中相同，使用其地址 |
 | `EXEC SQL`，包括 `PREPARE`、`EXECUTE`、游标、`DESCRIBE`、`SQLDA` 和 `WHENEVER` | ✔ 使用输入描述，其中写明了[它给出的结果](../../using/input/sql.md#sql)，与 `run --input` 相同 |
 | `EXEC CICS` | ◐ 使用输入描述，与 `run --input` 相同；如果新链接级别上的某个程序的存储仍带有 `COMMAREA`，或其地址已被给出，`LINK` 会以不支持为由结束运行（参见 [native.md](../../translation/native.md)）；`START` 启动的任务在第一个任务之后执行，与 `run` 相同；功能传送和容器的代码页与 `run` 相同。在 `CHARSET"EBCDIC"` 下只运行字符仅为名字和 CICS 设定的文本的命令，EIB 为 EBCDIC，以及到只有描述说明的程序的 `LINK` 和 `XCTL`，其值转换为 EBCDIC 后放入；其余拒绝（[CHARSET"EBCDIC"](../../execution/cics.md#charsetebcdic)） |
-| DL/I | ◐ `EXEC DLI` 使用输入描述，与 `run --input` 相同，PCB 作为第一个程序的参数，以及 `CALL 'CBLTDLI'` 和 `CALL 'AIBTDLI'` |
+| DL/I | ◐ `EXEC DLI` 使用输入描述，与 `run --input` 相同，PCB 作为第一个程序的参数，以及 `CALL 'CBLTDLI'` 和 `CALL 'AIBTDLI'`，其实参中[只有调用用到的字节](../../using/input/README.md#只填了一部分的-io-区)需要有值 |
 | `JSON GENERATE`、`JSON PARSE`、`XML GENERATE`、`XML PARSE` | ✔ 与 `run` 中相同 |
 | 面向对象 COBOL | ◐ Micro Focus 的用 COBOL 编写的类，带类库的 Base 和 Behavior，以及 `NIL` 和空对象引用所指的 NilObject，CharacterArray、ByteArray、各集合类和内在数据的类，还有类扩展、类的 `PROCEDURE DIVISION`（设置其类对象的数据）和 `WITH DATA`，以及 SortedCollection、Callback、entryCallback、Filename 和带 Base 的 "raiseException" 的 ExceptionManager（运行库调用它们的排序方法、方法、程序和异常处理程序），与 `run` 相同；与 `run` 一样拒绝：`METHOD-ID` 中 `OBJECT` 段的 `STATIC`、`EXTENSION`、`REDEFINE` 和 `ASYNC`，并默认拒绝与超类的 `PRIVATE` 方法同名的方法（[列表](oo-micro-focus.md#方法和-invoke)，HRLHLHPDFX06）；执行时拒绝：Callback 或 entryCallback 的 "invoke" 的 `RETURNING` 后不是对象引用的数据项；编译时拒绝：`run` 执行的条件 `IS INSTANCE OF`（HRLHLHPDF60M）。IBM ✘ |
 

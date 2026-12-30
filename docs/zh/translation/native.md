@@ -159,7 +159,7 @@ sources ──cobaltite run's front end──▶ cobaltite_ir::Program ──cob
 - **EXEC DLI。** 运行时用解释器也使用的 `cobaltite_description::dli::exec`，通过其 `Executes` trait 执行命令（`cbl_dli`）。命令是 `cobaltite_runtime::dli::Command`，其位置像 `EXEC CICS` 的那样，由代码中的函数 `@dli<n>` 找到。
   - PCB 的掩码是运行时的存储：批处理程序按 PSB 中的顺序把它们作为参数得到。
   - 运行正常结束时（`cbl_stop`），程序所做的被提交，消息被发出；CICS 的同步点也会提交或回滚，`EXEC DLI TERM` 也是如此。
-  - `CALL 'CBLTDLI'` 和 `CALL 'AIBTDLI'` 是对不存在程序的调用：在 `cbl_described` 之前，代码像解释器那样询问 `cbl_is_dli` 它是否是 DL/I 的调用，如果是，`cbl_dli_call` 带着其所有实参的位置执行它，如果第一个实参是二进制数，还带上位于最前的计数。
+  - `CALL 'CBLTDLI'` 和 `CALL 'AIBTDLI'` 是对不存在程序的调用：在 `cbl_described` 之前，代码像解释器那样询问 `cbl_is_dli` 它是否是 DL/I 的调用，如果是，`cbl_dli_call` 带着其所有实参的位置和名字执行它。如果第一个实参是二进制数，它就是其余实参的计数。调用自己检查它用到的字节，与运行时库的例程相同。
 - **屏幕。** 屏幕上的 `DISPLAY` 和 `ACCEPT`、`SCREEN SECTION` 以及 Micro Focus 的 `CALL X"AF"` 由运行时（`cbl_screen`）用解释器也使用的 `cobaltite_description::screens`，通过其 `Executes` trait 执行，Micro Focus 的规则和 GnuCOBOL 的规则都是如此。
   - 语句是 `cobaltite_runtime::screen::program`，与解释器中的相同，带有位置的编号，这些位置像 `EXEC CICS` 的那样由代码中的函数 `@scr<n>` 找到。
   - 屏幕被使用期间，用于控制台的 `DISPLAY`、`ACCEPT` 和带字面量的 `STOP` 转到屏幕上，与解释器相同，因此 `cbl_display_end` 和 `cbl_pause` 接受程序。
@@ -264,7 +264,7 @@ sources ──cobaltite run's front end──▶ cobaltite_ir::Program ──cob
 | `cbl_cics`、`cbl_cics_called` | `EXEC CICS`：元数据中的第 `n` 条命令，带有找出其位置的函数（`cobaltite_native::cics::CicsLocate`）以及该函数从调用中得到的内容；它给出程序是继续（`GOES_ON`）、离开（`LEAVES`），还是调用 `LINK` 启动的程序（`CALLS` 减去该程序的编号，见 `cobaltite_native::cics::CALLS`）。以及对用于 CICS 的程序的 `CALL`：它使用 EIB 的哪些部分必须已知，源程序中的第一个程序首先得到 EIB 和 DFHCOMMAREA。 |
 | `cbl_cics_linked`、`cbl_cics_main`、`cbl_cics_arguments`、`cbl_unwinding`、`cbl_alters`、`cbl_stop_task` | 链接级别和任务，见上文：在某个级别的程序返回之后，在 `LINK` 处和 `main` 中，下一个任务在那里开始；以什么调用那个程序；程序在调用之后是否离开，或转到其 `HANDLE ABEND` 标号；`ALTER` 改变的 `GO TO` 转到哪里；在这个任务之后还有任务时的 `STOP RUN`。 |
 | `cbl_dli` | `EXEC DLI`：元数据中的第 `n` 条命令，带有找出其位置的函数，与 `cbl_cics` 相同；程序在它之后继续，或者运行以其状态给出的异常终止结束。 |
-| `cbl_is_dli`、`cbl_dli_call` | 对不存在程序的 `CALL`：它是否是 DL/I 的 `CALL 'CBLTDLI'` 或 `CALL 'AIBTDLI'`，以及该调用，带有其实参的指针和长度，如果第一个实参是二进制数，还带有计数的句柄，否则为 `u32::MAX`。 |
+| `cbl_is_dli`、`cbl_dli_call` | 对不存在程序的 `CALL`：它是否是 DL/I 的 `CALL 'CBLTDLI'` 或 `CALL 'AIBTDLI'`，以及该调用，带有其实参的指针、长度和名字，如果第一个实参是二进制数，即计数，还带有它的类型，否则为 `u32::MAX`。 |
 | `cbl_memories`、`cbl_parameters`、`cbl_parameter_addresses`、`cbl_parameter_lengths` | 各程序和 EXTERNAL 记录的存储在哪里，以及按描述，第一个程序被调用时的参数。 |
 
 文件语句接受 `Areas`，这是一个结构，包含文件所需的程序存储：

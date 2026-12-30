@@ -10,7 +10,7 @@ use cobaltite_runtime::functions::Now;
 use cobaltite_runtime::{Decimal, Kind, Repr};
 
 use crate::description::cics::exec::Store;
-use crate::description::dli::exec::{self, is_dli_call, Calls, Counts, Executes, Session};
+use crate::description::dli::exec::{self, Calls, Counts, Executes, Given, Session};
 use crate::memory::STORAGE;
 use crate::{Machine, Problem, Result1};
 
@@ -69,11 +69,7 @@ impl Machine<'_> {
     /// Does a call of DL/I, if the description has `ims` and does not tell what the program does
     /// itself. Gives whether it was one.
     pub(crate) fn call_dli(&mut self, name: &str, arguments: &[Argument], returning: Option<&Returning>) -> Result1<bool> {
-        if is_dli_call(name).is_none() {
-            return Ok(false);
-        }
-        let Some(d) = &self.described else { return Ok(false) };
-        if d.description.ims.is_none() || d.description.calls.iter().any(|c| c.program.eq_ignore_ascii_case(name)) {
+        if !self.described.as_ref().is_some_and(|d| exec::is_executed(name, &d.description)) {
             return Ok(false);
         }
         self.returning_from(name, returning)?;
@@ -83,13 +79,19 @@ impl Machine<'_> {
         // A count of the rest can come first, as a binary fullword.
         if let Some(first) = arguments.first() {
             if matches!(&*first.place.kind, Kind::Number(n) if !matches!(n.repr, Repr::Zoned(_) | Repr::Packed | Repr::UnsignedPacked | Repr::Decimal)) {
-                count = Some(self.memory.during(STORAGE, || Machine::number(self, &first.place))?.to_integer());
+                count = Some((Given { range: self.range(&first.place)?, name: first.place.name.clone() }, &*first.place.kind));
                 arguments = &arguments[1..];
             }
         }
-        let ranges = arguments.iter().map(|a| self.argument_range(a)).collect::<Result1<Vec<_>>>()?;
-        Calls::call_dli(self, name, count, &ranges)?;
+        let given = |a: &Argument| Ok(Given { range: self.argument_range(a)?, name: a.place.name.clone() });
+        let given = arguments.iter().map(given).collect::<Result1<Vec<_>>>()?;
+        Calls::call_dli(self, name, count, &given)?;
         Ok(true)
+    }
+
+    /// Whether a CALL of this name, which no program has, is one of DL/I which asks itself for the bytes which it uses.
+    pub(crate) fn asks_for_dli(&self, name: &str) -> bool {
+        self.described.as_ref().is_some_and(|d| exec::asks_itself(name, &d.description, &self.dli))
     }
 }
 
@@ -132,6 +134,14 @@ impl<'a> Executes for Machine<'a> {
     fn sent(&self, a: &Argument, r: Range<usize>) -> Result1<()> {
         self.undefined.check(r.clone(), &a.place.name, &self.programs[self.current.program].unspecified).map_err(Problem::Text)?;
         self.check_known_at(&r, &a.place.name)
+    }
+
+    fn argument_bytes(&self, range: Range<usize>, name: &str) -> Result1<Vec<u8>> {
+        Machine::argument_bytes(self, range, name).map_err(Problem::Text)
+    }
+
+    fn known_argument_bytes(&self, range: Range<usize>) -> Vec<u8> {
+        Machine::known_argument_bytes(self, range)
     }
 
     /// What DL/I puts there is known and not undefined any more, and only that (`undefined::end_forgotten`).
