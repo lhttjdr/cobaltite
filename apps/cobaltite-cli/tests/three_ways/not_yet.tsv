@@ -139,3 +139,4 @@ java	a subscript, a position or a length which the statement changes, of an item
 java	not supported yet: the user function 	user functions of Micro Focus
 compiled	, and the CALL gives them two storages, 	refused by run too, before its first statement
 java	, and the CALL gives them two storages, 	refused by run too, before its first statement
+java	 to a parameter whose address is used, as it is not known which storage it is in	an item of a file as the argument of a parameter with OCCURS UNBOUNDED, or whose address the program called takes

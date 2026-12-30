@@ -198,6 +198,14 @@ impl Marks {
         there.map(|(r, _)| r.start.max(range.start) - range.start).min()
     }
 
+    /// The file whose READ left some of these bytes undefined.
+    pub fn left_by_read(&self, range: &Range<usize>) -> Option<&str> {
+        self.marks.iter().filter(|(r, _)| r.start < range.end && range.start < r.end).find_map(|(_, cause)| match cause {
+            Cause::Read(file) => Some(file.as_str()),
+            _ => None,
+        })
+    }
+
     /// The bytes of `name` are used: the message if some of them are undefined. For a mark of HOSTFD
     /// the point UFI040 (nothing filled since OPEN, HRCDRHCDIR8S) or UFI041 (the rest after a shorter record,
     /// HRLHLHPDFB02) is asked with `policy`, and for one of a RELATIVE KEY after a locked record UFI037 (HRLHLHPDFB03).
@@ -253,8 +261,22 @@ impl Taken {
 
 /// Why a program ends which uses undefined bytes.
 pub fn text(name: &str, file: &str) -> String {
+    left_undefined(&format!("{name} is used"), file)
+}
+
+/// Why a CALL ends the program whose argument `name` is shorter than the parameter `parameter` of `called`, which reaches undefined bytes after it.
+pub fn text_behind(name: &str, called: &str, parameter: &str, file: &str) -> String {
+    left_undefined(&format!("what is after {name} in its record is used by {called}, whose parameter {parameter} is longer"), file)
+}
+
+/// The same where something else than a program answers the CALL of `called`: how much it uses is not known.
+pub fn text_answered(name: &str, called: &str, file: &str) -> String {
+    left_undefined(&format!("what is after {name} in its record can be used by {called}, which is no program of the run"), file)
+}
+
+fn left_undefined(used: &str, file: &str) -> String {
     format!(
-        "{name} is used, but READ left it undefined, as the record of {file} was shorter (\"READ statement notes\" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 tells what these bytes hold, see docs/evidence/README.md#ibm-rest-of-area)"
+        "{used}, but READ left it undefined, as the record of {file} was shorter (\"READ statement notes\" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 tells what these bytes hold, see docs/evidence/README.md#ibm-rest-of-area)"
     )
 }
 

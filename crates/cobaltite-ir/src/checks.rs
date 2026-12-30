@@ -32,15 +32,23 @@ pub enum Check<'a> {
     /// As `Defined`: what a CALL gives to the program or routine. A routine which Cobaltite executes asks itself for the bytes which it
     /// reads, so it is left out there ([`defined_for_routine`]; design/mf-library-memory.md).
     Given(&'a Place),
+    /// The record of an argument BY REFERENCE of a CALL. How much of it the program called reaches is known only when that is known:
+    /// `run` and compiled programs ask then ([`crate::undefined::reach_behind`]), and Java, not yet, before the CALL as `Given`.
+    Behind(&'a Place),
 }
 
 /// The places which must not have undefined bytes, in their order.
 pub(crate) fn defined(all: Vec<Check<'_>>) -> Vec<&Place> {
     let place = |c| match c {
-        Check::Defined(p) | Check::Given(p) => Some(p),
+        Check::Defined(p) | Check::Given(p) | Check::Behind(p) => Some(p),
         Check::Known(_) => None,
     };
     all.into_iter().filter_map(place).collect()
+}
+
+/// The same before a CALL whose program is asked for when it is known: without the records of its arguments.
+pub(crate) fn defined_before_call(all: Vec<Check<'_>>) -> Vec<&Place> {
+    defined(all.into_iter().filter(|c| !matches!(c, Check::Behind(_))).collect())
 }
 
 /// The same for the CALL of a routine which Cobaltite executes: without what it is given.

@@ -345,15 +345,21 @@ cobc 3.2 的某些行为被视为错误，不予遵循。它不遵循 `UPON` 和
 - 不被跟踪、又不说明改变了什么的语句，只遗忘其所在程序自身存储中的标记，这些标记也只由该程序产生。因此被调用程序中的 `CANCEL` 不会让调用者记录中的未定义字节变成已定义。
 - `CALL` 使用它的参数，传递未定义字节就是错误，在 `CALL` 处报告。
   - 证据：`BY REFERENCE` 时该数据项 "occupies the same storage area as the data item in the called program"，`BY CONTENT` 时被调用程序得到它的值（"CALL statement"，第 320、321 页）。被调用程序不检查其 `LINKAGE` 数据项中的内容，因此无法携带标记。
-  - 被调用程序能接触到更多内容，此时整条记录都算被使用：`BY REFERENCE` 时是参数所在记录的其余部分，也包括通过其地址访问，因为 `ADDRESS OF` 从来不能取记录区的地址（"ADDRESS OF"，第 19 页）；以及 `GLOBAL` 文件的记录，被包含的程序把它们当作自己的来用。因此以 `BY REFERENCE` 传递这类记录的一部分，或在 `GLOBAL` 记录中有未定义字节时调用，也是错误。
+  - 以 `BY REFERENCE` 传递的参数，其所在记录中参数之后的内容，只有在被调用程序的形式参数更长时才算被使用：两者 "must describe the same number of character positions"（第 320 页）。
+    - 如果形式参数包含那里的未定义字节，运行就在 `CALL` 处、进入程序之前停止。以最长的描述为准：重定义该形式参数的记录，以及 `OCCURS DEPENDING ON` 的最多出现次数；`OCCURS UNBOUNDED` 则直到记录末尾。
+    - 继续传递的形式参数，在把它传递下去的那个 `CALL` 处检查。
+    - 由描述中的 `[[calls]]`、DL/I 或 MQ 应答 `CALL` 时，记录的其余部分算作被使用，因为不知道它们使用其中多少。
+    - 不存在的程序什么也不使用：执行 `ON EXCEPTION`，或者因为没有这个程序而结束运行。
+    - Java 尚未做到这一点：它把整条记录算作被使用，凡是 `CALL` 传递含有未定义字节的记录的一部分，都在该处停止。
+  - 无论调用什么，`CALL` 还使用 `GLOBAL` 文件的记录，因为被包含的程序把它们当作自己的来用。因此在 `GLOBAL` 记录中有未定义字节时调用，也是错误。
   - 如果运行单元中有程序取得或设置 `LINKAGE` 数据项的地址，同时有 `CALL` 以 `BY REFERENCE` 传递这类记录中的数据项，则在开始前拒绝运行：被调用程序可能保存该地址，并在之后的调用中读取记录，而这无法跟踪。
   - 只跟踪程序自己文件的记录区。包含程序对外层程序的 `GLOBAL` 文件、或对 `EXTERNAL` 文件执行 `READ`，若得到较短的记录，则以“不支持”结束运行；与记录区等长的记录照常读取。
-  - `INVOKE` 以及带 `COMMAREA` 的 `EXEC CICS LINK`、`XCTL` 也是调用。`INVOKE` 以 `BY VALUE` 传递参数（p. 363），因此参数被使用，且不遗忘其任何标记；`COMMAREA` 按 `BY REFERENCE` 传递（LINK，CICS TS 5.3 Application Programming Reference 第 391 页），因此它被使用，`LINK` 之后遗忘其标记，并计入上文对保存地址的拒绝。
+  - `INVOKE` 以及带 `COMMAREA` 的 `EXEC CICS LINK`、`XCTL` 也是调用。`INVOKE` 以 `BY VALUE` 传递参数（p. 363），因此参数被使用，且不遗忘其任何标记；`COMMAREA` 按 `BY REFERENCE` 传递（LINK，CICS TS 5.3 Application Programming Reference 第 391 页），因此它连同所在的整条记录被使用，`LINK` 之后遗忘其标记，并计入上文对保存地址的拒绝。把自己的 `DFHCOMMAREA` 继续传递的程序，使用 `LENGTH` 所指的那么多字节。
   - 其他 `EXEC CICS` 命令、`EXEC DLI` 和 `EXEC SQL` 也会交出数据，因此像参数一样检查它们发送的内容。它们都不预先遗忘标记：CICS、DL/I 或 SQL 放入存储的内容只在放入之处失去标记。
     - `EXEC CICS`：命令之前检查数据项中的每个名称或数值；命令从数据区发送的字节在取用之处检查，恰好是发送的那些：除 `INTO` 外的每个数据区（`WRITEQ TS` 的 `FROM`，“the data to be written to temporary storage”，CICS TS 5.3 Application Programming Reference 第 864 页；还有 `WRITEQ TD`、`START`、`SEND`、`WEB SEND`、`PUT CONTAINER`、`WRITE`、`REWRITE`、`RETURN COMMAREA`、`RIDFLD`、`DOCUMENT` 的数据、`SYMBOLLIST` 和 `VALUE`、`URL`、`HTTPHEADER`）。带 `LENGTH`、`FLENGTH` 或 `FROMLENGTH` 时，发送的字节可以少于数据项，也可以越过它直到记录末尾；下标和引用修改会移动它们。`INTO` 只得到数据那么长的字节，`QIDERR`、`ITEMERR` 或 `NOTFND` 之后什么也得不到；其余部分保留标记。`SET` 和命令设置的 `LENGTH` 所得到的字节失去标记。没有 `cics.mapsets` 时，`SEND MAP FROM` 只发送符号映像中有名字且不是 LOW-VALUES 的字段（dfhp4_sendmap），所以只检查这些字段的字节，不检查 `FILLER`。
     - `EXEC DLI`：命令之前检查每个名称或数值；发送的字节在取用之处恰好检查：`ISRT`、`REPL`、`DLET` 和 `LOAD` 的 I/O 区中的段（没有 `SEGLENGTH` 时可以越过数据项）、`KEYS` 以及 `LOG`、`CHKP`、`SYMCHKP` 的区域。`INTO` 和 `KEYFEEDBACK` 是接收的；`GE` 之后不放入任何内容。
     - `EXEC SQL`，在语句读取之处：输入宿主变量及其指示变量，“to pass data to the database”（Pro*COBOL Programmer's Guide 10.2，2-5），还有 `OPEN` 所打开游标的宿主变量、`PREPARE` 和 `EXECUTE IMMEDIATE` 的文本、`FOR`、`ABSOLUTE`、LOB 缓冲区、描述符和 SQLDA；宿主表按发送的行逐行检查，行数以 `FOR` 为准。`VARCHAR` 输入值只检查其长度覆盖的字符；存放动态语句文本的宿主变量整体检查，`VARCHAR` 也一样。输出宿主变量不检查，什么也没得到的宿主变量（`NULL`、`NOT FOUND`、`COMMIT`）保留标记。
-  - `CALL` 之后只遗忘其 `BY REFERENCE` 参数和 `RETURNING` 数据项的标记：只传递了一部分的记录，其余部分仍是未定义的。
+  - 在 `CALL` 处只遗忘其 `BY REFERENCE` 参数的标记：只传递了一部分的记录，其余部分仍是未定义的。`RETURNING` 数据项在得到值时才成为已定义。执行 `ON EXCEPTION` 或 `ON OVERFLOW` 时它 "is not changed"（第 323 页），仍是未定义的。在 Java 中它此时算作已定义，尚未与 `run` 一致，因此会显示其中的字节。
   - `GLOBAL`、`EXTERNAL` 记录、`GLOBAL` 文件的记录或有语句取了其地址的记录，其标记也保留，尽管其他程序可能改变它：之后使用其中的未定义字节会被拒绝，而不是放过。
   - 含有 `CALL` 的程序仍然不用 `MOVE` 携带标记。
   - 被调用程序放在其参数末尾之后、记录其余部分中的内容仍带有标记：之后使用这些字节会被拒绝。

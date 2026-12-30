@@ -39,6 +39,8 @@ Related: [semantic rules](../execution/semantic-rules.md) · [Java translation](
 | Java: [characters which are no digits](#characters-which-are-no-digits) in the numbers of a group, by a `MOVE` to the group or from a program called | Digits were made of them | They stay, as with `run` | Translate again |
 | Java: a dialect of the IBM mainframe, [a `MOVE` to a part of a record area](#the-rest-of-a-record-area) after a shorter record was read | The rest was taken as defined | The run stops where the rest is used, as with `run` | Read only what the record has, or fill all of it |
 | Dialects of the IBM mainframe: [an item which a shorter record left undefined](#items-which-a-shorter-record-leaves-undefined) in a comparison of pointers, `ADVANCING`, `LINAGE`, `JSON GENERATE`, `XML GENERATE`, as `RELATIVE KEY` or as the program name of `LINK` or `XCTL` | The run went on with what was in the bytes | The run stops there | Test the length of the record first |
+| Dialects of the IBM mainframe, `run` and compiled programs: [`CALL` with a part of a shorter record](#a-call-with-a-part-of-a-shorter-record) `BY REFERENCE` | The run stopped at each such `CALL`, as `F is used` | It goes on, and stops only if the parameter is longer than the argument and reaches undefined bytes | Nothing, or give the parameter the length of the argument |
+| Dialects of the IBM mainframe, `run` and compiled programs: an item after `RETURNING` which a shorter record left undefined, [used in `ON EXCEPTION`](#a-call-with-a-part-of-a-shorter-record) or `ON OVERFLOW` | The run went on with what was in the bytes | The run stops where the item is used | Put a value into the item in that phrase first |
 | Java with a [description of the input](input/README.md) which does not tell all of a parameter: [`GO TO … DEPENDING ON` a number, or `CALL` of a name](#numbers-and-names-which-the-description-does-not-tell) in that part | `GO TO` went on with the next statement; `CALL` stopped with a message without a readable name | The run stops there, as with `run` | Give the item a value in the description, and translate again |
 | `run` with a [description of the input](input/README.md) which does not tell all of a parameter: [`INITIALIZE` of a group with `FILLER`](#filler-which-initialize-leaves) in that part, and then a use of the whole group | The run went on with bytes which nobody gave | The run stops there, as in Java | Move something to the group before the `INITIALIZE`, or give the rest in the description |
 | `run` with such a description: `SET` of a pointer in that part, or `ACCEPT` of an item in it, and then its use | The run stopped, as the item is not known | The run goes on, as the item has a value | Nothing |
@@ -437,6 +439,82 @@ N is used, but READ left it undefined
 ```
 
 Test the length of the record before you use such an item, as the program does with `L`, or put something into the item after the `READ`.
+
+## A CALL with a part of a shorter record
+
+**With a dialect of the IBM mainframe a `CALL` can pass a part of a record which was read, also if the record was shorter than the others.** The argument itself has to be read. What is after it in the record counts only if the parameter of the program called is longer: both "must describe the same number of character positions" (Language Reference of Enterprise COBOL 6.4, p. 320).
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. PASSPART.
+       ENVIRONMENT DIVISION.
+       INPUT-OUTPUT SECTION.
+       FILE-CONTROL.
+           SELECT F ASSIGN TO 'short.dat'.
+       DATA DIVISION.
+       FILE SECTION.
+       FD F RECORD VARYING FROM 1 TO 6 DEPENDING ON L.
+       01 R.
+          05 K PIC X(3).
+          05 N PIC X(3).
+       WORKING-STORAGE SECTION.
+       01 L PIC 9.
+       PROCEDURE DIVISION.
+           OPEN OUTPUT F
+           MOVE 'ABC123' TO R
+           MOVE 3 TO L
+           WRITE R
+           CLOSE F
+           OPEN INPUT F
+           READ F
+           CALL 'SHOWKEY' USING K
+           CALL 'NOTTHERE' RETURNING N
+              ON EXCEPTION DISPLAY 'NOT THERE'
+           END-CALL
+           CALL 'SHOWALL' USING K
+           GOBACK.
+       END PROGRAM PASSPART.
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. SHOWKEY.
+       DATA DIVISION.
+       LINKAGE SECTION.
+       01 A PIC X(3).
+       PROCEDURE DIVISION USING A.
+           DISPLAY 'KEY ' A
+           GOBACK.
+       END PROGRAM SHOWKEY.
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. SHOWALL.
+       DATA DIVISION.
+       LINKAGE SECTION.
+       01 B PIC X(6).
+       PROCEDURE DIVISION USING B.
+           DISPLAY 'ALL ' B '|'
+           GOBACK.
+       END PROGRAM SHOWALL.
+```
+
+With `--dialect IBM` the first two `CALL`s show this, and the last one stops the run:
+
+```text
+KEY ABC
+NOT THERE
+```
+
+The message:
+
+```text
+what is after K in its record is used by SHOWALL, whose parameter B is longer, but READ left it undefined
+```
+
+- **The parameter is longer:** describe it with the length of the argument, or fill the rest after the `READ`. With `MOVE SPACES TO N` before the last `CALL` the program shows `ALL ABC   |`. What the program called does with the parameter does not count, only its length.
+- **`OCCURS DEPENDING ON` in the parameter** counts with its most occurrences. A record which has such a table itself is passed with its maximum length (p. 206), so its `CALL` stops after each shorter record. Pass it `BY CONTENT`.
+- **`RETURNING` with a program which is not there:** the item "is not changed" (p. 323), so `N` is still undefined in `ON EXCEPTION`, and `DISPLAY N` stops the run there. Put a value into it first, as `MOVE SPACES TO N` in that phrase.
+- **`[[calls]]` of a description of the input, DL/I or MQ** in the place of the program: the run stops if anything after the argument is undefined, with `which is no program of the run` in the message. Fill the rest after the `READ`.
+- **In Java** none of this holds yet:
+  - The run stops at each `CALL` with a part of such a record, also where the lengths agree: `F is used, but READ left it undefined`. Fill the rest after the `READ`.
+  - A program whose `CALL` has a parameter longer than its argument is refused when it is translated: `CALL with K, which is shorter than B`.
+  - `DISPLAY N` in `ON EXCEPTION` shows what is in the undefined bytes and does not stop.
 
 ## A comma behind a PICTURE
 

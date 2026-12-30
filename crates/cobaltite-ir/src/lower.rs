@@ -987,6 +987,7 @@ fn program<'a>(
         checks_parameter_count: p.settings.checks_parameter_count,
         unit,
         parameters: l.parameters.iter().map(|&i| p.items[i].name.clone().unwrap_or_default()).collect(),
+        parameter_sizes: l.parameter_sizes(),
         takes,
         entry_parameters: l.entry_parameters.iter().map(|&i| crate::EntryParameter { name: p.items[i].name.clone().unwrap_or_default(), item: i }).collect(),
         // Only by the rules of the dialects which execute the omitted-argument condition (see `Lowerer::omitted`).
@@ -1891,6 +1892,20 @@ impl<'a> Lowerer<'a> {
 
     pub fn parameters(&self) -> &[ItemId] {
         &self.parameters
+    }
+
+    /// See [`Program::parameter_sizes`]. A record which redefines a parameter is at its place, unless it is a parameter itself.
+    fn parameter_sizes(&self) -> Vec<Option<usize>> {
+        let size = |i: ItemId, address: usize| {
+            let layout = self.program.items[i].layout.filter(|_| !self.program.is_unbounded(i))?;
+            Some(address + layout.total() as usize)
+        };
+        let of = |n: usize| {
+            let there = self.records.iter().filter(|(_, r)| r.0 == Area::Parameter(n)).map(|(&i, r)| size(i, r.1));
+            // One with no record of its own there, as its address is set, has no size which is known.
+            there.reduce(|a, b| Some(a?.max(b?))).flatten()
+        };
+        (0..self.parameters.len()).map(of).collect()
     }
 
     /// Adds an EXTERNAL record to [`Program::externals`].

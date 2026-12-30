@@ -1145,6 +1145,71 @@ fn the_guide_on_filler_which_initialize_leaves_hrlhlhpdf90b() {
     fs::remove_dir_all(&work).unwrap();
 }
 
+/// The program PASSPART of docs/using/other-results.md: with `run` and compiled a CALL passes a part of a shorter record to a parameter of its
+/// length, the item of RETURNING of a program which is not there stays undefined, and a longer parameter stops the run (Enterprise COBOL 6.4
+/// Language Reference, pp. 320, 323). The remedies of the page help, and Java does what the page tells of it.
+#[test]
+fn the_guide_on_a_call_with_a_part_of_a_shorter_record() {
+    let pages = [
+        include_str!("../../../docs/using/other-results.md"),
+        include_str!("../../../docs/zh/using/other-results.md"),
+        include_str!("../../../docs/ja/using/other-results.md"),
+    ]
+    .map(|p| p.replace('\r', ""));
+    let blocks: Vec<&str> = pages[0].split("```").skip(1).step_by(2).map(|b| b.split_once('\n').unwrap().1).collect();
+    let at = blocks.iter().position(|b| b.contains("PROGRAM-ID. PASSPART.")).unwrap();
+    let [source, shows, told] = blocks[at..at + 3] else { unreachable!() };
+    let java_stops = "F is used, but READ left it undefined";
+    let java_refuses = "CALL with K, which is shorter than B";
+    for (page, texts) in pages.iter().zip([(); 3].map(|()| [source, shows, told, "`ALL ABC   |`", "`MOVE SPACES TO N`", "`which is no program of the run`", java_stops, java_refuses])) {
+        texts.iter().for_each(|t| assert!(page.contains(t), "{t}"));
+    }
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("guide-call-{}", std::process::id()));
+    let runtimes = Runtimes::default();
+    let source: String = source.lines().map(|l| format!("{}\n", l.trim_start())).collect::<String>().replace("PASSPART.", "M.");
+    let last = "CALL 'SHOWALL' USING K\n";
+    let phrase = "ON EXCEPTION DISPLAY 'NOT THERE'\n";
+    let with = |from: &str, to: &str| {
+        assert_eq!(source.matches(from).count(), 1, "{from}");
+        source.replace(from, to)
+    };
+    let used = "N is used, but READ left it undefined";
+    let all = [
+        (source.clone(), shows.to_string(), Some(told.trim())),
+        (with(last, &format!("MOVE SPACES TO N\n{last}")), format!("{shows}ALL ABC   |\n"), None),
+        (with(phrase, &format!("{phrase}DISPLAY N\n")), shows.to_string(), Some(used)),
+        (with(phrase, &format!("{phrase}MOVE SPACES TO N\nDISPLAY N '|'\n")), format!("{shows}   |\nALL ABC   |\n"), None),
+    ];
+    let folders = WAYS.map(|w| work.join("ways").join(w));
+    folders.iter().for_each(|f| fs::create_dir_all(f).unwrap());
+    for (text, expected, stops) in all {
+        fs::write(work.join("ways/m.cbl"), &text).unwrap();
+        let mut outputs = vec![cobaltite("run", "IBM", &folders[0], None).output().unwrap()];
+        if let Ok(options) = native::options() {
+            let made = cobaltite("compile", "IBM", &folders[1], None).args(options).args(["-o", "program"]).output().unwrap();
+            assert!(made.status.success(), "{}", shown(&made));
+            outputs.push(Command::new(folders[1].join("program")).current_dir(&folders[1]).stdin(Stdio::null()).output().unwrap());
+        }
+        for o in outputs {
+            let is_told = stops.is_none_or(|t| String::from_utf8_lossy(&o.stderr).contains(t));
+            assert!(o.status.success() == stops.is_none() && String::from_utf8_lossy(&o.stdout) == expected && is_told, "{text}\n{}", shown(&o));
+        }
+    }
+    // Java: the longer parameter, the CALL with a part of the record, and the item of RETURNING.
+    let without = with(last, "");
+    let returning = with(&format!("{phrase}END-CALL\n{last}"), &format!("{phrase}DISPLAY 'SHOWN' N\nEND-CALL\n")).replace("CALL 'SHOWKEY' USING K\n", "");
+    for (text, is_translated, expected, told) in [(source.clone(), false, "", java_refuses), (without, true, "", java_stops), (returning, true, "NOT THERE\nSHOWN", "")] {
+        fs::write(work.join("ways/m.cbl"), &text).unwrap();
+        let _ = fs::remove_dir_all(&folders[2]);
+        fs::create_dir_all(&folders[2]).unwrap();
+        let done = in_java("IBM", &folders[2], &work, &runtimes, None);
+        let out = String::from_utf8_lossy(&done.output.stdout).to_string();
+        assert!(done.is_translated == is_translated && out.starts_with(expected) && (!out.is_empty() || expected.is_empty()), "{text}\n{}", shown(&done.output));
+        assert!(done.output.status.success() == told.is_empty() && String::from_utf8_lossy(&done.output.stderr).contains(told), "{text}\n{}", shown(&done.output));
+    }
+    fs::remove_dir_all(&work).unwrap();
+}
+
 /// The programs of docs/using/other-results.md, the same in the three languages, show in each way what the page has (the last one: `java_names.rs`): an intermediate
 /// result with more than 30 digits (Enterprise COBOL 6.5 Programming Guide, pp. 837-840), a record which is too short for a file
 /// which is not open (cobc 3.2), and what Java had otherwise (HRLHLHPDF80D, GUID-FC6FFD2F, Language Reference of 6.4, pp. 75, 338, 429).
@@ -1158,7 +1223,7 @@ fn the_guide_on_other_results() {
     let [english, chinese, japanese] = pages.map(|p| p.replace('\r', "").split("```").skip(1).step_by(2).map(|b| b.split_once('\n').unwrap().1.to_string()).collect::<Vec<_>>());
     assert_eq!(english, chinese);
     assert_eq!(english, japanese);
-    let [digits, products, warning, short, statuses, long, long_statuses, setting, set, wide, positions, hundreds, rest, first, one, slack, free, letters, kept, area, part, stop, behind, suppressed, used, comma, parts, ..] = &english[..] else {
+    let [digits, products, warning, short, statuses, long, long_statuses, setting, set, wide, positions, hundreds, rest, first, one, slack, free, letters, kept, area, part, stop, behind, suppressed, used, _, _, _, comma, parts, ..] = &english[..] else {
         panic!("{english:?}")
     };
     let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("guide-results-{}", std::process::id()));

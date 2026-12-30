@@ -41,6 +41,8 @@
 | Java：集団への `MOVE` や呼び出したプログラムが、集団の数字項目に入れた[数字でない文字](#数字でない文字) | 数字に変わった | そのまま残る（`run` と同じ） | 変換し直す |
 | Java：IBM メインフレームの方言で、短いレコードを読んだ後に[レコード領域の一部へ `MOVE` する](#レコード領域の残り)場合 | 残りを定義済みとして扱う | 残りを使うところで実行が止まる。`run` と同じ | レコードにあるものだけを読むか、領域全体を埋める |
 | IBM メインフレームの方言：ポインターの比較、`ADVANCING`、`LINAGE`、`JSON GENERATE`、`XML GENERATE`、または `RELATIVE KEY`、`LINK` と `XCTL` のプログラム名としての、[短いレコードが未定義のまま残した項目](#短いレコードが未定義のまま残す項目) | そのバイトにあった内容で続行 | そこで実行が止まる | 先にレコードの長さを調べる |
+| IBM メインフレームの方言、`run` とコンパイルしたプログラム：`BY REFERENCE` で[短いレコードの一部を渡す `CALL`](#短いレコードの一部を渡す-call) | そのような `CALL` ごとに `F is used` で実行が止まった | 続行し、仮引数が引数より長く、未定義のバイトに届くときだけ止まる | 不要。または、仮引数を引数と同じ長さにする |
+| IBM メインフレームの方言、`run` とコンパイルしたプログラム：短いレコードが未定義のまま残した `RETURNING` の項目を [`ON EXCEPTION`](#短いレコードの一部を渡す-call) や `ON OVERFLOW` で使う | そのバイトにあった内容で続行 | 項目を使う所で実行が止まる | その句で先に項目へ値を入れる |
 | Java で、[入力の記述](input/README.md)がパラメーターのすべてを示していない場合：`GO TO … DEPENDING ON` の数や `CALL` の名前が[示されていない部分にある](#記述が示していない数と名前) | `GO TO` は次の文に進み、`CALL` は読める名前のないメッセージで止まった | `run` と同じく、そこで実行が止まる | 記述でその項目に値を与え、翻訳し直す |
 | `run` で、[入力の記述](input/README.md)がパラメーターのすべてを示していない場合：その部分にある [`FILLER` を含む集団項目の `INITIALIZE`](#initialize-が変えない-filler) の後に、集団項目全体を使う | 誰も与えていないバイトのまま実行が続いた | Java と同じく、そこで実行が止まる | `INITIALIZE` の前に集団項目へ転記するか、記述で残りを与える |
 | 同じ記述がある `run`：その部分にあるポインターの `SET`、または項目の `ACCEPT` と、その後の使用 | 項目が不明なため、実行が止まった | 項目に値があるため、実行が続く | 何もしなくてよい |
@@ -439,6 +441,82 @@ N is used, but READ left it undefined
 ```
 
 このような項目を使う前に、プログラムの `L` のようにレコードの長さを調べるか、`READ` の後でその項目に値を入れてください。
+
+## 短いレコードの一部を渡す CALL
+
+**IBM メインフレームの方言では、読んだレコードがほかより短くても、`CALL` でその一部を渡せます。** 引数そのものは読まれている必要があります。レコードの中で引数の後ろにあるものは、呼ばれたプログラムの仮引数のほうが長いときだけ関係します。両者は "must describe the same number of character positions" です（Enterprise COBOL 6.4 の Language Reference、320 ページ）。
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. PASSPART.
+       ENVIRONMENT DIVISION.
+       INPUT-OUTPUT SECTION.
+       FILE-CONTROL.
+           SELECT F ASSIGN TO 'short.dat'.
+       DATA DIVISION.
+       FILE SECTION.
+       FD F RECORD VARYING FROM 1 TO 6 DEPENDING ON L.
+       01 R.
+          05 K PIC X(3).
+          05 N PIC X(3).
+       WORKING-STORAGE SECTION.
+       01 L PIC 9.
+       PROCEDURE DIVISION.
+           OPEN OUTPUT F
+           MOVE 'ABC123' TO R
+           MOVE 3 TO L
+           WRITE R
+           CLOSE F
+           OPEN INPUT F
+           READ F
+           CALL 'SHOWKEY' USING K
+           CALL 'NOTTHERE' RETURNING N
+              ON EXCEPTION DISPLAY 'NOT THERE'
+           END-CALL
+           CALL 'SHOWALL' USING K
+           GOBACK.
+       END PROGRAM PASSPART.
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. SHOWKEY.
+       DATA DIVISION.
+       LINKAGE SECTION.
+       01 A PIC X(3).
+       PROCEDURE DIVISION USING A.
+           DISPLAY 'KEY ' A
+           GOBACK.
+       END PROGRAM SHOWKEY.
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. SHOWALL.
+       DATA DIVISION.
+       LINKAGE SECTION.
+       01 B PIC X(6).
+       PROCEDURE DIVISION USING B.
+           DISPLAY 'ALL ' B '|'
+           GOBACK.
+       END PROGRAM SHOWALL.
+```
+
+`--dialect IBM` では最初の 2 つの `CALL` が次のように表示し、最後の `CALL` で実行が止まります。
+
+```text
+KEY ABC
+NOT THERE
+```
+
+メッセージ：
+
+```text
+what is after K in its record is used by SHOWALL, whose parameter B is longer, but READ left it undefined
+```
+
+- **仮引数のほうが長い場合：** 引数と同じ長さで記述するか、`READ` の後で残りを埋めてください。最後の `CALL` の前に `MOVE SPACES TO N` を置くと、`ALL ABC   |` と表示されます。関係するのは仮引数の長さだけで、呼ばれたプログラムがそれをどう使うかは関係しません。
+- **仮引数の `OCCURS DEPENDING ON`** は最大の反復回数で数えます。そのような表を自分で持つレコードは最大の長さで渡される（206 ページ）ので、短いレコードの後ではその `CALL` は必ず止まります。`BY CONTENT` で渡してください。
+- **存在しないプログラムと `RETURNING`：** 項目は "is not changed"（323 ページ）なので、`ON EXCEPTION` の中で `N` は未定義のままで、`DISPLAY N` で実行が止まります。その句の `MOVE SPACES TO N` のように、先に値を入れてください。
+- **プログラムの代わりに入力の記述の `[[calls]]`、DL/I、MQ が応える場合：** 引数の後ろに未定義のものがあれば実行が止まり、メッセージに `which is no program of the run` が入ります。`READ` の後で残りを埋めてください。
+- **Java では**、どれもまだこのとおりではありません。
+  - 長さが同じでも、そのようなレコードの一部を渡す `CALL` ごとに実行が止まります：`F is used, but READ left it undefined`。`READ` の後で残りを埋めてください。
+  - 仮引数が引数より長い `CALL` のあるプログラムは、変換のときに拒否されます：`CALL with K, which is shorter than B`。
+  - `ON EXCEPTION` の `DISPLAY N` は未定義のバイトの中身を表示し、止まりません。
 
 ## PICTURE の後のコンマ
 

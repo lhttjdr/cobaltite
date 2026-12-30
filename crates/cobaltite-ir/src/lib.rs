@@ -222,6 +222,9 @@ pub struct Program {
     pub unit: Unit,
     /// The names of what it is called with.
     pub parameters: Vec<String>,
+    /// For each of these, how many bytes it describes at most, with all records which redefine it and all occurrences of its tables. `None`:
+    /// there is no most, as with OCCURS UNBOUNDED. See [`undefined::reach_behind`].
+    pub parameter_sizes: Vec<Option<usize>>,
     /// For each name after USING of the header, which can be there twice: its parameter.
     pub takes: Takes,
     /// [MF] The parameters which only ENTRY statements name (HRLHLHPDF902). The first has the number after that of

@@ -11,7 +11,8 @@ use std::ops::Range;
 
 use cobaltite_rules::unspecified::Policy;
 use cobaltite_runtime::calls::TextFunction;
-use cobaltite_runtime::undefined::{Marks, Taken};
+use cobaltite_rules::libraries::shown;
+use cobaltite_runtime::undefined::{self, Marks, Taken};
 use cobaltite_runtime::unknown::{self, Unknown};
 
 use crate::Ctx;
@@ -94,6 +95,11 @@ impl Undefined {
     /// [MF] The RELATIVE KEY of `file` after READ NEXT or PREVIOUS came to a locked record with another number: UFI037.
     pub(crate) fn locked(&mut self, ptr: *const u8, len: u64, file: &str) {
         self.marks.locked(ptr as usize..ptr as usize + len as usize, file);
+    }
+
+    /// The file whose READ left some of these bytes undefined.
+    pub(crate) fn left_by_read(&self, at: usize, len: usize) -> Option<&str> {
+        self.marks.left_by_read(&(at..at + len))
     }
 
     /// What is put there is not undefined any more, and known.
@@ -253,6 +259,52 @@ pub unsafe extern "C" fn cbl_used(ctx: *mut Ctx, ptr: *const u8, len: u64, name:
     if !ctx.undefined.marks.is_empty() {
         ctx.check(ptr as usize, len as usize, name, program);
     }
+}
+
+/// The program `called` gets the argument `argument` at `ptr` as its parameter `parameter` and reaches `reach` bytes from there, or with -1
+/// all of the `len` to the end of its record (`cobaltite_ir::undefined::reach_behind`): READ must not have left them undefined.
+///
+/// # Safety
+///
+/// Only the addresses count.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_used_behind(ctx: *mut Ctx, ptr: *const u8, len: u64, reach: i64, argument: u32, called: u32, parameter: u32) {
+    let ctx = &mut *ctx;
+    let count = u64::try_from(reach).map_or(len, |r| r.min(len)) as usize;
+    let file = ctx.undefined.left_by_read(ptr as usize, count);
+    let text = file.map(|file| undefined::text_behind(ctx.text(argument), ctx.text(called), ctx.text(parameter), file));
+    if let Some(text) = text {
+        ctx.fail(&text);
+    }
+}
+
+/// Whether something else than a program answers a CALL in `program` of the name at `name`, which no program has, and no routine which asks for
+/// its bytes itself: asked before it is found where the arguments are, as the interpreter does.
+///
+/// # Safety
+///
+/// `name` has `name_len` bytes.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_answered(ctx: *mut Ctx, program: u32, name: *const u8, name_len: u64) -> bool {
+    let ctx = &mut *ctx;
+    let is_oracle = ctx.meta.programs[program as usize].is_oracle;
+    let called = crate::programs::name_in(ctx, name, name_len);
+    ctx.answers(program, &called) && !crate::library::cbl_calls_routine(ctx, program, name, name_len, true, is_oracle, false)
+}
+
+/// What answers that CALL can reach all of the `len` bytes from the argument `argument` at `ptr` to the end of its record
+/// (`cobaltite_ir::undefined::reach_of_answer`): READ must not have left them undefined.
+///
+/// # Safety
+///
+/// `name` has `name_len` bytes; of `ptr` only the address counts.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_used_by_answer(ctx: *mut Ctx, name: *const u8, name_len: u64, ptr: *const u8, len: u64, argument: u32) {
+    let ctx = &mut *ctx;
+    let Some(file) = ctx.undefined.left_by_read(ptr as usize, len as usize).map(str::to_string) else { return };
+    let called = crate::programs::name_in(ctx, name, name_len);
+    let text = undefined::text_answered(ctx.text(argument), &shown(&called), &file);
+    ctx.fail(&text);
 }
 
 /// [MF] The item `name` is compared with 0 for being equal: that is known of a status which is not 0 (`Marks::check_as`).

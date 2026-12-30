@@ -1208,6 +1208,9 @@ impl<'a> Machine<'a> {
                 }
                 if self.answers(&name) {
                     self.counts_prototype(program, letters)?;
+                    if !self.is_routine(&name) {
+                        self.check_behind_answered(&name, arguments)?;
+                    }
                 }
                 if convention.returning_is_first {
                     if let Some(text) = description::services::refused_with_1024(&name, self.policy()) {
@@ -1892,7 +1895,7 @@ impl<'a> Machine<'a> {
         self.memory.passes(self.callers.len(), end);
         self.memory.listed(self.callers.len(), end, || {
             let program = &self.programs[self.current.program];
-            [undefined::end_uses(program, end), cobaltite_ir::unknown::end_places(end, program)]
+            [undefined::end_uses_before_call(program, end), cobaltite_ir::unknown::end_places(end, program)]
         });
         // [MF] A routine which is executed asks itself for the bytes which it reads, and forgets only the marks of those which it puts.
         let mut is_routine = false;
@@ -1902,7 +1905,7 @@ impl<'a> Machine<'a> {
                 self.check_all(&cobaltite_ir::unknown::place_uses(name))?;
             }
             is_routine = self.calls_routine(end);
-            self.check_all(&if is_routine { undefined::end_uses_of_routine(program, end) } else { undefined::end_uses(program, end) })?;
+            self.check_all(&if is_routine { undefined::end_uses_of_routine(program, end) } else { undefined::end_uses_before_call(program, end) })?;
         }
         if undefined::called(end).is_some() {
             if !self.undefined.is_empty() && !is_routine {

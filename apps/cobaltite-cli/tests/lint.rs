@@ -331,6 +331,23 @@ fn codes_prefixes_and_sources() {
     std::fs::remove_dir_all(&folder).unwrap();
 }
 
+/// A parameter longer than its argument is a remark, also where the program called passes its own on: both "must describe the same number of
+/// character positions" (Enterprise COBOL 6.4 Language Reference, p. 320). One of the same length is none.
+#[test]
+fn call_with_a_longer_parameter_p320() {
+    let check = |name: &str| {
+        let file = format!("{}/tests/compile/undefined-call-{name}-ibm.cbl", env!("CARGO_MANIFEST_DIR"));
+        let out = Command::new(env!("CARGO_BIN_EXE_cobaltite")).env_remove("ORACLE_HOME").args(["check", "--dialect", "IBM", &file]).output().unwrap();
+        String::from_utf8_lossy(&out.stdout).to_string() + &String::from_utf8_lossy(&out.stderr)
+    };
+    let longer = "remark: SUB uses 6 bytes of A, but R3 has only 3 bytes";
+    for (name, told) in [("longer", longer), ("redefined", longer), ("passed-on-longer", "remark: SUB2 uses 6 bytes of A, but A has only 3 bytes")] {
+        let shown = check(name);
+        assert!(shown.contains(told) && shown.contains("[CAL002]"), "{name}: {shown}");
+    }
+    assert!(!check("same").contains("CAL002"));
+}
+
 /// FML-056: the translator of CICS gives a program without USING the parameters DFHEIBLK and DFHCOMMAREA (CICS TS 5.3 Application
 /// Programming Guide, SC34-7401-00, pp. 34, 89), so a CALL can pass them. A program without CICS has none.
 #[test]

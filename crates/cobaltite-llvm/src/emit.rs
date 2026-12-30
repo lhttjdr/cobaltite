@@ -3942,6 +3942,7 @@ impl<'a> Gen<'a> {
     /// `call_described`; else the code after this is for the program which is not there. Before
     /// that, it can be a call of DL/I; `literal` is the name if it is not in an item.
     fn described(&mut self, name: &str, length: &str, literal: Option<&str>, arguments: &[cobaltite_ir::Argument], returning: Option<&Returning>, then: BlockId) {
+        self.check_behind_answered(name, length, arguments);
         // What is not of the run uses its arguments, as the interpreter's `call` has it.
         self.check_known_given(name, length, literal, arguments);
         self.library_call(name, length, literal, arguments, returning, then);
@@ -4483,6 +4484,7 @@ impl<'a> Gen<'a> {
         // back (`cobaltite_ir::ReturningFirst`).
         let is_first = callee.returning_is_first && callee.has_giving && matches!(returning, Some(Returning::Nothing));
         let mut settled: Option<(&Place, String)> = None;
+        let mut places = Vec::new();
         for (i, a) in arguments.iter().enumerate() {
             let omitted_value = cobaltite_ir::omitted_value(values, i, a);
             let given = omitted_value.as_ref().unwrap_or(a);
@@ -4507,8 +4509,9 @@ impl<'a> Gen<'a> {
             self.line(format!("{ls} = getelementptr i64, ptr {lens}, i64 {i}"));
             self.line(format!("store i64 {len}, ptr {ls}"));
             if is_first && i == 0 {
-                settled = Some((&a.place, ptr));
+                settled = Some((&a.place, ptr.clone()));
             }
+            places.push((ptr, len));
         }
         for ask in taken.iter().flat_map(|t| &t.asks) {
             if !self.asks_for_storages(ask, passed, &callee.name, is_literal) {
@@ -4518,6 +4521,10 @@ impl<'a> Gen<'a> {
         // What it reads of the EIB which it may get as an argument has to be known.
         if addressed.is_none() && callee.eib_parameters.iter().any(|f| !matches!(f, Some(b) if b.is_empty())) {
             self.line(format!("call void @cbl_eib_arguments(ptr %ctx, i32 {id}, ptr {ptrs}, i64 {count})"));
+        }
+        // Not of a method, whose arguments were looked at before with their whole records.
+        if addressed.is_none() {
+            self.check_behind(id, arguments, &places);
         }
         // After the arguments, as the interpreter's `enter_program_at`.
         self.line(format!("call void @cbl_called_again(ptr %ctx, i32 {id})"));

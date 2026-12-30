@@ -3,7 +3,7 @@
 
 mod common;
 
-use common::{check_group_started_by, check_groups, check_groups_by, interpreted_by, interpreted_failure, java_failures, model_by, options, translated_together, with_files};
+use common::{check_group_started_by, check_groups, check_groups_by, interpreted_by, interpreted_failure, java_failures, java_shown, model_by, options, translated_together, with_files};
 use cobaltite_semantics::Dialect;
 
 fn subprogram(name: &str, data: &str, linkage: &str, using: &str, procedure: &str) -> String {
@@ -901,12 +901,17 @@ fn undefined_passed_and_released() {
     let calls = [
         ("UPASSR", "CALL 'UPASSRS' USING R. DISPLAY 'NO'."),
         ("UPASSC", "CALL 'UPASSCS' USING BY CONTENT R. DISPLAY 'NO'."),
-        ("UPASSP", "CALL 'UPASSPS' USING R(1:3). DISPLAY R(1:3) '|'. DISPLAY R."),
         ("UPASSW", "CALL 'UPASSWS' USING W. DISPLAY W '|'. DISPLAY R(3:2)."),
         ("UPASSB", "CALL 'UPASSBS' USING BY CONTENT R(1:3). DISPLAY R(4:1)."),
     ];
     let groups: Vec<Vec<String>> = calls.iter().map(|(name, procedure)| vec![main(name, procedure), sub(&format!("{name}S"))]).collect();
     check_groups("undefined passed by call", &groups, &[]);
+    // A part of the record whose length the parameter has goes on with `run` (p. 320: "the same number of character positions"). Java
+    // does not ask yet how far the program called reaches: it uses the whole record, and stops at the CALL.
+    let part = [main("UPASSP", "CALL 'UPASSPS' USING R(1:3). DISPLAY R(1:3) '|'. DISPLAY R."), sub("UPASSPS")];
+    let shown = java_shown("undefined part passed by call", &[part.to_vec()], Dialect::default());
+    let stops = cobaltite_ir::undefined::message("F", "F");
+    assert!(!shown[0].contains("CALLED") && shown[0].contains(&stops), "{shown:?}");
     // STRING in a program called forgets only the marks of its own storage, not those of its caller.
     let callee = "IDENTIFICATION DIVISION.\nPROGRAM-ID. UKEPTS.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
                   SELECT G ASSIGN TO '@/UKEPTS.dat' FILE STATUS S.\nDATA DIVISION.\nFILE SECTION.\n\
