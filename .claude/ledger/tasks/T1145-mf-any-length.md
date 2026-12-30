@@ -2,17 +2,17 @@
 id: T1145
 title: Micro Focus: ANY LENGTH (valid, refused today)
 short: MF：ANY LENGTH
-state: running
+state: waiting
 priority: high
 size: M
 estimate_h: 2
 owner: runtime-engineer
 worktree: ../koopa-rs-t1145-any-length
 branch: t1145-any-length
-depends: []
+depends: [T0048]
 claims: []
 progress: 30
-batch: 302
+batch: 303
 ---
 
 ## Brief
@@ -38,3 +38,4 @@ Cause D of studies/T1108.md (DAT-260, 353): forbidden in an outermost program up
 ## Cut and decisions (PM, 2026-12-30)
 
 This task: slice 1, outermost programs from 5.0 on; ENTRY and OCCURS DEPENDING ON arguments stay refused. Rest: T1202.
+- 2026-12-30 pm: design passed (4b32f2448); coded after T0048. For the coder: the NOODOSLIDE paragraph belongs to item 1 of the NotTold list; add the ODO part BY CONTENT to ANL-123.

@@ -1,0 +1,112 @@
+pool-run: 5 runs are under way on each machine; waiting for a place
+pool-run: running now
+pool-run: took i-0d1bd53cba1272875 (4 other runs there)
+pool-run: t1215-mut starts from the build of none
+== MUT 0
+23 of 944 cases (COBALTITE_CASES)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in 7.15s
+== MUT 1
+23 of 944 cases (COBALTITE_CASES)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in 3.94s
+== MUT 2
+23 of 944 cases (COBALTITE_CASES)
+1 of 23 cases differ:
+calls-1449 returning-global-no-address: the item is GLOBAL in the program around (HRLHLHDPF602)
+java: Some(3)
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 7 filtered out; finished in 3.93s
+error: test failed, to rerun pass `-p cobaltite-cli --test call_cases`
+error: 1 target failed:
+== MUT 3
+23 of 944 cases (COBALTITE_CASES)
+1 of 23 cases differ:
+calls-1451 returning-storage-gone: the storage of the item was given back (HRLHLHDPF602)
+java: Some(3)
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 7 filtered out; finished in 3.86s
+error: test failed, to rerun pass `-p cobaltite-cli --test call_cases`
+error: 1 target failed:
+== MUT 4
+23 of 944 cases (COBALTITE_CASES)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in 3.93s
+== MUT 5
+23 of 944 cases (COBALTITE_CASES)
+1 of 23 cases differ:
+calls-1466 argument-before-returning: neither the argument nor the item after RETURNING has an address (HRLHLHDPF602)
+java: Some(3)
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 7 filtered out; finished in 3.94s
+error: test failed, to rerun pass `-p cobaltite-cli --test call_cases`
+error: 1 target failed:
+== MUT 7
+23 of 944 cases (COBALTITE_CASES)
+2 of 23 cases differ:
+calls-1461 invoke-returning-no-address: the item after RETURNING of INVOKE has no address: the method does not run (HRLHLHDPF602)
+java: Some(3)
+calls-1462 invoke-returning-beyond-address: the item after RETURNING of INVOKE is beyond the storage at the address (HRLHLHDPF602)
+java: Some(3)
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 7 filtered out; finished in 4.08s
+error: test failed, to rerun pass `-p cobaltite-cli --test call_cases`
+error: 1 target failed:
+== MUT 8
+23 of 944 cases (COBALTITE_CASES)
+15 of 23 cases differ:
+calls-1445 returning-no-address: the item after RETURNING has no address: S does not run (HRLHLHDPF602)
+java: Some(3)
+calls-1446 giving-no-address: the same with GIVING an element of a table (HRLHLHDPF602)
+java: Some(3)
+calls-1447 returning-part-no-address: the same with a part which cannot leave its item (HRLHLHDPF602)
+java: Some(3)
+calls-1448 returning-not-set-no-address: S does not name R, and ends the run (HRLHLHDPF602)
+java: Some(0)
+calls-1449 returning-global-no-address: the item is GLOBAL in the program around (HRLHLHDPF602)
+java: Some(3)
+calls-1450 returning-beyond-address: the item is beyond the storage at the address (HRLHLHDPF602)
+java: Some(3)
+calls-1451 returning-storage-gone: the storage of the item was given back (HRLHLHDPF602)
+java: Some(3)
+calls-1452 returning-name-in-item-no-address: the name of the program is in an item (HRLHLHDPF602)
+java: Some(3)
+calls-1453 returning-pointer-no-address: the program is called by a pointer (HRLHLHDPF602)
+java: Some(3)
+calls-1459 returning-recursive-no-address: S is RECURSIVE (HRLHLHDPF602)
+java: Some(3)
+calls-1460 returning-parameter-no-address: the item is a parameter whose address was taken away (HRLHLHDPF602)
+java: Some(3)
+calls-1461 invoke-returning-no-address: the item after RETURNING of INVOKE has no address: the method does not run (HRLHLHDPF602)
+java: Some(3)
+calls-1462 invoke-returning-beyond-address: the item after RETURNING of INVOKE is beyond the storage at the address (HRLHLHDPF602)
+java: Some(3)
+calls-1465 returning-table-of-varying-length: the most occurrences of the item have to be there (HRLHLHDPF602)
+java: Some(3)
+calls-1467 returning-pointer-item-no-address: the item after RETURNING is a pointer (HRLHLHDPF602)
+java: Some(3)
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 7 filtered out; finished in 3.87s
+error: test failed, to rerun pass `-p cobaltite-cli --test call_cases`
+error: 1 target failed:
+pool-run: sccache: Compile requests 177 Cache hits 133 Cache misses 2 Non-cacheable calls 36 
+
+=== second run: CALLS-1464 changed
+pool-run: took i-0d1bd53cba1272875 (2 other runs there)
+== MUT 0
+test table_and_cases ... ok
+test a_program_called_does_nothing_without_an_address_for_returning_hrlhlhdpf602 ... ok
+1 of 944 cases (COBALTITE_CASES)
+test call_cases ... ok
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 4.05s
+== MUT 1
+test table_and_cases ... ok
+test a_program_called_does_nothing_without_an_address_for_returning_hrlhlhdpf602 ... ok
+1 of 944 cases (COBALTITE_CASES)
+test call_cases ... ok
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 4.24s
+== MUT 4
+test table_and_cases ... ok
+test a_program_called_does_nothing_without_an_address_for_returning_hrlhlhdpf602 ... ok
+1 of 944 cases (COBALTITE_CASES)
+thread 'call_cases' (1932954) panicked at apps/cobaltite-cli/tests/call_cases.rs:330:5:
+1 of 1 cases differ:
+calls-1464 returning-part-is-there: the part after RETURNING is in the storage at the address, and its item is not (HRLHLHDPF602)
+java: Some(3)
+test call_cases ... FAILED
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 5 filtered out; finished in 4.08s
+error: test failed, to rerun pass `-p cobaltite-cli --test call_cases`
+error: 1 target failed:
+pool-run: sccache: Compile requests 1 Cache hits 0 Cache misses 0 Non-cacheable calls 1 
