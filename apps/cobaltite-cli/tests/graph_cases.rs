@@ -781,13 +781,13 @@ fn letters_of_a_program_and_an_entry_hrcdrhcdir1r() {
     for (name, sources, graph, run) in [
         ("case", [main("case", &call("\"inn\"")), inn("case", "\"INN\""), entry("case", "inn")], "MAIN>SUBP", Some(of_entry)),
         ("case-written", [main("case", &call("\"INN\"")), inn("case", "\"INN\""), entry("case", "inn")], only, Some(of_program)),
-        ("case-item", [with_item(main("case", item)), inn("case", "\"INN\""), entry("case", "inn")], both, Some(of_entry)),
+        ("case-item", [with_item(main("case", item)), inn("case", "\"INN\""), entry("case", "inn")], "MAIN>SUBP", Some(of_entry)),
         ("nocase", [main("nocase", &call("\"inn\"")), inn("nocase", "\"INN\""), entry("nocase", "inn")], only, Some(of_program)),
         ("nocase-caller", [main("nocase", &call("\"inn\"")), inn("case", "\"inn\""), entry("nocase", "inn")], "MAIN>SUBP", Some(of_entry)),
         ("lower", [main("case fold-call-name\"lower\"", &call("\"INN\"")), inn("case fold-call-name\"lower\"", "\"INN\""), entry("case fold-call-name\"lower\"", "inn")], only, Some(of_program)),
         // The point UCA082: whether the name of the program is Inn or INN.
         ("case-word", [main("case", &call("\"Inn\"")), inn("case", "Inn"), entry("case", "Inn")], both, None),
-        ("case-item-word", [with_item(main("case", item)), inn("case", "Inn"), entry("case", "inn")], both, None),
+        ("case-item-word", [with_item(main("case", item)), inn("case", "Inn"), entry("case", "inn")], "MAIN>SUBP", Some(of_entry)),
     ] {
         let (found, shown, _) = who_calls(&format!("letters-{name}"), "mf", &sources);
         assert_eq!(found, set_of(graph), "{name}");
@@ -885,7 +885,7 @@ fn letters_which_the_graph_does_not_count_hrcdrhcdir1r() {
     let sub = || case(named("SUB", "", "", ""), "SUB", "\"sub\"");
     let main = named("MAIN", "", &call("PN"), "").replacen("01 ME ", "01 PN PIC X(8) VALUE \"SUB\".\n01 ME ", 1);
     let (graph, run, _) = who_calls("letters-item", "mf", &[case(main, "MAIN", "\"MAIN\""), sub()]);
-    assert_eq!((graph, run), (set_of("MAIN>SUB"), set_of("MAIN>none")));
+    assert_eq!((graph, run), (set_of("MAIN>none"), set_of("MAIN>none")));
     let main = named("MAIN", "", "EXEC CICS LINK PROGRAM(\"SUB\") END-EXEC.\n", "");
     let root: PathBuf = std::env::temp_dir().join(format!("cobaltite-graph-letters-link-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&root);
@@ -1735,6 +1735,91 @@ fn letters_in_files_of_two_dialects_hrcdrhcdir1r_hrlhlhclanu005() {
         }
     }
     assert!(wrong.is_empty(), "{}", wrong.join("\n\n"));
+}
+
+/// M with an item of 2 bytes which it passes in the CALL of `name`, with ON EXCEPTION.
+fn passes_with(first: &str, data: &str, statements: &str, name: &str) -> String {
+    passes_two(first, name, true).replacen("PROCEDURE DIVISION.\n", &format!("{data}\nPROCEDURE DIVISION.\n{statements}\n"), 1)
+}
+
+/// CALLS-1630 to 1633, 1635, 1640 to 1643, 1654 and 1764, GRF-138, 139 and 141 (HRLHLHPDF804, HRCDRHCDIR1R; Enterprise COBOL 6.4 Programming Guide, "PGMNAME";
+/// cobc 3.2): with CASE a name in an item has its letters, by whatever it came there: `check` compares the argument with the program which `run` calls, and the
+/// graph joins that. Of "sub" and "SUB" in one item each finds its own program.
+#[test]
+fn letters_of_a_name_in_an_item_hrlhlhpdf804_hrcdrhcdir1r() {
+    let toml = |file: usize, dialect: &str| format!("\n[[override]]\nfiles = \"src/s{file}.cbl\"\ndialect = \"{dialect}\"\n");
+    let mf = String::new;
+    let quoted = || uses_five(CASE, "\"sub\"", "sub");
+    let table = |name: &str| format!("01 F.\n02 F1 PIC X(4) VALUE \"{name}\".\n02 F2 PIC X(4) VALUE \"{name}\".\n01 T REDEFINES F.\n02 E PIC X(4) OCCURS 2.");
+    let mut rows: Vec<(&str, String, String, Vec<String>, &str, &str, &str)> = Vec::new();
+    for (name, hex, shown, told) in [("sub", "737562", "sub", "SUB"), ("SUB", "535542", "none", "")] {
+        let i = "01 I PIC X(8).";
+        for (row, data, statements, called) in [
+            ("1630", format!("01 I PIC X(8) VALUE \"{name}\"."), String::new(), "I"),
+            ("1630", i.to_string(), format!("MOVE \"{name}\" TO I."), "I"),
+            ("1630", format!("{i}\n01 J PIC X(8) VALUE \"{name}\"."), "MOVE J TO I.".to_string(), "I"),
+            ("1630", format!("{i}\n78 K VALUE \"{name}\"."), "MOVE K TO I.".to_string(), "I"),
+            ("1631", format!("78 K VALUE \"{name}\"."), String::new(), "K"),
+            ("1631", format!("78 K VALUE X\"{hex}\"."), String::new(), "K"),
+            ("1632", table(name), String::new(), "E (1)"),
+            ("1633", format!("01 G.\n02 G1 PIC X VALUE \"{}\".\n02 G2 PIC X(3) VALUE \"{}\".", &name[..1], &name[1..]), String::new(), "G"),
+        ] {
+            rows.push((row, mf(), passes_with(CASE, &data, &statements, called), vec![quoted()], shown, told, told));
+        }
+        // With NOCASE each finds it.
+        rows.push(("1632", mf(), passes_with("$set nocase\n", &table(name), "", "E (1)"), vec![uses_five("$set nocase\n", "SUB", "sub")], "sub", "SUB", "SUB"));
+        // Without quotation marks: either, until the point is accepted.
+        let item = || passes_with(CASE, &format!("01 I PIC X(8) VALUE \"{name}\"."), "", "I");
+        rows.push(("1640", mf(), item(), vec![uses_five(CASE, "sub", "sub")], "UCA082", "SUB", "SUB"));
+        rows.push(("1640", "\n[unspecified]\nrules = { UCA082 = \"unguaranteed\" }\n".to_string(), item(), vec![uses_five(CASE, "sub", "sub")], shown, told, told));
+        // IBM has its names in capitals.
+        let (shown, told) = if name == "SUB" { ("found", "SUB") } else { ("none", "") };
+        rows.push(("1641", toml(1, "ibm"), item(), vec![uses_five("", "SUB", "sub")], shown, told, told));
+    }
+    let two = |then: &str| passes_with(CASE, "01 I PIC X(8) VALUE \"sub\".", &format!("CALL I USING A ON EXCEPTION DISPLAY \"none\" END-CALL.\nMOVE \"SUB\" TO I.{then}"), "I");
+    let small = || quoted().replace("X(5)", "X(2)");
+    rows.push(("1635", mf(), two(""), vec![small(), uses_five(CASE, "\"SUB\"", "SUB")], "sub", "SUB", "SUB@src/s1.cbl SUB@src/s2.cbl"));
+    rows.push(("1642", mf(), two(""), vec![small()], "sub", "", "SUB"));
+    // Not yet: the letters between files which are not of Micro Focus.
+    rows.push(("1643", toml(0, "gc") + &toml(1, "gc"), passes_with("", "01 I PIC X(8) VALUE \"SUB\".", "", "I"), vec![uses_five("", "\"sub\"", "sub")], "none", "SUB", "SUB"));
+    for (dialect, own) in [("ibm", "SUBB"), ("gc", "\"subb\"")] {
+        rows.push(("1654", toml(0, dialect) + &toml(1, dialect), passes_with("", &table("subb"), "", "E (1)"), vec![uses_five("", own, "sub")], "sub", "SUBB", "SUBB"));
+    }
+    // Beside a name in other letters, GnuCOBOL calls none.
+    rows.push(("1764", toml(0, "gc") + &toml(1, "gc"), passes_with("", &table("subb"), "", "E (1)"), vec![uses_five("", "\"SUBB\"", "sub")], "none", "SUBB", "SUBB"));
+    let mut wrong = Vec::new();
+    for (n, (row, toml, main, others, shown, told, calls)) in rows.into_iter().enumerate() {
+        let sources: Vec<String> = [main].into_iter().chain(others).collect();
+        let found = joined_in_project(&format!("items-{n}"), &toml, &sources);
+        if found != (shown.to_string(), set_of(told), set_of(calls)) {
+            wrong.push(format!("CALLS-{row} {n}: {found:?}, not {shown} {told} {calls}{toml}\n{}", sources.join("\n")));
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n\n"));
+}
+
+/// GRF-138, 139 (HRLHLHPDF804, HRCDRHCDIR1R): where one of the names in an item finds no program, the statement has `not-found` beside the CALLS of the other, and
+/// the missing one is `missing:SUB`, as the program that is there has the id.
+#[test]
+fn a_name_in_an_item_which_finds_no_program_hrcdrhcdir1r() {
+    let case = |source: String, id: &str, name: &str| format!("$set case\n{}", source.replace(&format!("PROGRAM {id}."), &format!("PROGRAM {name}.")).replace(&format!("PROGRAM-ID. {id}."), &format!("PROGRAM-ID. {name}.")));
+    let sub = case(named("SUB", "", "", ""), "SUB", "\"sub\"");
+    let table = "01 F.\n02 F1 PIC X(4) VALUE \"SUB\".\n02 F2 PIC X(4) VALUE \"sub\".\n01 T REDEFINES F.\n02 E PIC X(4) OCCURS 2.\n01 ME ";
+    let item = "01 PN PIC X(8) VALUE \"sub\".\n01 ME ";
+    let both = format!("{}MOVE \"SUB\" TO PN.\n{}", call("PN"), call("PN"));
+    for (n, (data, body, expected)) in [(table, call("E (1)"), "MAIN>none"), (table, call("E (2)"), "MAIN>SUB"), (item, both.clone(), "MAIN>SUB MAIN>none")].into_iter().enumerate() {
+        let main = case(named("MAIN", "", &body, "").replacen("01 ME ", data, 1), "MAIN", "\"MAIN\"");
+        let (graph, run, all) = who_calls(&format!("item-missing-{n}"), "mf", &[main, sub.clone()]);
+        assert_eq!((&graph, &run), (&set_of(expected), &set_of(expected)), "{n}");
+        assert_eq!(all.iter().any(|v| v["id"] == "missing:SUB"), expected.contains("none"), "{n}");
+    }
+    // GRF-141: a contained program is found in any letters, once for each CALL, and CICS finds a program in any.
+    let main = case(named("MAIN", "", &both, &named("MAIN/SUB", "", "", "")).replacen("01 ME ", item, 1), "MAIN", "\"MAIN\"");
+    let (graph, run, all) = who_calls("item-contained", "mf", &[main, sub.clone()]);
+    assert_eq!((&graph, &run), (&set_of("MAIN>MAIN/SUB"), &set_of("MAIN>MAIN/SUB")));
+    assert_eq!(all.iter().filter(|v| v["label"] == "CALLS").count(), 2);
+    let link = named("MAIN", "", "EXEC CICS LINK PROGRAM(PN) END-EXEC.\n", "").replacen("01 ME ", "01 PN PIC X(8) VALUE \"SUB\".\n01 ME ", 1);
+    assert_eq!(who_calls("item-link", "mf", &[case(link, "MAIN", "\"MAIN\""), sub]).0, set_of("MAIN>SUB"));
 }
 
 /// CALLS-1432, GRF-123 (HRCDRHCDIR1R): with UCA082 at `unguaranteed` the name is as it is written, also for check and the graph, where the run goes on without a

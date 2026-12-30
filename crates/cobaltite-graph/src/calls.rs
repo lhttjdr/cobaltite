@@ -183,9 +183,16 @@ fn shown_wanted(name: &str, wanted: Option<&Wanted>) -> Option<Value> {
     (!out.is_empty()).then_some(Value::Object(out))
 }
 
+/// What a CALL looks for by a name, each of its spellings.
+fn read_all_wanted(call: &Value, name: &str, is_micro_focus: bool) -> Vec<Option<Wanted>> {
+    match call["wanted"].get(name) {
+        Some(Value::Array(all)) => all.iter().map(|told| read_wanted(call, name, Some(told), is_micro_focus)).collect(),
+        told => vec![read_wanted(call, name, told, is_micro_focus)],
+    }
+}
+
 /// `None` for a command of CICS and where the letters are not known.
-fn read_wanted(call: &Value, name: &str, is_micro_focus: bool) -> Option<Wanted> {
-    let told = call["wanted"].get(name);
+fn read_wanted(call: &Value, name: &str, told: Option<&Value>, is_micro_focus: bool) -> Option<Wanted> {
     if call["via"] != json!("call") || told.is_some_and(Value::is_null) {
         return None;
     }
@@ -314,7 +321,17 @@ pub(crate) fn summary(
         if !of_library.is_empty() {
             call["library"] = Value::Object(of_library);
         }
-        let looked_for = |name: &String| Some((name.to_uppercase(), shown_wanted(&name.to_uppercase(), c.wanted.iter().find(|(n, _)| n == name).map(|(_, w)| w))?));
+        // A list for a name which an item has in several spellings.
+        let looked_for = |name: &String| {
+            let key = name.to_uppercase();
+            let all: Vec<&Wanted> = c.wanted.iter().filter(|(n, _)| n == name).map(|(_, w)| w).collect();
+            let shown = match &all[..] {
+                [] => shown_wanted(&key, None)?,
+                [one] => shown_wanted(&key, Some(one))?,
+                several => several.iter().map(|w| shown_wanted(&key, Some(w)).unwrap_or_else(|| json!({}))).collect(),
+            };
+            Some((key, shown))
+        };
         let wanted: Map<String, Value> = c.to.iter().filter(|_| !c.by_cics).filter_map(looked_for).collect();
         if !wanted.is_empty() {
             call["wanted"] = Value::Object(wanted);
@@ -632,12 +649,13 @@ pub fn links(summaries: &[Value], transactions: &std::collections::BTreeMap<Stri
             let statement = c["statement"].as_str().unwrap_or_default();
             let goes_out = s["micro_focus"] == json!(true) && c["kept"] != json!(true);
             can_leave |= goes_out && c["to"].as_array().is_none_or(Vec::is_empty);
-            for name in c["to"].as_array().into_iter().flatten().filter_map(Value::as_str) {
+            let names = c["to"].as_array().into_iter().flatten().filter_map(Value::as_str);
+            for (name, wanted) in names.flat_map(|n| read_all_wanted(c, n, s["micro_focus"] == json!(true)).into_iter().map(move |w| (n, w))) {
                 let via_s = c["via"].as_str().unwrap_or_default();
                 let of_library = &c["library"][name];
                 let is_own = of_library["own"] == json!(true);
                 let caller = s["program"].as_str().unwrap_or_default();
-                let targets = scopes.reached(caller, by_name.get(name).filter(|_| !is_own), via_s != "call", read_wanted(c, name, s["micro_focus"] == json!(true)).as_ref());
+                let targets = scopes.reached(caller, by_name.get(name).filter(|_| !is_own), via_s != "call", wanted.as_ref());
                 // The storage goes to a program which is not in the project, or to none of it that this one can name.
                 can_leave |= goes_out && targets.is_empty();
                 if targets.is_empty() {
@@ -796,8 +814,8 @@ pub fn links(summaries: &[Value], transactions: &std::collections::BTreeMap<Stri
     let is_there = |s: &Value, statement: &str, name: &str| {
         let of_statement = |c: &&Value| c["statement"] == json!(statement) && c["to"].as_array().is_some_and(|to| to.iter().any(|n| n == name));
         let call = s["calls"].as_array().into_iter().flatten().find(of_statement);
-        let wanted = call.and_then(|c| read_wanted(c, name, s["micro_focus"] == json!(true)));
-        !scopes.reached(s["program"].as_str().unwrap_or_default(), by_name.get(name), false, wanted.as_ref()).is_empty()
+        let wanted = call.map_or_else(|| vec![None], |c| read_all_wanted(c, name, s["micro_focus"] == json!(true)));
+        wanted.iter().any(|w| !scopes.reached(s["program"].as_str().unwrap_or_default(), by_name.get(name), false, w.as_ref()).is_empty())
     };
     let linkage_memory = if can_leave { linkage_memory(summaries, &is_there) } else { Vec::new() };
     Links { lines: g.lines().collect(), not_found: not_found.into_iter().collect(), linkage_memory }

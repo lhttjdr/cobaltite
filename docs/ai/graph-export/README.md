@@ -1094,7 +1094,7 @@ What the analysis cannot know is said so, never guessed.
 
 **A base layer of an older format is refused, so write a new one with `analyze -o` and load it anew.** The same sources give another graph where they have what this table names (tested by the cases of `apps/cobaltite-cli/tests/graph/cases` and `apps/cobaltite-cli/tests/graph_warnings.rs`).
 
-The three rows on what a program gives back are new with format 28, the one on `parameter` with format 27, the one on `CASE` with format 26, the others with format 25.
+The three rows on what a program gives back, the row on a name in an item and the rows on calls by an item are new with format 28, the one on `parameter` with format 27, the one on `CASE` with format 26, the others with format 25.
 
 | In the source | Older graph | Graph of format 28 |
 | --- | --- | --- |
@@ -1132,6 +1132,8 @@ NonStop COBOL and the standard of 1985 have no GOBACK: for them the lines on it 
 
 The older graph read the values of the rules standing in, not those of the source. With `dialect = "ibm"` and `rules = ["MF"]` the source is Micro Focus (the rules give the syntax when `syntax` is not set); with `syntax = "IBM"` and `rules = ["MF"]` the source is IBM and the rules of Micro Focus stand in, so the older graph took the MF line and the graph of format 28 gives one `PASSES` from the program to the CALL, `parameter` for a CALL with the phrase and a header without it, Q to R for `CALL "SUB" GIVING R`, CAL002 status 0 for `GIVING Q` alone, no `next-call`, and no read of RETURN-CODE at GOBACK. With the rules of IBM standing in for ACUCOBOL-GT or NonStop COBOL the older graph took the IBM line and the graph of format 28 gives none with `parameter` for both sides, CAL002 status 0, check says nothing, status 0, and `parameter` for `CALL "SUB" GIVING R`, no `next-call`, and a read of RETURN-CODE at GOBACK with every header. ISO:2002, ISO:2014 and ISO:2023 are read with the rules of IBM (one `PASSES`, CAL002 status 0, no read at GOBACK for `GIVING Q` alone, no next-call); in the older graph `GIVING Q` alone at GOBACK was read for GnuCOBOL and was not read for the standard of 1985; now both read it. A Micro Focus source with the rules of another dialect and `syntax = "MF"` took the rules' line in the older graph; the graph of format 28 has Storage but no `returning`, so result items give `parameter`, `GIVING Q` alone gives CAL002 status 0, `CALL "SUB" GIVING R` gives `parameter` with check status 0, a header with RETURNING has no next-call, and GOBACK with `GIVING Q` alone reads no RETURN-CODE.
 
+| a parameter, or an item after RETURNING or GIVING of a header, which is no item of level 01 or 77 of the program called | no `PASSES`, and nothing told | `parameter` in `unknown` of the CALL |
+| `CASE`, and a `CALL` of an item with the name in other letters, or in two spellings (Micro Focus) | `CALLS` and `PASSES` to each program of the name in any letters | to the program with the letters of the item, else `not-found`; of `"sub"` and `"SUB"` in the item to each |
 
 The number of the format does not rise when a result is corrected ([Units](units.md#units-keys-and-the-manifest)). So two graphs of format 28 can differ too, by the version of Cobaltite which wrote them; the key of each unit has that version, so an upper layer has the changed units.
 
@@ -1153,6 +1155,11 @@ The number of the format does not rise when a result is corrected ([Units](units
 | `CALL "INN"` in a program which contains INN, with a separate INN or an `ENTRY "INN"` elsewhere | `CALLS` and `PASSES` to each, `ambiguous` | only to the contained one |
 | `CALL "INN"` with a separate program INN and an `ENTRY "INN"` in another program (Micro Focus) | `CALLS` and `PASSES` to both, `ambiguous` | only to the program INN |
 | a program whose literal in `PROGRAM-ID` has a space at its end, as `"INN "`, and `CALL "INN"` | the space is in `entries`, and the CALL has no `CALLS` to it, but `not-found` | `entries` has `INN`, and `CALLS` leads to it, as the run calls it ([calls of contained programs](../../using/contained-calls.md)) |
+| `CALL` of an item which gets `MOVE "B" TO I (4:1)`, a part of one place | `CALLS` to a program B | `CALLS` to the programs whose names the item has with the part, as SUBA and SUBB |
+| `CALL` of an item which gets parts of two places, or of a group with a prefix and a suffix which both change, also with `VALUE SPACES` | `CALLS` to each program whose name can be put together | no `CALLS`; `call-target` in `unknown` of the statement |
+| `CALL` of an item which redefines one with a `VALUE` | no `CALLS` to the program of that `VALUE` | `CALLS` to it too |
+| `CALL` of a name in small letters in a table which redefines its values, `NOCASE` (Micro Focus), IBM, GnuCOBOL | `not-found` in `unknown` | `CALLS` to the program of that name in any letters |
+
 
 Format 24 has `***` for the passwords of the statements of Oracle ([Passwords](#passwords)), and the differences of the second table below.
 

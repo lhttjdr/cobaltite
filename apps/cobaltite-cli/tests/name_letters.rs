@@ -23,6 +23,10 @@ impl Folder {
         Folder(dir)
     }
 
+    fn write(&self, name: &str, text: &str) {
+        std::fs::write(self.0.join(name), text).unwrap();
+    }
+
     fn cobaltite(&self, arguments: &[&str]) -> Output {
         Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(arguments).current_dir(&self.0).env_remove("COBDIR").env_remove("COBOPT").output().unwrap()
     }
@@ -394,8 +398,7 @@ fn check_joins_what_the_run_calls_hrcdrhcdir1r_hrlhlhclanu005_hrcdrhcdir3f() {
         ("1421", "nocase", "\"SUB\"", quoted("nocase"), "sub", "SUB"),
         ("1421", "", "\"Sub\"", quoted(""), "sub", "SUB"),
         ("1421", "nocase", "n", quoted("case"), "none", ""),
-        // Its letters are not known to check: it is joined in any letters.
-        ("1422", "case", "n", quoted("case"), "none", "SUB"),
+        ("1422", "case", "n", quoted("case"), "none", ""),
     ];
     let mut wrong = Vec::new();
     for (k, (row, directives, name, sub, shown, told)) in lines.into_iter().enumerate() {
@@ -453,6 +456,75 @@ fn check_joins_other_programs_in_any_letters_hrlhlhpdfx02() {
         if let Some(shown) = shown {
             let o = f.cobaltite(&["run", "--dialect", dialect, "m.cbl", "s.cbl"]);
             assert_eq!(String::from_utf8_lossy(&o.stdout).lines().next(), Some(shown), "{dialect}: {}", String::from_utf8_lossy(&o.stderr));
+        }
+    }
+}
+
+/// CALLS-1636 to 1638 (HRLHLHPDFX02, HRCDRHCDIR3F, HRCDRHCDIR1R): an item with "sub" and "SUB" where both find one program: a contained one, one whose
+/// name does not count its letters, and that of a command of CICS. It is told once for the statement.
+#[test]
+fn an_item_with_two_spellings_of_one_program_hrlhlhpdfx02_hrcdrhcdir3f() {
+    let f = Folder::with("two-spellings", &[]);
+    let two = |text: String| text.replace("value \"SUB\"", "value \"sub\"").replace("procedure division.\n", "procedure division.\n    if A = \"zz\" move \"SUB\" to n end-if\n");
+    let inner = takes("\"sub\"", 5, "inner") + "end program \"sub\".\n";
+    for main in [passes("n"), two(passes("n"))] {
+        f.write("m.cbl", &file_of("case", &main.replace("end program", &format!("{inner}end program"))));
+        assert_eq!(told_by(&f, "check", "MF", "check.calls.size", &["m.cbl"]), (true, vec![format!("SUB {FIVE_OF_TWO}")]), "contained");
+        let o = f.cobaltite(&["run", "--dialect", "MF", "m.cbl"]);
+        assert_eq!(String::from_utf8_lossy(&o.stdout).lines().next(), Some("inner"), "{}", String::from_utf8_lossy(&o.stderr));
+        for directives in ["nocase", "case foldcallname\"upper\"", "case foldcallname\"lower\""] {
+            f.write("m.cbl", &file_of(directives, &main));
+            f.write("s.cbl", &file_of(directives, &takes("\"sub\"", 5, "sub")));
+            assert_eq!(told_by(&f, "check", "MF", "check.calls.size", &["m.cbl", "s.cbl"]), (true, vec![format!("SUB {FIVE_OF_TWO}")]), "{directives}");
+            let o = f.cobaltite(&["run", "--dialect", "MF", "m.cbl", "s.cbl"]);
+            assert_eq!(String::from_utf8_lossy(&o.stdout).lines().next(), Some("sub"), "{directives}: {}", String::from_utf8_lossy(&o.stderr));
+        }
+    }
+    let link = passes("n").replace("call n using A on exception display \"none\" end-call", "exec cics link program(n) commarea(A) end-exec").replace("stop run", "exec cics return end-exec");
+    let linked = takes("\"sub\"", 5, "sub").replace(" using l", "").replace("01 l ", "01 dfhcommarea ").replace("move l", "move dfhcommarea").replace("goback", "exec cics return end-exec");
+    f.write("m.cbl", &file_of("case", &link));
+    f.write("s.cbl", &file_of("case", &linked));
+    let (fails, texts) = told_by(&f, "check", "MF", "check.cics.commarea-size", &["m.cbl", "s.cbl"]);
+    assert!(fails && texts.len() == 1 && texts[0].starts_with("SUB uses 5 bytes of DFHCOMMAREA"), "{texts:?}");
+}
+
+/// CALLS-1639, 1655 (HRLHLHPDF804, HRCDRHCDIR1R; Enterprise COBOL 6.4 Programming Guide, "PGMNAME"; cobc 3.2): the name in the remark has its letters
+/// where they count for Micro Focus, else capitals.
+#[test]
+fn letters_in_the_words_of_the_remark_hrcdrhcdir1r() {
+    let f = Folder::with("words", &[]);
+    let main = passes("n").replace("value \"SUB\"", "value \"sub\"").replace("procedure division.\n", "procedure division.\n    accept n\n").replace("\"M\"", "M");
+    for (dialect, before, directives, name) in [("MF", "", "case", "sub"), ("MF", "", "nocase", "SUB"), ("IBM", "", "", "SUB"), ("IBM", "       CBL PGMNAME(LONGMIXED)\n", "", "SUB"), ("GC", "", "", "SUB")] {
+        f.write("m.cbl", &(before.to_string() + &file_of(directives, &main)));
+        for command in ["check", "lint"] {
+            let o = f.cobaltite(&[command, "--json", "--dialect", dialect, "m.cbl"]);
+            let text = String::from_utf8_lossy(&o.stdout).to_string();
+            assert!(text.contains(&format!("n is set by ACCEPT; it can name {name}\"")) || text.contains(&format!("N is set by ACCEPT; it can name {name}\"")), "{dialect} {directives} {command}: {text}");
+        }
+    }
+}
+
+/// CALLS-1634 (HRLHLHPDFC03, HRLHLHCLANU045F012, HRCDRHCDIR3F): SET TO ENTRY and ADDRESS OF PROGRAM with an item: a routine of the library which is not
+/// executed is told unless a program has the name in the letters of the item.
+#[test]
+fn addresses_by_the_letters_of_an_item_hrlhlhpdfc03_hrlhlhclanu045f012() {
+    let f = Folder::with("address-items", &[]);
+    f.write("s.cbl", &file_of("case", "program-id. \"cbl_thread_create\".\nprocedure division.\n    goback.\n"));
+    for statement in ["set p to entry n", "set p to address of program n"] {
+        for (name, count) in [("cbl_thread_create", 0), ("CBL_THREAD_CREATE", 1)] {
+            f.write("m.cbl", &file_of("case", &format!("program-id. \"M\".\ndata division.\nworking-storage section.\n01 p procedure-pointer.\n01 n pic x(20) value \"{name}\".\nprocedure division.\n    {statement}\n    stop run.\n")));
+            assert_eq!(told_by(&f, "lint", "MF", "CAL003", &["m.cbl", "s.cbl"]).1.len(), count, "{statement} {name}");
+        }
+    }
+    // Compared in two ways, as a literal is.
+    f.write("s.cbl", &file_of("case foldcallname\"lower\"", "program-id. \"cbl_thread_create\".\nprocedure division.\n    goback.\n"));
+    for statement in ["set p to entry", "set p to address of program"] {
+        for name in ["cbl_thread_create", "CBL_THREAD_CREATE"] {
+            let count = |operand: &str| {
+                f.write("m.cbl", &file_of("case foldcallname\"lower\"", &format!("program-id. \"M\".\ndata division.\nworking-storage section.\n01 p procedure-pointer.\n01 n pic x(20) value \"{name}\".\nprocedure division.\n    {statement} {operand}\n    stop run.\n")));
+                told_by(&f, "lint", "MF", "CAL003", &["m.cbl", "s.cbl"]).1.len()
+            };
+            assert_eq!(count("n"), count(&format!("\"{name}\"")), "{statement} {name}");
         }
     }
 }

@@ -32,6 +32,8 @@
 | 不使用 `CASE` 的 `FOLD-CALL-NAME"LOWER"`，并且 `SET … TO ENTRY` 的名字中有大写字母 | Micro Focus | 找到该程序 | 在该语句处拒绝，编号 `UCA082`：该指令不影响这个名字（HRCDRHCDIR3F） | 名字写成小写 |
 | 有 `CASE`，`PROGRAM-ID. "sub".` 带引号，而语句是 `CALL "SUB"` | Micro Focus，`check` 和 `lint` | 参数与 `sub` 的参数比较，命令可能因此失败 | 不对参数作任何提示，因为运行时不会调用任何程序 | [无需处理](#arguments-with-case) |
 | 有 `CASE`，两个程序的名字只差大小写：`"sub"` 和 `"SUB"` | Micro Focus，`check` 和 `lint` | 不对参数作任何提示 | 与运行时调用的程序的参数比较，可能报错 | [改正参数](#arguments-with-case) |
+| 有 `CASE`，`CALL` 的数据项中的名字与程序的大小写不同 | Micro Focus，`check`、`lint` 和图 | 比较参数，命令可能因此失败 | 不作任何提示，图中为 `not-found` | [无需处理](#arguments-with-case) |
+| 有 `CASE`，一个数据项有 `"sub"` 和 `"SUB"`；或者重定义其值的表中有小写的名字 | `check`、`lint` 和图；表的情况适用于所有方言 | 不对参数作任何提示 | 与每个程序的参数比较，可能报错 | [改正参数](#arguments-with-case)。GnuCOBOL 中表里的名字与 `PROGRAM-ID` 大小写不同时无需处理：运行时不会调用任何程序，而 `check` 还不知道这一点 |
 | 有 `CASE`，而 `CALL` 的名字与程序或 `ENTRY` 的大小写不同 | Micro Focus，`analyze` 的图 | 有指向它的 `CALLS` 边；同时有 `"sub"` 和 `"SUB"` 时指向两者，标为 `ambiguous` | 只有指向运行时所调用程序的边；没有这样的程序时为 `not-found` | [重新建立图的索引](#arguments-with-case) |
 | `CASE` 与 `FOLD-CALL-NAME` 同时使用 | Micro Focus | 以 `UDI005` 拒绝 | 按指令转换名字的大小写（HRCDRHCDIR3F） | 无需修改 |
 | 规则文件既没有 `extends`，也没有 `finding-programs` | 全部 | 程序会执行 | 带有嵌套程序的源程序被拒绝 | [补上这条规则](#a-rule-file-without-the-rule) |
@@ -387,7 +389,15 @@ SUB uses 5 bytes of L, but A has only 2 bytes
 - 在 Micro Focus 的文件与其他方言的文件之间，每个名字按自己文件的规则：使用 `CASE` 时，`CALL "sub"` 找不到 IBM 文件中的 `PROGRAM-ID. SUB.`。
 - 程序优先于另一个程序中同名的 `ENTRY`，与运行时相同，`NOCASE` 时也是如此：现在参数会与该程序比较，以前不作任何提示。
 - `cobaltite analyze` 的图按同样的规则连接：`LETTERS.cbl` 没有 `CALLS` 边，它的 `CALL` 的 `unknown` 含有 `not-found`，缺少的程序是 `missing:SUB`。改成 `CALL "sub"` 后，边指向 `program:SUB`：id 都用大写。源程序无需修改；用旧的图建立的索引需要重新建立；旧的基础层会被拒绝，请用 `analyze -o` 重新写。
-- 尚未支持：数据项中的名字。`check`、`lint` 和图不知道它的大小写，会接受任何大小写的程序，因此可能提示实际上没有程序接收的参数。GnuCOBOL 的文件之间，以及使用 `PGMNAME(LONGMIXED)` 的 IBM 文件之间，名字的大小写也是如此。
+- 尚未支持：GnuCOBOL 的文件之间，以及使用 `PGMNAME(LONGMIXED)` 的 IBM 文件之间，名字的大小写。`check`、`lint` 和图在那里接受任何大小写的程序，因此可能提示实际上没有程序接收的参数。
+- 数据项中的名字也按大小写判断，不论它来自 `VALUE`、`MOVE`、常量还是表。在 `LETTERS.cbl` 中加上 `01 PGM PIC X(8).` 后，这些语句给出同样的消息，而 `MOVE "SUB"` 时没有：
+
+```cobol
+           MOVE "sub" TO PGM
+           CALL PGM USING A ON EXCEPTION DISPLAY "none" END-CALL
+```
+
+- 得到 `"sub"` 和 `"SUB"` 的数据项指两个程序，参数与每一个比较。`CAL001` 按原来的大小写写出名字：`it can name sub`。
 
 <a id="a-rule-file-without-the-rule"></a>
 ## 规则文件中没有这条规则

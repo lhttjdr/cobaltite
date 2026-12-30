@@ -369,6 +369,139 @@ Other points:
 | `STOP "WAIT FOR TAPE"` which no path reaches | `FLW001`: it shows the text and goes on |
 | `DECLARE D AS BINARY-LONG = PLUS(3)`, with a section PLUS | PLUS counts as executed: no `FLW001` for it, and its statements get the other remarks, such as `DAT003` |
 
+## Names of programs in items
+
+`CALL PGM` calls the program whose name is in the item. `check`, `lint`, the graph and the index take the names which the `VALUE` clauses and the `MOVE` statements give it, wherever these stand. A `MOVE` to a part of the item, `MOVE "B" TO PGM (4:1)`, changes these bytes of the name.
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. MAIN.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 PGM PIC X(8) VALUE "SUBA".
+01 OTHER PIC X(8) VALUE "SUBA".
+01 A PIC X(2) VALUE "ab".
+PROCEDURE DIVISION.
+    MOVE "B" TO PGM (4:1).
+    CALL PGM USING A.
+    MOVE "X" TO OTHER (1:1).
+    MOVE "SUBB" TO OTHER (1:4).
+    CALL OTHER USING A.
+    STOP RUN.
+END PROGRAM MAIN.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SUBA.
+DATA DIVISION.
+LINKAGE SECTION.
+01 L PIC X(2).
+PROCEDURE DIVISION USING L.
+    DISPLAY "SUBA " L.
+    GOBACK.
+END PROGRAM SUBA.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SUBB.
+DATA DIVISION.
+LINKAGE SECTION.
+01 L PIC X(2).
+PROCEDURE DIVISION USING L.
+    DISPLAY "SUBB " L.
+    GOBACK.
+END PROGRAM SUBB.
+```
+
+`PGM` has a `VALUE` and parts of one place: it can name SUBA and SUBB, and the arguments of its `CALL` are compared with both. `OTHER` gets two parts that overlap, and which bytes remain depends on the order of the statements, so its names are not all known. `check` tells that and compares nothing:
+
+```text
+SHOW.cbl:13:10: remark: the programs which OTHER names are not all known: OTHER is given values in parts; it can name SUBA [CAL001]
+```
+
+| The item gets | What `check` and `lint` tell |
+|---|---|
+| parts of one place, and has a `VALUE` | nothing, or `CAL002` if the arguments do not fit one of the programs: correct the arguments. `MOVE SPACE TO PGM (4:1)` gives the name SUB |
+| parts of two places, a whole `MOVE` beside a part, or a prefix and a suffix in two items of a group which both change | `CAL001`. The graph has no `CALLS` for this statement |
+| a part with a variable, `PGM (N:1)` | `CAL001` |
+
+What changes for you against an older version of Cobaltite, in every dialect:
+
+| Your source has | Earlier result | Result | What to do |
+|---|---|---|---|
+| a `MOVE` to a part of one place, as `MOVE "B" TO PGM (4:1)` | the arguments were compared with a program B, which can have ended `check` with status 1 | they are compared with SUBA and SUBB | nothing, or correct the arguments of SUBB |
+| `MOVE SPACE TO PGM (4:1)` | nothing was told | they are compared with SUB, which can end `check` with status 1 | correct the arguments |
+| a prefix and a suffix which both change, also with `VALUE SPACES`, or parts of two places | the arguments were compared with every name which can be put together | `CAL001`, and nothing is compared; the graph has no `CALLS` there | to have them compared, give the item the whole name |
+| an item which redefines one with a `VALUE` | that name was not known | it is one of the names | nothing, or correct the arguments |
+
+The run is the same in each case. To have the programs known, give the item the whole name:
+
+```cobol
+    MOVE "SUBB" TO OTHER.
+```
+
+## A reference modification within a subscript
+
+**`check` and `lint` tell of `T(FUNCTION NUMVAL(P(1:1)))` what they tell of `T(2)`, as the reference modification is one of P (HRLHLHCLANU045F005).** `check` ends with status 1 for some programs for which it ended with 0. What a run does otherwise is in [other results](other-results.md#a-reference-modification-within-a-subscript).
+
+| Dialects | What is told as a problem | What to do |
+| --- | --- | --- |
+| Micro Focus | text which is moved to such a number, or put there by `INITIALIZE`: `"ab" does not represent an integer, so zero is moved to T (HRLHLHPDFA02)` | Move `ZERO`, or a number |
+| Micro Focus, IBM, GnuCOBOL | `MOVE` of such a pointer or index; `SET` of an index and a pointer to each other; comparison of one with text, for IBM and GnuCOBOL of a pointer with a number too | `SET`, and a comparison with another pointer or index |
+| IBM, GnuCOBOL; Micro Focus to and from `PIC A` | `MOVE` of such a number with decimals or in floating point to characters | An integer of `USAGE DISPLAY`, or an edited item |
+| IBM | comparison of such a number which is binary, packed decimal or has decimals with an item `PIC X` | The same |
+| IBM, GnuCOBOL; Micro Focus for pointers and indexes | `STRING` of such an item which is not of `USAGE DISPLAY` | Move it to an item of `USAGE DISPLAY` |
+| Micro Focus, IBM, GnuCOBOL | `INSPECT … REPLACING ALL "a" BY X(…)` with an element of another length | Texts of the same length |
+| Micro Focus, IBM | `UPPER-CASE`, `REVERSE` and `TRIM` of such a number of any usage | An item `PIC X` |
+| IBM, GnuCOBOL | `MOVE SPACES` to such a numeric-edited item | `MOVE ZERO`, or an item `PIC X` |
+| Micro Focus, IBM, GnuCOBOL | such an argument of a `CALL` which is binary, for a parameter which is not | Describe the parameter as the argument is |
+| Micro Focus, IBM, GnuCOBOL | such an argument of a `CALL` with another number of decimals than the parameter, or with fewer bytes, with what comes behind it, than the program uses | Describe the argument as the parameter is |
+| Micro Focus | such an argument of a routine of the library which is shorter than its page has it: `CALL "CBL_CHECK_FILE_EXIST" with an item for file-details which is shorter than its 16 bytes` | An item of that length; the run refuses the shorter one too |
+| Micro Focus, IBM, GnuCOBOL | a program which uses such an element of its parameter, where the argument ends before it; also a parameter which is itself a subscript, the start of a part or an argument of a function there | Make the argument as long as the parameter |
+
+With this program `cobaltite check` ends with status 1:
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SHOW.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "231".
+01 A PIC X(5) VALUE "abcde".
+01 G.
+   05 LN PIC S9(9) COMP-5 OCCURS 3 VALUE 3.
+PROCEDURE DIVISION.
+    CALL "SHOWN" USING LN(FUNCTION NUMVAL(P(1:1)))
+    CALL "SHOWT" USING A
+    STOP RUN.
+END PROGRAM SHOW.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SHOWN.
+DATA DIVISION.
+LINKAGE SECTION.
+01 L PIC 9(4).
+PROCEDURE DIVISION USING L.
+    DISPLAY L
+    GOBACK.
+END PROGRAM SHOWN.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SHOWT.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "131".
+LINKAGE SECTION.
+01 L.
+   05 F PIC X(4).
+   05 T PIC X(3) OCCURS 3.
+PROCEDURE DIVISION USING L.
+    DISPLAY T(FUNCTION NUMVAL(P(1:1)))
+    GOBACK.
+END PROGRAM SHOWT.
+```
+
+```text
+SHOW.cbl:10:24: problem: LN(FUNCTION NUMVAL(P(1:1))) is binary, but L of SHOWN is DISPLAY
+SHOW.cbl:11:24: problem: SHOWT uses 7 bytes of L, but A has only 5 bytes
+```
+
+With `L` of SHOWN as `PIC S9(9) COMP-5` and `A` as `PIC X(13)` it tells nothing and ends with status 0.
+
 ## Validation on MF, Pro*COBOL and CICS code
 
 The linter was run with the defaults of every rule on code written for Micro Focus

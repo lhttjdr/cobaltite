@@ -664,7 +664,7 @@ MQI の CALL は MQI の呼び出しとして示す：その文は `mqi` を持�
 
 **古い形式の下層は拒否するので、`analyze -o` で新しく書き、取り込み直すこと。** 次の表のものがソースにあれば、同じソースから違うグラフができる（`apps/cobaltite-cli/tests/graph/cases` と `apps/cobaltite-cli/tests/graph_warnings.rs` の事例でテストする）。
 
-プログラムが返すものについての 3 行は形式 28、`parameter` の行は形式 27、`CASE` の行は形式 26、ほかの行は形式 25 で新しくなった。
+プログラムが返すものについての 3 行、項目の中の名前の行、項目による CALL の行は形式 28、`parameter` の行は形式 27、`CASE` の行は形式 26、ほかの行は形式 25 で新しくなった。
 
 | ソースにあるもの | 以前のグラフ | 形式 28 のグラフ |
 | --- | --- | --- |
@@ -701,6 +701,8 @@ MQI の CALL は MQI の呼び出しとして示す：その文は `mqi` を持�
 NonStop COBOL と 1985 年の規格には GOBACK がない：それらでは GOBACK についての行は EXIT PROGRAM に当てはまる。GnuCOBOL は見出しの RETURNING を取るが GIVING を取らない（cobc 3.2：「syntax error, unexpected GIVING」）：Cobaltite は読むので、GnuCOBOL で GIVING のある見出しの行は、cobc が拒否するソースのものである。
 
 旧いグラフは代用した規則の値を読んでいた。`dialect = "ibm"` と `rules = ["MF"]` では源は Micro Focus（`syntax` を設けなければ規則が構文も与える）。`syntax = "IBM"` と `rules = ["MF"]` では源は IBM で Micro Focus の規則が代用され、旧いグラフは Micro Focus の行を取り、形式 28 のグラフはプログラムから CALL への 1 つの `PASSES`、句のある CALL と句のない見出しで `parameter`、`CALL "SUB" GIVING R` で Q から R、`GIVING Q` だけの CAL002 状態 0、`next-call` なし、GOBACK で RETURN-CODE を読まないことを示す。IBM の規則が ACUCOBOL-GT か NonStop COBOL に代用されると旧いグラフは IBM の行を取り、形式 28 のグラフは `PASSES` なしで `parameter`、CAL002 状態 0、`CALL "SUB" GIVING R` では `check` は何も示さず状態 0、グラフは `parameter` を示し、`next-call` なし、すべての見出しの GOBACK で RETURN-CODE を読む。ISO:2002、ISO:2014、ISO:2023 は IBM の規則で読む（1 つの `PASSES`、CAL002 状態 0、`GIVING Q` だけの GOBACK では読まない、next-call なし）。旧いグラフで `GIVING Q` だけの GOBACK は GnuCOBOL は読み、1985 年の規格は読まなかった。今はどちらも読む。Micro Focus のソースに別の方言の規則を代用し `syntax = "MF"` のときは旧いグラフが規則の行を取り、形式 28 のグラフは Storage だが `returning` がないので、結果の項目は `parameter`、`GIVING Q` だけは CAL002 状態 0、`CALL "SUB" GIVING R` は `parameter` で `check` 状態 0、RETURNING の見出しは next-call なし、`GIVING Q` だけの GOBACK は RETURN-CODE を読まない。
+| 呼ばれるプログラムのレベル 01 か 77 の項目でないパラメーター、または見出しの RETURNING か GIVING の後のそのような名前 | `PASSES` がなく、何も示さない | CALL の `unknown` に `parameter` |
+| `CASE` があり、`CALL` の項目の名前が大文字と小文字で違うか、二つの書き方がある（Micro Focus） | `CALLS` と `PASSES` は、どの書き方でも同じ名前のプログラムに向かう | 項目と同じ大文字と小文字のプログラムに向かい、なければ `not-found`。項目に `"sub"` と `"SUB"` があればそれぞれに向かう |
 
 結果を直しただけでは形式の番号は上がらない（[単位](units.md#単位キーマニフェスト)）。そのため、形式 28 のグラフどうしでも、書いた Cobaltite の版によって違うことがある。各単位のキーはその版を含むので、上の層には変わった単位が入る。
 
@@ -722,6 +724,11 @@ NonStop COBOL と 1985 年の規格には GOBACK がない：それらでは GOB
 | INN を含むプログラムの `CALL "INN"` で、独立した INN か `ENTRY "INN"` がほかにある | それぞれへの `CALLS` と `PASSES`、`ambiguous` | 含まれているものだけへ |
 | `CALL "INN"` で、独立したプログラム INN と、別のプログラムの `ENTRY "INN"` がある（Micro Focus） | 両方への `CALLS` と `PASSES`、`ambiguous` | プログラム INN だけへ |
 | `PROGRAM-ID` の定数の末尾に空白があるプログラム（例：`"INN "`）と `CALL "INN"` | `entries` に空白が付き、その CALL にはそのプログラムへの `CALLS` がなく、`not-found` になる | `entries` は `INN` で、実行時に呼び出すとおり `CALLS` がそこへ行く（[内側のプログラムの呼び出し](../../using/contained-calls.md)） |
+| `CALL` の項目が `MOVE "B" TO I (4:1)`、つまり一つの位置の部分を受け取る | `CALLS` はプログラム B に向かう | `CALLS` は、その部分が入ったときの名前のプログラム、たとえば SUBA と SUBB に向かう |
+| `CALL` の項目が二つの位置の部分を受け取る。または集団の接頭部と接尾部が両方とも変わる（`VALUE SPACES` でも） | `CALLS` は、組み合わせられる名前のすべてのプログラムに向かう | `CALLS` はなく、文の `unknown` に `call-target` がある |
+| `CALL` の項目が `VALUE` のある項目を再定義する | その `VALUE` のプログラムへの `CALLS` はない | それにも `CALLS` がある |
+| `CALL` が、値を再定義する表にある小文字の名前を使う。`NOCASE`（Micro Focus）、IBM、GnuCOBOL | `unknown` に `not-found` がある | `CALLS` は、どの書き方でもその名前のプログラムに向かう |
+
 
 形式 24 は Oracle の文の中のパスワードを `***` とする（[パスワード](#パスワード)）。ほかに下の 2 つ目の表の違いがある。
 

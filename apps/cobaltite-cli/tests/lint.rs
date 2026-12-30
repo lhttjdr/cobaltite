@@ -494,3 +494,59 @@ fn the_remarks_of_these_rows_with_check_and_lint() {
     }
     let _ = std::fs::remove_dir_all(&folder);
 }
+/// The blocks of a section in the three languages of a page of the guide, which have to be the same.
+fn blocks_of(pages: [(&str, &str); 3]) -> Vec<String> {
+    let [english, chinese, japanese] = pages.map(|(page, title)| {
+        let page = page.replace('\r', "");
+        let section = page.split(title).nth(1).unwrap_or_else(|| panic!("no {title}")).split("\n## ").next().unwrap();
+        section.split("```").skip(1).step_by(2).map(|b| b.split_once('\n').unwrap().1.to_string()).collect::<Vec<_>>()
+    });
+    assert!(english == chinese && english == japanese);
+    english
+}
+
+/// The section of docs/using/lint.md on names of programs in items (CALLS-1600, 1606, 1614; HRLHLHPDF804): the remark of its program, none with the
+/// whole name, and the size of SUB where a space makes that name.
+#[test]
+fn the_guide_on_names_of_programs_in_items_hrlhlhpdf804() {
+    let blocks = blocks_of([
+        (include_str!("../../../docs/using/lint.md"), "\n## Names of programs in items\n"),
+        (include_str!("../../../docs/zh/using/lint.md"), "\n## 数据项中的程序名\n"),
+        (include_str!("../../../docs/ja/using/lint.md"), "\n## 項目の中のプログラム名\n"),
+    ]);
+    let [program, message, whole] = &blocks[..] else { panic!("{blocks:?}") };
+    let folder = folder("guide-names-in-items");
+    let parts = "    MOVE \"X\" TO OTHER (1:1).\n    MOVE \"SUBB\" TO OTHER (1:4).\n";
+    let one = "MOVE \"B\" TO PGM (4:1)";
+    assert!(program.contains(parts) && program.contains(one));
+    let right = program.replace(parts, whole);
+    let sub = "IDENTIFICATION DIVISION.\nPROGRAM-ID. SUB.\nDATA DIVISION.\nLINKAGE SECTION.\n01 L PIC X(5).\nPROCEDURE DIVISION USING L.\n    DISPLAY \"SUB \" L.\n    GOBACK.\nEND PROGRAM SUB.\n";
+    let space = right.replace(one, "MOVE SPACE TO PGM (4:1)") + sub;
+    let variable = right.replace(one, "MOVE \"B\" TO PGM (N:1)").replace("01 A PIC", "01 N PIC 9 VALUE 4.\n01 A PIC");
+    for dialect in ["MF", "IBM", "GC"] {
+        let run = |source: &str| shown_of(&folder, &["run", "--dialect", dialect, "--format", "free", "SHOW.cbl"], source);
+        for source in [program, &right, &variable] {
+            let (status, text) = run(source);
+            assert!(status == Some(0) && text.starts_with("SUBB ab\nSUBB ab\n"), "{dialect}: {status:?} {text}");
+        }
+        for command in ["check", "lint"] {
+            let of = |source: &str| {
+                let (status, text) = shown_of(&folder, &[command, "--dialect", dialect, "--format", "free", "SHOW.cbl"], source);
+                let told: Vec<String> = text.lines().filter_map(|l| l.find("SHOW.cbl:").map(|at| l[at..].to_string())).filter(|l| l.contains("the programs which") || l.contains("bytes of L")).collect();
+                (told, status)
+            };
+            let (told, status) = of(program);
+            assert!(told.len() == 1 && told[0].contains("[CAL001]") && status == Some(0), "{dialect} {command}: {told:?}");
+            if command == "check" {
+                assert_eq!(told[0], message.trim_end(), "{dialect}");
+            }
+            assert_eq!(of(&right), (Vec::new(), Some(0)), "{dialect} {command}");
+            let (told, status) = of(&space);
+            assert!(told.len() == 1 && told[0].contains("SUB uses 5 bytes of L, but A has only 2 bytes") && status == Some(1), "{dialect} {command}: {told:?}");
+            let (told, status) = of(&variable);
+            assert!(told.len() == 1 && told[0].contains("PGM is given a value in a part whose place is not known here") && status == Some(0), "{dialect} {command}: {told:?}");
+        }
+    }
+    let _ = std::fs::remove_dir_all(&folder);
+}
+

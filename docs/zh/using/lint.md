@@ -296,6 +296,139 @@ PROCEDURE DIVISION.
 | 没有路径能到达的 `STOP "WAIT FOR TAPE"` | 报 `FLW001`：它显示文字后继续执行 |
 | `DECLARE D AS BINARY-LONG = PLUS(3)`，PLUS 是节 | PLUS 算作会执行：不报 `FLW001`，其中的语句会得到其他 remark，如 `DAT003` |
 
+## 数据项中的程序名
+
+`CALL PGM` 调用名称在数据项中的程序。`check`、`lint`、图和索引取 `VALUE` 子句和 `MOVE` 语句给它的名称，不论这些语句在何处。对数据项一部分的 `MOVE`，如 `MOVE "B" TO PGM (4:1)`，改变名称中的这些字节。
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. MAIN.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 PGM PIC X(8) VALUE "SUBA".
+01 OTHER PIC X(8) VALUE "SUBA".
+01 A PIC X(2) VALUE "ab".
+PROCEDURE DIVISION.
+    MOVE "B" TO PGM (4:1).
+    CALL PGM USING A.
+    MOVE "X" TO OTHER (1:1).
+    MOVE "SUBB" TO OTHER (1:4).
+    CALL OTHER USING A.
+    STOP RUN.
+END PROGRAM MAIN.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SUBA.
+DATA DIVISION.
+LINKAGE SECTION.
+01 L PIC X(2).
+PROCEDURE DIVISION USING L.
+    DISPLAY "SUBA " L.
+    GOBACK.
+END PROGRAM SUBA.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SUBB.
+DATA DIVISION.
+LINKAGE SECTION.
+01 L PIC X(2).
+PROCEDURE DIVISION USING L.
+    DISPLAY "SUBB " L.
+    GOBACK.
+END PROGRAM SUBB.
+```
+
+`PGM` 有 `VALUE`，各部分在同一位置：它可以是 SUBA 和 SUBB，`CALL` 的参数与两者比较。`OTHER` 得到两个相互重叠的部分，最后有哪些字节取决于语句的顺序，所以它的名称不能全部知道。`check` 说明这一点，不做比较：
+
+```text
+SHOW.cbl:13:10: remark: the programs which OTHER names are not all known: OTHER is given values in parts; it can name SUBA [CAL001]
+```
+
+| 数据项得到 | `check` 和 `lint` 的报告 |
+|---|---|
+| 同一位置的部分，并且有 `VALUE` | 没有；参数不适合其中一个程序时为 `CAL002`：请改正参数。`MOVE SPACE TO PGM (4:1)` 得到名称 SUB |
+| 两个位置的部分、一个部分加一个整体 `MOVE`，或集团中两个都会改变的数据项构成的前缀和后缀 | `CAL001`。图中该语句没有 `CALLS` |
+| 用变量表示的部分，`PGM (N:1)` | `CAL001` |
+
+与旧版本的 Cobaltite 相比的变化，适用于所有方言：
+
+| 源程序中有 | 以前的结果 | 现在的结果 | 应做的事 |
+|---|---|---|---|
+| 对同一位置的部分的 `MOVE`，如 `MOVE "B" TO PGM (4:1)` | 参数与程序 B 比较，`check` 可能因此以状态 1 结束 | 与 SUBA 和 SUBB 比较 | 无需处理，或改正 SUBB 的参数 |
+| `MOVE SPACE TO PGM (4:1)` | 没有提示 | 与 SUB 比较，`check` 可能以状态 1 结束 | 改正参数 |
+| 前缀和后缀都会改变（`VALUE SPACES` 时也是），或两个位置的部分 | 参数与所有能拼出的名称比较 | `CAL001`，不做比较；图中没有 `CALLS` | 要进行比较，请把整个名称给数据项 |
+| 重定义带 `VALUE` 的数据项 | 不知道那个名称 | 它是名称之一 | 无需处理，或改正参数 |
+
+每种情况下运行结果都相同。要让程序可以知道，请把整个名称给数据项：
+
+```cobol
+    MOVE "SUBB" TO OTHER.
+```
+
+## 下标中的部分引用
+
+**`check` 和 `lint` 对 `T(FUNCTION NUMVAL(P(1:1)))` 的报告与对 `T(2)` 的相同，因为部分引用属于 P（HRLHLHCLANU045F005）。** 有些程序以前 `check` 以状态 0 结束，现在以 1 结束。运行结果的不同见[其他结果](other-results.md#下标中的部分引用)。
+
+| 方言 | 报告为问题的内容 | 怎么做 |
+| --- | --- | --- |
+| Micro Focus | 把文字移到这种数字，或用 `INITIALIZE` 放入：`"ab" does not represent an integer, so zero is moved to T (HRLHLHPDFA02)` | 移动 `ZERO` 或数字 |
+| Micro Focus、IBM、GnuCOBOL | 对这种指针或索引执行 `MOVE`；索引与指针之间的 `SET`；把它们与文字比较，IBM 和 GnuCOBOL 还包括指针与数字比较 | 使用 `SET`，与另一个指针或索引比较 |
+| IBM、GnuCOBOL；Micro Focus 限与 `PIC A` 之间 | 把这种带小数的数字或浮点数 `MOVE` 到字符 | 使用 `USAGE DISPLAY` 的整数或编辑项 |
+| IBM | 把这种二进制、压缩十进制或带小数的数字与 `PIC X` 的数据项比较 | 同上 |
+| IBM、GnuCOBOL；Micro Focus 限指针和索引 | 对这种不是 `USAGE DISPLAY` 的数据项使用 `STRING` | 先移到 `USAGE DISPLAY` 的数据项 |
+| Micro Focus、IBM、GnuCOBOL | `INSPECT … REPLACING ALL "a" BY X(…)`，元素的长度不同 | 使用长度相同的文字 |
+| Micro Focus、IBM | 对这种任何用法的数字使用 `UPPER-CASE`、`REVERSE`、`TRIM` | 使用 `PIC X` 的数据项 |
+| IBM、GnuCOBOL | 把 `SPACES` 移到这种数字编辑项 | `MOVE ZERO`，或使用 `PIC X` 的数据项 |
+| Micro Focus、IBM、GnuCOBOL | `CALL` 的这种参数是二进制，而形参不是 | 按实参描述形参 |
+| Micro Focus、IBM、GnuCOBOL | `CALL` 的这种参数的小数位数与形参不同，或连同其后的存储也少于程序使用的字节 | 按形参描述实参 |
+| Micro Focus | 库例程的这种参数比其页面规定的短：`CALL "CBL_CHECK_FILE_EXIST" with an item for file-details which is shorter than its 16 bytes` | 使用该长度的数据项；较短的在运行时也被拒绝 |
+| Micro Focus、IBM、GnuCOBOL | 程序使用其形参的这种元素，而实参在它之前就结束；形参本身在那里作为下标、部分引用的起点或函数的参数时也一样 | 让实参与形参一样长 |
+
+对这个程序，`cobaltite check` 以状态 1 结束：
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SHOW.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "231".
+01 A PIC X(5) VALUE "abcde".
+01 G.
+   05 LN PIC S9(9) COMP-5 OCCURS 3 VALUE 3.
+PROCEDURE DIVISION.
+    CALL "SHOWN" USING LN(FUNCTION NUMVAL(P(1:1)))
+    CALL "SHOWT" USING A
+    STOP RUN.
+END PROGRAM SHOW.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SHOWN.
+DATA DIVISION.
+LINKAGE SECTION.
+01 L PIC 9(4).
+PROCEDURE DIVISION USING L.
+    DISPLAY L
+    GOBACK.
+END PROGRAM SHOWN.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SHOWT.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "131".
+LINKAGE SECTION.
+01 L.
+   05 F PIC X(4).
+   05 T PIC X(3) OCCURS 3.
+PROCEDURE DIVISION USING L.
+    DISPLAY T(FUNCTION NUMVAL(P(1:1)))
+    GOBACK.
+END PROGRAM SHOWT.
+```
+
+```text
+SHOW.cbl:10:24: problem: LN(FUNCTION NUMVAL(P(1:1))) is binary, but L of SHOWN is DISPLAY
+SHOW.cbl:11:24: problem: SHOWT uses 7 bytes of L, but A has only 5 bytes
+```
+
+把 SHOWN 的 `L` 改为 `PIC S9(9) COMP-5`，把 `A` 改为 `PIC X(13)`，就不再报告，以状态 0 结束。
+
 ## 在 MF、Pro*COBOL 和 CICS 代码上的验证
 
 用每条规则的默认设置在面向 Micro Focus 和 Pro*COBOL 的非 NIST 代码上运行了 linter。语料是 355 个能解析的程序，另有 8 个不能解析，未计入。规则共报告 35,272 条结果。在六条规则中修正了误报；其余都是对所找到代码成立的结果。生成的语料来自 `parse_speed write-corpus DIR 200 120`（24 个副本只计一次时为 25,252 行）。

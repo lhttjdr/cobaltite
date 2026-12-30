@@ -664,7 +664,7 @@ MQI 的 CALL 按 MQI 调用显示：它的语句带 `mqi`，并 `CALLS` 一个 k
 
 **旧格式的基础层会被拒绝，请用 `analyze -o` 重新写并重新导入。** 源程序中有下表所列内容时，同样的源程序得到不同的图（由 `apps/cobaltite-cli/tests/graph/cases` 和 `apps/cobaltite-cli/tests/graph_warnings.rs` 的用例测试）。
 
-关于程序返回什么的三行是格式 28 新增的，`parameter` 一行是格式 27 新增的，`CASE` 一行是格式 26 新增的，其余是格式 25 新增的。
+关于程序返回什么的三行、数据项中的名字一行和数据项调用几行是格式 28 新增的，`parameter` 一行是格式 27 新增的，`CASE` 一行是格式 26 新增的，其余是格式 25 新增的。
 
 | 源程序中 | 旧的图 | 格式 28 的图 |
 | --- | --- | --- |
@@ -701,6 +701,8 @@ MQI 的 CALL 按 MQI 调用显示：它的语句带 `mqi`，并 `CALLS` 一个 k
 NonStop COBOL 和 1985 年的标准没有 GOBACK：对它们，关于 GOBACK 的行适用于 EXIT PROGRAM。GnuCOBOL 接受首部的 RETURNING，但不接受 GIVING（cobc 3.2：“syntax error, unexpected GIVING”）：Cobaltite 会读取，所以 GnuCOBOL 的首部带 GIVING 的行所对应的是 cobc 拒绝的源程序。
 
 旧图中的值取自代替的规则，而不是源方言。`dialect = "ibm"`、`rules = ["MF"]` 时源是 Micro Focus（未设 `syntax` 时语法也由规则给出）；`syntax = "IBM"`、`rules = ["MF"]` 时源是 IBM 而由 Micro Focus 的规则代替：旧图取 Micro Focus 的行，格式 28 的图给出从程序到 CALL 的一个 `PASSES`、带该短语的 CALL 与不带的首部给出 `parameter`、`CALL "SUB" GIVING R` 为 Q 到 R、`GIVING Q` 单独为 CAL002 状态 0、没有 `next-call`、GOBACK 不读 RETURN-CODE。以 IBM 规则代替 ACUCOBOL-GT 或 NonStop COBOL 时旧图取 IBM 的行，格式 28 的图给出没有 `PASSES` 而有 `parameter`、CAL002 状态 0、`CALL "SUB" GIVING R` 时 `check` 什么都不说明、状态 0，图中给出 `parameter`，没有 `next-call`、任何首部的 GOBACK 都读 RETURN-CODE。ISO:2002、ISO:2014、ISO:2023 以 IBM 的规则读取（一个 `PASSES`、CAL002 状态 0、`GIVING Q` 单独的 GOBACK 不读、没有 next-call）；旧图中 `GIVING Q` 单独的 GOBACK 对 GnuCOBOL 读取，对 1985 年的标准不读；现在两者都读。源程序是 Micro Focus、规则是另一种方言且 `syntax = "MF"` 时旧图取规则的线；格式 28 的图有 Storage 而没有 `returning`，所以结果项给出 `parameter`，`GIVING Q` 单独给出 CAL002 状态 0，`CALL "SUB" GIVING R` 给出 `parameter` 且 `check` 状态 0，带 RETURNING 的首部没有 next-call，`GIVING Q` 单独的 GOBACK 不读 RETURN-CODE。
+| 不是被调程序 01 或 77 层数据项的形参，或首部 RETURNING、GIVING 之后的此类名字 | 没有 `PASSES`，也没有说明 | CALL 的 `unknown` 中有 `parameter` |
+| 有 `CASE`，`CALL` 的数据项中的名字大小写不同，或有两种写法（Micro Focus） | `CALLS` 和 `PASSES` 指向任何大小写的同名程序 | 指向与数据项大小写相同的程序，没有时为 `not-found`；数据项有 `"sub"` 和 `"SUB"` 时指向每一个 |
 
 结果得到更正时，格式号不变（[单元](units.md#单元键与清单)）。所以两个格式 28 的图也可能不同，取决于写出它们的 Cobaltite 版本；每个单元的键含有该版本，因此上层会包含有变化的单元。
 
@@ -722,6 +724,11 @@ NonStop COBOL 和 1985 年的标准没有 GOBACK：对它们，关于 GOBACK 的
 | 含有 INN 的程序中的 `CALL "INN"`，别处另有独立的 INN 或 `ENTRY "INN"` | 到每一个都有 `CALLS` 和 `PASSES`，带 `ambiguous` | 只到所含的那一个 |
 | `CALL "INN"`，有独立的程序 INN，另一程序中又有 `ENTRY "INN"`（Micro Focus） | 到两者都有 `CALLS` 和 `PASSES`，带 `ambiguous` | 只到程序 INN |
 | `PROGRAM-ID` 的字面量末尾有空格的程序，例如 `"INN "`，以及 `CALL "INN"` | `entries` 中带有空格，该 CALL 没有到它的 `CALLS`，而是 `not-found` | `entries` 中是 `INN`，`CALLS` 到达它，与执行时调用的相同（[对嵌套程序的调用](../../using/contained-calls.md)） |
+| `CALL` 的数据项得到 `MOVE "B" TO I (4:1)`，即同一位置的部分 | `CALLS` 指向程序 B | `CALLS` 指向数据项带有该部分时的名称，如 SUBA 和 SUBB |
+| `CALL` 的数据项得到两个位置的部分，或集团的前缀和后缀都会改变（`VALUE SPACES` 时也是） | `CALLS` 指向所有能拼出名称的程序 | 没有 `CALLS`；语句的 `unknown` 含有 `call-target` |
+| `CALL` 的数据项重定义带 `VALUE` 的数据项 | 没有指向该 `VALUE` 的程序的 `CALLS` | 也有指向它的 `CALLS` |
+| `CALL` 重定义其值的表中的小写名称，`NOCASE`（Micro Focus）、IBM、GnuCOBOL | `unknown` 含有 `not-found` | `CALLS` 指向任何大小写的同名程序 |
+
 
 格式 24 把 Oracle 语句中的密码写作 `***`（[密码](#密码)），另有下面第二个表中的差别。
 

@@ -603,7 +603,7 @@ fn is_text(x: &DataItem) -> bool {
     !x.is_group() && x.usage == Usage::Display && !x.justified && x.picture.as_ref().is_some_and(is_plain)
 }
 
-fn is_within(node: &Rc<Tree>, outer: &Rc<Tree>) -> bool {
+pub(crate) fn is_within(node: &Rc<Tree>, outer: &Rc<Tree>) -> bool {
     let mut at = Some(node.clone());
     while let Some(n) = at {
         if Rc::ptr_eq(&n, outer) {
@@ -614,8 +614,8 @@ fn is_within(node: &Rc<Tree>, outer: &Rc<Tree>) -> bool {
     false
 }
 
-/// Where a reference modifier starts, from 0, and how long it is.
-fn part(modifier: &Rc<Tree>, size: usize) -> Option<(usize, usize)> {
+/// Where a reference modifier starts, from 0, and how long it is. `None` for one which leaves the item.
+pub(crate) fn part(modifier: &Rc<Tree>, size: usize) -> Option<(usize, usize)> {
     let text = text_of(modifier);
     let (start, length) = text.strip_prefix('(')?.strip_suffix(')')?.split_once(':')?;
     let start = start.trim().parse::<usize>().ok()?.checked_sub(1)?;
@@ -623,7 +623,7 @@ fn part(modifier: &Rc<Tree>, size: usize) -> Option<(usize, usize)> {
         "" => size.checked_sub(start)?,
         n => n.parse().ok()?,
     };
-    (start + length <= size).then_some((start, length))
+    (start.checked_add(length)? <= size).then_some((start, length))
 }
 
 fn build(statement: &Rc<Tree>) -> Option<Build> {

@@ -72,16 +72,18 @@ pub(crate) fn analyze(model: &mut Model, options: &Options) {
         parcels.push(calls::parcels(model, id));
         let p = &mut model.programs[id];
         let mut unknown = Vec::new();
-        for (c, to) in p.calls.iter_mut().zip(names) {
+        let told: Vec<String> = names.iter().map(|(found, _)| found.as_ref().map(|(names, _)| calls::as_told(p, names).join(", ")).unwrap_or_default()).collect();
+        for ((c, (to, wanted)), told) in p.calls.iter_mut().zip(names).zip(told) {
+            c.wanted = wanted;
             match to {
-                Ok((to, None)) => c.to = to,
+                Ok((to, None)) => c.to = calls::in_capitals(&to),
                 // Which program a transaction starts is not in the sources.
                 Err(_) | Ok((_, Some(_))) if c.is_transaction => c.to.clear(),
                 Ok((candidates, Some(why))) if !candidates.is_empty() => {
                     c.to.clear();
-                    let text = format!("the programs which {} names are not all known: {why}; it can name {}", c.text, candidates.join(", "));
+                    let text = format!("the programs which {} names are not all known: {why}; it can name {told}", c.text);
                     unknown.push((c.place.clone(), text));
-                    (c.unknown, c.candidates) = (Some(why), candidates);
+                    (c.unknown, c.candidates) = (Some(why), calls::in_capitals(&candidates));
                 }
                 Err(why) | Ok((_, Some(why))) => {
                     c.to.clear();
@@ -89,10 +91,6 @@ pub(crate) fn analyze(model: &mut Model, options: &Options) {
                     c.unknown = Some(why);
                 }
             }
-        }
-        let of_items: Vec<_> = p.calls.iter().map(|c| calls::wanted_by_items(p, if c.to.is_empty() { &c.candidates } else { &c.to })).collect();
-        for (c, wanted) in p.calls.iter_mut().zip(of_items).filter(|(c, _)| !c.by_cics && c.wanted.is_empty()) {
-            c.wanted = wanted;
         }
         for (node, text) in unknown {
             p.issue(Certainty::Remark, crate::remarks::UNKNOWN_PROGRAM, &node, text);
