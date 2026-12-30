@@ -4,18 +4,18 @@ title: Lint and graph follow storage given away (CALL, PERFORM, INVOKE, ADDRESS 
 short: 分析：交出去的存储跟踪到底
 state: review
 priority: high
-size: S
-estimate_h: 4
+size: M
+estimate_h: 6
 owner: runtime-engineer
 worktree: /home/demo/Workspaces/koopa-rs-t1139
 branch: t1139
 depends: [T1017, T1268]
 claims: []
 progress: 20
-actual_min: 3
+actual_min: 13
 commits: []
 started: 2026-12-31 08:09
-updated: 2026-12-31 08:12
+updated: 2026-12-31 08:25
 ---
 
 ## Brief
@@ -25,11 +25,13 @@ Taken out of T1017. Lint (DAT001 to 003, DAT010) and the graph shall know exactl
 A LINKAGE item longer than the one whose address it has reaches the neighbours without any part: belongs here too (from T1017, "not yet" in its design).
 
 ## Log
+- 2026-12-31 08:24 feasibility-checker: study PASSED with corrections (studies/T1139.md §9 Checked; selfcheck/T1139-points.md P1-P13): A1/A2/A4/A5 proved, A8 refuted only on "SQLLIB entries missing" (7 in ANSWERED, Pro*COBOL gate); A4 missing reader ir/reach.rs kept_in_family/passes_on; A10 search record exists at docs/evidence/micro-focus.md:2305, D5 page candidate HRLHLHCPRO01U925/HRLHLHPDF90D/HRLHLHCLANU911; pool i-07b1f5893076ae67f: given_away 31/31, uses storage_given_away 1/1, ir shared 1/1; S1 stands alone after T1268, estimate 5-6 h M. Gate study passed.
 - 2026-12-31 08:11 task-investigator: PM decisions D1-D5 applied to studies/T1139.md: D1 analysis only per page; D2 evidence-search first, CAL002 stays if no page (S3 later); D3 T1139 = S1 only (4 h), S2/S3 separate tasks, depends T1268; D4 accept removal of hedges; D5 page needed. Gate study resubmitted.
 - 2026-12-31 08:11 task-investigator: study gate submitted (gate.py submit T1139 study task-investigator); awaits feasibility-checker and selfcheck/T1139-points.md.
 - 2026-12-31 08:09 task-investigator: loop 0 study `studies/T1139.md`: 4 programs tried with the 12-30 12:41 binary; simple rule over-hedges (p1, p5), misses CALLs in sections and the longer LINKAGE item (p1, p4); exact design in design-on-join3.patch + reviews 5-6; 10 assumptions A1-A10; 10 h, size L, 3 slices, 5 decisions D1-D5. 15% (study written).
 
 ## Time
+- 2026-12-31 08:14 → 2026-12-31 08:24 feasibility-checker (10 min)
 - 2026-12-31 08:09 → 2026-12-31 08:12 task-investigator (3 min)
 
 ## Result
@@ -39,3 +41,4 @@ Loop 0 study: studies/T1139.md (77 lines), after PM decisions. T1139 = S1 (walk 
 ## Notes for others
 - 2026-12-30 04:28 pm: takes over a line of found.md: B | 2026-12-29 | lint DAT001 and graph, SET ADDRESS OF L TO ADDRESS OF A | `DISPLAY L(1:N)` which reads into the neighbour B of A: false "B is given a value, but it is never used"; the graph does not name the neighbour either | HRLHLHCLANU045F005 | review T1017 | 2 | 44 points
 - 2026-12-30 04:28 pm: takes over a line of found.md: B | 2026-12-29 | lint DAT001 to 003, dialects other than Micro Focus | storage given away by a CALL whose program is not among the files: the remark has no words of doubt (LKP-136) | by reading | review T1017 | 1 | 29.5 points; with T1139
+- 2026-12-31 08:25 PM: study passed with corrections; S1 accepted as M 5-6 h (Unit must carry class/method, section PERFORMs, per-parameter leave/behind across files; rows LKP-137..204 checked); D5 unknown class stays in S1; graph output unchanged until S2; S1 starts after T1268 merges (claims uses.rs, resolve.rs, lib.rs, design/cases, docs, graph data/lib, graph_cases.rs).
