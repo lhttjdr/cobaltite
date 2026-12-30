@@ -395,6 +395,7 @@ ID の中のプログラムの名前は、その PROGRAM-ID、CLASS-ID などを
   - INTO の先が LOB のロケーターか SQL-ROWID である SELECT、FETCH、RETURNING は `update` である。ALLOCATE がそこに置いたものを必要とするためである（4-26、5-13、13-5、13-6）。ロケーターを含む集団では、集団が `write`、その中の各ロケーターが暗黙の `update` になる。PL/SQL ブロックの中と、INTO のある GET DESCRIPTOR、EXECUTE、CALL では、ロケーターは `write` である。元の値を使うかどうかを述べたページはない
 - Db2 と OpenESQL の SQLDA は、コロンの有無にかかわらず、それを埋めて SQLN を残す DESCRIBE と PREPARE INTO では `update`、OPEN、FETCH、EXECUTE（INTO DESCRIPTOR も含む）では `read` である（Db2 12 for z/OS SQL Reference SC27-8859-02、pp. 1979、1981、1985、2165）。後の三つがそのアドレスで使うものは示さない：`unknown` に `address`。
 - OCCURS DEPENDING ON の表を持つ集団項目を使う文は、DEPENDING ON の項目も暗黙に読む。「操作の開始時」の反復回数を使うためである（HRLHLHPDF40F）。表そのものの SEARCH と SORT も同じである。
+  - 表の位置の添字 ALL も同じである（`FUNCTION SUM(T(ALL))` など）。その時点で存在する反復を表すためである（HRLHLHPDF791、Enterprise COBOL 6.4 Language Reference SC27-8713-03、p. 503）。Micro Focus の JSON GENERATE と JSON PARSE で最後の添字を省いた表も同じである。
   - その項目が集団の中にあり、集団が値を受け取るだけのときは読まない。集団の最大の長さを使うためである。
   - その項目が集団の外にあるとき、集団の書き込みは最小の反復回数の範囲でだけ前の書き込みを終わらせる。残りの要素は数えられないことがあり、そのときは前の値を保つ。
   - BY REFERENCE で渡す集団では読まない。呼び出されるプログラムが自分の記述を持つためである。
@@ -656,6 +657,7 @@ MQI の CALL は MQI の呼び出しとして示す：その文は `mqi` を持�
 | Db2 か OpenESQL の EXEC SQL の SQLDA | `any`、コロンがなければ `USES` なし | DESCRIBE と PREPARE は `update`、OPEN、FETCH、EXECUTE は `read` と `unknown` の `address`。コロンがなくても同じ |
 | INTO の先がロケーターか SQL-ROWID の `SELECT`、`FETCH`、`RETURNING`（Pro\*COBOL） | `write` | `update` |
 | UPDATE、SECURE、NO-ECHO のない `ACCEPT X AT 0101` と、画面から項目に入力するほかの ACCEPT（Micro Focus） | `write` | `write` と、`implicit` の付いた `read` とその `REACHES`。前の呼び出しが値を残しうるときは、プログラムに `next-call` |
+| `FUNCTION SUM(T(ALL))`（T に DEPENDING ON がある）と、JSON GENERATE と JSON PARSE で最後の添字を省いた T（Micro Focus） | 数を持つ項目の `USES` がない | `implicit` 付きの `read` と、その `REACHES` |
 | CRT STATUS があるときの `ACCEPT F1 AT P1`、P1 はポインター（Micro Focus） | CRT STATUS が書かれる | 書かれない |
 | ほかのプログラムの出口プログラムになりうるプログラムの HANDLE ABEND RESET | 何も示さない | `unknown` に `abend-program` |
 | `CALL "INN"` で、INN が別のプログラムに含まれ、呼び出し側がその名前を参照できない | 入れ子の INN への `CALLS` と `PASSES`。独立した INN か `ENTRY "INN"` もあれば `ambiguous`。同じ名前のライブラリのルーチンは隠れる | 入れ子のものへは行かない。独立した INN へ、なければ `ENTRY "INN"` を持つプログラムへ、それもなければその名前の `Routine`（`CBL_TOUPPER` など）へ。どれもなければ `unknown` に `not-found` と、`found: false` の `Program` INN |

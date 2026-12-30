@@ -611,6 +611,8 @@ How the edges are made:
   addresses is not told: `address` in `unknown`.
 - A statement which uses a group with a table with OCCURS DEPENDING ON reads the item of DEPENDING ON too, implicitly: it takes the
   occurrences which there are "at the start of the operation" (HRLHLHPDF40F). SEARCH and SORT of the table itself do so as well.
+  - So does the subscript ALL at the place of the table, as in `FUNCTION SUM(T(ALL))`, which stands for the occurrences which there are (HRLHLHPDF791;
+    Enterprise COBOL 6.4 Language Reference SC27-8713-03, p. 503), and in JSON GENERATE and JSON PARSE of Micro Focus a table without its last subscript.
   - Not where that item is in the group and the group only gets a value: then its greatest length is used.
   - A write of the group with the item outside of it ends the earlier writes up to the least number of occurrences only: the
     others can be ones which the item does not count, and keep what they have.
@@ -1075,6 +1077,7 @@ The number of the format does not rise when a result is corrected ([Units](units
 | an SQLDA in EXEC SQL of Db2 or OpenESQL | `any`, or no `USES` without a colon | `update` for DESCRIBE and PREPARE, `read` and `address` in `unknown` for OPEN, FETCH and EXECUTE, also without a colon |
 | `SELECT`, `FETCH` or `RETURNING` with INTO a locator or an SQL-ROWID (Pro\*COBOL) | `write` | `update` |
 | `ACCEPT X AT 0101` without UPDATE, SECURE and NO-ECHO, and each other such ACCEPT of an item from the screen (Micro Focus) | `write` | `write`, and `read` with `implicit`, and its `REACHES`; `next-call` of the program where a call before can have left the value |
+| `FUNCTION SUM(T(ALL))`, T with DEPENDING ON, and T without its last subscript in JSON GENERATE and JSON PARSE (Micro Focus) | no `USES` of the item which counts | `read` with `implicit`, and its `REACHES` |
 | `ACCEPT F1 AT P1`, P1 a pointer, with CRT STATUS (Micro Focus) | CRT STATUS is written | it is not |
 | HANDLE ABEND RESET in a program which can be the exit program of another one | nothing told | `abend-program` in `unknown` |
 | `CALL "INN"` where another program contains INN, and the caller cannot name it | `CALLS` and `PASSES` to the contained INN, `ambiguous` beside a separate INN or an `ENTRY "INN"`; a routine of the library with that name is hidden | never to the contained one: to the separate INN, else to the program with `ENTRY "INN"`, else to the `Routine` of that name, as `CBL_TOUPPER`; where there is none of these, `not-found` in `unknown`, and a `Program` INN with `found: false` |

@@ -147,7 +147,7 @@ The causes of `known.tsv`: not yet right in the graph, or where "Nothing" is sai
 | `initialize` | That INITIALIZE of a table with FASTINIT gives all occurrences the FILLER of the first (HRLHLHPDF90B) |
 | `reports` | Nothing: the lowered program has what a group reads at the entry of the group, and the graph at GENERATE and TERMINATE |
 | `address-of` | Nothing: an address is no item of the graph |
-| `function-length` | Nothing: the argument of FUNCTION LENGTH is lowered as read, and only its length counts (HRLHLHPDF70O) |
+| `function-length` | Nothing: the argument of FUNCTION LENGTH, and of LENGTH OF where a count tells the length or the place, is lowered as read, and only its length counts (HRLHLHPDF70O) |
 | `search-all` | Nothing: the lowered SEARCH ALL reads the index, whose setting is ignored (HRLHLHPDFC01) |
 | `depending-on`, `after-a-table` | The number of occurrences as read for where the items behind a table are, for the length of XML-TEXT and the like, and by COUNT OF (RM/COBOL); that EXEC SQL and READ read it, which it has as written only; that what is behind the table moves |
 | `sort-status` | That SORT leaves the FILE STATUS of its USING and GIVING files as it is in `run`. Which of the two is right is not settled |

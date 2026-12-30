@@ -1910,3 +1910,36 @@ ok	DFL931	uses 2=w:X ir:X r:Y
 ok	DFL931	reach 2:X<1
 ok	DFL932	uses 2=w:X ir:X iw:CS
 ok	DFL932	uses 3=u:Y iw:CS
+ok	DFL933	uses 2=w:R r:T ir:N
+ok	DFL933	reach 2:N<1
+ok	DFL933	reach 3:N<
+ok	DFL933	reach 4:N<
+ok	DFL934	uses 2=w:YTD-HOURS r:PAYROLL-HOURS ir:PAYROLL-WEEK
+ok	DFL934	reach 2:PAYROLL-WEEK<1
+ok	DFL934	reach 3:PAYROLL-WEEK<1
+ok	DFL935	uses 2=w:X r:H1 ir:M
+ok	DFL935	uses 3=w:X r:H1 ir:M
+ok	DFL935	reach 2:M<1
+ok	DFL935	reach 3:M<1
+ok	DFL935	reach 4:M<1
+ok	DFL935	reach 6:M<1
+ok	DFL936	uses 2=w:R r:QE r:I ir:M
+ok	DFL936	reach 2:M<1
+ok	DFL936	reach 3:M<1
+ok	DFL936	reach 4:M<
+ok	DFL937	uses 2=w:R r:PE ir:M
+ok	DFL937	reach 2:M<1
+ok	DFL937	reach 3:M<1
+ok	DFL937	reach 4:M<
+ok	DFL938	uses 2=w:X r:PE r:I ir:M
+ok	DFL938	reach 2:M<1
+ok	DFL938	reach 3:M<
+ok	DFL939	reach 2:N<1
+ok	DFL939	reach 3:N<1
+ok	DFL939	reach 4:N<1
+ok	DFL939	reach 5:N<
+ok	DFL940	uses 3=w:I l:T ir:M
+ok	DFL940	reach 3:M<1
+ok	DFL940	reach 3:N<
+ok	DFL940	uses 4=w:I l:T ir:M
+ok	DFL940	reach 4:N<

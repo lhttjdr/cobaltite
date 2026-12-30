@@ -23,5 +23,5 @@ returning	read	-|no-statement	GOBACK|-	-	linkage	recursive-ibm|returning-address
 debugging	read	write	MOVE	-	working-storage	debugging	debugging	reads
 depending-on	read	any	SORT|MERGE	-	working-storage	mf/dfl026|mf/dfl027	mf/dfl026	reads
 initialize	read	write	INITIALIZE	-	working-storage	mf/dfl615	mf/dfl615	reads
-function-length	read	length	MOVE	-	working-storage	mf/dfl627	mf/dfl627	reads
+function-length	read	length	MOVE	-	working-storage	mf/dfl627|ibm/dfl940	mf/dfl627	reads
 search-all	read	write	SEARCH	-	index	mf/dfl005|mf/dfl624	mf/dfl005	reads
