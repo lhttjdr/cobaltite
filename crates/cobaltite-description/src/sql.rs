@@ -7,7 +7,8 @@ use std::ops::Range;
 use std::rc::Rc;
 
 use cobaltite_runtime::calls::written;
-use cobaltite_runtime::sql::{AnsiDescriptor, AnsiGet, AnsiItem, AnsiSet, AreasUse, Codes, Cursor, Descriptor, External, ExternalType, FetchFrom, HandleKind, Host, HostValue, HostWay, Occurrence, OracleSqlda, Query, Sql, SqlAction, SqlArea, SqlForm, SqlFormKind, SqlNumber, SqlOutcome, SqlRows, SqlText};
+use cobaltite_runtime::sql::{AnsiDescriptor, AnsiGet, AnsiItem, AnsiSet, AreasUse, Codes, Cursor, Descriptor, External, ExternalType, FetchFrom, HandleKind, Host, HostValue, HostWay, Occurrence, OracleSqlda, Query, Sql, SqlAction, SqlArea, SqlForm, SqlFormKind, SqlNumber, SqlOutcome, SqlRows, SqlText, SqldaOrder, SQLDA_ORDER};
+use cobaltite_runtime::pointer::RecordNumber;
 use cobaltite_runtime::statements::{self, Wrong};
 use cobaltite_runtime::unknown::PART;
 use cobaltite_rules::oracle::{Dbms, Mode, OracleOptions, Picx};
@@ -102,6 +103,9 @@ pub trait Memory {
     /// SQLDA of Oracle dynamic SQL Method 4 are, which `CALL "SQLADR"` sets (Pro*COBOL
     /// Programmer's Guide 11-10).
     fn at_number_address(&self, address: u64, size: usize, kind: Kind, name: &str) -> Result<Self::Place, Wrong>;
+    /// The binary items of so many bytes which the programs of the run have at the address which the pointer at `pointer` has, as
+    /// far as they are known (`cobaltite_ir::Program::numbers_of_records`).
+    fn number_at(&self, pointer: &Self::Place, size: usize) -> Result<Vec<RecordNumber>, Wrong>;
     /// `size` bytes of a place which [`Memory::at_address`] gave, from `offset` on.
     fn part_of(&self, p: &Self::Place, offset: usize, size: usize, kind: Kind) -> Self::Place;
     /// The first of `count` places of `size` bytes, one after the other from the start of a
@@ -117,6 +121,28 @@ pub trait Memory {
     /// Whether the storage of a place which [`Memory::lasting`] gave is still there. It is gone after a CANCEL, and
     /// that of a call, as LOCAL-STORAGE and what it was passed BY CONTENT, after its end. [`Memory::size`] tells its size all the same.
     fn is_there(&self, p: &Self::Place) -> bool;
+}
+
+/// What SQLTYPE says of the order of the bytes behind an SQLVAR (design/openesql-sqlda.md).
+struct SqldaEntry {
+    /// Which SQLVAR it is, from 1.
+    number: u64,
+    /// As the program has it, with its flags.
+    sqltype: i128,
+    /// 8192: the item is COMP.
+    is_comp: bool,
+    /// 4096: the indicator is COMP.
+    has_comp_indicator: bool,
+    /// The bytes of the integer, or of the length item of level 49 of [`SqldaEntry::is_varying`]; `None` for another type.
+    integer: Option<usize>,
+    is_varying: bool,
+}
+
+impl SqldaEntry {
+    /// SQLTYPE without what it says of the indicator, so that an item has one warning whether it has one or not.
+    fn of_item(&self) -> i128 {
+        (if self.has_comp_indicator { self.sqltype & !COMP_INDICATOR } else { self.sqltype }) & !1
+    }
 }
 
 /// What the host-variable arrays of an SQLDA are for. See "Field descriptions of an occurrence
@@ -1923,6 +1949,47 @@ fn refused_at(decision: Result<Decision, String>, place: String) -> String {
     }
 }
 
+/// OpenESQL: what is added to SQLTYPE for a COMP item, and to an odd one for a COMP indicator (cck1742952470485 of Visual COBOL
+/// 12.0, BKDBDBDATAS021 of 11.0).
+const COMP_ITEM: i128 = 8192;
+const COMP_INDICATOR: i128 = 4096;
+
+/// The item to warn of, of those which the programs have at an address: the first, if none has the order of bytes which is taken.
+/// Without one, or with one of each order (a REDEFINES), nothing is certain.
+fn of_other_order(items: Vec<RecordNumber>, is_little: bool) -> Option<RecordNumber> {
+    if items.iter().any(|n| n.is_little == is_little) { None } else { items.into_iter().next() }
+}
+
+/// For the warnings of an SQLDA: the USAGE which SQLTYPE is for, and what to do for the item `name`. `flag` is what OpenESQL has for COMP,
+/// `has_flag` whether SQLTYPE has it, and `page` that of Db2.
+fn other_usage(order: SqldaOrder, name: &str, has_flag: bool, flag: i128, page: &str) -> (&'static str, String) {
+    const OPEN_ESQL: &str = "cck1742952470485 of Visual COBOL 12.0";
+    match (order, has_flag) {
+        (SqldaOrder::OpenEsql, true) => ("COMP", format!("take {flag} away from SQLTYPE, or declare {name} COMP ({OPEN_ESQL})")),
+        (SqldaOrder::OpenEsql, false) => ("COMP-5", format!("add {flag} to SQLTYPE, or declare {name} COMP-5 ({OPEN_ESQL})")),
+        _ => ("COMP-5", format!("declare {name} COMP-5 ({page} of the Db2 7 Application Development Guide)")),
+    }
+}
+
+/// Accepts the value of USQ142 or USQ143, which [`Executing::in_sqlda`] has taken already, or refuses at `place`.
+fn takes_comp5(decision: Result<Decision, String>, place: String) -> Done<()> {
+    match decision {
+        Ok(Decision::Accept { value: "comp-5", notice }) => {
+            cobaltite_rules::unspecified::note(&notice);
+            Ok(())
+        }
+        decision => wrong(refused_at(decision, place)),
+    }
+}
+
+/// The end of the refusals of USQ142: why the order is not known, and what to do.
+fn told_by_precompiler(order: SqldaOrder, names: &str, remedy: &str) -> String {
+    match order {
+        SqldaOrder::HiRdb => "as HiRDB has data codes of its own (UAP Development Guide, 8.2.11 and Appendix B.1), and its SQLDA is not executed yet: name the host variables in USING or INTO instead of the SQLDA".into(),
+        _ => format!("which depends on the precompiler: name it ({names}), or {remedy}"),
+    }
+}
+
 /// The text of ORA-01405 in the Oracle Database Error Messages of a release of Pro*COBOL (see
 /// `OracleOptions::release`), or why it is not known. The same text is in those of 8.0.5 (15-112),
 /// 8.1.5 (3-60), 8.1.6, 8.1.7, 9.0, 9.2 (3-73), 12.1 (59-44), 12.2 (68-47), 18 (72-47) and 19 (72-58);
@@ -2913,6 +2980,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             return self.ended_here(s, result);
         }
         let through;
+        let (sqlda, mut entries) = (s.through.as_ref(), Vec::new());
         let s = match &s.through {
             None => s,
             Some((d, is_into)) => {
@@ -2922,7 +2990,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     SqlAction::ExecutePrepared { .. } if s.rows.is_some() => Arrays::Counted,
                     _ => Arrays::None,
                 };
-                let hosts = self.in_sqlda(d, arrays)?;
+                let hosts;
+                (hosts, entries) = self.in_sqlda(d, arrays, s.open_esql.is_some())?;
                 // The number of rows must not be more than any of them has (FETCH).
                 let most = hosts.iter().filter_map(|h| h.occurs).min();
                 let rows = match (&s.rows, most) {
@@ -2990,6 +3059,9 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             };
         if let Some(text) = self.dynamic_call_of(s).filter(|_| s.open_esql.is_some() && !executes_none) {
             self.ways_are_read(&text, &short(&s.text))?;
+        }
+        if let Some((d, is_into)) = sqlda {
+            self.orders_of_sqlda(s, d, &entries, *is_into, used)?;
         }
         let mut values = match through_odbc && matches!(s.action, SqlAction::Call) {
             true => self.call_values(&s.uses, used)?,
@@ -6566,7 +6638,11 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     /// X'0000' tells in its bytes 5 and 6 whether there is a host-variable array, and in bytes
     /// 7 and 8 how many elements it has; SQLDATA and SQLIND are where its first element and that
     /// of its indicators are (EXECUTE). The elements follow each other, as in an array.
-    fn in_sqlda(&self, d: &Descriptor<M::Place>, arrays: Arrays) -> Done<Vec<Host<M::Place>>> {
+    ///
+    /// In which order the bytes of the integers are, `Descriptor::order` and the flags of SQLTYPE tell, which only OpenESQL has
+    /// (`has_flags`): 8192 for a COMP item, and 4096 with an odd SQLTYPE for a COMP indicator (cck1742952470485 of Visual COBOL 12.0).
+    /// [`Self::orders_of_sqlda`] then refuses what no page tells.
+    fn in_sqlda(&self, d: &Descriptor<M::Place>, arrays: Arrays, has_flags: bool) -> Done<(Vec<Host<M::Place>>, Vec<SqldaEntry>)> {
         let (room, count) = (self.number(&d.room)?.to_integer().unwrap_or(-1), self.number(&d.count)?.to_integer().unwrap_or(-1));
         if count < 0 || count > room {
             return wrong(format!("SQLD is {count}, but it has to be from 0 to SQLN, which is {room}"));
@@ -6582,12 +6658,19 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         }
         let values = if arrays == Arrays::Counted { count - 1 } else { count };
         let (data, indicator) = d.data.as_ref().expect("only an SQLDA with them is used so");
-        let mut out = Vec::new();
+        let (mut out, mut entries) = (Vec::new(), Vec::new());
         for n in 1..=values as u64 {
             let name = format!("SQLVAR({n})");
             let number = |p: &M::Place| Ok::<_, Wrong>(self.number(&p.occurrence(n))?.to_integer().unwrap_or(-1));
             let (sqltype, length) = (number(&d.kind)?, number(&d.size)?);
-            let binary = |digits| Kind::Number(Number { repr: Repr::WholeBinary, digits, scale: 0, signed: true, signs: Signs::Ascii });
+            let has_comp_indicator = has_flags && sqltype > 0 && sqltype % 2 == 1 && sqltype & COMP_INDICATOR != 0;
+            let without = if has_comp_indicator { sqltype & !COMP_INDICATOR } else { sqltype };
+            let is_comp = has_flags && sqltype > 0 && without & COMP_ITEM != 0 && matches!(without & !COMP_ITEM & !1, 500 | 496 | 492 | 448 | 456);
+            let code = if is_comp { without & !COMP_ITEM } else { without };
+            let binary = |digits, is_comp: bool| {
+                let repr = if is_comp || d.order == SqldaOrder::Big { Repr::WholeBinary } else { Repr::Native { is_little: true } };
+                Kind::Number(Number { repr, digits, scale: 0, signed: true, signs: Signs::Ascii })
+            };
             // For DECIMAL "the first byte contains the precision, and the second the scale"
             // (HRDBRHESQL18 of OpenESQL; SQLLEN in the SQL Reference of Db2 for z/OS), whatever the
             // order of the bytes of the number, which differs between BINARY and COMP-5.
@@ -6600,21 +6683,23 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 _ => wrong(format!("SQLLEN of {name} has the precision {precision} and the scale {scale}")),
             };
             let floating = |short, long| Kind::Floating(if length == 4 { short } else { long });
-            let (kind, size, varying) = match sqltype & !1 {
-                452 if length > 0 => (Kind::Text, length as usize, false),
+            let (kind, size, varying) = match code & !1 {
+                // 454/455 are fixed-length character as 452/453 are (dbdata.htm of Server Express 2.2 SP1; classic/dbdata.htm of
+                // Server Express 4.0 SP2; fnw1742952544182 of Visual COBOL 12.0, ESQL-CHAR-FIXED).
+                452 | 454 if length > 0 => (Kind::Text, length as usize, false),
                 // 448 up to 255 bytes, 456 for more.
                 448 if (1..=255).contains(&length) => (Kind::Text, length as usize, true),
                 456 if length > 255 => (Kind::Text, length as usize, true),
-                500 => (binary(4), 2, false),
-                496 => (binary(9), 4, false),
-                492 => (binary(18), 8, false),
+                500 => (binary(4, is_comp), 2, false),
+                496 => (binary(9, is_comp), 4, false),
+                492 => (binary(18, is_comp), 8, false),
                 484 => (decimal(Repr::Packed)?, precision as usize / 2 + 1, false),
                 504 => (decimal(Repr::Zoned(SignPlace::Leading))?, precision as usize + 1, false),
                 // COMP-1 and COMP-2.
                 480 if d.binary_floats && matches!(length, 4 | 8) => (floating(Floating::Short, Floating::Long), length as usize, false),
                 480 if matches!(length, 4 | 8) => (floating(Floating::HexadecimalShort, Floating::HexadecimalLong), length as usize, false),
-                452 | 448 | 456 | 480 => return wrong(format!("SQLLEN of {name} is {length}")),
-                other => return wrong(format!("not supported: SQLTYPE {other} in {name}")),
+                452 | 448 | 454 | 456 | 480 => return wrong(format!("SQLLEN of {name} is {length}")),
+                _ => return wrong(format!("not supported: SQLTYPE {} in {name}", sqltype & !1)),
             };
             let elements = match (self.flag(d, n)?, arrays) {
                 (None | Some((0x0000, _)), Arrays::All) => {
@@ -6644,17 +6729,175 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 false => HostValue::Item(place(&pointer, size, kind, &name)?),
                 true => {
                     let all = place(&pointer, size + 2, Kind::Text, &name)?;
-                    let length = self.m.part_of(&all, 0, 2, binary(4));
+                    let length = self.m.part_of(&all, 0, 2, binary(4, is_comp));
                     HostValue::Varying { length, text: self.m.part_of(&all, 2, size, Kind::Text) }
                 }
             };
+            let integer = if varying { Some(2) } else { Some(size).filter(|_| matches!(code & !1, 500 | 496 | 492)) };
+            entries.push(SqldaEntry { number: n, sqltype, is_comp, has_comp_indicator, integer, is_varying: varying });
             let indicator = match sqltype % 2 {
                 0 => None,
-                _ => Some(place(&indicator.occurrence(n), 2, binary(4), &format!("the indicator of {name}"))?),
+                _ => Some(place(&indicator.occurrence(n), 2, binary(4, has_comp_indicator), &format!("the indicator of {name}"))?),
             };
             out.push(Host { name, value, indicator, occurs: elements, external: None, arraylen: None, handle: None, binary: false, form: None, shares_indicator: false, way: HostWay::In });
         }
-        Ok(out)
+        Ok((out, entries))
+    }
+
+    /// The order of the bytes behind the SQLVARs which [`Self::in_sqlda`] gave, before anything is sent or fetched: refuses it
+    /// where no page tells it and it matters (the points USQ142 and USQ143), and warns where the item which a program has there
+    /// is of the other order (design/openesql-sqlda.md, "Steps"). They are the last of the host variables of `s`. `rows`: how many
+    /// elements of its tables an EXECUTE takes.
+    fn orders_of_sqlda(&self, s: &Sql<M::Place>, d: &Descriptor<M::Place>, entries: &[SqldaEntry], is_into: bool, rows: Option<u64>) -> Done<()> {
+        if d.order == SqldaOrder::Big {
+            return Ok(());
+        }
+        let all = if is_into { &s.into } else { &s.uses };
+        let before = all.len() - entries.len();
+        // The parameters of a prepared call of OpenESQL, which can come back.
+        let ways = if is_into || s.open_esql.is_none() { Vec::new() } else { self.ways_of(s) };
+        for (i, (e, h)) in entries.iter().zip(&all[before..]).enumerate() {
+            let way = ways.get(before + i).copied().unwrap_or_default();
+            let (is_sent, is_filled) = (!is_into && way.is_sent(), is_into || way.comes_back());
+            let elements: Vec<Host<M::Place>> = match h.occurs {
+                None => vec![h.clone()],
+                Some(count) => (1..=rows.map_or(count, |n| n.min(count))).map(|n| h.occurrence(n)).collect(),
+            };
+            if is_sent {
+                self.order_of_indicator(d, e, h, &elements)?;
+            }
+            let Some(size) = e.integer else { continue };
+            match d.order {
+                SqldaOrder::OpenEsql => {
+                    if !e.is_varying || d.settled_length && !e.is_comp {
+                        // The integer, and a length of a release which settles it (or, with 8192, where USQ143 is accepted).
+                        self.warn_of_order(d, e, h, size)?;
+                    } else if is_filled || self.differs_by_order(&elements)? {
+                        // What is sent is a question only where its bytes are another number in the other order. NULL sends no number.
+                        self.order_not_told(d, e, h)?;
+                        // Accepted, the length is taken in an order: a COMP-5 item with 8192 is of the other one.
+                        self.warn_of_order(d, e, h, size)?;
+                    }
+                }
+                SqldaOrder::Db2 | SqldaOrder::Big => self.warn_of_order(d, e, h, size)?,
+                SqldaOrder::HiRdb | SqldaOrder::Open => {
+                    if is_filled || self.differs_by_order(&elements)? {
+                        // What is sent is a question only where its bytes are another number in the other order. NULL sends no number.
+                        self.order_not_told(d, e, h)?;
+                    }
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// Whether the integer, or the length, of one of these host variables which is not NULL is another number in the other order.
+    fn differs_by_order(&self, elements: &[Host<M::Place>]) -> Done<bool> {
+        for h in elements {
+            let is_null = match &h.indicator {
+                Some(p) => self.number(p)?.value < 0,
+                None => false,
+            };
+            let (HostValue::Item(p) | HostValue::Varying { length: p, .. }) = &h.value;
+            if !is_null {
+                let bytes = self.m.bytes(p)?;
+                if !bytes.iter().eq(bytes.iter().rev()) {
+                    return Ok(true);
+                }
+            }
+        }
+        Ok(false)
+    }
+
+    /// The indicators of what is sent, of which only the sign counts: where one is below 0 in one order of its bytes and not in the
+    /// other, NULL goes for a value or a value for NULL.
+    fn order_of_indicator(&self, d: &Descriptor<M::Place>, e: &SqldaEntry, h: &Host<M::Place>, elements: &[Host<M::Place>]) -> Done<()> {
+        for p in elements.iter().filter_map(|h| h.indicator.as_ref()) {
+            let &[first, last] = self.m.bytes(p)? else { continue };
+            if (first ^ last) & 0x80 == 0 {
+                continue;
+            }
+            if matches!(d.order, SqldaOrder::HiRdb | SqldaOrder::Open) {
+                let remedy = "MOVE 0 to it for a value and -1 for NULL";
+                let place = format!(
+                    "not supported: the order of the bytes of the indicator of {}, which is NULL in one order and not in the other, in an SQLDA on a little-endian machine, {}",
+                    h.name,
+                    told_by_precompiler(d.order, "OpenESQL or Db2", remedy)
+                );
+                return takes_comp5(self.decide("USQ142"), place);
+            }
+            let (_, indicators) = d.data.as_ref().expect("only an SQLDA with them is used so");
+            let Some(item) = of_other_order(self.m.number_at(&indicators.occurrence(e.number), 2)?, !e.has_comp_indicator) else { return Ok(()) };
+            let (of, remedy) = other_usage(d.order, &item.name, e.has_comp_indicator, COMP_INDICATOR, "db2a0179.htm");
+            // The same words for each value, so that one item has one warning.
+            let text = format!(
+                "the indicator of {} is at {}, which is {}, but its SQLTYPE is for a {of} indicator, so NULL is sent for a value which is below 0 in the other order of its bytes, such as 200, and a value for NULL, such as -2767: {remedy}",
+                h.name, item.name, item.usage
+            );
+            cobaltite_rules::unspecified::tell(SQLDA_ORDER, text);
+            return Ok(());
+        }
+        Ok(())
+    }
+
+    /// Warns where the program has an item of the other order at the address of the integer, or of the length, and none of the same.
+    fn warn_of_order(&self, d: &Descriptor<M::Place>, e: &SqldaEntry, h: &Host<M::Place>, size: usize) -> Done<()> {
+        let (data, _) = d.data.as_ref().expect("only an SQLDA with them is used so");
+        let Some(item) = of_other_order(self.m.number_at(&data.occurrence(e.number), size)?, !e.is_comp) else { return Ok(()) };
+        let text = if d.order == SqldaOrder::OpenEsql && e.is_varying {
+            // OpenESQL, a length of a release which settles it or accepted at `unguaranteed` (design/openesql-sqlda.md).
+            let base = (if e.has_comp_indicator { e.sqltype & !COMP_INDICATOR } else { e.sqltype }) & !COMP_ITEM;
+            match e.is_comp {
+                true => format!(
+                    "the length of {} is at {}, which is {}, but its SQLTYPE {} with 8192 is for a COMP length, so its bytes are taken in the other order: take 8192 away from SQLTYPE, or declare {} COMP",
+                    h.name, item.name, item.usage, base, item.name
+                ),
+                false => format!(
+                    "the length of {} is at {}, which is {}, but its SQLTYPE {} is for a COMP-5 length, so its bytes are taken in the other order: declare {} COMP-5 (HRDBRHESQL18 of Enterprise Developer 2.3)",
+                    h.name, item.name, item.usage, base, item.name
+                ),
+            }
+        } else {
+            let (of, remedy) = other_usage(d.order, &item.name, e.is_comp, COMP_ITEM, "db2a0180.htm");
+            let (what, number) = if e.is_varying { ("length item", "length") } else { ("item", "number") };
+            format!("{} is at {}, which is {}, but its SQLTYPE {} is for a {of} {what}, so the bytes of the {number} are taken in the other order: {remedy}", h.name, item.name, item.usage, e.of_item())
+        };
+        cobaltite_rules::unspecified::tell(SQLDA_ORDER, text);
+        Ok(())
+    }
+
+    /// The points USQ142 and USQ143 of the integer, or the length, of an SQLVAR.
+    fn order_not_told(&self, d: &Descriptor<M::Place>, e: &SqldaEntry, h: &Host<M::Place>) -> Done<()> {
+        let name = &h.name;
+        // The fixed-length character code of the release group and the parity of the refused SQLTYPE (448 and 456 even, 449 and 457 odd).
+        let fixed = d.fixed_length_code + (e.sqltype & 1) as u16;
+        if d.order == SqldaOrder::OpenEsql {
+            let base = (if e.has_comp_indicator { e.sqltype & !COMP_INDICATOR } else { e.sqltype }) & !COMP_ITEM;
+            let place = if d.settled_length {
+                format!(
+                    "not supported: the length item of {name}, SQLTYPE {base}, with 8192, as no page has 8192 for a length: take 8192 away and declare the length COMP-5 (HRDBRHESQL18 of Enterprise Developer 2.3), or set SQLTYPE to {fixed} and describe a PIC X item"
+                )
+            } else if e.is_comp {
+                format!(
+                    "not supported: the length item of {name}, SQLTYPE {base}, which can be COMP or COMP-5 (xmk1742952487196 of Visual COBOL 12.0), and the pages of this release do not tell which one the SQLTYPE means (those from Server Express 2.0 on have COMP-5, HRDBRHESQL18 of Enterprise Developer 2.3), and no page has 8192 for a length: set SQLTYPE to {fixed} and describe a PIC X item"
+                )
+            } else {
+                format!(
+                    "not supported: the length item of {name}, SQLTYPE {base}, which can be COMP or COMP-5 (xmk1742952487196 of Visual COBOL 12.0), and the pages of this release do not tell which one the SQLTYPE means (those from Server Express 2.0 on have COMP-5, HRDBRHESQL18 of Enterprise Developer 2.3): set SQLTYPE to {fixed} and describe a PIC X item"
+                )
+            };
+            return takes_comp5(self.decide("USQ143"), place);
+        }
+        let (what, names, remedy) = match e.is_varying {
+            true => ("the length item of ", "Db2; with OpenESQL it depends on the release, USQ143 before Server Express 2.0 and with 8192".to_string(), format!("describe a PIC X item, SQLTYPE {fixed}")),
+            false => ("", "OpenESQL or Db2".to_string(), "describe a COMP-3 item, SQLTYPE 484".to_string()),
+        };
+        let place = format!(
+            "not supported: the order of the bytes of {what}{name}, SQLTYPE {}, in an SQLDA on a little-endian machine, {}",
+            e.sqltype,
+            told_by_precompiler(d.order, &names, &remedy)
+        );
+        takes_comp5(self.decide("USQ142"), place)
     }
 
     /// The flag in bytes 5 and 6 of the SQLNAME of SQLVAR `n`, and the number in bytes 7 and 8,

@@ -706,6 +706,20 @@ final class CobolSql {
         Place[] data;
         Place codes;
         boolean binaryFloats;
+        /** `SqldaOrder`: Big, OpenEsql, Db2, HiRdb or Open. */
+        String order;
+        /** Whether the length item of level 49 of SQLTYPE 448 and 456 is COMP-5 in this release (`settled_length`). */
+        boolean settledLength;
+        /** The SQLTYPE of a fixed-length character item of this release's table: 452 or 454 (`fixed_length_code`). */
+        long fixedLengthCode;
+    }
+
+    /** `SqldaEntry`: what SQLTYPE says of the order of the bytes behind an SQLVAR. `integer`: the bytes of the integer or the length, 0 for another type. */
+    private record SqldaEntry(long number, long sqltype, boolean isComp, boolean hasCompIndicator, int integer, boolean isVarying) {
+        /** `SqldaEntry::of_item`: SQLTYPE without what it says of the indicator. */
+        long ofItem() {
+            return (hasCompIndicator ? sqltype & ~4096L : sqltype) & ~1L;
+        }
     }
 
     /** `OracleSqlda`: the SQLDA of Oracle dynamic SQL Method 4. */
@@ -1381,6 +1395,9 @@ final class CobolSql {
         Descriptor descriptor(Object o) {
             Map<String, Object> m = object(o);
             Descriptor d = new Descriptor();
+            d.order = (String) m.get("order");
+            d.settledLength = m.get("settled_length") != null && bool(m.get("settled_length"));
+            d.fixedLengthCode = m.get("fixed_length_code") == null ? 452 : integer(m.get("fixed_length_code"));
             d.id = place(m.get("id"));
             d.length = place(m.get("length"));
             d.room = place(m.get("room"));
@@ -1709,13 +1726,18 @@ final class CobolSql {
 
         /** `Memory::at_address`: the place with so many bytes at the address which the pointer at `pointer` has. */
         Place atAddress(Place pointer, int size, CobolDescription.Kind kind, String name) {
+            return atNumberAddress(address(pointer), size, kind, name);
+        }
+
+        /** The address which the pointer at `pointer` has. */
+        private long address(Place pointer) {
             byte[] bytes = bytes(pointer);
             long address = 0;
             for (int i = 0; i < bytes.length; i++) {
                 int b = bytes[pointer.kind.isLittle ? bytes.length - 1 - i : i] & 0xFF;
                 address = address << 8 | b;
             }
-            return atNumberAddress(address, size, kind, name);
+            return address;
         }
 
         /** `Memory::at_number_address`: as `place_at` of the interpreter, with the messages of `storage_at`. */
@@ -1733,6 +1755,11 @@ final class CobolSql {
                 throw wrong(name + " has " + size + " bytes, but there are only " + there + " from its address on");
             }
             return Place.at(piece.root().part(piece.start() + offset + 1, size), name, kind);
+        }
+
+        /** `Memory::number_at`: the binary items of so many bytes which the programs of the run have at the address which the pointer at `pointer` has. */
+        List<Cobol.Addresses.RecordNumber> numberAt(Place pointer, int size) {
+            return Cobol.Addresses.numbersAt(address(pointer), size);
         }
 
         /** `Memory::part_of` */
@@ -7420,6 +7447,7 @@ final class CobolSql {
                 return;
             }
             Sql s = s0;
+            List<SqldaEntry> entries = new ArrayList<>();
             if (s0.through != null) {
                 String arrays;
                 if (s0.action.is("Fetch") && s0.action.isRowset) {
@@ -7431,7 +7459,7 @@ final class CobolSql {
                 } else {
                     arrays = "None";
                 }
-                List<Host> hosts = inSqlda(s0.through, arrays);
+                List<Host> hosts = inSqlda(s0.through, arrays, s0.openEsql != null, entries);
                 Long most = null;
                 for (Host h : hosts) {
                     if (h.occurs != null) {
@@ -7497,6 +7525,9 @@ final class CobolSql {
             String unread = called == null ? null : unreadWay(called);
             if (unread != null) {
                 throw wrong("not supported: a call of a stored procedure with " + unread + " behind a parameter marker, as the words there are IN, INPUT, INOUT, OUT, OUTPUT and CURSOR, one of them (cdz1742952471651 of Visual COBOL 12.0); correct it, or leave it out: " + shortly(s.text));
+            }
+            if (s0.through != null) {
+                ordersOfSqlda(s, s0.through, entries, s0.throughIsInto, used);
             }
             List<CobolDescription.Pair<String, String>> values = executesNone ? new ArrayList<>() : hostValues(s.openEsql == null ? s.uses : askedUses(s.uses, waysOf(s)), used);
             String other = null;
@@ -13468,8 +13499,10 @@ final class CobolSql {
          * `Executing::in_sqlda`: the host variables which an SQLDA of Db2 describes for OPEN, EXECUTE or FETCH, at the
          * addresses in SQLDATA and SQLIND ("Field descriptions of an occurrence of a base SQLVAR" in the SQL Reference of
          * Db2 for z/OS). `arrays` is None, First, All or Counted, as `Arrays`.
+         * `hasFlags`: SQLTYPE can have 8192 for a COMP item, and 4096 for a COMP indicator, as only OpenESQL has them (cck1742952470485 of
+         * Visual COBOL 12.0). What SQLTYPE says of the order of the bytes goes into `entries`, for `ordersOfSqlda`.
          */
-        List<Host> inSqlda(Descriptor d, String arrays) {
+        List<Host> inSqlda(Descriptor d, String arrays, boolean hasFlags, List<SqldaEntry> entries) {
             BigInteger r = CobolDescription.toInteger(number(d.room));
             BigInteger c = CobolDescription.toInteger(number(d.count));
             long room = r == null ? -1 : r.longValue();
@@ -13506,8 +13539,11 @@ final class CobolSql {
                 CobolDescription.Kind kind;
                 int size;
                 boolean varying = false;
-                long code = sqltype & ~1L;
-                if (code == 452 && length > 0) {
+                boolean hasCompIndicator = hasFlags && sqltype > 0 && sqltype % 2 == 1 && (sqltype & COMP_INDICATOR) != 0;
+                long without = hasCompIndicator ? sqltype & ~COMP_INDICATOR : sqltype;
+                boolean isComp = hasFlags && sqltype > 0 && (without & COMP_ITEM) != 0 && List.of(500L, 496L, 492L, 448L, 456L).contains(without & ~COMP_ITEM & ~1L);
+                long code = (isComp ? without & ~COMP_ITEM : without) & ~1L;
+                if ((code == 452 || code == 454) && length > 0) {
                     kind = textKind();
                     size = (int) length;
                 } else if (code == 448 && length >= 1 && length <= 255 || code == 456 && length > 255) {
@@ -13515,13 +13551,13 @@ final class CobolSql {
                     size = (int) length;
                     varying = true;
                 } else if (code == 500) {
-                    kind = wholeBinary(4);
+                    kind = sqldaBinary(d, 4, isComp);
                     size = 2;
                 } else if (code == 496) {
-                    kind = wholeBinary(9);
+                    kind = sqldaBinary(d, 9, isComp);
                     size = 4;
                 } else if (code == 492) {
-                    kind = wholeBinary(18);
+                    kind = sqldaBinary(d, 18, isComp);
                     size = 8;
                 } else if (code == 484 || code == 504) {
                     if (precision < 1 || precision > 31 || scale > precision) {
@@ -13535,10 +13571,10 @@ final class CobolSql {
                     String floating = d.binaryFloats ? (length == 4 ? "Short" : "Long") : (length == 4 ? "HexadecimalShort" : "HexadecimalLong");
                     kind = new CobolDescription.Kind(CobolDescription.Kind.Is.FLOATING, null, floating, false);
                     size = (int) length;
-                } else if (code == 452 || code == 448 || code == 456 || code == 480) {
+                } else if (code == 452 || code == 448 || code == 454 || code == 456 || code == 480) {
                     throw wrong("SQLLEN of " + name + " is " + length);
                 } else {
-                    throw wrong("not supported: SQLTYPE " + code + " in " + name);
+                    throw wrong("not supported: SQLTYPE " + (sqltype & ~1L) + " in " + name);
                 }
                 int[] f = flag(d, n);
                 Long elements;
@@ -13564,9 +13600,10 @@ final class CobolSql {
                     value = new HostValue(sqldaPlace(pointer, size, kind, name, elements), null, null);
                 } else {
                     Place all = sqldaPlace(pointer, size + 2, textKind(), name, elements);
-                    value = new HostValue(null, m.partOf(all, 0, 2, wholeBinary(4)), m.partOf(all, 2, size, textKind()));
+                    value = new HostValue(null, m.partOf(all, 0, 2, sqldaBinary(d, 4, isComp)), m.partOf(all, 2, size, textKind()));
                 }
-                Place indicator = sqltype % 2 == 0 ? null : sqldaPlace(indicators.occurrence(n), 2, wholeBinary(4), "the indicator of " + name, elements);
+                entries.add(new SqldaEntry(n, sqltype, isComp, hasCompIndicator, varying ? 2 : code == 500 || code == 496 || code == 492 ? size : 0, varying));
+                Place indicator = sqltype % 2 == 0 ? null : sqldaPlace(indicators.occurrence(n), 2, sqldaBinary(d, 4, hasCompIndicator), "the indicator of " + name, elements);
                 Host h = new Host();
                 h.name = name;
                 h.value = value;
@@ -13575,6 +13612,177 @@ final class CobolSql {
                 out.add(h);
             }
             return out;
+        }
+
+        /** `COMP_ITEM` and `COMP_INDICATOR`: what OpenESQL adds to SQLTYPE for a COMP item, and for a COMP indicator. */
+        private static final long COMP_ITEM = 8192;
+        private static final long COMP_INDICATOR = 4096;
+
+        /**
+         * `Executing::orders_of_sqlda`: the order of the bytes behind the SQLVARs, before anything is sent or fetched. Refuses it where no page tells it
+         * and it matters (the points USQ142 and USQ143), and warns where the item which a program has there is of the other order.
+         */
+        private void ordersOfSqlda(Sql s, Descriptor d, List<SqldaEntry> entries, boolean isInto, Long rows) {
+            if (d.order.equals("Big")) {
+                return;
+            }
+            List<Host> all = isInto ? s.into : s.uses;
+            int before = all.size() - entries.size();
+            // The parameters of a prepared call of OpenESQL, which can come back.
+            List<String> ways = isInto || s.openEsql == null ? List.of() : waysOf(s);
+            for (int i = 0; i < entries.size(); i++) {
+                SqldaEntry e = entries.get(i);
+                Host h = all.get(before + i);
+                String way = before + i < ways.size() ? ways.get(before + i) : "In";
+                boolean isSent = !isInto && way.startsWith("In");
+                boolean isFilled = isInto || comesBack(way);
+                List<Host> elements = new ArrayList<>();
+                if (h.occurs == null) {
+                    elements.add(h);
+                } else {
+                    for (long n = 1; n <= (rows == null ? h.occurs : Math.min(rows, h.occurs)); n++) {
+                        elements.add(h.occurrence(n));
+                    }
+                }
+                if (isSent) {
+                    orderOfIndicator(d, e, h, elements);
+                }
+                if (e.integer() == 0) {
+                    continue;
+                }
+                if (d.order.equals("OpenEsql")) {
+                    if (!e.isVarying() || d.settledLength && !e.isComp()) {
+                        // The integer, and a length of a release which settles it (or, with 8192, where USQ143 is accepted).
+                        warnOfOrder(d, e, h);
+                    } else if (isFilled || differsByOrder(elements)) {
+                        // What is sent is a question only where its bytes are another number in the other order. NULL sends no number.
+                        orderNotTold(d, e, h);
+                        // Accepted, the length is taken in an order: a COMP-5 item with 8192 is of the other one.
+                        warnOfOrder(d, e, h);
+                    }
+                } else if (d.order.equals("Db2")) {
+                    warnOfOrder(d, e, h);
+                } else if (isFilled || differsByOrder(elements)) {
+                    // What is sent is a question only where its bytes are another number in the other order. NULL sends no number.
+                    orderNotTold(d, e, h);
+                }
+            }
+        }
+
+        /** `Executing::differs_by_order` */
+        private boolean differsByOrder(List<Host> elements) {
+            for (Host h : elements) {
+                if (h.indicator != null && number(h.indicator).signum() < 0) {
+                    continue;
+                }
+                byte[] bytes = m.bytes(h.value.isItem() ? h.value.item : h.value.length);
+                for (int i = 0; i < bytes.length; i++) {
+                    if (bytes[i] != bytes[bytes.length - 1 - i]) {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+
+        /** `Executing::order_of_indicator` */
+        private void orderOfIndicator(Descriptor d, SqldaEntry e, Host h, List<Host> elements) {
+            for (Host one : elements) {
+                if (one.indicator == null) {
+                    continue;
+                }
+                byte[] b = m.bytes(one.indicator);
+                if (((b[0] ^ b[1]) & 0x80) == 0) {
+                    continue;
+                }
+                if (d.order.equals("HiRdb") || d.order.equals("Open")) {
+                    takesComp5("USQ142", decide("USQ142"), "not supported: the order of the bytes of the indicator of " + h.name
+                            + ", which is NULL in one order and not in the other, in an SQLDA on a little-endian machine, "
+                            + toldByPrecompiler(d, "OpenESQL or Db2", "MOVE 0 to it for a value and -1 for NULL"));
+                    return;
+                }
+                Cobol.Addresses.RecordNumber item = ofOtherOrder(m.numberAt(d.data[1].occurrence(e.number()), 2), !e.hasCompIndicator());
+                if (item == null) {
+                    return;
+                }
+                Cobol.noted("the indicator of " + h.name + " is at " + item.name() + ", which is " + item.usage() + ", but its SQLTYPE is for a " + usageOfSqltype(d, e.hasCompIndicator())
+                        + " indicator, so NULL is sent for a value which is below 0 in the other order of its bytes, such as 200, and a value for NULL, such as -2767: "
+                        + otherUsage(d, item.name(), e.hasCompIndicator(), COMP_INDICATOR, "db2a0179.htm"));
+                return;
+            }
+        }
+
+        /** `Executing::warn_of_order` */
+        private void warnOfOrder(Descriptor d, SqldaEntry e, Host h) {
+            Cobol.Addresses.RecordNumber item = ofOtherOrder(m.numberAt(d.data[0].occurrence(e.number()), e.integer()), !e.isComp());
+            if (item != null) {
+                if (d.order.equals("OpenEsql") && e.isVarying()) {
+                    // OpenESQL, a length of a release which settles it or accepted at `unguaranteed` (design/openesql-sqlda.md).
+                    long base = (e.hasCompIndicator() ? e.sqltype() & ~COMP_INDICATOR : e.sqltype()) & ~COMP_ITEM;
+                    String text = e.isComp()
+                            ? "the length of " + h.name + " is at " + item.name() + ", which is " + item.usage() + ", but its SQLTYPE " + base
+                                    + " with 8192 is for a COMP length, so its bytes are taken in the other order: take 8192 away from SQLTYPE, or declare " + item.name() + " COMP"
+                            : "the length of " + h.name + " is at " + item.name() + ", which is " + item.usage() + ", but its SQLTYPE " + base
+                                    + " is for a COMP-5 length, so its bytes are taken in the other order: declare " + item.name() + " COMP-5 (HRDBRHESQL18 of Enterprise Developer 2.3)";
+                    Cobol.noted(text);
+                    return;
+                }
+                Cobol.noted(h.name + " is at " + item.name() + ", which is " + item.usage() + ", but its SQLTYPE " + e.ofItem() + " is for a "
+                        + usageOfSqltype(d, e.isComp()) + (e.isVarying() ? " length item" : " item") + ", so the bytes of the " + (e.isVarying() ? "length" : "number")
+                        + " are taken in the other order: " + otherUsage(d, item.name(), e.isComp(), COMP_ITEM, "db2a0180.htm"));
+            }
+        }
+
+        /** `of_other_order`: the item to warn of, the first one if none has the order of bytes which is taken. */
+        private static Cobol.Addresses.RecordNumber ofOtherOrder(List<Cobol.Addresses.RecordNumber> items, boolean isLittle) {
+            return items.isEmpty() || items.stream().anyMatch(n -> n.isLittle() == isLittle) ? null : items.get(0);
+        }
+
+        private static String usageOfSqltype(Descriptor d, boolean hasFlag) {
+            return d.order.equals("OpenEsql") && hasFlag ? "COMP" : "COMP-5";
+        }
+
+        /** `other_usage`: what to do for the item `name`. */
+        private static String otherUsage(Descriptor d, String name, boolean hasFlag, long flag, String page) {
+            String openEsql = " (cck1742952470485 of Visual COBOL 12.0)";
+            if (!d.order.equals("OpenEsql")) {
+                return "declare " + name + " COMP-5 (" + page + " of the Db2 7 Application Development Guide)";
+            }
+            return hasFlag ? "take " + flag + " away from SQLTYPE, or declare " + name + " COMP" + openEsql : "add " + flag + " to SQLTYPE, or declare " + name + " COMP-5" + openEsql;
+        }
+
+        /** `told_by_precompiler` */
+        private static String toldByPrecompiler(Descriptor d, String names, String remedy) {
+            return d.order.equals("HiRdb") ? "as HiRDB has data codes of its own (UAP Development Guide, 8.2.11 and Appendix B.1), and its SQLDA is not executed yet: name the host variables in USING or INTO instead of the SQLDA" : "which depends on the precompiler: name it (" + names + "), or " + remedy;
+        }
+
+        /** `Executing::order_not_told`: the points USQ142 and USQ143 of the integer, or the length, of an SQLVAR. */
+        private void orderNotTold(Descriptor d, SqldaEntry e, Host h) {
+            // The fixed-length character code of the release group and the parity of the refused SQLTYPE (448 and 456 even, 449 and 457 odd).
+            long fixed = d.fixedLengthCode + (e.sqltype() & 1L);
+            if (d.order.equals("OpenEsql")) {
+                long base = (e.hasCompIndicator() ? e.sqltype() & ~COMP_INDICATOR : e.sqltype()) & ~COMP_ITEM;
+                String place = d.settledLength
+                        ? "not supported: the length item of " + h.name + ", SQLTYPE " + base + ", with 8192, as no page has 8192 for a length: take 8192 away and declare the length COMP-5 (HRDBRHESQL18 of Enterprise Developer 2.3), or set SQLTYPE to " + fixed + " and describe a PIC X item"
+                        : e.isComp()
+                                ? "not supported: the length item of " + h.name + ", SQLTYPE " + base + ", which can be COMP or COMP-5 (xmk1742952487196 of Visual COBOL 12.0), and the pages of this release do not tell which one the SQLTYPE means (those from Server Express 2.0 on have COMP-5, HRDBRHESQL18 of Enterprise Developer 2.3), and no page has 8192 for a length: set SQLTYPE to " + fixed + " and describe a PIC X item"
+                                : "not supported: the length item of " + h.name + ", SQLTYPE " + base + ", which can be COMP or COMP-5 (xmk1742952487196 of Visual COBOL 12.0), and the pages of this release do not tell which one the SQLTYPE means (those from Server Express 2.0 on have COMP-5, HRDBRHESQL18 of Enterprise Developer 2.3): set SQLTYPE to " + fixed + " and describe a PIC X item";
+                takesComp5("USQ143", decide("USQ143"), place);
+                return;
+            }
+            String of = h.name + ", SQLTYPE " + e.sqltype();
+            takesComp5("USQ142", decide("USQ142"), "not supported: the order of the bytes of " + (e.isVarying() ? "the length item of " : "") + of
+                    + ", in an SQLDA on a little-endian machine, "
+                    + (e.isVarying() ? toldByPrecompiler(d, "Db2; with OpenESQL it depends on the release, USQ143 before Server Express 2.0 and with 8192", "describe a PIC X item, SQLTYPE " + fixed)
+                            : toldByPrecompiler(d, "OpenESQL or Db2", "describe a COMP-3 item, SQLTYPE 484")));
+        }
+
+        /** `takes_comp5` */
+        private void takesComp5(String point, Unspecified.Decision d, String place) {
+            if (d == null || !d.accepted || !d.value.equals("comp-5")) {
+                throw wrong(refusedAt(point, place));
+            }
+            noted(d);
         }
 
         /** The first element of an SQLVAR, at the address of `pointer`, and those after it. */
@@ -13604,6 +13812,11 @@ final class CobolSql {
         /** `Repr::Native`: a buffer of INTEGER (3) or an indicator of the SQLDA of Method 4, in the order of the bytes of the machine (`OracleSqlda::is_little`). */
         private static CobolDescription.Kind machineBinary(int digits, boolean isLittle) {
             return new CobolDescription.Kind(CobolDescription.Kind.Is.NUMBER, new CobolDescription.NumberKind("Native", null, isLittle, digits, 0, true, "Ascii"), null, false);
+        }
+
+        /** An integer, a length or an indicator behind an SQLDA: COMP-5, or big-endian where `isComp` or the rules say so. */
+        private static CobolDescription.Kind sqldaBinary(Descriptor d, int digits, boolean isComp) {
+            return isComp || d.order.equals("Big") ? wholeBinary(digits) : machineBinary(digits, true);
         }
 
         private static CobolDescription.Kind wholeBinary(int digits) {

@@ -8,7 +8,7 @@ use cobaltite_core::trees::Tree;
 use cobaltite_rules::options::OpenEsqlOptions;
 use cobaltite_rules::oracle::{Mode, OracleOptions};
 use cobaltite_rules::unspecified::{registry, Decision, Level, Policy};
-use cobaltite_runtime::sql::{AnsiDescriptor, AnsiGet, AnsiItem, AnsiSet, Codes, External as VarType, ExternalType, HandleKind, HostWay, LobAttribute, LobPiece, LobRole, LobStatement, LobVerb, OracaArea, OracleSqlda, SqlForm, SqlFormKind};
+use cobaltite_runtime::sql::{AnsiDescriptor, AnsiGet, AnsiItem, AnsiSet, Codes, External as VarType, ExternalType, HandleKind, HostWay, LobAttribute, LobPiece, LobRole, LobStatement, LobVerb, OracaArea, OracleSqlda, SqlForm, SqlFormKind, SqldaOrder};
 use cobaltite_runtime::{Decimal, Kind, Number, Signs, Repr};
 use cobaltite_semantics::flow::StepKind;
 use cobaltite_semantics::{sqlca, Category, DataItem, Definition, ItemId, NotUnderstood, ProgramId, SqlPseudo, Target, Usage};
@@ -1901,6 +1901,8 @@ impl Lowerer<'_> {
             _ => (None, false),
         };
         let Some(clause) = clause else { return Ok(None) };
+        // The integers, the lengths and the indicators at the addresses are in the order of the bytes of the machine.
+        self.needs("run.byte-order", &clause)?;
         let d = self.descriptor(&clause)?;
         if d.data.is_none() {
             return error(&clause, format!("not supported: {}, as the SQLDA has no SQLDATA and SQLIND which are pointers", text_of(&clause)));
@@ -1951,6 +1953,7 @@ impl Lowerer<'_> {
             Ok(_) => Some(place(named, true)).transpose().map(|p| p.filter(|p| crate::pointers::pointer_in(p).is_some_and(|p| !p.of_program))),
             Err(_) => Ok(None),
         };
+        let (settled_length, fixed_length_code) = self.program.settings.rules.sqlda_length_of_release();
         Ok(Descriptor {
             data: pointer("SQLDATA")?.zip(pointer("SQLIND")?),
             codes: part("SQLDATA").ok().map(|_| place("SQLDATA", true)).transpose()?,
@@ -1962,6 +1965,15 @@ impl Lowerer<'_> {
             size: number("SQLLEN", true)?,
             name: text,
             binary_floats: self.rules.has_binary_floats,
+            order: match (self.rules.is_little_endian, self.open_esql.is_some()) {
+                (false, _) => SqldaOrder::Big,
+                (true, true) => SqldaOrder::OpenEsql,
+                (true, false) if self.db2 => SqldaOrder::Db2,
+                (true, false) if self.hirdb => SqldaOrder::HiRdb,
+                (true, false) => SqldaOrder::Open,
+            },
+            settled_length,
+            fixed_length_code,
         })
     }
 

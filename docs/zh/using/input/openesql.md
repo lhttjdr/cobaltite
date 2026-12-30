@@ -115,6 +115,108 @@ columns = [
 
 测试：`describe_cursor_of_open_esql_elf1742952514882`、`answers_for_describe_cursor_elf1742952514882_qez1742952484255`、`describe_cursor_which_is_not_open_elf1742952514882_pih1742952490398_iij1742952484981`、`describe_cursor_example_of_the_guide_elf1742952514882`；编译：`sql-describe-cursor-mf.cbl`。经数据库的情况见[下文](#通过-odbc-连接数据库)。
 
+<a id="sqlda-order-of-bytes"></a>
+
+## SQLDA 所指数据的字节顺序
+
+在小端规则（Micro Focus、GnuCOBOL）下，带 SQLDA 的 `FETCH`、`OPEN` 和 `EXECUTE` 把 SQLDATA 处的每个整数和 SQLIND 处的每个指示变量当作 COMP-5 项。那里的 COMP 项需要在 SQLTYPE 中加标志：
+
+| 数据项 | OpenESQL 的 SQLTYPE（Visual COBOL 12.0 的 cck1742952470485） | Db2 的 SQLTYPE（Db2 7 Application Development Guide 的 `db2a0180.htm`、`db2a0179.htm`） |
+| --- | --- | --- |
+| SQLDATA 处的 COMP-5 | 500、496 或 492，即 `DESCRIBE` 写入的值 | 相同 |
+| SQLDATA 处的 COMP、COMP-4、BINARY 或 COMP-X | 相同的值 + 8192 | 没有：把它声明为 COMP-5 |
+| SQLIND 处的 COMP-5 | 奇数 | 奇数 |
+| SQLIND 处的 COMP | 奇数 + 4096 | 没有：把它声明为 COMP-5 |
+| 49 级的长度项，SQLTYPE 448 或 456（带指示变量时为 449 或 457） | 从 Server Express 2.0 起无标志时为 COMP-5；在确定长度的版本中加 8192 为 COMP | COMP-5（表 33） |
+
+- 在大端规则（IBM 大型机）下，COMP 与 COMP-5 相同。OpenESQL 在那里也接受这些标志，但不改变任何结果。
+- 由预编译器决定，而不是方言：`sql = "openesql"` 或 `sql = "db2"`。
+- OpenESQL 的 SQLTYPE 448、449、456 和 457 的长度项从 Server Express 2.0 起（到 12.0；`MF` 单独即 12.0）为 COMP-5。在 Server Express 2.0 之前（`--dialect MF:COBOL-3.2`、`MF:OC-4.1`、`MF:LEVEL-10`、`MF:NE-3.0`、`MF:NE-3.1` 及更早级别）、规则没有 Micro Focus 版本时（`--dialect GC`），以及任何版本中带 8192 时，是点 `USQ143`。
+- SQLTYPE 454 和 455 与 452 和 453 一样是定长字符项：Server Express 2.2 和 Server Express 4.0 SP2 的表给出它们，Net Express 4.0 和 5.0、Server Express 4.0 SP1、SP2 和 5.0 也一样，3.0 到 12.0 的常量命名为 454。Server Express 2.0 和 2.0.11 SP1、Net Express 5.1、Enterprise Developer 2.1 到 2.3 以及 3.0 及以后使用 452 和 453。
+- 使用描述中的答案时，Java 的规则相同。
+
+如果 SQLDA 描述的是另一种数据项，程序得到字节颠倒的数字，并有一条警告。下面的程序显示 1792，而不是 7：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. EMPNO.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 SQLCODE PIC S9(9) COMP-5.
+       01 EMP-NO PIC S9(4) COMP.
+       01 SHOWN PIC ZZZZ9.
+       01 SQLDA.
+          05 SQLDAID PIC X(8).
+          05 SQLDABC PIC S9(9) COMP-5.
+          05 SQLN PIC S9(4) COMP-5 VALUE 1.
+          05 SQLD PIC S9(4) COMP-5 VALUE 1.
+          05 SQLVAR OCCURS 1.
+             10 SQLTYPE PIC S9(4) COMP-5.
+             10 SQLLEN PIC S9(4) COMP-5.
+             10 SQLDATA POINTER.
+             10 SQLIND POINTER.
+             10 SQLNAME.
+                49 SQLNAMEL PIC S9(4) COMP-5 VALUE 0.
+                49 SQLNAMEC PIC X(30).
+       PROCEDURE DIVISION.
+           MOVE 500 TO SQLTYPE(1).
+           MOVE 2 TO SQLLEN(1).
+           SET SQLDATA(1) TO ADDRESS OF EMP-NO.
+           EXEC SQL DECLARE C1 CURSOR FOR SELECT NO FROM EMP END-EXEC.
+           EXEC SQL OPEN C1 END-EXEC.
+           EXEC SQL FETCH C1 USING DESCRIPTOR :SQLDA END-EXEC.
+           MOVE EMP-NO TO SHOWN.
+           DISPLAY SHOWN.
+           STOP RUN.
+```
+
+`answers.toml` 中的答案：
+
+```toml
+format = 1
+
+[[sql]]
+statement = "SELECT NO FROM EMP"
+rows = [[7]]
+```
+
+```sh
+cobaltite run --dialect MF --sql openesql --input answers.toml EMPNO.cbl
+```
+
+```text
+SQLVAR(1) is at EMP-NO, which is COMP, but its SQLTYPE 500 is for a COMP-5 item, so the bytes of the number are taken in the other order: add 8192 to SQLTYPE, or declare EMP-NO COMP-5 (cck1742952470485 of Visual COBOL 12.0)
+```
+
+在 `MOVE 500 TO SQLTYPE(1)` 之后加上这一行就正确了，写成 `EMP-NO PIC S9(4) COMP-5` 也可以：
+
+```cobol
+           ADD 8192 TO SQLTYPE(1).
+```
+
+**受影响的程序**（小端规则下）：
+
+| 程序 | 以前的 Cobaltite | 现在 | 怎么做 |
+| --- | --- | --- | --- |
+| 使用 OpenESQL，SQLDATA 处是 COMP、COMP-4、BINARY 或 COMP-X 项，SQLTYPE 为 500、496 或 492 | 正确的数字 | 字节颠倒，7 变成 1792，有警告 | 给 SQLTYPE 加 8192，或把数据项声明为 COMP-5 |
+| 使用 Db2 和这样的数据项，或 SQLTYPE 448、456 的长度项为 COMP | 正确的数字或文本 | 字节颠倒，有警告；因此过长的长度被拒绝 | 把数据项或长度项声明为 COMP-5 |
+| 使用 OpenESQL 或 Db2，发送的 COMP 指示变量在字节颠倒后符号不同，例如 200 | 发送值 | 发送 NULL，有警告；-2767 则发送值而不是 NULL | OpenESQL：给 SQLTYPE 加 4096。Db2 和 OpenESQL：把指示变量声明为 COMP-5，或只在其中放 0 和 -1 |
+| 属于以上情况之一，但地址由没有 SQLDA 的程序取得，或数据项位于 `OCCURS DEPENDING ON` 之后 | 正确的数字或值 | 字节颠倒；200 这样的指示变量发送 NULL，**没有警告** | 同上。请检查每一处设置 SQLDATA 或 SQLIND 的地方 |
+| 使用 OpenESQL 或 Db2 和 COMP-5 项，或发送 200 这样的 COMP-5 指示变量 | 字节颠倒，或 NULL | 正确的数字或值 | 无需处理 |
+| 使用 Server Express 2.0 或更高版本（到 12.0；`MF` 单独即 12.0）的 OpenESQL，SQLTYPE 为 448、449、456 或 457，也包括 `DESCRIBE` 写入的 | 长度为 COMP 时正确；为 COMP-5 时颠倒或被拒绝 | 长度为 COMP-5 时正确；为 COMP 时字节颠倒，有警告，过长的长度被拒绝 | 把长度项声明为 COMP-5 |
+| 使用 Server Express 2.0 之前版本（Micro Focus COBOL 3.2、Object COBOL 4.1 之前的各级、Object COBOL 4.1、Net Express 3.0 和 3.1）的 OpenESQL，或 `--dialect GC` 等规则没有 Micro Focus 版本，SQLTYPE 为 448、449、456 或 457，也包括 `DESCRIBE` 写入的 | 长度为 COMP 时正确；为 COMP-5 时颠倒或被拒绝 | 拒绝，`USQ143` | 把 SQLTYPE 设为 452（带指示变量时为 453）并描述 `PIC X` 项（在那里是我们按 Db2 7 Application Development Guide 表 33 的规定），或使用 `--unspecified USQ143=unguaranteed`，长度为 COMP 时加 8192 |
+| 使用 Server Express 2.0 或更高版本的 OpenESQL，并在 SQLTYPE 448、449、456 或 457 上加 8192 | 拒绝，`not supported: SQLTYPE` | 拒绝，`USQ143` | 去掉 8192 并把长度项声明为 COMP-5，或把 SQLTYPE 设为 452（带指示变量时为 453）并描述 `PIC X` 项，在 Server Express 2.2 以及 Net Express 4.0 和 5.0、Server Express 4.0 SP1、SP2 和 5.0 中为 454（455） |
+| 没有指定预编译器，SQLTYPE 为 500、496、492、448、449、456 或 457 | COMP 时正确；COMP-5 时颠倒 | 拒绝，`USQ142` | 指定预编译器 `sql = "openesql"` 或 `"db2"`；用 SQLTYPE 484 描述 COMP-3 项，或用该版本 SQLTYPE 表中的定长字符代码描述 `PIC X` 项（452，带指示变量时为 453；在 Server Express 2.2 以及 Net Express 4.0 和 5.0、Server Express 4.0 SP1、SP2 和 5.0 中为 454，带指示变量时为 455；Db2 和没有 Micro Focus 版本时为 452/453）；或对 COMP-5 项使用 `--unspecified USQ142=unguaranteed` |
+| 没有指定预编译器，发送 200 这样的指示变量 | COMP 时发送值，COMP-5 时发送 NULL | 拒绝，`USQ142` | 指定预编译器，或对指示变量 `MOVE 0` |
+| 使用 HiRDB，并属于上面两种情况之一 | 同上面两行 | 拒绝，`USQ142` | 在 `USING` 或 `INTO` 中写宿主变量，而不用 SQLDA，例如 `FETCH C1 INTO :X` |
+| 使用没有说明字节顺序的规则文件 | 大端 | 运行前拒绝 | 在规则文件中设置 `byte-order` |
+
+- 对 SQLVAR 处的每个数据项只警告一次，并给出次数，与其中的值无关；由另一个程序填写 SQLDA，或指针在记录内移动过，也会警告。如果程序还用另一种字节顺序描述同一存储区（`REDEFINES`、同一文件的另一条记录或 `LINKAGE SECTION` 的另一条记录），则没有警告，因为那时无法确定。如果只有另一个程序这样描述它，例如作为参数的实参，请先检查两处，再按警告修改。
+- `USQ142` 和 `USQ143` 在 `FETCH` 取行之前拒绝它。对于两种顺序下字节相同的数字（例如 0 和 -1）以及 NULL，`OPEN` 和 `EXECUTE` 照常运行。预编译的调用中会返回值的参数（`OUT`、`INOUT`）无论内容如何，都与 `FETCH` 一样被拒绝。
+- HiRDB 的 SQLDA 使用自己的数据代码（UAP 开发指南，8.2.11 和附录 B.1），尚未执行。这里的 SQLTYPE 值是 Db2 的；它的消息只说在 `USING` 或 `INTO` 中写宿主变量。
+- `FETCH` 只在指示变量中放入 0 和 -1，它们在两种顺序下相同。
+- 测试：`order_of_bytes_behind_an_sqlda`、`example_of_the_guide`（`apps/cobaltite-cli/tests/openesql_sqlda.rs`）。
+
 ## 带下标的宿主变量
 
 带下标的或只是数据项一部分的宿主变量及其指示变量，如 `:QTY(2)`、`:QTY-ONE:QTY-IND(2)`、`:NAME(1:2)`，在程序运行之前被拒绝，解释执行、编译和 Java 都一样。"subscripting is not allowed in SQL statements"（Visual COBOL 12.0 的 iwu1742952492283），编译器对此有错误 COBES0124（10.0 的 njz1743377762425）。对 Db2 也是如此："Do not use ... reference modification, and subscripts within SQL statements"（Application Programming and SQL Guide 12，SC27-8845-02，p. 290）。NetCOBOL 也一样："A host variable cannot be reference modified or subscripted in an SQL statement"（V11.1 Language Reference，B1WD-3304-05ENZ0，8.3.5）。
@@ -688,7 +790,7 @@ SQLCODE 和 SQLSTATE 来自驱动的诊断信息：
     - 没有页面给出参数的 SQLNAME（HRDBRHESQL18 只说列）。它与 `USQ074` 的其余部分一起保留为未定：默认在触及 SQLDA 之前拒绝，`unguaranteed` 时为参数的位置，与派生列相同。
     - 没有经 ODBC 的数据库时，`DESCRIBE BIND VARIABLES FOR` 在运行时被拒绝：输入描述的应答描述的是列，而不是参数。
     - `DESCRIBE` 和 `USING DESCRIPTOR` 都把 `DECIMAL` 的精度和小数位作为 SQLLEN 的两个字节写入和读取，因此 COMP-5 的 SQLLEN 与 BINARY 的一样可用（测试 `describe_with_a_comp5_sqlda_hrdbrhesql18`）。
-  - `FETCH`、`EXECUTE`、`OPEN` 的 `USING DESCRIPTOR`（以及 `FETCH INTO DESCRIPTOR`）按程序设置的 SQLTYPE 和 SQLLEN，使用 SQLDATA 处的宿主变量和 SQLIND 处的指示变量，与没有数据库时相同（BKDBDBDATAS020、BKDBDBDATAS021）。测试 `describe_through_odbc_hrdbrhesql0c`。
+  - `FETCH`、`EXECUTE`、`OPEN` 的 `USING DESCRIPTOR`（以及 `FETCH INTO DESCRIPTOR`）按程序设置的 SQLTYPE 和 SQLLEN，使用 SQLDATA 处的宿主变量和 SQLIND 处的指示变量，与没有数据库时相同（BKDBDBDATAS020、BKDBDBDATAS021），[字节顺序](#sqlda-order-of-bytes)也相同：COMP-5 项的 492 作为 BIGINT 发送，加 8192 的 COMP 项作为 numeric 发送。测试 `describe_through_odbc_hrdbrhesql0c`。
 - 在询问驱动程序之前被拒绝：无符号压缩十进制宿主变量（uie1742952528511）；`kind = "postgresql"` 时的 `ALLOWNULLCHAR`（HRDBRHSQLO04）；`AT`；需要 `kind = "oracle"` 的 Pro\*COBOL 语句，以及既非 OpenESQL 也非 Pro\*COBOL 的语句；`kind = "oracle"` 时的 OpenESQL。测试 `open_esql_through_odbc_without_a_driver_bcj1764777205979`。
 - `INIT=S` 和 `INIT=X` 在任何运行中都被拒绝（测试 `other_options_of_open_esql`）。
 - 尚未实现、因而被拒绝：`INSERT`、搜索式 `UPDATE` 或 `DELETE`、`SELECT INTO`、`FETCH NEXT`、`CALL` 以及已准备 `INSERT`、`UPDATE`、`DELETE` 或调用的 `EXECUTE` 以外的语句的宿主表，`NEXT`、`PRIOR`、`FIRST`、`LAST` 以外的 `FETCH`，`AT`，不是 SQL 的 OpenESQL 语句（如 `BEGIN TRAN`、`QUERY ODBC`），宿主变量表的其余部分，以及 Java 翻译：它把 `[database]` 的 ODBC kind 作为尚未实现拒绝（测试 `java_refuses_openesql_through_odbc_bcj1764777205979`）。`CONNECT` 之后的这些语句在驱动程序执行之前被拒绝（测试 `not_done_through_odbc_yet_hrdbrhsqlo0b`）。

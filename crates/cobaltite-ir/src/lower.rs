@@ -107,6 +107,8 @@ pub(crate) struct Lowerer<'a> {
     pub(crate) kept: std::cell::OnceCell<sem::given::Kept>,
     /// Whether the SQL is for the preprocessor of HiRDB.
     pub hirdb: bool,
+    /// Whether the SQL is for the precompiler of Db2.
+    pub db2: bool,
     /// The options of the precompiler, if the SQL is for Pro*COBOL.
     pub oracle: Option<cobaltite_rules::oracle::OracleOptions>,
     /// If the SQL is for OpenESQL of Micro Focus, by `sql = "openesql"` or the SQL directive in the
@@ -159,6 +161,8 @@ pub(crate) struct Lowerer<'a> {
     pub uses_pointers: Cell<bool>,
     /// See [`Program::holds_host_variables`].
     pub holds_host_variables: Cell<bool>,
+    /// See [`Program::numbers_of_records`].
+    pub(crate) numbers_of_records: std::cell::RefCell<Vec<crate::RecordNumbers>>,
     /// [MF] Where EXIT PROGRAM closes the files of the program: with RM.
     pub closing_exits: Vec<Position>,
     /// [MF] Where a DBCS literal can be: `None` where it cannot, else whether one was lowered.
@@ -625,6 +629,7 @@ fn program<'a>(
         model,
         kept: Default::default(),
         hirdb: model.hirdb,
+        db2: model.db2,
         oracle: model.pro_cobol.then_some(model.oracle),
         source_bytes: &model.source_bytes,
         open_esql: p.settings.open_esql.or(model.open_esql.then(Default::default)),
@@ -656,6 +661,7 @@ fn program<'a>(
         dereferenced: HashMap::new(),
         uses_pointers: Cell::new(false),
         holds_host_variables: Cell::new(false),
+        numbers_of_records: Default::default(),
         closing_exits: Vec::new(),
         dbcs_literals: Cell::new(None),
         moved_dbcs_literal: Cell::new(false),
@@ -1035,6 +1041,7 @@ fn program<'a>(
             _ => None,
         })
         .collect();
+    l.keeps_numbers_of_based();
     let mut program = Program {
         called_names: l.called_names.take(),
         cut_name: matches!(unit, Unit::Program).then(|| cut_name(p)).flatten(),
@@ -1092,6 +1099,7 @@ fn program<'a>(
         based: l.based.clone(),
         uses_pointers: l.uses_pointers.get(),
         holds_host_variables: l.holds_host_variables.get(),
+        numbers_of_records: l.numbers_of_records.take(),
         comma_is_point: p.pictures.decimal_point_is_comma,
         unused_half: p.settings.rules.dialect().unused_half,
         ebcdic: p.settings.rules.storage.ebcdic == Some(true),
@@ -3183,7 +3191,7 @@ impl<'a> Lowerer<'a> {
         None
     }
 
-    fn kind_with_any_characters(&self, id: ItemId) -> Result<Kind> {
+    pub(crate) fn kind_with_any_characters(&self, id: ItemId) -> Result<Kind> {
         let item = &self.program.items[id];
         let name = item.name.as_deref().unwrap_or("FILLER");
         let no = |what: String| error(&item.node, format!("not supported: {name} {what}"));

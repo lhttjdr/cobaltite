@@ -101,7 +101,7 @@ pub use cobaltite_rules::{ByValue, Objects, Pointers, ProgramNames, Screens, Sur
 pub use markup::{Element, Flag, Generate, Indicator, Markup, ParseJson, ParseXml, Role, Shape, XmlForm, XmlItems};
 pub use objects::{check_classes, class_initialization, ClassFaults, Invoke, Invoked, Java, Method, Sent, Unit, BASE, ROOT};
 pub use outside::Outside;
-pub use pointers::{Address, Based};
+pub use pointers::{Address, Based, RecordNumbers};
 pub use rules::{file_rules, handled_files, HandledFile, shape, style, DivisionByZero, FirstValue, IntoWithVarying, MissingForUpdate, Precision, RestOfArea, Rules};
 pub use screens::{Blank, Colours, Corner, Erase, Form as ScreenForm, Input as ScreenInput, Piece, ScreenCall, Showing, Spot, Step, What};
 pub use statements::{is_not_all_digits, not_all_digits};
@@ -283,6 +283,9 @@ pub struct Program {
     /// It has a SET DESCRIPTOR with REF, which keeps the address of a host variable for the statements after it, also
     /// those of other programs (Pro*COBOL Programmer's Guide 10.2, 10-6).
     pub holds_host_variables: bool,
+    /// The binary items of each storage of which the program takes an address, and of each of [`Program::based`], if it describes an SQLDA and its rules are
+    /// little-endian: where an SQLDA then has the other order of bytes, the run tells the item (design/openesql-sqlda.md).
+    pub numbers_of_records: Vec<RecordNumbers>,
     /// DECIMAL-POINT IS COMMA: DISPLAY shows numbers with a comma for the point.
     pub comma_is_point: bool,
     /// What becomes of the half byte which no digit of a packed item uses, where it is not zero. That of the first program counts for

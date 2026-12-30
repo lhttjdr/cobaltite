@@ -7093,6 +7093,66 @@ final class Cobol {
             next = 0x1_0000L;
             given.clear();
             pieces.clear();
+            numbers.clear();
+        }
+
+        /** `RecordNumber` of cobaltite-runtime: a binary item of a record of which a program takes an address. `occurs`: of each OCCURS around it, the outermost first, the bytes from one occurrence to the next and how many there are. */
+        record RecordNumber(String name, String usage, long offset, int size, boolean isLittle, long[][] occurs) {
+            /** Whether one of its occurrences begins `distance` bytes after the start of the record. */
+            boolean isAt(long distance) {
+                long rest = distance - offset;
+                if (rest < 0) {
+                    return false;
+                }
+                for (long[] o : occurs) {
+                    long n = o[0] == 0 ? 0 : Math.min(rest / o[0], Math.max(o[1] - 1, 0));
+                    rest -= n * o[0];
+                }
+                return rest == 0;
+            }
+
+            /** One of a list as `RecordNumbers` of pointers.rs writes it: name, usage, offset, size, whether it is little-endian, and the pairs of `occurs`. */
+            static RecordNumber of(String text) {
+                String[] t = text.split("\t", -1);
+                long[][] occurs = new long[(t.length - 5) / 2][];
+                for (int i = 0; i < occurs.length; i++) {
+                    occurs[i] = new long[] {Long.parseLong(t[5 + 2 * i]), Long.parseLong(t[6 + 2 * i])};
+                }
+                return new RecordNumber(t[0], t[1], Long.parseLong(t[2]), Integer.parseInt(t[3]), t[4].equals("1"), occurs);
+            }
+        }
+
+        /** `Addresses::numbers`: the binary items of the records of which programs took an address, by the address where each record starts, and by their list. They go with the storage. */
+        private static final java.util.TreeMap<Long, java.util.LinkedHashMap<String, java.util.List<RecordNumber>>> numbers = new java.util.TreeMap<>(Long::compareUnsigned);
+
+        /**
+         * `Addresses::note_numbers`: a program took `address` in the record which starts at the address `record`, whose binary items are kept. `list`: the
+         * program and which of its lists it is, and then a line for each item.
+         */
+        static long withNumbers(long address, long record, String list) {
+            Long first = pieceWith(record);
+            if (first != null) {
+                numbers.computeIfAbsent(record, r -> new java.util.LinkedHashMap<>())
+                        .computeIfAbsent(list, l -> l.lines().skip(1).map(RecordNumber::of).toList());
+            }
+            return address;
+        }
+
+        /** `Addresses::numbers_at`: the binary items of `size` bytes which begin at an address, of all records which were noted in its storage. */
+        static java.util.List<RecordNumber> numbersAt(long address, int size) {
+            java.util.List<RecordNumber> out = new ArrayList<>();
+            Long first = pieceWith(address);
+            if (first != null) {
+                numbers.subMap(first, true, address, true).forEach((record, lists) -> lists.values().forEach(all ->
+                        all.stream().filter(n -> n.size() == size && n.isAt(address - record)).forEach(out::add)));
+            }
+            return out;
+        }
+
+        /** Where the piece of storage begins which has this address; null without one. */
+        private static Long pieceWith(long address) {
+            var found = pieces.floorEntry(address);
+            return found == null || Long.compareUnsigned(address - found.getKey(), found.getValue().size()) >= 0 ? null : found.getKey();
         }
 
         /** The addresses which `size` bytes take, with at least 16 after them which are not used. */
@@ -7199,6 +7259,7 @@ final class Cobol {
                     continue;
                 }
                 i.remove();
+                numbers.subMap(p.first(), true, p.first() + p.size(), true).clear();
                 // With pointers of 8 bytes the unused ones do not come to an end.
                 if (limit != Long.MAX_VALUE && p.first() < limit) {
                     isGone(new long[] {p.first(), p.first() + withGap(p.size())});

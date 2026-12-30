@@ -177,6 +177,7 @@ declare i64 @cbl_get_address(ptr, i64, i1 zeroext)
 declare void @cbl_put_address(ptr, ptr, i64, i1 zeroext, i64, i32)
 declare i64 @cbl_address_of(ptr, ptr, i32)
 declare i64 @cbl_based_address(ptr, i32, i64, i64, i32)
+declare void @cbl_note_numbers(ptr, i32, i32, i64)
 declare ptr @cbl_based(ptr, i64, i32, ptr)
 declare void @cbl_beyond_address(ptr, i32, i64, i64) noreturn
 declare void @cbl_storage_gone(ptr, i32) noreturn
@@ -730,6 +731,7 @@ impl<'a> Gen<'a> {
                 entries: p.entries.iter().map(|e| e.name.clone()).collect(),
                 size: p.memory.len() as u64,
                 records: p.records.iter().map(|r| (r.start as u64, r.end as u64)).collect(),
+                numbers_of_records: p.numbers_of_records.iter().map(|r| r.numbers.clone()).collect(),
                 cics,
                 return_code,
                 alters: self.alters[i].len() as u32,
@@ -1534,40 +1536,9 @@ impl<'a> Gen<'a> {
                 self.call("i64", "cbl_get_address", &format!("ptr {}, i64 {}, i1 {}", at.ptr, at.len, is_little(p)))
             }
             cobaltite_ir::Address::Of(p) => {
-                let name = self.text(&p.name);
-                let (program, n) = match p.area {
-                    Area::Based(n) => (self.program, n),
-                    Area::OuterBased(up, n) => (self.outer(up), n),
-                    Area::Parameter(n) | Area::OuterParameter(_, n) => {
-                        // Nothing has no address.
-                        let of = if let Area::OuterParameter(up, _) = p.area { self.outer(up) } else { self.program };
-                        let (_, _, present) = self.parameter_of(of, n);
-                        let (have, none, join) = (self.label(), self.label(), self.label());
-                        self.line(format!("br i1 {present}, label %{have}, label %{none}"));
-                        self.start(&have);
-                        let at = self.place(p);
-                        let address = self.call("i64", "cbl_address_of", &format!("ptr %ctx, ptr {}, i32 {name}", at.ptr));
-                        let from = self.label();
-                        self.line(format!("br label %{from}"));
-                        self.start(&from);
-                        self.line(format!("br label %{join}"));
-                        self.start(&none);
-                        self.line(format!("br label %{join}"));
-                        self.start(&join);
-                        let v = self.value();
-                        self.line(format!("{v} = phi i64 [ {address}, %{from} ], [ 0, %{none} ]"));
-                        return v;
-                    }
-                    _ => {
-                        let at = self.place(p);
-                        return self.call("i64", "cbl_address_of", &format!("ptr %ctx, ptr {}, i32 {name}", at.ptr));
-                    }
-                };
-                // Something in a record without an address can have one, see the interpreter.
-                let first = self.address_of_based(program, n);
-                let at = self.within(p, "null", None);
-                let current = self.program;
-                self.call("i64", "cbl_based_address", &format!("ptr %ctx, i32 {current}, i64 {first}, i64 {}, i32 {name}", at.offset))
+                let address = self.address_of_place(p);
+                self.note_numbers(Some(p));
+                address
             }
             cobaltite_ir::Address::Program(name) | cobaltite_ir::Address::Outermost(name) => {
                 // As the interpreter's `address_of_program`: the program is found when the
@@ -1597,6 +1568,59 @@ impl<'a> Gen<'a> {
                 self.call("i64", function, &format!("ptr %ctx, i32 {program}, ptr {ptr}, i64 {len}, i1 {is_dynamic}, i32 {what}, i1 {}", matches!(name, Operand::Item(_))))
             }
         }
+    }
+
+    /// The binary items of the storage of `place` are kept with it, and those of the records which are where a pointer says, as the
+    /// interpreter's `note_numbers`.
+    fn note_numbers(&mut self, place: Option<&Place>) {
+        let (programs, program) = (self.programs, self.program);
+        let taken = place.and_then(|p| programs[program].numbers_with(p));
+        for (n, list) in programs[program].numbers_of_records.iter().enumerate() {
+            let record = match list.record.area {
+                Area::Based(b) => self.address_of_based(program, b),
+                _ if taken == Some(n) => self.address_of_place(&list.record),
+                _ => continue,
+            };
+            self.line(format!("call void @cbl_note_numbers(ptr %ctx, i32 {program}, i32 {n}, i64 {record})"));
+        }
+    }
+
+    /// The address of a place, 0 of one in a parameter which is not there.
+    fn address_of_place(&mut self, p: &Place) -> String {
+        let name = self.text(&p.name);
+        let (program, n) = match p.area {
+            Area::Based(n) => (self.program, n),
+            Area::OuterBased(up, n) => (self.outer(up), n),
+            Area::Parameter(n) | Area::OuterParameter(_, n) => {
+                // Nothing has no address.
+                let of = if let Area::OuterParameter(up, _) = p.area { self.outer(up) } else { self.program };
+                let (_, _, present) = self.parameter_of(of, n);
+                let (have, none, join) = (self.label(), self.label(), self.label());
+                self.line(format!("br i1 {present}, label %{have}, label %{none}"));
+                self.start(&have);
+                let at = self.place(p);
+                let address = self.call("i64", "cbl_address_of", &format!("ptr %ctx, ptr {}, i32 {name}", at.ptr));
+                let from = self.label();
+                self.line(format!("br label %{from}"));
+                self.start(&from);
+                self.line(format!("br label %{join}"));
+                self.start(&none);
+                self.line(format!("br label %{join}"));
+                self.start(&join);
+                let v = self.value();
+                self.line(format!("{v} = phi i64 [ {address}, %{from} ], [ 0, %{none} ]"));
+                return v;
+            }
+            _ => {
+                let at = self.place(p);
+                return self.call("i64", "cbl_address_of", &format!("ptr %ctx, ptr {}, i32 {name}", at.ptr));
+            }
+        };
+        // Something in a record without an address can have one, see the interpreter.
+        let first = self.address_of_based(program, n);
+        let at = self.within(p, "null", None);
+        let current = self.program;
+        self.call("i64", "cbl_based_address", &format!("ptr %ctx, i32 {current}, i64 {first}, i64 {}, i32 {name}", at.offset))
     }
 
     fn put_address(&mut self, to: &Place, address: &str) {
@@ -2735,6 +2759,7 @@ impl<'a> Gen<'a> {
                 for p in to {
                     self.put_address(p, &address);
                 }
+                self.note_numbers(None);
             }
             Operation::PointBy { pointer, by } => {
                 let h = self.evaluate(by);

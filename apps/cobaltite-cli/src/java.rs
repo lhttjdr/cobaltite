@@ -106,7 +106,7 @@ impl Analysed {
     /// By its own settings of the project, as `run` reads it: its dialect, rules and encoding.
     /// With `has_suite` its first program is a test suite. `is_later`: another source comes before it.
     pub fn new(s: crate::run::Source, file: &Path, has_suite: bool, is_later: bool) -> Analysed {
-        let options = cobaltite_semantics::Options { rules: s.rules.clone(), hirdb: s.hirdb, pro_cobol: s.pro_cobol, open_esql: s.open_esql, oracle: s.oracle, directives: s.directives.clone(), source_bytes: s.source_bytes.clone(), encoding: Some(s.encoding.clone()), ..Default::default() };
+        let options = cobaltite_semantics::Options { rules: s.rules.clone(), hirdb: s.hirdb, db2: s.db2, pro_cobol: s.pro_cobol, open_esql: s.open_esql, oracle: s.oracle, directives: s.directives.clone(), source_bytes: s.source_bytes.clone(), encoding: Some(s.encoding.clone()), byte_order_mark: None, initialized: false, transactions: std::sync::Arc::default() };
         let model = crate::run::model_of(&s.tree, options, is_later);
         let noticed = cobaltite_rules::unspecified::take_reached().into_iter().map(|(n, _)| n).collect();
         let lowered = cobaltite_java::lowered(&model, s.utf8, Some(&encoding_of(&s)), Some(&file.display().to_string()), has_suite);

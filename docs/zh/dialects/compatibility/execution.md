@@ -1361,7 +1361,7 @@ JVM 翻译目前只读取文件处理器配置文件中的 `WRITETHRU` 和 `CONV
 | `EXEC SQL`，包括 `PREPARE`、`EXECUTE` 和游标 | ◐ 只在使用 `--input` 时，其中写明了[它给出的结果](../../using/input/sql.md#sql)；也包括 Db2 的从 `FINAL TABLE (INSERT ...)` 的 `SELECT`，内层的宿主变量会送出（SQL Reference SC27-8859-02，第 1055 页） |
 | 多行的或非下一行的 `FETCH`，多行的 `INSERT`、`UPDATE`、`DELETE`，作为宿主变量的表 | ◐ [使用 `--input` 时](../../using/input/sql.md#多行以及非下一行) |
 | `DESCRIBE`、`PREPARE ... INTO` | ◐ 用于 Db2 的 `SQLDA`，不含 `INPUT` 和标签 |
-| 带描述符的 `OPEN`、`FETCH`、`EXECUTE` | ◐ 用于带指针的 Db2 `SQLDA`，`SQLTYPE` 为 448、452、456、480、484、492、496、500 和 504；`FETCH` 的行集和带 `FOR n ROWS` 的 `EXECUTE` 可用宿主变量数组。编译后的程序拒绝 IBM 的 480（十六进制） |
+| 带描述符的 `OPEN`、`FETCH`、`EXECUTE` | ◐ 用于带指针的 Db2 `SQLDA`，`SQLTYPE` 为 448、452、454、456、480、484、492、496、500 和 504，使用 OpenESQL 时 COMP 项还可加 8192，COMP 指示变量可加 4096（[字节顺序](../../using/input/openesql.md#sqlda-order-of-bytes)，点 `USQ142` 和 `USQ143`），448 和 456 的长度从 Server Express 2.0 起为 COMP-5，在那之前和带 8192 时是点 `USQ143`；`FETCH` 的行集和带 `FOR n ROWS` 的 `EXECUTE` 可用宿主变量数组。编译后的程序拒绝 IBM 的 480（十六进制） |
 | 存储过程的结果集 | ✘ |
 | `EXEC CICS` | ◐ 只在使用 `--input` 时；[常用命令](../../execution/cics.md#命令)。`START` 启动的任务一个接一个地执行；API 参考把顺序留给了 CICS，因此该顺序是 Cobaltite 自己的选择。带描述中远程系统 `SYSID` 的文件和队列命令被传送到该系统的文件和队列；到那里的 `START` 只写出；到那里的 `LINK` 和 `CANCEL` 被拒绝（[功能传送](../../execution/cics.md#function-shipping)）。容器接受 IANA 名字或 CCSID 的代码页以及 `CONVERTST(NOCONVERT)`；CCSID 会改变的数据被拒绝，UTF-16 的 CCSID 1200、1201 和 1202 之间除外（[容器的转换](../../execution/cics.md#conversion-of-containers)）。在 `CHARSET"EBCDIC"` 下只运行字符仅为名字和 CICS 设定的文本的命令，EIB 为 EBCDIC，以及到只有描述说明的程序的 `LINK` 和 `XCTL`，其值转换为 EBCDIC 后放入；其余拒绝（[CHARSET"EBCDIC"](../../execution/cics.md#charsetebcdic)） |
 | `EXEC DLI`、`CALL 'CBLTDLI'`、`CALL 'AIBTDLI'` | ◐ 只在使用 `--input` 时，其中有 PCB、数据库和消息；[常用调用和命令](../../execution/dli.md#调用和命令) |

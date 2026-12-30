@@ -239,6 +239,7 @@
 | `run.program.not-given` | 渡されていないプログラムの `ADDRESS OF PROGRAM`。値は `NULL` になる（[program-names.md](program-names.md#address-of-program)）。`run`、`test` と、`--for run` または `compile` を付けた `check` が示す。`compile` と `java` は同じ文を示す |
 | `run.program.routine-address` | `MQCONN` のような実行時システムのルーチンの `SET ... TO ENTRY`。ポインターでは呼び出せないので、このアドレスの `CALL` は実行を終わらせる（[program-names.md](program-names.md#set-to-entry-of-a-routine)）。`run`、`test` と、`--for run` または `compile` を付けた `check` が示す。`compile` と `java` は同じ文を示す |
 | `run.input.unused` | 入力の記述にあって、プログラムが使わなかったもの |
+| `run.sql.sqlda-order` | OpenESQL か Db2 の SQLDA が指す項目または標識変数で、SQLTYPE が別の `USAGE` のものなので、バイトを逆の順に扱うもの（[openesql.md](input/openesql.md#sqlda-order-of-bytes)）。`run` と `test` が示す |
 | `run.sql.not-done` | SQL 文が結果のほかに求め、行わなかったもの。トレースなど |
 
 ## マニュアルが定めていない動作

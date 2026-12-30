@@ -303,30 +303,8 @@ impl<'a> Translator<'a> {
         match a {
             Address::Null => Ok("0L".into()),
             Address::Of(p) => {
-                let Some(item) = p.item else { return self.no(format!("the address of {}", p.name)) };
-                let record = self.record_of(item);
-                // It would get an address of its own, not that in the pointer.
-                if self.is_based_outside(record) {
-                    return self.no(format!("the address of {}, a record of the LINKAGE SECTION of a program around this one", p.name));
-                }
-                // Where it starts does not depend on the number of occurrences in it.
-                let view = self.area_of(item, &Place { cut: None, ..p.clone() })?;
-                let name = crate::encoded::quoted_text(&p.name);
-                if self.based_records().contains(&record) {
-                    let area = self.area_name(record)?;
-                    let gnucobol = self.ir.rules.has_gnucobol_pointers();
-                    return Ok(format!("Cobol.addressIn({view}, {area}, {name}, {gnucobol})"));
-                }
-                // A parameter which is the storage of its argument has the address of that.
-                if let Some(area) = self.shared_parameter_area(record) {
-                    return Ok(format!("Cobol.addressShared({view}, {area}, {name})"));
-                }
-                self.check_not_parameter(record)?;
-                let first = self.fields.areas.with(record).map(|a| a.first);
-                let piece = first.and_then(|f| Some((f, self.piece_of(f)?)));
-                let Some((first, (before, size))) = piece else { return self.no(format!("the address of {}", p.name)) };
-                let area = self.area_name(first)?;
-                Ok(format!("Cobol.address({view}, {area}, {before}, {size})"))
+                let address = self.address_of_place(p)?;
+                self.with_numbers(address, Some(p))
             }
             Address::In(p) => match self.based_at(p) {
                 Some(record) => {
@@ -339,6 +317,72 @@ impl<'a> Translator<'a> {
             Address::Program(name) => self.program_address(name),
             Address::Outermost(name) => self.outermost_address(name, false),
         }
+    }
+
+    /// The address `address`, as code which also keeps the binary items of the storage of `place` with it, and those of the records which
+    /// are where a pointer says, as the interpreter's `note_numbers`.
+    fn with_numbers(&mut self, address: String, place: Option<&Place>) -> Result<String> {
+        let ir = self.ir;
+        let taken = place.and_then(|p| ir.numbers_with(p));
+        let mut code = address;
+        for (n, list) in ir.numbers_of_records.iter().enumerate() {
+            let record = match list.record.area {
+                Area::Based(_) => match list.record.item.and_then(|r| self.based_area(r)) {
+                    Some(area) => format!("{area}.address()"),
+                    // The program does not use the record.
+                    None => continue,
+                },
+                _ if taken == Some(n) => self.address_of_place(&list.record)?,
+                _ => continue,
+            };
+            code = format!("Cobol.Addresses.withNumbers({code}, {record}, {})", self.numbers_code(n, &list.numbers));
+        }
+        Ok(code)
+    }
+
+    /// The area of the records which are where the pointer of this one says, if the program has one for them.
+    fn based_area(&self, record: ItemId) -> Option<String> {
+        let records = &self.ir.based_with(record)?.records;
+        let used = self.based_records();
+        records.iter().filter(|r| used.contains(r)).find_map(|&r| self.fields.areas.with(r)).map(|a| a.name.clone())
+    }
+
+    /// What `Cobol.Addresses.withNumbers` reads: a line for the program and the list, and one for each item, with tabs between its parts.
+    fn numbers_code(&self, n: usize, numbers: &[cobaltite_runtime::pointer::RecordNumber]) -> String {
+        let mut text = format!("{} {n}", self.id);
+        for i in numbers {
+            text.push_str(&format!("\n{}\t{}\t{}\t{}\t{}", i.name, i.usage, i.offset, i.size, u8::from(i.is_little)));
+            i.occurs.iter().for_each(|(stride, count)| text.push_str(&format!("\t{stride}\t{count}")));
+        }
+        crate::encoded::quoted_text(&text)
+    }
+
+    /// The address of a place, as a `long`.
+    fn address_of_place(&mut self, p: &Place) -> Result<String> {
+        let Some(item) = p.item else { return self.no(format!("the address of {}", p.name)) };
+        let record = self.record_of(item);
+        // It would get an address of its own, not that in the pointer.
+        if self.is_based_outside(record) {
+            return self.no(format!("the address of {}, a record of the LINKAGE SECTION of a program around this one", p.name));
+        }
+        // Where it starts does not depend on the number of occurrences in it.
+        let view = self.area_of(item, &Place { cut: None, ..p.clone() })?;
+        let name = crate::encoded::quoted_text(&p.name);
+        if self.based_records().contains(&record) {
+            let area = self.area_name(record)?;
+            let gnucobol = self.ir.rules.has_gnucobol_pointers();
+            return Ok(format!("Cobol.addressIn({view}, {area}, {name}, {gnucobol})"));
+        }
+        // A parameter which is the storage of its argument has the address of that.
+        if let Some(area) = self.shared_parameter_area(record) {
+            return Ok(format!("Cobol.addressShared({view}, {area}, {name})"));
+        }
+        self.check_not_parameter(record)?;
+        let first = self.fields.areas.with(record).map(|a| a.first);
+        let piece = first.and_then(|f| Some((f, self.piece_of(f)?)));
+        let Some((first, (before, size))) = piece else { return self.no(format!("the address of {}", p.name)) };
+        let area = self.area_name(first)?;
+        Ok(format!("Cobol.address({view}, {area}, {before}, {size})"))
     }
 
     /// A pointer item gets an address. One of four bytes only has room for some.
@@ -379,6 +423,13 @@ impl<'a> Translator<'a> {
                 self.put_pointer(t, &value)?;
             } else {
                 return self.no(format!("SET of {}", t.name));
+            }
+        }
+        // A record got an address: another one can be there already.
+        if to.iter().any(|t| self.based_at(t).is_some()) {
+            let code = self.with_numbers("0L".into(), None)?;
+            if code != "0L" {
+                self.method.line(format!("{code};"));
             }
         }
         Ok(())

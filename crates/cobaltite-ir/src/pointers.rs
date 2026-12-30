@@ -7,7 +7,8 @@
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
-use cobaltite_runtime::{Kind, Pointer};
+use cobaltite_runtime::pointer::RecordNumber;
+use cobaltite_runtime::{is_little, Decimal, Kind, Pointer};
 use cobaltite_semantics as sem;
 use sem::is_program_address;
 use sem::{Definition, ItemId, Section, Target, Usage};
@@ -45,6 +46,25 @@ pub struct Based {
     /// USING of the entry point called lose their links (HRCDRHCDIR6S), see [`Program::is_taken_at`]. So does a CALL of the
     /// program keep that of a parameter which only an ENTRY names.
     pub kept_at_entry: bool,
+}
+
+/// The binary items of a storage of which ADDRESS OF takes the address, or that of something in it, and of each record which is where a
+/// pointer says: of all records which begin there.
+#[derive(Clone, Debug)]
+pub struct RecordNumbers {
+    /// One of these records, for the address where they begin.
+    pub record: Place,
+    /// The items of it which ADDRESS OF names, as [`Place::item`] has them.
+    pub named: Vec<ItemId>,
+    pub numbers: Vec<RecordNumber>,
+}
+
+impl Program {
+    /// Which of [`Program::numbers_of_records`] the record of this place has, whose address is taken.
+    pub fn numbers_with(&self, place: &Place) -> Option<usize> {
+        let item = place.item?;
+        self.numbers_of_records.iter().position(|r| r.record.area == place.area && r.named.contains(&item))
+    }
 }
 
 /// What a pointer is set to, or compared with.
@@ -243,7 +263,126 @@ impl Lowerer<'_> {
                 return error(node, format!("there is no ADDRESS OF {}, as it is in the FILE SECTION", place.name));
             }
         }
+        self.keeps_numbers(&place, id);
         Ok(Address::Of(place))
+    }
+
+    /// Puts the binary items of the storage of `place`, the item `id`, into [`Program::numbers_of_records`].
+    fn keeps_numbers(&self, place: &Place, id: ItemId) {
+        if !self.rules.is_little_endian || !self.describes_sqlda() {
+            return;
+        }
+        let owner = self.owner(place);
+        let record = owner.program.record_of(id);
+        let Some(own) = owner.program.items[id].layout else { return };
+        let Some(address) = place.address.checked_sub(own.offset as usize) else { return };
+        let mut all = self.numbers_of_records.borrow_mut();
+        if let Some(r) = all.iter_mut().find(|r| r.record.area == place.area && r.record.address == address) {
+            if !r.named.contains(&id) {
+                r.named.push(id);
+            }
+            return;
+        }
+        let kind = if record == id { place.kind.clone() } else { Rc::new(Kind::Text) };
+        all.extend(owner.numbers_of_storage(record, (place.area, address), kind).map(|r| RecordNumbers { named: vec![id], ..r }));
+    }
+
+    /// The records of the LINKAGE SECTION and those which are BASED have lists too, as two of them can be at one address: the run
+    /// then knows each which is there. Called once the statements are lowered.
+    pub(crate) fn keeps_numbers_of_based(&self) {
+        if self.based.is_empty() || !self.rules.is_little_endian || !self.describes_sqlda() {
+            return;
+        }
+        let mut all = self.numbers_of_records.borrow_mut();
+        for (n, b) in self.based.iter().enumerate() {
+            let area = Area::Based(n);
+            if !all.iter().any(|r| r.record.area == area) {
+                let kind = self.kind_with_any_characters(b.records[0]).map_or_else(|_| Rc::new(Kind::Text), Rc::new);
+                all.extend(self.numbers_of_storage(b.records[0], (area, 0), kind));
+            }
+        }
+    }
+
+    /// The binary items of the storage which begins with `record`, at `(area, address)`: of all records which begin there, as those
+    /// which redefine it at level 01 and the others of its file do. `None` if there are none.
+    fn numbers_of_storage(&self, record: ItemId, (area, address): (Area, usize), kind: Rc<Kind>) -> Option<RecordNumbers> {
+        let items = &self.program.items;
+        let layout = items[record].layout?;
+        let at = self.records.get(&record);
+        let mut records: Vec<ItemId> = self.records.iter().filter(|(_, r)| Some(*r) == at).map(|(&i, _)| i).collect();
+        records.sort_unstable();
+        let numbers: Vec<RecordNumber> = records.into_iter().flat_map(|r| self.numbers_in(r)).collect();
+        if numbers.is_empty() {
+            return None;
+        }
+        // The first one, where the record itself is a table.
+        let first = |stride| Subscript { value: Expression::Number(Decimal::new(1, 0)), max: layout.occurrences, stride, within: None };
+        let subscripts = items[record].occurs.iter().map(|_| first(layout.size as usize)).collect();
+        let name = items[record].name.clone().unwrap_or_else(|| "FILLER".into());
+        let record = Place { name, area, address, size: layout.size as usize, kind, subscripts, cut: None, slides: None, part: None, item: Some(record) };
+        Some(RecordNumbers { record, named: Vec::new(), numbers })
+    }
+
+    /// Whether the program sees an SQLDA of Db2 or OpenESQL: an item SQLDATA which is a pointer.
+    fn describes_sqlda(&self) -> bool {
+        self.outwards().any(|l| {
+            let is_seen = |i: ItemId| std::ptr::eq(l, self) || l.program.items[l.program.record_of(i)].global;
+            let is_it = |i: ItemId| l.program.items[i].name.as_deref() == Some("SQLDATA") && l.pointer_usage(&l.program.items[i].usage).is_some_and(|p| !p.of_program);
+            (0..l.program.items.len()).any(|i| is_it(i) && is_seen(i))
+        })
+    }
+
+    /// The binary items of 2, 4 and 8 bytes of a record, but those behind an OCCURS DEPENDING ON, whose place moves.
+    fn numbers_in(&self, record: ItemId) -> Vec<RecordNumber> {
+        let mut out = Vec::new();
+        self.add_numbers(record, &mut Vec::new(), &mut false, &mut out);
+        out
+    }
+
+    fn add_numbers(&self, id: ItemId, occurs: &mut Vec<(usize, u64)>, is_behind: &mut bool, out: &mut Vec<RecordNumber>) {
+        let items = &self.program.items;
+        let item = &items[id];
+        // Level 66 has the storage of others.
+        if item.renames.is_some() || *is_behind {
+            return;
+        }
+        // One occurrence can be shorter than another, so those after the first have no fixed place.
+        let varies = item.occurs.is_some() && self.has_variable_table_in(id);
+        let Some(layout) = item.layout.filter(|l| !l.moves && !varies) else {
+            *is_behind = true;
+            return;
+        };
+        let is_table = item.occurs.is_some();
+        if is_table {
+            occurs.push((layout.size as usize, layout.occurrences));
+        }
+        if item.is_group() {
+            item.children.iter().for_each(|&c| self.add_numbers(c, occurs, is_behind, out));
+        } else if matches!(layout.size, 2 | 4 | 8) {
+            if let Ok(Kind::Number(n)) = self.kind_with_any_characters(id) {
+                if let Some(is_little) = is_little(&n) {
+                    let name = item.name.clone().unwrap_or_else(|| "FILLER".into());
+                    out.push(RecordNumber { name, usage: self.written_usage(id), offset: layout.offset as usize, size: layout.size as usize, is_little, occurs: occurs.clone() });
+                }
+            }
+        }
+        if is_table {
+            occurs.pop();
+        }
+        *is_behind |= item.occurs.as_ref().is_some_and(|o| o.variable);
+    }
+
+    /// Whether a table with DEPENDING ON is in the item, itself left out.
+    fn has_variable_table_in(&self, id: ItemId) -> bool {
+        let items = &self.program.items;
+        items[id].children.iter().any(|&c| items[c].occurs.as_ref().is_some_and(|o| o.variable) || self.has_variable_table_in(c))
+    }
+
+    /// USAGE as the program writes it, of the item or of a group around it.
+    fn written_usage(&self, id: ItemId) -> String {
+        let items = &self.program.items;
+        let clause = std::iter::successors(Some(id), |&i| items[i].parent).find_map(|i| items[i].node.child_named("usageClause"));
+        clause.and_then(|c| below(&c, "usageOperand")).map_or_else(|| "COMP".into(), |u| upper(&u).trim().to_string())
     }
 
     /// [MF] `ADDRESS OF PROGRAM S`: that of the outermost program with the name, or NULL (HRLHLHCLANU045F012; design/mf-program-address.md).

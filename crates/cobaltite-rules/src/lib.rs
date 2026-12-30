@@ -1059,6 +1059,25 @@ impl Rules {
         all.meant(version).is_none_or(|r| all.descends(r.name, "VC-11.0"))
     }
 
+    /// [MF] Whether the length item of level 49 of SQLTYPE 448 and 456 is COMP-5 in the release of these rules: true from Server
+    /// Express 2.0 on; false for rules without a release of Micro Focus. Also the SQLTYPE of a fixed-length character item of the
+    /// release's table: 454 in Server Express 2.2 and the Server Express 4.0 SP2 group (Net Express 4.0 and 5.0, Server Express
+    /// 4.0 SP1 and 5.0), 452 elsewhere (design/openesql-sqlda.md).
+    pub fn sqlda_length_of_release(&self) -> (bool, u16) {
+        if !options::is_micro_focus(self) {
+            return (false, 452);
+        }
+        let all = releases::micro_focus();
+        let release = self.syntax.as_deref().and_then(|s| s.strip_prefix("MF:")).and_then(|v| all.meant(v)).map_or(all.latest, |r| r.name);
+        let place = |name: &str| all.versions().iter().position(|&v| v == name);
+        let settled = match (place(release), place("SX-2.0")) {
+            (Some(here), Some(first)) => here >= first,
+            _ => false,
+        };
+        let fixed = matches!(release, "SX-2.2" | "NE-4.0" | "SX-4.0-SP1" | "SX-4.0-SP2" | "NE-5.0" | "SX-5.0");
+        (settled, if fixed { 454 } else { 452 })
+    }
+
     /// [MF] Whether DISPSIGN has the value "ROCKET", which came with 11.0 (its release notes; gwe1742953112886), by directives/MF.toml.
     pub fn mf_has_dispsign_rocket(&self) -> bool {
         options::has_value(self, "DISPSIGN", "ROCKET")

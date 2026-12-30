@@ -95,6 +95,8 @@ pub struct Source {
     pub encoding_name: String,
     /// Whether the SQL is for the preprocessor of HiRDB.
     pub hirdb: bool,
+    /// Whether the SQL is for the precompiler of Db2.
+    pub db2: bool,
     /// Whether the SQL is for Pro*COBOL.
     pub pro_cobol: bool,
     /// Whether the SQL is for OpenESQL of Micro Focus.
@@ -178,7 +180,7 @@ impl Reader<'_> {
                 }
                 // UTF-8 for a file with the byte order mark of UTF-8, which overrides SOURCE-ENCODING (GUID-8D8BB85B).
                 let encoding = cobaltite_core::util::program_encoding(file, &cobaltite_core::util::source_encoding().unwrap_or_default());
-                Ok(Some(Source { tree: tree.clone(), rules: o.rules.clone(), utf8: is_utf8(&encoding), encoding: encoding.trim().to_lowercase(), encoding_name: encoding.trim().to_string(), hirdb: o.sql == Some(Precompiler::HiRdb), pro_cobol: o.sql == Some(Precompiler::Oracle), open_esql: o.sql == Some(Precompiler::OpenEsql), oracle: o.oracle, directives: o.directives.clone(), byte_order_mark: cobaltite_core::util::has_byte_order_mark(file), source_bytes: Arc::new(results.source_bytes.clone()) }))
+                Ok(Some(Source { tree: tree.clone(), rules: o.rules.clone(), utf8: is_utf8(&encoding), encoding: encoding.trim().to_lowercase(), encoding_name: encoding.trim().to_string(), hirdb: o.sql == Some(Precompiler::HiRdb), db2: o.sql == Some(Precompiler::Db2), pro_cobol: o.sql == Some(Precompiler::Oracle), open_esql: o.sql == Some(Precompiler::OpenEsql), oracle: o.oracle, directives: o.directives.clone(), byte_order_mark: cobaltite_core::util::has_byte_order_mark(file), source_bytes: Arc::new(results.source_bytes.clone()) }))
             }
             Reader::Project(project, session, o, target) => {
                 let full = full_name(file);
@@ -236,7 +238,7 @@ impl Reader<'_> {
                 };
                 // UTF-8 for a file with the byte order mark of UTF-8, which overrides SOURCE-ENCODING (GUID-8D8BB85B).
                 let encoding = cobaltite_core::util::program_encoding(file, &settings.encoding);
-                Ok(Some(Source { tree, rules, utf8: is_utf8(&encoding), encoding: encoding.trim().to_lowercase(), encoding_name: encoding.trim().to_string(), hirdb: settings.sql == SqlPrecompiler::HiRdb, pro_cobol: settings.sql == SqlPrecompiler::Oracle, open_esql: settings.sql == SqlPrecompiler::OpenEsql, oracle, directives, byte_order_mark: cobaltite_core::util::has_byte_order_mark(file), source_bytes: Arc::new(outcome.source_bytes) }))
+                Ok(Some(Source { tree, rules, utf8: is_utf8(&encoding), encoding: encoding.trim().to_lowercase(), encoding_name: encoding.trim().to_string(), hirdb: settings.sql == SqlPrecompiler::HiRdb, db2: settings.sql == SqlPrecompiler::Db2, pro_cobol: settings.sql == SqlPrecompiler::Oracle, open_esql: settings.sql == SqlPrecompiler::OpenEsql, oracle, directives, byte_order_mark: cobaltite_core::util::has_byte_order_mark(file), source_bytes: Arc::new(outcome.source_bytes) }))
             }
         }
     }
@@ -292,6 +294,7 @@ pub fn not_given(all: &Lowered, is_answered: &dyn Fn(&Program, &str) -> bool) ->
 /// The warnings which only the run could give, beside the points it reached: each with the count and, in the document, its first position.
 fn tell_of_run(all: &Lowered, reached: &Reached, sink: &mut Sink) {
     for t in &reached.told {
+        debug_assert!([ids::RUN_NOT_GIVEN, ids::RUN_SQLDA_ORDER].contains(&t.id), "{} is told by a run", t.id);
         let (program, position) = &t.position;
         sink.warning(&told_line(t), "uncertain", t.id, &t.text, |paths| all.json_position(paths, *program, position));
     }
@@ -415,7 +418,7 @@ pub fn each_lowered(files: &[PathBuf], before: usize, coverage: bool, has_suite:
     let (mut lowered, mut sources, mut models, mut trees, mut texts, mut ids) = (Vec::new(), Vec::new(), Vec::new(), Vec::new(), Vec::new(), Vec::new());
     let mut code = 0;
     for (k, file) in files.iter().enumerate() {
-        let Some(Source { tree, rules, utf8, encoding, hirdb, pro_cobol, open_esql, oracle, directives, byte_order_mark, source_bytes, .. }) = read(file, sink)? else {
+        let Some(Source { tree, rules, utf8, encoding, encoding_name: _, hirdb, db2, pro_cobol, open_esql, oracle, directives, byte_order_mark, source_bytes }) = read(file, sink)? else {
             // Those of its lines are told of it, not of the next file.
             tell_reached(file, sink);
             code = 1;
@@ -427,7 +430,21 @@ pub fn each_lowered(files: &[PathBuf], before: usize, coverage: bool, has_suite:
             continue;
         }
         trees.push(tree.clone());
-        let options = cobaltite_semantics::Options { rules: rules.clone(), hirdb, pro_cobol, open_esql, oracle, directives, byte_order_mark, source_bytes, encoding: Some(encoding), ..Default::default() };
+        // Without `..Default::default()`: what a new field of the options is has to be told here.
+        let options = cobaltite_semantics::Options {
+            rules: rules.clone(),
+            hirdb,
+            db2,
+            pro_cobol,
+            open_esql,
+            oracle,
+            directives,
+            byte_order_mark,
+            source_bytes,
+            encoding: Some(encoding),
+            initialized: false,
+            transactions: Arc::default(),
+        };
         let model = model_of(&tree, options, before + k > 0);
         let lower = if has_suite && k == 0 { cobaltite_ir::lower_suite } else { cobaltite_ir::lower_debugging };
         let lowering = lower(&model, cobaltite_ir::Options { utf8, coverage }, true);

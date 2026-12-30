@@ -239,6 +239,7 @@
 | `run.program.not-given` | `ADDRESS OF PROGRAM` 所指的程序没有给出，因此其值为 `NULL`（[program-names.md](program-names.md#address-of-program)）；由 `run`、`test` 以及带 `--for run` 或 `compile` 的 `check` 给出；`compile` 和 `java` 给出相同的文字 |
 | `run.program.routine-address` | 对运行时系统的例程（例如 `MQCONN`）执行 `SET ... TO ENTRY`：指针不能调用该例程，因此 `CALL` 该地址会使运行结束（[program-names.md](program-names.md#set-to-entry-of-a-routine)）；由 `run`、`test` 以及带 `--for run` 或 `compile` 的 `check` 给出；`compile` 和 `java` 给出相同的文字 |
 | `run.input.unused` | 输入描述里有、但程序没用到的内容 |
+| `run.sql.sqlda-order` | OpenESQL 或 Db2 的 SQLDA 所指的数据项或指示变量，因 SQLTYPE 对应另一种 `USAGE` 而按另一种字节顺序读取（[openesql.md](input/openesql.md#sqlda-order-of-bytes)）；由 `run` 和 `test` 给出 |
 | `run.sql.not-done` | SQL 语句在结果之外要求、但没有执行的内容，如跟踪 |
 
 ## 手册没有确定的行为

@@ -16598,6 +16598,53 @@ fn describe_through_odbc_hrdbrhesql0c() {
     assert_eq!(odbc_outcome(&toml, &procedure, &c), (expected.into(), Ok(0)));
 }
 
+/// The order of the bytes behind an SQLDA of OpenESQL with little-endian rules, through ODBC (OSD-006, OSD-014 of
+/// design/cases/openesql-sqlda.tsv): a COMP-5 item with 500, 496 and 492, and a COMP one with 8192 (cck1742952470485 of Visual COBOL 12.0),
+/// have the numbers of the database, and go with the types which static host variables of these usages have: BIGINT for a COMP-5 item of 8
+/// bytes (ocn1742952539566), a numeric for a COMP one. A text which FETCH cuts is refused where it has an indicator (USQ081), so no length
+/// goes into the indicator, whose order would count.
+#[test]
+fn order_of_bytes_behind_an_sqlda_through_odbc_cck1742952470485_ocn1742952539566() {
+    let Some(c) = odbc_connection("order_of_bytes_behind_an_sqlda_through_odbc_cck1742952470485_ocn1742952539566") else { return };
+    let toml = format!("[database]\nkind = \"postgresql\"\nconnect = \"{c}\"");
+    let run = |procedure: &str| {
+        let data = "01 C PIC -(4)9. 01 E PIC -(9)9. 01 S5 PIC S9(4) COMP-5. 01 K5 PIC S9(9) COMP-5. 01 B5 PIC S9(18) COMP-5. 01 BC PIC S9(18) COMP. 01 I5 PIC S9(4) COMP-5.";
+        let connect = "SQL{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'}";
+        let source = source(&format!("{connect} {procedure} SQL{{CONNECT RESET}}.")).replace(SQLCA, OPEN_ESQL_SQLCA).replace("01 C PIC -(4)9.", data);
+        MICRO_FOCUS.with(|m| m.set(true));
+        let (out, result, _) = open_esql(|| outcome(&toml, &source));
+        MICRO_FOCUS.with(|m| m.set(false));
+        (out, result)
+    };
+    let entry = |n: u32, kind: u32, length: u32, item: &str| format!("MOVE {kind} TO SQLTYPE({n}) MOVE {length} TO SQLLEN({n}) SET SQLDATA({n}) TO ADDRESS OF {item} ");
+    let items = [entry(1, 500, 2, "S5"), entry(2, 496, 4, "K5"), entry(3, 492, 8, "B5"), entry(4, 492 + 8192, 8, "BC")].concat();
+    let shown = "MOVE S5 TO E DISPLAY E MOVE K5 TO E DISPLAY E MOVE B5 TO E DISPLAY E MOVE BC TO E DISPLAY E ";
+    let fetched = run(&format!(
+        "MOVE 4 TO SQLN SQLD. {items} MOVE 'SELECT 7, 256, -2, 513' TO Q. SQL{{PREPARE S1 FROM :Q}} SQL{{DECLARE C1 CURSOR FOR S1}}
+        SQL{{OPEN C1}} SQL{{FETCH C1 USING DESCRIPTOR :SQLDA}} DISPLAY SQLCODE. {shown} SQL{{CLOSE C1}}
+        MOVE 'SELECT 1 WHERE ? = 7 AND ? = 256 AND ? = -2 AND ? = 513' TO Q. SQL{{PREPARE S2 FROM :Q}} SQL{{DECLARE C2 CURSOR FOR S2}}
+        SQL{{OPEN C2 USING DESCRIPTOR :SQLDA}} MOVE 1 TO SQLD. MOVE 0 TO S5. SQL{{FETCH C2 USING DESCRIPTOR :SQLDA}} DISPLAY SQLCODE. MOVE S5 TO E DISPLAY E. SQL{{CLOSE C2}}"
+    ));
+    assert_eq!(fetched, ("+0000000000\n         7\n       256\n        -2\n       513\n+0000000000\n         1\n".into(), Ok(0)));
+    let typed = |kind: u32, item: &str| {
+        run(&format!(
+            "MOVE 7 TO {item}. MOVE 1 TO SQLN SQLD. {} MOVE 'SELECT CAST(PG_TYPEOF(?) AS CHAR(5))' TO Q. SQL{{PREPARE S1 FROM :Q}} SQL{{DECLARE C1 CURSOR FOR S1}}
+            SQL{{OPEN C1 USING DESCRIPTOR :SQLDA}} SQL{{FETCH C1 INTO :NAME}} DISPLAY NAME. SQL{{CLOSE C1}}
+            SQL{{SELECT CAST(PG_TYPEOF(:{item}) AS CHAR(5)) INTO :NAME}} DISPLAY NAME.",
+            entry(1, kind, 8, item)
+        ))
+    };
+    assert_eq!(typed(492, "B5"), ("bigin\nbigin\n".into(), Ok(0)));
+    assert_eq!(typed(492 + 8192, "BC"), ("numer\nnumer\n".into(), Ok(0)));
+    let (out, result) = run(&format!(
+        "MOVE 1 TO SQLN SQLD. {} SET SQLIND(1) TO ADDRESS OF I5. MOVE 'SELECT ''ABCDEFGH''' TO Q. SQL{{PREPARE S1 FROM :Q}} SQL{{DECLARE C1 CURSOR FOR S1}}
+        SQL{{OPEN C1}} SQL{{FETCH C1 USING DESCRIPTOR :SQLDA}} DISPLAY 'FETCHED'.",
+        entry(1, 453, 5, "NAME")
+    ));
+    let failed = result.unwrap_err();
+    assert!(out.is_empty() && failed.contains("the text of 8 bytes which the database gives for SQLVAR(1), which has 5 bytes and an indicator") && failed.contains("USQ081"), "{out}{failed}");
+}
+
 /// Makes the table of the tests of DESCRIBE CURSOR at the current connection, with two rows.
 const DESCRIBED_TABLE: &str = "SQL{CREATE TEMPORARY TABLE CBL_ODBC_DC (K INTEGER NOT NULL, C CHAR(5), D NUMERIC(7,2), X NUMERIC, E NUMERIC(28,2), F NUMERIC(40,2), G NUMERIC(27,2))}
     SQL{INSERT INTO CBL_ODBC_DC VALUES (1, 'a', 1.25, 5, 1, 1, 1), (2, 'b', 2.5, 1.125, 2, 2, 2)} SQL{COMMIT} MOVE 5 TO SQLN. MOVE 9 TO SQLD.";

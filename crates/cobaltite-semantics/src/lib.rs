@@ -110,6 +110,8 @@ pub struct Options {
     pub rules: Arc<Rules>,
     /// Whether the SQL is for the preprocessor of HiRDB.
     pub hirdb: bool,
+    /// Whether the SQL is for the precompiler of Db2, `--sql db2`: without it no precompiler is told.
+    pub db2: bool,
     /// Whether the SQL is for Pro*COBOL, which takes some host variables
     /// without a colon.
     pub pro_cobol: bool,
@@ -154,7 +156,7 @@ impl Options {
     /// The options of a dialect, with nothing taken from the thread which makes them: no encoding is given
     /// ([`Options::encoding`] is `None`), so that a caller which analyses text it read gives it.
     pub fn of(dialect: Dialect) -> Options {
-        Options { rules: Rules::of(dialect), hirdb: false, pro_cobol: false, open_esql: false, oracle: Default::default(), initialized: false, transactions: Arc::default(), directives: Arc::default(), byte_order_mark: None, source_bytes: Arc::default(), encoding: None }
+        Options { rules: Rules::of(dialect), hirdb: false, db2: false, pro_cobol: false, open_esql: false, oracle: Default::default(), initialized: false, transactions: Arc::default(), directives: Arc::default(), byte_order_mark: None, source_bytes: Arc::default(), encoding: None }
     }
 }
 
@@ -173,6 +175,8 @@ pub struct Model {
     pub sqlca: AddedSqlca,
     /// Its SQL is for the preprocessor of HiRDB.
     pub hirdb: bool,
+    /// Its SQL is for the precompiler of Db2.
+    pub db2: bool,
     /// Its SQL is for Pro*COBOL, of Oracle.
     pub pro_cobol: bool,
     /// Its SQL is for OpenESQL of Micro Focus.
@@ -1203,6 +1207,7 @@ fn analyze_by(tree: &Rc<Tree>, options: &Options) -> Model {
     class_body::to_class_object_paragraphs(tree);
     let mut model = Model { tree: Some(tree.clone()), ..Model::default() };
     model.hirdb = options.hirdb;
+    model.db2 = options.db2;
     model.pro_cobol = options.pro_cobol;
     model.open_esql = options.open_esql;
     model.oracle = options.oracle;

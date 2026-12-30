@@ -7,6 +7,7 @@ use std::rc::Rc;
 
 use cobaltite_description::sql::{self, Memory, Seen};
 use cobaltite_ir::{declared_uses, occurrence, Address, Area, AreasUse, Argument, Expression, Passing, Place, Position, Returning, Sql, SqlAction, Subscript};
+use cobaltite_runtime::pointer::RecordNumber;
 use cobaltite_runtime::statements::Wrong;
 use cobaltite_runtime::{Decimal, Kind};
 
@@ -142,6 +143,11 @@ impl Memory for Machine<'_> {
 
     fn at_number_address(&self, address: u64, size: usize, kind: Kind, name: &str) -> Result<Place, Wrong> {
         self.place_at(address, size, kind, name).map_err(to_wrong)
+    }
+
+    fn number_at(&self, pointer: &Place, size: usize) -> Result<Vec<RecordNumber>, Wrong> {
+        let address = self.address(&Address::In(pointer.clone())).map_err(to_wrong)?;
+        Ok(self.addresses.borrow().numbers_at(address, size))
     }
 
     fn part_of(&self, p: &Place, offset: usize, size: usize, kind: Kind) -> Place {

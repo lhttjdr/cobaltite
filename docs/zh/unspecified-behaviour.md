@@ -718,6 +718,8 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `USQ139` | `unspecified.sql.one-indicator-table-for-a-table-of-groups` | unknown | ORACLE | refuse, unguaranteed |
 | `USQ140` | `unspecified.sql.host-variable-goes-on-in-copy` | unknown | ORACLE | refuse, unguaranteed |
 | `USQ141` | `unspecified.sql.comp5-of-entry-partly-in-copy` | unknown | ORACLE | refuse, unguaranteed |
+| `USQ142` | `unspecified.sql.sqlda-order-of-bytes` | unknown | SQL | refuse, unguaranteed |
+| `USQ143` | `unspecified.sql.openesql-sqlda-length` | unknown | MF | refuse, unguaranteed |
 | `USR001` | `unspecified.source.mixed-line-endings` | unknown | SOURCE | refuse, unguaranteed |
 | `USR002` | `unspecified.source.mixed-line-endings-other` | unknown | SOURCE | refuse, unguaranteed |
 | `USR003` | `unspecified.source.basis-relative-literal` | unknown | MF | refuse, unguaranteed |
@@ -1228,7 +1230,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 
 ## EXEC SQL 的点
 
-EXEC SQL 中因手册未写明或称结果未定义而拒绝的 25 处，登记为 `USQ001` 到 `USQ047` 之间的点；`USQ013` 和 `USQ027` 已退役。`USQ123`（`USING` 中宿主变量的个数不同）也没有值；`USQ124`（大于 WITH MAX 的 GET DESCRIPTOR）和 `USQ125`（一个宿主变量对应块的两个占位符）只有 `unguaranteed` 的值。默认拒绝。其中只有 `USQ006` 到 `USQ008` 有 `values`，是在 Oracle Database Free 上实测的（见下）。后来加入的 `USQ051` 和 `USQ052` 也有 `values`（见下）；更晚加入的 `USQ053` 没有，`USQ054` 只有 `unguaranteed` 的值；`USQ055`（经 ODBC 的 OpenESQL）也只有 `unguaranteed` 的值，`USQ058` 和 `USQ059`（经 ODBC 的 OpenESQL）以及 `USQ063` 和 `USQ064`（经 ODBC 的 OpenESQL 动态 SQL；`USQ065` 没有值）以及 `USQ072`（SET CONNECTION 指定不是任何连接的名称）以及 `USQ074` 和 `USQ075`（经 ODBC 的 OpenESQL 的 DESCRIBE）以及 `USQ076`（Pro\*COBOL 的 SQLERRD(5)，解析错误的偏移）以及 `USQ079`（OpenESQL 的 SCROLL 或 OPTIMISTIC 选择的驱动程序选项）同样如此；`USQ056`（PL/SQL 解释器的文本绑定截断）有实测值。`USQ060` 到 `USQ062` 有在 Oracle Database Free 上实测的值（见下），`USQ068`（数据库截断的国家字符绑定）也是。`USQ070`（比定长 RAW 宿主变量短的 RAW）和 `USQ078`（VARRAW 得到较少字节后其数据的其余部分）没有值，`USQ081` 到 `USQ088`（经 ODBC 的 OpenESQL）、`USQ089`（OpenESQL 放进宿主表的 FETCH）、`USQ090`（OpenESQL 的 OPEN 的 USING 中的宿主表）以及 `USQ091` 和 `USQ092`（OpenESQL 的宿主变量 SET OPTION 和 GET DIAGNOSTICS）也没有。`USQ094`（正常结束的语句之后 GET DIAGNOSTICS 的消息）在 `unguaranteed` 时取空格。`USQ095`（不是 2 字节二进制的 Method 4 指示变量）、`USQ096`（块中长度字段过短的 VARCHAR）和 `USQ097`（超出 COMP 宿主变量 PICTURE 的数字）只有 `unguaranteed` 的值。`USQ098`、`USQ099` 和 `USQ101`（日期和时间的 SET OPTION，以及 GET DIAGNOSTICS 的 ROW_NUMBER）以及 `USQ103`（0 或更小的 FOR）、`USQ113`（参数类型未知的 49 级集团项）只有 `unguaranteed` 的值；`USQ100` 和 `USQ102` 没有值，`USQ110`（字节不是文本的 49 级集团项）以及 `USQ111` 和 `USQ112`（后启动的程序的 `INIT`，以及没有游标的结果集）和 `USQ114`（给出的不是恰好一行的调用的 `CLOSE`）也没有。`USQ118` 和 `USQ119`（Pro\*COBOL 的 SQLERRD(3)）只有 `unguaranteed` 的值。`USQ135` 和 `USQ136`（OpenESQL 记录的小数秒，以及其偏移的分钟）只有 `unguaranteed` 的值。`USQ137` 到 `USQ139`（Pro\*COBOL 的集团项和 `FOR`）只有 `unguaranteed` 的值。
+EXEC SQL 中因手册未写明或称结果未定义而拒绝的 25 处，登记为 `USQ001` 到 `USQ047` 之间的点；`USQ013` 和 `USQ027` 已退役。`USQ123`（`USING` 中宿主变量的个数不同）也没有值；`USQ124`（大于 WITH MAX 的 GET DESCRIPTOR）和 `USQ125`（一个宿主变量对应块的两个占位符）只有 `unguaranteed` 的值。默认拒绝。其中只有 `USQ006` 到 `USQ008` 有 `values`，是在 Oracle Database Free 上实测的（见下）。后来加入的 `USQ051` 和 `USQ052` 也有 `values`（见下）；更晚加入的 `USQ053` 没有，`USQ054` 只有 `unguaranteed` 的值；`USQ055`（经 ODBC 的 OpenESQL）也只有 `unguaranteed` 的值，`USQ058` 和 `USQ059`（经 ODBC 的 OpenESQL）以及 `USQ063` 和 `USQ064`（经 ODBC 的 OpenESQL 动态 SQL；`USQ065` 没有值）以及 `USQ072`（SET CONNECTION 指定不是任何连接的名称）以及 `USQ074` 和 `USQ075`（经 ODBC 的 OpenESQL 的 DESCRIBE）以及 `USQ076`（Pro\*COBOL 的 SQLERRD(5)，解析错误的偏移）以及 `USQ079`（OpenESQL 的 SCROLL 或 OPTIMISTIC 选择的驱动程序选项）同样如此；`USQ056`（PL/SQL 解释器的文本绑定截断）有实测值。`USQ060` 到 `USQ062` 有在 Oracle Database Free 上实测的值（见下），`USQ068`（数据库截断的国家字符绑定）也是。`USQ070`（比定长 RAW 宿主变量短的 RAW）和 `USQ078`（VARRAW 得到较少字节后其数据的其余部分）没有值，`USQ081` 到 `USQ088`（经 ODBC 的 OpenESQL）、`USQ089`（OpenESQL 放进宿主表的 FETCH）、`USQ090`（OpenESQL 的 OPEN 的 USING 中的宿主表）以及 `USQ091` 和 `USQ092`（OpenESQL 的宿主变量 SET OPTION 和 GET DIAGNOSTICS）也没有。`USQ094`（正常结束的语句之后 GET DIAGNOSTICS 的消息）在 `unguaranteed` 时取空格。`USQ095`（不是 2 字节二进制的 Method 4 指示变量）、`USQ096`（块中长度字段过短的 VARCHAR）和 `USQ097`（超出 COMP 宿主变量 PICTURE 的数字）只有 `unguaranteed` 的值。`USQ098`、`USQ099` 和 `USQ101`（日期和时间的 SET OPTION，以及 GET DIAGNOSTICS 的 ROW_NUMBER）以及 `USQ103`（0 或更小的 FOR）、`USQ113`（参数类型未知的 49 级集团项）只有 `unguaranteed` 的值；`USQ100` 和 `USQ102` 没有值，`USQ110`（字节不是文本的 49 级集团项）以及 `USQ111` 和 `USQ112`（后启动的程序的 `INIT`，以及没有游标的结果集）和 `USQ114`（给出的不是恰好一行的调用的 `CLOSE`）也没有。`USQ118` 和 `USQ119`（Pro\*COBOL 的 SQLERRD(3)）只有 `unguaranteed` 的值。`USQ135` 和 `USQ136`（OpenESQL 记录的小数秒，以及其偏移的分钟）只有 `unguaranteed` 的值。`USQ137` 到 `USQ139`（Pro\*COBOL 的集团项和 `FOR`）只有 `unguaranteed` 的值。`USQ142` 和 `USQ143`（没有预编译器或 HiRDB 的 SQLDA，以及 OpenESQL 按版本的 448 和 456 的长度）只有 `unguaranteed` 的值。
 
 - 文本保持原处的文本，登记表的文本加在括号里。
 - Rust 与 Java 的判定相同。`cobaltite-ir` 把源文件的策略给 `USQ` 各点的级别放进每条语句（`Sql::unspecified`），`cobaltite-description`（解释器和编译后的程序）与 `CobolSql.java` 用它询问登记表。
@@ -1741,6 +1743,20 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 25 处，登记�
 - `unguaranteed`：该项为 COMP-5，并给出该点的警告。
 - 怎么做：把整个条目写在程序中，或写在 `EXEC SQL INCLUDE` 的成员中，或把该项声明为 COMP-5（[指南](using/input/procobol-options.md#procobol-comp5)）。
 - 查找记录见 [evidence/sql.md](../evidence/sql.md#procobol-entry-partly-in-copy)。
+
+`USQ142`：在小端规则下，`FETCH`、`OPEN` 和 `EXECUTE` 的 SQLDA 所指的整数（SQLTYPE 500、496、492）、49 级的长度项（448 和 456；带指示变量时为 449 和 457）和要发送的指示变量的字节顺序，预编译器为 HiRDB 或没有指定时。OpenESQL 和 Db2 在那里使用 COMP-5（Visual COBOL 12.0 的 cck1742952470485；Db2 7 Application Development Guide 的 `db2a0180.htm`）。HiRDB 有自己的数据代码（UAP 开发指南，8.2.11 和附录 B.1），其 SQLDA 尚未执行。
+
+- 默认情况下，`FETCH` 在取行之前被拒绝，`OPEN` 和 `EXECUTE` 在发送任何内容之前被拒绝；但两种顺序下字节相同的数字（例如 0 和 -1）以及符号相同的指示变量不会被拒绝。
+- `unguaranteed`：COMP-5，并给出该点的警告。
+- 怎么做：指定预编译器（`sql = "db2"`，或在 Server Express 2.0 及以后不加 8192 时用 `sql = "openesql"`；在 Server Express 2.0 之前以及带 8192 时 OpenESQL 会导致 `USQ143`），或用 SQLTYPE 484 描述 COMP-3 项，或用 SQLTYPE 452（带指示变量时为 453，在那里是我们按 Db2 7 Application Development Guide 表 33 的规定）描述 `PIC X` 项，或在 Server Express 2.2 以及 Net Express 4.0 和 5.0、Server Express 4.0 SP1、SP2 和 5.0 中用 454（455）（[指南](using/input/openesql.md#sqlda-order-of-bytes)）。使用 HiRDB 时，改为在 `USING` 或 `INTO` 中写宿主变量。
+
+`USQ143`：在小端规则下使用 OpenESQL 时，SQLTYPE 448 或 456（带指示变量时为 449 或 457）的 SQLVAR 所指的 49 级长度项，在 Server Express 2.0 之前的版本（`LEVEL-1` 到 `LEVEL-9`、`COBOL-3.2`、`OC-4.1`、`NE-3.0` 和 `NE-3.1`；`LEVEL-10` 代表 `OC-4.1`）、没有 Micro Focus 版本时（`GC`），以及任何版本中带 8192 时。在那里它可以是 COMP 或 COMP-5（Visual COBOL 12.0 的 xmk1742952487196），没有页面说明该 SQLTYPE 指哪一个，也没有说明 8192 是否适用于它。从 Server Express 2.0 起，SQLTYPE 表和 `dbdtyp.htm` 把长度定为 COMP-5（Server Express 2.0 到 2.2 SP1 的 `dbdata.htm`、Server Express 4.0 SP2 的 classic/dbdata.htm、Server Express 5.1 的 `rhesql18.htm`、Enterprise Developer 2.1 到 2.3 的 `HRDBRHESQL18`；从 3.0 起按较旧的书，[证据](../evidence/sql.md#sqlda-order-of-bytes)）。
+
+- 与 `USQ142` 一样默认拒绝，`DESCRIBE` 写入的 SQLTYPE 也一样。预编译的调用中会返回值的参数，无论内容如何都被拒绝。
+- `unguaranteed`：COMP-5；加 8192 时为 COMP，并给出该点的警告。
+- 怎么做：把 SQLTYPE 设为 452（带指示变量时为 453）并描述 `PIC X` 项，在 Server Express 2.0 之前是我们按 Db2 7 Application Development Guide 表 33 的规定；带 8192 时去掉它并把长度项声明为 COMP-5，或把 SQLTYPE 设为 452（453），在其他确定长度的版本中如此，在 Server Express 2.2 以及 Net Express 4.0 和 5.0、Server Express 4.0 SP1、SP2 和 5.0 中设为 454（455）。
+- 两者的测试：`order_of_bytes_behind_an_sqlda_cck1742952470485_xmk1742952487196`（crates/cobaltite-rules）、`order_of_bytes_behind_an_sqlda`（`apps/cobaltite-cli/tests/openesql_sqlda.rs`）。
+- 两者的查找记录见 [evidence/sql.md](../evidence/sql.md#sqlda-order-of-bytes)。
 
 `USQ134`：Pro\*COBOL 的 `EXECUTE` 的 `USING` 中宿主表与单个数据项并列，且没有 `ARRAYLEN ... EXECUTE`。它们 "must be either all scalars or all arrays"（Pro\*COBOL Programmer's Guide 10.2，E-30），没有页面说明两者并列时 `EXECUTE` 做什么。
 

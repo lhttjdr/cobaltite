@@ -834,7 +834,8 @@ for `FOR BIT DATA`. Large objects are refused. `OPEN`, `FETCH` and `EXECUTE` wit
 descriptor need `SQLDATA` and `SQLIND` which are pointers. A `SQLNAME` of 8 bytes which starts with `X'0000'` and has
 the flag `X'0001'` in bytes 5 and 6 describes a host-variable array, with the number of its elements in bytes 7 and 8:
 a `FETCH` of a rowset needs them, a `FETCH` of one row fills the first elements, and `EXECUTE ... FOR n ROWS` takes `n`
-of each. Its last `SQLVAR` is for the number of rows, and has the flag `X'0002'`.
+of each. Its last `SQLVAR` is for the number of rows, and has the flag `X'0002'`. In which order the bytes of the
+integers, lengths and indicators there are with little-endian rules: [openesql.md](openesql.md#sqlda-order-of-bytes), also for Db2.
 
 ## Descriptors of Pro*COBOL
 

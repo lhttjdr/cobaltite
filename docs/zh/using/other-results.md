@@ -30,6 +30,7 @@
 | 使用 `REMAINDER"2"` 的 Micro Focus：[同一语句](#商中有-p-时的余数) | 可以运行 | 运行前拒绝（`UAR025`） | 把商放入没有 `P` 的项，或接受按商中实际保存的值求出的余数 |
 | 没有预编译器选项的 Micro Focus：`EXEC SQL` 使用[超过 8 字节的二进制宿主变量](input/sql.md#没有-procobol-时超过-8-字节的二进制宿主变量)，如 `PIC S9(19) COMP-5` | 能运行 | 运行之前被拒绝 | 给出预编译器的选项，或改用 `COMP-3` 项再转存 |
 | Pro\*COBOL：[有词写在 `REPLACING` 中，或其中有 `COPY` 的 `EXEC SQL` 或 `EXEC ORACLE` 块](input/procobol-options.md#procobol-exec-sql-in-replacing)；以及使用 `USR013=unguaranteed` 时，`REPLACE` 在副本文件上生成的块，或被副本文件中的 `REPLACE` 语句改动的块 | 可以运行 | 运行前拒绝 | 把整个块写在程序中，或写在 `EXEC SQL INCLUDE` 的成员中；针对副本文件中的 `REPLACE`，在它之前写 `REPLACE OFF` |
+| 小端规则下的 OpenESQL 或 Db2：[SQLDA 所指的 COMP 项或 COMP 指示变量](input/openesql.md#sqlda-order-of-bytes) | 正确的数字，或 200 这样的指示变量发送值 | 字节颠倒，或 NULL，多数情况下有警告；COMP-5 项现在正确。OpenESQL 在 Server Express 2.0 之前的版本中的 SQLTYPE 448 和 456 及带 8192 的，以及 HiRDB 或没有指定预编译器时的所有这些类型，被拒绝 | 使用 OpenESQL 时给 SQLTYPE 加 8192 或 4096，或把数据项声明为 COMP-5 |
 | 使用 Db2 的 `EXEC SQL`：[块中的 `COPY` 语句](input/procobol-options.md#procobol-exec-sql-in-replacing) | 使用副本文件的文本运行 | 运行前拒绝 | 在块中直接写出副本文件的文本 |
 | 任何预编译器的 `EXEC SQL`：[块中](input/procobol-options.md#procobol-exec-sql-in-replacing)的 `COPY` 语句缺少副本文件，或没有 `--preprocess`；使用 Pro\*COBOL 时还包括那里的 `-INC` 和 `++INCLUDE` | 可以运行，数据库收到文本 `COPY NOPE.` | 运行前拒绝 | OpenESQL：使用 `--preprocess`，并用 `-I` 给出副本文件的目录；Pro\*COBOL 和 Db2：在块中直接写出文本 |
 | Pro\*COBOL：[条目或组被 `REPLACE` 改动的宿主变量](replace.md#exec-sql-中的-replace)，使用 COMP5=YES 时也包括其他二进制项；以及被 `REPLACE` 改动的 `EXEC ORACLE` | 可以运行 | 运行前拒绝（`USR013`） | 按最终内容写出文本；`--unspecified USR013=unguaranteed` 保持原来的结果 |
