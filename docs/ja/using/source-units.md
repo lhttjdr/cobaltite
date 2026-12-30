@@ -19,8 +19,9 @@ Micro Focus のプログラムが状態 0 で終わって何も表示せず、�
 | 環境部またはデータ部だけのソース、またはそれに自分の `END PROGRAM` があるもの | Micro Focus | 状態 0 で、何も実行しない | 同じで、警告が出る：`a program without PROGRAM-ID and PROCEDURE DIVISION, which does nothing (HRLHLHPDF601)` | copybook なら直すものはない。そうでなければ `PROGRAM-ID` と `PROCEDURE DIVISION` を書く |
 | 最後の `END PROGRAM` の後ろの文、または `PROGRAM-ID` のない別のプログラムのテキスト | すべて | `run` は拒否し、`check` と `lint` は何も言わなかった | `check`、`lint`、`analyze` も知らせる | プログラムに `PROGRAM-ID` を書くか、テキストを消す |
 | プログラムがない：空のファイル、注記だけ、データ記述項だけ | すべて | `run` は拒否し、`check`、`lint`、`analyze` は何も言わなかった | `check`、`lint`、`analyze` が警告する：`there is no program; if this is a copybook, …`。状態は 0 のまま | copybook なら直すものはない。copybook の拡張子（`.cpy`）を付けるか、そのフォルダーを `-I` か `[copybooks]` の `paths` で指定すれば、何も出ない。`.cob` という名前の `EXEC SQL INCLUDE` のメンバーも同じ |
+| 記述項や文の一部だけの copybook（`PIC X(20).` など）を、単独で、またはフォルダーごと調べる場合 | すべて | `check` と `lint` は拒否した：`Could not parse NAMEPIC.cpy`、状態 1 | 何も出ず、状態は 0。`--json` では `info` になる | [プログラムを copybook と一緒に調べる](#a-copybook-which-is-a-part-of-an-entry) |
 
-最初の行のソースを実行するスクリプトは、以前は状態 0 を、今は 1 を受け取ります。プログラムの前にテキストがあるソースを `check` や `lint` で調べるスクリプトも同じです。ほかのソースにそのようなテキストがあると、以前は何もしなかった `CALL` で実行が止まることがあります。そのほかに状態が変わるものはありません。
+最初の行のソースを実行するスクリプトは、以前は状態 0 を、今は 1 を受け取ります。プログラムの前にテキストがあるソースを `check` や `lint` で調べるスクリプトも同じです。ほかのソースにそのようなテキストがあると、以前は何もしなかった `CALL` で実行が止まることがあります。記述項の一部だけの copybook があるフォルダーでは、ほかに誤りがなければ、`check` と `lint` の状態は以前の 1 から 0 に変わります。そのほかに状態が変わるものはありません。
 
 <a id="text-before-the-program"></a>
 ## プログラムの前のテキスト
@@ -62,6 +63,42 @@ SHOW.cbl:1:8: the text before PROGRAM-ID SHOW is a program of its own without PR
 - 見出し部の後ろでも、見出し `ENVIRONMENT DIVISION` は省けます。ベンダーの例もそうしています。
 - 注記、指令（`$SET`、`$IF`）、`REPLACE` はプログラムの前に書けます。
 - テキストが copybook にあるときは、メッセージは copybook の行を示します。
+
+<a id="a-copybook-which-is-a-part-of-an-entry"></a>
+## 記述項の一部だけの copybook
+
+**単独で読めない copybook は、`check` と `lint` のエラーではありません。** `COPY` は語を書けるところならどこにでも書け、登録集原文だけでは正しいかどうかが分かりません（HRLHLHCOMP02）。`src/NAMEPIC.cpy` と `src/CUST.cbl`：
+
+```cobol
+           PIC X(20).
+```
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. CUST.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 CUSTNAME
+           COPY NAMEPIC.
+       PROCEDURE DIVISION.
+           MOVE "Smith" TO CUSTNAME
+           DISPLAY CUSTNAME
+           GOBACK.
+```
+
+```sh
+cobaltite check --dialect MF --preprocess src
+```
+
+このコマンドは何も出さず、状態 0 で終わります。`--json` には、重大度が `info`、ID が `check.syntax.copybook-part` の診断が一つあり、位置は構文解析器が止まったところです。
+
+- **単独では、誤りがあるかどうか区別できません。** プログラムを `--preprocess` を付けて調べるか、`--project` で調べてください。`--project` は、`expand = false` でなければ copybook を読みます。文の誤り（`MVOE 2 TO A.` など）は、それを複写するプログラムのエラーになります。記述項の誤り（`PIC X(20) VALU "A".` など）は、プログラムでは `uncertain` にとどまり、状態は 0 です：`the length of CUSTNAME is not known: part of this entry was not understood`。位置はプログラムの記述項です。`run` は拒否し、copybook の中の位置を示します：`src/NAMEPIC.cpy:1:27: not understood: "A"`。
+- **`--preprocess` がないと** copybook を読みません。状態は 0 で、`CUST.cbl` に警告が出ます：`COPY NAMEPIC. in line 6 was not read, so what it brings in is not known here`。
+- **copybook とみなすもの：** copybook の拡張子（`.cpy`）を持つファイル、または `COPY` が探すフォルダーにあって `PROGRAM-ID` のないファイルです。そのフォルダーは、`-I` と `[copybooks]` のもの、それに COBCPY のある方言では COBCPY のもので、`COBOPT` や `COPYPATH` で設定したものも含みます。ほかのファイルは、解析できなければエラーです。
+- **今もエラーになるもの：** 解析できず、プログラム、クラス、関数などのソース単位の始まりがある copybook です。始まりとは、`PROCEDURE DIVISION USING A.` のような部の見出しか、`PROGRAM-ID` のような段落です。Micro Focus のプログラムには、ほかの見出しは要りません（HRLHLHPDF101）。
+- **copybook のフォルダーにあって、見出しが一つもない Micro Focus のプログラム**は、copybook とみなされます。文だけのファイルや、`WORKING-STORAGE SECTION` で始まるファイルです。その誤りは以前は状態 1 で示されましたが、今は情報だけで、状態は 0 です。最初の部の見出し `PROCEDURE DIVISION.` か `DATA DIVISION.`、または `PROGRAM-ID` を書くか、copybook のフォルダーに置かないでください。そうすれば、またエラーになります。
+- **`run`、`compile`、`java`、`check --for` は**、ソースとして渡されたそのような copybook を以前と同じく拒否します。`layout`、`flow`、`uses`、`parse`、`query`、`dialects` も同じで、`batch` は失敗に数えます。
+- **`format`、`unknown`、`detect`** はその copybook の名前を示し、状態 0 で終わります（以前は 1）。`format` はそのままにして、整形しなかったファイルに数えます。`unknown` は別に数え、`detect` は `Failed` ではなく `Parts` の行に示します。言語サーバーとデスクトップアプリケーションは、このメッセージをエラーではなく情報として示します。
 
 ## 今もプログラムであるもの
 

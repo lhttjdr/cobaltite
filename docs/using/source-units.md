@@ -19,8 +19,9 @@ Related: [which program a CALL finds](program-names.md) · [JSON output](json.md
 | An Environment or Data Division alone, or with an `END PROGRAM` of its own | Micro Focus | status 0, nothing executed | the same, with a warning: `a program without PROGRAM-ID and PROCEDURE DIVISION, which does nothing (HRLHLHPDF601)` | Nothing if it is a copybook; otherwise give the program its `PROGRAM-ID` and `PROCEDURE DIVISION` |
 | Statements behind the last `END PROGRAM`, or text of another program without `PROGRAM-ID` | all | `run` refused it; `check` and `lint` said nothing | `check`, `lint` and `analyze` tell it too | Give the program a `PROGRAM-ID`, or remove the text |
 | No program: an empty file, comments, data entries alone | all | `run` refused it; `check`, `lint` and `analyze` said nothing | `check`, `lint` and `analyze` warn: `there is no program; if this is a copybook, …`; the status stays 0 | Nothing for a copybook: name it with an extension of copybooks (`.cpy`), or give its folder with `-I` or in `paths` of `[copybooks]`, and nothing is told. A member of `EXEC SQL INCLUDE` named `.cob` needs that too |
+| A copybook which is only a part of an entry or a statement, as `PIC X(20).`, checked itself or with its folder | all | `check` and `lint` refused it: `Could not parse NAMEPIC.cpy`, status 1 | nothing is told, status 0; `--json` has it as `info` | [Check the programs with their copybooks](#a-copybook-which-is-a-part-of-an-entry) |
 
-A script which ran a source of the first row and saw status 0 now sees 1, and so does one which checks or lints a source with text before the program. A run with such a text in another source can stop at a `CALL` which did nothing before. Nothing else changes the status.
+A script which ran a source of the first row and saw status 0 now sees 1, and so does one which checks or lints a source with text before the program. A run with such a text in another source can stop at a `CALL` which did nothing before. The status of `check` and `lint` for a folder with a copybook which is only a part of an entry was 1 and is 0, if nothing else is wrong. Nothing else changes the status.
 
 <a id="text-before-the-program"></a>
 ## Text before the program
@@ -62,6 +63,42 @@ SHOW.cbl:1:8: the text before PROGRAM-ID SHOW is a program of its own without PR
 - The header `ENVIRONMENT DIVISION` can stay away behind the Identification Division too, as in examples of the vendor.
 - Comments, directives (`$SET`, `$IF`) and `REPLACE` may stand before a program.
 - In a copybook, the message names the line of the copybook.
+
+<a id="a-copybook-which-is-a-part-of-an-entry"></a>
+## A copybook which is a part of an entry
+
+**A copybook which cannot be read alone is no error of `check` and `lint`.** A `COPY` can stand wherever a word can, and the library text alone does not tell whether it is right (HRLHLHCOMP02). `src/NAMEPIC.cpy` and `src/CUST.cbl`:
+
+```cobol
+           PIC X(20).
+```
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. CUST.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 CUSTNAME
+           COPY NAMEPIC.
+       PROCEDURE DIVISION.
+           MOVE "Smith" TO CUSTNAME
+           DISPLAY CUSTNAME
+           GOBACK.
+```
+
+```sh
+cobaltite check --dialect MF --preprocess src
+```
+
+The command says nothing and ends with 0. `--json` has one diagnostic with the severity `info` and the ID `check.syntax.copybook-part`, at the place where the parser stopped.
+
+- **A mistake looks the same alone**, so check the programs with `--preprocess`, or with `--project`, which reads the copybooks unless `expand = false`. A mistake in a statement, as `MVOE 2 TO A.`, is an error of the program which copies it. One in an entry, as `PIC X(20) VALU "A".`, is only `uncertain` there, with status 0: `the length of CUSTNAME is not known: part of this entry was not understood`, at the entry of the program; `run` refuses it with the place in the copybook, `src/NAMEPIC.cpy:1:27: not understood: "A"`.
+- **Without `--preprocess`** the copybook is not read. The status is 0, and `CUST.cbl` has a warning: `COPY NAMEPIC. in line 6 was not read, so what it brings in is not known here`.
+- **What is a copybook:** a file with an extension of copybooks (`.cpy`), or one without `PROGRAM-ID` in a folder in which `COPY` looks: those of `-I`, of `[copybooks]`, and of COBCPY with the dialects that have it, also as `COBOPT` or `COPYPATH` sets them. Any other file which cannot be parsed is an error.
+- **Still an error:** a copybook which cannot be parsed and has the beginning of a program, class, function or another source unit: the header of a division, as `PROCEDURE DIVISION USING A.`, or a paragraph such as `PROGRAM-ID`. Micro Focus needs no other heading for a program (HRLHLHPDF101).
+- **A program of Micro Focus without any heading, in a folder of copybooks,** is taken for a copybook: a file of sentences alone, or one which begins with `WORKING-STORAGE SECTION`. Its error was told with status 1 and is only information with status 0. Write the header of its first division, `PROCEDURE DIVISION.` or `DATA DIVISION.`, or a `PROGRAM-ID`, or keep it out of the folders of copybooks: then it is an error again.
+- **`run`, `compile`, `java` and `check --for` refuse the copybook** if it is given to them as a source, as before; so do `layout`, `flow`, `uses`, `parse`, `query` and `dialects`, and `batch` counts it as failed.
+- **`format`, `unknown` and `detect`** name the copybook and end with 0, where they ended with 1: `format` leaves it as it is and counts it as not formatted, `unknown` counts it apart, `detect` has it in the line `Parts`, not `Failed`. The language server and the desktop application show the message as information, not as an error.
 
 ## What is still a program
 

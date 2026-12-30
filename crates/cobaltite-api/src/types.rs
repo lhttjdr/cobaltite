@@ -388,6 +388,8 @@ pub struct OutlineItem {
 pub enum Severity {
     Error,
     Warning,
+    /// No fault: a copybook which cannot be read alone.
+    Info,
 }
 
 /// An error or warning (Java `Messages`).
@@ -469,6 +471,10 @@ pub struct ParseResult {
     /// False if the input could not be read, or was not accepted by the
     /// parser (Java `ParseResults.isValidInput`).
     pub valid_input: bool,
+    /// Not valid, but a copybook which cannot be read alone, as it is a part of an entry or a statement: no fault. Its
+    /// message has [`Severity::Info`].
+    #[serde(default)]
+    pub is_only_part: bool,
     /// Tokens, sorted by `start`, non-overlapping.
     pub tokens: Vec<TokenInfo>,
     /// The text of copybooks which took the place of COPY and EXEC SQL
@@ -477,10 +483,24 @@ pub struct ParseResult {
     pub expansions: Vec<Expansion>,
     pub tree: Option<TreeNode>,
     pub outline: Vec<OutlineItem>,
-    /// Errors first, then warnings.
+    /// Errors first, then warnings, then what is only information.
     pub messages: Vec<Message>,
     pub metrics: Metrics,
     pub elapsed_ms: u64,
+}
+
+impl ParseResult {
+    /// The status of its row in the overview, with the numbers of errors and warnings.
+    pub fn status(&self) -> (FileStatus, usize, usize) {
+        let count = |severity| self.messages.iter().filter(|m| m.severity == severity).count();
+        let (errors, warnings) = (count(Severity::Error), count(Severity::Warning));
+        let status = match (errors > 0 || !(self.valid_input || self.is_only_part), warnings > 0) {
+            (true, _) => FileStatus::Error,
+            (false, true) => FileStatus::Warning,
+            (false, false) => FileStatus::Ok,
+        };
+        (status, errors, warnings)
+    }
 }
 
 // ---------------------------------------------------------------------------

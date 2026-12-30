@@ -688,7 +688,7 @@ MQI の CALL は MQI の呼び出しとして示す：その文は `mqi` を持�
 | `P1::X`、`X AT P1`、`DATA AT P1`：ポインターの参照外し（Micro Focus） | ポインターの `read` がない。`MOVE 'X' TO DATA(1:4) AT P1` が P1 を書き込む | ポインターは `read`。その先の記憶域が分からないときは `unknown` に `pointer` |
 | FDCLEAR または DIALECT"ENTCOBOL" があるときの WRITE（Micro Focus） | レコードを読むだけ | ファイルの 01 レコードもすべて書く。FDCLEAR が拒否されたときは `unknown` に `option` |
 | `check` が拒否するオプション | 何も示さない | `Program` の `refused_options` |
-| 最後まで構文解析できないファイル | その位置より前のプログラムだけで、何も示さない | 同じプログラム。マニフェストの単位にエラーと `incomplete`（[不完全な単位](units.md#不完全な単位)） |
+| 最後まで構文解析できないファイル | その位置より前のプログラムだけで、何も示さない | 同じプログラム。マニフェストの単位にエラーと `incomplete`（[不完全な単位](units.md#不完全な単位)）。単独で読めない copybook には、エラーの代わりに情報があり、`incomplete` もある |
 | エラーの位置があるプログラム | 完全なものと区別がない | `cut: true` が付き、単位の `cut` にもある。上層は下層の完全なものを残す |
 | パーサーが警告するもの（対応していない行など） | `check` だけが示す | 単位の `warnings` にもある |
 | Cobaltite にないコンパイラのライブラリのルーチンの `CALL`。`PC_PRINT_FILE` や `X"91"` など | `found: false` の `Program` と、文の `unknown` の `not-found`。番号では何もない | ページを持つ `Routine` と `CALLS` |

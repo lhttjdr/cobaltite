@@ -65,6 +65,36 @@ pub struct Parsed {
     pub told: Vec<Told>,
 }
 
+/// Whether a file is a copybook: by its extension, or in one of the folders in which COPY of the dialect looks for copybooks, without a
+/// PROGRAM-ID. These are the copybook paths and those which come after them ([`Dialect::copy_later`]: `cobcpy` or what COBOPT sets in its
+/// place, COPYPATH, COPYDIR), of the `working` folder of the compiler, which an empty one is. Asked for after the file was read, with its
+/// extensions of copybooks.
+///
+/// [`Dialect::copy_later`]: cobaltite_grammars::dialects::Dialect::copy_later
+pub fn is_copybook(file: &Path, dialect: Option<&cobaltite_grammars::dialects::Dialect>, paths: &[PathBuf], cobcpy: &[PathBuf], working: &Path) -> bool {
+    let whole = |p: &Path| {
+        let folder = working.join(p);
+        std::fs::canonicalize(if folder.as_os_str().is_empty() { Path::new(".") } else { &folder }).ok()
+    };
+    let is_in_folder = || {
+        let here = file.parent().and_then(|f| std::fs::canonicalize(if f.as_os_str().is_empty() { Path::new(".") } else { f }).ok());
+        let later = dialect.map(|d| d.copy_later(cobcpy)).unwrap_or_default();
+        here.is_some() && paths.iter().chain(&later.folders).chain(&later.copy_dirs).any(|f| whole(f) == here)
+    };
+    cobaltite_cobol::CobolFiles::with_current(|f| f.is_copybook_file(file)) || is_in_folder() && !cobaltite_core::util::is_program(file)
+}
+
+/// [`is_copybook`] with the settings of a project.
+pub fn is_copybook_of(file: &Path, settings: &ParserSettings) -> bool {
+    let extensions = settings.copybook_extensions_or_default();
+    let extensions: Vec<&str> = extensions.iter().map(|e| e.trim().trim_start_matches('.')).collect();
+    cobaltite_cobol::files::CobolFiles::set_thread_copybook_extensions(Some(&extensions));
+    let paths: Vec<PathBuf> = settings.copybook_paths.iter().map(PathBuf::from).collect();
+    // One whose syntax cannot be read is told so where it is parsed.
+    let dialect = syntax_of(settings).ok();
+    is_copybook(file, dialect.as_ref(), &paths, &cobcpy(settings), Path::new(&settings.directives_folder))
+}
+
 /// A warning of the line endings of a file read ([`cobaltite_semantics::line_endings::decide`]): the point USR001
 /// (Micro Focus) or USR002 accepted, or a lone CR with text after it, which ends no line.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -422,9 +452,18 @@ impl Session {
         let mut outcome = parser.parse(&text, path, &opts, kept);
         let accepted = outcome.accepted;
         let told = std::mem::take(&mut outcome.told);
+        // As check has it: a copybook which cannot be read alone is no fault (HRLHLHCOMP02).
+        let is_only_part = outcome.is_only_part && is_copybook_of(Path::new(path), settings);
         let mode = if settings.java_xpath { Mode::Java } else { Mode::Standard };
         let mut c = convert::convert(outcome, path, mode, settings, encoding, outside, oracle, is_shown);
         index::place_missing_copybooks(&c.retained, settings, &mut c.messages)?;
+        if is_only_part {
+            for m in c.messages.iter_mut().filter(|m| m.severity == cobaltite_api::Severity::Error) {
+                m.severity = cobaltite_api::Severity::Info;
+                m.text = cobaltite_semantics::source_units::copybook_part(&m.text);
+            }
+            c.messages.sort_by_key(|m| m.severity == cobaltite_api::Severity::Info);
+        }
         let result = ParseResult {
             parse_id: 0,
             file: path.to_string(),
@@ -434,6 +473,7 @@ impl Session {
             tab_length: settings.tab_length.max(1),
             tab_stops: settings.tab_stops.clone(),
             valid_input: accepted,
+            is_only_part,
             tokens: c.tokens,
             expansions: c.expansions,
             tree: c.tree,

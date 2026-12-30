@@ -100,7 +100,11 @@ fn find(o: &Options, sources: &[Source]) -> Result<Vec<Detector>, (String, u8)> 
             let text = cobaltite_core::util::read_source_file(file).map_err(|e| format!("{}: {e}", file.display()));
             let _ = found[i].set(text.map(|text| {
                 let mut detector = Detector::default();
-                detector.add(name, &read(&parsers, file, &text));
+                let results = read(&parsers, file, &text);
+                match crate::reading::is_part(o, file, &results) {
+                    true => detector.add_part(name, &results),
+                    false => detector.add(name, &results),
+                }
                 detector
             }));
         }
@@ -195,6 +199,7 @@ fn show(given: &Path, r: &Report, all: bool) -> String {
         Verdict::Open => format!("not clear, one of {}", left.join(", ")),
         Verdict::Common => "common COBOL, nothing tells which compiler".into(),
         Verdict::Unknown if r.files == 0 => "there are no COBOL files, by their extensions".into(),
+        Verdict::Unknown if r.files == r.parts.len() => "nothing tells which compiler".into(),
         Verdict::Unknown => "nothing could be parsed".into(),
     };
     let mut out = format!("{}: {verdict}\n", given.display());
@@ -233,14 +238,14 @@ fn show(given: &Path, r: &Report, all: bool) -> String {
     }
     match r.standard {
         Some(d) => line("Standard", format!("has everything from {} on", d.version.unwrap_or_default())),
-        None if r.files > r.failed.len() => {
+        None if r.files > r.failed.len() + r.parts.len() => {
             let latest = Dialect::from_name("ISO").map_or(String::new(), |d| d.full_name());
             let why = r.excluding.iter().find(|e| !e.dialects.contains(&latest));
             line("Standard", why.map_or("none".into(), |e| format!("none: {}, {}", e.what, place(e))));
         }
         None => {}
     }
-    for (name, files, text) in [("Others", &r.misfits, "do not fit"), ("Failed", &r.failed, "could not be parsed")] {
+    for (name, files, text) in [("Others", &r.misfits, "do not fit"), ("Failed", &r.failed, "could not be parsed"), ("Parts", &r.parts, "are copybooks which cannot be read alone")] {
         if !files.is_empty() {
             let shown = if all { files.len() } else { SHOWN.min(files.len()) };
             let more = if shown < files.len() { ", ..." } else { "" };

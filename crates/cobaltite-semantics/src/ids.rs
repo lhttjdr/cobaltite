@@ -17,6 +17,7 @@ ids! {
     SYNTAX_ERROR = "check.syntax.error", "an error of the parser";
     SYNTAX_WARNING = "check.syntax.warning", "a warning of the parser";
     SYNTAX_UNPARSABLE = "check.syntax.unparsable", "the file could not be parsed";
+    SYNTAX_COPYBOOK_PART = "check.syntax.copybook-part", "a copybook which cannot be read alone, as it is a part of an entry or a statement, or has a mistake";
     SYNTAX_SKIPPED = "check.syntax.skipped", "a clause which the grammar does not know, and skips";
     PREPROCESSING = "check.preprocessing.problem", "a problem of the preprocessor, such as a missing copybook";
     ENCODING_BYTES = "check.encoding.bytes", "bytes of a source, copybook or member which are no character of its encoding";

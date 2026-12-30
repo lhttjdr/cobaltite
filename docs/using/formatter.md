@@ -24,6 +24,7 @@ design, built in the steps at the end, each with its tests; all the steps are do
   - a tab behind a character x"00" (see [what is not touched](#what-is-not-touched)): the reader makes spaces
     of a tab, so the result would not have it;
   - x"00" from column 8 on which is in no literal and no comment: it is no COBOL.
+- A copybook which is only a part of an entry or a statement is left as it is and named, which is no reason for the exit code 1 ([source-units.md](source-units.md#a-copybook-which-is-a-part-of-an-entry)).
 
 ## Source formats
 

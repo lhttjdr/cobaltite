@@ -5,7 +5,7 @@ import { fileMap } from "./filemap";
 import { messagePlace } from "./fileview";
 import { backendText, t } from "./i18n";
 import { basename } from "./paths";
-import { marks, problemsOf, type Project } from "./project";
+import { marks, messagesOf, problemsOf, type Project } from "./project";
 
 export interface OverviewHost {
   open(file: string, place?: Place): void;
@@ -151,7 +151,7 @@ export class Overview {
     if (!e) return h("section", {}, h("p", { class: "hint" }, o.select));
     const r = e.row;
     const items = [
-      ...problemsOf(e).map((m: Message) => ({ place: messagePlace(m), token: m.token_text ?? "", cls: m.severity === "error" ? "bad" : "", text: backendText(m.text) })),
+      ...messagesOf(e).map((m: Message) => ({ place: messagePlace(m), token: m.token_text ?? "", cls: m.severity === "error" ? "bad" : "", text: backendText(m.text) })),
       ...e.skipped.map((s) => ({ place: s.place, token: s.within, cls: "skip", text: t.file.skippedText(s.words, s.within) })),
     ].sort((a, b) => (a.place.line ?? 0) - (b.place.line ?? 0));
     return h("section", {},

@@ -119,7 +119,7 @@ export interface OutlineItem {
   children: OutlineItem[];
 }
 
-export type Severity = "error" | "warning";
+export type Severity = "error" | "warning" | "info";
 
 export interface Message {
   severity: Severity;
@@ -166,6 +166,8 @@ export interface ParseResult {
   /** Ascending: the number of columns before each stop. */
   tab_stops: number[];
   valid_input: boolean;
+  /** Not valid, but a copybook which cannot be read alone: no fault. */
+  is_only_part: boolean;
   tokens: TokenInfo[];
   expansions: Expansion[];
   tree: TreeNode | null;

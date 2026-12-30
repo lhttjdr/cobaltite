@@ -688,7 +688,7 @@ MQI 的 CALL 按 MQI 调用显示：它的语句带 `mqi`，并 `CALLS` 一个 k
 | `P1::X`、`X AT P1`、`DATA AT P1`，即指针解引用（Micro Focus） | 没有指针的 `read`；`MOVE 'X' TO DATA(1:4) AT P1` 写入 P1 | 指针是 `read`；所指存储未知时，`unknown` 中有 `pointer` |
 | 有 FDCLEAR 或 DIALECT"ENTCOBOL" 时的 WRITE（Micro Focus） | 只读取记录 | 还写文件的每个 01 记录；FDCLEAR 被拒绝时，`unknown` 中有 `option` |
 | 被 `check` 拒绝的选项 | 不说明 | `Program` 的 `refused_options` |
-| 无法解析到结尾的文件 | 出错位置之前的程序，没有任何说明 | 同样的程序；清单中的单元有错误和 `incomplete`（[不完整的单元](units.md#不完整的单元)） |
+| 无法解析到结尾的文件 | 出错位置之前的程序，没有任何说明 | 同样的程序；清单中的单元有错误和 `incomplete`（[不完整的单元](units.md#不完整的单元)）；无法单独读取的 copybook 有信息而不是错误，也有 `incomplete` |
 | 出错位置所在的程序 | 与完整的程序没有区别 | 带 `cut: true`，并列在单元的 `cut` 中；上层保留底层中完整的程序 |
 | 解析器警告的内容，如不支持的行 | 只有 `check` 说明 | 单元的 `warnings` 中也有 |
 | 对 Cobaltite 没有的编译器库例程的 `CALL`，如 `PC_PRINT_FILE` 或 `X"91"` | `found: false` 的 `Program`，语句的 `unknown` 中有 `not-found`；编号则什么也没有 | 带页面的 `Routine` 和 `CALLS` |

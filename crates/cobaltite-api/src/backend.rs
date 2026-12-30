@@ -137,19 +137,12 @@ pub trait Backend: Send + Sync {
                     })
                     .collect();
                 self.release(result.parse_id);
-                let errors = result.messages.iter().filter(|m| m.severity == Severity::Error).count();
-                let warnings = result.messages.len() - errors;
+                let (status, errors, warnings) = result.status();
                 BatchRow {
                     file: file.to_string(),
                     name,
                     dir,
-                    status: if errors > 0 || !result.valid_input {
-                        FileStatus::Error
-                    } else if warnings > 0 {
-                        FileStatus::Warning
-                    } else {
-                        FileStatus::Ok
-                    },
+                    status,
                     errors,
                     warnings,
                     metrics: result.metrics,

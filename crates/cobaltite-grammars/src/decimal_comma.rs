@@ -231,7 +231,7 @@ fn is_text(t: &cobaltite_core::data::TokenRef) -> bool {
 
 /// The program text, upper case, with each word in one piece (a word with digits or hyphens is
 /// several tokens), and the item where each piece starts.
-fn pieces(source: &[Data]) -> Vec<(String, usize)> {
+pub(crate) fn pieces(source: &[Data]) -> Vec<(String, usize)> {
     let mut pieces: Vec<(String, usize)> = Vec::new();
     let mut goes_on = false;
     for (i, d) in source.iter().enumerate() {

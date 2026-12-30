@@ -67,6 +67,9 @@ pub struct Report {
     pub misfits: Vec<String>,
     /// Files which could not be parsed. Only their directives and hints count.
     pub failed: Vec<String>,
+    /// Copybooks which cannot be read alone ([`ParseResults::is_only_part`]), which is no fault. As of those which could not be
+    /// parsed, only their directives and hints count.
+    pub parts: Vec<String>,
     pub files: usize,
 }
 
@@ -219,6 +222,7 @@ pub struct Detector {
     hints: Found,
     files: Vec<File>,
     failed: Vec<String>,
+    parts: Vec<String>,
 }
 
 impl Default for Detector {
@@ -226,7 +230,7 @@ impl Default for Detector {
         let all: Vec<Dialect> = DIALECTS.iter().flat_map(|d| d.all_versions()).collect();
         assert!(all.len() <= Set::BITS as usize);
         let found = Found::default;
-        Detector { all, excluding: found(), exclusive: found(), hints: found(), files: Vec::new(), failed: Vec::new() }
+        Detector { all, excluding: found(), exclusive: found(), hints: found(), files: Vec::new(), failed: Vec::new(), parts: Vec::new() }
     }
 }
 
@@ -256,6 +260,13 @@ impl Detector {
         self.files.push(File { name: file.into(), syntax, names });
     }
 
+    /// Adds a copybook which cannot be read alone.
+    pub fn add_part(&mut self, file: &str, r: &ParseResults) {
+        self.directives(file, r);
+        self.hints(file, r);
+        self.parts.push(file.into());
+    }
+
     /// Adds what another one found in files which come after those of this one. So files
     /// can be read by several threads, each into its own.
     pub fn merge(&mut self, later: Detector) {
@@ -264,6 +275,7 @@ impl Detector {
         self.hints.merge(later.hints);
         self.files.extend(later.files);
         self.failed.extend(later.failed);
+        self.parts.extend(later.parts);
     }
 
     /// Files of projects, and scripts: those for which [`tells_compiler`] holds.
@@ -477,11 +489,12 @@ impl Detector {
             candidates,
             standard,
             misfits,
-            files: self.files.len() + self.failed.len(),
+            files: self.files.len() + self.failed.len() + self.parts.len(),
             excluding: self.excluding.list(&self.all),
             exclusive: self.exclusive.list(&self.all),
             hints: self.hints.list(&self.all),
             failed: self.failed,
+            parts: self.parts,
         }
     }
 }
