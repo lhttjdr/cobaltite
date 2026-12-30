@@ -1,0 +1,2 @@
+cobc 3.2, -free -I .. : REPORT-078 of apps/cobaltite-cli/tests/report_copy_cases.txt, the RD (two DETAILs) and GENERATE of the report in copybooks
+T000021

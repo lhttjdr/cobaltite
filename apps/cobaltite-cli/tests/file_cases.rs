@@ -1245,17 +1245,10 @@ fn names_of_two_reports_as_the_guide_tells_hrlhlhrwri17() {
     let copied = source.replacen(detail, &copy("sold"), 1).replacen(detail, &copy("sale"), 1);
     let args = ["--dialect", "MF", "--rules", rules, "--preprocess", "-I", "."];
     runs_with("copied", &args, &copied, &[("sale.cpy", copybook.as_bytes())], ("sold", "south: 500\n"));
-    // REPORT-068: a copybook has the RD with the item with SUM. Java has 0 there, a known defect: who corrects it writes 100 and 500.
+    // A copybook has the RD with the item with SUM (as REPORT-068).
     let north = &source[source.find("       rd north-list").unwrap()..source.find("       rd south-list").unwrap()];
     let copied = changed(source, north, "       copy \"north.cpy\".\n");
-    let mut totals = Vec::new();
-    for (o, files) in in_the_ways(&work.join("copied-rd"), "regions.cbl", &copied, &args, &[("north.cpy", north.as_bytes())]) {
-        assert!(o.status.success(), "{}", shown(&o));
-        totals.push(String::from_utf8_lossy(&files["north.txt"]).replace("\r\n", "\n"));
-    }
-    let java = totals.pop().unwrap();
-    assert!(!totals.is_empty() && totals.iter().all(|t| t == "sale    100\ntotal   100\n"), "{totals:?}");
-    assert_eq!(java, "sale    100\ntotal     0\n", "the row REPORT-068 is right now: it is ok");
+    runs_with("copied-rd", &args, &copied, &[("north.cpy", north.as_bytes())], ("sale", "south: 500\n"));
     // The rules for reports decide, and not the dialect.
     refused("mf-as-ibm", &["--dialect", "MF", "--rules", "IBM"], &by_group, "SOLD OF TOTAL OF SOUTH-LIST is not defined");
     refused("gc", &["--dialect", "GC"], source, "SALE OF NORTH-LIST is not defined");

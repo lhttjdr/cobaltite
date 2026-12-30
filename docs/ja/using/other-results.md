@@ -39,6 +39,7 @@
 | Java：[項目の一部の `INITIALIZE`](#項目の一部の-initialize)（`INITIALIZE A(3:2)` など） | 変換が拒否された | その部分が空白になる（`run` と同じ）。数字項目の一部はまだ対応していない | 変換し直す |
 | Java：表の中の項目に対する、定数による `REPLACING` を指定した `INITIALIZE`、または表の中の編集項目の `INITIALIZE` | `javac` がクラスを拒否、または変換が拒否された | `run` と同じ | 変換し直す |
 | すべての方言：[PICTURE の後のコンマと空白](#picture-の後のコンマ)。例：`PIC 99, VALUE 5` | コンマが文字列の一部になり、項目は 1 バイト長い編集項目になるか、プログラムが拒否された | コンマは分離符 | コンパイルと変換をやり直す。この項目を含むレコードのファイルは書き直す |
+| Java：`RD` か `GENERATE` がコピーブックにある、[`SUM` のある報告書](#java-でのコピーブックにある報告書) | 合計が 0 だった。コピーブックで `GENERATE` の前にある文が二度実行されることがあった | `run` と同じ | 変換し直し、報告書を作り直す |
 
 ## 30 桁を超える途中の結果
 
@@ -572,6 +573,46 @@ P is used, but what is in it is not known, as it comes from the parameter P, of 
 ```
 
 `INITIALIZE` の前に `MOVE SPACES TO P` を書くか、記述で `rest = "spaces"` を与えてください。
+
+## Java でのコピーブックにある報告書
+
+**`RD` と `GENERATE` がどこにあっても、Java のプログラムは `run` やコンパイルしたプログラムと同じように報告書の合計に加えます**（HRLHLHRWRI10）。以前の Cobaltite では、記述項が `GENERATE` と別のファイルにあると、`SUM` のある項目がすべて 0 でした。`RD` がコピーブックにあるとき、`GENERATE` がコピーブックにあるとき、両方が二つのコピーブックにあるときです。何も知らせませんでした。たとえば、プログラムの報告書節に `copy "list.cpy".` があり、`list.cpy` が次のとおりだとします。
+
+```cobol
+rd r1 control is c.
+01 d1 type detail line plus 1.
+ 02 column 1 pic x value "D".
+ 02 column 2 pic 9(6) source a.
+01 type control footing c line plus 1.
+ 02 column 1 pic x value "T".
+ 02 column 2 pic 9(6) sum a.
+```
+
+`A` を 1、次に 20 にして `GENERATE D1` を実行すると、次のように印刷します。以前は最後の行が `T000000` でした。
+
+```text
+D000001
+D000020
+T000021
+```
+
+もう一つ、誤った結果がありました。`ag.cpy` に `ADD 1 TO A` と `GENERATE D1` があり、二つの複写が続いていると、二つ目の `ADD` が二度実行されました。
+
+```cobol
+    copy "ag.cpy".
+    copy "ag.cpy".
+```
+
+**以前は続いたプログラムが、今は止まることがあります。** `SUM` の項目に、`PIC 9(4)` の `ab12` のように数でない文字があると、`RD` か `GENERATE` がコピーブックにある以前の Java のプログラムは、それを加えず、0 を印刷して続きました。今は、`run` やコンパイルしたプログラムと同じく、その `GENERATE` で状態 3 で止まります。Micro Focus では次のように書きます。ソースの位置は含みません。位置は `run` が示します。
+
+```text
+'ab12' is not a number (error 163, COBRT163: the characters of a numeric item do not agree with its picture)
+```
+
+`GENERATE` の前に項目へ数を入れるか、`IF A NUMERIC` で調べます。
+
+- **影響を受けるプログラム：** Java に変換した、報告書節と `COPY` のあるプログラム。`run` とコンパイルしたプログラムは正しい結果でした。
+- **すること：** プログラムを変換し直し、報告書を作り直します。そのプログラムが変えた項目（ここでは `A`）は、ファイルの中でも誤っていることがあります。
 
 ## Java のクラスの名前
 
