@@ -250,6 +250,10 @@ Three helpers:
 - `below(p, id)`: all items in a group, in the order of the source, without level 66 and without the parts which Pro\*COBOL makes of `VARYING` (`is_varying_part`).
 - `places(node)`: a number for each node of the program in the order of the source, by a walk from the node of the program which leaves out the units in it (`is_unit`). COPY needs nothing: the text of a copybook is in the tree where it is copied.
 
+**A type or an EXTERNAL record with CONSTANT before the other word** (`constantEntry_level01` of `Cobol.kg`): the constant of ISO and GnuCOBOL, `01 K CONSTANT AS 5`, is tried in every dialect, and reads the one word of `01 T CONSTANT TYPEDEF.` as a name. Behind `CONSTANT [globalClause]` stands `%not ([IS] (TYPEDEF | EXTERNAL) .)`, so the entry is a data description. Both words are reserved wherever such a constant is known. With more clauses behind, or in another order, the entry is parsed as one already. CONSTANT may stand with TYPEDEF (bfc1742953038379, Syntax Rules) and EXTERNAL (General Rules).
+
+**The words for an item with the name CONSTANT** (`resolve.rs`, where a name is told as not defined, beside `why_not_used`): for Micro Focus, if the name is CONSTANT and an entry of the program has the word right behind its level-number (the test of `is_constant` below, taken out as `has_constant_for_a_name`): `CONSTANT is not defined: the word is reserved from level 21 on (fac1742952204520), so 01 CONSTANT is an item without a name: give the item another name, or write $SET REMOVE"CONSTANT" before the program`. The level-number is that of the entry.
+
 ### What CONSTANT cannot be on
 
 `check`, ID `check.data.constant-item`, at the entry, for each written item (`copy_of` is none, the node is a `dataDescriptionEntry`). `K` is the name or `FILLER`. All messages end as shown.
@@ -307,7 +311,7 @@ It is **a constant** by the first that holds:
 - "an elementary item with the same attributes as the programmer-defined usage" (HRLHLHPDF40Q) settles the elementary type.
 - **Such an item can stand at any level and be redefined.** The rules for the entry are about the clause, which stands at the type. What is refused is only the change: DAT-607 reads through a redefinition and changes the bytes beside the item.
 - **INITIALIZE of a group writes only what `initialize::initialized` surely gives a value**, so B2 and B3 ask these items in place of the group: a FILLER, a redefinition and an index data item keep theirs (HRLHLHPDF90B; DAT-632). With a phrase which chooses by category `uses` has the items themselves: DAT-633 writes nothing into the constant and runs. For CORRESPONDING `uses` has the pairs (DAT-636).
-- **INITIALIZE leaves out a constant in the group**, as it excludes what is no valid receiving operand of a MOVE (HRLHLHPDF90B). That is not carried out yet: the statement would change it. So it is refused with words of its own, which blame no rule of the program: `not yet: INITIALIZE of V, in which V1 would have to keep its value, as its type T is described with CONSTANT (HRLHLHPDF90B, HRLHLHPDF40Q): initialize the other items of V` (DAT-637, DAT-638). INITIALIZE which names the constant itself is refused by A and B1.
+- **INITIALIZE leaves out a constant in the group**, as it excludes what is no valid receiving operand of a MOVE (HRLHLHPDF90B). It keeps its value, as FILLER does ([below](#initialize-leaves-a-constant-out)). INITIALIZE which names the constant itself is refused by A and B1, and one of a group in which another item shares bytes with the constant by B3 (DAT-914).
 - **B2 and B3 tell only what is certain.** B2 goes by the description alone, so a table around the item, or the item as a table, makes no difference. Nothing is told with `V(1:n)` (DAT-608), nor by B3 for an item in a table or a place which is not known (`bytes` gives none): Known limits.
 - `bytes` and `is_whole` of `overlaps.rs` are `pub(crate)`. The constants by type are collected once for each program.
 - A statement which is never reached counts too: the page speaks of the item as an operand.
@@ -330,6 +334,23 @@ It is **a constant** by the first that holds:
 - Where each receiver is a constant too, COBCH1966 is not told: nothing could be changed "indirectly" (`iqj1742953274468`). `UDT073` is asked there as well (DAT-573, DAT-611).
 - A receiver or sender of a group type (C) is not asked here: `UDT075` is asked where the item is changed.
 - `SET pointer TO ADDRESS OF K` has no `addressOf` in second place and runs. So does `SET ADDRESS OF L TO ADDRESS OF V` for a group with a constant by type in it (DAT-609): COBCH1966 names the address of the constant itself.
+
+### INITIALIZE leaves a constant out
+
+**One mark on the item answers for every place: `DataItem::keeps_constant`.** It is set where the constants by type are found (`Constants::of`), for an item whose elementary type has CONSTANT, before `uses::analyze`; not for one of a group type, which is the point `UDT075`, and not for a CONSTANT at level 01, whose items no INITIALIZE of another group reaches. `kept_by_initialize` goes.
+
+| Place | What it does with the mark |
+| --- | --- |
+| `initialized` of `semantics/src/initialize.rs` (check, graph `pieces.rs`, `forbidden.rs`) | leaves the item out, unless it is the item which the statement names |
+| `initialized_by_category` of `uses.rs` | gives the items one by one also for an INITIALIZE without a phrase, if a marked item is in the group; so the graph has no write to the constant (DAT-917) |
+| `initialized_in_group` of `forbidden.rs` | nothing of its own: the targets are those of `initialized`, so B2 does not meet the constant, and B3 does where a target shares its bytes |
+| `initialize` of `types.rs` | passes over the item: no remark on a literal which it never gets (DAT-919) |
+| `is_receiver` of `ir/src/strings.rs` | false; `elementary`, `addresses_in`, `initial`, `is_initialized` and `bit_items_in` of `bits.rs` ask it |
+| `cleared` of `java/src/areas.rs` | passes over the item, beside the test for an item without a name |
+
+- Interpreter, compiled code and the rest of Java get bytes and moves for the other items, as with FILLER today (DAT-632), and need nothing.
+- `WITH FILLER` names items without a name, not constants: one which is both is kept (DAT-915).
+- A VALUE phrase does not reach it either; its value is that of its type already.
 
 ### Places where `uses` does not tell what happens
 
@@ -517,7 +538,7 @@ Each ran without a word and is refused now. For the four points `--unspecified <
 | REDEFINES at level 01 or 77 of the Linkage Section with another record between (`UDT074`) | The redefinition lay on its object | Put it right behind the object, or set the point | DAT-615, DAT-614 |
 | SET ADDRESS OF an item TO ADDRESS OF a CONSTANT | The item had the storage of the constant | Take the address of a copy | DAT-572, DAT-606 |
 | CONSTANT where the page does not allow it | An item as without the clause | Leave the clause out, or give the VALUE | DAT-498, DAT-500, DAT-504, DAT-603, DAT-619 to 621 |
-| INITIALIZE of a group with an item whose TYPEDEF has CONSTANT: valid, and not yet carried out | The constant was changed | Initialize the other items | DAT-637, DAT-638 |
+| INITIALIZE of a group with an item whose TYPEDEF has CONSTANT | The constant was changed | Nothing: it keeps its value | DAT-637, DAT-638, DAT-910 to 919 |
 | A constant before its entry, with a GLOBAL one of the program around (`UDT077`) | The outer one in PICTURE and OCCURS, the own one in VALUE and a condition-name | Put the entry before, or give one of the two another name, or set the point | DAT-677, DAT-678, DAT-675 |
 | REDEFINES of an item with CONSTANT | The redefinition lay on it | Leave out one of the two clauses | DAT-528 |
 | REDEFINES with other storage between, at any level (records of the Linkage Section: above) | The redefinition lay on its object | Put it right behind the object | DAT-510, DAT-512 |
@@ -608,7 +629,6 @@ So one item with NO BLANK SCREEN does not keep the screen when another one shown
 | CONSTANT, REDEFINES, VALUE, EXTERNAL and names of level 78 which the pages forbid | `forbidden.rs`, for the whole program: [the section above](#constants-redefines-and-names-of-level-78-which-the-pages-forbid) has the conditions and words |
 | `SET ADDRESS OF` a CONSTANT item, and EXEC CICS which sets its address; REDEFINES at level 01 or 77 of the Linkage Section with a record between; a change of an item whose group type has CONSTANT | `forbidden.rs`, the points `UDT073`, `UDT074` and `UDT075` |
 | A constant before its entry, where a program around has a GLOBAL one of the name | `forbidden.rs`, the point `UDT077` |
-| INITIALIZE of a group with an item whose type has CONSTANT: not yet | `forbidden.rs`, `kept_by_initialize` |
 | USAGE NATIONAL and literals `N""` and `NX""` with Micro Focus | `crates/cobaltite-ir/src/national.rs`: the manuals do not tell how the items are shown and compared |
 | START and NEXT of level 78 outside of the Linkage Section and EXTERNAL records | where the constant is used: no page tells how far apart the records are. NEXT less START OF an item before it in the same record, or in one which it redefines, does not depend on that and has a value |
 | A group with a table DEPENDING ON within another table, as a whole, with NOODOSLIDE | where a statement uses the group: it needs ODOSLIDE (GUID-C0AA0079) |
@@ -626,8 +646,7 @@ So one item with NO BLANK SCREEN does not keep the screen when another one shown
 - A CONSTANT which is changed through a pointer (`SET P TO ADDRESS OF K`, DAT-576), or in one of [the places which run](#places-where-uses-does-not-tell-what-happens), is changed without a word: no page names the pointer, and the other places do not tell whether the item is changed.
 - `PROCEDURE DIVISION RETURNING K` with a CONSTANT K of the Linkage Section runs: no page tells that the header gives K a value, and no statement can.
 - The record of a file with an item whose type has CONSTANT is filled by READ without a word (DAT-634), and changed through another record of the file (DAT-527).
-- Not yet: an item with the name CONSTANT. A statement which names it is refused as not defined, as the parser takes the word for the clause (DAT-542).
-- Not yet: INITIALIZE of a group with an item whose type has CONSTANT, which would keep its value (DAT-637, DAT-638). It is refused.
+- An item with the name CONSTANT: the word is reserved from level 21 on by the tables of 10.0 to 12.0 (fac1742952204520, LANGLEVEL21), so a statement which names it is refused, with the reason (DAT-925). Below level 21 and with `REMOVE"CONSTANT"` it runs (DAT-926, 927).
 - A CONSTANT by its type which is changed through a part, `V(1:n)`, through a redefinition which is in a table, or through the address of a group with it, is changed without a word.
 - Not yet: UTF-8 items, DYNAMIC LENGTH, ANY LENGTH, external floating-point items, pointers to events, monitors, mutexes and semaphores. They are refused.
 - `*` with BLANK WHEN ZERO is refused only for Micro Focus with NOBWZSTAR. IBM (SC27-8713-03, p. 195), RM/COBOL (p. 117), ILE (p. 164) and ACUCOBOL-GT forbid it as they forbid S, and cobc 3.2 refuses it; here the program runs, and the item is blank when it is zero.
