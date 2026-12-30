@@ -549,3 +549,4 @@ Every line comes from a review return. Go through the common part and the part o
 - 2026-12-30 T1125, claim: a table "which statement does what" is made from the arms of the match in the code (also those of the END of a block: XML PARSE, PERFORM of a section with parameters), and each `None` arm is a line of it.
 - Java: who is at the bottom of the stack when a runtime is loaded (`<clinit>`, a driver)? Errors which the JVM makes itself have a short trace or none. A sweep that passes "not known" hides a wrong "not known" (T1221, 2026-12-30).
 - A stage before COPY sees the rest of the COPY line twice, first before the copybook: what does it count there? (T1213, 2026-12-30)
+- A point becomes narrower: does each older sentence on it (lead, example table, level setting, the point's own text, refusals of Java) still hold for the part which left it? (T1217, 2026-12-30)
