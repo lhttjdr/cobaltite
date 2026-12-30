@@ -1354,7 +1354,7 @@ Where the interpreter gives an address (`crates/cobaltite-interp/src`), and wher
   has (`ReportStorage`). LINE-COUNTER, PAGE-COUNTER, the counters of SUM and what is known of the controls are fields;
   each line which is printed is a `Cobol.Area`, whose items have methods as those of an area have. Each routine of
   the IR, such as what prints a group, is a method: its blocks are the cases of a `switch` in a loop where control
-  goes back, else one after the other. `CobolFile.print` and `printPage` print the lines and go to the next page, as
+  goes back, else one after the other. What `GENERATE` adds is found by the place of the entries with `SUM`, also in a copybook. `CobolFile.print` and `printPage` print the lines and go to the next page, as
   the interpreter does.
 
 ## Tests

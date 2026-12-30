@@ -1,5 +1,6 @@
 //! Data description entries and the structure of programs of Micro Focus: the rows of `design/cases/data-descriptions.tsv` and
-//! `program-structure.tsv`, each a program in `data_cases.txt` or `structure_cases.txt` with the pages it rests on. `run`, the
+//! `program-structure.tsv`, each a program in `data_cases.txt` or `structure_cases.txt` with the pages it rests on, and
+//! those of `reports.tsv` with a copybook, in `report_copy_cases.txt`. `run`, the
 //! compiled program and Java have to show the same, `check --for` has to say beforehand whether they refuse it, and `analyze` has
 //! to have its items with their lengths, its programs, sections and paragraphs.
 //!
@@ -25,7 +26,7 @@ mod parallel;
 use not_yet::NotYet;
 
 /// The programs of a table: `tests/<first>.txt`, `design/cases/<second>.tsv`.
-const TABLES: [(&str, &str); 2] = [("data_cases", "data-descriptions"), ("structure_cases", "program-structure")];
+const TABLES: [(&str, &str); 3] = [("data_cases", "data-descriptions"), ("structure_cases", "program-structure"), ("report_copy_cases", "reports")];
 const WAYS: [&str; 5] = ["run", "compiled", "java", "check", "graph"];
 
 struct Case {
@@ -217,6 +218,54 @@ fn data_cases() {
 #[test]
 fn structure_cases() {
     each_in_every_way("structure_cases");
+}
+
+/// Reports whose RD, GENERATE or next statement is in a copybook (HRLHLHRWRI10, HRLHLHRWRI11): the programs of `report_copy_cases.txt`.
+#[test]
+fn report_copy_cases() {
+    each_in_every_way("report_copy_cases");
+}
+
+/// REPORT-077: `run` and the compiled program name the entry with SUM in its copybook, line 6 and column 2, for the number which GENERATE
+/// cannot add (HRLHLHRWRI10).
+#[test]
+fn a_sum_in_a_copybook_is_named_hrlhlhrwri10() {
+    let all = cases("report_copy_cases");
+    let case = all.iter().find(|c| c.id == "REPORT-077").unwrap();
+    let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("sum-in-copybook-{}", std::process::id()));
+    case.write(&folder);
+    let here = folder.join("w");
+    fs::create_dir_all(&here).unwrap();
+    let cobaltite = |command: &str, more: &[&str]| Command::new(env!("CARGO_BIN_EXE_cobaltite")).arg(command).args(case.arguments()).args(more).current_dir(&here).stdin(Stdio::null()).output().unwrap();
+    let mut all = vec![cobaltite("run", &[])];
+    if let Ok(options) = native::options() {
+        let options: Vec<&str> = options.iter().map(|o| &**o).chain(["-o", "program"]).collect();
+        let made = cobaltite("compile", &options);
+        assert!(made.status.success(), "{}", shown(&made));
+        all.push(Command::new(here.join("program")).current_dir(&here).stdin(Stdio::null()).output().unwrap());
+    }
+    for o in all {
+        assert!(o.status.code() == Some(3) && String::from_utf8_lossy(&o.stderr).contains("list.cpy:6:2: A does not have a valid number in it"), "{}", shown(&o));
+    }
+    fs::remove_dir_all(&folder).unwrap();
+}
+
+/// The section of docs/using/other-results.md on reports in copybooks in Java, in the three languages: its copybooks, statements and lines
+/// are those of REPORT-068 and REPORT-072, which run in every way (HRLHLHRWRI10).
+#[test]
+fn the_guide_on_reports_in_copybooks_hrlhlhrwri10() {
+    let all = cases("report_copy_cases");
+    let case = |id: &str| all.iter().find(|c| c.id == id).unwrap();
+    let (list, twice) = (case("REPORT-068"), case("REPORT-072"));
+    let copybook = &list.files.iter().find(|f| f.0 == "list.cpy").unwrap().1;
+    assert!(list.source.contains("copy \"list.cpy\".\n") && twice.source.contains("    copy \"ag.cpy\".\n    copy \"ag.cpy\".\n"));
+    assert_eq!(twice.files.iter().find(|f| f.0 == "ag.cpy").unwrap().1, "    add 1 to a.\n    generate d1.\n");
+    for page in [include_str!("../../../docs/using/other-results.md"), include_str!("../../../docs/zh/using/other-results.md"), include_str!("../../../docs/ja/using/other-results.md")] {
+        let page = page.replace('\r', "");
+        for block in [format!("```cobol\n{copybook}```"), format!("```text\n{}\n```", list.out), "```cobol\n    copy \"ag.cpy\".\n    copy \"ag.cpy\".\n```".to_string()] {
+            assert!(page.contains(&block), "{block}");
+        }
+    }
 }
 
 /// A program of sentences alone (HRLHLHPDF601) is refused, with its own message and nothing on the output: it is not taken for one

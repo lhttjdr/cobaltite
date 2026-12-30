@@ -39,6 +39,7 @@
 | Java：[对数据项的一部分执行 `INITIALIZE`](#对数据项的一部分执行-initialize)，如 `INITIALIZE A(3:2)` | 翻译被拒绝 | 该部分变成空格，与 `run` 相同；数值项的一部分尚不支持 | 重新翻译 |
 | Java：对表中的项执行 `REPLACING` 后为字面量的 `INITIALIZE`，或对表中的编辑项执行 `INITIALIZE` | `javac` 拒绝该类，或翻译被拒绝 | 与 `run` 相同 | 重新翻译 |
 | 所有方言：[PICTURE 后面跟着逗号和空格](#picture-后面的逗号)，例如 `PIC 99, VALUE 5` | 逗号被当成图形的一部分：该项成为编辑项并多出一个字节，或者程序被拒绝 | 逗号是分隔符 | 重新编译和翻译；记录中含有这种项的文件要重新写出 |
+| Java：[带 `SUM` 的报表](#java-中位于-copybook-的报表)，其 `RD` 或 `GENERATE` 在 copybook 中 | 合计为 0。copybook 中 `GENERATE` 前面的语句可能执行两次 | 与 `run` 相同 | 重新翻译，并重新生成报表 |
 
 ## 中间结果超过 30 位
 
@@ -572,6 +573,38 @@ P is used, but what is in it is not known, as it comes from the parameter P, of 
 ```
 
 在 `INITIALIZE` 之前写 `MOVE SPACES TO P`，或在描述中给出 `rest = "spaces"`。
+
+## Java 中位于 copybook 的报表
+
+**无论 `RD` 和 `GENERATE` 在哪里，Java 程序都会累加报表的合计，与 `run` 和编译后的程序相同**（HRLHLHRWRI10）。在早期 Cobaltite 中，如果条目与 `GENERATE` 不在同一个文件中，每个带 `SUM` 的项都是 0：`RD` 在 copybook 中、`GENERATE` 在 copybook 中，或者两者在两个 copybook 中。当时没有任何提示。例如，程序的报表节中有 `copy "list.cpy".`，而 `list.cpy` 是：
+
+```cobol
+rd r1 control is c.
+01 d1 type detail line plus 1.
+ 02 column 1 pic x value "D".
+ 02 column 2 pic 9(6) source a.
+01 type control footing c line plus 1.
+ 02 column 1 pic x value "T".
+ 02 column 2 pic 9(6) sum a.
+```
+
+`A` 先为 1、再为 20 时执行 `GENERATE D1`，打印以下内容，而以前最后一行是 `T000000`：
+
+```text
+D000001
+D000020
+T000021
+```
+
+还有一个结果是错的。`ag.cpy` 中有 `ADD 1 TO A` 和 `GENERATE D1`，并且两次复制前后相接时，第二份中的 `ADD` 执行了两次：
+
+```cobol
+    copy "ag.cpy".
+    copy "ag.cpy".
+```
+
+- **受影响的程序：** 翻译为 Java、有报表节并使用 `COPY` 的程序。`run` 和编译后的程序一直是正确的。
+- **怎么做：** 重新翻译程序，并重新生成报表。这种程序改变过的项（如这里的 `A`）在文件中也可能是错的。
 
 ## Java 的类名
 

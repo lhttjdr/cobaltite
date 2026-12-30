@@ -37,6 +37,7 @@ Related: [semantic rules](../execution/semantic-rules.md) · [Java translation](
 | Java: [`INITIALIZE` of a part of an item](#initialize-of-a-part), such as `INITIALIZE A(3:2)` | The translation was refused | The part gets spaces, as with `run`; not yet for a part of a numeric item | Translate again |
 | Java: `INITIALIZE` with `REPLACING` by a literal, or of an edited item, for an item in a table | `javac` refused the class, or the translation was refused | As with `run` | Translate again |
 | All dialects: [a comma and a space behind a PICTURE](#a-comma-behind-a-picture), as in `PIC 99, VALUE 5` | The comma was a part of the picture: the item was edited and one byte longer, or the program was refused | The comma is a separator | Compile and translate again; write files again whose records have such an item |
+| Java: [a report with `SUM`](#reports-in-copybooks-in-java) whose `RD`, or whose `GENERATE`, is in a copybook | The totals were 0. A statement in front of `GENERATE` in a copybook could be executed twice | As with `run` | Translate again, and make the reports again |
 
 ## More than 30 digits on the way
 
@@ -570,6 +571,38 @@ P is used, but what is in it is not known, as it comes from the parameter P, of 
 ```
 
 Write `MOVE SPACES TO P` before the `INITIALIZE`, or give `rest = "spaces"` in the description.
+
+## Reports in copybooks in Java
+
+**A Java program adds to the totals of a report wherever the `RD` and `GENERATE` are, as `run` and compiled programs do** (HRLHLHRWRI10). An earlier Cobaltite had 0 in each item with `SUM` when the entry was in another file than `GENERATE`: the `RD` in a copybook, `GENERATE` in one, or both in two. Nothing was told. For example, the program has `copy "list.cpy".` in its Report Section, and this is `list.cpy`:
+
+```cobol
+rd r1 control is c.
+01 d1 type detail line plus 1.
+ 02 column 1 pic x value "D".
+ 02 column 2 pic 9(6) source a.
+01 type control footing c line plus 1.
+ 02 column 1 pic x value "T".
+ 02 column 2 pic 9(6) sum a.
+```
+
+`GENERATE D1` with 1 and then with 20 in `A` prints this, where the last line was `T000000`:
+
+```text
+D000001
+D000020
+T000021
+```
+
+A second result was wrong. With `ADD 1 TO A` and `GENERATE D1` in `ag.cpy`, and the two copies one behind the other, the `ADD` of the second copy was executed twice:
+
+```cobol
+    copy "ag.cpy".
+    copy "ag.cpy".
+```
+
+- **Who is affected:** programs translated to Java with a Report Section and `COPY`. `run` and compiled programs were right.
+- **What to do:** translate the program again, and make its reports again. Items which such a program changed, as `A` here, can be wrong in files too.
 
 ## Names of classes of Java
 
