@@ -2,7 +2,7 @@
 id: T1203
 title: "Micro Focus: a contained program with RETURNING is refused"
 short: "Micro Focus：内含程序带 RETURNING 被拒绝"
-state: running
+state: review
 priority: high
 size: S
 estimate_h: 2.5
@@ -10,9 +10,9 @@ depends: []
 claims: [crates/cobaltite-semantics/src/{calls,uses,prototypes}.rs, crates/cobaltite-graph/src/again.rs, crates/cobaltite-ir/src/calls.rs, crates/cobaltite-java/tests/micro_focus.rs, design/calls.md, design/cases/calls.tsv]
 branch: t1203-returning
 worktree: ../koopa-rs-t1203-returning
-progress: 30
+progress: 65
 batch: 303
-updated: 2026-12-30 16:56
+updated: 2026-12-30 17:52
 ---
 
 ## Brief
@@ -27,7 +27,31 @@ Valid code refused: crates/cobaltite-ir/src/calls.rs:572; HRLHLHDPF602, HRLHLHPD
 
 - 2026-12-30 16:56 internal-designer: review 1 answered, b3b1a467f: CALLS-150 to 159 restored (my script had dropped them by a prefix); crash for all dialects and header forms; GnuCOBOL as defect with the measurement; check and graph tell that the effect is not known.
 
+- 2026-12-30 17:52 runtime-engineer: code written from b3b1a467f with B1 to B5, staged and not committed, as nothing ran; cargo check of cobaltite-semantics, cobaltite-java and cobaltite-cli without warning; docs, manual pages and design_cases green. Progress: code, tests, docs of all 51 rows; the unit test is left, Java of slice 2 first.
+
 ## Time
 - 2026-12-30 14:35 → 2026-12-30 15:08 task-investigator (T1203 and T1242 together)
 - 2026-12-30 15:09 → 2026-12-30 16:13 feasibility-checker, internal-designer (T1242 and T1203 together; paused about 40 minutes)
 - 2026-12-30 16:27 → 2026-12-30 16:56 internal-designer (T1242 and T1203 together)
+- 2026-12-30 17:30 → 2026-12-30 17:52 runtime-engineer
+
+## Result
+
+Staged in the worktree, not committed: no test has run with the change. Self-check: `selfcheck/T1203-code.tsv`.
+
+- Code: `headers (p, id)`, `parameters_of_others` and `check.calls.parameter` (semantics); `header_definition`, `returned_by_header` (ir); `returns_elsewhere`, `result`, `unknown_parameters`, FORMAT 27 (graph, analyze.rs).
+- Tests: `contained_cases.txt` (96 programs, three ways), three in `lint.rs`, two in `graph.rs`, the program RHOUT turned round in `micro_focus.rs`.
+- Expected values: from the rows; the separate form gives them on main in run, compiled and Java (52 programs), cobc 3.2 those of CALLS-1510.
+- New rows CALLS-1548 to 1550 for B1 and B3 (ids to be entered in `row-ids.md`); a caller of `headers` which the design did not have, `calls::within`, is on the page.
+- Java, CALLS-1537: marked `wrong` until T1215 is merged; then the test says to write `yes`, and the row becomes `ok`.
+
+Command for tomorrow (then commit, then `tools/dev/precheck.sh 041bf5e0a` once):
+
+```
+/home/demo/Workspaces/koopa-rs/tools/dev/pool-run.sh any /home/demo/Workspaces/koopa-rs-t1203-returning 'cargo test --locked --no-fail-fast -p cobaltite-cli --test call_cases -- --exact contained_cases; cargo test --locked --no-fail-fast -p cobaltite-java --test micro_focus --test files_and_calls --test nested_and_shared --test recursion; cargo test --locked --no-fail-fast -p cobaltite-semantics; cargo test --locked --no-fail-fast -p cobaltite-interp --test micro_focus_prototypes --test micro_focus_conventions; cargo test --locked --no-fail-fast -p cobaltite-cli --lib -- analyze::; cargo test --locked --no-fail-fast -p cobaltite-cli --test lint --test graph --test graph_cases --test graph_warnings --test analyze_output --test analyze_sources --test semantics --test check_for --test library_routines --test json'
+```
+
+## Notes for others
+
+- Finding: the graph has no `PASSES` for `RETURNING` or `GIVING` of a `CALL` with RM/COBOL, GnuCOBOL and IBM, also where the item is one of the program called, and tells nothing of it.
+- The web search for B5 was in English only; evidence.md asks for Japanese and Chinese too.

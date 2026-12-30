@@ -3,7 +3,7 @@
 set -uo pipefail
 H=$(cd "$(dirname "$0")" && pwd); W=/home/demo/Workspaces/koopa-rs-t1217-plain-write; R="/home/demo/Workspaces/koopa-rs/tools/dev/pool-run.sh ${POOL:-any} $W"
 T='cargo test --locked --no-fail-fast'; F='apps/cobaltite-cli/tests/file_cases.rs'
-ROWS=$(seq -f 'FILES-%g' -s, 1170 1233 | sed 's/,FILES-1231//'),FILES-945,FILES-946
+ROWS=$(seq -f 'FILES-%g' -s, 1170 1236 | sed 's/,FILES-1231//'),FILES-945,FILES-946
 case ${1:-} in
 tests) # the list of tests-for.py, the rows first
   $R "set -x; COBALTITE_CASES=$ROWS $T -p cobaltite-cli --test file_cases -- file_cases --nocapture

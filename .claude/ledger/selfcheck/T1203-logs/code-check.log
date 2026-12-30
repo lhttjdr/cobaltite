@@ -1,0 +1,17 @@
+local-run: all places are taken; waiting
+    Checking cobaltite-semantics v0.1.0 (/home/demo/Workspaces/koopa-rs-t1203-returning/crates/cobaltite-semantics)
+    Finished `dev` profile [optimized + debuginfo] target(s) in 18.66s
+    Checking cobaltite-mcs v0.1.0 (/home/demo/Workspaces/koopa-rs-t1203-returning/crates/cobaltite-mcs)
+    Checking cobaltite-semantics v0.1.0 (/home/demo/Workspaces/koopa-rs-t1203-returning/crates/cobaltite-semantics)
+    Checking cobaltite-description v0.1.0 (/home/demo/Workspaces/koopa-rs-t1203-returning/crates/cobaltite-description)
+    Checking cobaltite-ir v0.1.0 (/home/demo/Workspaces/koopa-rs-t1203-returning/crates/cobaltite-ir)
+    Checking cobaltite-interp v0.1.0 (/home/demo/Workspaces/koopa-rs-t1203-returning/crates/cobaltite-interp)
+    Checking cobaltite-java v0.1.0 (/home/demo/Workspaces/koopa-rs-t1203-returning/crates/cobaltite-java)
+    Finished `dev` profile [optimized + debuginfo] target(s) in 45.81s
+    Checking cobaltite-ir v0.1.0 (/home/demo/Workspaces/koopa-rs-t1203-returning/crates/cobaltite-ir)
+    Checking cobaltite-native v0.1.0 (/home/demo/Workspaces/koopa-rs-t1203-returning/crates/cobaltite-native)
+    Checking cobaltite-interp v0.1.0 (/home/demo/Workspaces/koopa-rs-t1203-returning/crates/cobaltite-interp)
+    Checking cobaltite-java v0.1.0 (/home/demo/Workspaces/koopa-rs-t1203-returning/crates/cobaltite-java)
+    Checking cobaltite-llvm v0.1.0 (/home/demo/Workspaces/koopa-rs-t1203-returning/crates/cobaltite-llvm)
+    Checking cobaltite-cli v0.1.0 (/home/demo/Workspaces/koopa-rs-t1203-returning/apps/cobaltite-cli)
+    Finished `dev` profile [optimized + debuginfo] target(s) in 43.54s
