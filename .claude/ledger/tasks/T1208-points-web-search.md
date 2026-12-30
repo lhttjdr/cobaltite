@@ -21,3 +21,4 @@ Asked by the user on 2026-12-30. studies/points-web/BRIEF.md; one report for eac
 - 2026-12-30 pm: group procobol: 3 settled, 9 narrowed, 56 open (T0955).
 - 2026-12-30 pm: group files, screens: 2 settled, 2 narrowed, 83 open (T1217, T1218); no published result for T1186.
 - 2026-12-30 pm: group arithmetic, data, national, run: 3 settled, 9 narrowed, 72 open. UDT048, URR046 settled; UAR001, 013, 020, UDT047, 053, URR045, 059, 061 narrowed: task by area after all groups (T1155 takes UAR012, 001, 020). comp.lang.cobol to 2013 is searchable offline: scratch-moved/points-web/arithmetic-data-run/clc (q.py).
+- 2026-12-30 pm: group calls, source: 1 settled, 7 narrowed, 57 open (T1223).

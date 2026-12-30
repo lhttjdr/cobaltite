@@ -11,7 +11,7 @@ worktree: ../koopa-rs-t1142-functions
 branch: t1142-functions
 depends: [T0966]
 claims: []
-progress: 0
+progress: 40
 batch: 302
 ---
 
