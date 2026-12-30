@@ -252,13 +252,30 @@ impl<'a> Translator<'a> {
         }
         // This names the record, as the interpreter does.
         self.check_storage_of(a)?;
-        // `settled_part` and `held_for_invoke` have made the length of a part a number.
-        let Some(size) = a.known_size() else { return self.no(format!("internal error: RETURNING with a part of {} whose length is not known", a.name)) };
+        let Some(size) = a.known_size() else {
+            // No program comes here: `settled_part` and `held_for_invoke` have made the length of a part a number.
+            return self.no(format!("internal error: RETURNING with a part of {} whose length is not known", a.name));
+        };
         let number = |n: usize| Expression::Number(cobaltite_runtime::Decimal::new(n as i128, 0));
         let all = cobaltite_ir::Part { start: number(1), length: None, width: 1, may_be_empty: false, can_leave_item: true };
         let part = a.part.as_deref().cloned().unwrap_or(all);
-        let part = cobaltite_ir::Part { length: Some(number(size / part.width)), can_leave_item: true, ..part };
-        if let Some(code) = self.based_part(&Place { part: Some(Box::new(part)), ..a.clone() })? {
+        let code = match a.item.filter(|&i| self.program.items[i].renames.is_some()) {
+            // One which RENAMES others has no area of its own: from the start of its record, where its address counts from.
+            Some(item) => {
+                let record = self.record_of(item);
+                let all = self.area_of(record, &Place { item: Some(record), part: None, cut: None, slides: None, subscripts: Vec::new(), ..a.clone() })?;
+                let start = match crate::places::literal(&part.start) {
+                    Some(n) => (a.address as i128 + (n - 1) * part.width as i128 + 1).to_string(),
+                    None => format!("{} + ({} - 1L) * {} + 1", a.address, self.position(&part.start)?, part.width),
+                };
+                Some(format!("Cobol.behind({all}, {all}, {start}, {size}, 1, {}, true)", crate::encoded::quoted_text(&a.name)))
+            }
+            None => {
+                let part = cobaltite_ir::Part { length: Some(number(size / part.width)), can_leave_item: true, ..part };
+                self.based_part(&Place { part: Some(Box::new(part)), ..a.clone() })?
+            }
+        };
+        if let Some(code) = code {
             self.method.line(format!("{code};"));
         }
         Ok(())

@@ -22223,3 +22223,372 @@ end class K.
 in
 --- told
 LO is used, but it has no address
+=== calls-1469 returning-renames: the item RENAMES others, and S never names R (HRLHLHDPF602)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 i pic 9 value 2.
+01 w pic x(12) value "wwwwwwwwwwww".
+01 v pic x value "v".
+linkage section.
+01 lg.
+   03 la pic x(2).
+   03 lb pic x(2).
+66 lr renames la thru lb.
+procedure division.
+set address of lg to address of w
+call "S" returning lr display w
+set address of lg to address of v
+call "S" returning lr
+stop run.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 r pic x(4).
+procedure division returning r.
+display "S has run" goback.
+end program S.
+--- out
+S has run
+wwwwwwwwwwww
+--- told
+LR goes up to byte 4, but there are only 1 bytes from the address of its record on
+=== calls-1470 returning-renames-number: the item RENAMES one number (HRLHLHDPF602)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 i pic 9 value 2.
+01 w pic x(12) value "wwwwwwwwwwww".
+01 v pic x value "v".
+linkage section.
+01 lg.
+   03 la pic x(2).
+   03 lb pic 9(2).
+66 lr renames lb.
+procedure division.
+set address of lg to address of w
+call "S" returning lr display w
+set address of lg to address of v
+call "S" returning lr
+stop run.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 r pic 9(2).
+procedure division returning r.
+display "S has run" goback.
+end program S.
+--- out
+S has run
+wwwwwwwwwwww
+--- told
+LR goes up to byte 4, but there are only 1 bytes from the address of its record on
+=== calls-1471 returning-part-of-renames: a part, with literals, of an item which RENAMES others (HRLHLHDPF602)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 i pic 9 value 2.
+01 w pic x(12) value "wwwwwwwwwwww".
+01 v pic x value "v".
+linkage section.
+01 lg.
+   03 la pic x(2).
+   03 lb pic x(2).
+66 lr renames la thru lb.
+procedure division.
+set address of lg to address of w
+call "S" returning lr(2:2) display w
+set address of lg to address of v
+call "S" returning lr(2:2)
+stop run.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 r pic x(2).
+procedure division returning r.
+display "S has run" goback.
+end program S.
+--- out
+S has run
+wwwwwwwwwwww
+--- told
+LR goes up to byte 3, but there are only 1 bytes from the address of its record on
+=== calls-1472 invoke-returning-renames: the same with INVOKE (HRLHLHDPF602)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+environment division.
+object section.
+class-control.
+k is class "k".
+data division.
+working-storage section.
+01 w pic x(12) value "wwwwwwwwwwww".
+01 v pic x value "v".
+linkage section.
+01 lg.
+   03 la pic x(2).
+   03 lb pic x(2).
+66 lr renames la thru lb.
+procedure division.
+set address of lg to address of w
+invoke k "m" returning lr display w
+set address of lg to address of v
+invoke k "m" returning lr
+stop run.
+end program M.
+class-id. K inherits from base.
+object section.
+class-control.
+k is class "k"
+base is class "base".
+class-object.
+method-id. "m".
+linkage section.
+01 r pic x(4).
+procedure division returning r.
+display "m has run" exit method.
+end method "m".
+end class-object.
+end class K.
+--- out
+m has run
+wwwwwwwwwwww
+--- told
+LR goes up to byte 4, but there are only 1 bytes from the address of its record on
+=== calls-1473 returning-part-before-argument: a part which starts in an item is found before the arguments, and S never names R (HRLHLHDPF602)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 i pic 9 value 2.
+01 w pic x(12) value "wwwwwwwwwwww".
+01 v pic x value "v".
+linkage section.
+01 lg pic x(8).
+01 lh pic x(2).
+procedure division.
+set address of lg to address of w
+set address of lh to address of w
+call "S" using lh returning lg(i:2) display w
+set address of lg to null set address of lh to null
+call "S" using lh returning lg(i:2)
+stop run.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 r pic x(2).
+01 z pic x(2).
+procedure division using z returning r.
+display "S has run" goback.
+end program S.
+--- out
+S has run
+wwwwwwwwwwww
+--- told
+LG is used, but it has no address
+=== calls-1474 returning-literal-part-after-argument: a part with literals is found after the arguments (HRLHLHDPF602)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 i pic 9 value 2.
+01 w pic x(12) value "wwwwwwwwwwww".
+01 v pic x value "v".
+linkage section.
+01 lg pic x(8).
+01 lh pic x(2).
+procedure division.
+set address of lg to null set address of lh to null display "in"
+call "S" using lh returning lg(1:2)
+stop run.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 r pic x(2).
+01 z pic x(2).
+procedure division using z returning r.
+display "S has run" goback.
+end program S.
+--- out
+in
+--- told
+LH is used, but it has no address
+=== calls-1475 returning-part-of-unbounded: a part of an element of OCCURS UNBOUNDED, and S never names R (HRLHLHDPF602)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 i pic 9 value 2.
+01 w pic x(12) value "wwwwwwwwwwww".
+01 v pic x value "v".
+linkage section.
+01 lg.
+   03 le pic x(3) occurs 1 to unbounded depending on i.
+procedure division.
+set address of lg to address of w
+call "S" returning le(i)(i:2) display w
+set address of lg to address of v
+call "S" returning le(i)(i:2)
+stop run.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 r pic x(2).
+procedure division returning r.
+display "S has run" goback.
+end program S.
+--- out
+S has run
+wwwwwwwwwwww
+--- told
+LE goes up to byte 6, but there are only 1 bytes from the address of its record on
+=== calls-1476 using-part-never-named: S never names the parameter which gets a part, or a group with OCCURS UNBOUNDED (HRLHLHDPF602)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 i pic 9 value 2.
+01 w pic x(12) value "wwwwwwwwwwww".
+01 v pic x value "v".
+linkage section.
+01 lg pic x(8).
+01 lu.
+   03 le pic x(3) occurs 1 to unbounded depending on i.
+procedure division.
+set address of lg to address of w
+set address of lu to address of w
+call "S" using lg(i:2) call "S" using lu display w
+set address of lg to null call "S" using lg(i:2)
+stop run.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 z pic x(2).
+procedure division using z.
+display "S has run" goback.
+end program S.
+--- out
+S has run
+S has run
+wwwwwwwwwwww
+--- told
+LG is used, but it has no address
+=== calls-1477 returning-part-of-renames-ssrange: with SSRANGE"2" a part which starts in an item (HRLHLHDPF602)
+--- status stops dialect MF compiled yes java yes
+$set ssrange"2"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 i pic 9 value 2.
+01 w pic x(12) value "wwwwwwwwwwww".
+01 v pic x value "v".
+linkage section.
+01 lg.
+   03 la pic x(2).
+   03 lb pic x(2).
+66 lr renames la thru lb.
+procedure division.
+set address of lg to address of w
+call "S" returning lr(i:2) display w
+set address of lg to address of v
+call "S" returning lr(i:2)
+stop run.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 r pic x(2).
+procedure division returning r.
+display "S has run" goback.
+end program S.
+--- out
+S has run
+wwwwwwwwwwww
+--- told
+LR goes up to byte 3, but there are only 1 bytes from the address of its record on
+=== calls-1478 using-unbounded-never-named: the parameter itself has OCCURS UNBOUNDED, and S never names it (HRLHLHPDF620S007)
+--- status 0 dialect MF compiled yes java wrong
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 i pic 9 value 2.
+01 w pic x(12) value "wwwwwwwwwwww".
+01 v pic x value "v".
+linkage section.
+01 lu.
+   03 le pic x(3) occurs 1 to unbounded depending on i.
+procedure division.
+set address of lu to address of w
+call "S" using lu display w
+stop run.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 k pic 9 value 1.
+linkage section.
+01 z.
+   03 ze pic x(3) occurs 1 to unbounded depending on k.
+procedure division using z.
+display "S has run" goback.
+end program S.
+--- out
+S has run
+wwwwwwwwwwww
+=== calls-1479 using-beyond-address-never-named: the argument is beyond the storage at its address, and S never names the parameter (HRLHLHDPF602)
+--- status stops dialect MF compiled yes java wrong
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 i pic 9 value 2.
+01 w pic x(12) value "wwwwwwwwwwww".
+01 v pic x value "v".
+linkage section.
+01 lg pic x(8).
+procedure division.
+set address of lg to address of v display "in"
+call "S" using lg(7:2)
+stop run.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 z pic x(2).
+procedure division using z.
+display "S has run" goback.
+end program S.
+--- out
+in
+--- told
+LG goes up to byte 8, but there are only 1 bytes from the address of its record on

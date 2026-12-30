@@ -804,8 +804,11 @@ impl World<'_> {
         let whole: HashSet<usize> = [&self.sharing.addressed[id], &self.sharing.reaching[id], &self.sharing.behind[id]].into_iter().flatten().copied().collect();
         for (n, a) in given.iter().filter(|(n, a)| whole.contains(n) || is_beyond(a)) {
             let Some(own) = parameter_of(there, lowered, *n) else { continue };
-            self.sharing.shared[id].insert(*n);
-            self.sharing.areas[id].insert(first_of(there, own));
+            // One which the program never names has no field there which could be that storage.
+            if parameters.get(*n).is_some_and(|(is_used, _)| *is_used) {
+                self.sharing.shared[id].insert(*n);
+                self.sharing.areas[id].insert(first_of(there, own));
+            }
             if let Some(Root::Record(root)) = self.root(caller, a) {
                 let owner = self.owner(caller, a.area);
                 self.sharing.areas[owner].insert(root);
