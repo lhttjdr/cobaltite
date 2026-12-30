@@ -51,7 +51,7 @@ Nothing is written when a step refuses.
 - Only spaces and tabs are layout: a double-byte space or a form feed stays wherever it is, also at the end of a comment or of a line of EXEC.
 - The rules read words by `text_of`, which leaves out comments and the sequence and identification areas, never from all tokens of a node.
 - **What a name stands for is asked of the name itself, never of the first reference in the operand**: the groups of `N OF G` and `G::N` have references of their own, which come before it. `own_name` (`syntax.rs` of cobaltite-semantics) gives the name, for `DEPENDING ON`, the receiver of `RETURN-CODE`, `SEARCH`, `SET` in a user function and `FILE STATUS`.
-- **A section used as a function is in the flow as a PERFORM** of the statement which uses it (`registers::call_functions`), before `FLW001` is told; check, lint, `flow` and the graph have the same flow. In UNTIL and VARYING of a PERFORM it stands where the phrase is evaluated (`registers::in_perform`, HRLHLHPDFB01; DFL-957, 970 to 987). Not so for an index-name which such a PERFORM varies: its uses stay at the statement. With two AFTER, the condition of VARYING is taken as evaluated again when the item of the first AFTER goes up.
+- **A section used as a function is in the flow as a PERFORM** of the statement which uses it (`registers::call_functions`), before `FLW001` is told; check, lint, `flow` and the graph have the same flow.
 - `FLW001` leaves out paragraphs and statements which only end or leave something (`flow::only_ends`): they are often there for the form.
 - `DAT008` leaves out the places where a table, or an item of one, is meant in all its occurrences (`is_whole_table` of `types.rs`): in phrases of JSON and XML only an item of the group, and an indicator with the tables of the indicated item (`is_of_all_occurrences`), as others need their subscripts.
 - A condition-name of `SQLCODE`, `SQLSTATE` or a FILE STATUS item is a test of it.
@@ -74,6 +74,7 @@ Nothing is written when a step refuses.
 
 ## 7. Known limits
 
+- A section used as a function in FROM, BY or UNTIL of a PERFORM is in the flow at the start of each round, whatever phrase has it, and the item of VARYING gets its FROM after it. The page evaluates each phrase at its own time (HRLHLHPDFB01). `run` refuses such programs, so only check, lint, `flow` and the graph have this order.
 - `check`, `lint` and `analyze` read debugging lines as comments, also `WITH DEBUGGING MODE`, where `run` takes them as text (OLC-082).
 - The translator of CICS gives a program without `USING` exactly two parameters, but they are taken as not known. So `CAL002` does not report a `CALL` of it with more than two arguments, nor one with arguments of another size.
 - Level numbers below 01 are not indented by their depth: all begin at the same column.
