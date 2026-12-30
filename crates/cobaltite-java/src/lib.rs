@@ -196,7 +196,10 @@ pub fn library() -> &'static str {
     use cobaltite_rules::libraries::{all_executed, routines, what, Library};
     static SOURCE: std::sync::OnceLock<String> = std::sync::OnceLock::new();
     SOURCE.get_or_init(|| {
-        [Library::MicroFocus, Library::GnuCobol, Library::Ibm].into_iter().fold(include_str!("CobolLibrary.java").to_string(), |source, library| {
+        use cobaltite_description::services;
+        let system: Vec<&str> = services::routines().collect();
+        let source = include_str!("CobolLibrary.java").replace("@run-time-system@", &system.join("\n")).replace("@no-address@", services::NO_ADDRESS);
+        [Library::MicroFocus, Library::GnuCobol, Library::Ibm].into_iter().fold(source, |source, library| {
             let line = |name: &str| format!("{name}\t{}\n", what(Some(library), name).expect("it is on the list"));
             let lines: String = routines().iter().filter(|r| r.library == library).map(|r| line(r.name)).collect();
             let source = source.replace(&format!("@{}@", library.kind()), &lines);
@@ -599,7 +602,7 @@ fn translate_into(models: &[&sem::Model], lowerings: Vec<Lowering>, options: Opt
     let routines = ir::library::refused_routines(&lowered).into_iter().map(|r| (r.program, r.position, r.text));
     // [MF] And a literal which names several programs only by AS, which `run` refuses before the run (`ir::refused_calls`).
     let by_as = ir::shared_names(&lowered, &|p, name| cobaltite_description::given::can_answer(p.library, p.oracle.is_some(), name)).into_iter().filter(|s| s.is_by_as).map(|s| (s.program, s.position, s.text));
-    let refused = ir::undefined::refused_calls(&lowered).into_iter().chain(ir::untold_arguments(&lowered)).chain(routines).chain(by_as);
+    let refused = ir::undefined::refused_calls(&lowered).into_iter().chain(ir::untold_arguments(&lowered)).chain(routines).chain(by_as).chain(ir::externals::refused_records(&lowered));
     let errors = placed(refused.map(|(n, position, text)| (n, Error { position, text: text.replacen("not supported: ", "not supported in Java: ", 1) })).collect());
     if !errors.is_empty() {
         return Err(errors);

@@ -1,6 +1,6 @@
 # 用报表名执行 `GENERATE`
 
-报表的合计与旧版 Cobaltite 不同，或者程序在 `GENERATE` 处被拒绝，消息为 `the report SALES-LIST has more than one DETAIL, and then GENERATE has to name one of them and not the report` 时，请看本页。
+报表的合计与旧版 Cobaltite 不同，或者程序在 `GENERATE` 处被拒绝，消息为 `the report SALES-LIST has more than one DETAIL, and then GENERATE has to name one of them and not the report` 时，请看本页。两个报表中有同名的组时，参见[下文](#两个报表中有相同的名字)。
 
 相关：[报表功能中可以运行的部分](../dialects/compatibility/execution.md) · [全部文档](../README.md)
 
@@ -83,3 +83,107 @@
        start-it.
            open output list-file.
 ```
+
+## 两个报表中有相同的名字
+
+**两个报表中有同名的组或合计时，在 `OF` 或 `IN` 之后写报表名，说明指的是哪个报表。** 在 `GENERATE` 中、`UPON` 之后、`USE BEFORE REPORTING` 中都可以这样写，带 `SUM` 的数据项在任何使用它的地方也可以。语句中不写时被拒绝，消息为 `SALE is ambiguous: it has 2 definitions`。在报表内部，`UPON sale`、`SUM sold` 和 `SOURCE sold` 指本报表的名字。`GC` 在这里也拒绝 `UPON sale` 和 `SUM sold`，而且始终拒绝对带 `SUM` 的数据项使用 `SOURCE`，因为 cobc 3.2 中它的值是最后打印的内容。`IBM` 拒绝 `SOURCE sold`，因为其手册只对 `SUM` 和 `UPON` 说明指本报表。
+
+```cobol
+       identification division.
+       program-id. regions.
+       environment division.
+       input-output section.
+       file-control.
+           select north-file assign to "north.txt"
+               organization line sequential.
+           select south-file assign to "south.txt"
+               organization line sequential.
+       data division.
+       file section.
+       fd north-file report is north-list.
+       fd south-file report is south-list.
+       working-storage section.
+       01 amount       pic 9(4) value 100.
+       01 shown        pic zzz9.
+       report section.
+       rd north-list control is final.
+       01 sale type detail line plus 1.
+          03 column 1  pic x(6) value "sale".
+          03 column 8  pic zzz9 source amount.
+       01 total type control footing final line plus 1.
+          03 column 1  pic x(6) value "total".
+          03 sold column 8 pic zzz9
+             sum amount upon sale of north-list.
+       rd south-list control is final.
+       01 sale type detail line plus 1.
+          03 column 1  pic x(6) value "sale".
+          03 column 8  pic zzz9 source amount.
+       01 total type control footing final line plus 1.
+          03 column 1  pic x(6) value "total".
+          03 sold column 8 pic zzz9
+             sum amount upon sale of south-list.
+       procedure division.
+       declaratives.
+       last-line section.
+           use before reporting total of south-list.
+       show-it.
+           move sold of south-list to shown
+           display "south:" shown.
+       end declaratives.
+       main section.
+       start-it.
+           open output north-file south-file
+           initiate north-list south-list
+           generate sale of north-list
+           move 250 to amount
+           generate sale of south-list
+           generate sale of south-list
+           terminate north-list south-list
+           close north-file south-file
+           goback.
+```
+
+程序显示 `south: 500`。`north.txt` 中有一笔 100 和合计 100，`south.txt` 中有两笔 250 和合计 500。
+
+| 名字 | `MF`、`ISO:1985` | `IBM` | `GC` |
+| --- | --- | --- | --- |
+| 组：`sale of north-list` | 报表名 | 报表名 | 不能限定：`is not defined`，与 cobc 3.2 相同 |
+| 带 `SUM` 的数据项：`sold of south-list` | 它所在的组、组中有名字的行、报表名，或者由内到外写其中几个：`sold of total of south-list` | 只能是报表名 | 它所在的组，用于 `SUM` 子句。在语句中被拒绝，因为 cobc 3.2 中它的值是最后打印的内容 |
+| 依据 | HRLHLHRWRI17、HRLHLHRWRI10、HRLHLHRWRI1C、HRLHLHRWRI0Q；X3.23-1985，XIII-22、52 和 66 | SC26-4301-03，第 51、168、213 和 312 页 | 实测 |
+
+对 `GC`，请给各组起不同的名字。
+
+**哪些程序受影响：** 旧版拒绝带限定的写法。以下程序以前可以运行，现在被拒绝：
+
+| 程序中有 | 旧版 Cobaltite | 现在 | 应写什么 |
+| --- | --- | --- | --- |
+| `MF`、`ISO:1985`、`GC`：`MOVE sold OF total`，WORKING-STORAGE 的组 `total` 中有数据项 `sold`，报表的组 `total` 中也有带 `SUM` 的数据项 `sold` | 取 WORKING-STORAGE 的数据项 | `SOLD OF TOTAL is ambiguous: it has 2 definitions`（HRLHLHCLANU045F001） | 给带 `SUM` 的数据项换一个名字 |
+| `MF`、`ISO:1985`：一个报表中写 `SOURCE sold`，而只有另一个报表有带 `SUM` 的数据项 `sold` | 打印另一个报表的合计 | `SOLD is an item with SUM of another report, which SOURCE cannot name`（HRLHLHRWRI0Z；X3.23-1985，XIII-51） | 在打印该行之前 `move sold to carried`，并写 `source carried` |
+| `MF`、`ISO:1985`：`CONTROL IS sold`，即另一个报表中带 `SUM` 的数据项 | 可以运行 | `SOLD is an item with SUM, which cannot be a control`（HRLHLHRWRI0N；X3.23-1985，XIII-15） | 同上，写 `control is carried` |
+
+`IBM` 仍像以前一样运行这三种程序（SC26-4301-03，第 158 和 312 页）。Java 对 `IBM` 拒绝第三种：请在每个 `GENERATE` 之前 `move sold to carried`，并写 `control is carried`。
+
+### 另一个报表打印内容的合计
+
+**`IBM` 和 `GC` 尚不支持：** `SUM` 或 `UPON` 指明另一个报表，例如在 `south-list` 中写 `sum sold of north-list` 或 `upon sale of north-list`。`IBM` 有这两种写法（SC26-4301-03，第 175 和 282 页）。cobc 3.2 接受不带报表名的写法，但累加的是该数据项最后一次打印时的值，并且忽略 `UPON`。程序在运行前被拒绝。对 `MF` 和 `ISO:1985`，这样的合计是程序的错误。
+
+请改用 WORKING-STORAGE 的两个数据项，这里是 `carried` 和 `all-sold`，都是 `pic 9(4) value 0`，并在 `south-list` 的合计中写 `source all-sold`：
+
+```cobol
+       procedure division.
+       declaratives.
+       add-north section.
+           use before reporting total of north-list.
+       add-it.
+           add sold of north-list to carried.
+       south-total section.
+           use before reporting total of south-list.
+       take-it.
+           move carried to all-sold
+           move 0 to carried.
+       end declaratives.
+```
+
+- 第二个节让每个合计从 0 开始，`SUM` 在打印之后会自动这样做（第 169 页）。没有它，`south-list` 的第二组就会包含第一组的金额。
+- 代替 `upon sale of north-list` 时，去掉第一个节，并在每个 `generate sale of north-list` 之后写 `add amount to carried`。`GC` 只能用这种写法，因为它拒绝在语句中使用 `sold`；其各组的名字不同。
+- `IBM` 中对同一报表内不带 `SUM` 的数据项写 `sum`：改写它的 `source`，并用 `upon` 指明 DETAIL（第 167 页）。

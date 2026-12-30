@@ -77,6 +77,7 @@ rules = ["our.toml"]
 - **第二个文件里不要写 `extends = ["MF"]`。** 写了，这个文件就再带来一遍内置的值，它们优先于前一个文件的值；不写，这个文件就只包含其中写明的内容。
 - **不在 `since` 中的值对所有发行版都成立**，即使它与 Cobaltite 中最后一个发行版的值相同。对随发行版而不同的规则，如果这个值不是给较早的发行版用的，请写在 `since` 中。
 - **文件中的 `syntax = "MF:NE-3.0"` 使文件没有写到的规则取该发行版的值。** 如果您的文件在那里写了发行版，却依赖最后一个发行版的值，请检查这一点。
+- **如果没有文件继承方言，就只有文件中写明的规则。** 需要其他规则的程序在运行前被拒绝，消息给出规则的名字：[带 `SUPPRESS` 的 `JSON GENERATE`](json-null.md#缺少-json-all-suppressed-的规则文件)为 `there is no rule for run.json-all-suppressed`，[带 `AS` 的 `EXTERNAL` 记录](calls.md#缺少-external-record-names-的规则文件)为 `run.external-record-names`。
 - 选项（例如源程序中的指令）优先于所有文件。
   - Micro Focus 的 `P64` 和 `INTLEVEL` 只说明二进制项最多有多少位。文件中与内置值不同的 COMP、COMP-5 或 COMP-X 的大小保持不变，位数也以文件为准。`IBMCOMP` 和 `NOIBMCOMP` 说明字节数，因此会替换它们。
 

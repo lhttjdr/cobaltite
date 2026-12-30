@@ -49,7 +49,9 @@
 | Java：对表中的项执行 `REPLACING` 后为字面量的 `INITIALIZE`，或对表中的编辑项执行 `INITIALIZE` | `javac` 拒绝该类，或翻译被拒绝 | 与 `run` 相同 | 重新翻译 |
 | Java，`GC` 以外的方言：`REPLACING` 后为字面量的 `INITIALIZE G(I)`，其中 `I` 位于 `G(I)` 的存储中，并且两个被设置的项之间有一个不设置的项 | 后面的项属于另一个表元素，没有任何消息 | 全部属于同一个表元素，与 `run` 相同 | 重新翻译 |
 | 所有方言：[PICTURE 后面跟着逗号和空格](#picture-后面的逗号)，例如 `PIC 99, VALUE 5` | 逗号被当成图形的一部分：该项成为编辑项并多出一个字节，或者程序被拒绝 | 逗号是分隔符 | 重新编译和翻译；记录中含有这种项的文件要重新写出 |
+| Java：[带 `SUM` 的报表](#java-中位于-copybook-的报表)，其 `RD` 或 `GENERATE` 在 copybook 中 | 合计为 0。copybook 中 `GENERATE` 前面的语句可能执行两次 | 与 `run` 相同 | 重新翻译，并重新生成报表 |
 | Micro Focus：[屏幕节组项上的子句](#屏幕上组项的子句)，例如 `01 S BLANK SCREEN JUSTIFIED` | 有的只对组项本身有效，`JUSTIFIED` 完全无效 | 对组中的各项有效，与写在每一项上相同；`BELL`、`ERASE`、`BLANK LINE` 和 `SIGN` 写在组项上会被拒绝（`USC051`、`USC052`） | 把子句写在需要它的项上 |
+| Micro Focus：[一个程序中是 `EXTERNAL AS "rec"`，另一个中是 `AS "REC"`](calls.md#external-as-中的大小写)，或 `01 REC EXTERNAL.` 和 `AS "rec"` | 一个记录 | 两个记录，各有自己的内容；没有任何提示 | 在所有程序中用相同的大小写写该文字 |
 
 ## 中间结果超过 30 位
 
@@ -583,6 +585,46 @@ P is used, but what is in it is not known, as it comes from the parameter P, of 
 ```
 
 在 `INITIALIZE` 之前写 `MOVE SPACES TO P`，或在描述中给出 `rest = "spaces"`。
+
+## Java 中位于 copybook 的报表
+
+**无论 `RD` 和 `GENERATE` 在哪里，Java 程序都会累加报表的合计，与 `run` 和编译后的程序相同**（HRLHLHRWRI10）。在早期 Cobaltite 中，如果条目与 `GENERATE` 不在同一个文件中，每个带 `SUM` 的项都是 0：`RD` 在 copybook 中、`GENERATE` 在 copybook 中，或者两者在两个 copybook 中。当时没有任何提示。例如，程序的报表节中有 `copy "list.cpy".`，而 `list.cpy` 是：
+
+```cobol
+rd r1 control is c.
+01 d1 type detail line plus 1.
+ 02 column 1 pic x value "D".
+ 02 column 2 pic 9(6) source a.
+01 type control footing c line plus 1.
+ 02 column 1 pic x value "T".
+ 02 column 2 pic 9(6) sum a.
+```
+
+`A` 先为 1、再为 20 时执行 `GENERATE D1`，打印以下内容，而以前最后一行是 `T000000`：
+
+```text
+D000001
+D000020
+T000021
+```
+
+还有一个结果是错的。`ag.cpy` 中有 `ADD 1 TO A` 和 `GENERATE D1`，并且两次复制前后相接时，第二份中的 `ADD` 执行了两次：
+
+```cobol
+    copy "ag.cpy".
+    copy "ag.cpy".
+```
+
+**以前能继续运行的程序现在可能停止。** 如果 `SUM` 的项中有不是数字的字符，例如 `PIC 9(4)` 中的 `ab12`，早期的 Java 程序在 `RD` 或 `GENERATE` 位于 copybook 时不累加该项，打印 0 并继续运行。现在它在这条 `GENERATE` 处以状态 3 停止，与 `run` 和编译后的程序相同。Micro Focus 下它写出以下内容，其中没有源代码中的位置，而 `run` 会指出位置：
+
+```text
+'ab12' is not a number (error 163, COBRT163: the characters of a numeric item do not agree with its picture)
+```
+
+请在 `GENERATE` 之前给该项赋一个数值，或者用 `IF A NUMERIC` 检查它。
+
+- **受影响的程序：** 翻译为 Java、有报表节并使用 `COPY` 的程序。`run` 和编译后的程序一直是正确的。
+- **怎么做：** 重新翻译程序，并重新生成报表。这种程序改变过的项（如这里的 `A`）在文件中也可能是错的。
 
 ## 屏幕上组项的子句
 

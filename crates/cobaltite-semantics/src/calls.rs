@@ -85,15 +85,17 @@ pub struct Call<P = Rc<Tree>> {
     pub(crate) stays_in: Option<Vec<usize>>,
 }
 
-/// A program whose address SET ... TO ENTRY takes.
+/// A program whose address SET ... TO ENTRY or [MF] ADDRESS OF PROGRAM takes.
 #[derive(Clone, Debug)]
 pub struct Addressed<P = Rc<Tree>> {
     /// As [`Call::to`]; for a name in an item also those which [`Call::candidates`] would have.
     pub names: Vec<String>,
     /// The name as it is written.
     pub text: String,
-    /// The word ENTRY with the name.
+    /// The word ENTRY with the name, or ADDRESS OF PROGRAM.
     pub place: P,
+    /// `SET ... TO ENTRY` or `ADDRESS OF PROGRAM`.
+    pub statement: &'static str,
     /// As [`Call::tells_library`].
     pub tells_library: bool,
 }
@@ -381,7 +383,7 @@ impl Unit {
             can_leave: self.can_leave,
             entries: self.entries.clone(),
             calls: self.calls.iter().map(call).collect(),
-            addressed: self.addressed.iter().map(|a| Addressed { names: a.names.clone(), text: a.text.clone(), place: place(&a.place), tells_library: a.tells_library }).collect(),
+            addressed: self.addressed.iter().map(|a| Addressed { names: a.names.clone(), text: a.text.clone(), place: place(&a.place), statement: a.statement, tells_library: a.tells_library }).collect(),
             pending: self.pending.iter().map(pending).collect(),
         }
     }
@@ -1468,23 +1470,37 @@ fn in_item(model: &Model, id: ProgramId, targets: &HashMap<*const Tree, Target>,
     Ok((names, why))
 }
 
-/// The programs whose address SET ... TO ENTRY takes, as far as their names are known. Needs [`Program::uses`].
+/// The programs whose address SET ... TO ENTRY or ADDRESS OF PROGRAM takes, as far as their names are known. Needs [`Program::uses`].
 pub(crate) fn addressed(model: &Model, id: ProgramId) -> Vec<Addressed> {
     let p = &model.programs[id];
     let targets = resolved(p);
     let mut out = Vec::new();
     for s in &p.flow.steps {
         let StepKind::Statement(statement) = &s.kind else { continue };
-        let Some(place) = statement.child_named("setStatement").and_then(|s| first_below(&s, "entry")) else { continue };
-        let Some(name) = place.child_named("literal").or_else(|| place.child_named("identifier")) else { continue };
-        let text = text_of(&name);
-        let names = match place.child_named("literal") {
-            Some(_) => name_in(p, &text).into_iter().collect(),
-            None => in_item(model, id, &targets, &place, &text).map(|(names, _)| names).unwrap_or_default(),
-        };
-        out.push(Addressed { names, text, place, tells_library: true });
+        let mut places = Vec::new();
+        places.extend(statement.child_named("setStatement").and_then(|s| first_below(&s, "entry")).map(|place| (place, "SET ... TO ENTRY")));
+        program_addresses(statement, &mut places);
+        for (place, statement) in places {
+            let Some(name) = place.child_named("literal").or_else(|| place.child_named("identifier")) else { continue };
+            let text = text_of(&name);
+            let names = match place.child_named("literal") {
+                Some(_) => name_in(p, &text).into_iter().collect(),
+                None => in_item(model, id, &targets, &place, &text).map(|(names, _)| names).unwrap_or_default(),
+            };
+            out.push(Addressed { names, text, place, statement, tells_library: true });
+        }
     }
     out
+}
+
+/// Each ADDRESS OF PROGRAM in a statement, but not those of the statements in it, which are steps of their own.
+fn program_addresses(node: &Rc<Tree>, out: &mut Vec<(Rc<Tree>, &'static str)>) {
+    for c in node.children().into_iter().filter(|c| c.is_node() && !c.is_node_named("statement")) {
+        match crate::syntax::is_program_address(&c) {
+            true => out.push((c, "ADDRESS OF PROGRAM")),
+            false => program_addresses(&c, out),
+        }
+    }
 }
 
 /// The number of a routine of the library, as X"91", if the literal `text` is written as one: the byte stands for the
@@ -2082,11 +2098,22 @@ pub fn wanted_letters(p: &Program, call: &Call, name: &str) -> Option<String> {
 }
 
 /// The name of the storage which a record or a file with EXTERNAL has in the run unit, if its entry has that clause: the
-/// literal of AS or BY as it is written, or its own name in capitals (HRLHLHPDF409).
-pub fn external_name(entry: &Rc<Tree>, name: &str) -> Option<String> {
+/// characters of the literal of AS or BY, or its own name in capitals (HRLHLHPDF409, HRLHLHCLANU005). Where capitals and small letters are
+/// the same (`run.external-record-names`), all of it is in capitals. A literal whose characters are not known here has its text.
+pub fn external_name(settings: &Settings, entry: &Rc<Tree>, name: &str) -> Option<String> {
     let clause = first_below(entry, "externalClause")?;
-    let literal = first_below(&clause, "literal").and_then(|l| as_written(&text_of(&l)));
-    Some(literal.unwrap_or_else(|| name.to_uppercase()))
+    let Some(literal) = first_below(&clause, "literal") else { return Some(name.to_uppercase()) };
+    // Each part of "re" & "c" is a node of its own, all but the first in a node with the operator.
+    let of_node = |n: &Rc<Tree>| match n.is_node_named("concatenatedLiteral") {
+        true => n.children().iter().find(|c| c.is_node()).map(|c| text_of(c)),
+        false => Some(text_of(n)),
+    };
+    let joined: Option<String> = match literal.has_child("concatenatedLiteral") {
+        true => literal.children().iter().filter(|c| c.is_node()).map(|n| characters_of(settings, &of_node(n)?)).collect(),
+        false => characters_of(settings, &text_of(&literal)),
+    };
+    let external = joined.unwrap_or_else(|| text_of(&literal).trim().to_string());
+    Some(if settings.rules.run.external_records_have_case == Some(true) { external } else { external.to_uppercase() })
 }
 
 /// What is done with the arguments of each call in each program of a model,
@@ -2355,7 +2382,7 @@ impl<'a, P: Clone> Linker<'a, P> {
     /// `can_leave`: see [`Linker::can_leave`].
     fn findings(&self, f: usize, u: usize, can_leave: bool) -> Vec<Finding<P>> {
         let unit = &self.files[f][u];
-        let mut out: Vec<Finding<P>> = unit.addressed.iter().filter(|a| a.tells_library).flat_map(|a| self.lacking(f, u, &a.names, &a.text, "SET ... TO ENTRY", &a.place)).collect();
+        let mut out: Vec<Finding<P>> = unit.addressed.iter().filter(|a| a.tells_library).flat_map(|a| self.lacking(f, u, &a.names, &a.text, a.statement, &a.place)).collect();
         for call in &unit.calls {
             out.extend(self.of_library(f, u, call));
             for name in &call.to {

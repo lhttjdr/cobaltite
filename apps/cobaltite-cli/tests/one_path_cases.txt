@@ -1805,3 +1805,127 @@ end program "sub".
 00
 00
 00
+=== FBR-138a an EXTERNAL file, whose FILE STATUS is AS "st" and AS "ST": each program has its own (HRLHLHCLANU005, HRLHLHPDF209, HRLHLHPDF61F)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+$set MS"2"
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "one.dat" organization relative locking is exclusive file status st.
+data division.
+file section.
+fd f external.
+01 r pic x(5).
+working-storage section.
+01 st pic xx external as "st".
+procedure division.
+display "in" open output f move "zz" to st call "SUB" display st close f display st
+stop run.
+end program M.
+identification division.
+program-id. SUB.
+environment division.
+input-output section.
+file-control.
+select f assign to "one.dat" organization relative locking is exclusive file status st.
+data division.
+file section.
+fd f external.
+01 r pic x(5).
+working-storage section.
+01 st pic xx external as "ST".
+procedure division.
+move "aaaaa" to r write r display st
+goback.
+end program SUB.
+--- out
+in
+00
+zz
+00
+=== FBR-138b the same with AS "st" in both (HRLHLHCLANU005, HRLHLHPDF209, HRLHLHPDF61F)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+$set MS"2"
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "one.dat" organization relative locking is exclusive file status st.
+data division.
+file section.
+fd f external.
+01 r pic x(5).
+working-storage section.
+01 st pic xx external as "st".
+procedure division.
+display "in" open output f move "zz" to st call "SUB" display st close f display st
+stop run.
+end program M.
+identification division.
+program-id. SUB.
+environment division.
+input-output section.
+file-control.
+select f assign to "one.dat" organization relative locking is exclusive file status st.
+data division.
+file section.
+fd f external.
+01 r pic x(5).
+working-storage section.
+01 st pic xx external as "st".
+procedure division.
+move "aaaaa" to r write r display st
+goback.
+end program SUB.
+--- out
+in
+00
+00
+00
+=== FBR-139 an EXTERNAL file, whose RELATIVE KEY is AS "rk" and AS "RK" (HRLHLHCLANU005, HRLHLHPDF409)
+--- status stops dialect MF run yes compiled yes java no
+--- not yet not supported in Java: the EXTERNAL file F, as its description is not the same in all programs
+--- source
+$set MS"2"
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "one.dat" organization relative access dynamic relative key rk locking is exclusive file status st.
+data division.
+file section.
+fd f external.
+01 r pic x(5).
+working-storage section.
+01 st pic xx.
+01 rk pic 9(4) external as "rk".
+procedure division.
+display "in" open output f move "zz" to st call "SUB" display st close f display st
+stop run.
+end program M.
+identification division.
+program-id. SUB.
+environment division.
+input-output section.
+file-control.
+select f assign to "one.dat" organization relative access dynamic relative key rk locking is exclusive file status st.
+data division.
+file section.
+fd f external.
+01 r pic x(5).
+working-storage section.
+01 st pic xx.
+01 rk pic 9(4) external as "RK".
+procedure division.
+move 1 to rk move "aaaaa" to r write r display st
+goback.
+end program SUB.
+--- out
+in
+--- told its keys

@@ -2,7 +2,7 @@
 id: T1173
 title: Java: SUM of a report whose RD is in a copybook is 0
 short: Java：RD 在 COPY 里时合计为 0
-state: ready-to-merge
+state: merged
 priority: high
 size: S
 estimate_h: 1.5
@@ -14,6 +14,7 @@ claims: []
 progress: 100
 actual_min: 17
 batch: 300
+updated: 2026-12-30 12:14
 ---
 
 ## Brief

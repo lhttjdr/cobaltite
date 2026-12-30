@@ -1,0 +1,204 @@
+pool-run: took i-0bc5e5670584d428c (1 other runs there)
+   Compiling cobaltite-semantics v0.1.0 (/home/ubuntu/src/crates/cobaltite-semantics)
+   Compiling cobaltite-ir v0.1.0 (/home/ubuntu/src/crates/cobaltite-ir)
+   Compiling cobaltite-graph v0.1.0 (/home/ubuntu/src/crates/cobaltite-graph)
+   Compiling cobaltite-lint v0.1.0 (/home/ubuntu/src/crates/cobaltite-lint)
+   Compiling cobaltite-backend v0.1.0 (/home/ubuntu/src/crates/cobaltite-backend)
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+   Compiling cobaltite-llvm v0.1.0 (/home/ubuntu/src/crates/cobaltite-llvm)
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 8.21s
+  Executable tests/graph_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/353ef7426cd063d4/out/graph_cases-353ef7426cd063d4)
+    Finished `test` profile [optimized] target(s) in 0.09s
+     Running tests/graph_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/353ef7426cd063d4/out/graph_cases-353ef7426cd063d4)
+
+running 1 test
+16 of 851 cases (COBALTITE_CASES)
+test cases_of_the_table ... FAILED
+
+failures:
+
+---- cases_of_the_table stdout ----
+
+thread 'cases_of_the_table' (1474857) panicked at apps/cobaltite-cli/tests/graph_cases.rs:271:5:
+56 wrong:
+DFL933 uses 2=w:R r:T ir:N: {"r:T", "w:R"}
+DFL933 reach 2:N<1: {}
+DFL935 uses 2=w:X r:H1 ir:M: {"r:H1", "w:X"}
+DFL935 uses 3=w:X r:H1 ir:M: {"r:H1", "w:X"}
+DFL935 reach 2:M<1: {}
+DFL935 reach 3:M<1: {}
+DFL935 reach 4:M<1: {}
+DFL935 reach 6:M<1: {}
+DFL936 uses 2=w:R r:QE r:I ir:M: {"r:I", "r:QE", "w:R"}
+DFL936 reach 2:M<1: {}
+DFL936 reach 3:M<1: {}
+DFL937 uses 2=w:R r:PE ir:M: {"r:PE", "w:R"}
+DFL937 reach 2:M<1: {}
+DFL937 reach 3:M<1: {}
+DFL939 reach 2:N<1: {}
+DFL939 reach 3:N<1: {}
+DFL939 reach 4:N<1: {}
+DFL942 uses 2=w:TAIL ir:N: {"w:TAIL"}
+DFL942 uses 4=r:TAIL ir:N: {"r:TAIL"}
+DFL942 reach 2:N<1: {}
+DFL942 reach 4:N<3: {}
+DFL934 uses 2=w:YTD-HOURS r:PAYROLL-HOURS ir:PAYROLL-WEEK: {"r:PAYROLL-HOURS", "w:YTD-HOURS"}
+DFL934 reach 2:PAYROLL-WEEK<1: {}
+DFL934 reach 3:PAYROLL-WEEK<1: {}
+DFL938 uses 2=w:X r:PE r:I ir:M: {"r:I", "r:PE", "w:X"}
+DFL938 reach 2:M<1: {}
+DFL941 uses 2=w:TAIL ir:N: {"w:TAIL"}
+DFL941 uses 4=r:TAIL ir:N: {"r:TAIL"}
+DFL941 reach 2:N<1: {}
+DFL941 reach 4:N<3: {}
+DFL944 reach 2:N<1: {}
+DFL944 reach 3:N<1: {}
+DFL944 reach 4:N<1: {}
+DFL944 reach 5:N<1: {}
+DFL944 reach 6:N<1: {}
+DFL944 reach 8:N<1: {}
+DFL944 reach 9:N<1: {}
+DFL944 reach 10:N<1: {}
+DFL944 uses 3=r:X w:B ir:N: {"r:X", "w:B"}
+DFL944 uses 9=r:FE r:B2 ir:N: {"r:B2", "r:FE"}
+DFL945 reach 2:M<1: {}
+DFL945 reach 3:M<1: {}
+DFL945 reach 4:M<1: {}
+DFL945 reach 6:M<1: {}
+DFL945 uses 6=r:X w:K r:I ir:M: {"r:I", "r:X", "w:K"}
+DFL946 uses 3=r:TAIL ir:N ir:M: {"r:TAIL"}
+DFL946 reach 3:N<2: {}
+DFL946 reach 3:M<1: {}
+DFL946 reach 4:M<1: {}
+DFL946 reach 5:M<1: {}
+DFL947 reach 2:N<1: {}
+DFL947 reach 3:N<1: {}
+DFL949 uses N1.1=r:TAIL ir:N: {"r:TAIL"}
+DFL949 reach N1.1:N<M1.1: {}
+DFL940 uses 2=w:R r:T ir:N: {"r:T", "w:R"}
+DFL940 reach 2:N<1: {}
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    cases_of_the_table
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 40 filtered out; finished in 2.81s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test graph_cases`
+error: 1 target failed:
+    `-p cobaltite-cli --test graph_cases`
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 2.04s
+  Executable tests/reads.rs (/home/ubuntu/t/debug/build/cobaltite-cli/254e8a9b05dc2b04/out/reads-254e8a9b05dc2b04)
+    Finished `test` profile [optimized] target(s) in 0.10s
+     Running tests/reads.rs (/home/ubuntu/t/debug/build/cobaltite-cli/254e8a9b05dc2b04/out/reads-254e8a9b05dc2b04)
+
+running 9 tests
+test a_part_of_a_statement_without_an_answer_needs_a_line ... ok
+test selection::selection_of_cases ... ok
+test a_use_with_another_access_is_found ... ok
+test a_file_which_cannot_be_written_is_told ... ok
+test what_a_statement_does_not_use_is_not_asked_for ... ok
+test a_use_taken_out_is_found ... ok
+test a_register_is_asked_for_where_the_source_names_it ... ok
+test the_known_lines_cover_only_their_programs ... ok
+test the_graph_has_what_the_lowered_programs_use ... FAILED
+
+failures:
+
+---- the_graph_has_what_the_lowered_programs_use stdout ----
+1137 programs, 51 without items, 150 not lowered: Counts {
+    uses: 14913,
+    reaches: 0,
+    told: 24,
+    right: {
+        "index-name": 111,
+    },
+    more: 16847,
+    skipped: {
+        "no item: - reads": 359,
+        "no item: - writes": 666,
+        "no item: ACCEPT writes": 26,
+        "no item: ADD reads": 5,
+        "no item: ADD writes": 5,
+        "no item: CALL reads": 63,
+        "no item: CALL writes": 96,
+        "no item: CLOSE reads": 10,
+        "no item: CLOSE writes": 11,
+        "no item: COMPUTE reads": 1,
+        "no item: COMPUTE writes": 9,
+        "no item: CONTINUE writes": 1,
+        "no item: DECLARE reads": 2,
+        "no item: DECLARE writes": 5,
+        "no item: DISPLAY writes": 54,
+        "no item: EXEC CICS reads": 19,
+        "no item: EXEC CICS writes": 19,
+        "no item: EXEC DLI reads": 1,
+        "no item: EXEC DLI writes": 1,
+        "no item: EXHIBIT reads": 18,
+        "no item: EXHIBIT writes": 26,
+        "no item: EXIT reads": 2,
+        "no item: EXIT writes": 27,
+        "no item: GOBACK reads": 46,
+        "no item: GOBACK writes": 77,
+        "no item: IF writes": 2,
+        "no item: INVOKE reads": 186,
+        "no item: INVOKE writes": 138,
+        "no item: MOVE reads": 8,
+        "no item: MOVE writes": 11,
+        "no item: OPEN reads": 10,
+        "no item: OPEN writes": 11,
+        "no item: PERFORM reads": 69,
+        "no item: PERFORM writes": 78,
+        "no item: READ reads": 10,
+        "no item: READ writes": 10,
+        "no item: SEARCH reads": 7,
+        "no item: SEARCH writes": 11,
+        "no item: SET reads": 1,
+        "no item: SET writes": 10,
+        "no item: STOP writes": 11,
+        "no item: STRING writes": 9,
+        "no item: UNSTRING writes": 12,
+        "no item: WRITE writes": 2,
+        "register which no program names: - reads": 77,
+        "register which no program names: - writes": 101,
+        "register which no program names: ADD writes": 2,
+        "register which no program names: CLOSE writes": 2,
+        "register which no program names: DISPLAY reads": 3,
+        "register which no program names: GENERATE reads": 1,
+        "register which no program names: GENERATE writes": 1,
+        "register which no program names: MOVE writes": 2,
+        "register which no program names: OPEN writes": 2,
+        "register which no program names: READ writes": 2,
+    },
+}
+
+thread 'the_graph_has_what_the_lowered_programs_use' (1476180) panicked at apps/cobaltite-cli/tests/reads.rs:152:5:
+12 differences between the lowered programs and the graph:
+not lowered, and tests/reads/not-lowered.tsv does not tell why: ibm/dfl947	/home/ubuntu/src/apps/cobaltite-cli/tests/graph/cases/ibm/src/dfl947.cbl:15:88: not supported: moving the number from a function to X
+not lowered, and tests/reads/not-lowered.tsv does not tell why: mf/dfl935	/home/ubuntu/src/apps/cobaltite-cli/tests/graph/cases/mf/src/dfl935.cbl:20:55: not supported: DISPLAY of a function which gives a number, for IBM and Micro Focus
+not lowered, and tests/reads/not-lowered.tsv does not tell why: mf/dfl939	/home/ubuntu/src/apps/cobaltite-cli/tests/graph/cases/mf/src/dfl939.cbl:15:35: not supported: T(ALL) without NAME OF T IS OMITTED (UXJ038 unspecified.markup.subscript-all-with-name-mf, unknown: JSON GENERATE or JSON PARSE of Micro Focus with the subscript ALL and without NAME ... OMITTED for that table is not settled by the manuals (searched: c5hUvFM3~REdTprn24lLIg, rO5PKRtYxXpyRfrc_2cbqw and ap9ZLBEBQgJvQ8RYDXbucA of Visual COBOL 11.0, which have ALL only for an array without a name; docs/evidence/micro-focus.md#mf-json-null); no level accepts it)
+not in the graph: gc/dfl940: read	-	COMPUTE	-	working-storage	N at 15:14
+not in the graph: ibm/dfl934: read	-	COMPUTE	-	working-storage	PAYROLL-WEEK at 11:25
+not in the graph: ibm/dfl934: read	-	COMPUTE	-	working-storage	PAYROLL-WEEK at 11:80
+not in the graph: ibm/dfl938: read	-	MOVE	-	working-storage	M at 12:14
+not in the graph: mf/dfl933: read	-	COMPUTE	-	working-storage	N at 15:14
+not in the graph: mf/dfl936: read	-	COMPUTE	-	working-storage	M at 18:14
+not in the graph: mf/dfl936: read	-	COMPUTE	-	working-storage	M at 18:51
+not in the graph: mf/dfl937: read	-	COMPUTE	-	working-storage	M at 18:14
+not in the graph: mf/dfl937: read	-	COMPUTE	-	working-storage	M at 18:51
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    the_graph_has_what_the_lowered_programs_use
+
+test result: FAILED. 8 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.09s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test reads`
+error: 1 target failed:
+    `-p cobaltite-cli --test reads`
+pool-run: sccache: Compile requests 12 Cache hits 9 Cache misses 0 Non-cacheable calls 3 

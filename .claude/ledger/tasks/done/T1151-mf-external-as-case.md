@@ -2,7 +2,7 @@
 id: T1151
 title: Micro Focus: EXTERNAL AS "rec" and AS "REC" share one record though the letters count
 short: MF：EXTERNAL 名称大小写
-state: ready-to-merge
+state: merged
 priority: high
 size: S
 actual_min: 105
@@ -14,6 +14,7 @@ depends: []
 claims: []
 progress: 100
 batch: 300
+updated: 2026-12-30 12:14
 ---
 
 ## Brief

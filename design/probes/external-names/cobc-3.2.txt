@@ -1,0 +1,5 @@
+cobc (GnuCOBOL) 3.2.0, -x -free, with -std=default and with -std=mf: the programs of the rows DAT-764 and DAT-765, in
+apps/cobaltite-cli/tests/data_cases.txt. S shows what M has set, and M what S has set: one record.
+
+M: 01 R PIC X EXTERNAL AS "rec".            S: 01 Q PIC X EXTERNAL AS "REC".            default: S[a] M[b]   mf: S[a] M[b]
+M: 01 REC EXTERNAL.  05 R PIC X.            S: 01 Q PIC X EXTERNAL AS "rec".            default: S[a] M[b]   mf: S[a] M[b]

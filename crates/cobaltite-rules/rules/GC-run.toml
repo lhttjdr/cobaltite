@@ -39,6 +39,9 @@ whole-groups = "only-for-move"
 on-exception-after-display = "of-display"
 # Measured with cobc 3.2: crates/cobaltite-interp/tests/markup/cobc.txt.
 json-and-xml = "gnucobol"
+# Measured with cobc 3.2: {"G":{}} for G with A and the group H, both suppressed, and {} for G with A alone; never null
+# (JNU-103).
+json-all-suppressed = "empty-object"
 quote = "quotation-mark"
 integer-dates = "ansi"
 program-names = "same-case"
@@ -78,6 +81,8 @@ finding-programs = "gnucobol"
 pointers = "gnucobol"
 byte-order = "little-endian"
 external-records = "can-be-shorter"
+# Measured with cobc 3.2: AS "rec" and AS "REC" are one record, and so are REC and AS "rec" (DAT-764, DAT-765).
+external-record-names = "any-case"
 collating-sequence = "own"
 ord-and-char = "native"
 # Measured with cobc 3.2 (PROBE63), also with -std=ibm and mf (cobol85 has no TEST-NUMVAL-F): 1.5- is taken.

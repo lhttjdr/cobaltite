@@ -65,11 +65,11 @@ Related: [README](../README.md) · [compatibility](dialects/compatibility/README
 - [`GO TO` in programs translated to Java](using/java-go-to.md): why a translated program goes on where the Java code of older versions ended.
 - [A file with `VALUE OF FILE-ID`](using/file-id.md): why a program opens another file than in older versions, and what to write.
 - [data names with `#` in JSON and XML](using/json-names.md): why a Micro Focus program reads or writes other names than before, and how to keep the `#`.
-- [null in JSON](using/json-null.md): what `JSON GENERATE` and `JSON PARSE` do with `null` for Micro Focus and IBM, and why an IBM program now stops where it reads `JSON-STATUS`.
+- [null in JSON](using/json-null.md): what `JSON GENERATE` and `JSON PARSE` do with `null` for Micro Focus and IBM, what `JSON GENERATE` writes where `SUPPRESS` leaves nothing, and why an IBM program now stops where it reads `JSON-STATUS`.
 - [the number of occurrences in JSON and XML](using/json-tables.md): why a Micro Focus program now stops at `JSON GENERATE`, `JSON PARSE` or `XML GENERATE`, and what to write.
 - [A `MOVE` of characters to a number with GnuCOBOL](using/characters-to-numbers.md): why the result differs from older versions, and when the program stops.
 - [file statuses](using/file-statuses.md): which file statuses of Micro Focus differ from older versions, and what to do when an `OPEN` or a `REWRITE` stops a program.
-- [`GENERATE` with the name of a report](using/report-totals.md): why a report has other totals than with an older version, or a program with several DETAILs is refused, and what to write.
+- [`GENERATE` with the name of a report](using/report-totals.md): why a report has other totals than with an older version, or a program with several DETAILs is refused, what to write, and how to name a group which two reports have.
 - [your own rule files](using/rule-files.md): how to add a release, rules by release or a directive which Cobaltite does not know, and where a rule is from.
 - [files written over](using/written-files.md): which files `-o` writes over, and what to do when a command refuses to write.
 - [formatter](using/formatter.md): `cobaltite format`, which changes only the layout.

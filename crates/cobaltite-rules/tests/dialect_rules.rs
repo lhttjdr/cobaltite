@@ -49,6 +49,7 @@ fn values_are_those_of_the_questions_for_the_dialect() {
                 _ => ElementsAsNumbers::NotTold,
             },
             omitted_and_instance_conditions: !up_to(11),
+            address_of_program: !up_to(11),
             commas_in_subscripts: if is(&["", "MF"]) { CommasInSubscripts::Separates } else { CommasInSubscripts::Decimal },
             concatenation: match name {
                 "MF" => Concatenation::UpTo160,

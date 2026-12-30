@@ -343,6 +343,9 @@ impl<'a> Lowerer<'a> {
         }
         self.check_names_in(&phrases, is_unicode, s)?;
         let suppresses = !phrases.suppressions.is_empty();
+        if suppresses && !is_xml {
+            self.needs("run.json-all-suppressed", s)?;
+        }
         let shape = self.shape(&root, &from, phrases)?;
         if shape.is_omitted && shape.element.items.is_none() && is_gnucobol {
             return error(s, "not supported: OMITTED for an item which is not a group, for which cobc 3.2 fails");
@@ -392,7 +395,7 @@ impl<'a> Lowerer<'a> {
             false => None,
         };
         let code = self.needed_register(if is_xml { "XML-CODE" } else { "JSON-CODE" }, s)?;
-        self.add(Operation::Markup(Box::new(Markup::Generate(Generate { xml, into: target, count, code, from: shape, point, micro_focus: is_micro_focus, unsettled: run_time_points(self) }))), s);
+        self.add(Operation::Markup(Box::new(Markup::Generate(Generate { xml, into: target, count, code, from: shape, point, micro_focus: is_micro_focus, all_suppressed_is_null: self.rules.all_suppressed_is_null, unsettled: run_time_points(self) }))), s);
         self.markup_phrases(s, context)
     }
 

@@ -100,7 +100,7 @@ pub use report_groups::{facts as report_facts, Facts as ReportFacts};
 pub use storage::{given_binary_size, Sign, SqlPseudo, Usage};
 pub use uses::{correspond, first_there, leaves_its_table, measures, share_storage, undecided, Access, Use};
 pub use cobaltite_core::trees::is_left;
-pub use syntax::{at_pointer, operator_symbol, control_literal, control_literal_refused, EMPTY_LITERAL, hexadecimal_bytes, high_low_modifier, high_low_names, is_member_called, member_names, is_copied, screen_at, not_understood, octal_literal, octal_literal_refused, qualifier_names, NotUnderstood, OddDigits, text_of, text_with_places, word_count, whole_word_of};
+pub use syntax::{is_program_address, at_pointer, operator_symbol, control_literal, control_literal_refused, EMPTY_LITERAL, hexadecimal_bytes, high_low_modifier, high_low_names, is_member_called, member_names, is_copied, screen_at, not_understood, octal_literal, octal_literal_refused, qualifier_names, NotUnderstood, OddDigits, text_of, text_with_places, word_count, whole_word_of};
 
 #[derive(Clone, Debug)]
 pub struct Options {
@@ -681,6 +681,20 @@ pub struct OtherName {
     pub switch: Option<String>,
     /// Whether the contained programs can use it.
     pub global: bool,
+    /// For an entry of a report, where it is there.
+    pub in_report: Option<InReport>,
+}
+
+/// Where a named entry of the REPORT SECTION is, by the places in [`Program::others`].
+#[derive(Clone, Debug)]
+pub struct InReport {
+    /// The RD which it follows.
+    pub report: usize,
+    /// The named entries which contain it, innermost first.
+    pub groups: Vec<usize>,
+    /// Whether a statement or clause can name it, and so qualify it: a report group, which is an entry of level 01, or an item
+    /// with SUM. The name of any other entry only qualifies those (HRLHLHRWRI0Q; X3.23-1985, XIII-22).
+    pub is_named: bool,
 }
 
 /// Something with a name; indices into the vectors of [`Program`].

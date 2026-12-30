@@ -622,17 +622,28 @@ fn code_of(key: &str) -> Result<String, Mistake> {
 #[derive(Clone, Debug)]
 pub struct Notices<P> {
     pub reached: Vec<Reached<P>>,
+    /// What is told of the run beside the points, see [`tell`].
+    pub told: Vec<Told<P>>,
 }
 
 impl<P> Default for Notices<P> {
     fn default() -> Self {
-        Notices { reached: Vec::new() }
+        Notices { reached: Vec::new(), told: Vec::new() }
     }
 }
 
 #[derive(Clone, Debug)]
 pub struct Reached<P> {
     pub notice: Notice,
+    pub position: P,
+    pub count: u64,
+}
+
+/// A warning which only the run could give, with the position where it came first.
+#[derive(Clone, Debug)]
+pub struct Told<P> {
+    pub id: &'static str,
+    pub text: String,
     pub position: P,
     pub count: u64,
 }
@@ -654,6 +665,14 @@ impl<P> Notices<P> {
             None => self.reached.push(Reached { notice: notice.clone(), position: position(), count }),
         }
     }
+
+    /// The same for what [`take_told`] gives.
+    pub fn record_told(&mut self, id: &'static str, text: String, count: u64, position: impl FnOnce() -> P) {
+        match self.told.iter_mut().find(|t| t.id == id && t.text == text) {
+            Some(t) => t.count += count,
+            None => self.told.push(Told { id, text, position: position(), count }),
+        }
+    }
 }
 
 // -- the one sink of notices, and codes in texts ------------------------------------------------
@@ -671,7 +690,9 @@ impl<P> Notices<P> {
 thread_local! {
     /// The notices given since they were last taken, each with how often.
     static REACHED: std::cell::RefCell<Vec<(Notice, u64)>> = const { std::cell::RefCell::new(Vec::new()) };
-    /// Whether [`REACHED`] has any, which the interpreter asks after every operation.
+    /// The warnings given since they were last taken, see [`tell`].
+    static TOLD: std::cell::RefCell<Vec<(&'static str, String, u64)>> = const { std::cell::RefCell::new(Vec::new()) };
+    /// Whether [`REACHED`] or [`TOLD`] has any, which the interpreter asks after every operation.
     static ANY_REACHED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 
@@ -687,7 +708,25 @@ pub fn note(notice: &Notice) {
     ANY_REACHED.with(|a| a.set(true));
 }
 
-/// Whether a notice was recorded since [`take_reached`] was last called.
+/// Records a warning of the run which is no point: its ID and its text, by which it is counted. [`take_told`] gives it as [`take_reached`]
+/// gives the notices.
+pub fn tell(id: &'static str, text: String) {
+    TOLD.with(|t| {
+        let mut t = t.borrow_mut();
+        match t.iter_mut().find(|(i, x, _)| *i == id && *x == text) {
+            Some((.., count)) => *count += 1,
+            None => t.push((id, text, 1)),
+        }
+    });
+    ANY_REACHED.with(|a| a.set(true));
+}
+
+/// The warnings recorded since this was last called, each with how often.
+pub fn take_told() -> Vec<(&'static str, String, u64)> {
+    TOLD.with(|t| std::mem::take(&mut *t.borrow_mut()))
+}
+
+/// Whether a notice or a warning was recorded since [`take_reached`] was last called.
 pub fn any_reached() -> bool {
     ANY_REACHED.with(|a| a.get())
 }

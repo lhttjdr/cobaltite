@@ -111,7 +111,6 @@ One line each: class (A now, B next batch, C later; README "Convergence"), date,
 | C | 2026-12-30 | Microsoft COBOL level 7: double-byte spaces of the source become two spaces | rests on no page; CONVSPACE is first in the book of level 9 | dos-help index | T0816 | 1 | small |
 | B | 2026-12-30 | EXTERNAL files of two dialects in one run (emit.rs:872) | compiled programs refuse every mix, run and Java take it without a word | - | T1151 | 1 | own task; rare |
 | C | 2026-12-30 | lint: EXTERNAL names of a project which differ only in letters | nothing tells them (MF: two records) | HRLHLHCLANU005 | T1151 | 1 | a lint rule |
-| B | 2026-12-30 | tests: `each_in_every_way` marks `graph yes` as soon as graph.ndjson exists when a case has no `--- items` | hollow yes in the case tables; by a search 723 of 1079: table_cases 606, structure_cases 98, data_cases 19 (batch299) | - | T0374, T1151 | 2 | let rows_and_programs refuse graph yes without items, then fill or write read |
 | C | 2026-12-30 | Java, error 163 (no valid number) | names no place of the source, run does | - | T1173 | 1 | small |
 | C | 2026-12-30 | Microsoft COBOL up to level 7: DBCS"3" is taken, the 4.5 help has "Either 1 or 2" | our guide tells users there to write it for PIC N and G (T0813) | 4.5 help, DBCS | T1174 | 1 | rare; needs an answer for PIC N there |
 | B | 2026-12-30 | data flow graph: slices 4 to 11 of studies/T1123.md | wrong or missing reads in rarer statements (lines of tests/flow/known.tsv) | study | T1123 | 1 | a task after slices 1 to 3 |
@@ -120,3 +119,10 @@ One line each: class (A now, B next batch, C later; README "Convergence"), date,
 | B | 2026-12-30 | compiled programs, COMPUTE (SHS-061) | the same cause as STRING/UNSTRING in Java: operands read at the start | design/shared-storage.md | T1127 | 1 | with the line on STRING and UNSTRING |
 | C | 2026-12-30 | Pro*COBOL, COMP5=YES with a REPLACE which takes a binary USAGE away | not told (known limit in the design) | - | T1175 | 1 | rare |
 | C | 2026-12-30 | PREPROCESS(CP) behind COBSQL | told EXEC_IN_COPYBOOK, whose reason does not hold there | study T1175 | T1175 | 1 | by reading |
+| C | 2026-12-30 | graph, MF ACCEPT ... WITH UPDATE of T(1) or X(1:2) | the read counts for the whole item: one REACHES edge too much | - | T1123 | 1 | with slices 4 to 11 |
+| B | 2026-12-30 | IBM Report Writer: SUM and UPON of another report, SUM of a printed item | refused as "not supported" with a remedy | SC26-4301-03 pp. 167, 175, 282 | T1172 | 1 | a task to carry them out |
+| C | 2026-12-30 | IBM and GC, SUM of a group or of a name outside the REPORT SECTION | refused rightly, but with the remedy "write its SOURCE", which does not fit | - | T1172 | 1 | words |
+| B | 2026-12-30 | MF, INITIALIZE ... REPLACING PROGRAM-POINTER BY ADDRESS OF PROGRAM "S" | valid, not taken by the grammar | HRLHLHPDF90B, HRLHLHCLANU045F012 | B300 itdesign | 1 | small; also PGA-052, 098 |
+| B | 2026-12-30 | OpenESQL and Db2, SKIP1 alone on a line of an EXEC SQL block is lost from the SQL without a word; EJECT as a column refused | listing statements read inside a block | not searched | T1176 | 1 | as T1176, for the words SKIP, EJECT, TITLE |
+| B | 2026-12-30 | graph, IBM: a group with its count in it and an item behind it as a receiver | reads the count (actual length, LR p. 206); the graph lacks it | IBM LR p. 206 | T1123 | 1 | with slices 4 to 11 |
+| B | 2026-12-30 | project with dialect = "rm" and rules = ["MF"] | taken as a Micro Focus source (cobaltite-project); the command line has it right | - | T1123 | 1 | own rule, small |

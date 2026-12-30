@@ -6,13 +6,14 @@ priority: high
 size: S
 actual_min: 83
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0374-suppress
 branch: t0374-suppress
 depends: T0364
 claims: crates/cobaltite-rules MF rules files, markup lowering
 batch: 300
 estimate_h: 1
+updated: 2026-12-30 12:14
 ---
 
 ## Brief

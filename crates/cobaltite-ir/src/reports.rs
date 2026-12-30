@@ -19,7 +19,7 @@ use crate::length::Length;
 use crate::lower::Lowerer;
 use crate::operands::{binary, decimals, report_counter, shape, Value};
 use crate::statements::Context;
-use crate::syntax::{below, error, nodes, only, parts, text_of, unsupported, upper, Result};
+use crate::syntax::{below, error, nodes, only, only_of, parts, text_of, unsupported, upper, Result};
 use crate::*;
 
 type Part = crate::syntax::Part;
@@ -246,6 +246,15 @@ fn end_from(first: u32, lines: &[Line]) -> u32 {
     })
 }
 
+/// The name of a report group in GENERATE or UPON as it is written, with its report-name: `D1 OF R1`.
+fn written(name: &Rc<Tree>) -> String {
+    let after = name.parent().and_then(|p| nodes(&p).into_iter().find(|c| c.child_index() > name.child_index()));
+    match after.filter(|n| n.is_node_named("qualifier")) {
+        Some(of) => format!("{} {}", upper(name), upper(&of)),
+        None => upper(name),
+    }
+}
+
 impl Lowerer<'_> {
     fn as_cobc(&self) -> bool {
         self.rules.report_pages_are_lines()
@@ -290,6 +299,31 @@ impl Lowerer<'_> {
             Some(Target { program, definition: Definition::Other(i) }) if program == self.id => Some(i),
             _ => None,
         })
+    }
+
+    /// The place among the other names of the report of a sum counter, if that is what the identifier `node` is itself.
+    fn report_of_counter(&self, node: &Rc<Tree>) -> Result<Option<usize>> {
+        // What is no name, such as a literal, PAGE-COUNTER or an expression, is refused or taken where it is read.
+        let Ok(name) = self.name(node) else { return Ok(None) };
+        let Some(other) = self.other_of(&name.node)?.map(|i| &self.program.others[i]) else { return Ok(None) };
+        let is_counter = other.name_node.parent().is_some_and(|entry| entry.has_child("sumClause"));
+        Ok(other.in_report.as_ref().filter(|_| is_counter).map(|at| at.report))
+    }
+
+    /// Whether the clauses of a report can only name what the REPORT SECTION pages of Micro Focus and COBOL 85 let them name.
+    /// IBM: SC26-4301-03, p. 158. cobc 3.2 takes sum counters of other reports too, which is refused as each use of one.
+    fn has_names_of_the_standard(&self) -> bool {
+        !self.rules.sums_by_sources() && !self.as_cobc()
+    }
+
+    /// [IBM] SUM and UPON can name an item and a DETAIL of another report by its report-name (SC26-4301-03, pp. 175 and 282). Without it
+    /// the name is one of this report (p. 168).
+    fn is_of_other_report_of_ibm(&self, id: usize, other: usize, has_qualifier: bool) -> bool {
+        self.rules.sums_by_sources() && has_qualifier && self.is_of_other_report(id, other)
+    }
+
+    fn is_of_other_report(&self, id: usize, other: usize) -> bool {
+        self.program.others[other].in_report.as_ref().is_some_and(|at| at.report != self.reports[id].other)
     }
 
     fn begin_report(&mut self, entry: &Rc<Tree>) -> Result<()> {
@@ -361,6 +395,10 @@ impl Lowerer<'_> {
                 "controlClause" => {
                     has_final = parts(&c).iter().any(|p| matches!(p, Part::Word(w) if w == "FINAL"));
                     for n in nodes(&c) {
+                        // "Data-name-1 must not be defined in the Report Section" (HRLHLHRWRI0N; X3.23-1985, XIII-15).
+                        if self.has_names_of_the_standard() && self.report_of_counter(&n)?.is_some() {
+                            return error(&n, format!("{} is an item with SUM, which cannot be a control: move it to an item of WORKING-STORAGE, and name that", upper(&n)));
+                        }
                         let place = self.place(&n, Length::Sent)?;
                         if place.varies() || !place.subscripts.is_empty() {
                             return unsupported(&n);
@@ -592,6 +630,17 @@ impl Lowerer<'_> {
                     };
                     let (sums, groups) = (&self.reports[id].sums, &self.reports[id].groups);
                     let Some(i) = sums.iter().position(|s| s.other == Some(other)) else {
+                        let name = upper(&n);
+                        if self.as_cobc() {
+                            return error(&n, format!("not supported: SUM of {name}, as cobc 3.2 adds at each GENERATE what this item had when it was printed last: docs/using/report-totals.md tells what to write"));
+                        }
+                        if self.is_of_other_report_of_ibm(id, other, below(&n, "qualifier").is_some()) {
+                            return error(&n, format!("not supported: SUM of {name}, an item of another report (SC26-4301-03, p. 175): docs/using/report-totals.md tells what to write"));
+                        }
+                        // What is of this report and has no counter is an item with SOURCE or VALUE.
+                        if self.rules.sums_by_sources() && !self.is_of_other_report(id, other) {
+                            return error(&n, format!("not supported: SUM of {name}, an item of the REPORT SECTION without SUM (SC26-4301-03, p. 167): write its SOURCE in place of {name}, and UPON with the DETAIL in which it is"));
+                        }
                         return error(&n, format!("{} is not an item with SUM in the same report", upper(&n)));
                     };
                     let is_lower = matches!(groups[sums[i].group].of, Type::ControlFooting(l) if l > level);
@@ -601,11 +650,20 @@ impl Lowerer<'_> {
                     }
                     counters.push(i);
                 }
+                // It is resolved with the name before it.
+                "UPON" if n.is_node_named("qualifier") => {}
                 "UPON" => {
                     let detail = self.other_of(&n)?;
                     let is_it = |g: &Group| detail.is_some() && g.other == detail && g.of == Type::Detail;
                     let Some(g) = self.reports[id].groups.iter().position(is_it) else {
-                        return error(&n, format!("{} is not a DETAIL of this report", upper(&n)));
+                        let name = written(&n);
+                        if detail.is_some_and(|d| self.is_of_other_report_of_ibm(id, d, name != upper(&n))) {
+                            return error(&n, format!("not supported: UPON {name}, a group of another report (SC26-4301-03, p. 282): docs/using/report-totals.md tells what to write"));
+                        }
+                        if self.as_cobc() && detail.is_some_and(|d| self.is_of_other_report(id, d)) {
+                            return error(&n, format!("not supported: UPON {name}, a group of another report, as cobc 3.2 adds as without UPON, at each GENERATE of this report: leave UPON out for that"));
+                        }
+                        return error(&n, format!("{} is not a DETAIL of this report", written(&n)));
                     };
                     if items.len() == start {
                         return error(&n, "UPON is only for items which are not in the REPORT SECTION");
@@ -804,6 +862,12 @@ impl Lowerer<'_> {
             (None, kind) => match entry.child_named("sourceClause") {
                 Some(c) => {
                     let [source] = &nodes(&c)[..] else { return unsupported(&c) };
+                    // "Sum counter that is part of the report within which the SOURCE clause appears" (HRLHLHRWRI0Z; X3.23-1985,
+                    // XIII-51).
+                    let is_of_other = |report: usize| report != self.reports[id].other;
+                    if self.has_names_of_the_standard() && self.report_of_counter(source)?.is_some_and(is_of_other) {
+                        return error(source, format!("{} is an item with SUM of another report, which SOURCE cannot name: move it to an item of WORKING-STORAGE before, and name that", upper(source)));
+                    }
                     match self.value(source)? {
                         Value::Operand(from @ Operand::Item(_)) => (from, kind),
                         _ => return unsupported(&c),
@@ -956,8 +1020,8 @@ impl Lowerer<'_> {
         if upper(clause).starts_with("GLOBAL ") {
             return unsupported(clause);
         }
-        let name = self.name(&only(clause)?)?.node;
-        let other = self.other_of(&name)?;
+        let name = only(clause)?;
+        let other = self.other_of(&self.name(&name)?.node)?;
         let as_cobc = self.as_cobc();
         let all = self.reports.iter_mut().flat_map(|r| &mut r.groups);
         let Some(group) = all.into_iter().find(|g| other.is_some() && g.other == other) else {
@@ -1000,7 +1064,7 @@ impl Lowerer<'_> {
     fn report(&self, name: &Rc<Tree>) -> Result<Option<usize>> {
         let other = self.other_of(name)?;
         match self.reports.iter().position(|r| Some(r.other) == other) {
-            None if self.errors.is_empty() => error(name, format!("{} is not a report of this program", upper(name))),
+            None if self.errors.is_empty() => error(name, format!("{} is not a report of this program", written(name))),
             found => Ok(found),
         }
     }
@@ -1026,13 +1090,13 @@ impl Lowerer<'_> {
     /// Also for summary reporting: with the name of a report, all is done but the
     /// printing of a DETAIL.
     pub fn generate(&mut self, s: &Rc<Tree>) -> Result<()> {
-        let name = only(s)?;
+        let name = only_of(s, |c| !c.is_node_named("qualifier"))?;
         let other = self.other_of(&name)?;
         let named = |g: &Group| other.is_some() && g.other == other;
         let group = self.reports.iter().enumerate().find_map(|(i, r)| Some((i, r.groups.iter().position(named)?)));
         let (id, detail) = match group {
             Some((id, g)) if self.reports[id].groups[g].of == Type::Detail => (id, Some(g)),
-            Some(_) => return error(&name, format!("{} is not a DETAIL", upper(&name))),
+            Some(_) => return error(&name, format!("{} is not a DETAIL", written(&name))),
             None => match self.report(&name)? {
                 Some(id) => (id, None),
                 None => return Ok(()),

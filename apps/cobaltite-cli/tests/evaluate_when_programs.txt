@@ -5501,3 +5501,63 @@ initialize v(i)
 display w
 --- out
 0x93y45z6
+=== WHN-330a MF
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 pps.
+   02 pp program-pointer occurs 3.
+01 q program-pointer.
+01 k pic 9 value 1.
+procedure division.
+set pp(1) pp(2) pp(3) to null
+set q to address of program "S"
+initialize k pp(k) replacing numeric by 3 program-pointer by q
+call pp(1)
+if pp(3) = null display "null" end-if
+cancel "S"
+call pp(1)
+display "after"
+stop run.
+end program M.
+identification division.
+program-id. S.
+procedure division.
+display "S"
+goback.
+end program S.
+--- told
+does not have the address of a program, or of one which was cancelled
+--- out
+S
+null
+=== WHN-330b MF
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 pps.
+   02 pp program-pointer occurs 3.
+01 q program-pointer.
+01 k pic 9 value 1.
+procedure division.
+set pp(1) pp(2) pp(3) to null
+set q to address of program "S"
+initialize k pp(k) replacing numeric by 3 program-pointer by q
+if pp(3) = null display "null" end-if
+cancel "S"
+call pp(1)
+display "after"
+stop run.
+end program M.
+identification division.
+program-id. S.
+procedure division.
+display "S"
+goback.
+end program S.
+--- told
+does not have the address of a program, or of one which was cancelled
+--- out
+null

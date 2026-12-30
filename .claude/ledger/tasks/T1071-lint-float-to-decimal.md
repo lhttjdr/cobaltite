@@ -12,7 +12,7 @@ branch:
 depends: [T1003]
 claims: [crates/cobaltite-lint]
 progress: 0
-batch: 300
+batch: 301
 ---
 
 ## Brief

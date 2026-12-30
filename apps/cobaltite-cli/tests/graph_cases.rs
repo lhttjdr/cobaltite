@@ -377,6 +377,44 @@ fn edges_of_invoke_as_server_express_2_0_opfwin_18_2_2_clintr0k() {
     assert_eq!((uses("data:MA/A"), uses("data:MA/V")), (vec!["update".into()], vec!["update".into()]));
 }
 
+/// REPORT-040 (HRLHLHRWRI17, HRLHLHRWRI10; X3.23-1985, XIII-66): two reports have a DETAIL D1, and each statement has the file, the items,
+/// the counters and the USE procedure of the report which it names. A name which can be both has none of them, and that is told.
+/// R1 has another DETAIL D3 with a procedure, which `GENERATE D1 OF R1` does not perform: R1 is no second name there.
+#[test]
+fn files_and_items_of_qualified_details_hrlhlhrwri17() {
+    let root: PathBuf = std::env::temp_dir().join(format!("cobaltite-graph-qualified-details-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(root.join("src")).unwrap();
+    std::fs::copy(cases().join("mf/cobaltite.toml"), root.join("cobaltite.toml")).unwrap();
+    let report = |n: u32, source: &str, addend: &str| {
+        format!("RD R{n} CONTROL IS FINAL.\n01 D1 TYPE DETAIL LINE PLUS 1.\n05 COLUMN 1 PIC 9 SOURCE {source}.\n01 FT TYPE CONTROL FOOTING FINAL LINE PLUS 1.\n05 COLUMN 1 PIC 99 SUM {addend} UPON D1 OF R{n}.\n")
+    };
+    let source = format!(
+        "IDENTIFICATION DIVISION.\nPROGRAM-ID. MA.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\nSELECT F ASSIGN TO \"F\".\nSELECT G ASSIGN TO \"G\".\n\
+         DATA DIVISION.\nFILE SECTION.\nFD F REPORT IS R1.\nFD G REPORT IS R2.\nWORKING-STORAGE SECTION.\n01 A PIC 9.\n01 B PIC 9.\n01 C PIC 9.\n01 E PIC 9.\n\
+         REPORT SECTION.\n{}{}PROCEDURE DIVISION.\nDECLARATIVES.\nDS SECTION.\nUSE BEFORE REPORTING D1 OF R2.\nDP.\nCONTINUE.\nES SECTION.\nUSE BEFORE REPORTING D3.\nEP.\nCONTINUE.\nEND DECLARATIVES.\nMS SECTION.\n\
+         M1.\nINITIATE R1 R2.\nGENERATE D1 OF R1.\nGENERATE D1 IN R2.\nGENERATE D1.\nTERMINATE R2.\nDISPLAY PAGE-COUNTER OF R1 PAGE-COUNTER OF R2.\nSTOP RUN.\n",
+        report(1, "A", "C") + "01 D3 TYPE DETAIL LINE PLUS 1.\n05 COLUMN 1 PIC 9 SOURCE E.\n",
+        report(2, "B", "E"),
+    );
+    std::fs::write(root.join("src/ma.cbl"), source).unwrap();
+    let found = found(&graph_of(&root, "qualified-details"));
+    let _ = std::fs::remove_dir_all(&root);
+    let expected = [
+        "rw M1.2=W:F",
+        "rw M1.3=W:G",
+        "rw M1.4=",
+        "rw M1.5=W:G",
+        "uses M1.2=ir:A ir:C ir:R1.PAGE-COUNTER iw:R1.PAGE-COUNTER",
+        "uses M1.3=ir:B ir:E ir:R2.PAGE-COUNTER iw:R2.PAGE-COUNTER",
+        "unknown M1.3:use-reporting M1.4:file",
+        "reach M1.6:R1.PAGE-COUNTER<M1.1,M1.2",
+        "reach M1.6:R2.PAGE-COUNTER<M1.1,M1.3,M1.5",
+    ];
+    let wrong: Vec<String> = expected.iter().filter_map(|e| Some(format!("{e}: {}", difference(&found["MA"], e)?))).collect();
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
 /// LKP-183 (18.2.2 of opfwin, Server Express 2.0): the item and AS on two lines, with a line number and a comment line between them.
 #[test]
 fn invoke_as_on_two_lines_server_express_2_0_opfwin_18_2_2() {
@@ -1233,4 +1271,122 @@ fn argument_of_a_program_with_small_letters_hrcdrhcdir1r() {
     assert_eq!(uses, ["update"]);
     let writer = graph.iter().find(|v| v["label"] == "DEFINES_INTO" && v["start"]["id"] == "statement:LETTERS//#2" && v["end"]["id"].as_str().unwrap().contains("X")).expect("the CALL gives X a value");
     assert!(graph.iter().any(|v| v["label"] == "REACHES" && v["start"]["id"] == writer["end"]["id"] && v["end"]["id"] == "statement:LETTERS//#3"));
+}
+
+/// The graph of a case of a table in free format, with its copybooks.
+fn graph_of_case(table: &str, id: &str) -> Vec<serde_json::Value> {
+    let case = table.split("=== ").find(|c| c.starts_with(&format!("{id} "))).unwrap_or_else(|| panic!("no {id}"));
+    let program = case.split_once("--- status ").unwrap().1.split_once('\n').unwrap().1.split("--- out\n").next().unwrap();
+    let mut parts = program.split("--- file ");
+    let source: String = parts.next().unwrap().lines().filter(|l| !l.starts_with("--- ")).map(|l| format!("{l}\n")).collect();
+    let copybooks: Vec<(String, String)> = parts.map(|p| p.split_once('\n').unwrap()).filter(|(name, _)| name.ends_with(".cpy")).map(|(name, text)| (format!("copy/{name}"), text.to_string())).collect();
+    graph_of_files(id, &[("src/m.cbl".to_string(), source)].into_iter().chain(copybooks).collect::<Vec<_>>())
+}
+
+fn graph_of_files(name: &str, files: &[(String, String)]) -> Vec<serde_json::Value> {
+    let root: PathBuf = std::env::temp_dir().join(format!("cobaltite-graph-files-{name}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(root.join("src")).unwrap();
+    std::fs::create_dir_all(root.join("copy")).unwrap();
+    std::fs::write(root.join("cobaltite.toml"), "[project]\nname = \"p\"\nsources = [\"src\"]\n\n[source]\nformat = \"free\"\ndialect = \"mf\"\n\n[copybooks]\npaths = [\"copy\"]\n").unwrap();
+    files.iter().for_each(|(file, text)| std::fs::write(root.join(file), text).unwrap());
+    let graph = graph_of(&root, name);
+    let _ = std::fs::remove_dir_all(&root);
+    graph
+}
+
+fn id_of(v: &serde_json::Value) -> String {
+    v.as_str().unwrap().to_string()
+}
+
+/// The statements with this verb, in the order of the program.
+fn with_verb(graph: &[serde_json::Value], verb: &str) -> Vec<String> {
+    let number = |id: &String| id.rsplit_once('#').unwrap().1.parse::<usize>().unwrap();
+    let mut all: Vec<String> = graph.iter().filter(|v| v["type"] == "node" && v["properties"]["verb"] == verb).map(|v| id_of(&v["id"])).collect();
+    all.sort_by_key(number);
+    all
+}
+
+/// How a statement uses an item.
+fn uses_of(graph: &[serde_json::Value], statement: &str, item: &str) -> Vec<String> {
+    graph.iter().filter(|v| v["label"] == "USES" && v["start"]["id"] == statement && v["end"]["id"] == item).map(|v| id_of(&v["properties"]["access"])).collect()
+}
+
+/// The statements whose value of the item gets to this one.
+fn writers_of(graph: &[serde_json::Value], statement: &str, item: &str) -> BTreeSet<String> {
+    let of_item: BTreeSet<String> = graph.iter().filter(|v| v["type"] == "node" && v["properties"]["item"] == item).map(|v| id_of(&v["id"])).collect();
+    let reach: BTreeSet<String> = graph.iter().filter(|v| v["label"] == "REACHES" && v["end"]["id"] == statement).map(|v| id_of(&v["start"]["id"])).filter(|d| of_item.contains(d)).collect();
+    graph.iter().filter(|v| v["label"] == "DEFINES_INTO" && reach.contains(&id_of(&v["end"]["id"]))).map(|v| id_of(&v["start"]["id"])).collect()
+}
+
+fn writes_a_file(graph: &[serde_json::Value], statement: &str) -> bool {
+    graph.iter().any(|v| v["label"] == "WRITES" && v["start"]["id"] == statement)
+}
+
+/// GRF-114 (HRLHLHCLANU045F012, HRLHLHCLANU008; ours: what a pointer has is not followed, and that is told): the graph of PGA-132 and 133: `CALL P` has
+/// `call-target` and no edge, also where only a contained program has the name, and `CALL "S"` goes to the contained S alone.
+#[test]
+fn calls_of_a_pointer_beside_a_contained_program_hrlhlhclanu045f012_hrlhlhclanu008() {
+    let table = include_str!("program_address_cases.txt");
+    for (id, expected) in [("PGA-132", ""), ("PGA-133", "M>M/S")] {
+        let graph = graph_of_case(table, id);
+        let calls: BTreeSet<String> = graph.iter().filter(|v| v["label"] == "CALLS").map(|v| format!("{}>{}", id_of(&v["start"]["id"]).trim_start_matches("statement:").split("//").next().unwrap(), id_of(&v["end"]["id"]).trim_start_matches("program:"))).collect();
+        assert_eq!(calls, set_of(expected), "{id}");
+        let told = graph.iter().filter(|v| v["properties"]["unknown"].as_array().is_some_and(|u| u.iter().any(|r| r == "call-target"))).count();
+        assert_eq!(told, 1, "{id}");
+    }
+}
+
+/// DFL-897: the name of a program in an item is read by SET ... TO ADDRESS OF PROGRAM N, and what it has comes from the MOVE before (HRLHLHCLANU045F012).
+#[test]
+fn the_name_of_a_program_comes_from_the_move_hrlhlhclanu045f012() {
+    let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 P USAGE PROCEDURE-POINTER.\n01 N PIC X(8).\nPROCEDURE DIVISION.\nMOVE \"S\" TO N.\nSET P TO ADDRESS OF PROGRAM N.\nCALL P.\nSTOP RUN.\nEND PROGRAM M.\nIDENTIFICATION DIVISION.\nPROGRAM-ID. S.\nPROCEDURE DIVISION.\nGOBACK.\nEND PROGRAM S.\n";
+    let graph = graph_of_files("name-in-item", &[("src/m.cbl".to_string(), source.to_string())]);
+    assert_eq!(uses_of(&graph, "statement:M//#2", "data:M/N"), ["read"]);
+    assert_eq!(writers_of(&graph, "statement:M//#2", "data:M/N"), set_of("statement:M//#1"));
+}
+
+/// The graphs of REPORT-180 to 184. A GENERATE of a report whose RD is in a copybook reads the item of WORKING-STORAGE (HRLHLHRWRI0Q) and writes the file; what
+/// the item has comes from the program with the same letters of the literal (HRLHLHCLANU005), from the CALL of a pointer which passes it
+/// (HRLHLHCLANU045F012), and from the ADD before it; and JSON GENERATE is no GENERATE of the report.
+#[test]
+fn reports_in_copybooks_beside_other_statements_hrlhlhrwri0q_hrlhlhclanu005_hrlhlhclanu045f012() {
+    let table = include_str!("report_copy_cases.txt");
+    for (case, is_one) in [("REPORT-180", true), ("REPORT-181", false)] {
+        let graph = graph_of_case(table, case);
+        let moves = with_verb(&graph, "MOVE");
+        let of_main = moves.iter().find(|m| m.starts_with("statement:M/")).unwrap();
+        let of_called = moves.iter().find(|m| m.starts_with("statement:S/")).unwrap();
+        let generates = with_verb(&graph, "GENERATE");
+        assert_eq!(generates.len(), 2, "{case}");
+        for generate in &generates {
+            let writers = writers_of(&graph, generate, "data:M/D1.V");
+            assert_eq!(uses_of(&graph, generate, "data:M/D1.V"), ["read"], "{case} {generate}");
+            assert!(writes_a_file(&graph, generate), "{case} {generate}");
+            assert_eq!(writers.contains(of_called), is_one, "{case} {generate}: {writers:?}");
+            assert!(is_one || writers == set_of(of_main), "{case} {generate}: {writers:?}");
+        }
+    }
+    let graph = graph_of_case(table, "REPORT-182");
+    let [sets, calls, generates] = ["SET", "CALL", "GENERATE"].map(|verb| with_verb(&graph, verb));
+    assert_eq!([sets.len(), calls.len(), generates.len()], [2, 2, 2]);
+    assert!(!graph.iter().any(|v| v["label"] == "CALLS"));
+    for n in 0..2 {
+        assert_eq!((uses_of(&graph, &sets[n], "data:M/N"), uses_of(&graph, &sets[n], "data:M/P")), (vec!["read".to_string()], vec!["write".to_string()]), "{n}");
+        assert_eq!(uses_of(&graph, &calls[n], "data:M/A"), ["update"], "{n}");
+        let call = graph.iter().find(|v| v["id"] == calls[n]).unwrap();
+        assert!(call["properties"]["unknown"].as_array().is_some_and(|u| u.iter().any(|r| r == "call-target")), "{call}");
+        assert_eq!(uses_of(&graph, &generates[n], "data:M/A"), ["read"], "{n}");
+        assert!(writers_of(&graph, &generates[n], "data:M/A").contains(&calls[n]), "{n}: {:?}", writers_of(&graph, &generates[n], "data:M/A"));
+    }
+    let graph = graph_of_case(table, "REPORT-184");
+    let [json, adds, generates] = ["JSON", "ADD", "GENERATE"].map(|verb| with_verb(&graph, verb));
+    assert_eq!([json.len(), adds.len(), generates.len()], [2, 2, 2]);
+    for n in 0..2 {
+        assert_eq!(["data:M/T", "data:M/N"].map(|d| uses_of(&graph, &json[n], d)), [["write"], ["write"]], "{n}");
+        assert!(["data:M/G", "data:M/G.A"].iter().any(|d| uses_of(&graph, &json[n], d) == ["read"]) && !writes_a_file(&graph, &json[n]), "{n}");
+        assert_eq!(uses_of(&graph, &generates[n], "data:M/G.A"), ["read"], "{n}");
+        assert_eq!(writers_of(&graph, &generates[n], "data:M/G.A"), set_of(&adds[n]), "{n}");
+        assert!(writes_a_file(&graph, &generates[n]), "{n}");
+    }
 }

@@ -614,6 +614,7 @@ impl Display for Address {
             Address::In(p) => write!(f, "{p}"),
             Address::Of(p) => write!(f, "address of {p}"),
             Address::Program(name) => write!(f, "program {name}"),
+            Address::Outermost(name) => write!(f, "outermost program {name}"),
         }
     }
 }

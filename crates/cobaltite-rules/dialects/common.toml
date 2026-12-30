@@ -14,6 +14,8 @@ omitted-arguments = "refused"
 elements-as-numbers = "not-told"
 # The release can have the omitted-argument and the instance-of condition: whether they are executed is told elsewhere.
 omitted-and-instance-conditions = true
+# The release can have ADDRESS OF PROGRAM: whether it is executed is told elsewhere.
+address-of-program = true
 # With DECIMAL-POINT IS COMMA, 1,2 in subscripts: "decimal", one literal (ISO/IEC 1989:2002 12.2.6, general rule 14; Enterprise
 # COBOL 6.4 Language Reference, p. 131), or "separates", two subscripts.
 commas-in-subscripts = "decimal"

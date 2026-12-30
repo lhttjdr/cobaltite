@@ -302,6 +302,8 @@ fn sets(model: &Model, q: usize, out: &mut Vec<Given>) {
             let from = match c.name().unwrap_or_default() {
                 "to" => match c.children().into_iter().find(|x| x.is_node()) {
                     Some(x) if x.is_node_named("null") => Source::Null,
+                    // [MF] The address of a program, not of the item with its name.
+                    Some(x) if cobaltite_semantics::is_program_address(&x) => Source::Unknown,
                     Some(x) if x.is_node_named("addressOf") => match item_in(&x, &refs) {
                         Some((owner, item)) => {
                             let moved = ["subscript", "referenceModifier"].iter().any(|n| crate::sql::below(&x, n).is_some()) || in_table(&model.programs[owner], item);

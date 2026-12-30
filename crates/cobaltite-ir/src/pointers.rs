@@ -9,6 +9,7 @@ use std::rc::Rc;
 use cobaltite_core::trees::Tree;
 use cobaltite_runtime::{Kind, Pointer};
 use cobaltite_semantics as sem;
+use sem::is_program_address;
 use sem::{Definition, ItemId, Section, Target, Usage};
 
 use crate::length::Length;
@@ -56,6 +57,8 @@ pub enum Address {
     Of(Place),
     /// Where a program starts, which has this name.
     Program(Operand),
+    /// [MF] ADDRESS OF PROGRAM: of the outermost program with this name, or NULL (HRLHLHCLANU045F012).
+    Outermost(Operand),
 }
 
 impl Based {
@@ -68,6 +71,8 @@ impl Based {
 /// The names of which a statement has the address, or sets it.
 pub(crate) fn with_address(node: &Rc<Tree>, out: &mut Vec<Rc<Tree>>) {
     match node.name().unwrap_or_default() {
+        // [MF] The item has the name of a program, and its own address is not taken.
+        "addressOf" if is_program_address(node) => {}
         "addressOf" | "dataAddressIdentifier" => out.extend(below(node, "dataName")),
         "allocateStatement" => out.extend(node.child_named("qualifiedDataName").and_then(|n| below(&n, "dataName"))),
         // ADDRESS OF X in an option of EXEC CICS, whose words are all of it.
@@ -102,7 +107,7 @@ pub(crate) fn is_of_program(address: &Address) -> Option<bool> {
         Address::Null => None,
         Address::In(p) => pointer_in(p).map(|p| p.of_program),
         Address::Of(_) => Some(false),
-        Address::Program(_) => Some(true),
+        Address::Program(_) | Address::Outermost(_) => Some(true),
     }
 }
 
@@ -214,6 +219,9 @@ impl Lowerer<'_> {
     /// `ADDRESS OF X`
     pub fn address_of(&self, node: &Rc<Tree>) -> Result<Address> {
         self.needs_pointers(node)?;
+        if is_program_address(node) {
+            return self.address_of_program(node);
+        }
         let item = only(node)?;
         let is_plain = parts(node).iter().all(|p| match p {
             Part::Word(w) => matches!(w.as_str(), "ADDRESS" | "OF" | "IN"),
@@ -238,6 +246,38 @@ impl Lowerer<'_> {
         Ok(Address::Of(place))
     }
 
+    /// [MF] `ADDRESS OF PROGRAM S`: that of the outermost program with the name, or NULL (HRLHLHCLANU045F012; design/mf-program-address.md).
+    fn address_of_program(&self, node: &Rc<Tree>) -> Result<Address> {
+        self.has_program_address(node)?;
+        let given = only(node)?;
+        if let Some(Target { program, definition: Definition::Other(i) }) = self.name(&given).ok().and_then(|n| self.resolved(&n.node).ok().flatten()) {
+            if self.outwards().any(|l| l.id == program && l.program.others[i].kind == "program") {
+                return error(node, format!("not supported: {}, a program prototype of the REPOSITORY (HRLHLHCLANU045F012)", text_of(node)));
+            }
+        }
+        let name = self.name_of_program(&given)?;
+        self.is_no_cut_program(&name, "ADDRESS OF PROGRAM", node)?;
+        self.not_cut(name, node, "ADDRESS OF PROGRAM").map(Address::Outermost)
+    }
+
+    /// Refuses ADDRESS OF PROGRAM where the dialect or its level does not have it.
+    fn has_program_address(&self, node: &Rc<Tree>) -> Result<()> {
+        if self.rules.surroundings != cobaltite_rules::Surroundings::MicroFocus {
+            return unsupported(node);
+        }
+        let name = only(node).map(|n| text_of(&n)).unwrap_or_default();
+        self.before_net_express_4("ADDRESS OF PROGRAM", &name, self.dialect().address_of_program, "lrclan").map_or(Ok(()), |why| error(node, why))
+    }
+
+    /// Refuses ADDRESS OF PROGRAM as a receiver: the page has it as a value alone.
+    pub(crate) fn is_no_program_address(&self, node: &Rc<Tree>) -> Result<()> {
+        if !is_program_address(node) {
+            return Ok(());
+        }
+        self.has_program_address(node)?;
+        error(node, format!("{} gets no value: it can only be read (HRLHLHCLANU045F012)", text_of(node)))
+    }
+
     /// The address which a value is, if it is one.
     pub fn as_address(&self, value: &Value) -> Option<Address> {
         match value {
@@ -249,6 +289,7 @@ impl Lowerer<'_> {
 
     /// A pointer which is changed: an item, or `ADDRESS OF X`. `None` if it is something else.
     pub fn pointer_target(&self, node: &Rc<Tree>) -> Result<Option<Place>> {
+        self.is_no_program_address(node)?;
         if node.is_node_named("addressOf") {
             return self.register_of(&only(node)?).map(|(pointer, _)| Some(pointer));
         }
@@ -266,6 +307,7 @@ impl Lowerer<'_> {
     pub fn set_pointers(&mut self, targets: Vec<Rc<Tree>>, value: &Rc<Tree>, s: &Rc<Tree>) -> Result<Vec<Rc<Tree>>> {
         let (mut to, mut others) = (Vec::new(), Vec::new());
         for t in targets {
+            self.is_no_program_address(&t)?;
             if t.is_node_named("addressOf") {
                 to.extend(self.registers_of(&only(&t)?)?.0);
                 continue;

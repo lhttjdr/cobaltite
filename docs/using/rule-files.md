@@ -77,6 +77,7 @@ With it `QUOTE` is an apostrophe, `$SET OUR-TRACE` is passed over, and `$SET OUR
 - **Leave `extends = ["MF"]` out of a second file.** With it the file brings the built-in values once more, and they count over those of the file before. Without it the file says only what is in it.
 - **A value without `since` holds at every release**, also where it is the one which Cobaltite has for the last release. For a rule that differs by release, put it under `since` if it is not meant for the older ones.
 - **`syntax = "MF:NE-3.0"` in a file gives the rules that the file does not name their values at that release.** Check this in a file which names a release there and relied on the values of the last one.
+- **If no file extends a dialect, only the rules which the files name are there.** A program which needs another one is refused before the run, with the name of the rule: `there is no rule for run.json-all-suppressed` for [`JSON GENERATE` with `SUPPRESS`](json-null.md#a-rule-file-without-json-all-suppressed), `run.external-record-names` for [an `EXTERNAL` record with `AS`](calls.md#a-rule-file-without-external-record-names).
 - An option, such as a directive in the source, counts before all files.
   - `P64` and `INTLEVEL` of Micro Focus only tell how many digits a binary item can have. Sizes of COMP, COMP-5 or COMP-X in your file which are not the built-in ones stay as they are, also for the number of digits. `IBMCOMP` and `NOIBMCOMP` tell the bytes and replace them.
 
