@@ -14,17 +14,21 @@
 //! `--- told` is a part of the message, words which only the refusal of the row has. `--- file` is another file
 //! beside the source; `keys.toml` is the description of the input with the keys of a program which uses the screen, for `run` and the
 //! compiled program. `--- items` are the items of the program M, with `=` and the length where the page gives it, or the ids of
-//! nodes of the graph, as `paragraph:M/S1/P1`.
+//! nodes of the graph, as `paragraph:M/S1/P1` and `data:S/P=4`. The length is worked out from the picture and the page, not taken from
+//! our output; `=?` is one which the graph must not tell (`graph_items/mod.rs`). Without items
+//! nothing would be compared, so `rows_and_programs` refuses such a case.
 
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 
+mod graph_items;
 mod native;
 mod not_yet;
 mod parallel;
 
+use graph_items::{Item, Nodes};
 use not_yet::NotYet;
 
 /// The programs of a table: `tests/<first>.txt`, `design/cases/<second>.tsv`.
@@ -44,7 +48,7 @@ struct Case {
     files: Vec<(String, String)>,
     out: String,
     told: Option<String>,
-    items: Vec<(String, Option<i64>)>,
+    items: Vec<Item>,
     /// The beginning of each warning of ADDRESS OF PROGRAM, in their order.
     warned: Vec<String>,
 }
@@ -80,10 +84,7 @@ fn cases(file: &str) -> Vec<Case> {
             out: out.trim_end_matches('\n').to_string(),
             told,
             warned,
-            items: items
-                .split_whitespace()
-                .map(|i| i.split_once('=').map_or((i.to_string(), None), |(name, length)| (name.to_string(), Some(length.parse().unwrap()))))
-                .collect(),
+            items: graph_items::items(items),
         });
     }
     all
@@ -203,7 +204,7 @@ fn check(case: &Case, folder: &Path) -> (&'static str, String) {
 }
 
 /// The nodes of the graph of the case: id, and the length of an item.
-fn graph(case: &Case, folder: &Path) -> Result<BTreeMap<String, Option<i64>>, String> {
+fn graph(case: &Case, folder: &Path) -> Result<Nodes, String> {
     case.write(&folder.join("src"));
     let option = |name: &str, default: &str| {
         let value = case.options.iter().position(|o| o == name).map_or(default, |at| &case.options[at + 1]);
@@ -214,17 +215,22 @@ fn graph(case: &Case, folder: &Path) -> Result<BTreeMap<String, Option<i64>>, St
     fs::write(folder.join("cobaltite.toml"), settings).unwrap();
     let o = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(["analyze", "--compress", "none", "--project", ".", "-o", "out"]).current_dir(folder).output().unwrap();
     let Ok(lines) = fs::read_to_string(folder.join("out/graph.ndjson")) else { return Err(shown(&o)) };
-    let nodes = lines.lines().map(|l| serde_json::from_str::<serde_json::Value>(l).unwrap()).filter(|n| n["type"] == "node");
-    Ok(nodes.map(|n| (n["id"].as_str().unwrap().to_string(), n["properties"]["length"].as_i64())).collect())
+    Ok(graph_items::nodes(&lines))
 }
 
-/// What the graph says of an item of the case: a node id, or the name of an item of the program M at any level.
-fn node(graph: &BTreeMap<String, Option<i64>>, name: &str) -> Option<Option<i64>> {
-    if name.contains(':') {
-        return graph.get(name).copied();
-    }
-    let of_m = |id: &String| id.strip_prefix("data:M/").is_some_and(|path| path.rsplit('.').next() == Some(name));
-    graph.iter().find(|(id, _)| of_m(id)).map(|(_, length)| *length)
+/// A mark for the graph without items would compare nothing, whatever the graph has.
+fn compares_nothing(case: &Case) -> bool {
+    case.marks[4] != "n/a" && case.items.is_empty()
+}
+
+#[test]
+fn a_graph_without_items_is_refused() {
+    let mut case = cases("data_cases").into_iter().find(|c| c.marks[4] == "yes").unwrap();
+    assert!(!compares_nothing(&case));
+    case.items.clear();
+    assert!(compares_nothing(&case));
+    case.marks[4] = "n/a".into();
+    assert!(!compares_nothing(&case));
 }
 
 #[test]
@@ -1193,16 +1199,11 @@ fn each_in_every_way(file: &str) {
         // `analyze` does not take `--rules`.
         if case.status.is_some() && case.marks[4] != "n/a" {
             let graph = graph(case, &here.join("g"));
-            let said = graph.as_ref().err().cloned().unwrap_or_default();
-            let nodes = graph.unwrap_or_default();
-            let of = |name: &String| node(&nodes, name);
-            let other = case.items.iter().find(|(name, length)| of(name).is_none_or(|l| length.is_some() && l != *length));
-            let mark = match other {
-                None if said.is_empty() => "yes",
-                Some((name, _)) if of(name).flatten().is_some() => "wrong",
-                _ => "no",
+            let (mark, other) = match graph {
+                Err(said) => ("no", said),
+                Ok(nodes) => graph_items::mark(&nodes, &case.items),
             };
-            found.push((4, mark, other.map_or(said, |(name, length)| format!("{name}: {:?} for {length:?}", of(name)))));
+            found.push((4, mark, other));
         }
         let mut wrong: Vec<String> =
             found.into_iter().filter(|(way, mark, _)| case.marks[*way] != *mark).map(|(way, mark, text)| format!("{} is {mark}, and {} in the case: {text}", WAYS[way], case.marks[way])).collect();
@@ -1243,6 +1244,7 @@ fn rows_of(file: &str, table: &str) {
         assert_eq!([&row[4], &row[5], &row[6], &row[10], &row[11]], [&ways[0], &ways[1], &ways[2], &ways[3], &ways[4]], "{}", case.id);
         assert!(case.marks[..3].iter().all(|m| ["yes", "no", "wrong"].contains(&m.as_str())), "{}", case.id);
         assert!((case.marks[4] == "n/a") == case.status.is_none() || case.options.iter().any(|o| o == "--rules"), "{}", case.id);
+        assert!(!compares_nothing(&case), "{}: `graph {}` without `--- items` compares nothing", case.id, case.marks[4]);
         assert_eq!(row[7], format!("apps/cobaltite-cli/tests/data_cases.rs::{file}"), "{}", case.id);
         assert!(case.title.ends_with(&format!("({})", row[3])), "{}: other pages", case.id);
         let is_defect = case.marks.iter().any(|m| m == "no" || m == "wrong");

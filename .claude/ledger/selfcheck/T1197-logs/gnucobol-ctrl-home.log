@@ -1,0 +1,11 @@
+cobc (GnuCOBOL) 3.2.0
+a program with two items TO A, TO B of X(5), in tmux
+keys a b Z Enter | cursor before Z (from 0) 0,2 | [abZ  ][     ]
+keys a b Home Z Enter | cursor before Z (from 0) 0,0 | [Zb   ][     ]
+keys a b C-Home Z Enter | cursor before Z (from 0) 0,2 | [abZ  ][     ]
+keys a b End Z Enter | cursor before Z (from 0) 1,0 | [ab   ][Z    ]
+keys a b C-End Z Enter | cursor before Z (from 0) 0,2 | [abZ  ][     ]
+keys a b Tab c d C-Home Z Enter | cursor before Z (from 0) 1,2 | [ab   ][cdZ  ]
+keys a b Tab c d Home Z Enter | cursor before Z (from 0) 0,0 | [Zb   ][cd   ]
+keys a b Tab c d C-End Z Enter | cursor before Z (from 0) 1,2 | [ab   ][cdZ  ]
+keys a b Tab c d End Z Enter | cursor before Z (from 0) 1,0 | [ab   ][Zd   ]

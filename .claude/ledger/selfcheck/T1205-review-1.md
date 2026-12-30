@@ -1,0 +1,11 @@
+# T1205 design (5a3ed2a81), review 1: RETURN; decisions of the PM in bold
+1. UDT078 must also cover the mainframe directives without DIALECT ($SET VSC2, OSVS, DOSVS, COBOL370): v1.cbl would run and show `123-`, though the KB names VSC2. **They count; a row each.**
+2. (still so) `unguaranteed` of UDT078 shows `005-` against its only source ("the sign is no longer displayed"; KB of 2013, so before 2.2 and 3.0). **The form of DISPSIGN"COMPAT".** Correct "not known in which releases" and MDN-045, 046.
+3. The note on assumed rules: a row for run, compiled, Java, also with DISPSIGN"ROCKET". **`java` prints it at the translation, as `compile` does, in this task (for every assumed rule, COMP-5 too).**
+4. MDN-040: Java needs TRUNC, then the result is `-005`; NOTRUNC `-0005`: split the row, directives in it.
+5. Rows: signed COMP-6 with COMP-6"2"; NUMERIC SIGN IS LEADING in SPECIAL-NAMES; COMP-3 with a sign and SIGN LEADING with 1, 18, 38 digits; RETURN-CODE and the other registers in the tables.
+6. The refusal of COMP-X with a sign: the remedy (leave out the S) in its words.
+7. The first `reader` line: interp/functions.rs:102, native/calls.rs:220, 295, java/functions.rs:229, java/rules.rs:51, java/places.rs:81, ir/functions.rs:1109: nothing changes there, say so.
+COMP-X without a point: right; say that more than one byte follows from the rule of COMP-5, itself assumed.
+
+**Evidence changed (PM, 2026-12-30 14:20): COMP-3 has its sign IN FRONT, by default, with the note.** comp.lang.cobol, 2008-05-27, "Undefined behaviour" (`<g1hvnj$jol$00$1@news.t-online.com>` and its thread): one run of Micro Focus with the whole program: S9(05), S9(03)V9(02), S9(09), S9(11)V9(02) of DISPLAY give `[00000+]` …, the same four with COMP-3 `[+00000]` …, the unsigned COMP-3 `[00000]`. Second: 2008-12-31 (`<1230742707@f1.n250.z2.fidonet.ftn>`), Microsoft COBOL 4.5 by Micro Focus, PACKED-DECIMAL `+246`, `-23000`. Thread 6381 is no evidence for COMP-3. The rule: behind for DISPLAY (without SIGN LEADING), in front for COMP, COMP-3, COMP-5. "depends on the data definition" (gwe1742953112886) speaks of the SIGN clause. The field list of CICS SEND MAP then keeps `-005`. No Visual COBOL run with COMP-3 was found: the note says so.

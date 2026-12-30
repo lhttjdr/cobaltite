@@ -1097,6 +1097,28 @@ fn a_directive_of_a_rule_file() {
     }
 }
 
+/// STR-270, 272, 273 (HRLHLHCOMP02): a copybook which cannot be read alone is information in the editor, at the place where the parser
+/// stopped, with copybooks read and without; a source and a copybook with a source unit are errors.
+#[test]
+fn a_copybook_which_is_a_part_is_information_hrlhlhcomp02() {
+    for expand in [true, false] {
+        let toml = format!("[project]\nsources = [\"src\"]\n\n[source]\nformat = \"free\"\ndialect = \"mf\"\n\n[copybooks]\npaths = [\"copy\"]\nexpand = {expand}\n");
+        let part = "PIC X(20).\n";
+        let folder = Folder::new(&format!("part-{expand}"), &[("cobaltite.toml", &toml), ("src/N.cpy", part), ("copy/N.cbl", part), ("src/N.cbl", part), ("src/W.cpy", "PROGRAM-ID. W.\n)( IS NOT COBOL.\n")]);
+        let editor = Editor::new(Some(&folder), json!({}));
+        for (file, text, severity) in [("src/N.cpy", part, 3), ("copy/N.cbl", part, 3), ("src/N.cbl", part, 1), ("src/W.cpy", "PROGRAM-ID. W.\n)( IS NOT COBOL.\n", 1)] {
+            let uri = folder.uri(file);
+            editor.open(&uri, text);
+            let (_, found) = editor.diagnostics(&uri);
+            let [one] = &found[..] else { panic!("{file} {expand}: {found:?}") };
+            assert_eq!(one["severity"], severity, "{file} {expand}: {one}");
+            let words = if severity == 3 { "this copybook cannot be read alone: " } else { "Incomplete parse." };
+            assert!(one["message"].as_str().unwrap().starts_with(words), "{file} {expand}: {one}");
+        }
+        editor.stop();
+    }
+}
+
 /// STR-244 (HRLHLHPDF101): text before a program is an error at its place, a source without a program has a warning, and a copybook
 /// nothing.
 #[test]

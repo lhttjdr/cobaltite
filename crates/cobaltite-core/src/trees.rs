@@ -1,7 +1,7 @@
 //! Syntax trees (`koopa.core.trees`).
 
 use std::any::Any;
-use std::cell::{Cell, OnceCell};
+use std::cell::{Cell, OnceCell, RefCell};
 use std::fmt;
 use std::path::{Path, PathBuf};
 use std::rc::{Rc, Weak};
@@ -23,8 +23,34 @@ pub struct Tree {
     /// Beside `is_applied` and `access`, in one word.
     child_index: Cell<i32>,
     is_applied: Cell<bool>,
-    copybook: OnceCell<Box<PathBuf>>,
+    noted: OnceCell<Box<Noted>>,
     access: Cell<Option<Access>>,
+}
+
+/// What the preprocessor notes of a statement which it did.
+#[derive(Default)]
+struct Noted {
+    copybook: OnceCell<PathBuf>,
+    replaced: RefCell<Vec<ReplacedText>>,
+}
+
+/// Text which a REPLACE statement took: what it was, and where it stood among the words of the program.
+#[derive(Clone, Debug)]
+pub struct ReplacedText {
+    /// The text as it is written.
+    pub text: String,
+    /// Where it begins.
+    pub start: Position,
+    /// Whether a word of it is of a copybook of COPY.
+    pub is_copied: bool,
+    /// The last word before it which stands in the program as it is written, and how many words replacements wrote since.
+    pub before: Option<TokenRef>,
+    pub written_since: usize,
+    /// Whether the word right before it is a period, or there is none.
+    pub after_period: bool,
+    /// What stands there now, and how many words that is.
+    pub gives: String,
+    pub written: usize,
 }
 
 impl Tree {
@@ -35,7 +61,7 @@ impl Tree {
             parent: Cell::new(Weak::new()),
             child_index: Cell::new(-1),
             is_applied: Cell::new(false),
-            copybook: OnceCell::new(),
+            noted: OnceCell::new(),
             access: Cell::new(None),
         })
     }
@@ -55,12 +81,22 @@ impl Tree {
     /// Notes the file which the preprocessor took for this COPY statement, so that what is
     /// told about the statement names the file which the text after it came from.
     pub fn set_copybook(&self, file: &Path) {
-        _ = self.copybook.set(Box::new(file.to_path_buf()));
+        _ = self.noted.get_or_init(Default::default).copybook.set(file.to_path_buf());
     }
 
     /// The file which the preprocessor took for this COPY statement, if it took one.
     pub fn copybook(&self) -> Option<&Path> {
-        self.copybook.get().map(|f| f.as_path())
+        self.noted.get()?.copybook.get().map(|f| f.as_path())
+    }
+
+    /// Notes text which this REPLACE statement took.
+    pub fn note_replaced(&self, text: ReplacedText) {
+        self.noted.get_or_init(Default::default).replaced.borrow_mut().push(text);
+    }
+
+    /// The text which this REPLACE statement took, in the order of the program.
+    pub fn replaced(&self) -> Vec<ReplacedText> {
+        self.noted.get().map(|n| n.replaced.borrow().clone()).unwrap_or_default()
     }
 
     pub fn data(&self) -> &Data {
@@ -75,6 +111,7 @@ impl Tree {
         if let Some(file) = self.copybook() {
             made.set_copybook(file);
         }
+        self.replaced().into_iter().for_each(|r| made.note_replaced(r));
         self.children().iter().for_each(|c| made.add_child(c.copied()));
         made
     }
@@ -571,12 +608,55 @@ fn index_of(i: usize) -> i32 {
 /// Whether a node is a COPY statement whose text is not in the program, or a REPLACE which was not done. COPY RESOURCE
 /// of ACUCOBOL-GT brings no text into the program (p. 2-15 of its Reference Manual of 8.1.3), and REPLACE OFF alone
 /// changes nothing.
+///
+/// Also a block of EXEC with a COPY statement in its text ([`copy_left_in_block`]): without preprocessing, or where its copybook is missing.
 pub fn is_left(node: &Tree) -> bool {
     match node.name() {
+        Some(name) if BLOCKS.contains(&name) => copy_left_in_block(node).is_some(),
         Some("copyStatement") => !node.is_applied() && !node.has_child("copyResource"),
         Some("replaceStatement") => !node.is_applied() && !node.has_child("off"),
         _ => false,
     }
+}
+
+/// The nodes of the blocks from EXEC to END-EXEC.
+const BLOCKS: [&str; 5] = ["execSQLStatement", "execCICSStatement", "execDLIStatement", "execHTMLStatement", "execTextDataStatement"];
+
+/// The COPY statement in the text of a block: a word COPY, the name of a copybook, and a period with a space or the end of the line behind
+/// it, at once or after a phrase of COPY. COPY is a word of the block else, as in LOB COPY or for a table of this name.
+pub fn copy_left_in_block(block: &Tree) -> Option<String> {
+    let mut words: Vec<String> = Vec::new();
+    let (mut is_open, mut line) = (false, 0);
+    for t in block.tokens_after_preprocessing() {
+        if t.has_tag(Tag::COMMENT) || !t.has_tag(Tag::PROGRAM_TEXT_AREA) || t.text().trim().is_empty() || t.start().linenumber != line {
+            is_open = false;
+            line = t.start().linenumber;
+        }
+        if t.has_tag(Tag::COMMENT) || !t.has_tag(Tag::PROGRAM_TEXT_AREA) || t.text().trim().is_empty() {
+            continue;
+        }
+        match words.last_mut().filter(|_| is_open) {
+            Some(word) => word.push_str(t.text()),
+            None => words.push(t.text().to_string()),
+        }
+        is_open = true;
+    }
+    const PHRASES: [&str; 8] = ["OF", "IN", "SUPPRESS", "REPLACING", "PREFIXING", "SUFFIXING", "JOINING", "DISJOINING"];
+    let is_name = |w: &str| w.starts_with(|c: char| c.is_alphanumeric() || matches!(c, '"' | '\''));
+    let ends = |w: &str| w.ends_with('.');
+    let at = (0..words.len()).filter(|&i| words[i].eq_ignore_ascii_case("COPY"));
+    at.filter_map(|i| {
+        let name = words.get(i + 1).filter(|w| is_name(w))?;
+        let next = words.get(i + 2);
+        let end = match next {
+            _ if ends(name) => i + 1,
+            Some(w) if w == "." => i + 2,
+            Some(w) if PHRASES.iter().any(|p| w.eq_ignore_ascii_case(p)) => (i + 3..words.len()).find(|&k| ends(&words[k]))?,
+            _ => return None,
+        };
+        Some(words[i..=end].join(" "))
+    })
+    .next()
 }
 
 /// The name and the value, with its quotes, in the `constant` node of `$SET CONSTANT`: `NAME "value"`, `NAME(1)` and

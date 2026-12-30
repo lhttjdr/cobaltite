@@ -807,7 +807,7 @@ fn analyze_unit(job: &IndexJob, backend: &CobaltiteBackend, ctx: &Context, unit:
     let file = ctx.units.rel(unit);
     let path = ctx.out.join(&file);
     // A source which was refused or could not be parsed: programs of it may be missing.
-    let is_incomplete = lines.as_ref().map_or(true, |u| u.failed.is_some());
+    let is_incomplete = lines.as_ref().map_or(true, |u| u.failed.is_some() || u.is_only_part);
     let (lines, interface, bad_bytes, warnings, mut errors, mut message) = match lines {
         Ok(u) => {
             let bad = u.bad_bytes.iter().map(|b| json!({"file": relative(ctx.root, Path::new(&b.file)), "line": b.line, "column": b.column, "text": b.text, "in": if b.in_comment { "comment" } else { "program" }})).collect();
@@ -1087,7 +1087,7 @@ fn warning(root: &Path, w: &cobaltite_graph::Warning) -> Value {
     }
     let copy = w.copy.iter().map(|(file, line, column)| json!({"file": relative(root, Path::new(file)), "line": line, "column": column})).collect();
     m.insert("copy".into(), Value::Array(copy));
-    let mut d = json!({"severity": if w.is_error { "error" } else { "warning" }, "kind": w.kind, "id": w.id, "text": w.text, "position": Value::Object(m)});
+    let mut d = json!({"severity": if w.is_error { "error" } else if w.is_info { "info" } else { "warning" }, "kind": w.kind, "id": w.id, "text": w.text, "position": Value::Object(m)});
     if w.kind == cobaltite_cli::unspecified::KIND {
         d["name"] = json!(w.name);
         d["class"] = json!(w.class);
@@ -1097,9 +1097,9 @@ fn warning(root: &Path, w: &cobaltite_graph::Warning) -> Value {
     d
 }
 
-/// The warnings and errors of a unit analyzed (`Analyzed::warnings`) on standard error, a line each, as check tells them.
+/// The warnings and errors of a unit analyzed (`Analyzed::warnings`) on standard error, a line each, as check tells them: without what is only information.
 fn tell_warnings(warnings: &[Value]) {
-    for w in warnings {
+    for w in warnings.iter().filter(|w| w["severity"] != "info") {
         let text = |v: &Value| v.as_str().map_or_else(|| v.to_string(), str::to_string);
         let p = &w["position"];
         let at = match (p["line"].as_u64(), p["column"].as_u64()) {

@@ -1065,6 +1065,7 @@ fn program<'a>(
         watched: Vec::new(),
         carries_undefined: false,
         global_storage: Vec::new(),
+        given_storage: Vec::new(),
         addresses_linkage: false,
         followed_numbers: Vec::new(),
         name_mapping: l.mapping_of_micro_focus(false, false),
@@ -1084,6 +1085,9 @@ fn program<'a>(
         .filter(|(&i, r)| r.0 == Area::Own && (p.items[i].global || p.items[i].external || p.files.iter().any(|f| f.global && f.records.contains(&i)) || l.unknown.addresses.addressed.contains(&(l.id, i))))
         .map(|(&i, r)| r.1..r.1 + size(i))
         .collect();
+    // Each record of a storage which is given away begins where that does.
+    let given = &l.unknown.addresses.given_away[l.id];
+    program.given_storage = (l.records.iter()).filter(|(&i, r)| r.0 == Area::Own && given.contains(&cobaltite_semantics::first_there(p, i))).map(|(&i, r)| r.1..r.1 + size(i)).collect();
     program.addresses_linkage = (l.unknown.addresses.addressed.iter()).any(|&(of, i)| of == l.id && p.items[i].section == Section::Linkage);
     crate::shared::keep_possible(&mut program);
     // Of the files of `program`, which are those of `l` in their order; one of another program is no file of `p`.

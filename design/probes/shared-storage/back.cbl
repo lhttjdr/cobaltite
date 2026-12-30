@@ -1,0 +1,30 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. T.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 G.
+          05 Q POINTER.
+          05 W PIC X(8) VALUE "ABCDEFGH".
+       LINKAGE SECTION.
+       01 L.
+          05 LQ POINTER.
+          05 LW PIC X(8).
+       PROCEDURE DIVISION.
+           EXEC CICS LINK PROGRAM('B')
+             COMMAREA(G) END-EXEC
+           SET ADDRESS OF L TO Q
+           MOVE LW(3:6) TO W(1:6)
+           DISPLAY W
+           EXEC CICS RETURN END-EXEC.
+       END PROGRAM T.
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. B.
+       DATA DIVISION.
+       LINKAGE SECTION.
+       01 DFHCOMMAREA.
+          05 PQ POINTER.
+          05 PW PIC X(8).
+       PROCEDURE DIVISION.
+           SET PQ TO ADDRESS OF DFHCOMMAREA
+           EXEC CICS RETURN END-EXEC.
+       END PROGRAM B.

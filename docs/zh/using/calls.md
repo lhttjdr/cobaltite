@@ -282,7 +282,6 @@ SHORT-NAME cannot be passed for the parameter T in a CALL of SHOWNAME by its hea
 | `COMPUTE C = 1 / K + E(K) ON SIZE ERROR ...` | `a subscript of E is 0, and has to be from 1 to 3` | 执行 `ON SIZE ERROR` 的语句 | 在该语句之前用 `IF` 检查 `K` |
 | `COMPUTE C = 1 / K + TN(X) ON SIZE ERROR ...` | `MF`、`IBM`：`X does not have a valid number in it`；`GC`：`a subscript of TN is 10, and has to be from 1 to 3` | 执行 `ON SIZE ERROR` 的语句 | 给 `X` 一个数值 |
 | `COMPUTE C = X + TN(K)` | `MF`、`IBM`：`a subscript of TN is 0, and has to be from 1 to 3` | `MF`、`IBM`：`'z' is not a number` | 给 `X` 一个数值，并检查 `K` |
-| `ADD TN(2) TO U` | `MF`、`IBM`：`U is used, but the program was called without it` | `TN is used, but what is in it is not known` | 在描述中给出 `U` 和 `TN(2)` |
 | `ADD 1 TO K TN(K)` | `a subscript of TN is 0, and has to be from 1 to 3` | `K` 为 1，`TN(1)` 加 1 | 写成两条语句：先 `ADD 1 TO K`，再 `ADD 1 TO TN(K)` |
 | 同上，`K` 为 1 | `MF`、`IBM`：`TN does not have a valid number in it`；`GC` 继续运行 | `TN is used, but what is in it is not known` | 在描述中给出 `TN(2)` |
 | `K` 为 2 时的 `SUBTRACT 1 FROM K TN(K)` | `TN is used, but what is in it is not known` | `K` 为 1，`TN(1)` 减 1 | 写成两条语句，或给出 `TN(2)` |

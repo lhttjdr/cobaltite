@@ -71,6 +71,7 @@ impl MockBackend {
             tab_length: settings.tab_length,
             tab_stops: settings.tab_stops.clone(),
             valid_input: true,
+            is_only_part: false,
             tokens,
             tree,
             expansions: Vec::new(),

@@ -362,7 +362,8 @@ ID の中のプログラムの名前は、その PROGRAM-ID、CLASS-ID などを
   - DISPLAY は FROM と USING の項目を読む（HRLHLHPDF50C、HRLHLHPDF50W）。
   - ACCEPT は TO と USING の項目に書くが（HRLHLHPDF50T）、変えないこともある。指令 ACCEPTREFRESH があれば、先に USING の項目を読む（HRCDRHCDIR10）。
   - どちらも、LINE や COLUMN などほかの句の項目を読む。
-- CRT STATUS の項目は、画面からの ACCEPT が書く（HRLHLHPDF205）。Micro Focus のプログラムでは、画面の ACCEPT、位置、FROM CRT、WITH、MODE IS BLOCK、例外の句のいずれかを持つ ACCEPT、そして CONSOLE IS CRT があるときはほかの形式 1 の ACCEPT である（HRLHLHPDF801）。
+- UPDATE のない画面からの ACCEPT は、その項目に書く。Micro Focus のプログラムでは、`implicit` の付いた `read` もある：何かを入力する前に、欄が項目の内容を表示する（HRLHLHPDF801。既定の設定、Server Express 4.0 SP2 の uiadcf）。UPDATE があれば `update` である。指令 MS があれば、欄は空白で始まるので `read` はない（HRLHLHDMSO01U909）。SECURE や NO-ECHO があるときも、空白だけが表示されるので `read` はない（HRLHLHPDF50Q）。欄を先に表示しない ADISCTRL の設定は読まないので、そのときも `read` がある。
+- CRT STATUS の項目は、画面からの ACCEPT が書く（HRLHLHPDF205）。Micro Focus のプログラムでは、画面の ACCEPT、位置、FROM CRT、WITH、MODE IS BLOCK、例外の句のいずれかを持つ ACCEPT、そして CONSOLE IS CRT があるときはほかの形式 1 の ACCEPT である（HRLHLHPDF801）。`F1 AT P1`（P1 はポインター）の AT は位置ではない（la9sNSuv1cVrJ577_SFSKA）。
 - 特殊レジスタ RETURN-CODE は、`special_register: true` を持ち位置のない `DataItem` で、いちばん外側のプログラムの `data:PROG/RETURN-CODE` である。そのプログラムか、その中のプログラムがこのレジスタを名指すときだけある。Micro Focus では、名指すプログラムごとに 1 つある。
   - CALL は暗黙にこれを書き、それまでの書き込みを終わらせる。プログラムは、呼び出したプログラムが自分のレジスタに残した値を受け取る（HRLHLHPDF804）。RETURNING か GIVING があるときは書かない。ただし RM/COBOL の GIVING は実引数が 1 つ増えるだけである（Language Reference 12、pp. 21、283）。
   - ON EXCEPTION か ON OVERFLOW を持つ CALL と、呼び出すプログラムが分からない CALL の後では、それまでの値も出所になりうる。フィードバックコードに OMITTED を指定した Language Environment のサービス（`CALL "CEEDAYS" USING ... OMITTED`）の後も同じである（Enterprise COBOL 6.4 Programming Guide、p. 790）。
@@ -394,6 +395,8 @@ ID の中のプログラムの名前は、その PROGRAM-ID、CLASS-ID などを
   - INTO の先が LOB のロケーターか SQL-ROWID である SELECT、FETCH、RETURNING は `update` である。ALLOCATE がそこに置いたものを必要とするためである（4-26、5-13、13-5、13-6）。ロケーターを含む集団では、集団が `write`、その中の各ロケーターが暗黙の `update` になる。PL/SQL ブロックの中と、INTO のある GET DESCRIPTOR、EXECUTE、CALL では、ロケーターは `write` である。元の値を使うかどうかを述べたページはない
 - Db2 と OpenESQL の SQLDA は、コロンの有無にかかわらず、それを埋めて SQLN を残す DESCRIBE と PREPARE INTO では `update`、OPEN、FETCH、EXECUTE（INTO DESCRIPTOR も含む）では `read` である（Db2 12 for z/OS SQL Reference SC27-8859-02、pp. 1979、1981、1985、2165）。後の三つがそのアドレスで使うものは示さない：`unknown` に `address`。
 - OCCURS DEPENDING ON の表を持つ集団項目を使う文は、DEPENDING ON の項目も暗黙に読む。「操作の開始時」の反復回数を使うためである（HRLHLHPDF40F）。表そのものの SEARCH と SORT も同じである。
+  - 表の位置の添字 ALL も同じである（`FUNCTION SUM(T(ALL))` など）。その時点で存在する反復を表すためである（HRLHLHPDF791、Enterprise COBOL 6.4 Language Reference SC27-8713-03、p. 503）。Micro Focus の JSON GENERATE と JSON PARSE で最後の添字を省いた表も同じである。
+  - レコードの中でその表の後にある項目も、反復回数によって位置が動くなら DEPENDING ON の項目を読む。Micro Focus で ODOSLIDE があるとき（HRLHLHPDF40F）と IBM（SC27-8713-03、p. 206）で、長さだけを使う場合を除くすべての使用が当たる。項目が動くかどうかが Cobaltite の規則にまだない方言（Fujitsu、Hitachi、RM/COBOL、1985 年の規格、`-std` のない GnuCOBOL）も、位置が回数で決まりうるので、この読み取りがある。要素の中に DEPENDING ON の表を持つ表の要素も同じである。回数が変わると項目が別のバイトになることは、辺では表さない。その回数に届く書き込みを見ること。
   - その項目が集団の中にあり、集団が値を受け取るだけのときは読まない。集団の最大の長さを使うためである。
   - その項目が集団の外にあるとき、集団の書き込みは最小の反復回数の範囲でだけ前の書き込みを終わらせる。残りの要素は数えられないことがあり、そのときは前の値を保つ。
   - BY REFERENCE で渡す集団では読まない。呼び出されるプログラムが自分の記述を持つためである。
@@ -654,6 +657,10 @@ MQI の CALL は MQI の呼び出しとして示す：その文は `mqi` を持�
 | --- | --- | --- |
 | Db2 か OpenESQL の EXEC SQL の SQLDA | `any`、コロンがなければ `USES` なし | DESCRIBE と PREPARE は `update`、OPEN、FETCH、EXECUTE は `read` と `unknown` の `address`。コロンがなくても同じ |
 | INTO の先がロケーターか SQL-ROWID の `SELECT`、`FETCH`、`RETURNING`（Pro\*COBOL） | `write` | `update` |
+| UPDATE、SECURE、NO-ECHO のない `ACCEPT X AT 0101` と、画面から項目に入力するほかの ACCEPT（Micro Focus） | `write` | `write` と、`implicit` の付いた `read` とその `REACHES`。前の呼び出しが値を残しうるときは、プログラムに `next-call` |
+| `FUNCTION SUM(T(ALL))`（T に DEPENDING ON がある）と、JSON GENERATE と JSON PARSE で最後の添字を省いた T（Micro Focus） | 数を持つ項目の `USES` がない | `implicit` 付きの `read` と、その `REACHES` |
+| DEPENDING ON の表の後にある項目（ODOSLIDE のある Micro Focus、IBM、動くかどうかが Cobaltite の規則にまだない Fujitsu、Hitachi、RM/COBOL、1985 年の規格、GnuCOBOL） | 数を持つ項目の `USES` がない | `implicit` 付きの `read` と、その `REACHES` |
+| CRT STATUS があるときの `ACCEPT F1 AT P1`、P1 はポインター（Micro Focus） | CRT STATUS が書かれる | 書かれない |
 | ほかのプログラムの出口プログラムになりうるプログラムの HANDLE ABEND RESET | 何も示さない | `unknown` に `abend-program` |
 | `CALL "INN"` で、INN が別のプログラムに含まれ、呼び出し側がその名前を参照できない | 入れ子の INN への `CALLS` と `PASSES`。独立した INN か `ENTRY "INN"` もあれば `ambiguous`。同じ名前のライブラリのルーチンは隠れる | 入れ子のものへは行かない。独立した INN へ、なければ `ENTRY "INN"` を持つプログラムへ、それもなければその名前の `Routine`（`CBL_TOUPPER` など）へ。どれもなければ `unknown` に `not-found` と、`found: false` の `Program` INN |
 | INN を含むプログラムの `CALL "INN"` で、独立した INN か `ENTRY "INN"` がほかにある | それぞれへの `CALLS` と `PASSES`、`ambiguous` | 含まれているものだけへ |
@@ -681,7 +688,7 @@ MQI の CALL は MQI の呼び出しとして示す：その文は `mqi` を持�
 | `P1::X`、`X AT P1`、`DATA AT P1`：ポインターの参照外し（Micro Focus） | ポインターの `read` がない。`MOVE 'X' TO DATA(1:4) AT P1` が P1 を書き込む | ポインターは `read`。その先の記憶域が分からないときは `unknown` に `pointer` |
 | FDCLEAR または DIALECT"ENTCOBOL" があるときの WRITE（Micro Focus） | レコードを読むだけ | ファイルの 01 レコードもすべて書く。FDCLEAR が拒否されたときは `unknown` に `option` |
 | `check` が拒否するオプション | 何も示さない | `Program` の `refused_options` |
-| 最後まで構文解析できないファイル | その位置より前のプログラムだけで、何も示さない | 同じプログラム。マニフェストの単位にエラーと `incomplete`（[不完全な単位](units.md#不完全な単位)） |
+| 最後まで構文解析できないファイル | その位置より前のプログラムだけで、何も示さない | 同じプログラム。マニフェストの単位にエラーと `incomplete`（[不完全な単位](units.md#不完全な単位)）。単独で読めない copybook には、エラーの代わりに情報があり、`incomplete` もある |
 | エラーの位置があるプログラム | 完全なものと区別がない | `cut: true` が付き、単位の `cut` にもある。上層は下層の完全なものを残す |
 | パーサーが警告するもの（対応していない行など） | `check` だけが示す | 単位の `warnings` にもある |
 | Cobaltite にないコンパイラのライブラリのルーチンの `CALL`。`PC_PRINT_FILE` や `X"91"` など | `found: false` の `Program` と、文の `unknown` の `not-found`。番号では何もない | ページを持つ `Routine` と `CALLS` |

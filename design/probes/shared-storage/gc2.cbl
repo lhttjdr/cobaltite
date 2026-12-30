@@ -1,0 +1,19 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. GC2.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 SS PIC X(8) VALUE "12131441".
+       01 CC PIC 9 VALUE 3.
+       01 DD PIC 9 VALUE 0.
+       01 TT PIC X(9) VALUE "144444144".
+       01 TR REDEFINES TT.
+          05 E PIC X(3) OCCURS 3.
+       01 G.
+          05 N PIC 9 VALUE 2.
+          05 F PIC X OCCURS 1 TO 9 DEPENDING ON N.
+       PROCEDURE DIVISION.
+           MOVE 1 TO CC
+           INSPECT E(CC) TALLYING CC FOR ALL "1"
+              DD FOR ALL "1" "4"
+           DISPLAY CC DD
+           GOBACK.

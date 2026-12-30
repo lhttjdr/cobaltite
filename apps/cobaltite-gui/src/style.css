@@ -284,6 +284,7 @@ body.dropping::after { content: attr(data-drop); position: fixed; inset: 0; z-in
 .tok-skipped { color: var(--dim); opacity: 0.75; }
 .tok-replaced { border-bottom: 1px dotted var(--dim); }
 .cm-squiggle-error { text-decoration: underline wavy var(--bad); text-decoration-skip-ink: none; text-underline-offset: 3px; }
+.cm-squiggle-info { text-decoration: underline dotted var(--dim); text-decoration-skip-ink: none; text-underline-offset: 3px; }
 .cm-squiggle-warning { text-decoration: underline wavy var(--focus); text-decoration-skip-ink: none; text-underline-offset: 3px; }
 .cm-use { box-shadow: inset 0 -2px 0 var(--focus); background: color-mix(in srgb, var(--sand) 45%, transparent); }
 .cm-xpath-hit { background: color-mix(in srgb, var(--sand) 70%, transparent); }

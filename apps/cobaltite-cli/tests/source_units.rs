@@ -50,11 +50,16 @@ impl Folder {
     }
 
     fn command(&self, args: &[&str]) -> Done {
+        self.command_with(args, None)
+    }
+
+    /// With COBOPT in the environment.
+    fn command_with(&self, args: &[&str], cobopt: Option<&str>) -> Done {
         let mut c = Command::new(env!("CARGO_BIN_EXE_cobaltite"));
         for name in ["COBDIR", "COBOPT", "COBCPY", "MFCROW_DISABLE", "MFCROW_CONFIG", "ORACLE_HOME"] {
             c.env_remove(name);
         }
-        let o = c.args(args).current_dir(&self.0).output().unwrap();
+        let o = c.args(args).envs(cobopt.map(|v| ("COBOPT", v))).current_dir(&self.0).output().unwrap();
         // Which rules are only assumed is told for the dialect, not for the source.
         let err = String::from_utf8_lossy(&o.stderr).replace("\r\n", "\n");
         let err: String = err.lines().filter(|l| !l.starts_with("What the program does may depend on rules which are only assumed")).map(|l| format!("{l}\n")).collect();
@@ -412,6 +417,403 @@ fn copybooks_are_no_fault() {
     }
     let done = f.command(&["analyze", "-o", "graph"]);
     assert_eq!((done.status, &*done.err), (Some(0), ""));
+}
+
+/// Copybooks which are only a part of an entry or a statement.
+const PARTS: [(&str, &str); 7] = [
+    ("NAMEPIC", "PIC X(20).\n"),
+    ("OPEN", "05 A PIC X\n"),
+    ("TIMES", "OCCURS 5.\n"),
+    ("VERB", "MOVE 1 TO\n"),
+    ("PHRASE", "REPLACING ==A== BY ==B==.\n"),
+    ("PSEUDO", ":P:-A PIC X.\n"),
+    ("QUERY", "EXEC SQL SELECT A\n"),
+];
+const COPYBOOK_PART: &str = "this copybook cannot be read alone: it is only a part of an entry or a statement, or a program without PROGRAM-ID and without the header of a division, or it has a mistake. Check a program that copies it with --preprocess or --project. ";
+
+/// `check` or `lint` with the arguments says nothing and ends with 0, and with --json has one information, at `file`, and no more.
+fn is_information(f: &Folder, args: &[&str], file: &str) {
+    is_information_with(f, args, file, None, 0);
+}
+
+/// The same with COBOPT, where `settings` warnings tell of the settings and not of the file.
+fn is_information_with(f: &Folder, args: &[&str], file: &str, cobopt: Option<&str>, settings: usize) {
+    let of_settings = |l: &str| l.starts_with("warning: ") && l.contains("set COBCPY=");
+    let done = f.command_with(args, cobopt);
+    assert_eq!((done.status, &*done.out, done.err.lines().count(), done.err.lines().filter(|l| of_settings(l)).count()), (Some(0), "", settings, settings), "{args:?}: {}", done.err);
+    let done = f.command_with(&[&args[..1], &["--json"], &args[1..]].concat(), cobopt);
+    let document: Value = serde_json::from_str(&done.out).unwrap_or_else(|e| panic!("{e}: {done:?}"));
+    let (told, all): (Vec<&Value>, Vec<&Value>) = document["diagnostics"].as_array().unwrap().iter().partition(|d| d["id"] == "check.dialect.cobcpy-replaced");
+    let [one] = &all[..] else { panic!("{args:?}: {document}") };
+    assert_eq!(told.len(), settings, "{document}");
+    assert_eq!((&one["severity"], &one["kind"], &one["id"], &one["position"]["file"]), (&json!("info"), &json!("syntax"), &json!("check.syntax.copybook-part"), &json!(file)), "{args:?}");
+    let text = one["text"].as_str().unwrap();
+    assert!(text.strip_prefix(COPYBOOK_PART).is_some_and(|parser| parser.starts_with("Incomplete parse.") || parser.starts_with("Failed to parse.")), "{text}");
+    assert_eq!((&document["summary"], &document["exit"], done.status), (&json!({ "errors": 0, "warnings": settings, "infos": 1 }), &json!(0), Some(0)), "{args:?}");
+    assert!(document["files"].as_array().unwrap().contains(&json!(file)), "{document}");
+}
+
+/// The file could not be parsed: the error of the parser and the one for the file, status 1.
+fn is_not_parsed(f: &Folder, args: &[&str], file: &str) {
+    is_not_parsed_with(f, args, file, None);
+}
+
+fn is_not_parsed_with(f: &Folder, args: &[&str], file: &str, cobopt: Option<&str>) {
+    let done = f.command_with(args, cobopt);
+    assert!(done.status == Some(1) && done.err.contains(&format!("{file}: error: ")) && done.err.contains(&format!("Could not parse {file}\n")), "{args:?}: {done:?}");
+    let done = f.command_with(&[&args[..1], &["--json"], &args[1..]].concat(), cobopt);
+    let document: Value = serde_json::from_str(&done.out).unwrap_or_else(|e| panic!("{e}: {done:?}"));
+    let ids: Vec<&Value> = document["diagnostics"].as_array().unwrap().iter().filter(|d| d["position"]["file"] == file && d["severity"] == "error").map(|d| &d["id"]).collect();
+    assert_eq!((ids, &document["exit"]), (vec![&json!("check.syntax.error"), &json!("check.syntax.unparsable")], &json!(1)), "{args:?}: {document}");
+}
+
+const CUST: &str = "IDENTIFICATION DIVISION.\nPROGRAM-ID. CUST.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 N\nCOPY NAMEPIC.\nPROCEDURE DIVISION.\nMOVE \"ab\" TO N\nDISPLAY N\nGOBACK.\n";
+
+/// STR-270 (HRLHLHCOMP02: "The syntactic correctness of the library text cannot be independently determined"): a copybook with only the
+/// PICTURE of an entry, however check and lint get it.
+#[test]
+fn a_copybook_which_is_a_part_is_no_fault_hrlhlhcomp02() {
+    let f = Folder::new("part", &[("src/CUST.cbl", CUST), ("src/NAMEPIC.cpy", PARTS[0].1), ("all/P.cbl", M), ("all/NAMEPIC.cpy", PARTS[0].1), ("cobaltite.toml", &project("MF"))]);
+    let free = ["--format", "free", "--dialect", "MF"];
+    for command in ["check", "lint"] {
+        for (given, file) in [(&["all/NAMEPIC.cpy"][..], "all/NAMEPIC.cpy"), (&["all"], "all/NAMEPIC.cpy"), (&["-I", "all", "all"], "all/NAMEPIC.cpy"), (&["--preprocess", "src"], "src/NAMEPIC.cpy"), (&["--strict", "all/NAMEPIC.cpy"], "all/NAMEPIC.cpy"), (&["-j", "2", "all"], "all/NAMEPIC.cpy")] {
+            is_information(&f, &[&[command], &free[..], given].concat(), file);
+        }
+        for given in ["src/NAMEPIC.cpy", "src"] {
+            is_information(&f, &[command, "--project", ".", given], "src/NAMEPIC.cpy");
+        }
+    }
+    let done = f.free(&["run", "--preprocess"], "MF", &["src/CUST.cbl"]);
+    assert_eq!((done.status, done.out.trim_end()), (Some(0), "ab"), "{done:?}");
+}
+
+/// STR-271 (HRLHLHCOMP02): each kind of part, in the dialects.
+#[test]
+fn each_part_of_an_entry_or_a_statement_is_no_fault() {
+    let files: Vec<(String, &str)> = PARTS.iter().map(|(name, text)| (format!("{name}.cpy"), *text)).collect();
+    let f = Folder::new("parts", &files.iter().map(|(name, text)| (&**name, *text)).collect::<Vec<_>>());
+    for dialect in ["MF", "IBM", "GC"] {
+        for command in ["check", "lint"] {
+            for (name, _) in &files {
+                is_information(&f, &[command, "--format", "free", "--dialect", dialect, name], name);
+            }
+        }
+    }
+}
+
+/// STR-272: the extension of a program: a copybook by its folder, else a source which cannot be parsed.
+#[test]
+fn a_part_named_like_a_program_is_a_copybook_by_its_folder() {
+    let f = Folder::new("part-named", &[("copy/NAMEPIC.cbl", PARTS[0].1), ("src/NAMEPIC.cbl", PARTS[0].1), ("cobaltite.toml", &project("MF"))]);
+    for command in ["check", "lint"] {
+        for option in ["-I", "--cobcpy"] {
+            is_information(&f, &[command, "--format", "free", "--dialect", "MF", option, "copy", "copy/NAMEPIC.cbl"], "copy/NAMEPIC.cbl");
+        }
+        is_information(&f, &[command, "--project", ".", "copy/NAMEPIC.cbl"], "copy/NAMEPIC.cbl");
+        for given in [&["--format", "free", "--dialect", "MF", "copy/NAMEPIC.cbl"][..], &["--project", ".", "src/NAMEPIC.cbl"]] {
+            is_not_parsed(&f, &[&[command], given].concat(), given.last().unwrap());
+        }
+    }
+}
+
+/// STR-273 (HRLHLHPDF101): a copybook in which a source unit begins can be read alone, so its error is one.
+#[test]
+fn a_source_unit_in_a_copybook_with_an_error_stays_an_error() {
+    let names = ["PROGRAM", "FUNCTION", "CLASS", "INTERFACE", "METHOD", "DELEGATE", "ENUM", "ITERATOR", "OPERATOR", "VALUETYPE", "ATTRIBUTE"].map(|n| format!("{n}-ID. W.\n"));
+    let headings = ["IDENTIFICATION DIVISION.\nPROGRAM-ID. W.\n", "ID DIVISION.\nCLASS-ID. W.\n", "IDENTIFICATION DIVISION.\n", "ENVIRONMENT DIVISION.\n", "DATA DIVISION.\n", "PROCEDURE DIVISION USING A.\n", "TITLE \"T\"\nPROGRAM-ID. W.\n", "EJECT\nDATA DIVISION.\n", "000100 PROGRAM-ID. W.\n", "EXEC SQL COMMIT.\nPROGRAM-ID. W.\n", "*> A NOTE\nPROGRAM-ID. W.\n", "$SET ANS85\nPROGRAM-ID. W.\n", "MOVE 1 TO A.\nPROGRAM-ID. W.\n", "EXEC SQL COMMIT END-EXEC.\nPROGRAM-ID. W.\n"];
+    for (k, heading) in headings.into_iter().chain(names.iter().map(|n| &**n)).enumerate() {
+        let f = Folder::new(&format!("unit-{k}"), &[("W.cpy", &format!("{heading}PIC X(20).\n)( IS NOT COBOL.\n"))]);
+        for command in ["check", "lint"] {
+            is_not_parsed(&f, &[command, "--format", "free", "--dialect", "MF", "W.cpy"], "W.cpy");
+        }
+    }
+    // The lines of the compiler of IBM before a program.
+    for line in ["CBL LIB", "PROCESS LIB", "*CONTROL LIST"] {
+        let f = Folder::new("unit-ibm", &[("W.cpy", &format!("       {line}\n       PROGRAM-ID. W.\n       PROCEDURE DIVISION.\n           )( IS NOT COBOL.\n"))]);
+        is_not_parsed(&f, &["check", "--format", "fixed", "--dialect", "IBM", "W.cpy"], "W.cpy");
+    }
+    // A program in free format which is read in fixed format: its heading begins in the sequence number area.
+    for text in ["PROGRAM-ID. W.\nPROCEDURE DIVISION.\n    )( IS NOT COBOL.\n", "DATA DIVISION.\n       )( IS NOT COBOL.\n"] {
+        let f = Folder::new("unit-margin", &[("W.cpy", text)]);
+        is_not_parsed(&f, &["check", "--format", "fixed", "--dialect", "MF", "W.cpy"], "W.cpy");
+    }
+    // Another error than that of the text which is not read.
+    for text in [PARTS[0].1, "01 REC PIC X(4).\n"] {
+        let f = Folder::new("two-directives", &[("W.cpy", &format!(">>SET CONSTANT A \"1\" >>SET CONSTANT B \"2\"\n{text}"))]);
+        for command in ["check", "lint"] {
+            let done = f.free(&[command], "GC", &["W.cpy"]);
+            assert!(done.status == Some(1) && done.err.contains("a second directive on the line of one") && done.err.contains("Could not parse W.cpy"), "{done:?}");
+        }
+    }
+}
+
+/// STR-274: the words of a heading where none can stand.
+#[test]
+fn the_word_program_id_in_a_part_is_no_heading() {
+    let texts = ["*> FOR PROGRAM-ID. CUST\nPIC X(20).\n", "MOVE PROGRAM-ID TO\n", "VALUE \"A. PROGRAM-ID. B\"\nPIC X(20).\n", "EXEC SQL SELECT T.PROGRAM-ID FROM T\n", "PIC X(20).\n05 ID PIC X.\n", "PIC X(20).\n05 DIVISION PIC X.\n", "EXEC SQL COMMIT END-EXEC\nEXEC SQL SELECT T.PROGRAM-ID FROM T\n"];
+    for (k, text) in texts.iter().enumerate() {
+        let f = Folder::new(&format!("word-{k}"), &[("W.cpy", text)]);
+        for command in ["check", "lint"] {
+            is_information(&f, &[command, "--format", "free", "--dialect", "MF", "W.cpy"], "W.cpy");
+        }
+    }
+}
+
+/// STR-275: a program with an error beside such a copybook is told alone, with status 1.
+#[test]
+fn a_program_with_an_error_beside_a_part_stays_an_error() {
+    let f = Folder::new("beside", &[("all/BAD.cbl", "IDENTIFICATION DIVISION.\nPROGRAM-ID BAD\nXYZ.\n"), ("all/NAMEPIC.cpy", PARTS[0].1)]);
+    for command in ["check", "lint"] {
+        is_not_parsed(&f, &[command, "--format", "free", "--dialect", "MF", "all"], "all/BAD.cbl");
+        let done = f.free(&[command], "MF", &["all"]);
+        assert!(!done.err.contains("NAMEPIC") && done.out.is_empty(), "{done:?}");
+        let (all, _) = f.json(command, "MF", &["all"]);
+        let of: Vec<_> = all.iter().filter(|d| d["position"]["file"] == "all/NAMEPIC.cpy").map(|d| d["severity"].clone()).collect();
+        assert_eq!(of, [json!("info")]);
+    }
+}
+
+/// STR-276: what else is told of the file stays: bytes which are no character, and line endings, refused or accepted.
+#[test]
+fn what_else_is_told_of_a_part_stays() {
+    let f = Folder::new("part-bytes", &[]);
+    std::fs::write(f.0.join("BYTES.cpy"), b"PIC X(20). *> \xff\n").unwrap();
+    std::fs::write(f.0.join("ENDS.cpy"), b"PIC X(20)\r\nVALUE \"A\"\nOCCURS 5.\r\n").unwrap();
+    for command in ["check", "lint"] {
+        let done = f.free(&[command], "MF", &["BYTES.cpy"]);
+        assert!(done.status == Some(0) && done.err.starts_with("BYTES.cpy: warning: ") && done.err.lines().count() == 1, "{done:?}");
+        let (all, status) = f.json(command, "MF", &["BYTES.cpy"]);
+        let ids: Vec<&Value> = all.iter().map(|d| &d["id"]).collect();
+        assert_eq!((ids, status), (vec![&json!("check.encoding.bytes"), &json!("check.syntax.copybook-part")], Some(0)));
+        let (all, status) = f.json(command, "MF", &["ENDS.cpy"]);
+        assert_eq!((all.len(), &all[0]["id"], &all[0]["severity"], status), (1, &json!("USR001"), &json!("error"), Some(1)), "{all:?}");
+    }
+    let (all, status) = f.json("check", "MF", &["--unspecified", "USR001=unguaranteed", "ENDS.cpy"]);
+    let told: Vec<(&Value, &Value)> = all.iter().map(|d| (&d["id"], &d["severity"])).collect();
+    assert_eq!((told, status), (vec![(&json!("USR001"), &json!("warning")), (&json!("check.syntax.copybook-part"), &json!("info"))], Some(0)));
+}
+
+/// STR-277: the commands which execute or translate it, or show what is in it, refuse it as before, and so does check --for.
+#[test]
+fn other_commands_refuse_a_part() {
+    let f = Folder::new("part-run", &[("P.cbl", M), ("NAMEPIC.cpy", PARTS[0].1)]);
+    let shows = ["layout", "flow", "uses"].map(|c| (vec![c], ""));
+    for (way, _) in ways().into_iter().chain(shows) {
+        let done = f.free(&way, "MF", &["P.cbl", "NAMEPIC.cpy"]);
+        assert!(done.status == Some(1) && done.err.contains("Could not parse NAMEPIC.cpy"), "{way:?}: {done:?}");
+    }
+    // Those which are asked for the tree of each file.
+    for way in [&["parse", "-o", "trees"][..], &["query", "count(//x)"], &["dialects"], &["batch"]] {
+        let done = f.free(way, "MF", &["P.cbl", "NAMEPIC.cpy"]);
+        let told = if way[0] == "batch" { "2 files, 1 failed to parse; " } else { "Could not parse NAMEPIC.cpy\n" };
+        assert!(done.status == Some(1) && done.err.contains(told), "{way:?}: {done:?}");
+    }
+    let (all, status) = f.json("check", "MF", &["--for", "run,compile,java", "P.cbl", "NAMEPIC.cpy"]);
+    let refused: Vec<&Value> = all.iter().filter(|d| d["id"] == "check.syntax.unparsable").map(|d| &d["refused_by"]).collect();
+    assert_eq!((refused, status), (vec![&json!(["run", "compile", "java"])], Some(1)), "{all:?}");
+    assert!(all.iter().all(|d| d["severity"] == "error"), "{all:?}");
+}
+
+/// STR-278: analyze has no unit for a copybook of the project. Where it has one, as for a source in a folder of COBCPY, the manifest has
+/// what check --json tells, and no error.
+#[test]
+fn analyze_and_check_agree_on_a_part() {
+    let row = "01 REC PIC X(4).\n";
+    let f = Folder::new("part-graph", &[("src/CUST.cbl", CUST), ("src/NAMEPIC.cpy", PARTS[0].1), ("copy/TIMES.cbl", PARTS[2].1)]);
+    let (units, _, err) = f.analyze("MF");
+    assert_eq!((units.as_object().unwrap().keys().map(String::as_str).collect::<Vec<_>>(), &*err), (vec!["src/CUST.cbl"], ""));
+    f.write("src/PART.cbl", PARTS[0].1);
+    f.write("src/ROW.cbl", row);
+    let toml = project("MF").replace("paths = [\"copy\"]", "paths = [\"copy\"]\ncobcpy = [\"src\"]");
+    f.write("cobaltite.toml", &toml);
+    let done = f.command(&["analyze", "--compress", "none", "-o", "cobcpy"]);
+    assert_eq!((done.status, &*done.err), (Some(0), ""));
+    let manifest: Value = serde_json::from_str(&std::fs::read_to_string(f.0.join("cobcpy/manifest.json")).unwrap()).unwrap();
+    for (file, count) in [("src/PART.cbl", 1), ("src/ROW.cbl", 0)] {
+        let unit = &manifest["units"][file];
+        let done = f.command(&["check", "--json", "--project", ".", file]);
+        let document: Value = serde_json::from_str(&done.out).unwrap();
+        assert_eq!((&unit["warnings"], unit["warnings"].as_array().map(Vec::len)), (&document["diagnostics"], Some(count)), "{file}");
+        // Its graph is not all of the file: `incomplete` stays.
+        let incomplete = if count == 1 { json!(true) } else { Value::Null };
+        assert_eq!((&unit["errors"], &unit["incomplete"], done.status), (&json!([]), &incomplete, Some(0)), "{unit}");
+    }
+    // Without the folder it is a source.
+    let (units, _, err) = f.analyze("MF");
+    assert!(units["src/PART.cbl"]["incomplete"] == true && err.contains("PART.cbl: could not be parsed"), "{units} {err}");
+}
+
+/// STR-273 (HRLHLHPDF101, HRLHLHPDFX01): a program of Micro Focus without a name and its Identification Division, in a folder which is one of
+/// sources and of copybooks: its error stays, however the folder is given, and analyze loses neither the error nor, on a base, the
+/// programs behind it.
+#[test]
+fn a_program_without_a_name_beside_copybooks_stays_an_error() {
+    let ends = "PROCEDURE DIVISION.\nMOVE 1 TO A.\nGOBACK.\n";
+    let behind = "END PROGRAM.\nIDENTIFICATION DIVISION.\nFUNCTION-ID. BEHIND.\nDATA DIVISION.\nLINKAGE SECTION.\n01 R PIC 9.\nPROCEDURE DIVISION RETURNING R.\nMOVE 1 TO R\nGOBACK.\nEND FUNCTION BEHIND.\n";
+    let whole = format!("DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A PIC 9.\n{ends}{behind}");
+    let wrong = whole.replace("GOBACK.\nEND PROGRAM", "MVOE 2 TO A.\nGOBACK.\nEND PROGRAM");
+    let f = Folder::new("nameless", &[("src/A.cbl", &whole)]);
+    let toml = project("MF").replace("paths = [\"copy\"]", "cobcpy = [\"src\"]");
+    f.write("cobaltite.toml", &toml);
+    let analyze = |more: &[&str], out: &str| {
+        let done = f.command(&[&["analyze", "--compress", "none", "-o", out], more].concat());
+        let manifest: Value = serde_json::from_str(&std::fs::read_to_string(f.0.join(out).join("manifest.json")).unwrap()).unwrap();
+        (manifest["units"]["src/A.cbl"].clone(), done)
+    };
+    let (unit, done) = analyze(&[], "base");
+    assert!(unit["errors"] == json!([]) && unit["programs"].as_array().is_some_and(|p| p.len() == 2), "{unit} {done:?}");
+    f.write("src/A.cbl", &wrong);
+    f.write("src/B.cpy", &wrong);
+    for command in ["check", "lint"] {
+        for option in ["-I", "--cobcpy"] {
+            is_not_parsed(&f, &[command, "--format", "free", "--dialect", "MF", option, "src", "src/A.cbl"], "src/A.cbl");
+        }
+        is_not_parsed(&f, &[command, "--project", ".", "src/A.cbl"], "src/A.cbl");
+        is_not_parsed(&f, &[command, "--format", "free", "--dialect", "MF", "src/B.cpy"], "src/B.cpy");
+    }
+    let is_error = |unit: &Value| unit["incomplete"] == true && unit["errors"].as_array().is_some_and(|e| e.len() == 1);
+    let (unit, done) = analyze(&[], "alone");
+    assert!(is_error(&unit) && done.err.contains("A.cbl: could not be parsed"), "{unit} {done:?}");
+    let (unit, done) = analyze(&["--base", "base/manifest.json"], "upper");
+    assert!(is_error(&unit) && unit["kept"].as_array().is_some_and(|k| !k.is_empty()), "{unit} {done:?}");
+}
+
+/// STR-272: the folders of COBCPY are those in which COPY looks: `set COBCPY` of COBOPT on UNIX in place of --cobcpy (10.2.2.1.2 of cycobc,
+/// Server Express 4.0 SP2), COPYPATH in place of both (HRCDRHCDIRCQ), COPYDIR (nge1742953117033); an empty one is the current folder; IBM does not read COBCPY.
+#[test]
+fn the_folders_of_copybooks_are_those_of_copy() {
+    let f = Folder::new("cobcpy", &[("copy/N.cbl", PARTS[0].1), ("other/N.cbl", PARTS[0].1), ("N.cbl", PARTS[0].1), ("unix.toml", "format = 1\nname = \"unix-mf\"\nextends = [\"MF\"]\nplatform = \"unix\"\n")]);
+    for (dialect, more, cobopt, file, is_copybook) in [
+        ("MF", &["--cobcpy", "copy"][..], None, "copy/N.cbl", true),
+        ("MF", &[], Some("set COBCPY=copy"), "copy/N.cbl", true),
+        ("MF", &["--cobcpy", "other"], Some("set COBCPY=copy"), "copy/N.cbl", true),
+        ("MF", &["--cobcpy", "other"], Some("set COBCPY=copy"), "other/N.cbl", false),
+        ("MF", &["--cobcpy", "other", "--directives", "COPYPATH(copy)"], None, "copy/N.cbl", true),
+        ("MF", &["--cobcpy", "other", "--directives", "COPYPATH(copy)"], None, "other/N.cbl", false),
+        ("MF", &["--directives", "COPYDIR(copy)"], None, "copy/N.cbl", true),
+        ("MF", &["--directives", "COPYDIR(copy)"], None, "other/N.cbl", false),
+        ("MF", &["--cobcpy", ":copy"], None, "N.cbl", true),
+        ("MF", &["--cobcpy", "copy"], None, "N.cbl", false),
+        ("GC", &["--cobcpy", "copy"], None, "copy/N.cbl", true),
+        ("IBM", &["--cobcpy", "copy"], None, "copy/N.cbl", false),
+        ("IBM", &["-I", "copy"], None, "copy/N.cbl", true),
+    ] {
+        let rules: &[&str] = if dialect == "MF" { &["--rules", "unix.toml"] } else { &[] };
+        // That COBOPT counts in place of --cobcpy is a warning of the settings, once.
+        let is_replaced = cobopt.is_some() && more.contains(&"--cobcpy");
+        for command in ["check", "lint"] {
+            let args = [&[command, "--format", "free", "--dialect", dialect], rules, more, &[file]].concat();
+            match is_copybook {
+                true => is_information_with(&f, &args, file, cobopt, usize::from(is_replaced)),
+                false => is_not_parsed_with(&f, &args, file, cobopt),
+            }
+        }
+    }
+}
+
+/// STR-272 (HRLHLHPDF101): a program of Micro Focus without any heading cannot be told from a copybook in a folder of copybooks, so its error
+/// is information there. The ways out of the guide: the header of a division, PROGRAM-ID, or a folder which is none of copybooks.
+#[test]
+fn a_program_without_any_heading_is_a_copybook_in_its_folder() {
+    let sentences = "DISPLAY \"A\".\nMVOE 2 TO A.\nSTOP RUN.\n";
+    let section = "WORKING-STORAGE SECTION.\n01 A PIC 9.\n)( BAD.\n";
+    for (k, (text, header)) in [(sentences, "PROCEDURE DIVISION.\n"), (section, "DATA DIVISION.\n")].into_iter().enumerate() {
+        let f = Folder::new(&format!("no-heading-{k}"), &[("h/BAD.cbl", text), ("h/HEAD.cbl", &format!("{header}{text}")), ("h/NAME.cbl", &format!("PROGRAM-ID. NAME.\n{header}{text}")), ("src/BAD.cbl", text)]);
+        for command in ["check", "lint"] {
+            let with = |file| [command, "--format", "free", "--dialect", "MF", "-I", "h", file];
+            is_information(&f, &with("h/BAD.cbl"), "h/BAD.cbl");
+            for file in ["h/HEAD.cbl", "h/NAME.cbl", "src/BAD.cbl"] {
+                is_not_parsed(&f, &with(file), file);
+            }
+        }
+    }
+}
+
+/// STR-279 (HRLHLHCOMP02): a mistake in an entry is only uncertain in the program which copies it, at the entry there, with status 0; run
+/// refuses it at its place in the copybook.
+#[test]
+fn a_mistake_in_a_part_of_an_entry_is_uncertain_in_the_program() {
+    for (part, place) in [("PIC X(20) VALU \"A\".\n", "1:16: not understood: \"A\""), ("PIX X(20).\n", "1:6: not understood: (20)"), ("PIC X(20) OCURS 5.\n", "1:17: not understood: 5")] {
+        let f = Folder::new("mistake-entry", &[("CUST.cbl", CUST), ("NAMEPIC.cpy", part)]);
+        is_information(&f, &["check", "--format", "free", "--dialect", "MF", "NAMEPIC.cpy"], "NAMEPIC.cpy");
+        let done = f.free(&["check", "--preprocess"], "MF", &["CUST.cbl"]);
+        assert_eq!((done.status, &*done.out, &*done.err), (Some(0), "CUST.cbl:5:1: uncertain: the length of N is not known: part of this entry was not understood\n", ""), "{part}");
+        let done = f.free(&["run", "--preprocess"], "MF", &["CUST.cbl"]);
+        assert!(done.status == Some(1) && done.out.is_empty() && done.err.contains(&format!("NAMEPIC.cpy:{place}")), "{part}: {done:?}");
+    }
+}
+
+/// STR-279 (HRLHLHCOMP02): a mistake in a copybook is information with the place where the parser stopped; one in a statement is an
+/// error of the program which copies it, with --preprocess and as a project.
+#[test]
+fn a_mistake_in_a_copybook_is_told_in_the_program() {
+    let program = "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A PIC 9.\nPROCEDURE DIVISION.\nCOPY STEPS.\nGOBACK.\n";
+    let f = Folder::new("mistake", &[("src/P.cbl", program), ("src/STEPS.cpy", "MOVE 1 TO A.\nMVOE 2 TO A.\nADD 1 TO A.\n"), ("cobaltite.toml", &project("MF"))]);
+    for command in ["check", "lint"] {
+        is_information(&f, &[command, "--format", "free", "--dialect", "MF", "src/STEPS.cpy"], "src/STEPS.cpy");
+        let (all, _) = f.json(command, "MF", &["src/STEPS.cpy"]);
+        assert_eq!(all[0]["position"]["line"], 2, "{all:?}");
+        is_not_parsed(&f, &[command, "--format", "free", "--dialect", "MF", "--preprocess", "src"], "src/P.cbl");
+        is_not_parsed(&f, &[command, "--project", ".", "src"], "src/P.cbl");
+    }
+}
+
+/// STR-270, 272, 273 (HRLHLHCOMP02): the formatter, unknown and detect do not do their work on a copybook which cannot be read alone. They
+/// name it, and end with 0; a source and a copybook with a source unit, which cannot be parsed, are refused as before.
+#[test]
+fn other_readers_name_a_part_and_go_on() {
+    let unit = "PROGRAM-ID. W.\nPIC X(20).\n)( IS NOT COBOL.\n";
+    let f = Folder::new("part-readers", &[("all/P.cbl", M), ("all/NAMEPIC.cpy", PARTS[0].1), ("copy/NAMEPIC.cbl", PARTS[0].1), ("src/NAMEPIC.cbl", PARTS[0].1), ("unit/W.cpy", unit), ("cobaltite.toml", &project("MF"))]);
+    for dialect in ["MF", "IBM", "GC"] {
+        let free = ["--format", "free", "--dialect", dialect];
+        for (given, file, is_part) in [(&["all"][..], "all/NAMEPIC.cpy", true), (&["-I", "copy", "copy"], "copy/NAMEPIC.cbl", true), (&["copy"], "copy/NAMEPIC.cbl", false), (&["src"], "src/NAMEPIC.cbl", false), (&["unit"], "unit/W.cpy", false)] {
+            let status = Some(if is_part { 0 } else { 1 });
+            let files = if given == ["all"] { 2 } else { 1 };
+            for way in [&["format"][..], &["format", "--check"]] {
+                let before = std::fs::read(f.0.join(file)).unwrap();
+                // P.cbl is laid out by the first one.
+                let done = f.command(&[way, &free, given].concat());
+                assert_eq!(done.status, status, "{way:?} {given:?}: {done:?}");
+                let why = if is_part { COPYBOOK_PART } else { "it cannot be parsed: " };
+                assert!(done.err.contains(&format!("{file}: not formatted, as {why}")) && done.err.contains(", 1 not formatted\n"), "{way:?} {given:?}: {done:?}");
+                assert_eq!(std::fs::read(f.0.join(file)).unwrap(), before);
+            }
+            let done = f.command(&[&["unknown"], &free[..], given].concat());
+            assert_eq!(done.status, status, "{given:?}: {done:?}");
+            let told = match is_part {
+                true => done.err.starts_with(&format!("{file}: {COPYBOOK_PART}")) && done.err.contains(&format!("{files} files, 0 failed to parse, 1 copybooks which cannot be read alone; ")) && !done.err.contains("Could not parse"),
+                false => done.err.contains(&format!("Could not parse {file}\n")) && done.err.contains(" files, 1 failed to parse; "),
+            };
+            assert!(told, "{given:?}: {done:?}");
+            let done = f.command(&[&["detect", "--format", "free"], given].concat());
+            assert_eq!(done.status, status, "{given:?}: {done:?}");
+            let name = file.split('/').next_back().unwrap();
+            let line = if is_part { format!("Parts      1 of {files} files are copybooks which cannot be read alone: {name}\n") } else { format!("Failed     1 of {files} files could not be parsed: {name}\n") };
+            // Of parts alone it does not say that they could not be parsed.
+            let first = if files == 2 { "all: " } else if is_part { "copy: nothing tells which compiler\n" } else { ": nothing could be parsed\n" };
+            assert!(done.out.lines().next().is_some_and(|l| format!("{l}\n").contains(first)), "{given:?}: {done:?}");
+            assert!(done.out.contains(&line) && !done.out.contains(if is_part { "Failed" } else { "Parts" }), "{given:?}: {done:?}");
+        }
+    }
+    for (file, status) in [("all/NAMEPIC.cpy", 0), ("copy/NAMEPIC.cbl", 0), ("src/NAMEPIC.cbl", 1), ("unit/W.cpy", 1)] {
+        let done = f.command(&["format", "--check", "--project", ".", file]);
+        assert!(done.status == Some(status) && done.err.contains(COPYBOOK_PART) == (status == 0), "{file}: {done:?}");
+    }
+}
+
+/// STR-270: detect takes the directives and the comments of such a copybook for hints, as those of a file which could not be parsed, and tells
+/// no standard where nothing else was read.
+#[test]
+fn detect_takes_the_hints_of_a_part() {
+    let part = "*> MICRO FOCUS\nPIC X(20).\n";
+    let f = Folder::new("part-hints", &[("part/N.cpy", part), ("both/N.cpy", part), ("both/BAD.cbl", "PROGRAM-ID. W.\n)( IS NOT COBOL.\n"), ("with/N.cpy", part), ("with/P.cbl", M)]);
+    for (folder, parts, status, has_standard) in [("part", "1 of 1", 0, false), ("both", "1 of 2", 1, false), ("with", "1 of 2", 0, true)] {
+        let done = f.command(&["detect", "--format", "free", folder]);
+        assert_eq!(done.status, Some(status), "{folder}: {done:?}");
+        assert!(done.out.contains(&format!("Parts      {parts} files are copybooks which cannot be read alone: N.cpy\n")), "{folder}: {done:?}");
+        assert!(done.out.lines().any(|l| l.starts_with("  Hints") && l.contains("N.cpy:1")), "{folder}: {done:?}");
+        assert_eq!(done.out.lines().any(|l| l.starts_with("  Standard")), has_standard, "{folder}: {done:?}");
+    }
 }
 
 /// STR-247: a member named `.cob` beside the programs, as EXEC SQL INCLUDE takes it: the warning, and no word after what it says.

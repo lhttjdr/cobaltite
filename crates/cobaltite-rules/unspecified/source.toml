@@ -130,8 +130,8 @@ searched = "docs/evidence/micro-focus.md#mf-else-and-end-without-if: $ELSE rever
 name = "unspecified.source.replace-in-exec-sql"
 class = "unknown"
 scope = "SQL"
-what = "REPLACE of text in EXEC SQL with Pro*COBOL"
-searched = "docs/evidence/micro-focus.md#mf-replace-in-exec-sql: the guide of Pro*COBOL (GUID-0499C071 of 19) tells of COPY alone, which it does not do; the CP preprocessor returns information on the effects of REPLACE to the preprocessor above it, as in P(COBSQL) END-COBSQL P(CP), and its page does not tell what Pro*COBOL then reads (HRPPRHPREP0F of Visual COBOL 11.0)"
+what = "REPLACE of text of the program in EXEC SQL, in an entry which describes a host variable, or with COMP5=YES in one of a binary item, with Pro*COBOL"
+searched = "docs/evidence/micro-focus.md#mf-replace-in-exec-sql: the guide of Pro*COBOL (GUID-0499C071 of 19) tells of COPY alone, which it does not do; its README files and release notes tell of errors in reading the syntax of REPLACE (706521, 903909, 7288085), not whether it is carried out; the CP preprocessor returns information on the effects of REPLACE to the preprocessor above it, as in P(COBSQL) END-COBSQL P(CP), and its page does not tell what Pro*COBOL then reads (HRPPRHPREP0F of Visual COBOL 11.0)"
 values = ["replaced"]
 
 [USR013.unguaranteed]

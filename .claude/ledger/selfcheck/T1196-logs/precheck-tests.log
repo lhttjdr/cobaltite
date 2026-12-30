@@ -1,0 +1,14 @@
+pool-run: took i-052f33a4405c40331 (2 other runs there)
+commit   ok        1 s
+text     ok        0 s
+check    ok       12 s
+clippy   ok       22 s
+rules    ok        9 s
+tests    ok        1 s
+
+precheck of c89387a6b against 9fb2b9aca: ok (45 s)
+  commit ok, text ok, check ok, clippy ok, rules ok, tests ok
+  cargo test -p cobaltite-rules --test dialect_questions --test docs_contents --test manual_pages --test unspecified --test old_names --test design_cases --test every_form: 45 passed, 0 failed, 0 ignored (7 binaries)
+  cargo test -p cobaltite-cli --test lint: 13 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-interp --test micro_focus_p64: 12 passed, 0 failed, 0 ignored (1 binaries)
+pool-run: sccache: Compile requests 959 Cache hits 459 Cache misses 0 Non-cacheable calls 490 

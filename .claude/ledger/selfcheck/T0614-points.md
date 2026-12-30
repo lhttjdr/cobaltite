@@ -1,14 +1,31 @@
-# T0614 slice 1 review points: the rules every Hitachi program needs
+# T0614 review points: slices 1, 2a and 2b (Hitachi programs run)
 
-Rule: `HITACHI-run.toml` gets a value for each of the 40 rules without which no program runs, `run.arithmetic` and `run.quote`; what no page settles stays refused by name. From studies/T0614.md, before design and code. H = 3021-3-602-50, X = 3021-3-605-60, S = ISO/IEC FCD 1989:2001.
+Rule: `HITACHI-run.toml` gets each value which a page tells and a program has shown; what no page settles or no value fits is refused by name. From studies/T0614.md (second version), before design and code. H = 3021-3-602-50, X = 3021-3-605-60, S = ISO/IEC FCD 1989:2001. The programs of the study (`~/.cobaltite/scratch-moved/T0614/r2/`, `feas/`) become rows, with the result of the page.
 
-P1 Each value has its page in the file and in `[evidence]`, and a value taken from S or from no page is not called "manual". Which of the 40 are assumed, and does the run say so before the first statement? A row or named test for each value, not one for the file.
-P2 A program with MOVE, + - * /, IF, PERFORM and DISPLAY of unsigned items gives the same in run, compiled and Java, with HITACHI and HITACHI64. Expected results from the pages: quotient H 89 (6 and 4 digits), REMAINDER X 473, `A > B AND NOT > C OR D` X 456 (and `AND NOT >= C`, S 120), INSPECT H 94 and 95 (all five examples with their results).
-P3 COMP, COMP-4, BINARY, COMP-5, COMP-X are refused before anything runs, with the reason (order of the bytes, H 824): in WORKING-STORAGE, LINKAGE, a table, a type, a file record, BINARY-LONG, and an index or RETURN-CODE, which are binary too: do these run, and can a program see their bytes?
-P4 The new key for the order of COMP: IBM, MF, RM, GC with its layers and ISO1985 have a value and give what they gave. A rule file of the user without the key and without `extends` still runs.
-P5 Size error: without a phrase cut; with ON SIZE ERROR kept; with NOT ON SIZE ERROR alone kept and the phrase skipped; division by zero without a phrase ends the run, with NOT ON SIZE ERROR alone it does not (H 460). DISPLAY and COMP-3 targets, ADD, COMPUTE, DIVIDE, CORRESPONDING.
-P6 An item without a VALUE: the value as the PM decided, told once; WORKING-STORAGE, LOCAL-STORAGE, FILLER, a group with some VALUEs, SIGN SEPARATE, EXTERNAL (X'00' only in some cases, H 70).
-P7 What stays refused says which rule is missing and stops before the first statement: DISPLAY of a signed number, a file, CALL by name, ACCEPT, floating point. No `not known how HITACHI executes programs` is left for a program which needs none of them.
-P8 Places which ask for the dialect by name and never ran for HITACHI: national.rs:859, calls.rs:1218, lower.rs:2590, intrinsics.rs:319. Are their messages still true? pointers.rs:276, dynamic_length.rs:26, national.rs:428 and programs.rs:499 are corrected, not weakened.
-P9 `three_ways` takes in the HITACHI programs of the tests: is each line which differs explained, and is `results.tsv` left to the batch?
-P10 Told: compatibility README lines 90, 733, 737, execution.md:18 and 357, using/input/README.md:919, semantic-rules.md, in en, zh, ja: what runs, what does not yet, and that the byte of a negative number and DISPLAY of signed numbers are in no page. FUJITSU stays refused as a whole, and the text says so.
+Slice 1
+
+P1 Each value of section 3 has its page in the file and in `[evidence]`, and a row or named test with the example of the page. A value taken from S, or from no page (data-without-value, configuration, length-digits, zoned-moves, performs-left), is not called "manual".
+P2 The same in run, compiled and Java, with HITACHI and HITACHI64: + - * up to 30 digits, INSPECT with all 12 texts of H 94 to 96, SEARCH VARYING (item, index of another table, own index, at the end), OCCURS DEPENDING ON as receiver and sender, 88 with JUSTIFIED and edited, NUMVAL with the comma, collating sequence of a contained program.
+P3 COMP, COMP-4, BINARY, COMP-5, COMP-X are refused before anything runs, with the reason (H 824): WORKING-STORAGE, LINKAGE, table, type, file record, BINARY-LONG. An index and RETURN-CODE run: can a program see their bytes?
+P4 The new key for the order of COMP: IBM, MF, RM, GC with its layers and ISO1985 have a value and give what they gave. A rule file of the user without this key, or without one of the three keys which move into SELDOM_NEEDED, and without `extends`, still runs what does not need it.
+P5 Without `run.arithmetic`: `/`, DIVIDE with each form, `**`, and a product over 30 digits are refused before the run, in IF and as an argument too; the words are not those of RM ("18 digits are guaranteed").
+P6 `display-numbers` is a point of scope HI: at the default DISPLAY of ANY number is refused, unsigned USAGE DISPLAY too, while RM keeps its exemption (statements.rs:1751). Accepted: 033, -012, +012, 012- for TRAILING SEPARATE, with the warning. What of numeric literals, RETURN-CODE, functions, an item inside a group, UPON a device, STOP with an item?
+P7 NOT before `>=`, `<=` and their words is refused only where a later operand takes the operator over or a parenthesis follows. These still run: NOT before `>`, `<`, `=`; `A NOT >= D`; `NOT A >= C OR D`. Also in PERFORM UNTIL, SEARCH WHEN, EVALUATE.
+P8 `string-operands`: reference modification of what UNSTRING takes apart runs (S 551), of the target of STRING is refused (S 542, rule 3); the message names S, not ANSI X3.23. The other dialects are unchanged. check tells the same as run.
+P9 An item without a VALUE: X'00', told once; FILLER, a group with some VALUEs, SIGN SEPARATE, LOCAL-STORAGE. Used as a number it stops: does the text say that it has no VALUE?
+P10 The byte of a negative number is 7n (NTSO0086, NTSO0442, EY430072): seen through REDEFINES, a group move and a record; positive 3n; leading and trailing.
+P19 The sign of a zero (H 837, 838): -10000 moved to S9(4) DISPLAY and COMP-3, seen through REDEFINES, a group and a record, in run, compiled and Java; the same by COMPUTE, ROUNDED, and -0.1 cut to an integer; it is equal to 0 and not below 0. IBM, RM, GC and Micro Focus unchanged. By COMPUTE and the other arithmetic it is a registered point, refused by default: is it refused only where the sign can be seen (group, REDEFINES, record), as both readings are 0 for a number? At which place, and before what effect?
+
+Slices 2a and 2b
+
+P11 Each file is refused until 2b gives `files.status`: 2a alone opens none with the shipped rules.
+P12 Names (H 124, 125, 129): a literal and an item are the path itself; an environment variable `DD_<name>` or `<name>` changes nothing; cut at the first space or X'00'; `stdin`, `stdout`, `stderr` refused by name, `STDOUT` is a file. A word which is no item is refused and names `CBL_`. The message of a failed OPEN shows the cut name. In SORT USING and GIVING too.
+P13 Refused before anything runs, each with its page and a remedy that was tried: ADVANCING, POSITIONING, LINAGE, REPORT; variable records (VARYING, DEPENDING ON, different lengths, RECORDING MODE V, U, S); RECORD CONTAINS longer than the record. A WRITE without ADVANCING to a file with none runs. A CLOSE, OPEN or READ alone of such a file?
+P14 Statuses: 30 for a short last record (H 183), what the record area, the next READ, REWRITE and CLOSE then do; 90 for a folder in all four modes (H 1084); a missing folder; 05, 10, 35, 41, 42, 44, 46, 47, 48, 49 as tried. IBM, MF, RM, GC unchanged.
+P15 READ at the end without AT END, USE and FILE STATUS goes on (H 131 note 3, 132, 458); with NOT AT END it is skipped; the record area is undefined then (S 504, rule 15), so no row expects the last record in it; INTO moves nothing; the next READ is 46; 35 without FILE STATUS still ends the run. One place in run and compiled, two in Java: `done` of CobolFile.java and the READ without a test which java/files.rs:968 writes.
+P16 SORT and MERGE with a missing file and FILE STATUS: refused by name, not "failed with the status 35"; without FILE STATUS and USE the run ends (H 247).
+
+Both
+
+P17 `three_ways` takes in the HITACHI programs of the tests: each line which differs is explained; `results.tsv` is left to the batch. Places which ask for the dialect by name and never ran for HITACHI: national.rs:859, calls.rs:1218, lower.rs:2590, intrinsics.rs:319. pointers.rs:276, dynamic_length.rs:26, national.rs:428, programs.rs:499 are corrected, not weakened.
+P18 Told in en, zh, ja: compatibility README lines 90, 733, 737, execution.md:18 and 357, using/input/README.md:919, semantic-rules.md: what runs, what does not yet (division first), how to accept the display of numbers. FUJITSU stays refused as a whole, and the text says so.

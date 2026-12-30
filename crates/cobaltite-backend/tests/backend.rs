@@ -111,7 +111,11 @@ fn matches_the_java_batch_results() {
         assert_eq!(r.valid_input, valid, "{name}: {:?}", r.messages);
         assert_eq!(r.metrics.tokens, tokens, "{name}: tokens");
         assert!((r.metrics.coverage - coverage).abs() < 0.01, "{name}: coverage {}", r.metrics.coverage);
-        assert_eq!(r.messages.iter().filter(|m| m.severity == Severity::Error).count(), errors, "{name}");
+        // K3SML.CPY is the number `8` alone and K1P01.CPY the name `RCD-1`, for the program which copies them (HRLHLHCOMP02): what Java
+        // counts as an error is information.
+        let of = |severity| r.messages.iter().filter(|m| m.severity == severity).count();
+        let is_part = matches!(name, "K3SML.CPY" | "K1P01.CPY");
+        assert_eq!((of(Severity::Error), of(Severity::Info), r.is_only_part), if is_part { (0, errors, true) } else { (errors, 0, false) }, "{name}");
         assert_eq!(r.tree.is_some(), valid, "{name}");
         check_consistency(&r);
         b.release(r.parse_id);
@@ -442,6 +446,7 @@ fn batch_parsing_with_custom_columns() {
         std::fs::copy(cobol85(name), dir.join(name)).unwrap();
     }
     std::fs::write(dir.join("notes.txt"), "not COBOL").unwrap();
+    std::fs::write(dir.join("BAD.CBL"), "       IDENTIFICATION DIVISION.\n       PROGRAM-ID BAD\n       XYZ.\n").unwrap();
     let settings = ParserSettings {
         custom_columns: vec![
             CustomColumn { title: "Program".into(), xpath: "//programName".into() },
@@ -458,12 +463,15 @@ fn batch_parsing_with_custom_columns() {
         )
         .unwrap();
     // The warning is that the COPY of SM401M is not done without preprocessing.
-    assert_eq!((summary.total, summary.ok, summary.warnings, summary.errors), (3, 1, 1, 1));
+    assert_eq!((summary.total, summary.ok, summary.warnings, summary.errors), (4, 2, 1, 1));
     let sm = rows.iter().find(|r| r.name == "SM401M.CBL").unwrap();
     assert_eq!(sm.custom, vec![Some("SM401M".to_string()), Some("3".to_string())]);
     assert_eq!(sm.metrics.tokens, 66);
-    let bad = rows.iter().find(|r| r.name == "K3SML.CPY").unwrap();
+    let bad = rows.iter().find(|r| r.name == "BAD.CBL").unwrap();
     assert_eq!((bad.status, bad.errors), (FileStatus::Error, 1));
+    // The number `8` alone, a part of a statement of the program which copies it (HRLHLHCOMP02).
+    let part = rows.iter().find(|r| r.name == "K3SML.CPY").unwrap();
+    assert_eq!((part.status, part.errors, part.warnings, part.messages[0].severity), (FileStatus::Ok, 0, 0, Severity::Info));
     // Batch parses are not kept.
     assert_eq!(b.retained_count(), 0);
 
@@ -1157,4 +1165,27 @@ fn a_comma_ends_a_picture_hrlhlhclanu904() {
             assert_eq!(pictures, expected, "{dialect:?} {file}");
         }
     }
+}
+
+/// STR-270, 272, 273 (HRLHLHCOMP02): what the desktop application gets of a copybook which cannot be read alone, with copybooks read and
+/// without: information, and no error in the status of the file. A source and a copybook with a source unit have the error.
+#[test]
+fn a_copybook_which_is_a_part_is_no_error_hrlhlhcomp02() {
+    let folder = std::env::temp_dir().join(format!("cobaltite-part-{}", std::process::id()));
+    std::fs::create_dir_all(folder.join("copy")).unwrap();
+    std::fs::create_dir_all(folder.join("src")).unwrap();
+    let part = "PIC X(20).\n";
+    for (file, text, is_part) in [("src/N.cpy", part, true), ("copy/N.cbl", part, true), ("src/N.cbl", part, false), ("src/W.cpy", "PROGRAM-ID. W.\n)( IS NOT COBOL.\n", false)] {
+        let path = folder.join(file);
+        std::fs::write(&path, text).unwrap();
+        for preprocessing in [true, false] {
+            let settings = ParserSettings { format: SourceFormat::Free, dialect: Dialect::Mf, preprocessing, copybook_paths: vec![folder.join("copy").to_string_lossy().into_owned()], ..Default::default() };
+            let r = parse(&CobaltiteBackend::new(), &path.to_string_lossy(), &settings);
+            let [one] = &r.messages[..] else { panic!("{file} {preprocessing}: {:?}", r.messages) };
+            let (severity, status) = if is_part { (Severity::Info, (FileStatus::Ok, 0, 0)) } else { (Severity::Error, (FileStatus::Error, 1, 0)) };
+            assert_eq!((one.severity, r.valid_input, r.is_only_part, r.status()), (severity, false, is_part, status), "{file} {preprocessing}: {one:?}");
+            assert!(one.text.starts_with(if is_part { "this copybook cannot be read alone: " } else { "Incomplete parse." }), "{}", one.text);
+        }
+    }
+    std::fs::remove_dir_all(&folder).unwrap();
 }

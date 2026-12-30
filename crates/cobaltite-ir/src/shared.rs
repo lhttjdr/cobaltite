@@ -388,11 +388,11 @@ pub fn is_certain(p: &Pair) -> bool {
     p.late.is_none() && x && y && p.a.area == p.b.area && !(p.allows == Allows::Characters && a.start < b.start && b.len() <= a.len()) && cobaltite_runtime::shared::is_undefined(p.allows, &a, &b, |_| Vec::new())
 }
 
-/// Leaves only the pairs which can share a byte in the whole program: storage of its own which no pointer or other program can reach
-/// is not that of a parameter.
+/// Leaves only the pairs which can share a byte in the whole program: storage of its own which no pointer or other program can reach, and
+/// which no statement gives away, is not that of a parameter.
 pub fn keep_possible(program: &mut Program) {
-    let global = program.global_storage.clone();
-    let is_reached = |p: &Place| p.area != Area::Own || global.iter().any(|g| meet(g, &bytes(p).0));
+    let reached: Vec<_> = program.global_storage.iter().chain(&program.given_storage).cloned().collect();
+    let is_reached = |p: &Place| p.area != Area::Own || reached.iter().any(|g| meet(g, &bytes(p).0));
     for b in &mut program.blocks {
         for (o, _) in &mut b.operations {
             if let Operation::Shares { pairs, .. } = o {
@@ -477,5 +477,48 @@ impl Lowerer<'_> {
         if !late.is_empty() {
             self.blocks[self.current].operations.push((Operation::Shares { statement: word(statement), pairs: late }, position));
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use cobaltite_parser::{CobolParser, ParserConfig, SourceFormat};
+    use cobaltite_semantics::{analyze, Dialect, Options as Semantics, Rules};
+
+    use crate::{Operation, Options};
+
+    /// How many pairs of its own item W and the parameter P a program asks for `MOVE P TO W` after this statement, for Micro Focus and IBM.
+    fn pairs(statement: &str) -> [usize; 2] {
+        [Dialect::MicroFocus, Dialect::Ibm].map(|dialect| {
+            let source = format!(
+                "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 W PIC X(8).\n01 PT USAGE POINTER.\nLINKAGE SECTION.\n01 P PIC X(8).\n\
+                 PROCEDURE DIVISION USING P.\n{statement}\nMOVE P(3:6) TO W(1:6).\nGOBACK.\n"
+            );
+            let results = CobolParser::new(ParserConfig { format: SourceFormat::FREE, ..Default::default() }).unwrap().parse_string(&source);
+            assert!(results.valid, "{:?}\n{source}", results.errors);
+            let model = analyze(&results.tree.unwrap(), Semantics { rules: Rules::of(dialect), ..Default::default() });
+            let programs = crate::lower::lower(&model, Options { utf8: true, coverage: false }).unwrap_or_else(|e| panic!("{e:?}\n{source}"));
+            let asked = programs[0].blocks.iter().flat_map(|b| &b.operations).filter_map(|(o, _)| if let Operation::Shares { pairs, .. } = o { Some(pairs.len()) } else { None });
+            asked.sum()
+        })
+    }
+
+    /// What gives nothing away asks nothing: a parameter cannot be the program's own item (HRLHLHDPF60RU031; Enterprise COBOL 6.4 Language
+    /// Reference, PDF p. 327).
+    #[test]
+    fn only_storage_given_away_is_asked_for_hrlhlhdpf60ru031() {
+        for statement in ["CONTINUE.", "CALL 'X'.", "CALL 'X' USING BY CONTENT W.", "CALL 'X' USING P."] {
+            assert_eq!(pairs(statement), [0, 0], "{statement}");
+        }
+        for statement in ["CALL 'X' USING W.", "CALL 'X' USING P W.", "SET PT TO ADDRESS OF W."] {
+            assert_eq!(pairs(statement), [1, 1], "{statement}");
+        }
+    }
+
+    /// [IBM] LINK gives its COMMAREA, "the data area is passed" (CICS TS 5.3 Application Programming Reference, SC34-7402, p. 391), and START a copy.
+    #[test]
+    fn the_commarea_of_link_is_asked_for() {
+        assert_eq!(pairs("EXEC CICS LINK PROGRAM('X') COMMAREA(W) END-EXEC.")[1], 1);
+        assert_eq!(pairs("EXEC CICS START TRANSID('X') FROM(W) END-EXEC.")[1], 0);
     }
 }

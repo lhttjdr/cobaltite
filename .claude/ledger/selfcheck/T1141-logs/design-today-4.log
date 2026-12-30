@@ -1,0 +1,24 @@
+io-pcb       MF  part 3 m.cbl:17:33: IOPCB is used, but UCA072
+io-pcb       MF  full 0 LTERM1                            | / fields known /    / IO=   ALT=   MOD=     DB=  
+io-pcb-chkp  MF  part 3 m.cbl:18:35: IOPCB is used, but UCA072
+io-pcb-chkp  MF  full 0 LTERM2                            | /    / IO=   ALT=   MOD=     DB=  
+dlet-short   IBM part 0 IO=   ALT=   MOD=     DB=  
+dlet-short   IBM less 3 m.cbl:17:19: A is used, but UNDEF
+dlet-short   IBM full 0 IO=   ALT=   MOD=     DB=  
+dlet-short   MF  part 0 IO=   ALT=   MOD=     DB=  
+dlet-short   MF  less 3 m.cbl:17:19: A is used, but UCA072
+dlet-short   MF  full 0 IO=   ALT=   MOD=     DB=  
+deq-other    MF  part 3 m.cbl:17:18: A is used, but UCA072
+deq-other    MF  full 0 IO=GL ALT=   MOD=     DB=  
+deq-one      MF  part 0 IO=   ALT=   MOD=     DB=  
+deq-one      MF  full 0 IO=   ALT=   MOD=     DB=  
+log-ll       MF  part 3 m.cbl:17:18: A is used, but UCA072
+log-ll       MF  full 0 IO=GL ALT=   MOD=     DB=  
+all-n        IBM part 3 m.cbl:17:19: A is used, but UNDEF
+all-n        IBM full 0 IO=   ALT=   MOD=     DB=  
+all-n        MF  part 3 m.cbl:17:19: A is used, but UCA072
+all-n        MF  full 0 IO=   ALT=   MOD=     DB=  
+n4-count     IBM part 3 m.cbl:16:17: A is used, but UNDEF
+n4-count     IBM full 3 m.cbl:16:17: the count of CALL 'CBLTDLI' is not that of the arguments after it, 4
+n4-count     MF  part 3 m.cbl:16:17: A is used, but UCA072
+n4-count     MF  full 3 m.cbl:16:17: the count of CALL 'CBLTDLI' is not that of the arguments after it, 4

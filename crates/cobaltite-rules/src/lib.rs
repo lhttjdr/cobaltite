@@ -20,6 +20,7 @@ pub mod of_dialect;
 pub mod options;
 pub mod oracle;
 pub mod oracle_config;
+pub mod pro_cobol_text;
 pub use cobaltite_core::password;
 pub mod probe;
 pub mod releases;

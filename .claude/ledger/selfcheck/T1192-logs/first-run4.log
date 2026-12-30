@@ -1,0 +1,238 @@
+pool-run: took i-0d1bd53cba1272875 (0 other runs there)
+   Compiling cobaltite-core v0.1.0 (/home/ubuntu/src/crates/cobaltite-core)
+    Finished `test` profile [optimized] target(s) in 2.61s
+  Executable unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-core/df666c67915343e6/out/cobaltite_core-df666c67915343e6)
+    Finished `test` profile [optimized] target(s) in 0.06s
+     Running unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-core/df666c67915343e6/out/cobaltite_core-df666c67915343e6)
+
+running 12 tests
+test password::tests::passwords_in_host_variables_of_connect_bcj1764777205979 ... ok
+test password::tests::passwords_in_host_variables_of_dynamic_statements ... ok
+test password::tests::passwords_of_a_driver_and_of_pass_kwt1742952485167 ... ok
+test password::tests::each_form_of_the_grammar_hides_its_password_bcj1764777205979 ... ok
+test password::tests::each_statement_of_oracle_hides_its_password ... ok
+test password::tests::passwords_of_connect_bcj1764777205979 ... ok
+test password::tests::passwords_of_sql_server_and_db2_and_what_is_none ... ok
+test password::tests::passwords_of_statements_of_oracle_and_what_is_none ... ok
+test password::tests::passwords_of_sql_server_and_db2_in_host_variables ... ok
+test password::tests::each_row_of_the_list_hides_its_argument ... ok
+test password::tests::each_statement_of_sql_server_and_db2_hides_its_password ... ok
+test password::tests::a_text_which_ends_anywhere_is_read ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 64 filtered out; finished in 0.03s
+
+   Compiling cobaltite-core v0.1.0 (/home/ubuntu/src/crates/cobaltite-core)
+   Compiling num-traits v0.2.19
+   Compiling chrono v0.4.46
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling cobaltite-kg v0.1.0 (/home/ubuntu/src/crates/cobaltite-kg)
+   Compiling cobaltite-cobol v0.1.0 (/home/ubuntu/src/crates/cobaltite-cobol)
+   Compiling cobaltite-grammars v0.1.0 (/home/ubuntu/src/crates/cobaltite-grammars)
+   Compiling cobaltite-semantics v0.1.0 (/home/ubuntu/src/crates/cobaltite-semantics)
+   Compiling cobaltite-parser v0.1.0 (/home/ubuntu/src/crates/cobaltite-parser)
+   Compiling cobaltite-lint v0.1.0 (/home/ubuntu/src/crates/cobaltite-lint)
+    Finished `test` profile [optimized] target(s) in 15.95s
+  Executable tests/sql.rs (/home/ubuntu/t/debug/build/cobaltite-lint/bdab38b2636abec8/out/sql-bdab38b2636abec8)
+    Finished `test` profile [optimized] target(s) in 0.07s
+     Running tests/sql.rs (/home/ubuntu/t/debug/build/cobaltite-lint/bdab38b2636abec8/out/sql-bdab38b2636abec8)
+
+running 3 tests
+test sql_identification_area_with_a_password_3_2 ... ok
+test sql_identification_area_of_exec_oracle_by_programmers_guide_805_page_3_2 ... ok
+test sql_identification_area_by_programmers_guide_805_page_3_2 ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 17 filtered out; finished in 0.05s
+
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling cobaltite-semantics v0.1.0 (/home/ubuntu/src/crates/cobaltite-semantics)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-ir v0.1.0 (/home/ubuntu/src/crates/cobaltite-ir)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+    Finished `test` profile [optimized] target(s) in 57.54s
+  Executable tests/sql.rs (/home/ubuntu/t/debug/build/cobaltite-interp/0bb27bced2226482/out/sql-0bb27bced2226482)
+    Finished `test` profile [optimized] target(s) in 0.07s
+     Running tests/sql.rs (/home/ubuntu/t/debug/build/cobaltite-interp/0bb27bced2226482/out/sql-0bb27bced2226482)
+
+running 4 tests
+test password_of_init_is_not_shown_kwt1742952485167 ... ok
+test passwords_of_statements_of_oracle_are_not_shown ... ok
+test passwords_of_connect_are_not_shown_bcj1764777205979 ... ok
+test passwords_of_statements_of_sql_server_and_db2_are_not_shown ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 469 filtered out; finished in 1.34s
+
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+    Finished `test` profile [optimized] target(s) in 43.90s
+  Executable tests/sql.rs (/home/ubuntu/t/debug/build/cobaltite-java/3fce8952d9f89c95/out/sql-3fce8952d9f89c95)
+    Finished `test` profile [optimized] target(s) in 0.07s
+     Running tests/sql.rs (/home/ubuntu/t/debug/build/cobaltite-java/3fce8952d9f89c95/out/sql-3fce8952d9f89c95)
+
+running 7 tests
+test password_of_init_is_not_shown_kwt1742952485167 ... ok
+test comments_have_no_password_bcj1764777205979 ... ok
+test comments_have_no_password_of_statements_of_oracle ... ok
+test comments_have_no_password_of_statements_of_sql_server_and_db2 ... ok
+test passwords_of_statements_of_oracle_are_not_shown ... ok
+test passwords_of_connect_are_not_shown_bcj1764777205979 ... ok
+test passwords_of_statements_of_sql_server_and_db2_are_not_shown ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 509 filtered out; finished in 13.17s
+
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+    Finished `test` profile [optimized] target(s) in 0.60s
+  Executable tests/descriptions.rs (/home/ubuntu/t/debug/build/cobaltite-java/74c6691a8a7f65e1/out/descriptions-74c6691a8a7f65e1)
+    Finished `test` profile [optimized] target(s) in 0.07s
+     Running tests/descriptions.rs (/home/ubuntu/t/debug/build/cobaltite-java/74c6691a8a7f65e1/out/descriptions-74c6691a8a7f65e1)
+
+running 2 tests
+test the_rows_with_passwords_are_those_of_rust ... ok
+test passwords_are_hidden_as_in_rust ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 2.33s
+
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling cobaltite-api v0.1.0 (/home/ubuntu/src/crates/cobaltite-api)
+   Compiling cobaltite-xpath v0.1.0 (/home/ubuntu/src/crates/cobaltite-xpath)
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling cobaltite-semantics v0.1.0 (/home/ubuntu/src/crates/cobaltite-semantics)
+   Compiling cobaltite-grammars v0.1.0 (/home/ubuntu/src/crates/cobaltite-grammars)
+   Compiling cobaltite-parser v0.1.0 (/home/ubuntu/src/crates/cobaltite-parser)
+   Compiling cobaltite-project v0.1.0 (/home/ubuntu/src/crates/cobaltite-project)
+   Compiling cobaltite-graph v0.1.0 (/home/ubuntu/src/crates/cobaltite-graph)
+   Compiling cobaltite-lint v0.1.0 (/home/ubuntu/src/crates/cobaltite-lint)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-console v0.1.0 (/home/ubuntu/src/crates/cobaltite-console)
+   Compiling cobaltite-backend v0.1.0 (/home/ubuntu/src/crates/cobaltite-backend)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-ir v0.1.0 (/home/ubuntu/src/crates/cobaltite-ir)
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+   Compiling cobaltite-llvm v0.1.0 (/home/ubuntu/src/crates/cobaltite-llvm)
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 1m 25s
+  Executable tests/graph.rs (/home/ubuntu/t/debug/build/cobaltite-cli/95d55e0eda5e7be3/out/graph-95d55e0eda5e7be3)
+    Finished `test` profile [optimized] target(s) in 0.15s
+
+running 4 tests
+     Running tests/graph.rs (/home/ubuntu/t/debug/build/cobaltite-cli/95d55e0eda5e7be3/out/graph-95d55e0eda5e7be3)
+test passwords_of_statements_of_oracle_are_not_in_the_graph ... ok
+test passwords_of_nested_connects_are_not_in_the_graph_bcj1764777205979 ... ok
+test passwords_of_statements_of_sql_server_and_db2_are_not_in_the_graph ... ok
+test passwords_of_connect_are_not_in_the_graph_bcj1764777205979 ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 94 filtered out; finished in 0.46s
+
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 2.50s
+  Executable tests/json.rs (/home/ubuntu/t/debug/build/cobaltite-cli/ab4e5d8c765b6804/out/json-ab4e5d8c765b6804)
+    Finished `test` profile [optimized] target(s) in 0.14s
+     Running
+running 3 tests
+ tests/json.rs (/home/ubuntu/t/debug/build/cobaltite-cli/ab4e5d8c765b6804/out/json-ab4e5d8c765b6804)
+test run_shows_no_password_of_connect_bcj1764777205979 ... ok
+test commands_show_no_password ... ok
+test commands_show_no_password_of_sql_server_and_db2 ... FAILED
+
+failures:
+
+---- commands_show_no_password_of_sql_server_and_db2 stdout ----
+
+thread 'commands_show_no_password_of_sql_server_and_db2' (271592) panicked at apps/cobaltite-cli/tests/json.rs:800:5:
+/** Made from the COBOL program M. */
+public class M {
+    private final Cobol.Area sqlcodeArea = new Cobol.Area(4);
+    private final Cobol.Area qArea = new Cobol.Area(80);
+    /** EXEC SQL CREATE LOGIN L WITH PASSWORD = '***', CHECK_POLICY = OFF */
+    private static final CobolSql.Statement SQL_1 = CobolSql.statement("{\"source\":0,\"statement\":{\"text\":\"CREATE LOGIN L WITH PASSWORD = 'Secret9', CHECK_POLICY = OFF\",\"substituted\":null,\"action\":\"Execute\",\"uses\":[],\"into\":[],\"rows\":null,\"describes\":null,\"through\":null,\"step\":1,\"at\":null,\"oracle\":null,\"open_esql\":{\"check_singleton\":null,\"ansi92_entry\":false,\"close_on_commit\":true,\"close_on_rollback\":true,\"check_dup_cursor\":false,\"allow_null_char\":false,\"cursor_case\":false,\"picx_binding\":\"Default\",\"ansi_behavior\":false,\"unoptimized\":false,\"autocommit\":false,\"transaction_auto\":false,\"esql_version_2\":false,\"behavior_given\":false,\"target_given\":false,\"target_allows_behavior\":false,\"target_oracle\":false,\"target_postgresql\":false,\"upd_cursor_dynamic\":false,\"def_cursor_updates\":null,\"ro_cursor_scrolls\":null,\"upd_cursor_scrolls\":null,\"ro_cursor_type\":null,\"upd_cursor_type\":null,\"upd_concurrency\":null,\"date\":\"Iso\",\"date_delimiter\":null,\"time\":\"Odbc\",\"time_delimiter\":null,\"timestamp_separator\":\" \",\"detect_date\":false,\"detect_by_server\":false,\"test_sqlstate\":false,\"picx_binary\":false,\"gen_hv_from_group\":false,\"init\":false,\"gen_sqlca\":false,\"describe_dt_char\":null,\"describe_dt_given\":false,\"describe_varchar49\":false},\"error_map\":null,\"init\":false,\"describes_ansi\":null,\"using_ansi\":null,\"into_ansi\":null,\"describes_oracle\":null,\"using_oracle\":null,\"into_oracle\":null,\"context\":null,\"source\":null,\"refused_by_database\":null,\"for_the_database\":null,\"encoding\":null,\"bytes_not_known\":null,\"codes\":[],\"unspecified\":[]},\"cursor\":null,\"declared\":null,\"area\":{\"code\":0,\"state\":null,\"count\":null,\"total\":null,\"reserved\":[],\"offset\":null,\"message\":null,\"warnings\":null,\"long_message\":null,\"own_code\":null,\"own_state\":null,\"uses_state\":false,\"uses_count\":false,\"uses_message\":false,\"passes_sqlca\":false,\"looks_at_sqlca\":false,\"reads_total\":false,\"reads_first\":false,\"reads_reserved\":false,\"reads_offset\":false,\"reads_warnings\":false,\"reads_oraca_text\":false,\"reads_oraca_statistics\":false,\"oraca\":null},\"uses\":{\"state\":false,\"count\":false,\"message\":false,\"passes\":false,\"whole\":false,\"total\":false,\"first\":false,\"reserved\":false,\"offset\":false,\"warnings\":false,\"oraca_text\":false,\"oraca_statistics\":false},\"places\":[{\"name\":\"SQLCODE\",\"kind\":{\"Number\":{\"repr\":{\"Wrapped\":{\"is_little\":true}},\"digits\":9,\"scale\":0,\"signed\":true,\"signs\":\"Ascii\"}}}]}");
+    /** EXEC SQL SET ENCRYPTION PASSWORD = '***' */
+    private static final CobolSql.Statement SQL_2 = CobolSql.statement("{\"source\":0,\"statement\":{\"text\":\"SET ENCRYPTION PASSWORD = 'Secret9'\",\"substituted\":null,\"action\":\"Execute\",\"uses\":[],\"into\":[],\"rows\":null,\"describes\":null,\"through\":null,\"step\":2,\"at\":null,\"oracle\":null,\"open_esql\":{\"check_singleton\":null,\"ansi92_entry\":false,\"close_on_commit\":true,\"close_on_rollback\":true,\"check_dup_cursor\":false,\"allow_null_char\":false,\"cursor_case\":false,\"picx_binding\":\"Default\",\"ansi_behavior\":false,\"unoptimized\":false,\"autocommit\":false,\"transaction_auto\":false,\"esql_version_2\":false,\"behavior_given\":false,\"target_given\":false,\"target_allows_behavior\":false,\"target_oracle\":false,\"target_postgresql\":false,\"upd_cursor_dynamic\":false,\"def_cursor_updates\":null,\"ro_cursor_scrolls\":null,\"upd_cursor_scrolls\":null,\"ro_cursor_type\":null,\"upd_cursor_type\":null,\"upd_concurrency\":null,\"date\":\"Iso\",\"date_delimiter\":null,\"time\":\"Odbc\",\"time_delimiter\":null,\"timestamp_separator\":\" \",\"detect_date\":false,\"detect_by_server\":false,\"test_sqlstate\":false,\"picx_binary\":false,\"gen_hv_from_group\":false,\"init\":false,\"gen_sqlca\":false,\"describe_dt_char\":null,\"describe_dt_given\":false,\"describe_varchar49\":false},\"error_map\":null,\"init\":false,\"describes_ansi\":null,\"using_ansi\":null,\"into_ansi\":null,\"describes_oracle\":null,\"using_oracle\":null,\"into_oracle\":null,\"context\":null,\"source\":null,\"refused_by_database\":null,\"for_the_database\":null,\"encoding\":null,\"bytes_not_known\":null,\"codes\":[],\"unspecified\":[]},\"cursor\":null,\"declared\":null,\"area\":{\"code\":0,\"state\":null,\"count\":null,\"total\":null,\"reserved\":[],\"offset\":null,\"message\":null,\"warnings\":null,\"long_message\":null,\"own_code\":null,\"own_state\":null,\"uses_state\":false,\"uses_count\":false,\"uses_message\":false,\"passes_sqlca\":false,\"looks_at_sqlca\":false,\"reads_total\":false,\"reads_first\":false,\"reads_reserved\":false,\"reads_offset\":false,\"reads_warnings\":false,\"reads_oraca_text\":false,\"reads_oraca_statistics\":false,\"oraca\":null},\"uses\":{\"state\":false,\"count\":false,\"message\":false,\"passes\":false,\"whole\":false,\"total\":false,\"first\":false,\"reserved\":false,\"offset\":false,\"warnings\":false,\"oraca_text\":false,\"oraca_statistics\":false},\"places\":[{\"name\":\"SQLCODE\",\"kind\":{\"Number\":{\"repr\":{\"Wrapped\":{\"is_little\":true}},\"digits\":9,\"scale\":0,\"signed\":true,\"signs\":\"Ascii\"}}}]}");
+    /** EXEC SQL UPDATE T SET A = ENCRYPT(:Q, '***') */
+    private static final CobolSql.Statement SQL_3 = CobolSql.statement("{\"source\":0,\"statement\":{\"text\":\"UPDATE T SET A = ENCRYPT(:Q, 'Secret9')\",\"substituted\":null,\"action\":\"Execute\",\"uses\":[{\"name\":\":Q\",\"value\":{\"Item\":0},\"indicator\":null,\"occurs\":null,\"external\":null,\"arraylen\":null,\"handle\":null,\"binary\":false,\"form\":null,\"shares_indicator\":false}],\"into\":[],\"rows\":null,\"describes\":null,\"through\":null,\"step\":3,\"at\":null,\"oracle\":null,\"open_esql\":{\"check_singleton\":null,\"ansi92_entry\":false,\"close_on_commit\":true,\"close_on_rollback\":true,\"check_dup_cursor\":false,\"allow_null_char\":false,\"cursor_case\":false,\"picx_binding\":\"Default\",\"ansi_behavior\":false,\"unoptimized\":false,\"autocommit\":false,\"transaction_auto\":false,\"esql_version_2\":false,\"behavior_given\":false,\"target_given\":false,\"target_allows_behavior\":false,\"target_oracle\":false,\"target_postgresql\":false,\"upd_cursor_dynamic\":false,\"def_cursor_updates\":null,\"ro_cursor_scrolls\":null,\"upd_cursor_scrolls\":null,\"ro_cursor_type\":null,\"upd_cursor_type\":null,\"upd_concurrency\":null,\"date\":\"Iso\",\"date_delimiter\":null,\"time\":\"Odbc\",\"time_delimiter\":null,\"timestamp_separator\":\" \",\"detect_date\":false,\"detect_by_server\":false,\"test_sqlstate\":false,\"picx_binary\":false,\"gen_hv_from_group\":false,\"init\":false,\"gen_sqlca\":false,\"describe_dt_char\":null,\"describe_dt_given\":false,\"describe_varchar49\":false},\"error_map\":null,\"init\":false,\"describes_ansi\":null,\"using_ansi\":null,\"into_ansi\":null,\"describes_oracle\":null,\"using_oracle\":null,\"into_oracle\":null,\"context\":null,\"source\":null,\"refused_by_database\":null,\"for_the_database\":null,\"encoding\":null,\"bytes_not_known\":null,\"codes\":[],\"unspecified\":[]},\"cursor\":null,\"declared\":null,\"area\":{\"code\":1,\"state\":null,\"count\":null,\"total\":null,\"reserved\":[],\"offset\":null,\"message\":null,\"warnings\":null,\"long_message\":null,\"own_code\":null,\"own_state\":null,\"uses_state\":false,\"uses_count\":false,\"uses_message\":false,\"passes_sqlca\":false,\"looks_at_sqlca\":false,\"reads_total\":false,\"reads_first\":false,\"reads_reserved\":false,\"reads_offset\":false,\"reads_warnings\":false,\"reads_oraca_text\":false,\"reads_oraca_statistics\":false,\"oraca\":null},\"uses\":{\"state\":false,\"count\":false,\"message\":false,\"passes\":false,\"whole\":false,\"total\":false,\"first\":false,\"reserved\":false,\"offset\":false,\"warnings\":false,\"oraca_text\":false,\"oraca_statistics\":false},\"places\":[{\"name\":\"Q\",\"kind\":\"Text\"},{\"name\":\"SQLCODE\",\"kind\":{\"Number\":{\"repr\":{\"Wrapped\":{\"is_little\":true}},\"digits\":9,\"scale\":0,\"signed\":true,\"signs\":\"Ascii\"}}}]}");
+    /** EXEC SQL EXECUTE IMMEDIATE 'CREATE LOGIN L WITH PASSWORD = ''***''' */
+    private static final CobolSql.Statement SQL_4 = CobolSql.statement("{\"source\":0,\"statement\":{\"text\":\"EXECUTE IMMEDIATE 'CREATE LOGIN L WITH PASSWORD = ''Secret9'''\",\"substituted\":null,\"action\":{\"ExecuteImmediate\":{\"from\":{\"Literal\":\"CREATE LOGIN L WITH PASSWORD = 'Secret9'\"}}},\"uses\":[],\"into\":[],\"rows\":null,\"describes\":null,\"through\":null,\"step\":4,\"at\":null,\"oracle\":null,\"open_esql\":{\"check_singleton\":null,\"ansi92_entry\":false,\"close_on_commit\":true,\"close_on_rollback\":true,\"check_dup_cursor\":false,\"allow_null_char\":false,\"cursor_case\":false,\"picx_binding\":\"Default\",\"ansi_behavior\":false,\"unoptimized\":false,\"autocommit\":false,\"transaction_auto\":false,\"esql_version_2\":false,\"behavior_given\":false,\"target_given\":false,\"target_allows_behavior\":false,\"target_oracle\":false,\"target_postgresql\":false,\"upd_cursor_dynamic\":false,\"def_cursor_updates\":null,\"ro_cursor_scrolls\":null,\"upd_cursor_scrolls\":null,\"ro_cursor_type\":null,\"upd_cursor_type\":null,\"upd_concurrency\":null,\"date\":\"Iso\",\"date_delimiter\":null,\"time\":\"Odbc\",\"time_delimiter\":null,\"timestamp_separator\":\" \",\"detect_date\":false,\"detect_by_server\":false,\"test_sqlstate\":false,\"picx_binary\":false,\"gen_hv_from_group\":false,\"init\":false,\"gen_sqlca\":false,\"describe_dt_char\":null,\"describe_dt_given\":false,\"describe_varchar49\":false},\"error_map\":null,\"init\":false,\"describes_ansi\":null,\"using_ansi\":null,\"into_ansi\":null,\"describes_oracle\":null,\"using_oracle\":null,\"into_oracle\":null,\"context\":null,\"source\":null,\"refused_by_database\":null,\"for_the_database\":null,\"encoding\":null,\"bytes_not_known\":null,\"codes\":[],\"unspecified\":[]},\"cursor\":null,\"declared\":null,\"area\":{\"code\":0,\"state\":null,\"count\":null,\"total\":null,\"reserved\":[],\"offset\":null,\"message\":null,\"warnings\":null,\"long_message\":null,\"own_code\":null,\"own_state\":null,\"uses_state\":false,\"uses_count\":false,\"uses_message\":false,\"passes_sqlca\":false,\"looks_at_sqlca\":false,\"reads_total\":false,\"reads_first\":false,\"reads_reserved\":false,\"reads_offset\":false,\"reads_warnings\":false,\"reads_oraca_text\":false,\"reads_oraca_statistics\":false,\"oraca\":null},\"uses\":{\"state\":false,\"count\":false,\"message\":false,\"passes\":false,\"whole\":false,\"total\":false,\"first\":false,\"reserved\":false,\"offset\":false,\"warnings\":false,\"oraca_text\":false,\"oraca_statistics\":false},\"places\":[{\"name\":\"SQLCODE\",\"kind\":{\"Number\":{\"repr\":{\"Wrapped\":{\"is_little\":true}},\"digits\":9,\"scale\":0,\"signed\":true,\"signs\":\"Ascii\"}}}]}");
+
+    private int sqlcode() {
+        return Cobol.fromNativeBinary(sqlcodeArea.get(1, 4), "S9(9)", 4).intValue();
+    }
+
+    private String q() {
+        return qArea.get(1, 80);
+    }
+
+    void run() {
+        Cobol.describe();
+        // EXEC SQL CREATE LOGIN C WITH PASSWORD = 'Secret9' END-EXEC
+        // PASSWORD = 'Secret9'
+        CobolSql.execute(SQL_1, (which, occurrence) -> switch (which) {
+            case 0 -> sqlcodeArea;
+            default -> CobolSql.noPlace(which);
+        });
+        CobolSql.execute(SQL_2, (which, occurrence) -> switch (which) {
+            case 0 -> sqlcodeArea;
+            default -> CobolSql.noPlace(which);
+        });
+        CobolSql.execute(SQL_3, (which, occurrence) -> switch (which) {
+            case 0 -> qArea;
+            case 1 -> sqlcodeArea;
+            default -> CobolSql.noPlace(which);
+        });
+        CobolSql.execute(SQL_4, (which, occurrence) -> switch (which) {
+            case 0 -> sqlcodeArea;
+            default -> CobolSql.noPlace(which);
+        });
+    }
+
+    /** [MF] Reads the file handler configuration file and checks the files of these programs, before the first statement of a run. */
+    static void readHandlerFile(Boolean onWindows, boolean starts) {
+        if (!starts && Cobol.HANDLED.contains("M")) {
+            return;
+        }
+        Cobol.handlerConfiguration(onWindows);
+        Cobol.HANDLED.add("M");
+    }
+
+    public static void main(String[] args) {
+        Cobol.readsLowBits = false;
+        Cobol.stopsWith163 = true;
+        Cobol.microFocusNumbers(new String[] {"UAR020", "refuse",
+                "UAR020 unspecified.arithmetic.unused-half-byte-mf, undefined: the value of a packed item (COMP-3 with an even number of digits, COMP-6 with an odd one) whose first half byte, which no digit uses, is not zero, and whether it is NUMERIC is not settled by the manuals (searched: COMPUTATIONAL-3 (HRLHLHCLANU942: unused half bytes are set to zero) and Incompatible Data (HRLHLHDPF60RU033: the results are undefined, and an error at run time is possible) of Enterprise Developer 2.1, and the web in English, Japanese and Chinese; docs/evidence/micro-focus.md#mf-numbers-left-over); [unspecified] in cobaltite.toml or --unspecified UAR020=<level> accepts it with unguaranteed"},
+                new String[] {"UAR022", "refuse",
+                "UAR022 unspecified.arithmetic.negative-zero-edited-mf, unknown: whether zero with the sign of a negative number counts as negative in a MOVE to a numeric-edited item which shows signs, or from one is not settled by the manuals (searched: PICTURE (HRLHLHPDF40G), MOVE (HRLHLHPDFA02) and Signed Receiving Items (HRLHLHDPF60RS005) of Enterprise Developer 2.1 and Visual COBOL 12.0, and the web in English, Japanese and Chinese; docs/evidence/micro-focus.md#mf-numbers-left-over); [unspecified] in cobaltite.toml or --unspecified UAR022=<level> accepts it with unguaranteed"});
+        Cobol.nearestFloats = true;
+        Cobol.configurationOfJvm();
+        try {
+            M.readHandlerFile(null, true);
+            CobolDescription.describe();
+            CobolSql.needsDescription();
+            new M().run();
+        } catch (RuntimeException e) {
+            Cobol.failed(e);
+        } catch (ExceptionInInitializerError e) {
+            Cobol.failed(e);
+        }
+    }
+
+    /** Where its lines come from in COBOL, for the messages of errors (see Cobol.where): a line of Java and the statement from there on, or - for none. */
+    static final String[] COBOL_LINES = {
+        "26 m.cbl:9:12\n" +
+        "30 m.cbl:13:12\n" +
+        "34 m.cbl:14:12\n" +
+        "39 m.cbl:15:12\n" +
+        "43 -\n",
+    };
+}
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    commands_show_no_password_of_sql_server_and_db2
+
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 27 filtered out; finished in 2.07s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test json`
+error: 1 target failed:
+    `-p cobaltite-cli --test json`
+pool-run: sccache: Compile requests 50 Cache hits 2 Cache misses 35 Non-cacheable calls 12 

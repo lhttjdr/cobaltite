@@ -1,45 +1,176 @@
-tree of commit eff216890: PGA-029 and mlf-087-item green
-pool-run: took i-00bc7fc535ae9c7a5 (2 other runs there)
+
    Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
-    Finished `test` profile [optimized] target(s) in 4.11s
+    Finished `test` profile [optimized] target(s) in 4.35s
   Executable tests/three_ways.rs (/home/ubuntu/t/debug/build/cobaltite-cli/e45b2300d6536730/out/three_ways-e45b2300d6536730)
-    Blocking waiting for file lock on package cache
-    Finished `test` profile [optimized] target(s) in 0.17s
+    Finished `test` profile [optimized] target(s) in 0.11s
      Running tests/three_ways.rs (/home/ubuntu/t/debug/build/cobaltite-cli/e45b2300d6536730/out/three_ways-e45b2300d6536730)
 
-running 1 test
-    Finished `dev` profile [optimized] target(s) in 0.08s
-three_ways: 2 of 50359 programs of the tests, in 10 s
-three_ways: 0 generated: 0 sources of 20 of them, 0 run alone
-three_ways: 2 programs: 0 refused by run too, 2 compiled, 2 in Java, 0 differ, in 10 s
-three_ways: 36 tests followed only in part, as they have too many steps
-three_ways: 1143 tests in which no program is found
-three_ways: 2 of 60254 programs, not a whole run (COBALTITE_THREE_WAYS)
-three_ways: the programs of each kind are in /home/ubuntu/t/tmp/three-ways-summary.txt
-test three_ways ... ok
+running 30 tests
 
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 29 filtered out; finished in 10.91s
-
-    Finished `test` profile [optimized] target(s) in 0.10s
-     Running tests/three_ways.rs (/home/ubuntu/t/debug/build/cobaltite-cli/e45b2300d6536730/out/three_ways-e45b2300d6536730)
-
-running 15 tests
+thread 'results::a_program_varies_only_by_hand' (714812) panicked at apps/cobaltite-cli/tests/three_ways/results.rs:33:35:
+apps/cobaltite-cli/tests/three_ways/results.tsv: 01 varies, and the line has to say why
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test differences_need_a_line ... ok
+test folders_of_ended_runs_are_removed ... ok
+test results::a_program_varies_only_by_hand ... ok
+test results::a_program_which_does_not_run_any_more_is_told ... ok
+test results::changed_results_are_told ... ok
+test results::a_slow_machine_is_no_change ... ok
+test results::what_is_gone_is_told_by_test ... ok
+test results_of_run ... ok
 test selection::a_name_without_a_program_is_an_error ... ok
 test selection::names_of_a_selection ... ok
-test differences_need_a_line ... ok
+test three_ways_worker ... ignored, a process of three_ways
 test selection::what_a_case_tells_is_no_finding ... ok
 test ways::tests::a_refused_source_is_split ... ok
 test ways::tests::a_panic_is_always_a_difference ... ok
-test ways::tests::a_result_is_that_of_two_runs ... ok
+test the_program_which_nobody_calls_starts ... ok
+test programs_are_found_in_the_text_of_tests ... ok
 test ways::tests::a_result_has_all_that_is_seen ... ok
+test ways::tests::a_result_is_that_of_two_runs ... ok
 test ways::tests::a_way_which_shows_nothing_before_its_error_is_silent ... ok
 test ways::tests::each_end_with_1_of_a_command_is_told ... ok
+test ways::tests::each_dialect_which_runs_has_its_rules ... ok
+test a_worker_has_one_processor ... ok
 test ways::tests::the_real_commands_decide ... ok
 test ways::tests::what_does_not_end_or_is_not_the_same_twice_is_a_difference ... ok
-test ways::tests::each_dialect_which_runs_has_its_rules ... ok
 test ways::tests::no_process_stays_behind ... ok
 test selection::programs_of_the_case_tables ... ok
+    Finished `dev` profile [optimized] target(s) in 0.14s
+test long_lines_of_programs_are_parted_hrlhlhintr01u008 ... ok
+test no_other_program_of_the_tests_has_text_before_it ... ok
+ids of the graphs of 989 programs
+test ids_of_the_graphs_of_the_case_tables ... ok
+three_ways: 596 of 50468 programs of the tests, in 29 s
+three_ways: 0 generated: 0 sources of 20 of them, 0 run alone
+three_ways: 596 programs: 129 refused by run too, 456 compiled, 450 in Java, 0 differ, in 29 s
+three_ways: 9 not compared: a version whose storage rules are not known
+three_ways: 36 tests followed only in part, as they have too many steps
+three_ways: 1147 tests in which no program is found
+three_ways: DAT-310: nothing to compare in apps/cobaltite-cli/tests/data_cases.txt::DAT-310
+three_ways: DAT-476: nothing to compare in apps/cobaltite-cli/tests/data_cases.txt::DAT-476
+three_ways: DAT-584: nothing to compare in apps/cobaltite-cli/tests/data_cases.txt::DAT-584
+three_ways: DAT-526: nothing to compare in apps/cobaltite-cli/tests/data_cases.txt::DAT-526
+three_ways: DAT-704: nothing to compare in apps/cobaltite-cli/tests/data_cases.txt::DAT-704
+three_ways: DAT-705: nothing to compare in apps/cobaltite-cli/tests/data_cases.txt::DAT-705
+three_ways: DAT-707: nothing to compare in apps/cobaltite-cli/tests/data_cases.txt::DAT-707
+three_ways: DAT-728: nothing to compare in apps/cobaltite-cli/tests/data_cases.txt::DAT-728
+three_ways: DAT-729: nothing to compare in apps/cobaltite-cli/tests/data_cases.txt::DAT-729
+three_ways: mdr-238: nothing to compare in apps/cobaltite-cli/tests/directive_cases.txt::mdr-238
+three_ways: mdr-240: nothing to compare in apps/cobaltite-cli/tests/directive_cases.txt::mdr-240
+three_ways: mdr-243: nothing to compare in apps/cobaltite-cli/tests/directive_cases.txt::mdr-243
+three_ways: mdr-244: nothing to compare in apps/cobaltite-cli/tests/directive_cases.txt::mdr-244
+three_ways: mdr-245: nothing to compare in apps/cobaltite-cli/tests/directive_cases.txt::mdr-245
+three_ways: mdr-246: nothing to compare in apps/cobaltite-cli/tests/directive_cases.txt::mdr-246
+three_ways: mdr-282: nothing to compare in apps/cobaltite-cli/tests/directive_cases.txt::mdr-282
+three_ways: mdr-283: nothing to compare in apps/cobaltite-cli/tests/directive_cases.txt::mdr-283
+three_ways: mdr-284: nothing to compare in apps/cobaltite-cli/tests/directive_cases.txt::mdr-284
+three_ways: mdr-322: nothing to compare in apps/cobaltite-cli/tests/directive_cases.txt::mdr-322
+three_ways: mdr-343: nothing to compare in apps/cobaltite-cli/tests/directive_cases.txt::mdr-343
+three_ways: mdv-131: nothing to compare in apps/cobaltite-cli/tests/directive_cases.txt::mdv-131
+three_ways: mdv-190: nothing to compare in apps/cobaltite-cli/tests/directive_cases.txt::mdv-190
+three_ways: mdv-191a: nothing to compare in apps/cobaltite-cli/tests/directive_cases.txt::mdv-191a
+three_ways: mdv-191b: nothing to compare in apps/cobaltite-cli/tests/directive_cases.txt::mdv-191b
+three_ways: mdv-192a: nothing to compare in apps/cobaltite-cli/tests/directive_cases.txt::mdv-192a
+three_ways: mdv-192b: nothing to compare in apps/cobaltite-cli/tests/directive_cases.txt::mdv-192b
+three_ways: mdv-192c: nothing to compare in apps/cobaltite-cli/tests/directive_cases.txt::mdv-192c
+three_ways: mdv-192d: nothing to compare in apps/cobaltite-cli/tests/directive_cases.txt::mdv-192d
+three_ways: mdv-192e: nothing to compare in apps/cobaltite-cli/tests/directive_cases.txt::mdv-192e
+three_ways: mdv-192f: nothing to compare in apps/cobaltite-cli/tests/directive_cases.txt::mdv-192f
+three_ways: mdv-193a: nothing to compare in apps/cobaltite-cli/tests/directive_cases.txt::mdv-193a
+three_ways: mdv-193b: nothing to compare in apps/cobaltite-cli/tests/directive_cases.txt::mdv-193b
+three_ways: mdv-193c: nothing to compare in apps/cobaltite-cli/tests/directive_cases.txt::mdv-193c
+three_ways: mdv-193d: nothing to compare in apps/cobaltite-cli/tests/directive_cases.txt::mdv-193d
+three_ways: mdv-193e: nothing to compare in apps/cobaltite-cli/tests/directive_cases.txt::mdv-193e
+three_ways: mdv-193f: nothing to compare in apps/cobaltite-cli/tests/directive_cases.txt::mdv-193f
+three_ways: mdv-193g: nothing to compare in apps/cobaltite-cli/tests/directive_cases.txt::mdv-193g
+three_ways: mdv-193h: nothing to compare in apps/cobaltite-cli/tests/directive_cases.txt::mdv-193h
+three_ways: mdv-193i: nothing to compare in apps/cobaltite-cli/tests/directive_cases.txt::mdv-193i
+three_ways: mdv-193j: nothing to compare in apps/cobaltite-cli/tests/directive_cases.txt::mdv-193j
+three_ways: mdv-193k: nothing to compare in apps/cobaltite-cli/tests/directive_cases.txt::mdv-193k
+three_ways: mdv-193l: nothing to compare in apps/cobaltite-cli/tests/directive_cases.txt::mdv-193l
+three_ways: mdv-194a: nothing to compare in apps/cobaltite-cli/tests/directive_cases.txt::mdv-194a
+three_ways: mdv-194b: nothing to compare in apps/cobaltite-cli/tests/directive_cases.txt::mdv-194b
+three_ways: mdv-195a: nothing to compare in apps/cobaltite-cli/tests/directive_cases.txt::mdv-195a
+three_ways: mdv-195b: nothing to compare in apps/cobaltite-cli/tests/directive_cases.txt::mdv-195b
+three_ways: mdv-195c: nothing to compare in apps/cobaltite-cli/tests/directive_cases.txt::mdv-195c
+three_ways: mdv-195d: nothing to compare in apps/cobaltite-cli/tests/directive_cases.txt::mdv-195d
+three_ways: mdv-196a: nothing to compare in apps/cobaltite-cli/tests/directive_cases.txt::mdv-196a
+three_ways: mdv-196b: nothing to compare in apps/cobaltite-cli/tests/directive_cases.txt::mdv-196b
+three_ways: mdv-196c: nothing to compare in apps/cobaltite-cli/tests/directive_cases.txt::mdv-196c
+three_ways: mdv-197: nothing to compare in apps/cobaltite-cli/tests/directive_cases.txt::mdv-197
+three_ways: mdv-198f: nothing to compare in apps/cobaltite-cli/tests/directive_cases.txt::mdv-198f
+three_ways: mdv-198g: nothing to compare in apps/cobaltite-cli/tests/directive_cases.txt::mdv-198g
+three_ways: mdv-198h: nothing to compare in apps/cobaltite-cli/tests/directive_cases.txt::mdv-198h
+three_ways: mdv-199a: nothing to compare in apps/cobaltite-cli/tests/directive_cases.txt::mdv-199a
+three_ways: mdv-199b: nothing to compare in apps/cobaltite-cli/tests/directive_cases.txt::mdv-199b
+three_ways: mdv-199c: nothing to compare in apps/cobaltite-cli/tests/directive_cases.txt::mdv-199c
+three_ways: mdv-199d: nothing to compare in apps/cobaltite-cli/tests/directive_cases.txt::mdv-199d
+three_ways: mdv-199e: nothing to compare in apps/cobaltite-cli/tests/directive_cases.txt::mdv-199e
+three_ways: mdv-199f: nothing to compare in apps/cobaltite-cli/tests/directive_cases.txt::mdv-199f
+three_ways: mdv-199g: nothing to compare in apps/cobaltite-cli/tests/directive_cases.txt::mdv-199g
+three_ways: mdv-199h: nothing to compare in apps/cobaltite-cli/tests/directive_cases.txt::mdv-199h
+three_ways: mdv-199i: nothing to compare in apps/cobaltite-cli/tests/directive_cases.txt::mdv-199i
+three_ways: mdv-199j: nothing to compare in apps/cobaltite-cli/tests/directive_cases.txt::mdv-199j
+three_ways: mdv-199k: nothing to compare in apps/cobaltite-cli/tests/directive_cases.txt::mdv-199k
+three_ways: mdv-199l: nothing to compare in apps/cobaltite-cli/tests/directive_cases.txt::mdv-199l
+three_ways: mdv-270a: nothing to compare in apps/cobaltite-cli/tests/directive_cases.txt::mdv-270a
+three_ways: mdv-270b: nothing to compare in apps/cobaltite-cli/tests/directive_cases.txt::mdv-270b
+three_ways: mdv-270c: nothing to compare in apps/cobaltite-cli/tests/directive_cases.txt::mdv-270c
+three_ways: mdv-270d: nothing to compare in apps/cobaltite-cli/tests/directive_cases.txt::mdv-270d
+three_ways: mdv-271b: nothing to compare in apps/cobaltite-cli/tests/directive_cases.txt::mdv-271b
+three_ways: mdv-272a: nothing to compare in apps/cobaltite-cli/tests/directive_cases.txt::mdv-272a
+three_ways: mdv-272b: nothing to compare in apps/cobaltite-cli/tests/directive_cases.txt::mdv-272b
+three_ways: mdv-272c: nothing to compare in apps/cobaltite-cli/tests/directive_cases.txt::mdv-272c
+three_ways: mdv-273a: nothing to compare in apps/cobaltite-cli/tests/directive_cases.txt::mdv-273a
+three_ways: mdv-273b: nothing to compare in apps/cobaltite-cli/tests/directive_cases.txt::mdv-273b
+three_ways: mdv-273c: nothing to compare in apps/cobaltite-cli/tests/directive_cases.txt::mdv-273c
+three_ways: mdv-273d: nothing to compare in apps/cobaltite-cli/tests/directive_cases.txt::mdv-273d
+three_ways: mdv-273e: nothing to compare in apps/cobaltite-cli/tests/directive_cases.txt::mdv-273e
+three_ways: mdv-273f: nothing to compare in apps/cobaltite-cli/tests/directive_cases.txt::mdv-273f
+three_ways: mdv-273g: nothing to compare in apps/cobaltite-cli/tests/directive_cases.txt::mdv-273g
+three_ways: mdv-273h: nothing to compare in apps/cobaltite-cli/tests/directive_cases.txt::mdv-273h
+three_ways: mdv-273i: nothing to compare in apps/cobaltite-cli/tests/directive_cases.txt::mdv-273i
+three_ways: mdv-275a: nothing to compare in apps/cobaltite-cli/tests/directive_cases.txt::mdv-275a
+three_ways: mdv-275c: nothing to compare in apps/cobaltite-cli/tests/directive_cases.txt::mdv-275c
+three_ways: mdv-275d: nothing to compare in apps/cobaltite-cli/tests/directive_cases.txt::mdv-275d
+three_ways: mdv-275e: nothing to compare in apps/cobaltite-cli/tests/directive_cases.txt::mdv-275e
+three_ways: mdv-275f: nothing to compare in apps/cobaltite-cli/tests/directive_cases.txt::mdv-275f
+three_ways: mdv-276c: nothing to compare in apps/cobaltite-cli/tests/directive_cases.txt::mdv-276c
+three_ways: mdv-281a: nothing to compare in apps/cobaltite-cli/tests/directive_cases.txt::mdv-281a
+three_ways: mdv-281d: nothing to compare in apps/cobaltite-cli/tests/directive_cases.txt::mdv-281d
+three_ways: mdv-282c: nothing to compare in apps/cobaltite-cli/tests/directive_cases.txt::mdv-282c
+three_ways: mdv-283c: nothing to compare in apps/cobaltite-cli/tests/directive_cases.txt::mdv-283c
+three_ways: mdv-283d: nothing to compare in apps/cobaltite-cli/tests/directive_cases.txt::mdv-283d
+three_ways: mdv-284: nothing to compare in apps/cobaltite-cli/tests/directive_cases.txt::mdv-284
+three_ways: FILES-094: nothing to compare in apps/cobaltite-cli/tests/file_cases.txt::FILES-094
+three_ways: FILES-860: nothing to compare in apps/cobaltite-cli/tests/file_cases.txt::FILES-860
+three_ways: FILES-861: nothing to compare in apps/cobaltite-cli/tests/file_cases.txt::FILES-861
+three_ways: FILES-864: nothing to compare in apps/cobaltite-cli/tests/file_cases.txt::FILES-864
+three_ways: FILES-865: nothing to compare in apps/cobaltite-cli/tests/file_cases.txt::FILES-865
+three_ways: FILES-866: nothing to compare in apps/cobaltite-cli/tests/file_cases.txt::FILES-866
+three_ways: FILES-867: nothing to compare in apps/cobaltite-cli/tests/file_cases.txt::FILES-867
+three_ways: FILES-870: nothing to compare in apps/cobaltite-cli/tests/file_cases.txt::FILES-870
+three_ways: FILES-872: nothing to compare in apps/cobaltite-cli/tests/file_cases.txt::FILES-872
+three_ways: FILES-768: nothing to compare in apps/cobaltite-cli/tests/file_cases.txt::FILES-768
+three_ways: IXF-060: nothing to compare in apps/cobaltite-cli/tests/indexed_cases.txt::IXF-060
+three_ways: IXF-060b: nothing to compare in apps/cobaltite-cli/tests/indexed_cases.txt::IXF-060b
+three_ways: IXF-061: nothing to compare in apps/cobaltite-cli/tests/indexed_cases.txt::IXF-061
+three_ways: IXF-167: nothing to compare in apps/cobaltite-cli/tests/indexed_cases.txt::IXF-167
+three_ways: IXF-168: nothing to compare in apps/cobaltite-cli/tests/indexed_cases.txt::IXF-168
+three_ways: IXF-169: nothing to compare in apps/cobaltite-cli/tests/indexed_cases.txt::IXF-169
+three_ways: table-319: nothing to compare in apps/cobaltite-cli/tests/table_cases.txt::table-319
+three_ways: table-328: nothing to compare in apps/cobaltite-cli/tests/table_cases.txt::table-328
+three_ways: PGA-005: nothing to compare in apps/cobaltite-cli/tests/program_address_cases.txt::PGA-005
+three_ways: PGA-013: nothing to compare in apps/cobaltite-cli/tests/program_address_cases.txt::PGA-013
+three_ways: PGA-014: nothing to compare in apps/cobaltite-cli/tests/program_address_cases.txt::PGA-014
+three_ways: PGA-066: nothing to compare in apps/cobaltite-cli/tests/program_address_cases.txt::PGA-066
+three_ways: PGA-067: nothing to compare in apps/cobaltite-cli/tests/program_address_cases.txt::PGA-067
+three_ways: PGA-100: nothing to compare in apps/cobaltite-cli/tests/program_address_cases.txt::PGA-100
+three_ways: 596 of 60363 programs, not a whole run (COBALTITE_THREE_WAYS)
+three_ways: the programs of each kind are in /home/ubuntu/t/tmp/three-ways-summary.txt
+test three_ways ... ok
 
-test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 15 filtered out; finished in 0.06s
+test result: ok. 29 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 30.25s
 
-pool-run: sccache: Compile requests 1 Cache hits 0 Cache misses 0 Non-cacheable calls 1 
+pool-run: sccache: Compile requests 4 Cache hits 0 Cache misses 0 Non-cacheable calls 4 
