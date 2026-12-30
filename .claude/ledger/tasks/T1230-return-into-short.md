@@ -12,7 +12,7 @@ worktree: /home/demo/Workspaces/koopa-rs-t1226-justified
 branch: t1226-justified
 batch: 304
 progress: 75
-updated: 2026-12-30 20:14
+updated: 2026-12-30 20:54
 ---
 
 ## Brief
@@ -31,6 +31,7 @@ Defect row FILES-1113. IBM LR p. 444 calls the bytes undefined. run, compiled, J
   - `tools/dev/pool-run.sh any /home/demo/Workspaces/koopa-rs-t1226-justified 'COBALTITE_THREE_WAYS=FILES-1113,FILES-1290,FILES-1291a,FILES-1291b,FILES-1292a,FILES-1292b,FILES-1293,FILES-1294a,FILES-1294b,FILES-1295,file_cases.rs::return_into_of_a_short_record_as_the_guide_tells_hrlhlhpdfc04_hrlhlhpdfa01 cargo test --locked --no-fail-fast -p cobaltite-cli --test three_ways -- --nocapture'` (new programs in a table)
   - `tools/dev/pool-run.sh any /home/demo/Workspaces/koopa-rs-t1226-justified 'tools/dev/precheck.sh 9d0e0e75b'`
 - 2026-12-30 20:14 runtime-engineer: committed 82f399c39 and submitted. Check of cobaltite-cli without warnings, docs 11 of 11, precheck commit and text ok. Open: the pool run (progress 75: all but the unit test).
+- 2026-12-30 20:54 runtime-engineer: after the return: 18a825ebf: remedies and values by dialect, a packed item stops where it is used, the key in all records, with their runs in the guide test. Submitted again. Time in the line of T1254.
 
 ## Time
 

@@ -43,3 +43,12 @@ B3 CALL and an SQL error have no row or log of the author; both ran right in rev
 Binding for the code (B1 to B3 of round 2 are in the texts now):
 B4 Host table: the last rows come with SQLCODE 1403. With the first test of the guide, `IF SQLCODE = 0`, around the loop they are lost without a word (tab0: [ZZZZZ], tab1403: [   AB]). The program q-fetch-table has `0 OR 1403`; page and guide (en, zh, ja) do not say it. Say it there and show the loop of q-fetch-table; the test of PHV-436 runs that text of the guide.
 B5 Page: "A NULL with an indicator is the one value for which A differs from before" is not so: a short text is at the right now, at the left before. Write "beside the place of the text".
+
+## Round 4 (2026-12-30, design-reviewer, acad069c2; G1, G2): RETURN for R11 to R13, each an exemption wider than its page. Log: selfcheck/T1190-logs/review4.log
+
+G1 (query of a cursor) and G2 (type, SAME AS) are right. The nine programs run with GC too, and translated to Java and run in MF, IBM and GC (27 runs) they show the same as `run`.
+R11 (reader) `descriptorName` is not only an SQLDA: it has the name of a descriptor of ANSI dynamic SQL too, `ALLOCATE | GET | SET | DEALLOCATE DESCRIPTOR :A`, USING and INTO DESCRIPTOR :A. "The descriptor name, desc_nam, is a host variable" (11.2, 10-10). With DYNAMIC=ANSI m-desc-alloc and m-desc-get run today, with A JUST; by the page they go on without a word, and PCB-00214 is for them. Leave out only the name of an SQLDA. Row with DYNAMIC=ANSI.
+R12 (claim) "in any program of the source, as `external_for` finds it": external_for looks only in the program of the statement and those around it (`outwards`). VAR in a contained program, :G in the outer one: G is two host variables (m-var-inner: [007AB   ] from two columns), and A with JUST would go on. Ask the program of the statement and those around it. Row.
+R13 (claim) `EXEC SQL VAR G CONVBUFSZ (20)` gives no type, and G stays two host variables (m-convbuf: [007AB   ]). Only a varStatement with `externalDataType` counts. Row.
+The code in koopa-rs-t1190-host (`is_below(.. "descriptorName")`, `typed`) has all three as the page has them.
+Binding for the code: B6 the page has "805 <= release", but release_of gives 800 for 8.0.5 and 801 for 8.1.5 to 8.1.7; the code has 800, the page has to say it (missed before).

@@ -610,3 +610,4 @@ Every line comes from a review return. Go through the common part and the part o
 - 2026-12-30 T1260, claim: an error taken as the answer to a question: can another operand of the same statement cause it?
 - 2026-12-30 T1190, reader: a design names a function or list of the code ("but those of is_declaration"): read what it holds. DECLARE CURSOR was in it. And a rule "a group stands for its items": which groups are one value (VARCHAR, EXEC SQL VAR, SQLDA)?
 - 2026-12-30 T1236, reader: a helper made `pub(crate)` for a second caller: try its limits (0, over the end, the largest number) from the new caller.
+- 2026-12-30 T1190, reader: an exemption by the node around a name: read the grammar of that node (descriptorName has an SQLDA and a host variable; varStatement has a form without a type), and the reach of the function it is likened to (own program and those around it, not every program).

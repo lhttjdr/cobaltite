@@ -33,6 +33,10 @@ build.rs:2338; LRM 12 p. 141, HRLHLHDRMF01U909. Slice E of studies/T1256.md.
 - 2026-12-30 20:21 local: all tests of cobaltite-rules green but options::dump::options_do_what_they_did, which names 9 rows: the new key at (none) for mf, ibm, gc, iso and DIALECT"RM", no other option. Its hashes are written in the pool (step 0): locally it was not through after 15 minutes. Until then nothing of the task is committed, as the tree is red. The text part of precheck is clean on a throwaway commit; cobaltite-cli with its tests compiles without warnings
 - 2026-12-30 20:21 the base fe5a7847c does not compile in Java (isAlphanumeric twice in CobolSql.java, known from T1250): the same Join commit as in the other trees taken over, f926dbb54
 
+- 2026-12-30 20:54 submitted for the review of the code: `git show refs/wip/t1261` (base f926dbb54), a commit outside of refs/heads, as the hashes of the options are missing in it. cobaltite-semantics and cobaltite-cli compile with their tests, no warning
+- 2026-12-30 20:54 why each of the 9 rows of the dump differs: 4 `(none) rules.storage.group_binary_bytes` (mf, ibm, gc, iso): a new field of the rules; 3 `(none) rules.known.storage.binary.group-bytes.*`: MF.toml gives it with its evidence; `DIALECT"RM"` and `"rm"`: its list sets it to items-without-usage. DIALECT"MF", "ACU" and all other options do not differ, as `without-dialect` gives what MF.toml has. The writing runs now locally, with the column `after`; what differs there has to have DIALECT"RM" in its course
+- 2026-12-30 20:54 open point of the design: a user's rule file which sets group-bytes to 'unknown' over MF: an item with a USAGE keeps its own bytes, without a word, as in a rule set without the key
+
 ## Pool run (after midnight, UTC+9)
 
     W=/home/demo/Workspaces/koopa-rs-t1261-rm; P=/home/demo/Workspaces/koopa-rs/tools/dev/pool-run.sh; O=/tmp/claude-1000/s/880630107846/scratchpad/T1261

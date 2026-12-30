@@ -1,4 +1,4 @@
-# T1230 code, 82f399c39: no product code; programs of the rows, guide and its test. The logs ran the programs with main of 12-30 12:41 (run, compiled, Java); the test itself has not run (no pool).
+# T1230 code, 82f399c39 and 18a825ebf (words after return 1): no product code; programs of the rows, guide and its test. The logs ran the programs with main of 12-30 12:41 (run, compiled, Java); the test itself has not run (no pool).
 reader	P1: smallest == size of the SD decides it: lengthened for run and compiled, CobolSort.add for Java; rows 1113, 1290 to 1295 run in the three ways	crates/cobaltite-runtime/src/sorting.rs:124 crates/cobaltite-java/src/CobolSort.java:163
 valid	P4: SORT, MERGE, GIVING: IBM and Micro Focus; SORT for ISO:1985; SORT and MERGE for GnuCOBOL: each as expected in the three ways	selfcheck/T1230-logs/three.log
 valid	P5: nothing of the product is changed; records longer than those of the SD are refused as before (met with a first SD of 3 bytes: the records of G are longer than those of S)	selfcheck/T1230-logs/three2.log

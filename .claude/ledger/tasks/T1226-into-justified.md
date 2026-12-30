@@ -12,7 +12,7 @@ worktree: /home/demo/Workspaces/koopa-rs-t1226-justified
 branch: t1226-justified
 batch: 304
 progress: 75
-updated: 2026-12-30 20:28
+updated: 2026-12-30 20:54
 ---
 
 ## Brief
@@ -38,6 +38,7 @@ FILES-326, 329, 332 pin it. A group move is an alphanumeric move (LR 6.5 p. 418;
   3. `tools/dev/pool-run.sh any /home/demo/Workspaces/koopa-rs-t1226-justified 'cargo test --locked --no-fail-fast -p cobaltite-cli --test file_cases -- --nocapture justified_items read_into every_row'`
   4. `tools/dev/pool-run.sh any /home/demo/Workspaces/koopa-rs-t1226-justified 'cargo test --locked --no-fail-fast -p cobaltite-cli --test into_moves && cargo test --locked --no-fail-fast -p cobaltite-interp --test micro_focus noioconv && cargo test --locked --no-fail-fast -p cobaltite-semantics --test types'`
   5. `tools/dev/pool-run.sh any /home/demo/Workspaces/koopa-rs-t1226-justified 'tools/dev/precheck.sh 5be86e562'`
+- 2026-12-30 20:54 runtime-engineer: bound words P13 to P15 in 18a825ebf: old value of RETURN INTO of a short record, File::length_read, the design table; the remedies of the guide name their dialects too.
 
 ## Time
 
