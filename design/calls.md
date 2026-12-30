@@ -252,7 +252,7 @@ The CALL gives DFHEIBLK, DFHCOMMAREA and then the names written after USING, wha
 
 What the header of a contained program names, and that it can have `RETURNING`.
 
-State: not in the code yet. The rows are CALLS-1500 to 1509 (slice 1) and CALLS-1520 to 1545 (slice 2).
+State: not in the code yet. The rows are CALLS-1500 to 1516 (slice 1) and CALLS-1520 to 1547 (slice 2).
 
 ### An item of the container in the header (slice 1)
 
@@ -261,23 +261,30 @@ State: not in the code yet. The rows are CALLS-1500 to 1509 (slice 1) and CALLS-
 - `headers` (`crates/cobaltite-semantics/src/calls.rs`) gets the number of the program beside the program, `headers (p, id)`, and takes a reference into its map only if `Target::program` is `id`. An item of another program is then a `Declared` with `item: None`, as a name which is not defined: `entry` gives it an unknown effect, no size and no number, so nothing is told of it.
 - Who calls `headers`: `uses.rs` (the entries, and a test), `prototypes.rs` (the headers beside their prototype), `calls::parameters`, which gets the number too and is called by `graph/src/again.rs`. `differs` of `prototypes.rs`, `commarea_parameter` and `parameters` take `None` already.
 - The other parameters of the header are compared as before (CALLS-1503).
-- The lowering refuses it before the run, in one place for `USING`, `RETURNING` and `GIVING` of a header (`header_definition`, which `linkage_item` and `copied_parameter` ask instead of `definition`): `not supported: R, which belongs to another program: describe R in the LINKAGE SECTION of S`. IBM wants the item "in the LINKAGE SECTION of the called subprogram" (6.4, PDF p. 288); HRLHLHDPF602 says "in the Linkage Section", and for Micro Focus also File and Working-Storage Section, without a word of a program around it.
-- `check` and `lint` do not tell the refusal; `check --for run` does.
+- **No dialect panics** in check, lint, `analyze`, run, compile or java: the scope of names is that of all dialects (CALLS-1512 to 1515), also with `GIVING` in the header of RM/COBOL and with `CHAINING`.
+- **The lowering refuses it before the run**, in one place for `USING`, `RETURNING` and `GIVING` of a header (`header_definition`, which `linkage_item` and `copied_parameter` ask instead of `definition`): `not supported: R, which belongs to another program: describe R in the LINKAGE SECTION of S`. A header with `CHAINING` is refused as a whole before that, as today.
+  - IBM wants the item "in the LINKAGE SECTION of the called subprogram" (6.4, PDF p. 288), ANSI X3.23-1985 "in the Linkage Section of that program's Data Division" (FIPS 21-2, PDF p. 107).
+  - Micro Focus: HRLHLHDPF602 says "in the Linkage Section", and does not tell whose. The refusal is ours, and [what was searched](../docs/evidence/micro-focus.md#mf-parameter-of-the-container) is recorded.
+  - GnuCOBOL: cobc 3.2 executes it: R of the container is the parameter, with the storage of the argument (CALLS-1510). **Not executed yet**: a parameter is an item of the program itself in the lowering (`Program::parameters`), and here every program around and beside, which uses R too, would see the argument of the last `CALL`. The rows keep the measured results as `defect`.
+- **`check` and `lint` tell that something is not known**, once for each such name in a header, and end with status 0: `uncertain: R after USING is an item of M, a program around S: what S does with its argument is not known`. It is an `Issue` with `Certainty::Unsure`, pushed in `uses.rs` where the entries are made, with the new id `check.calls.parameter`, "a parameter which is an item of another program, so that what is done with its argument is not known"; `docs/using/json.md` (en, zh, ja) lists it. `check --for run` tells the refusal too.
+- **The graph tells it at the CALL**: `links` (`crates/cobaltite-graph/src/calls.rs`) has no `PASSES` for an argument whose parameter is `null` in `using` of the entry. The statement of the `CALL` then gets the reason `parameter` in `unknown`, collected and written as `not-found` is (`Links`). A name which is not described anywhere gets it too (CALLS-1516), as its `PASSES` is missing in the same way. `docs/ai/graph-export/README.md` (en, zh, ja), section "Unknown": "`parameter`: a CALL passes an argument to a parameter which is no item of the program called, so what is done with the argument is not known; there is no `PASSES`".
 - `ENTRY` in a contained program is refused by itself (HRLHLHPDF902), so its message stays (CALLS-1507).
 
 ### RETURNING in the header of a contained program (slice 2)
 
 **For Micro Focus a contained program has `RETURNING` as a separate one.** "The RETURNING phrase may be specified in a method definition, a program definition or a program prototype" (HRLHLHDPF602), and the item with ANY LENGTH "of a contained program" can be "the returning item" (HRLHLHPDF403).
 
-- `returned_by_header` (`crates/cobaltite-ir/src/calls.rs`) refuses it only with the rule `ByValue::AsDescribed`, which is IBM: its page has "Nested programs" in the list of where the phrase must not be (6.4, PDF p. 292). It asks whether the program has a parent and is no method, as today. The parameter `is_first` goes, as only Micro Focus has the call convention 1024.
+- `returned_by_header` (`crates/cobaltite-ir/src/calls.rs`) refuses it only with the rule `ByValue::AsDescribed`, which is IBM: its page has "Nested programs" in the list of where the phrase must not be (6.4, p. 264, PDF p. 292). It asks whether the program has a parent and is no method, as today. The parameter `is_first` goes, as only Micro Focus has the call convention 1024.
 - The dialects which do not come there: GnuCOBOL is refused before it, for each program (`passes_integers`); RM/COBOL has `GIVING` as one more parameter (`giving_in_header`), which asks for no parent. Others have no rules to run.
-- Message for IBM: `a program in another one cannot have RETURNING in its header (Enterprise COBOL 6.4 Language Reference, p. 263, "Nested programs"): give R back as a parameter after USING`, with the name of the item.
+- Message for IBM: `a program in another one cannot have RETURNING in its header (Enterprise COBOL 6.4 Language Reference, p. 264, "Nested programs"): give R back as a parameter after USING`, with the name of the item.
 - Nothing else changes. The item is one more `Area::Parameter` with the storage of the item of the `CALL`, whichever program has it. Who may call is asked by the lookup of the name, before the arguments. What a separate program is refused for is asked behind the condition, with the same words (CALLS-1538, 1539).
+- A call prototype of the contained program changes nothing: the `CALL` and the header are compared with it as for a separate program, and `RETURNING` of the prototype is the same phrase (CALLS-1546). Shown with the call convention 1024 on both.
+- RECURSIVE counts as without `RETURNING` (CALLS-1547): HRLHLHPDFX02 forbids the word in a contained program, and Cobaltite takes it with a LOCAL-STORAGE SECTION, which makes the program recursive by itself.
 - A GLOBAL item given as `RETURNING` is one storage under two names in the contained program. `shared.rs` keeps the pairs of a GLOBAL item and a parameter, and the item of `RETURNING` is a parameter there (CALLS-1526).
 - Java: `nest.rs` moves the number of the item to those of the source unit (`for_each_place`), `interface` describes it for each program, and `give_returning` takes the object of the program called. **By reading only: the programs of CALLS-1520 to 1537 in Java come first when the code is written.** A difference goes back to this page. CALLS-1537 in Java needs `check_returned_is_there`; until that is there, Java runs S first.
 - The test `micro_focus.rs` of cobaltite-java with the program RHOUT expects the refusal. Its program is that of CALLS-1527, and is expected to run.
 
-What changes for users: programs of Micro Focus which were refused run; none that runs stops. The row `BY VALUE`, `RETURNING` of the [compatibility tables](../docs/dialects/compatibility/README.md) and the bullet on `RETURNING` of Micro Focus get "also of a contained program; not for IBM, whose page forbids it" (en, zh, ja).
+What changes for users: with slice 1 programs which crashed are refused with a message; no program that runs is touched, as each of these panics or is refused today. With slice 2 programs of Micro Focus which were refused run. The row `BY VALUE`, `RETURNING` of the [compatibility tables](../docs/dialects/compatibility/README.md) and the bullet on `RETURNING` of Micro Focus get "also of a contained program; not for IBM, whose page forbids it" (en, zh, ja).
 
 Not here: `check` does not tell the refusal of IBM, and a header which is refused brings a second message for each statement with its items.
 
