@@ -9,7 +9,7 @@ estimate_h: 1.5
 depends: []
 claims: [crates/cobaltite-core/src/password.rs, crates/cobaltite-core/src/password/, crates/cobaltite-java/src/CobolSql.java (passwords), crates/cobaltite-java/src/comments.rs, crates/cobaltite-lint/src/rules/sql.rs, crates/cobaltite-parser/src/preprocessing/copy_include.rs]
 commits: [e01cda0fa, b3038e6fc]
-actual_min: 240
+actual_min: 245
 progress: 90
 batch: 302
 branch: t1192-passwords
@@ -27,7 +27,7 @@ studies/found-2026-12-30.md section 2, No. 6, with G6 (section 4): find every ou
 - 2026-12-30 14:11 → 2026-12-30 15:01 author of T1192, return 1
 - 2026-12-30 15:04 → 15:24 and 15:57 → 2026-12-30 16:04 author of T1192, return 2
 - 2026-12-30 16:11 → 2026-12-30 16:39 author of T1192, round 3
-- 2026-12-30 16:41 → 2026-12-30 17:45 author of T1192, round 4 and code review 1
+- 2026-12-30 16:41 → 2026-12-30 17:51 author of T1192, round 4 and code review 1
 
 ## Log
 

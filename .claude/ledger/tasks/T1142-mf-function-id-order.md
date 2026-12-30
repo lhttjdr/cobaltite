@@ -30,7 +30,7 @@ Slice 2 (41 rows) of design/mf-user-functions.md, whose design passes with T0966
 - 2026-12-30 16:10 runtime-engineer: since then not built with tests. All is staged and NOT committed in ../koopa-rs-t1142-functions (branch at the merge of batch301, 049761606). Proof selfcheck/T1142-code.tsv.
 - 2026-12-30 16:52 runtime-engineer: local-run.sh green on both worktrees: check without warnings (T1142: ir, semantics, runtime, native, interp, llvm; T1143: semantics, llvm, the three test files of cobaltite-cli), docs 11/11 each. Waits for a pool machine; nothing committed.
 - 2026-12-30 17:10 runtime-engineer: review 1 of the code answered (selfcheck/T1142-code.tsv, P20 and cause): registers are given away in every way of items (`registers_given`, given.rs), COMMAREA too; MUF-366 to 368, MLB-080, guide and other-results. CALL ... RETURNING RETURN-CODE is not closed: with RTNCODE-SIZE"2" main takes PIC S9(4) COMP, so it is covered (MUF-368). tomorrow.sh renewed.
-- 2026-12-30 17:20 runtime-engineer: review 2 of the code: indexes of tables are given away too (`others_given`, by program and number), all kinds of names without an item listed there; MUF-369.
+- 2026-12-30 17:18 runtime-engineer: review 2 of the code: indexes of tables are given away too (`others_given`, by program and number), all kinds of names without an item listed there; MUF-369.
 
 ## Time
 
@@ -39,6 +39,7 @@ Slice 2 (41 rows) of design/mf-user-functions.md, whose design passes with T0966
 - 2026-12-30 14:38 → 15:22 runtime-engineer (code; usage limit until 15:58)
 - 2026-12-30 15:58 → 16:52 runtime-engineer (T1143 included)
 - 2026-12-30 17:00 → 17:15 runtime-engineer (answers to review 1 of the code, both tasks)
+- 2026-12-30 17:16 → 17:19 runtime-engineer (answers to review 2 of the code, both tasks; local checks until 17:50)
 
 ## Result
 

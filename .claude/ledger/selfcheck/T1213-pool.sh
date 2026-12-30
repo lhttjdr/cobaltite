@@ -1,6 +1,9 @@
 # T1213, the one collected run, in the worktree on a pool machine:
-#   /home/demo/Workspaces/koopa-rs/tools/dev/pool-run.sh any /home/demo/Workspaces/koopa-rs-t1213-debugging "$(grep -v '^#' <this file>)"
+#   cd /home/demo/Workspaces/koopa-rs/.claude/ledger/selfcheck
+#   /home/demo/Workspaces/koopa-rs/tools/dev/pool-run.sh any /home/demo/Workspaces/koopa-rs-t1213-debugging "$(echo "cat > ~/T1213-time.sh <<'TIME'"; cat T1213-time.sh; echo TIME; grep -v '^#' T1213-pool.sh)"
+# The first and the last line time `check` with main (the build which the machine starts with) and with the branch; here main took 23 s and 8.5 s (T1213-logs/time-main.log).
 # After it is green: commit, then tools/dev/precheck.sh 83f15aaea (which needs the commit).
+cp ~/t/debug/cobaltite ~/T1213-main-cobaltite || echo "no build of main here: time it apart"
 t="cargo test --locked --no-fail-fast"
 $t -p cobaltite-cobol -p cobaltite-grammars -p cobaltite-parser -p cobaltite-semantics -p cobaltite-backend -p cobaltite-interp
 $t -p cobaltite-java --test programs --test micro_focus --test gnucobol --test keyed_and_sorted --test files_and_calls --test refused_when_run
@@ -13,3 +16,4 @@ COBALTITE_GOLDEN=full $t --release -p cobaltite-cli --test golden -- --nocapture
 COBALTITE_GOLDEN=full $t --release -p cobaltite-backend --test backend whole_cobol85_suite
 COBALTITE_RUN_RESULTS=1 $t -p cobaltite-cli --test three_ways results_of_run -- --nocapture
 $t -p cobaltite-rules --test docs_contents --test manual_pages --test design_cases
+bash ~/T1213-time.sh ~/T1213-main-cobaltite ~/t/debug/cobaltite
