@@ -146,7 +146,7 @@ pub fn look<P: Named>(programs: &[P], rules: &RunRules, current: usize, wanted: 
 
 /// Whether the name is compared in two ways, see [`ProgramNames::pointed`].
 fn by_two_ways(rules: &RunRules, by: By) -> bool {
-    by == By::Entry && rules.program_names == ProgramNames::LowerCase
+    matches!(by, By::Entry | By::Address) && rules.program_names == ProgramNames::LowerCase
 }
 
 /// All which the name can find: by each reading, and by each way to compare the name of a SET ... TO ENTRY. One, where nothing is open.
@@ -240,6 +240,7 @@ fn statement(by: By) -> &'static str {
         By::Call => "CALL of",
         By::Cancel => "CANCEL of",
         By::Entry => "SET ... TO ENTRY",
+        By::Address => "ADDRESS OF PROGRAM",
     }
 }
 
@@ -254,7 +255,7 @@ pub fn text_shown<P: Named>(programs: &[P], rules: &RunRules, current: usize, wa
     // The first open program which has the name by one of its two names alone: only the name of such a one is in doubt.
     let referenced = rules.program_names.referenced(wanted.name, true, wanted.is_dynamic);
     let is_pointed = |stored: &str, p: &P| match wanted.by {
-        By::Entry => rules.program_names.pointed(wanted.name, true, wanted.is_dynamic).iter().any(|w| w.is(stored, p.names())),
+        By::Entry | By::Address => rules.program_names.pointed(wanted.name, true, wanted.is_dynamic).iter().any(|w| w.is(stored, p.names())),
         _ => stored == referenced,
     };
     let open = programs.iter().filter(|p| p.parent().is_none() && p.is_program());
@@ -365,7 +366,7 @@ mod tests {
         let (written, capitals) = (Some(Reading::AsWritten), Some(Reading::InCapitals));
         let (only_written, only_capitals) = (look(Program(1), Nothing), look(Nothing, Program(1)));
         // 1: settled, whatever it finds.
-        for by in [By::Call, By::Cancel, By::Entry] {
+        for by in [By::Call, By::Cancel, By::Entry, By::Address] {
             assert_eq!(judged(&only_written, by, true, &[1], capitals), (Goes::By(Reading::InCapitals), capitals));
             assert_eq!(judged(&look(Program(1), Program(2)), by, false, &[], written), (Goes::By(Reading::AsWritten), written));
         }

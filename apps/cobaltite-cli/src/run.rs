@@ -268,6 +268,29 @@ pub fn warn_of_library(all: &Lowered, description: Option<&Description>, sink: &
         let line = format!("{}: warning: {text}", all.place(program, &position));
         sink.warning(&line, "library", ids::RUN_LIBRARY, &text, |paths| crate::json::ir_position(paths, &all.sources[program], &position));
     }
+    for (program, position, text) in not_given(all, &is_answered) {
+        let line = format!("{}: warning: {text}", all.place(program, &position));
+        sink.warning(&line, "uncertain", ids::RUN_NOT_GIVEN, &text, |paths| crate::json::ir_position(paths, &all.sources[program], &position));
+    }
+}
+
+/// [MF] Each ADDRESS OF PROGRAM with a literal which is NULL, as no such program was given (HRLHLHCLANU045F012).
+pub fn not_given(all: &Lowered, is_answered: &dyn Fn(&Program, &str) -> bool) -> Vec<(usize, Position, String)> {
+    let is_answered = |p: &Program, name: &str| is_answered(p, name) || cobaltite_interp::description::services::no_address(name).is_some();
+    cobaltite_ir::programs::missing_programs(&[&all.programs], &is_answered)
+}
+
+/// The warnings which only the run could give, beside the points it reached: each with the count and, in the document, its first position.
+fn tell_of_run(all: &Lowered, reached: &Reached, sink: &mut Sink) {
+    for t in &reached.told {
+        let (program, position) = &t.position;
+        sink.warning(&told_line(t), "uncertain", t.id, &t.text, |paths| all.json_position(paths, *program, position));
+    }
+}
+
+/// The line of one, after what the program wrote.
+pub fn told_line<P>(t: &cobaltite_rules::unspecified::Told<P>) -> String {
+    format!("warning: {} (reached {} times)", t.text, t.count)
 }
 
 /// Tells on which rules it depends what the program does. `run.moved-floats` is only told if a program gives a floating-point item a
@@ -753,6 +776,7 @@ fn run(o: &Options) -> Result<ExitCode, ExitCode> {
         // After what the program wrote (docs/unspecified-behaviour.md, "JSON").
         cobaltite_cli::unspecified::lines(&reached).iter().for_each(|l| eprintln!("{l}"));
     }
+    tell_of_run(&all, &reached, &mut sink);
     // What the program asked for of its SQL and did not get, as the traces of SET TRACELEVEL.
     for what in cobaltite_interp::description::sql::take_warnings() {
         sink.warning(&format!("warning: {what}"), "not-done", ids::RUN_NOT_DONE, what, |_| serde_json::Value::Null);

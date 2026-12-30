@@ -257,7 +257,7 @@ If no program of the run is open, no `CALL` has a mark and no program has `lower
 
 A program which the default runs to its end has the same result with `unguaranteed`.
 
-One function in `programs.rs` makes the words for all three ways. A remedy in capitals is left out where another program has that name already (CALLS-1294, 1296, 1338). `X` is `CALL of`, `CANCEL of`, `SET ... TO ENTRY` or `ADDRESS OF PROGRAM`, `sub` after it the name in the statement, and `sub` as the program its PROGRAM-ID; `SUB` is its name in capitals:
+One function in `programs.rs` makes the words for all three ways. A remedy in capitals is left out where another program has that name already (CALLS-1294, 1296, 1338). `X` is `CALL of`, `CANCEL of`, `SET ... TO ENTRY` or `ADDRESS OF PROGRAM` (`By::Address`, [mf-program-address.md](mf-program-address.md)), `sub` after it the name in the statement, and `sub` as the program its PROGRAM-ID; `SUB` is its name in capitals:
 
 | Doubt | Text (the usual end of a point follows) |
 | --- | --- |

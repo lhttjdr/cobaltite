@@ -249,7 +249,7 @@ impl Lowerer<'_> {
                 ))
             }
         };
-        if let Some(why) = self.before_net_express_4("the omitted-argument condition", &text) {
+        if let Some(why) = self.before_net_express_4("the omitted-argument condition", &text, self.dialect().omitted_and_instance_conditions, "lrpdf6") {
             return error(node, why);
         }
         if self.cics_area.is_some() {
@@ -1597,12 +1597,14 @@ impl Lowerer<'_> {
     /// Server Express 4.0 SP1 and later). Those of Net Express 3.0 and 3.1, Server Express 1.0 to 2.2 SP1 and Object
     /// COBOL 4.1 have neither: their simple conditions are "the relation, class, condition-name, switch-status, and sign
     /// conditions" (lrpdf6), and no page tells of an instance-of condition.
-    pub(crate) fn before_net_express_4(&self, what: &str, text: &str) -> Option<String> {
+    ///
+    /// `has`: whether the release has it. `page`: that of the Language Reference which would.
+    pub(crate) fn before_net_express_4(&self, what: &str, text: &str, has: bool, page: &str) -> Option<String> {
         // The level is for the message.
-        let level = self.program.settings.rules.mf_level().filter(|_| !self.dialect().omitted_and_instance_conditions)?;
+        let level = self.program.settings.rules.mf_level().filter(|_| !has)?;
         Some(format!(
             "not supported: {what} {text} at level {level} of Micro Focus, as it came with Net Express 4.0 and Server Express 4.0 \
-             (level 12): the Language Reference of Net Express 3.1 and Server Express 2.2 SP1 does not have it (lrpdf6)"
+             (level 12): the Language Reference of Net Express 3.1 and Server Express 2.2 SP1 does not have it ({page})"
         ))
     }
 }

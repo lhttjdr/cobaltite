@@ -198,6 +198,7 @@ declare void @cbl_caller_back(ptr)
 declare void @cbl_cancel(ptr, i32, i32)
 declare void @cbl_close_files(ptr, i32)
 declare i64 @cbl_program_address(ptr, i32, ptr, i64, i1, i32, i1)
+declare i64 @cbl_outermost_address(ptr, i32, ptr, i64, i1, i32, i1)
 declare i32 @cbl_called(ptr, ptr, i64, i1, i32, ptr, ptr)
 declare void @cbl_perform(ptr, i32, i32, i32)
 declare void @cbl_perform_again(ptr, i32, i32, i32)
@@ -1536,7 +1537,7 @@ impl<'a> Gen<'a> {
                 let current = self.program;
                 self.call("i64", "cbl_based_address", &format!("ptr %ctx, i32 {current}, i64 {first}, i64 {}, i32 {name}", at.offset))
             }
-            cobaltite_ir::Address::Program(name) => {
+            cobaltite_ir::Address::Program(name) | cobaltite_ir::Address::Outermost(name) => {
                 // As the interpreter's `address_of_program`: the program is found when the
                 // statement is executed.
                 let program = self.program;
@@ -1554,8 +1555,14 @@ impl<'a> Gen<'a> {
                         return "0".into();
                     }
                 };
+                // For ADDRESS OF PROGRAM the item alone, which its warning names.
+                let (function, what) = match (a, name) {
+                    (cobaltite_ir::Address::Outermost(_), Operand::Item(p)) => ("cbl_outermost_address", p.name.to_string()),
+                    (cobaltite_ir::Address::Outermost(_), _) => ("cbl_outermost_address", String::new()),
+                    _ => ("cbl_program_address", what),
+                };
                 let what = self.text(&what);
-                self.call("i64", "cbl_program_address", &format!("ptr %ctx, i32 {program}, ptr {ptr}, i64 {len}, i1 {is_dynamic}, i32 {what}, i1 {}", matches!(name, Operand::Item(_))))
+                self.call("i64", function, &format!("ptr %ctx, i32 {program}, ptr {ptr}, i64 {len}, i1 {is_dynamic}, i32 {what}, i1 {}", matches!(name, Operand::Item(_))))
             }
         }
     }

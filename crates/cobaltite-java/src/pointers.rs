@@ -299,6 +299,7 @@ impl<'a> Translator<'a> {
                 None => self.no(format!("the pointer {}", p.name)),
             },
             Address::Program(name) => self.program_address(name),
+            Address::Outermost(name) => self.outermost_address(name, false),
         }
     }
 
@@ -425,7 +426,12 @@ impl<'a> Translator<'a> {
             Relation::GreaterOrEqual => ">=",
             Relation::Greater => ">",
         };
-        let (a, b) = (self.pointer_value(a)?, self.pointer_value(b)?);
+        // What the lines before the statement would do is not done where the condition is not reached.
+        let mut value = |a: &Address| match a {
+            Address::Outermost(name) => self.outermost_address(name, true),
+            _ => self.pointer_value(a),
+        };
+        let (a, b) = (value(a)?, value(b)?);
         Ok(match relation {
             Relation::Equal | Relation::NotEqual => format!("{a} {operator} {b}"),
             _ => format!("Long.compareUnsigned({a}, {b}) {operator} 0"),

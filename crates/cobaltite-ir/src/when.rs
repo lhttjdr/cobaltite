@@ -325,7 +325,9 @@ pub(crate) fn operands(operation: &Operation) -> Uses<'_> {
         Operation::Point { to, at } => {
             match at {
                 Address::In(p) | Address::Of(p) => u.sends_place(p),
-                Address::Null | Address::Program(_) => {}
+                // The name is read.
+                Address::Program(o) | Address::Outermost(o) => u.sends(o),
+                Address::Null => {}
             }
             to.iter().for_each(|p| u.changes(p));
         }

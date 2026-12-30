@@ -77,6 +77,8 @@ pub enum By {
     Cancel,
     /// SET ... TO ENTRY, whose name FOLD-CALL-NAME of Micro Focus does not affect (HRCDRHCDIR3F).
     Entry,
+    /// ADDRESS OF PROGRAM, which finds outermost programs alone (HRLHLHCLANU045F012); the page of FOLD-CALL-NAME does not name it.
+    Address,
 }
 
 impl By {
@@ -84,7 +86,7 @@ impl By {
     fn wanted(self, names: ProgramNames, name: &str, is_outer: bool, is_dynamic: bool) -> Vec<Pointed> {
         match self {
             By::Call | By::Cancel => vec![Pointed { name: names.referenced(name, is_outer, is_dynamic), folds_program: false }],
-            By::Entry => names.pointed(name, is_outer, is_dynamic),
+            By::Entry | By::Address => names.pointed(name, is_outer, is_dynamic),
         }
     }
 }
@@ -126,6 +128,9 @@ pub fn find_entry<P: Named>(programs: &[P], names: Option<ProgramNames>, by: By,
 
 /// All entry points which the name stands for.
 pub(crate) fn entries_named<P: Named>(programs: &[P], names: Option<ProgramNames>, by: By, name: &str, is_dynamic: bool, way: Way) -> Vec<(usize, usize)> {
+    if by == By::Address {
+        return Vec::new();
+    }
     let of = |(i, p): (usize, &P)| {
         let wanted = way.of(by.wanted(names.unwrap_or_else(|| p.names()), name, true, is_dynamic));
         p.entries().into_iter().enumerate().filter(|(_, e)| wanted.is(e, p.names())).map(|(k, _)| (i, k)).collect::<Vec<_>>()
@@ -200,11 +205,10 @@ pub fn find_program<P: Named>(programs: &[P], names: ProgramNames, current: usiz
 #[allow(clippy::too_many_arguments, reason = "each is one fact of the statement")]
 pub fn programs_named<P: Named>(programs: &[P], names: ProgramNames, current: usize, by: By, name: &str, is_dynamic: bool, reading: Reading, way: Way) -> Vec<usize> {
     let [outer, contained] = [true, false].map(|is_outer| way.of(by.wanted(names, name, is_outer, is_dynamic)));
-    let has_name = |p: &P| {
-        let wanted = if p.parent().is_none() { &outer } else { &contained };
-        let stored = p.name_in_capitals().filter(|_| reading == Reading::InCapitals).map_or(p.name(), |c| &c.name);
-        p.is_program() && wanted.is(stored, p.names())
-    };
+    if by == By::Address {
+        return outermost_programs(programs, &outer, reading);
+    }
+    let has_name = |p: &P| has_name(p, if p.parent().is_none() { &outer } else { &contained }, reading);
     let all_in = |around: Option<usize>| -> Vec<usize> {
         let is_seen = |j: usize| around.is_none() || is_in_scope(programs, j, current);
         let all = programs.iter().enumerate().filter(|&(j, p)| p.parent() == around && has_name(p) && is_seen(j));
@@ -212,6 +216,29 @@ pub fn programs_named<P: Named>(programs: &[P], names: ProgramNames, current: us
     };
     let around = std::iter::successors(Some(current), |&i| programs[i].parent());
     around.map(Some).chain([None]).map(all_in).find(|found| !found.is_empty()).unwrap_or_default()
+}
+
+fn has_name<P: Named>(p: &P, wanted: &Pointed, reading: Reading) -> bool {
+    let stored = p.name_in_capitals().filter(|_| reading == Reading::InCapitals).map_or(p.name(), |c| &c.name);
+    p.is_program() && wanted.is(stored, p.names())
+}
+
+/// [MF] The outermost programs which have a name, wherever the statement is: what ADDRESS OF PROGRAM finds (HRLHLHCLANU045F012). A program
+/// in another one has no externalized name (HRLHLHCLANU005).
+pub fn outermost_programs<P: Named>(programs: &[P], name: &Pointed, reading: Reading) -> Vec<usize> {
+    programs.iter().enumerate().filter(|(_, p)| p.parent().is_none() && has_name(*p, name, reading)).map(|(i, _)| i).collect()
+}
+
+/// The ID of [`not_given`], as that of a diagnostic.
+pub const NOT_GIVEN: &str = "run.program.not-given";
+
+/// [MF] The warning that ADDRESS OF PROGRAM is NULL, as no separate program has the name. `item`: the one which has it, for a name which only
+/// the run knows.
+pub fn not_given(name: &str, item: Option<&str>) -> String {
+    match item {
+        Some(item) => format!("ADDRESS OF PROGRAM {item}: no separate program \"{name}\" was given, so its value is NULL (HRLHLHCLANU045F012)"),
+        None => format!("ADDRESS OF PROGRAM {}: no separate program of that name was given, so its value is NULL (HRLHLHCLANU045F012)", cobaltite_rules::libraries::shown(name)),
+    }
 }
 
 /// Whether CALL and CANCEL go by the names of IBM: then a program which is not in another one
