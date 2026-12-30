@@ -75,6 +75,8 @@
 | Micro Focus、コンパイルしたプログラム：[`CALL … GIVING RETURN-CODE`](library-routines.md) で呼び出したプログラムの `RETURN-CODE` に、失敗したバイトストリームファイルのルーチン（`CBL_CLOSE_FILE` など）の状態があるもの | どのページにもない数で続いた | `run` や Java と同じく、そこで `UCA053` により実行が止まる | `GIVING` なしで呼び出して 0 と比較するか、呼び出されるプログラムで自分の数を `RETURN-CODE` に `MOVE` する |
 | すべての方言：[`CORRESPONDING` を指定した `ADD` や `SUBTRACT`](numbers.md#binary-long-や-pic-xn-comp-x-のある-corresponding) で、2 つの集団項目に同じ名前の `BINARY-CHAR`、`BINARY-SHORT`、`BINARY-LONG`、`BINARY-DOUBLE` の項目、Micro Focus では `COMP-X` か `COMP-5` を指定した `PIC X(n)` の項目もあるもの | この組を何も言わずに飛ばした | ほかの組と同じように加算、減算する。Micro Focus では、収まらない結果で実行が終わるか、`ON SIZE ERROR` が実行される | 以前の結果が必要なら、2 つの項目の一方に別の名前を付ける。そうでなければ `ON SIZE ERROR` を書くか、大きい項目を使う |
 | Micro Focus：[利用者関数の `PIC X` の結果](functions.md#結果としての集団項目)と、DBCS クラスの項目、または `NCHAR"2"` での NCHAR クラスの項目との比較 | 集団項目と同じように動いた | `PIC X` の項目と同じように、実行の前に拒否する | 結果を集団項目に `MOVE` し、それを比較する |
+| `EXEC CICS`：[ブラウズ、入力順ファイルと相対ファイルの `READ`、`EIBRCODE`、`START` の `EIBRSRCE`](../execution/cics.md#browses-which-changed) | 総称キーのブラウズでレコードが抜けたり、もう一度出たりした。レコードのないアドレスや番号は次のレコードを与えた。ブラウズ中の `NOTFND` の後も実行が続いた | CICS のページのとおり。ページからレコードが決まらないところで止まる（`UCI053`、`UCI054`、`UCI056`） | そこの表を見る。止まる場合ごとに例がある |
+| DL/I：[ほかの呼び出しの後の `REPL` と `DLET`、新しいセグメントの場所、親子関係](../execution/dli.md#calls-which-changed) | 二つ目の `REPL` は `DJ`。`ISRT` のコマンドコードは使われなかった。別のところの `ISRT` の後も `GNP` が続いた | IMS のページのとおり。`F` と `L` を一緒に使い、どのページからも決まらないところで止まる（`UDL005`） | そこの表と例を見る |
 
 ## 30 桁を超える途中の結果
 

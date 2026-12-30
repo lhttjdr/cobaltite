@@ -848,8 +848,8 @@ Micro Focus のすべてのバージョンで、レベル 77 の基本項目の 
 
 | 製品 | バージョン | そこから来ているもの |
 | --- | --- | --- |
-| CICS Transaction Server | 5.2。`DOCUMENT`、`WEB`、EIBFN の値、`SYSIDERR` の EIBRCODE（図 5）は 5.3、メディアタイプと CVDA は 5.4 と 5.5 のページ。機能シップは Intercommunication Guide 5.3（SC34-7415-00）。トランスレータ オプションは Application Programming Guide 5.3（SC34-7401-00） | コマンドと、リモートシステムにシップされるコマンド |
-| CICS/MVS | 2.1.2（1991 年）。CICS TS のページが述べていないところ：CICS-Supplied Transactions（SC33-0511-1）と Messages and Codes（SC33-0514-2） | CSPG のチェーンとそのレベル |
+| CICS Transaction Server | 5.2。`DOCUMENT`、`WEB`、ブラウズ、EIBFN、EIBRCODE、EIBRSRCE の値は 5.3、メディアタイプと CVDA は 5.4 と 5.5 のページ。機能シップは Intercommunication Guide 5.3（SC34-7415-00）。トランスレータ オプションは Application Programming Guide 5.3（SC34-7401-00） | コマンドと、リモートシステムにシップされるコマンド |
+| CICS/MVS | 2.1.2（1991 年）。CICS TS のページが述べていないところ：CICS-Supplied Transactions（SC33-0511-1）、Messages and Codes（SC33-0514-2）、Application Programmer's Reference（SC33-0512-1） | CSPG のチェーンとそのレベル。入力順ファイルのレコードのないアドレス |
 | Language Environment | z/OS 1.13 | 記号フィードバックコード |
 | Micro Focus Unit Testing Framework | Visual COBOL 11.0。5.0 から 10.0 と Enterprise Developer 5.0 から 11.0 のページも同じです。チュートリアル CBVCEL00_1100_NAUT と CBVCEL00_1100_01_JVUT | ランナー `cobaltite test`（インタープリター、コンパイル済み `--compiled`、Java `--java`）、`mfunit.cpy`、単体テスト ルーチン、レポート、テスト ケースごとのカバレッジ（`--coverage`、[coverage.md](../../execution/coverage.md#単体テスト)）。[mfunit.md](../../execution/mfunit.md) を参照 |
 | Hitachi HiRDB | 10 | SQLCA、SQLDA、SQLCSNA |
@@ -1061,7 +1061,7 @@ COBOL で定義されていないことが二つあり、`cobaltite run` と異�
 | ポインタ、`ADDRESS OF`、`ALLOCATE`、`FREE`、`BASED`、`PROCEDURE-POINTER`、`FUNCTION-POINTER`、`PROGRAM-POINTER`、`SET … TO ENTRY` | ✔ インタプリタと同じく、そのアドレスで |
 | `EXEC SQL`。`PREPARE`、`EXECUTE`、カーソル、`DESCRIBE`、`SQLDA`、`WHENEVER` も | ✔ 入力の記述で。それが[返すもの](../../using/input/sql.md#sql)を持つ。`run --input` と同じ |
 | `EXEC CICS` | ◐ 入力の記述で。`run --input` と同じ。新しいリンクレベルのプログラムが、まだ `COMMAREA` を持つ記憶域またはアドレスが渡された記憶域を持つ場合、`LINK` はサポートしていないものとして実行を終了させる（[native.md](../../translation/native.md) を参照）。`START` が開始するタスクは、`run` と同じく最初のタスクの後に来る。機能シップとコンテナのコードページは `run` と同じ。`CHARSET"EBCDIC"` では、文字が名前と CICS の設定するテキストだけのコマンドだけを EIB を EBCDIC にして実行し、記述だけが伝えるプログラムへの `LINK` と `XCTL` も実行して、その値を EBCDIC に変換して入れます。残りは拒否します（[CHARSET"EBCDIC"](../../execution/cics.md#charsetebcdic)） |
-| DL/I | ◐ 入力の記述での `EXEC DLI`。`run --input` と同じ。PCB は最初のプログラムのパラメータとして。`CALL 'CBLTDLI'` と `CALL 'AIBTDLI'` も。その引数では[呼び出しが使うバイトだけ](../../using/input/README.md#一部だけ値を入れた-io-域)に値が必要 |
+| DL/I | ◐ 入力の記述での `EXEC DLI`。`run --input` と同じ。PCB は最初のプログラムのパラメータとして。`CALL 'CBLTDLI'` と `CALL 'AIBTDLI'` も。その引数では[呼び出しが使うバイトだけ](../../using/input/README.md#一部だけ値を入れた-io-域)に値が必要。`ISRT` で `F` と `L` を一緒に使い、どちらが効くかをどのページも述べていないところは拒否します（`UDL005`） |
 | `JSON GENERATE`、`JSON PARSE`、`XML GENERATE`、`XML PARSE` | ✔ `run` と同じ |
 | オブジェクト指向 COBOL | ◐ Micro Focus の COBOL で書かれたクラス、クラスライブラリの Base と Behavior、`NIL` と空のオブジェクト参照が指す NilObject、CharacterArray、ByteArray、コレクションのクラス、組み込みデータのクラス、クラス拡張、クラスの `PROCEDURE DIVISION`（クラスオブジェクトのデータを設定する）、`WITH DATA`、そして SortedCollection、Callback、entryCallback、Filename、Base の "raiseException" を含む ExceptionManager（その並べ替えメソッド、メソッド、プログラム、例外ハンドラは実行時ライブラリが呼び出す）を含む、`run` と同じ。`run` と同じく拒否：`METHOD-ID` の `OBJECT` 段落の中の `STATIC`、`EXTENSION`、`REDEFINE`、`ASYNC`、および既定ではスーパークラスの `PRIVATE` メソッドと同じ名前のメソッド（[一覧](oo-micro-focus.md#メソッドと-invoke)、HRLHLHPDFX06）。実行時に拒否：Callback または entryCallback の "invoke" の `RETURNING` の後の、オブジェクト参照でないデータ項目。コンパイル時に拒否：`run` が実行する条件 `IS INSTANCE OF`（HRLHLHPDF60M）。IBM は ✘ |
 

@@ -340,6 +340,266 @@ With `NOLENGTH` a command that leaves out `LENGTH` but has a data area is refuse
     first task.
   - A length of 0 gives "the null value, X'FF000000'" of the API reference.
 
+#### Browses
+
+The pages are those of the API reference 5.3 (SC34-7402-00), and "guide" is the Application Programming Guide 5.3 (SC34-7401-00).
+
+- `READNEXT` goes on behind the last record. Another `RIDFLD` starts the browse anew from there; in a generic browse only a change in the bytes of the current key length counts (p. 460).
+- `KEYLENGTH` of `READNEXT` in a generic browse: another length is the current one from then on and starts the browse anew, 0 starts it at the first record each time, and the full length changes nothing (pp. 459-460). Above the full length it is `INVREQ` 25, below 0 `INVREQ` 42 (p. 464). `READPREV` of a generic browse is `INVREQ` 24 (p. 474).
+- After X'FF' in `STARTBR` or `RESETBR`, `READPREV` gives the last record, and `READNEXT` is `NOTFND` 80 (pp. 457, 466). X'FF' put into `RIDFLD` later is `NOTFND` 80 for `READNEXT` too, which no page tells. At the end of a browse `READNEXT` is `ENDFILE` 90.
+- After `NOTFND` in a browse another key in `RIDFLD` goes on from there (pp. 457, 468). Where the result depends on what CICS holds after the `NOTFND`, which no page says, the run stops.
+- `ILLOGIC` of `READNEXT` or `READPREV` ends the browse (pp. 463, 474): the next one is `INVREQ` 34 or 41, and `ENDBR` is `INVREQ` 35. After `ILLOGIC` of `RESETBR` no page says whether the browse goes on, so each further command for it stops the run, also the usual `ENDBR`; `SYNCPOINT` and the end of the task end the browse.
+
+<a id="browses-which-changed"></a>
+
+#### Browses and READ which stop or give something else than with an earlier Cobaltite
+
+| Who is affected | An earlier Cobaltite | Now | What to do |
+| --- | --- | --- | --- |
+| Generic browse: changes `RIDFLD` behind the generic part between two `READNEXT`, such as `MOVE SPACES` to the rest of the key | Went on from the changed key: records were left out or given again | Goes on behind the last record | Change the generic part, or `RESETBR`, to start elsewhere |
+| `READNEXT` with `KEYLENGTH(0)` in each turn of a loop | Went on, or stopped if the browse had another length | Starts at the first record each time: such a loop does not end | Leave it out after the first `READNEXT` |
+| After `KEYLENGTH(0)`: another first byte in `RIDFLD`, or `KEYLENGTH(1)` | Went on behind that key; `KEYLENGTH(1)` stopped | Stops (`UCI053`) where the pages give two records | `RESETBR` with the key |
+| `KEYLENGTH(0)` with `EQUAL` | The first record | Stops (`UCI054`) | `GTEQ` |
+| `READNEXT` with another `KEYLENGTH` | Stopped | Works, or `INVREQ` 25, 42 | - |
+| Entry-sequenced file: `STARTBR`, `RESETBR` or a changed `RIDFLD` with an address where no record begins, with `GTEQ` or not | The next record, or `NOTFND` 80 behind the last one | `ILLOGIC`, `RESP2` 110, abend `AEIU`; after `READNEXT` and `READPREV` the browse has ended, after `RESETBR` each further command for it stops (`UCI056`), also `ENDBR` | Give the address of a record, or 0 if the file has records; test or handle `ILLOGIC` |
+| Entry-sequenced file: `READ` with such an address | `NOTFND` 80, abend `AEIM`; with `GTEQ` stopped | `ILLOGIC`, `RESP2` 110; with `GTEQ` the same as without | Test or handle `ILLOGIC` |
+| Entry-sequenced file without records: `STARTBR` or `RESETBR` at 0 | `NOTFND` 80, abend `AEIM` | `ILLOGIC`, `RESP2` 110, abend `AEIU` | Test or handle `ILLOGIC`: no address is right there, 0 neither |
+| Goes on after `NOTFND` in a browse with the same `RIDFLD`, or with the one of before; also `READPREV` after X'FF' and `READNEXT`. Not who gives the next key of a list | Went on as before the `NOTFND` | Stops (`UCI056`) where the pages leave the record open | `RESETBR` with the key; after X'FF' begin with `READPREV` |
+| X'FF', then `READNEXT`: tests or handles `ENDFILE` | `ENDFILE` 90 | `NOTFND` 80 | Handle `NOTFND` too, or begin with `READPREV` |
+| `READ` with `RRN` and `GTEQ` of a number without a record | The next record | `NOTFND` 80 | `STARTBR` and `READNEXT` |
+| `READPREV` without a browse: tests `RESP2` | 34 | 41 | Test 41 |
+| `READPREV` of a generic browse with `KEYLENGTH` | Stopped, or `INVREQ` 24 | `INVREQ` 24 | - |
+| Names of temporary storage queues of 9 to 16 characters | Stopped | Work; `EIBRSRCE` has the first 8 | - |
+| `EIBRSRCE` after `START` with `QUEUE` | The queue | The transaction | Test the transaction |
+| `EIBRCODE` after `EOC` of `RECEIVE`, and after ENDINPT, SYSBUSY, SESSBUSY, NOTALLOC, WRBRK, RDATT, NOPASSBKRD, NOPASSBKWR, IGREQCD, CBIDERR, PARTNERIDERR, NETNAMEIDERR, INBFMH, NOSTART and NONVAL of `RECEIVE`, PARTNFAIL, INVPARTN, INVPARTNSET, UNEXPIN and IGREQCD of BMS | X'C2' in byte 0 for `EOC`, else `EIBRESP` in byte 3 | As in the table of `EIBRCODE` (pp. 895-897) | Test the new value, or `EIBRESP` |
+| A program which uses `EIBRCODE`, after `ILLOGIC` of a command for files, or `SESSIONERR` of `cics.conditions` | X'02' and zeros; `EIBRESP` in byte 3 | Stops at the command | Test `RESP` or `EIBRESP` |
+
+An example for each stop, with what to write instead; the comment at its end is the record which it gives. They have this description of the input:
+
+```toml
+format = 1
+
+[cics]
+transaction = "BR01"
+terminal = "T001"
+
+[[cics.files]]
+name = "CUST"
+key = { start = 1, length = 2 }
+record-length = 5
+records = ["A1aaa", "A2bbb", "C1eee"]
+
+[[cics.files]]
+name = "LOG"
+entry-sequenced = true
+record-length = 5
+records = [{ rba = 0, record = "one  " }, { rba = 100, record = "two  " }]
+
+[[cics.conditions]]
+command = "RECEIVE ..."
+condition = "SESSIONERR"
+resp2 = 0
+```
+
+The program begins so, and ends with `GOBACK`:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. BROWSES.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 REC PIC X(5).
+       01 K PIC X(2) VALUE 'A1'.
+       01 PLACE PIC S9(8) COMP VALUE 0.
+       01 R PIC S9(8) COMP.
+       PROCEDURE DIVISION.
+```
+
+**`UCI053`**: another first byte after `KEYLENGTH(0)`. The current key length is zero by p. 459 and one by the guide (pp. 595-597), so the next record would be `A2bbb` or `C1eee`:
+
+```cobol
+           EXEC CICS STARTBR FILE('CUST') RIDFLD(K)
+                GENERIC KEYLENGTH(0) GTEQ END-EXEC
+           EXEC CICS READNEXT FILE('CUST') INTO(REC) RIDFLD(K)
+                END-EXEC
+           MOVE 'C1' TO K
+           EXEC CICS READNEXT FILE('CUST') INTO(REC) RIDFLD(K)
+                END-EXEC
+```
+
+```
+not supported: READNEXT after KEYLENGTH(0), with another first byte in RIDFLD or with KEYLENGTH(1), as the pages of CICS give the current key length then as 0 and as 1, and the next record differs
+```
+
+Instead:
+
+```cobol
+           EXEC CICS STARTBR FILE('CUST') RIDFLD(K)
+                GENERIC KEYLENGTH(0) GTEQ END-EXEC
+           EXEC CICS READNEXT FILE('CUST') INTO(REC) RIDFLD(K)
+                END-EXEC
+           MOVE 'C1' TO K
+           EXEC CICS RESETBR FILE('CUST') RIDFLD(K)
+                GENERIC KEYLENGTH(1) GTEQ END-EXEC
+           EXEC CICS READNEXT FILE('CUST') INTO(REC) RIDFLD(K)
+                END-EXEC
+      *> C1eee
+```
+
+**`UCI054`**: `KEYLENGTH(0)` with `EQUAL`, "unpredictable" (pp. 459, 694):
+
+```cobol
+           EXEC CICS STARTBR FILE('CUST') RIDFLD(K)
+                GENERIC KEYLENGTH(0) EQUAL END-EXEC
+           EXEC CICS READNEXT FILE('CUST') INTO(REC) RIDFLD(K)
+                END-EXEC
+```
+
+```
+not supported: KEYLENGTH(0) with EQUAL in a browse, whose results are unpredictable
+```
+
+Instead:
+
+```cobol
+           EXEC CICS STARTBR FILE('CUST') RIDFLD(K)
+                GENERIC KEYLENGTH(0) GTEQ END-EXEC
+           EXEC CICS READNEXT FILE('CUST') INTO(REC) RIDFLD(K)
+                END-EXEC
+      *> A1aaa
+```
+
+**`UCI056`**: back to the key of before, after `NOTFND`. The next record would be `A1aaa` or `A2bbb`:
+
+```cobol
+           EXEC CICS STARTBR FILE('CUST') RIDFLD(K) END-EXEC
+           EXEC CICS READNEXT FILE('CUST') INTO(REC) RIDFLD(K)
+                END-EXEC
+           MOVE 'D1' TO K
+           EXEC CICS READNEXT FILE('CUST') INTO(REC) RIDFLD(K)
+                RESP(R) END-EXEC
+           MOVE 'A1' TO K
+           EXEC CICS READNEXT FILE('CUST') INTO(REC) RIDFLD(K)
+                END-EXEC
+```
+
+```
+not supported: READNEXT after NOTFND in the same browse, where the next record depends on what CICS holds then, which no page says
+```
+
+Instead:
+
+```cobol
+           EXEC CICS STARTBR FILE('CUST') RIDFLD(K) END-EXEC
+           EXEC CICS READNEXT FILE('CUST') INTO(REC) RIDFLD(K)
+                END-EXEC
+           MOVE 'D1' TO K
+           EXEC CICS READNEXT FILE('CUST') INTO(REC) RIDFLD(K)
+                RESP(R) END-EXEC
+           MOVE 'A1' TO K
+           EXEC CICS RESETBR FILE('CUST') RIDFLD(K) END-EXEC
+           EXEC CICS READNEXT FILE('CUST') INTO(REC) RIDFLD(K)
+                END-EXEC
+      *> A1aaa
+```
+
+**`UCI056`**: any command for the browse after `ILLOGIC` of `RESETBR`:
+
+```cobol
+           EXEC CICS STARTBR FILE('LOG') RIDFLD(PLACE) RBA
+                END-EXEC
+           MOVE 50 TO PLACE
+           EXEC CICS RESETBR FILE('LOG') RIDFLD(PLACE) RBA RESP(R)
+                END-EXEC
+           EXEC CICS ENDBR FILE('LOG') END-EXEC
+```
+
+```
+not supported: ENDBR after ILLOGIC of RESETBR in the same browse, as no page says whether that ends the browse
+```
+
+Instead, with another `REQID`, and no `ENDBR` for the first browse:
+
+```cobol
+           EXEC CICS STARTBR FILE('LOG') RIDFLD(PLACE) RBA
+                END-EXEC
+           MOVE 50 TO PLACE
+           EXEC CICS RESETBR FILE('LOG') RIDFLD(PLACE) RBA RESP(R)
+                END-EXEC
+           MOVE 100 TO PLACE
+           EXEC CICS STARTBR FILE('LOG') RIDFLD(PLACE) RBA REQID(1)
+                END-EXEC
+           EXEC CICS READNEXT FILE('LOG') INTO(REC)
+                RIDFLD(PLACE) RBA REQID(1) END-EXEC
+           EXEC CICS ENDBR FILE('LOG') REQID(1) END-EXEC
+      *> two
+```
+
+**`AEIU`**: an address without a record (CICS/MVS 2.1.2 Application Programmer's Reference, SC33-0512-1, p. 80):
+
+```cobol
+           MOVE 50 TO PLACE
+           EXEC CICS STARTBR FILE('LOG') RIDFLD(PLACE) RBA
+                END-EXEC
+```
+
+```
+the task ends with the abend AEIU: ILLOGIC after STARTBR FILE('LOG') RIDFLD(PLACE) RBA
+```
+
+Instead, from the start of the file:
+
+```cobol
+           MOVE 0 TO PLACE
+           EXEC CICS STARTBR FILE('LOG') RIDFLD(PLACE) RBA
+                END-EXEC
+           EXEC CICS READNEXT FILE('LOG') INTO(REC)
+                RIDFLD(PLACE) RBA END-EXEC
+      *> one
+```
+
+**`EIBRCODE` after `ILLOGIC`**:
+
+```cobol
+           MOVE 50 TO PLACE
+           EXEC CICS READ FILE('LOG') INTO(REC) RIDFLD(PLACE) RBA
+                RESP(R) END-EXEC
+           IF EIBRCODE(1:1) = X'02' MOVE 'NONE' TO REC END-IF
+```
+
+```
+not supported: ILLOGIC in a program which uses EIBRCODE, as its bytes 1 to 4 have the codes of VSAM (figure 10 of EIBRCODE in the API reference), which are not known here
+```
+
+Instead:
+
+```cobol
+           MOVE 50 TO PLACE
+           EXEC CICS READ FILE('LOG') INTO(REC) RIDFLD(PLACE) RBA
+                RESP(R) END-EXEC
+           IF R = DFHRESP(ILLOGIC) MOVE 'NONE' TO REC END-IF
+      *> NONE
+```
+
+**`EIBRCODE` after `SESSIONERR`**:
+
+```cobol
+           EXEC CICS RECEIVE INTO(REC) RESP(R) END-EXEC
+           IF EIBRCODE(1:1) = X'D2' MOVE 'NONE' TO REC END-IF
+```
+
+```
+not supported: SESSIONERR of the description of the input in a program which uses EIBRCODE, as its bytes 1 and 2 tell the cause (figure 6 of EIBRCODE in the API reference), which the description does not give
+```
+
+Instead:
+
+```cobol
+           EXEC CICS RECEIVE INTO(REC) RESP(R) END-EXEC
+           IF R = DFHRESP(SESSIONERR) MOVE 'NONE' TO REC END-IF
+      *> NONE
+```
+
 #### Values and characters
 
 - `RESP2` is what the API reference has for the condition.
@@ -366,7 +626,8 @@ With `NOLENGTH` a command that leaves out `LENGTH` but has a data area is refuse
   - `ASSIGN PROGRAM`, `INVOKINGPROG`, `RETURNPROG` and `CHANNEL` give the name in those bytes (dfhp4_assign, as CALL,
     HRLHLHPDF902), `RETRIEVE` the names of `RTRANSID`, `RTERMID` and `QUEUE` (dfhp4_retrieve), and `EIBTRNID`,
     `EIBTRMID` the transaction and the terminal. `EIBRSRCE`, `EIBDS` and `EIBREQID` get the bytes of the name which
-    the command gave.
+    the command gave, of a temporary storage queue the first 8 in `EIBRSRCE` (API reference 5.3, p. 904), which can end
+    with half a character.
   - A character which the encoding has no code for (한 in Shift_JIS), or more than one (∪ is X'81BE' and X'879B' of
     Shift_JIS), is refused, naming it, before the task starts or the command does anything: `not supported: text has
     '한', for which Shift_JIS, the encoding in which the source of the program is read, has no code, or more than one`.
@@ -788,7 +1049,9 @@ Both are executed.
     row: "byte 3 of EIBRCODE has the same value as EIBRESP" (the note of EIBRCODE).
   - For a described system whose link is out of service they are X'0800', [below](#function-shipping).
   - A `SYSIDERR` which `cics.conditions` gives for another cause, such as a busy link, would have other bytes 1 and 2,
-    which the description does not tell: a program which uses `EIBRCODE` is refused then.
+    which the description does not tell: a program which uses `EIBRCODE` is refused then. So is one after `SESSIONERR`
+    of `cics.conditions`, whose bytes 1 and 2 tell the cause too (note 2 and figure 6), and after `ILLOGIC` of a command
+    for files, whose bytes 1 to 4 have the codes of VSAM (note 6 and figure 10, page 901).
 - With `SYSID`, "If you specify SYSID and omit RBA, XRBA, and RRN, you must also specify LENGTH and KEYLENGTH; they
   cannot be found in the resource definition" (dfhp4_write). Without them, "an INVREQ with RESP2=23 might occur": as
   "might" is no rule, such a command is refused.
@@ -1041,14 +1304,16 @@ ESDS, its RBA remains constant" (dfhp3mk).
   ([above](#five-options-of-enterprise-developer)); Enterprise Developer fully supports it (HRRHCAPIAW0X).
 - RIDFLD needs `RBA`, or `XRBA` for an extended one (dfhp3a8); `XRBA` for another file is `INVREQ` 59 and `DELETE` is
   `INVREQ` 21 (READ dfhp4_read, DELETE dfhp4_delete).
-- A browse starts at the first address from RIDFLD on without `EQUAL`, as with relative records.
+- An address where no record begins is `ILLOGIC`, `RESP2` 110, for `READ` and for a browse, with `GTEQ` too: "If no
+  record is found matching the RBA specified in the STARTBR command, the ILLOGIC condition is raised" (CICS/MVS 2.1.2
+  Application Programmer's Reference, SC33-0512-1, p. 80). For a browse 0 is the start of the file, whatever the address
+  of its first record, but `ILLOGIC` in a file without records, and X'FF' the end (Application Programming Guide 5.3, SC34-7401-00, pp. 595-596).
 
 Refused:
 
 - `RBA` of a key-sequenced file, whose addresses "can change during the transaction" (dfhp3a8) and are not in the
   description;
 - `RBA` of an extended file, which "CICS treats ... as being the top half of 8-byte XRBAs" (dfhp3_esds_upgrade);
-- `GTEQ` of `READ` with `RBA`, which the API reference has for key-sequenced files;
 - `REWRITE` with another length, as "You cannot ... alter their lengths" (dfhp3mk) does not tell the condition.
 
 #### Spool reports

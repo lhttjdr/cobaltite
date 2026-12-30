@@ -37,6 +37,26 @@ pub(crate) enum Cursor {
     End,
 }
 
+/// Where the position is among the segments under a parent.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct Here {
+    pub at: usize,
+    /// The segment before or behind which that is.
+    pub of: usize,
+}
+
+/// The insert rule for a segment after its command codes F and L, or FIRST and LAST; `None` if both are there and each overrides the
+/// rule. F overrides HERE, L overrides FIRST and HERE (IMS 13 Application Programming APIs SC19-3647-01, pp. 28, 218, 220), F with LAST:
+/// "Rule overrides" (IMS/VS 1.2 Application Programming Reference SH20-9026-4, p. 3.5).
+pub(crate) fn rule_after(rule: Rule, first: bool, last: bool) -> Option<Rule> {
+    match (rule, first, last) {
+        (Rule::Here, true, true) => None,
+        (Rule::Here, true, false) => Some(Rule::First),
+        (Rule::Here | Rule::First, _, true) => Some(Rule::Last),
+        (rule, ..) => Some(rule),
+    }
+}
+
 /// What a PCB has established.
 #[derive(Clone, Debug)]
 pub(crate) struct Position {
@@ -44,7 +64,9 @@ pub(crate) struct Position {
     pub path: Vec<usize>,
     pub cursor: Cursor,
     pub parentage: Option<usize>,
-    /// What the last Get Hold retrieved, for DLET and REPL.
+    /// P or SETPARENT set the parentage, which "is not affected by ISRT, DLET, or REPL calls" then (SC19-3647-01, p. 222).
+    pub parent_by_code: bool,
+    /// What the last Get Hold retrieved, for DLET and REPL, as long as no other call came for the PCB.
     pub held: Vec<usize>,
     /// The type of the last segment which was retrieved, for GA and GK.
     pub last: Option<usize>,
@@ -52,7 +74,7 @@ pub(crate) struct Position {
 
 impl Default for Position {
     fn default() -> Position {
-        Position { path: Vec::new(), cursor: Cursor::Start, parentage: None, held: Vec::new(), last: None }
+        Position { path: Vec::new(), cursor: Cursor::Start, parentage: None, parent_by_code: false, held: Vec::new(), last: None }
     }
 }
 
@@ -266,9 +288,25 @@ impl Tree {
         None
     }
 
+    /// A segment, and those above it from its root down.
+    pub fn path_to(&self, n: usize) -> Vec<usize> {
+        let mut path: Vec<usize> = std::iter::successors(Some(n), |&x| self.nodes[x].parent).collect();
+        path.reverse();
+        path
+    }
+
+    /// Whether a segment of its type under the parent has no key, or the same key as a new one with this data, which is not unique: only
+    /// then an insert rule decides where the new one goes.
+    pub fn has_equals(&self, d: &Database, parent: Option<usize>, kind: usize, data: &[u8]) -> bool {
+        let s = &d.segments[kind];
+        let key = s.key.as_ref().map(|k| &data[k.start..k.start + k.length]);
+        !(s.is_unique && key.is_some()) && self.twins(parent, kind).iter().any(|&t| self.key(d, t) == key)
+    }
+
     /// Where a new segment of a type goes under a parent: its place among the
-    /// children. Err with the one which has the same unique key.
-    pub fn place(&self, d: &Database, parent: Option<usize>, kind: usize, data: &[u8], rule: Option<(Rule, Option<usize>)>, random: bool) -> Result<usize, usize> {
+    /// children. Err with the one which has the same unique key. The rule comes with the place for HERE, and with the segment at
+    /// which the position is.
+    pub fn place(&self, d: &Database, parent: Option<usize>, kind: usize, data: &[u8], rule: Option<(Rule, Option<Here>)>, random: bool) -> Result<usize, usize> {
         let list = self.list(parent);
         let s = &d.segments[kind];
         let key = s.key.as_ref().map(|k| &data[k.start..k.start + k.length]);
@@ -277,12 +315,19 @@ impl Tree {
         let first_place = list.iter().position(|&c| self.nodes[c].kind >= kind).unwrap_or(list.len());
         let end = twins.last().map_or(first_place, |t| t.0 + 1);
         if parent.is_none() && random {
-            if let Some(&(_, same)) = twins.iter().find(|t| s.is_unique && key.is_some() && self.key(d, t.1) == key) {
-                return Err(same);
+            let equals: Vec<(usize, usize)> = twins.iter().copied().filter(|t| self.key(d, t.1) == key).collect();
+            let (Some(first), Some(last)) = (equals.first(), equals.last()) else { return Ok(end) };
+            if s.is_unique && key.is_some() {
+                return Err(first.1);
             }
-            return Ok(end);
+            // The rules hold among those with an equal key (SC19-3647-01, pp. 27-28).
+            return Ok(match rule {
+                Some((Rule::First, _)) => first.0,
+                Some((Rule::Here, here)) => here.filter(|h| equals.iter().any(|t| t.1 == h.of)).map_or(first.0, |h| h.at),
+                Some((Rule::Last, _)) | None => last.0 + 1,
+            });
         }
-        let (rule, here) = rule.unwrap_or((Rule::Last, None));
+        let (rule, here) = rule.map_or((Rule::Last, None), |(rule, here)| (rule, here.map(|h| h.at)));
         match key {
             Some(key) => {
                 let compare = |c: usize| self.key(d, c).expect("it has a key").cmp(key);
