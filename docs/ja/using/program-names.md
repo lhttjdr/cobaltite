@@ -243,10 +243,11 @@ warning: ADDRESS OF PROGRAM N: no separate program "RATE" was given, so its valu
 ```
 
 - **この警告**は、プログラムをコマンドに渡していないために `NULL` になったことを示します。名前が定数なら最初の文の前に、項目にあれば実行の後に出ます。ID は `run.program.not-given` です。
-- **見つかるもの：**ほかのプログラムに含まれないプログラムだけです。内部プログラムや `ENTRY` の名前では `NULL` になります。`SET … TO ENTRY` は `ENTRY` を見つけます。
+- **見つかるもの：** ほかのプログラムに含まれないプログラムだけです。内部プログラムや `ENTRY` の名前では `NULL` になります。`SET … TO ENTRY` は `ENTRY` を見つけます。
 - **そのプログラムを `CANCEL` した後**にポインターを `CALL` すると、実行が止まります（HRLHLHPDF804）。ポインターを設定し直してください。
-- **ルーチン：**ライブラリのルーチンや `MQCONN` のような実行時システムのルーチンでは、実行がそこで止まります。Cobaltite は名前による `CALL` でだけ実行します。
-- **まだ対応せず、実行の前に拒否するもの：**`CALL` や `INVOKE` の引数、`GIVING` の後、`EVALUATE P WHEN`、プログラムプロトタイプ、国際文字の定数や項目（`NSYMBOL"NATIONAL"` での `N"S"` など）。Java では、条件の中で名前が項目にある場合も同じです。先に `SET` でアドレスをポインターに入れてください。
+- **名前の大文字と小文字**は `SET … TO ENTRY` と同じです。`CASE` では[小文字](#small-letters-with-case)を参照し、`FOLD-CALL-NAME"LOWER"` では名前を小文字で書いてください。
+- **ルーチン：** ライブラリのルーチンや `MQCONN` のような実行時システムのルーチンでは、実行がそこで止まります。Cobaltite は名前による `CALL` でだけ実行します。
+- **まだ対応せず、実行の前に拒否するもの：** `CALL` や `INVOKE` の引数、`GIVING` の後、`EVALUATE P WHEN`、プログラムプロトタイプ、国際文字の定数や項目（`NSYMBOL"NATIONAL"` での `N"S"` など）。Java では、条件の中で名前が項目にある場合も同じです。先に `SET` でアドレスをポインターに入れてください。
 
 <a id="small-letters-with-case"></a>
 ## CASE を使うときの小文字
