@@ -835,3 +835,5 @@ batch	task	first review	cause of each return
 302	T1142	return	code round 1 (before the run): registers given away; a new stop outside functions not told
 302	T1143	return	code round 1 (before the run): GC COMP-5 text; overflow not told
 302	T1192	return	code round 1: values in messages of the executed text; time
+303	T1213	pass	design round 3
+303	T1217	pass	design round 3

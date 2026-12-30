@@ -1027,3 +1027,5 @@ time	task	verb	gate	who	what	back to
 2026-12-30 16:58	T1197	return	code	code-reviewer-T1197-1	round 2, words only, code right by reading: other-results (en, zh, ja) still has the warnings only after End and Undo and misses Enter with FULL, Clear to end, CURSOR on the point; compatibility page says SCR-197; restart of TIMEOUT by Ctrl keys (GnuCOBOL) without log or row. selfcheck/T1197-review-code-2.md	
 2026-12-30 16:59	T1213	submit	design	feasibility-checker	round 3, tip of t1213-debugging: P27, P28 (Steps 3 and 4, W4, DBL-041 to 046, out of DBL-053)	
 2026-12-30 16:59	T1217	submit	design	feasibility-checker	round 3, tip of t1217-plain-write: P31 to P33 (table Asked, the two places, FILES-1230 to 1233); 85 cells from a run (T1217-logs/kinds.tsv)	
+2026-12-30 17:00	T1213	pass	design	design-reviewer	round 3: 907218f74, DBL-041 to 046, 053, steps 3 and 4, W4; binding: P29, END PROGRAM without a name leaves the clause on	
+2026-12-30 17:00	T1217	pass	design	design-reviewer	round 3: 9aa8d6cf1, FILES-1230 to 1233, conditions, matrix cells; binding: P34, spaces at the end of 16 rows	

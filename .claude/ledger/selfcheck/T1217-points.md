@@ -36,3 +36,4 @@ Programs of the review: `~/.cobaltite/scratch-moved/T1217/review`.
 P31 (design review 2) /dev/stdout redirected to a file is a regular file by its metadata: the bytes must not depend on the redirection.
 P32 (design review 2) RECMODE"OSVS" with records of one length and ASCII: the only program which shows the RECMODE condition.
 P33 (design review 2) "LPT1" with dd_LPT1: which name is compared, that of ASSIGN or that of the file opened?
+P34 (design review 3, binding for the code) 16 rows of design/cases/files.tsv lost the spaces at the end of the last record (FILES-1170, 1172, 1174, 1182, 1184, 1198, 1199, 1201, 1203, 1206, 1213 to 1217, 1223): "CC" for "CC  ", FILES-1203 "CC      ". T1217-programs.txt is right: the programs are taken from there, the rows are put right before the code.
