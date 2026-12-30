@@ -28,7 +28,29 @@
 
 有这类短语的语句，只有写了其中之一时才统计分支：既没有 `AT END` 也没有 `NOT AT END` 的 `READ` 没有分支。
 
-测试：crates/cobaltite-interp/tests/coverage.rs 的 `branches_and_statements` 和 `branches_of_files`，每类分支一个小程序，固定它应有的计数；apps/cobaltite-cli/tests/coverage.rs 的 `counts_of_runs_are_added` 测试文件。
+`SEARCH` 和 `SEARCH ALL` 不统计分支和条件：`AT END` 和 `WHEN` 中的语句说明控制到了哪里。含 `SEARCH ALL` 的程序加上 `--coverage` 后与不加时运行相同，编译后的程序也一样。下例中 `WHEN` 的 `DISPLAY` 计数为 1，`AT END` 的为 0：
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. cities.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 CITIES VALUE "LISBON MADRID ROME   ".
+   02 CITY PIC X(7) OCCURS 3 ASCENDING KEY IS CITY INDEXED BY I.
+PROCEDURE DIVISION.
+    SEARCH ALL CITY
+        AT END DISPLAY "not found"
+        WHEN CITY(I) = "MADRID" DISPLAY "found"
+    END-SEARCH
+    STOP RUN.
+```
+
+```console
+$ cobaltite run --free-format --coverage cities.cbl
+found
+```
+
+测试：crates/cobaltite-interp/tests/coverage.rs 的 `branches_and_statements` 和 `branches_of_files`，每类分支一个小程序，固定它应有的计数；apps/cobaltite-cli/tests/coverage.rs 的 `counts_of_runs_are_added` 测试文件，`search_all_is_counted` 和 `the_example_of_search_all_runs` 测试 `SEARCH`。
 
 ## 条件（C2）和 MC/DC
 

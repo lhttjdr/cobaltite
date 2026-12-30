@@ -28,7 +28,29 @@
 
 このような句を持つ文は、そのどれかが書かれているときだけ分岐を数えます。`AT END` も `NOT AT END` もない `READ` には分岐がありません。
 
-テスト：crates/cobaltite-interp/tests/coverage.rs の `branches_and_statements` と `branches_of_files`（分岐の種類ごとに小さなプログラムで、あるべき数を固定します）、ファイルについては apps/cobaltite-cli/tests/coverage.rs の `counts_of_runs_are_added`。
+`SEARCH` と `SEARCH ALL` は分岐も条件も数えません。制御がどこへ進んだかは `AT END` と `WHEN` の文が示します。`SEARCH ALL` のあるプログラムは `--coverage` を付けても付けないときと同じように動き、コンパイルしたプログラムも同じです。次の例では `WHEN` の `DISPLAY` の数は 1、`AT END` のものは 0 です：
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. cities.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 CITIES VALUE "LISBON MADRID ROME   ".
+   02 CITY PIC X(7) OCCURS 3 ASCENDING KEY IS CITY INDEXED BY I.
+PROCEDURE DIVISION.
+    SEARCH ALL CITY
+        AT END DISPLAY "not found"
+        WHEN CITY(I) = "MADRID" DISPLAY "found"
+    END-SEARCH
+    STOP RUN.
+```
+
+```console
+$ cobaltite run --free-format --coverage cities.cbl
+found
+```
+
+テスト：crates/cobaltite-interp/tests/coverage.rs の `branches_and_statements` と `branches_of_files`（分岐の種類ごとに小さなプログラムで、あるべき数を固定します）、ファイルについては apps/cobaltite-cli/tests/coverage.rs の `counts_of_runs_are_added`、`SEARCH` については同じファイルの `search_all_is_counted` と `the_example_of_search_all_runs`。
 
 ## 条件（C2）と MC/DC
 

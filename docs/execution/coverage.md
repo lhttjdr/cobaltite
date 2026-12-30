@@ -34,9 +34,32 @@ merges; in Java, JaCoCo counts, and `cobaltite coverage jacoco` maps its report 
 A statement with such phrases counts its branches only if it has one of them: a `READ` without `AT END`
 and `NOT AT END` has no branch.
 
+`SEARCH` and `SEARCH ALL` count no branches and no conditions: the statements of `AT END` and `WHEN` tell where control went. A
+program with `SEARCH ALL` runs with `--coverage` as without it, also a compiled one. Here the `DISPLAY` of `WHEN` has a count of 1, that of `AT END` 0:
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. cities.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 CITIES VALUE "LISBON MADRID ROME   ".
+   02 CITY PIC X(7) OCCURS 3 ASCENDING KEY IS CITY INDEXED BY I.
+PROCEDURE DIVISION.
+    SEARCH ALL CITY
+        AT END DISPLAY "not found"
+        WHEN CITY(I) = "MADRID" DISPLAY "found"
+    END-SEARCH
+    STOP RUN.
+```
+
+```console
+$ cobaltite run --free-format --coverage cities.cbl
+found
+```
+
 Tests: `branches_and_statements` and `branches_of_files` in crates/cobaltite-interp/tests/coverage.rs, a
 program for each kind of branch with the counts it must give; `counts_of_runs_are_added` in
-apps/cobaltite-cli/tests/coverage.rs, for the file.
+apps/cobaltite-cli/tests/coverage.rs, for the file; `search_all_is_counted` and `the_example_of_search_all_runs` there, for `SEARCH`.
 
 ## Conditions (C2) and MC/DC
 
