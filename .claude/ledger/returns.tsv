@@ -942,3 +942,4 @@ batch	task	first review	cause of each return
 304	T1188	return	code round 1: a question made wider, its neighbour relied on the narrow one
 304	T1190	pass	design round 5
 304	T1190	return	code round 1 (before the submit): a condition 'below node X' misses X itself
+304	T1227	return	code round 1: the largest size asked, the length of now copied; the guide untrue for Java
