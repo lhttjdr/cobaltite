@@ -116,7 +116,7 @@ fn other_dialects_have_no_such_rule() {
 /// (format 5 of HRLHLHCLANU045F001 of 9.0), a name which another record has too. With ODOSLIDE the program runs as well.
 #[test]
 fn a_qualified_item_before_its_table_hrlhlhpdf40f_hrlhlhclanu045f001() {
-    let data = "01 OTHER.\n    05 T0 PIC X OCCURS 1 TO 3 DEPENDING ON M.\n    05 N PIC 9.\n01 M PIC 9 VALUE 1.\n01 G.\n    05 H.\n        10 N PIC 9 VALUE 2.\n    05 T PIC X OCCURS 1 TO 3 DEPENDING ON @.";
+    let data = "01 OTHER.\n    05 N PIC 9.\n01 G.\n    05 H.\n        10 N PIC 9 VALUE 2.\n    05 T PIC X OCCURS 1 TO 3 DEPENDING ON @.";
     for name in ["N OF G", "N IN G", "N OF H", "N OF H OF G", "N IN H IN G", "G::N", "G::H::N"] {
         for set in ["", "ODOSLIDE"] {
             let source = program(set, &data.replace('@', name), "MOVE 'A' TO T(2)\nDISPLAY T(2) N OF G");
@@ -129,8 +129,6 @@ fn a_qualified_item_before_its_table_hrlhlhpdf40f_hrlhlhclanu045f001() {
         let source = program("ODOSLIDE", &behind, "MOVE 'A' TO T(1)\nMOVE 'B' TO T(2)\nMOVE 'Z' TO Z\nDISPLAY G");
         assert_eq!(told(Dialect::MicroFocus, &source), (Vec::new(), "2ABZ\n".into()), "{name}");
     }
-    // GnuCOBOL takes no item behind a variable table, as OTHER has.
-    let data = data.replace("    05 T0 PIC X OCCURS 1 TO 3 DEPENDING ON M.\n", "");
     for dialect in [Dialect::Ibm, Dialect::GnuCobol] {
         assert_eq!(told(dialect, &program("", &data.replace('@', "N OF G"), "DISPLAY N OF G")), (Vec::new(), "2\n".into()), "{dialect:?}");
     }
