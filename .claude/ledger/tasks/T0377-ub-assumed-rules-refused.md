@@ -10,7 +10,7 @@ progress: 90
 batch: 302
 state: review
 worktree: /home/demo/Workspaces/koopa-rs-t0377-evidence
-branch: t0377-evidence
+branch: t0377-evidence-2
 depends: T0360, T0375
 claims: rules files, ~40 test files, NIST/golden harnesses
 ---
