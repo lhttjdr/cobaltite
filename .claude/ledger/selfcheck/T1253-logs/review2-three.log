@@ -1,0 +1,88 @@
+# val
+   default '16961\n' 0
+   mf same
+   ibm same
+   ours run X 'AB\n' 0 
+   ours check X "/home/demo/.cobaltite/scratch-moved/T1253-review/q.cbl:5:28: remark: V is numeric, but its VALUE 'AB' is not a number [DAT007]\n" 0 
+   ours run 9 '' 1 5:22: a number needs a numeric VALUE
+   ours check 9 "/home/demo/.cobaltite/scratch-moved/T1253-review/q.cbl:5:28: remark: V is numeric, but its VALUE 'AB' is not a number [DAT007]\n" 0 
+# val2
+   default 'AB\neq\n' 0
+   mf same
+   ibm same
+   ours run X 'AB\n' 0 
+   ours check X "/home/demo/.cobaltite/scratch-moved/T1253-review/q.cbl:5:28: remark: V is numeric, but its VALUE 'AB' is not a number [DAT007]\n" 0 
+   ours run 9 '' 1 5:22: a number needs a numeric VALUE
+   ours check 9 "/home/demo/.cobaltite/scratch-moved/T1253-review/q.cbl:5:28: remark: V is numeric, but its VALUE 'AB' is not a number [DAT007]\n" 0 
+# val3
+   default 'r\nAB\n' 0
+   mf same
+   ibm same
+   ours run X 'r\nAB\n' 0 
+   ours check X "/home/demo/.cobaltite/scratch-moved/T1253-review/q.cbl:5:28: remark: V is numeric, but its VALUE 'AB' is not a number [DAT007]\n" 0 
+   ours run 9 '' 1 5:22: a number needs a numeric VALUE
+   ours check 9 "/home/demo/.cobaltite/scratch-moved/T1253-review/q.cbl:5:28: remark: V is numeric, but its VALUE 'AB' is not a number [DAT007]\n" 0 
+# val4
+   default '1362265\n' 0
+   mf same
+   ibm same
+   ours run X '6565\n' 0 
+   ours check X "/home/demo/.cobaltite/scratch-moved/T1253-review/q.cbl:5:28: remark: V is numeric, but its VALUE '65' is not a number [DAT007]\n" 0 
+   ours run 9 '' 1 5:22: a number needs a numeric VALUE
+   ours check 9 "/home/demo/.cobaltite/scratch-moved/T1253-review/q.cbl:5:28: remark: V is numeric, but its VALUE '65' is not a number [DAT007]\n" 0 
+# trim
+   default '00065.\n' 0
+   mf same
+   ibm same
+   ours run X '65.\n' 0 
+   ours check X '' 0 
+   ours run 9 '' 1 10:37: N has to be an integer with USAGE DISPLAY here
+   ours check 9 '' 0 
+# trim2
+   default '16961.\n01234.\n00012.\n' 0
+   mf same
+   ibm same
+   ours run X 'AB.\n12.\n12.\n' 0 
+   ours check X '' 0 
+   ours run 9 '' 1 10:40: N has to be an integer with USAGE DISPLAY here ; 10:85: N has to be an integer with USAGE DISPLAY here ; 10:128: N has to be an integer with USAGE DISPLAY here
+   ours check 9 '' 0 
+# max1
+   default 'A.00065.\n' 0
+   mf same
+   ibm same
+   ours run X 'A.65.\n' 0 
+   ours check X '' 0 
+   ours run 9 '' 1 10:38: 'A' is not a number
+   ours check 9 '' 0 
+# max2
+   default '9.00065.A\x00.\n' 0
+   mf same
+   ibm same
+   ours run X '9.65.65.\n' 0 
+   ours check X '' 0 
+   ours run 9 '' 1 10:38: '9' is not a number
+   ours check 9 '' 0 
+# max3
+   default 'A     .\n0065  .\n' 0
+   mf same
+   ibm same
+   ours run X 'A     .\n65    .\n' 0 
+   ours check X '' 0 
+   ours run 9 '' 1 10:35: 'A' is not a number ; 10:80: 'A' is not a number
+   ours check 9 '' 0 
+# max4
+   default 'B.\na\n' 0
+   mf same
+   ibm same
+   ours run X 'B.\na\n' 0 
+   ours check X '' 0 
+   ours run 9 '' 1 10:44: the arguments of MAX have to be all numbers or all characters ; 10:70: 'A' is not a number
+   ours check 9 '' 0 
+# max5
+   default 'AB.01234.\n' 0
+   mf same
+   ibm same
+   ours run X 'AB.12.\n' 0 
+   ours check X '' 0 
+   ours run 9 '' 1 10:40: 'AB' is not a number
+   ours check 9 '' 0 

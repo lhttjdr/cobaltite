@@ -590,3 +590,8 @@ Every line comes from a review return. Go through the common part and the part o
 - A model proves a rule: its expected values come from the rows by a script, and each sentence of the page is compared with what the model does. (T1271, 2026-12-30)
 - A new edge: which programs are right today and get one too much? Try the plainest one: set, change, set, read. (T1271, 2026-12-30)
 - "Anything in the file changes it": the caller, the next call and an address from outside change it too. (T1271, 2026-12-30)
+- A rule measured with one item (COMP-5) and written for a family (COMP with NOTRUNC too): each condition of it is measured with each member. A random comparison of the rule with the source finds what the chosen programs do not. (T1270, 2026-12-30)
+- A row for a helper: is the helper asked at all with this program, and what does it decide, the refusal or only the words? (T1256, 2026-12-30)
+- A search for a line of a page ("$SET:"): the same line without the colon, and in the other language; what is "not found" is opened. (T1195, 2026-12-30)
+- A phrase which "does not count" for a rule measured with cobc: measure it for each usage of the receiver (COMP beside COMP-5) and each -std, not for one. (T1270, 2026-12-30)
+- 2026-12-30 T1256, T1270, T1253, claim: a rule for a family (all binary usages, all -std, all statements) is run with each member, not with one: COMP behaved otherwise than COMP-5 in the very case the rule named.

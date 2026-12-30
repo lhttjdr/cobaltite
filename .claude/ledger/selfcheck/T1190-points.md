@@ -26,3 +26,14 @@ R6 (reader) Graph: the matrix has today's "whole" where the row says refused; pa
 R7 (claim) A type with JUST (PHV-426) is accepted on the page of PCB-00214, which does not tell it: "ours", or a point.
 R8 (told) docs/using/other-results.md, table of Pro*COBOL programs which stop, is not in the guide text (en, zh, ja).
 R9 (question) `EXEC SQL VAR A IS ...` alone, with A JUST: is that a use? No row. Also a GLOBAL item used in a nested program.
+
+## Round 2 (2026-12-30, design-reviewer, 4ff2227fe): RETURN for R10 only. R1 to R9 are answered. Logs: selfcheck/T1190-logs/review2.log, review2b.log
+
+R10 (refusal) The remedy for a block or CALL changes what is sent, without a word:
+- a) `MOVE 0 TO A-IND` in front of it also overwrites an indicator which the program has set: `CALL PR(:A:A-IND)` with -1 sends NULL today, with the guide's three lines it sends the text of A (ownold, ownnew); without the third line NULL (ownkeep). Say: 0 only where the program had no indicator; its own stays. Row: NULL sent to a block.
+- b) by reading: a block or CALL which only READS A gets a VARCHAR instead of a CHAR, so `WHERE C = :A` with a CHAR(10) column is no longer compared blank-padded (compatibility README, PICX; 11.2, 4-23, 4-24). Say: such a block takes the plain `A-SQL PIC X(5)` of "the SQL reads the item"; the three lines are for one which fills A. Page, PHV-435 and guide in en, zh, ja.
+
+Binding for the code (no return):
+B1 A host table with FETCH: SQLERRD(3) counts all rows so far, so "up to SQLERRD(3)" is for SELECT only; the page and the guide say what FETCH takes (the difference to the count before).
+B2 A CHAR column comes with its blanks: A-SQL-LEN is 5 for "AB   ", and the text stays at the left (qchar). One sentence in the guide, with RTRIM.
+B3 CALL and an SQL error have no row or log of the author; both ran right in review2b.log (ctext to cerr). Take CALL into PHV-435.

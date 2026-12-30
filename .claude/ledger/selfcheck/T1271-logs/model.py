@@ -2,7 +2,8 @@
 #   analysis   the bits of the design: for each write one plane "there" and one plane for each count "changed since"
 #   abstract   the same questions asked of each way on its own, with the set of the counts changed since (what bits can know at best)
 #   run        the program executed with bytes and values of the counts, along random ways: where each byte read comes from
-import random, itertools, sys, time
+import random, itertools, sys, time, re, os
+RUNS=60
 class Rec:
     """A record: (name, size, (least, most, count) or None, children). `redefined`: a second description of fixed bytes."""
     def __init__(s, tree, full=()): # full: groups with their counts in them, which are written in their greatest length
@@ -88,23 +89,34 @@ def analysis(rule,prog,succ,shared=False):
     pred=[[] for _ in range(n)]
     for a in range(n):
         for b in succ[a]: pred[b].append(a)
-    empty=lambda:{'+':set(),**{c:set() for c in cs}}
-    join=lambda l:{p:set().union(*[q[p] for q in l]) if l else set() for p in ['+',*cs]}
-    def chg(s,c): s[c]|=s['+']
+    # 'V': it can still be seen by its own name: no later sure write of the same item, or of one around it, since a count of it changed last
+    start=[False]
+    empty=lambda:{'+':set(),'V':set(),'cov':None,**{c:set() for c in cs}}
+    join=lambda l:{p:set().union(*[q[p] for q in l]) if l else set() for p in ['+','V',*cs]}|{'cov':set.intersection(*[q['cov'] for q in l if q['cov'] is not None]) if l and any(q['cov'] is not None for q in l) and not start[0] else set()}
+    # `cov`: at a node, for each item which is read and each count: on every way the item was surely written whole, and the count has not changed since
+    seenrefs={o[1] for st in prog for o in norm(st)[1] if o[0] in('r','once')}; full={(q,c) for q in seenrefs for c in cs}; cov=[None]*n
+    def chg(s,c):
+        s['cov']={(q,d) for q,d in s['cov'] if d!=c}
+        s[c]|=s['+']; s['V']|={e for e in s['+'] if c in rule.c(ident[e])}
     def write(s,d,ref):
         C=rule.c(ref)
         for e in list(s['+']):
             if rule.ends(ref,ident[e]) and not any(e in s[c] for c in C) and not C&anywhere:
-                for p in s: s[p].discard(e)
+                for p in ['+','V',*cs]: s[p].discard(e)
+            elif rule.ends(ref,ident[e]) and ref[0]!='=' and ident[e][0]!='=' and not C&anywhere: s['V'].discard(e)
+        if not shared: s['cov']|={(q,c) for q in seenrefs if rule.ends(ref,q) for c in cs}
         for c in anywhere: s[c].add(d)
-        s['+'].add(d) # what it wrote in an earlier round stays with its planes, unless it has just ended it itself
+        s['+'].add(d); s['V'].add(d) # what it wrote in an earlier round stays with its planes, unless it has just ended it itself
     reads=[]
-    def look(s,x,ref):
+    def look(s,x,ref,own=()):
         for e in s['+']:
+            i=ident[e]
+            if e in own and rule.share(i,ref): continue
+            if e not in s['V'] and i[0]!='=' and ref[0]!='=' and rule.r.inside(ref[0],i[0]) and tuple(ref[1][:len(i[1])])==tuple(i[1]) and None not in i[1]: continue
             C=rule.c(ident[e])|rule.c(ref)
-            if rule.still(ident[e],ref) or any(e in s[c] for c in C) and rule.moved(ident[e],ref): reads.append((x,ref,e[0]))
+            if rule.still(ident[e],ref) or any(e in s[c] for c in C) and not all((ref,c) in s['cov'] for c in C) and rule.moved(ident[e],ref): reads.append((x,ref,e[0]))
     def step(x,i,see=False):
-        s={p:set(v) for p,v in i.items()}; free,ops=norm(prog[x])
+        s={p:set(v) if v is not None else None for p,v in i.items()}; free,ops=norm(prog[x])
         if see:
             for o in ops:
                 if o[0]=='once': look(s,x,o[1])
@@ -120,38 +132,47 @@ def analysis(rule,prog,succ,shared=False):
         ws=[((x,k),o[1]) for k,o in enumerate(ops) if o[0]=='w']
         for d,ref in ws:
             if len(ws)==1: write(s,d,ref)
-            else: [s[p].add(d) for p in ['+',*anywhere]]
+            else: [s[p].add(d) for p in ['+','V',*anywhere]]
         for c in ch: chg(s,c)
         if see:
-            t={p:s[p]|i[p] for p in s}
+            t={p:s[p]|i[p] if p!='cov' else set(s[p]&i[p]) for p in s}
             for c in ch: chg(t,c)
             for o in ops:
-                if o[0]=='r': look(t,x,o[1])
+                if o[0]=='r': look(t,x,o[1],{d for d,_ in ws if d not in i['+']})
         return s
+    def ins(x): start[0]=x==0 or not pred[x]; return [out[p] for p in pred[x]]
     out=[empty() for _ in range(n)]; todo=set(range(n)); steps=0
     while todo:
-        x=min(todo); todo.discard(x); steps+=1; new=step(x,join([out[p] for p in pred[x]]))
+        x=min(todo); todo.discard(x); steps+=1; new=step(x,join(ins(x)))
         if new!=out[x]: out[x]=new; todo|=set(succ[x])
-    for x in range(n): step(x,join([out[p] for p in pred[x]]),True)
+    for x in range(n): step(x,join(ins(x)),True)
     return set(reads)
 def abstract(rule,prog,succ):
-    """Each way on its own: (node, write, the set of counts changed since). For statements in order only."""
-    ident={(x,k):o[1] for x,st in enumerate(prog) for k,o in enumerate(norm(st)[1]) if o[0]=='w'}; got=set()
-    for (x0,k0),ref in ident.items():
-        seen=set(); todo=[(x0,k0+1,frozenset())]
-        while todo:
-            x,k,ch=todo.pop()
-            if (x,k,ch) in seen: continue
-            seen.add((x,k,ch)); ops=norm(prog[x])[1]
-            if k==0:
-                for o in ops:
-                    if o[0]=='once' and (rule.still(ref,o[1]) or ch&(rule.c(ref)|rule.c(o[1])) and rule.moved(ref,o[1])): got.add((x,o[1],x0))
-            if k>=len(ops): todo+=[(s,0,ch) for s in succ[x]]; continue
-            o=ops[k]
-            if o[0]=='chg': ch=ch|{o[1]}
-            if o[0]=='r' and (rule.still(ref,o[1]) or ch&(rule.c(ref)|rule.c(o[1])) and rule.moved(ref,o[1])): got.add((x,o[1],x0))
-            if o[0]=='w' and rule.ends(o[1],ref) and not ch&rule.c(o[1]): continue
-            todo.append((x,k+1,ch))
+    """Each way on its own, for each write and each item which is read: the counts changed since; can the write still be seen by its own name;
+    the counts which have not changed since the item was last written whole. For statements in order only."""
+    ident={(x,k):o[1] for x,st in enumerate(prog) for k,o in enumerate(norm(st)[1]) if o[0]=='w'}; got=set(); cs=frozenset(rule.r.counts)
+    own=lambda e,r:e[0]!='=' and r[0]!='=' and rule.r.inside(r[0],e[0]) and tuple(r[1][:len(e[1])])==tuple(e[1]) and None not in e[1]
+    for q in {o[1] for st in prog for o in norm(st)[1] if o[0] in('r','once')}:
+        for (x0,k0),ref in ident.items():
+            C=rule.c(ref)|rule.c(q); share=rule.still(ref,q); moved=rule.moved(ref,q); mine=own(ref,q)
+            if not share and not moved: continue
+            sees=lambda ch,v,cov:(v or not mine) and (share or ch&C and moved and not C<=cov)
+            seen=set(); todo=[(x0,k0+1,frozenset(),True,cs if rule.ends(ref,q) else frozenset())]
+            while todo:
+                x,k,ch,v,cov=todo.pop()
+                if (x,k,ch,v,cov) in seen: continue
+                seen.add((x,k,ch,v,cov)); ops=norm(prog[x])[1]
+                if k==0 and sees(ch,v,cov): got|={(x,q,x0) for o in ops if o==('once',q)}
+                if k>=len(ops): todo+=[(s,0,ch,v,cov) for s in succ[x]]; continue
+                o=ops[k]
+                if o[0]=='chg': ch=ch|{o[1]}; v=v or o[1] in rule.c(ref); cov=cov-{o[1]}
+                if o==('r',q) and sees(ch,v,cov): got.add((x,q,x0))
+                if o[0]=='w':
+                    if rule.ends(o[1],q): cov=cs
+                    if rule.ends(o[1],ref):
+                        if not ch&rule.c(o[1]): continue
+                        if o[1][0]!='=' and ref[0]!='=': v=False
+                todo.append((x,k+1,ch,v,cov))
     return got
 def run(rec,prog,succ,rng,length=40):
     """One way with values: which statement wrote each byte which is read."""
@@ -165,6 +186,7 @@ def run(rec,prog,succ,rng,length=40):
                 if not b: return got
                 got|={(x,o[1],mem[i]) for i in range(*(b or (0,0))) if i in mem}
         if free: rng.shuffle(ops)
+        fresh=set()
         for o in ops:
             if o[0]=='chg': v[o[1]]=rng.randint(*rec.lim[o[1]])
             elif o[0] in 'wr':
@@ -172,8 +194,8 @@ def run(rec,prog,succ,rng,length=40):
                 if not b: return got # a subscript outside of the table: the program is wrong, and what it does then is told by no page
                 if o[0]=='w' and o[1][0] in rec.full: b=(b[0],b[0]+max(rec.total(o[1][0],y) for y in rec.all))
                 for i in range(*(b or (0,0))):
-                    if o[0]=='w': mem[i]=x
-                    elif i in mem: got.add((x,o[1],mem[i]))
+                    if o[0]=='w': mem[i]=x; fresh.add(i)
+                    elif i in mem and not (free and mem[i]==x and i in fresh): got.add((x,o[1],mem[i]))
         if not succ[x]: break
         x=rng.choice(succ[x])
     return got
@@ -181,62 +203,84 @@ flat=lambda tail,t2=False,full=():Rec(('G',0,None,[('A',1,None,[]),('T',1,(2,5,'
 nest=Rec(('H',0,None,[('E',0,(3,3,None),[('C',1,(1,5,'M'),[]),('K',2,None,[])])]))
 A,TL,TL2,G=('A',()),('TAIL',()),('TAIL2',()),('G',()); T=lambda k:('T',(k,)); line=lambda n:[[i+1] for i in range(n-1)]+[[]]
 w=lambda r:[('w',r)]; r=lambda x:[('r',x)]; N=[('chg','N')]; M=[('chg','M')]; o=[]
-# row, record, statements, ways (None: one after the other), reads with the statements which the row expects
+# rows, which program of the row, record, statements, ways (None: one after the other). What is expected is only in the table
 ROWS=[
-('DFL-993, 994, 1007',flat(2),[N,w(T(1)),w(T(3)),w(T(4)),N,r(TL)],None,{(6,TL):{3,4}}),
-('DFL-995',flat(2),[N,w(TL),N,r(T(3)),r(T(1)),r(A)],None,{(4,T(3)):{2},(5,T(1)):set(),(6,A):set()}),
-('DFL-996',flat(3),[N,w(TL),N,w(TL),N,r(TL)],None,{(6,TL):{2,4}}),
-('DFL-997',flat(2),[N,w(TL),w(TL),r(TL),N,r(TL)],None,{(4,TL):{3},(6,TL):{3}}),
-('DFL-998',flat(2),[w(T(3)),w(TL),w(TL),r(TL),r(T(3))],None,{(4,TL):{3},(5,T(3)):{1}}),
-('DFL-1000',flat(2),[N,w(TL2),N,r(TL)],None,{(4,TL):{2}}),
-('DFL-1001',flat(2),[N,w(('T',(None,))),r(TL),N,o],[[1],[2],[3],[1,4],[]],{(3,TL):{2}}),
-('DFL-1002',flat(2,False,['G']),[N,w(T(3)),w(TL),['any',('w',G),('chg','N')],r(TL)],None,{(5,TL):{4}}),
-('DFL-1003',flat(2),[w(T(3)),N,r(TL)],None,{(3,TL):{1}}),
-('DFL-1006',nest,[M,w(('C',(1,4))),M,r(('K',(1,))),M,r(('C',(2,1)))],None,{(4,('K',(1,))):{2},(6,('C',(2,1))):{2}}),
-('DFL-1008',flat(1),[N,w(T(3)),[('chg','N'),('r',TL),('w',TL)]],None,{(3,TL):{2}}),
-('DFL-1009: the count changes on the way to the next call',flat(2),[r(TL),w(T(3)),N],[[1],[2],[0]],{(1,TL):{2}}),
-('DFL-1010',flat(2),[N,w(TL),N,w(TL),r(G)],None,{(5,G):{2,4}}),
-('DFL-1028',flat(1),[N,[('w',TL),('chg','N')],r(T(3))],None,{(3,T(3)):{2}}),
-('DFL-1035',flat(1),[N,[('chg','N'),('w',TL)],r(T(3))],None,{(3,T(3)):set()}),
-('DFL-1036, 1037, 1038',flat(1),[N,['any',('w',TL),('chg','N')],r(T(3))],None,{(3,T(3)):{2}}),
-('DFL-1039',flat(1),[N,[('w',TL),('chg','N')],r(T(3))],None,{(3,T(3)):{2}}),
-('DFL-1040',flat(1),[N,w(T(3)),[('r',TL),('w',TL),('chg','N')]],None,{(3,TL):set()}),
-('DFL-1029, own record',flat(1,True),[N,w(TL),M,w(TL),r(TL)],None,{(5,TL):{4}}),
-('DFL-1029, TAIL2 is moved by both',flat(1,True),[N,w(TL2),M,w(TL2),r(TL2)],None,{(5,TL2):{2,4}}),
-('DFL-1030',flat(1),[N,w(T(3)),w(TL),[('once',TL),('chg','N')]],None,{(4,TL):{3}}),
-('DFL-1042',flat(1),[N,w(TL2),w(TL),o,['any',('r',TL),('chg','N')]],None,{(5,TL):{2,3}}),
-('DFL-1043',flat(1),[N,['any',('w',TL),('chg','N')],r(T(3))],None,{(3,T(3)):{2}}),
-('DFL-1044',flat(1),[N,w(TL2),['any',('r',TL),('w',TL),('chg','N')]],None,{(3,TL):{2,3}}),
-('DFL-1045',flat(1),[N,w(T(3)),['any',('r',TL),('chg','N')]],None,{(3,TL):{2}}),
-('DFL-1046',flat(1),[N,w(T(3)),['any',('r',TL),('chg','N')]],None,{(3,TL):{2}}),
-('DFL-1047',flat(1),[N,o,w(T(3)),['any',('r',TL),('chg','N')]],None,{(4,TL):{3}}),
-('DFL-1048',flat(1),[N,w(T(3)),o,['any',('r',TL),('chg','N')]],None,{(4,TL):{2}}),
-('DFL-1049',flat(1),[N,w(T(3)),[('once',TL),('chg','N')]],None,{(3,TL):set()}),
-('DFL-1055 (B1, R10)',flat(1),[N,w(T(3)),w(TL),[('chg','N'),('r',TL)]],None,{(4,TL):{2,3}}),
-('DFL-1057 (E5)',flat(1),[N,w(T(3)),w(TL),[('chg','N'),('r',TL)]],None,{(4,TL):{2,3}}),
-('DFL-1056 (B2)',flat(1),[N,w(T(3)),['any',('once',TL2),('r',TL),('chg','N')]],None,{(3,TL):{2},(3,TL2):set()}),
-('DFL-1055, the other order',flat(1),[N,w(T(3)),w(TL),[('r',TL),('chg','N')]],None,{(4,TL):{3}}),
-('DFL-1058 (E4): the VALUE again at the next call',flat(2),[r(TL),N,w(T(3)),N],[[1],[2],[3],[0]],{(1,TL):{3}}),
-('DFL-1059: R1 is A and T, R2 is TAIL',Rec(('G',0,None,[('R1',0,None,[('A',1,None,[]),('T',1,(2,5,'N'),[])]),('TAIL',2,None,[]),('TAIL2',2,None,[])])),[N,w(('R1',())),N,r(TL),r(A),w(TL),r(TL)],None,{(4,TL):{2},(5,A):{2},(7,TL):{2,6}}),
-('DFL-1063',flat(2),[N,w(TL),['any',('chg','N'),('w',TL)],N,r(T(3))],None,{(5,T(3)):{2,3}}),
-('DFL-1060',flat(2),[o,N,w(TL),w(TL),r(TL),o],[[1],[2],[3],[4],[1,5],[]],{(5,TL):{4}}),
-('DFL-1061',flat(2),[o,w(('T',(None,))),r(TL),N,o],[[1],[2],[3],[1,4],[]],{(3,TL):{2}}),
-('DFL-1062 (E3)',flat(2),[w(T(3)),N,r(TL)],None,{(3,TL):{1}}),
+('993 994 1007',0,flat(2),[N,w(T(1)),w(T(3)),w(T(4)),N,r(TL)],None),
+('995',0,flat(2),[N,w(TL),N,r(T(3)),r(T(1)),r(A)],None),
+('996',0,flat(3),[N,w(TL),N,w(TL),N,r(TL)],None),
+('997',0,flat(2),[N,w(TL),w(TL),r(TL),N,r(TL)],None),
+('998',0,flat(2),[w(T(3)),w(TL),w(TL),r(TL),r(T(3))],None),
+('1000',0,flat(2),[N,w(TL2),N,r(TL)],None),
+('1001',0,flat(2),[N,w(('T',(None,))),r(TL),N,o],[[1],[2],[3],[1,4],[]]),
+('1002',0,flat(2,False,['G']),[N,w(T(3)),w(TL),['any',('w',G),('chg','N')],r(TL)],None),
+('1003 1005 1062',0,flat(2),[w(T(3)),N,r(TL)],None),
+('1006',0,nest,[M,w(('C',(1,4))),M,r(('K',(1,))),M,r(('C',(2,1)))],None),
+('1008',0,flat(1),[N,w(T(3)),[('chg','N'),('r',TL),('w',TL)]],None),
+('1009',0,flat(2),[r(TL),w(T(3)),N],[[1],[2],[0]]),
+('1010',0,flat(2),[N,w(TL),N,w(TL),r(G)],None),
+('1028',0,flat(1),[N,[('w',TL),('chg','N')],r(T(3))],None),
+('1035',0,flat(1),[N,[('chg','N'),('w',TL)],r(T(3))],None),
+('1036 1037 1038',0,flat(1),[N,['any',('w',TL),('chg','N')],r(T(3))],None),
+('1039',0,flat(1),[N,[('w',TL),('chg','N')],r(T(3))],None),
+('1040',0,flat(1),[N,w(T(3)),[('r',TL),('w',TL),('chg','N')]],None),
+('1029',0,flat(1,True),[N,w(TL),M,w(TL),r(TL)],None),
+('1029',1,flat(1,True),[N,w(TL2),M,w(TL2),M,r(TL2)],None),
+('1030',0,flat(1),[N,w(T(3)),w(TL),[('once',TL),('chg','N')]],None),
+('1042',0,flat(1),[N,w(TL2),w(TL),o,['any',('r',TL),('chg','N')]],None),
+('1043',0,flat(1),[N,['any',('w',TL),('chg','N')],r(T(3))],None),
+('1044',0,flat(1),[N,w(TL2),['any',('r',TL),('w',TL),('chg','N')]],None),
+('1045',0,flat(1),[N,w(T(3)),['any',('r',TL),('chg','N')]],None),
+('1046',0,flat(1),[N,w(T(3)),['any',('r',TL),('chg','N')]],None),
+('1047',0,flat(1),[N,o,w(T(3)),['any',('r',TL),('chg','N')]],None),
+('1048',0,flat(1),[N,w(T(3)),o,['any',('r',TL),('chg','N')]],None),
+('1049',0,flat(1),[N,w(T(3)),[('once',TL),('chg','N')]],None),
+('1055',0,flat(1),[N,w(T(3)),w(TL),[('chg','N'),('r',TL)]],None),
+('1057',0,flat(1),[N,w(T(3)),w(TL),[('chg','N'),('r',TL)]],None),
+('1056',0,flat(1),[N,w(T(3)),['any',('once',TL2),('r',TL),('chg','N')]],None),
+('1055',1,flat(1),[N,w(T(3)),w(TL),[('r',TL),('chg','N')]],None),
+('1058',0,flat(2),[r(TL),N,w(T(3)),N],[[1],[2],[3],[0]]),
+('1059',0,Rec(('G',0,None,[('R1',0,None,[('A',1,None,[]),('T',1,(2,5,'N'),[])]),('TAIL',2,None,[]),('TAIL2',2,None,[])])),[N,w(('R1',())),N,r(TL),r(A),w(TL),r(TL)],None),
+('1063',0,flat(2),[N,w(TL),['any',('chg','N'),('w',TL)],N,r(T(3))],None),
+('1060',0,flat(2),[o,N,w(TL),w(TL),r(TL),o],[[1],[2],[3],[4],[1,5],[]]),
+('1061',0,flat(2),[o,w(('T',(None,))),r(TL),N,o],[[1],[2],[3],[1,4],[]]),
+('1068',0,flat(3),[N,w(TL),N,w(TL),r(TL)],None),
+('1069',0,nest,[w(('C',(2,1))),r(('=',3,4,'P2'))],None),
+('1072',0,nest,[w(('=',7,8,'P7')),w(('C',(2,1))),r(('=',7,8,'P7'))],None),
 ]
 SHARED=[ # GLOBAL and EXTERNAL
-('DFL-1041, 1004: DFL-1028',flat(1),[N,[('w',TL),('chg','N')],r(T(3))],None,{(3,T(3)):{2}}),
-('DFL-1041: DFL-1029',flat(1,True),[N,w(TL),M,w(TL),r(TL)],None,{(5,TL):{2,4}}),
-('DFL-1041: DFL-1029, N has only its VALUE',flat(1,True),[w(TL),M,w(TL),r(TL)],None,{(4,TL):{3}}),
-('DFL-1041: DFL-1030',flat(1),[N,w(T(3)),w(TL),[('once',TL),('chg','N')]],None,{(4,TL):{2,3}}),
+('1004 1071',0,flat(2),[w(T(3)),N,r(TL)],None),
+('1070',0,flat(1),[r(TL),w(T(3)),N],[[1],[2],[0]]),
+('1041',0,flat(1),[N,[('w',TL),('chg','N')],r(T(3))],None),
+('1041',1,flat(1,True),[N,w(TL),M,w(TL),r(TL)],None),
+('1041',2,flat(1,True),[w(TL),M,w(TL),r(TL)],None),
+('1041',3,flat(1),[N,w(T(3)),w(TL),[('once',TL),('chg','N')]],None),
 ]
-def rows():
-    bad=0
-    for name,rec,prog,succ,exp,sh in [(*x,False) for x in ROWS]+[(*x,True) for x in SHARED]:
-        succ=succ or line(len(prog)); rule=Rule(rec); got=analysis(rule,prog,succ,sh)
-        for (x,ref),want in exp.items():
-            has={e+1 for y,q,e in got if (y+1,q)==(x,ref)}; ok=has==want; bad+=not ok
-            print(f"{name}: statement {x} reads {ref[0]}{list(ref[1]) or ''}: {sorted(has)} expected {sorted(want)} {'ok' if ok else 'WRONG'}")
-    print(f'{len(ROWS)+len(SHARED)} programs of rows, {bad} wrong')
+def cells(path):
+    """The column "expected" of the rows: [(statement, item, writes)] of each `reach`; a part for each program, in order, between `; second: `."""
+    out={}
+    for l in open(path,encoding='utf8'):
+        c=l.split('\t')
+        if not re.match(r'DFL-\d+$',c[0]): continue
+        out[c[0]]=[[(int(a),b,{int(x) for x in w.split(',') if x}) for a,b,w in re.findall(r'reach (\d+):([\w.]+)<([\d,]*)',part)] for part in c[2].split('second: ')]
+    return out
+SECTION={*range(993,1012),*range(1028,1032),*range(1035,1050),*range(1055,1064),*range(1068,1073)}
+def rows(path):
+    bad=n=0; want=cells(path)
+    for ids,part,rec,prog,succ,sh in [(*x,False) for x in ROWS]+[(*x,True) for x in SHARED]:
+        succ=succ or line(len(prog)); got=analysis(Rule(rec),prog,succ,sh)
+        for row in ids.split():
+            exp=want['DFL-'+row]; exp=exp[part] if part<len(exp) else []; n+=1
+            if not exp: bad+=1; print(f'DFL-{row}: the cell has no reach for this program WRONG')
+            name=lambda q:q[3] if q[0]=='=' and len(q)>3 else q[0]
+            asked={(x+1,name(o[1])) for x,st in enumerate(prog) for o in norm(st)[1] if o[0] in('r','once')}
+            for x,item,w in exp:
+                item=item.split('.')[-1]; has={e+1 for y,q,e in got if (y+1,name(q))==(x,item)}; ok=has==w and (x,item) in asked; bad+=not ok
+                print(f"DFL-{row}{' GLOBAL' if sh else ''}: statement {x} reads {item}: {sorted(has)}, the table {sorted(w)} {'ok' if ok else 'WRONG'}")
+            left=asked-{(x,b.split('.')[-1]) for x,b,_ in exp}
+            if left: bad+=1; print(f'DFL-{row}: reads which the cell does not have: {sorted(left)} WRONG')
+    done={'DFL-'+r for x in ROWS+SHARED for r in x[0].split()}
+    print('Rows of the section without a program here:',' '.join(r for r in sorted(want,key=lambda r:int(r[4:])) if int(r[4:]) in SECTION and r not in done))
+    print(f'{n} programs of rows, {bad} wrong')
 def flows(n,rec,refs,counts,free,seed,lines=(4,10)):
     rng=random.Random(seed); lost=more=wrong=less=0; rule=Rule(rec); edges=extra=0; ex=None
     for _ in range(n):
@@ -249,14 +293,13 @@ def flows(n,rec,refs,counts,free,seed,lines=(4,10)):
             if len(q)>1 and rng.random()<.3: q=[('once',rng.choice(refs))]+q
             return ['any']+q if free and len(q)>1 and rng.random()<.5 else q
         prog=[st() for _ in range(k)]; got=analysis(rule,prog,succ)
-        ran=set().union(*[run(rec,prog,succ,rng) for _ in range(25)]); glob=analysis(rule,prog,succ,True)
+        ran=set().union(*[run(rec,prog,succ,rng) for _ in range(RUNS)]); glob=analysis(rule,prog,succ,True)
         if ran-got or ran-glob or got-glob: wrong+=1; ex=ex or (prog,succ,sorted(ran-got,key=str)[:2])
         if not free:
             t=abstract(rule,prog,succ); lost+=bool(t-got); more+=bool(got-t); edges+=len(t); extra+=len(got-t)
     return wrong,lost,more,edges,extra,ex
 if __name__=='__main__':
-    print('Rows without a program here: 994, 999, 1007 (which dialects move: 993 or no change), 1005 (as 1003: the CALL is the change), 1011 (check), 1031 (time)')
-    rows(); n=int(sys.argv[1]) if len(sys.argv)>1 else 4000
+    rows(os.path.expanduser('~/Workspaces/koopa-rs-t1268-places/design/cases/dataflow.tsv')); n=int(sys.argv[1]) if len(sys.argv)>1 else 4000
     red=[('=',0,14),('=',3,4),('=',5,7)]
     for what,rec,refs,counts,free in [
         ('one count, statements in order',flat(2),[A,T(1),T(3),T(4),('T',(None,)),TL,TL2,G]+red,['N'],False),

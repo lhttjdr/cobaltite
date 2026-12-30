@@ -905,3 +905,10 @@ batch	task	first review	cause of each return
 304	T1271	return	design round 1: a row contradicts the rule; page and model differ
 304	T1257	pass	design round 2
 304	T1258	pass	design round 2
+304	T1193	pass	design round 2
+304	T1195	pass	design round 2
+304	T1227	pass	design round 2
+304	T1256	return	design round 2: a rule for a family tried on one member
+304	T1253	return	design round 2: a rule for a family tried on one member
+304	T1270	return	study: measured for COMP-5 only, claimed for all
+304	T1190	return	design round 2: the remedy changes what is sent

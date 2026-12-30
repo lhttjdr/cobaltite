@@ -9,7 +9,7 @@ estimate_h: 2.5
 depends: []
 claims: []
 batch: 304
-branch: t1257-java
+branch: t1227-calls
 worktree: koopa-rs-t1257-java
 progress: 25
 updated: 2026-12-30 20:00
