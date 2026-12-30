@@ -527,6 +527,8 @@ pub unsafe extern "C" fn cbl_described_call(
     }
     if how == RETURNS_NONE {
         let kind = ctx.kind(code_kind).clone();
+        ctx.undefined.defines(code, code_len);
+        ctx.has_given_code[caller as usize] = true;
         if let Err(w) = given::give("RETURN-CODE", &kind, bytes_mut(code, code_len), &Value::Number(return_code.unwrap_or(Decimal::new(0, 0)))) {
             ctx.fail(&text_of(w));
         }

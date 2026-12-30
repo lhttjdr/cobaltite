@@ -521,6 +521,45 @@ AMOUNT cannot have BLANK WHEN ZERO, as its USAGE, its own or that of a group aro
 - `ISO:1985`：关于 `S` 的消息带有 [`UDT072`](../unspecified-behaviour.md#已登记的点)，因为 1985 年的标准没有说明是否允许。`--unspecified` 的任何级别都不接受它。
 - RM/COBOL：编译选项 S（符号成为末尾的 `+`）尚不支持；请写 `9(4)+`。
 
+## CORRESPONDING 与 BINARY-LONG 和 PIC X(n) COMP-X
+
+**带 `CORRESPONDING` 的 `ADD` 和 `SUBTRACT` 处理每一对数字，无论其 `USAGE` 是什么**（HRLHLHPDF60U、HRLHLHPDF40Q）：没有 `PICTURE` 的 `BINARY-CHAR`、`BINARY-SHORT`、`BINARY-LONG` 和 `BINARY-DOUBLE`，对 Micro Focus 还包括带 `COMP-X` 或 `COMP-5` 的 `PIC X(n)`。早期的 Cobaltite 会不作提示地漏掉这样的对，`AMOUNT` 仍为 5：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. TOTALS.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 NEW-ONES.
+          05 AMOUNT BINARY-LONG VALUE 1.
+          05 PIECES PIC 9(4) VALUE 1.
+       01 ALL-OF-THEM.
+          05 AMOUNT BINARY-LONG VALUE 5.
+          05 PIECES PIC 9(4) VALUE 5.
+       01 SHOWN PIC 9(4).
+       PROCEDURE DIVISION.
+           ADD CORRESPONDING NEW-ONES TO ALL-OF-THEM
+           MOVE AMOUNT OF ALL-OF-THEM TO SHOWN
+           DISPLAY SHOWN " " PIECES OF ALL-OF-THEM
+           GOBACK.
+```
+
+```text
+0006 0006
+```
+
+要保持旧的结果，请给两项之一换一个名称。
+
+**使用 Micro Focus 时，这样的对可能结束运行。** 结果放不进该项的字节时（如 `BINARY-CHAR` 中的 100 加 100），语句会像对这两项的 `ADD` 一样停止（HRLHLHPDF60TU903）：
+
+```text
+a size error without ON SIZE ERROR, where the result does not fit the bytes of the target
+```
+
+请写 `ON SIZE ERROR`，这时该项保持原值，其他各对照常相加；或使用更大的项，如 `BINARY-SHORT`。
+
+使用 GnuCOBOL 时，`PIC X(n) COMP-5` 的对仍被漏掉，而 cobc 3.2 会把它相加：尚未支持。请按字节能容纳的位数写 9，记录就保持不变（[布局](../dialects/gnucobol-layout.md)）：`PIC X(1)` 到 `PIC X(8)` 依次写成 `9(2)`、`9(4)`、`9(7)`、`9(9)`、`9(12)`、`9(14)`、`9(16)` 和 `9(18)`。例如 `PIC X(2) COMP-5` 写成 `PIC 9(4) COMP-5`；`9(2)` 只有一个字节。
+
 <a id="display-signs"></a>
 ## DISPLAY 如何显示数字（Micro Focus）
 

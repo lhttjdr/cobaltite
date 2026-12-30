@@ -1320,7 +1320,7 @@ impl Lowerer<'_> {
     pub fn move_to(&mut self, from: Operand, to: Vec<(Place, Rc<Tree>)>, s: &Tree) -> Result<()> {
         crate::when::has_one_receiver(self.turn.as_ref(), to.len(), s)?;
         let is_group = |l: &Self, p: &Place| {
-            *p.kind == Kind::Text && p.part.is_none() && p.item.is_some_and(|i| l.owner(p).program.items[i].is_group())
+            *p.kind == Kind::Text && p.part.is_none() && (l.result_is_group(p) == Some(true) || p.item.is_some_and(|i| l.owner(p).program.items[i].is_group()))
         };
         let raw = |p: &Place| match &*p.kind {
             Kind::Text | Kind::RightText => p.clone(),

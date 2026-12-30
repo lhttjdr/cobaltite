@@ -161,6 +161,9 @@ pub struct Ctx {
     /// For each program, of each call which came before the program came back: the storage of
     /// what each call has of its own, which the first call has in the program's memory.
     activations: Vec<Vec<Box<[u8]>>>,
+    /// [MF] For each function of the user, whether a CALL of its activation gave its RETURN-CODE a code, as `Frame::has_given_code` of the
+    /// interpreter: it has one activation at a time.
+    has_given_code: Vec<bool>,
     renew: Vec<bool>,
     ways: Vec<cobaltite_runtime::programs::Ways>,
     /// [MF] The reading of names without quotation marks which a CALL has settled for the run, as the interpreter has it.
@@ -348,6 +351,7 @@ pub unsafe extern "C" fn cbl_start(meta: *const u8, length: usize) -> *mut Ctx {
         callers: Vec::new(),
         called: vec![false; count],
         activations: (0..count).map(|_| Vec::new()).collect(),
+        has_given_code: vec![false; count],
         renew: vec![false; count],
         ways: vec![Default::default(); count],
         letters: None,

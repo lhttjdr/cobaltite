@@ -3052,3 +3052,50 @@ start
 CALL "CBL_GET_RECORD_LOCK"
 --- told
 CALL "CBL_GET_RECORD_LOCK"
+=== mlb-080 a status which is not told after GIVING RETURN-CODE of the caller (HRCLRHCALL1K HRLHLHPDF804)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+procedure division.
+call "SUB" giving return-code
+display "back"
+move 0 to return-code
+stop run.
+end program M.
+identification division.
+program-id. SUB.
+data division.
+working-storage section.
+01 h pic x(4) comp-5 value 0.
+procedure division.
+call "CBL_CLOSE_FILE" using h
+display "sub"
+goback.
+end program SUB.
+--- out
+sub
+--- told
+UCA053
+=== mlb-080-accepted the same, accepted (HRCLRHCALL1K HRLHLHPDF804)
+--- status 0 dialect MF compiled yes java yes accept UCA053
+identification division.
+program-id. M.
+procedure division.
+call "SUB" giving return-code
+display "back"
+move 0 to return-code
+stop run.
+end program M.
+identification division.
+program-id. SUB.
+data division.
+working-storage section.
+01 h pic x(4) comp-5 value 0.
+procedure division.
+call "CBL_CLOSE_FILE" using h
+display "sub"
+goback.
+end program SUB.
+--- out
+sub
+back

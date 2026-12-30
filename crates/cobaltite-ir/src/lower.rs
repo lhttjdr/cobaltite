@@ -102,6 +102,9 @@ const MAX_MEMORY: u64 = 1 << 31;
 
 pub(crate) struct Lowerer<'a> {
     pub program: &'a sem::Program,
+    pub(crate) model: &'a sem::Model,
+    /// [MF] Of an outermost unit: what it and the units in it give away, once a reference to a function of the user asks for it (`reach.rs`).
+    pub(crate) kept: std::cell::OnceCell<sem::given::Kept>,
     /// Whether the SQL is for the preprocessor of HiRDB.
     pub hirdb: bool,
     /// The options of the precompiler, if the SQL is for Pro*COBOL.
@@ -243,7 +246,7 @@ pub(crate) struct Lowerer<'a> {
     pub by_file: Vec<((sem::ProgramId, FileId), Declarative, bool)>,
     pub by_mode: Vec<(Declarative, bool)>,
     /// Where its index names are: in its own area, or with EXTINDEX of Micro Focus in an EXTERNAL one.
-    indexes: Vec<(Area, usize)>,
+    pub(crate) indexes: Vec<(Area, usize)>,
     size: usize,
     pub return_code: Place,
     pub sort_return: Option<Place>,
@@ -619,6 +622,8 @@ fn program<'a>(
     let dbcs_space_turned = outer.as_ref().map_or_else(Rc::default, |o| o.dbcs_space_turned.clone());
     let l = lowerer.insert(Lowerer {
         program: p,
+        model,
+        kept: Default::default(),
         hirdb: model.hirdb,
         oracle: model.pro_cobol.then_some(model.oracle),
         source_bytes: &model.source_bytes,
@@ -3342,7 +3347,7 @@ impl<'a> Lowerer<'a> {
             _ => return no(format!("has USAGE {}", usage())),
         };
         // PIC X(2) COMP-X is a number with 2 bytes, which holds all they hold; DISPLAY shows 4 digits (Number::digits_shown).
-        if let (Repr::Wrapped { .. }, Category::Alphanumeric) = (repr, picture.category) {
+        if picture.category == Category::Alphanumeric && self.program.is_number(id) {
             return match picture.positions {
                 n @ 1..=16 => Ok(Kind::Number(Number { repr, digits: Number::digits_held(n as usize), scale: 0, signed: false, signs: Signs::Ascii })),
                 n => no(format!("is a binary number of {n} bytes")),

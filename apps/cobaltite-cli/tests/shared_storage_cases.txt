@@ -4730,7 +4730,8 @@ END PROGRAM SLX.
 2
 3
 === shs-069-mf a function of the user which calls the program again (HRLHLHDPF60RU031)
---- status stops dialect MF compiled yes java yes
+--- status stops dialect MF compiled yes java no
+--- not yet not supported yet: the user function F in Java
 IDENTIFICATION DIVISION.
 FUNCTION-ID. F.
 DATA DIVISION.
@@ -4777,7 +4778,7 @@ PROCEDURE DIVISION USING P.
 END PROGRAM AGAIN.
 --- out
 --- told
-has CALL; do it in the program
+URR061
 === shs-134-mf after CANCEL and another CALL the item is given anew (HRLHLHDPF60RU031)
 --- status stops dialect MF compiled yes java yes
 identification division.

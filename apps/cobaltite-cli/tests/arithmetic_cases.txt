@@ -9746,3 +9746,230 @@ OK
 000000000000000000 000000000000000000
 --- warned
 an intermediate result has more than 30 digits: its first digits are cut off
+=== NUM-720 ADD and SUBTRACT CORRESPONDING with BINARY-LONG, BINARY-CHAR UNSIGNED and BINARY-DOUBLE beside PIC 9(4): each pair takes part (HRLHLHPDF60U HRLHLHPDF40Q imk1742953048351)
+--- run right compiled right java right
+01 g1.
+   02 a binary-long value 1.
+   02 c binary-char unsigned value 1.
+   02 d binary-double value 1.
+   02 b pic 9(4) value 1.
+01 g2.
+   02 a binary-long value 5.
+   02 c binary-char unsigned value 5.
+   02 d binary-double value 5.
+   02 b pic 9(4) value 5.
+procedure division.
+add corresponding g1 to g2
+if a of g2 = 6 and c of g2 = 6 and d of g2 = 6 display "added" end-if
+display b of g2
+subtract corresponding g1 from g2
+if a of g2 = 5 and c of g2 = 5 and d of g2 = 5 display "subtracted" end-if
+display b of g2
+--- out
+added
+0006
+subtracted
+0005
+=== NUM-721 ADD CORRESPONDING with PIC X(2) COMP-X and COMP-5, which are numbers, also beside PIC 9(4); PIC X(2) without a usage is no pair (HRLHLHPDF60U HRLHLHPDF40Q imk1742953048351)
+--- run right compiled right java right
+01 g1.
+   02 a pic x(2) comp-x value 1.
+   02 c pic x(2) comp-5 value 1.
+   02 d pic 9(4) value 1.
+   02 e pic x(2) value "01".
+   02 b pic 9(4) value 1.
+01 g2.
+   02 a pic x(2) comp-x value 5.
+   02 c pic x(2) comp-5 value 5.
+   02 d pic x(2) comp-x value 5.
+   02 e pic 9(4) value 5.
+   02 b pic 9(4) value 5.
+procedure division.
+add corresponding g1 to g2
+if a of g2 = 6 and c of g2 = 6 and d of g2 = 6 display "added" end-if
+display b of g2 "/" e of g2
+--- out
+added
+0006/0005
+=== NUM-722 ADD and SUBTRACT CORRESPONDING with BINARY-LONG and the like; PIC X(2) without a usage is no pair (cobc 3.2, measured)
+--- run right compiled right java right dialect GC
+01 g1.
+   02 a binary-long value 1.
+   02 c binary-char unsigned value 1.
+   02 d binary-double value 1.
+   02 f binary-short value 1.
+   02 e pic x(2) value "01".
+   02 b pic 9(4) value 1.
+01 g2.
+   02 a binary-long value 5.
+   02 c binary-char unsigned value 5.
+   02 d binary-double value 5.
+   02 f binary-short value 5.
+   02 e pic 9(4) value 5.
+   02 b pic 9(4) value 5.
+procedure division.
+add corresponding g1 to g2
+if a of g2 = 6 and c of g2 = 6 and d of g2 = 6 and f of g2 = 6 display "added" end-if
+display b of g2 "/" e of g2
+subtract corresponding g1 from g2
+if a of g2 = 5 and c of g2 = 5 and d of g2 = 5 and f of g2 = 5 display "subtracted" end-if
+display b of g2 "/" e of g2
+--- out
+added
+0006/0005
+subtracted
+0005/0005
+=== NUM-723 IBM: ADD and SUBTRACT CORRESPONDING with BINARY-LONG, which Cobaltite takes as a number (no page: Enterprise COBOL 3.1 to 6.4 and RM/COBOL 7.5 to 12 do not have the usage)
+--- run right compiled right java right dialect IBM
+01 g1.
+   02 a binary-long value 1.
+   02 b pic 9(4) value 1.
+01 g2.
+   02 a binary-long value 5.
+   02 b pic 9(4) value 5.
+procedure division.
+add corresponding g1 to g2
+if a of g2 = 6 display "added" end-if
+display b of g2
+subtract corresponding g1 from g2
+if a of g2 = 5 display "subtracted" end-if
+display b of g2
+--- out
+added
+0006
+subtracted
+0005
+=== NUM-724 RM/COBOL: ADD and SUBTRACT CORRESPONDING with BINARY-LONG, which Cobaltite takes as a number (no page: Enterprise COBOL 3.1 to 6.4 and RM/COBOL 7.5 to 12 do not have the usage)
+--- run right compiled right java right dialect RM
+01 g1.
+   02 a binary-long value 1.
+   02 b pic 9(4) value 1.
+01 g2.
+   02 a binary-long value 5.
+   02 b pic 9(4) value 5.
+procedure division.
+add corresponding g1 to g2
+if a of g2 = 6 display "added" end-if
+display b of g2
+subtract corresponding g1 from g2
+if a of g2 = 5 display "subtracted" end-if
+display b of g2
+--- out
+added
+0006
+subtracted
+0005
+=== NUM-731 ADD CORRESPONDING with PIC X(2) COMP-5, which cobc takes as a number: the pair is left out (cobc 3.2, measured)
+--- run wrong compiled wrong java wrong dialect GC
+01 g1.
+   02 a pic x(2) comp-5.
+   02 b pic 9(4) value 1.
+01 x1 redefines g1.
+   02 y1 pic x(2).
+01 g2.
+   02 a pic x(2) comp-5.
+   02 b pic 9(4) value 5.
+01 x2 redefines g2.
+   02 y2 pic x(2).
+procedure division.
+move x"0100" to y1
+move x"0500" to y2
+add corresponding g1 to g2
+if y2 = x"0600" display "added" else display "left out" end-if
+display b of g2
+--- out
+added
+0006
+=== NUM-726 ADD CORRESPONDING whose pair of BINARY-CHAR does not fit: a size error, as with ADD of the items (HRLHLHPDF60U HRLHLHPDF60TU903)
+--- run right compiled right java right
+01 g1.
+   02 a binary-char value 100.
+   02 b pic 9(4) value 1.
+01 g2.
+   02 a binary-char value 100.
+   02 b pic 9(4) value 5.
+procedure division.
+display "start"
+add corresponding g1 to g2
+display "not reached"
+--- told
+a size error without ON SIZE ERROR, where the result does not fit the bytes of the target
+--- out
+start
+=== NUM-727 the same with ON SIZE ERROR: the item keeps its value, and the others are added (HRLHLHPDF60U HRLHLHPDF60TU903)
+--- run right compiled right java right
+01 g1.
+   02 a binary-char value 100.
+   02 b pic 9(4) value 1.
+01 g2.
+   02 a binary-char value 100.
+   02 b pic 9(4) value 5.
+procedure division.
+add corresponding g1 to g2 on size error display "size" end-add
+if a of g2 = 100 display "kept" end-if
+display b of g2
+--- out
+size
+kept
+0006
+=== NUM-728 the same with PIC 9(4) COMP-5, the way out: the pair takes part, and the record is as long (cobc 3.2, measured)
+--- run right compiled right java right dialect GC
+01 g1.
+   02 a pic 9(4) comp-5.
+   02 b pic 9(4) value 1.
+01 x1 redefines g1.
+   02 y1 pic x(2).
+01 g2.
+   02 a pic 9(4) comp-5.
+   02 b pic 9(4) value 5.
+01 x2 redefines g2.
+   02 y2 pic x(2).
+procedure division.
+move x"0100" to y1
+move x"0500" to y2
+add corresponding g1 to g2
+if y2 = x"0600" display "added" else display "left out" end-if
+display b of g2
+if length of a of g1 = 2 and length of g1 = 6 display "as long" end-if
+--- out
+added
+0006
+as long
+=== NUM-729 the digits for the 9s of COMP-5 with 1 to 8 bytes: PIC X(n) and PIC 9 have the same length (cobc 3.2, measured)
+--- run right compiled right java right dialect GC
+01 g1.
+   02 x1 pic x(1) comp-5.
+   02 x2 pic x(2) comp-5.
+   02 x3 pic x(3) comp-5.
+   02 x4 pic x(4) comp-5.
+   02 x5 pic x(5) comp-5.
+   02 x6 pic x(6) comp-5.
+   02 x7 pic x(7) comp-5.
+   02 x8 pic x(8) comp-5.
+01 g2.
+   02 n1 pic 9(2) comp-5.
+   02 n2 pic 9(4) comp-5.
+   02 n3 pic 9(7) comp-5.
+   02 n4 pic 9(9) comp-5.
+   02 n5 pic 9(12) comp-5.
+   02 n6 pic 9(14) comp-5.
+   02 n7 pic 9(16) comp-5.
+   02 n8 pic 9(18) comp-5.
+procedure division.
+if length of x1 = length of n1 display "1" end-if
+if length of x2 = length of n2 display "2" end-if
+if length of x3 = length of n3 display "3" end-if
+if length of x4 = length of n4 display "4" end-if
+if length of x5 = length of n5 display "5" end-if
+if length of x6 = length of n6 display "6" end-if
+if length of x7 = length of n7 display "7" end-if
+if length of x8 = length of n8 display "8" end-if
+--- out
+1
+2
+3
+4
+5
+6
+7
+8

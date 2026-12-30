@@ -57,6 +57,7 @@ mod outside;
 mod pointers;
 pub use pointers::pointer_size;
 mod prototypes;
+mod reach;
 mod registers;
 mod reports;
 mod rules;

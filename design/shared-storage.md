@@ -213,7 +213,7 @@ Tried on main with every own item taken for given away, MF and IBM. `find_shared
     - a pointer can: `can_overlap_by_pointer(x, y)`, also one which another program set (SHS-110, 111).
   - Each argument stands with its own bytes, also two occurrences of one item (SHS-130), as the parameter of a section cannot reach behind it: a part which would is refused. Whether a byte is shared is asked in the run too: `MOVE H(1:2) TO V(5:2)`, where H is V, goes on (SHS-108), and so does a section which gets another item (SHS-104).
   - Nothing is refused by the translation for it.
-- **A user function** brings nothing back: it can neither call a program nor take an address, not yet, and is refused before the run (SHS-069). `collect` lists its arguments all the same, for the remarks.
+- **A user function** which calls a program can bring its argument back, as a program does: `collect` lists its arguments by reference, so the pair is asked in `run` and in compiled programs (SHS-069, MUF-357 of [mf-user-functions.md](mf-user-functions.md)). Java refuses the source.
 - **"which can be one storage and are not in areas"** stays an error of the translation. `is_viewed` has to hold for both sides wherever `can_touch` says yes; that is tried and not proved. SHS-066, 068, 103, 106, 107 and 109 to 111 try it and do not reach it: a section, two of them in a row, a section which gets a parameter of the program or a record at an address, a method which calls the program again, a method which gets an item of its object, and an occurrence.
 
 ## 5. LINKAGE items and addresses

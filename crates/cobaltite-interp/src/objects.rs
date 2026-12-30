@@ -538,6 +538,7 @@ impl<'a> Machine<'a> {
             first_returned: None,
             held: Vec::new(),
             invoke_held: Vec::new(),
+            has_given_code: false,
         };
         self.callers.push(std::mem::replace(&mut self.current, frame));
         self.tell_addresses()?;
@@ -827,6 +828,7 @@ impl<'a> Machine<'a> {
             first_returned: None,
             held: Vec::new(),
             invoke_held: Vec::new(),
+            has_given_code: false,
         };
         self.callers.push(std::mem::replace(&mut self.current, frame));
         self.tell_addresses()?;
@@ -981,6 +983,7 @@ impl<'a> Machine<'a> {
             first_returned: None,
             held: Vec::new(),
             invoke_held: Vec::new(),
+            has_given_code: false,
         };
         self.callers.push(std::mem::replace(&mut self.current, frame));
         self.tell_addresses()?;

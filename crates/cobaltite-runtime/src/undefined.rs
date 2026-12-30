@@ -8,6 +8,9 @@ use std::ops::Range;
 
 use cobaltite_rules::unspecified::{registry, Policy};
 
+use crate::statements::integer_of;
+use crate::Kind;
+
 /// What left bytes undefined.
 #[derive(Clone)]
 enum Cause {
@@ -20,7 +23,8 @@ enum Cause {
     /// [MF] The RELATIVE KEY of the file of this name, whose READ NEXT or PREVIOUS came to a locked record with
     /// another number (9/068): whether it has that number no page tells (HRLHLHPDFB03).
     Locked(String),
-    /// JSON PARSE left JSON-STATUS with a value which no page tells: the refusal of its use.
+    /// JSON PARSE left JSON-STATUS with a value which no page tells, or [MF] RETURN-CODE after a function of the user is not told
+    /// ([`Marks::code_of_function`]): the refusal of its use.
     Untold(String),
     /// [MF] HOSTFD: they are after the record which READ of the file of this name gave (HRLHLHPDFB02): UFI041.
     Rest(String),
@@ -83,9 +87,23 @@ impl Marks {
             return;
         }
         let is_there = |r: &Range<usize>| r.start < from.end && from.start < r.end;
-        let causes: Vec<Cause> = self.marks.iter().filter(|(r, c)| matches!(c, Cause::Point { .. }) && is_there(r)).map(|(_, c)| c.clone()).collect();
+        let causes: Vec<Cause> = self.marks.iter().filter(|(r, c)| matches!(c, Cause::Point { .. } | Cause::Untold(_)) && is_there(r)).map(|(_, c)| c.clone()).collect();
         self.defines(to.clone());
         self.marks.extend(causes.into_iter().map(|c| (to.clone(), c)));
+    }
+
+    /// [MF] A function of the user came back, whose register RETURN-CODE got a code from what it called: no page tells whether that is then the
+    /// RETURN-CODE of the unit which refers to it too (MUF-079). With the same number in both there is no difference; else each look at the
+    /// register of that unit, `caller`, ends the run until it gets a value. A status which is not told is another number than any.
+    pub fn code_of_function(&mut self, function: &Register, caller: &Register) -> Result<(), String> {
+        let number = |r: &Register| -> Result<Option<i128>, String> {
+            if self.first(&r.at).is_some() { Ok(None) } else { integer_of(r.kind, r.bytes, "RETURN-CODE").map(Some) }
+        };
+        let (given, own) = (number(function)?, number(caller)?);
+        if given.is_none() || given != own {
+            self.mark_untold(caller.at.clone(), &code_text(function.unit, given, caller.unit, own));
+        }
+        Ok(())
     }
 
     /// [MF] HOSTFD: the file of `file` was opened: nothing has filled its record area since.
@@ -246,6 +264,25 @@ impl Marks {
     }
 }
 
+/// [MF] The register RETURN-CODE of a unit, for [`Marks::code_of_function`].
+pub struct Register<'a> {
+    /// The name of the unit.
+    pub unit: &'a str,
+    pub at: Range<usize>,
+    pub kind: &'a Kind,
+    pub bytes: &'a [u8],
+}
+
+/// Why a look at RETURN-CODE behind a reference to a function ends the run. `None` for a status which is not told.
+fn code_text(function: &str, given: Option<i128>, caller: &str, own: Option<i128>) -> String {
+    let number = |n: Option<i128>| n.map_or_else(|| "one which is not told".to_string(), |n| n.to_string());
+    format!(
+        "not supported yet: RETURN-CODE is used after the function {function}, which has the RETURN-CODE {} of a program which it called, while {caller} has {}; give the CALL in {function} the phrase GIVING with an item, which takes the number",
+        number(given),
+        number(own)
+    )
+}
+
 /// The marks of the bytes which a MOVE takes, see [`Marks::take`].
 #[derive(Default)]
 pub struct Taken {
@@ -369,6 +406,43 @@ mod tests {
         m.defines(0..4);
         m.pass(0..4, 8..12);
         assert_eq!(m.check(0..12, "RETURN-CODE", &Policy::default()), Ok(()));
+    }
+
+    /// MUF-346, 349, 350, 364 and 365 (mki1742952461633, xuk1742952401634, HRLHLHPDF908): RETURN-CODE behind a function which got a code is not told
+    /// where the two registers differ, or one of them is not told; it goes on to a caller, and ends with a value.
+    #[test]
+    fn code_of_a_function_and_that_of_its_unit() {
+        let kind = Kind::Number(crate::Number::counter(4));
+        let look = |m: &Marks, at: Range<usize>, level: Level| m.check_as(at, "RETURN-CODE", &Policy::all(level), true).err();
+        let after = |mut m: Marks, given: i128, own: i128| {
+            let [mut code, mut kept] = [[0; 2]; 2];
+            crate::statements::put_integer(&kind, &mut code, given, "RETURN-CODE").unwrap();
+            crate::statements::put_integer(&kind, &mut kept, own, "RETURN-CODE").unwrap();
+            m.code_of_function(&Register { unit: "F", at: 0..4, kind: &kind, bytes: &code }, &Register { unit: "M", at: 8..12, kind: &kind, bytes: &kept }).unwrap();
+            m
+        };
+        use cobaltite_rules::unspecified::Level;
+        assert_eq!(look(&after(Marks::default(), 4, 4), 8..12, Level::Refuse), None);
+        let mut m = after(Marks::default(), 4, 0);
+        for level in [Level::Refuse, Level::Unguaranteed] {
+            assert_eq!(look(&m, 8..12, level), Some(code_text("F", Some(4), "M", Some(0))));
+        }
+        assert_eq!(look(&m, 0..4, Level::Refuse), None);
+        m.pass(8..12, 16..20);
+        m.defines(8..12);
+        assert_eq!((look(&m, 8..12, Level::Refuse), look(&m, 16..20, Level::Refuse)), (None, Some(code_text("F", Some(4), "M", Some(0)))));
+        let not_told = |at: Range<usize>| {
+            let mut m = Marks::default();
+            m.mark_point(at, "UCA053", "failed", true);
+            look(&after(m, 0, 0), 8..12, Level::Unguaranteed).unwrap()
+        };
+        assert!(not_told(0..4).contains("has the RETURN-CODE one which is not told of a program which it called, while M has 0;"));
+        // Not told in both: whether they are the same is not told either.
+        let mut m = Marks::default();
+        m.mark_point(0..4, "UCA053", "failed", true);
+        m.mark_point(8..12, "UCA053", "failed", true);
+        assert!(look(&after(m, 0, 0), 8..12, Level::Unguaranteed).unwrap().contains("one which is not told of a program which it called, while M has one which is not told;"));
+        assert!(not_told(8..12).contains("has the RETURN-CODE 0 of a program which it called, while M has one which is not told;"));
     }
 
     /// JSON-STATUS whose value no page tells (UXJ032, rO5PKRtYxXpyRfrc_2cbqw): its use gives the text of the refusal, also after

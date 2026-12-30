@@ -561,7 +561,7 @@ fn the_guide_on_numbers_hrlhlhpdfa02() {
         GUIDE.map(|page| page.replace('\r', "").split("```").skip(1).step_by(2).map(|b| b.split_once('\n').unwrap().1.to_string()).collect::<Vec<_>>());
     assert_eq!(english, chinese);
     assert_eq!(english, japanese);
-    let [program, message, remedy, command, settings, index, index_message, set, literal, warning, signed, signed_message, all, all_message, edited, condition, signs, no_sign, unsigned, digits, half, half_message, whole_number, half_of_gc, compared, with_p, blank, blank_message, blank_remedy, ..] = &english[..] else { panic!("{english:?}") };
+    let [program, message, remedy, command, settings, index, index_message, set, literal, warning, signed, signed_message, all, all_message, edited, condition, signs, no_sign, unsigned, digits, half, half_message, whole_number, half_of_gc, compared, with_p, blank, blank_message, blank_remedy, corresponding, corresponding_shown, corresponding_stops, ..] = &english[..] else { panic!("{english:?}") };
     let message = message.trim();
 
     let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("guide-numbers-{}", std::process::id()));
@@ -631,6 +631,20 @@ fn the_guide_on_numbers_hrlhlhpdfa02() {
         every(&kind(&not_affected), None, is_java).iter().for_each(|o| shows(o, "E\n65536"));
     }
     every(&changed(remedy, "MOVE CODE-D TO CODE-X", "IF CODE-D = \"65535\" MOVE \"SAME\" TO CODE-X END-IF"), None, true).iter().for_each(|o| shows(o, "SAME"));
+
+    // CORRESPONDING with BINARY-LONG (HRLHLHPDF60U), and with another name as before.
+    let corresponding = changed(corresponding, "PROGRAM-ID. TOTALS.", "PROGRAM-ID. M.");
+    every(&corresponding, None, true).iter().for_each(|o| shows(o, corresponding_shown.trim_end()));
+    let renamed = corresponding.replacen("05 AMOUNT BINARY-LONG", "05 AMOUNT-1 BINARY-LONG", 1);
+    every(&renamed, None, true).iter().for_each(|o| shows(o, "0005 0006"));
+    // A sum which does not fit, and the two ways out.
+    let small = corresponding.replace("AMOUNT BINARY-LONG VALUE 1.", "AMOUNT BINARY-CHAR VALUE 100.").replace("AMOUNT BINARY-LONG VALUE 5.", "AMOUNT BINARY-CHAR VALUE 100.");
+    for o in every(&small, None, true) {
+        assert!(!o.status.success() && o.stdout.is_empty() && String::from_utf8_lossy(&o.stderr).contains(corresponding_stops.trim()), "{}", shown(&o));
+    }
+    let handled = changed(&small, "TO ALL-OF-THEM\n", "TO ALL-OF-THEM\n               ON SIZE ERROR DISPLAY \"SIZE\" END-ADD\n");
+    every(&handled, None, true).iter().for_each(|o| shows(o, "SIZE\n0100 0006"));
+    every(&small.replace("BINARY-CHAR", "BINARY-SHORT"), None, true).iter().for_each(|o| shows(o, "0200 0006"));
 
     // MOVE with an index: refused before the run, by each of the three; SET takes it, also back from an item with USAGE INDEX.
     let index_message = index_message.trim();

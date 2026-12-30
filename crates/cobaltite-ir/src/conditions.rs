@@ -1552,7 +1552,8 @@ impl Lowerer<'_> {
         };
         let is_alphanumeric = |p: &Place| {
             let item = p.item.map(|i| &self.owner(p).program.items[i]);
-            p.part.is_some() || self.is_plain_group(p) || item.and_then(|i| i.picture.as_ref()).is_some_and(|picture| picture.category == Category::Alphanumeric)
+            // What a function gives is a data item, elementary or a group (HRLHLHCLANU045F004, vka1742953022502).
+            p.part.is_some() || self.result_is_group(p).is_some() || self.is_plain_group(p) || item.and_then(|i| i.picture.as_ref()).is_some_and(|picture| picture.category == Category::Alphanumeric)
         };
         let is_item = |o: &Operand| match o {
             Operand::Item(p) => match &*p.kind {
