@@ -43,22 +43,26 @@ impl Folder {
 
     /// `run`, the compiled program and Java: what each shows, and its warnings of this form. What is told when the program is made comes first.
     fn all(&self) -> Vec<(&'static str, String, Vec<String>)> {
-        const MF: [&str; 4] = ["--format", "FREE", "--dialect", "MF"];
+        self.all_in("MF")
+    }
+
+    fn all_in(&self, dialect: &str) -> Vec<(&'static str, String, Vec<String>)> {
+        let given = ["--format", "FREE", "--dialect", dialect];
         let of = |way: &'static str, before: Option<&Output>, o: &Output| {
             let errors: String = before.into_iter().chain([o]).map(|o| String::from_utf8_lossy(&o.stderr).to_string()).collect();
             let warnings = errors.lines().filter(|l| l.contains("warning: ADDRESS OF PROGRAM")).map(String::from).collect();
             (way, String::from_utf8_lossy(&o.stdout).replace('\r', ""), warnings)
         };
-        let mut out = vec![of("run", None, &self.cobaltite(&[&["run"], &MF[..], &["M.cbl"]].concat()))];
+        let mut out = vec![of("run", None, &self.cobaltite(&[&["run"], &given[..], &["M.cbl"]].concat()))];
         match native::options() {
             Err(why) => eprintln!("Skipped: compiled programs: {why}."),
             Ok(options) => {
-                let made = Command::new(env!("CARGO_BIN_EXE_cobaltite")).arg("compile").args(MF).args(options).args(["-o", "program", "M.cbl"]).current_dir(&self.0).output().unwrap();
+                let made = Command::new(env!("CARGO_BIN_EXE_cobaltite")).arg("compile").args(given).args(options).args(["-o", "program", "M.cbl"]).current_dir(&self.0).output().unwrap();
                 assert!(made.status.success(), "{}", String::from_utf8_lossy(&made.stderr));
                 out.push(of("compiled", Some(&made), &Command::new(self.0.join("program")).current_dir(&self.0).output().unwrap()));
             }
         }
-        let made = self.cobaltite(&[&["java"], &MF[..], &["-o", "j", "M.cbl"]].concat());
+        let made = self.cobaltite(&[&["java"], &given[..], &["-o", "j", "M.cbl"]].concat());
         assert!(made.status.success(), "{}", String::from_utf8_lossy(&made.stderr));
         out.push(of("java", Some(&made), &self.java(None)));
         out
@@ -279,6 +283,25 @@ fn a_level_of_the_source_chooses_words_alone_hrcdrhcdir4e() {
         let f = Folder::with(&format!("level-{level}"), &format!("$SET MF\"{level}\"\n{source}"));
         let o = f.cobaltite(&["run", "--format", "FREE", "--dialect", "MF", "M.cbl"]);
         assert_eq!(String::from_utf8_lossy(&o.stdout), "S\n", "{level}: {}", String::from_utf8_lossy(&o.stderr));
+    }
+}
+
+/// PGA-119 for the other dialects: a CALL of a pointer which SET ... TO ENTRY gave the separate S finds it in a program which contains an S of its
+/// own (IBM: Enterprise COBOL 6.4 Language Reference, "SET statement", format 6; GnuCOBOL: measured with cobc 3.2, each program in its own
+/// file, as cobc does not take two programs S in one).
+#[test]
+fn a_pointer_in_a_program_with_the_same_name_in_ibm_and_gnucobol() {
+    let part = |name: &str, statement: &str| format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. {name}.\nDATA DIVISION.\nLINKAGE SECTION.\n01 LP USAGE PROCEDURE-POINTER.\nPROCEDURE DIVISION USING LP.\n{statement}\nGOBACK.\nIDENTIFICATION DIVISION.\nPROGRAM-ID. S.\nPROCEDURE DIVISION.\nDISPLAY 'INNER'\nGOBACK.\nEND PROGRAM S.\nEND PROGRAM {name}.\n");
+    let source = format!(
+        "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 P USAGE PROCEDURE-POINTER.\nPROCEDURE DIVISION.\nSET P TO ENTRY 'S'\nCALL 'C2' USING P\nCALL 'C3' USING P\nSTOP RUN.\nEND PROGRAM M.\nIDENTIFICATION DIVISION.\n{S}{}{}",
+        part("C2", "CALL LP"),
+        part("C3", "CALL LP ON EXCEPTION DISPLAY 'NONE' END-CALL")
+    );
+    for dialect in ["IBM", "GC"] {
+        let f = Folder::with(&format!("same-name-{dialect}"), &source);
+        for (way, shown, _) in f.all_in(dialect) {
+            assert_eq!(shown, "S\nS\n", "{dialect} {way}");
+        }
     }
 }
 
