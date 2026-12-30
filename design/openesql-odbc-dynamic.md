@@ -43,6 +43,16 @@ No page says what a `CALL` without braces gives, so it is refused.
 
 - **A positioned statement in dynamic SQL goes to the current connection as it is written**, and the driver answers. The pages say of the embedded statement only that the connection switches to that of the cursor (bmh1742952517431, fut1742952514698); the static one is refused for a cursor which is not open, the dynamic one gets the error of the driver. With tables in `USING` it is refused, as these pages do.
 
+## One item for two uses
+
+An item can stand for two uses of a statement, each with an indicator of its own, `:N:IA, :N:IB`. Which use a value belongs to is known by its place, never by its name:
+
+- `uses` of a statement and of a cursor are in the order of the text; the lowering puts the result of a cursor of `:R = CALL F(...)` first, as the text has it (`declared_cursor` of cobaltite-ir).
+- For a `CALL` which is a statement the result is in `into`, and `places_of` takes it first.
+- `USING` and an SQLDA go by their position.
+
+ODY-070 to 077 have each kind of statement with one item twice.
+
 ## Known limits
 
 - A cursor which `COMMIT` or `ROLLBACK` closed for the program keeps its statement of ODBC until it is opened again or its connection ends. PostgreSQL takes no positioned statement for it then; whether the driver of another server would is not checked.

@@ -20839,10 +20839,10 @@ fn calls_in_dynamic_sql_with_tables_through_odbc_cdz1742952471651() {
     }
     let descriptor = format!(
         "{DYNAMIC_CALLS} MOVE '<<? = call CBL_ODBC_YF(?)>>' TO Q. SQL{{PREPARE S1 FROM :Q}} MOVE 2 TO SQLN SQLD.
-        MOVE 500 TO SQLTYPE(1) SQLTYPE(2). MOVE 2 TO SQLLEN(1) SQLLEN(2). SET SQLDATA(1) TO ADDRESS OF R5. SET SQLDATA(2) TO ADDRESS OF D5.
-        MOVE 0 TO R5. MOVE 21 TO D5. SQL{{EXECUTE S1 USING DESCRIPTOR :SQLDA}} DISPLAY SQLCODE ' ' R5. SQL{{ROLLBACK}} SQL{{CONNECT RESET}}."
+        MOVE 500 TO SQLTYPE(1) SQLTYPE(2). MOVE 2 TO SQLLEN(1) SQLLEN(2). SET SQLDATA(1) TO ADDRESS OF N. SET SQLDATA(2) TO ADDRESS OF I.
+        MOVE 0 TO N. MOVE 21 TO I. SQL{{EXECUTE S1 USING DESCRIPTOR :SQLDA}} DISPLAY SQLCODE ' ' N. SQL{{ROLLBACK}} SQL{{CONNECT RESET}}."
     );
-    assert_eq!(odbc_with_braces("SQL", "01 R5 PIC S9(4) COMP-5. 01 D5 PIC S9(4) COMP-5.", &toml, &descriptor), ("+0000000000 +00042\n".into(), Ok(0)));
+    assert_eq!(odbc_with_braces("SQL", "", &toml, &descriptor), ("+0000000000 +0042\n".into(), Ok(0)));
 }
 
 /// One item for two parameters, each with an indicator of its own: what comes back goes into the item and the indicator of its
@@ -20877,6 +20877,123 @@ fn one_item_for_two_parameters_through_odbc_cdz1742952471651_iaq1742951816041() 
     ] {
         let procedure = format!("{made} {statements} SQL{{ROLLBACK}} SQL{{CONNECT RESET}}.");
         assert_eq!(odbc_with_braces("SQL", more, &toml, &procedure), (shown.into(), Ok(0)), "{statements}");
+    }
+}
+
+/// One item for two uses of a statement, each with an indicator of its own, in every kind of statement which sends or gets values
+/// (design/openesql-odbc-dynamic.md, "One item for two uses"): the routines tell in what they give back which of their parameters was
+/// NULL, and the indicators which one came back as NULL. A static CALL, the cursor of one, a prepared call and its cursor, for
+/// parameters which go in, come back and both, and a result with them (CALL iaq1742951816041, CALL Statements cdz1742952471651 of
+/// Visual COBOL 12.0; OPEN HRDBRHESQL0L of 11.0); tables; UPDATE, SELECT INTO, the query of a cursor, FETCH, USING and an SQLDA. Rows
+/// ODY-070 to ODY-077.
+#[test]
+fn one_item_for_two_uses_in_every_statement_through_odbc_iaq1742951816041_cdz1742952471651_hrdbrhesql0l() {
+    let Some(c) = odbc_connection("one_item_for_two_uses_in_every_statement_through_odbc_iaq1742951816041_cdz1742952471651_hrdbrhesql0l") else { return };
+    let toml = format!("[database]\nkind = \"postgresql\"\nconnect = \"{c}\"");
+    let more = "01 IA PIC S9(4) COMP. 01 IB PIC S9(4) COMP. 01 IC PIC S9(4) COMP. 01 IT. 05 IT-A PIC S9(4) COMP OCCURS 3. 05 IT-B PIC S9(4) COMP OCCURS 3.";
+    let nulls = "CASE WHEN A IS NULL THEN 1.0 ELSE 0.0 END + CASE WHEN B IS NULL THEN 2.0 ELSE 0.0 END";
+    let null = "CAST(NULL AS NUMERIC)";
+    let made = format!(
+        "SQL{{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'}} SQL{{CREATE TEMPORARY TABLE CBL_ODBC_M (K NUMERIC, A NUMERIC, B NUMERIC)}}
+        SQL{{CREATE PROCEDURE CBL_ODBC_M1(IN A NUMERIC, IN B NUMERIC, OUT C NUMERIC) LANGUAGE SQL AS 'SELECT {nulls}'}}
+        SQL{{CREATE PROCEDURE CBL_ODBC_M2(IN A NUMERIC, INOUT B NUMERIC) LANGUAGE SQL AS 'SELECT {nulls}'}}
+        SQL{{CREATE PROCEDURE CBL_ODBC_M3(IN A NUMERIC, OUT B NUMERIC) LANGUAGE SQL AS 'SELECT A + 1'}}
+        SQL{{CREATE PROCEDURE CBL_ODBC_M4(INOUT A NUMERIC, INOUT B NUMERIC) LANGUAGE SQL AS 'SELECT {nulls}, {null}'}}
+        SQL{{CREATE PROCEDURE CBL_ODBC_M5(INOUT A NUMERIC, OUT B NUMERIC) LANGUAGE SQL AS 'SELECT {null}, COALESCE(A, 20) + 3'}}
+        SQL{{CREATE PROCEDURE CBL_ODBC_M6(OUT A NUMERIC, OUT B NUMERIC) LANGUAGE SQL AS 'SELECT 5.0, {null}'}}
+        SQL{{CREATE FUNCTION CBL_ODBC_M7(A NUMERIC) RETURNS NUMERIC LANGUAGE SQL AS 'SELECT A * 2'}}
+        SQL{{CREATE FUNCTION CBL_ODBC_M8(A NUMERIC, B NUMERIC) RETURNS NUMERIC LANGUAGE SQL AS 'SELECT {nulls}'}}"
+    );
+    let run = |start: &str, statements: &str, show: &str| odbc_with_braces("SQL", more, &toml, &format!("{made} {start} {statements} DISPLAY SQLCODE {show}. SQL{{ROLLBACK}} SQL{{CONNECT RESET}}."));
+    // The routine; the host variable of the result; that and the way of each parameter; IA, IB and IC before; N, IA, IB, IC and I after.
+    type Uses = &'static [(&'static str, &'static str)];
+    let calls: [(&str, Option<&str>, Uses, [i32; 3], [i32; 5]); 12] = [
+        ("M1", None, &[(":N:IA", ""), (":N:IB", "IN"), (":I", "OUT")], [0, -1, 0], [7, 0, -1, 0, 2]),
+        ("M1", None, &[(":N:IA", ""), (":N:IB", "IN"), (":I", "OUT")], [-1, 0, 0], [7, -1, 0, 0, 1]),
+        ("M2", None, &[(":N:IA", "IN"), (":N:IB", "INOUT")], [0, -1, 0], [2, 0, 0, 0, 0]),
+        ("M2", None, &[(":N:IA", "IN"), (":N:IB", "INOUT")], [-1, 0, 0], [1, -1, 0, 0, 0]),
+        ("M3", None, &[(":N:IA", "IN"), (":N:IB", "OUT")], [0, -1, 0], [8, 0, 0, 0, 0]),
+        ("M3", None, &[(":N:IA", "IN"), (":N:IB", "OUTPUT")], [-1, 0, 0], [7, -1, -1, 0, 0]),
+        ("M4", None, &[(":N:IA", "INOUT"), (":N:IB", "INOUT")], [-1, 0, 0], [1, 0, -1, 0, 0]),
+        ("M5", None, &[(":N:IA", "INOUT"), (":N:IB", "OUT")], [0, -1, 0], [10, -1, 0, 0, 0]),
+        ("M6", None, &[(":N:IA", "OUT"), (":N:IB", "OUT")], [-1, 0, 0], [5, 0, -1, 0, 0]),
+        ("M7", Some(":N:IB"), &[(":N:IA", "")], [0, -1, 0], [14, 0, 0, 0, 0]),
+        ("M7", Some(":N:IB"), &[(":N:IA", "")], [-1, 0, 0], [7, -1, -1, 0, 0]),
+        ("M8", Some(":N:IB"), &[(":N:IA", ""), (":N:IC", "")], [0, -1, -1], [2, 0, 0, -1, 0]),
+    ];
+    for (routine, result, uses, before, after) in calls {
+        let start = format!("MOVE 7 TO N. MOVE 0 TO I. MOVE {} TO IA. MOVE {} TO IB. MOVE {} TO IC.", before[0], before[1], before[2]);
+        let arguments = |is_static: bool| uses.iter().map(|(h, way)| format!("{} {way}", if is_static { h } else { "?" })).collect::<Vec<_>>().join(", ");
+        let of_static = format!("{}CALL CBL_ODBC_{routine}({})", result.map_or(String::new(), |r| format!("{r} = ")), arguments(true));
+        let of_dynamic = format!("<<{}call CBL_ODBC_{routine}({})>>", if result.is_some() { "? = " } else { "" }, arguments(false));
+        let using = result.into_iter().chain(uses.iter().map(|(h, _)| *h)).collect::<Vec<_>>().join(", ");
+        let prepare = format!("MOVE '{of_dynamic}' TO Q. SQL{{PREPARE S1 FROM :Q}}");
+        let expected = format!("+0000000000{}\n", after.map(|n| format!("{n:+05}")).concat());
+        for statements in [
+            format!("SQL{{{of_static}}}"),
+            format!("SQL{{DECLARE C1 CURSOR FOR {of_static}}} SQL{{OPEN C1}} SQL{{CLOSE C1}}"),
+            format!("{prepare} SQL{{EXECUTE S1 USING {using}}}"),
+            format!("{prepare} SQL{{DECLARE C1 CURSOR FOR S1}} SQL{{OPEN C1 USING {using}}} SQL{{CLOSE C1}}"),
+        ] {
+            assert_eq!(run(&start, &statements, "N IA IB IC I"), (expected.clone(), Ok(0)), "{before:?} {statements}");
+        }
+    }
+    // Tables: the indicators of the rows are 0 and -1, -1 and 0, 0 and 0.
+    let start = "MOVE 7 TO NUMS(1) NUMS(2) NUMS(3). MOVE 0 TO IT-A(1) IT-B(2) IT-A(3) IT-B(3). MOVE -1 TO IT-B(1) IT-A(2).";
+    let rows = "NUMS(1) NUMS(2) NUMS(3) ' ' IT-A(1) IT-A(2) IT-A(3) ' ' IT-B(1) IT-B(2) IT-B(3)";
+    for (routine, a, b, expected) in [
+        ("M2", "", "INOUT", "+0002+0001+0000 +0000-0001+0000 +0000+0000+0000"),
+        ("M3", "", "OUT", "+0008+0007+0008 +0000-0001+0000 +0000-0001+0000"),
+        ("M4", "INOUT", "INOUT", "+0002+0001+0000 +0000+0000+0000 -0001-0001-0001"),
+    ] {
+        for statements in [
+            format!("SQL{{CALL CBL_ODBC_{routine}(:NUMS:IT-A {a}, :NUMS:IT-B {b})}}"),
+            format!("MOVE '<<call CBL_ODBC_{routine}(? {a}, ? {b})>>' TO Q. SQL{{PREPARE S1 FROM :Q}} SQL{{EXECUTE S1 USING :NUMS:IT-A, :NUMS:IT-B}}"),
+        ] {
+            assert_eq!(run(start, &statements, rows), (format!("+0000000000{expected}\n"), Ok(0)), "{statements}");
+        }
+    }
+    let result = "MOVE '<<? = call CBL_ODBC_M7(?)>>' TO Q. SQL{PREPARE S1 FROM :Q} SQL{EXECUTE S1 USING :NUMS:IT-B, :NUMS:IT-A}";
+    assert_eq!(run(start, result, rows), ("+0000000000+0014+0007+0014 +0000-0001+0000 +0000-0001+0000\n".into(), Ok(0)));
+    // The statements which are no calls. The query tells which of its two parameters is NULL, and gives NULL as its second column.
+    let is_null = |a: &str, b: &str| format!("CASE WHEN CAST({a} AS NUMERIC) IS NULL THEN 1 ELSE 0 END + CASE WHEN CAST({b} AS NUMERIC) IS NULL THEN 2 ELSE 0 END, {null}");
+    let (of_static, of_dynamic) = (is_null(":N:IA", ":N:IB"), is_null("?", "?"));
+    let one = "MOVE 7 TO N. MOVE -1 TO IA. MOVE 0 TO IB.";
+    for statements in [
+        format!("SQL{{SELECT {of_static} INTO :N:IA, :N:IB FROM (SELECT 1) AS X}}"),
+        format!("SQL{{DECLARE C1 CURSOR FOR SELECT {of_static} FROM (SELECT 1) AS X}} SQL{{OPEN C1}} SQL{{FETCH C1 INTO :N:IA, :N:IB}}"),
+        format!("MOVE 'SELECT {of_dynamic}' TO LV-T. MOVE 200 TO LV-L. SQL{{PREPARE S1 FROM :LV}} SQL{{DECLARE C1 CURSOR FOR S1}} SQL{{OPEN C1 USING :N:IA, :N:IB}} SQL{{FETCH C1 INTO :N:IA, :N:IB}}"),
+    ] {
+        assert_eq!(run(one, &statements, "N IA IB"), ("+0000000000+0001+0000-0001\n".into(), Ok(0)), "{statements}");
+    }
+    let count = "SQL{SELECT COUNT(*), COUNT(A), COUNT(B) INTO :N, :I, :IC FROM CBL_ODBC_M WHERE K = 7}";
+    let row = "SQL{INSERT INTO CBL_ODBC_M VALUES (7, 1, 1)}";
+    for statements in [
+        format!("{row} SQL{{UPDATE CBL_ODBC_M SET A = :N:IA, B = :N:IB WHERE K = :N}} {count}"),
+        format!("{row} MOVE 'UPDATE CBL_ODBC_M SET A = ?, B = ? WHERE K = ?' TO Q. SQL{{PREPARE S1 FROM :Q}} SQL{{EXECUTE S1 USING :N:IA, :N:IB, :N}} {count}"),
+        format!("SQL{{INSERT INTO CBL_ODBC_M VALUES (:N, :N:IA, :N:IB)}} {count}"),
+    ] {
+        assert_eq!(run(one, &statements, "N I IC"), ("+0000000000+0001+0000+0001\n".into(), Ok(0)), "{statements}");
+    }
+    let table = format!("SQL{{INSERT INTO CBL_ODBC_M VALUES (:NUMS, :NUMS:IT-A, :NUMS:IT-B)}} {count}");
+    assert_eq!(run(start, &table, "N I IC"), ("+0000000000+0003+0002+0002\n".into(), Ok(0)));
+    let fetch = "SQL{INSERT INTO CBL_ODBC_M VALUES (1, 4, NULL), (2, NULL, 5), (3, 6, 6)} SQL{DECLARE C1 CURSOR FOR SELECT A, B FROM CBL_ODBC_M ORDER BY K} SQL{OPEN C1} SQL{FETCH C1 INTO :NUMS:IT-A, :NUMS:IT-B}";
+    assert_eq!(run(start, fetch, rows), ("+0000000000+0004+0005+0006 +0000-0001+0000 -0001+0000+0000\n".into(), Ok(0)));
+    let prepared_table = format!(
+        "SQL{{INSERT INTO CBL_ODBC_M VALUES (1, 4, 4), (2, 4, 4), (3, 4, 4)}} MOVE 'UPDATE CBL_ODBC_M SET A = ?, B = ?, K = 7 WHERE K = ?' TO Q. SQL{{PREPARE S1 FROM :Q}}
+        MOVE 1 TO NUMS(1) MOVE 2 TO NUMS(2) MOVE 3 TO NUMS(3). SQL{{EXECUTE S1 USING :NUMS:IT-A, :NUMS:IT-B, :NUMS}} {count}"
+    );
+    assert_eq!(run(start, &prepared_table, "N I IC"), ("+0000000000+0003+0002+0002\n".into(), Ok(0)));
+    // An SQLDA whose entries have one storage and an indicator each.
+    let sqlda = "MOVE 2 TO SQLN SQLD. MOVE 501 TO SQLTYPE(1) SQLTYPE(2). MOVE 2 TO SQLLEN(1) SQLLEN(2). SET SQLDATA(1) TO ADDRESS OF N. SET SQLDATA(2) TO ADDRESS OF N.
+        SET SQLIND(1) TO ADDRESS OF IA. SET SQLIND(2) TO ADDRESS OF IB. MOVE 7 TO N. MOVE -1 TO IA. MOVE 0 TO IB. MOVE '<<call CBL_ODBC_M4(? inout, ? inout)>>' TO Q. SQL{PREPARE S1 FROM :Q}";
+    for statements in ["SQL{EXECUTE S1 USING DESCRIPTOR :SQLDA}", "SQL{DECLARE C1 CURSOR FOR S1} SQL{OPEN C1 USING DESCRIPTOR :SQLDA} SQL{CLOSE C1}"] {
+        assert_eq!(run(sqlda, statements, "N IA IB"), ("+0000000000+0001+0000-0001\n".into(), Ok(0)), "{statements}");
+    }
+    // The result is the first entry, whose indicator is -1 before, and the parameter the second.
+    let of_result = sqlda.replace("<<call CBL_ODBC_M4(? inout, ? inout)>>", "<<? = call CBL_ODBC_M7(?)>>");
+    for statements in ["SQL{EXECUTE S1 USING DESCRIPTOR :SQLDA}", "SQL{DECLARE C1 CURSOR FOR S1} SQL{OPEN C1 USING DESCRIPTOR :SQLDA} SQL{CLOSE C1}"] {
+        assert_eq!(run(&of_result, statements, "N IA IB"), ("+0000000000+0014+0000+0000\n".into(), Ok(0)), "{statements}");
     }
 }
 

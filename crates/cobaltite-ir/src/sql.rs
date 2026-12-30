@@ -2786,10 +2786,11 @@ impl Lowerer<'_> {
                 if let Some(more) = &more {
                     self.hosts(more, false, &mut uses, &mut into)?;
                 }
-                // The result of a stored procedure of OpenESQL, `:R = CALL P` and `EXECSP :R = P`, after the others: CLOSE
+                // The result of a stored procedure of OpenESQL, `:R = CALL P` and `EXECSP :R = P`, before the others, as in the text: the
+                // uses of a cursor are in the order of its text, by which one item for the result and a parameter is told apart. CLOSE
                 // gives it, as it does the parameters which come back (OPEN, HRDBRHESQL0L of Visual COBOL 11.0).
                 if self.open_esql.is_some() && (query.has_child("callStatement") || query.has_child("execspStatement")) {
-                    uses.append(&mut into);
+                    uses.splice(0..0, into);
                 }
                 if uses.iter().any(|h| h.occurs.is_some()) {
                     return error(d, format!("not supported: the cursor {name}, as it has tables"));
