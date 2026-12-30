@@ -18,7 +18,7 @@ What an entry of the Data Division of a Micro Focus program makes: which storage
 | `crates/cobaltite-semantics/src/storage.rs`, `layout.rs` | The bytes of a usage by the rules of the dialect; offsets, slack bytes, redefinitions | all, and `layout` and the graph |
 | `crates/cobaltite-semantics/src/constant_expressions.rs` | Values of level 78 | all |
 | `crates/cobaltite-semantics/src/number_clauses.rs` | Which entries can have BLANK WHEN ZERO, and which pictures S | all |
-| `crates/cobaltite-semantics/src/forbidden.rs` | CONSTANT, REDEFINES and level 78 where the pages forbid them ([below](#constants-redefines-and-names-of-level-78-which-the-pages-forbid)) | check, lint, and the refusals of the three ways |
+| `crates/cobaltite-semantics/src/forbidden.rs` | CONSTANT, REDEFINES, VALUE, EXTERNAL and level 78 where the pages forbid them ([below](#constants-redefines-and-names-of-level-78-which-the-pages-forbid)) | check, lint, and the refusals of the three ways |
 | `crates/cobaltite-semantics/src/types.rs` | Which VALUE fits which item | check, and the refusals of the three ways |
 | `crates/cobaltite-ir/src/lower.rs` | An item as the kind which the operations work with; first values; what is not executed | run, compiled, Java |
 | `crates/cobaltite-java/src/data.rs` | The items as fields and views | Java |
@@ -221,9 +221,9 @@ What is given back needs no new code: commas and semicolons are skipped between 
 
 ## Constants, REDEFINES and names of level 78 which the pages forbid
 
-Micro Focus only (`Rules::forbids_constants_which_change`, and not with `settings.acu`), at every release. No program of a class counts (`Program::is_object`), as CONSTANT is another clause there. All rules are in one file, `crates/cobaltite-semantics/src/forbidden.rs`. Each finding is a `Certainty::Sure` issue, or an unsure one [beside a gap](#certainty-and-the-end-of-the-lowering), and that is all: `lower.rs` turns each sure issue into an error, so `run`, `compile` and `java` refuse the program before anything runs, and `check` and `lint` tell it. The IR, interpreter, runtime, LLVM and Java have no rule and no change. Four forms which no page settles are points of the registry, refused by default: `UDT073`, `UDT074`, `UDT075` and `UDT077`. `analyze` refuses nothing: the graph has the items and their lengths as before, and does not tell the error.
+Micro Focus only (`Rules::forbids_constants_which_change`, and not with `settings.acu`), at every release. The data of a class and of its objects do not count (`Program::is_object`), as CONSTANT is another clause there; the data of a method do (DAT-870, DAT-871). All rules are in one file, `crates/cobaltite-semantics/src/forbidden.rs`. Each finding is a `Certainty::Sure` issue, or an unsure one [beside a gap](#certainty-and-the-end-of-the-lowering), and that is all: `lower.rs` turns each sure issue into an error, so `run`, `compile` and `java` refuse the program before anything runs, and `check` and `lint` tell it. The IR, interpreter, runtime, LLVM and Java have no rule and no change. Four forms which no page settles are points of the registry, refused by default: `UDT073`, `UDT074`, `UDT075` and `UDT077`. `analyze` refuses nothing: the graph has the items and their lengths as before, and does not tell the error.
 
-The programs of the rows are in `apps/cobaltite-cli/tests/data_cases.txt`. What each did without the rules is in [probes/data-forbidden/cases.txt](probes/data-forbidden/cases.txt).
+The programs of the rows are in `apps/cobaltite-cli/tests/data_cases.txt`. What those up to DAT-813 did without the rules is in [probes/data-forbidden/cases.txt](probes/data-forbidden/cases.txt).
 
 ### Where it is called
 
@@ -240,7 +240,7 @@ One node gets one issue of these rules: a second finding at the same node is dro
 ### Certainty and the end of the lowering
 
 - **Beside a gap everything here is unsure.** If the program with the item, or the one with the statement, has a gap (`Program::gaps`), each issue of these rules is `Certainty::Unsure`, with the same words, and no point of the registry is asked. The lost text can hold the item which completes a group, a VALUE, the entry of a constant or the object of a REDEFINES. `Builder::certainty` does the same for REDEFINES today. The gap itself stops the program (DAT-600). For a constant before its entry a gap in a program around counts too, as the lost text can have a constant of the name.
-- **The end of the lowering is that of [BLANK WHEN ZERO](#where-the-lowering-stops).** It stands before the storage of any program and stops at each sure issue whose ID begins with `check.data.`. All three IDs here do, also those told at a statement of the Procedure Division. No second end is needed.
+- **The end of the lowering is that of [BLANK WHEN ZERO](#where-the-lowering-stops).** It stands before the storage of any program and stops at each sure issue whose ID begins with `check.data.`. All IDs here do, also those told at a statement of the Procedure Division. No second end is needed.
 - **What is told with both in place:** every sure issue of every program of the model, what is not understood, and the gaps, each once. Two faults of one entry, such as BLANK WHEN ZERO on a signed number and CONSTANT at level 02, are both told. What only the lowering finds is not told until the data description is right: DAT-494 has the message of CONSTANT alone, and not `K has the picture 1`.
 - `forbidden::check` runs behind `number_clauses::check`, which stands directly behind `layout::compute`. Neither reads the issues of the other. `Program::doubt` treats the issues here as all others.
 
@@ -377,6 +377,60 @@ Two sections differ for the records without a parent:
 
 `redefines` is the nearest earlier item of the name with the same parent and section, also when that redefines another one itself, so a chain needs no rule of its own. A table DEPENDING ON in one of the two is not looked at here.
 
+### VALUE where an entry cannot have it
+
+`value`, in `check`, ID `check.data.value-place`, at the `valueClause` of the entry: `C cannot have VALUE, as <why> (<page>): leave VALUE out<what to do>`. The clause counts which the item has by itself or by the type which its USAGE names (`DataItem::value_clause`); one of the type is told at the entry of the item, with `leave VALUE out of its type`. Condition-names and constants have a clause of their own entries, and are no items.
+
+The first line which holds is told, once for each VALUE:
+
+| Why | Page | What to do |
+| --- | --- | --- |
+| The item, or a group around it, has a `redefinesClause`: `it redefines A`, or `B, which it is in, redefines A` for the nearest one | HRLHLHPDF40K, HRLHLHPDF40R | [Below](#what-to-do-with-the-value-of-a-redefinition) |
+| The item or a group around it has an `externalClause`: `it is EXTERNAL`, or `E, which it is in, is EXTERNAL` | HRLHLHPDF409 | By a statement: [below](#what-to-do-with-the-value-of-a-redefinition) |
+| Its record is one of a file whose FD has the clause: `its file F is EXTERNAL`. Records are "data description entries subordinate to an FD or SD entry" | HRLHLHPDF409, HRLHLHPDF40D | the same |
+| A group around it has a VALUE: `G, which it is in, has one` for the nearest one | HRLHLHPDF40R: "cannot be specified at subordinate levels within this group" | `, or leave it out of G and give the other items in G a VALUE of their own`; with a VALUE at more groups around it, all are named, `out of H and G`, and the outermost has the items |
+
+- **It asks for the clause, and not for `redefines` alone.** The records of a file share their storage without the clause and can have a VALUE each (DAT-828), and the record behind a CD has `redefines` by its place.
+- Every section counts, also those where VALUE only tells INITIALIZE something: the two pages name none as an exception.
+- Not told here, as it is told already: VALUE of an item in a TYPEDEF (`check.types.value-in-type`), VALUE beside a type (`check.types.refused`) and in an XD (`check.data.xd`).
+- The VALUE of a group with items which are not DISPLAY, or are JUSTIFIED or SYNCHRONIZED, runs, though the page forbids it (DAT-139, DAT-140, DAT-333): the page tells the result, as "the group area is initialized without consideration for the individual elementary or group items".
+- Two faults of one entry are two messages: REDEFINES behind other storage is told at its clause, and VALUE at its own.
+
+#### What to do with the VALUE of a redefinition
+
+`in_place_of_value`, by the item A which has the storage first, behind all redefinitions around and below. The first line which holds:
+
+| Condition | Words behind `leave VALUE out` |
+| --- | --- |
+| All bytes of the item have a first value, by a VALUE of A, of items in it or of a group around it | `, as the storage has the first value of A`, or of that group |
+| A, or a named item in it, has the same bytes and is described alike (`is_alike`), and can have a VALUE: no type (HRLHLHPDF40Q), no INDEX, not EXTERNAL, and no other VALUE around it or in it | `, and give it to A` |
+| The item has no name | `, give the item a name, and the value with a statement, such as MOVE` |
+| Else | `, and give the value with a statement, such as MOVE`, or `SET` for an address or an index |
+
+- `is_alike`: both are characters (alphanumeric items of USAGE DISPLAY, or groups of such items which can have a VALUE), or both are elementary with the same USAGE, SIGN and picture. The VALUE ZERO of a COMP item is binary zeros, and at `PIC X(4)` it is the characters `0000` (DAT-860). Neither has OCCURS nor is in a table.
+- An item whose layout is not certain, or which is only partly covered by first values, gets the statement: it is right for every kind.
+
+### EXTERNAL where an entry cannot have it
+
+`external_clause`, in `check`, ID `check.data.external-place`, at the `externalClause` of the entry: `E cannot be EXTERNAL, as <why> (<page>): <what to do>`. "The EXTERNAL clause can be specified only in data description entries in the Working-Storage Section whose level-number is 01" (HRLHLHPDF402). The first line which holds is told:
+
+| Why | Page | What to do |
+| --- | --- | --- |
+| 1. `it is a record of the file F`, or `it is in a record of the file F` | HRLHLHPDF402, HRLHLHPDF409 | `give EXTERNAL to the FD, or leave it out`; for a sort file, or where a record of the file has a VALUE, `leave EXTERNAL out` |
+| 2. `it redefines A` | HRLHLHPDF402 | `leave EXTERNAL out, as A has it for the same storage` where the first item of the storage has it; `leave EXTERNAL out, and give it to A if the storage has to be external` where that can have it and no VALUE is in it; else `leave EXTERNAL out` |
+| 3. `it is in the LOCAL-STORAGE SECTION` | HRLHLHPDF306, HRLHLHPDF402 | `describe it in the WORKING-STORAGE SECTION, or leave EXTERNAL out` |
+| 4. `it is not in the WORKING-STORAGE SECTION` | HRLHLHPDF402, HRLHLHPDF409 | `describe it there, or leave EXTERNAL out` |
+| 5. `it is of level 02 and not 01`, 77 too: no example of the manuals has the clause there | HRLHLHPDF402 | `describe it at level 01, or leave EXTERNAL out` |
+| 6. `it has no name` | HRLHLHPDF402 | `describe it with a name, or leave EXTERNAL out` |
+| 7. `it has THREAD-LOCAL` | HRLHLHPDF402 | `leave out one of the two clauses` |
+
+- Told already, and not here: in the Thread-Local-Storage Section (`Builder::walk`, HRLHLHPDF304), beside TYPEDEF (`check.types.beside-typedef`) and in an XD (`check.data.xd`).
+- The REDEFINES is told before section, level and name, as none of these would do for such an entry (DAT-868, DAT-869). In lines 3 to 6 the words have all that the entry lacks: `describe it there at level 01 with a name without THREAD-LOCAL, or leave EXTERNAL out`.
+- With a VALUE too, both are told, each at its clause.
+- In a method the clause is allowed in the Working-Storage Section (HRLHLHPDF409, DAT-870). Not yet: EXTERNAL of instance data, which that page forbids; it is taken.
+- The other dialects keep `not supported: EXTERNAL here` of `lower.rs` (DAT-858).
+- Not yet: a record without a name of a file with EXTERNAL or GLOBAL, which the same page forbids. It runs.
+
 ### LENGTH, SIZE and START in a level 78
 
 `check`, ID `check.data.level-78`, at the entry of the constant, whether anything uses it or not. For each constant whose node is a `constantEntry` with a `constantValueClause`, each name behind LENGTH, SIZE or START is looked up with `named_item` of `constant_expressions.rs`; one it does not find is told where it is told today. The entries are those of `entries_in` of the same file. An item which its type gives is where the item with the type is written: go up `parent` to the first written one.
@@ -440,6 +494,11 @@ What to do is by the place of the name; the first that holds:
   - `the_words_for_a_constant_before_its_entry`: each of the four places;
   - `names_before_their_entries_hrlhlhclanu014f005`: THRU, FALSE and `ALL K`, `OCCURS 1 TO K DEPENDING ON`, the picture of a screen item, `78 K VALUE K + 1`, a constant named twice;
   - `other_dialects_are_as_before`: the programs of DAT-121, 511, 530 and 545 with IBM and GnuCOBOL have no issue with these three IDs. DAT-530 and 545 only where the dialect has level 78;
+  - `a_value_in_a_redefinition_hrlhlhpdf40k_hrlhlhpdf40r`: the forms of the clause, the sections, what to do by the first item, one message for each VALUE, and the entries beside which are valid;
+  - `a_value_in_a_group_with_value_hrlhlhpdf40r`: the same for a group with VALUE;
+  - `a_value_in_an_external_record_hrlhlhpdf409`: the same for EXTERNAL, of items and of files;
+  - `an_external_clause_out_of_its_place_hrlhlhpdf402`: each line of the table for EXTERNAL, and the valid entries beside it;
+  - `records_of_the_precompilers_have_their_values`: the copybooks which Cobaltite has have no issue. The SQLCA which OpenESQL makes without one is no item of the program.
 - `points_of_constants_and_redefines_udt073` in `data_cases.rs`: `check --json` names the code of each point at the default, and each way tells it once; at `unguaranteed` each way warns once.
 - `forbidden_forms_are_told_once_guid_7f6b6b3b` there: run, compile, java, `check` and `lint` tell the words once.
 - `guide_on_data_descriptions` in `data_cases.rs` runs the examples of the guide and each remedy as it is written there, in run, compiled and Java, and tries the setting of the page.
@@ -462,6 +521,11 @@ Each ran without a word and is refused now. For the four points `--unspecified <
 | A constant before its entry, with a GLOBAL one of the program around (`UDT077`) | The outer one in PICTURE and OCCURS, the own one in VALUE and a condition-name | Put the entry before, or give one of the two another name, or set the point | DAT-677, DAT-678, DAT-675 |
 | REDEFINES of an item with CONSTANT | The redefinition lay on it | Leave out one of the two clauses | DAT-528 |
 | REDEFINES with other storage between, at any level (records of the Linkage Section: above) | The redefinition lay on its object | Put it right behind the object | DAT-510, DAT-512 |
+| VALUE at an item with REDEFINES, or at one in it | The first value of the redefined item was overwritten; in the Linkage Section only INITIALIZE TO VALUE used it | A statement, once in a program which is called again; or VALUE at the item with the same bytes; or none, where the storage has a value | DAT-815, DAT-832, DAT-863, DAT-865, DAT-867, DAT-874, DAT-875 |
+| VALUE at a group and at an item in it | The value of the item, over that of the group | Give each item its VALUE, and the groups none; or leave that of the item out | DAT-835, DAT-836, DAT-873 |
+| VALUE in an EXTERNAL record or in a record of an EXTERNAL file | The item started with spaces; only INITIALIZE TO VALUE used it | Give the value with a statement in the program which runs first | DAT-844 |
+| EXTERNAL below level 01, in the Linkage Section, or beside REDEFINES | None: other programs did not see the item | Describe the item at level 01 of Working-Storage, give the clause to the redefined item or to the FD, or leave it out | DAT-855, DAT-856, DAT-857 |
+| EXTERNAL at level 77, or beside THREAD-LOCAL | The item was external | Level 01; one of the two clauses | DAT-855 |
 | Level 78 with LENGTH OF a group which no item follows yet | The length of the whole group, also of the items behind the constant | Put the level 78 behind the next item | DAT-531, DAT-533 |
 | Level 78 with LENGTH, SIZE or START OF a later item | The value of that item | Put the level 78 behind it | DAT-534 |
 | A constant before its level 78 entry in VALUE, a condition-name, a file description, SELECT, a screen or the subscript of another level 78 | Its value | Put the level 78 before it, or write the value; in the Environment Division only the value | DAT-553, DAT-554, DAT-622, DAT-623 |
@@ -541,7 +605,7 @@ So one item with NO BLANK SCREEN does not keep the screen when another one shown
 | BLANK WHEN ZERO of a group, of a picture which is no number or has S, and of a USAGE which is not DISPLAY, in items, reports and screens, in every dialect; but not of a screen group of Micro Focus; of a screen item of GnuCOBOL which shows a number without PICTURE: not yet | `crates/cobaltite-semantics/src/number_clauses.rs`: [the rule](#blank-when-zero), `check.data.blank-when-zero`; the last one in `crates/cobaltite-ir/src/screens/gnucobol.rs`; `UDT072` for S with ISO:1985 |
 | S in a picture with other symbols than 9, V and P | the same file, order 0, `check.data.picture` |
 | Any sure issue of a data description or of a type | `lower_as` of `crates/cobaltite-ir/src/lower.rs`: the lowering ends [before a first value is computed](#where-the-lowering-stops) |
-| CONSTANT, REDEFINES and names of level 78 which the pages forbid | `forbidden.rs`, for the whole program: [the section above](#constants-redefines-and-names-of-level-78-which-the-pages-forbid) has the conditions and words |
+| CONSTANT, REDEFINES, VALUE, EXTERNAL and names of level 78 which the pages forbid | `forbidden.rs`, for the whole program: [the section above](#constants-redefines-and-names-of-level-78-which-the-pages-forbid) has the conditions and words |
 | `SET ADDRESS OF` a CONSTANT item, and EXEC CICS which sets its address; REDEFINES at level 01 or 77 of the Linkage Section with a record between; a change of an item whose group type has CONSTANT | `forbidden.rs`, the points `UDT073`, `UDT074` and `UDT075` |
 | A constant before its entry, where a program around has a GLOBAL one of the name | `forbidden.rs`, the point `UDT077` |
 | INITIALIZE of a group with an item whose type has CONSTANT: not yet | `forbidden.rs`, `kept_by_initialize` |

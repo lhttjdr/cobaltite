@@ -29,7 +29,7 @@ Related: [README](../README.md) · [compatibility](dialects/compatibility/README
 - [methods](using/methods.md): what to write instead when a phrase of `METHOD-ID` or an `OPERATOR-ID` of Micro Focus is refused.
 - [control flow](using/control-flow.md): what to change when `PERFORM`, `NOT` or `SET … TO TRUE` of Micro Focus does something unexpected or stops the run.
 - [`VALUE` with two numbers](using/value.md): what to change when `VALUE 10 -1` or `VALUE 1 1` is refused.
-- [`CONSTANT`, `REDEFINES` and level 78](using/data-descriptions.md): what to change or set when one of them is refused in a program of Micro Focus.
+- [`CONSTANT`, `REDEFINES`, `VALUE`, `EXTERNAL` and level 78](using/data-descriptions.md): what to change or set when one of them is refused in a program of Micro Focus.
 - [`WITH DATA`](using/with-data.md): why a class of Micro Focus with a digit in its name gives another result than in older versions, or runs now.
 - [move](using/move.md): why a `MOVE` to several items of GnuCOBOL gives another value than in older versions, and what to do.
 - [The `PROCEDURE DIVISION` of a class](using/class-initialization.md): why the statements which initialize a class of Micro Focus run now, and which methods can no longer use the `LOCAL-STORAGE` of the class.

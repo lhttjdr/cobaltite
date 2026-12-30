@@ -1,10 +1,10 @@
-//! CONSTANT, REDEFINES and names of level 78 which the pages of Micro Focus forbid (design/data-descriptions.md). The programs of the
+//! CONSTANT, REDEFINES, VALUE, EXTERNAL and names of level 78 which the pages of Micro Focus forbid (design/data-descriptions.md). The programs of the
 //! rows are in `data_cases.txt` of cobaltite-cli; here is what a row for each cause would only repeat.
 
 use cobaltite_parser::{CobolParser, Dialect as Syntax, ParserConfig, SourceFormat};
 use cobaltite_semantics::*;
 
-const IDS: [&str; 3] = [ids::DATA_CONSTANT_ITEM, ids::DATA_LEVEL_78, ids::DATA_REDEFINES];
+const IDS: [&str; 5] = [ids::DATA_CONSTANT_ITEM, ids::DATA_LEVEL_78, ids::DATA_REDEFINES, ids::DATA_VALUE_PLACE, ids::DATA_EXTERNAL_PLACE];
 const NONE: [&str; 0] = [];
 
 fn model_by(name: &str, dialect: Dialect, source: &str, change: impl Fn(&mut Rules, &mut Options)) -> Model {
@@ -43,6 +43,14 @@ fn program(data: &str, procedure: &str) -> String {
 
 fn working(data: &str, procedure: &str) -> String {
     program(&format!("WORKING-STORAGE SECTION.\n{data}"), procedure)
+}
+
+/// A program with an XD of the XML syntax, whose items have no VALUE and no EXTERNAL (BKDIDIXMLES004), which is told where they are built.
+fn of_xd(record: &str) -> String {
+    let source = format!("$SET PREPROCESS(PREXML) ENDP\nIDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n SELECT F ASSIGN \"f.xml\" ORGANIZATION IS XML.\nDATA DIVISION.\nFILE SECTION.\nXD F.\n{record}\nPROCEDURE DIVISION.\nSTOP RUN.\n");
+    let model = model_by("MF", Dialect::MicroFocus, &source, |_, _| {});
+    assert_eq!(model.programs[0].issues.iter().filter(|i| i.id == ids::DATA_XD).count(), 1, "{source}");
+    source
 }
 
 #[track_caller]
@@ -314,6 +322,10 @@ fn beside_a_gap_nothing_is_sure() {
         ("01 K CONSTANT PIC X VALUE \"A\".\n", "MOVE \"B\" TO K"),
         ("01 T TYPEDEF CONSTANT.\n 05 TA PIC X.\n01 U USAGE T.\n", "MOVE \"B\" TO U"),
         ("LINKAGE SECTION.\n01 A PIC X.\n01 B PIC X.\n01 C REDEFINES A PIC X.\n", "CONTINUE"),
+        ("01 A PIC X.\n01 B REDEFINES A PIC X VALUE \"B\".\n", "CONTINUE"),
+        ("01 G VALUE \"A\".\n 05 A PIC X VALUE \"B\".\n", "CONTINUE"),
+        ("01 E EXTERNAL PIC X VALUE \"B\".\n", "CONTINUE"),
+        ("77 E EXTERNAL PIC X.\n", "CONTINUE"),
     ] {
         let source = working(data, procedure);
         let sure = told(&source);
@@ -453,14 +465,252 @@ fn the_words_for_a_constant_before_its_entry() {
     one(&working("78 K VALUE K.", "CONTINUE"), "write a value which does not need K");
 }
 
+/// VALUE at or below an entry with REDEFINES (HRLHLHPDF40K, HRLHLHPDF40R): each form of the clause and place of the entry, and what to do.
+#[test]
+fn a_value_in_a_redefinition_hrlhlhpdf40k_hrlhlhpdf40r() {
+    const B: &str = "B cannot have VALUE, as it redefines A (HRLHLHPDF40K, HRLHLHPDF40R): leave VALUE out";
+    const A: &str = "01 A PIC X(4).\n";
+    const TO_A: &str = ", and give it to A";
+    const MOVE: &str = ", and give the value with a statement, such as MOVE";
+    for (entry, what) in [
+        ("01 B REDEFINES A PIC X(4) VALUE \"ABCD\".", TO_A),
+        ("01 B REDEFINES A PIC X(4) VALUE IS SPACES.", TO_A),
+        ("01 B REDEFINES A PIC X(4) VALUE ALL \"*\".", TO_A),
+        ("01 B REDEFINES A VALUE \"ABCD\".", TO_A),
+        ("01 B PIC X(4) REDEFINES A VALUE \"ABCD\".", TO_A),
+        ("01 B REDEFINES A PIC X(4) VALUES ARE \"ABCD\".", TO_A),
+        ("01 B REDEFINES A VALUE \"ABCD\".\n 05 PIC XX.\n 05 PIC XX.", TO_A),
+        // Other bytes, or another kind of item.
+        ("01 B REDEFINES A PIC X(3) VALUE \"ABC\".", MOVE),
+        ("01 B REDEFINES A PIC X(5) VALUE \"ABCDE\".", MOVE),
+        ("01 B REDEFINES A COMP-1 VALUE ZERO.", MOVE),
+        ("01 B REDEFINES A PIC 9(8) COMP VALUE ZERO.", MOVE),
+        ("01 B REDEFINES A PIC S9(7) COMP-3 VALUE 1.", MOVE),
+        ("78 K VALUE 5.\n01 B REDEFINES A PIC 9 VALUE K.", MOVE),
+        ("01 B REDEFINES A PIC 9(4) VALUE 1.\n 88 ONE VALUE 1.", MOVE),
+        ("01 B REDEFINES A PIC X OCCURS 4 VALUE \"*\".", MOVE),
+    ] {
+        assert_eq!(told(&working(&format!("{A}{entry}"), "CONTINUE")), [format!("{B}{what}")], "{entry}");
+    }
+    one(&working("01 A PIC X(4).\n01 REDEFINES A.\n 05 PIC XX VALUE \"BB\".", "CONTINUE"), "leave VALUE out, give the item a name, and the value with a statement, such as MOVE");
+    one(&working("77 A PIC X.\n77 B REDEFINES A PIC X VALUE \"B\".", "CONTINUE"), B);
+    one(&program("THREAD-LOCAL-STORAGE SECTION.\n01 A PIC X.\n01 B REDEFINES A PIC X VALUE \"B\".", "CONTINUE"), B);
+    // A string which Pro*COBOL makes a group of: told once, at its entry.
+    let varying = told_by_pro_cobol(&working("01 A PIC X(9).\n01 B REDEFINES A.\n 05 V PIC X(5) VARYING VALUE \"V\".", "CONTINUE"));
+    assert!(varying.len() == 1 && varying[0].starts_with("V cannot have VALUE, as B, which it is in, redefines A ("), "{varying:?}");
+    // What to do, by the item which has the storage first.
+    for (first, what) in [
+        ("01 A.\n 05 A1 PIC XX.\n 05 A2 PIC XX.", TO_A),
+        ("01 A.\n 05 A1 PIC XX VALUE \"A1\".\n 05 A2 PIC XX VALUE \"A2\".", ", as the storage has the first value of A"),
+        ("01 A VALUE \"A\".\n 05 A1 PIC X(4).", ", as the storage has the first value of A"),
+        ("01 A.\n 05 A1 PIC XX.\n 05 A2 PIC XX VALUE \"A2\".", MOVE),
+        ("01 A.\n 05 A1 PIC XX.\n 05 A2 PIC 9(4) COMP.", MOVE),
+        ("01 A.\n 05 A1 PIC X(4) JUSTIFIED.", ", and give it to A1"),
+        ("01 A.\n 05 A1 OCCURS 2.\n  10 A2 PIC X VALUE \"*\".\n  10 A3 PIC X.", MOVE),
+        ("01 A PIC 9(4).", MOVE),
+        ("01 T TYPEDEF PIC X(4).\n01 A USAGE T.", MOVE),
+    ] {
+        let source = working(&format!("{first}\n01 B REDEFINES A PIC X(4) VALUE \"ABCD\"."), "CONTINUE");
+        assert_eq!(told(&source), [format!("{B}{what}")], "{first}");
+    }
+    // Items of one description, and those which only look so.
+    for (first, second, what) in [
+        ("PIC 9(4) COMP", "PIC 9(4) COMP VALUE 1", TO_A),
+        ("PIC 9999", "PIC 9(4) VALUE 1", TO_A),
+        ("COMP-1", "COMP-1 VALUE ZERO", TO_A),
+        ("POINTER", "POINTER VALUE NULL", TO_A),
+        ("PIC X(8)", "POINTER VALUE NULL", ", and give the value with a statement, such as SET"),
+        ("PIC 9(4) COMP", "PIC S9(4) COMP VALUE 1", MOVE),
+        ("PIC 99V99", "PIC 9(4) VALUE 1", MOVE),
+        ("PIC 9(4) COMP", "PIC 9(4) COMP-5 VALUE 1", MOVE),
+        ("PIC S9(3) SIGN LEADING SEPARATE", "PIC S9(3) SIGN TRAILING SEPARATE VALUE 1", MOVE),
+    ] {
+        assert_eq!(told(&working(&format!("01 A {first}.\n01 B REDEFINES A {second}."), "CONTINUE")), [format!("{B}{what}")], "{first} {second}");
+    }
+    // Within a table: one item for each occurrence.
+    one(&working("01 T.\n 05 E OCCURS 3.\n  10 A PIC XX.\n  10 B REDEFINES A PIC XX VALUE \"BB\".", "CONTINUE"), "leave VALUE out, and give it to A");
+    // Each VALUE once, by the nearest redefinition around it.
+    let two = working("01 A PIC X(4).\n01 B REDEFINES A.\n 05 C PIC XX VALUE \"CC\".\n 05 D REDEFINES C PIC XX VALUE \"DD\".", "CONTINUE");
+    assert_eq!(
+        told(&two),
+        [
+            "C cannot have VALUE, as B, which it is in, redefines A (HRLHLHPDF40K, HRLHLHPDF40R): leave VALUE out, and give the value with a statement, such as MOVE",
+            "D cannot have VALUE, as it redefines C (HRLHLHPDF40K, HRLHLHPDF40R): leave VALUE out, and give the value with a statement, such as MOVE",
+        ]
+    );
+    // What the types refuse is not told twice: VALUE in a type, and beside one.
+    for (data, id) in [
+        ("01 T TYPEDEF.\n 05 A PIC X.\n 05 B REDEFINES A PIC X VALUE \"B\".\n01 I USAGE T.", ids::TYPES_VALUE_IN_TYPE),
+        ("01 T TYPEDEF PIC X.\n01 A PIC X.\n01 B REDEFINES A USAGE T VALUE \"B\".", ids::TYPES_REFUSED),
+    ] {
+        let model = model_by("MF", Dialect::MicroFocus, &working(data, "CONTINUE"), |_, _| {});
+        let sure: Vec<_> = model.programs[0].issues.iter().filter(|i| i.certainty == Certainty::Sure).map(|i| i.id).collect();
+        assert_eq!(sure, [id], "{data}");
+    }
+    nothing(&of_xd("01 R.\n 05 A PIC X.\n 05 B REDEFINES A PIC X VALUE 'a'."));
+    // The record behind a CD lies on its area without the clause.
+    nothing(&program("COMMUNICATION SECTION.\nCD CI FOR INPUT.\n01 A PIC X(87) VALUE \"A\".", "CONTINUE"));
+    // No VALUE of a redefinition: condition-names, constants, and entries behind it.
+    for data in [
+        "01 A PIC X.\n01 B REDEFINES A PIC 9.\n 88 ONE VALUE 1.\n 88 MORE VALUES 2 THRU 5 7.",
+        "01 A PIC X.\n01 B REDEFINES A.\n 05 C PIC 9.\n 78 K VALUE 1.\n01 D PIC X VALUE \"D\".",
+        "01 G.\n 05 A.\n  10 A1 PIC X VALUE \"1\".\n 05 B REDEFINES A PIC X.\n 05 C PIC X VALUE \"C\".",
+        "01 A VALUE \"AB\".\n 05 A1 PIC X.\n 05 A2 PIC X.\n01 B REDEFINES A PIC XX.\n77 C PIC X VALUE \"C\".",
+    ] {
+        nothing(&working(data, "CONTINUE"));
+    }
+    nothing(&program("WORKING-STORAGE SECTION.\n01 A PIC X.\n01 B REDEFINES A PIC X.\nLOCAL-STORAGE SECTION.\n01 C PIC X VALUE \"C\".", "CONTINUE"));
+}
+
+/// VALUE in a group with VALUE (HRLHLHPDF40R): "cannot be specified at subordinate levels within this group".
+#[test]
+fn a_value_in_a_group_with_value_hrlhlhpdf40r() {
+    let what = |group: &str| format!("which it is in, has one (HRLHLHPDF40R): leave VALUE out, or leave it out of {group} and give the other items in {group} a VALUE of their own");
+    for (data, group) in [
+        ("01 G VALUE \"AB\".\n 05 A PIC XX VALUE \"CD\".", "G"),
+        ("01 G VALUE SPACES.\n 05 A PIC 9 COMP VALUE 0.", "G"),
+        ("01 G VALUE \"AB\".\n 05 H.\n  10 A PIC XX VALUE \"CD\".", "G"),
+        ("01 R.\n 05 G OCCURS 3 VALUE \"AB\".\n  10 A PIC XX VALUE \"CD\".", "G"),
+        ("01 G VALUE \"ABAB\".\n 05 A PIC XX OCCURS 2 VALUE \"CD\" FROM (2).", "G"),
+        ("01 G GROUP-USAGE NATIONAL VALUE N\"AB\".\n 05 A PIC N(2) VALUE N\"CD\".", "G"),
+    ] {
+        one(&working(data, "CONTINUE"), &format!("A cannot have VALUE, as {group}, {}", what(group)));
+    }
+    one(&program("LINKAGE SECTION.\n01 G VALUE \"AB\".\n 05 A PIC XX VALUE \"CD\".", "CONTINUE"), "A cannot have VALUE, as G, which it is in, has one (");
+    one(&program("LOCAL-STORAGE SECTION.\n01 G VALUE \"AB\".\n 05 A PIC XX VALUE \"CD\".", "CONTINUE"), "A cannot have VALUE, as G, which it is in, has one (");
+    one(&working("01 T TYPEDEF PIC XX VALUE \"CD\".\n01 G VALUE \"AB\".\n 05 A USAGE T.", "CONTINUE"), "A cannot have VALUE, as G, which it is in, has one (HRLHLHPDF40R): leave VALUE out of its type, or leave it out of G");
+    // The nearest group is named, and each VALUE is told once: also where it is in a redefinition too.
+    let nested = working("01 G VALUE \"AB\".\n 05 H VALUE \"CD\".\n  10 A PIC XX VALUE \"EF\".", "CONTINUE");
+    assert_eq!(told(&nested), [format!("H cannot have VALUE, as G, {}", what("G")), format!("A cannot have VALUE, as H, {}", what("H").replace("out of H", "out of H and G").replace("items in H", "items in G"))]);
+    let redefined = working("01 X PIC XX.\n01 G REDEFINES X VALUE \"AB\".\n 05 A PIC XX VALUE \"CD\".", "CONTINUE");
+    let found = told(&redefined);
+    assert!(found.len() == 2 && found.iter().all(|t| t.contains("redefines X (HRLHLHPDF40K")), "{found:?}");
+    // The first item of a redefinition in such a group can have no VALUE: the storage has that of the group.
+    one(&working("01 G VALUE \"AB\".\n 05 A PIC XX.\n 05 B REDEFINES A PIC XX VALUE \"CD\".", "CONTINUE"), "leave VALUE out, as the storage has the first value of G");
+    // Condition-names, a constant, items beside and behind the group, and a string of Pro*COBOL, whose parts are in it.
+    for data in [
+        "01 G VALUE \"AB\".\n 88 G1 VALUE \"AB\".\n 05 A PIC XX.\n  88 A1 VALUE \"AB\".\n 78 K VALUE 1.",
+        "01 R.\n 05 G VALUE \"AB\".\n  10 A PIC XX.\n 05 B PIC X VALUE \"B\".\n01 C PIC X VALUE \"C\".",
+        "01 R.\n 05 B PIC X VALUE \"B\".\n 05 G VALUE \"AB\".\n  10 A PIC XX.\n77 C PIC X VALUE \"C\".",
+    ] {
+        nothing(&working(data, "CONTINUE"));
+    }
+    assert_eq!(told_by_pro_cobol(&working("01 V PIC X(5) VARYING VALUE \"V\".", "CONTINUE")), NONE);
+}
+
+/// VALUE in an EXTERNAL record (HRLHLHPDF409), and in the records of an EXTERNAL file, which are subordinate to its FD (HRLHLHPDF40D).
+#[test]
+fn a_value_in_an_external_record_hrlhlhpdf409() {
+    const WHAT: &str = "is EXTERNAL (HRLHLHPDF409): leave VALUE out, and give the value with a statement, such as MOVE";
+    for (data, name, whose) in [
+        ("01 E EXTERNAL PIC X VALUE \"A\".", "E", "it"),
+        ("01 E PIC X VALUE \"A\" IS EXTERNAL AS \"name\".", "E", "it"),
+        ("01 E EXTERNAL VALUE \"A\".\n 05 A PIC X.", "E", "it"),
+        ("01 E EXTERNAL.\n 05 A PIC X VALUE \"A\".", "A", "E, which it is in,"),
+        ("01 E EXTERNAL.\n 05 G.\n  10 A PIC X OCCURS 3 VALUE \"A\".", "A", "E, which it is in,"),
+    ] {
+        one(&working(data, "CONTINUE"), &format!("{name} cannot have VALUE, as {whose} {WHAT}"));
+    }
+    one(&working("01 T TYPEDEF PIC X VALUE \"A\".\n01 E EXTERNAL USAGE T.", "CONTINUE"), "E cannot have VALUE, as it is EXTERNAL (HRLHLHPDF409): leave VALUE out of its type");
+    // With a VALUE around it too, the record is named, and each is told once.
+    let both = told(&working("01 E EXTERNAL VALUE \"A\".\n 05 A PIC X VALUE \"A\".", "CONTINUE"));
+    assert!(both.len() == 2 && both.iter().all(|t| t.contains("EXTERNAL (HRLHLHPDF409)")), "{both:?}");
+    let file = |external: &str, records: &str| {
+        format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n SELECT F ASSIGN \"f\".\n SELECT G ASSIGN \"g\".\nDATA DIVISION.\nFILE SECTION.\nFD F{external}.\n{records}\nFD G.\n01 S PIC X VALUE \"S\".\nWORKING-STORAGE SECTION.\n01 W PIC X VALUE \"W\".\nPROCEDURE DIVISION.\nSTOP RUN.\n")
+    };
+    const RECORDS: &str = "01 R1 PIC X.\n01 R2.\n 05 A PIC X VALUE \"A\".";
+    one(&file(" IS EXTERNAL", RECORDS), "A cannot have VALUE, as its file F is EXTERNAL (HRLHLHPDF409, HRLHLHPDF40D): leave VALUE out, and give the value with a statement");
+    nothing(&file("", RECORDS));
+    nothing(&file(" IS EXTERNAL", "01 R1 PIC X.\n 88 Y VALUE \"Y\"."));
+    // The redefinition of an EXTERNAL record can have none, and neither can the record.
+    one(&working("01 E EXTERNAL PIC X.\n01 B REDEFINES E PIC 9 VALUE 1.", "CONTINUE"), "redefines E (HRLHLHPDF40K, HRLHLHPDF40R): leave VALUE out, and give the value with a statement");
+    // Condition-names (HRLHLHPDF409), items behind the record, and another program with the record.
+    one(&working("01 P EXTERNAL POINTER VALUE NULL.", "CONTINUE"), "leave VALUE out, and give the value with a statement, such as SET");
+    nothing(&working("01 E EXTERNAL.\n 88 E1 VALUE \"A\".\n 05 A PIC X.\n  88 A1 VALUE \"A\".\n01 B PIC X VALUE \"B\".\n77 C PIC X VALUE \"C\".", "CONTINUE"));
+}
+
+/// Where EXTERNAL cannot be (HRLHLHPDF402, HRLHLHPDF409, HRLHLHPDF306), and what to do.
+#[test]
+fn an_external_clause_out_of_its_place_hrlhlhpdf402() {
+    for (data, message) in [
+        ("01 G.\n 05 E EXTERNAL PIC X.", "E cannot be EXTERNAL, as it is of level 05 and not 01 (HRLHLHPDF402): describe it at level 01, or leave EXTERNAL out"),
+        ("77 E PIC X EXTERNAL.", "E cannot be EXTERNAL, as it is of level 77 and not 01 (HRLHLHPDF402): describe it at level 01, or leave EXTERNAL out"),
+        ("01 E EXTERNAL.\n 05 A PIC X EXTERNAL.", "A cannot be EXTERNAL, as it is of level 05 and not 01 (HRLHLHPDF402): describe it at level 01, or leave EXTERNAL out"),
+        ("01 EXTERNAL PIC X.", "FILLER cannot be EXTERNAL, as it has no name (HRLHLHPDF402): describe it with a name, or leave EXTERNAL out"),
+        ("01 FILLER EXTERNAL AS \"name\" PIC X.", "FILLER cannot be EXTERNAL, as it has no name (HRLHLHPDF402): describe it with a name, or leave EXTERNAL out"),
+        ("01 A PIC X.\n01 E REDEFINES A EXTERNAL PIC X.", "E cannot be EXTERNAL, as it redefines A (HRLHLHPDF402): leave EXTERNAL out, and give it to A if the storage has to be external"),
+        ("01 A PIC X EXTERNAL.\n01 E REDEFINES A EXTERNAL PIC X.", "E cannot be EXTERNAL, as it redefines A (HRLHLHPDF402): leave EXTERNAL out, as A has it for the same storage"),
+        ("01 E EXTERNAL THREAD-LOCAL PIC X.", "E cannot be EXTERNAL, as it has THREAD-LOCAL (HRLHLHPDF402): leave out one of the two clauses"),
+        // Two faults: what to do has both, or the one is told which nothing else corrects.
+        ("01 G.\n 05 EXTERNAL PIC X.", "FILLER cannot be EXTERNAL, as it is of level 05 and not 01 (HRLHLHPDF402): describe it at level 01 with a name, or leave EXTERNAL out"),
+        ("77 E EXTERNAL THREAD-LOCAL PIC X.", "E cannot be EXTERNAL, as it is of level 77 and not 01 (HRLHLHPDF402): describe it at level 01 without THREAD-LOCAL, or leave EXTERNAL out"),
+        ("LINKAGE SECTION.\n77 E EXTERNAL PIC X.", "E cannot be EXTERNAL, as it is not in the WORKING-STORAGE SECTION (HRLHLHPDF402, HRLHLHPDF409): describe it there at level 01, or leave EXTERNAL out"),
+        ("LINKAGE SECTION.\n01 A PIC X.\n01 E REDEFINES A EXTERNAL PIC X.", "E cannot be EXTERNAL, as it redefines A (HRLHLHPDF402): leave EXTERNAL out"),
+        ("01 A PIC X.\n01 REDEFINES A EXTERNAL PIC X.", "FILLER cannot be EXTERNAL, as it redefines A (HRLHLHPDF402): leave EXTERNAL out, and give it to A if the storage has to be external"),
+        ("01 G.\n 05 A PIC X.\n 05 E REDEFINES A EXTERNAL PIC X.", "E cannot be EXTERNAL, as it redefines A (HRLHLHPDF402): leave EXTERNAL out"),
+        ("01 A PIC X VALUE \"A\".\n01 E REDEFINES A EXTERNAL PIC X.", "E cannot be EXTERNAL, as it redefines A (HRLHLHPDF402): leave EXTERNAL out"),
+        ("01 A PIC X.\n01 B REDEFINES A PIC X.\n01 E REDEFINES B EXTERNAL PIC X.", "E cannot be EXTERNAL, as it redefines B (HRLHLHPDF402): leave EXTERNAL out, and give it to A if the storage has to be external"),
+        ("LOCAL-STORAGE SECTION.\n01 E EXTERNAL PIC X.", "E cannot be EXTERNAL, as it is in the LOCAL-STORAGE SECTION (HRLHLHPDF306, HRLHLHPDF402): describe it in the WORKING-STORAGE SECTION, or leave EXTERNAL out"),
+        ("LINKAGE SECTION.\n01 E EXTERNAL PIC X.", "E cannot be EXTERNAL, as it is not in the WORKING-STORAGE SECTION (HRLHLHPDF402, HRLHLHPDF409): describe it there, or leave EXTERNAL out"),
+    ] {
+        assert_eq!(told(&working(data, "CONTINUE")), [message], "{data}");
+    }
+    let file = |kind: &str, records: &str| {
+        format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n SELECT F ASSIGN \"f\".\nDATA DIVISION.\nFILE SECTION.\n{kind} F.\n{records}\nPROCEDURE DIVISION.\nSTOP RUN.\n")
+    };
+    one(&file("FD", "01 R EXTERNAL PIC X."), "R cannot be EXTERNAL, as it is a record of the file F (HRLHLHPDF402, HRLHLHPDF409): give EXTERNAL to the FD, or leave it out");
+    one(&file("FD", "01 R.\n 05 A EXTERNAL PIC X."), "A cannot be EXTERNAL, as it is in a record of the file F (HRLHLHPDF402, HRLHLHPDF409): give EXTERNAL to the FD, or leave it out");
+    one(&file("FD", "01 R EXTERNAL PIC X.\n01 S PIC X VALUE \"S\"."), "R cannot be EXTERNAL, as it is a record of the file F (HRLHLHPDF402, HRLHLHPDF409): leave EXTERNAL out");
+    one(&file("SD", "01 R EXTERNAL PIC X."), "R cannot be EXTERNAL, as it is a record of the file F (HRLHLHPDF402, HRLHLHPDF409): leave EXTERNAL out");
+    // Told where the item is built, and not again.
+    nothing(&working("01 T TYPEDEF EXTERNAL PIC X.", "CONTINUE"));
+    nothing(&of_xd("01 R.\n 05 A PIC X EXTERNAL."));
+    nothing(&program("THREAD-LOCAL-STORAGE SECTION.\n01 E EXTERNAL PIC X.", "CONTINUE"));
+    // At level 01 of Working-Storage, with each form of the clause, with a type, OCCURS below it, a redefinition of it, and in a contained program.
+    for data in [
+        "01 E EXTERNAL PIC X.",
+        "01 E PIC X IS EXTERNAL BY \"name\".",
+        "01 E EXTERNAL.\n 05 A PIC X OCCURS 3.\n 05 FILLER PIC X.\n01 F REDEFINES E PIC X.",
+        "01 T TYPEDEF PIC X.\n01 E EXTERNAL USAGE T.",
+        "01 E EXTERNAL GLOBAL PIC X.\n01 V THREAD-LOCAL PIC X.",
+    ] {
+        nothing(&working(data, "CONTINUE"));
+        let inner = working(data, "CONTINUE").replace("PROGRAM-ID. M.", "PROGRAM-ID. N.");
+        nothing(&format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nPROCEDURE DIVISION.\nSTOP RUN.\n{inner}END PROGRAM N.\nEND PROGRAM M.\n"));
+    }
+    nothing(&file("FD", "01 R PIC X.").replace("FD F.", "FD F EXTERNAL."));
+}
+
+/// The copybooks which Cobaltite has, with their VALUEs, and SQLWARNA, which redefines, in the SQLCA of OpenESQL.
+#[test]
+fn records_of_the_precompilers_have_their_values() {
+    for (name, text) in [
+        ("DFHAID", include_str!("../../cobaltite-copybooks/builtin/cics/DFHAID.cpy")),
+        ("SQLCA", include_str!("../../cobaltite-copybooks/builtin/openesql/SQLCA.cpy")),
+        ("SQLCA of Oracle", include_str!("../../cobaltite-copybooks/builtin/oracle/SQLCA.cpy")),
+        ("ORACA", include_str!("../../cobaltite-copybooks/builtin/oracle/ORACA.cpy")),
+    ] {
+        // The lines of the copybook without the area of the sequence number and with comments in free format.
+        let lines: Vec<String> = text.lines().filter(|l| !matches!(l.as_bytes().get(6), Some(b'*' | b'/'))).map(|l| l.get(6..).unwrap_or("").to_string()).collect();
+        let model = model_by("MF", Dialect::MicroFocus, &working(&lines.join("\n"), "CONTINUE"), |_, _| {});
+        assert!(model.programs[0].items.len() > 3, "{name}");
+        assert_eq!(model.programs[0].items.iter().any(|i| i.redefines.is_some()), name == "SQLCA", "{name}");
+        assert_eq!(issues(&model), NONE, "{name}");
+    }
+}
+
 /// The rules are of Micro Focus alone.
 #[test]
 fn other_dialects_are_as_before() {
     let redefines = working("01 G.\n 05 A PIC XX.\n 05 C PIC X.\n 05 B REDEFINES A PIC XX.\n01 X PIC X.\n01 Y PIC X.\n01 Z REDEFINES X PIC X.", "CONTINUE");
     let level_78 = working("01 G.\n 05 A PIC XX.\n78 L VALUE LENGTH OF G.\n01 N PIC 9 VALUE K.\n78 K VALUE 1.", "CONTINUE");
+    let value = working("01 A PIC XX.\n01 B REDEFINES A PIC XX VALUE \"BB\".\n01 G VALUE \"CC\".\n 05 D PIC XX VALUE \"DD\".\n01 E EXTERNAL PIC X VALUE \"E\".\n77 F EXTERNAL PIC X.", "CONTINUE");
     for (name, dialect) in [("IBM", Dialect::Ibm), ("GC", Dialect::GnuCobol), ("ISO:1985", Dialect::Iso1985), ("RM", Dialect::Rm), ("FUJITSU", Dialect::Fujitsu)] {
-        assert_eq!(issues(&model_by(name, dialect, &redefines, |_, _| {})), NONE, "{name}");
+        for source in [&redefines, &value] {
+            assert_eq!(issues(&model_by(name, dialect, source, |_, _| {})), NONE, "{name}");
+        }
     }
     assert_eq!(issues(&model_by("GC", Dialect::GnuCobol, &level_78, |_, _| {})), NONE);
     nothing(&format!("$SET DIALECT\"ACU\"\n{redefines}"));
+    nothing(&format!("$SET DIALECT\"ACU\"\n{value}"));
 }

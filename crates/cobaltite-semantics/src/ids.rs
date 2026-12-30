@@ -72,6 +72,8 @@ ids! {
     DATA_REDEFINES = "check.data.redefines", "REDEFINES of what is not an earlier item at the same level, or has other storage behind it";
     DATA_LEVEL_78 = "check.data.level-78", "a level 78 which is used before its entry, or measures an item which comes later or is not complete";
     DATA_CONSTANT_ITEM = "check.data.constant-item", "CONSTANT of an item which cannot have it, or an item with it which could be changed";
+    DATA_VALUE_PLACE = "check.data.value-place", "VALUE of an item which redefines another, or is in one which does, in a group with a VALUE, or in an EXTERNAL record";
+    DATA_EXTERNAL_PLACE = "check.data.external-place", "EXTERNAL of an item which is not of level 01 of the Working-Storage Section, has no name, or has REDEFINES or THREAD-LOCAL";
     DATA_RENAMES_RECORD = "check.data.renames-record", "RENAMES of a whole record";
     DATA_RENAMES = "check.data.renames", "RENAMES of what is not in the record";
     DATA_VARYING = "check.data.varying", "VARYING of Pro*COBOL with a picture which is not alphanumeric";

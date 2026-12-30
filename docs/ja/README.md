@@ -29,7 +29,7 @@
 - [methods](using/methods.md)：Micro Focus の `METHOD-ID` の句や `OPERATOR-ID` が拒否されるとき、代わりに何を書くか。
 - [制御の流れ](using/control-flow.md)：Micro Focus の `PERFORM`、`NOT`、`SET … TO TRUE` が思ったように動かないとき、または実行が止まるとき、何を直すか。
 - [数が 2 つある `VALUE`](using/value.md)：`VALUE 10 -1` や `VALUE 1 1` が拒否されるとき、何を直すか。
-- [`CONSTANT`、`REDEFINES`、レベル 78](using/data-descriptions.md)：Micro Focus のプログラムでこれらが拒否されるとき、何を直し、何を設定するか。
+- [`CONSTANT`、`REDEFINES`、`VALUE`、`EXTERNAL`、レベル 78](using/data-descriptions.md)：Micro Focus のプログラムでこれらが拒否されるとき、何を直し、何を設定するか。
 - [`WITH DATA`](using/with-data.md)：Micro Focus の、名前に数字があるクラスの結果が古い版と違う理由、または実行されるようになった理由。
 - [move](using/move.md)：GnuCOBOL で複数の項目への `MOVE` が古い版と違う値になる理由と、すること。
 - [クラスの `PROCEDURE DIVISION`](using/class-initialization.md)：Micro Focus のクラスを初期化する文が実行されるようになった理由と、クラスの `LOCAL-STORAGE` を使えなくなったメソッド。

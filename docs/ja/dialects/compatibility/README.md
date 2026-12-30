@@ -748,9 +748,13 @@ Micro Focus の文のない `ELSE` または `WHEN OTHER` は、`END-IF`、`END-
   - Micro Focus の画面節の集団項目には書けます。集団の中の数の項目に効きます（HRLHLHPDF501、[画面](screens.md#micro-focus-の画面)）。
   - まだ拒否しないもの：Micro Focus 以外の方言での、`PIC **9` のように `*` のある項目の句。プログラムは動き、項目はゼロのとき空白になります。
   - 未対応：RM/COBOL のコンパイルオプション S、数を表示し `PICTURE` のない GnuCOBOL の画面項目に書いた句。
-- Micro Focus の `CONSTANT`、`REDEFINES`、レベル 78 は、ページが禁じるところでは、どの版でも実行前に拒否します。`check` も報告します。直し方：[利用者向けガイド](../../using/data-descriptions.md)。
+- Micro Focus の `CONSTANT`、`REDEFINES`、`VALUE`、`EXTERNAL`、レベル 78 は、ページが禁じるところでは、どの版でも実行前に拒否します。`check` も報告します。直し方：[利用者向けガイド](../../using/data-descriptions.md)。
   - `CONSTANT` は `WORKING-STORAGE` と `LINKAGE SECTION` のレベル 01 の項目のもので、`COMP-1`、`COMP-2`、`PIC 1`、ポインタ、`REDEFINES`、`EXTERNAL-FORM`、指標名、`THREAD-LOCAL` とは一緒に使えず、`VALUE` が必要です（GUID-7F6B6B3B）。文が変更しうる作用対象にはできません（bfc1742953038379）。基本項目の `TYPEDEF` にこの句があれば、その型の項目も同じ定数です（HRLHLHPDF40Q）。
   - `REDEFINES` とその対象の間には、自分の記憶域を持つ記述項を置けません（HRLHLHPDF40K）。
+  - 別の項目を再定義する項目と、その中の項目には `VALUE` を書けません。条件名には書けます（HRLHLHPDF40K、HRLHLHPDF40R）。
+  - `VALUE` のある集団項目の中の項目には `VALUE` を書けません。条件名には書けます（HRLHLHPDF40R）。同じページが禁じていても拒否しないもの：`DISPLAY` でない項目や、`JUSTIFIED` か `SYNCHRONIZED` の項目を含む集団項目の `VALUE`。そのページのとおり、値のバイトが集団項目を埋めます。
+  - `EXTERNAL` のレコードと、`EXTERNAL` のファイルのレコードには `VALUE` を書けません。条件名には書けます（HRLHLHPDF409、HRLHLHPDF40D）。
+  - `EXTERNAL` は、ファイルと、`WORKING-STORAGE SECTION` のレベル 01 にあって名前を持ち、`REDEFINES` も `THREAD-LOCAL` もない項目のためのものです（HRLHLHPDF402、HRLHLHPDF409、HRLHLHPDF306、HRLHLHPDF304）。まだ拒否しないもの：`EXTERNAL` か `GLOBAL` のファイルの、名前のないレコードと、クラスのインスタンスデータの `EXTERNAL`。
   - レベル 78 の `LENGTH OF` と `SIZE OF` は、後の項目によって完結した集団項目と、前に記述した項目を取ります（HRLHLHPDF40R）。定数は使う前に記述します（HRLHLHCLANU014F005）。
   - どのページでも決まらないので既定で拒否：[UDT073、UDT074、UDT075、UDT077](../../unspecified-behaviour.md#登録済みの点)。
   - まだ拒否しない：`REENTRANT"2"` での `CONSTANT`。未対応で拒否する：型に `CONSTANT` がある項目を含む集団項目の `INITIALIZE`（その項目は値を保つ、HRLHLHPDF90B）と、`CONSTANT` という名前の項目を使う文。
