@@ -64,7 +64,8 @@
 | `EXECSP P :A OUTPUT` | `CALL` と同じ：`sqlcode` と `sets` |
 | `CALL`、`EXECSP`、`QUERY ODBC`、`INSERT ... OUTPUT` のカーソルの `OPEN` | `rows`。`statement` にはその文を書きます |
 | 準備済みの `{call P(?, ? out)}` の `EXECUTE` と、そのカーソルの `CLOSE` | `sqlcode` と、値を受け取る `USING` のホスト変数の `sets`。`OUT`、`OUTPUT`、`INOUT` のあるマーカーと、`{? = call F(?)}` の結果です（cdz1742952471651）。`other-sql` は何が返るかを示さないので、このとき `EXECUTE` には答えが要ります。送るだけの呼び出しには要りません |
-| 一つの項目を二つのパラメーターに使う呼び出し、`CALL P(:N:IA, :N:IB OUT)` | `N` の `sets`。`OUT`、`OUTPUT`、`INOUT` のあるパラメーターを指し、その標識を設定します。二つとも返るときは、答えがどちらを指すか分からないので実行を止めます。パラメーターごとにホスト変数を使ってください |
+| 一つの項目を二つのパラメーターに使う呼び出し、`CALL P(:N:IA, :N:IB OUT)` | `N` の `sets`。`OUT`、`OUTPUT`、`INOUT` のあるパラメーターを指し、その標識を設定します。二つとも返るときは、答えがどちらを指すか分からないので実行を止めます。パラメーターごとにホスト変数を使ってください。`N` の `with` は送る値です。二度送り、値が異なるとき（一方が標識により NULL のときなど）や、集団の二つの `FILLER` の値が異なるときも実行を止めます。使用ごとに、固有の名前を持つ項目を使ってください |
+| 集団のある呼び出し、`CALL P(:G:IND, :N OUT)` | 各項目の `with` と `sets`。`"G.GA"` と書きます |
 | 表のある `FOR :N CALL P(:A, :B)` | 表のある `INSERT` と同じく答えは 1 つ。`with` が要素（`"A(1)"`）を、`sets` が対象の行の要素を与えます |
 | `:R = CALL P(:A OUT)` か `EXECSP` のカーソルの `CLOSE` | `sets` に、戻ってくるパラメーターと結果（`R`）。`CLOSE` が与えます（OPEN、HRDBRHESQL0L）。`OPEN` は `R` を読みません |
 | SQL 指令の `INIT` | `DB` と `PASS` から作る `CONNECT USING 'DSN=...;UID=...;PWD=...'` の答え（ibk1742952485065） |
@@ -120,6 +121,8 @@ columns = [
 
 - メッセージは `not allowed: EXECUTE S1 USING :QTY(2), as the host variable :QTY(2) has a subscript or is a part of an item, and in OpenESQL "subscripting is not allowed in SQL statements" …; MOVE it to or from an item without OCCURS, and use that` です。
 - 添字のない表は、そのすべての要素です。集団には、`:G:QTY-IND` のように標識の表を付けられます。`CALL :NAME (:N)` に添字はありません。
+- `CALL` と `EXECSP` の集団は、その項目を順に表します。各項目には標識の表の対応する要素と、集団の `OUT` または `INOUT` が付きます（iwu1742952492283）。名前の付いたパラメーター（`K = :G`）と結果（`:G = CALL F(:N)`）では、複数の項目を持つ集団をプログラムの実行前に拒否します。項目を一つずつ書いてください。
+- `CALL` と `EXECSP` のパラメーターの後には `IN`、`INPUT`、`INOUT`、`OUT`、`OUTPUT` を書けます。何も書かなければ送るだけです（iaq1742951816041。Net Express 5.1 の dbesql.htm は両方の文にこれらの語を挙げています。`EXECSP` のページ gmc1742952483983 には `OUT` と `OUTPUT` しかありません）。`CALL` と準備済みの呼び出しには、Oracle 用の `CURSOR` も書けます（cdz1742952471651）。ほかの語や二つ目の語は拒否します。静的な呼び出しではプログラムの実行前、準備済みの呼び出しでは `EXECUTE` か `OPEN`、ODBC では `PREPARE` のときです。
 
 ```cobol
 MOVE QTY(I) TO QTY-ONE.
@@ -127,9 +130,9 @@ MOVE QTY-IND(I) TO IND-ONE.
 EXEC SQL EXECUTE S1 USING :QTY-ONE:IND-ONE END-EXEC.
 ```
 
-**影響を受けるプログラム**：このようなホスト変数を持つ OpenESQL、Db2、HiRDB、NetCOBOL のプログラムです。`VALUES`、`WHERE`、`SET`、`USING`、`CALL` では、要素の代わりに表全体を、書いた標識の代わりに最初の標識を使って動いていました。記述の答えで動き、`{call P(? out)}` に `other-sql` しかないプログラムは `EXECUTE` で停止し、`sets` のある答えが要ります。ホスト変数は古い値のままでした。静的な `CALL P(:N:IA, :N:IB OUT)` の答えが `N` を与えると、最初のパラメーターの標識 `IA` を設定していましたが、`IB` を設定します。
+**影響を受けるプログラム**：このようなホスト変数を持つ OpenESQL、Db2、HiRDB、NetCOBOL のプログラムです。`VALUES`、`WHERE`、`SET`、`USING`、`CALL` では、要素の代わりに表全体を、書いた標識の代わりに最初の標識を使って動いていました。記述の答えで動き、`{call P(? out)}` に `other-sql` しかないプログラムは `EXECUTE` で停止し、`sets` のある答えが要ります。ホスト変数は古い値のままでした。静的な `CALL P(:N:IA, :N:IB OUT)` の答えが `N` を与えると、最初のパラメーターの標識 `IA` を設定していましたが、`IB` を設定します。`K = :G` や `:G = CALL F(...)` に複数の項目を持つ集団を書いたプログラムは動いていましたが、拒否します。答えの `with` にある項目を二度送り、その値が異なるときは、最初の使用と比べていましたが、停止します。使用ごとに、固有の名前を持つ項目を使ってください。`EXECSP P :N INOUT, :M` は解釈できませんでしたが、動きます。`CALL P(:N FOO)` は `FOO` がないものとして動いていましたが、拒否します。語を直すか、取り除いてください。ホスト変数の後の条件や時間帯、`CALL P(:N IS NULL)` や `CALL P(:N AT TIME ZONE 'UTC')` も拒否します。パラメーターはホスト変数かリテラルだからです。呼び出しの前に値を項目に入れてください。
 
-テスト：`answers_for_one_item_twice_in_a_static_call_iaq1742951816041_gmc1742952483983`、`no_subscript_of_a_host_variable_iwu1742952492283_njz1743377762425`, `guide_of_an_element_of_a_table_in_open_esql_iwu1742952492283`, `a_subscript_in_sql_is_refused_iwu1742952492283`、`answers_for_calls_in_dynamic_sql_cdz1742952471651_hrdbrhesql0l`。
+テスト：`answers_for_one_item_twice_in_a_static_call_iaq1742951816041_gmc1742952483983`、`no_subscript_of_a_host_variable_iwu1742952492283_njz1743377762425`, `guide_of_an_element_of_a_table_in_open_esql_iwu1742952492283`, `a_subscript_in_sql_is_refused_iwu1742952492283`、`answers_for_calls_in_dynamic_sql_cdz1742952471651_hrdbrhesql0l`、`answers_for_a_group_in_a_static_call_iwu1742952492283_iaq1742951816041_gmc1742952483983`、`a_group_for_one_parameter_with_a_name_or_the_result_is_refused_iwu1742952492283_iaq1742951816041`、`with_for_one_item_of_two_uses_hrdbrhesql0l_iaq1742951816041`、`cursor_of_a_call_of_a_procedure_named_by_a_host_variable_iaq1742951816041`、`a_group_in_every_statement_through_odbc_iwu1742952492283_iaq1742951816041`、`with_for_two_filler_of_a_group_iwu1742952492283`、`answers_for_tables_in_a_group_and_a_table_of_groups_iwu1742952492283_iaq1742951816041`、`every_word_behind_a_parameter_dbesql_iaq1742951816041_cdz1742952471651`、`another_word_behind_a_parameter_is_refused_dbesql_cdz1742952471651`。
 
 ## 接続、カーソルと other-sql
 

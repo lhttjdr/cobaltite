@@ -10,6 +10,10 @@
        01 IA PIC S9(4) COMP-5 VALUE 1.
        01 IB PIC S9(4) COMP-5 VALUE -1.
        01 I PIC 9 VALUE 2.
+       01 NM PIC X(5) VALUE 'P'.
+       01 G.
+          05 GA PIC S9(4) COMP-5 VALUE 1.
+          05 GB PIC S9(4) COMP-5 VALUE 2.
        01 STOCK.
           05 QTY PIC S9(4) COMP-5 OCCURS 3.
           05 QTY-IND PIC S9(4) COMP-5 OCCURS 3.
@@ -18,6 +22,15 @@
        PROCEDURE DIVISION.
            EXEC SQL CALL P(:N:IA, :N:IB INOUT) END-EXEC
            IF N = 5 AND IA = 1 AND IB = 0 DISPLAY 'SECOND' END-IF
+           MOVE 4 TO N MOVE -1 TO IB
+           EXEC SQL CALL P(:G, :N:IA, :N:IB INOUT) END-EXEC
+           IF N = 6 AND IA = 1 AND IB = 0 DISPLAY 'GROUP' END-IF
+           EXEC SQL DECLARE C1 CURSOR FOR CALL :NM (:G, :N:IA)
+           END-EXEC
+           EXEC SQL OPEN C1 END-EXEC
+           EXEC SQL FETCH C1 INTO :N:IB END-EXEC
+           IF N = 8 DISPLAY 'NAMED' END-IF
+           EXEC SQL CLOSE C1 END-EXEC
            MOVE 11 TO QTY(1) MOVE 22 TO QTY(2)
            MOVE 0 TO QTY-IND(1) QTY-IND(2)
            MOVE QTY(I) TO QTY-ONE

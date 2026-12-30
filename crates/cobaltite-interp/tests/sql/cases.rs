@@ -20632,7 +20632,7 @@ fn no_subscript_of_a_host_variable_iwu1742952492283_njz1743377762425() {
             format!("DECLARE C1 CURSOR FOR S1 END-EXEC. EXEC SQL FETCH C1 INTO {h}"), format!("CALL P({h})"),
         ]
     };
-    let of_open_esql = |h: &str| [format!("CALL P(:NAME, {h} OUT)"), format!("EXECSP P {h}"), format!("{h} = CALL P(:NAME)")];
+    let of_open_esql = |h: &str| [format!("CALL P(:NAME, {h} OUT)"), format!("DECLARE C1 CURSOR FOR CALL :NAME ({h})"), format!("EXECSP P {h}"), format!("{h} = CALL P(:NAME)")];
     let told = |h: &str| format!("as the host variable {h} has a subscript or is a part of an item, and ");
     let remedy = "; MOVE it to or from an item without OCCURS, and use that";
     // The host variable, and which part of it the message names.
@@ -20657,6 +20657,7 @@ fn no_subscript_of_a_host_variable_iwu1742952492283_njz1743377762425() {
     for statement in [
         "INSERT INTO T VALUES (:NAMES, :NUMS)", "SELECT K, V INTO :G-ONE:INDS FROM T", "DELETE FROM T WHERE V = SUBSTR(:NAME, 1)", "DELETE FROM T WHERE K IN (:N, :I)", "DELETE FROM T WHERE K = :N - (K)",
         "DELETE FROM T WHERE V = ':NAMES(1)'", "DELETE FROM T WHERE V = CAST(:NAME AS CHAR(3))", "CALL :NAME (:N)",
+        "DECLARE C1 CURSOR FOR CALL :NAME (:N)", "DECLARE C1 CURSOR FOR CALL :NAME (:N, :G-ONE)",
     ] {
         let program = format!("$SET SQL\n{}", source(&format!("SQL{{{statement}}}.")).replace(SQLCA, OPEN_ESQL_SQLCA)).replace("01 DT PIC", "01 G-ONE. 05 G-K PIC S9(4) COMP. 05 G-V PIC X(3). 01 DT PIC");
         MICRO_FOCUS.with(|m| m.set(true));
@@ -20764,6 +20765,197 @@ fn answers_for_one_item_twice_in_a_static_call_iaq1742951816041_gmc1742952483983
     }
 }
 
+/// The data of the tests of a group in SQL: two items, and two tables of indicators.
+const GROUP_IN_SQL: &str = "01 IA PIC S9(4) COMP. 01 IB PIC S9(4) COMP. 01 G-ONE. 05 GA PIC S9(4) COMP. 05 GB PIC S9(4) COMP. 01 G-INDS. 05 GI PIC S9(4) COMP OCCURS 2. 05 GJ PIC S9(4) COMP OCCURS 2.";
+
+/// A group among the host variables of a call stands for "each of these variables in turn", with the elements of its table of indicators
+/// (iwu1742952492283 of Visual COBOL 12.0), and each of them goes the way of the parameter which it is (CALL, iaq1742951816041, EXECSP,
+/// gmc1742952483983). An answer finds each by its place, also at CLOSE of a cursor (OPEN, HRDBRHESQL0L of 11.0). Rows OES-080 to 082.
+#[test]
+fn answers_for_a_group_in_a_static_call_iwu1742952492283_iaq1742951816041_gmc1742952483983() {
+    let run = |call: &str, sets: &str| {
+        let ready = "MOVE 4 TO N. MOVE 1 TO IA GA GB GI(1) GI(2). MOVE -1 TO IB GJ(1) GJ(2).";
+        let show = "DISPLAY N IA IB ' ' GA GB ' ' GI(1) GI(2) GJ(1) GJ(2).";
+        let of_statement = odbc_with_braces("SQL", GROUP_IN_SQL, &answer(call, &format!("sqlcode = 0\nsets = {{ {sets} }}")), &format!("{ready} SQL{{{call}}} {show}"));
+        let toml = [answer(call, "rows = []"), answer("CLOSE C1", &format!("sqlcode = 0\nsets = {{ {sets} }}"))].concat();
+        let of_cursor = odbc_with_braces("SQL", GROUP_IN_SQL, &toml, &format!("{ready} SQL{{DECLARE C1 CURSOR FOR {call}}} SQL{{OPEN C1}} SQL{{CLOSE C1}} {show}"));
+        assert_eq!(of_statement, of_cursor, "{call}");
+        of_statement
+    };
+    for (call, sets, expected) in [
+        ("CALL P(:G-ONE, :N:IA, :N:IB OUT)", "N = 5", "+0005+0001+0000 +0001+0001 +0001+0001-0001-0001"),
+        ("CALL P(:N:IA, :G-ONE:GI, :N:IB INOUT)", "N = 5", "+0005+0001+0000 +0001+0001 +0001+0001-0001-0001"),
+        ("CALL P(:N:IA, :N:IB OUT, :G-ONE:GI)", "N = 5", "+0005+0001+0000 +0001+0001 +0001+0001-0001-0001"),
+        ("EXECSP P :G-ONE:GI, :N:IA, :N:IB OUTPUT", "N = 5", "+0005+0001+0000 +0001+0001 +0001+0001-0001-0001"),
+        ("CALL P(:N:IA, :G-ONE:GJ OUT, :N:IB OUT)", "N = 5, \"G-ONE.GA\" = 6, \"G-ONE.GB\" = 7", "+0005+0001+0000 +0006+0007 +0001+0001+0000+0000"),
+        ("CALL P(:G-ONE:GI, :G-ONE:GJ OUT)", "\"G-ONE.GB\" = 7", "+0004+0001-0001 +0001+0007 +0001+0001-0001+0000"),
+    ] {
+        assert_eq!(run(call, sets), (format!("{expected}\n"), Ok(0)), "{call}");
+    }
+    // The items of a group which comes back twice are two parameters each.
+    let call = "CALL P(:G-ONE:GI OUT, :G-ONE:GJ OUT)";
+    let (out, result) = odbc_with_braces("SQL", GROUP_IN_SQL, &answer(call, "sqlcode = 0\nsets = { \"G-ONE.GA\" = 7 }"), &format!("DISPLAY 'BEFORE'. SQL{{{call}}} DISPLAY 'AFTER'."));
+    assert!(out == "BEFORE\n" && result.as_ref().is_err_and(|e| e.starts_with("not supported: an answer which sets G-ONE.GA, which stands for 2 parameters which come back")), "{out}{result:?}");
+}
+
+/// Two FILLER of a group have one name, so `with` for it is refused where their values differ, and taken where they do not; with names of their
+/// own, which is the remedy, each is found (iwu1742952492283 of Visual COBOL 12.0). Row OES-086.
+#[test]
+fn with_for_two_filler_of_a_group_iwu1742952492283() {
+    let run = |names: [&str; 2], values: [i32; 2], with: &str| {
+        let group = format!("01 G-TWO. 05 {} PIC S9(4) COMP VALUE {}. 05 {} PIC S9(4) COMP VALUE {}.", names[0], values[0], names[1], values[1]);
+        odbc_with_braces("SQL", &group, &answer("CALL P(:G-TWO)", &format!("with = {{ {with} }}\nsqlcode = 3")), "DISPLAY 'BEFORE'. SQL{CALL P(:G-TWO)} DISPLAY SQLCODE.")
+    };
+    let (out, result) = run(["FILLER", "FILLER"], [2, 3], "\"G-TWO.FILLER\" = 2");
+    assert!(out == "BEFORE\n" && result.as_ref().is_err_and(|e| e.contains("has G-TWO.FILLER in `with`, which stands for several uses whose values differ, as `with` does not tell which it means; use an item with a name of its own for each: ")), "{out}{result:?}");
+    let runs = ("BEFORE\n+0000000003\n".to_string(), Ok(0));
+    assert_eq!(run(["FILLER", "FILLER"], [2, 2], "\"G-TWO.FILLER\" = 2"), runs);
+    assert_eq!(run(["GA", "GB"], [2, 3], "\"G-TWO.GA\" = 2, \"G-TWO.GB\" = 3"), runs);
+}
+
+/// A group of tables and a table of groups for parameters with OUT and INOUT: an answer sets an element, with its indicator (Working with Stored
+/// Procedures, iaq1742951816041 and iwu1742952492283 of Visual COBOL 12.0), as a statement and with FOR. Row OES-088.
+#[test]
+fn answers_for_tables_in_a_group_and_a_table_of_groups_iwu1742952492283_iaq1742951816041() {
+    let more = "01 GT. 05 TA PIC S9(4) COMP OCCURS 2. 05 TB PIC S9(4) COMP OCCURS 2. 01 GO. 05 R OCCURS 2. 10 RA PIC S9(4) COMP. 10 RB PIC S9(4) COMP.";
+    let ready = "MOVE 1 TO TA(1) TA(2) TB(1) TB(2) RA(1) RA(2) RB(1) RB(2). MOVE 2 TO N.";
+    for (group, item, show) in [("GT", "GT.TB(2)", "TA(1) TA(2) TB(1) TB(2)"), ("R", "R.RB(2)", "RA(1) RA(2) RB(1) RB(2)")] {
+        for (rows, way) in [("", "OUT"), ("", "OUTPUT"), ("", "INOUT"), ("FOR :N ", "OUT")] {
+            for call in [format!("{rows}CALL P(:{group} {way})"), format!("{rows}EXECSP P :{group} {way}")] {
+                let toml = answer(&call, &format!("sqlcode = 0\nsets = {{ \"{item}\" = 8 }}"));
+                assert_eq!(odbc_with_braces("SQL", more, &toml, &format!("{ready} SQL{{{call}}} DISPLAY {show}.")), ("+0001+0001+0001+0008\n".into(), Ok(0)), "{call}");
+            }
+        }
+    }
+}
+
+/// Each word behind a parameter, of CALL and EXECSP, static and dynamic, behind an earlier and the last parameter, as a statement and for a
+/// cursor: IN, INPUT, INOUT, OUT, OUTPUT and none (dbesql.htm of Net Express 5.1, "Stored Procedures"; iaq1742951816041 and cdz1742952471651 of
+/// Visual COBOL 12.0; the page of EXECSP, gmc1742952483983, has only OUT and OUTPUT). An answer sets the parameter which comes back, whose
+/// indicator tells which one that was. Rows OES-089 and OES-076.
+#[test]
+fn every_word_behind_a_parameter_dbesql_iaq1742951816041_cdz1742952471651() {
+    let ready = "MOVE 4 TO N. MOVE 1 TO IA. MOVE -1 TO IB.";
+    let run = |answers: &[String], statements: &str| odbc_with_braces("SQL", GROUP_IN_SQL, &answers.concat(), &format!("{ready} {statements} DISPLAY N IA IB."));
+    let other = || "other-sql = { sqlcode = 0 }\n".to_string();
+    let sets = "sqlcode = 0\nsets = { N = 5 }";
+    // :N:IA is sent, and :N:IB comes back.
+    let expected = ("+0005+0001+0000\n".to_string(), Ok(0));
+    // A word behind an expression says nothing of the host variable in it.
+    let call = "CALL P(:N:IA + 1 OUT, :N:IB INOUT)";
+    assert_eq!(run(&[answer(call, sets)], &format!("SQL{{{call}}}")), expected);
+    for sent in ["", " IN", " INPUT", " input"] {
+        for back in [" INOUT", " OUT", " OUTPUT", " inout"] {
+            for arguments in [format!(":N:IA{sent}, :N:IB{back}"), format!(":N:IB{back}, :N:IA{sent}")] {
+                for call in [format!("CALL P({arguments})"), format!("EXECSP P {arguments}")] {
+                    assert_eq!(run(&[answer(&call, sets)], &format!("SQL{{{call}}}")), expected, "{call}");
+                    let cursor = [answer(&call, "rows = []"), answer("CLOSE C1", sets)];
+                    assert_eq!(run(&cursor, &format!("SQL{{DECLARE C1 CURSOR FOR {call}}} SQL{{OPEN C1}} SQL{{CLOSE C1}}")), expected, "{call}");
+                }
+                let markers = arguments.replace(":N:IA", "?").replace(":N:IB", "?");
+                let using = if arguments.starts_with(":N:IA") { ":N:IA, :N:IB" } else { ":N:IB, :N:IA" };
+                let prepare = format!("MOVE '<<call P({markers})>>' TO Q. SQL{{PREPARE S1 FROM :Q}}");
+                let text = format!("{{call P({markers})}}");
+                assert_eq!(run(&[other(), answer(&text, sets)], &format!("{prepare} SQL{{EXECUTE S1 USING {using}}}")), expected, "{text}");
+                let cursor = [other(), answer(&text, "rows = []"), answer("CLOSE C1", sets)];
+                assert_eq!(run(&cursor, &format!("{prepare} SQL{{DECLARE C1 CURSOR FOR S1}} SQL{{OPEN C1 USING {using}}} SQL{{CLOSE C1}}")), expected, "{text}");
+            }
+        }
+    }
+}
+
+/// Another word behind a parameter, or a second one, is refused, and not taken as IN: of a static call before the program runs, of a prepared one
+/// at EXECUTE and OPEN. CURSOR is one of the words of CALL (iaq1742951816041 and cdz1742952471651 of Visual COBOL 12.0), not of EXECSP
+/// (dbesql.htm of Net Express 5.1). Row OES-091.
+#[test]
+fn another_word_behind_a_parameter_is_refused_dbesql_cdz1742952471651() {
+    let of_call = "as the words there are IN, INPUT, INOUT, OUT, OUTPUT (iaq1742951816041 of Visual COBOL 12.0) and CURSOR (cdz1742952471651), one of them; ";
+    let of_execsp = "as the words there are IN, INPUT, INOUT, OUT and OUTPUT, one of them (dbesql.htm of Net Express 5.1); ";
+    let of_prepared = "as the words there are IN, INPUT, INOUT, OUT, OUTPUT and CURSOR, one of them (cdz1742952471651";
+    for (statement, what) in [
+        ("CALL P(:N FOO)", "FOO behind :N "), ("CALL P(:N FOO, :I)", "FOO behind :N "), ("CALL P(:I, K = :N RESULT)", "RESULT behind :N "), ("CALL P(:N IN OUT)", "OUT behind :N IN "),
+        ("EXECSP P :N FOO", "FOO behind :N "), ("EXECSP P :I, :N FOO WITH RECOMPILE", "FOO WITH RECOMPILE behind :N "), ("EXECSP P :N OUT IN", "IN behind :N OUT "), ("EXECSP P :N CURSOR", "CURSOR behind :N "),
+        ("CALL P(:N AT TIME ZONE 'UTC')", "AT TIME ZONE 'UTC' behind :N "), ("CALL P(:N IS NULL)", "IS NULL behind :N "),
+        ("DECLARE C1 CURSOR FOR CALL P(:N FOO)", "FOO behind :N "), ("DECLARE C1 CURSOR FOR EXECSP P :N FOO", "FOO behind :N "),
+    ] {
+        let errors = refused_with_directive("SQL", &format!("SQL{{{statement}}}."));
+        let words = if statement.contains("EXECSP") { of_execsp } else { of_call };
+        assert!(errors.iter().any(|e| e.contains(&format!("not supported: {what}in ")) && e.contains(words) && e.ends_with("correct it, or leave it out")), "{statement}: {errors:?}");
+    }
+    for call in ["CALL P(:N CURSOR, :I OUT)", "EXECSP P :N WITH RECOMPILE", "CALL P(:N IN)", "CALL P('x', :N + 1)"] {
+        assert_eq!(odbc_with_braces("SQL", "", &answer(call, "sqlcode = 0"), &format!("SQL{{{call}}} DISPLAY SQLCODE.")), ("+0000000000\n".into(), Ok(0)), "{call}");
+    }
+    for (text, word) in [("call P(? foo)", "FOO"), ("call P(? in out)", "OUT"), ("? = call P(K = ? result)", "RESULT"), ("call P(K => ? foo)", "FOO")] {
+        for statement in ["SQL{EXECUTE S1 USING :N}", "SQL{DECLARE C1 CURSOR FOR S1} SQL{OPEN C1 USING :N}"] {
+            let toml = ["other-sql = { sqlcode = 0 }\n".to_string(), answer(&format!("{{{text}}}"), "sqlcode = 0")].concat();
+            let (out, result) = odbc_with_braces("SQL", "", &toml, &format!("MOVE '<<{text}>>' TO Q. SQL{{PREPARE S1 FROM :Q}} DISPLAY 'BEFORE'. {statement} DISPLAY 'AFTER'."));
+            assert!(out == "BEFORE\n" && result.as_ref().is_err_and(|e| e.contains(&format!("not supported: a call of a stored procedure with {word} behind a parameter marker, {of_prepared}"))), "{text}: {out}{result:?}");
+        }
+    }
+}
+
+/// A group of several items is refused before the program runs where OpenESQL has one host variable: for a parameter with its name, `K = :G`,
+/// and for the result (CALL, iaq1742951816041, EXECSP, gmc1742952483983, of Visual COBOL 12.0; iwu1742952492283). Row OES-083.
+#[test]
+fn a_group_for_one_parameter_with_a_name_or_the_result_is_refused_iwu1742952492283_iaq1742951816041() {
+    let refused = |statement: &str| {
+        let source = format!("$SET SQL\n{}", source(&format!("SQL{{{statement}}}.")).replace(SQLCA, OPEN_ESQL_SQLCA)).replace("PROCEDURE DIVISION.", &format!("{GROUP_IN_SQL} PROCEDURE DIVISION."));
+        MICRO_FOCUS.with(|m| m.set(true));
+        let result = lowered_with(&source, None).map(|_| ());
+        MICRO_FOCUS.with(|m| m.set(false));
+        result
+    };
+    let (name, result) = ("the parameter which it is for has a name, and one name is for one parameter; write each item with the name of its parameter", "the result of a stored procedure is one value; write the item which gets it");
+    for (statement, why) in [
+        ("CALL P(K = :G-ONE)", name), ("CALL P(:N, K = :G-ONE:GI OUT)", name), ("EXECSP P K = :G-ONE", name), ("DECLARE C1 CURSOR FOR CALL P(K = :G-ONE)", name),
+        (":G-ONE = CALL F(:N)", result), ("EXECSP :G-ONE:GI = F :N", result), ("DECLARE C1 CURSOR FOR :G-ONE = CALL F(:N)", result),
+    ] {
+        let errors = refused(statement).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains("not supported: the group :G-ONE in ") && e.contains("(iwu1742952492283 of Visual COBOL 12.0)") && e.ends_with(why)), "{statement}: {errors:?}");
+    }
+    for statement in ["CALL P(K = :G-ONE.GA, L = :G-ONE.GB OUT)", ":G-ONE.GA = CALL F(:N)", "CALL P(:G-ONE)"] {
+        assert_eq!(refused(statement), Ok(()), "{statement}");
+    }
+}
+
+/// `with` of an answer means the use whose value is sent: the result of a call of a cursor, and a parameter with OUT, are no such use where
+/// the item is sent for another parameter (OPEN, HRDBRHESQL0L of Visual COBOL 11.0; CALL, iaq1742951816041 of 12.0). Of an item which is
+/// sent twice, once as NULL by its indicator, `with` does not tell which it means. Rows OES-084 to 086.
+#[test]
+fn with_for_one_item_of_two_uses_hrdbrhesql0l_iaq1742951816041() {
+    let run = |answers: &str, statements: &str| odbc_with_braces("SQL", GROUP_IN_SQL, answers, &format!("MOVE 4 TO N. MOVE 1 TO IA GA GI(1) GI(2). MOVE 2 TO GB. MOVE -1 TO IB. DISPLAY 'BEFORE'. {statements} DISPLAY SQLCODE."));
+    let runs = ("BEFORE\n+0000000000\n".to_string(), Ok(0));
+    for (call, with) in [
+        (":N:IB = CALL F(:N:IA)", "N = 4"), ("EXECSP :N:IB = F :N:IA", "N = 4"), ("CALL P(:N:IB OUT, :N:IA)", "N = 4"), ("CALL P(:N:IA, :N:IB OUT)", "N = 4"), ("CALL P(:G-ONE:GI, :N:IA)", "N = 4, \"G-ONE.GA\" = 1, \"G-ONE.GB\" = 2"),
+        ("CALL P(:N:IA, :N:IA)", "N = 4"),
+    ] {
+        let cursor = format!("SQL{{DECLARE C1 CURSOR FOR {call}}} SQL{{OPEN C1}}");
+        assert_eq!(run(&answer(call, &format!("with = {{ {with} }}\nrows = []")), &cursor), runs, "{call}");
+        if !call.contains('=') {
+            assert_eq!(run(&answer(call, &format!("with = {{ {with} }}\nsqlcode = 0")), &format!("SQL{{{call}}}")), runs, "{call}");
+        }
+    }
+    let prepared = |text: &str, using: &str| format!("MOVE '{text}' TO Q. SQL{{PREPARE S1 FROM :Q}} SQL{{EXECUTE S1 USING {using}}}");
+    let answers = |text: &str| ["other-sql = { sqlcode = 0 }\n".to_string(), answer(text, "with = { N = 4 }\nsqlcode = 0")].concat();
+    assert_eq!(run(&answers("{call P(? out, ?)}"), &prepared("<<call P(? out, ?)>>", ":N:IB, :N:IA")), runs);
+    for (text, statements) in [
+        ("CALL P(:N:IA, :N:IB)", "SQL{CALL P(:N:IA, :N:IB)}".to_string()), ("UPDATE T SET A = :N:IA, B = :N:IB", "SQL{UPDATE T SET A = :N:IA, B = :N:IB}".to_string()),
+        ("DELETE FROM T WHERE A = ? OR B = ?", prepared("DELETE FROM T WHERE A = ? OR B = ?", ":N:IA, :N:IB")),
+    ] {
+        let (out, result) = run(&answers(text), &statements);
+        assert!(out == "BEFORE\n" && result.as_ref().is_err_and(|e| e.contains("has N in `with`, which stands for several uses whose values differ, as `with` does not tell which it means; use an item with a name of its own for each: ")), "{text}: {out}{result:?}");
+    }
+}
+
+/// The name of the procedure in a host variable of the CALL of a cursor, and a subscript which is none beside it (Db2 12 Application Programming
+/// and SQL Guide SC27-8845-02, p. 290; the CALL of OpenESQL, iaq1742951816041). Row OES-087.
+#[test]
+fn cursor_of_a_call_of_a_procedure_named_by_a_host_variable_iaq1742951816041() {
+    let toml = answer("CALL :NAME (:N)", "with = { N = 4 }\nrows = [[8]]");
+    let statements = "MOVE 'P' TO NAME. MOVE 4 TO N. SQL{DECLARE C1 CURSOR FOR CALL :NAME (:N)} SQL{OPEN C1} SQL{FETCH C1 INTO :I} DISPLAY SQLCODE I.";
+    assert_eq!(odbc_with_braces("SQL", "", &toml, statements), ("+0000000000+0008\n".into(), Ok(0)));
+}
+
 /// CLOSE of the cursor of a prepared call whose answer gives a value to LOCAL-STORAGE of a call which ended is refused (OPEN,
 /// HRDBRHESQL0L of Visual COBOL 11.0), as through ODBC. Row OES-073.
 #[test]
@@ -20789,6 +20981,48 @@ fn odbc_with_braces(directive: &str, more: &str, toml: &str, procedure: &str) ->
     let out = outcome(toml, &source);
     MICRO_FOCUS.with(|m| m.set(false));
     (out.0, out.1)
+}
+
+/// A group in each kind of statement with a database: its items, each with its element of the table of indicators, are the parameters or
+/// columns (iwu1742952492283 of Visual COBOL 12.0), and a way is that of each (iaq1742951816041). Rows ODY-091 to 093.
+#[test]
+fn a_group_in_every_statement_through_odbc_iwu1742952492283_iaq1742951816041() {
+    let Some(c) = odbc_connection("a_group_in_every_statement_through_odbc_iwu1742952492283_iaq1742951816041") else { return };
+    let toml = format!("[database]\nkind = \"postgresql\"\nconnect = \"{c}\"");
+    let more = format!("{GROUP_IN_SQL} 01 G-TAB. 05 TA PIC S9(4) COMP OCCURS 2. 05 TB PIC S9(4) COMP OCCURS 2.");
+    let nulls = "CASE WHEN A IS NULL THEN 1.0 ELSE 0.0 END + CASE WHEN B IS NULL THEN 2.0 ELSE 0.0 END";
+    let made = format!(
+        "SQL{{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'}} SQL{{CREATE TEMPORARY TABLE CBL_ODBC_G (A NUMERIC, B NUMERIC)}}
+        SQL{{CREATE PROCEDURE CBL_ODBC_G1(IN A NUMERIC, IN B NUMERIC, OUT C NUMERIC) LANGUAGE SQL AS 'SELECT {nulls}'}}
+        SQL{{CREATE PROCEDURE CBL_ODBC_G2(IN C NUMERIC, OUT A NUMERIC, OUT B NUMERIC) LANGUAGE SQL AS 'SELECT C + 1, CAST(NULL AS NUMERIC)'}}
+        SQL{{CREATE FUNCTION CBL_ODBC_G3(A NUMERIC, B NUMERIC) RETURNS NUMERIC LANGUAGE SQL AS 'SELECT {nulls}'}}"
+    );
+    let run = |statements: &str| {
+        let ready = "MOVE 4 TO N. MOVE 0 TO I IA IB. MOVE 1 TO GA. MOVE 2 TO GB. MOVE -1 TO GI(1). MOVE 0 TO GI(2) GJ(1) GJ(2).";
+        odbc_with_braces("SQL", &more, &toml, &format!("{made} {ready} {statements} DISPLAY SQLCODE N I ' ' GA GB ' ' GJ(1) GJ(2). SQL{{ROLLBACK}} SQL{{CONNECT RESET}}."))
+    };
+    let cursor = |call: &str| format!("SQL{{DECLARE C1 CURSOR FOR {call}}} SQL{{OPEN C1}} SQL{{CLOSE C1}}");
+    let mut cases = Vec::new();
+    for (call, after) in [
+        ("CALL CBL_ODBC_G1(:G-ONE:GI, :I OUT)", "+0004+0001 +0001+0002 +0000+0000"), ("CALL CBL_ODBC_G2(:N, :G-ONE:GJ OUT)", "+0004+0000 +0005+0002 +0000-0001"),
+        (":I = CALL CBL_ODBC_G3(:G-ONE:GI)", "+0004+0001 +0001+0002 +0000+0000"),
+    ] {
+        cases.extend([(format!("SQL{{{call}}}"), after), (cursor(call), after)]);
+    }
+    let row = "SQL{INSERT INTO CBL_ODBC_G VALUES (:G-ONE)}";
+    let count = "SQL{SELECT COUNT(A), COUNT(B) INTO :N, :I FROM CBL_ODBC_G}";
+    cases.extend([
+        (format!("SQL{{INSERT INTO CBL_ODBC_G VALUES (:G-ONE:GI)}} {count}"), "+0000+0001 +0001+0002 +0000+0000"),
+        (format!("MOVE 'INSERT INTO CBL_ODBC_G VALUES (?, ?)' TO Q. SQL{{PREPARE S1 FROM :Q}} SQL{{EXECUTE S1 USING :G-ONE:GI}} {count}"), "+0000+0001 +0001+0002 +0000+0000"),
+        (format!("{row} SQL{{UPDATE CBL_ODBC_G SET B = NULL WHERE A IN (:G-ONE)}} {count}"), "+0001+0000 +0001+0002 +0000+0000"),
+        (format!("{row} SQL{{DELETE FROM CBL_ODBC_G WHERE A IN (:G-ONE)}} {count}"), "+0000+0000 +0001+0002 +0000+0000"),
+        (format!("{row} SQL{{SELECT A + 6, NULLIF(B, 2) INTO :G-ONE:GJ FROM CBL_ODBC_G WHERE A IN (:G-ONE)}}"), "+0004+0000 +0007+0002 +0000-0001"),
+        (format!("{row} SQL{{DECLARE C1 CURSOR FOR SELECT A + 6, NULLIF(B, 2) FROM CBL_ODBC_G WHERE A IN (:G-ONE)}} SQL{{OPEN C1}} SQL{{FETCH C1 INTO :G-ONE:GJ}}"), "+0004+0000 +0007+0002 +0000-0001"),
+        (format!("MOVE 5 TO TA(1) TA(2) TB(1) TB(2). SQL{{INSERT INTO CBL_ODBC_G VALUES (:G-TAB)}} {count}"), "+0002+0002 +0001+0002 +0000+0000"),
+    ]);
+    for (statements, expected) in cases {
+        assert_eq!(run(&statements), (format!("+0000000000{expected}\n"), Ok(0)), "{statements}");
+    }
 }
 
 /// The stored procedures and functions of the tests of calls in dynamic SQL, in the transaction of the test.
@@ -21175,6 +21409,7 @@ fn refused_calls_in_dynamic_sql_through_odbc_cdz1742952471651() {
         (immediate("<<CALL CBL_ODBC_Y3(? OUT)>>"), "not supported: EXECUTE IMMEDIATE of a call of a stored procedure with a parameter marker, as EXECUTE IMMEDIATE \"cannot contain".into()),
         (prepare("<<CALL CBL_ODBC_Y4() /* no */>>", ""), format!("{yet}PREPARE of a call of a stored procedure with a comment in its text")),
         (prepare("<<CALL CBL_ODBC_Y3(? CURSOR)>>", ""), format!("{yet}a parameter with CURSOR, a result set of Oracle as a parameter")),
+        (prepare("<<CALL CBL_ODBC_Y3(? FOO)>>", ""), "not supported: a call of a stored procedure with FOO behind a parameter marker, as the words there are ".into()),
         (prepare("<<CALL CBL_ODBC_Y1(?, , ?)>>", ""), format!("{yet}a parameter which is left out")),
         (prepare("<<EXECSP CBL_ODBC_Y3 ? OUT>>", ""), format!("{yet}PREPARE of a statement which begins with {{")),
         (prepare("<<CALL CBL_ODBC_Y3(? OUT)>>", "SQL{EXECUTE S1}"), "not supported: EXECUTE with 0 host variables in USING for a call of a stored procedure with 1 parameter markers".into()),

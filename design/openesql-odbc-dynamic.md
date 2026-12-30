@@ -50,8 +50,10 @@ An item can stand for two uses of a statement, each with an indicator of its own
 - `uses` of a statement and of a cursor are in the order of the text; the lowering puts the result of a cursor of `:R = CALL F(...)` first, as the text has it (`declared_cursor` of cobaltite-ir).
 - For a `CALL` which is a statement the result is in `into`, and `places_of` takes it first.
 - `USING` and an SQLDA go by their position.
+- Which way a value goes is in `Host::way`, of the use.
+- The text for the database has the items of a group in place of its name, `:G.GA OUT, :G.GB OUT` for `:G OUT` (`with_items` of cobaltite-ir, `Sql::sent`); an answer is found by the text as it is written.
 
-ODY-070 to 077 have each kind of statement with one item twice.
+ODY-070 to 077 have each kind of statement with one item twice, ODY-091 to 093 with a group.
 
 ## Known limits
 

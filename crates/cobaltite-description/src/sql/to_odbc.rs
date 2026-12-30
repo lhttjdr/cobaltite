@@ -110,7 +110,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         // elements processed" (INSERT HRDBRHESQL0K, UPDATE HRDBRHESQL11, DELETE HRDBRHESQL0B, SELECT INTO
         // HRDBRHESQL0T of Visual COBOL 11.0), which `row_count` takes; one larger than the tables it
         // refuses before the statement comes here.
-        let body = super::to_database::without_for(&s.text);
+        let body = super::to_database::without_for(s.sent());
         let refuse = |why: &str| wrong(format!("not supported with a database through ODBC yet: {why}: {text}"));
         if s.oracle.is_some() {
             return wrong(format!("not supported: [database] of the description of the input is a database of OpenESQL through ODBC, and this statement is of Pro*COBOL, which needs kind = \"oracle\": {text}"));
@@ -564,7 +564,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 // its parameter markers (OPEN, xth1742952515813 of Visual COBOL 12.0, HRDBRHESQL0L
                 // of 11.0).
                 let (query, prepared) = match &c.query {
-                    Query::Text { text, .. } => (text.clone(), None),
+                    query @ Query::Text { .. } => (query.sent().unwrap_or_default().to_string(), None),
                     Query::Prepared(name) => {
                         let key = format!("{} {name}", self.program.source);
                         let Some((_, at)) = self.session.odbc.as_deref().and_then(|db| db.prepared(&key)) else {
@@ -611,10 +611,10 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     let receiving = self.receiving(&call, &of, &hosts, &text)?;
                     // The addresses which the driver gets at OPEN, for CLOSE.
                     let uses = hosts.iter().map(|h| self.lasting_host(h)).collect::<Done<Vec<_>>>()?;
-                    let back = receiving.iter().map(Option::is_some).collect();
+                    let ways = odbc::marker_ways(&query);
                     let called = self.odbc().open_call(&cursor.expect("it is a cursor"), &call, &p, &receiving);
                     if called.is_ok() {
-                        self.session.called_cursors.insert(k, CalledCursor { uses, back });
+                        self.session.called_cursors.insert(k, CalledCursor { uses, ways });
                     }
                     return self.called(s, called, Some(Vec::new()));
                 }
@@ -692,7 +692,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     return wrong(format!("not supported: CLOSE of the cursor {}, which is not open, as the pages of OpenESQL do not give its SQLCODE: {text}", k.1));
                 }
                 let cursor = cursor.expect("it is a cursor");
-                if let Query::Text { text: query, uses, .. } = &self.cursor().query {
+                if let (Some(query), Query::Text { uses, .. }) = (self.cursor().query.sent(), &self.cursor().query) {
                     if is_open_esql_call(query) {
                         let (_, names) = bound(query).or_else(wrong)?;
                         let uses = uses.clone();
@@ -962,34 +962,30 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         })
     }
 
-    /// The values of the host variables of CALL and EXECSP: NULL for one which only comes back (OUT and OUTPUT, and the
-    /// result), whose value before the call is not sent, so that it is not read: it may hold anything.
-    pub(super) fn call_values(&self, s: &Sql<M::Place>, rows: Option<u64>) -> Done<Values> {
-        let hosts: Vec<&Host<M::Place>> = s.uses.iter().chain(&s.into).collect();
-        self.call_values_in(super::to_database::without_for(&s.text), &hosts, s.into.len(), rows)
+    /// The values of the host variables `uses` of a static call of a stored procedure: NULL for one which only comes back (OUT and
+    /// OUTPUT, and the result), whose value before the call is not sent, so that it is not read: it may hold anything.
+    pub(super) fn call_values(&self, uses: &[Host<M::Place>], rows: Option<u64>) -> Done<Values> {
+        self.values_by_ways(uses, &uses.iter().map(|h| h.way).collect::<Vec<_>>(), rows)
     }
 
-    /// As [`Self::call_values`], of the call `text` of a cursor with the host variables `uses`, that of the result among them.
-    pub(super) fn call_values_of(&self, text: &str, uses: &[Host<M::Place>]) -> Done<Values> {
-        self.call_values_in(text, &uses.iter().collect::<Vec<_>>(), 0, None)
-    }
-
-    /// The values of the host variables `hosts` of the call `text`, but of the last `results`, which only get its result.
-    fn call_values_in(&self, text: &str, hosts: &[&Host<M::Place>], results: usize, rows: Option<u64>) -> Done<Values> {
-        let server = self.description.database.as_ref().map_or(crate::Server::PostgreSql, |d| d.server);
-        let (names, ways) = bound(text)
-            .and_then(|(t, names)| odbc::call_of(&odbc::with_markers(&t), server).map(|c| (names, c.ways)))
-            // Refused where it is executed.
-            .unwrap_or_default();
+    /// As [`Self::call_values`], with the way of each of them; one without is sent, as that of FOR.
+    fn values_by_ways(&self, uses: &[Host<M::Place>], ways: &[HostWay], rows: Option<u64>) -> Done<Values> {
         let mut out = Vec::new();
-        let places = places_of(&names, hosts, results);
-        for (i, &h) in hosts.iter().enumerate().take(hosts.len() - results) {
-            match places.iter().position(|p| *p == Some(i)).and_then(|marker| ways.get(marker)) {
-                Some(Way::Out) => out.extend((0..rows.filter(|_| h.occurs.is_some()).unwrap_or(1)).map(|_| (h.name.clone(), None))),
-                _ => out.extend(self.host_values(std::slice::from_ref(h), rows)?),
+        for (i, h) in uses.iter().enumerate() {
+            match ways.get(i).is_none_or(|w| w.is_sent()) {
+                false => out.extend((0..rows.filter(|_| h.occurs.is_some()).unwrap_or(1)).map(|_| (h.name.clone(), None))),
+                true => out.extend(self.host_values(std::slice::from_ref(h), rows)?),
             }
         }
         Ok(out)
+    }
+
+    /// The host variables of a call whose values an answer of a description can ask for with `with`, by their names: all but those which
+    /// only come back where the same item is sent for another parameter, whose value is meant.
+    pub(super) fn asked_uses(uses: &[Host<M::Place>], ways: &[HostWay]) -> Vec<Host<M::Place>> {
+        let is_sent = |i: usize| ways.get(i).is_none_or(|w| w.is_sent());
+        let sent_too = |h: &Host<M::Place>| uses.iter().enumerate().any(|(j, other)| is_sent(j) && other.name.eq_ignore_ascii_case(&h.name));
+        uses.iter().enumerate().filter(|(i, h)| is_sent(*i) || !sent_too(h)).map(|(_, h)| h.clone()).collect()
     }
 
     /// The text of the statement which EXECUTE, or OPEN of its cursor, takes, where it is a call of a stored procedure.
@@ -1006,57 +1002,43 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         odbc::dynamic_call(text).map(|_| text.clone())
     }
 
-    /// Which of the host variables of the static call `text` get a value back, for the answers of a description: `uses` of them, in the
-    /// order of the text after the `results` which get its result. None is told where they are not one for one, as with a group.
-    pub(super) fn static_gives_back(&self, text: &str, uses: usize, results: usize) -> Vec<bool> {
-        if !is_open_esql_call(text) {
-            return Vec::new();
-        }
-        let back = bound(text).map(|(t, _)| odbc::gives_back(&odbc::with_markers(&t))).unwrap_or_default();
-        if back.len() == uses + results { back[results..].to_vec() } else { Vec::new() }
-    }
-
     /// The host variables of a call in the order in which an answer finds them by their names ([`given_first`]). One which stands for
     /// several parameters which come back is refused, as the answer does not tell which of them it means.
-    pub(super) fn answered_uses(&self, a: &Answer, uses: &[Host<M::Place>], back: &[bool], text: &str) -> Done<Vec<Host<M::Place>>> {
+    pub(super) fn answered_uses(&self, a: &Answer, uses: &[Host<M::Place>], ways: &[HostWay], text: &str) -> Done<Vec<Host<M::Place>>> {
         for (item, _) in &a.sets {
             let wanted = item.text.trim_start_matches(':');
             let is_it = |h: &Host<M::Place>| {
                 let name = h.name.trim_start_matches(':');
                 name.eq_ignore_ascii_case(wanted) || h.occurs.is_some() && item.groups.is_empty() && name.eq_ignore_ascii_case(&item.name)
             };
-            let count = uses.iter().zip(back).filter(|(h, back)| **back && is_it(h)).count();
+            let count = uses.iter().zip(ways).filter(|(h, way)| way.comes_back() && is_it(h)).count();
             if count > 1 {
                 return wrong(format!("not supported: an answer which sets {}, which stands for {count} parameters which come back, as an answer names the host variable and not the parameter; use a host variable for each: {}", item.text, short(text)));
             }
         }
-        Ok(given_first(uses, back))
-    }
-
-    /// How many of the host variables of a statement are not that of FOR.
-    pub(super) fn count_without_for(s: &Sql<M::Place>) -> usize {
-        using(s).len()
+        Ok(given_first(uses, ways))
     }
 
     /// As [`Self::call_values`], of the call `text` of dynamic SQL, whose parameter markers the host variables `uses` stand for in
     /// their order; that of FOR comes after them.
     pub(super) fn dynamic_call_values(&self, text: &str, uses: &[Host<M::Place>], rows: Option<u64>) -> Done<Values> {
-        // One which cannot be made is refused where it is executed.
-        let ways = self.prepared_call(text, "").ok().flatten().map(|(_, call)| call.ways).unwrap_or_default();
-        let mut out = Vec::new();
-        for (i, h) in uses.iter().enumerate() {
-            match ways.get(i) {
-                Some(Way::Out) => out.extend((0..rows.filter(|_| h.occurs.is_some()).unwrap_or(1)).map(|_| (h.name.clone(), None))),
-                _ => out.extend(self.host_values(std::slice::from_ref(h), rows)?),
-            }
+        self.values_by_ways(uses, &odbc::marker_ways(text), rows)
+    }
+
+    /// Refuses the call `dynamic` of dynamic SQL with a word behind a parameter marker which is no way ([`odbc::unread_way`]), through ODBC
+    /// and with the answers of a description: it would go as IN without a word.
+    pub(super) fn ways_are_read(&self, dynamic: &str, text: &str) -> Done<()> {
+        match odbc::unread_way(dynamic) {
+            None => Ok(()),
+            Some(word) => wrong(format!("not supported: a call of a stored procedure with {word} behind a parameter marker, as the words there are IN, INPUT, INOUT, OUT, OUTPUT and CURSOR, one of them (cdz1742952471651 of Visual COBOL 12.0); correct it, or leave it out: {text}")),
         }
-        Ok(out)
     }
 
     /// The call of a stored procedure which the text `dynamic` of dynamic SQL is, without its braces ([`odbc::dynamic_call`]);
     /// `None` for another statement.
     fn prepared_call(&self, dynamic: &str, text: &str) -> Done<Option<(String, odbc::CallText)>> {
         let Some(odbc::DynamicCall::Enclosed(inside)) = odbc::dynamic_call(dynamic) else { return Ok(None) };
+        self.ways_are_read(dynamic, text)?;
         let server = self.description.database.as_ref().map_or(crate::Server::PostgreSql, |d| d.server);
         let call = odbc::call_of(inside, server).or_else(|why| refuse_call(&why, text))?;
         Ok(Some((inside.to_string(), call)))
@@ -2759,18 +2741,6 @@ pub(super) fn is_open_esql_call(query: &str) -> bool {
     query.trim_start().starts_with(':') || words(query).first().is_some_and(|w| w == "CALL" || w == "EXECSP")
 }
 
-/// The name of the host variable which gets the result of the call `query` of a cursor of OpenESQL: that of `:R = CALL P` or
-/// `EXECSP :R = P`.
-pub(super) fn result_of_call(query: &str) -> Option<&str> {
-    let t = query.trim_start();
-    let t = match t.get(..6) {
-        Some(w) if w.eq_ignore_ascii_case("EXECSP") => t[6..].trim_start(),
-        _ => t,
-    };
-    let name = t.strip_prefix(':')?;
-    Some(&name[..name.find(|c: char| !c.is_alphanumeric() && c != '-' && c != '_').unwrap_or(name.len())])
-}
-
 /// The number `n` without decimals of `size` bytes. SMALLINT is "a 2-byte integer", INTEGER "a 4-byte integer" and BIGINT "an
 /// 8-byte integer", and the host variables for the first two are COMP, COMP-5, COMP-X and BINARY, for the last COMP-5 and
 /// COMP-X (Small Integer, jaa1742952539433, Integer, kpz1742952539497, Big Integer, ocn1742952539566, of Visual COBOL 12.0). A
@@ -3032,20 +3002,20 @@ fn picked<T>(pick: Result<Pick<T>, String>, text: &str, decide: impl FnOnce() ->
 mod tests {
     use super::*;
 
-    /// Which queries of a cursor are calls of stored procedures (DECLARE CURSOR, vrs1742952484075 of Visual COBOL 12.0), and
-    /// the host variable of the result: `:R = CALL P` (iaq1742951816041), `EXECSP :R = P` (gmc1742952483983).
+    /// Which queries of a cursor are calls of stored procedures (DECLARE CURSOR, vrs1742952484075 of Visual COBOL 12.0), with a
+    /// result (`:R = CALL P`, iaq1742951816041, `EXECSP :R = P`, gmc1742952483983) or without.
     #[test]
-    fn the_result_of_the_call_of_a_cursor_iaq1742951816041_gmc1742952483983() {
-        for (query, is_call, result) in [
-            ("CALL P(:N OUT)", true, None),
-            (":R-1 = call P(:N)", true, Some("R-1")),
-            (":R:I = CALL P", true, Some("R")),
-            ("EXECSP P :N", true, None),
-            ("execsp :R_1= P :N", true, Some("R_1")),
-            ("SELECT A FROM CALLS WHERE B = :N", false, None),
-            ("WITH X AS (SELECT 1 AS A) SELECT A FROM X", false, None),
+    fn the_calls_among_the_queries_of_cursors_vrs1742952484075() {
+        for (query, is_call) in [
+            ("CALL P(:N OUT)", true),
+            (":R-1 = call P(:N)", true),
+            (":R:I = CALL P", true),
+            ("EXECSP P :N", true),
+            ("execsp :R_1= P :N", true),
+            ("SELECT A FROM CALLS WHERE B = :N", false),
+            ("WITH X AS (SELECT 1 AS A) SELECT A FROM X", false),
         ] {
-            assert_eq!((is_open_esql_call(query), result_of_call(query)), (is_call, result), "{query}");
+            assert_eq!(is_open_esql_call(query), is_call, "{query}");
         }
     }
 

@@ -1841,3 +1841,4 @@ ok	DFL969	uses 4=r:B
 ok	DFL989	uses 2=u:N u:A
 ok	DFL990	uses 1=r:X
 ok	DFL990	uses 2=u:A
+ok	DFL992	uses 1=u:A r:B r:N
