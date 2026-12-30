@@ -697,3 +697,7 @@ batch	task	first review	cause of each return
 301	T1176	return	unit: a precompiler claimed without a test; a page cited for what it does not say
 301	T1175	return	code round 2: words of a D line which is a comment
 301	T1176	return	code: a word looked for before the comments are known
+301	T1123	return	unit: a row says the opposite of its page; a branch without a row (slices 2, 3)
+301	T1123	pass	code: slice 2 at the first review
+301	T1123	return	code: slice 3, a redefinition counted from the item before it
+301	T1123	return	design: what is not known for a dialect is taken without a word (slice 3)
