@@ -294,6 +294,12 @@ fn return_code_to_a_qualified_item_hrcdrhcdir5s() {
         let source = program("", data, &format!("MOVE 7 TO RETURN-CODE\nMOVE RETURN-CODE TO {name}\nDISPLAY {name}\nMOVE 0 TO RETURN-CODE"));
         assert_eq!(shown("MF", None, &source), "0007\n", "{name}");
     }
+    // A part, which is of characters, and a subscript which is qualified itself, by a group too.
+    let more = format!("{data}\n01 P.\n    05 I PIC 9 VALUE 2.");
+    for (name, shows) in [("N OF G(1:4)", "0000"), ("K OF G(I OF P)", "0007"), ("K OF H OF G(I OF P)", "0007"), ("K OF G(I OF P)(1:2)", "00")] {
+        let source = program("", &more, &format!("MOVE 7 TO RETURN-CODE\nMOVE RETURN-CODE TO {name}\nDISPLAY {name}\nMOVE 0 TO RETURN-CODE"));
+        assert_eq!(shown("MF", None, &source), format!("{shows}\n"), "{name}");
+    }
     for name in ["H OF G(1)", "G::H(1)"] {
         let out = shown("MF", None, &program("", data, &format!("DISPLAY 'BEFORE'\nMOVE RETURN-CODE TO {name}")));
         assert!(out.starts_with("refused: ") && out.contains("not supported: moving RETURN-CODE to the group H, which gets its 4 or 8 bytes"), "{name}: {out}");
