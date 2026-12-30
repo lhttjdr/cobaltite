@@ -9,6 +9,7 @@
 | 影響を受けるプログラム | 以前の Cobaltite | 現在 | すること |
 | --- | --- | --- | --- |
 | IBM メインフレームの方言：[30 桁を超える途中の結果](#30-桁を超える途中の結果)、`ARITH(EXTEND)` では 31 桁 | `ON SIZE ERROR` を実行するか、実行が止まる。Java はすべての桁で計算 | 先頭の桁が失われ、警告が出て、実行は続く | 演算の順序を変える |
+| IBM メインフレームの方言の Java：[商が 30 桁を超える `DIVIDE … REMAINDER`](#30-桁を超える途中の結果) | `ON SIZE ERROR` を実行 | `run` と同じく商の先頭の桁が失われ、警告が出る | 商が収まるかどうかを先に調べ、変換し直す |
 | GnuCOBOL：ファイルがそのために開かれていないときの、[短すぎるレコードの `WRITE` や `REWRITE`、または長すぎるレコードの `REWRITE`](#短すぎるか長すぎるレコード) | 状態 44 | `WRITE` は 48、`REWRITE` は 49、`READ` のない `REWRITE` は 43 | これらの状態も調べる |
 | ほかのすべての方言：同じ場合と、長すぎるレコードの `WRITE` | 状態 44 | そこで `UFI056` により実行が止まる | 先にファイルを開くか、`--unspecified UFI056=unguaranteed` で GnuCOBOL の状態を受け入れる |
 | IBM、ISO 1985、Micro Focus：[自分の作用対象の添字を変える `STRING`、`UNSTRING`、`INSPECT TALLYING`](string-subscripts.md) | 一部の作用対象は変わった後の添字を使う | すべて文の実行前の添字を使う | 変わった後の添字が必要なら、文を 2 つに分ける |
@@ -86,6 +87,37 @@ warning: an intermediate result has more than 30 digits: its first digits are cu
 ```
 
 掛ける前に割ってください。最初の行に `CBL ARITH(EXTEND)` を書くと 31 桁になり、最初の文も正しくなります。`cobaltite java` はこのオプションを拒否します。
+
+**`REMAINDER` 付きの `DIVIDE` の商も、このような結果です。** "The quotient used to calculate the remainder is in an intermediate field" です（Language Reference 6.5、347 ページ）。ここでは商が 35 桁で、後ろの 30 桁はすべてゼロなので、収まらないことはどこにも現れません。`IF` で、収まるかどうかを先に調べます。
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. QUOT.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 A PIC 9(18) VALUE 100000000000000000.
+       01 B PIC V9(17) VALUE .00000000000000001.
+       01 Q PIC 9(18).
+       01 R PIC 9(18).
+       PROCEDURE DIVISION.
+           DIVIDE A BY B GIVING Q REMAINDER R
+               ON SIZE ERROR DISPLAY "TOO LARGE"
+               NOT ON SIZE ERROR DISPLAY Q
+           END-DIVIDE
+           IF A / 999999999999999999 > B
+               DISPLAY "TOO LARGE"
+           END-IF
+           GOBACK.
+```
+
+`--dialect IBM` では次のように表示し、同じ警告を出します。
+
+```text
+000000000000000000
+TOO LARGE
+```
+
+`cobaltite java` は、以前はこの文で `ON SIZE ERROR` を実行していました。このようなプログラムは変換し直してください。
 
 30 桁を超えるべき乗（`**`）は、まだこうなりません。べき乗の内部の結果が何桁かをマニュアルが述べていないため、桁あふれのままです。
 

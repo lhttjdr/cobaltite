@@ -475,7 +475,7 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <块，:k 换成 
 - **超出 `PICTURE` 的 `BINARY`** 取其全部字节表示的数，与解释器相同。Micro Focus 的 `TRUNC`（HRCDRHCDIR73）和 IBM 的 `TRUNC(STD)` 在存入时截断数字，读取时不截断。
   - 只有可能被“存入数字”以外的方式设置的数据项，才按其字节决定类型和范围（`filled.rs`，`Program::filled`）：此时 `9(9) COMP` 是 `long`，`9(18) COMP` 是 `BigDecimal`。其他数据项仍按 `PICTURE`。
   - 这些数据项是：带 `REDEFINES` 或 `RENAMES` 的、所在组会得到字符的、所在记录会被读入的、`EXTERNAL` 的、指针可能指向的、`LINKAGE SECTION` 中的、`BY REFERENCE` 传递的、`RETURNING` 之后的，以及没有 `VALUE` 且可能在设置之前被使用的。
-  - 按 IBM 的规则，中间结果的位数由各 `PICTURE` 决定。超出即为长度错误：有 `ON SIZE ERROR` 时事先检查（`size_tests`），没有时运行结束（`HexFloat.limited`）。对这种数据项使用 `ABS`、`MAX`、`MIN` 等函数时也是如此。某一步的位数已达上限（30 或 31）时，超出不是长度错误：`HexFloat.carried` 截去最前面的位（`cuts_digits`），`SUM` 和 `RANGE` 的每一步也一样（`limited_steps`）。
+  - 按 IBM 的规则，中间结果的位数由各 `PICTURE` 决定。超出即为长度错误：有 `ON SIZE ERROR` 时事先检查（`size_tests`），没有时运行结束（`HexFloat.limited`）。对这种数据项使用 `ABS`、`MAX`、`MIN` 等函数时也是如此。某一步的位数已达上限（30 或 31）时，超出不是长度错误：`HexFloat.carried` 截去最前面的位（`cuts_digits`），`SUM` 和 `RANGE` 的每一步（`limited_steps`），以及带 `REMAINDER` 的 `DIVIDE` 的商、乘积和差也一样（`carried_quotient`、`carried_remainder`，与解释器的 `limited_division` 相同）。只有在 `PICTURE` 或二进制数据项的字节允许这么多位时才写出它。
   - 在 Micro Focus 的 `ARITHMETIC"OSVS"` 和 `"VSC2"`（HRCDRHCDIR1A）下，此时不存入任何内容，运行继续。若同时还有以数据项为除数的除法，则用 `try` 保持先后顺序：只有先发生的除以零才会结束运行。在那里，`SUM` 和 `RANGE` 的某一步可能位数过多且没有 `ON SIZE ERROR` 时，拒绝翻译。
   - 超过 8 字节的 `BINARY (n)`（HRLHLHPDF40Q）是 `BigDecimal`。16 字节、无符号且最高位为 1 的数在读取时结束运行，与解释器相同（见[语义规则](../execution/semantic-rules.md)），因此这样的 `COMP-5` 项总是放在存储区中（`find_areas`），`BINARY` 项则在 `CALL` 可能设置其字节时放入：`CALL` 只传递其字符，不读取数值。
   - Micro Focus 的 19 到 38 位 `COMP`、`COMP-5` 和 `COMP-X`，以及 `X(9)` 到 `X(16)`，也是如此（HRLHLHCLANU935、HRLHLHCLANU943；测试 `binaries_of_19_to_38_digits_hrlhlhclanu935_hrlhlhclanu943`）。

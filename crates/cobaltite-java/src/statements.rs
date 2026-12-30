@@ -8,7 +8,7 @@ use cobaltite_ir::{
     Area, Condition, End, Expression, Given, NumberFunction, Operand, Operation, Operator, Place, Reading, Relation, Store, Unchecked,
 };
 use cobaltite_rules::PerformsLeft;
-use cobaltite_runtime::{Decimal, Floating, Kind, Repr};
+use cobaltite_runtime::{Decimal, Floating, Kind, Repr, MAX_DIGITS};
 use cobaltite_semantics::ItemId;
 
 use crate::areas::assigned;
@@ -17,7 +17,7 @@ use crate::functions::has_function_to_call_once;
 use crate::held::{is_mark, is_number_held, Kept};
 use crate::hexadecimal::divides_in_fixed_point;
 use crate::names::Scope;
-use crate::numbers::{decimals_of, is_native, is_scaled, largest_stored, shifted, storage, without, Num, Type, PRIMARY};
+use crate::numbers::{decimals_of, is_native, is_scaled, largest_stored, power, shifted, storage, without, Num, Type, PRIMARY};
 use crate::places::{floating_of, literal, number_of};
 use crate::procedures::Jump;
 use crate::syntax::{body, error, nodes, position, statements, unsupported, upper, Result};
@@ -1564,20 +1564,25 @@ impl<'a> Translator<'a> {
             true => format!("Cobol.cutQuotient({}, {}, {})", x.argument(), y.argument(), scale + rounded as u32),
             false => format!("{big_x}.divide({big_y}, {}, RoundingMode.DOWN)", scale + rounded as u32),
         };
+        let (code, is_cut) = self.carried_quotient(code, &x, &y, scale + rounded as u32);
         self.method.line(format!("BigDecimal {all} = {code};"));
         // With P in its PICTURE the item has none of the last digits of the quotient, and the remainder is that of what it has.
         let exact = if rounded || own_scale < 0 {
-            self.method.line(format!("BigDecimal {exact} = {big_x}.divide({big_y}, {own_scale}, RoundingMode.DOWN);"));
+            let (code, _) = self.carried_quotient(format!("{big_x}.divide({big_y}, {own_scale}, RoundingMode.DOWN)"), &x, &y, scale);
+            self.method.line(format!("BigDecimal {exact} = {code};"));
             exact
         } else {
             all.clone()
         };
         let exact = self.quotient_for_remainder(&exact, &quotient.to);
-        self.method.line(format!("BigDecimal {rest_name} = {big_x}.subtract({exact}.multiply({big_y}));"));
+        let (code, rest_limit) = self.carried_remainder(&x, &y, b, &exact, scale);
+        self.method.line(format!("BigDecimal {rest_name} = {code};"));
         let max = without(x.max.saturating_mul(crate::numbers::power(y.scale + scale + rounded as u32)), x.scale);
+        let max = if is_cut { self.most_carried() } else { max };
         let quotient_value = Num::new(all, PRIMARY, Type::Big, max, scale + rounded as u32, negative);
         let rest_scale = x.scale.max(y.scale + scale);
         let rest_max = y.max.saturating_mul(crate::numbers::power(rest_scale - y.scale - scale + own_scale.min(0).unsigned_abs()));
+        let rest_max = if is_cut { rest_limit } else { rest_max };
         let rest_value = Num::new(rest_name, PRIMARY, Type::Big, rest_max, rest_scale, x.can_be_negative);
         let Some(f) = flag else {
             for (n, (value, place, rounded)) in [(quotient_value, &quotient.to, rounded), (rest_value, rest, false)].into_iter().enumerate() {
@@ -1612,6 +1617,51 @@ impl<'a> Translator<'a> {
         }
         self.method.close("");
         self.branch(&f, &format!("!{f}"), failed, succeeded)
+    }
+
+    /// The quotient `code` of a DIVIDE with REMAINDER, with so many decimals, and whether it can lose its first digits: it is an
+    /// intermediate result, "the quotient used to calculate the remainder is in an intermediate field" (Language Reference of
+    /// Enterprise COBOL 6.5, p. 347), of 30 digits at most, "and the program continues running" (Programming Guide of 6.5, pp.
+    /// 837-840). As `limited_division` of cobaltite-runtime.
+    fn carried_quotient(&self, code: String, dividend: &Num, divisor: &Num, decimals: u32) -> (String, bool) {
+        let most = self.ir.rules.most_digits().unwrap_or(MAX_DIGITS);
+        let integer = most.saturating_sub(decimals);
+        // The divisor has at least a 1 in its last place.
+        let least = divisor.literal.map_or(1, |n| n.value.unsigned_abs().max(1));
+        if !self.ir.rules.cuts_digits() || dividend.is_below(least, (integer + dividend.scale) as i32 - divisor.scale as i32) {
+            return (code, false);
+        }
+        (format!("HexFloat.carried({code}, {integer}, {most})"), true)
+    }
+
+    /// The largest number which [`Self::carried_quotient`] leaves, without its point.
+    fn most_carried(&self) -> u128 {
+        power(self.ir.rules.most_digits().unwrap_or(MAX_DIGITS)) - 1
+    }
+
+    /// The remainder after the quotient `exact`, and the most it can be, without its point, after a quotient which lost digits.
+    /// The product and the difference are intermediate results too, each with its own places before the point.
+    fn carried_remainder(&self, dividend: &Num, divisor: &Num, right: &Expression, exact: &str, scale: u32) -> (String, u128) {
+        let most = self.ir.rules.most_digits().unwrap_or(MAX_DIGITS);
+        // With P after its digits the divisor has fewer decimals than none.
+        let of_divisor = decimals_of(right, None).unwrap_or(divisor.scale as i32);
+        let of_product = (scale as i32 + of_divisor).max(0) as u32;
+        let carried = |code: String, decimals: u32| {
+            if !self.ir.rules.cuts_digits() {
+                return code;
+            }
+            let code = if decimals > most { format!("{code}.setScale({most}, RoundingMode.DOWN)") } else { code };
+            let integer = most.saturating_sub(decimals);
+            // Neither of them is larger than the dividend.
+            match dividend.is_below(1, (integer + dividend.scale) as i32) {
+                true => code,
+                false => format!("HexFloat.carried({code}, {integer}, {most})"),
+            }
+        };
+        let product = carried(format!("{exact}.multiply({})", divisor.big()), of_product);
+        let of_rest = of_product.min(most).max(dividend.scale);
+        let limit = power(most.saturating_sub(of_rest) + dividend.scale.max(divisor.scale + scale)) - 1;
+        (carried(format!("{}.subtract({product})", dividend.big()), of_rest), limit)
     }
 
     /// What a number is when it is stored in an item, which may also be
@@ -1704,7 +1754,7 @@ impl<'a> Translator<'a> {
 
     fn divide_numbers(
         &mut self,
-        (a, b): (&'a Expression, &'a Expression),
+        (left, right): (&'a Expression, &'a Expression),
         (dividend, divisor): (Num, Num),
         quotient: &'a Place,
         rest: &'a Place,
@@ -1712,7 +1762,7 @@ impl<'a> Translator<'a> {
         let own_scale = self.quotient_scale(quotient)?;
         let scale = own_scale.max(0) as u32;
         let mut sources = Vec::new();
-        [a, b].into_iter().for_each(|e| expression(e, &mut sources));
+        [left, right].into_iter().for_each(|e| expression(e, &mut sources));
         let is_shared = quotient.item.is_some_and(|i| self.is_viewed(i)) && sources.iter().any(|s| self.can_touch(s, quotient));
         let (a, b) = (dividend, divisor);
         let negative = a.can_be_negative || b.can_be_negative;
@@ -1752,6 +1802,8 @@ impl<'a> Translator<'a> {
             true => format!("Cobol.cutQuotient({}, {}, {scale})", a.argument(), b.argument()),
             false => format!("{}.divide({}, {scale}, RoundingMode.DOWN)", a.big(), b.big()),
         };
+        let (code, is_cut) = self.carried_quotient(code, &a, &b, scale);
+        let max = if is_cut { self.most_carried() } else { max };
         self.method.line(format!("BigDecimal {} = {code};", names[0]));
         let mut exact = names[0].clone();
         if own_scale < 0 {
@@ -1760,11 +1812,13 @@ impl<'a> Translator<'a> {
             self.method.line(format!("BigDecimal {exact} = {}.setScale({own_scale}, RoundingMode.DOWN);", names[0]));
         }
         let exact = self.quotient_for_remainder(&exact, quotient);
-        self.method.line(format!("BigDecimal {} = {}.subtract({exact}.multiply({}));", names[1], a.big(), b.big()));
+        let (code, rest_limit) = self.carried_remainder(&a, &b, right, &exact, scale);
+        self.method.line(format!("BigDecimal {} = {code};", names[1]));
         let quotient_value = Num::new(names[0].clone(), PRIMARY, Type::Big, max, scale, negative);
         // It is less than the divisor in the last place of the quotient.
         let rest_scale = a.scale.max(b.scale + scale);
         let rest_max = b.max.saturating_mul(crate::numbers::power(rest_scale - b.scale - scale + own_scale.min(0).unsigned_abs()));
+        let rest_max = if is_cut { rest_limit } else { rest_max };
         let rest_value = Num::new(names[1].clone(), PRIMARY, Type::Big, rest_max, rest_scale, a.can_be_negative);
         for (n, (value, place)) in [(quotient_value, quotient), (rest_value, rest)].into_iter().enumerate() {
             self.shares_late(n)?;

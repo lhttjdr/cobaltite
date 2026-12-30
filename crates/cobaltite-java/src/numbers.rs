@@ -167,6 +167,12 @@ impl Num {
         self
     }
 
+    /// Whether its digits without the point are always below `least` * 10 ^ `places`.
+    pub fn is_below(&self, least: u128, places: i32) -> bool {
+        let unit = power(places.unsigned_abs());
+        if places < 0 { self.max.saturating_mul(unit) < least } else { self.max < least.saturating_mul(unit) }
+    }
+
     /// The largest value, with at least this scale.
     pub fn max_at(&self, scale: u32) -> u128 {
         self.max_with(scale.max(self.scale))

@@ -9,6 +9,7 @@
 | 受影响的程序 | 早期 Cobaltite | 现在 | 怎么做 |
 | --- | --- | --- | --- |
 | IBM 大型机方言：[中间结果超过 30 位](#中间结果超过-30-位)，`ARITH(EXTEND)` 时超过 31 位 | 执行 `ON SIZE ERROR`，或运行停止；Java 按全部位数计算 | 丢掉最前面的位，给出警告，运行继续 | 改变运算的顺序 |
+| IBM 大型机方言的 Java：[商超过 30 位的 `DIVIDE … REMAINDER`](#中间结果超过-30-位) | 执行 `ON SIZE ERROR` | 与 `run` 相同，丢掉商最前面的位，给出警告 | 事先检查商是否放得下，并重新翻译 |
 | GnuCOBOL：文件没有为此打开时，[`WRITE` 或 `REWRITE` 过短的记录，或 `REWRITE` 过长的记录](#过短或过长的记录) | 状态 44 | `WRITE` 为 48，`REWRITE` 为 49，没有先 `READ` 的 `REWRITE` 为 43 | 也要检查这些状态 |
 | 其他所有方言：同样的情况，以及 `WRITE` 过长的记录 | 状态 44 | 运行在该处以 `UFI056` 停止 | 先打开文件，或用 `--unspecified UFI056=unguaranteed` 接受 GnuCOBOL 的状态 |
 | IBM、ISO 1985 和 Micro Focus：[`STRING`、`UNSTRING` 或 `INSPECT TALLYING` 改变自己操作数的下标](string-subscripts.md) | 部分操作数使用改变后的下标 | 全部使用语句执行前的下标 | 需要改变后的下标时，用两条语句 |
@@ -86,6 +87,37 @@ warning: an intermediate result has more than 30 digits: its first digits are cu
 ```
 
 请先除后乘。第一行写 `CBL ARITH(EXTEND)` 时有 31 位，第一条语句也会正确；`cobaltite java` 拒绝这个选项。
+
+**带 `REMAINDER` 的 `DIVIDE` 的商也是这样的结果。** "The quotient used to calculate the remainder is in an intermediate field"（Language Reference 6.5，第 347 页）。这里的商有 35 位，后 30 位都是零，所以没有任何迹象表明它放不下。`IF` 事先检查是否放得下：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. QUOT.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 A PIC 9(18) VALUE 100000000000000000.
+       01 B PIC V9(17) VALUE .00000000000000001.
+       01 Q PIC 9(18).
+       01 R PIC 9(18).
+       PROCEDURE DIVISION.
+           DIVIDE A BY B GIVING Q REMAINDER R
+               ON SIZE ERROR DISPLAY "TOO LARGE"
+               NOT ON SIZE ERROR DISPLAY Q
+           END-DIVIDE
+           IF A / 999999999999999999 > B
+               DISPLAY "TOO LARGE"
+           END-IF
+           GOBACK.
+```
+
+用 `--dialect IBM` 时显示如下，并给出同样的警告：
+
+```text
+000000000000000000
+TOO LARGE
+```
+
+`cobaltite java` 过去对这条语句执行 `ON SIZE ERROR`。请重新翻译这样的程序。
 
 超过 30 位的乘方（`**`）还不是这样：仍是长度错误，因为手册没有说明乘方的内部结果有多少位。
 

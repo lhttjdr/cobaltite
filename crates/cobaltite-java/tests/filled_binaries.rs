@@ -266,6 +266,34 @@ fn functions_of_filled_items() {
     }
 }
 
+/// By the rules of IBM the quotient of DIVIDE with REMAINDER carries 30 digits (Enterprise COBOL 6.5 Programming Guide, pp. 837, 839, 840;
+/// Language Reference, p. 347). The Java cuts it only where the numbers can give more: 18 digits by one with 12 decimals give 30, and
+/// with 13 there are 31. Not by the rules of GnuCOBOL, which have all digits. What the programs show: NUM-710 to NUM-719 of
+/// `design/cases/move-arithmetic.tsv`.
+#[test]
+fn quotients_with_remainder_are_cut_only_where_they_can_be_too_long() {
+    let data = "01 A PIC 9(18) VALUE 1.\n01 B PIC V9(12) VALUE .1.\n01 C PIC V9(13) VALUE .1.\n01 D PIC 9(3)V99 VALUE 1.\n\
+                01 Q PIC 9(18).\n01 V PIC 9(9)V99.\n01 R PIC 9(9)V9(9).";
+    let java = |division: &str, dialect| {
+        let whole = |phrase: &str| source("CUTS", data, &format!("DIVIDE {division} REMAINDER R {phrase} END-DIVIDE. STOP RUN."));
+        ["", "ON SIZE ERROR DISPLAY 'SE'"].map(|phrase| translated_together(&[whole(phrase)], dialect).unwrap().remove(0).source.matches("HexFloat.carried").count())
+    };
+    // The quotient, the product and the difference.
+    let all = [
+        ("A BY B GIVING Q", 0),
+        ("A BY C GIVING Q", 3),
+        ("A BY D GIVING V", 0),
+        ("A BY 7 GIVING V", 0),
+        ("A BY 0.0000000000001 GIVING Q", 3),
+        ("A BY 5.0000000000000 GIVING Q", 2),
+        ("D BY C GIVING V", 0),
+    ];
+    for (division, count) in all {
+        assert_eq!(java(division, Dialect::Ibm), [count; 2], "{division}");
+        assert_eq!(java(division, Dialect::GnuCobol), [0; 2], "{division}");
+    }
+}
+
 /// ARITHMETIC"OSVS" and "VSC2" of Micro Focus (HRCDRHCDIR1A) limit intermediate results too, but a size error without ON
 /// SIZE ERROR ends no run: nothing is stored.
 #[test]
