@@ -21,4 +21,4 @@ Read: rows.rs and password.rs whole, the values part of CobolSql.java, the diff 
 
 ## Binding for the commit, does not hold the run
 - `in_comment` reads 512 bytes from each clause: if an apostrophe before it spoils the reading of the whole comment, a password which goes on behind the 512th byte is shown from there (by reading). End the piece at the end of the literal, or hide a literal which is cut to its real end; a row for it.
-- The two new tests with a limit of time (300 s in Java) hide a return to quadratic time on small parts; compare 256 KB with 1 MB instead, or lower the limit after the first run.
+- `long_texts_are_hidden_as_in_rust` allows 300 s for all 30 kinds: one kind which becomes quadratic again can stay below it. Lower the limit after the first run.

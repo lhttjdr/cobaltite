@@ -859,3 +859,4 @@ batch	task	first review	cause of each return
 302	T1212	pass	design round 4
 302	T1142	pass	code round 3 by reading
 302	T1143	pass	code round 3 by reading
+302	T1192	return	design round 5: arguments without quotes; code passed but for words
