@@ -807,6 +807,8 @@ const SELDOM_NEEDED: Run = Run {
     pointers: Some(Pointers::Ibm),
     surroundings: Some(Surroundings::None),
     external_files_have_case: Some(false),
+    // An abbreviated condition with NOT before >= or <=.
+    negates_relations: Some(false),
     // Asked for by a record with a literal after AS or BY.
     external_records_have_case: Some(false),
     same_area: Some(SameArea::NoEffect),

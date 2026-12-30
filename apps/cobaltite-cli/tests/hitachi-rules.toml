@@ -46,8 +46,6 @@ quote = "apostrophe"
 integer-dates = "ansi"
 screens = "not-supported"
 configuration = "none"
-# This one only until its refusal is there.
-abbreviated-not = "before-any-operator"
 
 [run.files]
 variable-contents = "path"

@@ -56,6 +56,7 @@ struct Operator {
     has_not: bool,
     /// GREATER, `>`, LESS, `<`, EQUAL or `=`: a NOT before it is always part of it.
     is_simple: bool,
+    node: Rc<Tree>,
 }
 
 /// What an EVALUATE is about.
@@ -105,7 +106,7 @@ impl Lowerer<'_> {
         let mut items = Vec::new();
         self.flatten(node, &mut items)?;
         let evaluated = subject.is_some();
-        let mut r = Reader { lowerer: self, node, items: items.into_iter().peekable(), subject, relation: None, evaluated, opened, ended: None };
+        let mut r = Reader { lowerer: self, node, items: items.into_iter().peekable(), subject, relation: None, evaluated, opened, ended: None, unsettled_not: false };
         let out = r.or()?;
         match r.items.next() {
             None => Ok(out),
@@ -1047,6 +1048,9 @@ struct Reader<'a, 'b> {
     /// The condition-name or switch status, a complete simple condition, read since a subject was last written: the
     /// insertion of an omitted subject and operator ends there (HRLHLHPDF60Q; T0427).
     ended: Option<Rc<Tree>>,
+    /// The operator which an abbreviation takes over had NOT before `>=`, `<=` or `<>`, and whether the NOT belongs to it is not known
+    /// for the dialect (`run.abbreviated-not`).
+    unsettled_not: bool,
 }
 
 impl Reader<'_, '_> {
@@ -1089,6 +1093,7 @@ impl Reader<'_, '_> {
             self.subject = Some((s, is_dbcs));
             self.relation = None;
             self.ended = None;
+            self.unsettled_not = false;
             written = Some(at);
             negated = self.items.next_if(|i| matches!(i, Item::Not)).is_some();
         }
@@ -1097,6 +1102,11 @@ impl Reader<'_, '_> {
             negated ^= o.has_not;
             stated = true;
             let inverse = if negated { o.relation.inverse() } else { o.relation };
+            self.unsettled_not = negated && !o.is_simple && !self.lowerer.knows("run.abbreviated-not");
+            // What is in the parenthesis takes the operator over.
+            if self.unsettled_not && matches!(self.items.peek(), Some(Item::Open(_))) {
+                return Err(self.unsettled(&o.node));
+            }
             // The NOT is a logical one: what comes after an AND or OR takes over the operator without it, and before a
             // parenthesis it negates all in there (run.abbreviated-not).
             if negated && self.lowerer.rules.negates_relations && !o.is_simple {
@@ -1109,6 +1119,12 @@ impl Reader<'_, '_> {
             self.relation = Some(inverse);
         }
         self.object(written, stated, opened, abbreviated)
+    }
+
+    /// NOT before `>=` or `<=` where an operand leaves the operator out: with the NOT in the operator it is another condition than with
+    /// a logical one. The subject and operator written again are the same by both.
+    fn unsettled(&self, node: &Tree) -> crate::Error {
+        self.lowerer.unknown_rule("run.abbreviated-not", "NOT before >= or <= counts for an operand which leaves the operator out", node)
     }
 
     /// The rest of a simple condition, after its subject and operator, if it has them. `written`: its subject;
@@ -1145,6 +1161,7 @@ impl Reader<'_, '_> {
                     _ => internal(&within, "a condition in parentheses without its closing parenthesis"),
                 }
             }
+            Some(Item::Object(_, _, at)) if !stated && self.unsettled_not => Err(self.unsettled(&at)),
             Some(Item::Object(object, b_dbcs, at)) => match (&self.subject, self.relation) {
                 (Some((s, a_dbcs)), Some(r)) => {
                     let whole = crate::syntax::position(self.node);
@@ -1274,7 +1291,7 @@ fn operator(relop: &Rc<Tree>) -> Result<Operator> {
         _ => return internal(relop, "a relational operator"),
     };
     let is_simple = matches!(name, "greaterThanOp" | "lessThanOp" | "equalToOp");
-    Ok(Operator { relation, has_not: relop.has_child("not"), is_simple })
+    Ok(Operator { relation, has_not: relop.has_child("not"), is_simple, node: relop.clone() })
 }
 
 /// NOZWB of IBM: a signed zoned integer is compared with characters as it is stored,

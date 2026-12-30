@@ -716,6 +716,7 @@ display-comp-5 = "as-described"
   - `"kept-by-move"`：`MOVE` 保留符号，编辑项把零当作正数，算术语句是 [URR071](../unspecified-behaviour.md#已登记的点) 这一点；用于 Hitachi COBOL2002（3021-3-602-50，第 837 和 838 页）。它的选项 `-MinusZero` 相当于 `"dropped"`。
   - 同一次运行中有两种方言的程序时，以语句所在程序的规则为准。
 - `string-operands = "no-parts-of-target"`：与 `"no-parts"` 相同，但 `UNSTRING` 可以拆分数据项的一部分，如 `UNSTRING S(4:)`；`STRING` 的目标仍不能有引用修改（ISO/IEC FCD 1989:2001，第 542 和 551 页）。
+- `abbreviated-not` 没有值：`>=` 和 `<=` 前面的 `NOT` 是否属于后面操作数沿用的运算符，资料有两种说法。`A NOT >= C AND D` 和 `A NOT >= (B OR C)` 会被拒绝；`A NOT >= D` 和 `NOT A >= C OR D` 按两种说法都相同。
 - `display-numbers` 没有值：`DISPLAY` 如何显示数字是 [URR070](../unspecified-behaviour.md#已登记的点) 这一点。
 - `files.write-without-advancing` 和 `files.lines-of-page`：只有 `ADVANCING`、`LINAGE` 和 `END-OF-PAGE` 依赖它们，所以缺少它们的规则文件可以运行其他所有程序。
 

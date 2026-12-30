@@ -716,6 +716,7 @@ Hitachi COBOL2002 で他の方言と異なる規則、またはまだ値のな�
   - `"kept-by-move"`：`MOVE` は符号を保ち、編集項目はゼロを正として受け取り、算術文は [URR071](../unspecified-behaviour.md#登録済みの点) の点です。Hitachi COBOL2002 用です（3021-3-602-50、837、838 ページ）。オプション `-MinusZero` は `"dropped"` にあたります。
   - 1 回の実行に二つの方言のプログラムがあるときは、文のあるプログラムの規則に従います。
 - `string-operands = "no-parts-of-target"`：`"no-parts"` と同じですが、`UNSTRING S(4:)` のように `UNSTRING` は項目の一部を分解できます。`STRING` の送り先には引き続き部分参照を付けられません（ISO/IEC FCD 1989:2001、542、551 ページ）。
+- `abbreviated-not` には値がありません。`>=` と `<=` の前の `NOT` が、後の作用対象が引き継ぐ演算子に属するかどうかは、資料に二通りの記述があります。`A NOT >= C AND D` と `A NOT >= (B OR C)` は拒否します。`A NOT >= D` と `NOT A >= C OR D` はどちらでも同じです。
 - `display-numbers` には値がありません。`DISPLAY` が数をどう表示するかは [URR070](../unspecified-behaviour.md#登録済みの点) の点です。
 - `files.write-without-advancing` と `files.lines-of-page`：依存するのは `ADVANCING`、`LINAGE`、`END-OF-PAGE` だけなので、これらのない規則ファイルでも他のプログラムはすべて実行できます。
 

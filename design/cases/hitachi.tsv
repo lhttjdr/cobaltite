@@ -16,7 +16,7 @@ HIT-014	A group with a COMP item without VALUE which nothing names, and `DISPLAY
 HIT-015	A rule file with `extends = ['HITACHI64']` and `run.binary-byte-order = 'big-endian'`: `MOVE 10 TO N`, N PIC 9(8) COMP, seen through REDEFINES	X'0000000A' in run and compiled; Java refuses the item by run.binary	3021-3-602-50, p. 824, the example, and -BigEndian,Bin	yes	yes	no	apps/cobaltite-cli/tests/hitachi_cases.rs::hitachi_cases	ok
 HIT-016	An index-name in SET, SEARCH and as a subscript; `MOVE 300 TO RETURN-CODE`	Runs; the process ends with 44	3021-3-602-50, p. 341: the lowest byte	yes	yes	yes	apps/cobaltite-cli/tests/hitachi_cases.rs::hitachi_cases	ok
 HIT-017	`run.binary-byte-order` with IBM, MF, RM, GC, GC+IBM, GC+MF, ISO:1985: COMP seen through REDEFINES	big-endian, and the bytes of today	ours: the key names what these dialects have	yes	yes	yes	apps/cobaltite-cli/tests/hitachi_cases.rs::hitachi_cases	ok
-HIT-018	A user's rule file without `extends`, with all other rules, without the two new keys and the three keys for NOT, lines and pages: a program which moves and displays texts	Runs	ours: what a program does not need is not asked	read	read	read		no-test
+HIT-018	A user's rule file without `extends`, with all other rules, without the two new keys and the three keys for NOT, lines and pages: a program which moves and displays texts	Runs	ours: what a program does not need is not asked	yes	yes	yes	apps/cobaltite-cli/tests/hitachi_cases.rs::hitachi_cases	ok
 HIT-019	The same file: COMP; `WRITE ... AFTER ADVANCING 1`; LINAGE; `STOP 'A'`	Each refused with the name of its key	ours: see HIT-018	yes	yes	yes	apps/cobaltite-cli/tests/hitachi_cases.rs::hitachi_cases	refused
 HIT-020	`MOVE B TO A`, B PIC S9(5) VALUE -10000, A PIC S9(4) in a group, the last byte seen by reference modification and through REDEFINES	X'30303070': the sign is kept	3021-3-602-50, p. 838, example 2; SORT manual NTSO0086: 7n	yes	yes	yes	apps/cobaltite-cli/tests/hitachi_cases.rs::hitachi_cases	ok
 HIT-021	The same to PIC S9(3) COMP-3, seen through its group	X'000D'	3021-3-602-50, p. 838, note (c)	yes	yes	yes	apps/cobaltite-cli/tests/hitachi_cases.rs::hitachi_cases	ok
@@ -58,16 +58,16 @@ HIT-056	`STOP 'HALT'`	Refused before anything runs: no rule for run.stop-with-te
 HIT-057	HIT-020 with `DISPLAY A` and URR070 accepted	-0000	3021-3-602-50, p. 837: DISPLAY can differ	yes	yes	no	apps/cobaltite-cli/tests/hitachi_cases.rs::hitachi_cases	ok
 HIT-058	`STOP A`, `EXHIBIT NAMED A`	Refused as not supported	ours: not done in this dialect	yes	yes	yes	apps/cobaltite-cli/tests/hitachi_cases.rs::hitachi_cases	refused
 HIT-059	-12 in PIC S9(4) with SIGN LEADING, LEADING SEPARATE and TRAILING SEPARATE, seen through the group	p012; -0012; 0012-	SORT manual NTSO0086	yes	yes	yes	apps/cobaltite-cli/tests/hitachi_cases.rs::hitachi_cases	ok
-HIT-060	`IF A NOT >= D`; `IF NOT A >= C OR D`	Each by the relation: both readings are the same	ISO/IEC FCD 1989:2001, p. 139	yes	yes	yes		defect
-HIT-061	NOT before >, < and = in an abbreviated condition: `A > B AND NOT > C OR D`	`A NOT > C OR A NOT > D`	3021-3-605-60, p. 456	yes	yes	yes		defect
-HIT-062	`IF A NOT >= C AND D`; `IF A > B AND NOT >= C OR D`	Refused at D	3021-3-605-60, pp. 455 and 456; ISO/IEC FCD 1989:2001, p. 139	read	read	read		no-test
-HIT-063	The same with `NOT GREATER THAN OR EQUAL TO`, `NOT <=`	The same	3021-3-605-60, p. 455	read	read	read		no-test
-HIT-064	`IF A NOT >= (B OR C)`	Refused at the operator	ISO/IEC FCD 1989:2001, p. 139	read	read	read		no-test
-HIT-065	HIT-062 in PERFORM UNTIL, SEARCH WHEN and EVALUATE	The same	ISO/IEC FCD 1989:2001, p. 139	read	read	read		no-test
-HIT-066	`IF NOT A >= C OR NOT A >= D`: the way to write it	By each relation	ISO/IEC FCD 1989:2001, p. 139	yes	yes	yes		defect
-HIT-067	HIT-062 with IBM, MF, RM, GC	As before	ours: they have a value	read	read	read		no-test
+HIT-060	`IF A NOT >= D`; `IF NOT A >= C OR D`	Each by the relation: both readings are the same	ISO/IEC FCD 1989:2001, p. 139	yes	yes	yes	apps/cobaltite-cli/tests/hitachi_cases.rs::hitachi_cases	ok
+HIT-061	NOT before >, < and = in an abbreviated condition: `A > B AND NOT > C OR D`	`A NOT > C OR A NOT > D`	3021-3-605-60, p. 456	yes	yes	yes	apps/cobaltite-cli/tests/hitachi_cases.rs::hitachi_cases	ok
+HIT-062	`IF A NOT >= C AND D`; `IF A > B AND NOT >= C OR D`	Refused at D	3021-3-605-60, pp. 455 and 456; ISO/IEC FCD 1989:2001, p. 139	yes	yes	yes	apps/cobaltite-cli/tests/hitachi_cases.rs::hitachi_cases	refused
+HIT-063	The same with `NOT GREATER THAN OR EQUAL TO`, `NOT <=`	The same	3021-3-605-60, p. 455	yes	yes	yes	apps/cobaltite-cli/tests/hitachi_cases.rs::hitachi_cases	refused
+HIT-064	`IF A NOT >= (B OR C)`	Refused at the operator	ISO/IEC FCD 1989:2001, p. 139	yes	yes	yes	apps/cobaltite-cli/tests/hitachi_cases.rs::hitachi_cases	refused
+HIT-065	HIT-062 in PERFORM UNTIL, SEARCH WHEN and EVALUATE	The same	ISO/IEC FCD 1989:2001, p. 139	yes	yes	yes	apps/cobaltite-cli/tests/hitachi_cases.rs::hitachi_cases	refused
+HIT-066	`IF NOT A >= C OR NOT A >= D`: the way to write it	By each relation	ISO/IEC FCD 1989:2001, p. 139	yes	yes	yes	apps/cobaltite-cli/tests/hitachi_cases.rs::hitachi_cases	ok
+HIT-067	HIT-062 with IBM, MF, RM, GC	As before	ours: they have a value	yes	yes	yes	apps/cobaltite-cli/tests/hitachi_cases.rs::hitachi_cases	ok
 HIT-068	`STOP 'HALT'` with IBM, MF, RM and GC	As before	ours: they have the value	yes	yes	yes	apps/cobaltite-cli/tests/hitachi_cases.rs::hitachi_cases	ok
-HIT-069	The file of HIT-018: `NOT >= C OR D`	Refused with the name of the key	ours: see HIT-018	read	read	read		no-test
+HIT-069	The file of HIT-018: `NOT >= C OR D`	Refused with the name of the key	ours: see HIT-018	yes	yes	yes	apps/cobaltite-cli/tests/hitachi_cases.rs::hitachi_cases	refused
 HIT-070	+, - and * with decimals, ROUNDED, GIVING, products of up to 30 digits	Exact, then cut or rounded to the receiver	3021-3-602-50, p. 87	yes	yes	yes		defect
 HIT-071	INSPECT: the 12 texts of the five examples	The results in the tables of the pages	3021-3-602-50, pp. 94 to 96	yes	yes	yes		defect
 HIT-072	SEARCH VARYING an item, the index of another table, its own index; the end of the table	Each goes up with the index	ISO/IEC FCD 1989:2001, p. 519	yes	yes	yes		defect

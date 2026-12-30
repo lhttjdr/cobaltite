@@ -514,6 +514,23 @@ if h = x'0000000A' display 'highest first' end-if
 stop run.
 --- out
 highest first
+=== HIT-018 a rule file of a user without the rules which few programs need: one which moves and shows texts
+--- status 0 run yes compiled yes java yes
+--- dialects IBM
+--- without run.binary-byte-order run.sign-of-zero run.stop-with-text run.abbreviated-not run.files.write-without-advancing run.files.lines-of-page
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(3) value 'abc'.
+01 y pic x(5).
+procedure division.
+move x to y
+display y '.'
+stop run.
+--- out
+abc  .
 === HIT-019a a rule file without the keys: COMP
 --- status 1 run yes compiled yes java yes
 --- dialects IBM
@@ -1995,6 +2012,273 @@ display g
 stop run.
 --- out
 001r001r
+=== HIT-060 NOT before >= where both readings are the same (ISO/IEC FCD 1989:2001, p. 139)
+--- status 0 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic 9 value 5.
+01 b pic 9 value 4.
+01 c pic 9 value 7.
+01 d pic 9 value 3.
+procedure division.
+if a not >= d display 'less' else display 'not less' end-if
+if a not >= c display 'below' end-if
+if not a >= c or d display 'not or' end-if
+if a >= c or d display 'or' end-if
+stop run.
+--- out
+not less
+below
+not or
+or
+=== HIT-061 NOT before >, < and = belongs to the operator (3021-3-605-60, p. 456)
+--- status 0 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic 9 value 5.
+01 b pic 9 value 4.
+01 c pic 9 value 7.
+01 d pic 9 value 3.
+procedure division.
+if a > b and not > c or d display 'first' end-if
+if a > c and not > c or d display 'second' else display 'neither' end-if
+if a not = c and d display 'other' end-if
+if a not < b and d display 'above' end-if
+stop run.
+--- out
+first
+neither
+other
+above
+=== HIT-062a an operand after AND takes the operator over (3021-3-605-60, pp. 455 and 456; ISO/IEC FCD 1989:2001, p. 139)
+--- status 1 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic 9 value 5.
+01 b pic 9 value 4.
+01 c pic 9 value 7.
+01 d pic 9 value 3.
+procedure division.
+display 'not reached'
+if a not >= c and d display 'yes' end-if
+stop run.
+--- out
+--- told m.cbl:11:19: 
+--- told there is no rule for run.abbreviated-not, and NOT before >= or <= counts for an operand which leaves the operator out (whether NOT belongs to >= and <= is not settled: it does not by ISO/IEC FCD 1989:2001, p. 139, and it does by 3021-3-605-60, pp. 455, 456 and 564 (item 4); write the subject and the operator again)
+=== HIT-062b the operator is written after an abbreviation (3021-3-605-60, pp. 455 and 456; ISO/IEC FCD 1989:2001, p. 139)
+--- status 1 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic 9 value 5.
+01 b pic 9 value 4.
+01 c pic 9 value 7.
+01 d pic 9 value 3.
+procedure division.
+display 'not reached'
+if a > b and not >= c or d display 'yes' end-if
+stop run.
+--- out
+--- told m.cbl:11:26: 
+--- told there is no rule for run.abbreviated-not, and NOT before >= or <= counts for an operand which leaves the operator out (whether NOT belongs to >= and <= is not settled: it does not by ISO/IEC FCD 1989:2001, p. 139, and it does by 3021-3-605-60, pp. 455, 456 and 564 (item 4); write the subject and the operator again)
+=== HIT-063a the operator in words (3021-3-605-60, p. 455)
+--- status 1 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic 9 value 5.
+01 b pic 9 value 4.
+01 c pic 9 value 7.
+01 d pic 9 value 3.
+procedure division.
+display 'not reached'
+if a not greater than or equal to c and d display 'yes' end-if
+stop run.
+--- out
+--- told there is no rule for run.abbreviated-not, and NOT before >= or <= counts for an operand which leaves the operator out (whether NOT belongs to >= and <= is not settled: it does not by ISO/IEC FCD 1989:2001, p. 139, and it does by 3021-3-605-60, pp. 455, 456 and 564 (item 4); write the subject and the operator again)
+=== HIT-063b <= (3021-3-605-60, p. 455)
+--- status 1 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic 9 value 5.
+01 b pic 9 value 4.
+01 c pic 9 value 7.
+01 d pic 9 value 3.
+procedure division.
+display 'not reached'
+if a not <= c and d display 'yes' end-if
+stop run.
+--- out
+--- told there is no rule for run.abbreviated-not, and NOT before >= or <= counts for an operand which leaves the operator out (whether NOT belongs to >= and <= is not settled: it does not by ISO/IEC FCD 1989:2001, p. 139, and it does by 3021-3-605-60, pp. 455, 456 and 564 (item 4); write the subject and the operator again)
+=== HIT-064 before a parenthesis (ISO/IEC FCD 1989:2001, p. 139)
+--- status 1 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic 9 value 5.
+01 b pic 9 value 4.
+01 c pic 9 value 7.
+01 d pic 9 value 3.
+procedure division.
+display 'not reached'
+if a not >= (b or c) display 'yes' end-if
+stop run.
+--- out
+--- told m.cbl:11:10: 
+--- told there is no rule for run.abbreviated-not, and NOT before >= or <= counts for an operand which leaves the operator out (whether NOT belongs to >= and <= is not settled: it does not by ISO/IEC FCD 1989:2001, p. 139, and it does by 3021-3-605-60, pp. 455, 456 and 564 (item 4); write the subject and the operator again)
+=== HIT-065a in PERFORM UNTIL
+--- status 1 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic 9 value 5.
+01 b pic 9 value 4.
+01 c pic 9 value 7.
+01 d pic 9 value 3.
+procedure division.
+display 'not reached'
+perform until a not >= c and d add 1 to a end-perform
+stop run.
+--- out
+--- told there is no rule for run.abbreviated-not, and NOT before >= or <= counts for an operand which leaves the operator out (whether NOT belongs to >= and <= is not settled: it does not by ISO/IEC FCD 1989:2001, p. 139, and it does by 3021-3-605-60, pp. 455, 456 and 564 (item 4); write the subject and the operator again)
+=== HIT-065b in SEARCH WHEN
+--- status 1 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic 9 value 5.
+01 b pic 9 value 4.
+01 c pic 9 value 7.
+01 d pic 9 value 3.
+01 t value '123'.
+05 e pic 9 occurs 3 indexed by i.
+procedure division.
+display 'not reached'
+set i to 1
+search e when e(i) not >= c and d display 'yes' end-search
+stop run.
+--- out
+--- told there is no rule for run.abbreviated-not, and NOT before >= or <= counts for an operand which leaves the operator out (whether NOT belongs to >= and <= is not settled: it does not by ISO/IEC FCD 1989:2001, p. 139, and it does by 3021-3-605-60, pp. 455, 456 and 564 (item 4); write the subject and the operator again)
+=== HIT-065c in EVALUATE
+--- status 1 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic 9 value 5.
+01 b pic 9 value 4.
+01 c pic 9 value 7.
+01 d pic 9 value 3.
+procedure division.
+display 'not reached'
+evaluate true when a not >= c and d display 'yes' end-evaluate
+stop run.
+--- out
+--- told there is no rule for run.abbreviated-not, and NOT before >= or <= counts for an operand which leaves the operator out (whether NOT belongs to >= and <= is not settled: it does not by ISO/IEC FCD 1989:2001, p. 139, and it does by 3021-3-605-60, pp. 455, 456 and 564 (item 4); write the subject and the operator again)
+=== HIT-066 the way to write it (ISO/IEC FCD 1989:2001, p. 139)
+--- status 0 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic 9 value 5.
+01 b pic 9 value 4.
+01 c pic 9 value 7.
+01 d pic 9 value 3.
+procedure division.
+if not a >= c or not a >= d display 'one' end-if
+if not a >= c and not a >= d display 'both' else display 'not both' end-if
+stop run.
+--- out
+one
+not both
+=== HIT-067a the dialects in which NOT before >= is a logical operator, as before
+--- status 0 run yes compiled yes java yes
+--- dialects IBM MF
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic 9 value 5.
+01 b pic 9 value 4.
+01 c pic 9 value 7.
+01 d pic 9 value 3.
+procedure division.
+if a not >= c and d display 'and yes' else display 'and no' end-if
+if a not <= d and c display 'le yes' else display 'le no' end-if
+if a not >= (c or d) display 'par yes' else display 'par no' end-if
+stop run.
+--- out
+and yes
+le yes
+par no
+=== HIT-067b those in which it belongs to the operator, as before
+--- status 0 run yes compiled yes java yes
+--- dialects GC
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic 9 value 5.
+01 b pic 9 value 4.
+01 c pic 9 value 7.
+01 d pic 9 value 3.
+procedure division.
+if a not >= c and d display 'and yes' else display 'and no' end-if
+if a not <= d and c display 'le yes' else display 'le no' end-if
+if a not >= (c or d) display 'par yes' else display 'par no' end-if
+stop run.
+--- out
+and no
+le no
+par yes
+=== HIT-067c the same in RM/COBOL, whose signs Java refuses
+--- status 0 run yes compiled yes java read
+--- dialects RM
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic 9 value 5.
+01 b pic 9 value 4.
+01 c pic 9 value 7.
+01 d pic 9 value 3.
+procedure division.
+if a not >= c and d display 'and yes' else display 'and no' end-if
+if a not <= d and c display 'le yes' else display 'le no' end-if
+if a not >= (c or d) display 'par yes' else display 'par no' end-if
+stop run.
+--- out
+and no
+le no
+par yes
 === HIT-068a STOP with a literal of the other dialects: shown, and the program goes on at the end of the standard input
 --- status 0 run yes compiled yes java yes
 --- dialects IBM MF GC
@@ -2023,6 +2307,26 @@ stop run.
 --- out
 HALT
 on
+=== HIT-069 a rule file of a user without the key
+--- status 1 run yes compiled yes java yes
+--- dialects IBM
+--- without run.binary-byte-order run.sign-of-zero run.stop-with-text run.abbreviated-not run.files.write-without-advancing run.files.lines-of-page
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic 9 value 5.
+01 b pic 9 value 4.
+01 c pic 9 value 7.
+01 d pic 9 value 3.
+procedure division.
+display 'not reached'
+if a not >= c or d display 'yes' end-if
+stop run.
+--- out
+--- told it is not known how user executes this: there is no rule for run.abbreviated-not, and NOT before >= or <= counts for an operand which leaves the operator out
+--- silent 3021-3-605-60
 === HIT-171 a program compiled with -MinusZero (3021-3-602-50, p. 838)
 --- status 0 run yes compiled yes java yes
 --- rule sign-of-zero = 'dropped'
