@@ -592,6 +592,13 @@ final class KeyedFile extends CobolFile {
         return this;
     }
 
+    /** Of another dialect than Micro Focus: an OPEN which another run keeps out has this status, or ends the run if it is null. */
+    KeyedFile forOneWriter(String refused) {
+        isForOneWriter = true;
+        refusedStatus = refused;
+        return this;
+    }
+
     @Override
     KeyedFile sharesFile(Shares how) {
         super.sharesFile(how);
@@ -1789,7 +1796,7 @@ final class KeyedFile extends CobolFile {
                 return FILE_LOCKED;
             }
             if (!isTakenFromRuns(path)) {
-                return FILE_LOCKED;
+                return refusedByRuns();
             }
             InPlace.Left left = InPlace.left(RunLock.resolved(path));
             if (left != null) {
@@ -1839,7 +1846,7 @@ final class KeyedFile extends CobolFile {
             } else if (Files.isDirectory(path)) {
                 // GnuCOBOL cannot open it as an indexed file at all.
                 return isGnuCobol && !isRelative ? "30" : microFocus && newMode == Mode.OUTPUT ? IS_FOLDER : "37";
-            } else if (wasMissing || newMode == Mode.OUTPUT && unlocked != null) {
+            } else if (wasMissing || newMode == Mode.OUTPUT && microFocus && unlocked != null) {
                 // Made if it is not there, and never emptied: another run can have made it meanwhile, or have it open.
                 RunLock alone = wasMissing ? aloneToMake(path) : null;
                 try {
@@ -1950,7 +1957,7 @@ final class KeyedFile extends CobolFile {
         }
         kept.wasWritable |= newMode != Mode.INPUT;
         // What was left there is replaced by CLOSE.
-        isChanged = newMode == Mode.OUTPUT && unlocked != null;
+        isChanged = newMode == Mode.OUTPUT && microFocus && unlocked != null;
         readBy = 0;
         positions = new Entry[orders.size()];
         state = Reading.OPENED;
@@ -2895,7 +2902,9 @@ final class KeyedFile extends CobolFile {
     }
 
     private int lengthOf(String first) {
-        return keepsArea() ? lengths.get(first) : records.get(first).length();
+        // One which a program of another dialect in the run read or wrote has no length of its own.
+        Integer length = keepsArea() ? lengths.get(first) : null;
+        return length != null ? length : records.get(first).length();
     }
 
     private String inOrder() throws IOException {
@@ -3539,7 +3548,7 @@ final class KeyedFile extends CobolFile {
         }
         add(first, record);
         wrote(first);
-        lengths.put(first, writtenLength);
+        lengths.put(first, entryLength);
         lastWritten = first;
         number = isRelative ? Long.parseLong(first) : 0;
         kept.slots = Math.max(kept.slots, number);
@@ -3596,6 +3605,9 @@ final class KeyedFile extends CobolFile {
             return statusOf(e, realPath, 0);
         }
         add(first, record);
+        if (!keepsArea()) {
+            lengths.put(first, entryLength);
+        }
         wrote(first);
         isChanged = true;
         return hasDuplicates(record) ? "02" : "00";

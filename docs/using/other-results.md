@@ -47,6 +47,8 @@ Related: [semantic rules](../execution/semantic-rules.md) · [Java translation](
 | Java: [a report with `SUM`](#reports-in-copybooks-in-java) whose `RD`, or whose `GENERATE`, is in a copybook | The totals were 0. A statement in front of `GENERATE` in a copybook could be executed twice | As with `run` | Translate again, and make the reports again |
 | Micro Focus: [a clause at a group of the Screen Section](#clauses-of-a-group-on-the-screen), such as `01 S BLANK SCREEN JUSTIFIED` | Some counted only for the group itself, `JUSTIFIED` not at all | They count for the items in the group, as at each item; `BELL`, `ERASE`, `BLANK LINE` and `SIGN` are refused there (`USC051`, `USC052`) | Write the clause at the items which are to have it |
 | Micro Focus: [`EXTERNAL AS "rec"` in one program and `AS "REC"` in another](calls.md#capital-and-small-letters-in-external-as), or `01 REC EXTERNAL.` and `AS "rec"` | One record | Two records, each with its own content; nothing tells it | Write the literal with the same letters in all programs |
+| GnuCOBOL, IBM and ISO 1985: [two runs at once with one relative or indexed file](#a-relative-or-indexed-file-which-another-run-has-open), of which one writes it | Status 00 for both, and a change could be lost without a word | The second `OPEN` has the status 61 (GnuCOBOL) or 93 (IBM); with ISO 1985 the second run stops | Run them one after the other, or ask for the status and come again later |
+| Micro Focus: [`OPEN` of a relative or indexed file](#a-file-of-a-calling-program-of-another-dialect) which a calling program of GnuCOBOL, IBM or ISO 1985 has open, with `run` and compiled | Status 00 | 9/065, unless both are open `INPUT`, as in Java before | `CLOSE` the file before the `CALL` |
 
 ## More than 30 digits on the way
 
@@ -686,6 +688,73 @@ not supported: ERASE EOS at the screen group STOCK-FORM, as it is allowed only w
 - Write `SIGN LEADING SEPARATE` or `SIGN TRAILING SEPARATE` at each elementary item with `S`. `SIGN` without `SEPARATE` is not supported there either.
 - `--unspecified USC051=unguaranteed` carries the clause out once, when the group itself is displayed, with a warning. `--unspecified USC052=unguaranteed` leaves `SIGN` out.
 - With the rules of Micro Focus for a source of another dialect, as with `--dialect ACU --rules MF`, only the line on `NO` in `CONTROL` holds. For the rest such a program shows what it showed before.
+
+## A relative or indexed file which another run has open
+
+**A relative or indexed file which one run writes is opened by no other run, and one which a run reads is opened by others for `INPUT` only.** An earlier Cobaltite opened it for both with status 00, and the run which closed it last undid what the other one had written. This holds for GnuCOBOL, the dialects of the IBM mainframe and ISO 1985, for `run`, compiled programs and Java, also beside each other. Their sequential files are opened as before. Micro Focus has [rules of its own](input/README.md#files-which-another-run-has-open-micro-focus).
+
+| Dialect | The `OPEN` which fails | Why |
+| --- | --- | --- |
+| GnuCOBOL | 61 | cobc 3.2 gives it for relative files. An indexed file with Berkeley DB is opened by both there, and one change is lost; here it has 61 too |
+| IBM | 93 | "Resource unavailable" for all files but QSAM (Enterprise COBOL 6.5 Language Reference, p. 312). One run writes, or several read, as with `SHAREOPTIONS(1)` (SC23-6855-02, p. 199) |
+| ISO 1985 | None: the run stops with exit code 3 | The standard leaves the number to the implementor (VIII-5, IX-6), and there is none here |
+
+The `OPEN` which fails changes nothing, `OPEN OUTPUT` does not empty the file. A program can ask for the status:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. BUSY.
+       ENVIRONMENT DIVISION.
+       INPUT-OUTPUT SECTION.
+       FILE-CONTROL.
+           SELECT STOCK ASSIGN TO "stock.dat"
+               ORGANIZATION IS RELATIVE
+               ACCESS MODE IS DYNAMIC
+               RELATIVE KEY IS STOCK-NUMBER
+               FILE STATUS IS FILE-STATE.
+       DATA DIVISION.
+       FILE SECTION.
+       FD STOCK.
+       01 STOCK-RECORD PIC X(6).
+       WORKING-STORAGE SECTION.
+       01 FILE-STATE PIC XX.
+       01 STOCK-NUMBER PIC 9(4) VALUE 1.
+       PROCEDURE DIVISION.
+           OPEN I-O STOCK.
+           IF FILE-STATE = "61" OR "93"
+               DISPLAY "STOCK is in use, start this program again later"
+               STOP RUN
+           END-IF.
+           READ STOCK.
+           DISPLAY FILE-STATE " " STOCK-RECORD.
+           CLOSE STOCK.
+           STOP RUN.
+```
+
+With `--dialect GC` or `IBM` it shows this while another run has the file open, and the record otherwise:
+
+```text
+STOCK is in use, start this program again later
+```
+
+With `--dialect ISO:1985` the run stops with this message, whatever `FILE STATUS` or `USE` procedure the program has:
+
+`not supported: OPEN I-O of the file STOCK (stock.dat), which another run has open: X3.23-1985 leaves the status for that to the implementor (9x, VIII-5, IX-6), and there is none here; the file was not opened. Start this run again when the other one has closed it`
+
+- **Without `FILE STATUS` and `USE` procedure** the run stops with exit code 3 and `opening STOCK (stock.dat) failed with the status 61`, or `93`. Add a `FILE STATUS`, or start the runs one after the other.
+- **A program which only reads**, such as a list or a report, is kept out too while another run writes the file. Start it when the other run has closed the file, or give it a copy.
+- **`SORT` with `USING` or `GIVING`** of such a file: with GnuCOBOL `SORT-RETURN` is 16 and nothing is sorted; with IBM and ISO 1985 the run stops.
+- **Clauses for sharing change nothing** in GnuCOBOL, as with cobc 3.2: `LOCK MODE`, `SHARING` and `WITH LOCK`. `SHAREOPTIONS` 2 to 4 and `DISP` of IBM are not in the program, and cannot be told.
+- **A folder in which the run can make no file**: the run goes on as before, and one which writes gives the warning `other runs are not kept from the file`. Give the run the right to make files in the folder: the lock is an empty file beside the data, `stock.dat.cobaltite-lock`.
+- **A run which was killed** keeps nobody out: the system frees its lock.
+- **On Windows this has not been tried.** The system can keep the lock of a run which has just ended for a moment; an `OPEN` which writes is tried again for 0.2 seconds before it fails.
+
+## A file of a calling program of another dialect
+
+**A program of Micro Focus gets 9/065 for a relative or indexed file which another program of its run has open, whatever dialect that one has, unless both are open `INPUT`.** The table of `OPEN` is for every file connector (HRLHLHPDFA07). With `run` and compiled programs the `OPEN` had 00 before, and one of the two changes to an indexed file was lost. `CLOSE` the file before the `CALL`.
+
+- `CBL_COPY_FILE`, `CBL_OPEN_FILE` and `DELETE FILE` of the Micro Focus program stop the run for such a file (`UCA060`, `UCA056`, `UFI069`), as for a file of Micro Focus. `CLOSE` it first.
+- The other way round, a program of GnuCOBOL, IBM or ISO 1985 which opens a file that a Micro Focus program left open in the run has 00, as before.
 
 ## Names of classes of Java
 

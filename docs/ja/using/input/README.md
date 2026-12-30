@@ -493,7 +493,7 @@ key-in-data = true          # -s なら false。プログラムのレコード�
   - 一方の実行がファイルを更新するか、更新のためにロックすると、他方の実行によるそのデータの使用はすべて呼び出しの時点で拒否され、メッセージに `which another run has: separate runs can have it together only as long as all of them read it` と出ます。他方が読んでいるファイルの更新も同じです。その呼び出しは何も行いません。拒否された実行は失敗します。コミットしていない内容はファイルに入らず、`recoverable = false` の DAM ファイルに書いたブロックは残ります。
   - 実行は、最初に使ったときから終わるまでファイルを占有します。コミットやロールバックのあとも同じです。二つのシステムが一つのファイルを使う場合を述べたページはないので、ステータスコードはなく、実行は待ちもしません。順番に実行するか、それぞれにファイルのコピーを与えてください。
   - ロックはデータの隣の `<名前>.cobaltite-lock` に掛けます。Micro Focus のプログラムのファイルを実行の間で分けるロックと同じもので、別の実行での両立しない OPEN の状態は 9/065 です（HRLHLHPDFA07）。実行がどのように終わっても、システムが解放します。ロックは名前によるので、一つのファイルの二つのハードリンクは同じファイルとは見なしません。
-  - ほかの方言のプログラムが、別の実行でそのファイルを COBOL のファイルとして使うときは、このロックを調べません。同時に実行しないでください。
+  - GnuCOBOL、IBM、ISO 1985 のプログラムが、別の実行でそのファイルを相対ファイルか索引ファイルとして使うときも、このロックに従います（[61、93、または実行が止まる](../other-results.md#別の実行が開いている相対ファイルと索引ファイル)）。順ファイルとして使うプログラムはこのロックを調べません。同時に実行しないでください。
   - 終了させられた実行が `<name>.cobaltite-records` に残した、Micro Focus の相対ファイルや索引ファイルの変更は、データファイルにはありません。そのような DAM ファイルや TAM テーブルを使う最初の呼び出しは拒否され、メッセージに `has changes of Micro Focus programs which are not in the data file yet, and this program cannot apply them` があります。先に Micro Focus のプログラムでそのファイルを `I-O` で開いて閉じてください。変更がデータファイルに入ります。新しい版の `<name>.cobaltite-records` と、読めないものは、`OPEN` のときと同じように拒否されます。
   - データの隣にファイルを作れないときは、ロックなしで続行し、更新のときに警告を出します。
 - **CBLDCDAM**（PCBL0039 から PCBL0048）：OPEN、CLOS、READ、REWT、WRIT、STAT と、回復対象外のファイルのための STRT と END。
@@ -910,6 +910,8 @@ LEFT 0088
 - **DML。**MCF は、OpenTP1 独自の句（`FOR … STORAGE`、`JOURNAL`、`PROGRAM`、`COMMAND`、`MAP NAME`、`SYNCHRONOUS MODE` など）を持つ通信節と、`RECEIVE`、`SEND`、`DISABLE`、`COMMIT`、`ROLLBACK [WITH STOPPING]` の文でも使えます。TP1/Server Base だけです（PCBL0149）。これが規格の通信モジュールでないというのは推論です。PCBL0149 は両者を比べていませんが、ANSI X3.23-1985 の CD 記述項（XIV-2 から XIV-4、Communication Description Entry、形式 1 から 3）にはこれらの句がなく、このモジュールには `COMMIT` も `ROLLBACK` もありません。
 
 ## 別の実行が開いているファイル（Micro Focus）
+
+GnuCOBOL、IBM、ISO 1985 の相対ファイルと索引ファイルは、[別の実行が開いている相対ファイルと索引ファイル](../other-results.md#別の実行が開いている相対ファイルと索引ファイル)を参照してください。
 
 Micro Focus のプログラムが、別の実行が開いているファイルを開くと、`OPEN` のファイル状態が 9/065 になるか、実行がそこで終わります。規則は [1 つの Micro Focus 相対ファイルまたは索引ファイルを使う 2 つの実行](../../dialects/compatibility/execution.md#1-つの-micro-focus-相対ファイルまたは索引ファイルを使う-2-つの実行)にあります。状態 9/065 は、文字 `9` と値 65 のバイトで、`X"3941"` です。
 

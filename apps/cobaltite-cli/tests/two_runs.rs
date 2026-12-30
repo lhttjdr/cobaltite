@@ -10,11 +10,14 @@
 //!
 //! The first run waits for a line of its standard input while it has the file open; the other one runs meanwhile. No run is waited for
 //! longer than the limit of `limit`, so that one which waits for a lock, or for its input, fails its test.
+//! The relative and indexed files of the other dialects are in `two_runs/dialects.rs`.
 //! Compiled programs need clang, as `tests/native` tells; without it they are left out.
 //!
 //! To make a program takes far longer than to run it, and most are needed by several cases: each is made once for all tests, see `once`.
 //! All programs of a case are made before its first run has the file open, see `Held`: the limit is for what runs only, on a slow machine too.
 
+#[path = "two_runs/dialects.rs"]
+mod dialects;
 mod limit;
 mod native;
 mod parallel;
@@ -2233,7 +2236,6 @@ fn a_folder_which_cannot_be_written() {
                 (program("anew", "OUTPUT", "MOVE '003new' TO R WRITE R PERFORM TELL"), "00\n00\n00\n", 1, "003new", "old"),
                 (program("empties", "OUTPUT", "CONTINUE"), "00\n00\n", 1, "", "old"),
             ];
-            let warnings = |times: usize| if dialect == "MF" { times } else { 0 };
             mode(&folder, 0o555);
             // For the superuser it can be written.
             if fs::write(folder.join("probe"), "").is_ok() {
@@ -2276,7 +2278,7 @@ fn a_folder_which_cannot_be_written() {
             for (i, ((code, out, errors), shown, times, has, has_not, bytes)) in seen.into_iter().enumerate() {
                 let what = format!("{dialect}, {way:?}, {i}");
                 assert_eq!((code, out.as_str()), (Some(0), shown), "{what}: {errors}");
-                warned(&errors, warnings(times), &what);
+                warned(&errors, times, &what);
                 assert_eq!(unsaved(&errors), usize::from(shown.contains("30\n")), "{what}: {errors}");
                 let text = String::from_utf8_lossy(&bytes);
                 assert!(text.contains(has) && !text.contains(has_not), "{what}: {text}");
@@ -2961,21 +2963,6 @@ fn sort_using_a_file_of_another_run_hrlhlhcpro01u019() {
         holding.end();
         assert_eq!(sorts.shown(&folder), "SORTED\n", "{way:?}");
     });
-}
-
-/// The rule is of Micro Focus: programs of GnuCOBOL open the file as before, and make no lock.
-#[test]
-fn other_dialects_are_as_before() {
-    let place = Place::new("others");
-    let folder = place.data("data-GC", Some(&made(&place, INDEXED, "GC")));
-    for way in ways() {
-        let program = |name: &str, then: &str| Program::new(name, &opening("", INDEXED, "I-O", then), "GC", way);
-        let (first, second) = (program("first", "ACCEPT W"), program("second", "CONTINUE"));
-        let holding = first.holding(&folder);
-        assert_eq!(names(&folder), ["data"], "{way:?}");
-        assert_eq!(second.shown(&folder), "00\n00\n", "{way:?}");
-        holding.end();
-    }
 }
 
 /// CLOSE writes the file to which a symbolic link leads in every dialect, and the link stays one.

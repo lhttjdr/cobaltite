@@ -185,7 +185,21 @@ pub fn shape(f: &crate::File, p: &crate::Program) -> cobaltite_runtime::connecti
             _ => None,
         },
         gnucobol: rules.has_gnucobol_statuses.then(|| p.unspecified.clone()),
+        one_writer: f.keyed.as_ref().and_then(|_| one_writer(f, rules)),
     }
+}
+
+/// What an OPEN of a relative or indexed file gives which another run has open: 61 is that of cobc 3.2, and 93, "Resource unavailable", that of Enterprise
+/// COBOL for all files but QSAM (Language Reference 6.5, p. 312). None for a file of Micro Focus, which has [`cobaltite_runtime::one_path::OnePath`].
+fn one_writer(f: &crate::File, rules: &Rules) -> Option<cobaltite_runtime::connection::OneWriter> {
+    use cobaltite_runtime::files::Mapping;
+    let refused = match f.mapping {
+        Mapping::MicroFocus { .. } => return None,
+        _ if rules.has_gnucobol_statuses => Some(*b"61"),
+        Mapping::Allocated(_) => Some(*b"93"),
+        Mapping::ByName => None,
+    };
+    Some(cobaltite_runtime::connection::OneWriter { refused })
 }
 
 /// What files do by these rules, on Windows or UNIX as `windows` tells (`None`: not told).

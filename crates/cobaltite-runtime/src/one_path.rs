@@ -898,6 +898,38 @@ fn refused_beside_a_run(name: &str, path: &Path, mode: OpenMode) -> String {
     format!("not supported: OPEN {} of the file {name} ({}), which another run has open", shown(mode), path.display())
 }
 
+/// Why the OPEN of a file which another run has ends the run, where the dialect has no status for it.
+pub(crate) fn no_status_text(name: &str, path: &Path, mode: OpenMode) -> String {
+    format!(
+        "{}: X3.23-1985 leaves the status for that to the implementor (9x, VIII-5, IX-6), and there is none here; the file was not opened. \
+         Start this run again when the other one has closed it",
+        refused_beside_a_run(name, path, mode)
+    )
+}
+
+/// How a relative or indexed file of another dialect than Micro Focus is shared: by its mode alone. One run writes it (SHAREOPTIONS 1, z/OS DFSMS Using
+/// Data Sets, SC23-6855-02, p. 199; cobc 3.2, measured with relative files), or several read it. With that none of the points of the policy is met.
+pub(crate) fn for_one_writer() -> OnePath {
+    OnePath { is_told: true, shares: vec![None], locks: Vec::new(), is_lines: false, policy: Policy::default() }
+}
+
+/// [`OnePath::take`] for such a file. No clause of the program comes here: the lowering leaves out those of GnuCOBOL, which
+/// change nothing in cobc 3.2 either. [`OnePath::is_locked`] is not asked, as it is for the files of one run of Micro Focus.
+///
+/// In Windows the lock of a process which has ended can stay for a moment: "the time it takes for the operating system to unlock these locks depends upon
+/// available system resources" (LockFileEx, Microsoft Learn). [`run_lock::take`] tries again by itself only for one who reads.
+pub(crate) fn take_for_one_writer(name: &str, path: &Path, mode: OpenMode) -> Result<Elsewhere, String> {
+    let tries = if cfg!(windows) && mode != OpenMode::Input { run_lock::TRIES } else { 1 };
+    let how = for_one_writer();
+    for _ in 1..tries {
+        match how.take(name, path, mode, None, None, false, None)? {
+            Elsewhere::Locked => std::thread::sleep(run_lock::PAUSE),
+            taken => return Ok(taken),
+        }
+    }
+    how.take(name, path, mode, None, None, false, None)
+}
+
 impl OnePath {
     /// Another program which was called describes the file, an EXTERNAL one, too.
     pub(crate) fn also(&mut self, shares: Option<Shares>, locks: Option<RecordLocks>) {

@@ -5658,6 +5658,10 @@ class CobolFile {
         }
     }
 
+    /** A relative or indexed file of another dialect than Micro Focus, as `Shape::one_writer` of cobaltite-runtime: one run writes it, or several read it. */
+    boolean isForOneWriter;
+    /** With that: the status of an OPEN which another run keeps out, or null where the dialect has none, so that the run ends. */
+    String refusedStatus;
     /** What keeps other runs away while the file is open, and tells them that it is shared with those who write too; or null. */
     private RunLock runLock;
     private RunLock sharedLock;
@@ -5897,12 +5901,29 @@ class CobolFile {
     final boolean isTakenFromRuns(Path path) {
         // Before anything is taken or changed.
         refuseLaterVersion(path);
-        if (!isTaken(path)) {
-            return false;
+        // As `take_for_one_writer` there: in Windows the lock of a process which has ended can stay for a moment. For one who reads it is tried again already.
+        int tries = isForOneWriter && Cobol.onWindows() && openedAs != OpenMode.INPUT ? RunLock.TRIES : 1;
+        for (int tried = 1; !isTaken(path); tried++) {
+            if (tried >= tries) {
+                return false;
+            }
+            RunLock.pause();
         }
         // With the lock: no run which still has the file is in the middle of it.
         refuseLaterVersion(path);
         return true;
+    }
+
+    /** What an OPEN gives which {@link #isTakenFromRuns} refused; the run ends where the dialect has no status for it. */
+    final String refusedByRuns() {
+        if (!isForOneWriter) {
+            return FILE_LOCKED;
+        }
+        if (refusedStatus == null) {
+            throw new IllegalStateException(refusedBesideARun() + ": X3.23-1985 leaves the status for that to the implementor (9x, VIII-5, IX-6), and there is none here;"
+                    + " the file was not opened. Start this run again when the other one has closed it");
+        }
+        return refusedStatus;
     }
 
     /**
@@ -5995,7 +6016,7 @@ class CobolFile {
     private boolean isTaken(Path path) {
         unlocked = null;
         isWithoutRecords = false;
-        if (!microFocus || isOtherThanFile(path)) {
+        if (!microFocus && !isForOneWriter || isOtherThanFile(path)) {
             return true;
         }
         long[] number = RunLock.numberOfLinked(path);
@@ -6007,8 +6028,8 @@ class CobolFile {
         boolean isAlone = shares.contains(Shares.NO_OTHER);
         boolean forReaders = sharesForReadersOnly();
         boolean isExclusive = isAlone || openedAs != OpenMode.INPUT && !canWriteWithOthers() && !forReaders;
-        // With UFI025 accepted the general rule counts, not the words of SHARING.
-        boolean isShared = canBeShared(point("UFI025")[1].equals("accept"));
+        // With UFI025 accepted the general rule counts, not the words of SHARING. The others have no such words.
+        boolean isShared = microFocus && canBeShared(point("UFI025")[1].equals("accept"));
         // Those of this run were looked at before.
         RunLock own = RunLock.ofThisRun(place);
         try {

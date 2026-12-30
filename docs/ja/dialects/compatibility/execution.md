@@ -1084,7 +1084,7 @@ Java とコンパイルしたプログラムも同じ動作をします。テス
   - `INPUT` の実行は、別の実行が後から置き換えた内容を読みます。先読みしたレコードでも同じで、相対ファイルと索引ファイルでは項目の変更も読みます。別の実行が書いている途中のレコードの一部を読むことはありません。
   - 同じ実行の別の `SELECT` とレコードを共有するファイルも同じです。その `SELECT` が句のない `INPUT` で、`CLOSE` までどの実行にも書かせなかった場合も含みます（HRLHLHCPRO01U019、HRLHLHPDFA07）。
   - 次の場合は 2 つ目の `OPEN` を拒否します。レコードの記述が互いに違う場合（相対ファイルと索引ファイルでは、キー、レコード長、相対と索引の違い）、`USING` のある `SORT`、レコードのロックがない版（そこでは `REWRITE` にファイルの独占が必要です）、1 つの `EXTERNAL` ファイルを持つプログラムの間でロックするものが違う場合です。`I-O` で開いたファイルが別の実行のそばで `LOCK MODE` なしに `SHARING` だけを持つときは `UFI033` で、既定では拒否し、`unguaranteed` では何もロックしません。
-- ほかの方言のプログラムは、これまでどおりロックを作らず、調べもしません。どの方言のどの `OPEN` も `<name>.cobaltite-records` を 1 度調べます。未反映の項目を適用できないプログラムは、`has changes of Micro Focus programs which are not in the data file yet, and this program cannot apply them` で拒否します。
+- GnuCOBOL、IBM、ISO 1985 の相対ファイルと索引ファイルは、句に関係なく同じロックを使います：1 つの実行が書くか、複数の実行が読みます。失敗した `OPEN` の状態は 61 か 93 で、ISO 1985 では実行が止まります：[手引き](../../using/other-results.md#別の実行が開いている相対ファイルと索引ファイル)を参照してください。したがって Micro Focus の実行とほかの方言の実行は互いを締め出し、それぞれ自分の状態を得ます。これらの方言の順ファイルはロックを作らず、調べもしません：まだ実装していません。cobc 3.2 は順ファイルにも 61 を返します。どの方言のどの `OPEN` も `<name>.cobaltite-records` を 1 度調べます。未反映の項目を適用できないプログラムは、`has changes of Micro Focus programs which are not in the data file yet, and this program cannot apply them` で拒否します。
 
 実現の方法：
 

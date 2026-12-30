@@ -595,7 +595,10 @@ impl<'a> Translator<'a> {
                     let point = if version.looks_at_one_path() { String::new() } else { ".untoldOnOnePath()".to_string() };
                     format!("{made}{shares}{point}")
                 }
-                _ => made,
+                _ => match cobaltite_ir::shape(file, self.ir).one_writer {
+                    Some(w) => format!("{made}.forOneWriter({})", w.refused.map_or("null".into(), |s| quoted(&s))),
+                    None => made,
+                },
             };
             let made = match external {
                 Some(e) => {

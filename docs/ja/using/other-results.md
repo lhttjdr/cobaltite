@@ -49,6 +49,8 @@
 | Java：`RD` か `GENERATE` がコピーブックにある、[`SUM` のある報告書](#java-でのコピーブックにある報告書) | 合計が 0 だった。コピーブックで `GENERATE` の前にある文が二度実行されることがあった | `run` と同じ | 変換し直し、報告書を作り直す |
 | Micro Focus：[画面節の集団項目に書いた句](#画面の集団項目の句)。例：`01 S BLANK SCREEN JUSTIFIED` | 集団項目そのものにだけ効く句があり、`JUSTIFIED` はまったく効かなかった | 各項目に書いたときと同じく、集団の中の項目に効く。`BELL`、`ERASE`、`BLANK LINE`、`SIGN` は集団項目では拒否する（`USC051`、`USC052`） | 句を、必要な項目に書く |
 | Micro Focus：[一方のプログラムが `EXTERNAL AS "rec"`、他方が `AS "REC"`](calls.md#external-as-の大文字と小文字)、または `01 REC EXTERNAL.` と `AS "rec"` | 一つのレコード | 二つのレコードで、内容は別々。何も知らせません | すべてのプログラムで定数を同じ文字で書く |
+| GnuCOBOL、IBM、ISO 1985：[2 つの実行が同時に 1 つの相対ファイルか索引ファイルを使い](#別の実行が開いている相対ファイルと索引ファイル)、一方が書く | どちらも状態 00 で、変更が何も知らされずに失われることがあった | 2 つ目の `OPEN` の状態は 61（GnuCOBOL）か 93（IBM）。ISO 1985 では 2 つ目の実行が止まる | 順に実行するか、状態を調べて後で実行し直す |
+| Micro Focus：[相対ファイルか索引ファイルの `OPEN`](#ほかの方言のプログラムから呼ばれたときのファイル)。呼び出し側の GnuCOBOL、IBM、ISO 1985 のプログラムがそのファイルを開いている場合で、`run` とコンパイルしたプログラム | 状態 00 | 9/065。両方が `INPUT` なら 00。Java は以前からこのとおり | `CALL` の前にファイルを `CLOSE` する |
 
 ## 30 桁を超える途中の結果
 
@@ -688,6 +690,73 @@ not supported: ERASE EOS at the screen group STOCK-FORM, as it is allowed only w
 - `S` のある基本項目それぞれに `SIGN LEADING SEPARATE` か `SIGN TRAILING SEPARATE` を書きます。`SEPARATE` のない `SIGN` は、そこでも対応していません。
 - `--unspecified USC051=unguaranteed` は、集団項目そのものを表示するときに句を一度実行し、警告を出します。`--unspecified USC052=unguaranteed` は `SIGN` を無視します。
 - `--dialect ACU --rules MF` のように、ほかの方言のソースに Micro Focus の規則を使うときは、`CONTROL` の `NO` の行だけが当てはまります。そのほかについては、そのプログラムの表示は以前と同じです。
+
+## 別の実行が開いている相対ファイルと索引ファイル
+
+**ある実行が書いている相対ファイルと索引ファイルは、ほかの実行では開けません。読んでいるファイルは、ほかの実行では `INPUT` でだけ開けます。** 以前の Cobaltite はどちらにも状態 00 で開かせ、最後に閉じた実行が、もう一方の書いたものを打ち消していました。これは GnuCOBOL、IBM メインフレームの方言、ISO 1985 に当てはまり、`run`、コンパイルしたプログラム、Java で同じです。互いに同時に実行しても同じです。これらの方言の順ファイルは以前と同じように開きます。Micro Focus には[独自の規則](input/README.md#別の実行が開いているファイルmicro-focus)があります。
+
+| 方言 | 失敗する `OPEN` | 根拠 |
+| --- | --- | --- |
+| GnuCOBOL | 61 | cobc 3.2 が相対ファイルで返す状態。Berkeley DB の索引ファイルは cobc では両方が開け、変更の一方が失われる。ここでは同じく 61 |
+| IBM | 93 | QSAM 以外のすべてのファイルで "Resource unavailable"（Enterprise COBOL 6.5 Language Reference、312 ページ）。`SHAREOPTIONS(1)` と同じく、1 つの実行が書くか、複数が読む（SC23-6855-02、199 ページ） |
+| ISO 1985 | 状態なし。実行は終了コード 3 で止まる | 規格は番号を作成者に任せていて（VIII-5、IX-6）、ここには番号がない |
+
+失敗した `OPEN` は何も変えません。`OPEN OUTPUT` もファイルを空にしません。プログラムは状態を調べられます。
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. BUSY.
+       ENVIRONMENT DIVISION.
+       INPUT-OUTPUT SECTION.
+       FILE-CONTROL.
+           SELECT STOCK ASSIGN TO "stock.dat"
+               ORGANIZATION IS RELATIVE
+               ACCESS MODE IS DYNAMIC
+               RELATIVE KEY IS STOCK-NUMBER
+               FILE STATUS IS FILE-STATE.
+       DATA DIVISION.
+       FILE SECTION.
+       FD STOCK.
+       01 STOCK-RECORD PIC X(6).
+       WORKING-STORAGE SECTION.
+       01 FILE-STATE PIC XX.
+       01 STOCK-NUMBER PIC 9(4) VALUE 1.
+       PROCEDURE DIVISION.
+           OPEN I-O STOCK.
+           IF FILE-STATE = "61" OR "93"
+               DISPLAY "STOCK is in use, start this program again later"
+               STOP RUN
+           END-IF.
+           READ STOCK.
+           DISPLAY FILE-STATE " " STOCK-RECORD.
+           CLOSE STOCK.
+           STOP RUN.
+```
+
+`--dialect GC` か `IBM` では、別の実行がファイルを開いている間は次のように表示し、そうでなければレコードを表示します。
+
+```text
+STOCK is in use, start this program again later
+```
+
+`--dialect ISO:1985` では、`FILE STATUS` や `USE` 手続きがあっても、実行は次のメッセージで止まります。
+
+`not supported: OPEN I-O of the file STOCK (stock.dat), which another run has open: X3.23-1985 leaves the status for that to the implementor (9x, VIII-5, IX-6), and there is none here; the file was not opened. Start this run again when the other one has closed it`
+
+- **`FILE STATUS` も `USE` 手続きもない場合**、実行は終了コード 3 で止まり、`opening STOCK (stock.dat) failed with the status 61`、または `93` と表示します。`FILE STATUS` を加えるか、実行を順に始めてください。
+- **読むだけのプログラム**、たとえば一覧や報告書も、別の実行がファイルを書いている間は開けません。もう一方がファイルを閉じてから始めるか、コピーを使ってください。
+- **`SORT` の `USING` か `GIVING`** がそのようなファイルを使う場合、GnuCOBOL では `SORT-RETURN` が 16 になり、整列しません。IBM と ISO 1985 では実行が止まります。
+- **GnuCOBOL の共有の句は何も変えません**。cobc 3.2 と同じです：`LOCK MODE`、`SHARING`、`WITH LOCK`。IBM の `SHAREOPTIONS` 2 から 4 と `DISP` はプログラムにないので、指定できません。
+- **実行がファイルを作れないフォルダー**では、実行は以前と同じように続き、書く実行は警告 `other runs are not kept from the file` を出します。フォルダーにファイルを作る権限を実行に与えてください。ロックはデータの隣の空のファイル `stock.dat.cobaltite-lock` です。
+- **強制終了された実行**は、ほかの実行を妨げません。システムがそのロックを解放します。
+- **Windows では試していません。** 終わったばかりの実行のロックがしばらく残ることがあるので、書くための `OPEN` は、失敗する前に 0.2 秒の間やり直します。
+
+## ほかの方言のプログラムから呼ばれたときのファイル
+
+**同じ実行の別のプログラムが開いている相対ファイルか索引ファイルを Micro Focus のプログラムが開くと、相手がどの方言でも状態は 9/065 になります。両方が `INPUT` なら 00 です。** `OPEN` の表はすべてのファイル結合子に当てはまります（HRLHLHPDFA07）。`run` とコンパイルしたプログラムでは、以前は `OPEN` が 00 になり、索引ファイルへの 2 つの変更の一方が失われていました。`CALL` の前にファイルを `CLOSE` してください。
+
+- そのようなファイルに対する Micro Focus のプログラムの `CBL_COPY_FILE`、`CBL_OPEN_FILE`、`DELETE FILE` は実行を止めます（`UCA060`、`UCA056`、`UFI069`）。Micro Focus のファイルと同じです。先に `CLOSE` してください。
+- 逆に、Micro Focus のプログラムが実行の中で開いたままにしたファイルを GnuCOBOL、IBM、ISO 1985 のプログラムが開くと、以前と同じく 00 です。
 
 ## Java のクラスの名前
 
