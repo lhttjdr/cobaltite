@@ -642,3 +642,6 @@ time	task	verb	gate	who	what	back to
 2026-12-30 10:20	T1169	submit	unit	a436cbbf8ccdae318	15d32687e	
 2026-12-30 10:20	T1169	pass	unit	a4c3cbe01dfbf4793	4b495bd54; STR-263 by a4f900b22962ef11b	
 2026-12-30 10:46	T1108	submit	code	aaa8f7169513172cf	b9c881a04	
+2026-12-30 10:46	T1108	pass	code	a4f900b22962ef11b	b9c881a04	
+2026-12-30 10:46	T1108	submit	unit	aaa8f7169513172cf	b9c881a04	
+2026-12-30 10:47	T1108	return	unit	a9f61cc449423208f	guide says in all dialects; IBM did it before, GnuCOBOL without a test	code

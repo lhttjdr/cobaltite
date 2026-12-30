@@ -115,3 +115,4 @@ One line each: class (A now, B next batch, C later; README "Convergence"), date,
 | C | 2026-12-30 | Java, error 163 (no valid number) | names no place of the source, run does | - | T1173 | 1 | small |
 | C | 2026-12-30 | Microsoft COBOL up to level 7: DBCS"3" is taken, the 4.5 help has "Either 1 or 2" | our guide tells users there to write it for PIC N and G (T0813) | 4.5 help, DBCS | T1174 | 1 | rare; needs an answer for PIC N there |
 | B | 2026-12-30 | data flow graph: slices 4 to 11 of studies/T1123.md | wrong or missing reads in rarer statements (lines of tests/flow/known.tsv) | study | T1123 | 1 | a task after slices 1 to 3 |
+| B | 2026-12-30 | Java, STRING and UNSTRING | read every sender before the statement begins; run reads each when it comes to it: another result or a stop where a sender changes or has no address (SHS-058 to 060, 065) | HRLHLHPDFD0 pages in design/shared-storage.md | T1127 | 2 | own task after T1127: one rule in Java |

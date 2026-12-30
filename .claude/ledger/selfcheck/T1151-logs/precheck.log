@@ -8,3 +8,4 @@ text     ok        3 s
 check    ok      116 s
 clippy   ok       50 s
 rules    ok       23 s
+results  ok      252 s

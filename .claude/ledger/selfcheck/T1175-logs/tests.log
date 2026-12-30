@@ -1,7 +1,221 @@
 pool-run: 5 runs are under way on each machine; waiting for a place
 pool-run: running now
-pool-run: took i-0c199d6cc5ac8de00 (2 other runs there)
-kex_exchange_identification: read: Connection reset by peer
-Connection reset by 172.31.28.1 port 22
-Connection closed by 172.31.28.1 port 22
-pool-run: error: the machine i-0c199d6cc5ac8de00 went away during the run (AWS took it back, or it was ended). The run has no result, its files there are lost, and nothing was run again. "any" as <machine> takes one that runs.
+pool-run: took i-0bc5e5670584d428c (4 other runs there)
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 6.90s
+  Executable tests/check_for.rs (/home/ubuntu/t/debug/build/cobaltite-cli/84316acb6d674bcc/out/check_for-84316acb6d674bcc)
+  Executable tests/copybooks.rs (/home/ubuntu/t/debug/build/cobaltite-cli/b5d0c660b3949246/out/copybooks-b5d0c660b3949246)
+  Executable tests/guide_replace.rs (/home/ubuntu/t/debug/build/cobaltite-cli/0580ca3c3e3f6e9a/out/guide_replace-0580ca3c3e3f6e9a)
+  Executable tests/input.rs (/home/ubuntu/t/debug/build/cobaltite-cli/c6801a5bd3651710/out/input-c6801a5bd3651710)
+  Executable tests/java_names.rs (/home/ubuntu/t/debug/build/cobaltite-cli/15297a3b15e27fcd/out/java_names-15297a3b15e27fcd)
+  Executable tests/line_endings.rs (/home/ubuntu/t/debug/build/cobaltite-cli/cdace516e6bd8e33/out/line_endings-cdace516e6bd8e33)
+  Executable tests/old_copy.rs (/home/ubuntu/t/debug/build/cobaltite-cli/e89ce7e371dd0027/out/old_copy-e89ce7e371dd0027)
+  Executable tests/policy_of_file.rs (/home/ubuntu/t/debug/build/cobaltite-cli/f7b33e827c024e34/out/policy_of_file-f7b33e827c024e34)
+  Executable tests/rules.rs (/home/ubuntu/t/debug/build/cobaltite-cli/0a95272fa7262aee/out/rules-0a95272fa7262aee)
+  Executable tests/semantics.rs (/home/ubuntu/t/debug/build/cobaltite-cli/d96dec5a72cf34a7/out/semantics-d96dec5a72cf34a7)
+  Executable tests/source_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/d5db0d0854487ea2/out/source_cases-d5db0d0854487ea2)
+  Executable tests/unspecified.rs (/home/ubuntu/t/debug/build/cobaltite-cli/6c85b4b903bfec66/out/unspecified-6c85b4b903bfec66)
+  Executable tests/user_rules.rs (/home/ubuntu/t/debug/build/cobaltite-cli/e48252b41bb549e1/out/user_rules-e48252b41bb549e1)
+    Finished `test` profile [optimized] target(s) in 0.15s
+     Running tests/check_for.rs (/home/ubuntu/t/debug/build/cobaltite-cli/84316acb6d674bcc/out/check_for-84316acb6d674bcc)
+
+running 35 tests
+test a_refusal_of_all_classes_together_has_its_file_udt058_hrlhlhpdfx06 ... ok
+test a_record_whose_address_can_be_kept_ibm_6_4 ... ok
+test a_refusal_of_java_has_its_file ... ok
+test programs_with_different_characters_prnals_8_11 ... ok
+test accept_time_out_hrlhlhpdf801 ... ok
+test trace_on_a_line_of_its_own_hrcdrhcdir71_hrlhlhdebu08_hrlhlhdebu09 ... ok
+test usage_of_for ... ok
+test a_call_refused_at_the_start_uca021_hhmxchmixl19 ... ok
+test an_error_of_check_is_not_told_twice_udt042_hrlhlhpdf60a ... ok
+test count_item_behind_a_variable_table_hrlhlhpdf40f ... ok
+test what_only_java_reads_hrlhlhcomp0n ... ok
+test data_of_invoke_as_as_the_guide_tells_clintr0k ... ok
+test what_follows_is_withheld ... ok
+test native_ebcdic_before_the_run_hrlhlhacha01_hrlhlhpdf205 ... ok
+test refusals_of_one_back_end_hrcdrhcdir1z ... ok
+test levels_of_a_point_udt042_hrlhlhpdf60a ... ok
+test a_number_with_a_subscript_for_odoslide_hrlhlhpdf40f ... ok
+test a_program_which_nothing_refuses ... ok
+test item_twice_in_a_call_as_the_guide_tells_hrlhlhpdf804 ... ok
+test the_example_of_the_page_udt042_hrlhlhpdf60a ... ok
+test a_class_with_data_of_another_file_hrlhlhooxt02 ... ok
+test all_refusals_of_a_program_udt042_hrlhlhpdf60a_udt043_hrlhlhpdfc07 ... ok
+test json_after_a_variable_table_hrlhlhpdf40f ... ok
+test names_of_several_programs_hrlhlhclanu008_hrlhlhpdf902_hrlhlhpdfx02 ... ok
+test a_parameter_of_invoke_as_and_an_sqlda_which_is_not_described ... ok
+test storage_beside_an_argument_as_the_guide_tells_hrlhlhexam04 ... ok
+test groups_and_for_of_pro_cobol_4_17_7_13_usq137 ... ok
+test a_program_which_is_called_hrlhlhpdf307 ... ok
+test a_refused_comparison_with_all_gnucobol ... ok
+test unused_values_as_the_guide_tells ... ok
+test accepted_in_a_file_which_cannot_be_parsed_usq052_guid_776f3add ... ok
+test item_of_cursor_as_the_guide_tells_hrlhlhpdf801 ... ok
+test a_number_in_the_element_of_its_table_hrlhlhpdf40f ... ok
+test contents_of_an_unused_half_byte_are_not_told_uar020_uar027 ... ok
+test on_threads_as_one_after_the_other ... ok
+
+test result: ok. 35 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.91s
+
+     Running tests/copybooks.rs (/home/ubuntu/t/debug/build/cobaltite-cli/b5d0c660b3949246/out/copybooks-b5d0c660b3949246)
+
+running 14 tests
+    Finished `dev` profile [optimized] target(s) in 0.20s
+test ibm_copybook_named_by_the_environment ... ok
+test those_of_the_project_come_first ... ok
+test copydir_for_sql_include_hrdbrhesql0j_nge1742953117033 ... ok
+test names_with_folders_and_cobcpy_by_version_hhbuchcomp0d ... ok
+test library_includes_run_or_are_refused ... ok
+test ibm_library_from_the_environment ... ok
+test folders_and_extensions_of_a_project_hrcdrhcdir27 ... ok
+test instead_of_missing_ones ... ok
+test next_to_a_program_named_without_its_folder ... ok
+test foldcopyname_from_every_place_hrcdrhcdir3g ... ok
+test foldcopyname_of_a_project_in_every_command_hrcdrhcdir3g ... ok
+test copydir_before_copypath_nge1742953117033 ... ok
+test cobcpy_copypath_and_the_order_hhbuchcomp0d ... ok
+test copybooks_by_directives_mf_and_cobopt_chw1776857187575_avm1743378378012_1_mtq1742953117195_1_system_reference_1_39 ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.12s
+
+     Running tests/guide_replace.rs (/home/ubuntu/t/debug/build/cobaltite-cli/0580ca3c3e3f6e9a/out/guide_replace-0580ca3c3e3f6e9a)
+
+running 14 tests
+test replace_goes_on_after_a_nested_program_hrlhlhcomp03 ... ok
+test what_replace_changes_hrlhlhcomp03_hrlhlhglos01_hrlhlhcpro01u070 ... ok
+test a_tag_between_colons_hrlhlhclanu904 ... ok
+test replace_ends_at_end_program_within_a_line_hrlhlhcomp03 ... ok
+test copy_in_a_comment_entry_with_osvs_hrlhlhcomp02 ... ok
+test signs_of_a_word_hrlhlhclanu005_maifin4xy6ipjgwv_m5oza ... ok
+test a_comma_alone_is_refused_hrlhlhcomp03 ... ok
+test replace_in_exec_sql_usr013_guid_0499c071_hrpprhprep0f ... ok
+test a_part_of_a_tag_hrlhlhclanu904_hrlhlhcomp03 ... ok
+test replace_in_the_entry_of_a_host_variable_usr013_guid_0499c071 ... ok
+test lengths_hrlhlhcomp03_hrlhlhintr01u008 ... ok
+test a_long_line_of_free_format_is_refused_hrlhlhintr01u008 ... ok
+test underscores_in_other_dialects_measured ... ok
+test forms_refused_hrlhlhcomp02_hrlhlhcomp03_hrlhlhcpro01u070_hrlhlhintr01u008 ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.08s
+
+     Running tests/input.rs (/home/ubuntu/t/debug/build/cobaltite-cli/c6801a5bd3651710/out/input-c6801a5bd3651710)
+
+running 59 tests
+test literals_in_the_encoding_of_the_source ... ok
+test compiled_for_the_jvm_or_natively ... ok
+test date_format_of_pro_cobol_14_12 ... ok
+test host_name_level01_with_copy_twins_is_refused ... ok
+test host_name_in_source_group_with_copy_twins_passes ... ok
+test cobsql_refused_by_the_project ... ok
+test characters_across_in_copybooks_and_warnings ... ok
+test pro_cobol_columns_of_euc_and_shift_jis ... ok
+test pro_cobol_dynamic_sql_of_a_batch_program ... ok
+test debugging ... ok
+test host_name_group_outside_declare_section_is_not_a_qualifier ... ok
+test pro_cobol_refuses_a_character_across_an_area_once ... ok
+test declarations_of_pro_cobol_in_a_copybook ... ok
+test precompiler_options ... ok
+test cobsql_items_in_copybooks ... ok
+test end_exec_past_column_72_and_the_format_of_a_project ... ok
+test sql_known_in_part ... ok
+test running_with_a_description ... ok
+test fixed_format_columns_count_bytes_of_the_encoding ... ok
+test sql_partition_of_pro_cobol ... ok
+test cobsql_runs_with_its_options ... ok
+test sql_returning_of_pro_cobol ... ok
+test dynamic_sql ... ok
+test started_tasks_of_a_project ... ok
+test pro_cobol_standard_files_of_the_system_configuration_guid_29fe45d4 ... ok
+test sql_at_a_database ... ok
+test sqlca_of_hirdb ... ok
+test pro_cobol_release_of_the_command_line ... ok
+test started_tasks ... ok
+test traces_of_openesql_are_a_warning_of_run_dkf1742952517148 ... ok
+test sql_subquery_as_the_table ... ok
+test pro_cobol_configuration_file_of_windows_a96113_04_2_2 ... ok
+test release_cursor_by_the_version_9_4_9_6 ... ok
+test pro_cobol_utf8_non_ascii_still_refused_once ... ok
+test fixed_format_in_utf_16 ... ok
+test pro_cobol_comp5_and_the_sqlca_cpe1742952510998 ... ok
+test strict_mode_follows_precompiler_options ... ok
+test cobsql_chooses_pro_cobol ... ok
+test pro_cobol_exec_sql_in_a_copybook_of_copy ... ok
+test pro_cobol_include_option_guid_fede115b_29fe45d4 ... ok
+test options_of_pro_cobol_in_force_with_their_sources_14_3_3 ... ok
+test pro_cobol_host_variables_in_a_copybook_of_copy ... ok
+test byte_columns_in_copybooks_includes_and_variable_format ... ok
+test pro_cobol_line_rules_in_include_members ... ok
+test ibm_literals_with_multibyte_characters_are_not_continued ... ok
+test tab_stops_count_bytes_of_the_encoding ... ok
+test pro_cobol_configuration_files_14_3_1_14_4_3_14_8_8 ... ok
+test pro_cobol_comment_lines_of_a_block_are_read ... ok
+test utf8_columns_count_bytes ... ok
+test characters_of_unknown_bytes_in_variable_format ... ok
+test pro_cobol_format_and_ireclen ... ok
+test characters_across_the_end_of_an_area ... ok
+test variable_format_ends_at_column_250 ... ok
+test characters_of_unknown_bytes_in_the_areas ... ok
+test utf8_characters_across_an_area_are_refused ... ok
+test pro_cobol_tab_in_a_literal_usq052_hrcdrhcdirce ... ok
+test continuation_lines_with_area_a_or_a_parted_prefix_hrlhlhcpro01u070 ... ok
+test sql ... ok
+test pro_cobol_tabs_go_to_stops_of_8_columns_lobdemo1_guid_f7e1c804_guid_0499c071 ... ok
+
+test result: ok. 59 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 20.47s
+
+     Running tests/java_names.rs (/home/ubuntu/t/debug/build/cobaltite-cli/15297a3b15e27fcd/out/java_names-15297a3b15e27fcd)
+
+running 2 tests
+test the_guide_on_names_of_classes ... ok
+    Finished `dev` profile [optimized] target(s) in 0.13s
+test programs_and_groups_named_as_classes_of_java ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.90s
+
+     Running tests/line_endings.rs (/home/ubuntu/t/debug/build/cobaltite-cli/cdace516e6bd8e33/out/line_endings-cdace516e6bd8e33)
+
+running 17 tests
+test terminal_format_from_outside_guid_69ac447d ... ok
+test cobaltite_line_endings_asks_no_point ... ok
+test bad_bytes_follow_cobaltite_line_endings ... ok
+test terminal_format_ends_lines_at_a_cr_guid_69ac447d ... ok
+test a_copybook_with_mixed_endings_usr002 ... ok
+test a_project_decides_each_file_with_its_dialect_usr001_usr002 ... ok
+test mixed_endings_unguaranteed_usr002 ... ok
+test gnucobol_reads_mixed_endings_as_measured ... ok
+test export_decides_the_line_endings_usr001 ... ok
+test the_refusal_comes_before_the_parse_usr001_usr002 ... ok
+test micro_focus_unguaranteed_ends_lines_at_a_cr_usr001_guid_69ac447d ... ok
+test a_line_with_only_null_guid_4b78f3d5 ... ok
+test mixed_endings_are_refused_by_default_usr001_usr002 ... ok
+test format_keeps_a_null_guid_4b78f3d5 ... ok
+test parse_and_query_decide_the_line_endings_usr001_usr002 ... ok
+test every_command_decides_the_line_endings_usr001_usr002 ... ok
+test analyze_decides_the_line_endings_usr001 ... ok
+
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.66s
+
+     Running tests/old_copy.rs (/home/ubuntu/t/debug/build/cobaltite-cli/e89ce7e371dd0027/out/old_copy-e89ce7e371dd0027)
+
+running 7 tests
+test in_the_directives_of_a_project_hrcdrhcdir90 ... ok
+test not_for_other_dialects ... ok
+test without_preprocessing ... ok
+test two_refused_statements_and_one_which_is_taken ... ok
+test the_other_commands_zzo1742953059363 ... ok
+test for_each_release_hrcdrhcdir90 ... ok
+test each_refusal_in_lint_and_the_graph ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.23s
+
+     Running tests/policy_of_file.rs (/home/ubuntu/t/debug/build/cobaltite-cli/f7b33e827c024e34/out/policy_of_file-f7b33e827c024e34)
+
+running 28 tests
+test returning_from_a_routine_in_java_uca040_a_2 ... ok
+test the_caller_again_after_a_call_uca001 ... ok
+    Finished `dev` profile [optimized] target(s) in 0.55s
+test null_address_is_omitted_uca002 ... ok
+test returning_from_a_routine_uca040_hrclrhcall6w ... ok
+test entry_callback_with_1024_uca021_clentr08 ... ok
+test the_caller_again_after_a_call_udi016_zms1742952256573 ... ok
