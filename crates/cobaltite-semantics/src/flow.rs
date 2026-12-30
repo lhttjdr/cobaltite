@@ -148,6 +148,36 @@ impl Flow {
     pub fn reach(&self) -> Reach {
         Walk::new(self).run()
     }
+
+    /// The statements of each section or paragraph, those before the first one under `None`, in the order of the text, nested ones
+    /// among them. A statement is the n-th of these from 1, in the ids of the graph and of coverage (docs/ai/graph-export/README.md,
+    /// "Ids"): nothing else numbers them. `order`: where a node is in the text.
+    pub fn statements_in_text(&self, order: impl Fn(&Rc<Tree>) -> usize) -> std::collections::BTreeMap<Option<usize>, Vec<Rc<Tree>>> {
+        let mut out: std::collections::BTreeMap<Option<usize>, Vec<Rc<Tree>>> = Default::default();
+        let mut seen = std::collections::HashSet::new();
+        for step in &self.steps {
+            if let StepKind::Statement(s) = &step.kind {
+                if seen.insert(Rc::as_ptr(s)) {
+                    out.entry(step.procedure).or_default().push(s.clone());
+                }
+            }
+        }
+        out.values_mut().for_each(|all| all.sort_by_key(&order));
+        out
+    }
+
+    /// The number of each statement of the program whose node this is, see [`Flow::statements_in_text`].
+    pub fn statement_numbers(&self, program: &Rc<Tree>) -> HashMap<*const Tree, usize> {
+        let (mut order, mut stack) = (HashMap::new(), vec![program.clone()]);
+        while let Some(t) = stack.pop() {
+            if t.is_node_named("statement") {
+                order.insert(Rc::as_ptr(&t), order.len());
+            }
+            stack.extend(t.children().into_iter().rev());
+        }
+        let all = self.statements_in_text(|s| order.get(&Rc::as_ptr(s)).copied().unwrap_or(usize::MAX));
+        all.values().flat_map(|of| of.iter().enumerate().map(|(n, s)| (Rc::as_ptr(s), n + 1))).collect()
+    }
 }
 
 /// What happens under one PERFORM, or in the main line of the program.

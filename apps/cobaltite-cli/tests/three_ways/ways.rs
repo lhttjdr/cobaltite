@@ -46,6 +46,8 @@ pub struct Case {
     pub is_only_run: bool,
     /// The name of its rules, where they are not those which every program of its dialect gets.
     pub rules: Option<String>,
+    /// Whether only the ids of coverage are compared with those of the graph ([`ids_of_coverage`]): nothing runs.
+    pub is_only_ids: bool,
 }
 
 impl Case {
@@ -71,7 +73,7 @@ impl Case {
 
     /// Whether it cannot run without a description of the input: `tests/sql.rs` of cobaltite-java and the tests of the
     /// interpreter have those with one.
-    fn needs_a_description(&self) -> bool {
+    pub fn needs_a_description(&self) -> bool {
         self.sources.iter().any(|s| {
             let words: Vec<String> = s.split_whitespace().map(str::to_ascii_uppercase).collect();
             words.windows(2).any(|w| w[0] == "EXEC" && ["SQL", "CICS", "DLI"].contains(&w[1].as_str()))
@@ -601,7 +603,7 @@ pub fn worker(work: &Path) {
         let (number, id) = line.split_once(' ').unwrap();
         let case: Value = serde_json::from_str(&fs::read_to_string(work.join(format!("{number}.json"))).unwrap()).unwrap();
         let sources = case["sources"].as_array().unwrap().iter().map(|s| s.as_str().unwrap().to_string()).collect();
-        let case = Case { id: id.to_string(), sources, dialect: case["dialect"].as_str().unwrap().to_string(), is_only_read: case["is_only_read"].as_bool().unwrap(), is_only_run: case["is_only_run"].as_bool().unwrap(), rules: case["rules"].as_str().map(String::from) };
+        let case = Case { id: id.to_string(), sources, dialect: case["dialect"].as_str().unwrap().to_string(), is_only_read: case["is_only_read"].as_bool().unwrap(), is_only_run: case["is_only_run"].as_bool().unwrap(), is_only_ids: case["is_only_ids"].as_bool().unwrap(), rules: case["rules"].as_str().map(String::from) };
         let outcome = in_process(&kit, &mut server, &case, number.parse().unwrap());
         println!("@@ {number} {}", outcome.to_json());
         let _ = fs::remove_dir_all(work.join(format!("p{number}")));
@@ -610,7 +612,7 @@ pub fn worker(work: &Path) {
 
 /// As [`worker`] reads it.
 pub fn ask(work: &Path, number: usize, case: &Case) -> String {
-    fs::write(work.join(format!("{number}.json")), json!({ "sources": case.sources, "dialect": case.dialect, "is_only_read": case.is_only_read, "is_only_run": case.is_only_run, "rules": case.rules }).to_string()).unwrap();
+    fs::write(work.join(format!("{number}.json")), json!({ "sources": case.sources, "dialect": case.dialect, "is_only_read": case.is_only_read, "is_only_run": case.is_only_run, "is_only_ids": case.is_only_ids, "rules": case.rules }).to_string()).unwrap();
     format!("{number} {}\n", case.id)
 }
 
@@ -646,7 +648,7 @@ fn in_process(kit: &Kit, server: &mut compiler::Server, case: &Case, number: usi
         Ok(both) => both,
         Err(why) => return left_out(&why),
     };
-    if case.needs_a_description() {
+    if case.needs_a_description() && !case.is_only_ids {
         return left_out("EXEC SQL, CICS or DL/I, which needs a description of the input");
     }
     let here = kit.folder(&format!("p{number}"), case);
@@ -687,6 +689,11 @@ fn in_process(kit: &Kit, server: &mut compiler::Server, case: &Case, number: usi
         }
         return Outcome { not_run: true, ..Default::default() };
     };
+    if case.is_only_ids {
+        let outcome = ids_of_coverage(&of_run, &names);
+        forget();
+        return outcome;
+    }
     let lowered: Result<Vec<_>, _> = of_run.iter().map(|m| cobaltite_ir::lower(m, cobaltite_ir::Options { utf8: true, coverage: false })).collect();
     if case.is_only_run {
         let warned = |noted: Vec<(cobaltite_rules::unspecified::Notice, u64)>| noted.into_iter().map(|(n, _)| n.text).collect::<Vec<_>>();
@@ -763,6 +770,46 @@ fn in_process(kit: &Kit, server: &mut compiler::Server, case: &Case, number: usi
         }
     }
     result.outcome
+}
+
+/// Whether each statement has in coverage the id which it has in the graph: what coverage says of an id has to be of the statement which the graph
+/// has at that place. The number of statements is in `result`.
+fn ids_of_coverage(models: &[cobaltite_semantics::Model], names: &[String]) -> Outcome {
+    let (mut differs, mut count) = (Vec::new(), 0);
+    for (model, name) in models.iter().zip(names) {
+        let programs = match cobaltite_ir::lower(model, cobaltite_ir::Options { utf8: true, coverage: true }) {
+            Ok(programs) => programs,
+            Err(errors) => {
+                // One which `run` does not take has no coverage. That a statement has no number is a defect.
+                differs.extend(errors.iter().filter(|e| e.text.contains("without its number")).map(|e| e.to_string()));
+                continue;
+            }
+        };
+        let Some(first) = model.programs.first() else { continue };
+        let file = Path::new(name);
+        let source = cobaltite_graph::Source { unit: "m.cbl", root: Path::new(".."), file, parse_sql: &|_| None, shared_names: &[], storage_unknown: None, is_broken: false };
+        let graph = cobaltite_graph::build_with(&first.node.root(), model, &source, false);
+        let of_graph: BTreeMap<String, (i64, i64)> = graph
+            .lines()
+            .map(|l| serde_json::from_str::<Value>(&l).unwrap())
+            .filter(|v| v["type"] == "node" && v["labels"][0] == "Statement")
+            .map(|v| (v["id"].as_str().unwrap().to_string(), (v["properties"]["line"].as_i64().unwrap(), v["properties"]["column"].as_i64().unwrap())))
+            .collect();
+        let all_ids = cobaltite_graph::program_ids_in(model, "m.cbl", &[]);
+        let order = cobaltite_ir::activations::lowered_order(model);
+        assert_eq!(order.len(), programs.len());
+        for (p, &i) in programs.iter().zip(&order) {
+            let ids = cobaltite_cli::ids::statement_ids(&all_ids[i], p);
+            count += ids.len();
+            for (id, s) in ids.iter().zip(&p.statements) {
+                let (here, there) = ((i64::from(s.position.line), i64::from(s.position.column)), of_graph.get(id));
+                if there != Some(&here) {
+                    differs.push(format!("{id} is at {here:?}, in the graph at {there:?}"));
+                }
+            }
+        }
+    }
+    Outcome { differs, not_run: count == 0, result: Some(count.to_string()), ..Default::default() }
 }
 
 /// The time in a run whose result is kept, which is to be the same on each day: that of [`A_DAY`].
