@@ -12,8 +12,8 @@ worktree: /home/demo/Workspaces/koopa-rs-t1287
 branch: t1287
 depends: [T1156]
 claims: []
-progress: 75
-commits: [5fe8e5db4, 6f7d9ed70, 8e8799fe0, cba3b2a78, 3cdf3e9c0]
+progress: 85
+commits: [5fe8e5db4, 6f7d9ed70, 8e8799fe0, cba3b2a78, 3e6c5ad06]
 batch: 306
 ---
 
@@ -23,6 +23,7 @@ First slice of T1156 (root: one overlap judgement everywhere). Brief: studies/T1
 
 ## Log
 - 2026-12-31 08:25 committed 3cdf3e9c0; selected SHS cases green (66/67 then SHS-159 after probe fix 2/2); precheck running in pool.
+- 2026-12-31 08:33 precheck1: check/clippy/rules ok; results FAILED only because Changed-results line began with "- " (not parsed); 68 IBM programs messages changed (URR061 what text). Amended message 3e6c5ad06 (line at column 0, names IBM, MF); precheck2 running.
 - 2026-12-31 08:22 design probe fix: design/probes/shared-storage/subpat.cbl had VALUE on redefining CC, refused on current tree (4d176f269); removed VALUE (row SHS-159 expected unchanged). First pool runs: uses.rs ok, design_cases+unspecified ok, guide test ok (79 s), 66/67 selected cases ok, shs-159 rerun queued.
 - 2026-12-31 08:25 code written: shared.rs Tally cross-phrase + IBM item-region + dedup, overlaps.rs IBM check branch, texts (ids/run.toml/Unspecified/java/overlaps), docs en/zh/ja (overlapping-operands new section + title/opening/Which, unspecified 1130, json, compat README/execution, README index), cases shs-015..170 (67 added), tsv rows ok, uses.rs 3 check cases, arithmetic guide test extended; docs 11/11 local; pool build/test started.
 - 2026-12-31 08:01 round 2 return fixed: model.py rewritten for patterns + BEFORE/AFTER regions (SHS-166/167 PP-CC, SHS-168 QQ-DD then PP-SS, SHS-170 no pair), full warning reached 1 times line in log, header 015..170; SHS-157/158/159/161 compiled/java read; design/shared-storage.md line 3 guide link new title and uses.rs three cases wording; cause line in design.tsv; docs 11/11; commit cba3b2a78; gate resubmitted.

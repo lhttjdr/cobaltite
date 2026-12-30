@@ -1,0 +1,36 @@
+# Programs tried on main today (binary /home/demo/Workspaces/koopa-rs/target/debug/cobaltite, 2026-12-30 12:41), before the S1 design
+=== ch_basic.cbl run --dialect MF --format FREE
+ch_basic.cbl:8:1: not supported: chain "S" using x
+ch_basic.cbl:16:1: not supported: procedure division chaining a.
+rc=1
+=== ch_gc.cbl run --dialect MF --format FREE
+ch_gc.cbl:4:1: not supported: chain "S"
+rc=1
+=== call_plain.cbl run --dialect MF --format FREE
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+abcrockrc=0
+=== using_alone.cbl run --dialect MF --format FREE
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+using_alone.cbl:7:1: A is used, but the program was called without it
+rc=3
+=== callprog.cbl run --dialect MF --format FREE
+callprog.cbl:4:1: CALL PROGRAM: PROGRAM after CALL is syntax of Data General Interactive COBOL, which needs the directive DG (HRLHLHDDGI01U914, HRCDRHCDIR2O)
+rc=1
+=== ch_gc.cbl run --dialect GC --format FREE
+ch_gc.cbl:4:1: not supported: chain "S"
+rc=1
+=== ch_gc.cbl run --dialect ACU --format FREE
+The storage rules of ACUCOBOL-GT are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985, RM).
+rc=2
+=== ch_basic.cbl check --json --for run,compile,java (lines: kind id text)
+not-executable run.program.not-executable not supported: chain "S" using x
+not-executable run.program.not-executable not supported: procedure division chaining a.
+exit 1
+=== ch_basic.cbl compile --format FREE --dialect MF
+ch_basic.cbl:8:1: not supported: chain "S" using x
+ch_basic.cbl:16:1: not supported: procedure division chaining a.
+rc=1
+=== ch_basic.cbl java --format FREE --dialect MF
+ch_basic.cbl:8:1: not supported: chain "S" using x
+ch_basic.cbl:16:1: not supported: procedure division chaining a.
+rc=0

@@ -2,20 +2,36 @@
 id: T1146
 title: Micro Focus: external floating-point items (valid, refused today)
 short: MF：外部浮点数据
-state: review
+state: running
 priority: high
 size: S
 estimate_h: 6
-owner: task-investigator
+owner: runtime-engineer
 worktree: /home/demo/Workspaces/koopa-rs-t1146
 branch: t1146
 started: 2026-12-31 07:19
 finished:
 depends: []
-claims: []
-actual_min: 56
+claims:
+  - crates/cobaltite-runtime
+  - crates/cobaltite-ir
+  - crates/cobaltite-java
+  - crates/cobaltite-native
+  - crates/cobaltite-llvm/src/emit/sql.rs
+  - crates/cobaltite-semantics/src
+  - crates/cobaltite-description/src
+  - crates/cobaltite-interp/src/lib.rs
+  - apps/cobaltite-cli/tests
+  - docs/using
+  - docs/zh/using
+  - docs/ja/using
+  - docs/dialects/compatibility
+  - docs/zh/dialects/compatibility
+  - docs/ja/dialects/compatibility
+  - design
+actual_min: 77
 progress: 25
-updated: 2026-12-31 08:21
+updated: 2026-12-31 08:36
 ---
 
 ## Brief
@@ -33,6 +49,7 @@ Cause E of studies/T1108.md (DAT-152, 153).
 - 2026-12-31 08:07 task-investigator: after the 08:01 pass added pages 40B/40F/40K and arithmetic/condition pages 802/C08/A03/80E/B01/903 to §2 (floating-point items allowed as numeric operands, precision untold), fixed the two feasibility notes (DAT-152/153 place 6:8 fixed / 6:1 free; CALL BY CONTENT page to cite in design); study 159 lines; evidence commit 2877997e5; gate resubmitted.
 
 ## Time
+- 2026-12-31 08:36 → (open) runtime-engineer
 - 2026-12-31 08:05 → 08:22 internal-designer (17 min)
 - 2026-12-31 07:19 → 07:32 task-investigator (13 min)
 - 2026-12-31 07:33 → 07:45 feasibility-checker (12 min)
@@ -44,6 +61,10 @@ Cause E of studies/T1108.md (DAT-152, 153).
 - 2026-12-31 08:16 internal-designer: slice 1a design written (design/mf-external-floating.md, 347 lines; rows MFL-035..055 appended, DAT-151..153/NUM-096/097/MFL-022 updated); matrix 36 cells; proof whole; docs tests passed 5+3+3; design commit 061337289 on t1146; added study pages 40B/40F/40K/802/C08/A03/80E/B01/903; gate design submitted; progress 25% = loop 0 + design submitted.
 
 - 2026-12-31 08:21 internal-designer: study revision passed 08:19; design updated for citation precision (903 [VSC2][MF] own wording; DIVIDE formats 4-5 REMAINDER page refusal per 80E), commit 0de805880 on t1146; docs tests 5+3+3 passed; gate design submitted.
+
+- 2026-12-31 08:32 internal-designer: design returned 08:28 and fixed all 7 findings: half-away round + strict cut!=round (model log regenerated, tie 125 and 16-digit copy cases); EXEC SQL place no_host_variable sql.rs:4058; intrinsic place function_with_arguments + characters_of arm; stale sentences listed (design/move-arithmetic.md:171, data-descriptions.md:625/632, mf-move-floating.md limits, compat README en999/zh793/ja793); rows/matrix add MOVE CORRESPONDING, SET cond TRUE/FALSE, MOVE SPACES, INITIALIZE group/table, EXEC SQL group, JSON/XML group, TRIM/UPPER-CASE/SUM, CALL SQLADR; audit moves.rs:203/operands.rs:452/functions.rs:813 corrected; MFL-041 message matched; commit 0ff14fc76 on t1146; docs 5+3+3 passed; gate design resubmitted.
+
+- 2026-12-31 08:35 internal-designer: design returned round 2 (2 findings) and fixed: exact test cut==round with half-away round (tail below half runs: 1.2341, 124 to 2 digits, COMP-1/2 0.00125; tail >= half refuses: 1.2345, 125, 12345; MFL-043 look-alike rows, model log rewritten); EXEC SQL new backend-independent guard external_float_host independent of self.oracle, names item for Oracle/OpenESQL/DB2/HiRDB/none (no_host_variable only under oracle 2170/3422, returns no name); rows/matrix 49 cells; cause line in proof; commit ae94bc1ee on t1146; docs 5+3+3 passed; gate design resubmitted.
 
 ## Result
 Loop 0 study revised after return: `studies/T1146.md` (159 lines incl. §9 and §10); feasibility round 2 PASSED at 08:01; after that pass added clause pages 40B/40F/40K and arithmetic/condition pages 802/C08/A03/80E/B01/903 (floating-point items allowed as numeric operands, precision untold) and fixed both minor notes (DAT-152/153 place 6:8 fixed / 6:1 free; CALL BY CONTENT page to cite in design). Evidence search recorded in `docs/evidence/README.md#mf-external-floating-point`, commits `c5925f95b` and `2877997e5` in t1146 (docs only, no product code). Slice 1a is this task (core data item, layout, MOVE between external float and its alphanumeric/numeric formats per pages, run/compiled/Java parity; rows DAT-151/152/153, NUM-096/097, MFL-022; 4-5 h M); slice 1b (INSPECT 90C, SORT/MERGE keys C04/A01, distinct ItemKind with rule tables, ~2-3 h) is a separate task later; slice 2 numeric use later. Site map: 151 Kind::Floating lines in 49 files of 9 crates (ir 81, description 35, runtime 15, java 12, rules 3, native 2, semantics/llvm/interp 1 each) plus kind_by_picture callers (lower.rs:3302,3324,3357, prototypes.rs:199,310, reports.rs:832, screens.rs:1032); audit table of every statement/condition in 1a. A5: 14th ItemKind forces IBM/GC pairs in rules/tests/files.rs:673 or rule work and options-dump hashes, for 1b. Evidence search found no MF page for the unsettled cases; COBCH0635/0636 (VC 11/12 messages) conflict with 40R and are noted; 40R wins per PM. Rows MFL 035-055. Review points: `selfcheck/T1146-points.md` P1-P15.

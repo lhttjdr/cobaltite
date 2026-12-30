@@ -10,9 +10,9 @@ depends: [T1143, T1270]
 branch: t1256-usage
 claims: []
 batch: 304
-actual_min: 84
+actual_min: 89
 progress: 40
-updated: 2026-12-31 08:25
+updated: 2026-12-31 08:30
 ---
 
 ## Brief
@@ -20,7 +20,7 @@ updated: 2026-12-31 08:25
 From the code review of T1143. Ask every statement that takes a number, not only CORRESPONDING; values from cobc 3.2.
 
 ## Time
-- 2026-12-31 07:01 → 2026-12-31 08:25 runtime-engineer (84 min)
+- 2026-12-31 07:01 → 2026-12-31 08:30 runtime-engineer (89 min)
 - 2026-12-30 20:11 → 2026-12-30 20:44 feasibility-checker (0 min, counted in T1270)
 - 2026-12-30 19:18 → 2026-12-30 20:00 feasibility-checker (0 min, counted in T1270)
 - 2026-12-30 18:44 → 2026-12-30 19:09 feasibility-checker (0 min, counted in T1256; study check and designs of T1261, T1256, T1253)
@@ -35,4 +35,4 @@ From the code review of T1143. Ask every statement that takes a number, not only
 - 2026-12-30 20:00 PM: VALUE 'AB', DISPLAY FUNCTION TRIM (N), MAX/MIN with characters: what runs today with the result of cobc goes on; only what is refused or wrong today may be 'not yet', each with its row.
 - 2026-12-30 20:44 feasibility-checker: design round 3 handed over: 36d27bc33, P16 to P19, 77 rows, T1253-rules.log. Findings: FUNCTION LENGTH of a part, FUNCTION MEAN of one item (GCX-099, defect)
 - 2026-12-30 21:01 PM: no new work is begun (user): after what runs now it waits.
-- 2026-12-31 08:25 runtime-engineer: first slice of the code written and committed: types.comp-5-characters in rule files (common text, MF number, GC number-without-level-88, GC+GCOS text); semantics has_conditions and Program::is_number/stays_characters; types.rs kind; lower.rs kind_of digits m for GC; Java data.rs number_of_item/is_text and raw byte text/accessors; operands/strings/calls/conditions/statements for chars of native COMP-5 (with_part, bytes_of_native, MOVE group/figurative, VALUE chars, comparisons by m digits or bytes, class conditions, STRING INTO, UNSTRING from, CALL, INSPECT target, part). New test apps/cobaltite-cli/tests/gc_comp5_characters.rs/.txt: 14 blocks, 10 rows GCX-001,004,005,009,026,040,060,066,069,076 run/compiled/Java green (2/2); arithmetic_cases NUM-731 now right. NOT YET DONE (Open): most other GCX rows: refusals of STRING N(1:1)/UNSTRING DELIMITED BY N/INSPECT patterns/VALUE refusals/SPACES/FILE STATUS/X(9), functions MAX/MIN/ORD-MAX/TRIM/REDEFINED reads, ARC conversions and check/lint/graph rows, GC+MF/GC+RM/GC+IBM figurative MOVE variants, 9(m) COMP-5 refusals, docs section/example and conversion steps, rules options hashes and full rules tests. Design is not wrong; time ran out. Code gate not submitted; remaining estimated 3-4 h.
+- 2026-12-31 08:25 runtime-engineer: first slice of the code written and committed: types.comp-5-characters in rule files (common text, MF number, GC number-without-level-88, GC+GCOS text); semantics has_conditions and Program::is_number/stays_characters; types.rs kind; lower.rs kind_of digits m for GC; Java data.rs number_of_item/is_text and raw byte text/accessors; operands/strings/calls/conditions/statements for chars of native COMP-5 (with_part, bytes_of_native, MOVE group/figurative, VALUE chars, comparisons by m digits or bytes, class conditions, STRING INTO, UNSTRING from, CALL, INSPECT target, part). New test apps/cobaltite-cli/tests/gc_comp5_characters.rs/.txt: 14 blocks, 10 rows GCX-001,004,005,009,026,040,060,066,069,076 run/compiled/Java green (2/2); arithmetic_cases NUM-731 now right. NOT YET DONE (Open): most other GCX rows: refusals of STRING N(1:1)/UNSTRING DELIMITED BY N/INSPECT patterns/VALUE refusals/SPACES/FILE STATUS/X(9), functions MAX/MIN/ORD-MAX/TRIM/REDEFINED reads, ARC conversions and check/lint/graph rows, GC+MF/GC+RM/GC+IBM figurative MOVE variants, 9(m) COMP-5 refusals, docs section/example and conversion steps, rules options hashes and full rules tests. Design is not wrong; time ran out. Code gate submitted with this slice (not complete; review will return the Open rows); remaining estimated 3-4 h.

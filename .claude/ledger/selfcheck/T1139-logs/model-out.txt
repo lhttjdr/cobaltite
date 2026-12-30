@@ -1,0 +1,88 @@
+LKP-114 rule=no_remark expected=no_remark OK
+LKP-115 rule=no_remark expected=no_remark OK
+LKP-116 rule=no_remark expected=no_remark OK
+LKP-117 rule=plain expected=plain OK
+LKP-118 rule=no_remark expected=no_remark OK
+LKP-119 rule=no_remark expected=no_remark OK
+LKP-120 rule=no_remark expected=no_remark OK
+LKP-121 rule=words unless it is reached through A, which T gets expected=words unless it is reached through A, which T gets OK
+LKP-122 rule=words unless it is reached through A, which T gets expected=words unless it is reached through A, which T gets OK
+LKP-123 rule=words unless it is reached through A, which T gets expected=words unless it is reached through A, which T gets OK
+LKP-124 rule=words unless it is reached through A, which T gets expected=words unless it is reached through A, which T gets OK
+LKP-125 rule=no_remark expected=no_remark OK
+LKP-126 rule=no_remark expected=no_remark OK
+LKP-127 rule=no_remark expected=no_remark OK
+LKP-128 rule=no_remark expected=no_remark OK
+LKP-129 rule=plain expected=plain OK
+LKP-130 rule=no_remark expected=no_remark OK
+LKP-131 rule=plain expected=plain OK
+LKP-132 rule=plain expected=plain OK
+LKP-133 rule=words unless it is reached through A, which T or U gets expected=words unless it is reached through A, which T or U gets OK
+LKP-134 rule=words unless it is reached through B, which the method "go" gets expected=words unless it is reached through B, which the method "go" gets OK
+LKP-135 rule=plain expected=plain OK
+LKP-136 rule=plain expected=plain OK
+LKP-137 rule=no_remark expected=no_remark OK
+LKP-138 rule=no_remark expected=no_remark OK
+LKP-139 rule=plain expected=plain OK
+LKP-140 rule=no_remark expected=no_remark OK
+LKP-141 rule=no_remark expected=no_remark OK
+LKP-142 rule=no_remark expected=no_remark OK
+LKP-143 rule=no_remark expected=no_remark OK
+LKP-144 rule=no_remark expected=no_remark OK
+LKP-145 rule=no_remark expected=no_remark OK
+LKP-146 rule=plain expected=plain OK
+LKP-147 rule=words unless it is reached through QA, which CBL_GET_OS_INFO gets expected=words unless it is reached through QA, which CBL_GET_OS_INFO gets OK
+LKP-148 rule=plain expected=plain OK
+LKP-149 rule=plain expected=plain OK
+LKP-150 rule=words unless it is reached through QA, which MQGET gets expected=words unless it is reached through QA, which MQGET gets OK
+LKP-151 rule=words unless it is reached through QA, which MQGET gets expected=words unless it is reached through QA, which MQGET gets OK
+LKP-152 rule=words unless it is reached through QA, which CBLTDLI gets expected=words unless it is reached through QA, which CBLTDLI gets OK
+LKP-153 rule=words unless it is reached through QA, which MQGET gets expected=words unless it is reached through QA, which MQGET gets OK
+LKP-154 rule=words unless it is reached through QA, which CBLDCRPC gets expected=words unless it is reached through QA, which CBLDCRPC gets OK
+LKP-155 rule=words unless it is reached through A, which CBLTDLI gets expected=words unless it is reached through A, which CBLTDLI gets OK
+LKP-156 rule=plain expected=plain OK
+LKP-159 rule=plain expected=plain OK
+LKP-160 rule=words unless it is reached through A, which F gets expected=words unless it is reached through A, which F gets OK
+LKP-161 rule=plain expected=plain OK
+LKP-163 rule=words unless it is reached through A, which F gets expected=words unless it is reached through A, which F gets OK
+LKP-164 rule=plain expected=plain OK
+LKP-165 rule=words unless it is reached through A, which the method "setValue" gets expected=words unless it is reached through A, which the method "setValue" gets OK
+LKP-167 rule=words unless it is reached through A, which T gets expected=words unless it is reached through A, which T gets OK
+LKP-169 rule=plain expected=plain OK
+LKP-171 rule=words unless it is reached through A, which INN gets expected=words unless it is reached through A, which INN gets OK
+LKP-173 rule=plain expected=plain OK
+LKP-175 rule=words unless it is reached through A, which INN gets expected=words unless it is reached through A, which INN gets OK
+LKP-178 rule=words unless it is reached through the address of QA expected=words unless it is reached through the address of QA OK
+LKP-180 rule=words unless it is reached through QA, which the method "go" gets expected=words unless it is reached through QA, which the method "go" gets OK
+LKP-182 rule=words unless it is reached through A, which the method "setValue" gets expected=words unless it is reached through A, which the method "setValue" gets OK
+LKP-184 rule=plain expected=plain OK
+LKP-199 rule=plain expected=plain OK
+LKP-199b rule=no_remark expected=no_remark OK
+LKP-201 rule=words unless it is reached through QA, which SQLNUL gets expected=words unless it is reached through QA, which SQLNUL gets OK
+LKP-201a rule=plain expected=plain OK
+LKP-203 rule=words unless it is reached through QA, which CBL_TOUPPER gets expected=words unless it is reached through QA, which CBL_TOUPPER gets OK
+LKP-204 rule=plain expected=plain OK
+LKP-204b rule=words unless it is reached through QA, which MFU_ASSERT_FAIL gets expected=words unless it is reached through QA, which MFU_ASSERT_FAIL gets OK
+LKP-209 rule=no_remark expected=no_remark OK
+LKP-209b rule=plain expected=plain OK
+LKP-210 rule=no_remark expected=no_remark OK
+LKP-210b rule=plain expected=plain OK
+LKP-210c rule=words unless it is reached through A, which the method "go" gets expected=words unless it is reached through A, which the method "go" gets OK
+LKP-211 rule=words unless it is reached through A, which the method "go" gets expected=words unless it is reached through A, which the method "go" gets OK
+LKP-211b rule=plain expected=plain OK
+LKP-211c rule=no_remark expected=no_remark OK
+LKP-211d rule=plain expected=plain OK
+LKP-212 rule=no_remark expected=no_remark OK
+LKP-212b rule=plain expected=plain OK
+LKP-213 rule=words unless it is reached through A, which T gets expected=words unless it is reached through A, which T gets OK
+LKP-214 rule=words unless it is reached through A, which T gets expected=words unless it is reached through A, which T gets OK
+LKP-215 rule=no_remark expected=no_remark OK
+LKP-216 rule=words unless it is reached through A, which T gets expected=words unless it is reached through A, which T gets OK
+LKP-217 rule=words unless it is reached through A, which INN gets expected=words unless it is reached through A, which INN gets OK
+LKP-218 rule=no_remark expected=no_remark OK
+LKP-219 rule=words unless it is reached through QA, which SQLADR gets expected=words unless it is reached through QA, which SQLADR gets OK
+LKP-220 rule=no_remark expected=no_remark OK
+LKP-220b rule=plain expected=plain OK
+LKP-221 rule=words unless it is reached through the address of A expected=words unless it is reached through the address of A OK
+LKP-221b rule=no_remark expected=no_remark OK
+model: all ok

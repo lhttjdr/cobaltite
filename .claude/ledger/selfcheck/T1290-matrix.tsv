@@ -1,42 +1,48 @@
 dimensions	using	where	size / level	dialect	answered by
-THREAD-LOCAL-STORAGE section: header + record + VALUE, second call	run / compiled / Java	single thread	MF	THR-001
-THREAD-LOCAL-STORAGE section: 77-level entry	run / compiled / Java	single thread	MF	THR-002
-THREAD-LOCAL-STORAGE section: EXTERNAL in it	run / compiled / Java / check	single thread	MF	THR-003 note: existing DAT-329; design Defects
-THREAD-LOCAL-STORAGE section of a class or method	run / compiled / Java	single thread	MF	none: not lowered as Working Storage today (design Known limits)
-THREAD-POINTER item length and offset of next item (group G)	run / layout / graph	NOP64 / Windows 4 bytes, P64 / UNIX 8 bytes, no platform unknown	MF	THR-032
-THREAD-POINTER item LENGTH OF itself	run / compiled / Java / check	4 or 8 bytes	MF	THR-033 (defect)
-THREAD-POINTER item with START/WAIT handle	run / compiled / Java	4 or 8 bytes	MF	THR-024, THR-028, THR-040; THR-018, THR-019
-EVENT/MONITOR/MUTEX/SEMAPHORE-POINTER plain item	run / compiled / Java / check / graph	size untold (gap)	MF	P1 probe in rule-against-rows.log; existing DAT-067..070 and nchar_items; design Defects 7
-OPEN format 3: base, repetition, qualified, subscripted	run / compiled / Java / check / graph n/a	size untold (gap)	MF	THR-003, THR-004, THR-005
-OPEN format 3: reference-modified operand, THREAD-POINTER operand	run / compiled / Java / check	size untold / page rule	MF	THR-006, THR-007
-OPEN format 3 at VC-2.1	run	size untold (gap)	MF:VC-2.1	P10 probe in rule-against-rows.log; THR-003..005
-SET formats 10-13: event and monitor values/addresses, classes	run / compiled / Java / check	size untold (gap)	MF	THR-008, THR-009, THR-010, THR-011
-SET formats 14-17: mutex and semaphore values/addresses, classes	run / compiled / Java / check	size untold (gap)	MF	THR-012, THR-013, THR-014, THR-016
-SET format 16 with reference-modified identifier-11	run / compiled / Java / check	page rule (integer)	MF	THR-015
-SET with THREAD-POINTER target	run / compiled / Java / check	page rule	MF	THR-017
-SET formats 10-17 at VC-2.1	run	size untold (gap)	MF:VC-2.1	P10 probe in rule-against-rows.log; THR-008..016
-WAIT format 1 thread: base, RETURNING, INTO, STATUS, classes, exceptions	run / compiled / Java / check / graph items	THREAD-POINTER 4 or 8	MF	THR-018, THR-019, THR-020
-WAIT format 2 event: base	run / compiled / Java / check	size untold (gap)	MF	THR-021
-WAIT format 2 event: qualified/subscripted operand	run / compiled / Java / check	parse / size untold	MF	THR-022
-WAIT at VC-2.1	run	THREAD-POINTER 4 or 8	MF:VC-2.1	P10 probe in rule-against-rows.log; THR-018
-START format 3: literal, repetition	run / compiled / Java / check / graph items	4 or 8	MF	THR-023
-START format 3: identifier and procedure-pointer alone	run / compiled / Java / check / graph items	4 or 8	MF	THR-024, THR-040
-START format 3: qualified/subscripted/reference-modified operands with a phrase	run / compiled / Java / check / graph items	4 or 8	MF	THR-025
-START format 3: USING, BY CONTENT, classes	run / compiled / Java / check / graph items	4 or 8	MF	THR-026
-START format 3: RETURNING, INTO, classes	run / compiled / Java / check / graph items	4 or 8	MF	THR-027
-START format 3: IDENTIFIED, classes	run / compiled / Java / check / graph items	4 or 8	MF	THR-028
-START format 3: STATUS, classes	run / compiled / Java / check / graph items	4 or 8	MF	THR-029
-START format 3: reference-modified STATUS	run / compiled / Java / check	page rule (integer)	MF	THR-030
-START format 3: ON EXCEPTION and NOT ON EXCEPTION	run / compiled / Java / check / graph items	4 or 8	MF	THR-031
-START format 3 at VC-2.1	run	4 or 8	MF:VC-2.1	P10 probe in rule-against-rows.log; THR-023
-CBL_EVENT_ routines	run / compiled / Java / check / lint / graph	all versions (list not versioned)	MF	THR-034
-CBL_MUTEX_ routines	run / compiled / Java / check / lint / graph	all versions	MF	THR-035
-CBL_SEMAPHORE_ routines	run / compiled / Java / check / lint / graph	all versions	MF	THR-036
-CBL_MONITOR_ routines	run / compiled / Java / check / lint / graph	all versions	MF	THR-037
-CBL_THREAD_ routines	run / compiled / Java / check / lint / graph	all versions	MF	THR-038
-file START (formats 1 and 2), valid program	run / compiled / Java	MF	MF	THR-039; FILES-144
-file START (formats 1 and 2), valid program	run	native dialects	IBM, GC	THR-039 probe in rule-against-rows.log
-all thread statements, lint	lint	MF	MF	design Parts: no thread rule; only SCP001/SCP002/DAT001/DAT003/DAT010 and uncertain length (rows THR-001, THR-018, THR-040)
-all thread statements, uses and flow	uses / flow	MF	MF	design Parts/Data: uses has no role for WAIT; flow unchanged; graph statement nodes (THR-018, THR-020, THR-021)
-all rows, check --for	check --json --for run,compile,java	MF	MF	rows list check column; log rule-against-rows.log
-all rows, graph items	graph	MF	MF	rows graph column; THR-001, THR-002, THR-018, THR-019, THR-023, THR-032, THR-033, THR-040; design Data
+THREAD-LOCAL-STORAGE section: header alone, record + VALUE, V, second call	run / compiled / Java / check / graph	single thread	MF	THR-001 (thread_cases; graph items D=1 / R=3 A=2 N=1 / V=1 / C=1)
+THREAD-LOCAL-STORAGE section: 77-level entry	run / compiled / Java / check / graph	single thread	MF	THR-002 (thread_cases; X=2)
+THREAD-LOCAL-STORAGE section: EXTERNAL in it	run / compiled / Java / check	single thread	MF	existing DAT-329 in data-descriptions.tsv, run by data_cases; no THR row (not a form); design Refusals
+THREAD-LOCAL-STORAGE section in a class or method	run / compiled / Java / check / graph	single thread	MF	THR-013 (defect; thread_cases; graph V=1)
+THREAD-POINTER group length and offset of next item	run + layout	4 bytes with platform windows/NOP64 or four-byte rule; 8 with P64/platform unix; unknown without platform	MF	THR-032 (test sizes_by_platform_hrcdrhcdir92; layout and graph probed in rule-against-rows.log; graph cell read because analyze takes the platform from the project rule file)
+THREAD-POINTER item LENGTH OF itself	run / compiled / Java / check / graph	4 bytes / 8 bytes with a platform; unknown without platform	MF	THR-033 (defect; thread_cases; graph T=?)
+EVENT/MONITOR/MUTEX/SEMAPHORE-POINTER plain item	run / compiled / Java / check / graph	size untold (gap kept)	MF	P1 probe in rule-against-rows.log; existing DAT-067..070 in data-descriptions.tsv are stale (they expect status 0/RAN, state defect; by the policy refused; design Defects 8); existing nchar_items
+OPEN format 3: base, repetition, qualified, subscripted	run / compiled / Java / check	size untold (gap kept)	MF	THR-003, THR-005 (refused; thread_cases)
+OPEN format 3: THREAD-POINTER operand	run / compiled / Java / check	page rule (A07, 40Q)	MF	THR-004 (defect; thread_cases)
+OPEN format 3: reference-modified operand	run / compiled / Java / check	page rule (A07, HRLHLHCLANU045F005)	MF	THR-006 (defect; thread_cases)
+OPEN format 3 at MF:VC-2.1	run / compiled / Java / check	size untold (gap kept)	MF:VC-2.1	THR-003 case THR-003b (thread_cases); logged
+SET format 10 event value, classes	run / compiled / Java / check	size untold (gap kept)	MF	THR-008 (defect; thread_cases; MF:VC-2.1 case)
+SET format 11 event address, classes	run / compiled / Java / check	size untold (gap kept)	MF	THR-009 (defect; thread_cases)
+SET formats 12 and 13 monitor value (NOT, CONVERTING) and address, classes	run / compiled / Java / check	size untold (gap kept)	MF	THR-010 (defect; thread_cases)
+SET formats 14 and 15 mutex value and address, classes	run / compiled / Java / check	size untold (gap kept)	MF	THR-012 (defect; thread_cases)
+SET formats 16 and 17 semaphore value, UP/DOWN BY literal/item, classes	run / compiled / Java / check	size untold (gap kept)	MF	THR-014 (defect; thread_cases)
+SET format 16 with reference-modified identifier-11	run / compiled / Java / check	page rule (C03 integer; 045F005 alphanumeric)	MF	THR-015 (defect; thread_cases)
+SET with THREAD-POINTER target	run / compiled / Java / check	page rule (C03, 40Q)	MF	THR-017 (defect; thread_cases)
+SET format 10 at MF:VC-2.1	run / compiled / Java / check	size untold (gap kept)	MF:VC-2.1	THR-008 case THR-008b (thread_cases); logged
+WAIT format 1 thread: base, RETURNING, INTO, STATUS, classes, exceptions	run / compiled / Java / check / graph items	4 or 8 with a platform; unknown without	MF	THR-018 (defect; thread_cases; graph items in design Steps 4)
+WAIT format 1 thread at MF:VC-2.1	run / compiled / Java / check	4 or 8 with a platform; unknown without	MF:VC-2.1	THR-018 case THR-018b (thread_cases); logged
+WAIT format 1 thread: qualified/subscripted thread pointer	run / compiled / Java / check / graph items	parse defect	MF	THR-019 (defect; thread_cases)
+WAIT format 1 thread: reference-modified STATUS	run / compiled / Java / check	page rule (C0D, 045F005)	MF	THR-020 (defect; thread_cases)
+WAIT format 2 event: base	run / compiled / Java / check	size untold (gap kept)	MF	THR-021 (refused; thread_cases)
+WAIT format 2 event: qualified/subscripted event pointer	run / compiled / Java / check	parse defect + gap	MF	THR-022 (defect; thread_cases)
+START format 3: literal, repetition	run / compiled / Java / check / graph items	4 or 8 with a platform; unknown without	MF	THR-023 (defect; thread_cases; D=1)
+START format 3 at MF:VC-2.1	run / compiled / Java / check	4 or 8 with a platform; unknown without	MF:VC-2.1	THR-023 case THR-023b (thread_cases); logged
+START format 3: identifier and procedure pointer alone	run / compiled / Java / check / graph items	4 or 8 with a platform; unknown without	MF	THR-024 (defect; thread_cases; N=8 / PP=?)
+START format 3: THREAD-POINTER alone	run / compiled / Java / check	page rule (C05, 40Q); graph n/a (expected refusal)	MF	THR-011 (defect; thread_cases; graph probed T=? with 3 statements)
+START format 3: qualified/subscripted/reference-modified operands with a phrase	run / compiled / Java / check / graph items	4 or 8 with a platform; unknown without	MF	THR-025 (defect; thread_cases; items in design Steps 4)
+START format 3: the same classes without a phrase	run / compiled / Java / check / graph items	parse defect	MF	THR-040 (defect; thread_cases; items in design Steps 4)
+START format 3: USING, BY CONTENT, classes	run / compiled / Java / check / graph items	4 or 8 with a platform; unknown without	MF	THR-026 (defect; thread_cases)
+START format 3: RETURNING, INTO, classes	run / compiled / Java / check / graph items	4 or 8 with a platform; unknown without	MF	THR-027 (defect; thread_cases)
+START format 3: IDENTIFIED, classes	run / compiled / Java / check / graph items	4 or 8 with a platform; unknown without	MF	THR-028 (defect; thread_cases)
+START format 3: STATUS, classes	run / compiled / Java / check / graph items	4 or 8 with a platform; unknown without	MF	THR-029 (defect; thread_cases)
+START format 3: reference-modified STATUS	run / compiled / Java / check	page rule (C05, 045F005)	MF	THR-030 (defect; thread_cases)
+START format 3: ON EXCEPTION and NOT ON EXCEPTION	run / compiled / Java / check / graph items	4 or 8 with a platform; unknown without	MF	THR-031 (defect; thread_cases)
+CBL_EVENT_ routines	run / compiled / Java / check / lint / graph	all versions (list not versioned)	MF	THR-034 (library_cases, library_cases_in_java, check_tells_them, lint_rule_cal003, graph_has_them_as_routines; cases added to library_cases.txt; SEVERAL extended and those test expectations updated)
+CBL_MUTEX_ routines	run / compiled / Java / check / lint / graph	all versions	MF	THR-035 (same library tests with cases and source additions)
+CBL_SEMAPHORE_ routines	run / compiled / Java / check / lint / graph	all versions	MF	THR-036 (same library tests)
+CBL_MONITOR_ routines	run / compiled / Java / check / lint / graph	all versions	MF	THR-037 (same library tests)
+CBL_THREAD_ routines	run / compiled / Java / check / lint / graph	all versions	MF	THR-038 (same library tests)
+file START (formats 1 and 2), valid relative-file program	run / compiled / Java / check / graph	MF, IBM and GnuCOBOL	MF, IBM, GC	THR-039 (three cases in thread_cases; items R=4 K=4 S=2)
+lint, uses and flow of WAIT on a THREAD-POINTER	lint / uses / flow	MF	MF	THR-007 (defect; tests uses.rs start_of_a_thread_writes_its_status_and_handle_fku0q6e4gsbdnxs7loaihg and lint data.rs start_of_a_thread_sets_its_status_fku0q6e4gsbdnxs7loaihg extended; log has lint/uses/flow)
+all thread statements, check and check --for	check / check --json --for run,compile,java	MF	MF	rows check column; log rule-against-rows.log; thread_cases runs check --for for every case
+all thread statements, graph items	graph	MF and with project platform unix	MF	graph yes rows THR-001, 002, 013, 018, 019, 023-029, 031, 033, 039, 040; read THR-032, THR-007 (reasons in design Steps 5); graph n/a rows probed (THR-003/004/005/006/008/011/021/022; 31 GRAPH sections in rule-against-rows.log)
+all thread statements, compiled and Java	compiled / Java	MF	MF	thread_cases runs compiled and Java in the code loop (each case marked no/yes); compiled and Java not run on the dev machine (log note)

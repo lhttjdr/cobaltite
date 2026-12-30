@@ -1,0 +1,63 @@
+what	where	size or state	dialect	way	rows
+zoned unsigned PIC 9(n)	DISPLAY under URR070=unguaranteed	S9(n)/unsigned, run	HITACHI HITACHI64	run compiled Java	HIT-049 HIT-361
+zoned signed S9(n) default sign (overpunch Last)	DISPLAY under URR070=unguaranteed	sign-in-front	HITACHI HITACHI64	run compiled Java	HIT-181 HIT-361
+zoned signed SIGN TRAILING SEPARATE	DISPLAY under URR070=unguaranteed	sign behind	HITACHI HITACHI64	run compiled Java	HIT-181 HIT-361
+zoned signed SIGN LEADING SEPARATE / SIGN LEADING (First)	DISPLAY under URR070=unguaranteed	sign in front	HITACHI HITACHI64	run compiled Java	HIT-361
+packed COMP-3 signed / unsigned	DISPLAY under URR070=unguaranteed	sign in front	HITACHI HITACHI64	run compiled Java	HIT-361
+zoned signed holding minus zero (MOVE -10000 to S9(4))	DISPLAY under URR070=unguaranteed	kept sign	HITACHI HITACHI64	run compiled Java	HIT-057 HIT-361
+zoned redefined to PIC X with invalid bytes	DISPLAY under URR070=unguaranteed	bytes as stored	HITACHI HITACHI64	run compiled Java	HIT-361
+numeric-edited / group / text	DISPLAY under URR070	runs without the point	HITACHI HITACHI64	run compiled Java	HIT-052 HIT-054
+item inside a group, qualified, table item	DISPLAY under URR070 refused/accepted	refused by URR070	HITACHI HITACHI64	run compiled Java	HIT-047 HIT-048
+numeric literal with sign or decimals	DISPLAY	refused at every level	HITACHI HITACHI64	run compiled Java	HIT-051
+FUNCTION LENGTH, LENGTH OF, function giving a number	DISPLAY under URR070	refused / digits	HITACHI HITACHI64	run compiled Java	HIT-050 HIT-053
+abbreviated NOT before >=, >, <, =, >=, <=	AND/OR operand takes operator over	X 456 default	HITACHI HITACHI64	run compiled Java	HIT-062 HIT-063 HIT-360 HIT-061
+abbreviated NOT before <> / UNEQUAL TO	AND/OR operand takes operator over	logical NOT	HITACHI HITACHI64	run compiled Java	HIT-191 HIT-360
+abbreviated NOT before >= ( and <= ) before parenthesis	A NOT >= (B OR C)	operator takes parenthesis	HITACHI HITACHI64	run compiled Java	HIT-064 HIT-360
+abbreviated NOT in PERFORM UNTIL, SEARCH WHEN, EVALUATE	conditions	same as IF	HITACHI HITACHI64	run compiled Java	HIT-065 HIT-360
+abbreviated NOT, value before-any-operator / before-simple-operators	other dialects and IBM/GC look-alikes	unchanged	IBM MF GC	run compiled Java	HIT-067 HIT-192
+abbreviated NOT unknown in a user file	refused at operator/operand	words of unsettled()	IBM (user file)	run compiled Java	HIT-069
+file ASSIGN literal	OPEN maps name as written, cut at space/NUL	AsWritten	HITACHI HITACHI64	run compiled Java	HIT-100 HIT-101 HIT-104
+file ASSIGN data item	value at OPEN, cut at space/NUL	AsWritten	HITACHI HITACHI64	run compiled Java	HIT-101 HIT-110 HIT-107
+file ASSIGN bare word not an item, not SD	refused at describe_file	device CBL_<WORD>	HITACHI HITACHI64	run compiled Java	HIT-105
+SD sort file ASSIGN word	SORT opens no file of that name	word kept	HITACHI HITACHI64	run compiled Java	HIT-106
+empty name (spaces item, leading space, literal ' ')	OPEN refused before touch	H 124	HITACHI HITACHI64	run compiled Java	HIT-102 HIT-111
+empty name of SORT USING/GIVING	SORT open refused before touch	H 124	HITACHI HITACHI64	run compiled Java	HIT-112
+stdin/stdout/stderr lowercase whole name	OPEN refused	H 125	HITACHI HITACHI64	run compiled Java	HIT-103
+STDOUT / ./stdout	OPEN as files of that name	H 125	HITACHI HITACHI64	run compiled Java	HIT-104
+missing file without FILE STATUS, name cut	message has cut name	H 129	HITACHI HITACHI64	run compiled Java	HIT-107
+SORT USING/GIVING names cut	sort files by cut name	H 129	HITACHI HITACHI64	run compiled Java	HIT-108
+files with other dialects (GC IBM RM MF)	Mapping::ByName / Allocated / MicroFocus	unchanged	GC IBM RM MF	run compiled Java	HIT-109 (read, unchanged code)
+any file under shipped HITACHI-run.toml S1	needs_all(FILE_RULES) before OPEN	refused by 5 file keys	HITACHI HITACHI64	run compiled Java	HIT-193 (guide example); S2/S3 later
+rule values of section 3	Run::for_programs Ok for HITACHI/HITACHI64	HITACHI-run.toml + HITACHI.toml	HITACHI HITACHI64	run compiled Java check lint graph command	HIT-001 HIT-002 HIT-070..099
+rules command evidence and assumed	cobaltite rules --dialect HITACHI64	standard/manual/open/assumed	HITACHI64	command	HIT-001
+arithmetic + - * decimals ROUNDED GIVING	run/compile/java	exact then cut/rounded	HITACHI HITACHI64	run compiled Java	HIT-070 HIT-081
+division, **, >30 digits, numeric functions	refused by run.arithmetic	before run	HITACHI HITACHI64	run compiled Java	HIT-003..008
+INSPECT, SEARCH VARYING, ODO count, STRING/UNSTRING ODO	run/compile/java	section 3 values	HITACHI HITACHI64	run compiled Java	HIT-071..075 HIT-096 HIT-098
+SET condition-name, JUSTIFIED, edited	run/compile/java	as-value	HITACHI HITACHI64	run compiled Java	HIT-076
+PROGRAM COLLATING SEQUENCE, contained program	with CALL rules in a rule file	inherited	HITACHI HITACHI64	run compiled Java	HIT-077 HIT-091
+fractional reference modification X(2.5:1)	stops	not-supported	HITACHI HITACHI64	run compiled Java	HIT-078
+letter in numeric item, NUMERIC then ADD	stops with name and bytes	invalid-zoned error	HITACHI HITACHI64	run compiled Java	HIT-079
+DISPLAY QUOTE	apostrophe	quote apostrophe	HITACHI HITACHI64	run compiled Java	HIT-080
+size errors without/with NOT ON SIZE ERROR/ON SIZE ERROR	cut/keep/phrase	H 459-460	HITACHI HITACHI64	run compiled Java	HIT-081
+item without VALUE: characters and number read	X'00' bytes, note, message suffix	low-values assumed	HITACHI HITACHI64	run compiled Java	HIT-082 HIT-083
+PERFORM left by GO TO, independent segments	section 3 values	run	HITACHI HITACHI64	run compiled Java	HIT-084
+item behind ODO table	MOVE with count; Java refuses item	moves	HITACHI HITACHI64	run compiled Java (Java no)	HIT-085
+PIC 9(19)	refused at item	max-digits 18	HITACHI HITACHI64	run compiled Java	HIT-086
+CALL, CANCEL, contained program without CALL rules	refused by name	program-names/finding-programs	HITACHI HITACHI64	run compiled Java	HIT-087
+ACCEPT X, COMP-1, RECURSIVE	refused by name and page	accept/floating-point/recursion	HITACHI HITACHI64	run compiled Java	HIT-088
+ACCEPT/DISPLAY LINE/COLUMN, SCREEN SECTION	refused	H 248 AIX only	HITACHI HITACHI64	run compiled Java	HIT-089
+ACCEPT FROM DATE/DAY/TIME	runs	standard	HITACHI HITACHI64	run compiled Java	HIT-090
+EXTERNAL record of another length after CALL	stops with both lengths	same-length	HITACHI HITACHI64	run compiled Java	HIT-091
+program of FUJITSU	refused whole as before	no rule read	FUJITSU	run compiled Java	HIT-092 (read)
+check and lint of Hitachi programs	read no run rule	no finding	HITACHI HITACHI64	check lint	HIT-093 (read); HIT-042..044 check test
+graph of division and QUOTE	read no run rule	no edge from old C; apostrophe	HITACHI HITACHI64	analyze graph	HIT-094 (read)
+HITACHI and HITACHI64 with one program	same values; address/index size	HITACHI64 extends HITACHI	HITACHI HITACHI64	run compiled Java	HIT-095 (read; every case runs both)
+INITIALIZE ODO group, FUNCTION CHAR, SORT table, STRING pointer	run	section 3 values	HITACHI HITACHI64	run compiled Java	HIT-096 HIT-097 HIT-098
+USE FOR DEBUGGING, pointer, INITIALIZE behind table	refused by name	not done yet	HITACHI HITACHI64	run compiled Java	HIT-099
+guide docs/using/hitachi.md en/zh/ja	tested examples, refusals, URR070, files limit	rewritten	HITACHI HITACHI64	run compiled Java check lint format layout analyze	HIT-193
+docs/execution/semantic-rules.md en/zh/ja	new values and third abbreviated-not value	corrected	HITACHI HITACHI64	command	HIT-001
+compatibility README/execution, unspecified-behaviour, input README, README	en/zh/ja statements	corrected	HITACHI HITACHI64	n/a	HIT-193
+T0614 rows that change	057 062-065 070-112 181 191 193	expected/ways/state	HITACHI HITACHI64	run compiled Java	HIT-057 HIT-062 HIT-063 HIT-064 HIT-065 HIT-181 HIT-191 HIT-193
+new row D4 third abbreviated-not value	HIT-360a..c	ok	HITACHI HITACHI64	run compiled Java	HIT-360
+new row Java sign-in-front	HIT-361a	ok	HITACHI HITACHI64	run compiled Java	HIT-361
+other dialects' files, NOT, display, rules	unchanged	as today	IBM MF GC RM FUJITSU	run compiled Java command	HIT-067 HIT-068 HIT-069 HIT-109 HIT-192

@@ -12,9 +12,9 @@ branch: t1134
 depends: [T0886]
 claims: []
 progress: 25
-actual_min: 13
+actual_min: 15
 started: 2026-12-31 08:03
-updated: 2026-12-31 08:26
+updated: 2026-12-31 08:28
 ---
 
 ## Brief
@@ -28,11 +28,13 @@ PM decisions (2026-12-31, updated after the feasibility return): D1 HRLHLHPDF806
 - 2026-12-31 08:14 task-investigator: PM decisions D1-D9 and row ids CALLS 1793-1810 recorded in studies/T1134.md sections 5-8 (D1 copy of identifiers in S1 for CALLS-145/STR-189; S2 other USING forms/refusals; T1134 = S1 3.5 h; S2/S3/S4 separate tasks later); brief corrected (rows, decisions, cut); Affected and assumptions updated (3,6,7,9,11 decided); resubmitted study gate (109 lines).
 - 2026-12-31 08:24 feasibility-checker: **study RETURN**. Checked in studies/T1134.md §9: A1 proved but a new End::Chain touches 44 files mentioning End::Call; A2 refuted as reuse without new machinery (unload refuses active programs in interp/native/java; compiled needs unwind + @main loop + cbl_stop per last program; Java starts() marks CALLS-145/STR-189 targets called, main-ness static, no run-unit reset); A3 refuted as without new storage (need new-run-unit buffer + MOVE; compiled meta has no parameter kinds for an item target); A7 refuted as stated (is_suite only first program of suite source); A4/5/8 open; A6/9-11 proved. Cut: docs held in S4 make S1 unmergeable (task-work rule); self-CHAIN/contained/ENTRY/LIB-052 refusals missing; S1 3.5 h too low (~5.5-7 h, or split Java under D7). selfcheck/T1134-points.md written (P1-P14 for S1).
 - 2026-12-31 08:26 task-investigator: study revised per PM after the return (135 lines incl. §9): cut T1134 = S1 Rust run + compiled core CHAIN + CHAINING only, L 5.5-6 h; Java parity separate task S1j later, Java refuses "not yet" in S1 with three_ways exception + guide; docs (guide en/zh/ja, compatibility, tested example, Changed-results) in S1; rows added for self-CHAIN, contained (HRLHLHPDF806), item target with USING, ENTRY/LIB-052 (S3); refuted A2/A3/A7 and open A4/A5/A8 integrated (new End::Chain 44 readers, cancel-all vs active unload, interp run_at, compiled unwind/@main loop/per-program cbl_stop, D1 buffer+MOVE/meta kinds, unit-test runtime flag); sections 3, 5, 6, 7, 8 rewritten; resubmitted study gate.
+- 2026-12-31 08:28 feasibility-checker: **study PASS** (round 2). Revised studies/T1134.md (135 lines): cut S1 = Rust run + compiled core CHAIN + CHAINING, L 5.5-6 h, docs in S1 so S1 mergeable alone; Java refuses "not yet" in S1 with three_ways exception (use not_yet.tsv) + guide; S1j/S2/S3/S4 separate later. A1 proved; A2/A3/A7 refuted and integrated; A4/A5/A8 open design questions in P1-P14. selfcheck/T1134-points.md remains the design checklist.
 
 ## Time
 - 2026-12-31 08:03 → 2026-12-31 08:14 task-investigator (11 min)
 - 2026-12-31 08:24 → 2026-12-31 08:24 feasibility-checker (clock showed 08:24 throughout; reading only, no pool)
 - 2026-12-31 08:24 → 2026-12-31 08:26 task-investigator (2 min, revision after return)
+- 2026-12-31 08:26 → 2026-12-31 08:28 feasibility-checker (2 min, study round 2)
 
 ## Result
 Loop 0 study: studies/T1134.md (135 lines incl. feasibility §9). T1134 = S1 only: Rust run + compiled core CHAIN + CHAINING, size L, 5.5-6 h, docs in S1 so mergeable alone; Java refuses CHAIN "not yet" in S1 with three_ways exception and guide (parity task S1j later). Rows CALLS-145..147, STR-189 + CALLS-1793..1810 (add self-CHAIN, contained, item target with USING, D2/D3/D4/D9 refusals); ENTRY name/LIB-052 in S3. Refuted assumptions A2/A3/A7 and open A4/A5/A8 integrated in section 6; design answers P1-P14 in selfcheck/T1134-points.md. S1j/S2/S3/S4 separate tasks later. Gate study resubmitted (round 3) 2026-12-31 08:26. No product code, no commit.

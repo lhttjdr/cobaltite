@@ -1,5 +1,5 @@
 Model of design/mf-external-floating.md (external_float.rs rules) against rows MFL-035..055, DAT-151..153, NUM-096/097 (2026-12-31).
-Rule: value v -> exact decimal significant digits; cut and round at picture digits must agree (no page tells cut/round);
+Rule: value v -> exact decimal significant digits; cut (truncate) and round (half away from zero: first discarded digit 5 or more carries) at picture digits must agree (no page tells cut/round; first discarded digit 0-4 agrees and runs, e.g. 1.2341 -> 1234, 124 to 2 -> 12; 5-9 differs and refuses, e.g. 1.2345, 125 to 2, 12345);
       E = e + 1 - before must be in -99..=99; COMP-1 and COMP-2 round to the same digits (A02 equivalent internal float);
       encode sign char, digits with actual/assumed point, E, exponent sign char, two exponent digits.
       parse validates sign/point/digits/E/exponent; zero refused; numeric receiver truncates by CLANU036; external->internal
@@ -44,10 +44,16 @@ NUM-096: matches row out exactly. NUM-097: 00125000 / 00000012 matches row out.
 [MFL-048d] exponent sign not allowed -> refused: bytes: A has exponent sign ' '; the picture has "+"
 [MFL-048e] non-digit exponent -> refused: bytes: A has '2A' as the exponent
 [MFL-048f] wrong point -> refused: bytes: A has ',' where the picture has "."
+[MFL-043e] tie 125 to 2-digit +9.9E+99 -> refused: lastdigit: the last digit is to be cut or rounded, which no page tells (cut 12E2, round 13E2)
+[MFL-049c] 16-digit external copy of 0.1 to same picture -> refused: floatagree: COMP-1 and COMP-2 do not give the same digits: COMP-1 gives 1000000014901161, the value 1000000000000000
+[MFL-049d] 4-digit external copy +1.250E+02 to +9.9(3)E+99 -> ok: +1.250E+02
+[MFL-043f] look-alike 1.2341 to 4 digits (tail below half) -> ok: +1.234E+00
+[MFL-043g] look-alike 124 to 2-digit +9.9E+99 (tail below half) -> ok: +1.2E+02
 
 Boundary controls for P14:
   1.234 (4 digits) runs; 1.2345 refuses lastdigit; 1200 runs; 12345 refuses lastdigit.
   0.00125 (4 digits) and 12.5 run; 0.1 and 1234567890123456 at 16 digits refuse floatagree.
   3E+38 runs (+3000E+38); 4E+38 refuses overflow; 1E+100 refuses exponent; 1E-101 refuses exponent.
   COMP-1/COMP-2 12.5 run; 8.7 refuses lastdigit; COMP-2 0.00125 runs; COMP-2 1.234 refuses lastdigit.
+  Tail below half: 1.2341 to 4 digits runs (+1.234E+00), 124 to 2 digits runs (+1.2E+02); tail at or above half: 125 to 2 digits refuses (cut 12, round 13), 1.2345 to 4 refuses, 12345 refuses; COMP-1/2 0.00125 runs; 16-digit external copy of 0.1 refuses floatagree; 4-digit copy +1.250E+02 runs.
   Invalid bytes: '+1.2A0E+02' digit, ' 1.250E+02' sign in + picture, '+1.250X+02' E, '+1.250E 02' exponent sign, '+1.250E+2A' exponent digits, '+1,250E+02' point all refuse.

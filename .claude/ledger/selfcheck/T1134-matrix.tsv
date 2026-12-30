@@ -1,0 +1,39 @@
+what/directive	target / USING	where	dialect / version	today (tried)	after S1 (read: design/calls.md)	rows
+CHAIN literal, no USING, separate program, GOBACK ends	literal / none	run	MF (all versions)	tried (today.log ch_basic.cbl): lowering refuses not supported: chain	executes as new main, status 0	CALLS-1793; CALLS-145
+same	literal / none	compiled	MF	tried (today.log ch_basic.cbl compile): same lowering refusal	emitted @main loop with @chainarg; same output	CALLS-1793
+same	literal / none	java	MF	tried (today.log ch_basic.cbl java): same lowering refusal	refused not supported in Java: CHAIN is not executed yet; not_yet.tsv java line	CALLS-1793 none: Java refusal
+CHAIN literal USING identifiers BY REFERENCE	literal / identifiers	run	MF	tried (today.log ch_basic.cbl): lowering refusal	D1 MOVE into new-run-unit buffer: X(5)->X(3), X(2)->X(5), numeric, group/refmod/table; WS and LINKAGE parameters; buffer not shared	CALLS-145; CALLS-1794 to 1798; STR-189; CALLS-1801
+same	literal / identifiers	compiled	MF	tried (today.log compile): lowering refusal	cbl_move_from/cbl_move_to into @chainarg; same output	CALLS-145; CALLS-1794 to 1798; STR-189
+same	literal / identifiers	java	MF	tried: lowering refusal	refused (not_yet.tsv java line); D1/Java parity S1j	CALLS-145 java no
+CHAIN item no USING	item (X) / none	run	MF	tried: lowering refusal	name read at run, target runs as main	CALLS-1830
+same	item / none	compiled	MF	tried: lowering refusal	cbl_chain_item returns id, dispatch loop	CALLS-1830
+same	item / none	java	MF	tried: lowering refusal	refused not supported in Java	CALLS-1830 java no
+PROCEDURE DIVISION CHAINING (called, run alone, BY VALUE + two groups)	header CHAINING = USING	run	MF	tried: lowering refusal of CHAINING	equal to USING; run alone status 3 A is used...	STR-189; CALLS-1809; CALLS-1810; CALLS-1798
+same	header CHAINING = USING	compiled	MF	tried: lowering refusal	same	STR-189; CALLS-1809
+same	header CHAINING	check/graph	MF	tried (today.log check --for): run.program.not-executable x2; graph yes	check --for run,compile: no diagnostic; java one not-executable; graph unchanged (S3)	STR-189 check yes graph yes; check_for test
+missing target without phrase	literal / none	run compiled	MF	tried: lowering refusal	fatal CHAIN: there is no program NOPE, shown a	CALLS-147
+missing with ON EXCEPTION / ON OVERFLOW	literal / none	run compiled	MF >= VC-4.0	tried: lowering refusal	phrase runs, then continues after END-CHAIN; nothing cancelled	CALLS-1799; CALLS-1800
+missing with ON EXCEPTION	literal / none	run compiled	MF 2.1-3.0	grammar: ON EXCEPTION/OVERFLOW not parsed (%only MF>=VC-4.0, Cobol.kg:5531)	none: phrase does not exist; ON without phrase refused by parser	none: grammar
+target is the chaining program	literal self	all ways	MF	tried: lowering refusal not supported: chain	refused before run CHAIN of M ... except itself (HRLHLHPDF806)	CALLS-1825
+target is the chaining program	item self	run compiled	MF	tried: lowering refusal	stops at CHAIN with same message	CALLS-1826
+target is a contained program	literal contained	all ways	MF	tried: lowering refusal	refused before run CHAIN of C ... not a program in another	CALLS-1827
+target is a contained program	item contained	run compiled	MF	tried: lowering refusal	stops at CHAIN	CALLS-1828
+target is an ENTRY point name	literal entry	all ways	MF	tried: lowering refusal	refused before run entry point of S	CALLS-1829
+target is a routine of the library	literal PC_PRINT_FILE / item	run compiled	MF	tried: lowering refusal for both (library_cases lib-052)	literal refused before run by refused_routines; item stops at CHAIN with libraries::refused CHAIN message	LIB-052; CALLS-1831
+USING BY CONTENT / BY VALUE / literal / OMITTED / ADDRESS OF / POINTER item	each form	all ways	MF	tried: lowering refusal	refused before run naming the form (S2)	CALLS-1832 to CALLS-1837
+CHAIN of an item with USING	item with USING	all ways	MF	tried: lowering refusal	refused before run not yet (no meta kinds)	CALLS-1838
+operand count differs from header parameters (0 or fewer, more)	literal, 0/1/2 operands	run compiled	MF	tried: lowering refusal	stops at CHAIN before side effects, count message	CALLS-1839; CALLS-1841
+EXTERNAL record or file in the run	literal	all ways	MF	tried: lowering refusal	refused before run (same source) / before start (all programs)	CALLS-1842
+EXEC SQL in the run	literal	all ways	MF	tried (today.log sqlchain probe): chain refusal first	refused before run; with no description EXEC SQL message where it comes first (known limit)	CALLS-1844
+program for CICS	literal	all ways	MF	tried (today.log cicschain probe): chain refusal first	refused before run	CALLS-1845
+cobaltite test run	any accepted CHAIN	run compiled (cobaltite test)	MF	tried: lowering refusal	stops at CHAIN not yet (D3 flag)	CALLS-1840
+chaining program inside another	any	all ways	MF	tried: lowering refusal	refused before run not yet (D9)	CALLS-1843
+dialect GnuCOBOL / ACUCOBOL-GT / FLAGOSVS etc. (grammar takes CHAIN)	any	run	GC, ACU, other grammar-enabled	tried (today.log ch_gc.cbl GC): not supported: chain	unchanged: rule chain = refused, lowering unsupported	none: rule + semantics understood/gnucobol.txt line 159
+other dialect values	any	n/a	IBM, RM, ISO, FUJITSU, HITACHI	grammar does not take CHAIN	none: parser refuses as today	none: grammar Cobol.kg:5527
+CALL PROGRAM / DG / NOCANCEL	none	run	MF	tried (today.log callprog.cbl): refused	unchanged refused (D5)	CALLS-1020; CALLS-1023; CALLS-1050 to CALLS-1052
+neighbours: CALL USING, USING program run alone, table/element, procedure pointer	none	run	MF	tried (today.log call_plain.cbl abcrock; using_alone.cbl status 3)	unchanged	CALLS-144; CALLS-148; CALLS-721; CALLS-1810
+lint	CHAIN without END-CHAIN	lint	MF	today: only SCP004 on main without STOP RUN; no terminator rule (D6)	unchanged (D6)	none: design/calls.md D6
+semantics calls/dataflow/graph edges, check shared-name/open-letters warnings	any CHAIN	check/graph	MF	no CHAIN edge today	unchanged in S1; S3 later	none: S3
+cancel-all: called program, contained programs, files, CBL_ALLOC_MEM, switches	literal	run compiled	MF	tried: lowering refusal	cancelled: data at first values, files closed, CBL_ALLOC_MEM freed, contained fresh	CALLS-146; CALLS-1807; CALLS-1808; unit tests named in design/calls.md
+chained program ends: RETURN-CODE, RTNCODE-SIZE 4, GOBACK GIVING	literal	run compiled	MF	tried: lowering refusal	status from last program's RETURN-CODE/GIVING with its kind and size	CALLS-1804 to CALLS-1806
+chained program CHAINs again / back to former chaining program	literal	run compiled	MF	tried: lowering refusal	allowed except self; new main again	CALLS-1802; CALLS-1803

@@ -24,9 +24,15 @@ Java refuses every called program of Micro Focus with a LINKAGE record that gets
 - 2026-12-31 08:28 studies/T1135.md written (78 lines); gate: `python3 -I gate.py submit T1135 study task-investigator ...` → T1135 study submit (returns of study: 0). Cut S1+S2 = 5-6 h; S3 separate 1-2 h. Waiting for feasibility-checker.
 - 2026-12-31 08:22 PM decisions applied to studies/T1135.md: T1135 = S1+S2 (5-6 h, M); S3 own task later (1-2 h); no-address message names the item as run (three_ways/messages.tsv:13 check); three_ways rows note; new rows CALLS 1811-1824, LKP 205-208, MLM 180-184, MDR 643-644 registered in row-ids.md; duplicate retry line removed from gates.tsv; study resubmitted.
 
+- 2026-12-31 08:41 feasibility-checker: study RETURNED; Checked in studies/T1135.md: A1/A3/A4/A5/A6/A8 proved, A7 partly, A2 open (trial of 13 cases queued behind 3 pool runs on i-07b1 and stopped; calls-240/279 by reading); S2 site list misses header-RETURNING form (hdrret.cbl run WXYZ, Java ADDRESS OF A at calls.rs:2996 via give_returning); §5 misses SHS-058/059/060 MF messages, overlapping-operands.md, option-effects.md, translation/java.md; unlink in callee run()+enterAt(k); MLM-079/131/132 and calls_back feasible; cut 5-6 h M holds; selfcheck/T1135-points.md P1-P13.
+
+- 2026-12-31 08:42 feasibility return addressed in studies/T1135.md (95 lines): S2 site list adds header-RETURNING path give_returning/value_for/take_back and :2354 pointTo (not assigned); unlink in callee run()+enterAt(k) (objects.rs:318-330, unit.rs:109, interp lib.rs:1454), first program too; §5 adds SHS-058/059/060 MF, overlapping-operands:181, option-effects:805, translation/java:1071-1094, MLM-079 retire, MLM-131/132 sticky, calls_back row+guide, messages.tsv:13 stays; A7 partly; A2 stays design risk (i-07b1 still busy with 305 precheck main, load 51, trial not run). Resubmitted at gate.
+
 ## Time
 
 - 2026-12-31 08:18 → 08:22 (4 min) task-investigator, loop 0 study
+- 2026-12-31 08:23 → 08:41 (18 min) feasibility-checker, loop 0 study
+- 2026-12-31 08:41 → 08:43 (2 min) task-investigator, study corrections after feasibility return
 
 ## Result
 

@@ -1,24 +1,82 @@
 
-### THR-001a thread-local record with VALUE
+### THR-001a THREAD-LOCAL-STORAGE SECTION header alone
+$ run --format FREE --dialect MF  M.cbl  -> rc=0
+  RAN
+  What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+$ check --json --for run,compile,java -> rc=0; refused={'compile': 0, 'java': 0, 'run': 0}
+
+### GRAPH THR-001a (platform rule: False)
+$ analyze --compress none --project . -o out -> rc=0
+  program:M {'name': 'M'}
+  data:M/D {'name': 'D', 'length': 1, 'offset': 0}
+  statement nodes: 2
+
+### THR-001b record description with VALUE
+$ run --format FREE --dialect MF  M.cbl  -> rc=0
+  AB5
+  What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+$ check --json --for run,compile,java -> rc=0; refused={'compile': 0, 'java': 0, 'run': 0}
+
+### GRAPH THR-001b (platform rule: False)
+$ analyze --compress none --project . -o out -> rc=0
+  program:M {'name': 'M'}
+  data:M/R {'name': 'R', 'length': 3, 'offset': 0}
+  data:M/R.A {'name': 'A', 'length': 2, 'offset': 0}
+  data:M/R.N {'name': 'N', 'length': 1, 'offset': 2}
+  statement nodes: 2
+
+### THR-001c 01 V PIC 9 VALUE 4
 $ run --format FREE --dialect MF  M.cbl  -> rc=0
   5
   What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
 $ check --json --for run,compile,java -> rc=0; refused={'compile': 0, 'java': 0, 'run': 0}
 
-### THR-001b second call keeps the value (6 then 7)
+### GRAPH THR-001c (platform rule: False)
+$ analyze --compress none --project . -o out -> rc=0
+  program:M {'name': 'M'}
+  data:M/V {'name': 'V', 'length': 1, 'offset': 0}
+  statement nodes: 3
+
+### THR-001d second call keeps the value (6 then 7)
 $ run --format FREE --dialect MF  M.cbl  -> rc=0
   6
   7
   What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
 $ check --json --for run,compile,java -> rc=0; refused={'compile': 0, 'java': 0, 'run': 0}
 
-### THR-002 77-level entry
+### GRAPH THR-001d (platform rule: False)
+$ analyze --compress none --project . -o out -> rc=0
+  program:M {'name': 'M'}
+  program:M/SUB {'name': 'SUB'}
+  data:M/C {'name': 'C', 'length': 1, 'offset': 0}
+  data:M/SUB/X {'name': 'X', 'length': 1, 'offset': 0}
+  statement nodes: 6
+
+### THR-001e MF:VC-2.1 thread-local
+$ run --format FREE --dialect MF:VC-2.1  M.cbl  -> rc=0
+  5
+  What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+$ check --json --for run,compile,java -> rc=0; refused={'compile': 0, 'java': 0, 'run': 0}
+
+### GRAPH THR-001e (platform rule: False)
+$ analyze --compress none --project . -o out -> rc=0
+  program:M {'name': 'M'}
+  data:M/V {'name': 'V', 'length': 1, 'offset': 0}
+  statement nodes: 3
+
+### THR-002 77-level-description-entry
 $ run --format FREE --dialect MF  M.cbl  -> rc=0
   07
   What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
 $ check --json --for run,compile,java -> rc=0; refused={'compile': 0, 'java': 0, 'run': 0}
 
-### THR-003 OPEN E / OPEN X
+### GRAPH THR-002 (platform rule: False)
+$ analyze --compress none --project . -o out -> rc=0
+  program:M {'name': 'M'}
+  data:M/X {'name': 'X', 'length': 2, 'offset': 0}
+  statement nodes: 2
+
+### THR-003 OPEN forms
 $ run --format FREE --dialect MF  M.cbl  -> rc=1
   M.cbl:5:8: the length of E is not known: the rules of MF do not tell the size of USAGE EVENT-POINTER
   M.cbl:6:8: the length of X is not known: the rules of MF do not tell the size of USAGE MUTEX-POINTER
@@ -30,8 +88,16 @@ $ check --json --for run,compile,java -> rc=1; refused={'compile': 4, 'java': 4,
   ('run.program.not-executable', 'not-executable', ['run', 'compile', 'java'], 'the length of E is not known: the rules of MF do not tell the size of USAGE EVENT-POINTER')
   ('run.program.not-executable', 'not-executable', ['run', 'compile', 'java'], 'the length of X is not known: the rules of MF do not tell the size of USAGE MUTEX-POINTER')
   ('run.program.not-executable', 'not-executable', ['run', 'compile', 'java'], 'not supported: OPEN E')
+  ('run.program.not-executable', 'not-executable', ['run', 'compile', 'java'], 'not supported: OPEN X')
 
-### THR-004 OPEN E1 E2
+### GRAPH THR-003 (platform rule: False)
+$ analyze --compress none --project . -o out -> rc=0
+  program:M {'name': 'M'}
+  data:M/E {'name': 'E', 'unknown': ['layout']}
+  data:M/X {'name': 'X', 'unknown': ['layout']}
+  statement nodes: 3
+
+### THR-004 OPEN forms
 $ run --format FREE --dialect MF  M.cbl  -> rc=1
   M.cbl:5:8: the length of E1 is not known: the rules of MF do not tell the size of USAGE EVENT-POINTER
   M.cbl:6:8: the length of E2 is not known: the rules of MF do not tell the size of USAGE MONITOR-POINTER
@@ -43,7 +109,14 @@ $ check --json --for run,compile,java -> rc=1; refused={'compile': 3, 'java': 3,
   ('run.program.not-executable', 'not-executable', ['run', 'compile', 'java'], 'the length of E2 is not known: the rules of MF do not tell the size of USAGE MONITOR-POINT')
   ('run.program.not-executable', 'not-executable', ['run', 'compile', 'java'], 'not supported: OPEN E1 E2')
 
-### THR-005 OPEN qualified / subscripted
+### GRAPH THR-004 (platform rule: False)
+$ analyze --compress none --project . -o out -> rc=0
+  program:M {'name': 'M'}
+  data:M/E1 {'name': 'E1', 'unknown': ['layout']}
+  data:M/E2 {'name': 'E2', 'unknown': ['layout']}
+  statement nodes: 2
+
+### THR-005 OPEN forms
 $ run --format FREE --dialect MF  M.cbl  -> rc=1
   M.cbl:5:8: the length of E is not known: the rules of MF do not tell the size of USAGE EVENT-POINTER
   M.cbl:7:8: the length of ET is not known: the rules of MF do not tell the size of USAGE EVENT-POINTER
@@ -55,23 +128,64 @@ $ check --json --for run,compile,java -> rc=1; refused={'compile': 4, 'java': 4,
   ('run.program.not-executable', 'not-executable', ['run', 'compile', 'java'], 'the length of E is not known: the rules of MF do not tell the size of USAGE EVENT-POINTER')
   ('run.program.not-executable', 'not-executable', ['run', 'compile', 'java'], 'the length of ET is not known: the rules of MF do not tell the size of USAGE EVENT-POINTER')
   ('run.program.not-executable', 'not-executable', ['run', 'compile', 'java'], 'not supported: OPEN E OF G')
+  ('run.program.not-executable', 'not-executable', ['run', 'compile', 'java'], 'not supported: OPEN ET(1)')
 
-### THR-006 OPEN E(1:1)
+### GRAPH THR-005 (platform rule: False)
+$ analyze --compress none --project . -o out -> rc=0
+  program:M {'name': 'M'}
+  data:M/G {'name': 'G', 'unknown': ['layout']}
+  data:M/G.E {'name': 'E', 'unknown': ['layout']}
+  data:M/ET {'name': 'ET', 'unknown': ['layout']}
+  statement nodes: 3
+
+### THR-006 OPEN forms
 $ run --format FREE --dialect MF  M.cbl  -> rc=1
   M.cbl:5:8: the length of E is not known: the rules of MF do not tell the size of USAGE EVENT-POINTER
-  M.cbl:7:12: not supported: OPEN E(1:1)
-$ check --json --for run,compile,java -> rc=1; refused={'compile': 2, 'java': 2, 'run': 2}
+  M.cbl:8:12: not supported: OPEN E(1:1)
+  M.cbl:9:12: not supported: OPEN T
+$ check --json --for run,compile,java -> rc=1; refused={'compile': 3, 'java': 3, 'run': 3}
   ('check.layout.length', 'uncertain', None, 'the length of E is not known: the rules of MF do not tell the size of USAGE EVENT-POINTER')
   ('run.program.not-executable', 'not-executable', ['run', 'compile', 'java'], 'the length of E is not known: the rules of MF do not tell the size of USAGE EVENT-POINTER')
   ('run.program.not-executable', 'not-executable', ['run', 'compile', 'java'], 'not supported: OPEN E(1:1)')
-
-### THR-007 OPEN T thread-pointer
-$ run --format FREE --dialect MF  M.cbl  -> rc=1
-  M.cbl:7:12: not supported: OPEN T
-$ check --json --for run,compile,java -> rc=1; refused={'compile': 1, 'java': 1, 'run': 1}
   ('run.program.not-executable', 'not-executable', ['run', 'compile', 'java'], 'not supported: OPEN T')
 
-### THR-008 C36
+### GRAPH THR-006 (platform rule: False)
+$ analyze --compress none --project . -o out -> rc=0
+  program:M {'name': 'M'}
+  data:M/E {'name': 'E', 'unknown': ['layout']}
+  data:M/T {'name': 'T', 'unknown': ['layout'], 'offset': 0}
+  statement nodes: 3
+
+### THR-003 MF:VC-2.1 OPEN E
+$ run --format FREE --dialect MF:VC-2.1  M.cbl  -> rc=1
+  M.cbl:5:8: the length of E is not known: the rules of MF do not tell the size of USAGE EVENT-POINTER
+  M.cbl:7:12: not supported: OPEN E
+$ check --json --for run,compile,java -> rc=1; refused={'compile': 2, 'java': 2, 'run': 2}
+  ('check.layout.length', 'uncertain', None, 'the length of E is not known: the rules of MF do not tell the size of USAGE EVENT-POINTER')
+  ('run.program.not-executable', 'not-executable', ['run', 'compile', 'java'], 'the length of E is not known: the rules of MF do not tell the size of USAGE EVENT-POINTER')
+  ('run.program.not-executable', 'not-executable', ['run', 'compile', 'java'], 'not supported: OPEN E')
+
+### THR-007 WAIT T: run, check, lint, uses, flow
+$ run -> rc=1
+  M.cbl:7:12: not supported: WAIT T
+$ check -> rc=0
+$ lint -> rc=0
+  M.cbl:5:11: info: data item T is never referenced [DAT010]
+$ uses -> rc=0
+  PROGRAM M
+    01 T
+$ flow -> rc=0
+  PROGRAM M
+    (start)
+      can end the program
+
+### GRAPH THR-007 (platform rule: False)
+$ analyze --compress none --project . -o out -> rc=0
+  program:M {'name': 'M'}
+  data:M/T {'name': 'T', 'unknown': ['layout'], 'offset': 0}
+  statement nodes: 2
+
+### THR-008 SET forms
 $ run --format FREE --dialect MF  M.cbl  -> rc=1
   M.cbl:5:8: the length of E is not known: the rules of MF do not tell the size of USAGE EVENT-POINTER
   M.cbl:6:8: the length of E1 is not known: the rules of MF do not tell the size of USAGE EVENT-POINTER
@@ -87,8 +201,20 @@ $ check --json --for run,compile,java -> rc=1; refused={'compile': 5, 'java': 5,
   ('check.layout.length', 'uncertain', None, 'the length of E2 is not known: the rules of MF do not tell the size of USAGE EVENT-POINTER')
   ('check.layout.length', 'uncertain', None, 'the length of E3 is not known: the rules of MF do not tell the size of USAGE EVENT-POINTER')
   ('check.layout.length', 'uncertain', None, 'the length of ET is not known: the rules of MF do not tell the size of USAGE EVENT-POINTER')
+  ('run.program.not-executable', 'not-executable', ['run', 'compile', 'java'], 'the length of E is not known: the rules of MF do not tell the size of USAGE EVENT-POINTER')
 
-### THR-009 C37
+### GRAPH THR-008 (platform rule: False)
+$ analyze --compress none --project . -o out -> rc=0
+  program:M {'name': 'M'}
+  data:M/E {'name': 'E', 'unknown': ['layout']}
+  data:M/E1 {'name': 'E1', 'unknown': ['layout']}
+  data:M/E2 {'name': 'E2', 'unknown': ['layout']}
+  data:M/G {'name': 'G', 'unknown': ['layout']}
+  data:M/G.E3 {'name': 'E3', 'unknown': ['layout']}
+  data:M/ET {'name': 'ET', 'unknown': ['layout']}
+  statement nodes: 6
+
+### THR-009 SET forms
 $ run --format FREE --dialect MF  M.cbl  -> rc=1
   M.cbl:5:8: the length of E1 is not known: the rules of MF do not tell the size of USAGE EVENT-POINTER
   M.cbl:6:8: the length of E2 is not known: the rules of MF do not tell the size of USAGE EVENT-POINTER
@@ -104,8 +230,9 @@ $ check --json --for run,compile,java -> rc=1; refused={'compile': 5, 'java': 5,
   ('check.layout.length', 'uncertain', None, 'the length of E3 is not known: the rules of MF do not tell the size of USAGE EVENT-POINTER')
   ('check.layout.length', 'uncertain', None, 'the length of E4 is not known: the rules of MF do not tell the size of USAGE EVENT-POINTER')
   ('check.layout.length', 'uncertain', None, 'the length of ET is not known: the rules of MF do not tell the size of USAGE EVENT-POINTER')
+  ('run.program.not-executable', 'not-executable', ['run', 'compile', 'java'], 'the length of E1 is not known: the rules of MF do not tell the size of USAGE EVENT-POINTER')
 
-### THR-010 C38
+### THR-010 SET forms
 $ run --format FREE --dialect MF  M.cbl  -> rc=1
   M.cbl:5:8: the length of M is not known: the rules of MF do not tell the size of USAGE MONITOR-POINTER
   M.cbl:6:8: the length of M1 is not known: the rules of MF do not tell the size of USAGE MONITOR-POINTER
@@ -121,8 +248,9 @@ $ check --json --for run,compile,java -> rc=1; refused={'compile': 5, 'java': 5,
   ('check.layout.length', 'uncertain', None, 'the length of M2 is not known: the rules of MF do not tell the size of USAGE MONITOR-POINT')
   ('check.layout.length', 'uncertain', None, 'the length of M3 is not known: the rules of MF do not tell the size of USAGE MONITOR-POINT')
   ('check.layout.length', 'uncertain', None, 'the length of MT is not known: the rules of MF do not tell the size of USAGE MONITOR-POINT')
+  ('run.program.not-executable', 'not-executable', ['run', 'compile', 'java'], 'the length of M is not known: the rules of MF do not tell the size of USAGE MONITOR-POINTE')
 
-### THR-011 C39
+### THR-011 SET forms
 $ run --format FREE --dialect MF  M.cbl  -> rc=1
   M.cbl:5:8: the length of M1 is not known: the rules of MF do not tell the size of USAGE MONITOR-POINTER
   M.cbl:6:8: the length of M2 is not known: the rules of MF do not tell the size of USAGE MONITOR-POINTER
@@ -138,42 +266,27 @@ $ check --json --for run,compile,java -> rc=1; refused={'compile': 5, 'java': 5,
   ('check.layout.length', 'uncertain', None, 'the length of M3 is not known: the rules of MF do not tell the size of USAGE MONITOR-POINT')
   ('check.layout.length', 'uncertain', None, 'the length of M4 is not known: the rules of MF do not tell the size of USAGE MONITOR-POINT')
   ('check.layout.length', 'uncertain', None, 'the length of MT is not known: the rules of MF do not tell the size of USAGE MONITOR-POINT')
+  ('run.program.not-executable', 'not-executable', ['run', 'compile', 'java'], 'the length of M1 is not known: the rules of MF do not tell the size of USAGE MONITOR-POINT')
 
-### THR-012 C41
+### THR-012 SET forms
 $ run --format FREE --dialect MF  M.cbl  -> rc=1
-  M.cbl:5:8: the length of X1 is not known: the rules of MF do not tell the size of USAGE MUTEX-POINTER
-  M.cbl:6:8: the length of X2 is not known: the rules of MF do not tell the size of USAGE MUTEX-POINTER
-  M.cbl:7:8: the length of X3 is not known: the rules of MF do not tell the size of USAGE MUTEX-POINTER
-  M.cbl:8:8: the length of X4 is not known: the rules of MF do not tell the size of USAGE MUTEX-POINTER
-  M.cbl:10:8: the length of XT is not known: the rules of MF do not tell the size of USAGE MUTEX-POINTER
-  M.cbl:12:16: not supported: X1, as it does not have storage of its own, nor is it a parameter
-  M.cbl:13:16: not supported: X1, as it does not have storage of its own, nor is it a parameter
-  M.cbl:14:16: not supported: X4, as it does not have storage of its own, nor is it a parameter
-$ check --json --for run,compile,java -> rc=1; refused={'compile': 5, 'java': 5, 'run': 5}
+  M.cbl:5:8: the length of X is not known: the rules of MF do not tell the size of USAGE MUTEX-POINTER
+  M.cbl:6:8: the length of X1 is not known: the rules of MF do not tell the size of USAGE MUTEX-POINTER
+  M.cbl:7:8: the length of X2 is not known: the rules of MF do not tell the size of USAGE MUTEX-POINTER
+  M.cbl:8:8: the length of X3 is not known: the rules of MF do not tell the size of USAGE MUTEX-POINTER
+  M.cbl:9:8: the length of X4 is not known: the rules of MF do not tell the size of USAGE MUTEX-POINTER
+  M.cbl:11:8: the length of XT is not known: the rules of MF do not tell the size of USAGE MUTEX-POINTER
+  M.cbl:13:16: not supported: X, as it does not have storage of its own, nor is it a parameter
+  M.cbl:14:16: not supported: X, as it does not have storage of its own, nor is it a parameter
+$ check --json --for run,compile,java -> rc=1; refused={'compile': 6, 'java': 6, 'run': 6}
+  ('check.layout.length', 'uncertain', None, 'the length of X is not known: the rules of MF do not tell the size of USAGE MUTEX-POINTER')
   ('check.layout.length', 'uncertain', None, 'the length of X1 is not known: the rules of MF do not tell the size of USAGE MUTEX-POINTER')
   ('check.layout.length', 'uncertain', None, 'the length of X2 is not known: the rules of MF do not tell the size of USAGE MUTEX-POINTER')
   ('check.layout.length', 'uncertain', None, 'the length of X3 is not known: the rules of MF do not tell the size of USAGE MUTEX-POINTER')
   ('check.layout.length', 'uncertain', None, 'the length of X4 is not known: the rules of MF do not tell the size of USAGE MUTEX-POINTER')
   ('check.layout.length', 'uncertain', None, 'the length of XT is not known: the rules of MF do not tell the size of USAGE MUTEX-POINTER')
 
-### THR-013 C44
-$ run --format FREE --dialect MF  M.cbl  -> rc=1
-  M.cbl:5:8: the length of X is not known: the rules of MF do not tell the size of USAGE MUTEX-POINTER
-  M.cbl:6:8: the length of X1 is not known: the rules of MF do not tell the size of USAGE MUTEX-POINTER
-  M.cbl:7:8: the length of X2 is not known: the rules of MF do not tell the size of USAGE MUTEX-POINTER
-  M.cbl:8:8: the length of X3 is not known: the rules of MF do not tell the size of USAGE MUTEX-POINTER
-  M.cbl:10:8: the length of XT is not known: the rules of MF do not tell the size of USAGE MUTEX-POINTER
-  M.cbl:12:16: not supported: X, as it does not have storage of its own, nor is it a parameter
-  M.cbl:13:16: not supported: X, as it does not have storage of its own, nor is it a parameter
-  M.cbl:14:16: not supported: X1, as it does not have storage of its own, nor is it a parameter
-$ check --json --for run,compile,java -> rc=1; refused={'compile': 5, 'java': 5, 'run': 5}
-  ('check.layout.length', 'uncertain', None, 'the length of X is not known: the rules of MF do not tell the size of USAGE MUTEX-POINTER')
-  ('check.layout.length', 'uncertain', None, 'the length of X1 is not known: the rules of MF do not tell the size of USAGE MUTEX-POINTER')
-  ('check.layout.length', 'uncertain', None, 'the length of X2 is not known: the rules of MF do not tell the size of USAGE MUTEX-POINTER')
-  ('check.layout.length', 'uncertain', None, 'the length of X3 is not known: the rules of MF do not tell the size of USAGE MUTEX-POINTER')
-  ('check.layout.length', 'uncertain', None, 'the length of XT is not known: the rules of MF do not tell the size of USAGE MUTEX-POINTER')
-
-### THR-014 C42
+### THR-014 SET forms
 $ run --format FREE --dialect MF  M.cbl  -> rc=1
   M.cbl:5:8: the length of S is not known: the rules of MF do not tell the size of USAGE SEMAPHORE-POINTER
   M.cbl:6:8: the length of S1 is not known: the rules of MF do not tell the size of USAGE SEMAPHORE-POINTER
@@ -189,8 +302,9 @@ $ check --json --for run,compile,java -> rc=1; refused={'compile': 5, 'java': 5,
   ('check.layout.length', 'uncertain', None, 'the length of S2 is not known: the rules of MF do not tell the size of USAGE SEMAPHORE-POI')
   ('check.layout.length', 'uncertain', None, 'the length of S3 is not known: the rules of MF do not tell the size of USAGE SEMAPHORE-POI')
   ('check.layout.length', 'uncertain', None, 'the length of ST is not known: the rules of MF do not tell the size of USAGE SEMAPHORE-POI')
+  ('DAT003', 'remark', None, 'NT is used, but never given a value')
 
-### THR-016 C43
+### THR-016 SET forms
 $ run --format FREE --dialect MF  M.cbl  -> rc=1
   M.cbl:5:8: the length of S1 is not known: the rules of MF do not tell the size of USAGE SEMAPHORE-POINTER
   M.cbl:6:8: the length of S2 is not known: the rules of MF do not tell the size of USAGE SEMAPHORE-POINTER
@@ -206,8 +320,9 @@ $ check --json --for run,compile,java -> rc=1; refused={'compile': 5, 'java': 5,
   ('check.layout.length', 'uncertain', None, 'the length of S3 is not known: the rules of MF do not tell the size of USAGE SEMAPHORE-POI')
   ('check.layout.length', 'uncertain', None, 'the length of S4 is not known: the rules of MF do not tell the size of USAGE SEMAPHORE-POI')
   ('check.layout.length', 'uncertain', None, 'the length of ST is not known: the rules of MF do not tell the size of USAGE SEMAPHORE-POI')
+  ('run.program.not-executable', 'not-executable', ['run', 'compile', 'java'], 'the length of S1 is not known: the rules of MF do not tell the size of USAGE SEMAPHORE-POI')
 
-### THR-015 C42 reference modified
+### THR-015 SET forms
 $ run --format FREE --dialect MF  M.cbl  -> rc=1
   M.cbl:8:24: N(2:2) is alphanumeric, so it cannot be used in arithmetic
   M.cbl:9:26: N(1:2) is alphanumeric, so it cannot be used in arithmetic
@@ -219,11 +334,34 @@ $ check --json --for run,compile,java -> rc=1; refused={'compile': 2, 'java': 2,
   ('check.arithmetic.not-numeric', 'problem', ['run', 'compile', 'java'], 'N(2:2) is alphanumeric, so it cannot be used in arithmetic')
   ('check.arithmetic.not-numeric', 'problem', ['run', 'compile', 'java'], 'N(1:2) is alphanumeric, so it cannot be used in arithmetic')
 
-### THR-017 SET thread-pointer
+### THR-017 SET forms
 $ run --format FREE --dialect MF  M.cbl  -> rc=1
   M.cbl:5:8: not supported: T has USAGE THREAD-POINTER
 $ check --json --for run,compile,java -> rc=1; refused={'compile': 1, 'java': 1, 'run': 1}
   ('run.program.not-executable', 'not-executable', ['run', 'compile', 'java'], 'not supported: T has USAGE THREAD-POINTER')
+
+### THR-008 MF:VC-2.1 SET E TO TRUE
+$ run --format FREE --dialect MF:VC-2.1  M.cbl  -> rc=1
+  M.cbl:5:8: the length of E is not known: the rules of MF do not tell the size of USAGE EVENT-POINTER
+  M.cbl:7:16: not supported: E, as it does not have storage of its own, nor is it a parameter
+$ check --json --for run,compile,java -> rc=1; refused={'compile': 1, 'java': 1, 'run': 1}
+  ('check.layout.length', 'uncertain', None, 'the length of E is not known: the rules of MF do not tell the size of USAGE EVENT-POINTER')
+  ('run.program.not-executable', 'not-executable', ['run', 'compile', 'java'], 'the length of E is not known: the rules of MF do not tell the size of USAGE EVENT-POINTER')
+
+### THR-013 THREAD-LOCAL-STORAGE SECTION in a method of a class
+$ run --format FREE --dialect MF  M.cbl  -> rc=1
+  M.cbl:19:20: not supported: V, as it does not have storage of its own, nor is it a parameter
+$ check --json --for run,compile,java -> rc=1; refused={'compile': 1, 'java': 1, 'run': 1}
+  ('run.program.not-executable', 'not-executable', ['run', 'compile', 'java'], 'not supported: V, as it does not have storage of its own, nor is it a parameter')
+
+### GRAPH THR-013 (platform rule: False)
+$ analyze --compress none --project . -o out -> rc=0
+  program:M {'name': 'M'}
+  program:ACCOUNT {'name': 'ACCOUNT'}
+  program:ACCOUNT/OBJECT {'name': 'OBJECT'}
+  program:ACCOUNT/OBJECT/show() {'name': 'show()'}
+  data:ACCOUNT/OBJECT/show()/V {'name': 'V', 'length': 1, 'offset': 0}
+  statement nodes: 4
 
 ### THR-018 WAIT format 1 forms
 $ run --format FREE --dialect MF  M.cbl  -> rc=1
@@ -241,6 +379,25 @@ $ check --json --for run,compile,java -> rc=1; refused={'compile': 15, 'java': 1
   ('run.program.not-executable', 'not-executable', ['run', 'compile', 'java'], 'not supported: WAIT T')
   ('run.program.not-executable', 'not-executable', ['run', 'compile', 'java'], 'not supported: WAIT T RETURNING P')
   ('run.program.not-executable', 'not-executable', ['run', 'compile', 'java'], 'not supported: WAIT T RETURNING INTO P')
+  ('run.program.not-executable', 'not-executable', ['run', 'compile', 'java'], 'not supported: WAIT T RETURNING V')
+
+### GRAPH THR-018 (platform rule: False)
+$ analyze --compress none --project . -o out -> rc=0
+  program:M {'name': 'M'}
+  program:M/WORKER {'name': 'WORKER'}
+  data:M/T {'name': 'T', 'unknown': ['layout'], 'offset': 0}
+  data:M/P {'name': 'P', 'unknown': ['layout'], 'offset': 0}
+  data:M/V {'name': 'V', 'length': 4, 'offset': 0}
+  data:M/S {'name': 'S', 'length': 4, 'offset': 0}
+  data:M/G {'name': 'G', 'unknown': ['layout'], 'offset': 0}
+  data:M/G.P2 {'name': 'P2', 'unknown': ['layout'], 'offset': 0}
+  data:M/G.V2 {'name': 'V2', 'length': 4, 'unknown': ['layout']}
+  data:M/G.S2 {'name': 'S2', 'length': 4, 'unknown': ['layout']}
+  data:M/PT {'name': 'PT', 'unknown': ['layout'], 'offset': 0}
+  data:M/VT {'name': 'VT', 'length': 4, 'offset': 0}
+  data:M/ST {'name': 'ST', 'length': 4, 'offset': 0}
+  data:M/WORKER/P {'name': 'P', 'length': 1, 'offset': 0}
+  statement nodes: 20
 
 ### THR-019 WAIT qualified/subscripted thread pointer
 $ run --format FREE --dialect MF  M.cbl  -> rc=1
@@ -249,6 +406,16 @@ $ run --format FREE --dialect MF  M.cbl  -> rc=1
 $ check --json --for run,compile,java -> rc=1; refused={'compile': 1, 'java': 1, 'run': 1}
   ('check.syntax.error', 'syntax', None, 'Incomplete parse. Last successful match: missingPeriod < sentence < procedureDivision < pr')
   ('check.syntax.unparsable', 'syntax', ['run', 'compile', 'java'], 'Could not parse M.cbl')
+
+### GRAPH THR-019 (platform rule: False)
+$ analyze --compress none --project . -o out -> rc=0
+  stderr: src/M.cbl: /home/demo/.cobaltite/scratch/T1290/rowprobe2/THR-019/g/src/M.cbl: could not be parsed | src/M.cbl:11:22: error: Incomplete parse. Last successful match: missingPeriod < sentence < procedureDivision < programD
+  program:M {'name': 'M'}
+  data:M/G {'name': 'G', 'unknown': ['layout'], 'offset': 0}
+  data:M/G.T {'name': 'T', 'unknown': ['layout'], 'offset': 0}
+  data:M/TT {'name': 'TT', 'unknown': ['layout'], 'offset': 0}
+  data:M/T2 {'name': 'T2', 'unknown': ['layout'], 'offset': 0}
+  statement nodes: 0
 
 ### THR-020 WAIT STATUS reference modified
 $ run --format FREE --dialect MF  M.cbl  -> rc=1
@@ -270,6 +437,12 @@ $ check --json --for run,compile,java -> rc=1; refused={'compile': 3, 'java': 3,
   ('run.program.not-executable', 'not-executable', ['run', 'compile', 'java'], 'not supported: OPEN E')
   ('run.program.not-executable', 'not-executable', ['run', 'compile', 'java'], 'not supported: WAIT E')
 
+### GRAPH THR-021 (platform rule: False)
+$ analyze --compress none --project . -o out -> rc=0
+  program:M {'name': 'M'}
+  data:M/E {'name': 'E', 'unknown': ['layout']}
+  statement nodes: 4
+
 ### THR-022 WAIT event qualified/subscripted
 $ run --format FREE --dialect MF  M.cbl  -> rc=1
   M.cbl: error: 9:22: Incomplete parse. Last successful match: missingPeriod < sentence < procedureDivision < programDefinition < sourceUnit < compilationGroup. The text which could not be parsed starts at 10:12.
@@ -277,6 +450,21 @@ $ run --format FREE --dialect MF  M.cbl  -> rc=1
 $ check --json --for run,compile,java -> rc=1; refused={'compile': 1, 'java': 1, 'run': 1}
   ('check.syntax.error', 'syntax', None, 'Incomplete parse. Last successful match: missingPeriod < sentence < procedureDivision < pr')
   ('check.syntax.unparsable', 'syntax', ['run', 'compile', 'java'], 'Could not parse M.cbl')
+
+### GRAPH THR-022 (platform rule: False)
+$ analyze --compress none --project . -o out -> rc=0
+  stderr: src/M.cbl: /home/demo/.cobaltite/scratch/T1290/rowprobe2/THR-022/g/src/M.cbl: could not be parsed | src/M.cbl:9:22: error: Incomplete parse. Last successful match: missingPeriod < sentence < procedureDivision < programDe
+  program:M {'name': 'M'}
+  data:M/G {'name': 'G', 'unknown': ['layout']}
+  data:M/G.E {'name': 'E', 'unknown': ['layout']}
+  data:M/ET {'name': 'ET', 'unknown': ['layout']}
+  statement nodes: 0
+
+### THR-018 MF:VC-2.1 WAIT T
+$ run --format FREE --dialect MF:VC-2.1  M.cbl  -> rc=1
+  M.cbl:7:12: not supported: WAIT T
+$ check --json --for run,compile,java -> rc=1; refused={'compile': 1, 'java': 1, 'run': 1}
+  ('run.program.not-executable', 'not-executable', ['run', 'compile', 'java'], 'not supported: WAIT T')
 
 ### THR-023 START literal and repetition
 $ run --format FREE --dialect MF  M.cbl  -> rc=1
@@ -286,13 +474,51 @@ $ check --json --for run,compile,java -> rc=1; refused={'compile': 2, 'java': 2,
   ('run.program.not-executable', 'not-executable', ['run', 'compile', 'java'], 'not supported: START "WORKER"')
   ('run.program.not-executable', 'not-executable', ['run', 'compile', 'java'], 'not supported: START "A" "B"')
 
-### THR-024 START identifier/procedure-pointer alone
+### GRAPH THR-023 (platform rule: False)
+$ analyze --compress none --project . -o out -> rc=0
+  program:M {'name': 'M'}
+  program:M/WORKER {'name': 'WORKER'}
+  data:M/D {'name': 'D', 'length': 1, 'offset': 0}
+  data:M/WORKER/P {'name': 'P', 'length': 1, 'offset': 0}
+  statement nodes: 5
+
+### THR-023 MF:VC-2.1 START "WORKER"
+$ run --format FREE --dialect MF:VC-2.1  M.cbl  -> rc=1
+  M.cbl:7:12: not supported: START "WORKER"
+$ check --json --for run,compile,java -> rc=1; refused={'compile': 1, 'java': 1, 'run': 1}
+  ('run.program.not-executable', 'not-executable', ['run', 'compile', 'java'], 'not supported: START "WORKER"')
+
+### THR-024 START identifier, procedure-pointer and THREAD-POINTER alone
 $ run --format FREE --dialect MF  M.cbl  -> rc=1
-  M.cbl:8:18: N is not a file
-  M.cbl:10:18: PP is not a file
-$ check --json --for run,compile,java -> rc=1; refused={'compile': 2, 'java': 2, 'run': 2}
+  M.cbl:9:18: N is not a file
+  M.cbl:11:18: PP is not a file
+  M.cbl:12:18: T is not a file
+$ check --json --for run,compile,java -> rc=1; refused={'compile': 3, 'java': 3, 'run': 3}
   ('run.program.not-executable', 'not-executable', ['run', 'compile', 'java'], 'N is not a file')
   ('run.program.not-executable', 'not-executable', ['run', 'compile', 'java'], 'PP is not a file')
+  ('run.program.not-executable', 'not-executable', ['run', 'compile', 'java'], 'T is not a file')
+
+### GRAPH THR-024 (platform rule: False)
+$ analyze --compress none --project . -o out -> rc=0
+  program:M {'name': 'M'}
+  program:M/WORKER {'name': 'WORKER'}
+  data:M/N {'name': 'N', 'length': 8, 'offset': 0}
+  data:M/PP {'name': 'PP', 'unknown': ['layout'], 'offset': 0}
+  data:M/T {'name': 'T', 'unknown': ['layout'], 'offset': 0}
+  data:M/WORKER/P {'name': 'P', 'length': 1, 'offset': 0}
+  statement nodes: 6
+
+### THR-011 START T (t3)
+$ run --format FREE --dialect MF  M.cbl  -> rc=1
+  M.cbl:7:18: T is not a file
+$ check --json --for run,compile,java -> rc=1; refused={'compile': 1, 'java': 1, 'run': 1}
+  ('run.program.not-executable', 'not-executable', ['run', 'compile', 'java'], 'T is not a file')
+
+### GRAPH THR-011 (platform rule: False)
+$ analyze --compress none --project . -o out -> rc=0
+  program:M {'name': 'M'}
+  data:M/T {'name': 'T', 'unknown': ['layout'], 'offset': 0}
+  statement nodes: 3
 
 ### THR-025 START classes with a phrase
 $ run --format FREE --dialect MF  M.cbl  -> rc=1
@@ -307,6 +533,20 @@ $ check --json --for run,compile,java -> rc=1; refused={'compile': 5, 'java': 5,
   ('run.program.not-executable', 'not-executable', ['run', 'compile', 'java'], 'not supported: START N OF G IDENTIFIED BY T')
   ('run.program.not-executable', 'not-executable', ['run', 'compile', 'java'], 'not supported: START NT(1) IDENTIFIED BY T')
   ('run.program.not-executable', 'not-executable', ['run', 'compile', 'java'], 'not supported: START N(1:6) IDENTIFIED BY T')
+  ('run.program.not-executable', 'not-executable', ['run', 'compile', 'java'], 'not supported: START PP OF G IDENTIFIED BY T')
+
+### GRAPH THR-025 (platform rule: False)
+$ analyze --compress none --project . -o out -> rc=0
+  program:M {'name': 'M'}
+  program:M/WORKER {'name': 'WORKER'}
+  data:M/G {'name': 'G', 'unknown': ['layout'], 'offset': 0}
+  data:M/G.N {'name': 'N', 'length': 8, 'offset': 0}
+  data:M/G.PP {'name': 'PP', 'unknown': ['layout'], 'offset': 8}
+  data:M/NT {'name': 'NT', 'length': 8, 'offset': 0}
+  data:M/PPT {'name': 'PPT', 'unknown': ['layout'], 'offset': 0}
+  data:M/T {'name': 'T', 'unknown': ['layout'], 'offset': 0}
+  data:M/WORKER/P {'name': 'P', 'length': 1, 'offset': 0}
+  statement nodes: 7
 
 ### THR-026 START USING/CONTENT/classes
 $ run --format FREE --dialect MF  M.cbl  -> rc=1
@@ -321,6 +561,18 @@ $ check --json --for run,compile,java -> rc=1; refused={'compile': 5, 'java': 5,
   ('run.program.not-executable', 'not-executable', ['run', 'compile', 'java'], 'not supported: START "WORKER" USING BY CONTENT D')
   ('run.program.not-executable', 'not-executable', ['run', 'compile', 'java'], 'not supported: START "WORKER" USING D2 OF G')
   ('run.program.not-executable', 'not-executable', ['run', 'compile', 'java'], 'not supported: START "WORKER" USING DT(1)')
+  ('run.program.not-executable', 'not-executable', ['run', 'compile', 'java'], 'not supported: START "WORKER" USING D(1:1)')
+
+### GRAPH THR-026 (platform rule: False)
+$ analyze --compress none --project . -o out -> rc=0
+  program:M {'name': 'M'}
+  program:M/WORKER {'name': 'WORKER'}
+  data:M/D {'name': 'D', 'length': 1, 'offset': 0}
+  data:M/G {'name': 'G', 'length': 1, 'offset': 0}
+  data:M/G.D2 {'name': 'D2', 'length': 1, 'offset': 0}
+  data:M/DT {'name': 'DT', 'length': 1, 'offset': 0}
+  data:M/WORKER/P {'name': 'P', 'length': 1, 'offset': 0}
+  statement nodes: 7
 
 ### THR-027 START RETURNING/INTO/classes
 $ run --format FREE --dialect MF  M.cbl  -> rc=1
@@ -335,6 +587,18 @@ $ check --json --for run,compile,java -> rc=1; refused={'compile': 5, 'java': 5,
   ('DAT001', 'remark', None, 'VT is given a value, but it is never used')
   ('run.program.not-executable', 'not-executable', ['run', 'compile', 'java'], 'not supported: START "WORKER" RETURNING V')
   ('run.program.not-executable', 'not-executable', ['run', 'compile', 'java'], 'not supported: START "WORKER" RETURNING INTO V')
+  ('run.program.not-executable', 'not-executable', ['run', 'compile', 'java'], 'not supported: START "WORKER" RETURNING V2 OF G')
+
+### GRAPH THR-027 (platform rule: False)
+$ analyze --compress none --project . -o out -> rc=0
+  program:M {'name': 'M'}
+  program:M/WORKER {'name': 'WORKER'}
+  data:M/V {'name': 'V', 'length': 4, 'offset': 0}
+  data:M/G {'name': 'G', 'length': 4, 'offset': 0}
+  data:M/G.V2 {'name': 'V2', 'length': 4, 'offset': 0}
+  data:M/VT {'name': 'VT', 'length': 4, 'offset': 0}
+  data:M/WORKER/P {'name': 'P', 'length': 1, 'offset': 0}
+  statement nodes: 7
 
 ### THR-028 START IDENTIFIED/classes
 $ run --format FREE --dialect MF  M.cbl  -> rc=1
@@ -349,6 +613,17 @@ $ check --json --for run,compile,java -> rc=1; refused={'compile': 4, 'java': 4,
   ('run.program.not-executable', 'not-executable', ['run', 'compile', 'java'], 'not supported: START "WORKER" IDENTIFIED T2 OF G')
   ('run.program.not-executable', 'not-executable', ['run', 'compile', 'java'], 'not supported: START "WORKER" IDENTIFIED TT(1)')
 
+### GRAPH THR-028 (platform rule: False)
+$ analyze --compress none --project . -o out -> rc=0
+  program:M {'name': 'M'}
+  program:M/WORKER {'name': 'WORKER'}
+  data:M/G {'name': 'G', 'unknown': ['layout'], 'offset': 0}
+  data:M/G.T2 {'name': 'T2', 'unknown': ['layout'], 'offset': 0}
+  data:M/T {'name': 'T', 'unknown': ['layout'], 'offset': 0}
+  data:M/TT {'name': 'TT', 'unknown': ['layout'], 'offset': 0}
+  data:M/WORKER/P {'name': 'P', 'length': 1, 'offset': 0}
+  statement nodes: 6
+
 ### THR-029 START STATUS/classes
 $ run --format FREE --dialect MF  M.cbl  -> rc=1
   M.cbl:10:12: not supported: START "WORKER" STATUS S
@@ -360,6 +635,18 @@ $ check --json --for run,compile,java -> rc=1; refused={'compile': 3, 'java': 3,
   ('DAT001', 'remark', None, 'ST is given a value, but it is never used')
   ('run.program.not-executable', 'not-executable', ['run', 'compile', 'java'], 'not supported: START "WORKER" STATUS S')
   ('run.program.not-executable', 'not-executable', ['run', 'compile', 'java'], 'not supported: START "WORKER" STATUS S2 OF G')
+  ('run.program.not-executable', 'not-executable', ['run', 'compile', 'java'], 'not supported: START "WORKER" STATUS ST(1)')
+
+### GRAPH THR-029 (platform rule: False)
+$ analyze --compress none --project . -o out -> rc=0
+  program:M {'name': 'M'}
+  program:M/WORKER {'name': 'WORKER'}
+  data:M/S {'name': 'S', 'length': 4, 'offset': 0}
+  data:M/G {'name': 'G', 'length': 4, 'offset': 0}
+  data:M/G.S2 {'name': 'S2', 'length': 4, 'offset': 0}
+  data:M/ST {'name': 'ST', 'length': 4, 'offset': 0}
+  data:M/WORKER/P {'name': 'P', 'length': 1, 'offset': 0}
+  statement nodes: 5
 
 ### THR-030 START STATUS reference modified
 $ run --format FREE --dialect MF  M.cbl  -> rc=1
@@ -376,19 +663,34 @@ $ check --json --for run,compile,java -> rc=1; refused={'compile': 2, 'java': 2,
   ('run.program.not-executable', 'not-executable', ['run', 'compile', 'java'], 'not supported: START "WORKER" ON EXCEPTION DISPLAY "E" END-START')
   ('run.program.not-executable', 'not-executable', ['run', 'compile', 'java'], 'not supported: START "WORKER" NOT ON EXCEPTION DISPLAY "N" END-START')
 
-### THR-032 group length default four bytes (probe with platform windows)
+### GRAPH THR-031 (platform rule: False)
+$ analyze --compress none --project . -o out -> rc=0
+  program:M {'name': 'M'}
+  program:M/WORKER {'name': 'WORKER'}
+  data:M/D {'name': 'D', 'length': 1, 'offset': 0}
+  data:M/WORKER/P {'name': 'P', 'length': 1, 'offset': 0}
+  statement nodes: 7
+
+### THR-032 group length no platform
+$ run --format FREE --dialect MF  M.cbl  -> rc=1
+  M.cbl:11:30: not supported: G, whose length or contents depend on the size of a pointer, as addresses and RETURN-CODE have 8 bytes with P64, the default on 64-bit UNIX, and 4 with NOP64, the default on Windows (HRCDRHCDIR92, HRCDRHCDIR5S), and the platform is not known: give NOP64 for 4 bytes, or set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml
+$ check --json --for run,compile,java -> rc=1; refused={'compile': 1, 'java': 1, 'run': 1}
+  ('check.layout.length', 'uncertain', None, 'the length of G is not known, as addresses and RETURN-CODE have 8 bytes with P64, the defa')
+  ('run.program.not-executable', 'not-executable', ['run', 'compile', 'java'], 'not supported: G, whose length or contents depend on the size of a pointer, as addresses a')
+
+### THR-032 group length four bytes (platform windows)
 $ run --format FREE --dialect MF --rules /home/demo/.cobaltite/scratch/T1290/p/win-mf.toml M.cbl  -> rc=0
   000000005
   What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
 $ check --json --for run,compile,java -> rc=0; refused={'compile': 0, 'java': 0, 'run': 0}
 
-### THR-032 group length P64 (probe with platform unix and P64)
+### THR-032 group length P64 (platform unix, P64)
 $ run --format FREE --dialect MF --rules /home/demo/.cobaltite/scratch/T1290/p/unix-mf.toml --directives P64 M.cbl  -> rc=0
   000000009
   What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
 $ check --json --for run,compile,java -> rc=0; refused={'compile': 0, 'java': 0, 'run': 0}
 
-### THR-032 layout default (no platform)
+### THR-032 layout no platform
   PROGRAM M
     offset  length  occurs  item
          0       ?          01 T                             USAGE THREAD-POINTER
@@ -415,8 +717,34 @@ $ check --json --for run,compile,java -> rc=0; refused={'compile': 0, 'java': 0,
          0       8            05 T2                          USAGE THREAD-POINTER
          8       1            05 A                           PIC X
 
-### THR-033 LENGTH OF THREAD-POINTER item default
+### GRAPH THR-032 no platform (platform rule: False)
+$ analyze --compress none --project . -o out -> rc=0
+  program:M {'name': 'M'}
+  data:M/T {'name': 'T', 'unknown': ['layout'], 'offset': 0}
+  data:M/Z {'name': 'Z', 'length': 1, 'offset': 0}
+  data:M/G {'name': 'G', 'unknown': ['layout'], 'offset': 0}
+  data:M/G.T2 {'name': 'T2', 'unknown': ['layout'], 'offset': 0}
+  data:M/G.A {'name': 'A', 'length': 1, 'unknown': ['layout']}
+  statement nodes: 2
+
+### GRAPH THR-032 project platform unix (platform rule: True)
+$ analyze --compress none --project . -o out -> rc=0
+  program:M {'name': 'M'}
+  data:M/T {'name': 'T', 'length': 8, 'offset': 0}
+  data:M/Z {'name': 'Z', 'length': 1, 'offset': 0}
+  data:M/G {'name': 'G', 'length': 9, 'offset': 0}
+  data:M/G.T2 {'name': 'T2', 'length': 8, 'offset': 0}
+  data:M/G.A {'name': 'A', 'length': 1, 'offset': 8}
+  statement nodes: 2
+
+### THR-033 LENGTH OF THREAD-POINTER item no platform
 $ run --format FREE --dialect MF  M.cbl  -> rc=1
+  M.cbl:5:8: not supported: T has USAGE THREAD-POINTER
+$ check --json --for run,compile,java -> rc=1; refused={'compile': 1, 'java': 1, 'run': 1}
+  ('run.program.not-executable', 'not-executable', ['run', 'compile', 'java'], 'not supported: T has USAGE THREAD-POINTER')
+
+### THR-033 LENGTH OF THREAD-POINTER item four bytes
+$ run --format FREE --dialect MF --rules /home/demo/.cobaltite/scratch/T1290/p/win-mf.toml M.cbl  -> rc=1
   M.cbl:5:8: not supported: T has USAGE THREAD-POINTER
 $ check --json --for run,compile,java -> rc=1; refused={'compile': 1, 'java': 1, 'run': 1}
   ('run.program.not-executable', 'not-executable', ['run', 'compile', 'java'], 'not supported: T has USAGE THREAD-POINTER')
@@ -426,6 +754,12 @@ $ run --format FREE --dialect MF --rules /home/demo/.cobaltite/scratch/T1290/p/u
   M.cbl:5:8: not supported: T has USAGE THREAD-POINTER
 $ check --json --for run,compile,java -> rc=1; refused={'compile': 1, 'java': 1, 'run': 1}
   ('run.program.not-executable', 'not-executable', ['run', 'compile', 'java'], 'not supported: T has USAGE THREAD-POINTER')
+
+### GRAPH THR-033 (platform rule: False)
+$ analyze --compress none --project . -o out -> rc=0
+  program:M {'name': 'M'}
+  data:M/T {'name': 'T', 'unknown': ['layout'], 'offset': 0}
+  statement nodes: 2
 
 ### THR-034 CALL CBL_EVENT_CLEAR
 $ run --format FREE --dialect MF  M.cbl  -> rc=3
@@ -468,18 +802,68 @@ $ check --json --for run,compile,java -> rc=1; refused={'compile': 0, 'java': 0,
   ('CAL003', 'remark', None, 'CALL "CBL_THREAD_CREATE": a routine of the Micro Focus library (HRCLRHCALL4I, Enterprise D')
 
 ### THR-039 valid file START in MF, IBM, GC
-  --dialect MF -> rc=0: STATUS    | AAAA | What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned
-  --dialect IBM -> rc=0: STATUS    | AAAA | 
-  --dialect GC -> rc=0: STATUS    | AAAA | 
+  --dialect MF run -> rc=0: 00 | AAAA | What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.prog
+  --dialect MF check --for -> refused={'compile': 0, 'java': 0, 'run': 0}, diagnostics=0
+  --dialect IBM run -> rc=0: 00 | AAAA | 
+  --dialect IBM check --for -> refused={'compile': 0, 'java': 0, 'run': 0}, diagnostics=0
+  --dialect GC run -> rc=0: 00 | AAAA | 
+  --dialect GC check --for -> refused={'compile': 0, 'java': 0, 'run': 0}, diagnostics=0
 
-### THR-040 START T (t3)
+### GRAPH THR-039 MF (platform rule: False)
+$ analyze --compress none --project . -o out -> rc=0
+  program:M {'name': 'M'}
+  data:M/R {'name': 'R', 'length': 4, 'offset': 0}
+  data:M/K {'name': 'K', 'length': 4, 'offset': 0}
+  data:M/S {'name': 'S', 'length': 2, 'offset': 0}
+  statement nodes: 16
+
+### THR-040 START classes without phrase: THR-040q
 $ run --format FREE --dialect MF  M.cbl  -> rc=1
-  M.cbl:7:18: T is not a file
+  M.cbl: error: 9:17: Incomplete parse. Last successful match: managedStart < identifier < startThread < startStatement < statement < sentence < procedureDivision < programDefinition < sourceUnit < compilationGroup. The text which could not be parsed starts at 9:20.
+  Could not parse M.cbl
 $ check --json --for run,compile,java -> rc=1; refused={'compile': 1, 'java': 1, 'run': 1}
-  ('run.program.not-executable', 'not-executable', ['run', 'compile', 'java'], 'T is not a file')
+  ('check.syntax.error', 'syntax', None, 'Incomplete parse. Last successful match: managedStart < identifier < startThread < startSt')
+  ('check.syntax.unparsable', 'syntax', ['run', 'compile', 'java'], 'Could not parse M.cbl')
 
-### not run here
-compiled and Java were not run on the development machine (pool needed); the study ran t2, t3, t4, t5, t6, t7 and the library CALL on a fresh pool build of the base commit with the same refusals as run; Java translates t2 and t6 (thread-local and THREAD-POINTER unused item) and refuses with the same lowering errors the rest.
+### GRAPH THR-040q (platform rule: False)
+$ analyze --compress none --project . -o out -> rc=0
+  stderr: src/M.cbl: /home/demo/.cobaltite/scratch/T1290/rowprobe2/THR-040q/g/src/M.cbl: could not be parsed | src/M.cbl:9:17: error: Incomplete parse. Last successful match: managedStart < identifier < startThread < startStatemen
+  program:M {'name': 'M'}
+  data:M/G {'name': 'G', 'length': 8, 'offset': 0}
+  data:M/G.N {'name': 'N', 'length': 8, 'offset': 0}
+  statement nodes: 0
+
+### THR-040 START classes without phrase: THR-040s
+$ run --format FREE --dialect MF  M.cbl  -> rc=1
+  M.cbl: error: 8:17: Incomplete parse. Last successful match: managedStart < identifier < startThread < startStatement < statement < sentence < procedureDivision < programDefinition < sourceUnit < compilationGroup. The text which could not be parsed starts at 8:20.
+  Could not parse M.cbl
+$ check --json --for run,compile,java -> rc=1; refused={'compile': 1, 'java': 1, 'run': 1}
+  ('check.syntax.error', 'syntax', None, 'Incomplete parse. Last successful match: managedStart < identifier < startThread < startSt')
+  ('check.syntax.unparsable', 'syntax', ['run', 'compile', 'java'], 'Could not parse M.cbl')
+
+### THR-040 START classes without phrase: THR-040r
+$ run --format FREE --dialect MF  M.cbl  -> rc=1
+  M.cbl: error: 8:17: Incomplete parse. Last successful match: managedStart < identifier < startThread < startStatement < statement < sentence < procedureDivision < programDefinition < sourceUnit < compilationGroup. The text which could not be parsed starts at 8:20.
+  Could not parse M.cbl
+$ check --json --for run,compile,java -> rc=1; refused={'compile': 1, 'java': 1, 'run': 1}
+  ('check.syntax.error', 'syntax', None, 'Incomplete parse. Last successful match: managedStart < identifier < startThread < startSt')
+  ('check.syntax.unparsable', 'syntax', ['run', 'compile', 'java'], 'Could not parse M.cbl')
+
+### THR-040 START classes without phrase: THR-040pq
+$ run --format FREE --dialect MF  M.cbl  -> rc=1
+  M.cbl: error: 9:17: Incomplete parse. Last successful match: managedStart < identifier < startThread < startStatement < statement < sentence < procedureDivision < programDefinition < sourceUnit < compilationGroup. The text which could not be parsed starts at 9:20.
+  Could not parse M.cbl
+$ check --json --for run,compile,java -> rc=1; refused={'compile': 1, 'java': 1, 'run': 1}
+  ('check.syntax.error', 'syntax', None, 'Incomplete parse. Last successful match: managedStart < identifier < startThread < startSt')
+  ('check.syntax.unparsable', 'syntax', ['run', 'compile', 'java'], 'Could not parse M.cbl')
+
+### THR-040 START classes without phrase: THR-040ps
+$ run --format FREE --dialect MF  M.cbl  -> rc=1
+  M.cbl: error: 8:17: Incomplete parse. Last successful match: managedStart < identifier < startThread < startStatement < statement < sentence < procedureDivision < programDefinition < sourceUnit < compilationGroup. The text which could not be parsed starts at 8:20.
+  Could not parse M.cbl
+$ check --json --for run,compile,java -> rc=1; refused={'compile': 1, 'java': 1, 'run': 1}
+  ('check.syntax.error', 'syntax', None, 'Incomplete parse. Last successful match: managedStart < identifier < startThread < startSt')
+  ('check.syntax.unparsable', 'syntax', ['run', 'compile', 'java'], 'Could not parse M.cbl')
 
 ### P1 plain items of the four usages (policy: refused for the size gap)
 $ run --format FREE --dialect MF  M.cbl  -> rc=1
@@ -493,10 +877,7 @@ $ check --json --for run,compile,java -> rc=1; refused={'compile': 4, 'java': 4,
   ('check.layout.length', 'uncertain', None, 'the length of X is not known: the rules of MF do not tell the size of USAGE MUTEX-POINTER')
   ('check.layout.length', 'uncertain', None, 'the length of S is not known: the rules of MF do not tell the size of USAGE SEMAPHORE-POIN')
   ('run.program.not-executable', 'not-executable', ['run', 'compile', 'java'], 'the length of E is not known: the rules of MF do not tell the size of USAGE EVENT-POINTER')
+  ('run.program.not-executable', 'not-executable', ['run', 'compile', 'java'], 'the length of M is not known: the rules of MF do not tell the size of USAGE MONITOR-POINTE')
 
-### P10 MF:VC-2.1 thread-local
-  rc=0: 5 | What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.file
-  MF:VC-2.1 START literal rc=1: M.cbl:7:12: not supported: START "WORKER" | 
-  MF:VC-2.1 WAIT thread rc=1: M.cbl:7:12: not supported: WAIT T | 
-  MF:VC-2.1 OPEN event rc=1: M.cbl:5:8: the length of E is not known: the rules of MF do not tell the size of USAGE EVENT-POINTER | M.cbl:7:12: not supported: OPEN E | 
-  MF:VC-2.1 SET event rc=1: M.cbl:5:8: the length of E is not known: the rules of MF do not tell the size of USAGE EVENT-POINTER | M.cbl:7:16: not supported: E, as it does not have storage
+### not run here
+compiled and Java were not run on the development machine (pool needed); the study ran the probes on a fresh pool build of the base commit and the code loop runs every case in all three ways. analyze was run with the binary above for the items and the lengths; a project rule file gave the platform.
