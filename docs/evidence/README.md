@@ -2824,3 +2824,17 @@ The section on `-MinusZero` of COBOL2002 使用の手引 手引編 (3021-3-602-5
 - **Certain in these pages:** a `MOVE` keeps the sign (example 2); with `-MinusZero` each result is +0; as a number -0 is 0, and only the bytes and `DISPLAY` show it.
 - **Searched without a result:** the whole text of 3021-3-602-50, 3021-3-605-60 and 3020-3-D45-Q0 for 負の符号を持つゼロ, ゼロの符号 and -0; the pages on the differences from VOS3 COBOL85 (3021-3-605-40, 3020-3-D45-Q0).
 - **On the web**, in Japanese, English and Chinese (負のゼロ, マイナスゼロ, `-MinusZero`, `-Dz`, COMPUTE; Qiita, teratail, OKWAVE, 知恵袋, Hatena, Zenn, GitHub): only the manuals of Hitachi, and results about other compilers. comp.lang.cobol to 2013 has nothing on it.
+
+<a id="mf-sync-pointer-size"></a>
+
+## Micro Focus: the size of USAGE EVENT-POINTER, MONITOR-POINTER, MUTEX-POINTER and SEMAPHORE-POINTER items
+
+No page gives the number of bytes of an item with `USAGE EVENT-POINTER`, `MONITOR-POINTER`, `MUTEX-POINTER` or `SEMAPHORE-POINTER`. The pages on their library routines describe the parameters of those routines as `cblt-pointer` of `usage pointer`; they do not state the storage size of the COBOL data items themselves. THREAD-POINTER is as long as an address: the examples pass a THREAD-POINTER item BY VALUE where the library page has a `cblt-pointer` (`HRCLRHCALL4N`, ED 7.0 en, `thread-id`; `mtwrit` of Server Express 4.0 SP2).
+
+Searched:
+
+- `reference/micro-focus/enterprise-developer-7.0-en`, the library pages `HRCLRHCALL1W`, `1X`, `1Y`, `1Z`, `20` (events), `36`, `37`, `38`, `39` (mutexes), `46`, `47`, `48`, `49` (semaphores), `2U` to `35` (monitors), `4I` to `51` (threads): every handle is `cblt-pointer` / `usage pointer`; no page gives the size of an item of one of the four usages.
+- The Language Reference pages of Enterprise Developer 2.1 en and of the later editions here which hold the same page IDs: `HRLHLHPDF40Q` (USAGE), `HRLHLHPDF402` (data description), `HRLHLHPDF303` and `HRLHLHPDF307` (sections), `HRLHLHPDF304` (thread-local section), `HRLHLHPDFC03` (SET formats 10 to 17), `HRLHLHPDFC05` (START format 3), `HRLHLHPDFC0D` (WAIT formats 1 and 2), `HRLHLHPDFA07` (OPEN format 3). They name the usages and the statements, and give no size.
+- All HTML books in `reference/micro-focus` for the four usage names together with a byte size or `サイズ`: only the USAGE clause, the data description rules and the SET, START, WAIT and OPEN page names; no size. The same pages on amc.rocketsoftware.co.jp (`SE51/lhpdf40r.htm`, `VC80/VS2017/HRLHLHPDF40Q.html`) and the Server Express 2.0, 2.2 and 4.0 SP2 books have no size either.
+- Examples read: `mtsync.htm` of Server Express 4.0 SP2 (`01 table-mutex usage mutex-pointer.` with `open`, `set ... to on`, `close`; no size); `mtwrit.htm` of Server Express 4.0 SP2 (`01 sub-handle usage thread-pointer.` passed `by value` to `CBL_THREAD_IDDATA_GET`; no size for the sync pointers); the whitepaper "COBOL によるマルチスレッドアプリケーション" of Visual COBOL (thread-pointer items with `START`/`WAIT`; no size).
+- Web, in English and Japanese, on Yahoo! JAPAN (Bing gave unrelated pages, DuckDuckGo asked for a captcha): queries with `EVENT-POINTER`, `MUTEX-POINTER`, `MONITOR-POINTER`, `SEMAPHORE-POINTER` and `USAGE`, `size`, `bytes`, `サイズ`, `バイト`, and `site:community.rocketsoftware.com`, `site:docs.rocketsoftware.com`: only the manual pages named above, and a Rocket community thread, "A simple example of multi-threading in COBOL" (2189), whose program declares `01 ws-scr-mutex mutex-pointer external.` and passes no size. Nothing gives a size.
