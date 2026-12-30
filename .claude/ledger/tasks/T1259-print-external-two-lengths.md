@@ -15,3 +15,4 @@ updated: 2026-12-30 17:56
 ## Brief
 
 Row FILES-1235, compiled wrong. cbl_write does not know which program writes.
+- Also: OPEN EXTEND of an EXTERNAL file (finding of T1217 by reading; see studies/T1258.md).

@@ -1051,3 +1051,7 @@ time	task	verb	gate	who	what	back to
 2026-12-30 18:31	T1250	submit	study	task-investigator	studies/T1250.md, selfcheck/T1250-points.md, T1250-matrix.tsv; 480 programs in run, 14 in Java and compiled; ODBC not run	
 2026-12-30 18:36	T1187	pass	study	feasibility-checker	9 assumptions: 6 proved with corrections, 1 refuted (line 20 stays), 2 open (golden full, executable of 303); slices 1, 4, 3 stand alone; second solver shared.rs and 640 places found; hours 9 instead of 6	
 2026-12-30 18:36	T1191	pass	study	feasibility-checker	5 assumptions: 3 proved, within needs an aligned list, cost open; found: Made::Shape refuses the old export folder	
+2026-12-30 18:39	T1257	submit	study	task-investigator	studies/T1257.md, selfcheck/T1257-points.md, T1257-matrix.tsv (367 cells); programs in ~/.cobaltite/scratch-moved/T1257	
+2026-12-30 18:39	T1258	submit	study	task-investigator	studies/T1258.md, selfcheck/T1258-points.md, T1258-matrix.tsv (868 cells); programs in ~/.cobaltite/scratch-moved/T1258	
+2026-12-30 18:39	T1227	submit	study	task-investigator	studies/T1227.md, selfcheck/T1227-points.md, T1227-matrix.tsv (44 cells); programs in ~/.cobaltite/scratch-moved/T1227	
+2026-12-30 18:39	T1188	submit	study	task-investigator	studies/T1188.md, selfcheck/T1188-points.md, T1188-matrix.tsv (501 cells); programs in ~/.cobaltite/scratch-moved/T1188	

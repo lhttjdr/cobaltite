@@ -146,3 +146,4 @@ One line each: class (A now, B next batch, C later; README "Convergence"), date,
 - 2026-12-30 batch 302: `the_guide_on_other_results` (arithmetic_cases.rs) names the examples of other-results.md by their place, so each task that adds a section meets the others there. Find them by their heading. Cheap, met by every batch: next change of the page.
 - 2026-12-30 T1203 review: RM/COBOL header `GIVING R USING Q`: check and the graph compare the first argument with R (by reading). Try it with T1187.
 - 2026-12-30 T1192: a literal `jdbc:oracle:thin:U/password@//host` shows its password (no scheme://user:password@). Small addition to the reader, with the next change of it.
+- 2026-12-30 T1217: `/dev/stdout` through a link is compared by its name only. T1188: the words which Java gives for an operand without an address differ from run.
