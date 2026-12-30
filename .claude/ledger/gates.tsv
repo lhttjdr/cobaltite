@@ -884,3 +884,4 @@ time	task	verb	gate	who	what	back to
 2026-12-30 14:21	T0614	pass	design	design-reviewer-t0614	round 3, e641b9a5d: the four faults corrected; HIT-111, 112, 165, 166 agree with S 434, 557, 558 and H 124; 164 rows, each in one line of section 8	
 2026-12-30 14:24	T1211	submit	design	T1189-author	small: c486444a7, 99e678d3c, d45418477 in t1211-ids (on t1189-search-all); COV-010, 016 to 023, 025; coverage 16/16; 187984 statements of 26087 programs have the id of the graph; one red test of the precheck is red on main too	
 2026-12-30 14:27	T1221	submit	study	a6b84ed60a35f840c	review 1 of T1189, points 1 to 4	
+2026-12-30 14:27	T1141	submit	code	runtime-engineer	f9e78bfc1 on t1141-dli-bytes; precheck ok; dli_cases 371 programs of 133 rows, run and compiled; design cells DLI-022, 115, 117, 119, 180, 181 to be corrected by the designer	

@@ -131,3 +131,16 @@ test status_of_the_run_not_comp_5_uca041_hrlhlhpdfc06_hrlhlhpdf908 ... ok
 test result: ok. 31 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.53s
 
    Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 5.67s
+  Executable tests/compile.rs (/home/ubuntu/t/debug/build/cobaltite-cli/c46549513f6d1887/out/compile-c46549513f6d1887)
+    Finished `test` profile [optimized] target(s) in 0.12s
+     Running tests/compile.rs (/home/ubuntu/t/debug/build/cobaltite-cli/c46549513f6d1887/out/compile-c46549513f6d1887)
+
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 0.10s
+12 of 585 cases (COBALTITE_CASES)
+test compiled_programs_do_what_run_does ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 65 filtered out; finished in 0.46s
+
+pool-run: sccache: Compile requests 6 Cache hits 0 Cache misses 1 Non-cacheable calls 5 
