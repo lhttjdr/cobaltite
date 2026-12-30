@@ -739,3 +739,5 @@ batch	task	first review	cause of each return
 302	T0739	pass	unit: first review
 302	T1149	return	code: two dialects in one project, the level of a point, an old base
 302	T1205	return	design: a directive which means the same as the dialect; a value against its only source
+302	T1158	return	code: a remedy tried only with the kind of the first example
+302	T1189	return	code: a defect told for one line, false for all derived from it

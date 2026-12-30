@@ -9,7 +9,7 @@ estimate_h: 4.5
 depends: []
 worktree: /home/demo/Workspaces/koopa-rs-t1182-cics-dli
 branch: t1182-cics-dli
-claims: [design/dli.md, design/cics-files-queues.md, design/cases/cics-dli.tsv, crates/cobaltite-description/src/cics/exec/store.rs, crates/cobaltite-description/src/cics/exec/commands.rs, crates/cobaltite-description/src/dli/exec.rs, crates/cobaltite-description/src/dli/exec/store.rs]
+claims: [design/dli.md, design/cics-files-queues.md, design/cases/cics-dli.tsv, design/cases/dli.tsv, crates/cobaltite-description/src/cics/exec/store.rs, crates/cobaltite-description/src/cics/exec/commands.rs, crates/cobaltite-description/src/dli/exec.rs, crates/cobaltite-description/src/dli/exec/store.rs]
 progress: 25
 batch: 303
 updated: 2026-12-30 13:02
@@ -21,7 +21,7 @@ Slices 1, 2 and 4 of studies/T0902.md, with pages and places there. The study is
 
 ## Log
 
-- 2026-12-30 13:35 internal-designer: design/cics-files-queues.md, design/dli.md, design/cases/cics-dli.tsv (101 rows: 51 defect, 40 right today, 10 unsettled). All trials: selfcheck/T1182-logs/today.log; the programs: ~/.cobaltite/scratch-moved/T1182 (today.py makes them, t1.py to t8.py, folder d).
+- 2026-12-30 13:35 internal-designer: design/cics-files-queues.md, design/dli.md, design/cases/cics-dli.tsv (57 rows, CICS) and design/cases/dli.tsv (44 rows, DLI-120 to 172, in the page and table of T1141, whose commit 7378135ac is merged); together 51 defect, 40 right today, 10 unsettled. All trials: selfcheck/T1182-logs/today.log; the programs: ~/.cobaltite/scratch-moved/T1182 (today.py makes them, t1.py to t8.py, folder d).
 - New against the study: any other call on the PCB ends the hold, a rejected one too (IMS13 p. 9); GNP with search arguments after P and an ISRT elsewhere panics or gives a wrong key; an address of zeros is the start of an ESDS (APG p. 595); CICS/MVS 1991 p. 81 confirms READ RRN GTEQ and GTEQ of an ESDS.
 
 ## The six open points, as decided
@@ -40,7 +40,7 @@ No level accepts them, as for all points of CICS and DL/I.
 
 ## Order of the code
 
-Three commits: 1. EIB (CDL-001 to 016). 2. DL/I (CDL-030 to 081), after slice A of T1141 is in the tree. 3. Browse and READ (CDL-100 to 151). Table test: a new `apps/cobaltite-cli/tests/cics_dli_cases.rs`, function `cics_dli_cases`, after `library_cases` of library_routines.rs: each row a program with its description and expected output, run and compiled, `COBALTITE_CASES` by `selection`. Rows then get `yes`, the test and `ok` or `refused`. No row is green before its rule: 40 rows are right today and hold what must not change.
+Three commits: 1. EIB (CDL-001 to 016). 2. DL/I (DLI-120 to 172), after T1141 is coded; its test `dli_cases` runs them. 3. Browse and READ (CDL-100 to 150). Table test for CICS: a new `apps/cobaltite-cli/tests/cics_cases.rs`, function `cics_cases`, in the form which T1141 gives `dli_cases`: each row a program with its description and expected output, run and compiled, `COBALTITE_CASES` by `selection`. Rows then get `yes`, the test and `ok` or `refused`. No row is green before its rule: 40 rows are right today and hold what must not change.
 
 ## Notes for others
 

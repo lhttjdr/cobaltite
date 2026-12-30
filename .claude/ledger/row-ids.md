@@ -127,7 +127,8 @@
 | SRL | 010 to 029 | T1089 |
 | RAD | 070 to 073 | T0377 |
 | FILES | 1042 to 1099 | T0948 |
-| CDL | 001 to 199 (cics-dli.tsv; T1183 from 200) | T1182 |
+| CDL | 001 to 199 (cics-dli.tsv, only CICS; T1183 from 200) | T1182 |
+| DLI | 120 to 179 | T1182 |
 | UKC | 070 to 127 | T0048 |
 | MUF | 330 to 369 | T1142 |
 | MUF | 370 to 409 | T1143 |
@@ -137,3 +138,4 @@
 | SCR | 001 to 199 | T1197 |
 | DLI | 001 to 199 (dli.tsv) | T1141 |
 | GRF | 125 to 134 | T1149 |
+| FBR | 140 to 189 | T0702, T1209 |

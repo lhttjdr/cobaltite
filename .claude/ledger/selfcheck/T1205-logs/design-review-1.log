@@ -58,3 +58,25 @@ r11.cbl:10:20: not supported: DISPLAY of A, as it is not known what is shown of 
 == s3.cbl:  s3.cbl:9:20: not supported: DISPLAY of A, as it is not known what is shown of COMP-3 with a sign (the rule run.display-numbers)|s3.cbl:10:20: not supported: DISPLAY of B, as it is not known what is shown of COMP-3 with a sign (the rule run.display-numbers)|s3.cbl:11:20: not supported: DISPLAY of C, as it is not known what is shown of COMP-3 with a sign (the rule run.display-numbers)|
 == s4.cbl:  s4.cbl:9:20: not supported: DISPLAY of A, as it is not known what is shown of numbers with the sign in the first digit (the rule run.display-numbers)|s4.cbl:10:20: not supported: DISPLAY of B, as it is not known what is shown of numbers with the sign in the first digit (the rule run.display-numbers)|s4.cbl:11:20: not supported: DISPLAY of C, as it is not known what is shown of numbers with the sign in the first digit (the rule run.display-numbers)|
 == s5.cbl:  5-|000000000000000005-|00000000000000000000000000000000000005-|
+== s6.cbl:  -5|-000000000000000005|-00000000000000000000000000000000000005|
+== tLEADING.cbl:  tLEADING.cbl:12:20: not supported: DISPLAY of A, as it is not known what is shown of numbers with the sign in the first digit (the rule run.display-numbers)|
+== tLEADINGk.cbl:  tLEADINGk.cbl:12:20: not supported: DISPLAY of K, as it is not known what is shown of COMP-3 with a sign (the rule run.display-numbers)|
+== tLEADINGSE.cbl:  -005|
+== tLEADINGSEk.cbl:  tLEADINGSEk.cbl:12:20: not supported: DISPLAY of K, as it is not known what is shown of COMP-3 with a sign (the rule run.display-numbers)|
+== tTRAILING.cbl:  005-|
+== tTRAILINGk.cbl:  tTRAILINGk.cbl:12:20: not supported: DISPLAY of K, as it is not known what is shown of COMP-3 with a sign (the rule run.display-numbers)|
+== uADDRESSOFX.cbl:  uADDRESSOFX.cbl:7:20: not supported: ADDRESS OF X|
+== uCURRENTDATE.cbl:  uCURRENTDATE.cbl:7:20: the special register CURRENT-DATE is "valid only as the sending area of a MOVE statement" (HRLHLHCLANU020)|
+== uJSONCODE.cbl:  +000000000|
+== uJSONSTATUS.cbl:  +000000000|
+== uLENGTHOFX.cbl:  000000001|
+== uLINECOUNTER.cbl:  uLINECOUNTER.cbl:7:20: there is no report in this program for LINE-COUNTER|
+== uRC2.cbl:       $SET RTNCODE-SIZE"2" +0000|
+== uRC4.cbl:       $SET RTNCODE-SIZE"4" +000000000|
+== uRC8.cbl:       $SET RTNCODE-SIZE"8" +000000000000000000|
+== uRETURNCODE.cbl:  +000000000|
+== uSORTRETURN.cbl:  +0000|
+== uTALLY.cbl:  uTALLY.cbl:7:20: not supported: TALLY here|
+== uWHENCOMPILED.cbl:  uWHENCOMPILED.cbl:7:20: not supported: WHEN-COMPILED here|
+== uXMLCODE.cbl:  +000000000|
+== uXMLEVENT.cbl:                                |

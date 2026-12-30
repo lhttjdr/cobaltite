@@ -55,3 +55,4 @@ Design `design/mf-display-numbers.md`, table `design/cases/mf-display-numbers.ts
 ## Log
 - 2026-12-30 13:40 design finished, not submitted yet (gate.py: the study waits for its review): 5a3ed2a81 in t1205-display-signs; docs_contents, manual_pages, design_cases 11/11 (selfcheck/T1205-logs/design-docs.log); no code.
 - 2026-12-30 14:00 pm: COMP-3 by default stays, with the note; the design words the evidence as weak as it is (thread 6381: the answer does not say which variable). COMP-X without a point: the design review decides by the pages. DISPSIGN"SEP" with DIALECT"MF": line in found.md.
+- 2026-12-30 14:20 pm: COMP-3: sign in front (comp.lang.cobol 2008, whole program and output); the earlier decision (behind) is withdrawn.
