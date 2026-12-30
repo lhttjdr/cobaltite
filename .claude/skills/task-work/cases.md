@@ -458,3 +458,23 @@ Every line comes from a review return. Go through the common part and the part o
 - 2026-12-30 T0702, reader: an existing mechanism used for another dialect: search what else its presence means (`one_path.is_some()`, Java `microFocus`) before it is given to that dialect.
 - 2026-12-30 T1070, valid: a limit of digits: ask each intermediate number (quotient, product, difference), not only the one the task names.
 - 2026-12-30 T1127, claim: a question which is kept is not a stop: for each way in, run the program where the answer is yes. CICS: LINK and XCTL give new WORKING-STORAGE.
+- 2026-12-30 T1171, reader: a new severity or status: search the readers which count a list without asking for the severity (`.length`, `problemsOf`), not only those which name it.
+- 2026-12-30 T1177, tests: a selected case which says `run yes` is really run, with its level, release and platform; "refused by run too" is no equality for it.
+- 2026-12-30 T0739, reader: host variables taken by position are given back by position too: the same item twice in USING with two indicators.
+- 2026-12-30 T0739, valid: a refusal shared by several statements: is its reason true for each (EXECUTE IMMEDIATE has no host variables)?
+- 2026-12-30 T1160, claim: a message says "X is executed for …": go through the whole list behind X, the entries marked refused, and run, compiled and Java, before the sentence is written.
+- 2026-12-30 T1149, when: a rule for names of one dialect: a project with files of two dialects, both ways. A registered point read in check, lint or graph: also at `unguaranteed`.
+- 2026-12-30 T1149, reader: a new field in a summary: a base without it, kept for an incomplete unit; a new shape raises FORMAT.
+- "has it a reference modifier, a subscript, a qualifier" asked of the whole operand: the one found can be of a subscript or argument in it; try a group with a subscript `FUNCTION NUMVAL(P(1:1))`
+- an exemption by the phrase around a name (`converting`, `indicating`): each identifier which the grammar takes in that phrase, also the one after USING and IN, with an item of another table
+- 2026-12-30 T1205, when: a note of the vendor on "mainframe dialects" names a directive (VSC2) and not DIALECT: is the program of the note itself, with `$SET VSC2` alone, a row? And its date: which releases came after it, and does `unguaranteed` give what the note says is gone?
+- 2026-12-30 T1205, valid: a rule for COMP-3 also reaches a signed COMP-6 (COMP-6"2" stores it as COMP-3), and SIGN LEADING also comes from NUMERIC SIGN IS LEADING: a row for each, with 1, 18 and 38 digits.
+- 2026-12-30 T1158, refusal: "give the clause to the other item": try it with the two items of different kinds (VALUE ZERO of a COMP, COMP-1 or POINTER item over PIC X): a figurative constant gives other bytes there without a word.
+- 2026-12-30 T1189, claim: a value told as false for one statement: what is derived from it (branch, paragraph, percentage)? A defect row names all of it, and its test compares every list of the output.
+- 2026-12-30 T1205, claim: a published result counts only for the item whose line is printed: read which variable that is; look for a run that prints both kinds side by side before a rule is taken from words.
+- 2026-12-30 T1141, valid: a check moved from the item to the bytes which are read: these can lie behind the item, up to the end of its record. Run today's program with a short item (`A(1:3)`) and unknown bytes behind it: it runs today and stops then.
+- 2026-12-30 T0948, reader: a refusal "as MOVE" for an implicit MOVE: who refuses the written MOVE, the lowering (`check_move`) or the table of `types.rs`? The kind of an item does not know alphabetic: try A(4) into a number and 9(4) into A(8) with INTO and FROM.
+- 2026-12-30 T0948, valid: a stop for undefined bytes of a number: try the same record into a group and into X, where no number is made; and the sort file filled by USING with a short record.
+- 2026-12-30 T1197, valid: a point met by a key or another act of the operator: list the usual ways of editing which reach it and run them today; a stop in the middle of input is the last choice.
+- 2026-12-30 T1197, claim: a table or picture used to settle one line: read its other lines against the rows too.
+- 2026-12-30 T1197, reader: the table of keystrokes of the terminal has no dialect: a key changed for one dialect changes for all.

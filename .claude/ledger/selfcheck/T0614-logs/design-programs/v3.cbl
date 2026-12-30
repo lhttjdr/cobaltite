@@ -1,0 +1,16 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. F.
+       ENVIRONMENT DIVISION.
+       INPUT-OUTPUT SECTION.
+       FILE-CONTROL.
+           SELECT F1 ASSIGN TO "v3.dat".
+       DATA DIVISION.
+       FILE SECTION.
+       FD F1 RECORDING MODE F.
+       01 R1 PIC X(5).
+       01 R2 PIC X(8).
+       PROCEDURE DIVISION.
+       MAIN-P.
+           OPEN OUTPUT F1. MOVE ALL "A" TO R1. WRITE R1.
+           MOVE ALL "B" TO R2. WRITE R2.
+           CLOSE F1. STOP RUN.

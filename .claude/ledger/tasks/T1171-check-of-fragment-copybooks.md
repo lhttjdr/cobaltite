@@ -2,7 +2,7 @@
 id: T1171
 title: check of a folder is red for a copybook that is only a part of an entry
 short: check：只有半条描述的 COPY 文件报错
-state: running
+state: ready-to-merge
 priority: high
 size: S
 estimate_h: 1
@@ -13,11 +13,11 @@ depends: []
 claims: []
 progress: 100
 batch: 301
-actual_min: 65
+actual_min: 82
 started: 2026-12-30 12:26
-finished: 2026-12-30 13:32
-commits: [707dea593, 3c5ccdae4]
-updated: 2026-12-30 13:32
+finished: 2026-12-30 13:54
+commits: [707dea593, 3c5ccdae4, 76e13c12d]
+updated: 2026-12-30 13:54
 ---
 
 ## Brief
@@ -44,13 +44,29 @@ Forms: P = NAMEPIC.cpy; F = NAMEPIC.cbl in a folder of copybooks; O = NAMEPIC.cb
 - 2026-12-30 12:54 grammar-engineer: commit 707dea593; suites 145 of 145 results ok, golden full 0 differ, precheck ok
 - 2026-12-30 13:32 grammar-engineer: second commit 3c5ccdae4 with the points of the first review. Its first form dbf067fef (local) was red: wrong edition in STR-272; amended, precheck ok
 - 2026-12-30 13:37 grammar-engineer: T1171-points-2.md: guide, message, design, STR-272 with a new test, graph-export README, self-check; written, not compiled and not committed: waits for the points of the code and unit reviews, for one run
+- 2026-12-30 13:54 grammar-engineer: third commit 76e13c12d with points 1 to 10 of T1171-points-2.md; precheck against 3c5ccdae4 ok
 
 ## Time
 - 2026-12-30 12:26 → 2026-12-30 12:54 grammar-engineer (28 min)
 - 2026-12-30 12:55 → 2026-12-30 13:32 grammar-engineer (37 min)
-- 2026-12-30 13:37 → (open) grammar-engineer
+- 2026-12-30 13:37 → 2026-12-30 13:54 grammar-engineer (17 min)
 
 ## Result
+
+Reply to studies/T1171-points-2.md (commit 76e13c12d):
+
+1. Guide (three languages), message, design; STR-272, test a_program_without_any_heading_is_a_copybook_in_its_folder.
+2. graph-export/README.md in the three languages.
+3. Self-check line P6 and this result.
+4. `isProblem` in project.ts: an information is counted nowhere, the details show it; STR-272, test an_information_is_no_problem_in_the_overview.
+5. "nothing tells which compiler" where there are only such copybooks; STR-272, other_readers_name_a_part_and_go_on.
+6. COPYDIR: two lines in the_folders_of_copybooks_are_those_of_copy. A version before VC 11.0 has no line.
+7. The same test compares text and JSON whole, for check and lint; IBM is in the row.
+8. STR-270, detect_takes_the_hints_of_a_part: the hint, and no standard where nothing else was read.
+9. parse, query, dialects and batch in design, guide and STR-277 with test; a failure is right for batch, as it has no numbers for such a file.
+10. The self-check names the log which has TSC-OK.
+
+### Second hand-over
 
 Reply to studies/T1171-points-1.md (commit 3c5ccdae4):
 

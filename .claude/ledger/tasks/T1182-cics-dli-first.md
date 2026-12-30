@@ -50,4 +50,8 @@ Three commits: 1. EIB (CDL-001 to 016). 2. DL/I (DLI-120 to 172), after T1141 is
 
 ## Time
 
-- 2026-12-30 13:08 → 13:50 internal-designer (design)
+- 2026-12-30 13:08 → 13:54 internal-designer (design; about 15 min of it waiting for the docs tests)
+
+## Hand-over
+
+Design 4b9de3779 in t1182-cics-dli, on 7378135ac (T1141). Docs tests 11/11. State: design submitted. Next: design review; before the code the web search for UCI053, UCI055, UDL005.

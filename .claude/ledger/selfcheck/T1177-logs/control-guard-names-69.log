@@ -1,0 +1,1518 @@
+pool-run: took i-0d1bd53cba1272875 (3 other runs there)
+9e9d19dde6ea0447d384cf6ca509f36f44873d0f
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 4.05s
+  Executable tests/three_ways.rs (/home/ubuntu/t/debug/build/cobaltite-cli/e45b2300d6536730/out/three_ways-e45b2300d6536730)
+    Finished `test` profile [optimized] target(s) in 0.09s
+     Running tests/three_ways.rs (/home/ubuntu/t/debug/build/cobaltite-cli/e45b2300d6536730/out/three_ways-e45b2300d6536730)
+
+running 30 tests
+
+thread 'results::a_program_varies_only_by_hand' (174883) panicked at apps/cobaltite-cli/tests/three_ways/results.rs:33:35:
+apps/cobaltite-cli/tests/three_ways/results.tsv: 01 varies, and the line has to say why
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+thread 'selection::what_a_case_tells_is_no_finding' (174908) panicked at apps/cobaltite-cli/tests/three_ways/selection.rs:527:9:
+assertion `left == right` failed: status stops java yes --- out
+A
+--- told
+x y
+
+  left: ["java status", "run refuses what its case runs", "compiled refuses"]
+ right: ["java status", "compiled refuses"]
+test differences_need_a_line ... ok
+test results::a_slow_machine_is_no_change ... ok
+test results::a_program_varies_only_by_hand ... ok
+test results::a_program_which_does_not_run_any_more_is_told ... ok
+test folders_of_ended_runs_are_removed ... ok
+test results::what_is_gone_is_told_by_test ... ok
+test results::changed_results_are_told ... ok
+test selection::a_name_without_a_program_is_an_error ... ok
+test results_of_run ... ok
+test three_ways_worker ... ignored, a process of three_ways
+test ways::tests::a_refused_source_is_split ... ok
+test selection::names_of_a_selection ... ok
+test ways::tests::a_result_is_that_of_two_runs ... ok
+test the_program_which_nobody_calls_starts ... ok
+test ways::tests::a_panic_is_always_a_difference ... ok
+test ways::tests::a_result_has_all_that_is_seen ... ok
+test selection::what_a_case_tells_is_no_finding ... FAILED
+test ways::tests::a_way_which_shows_nothing_before_its_error_is_silent ... ok
+test ways::tests::each_dialect_which_runs_has_its_rules ... ok
+test ways::tests::the_real_commands_decide ... ok
+test ways::tests::each_end_with_1_of_a_command_is_told ... ok
+test programs_are_found_in_the_text_of_tests ... ok
+test ways::tests::what_does_not_end_or_is_not_the_same_twice_is_a_difference ... ok
+test ways::tests::no_process_stays_behind ... ok
+test a_worker_has_one_processor ... ok
+test selection::programs_of_the_case_tables ... ok
+    Finished `dev` profile [optimized] target(s) in 0.11s
+test long_lines_of_programs_are_parted_hrlhlhintr01u008 ... ok
+test no_other_program_of_the_tests_has_text_before_it ... ok
+ids of the graphs of 989 programs
+test ids_of_the_graphs_of_the_case_tables ... ok
+test three_ways has been running for over 60 seconds
+three_ways: 5973 of 50468 programs of the tests, in 181 s
+three_ways: 0 generated: 0 sources of 20 of them, 0 run alone
+three_ways: 5973 programs: 939 refused by run too, 4979 compiled, 4949 in Java, 69 differ, in 181 s
+three_ways: 5 not compared: EXEC SQL, CICS or DL/I, which needs a description of the input
+three_ways: 49 not compared: a version whose storage rules are not known
+three_ways: 36 tests followed only in part, as they have too many steps
+three_ways: 1147 tests in which no program is found
+three_ways: report_copy_cases.txt: nothing to compare in apps/cobaltite-cli/tests/report_copy_cases.txt::REPORT-068
+three_ways: 5973 of 60363 programs, not a whole run (COBALTITE_THREE_WAYS)
+three_ways: the programs of each kind are in /home/ubuntu/t/tmp/three-ways-summary.txt
+
+thread 'three_ways' (174913) panicked at apps/cobaltite-cli/tests/three_ways.rs:657:5:
+70 are wrong, see /home/ubuntu/t/tmp/three-ways-174875/found.txt:
+run refuses what its case runs	apps/cobaltite-cli/tests/arithmetic_cases.txt::NUM-312#59b6ab0b	MF
+run refuses what its case runs	apps/cobaltite-cli/tests/arithmetic_cases.txt::NUM-476#c8f5a7f8	IBM
+run refuses what its case runs	apps/cobaltite-cli/tests/call_cases.txt::calls-003#f7c65d19	MF
+run refuses what its case runs	apps/cobaltite-cli/tests/call_cases.txt::calls-004#ef43faa3	MF
+run refuses what its case runs	apps/cobaltite-cli/tests/call_cases.txt::calls-010#e3a72e69	MF
+run refuses what its case runs	apps/cobaltite-cli/tests/call_cases.txt::calls-045#83aaf8a2	MF
+run refuses what its case runs	apps/cobaltite-cli/tests/call_cases.txt::calls-067#825a988c	MF
+run refuses what its case runs	apps/cobaltite-cli/tests/call_cases.txt::calls-085#76faa908	MF
+run refuses what its case runs	apps/cobaltite-cli/tests/call_cases.txt::calls-086#1bd4703a	MF
+run refuses what its case runs	apps/cobaltite-cli/tests/call_cases.txt::calls-089#38a8c199	MF
+run refuses what its case runs	apps/cobaltite-cli/tests/call_cases.txt::calls-090#5e3858c9	MF
+run refuses what its case runs	apps/cobaltite-cli/tests/call_cases.txt::calls-095#637d25b1	MF
+run refuses what its case runs	apps/cobaltite-cli/tests/call_cases.txt::calls-099#005a8fcf	MF
+run refuses what its case runs	apps/cobaltite-cli/tests/call_cases.txt::calls-100#fd40b55f	MF
+run refuses what its case runs	apps/cobaltite-cli/tests/call_cases.txt::calls-101#8a39fcf4	MF
+run refuses what its case runs	apps/cobaltite-cli/tests/call_cases.txt::calls-105#acd0c991	MF
+run refuses what its case runs	apps/cobaltite-cli/tests/call_cases.txt::calls-106#400896f5	MF
+run refuses what its case runs	apps/cobaltite-cli/tests/call_cases.txt::calls-136#469dacea	MF
+run refuses what its case runs	apps/cobaltite-cli/tests/call_cases.txt::calls-137#540046b6	MF
+run refuses what its case runs	apps/cobaltite-cli/tests/call_cases.txt::calls-140#6605cfeb	MF
+run refuses what its case runs	apps/cobaltite-cli/tests/call_cases.txt::calls-143#c4248564	MF
+run refuses what its case runs	apps/cobaltite-cli/tests/call_cases.txt::calls-162#64d65052	MF
+run refuses what its case runs	apps/cobaltite-cli/tests/call_cases.txt::calls-170#42227d72	MF
+run refuses what its case runs	apps/cobaltite-cli/tests/call_cases.txt::calls-171#cd1c12aa	MF
+run refuses what its case runs	apps/cobaltite-cli/tests/call_cases.txt::calls-172#4764b397	MF
+run refuses what its case runs	apps/cobaltite-cli/tests/call_cases.txt::calls-174#aede8516	MF
+run refuses what its case runs	apps/cobaltite-cli/tests/call_cases.txt::calls-176#74bb02c6	MF
+run refuses what its case runs	apps/cobaltite-cli/tests/call_cases.txt::calls-177#1b185f89	MF
+run refuses what its case runs	apps/cobaltite-cli/tests/call_cases.txt::calls-184#2ee9e667	MF
+run refuses what its case runs	apps/cobaltite-cli/tests/call_cases.txt::calls-205#ca231c7e	MF
+run refuses what its case runs	apps/cobaltite-cli/tests/call_cases.txt::calls-249#46ff520f	MF
+run refuses what its case runs	apps/cobaltite-cli/tests/call_cases.txt::calls-286#5039d081	MF
+run refuses what its case runs	apps/cobaltite-cli/tests/call_cases.txt::calls-319#3a85233b	MF
+run refuses what its case runs	apps/cobaltite-cli/tests/call_cases.txt::calls-355#b4255661	MF
+run refuses what its case runs	apps/cobaltite-cli/tests/call_cases.txt::calls-356#a870e1b8	MF
+run refuses what its case runs	apps/cobaltite-cli/tests/call_cases.txt::calls-357#dff4c949	MF
+run refuses what its case runs	apps/cobaltite-cli/tests/call_cases.txt::calls-378#1e16e6d8	MF
+run refuses what its case runs	apps/cobaltite-cli/tests/call_cases.txt::calls-410#004aaf97	MF
+run refuses what its case runs	apps/cobaltite-cli/tests/call_cases.txt::calls-417#998566b8	MF
+run refuses what its case runs	apps/cobaltite-cli/tests/call_cases.txt::calls-418#ac863999	MF
+run refuses what its case runs	apps/cobaltite-cli/tests/call_cases.txt::calls-452#763613ce	MF
+run refuses what its case runs	apps/cobaltite-cli/tests/call_cases.txt::calls-453#b2e44aac	MF
+run refuses what its case runs	apps/cobaltite-cli/tests/call_cases.txt::calls-956#510a1afb	MF
+run refuses what its case runs	apps/cobaltite-cli/tests/call_cases.txt::calls-967#fb875bf4	MF
+run refuses what its case runs	apps/cobaltite-cli/tests/call_cases.txt::calls-976#386272cf	MF
+run refuses what its case runs	apps/cobaltite-cli/tests/call_cases.txt::calls-1004#4bd5906d	MF
+run refuses what its case runs	apps/cobaltite-cli/tests/call_cases.txt::calls-960#04da4b23	MF
+run refuses what its case runs	apps/cobaltite-cli/tests/call_cases.txt::calls-977#68b999d9	MF
+run refuses what its case runs	apps/cobaltite-cli/tests/data_cases.txt::DAT-569#fa3fc46e	MF
+run refuses what its case runs	apps/cobaltite-cli/tests/directive_cases.txt::mdv-041#94ccd472	MF
+run refuses what its case runs	apps/cobaltite-cli/tests/directive_cases.txt::mdv-042b#d7ffef38	MF
+run refuses what its case runs	apps/cobaltite-cli/tests/directive_cases.txt::mdv-045#d31ead82	MF
+run refuses what its case runs	apps/cobaltite-cli/tests/directive_cases.txt::mdv-008#88f9b3a5	MF
+run refuses what its case runs	apps/cobaltite-cli/tests/file_cases.txt::FILES-351#81f93d41	RM
+run refuses what its case runs	apps/cobaltite-cli/tests/file_cases.txt::FILES-352#3d3d41ee	RM
+run refuses what its case runs	apps/cobaltite-cli/tests/file_cases.txt::FILES-356#538e6889	RM
+run refuses what its case runs	apps/cobaltite-cli/tests/name_letters_cases.txt::calls-1343-literal#80a42616	MF
+run refuses what its case runs	apps/cobaltite-cli/tests/strings_cases.txt::STF-206#747099bc	MF
+run refuses what its case runs	apps/cobaltite-cli/tests/strings_cases.txt::STF-207#273622a7	MF
+run refuses what its case runs	apps/cobaltite-cli/tests/strings_cases.txt::STF-208#c2a634f2	MF
+run refuses what its case runs	apps/cobaltite-cli/tests/strings_cases.txt::STF-209#79b191ff	MF
+run refuses what its case runs	apps/cobaltite-cli/tests/structure_cases.txt::STR-002#71921144	MF
+run refuses what its case runs	apps/cobaltite-cli/tests/structure_cases.txt::STR-046#2dd60c1c	MF
+run refuses what its case runs	apps/cobaltite-cli/tests/structure_cases.txt::STR-047#7fd9f2df	MF
+run refuses what its case runs	apps/cobaltite-cli/tests/structure_cases.txt::STR-220#9d6eb44b	MF
+run refuses what its case runs	apps/cobaltite-cli/tests/structure_cases.txt::STR-225#e259a0d7	MF
+run refuses what its case runs	apps/cobaltite-cli/tests/table_cases.txt::table-359#505f765f	RM
+run refuses what its case runs	apps/cobaltite-cli/tests/table_cases.txt::table-360#5fff0f02	RM
+run refuses what its case runs	apps/cobaltite-cli/tests/table_cases.txt::table-361#56f4e45e	RM
+java refuses 1 programs, which not_yet.tsv does not have: 1 is passed BY VALUE, but is not described as the parameter A	apps/cobaltite-cli/tests/call_cases.txt::calls-909#00e7c64e
+test three_ways ... FAILED
+
+failures:
+
+failures:
+    selection::what_a_case_tells_is_no_finding
+    three_ways
+
+test result: FAILED. 27 passed; 2 failed; 1 ignored; 0 measured; 0 filtered out; finished in 181.58s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test three_ways`
+error: 1 target failed:
+    `-p cobaltite-cli --test three_ways`
+FOUND
+@@@@ run refuses what its case runs	apps/cobaltite-cli/tests/arithmetic_cases.txt::NUM-312#59b6ab0b	MF
+identification division.
+program-id. M.
+procedure division.
+call "S" using "012"
+if return-code = 12 display "1" end-if
+call "S" using "a1b"
+if return-code = 0 display "2" end-if
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 e pic 999-.
+01 x redefines e pic x(4).
+linkage section.
+01 k pic x(3).
+procedure division using k.
+move spaces to x
+move k to x
+goback giving e.
+end program S.
+
+
+@@@@ run refuses what its case runs	apps/cobaltite-cli/tests/arithmetic_cases.txt::NUM-476#c8f5a7f8	IBM
+identification division.
+program-id. M.
+data division.
+working-storage section.
+cbl arith(extend)
+01 A PIC 9(18) VALUE 100000000000000000.
+01 B PIC 9(18) VALUE 20000000000005.
+01 C PIC 9(18) VALUE 200000000000005.
+01 R PIC 9(18) VALUE 0.
+procedure division.
+compute r = a * b / a display r
+compute r = a * c / a on size error display 'SE' end-compute display r
+goback.
+
+
+@@@@ run refuses what its case runs	apps/cobaltite-cli/tests/call_cases.txt::calls-003#f7c65d19	MF
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic s9(9) comp-5.
+procedure division.
+move 3 to return-code
+call "S" giving x
+display x return-code
+move 0 to return-code
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+procedure division.
+goback giving 7.
+end program S.
+
+
+@@@@ run refuses what its case runs	apps/cobaltite-cli/tests/call_cases.txt::calls-004#ef43faa3	MF
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic s9(9) comp-5.
+procedure division.
+move 3 to return-code
+call "S" giving x
+display x return-code
+move 0 to return-code
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+procedure division.
+move 12 to return-code
+goback.
+end program S.
+
+
+@@@@ run refuses what its case runs	apps/cobaltite-cli/tests/call_cases.txt::calls-010#e3a72e69	MF
+identification division.
+program-id. M.
+data division.
+procedure division.
+move 9 to return-code
+call "S"
+display "no"
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 y pic s9(9) comp-5 value 6.
+procedure division.
+stop run returning y.
+end program S.
+
+
+@@@@ run refuses what its case runs	apps/cobaltite-cli/tests/call_cases.txt::calls-045#83aaf8a2	MF
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+call "S" using by value length of x goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic s9(9) comp-5.
+procedure division using by value a.
+display a goback.
+end program S.
+
+
+@@@@ run refuses what its case runs	apps/cobaltite-cli/tests/call_cases.txt::calls-067#825a988c	MF
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic s9(9) comp-5 value 8.
+procedure division.
+call "S" using by value x omitted x display x goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic s9(9) comp-5.
+01 b pic s9(9) comp-5.
+01 c pic s9(9) comp-5.
+procedure division using by value a b c.
+display a b c no advancing move 1 to c goback.
+end program S.
+
+
+@@@@ run refuses what its case runs	apps/cobaltite-cli/tests/call_cases.txt::calls-085#76faa908	MF
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic s9(9) comp-5.
+procedure division.
+call "S" giving into x display x goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+procedure division.
+goback giving 7.
+end program S.
+
+
+@@@@ run refuses what its case runs	apps/cobaltite-cli/tests/call_cases.txt::calls-086#1bd4703a	MF
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic s9(9) comp.
+procedure division.
+call "S" returning x display x goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 y pic s9(9) comp value -5.
+procedure division.
+goback returning y.
+end program S.
+
+
+@@@@ run refuses what its case runs	apps/cobaltite-cli/tests/call_cases.txt::calls-089#38a8c199	MF
+identification division.
+program-id. M.
+data division.
+procedure division.
+call "S" display return-code move 0 to return-code goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 y pic s9(9) comp value 300.
+procedure division.
+goback giving y.
+end program S.
+
+
+@@@@ run refuses what its case runs	apps/cobaltite-cli/tests/call_cases.txt::calls-090#5e3858c9	MF
+identification division.
+program-id. M.
+data division.
+procedure division.
+call "S" display return-code move 0 to return-code goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 y pic 9(4) value 42.
+procedure division.
+goback giving y.
+end program S.
+
+
+@@@@ run refuses what its case runs	apps/cobaltite-cli/tests/call_cases.txt::calls-095#637d25b1	MF
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic s9(9) comp-5.
+procedure division.
+call "I" giving x display x goback.
+identification division.
+program-id. I.
+data division.
+procedure division.
+goback giving 4.
+end program I.
+end program M.
+
+
+@@@@ run refuses what its case runs	apps/cobaltite-cli/tests/call_cases.txt::calls-099#005a8fcf	MF
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic s9(9) comp-5 value 1.
+procedure division.
+call "S" using x giving x display x goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic s9(9) comp-5.
+procedure division using a.
+move 99 to a goback giving 7.
+end program S.
+
+
+@@@@ run refuses what its case runs	apps/cobaltite-cli/tests/call_cases.txt::calls-100#fd40b55f	MF
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic s9(9) comp-5.
+procedure division.
+call "S" giving x display x goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+procedure division.
+if 1 = 1 exit program giving 3 end-if display "no" goback giving 4.
+end program S.
+
+
+@@@@ run refuses what its case runs	apps/cobaltite-cli/tests/call_cases.txt::calls-101#8a39fcf4	MF
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic s9(9) comp-5.
+procedure division.
+call "S" giving x display x goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+procedure division.
+goback giving -70000.
+end program S.
+
+
+@@@@ run refuses what its case runs	apps/cobaltite-cli/tests/call_cases.txt::calls-105#acd0c991	MF
+identification division.
+program-id. M.
+data division.
+procedure division.
+call "S" call "E" using by value 7 8 goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic s9(9) comp-5.
+01 b pic s9(9) comp-5.
+procedure division.
+goback. entry "E" using by value a b. display a b goback.
+end program S.
+
+
+@@@@ run refuses what its case runs	apps/cobaltite-cli/tests/call_cases.txt::calls-106#400896f5	MF
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic s9(9) comp-5.
+procedure division.
+call "S" call "E" giving x display x goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+procedure division.
+goback giving 1. entry "E". goback giving 4.
+end program S.
+
+
+@@@@ run refuses what its case runs	apps/cobaltite-cli/tests/call_cases.txt::calls-136#469dacea	MF
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic s9(9) comp-5 value 5.
+01 x pic s9(9) comp-5.
+01 d pic 9(3).
+procedure division.
+call "F" using by value n returning x move x to d display d goback.
+end program M.
+identification division.
+program-id. F.
+data division.
+working-storage section.
+01 w pic x.
+local-storage section.
+01 m pic s9(9) comp-5.
+01 k pic s9(9) comp-5.
+linkage section.
+01 n pic s9(9) comp-5.
+procedure division using by value n.
+if n < 2 goback giving 1 end-if subtract 1 from n giving m call "F" using by value m returning k multiply n by k goback giving k.
+end program F.
+
+
+@@@@ run refuses what its case runs	apps/cobaltite-cli/tests/call_cases.txt::calls-137#540046b6	MF
+identification division.
+program-id. M.
+data division.
+procedure division.
+call "S" using by value 3 goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 w pic 9 value 0.
+local-storage section.
+01 l pic 9.
+01 m pic s9(9) comp-5.
+linkage section.
+01 n pic s9(9) comp-5.
+procedure division using by value n.
+move n to l display l no advancing if n > 0 subtract 1 from n giving m call "S" using by value m add 1 to w else display " " no advancing move 3 to w end-if display l ":3 " no advancing goback.
+end program S.
+
+
+@@@@ run refuses what its case runs	apps/cobaltite-cli/tests/call_cases.txt::calls-140#6605cfeb	MF
+identification division.
+program-id. M.
+data division.
+procedure division.
+call "A" using by value 3 goback.
+end program M.
+identification division.
+program-id. A.
+data division.
+local-storage section.
+01 l pic 9.
+01 m pic s9(9) comp-5.
+linkage section.
+01 n pic s9(9) comp-5.
+procedure division using by value n.
+move n to l display "a" l no advancing if n > 0 subtract 1 from n giving m call "B" using by value m else display " " no advancing end-if display l no advancing goback.
+end program A.
+identification division.
+program-id. B.
+data division.
+local-storage section.
+01 l pic 9.
+01 m pic s9(9) comp-5.
+linkage section.
+01 n pic s9(9) comp-5.
+procedure division using by value n.
+move n to l display "b" l no advancing if n > 0 subtract 1 from n giving m call "A" using by value m else display " " no advancing end-if display l no advancing goback.
+end program B.
+
+
+@@@@ run refuses what its case runs	apps/cobaltite-cli/tests/call_cases.txt::calls-143#c4248564	MF
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 pp procedure-pointer.
+01 x pic s9(9) comp-5.
+procedure division.
+set pp to entry "S" call pp giving x display x goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+procedure division.
+goback giving 7.
+end program S.
+
+=== run: status Some(3), files ["cobol", "java"]
+--- out
+
+--- errors
+../m0.cbl:8:21: S gives back 8 bytes, but X after RETURNING has 4
+
+=== java: status Some(3), files ["cobol", "java"]
+--- out
+
+--- errors
+../m0.cbl:8:21: PP cannot be called here
+
+
+@@@@ run refuses what its case runs	apps/cobaltite-cli/tests/call_cases.txt::calls-162#64d65052	MF
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+ 05 x pic s9(9) comp-5 value 1.
+procedure division.
+call "S" using g giving x display x goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a.
+ 05 y pic s9(9) comp-5.
+procedure division using a.
+move 99 to y goback giving 7.
+end program S.
+
+
+@@@@ run refuses what its case runs	apps/cobaltite-cli/tests/call_cases.txt::calls-170#42227d72	MF
+identification division.
+program-id. M.
+data division.
+procedure division.
+call "S" goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 y pic s9(9) comp value 3.
+procedure division.
+goback giving y.
+end program S.
+
+
+@@@@ run refuses what its case runs	apps/cobaltite-cli/tests/call_cases.txt::calls-171#cd1c12aa	MF
+identification division.
+program-id. M.
+data division.
+procedure division.
+call "S" display return-code move 0 to return-code goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 y pic s9(9) comp value 300.
+procedure division.
+exit program giving y.
+end program S.
+
+
+@@@@ run refuses what its case runs	apps/cobaltite-cli/tests/call_cases.txt::calls-172#4764b397	MF
+identification division.
+program-id. M.
+data division.
+procedure division.
+call "S" display return-code move 0 to return-code goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 y pic x(4) comp-x value 300.
+procedure division.
+goback giving y.
+end program S.
+
+
+@@@@ run refuses what its case runs	apps/cobaltite-cli/tests/call_cases.txt::calls-174#aede8516	MF
+identification division.
+program-id. M.
+data division.
+procedure division.
+call "S" display return-code move 0 to return-code goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 y pic 9(9) comp-5 value 300.
+procedure division.
+goback giving y.
+end program S.
+
+
+@@@@ run refuses what its case runs	apps/cobaltite-cli/tests/call_cases.txt::calls-176#74bb02c6	MF
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 p pic x(8) value "S".
+procedure division.
+call p display return-code move 0 to return-code goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 y pic s9(9) comp value 300.
+procedure division.
+goback giving y.
+end program S.
+
+
+@@@@ run refuses what its case runs	apps/cobaltite-cli/tests/call_cases.txt::calls-177#1b185f89	MF
+identification division.
+program-id. M.
+data division.
+procedure division.
+call "S" display return-code move 0 to return-code goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 y pic s9(7) comp-3 value -42.
+procedure division.
+goback giving y.
+end program S.
+
+
+@@@@ run refuses what its case runs	apps/cobaltite-cli/tests/call_cases.txt::calls-184#2ee9e667	MF
+identification division.
+program-id. M.
+data division.
+procedure division.
+call "S" using by value 7 -2 300 size 2 -5 size 1 goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 f pic s9 sign leading separate.
+linkage section.
+01 a pic s9(9) comp-5.
+01 b pic s9(9) comp-5.
+01 c pic s9(4) comp-5.
+01 d pic s99 comp-5.
+procedure division using by value a b c d.
+move d to f display a b c f goback.
+end program S.
+
+
+@@@@ run refuses what its case runs	apps/cobaltite-cli/tests/call_cases.txt::calls-205#ca231c7e	MF
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic s9(9) comp-5.
+procedure division.
+call "S" giving x display x goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+procedure division.
+perform A display "no" goback giving 1. A section. A1. exit program giving 7. A2. display "no2".
+end program S.
+
+
+@@@@ run refuses what its case runs	apps/cobaltite-cli/tests/call_cases.txt::calls-249#46ff520f	MF
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic s9(9) comp-5.
+procedure division.
+call "I" giving x display x move 0 to return-code goback.
+identification division.
+program-id. I.
+data division.
+procedure division.
+goback giving 4.
+end program I.
+end program M.
+
+
+@@@@ run refuses what its case runs	apps/cobaltite-cli/tests/call_cases.txt::calls-286#5039d081	MF
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(3) value "abc".
+01 y pic s9(9) comp-5.
+procedure division.
+call "EXTY" using x giving y display x y goback.
+end program M.
+identification division.
+program-id. S2 as "EXTY".
+data division.
+linkage section.
+01 a pic x(3).
+procedure division using a.
+move "XYZ" to a goback giving 4.
+end program S2.
+
+
+@@@@ run refuses what its case runs	apps/cobaltite-cli/tests/call_cases.txt::calls-319#3a85233b	MF
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic s9(9) comp-5.
+procedure division.
+call "S" giving x display x goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+procedure division.
+goback giving 6.
+end program S.
+
+
+@@@@ run refuses what its case runs	apps/cobaltite-cli/tests/call_cases.txt::calls-355#b4255661	MF
+identification division.
+program-id. M.
+data division.
+procedure division.
+call "S" display return-code call "S" display return-code move 0 to return-code goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 a pic 9(4) value 1234.
+01 b pic s99v99 value -12.34.
+01 k pic 9 value 0.
+procedure division.
+add 1 to k if k = 1 goback giving a else goback giving b end-if.
+end program S.
+
+
+@@@@ run refuses what its case runs	apps/cobaltite-cli/tests/call_cases.txt::calls-356#a870e1b8	MF
+identification division.
+program-id. M.
+data division.
+procedure division.
+call "S" display return-code move 0 to return-code goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 a pic s9(5)v99 comp-5 value 12.34.
+procedure division.
+goback giving a.
+end program S.
+
+
+@@@@ run refuses what its case runs	apps/cobaltite-cli/tests/call_cases.txt::calls-357#dff4c949	MF
+identification division.
+program-id. M.
+data division.
+procedure division.
+call "S" display return-code move 0 to return-code goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 a pic s9(5)v99 comp-3 value -12.34.
+procedure division.
+goback giving a.
+end program S.
+
+
+@@@@ run refuses what its case runs	apps/cobaltite-cli/tests/call_cases.txt::calls-378#1e16e6d8	MF
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic s9(9) comp-5 value 8.
+procedure division.
+call "S" using by value x omitted call "S" using by value x omitted goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic s9(9) comp-5.
+01 b pic s9(9) comp-5.
+procedure division using by value a b.
+display b no advancing add 5 to b goback.
+end program S.
+
+
+@@@@ run refuses what its case runs	apps/cobaltite-cli/tests/call_cases.txt::calls-410#004aaf97	MF
+identification division.
+program-id. M.
+data division.
+procedure division.
+call "R" goback.
+end program M.
+identification division.
+program-id. R recursive.
+data division.
+working-storage section.
+01 x pic s9(9) comp-5 value 1.
+01 n pic 9 value 0.
+local-storage section.
+01 l pic x.
+procedure division.
+add 1 to n if n = 1 call "T" using x giving x display x end-if goback.
+end program R.
+identification division.
+program-id. T recursive.
+data division.
+local-storage section.
+01 l pic x.
+linkage section.
+01 a pic s9(9) comp-5.
+procedure division using a.
+call "R" move 9 to a goback giving 7.
+end program T.
+
+
+@@@@ run refuses what its case runs	apps/cobaltite-cli/tests/call_cases.txt::calls-417#998566b8	MF
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 e pic s9(9) comp-5 external.
+procedure division.
+move 1 to e call "S" using e giving e display e goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 e pic s9(9) comp-5 external.
+linkage section.
+01 a pic s9(9) comp-5.
+procedure division using a.
+move 4 to e display a goback giving 7.
+end program S.
+
+
+@@@@ run refuses what its case runs	apps/cobaltite-cli/tests/call_cases.txt::calls-418#ac863999	MF
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+ 05 x pic s9(9) comp-5 value 1.
+ 05 y pic x value "y".
+procedure division.
+call "S" using g giving x display x y goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a.
+ 05 x pic s9(9) comp-5.
+ 05 y pic x.
+procedure division using a.
+move 5 to x move "q" to y goback giving 7.
+end program S.
+
+
+@@@@ run refuses what its case runs	apps/cobaltite-cli/tests/call_cases.txt::calls-452#763613ce	MF
+identification division.
+program-id. M.
+procedure division.
+move 3 to return-code call "S" using return-code display "end " return-code stop run.
+identification division.
+program-id. S is common recursive.
+data division.
+working-storage section.
+01 depth pic 9 value 0.
+01 n pic s9(9) comp-5.
+local-storage section.
+01 l pic 9 value 0.
+linkage section.
+01 a pic s9(9) comp.
+procedure division using a.
+add 1 to depth
+if depth = 1 move 5 to a call "S" using a giving n display "n " n end-if
+goback.
+end program S.
+end program M.
+
+
+@@@@ run refuses what its case runs	apps/cobaltite-cli/tests/call_cases.txt::calls-453#b2e44aac	MF
+identification division.
+program-id. M.
+procedure division.
+move 3 to return-code call "S" using return-code stop run.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 n pic s9(9) comp-5.
+linkage section.
+01 a pic s9(9) comp.
+procedure division using a.
+move 5 to a call "T" giving n display n goback.
+identification division.
+program-id. T.
+procedure division.
+goback.
+end program T.
+end program S.
+end program M.
+
+
+@@@@ run refuses what its case runs	apps/cobaltite-cli/tests/call_cases.txt::calls-956#510a1afb	MF
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic s9(9) comp-5.
+procedure division.
+move 9 to return-code call "I" giving n display n return-code stop run.
+identification division.
+program-id. I.
+data division.
+procedure division.
+move 4 to return-code goback.
+end program I.
+end program M.
+
+
+@@@@ run refuses what its case runs	apps/cobaltite-cli/tests/call_cases.txt::calls-967#fb875bf4	MF
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic s9(9) comp-5.
+procedure division.
+move 3 to return-code call "I" giving n display return-code goback.
+identification division.
+program-id. I.
+data division.
+procedure division.
+call "T" goback.
+end program I.
+end program M.
+identification division.
+program-id. T.
+data division.
+procedure division.
+goback giving 7.
+end program T.
+
+
+@@@@ run refuses what its case runs	apps/cobaltite-cli/tests/call_cases.txt::calls-976#386272cf	MF
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x value "1".
+01 y pic x value "2".
+01 z pic x value "3".
+procedure division.
+call "S" call "E" using x y by value 7 8 by reference z goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic x.
+01 b pic x.
+01 c pic s9(9) comp-5.
+01 d pic s9(9) comp-5.
+01 f pic x.
+procedure division.
+goback. entry "E" using by reference a b by value c d by reference f. display a b c d f goback.
+end program S.
+
+
+@@@@ run refuses what its case runs	apps/cobaltite-cli/tests/call_cases.txt::calls-1004#4bd5906d	MF
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x value "1".
+01 y pic x value "2".
+01 n pic s9(9) comp-5.
+procedure division.
+call "S" call "E" using x giving n display n goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic x.
+procedure division.
+goback. entry "E" using a. display a goback giving 7.
+end program S.
+
+
+@@@@ run refuses what its case runs	apps/cobaltite-cli/tests/call_cases.txt::calls-960#04da4b23	MF
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic s9(9) comp-5.
+procedure division.
+call "I" stop run.
+identification division.
+program-id. I.
+data division.
+working-storage section.
+01 n pic s9(9) comp-5.
+procedure division.
+move 4 to return-code call "J" giving n display "I" return-code goback.
+end program I.
+identification division.
+program-id. J common.
+data division.
+procedure division.
+display "J" return-code goback.
+end program J.
+end program M.
+
+
+@@@@ run refuses what its case runs	apps/cobaltite-cli/tests/call_cases.txt::calls-977#68b999d9	MF
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x value "1".
+01 y pic x value "2".
+procedure division.
+call "S" call "E" using x by value 7 goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic x.
+01 c pic s9(9) comp-5.
+procedure division.
+goback. entry "E" using a by value c. display a c goback.
+end program S.
+
+
+@@@@ run refuses what its case runs	apps/cobaltite-cli/tests/data_cases.txt::DAT-569#fa3fc46e	MF
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 K CONSTANT PIC S9(9) COMP-5 VALUE 1.
+01 N PIC S9(9) COMP-5.
+PROCEDURE DIVISION.
+CALL "S2" RETURNING N
+DISPLAY N
+DISPLAY K
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S2.
+PROCEDURE DIVISION.
+GOBACK RETURNING 7.
+END PROGRAM S2.
+
+
+@@@@ run refuses what its case runs	apps/cobaltite-cli/tests/directive_cases.txt::mdv-041#94ccd472	MF
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 999.
+01 f comp-1.
+procedure division.
+display "S"
+compute n f = 0.2 + 1
+goback.
+
+
+@@@@ run refuses what its case runs	apps/cobaltite-cli/tests/directive_cases.txt::mdv-042b#d7ffef38	MF
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 f comp-2.
+procedure division.
+display "S"
+compute f = 7.7
+goback.
+
+
+@@@@ run refuses what its case runs	apps/cobaltite-cli/tests/directive_cases.txt::mdv-045#d31ead82	MF
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic 9v99 value 1.10.
+01 f comp-1.
+01 i pic 9v9.
+procedure division.
+display "S"
+compute f = a * 1
+move f to i
+display i
+goback.
+
+
+@@@@ run refuses what its case runs	apps/cobaltite-cli/tests/directive_cases.txt::mdv-008#88f9b3a5	MF
+$set de-edit"1"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic z,zz9.
+01 b pic 9(5).
+procedure division.
+display "S"
+move a to b
+goback.
+
+
+@@@@ run refuses what its case runs	apps/cobaltite-cli/tests/file_cases.txt::FILES-351#81f93d41	RM
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to disc file status is s.
+select g assign to "a.dat" file status is s.
+data division.
+file section.
+fd f value of file-id "v.dat".
+01 r pic x(4).
+fd g.
+01 gr pic x(4).
+working-storage section.
+01 s pic xx.
+01 w pic x(9) value "v.dat".
+procedure division.
+open output f move "aaaa" to r write r close f display s "/" with no advancing
+open input g display s
+goback.
+
+
+@@@@ run refuses what its case runs	apps/cobaltite-cli/tests/file_cases.txt::FILES-352#3d3d41ee	RM
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "a.dat" file status is s.
+select g assign to "a.dat" file status is s.
+data division.
+file section.
+fd f value of file-id "v.dat".
+01 r pic x(4).
+fd g.
+01 gr pic x(4).
+working-storage section.
+01 s pic xx.
+01 w pic x(9) value "v.dat".
+procedure division.
+open output f move "aaaa" to r write r close f display s "/" with no advancing
+open input g display s
+goback.
+
+
+@@@@ run refuses what its case runs	apps/cobaltite-cli/tests/file_cases.txt::FILES-356#538e6889	RM
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to disc file status is s.
+select g assign to "a.dat" file status is s.
+data division.
+file section.
+fd f value of file-id nowhere.
+01 r pic x(4).
+fd g.
+01 gr pic x(4).
+working-storage section.
+01 s pic xx.
+01 w pic x(9) value "v.dat".
+procedure division.
+move "v.dat" to nowhere
+open output f move "aaaa" to r write r close f display s "/" with no advancing
+open input g display s
+goback.
+
+
+@@@@ run refuses what its case runs	apps/cobaltite-cli/tests/name_letters_cases.txt::calls-1343-literal#80a42616	MF
+$set case
+program-id. f is external.
+data division.
+linkage section.
+01 a pic s9(9) comp-5.
+procedure division using by value a.
+end program f.
+program-id. M.
+data division.
+working-storage section.
+procedure division.
+call "f" using by value 5
+stop run.
+end program M.
+program-id. "f".
+data division.
+linkage section.
+01 a pic s9(9) comp-5.
+procedure division using by value a.
+display "f " a
+move 1 to a
+goback.
+end program "f".
+
+
+@@@@ run refuses what its case runs	apps/cobaltite-cli/tests/strings_cases.txt::STF-206#747099bc	MF
+$set dbcs"3"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g1.
+ 02 a pic g(4) display-1.
+01 g2.
+ 02 b pic g(3) display-1.
+01 g3.
+ 02 c pic g(3) display-1.
+01 g4.
+ 02 d pic g display-1.
+01 p pic 99 value 1.
+01 k pic 99 value 0.
+procedure division.
+move x"93FA967B81438CEA" to g1
+move x"8143" to g4
+unstring a delimited by d into b count in k c pointer p
+display function hex-of(g2) "/" function hex-of(g3) "/" k p
+goback.
+
+
+@@@@ run refuses what its case runs	apps/cobaltite-cli/tests/strings_cases.txt::STF-207#273622a7	MF
+$set dbcs"3"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g1.
+ 02 a pic g(4) display-1.
+01 g2.
+ 02 b pic g(3) display-1.
+01 g3.
+ 02 c pic g(3) display-1.
+01 g4.
+ 02 d pic g display-1.
+01 p pic 99 value 1.
+01 k pic 99 value 0.
+procedure division.
+move x"93FA967B81438CEA" to g1
+move x"814081408140" to g2
+move 2 to p
+string a(4:1) delimited by size into b pointer p
+display function hex-of(g2) "/" p
+goback.
+
+
+@@@@ run refuses what its case runs	apps/cobaltite-cli/tests/strings_cases.txt::STF-208#c2a634f2	MF
+$set dbcs"3"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g1.
+ 02 a pic g(4) display-1.
+01 g2.
+ 02 b pic g(3) display-1.
+01 g3.
+ 02 c pic g(3) display-1.
+01 g4.
+ 02 d pic g display-1.
+01 p pic 99 value 1.
+01 k pic 99 value 0.
+procedure division.
+move x"93FA967B93FA8CEA" to g1
+move x"93FA" to g4
+inspect a tallying k for all d replacing characters by d
+display k function hex-of(g1)
+goback.
+
+
+@@@@ run refuses what its case runs	apps/cobaltite-cli/tests/strings_cases.txt::STF-209#79b191ff	MF
+$set dbcs"3"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g1.
+ 02 a pic g(4) display-1.
+01 g2.
+ 02 b pic g(3) display-1.
+01 g3.
+ 02 c pic g(3) display-1.
+01 g4.
+ 02 d pic g display-1.
+01 p pic 99 value 1.
+01 k pic 99 value 0.
+procedure division.
+move x"93FA967B81438CEA" to g1
+move a(2:2) to b
+display function hex-of(g2)
+goback.
+
+
+@@@@ run refuses what its case runs	apps/cobaltite-cli/tests/structure_cases.txt::STR-002#71921144	MF
+identification division.
+program-id. M.
+data division.
+working-storage section.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC X VALUE "A".
+PROCEDURE DIVISION.
+DISPLAY A STOP RUN.
+goback.
+
+
+@@@@ run refuses what its case runs	apps/cobaltite-cli/tests/structure_cases.txt::STR-046#2dd60c1c	MF
+identification division.
+program-id. M.
+data division.
+working-storage section.
+CONFIGURATION SECTION.
+SPECIAL-NAMES.
+DECIMAL-POINT IS COMMA.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC 9V9 VALUE 1,5.
+PROCEDURE DIVISION.
+IF A = 1,5 DISPLAY "T" STOP RUN.
+goback.
+
+
+@@@@ run refuses what its case runs	apps/cobaltite-cli/tests/structure_cases.txt::STR-047#7fd9f2df	MF
+identification division.
+program-id. M.
+data division.
+working-storage section.
+SPECIAL-NAMES.
+DECIMAL-POINT IS COMMA.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC 9V9 VALUE 1,5.
+PROCEDURE DIVISION.
+IF A = 1,5 DISPLAY "T" END-IF STOP RUN.
+goback.
+
+
+@@@@ run refuses what its case runs	apps/cobaltite-cli/tests/structure_cases.txt::STR-220#9d6eb44b	MF
+identification division.
+program-id. M.
+data division.
+working-storage section.
+CLASS-CONTROL.
+K IS CLASS "k".
+PROCEDURE DIVISION.
+DISPLAY "A"
+GOBACK.
+goback.
+
+
+@@@@ run refuses what its case runs	apps/cobaltite-cli/tests/structure_cases.txt::STR-225#e259a0d7	MF
+identification division.
+program-id. M.
+data division.
+working-storage section.
+ENVIRONMENT DIVISION.
+goback.
+
+
+@@@@ run refuses what its case runs	apps/cobaltite-cli/tests/table_cases.txt::table-359#505f765f	RM
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select v assign to "v.dat" organization sequential.
+data division.
+file section.
+fd v.
+01 vr.
+ 03 vn pic 9.
+ 03 ve pic x occurs 2 to 5 depending on vn.
+01 vx pic x(6).
+working-storage section.
+01 w pic x(6) value "5ABCDE".
+procedure division.
+open output v move all "." to vx move 2 to vn write vr from w close v open input v read v display vx close v stop run.
+
+
+@@@@ run refuses what its case runs	apps/cobaltite-cli/tests/table_cases.txt::table-360#5fff0f02	RM
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select v assign to "v.dat" organization sequential.
+data division.
+file section.
+fd v.
+01 vr.
+ 03 vn pic 9.
+ 03 ve pic x occurs 2 to 5 depending on vn.
+01 vx pic x(6).
+working-storage section.
+01 w pic x(6) value "5ABCDE".
+procedure division.
+open output v move "5VWXYZ" to vx write vr close v open i-o v read v move all "." to vx move 2 to vn rewrite vr from w close v open input v read v display vx close v stop run.
+
+
+@@@@ run refuses what its case runs	apps/cobaltite-cli/tests/table_cases.txt::table-361#56f4e45e	RM
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select s assign to "s.tmp".
+data division.
+file section.
+sd s.
+01 sr.
+ 03 sn pic 9.
+ 03 se pic x occurs 2 to 5 depending on sn.
+01 sx pic x(6).
+working-storage section.
+01 w pic x(6) value "5ABCDE".
+procedure division.
+sort s ascending key sn input procedure i1 output procedure o1 stop run.
+i1. move all "." to sx move 2 to sn release sr from w.
+o1. return s at end display "NOT HERE" not at end display sx end-return.
+
+
+pool-run: sccache: Compile requests 1 Cache hits 0 Cache misses 0 Non-cacheable calls 1 

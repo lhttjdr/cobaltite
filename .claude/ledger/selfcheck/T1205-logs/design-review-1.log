@@ -80,3 +80,21 @@ r11.cbl:10:20: not supported: DISPLAY of A, as it is not known what is shown of 
 == uWHENCOMPILED.cbl:  uWHENCOMPILED.cbl:7:20: not supported: WHEN-COMPILED here|
 == uXMLCODE.cbl:  +000000000|
 == uXMLEVENT.cbl:                                |
+y1.cbl       $SET DOSVS NODOSVS MF: -005
+y1.cbl       $SET DOSVS NODOSVS MF:VC-2.2: -005
+y2.cbl       $SET VSC2 DIALECT"MF" MF: -005
+y2.cbl       $SET VSC2 DIALECT"MF" MF:VC-2.2: -005
+y3.cbl       $SET COBOL370"2" MF: -005
+y3.cbl       $SET COBOL370"2" MF:VC-2.2: -005
+y4.cbl       $SET VSC2 NOVSC2 MF: -005
+y4.cbl       $SET VSC2 NOVSC2 MF:VC-2.2: -005
+y6.cbl       $SET DIALECT"ENTCOBOL" CHARSET"ASCII" NOMAPNAME TRUNC MF: y6.cbl:11:20: not supported: DISPLAY of Z with DISPSIGN"COMPAT" and SIGN"ASCII": the sign is shown unformatted, as on the mainframe (GUID-D16C5A95), and the page does not tell whether as the byte which it is here or as t
+y6.cbl       $SET DIALECT"ENTCOBOL" CHARSET"ASCII" NOMAPNAME TRUNC MF:VC-2.2: y6.cbl:2:8: not supported: the option ARITHMETIC"VSC2", in the source, as its page does not let it be in $SET (HRCDRHCDIR1A of Studio Enterprise Edition 6.0 SP1 and of Enterprise Developer 2.2 and 2.2 Update 1, rhcdir1a 
+== y6 at 2.2, try.sh
+== run
+y6.cbl:2:8: not supported: the option ARITHMETIC"VSC2", in the source, as its page does not let it be in $SET (HRCDRHCDIR1A of Studio Enterprise Edition 6.0 SP1 and of Enterprise Developer 2.2 and 2.2
+-- status 1
+== java
+/home/demo/.cobaltite/scratch-moved/T1205/p/y6.cbl:2:8: not supported: the option ARITHMETIC"VSC2", in the source, as its page does not let it be in $SET (HRCDRHCDIR1A of Studio Enterprise Edition 6.0
+-- java refuses, status 1
+y5, S9(3) and 9(3) COMP-5: -0005 0005

@@ -1,0 +1,4 @@
+# CALL "SYSTEM" with the file open, today
+GC: SUB.cbl:25:12: not supported: CALL "SYSTEM", a routine of the GnuCOBOL library (cobc --list-system, GnuCOBOL 3.2), which Cobaltite does not have. It is not known whether the system of the program has 
+IBM:6.4: SUB.cbl:25:12: there is no program "SYSTEM"
+ISO:1985: SUB.cbl:25:12: there is no program "SYSTEM"

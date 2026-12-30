@@ -1,0 +1,109 @@
+# binary 2026-12-30 12:41:43.593979737 +0900, IBM
+== calls_s
+ run : calls_s.cbl:22:12: F is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 ~
+ comp: calls_s.cbl:22:12: F is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 ~
+ java: /home/demo/.cobaltite/scratch-moved/T0048-design/feas/calls_s.cbl:22:12: note: CALL of SUB, which is not among the given programs, does what cobaltite run does without a description of the input which tells of ~calls_s.cbl:22:12: F is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 ~
+== cancel_s
+ run : SUB SUB~SUB GHI~
+ comp: SUB SUB~SUB GHI~
+ java: SUB SUB~SUB GHI~
+== cont_s
+ run : cont_s.cbl:22:12: F is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 t~
+ comp: cont_s.cbl:22:12: F is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 t~
+ java: cont_s.cbl:22:12: F is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 t~
+== entry_s
+ run : entry_s.cbl:38:12: not supported: ENTRY 'ENT' USING B~entry_s.cbl:39:27: not supported: B, as it does not have storage of its own, nor is it a parameter~
+ comp: NO: entry_s.cbl:38:12: not supported: ENTRY 'ENT' USING B~entry_s.cbl:39:27: not supported: B, as it does not have storage of its own, nor is it a parameter~
+ java: /home/demo/.cobaltite/scratch-moved/T0048-design/feas/entry_s.cbl:38:12: not supported: ENTRY 'ENT' USING B~/home/demo/.cobaltite/scratch-moved/T0048-design/feas/entry_s.cbl:39:27: not supported: B, as it does not have storage of its own, nor is it a parameter~-- java refuses, status 1~
+== excitem_s
+ run : excitem_s.cbl:22:12: F is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.~
+ comp: excitem_s.cbl:22:12: F is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.~
+ java: /home/demo/.cobaltite/scratch-moved/T0048-design/feas/excitem_s.cbl:22:12: note: this can call nothing. Programs which were not given are not found~excitem_s.cbl:22:12: F is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.~
+== exc_s
+ run : exc_s.cbl:22:12: F is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 te~
+ comp: exc_s.cbl:22:12: F is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 te~
+ java: /home/demo/.cobaltite/scratch-moved/T0048-design/feas/exc_s.cbl:22:12: note: CALL of SUB, which is not among the given programs, does what cobaltite run does without a description of the input which tells of it~exc_s.cbl:22:12: F is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 te~
+== fewer_s
+ run : fewer_s.cbl:22:12: F is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 ~
+ comp: fewer_s.cbl:22:12: F is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 ~
+ java: fewer_s.cbl:22:12: F is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 ~
+== itemlong_s
+ run : itemlong_s.cbl:22:12: F is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6~
+ comp: itemlong_s.cbl:22:12: F is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6~
+ java: /home/demo/.cobaltite/scratch-moved/T0048-design/feas/itemlong_s.cbl:22:12: note: this can call nothing; T, SUB cannot be called from here, or need other items. Programs which were not given are not found~itemlong_s.cbl:22:12: F is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6~
+== item_s
+ run : item_s.cbl:22:12: F is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 t~
+ comp: item_s.cbl:22:12: F is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 t~
+ java: /home/demo/.cobaltite/scratch-moved/T0048-design/feas/item_s.cbl:22:12: note: this can call SUB. Programs which were not given are not found~item_s.cbl:22:12: F is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 t~
+== lib_s
+ run : lib_s.cbl:22:12: warning: CALL "CEELOCT": a routine of the libraries of IBM (Language Environment, COBOL) (p. 825 of the PDF, Enterprise COBOL for z/OS 6.4 Programming Guide), which Cobaltite does not have. The~lib_s.cbl:22:12: F is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 te~
+ comp: lib_s.cbl:22:12: F is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 te~
+ java: lib_s.cbl:22:12: F is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 te~
+== lit_s
+ run : lit_s.cbl:22:12: F is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 te~
+ comp: lit_s.cbl:22:12: F is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 te~
+ java: lit_s.cbl:22:12: F is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 te~
+== long_s
+ run : long_s.cbl:22:12: F is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 t~
+ comp: long_s.cbl:22:12: F is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 t~
+ java: /home/demo/.cobaltite/scratch-moved/T0048-design/feas/long_s.cbl:22:12: not supported in Java: CALL with R3, which is shorter than A~-- java refuses, status 1~
+== none_s
+ run : none_s.cbl:22:12: F is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 t~
+ comp: none_s.cbl:22:12: F is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 t~
+ java: /home/demo/.cobaltite/scratch-moved/T0048-design/feas/none_s.cbl:22:12: note: CALL of SUB, which is not among the given programs, does what cobaltite run does without a description of the input which tells of i~none_s.cbl:22:12: F is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 t~
+== odo_s
+ run : odo_s.cbl:22:24: F is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 te~
+ comp: odo_s.cbl:22:24: F is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 te~
+ java: /home/demo/.cobaltite/scratch-moved/T0048-design/feas/odo_s.cbl:22:24: not supported in Java: CALL with R3, which is shorter than A~-- java refuses, status 1~
+== outer_s
+ run : outer_s.cbl:22:12: F is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 ~
+ comp: outer_s.cbl:22:12: F is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 ~
+ java: /home/demo/.cobaltite/scratch-moved/T0048-design/feas/outer_s.cbl:39:12: not supported in Java: CALL with A, which is shorter than A~-- java refuses, status 1~
+== part_s
+ run : part_s.cbl:22:12: F is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 t~
+ comp: part_s.cbl:22:12: F is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 t~
+ java: part_s.cbl:22:12: F is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 t~
+== passitem_s
+ run : passitem_s.cbl:22:12: F is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6~
+ comp: passitem_s.cbl:22:12: F is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6~
+ java: /home/demo/.cobaltite/scratch-moved/T0048-design/feas/passitem_s.cbl:34:29: note: this can call nothing; T, SUB, SUB2 cannot be called from here, or need other items. Programs which were not given are not found~passitem_s.cbl:22:12: F is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6~
+== pass_s
+ run : pass_s.cbl:22:12: F is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 t~
+ comp: pass_s.cbl:22:12: F is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 t~
+ java: /home/demo/.cobaltite/scratch-moved/T0048-design/feas/pass_s.cbl:34:12: not supported in Java: CALL with A, which is shorter than A~-- java refuses, status 1~
+== ptrlong_s
+ run : ptrlong_s.cbl:23:12: F is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.~
+ comp: ptrlong_s.cbl:23:12: F is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.~
+ java: /home/demo/.cobaltite/scratch-moved/T0048-design/feas/ptrlong_s.cbl:23:12: note: this can call nothing; SUB cannot be called from here, or need other items. Programs which were not given are not found~ptrlong_s.cbl:23:12: F is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.~
+== ptr_s
+ run : ptr_s.cbl:23:12: F is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 te~
+ comp: ptr_s.cbl:23:12: F is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 te~
+ java: /home/demo/.cobaltite/scratch-moved/T0048-design/feas/ptr_s.cbl:23:12: note: this can call SUB. Programs which were not given are not found~ptr_s.cbl:23:12: F is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 te~
+== redef_s
+ run : redef_s.cbl:22:12: F is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 ~
+ comp: redef_s.cbl:22:12: F is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 ~
+ java: /home/demo/.cobaltite/scratch-moved/T0048-design/feas/redef_s.cbl:22:12: not supported in Java: CALL with R3, which is shorter than A~-- java refuses, status 1~
+== subs_s
+ run : subs_s.cbl:22:12: F is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 t~
+ comp: subs_s.cbl:22:12: F is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 t~
+ java: subs_s.cbl:22:12: F is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 t~
+== two_s
+ run : two_s.cbl:22:12: F is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 te~
+ comp: two_s.cbl:22:12: F is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 te~
+ java: /home/demo/.cobaltite/scratch-moved/T0048-design/feas/two_s.cbl:22:12: not supported in Java: CALL with R, which is shorter than A~-- java refuses, status 1~
+== unb_s
+ run : unb_s.cbl:22:24: F is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 te~
+ comp: unb_s.cbl:22:24: F is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 te~
+ java: /home/demo/.cobaltite/scratch-moved/T0048-design/feas/unb_s.cbl:22:24: not supported in Java: passing R3 to a parameter whose address is used, as it is not known which storage it is in~-- java refuses, status 1~
+== unusedlong_s
+ run : unusedlong_s.cbl:22:12: F is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL~
+ comp: unusedlong_s.cbl:22:12: F is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL~
+ java: /home/demo/.cobaltite/scratch-moved/T0048-design/feas/unusedlong_s.cbl:22:12: not supported in Java: CALL with R3, which is shorter than A~-- java refuses, status 1~
+== count_f
+ run : IN~
+ comp: IN~
+ java: IN~
+== count
+ run : count.cbl:22:12: F is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 te~
+ comp: count.cbl:22:12: F is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 te~
+ java: count.cbl:22:12: F is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 te~

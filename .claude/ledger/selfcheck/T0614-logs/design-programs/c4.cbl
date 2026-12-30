@@ -1,0 +1,11 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. T.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 N PIC S9(3) SIGN LEADING SEPARATE.
+       01 E PIC ZZ9.
+       PROCEDURE DIVISION.
+       M.
+           MOVE N TO E.
+           DISPLAY E.
+           STOP RUN.

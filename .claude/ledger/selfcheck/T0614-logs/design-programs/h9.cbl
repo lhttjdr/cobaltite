@@ -1,0 +1,18 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. T.
+       ENVIRONMENT DIVISION.
+       INPUT-OUTPUT SECTION.
+       FILE-CONTROL.
+           SELECT F ASSIGN TO "/dev/full"
+           FILE STATUS FS.
+       DATA DIVISION.
+       FILE SECTION.
+       FD F.
+       01 R PIC X(5).
+       WORKING-STORAGE SECTION.
+       01 FS PIC XX VALUE "--".
+       PROCEDURE DIVISION.
+       M.
+           OPEN OUTPUT F. DISPLAY FS. WRITE R. DISPLAY FS. CLOSE F.
+           DISPLAY FS.
+           STOP RUN.

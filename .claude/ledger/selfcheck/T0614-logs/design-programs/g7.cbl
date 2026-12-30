@@ -1,0 +1,17 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. T.
+       ENVIRONMENT DIVISION.
+       INPUT-OUTPUT SECTION.
+       FILE-CONTROL.
+           SELECT F ASSIGN TO "g7.dat".
+       DATA DIVISION.
+       FILE SECTION.
+       FD F.
+       01 R PIC X(5).
+       WORKING-STORAGE SECTION.
+       01 FS PIC XX VALUE "--".
+       PROCEDURE DIVISION.
+       M.
+           OPEN OUTPUT F. MOVE "aabbb" TO R.
+           WRITE R AFTER ADVANCING 1 LINE. CLOSE F.
+           STOP RUN.

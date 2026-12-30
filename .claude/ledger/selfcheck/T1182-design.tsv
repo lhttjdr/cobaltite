@@ -49,6 +49,6 @@ control	segments above GNP from the tree	design/cases/dli.tsv DLI-165, DLI-166
 question	valid programs which look like the refused ones; each reading must differ before a point refuses	CDL-116, 118, 120, 131, 139
 question	a loop or crash an older refusal hid: GNP after P and ISRT elsewhere panics today	DLI-166
 question	undefined bytes: RIDFLD behind the generic part is not asked for any more; the second REPL asks for its area	CDL-107, DLI-133
-question	several PCBs, two browses by REQID, SYSID, SET	DLI-128, DLI-129, DLI-167, 103, 124
+question	several PCBs, two browses by REQID, SYSID, SET	DLI-128, DLI-129, DLI-167, CDL-103, CDL-124
 question	a new endless loop: READNEXT KEYLENGTH(0) in each turn, by the page; told in the table of changes	CDL-115
 question	kinds of data: names as literal and item (CDL-001, 002); RIDFLD and areas are ranges of bytes, so tables, groups and LINKAGE reach no other code: does not apply	crates/cobaltite-description/src/cics/exec/store.rs:577

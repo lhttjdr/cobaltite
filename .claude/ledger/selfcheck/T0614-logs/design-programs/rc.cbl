@@ -1,0 +1,6 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. RC.
+       PROCEDURE DIVISION.
+       MAIN-P.
+           MOVE 300 TO RETURN-CODE.
+           STOP RUN.

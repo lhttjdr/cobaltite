@@ -12,6 +12,9 @@ progress: 0
 updated: 2026-12-30 13:24
 ---
 
+## Log
+- 2026-12-30 13:53 internal-designer: designed with T0702 (branch t0702-locks): design/files-between-runs.md "Other dialects: two SELECTs of one run", rows FBR-149 to 158. IBM: one control block structure for one ddname is the default (SC23-6855-02 p. 194); ISO: IX-33. One store for both; GC stays as cobc.
+
 ## Brief
 
 studies/T0702.md, section Feasibility; designed together with T0702 (the lock inside one run).

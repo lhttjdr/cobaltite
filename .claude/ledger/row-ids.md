@@ -134,9 +134,11 @@
 | MUF | 370 to 409 | T1143 |
 | NUM | 720 to 724 | T1143 |
 | UDT | 078 (point) | T1205 |
-| MDN | 001 to 060 | T1205 |
+| MDN | 001 to 069 | T1205 |
 | SCR | 001 to 199 | T1197 |
 | DLI | 001 to 119 (dli.tsv) | T1141 |
 | GRF | 125 to 134 | T1149 |
 | FBR | 140 to 189 | T0702, T1209 |
 | ANL | 001 to 199 | T1145 (new table mf-any-length), later slices T1202 |
+| ODY | 060 to 099 | T0739, T1212 |
+| OES | 060 to 079 | T1212 |
