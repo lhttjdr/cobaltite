@@ -1,10 +1,10 @@
-# Calls of stored procedures in dynamic SQL of OpenESQL, through ODBC
+# Calls and positioned statements in dynamic SQL of OpenESQL, through ODBC
 
 Cases: [cases/openesql-odbc-dynamic.tsv](cases/openesql-odbc-dynamic.tsv), `ODY-`. What a user sees: [openesql.md](../docs/using/input/openesql.md).
 
 ## Purpose and limits
 
-`PREPARE`, `EXECUTE`, `EXECUTE IMMEDIATE` and the cursor of a prepared statement take a call of a stored procedure, with a database through ODBC. It runs with `run`. Compiled programs have no driver for ODBC, and Java refuses the ODBC kinds. With the answers of a description nothing changes: an answer for `EXECUTE` has no `sets`.
+`PREPARE`, `EXECUTE`, `EXECUTE IMMEDIATE` and the cursor of a prepared statement take a call of a stored procedure, and an `UPDATE` or `DELETE` with `WHERE CURRENT OF`, with a database through ODBC. It runs with `run`. Compiled programs have no driver for ODBC, and Java refuses the ODBC kinds. With the answers of a description nothing changes: an answer for `EXECUTE` has no `sets`.
 
 Only PostgreSQL is checked. The call for the other servers is the escape sequence of ODBC, as of a static `CALL`.
 
@@ -38,6 +38,12 @@ No page says what a `CALL` without braces gives, so it is refused.
 - **USQ064 has no level for a call.** At `unguaranteed` another text goes to the driver as it is; that of a call does not, and which item a value comes back to would be a guess.
 - **`EXECUTE IMMEDIATE` discards a result set**, as its page says; for `EXECUTE` the page has only that it is not permitted, which is USQ112 as for a static `CALL`.
 - **`SCROLL` with `FOR READ ONLY` is taken**, as the example has it, and opens a cursor which only goes forward. A static call does not take it, as no page shows it there.
+
+- **A positioned statement in dynamic SQL goes to the current connection as it is written**, and the driver answers. The pages say of the embedded statement only that the connection switches to that of the cursor (bmh1742952517431, fut1742952514698); the static one is refused for a cursor which is not open, the dynamic one gets the error of the driver. With tables in `USING` it is refused, as these pages do.
+
+## Known limits
+
+- A cursor which `COMMIT` or `ROLLBACK` closed for the program keeps its statement of ODBC until it is opened again or its connection ends. PostgreSQL takes no positioned statement for it then; whether the driver of another server would is not checked.
 
 ## Affected
 

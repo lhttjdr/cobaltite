@@ -522,6 +522,14 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     if columns > 0 || !["INSERT", "UPDATE", "DELETE"].contains(&w.first().map_or("", String::as_str)) {
                         return refuse("host tables in USING of EXECUTE of a prepared statement other than INSERT, UPDATE or DELETE without a result set");
                     }
+                    // "You cannot use host arrays with positioned update" and "delete" (bmh1742952517431, fut1742952514698 of Visual
+                    // COBOL 12.0).
+                    if cursor_after_current_of(dynamic).is_some() {
+                        return wrong(format!(
+                            "not supported: EXECUTE with host tables of a prepared {} WHERE CURRENT OF, as \"you cannot use host arrays with positioned update\" or delete (bmh1742952517431, fut1742952514698 of Visual COBOL 12.0): {text}",
+                            w[0]
+                        ));
+                    }
                     let n = self.row_count(s, None)?;
                     let types = Types::new();
                     let sets = (0..n).map(|k| self.dynamic_params_of(s, &key, &types, values, binding, Some((n, k)))).collect::<Done<Vec<_>>>()?;
@@ -2110,7 +2118,9 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     /// Whether the text of dynamic SQL of PREPARE or EXECUTE IMMEDIATE goes to the driver: as the
     /// static statements, only queries and those which go as they are written are done through
     /// ODBC yet; and the point USQ064 for what the pages say the text cannot have
-    /// ([`odbc::not_allowed`]). Gives whether it is a call of a stored procedure, which has a way of its own.
+    /// ([`odbc::not_allowed`]). One with `WHERE CURRENT OF` goes to the current connection as it is written, and the driver tells
+    /// whether there is such a cursor: that the connection switches to that of the cursor is said of the statement written in
+    /// the program (bmh1742952517431, fut1742952514698 of Visual COBOL 12.0). Gives whether it is a call of a stored procedure, which has a way of its own.
     fn dynamic_allowed(&self, s: &Sql<M::Place>, dynamic: &str, verb: &str) -> Done<bool> {
         if self.dynamic_call_allowed(s, dynamic, verb)? {
             return Ok(true);
@@ -2121,9 +2131,6 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         let Some(first) = w.first() else { return wrong(format!("{yet}: {verb} of a text without a statement: {text}")) };
         if !AS_WRITTEN.contains(&first.as_str()) && first != "SELECT" && first != "WITH" {
             return wrong(format!("{yet}: {verb} of a statement which begins with {first}, as only queries, {} and calls in braces go to the driver yet: {text}", AS_WRITTEN.join(", ")));
-        }
-        if w.windows(2).any(|x| x[0] == "CURRENT" && x[1] == "OF") {
-            return wrong(format!("{yet}: WHERE CURRENT OF: {text}"));
         }
         self.text_allowed(s, dynamic, verb)?;
         Ok(false)

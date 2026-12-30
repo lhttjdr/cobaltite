@@ -16412,7 +16412,6 @@ fn not_done_through_odbc_yet_hrdbrhsqlo0b() {
         ("SQL{PREPARE S1 FROM 'COMMIT'}.", "PREPARE of a statement which begins with COMMIT"),
         ("SQL{EXECUTE IMMEDIATE 'SET OPTION DATE EUR'}.", "EXECUTE IMMEDIATE of a statement which begins with SET"),
         ("SQL{EXECUTE IMMEDIATE '/* nothing */'}.", "EXECUTE IMMEDIATE of a text without a statement"),
-        ("SQL{EXECUTE IMMEDIATE 'DELETE FROM T WHERE CURRENT OF C1'}.", "WHERE CURRENT OF"),
         ("SQL{SELECT CAST('NaN' AS NUMERIC) INTO :N}.", "the number NaN which the driver gave"),
     ] {
         let failed = refused("SQL", procedure);
@@ -17364,6 +17363,85 @@ fn positioned_update_through_odbc_bmh1742952517431() {
         "SQL{DECLARE c1 CURSOR FOR SELECT K FROM CBL_ODBC_P} SQL{OPEN c1} SQL{FETCH c1 INTO :N} DISPLAY 'BEFORE'. SQL{DELETE FROM CBL_ODBC_P WHERE CURRENT OF c1} DISPLAY SQLCODE.",
         "not supported: DELETE WHERE CURRENT OF the cursor C1, whose DECLARE CURSOR writes its name in lower case, with NOCURSORCASE",
     );
+}
+
+/// A positioned UPDATE or DELETE in dynamic SQL through ODBC goes to the current connection as it is written, as another UPDATE or
+/// DELETE (PREPARE jmt1742952515913, EXECUTE xhp1742952515067, EXECUTE IMMEDIATE ezh1742952515167; UPDATE (Positioned)
+/// bmh1742952517431, DELETE (Positioned) fut1742952514698 of Visual COBOL 12.0), and the driver finds the cursor by its name of
+/// ODBC: PREPARE can come before OPEN, and one EXECUTE changes the row of each FETCH. It is what the statement written in the
+/// program does, on every row and where there is none. A cursor which is not open there, closed or at another connection, is the
+/// error of the driver, -10000 with 34000, or 24000 after COMMIT. Rows ODY-050 to ODY-058.
+#[test]
+fn positioned_in_dynamic_sql_through_odbc_bmh1742952517431_fut1742952514698() {
+    let Some(c) = odbc_connection("positioned_in_dynamic_sql_through_odbc_bmh1742952517431_fut1742952514698") else { return };
+    let c = format!("{c};UseDeclareFetch=1;Fetch=1");
+    let toml = format!("[database]\nkind = \"postgresql\"\nconnect = \"{c}\"");
+    let table = "SQL{CREATE TEMPORARY TABLE CBL_ODBC_P (K INTEGER, V VARCHAR(5))} SQL{INSERT INTO CBL_ODBC_P VALUES (1, 'a'), (2, 'b'), (3, 'c')} SQL{COMMIT}";
+    let connect = format!("SQL{{CONNECT USING :CS AS C2}} {table} SQL{{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'}} {table}");
+    let update = "MOVE 'UPDATE CBL_ODBC_P SET V = ? WHERE CURRENT OF c1' TO Q. SQL{PREPARE S1 FROM :Q} DISPLAY SQLCODE.";
+    let each = format!(
+        "{connect} {update} SQL{{DECLARE c1 CURSOR FOR SELECT K FROM CBL_ODBC_P}} SQL{{OPEN c1}}
+        MOVE 'x1' TO NAME. SQL{{FETCH c1 INTO :N}} SQL{{EXECUTE S1 USING :NAME}} DISPLAY SQLCODE ' ' SQLERRD(3).
+        MOVE 'x2' TO NAME. SQL{{FETCH c1 INTO :N}} SQL{{EXECUTE S1 USING :NAME}} DISPLAY SQLCODE ' ' SQLERRD(3).
+        SQL{{FETCH c1 INTO :N}} SQL{{EXECUTE IMMEDIATE 'DELETE FROM CBL_ODBC_P WHERE CURRENT OF c1'}} DISPLAY SQLCODE ' ' SQLERRD(3).
+        SQL{{CLOSE c1}} SQL{{SELECT V INTO :NAME FROM CBL_ODBC_P WHERE K = 1}} DISPLAY NAME. SQL{{SELECT V INTO :NAME FROM CBL_ODBC_P WHERE K = 2}} DISPLAY NAME.
+        SQL{{SELECT COUNT(*) INTO :N FROM CBL_ODBC_P}} DISPLAY N.
+        SQL{{ROLLBACK}} SQL{{CONNECT RESET ALL}}."
+    );
+    let expected = "+0000000000\n+0000000000 +0000000001\n+0000000000 +0000000001\n+0000000000 +0000000001\nx1   \nx2   \n+0002\n";
+    assert_eq!(odbc_directive_outcome("SQL(CURSORCASE)", &toml, &each, &c), (expected.into(), Ok(0)));
+    // Where the cursor is on no row the result is that of the statement written in the program.
+    let at = |state: &str, dynamic: bool| {
+        let statement = match dynamic {
+            true => "MOVE 'DELETE FROM CBL_ODBC_P WHERE CURRENT OF c1' TO Q. SQL{EXECUTE IMMEDIATE :Q}",
+            false => "SQL{DELETE FROM CBL_ODBC_P WHERE CURRENT OF c1}",
+        };
+        let procedure = format!(
+            "{connect} SQL{{DECLARE c1 CURSOR FOR SELECT K FROM CBL_ODBC_P}} SQL{{OPEN c1}} {state} {statement} DISPLAY SQLCODE ' ' SQLSTATE.
+            SQL{{SELECT COUNT(*) INTO :N FROM CBL_ODBC_P}} DISPLAY N. SQL{{ROLLBACK}} SQL{{CONNECT RESET ALL}}."
+        );
+        let (out, result) = odbc_directive_outcome("SQL(CURSORCASE)", &toml, &procedure, &c);
+        assert_eq!(result, Ok(0), "{state}: {out}");
+        out
+    };
+    let fetch = "SQL{FETCH c1 INTO :N} ";
+    for state in [String::new(), fetch.repeat(4), format!("{fetch} SQL{{DELETE FROM CBL_ODBC_P WHERE K = 1}}")] {
+        assert_eq!(at(&state, true), at(&state, false), "{state}");
+    }
+    assert_eq!(at(&format!("{fetch} SQL{{DELETE FROM CBL_ODBC_P WHERE K = 1}}"), true), "+0000000100 02000\n+0002\n");
+    // No cursor of the name at the current connection: closed; closed by COMMIT, where psqlODBC has it WITH HOLD at the server, which
+    // takes no positioned statement for it (24000); open at DEFAULT while C2 is current, where the
+    // statement written in the program goes to DEFAULT; and by its name, as psqlODBC and PostgreSQL have it.
+    let declare = |name: &str| format!("SQL{{DECLARE {name} CURSOR FOR SELECT K FROM CBL_ODBC_P}} SQL{{OPEN {name}}} SQL{{FETCH {name} INTO :N}}");
+    let to_c2 = "MOVE 'c2' TO Q. SQL{SET CONNECTION :Q}";
+    for (directive, before, name, state) in [
+        ("SQL(CURSORCASE)", format!("{} SQL{{CLOSE c1}}", declare("c1")), "c1", "34000"),
+        ("SQL(CURSORCASE)", format!("{} SQL{{COMMIT}}", declare("c1")), "c1", "24000"),
+        ("SQL(CURSORCASE)", format!("{} {to_c2}", declare("c1")), "c1", "34000"),
+        ("SQL", declare("C1"), "C1", "34000"),
+        ("SQL", declare("c1"), "c1", "34000"),
+    ] {
+        let procedure = format!("{connect} {before} MOVE 'UPDATE CBL_ODBC_P SET V = ''y'' WHERE CURRENT OF {name}' TO Q. SQL{{EXECUTE IMMEDIATE :Q}} DISPLAY SQLCODE ' ' SQLSTATE. SQL{{ROLLBACK}} SQL{{SET CONNECTION DEFAULT}} SQL{{ROLLBACK}} SQL{{CONNECT RESET ALL}}.");
+        assert_eq!(odbc_directive_outcome(directive, &toml, &procedure, &c), (format!("-0000010000 {state}\n"), Ok(0)), "{directive} {before}");
+    }
+    // Without UseDeclareFetch psqlODBC has no cursor of the name at the server.
+    let plain = c.replace(";UseDeclareFetch=1;Fetch=1", "");
+    let procedure = format!("{connect} {} {update} MOVE 'z' TO NAME. SQL{{EXECUTE S1 USING :NAME}} DISPLAY SQLCODE ' ' SQLSTATE. SQL{{ROLLBACK}} SQL{{CONNECT RESET ALL}}.", declare("c1"));
+    assert_eq!(odbc_directive_outcome("SQL(CURSORCASE)", &toml.replace(&c, &plain), &procedure, &plain), ("+0000000000\n-0000010000 34000\n".into(), Ok(0)));
+    // The words in a literal and in the body of a function are no positioned statement.
+    let words = format!(
+        "{connect} SQL{{EXECUTE IMMEDIATE 'UPDATE CBL_ODBC_P SET V = NULL WHERE V = ''CURRENT OF c1'' '}} DISPLAY SQLCODE.
+        MOVE 'CREATE FUNCTION PG_TEMP.F() RETURNS VOID LANGUAGE PLPGSQL AS $$ DECLARE C CURSOR FOR SELECT K FROM CBL_ODBC_P; R RECORD; BEGIN OPEN C; FETCH C INTO R; DELETE FROM CBL_ODBC_P WHERE CURRENT OF C; END $$' TO OUT.
+        SQL{{EXECUTE IMMEDIATE :OUT}} DISPLAY SQLCODE.
+        SQL{{ROLLBACK}} SQL{{CONNECT RESET ALL}}."
+    );
+    assert_eq!(odbc_directive_outcome("SQL(CURSORCASE)", &toml, &words, &c), ("+0000000100\n+0000000000\n".into(), Ok(0)));
+    // The change is one of the transaction, for the point USQ058.
+    let (out, result) = odbc_directive_outcome("SQL(CURSORCASE)", &toml, &format!("{connect} {} SQL{{EXECUTE IMMEDIATE 'DELETE FROM CBL_ODBC_P WHERE CURRENT OF c1'}} DISPLAY SQLCODE. SQL{{DISCONNECT CURRENT}} DISPLAY 'AFTER'.", declare("c1")), &c);
+    assert!(out == "+0000000000\n" && result.as_ref().is_err_and(|e| e.contains(&unspecified_text("USQ058", None))), "{out}{result:?}");
+    // "You cannot use host arrays with positioned update."
+    let (out, result) = odbc_directive_outcome("SQL(CURSORCASE)", &toml, &format!("{connect} {} {update} SQL{{EXECUTE S1 USING :NAMES}} DISPLAY 'AFTER'.", declare("c1")), &c);
+    assert!(out == "+0000000000\n" && result.as_ref().is_err_and(|e| e.contains("not supported: EXECUTE with host tables of a prepared UPDATE WHERE CURRENT OF, as \"you cannot use host arrays with positioned update\"")), "{out}{result:?}");
 }
 
 /// A program with PREPROCESS(cobsql) of Micro Focus and no binary item runs as one of Pro*COBOL with the options
