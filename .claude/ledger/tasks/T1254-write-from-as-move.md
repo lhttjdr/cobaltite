@@ -27,4 +27,4 @@ Found by reading in T0948; not tried. Same proof as into_moves.rs: FROM against 
 ## Time
 
 - 2026-12-30 18:12 → 2026-12-30 18:53 (41 min for all three) task-investigator, study of T1226, T1230 and T1254 together
-- 2026-12-30 18:52 → 2026-12-30 19:26 feasibility-checker, check of the study and design of T1226, T1254 and T1230 together
+- 2026-12-30 18:52 → 2026-12-30 19:26 (34 min for all three) feasibility-checker, check of the study and design of T1226, T1254 and T1230 together

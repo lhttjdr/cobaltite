@@ -2,7 +2,7 @@
 id: T1188
 title: "Java: STRING and UNSTRING use an operand when the statement comes to it"
 short: "Java：STRING/UNSTRING 过早取用操作数而误停"
-state: review
+state: running
 priority: high
 size: M
 estimate_h: 4.5
@@ -10,9 +10,9 @@ depends: [T1127]
 claims: []
 batch: 304
 branch: t1188-java
-worktree: koopa-rs-t1257-java
+worktree: koopa-rs-t1188-java
 progress: 25
-updated: 2026-12-30 19:24
+updated: 2026-12-30 19:30
 ---
 
 ## Brief
@@ -23,6 +23,7 @@ studies/found-2026-12-30.md section 2, No. 2, with the assumption of G4 (section
 
 - 2026-12-30 18:12 → 18:39 task-investigator (T1257, T1258, T1227, T1188 in one session)
 - 2026-12-30 18:40 → 2026-12-30 19:26 feasibility-checker (from the first trial; check and design of T1257, T1258, T1227, T1188 in one session)
+- 2026-12-30 19:30 → (open) java-engineer
 
 ## Log
 

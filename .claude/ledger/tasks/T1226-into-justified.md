@@ -27,4 +27,4 @@ FILES-326, 329, 332 pin it. A group move is an alphanumeric move (LR 6.5 p. 418;
 ## Time
 
 - 2026-12-30 18:12 → 2026-12-30 18:53 (41 min for all three) task-investigator, study of T1226, T1230 and T1254 together
-- 2026-12-30 18:52 → 2026-12-30 19:26 feasibility-checker, check of the study and design of T1226, T1254 and T1230 together
+- 2026-12-30 18:52 → 2026-12-30 19:26 (34 min for all three) feasibility-checker, check of the study and design of T1226, T1254 and T1230 together

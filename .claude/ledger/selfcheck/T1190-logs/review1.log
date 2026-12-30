@@ -52,3 +52,28 @@ SyntaxError: unterminated string literal (detected at line 22)
 ## u3 oracle:11.2 MF check 0 u3.cbl: warning: /home/demo/.cobaltite/scratch-moved/T1190/review/u3.cbl: line 9: END-EXEC goes on past column 72, which fixed format leaves out (columns 73 to 80 are the identification area), so the statement has no end; 1 line of program text has text past column 72. If the compiler reads longer lines, tell Cobaltite so: --format VARIABLE, format = "variable" in [source] of a cobaltite.toml, or SOURCEFORMAT"VARIABLE" as a directive of Micro Focus: $SET at the start of the source, --directives, directives in [source] of a cobaltite.toml, or cobol.dir.
 ## u3 oracle:11.2 MF java 1 u3.cbl: error: /home/demo/.cobaltite/scratch-moved/T1190/review/u3.cbl: line 9: not supported: text in column 81 of a line of Pro*COBOL, beyond IRECLEN=80, "the record length of the input file" (26, GUID-251BA944; 10.2, 14-19), as no page tells what Pro*COBOL does with it / u3.cbl: warning: /home/demo/.cobaltite/scratch-moved/T1190/review/u3.cbl: line 9: END-EXEC goes on past column 72, which fixed format leaves out (columns 73 to 80 are the identification area), so the statement has no end; 1 line of program text has text past column 72. If the compiler reads longe
 ## rem oracle:11.2 MF java 0 import java.util.Objects; / /** Made from the COBOL program J. */ / public class J { /     private final Cobol.Area sqlcaArea = new Cobol.Area(136); /     /** /      * The SQL communications area of Oracle Pro*COBOL. /      * Comes with Cobaltite, for when the file of Oracle is not there. /      * Written after figure 8-2 of the Pro*COBOL Developer's Guide. /      */ /     private final Sqlca sqlca = new Sqlca(sqlcaArea); /     private String a = "ZZZZZ"; /     private final Cobol.Area aSqlArea = new Cobol.Area(7); /     private final ASql aSql = new ASql(aSqlArea)
+## null oracle:8.0.5 MF run 3 What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names / null.cbl:11:12: A-SQL-ARR(1:8224) is not within its 5 characters
+## empty oracle:8.0.5 MF run 3 What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names / empty.cbl:11:12: A-SQL-ARR(1:0) is not within its 5 characters
+## norow oracle:8.0.5 MF run 3 What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names / norow.cbl:11:12: A-SQL-ARR(1:8224) is not within its 5 characters
+## full oracle:8.0.5 MF run 0 [ABCDE] +0005 +000000000 / What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+## null oracle:11.2 MF run 3 What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names / null.cbl:11:12: A-SQL-ARR(1:8224) is not within its 5 characters
+## empty oracle:11.2 MF run 3 What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names / empty.cbl:11:12: A-SQL-ARR(1:0) is not within its 5 characters
+## norow oracle:11.2 MF run 3 What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names / norow.cbl:11:12: A-SQL-ARR(1:8224) is not within its 5 characters
+## full oracle:11.2 MF run 0 [ABCDE] +0005 +000000000 / What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+## null oracle:8.0.5 IBM run 3 null.cbl:11:12: A-SQL-ARR(1:0) is not within its 5 characters
+## empty oracle:8.0.5 IBM run 3 empty.cbl:11:12: A-SQL-ARR(1:0) is not within its 5 characters
+## norow oracle:8.0.5 IBM run 3 norow.cbl:11:12: A-SQL-ARR(1:0) is not within its 5 characters
+## full oracle:8.0.5 IBM run 0 [ABCDE] 0005 000000000
+## null oracle:11.2 IBM run 3 null.cbl:11:12: A-SQL-ARR(1:0) is not within its 5 characters
+## empty oracle:11.2 IBM run 3 empty.cbl:11:12: A-SQL-ARR(1:0) is not within its 5 characters
+## norow oracle:11.2 IBM run 3 norow.cbl:11:12: A-SQL-ARR(1:0) is not within its 5 characters
+## full oracle:11.2 IBM run 0 [ABCDE] 0005 000000000
+## null oracle:8.0.5 GC run 3 null.cbl:11:12: A-SQL-ARR(1:0) is not within its 5 characters
+## empty oracle:8.0.5 GC run 3 empty.cbl:11:12: A-SQL-ARR(1:0) is not within its 5 characters
+## norow oracle:8.0.5 GC run 3 norow.cbl:11:12: A-SQL-ARR(1:0) is not within its 5 characters
+## full oracle:8.0.5 GC run 0 [ABCDE] +0005 +000000000
+## null oracle:11.2 GC run 3 null.cbl:11:12: A-SQL-ARR(1:0) is not within its 5 characters
+## empty oracle:11.2 GC run 3 empty.cbl:11:12: A-SQL-ARR(1:0) is not within its 5 characters
+## norow oracle:11.2 GC run 3 norow.cbl:11:12: A-SQL-ARR(1:0) is not within its 5 characters
+## full oracle:11.2 GC run 0 [ABCDE] +0005 +000000000
+## ins oracle:11.2 MF run 0 [   AB] +000000000 / What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names

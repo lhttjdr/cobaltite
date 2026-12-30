@@ -880,3 +880,15 @@ batch	task	first review	cause of each return
 304	T1194	pass	design round 2
 304	T1260	return	design round 2: a failed question taken for a failed CALL
 304	T1250	return	design round 2: indicators other than 0 and -1
+304	T1236	pass	design round 2
+304	T1223	pass	design round 2 (T1269 cut out, passed)
+304	T1250	pass	design round 3
+304	T1260	pass	design round 3
+304	T1187	pass	design round 3; slice 3 refuted by the coder afterwards: its own row DFL-997 not run against the rule, neither by author nor reviewer (T1271)
+304	T1261	return	design round 1: a length computed for the wrong storage table; bytes of the group against digits of the item
+304	T1261	pass	design round 2
+304	T1256	return	design round 1: page open but no registered point; readers of Usage
+304	T1253	return	design round 1: rests on a behaviour which is itself wrong below zero; where the item is; forms which run today
+304	T1188	pass	design round 1
+304	T1227	return	design round 1: decision of the PM stops programs which run right; Affected missing
+304	T1190	return	design round 1: the remedy not run with NULL and empty text; cells claimed without a log
