@@ -800,3 +800,6 @@ time	task	verb	gate	who	what	back to
 2026-12-30 13:56	T1171	pass	unit	aa848a50ac046b8c1	round 3	
 2026-12-30 13:56	T0048	submit	design	internal-designer	ba3906167 (t0048-call-reach), design/unknown-contents.md and rows UKC-070 to 127, selfcheck/T0048-design.tsv	
 2026-12-30 13:56	T0702	submit	design	a87d13b8d665c25f4	b049c0aee	
+2026-12-30 13:57	T1127	submit	code	aaa8f7169513172cf	c9de6c91d (words, rows, tests; no engine code)	
+2026-12-30 13:57	T1141	submit	design	internal-designer	0398a602c in t1141-dli-bytes: the eight points of review 1; DLI-001 to 119, 180 to 193; selfcheck/T1141-design.tsv	
+2026-12-30 13:57	T1205	submit	design	internal-designer	485e4c576 in t1205-display-signs: review 1 answered, P1 to P9; 59 rows MDN; docs tests 11/11	

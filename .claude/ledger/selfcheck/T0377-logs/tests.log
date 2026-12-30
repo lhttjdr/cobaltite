@@ -278,3 +278,86 @@ test the_guide_on_unknown_parameters ... ok
 test the_guide_on_bitwise_operators_hrlhlpdf603s002 ... ok
 test the_guide_on_other_results ... ok
 test the_guide_on_numbers_hrlhlhpdfa02 has been running for over 60 seconds
+test the_guide_on_numbers_hrlhlhpdfa02 ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 9 filtered out; finished in 93.00s
+
+pool-run: 3 builds are running (t1158-forbidden-2 t1211-ids t1160-library-address ); waiting
+pool-run: building now
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+   Compiling proc-macro2 v1.0.107
+   Compiling serde_core v1.0.230
+   Compiling serde v1.0.230
+   Compiling quote v1.0.47
+   Compiling syn v3.0.10
+   Compiling serde_derive v1.0.230
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+    Finished `test` profile [optimized] target(s) in 9.69s
+  Executable tests/design_cases.rs (/home/ubuntu/t/debug/build/cobaltite-rules/717b02df795f241d/out/design_cases-717b02df795f241d)
+  Executable tests/docs_contents.rs (/home/ubuntu/t/debug/build/cobaltite-rules/15b10a21415a821e/out/docs_contents-15b10a21415a821e)
+  Executable tests/files.rs (/home/ubuntu/t/debug/build/cobaltite-rules/a0e0d747339be877/out/files-a0e0d747339be877)
+  Executable tests/manual_pages.rs (/home/ubuntu/t/debug/build/cobaltite-rules/80960a400e589b81/out/manual_pages-80960a400e589b81)
+    Finished `test` profile [optimized] target(s) in 0.08s
+     Running tests/design_cases.rs (/home/ubuntu/t/debug/build/cobaltite-rules/717b02df795f241d/out/design_cases-717b02df795f241d)
+
+running 5 tests
+test faults_of_a_design_page_are_found ... ok
+test faults_of_a_case_table_are_found ... ok
+test defects_of_host_variables_have_their_programs ... ok
+test design_pages_name_what_is_there_and_no_tasks ... ok
+test case_tables_name_tests_which_are_there ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.51s
+
+     Running tests/docs_contents.rs (/home/ubuntu/t/debug/build/cobaltite-rules/15b10a21415a821e/out/docs_contents-15b10a21415a821e)
+
+running 3 tests
+test every_doc_opens_with_a_related_line ... ok
+test parts_count_through_their_index ... ok
+test every_doc_is_in_the_contents_and_every_entry_exists ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s
+
+     Running tests/files.rs (/home/ubuntu/t/debug/build/cobaltite-rules/a0e0d747339be877/out/files-a0e0d747339be877)
+
+running 27 tests
+test hitachi_and_fujitsu_have_no_communication_module ... ok
+test what_the_standard_leaves_open ... ok
+test when_the_uncertain_rules_change_the_analysis ... ok
+test evidence_of_the_run_rules_of_micro_focus ... ok
+test letters_of_external_names_hrlhlhclanu005 ... ok
+test moves_and_comparisons ... ok
+test lists_of_names ... ok
+test extending ... ok
+test other_standards_of_cobc ... ok
+test example_in_the_documentation ... ok
+test rules_for_executing ... ok
+test performs_which_were_left ... ok
+test case_by_platform_hrcdrhcdir1r ... ok
+test built_in_rules_are_valid ... ok
+test whose_json_and_xml ... ok
+test reserved_words ... ok
+test formats ... ok
+test platform ... ok
+test how_rules_are_known ... ok
+test composite_subscripts_initialize_and_ebcdic_alphabets_hrcdrhcdir1h_hrlhlhpdf90b_hrlhlhpdf205 ... ok
+test given_bytes_and_boundaries_hrlhlhpdf40q ... ok
+test mistakes ... ok
+test versions_in_syntax ... ok
+test subscripts_and_sort_by_dialect_hrlhlhclanu045f002_hrlhlhpdfc04 ... ok
+test what_rm_has_of_its_own_sjz1742952238557_rdi1742952335634 ... ok
+test structure_and_data_of_micro_focus_hrlhlhpdf206_hrlhlhpdf601_hrlhlhpdfx01_hrlhlhpdf40r_hrlhlhpdf40q_hrlhlhpdf40l ... ok
+test keys ... ok
+
+test result: ok. 27 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.58s
+
+     Running tests/manual_pages.rs (/home/ubuntu/t/debug/build/cobaltite-rules/80960a400e589b81/out/manual_pages-80960a400e589b81)
+
+running 3 tests
+test ids_of_pages ... ok
+test ids_of_pages_in_other_forms ... ok
+test cited_pages_are_tested ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.08s
+

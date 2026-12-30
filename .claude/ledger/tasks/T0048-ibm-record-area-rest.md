@@ -12,8 +12,7 @@ finished:
 worktree: ../koopa-rs-t0048-call-reach
 branch: t0048-call-reach
 depends: []
-claims:
-  - crates/cobaltite-interp/src/files/**
+claims: [crates/cobaltite-ir, llvm, native, runtime, java, interp: the CALL]
 evidence: []
 commits: []
 updated: 2026-12-21
