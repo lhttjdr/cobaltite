@@ -1,0 +1,6 @@
+cobc (GnuCOBOL) 3.2.0
+two items TO A, TO B of X(5), in tmux
+keys a b c Home Z Enter | [Zbc  ][     ]
+keys a b c Home C-t Z Enter | [Zbc  ][     ]
+keys a b c Home IC Z Enter | [Zabc ][     ]
+keys a b C-t c Enter | [abc  ][     ]

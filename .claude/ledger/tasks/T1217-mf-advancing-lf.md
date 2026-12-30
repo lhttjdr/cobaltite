@@ -2,16 +2,26 @@
 id: T1217
 title: "Micro Focus: a plain record sequential file with mixed WRITEs gets x"0A" before a record written without ADVANCING"
 short: "Micro Focus：顺序文件混用 WRITE 时多写一个换行字节"
-state: open
+state: running
 priority: high
 size: S
 estimate_h: 2
 depends: []
 claims: []
-progress: 0
-updated: 2026-12-30 13:47
+progress: 15          # study handed in
+batch: 303
+updated: 2026-12-30 14:48
 ---
 
 ## Brief
 
 studies/points-web/files-screens.md, item 5 (UFI052): the page has that only for PRINTER, a published run has none. Wrong bytes in files today, without a word and without a point. Table: ORGANIZATION, ASSIGN (PRINTER, disk), ADVANCING BEFORE/AFTER/0/PAGE, mixed order, ADV directive, run, compiled, Java. Beside it UFI042 (LINE SEQUENTIAL, AFTER 1 and AFTER 0; the COBOL for UNIX 5.0 page wins for that version).
+
+## Time
+
+- 2026-12-30 14:20 → 14:48 task-investigator (both tasks in one session)
+
+## Log
+
+- 2026-12-30 14:48: study in studies/T1217.md, 275 lines of table, 18 points; the page decides: a WRITE without the phrase advances only to a list device; one value in MF-run.toml, tried with a rule file; UFI052 must go in the same batch (Java). Hand-over: decisions D1 to D5 of the study.
+- 2026-12-30 15:02: feasibility-checker: study returned; record format is missing in the table (records of several lengths, mode V, VARYING), D6 for the PM; section 9 of the study.

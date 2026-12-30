@@ -1,0 +1,1049 @@
+## ret
+== run
+IN
+ret.cbl:18:1: LG is used, but it has no address
+-- status 3
+== java
+IN
+SUB HAS RUN
+a record is used, but it has no address
+-- status 3
+== compiled
+IN
+ret.cbl:18:1: LG is used, but it has no address
+-- status 3
+## giv
+== run
+IN
+giv.cbl:18:1: LG is used, but it has no address
+-- status 3
+== java
+IN
+SUB HAS RUN
+a record is used, but it has no address
+-- status 3
+== compiled
+IN
+giv.cbl:18:1: LG is used, but it has no address
+-- status 3
+## elem
+== run
+IN
+elem.cbl:18:1: LG is used, but it has no address
+-- status 3
+== java
+IN
+SUB HAS RUN
+a record is used, but it has no address
+-- status 3
+== compiled
+IN
+elem.cbl:18:1: LG is used, but it has no address
+-- status 3
+## sub0
+== run
+IN
+sub0.cbl:18:1: a subscript of LE is 0, and has to be from 1 to 3
+-- status 3
+== java
+IN
+sub0.cbl:18:1: a subscript of LE is 0, and has to be from 1 to 3
+-- status 3
+== compiled
+IN
+sub0.cbl:18:1: LG is used, but it has no address
+-- status 3
+## wsub0
+== run
+IN
+wsub0.cbl:18:1: a subscript of WN is 0, and has to be from 1 to 3
+-- status 3
+== java
+IN
+wsub0.cbl:18:1: a subscript of WN is 0, and has to be from 1 to 3
+-- status 3
+== compiled
+IN
+wsub0.cbl:18:1: a subscript of WN is 0, and has to be from 1 to 3
+-- status 3
+## wok
+== run
+IN
+SUB HAS RUN
+050707
+AFTER +000000000
+-- status 0
+== java
+IN
+SUB HAS RUN
+050707
+AFTER +000000000
+-- status 0
+== compiled
+IN
+SUB HAS RUN
+050707
+AFTER +000000000
+-- status 0
+## addr
+== run
+IN
+SUB HAS RUN
+050707
+AFTER +000000000
+-- status 0
+== java
+IN
+SUB HAS RUN
+050707
+AFTER +000000000
+-- status 0
+== compiled
+IN
+SUB HAS RUN
+050707
+AFTER +000000000
+-- status 0
+## giv0
+== run
+IN
+SUB HAS RUN
+giv0.cbl:33:24: LG is used, but it has no address
+-- status 3
+== java
+IN
+SUB HAS RUN
+a record is used, but it has no address
+-- status 3
+== compiled
+IN
+SUB HAS RUN
+giv0.cbl:33:24: LG is used, but it has no address
+-- status 3
+## giv1
+== run
+IN
+SUB HAS RUN
+giv1.cbl:33:1: LG is used, but it has no address
+-- status 3
+== java
+IN
+SUB HAS RUN
+a record is used, but it has no address
+-- status 3
+== compiled
+IN
+SUB HAS RUN
+giv1.cbl:33:1: LG is used, but it has no address
+-- status 3
+## ptr
+== run
+IN
+SUB HAS RUN
+ptr.cbl:33:1: RSUB gives back G, but LP after RETURNING does not have its type and usage
+-- status 3
+== java
+IN
+SUB HAS RUN
+ptr.cbl:33:1: RSUB gives back G, but LP after RETURNING does not have its type and usage
+-- status 3
+== compiled
+IN
+SUB HAS RUN
+ptr.cbl:33:1: RSUB gives back G, but LP after RETURNING does not have its type and usage
+-- status 3
+## exc
+== run
+IN
+EXC
+AFTER +000000000
+-- status 0
+== java
+IN
+EXC
+AFTER +000000000
+-- status 0
+== compiled
+IN
+EXC
+AFTER +000000000
+-- status 0
+## excy
+== run
+IN
+excy.cbl:18:1: LG is used, but it has no address
+-- status 3
+== java
+/home/demo/.cobaltite/scratch-moved/T1215/excy.cbl:18:1: not supported in Java: NOT ON EXCEPTION after a DISPLAY
+-- java refuses, status 1
+== compiled
+IN
+excy.cbl:18:1: LG is used, but it has no address
+-- status 3
+## ovf
+== run
+IN
+OVF
+AFTER +000000000
+-- status 0
+== java
+IN
+OVF
+AFTER +000000000
+-- status 0
+== compiled
+IN
+OVF
+AFTER +000000000
+-- status 0
+## item
+== run
+IN
+item.cbl:18:1: LG is used, but it has no address
+-- status 3
+== java
+IN
+SUB HAS RUN
+a record is used, but it has no address
+-- status 3
+== compiled
+IN
+item.cbl:18:1: LG is used, but it has no address
+-- status 3
+## itemx
+== run
+IN
+EXC
+AFTER +000000000
+-- status 0
+== java
+IN
+EXC
+AFTER +000000000
+-- status 0
+== compiled
+IN
+EXC
+AFTER +000000000
+-- status 0
+## pp
+== run
+IN
+pp.cbl:18:24: LG is used, but it has no address
+-- status 3
+== java
+IN
+SUB HAS RUN
+a record is used, but it has no address
+-- status 3
+== compiled
+IN
+pp.cbl:18:24: LG is used, but it has no address
+-- status 3
+## nest
+== run
+IN
+SUB HAS RUN
+nest.cbl:32:24: LG is used, but it has no address
+-- status 3
+== java
+IN
+SUB HAS RUN
+a record is used, but it has no address
+-- status 3
+== compiled
+IN
+SUB HAS RUN
+nest.cbl:32:24: LG is used, but it has no address
+-- status 3
+## rec
+== run
+IN
+rec.cbl:18:1: LG is used, but it has no address
+-- status 3
+== java
+IN
+SUB HAS RUN
+a record is used, but it has no address
+-- status 3
+== compiled
+IN
+rec.cbl:18:1: LG is used, but it has no address
+-- status 3
+## using
+== run
+IN
+using.cbl:18:1: LG is used, but it has no address
+-- status 3
+== java
+IN
+SUB HAS RUN
+a record is used, but it has no address
+-- status 3
+== compiled
+IN
+using.cbl:18:1: LG is used, but it has no address
+-- status 3
+## usel
+== run
+IN
+usel.cbl:18:1: LG is used, but it has no address
+-- status 3
+== java
+IN
+usel.cbl:18:1: LG is used, but it has no address
+-- status 3
+== compiled
+IN
+usel.cbl:18:1: LG is used, but it has no address
+-- status 3
+## part
+== run
+IN
+part.cbl:18:1: LG is used, but it has no address
+-- status 3
+== java
+IN
+part.cbl:18:1: a record is used, but it has no address
+-- status 3
+== compiled
+IN
+part.cbl:18:1: LG is used, but it has no address
+-- status 3
+## unused
+== run
+IN
+unused.cbl:18:1: LG is used, but it has no address
+-- status 3
+== java
+IN
+SUB HAS RUN
+AFTER +000000000
+-- status 0
+== compiled
+IN
+unused.cbl:18:1: LG is used, but it has no address
+-- status 3
+## recs
+== run
+/home/demo/.cobaltite/scratch-moved/T1215/recs.cbl:0:0: RMAIN gives back LRR with RETURNING, so it has to be called by another program
+-- status 3
+== java
+/home/demo/.cobaltite/scratch-moved/T1215/recs.cbl:1:1: RMAIN gives back LRR with RETURNING, so it has to be called by another program
+-- java refuses, status 1
+== compiled
+recs.cbl:0:0: not supported when compiling: RMAIN gives back LRR with RETURNING, so it has to be called by another program
+## group
+== run
+group.cbl:18:23: not supported: LG, whose length or contents depend on the size of a pointer, as addresses and RETURN-CODE have 8 bytes with P64, the default on 64-bit UNIX, and 4 with NOP64, the default on Windows (HRCDRHCDIR92, HRCDRHCDIR5S), and the platform is not known: give NOP64 for 4 bytes, or set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml
+-- status 1
+== java
+/home/demo/.cobaltite/scratch-moved/T1215/group.cbl:18:23: not supported: LG, whose length or contents depend on the size of a pointer, as addresses and RETURN-CODE have 8 bytes with P64, the default on 64-bit UNIX, and 4 with NOP64, the default on Windows (HRCDRHCDIR92, HRCDRHCDIR5S), and the platform is not known: give NOP64 for 4 bytes, or set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml
+-- java refuses, status 1
+== compiled
+group.cbl:18:23: not supported: LG, whose length or contents depend on the size of a pointer, as addresses and RETURN-CODE have 8 bytes with P64, the default on 64-bit UNIX, and 4 with NOP64, the default on Windows (HRCDRHCDIR92, HRCDRHCDIR5S), and the platform is not known: give NOP64 for 4 bytes, or set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml
+## size
+== run
+IN
+size.cbl:18:1: RSUB gives back R, which is not described as LF
+-- status 3
+== java
+/home/demo/.cobaltite/scratch-moved/T1215/size.cbl:18:1: not supported in Java: CALL of RSUB with BY VALUE or RETURNING where its header has something else
+-- java refuses, status 1
+== compiled
+IN
+size.cbl:18:1: RSUB gives back R, which is not described as LF
+-- status 3
+## stop
+== run
+IN
+stop.cbl:18:1: LG is used, but it has no address
+-- status 3
+== java
+IN
+SUB HAS RUN
+-- status 0
+== compiled
+IN
+stop.cbl:18:1: LG is used, but it has no address
+-- status 3
+## pmiss
+== run
+IN
+pmiss.cbl:31:1: P1 is used, but the program was called without it
+-- status 3
+== java
+/home/demo/.cobaltite/scratch-moved/T1215/pmiss.cbl:11:1: not supported in Java: records of the LINKAGE SECTION which are not parameters and get an address, which each call of Micro Focus unlinks without STICKY-LINKAGE
+-- java refuses, status 1
+== compiled
+IN
+pmiss.cbl:31:1: P1 is used, but the program was called without it
+-- status 3
+## pnull
+== run
+pnull.cbl:8:1: 0 is passed BY VALUE, but MID has the parameter P1 BY REFERENCE
+-- status 3
+== java
+/home/demo/.cobaltite/scratch-moved/T1215/pnull.cbl:11:1: not supported in Java: records of the LINKAGE SECTION which are not parameters and get an address, which each call of Micro Focus unlinks without STICKY-LINKAGE
+-- java refuses, status 1
+== compiled
+pnull.cbl:8:1: 0 is passed BY VALUE, but MID has the parameter P1 BY REFERENCE
+-- status 3
+## pomit
+== run
+IN
+pomit.cbl:31:1: P1 is used, but the program was called without it
+-- status 3
+== java
+/home/demo/.cobaltite/scratch-moved/T1215/pomit.cbl:11:1: not supported in Java: records of the LINKAGE SECTION which are not parameters and get an address, which each call of Micro Focus unlinks without STICKY-LINKAGE
+-- java refuses, status 1
+== compiled
+IN
+pomit.cbl:31:1: P1 is used, but the program was called without it
+-- status 3
+## pmissad
+== run
+IN
+pmissad.cbl:31:25: P1 is used, but it has no address
+-- status 3
+== java
+/home/demo/.cobaltite/scratch-moved/T1215/pmissad.cbl:11:1: not supported in Java: records of the LINKAGE SECTION which are not parameters and get an address, which each call of Micro Focus unlinks without STICKY-LINKAGE
+-- java refuses, status 1
+== compiled
+IN
+pmissad.cbl:31:25: P1 is used, but it has no address
+-- status 3
+## pshort
+== run
+IN
+pshort.cbl:31:1: P4 goes up to byte 6, but the program was called with something of 3 bytes
+-- status 3
+== java
+/home/demo/.cobaltite/scratch-moved/T1215/pshort.cbl:11:1: not supported in Java: records of the LINKAGE SECTION which are not parameters and get an address, which each call of Micro Focus unlinks without STICKY-LINKAGE
+-- java refuses, status 1
+== compiled
+IN
+pshort.cbl:31:1: P4 goes up to byte 6, but the program was called with something of 3 bytes
+-- status 3
+## pok
+== run
+IN
+SUB HAS RUN
+05
+AFTER +000000000
+-- status 0
+== java
+/home/demo/.cobaltite/scratch-moved/T1215/pok.cbl:11:1: not supported in Java: records of the LINKAGE SECTION which are not parameters and get an address, which each call of Micro Focus unlinks without STICKY-LINKAGE
+-- java refuses, status 1
+== compiled
+IN
+SUB HAS RUN
+05
+AFTER +000000000
+-- status 0
+## pnulls
+== run
+IN
+pnulls.cbl:31:27: P1 is used, but it has no address
+-- status 3
+== java
+/home/demo/.cobaltite/scratch-moved/T1215/pnulls.cbl:11:1: not supported in Java: records of the LINKAGE SECTION which are not parameters and get an address, which each call of Micro Focus unlinks without STICKY-LINKAGE
+-- java refuses, status 1
+== compiled
+IN
+pnulls.cbl:31:27: P1 is used, but it has no address
+-- status 3
+## short
+== run
+IN
+short.cbl:18:35: LE goes up to byte 10, but there are only 2 bytes from the address of its record on
+-- status 3
+== java
+IN
+SUB HAS RUN
+a record is used up to byte 10 of its storage, which has only 2 bytes
+-- status 3
+== compiled
+IN
+short.cbl:18:35: LE goes up to byte 10, but there are only 2 bytes from the address of its record on
+-- status 3
+## shorti
+== run
+IN
+shorti.cbl:18:48: LE goes up to byte 10, but there are only 2 bytes from the address of its record on
+-- status 3
+== java
+IN
+SUB HAS RUN
+a record is used up to byte 10 of its storage, which has only 2 bytes
+-- status 3
+== compiled
+IN
+shorti.cbl:18:48: LE goes up to byte 10, but there are only 2 bytes from the address of its record on
+-- status 3
+## shortok
+== run
+IN
+SUB HAS RUN
+05
+AFTER +000000000
+-- status 0
+== java
+IN
+SUB HAS RUN
+05
+AFTER +000000000
+-- status 0
+== compiled
+IN
+SUB HAS RUN
+05
+AFTER +000000000
+-- status 0
+## partl
+== run
+IN
+partl.cbl:18:1: LG is used, but it has no address
+-- status 3
+== java
+IN
+partl.cbl:18:1: a record is used, but it has no address
+-- status 3
+== compiled
+IN
+partl.cbl:18:1: LG is used, but it has no address
+-- status 3
+## qpmiss
+== run
+IN
+qpmiss.cbl:29:1: P1 is used, but the program was called without it
+-- status 3
+== java
+/home/demo/.cobaltite/scratch-moved/T1215/qpmiss.cbl:8:1: not supported in Java: CALL of MID with 0 of the 1 items which it uses, as P1 is used where Java does not find whether control gets to it
+-- java refuses, status 1
+== compiled
+IN
+qpmiss.cbl:29:1: P1 is used, but the program was called without it
+-- status 3
+## qpomit
+== run
+IN
+qpomit.cbl:29:1: P1 is used, but the program was called without it
+-- status 3
+== java
+/home/demo/.cobaltite/scratch-moved/T1215/qpomit.cbl:8:1: not supported in Java: CALL with OMITTED or NULL, which pass a null address
+-- java refuses, status 1
+== compiled
+IN
+qpomit.cbl:29:1: P1 is used, but the program was called without it
+-- status 3
+## qpmissad
+== run
+IN
+qpmissad.cbl:29:25: P1 is used, but it has no address
+-- status 3
+== java
+IN
+SUB HAS RUN
+a record is used, but it has no address
+-- status 3
+== compiled
+IN
+qpmissad.cbl:29:25: P1 is used, but it has no address
+-- status 3
+## qpshort
+== run
+IN
+qpshort.cbl:29:1: P4 goes up to byte 6, but the program was called with something of 3 bytes
+-- status 3
+== java
+/home/demo/.cobaltite/scratch-moved/T1215/qpshort.cbl:8:1: not supported in Java: CALL with B, which is shorter than P2
+-- java refuses, status 1
+== compiled
+IN
+qpshort.cbl:29:1: P4 goes up to byte 6, but the program was called with something of 3 bytes
+-- status 3
+## qpok
+== run
+IN
+SUB HAS RUN
+05
+AFTER +000000000
+-- status 0
+== java
+IN
+SUB HAS RUN
+05
+AFTER +000000000
+-- status 0
+== compiled
+IN
+SUB HAS RUN
+05
+AFTER +000000000
+-- status 0
+## qpnulls
+== run
+IN
+qpnulls.cbl:29:27: P1 is used, but it has no address
+-- status 3
+== java
+IN
+SUB HAS RUN
+a record is used, but it has no address
+-- status 3
+== compiled
+IN
+qpnulls.cbl:29:27: P1 is used, but it has no address
+-- status 3
+## first
+== run
+IN
+first.cbl:19:1: P1 is used, but the program was called without it
+-- status 3
+== java
+IN
+first.cbl:19:1: P1 is used, but the program was called without it
+-- status 3
+== compiled
+IN
+first.cbl:19:1: P1 is used, but the program was called without it
+-- status 3
+## outer
+== run
+IN
+outer.cbl:16:1: LG is used, but it has no address
+-- status 3
+== java
+IN
+SUB HAS RUN
+a record is used, but it has no address
+-- status 3
+== compiled
+IN
+outer.cbl:16:1: LG is used, but it has no address
+-- status 3
+## loop
+== run
+IN
+loop.cbl:18:45: LG is used, but it has no address
+-- status 3
+== java
+IN
+SUB HAS RUN
+a record is used, but it has no address
+-- status 3
+== compiled
+IN
+loop.cbl:18:45: LG is used, but it has no address
+-- status 3
+## condy
+== run
+IN
+AFTER +000000000
+-- status 0
+== java
+IN
+AFTER +000000000
+-- status 0
+== compiled
+IN
+AFTER +000000000
+-- status 0
+## alias
+== run
+IN
+alias.cbl:18:1: LG is used, but it has no address
+-- status 3
+== java
+IN
+SUB HAS RUN
+a record is used, but it has no address
+-- status 3
+== compiled
+IN
+alias.cbl:18:1: LG is used, but it has no address
+-- status 3
+## two
+== run
+IN
+two.cbl:18:20: RSUB2 gives back 4 bytes, but LN after RETURNING has 2
+-- status 3
+== java
+IN
+two.cbl:18:20: RSUB2 cannot be called here
+-- status 3
+== compiled
+IN
+two.cbl:18:20: RSUB2 gives back 4 bytes, but LN after RETURNING has 2
+-- status 3
+## twof
+== run
+IN
+SUB HAS RUN
+twof.cbl:46:24: LG is used, but it has no address
+-- status 3
+== java
+IN
+SUB HAS RUN
+a record is used, but it has no address
+-- status 3
+== compiled
+IN
+SUB HAS RUN
+twof.cbl:46:24: LG is used, but it has no address
+-- status 3
+## entry
+== run
+IN
+entry.cbl:18:1: CALL of the entry point RENT before RSUB itself was called, which an entry point can only be after (HRPGRHPROG03)
+-- status 3
+== java
+IN
+entry.cbl:18:1: CALL of the entry point RENT before RSUB itself was called, which an entry point can only be after (HRPGRHPROG03)
+-- status 3
+== compiled
+IN
+entry.cbl:18:1: CALL of the entry point RENT before RSUB itself was called, which an entry point can only be after (HRPGRHPROG03)
+-- status 3
+## free
+== run
+IN
+free.cbl:18:116: LG is used, but its address is not that of any storage, or of storage which is gone
+-- status 3
+== java
+IN
+SUB HAS RUN
+a record is used, but its address is that of storage which is gone
+-- status 3
+== compiled
+IN
+free.cbl:18:116: LG is used, but its address is not that of any storage, or of storage which is gone
+-- status 3
+## edit
+== run
+IN
+edit.cbl:18:1: LG is used, but it has no address
+-- status 3
+== java
+IN
+SUB HAS RUN
+a record is used, but it has no address
+-- status 3
+== compiled
+IN
+edit.cbl:18:1: LG is used, but it has no address
+-- status 3
+## red
+== run
+IN
+red.cbl:18:1: LG is used, but it has no address
+-- status 3
+== java
+IN
+red.cbl:18:1: LG is used, but it has no address
+-- status 3
+== compiled
+IN
+red.cbl:18:1: LG is used, but it has no address
+-- status 3
+## argsub
+== run
+IN
+argsub.cbl:18:1: a subscript of WN is 0, and has to be from 1 to 3
+-- status 3
+== java
+IN
+argsub.cbl:18:1: Index -1 out of bounds for length 3
+-- status 3
+== compiled
+IN
+argsub.cbl:18:1: a subscript of WN is 0, and has to be from 1 to 3
+-- status 3
+## argok
+== run
+IN
+argok.cbl:18:1: LG is used, but it has no address
+-- status 3
+== java
+IN
+SUB HAS RUN
+a record is used, but it has no address
+-- status 3
+== compiled
+IN
+argok.cbl:18:1: LG is used, but it has no address
+-- status 3
+## partc
+== run
+IN
+partc.cbl:18:1: LG is used, but it has no address
+-- status 3
+== java
+IN
+SUB HAS RUN
+a record is used, but it has no address
+-- status 3
+== compiled
+IN
+partc.cbl:18:1: LG is used, but it has no address
+-- status 3
+## odo
+== run
+odo.cbl:19:58: not supported: LO after RETURNING, which is not a number and has 9 bytes, more than the 4 of the system area in which it comes back (HRLHLHPDF804, HRLHLHDPF602) (UCA022 unspecified.calls.returning-beyond-system-area-mf, undefined: an item after RETURNING or GIVING of a CALL with the standard call convention which is not a number and is larger than the system area, which has the size of an address is not settled by the manuals (searched: HRLHLHDPF602 (Procedure Division header) of Visual COBOL, by which the system may become catastrophically corrupt then, and HRLHLHPDF804 (CALL), by which the value has at most the size of the system area; docs/evidence/README.md#micro-focus-call-convention-1024-t0595-2026-12-26); no level accepts it)
+-- status 1
+== java
+/home/demo/.cobaltite/scratch-moved/T1215/odo.cbl:19:58: not supported: LO after RETURNING, which is not a number and has 9 bytes, more than the 4 of the system area in which it comes back (HRLHLHPDF804, HRLHLHDPF602) (UCA022 unspecified.calls.returning-beyond-system-area-mf, undefined: an item after RETURNING or GIVING of a CALL with the standard call convention which is not a number and is larger than the system area, which has the size of an address is not settled by the manuals (searched: HRLHLHDPF602 (Procedure Division header) of Visual COBOL, by which the system may become catastrophically corrupt then, and HRLHLHPDF804 (CALL), by which the value has at most the size of the system area; docs/evidence/README.md#micro-focus-call-convention-1024-t0595-2026-12-26); no level accepts it)
+-- java refuses, status 1
+== compiled
+odo.cbl:19:58: not supported: LO after RETURNING, which is not a number and has 9 bytes, more than the 4 of the system area in which it comes back (HRLHLHPDF804, HRLHLHDPF602) (UCA022 unspecified.calls.returning-beyond-system-area-mf, undefined: an item after RETURNING or GIVING of a CALL with the standard call convention which is not a number and is larger than the system area, which has the size of an address is not settled by the manuals (searched: HRLHLHDPF602 (Procedure Division header) of Visual COBOL, by which the system may become catastrophically corrupt then, and HRLHLHPDF804 (CALL), by which the value has at most the size of the system area; docs/evidence/README.md#micro-focus-call-convention-1024-t0595-2026-12-26); no level accepts it)
+## c1024
+== run
+c1024.cbl:22:1: not supported: RSUB has the call convention 0, but is called with 1024, by which the COBOL system may become corrupt (HRLHLHPDF804, HRLHLHDPF602) (UCA019 unspecified.calls.other-convention-in-called-program-mf, undefined: a CALL with another call convention than that of the program which it calls, 0 and 1024 is not settled by the manuals (searched: HRLHLHPDF804 (CALL) and HRLHLHDPF602 (Procedure Division header) of Visual COBOL, by which the COBOL system may become corrupt then); no level accepts it)
+-- status 3
+== java
+/home/demo/.cobaltite/scratch-moved/T1215/c1024.cbl:1:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL only (HRCDRHCDIR2M)
+-- java refuses, status 1
+== compiled
+c1024.cbl:22:1: not supported when compiling: not supported: RSUB has the call convention 0, but is called with 1024, by which the COBOL system may become corrupt (HRLHLHPDF804, HRLHLHDPF602) (UCA019 unspecified.calls.other-convention-in-called-program-mf, undefined: a CALL with another call convention than that of the program which it calls, 0 and 1024 is not settled by the manuals (searched: HRLHLHPDF804 (CALL) and HRLHLHDPF602 (Procedure Division header) of Visual COBOL, by which the COBOL system may become corrupt then); no level accepts it)
+## inv
+== run
+IN
+inv.cbl:21:1: LG is used, but it has no address
+-- status 3
+== java
+/home/demo/.cobaltite/scratch-moved/T1215/inv.cbl:26:1: not supported in Java: C, which inherits from , which is neither Base, Dependent nor one of the given classes
+-- java refuses, status 1
+== compiled
+IN
+inv.cbl:21:1: LG is used, but it has no address
+-- status 3
+## invs
+== run
+IN
+invs.cbl:21:35: LE goes up to byte 10, but there are only 2 bytes from the address of its record on
+-- status 3
+== java
+/home/demo/.cobaltite/scratch-moved/T1215/invs.cbl:26:1: not supported in Java: C, which inherits from , which is neither Base, Dependent nor one of the given classes
+-- java refuses, status 1
+== compiled
+IN
+invs.cbl:21:35: LE goes up to byte 10, but there are only 2 bytes from the address of its record on
+-- status 3
+## invok
+== run
+IN
+METHOD HAS RUN
+050707
+AFTER +000000000
+-- status 0
+== java
+/home/demo/.cobaltite/scratch-moved/T1215/invok.cbl:26:1: not supported in Java: C, which inherits from , which is neither Base, Dependent nor one of the given classes
+-- java refuses, status 1
+== compiled
+IN
+METHOD HAS RUN
+050707
+AFTER +000000000
+-- status 0
+## ren
+== run
+IN
+ren.cbl:19:1: LG is used, but it has no address
+-- status 3
+== java
+/home/demo/.cobaltite/scratch-moved/T1215/ren.cbl:19:1: not supported in Java: CALL with LR
+-- java refuses, status 1
+== compiled
+IN
+ren.cbl:19:1: LG is used, but it has no address
+-- status 3
+## file
+== run
+IN
+file.cbl:18:1: LG is used, but it has no address
+-- status 3
+== java
+IN
+SUB HAS RUN
+file.cbl:40:30: not supported: writing F, as Micro Focus ends lines with x"0D0A" on Windows and with x"0A" on UNIX (BKFHFHORGSS005), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml
+-- status 3
+== compiled
+IN
+file.cbl:18:1: LG is used, but it has no address
+-- status 3
+## lib
+== run
+IN
+lib.cbl:18:1: LG is used, but it has no address
+-- status 3
+== java
+IN
+lib.cbl:18:1: LG is used, but it has no address
+-- status 3
+== compiled
+IN
+lib.cbl:18:1: LG is used, but it has no address
+-- status 3
+## setg
+== run
+IN
+SUB HAS RUN
++0000000005
+AFTER +000000000
+-- status 0
+== java
+/home/demo/.cobaltite/scratch-moved/T1215/setg.cbl:18:1: not supported in Java: ADDRESS OF LG
+-- java refuses, status 1
+== compiled
+IN
+SUB HAS RUN
++0000000005
+AFTER +000000000
+-- status 0
+## seth
+== run
+IN
+seth.cbl:18:1: LG is used, but it has no address
+-- status 3
+== java
+/home/demo/.cobaltite/scratch-moved/T1215/seth.cbl:18:1: not supported in Java: ADDRESS OF LG
+-- java refuses, status 1
+== compiled
+IN
+seth.cbl:18:1: LG is used, but it has no address
+-- status 3
+## inv
+== run
+IN
+inv.cbl:21:1: LG is used, but it has no address
+-- status 3
+== java
+IN
+METHOD HAS RUN
+a record is used, but it has no address
+-- status 3
+== compiled
+IN
+inv.cbl:21:1: LG is used, but it has no address
+-- status 3
+## invs
+== run
+IN
+invs.cbl:21:35: LE goes up to byte 10, but there are only 2 bytes from the address of its record on
+-- status 3
+== java
+IN
+METHOD HAS RUN
+a record is used up to byte 10 of its storage, which has only 2 bytes
+-- status 3
+== compiled
+IN
+invs.cbl:21:35: LE goes up to byte 10, but there are only 2 bytes from the address of its record on
+-- status 3
+## invok
+== run
+IN
+METHOD HAS RUN
+050707
+AFTER +000000000
+-- status 0
+== java
+IN
+METHOD HAS RUN
+050707
+AFTER +000000000
+-- status 0
+== compiled
+IN
+METHOD HAS RUN
+050707
+AFTER +000000000
+-- status 0
+## ret
+== run
+IN
+SUB HAS RUN
+ret.cbl:33:14: LG is used, but it has no address
+-- status 3
+== java
+IN
+SUB HAS RUN
+a record is used, but it has no address
+-- status 3
+== compiled
+IN
+SUB HAS RUN
+ret.cbl:33:14: LG is used, but it has no address
+-- status 3
+## elem
+== run
+IN
+SUB HAS RUN
+elem.cbl:33:14: LG is used, but it has no address
+-- status 3
+== java
+IN
+SUB HAS RUN
+a record is used, but it has no address
+-- status 3
+== compiled
+IN
+SUB HAS RUN
+elem.cbl:33:14: LG is used, but it has no address
+-- status 3
+## addr
+== run
+IN
+SUB HAS RUN
+050707
+AFTER 0000
+-- status 0
+== java
+IN
+SUB HAS RUN
+050707
+AFTER 0000
+-- status 0
+== compiled
+IN
+SUB HAS RUN
+050707
+AFTER 0000
+-- status 0
+## ret
+== run
+ret.cbl:31:20: not supported: RETURNING in the header, as cobc does not give its item any storage
+ret.cbl:33:11: not supported: R, as it does not have storage of its own, nor is it a parameter
+-- status 1
+== java
+/home/demo/.cobaltite/scratch-moved/T1215/ret.cbl:31:20: not supported: RETURNING in the header, as cobc does not give its item any storage
+/home/demo/.cobaltite/scratch-moved/T1215/ret.cbl:33:11: not supported: R, as it does not have storage of its own, nor is it a parameter
+-- java refuses, status 1
+== compiled
+ret.cbl:31:20: not supported: RETURNING in the header, as cobc does not give its item any storage
+ret.cbl:33:11: not supported: R, as it does not have storage of its own, nor is it a parameter
+## elem
+== run
+elem.cbl:31:20: not supported: RETURNING in the header, as cobc does not give its item any storage
+elem.cbl:33:11: not supported: R, as it does not have storage of its own, nor is it a parameter
+-- status 1
+== java
+/home/demo/.cobaltite/scratch-moved/T1215/elem.cbl:31:20: not supported: RETURNING in the header, as cobc does not give its item any storage
+/home/demo/.cobaltite/scratch-moved/T1215/elem.cbl:33:11: not supported: R, as it does not have storage of its own, nor is it a parameter
+-- java refuses, status 1
+== compiled
+elem.cbl:31:20: not supported: RETURNING in the header, as cobc does not give its item any storage
+elem.cbl:33:11: not supported: R, as it does not have storage of its own, nor is it a parameter
+## addr
+== run
+addr.cbl:31:20: not supported: RETURNING in the header, as cobc does not give its item any storage
+addr.cbl:33:11: not supported: R, as it does not have storage of its own, nor is it a parameter
+-- status 1
+== java
+/home/demo/.cobaltite/scratch-moved/T1215/addr.cbl:31:20: not supported: RETURNING in the header, as cobc does not give its item any storage
+/home/demo/.cobaltite/scratch-moved/T1215/addr.cbl:33:11: not supported: R, as it does not have storage of its own, nor is it a parameter
+-- java refuses, status 1
+== compiled
+addr.cbl:31:20: not supported: RETURNING in the header, as cobc does not give its item any storage
+addr.cbl:33:11: not supported: R, as it does not have storage of its own, nor is it a parameter

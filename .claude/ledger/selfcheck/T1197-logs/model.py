@@ -41,7 +41,7 @@ class S:
                 if i==s.c and t-a>s.lim(i): s.passed=True
                 elif i is not None: go(i,min(t-s.at[i],s.lim(i))); return
                 t+=d
-            s.passed=False
+            s.passed=s.passed and s.cur()!=s.n(s.c)
         elif k=='Home': go(0,0)
         elif k=='End':
             L=s.lim(s.c); e=min(hi-1,L) 
@@ -52,7 +52,6 @@ class S:
             else: go(last,0)
         elif k=='Undo':
             F[lo:hi]=s.o[0][lo:hi]; s.typed[s.c]=s.o[2]
-            if not(c==s.o[1]==lo): s.open2=True; 
             s.pos=s.o[1]; s.u=(c!=s.o[1] or s.o[1]!=lo)
         elif k=='ClearToEnd': F[c:hi]=' '*(hi-c); s.typed[s.c]=0; s.pos=c
         elif k=='ClearField': F[lo:hi]=' '*(hi-lo); s.typed[s.c]=0; s.pos=lo
@@ -61,13 +60,13 @@ fr={'X':([''],[0],0,[0]),'Xv':(['vwxyz'],[0],0,[0]),'Xvn':(['vwxyz'],[0],0,[0]),
 'T':(['',''],[0,0],1,[0,80]),'Tred':(['',''],[0,0],1,[0,80]),'Tp':(['',''],[1,1],1,[0,80]),'Tside':(['',''],[0,0],1,[0,119]),'Tgap':(['',''],[0,0],1,[0,320]),'Tthree':(['','',''],[0]*3,1,[0,119,160]),
 'S':(['',''],[1,1],0,[0,80]),'Sauto':(['',''],[1,1],1,[0,80]),'Ssec':(['',''],[0,1],0,[0,80]),'Snopr':(['',''],[0,1],0,[0,80]),'Sv':(['','pqrs'],[1,1],0,[0,80]),'Svn':(['','pq'],[1,1],0,[0,80]),
 'Sn3':(['','',''],[1]*3,0,[0,80,160]),'Sone':([''],[1],0,[0]),'Sord':(['',''],[1,1],0,[160,0]),'M':([' '*170],[0],0,[0]),'Mx':(['x'*170],[0],0,[0]),'M75':(['vwxyzvwxyz'],[0],0,[75]),
-'SM':([' '*170,''],[1,1],0,[0,320]),'SMx':([('x'*100).ljust(170),''],[1,1],0,[0,320]),'Su':(['Tokyo     '],[1],0,[0])}
+'SM':([' '*170,''],[1,1],0,[0,320]),'SMx':([('x'*100).ljust(170),''],[1,1],0,[0,320]),'Su':(['Tokyo     '],[1],0,[0]),'SM1':([' '*170],[1],0,[0]),'Sc1':([''],[1],0,[0]),'Sc2':(['',''],[1,1],0,[0,80])}
 fr['Sn']=fr['S']; bad=n=0
 for l in open(os.path.dirname(os.path.abspath(__file__))+'/cases.txt'):
     if l[0]=='#' or not l.strip(): continue
     f,num,keys,exp,sit,tag=l.rstrip('\n').split('|')
     if f not in fr or re.search('Insert|F3',keys): continue
-    v,p,k,at=fr[f]; s=S([x.ljust(5) for x in v],p,k,at)
+    v,p,k,at=fr[f]; s=S([x.ljust(5) for x in v],p,k,at); s.pos=3 if f in('Sc1','Sc2') else 0; s.snap()
     for a,b in re.findall(r'\{(\w+)\}|(.)',keys):
         s.key(a or b)
         if a=='Undo' and s.u: s.open='USC054'

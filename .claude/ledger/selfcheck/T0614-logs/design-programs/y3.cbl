@@ -1,0 +1,10 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. T.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 T. 02 E PIC X OCCURS 3.
+       PROCEDURE DIVISION.
+       M.
+           MOVE "CAB" TO T.
+           SORT E ON ASCENDING KEY E. DISPLAY T.
+           STOP RUN.

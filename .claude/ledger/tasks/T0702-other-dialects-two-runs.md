@@ -1,12 +1,12 @@
 ---
 id: T0702
 title: Other dialects - two cobaltite runs that update one relative or indexed file lose updates silently
-state: review
+state: running
 priority: medium
 owner: runtime-engineer
 size: S
 estimate_h: 5
-actual_min: 32
+actual_min: 41
 progress: 30
 branch: t0702-locks
 worktree: ../koopa-rs-t0702-locks
@@ -21,9 +21,13 @@ T0676 locks the file only for Micro Focus. For IBM, GnuCOBOL, Fujitsu, Hitachi, 
 From the final review of T0676: in a folder without write permission CLOSE now writes in place (before: status 30), so two runs of the other dialects can undo each other's changes there too.
 
 ## Time
+- 2026-12-30 14:12 → (open) runtime-engineer (code)
+- 2026-12-30 14:02 → 2026-12-30 14:11 internal-designer (design, return 1) 9 min
 - 2026-12-30 13:24 → 2026-12-30 13:56 internal-designer (design) 32 min
 
 ## Log
+- 2026-12-30 15:02 runtime-engineer: process 2534563 on i-028999688ff54d86c was mine and is ended, 100 others of the same kind before it: the case program of a failed test looped at ACCEPT, as GnuCOBOL leaves the item at the end of the input. No lock was waited for. The program ends with its input now, and a session ends its run when its test fails. Commit 1 made, tested alone next.
+- 2026-12-30 14:28 runtime-engineer: main merged; Rust and Java of T0702 written, tests in two_runs/dialects.rs; first build in the pool. MADE stays for the order of the keys only: without it the order of duplicates is wrong where the file has its orders (FBR-184, tried: scratch T0702/code/MADE.cbl).
 - 2026-12-30 13:53 internal-designer: design of T0702 and T1209 in t0702-locks: design/files-between-runs.md (two sections "Other dialects"), rows FBR-052 and FBR-140 to 180, evidence `other-dialects-two-runs`. Trials: selfcheck/T0702-logs/design-*.log. Code by my count 5 h for T0702, 2 h for T1209.
 - 2026-12-30 13:10 task-investigator: study: true in main (GC and IBM lose the first update). ACU, RM, Fujitsu and Hitachi do not run such programs: nothing to do. studies/T0702.md; D1 to D3 wait for the PM; 3.5 h and 1.5 h.
 
@@ -74,6 +78,8 @@ Two commits: 1. T0702 (FBR-140 to 148, 159 to 180), 2. T1209 (FBR-151 to 158, 18
 | A program of MF copies or deletes a file which a GC or IBM program of its run has open | done | UCA060, UCA056, UFI069 | CLOSE first |
 
 ## Result
+- 2026-12-30 14:11 design after review 1: ea11c1444; reply to each point: OUTPUT 1 → FBR-154, 155, 181, 182; 39 → "With what it is compared", FBR-156, 183 to 188; 9/065 → FBR-161; Windows → FBR-164; tests → table "Which row is tested where".
 - 2026-12-30 13:56 design handed over: b049c0aee in t0702-locks; FBR-140 to 180; selfcheck/T0702-design.tsv whole. For the PM: one store and never 93 inside a run (IBM); 39 for a second SELECT with other keys; the retry of 0.2 s on Windows.
 - 2026-12-30 pm: decisions: D1 61 as for the other files; D2 93 (SHAREOPTIONS 1); D3 the run ends with a message.
 - 2026-12-30 14:15 pm: choices confirmed: IBM never 93 inside one run; Windows retries OPEN for 0.2 s. NOT confirmed without the review: 39 for a second SELECT with other keys (would stop programs that run right today): the review looks for the page; without one it goes on as today and is told.
+- 2026-12-30 14:25 pm: 2b (39 for the only SELECT open): the same answer as the SELECT gets today in a run of its own on that file with its recorded keys: if that is 39, 39 here too; if it is 00 today, only while another SELECT is open. The review checks which.

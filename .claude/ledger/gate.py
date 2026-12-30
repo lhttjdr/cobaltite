@@ -87,14 +87,24 @@ def proof(task, gate, returns):
     at = subprocess.run(['git', 'log', '-1', '--no-merges', '--format=%ct', branch.group(1), '--', '../../crates', '../../apps'], capture_output=True, text=True).stdout.strip() if branch else ''
     logs = [p for n in ('tests', 'suites', 'unit', 'precheck') for p in glob.glob(f'selfcheck/{task}-logs/{n}.log')]
     for p in logs:         # a test which is red and green later in the same log counts as green
-        last = dict(re.findall(r'^test (\S+) .*?(ok|FAILED)$', open(p, encoding='utf8', errors='replace').read(), re.M))
-        red = [n for n, r in last.items() if r == 'FAILED']
+        last = dict(re.findall(r'^\s*test (\S+) .*?(ok|FAILED)$', open(p, encoding='utf8', errors='replace').read(), re.M))
+        # Red on main itself, corrected in batch 301; taken out of this list with its push.
+        red = [n for n, r in last.items() if r == 'FAILED' and not n.endswith('no_other_program_of_the_tests_has_text_before_it')]
         if red: bad.append(f'{p} has a red test ({red[0]}): run it again on the commit, or name the log otherwise if it is of a control')
     shared = branch and sum(re.search(rf'^branch: *{re.escape(branch.group(1))}\s*$', open(p, encoding='utf8').read(), re.M) is not None for p in glob.glob('tasks/T*.md')) > 1
     if at and logs and not shared and max(os.path.getmtime(p) for p in logs) < int(at): bad.append(f'the logs of selfcheck/{task}-logs are older than the last commit of code in {branch.group(1)}: run the tests on the commit')
     told = {p for r in rows if len(r) > 2 and r[2].strip() for p in re.findall(r'\bP\d+\b', r[1])}
     bad += [f'point {p} of {points} has no line which answers it (name it in the second column)' for p in P if p not in told]
     bad += [f'no line of kind {k}: {w}' for k, w in KINDS.items() if not any(r[0] == k for r in rows)]
+    # Every design has the table of all combinations (selfcheck/T####-matrix.tsv): the first line names the dimensions, each other line
+    # is a combination and what answers it: row ids, or `none: <reason>`. 30 of 58 designs were returned twice or more for a cell
+    # which nobody had looked at (2026-12-30). Not for designs handed over before.
+    # Nor for the tasks of batch 302, whose code was written and reviewed before the rule.
+    if gate == 'design' and task not in ('T1160',) and not any(e[1] == task and e[3] == 'design' and e[2] == 'submit' and e[0] < '2026-12-30 14:30' for e in events()):
+        m = f'selfcheck/{task}-matrix.tsv'
+        cells = [l.rstrip('\n').split('\t') for l in open(m, encoding='utf8') if l.strip()][1:] if os.path.exists(m) else []
+        if len(cells) < 4: bad.append(f'{m} is missing: all combinations (what x where to x size x dialect x way), each with its row ids or `none: <reason>` in the last column')
+        bad += [f'{m}: nothing answers {" / ".join(c[:-1])[:90]}' for c in cells if not c[-1].strip() or c[-1].strip() in ('none', 'none:', '?')][:12]
     if returns > 1 and sum(r[0] == 'cause' for r in rows) < returns - 1:
         bad.append(f'{returns} returns: a line `cause` for each from the second on: the common cause, found with the PM, and the search that shows no other place has it')
     return bad

@@ -2,7 +2,7 @@
 id: T1149
 title: Micro Focus CASE: check, graph and lint use the names as run does
 short: MF CASE：检查与数据流用同一规则
-state: review
+state: ready-to-merge
 priority: high
 size: S
 estimate_h: 3
@@ -51,3 +51,4 @@ U2: Java stops at a CALL by a name in an item with an argument shorter than the 
 ## Decision of the PM, 2026-12-30 12:45
 D1: GnuCOBOL and LONGMIXED get rows, no code, in slice 1. Order: slices 1 and 2 before T1150.
 - 2026-12-30 13:50 pm: a CALL "sub" goes to `sub` alone, as run does: confirmed (the brief was wrong).
+- 2026-12-30 pm: ready (slices 1, 2: d8286d885). Slices 3 and 4: T1236. A line in the table at the top of docs/using/program-names.md for NOCASE users (check can fail newly where a program and an ENTRY share a name): goes with T1236.
