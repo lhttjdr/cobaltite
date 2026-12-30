@@ -162,7 +162,7 @@ The lines with "in the run" end it where the operand is reached. All others are 
 | Name in the record of a closed file | those of `UFI039` | in the run |
 | Several programs | `there are several programs <S>` | in the run |
 | Routine of the library | that of `libraries::refused`, with `ADDRESS OF PROGRAM` for the statement | in the run |
-| Routine of the run-time system | `not supported: ADDRESS OF PROGRAM <S>, a routine of the run-time system, which Cobaltite executes only for a CALL of its name. So there is no address to give` | in the run |
+| Routine of the run-time system | `not supported: ADDRESS OF PROGRAM <S>, a routine of the run-time system, which no pointer can call in Cobaltite. So there is no address to give` | in the run |
 | `CALL` of the pointer | `the program in P is called, but it is NULL` | in the run |
 | `CALL` after `CANCEL` | `P is called, but it does not have the address of a program, or of one which was cancelled` | in the run |
 
@@ -173,20 +173,24 @@ The warnings for a program which was not given:
 
 ## SET … TO ENTRY of a routine of the run-time system
 
-**The `SET` goes on, and the `CALL` of the pointer ends the run with the cause**: the routine is there, and is executed only for a `CALL` of its name. The value is not wrong until then: it is not `NULL`, as for each name which is not available (HRLHLHPDFC03). For Micro Focus alone (`Pointers::MicroFocus`): IBM ends at the `SET`, and GnuCOBOL gives `NULL`.
+**The `SET` goes on, and the `CALL` of the pointer ends the run with the cause**: the routine is there, and no pointer can call it. Most are executed for a `CALL` of their name; 33 of the 80 are refused there too (18 of OpenTP1, 13 of the MQI, `MFU_GET_FILE` and `MFUGETF`), so the words do not send the user to that `CALL`. The value is not wrong until then: it is not `NULL`, as for each name which is not available (HRLHLHPDFC03). For Micro Focus alone (`Pointers::MicroFocus`): IBM ends at the `SET`, and GnuCOBOL gives `NULL`.
 
 | Part | What | Used by |
 | --- | --- | --- |
-| `cobaltite-description`, `services.rs`: `no_call(name)`, `warned_of_entry(name)` | The end of the message of the `CALL`, and the warning; `None` for a name which is none of `routines`. The words after the name are `ONLY_CALLED`, also those of `no_address` | run, compiled, Java |
+| `cobaltite-description`, `services.rs`: `no_call(name)`, `warned_of_entry(name)` | The end of the message of the `CALL`, and the warning; `None` for a name which is none of `routines`. The words after the name are `NO_POINTER`, also those of `no_address` | run, compiled, Java |
 | `cobaltite-runtime`, `pointer.rs`: `Callable::Unavailable(why)`, with the text of `no_call` | What the address has. `entry` gives it last, after a program, an entry point and an answer of `[[calls]]`; a routine of the library ended the run before | run, compiled |
-| `Cobol.Addresses.ofOnlyCalled`, `CobolLibrary.addressOfEntry` | The same in Java, for a literal and for an item | Java |
+| `Cobol.Addresses.ofRoutine`, `CobolLibrary.addressOfEntry` | The same in Java, for a literal and for an item | Java |
 | `cobaltite-ir`, `programs.rs`: `addresses_of_routines` | The literals of such routines which nothing in the run has, by the search of `missing_programs`: found by either reading of the letters is there | run, compile, test, java, `check --for` |
 
-- **The message**: `P is called, but it has the address that SET ... TO ENTRY gave for "MQCONN", a routine of the run-time system, which Cobaltite executes only for a CALL of its name`. It does not begin with `not supported`: that ends all of a run of `cobaltite test`, and here only the test case which gets to the `CALL` is in error.
-- **The warning** before the first statement, for a literal: `SET ... TO ENTRY "MQCONN", a routine of the run-time system, which Cobaltite executes only for a CALL of its name. A CALL of the pointer ends the run`. ID `run.program.routine-address`, kind `not-executable`, as `run.program.shared-name`. A name in an item is known only in the run, and there the `CALL` tells it.
+- **The message**: `P is called, but it has the address that SET ... TO ENTRY gave for "MQCONN", a routine of the run-time system, which no pointer can call in Cobaltite`. It does not begin with `not supported`: that ends all of a run of `cobaltite test`, and here only the test case which gets to the `CALL` is in error.
+- **The warning** before the first statement, for a literal: `SET ... TO ENTRY "MQCONN", a routine of the run-time system, which no pointer can call in Cobaltite. A CALL of this address ends the run`. ID `run.program.routine-address`, kind `not-executable`, as `run.program.shared-name`. A name in an item is known only in the run, and there the `CALL` tells it.
 - **Ruled out**: to end at the `SET`, as `ADDRESS OF PROGRAM` does. Programs which only set or compare the pointer run to their end.
 
-Rows: PGA-138 to 163.
+`compile` and `java` tell the text; they have no document with the ID. `compile` does not know the description of the run, so it warns also where `[[calls]]` answers the name.
+
+With an answer of `[[calls]]` the pointer has the name which is described, and its `CALL` goes the way of a `CALL` of that name: a Pro\*COBOL program executes a routine of SQLLIB itself, and a routine for unit tests is refused outside a test case (PGA-170).
+
+Rows: PGA-138 to 170.
 
 ## Effect on programs
 

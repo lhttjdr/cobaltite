@@ -195,7 +195,7 @@ ids! {
     RUN_ASSUMED = "run.rules.assumed", "rules which what the program does depends on, and which are only assumed";
     RUN_LIBRARY = "run.call.library-routine", "a CALL, SET ... TO ENTRY or ADDRESS OF PROGRAM of a routine of the library of the compiler which Cobaltite does not have";
     RUN_NOT_GIVEN = "run.program.not-given", "ADDRESS OF PROGRAM of a program which was not given, so that its value is NULL";
-    RUN_ROUTINE_ADDRESS = "run.program.routine-address", "SET ... TO ENTRY of a routine of the run-time system, such as MQCONN, which is executed only for a CALL of its name, so that a CALL of the pointer ends the run";
+    RUN_ROUTINE_ADDRESS = "run.program.routine-address", "SET ... TO ENTRY of a routine of the run-time system, such as MQCONN, which no pointer can call, so that a CALL of this address ends the run";
     RUN_UNUSED = "run.input.unused", "what the description of the input has, and the program did not need";
     RUN_NOT_DONE = "run.sql.not-done", "what an SQL statement asked for beside its result, and was not done, as a trace";
 }

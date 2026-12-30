@@ -47,11 +47,11 @@ fn is_routine(name: &str) -> bool {
 /// pointer can call it (HRLHLHCLANU045F012).
 pub fn no_address(name: &str) -> Option<String> {
     let name = name.trim_matches([' ', '\0']);
-    is_routine(&name.to_uppercase()).then(|| format!("not supported: ADDRESS OF PROGRAM {}{ONLY_CALLED}{NO_ADDRESS}", cobaltite_rules::libraries::shown(name)))
+    is_routine(&name.to_uppercase()).then(|| format!("not supported: ADDRESS OF PROGRAM {}{NO_POINTER}{NO_ADDRESS}", cobaltite_rules::libraries::shown(name)))
 }
 
-/// What comes after the name of such a routine, also in Java.
-pub const ONLY_CALLED: &str = ", a routine of the run-time system, which Cobaltite executes only for a CALL of its name";
+/// What comes after the name of such a routine, also in Java. Not that a CALL of the name executes it: some are refused there too.
+pub const NO_POINTER: &str = ", a routine of the run-time system, which no pointer can call in Cobaltite";
 
 /// What comes after that for ADDRESS OF PROGRAM.
 pub const NO_ADDRESS: &str = ". So there is no address to give";
@@ -63,13 +63,13 @@ pub const NO_CALL: &str = " is called, but it has the address that SET ... TO EN
 /// run-time system: the SET goes on, with an address which is not NULL (HRLHLHPDFC03), and no pointer can call the routine.
 pub fn no_call(name: &str) -> Option<String> {
     let name = name.trim_matches([' ', '\0']);
-    is_routine(&name.to_uppercase()).then(|| format!("{NO_CALL}{}{ONLY_CALLED}", cobaltite_rules::libraries::shown(name)))
+    is_routine(&name.to_uppercase()).then(|| format!("{NO_CALL}{}{NO_POINTER}", cobaltite_rules::libraries::shown(name)))
 }
 
 /// [MF] The warning of that before the run, for a name in a literal.
 pub fn warned_of_entry(name: &str) -> Option<String> {
     let name = name.trim_matches([' ', '\0']);
-    is_routine(&name.to_uppercase()).then(|| format!("SET ... TO ENTRY {}{ONLY_CALLED}. A CALL of the pointer ends the run", cobaltite_rules::libraries::shown(name)))
+    is_routine(&name.to_uppercase()).then(|| format!("SET ... TO ENTRY {}{NO_POINTER}. A CALL of this address ends the run", cobaltite_rules::libraries::shown(name)))
 }
 
 /// Whether the CALL of `name`, a routine of the run-time system which is executed here, can have `item` after RETURNING or

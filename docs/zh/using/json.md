@@ -232,8 +232,8 @@
 | `run.program.inherited-data` | 无法继承的类的数据 |
 | `run.rules.assumed` | 程序的行为所依赖的、只是假定的规则 |
 | `run.call.library-routine` | 对 Cobaltite 没有的编译器库例程的 `CALL`、`SET ... TO ENTRY` 或 `ADDRESS OF PROGRAM`（[编译器库的例程](library-routines.md)） |
-| `run.program.not-given` | `ADDRESS OF PROGRAM` 所指的程序没有给出，因此其值为 `NULL`（[program-names.md](program-names.md#address-of-program)）；由 `run`、`test`、`compile`、`java` 和 `check --for` 给出 |
-| `run.program.routine-address` | 对运行时系统的例程（例如 `MQCONN`）执行 `SET ... TO ENTRY`：该例程只在用名字 `CALL` 时执行，因此 `CALL` 该指针会使运行结束（[program-names.md](program-names.md#set-to-entry-of-a-routine)）；由 `run`、`test`、`compile`、`java` 和 `check --for` 给出 |
+| `run.program.not-given` | `ADDRESS OF PROGRAM` 所指的程序没有给出，因此其值为 `NULL`（[program-names.md](program-names.md#address-of-program)）；由 `run`、`test` 以及带 `--for run` 或 `compile` 的 `check` 给出；`compile` 和 `java` 给出相同的文字 |
+| `run.program.routine-address` | 对运行时系统的例程（例如 `MQCONN`）执行 `SET ... TO ENTRY`：指针不能调用该例程，因此 `CALL` 该地址会使运行结束（[program-names.md](program-names.md#set-to-entry-of-a-routine)）；由 `run`、`test` 以及带 `--for run` 或 `compile` 的 `check` 给出；`compile` 和 `java` 给出相同的文字 |
 | `run.input.unused` | 输入描述里有、但程序没用到的内容 |
 | `run.sql.not-done` | SQL 语句在结果之外要求、但没有执行的内容，如跟踪 |
 

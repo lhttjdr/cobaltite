@@ -4,7 +4,7 @@
 
 関連：[プロトタイプのために CALL が拒否されるとき](calls.md) · [自分の規則ファイル](rule-files.md) · [規則](../execution/semantic-rules.md) · [文書の目次](../README.md#文書の目次)
 
-**影響があるのは、`PROGRAM-ID` に `AS` があるソース、内側のプログラムが自分の名前を呼び出すソース、存在しないプログラムの `SET … TO ENTRY` があるソース、そして Java では、まだ戻っていないプログラムの `CANCEL` があるソース、`entryCallback` が `INITIAL` のプログラムを呼び出すソース、同じ名前のプログラムが二つあるソース、Micro Focus では指令 `CASE` か `FOLD-CALL-NAME"LOWER"` を使うソースだけです。** 以前の Cobaltite は `AS` を無視していました。指令 `MAPNAME` が変える名前など、`AS` のそのほかの影響は [AS の後に名前があるプログラム](calls.md#a-program-with-a-name-after-as)にあります。
+**影響があるのは、`PROGRAM-ID` に `AS` があるソース、内側のプログラムが自分の名前を呼び出すソース、存在しないプログラムや `MQCONN` のような実行時システムのルーチンの `SET … TO ENTRY` があるソース、そして Java では、まだ戻っていないプログラムの `CANCEL` があるソース、`entryCallback` が `INITIAL` のプログラムを呼び出すソース、同じ名前のプログラムが二つあるソース、Micro Focus では指令 `CASE` か `FOLD-CALL-NAME"LOWER"` を使うソースだけです。** 以前の Cobaltite は `AS` を無視していました。指令 `MAPNAME` が変える名前など、`AS` のそのほかの影響は [AS の後に名前があるプログラム](calls.md#a-program-with-a-name-after-as)にあります。
 
 | ソースにあるもの | 方言 | 以前の結果 | 今の結果 | すること |
 | --- | --- | --- | --- | --- |
@@ -16,7 +16,7 @@
 | 同じ名前の二つのプログラム、または同じ名前の二つの `ENTRY` | すべて、Java で | 翻訳を拒否した | `cobaltite run` と同じく、その名前を使う文に来たときにだけ実行が止まる | [どちらかの名前を変える](#without-as) |
 | 自分の名前を呼び出す内側のプログラム | すべて | [その節](#a-contained-program-which-calls-its-own-name)を参照 | | |
 | 存在しないプログラムの `SET … TO ENTRY` | Micro Focus | `SET` で実行が止まった | 実行が続き、そのアドレスの `CALL` で止まる | [プログラムを加える](#set-to-entry-of-a-missing-program) |
-| `MQCONN` のような実行時システムのルーチンの `SET … TO ENTRY` と、そのポインターの `CALL` | Micro Focus | `CALL` が `there was no program "MQCONN"` で実行を止めた | 実行前に警告し、`CALL` はルーチンの名前を示して実行を止める | [`CALL` に名前を書く](#set-to-entry-of-a-routine) |
+| `MQCONN` のような実行時システムのルーチンの `SET … TO ENTRY` と、そのポインターの `CALL` | Micro Focus | `CALL` が `there was no program "MQCONN"` で実行を止めた | 実行前に警告し、`CALL` はルーチンの名前を示して実行を止める | [代わりの書き方](#set-to-entry-of-a-routine) |
 | まだ戻っていないプログラムの `CANCEL` | すべて、Java で | `CANCEL` は何もしなかった | `cobaltite run` と同じく、そこで実行が止まる：`MAIN is cancelled before it came back`。IBM では、主プログラムのように動的な `CALL` で呼び出されていないプログラムはそのまま | その `CANCEL` を取り除く |
 | `entryCallback` が呼び出す `INITIAL` のプログラム | Micro Focus、Java で | 呼び出しごとに前の呼び出しの値が残っていた | `cobaltite run` と同じく、呼び出しごとに初期値から始まる（HRLHLHPDFX02） | 直すものはない。値を残すには `INITIAL` を取り除く |
 | `CASE` があり、`PROGRAM-ID. sub.` に引用符がなく、`ON EXCEPTION` 付きの `CALL "sub"` か `CALL "SUB"`、またはそのプログラムの `CANCEL` か `SET … TO ENTRY` がある | Micro Focus | 名前を書いたとおりに扱った | その文で `UCA082` として拒否する。それより前に `ON EXCEPTION` のない `CALL` がこの種のプログラムを見つけていれば拒否しない | [名前を引用符で囲む](#small-letters-with-case) |
@@ -211,7 +211,7 @@ P is called, but there was no program "NOPE" when SET gave it the address (HRLHL
 <a id="set-to-entry-of-a-routine"></a>
 ## 実行時システムのルーチンの SET TO ENTRY
 
-**Micro Focus では、ポインターで実行時システムのルーチンを呼び出せません**。`MQCONN`、`CBLTDLI`、`SQLADR`、`CBLDCRPC`、`MFU_ASSERT_FAIL` などです。Cobaltite は名前による `CALL` でだけ実行します。`SET` は `NULL` ではないアドレスを与え、その後の文は実行されます。ポインターの `CALL` で実行が止まり、`ON EXCEPTION` があっても同じです。`ROUTINE.cbl`：
+**Micro Focus では、ポインターで実行時システムのルーチンを呼び出せません**。`MQCONN`、`CBLTDLI`、`SQLADR`、`CBLDCRPC`、`MFU_ASSERT_FAIL` などです。`SET` は `NULL` ではないアドレスを与え、その後の文は実行されます。ポインターの `CALL` で実行が止まり、`ON EXCEPTION` があっても同じです。`ROUTINE.cbl`：
 
 ```cobol
        IDENTIFICATION DIVISION.
@@ -219,33 +219,47 @@ P is called, but there was no program "NOPE" when SET gave it the address (HRLHL
        DATA DIVISION.
        WORKING-STORAGE SECTION.
        01 P PROCEDURE-POINTER.
+       01 LEN PIC S9(9) COMP VALUE 1794.
+       01 PRE PIC S9(9) COMP VALUE 0.
+       01 SCA PIC S9(9) COMP VALUE 0.
        PROCEDURE DIVISION.
-           SET P TO ENTRY "MQCONN"
+           SET P TO ENTRY "SQLPRC"
            DISPLAY "address set"
-           CALL P
+           CALL P USING LEN PRE SCA
+           DISPLAY PRE
            STOP RUN.
        END PROGRAM MAIN.
 ```
 
 ```sh
-cobaltite run --dialect MF ROUTINE.cbl
+cobaltite run --dialect MF --sql oracle ROUTINE.cbl
 ```
 
 ```
 address set
-P is called, but it has the address that SET ... TO ENTRY gave for "MQCONN", a routine of the run-time system, which Cobaltite executes only for a CALL of its name
+P is called, but it has the address that SET ... TO ENTRY gave for "SQLPRC", a routine of the run-time system, which no pointer can call in Cobaltite
 ```
 
-名前が定数なら、`run`、`test`、`compile`、`java`、`check --json --for run` が最初の文の前に警告します。ID は `run.program.routine-address` です。名前が項目にあれば、`CALL` だけが知らせます。
+名前が定数なら、`run`、`test`、`compile`、`java` と、`--for run` または `compile` を付けた `check --json` が最初の文の前に警告します。`--json` では ID は `run.program.routine-address` です。名前が項目にあれば、`CALL` だけが知らせます。
 
 ```
-warning: SET ... TO ENTRY "MQCONN", a routine of the run-time system, which Cobaltite executes only for a CALL of its name. A CALL of the pointer ends the run
+warning: SET ... TO ENTRY "SQLPRC", a routine of the run-time system, which no pointer can call in Cobaltite. A CALL of this address ends the run
 ```
 
-- **直し方：** `CALL` に名前を書きます。`CALL P` の代わりに `CALL "MQCONN"` とします。ルーチンが[入力の記述](input/README.md)から必要とするものは、そのルーチンのどの `CALL` とも同じです。
+- **直し方：** `CALL` に名前を書きます。ここでは `CALL "SQLPRC" USING LEN PRE SCA` で、`+000000007` を表示します。このような `CALL` に必要なものと、実行できるところは下の表にあります。
 - または、その名前のプログラムもコマンドに渡します。ポインターはそのアドレスを受け取ります。
-- または、`run` とコンパイルしたプログラムでは、入力の記述の [`[[calls]]`](input/README.md#呼び出し) でその名前に答えます。
+- または、`run` とコンパイルしたプログラムでは、入力の記述の [`[[calls]]`](input/README.md#呼び出し) でその名前に答えます。`MFU…` のルーチンではできません。Pro\*COBOL のプログラムでは、SQLLIB のルーチンそのものが実行され、答えは使われません。`compile` はその記述を知らないので、それでも警告します。
 - ポインターを設定するか比較するだけのプログラムは、最後まで実行されます。
+
+| ルーチン | 名前による `CALL` に必要なもの | `run` | コンパイル | Java |
+| --- | --- | --- | --- | --- |
+| `SQLADR`、`SQLPRC` など SQLLIB のルーチン | Pro\*COBOL のプログラム：`--sql oracle` | はい | はい | はい |
+| `CBLTDLI`、`AIBTDLI` | 入力の記述の [`ims`](input/README.md#ims) | はい | はい | いいえ |
+| `MQCONN` など MQI の呼び出し | 入力の記述の [`[mq]`](../execution/communication.md#ibm-mq-the-mode-ibm-mq) とキューマネージャー | はい | はい | いいえ |
+| `CBLDCRPC` など OpenTP1 のルーチン | 入力の記述の [`[opentp1]`](input/README.md#opentp1) | はい | いいえ | いいえ |
+| `MFU_ASSERT_FAIL` など単体テストのルーチン | [`cobaltite test`](../execution/mfunit.md) のテストケース | `test` | `test --compiled` | `test --java` |
+
+`MQSUB`、`CBLDCADT`、`MFU_GET_FILE` のように、名前による `CALL` も拒否されるルーチンがあります。それらにはほかの直し方だけが役立ちます。
 
 <a id="address-of-program"></a>
 ## ADDRESS OF PROGRAM
@@ -286,7 +300,7 @@ warning: ADDRESS OF PROGRAM N: no separate program "RATE" was given, so its valu
 - **見つかるもの：** ほかのプログラムに含まれないプログラムだけです。内部プログラムや `ENTRY` の名前では `NULL` になります。`SET … TO ENTRY` は `ENTRY` を見つけます。
 - **そのプログラムを `CANCEL` した後**にポインターを `CALL` すると、実行が止まります（HRLHLHPDF804）。ポインターを設定し直してください。
 - **名前の大文字と小文字**は `SET … TO ENTRY` と同じです。`CASE` では[小文字](#small-letters-with-case)を参照し、`FOLD-CALL-NAME"LOWER"` では名前を小文字で書いてください。
-- **ルーチン：** ライブラリのルーチンや `MQCONN` のような実行時システムのルーチンでは、実行がそこで止まります。Cobaltite は名前による `CALL` でだけ実行します。
+- **ルーチン：** ライブラリのルーチンや `MQCONN` のような実行時システムのルーチンでは、実行がそこで止まります。Cobaltite ではポインターで呼び出せません。
 - **まだ対応せず、実行の前に拒否するもの：** `CALL` や `INVOKE` の引数、`GIVING` の後、`EVALUATE P WHEN`、プログラムプロトタイプ、国際文字の定数や項目（`NSYMBOL"NATIONAL"` での `N"S"` など）。Java では、条件の中で名前が項目にある場合も同じです。先に `SET` でアドレスをポインターに入れてください。
 
 <a id="small-letters-with-case"></a>

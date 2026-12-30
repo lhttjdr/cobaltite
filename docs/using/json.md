@@ -238,8 +238,8 @@ not by the text.
 | `run.program.inherited-data` | data of a class which cannot be inherited |
 | `run.rules.assumed` | rules which what the program does depends on, and which are only assumed |
 | `run.call.library-routine` | a `CALL`, `SET ... TO ENTRY` or `ADDRESS OF PROGRAM` of a routine of the compiler's library which Cobaltite does not have ([library routines](library-routines.md)) |
-| `run.program.not-given` | `ADDRESS OF PROGRAM` of a program which was not given, so that its value is `NULL` ([program-names.md](program-names.md#address-of-program)); from `run`, `test`, `compile`, `java` and `check --for` |
-| `run.program.routine-address` | `SET ... TO ENTRY` of a routine of the run-time system, such as `MQCONN`, which is executed only for a `CALL` of its name, so that a `CALL` of the pointer ends the run ([program-names.md](program-names.md#set-to-entry-of-a-routine)); from `run`, `test`, `compile`, `java` and `check --for` |
+| `run.program.not-given` | `ADDRESS OF PROGRAM` of a program which was not given, so that its value is `NULL` ([program-names.md](program-names.md#address-of-program)); from `run`, `test`, and `check` with `--for run` or `compile`; `compile` and `java` tell the same text |
+| `run.program.routine-address` | `SET ... TO ENTRY` of a routine of the run-time system, such as `MQCONN`, which no pointer can call, so that a `CALL` of this address ends the run ([program-names.md](program-names.md#set-to-entry-of-a-routine)); from `run`, `test`, and `check` with `--for run` or `compile`; `compile` and `java` tell the same text |
 | `run.input.unused` | what the description of the input has, and the program did not need |
 | `run.sql.not-done` | what an SQL statement asked for beside its result, and was not done, as a trace |
 

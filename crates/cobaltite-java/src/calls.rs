@@ -1794,7 +1794,7 @@ impl<'a> Translator<'a> {
                 match gnucobol {
                     true => self.method.line(format!("{address} = 0L;")),
                     false if is_micro_focus => self.method.line(format!("{address} = CobolLibrary.addressOfEntry({called});")),
-                    false => self.method.line(format!("throw new IllegalStateException(\"there is no program \" + {called});")),
+                    false => self.method.line(format!("throw new IllegalStateException(\"there is no program \" + Cobol.debug({called}));")),
                 }
                 self.method.close("");
                 self.method.switches -= 1;
@@ -1927,7 +1927,7 @@ impl<'a> Translator<'a> {
                 Some(text) => ends(self, &text),
                 None if self.ir.rules.has_gnucobol_pointers() => Ok("0L".into()),
                 None if self.ir.rules.pointers == cobaltite_rules::Pointers::MicroFocus => Ok(match no_call(shown) {
-                    Some(why) => format!("Cobol.Addresses.ofOnlyCalled({})", crate::encoded::quoted_text(&why)),
+                    Some(why) => format!("Cobol.Addresses.ofRoutine({})", crate::encoded::quoted_text(&why)),
                     None => format!("Cobol.Addresses.ofMissing({})", crate::encoded::quoted_text(shown)),
                 }),
                 None => self.no(format!("the address of {shown}, which is not among the given programs")),
