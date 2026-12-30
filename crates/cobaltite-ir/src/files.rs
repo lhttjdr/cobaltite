@@ -73,6 +73,9 @@ fn as_group(place: Place) -> Place {
 enum Sent {
     /// Characters, also those of a group, as many as were read.
     Characters(Place),
+    /// Characters or a group whose description has an OCCURS DEPENDING ON: as many as were read (`short`), or as its
+    /// description has (`described`), whichever is shorter.
+    CharactersByLength { short: Place, described: Place },
     /// The item, whole. `bytes`: what is sent instead where the record is shorter: characters, or a value if the receiver takes the bytes as they
     /// are. Without them a shorter record has no value.
     Item { item: Place, bytes: Option<Place> },
@@ -1830,6 +1833,28 @@ impl Lowerer<'_> {
         self.end(End::Branch { condition: Condition::Succeeded, yes, no: next }, s, yes);
         let compared = |relation, length: &Place, n: usize| Condition::Numbers(Expression::Item(length.clone()), relation, Expression::Number(Decimal::new(n as i128, 0)));
         match (sent, &f.length_read) {
+            (Sent::CharactersByLength { short, described }, Some(length)) => {
+                // What was read is shorter than the description: only the bytes read are sent.
+                let cut = described.cut.as_deref().expect("a description with an OCCURS DEPENDING ON");
+                let num = |n: i128| Expression::Number(Decimal::new(n, 0));
+                let missing = crate::operands::binary(Operator::Subtract, num(cut.max as i128), cut.count.clone());
+                let bytes = crate::operands::binary(Operator::Multiply, missing, num(cut.stride as i128));
+                let mut actual = crate::operands::binary(Operator::Subtract, num(described.size as i128), bytes);
+                crate::operands::shape(&mut actual, 0, cobaltite_runtime::MAX_DIGITS);
+                let condition = Condition::Numbers(Expression::Item(length.clone()), Relation::Less, actual);
+                let (short_at, described_at, after) = (self.block(), self.block(), self.block());
+                self.end(End::Branch { condition, yes: short_at, no: described_at }, s, short_at);
+                let told = one.is_some() && !(is_group_move || is_characters);
+                self.move_into(short, to.clone(), &node, is_number, told, s)?;
+                self.end(End::Jump(after), s, described_at);
+                self.move_into(described, to, &node, is_number, told, s)?;
+                self.end(End::Jump(after), s, after);
+            }
+            // A description with an OCCURS DEPENDING ON, without the length read: its own length (not reached today).
+            (Sent::CharactersByLength { described, .. }, None) => {
+                let told = one.is_some() && !(is_group_move || is_characters);
+                self.move_into(described, to, &node, is_number, told, s)?;
+            }
             (Sent::Characters(from), length) => {
                 // The record can be longer than what is sent.
                 if let (Some(cut), Some(length)) = (&from.cut, length) {
@@ -1958,11 +1983,6 @@ impl Lowerer<'_> {
             None => Place { kind, size, ..f.record.clone() },
         };
         let characters = |kind: Rc<Kind>, size: usize| match &f.length_read {
-            // A record description which has an OCCURS DEPENDING ON has its own length, as MOVE has it.
-            Some(_) if one.is_some_and(|p| p.cut.is_some() || p.slides.is_some()) => match one {
-                Some(item) => Place { kind, ..item.clone() },
-                None => whole(kind, size),
-            },
             Some(length) => as_read(kind, size, length),
             None => whole(kind, size),
         };
@@ -1984,6 +2004,12 @@ impl Lowerer<'_> {
             // MOVE to a DBCS item asks how long the sender is (`check_micro_focus_dbcs_move`): that of a whole record is known.
             return match f.length_read.as_ref().filter(|_| is_dbcs(to)) {
                 Some(length) => Sent::Item { item: whole(item.kind.clone(), size), bytes: Some(as_read(item.kind.clone(), size, length)) },
+                // Characters or a group whose description has an OCCURS DEPENDING ON: the shorter of the length read and the description.
+                None if one.is_some_and(|p| p.slides.is_none() && p.cut.as_deref().is_some_and(|c| c.within.is_empty())) && f.length_read.is_some() => {
+                    let length = f.length_read.as_ref().expect("is some");
+                    let kind = item.kind.clone();
+                    Sent::CharactersByLength { short: as_read(kind.clone(), size, length), described: Place { kind, ..item.clone() } }
+                }
                 None => Sent::Characters(characters(item.kind.clone(), size)),
             };
         }

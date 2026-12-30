@@ -1212,7 +1212,11 @@ impl<'a> Translator<'a> {
             }
         }
         if let Some(short) = into.short {
-            let size = sender.map_or(record.size, |(p, _)| p.size);
+            let size = match sender {
+                Some((p, _)) if p.cut.is_some() || p.slides.is_some() => self.length_now(p)?,
+                Some((p, _)) => p.size.to_string(),
+                None => record.size.to_string(),
+            };
             self.method.open(&format!("if ({name}.length() < {size})"));
             self.moves_of_into(&[short], &into.s, |t, from, to| t.sends_record(file, from, to, text, &into.s))?;
             self.method.close(" else {");
