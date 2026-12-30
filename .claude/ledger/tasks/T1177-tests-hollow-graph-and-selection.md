@@ -2,7 +2,7 @@
 id: T1177
 title: Tests: graph yes without items compares nothing; three_ways with a selection is red for cases of tables
 short: 测试：图的比较是空的；选部分比对时误红
-state: review
+state: ready-to-merge
 priority: high
 size: S
 estimate_h: 3

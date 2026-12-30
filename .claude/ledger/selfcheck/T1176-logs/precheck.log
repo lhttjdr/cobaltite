@@ -3,3 +3,6 @@ pool-run: took i-00bc7fc535ae9c7a5 (1 other runs there)
 commit   ok        0 s
 text     ok        0 s
 check    ok       10 s
+clippy   ok       19 s
+rules    ok        9 s
+results  ok      122 s
