@@ -1861,6 +1861,8 @@ fn items_which_a_count_moves_sc27_8713_03_p_206_hrlhlhpdf40f() {
     let redef_odo = "DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 N PIC 9 VALUE 3.\n01 G.\n05 A PIC X.\n05 B PIC X(4).\n05 R REDEFINES B PIC X(4).\n05 U OCCURS 2 TO 5 DEPENDING ON N.\n10 T PIC X(3).\n05 TAIL PIC X.\n".to_string();
     let sync_odo = "DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 N PIC 9 VALUE 3.\n01 G.\n05 A PIC X.\n05 U OCCURS 2 TO 5 DEPENDING ON N.\n10 T PIC X(3).\n05 S PIC X SYNCHRONIZED.\n05 TAIL PIC X.\n".to_string();
     let long_redef = "DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 N PIC 9 VALUE 3.\n01 G.\n05 A PIC X.\n05 B PIC X(2).\n05 R REDEFINES B PIC X(9).\n05 U OCCURS 2 TO 5 DEPENDING ON N.\n10 T PIC X(3).\n05 TAIL PIC X.\n".to_string();
+    let bit_tail = "DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 N PIC 9 VALUE 3.\n01 G.\n05 A PIC X.\n05 T PIC X OCCURS 2 TO 5 DEPENDING ON N.\n05 TAIL PIC 1 BIT.\n".to_string();
+    let bit_table = "DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 N PIC 9 VALUE 3.\n01 G.\n05 A PIC X.\n05 U OCCURS 2 TO 5 DEPENDING ON N.\n10 V PIC 1(4) BIT OCCURS 2.\n".to_string();
     let group = "MOVE 4 TO N. MOVE \"3\" TO T(3). MOVE \"aa\" TO TAIL. MOVE X TO G. DISPLAY TAIL. STOP RUN.";
     let of_m = "MOVE 2 TO N. MOVE \"a\" TO TAIL. MOVE 3 TO M. MOVE \"b\" TO TAIL. DISPLAY TAIL. STOP RUN.";
     let wrong = wrong_of(vec![
@@ -1903,6 +1905,9 @@ fn items_which_a_count_moves_sc27_8713_03_p_206_hrlhlhpdf40f() {
         Moving("DFL-1076", "ibm", "", "", sync_odo, "MOVE \"a\" TO A. MOVE 4 TO N. DISPLAY TAIL. STOP RUN.", "", &["reach 3:TAIL<1"]),
         // A longer redefinition extends the least place of what follows.
         Moving("DFL-1077", "ibm", "", "", long_redef, "MOVE \"r\" TO R. MOVE 4 TO N. DISPLAY TAIL. STOP RUN.", "", &["reach 3:TAIL<"]),
+        // A USAGE BIT item behind a table has room ANYWHERE; a USAGE BIT table inside a clean outer table gets the outer room.
+        Moving("DFL-1078", "mf", SLIDES, "", bit_tail, "MOVE \"a\" TO A. MOVE 4 TO N. DISPLAY TAIL. STOP RUN.", "", &["reach 3:TAIL<1"]),
+        Moving("DFL-1079", "mf", SLIDES, "", bit_table, "MOVE \"a\" TO A. MOVE 4 TO N. DISPLAY V(1 1). STOP RUN.", "", &["reach 3:V<"]),
     ]);
     assert!(wrong.is_empty(), "{} wrong:\n{}", wrong.len(), wrong.join("\n"));
 }
