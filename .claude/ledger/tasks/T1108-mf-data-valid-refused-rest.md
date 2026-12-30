@@ -2,7 +2,7 @@
 id: T1108
 title: MF: the rest of the valid data descriptions and program structure forms which are refused
 short: 数据描述：合法写法被拒（其余）
-state: review
+state: ready-to-merge
 priority: high
 size: S
 estimate_h: 4

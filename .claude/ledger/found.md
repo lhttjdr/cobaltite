@@ -117,3 +117,6 @@ One line each: class (A now, B next batch, C later; README "Convergence"), date,
 | B | 2026-12-30 | data flow graph: slices 4 to 11 of studies/T1123.md | wrong or missing reads in rarer statements (lines of tests/flow/known.tsv) | study | T1123 | 1 | a task after slices 1 to 3 |
 | B | 2026-12-30 | Java, STRING and UNSTRING | read every sender before the statement begins; run reads each when it comes to it: another result or a stop where a sender changes or has no address (SHS-058 to 060, 065) | HRLHLHPDFD0 pages in design/shared-storage.md | T1127 | 2 | own task after T1127: one rule in Java |
 | C | 2026-12-30 | Pro*COBOL, INTO :DX with DX not defined | run, compile and java tell it twice (columns 38 and 37) | - | B299 case 53 | 1 | cosmetic; T1165 or T1132 |
+| B | 2026-12-30 | compiled programs, COMPUTE (SHS-061) | the same cause as STRING/UNSTRING in Java: operands read at the start | design/shared-storage.md | T1127 | 1 | with the line on STRING and UNSTRING |
+| C | 2026-12-30 | Pro*COBOL, COMP5=YES with a REPLACE which takes a binary USAGE away | not told (known limit in the design) | - | T1175 | 1 | rare |
+| C | 2026-12-30 | PREPROCESS(CP) behind COBSQL | told EXEC_IN_COPYBOOK, whose reason does not hold there | study T1175 | T1175 | 1 | by reading |
