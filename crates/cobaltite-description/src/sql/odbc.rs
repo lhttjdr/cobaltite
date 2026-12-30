@@ -891,7 +891,8 @@ fn read_call(text: &str, server: crate::Server, is_dynamic: bool) -> Result<Call
                 None
             });
             let after = close.map_or("", |i| list[i + 1..].trim_start());
-            let continues = after.starts_with(',') || after.starts_with(['+', '-', '*', '/']) || after.starts_with("||");
+            let is_concat = after.get(..6).is_some_and(|w| w.eq_ignore_ascii_case("CONCAT")) && !after[6..].starts_with(|c: char| c.is_alphanumeric() || c == '_');
+            let continues = after.starts_with(',') || after.starts_with(['+', '-', '*', '/']) || after.starts_with("||") || is_concat;
             if !continues {
                 return Err("CALL with something after its parameters (iaq1742951816041 of Visual COBOL 12.0)".into());
             }
@@ -2100,8 +2101,12 @@ mod tests {
         assert_eq!(call("EXECSP ? = P (?)"), made("{? = call P(?)}", &[Out, In]));
         // Rows OES-097 and OES-107: the same for CALL.
         assert_eq!(call("CALL P (?), ?"), made("{call P((?), ?)}", &[In, In]));
+        assert_eq!(call("CALL P (?), ? OUT"), made("{call P((?), ?)}", &[In, Out]));
         assert_eq!(call("CALL P (1 + 2)"), made("{call P(1 + 2)}", &[]));
         assert_eq!(call("CALL P (1 + 2) * 3"), made("{call P((1 + 2) * 3)}", &[]));
+        assert_eq!(call("CALL P (1 + 2) * 3, ?, ? OUT"), made("{call P((1 + 2) * 3, ?, ?)}", &[In, Out]));
+        assert_eq!(call("CALL P (1 + 2) CONCAT 'x'"), made("{call P((1 + 2) CONCAT 'x')}", &[]));
+        assert_eq!(call("CALL P (1 + 2) || 'x'"), made("{call P((1 + 2) || 'x')}", &[]));
         assert_eq!(call("CALL P (')', ?)"), made("{call P(')', ?)}", &[In]));
         assert_eq!(call("? = CALL P (?)"), made("{? = call P(?)}", &[Out, In]));
         // The name ends at a space or a parenthesis, but not in brackets or quotation marks, nor beside a period. Row OES-103.

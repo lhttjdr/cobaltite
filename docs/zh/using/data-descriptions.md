@@ -55,6 +55,7 @@ Micro Focus 程序因为 `CONSTANT`、`REDEFINES`、`VALUE`、`EXTERNAL` 或级�
 - 给该项换一个名字。
 - 或在程序之前写 `$SET REMOVE"CONSTANT"`：这个词就又是名字。
 - 在级别 21 以下，例如 `--dialect MF:VC-2.3`，程序原样运行。
+- 使用 `--dialect MF` 和旧版的 `--rules`（带 `syntax = "MF:VC-2.3"` 的规则文件）时，源方言仍是最新级别的 Micro Focus：该词仍是保留字，并给出这条消息。要使用旧版词表，请写 `--dialect MF:VC-2.3`：程序原样运行。
 
 ## 没有手册能决定的写法
 

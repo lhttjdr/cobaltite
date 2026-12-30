@@ -55,6 +55,7 @@ Micro Focus のプログラムが `CONSTANT`、`REDEFINES`、`VALUE`、`EXTERNAL
 - 項目に別の名前を付けます。
 - または、プログラムの前に `$SET REMOVE"CONSTANT"` を書きます。この語はまた名前になります。
 - レベル 21 より下、たとえば `--dialect MF:VC-2.3` では、プログラムはそのまま動きます。
+- `--dialect MF` と古い版の `--rules`（`syntax = "MF:VC-2.3"` の規則ファイル）では、ソースの方言は最新レベルの Micro Focus のままです。この語は予約語で、このメッセージが出ます。古い版の語を使うには `--dialect MF:VC-2.3` と書きます。プログラムはそのまま動きます。
 
 ## どのマニュアルでも決まらない書き方
 

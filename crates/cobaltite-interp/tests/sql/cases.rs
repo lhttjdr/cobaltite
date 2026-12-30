@@ -5412,7 +5412,7 @@ fn call_into_of_pro_cobol() {
     let call = "MOVE 5 TO N MOVE 1 TO PRICE. SQL{CALL MATHPKG.FACT(:N) INTO :PRICE:I}. DISPLAY N PRICE I SQLCODE.";
     let of = |rest: &str| answer("CALL MATHPKG.FACT ... INTO ...", rest);
     let (shown, d) = run(&of("rows = [[120]]"), call);
-    assert_eq!(shown, ("+0005+00120.00+0000+0000000000\n".to_string(), Ok(0)));
+    assert_eq!(shown, ("+0005+00120.00+0000+0000000000\n".to_string(), Ok(0)), "{call} (the interpreter and java, which includes this file)");
     assert_eq!(d.statements()[0].values, [(":N".to_string(), Some("5".to_string()))]);
     let (shown, _) = run(&of("rows = [[{ null = true }]]"), call);
     assert_eq!(shown, ("+0005+00001.00-0001+0000000000\n".to_string(), Ok(0)));
@@ -21089,10 +21089,10 @@ fn parentheses_of_an_expression_and_what_is_sent_as_written_dbesql_gmc1742952483
         "CALL P (:N:IA), :N:IB OUT", "CALL P (1 + 2) * 3, :N:IA, :N:IB OUT",
     ] {
         let shown = odbc_with_braces("SQL", GROUP_IN_SQL, &answer(call, "sqlcode = 0\nsets = { N = 5 }"), &format!("MOVE 4 TO N. MOVE 1 TO IA. MOVE -1 TO IB. SQL{{{call}}} DISPLAY N IA IB."));
-        assert_eq!(shown, ("+0005+0001+0000\n".into(), Ok(0)), "{call}");
+        assert_eq!(shown, ("+0005+0001+0000\n".into(), Ok(0)), "{call} (the interpreter and java, which includes this file)");
     }
     for call in [
-        "EXECSP P (1 + 2)", "EXECSP P (1 + 2) * 3", "CALL P (1 + 2)", "CALL P (1 + 2) * 3", "CALL P (')', :N)",
+        "EXECSP P (1 + 2)", "EXECSP P (1 + 2) * 3", "CALL P (1 + 2)", "CALL P (1 + 2) * 3", "CALL P (1 + 2) CONCAT 'x'", "CALL P (1 + 2) || 'x'", "CALL P (')', :N)",
         "CALL P CURSOR", "CALL P (CURSOR)", "CALL P :N, CURSOR", "CALL P (:N, CURSOR)", "EXECSP P CURSOR", "EXECSP P (CURSOR)",
         "CALL P 5", "CALL P (5)", "CALL P 'a', -5", "CALL P ('a', -5)", "EXECSP P 'a', -5", "EXECSP P ('a', -5)",
         "CALL P WITH FOO", "CALL P () FOO", "EXECSP P (:N) FOO", "EXECSP P FOR UPDATE",

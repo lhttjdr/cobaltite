@@ -53,6 +53,7 @@ With an item whose type has `CONSTANT` these run:
 - Give the item another name.
 - Or write `$SET REMOVE"CONSTANT"` before the program: then the word is a name again.
 - Below level 21, as with `--dialect MF:VC-2.3`, the program runs as it is.
+- With `--dialect MF` and `--rules` of an older release (a rule file with `syntax = "MF:VC-2.3"`), the source is still Micro Focus at the latest level: the word is reserved and the message is told. For the older words write `--dialect MF:VC-2.3`: the program runs as it is.
 
 ## What no manual settles
 
