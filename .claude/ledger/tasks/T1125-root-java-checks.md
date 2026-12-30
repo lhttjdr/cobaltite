@@ -80,7 +80,12 @@ No slice for the proof at the end: each proves its own check. Before 1, 4 and 5 
 - 2026-12-30 17:12 runtime-engineer, for the PM: still silent, not changed: before SORT, MERGE, RETURN, screen and message statements, reports, FREE, SET pointer UP BY and CANCEL all marks of the program go (`stored_into` gives `None`). Named in the design as not yet.
 - 2026-12-30 17:12 runtime-engineer: code review 2 to 9 done: way out for SET ADDRESS OF (three statements, example MOVED), later use named, calls.md names CHK-059 and CHK-073, MQI test (CHK-149, needs tools/mq-test.sh) and undefined argument of OpenTP1 (CHK-148), the_guide with each row, CHK-095 and CALLS-1236, first_at_turn once, comment of Turns.
 
+- 2026-12-30 17:21 runtime-engineer: second readings answered (T1125-review-6.md, T1125-review-code-2.md). Java defines a pointer before it stores it (CHK-150). The same fault in compiled programs at INITIALIZE G(M(2)): `a subscript of G is 0`, also in the old build (CHK-151, corrected: `fills`). SET UP BY is in `stored_into` (CHK-155: a later use of undefined bytes stops, new). Rows for what stays silent, for T1228: XML PARSE (CHK-152), PERFORM of a section with parameters (153), CANCEL (154). Java and INDD at the end of its file: named in the design and the code. CHK-148 is `defect` as CHK-137. Guide names what goes on in silence.
+- 2026-12-30 17:21 runtime-engineer: before the commit: go.sh tests, controls and mq, then the counts in selfcheck/T1125-code.tsv.
+
 ## Time
+
+- 2026-12-30 17:18 → 2026-12-30 17:21 runtime-engineer (second readings)
 
 - 2026-12-30 17:06 → 2026-12-30 17:12 runtime-engineer (answers to the design review and the code review)
 

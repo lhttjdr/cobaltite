@@ -27,6 +27,7 @@ Slice 3 (76 rows) of design/mf-user-functions.md, whose design passes with T0966
 - 2026-12-30 16:10 runtime-engineer: slices 1c and 1d written with tests, rows, guide (en, zh, ja) and design words, in ../koopa-rs-t1143-forms, NOT committed and not run; RM/COBOL got a row of its own, NUM-724. Command and state: "Notes for others" of T1142. Proof selfcheck/T1143-code.tsv, whole; its lines "to be run" wait for the pool.
 - 2026-12-30 16:52 runtime-engineer: local-run.sh green on both worktrees: check without warnings (T1142: ir, semantics, runtime, native, interp, llvm; T1143: semantics, llvm, the three test files of cobaltite-cli), docs 11/11 each. Waits for a pool machine; nothing committed.
 - 2026-12-30 17:10 runtime-engineer: review 1 of the code answered (P19 and cause): `Program::is_number` by dialect, asked by the lowering too; GnuCOBOL PIC X(n) COMP-5 stays left out, NUM-725 `defect` (PM: task); NUM-726, 727 for the overflow; six kinds of groups; INITIALIZE REPLACING corrected (MUF-401). Patches 1c.patch and 1d.patch renewed.
+- 2026-12-30 17:25 runtime-engineer: review 2 of the code: the digits of the way out for GnuCOBOL corrected and measured (NUM-728, 729); plain INITIALIZE told and tested in three dialects (MUF-401). 1c.patch, 1d.patch and tomorrow.sh renewed; after a further change of T1142: ~/.cobaltite/scratch-moved/T1143/rebase.sh.
 
 ## Time
 

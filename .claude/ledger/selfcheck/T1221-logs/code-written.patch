@@ -1,5 +1,5 @@
 diff --git a/apps/cobaltite-cli/src/coverage_java.rs b/apps/cobaltite-cli/src/coverage_java.rs
-index 262c25efc..9f78ccfd9 100644
+index 262c25efc..0029508d4 100644
 --- a/apps/cobaltite-cli/src/coverage_java.rs
 +++ b/apps/cobaltite-cli/src/coverage_java.rs
 @@ -1,52 +1,46 @@
@@ -244,7 +244,7 @@ index 262c25efc..9f78ccfd9 100644
  /// A place as the Java translation names it, of a program whose source is `file`.
  fn place_in(file: &str, at: &Position) -> String {
      let f = at.file.as_deref().map_or_else(|| file.to_string(), crate::run::from_here);
-@@ -241,179 +71,50 @@ fn shared(programs: &[Program], files: &[String]) -> HashSet<String> {
+@@ -241,179 +71,53 @@ fn shared(programs: &[Program], files: &[String]) -> HashSet<String> {
      out
  }
  
@@ -266,7 +266,17 @@ index 262c25efc..9f78ccfd9 100644
 -            while group[b] != b {
 -                group[b] = group[group[b]];
 -                b = group[b];
--            }
++/// What each probe of a program counted, as far as the places in the classes tell. `file` is the source of the program, as the Java
++/// translation names it. `shared`: the places which another program has too.
++fn probes(p: &Program, file: &str, places: &HashMap<String, Vec<State>>, shared: &HashSet<String>) -> Vec<State> {
++    let name = |at: &Position| place_in(file, at);
++    // A statement of a copybook which is copied several times is there once, as the first copy has it, and is counted in each.
++    let mut counted: HashMap<usize, usize> = HashMap::new();
++    for (o, _) in p.blocks.iter().flat_map(|b| &b.operations) {
++        if let Operation::Count(k) = o {
++            if let Probe::Statement(s) = p.probes[*k] {
++                *counted.entry(s).or_default() += 1;
+             }
 -            b
 -        };
 -        for (b, block) in p.blocks.iter().enumerate() {
@@ -290,8 +300,8 @@ index 262c25efc..9f78ccfd9 100644
 -        let end = (!matches!(block.end, End::Jump(_))).then_some(&block.end_position);
 -        for at in operations.chain(end) {
 -            places.entry(place(at)).or_default().insert(group[b]);
--        }
--    }
+         }
+     }
 -    // Whether a place was executed: 1 if JaCoCo covered an instruction on one of its lines, 0 if
 -    // it has lines with instructions and none was covered, and `None` if it has no line of Java.
 -    let observed = |at: &str| {
@@ -315,31 +325,20 @@ index 262c25efc..9f78ccfd9 100644
 -        let this = observed(at);
 -        let s = state.entry(g).or_insert(None);
 -        *s = join(*s, this);
--    }
++    let is_copied = |s: usize| counted.get(&s).is_some_and(|n| *n > 1);
++    let of_copies = |s: usize| is_copied(s) || shared.contains(&name(&p.statements[s].position));
++    let statements = jacoco_lines::statements(&p.statements, &name, places, shared, &is_copied);
++    let edges = jacoco_lines::edges(p, &statements, &of_copies);
++    let procedures = jacoco_lines::procedures(p, &statements, &of_copies);
++    if !p.statements.iter().any(|s| places.contains_key(&name(&s.position))) && statements.iter().all(|s| *s == State::Unknown(Why::NoCode)) {
++        return vec![State::Unknown(Why::NoClass); p.probes.len()];
+     }
 -    // A statement whose own place has Java code: executed if an instruction of it was. Its
 -    // counting, in each block which has it, was executed as the block was: the group of the block
 -    // was not if it was not, and was if it was the only group which counts it.
 -    let phrases = Phrases::of(p, covered, shared, &place);
 -    let own: Vec<Option<u64>> = p
 -        .probes
-+/// What each probe of a program counted, as far as the places in the classes tell. `file` is the source of the program, as the Java
-+/// translation names it. `shared`: the places which another program has too.
-+fn probes(p: &Program, file: &str, places: &HashMap<String, Vec<State>>, shared: &HashSet<String>) -> Vec<State> {
-+    let name = |at: &Position| place_in(file, at);
-+    // A statement of a copybook which is copied several times is there once, as the first copy has it, and is counted in each.
-+    let mut counted: HashMap<usize, usize> = HashMap::new();
-+    for (o, _) in p.blocks.iter().flat_map(|b| &b.operations) {
-+        if let Operation::Count(k) = o {
-+            if let Probe::Statement(s) = p.probes[*k] {
-+                *counted.entry(s).or_default() += 1;
-+            }
-+        }
-+    }
-+    let is_copied = |s: usize| counted.get(&s).is_some_and(|n| *n > 1);
-+    let of_copies = |s: usize| is_copied(s) || shared.contains(&name(&p.statements[s].position));
-+    let statements = jacoco_lines::statements(&p.statements, &name, places, shared, &is_copied);
-+    let edges = jacoco_lines::edges(p, &statements, &of_copies);
-+    let procedures = jacoco_lines::procedures(p, &statements, &of_copies);
 +    p.probes
          .iter()
 -        .map(|probe| match probe {
@@ -460,7 +459,7 @@ index 262c25efc..9f78ccfd9 100644
          let keep = |list: &mut Value, probe: &dyn Fn(usize) -> Probe| {
              if let Some(list) = list.as_array_mut() {
                  let mut n = 0;
-@@ -429,43 +130,77 @@ pub fn mapped(programs: &[Program], files: &[std::path::PathBuf], texts: &[Strin
+@@ -429,43 +133,77 @@ pub fn mapped(programs: &[Program], files: &[std::path::PathBuf], texts: &[Strin
          keep(&mut program["branches"], &|n| branches[n].clone());
          program["decisions"] = Value::Array(Vec::new());
      }
@@ -562,12 +561,25 @@ index 262c25efc..9f78ccfd9 100644
      match crate::coverage::write(&output, counted, true) {
          Ok(()) => ExitCode::SUCCESS,
          Err(e) => {
+diff --git a/apps/cobaltite-cli/src/coverage_report.rs b/apps/cobaltite-cli/src/coverage_report.rs
+index 3f7e2d578..4ae993d14 100644
+--- a/apps/cobaltite-cli/src/coverage_report.rs
++++ b/apps/cobaltite-cli/src/coverage_report.rs
+@@ -422,7 +422,7 @@ fn html_report(all: &BTreeMap<String, FileCov>, folder: &Path) -> std::io::Resul
+ /// `cobaltite coverage merge|report ...`
+ pub fn cmd_coverage(args: &[String]) -> ExitCode {
+     let Some((sub, rest)) = args.split_first() else {
+-        eprintln!("usage: cobaltite coverage merge -o <out> <files> | report [--format text|lcov|jacoco|cobertura|html] [-o <path>] [--session <name>] <files> | dump [--reset] [--address host:port] [-o <file>] | jacoco <report.xml> <classes> [-o <file>] [options] <sources>");
++        eprintln!("usage: cobaltite coverage merge -o <out> <files> | report [--format text|lcov|jacoco|cobertura|html] [-o <path>] [--session <name>] <files> | dump [--reset] [--address host:port] [-o <file>] | jacoco <report.xml> <classes> [--record <file>] [-o <file>] [options] <sources>");
+         return ExitCode::from(2);
+     };
+     match sub.as_str() {
 diff --git a/apps/cobaltite-cli/src/jacoco_lines.rs b/apps/cobaltite-cli/src/jacoco_lines.rs
 new file mode 100644
-index 000000000..bb365e7ed
+index 000000000..15c040103
 --- /dev/null
 +++ b/apps/cobaltite-cli/src/jacoco_lines.rs
-@@ -0,0 +1,633 @@
+@@ -0,0 +1,645 @@
 +//! What a report of JaCoCo tells of each line of the Java translation, together with the record of what exceptions left
 +//! (`Cobol.Left` of the Java runtime; design/coverage.md, "The record" and "From the lines to the statements").
 +//!
@@ -598,6 +610,10 @@ index 000000000..bb365e7ed
 +    Left,
 +    /// The place is in a copybook which is copied several times.
 +    Copies,
++    /// This class is not in the report.
++    NoReport(String),
++    /// No place of the program is in a class of the folder.
++    NoClass,
 +    /// Java has no code for it.
 +    NoCode,
 +    /// No line tells whether the edge was taken.
@@ -616,6 +632,8 @@ index 000000000..bb365e7ed
 +            Why::NoText(class) => format!("{class}.java, as cobaltite java --classes writes it, is not beside {class}.class."),
 +            Why::Left => "An exception left their paragraph.".into(),
 +            Why::Copies => "They are in a copybook which is copied several times.".into(),
++            Why::NoReport(class) => format!("{class} is not in the report of JaCoCo: make it with --classfiles <classes>."),
++            Why::NoClass => "Their class is not in <classes>, or they have no Java code.".into(),
 +            Why::NoCode => "They have no Java code.".into(),
 +            Why::Edge => "No line of Java tells whether these edges were taken.".into(),
 +            Why::Start => "No line of Java tells whether control came to the start of these sections and paragraphs.".into(),
@@ -714,18 +732,20 @@ index 000000000..bb365e7ed
 +        if sessions.iter().filter(|o| o.id == s.id).count() > 1 || runs.len() > 1 {
 +            return wrong("has the id of another run: give each its own sessionid, or none");
 +        }
-+        let Some(&run) = runs.first() else { return wrong("has no record") };
++        let Some(&run) = runs.first() else {
++            return wrong("has no record: run it with -Dcobaltite.record=<file>, translated again if its classes are of an older cobaltite, and make jacoco.exec and the record anew");
++        };
 +        if !(s.start..=s.dump).contains(&run.start) || run.end.abs_diff(s.dump) > APART {
-+            return wrong("has no record: that with its id is of another time");
++            return wrong("has no record, as that with its id is of another time: make jacoco.exec and the record anew");
 +        }
 +        match run.how.as_str() {
 +            "whole" => out.push(run),
-+            "other-main" => return wrong("was started by another main than that of a translated program"),
-+            "running" => return wrong("was still running when it was ended"),
++            "other-main" => return wrong("was started by another main than that of a translated program: start it by its own class"),
++            "running" => return wrong("was still running when it was ended: let it come to its end"),
 +            "cut" => return wrong("has a stack longer than its trace: add -XX:MaxJavaStackTraceDepth=1000000"),
 +            "no-trace" => return wrong("has an error without a trace: add -XX:-OmitStackTraceInFastThrow, and leave out -XX:-StackTraceInThrowable"),
-+            "full" => return wrong("filled the stack of the JVM, which Java does not tell whole: count it with cobaltite run --coverage"),
-+            "dumped" => return wrong("was not written by JaCoCo once at its end: use output=file without jmx=true"),
++            "full" => return wrong("filled the stack or the memory of the JVM, and Java does not tell where: count it with cobaltite run --coverage"),
++            "dumped" => return wrong("was not written by JaCoCo once at its end: run it with -javaagent and output=file, without jmx=true, and not with classes which were instrumented before"),
 +            other => return wrong(&format!("has a record of another version of cobaltite ({other})")),
 +        }
 +    }
@@ -850,7 +870,11 @@ index 000000000..bb365e7ed
 +    }
 +    let texts: HashMap<String, Text> = files.into_iter().filter(|(java, _)| tables.contains_key(java)).map(|(java, path)| Ok((java, Text::of(&std::fs::read_to_string(path)?)))).collect::<std::io::Result<_>>()?;
 +    for (java, table) in &tables {
-+        let Some(lines) = lines.get(java) else { continue };
++        let Some(lines) = lines.get(java) else {
++            let why = State::Unknown(Why::NoReport(java.trim_end_matches(".java").to_string()));
++            table.iter().filter(|e| e.1 != "-").for_each(|(_, place)| out.entry(place.clone()).or_default().push(why.clone()));
++            continue;
++        };
 +        for (line, state) in states(java, lines, texts.get(java).filter(|t| t.is_of(table)), &hashes, runs) {
 +            // The last entry at or before the line.
 +            let at = table.partition_point(|e| e.0 <= line);
@@ -1013,7 +1037,7 @@ index 000000000..bb365e7ed
 +    let has_entry = |i: usize| own(i).any(|s| p.statements[s].kind == "entryStatement");
 +    let is = |s: usize, state: &State| !of_copies(s) && states[s] == *state;
 +    let not_known = |i: usize| match own(i).find_map(|s| match &states[s] {
-+        State::Unknown(why @ (Why::NoRecord | Why::Session(..) | Why::Class(_) | Why::NoText(_) | Why::Left)) => Some(why.clone()),
++        State::Unknown(why @ (Why::NoRecord | Why::Session(..) | Why::Class(_) | Why::NoText(_) | Why::NoReport(_) | Why::Left)) => Some(why.clone()),
 +        _ => None,
 +    }) {
 +        _ if own(i).any(of_copies) => State::Unknown(Why::Copies),
@@ -1125,7 +1149,7 @@ index 000000000..bb365e7ed
 +            Err(Why::Session(id, what)) => format!("{id} {what}"),
 +            other => panic!("{other:?}"),
 +        };
-+        assert_eq!(wrong(&[session("s"), session("t")], std::slice::from_ref(&good)), "t has no record");
++        assert!(wrong(&[session("s"), session("t")], std::slice::from_ref(&good)).starts_with("t has no record: run it with -Dcobaltite.record=<file>"));
 +        assert!(wrong(&[session("s"), session("s")], std::slice::from_ref(&good)).contains("give each its own sessionid"));
 +        assert!(wrong(&[session("s")], &[good.clone(), good.clone()]).contains("give each its own sessionid"));
 +        assert!(wrong(&[session("s")], &[Run { start: 4, ..good.clone() }]).contains("another time"));
@@ -1271,10 +1295,10 @@ index 3c15847b7..dcfc3653f 100644
      let _ = std::fs::remove_dir_all(&folder);
 diff --git a/apps/cobaltite-cli/tests/jacoco.rs b/apps/cobaltite-cli/tests/jacoco.rs
 new file mode 100644
-index 000000000..1e0931061
+index 000000000..022fdb795
 --- /dev/null
 +++ b/apps/cobaltite-cli/tests/jacoco.rs
-@@ -0,0 +1,533 @@
+@@ -0,0 +1,630 @@
 +//! `cobaltite coverage jacoco --record`: what the report of JaCoCo tells of a run in Java together with the record of the Java runtime
 +//! (design/coverage.md). The programs of all tests are compared with `run --coverage` in tests/three_ways.rs
 +//! (`coverage_of_java_is_that_of_run`); here are the kinds of run, of classes and of messages. They need `jacocoagent.jar` and `jacococli.jar` in
@@ -1508,6 +1532,35 @@ index 000000000..1e0931061
 +        let (told, _) = kit.told(Some("r.txt"), &kit.sources[..1]);
 +        assert_eq!(Told::of(&told).get("statement:ENDS//MAIN-P#2"), Some(true), "{last}: without the source of the called program");
 +    }
++    // [MF] PERFORM-TYPE: the outer PERFORM comes back at the end of C, within the inner one.
++    let osvs = "$SET PERFORM-TYPE\"OSVS\"\nIDENTIFICATION DIVISION.\nPROGRAM-ID. ends.\nPROCEDURE DIVISION.\nMAIN-P.\n    PERFORM A THRU C.\n    DISPLAY 'end'.\n    STOP RUN.\nA.\n    PERFORM B THRU D.\n    DISPLAY 'never'.\nB.\n    DISPLAY 'b'.\nC.\n    DISPLAY 'c'.\nD.\n    DISPLAY 'd'.\nEND PROGRAM ends.\n";
++    let Some(kit) = Kit::of("MF", "osvs", &[("ends.cbl", osvs)], &[]) else { return };
++    let (told, said, _) = kit.once("Ends");
++    assert_eq!((told.get("statement:ENDS//A#1"), told.get("statement:ENDS//D#1")), (Some(true), Some(false)), "{said}");
++}
++
++/// COV-137: an exception which the statement takes itself, for its ON SIZE ERROR, leaves the lines before it too.
++#[test]
++fn a_size_error_which_the_statement_takes() {
++    let text = program("ends", "", "MAIN-P.\n    IF K = 5 DISPLAY 'five' ELSE COMPUTE K = 0 ** 0 ON SIZE ERROR DISPLAY 'power' END-COMPUTE END-IF.\n    GOBACK.\nUNUSED.\n    DISPLAY 'unused'.\n");
++    let Some(kit) = Kit::of("MF", "power", &[("ends.cbl", &text)], &[]) else { return };
++    let (told, said, _) = kit.once("Ends");
++    assert_eq!((told.get("statement:ENDS//MAIN-P#3"), told.get("paragraph:ENDS//UNUSED")), (Some(true), Some(false)), "{said}");
++    assert_ne!(told.get("statement:ENDS//MAIN-P#1"), Some(false), "{said}");
++}
++
++/// COV-138: a class whose static block loads the runtime before its `main`: that for pointers of 4 bytes.
++#[test]
++fn a_class_with_a_static_block_starts_itself() {
++    let pointers = "IDENTIFICATION DIVISION.\nPROGRAM-ID. ends.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 P USAGE POINTER.\n01 R PIC X(3) VALUE 'abc'.\nLINKAGE SECTION.\n01 L PIC X(3).\nPROCEDURE DIVISION.\nMAIN-P.\n    SET P TO ADDRESS OF R.\n    SET ADDRESS OF L TO P.\n    PERFORM LEAVES.\nLEAVES.\n    DISPLAY L.\n    STOP RUN.\nUNUSED.\n    DISPLAY 'unused'.\nEND PROGRAM ends.\n";
++    for dialect in ["IBM", "MF"] {
++        let Some(kit) = Kit::of(dialect, "static", &[("ends.cbl", pointers)], &[]) else { return };
++        let java = std::fs::read_to_string(kit.folder.join("classes/Ends.java")).unwrap();
++        assert!(java.contains("    static {\n        Cobol."), "{dialect}: the program has no static block any more: {java}");
++        let (told, said, _) = kit.once("Ends");
++        assert!(!said.contains("Run "), "{dialect}: {said}");
++        assert_eq!((told.get("statement:ENDS//MAIN-P#3"), told.get("paragraph:ENDS//UNUSED")), (Some(true), Some(false)), "{dialect}: {said}");
++    }
 +}
 +
 +/// COV-037, COV-038, COV-039, COV-040, COV-134, COV-135: what tells that control came to the start of a section.
@@ -1594,7 +1647,12 @@ index 000000000..1e0931061
 +    input("1\n", "", &[]);
 +    let (one, said) = told(Some("r.txt"));
 +    assert_eq!(one, NOT_KNOWN);
-+    assert!(said.contains(" of the report has no record."), "{said}");
++    assert!(said.contains(" of the report has no record: run it with -Dcobaltite.record=<file>, translated again if its classes are of an older cobaltite, and make jacoco.exec and the record anew."), "{said}");
++    // As it says.
++    std::fs::remove_file(kit.folder.join("j.exec")).unwrap();
++    std::fs::remove_file(kit.folder.join("r.txt")).unwrap();
++    input("1\n", "", &[RECORD]);
++    assert_eq!(told(Some("r.txt")).0, WHOLE);
 +    // One id for both; and that of an earlier run which is not in the report.
 +    for is_joined in [true, false] {
 +        std::fs::remove_file(kit.folder.join("j.exec")).unwrap();
@@ -1607,7 +1665,7 @@ index 000000000..1e0931061
 +        input("2\n", ",sessionid=nightly", if is_joined { &[RECORD] } else { &[] });
 +        let (same, said) = told(Some("r.txt"));
 +        assert_eq!(same, NOT_KNOWN, "{said}");
-+        assert!(said.contains(if is_joined { "Run nightly of the report has the id of another run: give each its own sessionid, or none." } else { "Run nightly of the report has no record: that with its id is of another time." }), "{said}");
++        assert!(said.contains(if is_joined { "Run nightly of the report has the id of another run: give each its own sessionid, or none." } else { "Run nightly of the report has no record, as that with its id is of another time: make jacoco.exec and the record anew." }), "{said}");
 +    }
 +    // As the message says.
 +    std::fs::remove_file(kit.folder.join("j.exec")).unwrap();
@@ -1620,7 +1678,7 @@ index 000000000..1e0931061
 +#[test]
 +fn classes_which_a_run_did_not_measure() {
 +    let main = program("ends", "", "MAIN-P.\n    CALL 'OTHER'.\n    CALL 'INSIDE'.\n    GOBACK.\nUNUSED.\n    DISPLAY 'unused'.\nIDENTIFICATION DIVISION.\nPROGRAM-ID. inside.\nPROCEDURE DIVISION.\nMAIN-P.\n    DISPLAY 'in'.\n    GOBACK.\nUNUSED.\n    DISPLAY 'unused'.\nEND PROGRAM inside.\n");
-+    let other = program("other", "", "MAIN-P.\n    DISPLAY 'o'.\n    GOBACK.\nUNUSED.\n    DISPLAY 'unused'.\n");
++    let other = program("other", "", "MAIN-P.\n    DISPLAY 'o'.\n    PERFORM LEAVES.\nLEAVES.\n    GOBACK.\nUNUSED.\n    DISPLAY 'unused'.\n");
 +    let never = program("never", "", "MAIN-P.\n    DISPLAY 'n'.\n");
 +    let Some(kit) = Kit::new("classes", &[("ends.cbl", &main), ("other.cbl", &other), ("never.cbl", &never)], &[]) else { return };
 +    let run = |agent: &str| kit.java("Ends", agent, &[RECORD]);
@@ -1638,6 +1696,9 @@ index 000000000..1e0931061
 +    let (told, said) = unused();
 +    assert_eq!(told, [no, no, None, no], "{said}");
 +    assert!(said.contains("did not measure Other, which the options of the agent leave out."), "{said}");
++    // The record has the PERFORM and the GOBACK all the same.
++    let t = Told::of(&kit.told(Some("r.txt"), &kit.sources).0);
++    assert_eq!(["MAIN-P#1", "MAIN-P#2", "LEAVES#1"].map(|s| t.get(&format!("statement:OTHER//{s}"))), [None, Some(true), Some(true)]);
 +    // A second run measures it: what the first one executed is not known all the same.
 +    run("");
 +    assert_eq!(unused().0, [no, no, None, no]);
@@ -1667,6 +1728,24 @@ index 000000000..1e0931061
 +    let (told, said) = unused();
 +    assert_eq!(told[2], None);
 +    assert!(said.contains("Other.java, as cobaltite java --classes writes it, is not beside Other.class."), "{said}");
++    // COV-140: a class which the report does not have, and one which the folder does not have.
++    let of = |name: &str| {
++        let (_, said) = kit.told(Some("r.txt"), &kit.sources);
++        said.lines().filter(|l| l.starts_with(name)).map(str::to_string).collect::<Vec<_>>()
++    };
++    std::fs::rename(kit.folder.join("classes/Never.class"), kit.folder.join("Never.class")).unwrap();
++    let said = of("NEVER: ");
++    assert!(said.len() == 1 && said[0].ends_with("Their class is not in <classes>, or they have no Java code."), "{said:?}");
++    std::fs::create_dir(kit.folder.join("less")).unwrap();
++    std::fs::rename(kit.folder.join("Never.class"), kit.folder.join("classes/Never.class")).unwrap();
++    for e in std::fs::read_dir(kit.folder.join("classes")).unwrap().map(|e| e.unwrap()).filter(|e| !e.file_name().to_string_lossy().starts_with("Never")) {
++        std::fs::copy(e.path(), kit.folder.join("less").join(e.file_name())).unwrap();
++    }
++    let report = Command::new("java").current_dir(&kit.folder).arg("-jar").arg(kit.lib.join("jacococli.jar")).args(["report", "j.exec", "--classfiles", "less", "--xml", "less.xml"]).output().unwrap();
++    assert!(report.status.success());
++    let out = kit.command(&["coverage", "jacoco", "less.xml", "classes", "-o", "less.json", "--record", "r.txt"], &kit.sources);
++    let said = String::from_utf8_lossy(&out.stderr).into_owned();
++    assert!(said.lines().any(|l| l.starts_with("NEVER: ") && l.ends_with("Never is not in the report of JaCoCo: make it with --classfiles <classes>.")), "{said}");
 +}
 +
 +/// COV-043, COV-110, COV-111, COV-112, COV-115, COV-116, COV-119: each record which is not whole, its message, and what the message says to do.
@@ -1684,14 +1763,28 @@ index 000000000..1e0931061
 +    std::fs::write(kit.folder.join("classes/Mine.java"), "public class Mine { public static void main(String[] a) { try { new Ends().run(); } catch (RuntimeException e) { } } }\n").unwrap();
 +    assert!(Command::new("javac").args(["-cp", "classes", "-d", "classes", "classes/Mine.java"]).current_dir(&kit.folder).status().unwrap().success());
 +    kit.java("Mine", "", &[RECORD]);
-+    assert_eq!(parts(&told(&kit, "was started by another main than that of a translated program.")), NOT_KNOWN);
++    assert_eq!(parts(&told(&kit, "was started by another main than that of a translated program: start it by its own class.")), NOT_KNOWN);
++    // In a thread, as test frameworks do.
++    anew(&kit);
++    std::fs::write(kit.folder.join("classes/Threaded.java"), "public class Threaded { public static void main(String[] a) throws Exception { Thread t = new Thread(() -> Ends.main(a)); t.start(); t.join(); } }\n").unwrap();
++    assert!(Command::new("javac").args(["-cp", "classes", "-d", "classes", "classes/Threaded.java"]).current_dir(&kit.folder).status().unwrap().success());
++    kit.java("Threaded", "", &[RECORD]);
++    assert_eq!(parts(&told(&kit, "was started by another main than that of a translated program: start it by its own class.")), NOT_KNOWN);
 +    anew(&kit);
 +    kit.java("Ends", "", &[RECORD]);
 +    assert_eq!(parts(&told(&kit, "")), WHOLE);
 +    // Not written once at the end; then without jmx=true.
 +    anew(&kit);
++    let dumped = "was not written by JaCoCo once at its end: run it with -javaagent and output=file, without jmx=true, and not with classes which were instrumented before.";
 +    kit.java("Ends", ",jmx=true", &[RECORD]);
-+    assert_eq!(parts(&told(&kit, "was not written by JaCoCo once at its end: use output=file without jmx=true.")), NOT_KNOWN);
++    assert_eq!(parts(&told(&kit, dumped)), NOT_KNOWN);
++    // Classes instrumented before the run, whose agent is a library.
++    anew(&kit);
++    let cli = kit.lib.join("jacococli.jar");
++    assert!(Command::new("java").current_dir(&kit.folder).arg("-jar").arg(&cli).args(["instrument", "classes", "--dest", "instrumented"]).output().unwrap().status.success());
++    let path = std::env::join_paths([PathBuf::from("instrumented"), kit.lib.join("jacocoagent.jar")]).unwrap();
++    Command::new("java").current_dir(&kit.folder).args(["-Djacoco-agent.destfile=j.exec", RECORD, "-cp"]).arg(path).arg("Ends").output().unwrap();
++    assert_eq!(parts(&told(&kit, dumped)), NOT_KNOWN);
 +    anew(&kit);
 +    kit.java("Ends", ",output=file", &[RECORD]);
 +    assert_eq!(parts(&told(&kit, "")), WHOLE);
@@ -1710,12 +1803,40 @@ index 000000000..1e0931061
 +        ("K > 3000 MOVE X(K) TO K", &[][..], "has a stack longer than its trace: add -XX:MaxJavaStackTraceDepth=1000000.", (None, None)),
 +        ("K > 3000 MOVE X(K) TO K", &["-XX:MaxJavaStackTraceDepth=1000000"][..], "", (Some(true), Some(false))),
 +        ("K > 3000 STOP RUN", &[][..], "", (Some(true), Some(false))),
-+        ("K = 99999 MOVE 1 TO K", &[][..], "filled the stack of the JVM, which Java does not tell whole: count it with cobaltite run --coverage.", (None, None)),
++        ("K = 99999 MOVE 1 TO K", &[][..], "filled the stack or the memory of the JVM, and Java does not tell where: count it with cobaltite run --coverage.", (None, None)),
 +    ] {
 +        let Some(kit) = Kit::new("deep", &[("ends.cbl", &caller), ("deep.cbl", &deep(last))], &[]) else { return };
 +        kit.java("Ends", "", &[&[RECORD], options].concat());
 +        assert_eq!(unused(&told(&kit, message)), expected, "{last} {options:?}");
 +    }
++    // COV-139: the memory is full, more than 32 calls deep, of which the error has no more.
++    let storage = "IDENTIFICATION DIVISION.\nPROGRAM-ID. deep RECURSIVE.\nDATA DIVISION.\nLOCAL-STORAGE SECTION.\n01 BIG PIC X(1000000).\nPROCEDURE DIVISION.\nMAIN-P.\n    MOVE ALL 'x' TO BIG.\n    CALL 'DEEP'.\nEND PROGRAM deep.\n";
++    let caller = program("ends", "", "MAIN-P.\n    PERFORM CALLS.\n    DISPLAY 'never'.\nCALLS.\n    CALL 'DEEP'.\n");
++    let Some(kit) = Kit::new("memory", &[("ends.cbl", &caller), ("deep.cbl", storage)], &[]) else { return };
++    kit.java("Ends", "", &[RECORD, "-Xmx200m"]);
++    let t = told(&kit, "filled the stack or the memory of the JVM, and Java does not tell where: count it with cobaltite run --coverage.");
++    assert_ne!(t.get("statement:ENDS//MAIN-P#1"), Some(false));
++}
++
++/// COV-115: the counts dumped over a socket while the program runs.
++#[cfg(unix)]
++#[test]
++fn counts_dumped_while_the_program_runs() {
++    let Some(kit) = Kit::new("socket", &[("ends.cbl", &ends("ACCEPT T. STOP RUN"))], &[]) else { return };
++    let port = std::net::TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
++    let mut child = kit.java_command("Ends", &format!(",output=tcpserver,address=127.0.0.1,port={port}"), &[RECORD]).stdin(std::process::Stdio::piped()).stdout(std::process::Stdio::piped()).spawn().unwrap();
++    let mut out = std::io::BufReader::new(child.stdout.take().unwrap());
++    let mut line = String::new();
++    while !line.contains("bye") {
++        assert!(std::io::BufRead::read_line(&mut out, &mut line).unwrap() > 0, "{line}");
++    }
++    let dump = Command::new("java").current_dir(&kit.folder).arg("-jar").arg(kit.lib.join("jacococli.jar")).args(["dump", "--address", "127.0.0.1", "--port", &port.to_string(), "--destfile", "j.exec"]).output().unwrap();
++    assert!(dump.status.success(), "{}", String::from_utf8_lossy(&dump.stderr));
++    std::io::Write::write_all(&mut child.stdin.take().unwrap(), b"1\n").unwrap();
++    child.wait().unwrap();
++    let (told, said) = kit.told(Some("r.txt"), &kit.sources);
++    assert_eq!(parts(&Told::of(&told)), NOT_KNOWN, "{said}");
++    assert!(said.contains("was not written by JaCoCo once at its end"), "{said}");
 +}
 +
 +/// COV-103, COV-104: a run which is ended from outside. After SIGTERM it has a record which says so; after SIGKILL neither JaCoCo nor the runtime
@@ -1742,7 +1863,7 @@ index 000000000..1e0931061
 +    stopped("-TERM");
 +    let (told, said) = kit.told(Some("r.txt"), &kit.sources);
 +    assert_eq!(parts(&Told::of(&told)), NOT_KNOWN);
-+    assert!(said.contains("was still running when it was ended."), "{said}");
++    assert!(said.contains("was still running when it was ended: let it come to its end."), "{said}");
 +    ["j.exec", "r.txt"].iter().for_each(|f| std::fs::remove_file(kit.folder.join(f)).unwrap());
 +    stopped("-KILL");
 +    assert!(!kit.folder.join("r.txt").exists());
@@ -1944,7 +2065,7 @@ index 325259a3a..b1cb730e2 100644
      let (long, about, gc) = (case("long", "MF"), case("of_hrlhlhintr01u008", "MF"), case("long", "GC"));
      assert!(long.written()[0].lines().count() > 2 && long.written()[0].lines().all(|l| l.len() <= 256));
 diff --git a/apps/cobaltite-cli/tests/three_ways/ways.rs b/apps/cobaltite-cli/tests/three_ways/ways.rs
-index a951e1d61..474d0b250 100644
+index a951e1d61..7e270bf5d 100644
 --- a/apps/cobaltite-cli/tests/three_ways/ways.rs
 +++ b/apps/cobaltite-cli/tests/three_ways/ways.rs
 @@ -38,6 +38,8 @@ pub struct Case {
@@ -2051,7 +2172,7 @@ index a951e1d61..474d0b250 100644
      let lowered: Result<Vec<_>, _> = of_run.iter().map(|m| cobaltite_ir::lower(m, cobaltite_ir::Options { utf8: true, coverage: false })).collect();
      if case.is_only_run {
          let warned = |noted: Vec<(cobaltite_rules::unspecified::Notice, u64)>| noted.into_iter().map(|(n, _)| n.text).collect::<Vec<_>>();
-@@ -733,6 +754,127 @@ fn in_process(kit: &Kit, server: &mut compiler::Server, case: &Case, number: usi
+@@ -733,6 +754,131 @@ fn in_process(kit: &Kit, server: &mut compiler::Server, case: &Case, number: usi
      result.outcome
  }
  
@@ -2168,6 +2289,10 @@ index a951e1d61..474d0b250 100644
 +    let mut not_known: BTreeMap<String, usize> = BTreeMap::new();
 +    for line in String::from_utf8_lossy(&told.stderr).lines() {
 +        if let Some((counts, why)) = line.split_once(": not known: ").and_then(|(_, l)| l.split_once(". ")) {
++            // Each program is started by its own class and has a record of its own: only one which fills the stack or the memory has none that is whole.
++            if why.starts_with("Run ") && !why.contains("filled the stack") {
++                differs.push(format!("not known: {why}"));
++            }
 +            // A reason which names a run or a class is one for all.
 +            let why = if why.starts_with("Run ") { why.split(' ').skip(2).collect::<Vec<_>>().join(" ") } else { why.to_string() };
 +            *not_known.entry(why).or_default() += counts.split(", ").filter_map(|c| c.split(' ').next()?.parse::<usize>().ok()).sum::<usize>();
@@ -2335,10 +2460,10 @@ index f4b346e84..de7ce1b88 100644
  /// from there on.
  fn overlaps(a: &Place, b: &Place) -> bool {
 diff --git a/crates/cobaltite-java/src/Cobol.java b/crates/cobaltite-java/src/Cobol.java
-index d6178ad67..317d74134 100644
+index d6178ad67..aa561e693 100644
 --- a/crates/cobaltite-java/src/Cobol.java
 +++ b/crates/cobaltite-java/src/Cobol.java
-@@ -31,8 +31,266 @@ final class Cobol {
+@@ -31,8 +31,299 @@ final class Cobol {
      private Cobol() {
      }
  
@@ -2369,17 +2494,20 @@ index d6178ad67..317d74134 100644
 +        private Left() {
 +        }
 +
-+        /** When the runtime is loaded, by the first statement of `main`. */
++        /**
++         * When the runtime is loaded: by the first statement of `main`, or by a static block of the class with it, which is made before. Then the
++         * JVM starts that class itself: were it another one which uses it, that one's `main` or thread would be at the bottom.
++         */
 +        private static void start() {
 +            if (FILE == null) {
 +                return;
 +            }
 +            StackWalker.StackFrame[] first = new StackWalker.StackFrame[1];
 +            walker().forEach(f -> first[0] = f);
-+            if (first[0] != null && first[0].getMethodName().equals("main") && isTranslated(first[0].getDeclaringClass())) {
-+                CLASSES.add(first[0].getDeclaringClass());
-+            } else {
++            if (first[0] == null || !isStart(first[0].getDeclaringClass(), first[0].getMethodName())) {
 +                why = "other-main";
++            } else if (isTranslated(first[0].getDeclaringClass())) {
++                CLASSES.add(first[0].getDeclaringClass());
 +            }
 +            if (Thread.getDefaultUncaughtExceptionHandler() == null) {
 +                // As the JVM tells it.
@@ -2392,14 +2520,32 @@ index d6178ad67..317d74134 100644
 +            Runtime.getRuntime().addShutdownHook(new Thread(Left::write));
 +        }
 +
++        /** Whether this method at the bottom of the stack starts a program as cobaltite writes it, or a test case of a suite. */
++        private static boolean isStart(Class<?> c, String method) {
++            if (c.getName().equals("CobaltiteUnitTest")) {
++                return method.equals("main");
++            }
++            if (!isTranslated(c) || !method.equals("main") && !method.equals("<clinit>")) {
++                return false;
++            }
++            try {
++                c.getDeclaredMethod("main", String[].class);
++                return true;
++            } catch (NoSuchMethodException e) {
++                return false;
++            }
++        }
++
 +        private static StackWalker walker() {
 +            return StackWalker.getInstance(StackWalker.Option.RETAIN_CLASS_REFERENCE);
 +        }
 +
 +        /** The object of the program of this class is made. */
-+        static synchronized void loaded(String program) {
++        static void loaded(String program) {
 +            if (FILE != null) {
-+                named(program);
++                synchronized (Left.class) {
++                    named(program);
++                }
 +            }
 +        }
 +
@@ -2409,19 +2555,31 @@ index d6178ad67..317d74134 100644
 +        }
 +
 +        /** The lines on the stack are executed, and an exception leaves some of them. */
-+        static synchronized void here() {
++        static void here() {
 +            if (FILE != null) {
-+                walker().forEach(f -> executed(f.getDeclaringClass(), f.getLineNumber()));
++                noteHere();
 +            }
 +        }
 +
++        private static synchronized void noteHere() {
++            walker().forEach(f -> executed(f.getDeclaringClass(), f.getLineNumber()));
++        }
++
 +        /** The lines on the stack when this error was made. */
-+        static synchronized void of(Throwable error) {
-+            if (FILE == null) {
-+                return;
++        static void of(Throwable error) {
++            if (FILE != null) {
++                note(error);
 +            }
-+            if (error instanceof java.lang.StackOverflowError) {
-+                because("full");
++        }
++
++        private static synchronized void note(Throwable error) {
++            for (Throwable e = error; e != null; e = e.getCause()) {
++                // The stack or the memory is full: the JVM gives such an error 32 frames at most or none, whatever is set, and there may be no
++                // memory to note more.
++                if (e instanceof java.lang.VirtualMachineError) {
++                    because("full");
++                    return;
++                }
 +            }
 +            long depth = depth();
 +            for (Throwable e = error; e != null; e = e.getCause()) {
@@ -2606,7 +2764,7 @@ index d6178ad67..317d74134 100644
          private static final long serialVersionUID = 1L;
  
          /**
-@@ -54,6 +312,7 @@ final class Cobol {
+@@ -54,6 +345,7 @@ final class Cobol {
  
          private StopRun(int code, boolean isOfLibrary) {
              super("STOP RUN", null, false, false);
@@ -2614,7 +2772,7 @@ index d6178ad67..317d74134 100644
              this.code = code;
              this.isOfLibrary = isOfLibrary;
          }
-@@ -73,6 +332,7 @@ final class Cobol {
+@@ -73,6 +365,7 @@ final class Cobol {
  
      /** The end of a run: the system gets this code. */
      static void ends(int code) {
@@ -2622,7 +2780,7 @@ index d6178ad67..317d74134 100644
          ended = code;
          if (exits && code != 0) {
              System.exit(code);
-@@ -80,11 +340,12 @@ final class Cobol {
+@@ -80,11 +373,12 @@ final class Cobol {
      }
  
      /** Goes back to the program which called this one. */
@@ -2636,7 +2794,7 @@ index d6178ad67..317d74134 100644
          }
      }
  
-@@ -109,13 +370,14 @@ final class Cobol {
+@@ -109,13 +403,14 @@ final class Cobol {
          }
  
          /** Control goes back to a PERFORM which others are within. */
@@ -2652,7 +2810,7 @@ index d6178ad67..317d74134 100644
                  this.to = to;
              }
          }
-@@ -263,13 +525,14 @@ final class Cobol {
+@@ -263,13 +558,14 @@ final class Cobol {
      }
  
      /** Control came to where the PERFORM with this number ends, which comes back: those which were executed after it are ended. */
@@ -2668,7 +2826,7 @@ index d6178ad67..317d74134 100644
              this.at = at;
          }
      }
-@@ -314,11 +577,12 @@ final class Cobol {
+@@ -314,11 +610,12 @@ final class Cobol {
      static boolean exits = true;
  
      /** A run-time error, told as `cobaltite run` tells it, when the JVM goes on. */
@@ -2682,7 +2840,7 @@ index d6178ad67..317d74134 100644
          }
  
          @Override
-@@ -491,6 +755,8 @@ final class Cobol {
+@@ -491,6 +788,8 @@ final class Cobol {
  
      /** Ends the run after a run-time error, as `cobaltite run` does: it is told, and the exit code is 3. */
      static void failed(RuntimeException e) {
@@ -2691,7 +2849,7 @@ index d6178ad67..317d74134 100644
          String text = (e instanceof NotClosed ? "" : where(e)) + told(e);
          if (!exits) {
              throw new Failed(text);
-@@ -535,6 +801,7 @@ final class Cobol {
+@@ -535,6 +834,7 @@ final class Cobol {
                  program.run();
              } catch (Throwable e) {
                  end[0] = e;
@@ -2699,7 +2857,7 @@ index d6178ad67..317d74134 100644
              }
          }, "main", 512L << 20);
          thread.start();
-@@ -545,11 +812,13 @@ final class Cobol {
+@@ -545,11 +845,13 @@ final class Cobol {
          }
          String called = end[0] instanceof java.lang.VirtualMachineError ? calledAgain(end[0].getStackTrace(), recursive) : null;
          if (called != null) {
@@ -2713,7 +2871,7 @@ index d6178ad67..317d74134 100644
              System.out.flush();
              System.err.println("PERFORM or CALL nested too deeply: the stack of the Java machine is full; a GO TO out of the range of a PERFORM leaves it active (error 154)");
              System.exit(3);
-@@ -737,6 +1006,7 @@ final class Cobol {
+@@ -737,6 +1039,7 @@ final class Cobol {
      /** The object of the program of this class is made. */
      static void loaded(String program) {
          LOADED.add(program);
@@ -2721,7 +2879,7 @@ index d6178ad67..317d74134 100644
      }
  
      /**
-@@ -3194,6 +3464,7 @@ final class Cobol {
+@@ -3194,6 +3497,7 @@ final class Cobol {
          if (file != null && !file.isEmpty()) {
              System.err.println("not supported: COBCONFIGJVM names " + file + ", the Java properties file of the run-time tuners of JVM COBOL"
                      + " (HRRTRHRTCF01), and no page tells the names of its properties");
@@ -3004,10 +3162,10 @@ index 000000000..870985733
 +    let _ = fs::remove_dir_all(&folder);
 +}
 diff --git a/design/cases/coverage.tsv b/design/cases/coverage.tsv
-index dac097f94..07a138caf 100644
+index dac097f94..8d4421796 100644
 --- a/design/cases/coverage.tsv
 +++ b/design/cases/coverage.tsv
-@@ -15,58 +15,58 @@ COV-022	Counts added to a file with other ids for the same places, as of an olde
+@@ -15,58 +15,62 @@ COV-022	Counts added to a file with other ids for the same places, as of an olde
  COV-023	A statement of a copybook which a program copies twice, of which only the second copy is executed	the graph has two statements; coverage has the id of the first with the count of both, so the first seems executed. The guide says so	ours: docs/ai/graph-export/README.md, "Ids"	yes	read	read		defect
  COV-024	The example of the guide with SEARCH ALL, in en, zh and ja	its output as shown, and a file of counts	ours: docs/execution/coverage.md	yes	n/a	n/a	apps/cobaltite-cli/tests/coverage.rs::the_example_of_search_all_runs	ok
  COV-025	The procedures of a debugging section without WITH DEBUGGING MODE, in a compiled program	a count of 0, as with run	ours: docs/execution/coverage.md, "Compiled programs"	yes	yes	n/a	apps/cobaltite-cli/tests/coverage.rs::ids_are_those_of_the_graph	ok
@@ -3066,7 +3224,7 @@ index dac097f94..07a138caf 100644
 -COV-134	GO TO of a section in a paragraph which ALTER sends to another section	the section which the GO TO names is not known; run counts it 0	ours: docs/execution/coverage.md, what a report tells is as run --coverage counts it, or it says that it is not known	n/a	n/a	read		no-test
 -COV-135	A section without paragraphs and statements, into which control falls; an empty paragraph	not known; run counts them 1	ours: docs/execution/coverage.md, what a report tells is as run --coverage counts it, or it says that it is not known	n/a	n/a	read		no-test
 -COV-136	The text of the class written anew by cobaltite java without --classes, the class of the text before	as without the text of the class	ours: docs/execution/coverage.md, what a report tells is as run --coverage counts it, or it says that it is not known	n/a	n/a	read		no-test
-+COV-030	What leaves a performed paragraph, each in a program of its own: STOP RUN; GOBACK of the first program; EXIT PROGRAM of a called one; STOP RUN in a called program, also one whose source is not given; a subscript outside its table. The end of the program, PERFORM-TYPE, USE procedures, SORT procedures and methods are in COV-132	the PERFORM, and the CALL, INVOKE, OPEN or SORT around it, are executed	ours: docs/execution/coverage.md, what a report tells is as run --coverage counts it, or it says that it is not known	n/a	n/a	yes	apps/cobaltite-cli/tests/jacoco.rs::what_leaves_a_paragraph; crates/cobaltite-java/tests/record.rs::lines_which_an_exception_leaves	ok
++COV-030	What leaves a performed paragraph, each in a program of its own: STOP RUN; GOBACK of the first program; EXIT PROGRAM of a called one; STOP RUN in a called program, also one whose source is not given; a subscript outside its table; PERFORM-TYPE"OSVS". The end of the program, USE procedures, SORT procedures and methods are in COV-132	the PERFORM, and the CALL, INVOKE, OPEN or SORT around it, are executed	ours: docs/execution/coverage.md, what a report tells is as run --coverage counts it, or it says that it is not known	n/a	n/a	yes	apps/cobaltite-cli/tests/jacoco.rs::what_leaves_a_paragraph; crates/cobaltite-java/tests/record.rs::lines_which_an_exception_leaves	ok
 +COV-031	EVALUATE without WHEN OTHER, no WHEN taken, no statement left	when:other 1, the others 0	ours: docs/execution/coverage.md, what a report tells is as run --coverage counts it, or it says that it is not known	n/a	n/a	yes	apps/cobaltite-cli/tests/jacoco.rs::edges_by_their_statement	ok
 +COV-032	READ with AT END of a file which is not open	at-end and not-at-end not known; run counts neither	ours: docs/execution/coverage.md, what a report tells is as run --coverage counts it, or it says that it is not known	n/a	n/a	yes	apps/cobaltite-cli/tests/jacoco.rs::edges_by_their_statement	ok
 +COV-033	MOVE, IF, a PERFORM with TEST AFTER which came back: before a statement of their paragraph which fails or in which the run ends	not known where they are not covered	ours: docs/execution/coverage.md, what a report tells is as run --coverage counts it, or it says that it is not known	n/a	n/a	yes	apps/cobaltite-cli/tests/jacoco.rs::the_paragraph_which_was_left	ok
@@ -3091,7 +3249,7 @@ index dac097f94..07a138caf 100644
 +COV-103	A run ended by SIGTERM while the program runs	running: what is not covered is not known	ours: docs/execution/coverage.md, what a report tells is as run --coverage counts it, or it says that it is not known	n/a	n/a	yes	apps/cobaltite-cli/tests/jacoco.rs::runs_which_are_ended_from_outside	ok
 +COV-104	A run killed by SIGKILL, and a whole one	the report has one session; as for that one alone	ours: docs/execution/coverage.md, what a report tells is as run --coverage counts it, or it says that it is not known	n/a	n/a	yes	apps/cobaltite-cli/tests/jacoco.rs::runs_which_are_ended_from_outside	ok
 +COV-105	Two whole runs in one jacoco.exec, by STOP RUN and by an error	as run --coverage of both added, where it is known	ours: docs/execution/coverage.md, what a report tells is as run --coverage counts it, or it says that it is not known	n/a	n/a	yes	apps/cobaltite-cli/tests/jacoco.rs::several_runs_in_one_report	ok
-+COV-106	Two runs in one jacoco.exec, one without the property	what is not covered is not known; the message names the session	ours: docs/execution/coverage.md, what a report tells is as run --coverage counts it, or it says that it is not known	n/a	n/a	yes	apps/cobaltite-cli/tests/jacoco.rs::several_runs_in_one_report	ok
++COV-106	Two runs in one jacoco.exec, one without the property	what is not covered is not known; the message names the session and says to run it with the property, translated again if the classes are of an older cobaltite	ours: docs/execution/coverage.md, what a report tells is as run --coverage counts it, or it says that it is not known	n/a	n/a	yes	apps/cobaltite-cli/tests/jacoco.rs::several_runs_in_one_report	ok
 +COV-107	A record with further runs which are not in the report	they do not count	ours: docs/execution/coverage.md, what a report tells is as run --coverage counts it, or it says that it is not known	n/a	n/a	yes	apps/cobaltite-cli/tests/jacoco.rs::several_runs_in_one_report	ok
 +COV-108	Two runs in one report, one with excludes= for a program	covered lines 1, all else of the program not known	ours: docs/execution/coverage.md, what a report tells is as run --coverage counts it, or it says that it is not known	n/a	n/a	yes	apps/cobaltite-cli/tests/jacoco.rs::classes_which_a_run_did_not_measure	ok
 +COV-109	EVALUATE TRUE WHEN K = 1 MOVE 1 TO A WHEN X(I) = 2, where X(I) fails (Java: "} else if")	the MOVE and the edges are not known	ours: docs/execution/coverage.md, what a report tells is as run --coverage counts it, or it says that it is not known	n/a	n/a	yes	apps/cobaltite-cli/tests/jacoco.rs::the_paragraph_which_was_left	ok
@@ -3100,7 +3258,7 @@ index dac097f94..07a138caf 100644
 +COV-112	A full stack of the JVM	full: what is not covered is not known; the message says run --coverage	ours: docs/execution/coverage.md, what a report tells is as run --coverage counts it, or it says that it is not known	n/a	n/a	yes	apps/cobaltite-cli/tests/jacoco.rs::records_which_are_not_whole	ok
 +COV-113	The file of the property is there and is no record	it is left as it is, with a message; the program runs as without the property	ours: docs/execution/coverage.md, what a report tells is as run --coverage counts it, or it says that it is not known	n/a	n/a	yes	crates/cobaltite-java/tests/record.rs::the_file_and_a_run_without_the_property	ok
 +COV-114	The property without the agent of JaCoCo	a run without a session, which fits no report	ours: docs/execution/coverage.md, what a report tells is as run --coverage counts it, or it says that it is not known	n/a	n/a	yes	crates/cobaltite-java/tests/record.rs::the_file_and_a_run_without_the_property	ok
-+COV-115	The agent with output=tcpserver, with jmx=true, or classes instrumented before the run	dumped: what is not covered is not known	ours: docs/execution/coverage.md, what a report tells is as run --coverage counts it, or it says that it is not known	n/a	n/a	yes	apps/cobaltite-cli/tests/jacoco.rs::records_which_are_not_whole	ok
++COV-115	The agent with output=tcpserver, with jmx=true, or classes instrumented before the run	dumped: what is not covered is not known	ours: docs/execution/coverage.md, what a report tells is as run --coverage counts it, or it says that it is not known	n/a	n/a	yes	apps/cobaltite-cli/tests/jacoco.rs::records_which_are_not_whole; apps/cobaltite-cli/tests/jacoco.rs::counts_dumped_while_the_program_runs	ok
 +COV-116	A run-time error whose exception the JVM makes without a trace	no-trace: what is not covered is not known; the message names the option	ours: docs/execution/coverage.md, what a report tells is as run --coverage counts it, or it says that it is not known	n/a	n/a	yes	apps/cobaltite-cli/tests/jacoco.rs::records_which_are_not_whole	ok
 +COV-117	Each exception class of the runtime which has no stack trace of its own	it notes the stack where it is made; a test reads the runtime for one which does not	ours: docs/execution/coverage.md, what a report tells is as run --coverage counts it, or it says that it is not known	n/a	n/a	yes	crates/cobaltite-java/tests/record.rs::every_exception_without_a_trace_notes_the_stack	ok
 +COV-118	A run without the property	the runtime notes nothing: output, exit status and files as before	ours: docs/execution/coverage.md, what a report tells is as run --coverage counts it, or it says that it is not known	n/a	n/a	yes	crates/cobaltite-java/tests/record.rs::the_file_and_a_run_without_the_property	ok
@@ -3121,24 +3279,134 @@ index dac097f94..07a138caf 100644
 +COV-134	GO TO of a section in a paragraph which ALTER sends to another section	the section which the GO TO names is not known; run counts it 0	ours: docs/execution/coverage.md, what a report tells is as run --coverage counts it, or it says that it is not known	n/a	n/a	yes	apps/cobaltite-cli/tests/jacoco.rs::sections_and_paragraphs	ok
 +COV-135	A section without paragraphs and statements, into which control falls; an empty paragraph	not known; run counts them 1	ours: docs/execution/coverage.md, what a report tells is as run --coverage counts it, or it says that it is not known	n/a	n/a	yes	apps/cobaltite-cli/tests/jacoco.rs::sections_and_paragraphs	ok
 +COV-136	The text of the class written anew by cobaltite java without --classes, the class of the text before	as without the text of the class	ours: docs/execution/coverage.md, what a report tells is as run --coverage counts it, or it says that it is not known	n/a	n/a	yes	apps/cobaltite-cli/tests/jacoco.rs::classes_which_a_run_did_not_measure	ok
++COV-137	COMPUTE K = 0 ** 0 ON SIZE ERROR in ELSE: the statement takes the exception itself	the COMPUTE is executed, and nothing false is told of the IF before it	ours: docs/execution/coverage.md, what a report tells is as run --coverage counts it, or it says that it is not known	n/a	n/a	yes	apps/cobaltite-cli/tests/jacoco.rs::a_size_error_which_the_statement_takes	ok
++COV-138	A program whose class has a static block, which loads the runtime before main: SET ADDRESS OF, IBM and MF	whole	ours: docs/execution/coverage.md, what a report tells is as run --coverage counts it, or it says that it is not known	n/a	n/a	yes	apps/cobaltite-cli/tests/jacoco.rs::a_class_with_a_static_block_starts_itself	ok
++COV-139	The memory is full, more than 32 calls deep	full: the PERFORM at the outside is not told as not executed; the message says run --coverage	ours: docs/execution/coverage.md, what a report tells is as run --coverage counts it, or it says that it is not known	n/a	n/a	yes	apps/cobaltite-cli/tests/jacoco.rs::records_which_are_not_whole	ok
++COV-140	A program whose class is not in the folder; one whose class is not in the report	not known, each with its reason	ours: docs/execution/coverage.md, what a report tells is as run --coverage counts it, or it says that it is not known	n/a	n/a	yes	apps/cobaltite-cli/tests/jacoco.rs::classes_which_a_run_did_not_measure	ok
 diff --git a/design/coverage.md b/design/coverage.md
-index 41328aa66..02ea41837 100644
+index 41328aa66..a77546907 100644
 --- a/design/coverage.md
 +++ b/design/coverage.md
-@@ -123,7 +123,7 @@ What is not known is left out of the file, and the command says so on the standa
- | Reason | Text |
+@@ -16,7 +16,8 @@ Counts which statements, procedures and branches a run executed, and what the si
+ | `crates/cobaltite-semantics/src/flow.rs` | `Flow::statements_in_text` numbers the statements of each section and paragraph, for the graph and for coverage |
+ | `apps/cobaltite-cli/src/ids.rs` | Makes the ids of coverage of these numbers and the names of the graph |
+ | `crates/cobaltite-java/src/Cobol.java`, `Left` | In a run with `-Dcobaltite.record=<file>`: records the lines of Java which an exception leaves |
+-| `apps/cobaltite-cli/src/coverage_java.rs` | `coverage jacoco`: from the lines of JaCoCo and the record to the probes of the program |
++| `apps/cobaltite-cli/src/jacoco_lines.rs` | From the lines of JaCoCo and the record to the state of each place, statement, edge, section and paragraph |
++| `apps/cobaltite-cli/src/coverage_java.rs` | `coverage jacoco`: reads the report, writes the file of coverage and says what is not known |
+ 
+ Check, lint and graph do not lower with coverage.
+ 
+@@ -51,9 +52,9 @@ In a translated program these leave a line by an exception:
+ 
+ With the property, and only then, the runtime
+ 
+-1. at its start notes whether the `main` at the bottom of the stack is that of a translated class (it has `COBOL_LINES`) or the driver of a test suite, and adds a hook for the end of the JVM and a handler for exceptions which nothing takes;
++1. when it is loaded notes whether a translated class (it has `COBOL_LINES`) or the driver of a test suite (`CobaltiteUnitTest`) started it: its `main` is at the bottom of the stack; or the static block of a translated class which has a `main` is, as such a block (`Cobol.Addresses.pointers`, `Cobol.loaded`) loads the runtime before `main`. It and adds a hook for the end of the JVM and a handler for exceptions which nothing takes;
+ 2. notes `file:line` of each frame on the stack when one of the exceptions above is made (`StackWalker`), and for a run-time error those of its stack trace and of its causes where it arrives. **A line on the stack is a line being executed**, so also the lines above the program which a GoBack comes back to are rightly there;
+-3. at the end of the JVM appends to the file, in one write: `run <session> <how> <start> <end>`, then for each translated class which was loaded, the contained ones too, `loaded <class> <hash> <measured or not>`, then `<file>:<line>` for each line.
++3. at the end of the JVM appends to the file, in one write: `run <session> <how> <start> <end>`, then for each translated class which was loaded, the contained ones too, `loaded <class> <hash> <measured or not>`, then `at <class> <line>` for each line.
+    - `<session>` is the id which the agent of JaCoCo has in the same JVM (`org.jacoco.agent.rt.RT.getAgent().getSessionId()`), which is in the report too as `sessioninfo id`. The times are when the runtime was loaded and when the JVM ended, in milliseconds, as in `sessioninfo`.
+    - Loaded are the class whose `main` it is and those which call `Cobol.loaded`. `<hash>` is the SHA-256 of the class file as the class loader has it, before the agent changes it. Measured is a class with the method `$jacocoInit`, which the agent adds.
+ 
+@@ -67,7 +68,7 @@ With the property, and only then, the runtime
+ | `running` | the JVM is ended from outside, as by SIGTERM, while a translated program runs. The hook looks for this first |
+ | `cut` | the stack trace of a run-time error has as many frames as `MaxJavaStackTraceDepth` |
+ | `no-trace` | it has none |
+-| `full` | the stack of the JVM was full |
++| `full` | the stack or the memory of the JVM was full (`VirtualMachineError`): such an error has 32 frames at most, or none, whatever is set |
+ | `dumped` | the options of the agent are not `output=file` without `jmx=true`, or cannot be read |
+ 
+ STOP RUN and GOBACK are not cut, however deep: `StackWalker` gives every frame. The options are read from the arguments of the JVM (`RuntimeMXBean.getInputArguments`, which has those of `JAVA_TOOL_OPTIONS` too), the depth from `HotSpotDiagnosticMXBean`. Without a `-javaagent` of JaCoCo there, as with classes instrumented before the run, it is `dumped`.
+@@ -114,21 +115,27 @@ What `run` counts, and when the lines tell the same:
+ - A loop with AFTER has an edge `loop` for each condition. A body which was executed tells all of them; one which was not tells none.
+ - All else is not known; so is a statement without Java code, as CONTINUE, or an IF whose phrases are empty, which Java does not have.
+ 
+-What is not known is left out of the file, and the command says so on the standard error, with the reason and what to do:
++What is not known is left out of the file, and the command says so on the standard error, a line for each program and reason, with what to do:
+ 
+ ```
+-<program>: not known: 7 statements, 4 branches, 2 procedures. <reason>
++<program>: not known: 7 statements, 4 edges, 2 sections and paragraphs. <reason>
+ ```
+ 
+-| Reason | Text |
++`Why::text` of `jacoco_lines.rs` has the words. The reasons:
++
++| Reason | When |
  | --- | --- |
- | no `--record` | `The report does not tell what an exception left. Run it with -Dcobaltite.record=<file> beside the agent of JaCoCo, and give --record <file>.` |
+-| no `--record` | `The report does not tell what an exception left. Run it with -Dcobaltite.record=<file> beside the agent of JaCoCo, and give --record <file>.` |
 -| a session without a whole run | `Run <session> of the report <has no record \| was started by another main \| was still running \| has a stack longer than its trace: add -XX:MaxJavaStackTraceDepth=1000000 \| has an error without a trace: add -XX:-OmitStackTraceInFastThrow \| ended with a full stack of the JVM: give it a larger one with -Xss \| was dumped before its end \| has the id of another run: give each its own sessionid, or none>.` |
-+| a session without a whole run | `Run <session> of the report <has no record \| was started by another main \| was still running \| has a stack longer than its trace: add -XX:MaxJavaStackTraceDepth=1000000 \| has an error without a trace: add -XX:-OmitStackTraceInFastThrow, and leave out -XX:-StackTraceInThrowable \| filled the stack of the JVM, which Java does not tell whole: count it with cobaltite run --coverage \| was dumped before its end \| has the id of another run: give each its own sessionid, or none>.` |
- | class not known | `Run <session> <did not measure <class>, which the options of the agent leave out \| ran another text of <class>>.` |
- | no text | `<class>.java is not in <classes>.` |
- | in a method which an exception left | `An exception left their paragraph.` |
+-| class not known | `Run <session> <did not measure <class>, which the options of the agent leave out \| ran another text of <class>>.` |
+-| no text | `<class>.java is not in <classes>.` |
+-| in a method which an exception left | `An exception left their paragraph.` |
+-| copies | `They are in a copybook which is copied several times.` |
+-| no Java code | `They have no Java code.` |
++| no record | `--record` is not given |
++| `Run <session> of the report …` | the session has no run in the record, one of another time, the id of another one, or one which is not `whole`: each `<how>` has a text of its own. A report without `sessioninfo`, and a `<how>` which this version does not know, too |
++| `Run <session> did not measure <class>`, `ran another text of <class>` | see "known" above |
++| `It is not known whether <class> was loaded.` | its text has no `main` and does not call `Cobol.loaded` |
++| `<class>.java … is not beside <class>.class` | also where it is the text of another translation |
++| `<class> is not in the report of JaCoCo` | the report was made of other classes than `<classes>` |
++| their class is not in `<classes>`, or they have no Java code | no place of the program is in a class of the folder |
++| an exception left their paragraph | rule 3 |
++| copies | a place of several programs, or of several copies in one |
++| no Java code | a statement without a place in the classes |
++| no line tells whether these edges were taken, or whether control came to the start of these sections and paragraphs | the table above |
+ 
+ ### The proof
+ 
+@@ -154,6 +161,8 @@ None of its own. The WHEN which SEARCH ALL refuses is refused in the same words.
+ ## Known limits
+ 
+ - What `coverage jacoco` does not know is in its message only, not in the file and the reports.
++- The record of a run ended by SIGTERM is made as the JVM ends, while the program goes on for a moment. It is `running`, so nothing is told of it but what is covered.
++- A report made of the classes of another build than `<classes>` has all of them as not covered, and nothing shows it.
+ - With the record each GOBACK of a called program walks the stack, so a run with many CALLs is slower.
+ - A copybook which several programs or paragraphs copy has one place for all in the classes, so it is not known (COV-100, COV-130).
+ - Two runs at the same time with one `sessionid`, of which one has a record and the other is in the report, are taken for one.
+diff --git a/docs/ai/ai-loop.md b/docs/ai/ai-loop.md
+index d6b39722b..f500b3acb 100644
+--- a/docs/ai/ai-loop.md
++++ b/docs/ai/ai-loop.md
+@@ -102,15 +102,15 @@ change as an AI would, then runs, in order:
+    `COBALTITE_INPUT=input/ORD001.toml` and `COBALTITE_COVERAGE`: its counts are compared with those
+    of `run`
+ 7. `cobaltite test --java --json` of each suite with the agent of JaCoCo
+-   (`JAVA_TOOL_OPTIONS=-javaagent:org.jacoco.agent-0.8.16-runtime.jar=destfile=...,classdumpdir=...`),
++   (`JAVA_TOOL_OPTIONS=-javaagent:org.jacoco.agent-0.8.16-runtime.jar=destfile=...,classdumpdir=... -Dcobaltite.record=...`),
+    `java -jar org.jacoco.cli-0.8.16-nodeps.jar report` on the classes which ran, and
+-   `cobaltite coverage jacoco <report.xml> <classes> -o <file> --project . <suite> <its callees>`,
++   `cobaltite coverage jacoco <report.xml> <classes> --record <file> -o <file> --project . <suite> <its callees>`,
+    which maps JaCoCo's report back to the COBOL lines
+ 8. the batch in Java: `cobaltite java --project . --classes -o <dir>` of the 21 programs which are
+    not test suites; the program runs in Java with the agent of JaCoCo, the description of the
+    input without its `[files]` (`COBALTITE_INPUT`) and the files by the environment variables
+    which Micro Focus reads, `dd_ORDERIN` and `dd_REPORTOUT`; then `org.jacoco.cli report` and
+-   `cobaltite coverage jacoco <report.xml> <dir> -o <file> --project . <the 21 programs>`, and
++   `cobaltite coverage jacoco <report.xml> <dir> --record <file> -o <file> --project . <the 21 programs>`, and
+    the mapped counts are compared with those of `run --coverage` for the same program and input
+ 9. `cobaltite analyze --project . -o <dir>` (`graph.ndjson.gz`, the unit files
+    `units/<unit>.cgu.gz`), and `analyze --base <previous>/manifest.json --apply-sql` when there
+@@ -284,11 +284,11 @@ position of a statement, and writes nothing.
+ the SHA-1 of the repository checked (agent `4325ec32eef129534b61041814d25ec88e3023ce`, command line
+ `00718402b9bf534b3c8dceb66408b3c568907e64`), under the Eclipse Public License 2.0:
+ 
+-    JAVA_TOOL_OPTIONS="-javaagent:org.jacoco.agent-0.8.16-runtime.jar=destfile=out/TESTMATH.exec,append=true,classdumpdir=out/TESTMATH-classes" \
++    JAVA_TOOL_OPTIONS="-javaagent:org.jacoco.agent-0.8.16-runtime.jar=destfile=out/TESTMATH.exec,append=true,classdumpdir=out/TESTMATH-classes -Dcobaltite.record=out/TESTMATH.record" \
+       cobaltite test --java --json --project . -report:noprintfile src/tests/TESTMATH.cbl src/common/UTIL001.cbl src/common/UTIL002.cbl
+     java -jar org.jacoco.cli-0.8.16-nodeps.jar report out/TESTMATH.exec --classfiles out/TESTMATH-classes \
+       --sourcefiles . --xml out/TESTMATH.xml
+-    cobaltite coverage jacoco out/TESTMATH.xml out/TESTMATH-classes -o out/TESTMATH-mapped.json \
++    cobaltite coverage jacoco out/TESTMATH.xml out/TESTMATH-classes --record out/TESTMATH.record -o out/TESTMATH-mapped.json \
+       --project . src/tests/TESTMATH.cbl src/common/UTIL001.cbl src/common/UTIL002.cbl
+ 
+ - The three suites pass in Java as they do in the interpreter, 4, 3 and 3 test cases, in 3.5 to 4.0 s
 diff --git a/docs/execution/coverage.md b/docs/execution/coverage.md
-index 759023086..5ccbaa76d 100644
+index 759023086..f394252ff 100644
 --- a/docs/execution/coverage.md
 +++ b/docs/execution/coverage.md
-@@ -137,35 +137,115 @@ the same file as `run --coverage` writes.
+@@ -137,35 +137,119 @@ the same file as `run --coverage` writes.
    for debuggers, and in the vendor section `cobaltite` the place `file:line:column` of the statement of
    each line of Java. `cobaltite test --java` adds it to the classes of the suite too.
  - JaCoCo (0.8.16) does not read the SMAP: its reports name the Java files and lines.
@@ -3256,14 +3524,18 @@ index 759023086..5ccbaa76d 100644
 +
 +| The run | What to do |
 +| --- | --- |
++| has no record | run it with the property. A runtime of an older cobaltite does not know it: translate the program again. Then make `jacoco.exec` and the record anew |
 +| was started by a `main` of your own, or by a test framework | start the program by its own class |
 +| was ended from outside while the program ran | let it end |
 +| failed more than 1024 calls deep | `-XX:MaxJavaStackTraceDepth=1000000` |
 +| failed with an error to which Java gave no trace | `-XX:-OmitStackTraceInFastThrow`, and leave out `-XX:-StackTraceInThrowable` |
-+| filled the stack of the JVM | count it with `cobaltite run --coverage` |
-+| was not written by JaCoCo once at its end | `output=file` without `jmx=true` |
++| filled the stack or the memory of the JVM | count it with `cobaltite run --coverage` |
++| was not written by JaCoCo once at its end | run it with `-javaagent` and `output=file`, without `jmx=true`, and not with classes which were instrumented before |
 +| has the `sessionid` of another run | give each its own, or none |
-+| did not measure a class, or ran another text of it | measure it, and make the record again after each translation; the other classes are told |
++| did not measure a class, or ran another text of it | measure it, and make `jacoco.exec` and the record anew after each translation; the other classes are told |
++
++Make the report with `--classfiles` of the same folder which you give to `coverage jacoco`: of another build JaCoCo tells everything as not
++covered, and the command cannot see it.
  
  Tests: `java_classes_carry_the_cobol_lines` and `jacoco_report_maps_to_the_cobol` (the same program in
  the interpreter and in Java with the agent of JaCoCo, statement by statement), and
@@ -3274,11 +3546,47 @@ index 759023086..5ccbaa76d 100644
  in `JACOCO_LIB` or `~/jacoco/lib`.
  
  ## Unit tests
+diff --git a/docs/ja/ai/ai-loop.md b/docs/ja/ai/ai-loop.md
+index c4514d532..cb51833a5 100644
+--- a/docs/ja/ai/ai-loop.md
++++ b/docs/ja/ai/ai-loop.md
+@@ -90,14 +90,14 @@ MFUnit テスト スイート 3 本、SQL の答えを持つ入力記述があ
+ 6. 全プログラムを `cobaltite compile --project . --coverage` し、`COBALTITE_INPUT=input/ORD001.toml` と
+    `COBALTITE_COVERAGE` を付けて実行。その数を `run` の数と比べる
+ 7. 各スイートを JaCoCo のエージェント付きで `cobaltite test --java --json`
+-   （`JAVA_TOOL_OPTIONS=-javaagent:org.jacoco.agent-0.8.16-runtime.jar=destfile=...,classdumpdir=...`）、
++   （`JAVA_TOOL_OPTIONS=-javaagent:org.jacoco.agent-0.8.16-runtime.jar=destfile=...,classdumpdir=... -Dcobaltite.record=...`）、
+    実行したクラスに `java -jar org.jacoco.cli-0.8.16-nodeps.jar report`、続いて
+-   `cobaltite coverage jacoco <report.xml> <classes> -o <file> --project . <suite> <呼ぶプログラム>` で
++   `cobaltite coverage jacoco <report.xml> <classes> --record <file> -o <file> --project . <suite> <呼ぶプログラム>` で
+    JaCoCo のレポートを COBOL の行に戻す
+ 8. バッチを Java で動かす：テスト スイートでない 21 プログラムを `cobaltite java --project . --classes -o <dir>` で
+    翻訳し、プログラムを JaCoCo のエージェント、`[files]` を除いた入力記述（`COBALTITE_INPUT`）、Micro Focus が
+    ファイルに読む環境変数 `dd_ORDERIN`・`dd_REPORTOUT` 付きで Java で実行する。次に `org.jacoco.cli report` と
+-   `cobaltite coverage jacoco <report.xml> <dir> -o <file> --project . <その 21 プログラム>` を行い、写した数を
++   `cobaltite coverage jacoco <report.xml> <dir> --record <file> -o <file> --project . <その 21 プログラム>` を行い、写した数を
+    同じプログラム、同じ入力の `run --coverage` の数と比べる
+ 9. `cobaltite analyze --project . -o <dir>`（`graph.ndjson.gz`、ユニット ファイル
+    `units/<unit>.cgu.gz`）、前のフェーズがあれば `analyze --base <前>/manifest.json --apply-sql`（`upsert.jsonl.gz`、
+@@ -245,11 +245,11 @@ JaCoCo XML、Cobertura は各 6 ミリ秒。copybook の行は copybook とし
+ リポジトリーの SHA-1 を確かめた（エージェント `4325ec32eef129534b61041814d25ec88e3023ce`、コマンド ライン
+ `00718402b9bf534b3c8dceb66408b3c568907e64`）。ライセンスは Eclipse Public License 2.0。
+ 
+-    JAVA_TOOL_OPTIONS="-javaagent:org.jacoco.agent-0.8.16-runtime.jar=destfile=out/TESTMATH.exec,append=true,classdumpdir=out/TESTMATH-classes" \
++    JAVA_TOOL_OPTIONS="-javaagent:org.jacoco.agent-0.8.16-runtime.jar=destfile=out/TESTMATH.exec,append=true,classdumpdir=out/TESTMATH-classes -Dcobaltite.record=out/TESTMATH.record" \
+       cobaltite test --java --json --project . -report:noprintfile src/tests/TESTMATH.cbl src/common/UTIL001.cbl src/common/UTIL002.cbl
+     java -jar org.jacoco.cli-0.8.16-nodeps.jar report out/TESTMATH.exec --classfiles out/TESTMATH-classes \
+       --sourcefiles . --xml out/TESTMATH.xml
+-    cobaltite coverage jacoco out/TESTMATH.xml out/TESTMATH-classes -o out/TESTMATH-mapped.json \
++    cobaltite coverage jacoco out/TESTMATH.xml out/TESTMATH-classes --record out/TESTMATH.record -o out/TESTMATH-mapped.json \
+       --project . src/tests/TESTMATH.cbl src/common/UTIL001.cbl src/common/UTIL002.cbl
+ 
+ - 3 スイートは Java でもインタープリターと同じく合格する（テスト ケース 4、3、3）。1 スイート 3.5 から 4.0 秒（javac と、
 diff --git a/docs/ja/execution/coverage.md b/docs/ja/execution/coverage.md
-index 4cea50c68..fa747b664 100644
+index 4cea50c68..3a672e369 100644
 --- a/docs/ja/execution/coverage.md
 +++ b/docs/ja/execution/coverage.md
-@@ -102,15 +102,105 @@ JaCoCo は翻訳した Java を数えます。`cobaltite coverage jacoco` はそ
+@@ -102,15 +102,108 @@ JaCoCo は翻訳した Java を数えます。`cobaltite coverage jacoco` はそ
  
  - `cobaltite java --classes -o <folder>` は翻訳した Java を javac でコンパイルし、各クラスに JSR-45 の SMAP（`SourceDebugExtension`）を付けます。COBOL の各行とそのために書いた Java の行をデバッガのために持ち、ベンダーセクション `cobaltite` には Java の各行の文の位置 `file:line:column` を持ちます。`cobaltite test --java` もテストスイートのクラスに付けます。
  - JaCoCo（0.8.16）は SMAP を読みません。レポートは Java のファイルと行を示します。
@@ -3380,14 +3688,17 @@ index 4cea50c68..fa747b664 100644
 +
 +| その実行 | どうするか |
 +| --- | --- |
++| 記録がない | プロパティを付けて実行する。古い cobaltite のランタイムはこれを知らないので、プログラムを翻訳し直す。その後 `jacoco.exec` と記録を作り直す |
 +| 自分の `main` やテストフレームワークから始めた | プログラム自身のクラスで始める |
 +| プログラムの実行中に外から終わらせた | 自分で終わらせる |
 +| 1024 段より深い呼び出しの中でエラーになった | `-XX:MaxJavaStackTraceDepth=1000000` |
 +| Java がトレースを付けないエラーになった | `-XX:-OmitStackTraceInFastThrow`。`-XX:-StackTraceInThrowable` は付けない |
-+| JVM のスタックを使い切った | `cobaltite run --coverage` で数える |
-+| JaCoCo が終わりに一度だけ書いたのではない | `output=file` とし、`jmx=true` は付けない |
++| JVM のスタックかメモリを使い切った | `cobaltite run --coverage` で数える |
++| JaCoCo が終わりに一度だけ書いたのではない | `-javaagent` と `output=file` で実行する。`jmx=true` は付けず、前もって計装したクラスも使わない |
 +| 別の実行と同じ `sessionid` を持つ | それぞれ別のものにするか、付けない |
-+| クラスを測定しなかった、または別のテキストのクラスを実行した | そのクラスを測定し、翻訳のたびに記録を作り直す。ほかのクラスは示します |
++| クラスを測定しなかった、または別のテキストのクラスを実行した | そのクラスを測定し、翻訳のたびに `jacoco.exec` と記録を作り直す。ほかのクラスは示します |
++
++レポートの `--classfiles` には、`coverage jacoco` に渡すのと同じフォルダを指定してください。別のビルドのクラスでは、JaCoCo はすべてをカバーされていないとし、コマンドはそれに気づけません。
 +
 +テスト：apps/cobaltite-cli/tests/coverage.rs の `java_classes_carry_the_cobol_lines` と `jacoco_report_maps_to_the_cobol`（同じプログラムをインタプリタと JaCoCo のエージェント付きの Java で動かし、文ごとに比べる）、および `jacoco_report_maps_phrases_to_their_statements` と `jacoco_report_tells_nothing_false_of_loops_in_copybooks`。さらに、この例とすべてのテストのプログラムを含む apps/cobaltite-cli/tests/jacoco.rs のテスト。最初のもの以外には `JACOCO_LIB` か `~/jacoco/lib` に JaCoCo の `jacocoagent.jar` と `jacococli.jar` が必要です。
  
@@ -3417,11 +3728,45 @@ index 2d48fe447..e7259ef61 100644
  | `compile -o <program>` | the program; `<program>.ll` with `--emit-llvm` | it is a program; it is LLVM IR of cobaltite |
  | `sql -o`, `probe <files> -o`, `coverage report -o` in the other formats | the file named | always, unless the command reads it |
  | `format` | the sources | always: that is what it is for. `--check` writes nothing |
+diff --git a/docs/zh/ai/ai-loop.md b/docs/zh/ai/ai-loop.md
+index 547969431..2cd4a07e6 100644
+--- a/docs/zh/ai/ai-loop.md
++++ b/docs/zh/ai/ai-loop.md
+@@ -81,12 +81,12 @@ copybook 目录，并关闭两条 `[lint]` 规则（隐式作用域结束的风
+ 6. 对全部程序 `cobaltite compile --project . --coverage`，再带 `COBALTITE_INPUT=input/ORD001.toml` 和
+    `COBALTITE_COVERAGE` 运行该程序，把计数与 `run` 的比较
+ 7. 每个套带 JaCoCo agent 运行 `cobaltite test --java --json`
+-   （`JAVA_TOOL_OPTIONS=-javaagent:org.jacoco.agent-0.8.16-runtime.jar=destfile=...,classdumpdir=...`），
++   （`JAVA_TOOL_OPTIONS=-javaagent:org.jacoco.agent-0.8.16-runtime.jar=destfile=...,classdumpdir=... -Dcobaltite.record=...`），
+    对实际运行的类执行 `java -jar org.jacoco.cli-0.8.16-nodeps.jar report`，再执行
+-   `cobaltite coverage jacoco <report.xml> <classes> -o <file> --project . <suite> <其调用的程序>`，把 JaCoCo 的报告映回 COBOL 行
++   `cobaltite coverage jacoco <report.xml> <classes> --record <file> -o <file> --project . <suite> <其调用的程序>`，把 JaCoCo 的报告映回 COBOL 行
+ 8. 批处理在 Java 中运行：`cobaltite java --project . --classes -o <dir>` 翻译不是测试套的 21 个程序；程序带 JaCoCo agent、
+    去掉 `[files]` 的输入描述（`COBALTITE_INPUT`）和 Micro Focus 读取的文件环境变量 `dd_ORDERIN`、`dd_REPORTOUT` 在 Java 中
+-   运行；然后 `org.jacoco.cli report` 和 `cobaltite coverage jacoco <report.xml> <dir> -o <file> --project . <这 21 个程序>`，
++   运行；然后 `org.jacoco.cli report` 和 `cobaltite coverage jacoco <report.xml> <dir> --record <file> -o <file> --project . <这 21 个程序>`，
+    把映射计数与同一程序、同一输入的 `run --coverage` 比较
+ 9. `cobaltite analyze --project . -o <dir>`（`graph.ndjson.gz`，单元文件 `units/<unit>.cgu.gz`）；有上一阶段时再运行
+    `analyze --base <上一阶段>/manifest.json --apply-sql`，写出 `upsert.jsonl.gz`、`delete.jsonl` 和 `apply.sql`
+@@ -221,11 +221,11 @@ MC/DC 向量）、11 个过程。546 个位置全有 `file`、`line`、`column`
+ （agent `4325ec32eef129534b61041814d25ec88e3023ce`，命令行 `00718402b9bf534b3c8dceb66408b3c568907e64`），
+ 许可为 Eclipse Public License 2.0：
+ 
+-    JAVA_TOOL_OPTIONS="-javaagent:org.jacoco.agent-0.8.16-runtime.jar=destfile=out/TESTMATH.exec,append=true,classdumpdir=out/TESTMATH-classes" \
++    JAVA_TOOL_OPTIONS="-javaagent:org.jacoco.agent-0.8.16-runtime.jar=destfile=out/TESTMATH.exec,append=true,classdumpdir=out/TESTMATH-classes -Dcobaltite.record=out/TESTMATH.record" \
+       cobaltite test --java --json --project . -report:noprintfile src/tests/TESTMATH.cbl src/common/UTIL001.cbl src/common/UTIL002.cbl
+     java -jar org.jacoco.cli-0.8.16-nodeps.jar report out/TESTMATH.exec --classfiles out/TESTMATH-classes \
+       --sourcefiles . --xml out/TESTMATH.xml
+-    cobaltite coverage jacoco out/TESTMATH.xml out/TESTMATH-classes -o out/TESTMATH-mapped.json \
++    cobaltite coverage jacoco out/TESTMATH.xml out/TESTMATH-classes --record out/TESTMATH.record -o out/TESTMATH-mapped.json \
+       --project . src/tests/TESTMATH.cbl src/common/UTIL001.cbl src/common/UTIL002.cbl
+ 
+ - 三个套在 Java 中与解释器一样通过（4、3、3 个用例），每套 3.5 到 4.0 秒（javac，加上每个用例一个 JVM）。
 diff --git a/docs/zh/execution/coverage.md b/docs/zh/execution/coverage.md
-index 2011a78f0..3b301ec71 100644
+index 2011a78f0..15b381ea5 100644
 --- a/docs/zh/execution/coverage.md
 +++ b/docs/zh/execution/coverage.md
-@@ -102,15 +102,105 @@ JaCoCo 统计翻译出的 Java；`cobaltite coverage jacoco` 把它的报告映
+@@ -102,15 +102,108 @@ JaCoCo 统计翻译出的 Java；`cobaltite coverage jacoco` 把它的报告映
  
  - `cobaltite java --classes -o <folder>` 用 javac 编译翻译出的 Java，并给每个类加上 JSR-45 的 SMAP（`SourceDebugExtension`）：每行 COBOL 及为它写的 Java 行，供调试器使用；在厂商节 `cobaltite` 中还有每行 Java 所属语句的位置 `file:line:column`。`cobaltite test --java` 也给测试套件的类加上它。
  - JaCoCo（0.8.16）不读 SMAP：它的报告写的是 Java 的文件和行。
@@ -3523,14 +3868,17 @@ index 2011a78f0..3b301ec71 100644
 +
 +| 这次运行 | 怎么做 |
 +| --- | --- |
++| 没有记录 | 带上该属性运行。旧版本 cobaltite 的运行时不认识它：请重新翻译程序。然后重新生成 `jacoco.exec` 和记录 |
 +| 由您自己的 `main` 或测试框架启动 | 用程序自己的类启动 |
 +| 程序运行时被外部终止 | 让它自行结束 |
 +| 在超过 1024 层调用的深处出错 | `-XX:MaxJavaStackTraceDepth=1000000` |
 +| 出错时 Java 没有给出跟踪 | `-XX:-OmitStackTraceInFastThrow`，并去掉 `-XX:-StackTraceInThrowable` |
-+| 用满了 JVM 的栈 | 用 `cobaltite run --coverage` 统计 |
-+| JaCoCo 没有在结束时一次写出 | 使用 `output=file`，不用 `jmx=true` |
++| 用满了 JVM 的栈或内存 | 用 `cobaltite run --coverage` 统计 |
++| JaCoCo 没有在结束时一次写出 | 用 `-javaagent` 和 `output=file` 运行，不用 `jmx=true`，也不用事先插桩的类 |
 +| 与另一次运行的 `sessionid` 相同 | 各用各的，或不指定 |
-+| 没有测量某个类，或运行的是它的另一份文本 | 测量该类，并在每次翻译后重新生成记录；其他类照常给出 |
++| 没有测量某个类，或运行的是它的另一份文本 | 测量该类，并在每次翻译后重新生成 `jacoco.exec` 和记录；其他类照常给出 |
++
++生成报告时，`--classfiles` 必须是交给 `coverage jacoco` 的同一个文件夹：若是另一次构建的类，JaCoCo 会把一切都报为未覆盖，而命令无法察觉。
 +
 +测试：apps/cobaltite-cli/tests/coverage.rs 的 `java_classes_carry_the_cobol_lines` 和 `jacoco_report_maps_to_the_cobol`（同一程序在解释器中和在带 JaCoCo agent 的 Java 中，逐条语句对照），以及 `jacoco_report_maps_phrases_to_their_statements` 和 `jacoco_report_tells_nothing_false_of_loops_in_copybooks`；还有 apps/cobaltite-cli/tests/jacoco.rs 的测试，包括本例和所有测试的程序。除第一个外都需要 `JACOCO_LIB` 或 `~/jacoco/lib` 中有 JaCoCo 的 `jacocoagent.jar` 和 `jacococli.jar`。
  
@@ -3548,8 +3896,96 @@ index 682e3f4e3..eba11f4c4 100644
  | `compile -o <program>` | 程序；使用 `--emit-llvm` 时为 `<program>.ll` | 是程序；是 cobaltite 的 LLVM IR |
  | `sql -o`、`probe <files> -o`、其他格式的 `coverage report -o` | 指定的文件 | 总是覆盖，除非命令要读取它 |
  | `format` | 源文件 | 总是覆盖，这正是它的用途。`--check` 不写任何文件 |
+diff --git a/tools/ai-loop/drill.py b/tools/ai-loop/drill.py
+index 1dbfbe8cc..581bab6e4 100644
+--- a/tools/ai-loop/drill.py
++++ b/tools/ai-loop/drill.py
+@@ -769,13 +769,13 @@ def step_java_coverage(rn, project, phase, jacoco):
+         if not (project / src).exists():
+             continue
+         deps = [d for d in deps if (project / d).exists()]
+-        execf, dump = rn.out / f"java-{phase}-{suite}.exec", rn.out / f"java-{phase}-{suite}-classes"
+-        for x in (execf, dump):
++        execf, dump, record = rn.out / f"java-{phase}-{suite}.exec", rn.out / f"java-{phase}-{suite}-classes", rn.out / f"java-{phase}-{suite}.record"
++        for x in (execf, dump, record):
+             if x.is_dir():
+                 shutil.rmtree(x)
+             elif x.exists():
+                 x.unlink()
+-        env = {"JAVA_TOOL_OPTIONS": f"-javaagent:{agent}=destfile={execf},append=true,classdumpdir={dump}"}
++        env = {"JAVA_TOOL_OPTIONS": f"-javaagent:{agent}=destfile={execf},append=true,classdumpdir={dump} -Dcobaltite.record={record}"}
+         r = rn.run(["test", "--java", "--json", "--project", ".", "-report:noprintfile", src, *deps], env=env)
+         doc = rn.json_of(r)
+         e = {"suite": suite, "exit": r["exit"], "secs": r["secs"], "summary": doc.get("summary") if doc else None}
+@@ -796,8 +796,8 @@ def step_java_coverage(rn, project, phase, jacoco):
+                 e["classes"] = lines
+                 # JaCoCo's report mapped back to the COBOL lines, as the file run --coverage writes.
+                 mapped = rn.out / f"java-{phase}-{suite}-mapped.json"
+-                mo = rn.run(["coverage", "jacoco", str(xml), str(dump), "-o", str(mapped), "--project", ".", src, *deps])
+-                me = {"exit": mo["exit"], "secs": mo["secs"]}
++                mo = rn.run(["coverage", "jacoco", str(xml), str(dump), "--record", str(record), "-o", str(mapped), "--project", ".", src, *deps])
++                me = {"exit": mo["exit"], "secs": mo["secs"], "not_known": not_known(mo["stderr"])}
+                 if mo["exit"] == 0 and mapped.exists():
+                     mp = json.loads(mapped.read_text())
+                     me.update({"programs": len(mp.get("programs", [])), "statements": sum(len(x.get("statements", [])) for x in mp.get("programs", [])), "executed": sum(1 for x in mp.get("programs", []) for s in x.get("statements", []) if s.get("count")), "procedures": sum(len(x.get("procedures", [])) for x in mp.get("programs", [])), "branches": sum(len(x.get("branches", [])) for x in mp.get("programs", [])), "positions": coverage_analysis(mp, project)})
+@@ -912,12 +912,22 @@ def drop_files_section(text):
+     return "".join(out)
+ 
+ 
++def not_known(stderr):
++    """How many statements, edges, sections and paragraphs `coverage jacoco` does not know, by the reason which it gives."""
++    out = {}
++    for line in stderr.splitlines():
++        m = re.match(r".*?: not known: (.*?)\. (.*)", line)
++        if m:
++            n = sum(int(c.split(" ")[0]) for c in m[1].split(", "))
++            out[m[2]] = out.get(m[2], 0) + n
++    return out
++
++
+ def compare_jacoco(mapped, cov, java_sources):
+     """The statements, procedures and branches which `cobaltite coverage jacoco` mapped to COBOL against
+     those of `run --coverage` (docs/execution/coverage.md, Java): JaCoCo tells whether, so a count of run is
+     compared as 1 if it is more than 0. What is in the mapped file must be in the run's with the same
+-    count; what the run has and the mapped file not must have no Java code of its own in the generated
+-    Java, or its own place is in COBOL_LINES. Branches which are not known are left out by design."""
++    count. What the run has and the mapped file not is not known, by the reasons which the command gives (`not_known`)."""
+     runs = {p["id"]: p for p in cov.get("programs", [])}
+     javas = {p["id"]: p for p in mapped.get("programs", [])}
+     res = {"programs": len(javas), "matched": {}, "count_differs": {}, "missing_with_java_code": {}, "examples_with_java_code": [], "missing_without_java_code": {}, "missing_procedures": [], "decisions_in_mapped": sum(len(p.get("decisions", []) or []) for p in javas.values()), "issues": []}
+@@ -996,14 +1006,15 @@ def step_java_batch(rn, project, phase, jacoco, run_step):
+         return out
+     desc = rn.out / f"ORD001-java-{phase}.toml"
+     desc.write_text(drop_files_section((project / "input/ORD001.toml").read_text()))
+-    execf = rn.out / f"jrun-{phase}.exec"
+-    if execf.exists():
+-        execf.unlink()
++    execf, record = rn.out / f"jrun-{phase}.exec", rn.out / f"jrun-{phase}.record"
++    for x in (execf, record):
++        if x.exists():
++            x.unlink()
+     report_file = rn.out / f"report-java-{phase}.txt"
+     env = os.environ.copy()
+     env.update({"COBALTITE_INPUT": str(desc), "dd_ORDERIN": str(project / "data/orders.dat"), "dd_REPORTOUT": str(report_file)})
+     start = now()
+-    p = subprocess.run(["java", f"-javaagent:{agent}=destfile={execf},append=true", "-Xss64m", "-cp", str(sem), main], cwd=str(project), env=env, capture_output=True, text=True, timeout=600)
++    p = subprocess.run(["java", f"-javaagent:{agent}=destfile={execf},append=true", f"-Dcobaltite.record={record}", "-Xss64m", "-cp", str(sem), main], cwd=str(project), env=env, capture_output=True, text=True, timeout=600)
+     out["run"] = {"exit": p.returncode, "secs": round(now() - start, 3), "output_sha256": hashlib.sha256(p.stdout.encode()).hexdigest()[:16], "same_output_as_run": hashlib.sha256(p.stdout.encode()).hexdigest()[:16] == run_step.get("output_sha256")}
+     if p.stderr.strip():
+         out["run"]["stderr"] = p.stderr.strip().splitlines()[-2:]
+@@ -1020,8 +1031,8 @@ def step_java_batch(rn, project, phase, jacoco, run_step):
+     mapped = rn.out / f"jacoco-mapped-{phase}.json"
+     if mapped.exists():
+         mapped.unlink()
+-    m = rn.run(["coverage", "jacoco", str(xml), str(sem), "-o", str(mapped), "--project", ".", *batch])
+-    out["map"] = {"exit": m["exit"], "secs": m["secs"]}
++    m = rn.run(["coverage", "jacoco", str(xml), str(sem), "--record", str(record), "-o", str(mapped), "--project", ".", *batch])
++    out["map"] = {"exit": m["exit"], "secs": m["secs"], "not_known": not_known(m["stderr"])}
+     if m["exit"] != 0 or not mapped.exists():
+         out["map"]["stderr"] = m["stderr"].strip()[:300]
+         return out
 diff --git a/tools/dev/tests-for.tsv b/tools/dev/tests-for.tsv
-index e6cc36f15..56cd750b9 100644
+index e6cc36f15..760bcf0bc 100644
 --- a/tools/dev/tests-for.tsv
 +++ b/tools/dev/tests-for.tsv
 @@ -46,6 +46,9 @@
@@ -3562,6 +3998,45 @@ index e6cc36f15..56cd750b9 100644
  apps/cobaltite-cli/src/detect.rs	cli:detect
  apps/cobaltite-cli/src/flow_trace.rs	cli:flow_trace
  apps/cobaltite-cli/src/format.rs	cli:format cli:format_encoding cli:format_corpus
+@@ -166,7 +169,7 @@ crates/cobaltite-ir/src/sections.rs	@control
+ crates/cobaltite-ir/src/show.rs	@directives interp:programs
+ crates/cobaltite-ir/src/sorting.rs	@tables
+ crates/cobaltite-ir/src/sql.rs	@sql @database
+-crates/cobaltite-ir/src/statements.rs	@control @language
++crates/cobaltite-ir/src/statements.rs	@control @language cli:jacoco
+ crates/cobaltite-ir/src/shared.rs	@arithmetic cli:file_cases cli:call_cases interp:micro_focus_bits
+ crates/cobaltite-ir/src/strings.rs	@strings
+ crates/cobaltite-ir/src/syntax.rs	@language
+@@ -180,7 +183,7 @@ crates/cobaltite-java/src/areas.rs	java:pointers java:files_and_calls java:start
+ crates/cobaltite-java/src/assigned.rs	@languagejava
+ crates/cobaltite-java/src/calls.rs	@calls cli:library_routines_java
+ crates/cobaltite-java/src/CobolByteFiles.java	cli:library_byte_files cli:library_routines_java cli:java_names
+-crates/cobaltite-java/src/Cobol.java	@languagejava cli:arithmetic_cases cli:strings_cases cli:control_cases cli:java_names
++crates/cobaltite-java/src/Cobol.java	@languagejava cli:arithmetic_cases cli:strings_cases cli:control_cases cli:java_names java:record cli:jacoco
+ crates/cobaltite-java/src/CobolDatabase.java	java:sql @database cli:java_names
+ crates/cobaltite-java/src/CobolDescription.java	java:descriptions cli:java_names
+ crates/cobaltite-java/src/CobolFile.java	@files cli:java_names
+@@ -188,7 +191,7 @@ crates/cobaltite-java/src/CobolLibrary.java	cli:library_routines_java cli:java_n
+ crates/cobaltite-java/src/CobolMarkup.java	java:markup cli:java_names
+ crates/cobaltite-java/src/CobolSort.java	@tables cli:java_names
+ crates/cobaltite-java/src/CobolSql.java	java:sql @database cli:java_names
+-crates/cobaltite-java/src/CobolUnit.java	cli:unit_test cli:java_names
++crates/cobaltite-java/src/CobolUnit.java	cli:unit_test cli:java_names java:record cli:jacoco
+ crates/cobaltite-java/src/CobolWholeFiles.java	cli:library_files cli:library_routines_java cli:java_names
+ crates/cobaltite-java/src/comments.rs	java:programs
+ crates/cobaltite-java/src/data.rs	@languagejava java:starting_values
+@@ -198,9 +201,9 @@ crates/cobaltite-java/src/files.rs	@files java:files_and_calls
+ crates/cobaltite-java/src/filled.rs	java:filled_binaries
+ crates/cobaltite-java/src/functions.rs	cli:strings_cases java:random
+ crates/cobaltite-java/src/held.rs	cli:evaluate_when cli:string_subscripts
+-crates/cobaltite-java/src/Functions.java	cli:strings_cases java:random cli:java_names
++crates/cobaltite-java/src/Functions.java	cli:strings_cases java:random cli:java_names java:record cli:jacoco
+ crates/cobaltite-java/src/hexadecimal.rs	java:hexadecimal
+-crates/cobaltite-java/src/HexFloat.java	java:hexadecimal cli:java_names
++crates/cobaltite-java/src/HexFloat.java	java:hexadecimal cli:java_names java:record cli:jacoco
+ crates/cobaltite-java/src/keyed.rs	@files java:keyed_and_sorted
+ crates/cobaltite-java/src/KeyedFile.java	@files java:keyed_and_sorted cli:java_names
+ crates/cobaltite-java/src/lib.rs	@languagejava
 @@ -226,7 +229,7 @@ crates/cobaltite-java/src/searching.rs	cli:table_cases
  crates/cobaltite-java/src/sections.rs	@control
  crates/cobaltite-java/src/sent.rs	cli:arithmetic_cases cli:strings_cases

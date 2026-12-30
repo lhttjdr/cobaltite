@@ -1,0 +1,53 @@
+124 cases, 107 tried, 22 otherwise
+owp-005-mf [FUNCTION NUMVAL (Q)]: 1 '' ['m.cbl:12:10: T (LENGTH OF P (1:2)) is alphanumeric, so it cannot be used in arithmetic', 'm.cbl:13:10: T (FUNCTION LENGTH (P (1:3))) is alphanumeric, so it cannot be used in arithmetic', 'm.cbl:17:10: T (FUNCTION ORD (P (1:1)) - 48) is alphanumeric, so it cannot be used in arithmetic']
+     want 0 '001002002\n001002002\n001002001' None
+owp-005-ibm [FUNCTION NUMVAL (Q)]: 1 '' ['m.cbl:12:10: T (LENGTH OF P (1:2)) is alphanumeric, so it cannot be used in arithmetic', 'm.cbl:13:10: T (FUNCTION LENGTH (P (1:3))) is alphanumeric, so it cannot be used in arithmetic', 'm.cbl:17:10: T (FUNCTION ORD (P (1:1)) - 48) is alphanumeric, so it cannot be used in arithmetic']
+     want 0 '001002002\n001002002\n001002001' None
+owp-005-gc [FUNCTION NUMVAL (Q)]: 1 '' ['m.cbl:12:10: T (LENGTH OF P (1:2)) is alphanumeric, so it cannot be used in arithmetic', 'm.cbl:13:10: T (FUNCTION LENGTH (P (1:3))) is alphanumeric, so it cannot be used in arithmetic', 'm.cbl:17:10: T (FUNCTION ORD (P (1:1)) - 48) is alphanumeric, so it cannot be used in arithmetic']
+     want 0 '001002002\n001002002\n001002001' None
+owp-020 [FUNCTION NUMVAL (Q)]: 1 '' ['m.cbl:18:16: not supported: X (FUNCTION NUMVAL (Q)) as an argument of CALL of S, which has a call prototype, as what it is described as is not known here, to compare it with the parameter L', 'm.cbl:21:16: not supported: X (LENGTH OF P (1:2)) as an argument of CALL of S, which has a call prototype, as what it is described as is not known here, to compare it with the parameter L', 'm.cbl:24:16: not supported: X (FUNCTION NUMVAL (Q)) as an argument of CALL of S, which has a call prototype, as what it is described as is not known here, to compare it with the parameter L']
+     want 0 'abcz  abc\nabcz  abc\nabcz  abc\nabcabcz  ' None
+owp-021 [FUNCTION NUMVAL (Q)]: 1 '' ['m.cbl:17:27: not supported: X (FUNCTION NUMVAL (Q)) as an argument of CALL of S, which has a call prototype, as what it is described as is not known here, to compare it with the parameter L']
+     want 0 'abcabcabc' None
+owp-022 [FUNCTION NUMVAL (Q)]: 1 '' ['m.cbl:17:16: not supported: GX::X (FUNCTION NUMVAL (Q)) as an argument of CALL of S, which has a call prototype, as what it is described as is not known here, to compare it with the parameter L', 'm.cbl:20:16: not supported: GX::X (FUNCTION NUMVAL (Q)) as an argument of CALL of S, which has a call prototype, as what it is described as is not known here, to compare it with the parameter L']
+     want 0 'abcz  abc\nabcz  abc' None
+owp-023 [FUNCTION NUMVAL (Q)]: 1 '' ['m.cbl:17:16: not supported: T (FUNCTION NUMVAL (Q)) as an argument of CALL of S, which has a call prototype, as what it is described as is not known here, to compare it with the parameter L', 'm.cbl:20:16: not supported: T (FUNCTION NUMVAL (Q)) as an argument of CALL of S, which has a call prototype, as what it is described as is not known here, to compare it with the parameter L']
+     want 0 '001005001\n001005001' None
+owp-024 [FUNCTION NUMVAL (Q)]: 1 '' ['m.cbl:17:16: not supported: F (FUNCTION NUMVAL (Q)) as an argument of CALL of S, which has a call prototype, as what it is described as is not known here, to compare it with the parameter L', 'm.cbl:18:16: not supported: F (FUNCTION NUMVAL (Q)) as an argument of CALL of S, which has a call prototype, as what it is described as is not known here, to compare it with the parameter L']
+     want 0 '+0000000007\n+0000000007' None
+owp-025 [FUNCTION NUMVAL (Q)]: 1 '' ['m.cbl:17:16: not supported: X (FUNCTION NUMVAL (Q)) as an argument of CALL of S, which has a call prototype, as what it is described as is not known here, to compare it with the parameter L']
+     want 1 '' has 3 bytes, fewer than the 4 of the parameter L
+owp-026 [FUNCTION NUMVAL (Q)]: 1 '' ['m.cbl:17:16: not supported: T (FUNCTION NUMVAL (Q)) as an argument of CALL of S, which has a call prototype, as what it is described as is not known here, to compare it with the parameter L']
+     want 1 '' a numeric parameter needs the same data definition
+owp-027 [FUNCTION NUMVAL (Q)]: 1 '' ['m.cbl:17:16: not supported: X (FUNCTION NUMVAL (Q)) (1:2) as an argument of CALL of S, which has a call prototype, as what it is described as is not known here, to compare it with the parameter L']
+     want 1 '' has 2 bytes, fewer than the 3
+owp-028 [FUNCTION NUMVAL (Q)]: 1 '' ['m.cbl:17:16: not supported: X (FUNCTION NUMVAL (Q)) (1:3) as an argument of CALL of S, which has a call prototype, as what it is described as is not known here, to compare it with the parameter L']
+     want 0 'abcz  abc' None
+owp-030 [FUNCTION NUMVAL (Q)]: 1 '' ['m.cbl:17:10: not supported: RETURNING T (FUNCTION NUMVAL (Q)) of a CALL of S, which has a call prototype, as the description of the item is not known here', 'm.cbl:20:10: not supported: RETURNING T (FUNCTION NUMVAL (Q)) of a CALL of S, which has a call prototype, as the description of the item is not known here']
+     want 0 '001005001\n001005001' None
+owp-031 [FUNCTION NUMVAL (Q)]: 1 '' ['m.cbl:17:10: not supported: RETURNING X (FUNCTION NUMVAL (Q)) of a CALL of S, which has a call prototype, as the description of the item is not known here']
+     want 1 '' is not described as L after RETURNING of its prototype
+owp-032 [FUNCTION NUMVAL (Q)]: 1 '' ['m.cbl:22:15: not supported: X (FUNCTION NUMVAL (Q)) for the parameter L in a CALL of PX by its header, as what it is described as is not known here', 'm.cbl:25:26: not supported: X (FUNCTION NUMVAL (Q)) for the parameter L in a CALL of PX by its header, as what it is described as is not known here', 'm.cbl:27:15: not supported: X (FUNCTION NUMVAL (Q)) for the parameter L in a CALL of PX by its header, as what it is described as is not known here']
+     want 0 'abc+0000000003\nabcz  abc\nabc+0000000003\nabcabcabc\nabc+0000000003\nabcz  abc' None
+owp-033 [FUNCTION NUMVAL (Q)]: 1 '' ['m.cbl:22:15: not supported: X (FUNCTION NUMVAL (Q)) (1:3) for the parameter L in a CALL of PX by its header, as what it is described as is not known here']
+     want 0 'abc+0000000003\nabcz  abc' None
+owp-034-part [FUNCTION NUMVAL (Q)]: 1 '' ['m.cbl:22:15: not supported: X (FUNCTION NUMVAL (Q)) (1:2) for the parameter L in a CALL of PX by its header, as what it is described as is not known here']
+     want 1 '' BY REFERENCE the two need the same PICTURE, USAGE, SIGN, JUSTIFIED and BLANK clauses
+owp-034-number [FUNCTION NUMVAL (Q)]: 1 '' ['m.cbl:22:15: not supported: F (FUNCTION NUMVAL (Q)) for the parameter L in a CALL of PX by its header, as what it is described as is not known here']
+     want 1 '' BY REFERENCE the two need the same PICTURE, USAGE, SIGN, JUSTIFIED and BLANK clauses
+owp-035 [FUNCTION NUMVAL (Q)]: 1 '' ['m.cbl:21:9: not supported: RETURNING T (FUNCTION NUMVAL (Q)) of a CALL of PX by its header, as the description of the item is not known here']
+     want 0 '001005001' None
+owp-035-other [FUNCTION NUMVAL (Q)]: 1 '' ['m.cbl:21:9: not supported: RETURNING X (FUNCTION NUMVAL (Q)) of a CALL of PX by its header, as the description of the item is not known here']
+     want 1 '' does not conform to R after RETURNING
+owp-036-start [FUNCTION NUMVAL (Q)]: 1 '' ['m.cbl:18:16: not supported: W (FUNCTION NUMVAL (Q):3) as an argument of CALL of S, which has a call prototype, as what it is described as is not known here, to compare it with the parameter L', 'm.cbl:22:16: not supported: W (FUNCTION NUMVAL (Q):3) as an argument of CALL of S, which has a call prototype, as what it is described as is not known here, to compare it with the parameter L']
+     want 0 'bcd\naz  efghijfghijfghij\nbcd\naz  efghijfghijfghij' None
+owp-036-element [FUNCTION NUMVAL (Q)]: 1 '' ['m.cbl:18:16: not supported: X (2) (FUNCTION NUMVAL (Q):3) as an argument of CALL of S, which has a call prototype, as what it is described as is not known here, to compare it with the parameter L', 'm.cbl:22:16: not supported: X (FUNCTION NUMVAL (Q)) (FUNCTION NUMVAL (Q):3) as an argument of CALL of S, which has a call prototype, as what it is described as is not known here, to compare it with the parameter L']
+     want 0 'ghi\nabcdefghijfz  jfghij\nghi\nabcdefghijfz  jfghij' None
+7
+owp-008 run: 0 '001001002\n' '' want 1 '' as a subscript in this dialect
+owp-038-rest run: 0 'bcd\n' 'What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names\n' want 1 '' it is not known before the run whether it is at least as lon
+owp-038-length run: 1 '' 'm.cbl:18:16: the CALL of S does not fit its call prototype: W (1:2) has 2 bytes, fewer than the 3 of the parameter L of its prototype (COBCH1964, HRLHLHDPF602) (UCA030 unspecified.calls.prototype-mismatch-mf, unknown: a CALL with a literal which does not fit the call protot
+owp-039-length-of-told run: 0 'abc\nz  defghijfghijfghij\n' 'What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names\n' want 1 '' it is not known before the r
+owp-039-function-told run: 0 'abc\nz  defghijfghijfghij\n' 'What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names\n' want 1 '' it is not known before the ru
+owp-018-function run: 1 '' 'm.cbl:22:15: X (2) (1:2) cannot be passed for the parameter L in a CALL of PX by its header: BY REFERENCE the two need the same PICTURE, USAGE, SIGN, JUSTIFIED and BLANK clauses, and object references the same class (HRLHLHPDF620S004)\n' want 1 '' it is not known before t
+owp-018-length-of run: 0 'fgh+0000000003\n' 'What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names\n' want 1 '' it is not known before the run whether it is
