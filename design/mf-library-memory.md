@@ -332,4 +332,4 @@ CANCEL, for each program which it ends, contained ones first: the blocks which i
 - A CALL of a routine of the unit tests or of Pro*COBOL which `UCA040` ends, or for the unit tests the number or passing of its arguments, and which has a fault of step 1 or 2 too: Java names the first, run and compiled the second. The run ends in all three.
 - `MFU_GET_FILE` is refused, so no memory of it can be freed (MLM-063).
 - The data flow does not know which block a pointer has: it tells `address` at the `SET ADDRESS OF`, and at a `CBL_ALLOC_MEM` with `ADDRESS OF` a record. After the latter the links of the record from before stay (MLM-093).
-- `CHAIN` is not executed; it would end the blocks of all programs.
+- `CHAIN` cancels all programs of the run unit, the chaining program and those it called (HRLHLHPDF806, HRLHLHPDF805): every block of every program ends, their files are closed and their CBL_ALLOC_MEM addresses are freed; a program for CICS and a test run of `cobaltite test` refuse CHAIN ([calls.md](calls.md), "CHAIN and the CHAINING header").
