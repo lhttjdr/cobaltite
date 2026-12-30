@@ -2,12 +2,13 @@
 id: T1193
 title: "Micro Focus: five valid forms refused"
 short: "Micro Focus：5 种合法写法被拒绝"
-state: open
+state: running
 priority: high
 size: M
 estimate_h: 4
 depends: []
 claims: []
+batch: 304
 progress: 0
 updated: 2026-12-30 13:04
 ---

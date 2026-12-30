@@ -2,12 +2,13 @@
 id: T1256
 title: "Micro Focus: USAGE with a size, COMP (4), BINARY (4), COMP-5 (4): valid programs refused or treated otherwise"
 short: "Micro Focus：COMP (4)、BINARY (4) 等带长度写法漏处理"
-state: open
+state: running
 priority: high
 size: M
 estimate_h: 3
 depends: [T1205]
 claims: []
+batch: 304
 progress: 0
 updated: 2026-12-30 17:09
 ---

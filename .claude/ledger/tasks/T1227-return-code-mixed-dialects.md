@@ -2,12 +2,13 @@
 id: T1227
 title: "run panics when a GC program calls an IBM one, or the reverse (RETURN-CODE length, interp lib.rs:1796)"
 short: "GC 程序调用 IBM 程序时 run 崩溃"
-state: open
+state: running
 priority: high
 size: S
 estimate_h: 1
 depends: []
 claims: []
+batch: 304
 progress: 0
 updated: 2026-12-30 13:56
 ---

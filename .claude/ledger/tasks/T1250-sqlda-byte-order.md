@@ -2,12 +2,13 @@
 id: T1250
 title: "OpenESQL SQLDA: an entry of SQLTYPE 500 (496, 492 by reading) is read and written big-endian"
 short: "OpenESQL：SQLDA 整数项字节序错误"
-state: open
+state: running
 priority: high
 size: S
 estimate_h: 2
 depends: [T1212]
 claims: []
+batch: 304
 progress: 0
 updated: 2026-12-30 15:58
 ---

@@ -2,12 +2,13 @@
 id: T1226
 title: "READ INTO: a group into a JUSTIFIED item is aligned left, MOVE of the same group right"
 short: "READ INTO：组项目送入 JUSTIFIED 字段对齐方向错"
-state: open
+state: running
 priority: high
 size: S
 estimate_h: 1
 depends: [T0948]
 claims: []
+batch: 304
 progress: 0
 updated: 2026-12-30 13:56
 ---

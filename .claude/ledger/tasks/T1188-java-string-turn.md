@@ -2,12 +2,13 @@
 id: T1188
 title: "Java: STRING and UNSTRING use an operand when the statement comes to it"
 short: "Java：STRING/UNSTRING 过早取用操作数而误停"
-state: open
+state: running
 priority: high
 size: M
 estimate_h: 5
 depends: [T1127]
 claims: []
+batch: 304
 progress: 0
 updated: 2026-12-30 13:04
 ---
