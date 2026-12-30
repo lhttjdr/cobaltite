@@ -86,7 +86,7 @@ For `IBM`, take the example with a second DETAIL `other` which does not have `am
 
 ## Two reports with the same names
 
-**A report-name after `OF` or `IN` tells which report a name is of**, where two reports have a group or a total of the same name: in `GENERATE`, after `UPON`, in `USE BEFORE REPORTING`, and for an item with `SUM` wherever it is used. Without it the program is refused with `SALE is ambiguous: it has 2 definitions`, also where a clause in the report names a group of its own report.
+**A report-name after `OF` or `IN` tells which report a name is of**, where two reports have a group or a total of the same name: in `GENERATE`, after `UPON`, in `USE BEFORE REPORTING`, and for an item with `SUM` wherever it is used. Without it a statement is refused with `SALE is ambiguous: it has 2 definitions`. Inside a report `UPON sale`, `SUM sold` and `SOURCE sold` mean that of the own report. `GC` refuses `UPON` and `SUM` there too, and `IBM` `SOURCE`.
 
 ```cobol
        identification division.
@@ -153,4 +153,12 @@ It displays `south: 500`. `north.txt` has a sale of 100 and the total 100, `sout
 
 For `GC`, give the groups different names.
 
-**Who is affected:** older versions refused these names. One kind of program ran and is refused now: `MOVE sold OF total`, where WORKING-STORAGE has an item `sold` in a group `total` and a report has an item `sold` with `SUM` in a group `total`. The message is `SOLD OF TOTAL is ambiguous: it has 2 definitions` (HRLHLHCLANU045F001). Give the item with `SUM` another name. `IBM` still takes the item of WORKING-STORAGE there.
+**Who is affected:** older versions refused the names with a qualifier. These programs ran and are refused now:
+
+| The program has | Older versions of Cobaltite | Now | What to write |
+| --- | --- | --- | --- |
+| `MF`, `ISO:1985`, `GC`: `MOVE sold OF total`, where WORKING-STORAGE has an item `sold` in a group `total`, and a report an item `sold` with `SUM` in a group `total` | took the item of WORKING-STORAGE | `SOLD OF TOTAL is ambiguous: it has 2 definitions` (HRLHLHCLANU045F001) | give the item with `SUM` another name |
+| `MF`, `ISO:1985`: `SOURCE sold` in one report, where only another report has the item `sold` with `SUM` | printed the total of the other report | `SOLD is an item with SUM of another report, which SOURCE cannot name` (HRLHLHRWRI0Z; X3.23-1985, XIII-51) | `move sold to kept` before the line is printed, and `source kept` |
+| `MF`, `ISO:1985`: `CONTROL IS sold`, an item with `SUM` of another report | ran | `SOLD is an item with SUM, which cannot be a control` (HRLHLHRWRI0N; X3.23-1985, XIII-15) | the same, with `control is kept` |
+
+`IBM` runs all three as before (SC26-4301-03, pp. 158 and 312).

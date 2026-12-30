@@ -40,6 +40,22 @@ For each item with `SUM`: its counter, and what is added to it, each with the gr
 - The report-name qualifies a report group (GENERATE: HRLHLHRWRI17; UPON: HRLHLHRWRI10; USE BEFORE REPORTING: identifier-1 of HRLHLHRWRI1C, HRLHLHCLANU045F001; X3.23-1985, XIII-52 and 66) and a sum counter. A sum counter is also qualified by the named entries around it (HRLHLHRWRI0Q; X3.23-1985, XIII-22). All this is in one place, so the statements and clauses only take the name to which the resolver came.
 - By `reports`: IBM has only the report-name (SC26-4301-03, p. 312, RW-128-S), cobc 3.2 only the groups (measured). The rule and not the dialect decides, so `--rules` changes both together with the printing.
 - The name of an item without `SUM` below level 01 only qualifies ("Data-name-1 can be referenced only if the entry defines a sum counter", HRLHLHRWRI0Q). So `V OF D1` never means a printed item, and an item V in a group D1 of WORKING-STORAGE is found (REPORT-048).
+- What a clause or statement can name, and what an unqualified name means which two reports have. "Own": of the report in which the clause is.
+
+| Where | A group | A sum counter | A control, or another item | Two reports have the name | Page |
+| --- | --- | --- | --- | --- | --- |
+| `CONTROL` | none | none: refused, IBM as the item of a `MOVE` | any item outside of the REPORT SECTION | n/a | HRLHLHRWRI0N; X3.23-1985, XIII-15 |
+| `TYPE CH`, `TYPE CF`, `RESET` | none | none: it is not among the controls | own controls | n/a | HRLHLHRWRI11, HRLHLHRWRI10 |
+| `SOURCE` | none | own; of another report refused, IBM takes any | any item | own; IBM ambiguous | HRLHLHRWRI0Z; X3.23-1985, XIII-51; SC26-4301-03, p. 158 |
+| `SUM` | none | own | any item | own; cobc 3.2 ambiguous | HRLHLHRWRI10; SC26-4301-03, p. 168 |
+| `UPON` | own DETAIL | none | none | own; cobc 3.2 ambiguous | HRLHLHRWRI10; SC26-4301-03, p. 168 |
+| `GENERATE` | a DETAIL of any report | none | none | ambiguous | HRLHLHRWRI17 |
+| `USE BEFORE REPORTING` | of any report | none | none | ambiguous | HRLHLHRWRI1C |
+| `INITIATE`, `TERMINATE`, `FD ... REPORT` | none: the report-name, which has no qualifier | none | none | n/a | HRLHLHRWRI18, HRLHLHRWRI1B |
+| `PAGE-COUNTER`, `LINE-COUNTER` | n/a | n/a | the report-name qualifies; without it in a report the own one | ambiguous in a statement | HRLHLHRWRI0K, HRLHLHRWRI0L |
+| `MOVE`, conditions and every other statement, and a subscript anywhere | none | of any report | any item | ambiguous | HRLHLHRWRI10; SC26-4301-03, p. 181 |
+
+- With `QUALIFY(EXTEND)` of IBM a group and a sum counter need no qualifier, whatever items of groups have the name: the compiler does not see the REPORT SECTION (REPORT-117, 118).
 - `S OF FT` which can be an item and a sum counter is ambiguous (HRLHLHCLANU045F001: the complete set of qualifiers of a name must not be a partial set of another). cobc 3.2 says the same.
 - The graph takes the file and the items of a statement from the group to which its name was resolved, never from the bare name. A name which can be two groups has `file` in `unknown`. It does not depend on COPY, dialect or the kind of refusal: check, lint and graph read the same outcome of the resolver, so the rows of one form stand for the others.
 
@@ -52,13 +68,14 @@ For each item with `SUM`: its counter, and what is added to it, each with the gr
 | more than one name after `UPON`, for GnuCOBOL | `describe_sum` there | none |
 | a name with a qualifier which it does not have, or without one which it needs | the resolver: `... is not defined`, `... is ambiguous` | none |
 | `UPON` with a DETAIL of another report, `GENERATE` with a group which is no DETAIL, `USE BEFORE REPORTING` with a sum counter | `describe_sum`, `generate`, `describe_reporting` there, with the qualified name | none |
+| `SOURCE` of a sum counter of another report, `CONTROL` of any, for Micro Focus and COBOL 85 | `field` and `describe_report` there | none |
 | GnuCOBOL: a sum counter in a statement, also with the name of its group | `sum_counter` there | none |
 
 ## Known limits
 
-- `UPON D1` and `SUM S` without a report-name are ambiguous where another report has the name too, although SC26-4301-03 (p. 168) takes that of the own report, and HRLHLHRWRI10 wants a DETAIL of the same report. With the report-name it runs.
 - `GENERATE R1::D1` and `UPON R1::D1` do not parse, as the pages of these names show no `::`. In `USE BEFORE REPORTING` and for a sum counter, which are identifiers, `::` is taken (HRLHLHCLANU045F001).
 - Java: what `GENERATE` adds is lost where the item with `SUM` is in a copybook, so the total is 0 (REPORT-068). `report_statement` in `crates/cobaltite-java/src/reports.rs` looks for it only in the file of the statement.
+- Java, for IBM: a program with a sum counter as a control does not compile (REPORT-120): `CONTROL` has it as text, and its field is a number.
 - A contained program cannot use a report of the program around it: `GLOBAL` is not yet supported.
 - IBM: the clause `ALLOW [NO] SOURCE SUM CORR` and a `SOURCE` in a group without `LINE`, as in the dummy DETAIL of SC26-4301-03 (p. 183), are refused.
 - The same syntax rule wants a `CONTROL` clause and a body group for `GENERATE` with the name of a report. That is not checked: such a program runs.

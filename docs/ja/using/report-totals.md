@@ -86,7 +86,7 @@
 
 ## 二つのレポートに同じ名前がある場合
 
-**二つのレポートに同じ名前の集団や合計があるときは、`OF` か `IN` の後にレポート名を書いて、どちらのレポートのものかを示します。** `GENERATE`、`UPON` の後、`USE BEFORE REPORTING` に書けるほか、`SUM` のある項目には、それを使うどの場所でも書けます。書かないと、プログラムは `SALE is ambiguous: it has 2 definitions` と拒否されます。レポートの中の句が自分のレポートの集団を指す場合も同じです。
+**二つのレポートに同じ名前の集団や合計があるときは、`OF` か `IN` の後にレポート名を書いて、どちらのレポートのものかを示します。** `GENERATE`、`UPON` の後、`USE BEFORE REPORTING` に書けるほか、`SUM` のある項目には、それを使うどの場所でも書けます。文では、書かないと `SALE is ambiguous: it has 2 definitions` と拒否されます。レポートの中では、`UPON sale`、`SUM sold`、`SOURCE sold` は自分のレポートのものを指します。ただし `GC` はここでも `UPON` と `SUM` を、`IBM` は `SOURCE` を拒否します。
 
 ```cobol
        identification division.
@@ -153,4 +153,12 @@
 
 `GC` では、集団に別々の名前を付けてください。
 
-**影響を受けるプログラム：** 古い版はこのような名前を拒否していました。以前は動き、今は拒否されるプログラムが一種類だけあります。`MOVE sold OF total` で、WORKING-STORAGE の集団 `total` に項目 `sold` があり、レポートの集団 `total` にも `SUM` のある項目 `sold` がある場合です。メッセージは `SOLD OF TOTAL is ambiguous: it has 2 definitions` です（HRLHLHCLANU045F001）。`SUM` のある項目に別の名前を付けてください。`IBM` では、今もこの場合に WORKING-STORAGE の項目を使います。
+**影響を受けるプログラム：** 古い版は修飾した名前を拒否していました。次のプログラムは以前は動き、今は拒否されます：
+
+| プログラムにあるもの | 古い版の Cobaltite | 現在 | 書き方 |
+| --- | --- | --- | --- |
+| `MF`、`ISO:1985`、`GC`：`MOVE sold OF total` で、WORKING-STORAGE の集団 `total` に項目 `sold` があり、レポートの集団 `total` にも `SUM` のある項目 `sold` がある場合 | WORKING-STORAGE の項目を使う | `SOLD OF TOTAL is ambiguous: it has 2 definitions`（HRLHLHCLANU045F001） | `SUM` のある項目に別の名前を付ける |
+| `MF`、`ISO:1985`：`SUM` のある項目 `sold` が別のレポートにだけある場合の `SOURCE sold` | 別のレポートの合計を印刷する | `SOLD is an item with SUM of another report, which SOURCE cannot name`（HRLHLHRWRI0Z。X3.23-1985、XIII-51） | その行を印刷する前に `move sold to kept` とし、`source kept` と書く |
+| `MF`、`ISO:1985`：別のレポートの `SUM` のある項目を書いた `CONTROL IS sold` | 動く | `SOLD is an item with SUM, which cannot be a control`（HRLHLHRWRI0N。X3.23-1985、XIII-15） | 同じようにして `control is kept` と書く |
+
+`IBM` では三つとも以前と同じように動きます（SC26-4301-03、158 と 312 ページ）。

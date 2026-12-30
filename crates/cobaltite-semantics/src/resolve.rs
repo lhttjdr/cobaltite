@@ -1196,9 +1196,16 @@ impl Resolver<'_> {
             // All names of the containing items given, which for an item of level
             // 01 is none: that one is meant, even if others have the same names
             // among theirs. "QUALIFY" in the Programming Guide of IBM.
-            let exact: Vec<Target> = found.iter().copied().filter(|t| self.chain(*t).len() == wanted.len()).collect();
+            // A report group and a sum counter need no qualifier: the compiler does not see the REPORT SECTION.
+            let needs_none = |t: &Target| wanted.is_empty() && self.in_report(t).is_some();
+            let exact: Vec<Target> = found.iter().copied().filter(|t| needs_none(t) || self.chain(*t).len() == wanted.len()).collect();
             if exact.len() == 1 {
                 found = exact;
+            }
+        }
+        if found.len() > 1 {
+            if let Some(own) = self.of_own_report(node, &found) {
+                found = vec![own];
             }
         }
         if found.len() > 1 {
@@ -1571,6 +1578,32 @@ impl Resolver<'_> {
         let run = &self.rules.run;
         let groups = at.groups.iter().copied().filter(|_| run.groups_qualify_sum_counters());
         groups.chain(run.report_names_qualify().then_some(at.report)).collect()
+    }
+
+    fn in_report(&self, t: &Target) -> Option<&InReport> {
+        let Definition::Other(i) = t.definition else { return None };
+        self.model.programs[t.program].others[i].in_report.as_ref()
+    }
+
+    /// Of names which are all in reports, that of the report in which the clause is: the operand of SUM, UPON and SOURCE can
+    /// be of no other one ([`cobaltite_rules::Run::sums_name_own_report`], [`cobaltite_rules::Run::sources_name_own_report`]). A
+    /// subscript in it is an identifier as any other.
+    fn of_own_report(&self, node: &Rc<Tree>, found: &[Target]) -> Option<Target> {
+        let mut around = std::iter::successors(node.parent(), |n| n.parent());
+        let clause = around.find(|n| matches!(n.name(), Some("subscript" | "referenceModifier" | "sumClause" | "sourceClause" | "statement")))?;
+        let run = &self.rules.run;
+        if !(clause.is_node_named("sumClause") && run.sums_name_own_report() || clause.is_node_named("sourceClause") && run.sources_name_own_report()) {
+            return None;
+        }
+        let entry = clause.parent()?;
+        let entries = entry.parent()?.children();
+        let before = entries.iter().take(entry.child_index() as usize).rev();
+        let name = first_below(before.into_iter().find(|e| e.is_node_named("reportDescriptionEntry"))?, "reportName")?;
+        let own = self.program().others.iter().position(|o| Rc::ptr_eq(&o.name_node, &name))?;
+        let is_of_own = |t: &&Target| t.program == self.id && self.in_report(t).is_some_and(|r| r.report == own && r.is_named);
+        let mut of_own = found.iter().filter(is_of_own);
+        let one = of_own.next()?;
+        (of_own.next().is_none() && found.iter().all(|t| self.in_report(t).is_some())).then_some(*one)
     }
 
     fn is_in_table(&self, t: Target, table: ItemId) -> bool {

@@ -301,6 +301,21 @@ impl Lowerer<'_> {
         })
     }
 
+    /// The place among the other names of the report of a sum counter, if that is what the identifier `node` is itself.
+    fn report_of_counter(&self, node: &Rc<Tree>) -> Result<Option<usize>> {
+        // What is no name, such as a literal, PAGE-COUNTER or an expression, is refused or taken where it is read.
+        let Ok(name) = self.name(node) else { return Ok(None) };
+        let Some(other) = self.other_of(&name.node)?.map(|i| &self.program.others[i]) else { return Ok(None) };
+        let is_counter = other.name_node.parent().is_some_and(|entry| entry.has_child("sumClause"));
+        Ok(other.in_report.as_ref().filter(|_| is_counter).map(|at| at.report))
+    }
+
+    /// Whether the clauses of a report can only name what the REPORT SECTION pages of Micro Focus and COBOL 85 let them name.
+    /// IBM: SC26-4301-03, p. 158. cobc 3.2 takes sum counters of other reports too, which is refused as each use of one.
+    fn has_names_of_the_standard(&self) -> bool {
+        !self.rules.sums_by_sources() && !self.as_cobc()
+    }
+
     fn begin_report(&mut self, entry: &Rc<Tree>) -> Result<()> {
         let Some(node) = entry.child_named("reportName") else { return unsupported(entry) };
         let (name, other) = (upper(&node), self.other_at(&node)?);
@@ -370,6 +385,10 @@ impl Lowerer<'_> {
                 "controlClause" => {
                     has_final = parts(&c).iter().any(|p| matches!(p, Part::Word(w) if w == "FINAL"));
                     for n in nodes(&c) {
+                        // "Data-name-1 must not be defined in the Report Section" (HRLHLHRWRI0N; X3.23-1985, XIII-15).
+                        if self.has_names_of_the_standard() && self.report_of_counter(&n)?.is_some() {
+                            return error(&n, format!("{} is an item with SUM, which cannot be a control: move it to an item of WORKING-STORAGE, and name that", upper(&n)));
+                        }
                         let place = self.place(&n, Length::Sent)?;
                         if place.varies() || !place.subscripts.is_empty() {
                             return unsupported(&n);
@@ -815,6 +834,12 @@ impl Lowerer<'_> {
             (None, kind) => match entry.child_named("sourceClause") {
                 Some(c) => {
                     let [source] = &nodes(&c)[..] else { return unsupported(&c) };
+                    // "Sum counter that is part of the report within which the SOURCE clause appears" (HRLHLHRWRI0Z; X3.23-1985,
+                    // XIII-51).
+                    let is_of_other = |report: usize| report != self.reports[id].other;
+                    if self.has_names_of_the_standard() && self.report_of_counter(source)?.is_some_and(is_of_other) {
+                        return error(source, format!("{} is an item with SUM of another report, which SOURCE cannot name: move it to an item of WORKING-STORAGE before, and name that", upper(source)));
+                    }
                     match self.value(source)? {
                         Value::Operand(from @ Operand::Item(_)) => (from, kind),
                         _ => return unsupported(&c),

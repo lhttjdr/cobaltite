@@ -739,8 +739,8 @@ fn number_sign_within_a_name_hrlhlhclanu002() {
     assert_eq!(signs("      $SET ACU\n", "a#c"), 1);
 }
 
-/// A report group has its report-name as qualifier, so with QUALIFY(EXTEND) an item D1 of level 01 is meant by `D1` alone ("QUALIFY" in the
-/// Programming Guide of 6.4), and the group by `D1 OF R1` (SC26-4301-03, p. 213) with each option.
+/// With QUALIFY(EXTEND) ("QUALIFY" in the Programming Guide of 6.4, p. 400) a report group needs no qualifier beside an item in a group, but
+/// beside one of level 01 or a group of another report it does; `D1 OF R1` (SC26-4301-03, p. 213) is the group with each option.
 #[test]
 fn qualify_beside_a_report_group_sc26_4301_page_213() {
     let wrong = |option: &str, procedure: &str| -> Vec<String> {
@@ -753,7 +753,14 @@ fn qualify_beside_a_report_group_sc26_4301_page_213() {
         assert_eq!(wrong(option, "GENERATE D1 OF R2"), ["D1 OF R2 is not defined"], "{option}");
     }
     assert_eq!(wrong("", "MOVE SPACE TO D1"), ["D1 is ambiguous: it has 2 definitions"]);
-    assert_eq!(wrong("       CBL QUALIFY(EXTEND)\n", "MOVE SPACE TO D1"), Vec::<String>::new());
+    assert_eq!(wrong("       CBL QUALIFY(EXTEND)\n", "MOVE SPACE TO D1"), ["D1 is ambiguous: it has 2 definitions"]);
+    let of = |data: &str| {
+        let m = model(Dialect::Ibm, &format!("       CBL QUALIFY(EXTEND)\n{}", program("T", data, "GENERATE D1")));
+        told(&m.programs[0]).len()
+    };
+    let report = "RD R1 CONTROL IS FINAL.\n01 D1 TYPE DETAIL LINE PLUS 1.\n 02 COLUMN 1 PIC X VALUE 'A'.";
+    assert_eq!(of(&format!("01 G.\n 02 D1 PIC X.\nREPORT SECTION.\n{report}")), 0);
+    assert_eq!(of(&format!("01 G PIC X.\nREPORT SECTION.\n{report}\n{}", report.replace("R1", "R2"))), 1);
 }
 
 /// The names which qualify are references too, each once: `R1` in `D1 OF R1` to the report, `FT` in `S OF FT OF R1` to the group of R1,

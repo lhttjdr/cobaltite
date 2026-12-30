@@ -86,7 +86,7 @@
 
 ## 两个报表中有相同的名字
 
-**两个报表中有同名的组或合计时，在 `OF` 或 `IN` 之后写报表名，说明指的是哪个报表。** 在 `GENERATE` 中、`UPON` 之后、`USE BEFORE REPORTING` 中都可以这样写，带 `SUM` 的数据项在任何使用它的地方也可以。不写时程序被拒绝，消息为 `SALE is ambiguous: it has 2 definitions`；报表中的子句写的是本报表的组时也一样。
+**两个报表中有同名的组或合计时，在 `OF` 或 `IN` 之后写报表名，说明指的是哪个报表。** 在 `GENERATE` 中、`UPON` 之后、`USE BEFORE REPORTING` 中都可以这样写，带 `SUM` 的数据项在任何使用它的地方也可以。语句中不写时被拒绝，消息为 `SALE is ambiguous: it has 2 definitions`。在报表内部，`UPON sale`、`SUM sold` 和 `SOURCE sold` 指本报表的名字。`GC` 在这里也拒绝 `UPON` 和 `SUM`，`IBM` 则拒绝 `SOURCE`。
 
 ```cobol
        identification division.
@@ -153,4 +153,12 @@
 
 对 `GC`，请给各组起不同的名字。
 
-**哪些程序受影响：** 旧版拒绝这些写法。只有一种程序以前可以运行，现在被拒绝：`MOVE sold OF total`，其中 WORKING-STORAGE 的组 `total` 中有数据项 `sold`，而报表的组 `total` 中也有带 `SUM` 的数据项 `sold`。消息为 `SOLD OF TOTAL is ambiguous: it has 2 definitions`（HRLHLHCLANU045F001）。请给带 `SUM` 的数据项换一个名字。`IBM` 在这里仍然取 WORKING-STORAGE 的数据项。
+**哪些程序受影响：** 旧版拒绝带限定的写法。以下程序以前可以运行，现在被拒绝：
+
+| 程序中有 | 旧版 Cobaltite | 现在 | 应写什么 |
+| --- | --- | --- | --- |
+| `MF`、`ISO:1985`、`GC`：`MOVE sold OF total`，WORKING-STORAGE 的组 `total` 中有数据项 `sold`，报表的组 `total` 中也有带 `SUM` 的数据项 `sold` | 取 WORKING-STORAGE 的数据项 | `SOLD OF TOTAL is ambiguous: it has 2 definitions`（HRLHLHCLANU045F001） | 给带 `SUM` 的数据项换一个名字 |
+| `MF`、`ISO:1985`：一个报表中写 `SOURCE sold`，而只有另一个报表有带 `SUM` 的数据项 `sold` | 打印另一个报表的合计 | `SOLD is an item with SUM of another report, which SOURCE cannot name`（HRLHLHRWRI0Z；X3.23-1985，XIII-51） | 在打印该行之前 `move sold to kept`，并写 `source kept` |
+| `MF`、`ISO:1985`：`CONTROL IS sold`，即另一个报表中带 `SUM` 的数据项 | 可以运行 | `SOLD is an item with SUM, which cannot be a control`（HRLHLHRWRI0N；X3.23-1985，XIII-15） | 同上，写 `control is kept` |
+
+`IBM` 仍像以前一样运行这三种程序（SC26-4301-03，第 158 和 312 页）。

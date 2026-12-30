@@ -1160,25 +1160,26 @@ fn names_of_two_reports_as_the_guide_tells_hrlhlhrwri17() {
         assert!(source.contains(a), "{a}");
         source.replace(a, b)
     };
-    let runs_with = |name: &str, args: &[&str], source: &str, copybooks: &[(&str, &[u8])], shown_there: &str| {
+    let runs_with = |name: &str, args: &[&str], source: &str, copybooks: &[(&str, &[u8])], (first, shown_there): (&str, &str)| {
         for (o, files) in in_the_ways(&work.join(name), "regions.cbl", source, args, copybooks) {
             assert!(o.status.success(), "{name}: {}", shown(&o));
             assert_eq!(String::from_utf8_lossy(&o.stdout).replace("\r\n", "\n"), shown_there, "{name}");
             let text = |file: &str| String::from_utf8_lossy(&files[file]).replace("\r\n", "\n");
-            assert_eq!([text("north.txt"), text("south.txt")], ["sale    100\ntotal   100\n", "sale    250\nsale    250\ntotal   500\n"], "{name}");
+            assert_eq!([text("north.txt"), text("south.txt")], [format!("{first}    100\ntotal   100\n"), "sale    250\nsale    250\ntotal   500\n".to_string()], "{name}");
         }
         let folder = work.join(name);
         copybooks.iter().for_each(|(n, content)| fs::write(folder.join(n), content).unwrap());
         let o = Command::new(env!("CARGO_BIN_EXE_cobaltite")).arg("check").args(args).args(["--json", "--for", "run"]).arg("regions.cbl").current_dir(&folder).stdin(Stdio::null()).output().unwrap();
         assert!(o.status.success(), "{name}, check: {}", shown(&o));
     };
-    let runs = |name: &str, args: &[&str], source: &str, shown_there: &str| runs_with(name, args, source, &[], shown_there);
+    let runs = |name: &str, args: &[&str], source: &str, shown_there: &str| runs_with(name, args, source, &[], ("sale", shown_there));
     let refused = |name: &str, args: &[&str], source: &str, message: &str| {
         let folder = work.join(name);
         fs::create_dir_all(&folder).unwrap();
         fs::write(folder.join("regions.cbl"), source).unwrap();
         for command in ["run", "check", "java"] {
-            let o = Command::new(env!("CARGO_BIN_EXE_cobaltite")).arg(command).args(args).arg("regions.cbl").current_dir(&folder).stdin(Stdio::null()).output().unwrap();
+            let of_check: &[&str] = if command == "check" { &["--json", "--for", "run"] } else { &[] };
+            let o = Command::new(env!("CARGO_BIN_EXE_cobaltite")).arg(command).args(args).args(of_check).arg("regions.cbl").current_dir(&folder).stdin(Stdio::null()).output().unwrap();
             let told = [o.stdout.clone(), o.stderr.clone()].map(|t| String::from_utf8_lossy(&t).to_string()).concat();
             assert!(!o.status.success() && told.contains(message), "{name}, {command}: {}", shown(&o));
         }
@@ -1199,8 +1200,32 @@ fn names_of_two_reports_as_the_guide_tells_hrlhlhrwri17() {
     let renamed = changed(&alike, "          03 sold column", "          03 sold-of-list column");
     for (name, args) in ways {
         runs(name, args, source, "south: 500\n");
-        for (form, a, b) in [("generate", "generate sale of north-list", "generate sale"), ("upon", "upon sale of north-list", "upon sale")] {
-            refused(&format!("{form}-{name}"), args, &changed(source, a, b), ambiguous);
+        refused(&format!("generate-{name}"), args, &changed(source, "generate sale of north-list", "generate sale"), ambiguous);
+        // In a clause it is that of the own report.
+        let own = changed(&changed(source, "upon sale of north-list", "upon sale"), "upon sale of south-list", "upon sale");
+        runs(&format!("upon-{name}"), args, &own, "south: 500\n");
+        // A total of the other report in SOURCE and CONTROL, and what to write.
+        let kept = changed(&changed(source, item, &format!("{item}       01 kept        pic 9(4) value 0.\n")), "          03 sold column 8 pic zzz9\n             sum amount upon sale of south-list.\n", "          03 column 8  pic zzz9 source sold.\n");
+        let kept = changed(&changed(&kept, "move sold of south-list to shown", "move sold to shown"), "terminate north-list south-list", "terminate south-list north-list");
+        let (of_source, of_control) = ("SOLD is an item with SUM of another report, which SOURCE cannot name", "SOLD is an item with SUM, which cannot be a control");
+        assert!(pages.iter().all(|p| p.contains(&format!("`{of_source}`")) && p.contains(&format!("`{of_control}`")) && p.contains("`move sold to kept`")));
+        let south = |total: u32, source: &str| {
+            for (o, files) in in_the_ways(&work.join(format!("other-{name}")), "regions.cbl", source, args, &[]) {
+                assert!(o.status.success(), "{name}: {}", shown(&o));
+                let text = |file: &str| String::from_utf8_lossy(&files[file]).replace("\r\n", "\n");
+                assert_eq!([text("north.txt"), text("south.txt")], ["sale    100\ntotal   100\n".to_string(), format!("sale    250\nsale    250\ntotal   {total}\n")], "{name}");
+            }
+        };
+        let by_item = changed(&changed(&kept, "source sold", "source kept"), "           terminate", "           move sold to kept\n           terminate");
+        south(100, &by_item);
+        let control = changed(&changed(&by_item, "rd south-list control is final", "rd south-list control is sold"), "01 total type control footing final line plus 1.\n          03 column 1  pic x(6) value \"total\".\n          03 column 8  pic zzz9 source kept", "01 total type control footing sold line plus 1.\n          03 column 1  pic x(6) value \"total\".\n          03 column 8  pic zzz9 source kept");
+        let by_control = changed(&changed(&control, "control is sold", "control is kept"), "footing sold", "footing kept");
+        south(100, &by_control.replace("           move sold to kept\n", "").replace("value 0", "value 100"));
+        if name == "ibm" {
+            south(100, &kept);
+        } else {
+            refused(&format!("source-{name}"), args, &kept, of_source);
+            refused(&format!("control-{name}"), args, &control, of_control);
         }
         if name == "ibm" {
             refused("group-ibm", args, &by_group, "SOLD OF TOTAL OF SOUTH-LIST is not defined");
@@ -1216,9 +1241,21 @@ fn names_of_two_reports_as_the_guide_tells_hrlhlhrwri17() {
     let detail = source.split_once("rd north-list control is final.\n").unwrap().1.split_once("       01 total").unwrap().0;
     assert_eq!(source.matches(detail).count(), 2);
     let copybook = detail.replace("\"sale\"", ":WORD:");
-    let copied = changed(source, detail, "       copy \"sale.cpy\" replacing ==:WORD:== by ==\"sale\"==.\n");
+    let copy = |word: &str| format!("       copy \"sale.cpy\" replacing ==:WORD:== by ==\"{word}\"==.\n");
+    let copied = source.replacen(detail, &copy("sold"), 1).replacen(detail, &copy("sale"), 1);
     let args = ["--dialect", "MF", "--rules", rules, "--preprocess", "-I", "."];
-    runs_with("copied", &args, &copied, &[("sale.cpy", copybook.as_bytes())], "south: 500\n");
+    runs_with("copied", &args, &copied, &[("sale.cpy", copybook.as_bytes())], ("sold", "south: 500\n"));
+    // REPORT-068: a copybook has the RD with the item with SUM. Java has 0 there, a known defect: who corrects it writes 100 and 500.
+    let north = &source[source.find("       rd north-list").unwrap()..source.find("       rd south-list").unwrap()];
+    let copied = changed(source, north, "       copy \"north.cpy\".\n");
+    let mut totals = Vec::new();
+    for (o, files) in in_the_ways(&work.join("copied-rd"), "regions.cbl", &copied, &args, &[("north.cpy", north.as_bytes())]) {
+        assert!(o.status.success(), "{}", shown(&o));
+        totals.push(String::from_utf8_lossy(&files["north.txt"]).replace("\r\n", "\n"));
+    }
+    let java = totals.pop().unwrap();
+    assert!(!totals.is_empty() && totals.iter().all(|t| t == "sale    100\ntotal   100\n"), "{totals:?}");
+    assert_eq!(java, "sale    100\ntotal     0\n", "the row REPORT-068 is right now: it is ok");
     // The rules for reports decide, and not the dialect.
     refused("mf-as-ibm", &["--dialect", "MF", "--rules", "IBM"], &by_group, "SOLD OF TOTAL OF SOUTH-LIST is not defined");
     refused("gc", &["--dialect", "GC"], source, "SALE OF NORTH-LIST is not defined");
