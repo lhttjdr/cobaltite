@@ -1149,17 +1149,24 @@ impl Number {
         self.signed && matches!(self.repr, Repr::Zoned(_) | Repr::National(_) | Repr::Packed | Repr::Decimal)
     }
 
-    /// [MF] Whether it is zero with the sign of a negative number (HRLHLHDPF60RS005). Not where the bytes are no number.
+    /// [MF] Whether it is zero with the sign of a negative number (HRLHLHDPF60RS005), where the running program keeps that sign. Not
+    /// where the bytes are no number.
     pub fn is_negative_zero(&self, bytes: &[u8]) -> bool {
-        if !self.signed || !zero_keeps_its_sign() {
+        self.signed && zero_keeps_its_sign() && self.is_zero_with_minus(bytes)
+    }
+
+    /// Whether these are the bytes of a zero with a minus sign, whatever the rules are: for the translation to Java, in which no
+    /// program runs. Not where the bytes are no number.
+    pub fn is_zero_with_minus(&self, bytes: &[u8]) -> bool {
+        if !self.signed {
             return false;
         }
         if let Some(n) = self.narrow() {
-            return charset::as_ascii(|| n.is_negative_zero(&narrow(bytes)));
+            return charset::as_ascii(|| n.is_zero_with_minus(&narrow(bytes)));
         }
         if self.is_ebcdic() {
             let ascii = charset::ascii_view(bytes);
-            return charset::as_ascii(|| self.is_negative_zero(&ascii));
+            return charset::as_ascii(|| self.is_zero_with_minus(&ascii));
         }
         let has_minus = match self.repr {
             Repr::Zoned(_) => self.zoned(bytes).1,
@@ -1696,6 +1703,21 @@ mod tests {
         assert_eq!(kept(of(Repr::Packed, true), 1, "-0.04", false), (true, vec![0x0D]));
         crate::set_signs_of_zero(Vec::new());
         assert_eq!(kept(of(Repr::Packed, true), 1, "-0.04", false), (false, vec![0x0C]));
+        // What a translation asks, in which no program runs: the bytes alone.
+        let cases: [(Repr, bool, &[u8], bool); 8] = [
+            (Repr::Packed, true, b"\x0D", true),
+            (Repr::Packed, true, b"\x0C", false),
+            (Repr::Packed, true, b"\x1D", false),
+            (Repr::Packed, false, b"\x0D", false),
+            (Repr::Zoned(SignPlace::Last), true, b"p", true),
+            (Repr::Zoned(SignPlace::Last), true, b"q", false),
+            (Repr::Zoned(SignPlace::Last), true, b"*", false),
+            (Repr::Zoned(SignPlace::Leading), true, b"-0", true),
+        ];
+        for (repr, signed, bytes, has_minus) in cases {
+            let n = of(repr, signed);
+            assert!(n.is_zero_with_minus(bytes) == has_minus && !n.is_negative_zero(bytes), "{n:?} {bytes:?}");
+        }
     }
 
     /// The unused half byte of COMP-3 where it is not zero: the point UAR020 for Micro Focus (HRLHLHCLANU942, HRLHLHDPF60RU033) and

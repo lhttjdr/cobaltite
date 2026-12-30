@@ -25,6 +25,7 @@ Related: [semantic rules](../execution/semantic-rules.md) · [Java translation](
 | Java: [`DIVIDE … REMAINDER` with `P` in the `PICTURE` of the quotient](#a-remainder-after-a-quotient-with-p) | Another remainder | That of what the quotient has | Translate again |
 | Java: a group used as a whole, in which [a number is redefined by another item](#the-first-value-of-a-group-in-java) and the program names neither of the two | The group had zeros in their place | It has the characters of its `VALUE`, or without one the bytes of data without a `VALUE`, as with `run` | Translate again |
 | Java: [an item which redefines a shorter one](#the-first-value-of-a-group-in-java), where the program names both or the group, and the record area of a file whose first record is shorter than another one | What the longer one has behind the end of the first had spaces at the start | It has the end of the `VALUE` of the group, or without one the bytes of data without a `VALUE`, such as X"00" for IBM, as with `run` | Translate again |
+| Java with Micro Focus: [a zero with a minus sign which a number has from the `VALUE` of its group](#the-first-value-of-a-group-in-java), such as `VALUE "000p"` with a `PIC S9(4)` in it | The sign was lost, without a message | A `MOVE` to another number takes it along, and one to an edited item which shows signs stops the run (`UAR022`), as with `run` | Translate again. To have no sign, `ADD 0` to the item first |
 | `run`, compiled programs and Java, with IBM mainframe dialects, and with Micro Focus and `ARITHMETIC"OSVS"`, `"VSC2"`, `"ENTCOBOL"` or `"OS390"`: [the same statement](#a-remainder-after-a-quotient-with-p) | The remainder of the whole quotient | That of what the quotient has | Compile and translate again. For the whole quotient, divide into an item without `P` |
 | IBM mainframe dialects: [the same statement](#a-remainder-after-a-quotient-with-p) with `ROUNDED`, or with a numeric-edited quotient | Ran | Refused before the run (`UAR026`) | Divide into an item without `P`, or accept the remainder of what the quotient has |
 | Micro Focus with `REMAINDER"2"`: [the same statement](#a-remainder-after-a-quotient-with-p) | Ran | Refused before the run (`UAR025`) | Divide into an item without `P`, or accept the remainder of what the quotient has |
@@ -441,6 +442,35 @@ AB12XY99
 - Without a `VALUE` these bytes are those of data without one, such as X"00" for IBM. A file can get them: with a first record of 4 bytes and a second one of 8, of which the program sets only the first 4, a `WRITE` of the second one wrote spaces behind them and writes X"00" now, as with `run`. Move spaces to the longer record first where you want them.
 - With Micro Focus a record of level 01 which redefines a shorter one has spaces there in Java, as `DEFAULTBYTE` says (HRCDRHCDIR2L). `run` and compiled programs have X"00" there, not yet corrected.
 - Where the program uses the group as a whole and does not name the longer item, Java refuses it, not yet done: `a part of it only by the item which REDEFINES it, or not at all`.
+
+For Micro Focus, a zero with a minus sign keeps it ([numbers](numbers.md#zero-with-a-minus-sign)). `000p` is such a zero in a `PIC S9(4)`:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MINUSES.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 AMOUNTS VALUE '000p0012'.
+          05 AMOUNT PIC S9(4) OCCURS 2.
+       01 TOTAL PIC S9(6).
+       01 SHOWN PIC ---9.
+       PROCEDURE DIVISION.
+           MOVE AMOUNT(1) TO TOTAL
+           DISPLAY TOTAL
+           ADD 0 TO AMOUNT(1)
+           MOVE AMOUNT(1) TO SHOWN
+           DISPLAY SHOWN
+           GOBACK.
+```
+
+With `--dialect MF` it shows this; Java showed `000000+` in the first line:
+
+```text
+000000-
+   0
+```
+
+Without the `ADD 0` the `MOVE` to `SHOWN` stops the run at `UAR022`.
 
 ## The first value of an index-name
 

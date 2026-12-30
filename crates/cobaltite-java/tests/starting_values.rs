@@ -104,6 +104,23 @@ fn behind_the_first_description_hrcdrhcdir2l() {
     assert_eq!(java_shown("behind-spaces", &groups, Dialect::MicroFocus), ["SPACES\nabcd\n", "SPACES\nabcd\n"]);
 }
 
+/// A number which has a zero with a minus sign from the `VALUE` of its group is in an area where the rules keep that sign, for Micro Focus
+/// (HRLHLHDPF60RS005), also if only one occurrence has it. It is a field with a positive zero, and in the dialects which drop the sign.
+#[test]
+fn a_zero_with_a_minus_sign_needs_an_area_hrlhlhdpf60rs005() {
+    for (value, dialect, is_area) in [
+        ("0012000p", Dialect::MicroFocus, true),
+        ("00120000", Dialect::MicroFocus, false),
+        ("0012000p", Dialect::Ibm, false),
+        ("0012000p", Dialect::GnuCobol, false),
+    ] {
+        let data = format!("01 G VALUE '{value}'.\n 05 AMOUNT PIC S9(4) OCCURS 2.\n01 B PIC S9(6).");
+        let program = source("MINUSZERO", &data, "MOVE AMOUNT(1) TO B. MOVE AMOUNT(2) TO B. IF B = 0 DISPLAY 'ZERO' END-IF. STOP RUN.");
+        let java = &translated_together(&[program], dialect).unwrap()[0].source;
+        assert_eq!(java.contains("amountArea"), is_area, "{value} {dialect:?}\n{java}");
+    }
+}
+
 #[test]
 fn after_a_perform_only_what_may_be_unset_before_it() {
     check_groups("performed", &[vec![source("PERFORMED", PERFORMED, PERFORMING)]], &[]);

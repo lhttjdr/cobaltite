@@ -27,6 +27,7 @@
 | Java：商的 `PICTURE` 中有 `P` 的 [`DIVIDE … REMAINDER`](#商中有-p-时的余数) | 余数不同 | 按商中实际保存的值求余数 | 重新翻译 |
 | Java：作为整体使用的组，其中[一个数字项被另一个项重新定义](#java-中组的初值)，而程序没有使用这两个项的名称 | 组中的这个位置是零 | 是组的 `VALUE` 的字符；没有 `VALUE` 时是没有 `VALUE` 的数据的字节，与 `run` 相同 | 重新翻译 |
 | Java：[重新定义较短的项的项](#java-中组的初值)，而程序使用了两者或整个组；以及第一个记录比另一个记录短的文件的记录区 | 较长的项中，第一个项末尾之后的部分开始时是空格 | 是组的 `VALUE` 的末尾；没有 `VALUE` 时是没有 `VALUE` 的数据的字节，例如 IBM 的 X"00"，与 `run` 相同 | 重新翻译 |
+| Java，Micro Focus：[数字项从组的 `VALUE` 得到的带负号的零](#java-中组的初值)，例如 `VALUE "000p"`，组中有 `PIC S9(4)` | 负号丢失，没有消息 | `MOVE` 到另一个数字项时负号一起传送；`MOVE` 到显示符号的编辑项时运行停止（`UAR022`），与 `run` 相同 | 重新翻译。不需要符号时，先对该项执行 `ADD 0` |
 | `run`、编译后的程序和 Java，使用 IBM 大型机方言，或使用 Micro Focus 和 `ARITHMETIC"OSVS"`、`"VSC2"`、`"ENTCOBOL"` 或 `"OS390"`：[同一语句](#商中有-p-时的余数) | 按整个商求余数 | 按商中实际保存的值求余数 | 重新编译和翻译。需要整个商时，把商放入没有 `P` 的项 |
 | IBM 大型机方言：带 `ROUNDED` 或商为数字编辑项的[同一语句](#商中有-p-时的余数) | 可以运行 | 运行前拒绝（`UAR026`） | 把商放入没有 `P` 的项，或接受按商中实际保存的值求出的余数 |
 | 使用 `REMAINDER"2"` 的 Micro Focus：[同一语句](#商中有-p-时的余数) | 可以运行 | 运行前拒绝（`UAR025`） | 把商放入没有 `P` 的项，或接受按商中实际保存的值求出的余数 |
@@ -443,6 +444,35 @@ AB12XY99
 - 没有 `VALUE` 时，这些字节是没有 `VALUE` 的数据的字节，例如 IBM 的 X"00"。它们可能写入文件：第一个记录 4 字节、第二个记录 8 字节，而程序只设置前 4 字节时，`WRITE` 第二个记录以前在后面写空格，现在写 X"00"，与 `run` 相同。需要空格时，请先把空格传送到较长的记录。
 - 对 Micro Focus，重新定义较短记录的 01 层记录在 Java 中此处是空格，与 `DEFAULTBYTE` 的说明一致（HRCDRHCDIR2L）。`run` 和编译的程序在此处是 X"00"，尚未更正。
 - 程序把组作为整体使用，而没有使用较长的项的名称时，Java 会拒绝，尚未实现：`a part of it only by the item which REDEFINES it, or not at all`。
+
+对 Micro Focus，带负号的零保留负号（[数字](numbers.md#带负号的零)）。`000p` 在 `PIC S9(4)` 中就是这样的零：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MINUSES.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 AMOUNTS VALUE '000p0012'.
+          05 AMOUNT PIC S9(4) OCCURS 2.
+       01 TOTAL PIC S9(6).
+       01 SHOWN PIC ---9.
+       PROCEDURE DIVISION.
+           MOVE AMOUNT(1) TO TOTAL
+           DISPLAY TOTAL
+           ADD 0 TO AMOUNT(1)
+           MOVE AMOUNT(1) TO SHOWN
+           DISPLAY SHOWN
+           GOBACK.
+```
+
+用 `--dialect MF` 时显示如下；早期 Java 的第一行显示 `000000+`：
+
+```text
+000000-
+   0
+```
+
+没有 `ADD 0` 时，到 `SHOWN` 的 `MOVE` 会使运行在 `UAR022` 处停止。
 
 ## 索引名的初始值
 

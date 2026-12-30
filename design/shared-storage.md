@@ -214,12 +214,12 @@ How it is done:
    - With one exception: behind a record of level 01 or 77 with the rules of Micro Focus there are spaces. `DEFAULTBYTE` asks for them (HRCDRHCDIR2L), and the storage of `run` and compiled programs has X"00" there, not yet corrected (SHS-150). So the condition asks whether the value of `run.data-without-value` is a space: with `DEFAULTBYTE"0"` the storage is right. It is not for the records of a file, whose storage has the value of `DEFAULTBYTE` in all of the area, nor for an area which a subscript can reach.
    - By trial and not by reading: 747 programs in each of MF, IBM and GC, made from the length of the redefinition (shorter, equal, longer), the kind of both descriptions, which of them is named, and where the `VALUE` stands. Every difference is this case or case 1.
    - Where the longer redefinition is not named, Java refuses the program, as before (`a part of it only by the item which REDEFINES it, or not at all`), also after case 1: the area of the first description alone is too short for its group (SHS-149).
-3. **A zero with a minus sign** (HIT-199 to 204; where `run.sign-of-zero` is not `dropped`). `by_value` takes an item whose bytes are read as a number, and the field gets `Format::constant`, a zero without a sign. Such an item stays out of `by_value`; the code behind it then takes it as every number whose bytes at the start are none, so it is a view where it can be used before it is set.
+3. **A zero with a minus sign** (HIT-199 to 204; where `run.sign-of-zero` is not `dropped`). `by_value` is for items whose bytes are read as a number, and the field gets `Format::constant`, a zero without a sign. So such an item stays out of `by_value`; the code behind it then takes it as every number whose bytes at the start are none, so it is a view where it can be used before it is set.
    - The condition stands in the `if` with `only_by_value`: no start of the item, in no occurrence, is a zero with a minus sign. The rule comes from `self.ir.rules.sign_of_zero`, as in `find_filled`.
-   - `Number::is_negative_zero` asks the rule of the program which runs, and nothing runs in a translation. Its part behind that question becomes `Number::is_zero_with_minus(bytes)`, which both use.
+   - `Number::is_negative_zero` asks the rule of the program which runs, and nothing runs in a translation. So the translation asks `Number::is_zero_with_minus(bytes)`, its part behind that question.
    - A positive zero, or a program under `dropped`, keeps its Java.
 
-`run`, compiled programs, check, lint and the graph have no such field. Seen on main: with one use more, which is not by value, the same items are views, and Java is right in each form of HIT-201 and in SHS-141.
+`run`, compiled programs, check, lint and the graph have no such field.
 
 Who is affected: translated programs alone; translate them again. SHS-141 and 146: a group or a redefinition which had zeros or spaces has its characters. HIT-200: `000000-` in the place of `000000+`, or a stop at `UAR022`, as with `run`.
 

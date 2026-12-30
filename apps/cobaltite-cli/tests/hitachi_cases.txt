@@ -3071,8 +3071,8 @@ move b to a display g
 stop run.
 --- out
 000p
-=== HIT-199 an item with such a zero from the VALUE of its group, to an edited item; Java shows it without the sign (HRLHLHPDF40G)
---- status stops run yes compiled yes java wrong
+=== HIT-199 an item with such a zero from the VALUE of its group, to an edited item (HRLHLHPDF40G)
+--- status stops run yes compiled yes java yes
 --- dialects MF
 --- without run.sign-of-zero
 --- source
@@ -3090,3 +3090,181 @@ stop run.
 --- out
 before
 --- told not supported: moving zero with the sign of a negative number to or from a numeric-edited item (HRLHLHPDF40G, HRLHLHDPF60RS005) (UAR022
+=== HIT-200 such a zero from the VALUE of the group, to another number (HRLHLHDPF60RS005)
+--- status 0 run yes compiled yes java yes
+--- dialects MF
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g value '000p0012000p001r'. 05 a pic s9(4) occurs 4.
+01 b pic s9(6).
+01 e pic -(4)9.
+procedure division.
+move a(1) to b display b move a(2) to b display b move a(3) to b display b move a(4) to b display b
+goback.
+--- out
+000000-
+000012+
+000000-
+000012-
+=== HIT-201a each form of the item and of the VALUE (HRLHLHDPF60RS005)
+--- status 0 run yes compiled yes java yes
+--- dialects MF
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g1 value 'p000'. 05 a1 pic s9(4) sign leading.
+01 g2 value '-0000'. 05 a2 pic s9(4) sign leading separate.
+01 g3 value '0000-'. 05 a3 pic s9(4) sign trailing separate.
+01 g4 value x'00000d'. 05 a4 pic s9(5) comp-3.
+01 g5 value x'30303070'. 05 a5 pic s9(4).
+01 g6 value all 'p'. 05 a6 pic s9.
+01 g7 value '000p'. 05 a7 pic s99v99.
+01 g8. 03 h8 value '000p'. 05 a8 pic s9(4).
+01 g9. 03 h9 occurs 2 value '000p'. 05 a9 pic s9(4).
+01 b pic s9(6).
+01 e pic -(4)9.
+local-storage section.
+01 l value '000p'. 05 la pic s9(4).
+procedure division.
+move a1 to b display b move a2 to b display b move a3 to b display b move a4 to b display b move a5 to b display b move a6 to b display b move a7 to b display b move a8 to b display b move a9(2) to b display b move la to b display b
+goback.
+--- out
+000000-
+000000-
+000000-
+000000-
+000000-
+000000-
+000000-
+000000-
+000000-
+000000-
+=== HIT-201b by MOVE CORRESPONDING and INITIALIZE REPLACING (HRLHLHDPF60RS005)
+--- status 0 run yes compiled yes java yes
+--- dialects MF
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g value '000p'. 05 a pic s9(4).
+01 k. 05 a pic s9(6).
+01 b pic s9(6).
+01 e pic -(4)9.
+procedure division.
+move corresponding g to k display a of k move 1 to a of k initialize k replacing numeric by a of g display a of k
+goback.
+--- out
+000000-
+000000-
+=== HIT-202 a value given later, in a loop; COMPUTE makes a positive zero (HRLHLHDPF60RS005)
+--- status 0 run yes compiled yes java yes
+--- dialects MF
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g value '000p'. 05 a pic s9(4).
+01 h value '000p'. 05 c pic s9(4).
+01 b pic s9(6).
+01 e pic -(4)9.
+procedure division.
+perform 2 times move a to b display b move 5 to a end-perform compute b = c * 1 display b
+goback.
+--- out
+000000-
+000005+
+000000+
+=== HIT-203a the dialects which drop the sign
+--- status 0 run yes compiled yes java yes
+--- dialects IBM
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g value '000p'. 05 a pic s9(4).
+01 b pic s9(6).
+01 e pic -(4)9.
+procedure division.
+move a to b if b = 0 display 'zero' end-if move b to e display e
+goback.
+--- out
+zero
+    0
+=== HIT-203b the dialects which drop the sign (cobc 3.2)
+--- status 0 run yes compiled yes java yes
+--- dialects GC
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g value '000p'. 05 a pic s9(4).
+01 b pic s9(6).
+01 e pic -(4)9.
+procedure division.
+move a to b if b = 0 display 'zero' end-if move b to e display e
+goback.
+--- out
+zero
+    0
+=== HIT-203c given by content and by value (HRLHLHDPF60RS005)
+--- status 0 run yes compiled yes java yes
+--- dialects MF
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g value '000p'. 05 a pic s9(4).
+01 b pic s9(6).
+01 e pic -(4)9.
+procedure division.
+call 'S1' using by content a call 'S2' using by value a goback.
+end program M.
+identification division.
+program-id. S1.
+data division.
+linkage section.
+01 x pic s9(4).
+procedure division using x.
+display x goback.
+end program S1.
+identification division.
+program-id. S2.
+data division.
+linkage section.
+01 x pic s9(4).
+procedure division using by value x.
+display x
+goback.
+--- out
+0000-
+0000-
+=== HIT-204 the same with IBM and a rule file which keeps the sign in a MOVE (3021-3-602-50, p. 837)
+--- status 0 run yes compiled yes java yes
+--- dialects IBM
+--- rule sign-of-zero = 'kept-by-move'
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g value '000p0012000p001r'. 05 a pic s9(4) occurs 4.
+01 b pic s9(6).
+01 e pic -(4)9.
+procedure division.
+move a(1) to b display b move a(2) to b display b move a(3) to b display b move a(4) to b display b
+goback.
+--- out
+00000}
+00001B
+00000}
+00001K

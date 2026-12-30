@@ -335,6 +335,8 @@ not supported: moving zero with the sign of a negative number to or from a numer
 
 `--unspecified UAR022=unguaranteed` 不修改程序也能得到同样的结果，并给出警告。
 
+数字项也可以从组的 `VALUE` 得到这样的零，例如 `PIC S9(4)` 中的 `000p`。以前 Java 在这里丢失符号，现在与 `run` 一样保留：[请重新翻译这样的程序](other-results.md#java-中组的初值)。
+
 ## 其他会停止或被拒绝的数字
 
 | 程序中的情况 | 旧版 | 现在 | 应该怎么做 |

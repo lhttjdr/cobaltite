@@ -1155,7 +1155,8 @@ Where the interpreter gives an address (`crates/cobaltite-interp/src`), and wher
     start does not count for later ones.
   - A number which is only used by its value (in arithmetic, comparisons of numbers and
     `MOVE` to numbers, `only_by_value`) is a field in any case, with what the interpreter
-    reads from those bytes with `Number::get`, also when the program starts anew.
+    reads from those bytes with `Number::get`, also when the program starts anew. Not a zero with a minus
+    sign where the rules keep that sign (`run.sign-of-zero`), which no field has.
   - Otherwise it is in a `Cobol.Area`, with a comment which says why: it can be used before
     it is set on some path, or that is not known.
   - Each occurrence of a table with at most 64 is followed alone where its subscripts are

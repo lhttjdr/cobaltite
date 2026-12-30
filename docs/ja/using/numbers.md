@@ -335,6 +335,8 @@ not supported: moving zero with the sign of a negative number to or from a numer
 
 `--unspecified UAR022=unguaranteed` は、プログラムを直さずに同じ結果にし、警告を出します。
 
+数字項目は、このようなゼロを集団の `VALUE` から得ることもあります。`PIC S9(4)` の中の `000p` がその例です。以前の Java はここで符号を失っていましたが、今は `run` と同じく保ちます。[このようなプログラムは変換し直してください](other-results.md#java-での集団の最初の値)。
+
 ## そのほかの、止まる数や拒否される数
 
 | プログラムにあるもの | 古い版 | 現在 | 何をするか |

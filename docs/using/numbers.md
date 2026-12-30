@@ -333,6 +333,8 @@ To have zero without a sign, compute with the item first: the result of `ADD 0` 
 
 `--unspecified UAR022=unguaranteed` does the same without a change of the program, with a warning.
 
+A number can have such a zero from the `VALUE` of its group too, as `000p` in a `PIC S9(4)`. Java lost its sign there and has it now, as `run`: [translate such programs again](other-results.md#the-first-value-of-a-group-in-java).
+
 ## Other numbers which stop or are refused
 
 | What the program has | Older versions | Now | What to do |
