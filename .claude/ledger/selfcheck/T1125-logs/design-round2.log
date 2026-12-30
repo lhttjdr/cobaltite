@@ -214,3 +214,5 @@ utaw MF J: AFTER 2|1   |7  |   |111|pqr|-~-- status 0~
 utoo MF J: TN is used, but what is in it is not known, as it comes from the parameter T, of which the description of the input does not tell all~-- status 3~
 utow MF J: AFTER 2|1   |   |   |111|7qr|-~-- status 0~
 ## TALLYING and REPLACING (tar), GENERATE (xml, jso), a value given before (ao), part and count in a short record (bp, bc), part MF (mop); cobc 3.2 with each byte known (cb)
+tarz GC R: TN is used, but what is in it is not known, as it comes from the parameter T, of which the description of the 
+tarz GC J: a subscript of TN or EX is 0, and has to be from 1 to 3~-- status 3~

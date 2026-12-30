@@ -1038,3 +1038,84 @@ test floating_point_as_text ... ok
 test rules_of_both_compilers ... ok
 test how_functions_look ... ok
 test pages_and_lengths_of_files ... ok
+test debugging_lines ... ok
+test inspected_signed_numbers ... ok
+test names_for_devices ... ok
+test what_is_refused ... ok
+test shown_arguments_of_random ... ok
+test a_minus_sign_with_a_space_after_it_and_zero_in_a_concatenation ... ok
+test data_and_texts ... ok
+test keyed_files ... ok
+test passing_floating_point ... ok
+test comparing_floating_point ... ok
+test native_numbers ... ok
+test records ... ok
+test files_which_do_not_fit ... ok
+test programs ... ok
+test lines_of_a_printer ... ok
+test a_minus_sign_after_a_closing_quote ... ok
+test names_in_items ... ok
+test control_characters_in_lines ... ok
+test sorted ... ok
+test corresponding ... ok
+test unsigned_comp_5_of_8_bytes ... ok
+test shown_arguments_and_checked_powers ... ok
+test pointers ... ok
+test floating_point ... ok
+test arithmetic ... ok
+test pages ... ok
+test zoned_moves ... ok
+test lengths_by_record_contains ... ok
+test passing_values ... ok
+test functions_without_exact_result ... ok
+test functions_and_division_by_zero ... ok
+test a_plain_sender_is_read_again_for_each_item ... ok
+test tables_powers_and_shown_numbers ... ok
+test numbers_which_are_not_digits ... ok
+test records_of_different_lengths ... ok
+test accept ... ok
+
+test result: ok. 40 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.21s
+
+     Running tests/keyed_and_sorted.rs (/home/ubuntu/t/debug/build/cobaltite-java/1b3648a1ae1a9f8b/out/keyed_and_sorted-1b3648a1ae1a9f8b)
+
+running 16 tests
+test what_it_looks_like ... ok
+test rewritten_lines ... ok
+test files_without_names ... ok
+test rules_of_the_standard ... ok
+test sorted_by_an_alphabet ... ok
+test closing_as_tapes ... ok
+test records_longer_than_the_area ... ok
+test same_record_area ... ok
+test sort_keys_which_are_not_numbers ... ok
+test previous_and_unlock ... ok
+test same_record_area_of_a_sort_file ... ok
+test optional_files ... ok
+test directories ... ok
+test sorted ... ok
+test indexed ... ok
+test relative ... ok
+
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.84s
+
+     Running tests/micro_focus.rs (/home/ubuntu/t/debug/build/cobaltite-java/e0915f0b496e5a05/out/micro_focus-e0915f0b496e5a05)
+
+running 166 tests
+test bit_items_are_refused_hrlhlhpdf40q ... ok
+test comp_unpacked_is_refused_t0603_zms1742952256573 ... ok
+test binary_with_fewer_bytes_than_its_picture_is_refused_as_by_run_udt046_hrlhlhpdf40q ... ok
+test constants_with_offsets_outside_linkage_and_lengths_of_tables_are_refused_as_by_run_udt047_udt048_hrlhlhpdf40r ... ok
+test date_compiled_in_a_constant_hrlhlhpdf40r ... ok
+test currency_strings ... ok
+test constants_of_level_78 ... ok
+test a_name_after_a_device_in_assign_hrlhlhpdf209 ... ok
+test assign_to_dynamic ... ok
+test command_line_linkage ... ok
+test arithmetic_with_all_the_bytes_of_comp_5_hrlhlhclanu943 ... ok
+test comp_5_keeps_its_bytes ... ok
+test comp_1_group_with_dialect_acu_guid_45c29e5b ... ok
+test data_without_value ... ok
+test dialect_rm_refused_guid_ffb75d4d_sjz1742952238557 ... ok
+test configuration_of_jvm_cobol ... ok
+test assign_printer_unspecified_ufi016_hrcdrhcdir1e ... ok
