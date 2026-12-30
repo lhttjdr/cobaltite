@@ -39,16 +39,18 @@ In Java two questions of `missing.rs` tell which operands wait, with the same co
 | Where in `strings.rs` | With it |
 | --- | --- |
 | `takes_in_turn` | such a sender or delimiter behind a possible overflow, or with a `POINTER`: `string_by_items`. A function counts there without a `POINTER` only with `in-turn`, as with `once` it is evaluated at the beginning in any case. Where nothing can overflow by the sum of the lengths, the text is put together at once; a figurative constant counts with the bytes of its character, and a part which can leave its item (`can_leave_item`) has no known length. `take_clearing` and `reach_of_string` follow |
-| `string_by_items`: `hold`, and what stands in `if (!string.overflows())` | such an operand is no local variable before the statement, but is found at its turn. The target is found first, as `run` does also with a `POINTER` which is not in it (CALLS-1727 l, m). A function with `once` is evaluated before, if the `POINTER` is in the target; with `in-turn` it waits |
+| `string_by_items`: `hold`, and what stands in `if (!string.overflows())` | such an operand is no local variable before the statement, but is found at its turn. The target is found first, as `run` does also with a `POINTER` which is not in it, if `place_can_fail`: a parameter too (CALLS-1727 l to o). Of two functions which are evaluated once the delimiter is evaluated before its item, and in turn the item before its delimiter (CALLS-1727 p). A function with `once` is evaluated before, if the `POINTER` is in the target; with `in-turn` it waits |
 | `unstring`: `is_late` | with a `POINTER`, all delimiters are found within `if (pieces.hasNext())`. The text of each is made there too, also that of a function which GnuCOBOL evaluates once for several receivers (`delimiters`) |
 | `unstring`: the counter of `TALLYING` | one which can fail, or which holds more than it can be given, is stored only where the `POINTER` is in the text: where there was a piece, `pieces.count() > 0`. The size of the sender does not tell it, as a function can give fewer characters |
 | `piece`: `may_stay` | such a receiver gets the form with `if (pieces.hasNext())` |
 
 - What the statement itself changes is held already: the lowering has put those numbers into hidden items, which are local variables before the statement (step 3). GnuCOBOL's cases in which a place depends on `INTO` stay refused in Java.
-- `target_is_first` and the looks at parameters (`reach_of_operands`, `reach_of_places`) stay, as they are only for the first program. No lambda is added, so a variable of a loop stays one.
+- `target_is_first` and the looks at parameters (`reach_of_operands`, `reach_of_places`) are only for the first program. They tell the fault of the target before that of another parameter; that a target which is a parameter is there at all, also where nothing is put into it, is asked by the line for the target in `string_by_items`. No lambda is added, so a variable of a loop stays one.
 - With literals in all subscripts and parts, and no record at an address, no operand waits. With others a `STRING` which can overflow has one step for each sender.
 - A parameter which a `CALL` leaves out, or gives too short, stays refused at that `CALL` (SHS-113, 114).
 - With GnuCOBOL and bytes which are not known, `run` and compiled programs still look at all operands before the statement and stop; Java goes on (CALLS-1730).
+- Not yet: characters which are not known, in an item which is there. `can_fail` does not count them, so Java looks at them although the statement does not come to the item: the argument of `TRIM`, and an item up to its delimiter. `run` goes on (CALLS-1730).
+- Where nothing waits and the text is put together at once, Java evaluates an item before its delimiter. If neither can be evaluated both ways stop, and the words can differ.
 
 Who is affected: translated programs which stopped at such a statement go on, as with `run`; translate them again. The test before the statement, `IF K > 0`, is not needed for it.
 

@@ -241,6 +241,10 @@ fn name_letters_cases() {
 fn string_turn_cases() {
     each_has_its_row("string_turn_cases.txt", "call_cases.rs::string_turn_cases");
     all_ways("string_turn_cases.txt", 95);
+    // The guide has the message with which Java stops, not yet, for characters which are not known (CALLS-1730).
+    for page in [include_str!("../../../docs/using/string-subscripts.md"), include_str!("../../../docs/zh/using/string-subscripts.md"), include_str!("../../../docs/ja/using/string-subscripts.md")] {
+        assert!(page.contains("`B is used, but what is in it is not known`") && page.contains("`STRING FUNCTION TRIM(B) DELIMITED BY SIZE INTO R POINTER P`"));
+    }
 }
 
 /// Each case of a file, of which there are more than `least`, in each way.

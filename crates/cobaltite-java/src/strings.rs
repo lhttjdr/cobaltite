@@ -10,7 +10,6 @@ use cobaltite_runtime::{figurative_bytes, Kind, Repr, SignPlace};
 
 use crate::areas::{assigned, characters_setter};
 use crate::data::{operand, phrase, place};
-use crate::looks::can_be_nowhere;
 use crate::numbers::{counting_range, power, storage, Num, Type, ADDITIVE, PRIMARY, UNARY};
 use crate::places::number_of;
 use crate::statements::Reach;
@@ -399,7 +398,7 @@ impl<'a> Translator<'a> {
         self.target_is_first(items, into, pointer);
         let into = self.held_at(into)?;
         // The interpreter finds the target in any case; here nothing is put there with a POINTER which is not in it.
-        if in_turn && can_be_nowhere(&into) {
+        if in_turn && self.place_can_fail(&into) {
             let target = self.taken(&Operand::Item(into.clone()), 1)?.full;
             self.method.line(format!("Cobol.inOrder({target});"));
         }
@@ -419,8 +418,17 @@ impl<'a> Translator<'a> {
                 }
                 Ok(Held::Operand(o.clone()))
             };
-            let first = hold(self, item)?;
-            held.push((first, delimiter.as_ref().map(|d| hold(self, d)).transpose()?));
+            // With `once` the interpreter evaluates the function of a delimiter before that of its item; in turn it takes the
+            // item first.
+            let (piece, until) = if self.ir.rules.evaluates_string_once {
+                let until = delimiter.as_ref().map(|d| hold(self, d)).transpose()?;
+                (hold(self, item)?, until)
+            } else {
+                let piece = hold(self, item)?;
+                let until = delimiter.as_ref().map(|d| hold(self, d)).transpose()?;
+                (piece, until)
+            };
+            held.push((piece, until));
         }
         let (position, test) = pointer.map_or(Ok(("1".into(), None)), |p| self.pointer(p, room))?;
         let string = self.method.names.add("string");

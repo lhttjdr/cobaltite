@@ -2309,6 +2309,231 @@ goback.
 in
 --- told
 L is used, but it has no address
+=== calls-1727-n-mf STRING finds its target also with POINTER 0: a parameter which the program was called without; the sender is there (HRLHLHPDFC07 (ED 2.1 en))
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w pic x(6) value 'abcdef'.
+01 a pic x(3) value '---'.
+01 b pic x(4) value 'zz'.
+01 k pic 9 value 0. 01 n pic 99 value 09.
+01 ptr pic 99 value 1.
+01 tb value 'pqpqpq'. 05 e pic x(2) occurs 3.
+01 tcs value '0000'. 05 tc pic 99 occurs 2.
+linkage section.
+01 l pic x(4).
+procedure division using l.
+display 'in'
+move 1 to k move 0 to ptr
+string e(k) delimited by size into l with pointer ptr
+display 'on'
+goback.
+--- out
+in
+--- told
+L is used, but the program was called without it
+=== calls-1727-n-ibm STRING finds its target also with POINTER 0: a parameter which the program was called without; the sender is there (Enterprise COBOL 6.4 Language Reference, p. 460)
+--- status stops dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w pic x(6) value 'abcdef'.
+01 a pic x(3) value '---'.
+01 b pic x(4) value 'zz'.
+01 k pic 9 value 0. 01 n pic 99 value 09.
+01 ptr pic 99 value 1.
+01 tb value 'pqpqpq'. 05 e pic x(2) occurs 3.
+01 tcs value '0000'. 05 tc pic 99 occurs 2.
+linkage section.
+01 l pic x(4).
+procedure division using l.
+display 'in'
+move 1 to k move 0 to ptr
+string e(k) delimited by size into l with pointer ptr
+display 'on'
+goback.
+--- out
+in
+--- told
+L is used, but the program was called without it
+=== calls-1727-n-gc STRING finds its target also with POINTER 0: a parameter which the program was called without; the sender is there (as run)
+--- status stops dialect GC compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w pic x(6) value 'abcdef'.
+01 a pic x(3) value '---'.
+01 b pic x(4) value 'zz'.
+01 k pic 9 value 0. 01 n pic 99 value 09.
+01 ptr pic 99 value 1.
+01 tb value 'pqpqpq'. 05 e pic x(2) occurs 3.
+01 tcs value '0000'. 05 tc pic 99 occurs 2.
+linkage section.
+01 l pic x(4).
+procedure division using l.
+display 'in'
+move 1 to k move 0 to ptr
+string e(k) delimited by size into l with pointer ptr
+display 'on'
+goback.
+--- out
+in
+--- told
+L is used, but the program was called without it
+=== calls-1727-o-mf the same from a program within it, where the parameter is GLOBAL (HRLHLHPDFC07 (ED 2.1 en))
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+linkage section.
+01 l global pic x(4).
+procedure division using l.
+display 'in'
+call 'C'
+display 'on'
+goback.
+identification division.
+program-id. C.
+data division.
+working-storage section.
+01 k pic 9 value 1.
+01 ptr pic 99 value 0.
+01 tb value 'pqpqpq'. 05 e pic x(2) occurs 3.
+procedure division.
+string e(k) delimited by size into l with pointer ptr
+goback.
+end program C.
+end program M.
+--- out
+in
+--- told
+L is used, but the program was called without it
+=== calls-1727-o-ibm the same from a program within it, where the parameter is GLOBAL (Enterprise COBOL 6.4 Language Reference, p. 460)
+--- status stops dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+linkage section.
+01 l global pic x(4).
+procedure division using l.
+display 'in'
+call 'C'
+display 'on'
+goback.
+identification division.
+program-id. C.
+data division.
+working-storage section.
+01 k pic 9 value 1.
+01 ptr pic 99 value 0.
+01 tb value 'pqpqpq'. 05 e pic x(2) occurs 3.
+procedure division.
+string e(k) delimited by size into l with pointer ptr
+goback.
+end program C.
+end program M.
+--- out
+in
+--- told
+L is used, but the program was called without it
+=== calls-1727-o-gc the same from a program within it, where the parameter is GLOBAL (as run)
+--- status stops dialect GC compiled yes java yes
+identification division.
+program-id. M.
+data division.
+linkage section.
+01 l global pic x(4).
+procedure division using l.
+display 'in'
+call 'C'
+display 'on'
+goback.
+identification division.
+program-id. C.
+data division.
+working-storage section.
+01 k pic 9 value 1.
+01 ptr pic 99 value 0.
+01 tb value 'pqpqpq'. 05 e pic x(2) occurs 3.
+procedure division.
+string e(k) delimited by size into l with pointer ptr
+goback.
+end program C.
+end program M.
+--- out
+in
+--- told
+L is used, but the program was called without it
+=== calls-1727-p-mf STRING: a function as item and one as delimiter, neither of which can be evaluated: the delimiter comes first (HRLHLHPDFC07 (ED 2.1 en))
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w pic x(6) value 'abcdef'.
+01 a pic x(3) value '---'.
+01 b pic x(4) value 'zz'.
+01 k pic 9 value 0. 01 n pic 99 value 09.
+01 ptr pic 99 value 1.
+01 tb value 'pqpqpq'. 05 e pic x(2) occurs 3.
+01 tcs value '0000'. 05 tc pic 99 occurs 2.
+procedure division.
+display 'in'
+string function trim(e(k)) delimited by function trim(e(k + 7)) into a with pointer ptr
+display 'on'
+goback.
+--- out
+in
+--- told
+a subscript of E is 7
+=== calls-1727-p-ibm STRING: a function as item and one as delimiter, neither of which can be evaluated: the delimiter comes first (Enterprise COBOL 6.4 Language Reference, p. 460)
+--- status stops dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w pic x(6) value 'abcdef'.
+01 a pic x(3) value '---'.
+01 b pic x(4) value 'zz'.
+01 k pic 9 value 0. 01 n pic 99 value 09.
+01 ptr pic 99 value 1.
+01 tb value 'pqpqpq'. 05 e pic x(2) occurs 3.
+01 tcs value '0000'. 05 tc pic 99 occurs 2.
+procedure division.
+display 'in'
+string function trim(e(k)) delimited by function trim(e(k + 7)) into a with pointer ptr
+display 'on'
+goback.
+--- out
+in
+--- told
+a subscript of E is 7
+=== calls-1727-p-gc STRING: a function as item and one as delimiter, neither of which can be evaluated: the item comes first (as run)
+--- status stops dialect GC compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w pic x(6) value 'abcdef'.
+01 a pic x(3) value '---'.
+01 b pic x(4) value 'zz'.
+01 k pic 9 value 0. 01 n pic 99 value 09.
+01 ptr pic 99 value 1.
+01 tb value 'pqpqpq'. 05 e pic x(2) occurs 3.
+01 tcs value '0000'. 05 tc pic 99 occurs 2.
+procedure division.
+display 'in'
+string function trim(e(k)) delimited by function trim(e(k + 7)) into a with pointer ptr
+display 'on'
+goback.
+--- out
+in
+--- told
+a subscript of E is 0
 === calls-1728-mf an item without an address: behind an overflow, no piece, POINTER 0 (HRLHLHPDFC07 (ED 2.1 en))
 --- status 0 dialect MF compiled yes java yes
 identification division.
@@ -2776,6 +3001,59 @@ all
 [ab ][cd  ][0200][07]
 ov
 [pqp][04]
+=== calls-1730-function-mf STRING with POINTER 0: a function of an item whose characters are not known (HRLHLHPDFC07 (ED 2.1 en))
+--- status 0 dialect MF compiled yes java stops
+--- not yet (java) B is used, but what is in it is not known
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w pic x(6) value 'abcdef'.
+01 a pic x(3) value '---'.
+01 b pic x(4) value 'zz'.
+01 k pic 9 value 0. 01 n pic 99 value 09.
+01 ptr pic 99 value 1.
+01 tb value 'pqpqpq'. 05 e pic x(2) occurs 3.
+01 tcs value '0000'. 05 tc pic 99 occurs 2.
+01 p usage pointer. 01 sz pic x(4) comp-5 value 10. 01 fl pic x(4) comp-5 value 0.
+linkage section.
+01 l pic x(4).
+procedure division.
+call 'CBL_ALLOC_MEM' using p by value sz by value fl
+set address of l to p
+move l to b
+move 0 to ptr
+string function trim(b) delimited by size into a with pointer ptr
+display '[' a ']'
+goback.
+--- out
+[---]
+=== calls-1730-delimited-mf STRING: an item whose characters are not known, up to a delimiter, behind an overflow (HRLHLHPDFC07 (ED 2.1 en))
+--- status 0 dialect MF compiled yes java stops
+--- not yet (java) B is used, but what is in it is not known
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w pic x(6) value 'abcdef'.
+01 a pic x(3) value '---'.
+01 b pic x(4) value 'zz'.
+01 k pic 9 value 0. 01 n pic 99 value 09.
+01 ptr pic 99 value 1.
+01 tb value 'pqpqpq'. 05 e pic x(2) occurs 3.
+01 tcs value '0000'. 05 tc pic 99 occurs 2.
+01 p usage pointer. 01 sz pic x(4) comp-5 value 10. 01 fl pic x(4) comp-5 value 0.
+linkage section.
+01 l pic x(4).
+procedure division.
+call 'CBL_ALLOC_MEM' using p by value sz by value fl
+set address of l to p
+move l to b
+string w delimited by size b delimited by ',' into a
+display '[' a ']'
+goback.
+--- out
+[abc]
 === calls-1731-a-mf a function whose argument is wrong, with POINTER 0 (HRLHLHPDFC07 (ED 2.1 en))
 --- status 0 dialect MF compiled yes java yes
 identification division.

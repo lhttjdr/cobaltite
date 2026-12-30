@@ -163,7 +163,8 @@
 
 `IBM`、`ISO:1985`、`MF`、`GC` では `NO ROOM abc` と `abc pqr` を表示します。`PART(K)` を入れる場所も、`PART(K)` に入れる部分もないからです。`R` が 7 文字なら文は `PART(K)` に達し、`a subscript of PART is 0, and has to be from 1 to 3` で実行が止まります。
 
-- **影響を受けるプログラム：** 古い版の `cobaltite java` で変換した、この 4 つの方言のプログラムです。このような文で、上のメッセージか `a record is used, but it has no address` で止まりました。変換し直してください。`run` やコンパイルしたプログラムと同じく、実行が続きます。このために文の前に `IF K > 0` のような検査を書く必要はありません。
+- **影響を受けるプログラム：** 古い版の `cobaltite java` で変換した、この 4 つの方言のプログラムです。このような文で、上のメッセージか `a record is used, but it has no address` で止まりました。変換し直してください。下の「Java でまだそうならない場合」を除き、`run` やコンパイルしたプログラムと同じく、実行が続きます。このために文の前に `IF K > 0` のような検査を書く必要はありません。
 - **関数は最初に評価されます。** `IBM`、`ISO:1985`、`MF` では、あふれの後の関数も同じです。そのため `STRING TEXT-IN FUNCTION UPPER-CASE(PART(K)) DELIMITED BY SIZE INTO R` は、`POINTER` が受け取り側の中にない場合を除いて止まります。`GC` では、順番が来たときに評価されます。
 - **`GC` でまだそうならない場合：** [入力の記述](input/README.md)に `rest = "unknown"` があるときのように、内容の分からないバイトがあると、`run` は止まります。文の前にすべての作用対象を調べるからです。
+- **Java でまだそうならない場合：** 項目の文字が分からないとき、たとえば `B` が `CBL_ALLOC_MEM` の新しいメモリーから `MOVE` されたときです。`P` が 0 のときの `STRING FUNCTION TRIM(B) DELIMITED BY SIZE INTO R POINTER P` や、あふれの後の `B DELIMITED BY ","` で、`run` は続きますが、Java は `B is used, but what is in it is not known` で止まります。先に `B` に値を入れるか、`IF` で `P` を調べてください。
 - **`STRING` の受け取り側と `UNSTRING` の送り出し側は、どの場合も存在しなければなりません。** `POINTER` がテキストの中にないときも同じです。
