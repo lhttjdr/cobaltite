@@ -5,8 +5,8 @@ short: ODBC 其余写法
 state: running
 priority: high
 owner: procobol-engineer
-worktree: /home/demo/Workspaces/koopa-rs-t0739-describe
-branch: t0739-abe
+worktree: ../koopa-rs-t0739-describe
+branch: t0739-describe
 claims: [to_odbc.rs, odbc.rs, odbc/driver.rs, DESCRIBE in ir/src/sql.rs]
 batch: 302
 size: M
@@ -124,3 +124,6 @@ Read only, nothing run.
 2. Trivial: a leftover blank line from the trial in `driver.rs`, `mod tests`.
 
 **No other finding:** UnknownSizes is set back after every error of the question, with no way out in between; a failed restore is an error of OPEN or GET NEXT RESULT SET. Otherwise answers, ODBC and Java agree. Every other ODC row has a test that reaches it. Guide, USQ074/USQ130 texts and version tables are changed in en, zh, ja. ODC-021 and the `server` argument look right to me; the design reviewer decides.
+
+## Decisions of the PM, 2026-12-30 13:25
+1 (b), 4 (a), 5 (a), 7 leave; E later (own task when SET SCROLLOPTION and SET CONCURRENCY are done). Order C, B, A. Coder: worktree ../koopa-rs-t0739-describe. Points: selfcheck/T0739-points.md.
