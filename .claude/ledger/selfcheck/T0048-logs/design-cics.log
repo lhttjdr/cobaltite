@@ -1,0 +1,18 @@
+== cicscall
+ run : /home/demo/.cobaltite/scratch-moved/T0048-design/cicscall.cbl:22:12: F is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in the Language Reference of 6.4; no ~
+ comp: /home/demo/.cobaltite/scratch-moved/T0048-design/cicscall.cbl:22:12: F is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in the Language Reference of 6.4; no ~
+== cicscall_f
+ run : SUB GHI~
+ comp: SUB GHI~
+== cicslong
+ run : /home/demo/.cobaltite/scratch-moved/T0048-design/cicslong.cbl:22:12: F is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in the Language Reference of 6.4; no ~
+ comp: /home/demo/.cobaltite/scratch-moved/T0048-design/cicslong.cbl:22:12: F is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in the Language Reference of 6.4; no ~
+== cicslen
+ run : SUB2 GHIJKL~
+ comp: SUB2 GHIJKL~
+== cicswrt
+ run : EXEC CICS WRITEQ TS QUEUE('Q') FROM('GHIJKL')~WROTE~
+ comp: EXEC CICS WRITEQ TS QUEUE('Q') FROM('GHIJKL')~WROTE~
+== linkrest
+ run : /home/demo/.cobaltite/scratch-moved/T0048-design/linkrest.cbl:22:12: F is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in the Language Reference of 6.4; no ~
+ comp: /home/demo/.cobaltite/scratch-moved/T0048-design/linkrest.cbl:22:12: F is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in the Language Reference of 6.4; no ~

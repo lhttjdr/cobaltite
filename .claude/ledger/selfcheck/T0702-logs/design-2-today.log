@@ -1,0 +1,63 @@
+INOUT cobc: OPEN 00 00|READ 00|00 0001new |00 0002new |
+INOUT GC: OPEN 00 00|READ 00|00 0001new |00 0002new |
+INOUT IBM:6.4: OPEN 00 00|READ 00|00 0001new |00 0002new |
+INOUT ISO:1985: OPEN 00 00|READ 00|00 0001new |00 0002new |
+INOUG cobc: OPEN 00 00|READ 00|00 0001new |00 0002new |
+INOUG GC: OPEN 00 00|READ 00|00 0001new |00 0002new |
+INOUG IBM:6.4: OPEN 00 00|READ 00|00 0001new |00 0002new |
+INOUG ISO:1985: OPEN 00 00|READ 00|00 0001new |00 0002new |
+INOUTR cobc: OPEN 00 00|READ 10|10 0002old2|46 0002old2|
+INOUTR GC: OPEN 00 00|READ 10|10 0002old2|46 0002old2|
+INOUTR IBM:6.4: OPEN 00 00|READ 10|10 0002old2|46 0002old2|
+INOUTR ISO:1985: OPEN 00 00|READ 10|10 0002old2|46 0002old2|
+ORD cobc: OPEN 00 00|23 bbb2|21|00 0002aaa2bbb2|
+ORD GC: OPEN 00 00|00 0002aaa2bbb2|00|00 0002aaa9bbb2|
+ORD IBM:6.4: OPEN 00 00|00 0002aaa2bbb2|00|00 0002aaa9bbb2|
+ORD ISO:1985: OPEN 00 00|00 0002aaa2bbb2|00|00 0002aaa9bbb2|
+ALONE cobc: G alone 00|G alone 00|00|00 0001old1|00 0002new2|
+ALONE GC: G alone 00|G alone 00|00|00 0001old1|00 0002new2|
+ALONE IBM:6.4: G alone 00|G alone 00|00|00 0001old1|00 0002new2|
+ALONE ISO:1985: G alone 00|G alone 00|00|00 0001old1|00 0002new2|
+GFIRST cobc: G F 00 00|00 00|00 0001newf|00 0002old2|
+GFIRST GC: G F 00 00|00 00|00 0001newf|00 0002old2|
+GFIRST IBM:6.4: G F 00 00|00 00|00 0001newf|00 0002old2|
+GFIRST ISO:1985: G F 00 00|00 00|00 0001newf|00 0002old2|
+DUPF cobc: /bin/bash: line 21: ./DUPF.gc: No such file or directory|
+DUPF GC: DUPF.cbl:6:12: not understood: SELECT F ASSIGN TO "K.dat" ORGANIZATION INDEXED ACCESS DYNAMIC RECORD KEY FK ALTERNATE RECORD KEY FV WITH D FILE STATUS FS. SELECT G ASSIGN TO "K.dat" ORGANIZATION INDEXED ACCESS DYNAMIC RECORD KEY GK ALTERNATE RECORD KEY GV FILE
+DUPF IBM:6.4: DUPF.cbl:6:12: not understood: SELECT F ASSIGN TO "K.dat" ORGANIZATION INDEXED ACCESS DYNAMIC RECORD KEY FK ALTERNATE RECORD KEY FV WITH D FILE STATUS FS. SELECT G ASSIGN TO "K.dat" ORGANIZATION INDEXED ACCESS DYNAMIC RECORD KEY GK ALTERNATE RECORD KEY GV FILE
+DUPF ISO:1985: DUPF.cbl:6:12: not understood: SELECT F ASSIGN TO "K.dat" ORGANIZATION INDEXED ACCESS DYNAMIC RECORD KEY FK ALTERNATE RECORD KEY FV WITH D FILE STATUS FS. SELECT G ASSIGN TO "K.dat" ORGANIZATION INDEXED ACCESS DYNAMIC RECORD KEY GK ALTERNATE RECORD KEY GV FILE
+DUPF cobc 00 00|00 0002old2|00|00 0001old1|00 0002new2|
+DUPF GC: 00 00|00 0002old2|00|00 0001old1|00 0002new2|
+DUPF IBM:6.4: 00 00|00 0002old2|00|00 0001old1|00 0002new2|
+DUPF ISO:1985: 00 00|00 0002old2|00|00 0001old1|00 0002new2|
+# IBM:6.4, Java
+INOUT:Inout: OPEN 00 00|READ 00|00 0001new |00 0002new |
+INOUG:Inoug: OPEN 00 00|READ 00|00 0001new |00 0002new |
+ORD:Ord: OPEN 00 00|00 0002aaa2bbb2|00|00 0002aaa9bbb2|
+ALONE:Alone: G alone 00|G alone 00|00|00 0001old1|00 0002new2|
+GFIRST:Gfirst: G F 00 00|00 00|00 0001newf|00 0002old2|
+# program A of another dialect has the file I-O and calls B of MF, compiled and Java, today
+mix A=gc compiled: A 00|B 00|B 00|A 00|Aaaaaa|Bbbbbb|
+mix A=gc java: A 00|B 9A|A 00|Aaaaaa|001old|
+A.cbl:17:35: not supported when compiling: programs which are compiled with different rules for CALL
+mix A=ibm compiled: /bin/bash: line 7: ./prog: No such file or directory|
+mix A=ibm java: A 00|B 9A|A 00|Aaaaaa|001old|
+mix A=iso:1985 compiled: A 00|B 00|B 00|A 00|Aaaaaa|Bbbbbb|
+mix A=iso:1985 java: A 00|B 9A|A 00|Aaaaaa|001old|
+mixi A=gc compiled: A 00|B 00|B 00|A 00|001aaa|002old|
+mixi A=gc java: A 00|B 9A|A 00|001aaa|002old|
+A.cbl:17:35: not supported when compiling: programs which are compiled with different rules for CALL
+mixi A=ibm compiled: /bin/bash: line 7: ./prog: No such file or directory|
+mixi A=ibm java: A 00|B 9A|A 00|001aaa|002old|
+mixi A=iso:1985 compiled: A 00|B 00|B 00|A 00|001aaa|002old|
+mixi A=iso:1985 java: A 00|B 9A|A 00|001aaa|002old|
+ORDU IBM:6.4: OPEN 00 00|00 0002aaa2bbb2|00|0001aaa1bbb7|00 0002aaa2bbb2|
+ORDU ISO:1985: OPEN 00 00|00 0002aaa2bbb2|00|0001aaa1bbb7|00 0002aaa2bbb2|
+ORDU GC: OPEN 00 00|00 0002aaa2bbb2|00|0001aaa1bbb7|00 0002aaa2bbb2|
+MF routines on a file of GC, run: A 00|copy 000000000+|delete 000000000+|back|A 00|Aaaaaa|001old|
+GC, another run reads; F INPUT, G I-O: FI0 00|GU0 00|GC0 00|FC0 00|
+IBM:6.4, another run reads; F INPUT, G I-O: FI0 00|GU0 00|GC0 00|FC0 00|
+ISO:1985, another run reads; F INPUT, G I-O: FI0 00|GU0 00|GC0 00|FC0 00|
+DUPW IBM:6.4: 00 00|G 22|F 02|3 23|4 00|
+DUPW ISO:1985: 00 00|G 22|F 02|3 23|4 00|
+DUPW GC: 00 00|G 22|F 00|3 23|4 00|

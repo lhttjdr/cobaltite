@@ -1,0 +1,36 @@
+##### ud
+== run
+INNER MODE 35
+OUTER FILE 42
+GO
+-- status 0
+== java
+INNER MODE 35
+OUTER FILE 42
+GO
+-- status 0
+== compiled
+INNER MODE 35
+OUTER FILE 42
+GO
+-- 0
+##### z1
+== run
+z1.cbl:15:12: not supported: opening F, as its name is only spaces, and it is not known what the compiler does then
+-- status 3
+== java
+00
+-- status 0
+== compiled
+z1.cbl:15:12: not supported: opening F, as its name is only spaces, and it is not known what the compiler does then
+-- 3
+##### z2
+== run
+00
+-- status 0
+== java
+00
+-- status 0
+== compiled
+00
+-- 0

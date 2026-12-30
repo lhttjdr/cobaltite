@@ -1,0 +1,47 @@
+# T1197 design: branch t1197-screen-keys, design/screens.md, design/cases/screens.tsv. Logs: selfcheck/T1197-logs
+reader	P5 what a key does: one place for run and compiled, `Form::key`; called only by accept_on_screen, which native calls too	crates/cobaltite-description/src/screens.rs:435 crates/cobaltite-native/src/screens.rs:318 (grep of Form::new, .key( and Key:: in crates and apps)
+reader	P5 which keystroke is which key: `key_of`, one table for UNIX and Windows; Ctrl+Home and Ctrl+End are taken for Home and End (SCR-158); the names in a description: keys_of	crates/cobaltite-console/src/lib.rs:169 crates/cobaltite-runtime/src/screen.rs:1288 ; SCR-154, 158 to 169
+reader	P9 GnuCOBOL has its own Form and Field but shares key_of: Ctrl+Home and Ctrl+End do nothing in cobc 3.2 (measured in tmux), so passing them over is right there too; Insert stays for it, as it is left out only in the MF path	selfcheck/T1197-logs/gnucobol-ctrl-home.log crates/cobaltite-console/src/lib.rs:169 ; SCR-155, 181, 182
+reader	who reads `prompt`: Field::shown, the end of accept_on_screen, Control::Prompt, the option in the IR; has_prompt is set in the last two and in typed_screen	crates/cobaltite-ir/src/screens.rs:489 crates/cobaltite-description/src/screens.rs:1045 crates/cobaltite-description/src/screens.rs:481
+reader	who reads the level of a point: decide, resolved, and two which keep only levels other than refuse and would lose a chosen refuse, Levels::of and sql_levels	crates/cobaltite-rules/src/unspecified.rs:584 crates/cobaltite-runtime/src/screen/program.rs:27 crates/cobaltite-ir/src/sql.rs:324 (grep of level_of and Level::Refuse); SCR-143, 144
+reader	Java refuses the statement; check and lint say nothing of keys; analyze has no reader of keys (grep of Key:: and keys_of)	selfcheck/T1197-logs/ends-today.log ; SCR-156, 157
+valid	P3 154 programs, key x kind of field x place, contents and cursor afterwards, run on the binary of 2026-12-30 12:41: 69 give the contents of the table, 85 do not	selfcheck/T1197-logs/today.log
+valid	LINKAGE, a table, a redefined group, reference modification, JUSTIFIED, a field of several lines	selfcheck/T1197-logs/today.log rows 112 to 117, 51, 75 to 77, 87, 90, 91, 124
+valid	P7 usual editing with PROMPT gives what it gives today and only warns: Left, Right to the end and typing (036, 180, 188), a space at the end (178, 179), Tab in the last field (008); End and typing goes on behind the text (080, 140, 172)	selfcheck/T1197-logs/today.log selfcheck/T1197-logs/model.log
+refusal	USC053: by default no refusal; at `refuse` SCR-143, 145, 147, words in the page. Remedy: take `refuse` away, or Home first. The level does not exist before the code, so the message was not tried; Home and typing runs today (row 63, 85)	selfcheck/T1197-logs/today.log
+refusal	USC054: by default no refusal; at `refuse` SCR-144. Remedy Home after Undo ran right today (row 85)	selfcheck/T1197-logs/today.log row 85
+claim	P2 the words of the functions are the same in COBOL for UNIX 5.0, SE 4.0 SP2, ED 7.0, VC 12.0 (compared by script: only spelling and one shortened sentence) and VC 11.0 ja (read); the keystrokes differ by system, both columns are in the page	reference/micro-focus/enterprise-developer-7.0-en/BKCICIADISS042.html reference/micro-focus/server-express-4.0-sp2/uiadis.htm
+claim	Home is function 7, against the study, which left it open and named 26: two tables of mappings	reference/micro-focus/server-express-4.0-sp2/uiadcf14.gif reference/micro-focus/enterprise-developer-7.0-en/GUID-405EF5D3-5886-4EC5-B16B-81B7B3DDBC99.html
+claim	the cursor is on the decimal point while integers are typed: underlined in the examples	reference/micro-focus/object-cobol-4.1/uiadis.htm:340-346
+claim	X"AF" function 3 is refused	selfcheck/T1197-logs/ends-today.log
+claim	P4 no page tells the place behind a text and that after Undo: registered points, taken and told (decision of the PM); contents, cursor and warning of 105 rows of texts computed from the rules of the page, 0 against the table. Not in the model: numbers, REQUIRED and FULL, what Backspace takes from the buffers	selfcheck/T1197-logs/model.log
+claim	no released point of the screen is accepted at run time so far	crates/cobaltite-runtime/src/screen/program.rs:43-53
+when	dialect MF only; PROMPT always on in the Screen Section, by the phrase in ACCEPT, or by MS; off by SECURE and NO PROMPT	SCR-029, 032, 037, 039, 040, 044, 109, 110, 111
+when	Pro*COBOL and directives other than MS: do not apply, no page on keys names them	grep of the Adis pages, page table "PROMPT is on"
+told	P6 programs which change, old and new: the table in the page. With the code: docs/using/screens.md, docs/dialects/compatibility/screens.md (Undo, lists of points), docs/unspecified-behaviour.md, the inventory, in en, zh, ja; docs/using/input/README.md only names the keys and stays true	grep of BackTab, Undo, USC052 in docs
+told	tests which hold the old result: two of BackTab, and screens_time_out.rs, which sends Key::Insert from a terminal of its own (found in this round, on UNIX); the others give the same, by reading	crates/cobaltite-interp/tests/screens.rs:187 apps/cobaltite-cli/tests/compile/screens-accept-mf.toml:4 crates/cobaltite-interp/tests/screens_time_out.rs:321
+control	leaving asks FULL and REQUIRED, staying does not	SCR-010, 060, 066, 128 against SCR-020
+control	PROMPT limits only a text which is not SECURE	SCR-032 against 039, 040, 041
+control	at the first or last character by the place shown, not by `position`	SCR-016, 019, 071, 133 to 137; Backspace is the exception, SCR-138
+control	Up and Down take the column, the nearest line with it, the lines of the field itself, protected places	SCR-045, 047, 048, 049, 051, 053 to 056
+control	the warning comes only when a later key uses the place: Enter and Home do not, CURSOR does	SCR-007, 085, 130 against 008, 086, 149
+control	Undo: the line, and what it was when the cursor came	SCR-082, 083, 087, 117, 124
+question	P1 every form: each of the 28 Adis keys has a row, those without a key here too	SCR-001 to 104, 154, 158 to 169
+question	kinds of data: elementary, group, table, redefined, LINKAGE	SCR-112 to 116
+question	order and end: end by the time, by a function key, a statement after it	SCR-104, 146, 149 to 152, 185
+question	nothing is changed before a refusal: the items and CURSOR	SCR-143, 144
+claim	P8 all rows of both tables of mappings were read again, not that of Home alone: 0, 11, 12 and 24 have 255, 2 has 0, 8 has 11, 9 has 12, 23 has 58, the others their own number	reference/micro-focus/server-express-4.0-sp2/uiadcf14.gif reference/micro-focus/server-express-4.0-sp2/uiadcf03.gif ; SCR-161, 162, 167
+valid	P10 PROMPT with several lines and with a space typed at the end: the end is that of the item; End, Down within, Down onto empty lines, Undo	selfcheck/T1197-logs/today.log selfcheck/T1197-logs/model.log ; SCR-171, 173 to 179
+valid	ZZ9 with places free and full: Left goes to the last digit, or to the one before	selfcheck/T1197-logs/today.log ; SCR-139, 170
+when	user keys off at first: DOS, Windows, OS/2; UNIX on is T1218	SCR-104
+when	Insert is passed over and Ctrl+T is insert mode: only from a terminal, only on UNIX, only Micro Focus (decision of the PM)	SCR-159, 190 against 182, 183, 184, 191, 192
+when	the default of a point counts only where neither command line nor project says something	SCR-145
+control	End in a partly filled field stays, in an empty and in a full one it goes on	SCR-080, 172 against 078, 105, 079
+told	the keys which are not there yet: with the code in the guide and the compatibility page, en, zh, ja, first Insert on UNIX	design/screens.md, What changes for programs which run
+cause	of return 1: a rule was tested against the pages and not against what people type: open places were made stops; and what held for one key or one dialect was written for all. Searched again for both: every row of the mapping tables (P8), every user of key_of (P9), each key with PROMPT x empty, part, full, several lines (P7, P10)	selfcheck/T1197-logs/model.log
+reader	places where a key comes from a terminal: terminal_key (typed, line_on_screen), waited, typed_for_gnucobol	crates/cobaltite-description/src/screens.rs:787 crates/cobaltite-description/src/screens.rs:853 crates/cobaltite-description/src/screens/gnucobol.rs:226 (grep of key_within, terminal_key, .key()?); SCR-190 to 195
+claim	GnuCOBOL: Ctrl+T does nothing in cobc 3.2, Insert changes the mode	selfcheck/T1197-logs/gnucobol-ctrl-t.log
+claim	P11 every rule of model.py was compared with the page. In the model only: no warning where Down is refused (wrong, corrected, 176; right only where the cursor is at n already, now in the page, 189); Tab in an empty last field goes to the start, the page said "stays" (196); Right from behind n (197); the character in the last place goes on with `skips` (SCR-027, 083, 118); "start" for Undo means that of the line (177). All are in the page now	selfcheck/T1197-logs/model.log
+control	the warning with a refused Down: with the cursor not at n, and not with it at n	SCR-176 against 189
+control	Insert and InsertMode by dialect and system, each cell of the table in the page	SCR-159, 182, 183, 190, 191, 192
+cause	of return 2: the model was written beside the page and its result taken as proof of the page, so a rule which stood only in the model was not seen. Each branch of model.py was read against a sentence of the page; five differences, all closed	selfcheck/T1197-logs/model.py

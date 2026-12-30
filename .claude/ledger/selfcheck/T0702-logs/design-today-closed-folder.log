@@ -1,0 +1,25 @@
+# today: a folder in which no file can be made (555), and a protected file (444), OPEN INPUT, I-O, OUTPUT, EXTEND
+GC closed folder I: 00
+GC closed folder U: 00
+GC closed folder E: 00
+GC closed folder O: 00
+GC protected I: 00
+GC protected U: 00
+GC protected E: 00
+GC protected O: 37
+IBM:6.4 closed folder I: 00
+IBM:6.4 closed folder U: 00
+IBM:6.4 closed folder E: 00
+IBM:6.4 closed folder O: 00
+IBM:6.4 protected I: 00
+IBM:6.4 protected U: 00
+IBM:6.4 protected E: 00
+IBM:6.4 protected O: 37
+ISO:1985 closed folder I: 00
+ISO:1985 closed folder U: 00
+ISO:1985 closed folder E: 00
+ISO:1985 closed folder O: 00
+ISO:1985 protected I: 00
+ISO:1985 protected U: 00
+ISO:1985 protected E: 00
+ISO:1985 protected O: 37

@@ -1,0 +1,457 @@
+target/debug/cobaltite of 2026-12-30 12:41, main 3a76b547c or later; r.sh <rules> <programs>: run only. Programs: design-programs/
+=== --dialect HITACHI64, as shipped
+# a1
+a1.cbl:0:0: it is not known how HITACHI64 executes programs: there are no rules for run.arithmetic, run.division-by-zero and 83 others
+a1.cbl:0:0: it is not known how HITACHI64 executes programs: there are no rules for run.arithmetic, run.division-by-zero and 83 others
+a1.cbl:0:0: it is not known how HITACHI64 executes programs: there are no rules for run.arithmetic, run.division-by-zero and 83 others
+# q2
+q2.cbl:0:0: it is not known how HITACHI64 executes programs: there are no rules for run.arithmetic, run.division-by-zero and 83 others
+q2.cbl:0:0: it is not known how HITACHI64 executes programs: there are no rules for run.arithmetic, run.division-by-zero and 83 others
+q2.cbl:0:0: it is not known how HITACHI64 executes programs: there are no rules for run.arithmetic, run.division-by-zero and 83 others
+# eof
+eof.cbl:0:0: it is not known how HITACHI64 executes programs: there are no rules for run.arithmetic, run.division-by-zero and 83 others
+eof.cbl:0:0: it is not known how HITACHI64 executes programs: there are no rules for run.arithmetic, run.division-by-zero and 83 others
+eof.cbl:0:0: it is not known how HITACHI64 executes programs: there are no rules for run.arithmetic, run.division-by-zero and 83 others
+=== s9.toml: slice 1 without arithmetic and display-numbers
+##### a1
+     -9.50
+      8.00
+      6.50
+     14.00
+-- 0
+##### a2
+a2.cbl:9:12: it is not known how HIT-TRY executes this: there is no rule for run.arithmetic, and it divides, and the decimals of a quotient are not known
+-- 1
+##### a3
+a3.cbl:10:12: it is not known how HIT-TRY executes this: there is no rule for run.arithmetic
+-- 1
+##### a4
+a4.cbl:9:15: it is not known how HIT-TRY executes this: there is no rule for run.arithmetic, and it divides, and the decimals of a quotient are not known
+-- 1
+##### a5
+a5.cbl:9:17: it is not known how HIT-TRY executes this: there is no rule for run.arithmetic, and it raises to a power, of which 18 digits are guaranteed
+-- 1
+##### a6
+Y
+bc
+L4
+-- 0
+##### a7
+a7.cbl:9:12: it is not known how HIT-TRY executes this: there is no rule for run.arithmetic, and a result can have more than 30 digits, and how these are cut is not known
+-- 1
+##### a8
+P
+N
+edcba
+20   
+-- 0
+##### a9
+a9.cbl:9:12: it is not known how HIT-TRY executes this: there is no rule for run.arithmetic, and it has a function
+-- 1
+##### a10
+a10.cbl:9:22: it is not known how HIT-TRY executes this: there is no rule for run.arithmetic, and it has a function
+-- 1
+##### a11
+2
+EQ
+PACK
+NUM
+-- 0
+##### q1
+q1.cbl:16:20: not supported: DISPLAY of a literal which is not only digits, as it is not known what is shown (UAR002 unspecified.arithmetic.display-signed-or-decimal-literal-mf, unknown: what DISPLAY shows of a numeric literal with a sign or decimal places is not settled by the manuals (searched: HRLHLHPDF402 (DISPLAY) and HRLHLHCLANU014F002 (numeric literals) of Visual COBOL, which tell what is shown of an item, not of such a literal); no level accepts it)
+-- 1
+##### q2
+033
+-- 0
+##### q3
+5
+-- 0
+##### q4
+q4.cbl:8:20: it is not known how HIT-TRY executes this: there is no rule for run.display-numbers, and RETURN-CODE is a number which has a sign, is not of USAGE DISPLAY or has P in its picture
+-- 1
+##### q5
+"A"
+-- 0
+##### q6
+q6.cbl:10:12: it is not known how HIT-TRY executes this: there is no rule for run.arithmetic, and it has a function
+-- 1
+##### q7
+q7.cbl:8:12: it is not known how HIT-TRY executes this: there is no rule for run.accept
+-- 1
+##### q8
+q8.cbl:13:27: not supported: UPON EN
+q8.cbl:14:12: not supported: ACCEPT X FROM EV
+-- 1
+##### q9
+q9.cbl:8:12: not supported: DISPLAY X LINE 3 COLUMN 5
+-- 1
+##### q10
+ 0003
+-- 0
+##### q11
+NZ
+-- 0
+##### q12
+ 3
+-- 0
+##### q13
+ 0<
+-- 0
+##### q14
+q14.cbl:8:12: not supported: STOP S9
+-- 1
+##### q15
+OK
+-- 0
+##### q16
+q16.cbl:9:20: not supported: DISPLAY of a function which gives a number, for IBM and Micro Focus
+-- 1
+##### c1
+c1.cbl:8:12: not supported: EXHIBIT NAMED A
+-- 1
+##### c2
+005      
+-- 0
+##### c3
+c3.cbl:9:12: N does not have a valid number in it, but X"000000"
+-- 3
+##### c4
+c4.cbl:9:12: N does not have a valid number in it, but X"00000000"
+-- 3
+##### c6
+c6.cbl:5:8: it is not known how HIT-TRY executes this: there is no rule for run.floating-point
+-- 1
+##### c7
+3ABC    <
+2AB     <
+c7.cbl:12:25: the number of occurrences in T is 7, and has to be from 1 to 5
+-- 3
+##### c8
+D
+-- 0
+##### c9
+[AB   ]
+-- 0
+##### c10
+c10.cbl:8:12: there is no program "SUB"
+-- 3
+##### c11
+c11.cbl:12:20: it is not known how HIT-TRY executes this: there is no rule for run.display-numbers, and A is a number which has a sign, is not of USAGE DISPLAY or has P in its picture
+-- 1
+##### c12
+20
+-- 0
+##### c13
+OK
+ZERO
+-- 0
+##### c14
+L
+-- 0
+##### c15
+88
+F
+N3
+INIT
+-- 0
+##### k1
+  123.45
+-- 0
+##### k2
+T1
+T2
+-- 0
+##### k3
+ZERO
+-- 0
+##### insp
+0301010005 TUXYXVWRXYZZPZ
+0200000101 SXYXYZ
+0001000200 SSVW
+0300 ZZZ
+030002 BBEXYZXYXYZCABVE
+000300 BDWWWDB
+01 ABABXYABC
+AC'AEBDFBCD#AB'D
+-- 0
+##### s519
+V 12
+D
+K ggg
+J BE
+END 15
+-- 0
+##### s317
+MOVE 5ABCDE
+MOVE2 5ABCDE
+SEND 2AB
+STRING 5QRSTU
+UNSTR 5IJKLM
+OUTSIDE ABXYZ
+-- 0
+##### s195
+OUTER REV
+INNER REV
+-- 0
+##### s95
+BCD
+BC
+s95.cbl:12:12: a start or length of reference modification is 2.5, and has to be an integer (ANSI X3.23-1985, IV-23, general rule 4)
+-- 3
+##### sett
+[AB   ]
+[12   ]
+[007]
+-- 0
+##### seg
+P3
+P4
+-- 0
+##### perf
+A
+B
+C
+A2
+B
+C
+BACK
+D
+E
+-- 0
+##### leave
+D
+N 1
+D
+N 2
+D
+BACK2
+-- 0
+##### inv
+1A3
+NOT
+inv.cbl:12:12: N does not have a valid number in it, but X"314133"
+-- 3
+##### str
+-ABCD---06
+OVF 12345678
+0345AB ,2
+AB CD 
+-- 0
+##### str2
+str2.cbl:8:49: T(3:) has a reference modification, which the target of STRING cannot have (X3.23-1985, VI-131, syntax rule 3)
+-- 1
+##### rc
+-- 44
+##### nega
+GT T
+GE F
+GEW F
+LOG F
+PLAIN T
+-- 0
+##### ext1
+ext1.cbl:8:31: the EXTERNAL record X has 4 bytes in EXT2, but 5 bytes in the program before
+-- 3
+##### noar
+noar.cbl:10:12: it is not known how HIT-TRY executes this: there is no rule for run.arithmetic, and a result can have more than 30 digits, and how these are cut is not known
+noar.cbl:11:12: it is not known how HIT-TRY executes this: there is no rule for run.arithmetic, and it divides, and the decimals of a quotient are not known
+noar.cbl:12:12: it is not known how HIT-TRY executes this: there is no rule for run.arithmetic
+noar.cbl:13:26: it is not known how HIT-TRY executes this: there is no rule for run.arithmetic, and it raises to a power, of which 18 digits are guaranteed
+-- 1
+=== s6.toml: with files
+##### disp
+033
+-012
++012
+-012
+012-
+-012
+-0012
+  3.3
+12
+-1.5
+-- 0
+##### g1
+DONE
+-- 0
+##### g2
+DONE
+-- 0
+##### g3
+g3.cbl:7:12: it is not known how HIT-TRY executes this: there is no rule for run.files.line-sequential
+-- 1
+##### g4
+DONE
+-- 0
+##### g5
+DONE
+-- 0
+##### g6
+DONE
+-- 0
+##### g7
+-- 0
+##### g8
+35
+30
+35
+35
+-- 0
+##### g9
+05
+30
+30
+-- 0
+##### g10
+00
+00
+NOT END
+04
+10
+43
+00
+-- 0
+##### g11
+g11.cbl:15:26: reading F (two.dat) failed with the status 10
+-- 3
+##### h1
+-- 0
+##### h2
+-- 0
+##### h3
+-- 0
+##### h4
+h4.cbl:9:13: not supported: RECORDING MODE U
+-- 1
+##### h5
+-- 0
+##### h6
+-- 0
+##### h7
+h7.cbl:16:12: not supported: WRITE R AFTER POSITIONING 1
+-- 1
+##### h8
+00
+41
+00
+38
+-- 0
+##### h9
+warning: the end of the file F (/dev/full) could not be written, so records may be missing in it although their WRITE was successful: No space left on device (os error 28)
+00
+00
+34
+-- 0
+##### h10
+h10.cbl:15:26: reading F (two.dat) failed with the status 10
+-- 3
+##### h11
+-- 0
+##### h12
+h12.cbl:7:12: not supported: ORGANIZATION CSV
+-- 1
+##### eof
+eof.cbl:17:27: reading F1 (two.dat) failed with the status 10
+-- 3
+##### eofs
+grep: (standard input): binary file matches
+-- 0
+##### eofi
+grep: (standard input): binary file matches
+-- 0
+##### dir
+37
+37
+37
+37
+-- 0
+##### opt
+00
+10
+00
+00
+-- 0
+##### miss
+35
+35
+35
+-- 0
+##### noh
+noh.cbl:17:12: opening F1 (nofile3.dat) failed with the status 35
+-- 3
+##### eof2
+46
+46
+00
+42
+47
+00
+41
+47
+48
+49
+-- 0
+##### v1
+-- 0
+##### v2
+-- 0
+##### v3
+v3.cbl:9:8: not supported: the records of F1 have different lengths
+-- 1
+##### v4
+v4.cbl:9:14: the records of F1 have from 5 to 5 bytes
+-- 1
+##### v6
+-- 0
+##### dn
+00
+00
+00
+-- 0
+##### emp
+emp.cbl:17:12: not supported: opening F1, as its name is only spaces, and it is not known what the compiler does then
+-- 3
+##### s_ok
+00
+Athr3
+Btwo2
+Bfou4
+Cone1
+-- 0
+##### s_opt
+00
+-- 0
+##### s_miss
+s_miss.cbl:20:42: opening U1 for SORT failed with the status 35
+-- 3
+##### s_miss2
+s_miss2.cbl:20:42: opening U1 (srtnone.dat) failed with the status 35
+-- 3
+##### s_use
+USED
+s_use.cbl:25:11: not supported: SORT and MERGE after the USE procedure for U1 came to its end, unless that puts 16 in SORT-RETURN
+-- 3
+##### s_ret
+Cone1
+Btwo2
+Bfou4
+Athr3
+EOF
+s_ret.cbl:26:11: RETURN for S1 is not in the OUTPUT PROCEDURE of its SORT, or after the end
+-- 3
+##### s_rel
+A1111
+B2222
+DONE
+s_rel.cbl:23:12: RELEASE for S1 is not in the INPUT PROCEDURE of its SORT
+-- 3
+##### srec
+-- 0
+##### canc
+00
+00
+00
+-- 0
+##### k4
+SORTED
+-- 0

@@ -1,0 +1,103 @@
+pool-run: took i-0d1bd53cba1272875 (4 other runs there)
+pool-run: t1215-returning starts from the build of none
+    Finished `dev` profile [optimized] target(s) in 43.07s
+    Finished `test` profile [optimized] target(s) in 2.11s
+  Executable tests/call_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/a39a9dc1ddfd1ea7/out/call_cases-a39a9dc1ddfd1ea7)
+    Finished `test` profile [optimized] target(s) in 0.12s
+     Running tests/call_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/a39a9dc1ddfd1ea7/out/call_cases-a39a9dc1ddfd1ea7)
+
+running 3 tests
+test table_and_cases ... ok
+    Finished `dev` profile [optimized] target(s) in 3.92s
+18 of 939 cases (COBALTITE_CASES)
+test call_cases ... ok
+test a_program_called_does_nothing_without_an_address_for_returning_hrlhlhdpf602 ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 14.37s
+
+    Finished `test` profile [optimized] target(s) in 6.41s
+  Executable tests/compile.rs (/home/ubuntu/t/debug/build/cobaltite-cli/c46549513f6d1887/out/compile-c46549513f6d1887)
+    Finished `test` profile [optimized] target(s) in 0.14s
+     Running tests/compile.rs (/home/ubuntu/t/debug/build/cobaltite-cli/c46549513f6d1887/out/compile-c46549513f6d1887)
+
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 0.11s
+test examples_of_the_guide_on_values_given_back_hrlhlhpdf804 ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 65 filtered out; finished in 1.11s
+
+    Finished `test` profile [optimized] target(s) in 6.46s
+  Executable tests/three_ways.rs (/home/ubuntu/t/debug/build/cobaltite-cli/e45b2300d6536730/out/three_ways-e45b2300d6536730)
+    Finished `test` profile [optimized] target(s) in 0.13s
+     Running tests/three_ways.rs (/home/ubuntu/t/debug/build/cobaltite-cli/e45b2300d6536730/out/three_ways-e45b2300d6536730)
+
+running 28 tests
+test differences_need_a_line ... ok
+test three_ways_worker ... ignored, a process of three_ways
+test results_of_run ... ok
+test ways::tests::a_result_is_that_of_two_runs ... ok
+test ways::tests::the_real_commands_decide ... ok
+test ways::tests::a_result_has_all_that_is_seen ... ok
+test ways::tests::what_does_not_end_or_is_not_the_same_twice_is_a_difference ... ok
+test the_program_which_nobody_calls_starts ... ok
+test selection::a_name_without_a_program_is_an_error ... ok
+test ways::tests::each_end_with_1_of_a_command_is_told ... ok
+test ways::tests::a_panic_is_always_a_difference ... ok
+
+thread 'results::a_program_varies_only_by_hand' (1492192) panicked at apps/cobaltite-cli/tests/three_ways/results.rs:33:35:
+apps/cobaltite-cli/tests/three_ways/results.tsv: 01 varies, and the line has to say why
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test results::a_program_varies_only_by_hand ... ok
+test results::a_program_which_does_not_run_any_more_is_told ... ok
+test folders_of_ended_runs_are_removed ... ok
+test selection::names_of_a_selection ... ok
+test results::a_slow_machine_is_no_change ... ok
+test ways::tests::a_refused_source_is_split ... ok
+test results::what_is_gone_is_told_by_test ... ok
+test results::changed_results_are_told ... ok
+test ways::tests::each_dialect_which_runs_has_its_rules ... ok
+test ways::tests::no_process_stays_behind ... ok
+test programs_are_found_in_the_text_of_tests ... ok
+test a_worker_has_one_processor ... ok
+test selection::programs_of_the_case_tables ... ok
+    Finished `dev` profile [optimized] target(s) in 0.27s
+test long_lines_of_programs_are_parted_hrlhlhintr01u008 ... ok
+
+thread 'no_other_program_of_the_tests_has_text_before_it' (1492190) panicked at apps/cobaltite-cli/tests/three_ways.rs:833:5:
+assertion `left == right` failed
+  left: {"STR-206", "STR-207", "STR-208", "STR-209", "STR-210", "STR-211", "STR-212", "STR-213", "STR-214", "STR-215", "STR-216", "apps/cobaltite-cli/tests/program_address.rs::addresses_of_what_is_hardly_a_program_hrlhlhpdf601_hrlhlhpdfx01_hrlhlhpdf101"}
+ right: {"STR-206", "STR-207", "STR-208", "STR-209", "STR-210", "STR-211", "STR-212", "STR-213", "STR-214", "STR-215", "STR-216"}
+test no_other_program_of_the_tests_has_text_before_it ... FAILED
+ids of the graphs of 1007 programs
+test ids_of_the_graphs_of_the_case_tables ... ok
+test three_ways has been running for over 60 seconds
+three_ways: 920 of 50380 programs of the tests, in 74 s
+three_ways: 0 generated: 0 sources of 20 of them, 0 run alone
+three_ways: 920 programs: 223 refused by run too, 676 compiled, 645 in Java, 0 differ, in 74 s
+three_ways: 4 not compared: a version whose storage rules are not known
+three_ways: 36 tests followed only in part, as they have too many steps
+three_ways: 1143 tests in which no program is found
+three_ways: 920 of 60275 programs, not a whole run (COBALTITE_THREE_WAYS)
+three_ways: the programs of each kind are in /home/ubuntu/t/tmp/three-ways-summary.txt
+
+thread 'three_ways' (1492202) panicked at apps/cobaltite-cli/tests/three_ways.rs:657:5:
+5 are wrong, see /home/ubuntu/t/tmp/three-ways-1492183/found.txt:
+compiled refuses 1 programs, which not_yet.tsv does not have: not supported when compiling: there are several programs DU	apps/cobaltite-cli/tests/call_cases.txt::calls-774#a8737115
+compiled refuses 3 programs, which not_yet.tsv does not have: not supported when compiling: there are several programs T	apps/cobaltite-cli/tests/call_cases.txt::calls-289#6e652234
+java refuses 1 programs, which not_yet.tsv does not have: 1 is passed BY VALUE, but is not described as the parameter A	apps/cobaltite-cli/tests/call_cases.txt::calls-909#00e7c64e
+java refuses 1 programs, which not_yet.tsv does not have: there are several programs DU	apps/cobaltite-cli/tests/call_cases.txt::calls-774#a8737115
+java refuses 3 programs, which not_yet.tsv does not have: there are several programs T	apps/cobaltite-cli/tests/call_cases.txt::calls-289#6e652234
+test three_ways ... FAILED
+
+failures:
+
+failures:
+    no_other_program_of_the_tests_has_text_before_it
+    three_ways
+
+test result: FAILED. 25 passed; 2 failed; 1 ignored; 0 measured; 0 filtered out; finished in 75.27s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test three_ways`
+error: 1 target failed:
+    `-p cobaltite-cli --test three_ways`
+pool-run: sccache: Compile requests 179 Cache hits 133 Cache misses 2 Non-cacheable calls 38 

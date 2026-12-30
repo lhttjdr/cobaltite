@@ -1,0 +1,736 @@
+# target/debug/cobaltite of 2026-12-30 12:41, main before the change. Programs: ~/.cobaltite/scratch-moved/T0948/feas. NAME: READ INTO; NAMEM: READ, then MOVE record TO item; NAMED: READ, then DISPLAY record
+K1 [IBM] 0012     .|
+K1 [MF] 0012     .|
+K1 [MF --directives HOSTFD] 0012     .|
+K1 [ISO:1985] 0012     .|
+K1M [IBM] 0012     .|
+K1M [MF] 0012     .|
+K1M [MF --directives HOSTFD] 0012     .|
+K1M [ISO:1985] 0012     .|
+K2 [IBM] 001r     .|
+K2 [MF] 0012     .|
+K2 [MF --directives HOSTFD] 001r     .|
+K2 [ISO:1985] 0012     .|
+K2M [IBM] 0012     .|
+K2M [MF] 0012     .|
+K2M [MF --directives HOSTFD] 0012     .|
+K2M [ISO:1985] 0012     .|
+grep: (standard input): binary file matches
+K3 [IBM] 
+K3 [MF] 0012     .|
+grep: (standard input): binary file matches
+K3 [MF --directives HOSTFD] 
+K3 [ISO:1985] 0012     .|
+K3M [IBM] 0012     .|
+K3M [MF] 0012     .|
+K3M [MF --directives HOSTFD] 0012     .|
+K3M [ISO:1985] 0012     .|
+grep: (standard input): binary file matches
+K4 [IBM] 
+K4 [MF]      0012.|
+grep: (standard input): binary file matches
+K4 [MF --directives HOSTFD] 
+K4 [ISO:1985]      0012.|
+K4M [IBM]      0012.|
+K4M [MF]      0012.|
+K4M [MF --directives HOSTFD]      0012.|
+K4M [ISO:1985]      0012.|
+K5 [IBM] 1 23     .|
+K5 [MF] 1 23     .|
+K5 [MF --directives HOSTFD] 1 23     .|
+K5 [ISO:1985] 1 23     .|
+K5M [IBM] 1 23     .|
+K5M [MF] 1 23     .|
+K5M [MF --directives HOSTFD] 1 23     .|
+K5M [ISO:1985] 1 23     .|
+K6 [IBM] K6.cbl:16:46: F does not have a valid number in it, but X"31203233"|
+K6 [MF] K6.cbl:16:58: not supported: moving the alphanumeric-edited T to a number|
+K6 [MF --directives HOSTFD] K6.cbl:16:46: F does not have a valid number in it, but X"31203233" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)|
+K6 [ISO:1985] K6.cbl:16:58: not supported: moving the alphanumeric-edited T to a number|
+K6M [IBM] K6M.cbl:16:64: R is alphanumeric-edited, so it cannot be moved to T, which is numeric|K6M.cbl:16:64: not supported: moving the alphanumeric-edited R to a number|
+K6M [MF] K6M.cbl:16:64: R is alphanumeric-edited, so it cannot be moved to T, which is numeric|K6M.cbl:16:64: not supported: moving the alphanumeric-edited R to a number|
+K6M [MF --directives HOSTFD] K6M.cbl:16:64: R is alphanumeric-edited, so it cannot be moved to T, which is numeric|K6M.cbl:16:64: not supported: moving the alphanumeric-edited R to a number|
+K6M [ISO:1985] K6M.cbl:16:64: not supported: moving the alphanumeric-edited R to a number|
+K7 [IBM] K7.cbl:15:42: not supported: this MOVE to R, as the code page of DBCS characters is not known|
+K7 [MF] K7.cbl:10:8: not supported: R has DBCS characters, as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or|K7.cbl:12:8: not supported: T has DBCS characters, as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or|
+K7 [MF --directives HOSTFD] K7.cbl:10:8: not supported: R has DBCS characters, as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or|K7.cbl:12:8: not supported: T has DBCS characters, as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or|
+K7 [ISO:1985] K7.cbl:12:8: not supported: T, and other items with USAGE NATIONAL or DISPLAY-1, as the standard of 1985 has no national or DBCS items: a PICTURE gives one of five categories, alphabetic, numeric, alp|K7.cbl:10:8: not supported: R, and other items with USAGE NATIONAL or DISPLAY-1, as the standard of 1985 has no national or DBCS items: a PICTURE gives one of five categories, alphabetic, numeric, alp|
+K7M [IBM] K7M.cbl:15:42: not supported: this MOVE to R, as the code page of DBCS characters is not known|K7M.cbl:16:64: not supported: moving the shorter R to T, as it is not known which spaces DBCS items have|
+K7M [MF] K7M.cbl:10:8: not supported: R has DBCS characters, as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` o|
+K7M [MF --directives HOSTFD] K7M.cbl:10:8: not supported: R has DBCS characters, as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` o|
+K7M [ISO:1985] K7M.cbl:12:8: not supported: T, and other items with USAGE NATIONAL or DISPLAY-1, as the standard of 1985 has no national or DBCS items: a PICTURE gives one of five categories, alphabetic, numeric, al|K7M.cbl:10:8: not supported: R, and other items with USAGE NATIONAL or DISPLAY-1, as the standard of 1985 has no national or DBCS items: a PICTURE gives one of five categories, alphabetic, numeric, al|
+K8 [IBM] K8.cbl:15:42: not supported: this MOVE to R, as the code page of DBCS characters is not known|
+K8 [MF] K8.cbl:10:8: not supported: R has DBCS characters, as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or|
+K8 [MF --directives HOSTFD] K8.cbl:10:8: not supported: R has DBCS characters, as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or|
+K8 [ISO:1985] K8.cbl:10:8: not supported: R, and other items with USAGE NATIONAL or DISPLAY-1, as the standard of 1985 has no national or DBCS items: a PICTURE gives one of five categories, alphabetic, numeric, alp|
+K8M [IBM] K8M.cbl:15:42: not supported: this MOVE to R, as the code page of DBCS characters is not known|K8M.cbl:16:64: not supported: this MOVE to T, as the code page of DBCS characters is not known|
+K8M [MF] K8M.cbl:10:8: not supported: R has DBCS characters, as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` o|
+K8M [MF --directives HOSTFD] K8M.cbl:10:8: not supported: R has DBCS characters, as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` o|
+K8M [ISO:1985] K8M.cbl:10:8: not supported: R, and other items with USAGE NATIONAL or DISPLAY-1, as the standard of 1985 has no national or DBCS items: a PICTURE gives one of five categories, alphabetic, numeric, al|
+grep: (standard input): binary file matches
+K9 [IBM] 
+K9 [MF] K9.cbl:10:8: not supported: R, and other items with USAGE NATIONAL or DISPLAY-1, as they are only for IBM: the manuals of Micro Focus do not tell how they are displayed, compared or converted from oth|K9.cbl:15:32: not supported: the DBCS literal N"12", as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` |K9.cbl:12:8: not supported: T, and other items with USAGE NATIONAL or DISPLAY-1, as they are only for IBM: the manuals of Micro Focus do not tell how they are displayed, compared or converted from oth|
+K9 [MF --directives HOSTFD] K9.cbl:10:8: not supported: R, and other items with USAGE NATIONAL or DISPLAY-1, as they are only for IBM: the manuals of Micro Focus do not tell how they are displayed, compared or converted from oth|K9.cbl:15:32: not supported: the DBCS literal N"12", as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` |K9.cbl:12:8: not supported: T, and other items with USAGE NATIONAL or DISPLAY-1, as they are only for IBM: the manuals of Micro Focus do not tell how they are displayed, compared or converted from oth|
+K9 [ISO:1985] K9.cbl:12:8: not supported: T, and other items with USAGE NATIONAL or DISPLAY-1, as the standard of 1985 has no national or DBCS items: a PICTURE gives one of five categories, alphabetic, numeric, alp|K9.cbl:10:8: not supported: R, and other items with USAGE NATIONAL or DISPLAY-1, as the standard of 1985 has no national or DBCS items: a PICTURE gives one of five categories, alphabetic, numeric, alp|K9.cbl:15:32: not supported: N"12", and other national literals, as the standard of 1985 has no national or DBCS items: a PICTURE gives one of five categories, alphabetic, numeric, alphanumeric, alpha|
+grep: (standard input): binary file matches
+K9M [IBM] 
+K9M [MF] K9M.cbl:10:8: not supported: R, and other items with USAGE NATIONAL or DISPLAY-1, as they are only for IBM: the manuals of Micro Focus do not tell how they are displayed, compared or converted from ot|K9M.cbl:15:32: not supported: the DBCS literal N"12", as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'`|
+K9M [MF --directives HOSTFD] K9M.cbl:10:8: not supported: R, and other items with USAGE NATIONAL or DISPLAY-1, as they are only for IBM: the manuals of Micro Focus do not tell how they are displayed, compared or converted from ot|K9M.cbl:15:32: not supported: the DBCS literal N"12", as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'`|
+K9M [ISO:1985] K9M.cbl:12:8: not supported: T, and other items with USAGE NATIONAL or DISPLAY-1, as the standard of 1985 has no national or DBCS items: a PICTURE gives one of five categories, alphabetic, numeric, al|K9M.cbl:10:8: not supported: R, and other items with USAGE NATIONAL or DISPLAY-1, as the standard of 1985 has no national or DBCS items: a PICTURE gives one of five categories, alphabetic, numeric, al|K9M.cbl:15:32: not supported: N"12", and other national literals, as the standard of 1985 has no national or DBCS items: a PICTURE gives one of five categories, alphabetic, numeric, alphanumeric, alph|
+KA [IBM] 000012.|
+KA [MF] KA.cbl:10:8: not supported: R, and other items with USAGE NATIONAL or DISPLAY-1, as they are only for IBM: the manuals of Micro Focus do not tell how they are displayed, compared or converted from oth|KA.cbl:15:32: not supported: the DBCS literal N"12", as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` |
+KA [MF --directives HOSTFD] KA.cbl:10:8: not supported: R, and other items with USAGE NATIONAL or DISPLAY-1, as they are only for IBM: the manuals of Micro Focus do not tell how they are displayed, compared or converted from oth|KA.cbl:15:32: not supported: the DBCS literal N"12", as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` |
+KA [ISO:1985] KA.cbl:10:8: not supported: R, and other items with USAGE NATIONAL or DISPLAY-1, as the standard of 1985 has no national or DBCS items: a PICTURE gives one of five categories, alphabetic, numeric, alp|KA.cbl:15:32: not supported: N"12", and other national literals, as the standard of 1985 has no national or DBCS items: a PICTURE gives one of five categories, alphabetic, numeric, alphanumeric, alpha|
+KAM [IBM] 000012.|
+KAM [MF] KAM.cbl:10:8: not supported: R, and other items with USAGE NATIONAL or DISPLAY-1, as they are only for IBM: the manuals of Micro Focus do not tell how they are displayed, compared or converted from ot|KAM.cbl:15:32: not supported: the DBCS literal N"12", as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'`|
+KAM [MF --directives HOSTFD] KAM.cbl:10:8: not supported: R, and other items with USAGE NATIONAL or DISPLAY-1, as they are only for IBM: the manuals of Micro Focus do not tell how they are displayed, compared or converted from ot|KAM.cbl:15:32: not supported: the DBCS literal N"12", as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'`|
+KAM [ISO:1985] KAM.cbl:10:8: not supported: R, and other items with USAGE NATIONAL or DISPLAY-1, as the standard of 1985 has no national or DBCS items: a PICTURE gives one of five categories, alphabetic, numeric, al|KAM.cbl:15:32: not supported: N"12", and other national literals, as the standard of 1985 has no national or DBCS items: a PICTURE gives one of five categories, alphabetic, numeric, alphanumeric, alph|
+KB [IBM] KB.cbl:16:46: F does not have a valid number in it, but X"0030003100320033"|
+KB [MF] KB.cbl:10:8: not supported: R, and other items with USAGE NATIONAL or DISPLAY-1, as they are only for IBM: the manuals of Micro Focus do not tell how they are displayed, compared or converted from oth|
+KB [MF --directives HOSTFD] KB.cbl:10:8: not supported: R, and other items with USAGE NATIONAL or DISPLAY-1, as they are only for IBM: the manuals of Micro Focus do not tell how they are displayed, compared or converted from oth|
+KB [ISO:1985] KB.cbl:10:8: not supported: R, and other items with USAGE NATIONAL or DISPLAY-1, as the standard of 1985 has no national or DBCS items: a PICTURE gives one of five categories, alphabetic, numeric, alp|
+KBM [IBM] 00001230.|
+KBM [MF] KBM.cbl:10:8: not supported: R, and other items with USAGE NATIONAL or DISPLAY-1, as they are only for IBM: the manuals of Micro Focus do not tell how they are displayed, compared or converted from ot|
+KBM [MF --directives HOSTFD] KBM.cbl:10:8: not supported: R, and other items with USAGE NATIONAL or DISPLAY-1, as they are only for IBM: the manuals of Micro Focus do not tell how they are displayed, compared or converted from ot|
+KBM [ISO:1985] KBM.cbl:10:8: not supported: R, and other items with USAGE NATIONAL or DISPLAY-1, as the standard of 1985 has no national or DBCS items: a PICTURE gives one of five categories, alphabetic, numeric, al|
+KC [IBM] 00012300.|
+KC [MF] 00012300.|
+KC [MF --directives HOSTFD] 00012300.|
+KC [ISO:1985] 00012300.|
+KCM [IBM] 00012300.|
+KCM [MF] 00012300.|
+KCM [MF --directives HOSTFD] 00012300.|
+KCM [ISO:1985] 00012300.|
+KD [IBM] abc   .|
+KD [MF] abc   .|
+KD [MF --directives HOSTFD] abc   .|
+KD [ISO:1985] abc   .|
+KDM [IBM] abc   .|
+KDM [MF] abc   .|
+KDM [MF --directives HOSTFD] abc   .|
+KDM [ISO:1985] abc   .|
+KE [IBM] KE.cbl:16:46: F does not have a valid number in it, but X"61626320"|
+KE [MF] KE.cbl:16:46: T does not have a valid number in it, but X"61626320" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)|
+KE [MF --directives HOSTFD] KE.cbl:16:46: F does not have a valid number in it, but X"61626320" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)|
+KE [ISO:1985] KE.cbl:16:46: T does not have a valid number in it, but X"61626320"|
+KEM [IBM] KEM.cbl:16:64: R is alphabetic, so it cannot be moved to T, which is numeric|
+KEM [MF] KEM.cbl:16:64: R is alphabetic, so it cannot be moved to T, which is numeric|
+KEM [MF --directives HOSTFD] KEM.cbl:16:64: R is alphabetic, so it cannot be moved to T, which is numeric|
+KEM [ISO:1985] KEM.cbl:16:54: R does not have a valid number in it, but X"61626320"|
+KF [IBM] KF.cbl:16:58: T cannot receive national characters, only what FUNCTION DISPLAY-OF makes of them|
+KF [MF] KF.cbl:10:8: not supported: R, and other national groups, as they are only for IBM: the manuals of Micro Focus do not tell how they are displayed, compared or converted from other classes, and their b|KF.cbl:15:32: not supported: the DBCS literal N"12", as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` |
+KF [MF --directives HOSTFD] KF.cbl:10:8: not supported: R, and other national groups, as they are only for IBM: the manuals of Micro Focus do not tell how they are displayed, compared or converted from other classes, and their b|KF.cbl:15:32: not supported: the DBCS literal N"12", as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` |
+KF [ISO:1985] KF.cbl:10:8: not supported: R, and other national groups, as the standard of 1985 has no national or DBCS items: a PICTURE gives one of five categories, alphabetic, numeric, alphanumeric, alphanumeric|KF.cbl:15:32: not supported: N"12", and other national literals, as the standard of 1985 has no national or DBCS items: a PICTURE gives one of five categories, alphabetic, numeric, alphanumeric, alpha|
+KFM [IBM] KFM.cbl:16:64: R is national, so it cannot be moved to T, which is alphanumeric|KFM.cbl:16:64: T cannot receive national characters, only what FUNCTION DISPLAY-OF makes of them|
+KFM [MF] KFM.cbl:16:64: R is national, so it cannot be moved to T, which is alphanumeric|KFM.cbl:10:8: not supported: R, and other national groups, as they are only for IBM: the manuals of Micro Focus do not tell how they are displayed, compared or converted from other classes, and their |KFM.cbl:15:32: not supported: the DBCS literal N"12", as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'`|
+KFM [MF --directives HOSTFD] KFM.cbl:16:64: R is national, so it cannot be moved to T, which is alphanumeric|KFM.cbl:10:8: not supported: R, and other national groups, as they are only for IBM: the manuals of Micro Focus do not tell how they are displayed, compared or converted from other classes, and their |KFM.cbl:15:32: not supported: the DBCS literal N"12", as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'`|
+KFM [ISO:1985] KFM.cbl:10:8: not supported: R, and other national groups, as the standard of 1985 has no national or DBCS items: a PICTURE gives one of five categories, alphabetic, numeric, alphanumeric, alphanumeri|KFM.cbl:15:32: not supported: N"12", and other national literals, as the standard of 1985 has no national or DBCS items: a PICTURE gives one of five categories, alphabetic, numeric, alphanumeric, alph|
+grep: (standard input): binary file matches
+KG [IBM] 
+KG [MF] KG.cbl:15:32: not supported: the DBCS literal N"12", as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` |KG.cbl:12:8: not supported: T, and other items with USAGE NATIONAL or DISPLAY-1, as they are only for IBM: the manuals of Micro Focus do not tell how they are displayed, compared or converted from oth|
+KG [MF --directives HOSTFD] KG.cbl:15:32: not supported: the DBCS literal N"12", as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` |KG.cbl:12:8: not supported: T, and other items with USAGE NATIONAL or DISPLAY-1, as they are only for IBM: the manuals of Micro Focus do not tell how they are displayed, compared or converted from oth|
+KG [ISO:1985] KG.cbl:12:8: not supported: T, and other items with USAGE NATIONAL or DISPLAY-1, as the standard of 1985 has no national or DBCS items: a PICTURE gives one of five categories, alphabetic, numeric, alp|KG.cbl:15:32: not supported: N"12", and other national literals, as the standard of 1985 has no national or DBCS items: a PICTURE gives one of five categories, alphabetic, numeric, alphanumeric, alpha|
+grep: (standard input): binary file matches
+KGM [IBM] 
+KGM [MF] KGM.cbl:15:32: not supported: the DBCS literal N"12", as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'`|KGM.cbl:12:8: not supported: T, and other items with USAGE NATIONAL or DISPLAY-1, as they are only for IBM: the manuals of Micro Focus do not tell how they are displayed, compared or converted from ot|
+KGM [MF --directives HOSTFD] KGM.cbl:15:32: not supported: the DBCS literal N"12", as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'`|KGM.cbl:12:8: not supported: T, and other items with USAGE NATIONAL or DISPLAY-1, as they are only for IBM: the manuals of Micro Focus do not tell how they are displayed, compared or converted from ot|
+KGM [ISO:1985] KGM.cbl:12:8: not supported: T, and other items with USAGE NATIONAL or DISPLAY-1, as the standard of 1985 has no national or DBCS items: a PICTURE gives one of five categories, alphabetic, numeric, al|KGM.cbl:15:32: not supported: N"12", and other national literals, as the standard of 1985 has no national or DBCS items: a PICTURE gives one of five categories, alphabetic, numeric, alphanumeric, alph|
+KH [IBM] 12    .|
+KH [MF] 1200  .|
+KH [MF --directives HOSTFD] 12    .|
+KH [ISO:1985] 1200  .|
+KHM [IBM] 1200  .|
+KHM [MF] 1200  .|
+KHM [MF --directives HOSTFD] 1200  .|
+KHM [ISO:1985] 1200  .|
+KI [IBM] KI.cbl:16:46: F does not have a valid number in it, but X"FF85"|
+KI [MF] 0000123p.|
+KI [MF --directives HOSTFD] KI.cbl:16:46: F does not have a valid number in it, but X"85FF" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)|
+KI [ISO:1985] 0000123p.|
+KIM [IBM] 0000123p.|
+KIM [MF] 0000123p.|
+KIM [MF --directives HOSTFD] 0000123p.|
+KIM [ISO:1985] 0000123p.|
+KJ [IBM] KJ.cbl:16:46: F does not have a valid number in it, but X"2D30313233"|
+KJ [MF] 00001230-.|
+KJ [MF --directives HOSTFD] KJ.cbl:16:46: F does not have a valid number in it, but X"2D30313233" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)|
+KJ [ISO:1985] 00001230-.|
+KJM [IBM] 00001230-.|
+KJM [MF] 00001230-.|
+KJM [MF --directives HOSTFD] 00001230-.|
+KJM [ISO:1985] 00001230-.|
+KK [IBM] KK.cbl:15:48: R is a pointer, and cannot be used here|KK.cbl:16:58: T is a pointer, and cannot be used here|
+KK [MF] KK.cbl:15:48: R is a pointer, and cannot be used here|KK.cbl:16:42: not supported: TX, whose length or contents depend on the size of a pointer, as addresses and RETURN-CODE have 8 bytes with P64, the default on 64-bit UNIX, and 4 with NOP64, the default|KK.cbl:16:58: T is a pointer, and cannot be used here|KK.cbl:17:20: not supported: TX, whose length or contents depend on the size of a pointer, as addresses and RETURN-CODE have 8 bytes with P64, the default on 64-bit UNIX, and 4 with NOP64, the default|
+KK [MF --directives HOSTFD] KK.cbl:15:48: R is a pointer, and cannot be used here|KK.cbl:16:42: not supported: TX, whose length or contents depend on the size of a pointer, as addresses and RETURN-CODE have 8 bytes with P64, the default on 64-bit UNIX, and 4 with NOP64, the default|KK.cbl:16:58: T is a pointer, and cannot be used here|KK.cbl:17:20: not supported: TX, whose length or contents depend on the size of a pointer, as addresses and RETURN-CODE have 8 bytes with P64, the default on 64-bit UNIX, and 4 with NOP64, the default|
+KK [ISO:1985] KK.cbl:15:48: R is a pointer, and cannot be used here|KK.cbl:16:58: T is a pointer, and cannot be used here|
+KKM [IBM] KKM.cbl:15:48: R is a pointer, and cannot be used here|
+KKM [MF] KKM.cbl:15:48: R is a pointer, and cannot be used here|KKM.cbl:16:42: not supported: TX, whose length or contents depend on the size of a pointer, as addresses and RETURN-CODE have 8 bytes with P64, the default on 64-bit UNIX, and 4 with NOP64, the defaul|KKM.cbl:17:20: not supported: TX, whose length or contents depend on the size of a pointer, as addresses and RETURN-CODE have 8 bytes with P64, the default on 64-bit UNIX, and 4 with NOP64, the defaul|
+KKM [MF --directives HOSTFD] KKM.cbl:15:48: R is a pointer, and cannot be used here|KKM.cbl:16:42: not supported: TX, whose length or contents depend on the size of a pointer, as addresses and RETURN-CODE have 8 bytes with P64, the default on 64-bit UNIX, and 4 with NOP64, the defaul|KKM.cbl:17:20: not supported: TX, whose length or contents depend on the size of a pointer, as addresses and RETURN-CODE have 8 bytes with P64, the default on 64-bit UNIX, and 4 with NOP64, the defaul|KKM.cbl:16:54: not supported: the address of R, whose record area is there only while the file F is open (HOSTFD, HRCDRHCDIR8S): a pointer can keep its address; --unspecified UFI039=unguaranteed UFI04|
+KKM [ISO:1985] KKM.cbl:15:48: R is a pointer, and cannot be used here|
+KL [IBM]    123.|
+KL [MF]    123.|
+KL [MF --directives HOSTFD]    123.|
+KL [ISO:1985]    123.|
+KLM [IBM]    123.|
+KLM [MF]    123.|
+KLM [MF --directives HOSTFD]    123.|
+KLM [ISO:1985]    123.|
+KM [IBM]    123.|
+KM [MF] 0123  .|
+KM [MF --directives HOSTFD]    123.|
+KM [ISO:1985] 0123  .|
+KMM [IBM] 0123  .|
+KMM [MF] 0123  .|
+KMM [MF --directives HOSTFD] 0123  .|
+KMM [ISO:1985] 0123  .|
+L1 [IBM] L1.cbl:13:30: the records of G have from 4 to 4 bytes|
+L1 [MF] L1.cbl:13:30: the records of G have from 4 to 4 bytes|
+L1 [MF --directives HOSTFD] L1.cbl:13:30: the records of G have from 4 to 4 bytes|
+L1 [ISO:1985] L1.cbl:13:30: the records of G have from 4 to 4 bytes|
+L1M [IBM] L1M.cbl:13:30: the records of G have from 4 to 4 bytes|
+L1M [MF] L1M.cbl:13:30: the records of G have from 4 to 4 bytes|
+L1M [MF --directives HOSTFD] L1M.cbl:13:30: the records of G have from 4 to 4 bytes|
+L1M [ISO:1985] L1M.cbl:13:30: the records of G have from 4 to 4 bytes|
+L1D [IBM] L1D.cbl:13:30: the records of G have from 4 to 4 bytes|
+L1D [MF] L1D.cbl:13:30: the records of G have from 4 to 4 bytes|
+L1D [MF --directives HOSTFD] L1D.cbl:13:30: the records of G have from 4 to 4 bytes|
+L1D [ISO:1985] L1D.cbl:13:30: the records of G have from 4 to 4 bytes|
+L2 [IBM] 00 45678900.|
+L2 [MF] 00 45678900.|
+L2 [MF --directives HOSTFD] 00 45678900.|
+L2 [ISO:1985] 00 45678900.|
+L2M [IBM] 00 00001230.|
+L2M [MF] 00 00001230.|
+L2M [MF --directives HOSTFD] 00 00001230.|
+L2M [ISO:1985] 00 00001230.|
+L2D [IBM] 0123|00 ????????.|
+L2D [MF] 0123|00 ????????.|
+L2D [MF --directives HOSTFD] 0123|00 ????????.|
+L2D [ISO:1985] 012.3|00 ????????.|
+L3 [IBM] 00 45678900.|
+L3 [MF] 00 45678900.|
+L3 [MF --directives HOSTFD] 00 45678900.|
+L3 [ISO:1985] 00 45678900.|
+L3M [IBM] 00 0123    .|
+L3M [MF] 00 0123    .|
+L3M [MF --directives HOSTFD] 00 0123    .|
+L3M [ISO:1985] 00 0123    .|
+L3D [IBM] 0123|00 ????????.|
+L3D [MF] 0123|00 ????????.|
+L3D [MF --directives HOSTFD] 0123|00 ????????.|
+L3D [ISO:1985] 0123|00 ????????.|
+L4 [IBM] 00 45678900.|
+L4 [MF] 00 45678900.|
+L4 [MF --directives HOSTFD] 00 45678900.|
+L4 [ISO:1985] 00 45678900.|
+L4M [IBM] 00 00012300.|
+L4M [MF] 00 00012300.|
+L4M [MF --directives HOSTFD] 00 00012300.|
+L4M [ISO:1985] 00 00012300.|
+L4D [IBM] 0123|00 ????????.|
+L4D [MF] 0123|00 ????????.|
+L4D [MF --directives HOSTFD] 0123|00 ????????.|
+L4D [ISO:1985] 0123|00 ????????.|
+L5 [IBM] L5.cbl:21:46: G does not have a valid number in it, but X"30313233202020202020"|
+L5 [MF] L5.cbl:21:46: G does not have a valid number in it, but X"30313233202020202020" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)|
+L5 [MF --directives HOSTFD] L5.cbl:21:46: G does not have a valid number in it, but X"30313233202020202020" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)|
+L5 [ISO:1985] L5.cbl:21:46: G does not have a valid number in it, but X"30313233202020202020"|
+L5M [IBM] 00 00001230.|
+L5M [MF] 00 00001230.|
+L5M [MF --directives HOSTFD] 00 00001230.|
+L5M [ISO:1985] 00 00001230.|
+L5D [IBM] 0123|00 ????????.|
+L5D [MF] 0123|00 ????????.|
+L5D [MF --directives HOSTFD] 0123|00 ????????.|
+L5D [ISO:1985] 012.3|00 ????????.|
+RBE [IBM] RBE.cbl:17:46: F does not have a valid number in it, but X"FF85"|
+RBE [MF]    -12.30.|
+RBE [MF --directives HOSTFD] RBE.cbl:17:46: F does not have a valid number in it, but X"FF85" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)|
+RBE [ISO:1985]    -12.30.|
+RBEM [IBM]    -12.30.|
+RBEM [MF]    -12.30.|
+RBEM [MF --directives HOSTFD]    -12.30.|
+RBEM [ISO:1985]    -12.30.|
+grep: (standard input): binary file matches
+RBG [IBM] 
+grep: (standard input): binary file matches
+RBG [MF] 
+grep: (standard input): binary file matches
+RBG [MF --directives HOSTFD] 
+grep: (standard input): binary file matches
+RBG [ISO:1985] 
+grep: (standard input): binary file matches
+RBGM [IBM] 
+grep: (standard input): binary file matches
+RBGM [MF] 
+grep: (standard input): binary file matches
+RBGM [MF --directives HOSTFD] 
+grep: (standard input): binary file matches
+RBGM [ISO:1985] 
+grep: (standard input): binary file matches
+RBJ [IBM] 
+RBJ [MF] RBJ.cbl:17:58: T cannot receive a number with decimals|
+grep: (standard input): binary file matches
+RBJ [MF --directives HOSTFD] 
+RBJ [ISO:1985] RBJ.cbl:17:58: T cannot receive a number with decimals|
+RBJM [IBM] RBJM.cbl:17:64: R is a number with decimals, so it cannot be moved to T, which is alphanumeric|RBJM.cbl:17:64: T cannot receive a number with decimals|
+RBJM [MF] RBJM.cbl:17:64: T cannot receive a number with decimals|
+RBJM [MF --directives HOSTFD] RBJM.cbl:17:64: T cannot receive a number with decimals|
+RBJM [ISO:1985] RBJM.cbl:17:64: T cannot receive a number with decimals|
+RBN [IBM] RBN.cbl:17:46: F does not have a valid number in it, but X"FF85"|
+RBN [MF] 00001230-.|
+RBN [MF --directives HOSTFD] RBN.cbl:17:46: F does not have a valid number in it, but X"FF85" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)|
+RBN [ISO:1985] 00001230-.|
+RBNM [IBM] 00001230-.|
+RBNM [MF] 00001230-.|
+RBNM [MF --directives HOSTFD] 00001230-.|
+RBNM [ISO:1985] 00001230-.|
+grep: (standard input): binary file matches
+RBX [IBM] 
+RBX [MF] RBX.cbl:17:58: T cannot receive a number with decimals|
+grep: (standard input): binary file matches
+RBX [MF --directives HOSTFD] 
+RBX [ISO:1985] RBX.cbl:17:58: T cannot receive a number with decimals|
+RBXM [IBM] RBXM.cbl:17:64: R is a number with decimals, so it cannot be moved to T, which is alphanumeric|RBXM.cbl:17:64: T cannot receive a number with decimals|
+RBXM [MF] RBXM.cbl:17:64: T cannot receive a number with decimals|
+RBXM [MF --directives HOSTFD] RBXM.cbl:17:64: T cannot receive a number with decimals|
+RBXM [ISO:1985] RBXM.cbl:17:64: T cannot receive a number with decimals|
+RDE [IBM]    123.00.|
+RDE [MF]     12.30.|
+RDE [MF --directives HOSTFD]    123.00.|
+RDE [ISO:1985]     12.30.|
+RDEM [IBM]     12.30.|
+RDEM [MF]     12.30.|
+RDEM [MF --directives HOSTFD]     12.30.|
+RDEM [ISO:1985]     12.30.|
+RDG [IBM] 0123     .|
+RDG [MF] 0123     .|
+RDG [MF --directives HOSTFD] 0123     .|
+RDG [ISO:1985] 0123     .|
+RDGM [IBM] 0123     .|
+RDGM [MF] 0123     .|
+RDGM [MF --directives HOSTFD] 0123     .|
+RDGM [ISO:1985] 0123     .|
+RDJ [IBM]      0123.|
+RDJ [MF] RDJ.cbl:17:58: T cannot receive a number with decimals|
+RDJ [MF --directives HOSTFD]      0123.|
+RDJ [ISO:1985] RDJ.cbl:17:58: T cannot receive a number with decimals|
+RDJM [IBM] RDJM.cbl:17:64: R is a number with decimals, so it cannot be moved to T, which is alphanumeric|RDJM.cbl:17:64: T cannot receive a number with decimals|
+RDJM [MF] RDJM.cbl:17:64: T cannot receive a number with decimals|
+RDJM [MF --directives HOSTFD] RDJM.cbl:17:64: T cannot receive a number with decimals|
+RDJM [ISO:1985] RDJM.cbl:17:64: T cannot receive a number with decimals|
+RDN [IBM] 00012300+.|
+RDN [MF] 00001230+.|
+RDN [MF --directives HOSTFD] 00012300+.|
+RDN [ISO:1985] 00001230+.|
+RDNM [IBM] 00001230+.|
+RDNM [MF] 00001230+.|
+RDNM [MF --directives HOSTFD] 00001230+.|
+RDNM [ISO:1985] 00001230+.|
+RDX [IBM] 0123     .|
+RDX [MF] RDX.cbl:17:58: T cannot receive a number with decimals|
+RDX [MF --directives HOSTFD] 0123     .|
+RDX [ISO:1985] RDX.cbl:17:58: T cannot receive a number with decimals|
+RDXM [IBM] RDXM.cbl:17:64: R is a number with decimals, so it cannot be moved to T, which is alphanumeric|RDXM.cbl:17:64: T cannot receive a number with decimals|
+RDXM [MF] RDXM.cbl:17:64: T cannot receive a number with decimals|
+RDXM [MF --directives HOSTFD] RDXM.cbl:17:64: T cannot receive a number with decimals|
+RDXM [ISO:1985] RDXM.cbl:17:64: T cannot receive a number with decimals|
+REE [IBM] REE.cbl:17:46: F does not have a valid number in it, but X"2031322E3330"|
+REE [MF]     12.30.|
+REE [MF --directives HOSTFD] REE.cbl:17:46: F does not have a valid number in it, but X"2031322E3330" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)|
+REE [ISO:1985]     12.30.|
+REEM [IBM]     12.30.|
+REEM [MF]     12.30.|
+REEM [MF --directives HOSTFD]     12.30.|
+REEM [ISO:1985]     12.30.|
+REG [IBM]  12.30   .|
+REG [MF]  12.30   .|
+REG [MF --directives HOSTFD]  12.30   .|
+REG [ISO:1985]  12.30   .|
+REGM [IBM]  12.30   .|
+REGM [MF]  12.30   .|
+REGM [MF --directives HOSTFD]  12.30   .|
+REGM [ISO:1985]  12.30   .|
+REJ [IBM]     12.30.|
+REJ [MF]     12.30.|
+REJ [MF --directives HOSTFD]     12.30.|
+REJ [ISO:1985]     12.30.|
+REJM [IBM]     12.30.|
+REJM [MF]     12.30.|
+REJM [MF --directives HOSTFD]     12.30.|
+REJM [ISO:1985]     12.30.|
+REN [IBM] REN.cbl:17:46: F does not have a valid number in it, but X"2031322E3330"|
+REN [MF] 00001230+.|
+REN [MF --directives HOSTFD] REN.cbl:17:46: F does not have a valid number in it, but X"2031322E3330" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)|
+REN [ISO:1985] 00001230+.|
+RENM [IBM] 00001230+.|
+RENM [MF] 00001230+.|
+RENM [MF --directives HOSTFD] 00001230+.|
+RENM [ISO:1985] 00001230+.|
+REX [IBM]  12.30   .|
+REX [MF]  12.30   .|
+REX [MF --directives HOSTFD]  12.30   .|
+REX [ISO:1985]  12.30   .|
+REXM [IBM]  12.30   .|
+REXM [MF]  12.30   .|
+REXM [MF --directives HOSTFD]  12.30   .|
+REXM [ISO:1985]  12.30   .|
+RFE [IBM] RFE.cbl:17:46: F does not have a valid number in it, but X"41C80000"|
+RFE [MF]     12.50.|
+RFE [MF --directives HOSTFD] RFE.cbl:17:46: F does not have a valid number in it, but X"00004841" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)|
+RFE [ISO:1985]     12.50.|
+RFEM [IBM]     12.50.|
+RFEM [MF]     12.50.|
+RFEM [MF --directives HOSTFD]     12.50.|
+RFEM [ISO:1985]     12.50.|
+grep: (standard input): binary file matches
+RFG [IBM] 
+grep: (standard input): binary file matches
+RFG [MF] 
+grep: (standard input): binary file matches
+RFG [MF --directives HOSTFD] 
+grep: (standard input): binary file matches
+RFG [ISO:1985] 
+grep: (standard input): binary file matches
+RFGM [IBM] 
+grep: (standard input): binary file matches
+RFGM [MF] 
+grep: (standard input): binary file matches
+RFGM [MF --directives HOSTFD] 
+grep: (standard input): binary file matches
+RFGM [ISO:1985] 
+grep: (standard input): binary file matches
+RFJ [IBM] 
+RFJ [MF] RFJ.cbl:17:58: not supported: this MOVE to T, as only numbers are moved to and from floating point|
+grep: (standard input): binary file matches
+RFJ [MF --directives HOSTFD] 
+RFJ [ISO:1985] RFJ.cbl:17:58: not supported: this MOVE to T, as only numbers are moved to and from floating point|
+RFJM [IBM] RFJM.cbl:17:64: R is floating point, so it cannot be moved to T, which is alphanumeric|RFJM.cbl:17:64: not supported: this MOVE to T, as only numbers are moved to and from floating point|
+RFJM [MF] RFJM.cbl:17:64: not supported: this MOVE to T, as only numbers are moved to and from floating point|
+RFJM [MF --directives HOSTFD] RFJM.cbl:17:64: not supported: this MOVE to T, as only numbers are moved to and from floating point|
+RFJM [ISO:1985] RFJM.cbl:17:64: not supported: this MOVE to T, as only numbers are moved to and from floating point|
+RFN [IBM] RFN.cbl:17:46: F does not have a valid number in it, but X"41C80000"|
+RFN [MF] 00001250+.|
+RFN [MF --directives HOSTFD] RFN.cbl:17:46: F does not have a valid number in it, but X"00004841" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)|
+RFN [ISO:1985] 00001250+.|
+RFNM [IBM] 00001250+.|
+RFNM [MF] 00001250+.|
+RFNM [MF --directives HOSTFD] 00001250+.|
+RFNM [ISO:1985] 00001250+.|
+grep: (standard input): binary file matches
+RFX [IBM] 
+RFX [MF] RFX.cbl:17:58: not supported: this MOVE to T, as only numbers are moved to and from floating point|
+grep: (standard input): binary file matches
+RFX [MF --directives HOSTFD] 
+RFX [ISO:1985] RFX.cbl:17:58: not supported: this MOVE to T, as only numbers are moved to and from floating point|
+RFXM [IBM] RFXM.cbl:17:64: R is floating point, so it cannot be moved to T, which is alphanumeric|RFXM.cbl:17:64: not supported: this MOVE to T, as only numbers are moved to and from floating point|
+RFXM [MF] RFXM.cbl:17:64: not supported: this MOVE to T, as only numbers are moved to and from floating point|
+RFXM [MF --directives HOSTFD] RFXM.cbl:17:64: not supported: this MOVE to T, as only numbers are moved to and from floating point|
+RFXM [ISO:1985] RFXM.cbl:17:64: not supported: this MOVE to T, as only numbers are moved to and from floating point|
+RGE [IBM]    123.00.|
+RGE [MF] 0123     .|
+RGE [MF --directives HOSTFD]    123.00.|
+RGE [ISO:1985] 0123     .|
+RGEM [IBM] 0123     .|
+RGEM [MF] 0123     .|
+RGEM [MF --directives HOSTFD] 0123     .|
+RGEM [ISO:1985] 0123     .|
+RGG [IBM] 0123     .|
+RGG [MF] 0123     .|
+RGG [MF --directives HOSTFD] 0123     .|
+RGG [ISO:1985] 0123     .|
+RGGM [IBM] 0123     .|
+RGGM [MF] 0123     .|
+RGGM [MF --directives HOSTFD] 0123     .|
+RGGM [ISO:1985] 0123     .|
+RGJ [IBM]      0123.|
+RGJ [MF]      0123.|
+RGJ [MF --directives HOSTFD]      0123.|
+RGJ [ISO:1985]      0123.|
+RGJM [IBM]      0123.|
+RGJM [MF]      0123.|
+RGJM [MF --directives HOSTFD]      0123.|
+RGJM [ISO:1985]      0123.|
+RGN [IBM] 00012300+.|
+RGN [MF] 0123     .|
+RGN [MF --directives HOSTFD] 00012300+.|
+RGN [ISO:1985] 0123     .|
+RGNM [IBM] 0123     .|
+RGNM [MF] 0123     .|
+RGNM [MF --directives HOSTFD] 0123     .|
+RGNM [ISO:1985] 0123     .|
+RGX [IBM] 0123     .|
+RGX [MF] 0123     .|
+RGX [MF --directives HOSTFD] 0123     .|
+RGX [ISO:1985] 0123     .|
+RGXM [IBM] 0123     .|
+RGXM [MF] 0123     .|
+RGXM [MF --directives HOSTFD] 0123     .|
+RGXM [ISO:1985] 0123     .|
+RPE [IBM] RPE.cbl:17:46: F does not have a valid number in it, but X"00123D"|
+RPE [MF]    -12.30.|
+RPE [MF --directives HOSTFD] RPE.cbl:17:46: F does not have a valid number in it, but X"00123D" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)|
+RPE [ISO:1985]    -12.30.|
+RPEM [IBM]    -12.30.|
+RPEM [MF]    -12.30.|
+RPEM [MF --directives HOSTFD]    -12.30.|
+RPEM [ISO:1985]    -12.30.|
+grep: (standard input): binary file matches
+RPG [IBM] 
+grep: (standard input): binary file matches
+RPG [MF] 
+grep: (standard input): binary file matches
+RPG [MF --directives HOSTFD] 
+grep: (standard input): binary file matches
+RPG [ISO:1985] 
+grep: (standard input): binary file matches
+RPGM [IBM] 
+grep: (standard input): binary file matches
+RPGM [MF] 
+grep: (standard input): binary file matches
+RPGM [MF --directives HOSTFD] 
+grep: (standard input): binary file matches
+RPGM [ISO:1985] 
+grep: (standard input): binary file matches
+RPJ [IBM] 
+RPJ [MF] RPJ.cbl:17:58: T cannot receive a number with decimals|
+grep: (standard input): binary file matches
+RPJ [MF --directives HOSTFD] 
+RPJ [ISO:1985] RPJ.cbl:17:58: T cannot receive a number with decimals|
+RPJM [IBM] RPJM.cbl:17:64: R is a number with decimals, so it cannot be moved to T, which is alphanumeric|RPJM.cbl:17:64: T cannot receive a number with decimals|
+RPJM [MF] RPJM.cbl:17:64: T cannot receive a number with decimals|
+RPJM [MF --directives HOSTFD] RPJM.cbl:17:64: T cannot receive a number with decimals|
+RPJM [ISO:1985] RPJM.cbl:17:64: T cannot receive a number with decimals|
+RPN [IBM] RPN.cbl:17:46: F does not have a valid number in it, but X"00123D"|
+RPN [MF] 00001230-.|
+RPN [MF --directives HOSTFD] RPN.cbl:17:46: F does not have a valid number in it, but X"00123D" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)|
+RPN [ISO:1985] 00001230-.|
+RPNM [IBM] 00001230-.|
+RPNM [MF] 00001230-.|
+RPNM [MF --directives HOSTFD] 00001230-.|
+RPNM [ISO:1985] 00001230-.|
+grep: (standard input): binary file matches
+RPX [IBM] 
+RPX [MF] RPX.cbl:17:58: T cannot receive a number with decimals|
+grep: (standard input): binary file matches
+RPX [MF --directives HOSTFD] 
+RPX [ISO:1985] RPX.cbl:17:58: T cannot receive a number with decimals|
+RPXM [IBM] RPXM.cbl:17:64: R is a number with decimals, so it cannot be moved to T, which is alphanumeric|RPXM.cbl:17:64: T cannot receive a number with decimals|
+RPXM [MF] RPXM.cbl:17:64: T cannot receive a number with decimals|
+RPXM [MF --directives HOSTFD] RPXM.cbl:17:64: T cannot receive a number with decimals|
+RPXM [ISO:1985] RPXM.cbl:17:64: T cannot receive a number with decimals|
+RSE [IBM] RSE.cbl:17:46: F does not have a valid number in it, but X"30313273"|
+RSE [MF]    -12.30.|
+RSE [MF --directives HOSTFD] RSE.cbl:17:46: F does not have a valid number in it, but X"30313273" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)|
+RSE [ISO:1985]    -12.30.|
+RSEM [IBM]    -12.30.|
+RSEM [MF]    -12.30.|
+RSEM [MF --directives HOSTFD]    -12.30.|
+RSEM [ISO:1985]    -12.30.|
+RSG [IBM] 012s     .|
+RSG [MF] 012s     .|
+RSG [MF --directives HOSTFD] 012s     .|
+RSG [ISO:1985] 012s     .|
+RSGM [IBM] 012s     .|
+RSGM [MF] 012s     .|
+RSGM [MF --directives HOSTFD] 012s     .|
+RSGM [ISO:1985] 012s     .|
+RSJ [IBM]      012s.|
+RSJ [MF] RSJ.cbl:17:58: T cannot receive a number with decimals|
+RSJ [MF --directives HOSTFD]      012s.|
+RSJ [ISO:1985] RSJ.cbl:17:58: T cannot receive a number with decimals|
+RSJM [IBM] RSJM.cbl:17:64: R is a number with decimals, so it cannot be moved to T, which is alphanumeric|RSJM.cbl:17:64: T cannot receive a number with decimals|
+RSJM [MF] RSJM.cbl:17:64: T cannot receive a number with decimals|
+RSJM [MF --directives HOSTFD] RSJM.cbl:17:64: T cannot receive a number with decimals|
+RSJM [ISO:1985] RSJM.cbl:17:64: T cannot receive a number with decimals|
+RSN [IBM] RSN.cbl:17:46: F does not have a valid number in it, but X"30313273"|
+RSN [MF] 00001230-.|
+RSN [MF --directives HOSTFD] RSN.cbl:17:46: F does not have a valid number in it, but X"30313273" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)|
+RSN [ISO:1985] 00001230-.|
+RSNM [IBM] 00001230-.|
+RSNM [MF] 00001230-.|
+RSNM [MF --directives HOSTFD] 00001230-.|
+RSNM [ISO:1985] 00001230-.|
+RSX [IBM] 012s     .|
+RSX [MF] RSX.cbl:17:58: T cannot receive a number with decimals|
+RSX [MF --directives HOSTFD] 012s     .|
+RSX [ISO:1985] RSX.cbl:17:58: T cannot receive a number with decimals|
+RSXM [IBM] RSXM.cbl:17:64: R is a number with decimals, so it cannot be moved to T, which is alphanumeric|RSXM.cbl:17:64: T cannot receive a number with decimals|
+RSXM [MF] RSXM.cbl:17:64: T cannot receive a number with decimals|
+RSXM [MF --directives HOSTFD] RSXM.cbl:17:64: T cannot receive a number with decimals|
+RSXM [ISO:1985] RSXM.cbl:17:64: T cannot receive a number with decimals|
+RXE [IBM]    123.00.|
+RXE [MF]    123.00.|
+RXE [MF --directives HOSTFD]    123.00.|
+RXE [ISO:1985]    123.00.|
+RXEM [IBM]    123.00.|
+RXEM [MF]    123.00.|
+RXEM [MF --directives HOSTFD]    123.00.|
+RXEM [ISO:1985]    123.00.|
+RXG [IBM] 0123     .|
+RXG [MF] 0123     .|
+RXG [MF --directives HOSTFD] 0123     .|
+RXG [ISO:1985] 0123     .|
+RXGM [IBM] 0123     .|
+RXGM [MF] 0123     .|
+RXGM [MF --directives HOSTFD] 0123     .|
+RXGM [ISO:1985] 0123     .|
+RXJ [IBM]      0123.|
+RXJ [MF]      0123.|
+RXJ [MF --directives HOSTFD]      0123.|
+RXJ [ISO:1985]      0123.|
+RXJM [IBM]      0123.|
+RXJM [MF]      0123.|
+RXJM [MF --directives HOSTFD]      0123.|
+RXJM [ISO:1985]      0123.|
+RXN [IBM] 00012300+.|
+RXN [MF] 00012300+.|
+RXN [MF --directives HOSTFD] 00012300+.|
+RXN [ISO:1985] 00012300+.|
+RXNM [IBM] 00012300+.|
+RXNM [MF] 00012300+.|
+RXNM [MF --directives HOSTFD] 00012300+.|
+RXNM [ISO:1985] 00012300+.|
+RXX [IBM] 0123     .|
+RXX [MF] 0123     .|
+RXX [MF --directives HOSTFD] 0123     .|
+RXX [ISO:1985] 0123     .|
+RXXM [IBM] 0123     .|
+RXXM [MF] 0123     .|
+RXXM [MF --directives HOSTFD] 0123     .|
+RXXM [ISO:1985] 0123     .|
+S1 [IBM] 04 00001200.|
+S1 [MF] S1.cbl:21:46: T does not have a valid number in it, but X"31322020" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)|
+S1 [MF --directives HOSTFD] 00 00001200.|
+S1 [ISO:1985] S1.cbl:21:46: T does not have a valid number in it, but X"31320000"|
+S1M [IBM] S1M.cbl:21:54: Q does not have a valid number in it, but X"31322020"|
+S1M [MF] S1M.cbl:21:54: Q does not have a valid number in it, but X"31322020" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)|
+S1M [MF --directives HOSTFD] S1M.cbl:21:54: not supported: Q is used, but READ left it undefined, as the record of G was shorter (HOSTFD, HRLHLHPDFB02) (UFI041 unspecified.files.rest-of-area, undefined: what the record area of a |
+S1M [ISO:1985] S1M.cbl:21:54: Q does not have a valid number in it, but X"31320000"|
+S1D [IBM] 12  |04 ????????.|
+S1D [MF] 12  |00 ????????.|
+S1D [MF --directives HOSTFD] S1D.cbl:21:54: not supported: Q is used, but READ left it undefined, as the record of G was shorter (HOSTFD, HRLHLHPDFB02) (UFI041 unspecified.files.rest-of-area, undefined: what the record area of a |
+grep: (standard input): binary file matches
+S1D [ISO:1985] 
+S2 [IBM] 04 00001200.|
+S2 [MF] S2.cbl:21:46: T does not have a valid number in it, but X"31322020" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)|
+S2 [MF --directives HOSTFD] 00 00001200.|
+S2 [ISO:1985] S2.cbl:21:46: T does not have a valid number in it, but X"31320000"|
+S2M [IBM] S2M.cbl:21:54: Q does not have a valid number in it, but X"31322020"|
+S2M [MF] S2M.cbl:21:54: Q does not have a valid number in it, but X"31322020" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)|
+S2M [MF --directives HOSTFD] S2M.cbl:21:54: not supported: Q is used, but READ left it undefined, as the record of G was shorter (HOSTFD, HRLHLHPDFB02) (UFI041 unspecified.files.rest-of-area, undefined: what the record area of a |
+S2M [ISO:1985] S2M.cbl:21:54: Q does not have a valid number in it, but X"31320000"|
+S2D [IBM] 12  |04 ????????.|
+S2D [MF] 12  |00 ????????.|
+S2D [MF --directives HOSTFD] S2D.cbl:21:54: not supported: Q is used, but READ left it undefined, as the record of G was shorter (HOSTFD, HRLHLHPDFB02) (UFI041 unspecified.files.rest-of-area, undefined: what the record area of a |
+grep: (standard input): binary file matches
+S2D [ISO:1985] 
+S3 [IBM] 04 00001200.|
+S3 [MF] 47 ????????.|
+S3 [MF --directives HOSTFD] 47 ????????.|
+S3 [ISO:1985] S3.cbl:22:46: T does not have a valid number in it, but X"313200"|
+S3M [IBM] S3M.cbl:22:54: Q does not have a valid number in it, but X"313220"|
+S3M [MF] S3M.cbl:22:54: Q does not have a valid number in it, but X"202020" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)|
+S3M [MF --directives HOSTFD] S3M.cbl:22:54: not supported: Q is used, but the file G is not open (HOSTFD, HRCDRHCDIR8S) (UFI039 unspecified.files.hostfd-file-not-open, unknown: the record area of a file compiled with HOSTFD used |
+S3M [ISO:1985] S3M.cbl:22:54: Q does not have a valid number in it, but X"313200"|
+S3D [IBM] S3D.cbl:22:54: Q does not have a valid number in it, but X"313220"|
+S3D [MF] S3D.cbl:22:62: not supported: DISPLAY of Q, as it is not known what is shown of COMP-3 with a sign (the rule run.display-numbers)|
+S3D [MF --directives HOSTFD] S3D.cbl:22:62: not supported: DISPLAY of Q, as it is not known what is shown of COMP-3 with a sign (the rule run.display-numbers)|
+S3D [ISO:1985] S3D.cbl:22:54: Q does not have a valid number in it, but X"313200"|
+S4 [IBM] S4.cbl:7:12: not understood: SELECT G ASSIGN TO "S4.dat" ORGANIZATION RELATIVE FILE STATUS|S4.cbl:7:12: something is missing here: SELECT|S4.cbl:7:19: something is missing here: G|S4.cbl:7:21: something is missing here: ASSIGN|S4.cbl:7:28: something is missing here: TO|S4.cbl:7:31: something is missing here: "S4.dat"|S4.cbl:7:40: something is missing here: ORGANIZATION|S4.cbl:7:53: something is missing here: RELATIVE|S4.cbl:7:62: something is missing here: FILE|S4.cbl:7:67: something is missing here: STATUS|S4.cbl:7:12: SELECT G ASSIGN TO "S4.dat" ORGANIZATION RELATIVE FILE STATUS is not known in the INPUT-OUTPUT SECTION: the grammar skips it|S4.cbl:13:11: G needs both a SELECT and an FD|
+S4 [MF] S4.cbl:7:12: not understood: SELECT G ASSIGN TO "S4.dat" ORGANIZATION RELATIVE FILE STATUS|S4.cbl:7:12: something is missing here: SELECT|S4.cbl:7:19: something is missing here: G|S4.cbl:7:21: something is missing here: ASSIGN|S4.cbl:7:28: something is missing here: TO|S4.cbl:7:31: something is missing here: "S4.dat"|S4.cbl:7:40: something is missing here: ORGANIZATION|S4.cbl:7:53: something is missing here: RELATIVE|S4.cbl:7:62: something is missing here: FILE|S4.cbl:7:67: something is missing here: STATUS|S4.cbl:7:12: SELECT G ASSIGN TO "S4.dat" ORGANIZATION RELATIVE FILE STATUS is not known in the INPUT-OUTPUT SECTION: the grammar skips it|S4.cbl:13:11: G needs both a SELECT and an FD|
+S4 [MF --directives HOSTFD] S4.cbl:7:12: not understood: SELECT G ASSIGN TO "S4.dat" ORGANIZATION RELATIVE FILE STATUS|S4.cbl:7:12: something is missing here: SELECT|S4.cbl:7:19: something is missing here: G|S4.cbl:7:21: something is missing here: ASSIGN|S4.cbl:7:28: something is missing here: TO|S4.cbl:7:31: something is missing here: "S4.dat"|S4.cbl:7:40: something is missing here: ORGANIZATION|S4.cbl:7:53: something is missing here: RELATIVE|S4.cbl:7:62: something is missing here: FILE|S4.cbl:7:67: something is missing here: STATUS|S4.cbl:7:12: SELECT G ASSIGN TO "S4.dat" ORGANIZATION RELATIVE FILE STATUS is not known in the INPUT-OUTPUT SECTION: the grammar skips it|S4.cbl:13:11: G needs both a SELECT and an FD|
+S4 [ISO:1985] S4.cbl:7:12: not understood: SELECT G ASSIGN TO "S4.dat" ORGANIZATION RELATIVE FILE STATUS|S4.cbl:7:12: something is missing here: SELECT|S4.cbl:7:19: something is missing here: G|S4.cbl:7:21: something is missing here: ASSIGN|S4.cbl:7:28: something is missing here: TO|S4.cbl:7:31: something is missing here: "S4.dat"|S4.cbl:7:40: something is missing here: ORGANIZATION|S4.cbl:7:53: something is missing here: RELATIVE|S4.cbl:7:62: something is missing here: FILE|S4.cbl:7:67: something is missing here: STATUS|S4.cbl:7:12: SELECT G ASSIGN TO "S4.dat" ORGANIZATION RELATIVE FILE STATUS is not known in the INPUT-OUTPUT SECTION: the grammar skips it|S4.cbl:13:11: G needs both a SELECT and an FD|
+S4M [IBM] S4M.cbl:7:12: not understood: SELECT G ASSIGN TO "S4M.dat" ORGANIZATION RELATIVE FILE STATU|S4M.cbl:7:12: something is missing here: SELECT|S4M.cbl:7:19: something is missing here: G|S4M.cbl:7:21: something is missing here: ASSIGN|S4M.cbl:7:28: something is missing here: TO|S4M.cbl:7:31: something is missing here: "S4M.dat"|S4M.cbl:7:41: something is missing here: ORGANIZATION|S4M.cbl:7:54: something is missing here: RELATIVE|S4M.cbl:7:63: something is missing here: FILE|S4M.cbl:7:68: something is missing here: STATU|S4M.cbl:7:12: SELECT G ASSIGN TO "S4M.dat" ORGANIZATION RELATIVE FILE STATU is not known in the INPUT-OUTPUT SECTION: the grammar skips it|S4M.cbl:13:11: G needs both a SELECT and an FD|
+S4M [MF] S4M.cbl:7:12: not understood: SELECT G ASSIGN TO "S4M.dat" ORGANIZATION RELATIVE FILE STATU|S4M.cbl:7:12: something is missing here: SELECT|S4M.cbl:7:19: something is missing here: G|S4M.cbl:7:21: something is missing here: ASSIGN|S4M.cbl:7:28: something is missing here: TO|S4M.cbl:7:31: something is missing here: "S4M.dat"|S4M.cbl:7:41: something is missing here: ORGANIZATION|S4M.cbl:7:54: something is missing here: RELATIVE|S4M.cbl:7:63: something is missing here: FILE|S4M.cbl:7:68: something is missing here: STATU|S4M.cbl:7:12: SELECT G ASSIGN TO "S4M.dat" ORGANIZATION RELATIVE FILE STATU is not known in the INPUT-OUTPUT SECTION: the grammar skips it|S4M.cbl:13:11: G needs both a SELECT and an FD|
+S4M [MF --directives HOSTFD] S4M.cbl:7:12: not understood: SELECT G ASSIGN TO "S4M.dat" ORGANIZATION RELATIVE FILE STATU|S4M.cbl:7:12: something is missing here: SELECT|S4M.cbl:7:19: something is missing here: G|S4M.cbl:7:21: something is missing here: ASSIGN|S4M.cbl:7:28: something is missing here: TO|S4M.cbl:7:31: something is missing here: "S4M.dat"|S4M.cbl:7:41: something is missing here: ORGANIZATION|S4M.cbl:7:54: something is missing here: RELATIVE|S4M.cbl:7:63: something is missing here: FILE|S4M.cbl:7:68: something is missing here: STATU|S4M.cbl:7:12: SELECT G ASSIGN TO "S4M.dat" ORGANIZATION RELATIVE FILE STATU is not known in the INPUT-OUTPUT SECTION: the grammar skips it|S4M.cbl:13:11: G needs both a SELECT and an FD|
+S4M [ISO:1985] S4M.cbl:7:12: not understood: SELECT G ASSIGN TO "S4M.dat" ORGANIZATION RELATIVE FILE STATU|S4M.cbl:7:12: something is missing here: SELECT|S4M.cbl:7:19: something is missing here: G|S4M.cbl:7:21: something is missing here: ASSIGN|S4M.cbl:7:28: something is missing here: TO|S4M.cbl:7:31: something is missing here: "S4M.dat"|S4M.cbl:7:41: something is missing here: ORGANIZATION|S4M.cbl:7:54: something is missing here: RELATIVE|S4M.cbl:7:63: something is missing here: FILE|S4M.cbl:7:68: something is missing here: STATU|S4M.cbl:7:12: SELECT G ASSIGN TO "S4M.dat" ORGANIZATION RELATIVE FILE STATU is not known in the INPUT-OUTPUT SECTION: the grammar skips it|S4M.cbl:13:11: G needs both a SELECT and an FD|
+S4D [IBM] S4D.cbl:7:12: not understood: SELECT G ASSIGN TO "S4D.dat" ORGANIZATION RELATIVE FILE STATU|S4D.cbl:7:12: something is missing here: SELECT|S4D.cbl:7:19: something is missing here: G|S4D.cbl:7:21: something is missing here: ASSIGN|S4D.cbl:7:28: something is missing here: TO|S4D.cbl:7:31: something is missing here: "S4D.dat"|S4D.cbl:7:41: something is missing here: ORGANIZATION|S4D.cbl:7:54: something is missing here: RELATIVE|S4D.cbl:7:63: something is missing here: FILE|S4D.cbl:7:68: something is missing here: STATU|S4D.cbl:7:12: SELECT G ASSIGN TO "S4D.dat" ORGANIZATION RELATIVE FILE STATU is not known in the INPUT-OUTPUT SECTION: the grammar skips it|S4D.cbl:13:11: G needs both a SELECT and an FD|
+S4D [MF] S4D.cbl:7:12: not understood: SELECT G ASSIGN TO "S4D.dat" ORGANIZATION RELATIVE FILE STATU|S4D.cbl:7:12: something is missing here: SELECT|S4D.cbl:7:19: something is missing here: G|S4D.cbl:7:21: something is missing here: ASSIGN|S4D.cbl:7:28: something is missing here: TO|S4D.cbl:7:31: something is missing here: "S4D.dat"|S4D.cbl:7:41: something is missing here: ORGANIZATION|S4D.cbl:7:54: something is missing here: RELATIVE|S4D.cbl:7:63: something is missing here: FILE|S4D.cbl:7:68: something is missing here: STATU|S4D.cbl:7:12: SELECT G ASSIGN TO "S4D.dat" ORGANIZATION RELATIVE FILE STATU is not known in the INPUT-OUTPUT SECTION: the grammar skips it|S4D.cbl:13:11: G needs both a SELECT and an FD|
+S4D [MF --directives HOSTFD] S4D.cbl:7:12: not understood: SELECT G ASSIGN TO "S4D.dat" ORGANIZATION RELATIVE FILE STATU|S4D.cbl:7:12: something is missing here: SELECT|S4D.cbl:7:19: something is missing here: G|S4D.cbl:7:21: something is missing here: ASSIGN|S4D.cbl:7:28: something is missing here: TO|S4D.cbl:7:31: something is missing here: "S4D.dat"|S4D.cbl:7:41: something is missing here: ORGANIZATION|S4D.cbl:7:54: something is missing here: RELATIVE|S4D.cbl:7:63: something is missing here: FILE|S4D.cbl:7:68: something is missing here: STATU|S4D.cbl:7:12: SELECT G ASSIGN TO "S4D.dat" ORGANIZATION RELATIVE FILE STATU is not known in the INPUT-OUTPUT SECTION: the grammar skips it|S4D.cbl:13:11: G needs both a SELECT and an FD|
+S4D [ISO:1985] S4D.cbl:7:12: not understood: SELECT G ASSIGN TO "S4D.dat" ORGANIZATION RELATIVE FILE STATU|S4D.cbl:7:12: something is missing here: SELECT|S4D.cbl:7:19: something is missing here: G|S4D.cbl:7:21: something is missing here: ASSIGN|S4D.cbl:7:28: something is missing here: TO|S4D.cbl:7:31: something is missing here: "S4D.dat"|S4D.cbl:7:41: something is missing here: ORGANIZATION|S4D.cbl:7:54: something is missing here: RELATIVE|S4D.cbl:7:63: something is missing here: FILE|S4D.cbl:7:68: something is missing here: STATU|S4D.cbl:7:12: SELECT G ASSIGN TO "S4D.dat" ORGANIZATION RELATIVE FILE STATU is not known in the INPUT-OUTPUT SECTION: the grammar skips it|S4D.cbl:13:11: G needs both a SELECT and an FD|
+S5 [IBM] 04 00001200.|
+S5 [MF] S5.cbl:21:46: T does not have a valid number in it, but X"31322020" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)|
+S5 [MF --directives HOSTFD] 00 00001200.|
+S5 [ISO:1985] S5.cbl:21:46: T does not have a valid number in it, but X"31320000"|
+S5M [IBM] S5M.cbl:21:54: Q does not have a valid number in it, but X"31322020"|
+S5M [MF] S5M.cbl:21:54: Q does not have a valid number in it, but X"31322020" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)|
+S5M [MF --directives HOSTFD] S5M.cbl:21:54: not supported: Q is used, but READ left it undefined, as the record of G was shorter (HOSTFD, HRLHLHPDFB02) (UFI041 unspecified.files.rest-of-area, undefined: what the record area of a |
+S5M [ISO:1985] S5M.cbl:21:54: Q does not have a valid number in it, but X"31320000"|
+S5D [IBM] 12  |04 ????????.|
+S5D [MF] 12  |00 ????????.|
+S5D [MF --directives HOSTFD] S5D.cbl:21:54: not supported: Q is used, but READ left it undefined, as the record of G was shorter (HOSTFD, HRLHLHPDFB02) (UFI041 unspecified.files.rest-of-area, undefined: what the record area of a |
+grep: (standard input): binary file matches
+S5D [ISO:1985] 
+S6 [IBM] 04 00001200.|
+S6 [MF] 00 12      .|
+S6 [MF --directives HOSTFD] 00 00001200.|
+grep: (standard input): binary file matches
+S6 [ISO:1985] 
+S6M [IBM] 04 12      .|
+S6M [MF] 00 12      .|
+S6M [MF --directives HOSTFD] S6M.cbl:22:12: not supported: TX is used, but READ left it undefined, as the record of G was shorter (HOSTFD, HRLHLHPDFB02) (UFI041 unspecified.files.rest-of-area, undefined: what the record area of a|
+grep: (standard input): binary file matches
+S6M [ISO:1985] 
+S6D [IBM] 12  |04 ????????.|
+S6D [MF] 12  |00 ????????.|
+S6D [MF --directives HOSTFD] S6D.cbl:21:54: not supported: Q is used, but READ left it undefined, as the record of G was shorter (HOSTFD, HRLHLHPDFB02) (UFI041 unspecified.files.rest-of-area, undefined: what the record area of a |
+grep: (standard input): binary file matches
+S6D [ISO:1985] 
+S7 [IBM] 04 00001200.|
+S7 [MF] 00 36860800.|
+S7 [MF --directives HOSTFD] 00 00001200.|
+S7 [ISO:1985] 00 36038400.|
+S7M [IBM] 04 36860800.|
+S7M [MF] 00 36860800.|
+S7M [MF --directives HOSTFD] S7M.cbl:21:54: not supported: Q is used, but READ left it undefined, as the record of G was shorter (HOSTFD, HRLHLHPDFB02) (UFI041 unspecified.files.rest-of-area, undefined: what the record area of a |
+S7M [ISO:1985] 00 36038400.|
+W1 [IBM]    -12.30.|
+W1 [MF]    -12.30.|
+W1 [MF --directives HOSTFD]    -12.30.|
+W1 [ISO:1985]    -12.30.|
+W2 [IBM]     -5.60.|
+W2 [MF]     -5.60.|
+W2 [MF --directives HOSTFD]     -5.60.|
+W2 [ISO:1985]     -5.60.|
+W4 [IBM] W4.fre:25:39: F does not have a valid number in it, but X"00123D"|
+W4 [MF]    -12.30.|END|?????????.|INV|?????????.|
+W4 [MF --directives HOSTFD] W4.fre:25:39: F does not have a valid number in it, but X"00123D" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)|
+W4 [ISO:1985]    -12.30.|END|?????????.|INV|?????????.|
+W5 [IBM]    123.00.|
+W5 [MF] 0123     .|
+W5 [MF --directives HOSTFD]    123.00.|
+W5 [ISO:1985] 0123     .|
+W6 [IBM]     12.30.|
+W6 [MF] W6.fre:23:20: not supported: writing F, as Micro Focus ends lines with x"0D0A" on Windows and with x"0A" on UNIX (BKFHFHORGSS005), and the rules do not tell the platform: set `platform = 'windows'` or|
+W6 [MF --directives HOSTFD] W6.fre:23:20: not supported: writing F, as Micro Focus ends lines with x"0D0A" on Windows and with x"0A" on UNIX (BKFHFHORGSS005), and the rules do not tell the platform: set `platform = 'windows'` or|
+W6 [ISO:1985]     12.30.|
+W7 [IBM]    123.00.|
+W7 [MF]     12.30.|
+W7 [MF --directives HOSTFD]     12.30.|
+W7 [ISO:1985]     12.30.|
+G1 [IBM]   123.00.|
+G1 [MF]    12.30.|
+G1 [MF --directives HOSTFD] G1.fre:20:10: not supported: the GLOBAL file F of G1, whose record area is there only while it is open (HOSTFD, HRCDRHCDIR8S), used in the program INNER inside it, which is not followed; --unspecified|
+G1 [ISO:1985]    12.30.|
+G2 [IBM]   123.00.|
+G2 [MF]    12.30.|
+G2 [MF --directives HOSTFD]   123.00.|
+G2 [ISO:1985]    12.30.|
+B6 [IBM] 0123    .|
+B6 [MF] 0123    .|
+B6 [MF --directives HOSTFD] 0123    .|
+B6 [ISO:1985] 0123    .|
+B7 [IBM] 0123    .|
+B7 [MF] 0123    .|
+B7 [MF --directives HOSTFD] 0123    .|
+B7 [ISO:1985] 0123    .|
+W3 [IBM]    -12.30.|
+W3 [MF]    -12.30.|
+W3 [MF --directives HOSTFD]    -12.30.|
+W8 [IBM] W8.cbl:25:26: not supported: READ with F and GT, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one oper|
+W8 [MF] W8.cbl:25:26: not supported: READ with F and GT, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one oper|
+W8 [MF --directives HOSTFD] W8.cbl:25:26: not supported: READ with F and GT, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one oper|
+C1 [MF] 12      .
+C1 [ISO:1985] 00000012.
+C1 [IBM] 00000012.

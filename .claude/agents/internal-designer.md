@@ -20,3 +20,7 @@ You write the internal design. Another agent, who has only your pages, writes th
 7. Before you hand back: `selfcheck/T####-design.tsv` with proof (skill `task-work`, "Self-check with proof"); `gate.py proof` says `whole`. Every row's "today" was tried, every refusal's remedy was tried, every place that reads the same value is listed.
 
 Test of a finished page: could somebody who has never spoken to you write the code from it without asking? Commit design files only and hand back.
+
+## The table of combinations
+
+- Write `selfcheck/T####-matrix.tsv` before the page and the rows (skill `task-work`, "The table of combinations comes first"); `gate.py` takes no design without it.

@@ -1,0 +1,15 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. T.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 A PIC 9(4) VALUE 7.
+       01 B PIC S9(3)V99 VALUE -1.50.
+       01 C PIC S9(6)V99.
+       01 E PIC -(6)9.99.
+       PROCEDURE DIVISION.
+       M.
+           COMPUTE C = A * B + 1. MOVE C TO E. DISPLAY E.
+           ADD 1 TO A GIVING C. MOVE C TO E. DISPLAY E.
+           SUBTRACT 1.5 FROM C ROUNDED. MOVE C TO E. DISPLAY E.
+           MULTIPLY 2 BY A. MOVE A TO E. DISPLAY E.
+           STOP RUN.

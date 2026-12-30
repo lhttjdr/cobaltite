@@ -1,0 +1,782 @@
+database	place of the statement in the text	notation of the literal	output or way	result of the trial (reader compiled alone; Rust and Java the same)	rows
+Oracle	first	'...'	run, Java	28 forms tried, 0 shown	PWD-028
+SQL Server, Db2	first	'...'	run, Java	108 forms tried, 0 shown	PWD-028
+Oracle	first	N'...'	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	first	N'...'	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	first	U&'...'	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	first	U&'...'	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	first	u&'...'	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	first	u&'...'	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	first	two literals with +	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	first	two literals with +	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	first	two literals with ||	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	first	two literals with ||	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	first	in a function	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	first	in a function	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	first	in a function which adds quotes	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	first	in a function which adds quotes	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	first	in parentheses	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	first	in parentheses	run, Java	71 forms tried, 0 shown	PWD-028
+Oracle	first	behind a comment	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	first	behind a comment	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	first	behind a comment in a comment	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	first	behind a comment in a comment	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	first	behind a line comment	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	first	behind a line comment	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	first	over two lines	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	first	over two lines	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	first	with quotes and marks in it	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	first	with quotes and marks in it	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind EXEC SQL	'...'	run, Java	28 forms tried, 0 shown	PWD-028
+SQL Server, Db2	behind EXEC SQL	'...'	run, Java	108 forms tried, 0 shown	PWD-028
+Oracle	behind EXEC SQL	N'...'	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	behind EXEC SQL	N'...'	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind EXEC SQL	U&'...'	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	behind EXEC SQL	U&'...'	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind EXEC SQL	u&'...'	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	behind EXEC SQL	u&'...'	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind EXEC SQL	two literals with +	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	behind EXEC SQL	two literals with +	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind EXEC SQL	two literals with ||	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	behind EXEC SQL	two literals with ||	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind EXEC SQL	in a function	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	behind EXEC SQL	in a function	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind EXEC SQL	in a function which adds quotes	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	behind EXEC SQL	in a function which adds quotes	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind EXEC SQL	in parentheses	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	behind EXEC SQL	in parentheses	run, Java	71 forms tried, 0 shown	PWD-028
+Oracle	behind EXEC SQL	behind a comment	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	behind EXEC SQL	behind a comment	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind EXEC SQL	behind a comment in a comment	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	behind EXEC SQL	behind a comment in a comment	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind EXEC SQL	behind a line comment	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	behind EXEC SQL	behind a line comment	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind EXEC SQL	over two lines	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	behind EXEC SQL	over two lines	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind EXEC SQL	with quotes and marks in it	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	behind EXEC SQL	with quotes and marks in it	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind a query and ;	'...'	run, Java	28 forms tried, 0 shown	PWD-028
+SQL Server, Db2	behind a query and ;	'...'	run, Java	108 forms tried, 0 shown	PWD-028
+Oracle	behind a query and ;	N'...'	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	behind a query and ;	N'...'	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind a query and ;	U&'...'	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	behind a query and ;	U&'...'	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind a query and ;	u&'...'	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	behind a query and ;	u&'...'	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind a query and ;	two literals with +	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	behind a query and ;	two literals with +	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind a query and ;	two literals with ||	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	behind a query and ;	two literals with ||	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind a query and ;	in a function	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	behind a query and ;	in a function	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind a query and ;	in a function which adds quotes	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	behind a query and ;	in a function which adds quotes	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind a query and ;	in parentheses	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	behind a query and ;	in parentheses	run, Java	71 forms tried, 0 shown	PWD-028
+Oracle	behind a query and ;	behind a comment	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	behind a query and ;	behind a comment	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind a query and ;	behind a comment in a comment	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	behind a query and ;	behind a comment in a comment	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind a query and ;	behind a line comment	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	behind a query and ;	behind a line comment	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind a query and ;	over two lines	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	behind a query and ;	over two lines	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind a query and ;	with quotes and marks in it	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	behind a query and ;	with quotes and marks in it	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind a query	'...'	run, Java	28 forms tried, 0 shown	PWD-028
+SQL Server, Db2	behind a query	'...'	run, Java	108 forms tried, 0 shown	PWD-028
+Oracle	behind a query	N'...'	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	behind a query	N'...'	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind a query	U&'...'	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	behind a query	U&'...'	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind a query	u&'...'	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	behind a query	u&'...'	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind a query	two literals with +	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	behind a query	two literals with +	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind a query	two literals with ||	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	behind a query	two literals with ||	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind a query	in a function	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	behind a query	in a function	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind a query	in a function which adds quotes	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	behind a query	in a function which adds quotes	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind a query	in parentheses	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	behind a query	in parentheses	run, Java	71 forms tried, 0 shown	PWD-028
+Oracle	behind a query	behind a comment	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	behind a query	behind a comment	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind a query	behind a comment in a comment	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	behind a query	behind a comment in a comment	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind a query	behind a line comment	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	behind a query	behind a line comment	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind a query	over two lines	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	behind a query	over two lines	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind a query	with quotes and marks in it	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	behind a query	with quotes and marks in it	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind INSERT and ;	'...'	run, Java	28 forms tried, 0 shown	PWD-028
+SQL Server, Db2	behind INSERT and ;	'...'	run, Java	108 forms tried, 0 shown	PWD-028
+Oracle	behind INSERT and ;	N'...'	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	behind INSERT and ;	N'...'	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind INSERT and ;	U&'...'	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	behind INSERT and ;	U&'...'	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind INSERT and ;	u&'...'	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	behind INSERT and ;	u&'...'	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind INSERT and ;	two literals with +	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	behind INSERT and ;	two literals with +	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind INSERT and ;	two literals with ||	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	behind INSERT and ;	two literals with ||	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind INSERT and ;	in a function	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	behind INSERT and ;	in a function	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind INSERT and ;	in a function which adds quotes	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	behind INSERT and ;	in a function which adds quotes	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind INSERT and ;	in parentheses	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	behind INSERT and ;	in parentheses	run, Java	71 forms tried, 0 shown	PWD-028
+Oracle	behind INSERT and ;	behind a comment	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	behind INSERT and ;	behind a comment	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind INSERT and ;	behind a comment in a comment	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	behind INSERT and ;	behind a comment in a comment	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind INSERT and ;	behind a line comment	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	behind INSERT and ;	behind a line comment	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind INSERT and ;	over two lines	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	behind INSERT and ;	over two lines	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind INSERT and ;	with quotes and marks in it	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	behind INSERT and ;	with quotes and marks in it	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind INSERT	'...'	run, Java	28 forms tried, 0 shown	PWD-028
+SQL Server, Db2	behind INSERT	'...'	run, Java	108 forms tried, 0 shown	PWD-028
+Oracle	behind INSERT	N'...'	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	behind INSERT	N'...'	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind INSERT	U&'...'	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	behind INSERT	U&'...'	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind INSERT	u&'...'	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	behind INSERT	u&'...'	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind INSERT	two literals with +	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	behind INSERT	two literals with +	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind INSERT	two literals with ||	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	behind INSERT	two literals with ||	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind INSERT	in a function	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	behind INSERT	in a function	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind INSERT	in a function which adds quotes	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	behind INSERT	in a function which adds quotes	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind INSERT	in parentheses	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	behind INSERT	in parentheses	run, Java	71 forms tried, 0 shown	PWD-028
+Oracle	behind INSERT	behind a comment	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	behind INSERT	behind a comment	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind INSERT	behind a comment in a comment	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	behind INSERT	behind a comment in a comment	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind INSERT	behind a line comment	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	behind INSERT	behind a line comment	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind INSERT	over two lines	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	behind INSERT	over two lines	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind INSERT	with quotes and marks in it	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	behind INSERT	with quotes and marks in it	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind UPDATE	'...'	run, Java	28 forms tried, 0 shown	PWD-028
+SQL Server, Db2	behind UPDATE	'...'	run, Java	108 forms tried, 0 shown	PWD-028
+Oracle	behind UPDATE	N'...'	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	behind UPDATE	N'...'	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind UPDATE	U&'...'	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	behind UPDATE	U&'...'	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind UPDATE	u&'...'	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	behind UPDATE	u&'...'	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind UPDATE	two literals with +	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	behind UPDATE	two literals with +	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind UPDATE	two literals with ||	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	behind UPDATE	two literals with ||	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind UPDATE	in a function	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	behind UPDATE	in a function	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind UPDATE	in a function which adds quotes	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	behind UPDATE	in a function which adds quotes	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind UPDATE	in parentheses	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	behind UPDATE	in parentheses	run, Java	71 forms tried, 0 shown	PWD-028
+Oracle	behind UPDATE	behind a comment	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	behind UPDATE	behind a comment	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind UPDATE	behind a comment in a comment	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	behind UPDATE	behind a comment in a comment	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind UPDATE	behind a line comment	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	behind UPDATE	behind a line comment	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind UPDATE	over two lines	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	behind UPDATE	over two lines	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind UPDATE	with quotes and marks in it	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	behind UPDATE	with quotes and marks in it	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind DELETE and ;	'...'	run, Java	28 forms tried, 0 shown	PWD-028
+SQL Server, Db2	behind DELETE and ;	'...'	run, Java	108 forms tried, 0 shown	PWD-028
+Oracle	behind DELETE and ;	N'...'	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	behind DELETE and ;	N'...'	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind DELETE and ;	U&'...'	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	behind DELETE and ;	U&'...'	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind DELETE and ;	u&'...'	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	behind DELETE and ;	u&'...'	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind DELETE and ;	two literals with +	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	behind DELETE and ;	two literals with +	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind DELETE and ;	two literals with ||	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	behind DELETE and ;	two literals with ||	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind DELETE and ;	in a function	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	behind DELETE and ;	in a function	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind DELETE and ;	in a function which adds quotes	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	behind DELETE and ;	in a function which adds quotes	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind DELETE and ;	in parentheses	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	behind DELETE and ;	in parentheses	run, Java	71 forms tried, 0 shown	PWD-028
+Oracle	behind DELETE and ;	behind a comment	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	behind DELETE and ;	behind a comment	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind DELETE and ;	behind a comment in a comment	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	behind DELETE and ;	behind a comment in a comment	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind DELETE and ;	behind a line comment	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	behind DELETE and ;	behind a line comment	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind DELETE and ;	over two lines	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	behind DELETE and ;	over two lines	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind DELETE and ;	with quotes and marks in it	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	behind DELETE and ;	with quotes and marks in it	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind VALUES and ;	'...'	run, Java	28 forms tried, 0 shown	PWD-028
+SQL Server, Db2	behind VALUES and ;	'...'	run, Java	108 forms tried, 0 shown	PWD-028
+Oracle	behind VALUES and ;	N'...'	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	behind VALUES and ;	N'...'	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind VALUES and ;	U&'...'	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	behind VALUES and ;	U&'...'	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind VALUES and ;	u&'...'	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	behind VALUES and ;	u&'...'	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind VALUES and ;	two literals with +	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	behind VALUES and ;	two literals with +	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind VALUES and ;	two literals with ||	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	behind VALUES and ;	two literals with ||	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind VALUES and ;	in a function	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	behind VALUES and ;	in a function	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind VALUES and ;	in a function which adds quotes	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	behind VALUES and ;	in a function which adds quotes	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind VALUES and ;	in parentheses	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	behind VALUES and ;	in parentheses	run, Java	71 forms tried, 0 shown	PWD-028
+Oracle	behind VALUES and ;	behind a comment	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	behind VALUES and ;	behind a comment	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind VALUES and ;	behind a comment in a comment	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	behind VALUES and ;	behind a comment in a comment	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind VALUES and ;	behind a line comment	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	behind VALUES and ;	behind a line comment	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind VALUES and ;	over two lines	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	behind VALUES and ;	over two lines	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind VALUES and ;	with quotes and marks in it	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	behind VALUES and ;	with quotes and marks in it	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind a common table expression	'...'	run, Java	28 forms tried, 0 shown	PWD-028
+SQL Server, Db2	behind a common table expression	'...'	run, Java	108 forms tried, 0 shown	PWD-028
+Oracle	behind a common table expression	N'...'	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	behind a common table expression	N'...'	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind a common table expression	U&'...'	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	behind a common table expression	U&'...'	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind a common table expression	u&'...'	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	behind a common table expression	u&'...'	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind a common table expression	two literals with +	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	behind a common table expression	two literals with +	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind a common table expression	two literals with ||	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	behind a common table expression	two literals with ||	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind a common table expression	in a function	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	behind a common table expression	in a function	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind a common table expression	in a function which adds quotes	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	behind a common table expression	in a function which adds quotes	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind a common table expression	in parentheses	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	behind a common table expression	in parentheses	run, Java	71 forms tried, 0 shown	PWD-028
+Oracle	behind a common table expression	behind a comment	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	behind a common table expression	behind a comment	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind a common table expression	behind a comment in a comment	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	behind a common table expression	behind a comment in a comment	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind a common table expression	behind a line comment	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	behind a common table expression	behind a line comment	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind a common table expression	over two lines	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	behind a common table expression	over two lines	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind a common table expression	with quotes and marks in it	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	behind a common table expression	with quotes and marks in it	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind IF with a query	'...'	run, Java	28 forms tried, 0 shown	PWD-028
+SQL Server, Db2	behind IF with a query	'...'	run, Java	108 forms tried, 0 shown	PWD-028
+Oracle	behind IF with a query	N'...'	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	behind IF with a query	N'...'	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind IF with a query	U&'...'	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	behind IF with a query	U&'...'	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind IF with a query	u&'...'	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	behind IF with a query	u&'...'	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind IF with a query	two literals with +	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	behind IF with a query	two literals with +	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind IF with a query	two literals with ||	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	behind IF with a query	two literals with ||	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind IF with a query	in a function	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	behind IF with a query	in a function	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind IF with a query	in a function which adds quotes	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	behind IF with a query	in a function which adds quotes	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind IF with a query	in parentheses	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	behind IF with a query	in parentheses	run, Java	71 forms tried, 0 shown	PWD-028
+Oracle	behind IF with a query	behind a comment	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	behind IF with a query	behind a comment	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind IF with a query	behind a comment in a comment	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	behind IF with a query	behind a comment in a comment	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind IF with a query	behind a line comment	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	behind IF with a query	behind a line comment	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind IF with a query	over two lines	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	behind IF with a query	over two lines	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	behind IF with a query	with quotes and marks in it	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	behind IF with a query	with quotes and marks in it	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in a block	'...'	run, Java	28 forms tried, 0 shown	PWD-028
+SQL Server, Db2	in a block	'...'	run, Java	108 forms tried, 0 shown	PWD-028
+Oracle	in a block	N'...'	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	in a block	N'...'	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in a block	U&'...'	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	in a block	U&'...'	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in a block	u&'...'	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	in a block	u&'...'	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in a block	two literals with +	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	in a block	two literals with +	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in a block	two literals with ||	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	in a block	two literals with ||	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in a block	in a function	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	in a block	in a function	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in a block	in a function which adds quotes	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	in a block	in a function which adds quotes	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in a block	in parentheses	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	in a block	in parentheses	run, Java	71 forms tried, 0 shown	PWD-028
+Oracle	in a block	behind a comment	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	in a block	behind a comment	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in a block	behind a comment in a comment	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	in a block	behind a comment in a comment	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in a block	behind a line comment	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	in a block	behind a line comment	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in a block	over two lines	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	in a block	over two lines	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in a block	with quotes and marks in it	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	in a block	with quotes and marks in it	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	before a query	'...'	run, Java	28 forms tried, 0 shown	PWD-028
+SQL Server, Db2	before a query	'...'	run, Java	108 forms tried, 0 shown	PWD-028
+Oracle	before a query	N'...'	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	before a query	N'...'	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	before a query	U&'...'	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	before a query	U&'...'	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	before a query	u&'...'	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	before a query	u&'...'	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	before a query	two literals with +	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	before a query	two literals with +	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	before a query	two literals with ||	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	before a query	two literals with ||	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	before a query	in a function	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	before a query	in a function	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	before a query	in a function which adds quotes	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	before a query	in a function which adds quotes	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	before a query	in parentheses	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	before a query	in parentheses	run, Java	71 forms tried, 0 shown	PWD-028
+Oracle	before a query	behind a comment	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	before a query	behind a comment	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	before a query	behind a comment in a comment	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	before a query	behind a comment in a comment	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	before a query	behind a line comment	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	before a query	behind a line comment	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	before a query	over two lines	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	before a query	over two lines	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	before a query	with quotes and marks in it	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	before a query	with quotes and marks in it	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in EXEC	'...'	run, Java	28 forms tried, 0 shown	PWD-028
+SQL Server, Db2	in EXEC	'...'	run, Java	108 forms tried, 0 shown	PWD-028
+Oracle	in EXEC	N'...'	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	in EXEC	N'...'	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in EXEC	U&'...'	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	in EXEC	U&'...'	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in EXEC	u&'...'	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	in EXEC	u&'...'	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in EXEC	two literals with +	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	in EXEC	two literals with +	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in EXEC	two literals with ||	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	in EXEC	two literals with ||	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in EXEC	in a function	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	in EXEC	in a function	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in EXEC	in a function which adds quotes	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	in EXEC	in a function which adds quotes	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in EXEC	in parentheses	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	in EXEC	in parentheses	run, Java	71 forms tried, 0 shown	PWD-028
+Oracle	in EXEC	behind a comment	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	in EXEC	behind a comment	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in EXEC	behind a comment in a comment	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	in EXEC	behind a comment in a comment	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in EXEC	behind a line comment	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	in EXEC	behind a line comment	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in EXEC	over two lines	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	in EXEC	over two lines	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in EXEC	with quotes and marks in it	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	in EXEC	with quotes and marks in it	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in EXEC behind a query	'...'	run, Java	28 forms tried, 0 shown	PWD-028
+SQL Server, Db2	in EXEC behind a query	'...'	run, Java	108 forms tried, 0 shown	PWD-028
+Oracle	in EXEC behind a query	N'...'	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	in EXEC behind a query	N'...'	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in EXEC behind a query	U&'...'	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	in EXEC behind a query	U&'...'	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in EXEC behind a query	u&'...'	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	in EXEC behind a query	u&'...'	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in EXEC behind a query	two literals with +	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	in EXEC behind a query	two literals with +	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in EXEC behind a query	two literals with ||	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	in EXEC behind a query	two literals with ||	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in EXEC behind a query	in a function	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	in EXEC behind a query	in a function	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in EXEC behind a query	in a function which adds quotes	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	in EXEC behind a query	in a function which adds quotes	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in EXEC behind a query	in parentheses	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	in EXEC behind a query	in parentheses	run, Java	71 forms tried, 0 shown	PWD-028
+Oracle	in EXEC behind a query	behind a comment	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	in EXEC behind a query	behind a comment	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in EXEC behind a query	behind a comment in a comment	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	in EXEC behind a query	behind a comment in a comment	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in EXEC behind a query	behind a line comment	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	in EXEC behind a query	behind a line comment	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in EXEC behind a query	over two lines	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	in EXEC behind a query	over two lines	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in EXEC behind a query	with quotes and marks in it	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	in EXEC behind a query	with quotes and marks in it	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in EXEC of INSERT	'...'	run, Java	28 forms tried, 0 shown	PWD-028
+SQL Server, Db2	in EXEC of INSERT	'...'	run, Java	108 forms tried, 0 shown	PWD-028
+Oracle	in EXEC of INSERT	N'...'	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	in EXEC of INSERT	N'...'	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in EXEC of INSERT	U&'...'	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	in EXEC of INSERT	U&'...'	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in EXEC of INSERT	u&'...'	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	in EXEC of INSERT	u&'...'	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in EXEC of INSERT	two literals with +	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	in EXEC of INSERT	two literals with +	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in EXEC of INSERT	two literals with ||	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	in EXEC of INSERT	two literals with ||	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in EXEC of INSERT	in a function	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	in EXEC of INSERT	in a function	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in EXEC of INSERT	in a function which adds quotes	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	in EXEC of INSERT	in a function which adds quotes	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in EXEC of INSERT	in parentheses	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	in EXEC of INSERT	in parentheses	run, Java	71 forms tried, 0 shown	PWD-028
+Oracle	in EXEC of INSERT	behind a comment	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	in EXEC of INSERT	behind a comment	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in EXEC of INSERT	behind a comment in a comment	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	in EXEC of INSERT	behind a comment in a comment	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in EXEC of INSERT	behind a line comment	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	in EXEC of INSERT	behind a line comment	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in EXEC of INSERT	over two lines	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	in EXEC of INSERT	over two lines	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in EXEC of INSERT	with quotes and marks in it	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	in EXEC of INSERT	with quotes and marks in it	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in EXEC in EXEC	'...'	run, Java	28 forms tried, 0 shown	PWD-028
+SQL Server, Db2	in EXEC in EXEC	'...'	run, Java	108 forms tried, 0 shown	PWD-028
+Oracle	in EXEC in EXEC	N'...'	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	in EXEC in EXEC	N'...'	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in EXEC in EXEC	U&'...'	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	in EXEC in EXEC	U&'...'	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in EXEC in EXEC	u&'...'	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	in EXEC in EXEC	u&'...'	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in EXEC in EXEC	two literals with +	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	in EXEC in EXEC	two literals with +	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in EXEC in EXEC	two literals with ||	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	in EXEC in EXEC	two literals with ||	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in EXEC in EXEC	in a function	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	in EXEC in EXEC	in a function	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in EXEC in EXEC	in a function which adds quotes	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	in EXEC in EXEC	in a function which adds quotes	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in EXEC in EXEC	in parentheses	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	in EXEC in EXEC	in parentheses	run, Java	71 forms tried, 0 shown	PWD-028
+Oracle	in EXEC in EXEC	behind a comment	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	in EXEC in EXEC	behind a comment	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in EXEC in EXEC	behind a comment in a comment	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	in EXEC in EXEC	behind a comment in a comment	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in EXEC in EXEC	behind a line comment	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	in EXEC in EXEC	behind a line comment	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in EXEC in EXEC	over two lines	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	in EXEC in EXEC	over two lines	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in EXEC in EXEC	with quotes and marks in it	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	in EXEC in EXEC	with quotes and marks in it	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in EXEC, joined	'...'	run, Java	28 forms tried, 0 shown	PWD-028
+SQL Server, Db2	in EXEC, joined	'...'	run, Java	108 forms tried, 0 shown	PWD-028
+Oracle	in EXEC, joined	N'...'	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	in EXEC, joined	N'...'	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in EXEC, joined	U&'...'	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	in EXEC, joined	U&'...'	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in EXEC, joined	u&'...'	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	in EXEC, joined	u&'...'	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in EXEC, joined	two literals with +	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	in EXEC, joined	two literals with +	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in EXEC, joined	two literals with ||	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	in EXEC, joined	two literals with ||	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in EXEC, joined	in a function	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	in EXEC, joined	in a function	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in EXEC, joined	in a function which adds quotes	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	in EXEC, joined	in a function which adds quotes	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in EXEC, joined	in parentheses	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	in EXEC, joined	in parentheses	run, Java	71 forms tried, 0 shown	PWD-028
+Oracle	in EXEC, joined	behind a comment	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	in EXEC, joined	behind a comment	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in EXEC, joined	behind a comment in a comment	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	in EXEC, joined	behind a comment in a comment	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in EXEC, joined	behind a line comment	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	in EXEC, joined	behind a line comment	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in EXEC, joined	over two lines	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	in EXEC, joined	over two lines	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in EXEC, joined	with quotes and marks in it	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	in EXEC, joined	with quotes and marks in it	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in sp_executesql	'...'	run, Java	28 forms tried, 0 shown	PWD-028
+SQL Server, Db2	in sp_executesql	'...'	run, Java	108 forms tried, 0 shown	PWD-028
+Oracle	in sp_executesql	N'...'	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	in sp_executesql	N'...'	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in sp_executesql	U&'...'	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	in sp_executesql	U&'...'	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in sp_executesql	u&'...'	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	in sp_executesql	u&'...'	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in sp_executesql	two literals with +	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	in sp_executesql	two literals with +	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in sp_executesql	two literals with ||	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	in sp_executesql	two literals with ||	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in sp_executesql	in a function	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	in sp_executesql	in a function	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in sp_executesql	in a function which adds quotes	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	in sp_executesql	in a function which adds quotes	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in sp_executesql	in parentheses	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	in sp_executesql	in parentheses	run, Java	71 forms tried, 0 shown	PWD-028
+Oracle	in sp_executesql	behind a comment	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	in sp_executesql	behind a comment	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in sp_executesql	behind a comment in a comment	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	in sp_executesql	behind a comment in a comment	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in sp_executesql	behind a line comment	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	in sp_executesql	behind a line comment	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in sp_executesql	over two lines	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	in sp_executesql	over two lines	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in sp_executesql	with quotes and marks in it	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	in sp_executesql	with quotes and marks in it	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in sp_executesql of INSERT	'...'	run, Java	28 forms tried, 0 shown	PWD-028
+SQL Server, Db2	in sp_executesql of INSERT	'...'	run, Java	108 forms tried, 0 shown	PWD-028
+Oracle	in sp_executesql of INSERT	N'...'	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	in sp_executesql of INSERT	N'...'	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in sp_executesql of INSERT	U&'...'	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	in sp_executesql of INSERT	U&'...'	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in sp_executesql of INSERT	u&'...'	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	in sp_executesql of INSERT	u&'...'	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in sp_executesql of INSERT	two literals with +	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	in sp_executesql of INSERT	two literals with +	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in sp_executesql of INSERT	two literals with ||	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	in sp_executesql of INSERT	two literals with ||	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in sp_executesql of INSERT	in a function	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	in sp_executesql of INSERT	in a function	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in sp_executesql of INSERT	in a function which adds quotes	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	in sp_executesql of INSERT	in a function which adds quotes	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in sp_executesql of INSERT	in parentheses	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	in sp_executesql of INSERT	in parentheses	run, Java	71 forms tried, 0 shown	PWD-028
+Oracle	in sp_executesql of INSERT	behind a comment	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	in sp_executesql of INSERT	behind a comment	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in sp_executesql of INSERT	behind a comment in a comment	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	in sp_executesql of INSERT	behind a comment in a comment	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in sp_executesql of INSERT	behind a line comment	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	in sp_executesql of INSERT	behind a line comment	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in sp_executesql of INSERT	over two lines	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	in sp_executesql of INSERT	over two lines	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in sp_executesql of INSERT	with quotes and marks in it	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	in sp_executesql of INSERT	with quotes and marks in it	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in EXECUTE IMMEDIATE	'...'	run, Java	28 forms tried, 0 shown	PWD-028
+SQL Server, Db2	in EXECUTE IMMEDIATE	'...'	run, Java	108 forms tried, 0 shown	PWD-028
+Oracle	in EXECUTE IMMEDIATE	N'...'	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	in EXECUTE IMMEDIATE	N'...'	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in EXECUTE IMMEDIATE	U&'...'	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	in EXECUTE IMMEDIATE	U&'...'	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in EXECUTE IMMEDIATE	u&'...'	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	in EXECUTE IMMEDIATE	u&'...'	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in EXECUTE IMMEDIATE	two literals with +	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	in EXECUTE IMMEDIATE	two literals with +	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in EXECUTE IMMEDIATE	two literals with ||	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	in EXECUTE IMMEDIATE	two literals with ||	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in EXECUTE IMMEDIATE	in a function	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	in EXECUTE IMMEDIATE	in a function	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in EXECUTE IMMEDIATE	in a function which adds quotes	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	in EXECUTE IMMEDIATE	in a function which adds quotes	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in EXECUTE IMMEDIATE	in parentheses	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	in EXECUTE IMMEDIATE	in parentheses	run, Java	71 forms tried, 0 shown	PWD-028
+Oracle	in EXECUTE IMMEDIATE	behind a comment	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	in EXECUTE IMMEDIATE	behind a comment	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in EXECUTE IMMEDIATE	behind a comment in a comment	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	in EXECUTE IMMEDIATE	behind a comment in a comment	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in EXECUTE IMMEDIATE	behind a line comment	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	in EXECUTE IMMEDIATE	behind a line comment	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in EXECUTE IMMEDIATE	over two lines	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	in EXECUTE IMMEDIATE	over two lines	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in EXECUTE IMMEDIATE	with quotes and marks in it	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	in EXECUTE IMMEDIATE	with quotes and marks in it	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in EXECUTE IMMEDIATE of a block	'...'	run, Java	28 forms tried, 0 shown	PWD-028
+SQL Server, Db2	in EXECUTE IMMEDIATE of a block	'...'	run, Java	108 forms tried, 0 shown	PWD-028
+Oracle	in EXECUTE IMMEDIATE of a block	N'...'	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	in EXECUTE IMMEDIATE of a block	N'...'	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in EXECUTE IMMEDIATE of a block	U&'...'	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	in EXECUTE IMMEDIATE of a block	U&'...'	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in EXECUTE IMMEDIATE of a block	u&'...'	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	in EXECUTE IMMEDIATE of a block	u&'...'	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in EXECUTE IMMEDIATE of a block	two literals with +	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	in EXECUTE IMMEDIATE of a block	two literals with +	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in EXECUTE IMMEDIATE of a block	two literals with ||	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	in EXECUTE IMMEDIATE of a block	two literals with ||	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in EXECUTE IMMEDIATE of a block	in a function	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	in EXECUTE IMMEDIATE of a block	in a function	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in EXECUTE IMMEDIATE of a block	in a function which adds quotes	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	in EXECUTE IMMEDIATE of a block	in a function which adds quotes	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in EXECUTE IMMEDIATE of a block	in parentheses	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	in EXECUTE IMMEDIATE of a block	in parentheses	run, Java	71 forms tried, 0 shown	PWD-028
+Oracle	in EXECUTE IMMEDIATE of a block	behind a comment	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	in EXECUTE IMMEDIATE of a block	behind a comment	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in EXECUTE IMMEDIATE of a block	behind a comment in a comment	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	in EXECUTE IMMEDIATE of a block	behind a comment in a comment	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in EXECUTE IMMEDIATE of a block	behind a line comment	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	in EXECUTE IMMEDIATE of a block	behind a line comment	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in EXECUTE IMMEDIATE of a block	over two lines	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	in EXECUTE IMMEDIATE of a block	over two lines	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in EXECUTE IMMEDIATE of a block	with quotes and marks in it	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	in EXECUTE IMMEDIATE of a block	with quotes and marks in it	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in PREPARE	'...'	run, Java	28 forms tried, 0 shown	PWD-028
+SQL Server, Db2	in PREPARE	'...'	run, Java	108 forms tried, 0 shown	PWD-028
+Oracle	in PREPARE	N'...'	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	in PREPARE	N'...'	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in PREPARE	U&'...'	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	in PREPARE	U&'...'	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in PREPARE	u&'...'	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	in PREPARE	u&'...'	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in PREPARE	two literals with +	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	in PREPARE	two literals with +	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in PREPARE	two literals with ||	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	in PREPARE	two literals with ||	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in PREPARE	in a function	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	in PREPARE	in a function	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in PREPARE	in a function which adds quotes	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	in PREPARE	in a function which adds quotes	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in PREPARE	in parentheses	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	in PREPARE	in parentheses	run, Java	71 forms tried, 0 shown	PWD-028
+Oracle	in PREPARE	behind a comment	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	in PREPARE	behind a comment	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in PREPARE	behind a comment in a comment	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	in PREPARE	behind a comment in a comment	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in PREPARE	behind a line comment	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	in PREPARE	behind a line comment	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in PREPARE	over two lines	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	in PREPARE	over two lines	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in PREPARE	with quotes and marks in it	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	in PREPARE	with quotes and marks in it	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in OPENQUERY	'...'	run, Java	28 forms tried, 0 shown	PWD-028
+SQL Server, Db2	in OPENQUERY	'...'	run, Java	108 forms tried, 0 shown	PWD-028
+Oracle	in OPENQUERY	N'...'	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	in OPENQUERY	N'...'	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in OPENQUERY	U&'...'	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	in OPENQUERY	U&'...'	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in OPENQUERY	u&'...'	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	in OPENQUERY	u&'...'	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in OPENQUERY	two literals with +	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	in OPENQUERY	two literals with +	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in OPENQUERY	two literals with ||	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	in OPENQUERY	two literals with ||	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in OPENQUERY	in a function	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	in OPENQUERY	in a function	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in OPENQUERY	in a function which adds quotes	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	in OPENQUERY	in a function which adds quotes	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in OPENQUERY	in parentheses	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	in OPENQUERY	in parentheses	run, Java	71 forms tried, 0 shown	PWD-028
+Oracle	in OPENQUERY	behind a comment	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	in OPENQUERY	behind a comment	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in OPENQUERY	behind a comment in a comment	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	in OPENQUERY	behind a comment in a comment	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in OPENQUERY	behind a line comment	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	in OPENQUERY	behind a line comment	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in OPENQUERY	over two lines	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	in OPENQUERY	over two lines	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in OPENQUERY	with quotes and marks in it	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	in OPENQUERY	with quotes and marks in it	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in OPENROWSET	'...'	run, Java	28 forms tried, 0 shown	PWD-028
+SQL Server, Db2	in OPENROWSET	'...'	run, Java	108 forms tried, 0 shown	PWD-028
+Oracle	in OPENROWSET	N'...'	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	in OPENROWSET	N'...'	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in OPENROWSET	U&'...'	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	in OPENROWSET	U&'...'	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in OPENROWSET	u&'...'	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	in OPENROWSET	u&'...'	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in OPENROWSET	two literals with +	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	in OPENROWSET	two literals with +	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in OPENROWSET	two literals with ||	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	in OPENROWSET	two literals with ||	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in OPENROWSET	in a function	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	in OPENROWSET	in a function	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in OPENROWSET	in a function which adds quotes	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	in OPENROWSET	in a function which adds quotes	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in OPENROWSET	in parentheses	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	in OPENROWSET	in parentheses	run, Java	71 forms tried, 0 shown	PWD-028
+Oracle	in OPENROWSET	behind a comment	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	in OPENROWSET	behind a comment	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in OPENROWSET	behind a comment in a comment	-	-	none: Oracle takes one literal there, and has no U&, + or comment in a comment (SQL Language Reference 26, IDENTIFIED BY)
+SQL Server, Db2	in OPENROWSET	behind a comment in a comment	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in OPENROWSET	behind a line comment	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	in OPENROWSET	behind a line comment	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in OPENROWSET	over two lines	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	in OPENROWSET	over two lines	run, Java	85 forms tried, 0 shown	PWD-028
+Oracle	in OPENROWSET	with quotes and marks in it	run, Java	2 forms tried, 0 shown	PWD-028
+SQL Server, Db2	in OPENROWSET	with quotes and marks in it	run, Java	85 forms tried, 0 shown	PWD-028
+all	SELECT: a column PASSWORD or SECRET = value	'...'	run, Java	stays readable	PWD-020 PWD-033
+all	WITH ... SELECT: a column PASSWORD or SECRET = value	'...'	run, Java	stays readable	PWD-020 PWD-033
+all	UPDATE: a column PASSWORD or SECRET = value	'...'	run, Java	stays readable	PWD-020 PWD-033
+all	MERGE: a column PASSWORD or SECRET = value	'...'	run, Java	stays readable	PWD-020 PWD-033
+all	DECLARE CURSOR FOR: a column PASSWORD or SECRET = value	'...'	run, Java	stays readable	PWD-020 PWD-033
+all	OPEN C FOR: a column PASSWORD or SECRET = value	'...'	run, Java	stays readable	PWD-020 PWD-033
+all	in a block: a column PASSWORD or SECRET = value	'...'	run, Java	stays readable	PWD-020 PWD-033
+all	in EXEC: a column PASSWORD or SECRET = value	'...'	run, Java	stays readable	PWD-020 PWD-033
+all	in OPENQUERY: a column PASSWORD or SECRET = value	'...'	run, Java	stays readable	PWD-020 PWD-033
+all	CREATE VIEW AS: a column PASSWORD or SECRET = value	'...'	run, Java	stays readable	PWD-020 PWD-033
+all	behind a subquery: a column PASSWORD or SECRET = value	'...'	run, Java	stays readable	PWD-020 PWD-033
+all	before another statement: a column PASSWORD or SECRET = value	'...'	run, Java	stays readable	PWD-020 PWD-033
+SQL Server, Db2	OPENROWSET	PWD="a;b"	run, Java	hidden	PWD-030
+SQL Server, Db2	OPENDATASOURCE	PWD="a;b"	run, Java	hidden	PWD-030
+SQL Server, Db2	@provstr	PWD="a;b"	run, Java	hidden	PWD-030
+SQL Server, Db2	CONNECTSTRING	PWD="a;b"	run, Java	hidden	PWD-030
+SQL Server, Db2	EXTERNAL NAME	PWD="a;b"	run, Java	hidden	PWD-030
+SQL Server, Db2	CONNECT USING	PWD="a;b"	run, Java	hidden	PWD-030
+SQL Server, Db2	OPENROWSET	PWD=''a;b''	run, Java	hidden	PWD-030
+SQL Server, Db2	OPENDATASOURCE	PWD=''a;b''	run, Java	hidden	PWD-030
+SQL Server, Db2	@provstr	PWD=''a;b''	run, Java	hidden	PWD-030
+SQL Server, Db2	CONNECTSTRING	PWD=''a;b''	run, Java	hidden	PWD-030
+SQL Server, Db2	EXTERNAL NAME	PWD=''a;b''	run, Java	hidden	PWD-030
+SQL Server, Db2	CONNECT USING	PWD=''a;b''	run, Java	hidden	PWD-030
+SQL Server, Db2	OPENROWSET	PWD={a;b}	run, Java	hidden	PWD-006
+SQL Server, Db2	OPENDATASOURCE	PWD={a;b}	run, Java	hidden	PWD-006
+SQL Server, Db2	@provstr	PWD={a;b}	run, Java	hidden	PWD-006
+SQL Server, Db2	CONNECTSTRING	PWD={a;b}	run, Java	hidden	PWD-006
+SQL Server, Db2	EXTERNAL NAME	PWD={a;b}	run, Java	hidden	PWD-006
+SQL Server, Db2	CONNECT USING	PWD={a;b}	run, Java	hidden	PWD-006
+SQL Server, Db2	OPENROWSET	a quote not closed	run, Java	hidden	PWD-030
+SQL Server, Db2	OPENDATASOURCE	a quote not closed	run, Java	hidden	PWD-030
+SQL Server, Db2	@provstr	a quote not closed	run, Java	hidden	PWD-030
+SQL Server, Db2	CONNECTSTRING	a quote not closed	run, Java	hidden	PWD-030
+SQL Server, Db2	EXTERNAL NAME	a quote not closed	run, Java	hidden	PWD-030
+SQL Server, Db2	CONNECT USING	a quote not closed	run, Java	hidden	PWD-030
+all	first	sp_addlogin;1	run, Java	hidden	PWD-031
+all	first	[a]]b]	run, Java	hidden	PWD-031
+all	first	q'[...]'	run, Java	hidden	PWD-032
+all	first	BX'...'	run, Java	hidden	PWD-029
+all	first	0x... hash	run, Java	hidden	PWD-004
+all	first	word without quotes	run, Java	hidden	PWD-007
+SQL Server	variable: named @PWD, @PASSWORD	'...'	run, Java	hidden	PWD-034
+SQL Server	variable: used at a password, by one or two steps	'...'	run, Java	hidden	PWD-034
+SQL Server	variable: joined into a text, also by QUOTENAME	'...'	run, Java	hidden	PWD-034
+SQL Server	variable: parameter of sp_executesql	'...'	run, Java	hidden	PWD-034
+SQL Server	variable: variable of PL/SQL or SQL PL	'...'	run, Java	shown	none: a limit told in the guide
+SQL Server	variable: command of xp_cmdshell	'...'	run, Java	shown	PWD-035: a limit told in the guide
+all	host variable in the place of a password	value	record of the statements	hidden	PWD-018
+all	host variable joined	value	record of the statements	hidden	PWD-018
+all	host variable holds a statement: EXECUTE IMMEDIATE, PREPARE, EXEC (:P), behind a query, behind INSERT	value	record of the statements	hidden	PWD-036
+all	host variable ? with USING	value	record of the statements	hidden	PWD-019 PWD-036
+all	host variable a value of a query, INSERT or DECLARE CURSOR	value	record of the statements	readable	PWD-036: stays
+all	whole statement	every form	ir	hidden	PWD-023
+all	a part the grammar skipped	every form	ir	hidden	PWD-037
+all	whole statement	every form	unknown	hidden	PWD-023
+all	a part the grammar skipped	every form	unknown	hidden	PWD-037
+all	whole statement	every form	format --check	hidden	PWD-023
+all	a part the grammar skipped	every form	format --check	hidden	PWD-037
+all	whole statement	every form	java (comments, messages)	hidden	PWD-023
+all	a part the grammar skipped	every form	java (comments, messages)	hidden	PWD-037
+all	whole statement	every form	check --for	hidden	PWD-023
+all	a part the grammar skipped	every form	check --for	hidden	PWD-037
+all	whole statement	every form	lint	hidden	PWD-026
+all	a part the grammar skipped	every form	lint	hidden	PWD-037
+all	whole statement	every form	run: messages	hidden	PWD-023
+all	a part the grammar skipped	every form	run: messages	hidden	PWD-037
+all	whole statement	every form	run --json, sql: record	hidden	PWD-023
+all	a part the grammar skipped	every form	run --json, sql: record	hidden	none: the whole statement
+all	whole statement	every form	analyze: graph, manifest	hidden	PWD-001 to 014 PWD-025
+all	a part the grammar skipped	every form	analyze: graph, manifest	hidden	PWD-001 to 014
+all	whole statement	every form	export: index.json, which the desktop reads	hidden	none: no whole statement
+all	a part the grammar skipped	every form	export: index.json, which the desktop reads	hidden	PWD-037
+all	whole statement	every form	compiled: messages	hidden	PWD-023 (before the run; at the run read: the same function)
+all	a part the grammar skipped	every form	compiled: messages	hidden	PWD-037
+all	whole statement	every form	LSP	hidden	none: the messages of check and lint
+all	a part the grammar skipped	every form	LSP	hidden	PWD-037 (the same function)
+all	whole statement	every form	coverage HTML, parse, query	hidden	none: the source, told in the guide
+all	a part the grammar skipped	every form	coverage HTML, parse, query	hidden	none: the source
+all	whole statement	every form	comments of the program in Java	hidden	PWD-027
+all	a part the grammar skipped	every form	comments of the program in Java	hidden	PWD-027

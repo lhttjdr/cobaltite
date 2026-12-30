@@ -1,182 +1,80 @@
-tree of commit a4f168ee4, before it was committed: table_cases, rows and programs, design_cases, every_form, cargo check
-pool-run: took i-00bc7fc535ae9c7a5 (3 other runs there)
+pool-run: took i-052f33a4405c40331 (4 other runs there)
+9e9d19dde6ea0447d384cf6ca509f36f44873d0f
    Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
-    Finished `test` profile [optimized] target(s) in 1.11s
+    Finished `test` profile [optimized] target(s) in 4.17s
+  Executable tests/data_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/6de4ef186afec299/out/data_cases-6de4ef186afec299)
+  Executable tests/directive_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/e9ff3c4296cb908d/out/directive_cases-e9ff3c4296cb908d)
   Executable tests/table_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/40033ab7fdb60ffe/out/table_cases-40033ab7fdb60ffe)
-    Finished `test` profile [optimized] target(s) in 0.12s
-     Running tests/table_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/40033ab7fdb60ffe/out/table_cases-40033ab7fdb60ffe)
+    Finished `test` profile [optimized] target(s) in 0.13s
+     Running tests/data_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/6de4ef186afec299/out/data_cases-6de4ef186afec299)
+
+running 35 tests
+test graph_items::the_graph_is_compared_with_items ... ok
+test not_yet::what_is_shown_before_a_stop_is_the_beginning_of_the_output ... ok
+test guide_on_suppress_of_everything_guid_ea039140 ... ok
+test a_graph_without_items_is_refused ... ok
+test the_guide_on_reports_in_copybooks_hrlhlhrwri10 ... ok
+test rows_and_programs ... ok
+    Finished `dev` profile [optimized] target(s) in 0.21s
+test a_program_of_sentences_alone_is_told_hrlhlhpdf601 ... ok
+test items_of_an_external_file_by_letters_hrlhlhpdf409 ... ok
+test guide_on_letters_of_external_names_hrlhlhclanu005 ... ok
+test index_of_two_external_tables_by_letters_hrlhlhclanu005 ... ok
+test a_rule_file_without_external_record_names_hrlhlhclanu005 ... ok
+test check_of_reports_beside_other_items_in_copybooks_hrlhlhrwri0q ... ok
+test a_rule_file_without_json_all_suppressed_guid_ea039140 ... ok
+test colours_of_a_screen_group_on_a_terminal_hrlhlhpdf501_503_50b_50p ... ok
+test constant_without_value_before_a_missing_copybook_guid_7f6b6b3b ... ok
+test nothing_of_constant_for_the_address_of_a_program_hrlhlhclanu045f012 ... ok
+test bell_of_a_screen_group_on_a_terminal_hrlhlhpdf504 ... ok
+test one_message_of_blank_when_zero_with_sign_hrlhlhpdf404 ... ok
+test a_space_before_the_period_udt076 ... ok
+test a_double_byte_space_behind_a_picture_hrlhlhclanu904 ... ok
+test the_guide_on_clauses_of_a_screen_group_hrlhlhpdf501 ... ok
+test no_takes_away_only_its_own_word_on_a_terminal_hrlhlhpdf509 ... ok
+test forbidden_forms_are_told_once_guid_7f6b6b3b ... ok
+test constant_in_invoke_opfwin_18_2_2_bfc1742953038379 ... ok
+test a_sum_in_a_copybook_is_named_hrlhlhrwri10 ... ok
+test one_warning_for_a_name_in_a_copybook_copied_twice_hrlhlhclanu045f012 ... ok
+test exec_sql_in_copybooks ... ok
+test points_of_constants_and_redefines_udt073 ... ok
+test report_copy_cases ... ok
+test json_cases ... ok
+test a_rule_file_without_two_rules_hrlhlhclanu005_guid_ea039140 ... ok
+test program_address_cases ... ok
+test guide_on_data_descriptions ... ok
+test data_cases has been running for over 60 seconds
+test structure_cases has been running for over 60 seconds
+test structure_cases ... ok
+test data_cases ... ok
+
+test result: ok. 35 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 123.91s
+
+     Running tests/directive_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/e9ff3c4296cb908d/out/directive_cases-e9ff3c4296cb908d)
 
 running 4 tests
+test not_yet::what_is_shown_before_a_stop_is_the_beginning_of_the_output ... ok
+test selection::selection_of_cases ... ok
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Finished `dev` profile [optimized] target(s) in 0.16s
+test directive_cases has been running for over 60 seconds
+test the_guide_on_results_hrcdrhcdir5s_guid_a34a0ad2_guid_fc6ffd2f_hrcdrhcdir6s has been running for over 60 seconds
+test the_guide_on_results_hrcdrhcdir5s_guid_a34a0ad2_guid_fc6ffd2f_hrcdrhcdir6s ... ok
+test directive_cases ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 95.69s
+
+     Running tests/table_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/40033ab7fdb60ffe/out/table_cases-40033ab7fdb60ffe)
+
+running 6 tests
 test graph_items::the_graph_is_compared_with_items ... ok
+test not_yet::what_is_shown_before_a_stop_is_the_beginning_of_the_output ... ok
 test selection::selection_of_cases ... ok
 test graph_has_items ... ok
-    Finished `dev` profile [optimized] target(s) in 0.08s
+test rows_have_the_marks_of_the_graph ... ok
+    Finished `dev` profile [optimized] target(s) in 0.10s
 test table_cases has been running for over 60 seconds
 test table_cases ... ok
 
-test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 84.02s
-
-   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
-    Finished `test` profile [optimized] target(s) in 2.28s
-  Executable tests/data_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/6de4ef186afec299/out/data_cases-6de4ef186afec299)
-    Finished `test` profile [optimized] target(s) in 0.09s
-     Running tests/data_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/6de4ef186afec299/out/data_cases-6de4ef186afec299)
-
-running 3 tests
-test graph_items::the_graph_is_compared_with_items ... ok
-test a_graph_without_items_is_refused ... ok
-test rows_and_programs ... ok
-
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 31 filtered out; finished in 0.19s
-
-   Compiling proc-macro2 v1.0.107
-   Compiling serde_core v1.0.230
-   Compiling serde v1.0.230
-   Compiling quote v1.0.47
-   Compiling syn v3.0.10
-   Compiling serde_derive v1.0.230
-   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
-    Finished `test` profile [optimized] target(s) in 3.09s
-  Executable tests/design_cases.rs (/home/ubuntu/t/debug/build/cobaltite-rules/717b02df795f241d/out/design_cases-717b02df795f241d)
-  Executable tests/every_form.rs (/home/ubuntu/t/debug/build/cobaltite-rules/cb525e3a21bed58c/out/every_form-cb525e3a21bed58c)
-    Finished `test` profile [optimized] target(s) in 0.07s
-     Running tests/design_cases.rs (/home/ubuntu/t/debug/build/cobaltite-rules/717b02df795f241d/out/design_cases-717b02df795f241d)
-
-running 5 tests
-test faults_of_a_design_page_are_found ... ok
-test faults_of_a_case_table_are_found ... ok
-test defects_of_host_variables_have_their_programs ... ok
-test design_pages_name_what_is_there_and_no_tasks ... ok
-test case_tables_name_tests_which_are_there ... ok
-
-test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.50s
-
-     Running tests/every_form.rs (/home/ubuntu/t/debug/build/cobaltite-rules/cb525e3a21bed58c/out/every_form-cb525e3a21bed58c)
-
-running 5 tests
-test faults_of_forms_and_lists_are_found ... ok
-test lists_are_written ... ok
-test forms_of_a_diagram ... ok
-test every_operand_has_classes_or_a_reason ... ok
-test every_form_has_a_case_or_is_on_a_list ... ok
-
-test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.50s
-
-    Finished `test` profile [optimized] target(s) in 0.09s
-     Running tests/three_ways.rs (/home/ubuntu/t/debug/build/cobaltite-cli/e45b2300d6536730/out/three_ways-e45b2300d6536730)
-
-running 4 tests
-test selection::a_name_without_a_program_is_an_error ... ok
-test selection::names_of_a_selection ... ok
-test selection::what_a_case_tells_is_no_finding ... ok
-test selection::programs_of_the_case_tables ... ok
-
-test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 26 filtered out; finished in 0.04s
-
-    Checking cfg-if v1.0.5
-    Checking scopeguard v1.2.0
-    Checking simdutf8 v0.1.5
-    Checking core_detect v1.0.0
-    Checking equivalent v1.0.3
-    Checking hashbrown v0.17.2
-    Checking winnow v1.0.5
-    Checking toml_writer v1.2.0+spec-1.1.0
-    Checking memchr v2.8.4
-    Checking iana-time-zone v0.1.65
-    Checking regex-syntax v0.8.12
-    Checking cobaltite-plsql-base v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql-base)
-    Checking log v0.4.35
-    Checking tinyvec v1.13.3
-    Checking cobaltite-copybooks v0.1.0 (/home/ubuntu/src/crates/cobaltite-copybooks)
-    Checking itoa v1.0.19
-    Checking serde_core v1.0.230
-    Checking libc v0.2.191
-    Checking libm v0.2.16
-    Checking zmij v1.0.23
-    Checking smallvec v1.16.6
-    Checking pxfm v0.1.30
-    Checking linux-raw-sys v0.12.1
-    Checking bitflags v2.13.2
-    Checking num-traits v0.2.19
-    Checking typenum v1.20.1
-    Checking derive_more v2.1.1
-    Checking thiserror v2.0.21
-    Checking simd-adler32 v0.3.10
-    Checking adler2 v2.0.1
-    Checking utf8parse v0.2.2
-    Checking unicode-ident v1.0.27
-    Checking lock_api v0.4.14
-    Checking colorchoice v1.0.6
-    Checking is_terminal_polyfill v1.70.2
-    Checking anstyle v1.0.15
-    Checking cpufeatures v0.2.17
-    Checking anstyle-query v1.1.6
-    Checking encoding_rs v0.8.44
-    Checking crc32fast v1.5.6
-    Checking unicode-normalization v0.1.26
-    Checking same-file v1.0.6
-    Checking proc-macro2 v1.0.107
-    Checking indexmap v2.14.2
-    Checking anstyle-parse v1.0.1
-    Checking miniz_oxide v0.9.1
-    Checking cobs v0.3.0
-    Checking rustix v1.1.6
-    Checking aho-corasick v1.1.5
-    Checking toml_parser v1.1.7+spec-1.1.0
-    Checking bstr v1.14.0
-    Checking quote v1.0.47
-    Checking flate2 v1.1.11
-    Checking chrono v0.4.46
-    Checking num-integer v0.1.47
-    Checking anstream v1.0.1
-    Checking syn v2.0.119
-    Checking generic-array v0.14.7
-    Checking num-bigint v0.4.8
-    Checking serde_spanned v1.1.3
-    Checking toml_datetime v1.1.3+spec-1.1.0
-    Checking serde v1.0.230
-    Checking serde_json v1.0.157
-    Checking block-buffer v0.10.4
-    Checking crypto-common v0.1.7
-    Checking regex-automata v0.4.19
-    Checking errno v0.3.15
-    Checking mio v1.2.6
-    Checking parking_lot_core v0.9.12
-    Checking cobaltite-terminal v0.1.0 (/home/ubuntu/src/crates/cobaltite-terminal)
-    Checking cobaltite-core v0.1.0 (/home/ubuntu/src/crates/cobaltite-core)
-    Checking digest v0.10.7
-    Checking toml_edit v0.25.21+spec-1.1.0
-    Checking signal-hook-registry v1.4.9
-    Checking parking_lot v0.12.5
-    Checking sha2 v0.10.9
-    Checking postcard v1.2.0
-    Checking signal-hook v0.3.18
-    Checking cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
-    Checking cobaltite-cobol v0.1.0 (/home/ubuntu/src/crates/cobaltite-cobol)
-    Checking cobaltite-kg v0.1.0 (/home/ubuntu/src/crates/cobaltite-kg)
-    Checking cobaltite-api v0.1.0 (/home/ubuntu/src/crates/cobaltite-api)
-    Checking cobaltite-xpath v0.1.0 (/home/ubuntu/src/crates/cobaltite-xpath)
-    Checking signal-hook-mio v0.2.5
-    Checking regex v1.13.2
-    Checking globset v0.4.22
-    Checking crossterm v0.29.0
-    Checking cobaltite-plsql v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql)
-    Checking cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
-    Checking cobaltite-semantics v0.1.0 (/home/ubuntu/src/crates/cobaltite-semantics)
-    Checking cobaltite-grammars v0.1.0 (/home/ubuntu/src/crates/cobaltite-grammars)
-    Checking cobaltite-parser v0.1.0 (/home/ubuntu/src/crates/cobaltite-parser)
-    Checking cobaltite-project v0.1.0 (/home/ubuntu/src/crates/cobaltite-project)
-    Checking cobaltite-graph v0.1.0 (/home/ubuntu/src/crates/cobaltite-graph)
-    Checking cobaltite-lint v0.1.0 (/home/ubuntu/src/crates/cobaltite-lint)
-    Checking cobaltite-backend v0.1.0 (/home/ubuntu/src/crates/cobaltite-backend)
-    Checking cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
-    Checking cobaltite-console v0.1.0 (/home/ubuntu/src/crates/cobaltite-console)
-    Checking cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
-    Checking cobaltite-ir v0.1.0 (/home/ubuntu/src/crates/cobaltite-ir)
-    Checking cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
-    Checking cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
-    Checking cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
-    Checking cobaltite-llvm v0.1.0 (/home/ubuntu/src/crates/cobaltite-llvm)
-    Checking cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
-    Finished `dev` profile [optimized] target(s) in 23.84s
-pool-run: sccache: Compile requests 217 Cache hits 95 Cache misses 18 Non-cacheable calls 103 
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 71.66s

@@ -1,0 +1,19 @@
+reader	every place which takes a host variable from the tree: `host`, `hosts`, `block_hosts`, `handle`, `number_in`, `descriptor`, `declared_cursors`	crates/cobaltite-ir/src/sql.rs : no_subscript is asked once for each statement at the beginning of `sql`, before any of them, DECLARE CURSOR too, and for a statement which is not understood; run, compile and Java are lowered there
+reader	the rule of Pro*COBOL (forms_of_pro_cobol, 7-3)	crates/cobaltite-ir/src/sql.rs : the same search `subscripted_host`; unchanged for Pro*COBOL but for `::`, which Oracle has not; rows PHV-129, 369 to 379 are green
+reader	check, lint, graph, formatter	none reads the subscript of a host variable: they name the item, which is right for a table and its element; check does not tell the refusal, as it does not for Pro*COBOL
+reader	where a prepared call with answers gives something back: EXECUTE, EXECUTE IMMEDIATE, OPEN, CLOSE	crates/cobaltite-description/src/sql.rs calls_dynamically, closes_call, given_first, call_storage; crates/cobaltite-java/src/CobolSql.java callsDynamically, givenFirst, callStorage; rows OES-066 to 074
+valid	what looks like a subscript: a whole table, a group with a table of indicators, SUBSTR(:V, 1), IN (:A, :B), :N - (K), CAST(:V AS CHAR(3)), a literal, CALL :NAME (:N), K::NUMERIC(9, 3)	selfcheck/T1212-logs/tests.log : no_subscript_of_a_host_variable, OES-063, OES-064
+valid	a prepared call which only sends, with other-sql only	selfcheck/T1212-logs/tests.log : OES-069
+refusal	a subscript or a part of an item: OpenESQL (iwu1742952492283, COBES0124), Db2 (SC27-8845-02, p. 290), NetCOBOL (B1WD-3304-05ENZ0, 8.3.5), HiRDB (no manual at hand)	selfcheck/T1212-logs/tests.log : OES-060 to 062, 075; the remedy as the guide writes it runs: OES-065
+refusal	CLOSE with `sets` for storage which is gone	selfcheck/T1212-logs/tests.log : OES-073
+claim	before the change `:T(2)` in USING stood for the whole table, and `:A:T(2)` took the first indicator	~/.cobaltite/scratch-moved/T0739/ind/d.cbl and e.cbl, run with the program of main of 2026-12-30 12:41
+claim	a call which gives something back needs an answer; other-sql does not tell what	selfcheck/T1212-logs/tests.log : OES-068
+when	every precompiler but Pro*COBOL, which has its own rule; every dialect; blocks of PL/SQL without Pro*COBOL too	crates/cobaltite-ir/src/sql.rs : `self.oracle.is_none()`; outside: Pro*COBOL takes `:T(1)` in a block (PHV-375)
+when	the answers for calls: OpenESQL only	crates/cobaltite-description/src/sql.rs : `s.open_esql.is_some()`; a block of PL/SQL of Pro*COBOL keeps its way (dynamic_block)
+told	the table of answers, a section on subscripts with who is affected, and the line on tables in sql.md, en, zh, ja; docs/evidence/sql.md	search of "subscript", "sets" and "other-sql" in docs/using/input and design/cases
+control	the name of the procedure in CALL :NAME (...) is let out	OES-064 red without it; outside: CALL P(:T(1))
+control	`::` is passed over	OES-063 red without it (K::NUMERIC(9, 3)); outside: :N:INDS(2)
+control	gives_back(t).contains(true) for the need of an answer	OES-069 red without it; outside: OES-068
+control	given_first	OES-074 red without it
+question	a new refusal on the examples of the vendor	the tests of the examples of the pages of OpenESQL (interp sql, open_esql) are green; no page has a subscript in EXEC SQL
+question	a scan of names: comments, literals, `(+)`	the search is that of Pro*COBOL with its rows PHV-375 to 377; literals in OES-063

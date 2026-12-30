@@ -1,0 +1,43 @@
+== extra/023-fixed.cbl
+OM
+OM
+GIVEN
+== extra/023-today.cbl
+extra/023-today.cbl:18:1: not supported: P, whose length is that of the argument (ANY LENGTH), which Cobaltite does not take yet
+== extra/024-fixed.cbl
+NE
+== extra/024-today.cbl
+extra/024-today.cbl:20:1: not supported: P, whose length is that of the argument (ANY LENGTH), which Cobaltite does not take yet
+extra/024-today.cbl:22:4: not supported: P, as it does not have storage of its own, nor is it a parameter
+== extra/025-fixed.cbl
+AL
+AL
+== extra/025-today.cbl
+extra/025-today.cbl:20:1: not supported: P, whose length is that of the argument (ANY LENGTH), which Cobaltite does not take yet
+extra/025-today.cbl:22:4: not supported: P, as it does not have storage of its own, nor is it a parameter
+== extra/049-fixed.cbl
+[xyz]
+261
+== extra/049-today.cbl
+extra/049-today.cbl:18:1: not supported: P, whose length is that of the argument (ANY LENGTH), which Cobaltite does not take yet
+extra/049-today.cbl:20:8: not supported: P, as it does not have storage of its own, nor is it a parameter
+extra/049-today.cbl:20:22: not supported: P, as it does not have storage of its own, nor is it a parameter
+extra/049-today.cbl:20:35: not supported: P, as it does not have storage of its own, nor is it a parameter
+extra/049-today.cbl:20:55: not supported: P, as it does not have storage of its own, nor is it a parameter
+== extra/050-fixed.cbl
+<ABC>
+ABC1234567
+== extra/050-today.cbl
+extra/050-today.cbl:20:1: not supported: P, whose length is that of the argument (ANY LENGTH), which Cobaltite does not take yet
+extra/050-today.cbl:22:14: not supported: P
+== extra/051-fixed.cbl
+<ABC>
+z  1234567
+== extra/051-today.cbl
+extra/051-today.cbl:20:1: not supported: P, whose length is that of the argument (ANY LENGTH), which Cobaltite does not take yet
+extra/051-today.cbl:22:24: not supported: P
+== extra/060r.cbl
+ABC
+ABC1234567
+== extra/127r.cbl
+0004[    ]

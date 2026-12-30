@@ -1,0 +1,12 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. T.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 N PIC 9(7).
+       01 D PIC 9(8) VALUE 16010101.
+       01 E PIC Z(6)9.
+       PROCEDURE DIVISION.
+       M.
+           MOVE FUNCTION INTEGER-OF-DATE(D) TO N. MOVE N TO E.
+           DISPLAY E.
+           STOP RUN.

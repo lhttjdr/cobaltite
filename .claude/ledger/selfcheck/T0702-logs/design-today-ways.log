@@ -1,0 +1,119 @@
+# two runs, OPEN I-O beside OPEN I-O and INPUT beside I-O, every way beside every way
+GC
+   MREL
+   files
+   ['MREL.dat']
+   run/run: 00 00 00, after kill 00
+   run/compiled: 00 00 00, after kill 00
+   run/java: 00 00 00, after kill 00
+   compiled/run: 00 00 00, after kill 00
+   compiled/compiled: 00 00 00, after kill 00
+   compiled/java: 00 00 00, after kill 00
+   java/run: 00 00 00, after kill 00
+   java/compiled: 00 00 00, after kill 00
+   java/java: 00 00 00, after kill 00
+GC
+   MIND
+   files
+   ['MIND.dat']
+   run/run: 00 00 00, after kill 00
+   run/compiled: 00 00 00, after kill 00
+   run/java: 00 00 00, after kill 00
+   compiled/run: 00 00 00, after kill 00
+   compiled/compiled: 00 00 00, after kill 00
+   compiled/java: 00 00 00, after kill 00
+   java/run: 00 00 00, after kill 00
+   java/compiled: 00 00 00, after kill 00
+   java/java: 00 00 00, after kill 00
+IBM:6.4
+   MREL
+   files
+   ['MREL.dat']
+   run/run: 00 00 00, after kill 00
+   run/compiled: 00 00 00, after kill 00
+   run/java: 00 00 00, after kill 00
+   compiled/run: 00 00 00, after kill 00
+   compiled/compiled: 00 00 00, after kill 00
+   compiled/java: 00 00 00, after kill 00
+   java/run: 00 00 00, after kill 00
+   java/compiled: 00 00 00, after kill 00
+   java/java: 00 00 00, after kill 00
+IBM:6.4
+   MIND
+   files
+   ['MIND.dat']
+   run/run: 00 00 00, after kill 00
+   run/compiled: 00 00 00, after kill 00
+   run/java: 00 00 00, after kill 00
+   compiled/run: 00 00 00, after kill 00
+   compiled/compiled: 00 00 00, after kill 00
+   compiled/java: 00 00 00, after kill 00
+   java/run: 00 00 00, after kill 00
+   java/compiled: 00 00 00, after kill 00
+   java/java: 00 00 00, after kill 00
+ISO:1985
+   MREL
+   files
+   ['MREL.dat']
+   run/run: 00 00 00, after kill 00
+   run/compiled: 00 00 00, after kill 00
+   run/java: 00 00 00, after kill 00
+   compiled/run: 00 00 00, after kill 00
+   compiled/compiled: 00 00 00, after kill 00
+   compiled/java: 00 00 00, after kill 00
+   java/run: 00 00 00, after kill 00
+   java/compiled: 00 00 00, after kill 00
+   java/java: 00 00 00, after kill 00
+ISO:1985
+   MIND
+   files
+   ['MIND.dat']
+   run/run: 00 00 00, after kill 00
+   run/compiled: 00 00 00, after kill 00
+   run/java: 00 00 00, after kill 00
+   compiled/run: 00 00 00, after kill 00
+   compiled/compiled: 00 00 00, after kill 00
+   compiled/java: 00 00 00, after kill 00
+   java/run: 00 00 00, after kill 00
+   java/compiled: 00 00 00, after kill 00
+   java/java: 00 00 00, after kill 00
+# one run, two SELECTs
+GC TWOINDEXED run 00 00|00 00|0001old |0002g   | 
+GC TWOINDEXED compiled 00 00|00 00|0001old |0002g   | 
+GC TWOINDEXED java  Error: Could not find or load main class Twoindexed|Caused by: java.lang.ClassNotFoundException: Twoindexed|
+GC DELSEQ run 00 00|00 0001old1|00|00|23 0001old2|00 0002old2| 
+GC DELSEQ compiled 00 00|00 0001old1|00|00|23 0001old2|00 0002old2| 
+GC DELSEQ java 00 00|00 0001old1|00|00|23 0001old2|00 0002old2| 
+GC LEN run 00 00|23 0002............|21|00 0001old1|00 0002old2| 
+GC LEN compiled 00 00|23 0002............|21|00 0001old1|00 0002old2| 
+GC LEN java 00 00|23 0002............|21|00 0001old1|00 0002old2| 
+GC ALTIO run 00 00|00 0002old2|00|00 0001old1|00 0002new2| 
+GC ALTIO compiled 00 00|00 0002old2|00|00 0001old1|00 0002new2| 
+GC ALTIO java 00 00|00 0002old2|00|00 0001old1|00 0002new2| 
+IBM:6.4 TWOINDEXED run 00 00|00 00|0001old |0002g   | 
+IBM:6.4 TWOINDEXED compiled 00 00|00 00|0001old |0002g   | 
+IBM:6.4 TWOINDEXED java  Error: Could not find or load main class Twoindexed|Caused by: java.lang.ClassNotFoundException: Twoindexed|
+IBM:6.4 DELSEQ run 00 00|00 0001old1|00|00|23 0001old2|00 0002old2| 
+IBM:6.4 DELSEQ compiled 00 00|00 0001old1|00|00|23 0001old2|00 0002old2| 
+IBM:6.4 DELSEQ java 00 00|00 0001old1|00|00|23 0001old2|00 0002old2| 
+IBM:6.4 LEN run 00 00|23 0002............|23|00 0001old1|00 0002old2| 
+IBM:6.4 LEN compiled 00 00|23 0002............|23|00 0001old1|00 0002old2| 
+IBM:6.4 LEN java 00 00|23 0002............|23|00 0001old1|00 0002old2| 
+IBM:6.4 ALTIO run 00 00|00 0002old2|00|00 0001old1|00 0002new2| 
+IBM:6.4 ALTIO compiled 00 00|00 0002old2|00|00 0001old1|00 0002new2| 
+IBM:6.4 ALTIO java 00 00|00 0002old2|00|00 0001old1|00 0002new2| 
+ISO:1985 TWOINDEXED run 00 00|00 00|0001old |0002g   | 
+ISO:1985 TWOINDEXED compiled 00 00|00 00|0001old |0002g   | 
+ISO:1985 TWOINDEXED java  Error: Could not find or load main class Twoindexed|Caused by: java.lang.ClassNotFoundException: Twoindexed|
+ISO:1985 DELSEQ run 00 00|00 0001old1|00|00|23 0001old2|00 0002old2| 
+ISO:1985 DELSEQ compiled 00 00|00 0001old1|00|00|23 0001old2|00 0002old2| 
+ISO:1985 DELSEQ java 00 00|00 0001old1|00|00|23 0001old2|00 0002old2| 
+ISO:1985 LEN run 00 00|23 0002............|23|00 0001old1|00 0002old2| 
+ISO:1985 LEN compiled 00 00|23 0002............|23|00 0001old1|00 0002old2| 
+ISO:1985 LEN java 00 00|23 0002............|23|00 0001old1|00 0002old2| 
+ISO:1985 ALTIO run 00 00|00 0002old2|00|00 0001old1|00 0002new2| 
+ISO:1985 ALTIO compiled 00 00|00 0002old2|00|00 0001old1|00 0002new2| 
+ISO:1985 ALTIO java 00 00|00 0002old2|00|00 0001old1|00 0002new2| 
+GC TWOINDEXED java 00 00|00 00|0001old |0002g   |
+IBM TWOINDEXED java 00 00|00 00|0001old |0002g   |
+ISO TWOINDEXED java 00 00|00 00|0001old |0002g   |

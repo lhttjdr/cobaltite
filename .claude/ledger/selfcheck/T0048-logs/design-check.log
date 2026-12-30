@@ -1,0 +1,9 @@
+== /home/demo/.cobaltite/scratch-moved/T0048-design/feas/long_s
+/home/demo/.cobaltite/scratch-moved/T0048-design/feas/long_s.cbl:22:29: remark: SUB uses 6 bytes of A, but R3 has only 3 bytes, so also what comes after it [CAL002]
+== /home/demo/.cobaltite/scratch-moved/T0048-design/feas/redef_s
+/home/demo/.cobaltite/scratch-moved/T0048-design/feas/redef_s.cbl:22:29: remark: SUB uses 6 bytes of A, but R3 has only 3 bytes, so also what comes after it [CAL002]
+== /home/demo/.cobaltite/scratch-moved/T0048-design/feas/pass_s
+/home/demo/.cobaltite/scratch-moved/T0048-design/feas/pass_s.cbl:34:30: remark: SUB2 uses 6 bytes of A, but A has only 3 bytes [CAL002]
+== /home/demo/.cobaltite/scratch-moved/T0048-design/feas/lit_s
+== /home/demo/.cobaltite/scratch-moved/T0048-design/passcond
+/home/demo/.cobaltite/scratch-moved/T0048-design/passcond.cbl:35:39: remark: SUB2 uses 6 bytes of A, but A has only 3 bytes [CAL002]

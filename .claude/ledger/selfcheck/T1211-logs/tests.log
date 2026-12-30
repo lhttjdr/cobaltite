@@ -1,0 +1,38 @@
+pool-run: took i-028999688ff54d86c (2 other runs there)
+    Finished `test` profile [optimized] target(s) in 0.10s
+     Running tests/coverage.rs (/home/ubuntu/t/debug/build/cobaltite-cli/00d487fcd01c46d6/out/coverage-00d487fcd01c46d6)
+
+running 16 tests
+test tcpserver_which_cannot_listen ... ok
+test conditions_and_mcdc ... ok
+test evaluate_also ... ok
+    Finished `dev` profile [optimized] target(s) in 0.10s
+test counts_of_runs_are_added ... ok
+test dump_and_reset_while_running ... ok
+test the_example_of_search_all_runs ... ok
+test agent_sessions_merge_and_reports ... ok
+test compiled_program_counts_into_the_same_file ... ok
+test counts_are_added_by_their_statements ... ok
+test java_classes_carry_the_cobol_lines ... ok
+test ids_are_those_of_the_graph ... ok
+test search_all_is_refused_as_without_coverage ... ok
+test jacoco_report_maps_to_the_cobol ... ok
+test jacoco_report_tells_nothing_false_of_loops_in_copybooks ... ok
+test search_all_is_counted ... ok
+test jacoco_report_maps_phrases_to_their_statements ... ok
+
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.77s
+
+    Finished `test` profile [optimized] target(s) in 0.10s
+     Running tests/three_ways.rs (/home/ubuntu/t/debug/build/cobaltite-cli/e45b2300d6536730/out/three_ways-e45b2300d6536730)
+
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 0.10s
+ids of coverage: 187984 statements of 26087 programs, of 49488
+test ids_of_coverage_are_those_of_the_graph ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 28 filtered out; finished in 41.95s
+
+commit   ok        1 s
+text     ok        0 s
+check    ok        1 s

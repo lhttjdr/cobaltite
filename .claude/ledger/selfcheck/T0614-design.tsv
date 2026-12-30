@@ -1,0 +1,76 @@
+reader	P1 P2 the readers of each run rule, all crates	selfcheck/T0614-logs/design-readers-of-each-run-rule.log : script over crates/*/src and apps/*/src; every rule with a value of section 3 is read there; those without one are asked by needs, needs_all or knows
+reader	P4 keys without a value that no code asks for (SELDOM_NEEDED against needs)	selfcheck/T0614-logs/design-readers-of-each-run-rule.log : integer-dates, quote, screens, environment and dbcs-environment are never asked: the first three get a value; environment and dbcs-environment have none and refuse by name (q8 in selfcheck/T0614-logs/design-today.log)
+reader	P3 kinds of binary items	crates/cobaltite-ir/src/lower.rs:3124 as_native, 3141 given_bytes, 3181, 3203; crates/cobaltite-ir/src/prototypes.rs:295 : HIT-010 to 013; read by grep of is_little_endian and cuts_binaries
+reader	P5 where arithmetic asks for run.arithmetic	crates/cobaltite-ir/src/operands.rs:1100, 1211, 1621; crates/cobaltite-ir/src/statements.rs:2171; crates/cobaltite-ir/src/markup.rs:277 (JSON, not in this dialect) : HIT-003 to 007
+reader	P6 what DISPLAY shows of a number	crates/cobaltite-ir/src/statements.rs:1679, 1692, 1714, 1737; crates/cobaltite-ir/src/functions.rs:948, 1098; screens.rs:310 (refused before) : HIT-047 to 058
+reader	P7 abbreviated-not	crates/cobaltite-ir/src/conditions.rs:1102 is the only reader (grep negates_relations) : HIT-060 to 067
+reader	P8 string-operands	crates/cobaltite-semantics/src/types.rs:1494 is the only reader, 1503 to 1628 the pages : HIT-042 to 046
+reader	P19 places which ask for the sign of zero or for Micro Focus numbers	crates/cobaltite-runtime/src/number.rs:128, 191, 1158; edit.rs:261, 311, 409; moves.rs:193, 197, 826; crates/cobaltite-llvm/src/emit/inline.rs:506; crates/cobaltite-java/src/numbers.rs:553; crates/cobaltite-java/src/filled.rs:72; crates/cobaltite-java/src/files.rs:306; crates/cobaltite-java/src/texts.rs:398, 731, 1000 : section 4.3
+reader	P12 where a name of a file becomes a path	crates/cobaltite-interp/src/files.rs:236, 298; crates/cobaltite-native/src/lib.rs:1768, 1903; crates/cobaltite-runtime/src/files.rs:3829; crates/cobaltite-java/src/CobolFile.java:4185, 304, 364, 7421 : section 4.9
+reader	P13 where a file becomes one for a printer or gets lengths	crates/cobaltite-ir/src/files.rs:594, 684, 707, 2069; crates/cobaltite-ir/src/nested.rs:250; crates/cobaltite-ir/src/externals.rs:88 (only of files which are so already) : section 4.10
+reader	P14 has_gnucobol_statuses, 75 places, and is_folder	selfcheck/T0614-logs/design-readers-of-each-run-rule.log , line files.status; crates/cobaltite-runtime/src/files.rs:1213, 1521; crates/cobaltite-runtime/src/connection.rs:699 (DELETE FILE, Micro Focus); crates/cobaltite-java/src/CobolFile.java:3126, 6616
+reader	P15 READ at the end	crates/cobaltite-interp/src/files.rs:358; crates/cobaltite-native/src/lib.rs:1945; crates/cobaltite-java/src/CobolFile.java:7402; crates/cobaltite-java/src/files.rs:968
+reader	P16 a file that fails in SORT	crates/cobaltite-interp/src/sorting.rs:126; crates/cobaltite-native/src/lib.rs:2865; crates/cobaltite-java/src/CobolFile.java:7413; crates/cobaltite-runtime/src/sorting.rs:200
+reader	another task in the same function: T1205 changes can_show for Micro Focus	crates/cobaltite-ir/src/statements.rs:1751 (URR070) and 1784 (T1205; design/mf-display-numbers.md of its worktree): it takes entries out of the last list of can_show; URR070 is asked at the exemption before that list, so the two do not meet
+valid	P2 + - * with decimals, up to 30 digits	selfcheck/T0614-logs/design-today.log , a1, ar : HIT-070
+valid	P2 INSPECT, SEARCH VARYING, OCCURS DEPENDING ON, 88, collating sequence	selfcheck/T0614-logs/design-today.log , insp, s519, c7, s317, sett, c9, s195 ; compiled too: selfcheck/T0614-logs/design-java-and-compiled.log c7 : HIT-071 to 077
+valid	P2 NUMVAL with the comma: valid, refused until division is done	selfcheck/T0614-logs/design-programs/s628.cbl with s9.toml in selfcheck/T0614-logs/design-today.log (a9) : HIT-008; P2 asks it of slice 1, but a numeric function is arithmetic without its rule
+valid	P2 collating sequence of a contained program needs CALL, which is refused	selfcheck/T0614-logs/design-today.log , s195 with program-names given : HIT-077, 091, 165, 166 with a rule file
+valid	P7 NOT before the simple operators, A NOT >= D, NOT A >= C OR D	selfcheck/T0614-logs/design-today.log , nega : HIT-060, 061
+valid	P9 texts without a VALUE, LOCAL-STORAGE	selfcheck/T0614-logs/design-today.log , q18, c14 : HIT-082
+valid	P13 a WRITE without ADVANCING, with RECORD CONTAINS, F, BLOCK	selfcheck/T0614-logs/design-java-and-compiled.log , h6 : HIT-115
+valid	P13 an SD assigned to a device word	selfcheck/T0614-logs/design-java-and-compiled.log , k4 : HIT-106: the refusal of a word leaves SD files out
+valid	P6 edited items, groups, texts	selfcheck/T0614-logs/design-today.log , q13, a1, c2 : HIT-052, 054
+valid	P19 a program which only computes with such a zero	selfcheck/T0614-logs/design-today.log , mz in the study; design-programs/k3.cbl ZERO : HIT-029
+refusal	P5 division: a product with a decimal literal runs	selfcheck/T0614-logs/design-today.log , k1: 12345 * 0.01 is 123.45, in Java too: selfcheck/T0614-logs/design-java-and-compiled.log
+refusal	P7 the subject and operator written again	selfcheck/T0614-logs/design-today.log , k2; Java: selfcheck/T0614-logs/design-java-and-compiled.log
+refusal	P6 an edited item in place of the number	selfcheck/T0614-logs/design-today.log , q13; `unguaranteed` tried by the value it takes, sign-in-front: disp
+refusal	P3 the key for -BigEndian,Bin	selfcheck/T0614-logs/design-today.log , q10 : big-endian is what main does for COMP; run gives 0003, Java refuses by run.binary; the key itself is new
+refusal	P8 an item for the part	selfcheck/T0614-logs/design-today.log , c2 : STRING INTO a whole item
+refusal	P12 a word in ASSIGN: a literal or an item	selfcheck/T0614-logs/design-today.log , g6 (item), h6 (literal)
+refusal	P13 lines: ADVANCING left out; lengths: one length; RECORD CONTAINS as the record	selfcheck/T0614-logs/design-today.log , h6, v1 against h6, h1 against h6
+refusal	P16 without FILE STATUS the run ends as the page says	selfcheck/T0614-logs/design-today.log , s_miss2
+claim	P1 HITACHI is refused as a whole today, in run, compile and java	selfcheck/T0614-logs/design-today.log , first block
+claim	P19 the sign is lost today with a rule file	selfcheck/T0614-logs/design-today.log , k3: only ZERO; with MF all three are kept, with GC the MOVE of a zoned item: tried with --dialect
+claim	P14 today: 37 for a folder, 04 then 10 for a short record, 30 and 35 for a missing folder, 34 at CLOSE (H 1085 has 90)	selfcheck/T0614-logs/design-today.log , dir, g10, g8, g9, h9; three ways: selfcheck/T0614-logs/design-java-and-compiled.log
+claim	P15 today the run ends at the end of the file	selfcheck/T0614-logs/design-java-and-compiled.log , eof, in the three ways
+claim	relative and indexed files would run by the rules of IBM once files.status has a value	selfcheck/T0614-logs/design-today.log , g1, g2 : refused by 4.10, item 2; the study does not name them
+claim	stdin, stdout, a word, a name with a space make a file today	selfcheck/T0614-logs/design-today.log , g4, g5, g6
+claim	BINARY-LONG runs without a question today	selfcheck/T0614-logs/design-today.log , q12 : HIT-012
+claim	LENGTH, a literal and an unsigned item are shown today where the rule is not known	selfcheck/T0614-logs/design-today.log , q2, q3 : HIT-047, 050
+claim	P10 7n for negative, 3n for positive	selfcheck/T0614-logs/design-today.log , a11, h5; pages in studies/T0614.md, section 2
+claim	the graph reads the division and QUOTE	crates/cobaltite-semantics/src/uses.rs:1902, crates/cobaltite-semantics/src/texts.rs:445; selfcheck/T0614-logs/design-graph-with-and-without-values.log (no difference for four small programs)
+claim	the design pages and table are well formed	~/.cobaltite/scratch-moved/T0614/design/docs.log : docs_contents, manual_pages, design_cases
+when	P4 the new keys: every dialect and a user file with and without them	section 3, "Keys which change for all dialects"; HIT-017 to 019, 035, 039
+when	P11 files are refused until files.status has its value	section 8, lines 8 to 13; HIT-125
+when	the URR070 exemption of RM/COBOL	HIT-055; statements.rs:1751
+when	platform: Linux and Windows on Intel; AIX has big-endian and is not claimed	section 1; H 824
+told	P18 guide, compatibility and rules in en, zh and ja which tell the state of today	section 8, last paragraphs; grep -i hitachi in docs, README.md and AGENTS.md: README.md:165, compatibility/README.md:90, 733, 737, 738, execution.md:17 to 20, 357, 374, using/input/README.md:919, unspecified-behaviour.md:59; corrected with the code
+told	P17 tests and comments which expect the whole refusal	communication.rs:303 besides those the points name: grep of Dialect::Hitachi in crates/*/tests and apps/*/tests; table in section 8
+control	P7 the parenthesis, the taken-over operand	HIT-062 and 064 turn red without each; HIT-060 is the program just outside
+control	P19 looked at, below zero, becomes zero	HIT-029, HIT-024 and HIT-070 turn red without each; HIT-032 for the bit of the receiver
+control	P13 the exemption of SD; RECORD CONTAINS greater	HIT-106; HIT-115 with RECORD CONTAINS 5
+control	P15 status 1x only, READ only	HIT-147 and HIT-151 turn red if it is wider; HIT-153 for the dialect
+question	a refusal that asks for what is certain: do all readings agree	HIT-029, 032, 060
+question	a program of two dialects in one run	HIT-036
+question	a new refusal of something which runs on main	none runs on main in this dialect; a user rule file: HIT-018, 039
+question	a new rule for files: SORT USING and GIVING, USE, EXTERNAL	HIT-108, 112, 165, 166, 148, 154 to 158
+question	two descriptions of one file, WITH LOCK, a run beside it, side files	HIT-144 (two files on one path stop unless both read), HIT-143 (LOCK), a file that another run has open: a limit in section 7 and the guide; a fixed sequential file has no side file: does not apply
+question	a feature built in slices: each later form has its refusal in the earlier slice	HIT-008, 087, 088, 105, 113 to 122
+question	P2 HITACHI and HITACHI64	every row runs with both, section 8; HIT-095
+reader	P20 every way by which bytes of an item get out	crates/cobaltite-ir/src/checks.rs:228 to 646, the one list of what is read; section 4.4 lists what is NO look, all else is one; tried: selfcheck/T0614-logs/design-return-1.log a, sd
+valid	P20 a program that only computes, compares and edits such an item	HIT-029; selfcheck/T0614-logs/design-programs/k3.cbl
+claim	P20 the sign with SIGN LEADING and SEPARATE	selfcheck/T0614-logs/design-return-1.log , x1: HITACHI rules lose it, MF gives p000-00000000-; HIT-040, 041, 059
+claim	P21 the area is used in silence today	selfcheck/T0614-logs/design-return-1.log , ar : told as limit (section 7), HIT-170 is a defect; not one place: crates/cobaltite-interp/src/files.rs:640, the native and the Java READ, and each use
+refusal	P22 STOP with a literal: DISPLAY in its place	selfcheck/T0614-logs/design-return-1.log , st : shows HALT and goes on today; H 225; HIT-056
+valid	P23 forms with a value from S: USE by mode, INITIALIZE, SAME AREA, CHAR, SORT of a table, STRING	selfcheck/T0614-logs/design-return-1.log , dl, i2, sa, y1 to y5 with s10.toml: they run and give what S says; compiled too for y1, y4, y5, dl, i2
+claim	P23 the list of keys without a value is whole	selfcheck/T0614-logs/design-return-1.log , last block: the keys of run.rs against section 3
+refusal	P23 OPEN WITH LOCK, LOCK MODE, two files on one path	selfcheck/T0614-logs/design-return-1.log , lock, lock2, lock3 : HIT-143, 144; without WITH LOCK the OPEN runs
+claim	P24 each row is in one line of section 8 and none turns red later	section 8; script over design/cases/hitachi.tsv and the table: none missing, none twice : design/cases/hitachi.tsv
+question	two pages fit two statuses	HIT-131, 137 stop; 34 at WRITE and 90 at CLOSE by H 1085, item 5: HIT-139
+told	P19 the changed result in a run of two dialects	docs/using/other-results.md in en, zh, ja, with line 3; HIT-036
+claim	round 2: each row that names another one names the right one	design/cases/hitachi.tsv : script, each reference printed beside the row it names and read: selfcheck/T0614-logs/design-row-references.log ; two were wrong, HIT-045 and 093
+claim	round 2: first-declarative innermost gives what S 557 and 558 say, in the three ways	selfcheck/T0614-logs/design-return-2.log , ud : HIT-166
+claim	P12 an empty literal: run and compiled stop for a space, Java makes the file; a leading space makes a file in all three	selfcheck/T0614-logs/design-return-2.log , z1, z2 : HIT-111, 112
+reader	P12 where a name enters CobolFile	crates/cobaltite-java/src/CobolFile.java:304, 364, 7421, and 3096, 3537 for isNameless : section 4.9
+cause	return 2: a row or value was changed or added, and what points to it or has to show it was not gone through again (two references, one line of this self-check, one value without a row)	selfcheck/T0614-logs/design-row-references.log : every reference in table, page and self-check, printed and read; section 3 read key by key against the rows: the values no row can show are now named there; not yet looked at with the PM

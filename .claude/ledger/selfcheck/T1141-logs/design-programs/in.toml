@@ -1,0 +1,33 @@
+format = 1
+now = 2024-12-31T08:30:05.25+01:00
+files = { F1 = "a.dat" }
+[ims]
+mode = "single"
+[[ims.pcbs]]
+type = "io"
+[[ims.pcbs]]
+type = "alternate"
+name = "ALT"
+destination = "PRINTER1"
+express = true
+[[ims.pcbs]]
+type = "alternate"
+name = "MODP"
+modifiable = true
+[[ims.pcbs]]
+type = "db"
+name = "SHOP"
+database = "SHOPDB"
+procopt = "AP"
+[[ims.databases]]
+name = "SHOPDB"
+organization = "HIDAM"
+segments = [
+  { name = "CUST", length = 6, key = { name = "CUSTNO", start = 1, length = 3 } },
+  { name = "ORDER", parent = "CUST", length = 5, key = { name = "ORDNO", start = 1, length = 2 } },
+  { name = "NOTE", parent = "CUST", length = [4, 12] },
+]
+records = [ ["CUST", "001AAA"], ["ORDER", "01xxx"], ["NOTE", { hex = "0008" }, "NOTE-1"], ["CUST", "002BBB"] ]
+[[ims.status]]
+call = "REPL SHOP CUST"
+status = "AO"
