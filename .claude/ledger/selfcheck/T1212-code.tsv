@@ -28,3 +28,12 @@ told	P5 who is affected, old and new, with a tested example	docs/using/input/ope
 when	P6 Pro*COBOL unchanged: its rule, its message and what its grammar does not read	selfcheck/T1212-matrix.tsv, the rows of oracle; `self.oracle.is_some()` returns first in unread_subscript; PHV-129, 369 to 379 green in selfcheck/T1212-logs/precheck.log
 control	unread_subscript only where the text not read ends the host variable or holds it whole	UPDATE ... W::NUMERIC(9, 3) stays "not understood" (OES-063); OPEN USING :NAME(1:2) red without it (OES-062)
 control	the refusal for two parameters which come back: more than one	OES-078 red without it; outside: OES-076
+reader	return of the design, point 1: where the way of a parameter is read: EXECUTE of a static call, CLOSE of its cursor, OPEN, the values for ODBC	crates/cobaltite-ir/src/sql.rs hosts sets Host::way of each use, of each item of a group; crates/cobaltite-description/src/sql.rs and crates/cobaltite-java/src/CobolSql.java read it; the texts are parsed for prepared calls only (marker_ways); OES-080 to 082
+refusal	point 1: a group of several items for a parameter with its name or for the result; the remedy, its items, is taken	OES-083
+valid	point 1: a group in every statement through ODBC, which ended as a defect of Cobaltite before	crates/cobaltite-interp/tests/sql/cases.rs a_group_in_every_statement_through_odbc, ODY-091 to 093 (first run in the pool of 2026-12-31)
+reader	point 2: which use `with` means, at OPEN, in a static and in a prepared call	crates/cobaltite-description/src/sql.rs asked_uses, HostWay::Result left out by its place; crates/cobaltite-java/src/CobolSql.java askedUses; OES-084, OES-085
+refusal	point 2: `with` for an item which is sent twice with two values	OES-086
+valid	point 3: DECLARE C1 CURSOR FOR CALL :NAME (:N), with a group too; a subscript of the parameter beside it stays refused	crates/cobaltite-ir/src/sql.rs unread_subscript, the name of each callStatement below; OES-064, OES-087
+reader	search by name instead of by place, all of ir, description and Java: eight places, each with its reason	selfcheck/T1212-matrix.tsv, the rows "search by name"
+control	Host::way of the items of a group	OES-080 red without it (static_gives_back gave nothing where a group is); outside: OES-076
+control	asked_uses: not the result, not OUT beside a use which is sent	OES-084 and OES-085 red without it; outside: OES-086

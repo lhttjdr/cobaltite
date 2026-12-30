@@ -27,3 +27,8 @@ P17 (reader, control) Second missing dimension: **where the function or LENGTH O
 P18 (when) IBM: found.md says that its format of a subscript has no function (PDF pp. 102, 103). The rows for IBM call such programs valid and cite p. 104, which is about parts. Say `ours` in those rows: Cobaltite takes the function, and the row is only that the answer is that of T (FUNCTION NUMVAL (Q)).
 P19 (claim) States: OWP-055 is `no-test` and says itself that today's text has another length; by the page's own rule it is `defect`, and the table of tests names a test for it. OWP-028 and 033 have java `yes`, but Java refuses, not yet: `no` (design/README.md).
 P20 (claim) The decision on STRING and UNSTRING (`string_part`) has no row, and no built-in dialect reaches it: `no-parts` is ISO1985 and RM, where the grammar has no `functionWithoutKeyword`. Say that, or give a row with a rule file.
+
+## Design round 2 (design-reviewer, 2026-12-30): PASS on 3f72cf66e. P15 to P20 answered. Binding for the code:
+
+B1 OWP-091 says "refused with the plain form and with @". Some of its pairs are not refused by check in the plain form (MF `COMPUTE N = PT (@)` and `CALL E (@)`: a remark, status 0). Word it "the findings and refusals of the plain form, in its words", and let the test compare the status too.
+B2 The table test for OWP-080 to 091 counts its pairs and names a pair which it does not find; the plain form is the expected side, so OWP-060 to 074 keep their own expected values and messages.

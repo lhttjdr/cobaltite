@@ -30,3 +30,11 @@ P20 (refusal, claim) "Nested programs" is printed p. 264, PDF p. 292; p. 263 is 
 P21 (refusal) MF: HRLHLHDPF602 does not say whose Linkage Section. The study says "not told" and searched for RETURNING only. A refusal for a silent page needs the search in docs/evidence/README.md, for USING with a GLOBAL item.
 P22 (told) CALLS-1501: nothing tells that what S does with A is not known: check and lint are silent and the graph has no PASSES (an-using-in). By testing.md the graph says `unknown`; say where, or why not.
 P23 (claim) States: CALLS-1542 is `no-test`, but its words change: `defect`. CALLS-1538 has java `yes`, but Java refuses in the translation, not yet: `no`, as in 1521, 1535, 1536. The cell RECURSIVE of a contained program names CALLS-1531, which has LOCAL-STORAGE only: a row for it, as HRLHLHPDFX02 forbids RECURSIVE there.
+
+## Design round 2 (design-reviewer, 2026-12-30): PASS on b3b1a467f. P16 to P23 answered (P21: see B5). Binding for the code, each from a rule which is written already; write them on the page and in the rows with the code:
+
+B1 `unknown: parameter` is a new value, so FORMAT rises (crates/cobaltite-graph/src/lib.rs: "It rises when a shape or a value is new"), with the headings and the table of changes in docs/ai/graph-export (en, zh, ja). The list of these statements is kept in the manifest beside `not_found`, so that `analyze --base` gives the same graph as a whole one: a test in which only the called program changes.
+B2 RETURNING (CALLS-1505) and GIVING of the header (CALLS-1514): the graph is not named. `summary` leaves `returning` out when the item is not of the program, so `links` cannot tell it from a header without RETURNING. The entry has to say so, and `CALL "S" RETURNING A` gets `unknown: parameter` too.
+B3 The reason is given only where a PASSES is missing: the argument is an item (`a["data"]` is there) and the parameter is null. Not for a literal, nor for DFHEIBLK, which neither program describes.
+B4 The `uncertain` text for ENTRY "E" USING R (CALLS-1507) has "after USING of ENTRY", or the row says that nothing is told. A program with two headers for one step (`by_cics`) tells it once.
+B5 docs/evidence/micro-focus.md says "Not searched: the web". evidence.md wants that before a refusal for a silent page. For the PM: the search, or the user's word that it is not needed.
