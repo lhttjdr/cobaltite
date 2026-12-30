@@ -2,7 +2,7 @@
 id: T1193
 title: "Micro Focus: five valid forms refused"
 short: "Micro Focus：5 种合法写法被拒绝"
-state: running
+state: review
 priority: high
 size: M
 estimate_h: 6.5
@@ -12,7 +12,7 @@ branch: t1193-code
 worktree: ../koopa-rs-t1193-code
 batch: 304
 progress: 95
-updated: 2026-12-31 07:25
+updated: 2026-12-31 07:34
 ---
 
 ## Brief
@@ -75,6 +75,8 @@ studies/found-2026-12-30.md section 2, No. 7; five commits. Lines 45, 61, 87, 90
 - 2026-12-31 07:18 parser-engineer: 0cd6efb8d committed; unit tests green in runT until machine loss (guide+rows started and guide test green in runS, description 109/109, interp 4/4, ODBC target tests ok); pool has had no machine for ~9 minutes, so full unit.log on 0cd6efb8d and precheck vs 10b94ad35 (and gate code submit) wait for a machine.
 
 - 2026-12-31 07:25 parser-engineer: new 16-core machine i-07b1f5893076ae67f up; runU (unit + precheck 0cd6efb8d vs 10b94ad35) started.
+
+- 2026-12-31 07:34 parser-engineer: runU on 0cd6efb8d (unit.log green, all task tests; precheck vs 10b94ad35: commit/text/check/clippy/rules ok, results FAILED only base 331, tests FAILED only base interp sql 4, no look-at-again; log precheck-base-reds.log). Code resubmitted at gate (`gate.py submit` accepted, code=submitted, returns of code: 3); design passed. Code review follows.
 
 ## Points for the design (code, 2026-12-30 19:51)
 

@@ -1,0 +1,287 @@
+Model of design/shared-storage.md section 8 (INSPECT TALLYING, MF/IBM) against rows SHS-015..164.
+Rule: pairs = (item x every counter) + (pattern and BEFORE/AFTER text of every phrase x every counter); two counters never;
+a pair equal by Debug text is kept once; Allows::Nothing; excepts=false; only MF and IBM.
+
+[SHS-015] in1.cbl
+  MF: model pairs=[('PP', 'CC')] sharing=[('PP', 'CC')] -> default stop PP CC; unguaranteed: warning if sharing, output as today's run
+    today default: exit=0 out='40' err=''
+    today URR061=unguaranteed: exit=0 out='40' err=''
+  IBM: model pairs=[('PP', 'CC')] sharing=[('PP', 'CC')] -> default stop PP CC; unguaranteed: warning if sharing, output as today's run
+    today default: exit=0 out='40' err=''
+    today URR061=unguaranteed: exit=0 out='40' err=''
+
+[SHS-016] ins3.cbl
+  MF: model pairs=[('PP', 'CC')] sharing=[('PP', 'CC')] -> default stop PP CC; unguaranteed: warning if sharing, output as today's run
+    today default: exit=0 out='40' err=''
+    today URR061=unguaranteed: exit=0 out='40' err=''
+  IBM: model pairs=[('PP', 'CC')] sharing=[('PP', 'CC')] -> default stop PP CC; unguaranteed: warning if sharing, output as today's run
+    today default: exit=0 out='40' err=''
+    today URR061=unguaranteed: exit=0 out='40' err=''
+
+[SHS-079] ga1.cbl
+  MF: model pairs=[('PP', 'CC')] sharing=[('PP', 'CC')] -> default stop PP CC; unguaranteed: warning if sharing, output as today's run
+    today default: exit=0 out='44' err=''
+    today URR061=unguaranteed: exit=0 out='44' err=''
+  IBM: model pairs=[('PP', 'CC')] sharing=[('PP', 'CC')] -> default stop PP CC; unguaranteed: warning if sharing, output as today's run
+    today default: exit=0 out='44' err=''
+    today URR061=unguaranteed: exit=0 out='44' err=''
+
+[SHS-088-in1] in1.cbl
+  MF: model pairs=[('PP', 'CC')] sharing=[('PP', 'CC')] -> default stop PP CC; unguaranteed: warning if sharing, output as today's run
+    today default: exit=0 out='40' err=''
+    today URR061=unguaranteed: exit=0 out='40' err=''
+  IBM: model pairs=[('PP', 'CC')] sharing=[('PP', 'CC')] -> default stop PP CC; unguaranteed: warning if sharing, output as today's run
+    today default: exit=0 out='40' err=''
+    today URR061=unguaranteed: exit=0 out='40' err=''
+
+[SHS-088-ins3] ins3.cbl
+  MF: model pairs=[('PP', 'CC')] sharing=[('PP', 'CC')] -> default stop PP CC; unguaranteed: warning if sharing, output as today's run
+    today default: exit=0 out='40' err=''
+    today URR061=unguaranteed: exit=0 out='40' err=''
+  IBM: model pairs=[('PP', 'CC')] sharing=[('PP', 'CC')] -> default stop PP CC; unguaranteed: warning if sharing, output as today's run
+    today default: exit=0 out='40' err=''
+    today URR061=unguaranteed: exit=0 out='40' err=''
+
+[SHS-088-in4] in4.cbl
+  MF: model pairs=[('CC', 'CC')] sharing=[('CC', 'CC')] -> default stop CC CC; unguaranteed: warning if sharing, output as today's run
+    today default: exit=0 out='40' err=''
+    today URR061=unguaranteed: exit=0 out='40' err=''
+  IBM: model pairs=[('CC', 'CC')] sharing=[('CC', 'CC')] -> default stop CC CC; unguaranteed: warning if sharing, output as today's run
+    today default: exit=0 out='40' err=''
+    today URR061=unguaranteed: exit=0 out='40' err=''
+
+[SHS-089] in5.cbl
+  MF: model pairs=[('CC', 'CC')] sharing=[('CC', 'CC')] -> default stop CC CC; unguaranteed: warning if sharing, output as today's run
+    today default: exit=0 out='40' err=''
+    today URR061=unguaranteed: exit=0 out='40' err=''
+  IBM: model pairs=[('CC', 'CC')] sharing=[('CC', 'CC')] -> default stop CC CC; unguaranteed: warning if sharing, output as today's run
+    today default: exit=0 out='40' err=''
+    today URR061=unguaranteed: exit=0 out='40' err=''
+
+[SHS-151] twice.cbl
+  MF: model pairs=[('PP', 'CC')] sharing=[('PP', 'CC')] -> default stop PP CC; unguaranteed: warning if sharing, output as today's run
+    today default: exit=3 out='' err='/home/demo/Workspaces/koopa-rs-t1287/design/probes/shared-storage/twice.cbl:10:12: not supported: INSPECT with PP and CC, which share storage, as the manual calls the result undefi'
+    today URR061=unguaranteed: exit=0 out='00' err='warning: URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it: in-order is used, which no'
+  IBM: model pairs=[('PP', 'CC')] sharing=[('PP', 'CC')] -> default stop PP CC; unguaranteed: warning if sharing, output as today's run
+    today default: exit=3 out='' err='/home/demo/Workspaces/koopa-rs-t1287/design/probes/shared-storage/twice.cbl:10:12: not supported: INSPECT with PP and CC, which share storage, as the manual calls the result undefi'
+    today URR061=unguaranteed: exit=0 out='00' err='warning: URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it: in-order is used, which no'
+
+[SHS-152] counters.cbl
+  MF: model pairs=[] sharing=[] -> default runs; unguaranteed: warning if sharing, output as today's run
+    today default: exit=0 out='66' err=''
+    today URR061=unguaranteed: exit=0 out='66' err=''
+  IBM: model pairs=[] sharing=[] -> default runs; unguaranteed: warning if sharing, output as today's run
+    today default: exit=0 out='66' err=''
+    today URR061=unguaranteed: exit=0 out='66' err=''
+
+[SHS-153] sympat.cbl
+  MF: model pairs=[('PP', 'DD')] sharing=[('PP', 'DD')] -> default stop PP DD; unguaranteed: warning if sharing, output as today's run
+    today default: exit=0 out='01' err=''
+    today URR061=unguaranteed: exit=0 out='01' err=''
+  IBM: model pairs=[('PP', 'DD')] sharing=[('PP', 'DD')] -> default stop PP DD; unguaranteed: warning if sharing, output as today's run
+    today default: exit=0 out='01' err=''
+    today URR061=unguaranteed: exit=0 out='01' err=''
+
+[SHS-154] symreg2.cbl
+  MF: model pairs=[('PP', 'DD')] sharing=[('PP', 'DD')] -> default stop PP DD; unguaranteed: warning if sharing, output as today's run
+    today default: exit=0 out='41' err=''
+    today URR061=unguaranteed: exit=0 out='41' err=''
+  IBM: model pairs=[('PP', 'DD')] sharing=[('PP', 'DD')] -> default stop PP DD; unguaranteed: warning if sharing, output as today's run
+    today default: exit=0 out='41' err=''
+    today URR061=unguaranteed: exit=0 out='41' err=''
+
+[SHS-155] after.cbl
+  MF: model pairs=[('PP', 'CC')] sharing=[('PP', 'CC')] -> default stop PP CC; unguaranteed: warning if sharing, output as today's run
+    today default: exit=0 out='40' err=''
+    today URR061=unguaranteed: exit=0 out='40' err=''
+  IBM: model pairs=[('PP', 'CC')] sharing=[('PP', 'CC')] -> default stop PP CC; unguaranteed: warning if sharing, output as today's run
+    today default: exit=0 out='40' err=''
+    today URR061=unguaranteed: exit=0 out='40' err=''
+
+[SHS-156] item2.cbl
+  MF: model pairs=[('SS', 'DD')] sharing=[('SS', 'DD')] -> default stop SS DD; unguaranteed: warning if sharing, output as today's run
+    today default: exit=3 out='' err='/home/demo/Workspaces/koopa-rs-t1287/design/probes/shared-storage/item2.cbl:9:12: not supported: INSPECT with SS and DD, which share storage, as the manual calls the result undefin'
+    today URR061=unguaranteed: exit=0 out='42' err='warning: URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it: in-order is used, which no'
+  IBM: model pairs=[('SS', 'DD')] sharing=[('SS', 'DD')] -> default stop SS DD; unguaranteed: warning if sharing, output as today's run
+    today default: exit=3 out='' err='/home/demo/Workspaces/koopa-rs-t1287/design/probes/shared-storage/item2.cbl:9:12: not supported: INSPECT with SS and DD, which share storage, as the manual calls the result undefin'
+    today URR061=unguaranteed: exit=0 out='42' err='warning: URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage with it: in-order is used, which no'
+
+[SHS-157] in4.cbl
+  MF: model pairs=[('CC', 'CC')] sharing=[('CC', 'CC')] -> default stop CC CC; unguaranteed: warning if sharing, output as today's run
+    today default: exit=0 out='40' err=''
+    today URR061=unguaranteed: exit=0 out='40' err=''
+  IBM: model pairs=[('CC', 'CC')] sharing=[('CC', 'CC')] -> default stop CC CC; unguaranteed: warning if sharing, output as today's run
+    today default: exit=0 out='40' err=''
+    today URR061=unguaranteed: exit=0 out='40' err=''
+
+[SHS-158] refmod.cbl
+  MF: model pairs=[('PP', 'CC')] sharing=[('PP', 'CC')] -> default stop PP CC; unguaranteed: warning if sharing, output as today's run
+    today default: exit=0 out='40' err=''
+    today URR061=unguaranteed: exit=0 out='40' err=''
+  IBM: model pairs=[('PP', 'CC')] sharing=[('PP', 'CC')] -> default stop PP CC; unguaranteed: warning if sharing, output as today's run
+    today default: exit=0 out='40' err=''
+    today URR061=unguaranteed: exit=0 out='40' err=''
+
+[SHS-159] subpat.cbl
+  MF: model pairs=[('PP', 'CC')] sharing=[('PP', 'CC')] -> default stop PP CC; unguaranteed: warning if sharing, output as today's run
+    today default: exit=0 out='40' err=''
+    today URR061=unguaranteed: exit=0 out='40' err=''
+  IBM: model pairs=[('PP', 'CC')] sharing=[('PP', 'CC')] -> default stop PP CC; unguaranteed: warning if sharing, output as today's run
+    today default: exit=0 out='40' err=''
+    today URR061=unguaranteed: exit=0 out='40' err=''
+
+[SHS-160] in1d.cbl
+  MF: model pairs=[] sharing=[] -> default runs; unguaranteed: warning if sharing, output as today's run
+    today default: exit=0 out='40' err=''
+    today URR061=unguaranteed: exit=0 out='40' err=''
+  IBM: model pairs=[] sharing=[] -> default runs; unguaranteed: warning if sharing, output as today's run
+    today default: exit=0 out='40' err=''
+    today URR061=unguaranteed: exit=0 out='40' err=''
+
+[SHS-161] order.cbl
+  MF: model pairs=[('PP', 'CC')] sharing=[('PP', 'CC')] -> default stop PP CC; unguaranteed: warning if sharing, output as today's run
+    today default: exit=0 out='6010' err=''
+    today URR061=unguaranteed: exit=0 out='6010' err=''
+  IBM: model pairs=[('PP', 'CC')] sharing=[('PP', 'CC')] -> default stop PP CC; unguaranteed: warning if sharing, output as today's run
+    today default: exit=0 out='6010' err=''
+    today URR061=unguaranteed: exit=0 out='6010' err=''
+
+[SHS-162] ibm-before.cbl
+  MF: model pairs=[] sharing=[] -> default runs; unguaranteed: warning if sharing, output as today's run
+    today default: exit=0 out='40' err=''
+    today URR061=unguaranteed: exit=0 out='40' err=''
+  IBM: model pairs=[('PP', 'SS')] sharing=[('PP', 'SS')] -> default stop PP SS; unguaranteed: warning if sharing, output as today's run
+    today default: exit=0 out='40' err=''
+    today URR061=unguaranteed: exit=0 out='40' err=''
+
+[SHS-163] ibm-same.cbl
+  MF: model pairs=[] sharing=[] -> default runs; unguaranteed: warning if sharing, output as today's run
+    today default: exit=0 out='40' err=''
+    today URR061=unguaranteed: exit=0 out='40' err=''
+  IBM: model pairs=[('SS', 'SS')] sharing=[('SS', 'SS')] -> default stop SS SS; unguaranteed: warning if sharing, output as today's run
+    today default: exit=0 out='40' err=''
+    today URR061=unguaranteed: exit=0 out='40' err=''
+
+Valid lookalikes and other dialects:
+  MF in1d.cbl: today exit=0 out='40' err=''; model pairs=[]; expected 40
+  IBM in1d.cbl: today exit=0 out='40' err=''; model pairs=[]; expected 40
+  MF counters.cbl: today exit=0 out='66' err=''; model pairs=[]; expected 66
+  IBM counters.cbl: today exit=0 out='66' err=''; model pairs=[]; expected 66
+  GC in1.cbl: today exit=0 out='40' err=''; model pairs=[]; expected 40 (unchanged; no URR061 pair)
+  GC ins3.cbl: today exit=1 out='' err='/home/demo/Workspaces/koopa-rs-t1287/design/probes/shared-storage/ins3.cbl:10:12: not supported: INSPECT TALLYING with PP in a phrase after one whose counter changes it, as GnuCOBO'; model pairs=[]; expected refused today by held.rs (slice 2c)
+  MF ibm-before.cbl: today exit=0 out='40' err=''
+  MF ibm-same.cbl: today exit=0 out='40' err=''
+  MF ibm-conv.cbl: today exit=3 out='' err='/home/demo/Workspaces/koopa-rs-t1287/design/probes/shared-storage/ibm-conv.cbl:8:12: not supported: INSPECT with PP and SS, which share storage, as the manual calls the result unde'
+  MF ibm-conv6.cbl: today exit=3 out='' err='/home/demo/Workspaces/koopa-rs-t1287/design/probes/shared-storage/ibm-conv6.cbl:8:12: not supported: INSPECT with PP and SS, which share storage, as the manual calls the result und'
+  IBM ibm-before.cbl: today exit=0 out='40' err=''
+  IBM ibm-same.cbl: today exit=0 out='40' err=''
+  IBM ibm-conv.cbl: today exit=3 out='' err='/home/demo/Workspaces/koopa-rs-t1287/design/probes/shared-storage/ibm-conv.cbl:8:12: not supported: INSPECT with PP and SS, which share storage, as the manual calls the result unde'
+  IBM ibm-conv6.cbl: today exit=3 out='' err='/home/demo/Workspaces/koopa-rs-t1287/design/probes/shared-storage/ibm-conv6.cbl:8:12: not supported: INSPECT with PP and SS, which share storage, as the manual calls the result und'
+
+Guide example (docs/using/overlapping-operands.md after slice 2a):
+  MF guide-example.cbl default: exit=0 out='40' err=''
+  MF guide-example.cbl URR061=unguaranteed: exit=0 out='40' err=''
+  MF guide-remedy.cbl: exit=0 out='42' err=''
+  IBM guide-example.cbl default: exit=0 out='40' err=''
+  IBM guide-example.cbl URR061=unguaranteed: exit=0 out='40' err=''
+  IBM guide-remedy.cbl: exit=0 out='42' err=''
+
+Model summary: all row expectations match the rule; no other place in the model adds a pair.
+
+=== Today on main 3355bb4ed (binary 12-30 12:41): check, IR, lint, graph, and other dialects ===
+--- check MF in1.cbl
+--- check IBM in1.cbl
+--- check MF ins3.cbl
+/home/demo/Workspaces/koopa-rs-t1287/design/probes/shared-storage/ins3.cbl:10:12: uncertain: INSPECT with PP and CC, which share storage: the manual calls the result undefined, and the run stops here by default (URR061)
+--- check IBM ins3.cbl
+/home/demo/Workspaces/koopa-rs-t1287/design/probes/shared-storage/ins3.cbl:10:12: uncertain: INSPECT with PP and CC, which share storage: the manual calls the result undefined, and the run stops here by default (URR061)
+--- check MF ga1.cbl
+/home/demo/Workspaces/koopa-rs-t1287/design/probes/shared-storage/ga1.cbl:13:12: uncertain: INSPECT with PP and CC, which share storage: the manual calls the result undefined, and the run stops here by default (URR061)
+--- check IBM ga1.cbl
+/home/demo/Workspaces/koopa-rs-t1287/design/probes/shared-storage/ga1.cbl:13:12: uncertain: INSPECT with PP and CC, which share storage: the manual calls the result undefined, and the run stops here by default (URR061)
+--- check MF in4.cbl
+/home/demo/Workspaces/koopa-rs-t1287/design/probes/shared-storage/in4.cbl:9:12: uncertain: INSPECT with CC and CC, which share storage: the manual calls the result undefined, and the run stops here by default (URR061)
+--- check IBM in4.cbl
+/home/demo/Workspaces/koopa-rs-t1287/design/probes/shared-storage/in4.cbl:9:12: uncertain: INSPECT with CC and CC, which share storage: the manual calls the result undefined, and the run stops here by default (URR061)
+--- check MF in5.cbl
+/home/demo/Workspaces/koopa-rs-t1287/design/probes/shared-storage/in5.cbl:9:12: uncertain: INSPECT with CC and CC, which share storage: the manual calls the result undefined, and the run stops here by default (URR061)
+--- check IBM in5.cbl
+/home/demo/Workspaces/koopa-rs-t1287/design/probes/shared-storage/in5.cbl:9:12: uncertain: INSPECT with CC and CC, which share storage: the manual calls the result undefined, and the run stops here by default (URR061)
+--- check MF twice.cbl
+/home/demo/Workspaces/koopa-rs-t1287/design/probes/shared-storage/twice.cbl:10:12: uncertain: INSPECT with PP and CC, which share storage: the manual calls the result undefined, and the run stops here by default (URR061)
+--- check IBM twice.cbl
+/home/demo/Workspaces/koopa-rs-t1287/design/probes/shared-storage/twice.cbl:10:12: uncertain: INSPECT with PP and CC, which share storage: the manual calls the result undefined, and the run stops here by default (URR061)
+--- check MF counters.cbl
+--- check IBM counters.cbl
+--- check MF sympat.cbl
+/home/demo/Workspaces/koopa-rs-t1287/design/probes/shared-storage/sympat.cbl:10:12: uncertain: INSPECT with PP and DD, which share storage: the manual calls the result undefined, and the run stops here by default (URR061)
+--- check IBM sympat.cbl
+/home/demo/Workspaces/koopa-rs-t1287/design/probes/shared-storage/sympat.cbl:10:12: uncertain: INSPECT with PP and DD, which share storage: the manual calls the result undefined, and the run stops here by default (URR061)
+--- check MF symreg2.cbl
+/home/demo/Workspaces/koopa-rs-t1287/design/probes/shared-storage/symreg2.cbl:10:12: uncertain: INSPECT with PP and DD, which share storage: the manual calls the result undefined, and the run stops here by default (URR061)
+--- check IBM symreg2.cbl
+/home/demo/Workspaces/koopa-rs-t1287/design/probes/shared-storage/symreg2.cbl:10:12: uncertain: INSPECT with PP and DD, which share storage: the manual calls the result undefined, and the run stops here by default (URR061)
+--- check MF after.cbl
+/home/demo/Workspaces/koopa-rs-t1287/design/probes/shared-storage/after.cbl:10:12: uncertain: INSPECT with PP and CC, which share storage: the manual calls the result undefined, and the run stops here by default (URR061)
+--- check IBM after.cbl
+/home/demo/Workspaces/koopa-rs-t1287/design/probes/shared-storage/after.cbl:10:12: uncertain: INSPECT with PP and CC, which share storage: the manual calls the result undefined, and the run stops here by default (URR061)
+--- check MF item2.cbl
+/home/demo/Workspaces/koopa-rs-t1287/design/probes/shared-storage/item2.cbl:9:12: uncertain: INSPECT with SS and DD, which share storage: the manual calls the result undefined, and the run stops here by default (URR061)
+--- check IBM item2.cbl
+/home/demo/Workspaces/koopa-rs-t1287/design/probes/shared-storage/item2.cbl:9:12: uncertain: INSPECT with SS and DD, which share storage: the manual calls the result undefined, and the run stops here by default (URR061)
+--- check MF refmod.cbl
+--- check IBM refmod.cbl
+--- check MF subpat.cbl
+--- check IBM subpat.cbl
+--- check MF in1d.cbl
+--- check IBM in1d.cbl
+--- check MF order.cbl
+/home/demo/Workspaces/koopa-rs-t1287/design/probes/shared-storage/order.cbl:10:12: uncertain: INSPECT with PP and CC, which share storage: the manual calls the result undefined, and the run stops here by default (URR061)
+--- check IBM order.cbl
+/home/demo/Workspaces/koopa-rs-t1287/design/probes/shared-storage/order.cbl:10:12: uncertain: INSPECT with PP and CC, which share storage: the manual calls the result undefined, and the run stops here by default (URR061)
+--- check MF ibm-before.cbl
+--- check IBM ibm-before.cbl
+--- check MF ibm-same.cbl
+--- check IBM ibm-same.cbl
+--- check MF ibm-conv.cbl
+/home/demo/Workspaces/koopa-rs-t1287/design/probes/shared-storage/ibm-conv.cbl:8:12: uncertain: INSPECT with PP and SS, which share storage: the manual calls the result undefined, and the run stops here by default (URR061)
+--- check IBM ibm-conv.cbl
+/home/demo/Workspaces/koopa-rs-t1287/design/probes/shared-storage/ibm-conv.cbl:8:12: uncertain: INSPECT with PP and SS, which share storage: the manual calls the result undefined, and the run stops here by default (URR061)
+--- check MF ibm-conv6.cbl
+/home/demo/Workspaces/koopa-rs-t1287/design/probes/shared-storage/ibm-conv6.cbl:8:12: uncertain: INSPECT with PP and SS, which share storage: the manual calls the result undefined, and the run stops here by default (URR061)
+--- check IBM ibm-conv6.cbl
+/home/demo/Workspaces/koopa-rs-t1287/design/probes/shared-storage/ibm-conv6.cbl:8:12: uncertain: INSPECT with PP and SS, which share storage: the manual calls the result undefined, and the run stops here by default (URR061)
+--- IR MF order.cbl
+    a subscript#16+8 = CC#12+1
+    inspect SS@4+8 count all "1" in CC#12+1 count all PP@12+1 in DD-TABLE(a subscript#16+8)#13+1
+    display CC#12+1, DD-TABLE(1)#13+1, DD-TABLE(2)#13+1, DD-TABLE(3)#13+1
+    leave
+1:
+    leave
+2:
+    go to 1
+--- IR IBM order.cbl
+    a subscript#14+8 = CC#10+1
+    inspect SS@2+8 count all "1" in CC#10+1 count all PP@10+1 in DD-TABLE(a subscript#14+8)#11+1
+    display CC#10+1, DD-TABLE(1)#11+1, DD-TABLE(2)#11+1, DD-TABLE(3)#11+1
+    leave
+1:
+    leave
+2:
+    go to 1
+--- IR MF in1.cbl
+PROGRAM INS(SS, CC, DD, PP)  (4 bytes of data)
+0:
+    check that INSPECT has no shared storage in SS@p0:0+8 and CC#p1:0+1, SS@p0:0+8 and DD#p2:0+1, PP@p3:0+1 and DD#p2:0+1
+--- run GC in1.cbl
+40
+--- run GC ins3.cbl
+/home/demo/Workspaces/koopa-rs-t1287/design/probes/shared-storage/ins3.cbl:10:12: not supported: INSPECT TALLYING with PP in a phrase after one whose counter changes it, as GnuCOBOL does one phrase after the other
+--- run RM ins3.cbl
+What the program does may depend on rules which are only assumed: run.byte-order
+40
+--- run ISO in1.cbl
+40
+--- IBM p.387 exact sentence checked in 6.4 PDF p.387 and 6.5 PDF p.394: "If identifier-4, identifier-6, or identifier-7 occupies the same storage area as identifier-1, the result of the execution of this statement is undefined, even if they are defined by the same data description entry."
+--- message of a pair of the same item CC and CC today:
+not supported: INSPECT with CC and CC, which share storage
