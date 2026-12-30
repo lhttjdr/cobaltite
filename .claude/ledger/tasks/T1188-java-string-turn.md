@@ -2,7 +2,7 @@
 id: T1188
 title: "Java: STRING and UNSTRING use an operand when the statement comes to it"
 short: "Java：STRING/UNSTRING 过早取用操作数而误停"
-state: running
+state: review
 priority: high
 size: M
 estimate_h: 4.5
@@ -16,7 +16,9 @@ batch: 304
 branch: t1188-java
 worktree: koopa-rs-t1188-java
 progress: 70
-updated: 2026-12-30 20:02
+updated: 2026-12-30 20:55
+actual_min: 85
+commits: [cb7d294b5, 798837589]
 ---
 
 ## Brief
@@ -27,7 +29,7 @@ studies/found-2026-12-30.md section 2, No. 2, with the assumption of G4 (section
 
 - 2026-12-30 18:12 → 18:39 task-investigator (T1257, T1258, T1227, T1188 in one session)
 - 2026-12-30 18:40 → 2026-12-30 19:26 feasibility-checker (from the first trial; check and design of T1257, T1258, T1227, T1188 in one session)
-- 2026-12-30 19:30 → (open) java-engineer
+- 2026-12-30 19:30 → 2026-12-30 20:55 java-engineer (85 min, about 45 of them waiting for a place of local-run.sh)
 
 ## Log
 
@@ -36,6 +38,8 @@ studies/found-2026-12-30.md section 2, No. 2, with the assumption of G4 (section
 
 - 2026-12-30 20:02: code, tests, docs written from the design (progress 70: all but review, compile in the pool and unit test). 101 programs of string_turn_cases.txt are as written with run of main (selfcheck/T1188-logs/run-of-main.log). selfcheck/T1188-code.tsv; five cells of the matrix corrected, 11 lines added.
 - 2026-12-30 20:02: three things the design does not say, met while coding: see "For the reviewer".
+
+- 2026-12-30 20:55: committed as 798837589. local-run.sh check cobaltite-java and cobaltite-cli with their tests: no warning (selfcheck/T1188-logs/check.log). It ended with 1 for a fault of the base, isAlphanumeric twice in CobolSql.java: 6fa19ec44 picked as cb7d294b5, the Java runtime compiles. docs_contents, manual_pages, design_cases: 11 passed. Text part of the precheck clean; its other parts, and every Java program, wait for the pool.
 
 ## For the reviewer: where the code does more than the design, or stops short of it
 
@@ -67,3 +71,10 @@ Counts expected: string_turn_cases 101 programs in three ways, CHK 8, no `kipped
 - **Five cells of the matrix** (`uns-nodel` partlen in MF, IBM, GC and odo in GC, `uns-delin` odo in GC) say "none: right today", but Java refuses there what run executes. They are refusals with a message which stay: correct the cells.
 - The list of functions which cannot fail has a test for each name, and one for a function which is not in it.
 - A program whose STRING now takes one step for each sender: compare text, POINTER and the phrases with run for a target which is a part with a variable start, a group and a national item.
+
+## Result
+
+- Code: `can_fail`, `place_can_fail`, `takes_any_characters` in missing.rs; five users in strings.rs, and the target of STRING.
+- Tests: `string_turn_cases` (101 programs, CALLS-1221, 1222, 1720 to 1732 without 1730), two tests in looks.rs (1730; ten operands which never wait and ten which do), a new example in the guide test of string_subscripts.rs; 16 rows of SHS and CHK are `ok`.
+- NOT run: anything in Java with this change. No program was translated with it; the commands are above.
+- Open: point 4 of "For the reviewer". Outside of the task, a wrong result of Java on main: FUNCTION REVERSE of a national item reverses the bytes, not the characters (functions.rs, `TextFunction::Reverse`; nrev.cbl in selfcheck/T1188-logs/found-while-coding.log).
