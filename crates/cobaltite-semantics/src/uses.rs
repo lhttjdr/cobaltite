@@ -2302,9 +2302,11 @@ fn overlap(p: &Program, a: ItemId, b: ItemId) -> bool {
     }
 }
 
-/// Whether a reference modifier comes with a name.
+/// Whether a name is one of an operand with a reference modification: its own name or a qualifier. A name in a subscript, in an argument
+/// or in a reference modification stands for an operand of its own, which ends there.
 fn says_part(node: &Rc<Tree>) -> bool {
-    path(node).iter().any(|n| ["identifier", "identifier_format2"].iter().any(|i| n.is_node_named(i)) && first_below(n, "referenceModifier").is_some())
+    let mut around = path(node).into_iter().rev().take_while(|n| !is_within_operand(n));
+    around.any(|n| ["identifier", "identifier_format2"].iter().any(|i| n.is_node_named(i)) && has_part(&n))
 }
 
 /// Whether a step returns to the caller, if there is one.

@@ -2,8 +2,6 @@
 
 Which part, and which function, belongs to an operand, and which only stands in one of its subscripts or arguments. One question, with one function for all places in `cobaltite-semantics`. Cases: [cases/own-part.tsv](cases/own-part.tsv).
 
-State: not in the code yet. Rows which are wrong today are `defect`; rows `no-test` are right today and have to stay so.
-
 ## Purpose and limits
 
 - A reference modification belongs to the identifier which it follows, and is evaluated after the subscripts of that (HRLHLHCLANU045F005; Enterprise COBOL 6.4 Language Reference, PDF p. 104). So `T (FUNCTION NUMVAL (P (1:1)))` is the whole element of T, with the class and length of T; the part is one of P.
@@ -33,7 +31,7 @@ pub(crate) fn has_part(node: &Rc<Tree>) -> bool
 ```
 
 1. `own_below` goes through the children in their order. A child with one of `names` is the answer. A child of the list `WITHIN` is passed over with all that is in it: `subscript`, `qualifiedSubscript`, `plainSubscript`, `argument`, `managedArguments`, `referenceModifier`. Into any other child it goes on.
-2. The name is compared before the list, so `referenceModifier` can be asked for.
+2. The name is compared before the list, so `referenceModifier` can be asked for. The grammar makes no node of `qualifiedSubscript` and `plainSubscript` at present (`Cobol.kg`, private definitions): what they have is `subscript`.
 3. `own_part` is `own_below (node, ["referenceModifier"])`, and `has_part` is `own_part (node).is_some ()`. It exists once.
 
 Why `argument` is in the list and `function` is not:
@@ -43,29 +41,29 @@ Why `argument` is in the list and `function` is not:
 
 ## Places
 
-| Place | Asks today | Asks then | Rows |
-| --- | --- | --- | --- |
-| `types.rs`, `operand` | `first_below (…, "referenceModifier")` | `own_part`; the length is that of this part | OWP-001 to 009, 011 to 015, 060 to 091 |
-| `types.rs`, `local_of` | the same, behind the question for a subscript | `has_part` | no effect |
-| `types.rs`, `initialize` | the same | `has_part` | OWP-016, 017 |
-| `prototypes.rs`, `given`, `COMPUTED` | any function, address or length below the identifier | `own_below (&identifier, &COMPUTED)`. USING and RETURNING come here, of a CALL with a call prototype and of one by the header of the program (`prototypes/called_as.rs`) | OWP-018, 020 to 039 |
-| `prototypes.rs`, `given`, the part | `first_below` | `own_part` | OWP-025, 027, 028, 036 to 039 |
-| `calls.rs`, `misused`: `is_text`, `is_whole` | `first_below` | `has_part` | OWP-040, 041 |
-| `calls.rs`, `arguments` | `first_below` | `has_part` | OWP-042 to 044 |
-| `calls.rs`, `in_item`, and `values` for a MOVE to the name | `first_below` | `has_part` | OWP-045, 046 |
-| `given.rs`, `bytes_of` | `first_below` | `own_part`. The node can be an `arg` or a `lengthOf`; `own_below` goes through both | OWP-047 to 049 |
-| `uses.rs`, `says_part` | goes up from the name to the statement and asks each identifier | see below | OWP-050 to 053 |
-| `texts.rs`, `value`: the function | the first function anywhere below | `own_below (node, &["function", "functionWithoutKeyword"])` | OWP-055 |
-| `texts.rs`, `value`: the part, twice | `first_below` | `own_part` | OWP-054 to 056 |
-| `texts.rs`, `change`, twice | `first_below`, behind the question for a subscript | `own_part`, `has_part` | no effect |
-| `resolve.rs`, `screen_dereference` | `first_below` | `own_part`. The subscripts are walked before it, so nothing is read twice | OWP-058 |
+| Place | Asks | Rows |
+| --- | --- | --- |
+| `types.rs`, `operand` | `own_part`; the length is that of this part | OWP-001 to 009, 011 to 015, 060 to 091 |
+| `types.rs`, `local_of` | `has_part` | no effect |
+| `types.rs`, `initialize` | `has_part` | OWP-016, 017 |
+| `prototypes.rs`, `given`, `COMPUTED` | `own_below (&identifier, &COMPUTED)`. USING and RETURNING come here, of a CALL with a call prototype and of one by the header of the program (`prototypes/called_as.rs`) | OWP-018, 020 to 039 |
+| `prototypes.rs`, `given`, the part | `own_part` | OWP-025, 027, 028, 036 to 039 |
+| `calls.rs`, `misused`: `is_text`, `is_whole` | `has_part` | OWP-040, 041 |
+| `calls.rs`, `arguments` | `has_part` | OWP-042 to 044 |
+| `calls.rs`, `in_item`, and `values` for a MOVE to the name | `has_part` | OWP-045, 046 |
+| `given.rs`, `bytes_of` | `own_part`. The node can be an `arg` or a `lengthOf`; `own_below` goes through both | OWP-047 to 049 |
+| `uses.rs`, `says_part` | see below | OWP-050 to 053 |
+| `texts.rs`, `value`: the function | `own_below (node, &["function", "functionWithoutKeyword"])` | OWP-055 |
+| `texts.rs`, `value`: the part, twice | `own_part` | OWP-054 to 056 |
+| `texts.rs`, `change`, twice | `own_part`, `has_part` | no effect |
+| `resolve.rs`, `screen_dereference` | `own_part`. The subscripts are walked before it, so nothing is read twice | OWP-058 |
 
 `says_part` goes up from a name. It looks at the nodes of `path (node)` from the name to the statement and ends at the first one of the list `WITHIN`, which is shared with `own_below`. An identifier before that with `has_part` makes the answer yes. So:
 
 - L in `T OF L (1:1)` and in `L (1:1)`: yes.
 - L in `X2 (L) (1:1)`, in `B (L:1)` and in `FUNCTION TRIM (L) (1:1)`: no. The number, or the argument, is read whole.
 
-After this, no place of `cobaltite-semantics` asks `first_below (…, "referenceModifier")`.
+No place of `cobaltite-semantics` asks `first_below (…, "referenceModifier")`.
 
 ## Places which stay
 
@@ -79,7 +77,7 @@ After this, no place of `cobaltite-semantics` asks `first_below (…, "reference
 
 ## Decisions
 
-- **The lowering needs no change.** It asks the direct child, and executes the operand as it does with `T (2)`: the same operand written `G::T (…)`, which `types.rs` does not look at, runs right today in all three ways (OWP-010). An argument with a prototype is passed by the code of a CALL without one (`prototyped_argument`).
+- **The lowering needs no change.** It asks the direct child, and executes the operand as it does with `T (2)`: the same operand written `G::T (…)`, which `types.rs` does not look at, runs right in all three ways (OWP-010). An argument with a prototype is passed by the code of a CALL without one (`prototyped_argument`).
 - **IBM keeps its refusal of an expression with a function as a subscript** (OWP-008); only the wrong message beside it goes.
 - **A part of the operand itself is still a part** when a subscript has one too, and its own length counts, not that of the inner one (OWP-009, 012, 014, 027, 049, 051).
 - **A function or a length in the operand's own part does not make the operand a function** (OWP-036 to 039). `own_below` passes over `referenceModifier` when it is asked for `COMPUTED`, and `length_of_part` finds the bytes: with an integer as the length they are known, whatever the start is; with a function or `LENGTH OF` as the length they are not known before the run. The result is that of the same part with an item N.
@@ -123,17 +121,12 @@ Affected are only programs with a reference modification within a subscript, and
 
 | Rows | Test |
 | --- | --- |
-| OWP-001 to 010, 018, 020 to 039, 060 to 074 | programs of `call_cases.txt`, run in three ways, in a table function of their own as `linkage_part_cases`; a case for each dialect named |
-| OWP-011 to 017, 040 to 053, 058 | `crates/cobaltite-semantics/tests/types.rs` and `calls.rs`; status and words of `check` and `lint` in `apps/cobaltite-cli/tests/lint.rs` |
-| OWP-047, 048 | also `graph_cases` |
-| OWP-080 to 091 | a table of statement, kind and dialect in `crates/cobaltite-semantics/tests/types.rs`, with all pairs of these rows: the findings with a part in the subscript are those of the plain form, but for the text of the subscript |
+| OWP-001 to 010, 017, 018, 020 to 039, 060 to 074 | `own_part_cases.txt`, run in three ways by `call_cases.rs::own_part_cases`; a case for each dialect named. `lint.rs::own_part_checks` runs `check` on them too |
+| OWP-011 to 017, 040 to 053, 058 | `own_part_checks.txt`: all that `check` tells, its status, and the same with `lint`, by `lint.rs::own_part_checks`; OWP-047 and 048 also with `analyze` there |
+| OWP-060 to 091 | `crates/cobaltite-semantics/tests/types.rs` with `own_part_pairs.tsv`: 101 statements with 13 kinds in three dialects. The findings with a part in the subscript are those of the plain form, but for the text of the subscript, with the same certainty; the pairs of each row are counted |
 | OWP-054 to 056 | `crates/cobaltite-semantics/tests/dataflow.rs`; OWP-054 with `cobaltite sql` too |
-| OWP-057 | a unit test in `syntax.rs`: each form with its part |
-
-## Order of the work
-
-1. `syntax.rs`, `types.rs`, `prototypes.rs`: OWP-001 to 039, 057, 060 to 091, with both sections of the guide.
-2. The other places: OWP-040 to 056, 058, and the lines of the guide for OWP-043, 050, 052 and 053.
+| OWP-057 | unit tests in `syntax.rs`: each form with its part, and each node of `WITHIN` |
+| OWP-043, 050, 070 to 074 | `lint.rs`, the programs of both sections of the guide in three languages |
 
 ## Known limits
 
