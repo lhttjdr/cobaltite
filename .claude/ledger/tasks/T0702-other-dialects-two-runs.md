@@ -1,7 +1,7 @@
 ---
 id: T0702
 title: Other dialects - two cobaltite runs that update one relative or indexed file lose updates silently
-state: review
+state: running
 priority: medium
 owner: runtime-engineer
 size: S
@@ -21,10 +21,12 @@ T0676 locks the file only for Micro Focus. For IBM, GnuCOBOL, Fujitsu, Hitachi, 
 From the final review of T0676: in a folder without write permission CLOSE now writes in place (before: status 30), so two runs of the other dialects can undo each other's changes there too.
 
 ## Time
+- 2026-12-30 14:12 → (open) runtime-engineer (code)
 - 2026-12-30 14:02 → 2026-12-30 14:11 internal-designer (design, return 1) 9 min
 - 2026-12-30 13:24 → 2026-12-30 13:56 internal-designer (design) 32 min
 
 ## Log
+- 2026-12-30 14:28 runtime-engineer: main merged; Rust and Java of T0702 written, tests in two_runs/dialects.rs; first build in the pool. MADE stays for the order of the keys only: without it the order of duplicates is wrong where the file has its orders (FBR-184, tried: scratch T0702/code/MADE.cbl).
 - 2026-12-30 13:53 internal-designer: design of T0702 and T1209 in t0702-locks: design/files-between-runs.md (two sections "Other dialects"), rows FBR-052 and FBR-140 to 180, evidence `other-dialects-two-runs`. Trials: selfcheck/T0702-logs/design-*.log. Code by my count 5 h for T0702, 2 h for T1209.
 - 2026-12-30 13:10 task-investigator: study: true in main (GC and IBM lose the first update). ACU, RM, Fujitsu and Hitachi do not run such programs: nothing to do. studies/T0702.md; D1 to D3 wait for the PM; 3.5 h and 1.5 h.
 

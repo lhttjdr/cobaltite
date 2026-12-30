@@ -882,3 +882,5 @@ time	task	verb	gate	who	what	back to
 2026-12-30 14:21	T0614	submit	design	internal-designer	e641b9a5d in t0614-hitachi-run, after return 2: diff 955a908f0..e641b9a5d, 164 rows; docs tests 11/11	
 2026-12-30 14:21	T1182	pass	design	design-reviewer	round 3, both parts: CICS ae6841d90: UCI056 table checked cell by cell with both readings, CDL-161, 172, 173 accepted, ILLOGIC for an ESDS address by CICS/MVS p. 80; DL/I 5200ce6c9: DLI-172, DLI-177, table of 1976	
 2026-12-30 14:21	T0614	pass	design	design-reviewer-t0614	round 3, e641b9a5d: the four faults corrected; HIT-111, 112, 165, 166 agree with S 434, 557, 558 and H 124; 164 rows, each in one line of section 8	
+2026-12-30 14:24	T1211	submit	design	T1189-author	small: c486444a7, 99e678d3c, d45418477 in t1211-ids (on t1189-search-all); COV-010, 016 to 023, 025; coverage 16/16; 187984 statements of 26087 programs have the id of the graph; one red test of the precheck is red on main too	
+2026-12-30 14:27	T1221	submit	study	a6b84ed60a35f840c	review 1 of T1189, points 1 to 4	

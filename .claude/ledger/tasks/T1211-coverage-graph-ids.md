@@ -9,7 +9,7 @@ estimate_h: 1.5
 depends: [T1189]
 claims: [crates/cobaltite-semantics/src/flow.rs, crates/cobaltite-graph/src/lib.rs, crates/cobaltite-ir/src/statements.rs, crates/cobaltite-ir/src/lower.rs, apps/cobaltite-cli/src/ids.rs, apps/cobaltite-cli/src/coverage.rs, crates/cobaltite-native/src/coverage.rs, apps/cobaltite-cli/tests/three_ways.rs, docs/execution/coverage.md, design/coverage.md]
 branch: t1211-ids
-commits: [c486444a7, 99e678d3c]
+commits: [c486444a7, 99e678d3c, d45418477]
 actual_min: 42
 worktree: /home/demo/Workspaces/koopa-rs-t1211-ids
 progress: 95
@@ -51,4 +51,4 @@ COV-010 (defect): coverage numbers WHEN before AT END, the graph follows the tex
 
 ## Result
 
-- 2026-12-30 14:21 c486444a7, 99e678d3c: one numbering for graph and coverage; no id of the graph changed.
+- 2026-12-30 14:21 c486444a7, 99e678d3c, d45418477: one numbering for graph and coverage; no id of the graph changed.

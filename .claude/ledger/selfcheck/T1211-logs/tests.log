@@ -1,12 +1,12 @@
-pool-run: took i-028999688ff54d86c (2 other runs there)
-    Finished `test` profile [optimized] target(s) in 0.10s
+pool-run: took i-028999688ff54d86c (3 other runs there)
+    Finished `test` profile [optimized] target(s) in 0.11s
      Running tests/coverage.rs (/home/ubuntu/t/debug/build/cobaltite-cli/00d487fcd01c46d6/out/coverage-00d487fcd01c46d6)
 
 running 16 tests
 test tcpserver_which_cannot_listen ... ok
-test conditions_and_mcdc ... ok
 test evaluate_also ... ok
-    Finished `dev` profile [optimized] target(s) in 0.10s
+test conditions_and_mcdc ... ok
+    Finished `dev` profile [optimized] target(s) in 0.11s
 test counts_of_runs_are_added ... ok
 test dump_and_reset_while_running ... ok
 test the_example_of_search_all_runs ... ok
@@ -21,27 +21,30 @@ test jacoco_report_tells_nothing_false_of_loops_in_copybooks ... ok
 test search_all_is_counted ... ok
 test jacoco_report_maps_phrases_to_their_statements ... ok
 
-test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.77s
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.00s
 
-    Finished `test` profile [optimized] target(s) in 0.10s
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 4.14s
+  Executable tests/three_ways.rs (/home/ubuntu/t/debug/build/cobaltite-cli/e45b2300d6536730/out/three_ways-e45b2300d6536730)
+    Finished `test` profile [optimized] target(s) in 0.11s
      Running tests/three_ways.rs (/home/ubuntu/t/debug/build/cobaltite-cli/e45b2300d6536730/out/three_ways-e45b2300d6536730)
 
 running 1 test
     Finished `dev` profile [optimized] target(s) in 0.10s
-ids of coverage: 187984 statements of 26087 programs, of 49488
+ids of coverage: 187984 statements of 26087 programs, of 49488; with EXEC, WHENEVER, INVOKE, declaratives: [2147, 12, 1189, 308]
 test ids_of_coverage_are_those_of_the_graph ... ok
 
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 28 filtered out; finished in 41.95s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 28 filtered out; finished in 46.61s
 
 commit   ok        1 s
 text     ok        0 s
-check    ok        1 s
-clippy   ok       24 s
+check    ok        2 s
+clippy   ok       26 s
 rules    ok        8 s
-tests    ok        0 s
 
-precheck of 99e678d3c against c486444a7: ok (34 s)
-  commit ok, text ok, check ok, clippy ok, rules ok, tests ok
+precheck of d45418477 against 99e678d3c: ok (37 s)
+  commit ok, text ok, check ok, clippy ok, rules ok
+  without the tests of the changed crates (--no-tests)
   cargo test -p cobaltite-rules --test dialect_questions --test docs_contents --test manual_pages --test unspecified --test old_names --test design_cases --test every_form: 45 passed, 0 failed, 0 ignored (7 binaries)
-pool-run: sccache: Compile requests 44 Cache hits 0 Cache misses 0 Non-cacheable calls 44 
+pool-run: sccache: Compile requests 46 Cache hits 0 Cache misses 0 Non-cacheable calls 46 
 exit 0
