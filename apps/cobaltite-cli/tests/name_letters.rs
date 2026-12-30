@@ -520,7 +520,7 @@ fn qualified_argument_with_case_hrcdrhcdir1r() {
         let said = format!("{}{}", String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr));
         assert_eq!(said.contains("A OF G has only 2 bytes") && said.contains("[CAL002]"), is_told, "{name}: {said}");
         // The graph passes A of G to L, or knows no program.
-        std::fs::write(f.0.join("cobaltite.toml"), "[project]\nname = \"p\"\nsources = [\"main.cbl\"]\n\n[source]\nformat = \"free\"\ndialect = \"mf\"\n").unwrap();
+        std::fs::write(f.0.join("cobaltite.toml"), "[project]\nname = \"p\"\nsources = [\".\"]\n\n[source]\nformat = \"free\"\ndialect = \"mf\"\n").unwrap();
         let _ = std::fs::remove_dir_all(f.0.join("graph"));
         let o = f.cobaltite(&["analyze", "--project", ".", "--compress", "none", "-o", "graph"]);
         assert!(o.status.success(), "{}", String::from_utf8_lossy(&o.stderr));

@@ -1780,7 +1780,7 @@ fn a_value_in_a_copybook_under_a_redefinition_hrlhlhpdf40r() {
     let mf = Folder::new("value-in-copybook", &[("all/BAD.cbl", bad), ("all/GOOD.cbl", good), ("all/PARTS.cpy", "   05 Y PIC 9(4) VALUE 2026.\n   05 M PIC 99 VALUE 12.\n"), ("all/PICV.cpy", "PIC 9(4) VALUE 1.\n")]);
     let sql = Folder::new("value-in-member", &[("all/HOST1.cbl", host), ("all/HOSTF.cpy", "           05 HNAME PIC X(5) VALUE \"ab\".\n")]);
     let free: &[&str] = &["--format", "free", "--dialect", "MF", "--preprocess"];
-    let oracle: &[&str] = &["--dialect", "MF", "--sql", "oracle", "--preprocess"];
+    let oracle: &[&str] = &["--dialect", "MF", "--sql", "oracle", "--preprocess", "-I", "all"];
     // The file and the line of each VALUE, and the program and the line which brought it in.
     let of_mf = [("PARTS.cpy", 1, "BAD.cbl", 7), ("PARTS.cpy", 2, "BAD.cbl", 7), ("PICV.cpy", 1, "BAD.cbl", 10)];
     for (f, options, wanted) in [(&mf, free, &of_mf[..]), (&sql, oracle, &[("HOSTF.cpy", 1, "HOST1.cbl", 8)])] {
