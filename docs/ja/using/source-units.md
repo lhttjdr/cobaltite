@@ -102,5 +102,5 @@ cobaltite check --dialect MF --preprocess src
 
 ## 今もプログラムであるもの
 
-- **見出し部がない**プログラムの名前は、ファイルの名前です（HRLHLHPDFX01）。指令 `CASE` では[大文字と小文字もファイル名のとおり](program-names.md)です。`PROGRAM-ID` をテキストがない `COPY` の直後に書いているときは、それがそのプログラムの名前です（HHCLCHCALL17）。ほかの部の後にある場合や、原型（`IS EXTERNAL`、`IS PROTOTYPE`）の場合はそうではなく、コピーブックのテキストが必要です。`PROCEDURE DIVISION` とその後の文が必要で、その前にほかの部があってもかまいません。
+- **見出し部がない**プログラムの名前は、ファイルの名前です（HRLHLHPDFX01）。指令 `CASE` では[大文字と小文字もファイル名のとおり](program-names.md)です。`PROGRAM-ID` をテキストがない `COPY` の直後に書いているときは、それがそのプログラムの名前です（HHCLCHCALL17）。ほかの部の後にある場合や、原型（`IS EXTERNAL`、`IS PROTOTYPE`）の場合はそうではなく、従来の結果のままになります。`PROGRAM-ID` のないプログラムの `IDENTIFICATION DIVISION` の直前に `COPY` があっても独立したユニットにならず、プログラムの名前はファイルの名前のままです。`PROCEDURE DIVISION` とその後の文が必要で、その前にほかの部があってもかまいません。
 - **手続き部がない**プログラムは何もしません（HRLHLHPDF601）。名前と `END PROGRAM` があるとき、またはファイルにそれだけがあるときは、警告は出ません。
