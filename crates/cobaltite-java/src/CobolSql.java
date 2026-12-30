@@ -10192,7 +10192,7 @@ final class CobolSql {
                 CobolDescription.Answer a = required(answer, error);
                 int n = (int) rowCount(s, null);
                 int gotRows = a.rows == null ? n : a.rows.size();
-                if (gotRows >= 1 && gotRows < n && !a.tellsCode) {
+                if (gotRows >= 1 && gotRows < n && !a.tellsCode && s.openEsql == null) {
                     throw lacks(a, "sqlcode", "there are less rows than in the tables");
                 }
                 Result2 result = severalRows(s, a, n, description);
@@ -18712,10 +18712,74 @@ final class CobolSql {
         return a.line == 0 ? a.ending.rows != null : a.rows != null && a.ending.rows == null;
     }
 
+    /** `open_esql_select`: whether `s` is a SELECT or WITH ... SELECT of OpenESQL, which the rule of its SELECT INTO host tables applies to. */
+    static boolean openEsqlSelect(Sql s) {
+        if (s.openEsql == null) {
+            return false;
+        }
+        List<String> words = CobolDescription.words(s.text);
+        return !words.isEmpty() && (words.get(0).equals("SELECT") || words.get(0).equals("WITH"));
+    }
+
+    /** `open_esql_tables_more`: how a SELECT INTO host tables of OpenESQL ends when it finds more rows than the elements it is for. */
+    static CobolDescription.Ending openEsqlTablesMore(Sql s) {
+        OpenEsqlOptions o = s.openEsql;
+        CobolDescription.Ending ending = new CobolDescription.Ending();
+        if (o.checkSingleton == null && !o.ansi92Entry) {
+            ending.code = 1;
+            ending.state = "21000";
+            ending.warnings.add(4);
+        } else if (o.checkSingleton != null && !o.checkSingleton) {
+            ending.code = 0;
+            ending.state = "00000";
+        } else if (o.checkSingleton != null) {
+            ending.code = -811;
+            ending.state = "21000";
+            ending.warnings.add(4);
+        } else {
+            ending.code = -1;
+            ending.state = "21000";
+            ending.warnings.add(4);
+        }
+        return ending;
+    }
+
+    /** `refused_at` with the levels of `s.unspecified` (Rust `decide_at`), for a static helper. */
+    static String refusedAt(Sql s, String code, String place) {
+        String level = s.unspecified.getOrDefault(code, "refuse");
+        if (!level.equals("refuse") && !level.equals("measured") && !level.equals("unguaranteed")) {
+            return place + " (" + code + ": the statement carries the level \"" + level + "\", which is not a level of the policy, which is a defect of Cobaltite)";
+        }
+        Unspecified.Decision d = Unspecified.decide(code, level);
+        if (d.accepted) {
+            return place + " (" + code + ": the value " + d.value + " cannot be taken here yet, which is a defect of Cobaltite)";
+        }
+        return place + " (" + d.text + ")";
+    }
+
+    /** `open_esql_tables_fewer`: how a SELECT INTO host tables of OpenESQL ends when it finds `given` rows, fewer than the `n` elements it is for. */
+    static CobolDescription.Ending openEsqlTablesFewer(Sql s, int given, int n, String text) {
+        String place = "not supported: a SELECT INTO which finds " + given + " rows for the " + n + " elements of its host tables which it is for, as no page gives its SQLCODE then (SELECT INTO, HRDBRHESQL0T of Visual COBOL 11.0): " + text;
+        String level = s.unspecified.getOrDefault("USQ086", "refuse");
+        Unspecified.Decision d = null;
+        if (level.equals("refuse") || level.equals("measured") || level.equals("unguaranteed")) {
+            d = Unspecified.decide("USQ086", level);
+        }
+        if (d == null || !d.accepted) {
+            throw wrong(refusedAt(s, "USQ086", place));
+        }
+        noted(d);
+        CobolDescription.Ending ending = new CobolDescription.Ending();
+        ending.code = 0;
+        ending.state = "00000";
+        return ending;
+    }
+
     /** `several_rows`: for a statement which has INTO with tables, for `n` rows. */
     static Result2 severalRows(Sql s, CobolDescription.Answer a, int n, CobolDescription.Description description) {
         CobolDescription.Ending ending = a.ending.copy();
         List<List<CobolDescription.Cell>> rows;
+        boolean selectOpenEsql = openEsqlSelect(s);
         if (a.rows == null) {
             if (ending.code < 0 || ending.code == notFound(description, s)) {
                 rows = List.of();
@@ -18731,18 +18795,34 @@ final class CobolSql {
                 r.count = ending.code >= 0 ? r.rows.size() : null;
                 return r;
             }
+            if (selectOpenEsql) {
+                if (!a.tellsCode) {
+                    // A fresh ending: an answer without `sqlcode` tells no ending.
+                    ending = openEsqlTablesMore(s);
+                }
+                Result2 r = new Result2();
+                r.rows = new ArrayList<>(a.rows.subList(0, n));
+                r.ending = ending;
+                r.count = ending.code >= 0 || !a.tellsCode ? r.rows.size() : null;
+                return r;
+            }
             throw wrong("the answer in line " + a.line + " of the description of the input has " + a.rows.size() + " rows, but this statement gets " + n + ": " + shortly(s.text));
         } else {
             rows = a.rows;
         }
         if (rows.size() < n && !a.tellsCode) {
-            ending.code = notFound(description, s);
+            if (selectOpenEsql && !rows.isEmpty()) {
+                ending = openEsqlTablesFewer(s, rows.size(), n, shortly(s.text));
+            } else {
+                ending.code = notFound(description, s);
+            }
         }
         Result2 r = new Result2();
         r.rows = new ArrayList<>(rows);
         r.ending = ending;
         // Pro*COBOL: those before the row of an error are "the number of rows processed successfully" (Programmer's Guide 10.2, 7-6).
-        r.count = ending.code >= 0 || s.oracle != null && a.rows != null ? rows.size() : null;
+        // OpenESQL keeps n rows in the tables with the directives which give a negative SQLCODE (-811, -1), and SQLERRD(3) is n.
+        r.count = ending.code >= 0 || s.oracle != null && a.rows != null || s.openEsql != null && !rows.isEmpty() ? rows.size() : null;
         return r;
     }
 

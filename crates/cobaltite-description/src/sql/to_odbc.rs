@@ -149,7 +149,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     // The lowering lets only FETCH NEXT put rows into host tables (`fetch` of cobaltite-ir).
                     SqlAction::Fetch { from: FetchFrom::Next, is_rowset: false, .. } => s.into.iter().all(|h| h.occurs.is_some()),
                     SqlAction::Execute if s.into.is_empty() => ["INSERT", "UPDATE", "DELETE"].contains(&first),
-                    SqlAction::Execute => first == "SELECT" && s.into.iter().all(|h| h.occurs.is_some()),
+                    SqlAction::Execute => (first == "SELECT" || first == "WITH") && s.into.iter().all(|h| h.occurs.is_some()),
                     // The lowering lets them be all of USING or none (`sql_rows` of cobaltite-ir).
                     SqlAction::ExecutePrepared { .. } => s.into.is_empty() && using(s).iter().all(|h| h.occurs.is_some()),
                     // CALL and EXECSP: "if one parameter is passed as an array, then all parameters must be arrays" (Working
@@ -2537,10 +2537,10 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     /// SELECT INTO host tables, `t` with the parameters `p`: they get as many rows "as the smallest of
     /// the maximum size of the array, the value of host_integer, or the number of rows returned"
     /// (SELECT INTO, HRDBRHESQL0T of Visual COBOL 11.0), and SQLERRD(3) the number. No row is 100, as
-    /// for a SELECT INTO of no row. Before the host variables get anything, the points USQ085, more
-    /// rows than the elements it is for (the smaller of their size and FOR), as the page does not say
-    /// whether SQLWARN4 and +1 tell of the others as for one row, and USQ086, fewer but some, of
-    /// which no page gives the SQLCODE (the answers of a description need `sqlcode` then too).
+    /// for a SELECT INTO of no row. More rows than the elements it is for (the smaller of their size and
+    /// FOR) put the first n rows into the tables and end with the row of the directive table and SQLERRD(3) n
+    /// (`ahi1742952516498`, `HRDBRHSQLO0B`, `HRDBRHSQLO05`, The SQLCA Data Structure `iaf1742952518103`). Fewer
+    /// but some are the point USQ086, refused at the default before the values of the rows are looked at.
     fn selected_into_tables(&mut self, s: &Sql<M::Place>, t: &str, p: &[Param]) -> Done<Answer> {
         let text = short(&s.text);
         let n = self.row_count(s, None)? as usize;
@@ -2555,7 +2555,10 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 match db.fetch(SELECTED) {
                     Ok((Some(row), called)) => {
                         let k = rows.len();
-                        warnings.extend(called.warnings.into_iter().map(|d| d.of_row(k)));
+                        // The row after the n kept ones only tells that there are more: its records are not collected.
+                        if k < n {
+                            warnings.extend(called.warnings.into_iter().map(|d| d.of_row(k)));
+                        }
                         rows.push(row);
                     }
                     Ok((None, _)) => break,
@@ -2574,19 +2577,14 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             }
             Err(e) => return self.called(s, Err(e), None),
         };
-        if rows.len() > n {
-            let place = format!(
-                "not supported: a SELECT INTO which finds more rows than the {n} elements of its host tables which it is for, as the page says that they get as many as the smallest of their size, FOR and the rows, but not whether SQLWARN4 and SQLCODE +1 tell of the others, as they do of the rows after the first of one which is not a table (SELECT INTO, HRDBRHESQL0T of Visual COBOL 11.0): {text}"
-            );
-            return wrong(refused_at(self.decide("USQ085"), place));
+        let more = rows.len() > n;
+        if more {
+            rows.truncate(n);
         }
-        if (1..n).contains(&rows.len()) {
-            let place = format!(
-                "not supported: a SELECT INTO which finds {} rows for the {n} elements of its host tables which it is for, as no page gives its SQLCODE then (SELECT INTO, HRDBRHESQL0T of Visual COBOL 11.0): {text}",
-                rows.len()
-            );
-            return wrong(refused_at(self.decide("USQ086"), place));
-        }
+        let fewer = match (rows.len(), n) {
+            (len, n) if len < n && len >= 1 => Some(open_esql_tables_fewer(s, len, n, &text)?),
+            _ => None,
+        };
         let (mut cells, mut cut) = (Vec::new(), false);
         for row in rows {
             let (row, was_cut) = self.cells(s, row)?;
@@ -2595,9 +2593,13 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         }
         let found = cells.len();
         let mut answer = self.called(s, Ok(called), Some(cells))?;
-        // As a SELECT INTO of no row which is not a table (`single_row`); the answer of the database tells
-        // its SQLCODE, which `several_rows` keeps.
-        if found == 0 && answer.ending.code == 0 {
+        // The answer of the database tells its SQLCODE, which `several_rows` keeps.
+        if more {
+            answer.ending = Ending { from_database: answer.ending.from_database, ..open_esql_tables_more(s) };
+        } else if let Some(ending) = fewer {
+            answer.ending = Ending { from_database: answer.ending.from_database, ..ending };
+        } else if found == 0 && answer.ending.code == 0 {
+            // As a SELECT INTO of no row which is not a table (`single_row`).
             answer.ending.code = 100;
         }
         if cut {

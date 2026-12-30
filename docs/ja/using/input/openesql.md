@@ -366,7 +366,7 @@ PgMap = ["1, 21000, , -811, 21000", "0, 00000, 'duplicate', -803, 22002, Unique 
 - `EXEC SQL` と `END-EXEC` の間にある COBOL の `COPY` 文は実行します（Enterprise Developer 2.1 の HRLHLHCOMP02。OpenESQL のページには記述がありません、[証拠](../../../evidence/sql.md#copy-in-exec-sql)）。Db2 では[拒否します](procobol-options.md#procobol-exec-sql-in-replacing)（SC27-8845-02、p. 289）。テスト `source_cases`。
 - `CALL ... INTO :result` は拒否します。OpenESQL では指令 `PROCOB` のもので、この指令は "Applies to .NET applications only" だからです（iwp1742952484631、iaq1742951816041）。`:result = CALL ...` はストアド プロシージャの戻り値を返します。テスト `call_into_of_open_esql_iaq1742951816041_iwp1742952484631`。
 - `WHENEVER SQLWARNING` は SQLCODE +1 のときです。100 以外のほかの正の値はどの条件にも当たりません。
-- 答えに複数の行がある `SELECT ... INTO` は最初の行を残し、答えに `sqlcode` がなければ SQLCODE +1、`SQLSTATE` `21000`、`SQLWARN4` を返します。`NOCHECKSINGLETON` では 0 と `00000` です（HRDBRHSQLO0B）。`CHECKSINGLETON`（-811）か `ANSI92ENTRY`（-1）で答えに `sqlcode` がなければ拒否します。そのときホスト変数が何を受け取るかをページが述べていないからです。
+- 単一行の `SELECT ... INTO` の答えに複数の行があるときは最初の行を残し、答えに `sqlcode` がなければ SQLCODE +1、`SQLSTATE` `21000`、`SQLWARN4` を返します。`NOCHECKSINGLETON` では 0 と `00000` です（HRDBRHSQLO0B）。`CHECKSINGLETON`（-811）か `ANSI92ENTRY`（-1）で答えに `sqlcode` がなければ拒否します。そのときホスト変数が何を受け取るかをページが述べていないからです。
 - `FETCH` は取得した行の数、「実際に取得した行の数」を `SQLERRD(3)` に入れます。`FOR :N` と表でも、行がその文自身の答えから来るときも同じです。Pro*COBOL のような累計ではありません（FETCH、HRDBRHESQL0I）。テスト `cursors_of_open_esql`。
   - 表より大きい `FOR` は表の大きさになります。「処理されるホスト配列要素の最大数」だからです（同じページ、INSERT HRDBRHESQL0K、SELECT INTO HRDBRHESQL0T）。
   - 点 `USQ089`（値なし。[マニュアルが決めていない動作](../../unspecified-behaviour.md)）：表への `FETCH` が行を取得したが、表の要素より少ないもの。ページは「取得できる行がこれ以上ない場合」を 100 としていますが、この場合の SQLCODE を示すページはありません。`OPEN` の行からはどのレベルでも、表が何かを受け取る前に拒否します。その文自身の答えには `sqlcode` が要ります。
@@ -555,8 +555,58 @@ cargo の機能 `odbc` があり、`[database]` が ODBC の種類のとき、�
 - `INSERT`、探索 `UPDATE` と `DELETE`、`SELECT INTO`、`FETCH NEXT` のホスト テーブル（Visual COBOL 11.0 の INSERT HRDBRHESQL0K、UPDATE HRDBRHESQL11、DELETE HRDBRHESQL0B、SELECT INTO HRDBRHESQL0T、FETCH HRDBRHESQL0I）。テスト `host_tables_through_odbc_hrdbrhesql0k`、`fetch_into_host_tables_through_odbc_hrdbrhesql0i`。テーブルを持つ `EXECUTE` は下にあります。
   - `INSERT` と探索 `UPDATE`、`DELETE` は「配列要素セットごとに 1 回ずつ実行」されます。`SQLERRD(3)` には変えた行の合計が入ります。すべてのセットが SQL_NO_DATA なら 100 です。
   - 文の前の `FOR :n` は「処理されるホスト配列要素の最大数」です（同じ各ページ）。文はその数の要素を処理し、ドライバーにはそれを除いた文を送ります。ホスト テーブルより大きい `FOR` は、`FOR` のあるどの文でも、テーブルのすべての要素を処理します。要素の数は、各テーブルの次元と `FOR` のうち最小のものです（ホスト配列、11.0 の BKDBDBHOSTU002）。0 以下なら行を処理しませんが、そのときの SQLCODE を示すページはありません。これは点 `USQ103` で、既定と `measured` では拒否し、`unguaranteed` では 100 と `02000` で `SQLERRD(3)` は 0 です。どちらもデータベースがないときと同じです。テスト `for_beyond_the_tables_and_of_zero_through_odbc_bkdbdbhostu002`、`for_larger_than_the_tables_bkdbdbhostu002_hrdbrhesql0t`、`for_of_zero_or_less_bkdbdbhostu002_usq103`。
-  - `SELECT INTO` は、処理する要素の数（テーブルの大きさと `FOR` の小さい方）と同じ数の行を見つけたとき、それらの要素を埋めます。行がなければ 100 です。ページが示すのは、テーブルの大きさ、`FOR`、見つかった行数のうち最も小さい数です。
-  - 点 `USQ085` と `USQ086`（値なし。[マニュアルが決めていない動作](../../unspecified-behaviour.md)）：処理する要素より多くの行を見つける `SELECT INTO`（残りの行を `SQLWARN4` と +1 が知らせるかをページが述べていないため）、それより少ないが 0 でない行を見つけるもの（その SQLCODE を示すページがないため。記述の答えもそのとき `sqlcode` が要ります）。どのレベルでも拒否します。
+  - `SELECT INTO` は、処理する要素の数（テーブルの大きさと `FOR` の小さい方）と同じ数の行を見つけたとき、それらの要素を埋めます。行がなければ 100 と `02000` で `SQLERRD(3)` は 0、見つけた行数がそのまま `SQLERRD(3)` になります。`SELECT` と `WITH ... SELECT` はこの規則に従い、実行、コンパイルしたプログラム、Java、ODBC 経由のデータベースで同じです。
+  - 要素より多くの行があるとき：テーブルは最初の n 行を得て、`SQLERRD(3)` は n になり、文はその指令に従って終わります（SELECT INTO、Visual COBOL 11.0 と 12.0 の ahi1742952516498、Host Arrays、12.0 の lld1742952467952、Server Express 4.0 SP2 の dbhost.htm、The SQLCA Data Structure、12.0 の iaf1742952518103、ホスト配列、11.0 の BKDBDBHOSTU002）。
+
+    | 指令 | SQLCODE | SQLSTATE | SQLWARN4 |
+    | --- | --- | --- | --- |
+    | なし、`ANSI92ENTRY` なし | +1 | 21000 | W |
+    | `CHECKSINGLETON` | -811 | 21000 | W |
+    | `NOCHECKSINGLETON` | 0 | 00000 | 空白 |
+    | `ANSI92ENTRY`、`CHECKSINGLETON` も `NOCHECKSINGLETON` もなし | -1 | 21000 | W |
+
+    `CHECKSINGLETON` は `ANSI92ENTRY` より優先し、`ANSI92ENTRY` と `NOCHECKSINGLETON` は 0 と `00000` のままです（CHECKSINGLETON、HRDBRHSQLO0B、ANSI92ENTRY、HRDBRHSQLO05、11.0）。記述の答えが `sqlcode` を示すときは、その終わり方と最初の n 行を保ち、その後の行は見ません。ページにある `DIALECT=MAINFRAME` は Enterprise Developer のオプションで、`SQL(DIALECT=...)` を下げるときに拒否され（HRDBRHSQLO03）、ここには至りません。
+  - 要素より少ないが 0 でない行があるとき：SQLCODE を示すページはありません。これは点 `USQ086`（[マニュアルが決めていない動作](../../unspecified-behaviour.md)）で、`unguaranteed` では 0 と `00000`、`SQLERRD(3)` は与えられた行数で、警告はありません。`sqlcode` を示す答えはその終わり方を保ち、既定でも実行されます。0 行は 100 と `02000` です。
+  - `USQ085`（より多くの行を見つける `SELECT INTO`）はページで決まり、廃止されました：プロジェクト ファイルか `--unspecified` がまだそれを、または古い名前 `unspecified.sql.openesql-select-into-tables-more-rows` を設定していると、実行の前に止まり `USQ085 is no longer a point, so remove this setting: ...`（書かれた名前で）を出します。テスト `select_into_host_tables_open_esql_ahi1742952516498`、`select_into_host_tables_directives_hrdbrhsqlo0b_hrdbrhsqlo05`、`select_into_host_tables_fewer_rows_usq086`、`select_into_host_tables_of_pro_cobol_unchanged_7_6`、`select_into_host_tables_in_check_lint_and_graph_ahi1742952516498`、`host_tables_through_odbc_hrdbrhesql0k`、`examples_of_host_tables_of_the_guide_ahi1742952516498`、`retired_usq085_setting_is_refused`、`sql-host-tables-mf`、`sql-host-tables-fewer-usq086-mf`。
+
+    記述ファイルの答えを使う `SELECT INTO` ホスト テーブルの例です。
+
+    <!-- select-into-host-tables: cobol -->
+    ```cobol
+    >>SOURCE FORMAT FREE
+    $SET SQL(GEN-SQLCA)
+    IDENTIFICATION DIVISION.
+    PROGRAM-ID. SELECTIN.
+    DATA DIVISION.
+    WORKING-STORAGE SECTION.
+    77 SQLSTATE PIC X(5).
+    01 SQLCODE PIC S9(9) COMP-5.
+    01 NUMS.
+       05 NUM PIC S9(4) COMP OCCURS 3.
+    PROCEDURE DIVISION.
+        EXEC SQL SELECT K INTO :NUM FROM T END-EXEC
+        DISPLAY SQLCODE ' ' SQLSTATE ' ' '[' SQLWARN4 ']' ' ' SQLERRD(3)
+                ' ' NUM(1) NUM(2) NUM(3)
+        STOP RUN.
+    ```
+    `T` に 4 行あるときは `+0000000001 21000 [W] +0000000003 +0001+0002+0003` と表示します。
+    <!-- select-into-host-tables: more -->
+    ```toml
+    format = 1
+
+    [[sql]]
+    statement = "SELECT K INTO :NUM FROM T"
+    rows = [[1], [2], [3], [4]]
+    ```
+    2 行のときは既定では拒否され（`USQ086`）、`--unspecified USQ086=unguaranteed` で `+0000000000 00000 [ ] +0000000002 +0001+0002+0000` と表示します。
+    <!-- select-into-host-tables: fewer -->
+    ```toml
+    format = 1
+
+    [[sql]]
+    statement = "SELECT K INTO :NUM FROM T"
+    rows = [[1], [2]]
+    ```
   - 点 `USQ087`：複数のセットのうち 1 つでのドライバーのエラー（それより前のセットは実行済み）。OpenESQL はホスト テーブルを配列としてバインドするので（`PARAMARRAY`、既定、HRDBRHSQLO0V）、残りのセットを実行するかはドライバーが決め、そのときの SQLCODE と `SQLERRD(3)` を示すページはありません。どのレベルでも拒否します。
   - `DELETE` の `SQLERRD(3)` は「影響を受けた行数」です（Visual COBOL 12.0 の iaf1742952518103）。DELETE 自身のページは述べていないためです。
   - `FETCH NEXT`（表を取る唯一の `FETCH`）は次の行を 1 行ずつ、処理する要素の数だけ取得します。`SQLERRD(3)` はこの文が「実際に取得した行の数」で、それより前の `FETCH` 文の行は含みません。行がなければ 100 と `02000` で、表は元のままです。ドライバーが行の終わりとともに返す警告は読みません。それを示すはずの場合は点 `USQ089` と `USQ092` が拒否するので、プログラムからは見えません。
@@ -590,7 +640,7 @@ cargo の機能 `odbc` があり、`[database]` が ODBC の種類のとき、�
   - 戻ってくるバイナリ値はバイナリ列として扱います。レベル 49 の 2 項目からなる集団項目と `VARBINARY` はそのバイトを受け取り、`PICXBINARY` のない `PIC X` は点 `USQ033` です。PostgreSQL では、型はそれが返す行から分かります。ほかのサーバーでは `SQLDescribeParam` から分かります。型が分からないときは、ドライバーがバイトを 16 進数字で返すかもしれないので、値が戻る `PIC X` またはレベル 49 のパラメーターを、プロシージャの実行前に拒否します。`kind = "mysql"` は、ドライバーを確かめていないので、いつも拒否します。テスト `binary_parameters_through_odbc_tvg1742952540748_guid_4c913416`。
   - `FORWARD` 以外のスクロール オプション、読み取り専用以外の同時実行制御、または感度を持つ、呼び出しのカーソルは拒否します。
   - `OPEN` の `USING` にあるホスト テーブルは点 `USQ090` で、プログラムを中間表現にするとき、どのレベルでも拒否します。データベースがあってもなくても同じです。ホスト配列のページは `OPEN` を挙げておらず、`OPEN` には `FOR` がありません（12.0 の xth1742952515813）。テスト `host_tables_in_open_of_open_esql_usq090`。
-- `SELECT INTO`：1 行。行がなければ 100、2 行以上なら最初の行を残し、上記の `CHECKSINGLETON` の規則に従います（HRDBRHSQLO0B）。ホスト変数に入るのは最初の行だけで、2 行目はまだ行があることを示すだけです。`CHECKSINGLETON` か `ANSI92ENTRY` では 2 行以上は拒否します。そのときホスト変数が何を受け取るかをページが述べていないためです。テスト `select_into_and_cursors_through_odbc_hrdbrhsqlo0b`、`not_done_through_odbc_yet_hrdbrhsqlo0b`。
+- `SELECT INTO`：1 行。行がなければ 100、2 行以上なら最初の行を残し、上記の `CHECKSINGLETON` の規則に従います（HRDBRHSQLO0B）。ホスト変数に入るのは最初の行だけで、2 行目はまだ行があることを示すだけです。`CHECKSINGLETON` か `ANSI92ENTRY` では単一行の `SELECT INTO` の 2 行以上を拒否します。そのときホスト変数が何を受け取るかをページが述べていないためです。テスト `select_into_and_cursors_through_odbc_hrdbrhsqlo0b`、`not_done_through_odbc_yet_hrdbrhsqlo0b`。
 - 問い合わせの `DECLARE CURSOR`、`OPEN`、`FETCH`（1 行）、`CLOSE`。最後の行の後の `FETCH` は 100 です（HRDBRHESQL0I）。
   - 開いているカーソルの `OPEN` がエラーになる場合（`ANSI92ENTRY` か `CHECKDUPCURSOR` があるとき、上記参照）は、データベースが問い合わせを実行する前にそのエラーを返します。テスト `open_again_with_ansi92entry_through_odbc_hrdbrhsqlo0a`。
   - `OPEN` は問い合わせを実行する前に、カーソルの型、同時実行制御、感知性をドライバーに求め、COBOL カーソルの名前をそのカーソル名にします。テスト `scrollable_cursors_through_odbc_wyi1742952484157`、`cursors_through_odbc_by_behavior_hrdbrhsqlo08`。

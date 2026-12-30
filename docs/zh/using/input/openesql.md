@@ -366,7 +366,7 @@ PgMap = ["1, 21000, , -811, 21000", "0, 00000, 'duplicate', -803, 22002, Unique 
 - `EXEC SQL` 和 `END-EXEC` 之间的 COBOL `COPY` 语句会被执行（Enterprise Developer 2.1 的 HRLHLHCOMP02；没有 OpenESQL 的页面提到它，[证据](../../../evidence/sql.md#copy-in-exec-sql)）；使用 Db2 时它[被拒绝](procobol-options.md#procobol-exec-sql-in-replacing)（SC27-8845-02，p. 289）。测试 `source_cases`。
 - `CALL ... INTO :result` 被拒绝：在 OpenESQL 中它属于指令 `PROCOB`，而该指令 "Applies to .NET applications only"（iwp1742952484631、iaq1742951816041）。`:result = CALL ...` 给出存储过程的返回值。测试 `call_into_of_open_esql_iaq1742951816041_iwp1742952484631`。
 - `WHENEVER SQLWARNING` 对应 SQLCODE +1；100 以外的其他正值不属于任何条件。
-- 答案中有多行的 `SELECT ... INTO` 保留第一行，并给出 SQLCODE +1、`SQLSTATE` `21000` 和 `SQLWARN4`，除非答案写了 `sqlcode`；有 `NOCHECKSINGLETON` 时给出 0 和 `00000`（HRDBRHSQLO0B）。有 `CHECKSINGLETON`（-811）或 `ANSI92ENTRY`（-1）而答案没有 `sqlcode` 时被拒绝，因为页面没有说明此时宿主变量得到什么。
+- 单行 `SELECT ... INTO` 的答案中有多行时保留第一行，并给出 SQLCODE +1、`SQLSTATE` `21000` 和 `SQLWARN4`，除非答案写了 `sqlcode`；有 `NOCHECKSINGLETON` 时给出 0 和 `00000`（HRDBRHSQLO0B）。有 `CHECKSINGLETON`（-811）或 `ANSI92ENTRY`（-1）而答案没有 `sqlcode` 时被拒绝，因为页面没有说明此时宿主变量得到什么。
 - `FETCH` 把它取到的行数，即“实际取得的行数”，放入 `SQLERRD(3)`，使用 `FOR :N` 和表时、行来自它自己的回答时也是如此：它不是 Pro*COBOL 那样的累计数（FETCH，HRDBRHESQL0I）。测试 `cursors_of_open_esql`。
   - 大于表的 `FOR` 就是表的大小，因为它是“处理的宿主数组元素的最大个数”（同一页，INSERT HRDBRHESQL0K，SELECT INTO HRDBRHESQL0T）。
   - 点 `USQ089`（没有值，见[手册未规定的行为](../../unspecified-behaviour.md)）：放进表的 `FETCH` 取到了行，但少于表的元素个数。页面给出“没有更多可取的行”时为 100，但没有页面给出这种情况的 SQLCODE。来自 `OPEN` 的行时在每个级别都被拒绝，在表得到任何值之前；它自己的回答需要 `sqlcode`。
@@ -555,8 +555,58 @@ SQLCODE 和 SQLSTATE 来自驱动的诊断信息：
 - `INSERT`、搜索式 `UPDATE` 或 `DELETE`、`SELECT INTO` 以及 `FETCH NEXT` 的宿主表（Visual COBOL 11.0 的 INSERT HRDBRHESQL0K、UPDATE HRDBRHESQL11、DELETE HRDBRHESQL0B、SELECT INTO HRDBRHESQL0T、FETCH HRDBRHESQL0I）。测试 `host_tables_through_odbc_hrdbrhesql0k`、`fetch_into_host_tables_through_odbc_hrdbrhesql0i`。带表的 `EXECUTE` 见下。
   - `INSERT` 和搜索式 `UPDATE` 或 `DELETE`“对每组数组元素执行一次”。`SQLERRD(3)` 是它们改变的行的总数。每组都是 SQL_NO_DATA 时为 100。
   - 语句前的 `FOR :n` 是“处理的宿主数组元素的最大个数”（同上各页）：语句只处理这么多元素，发给驱动程序的语句不带它。大于宿主表的 `FOR` 处理表的全部元素，对每个带 `FOR` 的语句都是如此：元素个数是各表的维数与 `FOR` 中最小的一个（ホスト配列，11.0 的 BKDBDBHOSTU002）。为 0 或更小时不处理任何行，而没有页面给出这时的 SQLCODE：这是点 `USQ103`，默认和 `measured` 下被拒绝，`unguaranteed` 下为 100 和 `02000`，`SQLERRD(3)` 为 0。两者在没有数据库时也一样。测试 `for_beyond_the_tables_and_of_zero_through_odbc_bkdbdbhostu002`、`for_larger_than_the_tables_bkdbdbhostu002_hrdbrhesql0t`、`for_of_zero_or_less_bkdbdbhostu002_usq103`。
-  - `SELECT INTO` 找到的行数等于它处理的元素个数（表的大小和 `FOR` 中较小的一个）时填满这些元素；没有行是 100。页面给出的是表的大小、`FOR` 和找到的行数中最小的一个。
-  - 点 `USQ085` 和 `USQ086`（没有值，见[手册未规定的行为](../../unspecified-behaviour.md)）：找到的行多于它处理的元素的 `SELECT INTO`，因为页面没有说明 `SQLWARN4` 和 +1 是否告知其余的行；找到的行较少但不为零的，因为没有页面给出其 SQLCODE（描述中的回答这时也需要 `sqlcode`）。在每个级别都被拒绝。
+  - `SELECT INTO` 找到的行数等于它处理的元素个数（表的大小和 `FOR` 中较小的一个）时填满这些元素；没有行是 100 和 `02000`，`SQLERRD(3)` 为 0；找到多少行，`SQLERRD(3)` 就是多少。`SELECT` 和 `WITH ... SELECT` 按这条规则，在运行、编译后的程序、Java 和经 ODBC 的数据库中都一样。
+  - 行多于元素时：表得到前 n 行，`SQLERRD(3)` 为 n，语句按它的指令结束（SELECT INTO，Visual COBOL 11.0 和 12.0 的 ahi1742952516498；Host Arrays，12.0 的 lld1742952467952；Server Express 4.0 SP2 的 dbhost.htm；The SQLCA Data Structure，12.0 的 iaf1742952518103；ホスト配列，11.0 的 BKDBDBHOSTU002）：
+
+    | 指令 | SQLCODE | SQLSTATE | SQLWARN4 |
+    | --- | --- | --- | --- |
+    | 无，且没有 `ANSI92ENTRY` | +1 | 21000 | W |
+    | `CHECKSINGLETON` | -811 | 21000 | W |
+    | `NOCHECKSINGLETON` | 0 | 00000 | 空格 |
+    | `ANSI92ENTRY`，没有 `CHECKSINGLETON` 或 `NOCHECKSINGLETON` | -1 | 21000 | W |
+
+    `CHECKSINGLETON` 优先于 `ANSI92ENTRY`，`ANSI92ENTRY` 加 `NOCHECKSINGLETON` 仍为 0 和 `00000`（CHECKSINGLETON，HRDBRHSQLO0B；ANSI92ENTRY，HRDBRHSQLO05，11.0）。描述中的回答说出了 `sqlcode` 时，保留它的结束值和前 n 行；它后面的行不会被查看。页面中的 `DIALECT=MAINFRAME` 是 Enterprise Developer 的选项，在 `SQL(DIALECT=...)` 转换时被拒绝（HRDBRHSQLO03），不会走到。
+  - 行少于元素但不为零时：没有页面给出 SQLCODE。这是点 `USQ086`（[手册未规定的行为](../../unspecified-behaviour.md)）；在 `unguaranteed` 下为 0 和 `00000`，`SQLERRD(3)` 为给出的行数，没有警告。说到了 `sqlcode` 的回答保留它的结束值，在默认级别也运行。0 行是 100 和 `02000`。
+  - `USQ085`（找到更多行的 `SELECT INTO`）由页面确定，已经退役：项目文件或 `--unspecified` 仍然设置它或其旧名 `unspecified.sql.openesql-select-into-tables-more-rows` 时，在运行之前停止，并给出 `USQ085 is no longer a point, so remove this setting: ...`（写出所写名字）。测试 `select_into_host_tables_open_esql_ahi1742952516498`、`select_into_host_tables_directives_hrdbrhsqlo0b_hrdbrhsqlo05`、`select_into_host_tables_fewer_rows_usq086`、`select_into_host_tables_of_pro_cobol_unchanged_7_6`、`select_into_host_tables_in_check_lint_and_graph_ahi1742952516498`、`host_tables_through_odbc_hrdbrhesql0k`、`examples_of_host_tables_of_the_guide_ahi1742952516498`、`retired_usq085_setting_is_refused`、`sql-host-tables-mf`、`sql-host-tables-fewer-usq086-mf`。
+
+    下面是带描述文件回答的 `SELECT INTO` 宿主表示例：
+
+    <!-- select-into-host-tables: cobol -->
+    ```cobol
+    >>SOURCE FORMAT FREE
+    $SET SQL(GEN-SQLCA)
+    IDENTIFICATION DIVISION.
+    PROGRAM-ID. SELECTIN.
+    DATA DIVISION.
+    WORKING-STORAGE SECTION.
+    77 SQLSTATE PIC X(5).
+    01 SQLCODE PIC S9(9) COMP-5.
+    01 NUMS.
+       05 NUM PIC S9(4) COMP OCCURS 3.
+    PROCEDURE DIVISION.
+        EXEC SQL SELECT K INTO :NUM FROM T END-EXEC
+        DISPLAY SQLCODE ' ' SQLSTATE ' ' '[' SQLWARN4 ']' ' ' SQLERRD(3)
+                ' ' NUM(1) NUM(2) NUM(3)
+        STOP RUN.
+    ```
+    当 `T` 有 4 行时，它显示 `+0000000001 21000 [W] +0000000003 +0001+0002+0003`：
+    <!-- select-into-host-tables: more -->
+    ```toml
+    format = 1
+
+    [[sql]]
+    statement = "SELECT K INTO :NUM FROM T"
+    rows = [[1], [2], [3], [4]]
+    ```
+    有 2 行时在默认级别被拒绝（`USQ086`）；带 `--unspecified USQ086=unguaranteed` 时显示 `+0000000000 00000 [ ] +0000000002 +0001+0002+0000`：
+    <!-- select-into-host-tables: fewer -->
+    ```toml
+    format = 1
+
+    [[sql]]
+    statement = "SELECT K INTO :NUM FROM T"
+    rows = [[1], [2]]
+    ```
   - 点 `USQ087`：多组中的一组发生驱动程序错误，此时之前的各组已经执行。OpenESQL 把宿主表作为数组绑定（`PARAMARRAY`，默认，HRDBRHSQLO0V），所以由驱动程序决定是否执行其余各组，而没有页面给出这时的 SQLCODE 和 `SQLERRD(3)`。在每个级别都被拒绝。
   - `DELETE` 的 `SQLERRD(3)` 是“受影响的行数”（Visual COBOL 12.0 的 iaf1742952518103），因为它自己的页面没有说明。
   - `FETCH NEXT`（唯一能放进表的 `FETCH`）逐行取得下面的行，个数等于它处理的元素个数。`SQLERRD(3)` 是它“实际取得的行数”，不含之前的 `FETCH` 语句的行。没有行是 100 和 `02000`，表保持原值。驱动程序在到达行尾时给出的警告不会被读取，程序也看不到它，因为点 `USQ089` 和 `USQ092` 会拒绝能显示它的情况。
@@ -590,7 +640,7 @@ SQLCODE 和 SQLSTATE 来自驱动的诊断信息：
   - 返回的二进制值按二进制列处理：由两个 49 级项目组成的集团项和 `VARBINARY` 得到它的字节，没有 `PICXBINARY` 的 `PIC X` 是点 `USQ033`。对于 PostgreSQL，类型由它给出的行得知。对于其他服务器，类型由 `SQLDescribeParam` 得知；无法得知时，返回值的 `PIC X` 或 49 级参数在过程运行之前被拒绝，因为驱动程序可能把字节作为十六进制数字给出。`kind = "mysql"` 总是如此，因为没有核对过它的驱动程序。测试 `binary_parameters_through_odbc_tvg1742952540748_guid_4c913416`。
   - 调用的游标若带有 `FORWARD` 以外的滚动选项、只读以外的并发或敏感性，会被拒绝。
   - `OPEN` 的 `USING` 中的宿主表是点 `USQ090`，在程序转换为中间表示时、在每个级别都被拒绝，有没有数据库都一样：宿主数组的页面没有提到 `OPEN`，`OPEN` 也没有 `FOR`（12.0 的 xth1742952515813）。测试 `host_tables_in_open_of_open_esql_usq090`。
-- `SELECT INTO`：一行；没有行是 100；多于一行时保留第一行，按上文 `CHECKSINGLETON` 的规则（HRDBRHSQLO0B）。只有第一行放进宿主变量；第二行只用来说明还有更多行。带 `CHECKSINGLETON` 或 `ANSI92ENTRY` 时多于一行被拒绝，因为页面没有说宿主变量这时得到什么。测试 `select_into_and_cursors_through_odbc_hrdbrhsqlo0b`、`not_done_through_odbc_yet_hrdbrhsqlo0b`。
+- `SELECT INTO`：一行；没有行是 100；多于一行时保留第一行，按上文 `CHECKSINGLETON` 的规则（HRDBRHSQLO0B）。只有第一行放进宿主变量；第二行只用来说明还有更多行。带 `CHECKSINGLETON` 或 `ANSI92ENTRY` 时，单行 `SELECT INTO` 多于一行被拒绝，因为页面没有说宿主变量这时得到什么。测试 `select_into_and_cursors_through_odbc_hrdbrhsqlo0b`、`not_done_through_odbc_yet_hrdbrhsqlo0b`。
 - 查询的 `DECLARE CURSOR`、`OPEN`、`FETCH`（一行）和 `CLOSE`。最后一行之后 `FETCH` 是 100（HRDBRHESQL0I）。
   - 对已打开的游标执行 `OPEN`，在它是错误的情况下（带 `ANSI92ENTRY` 或 `CHECKDUPCURSOR`，见上文），在数据库执行查询之前就给出该错误。测试 `open_again_with_ansi92entry_through_odbc_hrdbrhsqlo0a`。
   - `OPEN` 在查询执行之前向驱动程序请求游标的类型、并发和敏感性，并把 COBOL 游标的名称作为它的游标名。测试 `scrollable_cursors_through_odbc_wyi1742952484157`、`cursors_through_odbc_by_behavior_hrdbrhsqlo08`。

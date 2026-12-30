@@ -19124,6 +19124,261 @@ fn open_executes_a_statement_which_is_no_query_11_22() {
     assert_eq!(run(&format!("{insert} SQL{{OPEN C1 USING :N}}. DISPLAY 'OPEN'. SQL{{FETCH C1 INTO :N}}. DISPLAY 'NOT REFUSED'.")), ("OPEN\n".to_string(), Err(why.to_string())));
 }
 
+/// SELECT INTO host tables of OpenESQL (SELECT INTO, ahi1742952516498 of Visual COBOL 11.0 and 12.0; Host Arrays, lld1742952467952
+/// of 12.0; dbhost.htm of Server Express 4.0 SP2; The SQLCA Data Structure, iaf1742952518103 of 12.0; ホスト配列, BKDBDBHOSTU002 of
+/// 11.0): the tables get the first n rows, n the smaller of the table size and FOR; more rows than n give +1, 21000 and SQLWARN4 W
+/// at the default, with SQLERRD(3) n; n rows give 0 and 00000 with no warning; no row is 100 and 02000. WITH ... SELECT ... INTO
+/// is a SELECT. An answer which tells its sqlcode keeps its ending and the first n rows; the rows after them are not looked at.
+/// A cut in a row is as today (the description gives the host variables what they hold), and FOR of 0 or less is USQ103
+/// (`for_of_zero_or_less_bkdbdbhostu002_usq103`).
+#[test]
+fn select_into_host_tables_open_esql_ahi1742952516498() {
+    let show = "DISPLAY SQLCODE ' ' SQLSTATE ' ' '[' SQLWARN0 SQLWARN4 ']' ' ' SQLERRD(3) ' ' NUMS(1) NUMS(2) NUMS(3).";
+    let run_data = |data: &str, toml: &str, procedure: &str| -> (String, Result<i32, String>) {
+        let src = format!("$SET SQL\n{}", source(procedure).replace(SQLCA, OPEN_ESQL_SQLCA).replace("PROCEDURE DIVISION.", &format!("{data}\nPROCEDURE DIVISION.")));
+        MICRO_FOCUS.with(|m| m.set(true));
+        let out = outcome(toml, &src);
+        MICRO_FOCUS.with(|m| m.set(false));
+        (out.0, out.1)
+    };
+    let run = |toml: &str, procedure: &str| run_data("", toml, procedure);
+    let statement = "SELECT K INTO :NUMS FROM T";
+    let more = answer(statement, "rows = [[1], [2], [3], [4]]");
+    assert_eq!(run(&more, &format!("SQL{{{statement}}} {show}")), ("+0000000001 21000 [WW] +0000000003 +0001+0002+0003\n".into(), Ok(0)));
+    let three = answer(statement, "rows = [[1], [2], [3]]");
+    assert_eq!(run(&three, &format!("SQL{{{statement}}} {show}")), ("+0000000000 00000 [  ] +0000000003 +0001+0002+0003\n".into(), Ok(0)));
+    let none = answer(statement, "rows = []");
+    assert_eq!(run(&none, &format!("MOVE 0 TO NUMS(1) NUMS(2) NUMS(3). SQL{{{statement}}} {show}")), ("+0000000100 02000 [  ] +0000000000 +0000+0000+0000\n".into(), Ok(0)));
+    // An answer which tells its sqlcode keeps its ending and the first n rows.
+    let code = answer(statement, "rows = [[1], [2], [3], [4]]\nsqlcode = 0");
+    assert_eq!(run(&code, &format!("SQL{{{statement}}} {show}")), ("+0000000000 00000 [  ] +0000000003 +0001+0002+0003\n".into(), Ok(0)));
+    // 30 rows into 25 elements: 25 rows and SQLERRD(3) 25 (dbhost.htm of Server Express 4.0 SP2; iaf1742952518103 of 12.0).
+    let thirty: String = (1..=30).map(|n| format!("[{n}]")).collect::<Vec<_>>().join(", ");
+    let big = answer("SELECT K INTO :B-NUM FROM T", &format!("rows = [{thirty}]"));
+    let big_show = "DISPLAY SQLCODE ' ' SQLSTATE ' ' '[' SQLWARN0 SQLWARN4 ']' ' ' SQLERRD(3) ' ' B-NUM(1) B-NUM(25).";
+    let big_data = "01 BIG. 05 B-NUM PIC S9(4) COMP OCCURS 25.";
+    assert_eq!(
+        run_data(big_data, &big, &format!("SQL{{SELECT K INTO :B-NUM FROM T}} {big_show}")),
+        ("+0000000001 21000 [WW] +0000000025 +0001+0025\n".into(), Ok(0))
+    );
+    // A table of one element: 0, 1 and 2 rows.
+    let one_show = "DISPLAY SQLCODE ' ' SQLSTATE ' ' '[' SQLWARN0 SQLWARN4 ']' ' ' SQLERRD(3) ' ' ONE-NUM(1).";
+    let one_data = "01 ONE. 05 ONE-NUM PIC S9(4) COMP OCCURS 1.";
+    let one = |rows: &str| answer("SELECT K INTO :ONE-NUM FROM T", rows);
+    let one_proc = format!("SQL{{SELECT K INTO :ONE-NUM FROM T}} {one_show}");
+    assert_eq!(run_data(one_data, &one("rows = []"), &format!("MOVE 0 TO ONE-NUM(1). {one_proc}")), ("+0000000100 02000 [  ] +0000000000 +0000\n".into(), Ok(0)));
+    assert_eq!(run_data(one_data, &one("rows = [[1]]"), &one_proc), ("+0000000000 00000 [  ] +0000000001 +0001\n".into(), Ok(0)));
+    assert_eq!(run_data(one_data, &one("rows = [[1], [2]]"), &one_proc), ("+0000000001 21000 [WW] +0000000001 +0001\n".into(), Ok(0)));
+    // FOR m < n: the statement is for m, so 3 rows into 2 elements are more than it can accept; a larger FOR is the table size.
+    let for_stmt = "FOR :N SELECT K INTO :NUMS FROM T";
+    let for3 = answer(for_stmt, "rows = [[1], [2], [3]]");
+    assert_eq!(run(&for3, &format!("MOVE 2 TO N. SQL{{{for_stmt}}} {show}")), ("+0000000001 21000 [WW] +0000000002 +0001+0002+0000\n".into(), Ok(0)));
+    assert_eq!(run(&for3, &format!("MOVE 5 TO N. SQL{{{for_stmt}}} {show}")), ("+0000000000 00000 [  ] +0000000003 +0001+0002+0003\n".into(), Ok(0)));
+    let for4 = answer(for_stmt, "rows = [[1], [2], [3], [4]]");
+    assert_eq!(run(&for4, &format!("MOVE 5 TO N. SQL{{{for_stmt}}} {show}")), ("+0000000001 21000 [WW] +0000000003 +0001+0002+0003\n".into(), Ok(0)));
+    // WHERE which finds no row.
+    let where_stmt = "SELECT K INTO :NUMS FROM T WHERE K > 10";
+    let where_none = answer(where_stmt, "rows = []");
+    assert_eq!(run(&where_none, &format!("SQL{{{where_stmt}}} {show}")), ("+0000000100 02000 [  ] +0000000000 +0000+0000+0000\n".into(), Ok(0)));
+    // WITH ... SELECT ... INTO is a SELECT.
+    let with_stmt = "WITH X AS (SELECT K FROM T) SELECT K INTO :NUMS FROM X";
+    let with4 = answer(with_stmt, "rows = [[1], [2], [3], [4]]");
+    assert_eq!(run(&with4, &format!("SQL{{{with_stmt}}} {show}")), ("+0000000001 21000 [WW] +0000000003 +0001+0002+0003\n".into(), Ok(0)));
+    // A cut in a kept row is the description's mistake as today; the rows after the n kept ones are not looked at.
+    let names_stmt = "SELECT A INTO :NAMES FROM T";
+    let names_show = "DISPLAY SQLCODE ' ' SQLSTATE ' ' '[' SQLWARN0 SQLWARN4 ']' ' ' SQLERRD(3) ' ' NAMES(1) NAMES(2) NAMES(3).";
+    let extra = answer(names_stmt, "rows = [[\"A\"], [\"B\"], [\"C\"], [\"ABCDEF\"]]");
+    assert_eq!(run(&extra, &format!("SQL{{{names_stmt}}} {names_show}")), ("+0000000001 21000 [WW] +0000000003 A  B  C  \n".into(), Ok(0)));
+    let cut = answer(names_stmt, "rows = [[\"ABCD\"], [\"B\"], [\"C\"], [\"D\"]]");
+    let (out, result) = run(&cut, &format!("SQL{{{names_stmt}}} {names_show}"));
+    assert!(out.is_empty() && result.as_ref().unwrap_err().contains("\"ABCD\" is too long for :NAMES(1), which has 3 bytes"), "{out}: {result:?}");
+}
+
+/// The directives of OpenESQL with SELECT INTO host tables which finds more rows than the elements it is for
+/// (ahi1742952516498 of Enterprise Developer 12.0; CHECKSINGLETON, HRDBRHSQLO0B and ANSI92ENTRY, HRDBRHSQLO05 of Enterprise
+/// Developer 11.0; The SQLCA Data Structure, iaf1742952518103 of Visual COBOL 12.0): the table of the page, with SQLERRD(3) n;
+/// on 4 rows into 3 and 30 rows into 25. DIALECT=MAINFRAME is an option of Enterprise Developer, refused as lowered
+/// (HRDBRHSQLO03), and not reached.
+#[test]
+fn select_into_host_tables_directives_hrdbrhsqlo0b_hrdbrhsqlo05() {
+    let show = "DISPLAY SQLCODE ' ' SQLSTATE ' ' '[' SQLWARN0 SQLWARN4 ']' ' ' SQLERRD(3) ' ' NUMS(1) NUMS(2) NUMS(3).";
+    let stmt = "SELECT K INTO :NUMS FROM T";
+    let four = answer(stmt, "rows = [[1], [2], [3], [4]]");
+    let proc = format!("SQL{{{stmt}}} {show}");
+    for (directive, expected) in [
+        ("SQL", "+0000000001 21000 [WW] +0000000003 +0001+0002+0003\n"),
+        ("SQL(CHECKSINGLETON)", "-0000000811 21000 [WW] +0000000003 +0001+0002+0003\n"),
+        ("SQL(NOCHECKSINGLETON)", "+0000000000 00000 [  ] +0000000003 +0001+0002+0003\n"),
+        ("SQL(ANSI92ENTRY)", "-0000000001 21000 [WW] +0000000003 +0001+0002+0003\n"),
+        ("SQL(ANSI92ENTRY NOCHECKSINGLETON)", "+0000000000 00000 [  ] +0000000003 +0001+0002+0003\n"),
+        ("SQL(CHECKSINGLETON ANSI92ENTRY)", "-0000000811 21000 [WW] +0000000003 +0001+0002+0003\n"),
+    ] {
+        assert_eq!(with_sql_directive(directive, &four, &proc), (expected.into(), Ok(0)), "{directive}");
+    }
+    // 30 rows into 25 elements: 25 rows and SQLERRD(3) 25 in each outcome.
+    let thirty: String = (1..=30).map(|n| format!("[{n}]")).collect::<Vec<_>>().join(", ");
+    let big = answer("SELECT K INTO :B-NUM FROM T", &format!("rows = [{thirty}]"));
+    let big_show = "DISPLAY SQLCODE ' ' SQLSTATE ' ' '[' SQLWARN0 SQLWARN4 ']' ' ' SQLERRD(3) ' ' B-NUM(1) B-NUM(25).";
+    let big_run = |directive: &str| -> (String, Result<i32, String>) {
+        let src = format!(
+            "$SET {directive}\n{}",
+            source(&format!("SQL{{SELECT K INTO :B-NUM FROM T}} {big_show}"))
+                .replace(SQLCA, OPEN_ESQL_SQLCA)
+                .replace("PROCEDURE DIVISION.", "01 BIG. 05 B-NUM PIC S9(4) COMP OCCURS 25.\nPROCEDURE DIVISION.")
+        );
+        MICRO_FOCUS.with(|m| m.set(true));
+        let out = outcome(&big, &src);
+        MICRO_FOCUS.with(|m| m.set(false));
+        (out.0, out.1)
+    };
+    for (directive, expected) in [
+        ("SQL", "+0000000001 21000 [WW] +0000000025 +0001+0025\n"),
+        ("SQL(CHECKSINGLETON)", "-0000000811 21000 [WW] +0000000025 +0001+0025\n"),
+        ("SQL(NOCHECKSINGLETON)", "+0000000000 00000 [  ] +0000000025 +0001+0025\n"),
+        ("SQL(ANSI92ENTRY)", "-0000000001 21000 [WW] +0000000025 +0001+0025\n"),
+        ("SQL(ANSI92ENTRY NOCHECKSINGLETON)", "+0000000000 00000 [  ] +0000000025 +0001+0025\n"),
+        ("SQL(CHECKSINGLETON ANSI92ENTRY)", "-0000000811 21000 [WW] +0000000025 +0001+0025\n"),
+    ] {
+        assert_eq!(big_run(directive), (expected.into(), Ok(0)), "{directive}");
+    }
+    let errors = refused_with_directive("SQL(DIALECT=MAINFRAME)", &proc);
+    assert!(errors.iter().any(|e| e.contains("the option SQL(DIALECT=MAINFRAME)") && e.contains("HRDBRHSQLO03")), "{errors:?}");
+}
+
+/// USQ086: SELECT INTO host tables of OpenESQL which finds some rows, fewer than the elements it is for (SELECT INTO,
+/// HRDBRHESQL0T of Visual COBOL 11.0; the SQLCODE list hqm1742952528237 of 12.0). No page gives its SQLCODE: refused at the
+/// default and at `measured` at the statement, before any host variable gets a value; `unguaranteed` gives 0 and 00000 with
+/// SQLERRD(3) the rows given, the tables hold those rows and the later elements keep theirs. 0 rows are 100 and 02000; n rows
+/// are 0, 00000 and SQLERRD(3) n; an answer which tells its sqlcode keeps its ending and runs at the default. WITH ... SELECT
+/// ... INTO follows the same rule.
+#[test]
+fn select_into_host_tables_fewer_rows_usq086() {
+    let show = "DISPLAY SQLCODE ' ' SQLSTATE ' ' '[' SQLWARN0 SQLWARN4 ']' ' ' SQLERRD(3) ' ' NUMS(1) NUMS(2) NUMS(3).";
+    let stmt = "SELECT K INTO :NUMS FROM T";
+    let two = answer(stmt, "rows = [[1], [2]]");
+    let proc = format!("DISPLAY 'BEFORE'. MOVE 9 TO NUMS(3). SQL{{{stmt}}} {show}");
+    let place = |text: &str| format!("not supported: a SELECT INTO which finds 2 rows for the 3 elements of its host tables which it is for, as no page gives its SQLCODE then (SELECT INTO, HRDBRHESQL0T of Visual COBOL 11.0): {text}");
+    let run = |toml: &str, procedure: &str, level: Option<&str>| -> (String, Result<i32, String>) {
+        let src = format!("$SET SQL\n{}", source(procedure).replace(SQLCA, OPEN_ESQL_SQLCA));
+        MICRO_FOCUS.with(|m| m.set(true));
+        let go = || outcome(toml, &src);
+        let out = match level {
+            Some(l) => with_unspecified(l, go),
+            None => go(),
+        };
+        MICRO_FOCUS.with(|m| m.set(false));
+        (out.0, out.1)
+    };
+    for level in [None, Some("USQ086=measured")] {
+        let (out, result) = run(&two, &proc, level);
+        let failed = result.unwrap_err();
+        assert_eq!(out, "BEFORE\n", "{level:?}");
+        assert!(failed.starts_with(&place(stmt)) && failed.ends_with(&unspecified_text("USQ086", level)), "{level:?}: {failed}");
+    }
+    let (out, result) = run(&two, &proc, Some("USQ086=unguaranteed"));
+    assert_eq!((out.as_str(), result), ("BEFORE\n+0000000000 00000 [  ] +0000000002 +0001+0002+0009\n", Ok(0)));
+    let reached: Vec<String> = cobaltite_interp::reached().reached.iter().map(|r| r.notice.code.clone()).collect();
+    assert_eq!(reached, ["USQ086"]);
+    // Only the tables changed, the third element unchanged: the run with the whole table shows it.
+    let plain = format!("SQL{{{stmt}}} {show}");
+    let none = answer(stmt, "rows = []");
+    assert_eq!(run(&none, &format!("MOVE 0 TO NUMS(1) NUMS(2) NUMS(3). {plain}"), None), ("+0000000100 02000 [  ] +0000000000 +0000+0000+0000\n".into(), Ok(0)));
+    let three = answer(stmt, "rows = [[1], [2], [3]]");
+    assert_eq!(run(&three, &plain, None), ("+0000000000 00000 [  ] +0000000003 +0001+0002+0003\n".into(), Ok(0)));
+    let code = answer(stmt, "rows = [[1], [2]]\nsqlcode = 0");
+    assert_eq!(run(&code, &format!("MOVE 0 TO NUMS(1) NUMS(2) NUMS(3). {plain}"), None), ("+0000000000 00000 [  ] +0000000002 +0001+0002+0000\n".into(), Ok(0)));
+    // WITH ... SELECT ... INTO with 2 rows into 3: the same refusal, and 0 and 00000 at unguaranteed.
+    let with_stmt = "WITH X AS (SELECT K FROM T) SELECT K INTO :NUMS FROM X";
+    let with_two = answer(with_stmt, "rows = [[1], [2]]");
+    let with_proc = format!("DISPLAY 'BEFORE'. MOVE 9 TO NUMS(3). SQL{{{with_stmt}}} {show}");
+    for level in [None, Some("USQ086=measured")] {
+        let (out, result) = run(&with_two, &with_proc, level);
+        let failed = result.unwrap_err();
+        assert_eq!(out, "BEFORE\n", "{level:?}");
+        assert!(failed.starts_with(&place(with_stmt)) && failed.ends_with(&unspecified_text("USQ086", level)), "{level:?}: {failed}");
+    }
+    let (out, result) = run(&with_two, &with_proc, Some("USQ086=unguaranteed"));
+    assert_eq!((out.as_str(), result), ("BEFORE\n+0000000000 00000 [  ] +0000000002 +0001+0002+0009\n", Ok(0)));
+}
+
+/// The example of the guide (docs/using/input/openesql.md, "SELECT INTO host tables"), the same in each language: SELECT INTO
+/// host tables with 4 rows into 3 elements (default +1, 21000, SQLWARN4 W, SQLERRD(3) 3) and with 2 rows into 3 elements
+/// (`USQ086=unguaranteed`: 0, 00000, no warning, SQLERRD(3) 2).
+#[test]
+fn examples_of_host_tables_of_the_guide_ahi1742952516498() {
+    let block = |language: &str, name: &str, what: &str| -> String {
+        let guide = Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("../../docs/{language}using/input/openesql.md"));
+        let text = std::fs::read_to_string(guide).unwrap().replace("\r\n", "\n");
+        let marker = format!("<!-- select-into-host-tables: {name} -->");
+        let start = text.find(&marker).unwrap_or_else(|| panic!("{language}: {name}")) + marker.len();
+        let of = &text[start..];
+        let open = format!("```{what}\n");
+        let from = of.find(&open).unwrap_or_else(|| panic!("{language}: {name}: no {what}")) + open.len();
+        let rest = &of[from..];
+        rest[..rest.find("```").unwrap()].to_string()
+    };
+    let cobol = block("", "cobol", "cobol");
+    let more = block("", "more", "toml");
+    let fewer = block("", "fewer", "toml");
+    assert_eq!((block("zh/", "cobol", "cobol"), block("ja/", "cobol", "cobol")), (cobol.clone(), cobol.clone()));
+    assert_eq!((block("zh/", "more", "toml"), block("ja/", "more", "toml")), (more.clone(), more.clone()));
+    assert_eq!((block("zh/", "fewer", "toml"), block("ja/", "fewer", "toml")), (fewer.clone(), fewer.clone()));
+    let run = |toml: &str, level: Option<&str>| -> (String, Result<i32, String>) {
+        MICRO_FOCUS.with(|m| m.set(true));
+        let go = || {
+            let (out, result, _) = outcome(toml, &cobol);
+            (out, result)
+        };
+        let out = match level {
+            Some(l) => with_unspecified(l, go),
+            None => go(),
+        };
+        MICRO_FOCUS.with(|m| m.set(false));
+        out
+    };
+    assert_eq!(run(&more, None), ("+0000000001 21000 [W] +0000000003 +0001+0002+0003\n".into(), Ok(0)));
+    assert_eq!(run(&fewer, Some("USQ086=unguaranteed")), ("+0000000000 00000 [ ] +0000000002 +0001+0002+0000\n".into(), Ok(0)));
+}
+
+/// Pro*COBOL unchanged (Pro*COBOL Programmer's Guide 10.2, 7-6, 8-6, 14-27): SELECT INTO host tables with more rows than
+/// they hold is the error of the answer, or with SELECT_ERROR=NO and ORDER BY the first n rows, 0 and SQLERRD(3) n; fewer rows
+/// without sqlcode needs it (`needs `sqlcode``), with it the answer runs. FETCH into host tables of OpenESQL stays outside the
+/// rule (first-word guard): 4 rows into 3 is the answer error, and fewer rows without sqlcode is USQ089 as before.
+#[test]
+fn select_into_host_tables_of_pro_cobol_unchanged_7_6() {
+    let run_pro = |toml: &str, procedure: &str, options: OracleOptions| -> (String, Result<i32, String>) {
+        let (out, result, _) = outcome_with(toml, &source(procedure), Some(options));
+        (out, result)
+    };
+    let stmt = "SELECT K INTO :NUMS FROM T";
+    let show = "DISPLAY SQLCODE SQLERRD(3) NUMS(1) NUMS(2) NUMS(3).";
+    let four = answer(stmt, "rows = [[1], [2], [3], [4]]");
+    let failed = run_pro(&four, &format!("SQL{{{stmt}}} {show}"), OracleOptions::default()).1.unwrap_err();
+    assert!(failed.contains("has 4 rows, but this statement gets 3") && failed.ends_with(stmt), "{failed}");
+    let no_error = OracleOptions { select_error: false, ..Default::default() };
+    let ordered = format!("SQL{{SELECT K INTO :NUMS FROM T ORDER BY K}} {show}");
+    let ordered_answer = answer("SELECT K INTO :NUMS FROM T ORDER BY K", "rows = [[1], [2], [3], [4]]");
+    assert_eq!(run_pro(&ordered_answer, &ordered, no_error), ("+0000000000+0000000003+0001+0002+0003\n".into(), Ok(0)));
+    let two = answer(stmt, "rows = [[1], [2]]");
+    let failed = run_pro(&two, &format!("SQL{{{stmt}}} {show}"), OracleOptions::default()).1.unwrap_err();
+    assert_eq!(failed, "the answer in line 2 of the description of the input needs `sqlcode`, as there are less rows than in the tables");
+    let code = answer(stmt, "rows = [[1], [2]]\nsqlcode = 0");
+    assert_eq!(run_pro(&code, &format!("MOVE 0 TO NUMS(1) NUMS(2) NUMS(3). SQL{{{stmt}}} {show}"), OracleOptions::default()), ("+0000000000+0000000002+0001+0002+0000\n".into(), Ok(0)));
+    // OpenESQL FETCH into tables with its own answer: the answer error, and USQ089 for fewer rows without sqlcode, as before.
+    let fetch = "SQL{DECLARE C1 CURSOR FOR SELECT K FROM T} SQL{OPEN C1} SQL{FETCH C1 INTO :NUMS} DISPLAY SQLCODE.";
+    let opened = answer("SELECT K FROM T", "rows = []");
+    let fetch_answer = format!("{opened}{}", answer("FETCH C1 INTO :NUMS", "rows = [[1], [2], [3], [4]]"));
+    let (out, result) = with_sql_directive("SQL", &fetch_answer, fetch);
+    let failed = result.unwrap_err();
+    assert_eq!(out, "", "{failed}");
+    assert!(failed.contains("has 4 rows, but this statement gets 3") && failed.contains("FETCH C1 INTO :NUMS"), "{failed}");
+    let fetch_two = format!("{opened}{}", answer("FETCH C1 INTO :NUMS", "rows = [[1], [2]]"));
+    let (out, result) = with_sql_directive("SQL", &fetch_two, fetch);
+    let failed = result.unwrap_err();
+    assert_eq!(out, "", "{failed}");
+    assert!(failed.contains("needs `sqlcode`") && failed.contains("USQ089"), "{failed}");
+}
+
 /// OpenESQL with `$SET directive`, the data of the tests with `more` before DT, and `[database]` of `toml`.
 fn odbc_with_data(directive: &str, more: &str, toml: &str, procedure: &str) -> (String, Result<i32, String>) {
     let source = format!("$SET {directive}\n{}", source(procedure).replace(SQLCA, OPEN_ESQL_SQLCA)).replace("01 DT PIC", &format!("{more} 01 DT PIC"));
@@ -19138,10 +19393,12 @@ fn odbc_with_data(directive: &str, more: &str, toml: &str, procedure: &str) -> (
 /// HRDBRHESQL11, DELETE HRDBRHESQL0B of Visual COBOL 11.0); no row changed by any set is 100. SELECT
 /// INTO gets as many rows as the tables hold, or none with 100 (HRDBRHESQL0T). FOR :n is "the maximum
 /// number of host array elements processed" of each (HRDBRHESQL0K, HRDBRHESQL11, HRDBRHESQL0B,
-/// HRDBRHESQL0T) and does not go to the driver. The points, at the default and at unguaranteed:
-/// USQ085, SELECT INTO which finds more rows than the elements it is for; USQ086, fewer but some; USQ087,
-/// an error of the driver for one set of several (PARAMARRAY, HRDBRHSQLO0V). Refused: tables of another
-/// statement, such as EXECUTE. FETCH into tables is in `fetch_into_host_tables_through_odbc_hrdbrhesql0i`.
+/// HRDBRHESQL0T) and does not go to the driver. More rows than the elements give the first n rows, the
+/// row of the directive table and SQLERRD(3) n (ahi1742952516498, HRDBRHSQLO0B, HRDBRHSQLO05 of 11.0;
+/// iaf1742952518103 of 12.0); fewer but some are the point USQ086; WITH ... SELECT ... INTO is a SELECT;
+/// a cut in a kept row with another warning is USQ084; USQ087 is an error of the driver for one set of
+/// several (PARAMARRAY, HRDBRHSQLO0V). Refused: tables of another statement, such as EXECUTE. FETCH into
+/// tables is in `fetch_into_host_tables_through_odbc_hrdbrhesql0i`.
 #[test]
 fn host_tables_through_odbc_hrdbrhesql0k() {
     let Some(c) = odbc_connection("host_tables_through_odbc_hrdbrhesql0k") else { return };
@@ -19182,25 +19439,100 @@ fn host_tables_through_odbc_hrdbrhesql0k() {
 +0000000000 +0000000002
 ";
     assert_eq!(odbc_outcome(&toml, &for_n, &c), (expected.into(), Ok(0)));
-    let refused = |procedure: &str, level: Option<&str>| -> String {
-        let run = || odbc_outcome(&toml, &format!("{table} {procedure} SQL{{ROLLBACK}}."), &c);
+    // More rows than the elements (4 into 3): the first three rows, the ending of each directive, SQLERRD(3) 3.
+    let show = "DISPLAY SQLCODE ' ' SQLSTATE ' ' '[' SQLWARN0 SQLWARN4 ']' ' ' SQLERRD(3) ' ' NUMS(1) '[' NAMES(1) ']' ' ' NUMS(2) '[' NAMES(2) ']' ' ' NUMS(3) '[' NAMES(3) ']'.";
+    let more4 = format!("SQL{{SELECT K, NAME INTO :NUMS, :NAMES FROM CBL_ODBC_T UNION ALL SELECT 4, 'A4' ORDER BY 1}} {show}");
+    for (directive, expected) in [
+        ("SQL", "+0000000001 21000 [WW] +0000000003 +0001[A1 ] +0002[A2 ] +0003[A3 ]\n"),
+        ("SQL(CHECKSINGLETON)", "-0000000811 21000 [WW] +0000000003 +0001[A1 ] +0002[A2 ] +0003[A3 ]\n"),
+        ("SQL(NOCHECKSINGLETON)", "+0000000000 00000 [  ] +0000000003 +0001[A1 ] +0002[A2 ] +0003[A3 ]\n"),
+        ("SQL(ANSI92ENTRY)", "-0000000001 21000 [WW] +0000000003 +0001[A1 ] +0002[A2 ] +0003[A3 ]\n"),
+        ("SQL(ANSI92ENTRY NOCHECKSINGLETON)", "+0000000000 00000 [  ] +0000000003 +0001[A1 ] +0002[A2 ] +0003[A3 ]\n"),
+        ("SQL(CHECKSINGLETON ANSI92ENTRY)", "-0000000811 21000 [WW] +0000000003 +0001[A1 ] +0002[A2 ] +0003[A3 ]\n"),
+    ] {
+        let procedure = format!("{table} {more4} SQL{{ROLLBACK}} SQL{{CONNECT RESET}}.");
+        assert_eq!(odbc_with_data(directive, "", &toml, &procedure), (expected.into(), Ok(0)), "{directive}");
+    }
+    // 30 rows into 25 elements: 25 rows and SQLERRD(3) 25 (dbhost.htm of Server Express 4.0 SP2; iaf1742952518103 of 12.0).
+    let big_show = "DISPLAY SQLCODE ' ' SQLSTATE ' ' '[' SQLWARN0 SQLWARN4 ']' ' ' SQLERRD(3) ' ' B-NUM(1) B-NUM(25).";
+    let big = format!(
+        "SQL{{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'}} SQL{{CREATE TEMPORARY TABLE CBL_ODBC_BIG (K INTEGER)}}
+        SQL{{INSERT INTO CBL_ODBC_BIG SELECT GENERATE_SERIES(1, 30)}}
+        SQL{{SELECT K INTO :B-NUM FROM CBL_ODBC_BIG ORDER BY K}} {big_show} SQL{{ROLLBACK}} SQL{{CONNECT RESET}}."
+    );
+    for (directive, expected) in [
+        ("SQL", "+0000000001 21000 [WW] +0000000025 +0001+0025\n"),
+        ("SQL(CHECKSINGLETON)", "-0000000811 21000 [WW] +0000000025 +0001+0025\n"),
+        ("SQL(NOCHECKSINGLETON)", "+0000000000 00000 [  ] +0000000025 +0001+0025\n"),
+        ("SQL(ANSI92ENTRY)", "-0000000001 21000 [WW] +0000000025 +0001+0025\n"),
+    ] {
+        assert_eq!(odbc_with_data(directive, "01 BIG. 05 B-NUM PIC S9(4) COMP OCCURS 25.", &toml, &big), (expected.into(), Ok(0)), "{directive}");
+    }
+    // A table of one element: 0, 1 and 2 rows.
+    let one_show = "DISPLAY SQLCODE ' ' SQLSTATE ' ' '[' SQLWARN0 SQLWARN4 ']' ' ' SQLERRD(3) ' ' ONE-NUM(1).";
+    for (where_, expected) in [
+        ("WHERE K <= 1 ORDER BY K", "+0000000000 00000 [  ] +0000000001 +0001\n"),
+        ("WHERE K <= 2 ORDER BY K", "+0000000001 21000 [WW] +0000000001 +0001\n"),
+        ("WHERE K > 100", "+0000000100 02000 [  ] +0000000000 +0000\n"),
+    ] {
+        let procedure = format!("{table} SQL{{SELECT K INTO :ONE-NUM FROM CBL_ODBC_T {where_}}} {one_show} SQL{{ROLLBACK}} SQL{{CONNECT RESET}}.");
+        assert_eq!(odbc_with_data("SQL", "01 ONE. 05 ONE-NUM PIC S9(4) COMP OCCURS 1.", &toml, &procedure), (expected.into(), Ok(0)), "{where_}");
+    }
+    // FOR m < n and FOR larger than the tables.
+    let for_show = "DISPLAY SQLCODE ' ' SQLSTATE ' ' '[' SQLWARN0 SQLWARN4 ']' ' ' SQLERRD(3) ' ' NUMS(1) NUMS(2) NUMS(3).";
+    let for_less = format!("{table} MOVE 2 TO N. MOVE 0 TO NUMS(1) NUMS(2) NUMS(3). SQL{{FOR :N SELECT K INTO :NUMS FROM CBL_ODBC_T WHERE K <= 3 ORDER BY K}} {for_show} SQL{{ROLLBACK}} SQL{{CONNECT RESET}}.");
+    assert_eq!(odbc_with_data("SQL", "", &toml, &for_less), ("+0000000001 21000 [WW] +0000000002 +0001+0002+0000\n".into(), Ok(0)));
+    let for_larger = format!("{table} MOVE 5 TO N. MOVE 0 TO NUMS(1) NUMS(2) NUMS(3). SQL{{FOR :N SELECT K INTO :NUMS FROM CBL_ODBC_T WHERE K <= 3 ORDER BY K}} {for_show} SQL{{ROLLBACK}} SQL{{CONNECT RESET}}.");
+    assert_eq!(odbc_with_data("SQL", "", &toml, &for_larger), ("+0000000000 00000 [  ] +0000000003 +0001+0002+0003\n".into(), Ok(0)));
+    // WITH ... SELECT ... INTO: 4 rows into 3, and 2 rows into 3 at the default and at unguaranteed (USQ086).
+    let with4 = format!("{table} SQL{{WITH X AS (SELECT K FROM CBL_ODBC_T UNION ALL SELECT 4) SELECT K INTO :NUMS FROM X ORDER BY K}} {for_show} SQL{{ROLLBACK}} SQL{{CONNECT RESET}}.");
+    assert_eq!(odbc_with_data("SQL", "", &toml, &with4), ("+0000000001 21000 [WW] +0000000003 +0001+0002+0003\n".into(), Ok(0)));
+    let with_two = format!("{table} MOVE 0 TO NUMS(1) NUMS(2) NUMS(3). SQL{{WITH X AS (SELECT K FROM CBL_ODBC_T WHERE K < 3) SELECT K INTO :NUMS FROM X ORDER BY K}} {for_show} SQL{{ROLLBACK}} SQL{{CONNECT RESET}}.");
+    let place_with = "not supported: a SELECT INTO which finds 2 rows for the 3 elements of its host tables which it is for, as no page gives its SQLCODE then (SELECT INTO, HRDBRHESQL0T of Visual COBOL 11.0): WITH X AS (SELECT K FROM CBL_ODBC_T WHERE K < 3) SELECT K INTO :NUMS FROM X ORDER BY K";
+    for level in [None, Some("USQ086=measured")] {
+        let run = || odbc_with_data("SQL", "", &toml, &with_two);
         let (out, result) = match level {
             Some(l) => with_unspecified(l, run),
             None => run(),
         };
-        assert_eq!(out, "", "{procedure}");
-        result.expect_err(procedure)
-    };
-    for level in [None, Some("USQ085=unguaranteed")] {
-        let failed = refused("SQL{SELECT K, NAME INTO :NUMS, :NAMES FROM CBL_ODBC_T UNION ALL SELECT 4, 'A4'}", level);
-        assert!(failed.contains("not supported: a SELECT INTO which finds more rows than the 3 elements of its host tables which it is for") && failed.ends_with(&unspecified_text("USQ085", level)), "{failed}");
-        let failed = refused("MOVE 2 TO N. SQL{FOR :N SELECT K INTO :NUMS FROM CBL_ODBC_T WHERE K <= 3}", level);
-        assert!(failed.contains("finds more rows than the 2 elements of its host tables") && failed.ends_with(&unspecified_text("USQ085", level)), "{failed}");
+        let failed = result.unwrap_err();
+        assert_eq!(out, "", "{level:?}: {failed}");
+        assert!(failed.starts_with(place_with) && failed.ends_with(&unspecified_text("USQ086", level)), "{level:?}: {failed}");
     }
-    for level in [None, Some("USQ086=unguaranteed")] {
-        let failed = refused("SQL{SELECT K, NAME INTO :NUMS, :NAMES FROM CBL_ODBC_T WHERE K < 3}", level);
-        assert!(failed.contains("not supported: a SELECT INTO which finds 2 rows for the 3 elements of its host tables which it is for, as no page gives its SQLCODE then") && failed.ends_with(&unspecified_text("USQ086", level)), "{failed}");
+    assert_eq!(
+        with_unspecified("USQ086=unguaranteed", || odbc_with_data("SQL", "", &toml, &with_two)),
+        ("+0000000000 00000 [  ] +0000000002 +0001+0002+0000\n".into(), Ok(0))
+    );
+    // Fewer rows (2 of 3) at the default and at unguaranteed.
+    let fewer2 = format!("{table} MOVE 0 TO NUMS(1) NUMS(2) NUMS(3). SQL{{SELECT K INTO :NUMS FROM CBL_ODBC_T WHERE K < 3 ORDER BY K}} {for_show} SQL{{ROLLBACK}} SQL{{CONNECT RESET}}.");
+    let place_fewer = "not supported: a SELECT INTO which finds 2 rows for the 3 elements of its host tables which it is for, as no page gives its SQLCODE then (SELECT INTO, HRDBRHESQL0T of Visual COBOL 11.0): SELECT K INTO :NUMS FROM CBL_ODBC_T WHERE K < 3 ORDER BY K";
+    for level in [None, Some("USQ086=measured")] {
+        let run = || odbc_with_data("SQL", "", &toml, &fewer2);
+        let (out, result) = match level {
+            Some(l) => with_unspecified(l, run),
+            None => run(),
+        };
+        let failed = result.unwrap_err();
+        assert_eq!(out, "", "{level:?}: {failed}");
+        assert!(failed.starts_with(place_fewer) && failed.ends_with(&unspecified_text("USQ086", level)), "{level:?}: {failed}");
     }
+    assert_eq!(
+        with_unspecified("USQ086=unguaranteed", || odbc_with_data("SQL", "", &toml, &fewer2)),
+        ("+0000000000 00000 [  ] +0000000002 +0001+0002+0000\n".into(), Ok(0))
+    );
+    // A cut in a kept row with more rows: USQ084 at the default (+1, 21000 and SQLWARN4); with NOCHECKSINGLETON the ending
+    // is 0 and the cut gives +1, 01004 and SQLWARN1.
+    let cut_show = "DISPLAY SQLCODE ' ' SQLSTATE ' ' '[' SQLWARN0 SQLWARN1 ']' ' ' SQLERRD(3) ' ' T(1) T(2).";
+    let cut = format!("{table} SQL{{SELECT NAME INTO :T FROM CBL_ODBC_T ORDER BY K}} {cut_show} SQL{{ROLLBACK}} SQL{{CONNECT RESET}}.");
+    let place_cut = "not supported: a value cut to fit its host variable by a statement which also gives SQLCODE 1, SQLSTATE 21000, as no page says which SQLCODE, SQLSTATE and warnings come then (iaf1742952518103 of Visual COBOL 12.0): SELECT NAME INTO :T FROM CBL_ODBC_T ORDER BY K";
+    let (out, result) = odbc_with_data("SQL", "", &toml, &cut);
+    let failed = result.unwrap_err();
+    assert_eq!(out, "", "{failed}");
+    assert!(failed.starts_with(place_cut) && failed.ends_with(&unspecified_text("USQ084", None)), "{failed}");
+    assert_eq!(
+        odbc_with_data("SQL(NOCHECKSINGLETON)", "", &toml, &cut),
+        ("+0000000001 01004 [WW] +0000000002 AA\n".into(), Ok(0))
+    );
     let duplicate = "SQL{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'} SQL{CREATE TEMPORARY TABLE CBL_ODBC_U (K INTEGER PRIMARY KEY)}
         MOVE 1 TO NUMS(1) MOVE 1 TO NUMS(2) MOVE 2 TO NUMS(3) SQL{INSERT INTO CBL_ODBC_U VALUES (:NUMS)}.";
     for level in [None, Some("USQ087=unguaranteed")] {

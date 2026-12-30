@@ -5158,7 +5158,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             _ if s.into.iter().any(|h| h.occurs.is_some()) => {
                 let (a, n) = (answer?, self.row_count(s, None)? as usize);
                 let given = a.rows.as_ref().map_or(n, |r| r.len());
-                if (1..n).contains(&given) && !a.tells_code {
+                if (1..n).contains(&given) && !a.tells_code && s.open_esql.is_none() {
                     // The documents do not have it.
                     return lacks(a, "sqlcode", "there are less rows than in the tables");
                 }
@@ -8663,9 +8663,44 @@ fn has_rows_before(a: &Answer) -> bool {
     }
 }
 
+/// Whether `s` is a `SELECT` or `WITH ... SELECT` of OpenESQL, which the rule of its SELECT INTO host tables applies to
+/// (SELECT INTO, ahi1742952516498 of Visual COBOL 11.0/12.0; `WITH ... SELECT ... INTO` host tables is a SELECT).
+fn open_esql_select<P>(s: &Sql<P>) -> bool {
+    s.open_esql.is_some() && words(&s.text).first().is_some_and(|w| w == "SELECT" || w == "WITH")
+}
+
+/// How a SELECT INTO host tables of OpenESQL ends when it finds more rows than the elements it is for: the row of the
+/// directive table of SELECT INTO (`ahi1742952516498`, `HRDBRHSQLO0B`, `HRDBRHSQLO05`), with `SQLERRD(3)` n.
+fn open_esql_tables_more<P>(s: &Sql<P>) -> Ending {
+    let o = s.open_esql.unwrap_or_default();
+    match o.check_singleton {
+        None if !o.ansi92_entry => Ending { code: 1, state: Some("21000".into()), warnings: vec![4], ..Ending::default() },
+        Some(false) => Ending { code: 0, state: Some("00000".into()), warnings: Vec::new(), ..Ending::default() },
+        Some(true) => Ending { code: -811, state: Some("21000".into()), warnings: vec![4], ..Ending::default() },
+        None => Ending { code: -1, state: Some("21000".into()), warnings: vec![4], ..Ending::default() },
+    }
+}
+
+/// How a SELECT INTO host tables of OpenESQL ends when it finds `given` rows, fewer than the `n` elements it is for:
+/// no page gives its SQLCODE, the point USQ086 (`0-00000` at `unguaranteed`, no warning). Refused at the default and at
+/// `measured`. `text` is the statement, shortened.
+fn open_esql_tables_fewer<P>(s: &Sql<P>, given: usize, n: usize, text: &str) -> Done<Ending> {
+    let place = format!(
+        "not supported: a SELECT INTO which finds {given} rows for the {n} elements of its host tables which it is for, as no page gives its SQLCODE then (SELECT INTO, HRDBRHESQL0T of Visual COBOL 11.0): {text}"
+    );
+    match decide("USQ086", s) {
+        Ok(d) => match d.noted() {
+            Ok(_) => Ok(Ending { code: 0, state: Some("00000".into()), warnings: Vec::new(), ..Ending::default() }),
+            Err(r) => wrong(r.with(&place)),
+        },
+        Err(defect) => wrong(format!("{place} ({defect})")),
+    }
+}
+
 /// For a statement which has INTO with tables, for `n` rows.
 fn several_rows<P>(s: &Sql<P>, a: &Answer, n: usize, description: &Description) -> Done<Result2> {
     let mut ending = a.ending.clone();
+    let select_open_esql = open_esql_select(s);
     let rows = match a.rows.as_deref() {
         None if ending.code < 0 || ending.code == not_found(description, s) => &[],
         None => return lacks(a, "rows", "this statement gets rows"),
@@ -8675,16 +8710,30 @@ fn several_rows<P>(s: &Sql<P>, a: &Answer, n: usize, description: &Description) 
                 let count = (ending.code >= 0).then_some(rows.len());
                 return Ok(Result2 { rows, ending, count, ..Result2::default() });
             }
+            if select_open_esql {
+                let rows = all[..n].to_vec();
+                if !a.tells_code {
+                    // A fresh ending: an answer without `sqlcode` tells no ending (the decision of opentp1-openesql.md).
+                    ending = open_esql_tables_more(s);
+                }
+                let count = (ending.code >= 0 || !a.tells_code).then_some(rows.len());
+                return Ok(Result2 { rows, ending, count, ..Result2::default() });
+            }
             let text = short(&s.text);
             return wrong(format!("the answer in line {} of the description of the input has {} rows, but this statement gets {n}: {text}", a.line, all.len()));
         }
         Some(all) => all,
     };
     if rows.len() < n && !a.tells_code {
-        ending.code = not_found(description, s);
+        if select_open_esql && !rows.is_empty() {
+            ending = open_esql_tables_fewer(s, rows.len(), n, &short(&s.text))?;
+        } else {
+            ending.code = not_found(description, s);
+        }
     }
     // Pro*COBOL: those before the row of an error are "the number of rows processed successfully" (Programmer's Guide 10.2, 7-6).
-    let count = (ending.code >= 0 || s.oracle.is_some() && a.rows.is_some()).then_some(rows.len());
+    // OpenESQL keeps n rows in the tables with the directives which give a negative SQLCODE (-811, -1), and SQLERRD(3) is n.
+    let count = (ending.code >= 0 || s.oracle.is_some() && a.rows.is_some() || s.open_esql.is_some() && !rows.is_empty()).then_some(rows.len());
     Ok(Result2 { rows: rows.to_vec(), ending, count, ..Result2::default() })
 }
 

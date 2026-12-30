@@ -1,0 +1,5 @@
+format = 1
+
+[[sql]]
+statement = "SELECT K INTO :NUM FROM T"
+rows = [[1], [2]]

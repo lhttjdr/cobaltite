@@ -72,7 +72,7 @@ fn registry_is_well_formed() {
 #[test]
 fn old_names_of_retired_points_are_told() {
     let all = registry();
-    assert_eq!(all.retired_names.len(), 7);
+    assert_eq!(all.retired_names.len(), 8);
     for (name, code) in &all.retired_names {
         let why = cobaltite_rules::unspecified::Policy::default().take(&format!("{name}=unguaranteed")).unwrap_err().to_string();
         assert!(why.contains(&format!("{name} is no longer a point, so remove this setting: {}", all.retired[code])), "{why}");

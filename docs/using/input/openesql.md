@@ -367,7 +367,7 @@ which shows what is changed in the rows while it is open. Where OpenESQL differs
 - A `COPY` statement of COBOL between `EXEC SQL` and `END-EXEC` is carried out (HRLHLHCOMP02 of Enterprise Developer 2.1; no page of OpenESQL speaks of it, [evidence](../../evidence/sql.md#copy-in-exec-sql)); with Db2 it [is refused](procobol-options.md#procobol-exec-sql-in-replacing) (SC27-8845-02, p. 289). Test `source_cases`.
 - `CALL ... INTO :result` is refused: OpenESQL has it for the directive `PROCOB`, which "Applies to .NET applications only" (iwp1742952484631, iaq1742951816041). `:result = CALL ...` gives the return value of a stored procedure. Test `call_into_of_open_esql_iaq1742951816041_iwp1742952484631`.
 - `WHENEVER SQLWARNING` is for the SQLCODE +1; another positive one than 100 is for none of the conditions.
-- A `SELECT ... INTO` whose answer has more rows keeps the first, with SQLCODE +1, `SQLSTATE` `21000` and
+- A single-row `SELECT ... INTO` whose answer has more rows keeps the first, with SQLCODE +1, `SQLSTATE` `21000` and
   `SQLWARN4`, unless the answer has `sqlcode`; with `NOCHECKSINGLETON` with 0 and `00000` (HRDBRHSQLO0B). With
   `CHECKSINGLETON` (-811) or `ANSI92ENTRY` (-1) it is refused without `sqlcode`, as the pages do not tell what
   the host variables get then.
@@ -563,8 +563,58 @@ With the cargo feature `odbc` and `[database]` of an ODBC kind, these statements
 - Host tables of `INSERT`, a searched `UPDATE` or `DELETE`, `SELECT INTO` and `FETCH NEXT` (INSERT HRDBRHESQL0K, UPDATE HRDBRHESQL11, DELETE HRDBRHESQL0B, SELECT INTO HRDBRHESQL0T, FETCH HRDBRHESQL0I of Visual COBOL 11.0). Tests `host_tables_through_odbc_hrdbrhesql0k`, `fetch_into_host_tables_through_odbc_hrdbrhesql0i`. `EXECUTE` with tables is below.
   - `INSERT` and a searched `UPDATE` or `DELETE` are "executed once for each set of array elements". `SQLERRD(3)` has the total of the rows which they changed. SQL_NO_DATA of every set is 100.
   - `FOR :n` before the statement is "the maximum number of host array elements processed" (the same pages): it is for that many elements, and the statement goes to the driver without it. A `FOR` larger than the tables is for all their elements, in each statement which has `FOR`: the number of elements is the smallest of the dimensions of the tables and `FOR` (ホスト配列, BKDBDBHOSTU002 of 11.0). With 0 or less no rows are processed, for which no page gives the SQLCODE: the point `USQ103`, refused by default and at `measured`, 100 and `02000` with `SQLERRD(3)` 0 at `unguaranteed`. Both are as without a database. Tests `for_beyond_the_tables_and_of_zero_through_odbc_bkdbdbhostu002`, `for_larger_than_the_tables_bkdbdbhostu002_hrdbrhesql0t`, `for_of_zero_or_less_bkdbdbhostu002_usq103`.
-  - `SELECT INTO` fills the elements which it is for, the smaller of the size of the tables and `FOR`, when it finds as many rows; none is 100. The page gives the smallest of the size, `FOR` and the rows found.
-  - The points `USQ085` and `USQ086` ("no value" in [unspecified behaviour](../../unspecified-behaviour.md#points-of-exec-sql)): a `SELECT INTO` which finds more rows than the elements it is for, as the page does not say whether `SQLWARN4` and +1 tell of the others; one which finds fewer but some, of which no page gives the SQLCODE (the answers of a description need `sqlcode` then too). They are refused at every level.
+  - `SELECT INTO` fills the elements which it is for, the smaller of the size of the tables and `FOR`, when it finds as many rows; none is 100 and `02000` with `SQLERRD(3)` 0, and as many rows in `SQLERRD(3)` as it found. `SELECT` and `WITH ... SELECT` follow this rule, in a run, a compiled program, Java and a database through ODBC.
+  - More rows than the elements: the tables get the first n rows, `SQLERRD(3)` is n, and the statement ends as its directives say (SELECT INTO, ahi1742952516498 of Visual COBOL 11.0 and 12.0; Host Arrays, lld1742952467952 of 12.0; dbhost.htm of Server Express 4.0 SP2; The SQLCA Data Structure, iaf1742952518103 of 12.0; ホスト配列, BKDBDBHOSTU002 of 11.0):
+
+    | Directives | SQLCODE | SQLSTATE | SQLWARN4 |
+    | --- | --- | --- | --- |
+    | none, without `ANSI92ENTRY` | +1 | 21000 | W |
+    | `CHECKSINGLETON` | -811 | 21000 | W |
+    | `NOCHECKSINGLETON` | 0 | 00000 | space |
+    | `ANSI92ENTRY`, without `CHECKSINGLETON` or `NOCHECKSINGLETON` | -1 | 21000 | W |
+
+    `CHECKSINGLETON` wins over `ANSI92ENTRY`, and `NOCHECKSINGLETON` with `ANSI92ENTRY` stays 0 and `00000` (CHECKSINGLETON, HRDBRHSQLO0B; ANSI92ENTRY, HRDBRHSQLO05 of 11.0). An answer of the description which tells `sqlcode` keeps its ending and the first n rows; the rows after them are not looked at. `DIALECT=MAINFRAME` of the page is an option of Enterprise Developer, refused when `SQL(DIALECT=...)` is lowered (HRDBRHSQLO03), and not reached.
+  - Fewer rows than the elements, but some: no page gives the SQLCODE. It is the point `USQ086` ([unspecified behaviour](../../unspecified-behaviour.md#points-of-exec-sql)); at `unguaranteed` it is 0 and `00000`, with `SQLERRD(3)` the rows given and no warning. An answer which tells `sqlcode` keeps its ending and runs at the default. 0 rows are 100 and `02000`.
+  - `USQ085`, a `SELECT INTO` which finds more rows, is settled by the pages and retired: a project file or `--unspecified` which still sets it or its old name `unspecified.sql.openesql-select-into-tables-more-rows` stops before the run with `USQ085 is no longer a point, so remove this setting: ...` (with the name as written). Tests `select_into_host_tables_open_esql_ahi1742952516498`, `select_into_host_tables_directives_hrdbrhsqlo0b_hrdbrhsqlo05`, `select_into_host_tables_fewer_rows_usq086`, `select_into_host_tables_of_pro_cobol_unchanged_7_6`, `select_into_host_tables_in_check_lint_and_graph_ahi1742952516498`, `host_tables_through_odbc_hrdbrhesql0k`, `examples_of_host_tables_of_the_guide_ahi1742952516498`, `retired_usq085_setting_is_refused`, `sql-host-tables-mf`, `sql-host-tables-fewer-usq086-mf`.
+
+    The example of SELECT INTO host tables with the answers of a description:
+
+    <!-- select-into-host-tables: cobol -->
+    ```cobol
+    >>SOURCE FORMAT FREE
+    $SET SQL(GEN-SQLCA)
+    IDENTIFICATION DIVISION.
+    PROGRAM-ID. SELECTIN.
+    DATA DIVISION.
+    WORKING-STORAGE SECTION.
+    77 SQLSTATE PIC X(5).
+    01 SQLCODE PIC S9(9) COMP-5.
+    01 NUMS.
+       05 NUM PIC S9(4) COMP OCCURS 3.
+    PROCEDURE DIVISION.
+        EXEC SQL SELECT K INTO :NUM FROM T END-EXEC
+        DISPLAY SQLCODE ' ' SQLSTATE ' ' '[' SQLWARN4 ']' ' ' SQLERRD(3)
+                ' ' NUM(1) NUM(2) NUM(3)
+        STOP RUN.
+    ```
+    with four rows of `T`, it shows `+0000000001 21000 [W] +0000000003 +0001+0002+0003`:
+    <!-- select-into-host-tables: more -->
+    ```toml
+    format = 1
+
+    [[sql]]
+    statement = "SELECT K INTO :NUM FROM T"
+    rows = [[1], [2], [3], [4]]
+    ```
+    With two rows it is refused at the default (`USQ086`); with `--unspecified USQ086=unguaranteed` it shows `+0000000000 00000 [ ] +0000000002 +0001+0002+0000`:
+    <!-- select-into-host-tables: fewer -->
+    ```toml
+    format = 1
+
+    [[sql]]
+    statement = "SELECT K INTO :NUM FROM T"
+    rows = [[1], [2]]
+    ```
   - The point `USQ087`: an error of the driver for one set of several, after the sets before it ran. OpenESQL binds the tables as arrays (`PARAMARRAY`, its default, HRDBRHSQLO0V), so the driver decides whether the other sets run, and no page gives SQLCODE and `SQLERRD(3)` then. It is refused at every level.
   - `SQLERRD(3)` of `DELETE` is "the number of rows affected" (iaf1742952518103 of Visual COBOL 12.0), as its own page does not say it.
   - `FETCH NEXT` (the only `FETCH` which takes tables) gets the next rows one by one, as many as the elements which it is for. `SQLERRD(3)` has "the number of rows actually fetched" by it, not those of the `FETCH` statements before. None is 100 and `02000`, and the tables keep what they had. A warning which the driver gives with the end of the rows is not read, and no program can see it, as the points `USQ089` and `USQ092` refuse what would show it.
@@ -598,7 +648,7 @@ With the cargo feature `odbc` and `[database]` of an ODBC kind, these statements
   - A binary value which comes back is treated as a binary column: a group of two items at level 49 and `VARBINARY` get its bytes, and a `PIC X` without `PICXBINARY` is the point `USQ033`. With PostgreSQL the row which it gives tells the type. With another server `SQLDescribeParam` tells it, and where that is not known a `PIC X` or level-49 parameter which comes back is refused before the procedure runs, as the driver may give the bytes as hexadecimal digits; so with `kind = "mysql"`, for which no driver is checked. Test `binary_parameters_through_odbc_tvg1742952540748_guid_4c913416`.
   - A cursor of a call with a scroll option other than `FORWARD`, a concurrency other than read only or a sensitivity is refused.
   - A host table in `USING` of `OPEN` is the point `USQ090`, refused at every level when the program is lowered, with a database or without: the page of host arrays does not name `OPEN`, and `OPEN` has no `FOR` (xth1742952515813 of 12.0). Test `host_tables_in_open_of_open_esql_usq090`.
-- `SELECT INTO`: one row; none is 100; more than one keeps the first, with the rules of `CHECKSINGLETON` above (HRDBRHSQLO0B). Only the first row goes into the host variables; the second only tells that there are more. With `CHECKSINGLETON` or `ANSI92ENTRY` more than one row is refused, as the pages do not say what the host variables get. Tests `select_into_and_cursors_through_odbc_hrdbrhsqlo0b`, `not_done_through_odbc_yet_hrdbrhsqlo0b`.
+- `SELECT INTO`: one row; none is 100; more than one keeps the first, with the rules of `CHECKSINGLETON` above (HRDBRHSQLO0B). Only the first row goes into the host variables; the second only tells that there are more. With `CHECKSINGLETON` or `ANSI92ENTRY` a single-row `SELECT INTO` with more than one row is refused, as the pages do not say what the host variables get. Tests `select_into_and_cursors_through_odbc_hrdbrhsqlo0b`, `not_done_through_odbc_yet_hrdbrhsqlo0b`.
 - `DECLARE CURSOR` of a query, `OPEN`, `FETCH` (one row) and `CLOSE`. After the last row `FETCH` is 100 (HRDBRHESQL0I).
   - `OPEN` of a cursor which is open, where it is an error (with `ANSI92ENTRY` or `CHECKDUPCURSOR`, see above), gives it before the database runs the query. Test `open_again_with_ansi92entry_through_odbc_hrdbrhsqlo0a`.
   - `OPEN` asks the driver for the type, the concurrency and the sensitivity of the cursor before its query runs, and gives it the cursor name of the COBOL cursor. Tests `scrollable_cursors_through_odbc_wyi1742952484157`, `cursors_through_odbc_by_behavior_hrdbrhsqlo08`.
