@@ -2275,6 +2275,8 @@ STOP RUN.
 END PROGRAM M.
 --- out
 T
+--- items
+program:M data:M/G.A=1 data:M/G.B=4 data:M/G.C=4 data:M/G=8
 === DAT-089 sizes of a signed DISPLAY item with each SIGN clause (HRLHLHPDF40M (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -4296,6 +4298,8 @@ END PROGRAM M.
 0020
 0007
 0041
+--- items
+program:M data:M/L=4
 === DAT-202 level 78: AND and OR work bit by bit (HRLHLHPDF40R (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -4313,6 +4317,8 @@ END PROGRAM M.
 --- out
 0008
 0015
+--- items
+program:M data:M/L=4
 === DAT-203 level 78: LENGTH of an item, of a group and of a qualified name (HRLHLHPDF40R (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -4385,6 +4391,8 @@ END PROGRAM M.
 0004
 0001
 0003
+--- items
+program:M data:M/L=4
 === DAT-206 level 78: START and NEXT in a record of the Linkage Section (HRLHLHPDF40R (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -4567,6 +4575,8 @@ END PROGRAM M.
 --- out
 0014
 0015
+--- items
+program:M data:M/L=4
 === DAT-215 level 78: DATE-COMPILED has eight digits (HRLHLHPDF40R (ED 7.0 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -6233,6 +6243,8 @@ END PROGRAM M.
 0006
 0009
 0009
+--- items
+program:M data:M/L=4
 === DAT-301 level 78: DATE-COMPILED behind an operator (HRLHLHPDF40R (ED 7.0 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -6294,6 +6306,8 @@ STOP RUN.
 END PROGRAM M.
 --- out
 0007
+--- items
+program:M data:M/L=4
 === DAT-304 level 78: TRUE beside another operand is refused (t62PrCl8FDmbM3_1MLt2iA (VC 12.0 en))
 --- status stops run yes compiled yes java yes check yes graph n/a
 IDENTIFICATION DIVISION.
@@ -6509,6 +6523,8 @@ END PROGRAM S.
 --- out
 RAN
 IN S
+--- items
+program:M program:S
 === DAT-316 two records of a file are one area (HRLHLHPDF40D (ED 2.1 en); HRLHLHPDF40K (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -10447,6 +10463,8 @@ END PROGRAM IN1.
 END PROGRAM M.
 --- out
 3
+--- items
+program:M program:M/IN1 data:M/IN1/N=1
 === DAT-557 a literal which looks like a constant described later (HRLHLHCLANU014F005 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -10928,6 +10946,8 @@ GOBACK.
 END PROGRAM S.
 --- out
 QQQ
+--- items
+program:M data:M/X=7 data:M/X.XA=3 data:M/X.XI=4 program:S data:S/P=7 data:S/P.A=3 data:S/P.I=4
 === DAT-602 CONSTANT of an EVENT-POINTER of the Linkage Section is refused (bfc1742953038379 (VC 12.0 en); HRLHLHPDF40Q (ED 2.1 en))
 --- status stops run yes compiled yes java yes check yes graph n/a
 IDENTIFICATION DIVISION.
@@ -11419,6 +11439,8 @@ GOBACK.
 END PROGRAM S.
 --- out
 RAN
+--- items
+program:M data:M/N=4 program:S data:S/P=4
 === DAT-626 PROCEDURE DIVISION RETURNING an item which gets the value of a CONSTANT (bfc1742953038379 (VC 12.0 en); rxe1765796229471 (VC 12.0 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -11444,6 +11466,8 @@ GOBACK.
 END PROGRAM S.
 --- out
 +0000000007
+--- items
+program:M data:M/N=4 program:S data:S/K=4 data:S/P=4
 === DAT-627 a CONSTANT as the target of := in a block of PL/SQL is refused (bfc1742953038379 (VC 12.0 en); ours: Pro*COBOL Programmer's Guide 10.2, 6-3 has the host variable as a target)
 --- options --sql oracle --preprocess --format FIXED
 --- status stops run yes compiled yes java yes check yes graph n/a
@@ -11823,6 +11847,8 @@ END PROGRAM M.
 --- out
 12
 --- not yet (java) not supported in Java: V1, which has DBCS characters
+--- items
+program:M data:M/V=8 data:M/V.V1=6 data:M/V.V2=2
 === DAT-527 MOVE to a second record of a file whose first record has an item of a type with CONSTANT (ours: bfc1742953038379 (VC 12.0 en) forbids an operand which the statement could modify, and no page calls the move to one record of a file a change of another)
 --- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -12107,6 +12133,8 @@ END PROGRAM M.
 --- out
 000000002 2 000000002 3
 OUTER
+--- items
+program:M program:M/IN1 data:M/IN1/V=2 data:M/IN1/W=1 data:M/IN1/T=2 data:M/IN1/T.E=1 data:M/IN1/C=1
 === DAT-676 the five places with a constant of the program around and no own one (HRLHLHCLANU014F005 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -12135,6 +12163,8 @@ END PROGRAM M.
 --- out
 000000002 2 000000002 3
 OUTER
+--- items
+program:M program:M/IN1 data:M/IN1/V=2 data:M/IN1/W=1 data:M/IN1/T=2 data:M/IN1/T.E=1 data:M/IN1/C=1
 === DAT-677 the five places with the own constant before them (ours: the remedy of DAT-670 to 674)
 --- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -12164,6 +12194,8 @@ END PROGRAM M.
 --- out
 000000005 5 000000005 6
 OWN
+--- items
+program:M program:M/IN1 data:M/IN1/V=5 data:M/IN1/W=1 data:M/IN1/T=5 data:M/IN1/T.E=1 data:M/IN1/C=1
 === DAT-678 the five places with another name for the constant behind them (ours: the other remedy of DAT-670 to 674)
 --- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -12193,6 +12225,8 @@ END PROGRAM M.
 --- out
 000000002 2 000000002 3
 OUTER
+--- items
+program:M program:M/IN1 data:M/IN1/V=2 data:M/IN1/W=1 data:M/IN1/T=2 data:M/IN1/T.E=1 data:M/IN1/C=1
 === DAT-679 PROCEDURE DIVISION USING a record of a file whose type has CONSTANT is refused (rxe1765796229471 (VC 12.0 en); HRLHLHPDF40Q (ED 2.1 en))
 --- status stops run yes compiled yes java yes check yes graph n/a
 IDENTIFICATION DIVISION.
@@ -12286,6 +12320,8 @@ STOP RUN.
 END PROGRAM M.
 --- out
 GIVEN
+--- items
+program:M data:M/L=4
 === DAT-683 a CONSTANT as the argument of a function of the user, which gets it by reference (bfc1742953038379 (VC 12.0 en))
 --- status 0 run yes compiled yes java no check no graph yes
 IDENTIFICATION DIVISION.
@@ -12316,6 +12352,8 @@ END PROGRAM M.
 --- out
 hello
 --- not yet (java) not supported yet: the user function F in Java
+--- items
+program:F data:F/P=5 data:F/R=5 program:M data:M/K=5 data:M/R2=5
 === DAT-684 a comma behind a PICTURE with a constant described later is refused for the constant (HRLHLHCLANU014F005 (ED 2.1 en); HRLHLHCLANU904 (ED 2.1 en))
 --- status stops run yes compiled yes java yes check yes graph n/a
 IDENTIFICATION DIVISION.

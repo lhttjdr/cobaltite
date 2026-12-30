@@ -11,7 +11,12 @@
 //! - `stops`, for Java: the program is translated, and its run stops where the others go on, not yet, with the words of `--- not yet`;
 //! - `wrong`: a known defect, `defect` in the table. It is executed too, and the test fails when it is right, so that who
 //!   corrects it writes `yes`;
-//! - `unknown`, for the graph: it tells that it does not know something.
+//! - `unknown`, for the graph: it tells that it does not know something;
+//! - `read`, for the graph: it has the program and nothing unknown, and the row is about nothing which it tells, as the description of
+//!   the item is what is refused.
+//!
+//! `graph yes` is that and the items behind `--- items`, the last part of the case, with their lengths (`graph_items/mod.rs`). Without
+//! them it would not be known whether the graph is right, so `graph_has_items` refuses such a case.
 //!
 //! `level UAR001=unguaranteed` at its end gives `--unspecified`: the level of a point which no manual settles.
 
@@ -19,6 +24,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 
+mod graph_items;
 mod native;
 mod not_yet;
 mod parallel;
@@ -44,6 +50,7 @@ struct Case {
     source: String,
     out: String,
     told: Option<String>,
+    items: Vec<graph_items::Item>,
 }
 
 impl Case {
@@ -62,6 +69,7 @@ fn cases() -> Vec<Case> {
         let facts: Vec<&str> = facts.strip_prefix("--- ").unwrap().split(' ').collect();
         let known = |name: &str| facts.iter().position(|f| *f == name).map(|at| facts[at + 1].to_string());
         let fact = |name: &str| known(name).unwrap_or_else(|| panic!("{title}: no {name}"));
+        let (rest, items) = rest.split_once("--- items\n").unwrap_or((rest, ""));
         let (source, rest) = rest.split_once("--- out\n").unwrap();
         let (out, told) = rest.split_once("--- told\n").map_or((rest, None), |(out, told)| (out, Some(told.trim_end().to_string())));
         all.push(Case {
@@ -77,6 +85,7 @@ fn cases() -> Vec<Case> {
             source: source.to_string(),
             out: out.trim_end_matches('\n').to_string(),
             told,
+            items: graph_items::items(items),
         });
     }
     all
@@ -103,6 +112,27 @@ fn javac(folder: &Path, classes: Option<&Path>, files: &[String]) -> Output {
         c.arg("-cp").arg(classes);
     }
     c.args(files).current_dir(folder).output().expect("javac has to be on the PATH")
+}
+
+/// Whether the mark for the graph tells which items it is about, or that it is about none.
+fn has_items(case: &Case) -> bool {
+    match case.graph.as_str() {
+        "yes" | "wrong" => !case.items.is_empty(),
+        "read" => case.items.is_empty(),
+        _ => true,
+    }
+}
+
+#[test]
+fn graph_has_items() {
+    let mut cases = cases();
+    let without: Vec<&str> = cases.iter().filter(|c| !has_items(c)).map(|c| c.title.as_str()).collect();
+    assert!(without.is_empty(), "`graph yes` without `--- items` compares nothing, or `graph read` has some: {without:#?}");
+    let case = &mut cases[0];
+    (case.graph, case.items) = ("yes".into(), Vec::new());
+    assert!(!has_items(case));
+    case.graph = "read".into();
+    assert!(has_items(case));
 }
 
 #[test]
@@ -246,7 +276,11 @@ fn table_cases() {
         let written = fs::read_to_string(graph.join("graph.ndjson")).unwrap_or_default();
         let has_unknown = written.lines().any(|l| l.contains("\"unknown") && !l.contains("\"unknown\":[\"next-call\"]"));
         let is_told = written.contains("\"Program\"") && if case.graph == "unknown" { has_unknown } else { !has_unknown || !case.is_accepted() };
-        tell("graph", &case.graph, analyzed.status.success() && is_told, &analyzed);
+        let (mark, other) = graph_items::mark(&graph_items::nodes(&written), &case.items);
+        tell("graph", &case.graph, analyzed.status.success() && is_told && mark == "yes", &analyzed);
+        if case.graph == "yes" && mark != "yes" {
+            wrong.push(format!("graph, whose items are not those of the case: {other}"));
+        }
         wrong.extend(refused_otherwise);
         (!wrong.is_empty()).then(|| format!("{}\n{}", case.title, wrong.join("\n")))
     })

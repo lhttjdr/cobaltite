@@ -478,7 +478,7 @@ TABLE-476	INITIALIZE of such a group: the maximum number of occurrences	stops: I
 TABLE-477	INITIALIZE of one occurrence	status 0, shown: 3A C	HRLHLHPDF90B (ED 6.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/table_cases.rs::table_cases	ok		yes	yes
 TABLE-478	two tables with OCCURS UNBOUNDED under NOODOSLIDE, the default	stops: something follows a table with OCCURS UNBOUNDED	HRLHLHPDF40F (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/table_cases.rs::table_cases	ok		yes	yes
 TABLE-479	the same with ODOSLIDE	status 0, shown: AB12345678/56/10	HRLHLHPDF40F, HRCDRHCDIR4N (VC 11.0 ja)	yes	yes	no	apps/cobaltite-cli/tests/table_cases.rs::table_cases	ok		yes	yes
-TABLE-480	a table with OCCURS UNBOUNDED in another table: not yet	stops: E, a table with OCCURS UNBOUNDED which is in another table	HRLHLHPDF40F (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/table_cases.rs::table_cases	ok		yes	yes
+TABLE-480	a table with OCCURS UNBOUNDED in another table: not yet	stops: E, a table with OCCURS UNBOUNDED which is in another table	HRLHLHPDF40F (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/table_cases.rs::table_cases	ok		yes	no
 TABLE-481	such a group in XML PARSE: not yet	stops: XML PARSE of G, which has OCCURS UNBOUNDED	HRLHLHPDF40F (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/table_cases.rs::table_cases	ok		yes	yes
 TABLE-482	IBM: a parameter with OCCURS UNBOUNDED	status 0, shown: C/4/3ABCDE	p. 209 (Enterprise COBOL 6.5 Language Reference)	yes	yes	yes	apps/cobaltite-cli/tests/table_cases.rs::table_cases	ok		yes	yes
 TABLE-483	IBM: a release before 5.1	stops	Enterprise COBOL 4.2 Language Reference has no UNBOUNDED	yes	yes	yes	apps/cobaltite-cli/tests/table_cases.rs::table_cases	ok		yes	yes
