@@ -238,3 +238,9 @@
 | USQ | 151 to 159 | T0955 slices |
 | USQ | 160, 161 (points: CUR-VNAMEL cut; DESCRIBE OUTPUT above MAX) | T0955 |
 | HIT | 205 to 359 | T1181 slices (200-204 are T1257 in batch 302) |
+| MFL | 035 to 055 | T1146 |
+| XJO | 001 to 060 | T0918 xml/json rows |
+| XMLF | 001 to 020 | T0918 xml file syntax |
+| THR | 001 to 040 | T0918 threads |
+| JVM | 001 to 080 | T0918 jvm-cobol |
+| OTP | 107 to 125 | T0613 S1 |
