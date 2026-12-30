@@ -8,7 +8,7 @@ size: S
 estimate_h: 1.5
 depends: []
 claims: [crates/cobaltite-core/src/password.rs, crates/cobaltite-core/src/password/, crates/cobaltite-java/src/CobolSql.java (passwords), crates/cobaltite-java/src/comments.rs, crates/cobaltite-lint/src/rules/sql.rs, crates/cobaltite-parser/src/preprocessing/copy_include.rs]
-commits: [e01cda0fa, b3038e6fc, 6a0af79c1]
+commits: [e01cda0fa, b3038e6fc, 6761fa2ee]
 actual_min: 343
 progress: 90
 batch: 302
@@ -41,6 +41,12 @@ studies/found-2026-12-30.md section 2, No. 6, with G6 (section 4): find every ou
 - 2026-12-30 17:45 Round 4 and code review 1 written, not committed, waits for a pool machine: selfcheck/T1192-reply-4.md (commands), ~/.cobaltite/patches/T1192-wip.patch.
 - 2026-12-30 18:22 Round 5 and code review 2 written, not committed: selfcheck/T1192-reply-5.md, patch renewed.
 - 2026-12-30 21:05 6a0af79c1 committed: rounds 4 and 5, both code reviews, comments within a statement (selfcheck/T1192-reply-4.md to -6.md). NOT YET RUN in the pool.
+- 2026-12-30 21:22 PAUSED (user). State, in place of the 21:05 line:
+  - Committed: 6761fa2ee in t1192-passwords (amends 6a0af79c1, which was red in json, graph, dynamic_statements and Java comments). NOT known to be green. Nothing is uncommitted.
+  - The join: worktree koopa-rs-t1192-join, branch t1192-join, 3defcd7b0 = batch302-try2 with 6761fa2ee; conflicts resolved against the trial copy a01c0fea3.
+  - Two pool runs go on, on i-077124d4fc090ed48; the core tests passed (16 of 16) in both, the rest is open. Logs in ~/.cobaltite/scratch-moved/T1192/: pool-join.log (join), pool2.log (branch, with precheck b3038e6fc); each ends with a line "exit <n>".
+  - Corrected since 6a0af79c1: comments within a statement (the word before EXEC SQL hid the CONNECT), reading of comments made faster (it was linear, but slow), the 1 MB tests compare processor time of two lengths, expectations. `'***' || :Q` of dynamic_statements is only shown in the refusal, not executed.
+  - Next: read both logs, correct reds, name the green commit to the PM for 302; then selfcheck (rust-against-java.log and T1192-code.tsv for the new commit), gate.py submit, remove worktree koopa-rs-t1192-join.
 
 ## Pool command
 

@@ -11,7 +11,7 @@ claims: []
 branch: t1250-sqlda
 batch: 304
 progress: 75
-updated: 2026-12-30 20:53
+updated: 2026-12-30 21:22
 ---
 
 ## Brief
@@ -27,7 +27,7 @@ A COMP-5 item described by an SQLDA got 256 for 1 through ODBC, though the guide
 - 2026-12-30 19:16 → 2026-12-30 20:07 procobol engineer (51 min, code)
 - 2026-12-30 20:17 → 2026-12-30 20:53 procobol engineer (36 min, code, return 1; about 25 of them in the queue of local-run)
 - 2026-12-30 20:54 → 2026-12-30 21:01 procobol engineer (words on HiRDB)
-- 2026-12-30 21:03 → (open) procobol engineer (code, return 2)
+- 2026-12-30 21:03 → 2026-12-30 21:22 procobol engineer (code, return 2, paused by the user; mostly waiting for the design)
 
 ## Log
 
@@ -42,6 +42,11 @@ A COMP-5 item described by an SQLDA got 256 for 1 through ODBC, though the guide
 - 2026-12-30 20:53 procobol engineer: DESIGN QUESTION, not settled by the code. P30 found the HiRDB 10 UAP guide on the web: it tells the order of the bytes (8.2.11, little-endian without -Xb, big-endian with it) and has data codes of its own (one byte, 240 INTEGER, 244 SMALLINT, 192 VARCHAR; Appendix B.1). So "no manual of HiRDB is at hand", in USQ142, its messages, the guide and the design, is false, and 500, 496, 492, 448 and 456 are no codes of HiRDB at all. The code still refuses HiRDB by USQ142, as designed. Record: docs/evidence/sql.md#sqlda-order-of-bytes; pages: ~/.cobaltite/scratch-moved/T1250/hirdb.
 - 2026-12-30 21:01 procobol engineer: the question on HiRDB is decided by the PM: nothing changes in what is executed; its codes are T1284. Words corrected in USQ142 (sql.toml, Unspecified.java), the messages of Rust and Java with their 21 cases, guide and point in en, zh, ja, design page and table, evidence. The entry on the web search of USQ142 and USQ143 has Japanese and Chinese too.
 - 2026-12-30 21:04 procobol engineer, for the author of the design (P31): the sentence "the length field must be defined as COMP-5" is in reference/ also in dbdtyp.htm of server-express-2.0.11-sp1, server-express-2.2-sp1 and net-express-5.0-ws3; by a search it is not in net-express-3.0, 3.1, 5.1-wp1, 6.0 and server-express-5.1-wp2. A value by release can come from the rule files (`since."NE-4.0".run` in MF-run.toml). HiRDB (P32): its message now says "name the host variables in USING or INTO instead of the SQLDA", tried with --sql hirdb on main; OSD-038 and the page (Points, Words, Who is affected) still have 484 and MOVE 0 for it. My edits of design/ (rows OSD-047 to 051, HiRDB) are uncommitted in the worktree: keep them. I touch design/ no more until your commit is named here.
+- 2026-12-30 21:22 procobol engineer: PAUSED by the user's wish. Where it stands:
+  - Done: P22 to P30, and the words of P32 in code, sql.toml, Unspecified.java, guide and points (en, zh, ja), evidence. 268 programs in openesql_sqlda_cases.txt, written by cases.py in ~/.cobaltite/scratch-moved/T1250/code.
+  - Uncommitted: everything, design/ too, in koopa-rs-t1250-sqlda on ec4e3d472; copy: t1250.patch in that folder.
+  - Checks: docs 11 of 11 before the last words on HiRDB (guide, points, evidence). The check of cobaltite-java and cobaltite-description was under way on this machine: check2.log in that folder. No pool run of this task is under way; no program has run with the new code.
+  - Next: 1. P31 waits for the commit of the design author (length of 448 and 456 by release), none yet; 2. code it, Rust and Java, cases, guide in three languages, evidence; OSD-038 and the page still have the old remedies for HiRDB; 3. docs, rules and check by local-run; 4. submit at the gate; 5. "Pool" below after the review.
 
 ## Pool
 
