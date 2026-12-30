@@ -453,9 +453,17 @@ READ	V, DEPENDING ON	X8J	X4, 2 bytes read	IBM, HOSTFD, MF, ISO	12______	no model
 READ	V	X8J	two descriptions, 2 bytes read	IBM, HOSTFD, MF, ISO	12______	no model: whole R		______12	not tried	as run (hf, s1, s3, s5, j1 to j7 compiled here)	FILES-1277
 READ	V	N(4) NATIONAL JUSTIFIED	group	IBM	1234____	1234____		as today	not tried	as run (hf, s1, s3, s5, j1 to j7 compiled here)	none: what the MOVE of a group gives is open, a line in found.md
 REWRITE, RELEASE FROM; RETURN	N	JUSTIFIED	any	NOIOCONV	as MOVE			as today	not tried	as run (hf, s1, s3, s5, j1 to j7 compiled here)	none: HRCDRHCDIR3U names READ INTO and WRITE FROM only (FILES-268)
-READ, relative	V	X6J	X(4)	MF	abcd__	__abcd		__abcd			FILES-262
+READ, relative	V	X6J	X(4)	MF	abcd__	__abcd		__abcd, as 4 characters were read of 6 which the clause allows; the side alone gives abcd__ (r262.cbl)			FILES-262
 READ	N	X8J	X(4), group; 2 of 4 characters	IBM, HOSTFD	______12; Java of main ____12__			______12			FILES-1279
 RETURN	V	X8J	a record shorter than the longest	IBM, HOSTFD	the whole area			the whole area, on the right			none: no length is followed at RETURN, T1263
 REWRITE FROM	N	R X(6) JUSTIFIED	X(4)	MF NOIOCONV	__0123	__0123		as today			FILES-1274
 READ	V	DBCS JUSTIFIED	group	IBM, MF	as the MOVE of a group			as the MOVE			none: the kind becomes Text as in raw of move_to, a line in found.md
 check, lint, graph	V	any	any	all	the side is not known to them			the same			none: is_group_move returns before the table, types.rs into()
+READ	V, short record	X8J	X(4), group, two descriptions	MF without HOSTFD	12______	____12__		______12	as run (rows.log)	as run (rows.log)	FILES-1278
+READ	V, short record	X8J	X(4)	MF NOIOCONV	12______	____12__		______12	as run (rows.log)	as run (rows.log)	FILES-1330
+READ	N, short record	X8J	two descriptions	MF without HOSTFD	____12__	____12__		____12__	as run (rows.log)	as run (rows.log)	FILES-1330
+READ	N, short record	X8J	two descriptions	MF NOIOCONV	12______	____12__		____12__	as run (rows.log)	as run (rows.log)	FILES-1330
+READ, line sequential	V, short record	X8J	two descriptions	MF; NOIOCONV	____12__; 12______	____12__		____12__	as run (rows.log)	as run (rows.log)	FILES-1331
+RETURN	V, short record	X8J	two descriptions	IBM, ISO, MF, HOSTFD	12______	____12__		______12: T1263	as run (rows.log)	as run (rows.log)	FILES-1332
+RETURN	N, short record	X8J	two descriptions	IBM, ISO, MF, NOIOCONV	____12__	____12__		as RETURN and MOVE	as run (rows.log)	as run (rows.log)	none: no group move and the length is not known at RETURN, T1263
+READ	V, short record	X8J	X(4), two descriptions	GC	______12	______12		no change	as run (rows.log)	as run (rows.log)	none: GnuCOBOL moves characters, measured, FILES-335

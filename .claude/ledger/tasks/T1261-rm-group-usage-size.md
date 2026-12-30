@@ -11,7 +11,7 @@ branch: t1261-rm
 claims: []
 batch: 304
 progress: 70
-updated: 2026-12-30 19:27
+updated: 2026-12-30 20:00
 ---
 
 ## Brief
@@ -19,6 +19,7 @@ updated: 2026-12-30 19:27
 build.rs:2338; LRM 12 p. 141, HRLHLHDRMF01U909. Slice E of studies/T1256.md.
 
 ## Time
+- 2026-12-30 19:18 → 2026-12-30 20:00 feasibility-checker (0 min, counted in T1270)
 - 2026-12-30 18:44 → 2026-12-30 19:09 feasibility-checker (0 min, counted in T1256; study check and designs of T1261, T1256, T1253)
 - 2026-12-30 19:26 → (open) semantics engineer (code)
 
@@ -37,4 +38,4 @@ W=/home/demo/Workspaces/koopa-rs-t1261-rm; P=/home/demo/Workspaces/koopa-rs/tool
 1. `$P any $W 'cargo test --locked --no-fail-fast -p cobaltite-cli --test data_cases -- --nocapture usage_bytes_cases rows_and_programs dialect_rm_and_the_number_of_a_group a_rule_file_with_group_bytes guide_on_the_number_of_a_group'` (5 tests; grep `kipped`: compiled programs must not be skipped)
 2. `$P any $W 'cargo test --locked --no-fail-fast -p cobaltite-semantics --lib rm_dialect && cargo test --locked --no-fail-fast -p cobaltite-semantics --test model && cargo test --locked --no-fail-fast -p cobaltite-interp --test micro_focus_dialects dialect_rm && cargo test --locked --no-fail-fast -p cobaltite-java --test micro_focus rm && cargo test --locked --no-fail-fast -p cobaltite-cli --test graph layout_of_dialect_rm'`
 3. `$P any $W 'tools/dev/precheck.sh fe5a7847c'` (whole, once, on the commit; has the changed test files, the rules tests and results of run)
-
+- 2026-12-30 20:00 feasibility-checker: design round 2 handed over: P9 to P11; --dialect RM runs no file, guide corrected; UBY-012 to 016

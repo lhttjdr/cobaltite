@@ -1,0 +1,42 @@
+##### tgt.cbl IBM (build of main, 12-30 12:41)
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(3) value '---'.
+01 n pic 99 value 09.
+01 ptr pic 99 value 0.
+linkage section.
+01 e pic x(2).
+procedure division using e.
+display 'in'
+string e delimited by size into a(n:1) with pointer ptr
+display 'went on'
+goback.
+== run
+in
+tgt.cbl:12:1: A(9:1) is not within its 3 characters
+-- status 3
+== java
+in
+went on
+-- status 0
+##### full.cbl MF (build of main, 12-30 12:41)
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 b pic x(4) value 'zz'.
+01 a pic x(4).
+01 ptr pic 9 value 4.
+01 k pic 9 value 0.
+01 tcs value '0000'. 05 tc pic 99 occurs 2.
+01 c pic 9(2) comp-5 value 200.
+procedure division.
+unstring function trim(b) delimited by ',' into a with pointer ptr tallying in c
+ on overflow display 'ov' end-unstring
+display c ' ' ptr
+unstring function trim(b) delimited by ',' into a with pointer ptr tallying in tc(k)
+ on overflow display 'ov' end-unstring
+display c ' ' ptr
+goback.
