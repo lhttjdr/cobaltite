@@ -31,6 +31,7 @@ studies/found-2026-12-30.md section 2, No. 4. Pages on REPLACE first (G5, sectio
 - 2026-12-30 20:44 feasibility-checker: **for the coder: acad069c2 in t1193-forms has G1, G2 and the whole message.** New, found in the lists: (1) a group with `EXEC SQL VAR G IS ...` is one value and is not asked for its items: it runs today and would have stopped (PHV-440); (2) names below `descriptorName` are left out; (3) level 49 is one value only with VARCHAR=YES (PHV-429, `Texts::is_varying`).
 - 2026-12-30 20:45 procobol engineer: acad069c2 merged (7f36032cc); the rule answers it as it stands. Corrected: until now the call in semantics lib.rs and the field third_number were missing in t1190-host, as an edit had failed; the entry before and the notes for the page spoke of them as there. They are in now, not compiled yet.
 - 2026-12-30 20:57 procobol engineer: R11 to R13 in the code, 7 programs more (descriptor of ANSI dynamic SQL in five statements, VAR in a contained program, CONVBUFSZ alone); each runs on with the binary of main.
+- 2026-12-30 21:05 procobol engineer: scratchpad/T1190 was deleted by somebody else; lost are the generator of the cases and the script which tried them (the cases themselves are in the worktree, their run in code-programs.log), and the output of the first compile check. The second one runs; logs now in ~/.cobaltite/scratch-moved/T1190/code.
 
 ## Design gaps (found on coding, back to the design)
 

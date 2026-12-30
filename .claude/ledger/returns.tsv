@@ -937,3 +937,6 @@ batch	task	first review	cause of each return
 304	T1261	return	code round 1: a new key missing in the rule file of a user
 304	T1250	return	code round 2: a page of data types not read by study, design and both reviews
 304	T1269	pass	code round 1
+304	T1236	pass	code round 2
+304	T1271	return	code round 1: a shape which the model does not have; a count changed by a linkage name
+304	T1188	return	code round 1: a question made wider, its neighbour relied on the narrow one

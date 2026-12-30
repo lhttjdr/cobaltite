@@ -614,3 +614,5 @@ Every line comes from a review return. Go through the common part and the part o
 - 2026-12-30 T1187, told: a table 'older / now': is each row tried on main for every dialect and form it names, also for rules which stand in for another dialect?
 - 2026-12-30 T1261, valid: a new key in the rule files needs a row for a file which does not extend the dialect, and one with 'unknown'; compare the result with main.
 - 2026-12-30 T1250, evidence: a point 'no page tells' on a data item: read the chapter on data types of every release in reference/, not only the page of the statement.
+- 2026-12-30 T1271, claim: a model stands for the code: does it have a record of every shape for which the code has a branch of its own?
+- 2026-12-30 T1188, reader: a question made wider (parameters only → everything which can fail): each neighbour that relied on the narrow one is tried with the OLD kind as target and the NEW kind as sender.

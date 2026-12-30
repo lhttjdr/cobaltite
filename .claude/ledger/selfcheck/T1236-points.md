@@ -33,3 +33,9 @@ P21 (R, told) program-names.md:36 says of a small name in a table "in every dial
 P22 (B) CALLS-1654, the question of the PM: acceptable, no regression to be corrected here: the table now behaves as the item (CALLS-1643) and the literal (CALLS-1426) of GnuCOBOL, and without it the true finding for "subb" and for IBM is lost. But it is a new false finding with status 1: a row of its own with state `defect`, not a part of a row which is `ok`.
 P23 (B) An item which REDEFINES one with a VALUE: `01 A VALUE "SUBA". 01 I REDEFINES A. CALL I. MOVE "SUBB" TO I. CALL I`: run enters SUBA and stops at its parameter; check: status 0, known SUBB alone, no reason. So on main too, not a regression, but the page says "known (all of them)" and calls the bytes unset. Take the VALUE of what it redefines (`entries_of` does, by `under`), or a reason, or a defect row and Known limits.
 P24 (B) GRF-140 is a refusal: state `refused` as GRF-124.
+
+## Code review, round 2 (rules-reviewer, slice1..round2 without cobaltite-java, by reading): PASS. P19 to P24 are answered. Binding for the commit:
+
+B1 The defect rows go into calls.tsv as CALLS-1764 (GnuCOBOL, "subb" beside SUBB) and CALLS-1765 (an item which redefines a table with VALUEs); the row of graph_cases.rs:1785 and that of tests/calls.rs "Not yet: the VALUE of the items of a table" get these ids, now 1654 and 1646.
+B2 `Held::read` works out `value_of` of each VALUE of the storage for each elementary item, and copies the list for each question: with 2000 items with a VALUE in a record which is moved to a name, 4 million literals are read. Work the texts out once, before the loop over the items (or keep them in `values`).
+B3 The run of CALLS-1621 with the largest number needs the new binary: on main `run` panics at sqlca.rs:189 (code-rows-run-round2.log). First thing to look at in the pool; the second new row (18446744073709551615:1) too.

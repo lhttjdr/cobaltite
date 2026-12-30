@@ -1,20 +1,18 @@
 row	rule	evidence in selfcheck/T1270-logs	row
 NUM-740	1	family.log; ops, tgt, last.log	GC, GC+MF, GC+IBM: SUBTRACT 1 FROM N with 0, N unsigned COMP-5 of 1, 2, 4 and 8 bytes; GC+MF also 9(7) and 9(12), of 3 a
 NUM-741	1	family.log; ops, tgt, last.log	GC, GC+MF, GC+IBM: N 9(4) COMP-5: ADD -3 TO N with 1; ADD S and SUBTRACT D, S9(4) with -5, 9(4) with 5; SET N DOWN BY 1,
-NUM-742	1a	family.log (varying); last.log	GC, GC+MF, GC+IBM: PERFORM VARYING N FROM 2 BY -1, four times; BY an item with -1; PERFORM UNTIL N > 4 with SUBTRACT 1 F
+NUM-742	1a	family.log (varying); last.log; upward.log	GC, GC+MF, GC+IBM: PERFORM VARYING N FROM 2 BY -1, four times; BY an item with -1; PERFORM UNTIL N > 4 with SUBTRACT 1 F
 NUM-743	1	family.log; ops, tgt, last.log	GC, GC+MF, GC+IBM: SUBTRACT 1 FROM BINARY-CHAR, BINARY-SHORT, BINARY-LONG and BINARY-DOUBLE UNSIGNED, each with 0
 NUM-744	1	family.log; ops, tgt, last.log	SUBTRACT 1 FROM N with 0, N COMP, COMP-4 and BINARY of 9(4) and 9(9), in GC, GC+ACU, GC+RM, GC+MF, GC+IBM and GC+MVS
 NUM-745	one integer	family.log; lit.log, ops.log	GC, GC+MF, GC+IBM: N with 2, SUBTRACT of an operand with 5: 9(9), COMP-3 of 9 digits, COMP, COMP-5 and BINARY-LONG of 4 
 NUM-746	one integer	family.log; lit.log, ops.log	GC, GC+MF, GC+IBM: N 9(18) COMP-5 with 0: SUBTRACT 2147483647, ADD -2147483648; SUBTRACT 2147483648, 5.0, 2.5
 NUM-747	one integer	family.log; lit.log, ops.log	GC, GC+MF, GC+IBM: N 9(4) COMP-5: SUBTRACT 1 2 FROM N with 1; ADD -1 -2 -3; a constant of level 78; LENGTH OF X; SUBTRAC
-NUM-748	phrases of 1	family.log; n.log; tgt.log	GC, GC+MF, GC+IBM: N COMP-5 with 0: SUBTRACT 1 with ON SIZE ERROR; with NOT ON SIZE ERROR alone; ROUNDED; SUBTRACT 1 FRO
+NUM-748	phrases and ROUNDED	family.log; n.log; tgt.log	GC, GC+MF, GC+IBM: N COMP-5 with 0: SUBTRACT 1 with ON SIZE ERROR; ROUNDED; SUBTRACT 1 FROM N ROUNDED M; FROM N C, C 9(4
 NUM-749	everything else: absolute value	n.log; family.log (compute, giving)	GC, GC+MF, GC+IBM: N with 2: COMPUTE N = N - 5, SUBTRACT 5 FROM N GIVING N, MULTIPLY -3 BY N, DIVIDE -2 INTO 6, MOVE -3 
 NUM-750	2	family.log; big.log; sgn.log	GC, GC+MF, GC+IBM: D 9(9) COMP-5 with 4000000000: SUBTRACT D FROM N and ADD D TO N, N 9(18) COMP-5 with 5; N S9(18) COMP
 NUM-751	2	family.log; big.log; sgn.log	GC, GC+MF, GC+IBM: D 9(9) COMP-5 with 4000000000: SUBTRACT D FROM N and ADD D TO N with 5, N 9(9) and 9(12) DISPLAY, 9(9
-NUM-758	2, the difference which stays	family.log: 88 lines "comp-3"	GC, GC+MF, GC+IBM: the same D, and D with 1: SUBTRACT D FROM N and ADD D TO N with 5, N 9(12) and S9(18) COMP-3; with NO
-NUM-759	3	not-alone.log	GC, GC+MF, GC+IBM: NOT ON SIZE ERROR alone, a result too large: N 9(2) COMP-5 and BINARY-CHAR UNSIGNED with 90: ADD of a
-NUM-760	3	not-alone.log	NOT ON SIZE ERROR alone with COMP, COMP-4, BINARY, DISPLAY and COMP-3: the statements of NUM-759; SUBTRACT 1 FROM N with
-NUM-761	1a	family.log (varying); last.log	PERFORM VARYING N FROM 5 BY -7, BY an item with -7, N COMP, COMP-4 and BINARY of 9(4), in GC, GC+ACU, GC+RM, GC+MF, GC+I
+NUM-758	2, the difference which stays	family.log: lines "comp-3"	GC, GC+MF, GC+IBM: the same D, and D with 1: SUBTRACT D FROM N and ADD D TO N with 5, N 9(12) and S9(18) COMP-3; with NO
+NUM-761	1a	family.log (varying); last.log; upward.log	PERFORM VARYING N FROM 5 BY -7, BY an item with -7, N COMP, COMP-4 and BINARY of 9(4), in GC, GC+ACU, GC+RM, GC+MF, GC+I
 NUM-762	one integer	family.log; lit.log, ops.log	GC, GC+MF, GC+IBM: N COMP-5 with 5: SUBTRACT FUNCTION BYTE-LENGTH (X7), LENGTH OF X7, D 0 with D 7; 0 D, D ZERO, FUNCTIO
 NUM-763	one integer	family.log; lit.log, ops.log	GC+ACU: SUBTRACT 4 3 FROM N and SUBTRACT D 0 FROM N with 5, N COMP-5; SUBTRACT 7 FROM N
 NUM-764	known limits	tgt.log (66); family.log "two operands"	GC+IBM and GC+MVS: SUBTRACT 0 D FROM N, SUBTRACT D ZERO FROM N, ADD the same, N 9(4)V99, S9(9)V99, 9(9)V99 COMP-3 and CO

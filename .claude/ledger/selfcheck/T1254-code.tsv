@@ -1,0 +1,21 @@
+# T1254 code. No program of the new code has run (no pool): rows-on-main.log has each program of the rows with main of 12-30 12:41, remedies-and-twins.log the MOVE twins and remedies of the design.
+reader	P1, P20: record_of calls move_one, the body of move_statement (moves_bits, sent_value, object, move_address, index, functions, binary literal, check_moved, move_to_all), nothing copied; written() finds the operand by from_phrase, which overlaps.rs asks too	crates/cobaltite-ir/src/files.rs crates/cobaltite-ir/src/statements.rs crates/cobaltite-semantics/src/into.rs crates/cobaltite-semantics/src/overlaps.rs
+reader	P25: who knew the refusal of Java: places.rs, held.rs (refuse_unheld), micro_focus.rs test, six WHN programs, evaluate_when.rs (WHN-165), directive_cases mdn-074, option-effects, other-results: all changed. The declaration: move_statement and moves_of_into and write call declare_number_for_return_code, which takes is_cut_number too	crates/cobaltite-java/src/sections.rs crates/cobaltite-java/src/held.rs
+reader	binding of the design: moves_of_into declares before sends, which writes to the receiver; programs FILES-1344c and d	crates/cobaltite-java/src/statements.rs apps/cobaltite-cli/tests/file_cases.txt
+reader	P6, P14: write of Java: Fail of the guard skipped, Compute of a function, guard before the text of a record without a field, the rest as before	crates/cobaltite-java/src/files.rs
+valid	P3, P4, P12, P13, P21: valid number, group, part 1289; group record 1247c; not open 1263, 1264c, d; OCCURS DEPENDING ON 1286; remedies 1269, 1280c; run on main now and have the results of the rows	selfcheck/T1254-logs/rows-on-main.log
+valid	P9: NOIOCONV: 1251a, 1266 run on main as the row says	selfcheck/T1254-logs/rows-on-main.log
+valid	P17: BIT with run, DBCS literals (from_moves.rs), numeric functions of GC: 1258, 1259, 1260	apps/cobaltite-cli/tests/from_moves.rs
+valid	P25: 14 pictures x 17 senders, each named, bytes worked out in the test from the picture; the same rule against run of main: 238 of 238	selfcheck/T1254-logs/rule-1341.log apps/cobaltite-cli/tests/from_moves.rs
+refusal	P2: guard before anything is written: 1244 (file empty), 1245 (first stays)	selfcheck/T1254-logs/remedies-and-twins.log
+refusal	P7, P22: table with statement and remedy: 1248 to 1256, 1265, 1280; each remedy ran	selfcheck/T1254-logs/remedies-and-twins.log
+refusal	P11: object and index with the words of MOVE, also with NOIOCONV: 1255 to 1257	selfcheck/T1254-logs/remedies-and-twins.log
+refusal	P5, P24: URR061 for the item behind the packed number: with_items_behind; 1262, 1267a; MOVE S TO S runs 1267b	crates/cobaltite-ir/src/shared.rs
+claim	P26: no line on Java which cannot do it; write-from.md, before and now: the values of before seen on main	selfcheck/T1254-logs/rows-on-main.log docs/using/write-from.md
+claim	P16: the twin has a written MOVE and the numbers stand in rows 1244 to 1289	apps/cobaltite-cli/tests/from_moves.rs
+when	P8: IBM, Micro Focus, ISO:1985, GnuCOBOL: into_with_varying has a value; RM, Fujitsu, Hitachi: nothing told of FROM, 1284	crates/cobaltite-semantics/src/types.rs apps/cobaltite-cli/tests/from_moves.rs
+when	a function: refused but in GnuCOBOL; the page by dialect; ISO:1985 has FUNCTION LENGTH as a literal: 1285b	crates/cobaltite-ir/src/statements.rs
+told	P10, P18: write-from.md, other-results.md (4 lines), option-effects.md, java.md, README.md, en, zh, ja; design/files.md, move-arithmetic.md, evaluate-when.md. Changed-results: the pool run names them, not known here	docs/using/write-from.md docs/using/other-results.md
+told	P19: other implicit moves are lines of found.md	.claude/ledger/found.md
+control	from_phrase by the word: 1243; GnuCOBOL exempt: 1260; NOIOCONV: 1251a; group not cut: 1340; storage(n): 9(3)PP and SVPP99 of 1341; guard only with the Fail of the IR: 1266; declared before sends: 1344c, d; receiver behind: 1267a	apps/cobaltite-cli/tests/file_cases.txt
+question	P15, P23: from_moves.rs beside into_moves.rs, both by implicit_moves/mod.rs; DAT006 in check and lint: 1268	apps/cobaltite-cli/tests/from_moves.rs apps/cobaltite-cli/tests/implicit_moves/mod.rs
