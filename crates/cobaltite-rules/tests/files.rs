@@ -367,9 +367,12 @@ fn rules_for_executing() {
     assert_eq!(Rules::of(Dialect::MicroFocus).run.recursion, Some(cobaltite_rules::Recursion::MicroFocus));
     assert!(missing.contains(&"run.sort.sort-return"), "{missing:?}");
     assert!(!missing.contains(&"run.files.advancing-names"), "{missing:?}");
-    // Programs which do not depend on these can be executed. Three of those of Fujitsu have a value where no file says one.
+    // Programs which do not depend on these can be executed. Three of those of Fujitsu have a value where no file says one, and
+    // the error of the others names those which every program needs (the 85 which are missing less the 48 of `SELDOM_NEEDED`).
     assert_eq!(Rules::of(Dialect::MicroFocus).for_programs().unwrap().unknown, missing);
-    assert_eq!(Rules::of(Dialect::Fujitsu).for_programs().unwrap_err().len(), 88 - 3);
+    let fujitsu = Rules::of(Dialect::Fujitsu).for_programs().unwrap_err();
+    assert_eq!(fujitsu.len(), 37);
+    assert!(fujitsu.iter().all(|k| !["run.binary-byte-order", "run.stop-with-text", "run.sign-of-zero"].contains(k)), "{fujitsu:?}");
     f.write("x.toml", "format = 1\nname = 'x'\nextends = ['GC']\n[run]\ninspect = 'by-position'\n[run.sort]\nrecords = 'unknown'\n");
     let run = f.load(&["x.toml"]).unwrap().run;
     assert_eq!((run.inspects_by_phrase, run.complete()), (Some(false), Err(vec!["run.sort.records"])));
@@ -407,17 +410,20 @@ fn rules_which_a_file_of_a_user_leaves_out() {
         assert!(!decided.unknown.iter().any(|k| THREE.contains(k)), "{extends}: {:?}", decided.unknown);
         assert_eq!((decided.rules.sign_of_zero, decided.rules.has_big_endian_binaries, decided.rules.shows_stop_text), (SignOfZero::Dropped, true, true), "{extends}");
     }
-    // Every program can come to the sign of a zero, so none runs without that rule.
+    // Every program can come to the sign of a zero, so none runs without that rule. The error names it alone: a rule which
+    // few programs need (`run.json-and-xml`) is refused only where a program depends on it.
     assert_eq!(file(Dialect::Ibm, "IBM", "run.sign-of-zero = 'unknown'\n").for_programs().unwrap_err(), ["run.sign-of-zero"]);
-    assert!(file(Dialect::Ibm, "HITACHI", "").for_programs().unwrap_err().contains(&"run.sign-of-zero"));
+    assert_eq!(file(Dialect::Ibm, "IBM", "run.sign-of-zero = 'unknown'\nrun.json-and-xml = 'unknown'\n").for_programs().unwrap_err(), ["run.sign-of-zero"]);
+    assert_eq!(file(Dialect::Ibm, "HITACHI", "").for_programs().unwrap_err(), ["run.sign-of-zero"]);
     let of_hitachi = file(Dialect::Ibm, "HITACHI", "run.sign-of-zero = 'kept-by-move'\n").for_programs().unwrap().unknown;
     let unknown = file(Dialect::Ibm, "IBM", "run.binary-byte-order = 'unknown'\nrun.stop-with-text = 'unknown'\n").for_programs().unwrap().unknown;
     assert!(THREE[..2].iter().all(|k| of_hitachi.contains(k) && unknown.contains(k)), "{of_hitachi:?} {unknown:?}");
     // One which extends a dialect has the value of that, whatever its environment is.
     f.write("child.toml", "format = 1\nname = 'child'\nextends = ['IBM']\n[run]\nenvironment = 'micro-focus'\n");
     assert_eq!(f.load(&["child.toml"]).unwrap().for_programs().unwrap().rules.sign_of_zero, SignOfZero::Dropped);
+    // The point run.sort.sort-return is refused where a program needs it, so the error of every program names sign-of-zero alone.
     f.write("child.toml", "format = 1\nname = 'child'\nextends = ['MF']\n[run]\nsign-of-zero = 'unknown'\n");
-    assert_eq!(f.load(&["child.toml"]).unwrap().for_programs().unwrap_err(), ["run.sign-of-zero", "run.sort.sort-return"]);
+    assert_eq!(f.load(&["child.toml"]).unwrap().for_programs().unwrap_err(), ["run.sign-of-zero"]);
 }
 
 /// What becomes of a PERFORM which is left (`run.performs-left`), measured with cobc 3.2 for each layer: only with -std=ibm
@@ -713,27 +719,22 @@ fn reserved_words() {
 
 #[test]
 fn other_standards_of_cobc() {
-    // What the programs of the probe could not measure (tests/probe.rs). Each of these is
-    // needed by all programs, so these are not executed with them; with -std=mvs all are.
+    // What the programs of the probe could not measure (tests/probe.rs). Those which every program needs refuse them all;
+    // the rest are of `SELDOM_NEEDED` and are asked only where a program depends on them. With -std=mvs all are known.
     let not_measured: [(&str, &[&str]); 5] = [
         (
             "GC+COBOL85",
             &[
                 "run.return-code",
-                "run.comp-5",
-                "run.floating-point",
-                "run.moved-floats",
-                "run.display-comp-5",
                 "run.byte-order",
                 "run.sort.missing-files",
-                "run.sort.sort-return",
                 "run.sort.return-after-end",
             ],
         ),
         ("GC+MVS", &[]),
         ("GC+ACU", &[]),
         ("GC+RM", &[]),
-        ("GC+GCOS", &["run.floating-point", "run.moved-floats", "run.byte-order", "run.files.length-of-record"]),
+        ("GC+GCOS", &["run.byte-order"]),
     ];
     for (name, expected) in not_measured {
         let rules = Rules::load(&["GC".into(), name.into()], Path::new("")).unwrap();

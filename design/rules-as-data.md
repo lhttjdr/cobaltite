@@ -143,7 +143,7 @@ RM, NORM, ACU and MS set their lists in the same way.
 
 1. decided by its point, if `POINTS` has one for the dialect: accepted with a warning, or kept as unknown with the refusal;
 2. kept as unknown, if it is one of `SELDOM_NEEDED`: only a program that needs it is refused;
-3. else a reason to execute no program at all.
+3. else a reason to execute no program at all. The error names the rules of this step alone: those of steps 1 and 2 are refused where a program needs them.
 
 ## Decisions
 

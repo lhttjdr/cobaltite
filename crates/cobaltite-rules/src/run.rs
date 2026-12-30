@@ -1010,19 +1010,23 @@ impl Run {
 
     /// Enough to execute programs, for the rules of `scope` and with `policy` for the rules which no
     /// manual settles ([`POINTS`]). The result has the keys of those which are still not known:
-    /// programs which depend on these have to be refused. The error has all which are not known, if
-    /// some are needed for any program.
+    /// programs which depend on these have to be refused. The error has the keys which are a reason
+    /// to execute no program at all, if any of those is not known: those which are neither a point for
+    /// the scope nor in `SELDOM_NEEDED`. A rule of `SELDOM_NEEDED` is refused only where a program
+    /// depends on it, so it is not in the error of programs which are refused as a whole.
     pub fn for_programs(&self, scope: Option<&str>, policy: &Policy) -> Result<Decided, Vec<&'static str>> {
         let missing = self.complete().err().unwrap_or_default();
         let mut run = self.or(&SELDOM_NEEDED);
         let (mut unknown, mut refused, mut notices) = (Vec::new(), Vec::new(), Vec::new());
+        let mut needed = Vec::new();
         for &key in &missing {
             let Some(code) = scope.and_then(|s| point_of(s, key)) else {
                 if SELDOM_NEEDED.has(key) {
                     unknown.push(key);
-                    continue;
+                } else {
+                    needed.push(key);
                 }
-                return Err(missing);
+                continue;
             };
             let all = registry();
             // The tests of the registry hold that each code of POINTS is there, with values which the
@@ -1042,9 +1046,12 @@ impl Run {
             let short = key.strip_prefix("run.").unwrap_or(key);
             run.set(short, Some(&value_of(value))).unwrap_or_else(|e| panic!("{code}: the value {value} of {key} {e}"));
         }
+        if !needed.is_empty() {
+            return Err(needed);
+        }
         match run.complete() {
             Ok(rules) => Ok(Decided { rules, unknown, refused, notices }),
-            Err(_) => Err(missing),
+            Err(left) => Err(left),
         }
     }
 

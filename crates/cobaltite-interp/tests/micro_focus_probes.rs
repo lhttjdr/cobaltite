@@ -237,6 +237,9 @@ const OTHERS: &[(&str, &str, &str, &str)] = &[
     ("run.numval-comma", "micro_focus", "numval_with_decimal_comma_hrlhlhpdf710_hrlhlhpdf711_guid_5166b535", "HRLHLHPDF710, HRLHLHPDF711, GUID-5166B535"),
     ("run.string-operands", "micro_focus", "string_operands_hrlhlhpdfc07_hrlhlhpdfc0b_hrlhlhpdf71a", "HRLHLHPDFC07, HRLHLHPDFC0B, HRLHLHPDF71A"),
     ("run.zoned-moves", "gnucobol", "zoned_moves", "by-value: the number, which run.invalid-zoned reads, so error 163 (HRRTRHRTSW0E, COBRT163)"),
+    ("run.binary-byte-order", "micro_focus", "binary_with_bytes", "HRLHLHPDF40Q; HRLHLHCLANU943: BINARY has the highest byte first"),
+    ("run.sign-of-zero", "../../../apps/cobaltite-cli/tests/hitachi_cases", "hitachi_cases", "HRLHLHDPF60RS005 (ED 2.1 en): MOVE keeps the sign of a number which is cut to zero (HIT-035a, HIT-185a, HIT-185d)"),
+    ("run.stop-with-text", "../../../apps/cobaltite-cli/tests/hitachi_cases", "hitachi_cases", "HIT-068: STOP with a literal shows it on the standard output, and the program goes on; no page of Micro Focus tells it"),
 ];
 
 /// The keys of MF-run.toml, with those which its header lists as not known.
