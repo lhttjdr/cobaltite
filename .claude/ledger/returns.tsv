@@ -864,3 +864,5 @@ batch	task	first review	cause of each return
 303	T1217	pass	code round 2 by reading
 303	T1242	return	code round 1 (before the run): one place not moved; check told more
 303	T1203	return	code round 1 (before the run): parameter told of an own item below 01
+303	T1242	pass	code round 2 by reading
+303	T1203	pass	code round 2 by reading
