@@ -143,3 +143,4 @@
 | ODY | 060 to 099 | T0739, T1212 |
 | OES | 060 to 079 | T1212 |
 | CALLS | 1445 to 1469 | T1215 |
+| HIT | 001 to 169 (new table hitachi) | T0614 |

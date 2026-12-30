@@ -7,11 +7,11 @@ priority: high
 size: M
 estimate_h: 7.5
 actual_min: 21
-progress: 0
+progress: 20
 batch: 302
 state: running
-worktree: /home/demo/Workspaces/koopa-rs-t0614-hitachi
-branch: detached, from b294-fix-rest 183f1c474
+worktree: /home/demo/Workspaces/koopa-rs-t0614-hitachi-run
+branch: t0614-hitachi-run
 depends: T0589 T0607 T0608 T0609 T0610 T0611
 claims: OpenTP1 runtime (HITACHI-run.toml, interp dialect rules)
 ---
@@ -22,6 +22,7 @@ Piece of the OpenTP1 split: tasks/T0589-opentp1-impl.md (Notes for others, sizes
 
 ## Time
 
+- 2026-12-30 13:32 → 13:59 internal-designer (design and case table)
 - 2026-12-30 13:11 → 13:26 task-investigator (study corrected, 15 min)
 - 2026-12-30 13:02 → 13:10 evidence search (sign byte, DISPLAY, variable records)
 - 2026-12-30 12:48 → 13:01 task-investigator (study of T0614 and T1141 together, 13 min)
@@ -30,6 +31,7 @@ Piece of the OpenTP1 split: tasks/T0589-opentp1-impl.md (Notes for others, sizes
 
 ## Log
 
+- 2026-12-30 13:59 internal-designer: design handed over, 5f460529e in t0614-hitachi-run: design/hitachi-execution.md, design/cases/hitachi.tsv (144 rows), selfcheck/T0614-design.tsv, logs design-*.log. Found beyond the study: relative and indexed files would run by the statuses of IBM (refused in 2b), SD with a device word has to run, numeric functions wait for the arithmetic (P2, NUMVAL), a contained program for CALL, GC keeps the sign of a zoned zero by zoned-moves. New: evidence kind `standard`, NOT_YET in run.rs, URR070, URR071. Branch hitachi-pages has to be merged first.
 - 2026-12-30 13:32 feasibility-checker: study PASSED for slices 1, 2a, 2b; points P1 to P19.
 
 - 2026-12-30 13:31 feasibility-checker: second check: study RETURNED for one new point (sign of a zero, H 837, 838); the eight old ones hold: studies/T0614.md.

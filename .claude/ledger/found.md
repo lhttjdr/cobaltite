@@ -121,3 +121,4 @@ One line each: class (A now, B next batch, C later; README "Convergence"), date,
 | C | 2026-12-30 | Java, CALL of an item with a short argument | "SUB cannot be called here" does not name the cause | - | T1149 | 1 | message |
 | B | 2026-12-30 | MF, $SET VSC2 or OSVS alone, zoned items in DISPLAY | show `123-` from 4.0 on; does DISPSIGN count them as a mainframe dialect? | DISPSIGN | T1205 | 1 | page first |
 | B | 2026-12-30 | MF, DISPLAY of a numeric DISPLAY item that holds spaces | we show the characters; Server Express 4.x stopped with error 163 (published run of 2008) | comp.lang.cobol 2008-05-27 | T1205 | 1 | page on error 163 first |
+| C | 2026-12-30 | GnuCOBOL, REWRITE of a record too short by OCCURS DEPENDING ON | 44 here, 00 in cobc 3.2 | measured, studies/T1070.md section 2 | T1070 | 1 | cobc leaves a mixed record |

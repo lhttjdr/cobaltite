@@ -482,3 +482,4 @@ Every line comes from a review return. Go through the common part and the part o
 - 2026-12-30 T1197, claim: a table or picture used to settle one line: read its other lines against the rows too.
 - 2026-12-30 T1197, reader: the table of keystrokes of the terminal has no dialect: a key changed for one dialect changes for all.
 - 2026-12-30 T1205, claim: a point is corrected at every row of its kind, not at the row the review names: list them all in the reply.
+- 2026-12-30 T1182, refusal: a point stops only where the readings differ: for each point the programs whose result every reading gives go on, with a row.

@@ -382,3 +382,32 @@ PROCESSES of cobaltite-oracle-7452 is 200: set to 400, and the instance starts a
     Finished `dev` profile [optimized] target(s) in 30.40s
 suite plsql: //localhost:32768/CBL_R1D1C_1F05_PLSQL, no database in JA16SJIS
 pool-run: waiting for a place to build (others wait too)
+pool-run: building now
+   Compiling syn v3.0.10
+   Compiling serde_derive v1.0.230
+   Compiling serde v1.0.230
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+    Finished `test` profile [optimized] target(s) in 26.90s
+  Executable unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-description/701c90d44517ef57/out/cobaltite_description-701c90d44517ef57)
+  Executable tests/mq.rs (/home/ubuntu/t/debug/build/cobaltite-description/7912afc31adb2cd1/out/mq-7912afc31adb2cd1)
+    Finished `test` profile [optimized] target(s) in 0.09s
+     Running unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-description/701c90d44517ef57/out/cobaltite_description-701c90d44517ef57)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 138 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 14 filtered out; finished in 0.00s
+
+     Running tests/mq.rs (/home/ubuntu/t/debug/build/cobaltite-description/7912afc31adb2cd1/out/mq-7912afc31adb2cd1)
+suite oracle: //localhost:32768/CBL_R1D1C_1F05_ORACLE, no database in JA16SJIS
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
