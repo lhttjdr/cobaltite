@@ -146,13 +146,13 @@
 | ANL | 001 to 199 | T1145 (new table mf-any-length), later slices T1202 |
 | ODY | 060 to 099 | T0739, T1212 |
 | OES | 060 to 079 | T1212 |
-| CALLS | 1445 to 1469 | T1215 |
+| CALLS | 1445 to 1479 | T1215 |
 | HIT | 001 to 179 (new table hitachi) | T0614 |
 | CHK | 029 to 098, 118 to 140 | T1125 |
 | CHK | 099 to 117 | T1246 |
 | TWC | 046 to 049 | T1125 |
 | TWC | 050 to 055 | T1246 |
-| DFL | 968, 969, 988, 989 | T1212 |
+| DFL | 968, 969, 989, 990 | T1212 |
 | PHC | 120 to 127 | B301 it |
 | DAT | 900, 901 | B301 it |
 | DFL | 960 to 967 | B301 it |

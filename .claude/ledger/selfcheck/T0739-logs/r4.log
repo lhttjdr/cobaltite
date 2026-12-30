@@ -141,3 +141,38 @@ test one_item_for_two_uses_in_every_statement_through_odbc_iaq1742951816041_cdz1
 
 test result: ok. 97 passed; 0 failed; 0 ignored; 0 measured; 391 filtered out; finished in 6.52s
 
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+    Finished `test` profile [optimized] target(s) in 1m 00s
+  Executable tests/sql.rs (/home/ubuntu/t/debug/build/cobaltite-interp/0bb27bced2226482/out/sql-0bb27bced2226482)
+    Finished `test` profile [optimized] target(s) in 0.12s
+     Running tests/sql.rs (/home/ubuntu/t/debug/build/cobaltite-interp/0bb27bced2226482/out/sql-0bb27bced2226482)
+
+running 24 tests
+test ansi_dynamic_sql_with_host_variables ... ok
+test pseudotypes_of_pro_cobol_are_host_variables ... ok
+test varbinary_host_variables_of_open_esql_tvg1742952540748 ... ok
+test host_variables_without_a_colon ... ok
+test guide_of_an_element_of_a_table_in_open_esql_iwu1742952492283 ... ok
+test qualified_host_variables_without_a_colon ... ok
+test comp_1_and_comp_2_host_variables ... ok
+test output_host_variables_are_not_checked_for_undefined_bytes ... ok
+test binary_host_variables_by_their_bytes_tkm1742952540666_tvg1742952540748 ... ok
+test answer_for_storage_of_a_call_in_dynamic_sql_which_is_gone_hrdbrhesql0l ... ok
+test other_numbers_of_columns_than_host_variables_8_9_9_17 ... ok
+test host_variables_in_from_of_update_hrdbrhesql11 ... ok
+test rows_which_do_not_fit_the_host_variables_of_open_esql_iaf1742952518103_ahi1742952516498 ... ok
+test numbers_into_character_host_variables ... ok
+test undefined_bytes_in_input_host_variables ... ok
+test charf_host_variables_by_the_interpreter_guid_c6e97cc3 ... ok
+test tables_of_from_with_host_variables ... ok
+test answers_for_calls_in_dynamic_sql_cdz1742952471651_hrdbrhesql0l ... ok
+test answers_for_describe_cursor_elf1742952514882_qez1742952484255 ... ok
+test answers_for_one_item_twice_in_a_static_call_iaq1742951816041_gmc1742952483983 ... ok
+test another_number_of_host_variables_9_11_9_22_usq123 ... ok
+test conditions_of_expressions_with_host_variables ... ok
+test no_subscript_of_a_host_variable_iwu1742952492283_njz1743377762425 ... ok
+test no_host_variables_of_pro_cobol_4_13_4_16_7_3 ... ok
+
+test result: ok. 24 passed; 0 failed; 0 ignored; 0 measured; 464 filtered out; finished in 3.09s
+

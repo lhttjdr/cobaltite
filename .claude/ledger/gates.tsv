@@ -939,3 +939,6 @@ time	task	verb	gate	who	what	back to
 2026-12-30 14:45	T1211	pass	design	rules-reviewer	84a30568e: guide en zh ja, design, COV-019 and test read; the rule agrees with 18 statements tried in both orders	
 2026-12-30 14:45	T1211	submit	code	a9b6a2b0450c9b59f	small: 84a30568e	
 2026-12-30 14:45	T1211	pass	code	rules-reviewer	c486444a7, 99e678d3c, d45418477 read whole in round 1, 84a30568e now; nothing to change	
+2026-12-30 14:45	T1211	submit	unit	a9b6a2b0450c9b59f	84a30568e	
+2026-12-30 14:45	T1211	pass	unit	a6b84ed60a35f840c	16/16, 187984 statements	
+2026-12-30 14:46	T1125	return	design	design-reviewer	Round 3 (4669ba7e7): one sentence. call_opentp1 and call_mq ask for the place of each argument always, not only while bytes are unknown: OT.cbl (CBLDCRPC, UB(K), K = 0, before OPEN) gives 00302 and goes on today and would stop, without any unknown byte; 'Only the rows in bold newly stop programs' is then not true. Ask only while there are such bytes, a row for it. The cut, points 2 and 3, the matrix, rule A for the held statements, SET ADDRESS OF and the probe: right; nothing newly goes on in silence. Round 4 reads only this	

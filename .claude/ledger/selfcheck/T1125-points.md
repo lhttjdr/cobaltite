@@ -30,3 +30,7 @@ Added by design-reviewer, round 2 (P18 was visible in round 1: missed before):
 
 P18 UNSTRING stores POINTER before it finds the item of TALLYING: `UNSTRING W DELIMITED BY "a" INTO A C POINTER K TALLYING IN TN(K)`, GnuCOBOL, K = 1, TN(3) not known: run and Java go on and change TN(3). cobc 3.2 finds TN(K) with the old K (UP.cbl): the order is wrong too.
 P19 A statement which keeps the look of today can still move an operand which the look did find: EXEC CICS RECEIVE INTO(R) LENGTH(L(TN(K) + 1)), K in R (CX.cbl): goes on without a word. Each such statement: a row `defect` and a line under known limits.
+
+Added by design-reviewer, round 3 (new in 4669ba7e7):
+
+P20 A CALL of OpenTP1 without any undefined or unknown byte does what it does today: `CALL "CBLDCRPC" USING UA UB(K) UC`, K = 0, before OPEN (OT.cbl) gives status 00302 and goes on. The question for the place of each argument in `call_mq` and `call_opentp1` is asked only while there are such bytes.

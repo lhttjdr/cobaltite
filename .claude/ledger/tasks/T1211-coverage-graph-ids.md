@@ -2,7 +2,7 @@
 id: T1211
 title: "Coverage and graph give different ids to the statements of a SEARCH with AT END"
 short: "覆盖率与流程图：SEARCH AT END 的语句编号不一致"
-state: review
+state: ready-to-merge
 priority: high
 size: S
 estimate_h: 1.5
@@ -12,7 +12,7 @@ branch: t1211-ids
 commits: [c486444a7, 99e678d3c, d45418477, 84a30568e]
 actual_min: 42
 worktree: /home/demo/Workspaces/koopa-rs-t1211-ids
-progress: 95
+progress: 100
 batch: 302
 updated: 2026-12-30 14:21
 ---
