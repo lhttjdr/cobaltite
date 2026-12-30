@@ -196,15 +196,15 @@ fn a_name_which_never_gets_a_value_hrlhlhclanu045f012() {
     assert!(of_x.len() == 1 && of_x[0].contains(&line.to_string()), "{uses}");
 }
 
-/// PGA-069: a routine of the library which Cobaltite does not have is told once at each place, in SET and in a condition, by `check` and `lint`.
+/// PGA-069: a routine of the library which Cobaltite does not have is told once at each place, in SET, in a condition and in a statement within that, by `check` and `lint`.
 #[test]
 fn routines_in_check_and_lint() {
-    let statements = "SET P TO ADDRESS OF PROGRAM \"CBL_THREAD_CREATE\"\nIF P = ADDRESS OF PROGRAM \"CBL_THREAD_CREATE\"\nSET P TO NULL\nEND-IF";
+    let statements = "SET P TO ADDRESS OF PROGRAM \"CBL_THREAD_CREATE\"\nIF P = ADDRESS OF PROGRAM \"CBL_THREAD_CREATE\"\nSET P TO ADDRESS OF PROGRAM \"CBL_THREAD_CREATE\"\nEND-IF";
     let f = Folder::with("routines", &program(statements, ""));
     for command in [&["check", "--json"][..], &["check", "--json", "--for", "run"], &["lint", "--json"]] {
         let document = f.json(&[command, &["--format", "FREE", "--dialect", "MF", "M.cbl"]].concat());
         let text = document.to_string();
-        assert_eq!(text.matches("ADDRESS OF PROGRAM \\\"CBL_THREAD_CREATE\\\": a routine of the Micro Focus library").count(), 2, "{command:?}: {document:#}");
+        assert_eq!(text.matches("ADDRESS OF PROGRAM \\\"CBL_THREAD_CREATE\\\": a routine of the Micro Focus library").count(), 3, "{command:?}: {document:#}");
     }
 }
 
