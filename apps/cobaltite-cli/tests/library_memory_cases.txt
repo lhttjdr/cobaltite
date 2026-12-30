@@ -3565,7 +3565,7 @@ call c4 "CBL_ALLOC_MEM" using p by value 64 0
 stop run.
 --- out
 --- told
-not supported: CALL "CBL_ALLOC_MEM", a routine of the run-time system, with the call convention 1024 (HHMXCHMIXL19) (UCA021
+not supported: CALL "CBL_ALLOC_MEM", a routine of the run-time system, with the call convention 1024 (HHMXCHMIXL19); with CALL-CONVENTION 0 IS STD in SPECIAL-NAMES, CALL STD "CBL_ALLOC_MEM" calls it by the standard call convention (UCA021
 --- java
 not supported in Java: the call convention 1024
 === mlm-018-not-reached a wrong CALL in a branch which is not reached (HRCLRHCALL1B)

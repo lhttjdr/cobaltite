@@ -59,6 +59,7 @@ Only the bytes which a routine reads in a call have to be known: [the accessor o
 
 - In Java the name of the routine has to be a literal, as for the other routines.
 - Where the item of a status is not followed, as for a name in an item which the program makes from parts, or the item of `RETURNING` of such a `CALL`, the points `UCA051` and `UCA053` are asked at the `CALL`.
+- **check, lint and the graph have a write of the buffer which does not happen:** `CBL_READ_FILE` with the literal `X"80"` for flags counts as writing it, as with `X"00"` (`of_routine` in `crates/cobaltite-semantics/src/calls.rs` leaves out only file-offset and byte-count). The value which the buffer had before still reaches what comes after (MLB-020). For flags in an item, whose value is not known, a write is right.
 - Between two runs only files which are read with deny-mode 1 or 3 are open together. Where the deny-modes would allow more it is refused: the locks between runs know only alone and together.
 - A file in a library (`.lbr`) and the locks on bytes: not yet, refused with the name.
 - `CBL_FLUSH_FILE` gives -1 where the system cannot flush (HRCLRHCALL25). No system on which we run does that, so no case has it.
