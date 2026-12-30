@@ -20,6 +20,7 @@ updated: 2026-12-30 21:15
 PIC 9(4) COMP-5, N = 0, SUBTRACT 1 FROM N: cobc 3.2 gives 65535, run and Java 1. ADD -3 to 1: 65534, ours 2; SET N DOWN BY 1: 65535, ours 1; SUBTRACT CORRESPONDING 65533, ours 3. COMPUTE and GIVING agree with cobc. Measured values: ~/.cobaltite/scratch-moved/T1253-review/negative.log. Measure too: other sizes, signed items, COMP-X, COMP, INDEX, ON SIZE ERROR, binary-truncate no, other -std. GC dialects alone: Micro Focus follows its page. Before T1253.
 
 ## Time
+- 2026-12-31 07:01 → (open) runtime-engineer
 - 2026-12-30 20:57 → 2026-12-30 21:15 feasibility-checker (18 min)
 - 2026-12-30 20:11 → 2026-12-30 20:44 feasibility-checker (33 min)
 - 2026-12-30 19:18 → 2026-12-30 20:00 feasibility-checker (42 min)

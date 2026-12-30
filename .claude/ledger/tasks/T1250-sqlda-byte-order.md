@@ -6,14 +6,14 @@ state: review
 priority: high
 size: S
 estimate_h: 5
-actual_min: 447
+actual_min: 461
 depends: [T1212]
 claims: []
 branch: t1250-sqlda
-commits: [c2dba2c58, e0ad02798, 976a77943, de5f6ecc6]
+commits: [c2dba2c58, e0ad02798, 976a77943, de5f6ecc6, 49fdfefd3]
 batch: 304
 progress: 100
-updated: 2026-12-31 06:40
+updated: 2026-12-31 07:01
 ---
 
 ## Brief
@@ -37,6 +37,7 @@ A COMP-5 item described by an SQLDA got 256 for 1 through ODBC, though the guide
 - 2026-12-31 03:10 → 05:31 procobol engineer (continued after session restart; 141 min)
 - 2026-12-31 05:45 → 05:54 procobol engineer (code return 3: P27 and self-check; 9 min)
 - 2026-12-31 05:56 → 06:40 procobol engineer (unit loop on de5f6ecc6; 44 min)
+- 2026-12-31 06:47 → 07:01 procobol engineer (unit return to code: P14 ODBC test and OSD-058; 14 min)
 
 ## Log
 
@@ -69,6 +70,8 @@ A COMP-5 item described by an SQLDA got 256 for 1 through ODBC, though the guide
 - 2026-12-31 05:48 procobol engineer: return 3 fixed in de5f6ecc6: guide row USQ142 length remedy in en/zh/ja now names db2 and the release-dependent OpenESQL (USQ143 before SX-2.0 and with 8192); T1250-code.tsv lines 10, 12, 21, 27, 28, 30 corrected (length message names both, 400 programs run three ways evidence tests.log, Options maker in interp cases.rs:81, P27, needs is new here, HiRDB words decided) and third cause line added. docs 11/11; precheck 976a77943 base started.
 
 - 2026-12-31 06:40 procobol engineer: unit loop on de5f6ecc6 in the pool, distinct logs in selfcheck/T1250-logs: tests.log (runtime pointer 6, rules dialect_questions 3/unspecified 26/unspecified_sql 47, semantics ids 1, openesql_sqlda 8 tests 400 programs three ways, interp sql targeted 37, java unspecified 2); docs.log (local-run docs 11/11); interp-base-red.log (interp lib+sql 498 passed 4 failed base T1192/trial); java-with-fix.log (java sql 539 passed 5 failed base T1192/trial, T1221 lock fix applied temporarily and reverted); odbc.log (description lib odbc 37, interp odbc 97 passed 2 failed base T1192/trial, T1250 OSD-006/014 passes); precheck-unit-de5f.log (de5f6ecc6 vs c2dba2c58: commit/text/check/clippy/rules ok, tests red only 4 base T1192; 46 rules tests ok); precheck-base-reds.log (c2dba2c58 vs ec4e3d472: results/tests red only base trial reds); precheck-return3.log (de5f6ecc6 vs 976a77943: all ok, 46 rules tests). Worktree clean after reverting the temporary T1221 lock fix.
+
+- 2026-12-31 07:01 procobol engineer: unit return to code fixed in 49fdfefd3: existing ODBC test one_item_for_two_uses_in_every_statement_through_odbc uses MOVE 8693 (501 + 8192) for its COMP item N (guide Who is affected, P14); selfcheck valid line P14 updated. OSD-058 now has big_endian_rules_with_mf_vc_2_3_u2 (own rule file syntax MF:VC-2.3-U2, run.byte-order big-endian): 448 with COMP and COMP-5 length gives text, no warning/point, run/compiled/Java; row OSD-058 yes/yes/yes ok; selfcheck valid+cause lines added. Rerun: openesql 9 passed, interp sql 498/4 base T1192, ODBC 98 passed/1 base T1192 (one_item and our order test pass), docs 11/11; precheck 49fdfefd3 vs de5f6ecc6 commit/text/check/clippy/rules ok, tests red only 4 base T1192 (precheck-return4.log).
 
 ## Pool
 
