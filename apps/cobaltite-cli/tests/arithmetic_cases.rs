@@ -643,7 +643,10 @@ fn the_guide_on_numbers_hrlhlhpdfa02() {
         assert!(!o.status.success() && o.stdout.is_empty() && String::from_utf8_lossy(&o.stderr).contains(corresponding_stops.trim()), "{}", shown(&o));
     }
     let handled = changed(&small, "TO ALL-OF-THEM\n", "TO ALL-OF-THEM\n               ON SIZE ERROR DISPLAY \"SIZE\" END-ADD\n");
-    every(&handled, None, true).iter().for_each(|o| shows(o, "SIZE\n0100 0006"));
+    // Java does not translate ON SIZE ERROR of a binary item (NUM-727): run and compiled programs run it.
+    every(&handled, None, false).iter().for_each(|o| shows(o, "SIZE\n0100 0006"));
+    let java = in_java("MF", &folders[2], &work, &runtimes, None);
+    assert!(!java.is_translated && String::from_utf8_lossy(&java.output.stderr).contains("not supported in Java: ADD CORRESPONDING NEW-ONES TO ALL-OF-THEM ON SIZE ERROR"), "java: {}", shown(&java.output));
     every(&small.replace("BINARY-CHAR", "BINARY-SHORT"), None, true).iter().for_each(|o| shows(o, "0200 0006"));
 
     // MOVE with an index: refused before the run, by each of the three; SET takes it, also back from an item with USAGE INDEX.

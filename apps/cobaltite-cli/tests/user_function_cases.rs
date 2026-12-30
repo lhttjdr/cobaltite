@@ -837,15 +837,16 @@ fn registers_beside_a_function() {
         ("JSON-CODE", "RETURNING JSON-CODE", Refused("the function F can change the operand JSON-CODE beside it")),
         ("JSON-CODE", "USING BY VALUE JSON-CODE", Runs("000006")),
     ] {
-        // The class is not there, so the statement stands on a path which is not taken.
+        // The method is not there, so the statement stands on a path which is not taken. K is a class of the class library, so that compiled
+        // programs can emit the INVOKE (a class which is not there is refused when compiling).
         let source = of(gives, "", &format!("    IF X = 9 INVOKE K \"take\" {how}.\n{}", sum(register)));
-        let source = with(&source, &[("REPOSITORY.\n    FUNCTION F.\nDATA DIVISION.\n", "REPOSITORY.\n    FUNCTION F.\nOBJECT SECTION.\nCLASS-CONTROL.\n    K IS CLASS \"k\".\nDATA DIVISION.\n")]);
+        let source = with(&source, &[("REPOSITORY.\n    FUNCTION F.\nDATA DIVISION.\n", "REPOSITORY.\n    FUNCTION F.\nOBJECT SECTION.\nCLASS-CONTROL.\n    K IS CLASS \"chararry\".\nDATA DIVISION.\n")]);
         all.push(case("MUF-367", format!("$SET NOP64\n{source}"), ends));
     }
     // An index is no item and no register.
     let index = |statement: &str| {
         let source = of(gives, "01 TT.\n   05 E PIC 9 OCCURS 9 INDEXED BY IX.\n", &format!("    SET IX TO 2.\n    {statement}.\n    IF IX = F (1) DISPLAY \"Y\".\n    MOVE 0 TO RETURN-CODE.\n"));
-        let source = with(&source, &[("REPOSITORY.\n    FUNCTION F.\nDATA DIVISION.\n", "REPOSITORY.\n    FUNCTION F.\nOBJECT SECTION.\nCLASS-CONTROL.\n    K IS CLASS \"k\".\nDATA DIVISION.\n")]);
+        let source = with(&source, &[("REPOSITORY.\n    FUNCTION F.\nDATA DIVISION.\n", "REPOSITORY.\n    FUNCTION F.\nOBJECT SECTION.\nCLASS-CONTROL.\n    K IS CLASS \"chararry\".\nDATA DIVISION.\n")]);
         format!("$SET NOP64\n{source}{}", called("T", "PIC S9(9) COMP-5", "    CONTINUE.\n"))
     };
     for (statement, is_kept) in [
@@ -1247,7 +1248,7 @@ fn numbers_not_taken() {
         ] {
             all.push(case("MUF-378", of(statement), Refused(told)));
         }
-        all.push(case("MUF-378", of("MOVE F (X) TO Z.\n    DISPLAY Z.\n    MOVE Z TO C.\n    DISPLAY C.\n    IF Z = \"0006\" DISPLAY \"SAME\""), Runs("0006\n0006\nSAME")));
+        all.push(case("MUF-378", of("MOVE F (X) TO Z.\n    DISPLAY Z.\n    MOVE Z TO C.\n    DISPLAY C.\n    IF Z = \"0006\" DISPLAY \"SAME\""), Runs("0006\n0006 \nSAME")));
     }
     for (usage, what) in [
         ("COMP-1", "COMP-1"),
@@ -1393,8 +1394,9 @@ fn groups_as_results() {
     let sets = "    MOVE \"ab\" TO A.\n    MOVE 7 TO B.\n";
     let eight = "01 X PIC 9(4) VALUE 5.\n01 C PIC X(8).\n";
     let part = "    MOVE F (X) (1:2) TO C.\n    DISPLAY C (1:2).\n";
+    // With IBMCOMP SYNCHRONIZED leaves slack bytes in front of B; without it, it is documentary (HRLHLHPDF40N).
     let aligned = "   05 A PIC X.\n   05 B PIC S9(9) COMP SYNC.\n";
-    let of_aligned = |before: &str, statements: &str| grouped(aligned, &format!("{before}    MOVE \"a\" TO A.\n    MOVE 7 TO B.\n"), &format!("01 X PIC 9(4) VALUE 5.\n01 C PIC X(8).\n01 G.\n{aligned}"), statements);
+    let of_aligned = |before: &str, statements: &str| format!("$SET IBMCOMP\n{}", grouped(aligned, &format!("{before}    MOVE \"a\" TO A.\n    MOVE 7 TO B.\n"), &format!("01 X PIC 9(4) VALUE 5.\n01 C PIC X(8).\n01 G.\n{aligned}"), statements));
     for (before, is_known) in [("", false), ("    INITIALIZE R.\n", false), ("    INITIALIZE R WITH FILLER.\n", true), ("    MOVE SPACES TO R.\n", true)] {
         all.push(case("MUF-391", grouped(filled, &format!("{before}{sets}"), eight, whole), if is_known { Runs("ab   007]") } else { Stops("", missing) }));
         all.push(case("MUF-391", grouped(filled, &format!("{before}{sets}"), eight, part), Runs("ab")));
@@ -1444,15 +1446,16 @@ fn groups_in_statements() {
     let text = described("PIC 9(4)", "PIC X(4)", "    MOVE \"0012\" TO R.\n", &items("01 S PIC X(4) VALUE \"0012\".\n"), &format!("{}{}{same}{values}", moves("F (1)", "G1"), moves("S", "G2")));
     all.push(case("MUF-386", text, Runs("SAME\nPACKED\nBINARY\n000012/00/12/  0012/  12/0012  /0012  ]")));
     let mixed = |statements: &str| grouped("   05 R1 PIC 9(2).\n   05 R2 PIC X(2).\n", "    MOVE 12 TO R1.\n    MOVE \"ab\" TO R2.\n", "01 X PIC 9(4) VALUE 5.\n01 G.\n   05 G1 PIC X(4) VALUE \"12ab\".\n01 A PIC X(4).\n01 B PIC X(4).\n", statements);
-    all.push(case("MUF-387", mixed("    DISPLAY F (X).\n    IF F (X) = \"12ab\" DISPLAY \"TEXT\".\n    IF F (X) = G DISPLAY \"GROUP\".\n    IF F (X) IS ALPHABETIC DISPLAY \"LETTERS\" ELSE DISPLAY \"OTHERS\".\n    DISPLAY F (X) (1:2).\n    MOVE F (X) (3:2) TO A.\n    DISPLAY A.\n    MOVE F (X) TO A B.\n    DISPLAY A B.\n"), Runs("12ab\nTEXT\nGROUP\nOTHERS\n12\nab\n12ab12ab")));
+    all.push(case("MUF-387", mixed("    DISPLAY F (X).\n    IF F (X) = \"12ab\" DISPLAY \"TEXT\".\n    IF F (X) = G DISPLAY \"GROUP\".\n    IF F (X) IS ALPHABETIC DISPLAY \"LETTERS\" ELSE DISPLAY \"OTHERS\".\n    DISPLAY F (X) (1:2).\n    MOVE F (X) (3:2) TO A.\n    DISPLAY A.\n    MOVE F (X) TO A B.\n    DISPLAY A B.\n"), Runs("12ab\nTEXT\nGROUP\nOTHERS\n12\nab  \n12ab12ab")));
     let digits = grouped("   05 R1 PIC 9(4).\n", "    MOVE 12 TO R1.\n", "01 X PIC 9(4) VALUE 5.\n01 K PIC 9(4) VALUE 12.\n", "    IF F (X) IS NUMERIC DISPLAY \"NUMERIC\".\n    IF F (X) = K DISPLAY \"SAME\".\n");
     all.push(case("MUF-387", digits, Runs("NUMERIC\nSAME")));
-    let kinds = "   05 V1 PIC S9(5)V99 COMP-3.\n   05 V2 PIC S9(4) COMP-5.\n   05 V3 PIC S9(3) SIGN LEADING SEPARATE.\n   05 V4 PIC X(4) JUSTIFIED.\n   05 V5 COMP-1.\n";
+    let kinds = "   05 V1 PIC S9(5)V99 COMP-3.\n   05 V2 PIC S9(4) COMP-5.\n   05 V3 PIC S9(3) SIGN LEADING SEPARATE.\n   05 V4 PIC X(4) JUSTIFIED.\n   05 V5 COMP-1.\n   05 V5X REDEFINES V5 PIC X(4).\n";
+    // COMP-1 is compared through its bytes, as a comparison with it is the point UAR001: run, compiled and Java refuse it.
     let of_kinds = grouped(
         kinds,
         "    MOVE -1.25 TO V1.\n    MOVE -7 TO V2.\n    MOVE -12 TO V3.\n    MOVE \"ab\" TO V4.\n    MOVE 2.5 TO V5.\n",
-        &format!("01 X PIC 9(4) VALUE 5.\n01 G.\n{kinds}"),
-        "    MOVE F (X) TO G.\n    IF V1 = -1.25 AND V2 = -7 AND V3 = -12 AND V4 = \"  ab\" AND V5 = 2.5 DISPLAY \"ALL\".\n",
+        &format!("01 X PIC 9(4) VALUE 5.\n01 G.\n{kinds}01 E COMP-1 VALUE 2.5.\n01 EX REDEFINES E PIC X(4).\n"),
+        "    MOVE F (X) TO G.\n    IF V1 = -1.25 AND V2 = -7 AND V3 = -12 AND V4 = \"  ab\" AND V5X OF G = EX DISPLAY \"ALL\".\n",
     );
     all.push(case("MUF-388", of_kinds, Runs("ALL")));
     // SIGN of a group is that of its items.
@@ -1489,15 +1492,26 @@ fn groups_in_statements() {
     let compares = "    MOVE \"0012\" TO NX.\n    MOVE X\"81408140\" TO NX (5:4).\n    IF F (X) = N1 DISPLAY \"EQUAL\" ELSE DISPLAY \"OTHER\".\n";
     let by_group = "    MOVE \"0012\" TO NX.\n    MOVE X\"81408140\" TO NX (5:4).\n    MOVE F (X) TO G.\n    IF G = N1 DISPLAY \"EQUAL\" ELSE DISPLAY \"OTHER\".\n";
     let moved = "    MOVE F (X) TO N1.\n    IF NX (1:4) = \"0012\" AND NX (5:4) = X\"81408140\" DISPLAY \"BYTES\".\n";
-    for set in ["DBCS\"3\"", "DBCS\"3\" NCHAR\"2\""] {
-        all.push(japanese("MUF-395", double(set, false, compares), Refused("can only be compared with another, a group, a DBCS literal")));
-        for (is_group, statements) in [(true, compares), (false, by_group)] {
-            // As the same comparison of a group item.
-            all.push(japanese("MUF-395", double(set, is_group, statements), Runs("EQUAL")));
-        }
-        for is_group in [false, true] {
-            all.push(japanese("MUF-395", double(set, is_group, moved), Runs("BYTES")));
-        }
+    // DBCS"3": a PIC X result compared with N1 is refused; a group result, and a group which the result went to, is padded with DBCS spaces and runs.
+    let set = "DBCS\"3\"";
+    all.push(japanese("MUF-395", double(set, false, compares), Refused("can only be compared with another, a group, a DBCS literal")));
+    for (is_group, statements) in [(true, compares), (false, by_group)] {
+        // As the same comparison of a group item.
+        all.push(japanese("MUF-395", double(set, is_group, statements), Runs("EQUAL")));
+    }
+    for is_group in [false, true] {
+        all.push(japanese("MUF-395", double(set, is_group, moved), Runs("BYTES")));
+    }
+    // NCHAR"2" (it excludes DBCS, HRCDRHCDIR4J): the PIC X result is refused with the same words. A group of another length than the item of class
+    // NCHAR is refused (HRLHLHEDBC0T), the result being 4 bytes and N1 8, and the MOVE to N1 stops at the digit x"30", of one byte, which has no
+    // double-byte character in the table of HRLHLHEDBC0Y.
+    let set = "NCHAR\"2\"";
+    all.push(japanese("MUF-395", double(set, false, compares), Refused("can only be compared with another, a group, a DBCS literal")));
+    for (is_group, statements) in [(true, compares), (false, by_group)] {
+        all.push(japanese("MUF-395", double(set, is_group, statements), Refused("with an item of class NCHAR of another length")));
+    }
+    for is_group in [false, true] {
+        all.push(japanese("MUF-395", double(set, is_group, moved), Stops("", "moving the character x\"30\" of one byte to an item of class NCHAR")));
     }
     let spaces = "    IF F (X) = SPACES DISPLAY \"SPACES\".\n    IF F (X) = L DISPLAY \"SAME\" ELSE DISPLAY \"OTHER\".\n    IF F (X) (1:2) = SPACES DISPLAY \"FIRST\".\n";
     for is_group in [false, true] {

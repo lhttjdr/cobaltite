@@ -528,9 +528,9 @@ END PROGRAM MAIN.
 | --- | --- |
 | The elements which `OCCURS DEPENDING ON` leaves out: the greatest length counts (HRLHLHPDF620S007) | `INITIALIZE R` or `MOVE SPACES TO R`, before the count and the elements get their values |
 | `FILLER` | `INITIALIZE R WITH FILLER` or `MOVE SPACES TO R`. `INITIALIZE R` alone leaves `FILLER` as it was (HRLHLHPDF90B) |
-| The bytes in front of a `SYNCHRONIZED` item | `MOVE LOW-VALUES TO R` |
+| The bytes in front of a `SYNCHRONIZED` item with `IBMCOMP` (without it, `SYNCHRONIZED` is documentary) | `MOVE LOW-VALUES TO R` |
 
-**A `PIC X` result compared with an item of class DBCS, or of class NCHAR with `NCHAR"2"`**, is refused, as the same comparison of a `PIC X` item: "Each operand must be either a group item or of class DBCS" (HRLHLHDBCS0ZU902). `MOVE` the result to a group, and compare that. A group result is taken.
+**A `PIC X` result compared with an item of class DBCS, or of class NCHAR with `NCHAR"2"`**, is refused, as the same comparison of a `PIC X` item: "Each operand must be either a group item or of class DBCS" (HRLHLHDBCS0ZU902). `MOVE` the result to a group, and compare that. A group result is taken. With `NCHAR"2"` it has the length of the item it is compared with, as any group (HRLHLHEDBC0T).
 
 ## STICKY-LINKAGE"2" and an argument which is left out
 

@@ -156,7 +156,7 @@ A number of any binary or packed `USAGE` is a parameter and a result: `COMP`, `C
 
 The lowering and the ways of running ask `Kind::Number` for results and copies already. Nothing changes there; a result of `BINARY-LONG` is an expression like one of `PIC 9`, so `MOVE` to characters, a comparison with text and a class condition are refused with the words of MUF-304 to 306.
 
-The cases of `CORRESPONDING` go into `apps/cobaltite-cli/tests/arithmetic_cases.txt`, with which the table [move-arithmetic.tsv](cases/move-arithmetic.tsv) is compared. Run, compiled and Java have the same result:
+The cases of `CORRESPONDING` go into `apps/cobaltite-cli/tests/arithmetic_cases.txt`, with which the table [move-arithmetic.tsv](cases/move-arithmetic.tsv) is compared. Run, compiled and Java have the same result, but for the two which Java refuses: NUM-724 (RM/COBOL, whose signs in digits are not `SIGN"ASCII"`) and NUM-727 (`ON SIZE ERROR` into a binary item, which Java does not translate):
 
 | Case | Program | Expected | Source |
 | --- | --- | --- | --- |
@@ -166,7 +166,7 @@ The cases of `CORRESPONDING` go into `apps/cobaltite-cli/tests/arithmetic_cases.
 | NUM-723, 724 | IBM and RM/COBOL: NUM-720 with `BINARY-LONG` | the same | ours: no Language Reference of the two has the usage (searched: Enterprise COBOL 3.1 to 6.4, where it is a reserved word only, and RM/COBOL 7.5 to 12), but Cobaltite takes it there, as a number |
 | NUM-731 | GnuCOBOL: the `ADD` with A `PIC X(2) COMP-5` | A 6 and B 6; Cobaltite leaves the pair out and has A 5: a defect | measured with cobc 3.2, `-std=default` and `mf`. `PIC X(2) COMP-X` is refused at its description |
 | NUM-728, 729 | GnuCOBOL: the way out, `PIC 9(4) COMP-5` for `PIC X(2) COMP-5`; the digits for each length up to 8 | A 6 and B 6, and the length of the record stays | measured with cobc 3.2; [layout](../docs/dialects/gnucobol-layout.md) |
-| NUM-726, 727 | Micro Focus: the `ADD` with A `BINARY-CHAR` of 100 in both; the same with `ON SIZE ERROR` | the run ends as at the `ADD` of the two items; the phrase is executed, A stays, B is 6 | HRLHLHPDF60U, HRLHLHPDF60TU903 (ED 2.1 en) |
+| NUM-726, 727 | Micro Focus: the `ADD` with A `BINARY-CHAR` of 100 in both; the same with `ON SIZE ERROR` | the run ends as at the `ADD` of the two items; the phrase is executed, A stays, B is 6 (NUM-727 is refused in Java: `not supported in Java: …`) | HRLHLHPDF60U, HRLHLHPDF60TU903 (ED 2.1 en) |
 
 - **IBM and RM/COBOL** refuse `PIC X(n)` with `COMP-5` or `COMP-X` at the description, so it is in no pair.
 - **Fujitsu, Hitachi and ISO** are not executed, as their rules are not known. `uses` and the graph have the pairs of `BINARY-LONG` and the like there too, and leave out `PIC X(n)` with `COMP-5`. No page of these was looked up for it.
@@ -219,7 +219,7 @@ Every place which asks `is_plain_group`, for a `PIC X` result and for a group re
 
 - **`DBSPACE"MIXED"`:** the page has its rules for "a data item" which is alphanumeric (HRCDRHCDIR2J), and what a function gives is "a temporary data item" described as its returning item (`vka1742953022502`, HRLHLHCLANU045F004). So `is_alphanumeric` in `texts` says yes for each hidden result of a function of the user, `result_is_group(p).is_some()`, `PIC X` or group. `IF F (X) = SPACES` with the result X"8140" stays true.
 - With `(1:2)` a result is an elementary alphanumeric item, as every part.
-- **One form is refused** (MUF-395): a `PIC X` result compared with an item of class DBCS, or of class NCHAR with `NCHAR"2"`. "Each operand must be either a group item or of class DBCS" (HRLHLHDBCS0ZU902; `2s8S~et3iHn1YyA5TkIE8Q` of Visual COBOL 12.0), and the same comparison of a `PIC X` item is refused. It gets those words. The way out: `MOVE` the result to a group, and compare that. In Visual COBOL 2.3 Update 2 the page was not found; Enterprise Developer 2.1 has it.
+- **One form is refused** (MUF-395): a `PIC X` result compared with an item of class DBCS, or of class NCHAR with `NCHAR"2"`. "Each operand must be either a group item or of class DBCS" (HRLHLHDBCS0ZU902; `2s8S~et3iHn1YyA5TkIE8Q` of Visual COBOL 12.0), and the same comparison of a `PIC X` item is refused. It gets those words. The way out: `MOVE` the result to a group, and compare that. In Visual COBOL 2.3 Update 2 the page was not found; Enterprise Developer 2.1 has it. With `NCHAR"2"` that is the `PIC X` result alone: a group result is compared as any group, so a group of another length than the item of class NCHAR is refused (HRLHLHEDBC0T), and a `MOVE` of the alphanumeric result to that item stops at a character of one byte other than a space, which has no double-byte character in the table of HRLHLHEDBC0Y (MUF-395).
 
 **Bytes without a value.** The marks are those of single bytes, so a group is known where the function set it (MUF-237, 238). A `MOVE` of the whole group looks at all its bytes. So these stop with UCA081, by default:
 
@@ -227,7 +227,7 @@ Every place which asks `is_plain_group`, for a `PIC X` result and for a group re
 | --- | --- |
 | Elements which an `OCCURS DEPENDING ON` leaves out: the greatest length counts (MUF-139, 390) | `INITIALIZE R` before the count and the elements are set |
 | `FILLER` (MUF-391) | `INITIALIZE R WITH FILLER`, or `MOVE SPACES TO R`, before the items are set. Not `INITIALIZE R`: it leaves `FILLER` as it was (HRLHLHPDF90B) |
-| The bytes in front of a `SYNCHRONIZED` item (MUF-391) | `MOVE LOW-VALUES TO R` before the items are set |
+| The bytes in front of a `SYNCHRONIZED` item with `IBMCOMP` (MUF-391; without it `SYNCHRONIZED` is documentary, HRLHLHPDF40N) | `MOVE LOW-VALUES TO R` before the items are set |
 
 A `CALL` in the function which passes the group is a look at all its bytes too, and has the same ways out (MUF-399). A program which only fills the group is called behind one of them.
 

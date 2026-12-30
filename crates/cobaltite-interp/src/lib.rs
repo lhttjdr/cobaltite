@@ -732,6 +732,8 @@ impl<'a> Machine<'a> {
     fn run_at(&mut self, mut at: BlockId) -> Result<i32, Failure> {
         // A program which a statement executes within it, as a method when an object is deleted.
         let _again = cobaltite_runtime::running_again();
+        // The end of the block which ended the run: the position of the end-of-run checks of RETURN-CODE, as in a compiled program.
+        let mut ended_at;
         loop {
             let id = self.current.program;
             cobaltite_runtime::set_running(id);
@@ -754,6 +756,7 @@ impl<'a> Machine<'a> {
             cobaltite_runtime::set_spaces_zero(block.spaces_zero);
             self.memory.at(id, self.callers.len(), &block.end_position);
             self.block = at;
+            ended_at = block.end_position.clone();
             let next = match &block.end {
                 End::Invoke(invoke) if repeats => self.invoke_again(invoke).and_then(|then| self.after_invoke(then)),
                 end => self.next(at, end),
@@ -786,16 +789,16 @@ impl<'a> Machine<'a> {
         let program = &self.programs[id];
         let area = match self.given {
             Some(g) => {
-                let (_, number) = cobaltite_ir::system_area(program).map_err(|t| Problem::Text(t).at(id, &Position::default()))?;
+                let (_, number) = cobaltite_ir::system_area(program).map_err(|t| Problem::Text(t).at(id, &ended_at))?;
                 Place { kind: std::rc::Rc::new(Kind::Number(number)), ..g.clone() }
             }
             None => {
                 // [MF] What a routine did not tell of its status would leave the run here (UCA051, UCA053).
-                self.check_all(&[&program.return_code]).map_err(|p| p.at(id, &Position::default()))?;
+                self.check_all(&[&program.return_code]).map_err(|p| p.at(id, &ended_at))?;
                 program.return_code.clone()
             }
         };
-        let code = self.number(&area).map_err(|p| p.at(id, &Position::default()))?;
+        let code = self.number(&area).map_err(|p| p.at(id, &ended_at))?;
         Ok(code.value as i32)
     }
 

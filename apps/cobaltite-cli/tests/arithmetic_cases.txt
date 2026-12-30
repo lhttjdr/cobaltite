@@ -9840,7 +9840,8 @@ added
 subtracted
 0005
 === NUM-724 RM/COBOL: ADD and SUBTRACT CORRESPONDING with BINARY-LONG, which Cobaltite takes as a number (no page: Enterprise COBOL 3.1 to 6.4 and RM/COBOL 7.5 to 12 do not have the usage)
---- run right compiled right java right dialect RM
+--- run right compiled right java refused dialect RM
+--- not yet (java) signs in digits other than those of SIGN"ASCII"
 01 g1.
    02 a binary-long value 1.
    02 b pic 9(4) value 1.
@@ -9897,7 +9898,8 @@ a size error without ON SIZE ERROR, where the result does not fit the bytes of t
 --- out
 start
 === NUM-727 the same with ON SIZE ERROR: the item keeps its value, and the others are added (HRLHLHPDF60U HRLHLHPDF60TU903)
---- run right compiled right java right
+--- run right compiled right java refused
+--- not yet (java) not supported in Java: add corresponding g1 to g2 on size error
 01 g1.
    02 a binary-char value 100.
    02 b pic 9(4) value 1.

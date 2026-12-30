@@ -528,9 +528,9 @@ END PROGRAM MAIN.
 | --- | --- |
 | `OCCURS DEPENDING ON` 省去的元素：按最大长度计算（HRLHLHPDF620S007） | 在给计数和元素赋值之前写 `INITIALIZE R` 或 `MOVE SPACES TO R` |
 | `FILLER` | `INITIALIZE R WITH FILLER` 或 `MOVE SPACES TO R`。只写 `INITIALIZE R` 时 `FILLER` 保持原样（HRLHLHPDF90B） |
-| `SYNCHRONIZED` 数据项前面的字节 | `MOVE LOW-VALUES TO R` |
+| 使用 `IBMCOMP` 时 `SYNCHRONIZED` 数据项前面的字节（不用时 `SYNCHRONIZED` 只起说明作用） | `MOVE LOW-VALUES TO R` |
 
-**`PIC X` 结果与 DBCS 类数据项比较，或在 `NCHAR"2"` 下与 NCHAR 类数据项比较**，会被拒绝，与 `PIC X` 数据项的同样比较一致：“Each operand must be either a group item or of class DBCS”（HRLHLHDBCS0ZU902）。请把结果 `MOVE` 到一个组项，再用它比较。组项结果可以使用。
+**`PIC X` 结果与 DBCS 类数据项比较，或在 `NCHAR"2"` 下与 NCHAR 类数据项比较**，会被拒绝，与 `PIC X` 数据项的同样比较一致：“Each operand must be either a group item or of class DBCS”（HRLHLHDBCS0ZU902）。请把结果 `MOVE` 到一个组项，再用它比较。组项结果可以使用。在 `NCHAR"2"` 下，与任何组项一样，它的长度必须与被比较的数据项相同（HRLHLHEDBC0T）。
 
 ## STICKY-LINKAGE"2" 与省略的实参
 

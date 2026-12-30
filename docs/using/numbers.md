@@ -554,7 +554,7 @@ To keep the older result, give one of the two items another name.
 a size error without ON SIZE ERROR, where the result does not fit the bytes of the target
 ```
 
-Write `ON SIZE ERROR`, with which the item keeps its value and the other pairs are added, or take a larger item, as `BINARY-SHORT`.
+Write `ON SIZE ERROR`, with which the item keeps its value and the other pairs are added, or take a larger item, as `BINARY-SHORT`. `cobaltite java` does not translate a statement with `ON SIZE ERROR` whose target is a binary item, as here: it refuses it with `not supported in Java: …`; `run` and compiled programs execute it.
 
 With GnuCOBOL a pair of `PIC X(n) COMP-5` is still left out, though cobc 3.2 adds it: not yet. Describe the items with as many 9s as the bytes hold, and the record stays as it is ([layout](../dialects/gnucobol-layout.md)): `PIC X(1)` to `PIC X(8)` as `9(2)`, `9(4)`, `9(7)`, `9(9)`, `9(12)`, `9(14)`, `9(16)` and `9(18)`. So `PIC X(2) COMP-5` becomes `PIC 9(4) COMP-5`; `9(2)` would have one byte.
 

@@ -528,9 +528,9 @@ END PROGRAM MAIN.
 | --- | --- |
 | `OCCURS DEPENDING ON` が除く要素。最大の長さで数えます（HRLHLHPDF620S007） | 個数と要素に値を入れる前に `INITIALIZE R` または `MOVE SPACES TO R` |
 | `FILLER` | `INITIALIZE R WITH FILLER` または `MOVE SPACES TO R`。`INITIALIZE R` だけでは `FILLER` は元のままです（HRLHLHPDF90B） |
-| `SYNCHRONIZED` の項目の前のバイト | `MOVE LOW-VALUES TO R` |
+| `IBMCOMP` 付きの `SYNCHRONIZED` 項目の前のバイト（付けないとき `SYNCHRONIZED` は文書上の意味だけ） | `MOVE LOW-VALUES TO R` |
 
-**`PIC X` の結果と、DBCS クラスの項目、または `NCHAR"2"` での NCHAR クラスの項目との比較**は拒否します。`PIC X` の項目の同じ比較と同じ扱いです。「Each operand must be either a group item or of class DBCS」（HRLHLHDBCS0ZU902）。結果を集団項目に `MOVE` し、それを比較してください。集団項目の結果は使えます。
+**`PIC X` の結果と、DBCS クラスの項目、または `NCHAR"2"` での NCHAR クラスの項目との比較**は拒否します。`PIC X` の項目の同じ比較と同じ扱いです。「Each operand must be either a group item or of class DBCS」（HRLHLHDBCS0ZU902）。結果を集団項目に `MOVE` し、それを比較してください。集団項目の結果は使えます。`NCHAR"2"` では、ほかの集団項目と同じく、比較する項目と同じ長さが必要です（HRLHLHEDBC0T）。
 
 ## STICKY-LINKAGE"2" と省略した引数
 
