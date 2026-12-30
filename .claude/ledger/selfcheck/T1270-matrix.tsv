@@ -1,0 +1,187 @@
+statement	receiver	operand	dialect	where the item is	run	compiled	Java	check, lint	graph	rows
+ADD, SUBTRACT one operand	COMP-5 unsigned	fits 32 bits	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-740, NUM-741
+ADD, SUBTRACT one operand	COMP-5 unsigned	4 bytes above 2147483647	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-740, NUM-741, NUM-750, NUM-751
+ADD, SUBTRACT one operand	COMP-5 unsigned	10 digits or 8 bytes, decimals, P, floating point	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-740, NUM-741, NUM-745
+ADD, SUBTRACT one operand	BINARY-CHAR to DOUBLE UNSIGNED	fits 32 bits	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-740, NUM-741, NUM-743
+ADD, SUBTRACT one operand	BINARY-CHAR to DOUBLE UNSIGNED	4 bytes above 2147483647	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-740, NUM-741, NUM-743, NUM-750, NUM-751
+ADD, SUBTRACT one operand	BINARY-CHAR to DOUBLE UNSIGNED	10 digits or 8 bytes, decimals, P, floating point	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-740, NUM-741, NUM-743, NUM-745
+ADD, SUBTRACT one operand	COMP, GC (cut)	fits 32 bits	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-740, NUM-741, NUM-744
+ADD, SUBTRACT one operand	COMP, GC (cut)	4 bytes above 2147483647	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-740, NUM-741, NUM-744, NUM-750, NUM-751
+ADD, SUBTRACT one operand	COMP, GC (cut)	10 digits or 8 bytes, decimals, P, floating point	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-740, NUM-741, NUM-744, NUM-745
+ADD, SUBTRACT one operand	COMP, GC+MF and GC+IBM	fits 32 bits	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-740, NUM-741, NUM-744
+ADD, SUBTRACT one operand	COMP, GC+MF and GC+IBM	4 bytes above 2147483647	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-740, NUM-741, NUM-744, NUM-750, NUM-751
+ADD, SUBTRACT one operand	COMP, GC+MF and GC+IBM	10 digits or 8 bytes, decimals, P, floating point	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-740, NUM-741, NUM-744, NUM-745
+ADD, SUBTRACT one operand	COMP-5 signed	fits 32 bits	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-740, NUM-741, NUM-750, NUM-757
+ADD, SUBTRACT one operand	COMP-5 signed	4 bytes above 2147483647	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-740, NUM-741, NUM-750, NUM-757, NUM-750, NUM-751
+ADD, SUBTRACT one operand	COMP-5 signed	10 digits or 8 bytes, decimals, P, floating point	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-740, NUM-741, NUM-750, NUM-757, NUM-745
+ADD, SUBTRACT one operand	DISPLAY, COMP-3	fits 32 bits	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-740, NUM-741, NUM-751, NUM-756
+ADD, SUBTRACT one operand	DISPLAY, COMP-3	4 bytes above 2147483647	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-740, NUM-741, NUM-751, NUM-756, NUM-750, NUM-751
+ADD, SUBTRACT one operand	DISPLAY, COMP-3	10 digits or 8 bytes, decimals, P, floating point	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-740, NUM-741, NUM-751, NUM-756, NUM-745
+ADD, SUBTRACT one operand	COMP-X	fits 32 bits	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	none: refused for GnuCOBOL
+ADD, SUBTRACT one operand	COMP-X	4 bytes above 2147483647	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	none: refused for GnuCOBOL
+ADD, SUBTRACT one operand	COMP-X	10 digits or 8 bytes, decimals, P, floating point	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	none: refused for GnuCOBOL
+CORRESPONDING	COMP-5 unsigned	fits 32 bits	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-741
+CORRESPONDING	COMP-5 unsigned	4 bytes above 2147483647	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-741, NUM-750, NUM-751
+CORRESPONDING	COMP-5 unsigned	10 digits or 8 bytes, decimals, P, floating point	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-741, NUM-745
+CORRESPONDING	BINARY-CHAR to DOUBLE UNSIGNED	fits 32 bits	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-741, NUM-743
+CORRESPONDING	BINARY-CHAR to DOUBLE UNSIGNED	4 bytes above 2147483647	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-741, NUM-743, NUM-750, NUM-751
+CORRESPONDING	BINARY-CHAR to DOUBLE UNSIGNED	10 digits or 8 bytes, decimals, P, floating point	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-741, NUM-743, NUM-745
+CORRESPONDING	COMP, GC (cut)	fits 32 bits	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-741, NUM-744
+CORRESPONDING	COMP, GC (cut)	4 bytes above 2147483647	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-741, NUM-744, NUM-750, NUM-751
+CORRESPONDING	COMP, GC (cut)	10 digits or 8 bytes, decimals, P, floating point	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-741, NUM-744, NUM-745
+CORRESPONDING	COMP, GC+MF and GC+IBM	fits 32 bits	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-741, NUM-744
+CORRESPONDING	COMP, GC+MF and GC+IBM	4 bytes above 2147483647	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-741, NUM-744, NUM-750, NUM-751
+CORRESPONDING	COMP, GC+MF and GC+IBM	10 digits or 8 bytes, decimals, P, floating point	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-741, NUM-744, NUM-745
+CORRESPONDING	COMP-5 signed	fits 32 bits	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-741, NUM-750, NUM-757
+CORRESPONDING	COMP-5 signed	4 bytes above 2147483647	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-741, NUM-750, NUM-757, NUM-750, NUM-751
+CORRESPONDING	COMP-5 signed	10 digits or 8 bytes, decimals, P, floating point	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-741, NUM-750, NUM-757, NUM-745
+CORRESPONDING	DISPLAY, COMP-3	fits 32 bits	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-741, NUM-751, NUM-756
+CORRESPONDING	DISPLAY, COMP-3	4 bytes above 2147483647	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-741, NUM-751, NUM-756, NUM-750, NUM-751
+CORRESPONDING	DISPLAY, COMP-3	10 digits or 8 bytes, decimals, P, floating point	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-741, NUM-751, NUM-756, NUM-745
+CORRESPONDING	COMP-X	fits 32 bits	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	none: refused for GnuCOBOL
+CORRESPONDING	COMP-X	4 bytes above 2147483647	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	none: refused for GnuCOBOL
+CORRESPONDING	COMP-X	10 digits or 8 bytes, decimals, P, floating point	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	none: refused for GnuCOBOL
+SET UP, DOWN BY	COMP-5 unsigned	fits 32 bits	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-741
+SET UP, DOWN BY	COMP-5 unsigned	4 bytes above 2147483647	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-741, NUM-750, NUM-751
+SET UP, DOWN BY	COMP-5 unsigned	10 digits or 8 bytes, decimals, P, floating point	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-741, NUM-745
+SET UP, DOWN BY	BINARY-CHAR to DOUBLE UNSIGNED	fits 32 bits	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-741, NUM-743
+SET UP, DOWN BY	BINARY-CHAR to DOUBLE UNSIGNED	4 bytes above 2147483647	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-741, NUM-743, NUM-750, NUM-751
+SET UP, DOWN BY	BINARY-CHAR to DOUBLE UNSIGNED	10 digits or 8 bytes, decimals, P, floating point	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-741, NUM-743, NUM-745
+SET UP, DOWN BY	COMP, GC (cut)	fits 32 bits	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-741, NUM-744
+SET UP, DOWN BY	COMP, GC (cut)	4 bytes above 2147483647	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-741, NUM-744, NUM-750, NUM-751
+SET UP, DOWN BY	COMP, GC (cut)	10 digits or 8 bytes, decimals, P, floating point	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-741, NUM-744, NUM-745
+SET UP, DOWN BY	COMP, GC+MF and GC+IBM	fits 32 bits	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-741, NUM-744
+SET UP, DOWN BY	COMP, GC+MF and GC+IBM	4 bytes above 2147483647	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-741, NUM-744, NUM-750, NUM-751
+SET UP, DOWN BY	COMP, GC+MF and GC+IBM	10 digits or 8 bytes, decimals, P, floating point	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-741, NUM-744, NUM-745
+SET UP, DOWN BY	COMP-5 signed	fits 32 bits	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-741, NUM-750, NUM-757
+SET UP, DOWN BY	COMP-5 signed	4 bytes above 2147483647	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-741, NUM-750, NUM-757, NUM-750, NUM-751
+SET UP, DOWN BY	COMP-5 signed	10 digits or 8 bytes, decimals, P, floating point	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-741, NUM-750, NUM-757, NUM-745
+SET UP, DOWN BY	DISPLAY, COMP-3	fits 32 bits	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-741, NUM-751, NUM-756
+SET UP, DOWN BY	DISPLAY, COMP-3	4 bytes above 2147483647	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-741, NUM-751, NUM-756, NUM-750, NUM-751
+SET UP, DOWN BY	DISPLAY, COMP-3	10 digits or 8 bytes, decimals, P, floating point	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-741, NUM-751, NUM-756, NUM-745
+SET UP, DOWN BY	COMP-X	fits 32 bits	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	none: refused for GnuCOBOL
+SET UP, DOWN BY	COMP-X	4 bytes above 2147483647	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	none: refused for GnuCOBOL
+SET UP, DOWN BY	COMP-X	10 digits or 8 bytes, decimals, P, floating point	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	none: refused for GnuCOBOL
+PERFORM VARYING	COMP-5 unsigned	fits 32 bits	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-742
+PERFORM VARYING	COMP-5 unsigned	4 bytes above 2147483647	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-742, NUM-750, NUM-751
+PERFORM VARYING	COMP-5 unsigned	10 digits or 8 bytes, decimals, P, floating point	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-742, NUM-745
+PERFORM VARYING	BINARY-CHAR to DOUBLE UNSIGNED	fits 32 bits	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-742, NUM-743
+PERFORM VARYING	BINARY-CHAR to DOUBLE UNSIGNED	4 bytes above 2147483647	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-742, NUM-743, NUM-750, NUM-751
+PERFORM VARYING	BINARY-CHAR to DOUBLE UNSIGNED	10 digits or 8 bytes, decimals, P, floating point	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-742, NUM-743, NUM-745
+PERFORM VARYING	COMP, GC (cut)	fits 32 bits	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-742, NUM-744
+PERFORM VARYING	COMP, GC (cut)	4 bytes above 2147483647	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-742, NUM-744, NUM-750, NUM-751
+PERFORM VARYING	COMP, GC (cut)	10 digits or 8 bytes, decimals, P, floating point	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-742, NUM-744, NUM-745
+PERFORM VARYING	COMP, GC+MF and GC+IBM	fits 32 bits	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-742, NUM-744
+PERFORM VARYING	COMP, GC+MF and GC+IBM	4 bytes above 2147483647	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-742, NUM-744, NUM-750, NUM-751
+PERFORM VARYING	COMP, GC+MF and GC+IBM	10 digits or 8 bytes, decimals, P, floating point	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-742, NUM-744, NUM-745
+PERFORM VARYING	COMP-5 signed	fits 32 bits	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-742, NUM-750, NUM-757
+PERFORM VARYING	COMP-5 signed	4 bytes above 2147483647	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-742, NUM-750, NUM-757, NUM-750, NUM-751
+PERFORM VARYING	COMP-5 signed	10 digits or 8 bytes, decimals, P, floating point	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-742, NUM-750, NUM-757, NUM-745
+PERFORM VARYING	DISPLAY, COMP-3	fits 32 bits	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-742, NUM-751, NUM-756
+PERFORM VARYING	DISPLAY, COMP-3	4 bytes above 2147483647	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-742, NUM-751, NUM-756, NUM-750, NUM-751
+PERFORM VARYING	DISPLAY, COMP-3	10 digits or 8 bytes, decimals, P, floating point	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-742, NUM-751, NUM-756, NUM-745
+PERFORM VARYING	COMP-X	fits 32 bits	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	none: refused for GnuCOBOL
+PERFORM VARYING	COMP-X	4 bytes above 2147483647	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	none: refused for GnuCOBOL
+PERFORM VARYING	COMP-X	10 digits or 8 bytes, decimals, P, floating point	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	none: refused for GnuCOBOL
+two operands	COMP-5 unsigned	fits 32 bits	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-747
+two operands	COMP-5 unsigned	4 bytes above 2147483647	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-747, NUM-750, NUM-751
+two operands	COMP-5 unsigned	10 digits or 8 bytes, decimals, P, floating point	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-747, NUM-745
+two operands	BINARY-CHAR to DOUBLE UNSIGNED	fits 32 bits	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-747, NUM-743
+two operands	BINARY-CHAR to DOUBLE UNSIGNED	4 bytes above 2147483647	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-747, NUM-743, NUM-750, NUM-751
+two operands	BINARY-CHAR to DOUBLE UNSIGNED	10 digits or 8 bytes, decimals, P, floating point	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-747, NUM-743, NUM-745
+two operands	COMP, GC (cut)	fits 32 bits	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-747, NUM-744
+two operands	COMP, GC (cut)	4 bytes above 2147483647	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-747, NUM-744, NUM-750, NUM-751
+two operands	COMP, GC (cut)	10 digits or 8 bytes, decimals, P, floating point	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-747, NUM-744, NUM-745
+two operands	COMP, GC+MF and GC+IBM	fits 32 bits	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-747, NUM-744
+two operands	COMP, GC+MF and GC+IBM	4 bytes above 2147483647	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-747, NUM-744, NUM-750, NUM-751
+two operands	COMP, GC+MF and GC+IBM	10 digits or 8 bytes, decimals, P, floating point	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-747, NUM-744, NUM-745
+two operands	COMP-5 signed	fits 32 bits	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-747, NUM-750, NUM-757
+two operands	COMP-5 signed	4 bytes above 2147483647	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-747, NUM-750, NUM-757, NUM-750, NUM-751
+two operands	COMP-5 signed	10 digits or 8 bytes, decimals, P, floating point	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-747, NUM-750, NUM-757, NUM-745
+two operands	DISPLAY, COMP-3	fits 32 bits	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-747, NUM-751, NUM-756
+two operands	DISPLAY, COMP-3	4 bytes above 2147483647	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-747, NUM-751, NUM-756, NUM-750, NUM-751
+two operands	DISPLAY, COMP-3	10 digits or 8 bytes, decimals, P, floating point	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-747, NUM-751, NUM-756, NUM-745
+two operands	COMP-X	fits 32 bits	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	none: refused for GnuCOBOL
+two operands	COMP-X	4 bytes above 2147483647	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	none: refused for GnuCOBOL
+two operands	COMP-X	10 digits or 8 bytes, decimals, P, floating point	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	none: refused for GnuCOBOL
+ON SIZE ERROR, NOT ON SIZE ERROR	COMP-5 unsigned	fits 32 bits	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	refused, not yet	nothing told	as the statement	NUM-748
+ON SIZE ERROR, NOT ON SIZE ERROR	COMP-5 unsigned	4 bytes above 2147483647	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	refused, not yet	nothing told	as the statement	NUM-748, NUM-750, NUM-751
+ON SIZE ERROR, NOT ON SIZE ERROR	COMP-5 unsigned	10 digits or 8 bytes, decimals, P, floating point	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	refused, not yet	nothing told	as the statement	NUM-748, NUM-745
+ON SIZE ERROR, NOT ON SIZE ERROR	BINARY-CHAR to DOUBLE UNSIGNED	fits 32 bits	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	refused, not yet	nothing told	as the statement	NUM-748, NUM-743
+ON SIZE ERROR, NOT ON SIZE ERROR	BINARY-CHAR to DOUBLE UNSIGNED	4 bytes above 2147483647	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	refused, not yet	nothing told	as the statement	NUM-748, NUM-743, NUM-750, NUM-751
+ON SIZE ERROR, NOT ON SIZE ERROR	BINARY-CHAR to DOUBLE UNSIGNED	10 digits or 8 bytes, decimals, P, floating point	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	refused, not yet	nothing told	as the statement	NUM-748, NUM-743, NUM-745
+ON SIZE ERROR, NOT ON SIZE ERROR	COMP, GC (cut)	fits 32 bits	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	refused, not yet	nothing told	as the statement	NUM-748, NUM-744
+ON SIZE ERROR, NOT ON SIZE ERROR	COMP, GC (cut)	4 bytes above 2147483647	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	refused, not yet	nothing told	as the statement	NUM-748, NUM-744, NUM-750, NUM-751
+ON SIZE ERROR, NOT ON SIZE ERROR	COMP, GC (cut)	10 digits or 8 bytes, decimals, P, floating point	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	refused, not yet	nothing told	as the statement	NUM-748, NUM-744, NUM-745
+ON SIZE ERROR, NOT ON SIZE ERROR	COMP, GC+MF and GC+IBM	fits 32 bits	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	refused, not yet	nothing told	as the statement	NUM-748, NUM-744
+ON SIZE ERROR, NOT ON SIZE ERROR	COMP, GC+MF and GC+IBM	4 bytes above 2147483647	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	refused, not yet	nothing told	as the statement	NUM-748, NUM-744, NUM-750, NUM-751
+ON SIZE ERROR, NOT ON SIZE ERROR	COMP, GC+MF and GC+IBM	10 digits or 8 bytes, decimals, P, floating point	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	refused, not yet	nothing told	as the statement	NUM-748, NUM-744, NUM-745
+ON SIZE ERROR, NOT ON SIZE ERROR	COMP-5 signed	fits 32 bits	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	refused, not yet	nothing told	as the statement	NUM-748, NUM-750, NUM-757
+ON SIZE ERROR, NOT ON SIZE ERROR	COMP-5 signed	4 bytes above 2147483647	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	refused, not yet	nothing told	as the statement	NUM-748, NUM-750, NUM-757, NUM-750, NUM-751
+ON SIZE ERROR, NOT ON SIZE ERROR	COMP-5 signed	10 digits or 8 bytes, decimals, P, floating point	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	refused, not yet	nothing told	as the statement	NUM-748, NUM-750, NUM-757, NUM-745
+ON SIZE ERROR, NOT ON SIZE ERROR	DISPLAY, COMP-3	fits 32 bits	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	refused, not yet	nothing told	as the statement	NUM-748, NUM-751, NUM-756
+ON SIZE ERROR, NOT ON SIZE ERROR	DISPLAY, COMP-3	4 bytes above 2147483647	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	refused, not yet	nothing told	as the statement	NUM-748, NUM-751, NUM-756, NUM-750, NUM-751
+ON SIZE ERROR, NOT ON SIZE ERROR	DISPLAY, COMP-3	10 digits or 8 bytes, decimals, P, floating point	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	refused, not yet	nothing told	as the statement	NUM-748, NUM-751, NUM-756, NUM-745
+ON SIZE ERROR, NOT ON SIZE ERROR	COMP-X	fits 32 bits	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	refused, not yet	nothing told	as the statement	none: refused for GnuCOBOL
+ON SIZE ERROR, NOT ON SIZE ERROR	COMP-X	4 bytes above 2147483647	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	refused, not yet	nothing told	as the statement	none: refused for GnuCOBOL
+ON SIZE ERROR, NOT ON SIZE ERROR	COMP-X	10 digits or 8 bytes, decimals, P, floating point	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	refused, not yet	nothing told	as the statement	none: refused for GnuCOBOL
+ROUNDED, several receivers	COMP-5 unsigned	fits 32 bits	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-748
+ROUNDED, several receivers	COMP-5 unsigned	4 bytes above 2147483647	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-748, NUM-750, NUM-751
+ROUNDED, several receivers	COMP-5 unsigned	10 digits or 8 bytes, decimals, P, floating point	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-748, NUM-745
+ROUNDED, several receivers	BINARY-CHAR to DOUBLE UNSIGNED	fits 32 bits	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-748, NUM-743
+ROUNDED, several receivers	BINARY-CHAR to DOUBLE UNSIGNED	4 bytes above 2147483647	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-748, NUM-743, NUM-750, NUM-751
+ROUNDED, several receivers	BINARY-CHAR to DOUBLE UNSIGNED	10 digits or 8 bytes, decimals, P, floating point	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-748, NUM-743, NUM-745
+ROUNDED, several receivers	COMP, GC (cut)	fits 32 bits	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-748, NUM-744
+ROUNDED, several receivers	COMP, GC (cut)	4 bytes above 2147483647	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-748, NUM-744, NUM-750, NUM-751
+ROUNDED, several receivers	COMP, GC (cut)	10 digits or 8 bytes, decimals, P, floating point	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-748, NUM-744, NUM-745
+ROUNDED, several receivers	COMP, GC+MF and GC+IBM	fits 32 bits	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-748, NUM-744
+ROUNDED, several receivers	COMP, GC+MF and GC+IBM	4 bytes above 2147483647	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-748, NUM-744, NUM-750, NUM-751
+ROUNDED, several receivers	COMP, GC+MF and GC+IBM	10 digits or 8 bytes, decimals, P, floating point	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-748, NUM-744, NUM-745
+ROUNDED, several receivers	COMP-5 signed	fits 32 bits	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-748, NUM-750, NUM-757
+ROUNDED, several receivers	COMP-5 signed	4 bytes above 2147483647	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-748, NUM-750, NUM-757, NUM-750, NUM-751
+ROUNDED, several receivers	COMP-5 signed	10 digits or 8 bytes, decimals, P, floating point	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-748, NUM-750, NUM-757, NUM-745
+ROUNDED, several receivers	DISPLAY, COMP-3	fits 32 bits	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-748, NUM-751, NUM-756
+ROUNDED, several receivers	DISPLAY, COMP-3	4 bytes above 2147483647	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-748, NUM-751, NUM-756, NUM-750, NUM-751
+ROUNDED, several receivers	DISPLAY, COMP-3	10 digits or 8 bytes, decimals, P, floating point	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-748, NUM-751, NUM-756, NUM-745
+ROUNDED, several receivers	COMP-X	fits 32 bits	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	none: refused for GnuCOBOL
+ROUNDED, several receivers	COMP-X	4 bytes above 2147483647	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	none: refused for GnuCOBOL
+ROUNDED, several receivers	COMP-X	10 digits or 8 bytes, decimals, P, floating point	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	none: refused for GnuCOBOL
+COMPUTE, GIVING, MULTIPLY, DIVIDE, MOVE	COMP-5 unsigned	fits 32 bits	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-749
+COMPUTE, GIVING, MULTIPLY, DIVIDE, MOVE	COMP-5 unsigned	4 bytes above 2147483647	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-749, NUM-750, NUM-751
+COMPUTE, GIVING, MULTIPLY, DIVIDE, MOVE	COMP-5 unsigned	10 digits or 8 bytes, decimals, P, floating point	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-749, NUM-745
+COMPUTE, GIVING, MULTIPLY, DIVIDE, MOVE	BINARY-CHAR to DOUBLE UNSIGNED	fits 32 bits	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-749, NUM-743
+COMPUTE, GIVING, MULTIPLY, DIVIDE, MOVE	BINARY-CHAR to DOUBLE UNSIGNED	4 bytes above 2147483647	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-749, NUM-743, NUM-750, NUM-751
+COMPUTE, GIVING, MULTIPLY, DIVIDE, MOVE	BINARY-CHAR to DOUBLE UNSIGNED	10 digits or 8 bytes, decimals, P, floating point	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-749, NUM-743, NUM-745
+COMPUTE, GIVING, MULTIPLY, DIVIDE, MOVE	COMP, GC (cut)	fits 32 bits	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-749, NUM-744
+COMPUTE, GIVING, MULTIPLY, DIVIDE, MOVE	COMP, GC (cut)	4 bytes above 2147483647	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-749, NUM-744, NUM-750, NUM-751
+COMPUTE, GIVING, MULTIPLY, DIVIDE, MOVE	COMP, GC (cut)	10 digits or 8 bytes, decimals, P, floating point	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-749, NUM-744, NUM-745
+COMPUTE, GIVING, MULTIPLY, DIVIDE, MOVE	COMP, GC+MF and GC+IBM	fits 32 bits	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-749, NUM-744
+COMPUTE, GIVING, MULTIPLY, DIVIDE, MOVE	COMP, GC+MF and GC+IBM	4 bytes above 2147483647	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-749, NUM-744, NUM-750, NUM-751
+COMPUTE, GIVING, MULTIPLY, DIVIDE, MOVE	COMP, GC+MF and GC+IBM	10 digits or 8 bytes, decimals, P, floating point	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-749, NUM-744, NUM-745
+COMPUTE, GIVING, MULTIPLY, DIVIDE, MOVE	COMP-5 signed	fits 32 bits	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-749, NUM-750, NUM-757
+COMPUTE, GIVING, MULTIPLY, DIVIDE, MOVE	COMP-5 signed	4 bytes above 2147483647	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-749, NUM-750, NUM-757, NUM-750, NUM-751
+COMPUTE, GIVING, MULTIPLY, DIVIDE, MOVE	COMP-5 signed	10 digits or 8 bytes, decimals, P, floating point	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-749, NUM-750, NUM-757, NUM-745
+COMPUTE, GIVING, MULTIPLY, DIVIDE, MOVE	DISPLAY, COMP-3	fits 32 bits	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-749, NUM-751, NUM-756
+COMPUTE, GIVING, MULTIPLY, DIVIDE, MOVE	DISPLAY, COMP-3	4 bytes above 2147483647	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-749, NUM-751, NUM-756, NUM-750, NUM-751
+COMPUTE, GIVING, MULTIPLY, DIVIDE, MOVE	DISPLAY, COMP-3	10 digits or 8 bytes, decimals, P, floating point	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	NUM-749, NUM-751, NUM-756, NUM-745
+COMPUTE, GIVING, MULTIPLY, DIVIDE, MOVE	COMP-X	fits 32 bits	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	none: refused for GnuCOBOL
+COMPUTE, GIVING, MULTIPLY, DIVIDE, MOVE	COMP-X	4 bytes above 2147483647	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	none: refused for GnuCOBOL
+COMPUTE, GIVING, MULTIPLY, DIVIDE, MOVE	COMP-X	10 digits or 8 bytes, decimals, P, floating point	GC, GC+MF, GC+IBM	WORKING-STORAGE	measured	as run	as run	nothing told	as the statement	none: refused for GnuCOBOL
+ADD, SUBTRACT one operand	COMP-5 unsigned	fits 32 bits	GC, GC+MF, GC+IBM	table, odd offset, LINKAGE, EXTERNAL, SYNCHRONIZED	measured	as run	as run	nothing told	as the statement	NUM-752
+ADD, SUBTRACT one operand	COMP, GC+MF and GC+IBM	fits 32 bits	GC, GC+MF, GC+IBM	table, odd offset, LINKAGE, EXTERNAL, SYNCHRONIZED	measured	as run	as run	nothing told	as the statement	NUM-752
+ADD, SUBTRACT one operand	COMP-5 unsigned	fits 32 bits	GC, GC+MF, GC+IBM	RECORD KEY, SD key	measured	as run	as run	nothing told	as the statement	none: the statement changes the item, the key reads its bytes: NUM-753
+ADD, SUBTRACT one operand	COMP, GC+MF and GC+IBM	fits 32 bits	GC, GC+MF, GC+IBM	RECORD KEY, SD key	measured	as run	as run	nothing told	as the statement	none: the statement changes the item, the key reads its bytes: NUM-753
+ADD, SUBTRACT one operand	COMP-5 unsigned	fits 32 bits	GC, GC+MF, GC+IBM	SEARCH ALL, SORT of a table	measured	as run	as run	nothing told	as the statement	NUM-753
+ADD, SUBTRACT one operand	COMP, GC+MF and GC+IBM	fits 32 bits	GC, GC+MF, GC+IBM	SEARCH ALL, SORT of a table	measured	as run	as run	nothing told	as the statement	NUM-753
+ADD, SUBTRACT one operand	COMP-5 unsigned	fits 32 bits	GC, GC+MF, GC+IBM	screen	measured	as run	as run	nothing told	as the statement	none: DISPLAY of the item in a field is a MOVE to its picture: NUM-753
+ADD, SUBTRACT one operand	COMP, GC+MF and GC+IBM	fits 32 bits	GC, GC+MF, GC+IBM	screen	measured	as run	as run	nothing told	as the statement	none: DISPLAY of the item in a field is a MOVE to its picture: NUM-753
+ADD, SUBTRACT one operand	COMP-5 unsigned	fits 32 bits	GC, GC+MF, GC+IBM	JSON, XML	measured	as run	as run	nothing told	as the statement	NUM-753
+ADD, SUBTRACT one operand	COMP, GC+MF and GC+IBM	fits 32 bits	GC, GC+MF, GC+IBM	JSON, XML	measured	as run	as run	nothing told	as the statement	NUM-753
+ADD, SUBTRACT one operand	COMP-5 unsigned	fits 32 bits	GC, GC+MF, GC+IBM	MOVE of the group	measured	as run	as run	nothing told	as the statement	NUM-753
+ADD, SUBTRACT one operand	COMP, GC+MF and GC+IBM	fits 32 bits	GC, GC+MF, GC+IBM	MOVE of the group	measured	as run	as run	nothing told	as the statement	NUM-753
+ADD, SUBTRACT one operand	COMP-5 unsigned	fits 32 bits	GC, GC+MF, GC+IBM	level 66	measured	as run	as run	nothing told	as the statement	NUM-754
+ADD, SUBTRACT one operand	COMP, GC+MF and GC+IBM	fits 32 bits	GC, GC+MF, GC+IBM	level 66	measured	as run	as run	nothing told	as the statement	NUM-754
+all	COMP-5, COMP	all	Micro Focus	WORKING-STORAGE	as today	as today	as today	as today	as today	NUM-755
+all	COMP-5, COMP	all	IBM	WORKING-STORAGE	as today	as today	as today	as today	as today	NUM-755
+all	COMP-5, COMP	all	RM	WORKING-STORAGE	as today	as today	as today	as today	as today	NUM-755
+all	COMP-5, COMP	all	ISO	WORKING-STORAGE	as today	as today	as today	as today	as today	NUM-755

@@ -1,1 +1,61 @@
-2026-12-30 19:41
+2026-12-30 19:44
+Rows without a program here: 994, 999, 1007 (which dialects move: 993 or no change), 1005 (as 1003: the CALL is the change), 1011 (check), 1031 (time)
+DFL-993, 994, 1007: statement 6 reads TAIL: [3, 4] expected [3, 4] ok
+DFL-995: statement 4 reads T[3]: [2] expected [2] ok
+DFL-995: statement 5 reads T[1]: [] expected [] ok
+DFL-995: statement 6 reads A: [] expected [] ok
+DFL-996: statement 6 reads TAIL: [2, 4] expected [2, 4] ok
+DFL-997: statement 4 reads TAIL: [3] expected [3] ok
+DFL-997: statement 6 reads TAIL: [3] expected [3] ok
+DFL-998: statement 4 reads TAIL: [3] expected [3] ok
+DFL-998: statement 5 reads T[3]: [1] expected [1] ok
+DFL-1000: statement 4 reads TAIL: [2] expected [2] ok
+DFL-1001: statement 3 reads TAIL: [2] expected [2] ok
+DFL-1002: statement 5 reads TAIL: [4] expected [4] ok
+DFL-1003: statement 3 reads TAIL: [1] expected [1] ok
+DFL-1006: statement 4 reads K[1]: [2] expected [2] ok
+DFL-1006: statement 6 reads C[2, 1]: [2] expected [2] ok
+DFL-1008: statement 3 reads TAIL: [2] expected [2] ok
+DFL-1009: the count changes on the way to the next call: statement 1 reads TAIL: [2] expected [2] ok
+DFL-1010: statement 5 reads G: [2, 4] expected [2, 4] ok
+DFL-1028: statement 3 reads T[3]: [2] expected [2] ok
+DFL-1035: statement 3 reads T[3]: [] expected [] ok
+DFL-1036, 1037, 1038: statement 3 reads T[3]: [2] expected [2] ok
+DFL-1039: statement 3 reads T[3]: [2] expected [2] ok
+DFL-1040: statement 3 reads TAIL: [] expected [] ok
+DFL-1029, own record: statement 5 reads TAIL: [4] expected [4] ok
+DFL-1029, TAIL2 is moved by both: statement 5 reads TAIL2: [2, 4] expected [2, 4] ok
+DFL-1030: statement 4 reads TAIL: [3] expected [3] ok
+DFL-1042: statement 5 reads TAIL: [2, 3] expected [2, 3] ok
+DFL-1043: statement 3 reads T[3]: [2] expected [2] ok
+DFL-1044: statement 3 reads TAIL: [2, 3] expected [2, 3] ok
+DFL-1045: statement 3 reads TAIL: [2] expected [2] ok
+DFL-1046: statement 3 reads TAIL: [2] expected [2] ok
+DFL-1047: statement 4 reads TAIL: [3] expected [3] ok
+DFL-1048: statement 4 reads TAIL: [2] expected [2] ok
+DFL-1049: statement 3 reads TAIL: [] expected [] ok
+DFL-1055 (B1, R10): statement 4 reads TAIL: [2, 3] expected [2, 3] ok
+DFL-1057 (E5): statement 4 reads TAIL: [2, 3] expected [2, 3] ok
+DFL-1056 (B2): statement 3 reads TAIL: [2] expected [2] ok
+DFL-1056 (B2): statement 3 reads TAIL2: [] expected [] ok
+DFL-1055, the other order: statement 4 reads TAIL: [3] expected [3] ok
+DFL-1058 (E4): the VALUE again at the next call: statement 1 reads TAIL: [3] expected [3] ok
+DFL-1059: R1 is A and T, R2 is TAIL: statement 4 reads TAIL: [2] expected [2] ok
+DFL-1059: R1 is A and T, R2 is TAIL: statement 5 reads A: [2] expected [2] ok
+DFL-1059: R1 is A and T, R2 is TAIL: statement 7 reads TAIL: [2, 6] expected [2, 6] ok
+DFL-1063: statement 5 reads T[3]: [2, 3] expected [2, 3] ok
+DFL-1060: statement 5 reads TAIL: [4] expected [4] ok
+DFL-1061: statement 3 reads TAIL: [2] expected [2] ok
+DFL-1062 (E3): statement 3 reads TAIL: [1] expected [1] ok
+DFL-1041, 1004: DFL-1028: statement 3 reads T[3]: [2] expected [2] ok
+DFL-1041: DFL-1029: statement 5 reads TAIL: [2, 4] expected [2, 4] ok
+DFL-1041: DFL-1029, N has only its VALUE: statement 4 reads TAIL: [3] expected [3] ok
+DFL-1041: DFL-1030: statement 4 reads TAIL: [2, 3] expected [2, 3] ok
+43 programs of rows, 0 wrong
+one count, statements in order: 1500 flows, seed 1: a run shows an edge which is missing, in own storage or as GLOBAL: 0; against each way on its own (7558 edges): lost in 0, too much in 0 flows (0 edges) [12 s]
+one count, no order in some statements: 1500 flows, seed 1: a run shows an edge which is missing, in own storage or as GLOBAL: 0 [7 s]
+one count which is in the group: 1500 flows, seed 1: a run shows an edge which is missing, in own storage or as GLOBAL: 0 [6 s]
+two counts, statements in order: 1500 flows, seed 1: a run shows an edge which is missing, in own storage or as GLOBAL: 0; against each way on its own (6477 edges): lost in 0, too much in 0 flows (0 edges) [6 s]
+two counts, no order in some statements: 1500 flows, seed 1: a run shows an edge which is missing, in own storage or as GLOBAL: 0 [12 s]
+a table in the elements of a table: 1500 flows, seed 1: a run shows an edge which is missing, in own storage or as GLOBAL: 0; against each way on its own (8253 edges): lost in 0, too much in 0 flows (0 edges) [15 s]
+the same, no order in some statements: 1500 flows, seed 1: a run shows an edge which is missing, in own storage or as GLOBAL: 0 [14 s]

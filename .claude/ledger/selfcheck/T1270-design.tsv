@@ -1,0 +1,16 @@
+# T1270, branch t1256-usage, design/
+reader	P5: who stores a sum: store_result (run, compiled through cbl_store), inline.rs of LLVM, numbers.rs of Java; who knows the operand: adds_to_half, for packed receivers today: the five steps of the design	crates/cobaltite-runtime/src/statements.rs:59 crates/cobaltite-ir/src/statements.rs:2456 crates/cobaltite-java/src/numbers.rs:1133
+reader	P5: Java takes ADDS_SMALL off where it is not packed: that line changes	crates/cobaltite-java/src/statements.rs:1422
+valid	P2, P3: 13 items x 31 statements, -std default, mf, ibm, beside ours: NUM-740 to 744, 748, 749	selfcheck/T1270-logs/n.log
+valid	P1: 33 kinds of operand and 11 literals for receivers of 2, 4 and 8 bytes: both sides of each edge: NUM-745, 746, 747	selfcheck/T1270-logs/ops.log selfcheck/T1270-logs/lit.log
+valid	P4: 4000000000 in 4 bytes, for binary, zoned, packed, signed, INDEX: NUM-750, 751	selfcheck/T1270-logs/big.log selfcheck/T1270-logs/sgn.log
+valid	P8: table, odd offset, LINKAGE, EXTERNAL, SYNC, level 66, JSON, group, SEARCH ALL, SORT, EVALUATE; options of cobc and other -std: NUM-752 to 754	selfcheck/T1270-logs/tgt.log selfcheck/T1270-logs/last.log
+refusal	none new	none
+claim	P7: a loop UNTIL N > 4 never ends today (two runs stopped after 60 seconds) and ends with cobc: NUM-742	selfcheck/T1270-logs/last.log
+claim	P6: with the unused half byte not zero add_with_half answers as today; with zero it hands back, and the operand of 32 bits counts then, which cobc shows for 9(9) COMP-3: NUM-751, 756	selfcheck/T1270-logs/sgn.log
+claim	level 66: cobc 12592, ours 1: a defect row, NUM-754	selfcheck/T1270-logs/tgt.log
+when	P5: only where unused_half is LeftOut (GnuCOBOL); Micro Focus has Repr::Wrapped and does not come here: NUM-755	NUM-755
+when	COMP by run.binary: "picture" in GC, "bytes" in GC+MF and GC+IBM: NUM-744	NUM-744
+told	other-results.md (en, zh, ja); search "negative number loses", "below zero" in docs/using, docs/execution, design/cases: no row tells the old value for COMP-5 of GnuCOBOL	search "unsigned", "below zero", "without a sign"
+control	each condition dropped alone: digits 9 NUM-745; 4 bytes NUM-745; literal range NUM-746; one operand NUM-747; phrase, ROUNDED NUM-748; cut NUM-744; 32 bits NUM-750; packed ADD of 10 digits NUM-751	the rows named
+question	a result that changes: which loops and comparisons rest on it: NUM-742, 753	NUM-742, NUM-753

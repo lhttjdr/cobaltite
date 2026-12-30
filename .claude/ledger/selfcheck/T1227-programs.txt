@@ -1213,30 +1213,6 @@ move 7 to r
 goback.
 --- out
       7
-=== CALLS-1756r2 the remedy: RETURNING with a numeric item
---- caller gc called mf status 0 compiled too
-*>file A.cbl
-identification division.
-program-id. A.
-data division.
-working-storage section.
-01 before-it pic x(4) value 'abcd'.
-01 after-it pic x(4) value 'efgh'.
-01 x pic s9(9) comp-5. 01 v pic -(6)9.
-procedure division.
-call 'B' returning x move x to v display v
-goback.
-*>file sub/B.cbl
-identification division.
-program-id. B.
-data division.
-linkage section.
-01 r pic s9(4) comp.
-procedure division returning r.
-move 7 to r
-goback.
---- out
-      7
 === CALLS-1756r3 the remedy: RETURNING with a numeric item
 --- caller gc called ibm status 0 compiled too
 *>file A.cbl

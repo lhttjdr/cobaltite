@@ -421,3 +421,4 @@ SET with several groups, RM	own storage	IBM; MF ODOSLIDE	REACHES	new	by the mode
 next call of an INITIAL program	own storage	IBM; MF ODOSLIDE	REACHES	new	by the model	DFL-1058
 address of the count: known, not known	own storage	IBM; MF ODOSLIDE	REACHES	new	by the model	DFL-1003, DFL-1062
 three counts in one record: time	own storage	IBM; MF ODOSLIDE	REACHES	new	by the model	DFL-1031
+a sure write in a statement without an order	own storage	IBM; MF ODOSLIDE	REACHES	new	by the model	DFL-1063

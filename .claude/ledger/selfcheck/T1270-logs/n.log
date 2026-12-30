@@ -1,0 +1,887 @@
+===== 9(2) comp-5
+sub-lit  ALL WRONG cobc '255\n' 0 | ours '001\n' 0
+sub-item  ALL WRONG cobc '253\n' 0 | ours '003\n' 0
+sub-two  ALL ok cobc '006\n' 0
+add-neg  ALL WRONG cobc '254\n' 0 | ours '002\n' 0
+add-item  ALL WRONG cobc '252\n' 0 | ours '004\n' 0
+add-comp5  ALL WRONG cobc '252\n' 0 | ours '004\n' 0
+add-two  ALL ok cobc '003\n' 0
+setdown  ALL WRONG cobc '255\n' 0 | ours '001\n' 0
+setup-neg  ALL WRONG cobc '254\n' 0 | ours '002\n' 0
+corr  ALL WRONG cobc '253\n' 0 | ours '003\n' 0
+giving-sub  ALL ok cobc '003\n' 0
+giving-self  ALL ok cobc '003\n' 0
+compute  ALL ok cobc '003\n' 0
+compute-neg  ALL ok cobc '003\n' 0
+move-neg  ALL ok cobc '003\n' 0
+move-item  ALL ok cobc '005\n' 0
+move-comp5  ALL ok cobc '005\n' 0
+mult  ALL ok cobc '006\n' 0
+mult-item  ALL ok cobc '010\n' 0
+divide  ALL ok cobc '003\n' 0
+divide-giving  ALL ok cobc '003\n' 0
+se-sub  ALL ok cobc 'ok\n001\n' 0
+se-add  ALL ok cobc 'ok\n002\n' 0
+se-compute  ALL ok cobc 'ok\n002\n' 0
+rounded  ALL ok cobc '002\n' 0
+dec  ALL ok cobc '001\n' 0
+two-targets  ALL WRONG cobc '254 255\n' 0 | ours '002 001\n' 0
+below-far  ALL WRONG cobc '241\n226\n' 0 | ours '015\n000\n' 0
+varying  ALL ok cobc '000\n' 0
+value  ALL WRONG cobc 'big\n0255\n' 0 | ours 'small\n0001\n' 0
+add-over  ALL ok cobc '255\n004\n' 0
+===== 9(4) comp-5
+sub-lit  ALL WRONG cobc '65535\n' 0 | ours '00001\n' 0
+sub-item  ALL WRONG cobc '65533\n' 0 | ours '00003\n' 0
+sub-two  ALL ok cobc '00006\n' 0
+add-neg  ALL WRONG cobc '65534\n' 0 | ours '00002\n' 0
+add-item  ALL WRONG cobc '65532\n' 0 | ours '00004\n' 0
+add-comp5  ALL WRONG cobc '65532\n' 0 | ours '00004\n' 0
+add-two  ALL ok cobc '00003\n' 0
+setdown  ALL WRONG cobc '65535\n' 0 | ours '00001\n' 0
+setup-neg  ALL WRONG cobc '65534\n' 0 | ours '00002\n' 0
+corr  ALL WRONG cobc '65533\n' 0 | ours '00003\n' 0
+giving-sub  ALL ok cobc '00003\n' 0
+giving-self  ALL ok cobc '00003\n' 0
+compute  ALL ok cobc '00003\n' 0
+compute-neg  ALL ok cobc '00003\n' 0
+move-neg  ALL ok cobc '00003\n' 0
+move-item  ALL ok cobc '00005\n' 0
+move-comp5  ALL ok cobc '00005\n' 0
+mult  ALL ok cobc '00006\n' 0
+mult-item  ALL ok cobc '00010\n' 0
+divide  ALL ok cobc '00003\n' 0
+divide-giving  ALL ok cobc '00003\n' 0
+se-sub  ALL ok cobc 'ok\n00001\n' 0
+se-add  ALL ok cobc 'ok\n00002\n' 0
+se-compute  ALL ok cobc 'ok\n00002\n' 0
+rounded  ALL ok cobc '00002\n' 0
+dec  ALL ok cobc '00001\n' 0
+two-targets  ALL WRONG cobc '65534 65535\n' 0 | ours '00002 00001\n' 0
+below-far  ALL WRONG cobc '55537\n45538\n' 0 | ours '09999\n00000\n' 0
+varying  ALL ok cobc '00000\n' 0
+value  ALL WRONG cobc 'big\n5535\n' 0 | ours 'small\n0001\n' 0
+add-over  ALL ok cobc '65535\n00004\n' 0
+===== 9(7) comp-5
+sub-lit 
+   default: WRONG cobc '4294967295\n' 0 | ours '0000000001\n' 0
+   mf: WRONG cobc '16777215\n' 0 | ours '00000001\n' 0
+   ibm: WRONG cobc '4294967295\n' 0 | ours '0000000001\n' 0
+sub-item 
+   default: WRONG cobc '4294967293\n' 0 | ours '0000000003\n' 0
+   mf: WRONG cobc '16777213\n' 0 | ours '00000003\n' 0
+   ibm: WRONG cobc '4294967293\n' 0 | ours '0000000003\n' 0
+sub-two 
+   default: ok cobc '0000000006\n' 0
+   mf: ok cobc '00000006\n' 0
+   ibm: ok cobc '0000000006\n' 0
+add-neg 
+   default: WRONG cobc '4294967294\n' 0 | ours '0000000002\n' 0
+   mf: WRONG cobc '16777214\n' 0 | ours '00000002\n' 0
+   ibm: WRONG cobc '4294967294\n' 0 | ours '0000000002\n' 0
+add-item 
+   default: WRONG cobc '4294967292\n' 0 | ours '0000000004\n' 0
+   mf: WRONG cobc '16777212\n' 0 | ours '00000004\n' 0
+   ibm: WRONG cobc '4294967292\n' 0 | ours '0000000004\n' 0
+add-comp5 
+   default: WRONG cobc '4294967292\n' 0 | ours '0000000004\n' 0
+   mf: WRONG cobc '16777212\n' 0 | ours '00000004\n' 0
+   ibm: WRONG cobc '4294967292\n' 0 | ours '0000000004\n' 0
+add-two 
+   default: ok cobc '0000000003\n' 0
+   mf: ok cobc '00000003\n' 0
+   ibm: ok cobc '0000000003\n' 0
+setdown 
+   default: WRONG cobc '4294967295\n' 0 | ours '0000000001\n' 0
+   mf: WRONG cobc '16777215\n' 0 | ours '00000001\n' 0
+   ibm: WRONG cobc '4294967295\n' 0 | ours '0000000001\n' 0
+setup-neg 
+   default: WRONG cobc '4294967294\n' 0 | ours '0000000002\n' 0
+   mf: WRONG cobc '16777214\n' 0 | ours '00000002\n' 0
+   ibm: WRONG cobc '4294967294\n' 0 | ours '0000000002\n' 0
+corr 
+   default: WRONG cobc '4294967293\n' 0 | ours '0000000003\n' 0
+   mf: WRONG cobc '16777213\n' 0 | ours '00000003\n' 0
+   ibm: WRONG cobc '4294967293\n' 0 | ours '0000000003\n' 0
+giving-sub 
+   default: ok cobc '0000000003\n' 0
+   mf: ok cobc '00000003\n' 0
+   ibm: ok cobc '0000000003\n' 0
+giving-self 
+   default: ok cobc '0000000003\n' 0
+   mf: ok cobc '00000003\n' 0
+   ibm: ok cobc '0000000003\n' 0
+compute 
+   default: ok cobc '0000000003\n' 0
+   mf: ok cobc '00000003\n' 0
+   ibm: ok cobc '0000000003\n' 0
+compute-neg 
+   default: ok cobc '0000000003\n' 0
+   mf: ok cobc '00000003\n' 0
+   ibm: ok cobc '0000000003\n' 0
+move-neg 
+   default: ok cobc '0000000003\n' 0
+   mf: ok cobc '00000003\n' 0
+   ibm: ok cobc '0000000003\n' 0
+move-item 
+   default: ok cobc '0000000005\n' 0
+   mf: ok cobc '00000005\n' 0
+   ibm: ok cobc '0000000005\n' 0
+move-comp5 
+   default: ok cobc '0000000005\n' 0
+   mf: ok cobc '00000005\n' 0
+   ibm: ok cobc '0000000005\n' 0
+mult 
+   default: ok cobc '0000000006\n' 0
+   mf: ok cobc '00000006\n' 0
+   ibm: ok cobc '0000000006\n' 0
+mult-item 
+   default: ok cobc '0000000010\n' 0
+   mf: ok cobc '00000010\n' 0
+   ibm: ok cobc '0000000010\n' 0
+divide 
+   default: ok cobc '0000000003\n' 0
+   mf: ok cobc '00000003\n' 0
+   ibm: ok cobc '0000000003\n' 0
+divide-giving 
+   default: ok cobc '0000000003\n' 0
+   mf: ok cobc '00000003\n' 0
+   ibm: ok cobc '0000000003\n' 0
+se-sub 
+   default: ok cobc 'ok\n0000000001\n' 0
+   mf: ok cobc 'ok\n00000001\n' 0
+   ibm: ok cobc 'ok\n0000000001\n' 0
+se-add 
+   default: ok cobc 'ok\n0000000002\n' 0
+   mf: ok cobc 'ok\n00000002\n' 0
+   ibm: ok cobc 'ok\n0000000002\n' 0
+se-compute 
+   default: ok cobc 'ok\n0000000002\n' 0
+   mf: ok cobc 'ok\n00000002\n' 0
+   ibm: ok cobc 'ok\n0000000002\n' 0
+rounded 
+   default: ok cobc '0000000002\n' 0
+   mf: ok cobc '00000002\n' 0
+   ibm: ok cobc '0000000002\n' 0
+dec 
+   default: ok cobc '0000000001\n' 0
+   mf: ok cobc '00000001\n' 0
+   ibm: ok cobc '0000000001\n' 0
+two-targets 
+   default: WRONG cobc '4294967294 4294967295\n' 0 | ours '0000000002 0000000001\n' 0
+   mf: WRONG cobc '16777214 16777215\n' 0 | ours '00000002 00000001\n' 0
+   ibm: WRONG cobc '4294967294 4294967295\n' 0 | ours '0000000002 0000000001\n' 0
+below-far 
+   default: WRONG cobc '4294957297\n4294947298\n' 0 | ours '0000009999\n0000000000\n' 0
+   mf: WRONG cobc '16767217\n16757218\n' 0 | ours '00009999\n00000000\n' 0
+   ibm: WRONG cobc '4294957297\n4294947298\n' 0 | ours '0000009999\n0000000000\n' 0
+varying 
+   default: ok cobc '0000000000\n' 0
+   mf: ok cobc '00000000\n' 0
+   ibm: ok cobc '0000000000\n' 0
+value 
+   default: WRONG cobc 'big\n7295\n' 0 | ours 'small\n0001\n' 0
+   mf: WRONG cobc 'big\n7215\n' 0 | ours 'small\n0001\n' 0
+   ibm: WRONG cobc 'big\n7295\n' 0 | ours 'small\n0001\n' 0
+add-over 
+   default: ok cobc '0000065535\n0000065540\n' 0
+   mf: ok cobc '00065535\n00065540\n' 0
+   ibm: ok cobc '0000065535\n0000065540\n' 0
+===== 9(9) comp-5
+sub-lit  ALL WRONG cobc '4294967295\n' 0 | ours '0000000001\n' 0
+sub-item  ALL WRONG cobc '4294967293\n' 0 | ours '0000000003\n' 0
+sub-two  ALL ok cobc '0000000006\n' 0
+add-neg  ALL WRONG cobc '4294967294\n' 0 | ours '0000000002\n' 0
+add-item  ALL WRONG cobc '4294967292\n' 0 | ours '0000000004\n' 0
+add-comp5  ALL WRONG cobc '4294967292\n' 0 | ours '0000000004\n' 0
+add-two  ALL ok cobc '0000000003\n' 0
+setdown  ALL WRONG cobc '4294967295\n' 0 | ours '0000000001\n' 0
+setup-neg  ALL WRONG cobc '4294967294\n' 0 | ours '0000000002\n' 0
+corr  ALL WRONG cobc '4294967293\n' 0 | ours '0000000003\n' 0
+giving-sub  ALL ok cobc '0000000003\n' 0
+giving-self  ALL ok cobc '0000000003\n' 0
+compute  ALL ok cobc '0000000003\n' 0
+compute-neg  ALL ok cobc '0000000003\n' 0
+move-neg  ALL ok cobc '0000000003\n' 0
+move-item  ALL ok cobc '0000000005\n' 0
+move-comp5  ALL ok cobc '0000000005\n' 0
+mult  ALL ok cobc '0000000006\n' 0
+mult-item  ALL ok cobc '0000000010\n' 0
+divide  ALL ok cobc '0000000003\n' 0
+divide-giving  ALL ok cobc '0000000003\n' 0
+se-sub  ALL ok cobc 'ok\n0000000001\n' 0
+se-add  ALL ok cobc 'ok\n0000000002\n' 0
+se-compute  ALL ok cobc 'ok\n0000000002\n' 0
+rounded  ALL ok cobc '0000000002\n' 0
+dec  ALL ok cobc '0000000001\n' 0
+two-targets  ALL WRONG cobc '4294967294 4294967295\n' 0 | ours '0000000002 0000000001\n' 0
+below-far  ALL WRONG cobc '4294957297\n4294947298\n' 0 | ours '0000009999\n0000000000\n' 0
+varying  ALL ok cobc '0000000000\n' 0
+value  ALL WRONG cobc 'big\n7295\n' 0 | ours 'small\n0001\n' 0
+add-over  ALL ok cobc '0000065535\n0000065540\n' 0
+===== 9(12) comp-5
+sub-lit 
+   default: WRONG cobc '18446744073709551615\n' 0 | ours '00000000000000000001\n' 0
+   mf: WRONG cobc '1099511627775\n' 0 | ours '0000000000001\n' 0
+   ibm: WRONG cobc '18446744073709551615\n' 0 | ours '00000000000000000001\n' 0
+sub-item 
+   default: WRONG cobc '18446744073709551613\n' 0 | ours '00000000000000000003\n' 0
+   mf: WRONG cobc '1099511627773\n' 0 | ours '0000000000003\n' 0
+   ibm: WRONG cobc '18446744073709551613\n' 0 | ours '00000000000000000003\n' 0
+sub-two 
+   default: ok cobc '00000000000000000006\n' 0
+   mf: ok cobc '0000000000006\n' 0
+   ibm: ok cobc '00000000000000000006\n' 0
+add-neg 
+   default: WRONG cobc '18446744073709551614\n' 0 | ours '00000000000000000002\n' 0
+   mf: WRONG cobc '1099511627774\n' 0 | ours '0000000000002\n' 0
+   ibm: WRONG cobc '18446744073709551614\n' 0 | ours '00000000000000000002\n' 0
+add-item 
+   default: WRONG cobc '18446744073709551612\n' 0 | ours '00000000000000000004\n' 0
+   mf: WRONG cobc '1099511627772\n' 0 | ours '0000000000004\n' 0
+   ibm: WRONG cobc '18446744073709551612\n' 0 | ours '00000000000000000004\n' 0
+add-comp5 
+   default: WRONG cobc '18446744073709551612\n' 0 | ours '00000000000000000004\n' 0
+   mf: WRONG cobc '1099511627772\n' 0 | ours '0000000000004\n' 0
+   ibm: WRONG cobc '18446744073709551612\n' 0 | ours '00000000000000000004\n' 0
+add-two 
+   default: ok cobc '00000000000000000003\n' 0
+   mf: ok cobc '0000000000003\n' 0
+   ibm: ok cobc '00000000000000000003\n' 0
+setdown 
+   default: WRONG cobc '18446744073709551615\n' 0 | ours '00000000000000000001\n' 0
+   mf: WRONG cobc '1099511627775\n' 0 | ours '0000000000001\n' 0
+   ibm: WRONG cobc '18446744073709551615\n' 0 | ours '00000000000000000001\n' 0
+setup-neg 
+   default: WRONG cobc '18446744073709551614\n' 0 | ours '00000000000000000002\n' 0
+   mf: WRONG cobc '1099511627774\n' 0 | ours '0000000000002\n' 0
+   ibm: WRONG cobc '18446744073709551614\n' 0 | ours '00000000000000000002\n' 0
+corr 
+   default: ok cobc '00000000000000000003\n' 0
+   mf: ok cobc '0000000000003\n' 0
+   ibm: ok cobc '00000000000000000003\n' 0
+giving-sub 
+   default: ok cobc '00000000000000000003\n' 0
+   mf: ok cobc '0000000000003\n' 0
+   ibm: ok cobc '00000000000000000003\n' 0
+giving-self 
+   default: ok cobc '00000000000000000003\n' 0
+   mf: ok cobc '0000000000003\n' 0
+   ibm: ok cobc '00000000000000000003\n' 0
+compute 
+   default: ok cobc '00000000000000000003\n' 0
+   mf: ok cobc '0000000000003\n' 0
+   ibm: ok cobc '00000000000000000003\n' 0
+compute-neg 
+   default: ok cobc '00000000000000000003\n' 0
+   mf: ok cobc '0000000000003\n' 0
+   ibm: ok cobc '00000000000000000003\n' 0
+move-neg 
+   default: ok cobc '00000000000000000003\n' 0
+   mf: ok cobc '0000000000003\n' 0
+   ibm: ok cobc '00000000000000000003\n' 0
+move-item 
+   default: ok cobc '00000000000000000005\n' 0
+   mf: ok cobc '0000000000005\n' 0
+   ibm: ok cobc '00000000000000000005\n' 0
+move-comp5 
+   default: ok cobc '00000000000000000005\n' 0
+   mf: ok cobc '0000000000005\n' 0
+   ibm: ok cobc '00000000000000000005\n' 0
+mult 
+   default: ok cobc '00000000000000000006\n' 0
+   mf: ok cobc '0000000000006\n' 0
+   ibm: ok cobc '00000000000000000006\n' 0
+mult-item 
+   default: ok cobc '00000000000000000010\n' 0
+   mf: ok cobc '0000000000010\n' 0
+   ibm: ok cobc '00000000000000000010\n' 0
+divide 
+   default: ok cobc '00000000000000000003\n' 0
+   mf: ok cobc '0000000000003\n' 0
+   ibm: ok cobc '00000000000000000003\n' 0
+divide-giving 
+   default: ok cobc '00000000000000000003\n' 0
+   mf: ok cobc '0000000000003\n' 0
+   ibm: ok cobc '00000000000000000003\n' 0
+se-sub 
+   default: ok cobc 'ok\n00000000000000000001\n' 0
+   mf: ok cobc 'ok\n0000000000001\n' 0
+   ibm: ok cobc 'ok\n00000000000000000001\n' 0
+se-add 
+   default: ok cobc 'ok\n00000000000000000002\n' 0
+   mf: ok cobc 'ok\n0000000000002\n' 0
+   ibm: ok cobc 'ok\n00000000000000000002\n' 0
+se-compute 
+   default: ok cobc 'ok\n00000000000000000002\n' 0
+   mf: ok cobc 'ok\n0000000000002\n' 0
+   ibm: ok cobc 'ok\n00000000000000000002\n' 0
+rounded 
+   default: ok cobc '00000000000000000002\n' 0
+   mf: ok cobc '0000000000002\n' 0
+   ibm: ok cobc '00000000000000000002\n' 0
+dec 
+   default: ok cobc '00000000000000000001\n' 0
+   mf: ok cobc '0000000000001\n' 0
+   ibm: ok cobc '00000000000000000001\n' 0
+two-targets 
+   default: WRONG cobc '18446744073709551614 18446744073709551615\n' 0 | ours '00000000000000000002 00000000000000000001\n' 0
+   mf: WRONG cobc '1099511627774 1099511627775\n' 0 | ours '0000000000002 0000000000001\n' 0
+   ibm: WRONG cobc '18446744073709551614 18446744073709551615\n' 0 | ours '00000000000000000002 00000000000000000001\n' 0
+below-far 
+   default: WRONG cobc '18446744073709541617\n18446744073709531618\n' 0 | ours '00000000000000009999\n00000000000000000000\n' 0
+   mf: WRONG cobc '1099511617777\n1099511607778\n' 0 | ours '0000000009999\n0000000000000\n' 0
+   ibm: WRONG cobc '18446744073709541617\n18446744073709531618\n' 0 | ours '00000000000000009999\n00000000000000000000\n' 0
+varying 
+   default: ok cobc '00000000000000000000\n' 0
+   mf: ok cobc '0000000000000\n' 0
+   ibm: ok cobc '00000000000000000000\n' 0
+value 
+   default: WRONG cobc 'big\n1615\n' 0 | ours 'small\n0001\n' 0
+   mf: WRONG cobc 'big\n7775\n' 0 | ours 'small\n0001\n' 0
+   ibm: WRONG cobc 'big\n1615\n' 0 | ours 'small\n0001\n' 0
+add-over 
+   default: ok cobc '00000000000000065535\n00000000000000065540\n' 0
+   mf: ok cobc '0000000065535\n0000000065540\n' 0
+   ibm: ok cobc '00000000000000065535\n00000000000000065540\n' 0
+===== 9(18) comp-5
+sub-lit  ALL WRONG cobc '18446744073709551615\n' 0 | ours '00000000000000000001\n' 0
+sub-item  ALL WRONG cobc '18446744073709551613\n' 0 | ours '00000000000000000003\n' 0
+sub-two  ALL ok cobc '00000000000000000006\n' 0
+add-neg  ALL WRONG cobc '18446744073709551614\n' 0 | ours '00000000000000000002\n' 0
+add-item  ALL WRONG cobc '18446744073709551612\n' 0 | ours '00000000000000000004\n' 0
+add-comp5  ALL WRONG cobc '18446744073709551612\n' 0 | ours '00000000000000000004\n' 0
+add-two  ALL ok cobc '00000000000000000003\n' 0
+setdown  ALL WRONG cobc '18446744073709551615\n' 0 | ours '00000000000000000001\n' 0
+setup-neg  ALL WRONG cobc '18446744073709551614\n' 0 | ours '00000000000000000002\n' 0
+corr  ALL ok cobc '00000000000000000003\n' 0
+giving-sub  ALL ok cobc '00000000000000000003\n' 0
+giving-self  ALL ok cobc '00000000000000000003\n' 0
+compute  ALL ok cobc '00000000000000000003\n' 0
+compute-neg  ALL ok cobc '00000000000000000003\n' 0
+move-neg  ALL ok cobc '00000000000000000003\n' 0
+move-item  ALL ok cobc '00000000000000000005\n' 0
+move-comp5  ALL ok cobc '00000000000000000005\n' 0
+mult  ALL ok cobc '00000000000000000006\n' 0
+mult-item  ALL ok cobc '00000000000000000010\n' 0
+divide  ALL ok cobc '00000000000000000003\n' 0
+divide-giving  ALL ok cobc '00000000000000000003\n' 0
+se-sub  ALL ok cobc 'ok\n00000000000000000001\n' 0
+se-add  ALL ok cobc 'ok\n00000000000000000002\n' 0
+se-compute  ALL ok cobc 'ok\n00000000000000000002\n' 0
+rounded  ALL ok cobc '00000000000000000002\n' 0
+dec  ALL ok cobc '00000000000000000001\n' 0
+two-targets  ALL WRONG cobc '18446744073709551614 18446744073709551615\n' 0 | ours '00000000000000000002 00000000000000000001\n' 0
+below-far  ALL WRONG cobc '18446744073709541617\n18446744073709531618\n' 0 | ours '00000000000000009999\n00000000000000000000\n' 0
+varying  ALL ok cobc '00000000000000000000\n' 0
+value  ALL WRONG cobc 'big\n1615\n' 0 | ours 'small\n0001\n' 0
+add-over  ALL ok cobc '00000000000000065535\n00000000000000065540\n' 0
+===== 9(2)v99 comp-5
+sub-lit  ALL ok cobc '00100\n' 0
+sub-item  ALL ok cobc '00300\n' 0
+sub-two 
+   default: ok cobc '00600\n' 0
+   mf: ok cobc '00600\n' 0
+   ibm: WRONG cobc '00200\n' 0 | ours '00600\n' 0
+add-neg  ALL ok cobc '00200\n' 0
+add-item  ALL ok cobc '00400\n' 0
+add-comp5  ALL ok cobc '00400\n' 0
+add-two 
+   default: ok cobc '00300\n' 0
+   mf: ok cobc '00300\n' 0
+   ibm: WRONG cobc '00100\n' 0 | ours '00300\n' 0
+setdown  ALL ok cobc '00100\n' 0
+setup-neg  ALL ok cobc '00200\n' 0
+corr  ALL ok cobc '00300\n' 0
+giving-sub  ALL ok cobc '00300\n' 0
+giving-self  ALL ok cobc '00300\n' 0
+compute  ALL ok cobc '00300\n' 0
+compute-neg  ALL ok cobc '00300\n' 0
+move-neg  ALL ok cobc '00300\n' 0
+move-item  ALL ok cobc '00500\n' 0
+move-comp5  ALL ok cobc '00500\n' 0
+mult  ALL ok cobc '00600\n' 0
+mult-item  ALL ok cobc '01000\n' 0
+divide  ALL ok cobc '00300\n' 0
+divide-giving  ALL ok cobc '00300\n' 0
+se-sub  ALL ok cobc 'ok\n00100\n' 0
+se-add  ALL ok cobc 'ok\n00200\n' 0
+se-compute  ALL ok cobc 'ok\n00200\n' 0
+rounded  ALL ok cobc '00200\n' 0
+dec  ALL ok cobc '00150\n' 0
+two-targets  ALL ok cobc '00200 00100\n' 0
+below-far  ALL ok cobc '16860\n00000\n' 0
+varying  ALL ok cobc '00000\n' 0
+value  ALL ok cobc 'small\n0001\n' 0
+add-over  ALL ok cobc '65436\n00400\n' 0
+===== s9(4) comp-5
+sub-lit  ALL ok cobc '-00001\n' 0
+sub-item  ALL ok cobc '-00003\n' 0
+sub-two  ALL ok cobc '-00006\n' 0
+add-neg  ALL ok cobc '-00002\n' 0
+add-item  ALL ok cobc '-00004\n' 0
+add-comp5  ALL ok cobc '-00004\n' 0
+add-two  ALL ok cobc '-00003\n' 0
+setdown  ALL ok cobc '-00001\n' 0
+setup-neg  ALL ok cobc '-00002\n' 0
+corr  ALL ok cobc '-00003\n' 0
+giving-sub  ALL ok cobc '-00003\n' 0
+giving-self  ALL ok cobc '-00003\n' 0
+compute  ALL ok cobc '-00003\n' 0
+compute-neg  ALL ok cobc '-00003\n' 0
+move-neg  ALL ok cobc '-00003\n' 0
+move-item  ALL ok cobc '-00005\n' 0
+move-comp5  ALL ok cobc '-00005\n' 0
+mult  ALL ok cobc '-00006\n' 0
+mult-item  ALL ok cobc '-00010\n' 0
+divide  ALL ok cobc '-00003\n' 0
+divide-giving  ALL ok cobc '-00003\n' 0
+se-sub  ALL ok cobc 'ok\n-00001\n' 0
+se-add  ALL ok cobc 'ok\n-00002\n' 0
+se-compute  ALL ok cobc 'ok\n-00002\n' 0
+rounded  ALL ok cobc '-00002\n' 0
+dec  ALL ok cobc '-00001\n' 0
+two-targets  ALL ok cobc '-00002 -00001\n' 0
+below-far  ALL ok cobc '-09999\n-19998\n' 0
+varying  ALL ok cobc '+00000\n' 0
+value  ALL ok cobc 'small\n0001\n' 0
+add-over  ALL ok cobc '-00001\n+00004\n' 0
+===== 9(4) comp
+sub-lit 
+   default: ok cobc '0001\n' 0
+   mf: WRONG cobc '5535\n' 0 | ours '0001\n' 0
+   ibm: WRONG cobc '65535\n' 0 | ours '00001\n' 0
+sub-item 
+   default: ok cobc '0003\n' 0
+   mf: WRONG cobc '5533\n' 0 | ours '0003\n' 0
+   ibm: WRONG cobc '65533\n' 0 | ours '00003\n' 0
+sub-two 
+   default: ok cobc '0006\n' 0
+   mf: ok cobc '0006\n' 0
+   ibm: ok cobc '00006\n' 0
+add-neg 
+   default: ok cobc '0002\n' 0
+   mf: WRONG cobc '5534\n' 0 | ours '0002\n' 0
+   ibm: WRONG cobc '65534\n' 0 | ours '00002\n' 0
+add-item 
+   default: ok cobc '0004\n' 0
+   mf: WRONG cobc '5532\n' 0 | ours '0004\n' 0
+   ibm: WRONG cobc '65532\n' 0 | ours '00004\n' 0
+add-comp5 
+   default: ok cobc '0004\n' 0
+   mf: WRONG cobc '5532\n' 0 | ours '0004\n' 0
+   ibm: WRONG cobc '65532\n' 0 | ours '00004\n' 0
+add-two 
+   default: ok cobc '0003\n' 0
+   mf: ok cobc '0003\n' 0
+   ibm: ok cobc '00003\n' 0
+setdown 
+   default: ok cobc '0001\n' 0
+   mf: WRONG cobc '5535\n' 0 | ours '0001\n' 0
+   ibm: WRONG cobc '65535\n' 0 | ours '00001\n' 0
+setup-neg 
+   default: ok cobc '0002\n' 0
+   mf: WRONG cobc '5534\n' 0 | ours '0002\n' 0
+   ibm: WRONG cobc '65534\n' 0 | ours '00002\n' 0
+corr 
+   default: ok cobc '0003\n' 0
+   mf: WRONG cobc '5533\n' 0 | ours '0003\n' 0
+   ibm: WRONG cobc '65533\n' 0 | ours '00003\n' 0
+giving-sub 
+   default: ok cobc '0003\n' 0
+   mf: ok cobc '0003\n' 0
+   ibm: ok cobc '00003\n' 0
+giving-self 
+   default: ok cobc '0003\n' 0
+   mf: ok cobc '0003\n' 0
+   ibm: ok cobc '00003\n' 0
+compute 
+   default: ok cobc '0003\n' 0
+   mf: ok cobc '0003\n' 0
+   ibm: ok cobc '00003\n' 0
+compute-neg 
+   default: ok cobc '0003\n' 0
+   mf: ok cobc '0003\n' 0
+   ibm: ok cobc '00003\n' 0
+move-neg 
+   default: ok cobc '0003\n' 0
+   mf: ok cobc '0003\n' 0
+   ibm: ok cobc '00003\n' 0
+move-item 
+   default: ok cobc '0005\n' 0
+   mf: ok cobc '0005\n' 0
+   ibm: ok cobc '00005\n' 0
+move-comp5 
+   default: ok cobc '0005\n' 0
+   mf: ok cobc '0005\n' 0
+   ibm: ok cobc '00005\n' 0
+mult 
+   default: ok cobc '0006\n' 0
+   mf: ok cobc '0006\n' 0
+   ibm: ok cobc '00006\n' 0
+mult-item 
+   default: ok cobc '0010\n' 0
+   mf: ok cobc '0010\n' 0
+   ibm: ok cobc '00010\n' 0
+divide 
+   default: ok cobc '0003\n' 0
+   mf: ok cobc '0003\n' 0
+   ibm: ok cobc '00003\n' 0
+divide-giving 
+   default: ok cobc '0003\n' 0
+   mf: ok cobc '0003\n' 0
+   ibm: ok cobc '00003\n' 0
+se-sub 
+   default: ok cobc 'ok\n0001\n' 0
+   mf: ok cobc 'ok\n0001\n' 0
+   ibm: ok cobc 'ok\n00001\n' 0
+se-add 
+   default: ok cobc 'ok\n0002\n' 0
+   mf: ok cobc 'ok\n0002\n' 0
+   ibm: ok cobc 'ok\n00002\n' 0
+se-compute 
+   default: ok cobc 'ok\n0002\n' 0
+   mf: ok cobc 'ok\n0002\n' 0
+   ibm: ok cobc 'ok\n00002\n' 0
+rounded 
+   default: ok cobc '0002\n' 0
+   mf: ok cobc '0002\n' 0
+   ibm: ok cobc '00002\n' 0
+dec 
+   default: ok cobc '0001\n' 0
+   mf: ok cobc '0001\n' 0
+   ibm: ok cobc '00001\n' 0
+two-targets 
+   default: ok cobc '0002 0001\n' 0
+   mf: WRONG cobc '5534 5535\n' 0 | ours '0002 0001\n' 0
+   ibm: WRONG cobc '65534 65535\n' 0 | ours '00002 00001\n' 0
+below-far 
+   default: ok cobc '9999\n0000\n' 0
+   mf: WRONG cobc '5537\n5538\n' 0 | ours '9999\n0000\n' 0
+   ibm: WRONG cobc '55537\n45538\n' 0 | ours '09999\n00000\n' 0
+varying 
+   default: ok cobc '0000\n' 0
+   mf: ok cobc '0000\n' 0
+   ibm: ok cobc '00000\n' 0
+value 
+   default: ok cobc 'small\n0001\n' 0
+   mf: WRONG cobc 'big\n5535\n' 0 | ours 'small\n0001\n' 0
+   ibm: WRONG cobc 'big\n5535\n' 0 | ours 'small\n0001\n' 0
+add-over 
+   default: ok cobc '5535\n5540\n' 0
+   mf: ok cobc '5535\n0004\n' 0
+   ibm: ok cobc '65535\n00004\n' 0
+===== 9(9) comp
+sub-lit 
+   default: ok cobc '000000001\n' 0
+   mf: WRONG cobc '294967295\n' 0 | ours '000000001\n' 0
+   ibm: WRONG cobc '4294967295\n' 0 | ours '0000000001\n' 0
+sub-item 
+   default: ok cobc '000000003\n' 0
+   mf: WRONG cobc '294967293\n' 0 | ours '000000003\n' 0
+   ibm: WRONG cobc '4294967293\n' 0 | ours '0000000003\n' 0
+sub-two 
+   default: ok cobc '000000006\n' 0
+   mf: ok cobc '000000006\n' 0
+   ibm: ok cobc '0000000006\n' 0
+add-neg 
+   default: ok cobc '000000002\n' 0
+   mf: WRONG cobc '294967294\n' 0 | ours '000000002\n' 0
+   ibm: WRONG cobc '4294967294\n' 0 | ours '0000000002\n' 0
+add-item 
+   default: ok cobc '000000004\n' 0
+   mf: WRONG cobc '294967292\n' 0 | ours '000000004\n' 0
+   ibm: WRONG cobc '4294967292\n' 0 | ours '0000000004\n' 0
+add-comp5 
+   default: ok cobc '000000004\n' 0
+   mf: WRONG cobc '294967292\n' 0 | ours '000000004\n' 0
+   ibm: WRONG cobc '4294967292\n' 0 | ours '0000000004\n' 0
+add-two 
+   default: ok cobc '000000003\n' 0
+   mf: ok cobc '000000003\n' 0
+   ibm: ok cobc '0000000003\n' 0
+setdown 
+   default: ok cobc '000000001\n' 0
+   mf: WRONG cobc '294967295\n' 0 | ours '000000001\n' 0
+   ibm: WRONG cobc '4294967295\n' 0 | ours '0000000001\n' 0
+setup-neg 
+   default: ok cobc '000000002\n' 0
+   mf: WRONG cobc '294967294\n' 0 | ours '000000002\n' 0
+   ibm: WRONG cobc '4294967294\n' 0 | ours '0000000002\n' 0
+corr 
+   default: ok cobc '000000003\n' 0
+   mf: WRONG cobc '294967293\n' 0 | ours '000000003\n' 0
+   ibm: WRONG cobc '4294967293\n' 0 | ours '0000000003\n' 0
+giving-sub 
+   default: ok cobc '000000003\n' 0
+   mf: ok cobc '000000003\n' 0
+   ibm: ok cobc '0000000003\n' 0
+giving-self 
+   default: ok cobc '000000003\n' 0
+   mf: ok cobc '000000003\n' 0
+   ibm: ok cobc '0000000003\n' 0
+compute 
+   default: ok cobc '000000003\n' 0
+   mf: ok cobc '000000003\n' 0
+   ibm: ok cobc '0000000003\n' 0
+compute-neg 
+   default: ok cobc '000000003\n' 0
+   mf: ok cobc '000000003\n' 0
+   ibm: ok cobc '0000000003\n' 0
+move-neg 
+   default: ok cobc '000000003\n' 0
+   mf: ok cobc '000000003\n' 0
+   ibm: ok cobc '0000000003\n' 0
+move-item 
+   default: ok cobc '000000005\n' 0
+   mf: ok cobc '000000005\n' 0
+   ibm: ok cobc '0000000005\n' 0
+move-comp5 
+   default: ok cobc '000000005\n' 0
+   mf: ok cobc '000000005\n' 0
+   ibm: ok cobc '0000000005\n' 0
+mult 
+   default: ok cobc '000000006\n' 0
+   mf: ok cobc '000000006\n' 0
+   ibm: ok cobc '0000000006\n' 0
+mult-item 
+   default: ok cobc '000000010\n' 0
+   mf: ok cobc '000000010\n' 0
+   ibm: ok cobc '0000000010\n' 0
+divide 
+   default: ok cobc '000000003\n' 0
+   mf: ok cobc '000000003\n' 0
+   ibm: ok cobc '0000000003\n' 0
+divide-giving 
+   default: ok cobc '000000003\n' 0
+   mf: ok cobc '000000003\n' 0
+   ibm: ok cobc '0000000003\n' 0
+se-sub 
+   default: ok cobc 'ok\n000000001\n' 0
+   mf: ok cobc 'ok\n000000001\n' 0
+   ibm: ok cobc 'ok\n0000000001\n' 0
+se-add 
+   default: ok cobc 'ok\n000000002\n' 0
+   mf: ok cobc 'ok\n000000002\n' 0
+   ibm: ok cobc 'ok\n0000000002\n' 0
+se-compute 
+   default: ok cobc 'ok\n000000002\n' 0
+   mf: ok cobc 'ok\n000000002\n' 0
+   ibm: ok cobc 'ok\n0000000002\n' 0
+rounded 
+   default: ok cobc '000000002\n' 0
+   mf: ok cobc '000000002\n' 0
+   ibm: ok cobc '0000000002\n' 0
+dec 
+   default: ok cobc '000000001\n' 0
+   mf: ok cobc '000000001\n' 0
+   ibm: ok cobc '0000000001\n' 0
+two-targets 
+   default: ok cobc '000000002 000000001\n' 0
+   mf: WRONG cobc '294967294 294967295\n' 0 | ours '000000002 000000001\n' 0
+   ibm: WRONG cobc '4294967294 4294967295\n' 0 | ours '0000000002 0000000001\n' 0
+below-far 
+   default: ok cobc '000009999\n000000000\n' 0
+   mf: WRONG cobc '294957297\n294947298\n' 0 | ours '000009999\n000000000\n' 0
+   ibm: WRONG cobc '4294957297\n4294947298\n' 0 | ours '0000009999\n0000000000\n' 0
+varying 
+   default: ok cobc '000000000\n' 0
+   mf: ok cobc '000000000\n' 0
+   ibm: ok cobc '0000000000\n' 0
+value 
+   default: ok cobc 'small\n0001\n' 0
+   mf: WRONG cobc 'big\n7295\n' 0 | ours 'small\n0001\n' 0
+   ibm: WRONG cobc 'big\n7295\n' 0 | ours 'small\n0001\n' 0
+add-over 
+   default: ok cobc '000065535\n000065540\n' 0
+   mf: ok cobc '000065535\n000065540\n' 0
+   ibm: ok cobc '0000065535\n0000065540\n' 0
+===== 9(4) comp-x
+sub-lit 
+   default: refused cobc '5535\n' 0 | ours REF 5:1: not supported: N has USAGE CompX ; 6:1: not supported: A has USAGE CompX ; 11:8: 
+   mf: refused cobc '5535\n' 0 | ours REF 5:1: not supported: N has USAGE CompX
+   ibm: refused cobc '65535\n' 0 | ours REF 5:1: not supported: N has USAGE CompX
+sub-item 
+   default: refused cobc '5533\n' 0 | ours REF 5:1: not supported: N has USAGE CompX ; 6:1: not supported: A has USAGE CompX ; 11:8: 
+   mf: refused cobc '5533\n' 0 | ours REF 5:1: not supported: N has USAGE CompX
+   ibm: refused cobc '65533\n' 0 | ours REF 5:1: not supported: N has USAGE CompX
+sub-two 
+   default: refused cobc '0006\n' 0 | ours REF 5:1: not supported: N has USAGE CompX ; 6:1: not supported: A has USAGE CompX ; 11:8: 
+   mf: refused cobc '0006\n' 0 | ours REF 5:1: not supported: N has USAGE CompX
+   ibm: refused cobc '00006\n' 0 | ours REF 5:1: not supported: N has USAGE CompX
+add-neg 
+   default: refused cobc '5534\n' 0 | ours REF 5:1: not supported: N has USAGE CompX ; 6:1: not supported: A has USAGE CompX ; 11:8: 
+   mf: refused cobc '5534\n' 0 | ours REF 5:1: not supported: N has USAGE CompX
+   ibm: refused cobc '65534\n' 0 | ours REF 5:1: not supported: N has USAGE CompX
+add-item 
+   default: refused cobc '5532\n' 0 | ours REF 5:1: not supported: N has USAGE CompX ; 6:1: not supported: A has USAGE CompX ; 11:8: 
+   mf: refused cobc '5532\n' 0 | ours REF 5:1: not supported: N has USAGE CompX
+   ibm: refused cobc '65532\n' 0 | ours REF 5:1: not supported: N has USAGE CompX
+add-comp5 
+   default: refused cobc '5532\n' 0 | ours REF 5:1: not supported: N has USAGE CompX ; 6:1: not supported: A has USAGE CompX ; 11:8: 
+   mf: refused cobc '5532\n' 0 | ours REF 5:1: not supported: N has USAGE CompX
+   ibm: refused cobc '65532\n' 0 | ours REF 5:1: not supported: N has USAGE CompX
+add-two 
+   default: refused cobc '0003\n' 0 | ours REF 5:1: not supported: N has USAGE CompX ; 6:1: not supported: A has USAGE CompX ; 11:8: 
+   mf: refused cobc '0003\n' 0 | ours REF 5:1: not supported: N has USAGE CompX
+   ibm: refused cobc '00003\n' 0 | ours REF 5:1: not supported: N has USAGE CompX
+setdown 
+   default: refused cobc '5535\n' 0 | ours REF 5:1: not supported: N has USAGE CompX ; 6:1: not supported: A has USAGE CompX ; 11:8: 
+   mf: refused cobc '5535\n' 0 | ours REF 5:1: not supported: N has USAGE CompX
+   ibm: refused cobc '65535\n' 0 | ours REF 5:1: not supported: N has USAGE CompX
+setup-neg 
+   default: refused cobc '5534\n' 0 | ours REF 5:1: not supported: N has USAGE CompX ; 6:1: not supported: A has USAGE CompX ; 11:8: 
+   mf: refused cobc '5534\n' 0 | ours REF 5:1: not supported: N has USAGE CompX
+   ibm: refused cobc '65534\n' 0 | ours REF 5:1: not supported: N has USAGE CompX
+corr 
+   default: refused cobc '5533\n' 0 | ours REF 5:1: not supported: N has USAGE CompX ; 6:1: not supported: A has USAGE CompX ; 11:8: 
+   mf: refused cobc '5533\n' 0 | ours REF 11:8: not supported: F has USAGE CompX ; 12:8: not supported: F has USAGE CompX
+   ibm: refused cobc '65533\n' 0 | ours REF 11:8: not supported: F has USAGE CompX ; 12:8: not supported: F has USAGE CompX
+giving-sub 
+   default: refused cobc '0003\n' 0 | ours REF 5:1: not supported: N has USAGE CompX ; 6:1: not supported: A has USAGE CompX ; 11:8: 
+   mf: refused cobc '0003\n' 0 | ours REF 5:1: not supported: N has USAGE CompX
+   ibm: refused cobc '00003\n' 0 | ours REF 5:1: not supported: N has USAGE CompX
+giving-self 
+   default: refused cobc '0003\n' 0 | ours REF 5:1: not supported: N has USAGE CompX ; 6:1: not supported: A has USAGE CompX ; 11:8: 
+   mf: refused cobc '0003\n' 0 | ours REF 5:1: not supported: N has USAGE CompX
+   ibm: refused cobc '00003\n' 0 | ours REF 5:1: not supported: N has USAGE CompX
+compute 
+   default: refused cobc '0003\n' 0 | ours REF 5:1: not supported: N has USAGE CompX ; 6:1: not supported: A has USAGE CompX ; 11:8: 
+   mf: refused cobc '0003\n' 0 | ours REF 5:1: not supported: N has USAGE CompX
+   ibm: refused cobc '00003\n' 0 | ours REF 5:1: not supported: N has USAGE CompX
+compute-neg 
+   default: refused cobc '0003\n' 0 | ours REF 5:1: not supported: N has USAGE CompX ; 6:1: not supported: A has USAGE CompX ; 11:8: 
+   mf: refused cobc '0003\n' 0 | ours REF 5:1: not supported: N has USAGE CompX
+   ibm: refused cobc '00003\n' 0 | ours REF 5:1: not supported: N has USAGE CompX
+move-neg 
+   default: refused cobc '0003\n' 0 | ours REF 5:1: not supported: N has USAGE CompX ; 6:1: not supported: A has USAGE CompX ; 11:8: 
+   mf: refused cobc '0003\n' 0 | ours REF 5:1: not supported: N has USAGE CompX
+   ibm: refused cobc '00003\n' 0 | ours REF 5:1: not supported: N has USAGE CompX
+move-item 
+   default: refused cobc '0005\n' 0 | ours REF 5:1: not supported: N has USAGE CompX ; 6:1: not supported: A has USAGE CompX ; 11:8: 
+   mf: refused cobc '0005\n' 0 | ours REF 5:1: not supported: N has USAGE CompX
+   ibm: refused cobc '00005\n' 0 | ours REF 5:1: not supported: N has USAGE CompX
+move-comp5 
+   default: refused cobc '0005\n' 0 | ours REF 5:1: not supported: N has USAGE CompX ; 6:1: not supported: A has USAGE CompX ; 11:8: 
+   mf: refused cobc '0005\n' 0 | ours REF 5:1: not supported: N has USAGE CompX
+   ibm: refused cobc '00005\n' 0 | ours REF 5:1: not supported: N has USAGE CompX
+mult 
+   default: refused cobc '0006\n' 0 | ours REF 5:1: not supported: N has USAGE CompX ; 6:1: not supported: A has USAGE CompX ; 11:8: 
+   mf: refused cobc '0006\n' 0 | ours REF 5:1: not supported: N has USAGE CompX
+   ibm: refused cobc '00006\n' 0 | ours REF 5:1: not supported: N has USAGE CompX
+mult-item 
+   default: refused cobc '0010\n' 0 | ours REF 5:1: not supported: N has USAGE CompX ; 6:1: not supported: A has USAGE CompX ; 11:8: 
+   mf: refused cobc '0010\n' 0 | ours REF 5:1: not supported: N has USAGE CompX
+   ibm: refused cobc '00010\n' 0 | ours REF 5:1: not supported: N has USAGE CompX
+divide 
+   default: refused cobc '0003\n' 0 | ours REF 5:1: not supported: N has USAGE CompX ; 6:1: not supported: A has USAGE CompX ; 11:8: 
+   mf: refused cobc '0003\n' 0 | ours REF 5:1: not supported: N has USAGE CompX
+   ibm: refused cobc '00003\n' 0 | ours REF 5:1: not supported: N has USAGE CompX
+divide-giving 
+   default: refused cobc '0003\n' 0 | ours REF 5:1: not supported: N has USAGE CompX ; 6:1: not supported: A has USAGE CompX ; 11:8: 
+   mf: refused cobc '0003\n' 0 | ours REF 5:1: not supported: N has USAGE CompX
+   ibm: refused cobc '00003\n' 0 | ours REF 5:1: not supported: N has USAGE CompX
+se-sub 
+   default: refused cobc 'ok\n0001\n' 0 | ours REF 5:1: not supported: N has USAGE CompX ; 6:1: not supported: A has USAGE CompX ; 11:8: 
+   mf: refused cobc 'ok\n0001\n' 0 | ours REF 5:1: not supported: N has USAGE CompX
+   ibm: refused cobc 'ok\n00001\n' 0 | ours REF 5:1: not supported: N has USAGE CompX
+se-add 
+   default: refused cobc 'ok\n0002\n' 0 | ours REF 5:1: not supported: N has USAGE CompX ; 6:1: not supported: A has USAGE CompX ; 11:8: 
+   mf: refused cobc 'ok\n0002\n' 0 | ours REF 5:1: not supported: N has USAGE CompX
+   ibm: refused cobc 'ok\n00002\n' 0 | ours REF 5:1: not supported: N has USAGE CompX
+se-compute 
+   default: refused cobc 'ok\n0002\n' 0 | ours REF 5:1: not supported: N has USAGE CompX ; 6:1: not supported: A has USAGE CompX ; 11:8: 
+   mf: refused cobc 'ok\n0002\n' 0 | ours REF 5:1: not supported: N has USAGE CompX
+   ibm: refused cobc 'ok\n00002\n' 0 | ours REF 5:1: not supported: N has USAGE CompX
+rounded 
+   default: refused cobc '0002\n' 0 | ours REF 5:1: not supported: N has USAGE CompX ; 6:1: not supported: A has USAGE CompX ; 11:8: 
+   mf: refused cobc '0002\n' 0 | ours REF 5:1: not supported: N has USAGE CompX
+   ibm: refused cobc '00002\n' 0 | ours REF 5:1: not supported: N has USAGE CompX
+dec 
+   default: refused cobc '0001\n' 0 | ours REF 5:1: not supported: N has USAGE CompX ; 6:1: not supported: A has USAGE CompX ; 11:8: 
+   mf: refused cobc '0001\n' 0 | ours REF 5:1: not supported: N has USAGE CompX
+   ibm: refused cobc '00001\n' 0 | ours REF 5:1: not supported: N has USAGE CompX
+two-targets 
+   default: refused cobc '5534 5535\n' 0 | ours REF 5:1: not supported: N has USAGE CompX ; 6:1: not supported: A has USAGE CompX ; 11:8: 
+   mf: refused cobc '5534 5535\n' 0 | ours REF 5:1: not supported: N has USAGE CompX ; 6:1: not supported: A has USAGE CompX
+   ibm: refused cobc '65534 65535\n' 0 | ours REF 5:1: not supported: N has USAGE CompX ; 6:1: not supported: A has USAGE CompX
+below-far 
+   default: refused cobc '5537\n5538\n' 0 | ours REF 5:1: not supported: N has USAGE CompX ; 6:1: not supported: A has USAGE CompX ; 11:8: 
+   mf: refused cobc '5537\n5538\n' 0 | ours REF 5:1: not supported: N has USAGE CompX
+   ibm: refused cobc '55537\n45538\n' 0 | ours REF 5:1: not supported: N has USAGE CompX
+varying 
+   default: refused cobc '0000\n' 0 | ours REF 5:1: not supported: N has USAGE CompX ; 6:1: not supported: A has USAGE CompX ; 11:8: 
+   mf: refused cobc '0000\n' 0 | ours REF 5:1: not supported: N has USAGE CompX
+   ibm: refused cobc '00000\n' 0 | ours REF 5:1: not supported: N has USAGE CompX
+value 
+   default: refused cobc 'big\n5535\n' 0 | ours REF 5:1: not supported: N has USAGE CompX ; 6:1: not supported: A has USAGE CompX ; 11:8: 
+   mf: refused cobc 'big\n5535\n' 0 | ours REF 5:1: not supported: N has USAGE CompX
+   ibm: refused cobc 'big\n5535\n' 0 | ours REF 5:1: not supported: N has USAGE CompX
+add-over 
+   default: refused cobc '5535\n0004\n' 0 | ours REF 5:1: not supported: N has USAGE CompX ; 6:1: not supported: A has USAGE CompX ; 11:8: 
+   mf: refused cobc '5535\n0004\n' 0 | ours REF 5:1: not supported: N has USAGE CompX
+   ibm: refused cobc '65535\n00004\n' 0 | ours REF 5:1: not supported: N has USAGE CompX
+===== 9(4)
+sub-lit  ALL ok cobc '0001\n' 0
+sub-item  ALL ok cobc '0003\n' 0
+sub-two  ALL ok cobc '0006\n' 0
+add-neg  ALL ok cobc '0002\n' 0
+add-item  ALL ok cobc '0004\n' 0
+add-comp5  ALL ok cobc '0004\n' 0
+add-two  ALL ok cobc '0003\n' 0
+setdown  ALL ok cobc '0001\n' 0
+setup-neg  ALL ok cobc '0002\n' 0
+corr  ALL ok cobc '0003\n' 0
+giving-sub  ALL ok cobc '0003\n' 0
+giving-self  ALL ok cobc '0003\n' 0
+compute  ALL ok cobc '0003\n' 0
+compute-neg  ALL ok cobc '0003\n' 0
+move-neg  ALL ok cobc '0003\n' 0
+move-item  ALL ok cobc '0005\n' 0
+move-comp5  ALL ok cobc '0005\n' 0
+mult  ALL ok cobc '0006\n' 0
+mult-item  ALL ok cobc '0010\n' 0
+divide  ALL ok cobc '0003\n' 0
+divide-giving  ALL ok cobc '0003\n' 0
+se-sub  ALL ok cobc 'ok\n0001\n' 0
+se-add  ALL ok cobc 'ok\n0002\n' 0
+se-compute  ALL ok cobc 'ok\n0002\n' 0
+rounded  ALL ok cobc '0002\n' 0
+dec  ALL ok cobc '0001\n' 0
+two-targets  ALL ok cobc '0002 0001\n' 0
+below-far  ALL ok cobc '9999\n0000\n' 0
+varying  ALL ok cobc '0000\n' 0
+value  ALL ok cobc 'small\n0001\n' 0
+add-over  ALL ok cobc '5535\n5540\n' 0
+===== 9(4) comp-3
+sub-lit  ALL ok cobc '0001\n' 0
+sub-item  ALL ok cobc '0003\n' 0
+sub-two  ALL ok cobc '0006\n' 0
+add-neg  ALL ok cobc '0002\n' 0
+add-item  ALL ok cobc '0004\n' 0
+add-comp5  ALL ok cobc '0004\n' 0
+add-two  ALL ok cobc '0003\n' 0
+setdown  ALL ok cobc '0001\n' 0
+setup-neg  ALL ok cobc '0002\n' 0
+corr  ALL ok cobc '0003\n' 0
+giving-sub  ALL ok cobc '0003\n' 0
+giving-self  ALL ok cobc '0003\n' 0
+compute  ALL ok cobc '0003\n' 0
+compute-neg  ALL ok cobc '0003\n' 0
+move-neg  ALL ok cobc '0003\n' 0
+move-item  ALL ok cobc '0005\n' 0
+move-comp5  ALL ok cobc '0005\n' 0
+mult  ALL ok cobc '0006\n' 0
+mult-item  ALL ok cobc '0010\n' 0
+divide  ALL ok cobc '0003\n' 0
+divide-giving  ALL ok cobc '0003\n' 0
+se-sub  ALL ok cobc 'ok\n0001\n' 0
+se-add  ALL ok cobc 'ok\n0002\n' 0
+se-compute  ALL ok cobc 'ok\n0002\n' 0
+rounded  ALL ok cobc '0002\n' 0
+dec  ALL ok cobc '0001\n' 0
+two-targets  ALL ok cobc '0002 0001\n' 0
+below-far  ALL ok cobc '9999\n0000\n' 0
+varying  ALL ok cobc '0000\n' 0
+value  ALL ok cobc 'small\n0001\n' 0
+add-over  ALL ok cobc '5535\n5540\n' 0

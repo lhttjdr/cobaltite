@@ -1152,3 +1152,4 @@ time	task	verb	gate	who	what	back to
 2026-12-30 19:41	T1254	return	design	design-reviewer	round 1: P25 Java can do the cut of TRUNC"ACU" at small cost (declare_temporaries, stored_as); as designed FROM a literal or X(3) which runs right in Java today would be refused; P26 a sentence of the table. E3 holds. The rest stands	
 2026-12-30 19:41	T1226	pass	design	design-reviewer	round 1, 9d0e0e75b: pages, as_group, 460 cells; MOVE of a group to JUSTIFIED tried in IBM, MF, ISO; three points binding in the task file	
 2026-12-30 19:41	T1230	pass	design	design-reviewer	round 1, 9d0e0e75b: evidence holds: X3.23-1985 XI-17 and LR p. 805, IBM z/OS silent; no code; the guide tells it: binding in the task file	
+2026-12-30 19:46	B303	submit	itdesign	integration-designer	it/B303.md, 36 cases (139 to 174; 170 to 174 later, with T1145); programs with their expected results and run.py in ~/.cobaltite/scratch-moved/B303, tried with main; no test in the tree yet	

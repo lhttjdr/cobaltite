@@ -1,0 +1,72 @@
+UBY-001 was 'G 0011\nA 0004\nB 0004\nC 0003\n0007\n0008\n0009\n' 0 
+UBY-001 NEW True 
+   java 1  new.cbl:1:1: not supported in Java: signs in digits other than those of SIGN"ASCII", such as those of IBM (SIGN"EBCDIC")
+   comp 0 True
+UBY-002 was 'G 0012\nH 0008\nA 0004\nB 0004\nC 0004\n' 0 
+UBY-002 NEW True 
+   java 1  new.cbl:1:1: not supported in Java: signs in digits other than those of SIGN"ASCII", such as those of IBM (SIGN"EBCDIC")
+   comp 0 True
+UBY-003 was 'G 0016\nH 0016\n' 0 
+UBY-003 NEW True 
+   java 1  new.cbl:1:1: not supported in Java: signs in digits other than those of SIGN"ASCII", such as those of IBM (SIGN"EBCDIC")
+   comp 0 True
+UBY-004 was '' 1 tells nothing more; TRUNC (HRCDRHCDIR73) cuts only to the digits of the picture; 3.0, 4.0 and the older manuals do not have the number of bytes (docs/evidence/README.md, T0463)); no level accepts it)
+
+UBY-004 NEW True 
+   java 1  new.cbl:1:1: not supported in Java: signs in digits other than those of SIGN"ASCII", such as those of IBM (SIGN"EBCDIC")
+   comp 0 True
+UBY-005 was '' 1 tells nothing more; TRUNC (HRCDRHCDIR73) cuts only to the digits of the picture; 3.0, 4.0 and the older manuals do not have the number of bytes (docs/evidence/README.md, T0463)); no level accepts it)
+
+UBY-005 NEW True 
+   java 1  new.cbl:1:1: not supported in Java: signs in digits other than those of SIGN"ASCII", such as those of IBM (SIGN"EBCDIC")
+   comp 0 True
+UBY-006 was '0001\n0002\n0003\n0011\n0012\n0013\n' 3 sumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+was.cbl:35:1: reading Q (u.dat) failed with the status 9/018
+
+UBY-006 NEW True 
+   java 0 True 
+   comp 0 True
+UBY-007 was '' 1 tells nothing more; TRUNC (HRCDRHCDIR73) cuts only to the digits of the picture; 3.0, 4.0 and the older manuals do not have the number of bytes (docs/evidence/README.md, T0463)); no level accepts it)
+
+UBY-007 NEW True 
+   java 0 True 
+   comp 0 True
+UBY-009 was 'G 0011\nB 0004\n' 0 
+UBY-009 NEW True 
+   java 1  new.cbl:2:8: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19)
+   comp 0 True
+UBY-011 was 'OTHER\n' 0 
+UBY-011 NEW True 
+   java 1  new.cbl:1:1: not supported in Java: signs in digits other than those of SIGN"ASCII", such as those of IBM (SIGN"EBCDIC")
+   comp 0 True
+UBY-012 was '' 1 tells nothing more; TRUNC (HRCDRHCDIR73) cuts only to the digits of the picture; 3.0, 4.0 and the older manuals do not have the number of bytes (docs/evidence/README.md, T0463)); no level accepts it)
+
+UBY-012 NEW True 
+   java 1  new.cbl:1:1: not supported in Java: signs in digits other than those of SIGN"ASCII", such as those of IBM (SIGN"EBCDIC")
+   comp 0 True
+UBY-013 was '' 1 tells nothing more; TRUNC (HRCDRHCDIR73) cuts only to the digits of the picture; 3.0, 4.0 and the older manuals do not have the number of bytes (docs/evidence/README.md, T0463)); no level accepts it)
+
+UBY-013 NEW True 
+   java 1  new.cbl:1:1: not supported in Java: signs in digits other than those of SIGN"ASCII", such as those of IBM (SIGN"EBCDIC")
+   comp 0 True
+UBY-015 was '0004\n0300\n0004\n0300\nFOUND\n0012\n' 0 
+UBY-015 NEW True 
+   java 0 True 
+   comp 0 True
+UBY-016 was 'G 0008\nOTHER\n' 0 
+UBY-016 NEW True 
+   java 1  new.cbl:1:1: not supported in Java: signs in digits other than those of SIGN"ASCII", such as those of IBM (SIGN"EBCDIC")
+   comp 0 True
+UBY-017 was 'G 0008\nS 0001 1234\n0077\n' 0 
+UBY-017 NEW True 
+   java 0 True 
+   comp 0 True
+UBY-018 was 'G 0011\nB 0004\n' 0 
+UBY-018 NEW True 
+   java 0 True 
+   comp 0 True
+UBY-019 was '' 1 cbl:6:8: it is not known how RM executes the file F: there are no rules for run.files.assigned-name, run.files.length-of-record, run.files.rest-of-area, run.files.status and run.files.record-contains
+
+UBY-019 NEW False ("''", 1, 'new.cbl:6:8: it is not known how RM executes the file F: there are no rules for run.files.assigned-name, run.files.length-of-record, run.files.rest-of-area, run.files.status and run.files.record-contains\n')
+   java 1  new.cbl:6:8: it is not known how RM executes the file F: there are no rules for run.files.assigned-name, run.files.length-of-recor
+   comp 1 new.cbl:6:8: it is not known how RM executes the file F: there are no rules for run.files.assigned-name, run.files.length-of-recor

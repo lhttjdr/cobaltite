@@ -56,5 +56,17 @@ Slice 1 holds in what was compared: `check` says CAL002 for a header with RETURN
 
 - FORMAT: 25 on main, 27 in all the worktrees of the batch. T1187 (slice 1) and T1236 (design/names-in-items.md) both raise it: once, to 28, for both. The guide pages which name it: docs/ai/graph-export/README.md, arcadedb.md, speed.md, units.md, in en, zh, ja.
 - Common files: crates/cobaltite-graph/src/calls.rs and lib.rs (FORMAT) with T1236 by its design; crates/cobaltite-semantics/src/calls.rs with T1191, which has uncommitted changes there, and T1236 (`held`); docs/dialects/compatibility/README.md with T1191. design/dataflow.md, its rows and known.tsv with T1268, which is built on this branch.
-- The commands for the pool are not written: there is nothing to run yet.
 - 2026-12-30 19:27 PM: slice 3 is T1271 now, its design goes back; T1187 is slice 1 alone, E6 by a test over DIALECTS. FORMAT of the graph: 28, one number for all of batch 304 (T1187, T1236, T1191, T1268, T1271).
+
+## Commands for the pool (after midnight UTC+9, one machine; the code is reviewed by reading first)
+
+W=/home/demo/Workspaces/koopa-rs-t1187-graph; R="/home/demo/Workspaces/koopa-rs/tools/dev/pool-run.sh any $W"
+
+1. The new tests (12, of which one is in cobaltite-grammars and one in cobaltite-semantics) and those which were adapted:
+   `$R 'cargo test --locked --no-fail-fast -p cobaltite-grammars --lib result_of_call_of_each_dialect'`
+   `$R 'cargo test --locked --no-fail-fast -p cobaltite-cli --test graph -- result_ giving_alone_in_a_header items_which_get_a_result layer_with_another_item program_with_only_a_result item_after_returning passes_of_the_item_after a_parameter_which_is_no_item incremental_unknown_parameter old_base_format'`
+2. What the change touches: `$R 'cargo test --locked --no-fail-fast -p cobaltite-semantics --test calls --test uses --test dataflow --test prototypes'` and `$R 'cargo test --locked --no-fail-fast -p cobaltite-cli --test graph --test graph_cases --test flow_trace --test reads --test analyze_output'`
+3. Controls, one throwaway build with MUT (selfcheck/T1187-code.tsv, lines control).
+4. `$R tools/dev/precheck.sh 5c24400ea`
+
+DFL-1031 is not in this branch: it is measured with T1271.

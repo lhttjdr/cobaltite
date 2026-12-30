@@ -12,6 +12,12 @@ valid	right today and unchanged: r26 (6 and 2 bytes), r36, r96, ov, ovm: UBY-026
 refusal	P10: UDT079: dsDISPLAY, dsUNPACKED, dsPACKED, dsms run today with 2 bytes; the remedies BINARY (2) and COMP without a number are in the same programs and have 2 and 4 bytes: UBY-074, 075	selfcheck/T1256-logs/today.log
 refusal	P9: COBSQL: zcq4, zcqb run today with +000000007 and BIG; the remedy COMP-5 (4) is zcq5, which runs: UBY-070, 071	selfcheck/T1256-logs/today.log
 refusal	P9: SQLADR: adr2 to adr5 run without a word today, adr1 (COMP) is refused; the remedy COMP-5 (2), adr6, runs: UBY-072, 073	selfcheck/T1256-logs/today.log
+refusal	P22: USQ144 and USQ145, each at both levels in run, compiled, Java and check: UBY-070, 072, 081 to 085; what unguaranteed gives is what zcq4 and adr2 give today	selfcheck/T1256-logs/today.log
+reader	P23: forbidden.rs is_alike: compares usage alone, so COMP (4) and COMP (8) would become alike: the bytes are compared: UBY-056 (al0, al8, al-comp4 of the review)	crates/cobaltite-semantics/src/forbidden.rs:375
+reader	P23: can_hold: right by the word and the bytes of the layout: UBY-057; goes_by_mfsync: the word alone: UBY-058	crates/cobaltite-semantics/src/types.rs:1646 crates/cobaltite-semantics/src/layout.rs:878
+reader	P23: java_of: Java types of the classes of IBM, by digits: an item with a number is refused there; no row, as the grammar has the form for Micro Focus and RM alone	crates/cobaltite-ir/src/objects.rs:774
+valid	P24: file, RELATIVE KEY, SD key, table with SEARCH ALL, JSON, XML, group MOVE with and without the number, run, Java and check: the same today (RECORD KEY: k.dat of the second run): UBY-059, 060	~/.cobaltite/scratch-moved/T1256/r1/r.log
+told	P25: docs/ai/graph-export tells the form in the id, in three languages: "Docs which change with the code"	docs/ai/graph-export/README.md:217
 refusal	P12: COMP (0), (17), (-1), S undefined: UBY-034, 035; today "not supported" for all, and for the constant S which is valid: UBY-033	selfcheck/T1256-logs/today.log
 refusal	P20: X(4) COMP-5 (4) and X(2) in such a group: the words and the certainty of today: UBY-023	selfcheck/T1256-logs/today.log
 claim	P5: COMP5=YES would convert COMP (4) once it is Usage::Binary: usage_bytes is asked first: UBY-077	crates/cobaltite-semantics/src/pro_cobol.rs:618

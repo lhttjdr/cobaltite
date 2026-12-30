@@ -1,33 +1,19 @@
-# T1187, slices 1 and 3: design/returning-item-flow.md and dataflow.md "An item which the count moves". Rows RIF-053 to 078, DFL-993 to 1011, 1028 to 1031, 1035 to 1049. Slice 4 is T1268. Worktree koopa-rs-t1187-graph
+# T1187, slice 1: design/returning-item-flow.md, rows RIF-053 to 078. Slice 3 (DFL-993 to 1011, 1028 to 1031, 1035 to 1049) is T1271, slice 4 is T1268. Worktree koopa-rs-t1187-graph
 reader	P2, P4: search returning_is_first, returns_unknown, returns_elsewhere, .returned, has_returning, passes_returning in semantics, graph, ir, interp, llvm, java, lint, backend, lsp: the readers are in the table of the page; ir, interp, llvm and java have fields of their own names (Program::returning_is_first), not these	crates/cobaltite-semantics/src/calls.rs:1221 crates/cobaltite-semantics/src/return_code.rs:171 crates/cobaltite-graph/src/again.rs:115 crates/cobaltite-semantics/src/uses.rs:1840
 reader	P2: who knows the dialect of a source: Rules::source_is_of_micro_focus; passes_returning is true for ACU by the stand-in, tried	crates/cobaltite-rules/src/lib.rs:865 selfcheck/T1187-logs/design-trials.log
-reader	P8: who solves which write reaches which read: data.rs reaches and shared.rs reaches, both from events; again.rs runs the first a second time. No third (search share_storage, kills, ended)	crates/cobaltite-graph/src/data.rs:854 crates/cobaltite-graph/src/shared.rs:427
-reader	P8: an item which moves has no bytes today: shared::range	crates/cobaltite-graph/src/shared.rs:409
-reader	P9: which rules move what follows: layout.rs moves_what_follows, asked by counts.rs placing; the same is asked here	crates/cobaltite-semantics/src/layout.rs:1003 crates/cobaltite-semantics/src/counts.rs:150
 valid	P2, P3, P5: RETURNING on both sides, one side, T(I), and an item twice, in IBM, RM, MF, GC, FUJITSU, HITACHI: what the graph has today	selfcheck/T1187-logs/design-graph.log
 valid	P4: USING A GIVING Q and GIVING Q USING A: no remark today, none after: RIF-068	selfcheck/T1187-logs/design-graph.log
-valid	P8, P9: ODO4 run with IBM, with MF and NOODOSLIDE, ODO5 with ODOSLIDE: 34 and c where the count moves the item, spaces and 3 where not	selfcheck/T1187-logs/design-trials.log
 refusal	none: this area refuses nothing	none
 claim	P2: IBM p. 323, RM pp. 190, 283, ILE pp. 241 to 323, FCD p. 419, Fujitsu p. 64, Hitachi PDF pp. 324, 326, ACU p. 6-116: each opened; the study had p. 69 for RM and only silence for IBM, corrected	studies/T1187.md
 claim	P17: links are made from all summaries in each run; tried for MF, IBM and RM by reading: RIF-073	crates/cobaltite-graph/src/calls.rs:548
-claim	P14: check tells DAT001 for T in ODO3 today: DFL-1011, a defect which stays	selfcheck/T1187-logs/design-trials.log
-when	P2: way by the dialect of the source, in the table of returning-item-flow.md; a new dialect does not compile without a decision	RIF-053 to 065
-when	P8, P9: moves only where placing names a table and moves_what_follows holds; without a change of the count between the two nodes nothing is added	DFL-995, 997, 998, 999, 1007
-told	P12, P14, P16: docs/ai/graph-export/README.md, units.md, arcadedb.md, speed.md (format 27), in en, zh, ja: lines 1, 7, 463 to 466 (RETURNING), 497 to 499 (what any means), 757 to 761 (PASSES by dialect), 1022 (parameter), 1076 to 1087 (table of older graphs, a row for each of: PASSES of RETURNING, behind the table, WAIT and the arms, any). The guide names as not yet: the actual length of IBM groups, USE FOR DEBUGGING, WRITE FILE, ON EXCEPTION of RM, forms in open-places.tsv, INVOKE	to be written with the code, in one commit
-told	P14: docs/using/lint.md or unused-values.md: DAT001 and DAT003 which come (WAIT, RETRY), CAL002 which comes and the false problem which goes for GIVING alone; design rows RIF-018, flow-trace.md and known.tsv lines corrected	RIF-018, RIF-066, DFL-1026
+when	P2: way by the dialect of the source, in the table of returning-item-flow.md; a new dialect fails the test over DIALECTS	RIF-053 to 065
+told	P12, P16: docs/ai/graph-export README, units, arcadedb, speed (format 28), in en, zh, ja: PASSES by dialect, parameter, the table of older graphs; as not yet: INVOKE	docs/ai/graph-export/README.md
+told	P14: docs/using/other-results.md: CAL002 which comes and the false problem which goes for GIVING alone, in en, zh, ja; design row RIF-018 corrected; WAIT and RETRY are of T1268	RIF-018, RIF-066
 control	P10, P11: each condition and its row: dialect of the source RIF-055; ways differ RIF-063; is an ENTRY RIF-069; one first RIF-064; ignored in RM RIF-057; GIVING by the word RIF-068	the rows named; one build with MUT at the code
-control	P8, P9: between for what is ended DFL-996, 997; between for what is seen DFL-998; rooms meet DFL-995 (T(1), A); after with the node itself DFL-1008; CALL with a GLOBAL count DFL-1005; next call DFL-1009; shared.rs DFL-1004; address DFL-1003	the rows named; one build with MUT at the code
-question	P1: each line of the matrix has rows; the study's "not tried" ones are RIF-070, 071, DFL-998; UNBOUNDED and REDEFINES are of the later slice 2	selfcheck/T1187-matrix.tsv
+question	P1: each line of the matrix has rows; the study's "not tried" ones are RIF-070, 071; UNBOUNDED and REDEFINES are of the later slice 2	selfcheck/T1187-matrix.tsv
 question	P5: item of a program around, a group, T(I), also in USING	RIF-070, RIF-071; CALLS-1501 to 1516
-question	P6, P7: actual length: not in this cut (slices 1, 4 and 3 by the PM); stated in Known limits of dataflow.md	design/dataflow.md
-question	P18: known.tsv: after-a-table goes, SORT gets write, returning stays with its cause	design/reads.md, Decisions
+question	P18: known.tsv: the line returning stays with its cause; after-a-table is of T1271, SORT of T1268	RIF-074
 question	cases.md, a new field in a summary: a base without it: format 28	design/returning-item-flow.md
-valid	P22: R1 to R6 of the review run, and both orders in one program: 4, space, 1; rows DFL-1008, 1028, 1035 to 1040, for own storage, and DFL-1041 for shared.rs	selfcheck/T1187-logs/return-trials.log
-control	P22, P23: order in one statement DFL-1028 against 1035, 1008 against 1040, 1030; only the counts of the two items DFL-1029; each once more for shared.rs DFL-1041	the rows named
-question	P27: DFL-1031, with the way it is kept small	design/dataflow.md, What it costs
-question	P11, P12, P13, P15, P19, P20, P21, P24, P25, P26: slice 4, which is T1268: its points, matrix and proof have them	selfcheck/T1268-points.md
-reader	P29: which statement reads after its own change: the list is turned round: each statement is in both sets but those of which a page says that they read first. Rows DFL-1042 to 1048 for SEARCH, CORRESPONDING, INSPECT, PERFORM AFTER, INITIALIZE, STRING; the nodes Test and Round are in control.rs	crates/cobaltite-graph/src/control.rs:408 selfcheck/T1187-logs/return-trials-2.log
-valid	P29: R7, R8, R9 of the review run: FOUND 2, 4, FOUND 2; what is sent once has no edge: DFL-1030, 1049	selfcheck/T1187-logs/return-trials-2.log
-control	P29: a statement taken off the list of those which read first turns DFL-1049 red; SEARCH put on it turns DFL-1042 red; CORRESPONDING taken as in order turns DFL-1043 red	the rows named
-claim	P28: is of slice 4 and answered in T1268; nothing of it is in this cut: design/reads.md is as in the batch	design/reads.md
-cause	a table with a last line "each other one: no" was written without asking what each other one does; so was the arm with `_` which was to go (P28). Every last line of the design now gives an edge too much and not too little: order_of, and the search over decided in T1268	selfcheck/T1187-matrix.tsv design/dataflow.md, The node which changes the count itself
+question	P6, P7, P8, P9, P22, P23, P27, P29: slice 3 (items which a count moves; the order in one statement), cut out: its rule `between` was refuted by its row DFL-997	tasks/T1271-graph-moved-tables.md
+question	P11, P12, P13, P15, P19, P20, P21, P24, P25, P26, P28: slice 4, which is T1268	selfcheck/T1268-points.md
+cause	a table with a last line "each other one: no" was written without asking what each other one does. The table of slice 1 has no such line: each dialect is named, and what nobody has decided is told as parameter; the other two tables are of T1271 and T1268	design/returning-item-flow.md, PASSES by dialect

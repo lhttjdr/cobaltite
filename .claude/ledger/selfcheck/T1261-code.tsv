@@ -1,0 +1,23 @@
+# T1261 code, branch t1261-rm
+reader	P5 who gives the number of a group to an item: grep given_bytes, given_binary_bytes, GroupBytes in crates and apps: one place of build.rs asks the new key; layout, run, compiled, Java, check, graph take the usage of the item (lower.rs:3270, java/data.rs:137, layout.rs:878, storage.rs)	crates/cobaltite-semantics/src/build.rs
+reader	P4 COMP-1: RM makes it COMP-4(2) and DIALECT"RM" Binary before the question is asked; an item COMP-1 in BINARY (4) had no length with DIALECT"RM" (COMP-1(4) was asked), now 2: unit test bytes_of_a_group_lrm_p141_...	crates/cobaltite-semantics/src/build.rs crates/cobaltite-semantics/src/rm_dialect_tests.rs
+reader	T1256 touches the same lines of build.rs: the condition stands around the old `if let`, so T1256 replaces the inside by usage_bytes and keeps the key	crates/cobaltite-semantics/src/build.rs
+valid	P1 P2 P3 P9 UBY-001 to 005, 007, 011, 018: the old program with the layout of then (number at the items) shows what the cases expect, run, compiled and Java; the new code itself has not run yet	selfcheck/T1261-logs/new-layout.log
+valid	P10 UBY-012, 013: refused before, run in the layout of then	selfcheck/T1261-logs/new-layout.log
+valid	UBY-015 RECORD KEY, SORT key and SEARCH ALL, UBY-006 a file, UBY-017 CALL: run, compiled, Java in the layout of then	selfcheck/T1261-logs/new-layout.log
+valid	P11 P12 (a) UBY-014: conversion, reading with the new description (1 0 512, 6608 11 0, 9/018), with the number at the item; also with RM.toml and rules of GnuCOBOL for files, where no 9/018 comes	apps/cobaltite-cli/tests/data_cases.rs selfcheck/T1261-logs/round1.log
+valid	P12 (d) UBY-016 MOVE with RM (Java no) and UBY-017 CALL with the rule file (Java yes)	selfcheck/T1261-logs/new-layout.log
+refusal	no new one in programs. A wrong word of the key: UBY-010, the message has both words	apps/cobaltite-cli/tests/data_cases.rs crates/cobaltite-rules/tests/files.rs
+refusal	UBY-019 files with --dialect RM: as before, tested at its place in all three ways	selfcheck/T1261-logs/new-layout.log
+claim	P12 (b) first row of the guide has no COMP-1, the second has it, refused before and running now	docs/using/other-results.md
+claim	P12 (c) step 1: the binary items (and groups) which have a USAGE and no number	docs/using/other-results.md
+claim	P6 DIALECT"RM" does not run: UBY-008 has layout, check, graph and the refusal in all three ways; the storage in run and Java by the rule file, UBY-006, 007, 015, 017	apps/cobaltite-cli/tests/data_cases.rs
+claim	the words of p. 141 in RM.toml are those of the page	~/.cobaltite/scratch-moved/T1256/rm12.txt crates/cobaltite-rules/rules/RM.toml
+when	P5 IBMCOMP, NOIBMCOMP and MFSYNC behind the dialect leave the key, DIALECT"MF" and "ACU" set it back: micro_focus_dialect_rm_by_version, UBY-008, UBY-009; a file without the key: no number is given on, only GC, IBM and others are so, and have no such USAGE (files.rs)	crates/cobaltite-rules/src/options.rs crates/cobaltite-rules/tests/files.rs
+when	P7 releases: the grammar is not touched; at 2.2 the form is refused as before	crates/cobaltite-grammars/kg/Cobol.kg
+told	P8 other-results, semantic-rules, option-effects (first five), compatibility README in en, zh, ja; search: given-bytes, empty-groups, "first four", "BINARY (n)" in docs and design; ibmcomp paragraph of option-effects is about directives and stays right	docs/using/other-results.md docs/zh/using/other-results.md docs/ja/using/other-results.md
+told	design rows UBY-001 to 019 and page: three things which reading had wrong: COMP-5 does not run with RM (UBY-003 shows lengths only), Java refuses DIALECT"MF" behind DIALECT"RM" (UBY-009), Java and check are `no` with RM	design/cases/usage-bytes.tsv design/usage-bytes.md
+control	condition group-bytes == binary-items dropped: UBY-001 red (B 4); always false: UBY-018 and UBY-009 red (B 1); just outside: UBY-018 against UBY-007, the same group	apps/cobaltite-cli/tests/data_cases.rs
+control	key left out of the list of DIALECT"RM": UBY-008 red; out of without-dialect: the reader of directive-sets refuses the file, and UBY-009 red; out of RM.toml: no program shows it, as an item without the key keeps its own bytes too; bytes_of_a_group of files.rs is red	crates/cobaltite-rules/tests/files.rs apps/cobaltite-cli/tests/data_cases.rs
+question	a rule set by a dialect: the dialect behind it, and a rule file of yesterday which extends MF (has binary-items from MF, nothing changes) or RM (changes: third row of the guide)	docs/using/other-results.md
+question	a value which differs from main is a line of the guide: UBY-001 to 006, 012, 013	docs/using/other-results.md

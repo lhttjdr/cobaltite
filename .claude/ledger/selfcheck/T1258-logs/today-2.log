@@ -1,0 +1,52 @@
+FILES-1314a-write	MF	run yes	java stops
+   java '00\n' 'M.cbl:16:13: the number of occurrences in R is 9, and has to be from 0 to 8' {'f.dat': 'AA      '}
+FILES-1314a-from	MF	run yes	java stops
+   java '00\n' 'M.cbl:16:13: the number of occurrences in R is 9, and has to be from 0 to 8' {'f.dat': 'AA      '}
+FILES-1314a-rewrite	MF	run yes	java stops
+   java '00\n' 'M.cbl:17:13: the number of occurrences in R is 9, and has to be from 0 to 8' {'f.dat': 'AA      '}
+FILES-1315a	MF	run yes	java yes
+FILES-1314b-write	IBM	run yes	java stops
+   java '00\n' 'M.cbl:16:13: the number of occurrences in R is 9, and has to be from 1 to 8' {'f.dat': 'AA      '}
+FILES-1314b-from	IBM	run yes	java stops
+   java '00\n' 'M.cbl:16:13: the number of occurrences in R is 9, and has to be from 1 to 8' {'f.dat': 'AA      '}
+FILES-1314b-rewrite	IBM	run yes	java stops
+   java '00\n' 'M.cbl:17:13: the number of occurrences in R is 9, and has to be from 1 to 8' {'f.dat': 'AA      '}
+FILES-1315b	IBM	run yes	java yes
+FILES-1314c-write	ISO:1985	run yes	java stops
+   java '00\n' 'M.cbl:16:13: the number of occurrences in R is 9, and has to be from 1 to 8' {'f.dat': 'AA      '}
+FILES-1314c-from	ISO:1985	run yes	java stops
+   java '00\n' 'M.cbl:16:13: the number of occurrences in R is 9, and has to be from 1 to 8' {'f.dat': 'AA      '}
+FILES-1314c-rewrite	ISO:1985	run yes	java stops
+   java '00\n' 'M.cbl:17:13: the number of occurrences in R is 9, and has to be from 1 to 8' {'f.dat': 'AA      '}
+FILES-1315c	ISO:1985	run yes	java yes
+FILES-1316a	MF	run yes	java wrong
+   java '00\non\n' '' {'f.dat': 'AA              '}
+FILES-1316b	MF	run yes	java stops
+   java '00\n' 'age Reference of Enterprise COBOL 6.4 (the behavior is undefined) (docs/evidence/README.md#occurs-count)); [unspecified] in cobaltite.toml or --unspecified URR060=<level> accepts it with unguaranteed)' {'f.dat': 'AA      '}
+FILES-1316c	IBM	run yes	java stops
+   java '00\n' 'age Reference of Enterprise COBOL 6.4 (the behavior is undefined) (docs/evidence/README.md#occurs-count)); [unspecified] in cobaltite.toml or --unspecified URR060=<level> accepts it with unguaranteed)' {'f.dat': 'AA      '}
+FILES-1316d	ISO:1985	run yes	java stops
+   java '00\n' 'age Reference of Enterprise COBOL 6.4 (the behavior is undefined) (docs/evidence/README.md#occurs-count)); [unspecified] in cobaltite.toml or --unspecified URR060=<level> accepts it with unguaranteed)' {'f.dat': 'AA      '}
+FILES-1316e	IBM	run yes	java wrong
+   java '00\non\n' ' Focus and IBM and in COBOL 85: as-it-is is used, which no manual guarantees (the group has as many occurrences as the item after DEPENDING ON says, as for a number which is allowed) (reached 1 times)' {'f.dat': 'AA              '}
+FILES-1317	MF	run yes	java yes
+FILES-1318a	MF	run yes	java wrong
+   java '00\n' '' {'f.dat': '1k      2qq     2ss     '}
+FILES-1318b	IBM	run yes	java wrong
+   java '00\n' '' {'f.dat': '1k      2qq     2ss     '}
+FILES-1318c	ISO:1985	run yes	java wrong
+   java '00\n' '' {'f.dat': '1k      2qq     2ss     '}
+FILES-1318d	MF	run yes	java yes
+FILES-1319a	MF	run yes	java wrong
+   java '00\n' '' {'f.dat': 'SECRET12AA      '}
+FILES-1319b	MF	run yes	java yes
+FILES-1319c	IBM	run yes	java yes
+FILES-1319d	MF	run yes	java yes
+FILES-1319e	IBM	run yes	java yes
+FILES-1319f	MF	run yes	java wrong
+   java '00\n' '' {'f.dat': 'AA      BB      '}
+FILES-1320	MF	run yes	java wrong
+   java '00\n' '' {'f.dat': 'AA      '}
+FILES-1321	MF	run yes	java refused
+   java '' 'M.cbl:2:1: not supported in Java: R, as its place or length depends on an OCCURS DEPENDING ON which is not at the end' {}
+FILES-1312d	MF	run yes	java yes
