@@ -10,6 +10,7 @@ depends: []
 claims: [crates/cobaltite-core/src/password.rs, crates/cobaltite-core/src/password/, crates/cobaltite-java/src/CobolSql.java (passwords)]
 progress: 20
 batch: 302
+branch: t1192-passwords
 updated: 2026-12-30 13:12
 ---
 

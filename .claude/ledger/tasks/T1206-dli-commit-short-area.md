@@ -15,4 +15,5 @@ updated: 2026-12-30 13:16
 ## Brief
 
 Decision 3 of studies/T1141.md and 'Found beside it' of its report (IMS 13 p. 89).
+- Symbolic CHKP with messages does not return the next message (IMS13 p. 40).
 - DEQ with lock class A gives status GL; the page allows A to J (IMS 13 p. 7).

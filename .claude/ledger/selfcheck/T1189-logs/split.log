@@ -165,3 +165,4 @@ running 2 tests
 test selection::selection_of_cases ... ok
      Running tests/table_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/40033ab7fdb60ffe/out/table_cases-40033ab7fdb60ffe)
     Finished `dev` profile [optimized] target(s) in 0.11s
+test table_cases has been running for over 60 seconds
