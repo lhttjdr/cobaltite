@@ -491,7 +491,7 @@ fn evidence_of_the_run_rules_of_micro_focus() {
         ("run.byte-order", Evidence::Assumed, "\"little-endian\"", "prenvi, wsr1742952511382, bhx1742953021833"),
         // Told for S9(4) and S9(9) (prh2cp, kft1742952402734, vlkfnvUf_D5mIsajCK~khA), else from the forum.
         ("run.display-comp-5", Evidence::Assumed, "\"as-described\"", "prh2cp, kft1742952402734, vlkfnvUf_D5mIsajCK~khA"),
-        // Told for USAGE DISPLAY (gwe1742953112886_2, HRLHLHPDF80D), else from the forum.
+        // Told for USAGE DISPLAY (HRLHLHPDF80D; the place of the sign from 11.0 on, gwe1742953112886_2), else from the forum.
         ("run.display-numbers", Evidence::Assumed, "\"micro-focus\"", "gwe1742953112886_2, HRLHLHPDF80D"),
         // CASE on UNIX from 2.2 Update 2 on (HRCDRHCDIR1R).
         ("run.program-names", Evidence::Assumed, "\"any-case\"", "HRCDRHCDIR1R"),
@@ -504,9 +504,10 @@ fn evidence_of_the_run_rules_of_micro_focus() {
     let mut left: Vec<&str> = mf.assumed().collect();
     left.sort();
     assert_eq!(left, ["run.byte-order", "run.display-comp-5", "run.display-numbers", "run.program-names"]);
-    // IBM: the quotient "is in an intermediate field ... truncated rather than rounded" (Language Reference of 6.5, p. 347).
+    // IBM: the quotient "is in an intermediate field ... truncated rather than rounded" (Language Reference of 6.5, p. 347), but the page does not
+    // tell of a negative one where identifier-3 has no sign.
     let ibm = Rules::of(Dialect::Ibm);
-    assert_eq!((ibm.known["run.remainder"].evidence, ibm.known["run.remainder"].value.as_str()), (Some(Evidence::Manual), "\"intermediate-field\""));
+    assert_eq!((ibm.known["run.remainder"].evidence, ibm.known["run.remainder"].value.as_str()), (Some(Evidence::Open), "\"intermediate-field\""));
 }
 
 /// The default of CASE by version and platform (HRCDRHCDIR1R; cyadir of Object COBOL 4.1 and Server Express 5.1; rhcdir1r of Reuze

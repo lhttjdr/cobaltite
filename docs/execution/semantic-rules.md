@@ -182,14 +182,14 @@ known. What is different then depends on them. So no rule needs code of its own 
 
 ### Assumed rules of Micro Focus
 
-A run of Micro Focus names a rule as "only assumed" where the program uses a part of it that no page settles. A program for 12.0, the version of `--dialect MF`, which only shows characters, numbers of `USAGE DISPLAY` and the status of files gets no such message.
+A run of Micro Focus names a rule as "only assumed" where the program uses a part of it that no page settles. A program for 11.0 or later (`--dialect MF` is 12.0) which only shows characters, numbers of `USAGE DISPLAY` and the status of files gets no such message.
 
 | Rule | Told for | Not told, as a page has it |
 | --- | --- | --- |
-| `run.byte-order` | a program with `COMP-5`, pointers, `USAGE INDEX` or arguments `BY VALUE`: the machine is taken for x86 or x86-64 | the value on these machines, on Windows and Linux: `prenvi` of Object COBOL 4.1, wsr1742952511382. Others differ (bhx1742953021833) |
+| `run.byte-order` | a program with `COMP-5`, pointers, `USAGE INDEX`, arguments `BY VALUE`, a value given back with `GIVING` or `RETURNING` of `GOBACK`, or classes and objects (hash values, and numbers passed to methods of the class library): the machine is taken for x86 or x86-64 | the value on these machines, on Windows and Linux: `prenvi` of Object COBOL 4.1, wsr1742952511382. Others differ (bhx1742953021833) |
 | `run.program-names` | a program with `CALL`, `CANCEL`, `SET ... TO ENTRY`, `ADDRESS OF PROGRAM`, `LINK` or `XCTL`: letters do not count, which is `NOCASE` | with `platform = "windows"`, with the directive `CASE` or `NOCASE`, and up to level 15 (HRCDRHCDIR1R, cyadir). Not for 2.1 to 2.2 Update 1, whose page has `CASE` and names no platform |
 | `run.display-comp-5` | `DISPLAY` of `COMP-5` without a sign, with decimals or with other than 4 or 9 digits | `S9(4)` and `S9(9)`: `prh2cp` of Object COBOL 4.1, kft1742952402734, vlkfnvUf_D5mIsajCK~khA |
-| `run.display-numbers` | `DISPLAY` of `COMP`, `COMP-3`, `COMP-1` or `COMP-2`; before 12.0 also of `USAGE DISPLAY` with a sign which is not `SEPARATE` | the rest of `USAGE DISPLAY`: gwe1742953112886_2 of 12.0, HRLHLHPDF80D |
+| `run.display-numbers` | `DISPLAY` of `COMP`, `COMP-3`, `COMP-1`, `COMP-2` or `RETURN-CODE`; before 11.0 also of `USAGE DISPLAY` with a sign which is not `SEPARATE` | the rest of `USAGE DISPLAY`: release notes of 11.0 (p. 9), gwe1742953112886_2, HRLHLHPDF80D |
 
 If the programs run on Windows, this rule file says so, and the first two are not named any more:
 
@@ -979,7 +979,7 @@ These rules have values which are only for Micro Focus:
   `-0.04` is `0-` in a `PIC S9` and `  -0` in a `PIC ---9`. Items of `DISPLAY`, `NATIONAL` and `COMP-3` with a sign and
   edited items which show signs keep it, binary ones do not. Who is affected: [the user guide](../using/numbers.md#zero-with-a-minus-sign).
 
-The manual tells of the last, that the sign is a separate one, that numbers of USAGE `DISPLAY` have it where the data definition has it (gwe1742953112886_2, in 12.0 only), and the digits of `S9(4)` and `S9(9) COMP-5` (`prh2cp` of Object COBOL 4.1, kft1742952402734). The rest was seen in the vendor's forum, and [MF-run](../../crates/cobaltite-rules/rules/MF-run.toml)
+The manual tells of the last, that the sign is a separate one, that numbers of USAGE `DISPLAY` have it where the data definition has it (gwe1742953112886_2, from 11.0 on), and the digits of `S9(4)` and `S9(9) COMP-5` (`prh2cp` of Object COBOL 4.1, kft1742952402734). The rest was seen in the vendor's forum, and [MF-run](../../crates/cobaltite-rules/rules/MF-run.toml)
 says where. What is shown of `COMP-3` with a sign, and of `COMP-X`, is still not known. Programs
 with a `DISPLAY` of these, or of a literal such as `-1.5`, are refused. To execute them too, say what is to be shown:
 

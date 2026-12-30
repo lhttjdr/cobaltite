@@ -358,6 +358,8 @@ fn assumed_rules_are_told_where_a_program_uses_them() {
         (data, "01 A PIC S9(4) COMP-5 VALUE 7.", "DISPLAY A", &ours, "+00007\n", ""),
         (data, "01 A PIC 9(4) COMP-5 VALUE 7.", "DISPLAY A", &mf, "00007\n", "run.byte-order, run.display-comp-5"),
         (data, "01 A PIC S9(9) COMP VALUE 7.", "DISPLAY A", &mf, "+000000007\n", "run.display-numbers"),
+        (data, "01 A PIC S9(3) VALUE -5.", "DISPLAY A", &["--dialect", "MF:VC-2.3-U2"], "005-\n", "run.display-numbers"),
+        (data, "01 A PIC S9(3) VALUE -5.", "DISPLAY A", &["--dialect", "MF:VC-11.0"], "005-\n", ""),
         (data, "01 A PIC X.", "CANCEL 'NONE'", &mf, "", "run.program-names"),
         (data, "01 A PIC X.", "CANCEL 'NONE'", &ours, "", ""),
         (data, "01 A PIC X.", "CANCEL 'NONE'", &["--dialect", "MF", "--directives", "NOCASE"], "", ""),
@@ -377,6 +379,7 @@ fn assumed_rules_are_told_where_a_program_uses_them() {
         let o = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(["run", "--json"]).args(options).arg("p.cbl").current_dir(&folder).output().unwrap();
         let json = String::from_utf8_lossy(&o.stdout).into_owned() + &String::from_utf8_lossy(&o.stderr);
         assert_eq!(json.contains("run.rules.assumed"), !told.is_empty(), "{what}: {json}");
+        assert!(told.is_empty() || json.contains(&format!("{}\"", note.trim_end())), "{what}: {json}");
     }
     std::fs::remove_dir_all(&folder).unwrap();
 }

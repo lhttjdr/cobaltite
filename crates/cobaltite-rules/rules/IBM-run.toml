@@ -10,7 +10,7 @@ division-by-zero = "error"
 # of the Language Reference of Enterprise COBOL 6.4, page 338, and 6.5, page 347), and "identifier-3, the quotient": so its last
 # digit is that of identifier-3. The quotient "is in an intermediate field ... truncated rather than rounded" (the same pages, and
 # 4.2, page 352), and first digits which identifier-3 has not are a size error. Not told is one case, a negative quotient for an
-# identifier-3 without a sign: here it keeps its sign, as by REMAINDER"2" of Micro Focus all IBM compilers take a quotient
+# identifier-3 without a sign, so the rule is open: here it keeps its sign, and -7 / 2 into PIC 9(3) gives 3 and the remainder -1, as by REMAINDER"2" of Micro Focus all IBM compilers take a quotient
 # with a sign and digits enough (HRCDRHCDIR96).
 # With P in the PICTURE of identifier-3, and ROUNDED or editing, it is the point UAR026.
 remainder = "intermediate-field"
@@ -172,7 +172,7 @@ tables = "native"
 # The manual leaves the others open, such as what is in data without a VALUE.
 "run.arithmetic" = "manual"
 "run.division-by-zero" = "manual"
-"run.remainder" = "manual"
+"run.remainder" = "open"
 "run.max-digits" = "manual"
 "run.return-code" = "manual"
 "run.binary" = "manual"

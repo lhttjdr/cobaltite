@@ -319,7 +319,7 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
     quotient with `-std=default`, `ibm`, `mf` and `cobol85` (-7 / 2 into `PIC 9` gives `R` -1), as before; for IBM
     its manual says "identifier-3, the quotient" (DIVIDE, page 338 of the Language Reference of Enterprise COBOL 6.4),
     which gives the place of the last digit: 534 with `Q PIC 9(3)PP`. Whether a sign or first digits which `Q` has not
-    count is open there; they do, as HRCDRHCDIR96 tells of the IBM compilers. With `P` and `ROUNDED`, or a numeric-edited
+    count is open there; they do, as HRCDRHCDIR96 tells of the IBM compilers: -7 / 2 into `PIC 9(3)` gives 3 and the remainder -1. With `P` and `ROUNDED`, or a numeric-edited
     `Q`, the quotient is in an intermediate field whose places the page does not tell: refused before the run (`UAR026`),
     and at `unguaranteed` 534 with a warning.
 - `SYNCHRONIZED` of Micro Focus is documentary only with `NOIBMCOMP`, the default: "When NOIBMCOMP is specified,

@@ -1042,12 +1042,13 @@ impl Rules {
     }
 
     /// [MF] Whether a page of the version tells where DISPLAY puts the sign of a number of USAGE DISPLAY which has it in a digit: "a leading or
-    /// trailing separate sign, depending on the data definition" (gwe1742953112886_2 of Visual COBOL 12.0). Those before have only that the
-    /// sign is separate (HRLHLHPDF80D, lrpdf8). A level alone is the latest of its products.
+    /// trailing separate sign, depending on the data definition" (release notes of Visual COBOL 11.0, p. 9, and of Enterprise Developer 11.0,
+    /// pp. 10, 25; gwe1742953112886_2 of 12.0). Those before have only that the sign is separate (HRLHLHPDF80D, lrpdf8). A level alone is
+    /// the latest of its products.
     pub fn mf_page_places_included_sign(&self) -> bool {
         let Some(version) = self.syntax.as_deref().and_then(|s| s.strip_prefix("MF:")) else { return options::is_micro_focus(self) };
         let all = releases::micro_focus();
-        all.meant(version).is_none_or(|r| all.descends(r.name, "VC-12.0"))
+        all.meant(version).is_none_or(|r| all.descends(r.name, "VC-11.0"))
     }
 
     /// [MF] The PICTURE of the item which the compiler makes for a word after ASSIGN TO which the program does not declare: PIC

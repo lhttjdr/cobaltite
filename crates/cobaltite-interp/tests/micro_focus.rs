@@ -453,7 +453,6 @@ fn binary_numbers_shown() {
     check(data, "DISPLAY D.", "2057592656942123\n");
 }
 
-/// The negative one was seen in the vendor's forum. The manual: the sign becomes a separate one.
 /// The run-time rules which a program uses in a part that no page settles (`Program::unsettled`), which the run then tells as only
 /// assumed. Settled: DISPLAY of USAGE DISPLAY (gwe1742953112886_2, HRLHLHPDF80D), of S9(4) COMP-5 (prh2cp of Object COBOL 4.1) and
 /// of S9(9) COMP-5 (kft1742952402734, vlkfnvUf_D5mIsajCK~khA), file status and names (lnq1742953084718, fhname 3.2.2). The machine is
@@ -472,7 +471,8 @@ fn unsettled_parts_of_the_run_rules() {
         ("01 A PIC S9(3) SIGN LEADING SEPARATE VALUE -5.", "DISPLAY A.", &[]),
         // Not shown, so nothing depends on how it would be.
         ("01 A PIC S9(4) COMP VALUE 1. 01 B PIC S9(4) COMP-3 VALUE 1.", "ADD A TO B.", &[]),
-        ("01 A PIC X.", "DISPLAY RETURN-CODE.", &[]),
+        ("01 A PIC X.", "DISPLAY RETURN-CODE.", &[NUMBERS]),
+        ("01 A PIC X.", "MOVE 4 TO RETURN-CODE.", &[]),
         ("01 A PIC S9(4) COMP-5 VALUE 1.", "DISPLAY A.", &[ORDER]),
         ("01 A PIC S9(9) COMP-5 VALUE 1.", "DISPLAY A.", &[ORDER]),
         ("01 A BINARY-LONG VALUE 1.", "DISPLAY A.", &[ORDER]),
@@ -489,6 +489,9 @@ fn unsettled_parts_of_the_run_rules() {
         ("01 A PIC X.", "CANCEL \"S\".", &[NAMES]),
         ("01 A PIC X.", "CALL \"S\" USING BY VALUE 1.", &[ORDER, NAMES]),
         ("01 A PROCEDURE-POINTER.", "SET A TO ADDRESS OF PROGRAM \"S\".", &[ORDER, NAMES]),
+        ("01 A PIC X.", "GOBACK GIVING 4.", &[ORDER]),
+        // The class library has hash values and passes numbers in the order of the machine.
+        ("01 A OBJECT REFERENCE.", "SET A TO NULL.", &[ORDER]),
         ("01 A PIC X.", "EXEC CICS LINK PROGRAM('S') END-EXEC.", &[NAMES]),
         ("01 A PIC X.", "EXEC CICS XCTL PROGRAM('S') END-EXEC.", &[NAMES]),
         ("01 A PIC X.", "EXEC CICS RETURN END-EXEC.", &[]),
@@ -498,18 +501,21 @@ fn unsettled_parts_of_the_run_rules() {
         expected.sort();
         assert_eq!(used(data, procedure), expected, "{data} {procedure}");
     }
-    // The place of a sign in a digit: only the page of 12.0 has it. Without a sign and with a separate one nothing depends on it.
+    // The place of a sign in a digit is told from 11.0 on (its release notes, p. 9). Without a sign and with a separate one nothing depends on it.
     let at = |syntax: &str, item: &str| -> Vec<&str> {
         let source = format!("       IDENTIFICATION DIVISION.\n       PROGRAM-ID. T.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n       01 A PIC {item}.\n       PROCEDURE DIVISION.\n           DISPLAY A.\n           STOP RUN.\n");
         lowered_at(&source, syntax).unwrap_or_else(|e| panic!("{syntax} {item}: {e:?}"))[0].unsettled.iter().copied().collect()
     };
     for (syntax, item, expected) in [
         ("MF:VC-12.0", "S9(3) VALUE -5", &[][..]),
-        ("MF:VC-11.0", "S9(3) VALUE -5", &[NUMBERS]),
+        ("MF:VC-11.0", "S9(3) VALUE -5", &[]),
+        ("MF:LEVEL-24", "S9(3) VALUE -5", &[]),
+        ("MF:VC-10.0", "S9(3) VALUE -5", &[NUMBERS]),
+        ("MF:LEVEL-23", "S9(3) VALUE -5", &[NUMBERS]),
         ("MF:OC-4.1", "S9(3) VALUE -5", &[NUMBERS]),
-        ("MF:VC-11.0", "S9(3) SIGN TRAILING SEPARATE VALUE -5", &[]),
-        ("MF:VC-11.0", "9(3) VALUE 5", &[]),
-        ("MF:VC-11.0", "S9(4) COMP-5 VALUE 5", &[ORDER]),
+        ("MF:VC-10.0", "S9(3) SIGN TRAILING SEPARATE VALUE -5", &[]),
+        ("MF:VC-10.0", "9(3) VALUE 5", &[]),
+        ("MF:VC-10.0", "S9(4) COMP-5 VALUE 5", &[ORDER]),
     ] {
         assert_eq!(at(syntax, item), expected, "{syntax} {item}");
     }
@@ -520,6 +526,7 @@ fn unsettled_parts_of_the_run_rules() {
     assert!(programs[0].unsettled.is_empty(), "{:?}", programs[0].unsettled);
 }
 
+/// The negative one was seen in the vendor's forum. The manual: the sign becomes a separate one.
 #[test]
 fn zoned_numbers_shown() {
     let data = "01 A PIC S9(3)V99 VALUE -123.45.\n01 B PIC S9(3)V99 VALUE 123.45.\n01 C PIC S9(3) VALUE 0.\n\

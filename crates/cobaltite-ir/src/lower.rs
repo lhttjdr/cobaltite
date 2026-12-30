@@ -1286,7 +1286,8 @@ impl<'a> Lowerer<'a> {
     pub fn needs(&self, key: &str, node: &Tree) -> Result<()> {
         match key {
             "run.program-names" => self.uses_unsettled("run.program-names"),
-            // The bytes of what is passed, and the hash values of the class library, are in the order of the machine.
+            // In the order of the machine are the bytes of what is passed or given back, and in the class library hash values and the numbers which
+            // it passes to methods and gets from them, in several places of cobaltite-runtime (`is_little_endian` of objects.rs).
             "run.by-value" | "run.objects" => self.uses_unsettled("run.byte-order"),
             _ => {}
         }

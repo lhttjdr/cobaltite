@@ -210,8 +210,8 @@ environment = "micro-focus"
 #   what is printed.
 # - USAGE DISPLAY has the sign at the end: -123.45 in a PIC S9(3)V99 is 12345- (the first link).
 #   From the manual: "always formatted with a leading or trailing separate sign, depending on the data
-#   definition" (gwe1742953112886_2 of Visual COBOL 12.0, on the default of its own dialect; no older book has it, so
-#   for the versions before it is assumed), and separate signs are + and - (the SIGN clause, HRLHLHPDF40M). An answer in the forum says so too: "when displayed, the + or - will be trailing", with S9(3) shown as 123-
+#   definition" (release notes of Visual COBOL 11.0, p. 9, and gwe1742953112886_2 of 12.0, where it is the default of
+#   the product's own dialect; no book before 11.0 has it, so for the versions before it is assumed), and separate signs are + and - (the SIGN clause, HRLHLHPDF40M). An answer in the forum says so too: "when displayed, the + or - will be trailing", with S9(3) shown as 123-
 #   (https://community.microfocus.com/cobol/visualcobol/f/forumid-18/6887/how-wide-in-bytes-is-pic-s9-12----12-or-13-bytes;
 #   the + there is a space as well).
 # - Items with SIGN IS SEPARATE are not converted, so they are shown as they are.
@@ -228,7 +228,7 @@ environment = "micro-focus"
 # mainframe (the directive in Enterprise Developer 11.0). Server Express 4.0 SP2 and the newer books
 # here tell nothing more: what DISPLAY format 3 does on the screen (a - in front, a space for +,
 # lrpdf8) is not for format 1, and the directive SIGN is for the bytes of the sign.
-# Assumed are so the place of the sign before 12.0, COMP, COMP-3 without a sign and the last digits of COMP-1 and COMP-2; the run names the rule only for
+# Assumed are so the place of the sign before 11.0, COMP, RETURN-CODE, COMP-3 without a sign and the last digits of COMP-1 and COMP-2; the run names the rule only for
 # a program which shows one of these.
 display-numbers = "micro-focus"
 # So there is no other value for these. From the manual for a sign and 4 or 9 digits, as it prints them: `int`, S9(4) COMP-5 in
@@ -442,7 +442,8 @@ records = "as-released"
 file-status = "set"
 # Programs must not do this: after AT END "no RETURN statement can be executed as part of the current output procedure"
 # (ael1742953054297 of Visual COBOL 12.0, HRLHLHPDFB04, lrpdfb of Server Express 4.0 SP2). So the end of the run is a refusal, from the
-# manual. Error 099 is only for RETURN outside the output procedure (emrunt).
+# manual. Visual COBOL ends the run too, with error 230; Net Express did not detect it and gave no error, and what the program got then is not told
+# (Visual COBOL アプリケーション互換性ガイド for 8.0, 6.1, item 13, PDF p. 36). Error 099 is only for RETURN outside the output procedure (emrunt).
 return-after-end = "error"
 # (HRLHLHPDFC04)
 tables = "by-sequence"
