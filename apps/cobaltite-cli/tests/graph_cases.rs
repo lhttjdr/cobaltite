@@ -692,6 +692,41 @@ fn calls_of_a_program_before_an_entry_as_run() {
     }
 }
 
+/// GRF-111 (HRCDRHCDIR1R; the order of a program and an ENTRY as `cobaltite run`): [MF] where the letters of a name count, a program INN does not hide
+/// the ENTRY "inn" from CALL "inn", which `run` takes. The graph has the names in capitals and tells both, but for a program whose name is certainly
+/// the one written. With NOCASE it is INN alone.
+#[test]
+fn letters_of_a_program_and_an_entry_hrcdrhcdir1r() {
+    let quoted = |directive: &str, id: &str, name: &str, source: String| format!("$set {directive}\n{}", source.replace(&format!("PROGRAM {id}."), &format!("PROGRAM {name}.")).replace(&format!("PROGRAM-ID. {id}."), &format!("PROGRAM-ID. {name}.")));
+    let main = |directive: &str, second: &str| quoted(directive, "MAIN", "\"MAIN\"", named("MAIN", "", &(call("\"subp\"") + second), ""));
+    let inn = |directive: &str, name: &str| quoted(directive, "INN", name, named("INN", "", "", ""));
+    let entry = |directive: &str, name: &str| {
+        let body = format!("GOBACK.\nENTRY \"{name}\" USING C.\nDISPLAY C \">SUBP/ENTRY\".");
+        quoted(directive, "SUBP", "\"subp\"", named("SUBP", "", &body, ""))
+    };
+    let (both, only) = ("MAIN>SUBP MAIN>INN? MAIN>SUBP?", "MAIN>SUBP MAIN>INN");
+    let (of_entry, of_program) = ("MAIN>SUBP MAIN>SUBP/ENTRY", "MAIN>SUBP MAIN>INN");
+    let item = "MOVE \"inn\" TO PN\nCALL PN USING ME ON EXCEPTION DISPLAY ME \">none\" END-CALL\n";
+    let with_item = |source: String| source.replacen("01 ME ", "01 PN PIC X(8).\n01 ME ", 1);
+    for (name, sources, graph, run) in [
+        ("case", [main("case", &call("\"inn\"")), inn("case", "\"INN\""), entry("case", "inn")], both, Some(of_entry)),
+        ("case-written", [main("case", &call("\"INN\"")), inn("case", "\"INN\""), entry("case", "inn")], only, Some(of_program)),
+        ("case-item", [with_item(main("case", item)), inn("case", "\"INN\""), entry("case", "inn")], both, Some(of_entry)),
+        ("nocase", [main("nocase", &call("\"inn\"")), inn("nocase", "\"INN\""), entry("nocase", "inn")], only, Some(of_program)),
+        ("nocase-caller", [main("nocase", &call("\"inn\"")), inn("case", "\"inn\""), entry("nocase", "inn")], both, Some(of_entry)),
+        ("lower", [main("case fold-call-name\"lower\"", &call("\"INN\"")), inn("case fold-call-name\"lower\"", "\"INN\""), entry("case fold-call-name\"lower\"", "inn")], only, Some(of_program)),
+        // The point UCA082: whether the name of the program is Inn or INN.
+        ("case-word", [main("case", &call("\"Inn\"")), inn("case", "Inn"), entry("case", "Inn")], both, None),
+        ("case-item-word", [with_item(main("case", item)), inn("case", "Inn"), entry("case", "inn")], both, None),
+    ] {
+        let (found, shown, _) = who_calls(&format!("letters-{name}"), "mf", &sources);
+        assert_eq!(found, set_of(graph), "{name}");
+        if let Some(run) = run {
+            assert_eq!(shown, set_of(run), "{name}");
+        }
+    }
+}
+
 /// GRF-103 (HRLHLHCLANU008; Enterprise COBOL 6.4 Language Reference, pp. 86, 87): of the two names in an item one cannot be named, the other one is joined; the container reaches both.
 #[test]
 fn calls_by_an_item_with_two_names_hrlhlhclanu008() {

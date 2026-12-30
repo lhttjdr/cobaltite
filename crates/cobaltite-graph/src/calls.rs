@@ -179,6 +179,15 @@ pub(crate) fn summary(
             entry
         })
         .collect();
+    let mut entries = entries;
+    // [MF] Where letters count, `letters` is the name by which the program is stored or a CALL looks for it, if that is not `name`: null
+    // where the graph does not know it (a name in an item, or the point UCA082).
+    if let (true, Some(first), None) = (p.gives_storage_around_items(), entries.first_mut(), p.parent) {
+        let stored = cobaltite_semantics::calls::stored_letters(p);
+        if first["name"] != json!(stored) {
+            first["letters"] = json!(stored);
+        }
+    }
     let mut calls = Vec::new();
     for c in &p.calls {
         if c.is_transaction {
@@ -221,6 +230,11 @@ pub(crate) fn summary(
             .collect();
         if !of_library.is_empty() {
             call["library"] = Value::Object(of_library);
+        }
+        let wanted = c.to.iter().filter(|_| p.gives_storage_around_items()).map(|name| (name.to_uppercase(), cobaltite_semantics::calls::wanted_letters(p, c, name)));
+        let letters: Map<String, Value> = wanted.filter(|(name, wanted)| wanted.as_ref() != Some(name)).map(|(name, wanted)| (name, json!(wanted))).collect();
+        if !letters.is_empty() {
+            call["letters"] = Value::Object(letters);
         }
         if let (Some(id), Some(first)) = (c.returned.as_ref().and_then(|n| item_in(n, &refs, data_ids)), c.returning_is_first) {
             call["returning"] = json!({"data": id, "first": first});
@@ -306,13 +320,15 @@ impl<'a> Scopes<'a> {
     /// Which of the programs with a name, `named`, a CALL in the program `from` gets to: those in `from` itself, else in the next
     /// program around it which has one that can be named there, else those which are in no other one (HRLHLHPDF804). More than one only
     /// where the same program has them, or none has. [MF] An ENTRY is found only if no program there has the name, as `run` does it: the pages give no order;
+    /// with `wanted`, the letters which the CALL looks for, if they are known. Is no program certain to have them, both are told;
     /// for the other dialects `run` has no ENTRY, and both are told. A contained program has no entry for CICS, which knows none of them. As
     /// `programs_named` and `find_entry` of `cobaltite_runtime::programs`.
-    fn reached<'e>(&self, from: &str, named: Option<&'e Vec<Entered<'a>>>, by_cics: bool) -> Vec<&'e Entered<'a>> {
+    fn reached<'e>(&self, from: &str, named: Option<&'e Vec<Entered<'a>>>, by_cics: bool, wanted: Option<&str>) -> Vec<&'e Entered<'a>> {
         let around = std::iter::successors(Some(from), |at| self.around(at));
         let all_in = |scope: Option<&str>| -> Vec<&'e Entered<'a>> {
             let mut found: Vec<&'e Entered<'a>> = named.into_iter().flatten().filter(|t| t.2 == by_cics && self.around(&t.0) == scope && self.can_name(from, &t.0)).collect();
-            if self.1.contains(from) && found.iter().any(|t| t.3) {
+            let has_letters = |t: &Entered| t.3 && wanted.is_some() && t.1.get("letters").unwrap_or(&t.1["name"]).as_str() == wanted;
+            if self.1.contains(from) && found.iter().any(|t| has_letters(t)) {
                 found.retain(|t| t.3);
             }
             found
@@ -486,7 +502,7 @@ pub fn links(summaries: &[Value], transactions: &std::collections::BTreeMap<Stri
                 let of_library = &c["library"][name];
                 let is_own = of_library["own"] == json!(true);
                 let caller = s["program"].as_str().unwrap_or_default();
-                let targets = scopes.reached(caller, by_name.get(name).filter(|_| !is_own), via_s != "call");
+                let targets = scopes.reached(caller, by_name.get(name).filter(|_| !is_own), via_s != "call", c["letters"].get(name).map_or(Some(name), Value::as_str));
                 // The storage goes to a program which is not in the project, or to none of it that this one can name.
                 can_leave |= goes_out && targets.is_empty();
                 if targets.is_empty() {
@@ -626,7 +642,7 @@ pub fn links(summaries: &[Value], transactions: &std::collections::BTreeMap<Stri
             g.edge("RUNS", ("Transaction", &format!("transaction:{t}")), ("Program", end), props);
         }
     }
-    let is_there = |from: &str, name: &str| !scopes.reached(from, by_name.get(name), false).is_empty();
+    let is_there = |from: &str, name: &str| !scopes.reached(from, by_name.get(name), false, None).is_empty();
     let linkage_memory = if can_leave { linkage_memory(summaries, &is_there) } else { Vec::new() };
     Links { lines: g.lines().collect(), not_found: not_found.into_iter().collect(), linkage_memory }
 }

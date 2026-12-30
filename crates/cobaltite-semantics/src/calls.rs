@@ -2064,6 +2064,23 @@ pub fn outside_letters(p: &Program) -> String {
     literal.or_else(|| outside_name(p)).unwrap_or_else(|| letters_of_name(p))
 }
 
+/// The name by which a program which is not in another one is stored for CALL, with the letters which count by its rules (HRCDRHCDIR1R).
+/// `None` where that is open ([`open_capitals`]).
+pub fn stored_letters(p: &Program) -> Option<String> {
+    let name = outside_letters(p);
+    let stored = p.settings.rules.run.program_names.map_or_else(|| name.to_uppercase(), |names| names.defined(&name, true));
+    Some(stored).filter(|_| open_capitals(p).is_none())
+}
+
+/// The name which `call` looks for among those of [`stored_letters`], if it names `name` of [`Call::to`]. `None` where its letters
+/// count and are not known here: those in an item.
+pub fn wanted_letters(p: &Program, call: &Call, name: &str) -> Option<String> {
+    let Some(names) = p.settings.rules.run.program_names else { return Some(name.to_uppercase()) };
+    let written = letters_in(p, &call.text).filter(|w| w.to_uppercase() == name.to_uppercase());
+    let of = |name: &str| names.referenced(name, true, true);
+    written.map(|w| of(&w)).or_else(|| Some(of(name)).filter(|w| *w == of(&name.to_lowercase())))
+}
+
 /// The name of the storage which a record or a file with EXTERNAL has in the run unit, if its entry has that clause: the
 /// literal of AS or BY as it is written, or its own name in capitals (HRLHLHPDF409).
 pub fn external_name(entry: &Rc<Tree>, name: &str) -> Option<String> {
