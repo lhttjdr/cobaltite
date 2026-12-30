@@ -2094,10 +2094,8 @@ fn copies_and_parts_with_tabs_stay_as_written_hrlhlhcomp02() {
         let sql = |words: &[&str]| cobaltite(&[words, &["--sql", "openesql"]].concat());
         let checked = || sql(&["check", "--preprocess", "-I", ".", "P.cbl"]);
         let runs = || {
-            if dialect == "MF" {
-                let o = sql(&["run", "--preprocess", "-I", ".", "--input", "in.toml", "P.cbl"]);
-                assert_eq!((o.0, o.1.as_str()), (Some(0), "7\n"), "{}", o.2);
-            }
+            let o = sql(&["run", "--preprocess", "-I", ".", "--input", "in.toml", "P.cbl"]);
+            assert_eq!((o.0, o.1.as_str()), (Some(0), "7\n"), "{dialect}: {}", o.2);
             let o = cobaltite(&["run", "--preprocess", "-I", ".", "K.cbl"]);
             assert_eq!((o.0, o.1.as_str()), (Some(0), "A    B   |\n"), "{dialect}: {}", o.2);
         };
