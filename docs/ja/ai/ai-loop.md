@@ -26,7 +26,7 @@ JaCoCo による Java と、それを `cobaltite coverage jacoco` で COBOL の�
 コンパイルしたプログラムはインタープリターとまったく同じ数を、決定も含めて数える。グラフの DataItem の `offset` と
 `length` は、どのフェーズでもすべての項目で `cobaltite layout` と一致する。Java で動かしたバッチの JaCoCo レポートを
 `coverage jacoco` で写したものは、挙げているすべての文・手続き・分岐で `run --coverage` の数と同じである（生成した
-プロジェクトで文 268、手続き 11、分岐 55、違いなし）。グラフはフォーマット 9 で数えた：どのフェーズでも
+プロジェクトで文 242、手続き 11、分岐 56、違いなし）。グラフはフォーマット 9 で数えた：どのフェーズでも
 `analyze --level control` は全グラフから REACHES 辺を除いたもの（3499 行から 3013 行、REACHES 486 本）、
 `--level summary` は全グラフをインターフェースと骨組みに絞ったもの（234 行）で、SQL005 のリテラルの
 `EXECUTE IMMEDIATE` は `table:AUDIT_LOG` への WRITES 辺と `column:AUDIT_LOG.SEQ_NO` への READS 辺を持つ。どのフェーズでも `analyze --program <名前>` は 1 プログラムのユニットの完全なグラフ——ユニットの行、
@@ -252,33 +252,20 @@ JaCoCo XML、Cobertura は各 6 ミリ秒。copybook の行は copybook とし�
     cobaltite coverage jacoco out/TESTMATH.xml out/TESTMATH-classes --record out/TESTMATH.record -o out/TESTMATH-mapped.json \
       --project . src/tests/TESTMATH.cbl src/common/UTIL001.cbl src/common/UTIL002.cbl
 
-- 3 スイートは Java でもインタープリターと同じく合格する（テスト ケース 4、3、3）。1 スイート 3.5 から 4.0 秒（javac と、
-  テスト ケースごとの JVM）。
+- 3 スイートは Java でもインタープリターと同じく合格する（テスト ケース 4、3、3）。1 スイート 2.0 から 3.7 秒（javac と、テスト ケースごとの JVM）。
 - `classdumpdir` は実行したクラスを残す。`test --java` は終わりにコンパイルしたフォルダーを消すが、JaCoCo と
   `coverage jacoco` には同じクラス ファイルが要る。スイートは実行時ライブラリーのクラス名が同じなので、スイートごとに
   レポートを作る。
 - JaCoCo 自身のレポートは Java のクラスの行と分岐を数える（`Util001.java` など。たとえば UTIL001 は 18 行中 14 行、
   3 分岐中 2 分岐、ORD007 は 43 行中 42 行）。`test --java` や `java --classes` が各クラスに入れる JSR-45 の SMAP
   （`*S COBOL`、`+ 1 src/common/UTIL001.cbl`）は読まない。
-- `cobaltite coverage jacoco` はその XML レポートとフォルダーにあるクラスの SMAP を読み、`run --coverage` と同じ形の
-  カバレッジ ファイルを COBOL の ID、位置、ハッシュとともに書く。3 スイートではそれぞれ 3、4、5 プログラム、文 42、39、106
-  （実行 30、27、92）、手続き 0、0、1、分岐 12、13、19 で、各 0.57 から 0.63 秒。位置 54、52、126 すべてに `file`、
-  `line`、`column`、`copy` がある。数は 1 か 0 だけである（JaCoCo は実行したかどうかを告げ、回数は告げない）。ファイルに
-  決定はない。
-- バッチを `run` と同じ入力で Java で動かすと、出力（204 バイト、同じハッシュ）もレポート ファイルも同じになる。
-  `cobaltite java --project . --classes` は 21 プログラムを 2.70 から 2.74 秒で翻訳し、Java での実行は 0.42 から 0.43 秒、
-  `org.jacoco.cli report` は 0.41 から 0.43 秒、`coverage jacoco` は 0.67 から 0.68 秒。写したファイルは 21 プログラム、
-  文 268（実行 231）、手続き 11、分岐 55（SQL005 のリテラル `EXECUTE IMMEDIATE` もその 1 文）で、334 の位置すべてに
-  `file`、`line`、`column`、`copy` があり、`copy/FOOTER.cpy` の 6 つにチェーンがある。
-  - 実行には `[files]` を除いた入力記述が要る（Java のプログラムは `[files]` を拒否する）：SQL の答えは
-    `COBALTITE_INPUT` から読み、ファイルは Micro Focus が ASSIGN のあとの名前に読む環境変数 `dd_ORDERIN`、
-    `dd_REPORTOUT` で与える。
-- 同じプログラム、同じ入力の `run --coverage` と比べる（JaCoCo は有無だけを告げるので、`run` の数は 0 より大きければ 1 として
-  比べる）。写したファイルが挙げるものはすべて `run` にあり、数も同じ：文 268/268、手続き 11/11、分岐 55/55、違いなし。
-  バッチが動くどのフェーズでも同じ（ORD009 の削除後は文 262）。`run` にあって写したファイルにないもの：
-  - 自分の Java コードを持たない文 10（`CONTINUE` 4、`GOBACK` 6）。docs/execution/coverage.md のとおり省かれる。
-  - Java コードを持つ分岐 10。すべて実行した `ELSE` のない `IF` の `false` の辺。コードのない辺 9
-    （`loop-exit`、`WHEN` など）。docs/execution/coverage.md のとおり省かれる。
+- `cobaltite coverage jacoco` はその XML レポートとフォルダーにあるクラスの SMAP を読み、`run --coverage` と同じ形のカバレッジ ファイルを COBOL の ID、位置、ハッシュとともに書く。3 スイートではそれぞれ 3、4、5 プログラム、文 28、26、92（すべて実行：28、26、92）、手続き 0、0、1、分岐 4、3、8 で、各 0.17 から 0.27 秒。位置 32、29、101 すべてに `file`、`line`、`column`、`copy` がある。スイートで覆われていないものは未知である（クラスは `.java` のテキストを残さない。docs/execution/coverage.md）。したがってファイルは実行したものだけを挙げる。数は 1 か 0 だけである（JaCoCo は実行したかどうかを告げ、回数は告げない）。ファイルに決定はない。
+- バッチを `run` と同じ入力で Java で動かすと、出力（204 バイト、同じハッシュ）もレポート ファイルも同じになる。`cobaltite java --project . --classes` は 21 プログラムを 0.93 から 1.38 秒で翻訳し、Java での実行は 0.58 から 0.60 秒、`org.jacoco.cli report` は 0.49 から 0.54 秒、`coverage jacoco` は 0.40 から 0.41 秒。写したファイルは 21 プログラム、文 242（実行 213）、手続き 11、分岐 56（SQL005 のリテラル `EXECUTE IMMEDIATE` もその 1 文）で、309 の位置すべてに `file`、`line`、`column`、`copy` があり、`copy/FOOTER.cpy` の 5 つにチェーンがある。
+  - 実行には `[files]` を除き `other-files = "environment"` を付けた入力記述を使う：SQL の答えは `COBALTITE_INPUT` から読み、ファイルは Micro Focus が ASSIGN のあとの名前に読む環境変数 `dd_ORDERIN`、`dd_REPORTOUT` で与える。
+- 同じプログラム、同じ入力の `run --coverage` と比べる（JaCoCo は有無だけを告げるので、`run` の数は 0 より大きければ 1 として比べる）。写したファイルが挙げるものはすべて `run` にあり、数も同じ：文 242/242、手続き 11/11、分岐 56/56、違いなし。バッチが動くどのフェーズでも同じ（ORD009 の削除後は文 236）。`run` にあって写したファイルにないものは未知である：
+  - 自分の Java コードを持たない文 34（`CONTINUE`、`GOBACK` など）。docs/execution/coverage.md のとおり省かれる。
+  - 自分の Java コードを持たない辺 3 と、持つ辺 14（`loop-exit`、`WHEN`、実行した `ELSE` のない `IF` の `false` の辺）。Java の行がどちらを通ったかを告げない。
+  - 例外が抜けた段落の文 2 と辺 1。
   - 写したファイルに決定はない：JaCoCo に C2 も MC/DC もない。
 - サンプルのパック項目の `VALUE 0` は、上の表の Java の欠陥のために入れた。バッチ 141 から、その欠陥の再現（`VALUE` の
   ないパック項目を呼ばれたプログラムが設定する）は Java でもインタープリターと同じく合格する。回避策を外したサンプルは
