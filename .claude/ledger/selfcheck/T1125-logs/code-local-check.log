@@ -1,0 +1,16 @@
+## docs
+test case_tables_name_tests_which_are_there ... FAILED
+thread 'case_tables_name_tests_which_are_there' (2195438) panicked at crates/cobaltite-rules/tests/design_cases.rs:310:5:
+checks-of-operations.tsv:129 (CHK-149): arguments_are_looked_for_only_while_some_bytes_are_not_known_q101830_ needs the mark ` (ignored)`, not ""
+test result: FAILED. 4 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 21.87s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.91s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.81s
+## cobaltite-interp
+    Finished `dev` profile [optimized + debuginfo] target(s) in 0.48s
+## cobaltite-llvm
+    Finished `dev` profile [optimized + debuginfo] target(s) in 0.14s
+## cobaltite-java
+    Finished `dev` profile [optimized + debuginfo] target(s) in 0.46s
+## cobaltite-cli
+    Finished `dev` profile [optimized + debuginfo] target(s) in 30.55s
+## end

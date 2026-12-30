@@ -130,7 +130,7 @@
 | SRL | 010 to 029 | T1089 |
 | FML | 142 to 143 | T1089 |
 | RAD | 070 to 075 | T0377 |
-| FILES | 1042 to 1169 | T0948 |
+| FILES | 1042 to 1179 | T0948 |
 | CDL | 001 to 199 (cics-dli.tsv, only CICS; T1183 from 200) | T1182 |
 | DLI | 120 to 179, 200 to 209 | T1182 |
 | UKC | 070 to 134 | T0048 |
@@ -143,7 +143,7 @@
 | SCR | 001 to 299 | T1197 |
 | DLI | 001 to 119, 180 to 199 (dli.tsv) | T1141 |
 | GRF | 125 to 134 | T1149 |
-| FBR | 140 to 202 | T0702, T1209 |
+| FBR | 140 to 205 | T0702, T1209 |
 | ANL | 001 to 199 | T1145 (new table mf-any-length), later slices T1202 |
 | ODY | 060 to 099 | T0739, T1212 |
 | OES | 060 to 079 | T1212 |
@@ -179,4 +179,6 @@
 | DBL | 001 to 099 (new table debugging-lines) | T1213 |
 | FILES | 1170 to 1239 | T1217 |
 | OES | 080 to 087 | T1212 |
+| OES | 088, 089, 091 | T1212 |
+| DFL | 992 | T1212 |
 | OES | 090 | B302 it |

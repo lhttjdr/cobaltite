@@ -9,7 +9,7 @@ estimate_h: 7.5
 actual_min: 151
 progress: 85
 batch: 302
-state: blocked
+state: running
 worktree: /home/demo/Workspaces/koopa-rs-t0614-hitachi-run
 branch: t0614-hitachi-run
 depends: T0589 T0607 T0608 T0609 T0610 T0611
@@ -21,6 +21,8 @@ claims: OpenTP1 runtime (HITACHI-run.toml, interp dialect rules)
 Piece of the OpenTP1 split: tasks/T0589-opentp1-impl.md (Notes for others, sizes and pages) and tasks/done/T0066-*.md (Result). Builds on T0589 piece 1. Tests name the PCBL pages; docs en/zh/ja (docs/using/input/README.md#opentp1, compatibility row "Hitachi OpenTP1").
 
 ## Time
+
+- 2026-12-30 17:11 → (open) runtime-engineer (corrections of code review 2)
 
 - 2026-12-30 16:36 → 17:09 runtime-engineer (corrections of code review 1, 33 min)
 - 2026-12-30 16:01 → 16:30 runtime-engineer (commits 1 to 6 on main of batch 301, 29 min)

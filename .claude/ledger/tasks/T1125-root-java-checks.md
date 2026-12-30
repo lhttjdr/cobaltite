@@ -75,7 +75,14 @@ No slice for the proof at the end: each proves its own check. Before 1, 4 and 5 
 - 2026-12-30 16:48 runtime-engineer: a `git checkout-index -f -a` of mine reset the uncommitted tree once; restored from work-now.patch, taken seconds before, and compared: same bytes.
 - 2026-12-30 16:59 runtime-engineer: after the change cargo check --tests of interp, llvm, java without a warning, javac of the runtime, docs tests 11/11 (local-check2.log). For the code reviewer: ~/.cobaltite/scratch-moved/T1125/work-now.patch on 55d83e377. Not committed.
 
+- 2026-12-30 17:12 runtime-engineer: both reviews answered (T1125-review-5.md, T1125-review-code-1.md). One rule: a mark goes only where and when a value is stored. `forgotten` is now `stored_into`; run and compiled take nothing before an operation of which it tells the receivers. The exception for SET in `used_at` is gone, CHK-140 is `ok`. Table of all operations: design/checks-of-operations.md, section 5, "Where marks are taken away".
+- 2026-12-30 17:12 runtime-engineer, CALL ... RETURNING: not written here, waits for T0048 (`call_forgotten_before`). CHK-146 and 147 are `defect` in all three until both are in the batch; then `wrong` in checks_cases.txt has to become `yes` (the test fails until that is done). No task id stands in the design or the table, by the rule of the docs. Two gaps of T0048 seen by reading: Java keeps `call_forgotten`, and `call_forgotten_before` holds only for a program with a file which `tracks` (IBM), so not for Micro Focus after ACCEPT ... FROM ENVIRONMENT, nor for INVOKE.
+- 2026-12-30 17:12 runtime-engineer, for the PM: still silent, not changed: before SORT, MERGE, RETURN, screen and message statements, reports, FREE, SET pointer UP BY and CANCEL all marks of the program go (`stored_into` gives `None`). Named in the design as not yet.
+- 2026-12-30 17:12 runtime-engineer: code review 2 to 9 done: way out for SET ADDRESS OF (three statements, example MOVED), later use named, calls.md names CHK-059 and CHK-073, MQI test (CHK-149, needs tools/mq-test.sh) and undefined argument of OpenTP1 (CHK-148), the_guide with each row, CHK-095 and CALLS-1236, first_at_turn once, comment of Turns.
+
 ## Time
+
+- 2026-12-30 17:06 → 2026-12-30 17:12 runtime-engineer (answers to the design review and the code review)
 
 - 2026-12-30 16:45 → 2026-12-30 16:48 runtime-engineer (marks of a place which is not there)
 

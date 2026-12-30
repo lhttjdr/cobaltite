@@ -33,6 +33,7 @@ Slice 3 (76 rows) of design/mf-user-functions.md, whose design passes with T0966
 - 2026-12-30 13:16 → 13:59 internal-designer (in the time of T1142)
 - 2026-12-30 14:11 → 14:30 internal-designer (both tasks together)
 - 2026-12-30 15:00 → 16:52 runtime-engineer (in the time of T1142)
+- 2026-12-30 17:00 → 17:15 runtime-engineer (answers to review 1 of the code, both tasks)
 
 ## Result
 
