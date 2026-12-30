@@ -144,8 +144,10 @@ pub struct Seen {
     /// If it is an EXECUTE, EXECUTE IMMEDIATE or FETCH: the dynamic statement
     /// which is executed, or the one which the row comes from.
     pub executes: Option<String>,
-    /// The host variables which it uses, and what was in them. `None` for NULL.
+    /// The host variables which it uses, and what was in them, without passwords. `None` for NULL.
     pub values: Vec<(String, Option<String>)>,
+    /// One of the values has the text of a statement with a password (`password::has_secret`).
+    pub has_secret: bool,
     /// `None` if the description does not have what it needs, so that the
     /// program did not get any further, or if it is [`Seen::partial`].
     pub code: Option<i32>,
@@ -3128,17 +3130,10 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         };
         // What it executes is only known in part, so there is no answer for it.
         let partial = other.as_ref().is_some_and(|t| t.contains(PART));
-        let mut shown = cobaltite_rules::password::in_values(&s.text, texts_of(&values));
-        if let Some((_, names)) = other.as_deref().filter(|_| s.oracle.is_some() && !partial && !s.uses.is_empty()).and_then(|t| database::bound_dynamic(t).ok()) {
-            let hosts: Vec<&str> = s.uses.iter().map(|h| h.name.as_str()).collect();
-            shown = cobaltite_rules::password::in_used_values(other.as_deref().unwrap_or_default(), &names, &hosts, shown);
-        }
-        // The place-holders of OpenESQL are parameter markers.
-        if let Some(text) = other.as_deref().filter(|_| s.oracle.is_none() && !partial && !s.uses.is_empty()) {
-            let hosts: Vec<&str> = s.uses.iter().map(|h| h.name.as_str()).collect();
-            shown = cobaltite_rules::password::in_marked_values(text, &hosts, shown);
-        }
-        self.seen = Some(Seen { dynamic: dynamic.clone(), executes, values: shown, code: None, partial, ending: None });
+        let given = texts_of(&values);
+        let has_secret = cobaltite_rules::password::has_secret(&given);
+        let shown = cobaltite_rules::password::in_values(&s.text, other.as_deref(), given);
+        self.seen = Some(Seen { dynamic: dynamic.clone(), executes, values: shown, has_secret, code: None, partial, ending: None });
         if partial {
             // What it does is not known: it may lock rows (`Executing::copied_into`, T0508).
             if s.oracle.is_some() {
@@ -3747,7 +3742,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     /// descriptor of ANSI dynamic SQL or a handle, a statement of LOBs, or one after RELEASE ([`Executing::logged_off`]).
     fn ended_here(&mut self, s: &Sql<M::Place>, mut result: Result2) -> Done<()> {
         let what = words(&s.text);
-        self.seen = Some(Seen { dynamic: None, executes: None, values: Vec::new(), code: None, partial: false, ending: None });
+        self.seen = Some(Seen { dynamic: None, executes: None, values: Vec::new(), has_secret: false, code: None, partial: false, ending: None });
         self.session.unknown = None;
         self.session.cut_by_block = None;
         self.session.flags_not_known = None;
@@ -4869,14 +4864,14 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     return Ok(Result2 { ending: open_esql_errors::not_open(&s.text), ..Result2::default() });
                 }
                 let ended_by = self.session.open.get(&key).and_then(|o| o.ended_by).filter(|_| s.open_esql.is_some());
-                if let Some(why) = ended_by.and_then(|by| connections::closed_with_connection(name, by, &s.text, true)) {
+                if let Some(why) = ended_by.and_then(|by| connections::closed_with_connection(name, by, &short(&s.text), true)) {
                     return wrong(why);
                 }
                 match self.session.open.get_mut(&key) {
-                    None => wrong(format!("the cursor {name} is not open, and the description of the input has no answer for {}", s.text)),
+                    None => wrong(format!("the cursor {name} is not open, and the description of the input has no answer for {}", short(&s.text))),
                     Some(Open { ended_by: Some(by), .. }) => wrong(format!(
                         "whether the cursor {name} is still open after {by} depends on the database: the description of the input needs an answer for {}",
-                        s.text
+                        short(&s.text)
                     )),
                     // A scrollable cursor of Pro*COBOL (Programmer's Guide 23, 5.6.1.3), by the OCI
                     // which its runtime uses, as the guide points there: rows are numbered from 1,
@@ -5035,7 +5030,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 }
                 let key = self.cursor_key();
                 if let (Err(_), Some(Open { ended_by: Some(by), .. }), true) = (&answer, self.session.open.get(&key), s.open_esql.is_some()) {
-                    if let Some(why) = connections::closed_with_connection(&key.1, by, &s.text, false) {
+                    if let Some(why) = connections::closed_with_connection(&key.1, by, &short(&s.text), false) {
                         return wrong(why);
                     }
                 }
@@ -8704,10 +8699,11 @@ fn find_answer<'d, P>(
     let written = words(&s.text);
     let (own, uncounted) = (with_at(&written), with_at(without_count(&written)));
     let other_words = other.map(|t| with_at(&words(t)));
-    let own_text = cobaltite_rules::password::in_statement(&s.text);
+    let has_secret = cobaltite_rules::password::has_secret(values);
+    let own_text = cobaltite_rules::password::in_statement_with(&s.text, has_secret);
     let shown = match at {
         Some(at) => format!("{at} {own_text}"),
-        None => own_text.into_owned(),
+        None => own_text,
     };
     let s_text = short(&shown);
     // DESCRIBE INPUT and DESCRIBE BIND VARIABLES tell nothing of the select list: an answer with
@@ -8746,7 +8742,7 @@ fn find_answer<'d, P>(
     }
     let mut text = match all().count() {
         0 if other_values > 0 => {
-            let values = cobaltite_rules::password::in_values(&s.text, values.to_vec());
+            let values = cobaltite_rules::password::in_values(&s.text, other, values.to_vec());
             let shown: Vec<_> = values.iter().map(|(name, v)| format!("{name} = {}", v.as_deref().map_or("NULL".to_string(), shown_raw))).collect();
             format!("the description of the input has no answer with {} for {}", shown.join(", "), s_text)
         }
@@ -8754,7 +8750,7 @@ fn find_answer<'d, P>(
         n => format!("the description of the input has an answer for this {n} times, but not once more: {}", s_text),
     };
     if let Some(other) = other {
-        text += &format!(", which is {}", short(other));
+        text += &format!(", which is {}", short(&cobaltite_rules::password::in_statement_with(other, has_secret)));
     }
     wrong(text)
 }

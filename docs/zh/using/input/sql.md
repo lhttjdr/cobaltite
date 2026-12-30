@@ -944,20 +944,32 @@ sql CREATE LOGIN L WITH PASSWORD = '***'
 - Oracle：涉及的是 SQL Language Reference 26 中带密码的语句（第 10 至 19 章）：`USER`、`ROLE`、`DATABASE LINK` 和 `PLUGGABLE DATABASE` 的 `CREATE` 与 `ALTER`、`CREATE DATABASE`、`SET ROLE`、`GRANT`、`ALTER SYSTEM` 以及列加密的 `IDENTIFIED BY`；`ALTER USER` 的 `REPLACE`；`ADMINISTER KEY MANAGEMENT` 的密码与密钥；可插拔数据库的传输密钥。
 - SQL Server，依据 Transact-SQL 参考：
   - `PASSWORD =`、`OLD_PASSWORD =`、`NEW_PASSWORD =`、`MEDIAPASSWORD =`、`SECRET =`、`KEY_SOURCE =` 和 `IDENTITY_VALUE =` 之后的值，包括散列值：`LOGIN`、`USER`、`APPLICATION ROLE`、`CREDENTIAL`、证书和密钥的 `CREATE` 与 `ALTER`，密钥的 `OPEN`、`BACKUP` 和 `RESTORE`，`ADD SIGNATURE`，`COPY INTO`，`RESTORE`；
-  - `PWDENCRYPT`、`PWDCOMPARE`、`ENCRYPTBYPASSPHRASE`、`DECRYPTBYPASSPHRASE`、`CERTPRIVATEKEY`、用证书或非对称密钥签名或解密的函数，以及 `OPENROWSET` 和 `OPENDATASOURCE` 的参数中的密码；
+  - `PWDENCRYPT`、`PWDCOMPARE`、`ENCRYPTBYPASSPHRASE`、`DECRYPTBYPASSPHRASE`、`CERTPRIVATEKEY`、用证书或非对称密钥签名或解密的函数，以及 `OPENROWSET` 和 `OPENDATASOURCE` 的参数；
   - 系统存储过程（如 `sp_addlogin`、`sp_password`、`sp_setapprole` 和 `sp_addlinkedsrvlogin`）的密码参数，按位置或按名字；以及名字中含有 `passw`、`pwd`、`passphrase` 或 `secret` 的任何参数，也包括您自己的过程的参数。
-- Db2，依据 11.5 和 Db2 12 for z/OS 的 SQL Reference：`SET ENCRYPTION PASSWORD`；`ENCRYPT`、`ENCRYPT_TDES` 和 `DECRYPT_...` 的第二个参数；用户映射的 `REMOTE_PASSWORD`；`CREATE SERVER` 的 `PASSWORD` 和 `CONNECTSTRING`；外部表的密钥；`ADMIN_JOB_SUBMIT` 等 Db2 过程的密码。提示（`WITH HINT`）照常显示。
-- 语句在 `EXECUTE IMMEDIATE`、`PREPARE`、语句块或 `EXEC ('...')` 的字面量中，或者动态语句在宿主变量中时，也是如此；用 `||` 或 `+` 拼接到密码位置的变量也一样，包括由 `USING` 为占位符或参数标记（`?`）给出其值的情况。
-- 拼接的内容只在语句本身中识别。以下几种按原样显示：`EXECUTE IMMEDIATE :A || :P` 中 `IDENTIFIED BY` 位于 `:A` 的值里时 `:P` 的值；PL/SQL 变量以字面量形式给出的密码（`PW VARCHAR2(30) := 'Secret9'`），Db2 的 SQL PL 变量也一样；`xp_cmdshell` 的命令中的密码。
-- 文本中的每条语句都会检查，包括查询和 `;` 之后的语句，`EXEC`、`sp_executesql` 和 `OPENQUERY` 的文本中的语句，以及语句块中的语句。
-- 在 `SELECT`、`INSERT`、`UPDATE`、`DELETE` 和 `MERGE` 中（包括游标的查询和语句块中的这些语句），名为 `PASSWORD` 或 `SECRET` 的列是您自己的列，其值照常显示。在其他语句中 `PASSWORD = 'x'` 会隐藏。
-- Transact-SQL 变量的名字含有 `passw`、`pwd`、`passphrase` 或 `secret` 时（`DECLARE @PWD NVARCHAR(50) = 'Secret9'`），或者同一文本把它用作密码时（`EXEC sp_addlogin 'L', @B`），其值会隐藏。
-- 程序中含有密码的 `MOVE` 或 `VALUE` 按原样显示；`cobaltite parse` 和 `query` 以及覆盖率的 HTML 报告按源程序原文输出。Java 译文保留程序的注释：其中完整的 `EXEC SQL ... END-EXEC` 的密码会隐藏，其他文字中只隐藏引号内的密码。
+- Db2，依据 11.5 和 Db2 12 for z/OS 的 SQL Reference：`SET ENCRYPTION PASSWORD`；`ENCRYPT`、`ENCRYPT_TDES` 和 `DECRYPT_...` 的参数；用户映射的 `REMOTE_PASSWORD`；`CREATE SERVER` 的 `PASSWORD` 和 `CONNECTSTRING`；外部表的密钥；`ADMIN_JOB_SUBMIT` 等 Db2 过程的密码。`SET ENCRYPTION PASSWORD` 的提示（`WITH HINT`）照常显示。
+- 语句在 `EXECUTE IMMEDIATE`、`PREPARE`、语句块或 `EXEC ('...')` 的字面量中，或者在宿主变量中时，也是如此。
+- **如果无法得知哪个值是密码，则整个文本的所有字面量及其宿主变量的所有值都会隐藏**，不论它们位于哪条语句、哪个过程或哪个函数中：
+  - 字面量或宿主变量的值中有带密码的子句时：`EXEC MINE 'ALTER LOGIN L WITH PASSWORD = @P', 'Secret9'`；含有 `PWD=` 的连接字符串也一样；
+  - 文本中有上述函数或过程之一，或者有 Cobaltite 不能确认不带密码的 `sp_...` 或 `xp_...` 过程时，包括您自己以此命名的过程；
+  - Transact-SQL 变量有这样的名字时（`DECLARE @PWD NVARCHAR(50) = 'Secret9'`）；
+  - 字面量仅为这类函数或过程的名字时：`EXEC P 'sp_addlogin', 'L', 'Secret9'`；
+  - 执行的文本或过程未知时：`EXEC (@S)`、`EXEC @P 'a'`、`EXECUTE IMMEDIATE S USING 'a'`。
+  过程的参数不带引号或写在方括号中时也会隐藏：`EXEC sp_addlogin L, Secret9`。
+- URL 中的密码在每个字面量和每个值中都会隐藏：`http://U:Secret9@H/P` 显示为 `http://U:***@H/P`。如果 URL 由多个字面量或值拼接而成，则全部隐藏。
+- `EXECUTE` 或 `OPEN` 通过 `USING`、描述符或 SQLDA 传给动态语句的值，在该语句与密码有关时，或者只知道其文本的一部分时，全部隐藏。
+- 整个文本是一条单纯的 `SELECT`、`INSERT`、`UPDATE` 或 `DELETE`，或者是 `DECLARE CURSOR` 或 `OPEN ... FOR` 的查询，并且其中没有上述任何一项时，名为 `PASSWORD`、`SECRET` 等的列的值照常显示：`SELECT A FROM T WHERE PASSWORD = 'x'`。
+- 因此不是密码的值也可能被隐藏：在语句块、触发器、视图、`CHECK`、`CREATE INDEX ... WHERE`、`MERGE` 或 `WITH` 之后的查询中，或者与以其他语句命名的列（`BACKUP`、`CALL`）同时出现时，这种列的值；`ENCRYPT` 的密码旁边的数据；以及 `'PASSWORD = 1'` 或 `'identified by name'` 这类字面量旁边的内容。只有单词本身（`'PASSWORD CHANGED'`）则不会隐藏任何内容。
+- 以下几种按原样显示，因为同一文本中没有任何内容表明有密码：
+  - PL/SQL 的变量，或 Db2 的 SQL PL 的变量：`PW VARCHAR2(30) := 'Secret9'`；
+  - `DBMS_SQL.BIND_VARIABLE(C, ':P', 'Secret9')`，与语句的文本不在同一语句块中时；
+  - 字面量或宿主变量的值里的注释：`EXECUTE IMMEDIATE 'ALTER USER A /* IDENTIFIED BY p */ PROFILE P'`。语句本身的注释除 Java 类外不会出现在这些输出中；
+  - 宿主变量的值含有子句，而文本不带这些值显示时（如 `cobaltite ir`、图以及 `FETCH` 的记录），该变量旁边的字面量：`EXEC MINE :A, 'Secret9'`。
+- 程序中含有密码的 `MOVE` 或 `VALUE` 按原样显示；`cobaltite parse` 和 `query` 以及覆盖率的 HTML 报告按源程序原文输出。Java 译文保留程序的注释：其中完整的 `EXEC SQL ... END-EXEC` 的密码会隐藏，其他文字中只隐藏引号内或 URL 中的密码。
 - 尚未隐藏：只在 PostgreSQL、MySQL 和 Db2 for i 的参考手册中出现的形式，因为尚未为此查阅这些手册。
 - `CONNECT`：见 [OpenESQL](openesql.md)。
 - 受影响的情况：在这些输出中查找密码的程序现在得到 `***`。输入描述文件需要程序中原来的密码，因此从 `cobaltite sql` 的输出或消息中复制的答案，要先把 `***` 换成密码才能匹配。
 
-测试：`passwords_of_statements_of_oracle_are_not_shown`（run、Java）、`passwords_of_statements_of_oracle_are_not_in_the_graph`、`commands_show_no_password`、`comments_have_no_password_of_statements_of_oracle`、`each_statement_of_oracle_hides_its_password`、`passwords_of_statements_of_sql_server_and_db2_are_not_shown`（run、Java）、`passwords_of_statements_of_sql_server_and_db2_are_not_in_the_graph`、`commands_show_no_password_of_sql_server_and_db2`、`comments_have_no_password_of_statements_of_sql_server_and_db2`、`each_statement_of_sql_server_and_db2_hides_its_password`、`passwords_of_sql_server_and_db2_and_what_is_none`、`passwords_are_hidden_as_in_rust`（Java）。
+测试：`passwords_of_statements_of_oracle_are_not_shown`（run、Java）、`passwords_of_statements_of_oracle_are_not_in_the_graph`、`commands_show_no_password`、`comments_have_no_password_of_statements_of_oracle`、`each_statement_of_oracle_hides_its_password`、`passwords_of_statements_of_sql_server_and_db2_are_not_shown`（run、Java）、`passwords_of_statements_of_sql_server_and_db2_are_not_in_the_graph`、`commands_show_no_password_of_sql_server_and_db2`、`comments_have_no_password_of_statements_of_sql_server_and_db2`、`each_statement_of_sql_server_and_db2_hides_its_password`、`passwords_of_sql_server_and_db2_and_what_is_none`、`values_given_to_a_statement_with_a_password_are_not_shown`、`a_password_which_copy_or_replace_brings_is_not_shown`、`passwords_are_hidden_as_in_rust`（Java）。
 
 ## 被拒绝的 Pro*COBOL 语句
 

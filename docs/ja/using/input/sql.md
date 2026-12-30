@@ -944,20 +944,32 @@ sql CREATE LOGIN L WITH PASSWORD = '***'
 - Oracle：対象は SQL Language Reference 26 でパスワードを持つ文です（第 10 章～第 19 章）。`USER`、`ROLE`、`DATABASE LINK`、`PLUGGABLE DATABASE` の `CREATE` と `ALTER`、`CREATE DATABASE`、`SET ROLE`、`GRANT`、`ALTER SYSTEM`、列の暗号化の `IDENTIFIED BY`、`ALTER USER` の `REPLACE`、`ADMINISTER KEY MANAGEMENT` のパスワードとシークレット、プラガブル・データベースのトランスポート・シークレットです。
 - SQL Server（Transact-SQL リファレンスによる）：
   - `PASSWORD =`、`OLD_PASSWORD =`、`NEW_PASSWORD =`、`MEDIAPASSWORD =`、`SECRET =`、`KEY_SOURCE =`、`IDENTITY_VALUE =` の後の値。ハッシュも含みます。`LOGIN`、`USER`、`APPLICATION ROLE`、`CREDENTIAL`、証明書、キーの `CREATE` と `ALTER`、キーの `OPEN`、`BACKUP`、`RESTORE`、`ADD SIGNATURE`、`COPY INTO`、`RESTORE` です。
-  - `PWDENCRYPT`、`PWDCOMPARE`、`ENCRYPTBYPASSPHRASE`、`DECRYPTBYPASSPHRASE`、`CERTPRIVATEKEY`、証明書または非対称キーで署名や復号をする関数、`OPENROWSET`、`OPENDATASOURCE` の引数にあるパスワード。
+  - `PWDENCRYPT`、`PWDCOMPARE`、`ENCRYPTBYPASSPHRASE`、`DECRYPTBYPASSPHRASE`、`CERTPRIVATEKEY`、証明書または非対称キーで署名や復号をする関数、`OPENROWSET`、`OPENDATASOURCE` の引数。
   - システム ストアド プロシージャ（`sp_addlogin`、`sp_password`、`sp_setapprole`、`sp_addlinkedsrvlogin` など）のパスワードの引数。位置でも名前でも同じです。また、名前に `passw`、`pwd`、`passphrase`、`secret` を含むすべてのパラメータ。利用者自身のプロシージャのものも含みます。
-- Db2（11.5 と Db2 12 for z/OS の SQL Reference による）：`SET ENCRYPTION PASSWORD`、`ENCRYPT`、`ENCRYPT_TDES`、`DECRYPT_...` の 2 番目の引数、ユーザー マッピングの `REMOTE_PASSWORD`、`CREATE SERVER` の `PASSWORD` と `CONNECTSTRING`、外部表の秘密キー、`ADMIN_JOB_SUBMIT` など Db2 のプロシージャのパスワード。ヒント（`WITH HINT`）は表示します。
-- 文が `EXECUTE IMMEDIATE`、`PREPARE`、ブロック、`EXEC ('...')` のリテラルの中にあるときも、動的な文がホスト変数の中にあるときも同じです。`||` や `+` でパスワードの位置につなぐ変数も、`USING` がプレースホルダーやパラメータ マーカー（`?`）にその値を渡す場合を含めて同じです。
-- つないだ内容は、その文の中でだけ読み取ります。次のものはそのまま表示します。`EXECUTE IMMEDIATE :A || :P` で `IDENTIFIED BY` が `:A` の値の中にあるときの `:P` の値と、PL/SQL の変数がリテラルとして持つパスワード（`PW VARCHAR2(30) := 'Secret9'`。Db2 の SQL PL の変数も同じです）、`xp_cmdshell` のコマンドの中のパスワードです。
-- テキストの中のどの文も調べます。問合せと `;` の後の文、`EXEC`、`sp_executesql`、`OPENQUERY` のテキストの中の文、ブロックの中の文も同じです。
-- `SELECT`、`INSERT`、`UPDATE`、`DELETE`、`MERGE` では（カーソルの問合せやブロックの中のものも含みます）、`PASSWORD` や `SECRET` という名前の列は利用者自身の列なので、その値を表示します。ほかの文では `PASSWORD = 'x'` を隠します。
-- Transact-SQL の変数の値は、名前に `passw`、`pwd`、`passphrase`、`secret` を含むとき（`DECLARE @PWD NVARCHAR(50) = 'Secret9'`）、または同じテキストがそれをパスワードとして使うとき（`EXEC sp_addlogin 'L', @B`）に隠します。
-- パスワードを含むプログラムの `MOVE` や `VALUE` は、そのまま表示します。`cobaltite parse` と `query`、カバレッジの HTML レポートは、ソースを書かれたとおりに出力します。Java への変換はプログラムの注釈を残します。注釈の中では、完全な `EXEC SQL ... END-EXEC` のパスワードを隠し、それ以外では引用符の中のものだけを隠します。
+- Db2（11.5 と Db2 12 for z/OS の SQL Reference による）：`SET ENCRYPTION PASSWORD`、`ENCRYPT`、`ENCRYPT_TDES`、`DECRYPT_...` の引数、ユーザー マッピングの `REMOTE_PASSWORD`、`CREATE SERVER` の `PASSWORD` と `CONNECTSTRING`、外部表の秘密キー、`ADMIN_JOB_SUBMIT` など Db2 のプロシージャのパスワード。`SET ENCRYPTION PASSWORD` のヒント（`WITH HINT`）は表示します。
+- 文が `EXECUTE IMMEDIATE`、`PREPARE`、ブロック、`EXEC ('...')` のリテラルの中にあるときも、ホスト変数の中にあるときも同じです。
+- **どの値がパスワードか分からないときは、テキスト全体のすべてのリテラルと、そのホスト変数のすべての値を隠します**。どの文、プロシージャ、関数の中にあっても同じです。
+  - リテラルまたはホスト変数の値に、パスワードを持つ句があるとき：`EXEC MINE 'ALTER LOGIN L WITH PASSWORD = @P', 'Secret9'`。`PWD=` を含む接続文字列も同じです。
+  - 上の関数やプロシージャのどれかがあるとき、またはパスワードを持たないと Cobaltite が確認できない `sp_...` か `xp_...` のプロシージャがあるとき。利用者自身のそのような名前のプロシージャも含みます。
+  - Transact-SQL の変数がそのような名前を持つとき（`DECLARE @PWD NVARCHAR(50) = 'Secret9'`）。
+  - リテラルがそのような関数やプロシージャの名前だけのとき：`EXEC P 'sp_addlogin', 'L', 'Secret9'`。
+  - 実行するテキストやプロシージャが分からないとき：`EXEC (@S)`、`EXEC @P 'a'`、`EXECUTE IMMEDIATE S USING 'a'`。
+  プロシージャの引数は、引用符がないときも角括弧の中にあるときも隠します：`EXEC sp_addlogin L, Secret9`。
+- URL の中のパスワードは、どのリテラルと値の中でも隠します：`http://U:Secret9@H/P` は `http://U:***@H/P` と表示します。URL を複数のリテラルや値からつなぐときは、そのすべてを隠します。
+- `EXECUTE` や `OPEN` が `USING`、記述子、SQLDA で動的な文に渡す値は、その文がパスワードに関わるとき、またはテキストの一部しか分からないときに、すべて隠します。
+- テキスト全体が 1 つの単純な `SELECT`、`INSERT`、`UPDATE`、`DELETE`、または `DECLARE CURSOR` か `OPEN ... FOR` の問合せで、上のどれも含まないときは、`PASSWORD` や `SECRET` のような名前の列の値を表示します：`SELECT A FROM T WHERE PASSWORD = 'x'`。
+- そのため、パスワードでない値を隠すことがあります。ブロック、トリガー、ビュー、`CHECK`、`CREATE INDEX ... WHERE`、`MERGE`、`WITH` の後の問合せの中や、ほかの文の名前の列（`BACKUP`、`CALL`）と一緒にあるときのそのような列の値、`ENCRYPT` のパスワードと並ぶデータ、`'PASSWORD = 1'` や `'identified by name'` のようなリテラルと並ぶものです。語だけのもの（`'PASSWORD CHANGED'`）は何も隠しません。
+- 次のものは、同じテキストの中にパスワードを示すものがないため、そのまま表示します。
+  - PL/SQL の変数と、Db2 の SQL PL の変数：`PW VARCHAR2(30) := 'Secret9'`。
+  - 文のテキストとは別のブロックにある `DBMS_SQL.BIND_VARIABLE(C, ':P', 'Secret9')`。
+  - リテラルの中またはホスト変数の値の中の注釈：`EXECUTE IMMEDIATE 'ALTER USER A /* IDENTIFIED BY p */ PROFILE P'`。文自身の注釈は、Java のクラスを除いて、これらの出力に現れません。
+  - 値に句があるホスト変数と並ぶリテラルで、テキストを値なしで表示するとき（`cobaltite ir`、グラフ、`FETCH` の記録など）：`EXEC MINE :A, 'Secret9'`。
+- パスワードを含むプログラムの `MOVE` や `VALUE` は、そのまま表示します。`cobaltite parse` と `query`、カバレッジの HTML レポートは、ソースを書かれたとおりに出力します。Java への変換はプログラムの注釈を残します。注釈の中では、完全な `EXEC SQL ... END-EXEC` のパスワードを隠し、それ以外では引用符の中と URL の中のものだけを隠します。
 - まだ隠さないもの：PostgreSQL、MySQL、Db2 for i のリファレンスにだけある形式。これらのリファレンスは、まだこのために調べていません。
 - `CONNECT`：[OpenESQL](openesql.md) を参照してください。
 - 影響を受ける場合：これらの出力からパスワードを探すプログラムには `***` が見えます。入力の記述ファイルにはプログラムにあるとおりのパスワードが必要なので、`cobaltite sql` の出力やメッセージから写した答えは、`***` をパスワードに置き換えるまで一致しません。
 
-テスト：`passwords_of_statements_of_oracle_are_not_shown`（run、Java）、`passwords_of_statements_of_oracle_are_not_in_the_graph`、`commands_show_no_password`、`comments_have_no_password_of_statements_of_oracle`、`each_statement_of_oracle_hides_its_password`、`passwords_of_statements_of_sql_server_and_db2_are_not_shown`（run、Java）、`passwords_of_statements_of_sql_server_and_db2_are_not_in_the_graph`、`commands_show_no_password_of_sql_server_and_db2`、`comments_have_no_password_of_statements_of_sql_server_and_db2`、`each_statement_of_sql_server_and_db2_hides_its_password`、`passwords_of_sql_server_and_db2_and_what_is_none`、`passwords_are_hidden_as_in_rust`（Java）。
+テスト：`passwords_of_statements_of_oracle_are_not_shown`（run、Java）、`passwords_of_statements_of_oracle_are_not_in_the_graph`、`commands_show_no_password`、`comments_have_no_password_of_statements_of_oracle`、`each_statement_of_oracle_hides_its_password`、`passwords_of_statements_of_sql_server_and_db2_are_not_shown`（run、Java）、`passwords_of_statements_of_sql_server_and_db2_are_not_in_the_graph`、`commands_show_no_password_of_sql_server_and_db2`、`comments_have_no_password_of_statements_of_sql_server_and_db2`、`each_statement_of_sql_server_and_db2_hides_its_password`、`passwords_of_sql_server_and_db2_and_what_is_none`、`values_given_to_a_statement_with_a_password_are_not_shown`、`a_password_which_copy_or_replace_brings_is_not_shown`、`passwords_are_hidden_as_in_rust`（Java）。
 
 ## 拒否する Pro*COBOL の文
 

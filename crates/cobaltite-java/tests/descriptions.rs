@@ -51,19 +51,33 @@ public class ParseDescription {
 }
 "#;
 
-/// Writes what `CobolSql.withoutPassword` shows of each text of a file, one after another with U+0000 between them.
+/// Writes what `CobolSql.withoutPassword` shows of each text of a file, and `CobolSql.withoutPasswords` of the values of host variables, one
+/// after another with U+0000 between them.
 const HIDE: &str = r#"
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Paths;
+import java.util.List;
 
 public class HidePasswords {
     public static void main(String[] args) throws Exception {
         PrintStream out = new PrintStream(System.out, false, "UTF-8");
         for (String text : new String(Files.readAllBytes(Paths.get(args[0])), StandardCharsets.UTF_8).split("\\x00", -1)) {
+            long begin = System.nanoTime();
             out.print(CobolSql.withoutPassword(text));
             out.print('\0');
+            List<CobolDescription.Pair<String, String>> values = List.of(new CobolDescription.Pair<>(":Q", "p"), new CobolDescription.Pair<>(":NAME", args.length > 1 ? text : "UID=U;PWD=p"));
+            for (String executed : new String[] {null, text}) {
+                for (CobolDescription.Pair<String, String> v : CobolSql.withoutPasswords(executed == null ? text : "EXECUTE S1 USING :Q", executed, values)) {
+                    out.print(v.second + "|");
+                }
+            }
+            out.print('\0');
+            // Of 1 MB, each kind alone: one which is not read in one pass takes longer.
+            if (System.nanoTime() - begin > 60_000_000_000L) {
+                throw new IllegalStateException("takes too long: " + text.substring(0, Math.min(60, text.length())));
+            }
         }
         out.flush();
     }
@@ -382,7 +396,7 @@ fn the_rows_with_passwords_are_those_of_rust() {
 include!("../../cobaltite-core/tests/data/combinations.rs");
 
 /// Java hides the same as Rust in each form with a password (CONNECT, and the statements of Oracle, SQL Server and Db2), whole and cut at
-/// each place, at each place of a text and in each notation, and in the texts which show what is no password and what is joined.
+/// each place, at each place of a text and in each notation, behind everything, and in the texts which show what is no password and what is joined.
 #[test]
 fn passwords_are_hidden_as_in_rust() {
     let mut texts: Vec<String> = Vec::new();
@@ -403,15 +417,40 @@ fn passwords_are_hidden_as_in_rust() {
     }
     texts.extend(combinations(include_str!("../../cobaltite-core/tests/data/statement-passwords.txt"), true).into_iter().map(|(_, t)| t));
     texts.extend(combinations(include_str!("../../cobaltite-core/tests/data/sqlserver-db2-passwords.txt"), false).into_iter().map(|(_, t)| t));
+    texts.extend(behind_everything());
     assert!(texts.len() > 40000, "{}", texts.len());
-    let file = classes().join("passwords.txt");
+    same_as_in_rust("passwords", &texts, false);
+}
+
+/// 1 MB of each part over and over is read in Java in one pass too, as a statement and as a value, with the result of Rust.
+#[test]
+fn long_texts_are_hidden_as_in_rust() {
+    let texts: Vec<String> = long_texts(1 << 20).into_iter().map(|(_, t)| t).collect();
+    same_as_in_rust("long-passwords", &texts, true);
+}
+
+/// Compares what both show of `texts`, and of the values of host variables, one of which is the text itself with `as_value`.
+fn same_as_in_rust(name: &str, texts: &[String], as_value: bool) {
+    let file = classes().join(format!("{name}.txt"));
     std::fs::write(&file, texts.join("\0")).unwrap();
-    let run = Command::new("java").args(["-XX:TieredStopAtLevel=1", "-XX:+UseSerialGC", "-XX:-UsePerfData", "-cp"]).arg(classes()).arg("HidePasswords").arg(&file).output().expect("java");
+    let mut java = Command::new("java");
+    java.args(["-XX:TieredStopAtLevel=1", "-XX:+UseSerialGC", "-XX:-UsePerfData", "-cp"]).arg(classes()).arg("HidePasswords").arg(&file);
+    let run = java.args(as_value.then_some("value")).output().expect("java");
     assert!(run.status.success(), "{}", String::from_utf8_lossy(&run.stderr));
     let shown = String::from_utf8(run.stdout).unwrap();
     let shown: Vec<&str> = shown.split('\0').collect();
-    assert_eq!(shown.len(), texts.len() + 1);
-    for (text, java) in texts.iter().zip(shown) {
-        assert_eq!(cobaltite_rules::password::in_statement(text), java, "{text}");
+    assert_eq!(shown.len(), 2 * texts.len() + 1);
+    for (text, java) in texts.iter().zip(shown.chunks(2)) {
+        let start: String = text.chars().take(300).collect();
+        assert!(cobaltite_rules::password::in_statement(text) == java[0], "{start}\n{:.300}", java[0]);
+        let mut values = String::new();
+        for executed in [None, Some(text.as_str())] {
+            let given = vec![(":Q".to_string(), Some("p".to_string())), (":NAME".to_string(), Some(if as_value { text.clone() } else { "UID=U;PWD=p".into() }))];
+            let statement = if executed.is_none() { text } else { "EXECUTE S1 USING :Q" };
+            for (_, v) in cobaltite_rules::password::in_values(statement, executed, given) {
+                values += &(v.unwrap() + "|");
+            }
+        }
+        assert!(values == java[1], "{start}\n{values:.300}\n{:.300}", java[1]);
     }
 }

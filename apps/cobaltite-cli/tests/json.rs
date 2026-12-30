@@ -854,6 +854,29 @@ fn no_part_of_a_statement_which_was_skipped_shows_a_password() {
     assert_eq!(read, 1, "no skipped part is in the index");
 }
 
+/// A password which COPY or REPLACE brings into a part which the grammar skips is hidden too, by the whole statement (Transact-SQL
+/// reference, OPENROWSET: `'datasource'; 'user'; 'password'`).
+#[test]
+fn a_password_which_copy_or_replace_brings_is_not_shown() {
+    let program = "       IDENTIFICATION DIVISION.
+       PROGRAM-ID. P.
+       PROCEDURE DIVISION.
+           REPLACE ==XXX== BY =='Secret9'==.
+           EXEC SQL SELECT A FROM OPENROWSET('P', 'S'; 'U';
+             XXX, 'SELECT 1') END-EXEC.
+           EXEC SQL SELECT A FROM OPENROWSET('P', 'S'; 'U';
+             COPY PW. , 'SELECT 1') END-EXEC.
+           STOP RUN.
+";
+    let f = Folder::new("no-password-by-copy", &[("p.cbl", program), ("PW.cpy", "             'Secret9'\n")]);
+    for command in ["unknown", "ir", "java"] {
+        let run = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args([command, "--preprocess", "p.cbl"]).current_dir(&f.0).output().unwrap();
+        let said = format!("{}{}", String::from_utf8_lossy(&run.stdout), String::from_utf8_lossy(&run.stderr));
+        let shown: Vec<&str> = said.lines().filter(|l| l.contains("Secret9") && (command != "java" || l.contains("/**"))).collect();
+        assert!(shown.is_empty() && said.contains("***"), "{command}: {said}");
+    }
+}
+
 /// A lowering error (run.program.not-executable) in a copybook has the COPY chain too, as the
 /// errors of the statements and of check do (docs/using/json.md, Positions).
 #[test]

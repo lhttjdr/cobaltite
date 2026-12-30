@@ -54,7 +54,8 @@ pub fn without_passwords(statement: &Tree, tokens: &[TokenRef]) -> String {
     let mut own: Vec<(Option<Range<usize>>, Range<usize>)> = Vec::new();
     let text = join(tokens, &mut |t, place| own.push((in_whole.get(&Rc::as_ptr(t)).cloned(), place)));
     let mut places: Vec<Range<usize>> = Vec::new();
-    for hidden in cobaltite_core::password::places(&whole) {
+    let of_whole = cobaltite_core::password::places(&whole);
+    for hidden in &of_whole {
         let part = |(w, o): &(Option<Range<usize>>, Range<usize>)| {
             let w = w.as_ref()?;
             let (start, end) = (hidden.start.max(w.start), hidden.end.min(w.end));
@@ -65,9 +66,9 @@ pub fn without_passwords(statement: &Tree, tokens: &[TokenRef]) -> String {
             places.push(first.start..parts.last().map_or(first.end, |l| l.end));
         }
     }
-    // What COPY or REPLACE changed is not in the whole statement: it is read alone.
+    // What COPY or REPLACE changed is not in the whole statement: it is read alone, and if that has a password, each literal can be it.
     if own.iter().any(|(w, _)| w.is_none()) {
-        places.extend(cobaltite_core::password::places(&text));
+        places.extend(cobaltite_core::password::places_with(&text, !of_whole.is_empty()));
         places.sort_by_key(|p| (p.start, p.end));
         places.dedup_by(|p, before| p.start < before.end && { before.end = before.end.max(p.end); true });
     }

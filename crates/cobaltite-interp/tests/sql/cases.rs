@@ -20431,7 +20431,7 @@ fn passwords_of_statements_of_oracle_are_not_shown() {
     assert_eq!((out.as_str(), result), ("+0000000000\n", Ok(0)));
     let seen: Vec<String> = d.statements().iter().map(|s| format!("{} {:?} {:?} {:?}", s.text, s.dynamic, s.executes, s.values)).collect();
     assert!(seen.len() == 3 && !seen.concat().contains("Secret9"), "{seen:?}");
-    assert!(seen[0].contains("ALTER USER U IDENTIFIED BY ***") && seen[2].contains("***") && seen[2].contains("\"U"), "{seen:?}");
+    assert!(seen[0].contains("ALTER USER U IDENTIFIED BY ***") && seen[2].contains("***"), "{seen:?}");
 }
 
 /// The passwords of the statements of SQL Server and Db2 (Transact-SQL reference; Db2 11.5 SQL Reference; Db2 for z/OS 12 SQL Reference,
@@ -20477,13 +20477,66 @@ fn passwords_of_statements_of_sql_server_and_db2_are_not_shown() {
     let seen: Vec<String> = d.statements().iter().map(|s| format!("{} {:?} {:?} {:?}", s.text, s.dynamic, s.executes, s.values)).collect();
     assert!(seen.len() == 3 && !seen.concat().contains("Secret9"), "{seen:?}");
     assert!(seen[0].contains("CREATE LOGIN L WITH PASSWORD = '***'") && seen[2].contains("***"), "{seen:?}");
-    // A host variable behind another statement holds a statement; that of INSERT has a value.
+    // A host variable behind another statement holds a statement with a password, so the value of INSERT can be one too.
     let block = "EXECUTE BEGIN INSERT INTO T VALUES (:NAME); EXECUTE IMMEDIATE :Q; END;";
     let procedure = format!("MOVE 'Me' TO NAME. MOVE \"{login}\" TO Q. SQL{{{block}}}. DISPLAY SQLCODE.");
     let (out, result, d) = outcome_for(&answer(block, "sqlcode = 0"), &source(&procedure), true);
     assert_eq!((out.as_str(), result), ("+0000000000\n", Ok(0)));
     let seen: Vec<String> = d.statements().iter().map(|s| format!("{:?}", s.values)).collect();
-    assert!(seen.len() == 1 && seen[0].contains("PASSWORD = '***'") && seen[0].contains("Me") && !seen[0].contains("Secret9"), "{seen:?}");
+    assert!(seen.len() == 1 && seen[0].contains("PASSWORD = '***'") && !seen[0].contains("Me") && !seen[0].contains("Secret9"), "{seen:?}");
+}
+
+/// A value which is given to a statement with a password is not shown either: in the message about answers for other values, in the record,
+/// by USING, by a descriptor of ANSI dynamic SQL (Pro*COBOL Programmer's Guide 10.2, 10-10) and by an SQLDA, and also if only a part of
+/// the text is known (Db2 11.5 SQL Reference, p. 1881; SQL Language Reference 26, ALTER USER). PWD-044 to 046.
+#[test]
+fn values_given_to_a_statement_with_a_password_are_not_shown() {
+    let seen = |d: &Described| d.statements().iter().map(|s| format!("{} {:?} {:?} {:?}", s.text, s.dynamic, s.executes, s.values)).collect::<Vec<_>>();
+    let refused = |text: &str, with: &str, oracle: bool| {
+        let toml = [answer("PREPARE ...", "sqlcode = 0"), answer(text, &format!("with = {{ {with} = 'other' }}\nsqlcode = 0"))].concat();
+        let procedure = format!("MOVE \"{text}\" TO Q. SQL{{PREPARE S1 FROM :Q}}. MOVE 'Secret9' TO DT. SQL{{EXECUTE S1 USING :DT}}. DISPLAY 'NOT REFUSED'.");
+        let (out, result, d) = outcome_for(&toml, &source(&procedure), oracle);
+        assert_eq!(out, "", "{text}");
+        (result.unwrap_err(), seen(&d))
+    };
+    for (text, oracle) in [("SET ENCRYPTION PASSWORD = ?", false), ("ALTER USER U IDENTIFIED BY :A", true), ("EXEC sp_addlogin ?", false)] {
+        let (failed, seen) = refused(text, "DT", oracle);
+        assert!(failed.contains("has no answer with :DT = *** for EXECUTE S1 USING :DT, which is ") && !failed.contains("Secret9"), "{text}: {failed}");
+        assert!(seen[1].contains("(\":DT\", Some(\"***\"))") && !seen.concat().contains("Secret9"), "{text}: {seen:?}");
+    }
+    // A plain statement shows it.
+    let (failed, seen) = refused("DELETE FROM T WHERE K = ?", "DT", false);
+    assert!(failed.contains("has no answer with :DT = Secret9") && seen[1].contains("Secret9"), "{failed} {seen:?}");
+    // A value which holds a statement opens the literals of the statement which gets it, and the message has none of both.
+    let call = "CALL MINE(:Q, 'Secret9')";
+    let toml = answer(call, "with = { Q = 'other' }\nsqlcode = 0");
+    let (_, result, d) = outcome(&toml, &source(&format!("MOVE \"SET ENCRYPTION PASSWORD = 'Secret9'\" TO Q. SQL{{{call}}}.")));
+    let failed = result.unwrap_err();
+    assert!(failed.contains("CALL MINE(:Q, '***')") && failed.contains("SET ENCRYPTION PASSWORD = '***'") && !failed.contains("Secret9"), "{failed}");
+    let shown = format!("{:?}", d.statements().iter().map(|s| (&s.text, &s.values)).collect::<Vec<_>>());
+    assert!(shown.contains("CALL MINE(:Q, '***')") && !shown.contains("Secret9"), "{shown}");
+
+    // Only a part of the text is known.
+    let other = "other-sql = { sqlcode = 0 }\n";
+    let of_parameter = |procedure: &str| source(procedure).replace("\nPROCEDURE DIVISION.\n", "\nLINKAGE SECTION.\n01 W PIC X(10).\nPROCEDURE DIVISION USING W.\n");
+    let part = "MOVE SPACES TO Q. STRING 'DELETE FROM T WHERE K = ? AND ' W DELIMITED BY SIZE INTO Q. SQL{PREPARE S1 FROM :Q}. MOVE 'Secret9' TO DT. SQL{EXECUTE S1 USING :DT}. DISPLAY 'ON'.";
+    let (out, result, d) = outcome(other, &of_parameter(part));
+    assert_eq!((out.as_str(), result), ("ON\n", Ok(0)));
+    assert!(d.statements()[1].partial && d.statements()[1].values == [(":DT".to_string(), Some("***".to_string()))], "{:?}", d.statements());
+
+    // By a descriptor, whose names are those of the place-holders, and by an SQLDA, which has none.
+    let more = format!("{DATA}\n01 T1 PIC S9(9) COMP VALUE 96. 01 L1 PIC S9(9) COMP VALUE 30. 01 N1 PIC S9(9) COMP VALUE 1.");
+    let ansi = "MOVE 'ALTER USER U IDENTIFIED BY :A' TO Q. SQL{PREPARE S1 FROM :Q}. MOVE 'Secret9' TO DT. SQL{ALLOCATE DESCRIPTOR 'in'}.
+        SQL{SET DESCRIPTOR 'in' COUNT = :N1}. SQL{SET DESCRIPTOR 'in' VALUE 1 TYPE = :T1, LENGTH = :L1, DATA = :DT}. SQL{EXECUTE S1 USING DESCRIPTOR 'in'}. DISPLAY 'ON'.";
+    let options = Some(OracleOptions::of(&[&["DYNAMIC=ANSI".to_string()]]).unwrap());
+    let sqlda = "MOVE 1 TO SQLN SQLD. MOVE 452 TO SQLTYPE(1) MOVE 30 TO SQLLEN(1) SET SQLDATA(1) TO ADDRESS OF DT. MOVE 'SET ENCRYPTION PASSWORD = ?' TO Q.
+        SQL{PREPARE S1 FROM :Q}. MOVE 'Secret9' TO DT. SQL{EXECUTE S1 USING DESCRIPTOR :SQLDA}. DISPLAY 'ON'.";
+    for (procedure, options) in [(ansi, options), (sqlda, None)] {
+        let (out, result, d) = outcome_with(other, &source(procedure).replace(DATA, &more), options);
+        assert_eq!((out.as_str(), result), ("ON\n", Ok(0)), "{procedure}");
+        let last = d.statements().last().unwrap();
+        assert!(last.values.len() == 1 && last.values[0].1.as_deref() == Some("***"), "{procedure}: {last:?}");
+    }
 }
 
 /// CALL (iaq1742951816041 of Visual COBOL 12.0) and EXECSP (gmc1742952483983) through ODBC: parameters which go in, come back
