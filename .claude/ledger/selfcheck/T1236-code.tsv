@@ -26,3 +26,11 @@ when	P6: SET TO ENTRY and ADDRESS OF PROGRAM by an item, FOLDCALLNAME"LOWER" as 
 told	P14: program-names.md (two rows, "Not yet" now without items), compatibility README, graph-export README, units, speed, arcadedb in en, zh, ja; json.md says nothing of it (searched "it can name", "letters")	docs/using/program-names.md
 control	(named by reading, none was run) all pairs, not the first: 1635; one pair missing makes it not known: 1642; as_told only for Micro Focus: 1655; any letters for CICS: 1638; list in the summary: GRF-139; FORMAT: GRF-140	apps/cobaltite-cli/tests/graph_cases.rs
 question	P10, P11: a missing program in other letters is missing:SUB in the graph (GRF-138); external.csv and the cache belong to slice 3, not designed	apps/cobaltite-cli/tests/graph_cases.rs
+reader	P19: grep split_once(':') in semantics, ir, graph, lint: texts.rs part, sqlca.rs bytes_seen, prototypes.rs length_of_part: the first two added unchecked, both are checked now; main's run panics at sqlca.rs:189 for the same statement, seen	selfcheck/T1236-logs/code-rows-run-round2.log
+valid	P19: limits of a part: 0, length 0, over the end, the largest number as start and as length, and one above it: CALLS-1621	crates/cobaltite-semantics/tests/calls.rs
+told	P20: graph-export README second table (3 rows and the table of names), lint.md table "Earlier result, Result, What to do", en, zh, ja; PFX and SFX with VALUE SPACES: CALLS-1648, run in three dialects	docs/ai/graph-export/README.md docs/using/lint.md
+told	P21: program-names.md: nothing to correct for GnuCOBOL with other letters; graph table names NOCASE, IBM and GnuCOBOL	docs/using/program-names.md
+told	P22: taken out of CALLS-1654, which stays ok; in Known limits; its defect row is written in the task file and waits for an id of the PM	design/names-in-items.md
+claim	P23: run with MF, IBM, GC: what redefines an item with a VALUE has it, digits as 0012, and a VALUE of its own goes before it; Held reads it so: CALLS-1646; a table or another kind below it: Known limits, defect row waits for an id	crates/cobaltite-semantics/src/calls.rs
+told	P24: GRF-140 is refused	design/cases/graph-and-dataflow.tsv
+control	(by reading) checked_add: 1621 with the largest length; is_own of a VALUE without text: 1653 with VALUE ZERO; order of VALUEs: 1646 with both	crates/cobaltite-semantics/tests/calls.rs

@@ -1,0 +1,144 @@
+Each row whose answer changes, against the rule: the statement is replaced by one which today has just the uses which the rule gives, and the program says what check and the graph then tell. main checkout target/debug/cobaltite
+## DFL-1073: ACCEPT A FROM B as MOVE B TO A (w:A r:B): DAT003 for B, not in GnuCOBOL
+   mf : MOVE B TO A. DISPLAY A.
+   check 9:6: remark: B is used, but never given a value [DAT003]
+   graph 9 MOVE USES write=A read=B |  | 
+   graph 10 DISPLAY USES read=A | A<9 | 
+## DFL-1073: with a MOVE before: no remark, B<8
+   mf : MOVE "x" TO B. MOVE B TO A. DISPLAY A.
+   graph 9 MOVE USES write=B |  | 
+   graph 10 MOVE USES write=A read=B | B<9 | 
+   graph 11 DISPLAY USES read=A | A<10 | 
+## DFL-1074: DISPLAY A UPON B as DISPLAY A B (r:A r:B)
+   mf : DISPLAY A B.
+   check 9:11: remark: B is used, but never given a value [DAT003]
+   graph 9 DISPLAY USES read=A read=B |  | 
+## DFL-1074: with a MOVE before
+   mf : MOVE "x" TO B. DISPLAY A B.
+   graph 9 MOVE USES write=B |  | 
+   graph 10 DISPLAY USES read=A read=B | B<9 | 
+## DFL-1073: ACCEPT A FROM B as MOVE B TO A (w:A r:B): DAT003 for B, not in GnuCOBOL
+   ibm : MOVE B TO A. DISPLAY A.
+   check 9:6: remark: B is used, but never given a value [DAT003]
+   graph 9 MOVE USES write=A read=B |  | 
+   graph 10 DISPLAY USES read=A | A<9 | 
+## DFL-1073: with a MOVE before: no remark, B<8
+   ibm : MOVE "x" TO B. MOVE B TO A. DISPLAY A.
+   graph 9 MOVE USES write=B |  | 
+   graph 10 MOVE USES write=A read=B | B<9 | 
+   graph 11 DISPLAY USES read=A | A<10 | 
+## DFL-1074: DISPLAY A UPON B as DISPLAY A B (r:A r:B)
+   ibm : DISPLAY A B.
+   check 9:11: remark: B is used, but never given a value [DAT003]
+   graph 9 DISPLAY USES read=A read=B |  | 
+## DFL-1074: with a MOVE before
+   ibm : MOVE "x" TO B. DISPLAY A B.
+   graph 9 MOVE USES write=B |  | 
+   graph 10 DISPLAY USES read=A read=B | B<9 | 
+## DFL-1073: ACCEPT A FROM B as MOVE B TO A (w:A r:B): DAT003 for B, not in GnuCOBOL
+   gc : MOVE B TO A. DISPLAY A.
+   graph 9 MOVE USES write=A read=B |  | 
+   graph 10 DISPLAY USES read=A | A<9 | 
+## DFL-1073: with a MOVE before: no remark, B<8
+   gc : MOVE "x" TO B. MOVE B TO A. DISPLAY A.
+   graph 9 MOVE USES write=B |  | 
+   graph 10 MOVE USES write=A read=B | B<9 | 
+   graph 11 DISPLAY USES read=A | A<10 | 
+## DFL-1074: DISPLAY A UPON B as DISPLAY A B (r:A r:B)
+   gc : DISPLAY A B.
+   graph 9 DISPLAY USES read=A read=B |  | 
+## DFL-1074: with a MOVE before
+   gc : MOVE "x" TO B. DISPLAY A B.
+   graph 9 MOVE USES write=B |  | 
+   graph 10 DISPLAY USES read=A read=B | B<9 | 
+## DFL-1073: ACCEPT A FROM B as MOVE B TO A (w:A r:B): DAT003 for B, not in GnuCOBOL
+   rm : MOVE B TO A. DISPLAY A.
+   check 9:6: remark: B is used, but never given a value [DAT003]
+   graph 9 MOVE USES write=A read=B |  | 
+   graph 10 DISPLAY USES read=A | A<9 | 
+## DFL-1073: with a MOVE before: no remark, B<8
+   rm : MOVE "x" TO B. MOVE B TO A. DISPLAY A.
+   graph 9 MOVE USES write=B |  | 
+   graph 10 MOVE USES write=A read=B | B<9 | 
+   graph 11 DISPLAY USES read=A | A<10 | 
+## DFL-1074: DISPLAY A UPON B as DISPLAY A B (r:A r:B)
+   rm : DISPLAY A B.
+   check 9:11: remark: B is used, but never given a value [DAT003]
+   graph 9 DISPLAY USES read=A read=B |  | 
+## DFL-1074: with a MOVE before
+   rm : MOVE "x" TO B. DISPLAY A B.
+   graph 9 MOVE USES write=B |  | 
+   graph 10 DISPLAY USES read=A read=B | B<9 | 
+## DFL-1073: ACCEPT A FROM B as MOVE B TO A (w:A r:B): DAT003 for B, not in GnuCOBOL
+   fujitsu : MOVE B TO A. DISPLAY A.
+   check 9:6: remark: B is used, but never given a value [DAT003]
+   graph 9 MOVE USES write=A read=B |  | 
+   graph 10 DISPLAY USES read=A | A<9 | 
+## DFL-1073: with a MOVE before: no remark, B<8
+   fujitsu : MOVE "x" TO B. MOVE B TO A. DISPLAY A.
+   graph 9 MOVE USES write=B |  | 
+   graph 10 MOVE USES write=A read=B | B<9 | 
+   graph 11 DISPLAY USES read=A | A<10 | 
+## DFL-1074: DISPLAY A UPON B as DISPLAY A B (r:A r:B)
+   fujitsu : DISPLAY A B.
+   check 9:11: remark: B is used, but never given a value [DAT003]
+   graph 9 DISPLAY USES read=A read=B |  | 
+## DFL-1074: with a MOVE before
+   fujitsu : MOVE "x" TO B. DISPLAY A B.
+   graph 9 MOVE USES write=B |  | 
+   graph 10 DISPLAY USES read=A read=B | B<9 | 
+## DFL-1073: ACCEPT A FROM B as MOVE B TO A (w:A r:B): DAT003 for B, not in GnuCOBOL
+   hitachi : MOVE B TO A. DISPLAY A.
+   check 9:6: remark: B is used, but never given a value [DAT003]
+   graph 9 MOVE USES write=A read=B |  | 
+   graph 10 DISPLAY USES read=A | A<9 | 
+## DFL-1073: with a MOVE before: no remark, B<8
+   hitachi : MOVE "x" TO B. MOVE B TO A. DISPLAY A.
+   graph 9 MOVE USES write=B |  | 
+   graph 10 MOVE USES write=A read=B | B<9 | 
+   graph 11 DISPLAY USES read=A | A<10 | 
+## DFL-1074: DISPLAY A UPON B as DISPLAY A B (r:A r:B)
+   hitachi : DISPLAY A B.
+   check 9:11: remark: B is used, but never given a value [DAT003]
+   graph 9 DISPLAY USES read=A read=B |  | 
+## DFL-1074: with a MOVE before
+   hitachi : MOVE "x" TO B. DISPLAY A B.
+   graph 9 MOVE USES write=B |  | 
+   graph 10 DISPLAY USES read=A read=B | B<9 | 
+## DFL-1075: ENTER without OF B
+   mf syntax="TANDEM": MOVE "w" TO B. ENTER C "f" USING A. DISPLAY B.
+   graph 9 MOVE USES write=B |  | 
+   graph 10 ENTER USES any=A |  | 
+   graph 11 DISPLAY USES read=B | B<9 | 
+## DFL-1077: LENGTH OF (A) as LENGTH OF A
+   mf : CALL "S" USING BY VALUE LENGTH OF C.
+   graph 9 CALL USES length=C |  | ['not-found']
+## DFL-1067: CALL N "S" without the name: DAT001 for the MOVE
+   mf : MOVE 3 TO N. CALL "S".
+   check 9:11: remark: N is given a value, but it is never used [DAT001]
+   graph 9 MOVE USES write=N |  | 
+   graph 10 CALL USES  |  | ['not-found']
+## DFL-1065: JSON PARSE without SUPPRESS: the MOVE and the parse reach the DISPLAY
+   ibm : MOVE "a" TO X OF G. JSON PARSE D INTO G. DISPLAY X OF G.
+   graph 9 MOVE USES write=G.X |  | 
+   graph 10 JSON USES read=D write=G |  | 
+   graph 11 DISPLAY USES read=G.X | G.X<10 G.X<9 | 
+## DFL-1064: CURSOR M as POINTER M (read and written): M<8,9 behind
+   rm : MOVE 1 TO M. STRING A DELIMITED BY SIZE INTO B WITH POINTER M. DISPLAY M B.
+   graph 9 MOVE USES write=M |  | 
+   graph 10 STRING USES read=A write=B update=M | M<9 | 
+   graph 11 DISPLAY USES read=B read=M | B<10 M<10 M<9 | 
+## DFL-1027: ON EXCEPTION M as INTO M: a write
+   rm : MOVE 1 TO M. ACCEPT M LINE N. DISPLAY M.
+   check 10:15: remark: N is used, but never given a value [DAT003]
+   graph 9 MOVE USES write=M |  | 
+   graph 10 ACCEPT USES write=M read=N |  | 
+   graph 11 DISPLAY USES read=M | M<10 M<9 | 
+## DFL-1020: SET LENGTH OF and SET SIZE OF ... TO as SET SIZE OF ... UP BY (update today)
+   mf : MOVE "abcdef" TO L. SET SIZE OF L UP BY 3. DISPLAY L.
+   check 6:1: uncertain: the length of L is not known: it has DYNAMIC LENGTH, so its length varies at run time
+   graph   UNK data:P/L ['layout']
+   graph 9 MOVE USES write=L |  | 
+   graph 10 SET USES update=L | L<9 | 
+   graph 11 DISPLAY USES read=L | L<10 | 
+## DFL-1076, DFL-1019 and the other rows of new answers: no statement of today has any with form or stands for them; the rule is the arm alone, one place each. The reach of WAIT, SORT and CATCH: not run, as no program can show a use which the graph does not have

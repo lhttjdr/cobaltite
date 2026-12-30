@@ -1,0 +1,21 @@
+DFL-1012 | FCD:437~TIMES ;; FCD:437~SECONDS
+DFL-1013 | IMG 812IMG ;; MF:806~ALUE|value ;; MF:A06~integer|nteger ;; MF:A06~identifier|dentifier
+DFL-1014 | MF:C0D~RETURNING ;; MF:C0D~STATUS|identifier ;; MF:C0D~hread-pointer-1 must be defined
+DFL-1016 | MF:A07~utex ;; MF:A07~initial
+DFL-1017 | MF:C0H~CATCH|catch ;; MF:B07~bject|xception ;; MFvc12:whp1742953035432~SYNC
+DFL-1019 | IMG HRLHLHXMLS13IMG, HRLHLHXMLS11IMG ;; MF:HRLHLHXMLS11~updates the in-memory representation of the elements and child elements associated with data-name-1
+DFL-1020 | IBM:446~SET +LENGTH OF ;; MFvc12:djy1776928851455~added characters are initialized to spaces
+DFL-1021 | MF:C04~undefined ;; MF:C04~regardless of the contents ;; MF:A01~undefined ;; MF:A01~regardless of the contents
+DFL-1022 | MF:40E~LINAGE ;; IBM:189~as if an OPEN|OUTPUT phrase ;; IBM:453~OUTPUT
+DFL-1023 | IBM:188~as if an? ?.{0,40}|variable|DEPENDING ;; IBM:453~WRITE ;; IBM:452~USING
+DFL-1024 | IBM:375~ENCODING ;; IBM:482~ENCODING|codepage ;; IBM:491~ENCODING|codepage ;; IBM:387~ENCODING phrase
+DFL-1025 | IBM:704~SERVICE RELOAD
+DFL-1027 | RM:262~an exception status value is stored in identifier-9 ;; ACU:6-67~ON EXCEPTION .key-dest. ;; ACU:6-77~key-dest receives
+DFL-1033 | IBM:453~last record returned ;; MF:C04~relative
+DFL-1034 | IBM:453~GIVING
+DFL-1050 | MF:90C~TRAILING ;; IMG C27IMG ;; MF:C03~decremented|UP|increment ;; MF:903~arithmetic|THRU|THROUGH ;; MF:C05~KEY phrase ;; MF:80D~LINE and COLUMN ;; IMG B16IMG ;; IMG 912IMG
+DFL-1054 | ACU:6-307~hundredths of seconds
+DFL-1064 | RM:261~returned to the program in identifier-5 ;; ACU:6-75~cursor offset
+DFL-1065 | IBM:389~unconditionally exclude items ;; MFvc12:5REaL_eZtlBY1RU2381z3w~from assignment|exclude
+DFL-1066 | IBM:370~NAME ;; IBM:383~IGNORING|NULL ;; IBM:479~SUPPRESS
+DFL-1067 | IMG 822IMG (UPON CRT) ;; MF:B01~procedure-name ;; MF:804~Mnemonic-name

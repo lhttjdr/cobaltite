@@ -1,0 +1,351 @@
+4,42 | MF | ACCEPT A FROM CONSOLE | w:A | check + remark: A is given a value, but it is never used [DAT001]
+5,7 | MF | ACCEPT A FROM ENVIRONMENT B | w:A r:B | check + remark: A is given a value, but it is never used [DAT001]
+5 | MF | ACCEPT A FROM COMMAND-LINE | w:A | check + remark: A is given a value, but it is never used [DAT001]
+6 | ACU | ACCEPT A FROM STANDARD OBJECT B | w:A r:B | check + remark: A is given a value, but it is never used [DAT001]
+8 | MF | ACCEPT A FROM DATE YYYYMMDD | w:A | check + remark: A is given a value, but it is never used [DAT001]
+9 | RM | ACCEPT CDX MESSAGE COUNT | 
+9 | MF | ACCEPT CDI MESSAGE COUNT | 
+9 | HITACHI | ACCEPT N MESSAGE COUNT | w:N | check + remark: N is given a value, but it is never used [DAT001]
+10 | RM | ACCEPT A UNIT N | w:A r:N | check + remark: A is given a value, but it is never used [DAT001]
+11 | GC | ACCEPT N FROM LINES | w:N | check + remark: N is given a value, but it is never used [DAT001]
+12 | GC | ACCEPT A FROM ARGUMENT-VALUE | w:A | check + remark: A is given a value, but it is never used [DAT001]
+13,14 | MF | ACCEPT A AT N | w:A r:N | check + remark: A is given a value, but it is never used [DAT001]
+15 | MF | ACCEPT A AT LINE N | w:A r:N | check + remark: A is given a value, but it is never used [DAT001]
+16 | ACU | ACCEPT A LINE N + M | w:A r:M r:N | check + remark: A is given a value, but it is never used [DAT001]
+17 | GC | ACCEPT A LINE 1 COLUMN NUMBER PLUS N | w:A r:N | check + remark: A is given a value, but it is never used [DAT001]
+18 | ACU | ACCEPT A LINE 1 COL (N + M) | w:A r:M r:N | check + remark: A is given a value, but it is never used [DAT001]
+19 | GC | ACCEPT A LINE 1 POSITION N + M | w:A r:M r:N | check + remark: A is given a value, but it is never used [DAT001]
+20,21 | MF | ACCEPT A WITH :TAG: B | w:A r:B
+2 | GC | ACCEPT A WITH PIC X(5) DEPENDING ON N | w:A | check + remark: A is given a value, but it is never used [DAT001]
+3 | GC | ACCEPT A WITH PIC X(5) LOCALE SIZE IS N | w:A | check + remark: A is given a value, but it is never used [DAT001]
+22 | MF | ACCEPT A AT 0101 WITH BACKGROUND-COLOR 1 | w:A | check + remark: A is given a value, but it is never used [DAT001]
+23 | MF | ACCEPT A AT 0101 WITH BACKGROUND-COLOR IS N | w:A r:N | check + remark: A is given a value, but it is never used [DAT001]
+24 | MF | ACCEPT A AT 0101 WITH BACK 1 | w:A | check + remark: A is given a value, but it is never used [DAT001]
+25 | ACU | ACCEPT A LINE 1 COLOR N | w:A r:N | check + remark: A is given a value, but it is never used [DAT001]
+26 | MF | ACCEPT A AT 0101 WITH CONTROL B | w:A r:B | check + remark: A is given a value, but it is never used [DAT001]
+27 | RM | ACCEPT A LINE 1 CURSOR N | w:A r:N | check + remark: A is given a value, but it is never used [DAT001]
+28 | MF | ACCEPT A AT 0101 WITH FOREGROUND-COLOR 1 | w:A | check + remark: A is given a value, but it is never used [DAT001]
+29 | MF | ACCEPT A AT 0101 WITH FOREGROUND-COLOR N | w:A r:N | check + remark: A is given a value, but it is never used [DAT001]
+30 | MF | ACCEPT A AT 0101 WITH FORE 1 | w:A | check + remark: A is given a value, but it is never used [DAT001]
+31 | MF | ACCEPT A AT 0101 WITH PROMPT CHARACTER IS B | w:A r:B | check + remark: A is given a value, but it is never used [DAT001]
+32 | FUJITSU | ACCEPT A AT LINE 1 WITH PROMPT IS B | w:A r:B | check + remark: A is given a value, but it is never used [DAT001]
+32 | HITACHI | ACCEPT A AT LINE 1 WITH PROMPT IS B | w:A r:B | check + remark: A is given a value, but it is never used [DAT001]
+33 | ACU | ACCEPT A LINE 1 SCROLL UP BY 3 LINES | w:A | check + remark: A is given a value, but it is never used [DAT001]
+34 | ACU | ACCEPT A LINE 1 SCROLL UP BY N LINES | w:A r:N | check + remark: A is given a value, but it is never used [DAT001]
+35 | MF | ACCEPT A AT 0101 WITH SIZE N | w:A r:N | check + remark: A is given a value, but it is never used [DAT001]
+36 | RM | ACCEPT A LINE 1 BEFORE TIME N | w:A r:N | check + remark: A is given a value, but it is never used [DAT001]
+37 | MF | ACCEPT A AT 0101 WITH TIME-OUT AFTER N | w:A r:N | check + remark: A is given a value, but it is never used [DAT001]
+38 | MF | ACCEPT A AT 0101 WITH TIME-OUT AFTER 10 | w:A | check + remark: A is given a value, but it is never used [DAT001]
+39,40 | GC | ACCEPT (N, M) A | w:A r:M r:N | check + remark: A is given a value, but it is never used [DAT001]
+41 | RM | ACCEPT A LINE 1 ON EXCEPTION N CONTINUE | w:A r:N | check + remark: A is given a value, but it is never used [DAT001]
+41 | ACU | ACCEPT A LINE 1 ON EXCEPTION N CONTINUE | w:A r:N | check + remark: A is given a value, but it is never used [DAT001]
+41 | GC | ACCEPT A LINE 1 ON EXCEPTION N CONTINUE | w:A r:N | check + remark: A is given a value, but it is never used [DAT001]
+43 | MF | ACCEPT A FROM B | w:A w:B | check + remark: A is given a value, but it is never used [DAT001] + remark: B is given a value, but it is never used [DAT001]
+43 | HITACHI | ACCEPT A FROM B FIRST FIELD IS C | a:A a:B a:C
+44,45 | MF | ADD N TO M | u:M r:N | check + remark: M is given a value, but it is never used [DAT001]
+46,47 | MF | ADD 1 TO T9(I) | r:I u:TG9.T9 | check + remark: T9 is given a value, but it is never used [DAT001]
+48,49 | MF | ADD N TO M GIVING O | r:M r:N w:O | check + remark: O is given a value, but it is never used [DAT001]
+50 | MF | ADD CORRESPONDING H1 TO H2 | r:H1.HX u:H2.HX | check + remark: HX is used, but never given a value [DAT003] + remark: HX is given a value, but it is never used [DAT001]
+51 | MF | ALLOCATE N CHARACTERS RETURNING P1 | r:N w:P1
+52 | MF | ALLOCATE L1 | a:L1
+53 | GC | ALLOCATE L1 INITIALIZED TO A | r:A a:L1
+54 | IBM | ALLOCATE 5 CHARACTERS LOC 31 RETURNING P1 | w:P1
+55 | MF | ALLOCATE 5 CHARACTERS RETURNING P1 | w:P1
+58 | MF | CALL A | r:A | unknown not-found
+59 | IBM | CALL "S" USING A AS FIXED LENGTH 4 | u:A | unknown not-found
+60 | MF | CALL "S" USING BY VALUE N SIZE 4 | r:N | unknown not-found
+61 | MF | CALL "S" USING BY VALUE N | r:N | unknown not-found
+62 | MF | CALL "S" USING BY VALUE N + M | r:M r:N | unknown not-found
+63 | MF | CALL "S" USING BY VALUE LENGTH OF (A) | r:A | unknown not-found
+64 | MF | CALL "S" GIVING INTO N | u:N | unknown not-found
+66 | MF | CALL "S" USING BY VALUE ADDRESS OF PROGRAM A | r:A | unknown not-found
+67 | GC | CALL "S" USING BY VALUE ADDRESS OF PROGRAM A | r:A | unknown not-found
+68 | RM | CALL "S" USING ADDRESS IN A | a:A | unknown not-found
+68 | MF | CALL "S" USING BY VALUE ADDRESS OF A | a:A | unknown not-found
+69 | MF | CALL "S" USING BY VALUE LENGTH OF A | l:A | unknown not-found
+57 | MF | CALL N "S" | a:N | unknown not-found
+65 | TANDEM | CALL "S" OF B | a:B | unknown not-found
+70,71 | HITACHI | CANCEL MESSAGE A WITH B | r:A r:B
+72 | MF | CANCEL A | r:A
+73 | MF | CHAIN A | r:A
+74 | MF | CHAIN "S" USING ADDRESS OF PROGRAM B | r:B
+75 | GC | CHAIN "S" USING ADDRESS OF PROCEDURE B | a:B
+76 | MF | CHAIN "S" USING ADDRESS OF B | a:B
+77 | MF | CLOSE WINDOW A | r:A
+78,80 | MF | COMPUTE N = M + O | r:M w:N r:O | check + remark: N is given a value, but it is never used [DAT001]
+79 | FUJITSU | COMPUTE BI = NOT BJ | w:BI r:BJ | check + remark: BI is given a value, but it is never used [DAT001] + remark: BJ is used, but never given a value [DAT003]
+81 | MF | COMPUTE T9(I) = M | r:I r:M w:TG9.T9 | check + remark: T9 is given a value, but it is never used [DAT001]
+82 | GC | CONTINUE AFTER N SECONDS | r:N
+83,84 | MF | DISABLE INPUT CDI WITH KEY A | r:A
+84 | MF | DISABLE OUTPUT CDO WITH KEY A | r:A
+85 | RM | DISABLE CDX WITH KEY A | r:A
+86 | HITACHI | DISABLE CDX WITH A | r:A
+87 | GC | DISPLAY A WITH PIC X(5) DEPENDING ON N | r:A
+88 | GC | DISPLAY A WITH PIC X(5) LOCALE SIZE IS 7 | r:A
+89 | HITACHI | DISPLAY A UPON WINDOW FIRST FIELD IS C | r:A r:C
+90,104 | MF | DISPLAY A B | r:A r:B
+91 | GC | DISPLAY OMITTED UNIT N | r:N
+92,93,94,95,96,97,98,100,102 | MF+PREPROCESS(WINDOW1) | DISPLAY WINDOW LINE N COLUMN M SIZE O LINES Q TITLE IS A POP-UP AREA H | r:A w:H r:M r:N r:O r:Q | check + remark: H is given a value, but it is never used [DAT001]
+98,99,101,103 | MF+PREPROCESS(WINDOW1) | DISPLAY WINDOW LINE 1 COLUMN 1 SIZE 9 LINES 9 COLOR N | r:N
+100,102 | MF+PREPROCESS(WINDOW1) | DISPLAY WINDOW LINE 1 COLUMN 1 SIZE 9 LINES 9 FOREGROUND-COLOR N BACKGROUND-COLOR M | r:M r:N
+105 | MF | DISPLAY A AT N | r:A r:N
+106 | MF | DISPLAY A AT LINE N | r:A r:N
+107 | ACU | DISPLAY A LINE N + M | r:A r:M r:N
+108 | GC | DISPLAY A LINE 1 COLUMN NUMBER PLUS N | r:A r:N
+109 | ACU | DISPLAY A LINE 1 COL (N + M) | r:A r:M r:N
+110 | GC | DISPLAY A LINE 1 POSITION N + M | r:A r:M r:N
+111,112 | MF | DISPLAY A WITH :TAG: B | r:A r:B
+113 | MF | DISPLAY A WITH BACKGROUND-COLOR 1 | r:A
+114 | MF | DISPLAY A WITH BACKGROUND-COLOR N | r:A r:N
+115 | MF | DISPLAY A WITH BACK 1 | r:A
+116 | ACU | DISPLAY A LINE 1 COLOR N | r:A r:N
+117 | MF | DISPLAY A WITH CONTROL B | r:A r:B
+118 | RM | DISPLAY A LINE 1 CURSOR N | r:A r:N
+119 | MF | DISPLAY A WITH FOREGROUND-COLOR 1 | r:A
+120 | MF | DISPLAY A WITH FOREGROUND-COLOR N | r:A r:N
+121 | MF | DISPLAY A WITH FORE 1 | r:A
+122 | MF | DISPLAY A WITH PROMPT CHARACTER IS B | r:A r:B
+123 | HITACHI | DISPLAY A AT LINE 1 WITH PROMPT IS B | r:A r:B
+124 | ACU | DISPLAY A LINE 1 SCROLL UP BY 3 LINES | r:A
+125 | ACU | DISPLAY A LINE 1 SCROLL UP BY N LINES | r:A r:N
+126 | MF | DISPLAY A WITH SIZE N | r:A r:N
+127 | RM | DISPLAY A LINE 1 BEFORE TIME N | r:A r:N
+128 | GC | DISPLAY A LINE 1 WITH TIME-OUT AFTER N | r:A r:N
+129 | GC | DISPLAY A LINE 1 WITH TIME-OUT AFTER 10 | r:A
+130,131 | GC | DISPLAY (N, M) A | r:A r:M r:N
+132 | MF | DISPLAY A UPON B | r:A a:B
+133,134 | MF | DIVIDE N INTO M | u:M r:N | check + remark: M is given a value, but it is never used [DAT001]
+135 | MF | DIVIDE N BY M GIVING O REMAINDER Q | r:M r:N w:O w:Q | check + remark: O is given a value, but it is never used [DAT001] + remark: Q is given a value, but it is never used [DAT001]
+136,137 | MF | DIVIDE N INTO M GIVING O | r:M r:N w:O | check + remark: O is given a value, but it is never used [DAT001]
+138 | MF | DIVIDE N BY M GIVING O REMAINDER T9(I) | r:I r:M r:N w:O w:TG9.T9 | check + remark: O is given a value, but it is never used [DAT001] + remark: T9 is given a value, but it is never used [DAT001]
+139,140 | MF | ENABLE OUTPUT CDO WITH KEY A | r:A
+139 | MF | ENABLE INPUT CDI WITH KEY A | r:A
+141 | RM | ENABLE CDX WITH KEY A | r:A
+142 | HITACHI | ENABLE CDX WITH A | r:A
+143,144 | GC | ENTER C "f" USING A N + 1 GIVING M | a:A w:M r:N | check + remark: M is given a value, but it is never used [DAT001]
+145 | TANDEM | ENTER C "f" OF B USING A | a:A w:B | check + remark: B is given a value, but it is never used [DAT001]
+145 | GC | ENTER C "f" OF B USING A | a:A w:B | check + remark: B is given a value, but it is never used [DAT001]
+150 | MF | ENTRY N "E1" | a:N
+151,153,156 | MF | EVALUATE N + M WHEN O CONTINUE END-EVALUATE | r:M r:N r:O
+152,154 | MF | EVALUATE N > M WHEN TRUE CONTINUE END-EVALUATE | r:M r:N
+155,160,161,158 | MF | EVALUATE N WHEN NOT M CONTINUE WHEN NOT O + Q CONTINUE END-EVALUATE | r:M r:N r:O r:Q
+157,159 | MF | EVALUATE TRUE WHEN N > M CONTINUE END-EVALUATE | r:M r:N
+162,164 | MF | EVALUATE N WHEN NOT M THRU O CONTINUE END-EVALUATE | r:M r:N r:O
+163,165 | MF | EVALUATE N WHEN NOT M + 1 THRU O + Q CONTINUE END-EVALUATE | r:M r:N r:O r:Q
+166 | MF | EVALUATE N WHEN NUMERIC CONTINUE END-EVALUATE | r:N
+167 | MF+VSC2 | EXAMINE A REPLACING ALL "a" BY "b" | u:A | check + remark: A is given a value, but it is never used [DAT001]
+167 | MF+OSVS | EXAMINE A REPLACING ALL "a" BY "b" | u:A | check + remark: A is given a value, but it is never used [DAT001]
+167 | MF+OSVS | EXAMINE A TALLYING ALL "a" | r:A
+168,169,170,171,172,173 | IBM | EXEC DLI GN USING PCB(N) SEGMENT(PA) INTO(B) SEGLENGTH(M) WHERE(K1<=A) END-EXEC | r:A w:B r:M r:N | check + remark: B is given a value, but it is never used [DAT001]
+174 | MF | EXHIBIT CHANGED NAMED A N | r:A r:N
+175 | MF+MS | EXHIBIT A UPON B | r:A a:B
+176 | MF | EXIT PROGRAM GIVING N | r:N
+177 | MF | EXIT PROGRAM GIVING 4 | 
+178 | IBM | EXIT PROGRAM RAISING A | r:A
+178 | MF | EXIT PROGRAM RAISING A | r:A
+179 | MF | EXIT PROGRAM GIVING ADDRESS OF PROGRAM A | r:A
+180 | GC | EXIT PROGRAM GIVING ADDRESS OF PROCEDURE A | a:A
+181 | MF | EXIT PROGRAM GIVING ADDRESS OF A | a:A
+182 | MF | FREE P1 | u:P1
+183 | MF | FREE ADDRESS OF L1 | a:L1
+182 | MF | FREE TP(I) | r:I u:TPG.TP
+185 | MF | GO TO END-P Q-P DEPENDING ON N | r:N
+187 | MF | GOBACK GIVING N | r:N
+188 | MF | GOBACK GIVING 4 | 
+189 | MF | GOBACK RETURNING N + 1 | r:N
+190 | MF | GOBACK RAISING A | r:A
+191 | MF | GOBACK GIVING ADDRESS OF PROGRAM A | r:A
+192 | GC | GOBACK GIVING ADDRESS OF PROCEDURE A | a:A
+193 | MF | GOBACK GIVING ADDRESS OF A | a:A
+194 | MF | IF N > M CONTINUE END-IF | r:M r:N
+195,196 | MF | INITIALIZE G1 REPLACING ALPHANUMERIC BY A | r:A w:G1.X w:G1.Y | check + remark: X is given a value, but it is never used [DAT001] + remark: Y is given a value, but it is never used [DAT001]
+197 | MF | INSPECT A TALLYING N FOR ALL B | r:A r:B u:N | check + remark: N is given a value, but it is never used [DAT001]
+198,199 | MF | INSPECT A CONVERTING B TO C | u:A r:B r:C | check + remark: A is given a value, but it is never used [DAT001]
+200,201 | MF | INSPECT A TALLYING N FOR ALL B | r:A r:B u:N | check + remark: N is given a value, but it is never used [DAT001]
+208,202 | MF | INSPECT A TALLYING T9(I) FOR LEADING B | r:A r:B r:I u:TG9.T9 | check + remark: T9 is given a value, but it is never used [DAT001]
+203,206 | MF | INSPECT A REPLACING CHARACTERS BY B BEFORE C | u:A r:B r:C | check + remark: A is given a value, but it is never used [DAT001]
+204,207 | MF | INSPECT A REPLACING ALL B BY C AFTER INITIAL D | u:A r:B r:C r:D | check + remark: A is given a value, but it is never used [DAT001]
+205 | MF | INSPECT A REPLACING LEADING B BY C | u:A r:B r:C | check + remark: A is given a value, but it is never used [DAT001]
+207 | MF | INSPECT A REPLACING CHARACTERS BY B AFTER INITIAL C OR D | u:A r:B r:C r:D | check + remark: A is given a value, but it is never used [DAT001]
+209,211 | MF | INVOKE A AS B "m" | u:A r:B
+209,210,211 | MF | INVOKE A AS B C | u:A r:B r:C
+214 | MF | INVOKE OB AS OBJECT B | r:B r:OB
+212,215,213 | MF | INVOKE OB B | r:B r:OB
+212,210 | MF | INVOKE AWAIT OB B | r:B r:OB
+216 | MF | INVOKE OB "m" USING A | u:A r:OB
+229 | HITACHI | INVOKE OB "m" USING BY CONTENT A NAMED B | r:A r:B r:OB | check + problem: NAMED is not defined | DIFFERS B: r for a
+229 | HITACHI | INVOKE OB "m" USING BY VALUE 5 NAMED B | r:B r:OB | check + problem: NAMED is not defined | DIFFERS B: r for a
+229 | HITACHI | INVOKE OB "m" USING NAMED B | u:B r:OB | check + problem: NAMED is not defined | DIFFERS B: u for a
+217 | MF | INVOKE OB "m" USING BY CONTENT LENGTH OF A | l:A r:OB
+218 | MF | INVOKE OB "m" USING BY CONTENT LENGTH A | l:A r:OB
+219 | MF | INVOKE OB "m" USING BY CONTENT A | r:A r:OB
+220 | MF | INVOKE OB "m" USING BY CONTENT N + M | r:M r:N r:OB
+221 | MF | INVOKE OB "m" USING BY VALUE LENGTH OF A | l:A r:OB
+222 | MF | INVOKE OB "m" USING BY VALUE LENGTH A | l:A r:OB
+223,226,224 | MF | INVOKE OB "m" USING BY VALUE 5 SIZE IS 4 | r:OB
+225 | MF | INVOKE OB "m" USING BY VALUE 5 SIZE 4 | r:OB
+227 | MF | INVOKE OB "m" USING BY VALUE N | r:N r:OB
+228 | MF | INVOKE OB "m" USING BY VALUE N + M | r:M r:N r:OB
+230 | MF | INVOKE OB "m" GIVING INTO N | u:N r:OB
+231 | MF | INVOKE OB "m" GIVING N | u:N r:OB
+232 | FUJITSU | INVOKE OB "m" USING BY CONTENT A RETURNING M ON EXCEPTION N CONTINUE | r:A w:M w:N r:OB | check + remark: M is given a value, but it is never used [DAT001] + remark: N is given a value, but it is never used [DAT001]
+232 | FUJITSU | INVOKE OB "m" USING BY CONTENT A ON EXCEPTION N CONTINUE | r:A r:N r:OB
+232 | FUJITSU | INVOKE OB "m" ON EXCEPTION N CONTINUE | r:N r:OB
+232 | IBM | INVOKE OB "m" ON EXCEPTION N CONTINUE | r:N r:OB
+233 | MF | INVOKE OB "m" USING ADDRESS OF PROGRAM A | r:A r:OB
+234 | ISO | INVOKE OB "m" USING ADDRESS OF FUNCTION A | a:A r:OB
+235 | MF | INVOKE OB "m" USING ADDRESS OF A | a:A r:OB
+236,237,239 | MF | JSON GENERATE DOCU FROM G1 COUNT CHARACTERS IN N | w:DOCU r:G1 w:N | check + remark: DOCU is given a value, but it is never used [DAT001] + remark: G1 is used, but never given a value [DAT003] + remark: N is given a value, but it is never used [DAT001]
+238 | MF | JSON GENERATE DOCU FROM G1 COUNT BYTES IN N | w:DOCU r:G1 w:N | check + remark: DOCU is given a value, but it is never used [DAT001] + remark: G1 is used, but never given a value [DAT003] + remark: N is given a value, but it is never used [DAT001]
+240,241 | IBM | JSON GENERATE DOCU FROM G1 INDICATING X OF G1 IS JSON NULL USING "Y" IN A | r:A w:DOCU r:G1 r:G1.X | check + remark: DOCU is given a value, but it is never used [DAT001] + remark: G1 is used, but never given a value [DAT003] + remark: X is used, but never given a value [DAT003]
+242 | IBM | JSON GENERATE DOCU FROM G1 INDICATING X OF G1 IS JSON NULL USING A | r:A w:DOCU r:G1 r:G1.X | check + remark: DOCU is given a value, but it is never used [DAT001] + remark: G1 is used, but never given a value [DAT003] + remark: X is used, but never given a value [DAT003]
+245,246 | IBM | JSON GENERATE DOCU FROM G1 CONVERTING X OF G1 TO JSON BOOLEAN USING A | r:A w:DOCU r:G1 r:G1.X | check + remark: DOCU is given a value, but it is never used [DAT001] + remark: G1 is used, but never given a value [DAT003] + remark: X is used, but never given a value [DAT003]
+247,248 | IBM | JSON GENERATE DOCU FROM G1 CONVERTING X OF G1 TO JSON NULL USING A | r:A w:DOCU r:G1 r:G1.X | check + remark: DOCU is given a value, but it is never used [DAT001] + remark: G1 is used, but never given a value [DAT003] + remark: X is used, but never given a value [DAT003]
+243,244 | IBM | JSON GENERATE DOCU FROM G1 NAME OF X OF G1 IS "x" SUPPRESS Y OF G1 WHEN SPACES | w:DOCU r:G1 | check + remark: DOCU is given a value, but it is never used [DAT001] + remark: G1 is used, but never given a value [DAT003]
+249,250 | IBM | JSON PARSE DOCU INTO G1 | r:DOCU w:G1 | check + remark: DOCU is used, but never given a value [DAT003] + remark: G1 is given a value, but it is never used [DAT001]
+251 | IBM | JSON PARSE DOCU INTO G1 SUPPRESS X OF G1 | r:DOCU w:G1 w:G1.X | check + remark: DOCU is used, but never given a value [DAT003] + remark: G1 is given a value, but it is never used [DAT001]
+252 | IBM | JSON PARSE DOCU INTO G1 NAME OF X OF G1 IS "x" | r:DOCU w:G1 | check + remark: DOCU is used, but never given a value [DAT003] + remark: G1 is given a value, but it is never used [DAT001]
+253 | IBM | JSON PARSE DOCU INTO G1 IGNORING JSON NULL FOR X OF G1 | r:DOCU w:G1 | check + remark: DOCU is used, but never given a value [DAT003] + remark: G1 is given a value, but it is never used [DAT001]
+254,255 | IBM | JSON PARSE DOCU INTO G1 INDICATING X OF G1 IS JSON NULL USING "Y" AND "N" IN A | w:A r:DOCU w:G1 w:G1.X | check + remark: DOCU is used, but never given a value [DAT003] + remark: G1 is given a value, but it is never used [DAT001] + remark: A is given a value, but it is never used [DAT001]
+256 | MF | JSON PARSE DOCU INTO G1 INDICATING X OF G1 IS JSON NULL USING "Y" AND "N" IN A | w:A r:DOCU w:G1 w:G1.X | check + remark: DOCU is used, but never given a value [DAT003] + remark: G1 is given a value, but it is never used [DAT001] + remark: A is given a value, but it is never used [DAT001]
+257 | IBM | JSON PARSE DOCU INTO G1 INDICATING X OF G1 IS JSON NULL USING A | w:A r:DOCU w:G1 w:G1.X | check + remark: DOCU is used, but never given a value [DAT003] + remark: G1 is given a value, but it is never used [DAT001] + remark: A is given a value, but it is never used [DAT001]
+258 | IBM | JSON PARSE DOCU INTO G1 INDICATING X OF G1 IS JSON NULL USING A AND B | w:A w:B r:DOCU w:G1 w:G1.X | check + remark: DOCU is used, but never given a value [DAT003] + remark: G1 is given a value, but it is never used [DAT001] + remark: A is given a value, but it is never used [DAT001] + remark: B is given a value, but it is never used [DAT001]
+259,260 | IBM | JSON PARSE DOCU INTO G1 CONVERTING X OF G1 FROM JSON BOOLEAN USING A | w:A r:DOCU w:G1 w:G1.X | check + remark: DOCU is used, but never given a value [DAT003] + remark: G1 is given a value, but it is never used [DAT001] + remark: A is given a value, but it is never used [DAT001]
+261,262 | IBM | JSON PARSE DOCU INTO G1 CONVERTING X OF G1 FROM JSON BOOLEAN USING A AND B | w:A w:B r:DOCU w:G1 w:G1.X | check + remark: DOCU is used, but never given a value [DAT003] + remark: G1 is given a value, but it is never used [DAT001] + remark: A is given a value, but it is never used [DAT001] + remark: B is given a value, but it is never used [DAT001]
+263 | IBM | JSON PARSE DOCU INTO G1 CONVERTING X OF G1 FROM JSON NULL USING A | w:A r:DOCU w:G1 w:G1.X | check + remark: DOCU is used, but never given a value [DAT003] + remark: G1 is given a value, but it is never used [DAT001] + remark: A is given a value, but it is never used [DAT001]
+264 | MF | MERGE S1 ON ASCENDING KEY IS SK1 USING F1 F4 GIVING F3 | w(i):FS1 w(i):FS3 a(i):L4 a(i):LN4 a(i):RK3 r:SR1.SK1
+266 | MF | MOVE CORRESPONDING G1 TO G2 | r:G1.X w:G2.X | check + remark: X is used, but never given a value [DAT003] + remark: X is given a value, but it is never used [DAT001]
+267,268,269,270 | MF | MOVE A TO B C | r:A w:B w:C | check + remark: B is given a value, but it is never used [DAT001] + remark: C is given a value, but it is never used [DAT001]
+271,272 | MF | MULTIPLY N BY M | u:M r:N | check + remark: M is given a value, but it is never used [DAT001]
+273,274 | MF | MULTIPLY N BY M GIVING O | r:M r:N w:O | check + remark: O is given a value, but it is never used [DAT001]
+276 | MF | PERFORM N TIMES CONTINUE END-PERFORM | r:N
+277 | MF | PERFORM 3 TIMES CONTINUE END-PERFORM | 
+278,279 | MF | PERFORM Q-P UNTIL N > 1 | r:N
+280,281,282,283,284 | MF | PERFORM Q-P VARYING N FROM 1 BY 1 UNTIL N > M AFTER O FROM 1 BY Q UNTIL O > 3 | r:M r:N u:N w:N r:O u:O w:O r:Q
+285 | MF | PERFORM Q-P VARYING N FROM 1 BY 1 UNTIL N > M AFTER O FROM 1 BY Q + 1 UNTIL O > 3 | r:M r:N u:N w:N r:O u:O w:O r:Q
+275,286,287 | MF | PERFORM Q-S (A N + 1) RETURNING M | a:A a:M a:N
+289,290,293 | MF | READ F1 PREVIOUS INTO A | w:A w(i):FS1 w(i):R1 | check + remark: A is given a value, but it is never used [DAT001]
+289 | MF | READ F1 INTO A | w:A w(i):FS1 w(i):R1 | check + remark: A is given a value, but it is never used [DAT001]
+290,293 | ACU | READ F1 NEXT WITH LOCK INTO A | w:A w(i):FS1 w(i):R1 | check + remark: A is given a value, but it is never used [DAT001]
+291 | TANDEM | READ F2 REVERSED KEY IS K2 | w(i):FS2 w(i):R2 a(i):R2.A2 r:R2.K2
+292 | FUJITSU | READ F2 KEY IS K2 A2 | w(i):FS2 w(i):R2 r:R2.A2 r:R2.K2
+292 | MF | READ F2 KEY IS K2 | w(i):FS2 w(i):R2 a(i):R2.A2 r:R2.K2
+294,295 | MF | RECEIVE CDI MESSAGE INTO A | w:A | check + remark: A is given a value, but it is never used [DAT001]
+295 | MF | RECEIVE CDI SEGMENT INTO A | w:A | check + remark: A is given a value, but it is never used [DAT001]
+296,297 | MF | RELEASE SR1 FROM A | r:A w:SR1
+297 | MF | RELEASE SR1 | r:SR1
+298 | HITACHI | REPLY A UPON B | a:A a:B
+300 | MF | RETURN S1 INTO A AT END CONTINUE END-RETURN | w:A w(i):SR1 | check + remark: A is given a value, but it is never used [DAT001]
+301 | MF | REWRITE R1 KEY IS B FROM A | r:A a:B w(i):FS1 w:R1
+302 | MF | REWRITE R1 FROM A KEY B | r:A r:B w(i):FS1 w:R1
+303 | MF | REWRITE R1 FROM A | r:A w(i):FS1 w:R1
+303 | MF | REWRITE R1 | w(i):FS1 r:R1
+304,305 | MF | SEARCH ALL KT WHEN KK(KX) = A CONTINUE END-SEARCH | r:A r:KG.KT r:KG.KT.KK w(i):KX | check + remark: KT is used, but never given a value [DAT003] + remark: KK is used, but never given a value [DAT003]
+306,307,308 | MF | SEARCH T VARYING N WHEN T(IX) = A CONTINUE END-SEARCH | r:A r:IX u(i):IX u:N r:TG.T | check + remark: T is used, but never given a value [DAT003] + remark: N is given a value, but it is never used [DAT001]
+309,310 | ACU | SEND A TO THREAD B | r:A r:B
+311 | MF | SEND CDO FROM A | r:A
+312 | MF | SEND CDO FROM A WITH B | r:A r:B
+313 | MF | SEND CDO FROM A WITH EMI AFTER ADVANCING 3 LINES | r:A
+314 | MF | SEND CDO FROM A WITH EMI AFTER ADVANCING N LINES | r:A r:N
+315 | HITACHI | SEND CDX FROM A BEFORE RECEIVING MESSAGE INTO B | r:A w:B | check + remark: B is given a value, but it is never used [DAT001]
+316 | HITACHI | SEND CDX FROM A PAGE CONTROL IS B | r:A r:B
+318,319,333 | MF | SET P1 TO P2 | w:P1 r:P2
+319,333 | MF | SET IX TO N | w:IX r:N
+334 | MF | SET TP(I) TO P1 | r:I r:P1 w:TPG.TP
+320 | HITACHI | SET FIELD A TO ATTRIBUTE | a:A
+320,321 | HITACHI | SET A TO B WITH C | a:A a:B a:C
+321 | HITACHI | SET B WITH C TO A | a:A a:B a:C
+322 | MF | SET CONTENT OF AR TO ("a" "b") | w:AR | check + remark: AR is given a value, but it is never used [DAT001] + remark: AR needs 1 subscript, but has none [DAT008]
+332 | MF | SET SIZE OF AR TO 3 | w:AR | check + remark: AR is given a value, but it is never used [DAT001] + remark: AR needs 1 subscript, but has none [DAT008]
+324,328,325 | MF | SET IX UP BY N | u:IX r:N
+325,329 | MF | SET IX UP BY 1 | u:IX
+326,330 | MF | SET IX DOWN BY N | u:IX r:N
+327,331 | MF | SET IX DOWN BY 1 | u:IX
+324 | MF | SET P1 UP BY N | r:N u:P1
+328 | MF | SET ADDRESS OF L1 UP BY N | a:L1 r:N
+323 | MF | SET SIZE OF DL UP BY N | u:DL r:N
+332 | MF | SET SIZE OF DL TO N | w:DL r:N
+338 | MF | SET LENGTH OF DL TO N | r:DL r:N
+323 | MF | SET LENGTH OF DL UP BY N | r:DL r:N
+338 | IBM | SET LENGTH OF DL TO N | r:DL r:N
+335 | MF | SET PP TO ADDRESS OF PROGRAM A | r:A w:PP
+336 | GC | SET PP TO ADDRESS OF PROCEDURE A | a:A w:PP
+337 | MF | SET P1 TO ADDRESS OF A | a:A w:P1
+337 | RM | SET P1 TO ADDRESS IN A | a:A w:P1
+338 | MF | SET LENGTH OF DL TO N | r:DL r:N
+338 | IBM | SET LENGTH OF DL TO LENGTH OF A | r:DL
+339 | MF | SORT S1 ON ASCENDING KEY IS SK1 USING F1 GIVING F3 | w(i):FS1 w(i):FS3 a(i):RK3 r:SR1.SK1
+340 | MF | SORT KT ON ASCENDING KEY KK | u:KG.KT r:KG.KT.KK | check + remark: KT is used, but never given a value [DAT003] + remark: KK is used, but never given a value [DAT003]
+342 | TANDEM | START F2 KEY = K2 TIME LIMIT N | w(i):FS2 r:N a(i):R2.A2 r:R2.K2
+343,344,345,346,347 | ILE | START F2 FORMAT IS A STARTING AT LINE N TERMINAL IS B INDICATORS ARE C NULL-MAP IS D | r:A r:B r:C r:D w(i):FS2 r:N a(i):R2.A2 r(i):R2.K2
+344 | ILE | START F2 KEY = K2 STARTING AT LINE N | w(i):FS2 r:N a(i):R2.A2 r:R2.K2
+345 | ILE | START F2 KEY = K2 TERMINAL B | r:B w(i):FS2 a(i):R2.A2 r:R2.K2
+346 | ILE | START F2 INDICATORS ARE B | r:B w(i):FS2 a(i):R2.A2 r(i):R2.K2
+348,349,350 | ILE | START F2 KEY = K2 ROLLING LINES N THRU M UP O LINES | w(i):FS2 r:M r:N r:O a(i):R2.A2 r:R2.K2
+351 | FUJITSU | START F2 FIRST RECORD KEY IS K2 A2 | w(i):FS2 r:R2.A2 r:R2.K2
+352 | FUJITSU | START F2 FIRST KEY IS K2 | w(i):FS2 a(i):R2.A2 r:R2.K2
+352 | HITACHI | START F2 FIRST KEY IS K2 | w(i):FS2 a(i):R2.A2 r:R2.K2
+353 | RM | START F2 KEY LAST K2 | w(i):FS2 a(i):R2.A2 r:R2.K2
+354,355,356 | MF | START F2 KEY = K2 | w(i):FS2 a(i):R2.A2 r:R2.K2
+356 | FUJITSU | START F2 KEY = K2 A2 | w(i):FS2 r:R2.A2 r:R2.K2
+357 | GC | START F2 KEY = K2 WITH LENGTH N | w(i):FS2 r:N a(i):R2.A2 r:R2.K2
+358 | MF | START F2 KEY IS K2 | w(i):FS2 a(i):R2.A2 r:R2.K2
+359 | MF | START F2 KEY IS K2 INDEX IS N | w(i):FS2 r:N a(i):R2.A2 r:R2.K2
+360 | MF | START A USING B IDENTIFIED BY H STATUS IS N | r:A r:B w:H w:N | check + remark: N is given a value, but it is never used [DAT001]
+361,362 | MF | START "S" USING BY CONTENT B RETURNING P1 STATUS IS N | r:B w:N w:P1 | check + remark: N is given a value, but it is never used [DAT001]
+363,364 | MF | START "S" USING B IDENTIFIED H STATUS N | r:B w:H w:N | check + remark: N is given a value, but it is never used [DAT001]
+365 | TANDEM | START F2 KEY = A2 AFTER POSITION K2 | w(i):FS2 r:R2.A2 a(i):R2.K2 r:R2.K2
+366 | MF | START F2 KEY = K2 WITH SIZE N | w(i):FS2 r:N a(i):R2.A2 r:R2.K2
+367 | MF | START F2 KEY = K2 WITH SIZE 3 | w(i):FS2 a(i):R2.A2 r:R2.K2
+368 | RM | START F2 KEY = K2 WHILE KEY LIKE A | r:A w(i):FS2 a(i):R2.A2 r:R2.K2
+370 | MF | STOP RUN GIVING N | r:N
+371 | MF | STOP RUN GIVING 4 | 
+372 | MF | STOP RUN RETURNING 4 SIZE IS 4 | 
+373 | GC | STOP RUN WITH NORMAL STATUS N | r:N
+374 | RM | STOP RUN N | r:N
+376 | GC | STOP N | r:N
+376 | RM | STOP N | r:N
+375 | ACU | STOP THREAD H | r:H
+377 | MF | STOP RUN GIVING ADDRESS OF PROGRAM A | r:A
+378 | GC | STOP RUN GIVING ADDRESS OF PROCEDURE A | a:A
+379 | MF | STOP RUN GIVING ADDRESS OF A | a:A
+380,382,383,384 | MF | STRING A DELIMITED BY B C DELIMITED BY SIZE INTO DOCU WITH POINTER N | r:A r:B r:C w:DOCU u:N | check + remark: DOCU is given a value, but it is never used [DAT001]
+381 | MF | STRING A B DELIMITED BY SIZE INTO DOCU | r:A r:B w:DOCU | check + remark: DOCU is given a value, but it is never used [DAT001]
+385 | MF | SUBTRACT CORRESPONDING H1 FROM H2 | r:H1.HX u:H2.HX | check + remark: HX is used, but never given a value [DAT003] + remark: HX is given a value, but it is never used [DAT001]
+386,387 | MF | SUBTRACT N FROM M | u:M r:N | check + remark: M is given a value, but it is never used [DAT001]
+388 | MF | SUBTRACT N FROM T9(I) | r:I r:N u:TG9.T9 | check + remark: T9 is given a value, but it is never used [DAT001]
+389,390 | MF | SUBTRACT N FROM M GIVING O | r:M r:N w:O | check + remark: O is given a value, but it is never used [DAT001]
+391,392,393 | MF | TRANSFORM A FROM B TO C | u:A r:B r:C | check + remark: A is given a value, but it is never used [DAT001]
+394,395,396,397,398,399,400,401,402 | MF | UNSTRING DOCU DELIMITED BY A OR B INTO C DELIMITER IN D COUNT IN N WITH POINTER M TALLYING IN O | r:A r:B w:C w:D r:DOCU u:M w:N u:O | check + remark: DOCU is used, but never given a value [DAT003] + remark: C is given a value, but it is never used [DAT001] + remark: D is given a value, but it is never used [DAT001] + remark: N is given a value, but it is never used [DAT001] + remark: O is given a value, but it is never used [DAT001]
+397,398 | MF | UNSTRING DOCU DELIMITED BY ALL A INTO C | r:A w:C r:DOCU | check + remark: DOCU is used, but never given a value [DAT003] + remark: C is given a value, but it is never used [DAT001]
+407 | MF | WRITE R1 KEY IS B FROM A | r:A a:B w(i):FS1 w:R1
+411 | MF | WRITE R1 KEY IS B BEFORE ADVANCING N LINES | a:B w(i):FS1 r:N r:R1
+408 | MF | WRITE R1 FROM A KEY B | r:A r:B w(i):FS1 w:R1
+409 | MF+OSVS | WRITE R1 AFTER POSITIONING N LINES | w(i):FS1 r:N r:R1
+409 | IBM | WRITE R1 AFTER POSITIONING N LINES | w(i):FS1 r:N r:R1
+410 | RM | WRITE R1 AFTER ADVANCING TO LINE N | w(i):FS1 r:N r:R1
+412 | MF | WRITE R1 FROM A | r:A w(i):FS1 w:R1
+412 | MF | WRITE R1 | w(i):FS1 r:R1
+414,415,416,417,418 | IBM | XML GENERATE DOCU FROM G1 COUNT IN N WITH XML-DECLARATION NAMESPACE IS A NAMESPACE-PREFIX IS B | r:A r:B w:DOCU r:G1 w:N | check + remark: DOCU is given a value, but it is never used [DAT001] + remark: G1 is used, but never given a value [DAT003] + remark: N is given a value, but it is never used [DAT001]
+419,420,421 | IBM | XML GENERATE DOCU FROM G1 NAME OF X OF G1 IS "x" TYPE OF X OF G1 IS ATTRIBUTE SUPPRESS Y OF G1 WHEN SPACES | w:DOCU r:G1 | check + remark: DOCU is given a value, but it is never used [DAT001] + remark: G1 is used, but never given a value [DAT003]
+422 | MF | XML GENERATE DOCU FROM G1 SUPPRESS X OF G1 | w:DOCU r:G1 | check + remark: DOCU is given a value, but it is never used [DAT001] + remark: G1 is used, but never given a value [DAT003]
+423 | IBM | XML PARSE DOCU PROCESSING PROCEDURE Q-P | r:DOCU | check + remark: DOCU is used, but never given a value [DAT003]
+424 | IBM | XML PARSE DOCU VALIDATING WITH A PROCESSING PROCEDURE Q-P | r:A r:DOCU | check + remark: DOCU is used, but never given a value [DAT003]
+56 | MF | ALTER 100 TO PROCEED TO 200 |  | unknown alter | check + problem: there is no section or paragraph 100 + problem: there is no section or paragraph 200
+186 | MF | GO TO 100 |  | check + problem: there is no section or paragraph 100
+288 | MF | PERFORM 100 |  | check + problem: there is no section or paragraph 100
+299 | FUJITSU | RESUME AT 100 |  | check + problem: there is no section or paragraph 100
+299 | MF | RESUME AT 100 |  | check + problem: there is no section or paragraph 100
+299 | ISO | RESUME AT 100 |  | check + problem: there is no section or paragraph 100
+341 | MF | SORT S1 ON ASCENDING KEY SK1 INPUT PROCEDURE 100 OUTPUT PROCEDURE 200 | r:SR1.SK1 | check + problem: there is no section or paragraph 100 + problem: there is no section or paragraph 200
+265 | MF | MERGE S1 ON ASCENDING KEY SK1 USING F1 F4 OUTPUT PROCEDURE 200 | w(i):FS1 a(i):L4 a(i):LN4 r:SR1.SK1 | check + problem: there is no section or paragraph 200
+425 | IBM | XML PARSE DOCU PROCESSING PROCEDURE 100 | r:DOCU | check + problem: there is no section or paragraph 100
+184 | MF | GENERATE N | a:N | unknown file | DIFFERS N: a for -
+146 | MF | ENTRY "E1" USING A | a:A
+146,149 | MF | ENTRY "E1" USING BY REFERENCE A BY VALUE B RETURNING N | a:A a:B a:N
+147,148 | MF | ENTRY "E1" USING A REPEATED 1 TO 5 | a:A
+413 | MF | WRITE R1 AFTER ADVANCING A | r:A w(i):FS1 r:R1 | DIFFERS A: r for a
+413 | IBM | WRITE R1 AFTER ADVANCING A | r:A w(i):FS1 r:R1 | DIFFERS A: r for a
+317 | MF | SEND CDO FROM A WITH EMI AFTER ADVANCING B | r:A r:B | DIFFERS B: r for a
+369 | MF | START A USING B RETURNING M ON EXCEPTION N CONTINUE | r:A r:B w:M w:N | check + remark: M is given a value, but it is never used [DAT001] + remark: N is given a value, but it is never used [DAT001]
+369 | MF | START A USING B ON EXCEPTION N CONTINUE | r:A r:B r:N

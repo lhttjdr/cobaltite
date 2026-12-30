@@ -37,6 +37,7 @@ Slices 3 and 4 of studies/T1149.md; the note at the end of tasks T1149.
 - 2026-12-30 19:48 semantics-engineer: slice 0: code, tests (60 forms in semantics, 53 in run/check/lint, graph, index), guide en/zh/ja, page and rows written; the pure rule checked in scratch, 0 false, 0 lost; the run column of 53 programs checked with the binary of main. Not compiled yet: the queue of local-run.sh is long.
 - 2026-12-30 20:43 semantics-engineer: slices 0 and 1 submitted for reading: refs/review/T1236-slice0, refs/review/T1236-slice1; nothing committed on the branch. Not compiled: the one check that ran (before the last corrections of slice 0) ended with a lifetime error, which is corrected; the next waits for a place since 19:29, with about 25 others.
 - 2026-12-30 20:44 semantics-engineer: the waiting check ended with a failure of sccache (dep-info empty), which tells nothing of the code; queued again. T1193 takes CALLS-1760 to 1763, so 1650 to 1653 stay here.
+- 2026-12-30 21:00 semantics-engineer: return of round 1 (P19 to P24) corrected: refs/review/T1236-round2 on refs/review/T1236-slice1. The overflow was in two places, the second one crashes `run` of main (sqlca.rs:189). T1223 is set aside as refs/review/T1223-wip.
 
 ## Result (code, before compile)
 
@@ -88,6 +89,15 @@ Slice 1, after these (the worktree has both slices):
 ```
 
 The precheck needs the commit, which is made after the review; it is the one run of the hand-over of unit.
+
+## Rows which wait for an id (P22, P23)
+
+T1236 has none left (CALLS-1600 to 1655). Tab-separated, `CALLS-A` and `CALLS-B` stand for the ids:
+
+```
+CALLS-A	GC: a table which redefines its values has "subb", PROGRAM-ID "SUBB" uses 5 bytes; CALL E (1) USING A of 2 bytes ON EXCEPTION	run: none. check: nothing. Not yet: check.calls.size, status 1, as in CALLS-1643	cobc 3.2	yes	n/a	n/a	apps/cobaltite-cli/tests/graph_cases.rs::letters_of_a_name_in_an_item_hrlhlhpdf804_hrcdrhcdir1r	defect
+CALLS-B	MF, IBM, GC: an item REDEFINES a table whose items have VALUE "SUBA"; MOVE "SUBB" TO it; CALL of it	known: SUBA and SUBB. Not yet: SUBB alone	HRLHLHPDF804 (ED 2.1 en); ours: as cobaltite run, which calls the content	n/a	n/a	n/a	crates/cobaltite-semantics/tests/calls.rs::what_an_item_can_hold_hrlhlhpdf804	defect
+```
 
 ## Notes for others
 

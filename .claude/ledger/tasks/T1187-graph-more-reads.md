@@ -28,6 +28,7 @@ studies/found-2026-12-30.md section 2, No. 1; slices in studies/T1123.md. Lines 
 - 2026-12-30 19:11 → 2026-12-30 19:19 design, return 2 (with T1268)
 - 2026-12-30 19:21 → 2026-12-30 19:26 semantics-engineer (code, stopped: the design is wrong; 5 min)
 - 2026-12-30 19:27 → 2026-12-30 20:31 semantics-engineer (code of slice 1, 64 min, about 35 of them waiting for a place of local-run.sh)
+- 2026-12-30 21:00 → (open) semantics-engineer (return 1 of the code: waits for the design of RIF-079 ff.; type check of T1271 meanwhile)
 
 ## Log
 

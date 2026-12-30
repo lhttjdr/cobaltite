@@ -1,0 +1,58 @@
+== js1 ibm : MOVE "a" TO X OF G. JSON PARSE D INTO G SUPPRESS X OF G. DISPLAY X OF G.
+8 MOVE USES write=G.X |  | 
+9 JSON USES read=D write=G write=G.X |  | 
+10 DISPLAY USES read=G.X | G.X<8 G.X<9 | 
+11 STOP USES  |  | 
+  check 9:12: remark: D is used, but never given a value [DAT003]
+== js2 ibm : MOVE "a" TO X OF G. JSON PARSE D INTO G. DISPLAY X OF G.
+8 MOVE USES write=G.X |  | 
+9 JSON USES read=D write=G |  | 
+10 DISPLAY USES read=G.X | G.X<8 G.X<9 | 
+11 STOP USES  |  | 
+  check 9:12: remark: D is used, but never given a value [DAT003]
+== js3 mf : MOVE "a" TO X OF G. JSON PARSE D INTO G SUPPRESS X OF G. DISPLAY X OF G.
+8 MOVE USES write=G.X |  | 
+9 JSON USES read=D write=G write=G.X |  | 
+10 DISPLAY USES read=G.X | G.X<8 G.X<9 | 
+11 STOP USES  |  | 
+  check 9:12: remark: D is used, but never given a value [DAT003]
+== up1 mf syntax="ACU": MOVE "w" TO B. DISPLAY A UPON B.
+8 MOVE USES write=B |  | 
+9 DISPLAY USES read=A any=B |  | 
+10 STOP USES  |  | 
+  check 9:9: remark: A is used, but never given a value [DAT003]
+== up2 mf syntax="ACU": MOVE "w" TO B. ACCEPT A FROM B. DISPLAY B.
+8 MOVE USES write=B |  | 
+9 ACCEPT USES write=A write=B |  | 
+10 DISPLAY USES read=B | B<8 B<9 | 
+11 STOP USES  |  | 
+  check 9:8: remark: A is given a value, but it is never used [DAT001]
+== en1 mf syntax="TANDEM": MOVE "w" TO B. ENTER C "f" OF B USING A. DISPLAY B.
+8 MOVE USES write=B |  | 
+9 ENTER USES any=A write=B |  | 
+10 DISPLAY USES read=B | B<8 B<9 | 
+11 STOP USES  |  | 
+== cu1 rm : MOVE 1 TO M. ACCEPT A LINE N CURSOR M. DISPLAY M. DISPLAY A LINE N CURSOR M.
+8 MOVE USES write=M |  | 
+9 ACCEPT USES write=A read=M read=N | M<8 | 
+10 DISPLAY USES read=M | M<8 | 
+11 DISPLAY USES read=A read=M read=N | M<8 A<9 | 
+12 STOP USES  |  | 
+== ex1 rm : MOVE 1 TO M. ACCEPT A LINE N ON EXCEPTION M CONTINUE END-ACCEPT. DISPLAY M.
+8 MOVE USES write=M |  | 
+9 ACCEPT USES write=A read=M read=N | M<8 | 
+9 CONTINUE USES  |  | 
+10 DISPLAY USES read=M | M<8 | 
+11 STOP USES  |  | 
+  check 9:8: remark: A is given a value, but it is never used [DAT001]
+== le1 mf : CALL "S" USING BY VALUE LENGTH OF (A).
+8 CALL USES read=A |  | ['not-found']
+9 STOP USES  |  | 
+  check 8:36: remark: A is used, but never given a value [DAT003]
+== le2 mf : CALL "S" USING BY VALUE LENGTH OF A.
+8 CALL USES length=A |  | ['not-found']
+9 STOP USES  |  | 
+== ca1 mf : MOVE 3 TO N. CALL N "S".
+8 MOVE USES write=N |  | 
+9 CALL USES any=N |  | ['not-found']
+10 STOP USES  |  | 

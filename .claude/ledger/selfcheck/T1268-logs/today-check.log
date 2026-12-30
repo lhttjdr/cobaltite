@@ -1,0 +1,75 @@
+== rm : ACCEPT A LINE 1 CURSOR M. DISPLAY A.
+  check 8:24: remark: M is used, but never given a value [DAT003]
+  graph 8 ACCEPT USES write=A read=M |  | 
+  graph 9 DISPLAY USES read=A | A<8 | 
+== rm : ACCEPT A LINE 1 ON EXCEPTION M CONTINUE END-ACCEPT. DISPLAY A.
+  check 8:30: remark: M is used, but never given a value [DAT003]
+  graph 8 ACCEPT USES write=A read=M |  | 
+  graph 8 CONTINUE USES  |  | 
+  graph 9 DISPLAY USES read=A | A<8 | 
+== rm : MOVE 1 TO M. ACCEPT A LINE 1 ON EXCEPTION M CONTINUE END-ACCEPT. DISPLAY A.
+  graph 8 MOVE USES write=M |  | 
+  graph 9 ACCEPT USES write=A read=M | M<8 | 
+  graph 9 CONTINUE USES  |  | 
+  graph 10 DISPLAY USES read=A | A<9 | 
+== rm : ADD 1 TO M.
+  check 8:10: remark: M is given a value, but it is never used [DAT001]
+  graph 8 ADD USES update=M |  | 
+== ibm : JSON PARSE D INTO G SUPPRESS X OF G. DISPLAY Y OF G.
+  check 5:98: uncertain: the length of L is not known: it has DYNAMIC LENGTH, so its length varies at run time
+  check 8:30: remark: X is given a value, but it is never used [DAT001]
+  graph   UNK data:P/L ['layout']
+  graph 8 JSON USES read=D write=G write=G.X |  | 
+  graph 9 DISPLAY USES read=G.Y | G.Y<8 | 
+== ibm : MOVE "a" TO L. SET LENGTH OF L TO 3.
+  check 5:98: uncertain: the length of L is not known: it has DYNAMIC LENGTH, so its length varies at run time
+  graph   UNK data:P/L ['layout']
+  graph 8 MOVE USES write=L |  | 
+  graph 9 SET USES read=L | L<8 | 
+== ibm : SET LENGTH OF L TO 3. DISPLAY L.
+  check 5:98: uncertain: the length of L is not known: it has DYNAMIC LENGTH, so its length varies at run time
+  graph   UNK data:P/L ['layout']
+  graph 8 SET USES read=L |  | 
+  graph 9 DISPLAY USES read=L |  | 
+== mf syntax="ACU": DISPLAY WINDOW LINES 5 SIZE 9 HANDLE IN H. DISPLAY A UPON H. CLOSE WINDOW H.
+  check 5:111: uncertain: the length of H is not known: the rules of MF do not tell the size of USAGE HANDLE
+  check 8:9: problem: WINDOW is not defined
+  check 8:16: problem: LINES is not defined
+  check 8:31: problem: HANDLE OF H is not defined
+  graph   UNK data:P/H ['layout']
+  graph 8 DISPLAY USES  |  | 
+  graph 9 DISPLAY USES read=A any=H |  | 
+  graph 10 CLOSE USES read=H |  | 
+== mf syntax="ACU": DISPLAY A UPON H.
+  check 5:111: uncertain: the length of H is not known: the rules of MF do not tell the size of USAGE HANDLE
+  graph   UNK data:P/H ['layout']
+  graph 8 DISPLAY USES read=A any=H |  | 
+== mf syntax="ACU": ACCEPT A CONTROL KEY IN M. DISPLAY A M.
+  check 5:111: uncertain: the length of H is not known: the rules of MF do not tell the size of USAGE HANDLE
+  check 8:18: problem: KEY OF M is not defined
+  check 9:11: remark: M is used, but never given a value [DAT003]
+  graph   UNK data:P/H ['layout']
+  graph 8 ACCEPT USES write=A |  | 
+  graph 9 DISPLAY USES read=A read=M | A<8 | 
+== mf syntax="TANDEM": ENTER C "f" OF B USING A.
+  check 5:98: uncertain: the length of L is not known: it has DYNAMIC LENGTH, so its length varies at run time
+  check 8:16: remark: B is given a value, but it is never used [DAT001]
+  graph   UNK data:P/L ['layout']
+  graph 8 ENTER USES any=A write=B |  | 
+== ibm : MOVE "x" TO B. WRITE G.
+  check 5:98: uncertain: the length of L is not known: it has DYNAMIC LENGTH, so its length varies at run time
+  check 8:13: remark: B is given a value, but it is never used [DAT001]
+  check 9:7: remark: G is used, but never given a value [DAT003]
+  graph   UNK data:P/L ['layout']
+  graph 8 MOVE USES write=B |  | 
+  graph 9 WRITE USES read=G |  | ['file']
+== mf : MOVE 3 TO N. ENTRY N "E1".
+  graph 8 MOVE USES write=N |  | 
+  graph 9 ENTRY USES any=N |  | 
+== mf syntax="ILE": MOVE "x" TO B. START F INDICATORS ARE B.
+  check 5:98: uncertain: the length of L is not known: it has DYNAMIC LENGTH, so its length varies at run time
+  check 9:7: problem: F is not defined
+  graph   UNK data:P/L ['layout']
+  graph 8 MOVE USES write=B |  | 
+  graph 9 START USES read=B | B<8 | ['file']
+STRING ... POINTER M: 7:48: remark: M is used, but never given a value [DAT003]
