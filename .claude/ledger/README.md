@@ -122,11 +122,11 @@ Four loops for each task, in this order, and then two for its batch. The PM owns
 | Expected from | the internal design and its case table | the pages, the guide (`docs/using`), `it/B###.md` |
 | Scope | the rows of the task (`COBALTITE_CASES=<ids>`, tests of the changed files: `tools/dev/tests-for.py`) | the whole workspace, `three_ways`, golden and NIST at full size, Oracle, MQ, ODBC, oldest Rust, Windows |
 | How often | after each change, many times a day, seconds to minutes | once for a batch; afterwards only what was red and what the correction touches; whole again when the code of a common place changed |
-| When | as soon as loop 2 has passed | when all tasks of the batch have passed loop 3 |
+| When | as soon as loop 2 has passed | at each merge window (user, 2026-12-31): as soon as about 5 tasks have passed loop 3, or the oldest ready task has waited long; the batch is formed then from whatever is through |
 | Where | several tasks share a machine, or a joined tree; the scope stays that of the task | fresh machines, the merged and committed tree |
 | A red result | back to design or code of this task | the owner is found first: a task (design or code), or the merge; the case that shows it is added to the unit tests of that task, so that it is seen there next time |
 
-- No whole suite in loop 3, no single row corrected by hand in loop 5. `gate.py submit B### it` is refused until every task of the batch has passed its unit test.
+- No whole suite in loop 3, no single row corrected by hand in loop 5. `gate.py submit B### it` is refused until every task the batch was formed with has passed its unit test.
 - After loop 0 the PM decides: go, cut into tasks, a root task first, or not at all; and settles the decisions the study names BEFORE the design starts. A design whose ground turns out wrong goes back to the study.
 - Loop 0 is not for small tasks (`small:`) and not for tasks whose design had begun by 2026-12-29 23:36.
 - The roles are separate people (user, 2026-12-29): the designer does not write the code, the reviewer of the design does not review the code, nobody reviews the own work. `gate.py` refuses it. What the implementer has to ask is a gap of the design: the answer goes into the design, not into a message.
@@ -149,7 +149,7 @@ Four loops for each task, in this order, and then two for its batch. The PM owns
 
 ## Convergence (user, 2026-12-29: tasks were added faster than closed)
 
-- **Push what is through** (2026-12-30): a batch is pushed in parts. As soon as about 5 tasks have passed all loops they are joined, tested and pushed; they do not wait for the others. No new study or design is given out while more than 5 tasks wait for their push.
+- **Dynamic batches** (user, 2026-12-31; before: "Push what is through", 2026-12-30): batches are not planned upfront and no task waits for another. At each merge window the PM takes every open task which has passed loops 0 to 3 (`gate.py check`), gives them the next free batch number (the `batch` field of their task files), has the integration cases written and reviewed for exactly that set, joins them on the pushed main, runs the full test once and pushes. A task not through stays open for the next window with its old number; a task that was planned for a batch and missed it simply moves on. A window opens when about 5 tasks are through, when the oldest ready task has waited about a day, or when machines are up anyway (a few ready tasks ride along). No new study or design is given out while more than 5 tasks wait for their push.
 
 - In work (`running` + `review` + `blocked` with code written) at most 40 tasks. Above it nobody starts new code or a new audit; agents finish, compile, commit. `new-task.py` refuses above the limit.
 - Every finding gets its severity and a decision, now or later, from the PM in the turn its report arrives. A line in a list is not a decision (user, 2026-12-29).

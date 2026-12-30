@@ -22,7 +22,9 @@ Rules: ledger `README.md`, "Convergence". Commands run in `.claude/ledger`.
 
 ## Plan a batch
 
-1. At most about 25 tasks of one or two areas, in the order of `score.py`, roots before what they cause.
+Batches are dynamic (user, 2026-12-31): there is no fixed list to plan. At each merge window the batch is the set of tasks already through loops 0 to 3 (ledger README, "Dynamic batches"); work is chosen by `score.py` order among the open tasks, roots before what they cause. A window of about 5 to 25 tasks is the usual size.
+
+1. At most about 25 tasks, in the order of `score.py`, roots before what they cause.
 2. The bottleneck is the pool (hours and dollars of the day): design, reading reviews and research are done without it; code that waits is collected so that machines run full. Skill `ec2-round`.
 3. Hours of each batch from `estimate_h` × the factor of its kind (`estimates.md`). Tasks above 12 hours are cut.
 4. Two tasks that change the same files follow each other; row ids are given out in `row-ids.md`.
