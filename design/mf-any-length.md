@@ -17,6 +17,7 @@
 | `Program::any_lengths` in cobaltite-ir (new) | for each such parameter its number, its position in the source and the place of its count. **The one answer to "is this a parameter with ANY LENGTH"** for run, compiled programs and Java |
 | `Argument::length` in cobaltite-ir (new) | how long the argument is, where its place does not say it. **The one answer for the argument** |
 | `parameters_for`, `enter_program_at` of the interpreter; `call_found_to` of cobaltite-llvm, `cbl_any_length` of cobaltite-native (new) | put the length into the count |
+| `crates/cobaltite-semantics/src/user_functions.rs` | the words for such an item as the argument of a function |
 | `crates/cobaltite-semantics/src/layout.rs` | unchanged: the item has no layout. So check, lint and the graph say that its length is not known, and a constant from it is refused |
 
 ## Data and states
@@ -59,13 +60,14 @@ The `Place` of the item, from `Lowerer::storage_of`:
 | Value | When | The length is |
 | --- | --- | --- |
 | `OfPlace` | all others | that of `place` |
-| `Of(Place)` | BY CONTENT, a part whose length only the run knows (`known_size` is `None`): the copy has room for the whole item | that of this place, the sender of the copy (ANL-021) |
+| `Of(Place)` | BY CONTENT, each item with a part, whatever its start and length are: `argument_of` makes the copy as long as the whole item, also for `A (2:3)` | that of this place, the sender of the copy (ANL-021, 026 to 029, 052 to 054) |
 | `NotTold(String)` | below | not settled; the text says why and what to do |
 
 `NotTold` is set in `argument_of` from the operand as it is written, before `with_length(…, Length::Passed)` and before `copied` take away what tells it, for BY REFERENCE and BY CONTENT:
 
 1. The place varies in its own length, `cut` or `slides.size`, and it has no part, or a part without a length. Not an element of the table, not an item behind it, and not a part with a length: these have one length (ANL-124).
 2. `Kind::Dbcs` in each of its forms, and the national kinds. Items of USAGE NATIONAL do not get here for Micro Focus (ANL-125).
+   A group with something behind its table has one length under NOODOSLIDE, as it is "considered as always having the maximum number of occurrences" (HRLHLHPDF40F): `slides` gives it no `cut`, and it is passed with that length (ANL-059). With ODOSLIDE its length varies in `slides.size` (ANL-128). A group which ends with its table varies under both (ANL-120).
 3. Its bytes are not told: the conditions at the start of `Lowerer::length` (an address, a RETURN-CODE). They become one function, `untold_length(&Place) -> Option<String>`, which both ask.
 4. In `delimited_argument` of a call prototype: the copy has x"00" behind it, and no page tells whether that counts.
 
@@ -127,6 +129,8 @@ Within a statement of the list:
 4. **compiled**: `argument` gives the own length as a third value, through the same `phi` as the other two; for `Of(place)` it is that of this place, found right after the argument.
    In neither way is `Of(place)` looked at for a program without such a parameter. In `call_found_to`, after `enter_program(id)`, which contains `cbl_activation`, and before the function is called: for each entry of `any_lengths` whose number is below the number of arguments, `call void @cbl_any_length(ptr %ctx, i32 id, ptr @m<id>, i64 address, i1 is_little, i64 length)`. It writes at `cbl_local(ctx, id, memory)`. The convention of the functions `@p<id>` does not change: `%lens` stays the distance to the end of the storage.
 
+An entry point whose USING does not name the item gives it OMITTED (`taken`), so it was not given there, and has its length again at the next CALL of the program (ANL-057, ANL-058).
+
 The number of a parameter is that of `Program::parameters`, so fewer and more arguments, USING with one name twice and the convention 1024 need nothing of their own (ANL-013, ANL-020).
 
 ### Ways into a program without a length
@@ -149,6 +153,8 @@ In the loop of `lib.rs` which refuses OCCURS UNBOUNDED for INVOKE: for each entr
 - **The length is that of the argument, not of its storage**: "where n is the length of the corresponding argument" (HRLHLHPDF403). A MOVE to P leaves what is behind the argument as it was (ANL-001).
 - **In bytes for a group and for a number of any usage**: P is `PIC X`, and LENGTH gives the bytes of all of these (HRLHLHPDF70O of 2.1). A numeric literal has the 4 bytes in which it is passed (HRLHLHPDF804).
 - **BY CONTENT the copy has the length of the argument** (HRLHLHDPF602).
+- **One argument for two such parameters, and arguments which overlap**: each parameter has the length of its own argument. A MOVE from one to the other is the point URR061, as for two parameters `PIC X(n)`: `Operation::Shares` finds the places with the lengths of now (ANL-055, ANL-056).
+- **ACCEPT FROM ENVIRONMENT without the variable** leaves the item undefined (HRLHLHPDF801). The marks are put on the range which the place has at the statement, so on the characters of now and not on what is behind the argument; a use of them ends the run as for `PIC X(n)` (ANL-066, ANL-067).
 - **A length of 0 is one** (HRLHLHPDF403). It comes from a part with SSRANGE"3" (ANL-018).
 - **A part behind the argument** is that of [a LINKAGE item](mf-linkage-parts.md): in the storage there without a check, refused with SSRANGE"2" (ANL-036, 037).
 - **An argument with OCCURS DEPENDING ON is refused**: the page speaks of one length, and this argument has two, the occurrences there are and the most. The pages tell the most only for content and returned items (HRLHLHDPF602, HRLHLHPDF620S007).
@@ -158,7 +164,8 @@ In the loop of `lib.rs` which refuses OCCURS UNBOUNDED for INVOKE: for each entr
 
 ## Check, lint and graph
 
-- Plain `check` and `lint` say nothing about the item (ANL-131). `check --for` says what the ways refuse (ANL-133).
+- As the argument of a function of the user the item is refused by check, as every wrong argument is. In `user_functions.rs`, before `has_same_definition` is asked: an argument BY REFERENCE with `anyLengthClause` for a parameter without it says so, instead of comparing `PIC X` with `PIC X` (ANL-126, `check.functions.argument`).
+- Otherwise plain `check` and `lint` say nothing about the item (ANL-131). `check --for` says what the ways refuse (ANL-133).
 - The graph has the item with `unknown: ["layout"]` and without a length, and `linkage-memory` at a part of it (ANL-132). It does not depend on the statement or the argument: the rows with a program say `yes` for the graph of the program as a whole.
 
 ## Refusals
@@ -172,6 +179,18 @@ No level of the policy accepts any of them. Two kinds have other beginnings: wha
 - None which runs today stops: each program with such a parameter is refused in all three ways, whether it uses the item or not.
 - The words of DAT-260, 261, 263, 352 and 353 change. DAT-260 and 353 run in `run` and compiled; DAT-262 stays, as the layout tells it.
 - A program with such a parameter has a part of its memory for each call. If it is RECURSIVE, each inner call takes as many bytes as the program has data, as with LOCAL-STORAGE.
+
+## Order with the reach of a CALL
+
+[The bytes after an argument which a CALL uses](unknown-contents.md) (`parameter_sizes`, `reach_behind`, for the mainframe dialects) is coded first, and this on top of it. It changes the same three functions. Look at each again then:
+
+| Function | What it has by then | What has to hold for this page |
+| --- | --- | --- |
+| `arguments_for` (`entries.rs`) | asks for the bytes behind each argument at its end, for both of its results | `parameters_for`, which it calls, still fills `pending_lengths` before; an error in the question leaves none of them for the next CALL: `enter_program_at` takes them, and `parameters_for` starts with an empty list |
+| `parameters_for`, `argument_range` (interpreter, cobaltite-llvm) | their ranges go to the end of the record and are used for the question | the own length is one more value, and the range stays what it is |
+| `call_found_to` (`emit.rs`) | asks between the loop over `taken.asks` and `cbl_eib_arguments` | `cbl_any_length` comes after `enter_program(id)`, so behind the question; the loop over the arguments keeps the own length of each beside pointer and length |
+
+`parameter_sizes` is `None` for such a parameter, as it has no layout: that needs no code, but its test gets a parameter with ANY LENGTH.
 
 ## Tests
 
