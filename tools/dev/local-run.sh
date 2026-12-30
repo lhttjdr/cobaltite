@@ -36,6 +36,11 @@ cargo=(nice -n 10 mise exec -- cargo)
 case $what in
 docs) "${cargo[@]}" test --locked --no-fail-fast -p cobaltite-rules --test docs_contents --test manual_pages --test design_cases "$@" ;;
 rules) "${cargo[@]}" test --locked --no-fail-fast -p cobaltite-rules "$@" ;;
-check) [ $# -ge 1 ] || usage; crate=$1; shift; "${cargo[@]}" check --locked --tests -p "$crate" "$@" ;;
+check) [ $# -ge 1 ] || usage; crate=$1; shift; "${cargo[@]}" check --locked --tests -p "$crate" "$@" || exit
+    # cargo does not look at the Java runtime: a method which stood twice after a merge was found by chance (2026-12-30).
+    case " $crate $* " in *" cobaltite-java "* | *" cobaltite-cli "*)
+        classes=$(mktemp -d); trap 'rm -rf "$classes"' EXIT
+        mise exec -- javac -nowarn -encoding UTF-8 -d "$classes" crates/cobaltite-java/src/*.java && echo "java runtime: compiles" ;;
+    esac ;;
 *) usage ;;
 esac
