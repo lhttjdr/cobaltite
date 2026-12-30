@@ -2,7 +2,7 @@
 id: T0931
 title: Pool - tasks share compiled code, new image with the tools and a warm cache
 short: 机器池：减少重复编译
-state: running
+state: blocked
 priority: high
 owner: ec2-runner
 worktree:
@@ -11,8 +11,8 @@ depends: []
 claims: [tools/dev/pool-run.sh, ~/.cobaltite/ec2 image]
 size: M
 estimate_h: 2
-progress: 90
-actual_min: 105
+progress: 95
+actual_min: 144
 ---
 
 ## Brief
@@ -34,6 +34,7 @@ Rules: one machine; limits of `.claude/rules/build-ec2.md`; no credentials in th
 - 2026-12-29 13:12 → 13:20 ec2-runner (removal of the closed trees, order of the binaries)
 - 2026-12-29 17:50 → 17:56 ec2-runner (lane three_ways, limit of 900 s)
 - 2026-12-29 17:57 → 18:45 ec2-runner (debug lane over two machines, Oracle databases)
+- 2026-12-31 03:59 → 04:38 ec2-runner, 39 min (image: tools, cache build, cleanup, AMI)
 
 ## Log
 - 2026-12-29 02:51 Script written, not installed: `/tmp/claude-1000/s/124976812947/scratchpad/T0931/pool-run.sh`, on top of the version with sccache/S3. Tried only on the development machine with a toy workspace of two crates (`trial.sh` there; user namespace for sudo, a stand-in for ssh, sccache in a folder, not S3). Nothing ran in the pool. Progress 40 %: script done; measuring, installing, texts and image open.
@@ -108,7 +109,23 @@ Rules: one machine; limits of `.claude/rules/build-ec2.md`; no credentials in th
   - The real lane `oracle:1/3` with them (tree b0cada526, that machine shared with runs of other tasks): databases ready after 85 s, before 295 s. Same failures as pm-20261229-174509: plsql 131/3, sjis 8/1, settings 9/0, oracle the same 4. Its times say nothing, as the machine was full.
   - Halves by the data of pm-20261229-174509 (three_ways not counted): 11910 cpu s in 96 binaries, 14809 in 227. No binary has a floor above 375 s: file_cases 4553 cpu s with 16 threads, 285 s. Dry: missing, doubled, other list, lane not ended are not green; the 3 machine plan can be green. Old scripts: ~/.cobaltite/patches/batch295/*.before-four-machines.
 
+- 2026-12-31 04:00 Image (step 4) on the dedicated 16-core machine i-058ab48426472046c (c6a.4xlarge, launched 03:57 from the 2026-12-24 image ami-04b006adf088a90b1). What the old image already had: rustup with stable 1.100.1 (default) and 1.91.1, Java, Oracle and MQ containers, everything else of 2026-12-24. What it lacked: sccache (pool-run.sh had just copied 0.23.0 to `~/.cargo/bin/sccache`), clippy (pool-run.sh's `rustup component add clippy` had just added it to stable), mingw, the Windows Rust target, unixODBC.
+  Installed: `apt-get install -y mingw-w64 unixodbc unixodbc-dev postgresql odbc-postgresql` (mingw-w64 13.2 gcc/g++/binutils i686 and x86_64; unixODBC 2.3.12; PostgreSQL 16; psqlODBC 1:16.00); `rustup component add clippy` and `rustup target add x86_64-pc-windows-gnu` for stable 1.100.1 and 1.91.1; PostgreSQL role `cobaltite` (password cobaltite) and database `cobaltite` created, as tools/odbc-test.sh expects. Checked: `isql -v cobaltite cobaltite cobaltite` through `PostgreSQL Unicode` printed 1; `rustc --target x86_64-pc-windows-gnu` linked a hello program and `x86_64-w64-mingw32-strip` stripped it; sccache is a static-pie binary of 23.9 MB.
+- 2026-12-31 04:11 S3 cache filled with one build of main 9e828400a through pool-run.sh's namespace and settings (`~/src`, `~/t`, CARGO_PROFILE_DEV_DEBUG=0, RUSTC_WRAPPER=sccache): `cargo check --locked --workspace --tests && cargo test --locked --workspace --exclude cobaltite-gui --no-run`, exit 0. sccache: 1456 requests, 584 hits, 25 misses, 831 non-cacheable (test binaries and linking). T1257-controls and T1250-sqlda were routed to the machine by pool-run.sh while this work ran; their folders were cleaned after each ended.
+- 2026-12-31 04:17 First image attempt: cleaned, deleted run folders, and made `ami-0065b70835fda89d7` (snapshot `snap-0ff846cd9ef1f7b5c`). While create-image rebooted the machine, T1250-sqlda started a new run on it at 04:18; the snapshot took its `~/src-t1250-sqlda` and `~/t-t1250-sqlda`, and its run was cut off by the reboot. This AMI is bad and should be deleted (deregister, delete snapshot; the auto-mode classifier refused that call here). Also learned: the snapshot starts about 1.5 min after create-image (during the reboot), and takes about 15 min to become available.
+- 2026-12-31 04:26 Second image attempt: waited until T1250 was not running, held the machine's three places with `flock` on the development machine (`/tmp/pool-run-place-i-058ab48426472046c-{1,2,3}.lock`, so pool-run.sh routes tasks elsewhere or waits), removed all that pool-run.sh had created (`~/history.git`, `~/pool`, `~/ref`, `~/src`, `~/t`, `~/src-t1250-sqlda`, `~/t-t1250-sqlda`; no private keys in either home, only the `~/.ssh/authorized_keys` of the launch), and made `ami-01bbe702ee997f670` (name `cobaltite-pool-20261231-0426`, snapshot `snap-0c19d15e56ba3db59`, both tagged `Name=cobaltite-pool`). Snapshot started 04:28:28; the machine was back clean at 04:28:51, then the place locks were released (04:29). POOL.md updated: date, what the image has, trial steps. Progress 95 %: open are the trial run on a new machine and the SSM parameter (PM's trial machine), and deleting the first AMI.
+- 2026-12-31 04:36 `ami-01bbe702ee997f670` available (snapshot `snap-0c19d15e56ba3db59` completed, 100 GB, both tagged `Name=cobaltite-pool`). SSM parameter `/cobaltite-pool/ami-id` still `ami-04b006adf088a90b1`. Trial on a machine started from the new image is left to the PM (the PM starts machines): e.g. put the param, `pool.sh up 16`, run `pool-run.sh --seed <id>` or a small task checking sccache hit, `cargo clippy`, `tools/odbc-test.sh`, a mingw cross-build; if red, put the old value back.
+- 2026-12-31 04:40 Blocked: the trial run from the new image needs a machine started from it (only the PM starts machines); the SSM parameter stays unchanged until then.
+
 ## Result
+
+Image made and available; not yet tried from a new machine, so the SSM parameter is unchanged (`ami-04b006adf088a90b1`).
+
+- New image: `ami-01bbe702ee997f670` (`cobaltite-pool-20261231-0426`, snapshot `snap-0c19d15e56ba3db59`, both `Name=cobaltite-pool`).
+- What it adds to 2026-12-24: sccache 0.23.0 static in `~/.cargo/bin/sccache`; clippy and Rust target `x86_64-pc-windows-gnu` on stable 1.100.1 and 1.91.1; mingw-w64 13.2 (gcc/g++/binutils, i686 and x86_64); unixODBC 2.3.12 (`unixodbc`, `unixodbc-dev`), PostgreSQL 16 and psqlODBC with role and database `cobaltite` (password `cobaltite`); S3 cache filled by one build of main `9e828400a` (`cargo check --locked --workspace --tests` + `cargo test --locked --workspace --exclude cobaltite-gui --no-run`, exit 0; 1456 requests, 584 hits, 25 misses, 831 non-cacheable). No keys, no task folders.
+- Verified on the machine before imaging: `isql` through `PostgreSQL Unicode` returned 1; `rustc --target x86_64-pc-windows-gnu` linked and `x86_64-w64-mingw32-strip` stripped a hello program.
+- Open: trial run from the new image, then `aws ssm put-parameter --name /cobaltite-pool/ami-id --value ami-01bbe702ee997f670 --overwrite`; redo `pool-oracle-pack.sh <machine>` on a new-image machine with nobody using the databases (POOL.md, full test section); delete the bad first AMI `ami-0065b70835fda89d7` and its snapshot `snap-0ff846cd9ef1f7b5c` (it holds T1250-sqlda's `~/src-t1250-sqlda` and `~/t-t1250-sqlda` from a run that started 04:18 during the first create-image; the reboot also cut that run off; auto mode refused the delete here).
+- POOL.md updated: header date, sccache in image, 更新镜像 with the new image id, its contents, the trial steps and the `flock` of the places during imaging, item 3.
 
 ## What the user wants to know
 

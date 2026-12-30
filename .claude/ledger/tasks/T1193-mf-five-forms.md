@@ -12,7 +12,7 @@ branch: t1193-code
 worktree: ../koopa-rs-t1193-code
 batch: 304
 progress: 95
-updated: 2026-12-31 04:18
+updated: 2026-12-31 04:35
 ---
 
 ## Brief
@@ -55,6 +55,10 @@ studies/found-2026-12-30.md section 2, No. 7; five commits. Lines 45, 61, 87, 90
 - 2026-12-31 04:12 parser-engineer: design return 3 (design-reviewer, 03:40) fixed in 4b93c5e5c on t1193-code: data-descriptions.md and guide en/zh/ja state the source dialect decides the reserved word CONSTANT (mixed --dialect MF --rules older tells the message, DAT-928 row; --dialect MF:VC-2.3 runs); PGA-181 split BY VALUE and new PGA-197 BY REFERENCE; OES-107 expected driver text {call P((?), ?)}, {call P((1 + 2) * 3, ?, ?)}, {call P((1 + 2) CONCAT 'x')}; OES-108 as before; call_of accepts CONCAT as arithmetic operator of SQL.kg; matrix lines added (OES-107/108, CALLS-1767-1769, PGA-181 BY VALUE split, PGA-197, mixed rules); T1193-design.tsv 17/18/19/28 and T1193-guide.md corrected; OES test messages mention java so precheck note is answered. runL on 4b93c5e5c: unit.log green (all task tests), precheck 4b93c5e5c vs 77e8ec005 (precheck-base-reds.log): commit/text/check/clippy/rules ok, results/tests red only on base faults, no look-at-again lines. Design resubmitted at gate 04:02 (design=submitted); code submit waits for design pass.
 
 - 2026-12-31 04:18 parser-engineer: design submitted at gate 04:02 (design=submitted), no design review yet; code submit refused ("design is submitted"). Waiting for design pass; then code gate submit.
+
+- 2026-12-31 04:33 parser-engineer: design return 4 fixed (ledger only, no repo change; 4b93c5e5c): T1193-matrix.tsv lines 80-81 and 95-99,103 filled from probes (check/lint/analyze run on probe programs, no not-looked-at; compiled/java cells read or run/Java include); T1193-design.tsv P3,P16 states golden full 1/1 1/1 459/459 510/510 0 differ and actual tree comparison; cause line added for returns 2 and 3. Design resubmitted at gate.
+
+- 2026-12-31 04:43 parser-engineer: design return 5 fixed in 74da1ac17 on t1193-code: OES-097/107/108 rows java yes -> read with reason (Java harness includes cases.rs, not run on this branch: base javac -Werror Cobol.java:307); matrix lines 98-99 java cells say read with the same reason; test assertion messages no longer mention java (reverted); docs/design local 11/11, interp sql 3/3; cause line 3 added for design returns. Design resubmitted after runN logs.
 
 ## Points for the design (code, 2026-12-30 19:51)
 
