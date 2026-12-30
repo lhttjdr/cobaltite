@@ -46,3 +46,4 @@ studies/found-2026-12-30.md section 2, No. 9.
 
 - For the design, RETRYLOCK, two ways (neither chosen here): (A) the READ alone has the product, directive of its place and condition of its file, set in `assign_declaratives`, and `RecordLocks` loses the field; then RETRYLOCK no longer makes two programs differ, and v23r, refused today, runs. (B) `lets_retry` is only set where a READ of the file in that program has RETRYLOCK; then today's refusals stay. The dimension missing in the matrix: two programs with one EXTERNAL file, with and without RETRYLOCK, FILE STATUS and USE.
 - Files which T1193 changes too: crates/cobaltite-ir/src/lower.rs now; docs/dialects/compatibility/README.md (en, zh, ja) when the docs of T1195 are written.
+- 2026-12-30 20:27 PM: RETRYLOCK is T1282 now; T1195 goes on with REMAINDER, SWITCH-TYPE and the table. RETRYLOCK late is refused as on main; its rows leave the branch or are 'not yet'.
