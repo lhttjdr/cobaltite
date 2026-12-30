@@ -2,7 +2,7 @@
 id: T0651
 title: Micro Focus - two OPEN INPUT of one path with LOCKING IS EXCLUSIVE
 short: 同一文件打开两次
-state: ready-to-merge
+state: merged
 priority: high
 owner: manual-researcher
 size: S
@@ -13,6 +13,7 @@ worktree: ../koopa-rs-t0651-exclusive
 branch: t0651-exclusive
 commits: [9514ea08c, 17061d480]
 progress: 100
+updated: 2026-12-30 11:07
 ---
 
 ## Brief

@@ -2,7 +2,7 @@
 id: T0997
 title: Micro Focus - CASE is the default on UNIX
 short: MF：UNIX 上程序名区分大小写
-state: ready-to-merge
+state: merged
 priority: high
 size: S
 estimate_h: 6
@@ -15,6 +15,7 @@ progress: 100
 actual_min: 195
 commits: [a6cd3a9dd, b3be935ec, 9e5eb39d2, 45495cd67, a8967c4bf, 817121c9b, 00d007f09, 0e99ec5a9, 494871194]
 batch: 299
+updated: 2026-12-30 11:07
 ---
 
 ## Brief

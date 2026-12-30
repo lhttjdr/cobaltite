@@ -2,7 +2,7 @@
 id: T1170
 title: "MF: clauses on a group of a screen: BLANK WHEN ZERO is refused, JUSTIFIED ignored without a word"
 short: MF 画面：组项目的 BLANK WHEN ZERO 被忽略
-state: ready-to-merge
+state: merged
 priority: high
 size: S
 estimate_h: 1.5
@@ -14,6 +14,7 @@ claims: []
 progress: 100
 actual_min: 252
 batch: 299
+updated: 2026-12-30 11:07
 ---
 
 ## Brief

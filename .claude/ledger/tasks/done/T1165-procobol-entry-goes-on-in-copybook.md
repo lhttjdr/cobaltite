@@ -2,7 +2,7 @@
 id: T1165
 title: Pro*COBOL: a host variable whose entry begins in the program and goes on in a copybook is accepted
 short: Pro*COBOL：描述写到 COPY 里的宿主变量未报错
-state: ready-to-merge
+state: merged
 priority: high
 size: S
 estimate_h: 2
@@ -15,7 +15,7 @@ commits: [1f4f41bad, 6c346ea68, df907466a, 3ab0ff6e4, 9332ee1fd, 75ab847b8, 171c
 actual_min: 245
 progress: 100
 started: 2026-12-30 04:15
-updated: 2026-12-30 08:35
+updated: 2026-12-30 11:07
 batch: 299
 ---
 

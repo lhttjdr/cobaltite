@@ -2,7 +2,7 @@
 id: T1174
 title: Micro Focus: which directives set DBCS and DBSPACE, by version
 short: MF：哪些指令会连带设置 DBCS 和 DBSPACE
-state: ready-to-merge
+state: merged
 priority: high
 size: S
 estimate_h: 1.5
@@ -14,6 +14,7 @@ claims: []
 progress: 100
 batch: 299
 commits: [8be354700, e6e02954c]
+updated: 2026-12-30 11:07
 ---
 
 ## Brief

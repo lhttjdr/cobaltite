@@ -821,3 +821,4 @@ stale: check with `pgrep` before trusting them.
 ## Note
 - 2026-12-30 09:36 pm: T0665 was in main since batch 296, closed late.
 - 2026-12-30 09:36 pm: second machine again (load 107 on one).
+- 2026-12-30 11:07 pm: batch 299 pushed (dabc8d493); day about 23 USD.

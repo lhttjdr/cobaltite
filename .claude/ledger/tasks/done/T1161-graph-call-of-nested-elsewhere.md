@@ -2,7 +2,7 @@
 id: T1161
 title: Graph: a CALL is joined to a program contained in another file, which only its container can call
 short: 图：CALL 错连到别的文件里的嵌套程序
-state: ready-to-merge
+state: merged
 priority: high
 size: S
 estimate_h: 1
@@ -14,7 +14,7 @@ claims: []
 progress: 100
 commits: [631e5d88d, b223f7e06, cd17d4e8e, 2962e7e7b]
 actual_min: 48
-updated: 2026-12-30 09:02
+updated: 2026-12-30 11:07
 batch: 299
 ---
 

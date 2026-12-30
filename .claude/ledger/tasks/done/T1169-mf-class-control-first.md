@@ -2,7 +2,7 @@
 id: T1169
 title: MF: a program with CLASS-CONTROL before IDENTIFICATION DIVISION is not executed and nothing tells it
 short: CLASS-CONTROL 在最前：什么都不执行也不报
-state: ready-to-merge
+state: merged
 priority: high
 size: S
 estimate_h: 1.5
@@ -15,7 +15,7 @@ progress: 100
 actual_min: 357
 started: 2026-12-30 04:15
 commits: [ba0627211, de08a8063, 1766bea15, bfba8759c, 55cb6a0b5, 832f63a26, 0c6a28f02, 4b495bd54, 15d32687e]
-updated: 2026-12-30 07:01
+updated: 2026-12-30 11:07
 batch: 299
 ---
 

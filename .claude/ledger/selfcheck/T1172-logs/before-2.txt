@@ -105,3 +105,19 @@ error: 'ft' is ambiguous; needs qualification
 error, unexpected UP
 == g-use-one
 error, unexpected UP
+== round 4: N is 1, 1, 10 at three GENERATE of R1, then 100 at two of R2; SUM in the footing of R2
+h-plain: R1 0001|R1 0001|R1 0010|T1 0012|R2 0100|R2 0100|T2 0200|
+h-sum-counter-other: R1 0001|R1 0001|R1 0010|T1 0012|R2 0100|R2 0100|T2 0000|
+h-sum-printed-other: R1 0001|R1 0001|R1 0010|T1 0012|R2 0100|R2 0100|T2 0020|
+h-sum-printed-own: R1 0001|R1 0001|R1 0010|T1 0012|R2 0100|R2 0100|T2 0100|
+h-upon-other: R1 0001|R1 0001|R1 0010|T1 0012|R2 0100|R2 0100|T2 0200|
+h-sum-counter-printed (R1 ended before): R1 0001|R1 0001|R1 0010|T1 0012|R2 0100|R2 0100|T2 0024|
+f3/r172-GC.cbl:22: error: syntax error, unexpected KEPT
+f3/r172-GC.cbl:46: error: syntax error, unexpected KEPT
+f3/r172-GC.cbl:46: error: syntax error, unexpected KEPT
+f3/r172-GC.cbl:52: error: syntax error, unexpected KEPT
+f3/r172-GC.cbl:53: error: syntax error, unexpected KEPT
+f3/r172-GC.cbl:57: error: syntax error, unexpected KEPT
+f3/r172-GC: 
+f3/r173-GC: R1 0005|T1 0005|R2 0005|R2 0005|T2 0010|R2 0005|T2 0005|
+r172-GC: R1 0005|R1 0005|T1 0010|R1 0005|T1 0005|R2 0005|T2 0010|R2 0005|T2 0005|

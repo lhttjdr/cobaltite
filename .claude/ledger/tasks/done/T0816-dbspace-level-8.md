@@ -2,7 +2,7 @@
 id: T0816
 title: Micro Focus - DBSPACE at level 8 - the help of Microsoft COBOL 5.0 gives NODBSPACE, the code takes DBSPACE
 short: DBSPACE
-state: ready-to-merge
+state: merged
 priority: high
 owner: runtime-engineer
 size: S
@@ -14,6 +14,7 @@ depends: [T0813]
 claims: [default of DBSPACE]
 commits: [6cebff899, ef29c73c1]
 batch: 299
+updated: 2026-12-30 11:07
 ---
 
 ## Brief

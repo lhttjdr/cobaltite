@@ -44,3 +44,4 @@ Found in T1165: EXEC SQL brought in by the text of REPLACING runs, though in a c
 
 ## Decisions of the PM, 2026-12-30 09:56
 D1: a block or an entry of which any word comes from a copybook, from REPLACING, or by REPLACE over a copybook is refused at every level, as in T1165. D2: USR013 is widened to entries of host variables and to COMP5 with REPLACE: one point for "does the precompiler carry out REPLACE". Web search (standard engine, English and Japanese, 2026-12-30): no page of Oracle or others tells what Pro*COBOL does with REPLACE; near pages are of Db2 only (REPLACE acts on the generated source). Record it in docs/evidence.
+- 2026-12-30 11:08 pm: web search in Chinese too (standard engine): no page tells what Pro*COBOL does with REPLACE; Broadcom DBXMMPR does not expand COPY; Db2 as before.
