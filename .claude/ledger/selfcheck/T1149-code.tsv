@@ -29,3 +29,15 @@ control	is_reached asks by the letters of the CALL: any letters, "unless" stays 
 control	pointed for SET ... TO ENTRY: dropped, no CAL003 beside "cbl_thread_create"	CALLS-1428, by reading
 question	an analysis shared by run, check, graph and lint has a test at each output it changes: check, lint, editor data flow, graph	CALLS-1410, 1427, 1430, GRF-116
 question	each `yes` in the columns of a row has a call of that way in its test: run is run beside check in the tables of CALLS-1410 to 1426	check_joins_what_the_run_calls_hrcdrhcdir1r_hrlhlhclanu005_hrcdrhcdir3f
+reader	slice 2, who reads the entries of a summary: links (calls.rs) and the USING of the program (lib.rs, the first entry of its name, so an ENTRY in other letters behind it does not count)	/home/demo/Workspaces/koopa-rs-t1149-case-linker/crates/cobaltite-graph/src/lib.rs
+reader	slice 2, old summaries: a unit of --base is used only if its key, with the hash of the program, is the same; what keep_from keeps of an incomplete unit can have null for an open name, which is taken as not known	/home/demo/Workspaces/koopa-rs-t1149-case-linker/apps/cobaltite-cli/src/analyze.rs
+valid	slice 2: 23 projects with the graph beside run, one table: GRF-116, 117, CALLS-1334; NOCASE, FOLD-CALL-NAME, Z"" and X"", AS; contained programs GRF-112 and IBM, GnuCOBOL GRF-110 stay green	/home/demo/Workspaces/koopa-rs/.claude/ledger/selfcheck/T1149-logs/tests.log
+valid	slice 2: the letters of a PROGRAM-ID change alone and back, with --base as without: GRF-121	/home/demo/Workspaces/koopa-rs/.claude/ledger/selfcheck/T1149-logs/tests.log
+control	slice 2, Scopes::reached: the filter by a reading; dropped, "SUB" is joined with "sub"	letters_of_separate_programs_hrcdrhcdir1r_hrlhlhclanu005_hrcdrhcdir3f_hrlhlhpdfx02, first line, by reading
+control	slice 2: the second reading; dropped, CALL "SUB" of PROGRAM-ID sub is not-found	the same test, line 20 (GRF-117), by reading
+control	slice 2: a program before an ENTRY within a reading; over both readings together, CALL "Inn" with PROGRAM-ID Inn and ENTRY "Inn" would hide the ENTRY	letters_of_a_program_and_an_entry_hrcdrhcdir1r, case-word, by reading
+control	slice 2: not known letters keep the ENTRY beside the program	the same test, case-item, by reading
+control	slice 2: by_cics goes before the letters; behind them LINK would still join, as such a CALL has no letters and "SUB" is not "sub"	letters_which_the_graph_does_not_count_hrcdrhcdir1r, by reading
+control	slice 2: the first entry is the program (by its place, not by its name) and entries are kept apart by letters; by name, ENTRY "SUB" of "sub" is lost	entry_with_the_name_of_its_program_in_other_letters_hrlhlhclanu005_hrlhlhpdf902
+control	slice 2: linkage-memory asks by the letters of the CALL at the statement; in any letters "cbl_toupper" gets the storage	routine_beside_a_program_in_other_letters_hrcdrhcdir1r_hrlhlhexam04, by reading
+told	slice 2: "ambiguous" and "letters" in docs/ai/graph-export/README.md, design/graph-and-dataflow.md, the guide in three languages, GRF-111, CALLS-1334, DFL-894	/home/demo/Workspaces/koopa-rs-t1149-case-linker/docs/ai/graph-export/README.md

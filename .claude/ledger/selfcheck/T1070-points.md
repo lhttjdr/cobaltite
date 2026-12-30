@@ -10,3 +10,5 @@ P5 A real size error stays one: a quotient of up to 30 digits which does not fit
 P6 Negative operands, an edited quotient, P in its PICTURE (UAR026 as it is), a COMP item whose bytes hold more than its PICTURE.
 P7 Other dialects: MF, VSC2 (refused before the run), GC (all digits, NUM-342 and its neighbours), ISO, ARITH(EXTEND) (refused in Java) are untouched.
 P8 Rows beside NUM-460 with run, compiled and Java; the guide "More than 30 digits on the way" names REMAINDER, en, zh, ja. The dmax question of the study is written as a known limit, not decided in silence.
+P9 (feasibility) A quotient under 30 digits whose product or difference has more (P1, N4, N5 of feas-1230/b): Java warns as run; P4 asks the largest of the four numbers.
+P10 (feasibility) The limit is told with `dmax` of the dividend too (P4.cbl: `SE` with REMAINDER, none without).

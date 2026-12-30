@@ -79,6 +79,8 @@ Pages of Visual COBOL 12.0 unless told. "ODBC": run and compiled, as Java has no
 - 2026-12-26 18:40 pm: created from the pass of T0724.
 
 ## Result
+- Slices B and A: branch t0739-abe (from main 3a76b547c, worktree koopa-rs-t0739-describe): 7e03a98e8 (B, calls), bab999b94 (A, WHERE CURRENT OF). Design: design/openesql-odbc-dynamic.md, rows ODY-001 to 058. ODBC suite 94/94 with PostgreSQL. Slice E is not done (decision of the PM); D and F need no code.
+- The table of B and A above is replaced by the rows ODY: A1 to A3 by the decision 4 (a), B9 as written.
 - Slice C: 81fcab8a3 on odbc298 (worktree koopa-rs-odbc298). DESCRIBE CURSOR with answers (run, compiled, Java) and through ODBC (run). All 62 rows ODC have a test. Slices A, B, E are open.
 - Trial: the design holds, no fallback; its measured values are in the design.
 - Rows changed against the passed design: ODC-021 (COMMIT closes for certain; "may have closed" comes only where the name of the connection is not known, CONNECT ... AS :NAME:I); numeric_precision has the server as an argument.

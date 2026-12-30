@@ -10,3 +10,5 @@ P5 RECORD VARYING stays a group move (FILES-303, 304, 313, 314, 324, 326), and i
 P6 READ with NEXT, KEY, AT END, INVALID KEY; relative, indexed, sequential, RECORDING MODE F and V, line sequential. INTO still does nothing after an unsuccessful READ.
 P7 Every reader of `length_read`, also `java/src/unknown.rs:52, 184` and `shared.rs:409`: does the pair of storages, or what is known, change when INTO sends the description? check, lint and graph: say what was searched.
 P8 Told: design/files.md:116 (the limit goes, that on several descriptions is written there instead), docs/using/other-results.md with old and new number, who is affected and a tested example, en, zh and ja. GnuCOBOL (FILES-309 to 312) and ISO unchanged. `Changed-results:` lines.
+P9 (feasibility) Short record with ONE description: `tracks` has no marks there. F2, F4, F7, K1 of feas-1230/a: refused before anything is converted, the same words in run, compiled and Java; COMP does not become 892739616.
+P10 (feasibility) The arm for an area longer than the description (files.rs:1794): RECORD CONTAINS 10 with `9(3)V9`, IBM, ISO:1985, MF with and without HOSTFD (G1, G2, G7).

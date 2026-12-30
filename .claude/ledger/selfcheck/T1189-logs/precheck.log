@@ -1,0 +1,6 @@
+pool-run: took i-00bc7fc535ae9c7a5 (4 other runs there)
+pool-run: t1189-coverage starts from the build of none
+commit   ok        0 s
+text     ok        0 s
+check    ok       34 s
+clippy   ok       33 s

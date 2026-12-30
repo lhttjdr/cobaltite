@@ -7,3 +7,4 @@ text     ok        7 s
 check    ok       29 s
 clippy   ok       31 s
 rules    ok       14 s
+results  ok      242 s

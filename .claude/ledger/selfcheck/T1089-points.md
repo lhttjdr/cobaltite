@@ -10,3 +10,5 @@ P5 EXEC SQL in a GC source: USQ052 still refuses a tab in a literal of a block a
 P6 `--tab-stops` with GC, which `with_tab_stops` cannot do: refused or told, not silently x"09". Who uses it for the columns alone is not stopped without need.
 P7 Positions: errors and the JSON of parse, graph and lint still point at the column of the file; the formatter does not write spaces for a tab of a literal without a word (docs/using/formatter.md:24).
 P8 IBM, RM, ISO and no dialect keep x"09", with a row. Guide: who is affected, X"09" as the remedy, tried in run, compiled and Java; en, zh, ja.
+P9 (feasibility) Pro*COBOL with GC and --tab-length 4, a tab between words of an EXEC SQL block (S5 of feas-1230/c): still runs, or is told under Affected with a row.
+P10 (feasibility) `format --dialect GC` on a literal with a tab: what is written, told in formatter.md for GC and MF, a row each.

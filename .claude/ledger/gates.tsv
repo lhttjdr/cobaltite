@@ -739,3 +739,9 @@ time	task	verb	gate	who	what	back to
 2026-12-30 13:20	T1176	pass	code	a940153f5b3091374	read; stale row name corrected	
 2026-12-30 13:20	T1176	submit	unit	a42ac28c5fd6962fb	0c4d163fb, precheck.log, cells.log	
 2026-12-30 13:20	T1176	pass	unit	a50c87d264b59912c	counts read, U1 to U4 settled	
+2026-12-30 13:23	T0702	submit	study	task-investigator	studies/T0702.md, decisions D1 to D3 of the PM in the task file	
+2026-12-30 13:23	T0948	pass	study	feasibility-checker	slice 1, four binding corrections: short record (A2 refuted, tracks), the arm for a longer area (files.rs:1794), Affected, rows; ISO A1 refuted (VII-45). studies/T0948.md, Feasibility	
+2026-12-30 13:23	T1070	pass	study	feasibility-checker	section 1; the cut depends on product and difference too, without SIZE ERROR only the warning differs, dmax counts the dividend. studies/T1070.md, Feasibility	
+2026-12-30 13:23	T1089	pass	study	feasibility-checker	with three corrections: USQ052 with --tab-length 4, formatter writes spaces, --tab-stops asked at the literal. studies/T1089.md, Feasibility	
+2026-12-30 13:24	T0702	pass	study	feasibility-checker	slice 1 with D1 to D3 and ISO; A1 proved, A2 refuted as written (own field, not OnePath), A3 read; crash proved on Linux, open on Windows. studies/T0702.md, Feasibility; selfcheck/T0702-points.md	
+2026-12-30 13:24	T1127	submit	code	aaa8f7169513172cf	28fa02412: 1a after its return b7ad01d3f, 1b cfc25d30f, WHENEVER	

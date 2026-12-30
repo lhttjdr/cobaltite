@@ -142,3 +142,11 @@ S|129|ab{End}{BackTab}Z|A=Zb;B=;C=0102|Screen Section, End in a field which is n
 Sn|130|ab{End}|A=ab;B=|Screen Section, End in a field which is not full, then Enter: the items are the same by every reading|P53
 Sn|131|abcd{Left}{Down}|A=abcd;B=|Screen Section, Down onto an empty field, then Enter|F6L
 Tp|132|ab{End}{Right}Z|POINT USC053|ACCEPT with PROMPT of a group, End, Right and a character|P53
+X|133|abcde{Left}Z|X=abcZe;C=0105|Left after the last place was typed: the cursor is on the last character, so the one before it|F3E
+N|134|12345{Left}9|X=12395;C=0105|the same in 9(5)|F3E
+E|135|123.45{Left}9|X=123.95;C=0106|the same behind the decimal point|F3E
+X|136|abcde{ClearToEnd}|X=abcd;C=0105|Clear to End of Field after the last place was typed: the last character goes|F19
+N|137|12345{ClearToEnd}|X=12340;C=0105|the same in 9(5)|F19
+X|138|abcde{Backspace}Z|X=abcdZ;C=0105|Backspace after the last place was typed does not move the cursor first|F14
+Z|139|12{Left}9|POINT none|Left behind the last digit of ZZ9 when places are free, then a digit|PZ
+S|140|ab{Left}{End}Z|POINT USC053|Screen Section, End on the last character of a text which does not fill the field, then a character|P53

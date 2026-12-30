@@ -1,0 +1,49 @@
+built 2026-12-30 12:41:43
+## console ['ab{End}{Enter}']
+--- screen for ACCEPT 1, cursor at 1,1 ---
+---
+--- screen at the end, cursor at 2,1 ---
+ab   x
+---
+## zeros ['ab{End}{Enter}', 'q{Enter}']
+
+
+
+
+
+
+q
+---
+## cursor ['ab{End}{Enter}']
+
+
+
+
+
+
+0105
+---
+## timeout ['ab{End}']
+
+
+
+
+
+
+ab
+---
+## timehome ['ab{Home}Z{Enter}']
+--- screen for ACCEPT 1, cursor at 1,1 ---
+---
+timehome.cbl:15:22: not supported: Home in an ACCEPT with TIME-OUT whose time starts again by X"AF", as it is not known whether this key starts it again, as one page has it for a new keyboard action and others for a character which is entered (USC050 unspecified.screens.time-out-other-key, unknown: a key which enters no character, in an ACCEPT with TIME-OUT whose time starts again by X"AF": whether it starts the time again is not settled by the manuals (searched: HRLHLHPDF801 of Enterprise Developer 2.1 ("a new keyboard action", and in its example "a new character"), option 33 in BKCICIADCFS023 of Visual COBOL 11.0 and uiadis of Server Express 4.0 SP2 (a character) (docs/evidence/micro-focus.md#mf-accept-time-out)); no level accepts it)
+## usc031 ['x{Tab}{BackTab}{Right}{Backspace}']
+--- screen for ACCEPT 1, cursor at 1,1 ---
+ABCD
+---
+usc031.cbl:11:1: not supported: Backspace or Delete taking back a character which went into the restore or overflow buffer of Adis before the cursor came into this field, as the pages (BKCICIADISS043 of Visual COBOL 11.0, uikeyc of Server Express 4.0 SP2) do not tell whether moving to another field empties these buffers; only Clear Screen is said to (USC031 unspecified.screens.adis-buffer-other-field, unknown: Backspace or Delete taking back a character which went into the restore or overflow buffer of Adis before the cursor came into the field: whether moving to another field empties these buffers is not settled by the manuals (searched: BKCICIADISS043 of Visual COBOL 11.0, uikeyc of Server Express 4.0 SP2: only Clear Screen is said to empty them (docs/evidence/micro-focus.md#mf-backspace-replace-mode)); no level accepts it)
+## check, lint, strict, java, compile
+check 0
+lint 0
+console.cbl:14:1: not supported in Java: display S
+console.cbl:14:11: not supported in Java: ACCEPT on the screen
+java 1

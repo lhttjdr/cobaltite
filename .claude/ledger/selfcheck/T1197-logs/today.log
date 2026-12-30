@@ -90,9 +90,9 @@
 090 Mx     WRONG {Right}{ClearToEnd}                  want X1=x;X81=xxxxx | now X1=x;X80=;X81=;X161=;X170=
 091 Mx     WRONG {Down}{ClearField}                   want X1=xxxxx;X81=;X161=xxxxx;C=0201 | now X1=;X80=;X81=;X161=;X170=;C=0101
 092 T      RIGHT abc{Tab}de{ClearField}Z              want A=abc;B=Z;C=0202 | now A=abc;B=Z;C=0202
-093 Efull  WRONG 1{Enter}23                           want X=123.00 | now STOPS: s, run.files.assigned-name, run.files.status, run.pointers, run.program-names p/r093.cbl:7:17: value 1 of `keys` in the description of the input does not end this ACCEPT 
-094 Zfull  WRONG 1{Enter}23                           want X=123 | now STOPS: s, run.files.assigned-name, run.files.status, run.pointers, run.program-names p/r094.cbl:7:17: value 1 of `keys` in the description of the input does not end this ACCEPT 
-095 Xfull  WRONG ab{Enter}cde                         want X=abcde | now STOPS: rs, run.files.assigned-name, run.files.status, run.pointers, run.program-names p/r095.cbl:7:5: value 1 of `keys` in the description of the input does not end this ACCEPT 
+093 Efull  WRONG 1{Enter}23                           want X=123.00 | now STOPS: us, run.pointers, run.program-names /home/demo/.cobaltite/scratch-moved/T1197/p/r093.cbl:7:17: value 1 of `keys` in the description of the input does not end this ACCEPT 
+094 Zfull  WRONG 1{Enter}23                           want X=123 | now STOPS: us, run.pointers, run.program-names /home/demo/.cobaltite/scratch-moved/T1197/p/r094.cbl:7:17: value 1 of `keys` in the description of the input does not end this ACCEPT 
+095 Xfull  WRONG ab{Enter}cde                         want X=abcde | now STOPS: tus, run.pointers, run.program-names /home/demo/.cobaltite/scratch-moved/T1197/p/r095.cbl:7:5: value 1 of `keys` in the description of the input does not end this ACCEPT 
 096 Xreq   RIGHT {Right}{Right}{Enter}a               want X=a | now X=a
 097 Ereq   RIGHT {Enter}1                             want X=  1.00 | now X=  1.00
 098 E      WRONG 12                                   want X= 12.00;C=0104 | now X= 12.00;C=0105
@@ -128,4 +128,12 @@
 130 Sn     RIGHT ab{End}                              want A=ab;B= | now A=ab;B=
 131 Sn     RIGHT abcd{Left}{Down}                     want A=abcd;B= | now A=abcd;B=
 132 Tp     point ab{End}{Right}Z                      want POINT USC053 | now A=ab;B=Z
-56 right 66 wrong 8 points
+133 X      WRONG abcde{Left}Z                         want X=abcZe;C=0105 | now X=abcdZ;C=0105
+134 N      WRONG 12345{Left}9                         want X=12395;C=0105 | now X=12349;C=0105
+135 E      WRONG 123.45{Left}9                        want X=123.95;C=0106 | now X=123.49;C=0106
+136 X      WRONG abcde{ClearToEnd}                    want X=abcd;C=0105 | now X=abcde;C=0105
+137 N      WRONG 12345{ClearToEnd}                    want X=12340;C=0105 | now X=12345;C=0105
+138 X      RIGHT abcde{Backspace}Z                    want X=abcdZ;C=0105 | now X=abcdZ;C=0105
+139 Z      point 12{Left}9                            want POINT none | now X= 19
+140 S      point ab{Left}{End}Z                       want POINT USC053 | now A=ab  Z;B=
+57 right 71 wrong 10 points
