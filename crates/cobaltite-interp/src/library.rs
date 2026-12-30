@@ -26,13 +26,13 @@ type StatusPlace<'p> = Option<(&'p Place, Range<usize>)>;
 
 impl Machine<'_> {
     /// Whether a CALL of this name, which no program and no entry point has, is one of a routine which is executed: of the library,
-    /// if no answer of `[[calls]]` is before it, of the unit tests, or of SQLLIB for a program of Pro*COBOL. Such a routine asks for the
-    /// bytes which it reads ([`Machine::argument_bytes`]), so its arguments BY REFERENCE and BY CONTENT are not looked at before.
+    /// if no answer of `[[calls]]` is before it, of the unit tests, of SQLLIB for a program of Pro*COBOL, or one of DL/I where it is
+    /// executed (design/dli.md, "Which call it holds for"). Such a routine asks for the bytes which it reads ([`Machine::argument_bytes`]), so its arguments BY REFERENCE and BY CONTENT are not looked at before.
     pub(crate) fn is_routine(&self, name: &str) -> bool {
         let program = &self.programs[self.current.program];
         match executed(program.library, name) {
             Some(_) => !self.is_described(name),
-            None => answered(name).is_some() && (cobaltite_runtime::unit_test::routine(name).is_some() || program.oracle.is_some()),
+            None => answered(name).is_some() && (cobaltite_runtime::unit_test::routine(name).is_some() || program.oracle.is_some()) || self.asks_for_dli(name),
         }
     }
 

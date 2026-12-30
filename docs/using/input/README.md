@@ -459,6 +459,90 @@ The table `ims` has what DL/I gives to `EXEC DLI`, `CALL 'CBLTDLI'` and `CALL 'A
 segments and records, and the input messages. See [dli.md](../../execution/dli.md). The PCBs are the parameters of the program, so such a
 description has no `parameters` or `parm`.
 
+### An I/O area which is filled in part
+
+**A `CALL` of DL/I asks only for the bytes which it uses, and only what DL/I writes gets a value.** A message segment needs a value up to its length LL, a segment of a database as many bytes as the DBD has, a segment search argument up to its blank or its `)`. An I/O area which only receives needs none. All of it is asked for before the call does anything. Bytes without a value are the rest of a record after a shorter `READ` and, for Micro Focus, new memory of `CBL_ALLOC_MEM`.
+
+This program sends 5 characters from a record of 40 bytes, of which `READ` filled 9. It shows `YES` and then the line of the message, `DL/I message to PRINTER1: 'HELLO'`:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. REPLIES.
+       ENVIRONMENT DIVISION.
+       INPUT-OUTPUT SECTION.
+       FILE-CONTROL.
+           SELECT TEXTS ASSIGN TO TEXTS.
+       DATA DIVISION.
+       FILE SECTION.
+       FD TEXTS RECORDING MODE V
+           RECORD VARYING FROM 5 TO 40 DEPENDING ON REC-LEN.
+       01 OUT-SEG.
+          05 OUT-LL PIC S9(4) COMP.
+          05 OUT-ZZ PIC XX.
+          05 OUT-TEXT PIC X(36).
+       WORKING-STORAGE SECTION.
+       01 REC-LEN PIC 9(4) COMP.
+       01 GET-UNIQUE PIC X(4) VALUE 'GU'.
+       01 INSERT-SEG PIC X(4) VALUE 'ISRT'.
+       LINKAGE SECTION.
+       01 IO-PCB PIC X(64).
+       01 PRINTER-PCB PIC X(12).
+       PROCEDURE DIVISION USING IO-PCB PRINTER-PCB.
+           OPEN OUTPUT TEXTS
+           MOVE 9 TO REC-LEN OUT-LL
+           MOVE LOW-VALUES TO OUT-ZZ
+           MOVE 'HELLO' TO OUT-TEXT
+           WRITE OUT-SEG
+           CLOSE TEXTS
+           OPEN INPUT TEXTS
+           READ TEXTS
+           CALL 'CBLTDLI' USING INSERT-SEG PRINTER-PCB OUT-SEG
+           CALL 'CBLTDLI' USING GET-UNIQUE IO-PCB OUT-SEG
+           DISPLAY OUT-TEXT(1:3)
+           GOBACK.
+```
+
+```toml
+format = 1
+now = 2024-12-31T08:30:05.25+01:00
+files = { TEXTS = "texts.dat" }
+
+[ims]
+[[ims.pcbs]]
+type = "io"
+[[ims.pcbs]]
+type = "alternate"
+name = "PRINTER"
+destination = "PRINTER1"
+[[ims.messages]]
+terminal = "LTERM1"
+text = "YES"
+```
+
+These programs have another result than in older versions:
+
+| In the program | Older versions | Now |
+| --- | --- | --- |
+| the example | ends at `ISRT`: `OUT-SEG is used, but READ left it undefined` | `YES`, `DL/I message to PRINTER1: 'HELLO'` |
+| the example with `DISPLAY OUT-TEXT` before `GOBACK` | ends at `ISRT` | `YES`, then the run ends there: the message has 3 characters, and the last 31 of `OUT-TEXT` have no value. `MOVE SPACES TO OUT-SEG` before `GU` gives them one |
+| `PURG` with an I/O area whose LL is wrong, and an express PCB | the finished message goes out, then the run ends | the run ends, nothing goes out |
+| `DLET` without an I/O area; with `OMITTED` for it | the program crashes; the segment is deleted | the run ends: `DLET needs an I/O area`. Name the area of the Get Hold |
+| `GU` of the I/O PCB without an I/O area while a message is there, with `mode = "single"` | the replies go out, then the run ends | the run ends, nothing goes out |
+| unknown bytes which the program moved into a field of a PCB that DL/I does not set, looked at after `EXEC DLI` | shown as `x"00"` | the run ends at the look |
+
+Micro Focus: **an argument reaches to the end of its record**, so a call can read bytes behind a short item. If these are new memory of `CBL_ALLOC_MEM`, programs which ran end at the `CALL` now ([UCA072](../../unspecified-behaviour.md#registered-points)). `A(1:n)` is a part of such memory in which only these n bytes were filled:
+
+| In the program | Older versions | Now |
+| --- | --- | --- |
+| `ISRT`, `PURG` or `LOG` of `A(1:4)` with LL 9 | `x"00"` is sent for the 5 bytes behind | the run ends |
+| `ISRT` or `REPL` of a segment of 6 bytes from `A(1:4)` | `x"00"` goes into the database | the run ends |
+| `CHKP` with an ID, `CHNG` with a destination or a MODNAME in fewer than 8 bytes | the name has `x"00"` at its end | the run ends |
+| an area length of `CHKP` or `XRST` in 2 bytes | not looked at | the run ends: the page has 4 bytes |
+| the function `GU` in `A(1:2)` | `AD` | the run ends |
+| a segment search argument which is cut off: `CUST` in 4 or 8 bytes, no `)`, `*Q` without its letter | `AC`, `AJ`, `GL` | the run ends |
+
+The way out for all: `MOVE SPACES TO` the whole memory first, or give the item its full length. A function, segment, field or operator of which the known bytes fit no name ends with its status as before, and `DLET` with a short area deletes as before.
+
 ## OpenTP1
 
 With `[opentp1]` in the description, `cobaltite run` executes part of the `CALL` interface of Hitachi OpenTP1: RPC to

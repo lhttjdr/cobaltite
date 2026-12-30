@@ -417,6 +417,90 @@ END PROGRAM CLEANUP.
 
 テーブル `ims` には、DL/I が `EXEC DLI`、`CALL 'CBLTDLI'`、`CALL 'AIBTDLI'` に与えるものを書きます：PCB、セグメントとレコードを持つデータベース、入力メッセージです。[dli.md](../../execution/dli.md) を参照してください。PCB はプログラムのパラメータなので、このような記述には `parameters` も `parm` もありません。
 
+### 一部だけ値を入れた I/O 域
+
+**DL/I の `CALL` は、使うバイトだけに値を求め、DL/I が書いたバイトだけが値を持つようになります。** メッセージ・セグメントは長さ LL まで、データベースのセグメントは DBD のバイト数だけ、セグメント検索引数はその空白か `)` まで値が必要です。受け取るだけの I/O 域には値は要りません。すべて、呼び出しが何かをする前に調べます。値のないバイトとは、短い `READ` の後のレコードの残りと、Micro Focus では `CBL_ALLOC_MEM` の新しいメモリです。
+
+次のプログラムは、40 バイトのレコードから 5 文字を送ります。`READ` が埋めたのはそのうち 9 バイトです。`YES` を表示し、続いてメッセージの行 `DL/I message to PRINTER1: 'HELLO'` を出します：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. REPLIES.
+       ENVIRONMENT DIVISION.
+       INPUT-OUTPUT SECTION.
+       FILE-CONTROL.
+           SELECT TEXTS ASSIGN TO TEXTS.
+       DATA DIVISION.
+       FILE SECTION.
+       FD TEXTS RECORDING MODE V
+           RECORD VARYING FROM 5 TO 40 DEPENDING ON REC-LEN.
+       01 OUT-SEG.
+          05 OUT-LL PIC S9(4) COMP.
+          05 OUT-ZZ PIC XX.
+          05 OUT-TEXT PIC X(36).
+       WORKING-STORAGE SECTION.
+       01 REC-LEN PIC 9(4) COMP.
+       01 GET-UNIQUE PIC X(4) VALUE 'GU'.
+       01 INSERT-SEG PIC X(4) VALUE 'ISRT'.
+       LINKAGE SECTION.
+       01 IO-PCB PIC X(64).
+       01 PRINTER-PCB PIC X(12).
+       PROCEDURE DIVISION USING IO-PCB PRINTER-PCB.
+           OPEN OUTPUT TEXTS
+           MOVE 9 TO REC-LEN OUT-LL
+           MOVE LOW-VALUES TO OUT-ZZ
+           MOVE 'HELLO' TO OUT-TEXT
+           WRITE OUT-SEG
+           CLOSE TEXTS
+           OPEN INPUT TEXTS
+           READ TEXTS
+           CALL 'CBLTDLI' USING INSERT-SEG PRINTER-PCB OUT-SEG
+           CALL 'CBLTDLI' USING GET-UNIQUE IO-PCB OUT-SEG
+           DISPLAY OUT-TEXT(1:3)
+           GOBACK.
+```
+
+```toml
+format = 1
+now = 2024-12-31T08:30:05.25+01:00
+files = { TEXTS = "texts.dat" }
+
+[ims]
+[[ims.pcbs]]
+type = "io"
+[[ims.pcbs]]
+type = "alternate"
+name = "PRINTER"
+destination = "PRINTER1"
+[[ims.messages]]
+terminal = "LTERM1"
+text = "YES"
+```
+
+次のプログラムは、以前のバージョンと結果が異なります：
+
+| プログラム | 以前のバージョン | 現在 |
+| --- | --- | --- |
+| 上の例 | `ISRT` で終了：`OUT-SEG is used, but READ left it undefined` | `YES`、`DL/I message to PRINTER1: 'HELLO'` |
+| 例の `GOBACK` の前に `DISPLAY OUT-TEXT` を加えたもの | `ISRT` で終了 | `YES` を表示し、そこで実行が終了：メッセージは 3 文字で、`OUT-TEXT` の最後の 31 文字には値がない。`GU` の前の `MOVE SPACES TO OUT-SEG` で値が入る |
+| LL が誤っている I/O 域での `PURG` と、express の PCB | 完成したメッセージが出てから、実行が終了 | 実行が終了し、何も出ない |
+| I/O 域のない `DLET`；`OMITTED` を書いた `DLET` | プログラムが異常終了；セグメントが削除される | 実行が終了：`DLET needs an I/O area`。Get Hold の域を書く |
+| メッセージがあるときの、I/O 域のない I/O PCB の `GU`。`mode = "single"` | 応答が出てから、実行が終了 | 実行が終了し、何も出ない |
+| DL/I が設定しない PCB のフィールドにプログラムが値のないバイトを転記し、`EXEC DLI` の後で見る | `x"00"` と表示 | 見たところで実行が終了 |
+
+Micro Focus：**引数はそのレコードの終わりまで続く**ので、呼び出しは短い項目の後ろのバイトを読むことがあります。それが `CBL_ALLOC_MEM` の新しいメモリなら、以前は動いたプログラムが `CALL` で終了します（[UCA072](../../unspecified-behaviour.md#登録済みの点)）。`A(1:n)` は、この n バイトだけに値を入れたメモリの一部です：
+
+| プログラム | 以前のバージョン | 現在 |
+| --- | --- | --- |
+| LL が 9 の `A(1:4)` の `ISRT`、`PURG`、`LOG` | 後ろの 5 バイトは `x"00"` で送られる | 実行が終了 |
+| `A(1:4)` から 6 バイトのセグメントの `ISRT`、`REPL` | `x"00"` がデータベースに入る | 実行が終了 |
+| 8 バイト未満の `CHKP` の ID、`CHNG` の宛先、MODNAME | 名前の終わりに `x"00"` が付く | 実行が終了 |
+| 2 バイトの `CHKP`、`XRST` の域の長さ | 見ない | 実行が終了：マニュアルでは 4 バイト |
+| `A(1:2)` の機能コード `GU` | `AD` | 実行が終了 |
+| 途中で切れたセグメント検索引数：4 または 8 バイトの `CUST`、`)` がない、`*Q` の文字がない | `AC`、`AJ`、`GL` | 実行が終了 |
+
+対処はどれも同じです：先にメモリ全体に `MOVE SPACES TO` を行うか、項目を本来の長さにします。機能コード、セグメント、フィールド、演算子のわかっているバイトがどの名前にも合わなければ、以前と同じくその状況コードで終わり、短い域の `DLET` も以前と同じく削除します。
+
 ## OpenTP1
 
 記述に `[opentp1]` があると、`cobaltite run` は日立 OpenTP1 の `CALL` インタフェースの一部を実行します。記述が答えるか、実行中のサービスプログラムが処理するサービスへの RPC、SPP のメインループ、トランザクション、排他制御、メッセージログ、ユーザジャーナル、DAM ファイル、TAM テーブル、MHP のサービスグループでの TP1/NET/TCP/IP 上の `CBLDCMCF` のメッセージ呼び出し（[MCF](#opentp1-mcf)）、[XATMI と TX](#opentp1-xatmi) の呼び出しです。それ以外のプログラムと要求コードは、ページを示して拒否します。`[opentp1]` がなければ、今までどおり各呼び出しに、存在しないプログラムの呼び出しと同じように答えられます（[呼び出し](#呼び出し)）。ステータスコードは `sets` に書きます。探した記録は [evidence.md](../../evidence/README.md#hitachi-opentp1) にあります。

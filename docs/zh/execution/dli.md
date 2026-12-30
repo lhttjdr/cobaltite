@@ -109,6 +109,8 @@ DL/I LOG X'A1' 'text'
 | CICS 中的 `CALL 'CBLTDLI'` 和 `'AIBTDLI'`，带调用 `PCB` 和 UIB | ✘ |
 | 独立 AND `#` | ✘ |
 
+`CALL` 只要求它用到的字节有值，并在做任何事之前检查：[只填了一部分的 I/O 区](../using/input/README.md#只填了一部分的-io-区)。
+
 不支持的调用、命令和选项按名字被拒绝（报错）。翻译为 Java 会拒绝（报错）`EXEC DLI`。
 
 ## 工作原理

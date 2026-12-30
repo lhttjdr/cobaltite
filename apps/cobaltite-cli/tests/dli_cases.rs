@@ -1,0 +1,156 @@
+//! The bytes which a CALL of DL/I uses, `CALL 'CBLTDLI'` and `CALL 'AIBTDLI'`: the rows of `design/cases/dli.tsv` (design/dli.md, "The
+//! bytes which a CALL uses"). Their programs are in `dli_cases.txt`, in the form of `library/mod.rs`. IMS 13 Application Programming
+//! APIs is SC19-3647-01, IMS 10 Application Programming Guide SC18-9698-01, IMS/ESA 6 Messages and Codes GC26-8739-05.
+
+use std::collections::BTreeMap;
+use std::fs;
+use std::path::Path;
+use std::process::{Command, Output, Stdio};
+
+mod library;
+mod native;
+mod parallel;
+mod selection;
+
+use library::{cases, cobaltite, folder, run_and_compiled, shown, work, Case, Java};
+
+const FILES: &[&str] = &["dli_cases.txt"];
+const TEST: &str = "apps/cobaltite-cli/tests/dli_cases.rs::dli_cases";
+
+/// The word which names a case: `dli-041-read`.
+fn id(case: &Case) -> &str {
+    case.title.split(' ').next().unwrap()
+}
+
+/// Each program with `run` and compiled: what it displays before the CALL which ends it, the words of the refusal and where it is.
+/// Java refuses it when it translates; one with the name in an item, or with a program of that name, it translates, and that refuses
+/// `ims` in the description before it starts (`CobolInput`).
+#[test]
+fn dli_cases() {
+    let work = work("dli-cases");
+    let options = native::options();
+    if let Err(why) = options {
+        eprintln!("Skipped: compiled programs: {why}.");
+    }
+    let cases = selection::selected(cases(FILES), id);
+    let wrong: Vec<String> = parallel::each(&cases, || (), |_, case| {
+        let mut wrong = run_and_compiled(&work, case, options);
+        let java = cobaltite("java", case, &folder(&work, case)).args(["-o", "java"]).output().unwrap();
+        let is_right = match case.java {
+            Java::Refused => !java.status.success() && shown(&java).contains(case.told_by_java.as_ref().unwrap().as_str()),
+            _ => java.status.success(),
+        };
+        if !is_right {
+            wrong = Some(format!("{}\njava: {}", wrong.unwrap_or_else(|| case.title.clone()), shown(&java)));
+        }
+        wrong
+    })
+    .into_iter()
+    .flatten()
+    .collect();
+    assert!(wrong.is_empty(), "{} of {} cases differ:\n{}", wrong.len(), cases.len(), wrong.join("\n\n"));
+    fs::remove_dir_all(&work).unwrap();
+}
+
+/// The table and the programs have the same rows, with the same page. A row for both kinds of bytes which have no value has a
+/// program of each: `-read`, the undefined rest of a record after a shorter READ, and `-memory`, new memory of CBL_ALLOC_MEM.
+#[test]
+fn rows_and_programs() {
+    let selection = selection::Selection::given();
+    let table = fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../design/cases/dli.tsv")).unwrap().replace("\r\n", "\n");
+    let mut programs: BTreeMap<String, Vec<Case>> = BTreeMap::new();
+    for case in cases(FILES) {
+        assert!(case.compiled && matches!(case.java, Java::Refused | Java::NeedsAnswers) && (case.ends_well || case.told.is_some()), "{}", case.title);
+        programs.entry(id(&case)[..7].to_uppercase()).or_default().push(case);
+    }
+    let mut ids: Vec<&str> = programs.values().flatten().map(id).collect();
+    let all = ids.len();
+    ids.sort_unstable();
+    ids.dedup();
+    assert_eq!(ids.len(), all, "an id twice");
+    for line in table.lines().skip(1) {
+        let row: Vec<&str> = line.split('\t').collect();
+        let Some(of) = programs.remove(row[0]) else {
+            assert!(row[7] != TEST, "{} has no program", row[0]);
+            continue;
+        };
+        if !selection.has(row[0]) {
+            continue;
+        }
+        assert_eq!(row[4..8], ["yes", "yes", "no", TEST], "{}", row[0]);
+        assert_eq!(row[8], if of.iter().any(|c| c.ends_well) { "ok" } else { "refused" }, "{}", row[0]);
+        assert!(of.iter().all(|c| c.title.ends_with(&format!("({})", row[3]))), "{}: other pages", row[0]);
+        let has = |kind: &str| of.iter().any(|c| id(c)[7..].starts_with(kind));
+        assert!(!row[1].contains("(both kinds)") || has("-read") && has("-memory"), "{}: both kinds", row[0]);
+    }
+    assert!(programs.is_empty(), "programs without a row: {:?}", programs.keys());
+}
+
+/// `check` and `lint` do not know the bytes of a call (design/dli.md, "Purpose and limits"): they tell the same of the program whose
+/// CALL has all the bytes which it uses and of the one with one byte less, and nothing of bytes without a value.
+#[test]
+fn check_and_lint_do_not_know_the_bytes() {
+    let work = work("dli-check");
+    let all = cases(FILES);
+    for (whole, less) in [("dli-064-read", "dli-065-read"), ("dli-064-memory", "dli-065-memory"), ("dli-019-memory", "dli-019-memory-less")] {
+        for command in ["check", "lint"] {
+            let told = |name: &str| {
+                let case = all.iter().find(|c| id(c) == name).unwrap();
+                let out = cobaltite(command, case, &folder(&work, case)).output().unwrap();
+                let text = shown(&out);
+                assert!(!text.contains("is used, but"), "{command} {name}: {text}");
+                text.lines().filter_map(|l| l.split_once(": ").map(|(_, words)| words.to_string())).collect::<Vec<_>>()
+            };
+            assert_eq!(told(whole), told(less), "{command}");
+        }
+    }
+    fs::remove_dir_all(&work).unwrap();
+}
+
+/// The example of docs/using/input/README.md, "An I/O area which is filled in part", the same in the three languages: as it is, with a
+/// look at the whole text, and with the way out (IMS 10 Application Programming Guide, SC18-9698-01, p. 215, 216).
+#[test]
+fn example_of_the_guide_on_an_area_filled_in_part() {
+    let docs = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs");
+    let blocks = |page: &str| -> Vec<String> {
+        let text = fs::read_to_string(docs.join(page)).unwrap().replace('\r', "");
+        let section = text.split("\n## ").find(|s| s.starts_with("IMS\n")).unwrap();
+        section.split("```").skip(1).step_by(2).map(|b| b.split_once('\n').unwrap().1.to_string()).collect()
+    };
+    let all = blocks("using/input/README.md");
+    assert_eq!(all, blocks("zh/using/input/README.md"));
+    assert_eq!(all, blocks("ja/using/input/README.md"));
+    let [program, input] = &all[..] else { panic!("{} blocks", all.len()) };
+    let work = work("dli-guide");
+    fs::write(work.join("in.toml"), input).unwrap();
+    let last = "           GOBACK.\n";
+    let get = "           CALL 'CBLTDLI' USING GET-UNIQUE IO-PCB OUT-SEG\n";
+    assert!(program.contains(last) && program.contains(get));
+    let looks = program.replace(last, &format!("           DISPLAY OUT-TEXT\n{last}"));
+    let filled = looks.replace(get, &format!("           MOVE SPACES TO OUT-SEG\n{get}"));
+    let message = "DL/I message to PRINTER1: 'HELLO'\n";
+    let run = |out: Output, what: &str, displayed: &str, told: Option<&str>| {
+        assert_eq!((String::from_utf8_lossy(&out.stdout).replace('\r', "").as_str(), out.status.success()), (displayed, told.is_none()), "{what}: {}", shown(&out));
+        assert!(told.is_none_or(|t| shown(&out).contains(t)), "{what}: {}", shown(&out));
+    };
+    let shown_whole = format!("YES\nYES{}\n{message}", " ".repeat(33));
+    for (name, source, displayed, told) in [
+        ("example", program, &format!("YES\n{message}"), None),
+        ("looks", &looks, &"YES\n".to_string(), Some("OUT-TEXT is used, but READ left it undefined")),
+        ("filled", &filled, &shown_whole, None),
+    ] {
+        fs::write(work.join("REPLIES.cbl"), source).unwrap();
+        let of = |command: &str| {
+            let mut c = Command::new(env!("CARGO_BIN_EXE_cobaltite"));
+            c.args([command, "--dialect", "IBM"]).current_dir(&work).stdin(Stdio::null()).env_remove("COBALTITE_INPUT");
+            c
+        };
+        run(of("run").args(["--input", "in.toml", "REPLIES.cbl"]).output().unwrap(), name, displayed, told);
+        if let Ok(options) = native::options() {
+            let made = of("compile").args(options).args(["-o", "program", "REPLIES.cbl"]).output().unwrap();
+            assert!(made.status.success(), "{name}: {}", shown(&made));
+            run(Command::new(work.join("program")).current_dir(&work).stdin(Stdio::null()).env("COBALTITE_INPUT", work.join("in.toml")).output().unwrap(), name, displayed, told);
+        }
+    }
+    fs::remove_dir_all(&work).unwrap();
+}
