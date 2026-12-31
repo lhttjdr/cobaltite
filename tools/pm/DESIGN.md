@@ -1447,8 +1447,12 @@ The present board reads the ledger through scripts, so these stay until the scre
 - **Each file is the one that was there last, with what was changed here since**: fields, texts, lines of log and times, lines of the tables. What the service does not know stays as it is, and a file of which nothing changed is the same byte for byte.
 - The server writes the ledger's own format back to `.claude/ledger`: task files, `gates.tsv`, `returns.tsv`, `scores.tsv`; `found.md` from slice 3 on, `row-ids.md` and the tree of `wbs.md` from slice 4 on; and new files in `pm/` for what the old format cannot hold:
   - `pm/<id>.json` for each task, sprint and delivery which was touched here: its rows as they are, one a line, without the counters of this database; and the sum of its old files as they were written with it;
-  - `pm/users.jsonl` and `pm/runs.jsonl`. No token and no hash of one is among them.
+  - `pm/users.jsonl` and `pm/runs.jsonl`. No token and no hash of one is among them;
+  - `pm/templates.jsonl`: every version of each template. A task goes on with the version it began with, and `main` has only the last text.
 - **Nothing is lost on the way back and forth.** An import reads `pm/` too. When the old files of a task are as they were written, its rows count, so every column comes back. When somebody changed them since, the old files rule, and the rows give only what those cannot say: `first`, the words of the user, estimates beside the main one, other links than commits, waivers, comments, the steps of templates which `gate.py` does not know. A test compares every column of every table; one that is not to come back stands there with its reason.
+- **The history (`change`) does not come back.** It stays in the database and its backups; the files hold the last state, and git what they were before.
+- **An entry of an item with a file in `pm/` keeps its number**, since answers name it (slice 2a), also when somebody changed the old files. So an answer stands at the same item, or at a step or the task of it. An entry without a number gets one above all in the files. In a database which already gave the number to another item, as a trial beside the real one can, the entry gets a new one.
+- An empty database takes the versions of the templates from the files, under their numbers. A text which is on `main` and not among them comes after them as the next version.
 - The names `Log` and `Time` are refused for a text, since these sections of a file are tables here; so is a line break in a field of the head.
 - The fields `batch`, `sprint` and `from_sprint` are written as the ledger README says today: the delivery, the date of the sprint, the date of the one before.
 - A task that is done is written as `merged`: `network.js`, `flow.py` and `gate.py list` do not know the word `done`.
@@ -1460,7 +1464,7 @@ The present board reads the ledger through scripts, so these stay until the scre
 - A heading `## ` within a text is written as `###`, since it would begin a section.
 - A server writes and commits only with `--write-ledger yes`, so that a trial never touches the ledger.
 - A file changed by hand is not overwritten until the PM has taken the change over or thrown it away. What should stand there is kept, and written as soon as the file is again as it was written last.
-- `export --to` writes a whole ledger into another folder and refuses the ledger itself, by whatever name it is called.
+- `export --to` writes a whole ledger into another folder and refuses the ledger itself and folders in or around it, by whatever name they are called, before it makes a folder.
 
 ### 11.8 Way back
 

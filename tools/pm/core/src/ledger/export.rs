@@ -787,6 +787,8 @@ impl Writer<'_> {
                 "runs",
                 "SELECT id, user, agent_id, started, last_activity, ended, end_reason FROM run ORDER BY id",
             ),
+            // `main` has only the last text of each, and the rows of a task name the version it began with.
+            ("templates", "SELECT * FROM template ORDER BY name, version"),
         ] {
             let words: String = self
                 .tx
@@ -853,11 +855,33 @@ fn since(tx: &Tx<'_>) -> Result<i64> {
     Ok(row[0]["seq"].as_i64().unwrap_or(0))
 }
 
+/// Where a folder is or would be, without a link in its way. Nothing is made.
+fn place_of(folder: &Path) -> Result<std::path::PathBuf> {
+    let whole = std::path::absolute(folder).map_err(io)?;
+    for there in whole.ancestors() {
+        let Ok(real) = there.canonicalize() else {
+            continue;
+        };
+        let rest = whole.strip_prefix(there).map_err(internal)?;
+        if rest
+            .components()
+            .any(|c| c == std::path::Component::ParentDir)
+        {
+            return Err(bad(format!(
+                "{} is not there: name it without `..`.",
+                folder.display()
+            )));
+        }
+        return Ok(real.join(rest));
+    }
+    Err(bad(format!("{} is no folder.", folder.display())))
+}
+
 /// Writes all files into another folder: a whole ledger, on which the old scripts run. Never into the ledger itself, by
 /// whatever name it is called: that is written only by `write_changed`.
 pub(crate) fn write_all(tx: &Tx<'_>, roles: &Roles, folder: &Path, ledger: &Path) -> Result<usize> {
-    std::fs::create_dir_all(folder).map_err(io)?;
-    if let (Ok(to), Ok(ledger)) = (folder.canonicalize(), ledger.canonicalize())
+    let to = place_of(folder)?;
+    if let Ok(ledger) = ledger.canonicalize()
         && (to.starts_with(&ledger) || ledger.starts_with(&to))
     {
         return Err(bad(format!(

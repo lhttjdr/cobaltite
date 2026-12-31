@@ -1,5 +1,5 @@
 //! What the old format has no place for: `pm/<id>.json`, one file for each task, sprint and delivery which this service
-//! touched, with its rows as they are; `pm/users.jsonl` and `pm/runs.jsonl`.
+//! touched, with its rows as they are; `pm/users.jsonl`, `pm/runs.jsonl` and `pm/templates.jsonl`.
 //!
 //! A task whose old files are as this service wrote them is taken from its rows, so nothing of it is lost. When somebody
 //! changed the old files since, they rule, and the rows give only what those cannot say.
@@ -87,6 +87,8 @@ pub(crate) struct Side {
     pub dumps: BTreeMap<String, Dump>,
     pub users: Vec<Fields>,
     pub runs: Vec<Fields>,
+    /// Every version of each template: the rows of the tasks name them.
+    pub templates: Vec<Fields>,
 }
 
 fn rows_of(value: &Value) -> Vec<Fields> {
@@ -111,8 +113,10 @@ impl Dump {
         let mut rows = BTreeMap::new();
         for (name, _, sql) in TABLES {
             let mut found = tx.query(sql, &[&id])?;
-            // The order says it; a number is given anew with each taking over.
-            found.iter_mut().for_each(|r| drop(r.remove("number")));
+            // The order says it; a number is given anew with each taking over. That of a comment stays: answers name it.
+            if name != "entries" {
+                found.iter_mut().for_each(|r| drop(r.remove("number")));
+            }
             rows.insert(name.to_owned(), found);
         }
         let texts = "SELECT position, name, text FROM section WHERE item = ?1 OR item IN (SELECT id FROM item WHERE parent = ?1 AND kind = 'step') ORDER BY item, position";
@@ -213,6 +217,7 @@ impl Side {
             match path.as_str() {
                 "pm/users.jsonl" => side.users = lines(),
                 "pm/runs.jsonl" => side.runs = lines(),
+                "pm/templates.jsonl" => side.templates = lines(),
                 _ => {
                     if let (Some(id), Some(dump)) = (
                         path.strip_prefix("pm/")
@@ -355,10 +360,26 @@ fn beside(task: &mut Task, dump: &Dump, id: &str) {
     task.links.sort_by_key(|l| json!(l).to_string());
     task.links
         .dedup_by(|a, b| ["item", "kind", "target"].iter().all(|n| a[*n] == b[*n]));
-    task.comments
-        .extend(dump.list("entries").into_iter().filter(|e| {
-            e["kind"] == json!("comment") && !e["user"].is_null() && text(e, "item") == id
-        }));
+    // What stands in both is the same entry and keeps its number; the comments of the users stand only here.
+    let mut entries = dump.list("entries");
+    let of_files = task.log.iter_mut().chain(&mut task.comments);
+    for entry in of_files.chain(&mut task.handed) {
+        let same = |old: &Fields| {
+            ["item", "kind", "text"]
+                .iter()
+                .all(|n| old[*n] == entry[*n])
+        };
+        if let Some(at) = entries.iter().position(same) {
+            let old = entries.remove(at);
+            entry.extend(old.get("number").map(|n| ("number".to_owned(), n.clone())));
+        }
+    }
+    let (on_task, on_steps): (Vec<_>, Vec<_>) = entries
+        .into_iter()
+        .filter(|e| e["kind"] == json!("comment") && !e["user"].is_null())
+        .partition(|e| text(e, "item") == id);
+    task.comments.extend(on_task);
+    task.handed.extend(on_steps);
     let known: Vec<_> = task.depends.iter().map(|d| d["on_item"].clone()).collect();
     let more = dump.list("depends").into_iter().filter(|d| {
         (text(d, "item") != id || !super::is_task(text(d, "on_item")))

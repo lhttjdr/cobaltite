@@ -1157,7 +1157,7 @@ fn headings_and_lists_within_a_text_stay_within_it() {
 }
 
 /// Columns whose value does not come back, each with its reason. A new column is compared until it stands here.
-const NOT_BACK: [(&str, &str); 12] = [
+const NOT_BACK: [(&str, &str); 11] = [
     ("item.version", "counts the changes of this database"),
     ("item.field_versions", "names changes of this database"),
     ("section.version", "counts the changes of this database"),
@@ -1166,7 +1166,6 @@ const NOT_BACK: [(&str, &str); 12] = [
         "run.token_hash",
         "a token is void after it, and its hash is written nowhere",
     ),
-    ("entry.number", "given anew"),
     ("session.number", "given anew"),
     ("review.number", "given anew"),
     ("assignment.number", "given anew"),
@@ -1174,8 +1173,27 @@ const NOT_BACK: [(&str, &str); 12] = [
     ("mark.number", "given anew"),
     ("mark.finding", "comes with slice 3"),
 ];
-/// Tables which are no work: loaded from `main`, or about the files themselves.
-const NO_WORK: [&str; 5] = ["role", "template", "setting", "import_file", "import_key"];
+/// Tables which do not come back, each with its reason.
+const NO_WORK: [(&str, &str); 5] = [
+    ("role", "loaded from `main`"),
+    (
+        "setting",
+        "loaded from `main`, or about this database: its mode",
+    ),
+    ("import_file", "about the files themselves"),
+    ("import_key", "about the files themselves"),
+    (
+        "change",
+        "the history stays in the database and its backups; the files have the last state, and git what they were",
+    ),
+];
+
+/// The template as it is on `main` later.
+fn docs_later() -> String {
+    let later = DOCS.replace("撰写", "写作");
+    assert_ne!(later, DOCS);
+    later
+}
 
 /// Work which leaves a value in every column.
 fn work_of_every_kind(test: &mut Test) {
@@ -1218,7 +1236,15 @@ fn work_of_every_kind(test: &mut Test) {
             task(json!({ "title": "Of docs", "template": "docs" })),
         )
         .id;
-    for id in [&small, &docs] {
+    // Another one, begun with a later version of the same template.
+    test.done("server", Request::LoadTemplate { text: docs_later() });
+    let later = test
+        .done(
+            "pm",
+            task(json!({ "title": "Of later docs", "template": "docs" })),
+        )
+        .id;
+    for id in [&small, &docs, &later] {
         test.done("pm", set(id, json!({ "version": 1, "estimate_h": 1 })));
     }
     test.done(
@@ -1583,7 +1609,7 @@ fn every_column_comes_back_from_the_files() {
     test.store.export().unwrap();
     let mut back = Test::empty();
     back.done("server", Request::LoadRoles { text: ROLES.into() });
-    for text in [TEMPLATE, PLAIN, DOCS, DELIVERY, SPRINT] {
+    for text in [TEMPLATE, PLAIN, &docs_later(), DELIVERY, SPRINT] {
         back.done("server", Request::LoadTemplate { text: text.into() });
     }
     ledger.attach(&mut back);
@@ -1604,7 +1630,7 @@ fn every_column_comes_back_from_the_files() {
         .map(|c| c[0].clone())
         .collect::<std::collections::BTreeSet<_>>()
     {
-        if NO_WORK.contains(&table_name.as_str()) || table_name == "change" {
+        if NO_WORK.iter().any(|n| n.0 == table_name) {
             continue;
         }
         let kept: Vec<_> = columns
@@ -1612,6 +1638,7 @@ fn every_column_comes_back_from_the_files() {
             .filter(|c| c[0] == table_name)
             .map(|c| c[1].clone())
             .filter(|c| !NOT_BACK.iter().any(|n| n.0 == format!("{table_name}.{c}")))
+            .filter(|c| table_name != "entry" || c != "number") // compared below
             .collect();
         let all = kept
             .iter()
@@ -1645,6 +1672,20 @@ fn every_column_comes_back_from_the_files() {
         }
     }
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+    // An entry of an item which was touched here has its number again: an answer names it. No other one gets such a number.
+    let numbers = |t: &Test| {
+        let mut all = rows(
+            t,
+            "SELECT number, item, kind, text FROM entry ORDER BY number",
+        );
+        all.retain(|r| {
+            let owner = r[1].split('.').next().unwrap();
+            ledger.path().join(format!("pm/{owner}.json")).exists()
+        });
+        all
+    };
+    assert!(numbers(&test).len() > 10);
+    assert_eq!(numbers(&test), numbers(&back));
     // No request sets these yet: slice 2a does.
     empty.retain(|c| !["entry.edited", "entry.withdrawn", "entry.answers"].contains(&c.as_str()));
     assert_eq!(
@@ -1686,6 +1727,102 @@ fn every_column_comes_back_from_the_files() {
     }
 }
 
+/// A task goes on with the version of the template it began with, also in a database which was empty, and which has only the
+/// text that is on `main` now.
+#[test]
+fn the_versions_of_the_templates_come_back() {
+    let ledger = Ledger::new();
+    let mut test = ledger.switched();
+    test.done("server", Request::LoadTemplate { text: docs_later() });
+    let docs = test
+        .done(
+            "pm",
+            task(json!({ "title": "Of docs", "template": "docs" })),
+        )
+        .id;
+    test.done("pm", set(&docs, json!({ "version": 1, "estimate_h": 1 })));
+    test.write(&format!("{docs}.1"), "helper");
+    test.store.export().unwrap();
+
+    let versions = "SELECT version, text FROM template WHERE name = 'docs' ORDER BY version";
+    let newest = DOCS.replace("审校", "复查");
+    for (on_main, more) in [(DOCS, true), (&docs_later(), false), (&newest, true)] {
+        let mut back = Test::empty();
+        back.done("server", Request::LoadRoles { text: ROLES.into() });
+        for text in [TEMPLATE, PLAIN, on_main, DELIVERY, SPRINT] {
+            back.done("server", Request::LoadTemplate { text: text.into() });
+        }
+        ledger.attach(&mut back);
+        assert!(back.store.mirror().unwrap().unwrap().first);
+        let of_task = format!("SELECT template, template_version FROM task WHERE item = '{docs}'");
+        assert_eq!(table(&back, &of_task), ["docs | 2"]);
+        assert_eq!(back.states(&docs), test.states(&docs));
+        let mut expected = rows(&test, versions);
+        if more {
+            expected.push(vec!["3".into(), on_main.into()]); // what is on `main` rules for new tasks
+        }
+        assert_eq!(rows(&back, versions), expected);
+        assert!(back.store.mirror().unwrap().is_none(), "nothing is new");
+        // The work goes on with it.
+        back.done(
+            "human",
+            Request::SetMode {
+                mode: Mode::Service,
+            },
+        );
+        back.done("human", log(&docs, "a"));
+    }
+}
+
+/// A trial database follows the files which the real one writes: a number can be given there already. Then the entry gets
+/// another one, and the next pass finds nothing to do.
+#[test]
+fn a_number_which_is_taken_is_given_anew() {
+    let ledger = Ledger::new();
+    let mut real = ledger.switched();
+    let mut trial = ledger.taken_over();
+    let comment = |test: &mut Test, item: &str, text: &str| {
+        test.done(
+            "human",
+            Request::Comment {
+                item: item.into(),
+                text: text.into(),
+            },
+        )
+    };
+    comment(&mut real, "T0101", "a");
+    real.store.export().unwrap();
+    trial.store.mirror().unwrap().unwrap();
+    // By hand a line of the log of another task; the trial gives it the next number, and so does the real one to a comment.
+    ledger.change(
+        "tasks/T0104-small.md",
+        "## Brief\n\nx\n",
+        "## Brief\n\nx\n\n## Log\n\n- 2027-01-01 10:00 pm: by hand\n",
+    );
+    trial.store.mirror().unwrap().unwrap();
+    comment(&mut real, "T0101", "b");
+    real.store.export().unwrap();
+    trial.store.mirror().unwrap().unwrap();
+    let of = |test: &Test| {
+        let sql = "SELECT text FROM entry WHERE item = 'T0101' AND user = 'human' ORDER BY number";
+        table(test, sql)
+    };
+    assert_eq!(
+        (of(&trial), of(&real)),
+        (vec!["a".into(), "b".into()], vec!["a".into(), "b".into()])
+    );
+    let number = |test: &Test| table(test, "SELECT number FROM entry WHERE text = 'b'");
+    assert_ne!(number(&trial), number(&real));
+    assert!(trial.store.mirror().unwrap().is_none());
+    ledger.change("scores.tsv", "p. 32", "p. 33");
+    trial.store.mirror().unwrap();
+    assert_eq!(
+        of(&trial),
+        ["a", "b"],
+        "nothing is doubled by a pass for another file"
+    );
+}
+
 /// After the way back somebody goes on in the files: they rule, and what they cannot say is kept.
 #[test]
 fn files_which_were_changed_after_the_way_back_rule() {
@@ -1705,6 +1842,13 @@ fn files_which_were_changed_after_the_way_back_rule() {
         Request::Comment {
             item: "T0101".into(),
             text: "First the ISAM part.".into(),
+        },
+    );
+    test.done(
+        "human",
+        Request::Comment {
+            item: "T0101.3".into(),
+            text: "Row 5 too.".into(),
         },
     );
     test.done(
@@ -1757,6 +1901,11 @@ fn files_which_were_changed_after_the_way_back_rule() {
             &item["waivers"][0]["rule"]
         ),
         (&json!("First the ISAM part."), &json!("claim_overlap"))
+    );
+    let comments = "SELECT number, item, text FROM entry WHERE kind = 'comment' AND user = 'human' ORDER BY number";
+    assert_eq!(
+        (rows(&back, comments).len(), rows(&back, comments)),
+        (2, rows(&test, comments))
     );
     assert_eq!(
         (
@@ -1855,11 +2004,13 @@ fn an_export_into_the_ledger_itself_is_refused() {
     let link = ledger.folder.path().join("a-link");
     std::os::unix::fs::symlink(ledger.path(), &link).unwrap();
     let round = ledger.path().join("../ledger/tasks/..");
+    let new = link.join("new/one");
     for to in [
         ledger.path(),
         link,
         round,
         ledger.path().join("pm"),
+        new,
         ledger.folder.path().to_owned(),
     ] {
         let refused = test.store.export_to(&to).unwrap_err();
@@ -1869,8 +2020,22 @@ fn an_export_into_the_ledger_itself_is_refused() {
             to.display()
         );
     }
-    std::fs::remove_dir(ledger.path().join("pm")).unwrap(); // it was made for the look, and nothing written
+    let by_a_way_which_is_not_there = ledger.folder.path().join("none/../.claude/ledger/pm");
+    let refused = test
+        .store
+        .export_to(&by_a_way_which_is_not_there)
+        .unwrap_err();
+    assert!(
+        refused.message.contains("name it without `..`"),
+        "{refused}"
+    );
     assert_eq!(files(&ledger.path()), before);
+    let made = |p: &Path| p.exists();
+    assert!(
+        !made(&ledger.path().join("pm"))
+            && !made(&ledger.path().join("new"))
+            && !made(&ledger.folder.path().join("none"))
+    );
 }
 
 #[test]

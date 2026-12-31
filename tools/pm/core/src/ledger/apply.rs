@@ -5,6 +5,7 @@ use super::gates::{self, Line};
 use super::io;
 use super::model::{Delivery, Model, Rows, Task, state as word_of};
 use super::parse::Notice;
+use super::side::Side;
 use super::snapshot::Snapshot;
 use crate::permissions::Roles;
 use crate::requests::{Done, keep_version};
@@ -92,18 +93,6 @@ pub(crate) fn pass(mut tx: Tx<'_>, roles: &Roles, snapshot: &Snapshot) -> Result
         .map(|r| (text(r, "path").to_owned(), text(r, "sha256").to_owned()))
         .collect();
     let first = kept.is_empty();
-    let model = {
-        let cache: RefCell<HashMap<String, i64>> = RefCell::default();
-        let clock = |local: &str| {
-            if let Some(at) = cache.borrow().get(local) {
-                return *at;
-            }
-            let at = utc(&tx, local);
-            cache.borrow_mut().insert(local.to_owned(), at);
-            at
-        };
-        Model::of(snapshot, roles, &templates(&tx)?, &clock)
-    };
     if first {
         let server = Actor {
             user: "server".into(),
@@ -112,26 +101,42 @@ pub(crate) fn pass(mut tx: Tx<'_>, roles: &Roles, snapshot: &Snapshot) -> Result
         let _: Done = keep_version(&mut tx, &server, "setting", "mode", "mirror")?;
         tx.end_change(change("set_mode", None, None, "server"))?;
     }
-    let mut notices = model.notices.clone();
+    let side = Side::of(snapshot);
+    let mut run = Run {
+        tx,
+        now,
+        changed: Vec::new(),
+        notices: Vec::new(),
+        highest: highest_entry(&side),
+    };
+    run.team(&side)?;
+    run.templates(&side, first)?;
+    let model = {
+        let tx = &run.tx;
+        let cache: RefCell<HashMap<String, i64>> = RefCell::default();
+        let clock = |local: &str| {
+            if let Some(at) = cache.borrow().get(local) {
+                return *at;
+            }
+            let at = utc(tx, local);
+            cache.borrow_mut().insert(local.to_owned(), at);
+            at
+        };
+        Model::of(snapshot, roles, &templates(tx)?, &clock)
+    };
+    run.notices.extend(model.notices.clone());
     if first {
         let tasks = snapshot.tasks();
         let private = crate::words::in_texts(
-            &tx,
+            &run.tx,
             tasks.iter().map(|(id, path)| (id, snapshot.text(path))),
         )?;
-        notices.extend(
+        run.notices.extend(
             private
                 .into_iter()
                 .map(|(id, word)| ("private word in an old text", id, word)),
         );
     }
-    let mut run = Run {
-        tx,
-        now,
-        changed: Vec::new(),
-        notices,
-    };
-    run.team(&model)?;
     run.new_items(&model, snapshot)?;
     run.sprints(&model)?;
     for (id, delivery) in &model.deliveries {
@@ -165,6 +170,15 @@ struct Run<'t> {
     now: i64,
     changed: Vec<String>,
     notices: Vec<Notice>,
+    /// The highest number of an entry in `pm/`: those without a number get one above it.
+    highest: i64,
+}
+
+fn highest_entry(side: &Side) -> i64 {
+    let rows = side.dumps.values().flat_map(|d| d.list("entries"));
+    rows.filter_map(|r| r.get("number")?.as_i64())
+        .max()
+        .unwrap_or(0)
 }
 
 impl Run<'_> {
@@ -177,8 +191,8 @@ impl Run<'_> {
     }
 
     /// The users and runs which this service had, when it wrote the files. Tokens are not among them: they are void.
-    fn team(&mut self, model: &Model) -> Result<()> {
-        for (table, rows) in [("user", &model.side.users), ("run", &model.side.runs)] {
+    fn team(&mut self, side: &Side) -> Result<()> {
+        for (table, rows) in [("user", &side.users), ("run", &side.runs)] {
             for row in rows {
                 if self.tx.row(table, json!({ "id": row["id"] }))?.is_none() {
                     self.tx.insert(table, row.clone().into())?;
@@ -186,6 +200,57 @@ impl Run<'_> {
             }
         }
         self.tx.end_change(change("import", None, None, "server"))
+    }
+
+    /// The versions of the templates which the rows in `pm/` name. An empty database has only what is on `main` now, under
+    /// the number 1: the numbers of the files count, and a text which they do not have comes after them.
+    fn templates(&mut self, side: &Side, first: bool) -> Result<()> {
+        let key = |row: &Fields| json!({ "name": row["name"], "version": row["version"] });
+        let mut loaded = Vec::new();
+        if first {
+            for row in self.tx.query("SELECT * FROM template", &[])? {
+                if side.templates.iter().any(|t| t["name"] == row["name"]) {
+                    self.tx.delete("template", key(&row))?;
+                    loaded.push(row);
+                }
+            }
+        }
+        for row in &side.templates {
+            match self.tx.row("template", key(row))? {
+                None => self.tx.insert("template", row.clone().into())?,
+                Some(old) if old["text"] != row["text"] => self.notices.push((
+                    "template with another text under its number",
+                    text(row, "name").to_owned(),
+                    format!("version {}", row["version"]),
+                )),
+                Some(_) => {}
+            }
+        }
+        for row in loaded {
+            let who = Actor {
+                user: text(&row, "accepted_by").into(),
+                run: None,
+            };
+            let _: Done = keep_version(
+                &mut self.tx,
+                &who,
+                "template",
+                text(&row, "name"),
+                text(&row, "text"),
+            )?;
+        }
+        self.tx
+            .end_change(change("import_templates", None, None, "server"))
+    }
+
+    /// The next number of a table, for a row which brings none.
+    fn number(&self, table: &str) -> Result<i64> {
+        let next = self.tx.next_number(table)?;
+        Ok(if table == "entry" {
+            next.max(self.highest + 1)
+        } else {
+            next
+        })
     }
 
     /// Rows whose key is not a number: those which are wanted, of all which belong to an item.
@@ -507,7 +572,9 @@ impl Run<'_> {
                         "entry"
                     };
                     let mut row = row.clone();
-                    row.insert("number".into(), json!(self.tx.next_number(table)?));
+                    if !row.contains_key("number") {
+                        row.insert("number".into(), json!(self.number(table)?));
+                    }
                     self.tx.insert(table, row.into())?;
                 }
                 let step = keys
@@ -564,8 +631,31 @@ impl Run<'_> {
             &format!("SELECT * FROM {table} WHERE {which} ORDER BY number"),
             &[&of],
         )?;
-        for (n, new) in wanted.iter().enumerate() {
-            match have.get(n) {
+        // An entry which brings its number keeps it, unless another item of this database has it.
+        let mut wanted = wanted.clone();
+        for new in &mut wanted {
+            let Some(number) = new.get("number").cloned() else {
+                continue;
+            };
+            if !have.iter().any(|h| h["number"] == number)
+                && self.tx.row(table, json!({ "number": number }))?.is_some()
+            {
+                new.remove("number");
+            }
+        }
+        let named = |old: &&Fields| {
+            wanted
+                .iter()
+                .any(|w| w.get("number") == Some(&old["number"]))
+        };
+        let (by_number, others): (Vec<_>, Vec<_>) = have.iter().partition(named);
+        let mut others = others.into_iter();
+        for new in &wanted {
+            let old = match new.get("number") {
+                Some(number) => by_number.iter().find(|h| h["number"] == *number).copied(),
+                None => others.next(),
+            };
+            match old {
                 Some(old) => {
                     if new.iter().any(|(name, value)| old[name] != *value) {
                         self.tx.update(
@@ -577,12 +667,14 @@ impl Run<'_> {
                 }
                 None => {
                     let mut row = new.clone();
-                    row.insert("number".into(), json!(self.tx.next_number(table)?));
+                    if !row.contains_key("number") {
+                        row.insert("number".into(), json!(self.number(table)?));
+                    }
                     self.tx.insert(table, row.into())?;
                 }
             }
         }
-        for old in have.iter().skip(wanted.len()) {
+        for old in others {
             self.tx.delete(table, json!({ "number": old["number"] }))?;
         }
         Ok(())

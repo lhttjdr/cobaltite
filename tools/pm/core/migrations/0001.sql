@@ -187,7 +187,7 @@ CREATE TABLE entry (
   version INTEGER NOT NULL DEFAULT 1,
   edited INTEGER,
   withdrawn INTEGER,
-  answers INTEGER REFERENCES entry (number)
+  answers INTEGER REFERENCES entry (number) DEFERRABLE INITIALLY DEFERRED -- the files give them in another order
 ) STRICT;
 CREATE INDEX entry_item ON entry (item, number);
 
