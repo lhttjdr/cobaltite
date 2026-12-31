@@ -313,7 +313,7 @@ fn chain_values_cases() {
     for page in [include_str!("../../../docs/using/calls.md"), include_str!("../../../docs/zh/using/calls.md"), include_str!("../../../docs/ja/using/calls.md")] {
         let table = page.split_once("(`HRLHLHPDFA02`)").or(page.split_once("（`HRLHLHPDFA02`）")).unwrap().1.split("\n\n").find(|p| p.starts_with("| ")).unwrap();
         let rows: Vec<&str> = table.lines().skip(2).map(|l| l.split(" | ").nth(2).unwrap().split('`').nth(1).unwrap().trim_end_matches(['…', ' '])).collect();
-        assert_eq!(rows.len(), 12);
+        assert_eq!(rows.len(), 13);
         for message in rows {
             assert!(all.contains(message), "{message}");
         }

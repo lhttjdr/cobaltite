@@ -541,7 +541,14 @@ impl Program {
         has(|b| b.kept).then_some("2").or(has(|b| b.kept_at_entry).then_some("1"))
     }
 
-    /// [MF] For CHAIN (D1): how many bytes parameter `n` has in the new run unit. That is [`Program::parameter_sizes`], or
+    /// [MF] Whether a record which is longer than parameter `n` redefines it: how much storage a CHAIN gives it is then known only when that is
+    /// executed ([`moved::Value::storage`]).
+    pub fn is_under_longer_record(&self, n: usize) -> bool {
+        let own = self.parameter_places.get(n).and_then(|p| p.as_ref()).map(|p| p.place.size);
+        self.chain_parameter_size(n).zip(own).is_some_and(|(longest, own)| longest > own)
+    }
+
+    /// [MF] For CHAIN (D1): how many bytes parameter `n` can have in the new run unit. That is [`Program::parameter_sizes`], or
     /// for a parameter in WORKING-STORAGE or the FILE SECTION ([`Program::copied_parameters`]) the size of its place.
     pub fn chain_parameter_size(&self, n: usize) -> Option<usize> {
         self.parameter_sizes.get(n).copied().flatten().or_else(|| {

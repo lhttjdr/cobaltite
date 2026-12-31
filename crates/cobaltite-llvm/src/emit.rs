@@ -1036,7 +1036,9 @@ impl<'a> Gen<'a> {
                 }
             }
             let _ = writeln!(self.globals, "@chainptrs{i} = private unnamed_addr constant [{} x ptr] [{}]", ptrs.len(), ptrs.join(", "));
-            let _ = writeln!(self.globals, "@chainlens{i} = private unnamed_addr constant [{} x i64] [{}]", lens.len(), lens.join(", "));
+            // Where a longer record redefines a parameter, each CHAIN writes how long that is.
+            let lengths = if (0..p.parameters.len()).any(|n| p.is_under_longer_record(n)) { "internal global" } else { "private unnamed_addr constant" };
+            let _ = writeln!(self.globals, "@chainlens{i} = {lengths} [{} x i64] [{}]", lens.len(), lens.join(", "));
         }
         if has_area(p) {
             // It has the size of an address (HRLHLHPDF804).
@@ -4093,7 +4095,7 @@ impl<'a> Gen<'a> {
             Err(text) => return self.fail(&text),
         };
         let target = &programs[id];
-        let size = |i: usize| target.chain_parameter_size(i).expect("checked");
+        let mut sizes = Vec::new();
         // Every value is made before the first one is written: an operand can be a parameter of a CHAIN before, whose storage is used again.
         for (i, (a, value)) in arguments.iter().zip(&values).enumerate() {
             for (condition, text) in &value.stops {
@@ -4113,13 +4115,17 @@ impl<'a> Gen<'a> {
                 self.line(format!("call void @cbl_move_to(ptr %ctx, i32 {kind}, ptr @chaincut{id}.{i}, i64 {size}, i32 {parameter})"));
                 self.line(format!("call void @cbl_move_from(ptr %ctx, i32 {tag}, i32 {kind}, ptr @chaincut{id}.{i}, i64 {size}, i32 {parameter})"));
             }
-            let (kind, size) = (self.t.kind(&value.to), size(i));
+            let (kind, size) = (self.t.kind(&value.to), self.storage_of(value, &len));
             self.line(format!("call void @llvm.memset.p0.i64(ptr @chainnew{id}.{i}, i8 0, i64 {size}, i1 false)"));
             self.line(format!("call void @cbl_move_to(ptr %ctx, i32 {kind}, ptr @chainnew{id}.{i}, i64 {size}, i32 {parameter})"));
+            sizes.push(size);
         }
         let text = self.t.kind(&std::rc::Rc::new(cobaltite_runtime::Kind::Text));
         for (i, a) in arguments.iter().enumerate() {
-            let (name, size) = (self.text(&a.place.name), size(i));
+            let (name, size) = (self.text(&a.place.name), &sizes[i]);
+            if target.is_under_longer_record(i) {
+                self.line(format!("store i64 {size}, ptr getelementptr inbounds ([{} x i64], ptr @chainlens{id}, i64 0, i64 {i})", target.parameters.len()));
+            }
             let tag = cobaltite_native::ITEM;
             self.line(format!("call void @cbl_move_from(ptr %ctx, i32 {tag}, i32 {text}, ptr @chainnew{id}.{i}, i64 {size}, i32 {name})"));
             self.line(format!("call void @cbl_move_to(ptr %ctx, i32 {text}, ptr @chainarg{id}.{i}, i64 {size}, i32 {name})"));
@@ -4130,6 +4136,22 @@ impl<'a> Gen<'a> {
             self.line(format!("call void @cbl_chain(ptr %ctx, i32 {id}, i64 {}, ptr @chainptrs{id}, ptr @chainlens{id})", arguments.len()));
         }
         self.leave_function();
+    }
+
+    /// The bytes of `cobaltite_ir::moved::Value::storage` for an operand of `len` bytes, which only the run can know.
+    fn storage_of(&mut self, value: &cobaltite_ir::moved::Value, len: &str) -> String {
+        let Some(most) = value.most else { return value.size.to_string() };
+        if let Ok(passed) = len.parse() {
+            return value.storage(passed).to_string();
+        }
+        let mut size = len.to_string();
+        for (is, bound) in [("ugt", value.size), ("ult", most)] {
+            let (stays, bounded) = (self.value(), self.value());
+            self.line(format!("{stays} = icmp {is} i64 {size}, {bound}"));
+            self.line(format!("{bounded} = select i1 {stays}, i64 {size}, i64 {bound}"));
+            size = bounded;
+        }
+        size
     }
 
     /// A CALL by a literal with the name `name`, `source` in the bytes of the source, which finds this. `letters`: [MF] the name and the number of

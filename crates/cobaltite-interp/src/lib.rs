@@ -1231,7 +1231,7 @@ impl<'a> Machine<'a> {
     /// `cobaltite_ir::returning_first`.
     #[allow(clippy::too_many_arguments, reason = "they are the parts of the statement")]
     /// [MF] The slots in the new-run-unit buffer for the parameters of the program which CHAIN passes control to: each
-    /// with the size which it describes at most. The buffer is at the end of the memory, outside every program, and is
+    /// with the size of its value. The buffer is at the end of the memory, outside every program, and is
     /// reused at the next CHAIN (D1).
     fn chain_slots(&mut self, sizes: &[usize]) -> Vec<Range<usize>> {
         let total: usize = sizes.iter().sum();
@@ -1376,10 +1376,9 @@ impl<'a> Machine<'a> {
         // What the program and its parameters refuse, before the value of any operand is looked at.
         let values = cobaltite_ir::chains::values(self.programs, self.current.program, id, arguments, moves).map_err(Problem::Text)?;
         let target = &self.programs[id];
-        let sizes: Vec<usize> = (0..arguments.len()).map(|i| target.chain_parameter_size(i).expect("checked")).collect();
         // Every value is made before the first one is written: an operand can be a parameter of a CHAIN before, whose storage is used again.
         let mut made = Vec::new();
-        for (i, ((a, value), &size)) in arguments.iter().zip(&values).zip(&sizes).enumerate() {
+        for (i, (a, value)) in arguments.iter().zip(&values).enumerate() {
             self.check_all(&[&a.place])?;
             if !self.unknown.is_empty() {
                 self.check_known(&[&a.place])?;
@@ -1391,13 +1390,14 @@ impl<'a> Machine<'a> {
             }
             let mut bytes = self.memory[self.range(&a.place)?].to_vec();
             let mut kind = &value.from;
-            let steps = value.through.iter().map(|(kind, size)| (kind, *size)).chain([(&value.to, size)]);
+            let steps = value.through.iter().map(|(kind, size)| (kind, *size)).chain([(&value.to, value.storage(bytes.len()))]);
             for (to, size) in steps {
                 bytes = self.chained(a, (kind, &bytes), (to, size), target.parameter_name(i))?;
                 kind = to;
             }
             made.push(bytes);
         }
+        let sizes: Vec<usize> = made.iter().map(Vec::len).collect();
         let slots = self.chain_slots(&sizes);
         for (slot, bytes) in slots.iter().zip(made) {
             self.memory[slot.clone()].copy_from_slice(&bytes);
