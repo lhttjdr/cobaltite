@@ -2552,6 +2552,201 @@ fn any_length_as_the_guide_tells_hrlhlhpdf403() {
     let _ = fs::remove_dir_all(&work);
 }
 
+/// `USE FOR DEBUGGING ON F` with the switch on, which only `run` takes (FILES-1440): DEBUG-CONTENTS has the length of the RECORD clause, a constant
+/// or a number (HRLHLHPDF40I; X3.23-1985 XV-7; the spaces measured with cobc 3.2, design/probes/record-clause), at the READ, not at the two OPEN and CLOSE; and what was read stands in front of its spaces.
+#[test]
+fn record_clause_and_debugging_hrlhlhpdf40i() {
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("record-clause-debugging-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&work);
+    fs::create_dir_all(&work).unwrap();
+    for clause in ["contains 10", "contains kk", "varying to 10", "varying to kk"] {
+        let source = format!(
+            "identification division.\nprogram-id. m.\nenvironment division.\nconfiguration section.\nsource-computer. x with debugging mode.\ninput-output section.\nfile-control.\nselect k0 assign to \"k0.dat\".\n\
+             select f assign to \"o.dat\" organization sequential.\ndata division.\nfile section.\nfd k0.\n01 w pic x(4).\n78 kk value 10.\nfd f record {clause}.\n01 r pic x(4).\nprocedure division.\ndeclaratives.\n\
+             a section. use for debugging on f.\na1. display debug-name (1:3) \"[\" debug-contents (1:12) \"]\".\nend declaratives.\nb section.\nb1.\nopen output f\nmove \"ABCD\" to r\nwrite r\nclose f\nopen input f\n\
+             move all \"z\" to r\nread f at end display \"end\" end-read\nclose f\nstop run.\n"
+        );
+        fs::write(work.join("m.cbl"), &source).unwrap();
+        for dialect in ["MF", "GC"] {
+            let o = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(["run", "--format", "FREE", "--dialect", dialect, "--debugging", "m.cbl"]).current_dir(&work).stdin(Stdio::null()).output().unwrap();
+            let out = String::from_utf8_lossy(&o.stdout).into_owned();
+            let (read, others): (Vec<&str>, Vec<&str>) = out.lines().partition(|l| l.ends_with("[ABCD        ]"));
+            assert!(o.status.success() && read.len() == 1 && others.len() == 4 && others.iter().all(|l| l.ends_with("[            ]")), "FILES-1440, {dialect}, {clause}: {}", shown(&o));
+        }
+    }
+    fs::remove_dir_all(&work).unwrap();
+}
+
+/// `check --json --for run,compile,java` tells what the RECORD clause needs as `run` does, once for each program (HRLHLHNOTN, FILES-1441).
+#[test]
+fn check_tells_what_the_record_clause_needs_hrlhlhnotn() {
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("record-clause-check-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&work);
+    fs::create_dir_all(&work).unwrap();
+    let rows = ["1405", "1417", "1418", "1419", "1420", "1421", "1422", "1423", "1424", "1425", "1426", "1436"];
+    let mut programs = 0;
+    for case in cases("file_cases.txt").iter().filter(|c| c.status == "1" && rows.iter().any(|r| c.title.starts_with(&format!("FILES-{r}")))) {
+        fs::write(work.join("m.cbl"), &case.source).unwrap();
+        let o = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(["check", "--json", "--for", "run,compile,java", "--format", "FREE", "--dialect", &case.dialect, "m.cbl"]).current_dir(&work).output().unwrap();
+        let document: serde_json::Value = serde_json::from_slice(&o.stdout).unwrap_or_else(|e| panic!("{}: {e}: {}", case.title, shown(&o)));
+        let refused: Vec<&serde_json::Value> = document["diagnostics"].as_array().unwrap().iter().filter(|d| !d["refused_by"].is_null()).collect();
+        let told = case.told.as_ref().unwrap();
+        // With its place in front of it.
+        let (place, text) = match told.strip_prefix("m.cbl:") {
+            Some(rest) => { let (place, text) = rest.split_once(": ").unwrap(); (Some(place.to_string()), text) }
+            None => (None, told.as_str()),
+        };
+        assert!(o.status.code() == Some(1) && refused.len() == 1, "{}: {}", case.title, shown(&o));
+        let at = format!("{}:{}", refused[0]["position"]["line"], refused[0]["position"]["column"]);
+        assert!(refused[0]["text"].as_str().unwrap().contains(text) && refused[0]["refused_by"] == serde_json::json!(["run", "compile", "java"]) && place.is_none_or(|p| p == at), "{}: {}", case.title, refused[0]);
+        programs += 1;
+    }
+    assert_eq!(programs, 37);
+    fs::remove_dir_all(&work).unwrap();
+}
+
+/// `docs/using/other-results.md`, "A constant in the RECORD clause": RENEW makes a file of an earlier version anew, as a program with the constant
+/// writes it now (HRLHLHCLANU014F005, HRLHLHPDF40I), and leaves every other file alone, in the ways which run it: FILES-1451 to 1455, 1458, 1459,
+/// 1490 and 1491. The message which the page shows is that of FILES-1417. The old files are given as bytes, as this version does not write them.
+#[test]
+fn a_constant_in_the_record_clause_as_the_guide_tells_hrlhlhclanu014f005() {
+    let pages = ["", "zh/", "ja/"].map(|l| fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("../../docs/{l}using/other-results.md"))).unwrap().replace("\r\n", "\n"));
+    let of = |page: &str| {
+        let blocks = page.split("```cobol\n").skip(1).filter(|b| b.contains("PROGRAM-ID. RENEW."));
+        let (source, behind) = only::only(blocks, "RENEW").split_once("```").unwrap();
+        (source.to_string(), behind.split_once("```text\n").unwrap().1.split_once("\n```").unwrap().0.to_string())
+    };
+    let (renew, needs) = of(&pages[0]);
+    assert!(pages.iter().all(|p| of(p) == (renew.clone(), needs.clone())));
+    assert!(cases("file_cases.txt").iter().any(|c| c.title.starts_with("FILES-1417a ") && c.told.as_ref().is_some_and(|t| t.ends_with(&needs))));
+    let (not_such, status_39) = ("old.dat is not such a file, nothing is done", "old.dat: status 39, nothing is done");
+    assert!(pages.iter().all(|p| p.contains(not_such) && p.contains(status_39)));
+    // The formats, by their rules: the header of a file of Micro Focus and 2 bytes before each record, which ends at a multiple of 4 and takes 8 at least; for IBM 4
+    // bytes with the length and these 4; for the others 4 bytes with the length.
+    let header = |most: u8, least: u8| {
+        let mut h = [0u8; 128];
+        (h[0], h[1], h[39], h[48], h[57], h[61]) = (0x30, 0x7e, 1, 1, most, least);
+        h.to_vec()
+    };
+    let headed = |r: &str| {
+        let mut b = [&[0x40, r.len() as u8], r.as_bytes()].concat();
+        b.resize(b.len().next_multiple_of(4).max(8), b' ');
+        b
+    };
+    let with_lengths = |dialect: &str, most: u8, least: u8, records: &[&str]| match dialect {
+        "MF" => [header(most, least), records.iter().flat_map(|r| headed(r)).collect()].concat(),
+        "IBM" => records.iter().flat_map(|r| [&[0, r.len() as u8 + 4, 0, 0], r.as_bytes()].concat()).collect::<Vec<u8>>(),
+        _ => records.iter().flat_map(|r| [&[0, r.len() as u8, 0, 0], r.as_bytes()].concat()).collect(),
+    };
+    // The description of the key, characters 1 to 4, in front of an indexed file of Micro Focus. `kind`: 1 for records of one length, 4 for others.
+    let keys = |most: u8, kind: u8| {
+        let mut k = [0u8; 75];
+        k[..25].copy_from_slice(b"cobaltite indexed file 2\n");
+        (k[35], k[44], k[45], k[53], k[57], k[73]) = (75, 4, kind, most, 1, 4);
+        k.to_vec()
+    };
+    let indexed = |source: &str| {
+        let mut source = source.to_string();
+        for (file, name, record) in [("OLD", "old", "OLD-RECORD"), ("NEW", "data", "NEW-RECORD")] {
+            let select = format!("{file}-FILE ASSIGN TO \"{name}.dat\" FILE STATUS");
+            assert_eq!(source.matches(&select).count(), 1);
+            source = source.replace(&select, &format!("{file}-FILE ASSIGN TO \"{name}.dat\"\n               ORGANIZATION INDEXED ACCESS DYNAMIC\n               RECORD KEY {record} FILE STATUS"));
+        }
+        source
+    };
+    let set = |dialect: &str, length: usize| renew.replace("PIC X(3) VALUE \"MF\"", &format!("PIC X(3) VALUE \"{dialect}\"")).replace("78 REC-LEN VALUE 4.", &format!("78 REC-LEN VALUE {length}."));
+    let varying = |source: &str, clause: &str| {
+        assert_eq!(source.matches("RECORD CONTAINS REC-LEN").count(), 1);
+        source.replace("RECORD CONTAINS REC-LEN", &format!("RECORD VARYING {clause} REC-LEN\n              DEPENDING ON OLD-LENGTH"))
+    };
+    let with_record = |source: &str| {
+        assert_eq!(source.matches("       01 NEW-RECORD PIC X(4).\n").count(), 1);
+        source.replace("       01 NEW-RECORD PIC X(4).\n", "       01 NEW-RECORD PIC X(4).\n       01 NEW-SHORT PIC X(2).\n")
+    };
+    struct Renewed {
+        row: &'static str,
+        dialect: &'static str,
+        source: String,
+        old: Option<Vec<u8>>,
+        there: Option<Vec<u8>>,
+        shows: &'static str,
+        new: Option<Vec<u8>>,
+    }
+    let mut all: Vec<Renewed> = Vec::new();
+    let mut add = |row, dialect, source: String, old: &[u8], shows, new: Option<Vec<u8>>| all.push(Renewed { row, dialect, source, old: Some(old.to_vec()), there: None, shows, new });
+    let two = ["ABCD", "EFGH"];
+    let shorter = ["ABCD", "XY"];
+    let bytes = |parts: &[&str]| parts.concat().into_bytes();
+    for (dialect, rest) in [("MF", "      "), ("IBM", "\0\0\0\0\0\0"), ("ISO", "\0\0\0\0\0\0")] {
+        let old = with_lengths(dialect, 4, 4, &two);
+        add("1455", dialect, set(dialect, 4), &old, "", Some(bytes(&two)));
+        add("1455", dialect, set(dialect, 10), &old, "", Some(bytes(&["ABCD", rest, "EFGH", rest])));
+        let old = with_lengths(dialect, 4, 2, &shorter);
+        add("1452", dialect, set(dialect, 4), &old, "", Some(bytes(&["ABCD", "XY  "])));
+        add("1452", dialect, set(dialect, 10), &old, "", Some(bytes(&["ABCD", rest, "XY  ", rest])));
+        let one = with_lengths(dialect, 4, 4, &["ABCD"]);
+        let (old, new) = if dialect == "MF" { ([keys(4, 4), one].concat(), [keys(4, 1), bytes(&["ABCD"])].concat()) } else { (one, bytes(&["ABCD"])) };
+        add("1458", dialect, indexed(&set(dialect, 4)), &old, "", Some(new));
+        // Files which are right for RECORD CONTAINS 4.
+        let (row, shows) = match dialect { "MF" => ("1454", status_39), "IBM" => ("1459", not_such), _ => ("1490", not_such) };
+        for right in ["ABCDEFGH", "ABCDXYCD", "", "ABCDEFGHI"] {
+            add(row, dialect, set(dialect, 4), right.as_bytes(), shows, None);
+        }
+        let right = if dialect == "MF" { [keys(4, 1), bytes(&["ABCD"])].concat() } else { bytes(&["ABCD"]) };
+        add(row, dialect, indexed(&set(dialect, 4)), &right, shows, None);
+    }
+    add("1455", "GC", set("GC", 10), b"ABCDEFGH", "", Some(with_lengths("GC", 0, 0, &two)));
+    add("1458", "GC", indexed(&set("GC", 10)), b"ABCD", "", Some(with_lengths("GC", 0, 0, &["ABCD"])));
+    for right in [with_lengths("GC", 0, 0, &two), with_lengths("GC", 0, 0, &shorter), Vec::new(), b"ABCDEFGHI".to_vec()] {
+        add("1491", "GC", set("GC", 10), &right, not_such, None);
+    }
+    add("1491", "GC", indexed(&set("GC", 10)), &with_lengths("GC", 0, 0, &["ABCD"]), not_such, None);
+    // The clauses with VARYING.
+    // TO alone has no least length: the shortest record which is described is the shortest which is written.
+    let not_complete = "data.dat: status 44, not complete, delete it";
+    assert!(pages.iter().all(|p| p.contains(not_complete) && p.contains("`01 NEW-SHORT PIC X(2).`")));
+    let to = varying(&set("MF", 10), "TO");
+    let with_short = with_record(&to);
+    for (source, shows, least, records) in [(varying(&set("MF", 10), "FROM 2 TO"), "", 2, &shorter[..]), (with_short, "", 2, &shorter[..]), (to, not_complete, 4, &shorter[..1])] {
+        add("1453", "MF", source, &with_lengths("MF", 4, 2, &shorter), shows, Some(with_lengths("MF", 10, least, records)));
+    }
+    let one = with_lengths("MF", 4, 4, &["ABCD"]);
+    add("1453", "MF", indexed(&varying(&set("MF", 10), "FROM 4 TO")), &[keys(4, 4), one].concat(), "", Some([keys(10, 4), with_lengths("MF", 10, 4, &["ABCD"])].concat()));
+    add("1453", "GC", varying(&set("GC", 10), "TO"), b"ABCDEFGH", "", Some(with_lengths("GC", 0, 0, &two)));
+    add("1453", "GC", indexed(&varying(&set("GC", 10), "TO")), b"ABCD", "", Some(with_lengths("GC", 0, 0, &["ABCD"])));
+    // A second run, and one without an old file.
+    for dialect in ["MF", "IBM", "ISO", "GC"] {
+        let length = if dialect == "GC" { 10 } else { 4 };
+        for source in [set(dialect, length), indexed(&set(dialect, length))] {
+            let is_indexed = source.contains("INDEXED");
+            let (old, new) = match (dialect, is_indexed) {
+                ("GC", _) => (b"ABCD".to_vec(), with_lengths("GC", 0, 0, &["ABCD"])),
+                ("MF", true) => ([keys(4, 4), with_lengths("MF", 4, 4, &["ABCD"])].concat(), [keys(4, 1), b"ABCD".to_vec()].concat()),
+                _ => (with_lengths(dialect, 4, 4, &["ABCD"]), b"ABCD".to_vec()),
+            };
+            all.push(Renewed { row: "1451", dialect, source: source.clone(), old: Some(old), there: Some(new.clone()), shows: "data.dat is there already, nothing is done", new: Some(new) });
+            all.push(Renewed { row: "1451", dialect, source, old: None, there: None, shows: "old.dat: status 35, nothing is done", new: None });
+        }
+    }
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("record-clause-guide-{}", std::process::id()));
+    let numbered: Vec<(usize, Renewed)> = all.into_iter().enumerate().collect();
+    let wrong: Vec<String> = parallel::each(&numbered, || (), |_, (n, r)| {
+        let files: Vec<(&str, &[u8])> = [("old.dat", &r.old), ("data.dat", &r.there)].into_iter().filter_map(|(name, b)| Some((name, b.as_deref()?))).collect();
+        let dialect = if r.dialect == "ISO" { "ISO:1985" } else { r.dialect };
+        let mut wrong = Vec::new();
+        for (way, (o, left)) in in_the_ways(&work.join(n.to_string()), "renew.cbl", &r.source, &["--dialect", dialect], &files).iter().enumerate() {
+            let shows = String::from_utf8_lossy(&o.stdout).trim_end().to_string();
+            if !o.status.success() || shows != r.shows || left.get("old.dat") != r.old.as_ref() || left.get("data.dat") != r.new.as_ref() {
+                wrong.push(format!("FILES-{}, {}, way {way}, old {:?}: {}{left:?}", r.row, r.dialect, r.old.as_ref().map(|b| b.escape_ascii().to_string()), shown(o)));
+            }
+        }
+        wrong
+    })
+    .concat();
+    assert!(numbered.len() == 59 && wrong.is_empty(), "{} programs, {} wrong:\n{}", numbered.len(), wrong.len(), wrong.join("\n\n"));
+    fs::remove_dir_all(&work).unwrap();
+}
+
 /// `docs/using/other-results.md`, FILES-1487: a file with a space at the end of its name, which an earlier translation wrote, is not found by
 /// `ASSIGN TO "o.dat "` in any way. After the command of the page it is, and the command leaves both files as they are where an `o.dat`
 /// is there already. Not on Windows, which has no such names.

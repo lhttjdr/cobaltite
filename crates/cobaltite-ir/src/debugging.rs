@@ -627,7 +627,9 @@ impl Lowerer<'_> {
             self.debug(section, &name, Vec::new(), Operand::Figurative(Figurative::Space), s);
             return Ok(());
         }
-        self.debug_if_succeeded(section, &name, Place { kind: Rc::new(Kind::Text), ..record }, s);
+        // "The entire record read" (X3.23-1985 XV-7): spaces follow it, not what the record area has behind it (cobc 3.2).
+        let cut = described.length_read.as_ref().map(|length| Box::new(crate::Cut::of_length(length, record.size)));
+        self.debug_if_succeeded(section, &name, Place { kind: Rc::new(Kind::Text), cut: cut.or(record.cut.clone()), ..record }, s);
         Ok(())
     }
 

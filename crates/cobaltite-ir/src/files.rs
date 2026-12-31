@@ -109,26 +109,11 @@ fn has_duplicates(key: &Tree) -> bool {
     text.ends_with(" DUPLICATES") && !text.ends_with(" NO DUPLICATES")
 }
 
-/// How many characters the RECORD clause says that records have.
-/// The numbers of `RECORD VARYING IN SIZE FROM a TO b`, either of which can be left out.
-fn varying_bounds(clause: &Tree) -> (Option<usize>, Option<usize>) {
-    let text = upper(clause);
-    let before = text.split(" DEPENDING ").next().unwrap_or_default();
-    let (mut from, mut to, mut after_to) = (None, None, false);
-    for word in before.split_whitespace() {
-        match word.parse::<usize>() {
-            Ok(n) if after_to => to = Some(n),
-            Ok(n) => from = Some(n),
-            Err(_) => after_to = word == "TO",
-        }
-    }
-    (from, to)
-}
-
-fn record_lengths(clause: &Tree) -> Vec<usize> {
-    let text = upper(clause);
-    let before = text.split(" DEPENDING ").next().unwrap_or_default();
-    before.split(' ').filter_map(|w| w.parse().ok()).collect()
+/// How many characters the RECORD clause says that records have, at least and at most; either can be left out. `CONTAINS n` is the most.
+#[derive(Clone, Copy, Default)]
+struct RecordNumbers {
+    from: Option<usize>,
+    to: Option<usize>,
 }
 
 /// [MF] Where RDW has the length of a record which was read: "4 バイトのレコード長フィールドが、そのファイルのレコード領域の直前に割り当てられます ...
@@ -145,9 +130,34 @@ impl Lowerer<'_> {
     /// The length of the longest record as the RECORD clause has it, which can be
     /// more than any record description has. 0 if it has none.
     pub fn longest_by_clause(&self, file: FileId) -> usize {
-        let description = self.program.files[file].description.as_ref();
-        let clause = description.and_then(|d| d.child_named("recordClause"));
-        clause.and_then(|c| record_lengths(&c).last().copied()).unwrap_or(0)
+        self.numbers_of_clause(file).to.unwrap_or(0)
+    }
+
+    /// Those of a file without a RECORD clause, or with one that [`Self::describe_file`] refuses, are none.
+    fn numbers_of_clause(&self, file: FileId) -> RecordNumbers {
+        let file = &self.program.files[file];
+        let clause = file.description.as_ref().and_then(|d| d.child_named("recordClause"));
+        clause.and_then(|c| self.record_numbers(&c, &file.name).ok()).unwrap_or_default()
+    }
+
+    /// The numbers of a RECORD clause of the file `name`, literals and constants alike.
+    fn record_numbers(&self, clause: &Tree, name: &str) -> Result<RecordNumbers> {
+        let mut numbers = RecordNumbers::default();
+        let varying = clause.child_named("recordIsVaryingClause");
+        let Some(phrase) = varying.clone().or_else(|| clause.child_named("recordContainsClause")) else { return unsupported(clause) };
+        let mut is_behind_to = false;
+        for c in phrase.children() {
+            if c.token().is_some_and(|t| t.text().eq_ignore_ascii_case("TO")) {
+                is_behind_to = true;
+            } else if c.is_node_named("integer") {
+                let number = Some(self.integer_in_clause(&c, &format!("the RECORD clause of {name}"), "this entry")?);
+                if is_behind_to { numbers.to = number } else { numbers.from = number }
+            }
+        }
+        if varying.is_none() && numbers.to.is_none() {
+            (numbers.from, numbers.to) = (None, numbers.from);
+        }
+        Ok(numbers)
     }
 
     pub fn describe_files(&mut self) {
@@ -155,7 +165,10 @@ impl Lowerer<'_> {
             // One for reports does not need records.
             let has_reports = self.program.files[i].description.as_ref().is_some_and(|d| d.has_child("reportClause"));
             let instead = (has_reports && self.program.files[i].records.is_empty())
-                .then(|| self.temporary("(record of a report)", self.longest_by_clause(i).max(1)));
+                .then(|| {
+                    let RecordNumbers { from, to } = self.numbers_of_clause(i);
+                    self.temporary("(record of a report)", to.or(from).unwrap_or(1).max(1))
+                });
             let file = self.describe_linage(i).and_then(|linage| self.describe_file(i, linage, instead));
             let mut file = file.map_err(|e| self.fail(e)).ok();
             // INTO moves only what was read where the rest is not spaces. Where it is
@@ -569,42 +582,42 @@ impl Lowerer<'_> {
                 },
                 "recordClause" => {
                     let says_varying = c.has_child("recordIsVaryingClause");
+                    let RecordNumbers { from, to } = self.record_numbers(&c, name)?;
                     if says_varying {
-                        bounds = varying_bounds(&c);
+                        bounds = (from, to);
                     }
-                    let numbers = record_lengths(&c);
-                    if numbers == [0] && !says_varying && self.program.settings.length_from_catalog {
+                    if (from, to) == (None, Some(0)) && !says_varying && self.program.settings.length_from_catalog {
                         return error(&c, "not supported: RECORD CONTAINS 0 with HOSTCONTZERO, which takes the length of the records from the catalog of Enterprise Server");
                     }
                     let adapts = self.rules.takes_longest_record();
-                    let fits = match numbers[..] {
-                        [] => true,
+                    let fits = match (from, to) {
+                        (None, None) => true,
                         // With 0 the length is found elsewhere, such as in the JCL.
-                        [n] if !says_varying => n == 0 || adapts || n >= largest,
-                        [n] => adapts || n <= smallest,
-                        [a, b] if adapts => a < b,
-                        [a, b] if says_varying => a <= smallest && b >= largest,
-                        [a, b] => a <= smallest && b == largest,
-                        _ => false,
+                        (None, Some(n)) if !says_varying => n == 0 || adapts || n >= largest,
+                        (None, Some(b)) => adapts || b >= largest,
+                        (Some(a), None) => adapts || a <= smallest,
+                        (Some(a), Some(b)) if adapts => a < b,
+                        (Some(a), Some(b)) if says_varying => a <= smallest && b >= largest,
+                        (Some(a), Some(b)) => a <= smallest && b == largest,
                     };
                     if !fits {
                         return error(&c, format!("the records of {name} have from {smallest} to {largest} bytes"));
                     }
-                    match numbers[..] {
-                        [n] if !says_varying => {
+                    match (from, to) {
+                        (None, Some(n)) if !says_varying => {
                             record.size = largest.max(n);
                             let by_records = matches!(self.rules.record_lengths, RecordLengths::ByRecords | RecordLengths::ByRecordsOrRange);
                             fixed_by_clause = n > 0 && !adapts && (!by_records || smallest == largest);
                         }
-                        [_, b] => {
+                        (_, Some(b)) => {
                             record.size = largest.max(b);
                             // For IBM TO only tells what is known anyway; not for RECMODE"RMCOBOL".
                             varies |= says_varying || self.rules.record_lengths == RecordLengths::ByRecordsOrRange;
                             is_varying |= says_varying;
                         }
-                        _ => (varies, is_varying) = (true, true),
+                        (_, None) => (varies, is_varying) = (true, true),
                     }
-                    if let (true, Some(&n)) = (adapts || varies, numbers.first().filter(|_| says_varying || numbers.len() > 1)) {
+                    if let (true, Some(n)) = (adapts || varies, from) {
                         smallest = smallest.min(n);
                     }
                     let varying = c.child_named("recordIsVaryingClause").and_then(|v| v.child_named("fileName").or(v.child_named("qualifiedDataName")));
@@ -2027,7 +2040,7 @@ impl Lowerer<'_> {
     fn sent_by_into(&self, f: &File, one: Option<&Place>, to: &Place, as_characters: bool) -> Sent {
         // As many as were read, where the rest of the area is not that of a record.
         let as_read = |kind: Rc<Kind>, size: usize, length: &Place| {
-            let cut = Cut { count: Expression::Item(length.clone()), max: size as u64, min: 0, least: 0, is_point: false, stride: 1, is_inside: false, within: Vec::new() };
+            let cut = Cut::of_length(length, size);
             // With its item, as characters which are none are taken for a group.
             let (item, name) = one.map_or((None, &f.record.name), |p| (p.item, &p.name));
             Place { kind, size, cut: Some(Box::new(cut)), item, name: name.clone(), ..f.record.clone() }

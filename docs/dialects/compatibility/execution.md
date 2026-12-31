@@ -1914,7 +1914,7 @@ code) pin it.
 | `SORT-RETURN` | ✔ for IBM not with 16 in it where the manual does not tell what happens |
 | `COLLATING SEQUENCE` of the program, `SORT` and `MERGE` | ✔ not `EBCDIC`, and not for indexed files |
 | `LINAGE`, `LINAGE-COUNTER`, `WRITE` with `END-OF-PAGE` | ✔ not for `EXTERNAL` files, nor can such a file be read, or the program change `LINAGE-COUNTER` |
-| `RECORD CONTAINS`, also with other lengths than the records have | ✔ |
+| `RECORD CONTAINS`, also with other lengths than the records have, and with a constant for the number | ✔ |
 | `RECORD DELIMITER`, `PADDING CHARACTER`, `VALUE OF`, `LABEL RECORDS` | ✔ `RECORD DELIMITER` of Micro Focus from 4.0 on is refused where it names another kind of file: [`UFI053`](../../using/record-delimiter.md) |
 | `VALUE OF FILE-ID` | ✔ [names the file](../../using/file-id.md) for Micro Focus, and for RM/COBOL beside a device alone; elsewhere the name in `ASSIGN` counts. Not with `ASSIGN TO PRINTER` alone |
 | `CODE-SET` | ✔ only for an alphabet with the characters of ASCII |

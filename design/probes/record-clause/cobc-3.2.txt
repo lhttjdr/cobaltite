@@ -62,3 +62,10 @@ record contains 4 to 4 | one record of 4 -> error: RECORD clause invalid
 record varying from kk to kk | 78 kk value 4. | one record of 4 -> error: RECORD clause invalid
 record contains 10 to 4 | one record of 4 -> error: RECORD clause invalid
 record varying from 4 to 3 | one record of 4 -> error: RECORD clause invalid
+
+DEBUG-CONTENTS at READ, measured on 2027-01-01 with SOURCE-COMPUTER ... WITH DEBUGGING MODE, USE FOR DEBUGGING ON F, COB_SET_DEBUG=1 and
+display debug-name (1:3) "[" debug-contents (1:12) "]"; one record ABCD of 4 is written and read:
+
+record contains 10 | f  [ABCD        ] at READ, f  [            ] at each OPEN and CLOSE; bytes 0004000041424344
+record varying to 10 | the same
+record contains kk | 78 kk value 10. | the same

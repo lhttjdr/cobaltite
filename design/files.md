@@ -331,7 +331,6 @@ WRITE of R without ADVANCING, while other WRITEs of the file F have it: if the f
 - `check` and `lint` look at one source at a time, so for an EXTERNAL file with programs in several source files
   - WRITEs with and without the phrase in different sources are not told;
   - WRITEs of both kinds in one source are told also where a program of another source describes the file with variable format. The bytes are then as with AFTER ADVANCING 1 LINE, by `externals::agreed`: a false alarm.
-- RECORD CONTAINS with a constant for its number (`78 L VALUE 4`): the remark takes the file as one of fixed format, as HRLHLHPDFB02 has it. The lowering knows numbers only and makes a file with records of variable length of it, so a WRITE is told whose record is still on a new line. That is a defect of the lowering, not yet corrected (`FILES-1090`; `KNOWN` in `mf_plain_write.rs`).
 - The mapping of names and `device_name_detection=FALSE` are known at run time only: a file on disk can be silent (a file named `NUL`), and a device can be told (`dd_REP=LPT1`).
 - With `CALLFH` the handler of the program writes the file, and decides by `FILETYPE` what the records look like, `11` for a printer of the mainframe (HRCDRHCDIR37). `run` refuses it; the remark is told as without it.
 - The desktop application shows the text in English in each language, as that of FIL002.
@@ -402,11 +401,11 @@ The guide has a page on `FROM`, [write-from](../docs/using/write-from.md), besid
 
 ### The numbers of the RECORD clause
 
-Rows `FILES-1400` to `FILES-1459`, `FILES-1490` and `FILES-1491`. In every dialect, for `FD` and `SD`. **State: designed, not yet in the code.** Until then the rows say `no-test`, and a constant is dropped from the clause without a word. With the code each row is a program of `file_cases.txt`, or several with a letter, and runs in the three ways. `FILES-1440` has a test with the switch for debugging, which only `run` takes; `FILES-1441` one with `check`; `FILES-1451` to `FILES-1455`, `FILES-1458`, `FILES-1459`, `FILES-1490` and `FILES-1491` run the program of the guide. The old files of `FILES-1444` to `FILES-1458` are given as bytes, as this version no longer writes them.
+Rows `FILES-1400` to `FILES-1459`, `FILES-1490` and `FILES-1491`. In every dialect, for `FD` and `SD`. Each row is a program of `file_cases.txt`, or several with a letter, and runs in the three ways. `FILES-1440` has a test with the switch for debugging, which only `run` takes; `FILES-1441` one with `check`; `FILES-1451` to `FILES-1455`, `FILES-1458`, `FILES-1459`, `FILES-1490` and `FILES-1491` run the program of the guide. The old files of `FILES-1444` to `FILES-1458` are given as bytes, as this version no longer writes them.
 
 **A constant in the RECORD clause counts as the integer which is its value.** "Its effect is as if the literal in the VALUE clause of its data description had been written instead. A constant-name with an integer value can also be used wherever a format requires an integer" (HRLHLHCLANU014F005, ED 2.1 en). GnuCOBOL does the same (cobc 3.2). IBM and ISO 1985 have no constants; a program which has one all the same gets its value there too, as in `PICTURE` and `OCCURS`.
 
-**One function reads the clause.** `record_numbers(clause, file)` in `ir/src/files.rs` takes the place of `record_lengths` and `varying_bounds`, which split the text into words. It gives `RecordNumbers { from: Option<usize>, to: Option<usize> }` or the refusal.
+**One function reads the clause:** `record_numbers(clause, file)` in `ir/src/files.rs`, which gives `RecordNumbers { from: Option<usize>, to: Option<usize> }` or the refusal.
 
 | Clause | `from` | `to` |
 | --- | --- | --- |
@@ -418,12 +417,12 @@ Rows `FILES-1400` to `FILES-1459`, `FILES-1490` and `FILES-1491`. In every diale
 
 1. Take the children of `recordContainsClause` or `recordIsVaryingClause` in their order. The token `TO` tells that the next node `integer` is `to`; every other `integer` is `from`. Tokens without text stand between `TO` and the number, so "the token before the number" is not asked. What is behind `DEPENDING` has no node `integer`.
 2. `CONTAINS` with one number: it is `to`.
-3. The value of a node `integer`:
+3. The value of a node `integer` is `integer_in_clause(node, what, before)` in `ir/src/operands.rs`, which knows nothing of this clause: `what` is how a refusal names it, `before` what a constant has to be described in front of. So another clause which wants an integer can ask it:
    - its text is digits, with or without `+`: that number;
-   - it has an `integerConstant`: `resolved` gives the target. Of a constant of this program or one around it (`around`), the value is asked with `integer_value`, below. A constant without a value (`Constant::unknown`) has the refusal of its own point; that part of `named` in `operands.rs` becomes a function, `has_value`, which both call;
+   - it has an `integerConstant`: `resolved` gives the target. Of a constant of this program or one around it (`around`), the value is asked with `integer_value`, below. A constant without a value (`Constant::unknown`) has the refusal of its own point; `has_value` in `operands.rs` tells it, for `named` too;
    - everything else is refused, see the words below. A name which is not defined, has two definitions or is described later is told by semantics, which ends the run before the lowering; the function returns `N is not defined` for it, and nobody sees a second message.
-4. `integer_value(settings, text) -> Option<u64>` is one function of cobaltite-semantics: digits with or without `+`, or `H"nn"`. It is what `Builder::number` and `Builder::hexadecimal_number` (`build.rs`) do today for `OCCURS` and `PICTURE`; `Builder::number` calls it. No second rule for the text of a value is written in ir. The settings are those of the program which describes the constant.
-   - `H"nn"` counts where the dialect has it (`z_and_h_literals`, not ACU), as today, and in the value of a constant with GnuCOBOL (`is_gnucobol`): cobc 3.2 takes `78 KK VALUE H"04"` in `RECORD CONTAINS` and in `OCCURS`. Without that a program would stop which runs right today. `OCCURS KK` with it, refused today with GnuCOBOL, runs then.
+4. `integer_value(settings, text) -> Option<u64>` is one function of cobaltite-semantics: digits with or without `+`, or `H"nn"`. `Builder::number` (`build.rs`) calls it for `OCCURS` and `PICTURE`. No second rule for the text of a value is written in ir. The settings are those of the program which describes the constant.
+   - `H"nn"` counts where the dialect has it (`z_and_h_literals`, not ACU), and in the value of a constant with GnuCOBOL (`is_gnucobol`): cobc 3.2 takes `78 KK VALUE H"04"` in `RECORD CONTAINS` and in `OCCURS`. Without that a program would stop which runs right today. `OCCURS KK` with it, refused today with GnuCOBOL, runs then.
 
 **Who asks it**
 
@@ -431,8 +430,10 @@ Rows `FILES-1400` to `FILES-1459`, `FILES-1490` and `FILES-1491`. In every diale
 | --- | --- |
 | `describe_file`, the record area and the format | both numbers; the only place which tells the refusal, so it is told once |
 | `longest_by_clause`, for storage (`lower.rs`, 3 places), `USE FOR DEBUGGING` (`debugging.rs`), the width of a report line (`reports.rs`) | `to`, or 0. A clause which is refused gives 0 |
-| `describe_files`, the record of a report file without records | `to`, else `from`, else 1 |
+| `describe_files`, the record of a report file without records (`numbers_of_clause`) | `to`, else `from`, else 1 |
 | the lengths which `VLR` of IBM checks (`bounds` in `describe_file`) | both, for `VARYING` |
+
+At `READ`, `DEBUG-CONTENTS` has as many characters of the area as were read (`length_read`), and spaces behind them (`FILES-1440`).
 
 **What `describe_file` does with them**
 
@@ -493,7 +494,7 @@ The same holds for a report. With `VARYING FROM 2` the line was compared with 2,
 - It reads `old.dat` and writes the name which the programs use, and does nothing when that is there (`FILES-1451`). It cannot tell a new file from an old one: given its own GnuCOBOL file with lengths it would write the lengths as data. So the old file is moved away first, and a second run finds the new one.
 - It moves only `OLD-RECORD (1:OLD-LENGTH)`. `WRITE ... FROM OLD-RECORD` gives bytes of the record before behind a short one with ISO 1985 (`FILES-1452`).
 - A short record gets spaces up to the length of the new one: the new file has one length.
-- For a new file of variable format the clause gets `DEPENDING ON OLD-LENGTH`, so that the lengths stay (`FILES-1453`).
+- For a new file of variable format the clause gets `DEPENDING ON OLD-LENGTH`, so that the lengths stay (`FILES-1453`). `TO` alone has no least length, so the shortest record has to be described as well; one which is shorter than all gets 44, and the program says so and stops, as a record would be lost without a word.
 - A GnuCOBOL file with records of several lengths needs nothing, as its bytes do not change.
 
 **Programs.**
