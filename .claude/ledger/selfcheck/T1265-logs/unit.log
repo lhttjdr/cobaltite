@@ -1473,3 +1473,98 @@ test reports_in_copybooks_beside_other_statements_hrlhlhrwri0q_hrlhlhclanu005_hr
 test check_takes_a_program_before_an_entry_as_run ... ok
 test storage_which_is_given_away_hrlhlhexam04 ... ok
 test subscripts_outside_their_table_hrcdrhcdir1i ... ok
+test a_name_in_an_item_which_finds_no_program_hrcdrhcdir1r ... ok
+test values_of_calls_behind_a_variable_table_hrlhlhpdf40f_cdz1742952471651 ... ok
+test routines_and_entries_with_the_name_of_a_contained_program_hrlhlhclanu008_hrlhlhpdf902 ... ok
+test calls_of_a_program_before_an_entry_as_run ... ok
+test scope_of_contained_programs_hrlhlhclanu008 ... ok
+test shared_items_which_a_count_moves_sc27_8713_03_p_206 ... ok
+test ways_to_handle_abend_reset_sc34_7401_p372 ... ok
+test use_procedures_of_sort_and_merge_hrlhlhpdfc04 ... ok
+test letters_of_a_program_and_an_entry_hrcdrhcdir1r ... ok
+test calls_from_inside_a_contained_program_hrlhlhclanu008 ... ok
+test calls_with_programs_of_one_name_hrlhlhclanu008 ... ok
+test calls_beside_a_contained_program_hrlhlhclanu008_hrlhlhpdf804 ... ok
+test what_changes_the_count_of_a_table_sc27_8713_03_p_206 ... ok
+test letters_in_files_of_two_dialects_hrcdrhcdir1r_hrlhlhclanu005 ... ok
+test calls_of_a_program_in_another_file_hrlhlhclanu008_hrlhlhpdf804 ... ok
+test letters_of_an_accepted_name_hrcdrhcdir1r ... ok
+test cases_of_the_table ... ok
+test order_in_a_statement_which_changes_the_count_sc27_8713_03_p_298 ... ok
+test items_which_a_count_moves_sc27_8713_03_p_206_hrlhlhpdf40f ... ok
+test letters_of_separate_programs_hrcdrhcdir1r_hrlhlhclanu005_hrcdrhcdir3f_hrlhlhpdfx02 ... ok
+test letters_of_a_name_in_an_item_hrlhlhpdf804_hrcdrhcdir1r ... ok
+
+test result: ok. 64 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 17.64s
+
+     Running tests/graph_warnings.rs (/home/ubuntu/t/debug/build/cobaltite-cli/574be2dccf921994/out/graph_warnings-574be2dccf921994)
+
+running 12 tests
+test selection::selection_of_cases ... ok
+test bad_bytes_are_told_once ... ok
+test accepted_point_is_told_for_its_own_file_hhpfchperf1k ... ok
+test strict_mode_is_told_at_its_word_in_a_copybook_too ... ok
+test error_in_a_program_marks_it_as_cut ... ok
+test two_incomplete_units_in_one_run ... ok
+test source_which_cannot_be_parsed_is_an_error_of_its_unit ... ok
+test changed_warning_changes_its_unit ... ok
+test program_cut_in_an_upper_layer_stays_whole ... ok
+test line_which_is_not_supported_is_told_guid_4b78f3d5 ... ok
+test programs_missing_in_an_incomplete_unit_stay_in_an_upper_layer ... ok
+test manifest_tells_what_check_tells_of_every_program ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 13.27s
+
+
+running 17 tests
+     Running tests/jacoco.rs (/home/ubuntu/t/debug/build/cobaltite-cli/c1a6b3a3576c6984/out/jacoco-c1a6b3a3576c6984)
+test a_class_with_a_suffix_keeps_its_missing_text ... ok
+test a_record_which_is_none ... ok
+test counts_dumped_while_the_program_runs ... ok
+test copybooks_which_are_copied_several_times ... ok
+test a_run_which_comes_to_its_end ... ok
+test edges_by_their_statement ... ok
+test parameterized_sections_enter_their_section ... ok
+test runs_which_are_ended_from_outside ... ok
+test a_size_error_which_the_statement_takes ... ok
+test a_class_with_a_static_block_starts_itself ... ok
+test the_example_of_the_guide ... ok
+test sections_and_paragraphs ... ok
+test the_paragraph_which_was_left ... ok
+test several_runs_in_one_report ... ok
+test what_leaves_a_paragraph ... ok
+test classes_which_a_run_did_not_measure ... ok
+test records_which_are_not_whole ... ok
+
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 48.81s
+
+
+running 2 tests
+     Running tests/java_names.rs (/home/ubuntu/t/debug/build/cobaltite-cli/5455ea6ffe412e23/out/java_names-5455ea6ffe412e23)
+test the_guide_on_names_of_classes ... ok
+    Finished `dev` profile [optimized] target(s) in 0.09s
+test programs_and_groups_named_as_classes_of_java ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.01s
+
+     Running tests/library_routines.rs (/home/ubuntu/t/debug/build/cobaltite-cli/660a241f7ab06474/out/library_routines-660a241f7ab06474)
+
+running 20 tests
+test selection::selection_of_cases ... ok
+test check_tells_them_in_literals_with_a_prefix_hrlhlhclanu014f001 ... ok
+test run_json_has_the_warning_and_the_failure ... ok
+    Finished `dev` profile [optimized] target(s) in 0.10s
+test check_tells_an_address_of_two_parameters_with_one_storage_hrclrhcall1b_hrlhlhpdfc03 ... ok
+test graph_has_them_as_routines ... ok
+test lint_rule_cal003 ... ok
+test check_tells_a_number_in_an_ebcdic_item ... ok
+test graph_and_check_of_executed_routines ... ok
+test accept_of_a_field_into_new_memory_after_move_spaces_hrlhlhpdf801_hrclrhcall1b ... ok
+test accept_of_an_empty_field_into_new_memory_hrlhlhdmso01u909 ... ok
+test check_and_lint_tell_set_to_entry ... ok
+test check_tells_them ... ok
+test cancel_frees_the_memory_with_each_cancel_mode_qdb1742951686781 ... ok
+test test_of_a_suite ... ok
+test check_for_gives_them_their_severity ... ok
+test programs_of_two_dialects ... ok
+test graph_and_check_of_the_routines_for_memory ... ok
