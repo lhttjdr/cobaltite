@@ -220,6 +220,8 @@ User 2026-12-31: a service like Jira for the PM to manage tasks, with screens an
   (4) **Backticks and quotes.** (a) One lone backtick turns all names behind it off without a word: "it's 5` wide, @java-a look" names nobody (tried). Code is what stands between two; for one without its end the names count. (b) A line which quotes (`> …`) names again whom it quotes, and is refused when he has left: "> @java-b please" (tried), so nobody can quote such a comment. A quoted line names nobody; 4.7 has to say so.
   **Looked at and good**: a comment is marked as the user's by its writer alone, whatever it says and whoever gives it on; after `give` it still has the agent as writer, and `NEEDS`, `MENTION` and the brief name him before the words. An agent cannot give. The comment of a report which came by hook (t1297-1g2) is written past this and names nobody, as 4.9 wants. Given on to a second member, the first one does not have it any more and the second has not read it; the history keeps both. An unknown name, a missing issue and a member who left are refused with what to do; an e-mail address names nobody.
   **Points, no return**: (a) an issue named in a comment has one `read_at`: when its author has read it, its reviewer does not hear of it. (b) `give` to the one who has it already makes it unread again: the user would see it twice. (c) At an import a comment whose number is taken gets another one, but `mention.entry` keeps the old one and then points at the comment of another issue (by reading; only in a database beside the real one). (d) The number 0006 is what t1297-1g2 was told to take: whoever is merged second takes the next.
+- 2027-01-01 08:15 runtime-engineer: t1297-all 82d9ddb3f5 (the point of the review of the switch, the test of the lost answer), 331 of 331 in the pool. t1297-next 122e1300f0: t1297-all with t1297-path and slice 1g-1, migration 0006; 343 of 344 in the pool, the one red test (it named the PM `pm`) corrected and green here.
+- 2027-01-01 08:16 rules-reviewer: 82d9ddb3f5 and 97b17a7644 PASS, round 2, by reading only, these two commits alone (nothing run; a colleague runs the whole of t1297-all). The point of round 1 is answered at its root: `beside` ends the open flag of the issue when its changed file says another state than `blocked`, so the mirror, the second switch and the export agree; a flag at a task stays, one whose file still says `blocked` too. `until` 0 is read nowhere as a time (each reader asks `until IS NULL`), and a pass that reads the same file again changes nothing. The test has all three cases and the file after a second switch. 97b17a7644: without an author since the last line a task in work has the time of that line; no line at all gives no time, as before. The test of the lost answer waits for the answer of the service now, which was its fault under load.
 
 ## Time
 
@@ -244,7 +246,7 @@ User 2026-12-31: a service like Jira for the PM to manage tasks, with screens an
 - 2027-01-01 02:22 → 03:23 runtime-engineer, code of slice 7a
 - 2027-01-01 03:24 → 04:59 runtime-engineer, code of slice 1g-1, the points of 7a, links to files
 - 2027-01-01 02:24 → 07:41 general-purpose (board, author of A; about 4 h 20 min of work: stopped by the usage limit from about 04:57 to 05:51)
-- 2027-01-01 05:53 → 07:59 runtime-engineer, code of the switch (points 1 to 7), corrections of 1g-1, joins of t1297-all
+- 2027-01-01 05:53 → 08:15 runtime-engineer, code of the switch (points 1 to 7), corrections of 1g-1, joins of t1297-all
 
 ## Result
 

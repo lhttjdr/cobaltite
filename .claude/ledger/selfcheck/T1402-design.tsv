@@ -1,0 +1,29 @@
+reader	P1 who reads `checked`: only storage_checked (git grep "storage_checked\|storage_unknown\|storage-unchecked" over crates, apps, design, docs): the callers are main.rs:621, rules.rs:124, project lib.rs:939, ways.rs:674, options/dump.rs:391. All in the table "Who asks" of the page	../../../koopa-rs-t1402/crates/cobaltite-rules/src/lib.rs:764
+reader	P6 who shows the refusal: main.rs:1635 to 1649, run.rs:123, 140, 192, reading.rs:241, backend lib.rs:291, 360, 785, lsp analysis.rs:90, graph lib.rs:247, 412. Their tests refuse at 3.0, which stays refused	../../../koopa-rs-t1402/crates/cobaltite-graph/src/lib.rs:412
+reader	ir, interp, llvm, java and lint do not ask: no hit of the same search in their crates; they get the rules of who called them	../../../koopa-rs-t1402/apps/cobaltite-cli/src/main.rs:621
+valid	P4 kinds, linkp, initodo, procptr at 8.0, 9.0, 9.0-PU3, 10.0, LEVEL-22, LEVEL-23 with the entries and without --rules: the same as with --rules MF in run, compiled, Java, layout and check	selfcheck/T1402-logs/rule-against-rows.log
+valid	P9 359 programs of the tests at these releases in the three ways with the entries: one difference has no line, compiled_as_native_code#d11dbe0c, $IF __native in Java; not_yet.tsv and messages.tsv need nothing	selfcheck/T1402-logs/rule-against-rows.log
+valid	31,830 programs at 8.0 to 12.0 with run, 2,044 in three ways: no other result (study)	studies/T1401.md
+refusal	P5 3.0 to 7.0 and LEVEL-19 to 21: words and list in the order of releases/MF.toml; the remedy --rules MF was tried at 7.0 and LEVEL-21	selfcheck/T1402-logs/rule-against-rows.log
+refusal	P5 in a project: the remedy `rules` in cobaltite.toml, words "give them with `rules` in cobaltite.toml"; its remedy is held by rules.rs (SX-4.0-SP2 with rules = ["MF"])	../../../koopa-rs-t1402/apps/cobaltite-cli/tests/rules.rs:267
+claim	P1 the pages of 8.0 and 9.0 have the text of 11.0 (study); the hashes of the Japanese pages of 8.0 to 11.0 were compared again	selfcheck/T1402-logs/usage10.py
+claim	P2 10.0 has English pages of its own: 23 fetched on 2027-01-01, compared with 12.0 word by word: the same on storage. The study calls 10.0 weaker as it had the Japanese ones only; the entry now rests on pages of 10.0	../../../koopa-rs-t1402/reference/README.md:166
+claim	P2 the Japanese pages of 10.0 are the files of 8.0 and 9.0: the same SHA-256	selfcheck/T1402-logs/usage10.py
+claim	today each of these releases is refused in run, compile, java, layout, rules and projects, check warns, the graph has no offsets: binary of main of 12-31	selfcheck/T1402-logs/today.log
+claim	today the rows with --rules MF give the results of the rows	selfcheck/T1402-logs/today-m.log
+claim	P8 analyze --base: both units in changed, deleted by unit, new id show(G5)	selfcheck/T1402-logs/rule-against-rows.log
+claim	P8 the key of a unit has the hash of the executable, so an index of another Cobaltite is written anew	../../../koopa-rs-t1402/docs/ai/graph-export/units.md:37
+claim	P9 a program which was left out is new in results.tsv and not changed: `changed` returns nothing for a key which is not in the list	../../../koopa-rs-t1402/apps/cobaltite-cli/tests/three_ways/results.rs:52
+claim	P3 the hashes change in one line, mf (none) storage_checked()	selfcheck/T1402-logs/rule-against-rows.log
+when	without --rules or rules; Micro Focus alone; IBM and Fujitsu keep their lists: RAD-076	../../../koopa-rs-t1402/design/cases/rules-as-data.tsv
+when	LEVEL-22 is VC-9.0 and LEVEL-23 VC-10.0 by stands-for; an entry at a level is an error of the file (releases.rs:205)	../../../koopa-rs-t1402/crates/cobaltite-rules/releases/MF.toml:405
+told	P7 each page with the list, in en, zh, ja, with its line and its new words; pages which stay true are named too	selfcheck/T1402-guide.md
+told	P3 the four tests which hold the refusal, and the help text	selfcheck/T1402-guide.md
+told	P7 searched "--rules", "storage rules", "10.0" with "3.0" in docs, README*, design, the help of the desktop and the extension; docs/using/directives.md:194 names 3.0 to 5.0 and stays	../../../koopa-rs-t1402/docs/using/directives.md:194
+control	the entry of one release dropped alone: storage_is_checked_at_the_releases_... turns red for it, and RAD-077 at that release	../../../koopa-rs-t1402/crates/cobaltite-rules/tests/releases.rs:220
+control	an entry too many, at 7.0: the same test, and RAD-078; just outside of the list: VC-7.0 and LEVEL-21	../../../koopa-rs-t1402/crates/cobaltite-rules/tests/releases.rs:228
+control	the line of differences.tsv dropped: three_ways is red, seen in the trial (RAD-088)	selfcheck/T1402-logs/rule-against-rows.log
+question	a list which many places repeat: help, README, compatibility, dialect-versions, strict, tests: guide file, sections 1 to 3; RAD-081	selfcheck/T1402-guide.md
+question	a test in the full suite which looks at programs left out before: three_ways, RAD-088; ids_of_coverage and coverage_of_java run in the second trial	selfcheck/T1402-logs/rule-against-rows.log
+question	a default which changes with the release, told for those who upgrade from 2.3: DAT-981, RAD-085, RAD-088; the guide "from 2.3 to 9.0" is task 2 of the study	studies/T1401.md
+question	elementary, group, table, redefined, LINKAGE: DAT-979, DAT-980; the other questions of cases.md ask for statements, and no statement changes: does not apply	../skills/task-work/cases.md

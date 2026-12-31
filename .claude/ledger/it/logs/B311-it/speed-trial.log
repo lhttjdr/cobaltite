@@ -1,0 +1,7 @@
+pool-run: waiting, place 1: 3 machines full, 1 machine held for b310, 1 machine starting
+pool-run: took i-020bc103dc1d38239: emptiest of 1: load 75 of 96, 4 runs
+fatal: remote error: upload-pack: not our ref 07ad625399fbc248e0bf9a72d898338a9629042f
+fatal: remote error: upload-pack: not our ref 07ad625399fbc248e0bf9a72d898338a9629042f
+fatal: invalid reference: 07ad625399fbc248e0bf9a72d898338a9629042f
+== speed 128
+pool-run: sccache: Compile requests 0 Cache hits 0 Cache misses 0 Non-cacheable calls 0 

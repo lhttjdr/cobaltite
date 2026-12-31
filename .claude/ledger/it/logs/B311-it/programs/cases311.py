@@ -12,7 +12,7 @@ if not RELEASE:
     case('461-2.3', S461, C2, needs='T1402', exp=ok('[  AAA]\n'), ways='rcJ')
     case('461-9.0', S461, C9, needs='T1402', exp=ok('[     ]\n'), ways='rcJ')
     # ---- 462 T1402 x T1228: what ACCEPT left undefined, behind such an INITIALIZE: at 2.3 the occurrence behind the count has no value still
-    S462 = F(P('M', '01 VN PIC X(8) VALUE "NOPE_311".\n01 G1 PIC X(5).\n01 N PIC 9 VALUE 5.\n01 G REDEFINES G1.\n   05 T PIC X OCCURS 1 TO 5 DEPENDING ON N.\n', '    ACCEPT G1 FROM ENVIRONMENT VN\n    MOVE 2 TO N\n    INITIALIZE G\n    MOVE 5 TO N\n    DISPLAY "[" T(2) "]"\n    DISPLAY "[" T(3) "]"\n    GOBACK.\n'))
+    S462 = F(P('M', '01 VN PIC X(8) VALUE "NOPE_311".\n01 N PIC 9 VALUE 5.\n01 G1 PIC X(5).\n01 G REDEFINES G1.\n   05 T PIC X OCCURS 1 TO 5 DEPENDING ON N.\n', '    ACCEPT G1 FROM ENVIRONMENT VN\n    MOVE 2 TO N\n    INITIALIZE G\n    MOVE 5 TO N\n    DISPLAY "[" T(2) "]"\n    DISPLAY "[" T(3) "]"\n    GOBACK.\n'))
     ENVJ = bad('not supported in Java')
     case('462-2.3', S462, C2, needs='T1402 T1228', exp=stop('T is used, but ACCEPT ... FROM ENVIRONMENT left it undefined', out='[ ]\n'), J=ENVJ, ways='rcJ')
     case('462-9.0', S462, C9, needs='T1402 T1228', exp=ok('[ ]\n[ ]\n'), J=ENVJ, ways='rcJ')
@@ -23,10 +23,17 @@ if not RELEASE:
     # ---- 465 T1228 x T1232: IBM: CANCEL and a CALL which only takes the part leave the rest of a short record undefined; a CALL whose parameter reaches it stops, in Java too
     PASS = guide('other-results.md', 'PROGRAM-ID. PASSPART.')
     BEHIND = 'what is after K in its record is used by SHOWALL, whose parameter B is longer, but READ left it undefined'
-    case('465-guide', PASS, IBM, exp=stop(BEHIND, out='KEY ABC\nNOT THERE\n'), ways='rcJ')
+    LONGJ = bad('not supported in Java: CALL with K, which is shorter than B')  # the page: a parameter which is used must not be longer
+    case('465-guide', PASS, IBM, exp=stop(BEHIND, out='KEY ABC\nNOT THERE\n'), J=LONGJ, ways='rcJ')
     CAN = swapped(PASS, "           CALL 'SHOWKEY' USING K\n", "           CANCEL 'OTHER'\n           CALL 'SHOWKEY' USING K\n           CANCEL 'SHOWKEY'\n")
-    case('465-cancel', CAN, IBM, needs='T1228', exp=stop(BEHIND, out='KEY ABC\nNOT THERE\n'), ways='rcJ')
-    case('465-given', swapped(CAN, "           CALL 'SHOWALL' USING K\n", "           INITIALIZE N\n           CALL 'SHOWALL' USING K\n"), IBM, needs='T1228', exp=ok('KEY ABC\nNOT THERE\nALL ABC   |\n'), ways='rcJ')
+    GIV = swapped(CAN, "           CALL 'SHOWALL' USING K\n", "           INITIALIZE N\n           CALL 'SHOWALL' USING K\n")
+    UNUSED = lambda s: swapped(s, "DISPLAY 'ALL ' B '|'", "DISPLAY 'ALL'")
+    case('465-cancel', CAN, IBM, needs='T1228', exp=stop(BEHIND, out='KEY ABC\nNOT THERE\n'), J=LONGJ, ways='rcJ')
+    case('465-given', GIV, IBM, needs='T1228', exp=ok('KEY ABC\nNOT THERE\nALL ABC   |\n'), J=LONGJ, ways='rcJ')
+    # what the program called does with the parameter does not count, only its length: so Java has it too
+    case('465-unused', UNUSED(PASS), IBM, exp=stop(BEHIND, out='KEY ABC\nNOT THERE\n'), ways='rcJ')
+    case('465-unused-cancel', UNUSED(CAN), IBM, needs='T1228', exp=stop(BEHIND, out='KEY ABC\nNOT THERE\n'), ways='rcJ')
+    case('465-unused-given', UNUSED(GIV), IBM, needs='T1228', exp=ok('KEY ABC\nNOT THERE\nALL\n'), ways='rcJ')
     # ---- 466 T1228 x T1369 T1391: CHAIN USING an item which ACCEPT left undefined: it is never shown without a word, at the CHAIN or in the program chained
     def c466(b): return F(P('M', '01 VN PIC X(8) VALUE "NOPE_311".\n01 G PIC X(4) VALUE "OLD ".\n', '    ACCEPT G FROM ENVIRONMENT VN\n    CANCEL "OTHER"\n' + b + '    CHAIN "S" USING G.\n') + P('S', '', '    DISPLAY "[" L "]"\n    GOBACK.\n', link='01 L PIC X(4).\n', using=' USING L'))
     case('466', c466(''), exp=stop('FROM ENVIRONMENT left it undefined'), J=CHJ, assumed=PN, ways='rcJ')
@@ -65,7 +72,7 @@ case('472', F('IDENTIFICATION DIVISION.\nPROGRAM-ID. SHOW.\nAUTHOR. SMITH. PROCE
 def c473(f): return F(P('M', '01 FH PIC X(4) COMP-5 VALUE 0.\n01 FO PIC X(8) COMP-X VALUE 0.\n01 BC PIC X(4) COMP-X VALUE 0.\n01 BUF PIC X(5) VALUE "HELLO".\n', f'    CALL "CBL_READ_FILE" USING FH FO BC X"{f}" BUF\n    DISPLAY BUF\n    GOBACK.\n'))
 case('473-size', c473('80'), ways='G', G=dict(told(), not_uses={'CBL_READ_FILE': ['BUF']}))
 case('473-read', c473('00'), ways='G', G=dict(told(), reach={'M//#2': ['M//#1']}))
-case('473-base', c473('00'), MF, after={'M.cbl': c473('80')}, ways='I', I=dict(told('SAME AS WHOLE'), calls=[]))
+case('473-base', c473('00'), MF, after={'M.cbl': c473('80')}, ways='I', I=dict(told('SAME AS WHOLE'), calls=['M//#1 > routine:CBL_READ_FILE']))
 # ---- 476 T1282, the guide: STOCK: RETRYLOCK before the outer program, and NORETRYLOCK before the contained one
 ST = guide('directives.md', 'PROGRAM-ID. STOCK.'); NR = swapped(ST, '       IDENTIFICATION DIVISION.\n       PROGRAM-ID. SHOWS.\n', '      $SET NORETRYLOCK\n       IDENTIFICATION DIVISION.\n       PROGRAM-ID. SHOWS.\n')
 case('476-waits', ST, exp=stop('READ of a record of the file LISTING: another file of the same run unit has locked it'), assumed=PN, ways='rcJ')

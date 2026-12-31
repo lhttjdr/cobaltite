@@ -40,9 +40,13 @@ Full test `pm-20270101-072449`, tree 3fca084778, `pm_green=no`: `three_ways` (ma
 | List only | 17 (and the 17 lines "does not differ any more"): 13 of `names_in_items.rs`, 3 of `name_letters.rs`, 1 of `refused_when_run.rs` | Known differences of `differences.tsv`: Java stops at the CALL with what it does not do yet, 3; `run` goes on to an item beyond its argument, now 255. Both numbers are right by the design; the line needs `status` in its kind | the join |
 | List only | 1 of `first_without_parameters.rs`, #ad3d649e | Known cause of its neighbours (`differences.tsv`, 143 to 148): compiled reads each item before it computes, so it ends with 255 for the missing parameter, `run` with 3 at the division | the join |
 
-**Killed for time**, again on quiet machines: `arithmetic_cases` 25 green in 407 s; `file_cases`, `from_moves`, `into_moves` run on i-020bc103dc1d38239 (`~/.cobaltite/scratch-moved/b310/killed.log`; its `mf_record_locks` names the wrong crate and does not count), `mf_record_locks` and `sql` of the Java crate on i-02bb2d3df670dd040 (`killed2.log`).
+**Decided (PM, 08:12):** 255 is right for UNSTRING; `run` and compiled follow Java. The fix comes on `b310-exit163`, with a search for other places of the kind.
 
-**Joined since:** c7467a71b5 (FILES-1529) in 350ae97073. The 18 lines of `differences.tsv` are changed in the worktree and not committed: they are tried first.
+**Then:** join `b310-exit163`, and `programs/after310.sh <a machine of its own, 32 cores>`: check, runtime and native, exit_status, call, file and strings cases, the Java crate whole, `three_ways` whole. 67 633 programs were in that of 309. Log `~/.cobaltite/logs/b310-after.log`.
+
+**Killed for time**, again on quiet machines: `arithmetic_cases` 25 green in 407 s, `file_cases` 45 green in 681 s; `from_moves`, `into_moves` run on i-020bc103dc1d38239 (`~/.cobaltite/scratch-moved/b310/killed.log`; its `mf_record_locks` names the wrong crate and does not count), `mf_record_locks` and `sql` of the Java crate on i-02bb2d3df670dd040 (`killed2.log`).
+
+**Joined since:** c7467a71b5 (FILES-1529) in 350ae97073. The 18 lines of `differences.tsv`: 07ad625399, tried with their 18 programs in the three ways, green.
 
 **Speed so far:** `check` +0.5 %. `analyze` takes about 2.5 minutes a run, so this part takes about 50 minutes; at 08:11 a rerun of mine was on that machine for half a minute.
 

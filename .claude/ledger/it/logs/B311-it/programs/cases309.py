@@ -200,18 +200,18 @@ case('417-windows', F(P('M', '', '>>IF __unix DEFINED\n    CALL "sub"\n>>ELSE\n 
 # ---- 418 T1228, the guide: AFTERWD of IBM and NOVAR of Micro Focus, and what they show with the remedy
 if 'T1228' in HAS:
     AW, NV = guide('other-results.md', 'PROGRAM-ID. AFTERWD.'), guide('other-results.md', 'program-id. NOVAR.')
-    case('418-IBM', AW, IBM, needs='T1228', exp=stop('R is used, but READ left it undefined', out='READ AB|\n'), ways='rcJ')
+    case('418-IBM', AW, IBM, needs='T1228', exp=stop('R is used, but READ left it undefined', out='READ AB|\n'), notes='LEN+ OTHER~', ways='rcJ')
     LASTD = "           DISPLAY 'ALL  ' R '|'\n"
-    case('418-IBM-remedy', swapped(AW, "           CANCEL 'OTHER'\n", guide('other-results.md', 'IF LEN < 12 MOVE SPACES TO R(LEN + 1:) END-IF') + "           CANCEL 'OTHER'\n"), IBM, needs='T1228', exp=ok('READ AB|\nALL  AB          |\n'), ways='rcJ')
+    case('418-IBM-remedy', swapped(AW, "           CANCEL 'OTHER'\n", guide('other-results.md', 'IF LEN < 12 MOVE SPACES TO R(LEN + 1:) END-IF') + "           CANCEL 'OTHER'\n"), IBM, needs='T1228', exp=ok('READ AB|\nALL  AB          |\n'), notes='LEN+ OTHER~', ways='rcJ')
     # INITIALIZE leaves the FILLER as it was: the use is told and goes on; with MOVE SPACES before it nothing is told
-    case('418-IBM-initialize', swapped(AW, LASTD, '           INITIALIZE R\n' + LASTD), IBM, needs='T1228', exp=ok('READ AB|\nALL              |\n', err=guide('other-results.md', 'warning: R is used, with bytes which INITIALIZE of R left as they were').strip('\n').split('warning: ')[-1]), ways='rcJ')
-    case('418-IBM-spaces', swapped(AW, LASTD, '           MOVE SPACES TO R\n           INITIALIZE R\n' + LASTD), IBM, needs='T1228', exp=ok('READ AB|\nALL              |\n'), ways='rcJ')
-    case('418-MF', NV, MF, fmt='FREE', needs='T1228', exp=stop('G is used, but ACCEPT ... FROM ENVIRONMENT left it undefined'), assumed=PN, ways='rcJ')
-    case('418-MF-remedy', swapped(NV, 'accept g from environment vn\n', guide('other-results.md', 'on exception move "none" to g')), MF, fmt='FREE', needs='T1228', exp=ok('none\n'), assumed=PN, ways='rcJ')
+    case('418-IBM-initialize', swapped(AW, LASTD, '           INITIALIZE R\n' + LASTD), IBM, needs='T1228', exp=ok('READ AB|\nALL              |\n', err=guide('other-results.md', 'warning: R is used, with bytes which INITIALIZE of R left as they were').strip('\n').split('warning: ')[-1]), notes='LEN+ OTHER~', ways='rcJ')
+    case('418-IBM-spaces', swapped(AW, LASTD, '           MOVE SPACES TO R\n           INITIALIZE R\n' + LASTD), IBM, needs='T1228', exp=ok('READ AB|\nALL              |\n'), notes='LEN+ OTHER~', ways='rcJ')
+    case('418-MF', NV, MF, fmt='FREE', needs='T1228', exp=stop('G is used, but ACCEPT ... FROM ENVIRONMENT left it undefined'), assumed=PN, J=bad('not supported in Java: the arguments, the command line and the values of environment variables'), ways='rcJ')
+    case('418-MF-remedy', swapped(NV, 'accept g from environment vn\n', guide('other-results.md', 'on exception move "none" to g')), MF, fmt='FREE', needs='T1228', exp=ok('none\n'), assumed=PN, J=bad('not supported in Java: the arguments, the command line and the values of environment variables'), ways='rcJ')
 # ---- 419 T1228 x T1276: ACCEPT leaves the first description undefined, not what lies behind it; CANCEL gives neither a value
 def c419(b): return F(P('M', LONG + '01 VN PIC X(8) VALUE "NOPE_309".\n', '    ACCEPT PRODUCT FROM ENVIRONMENT VN\n    CANCEL "OTHER"\n    IF LONGER(5:2) = SPACES DISPLAY "SPACES" END-IF\n' + b + '    DISPLAY LONGER "|"\n    GOBACK.\n'))
-case('419', c419(''), needs='T1228', exp=stop('LONGER is used, but ACCEPT ... FROM ENVIRONMENT left it undefined', out='SPACES\n'), assumed=PN, ways='rcJ')
-case('419-given', c419('    MOVE "none" TO PRODUCT\n'), needs='T1228', exp=ok('SPACES\nnone  |\n'), assumed=PN, ways='rcJ')
+case('419', c419(''), needs='T1228', exp=stop('LONGER is used, but ACCEPT ... FROM ENVIRONMENT left it undefined', out='SPACES\n'), assumed=PN, J=bad('not supported in Java: the arguments, the command line and the values of environment variables'), ways='rcJ')
+case('419-given', c419('    MOVE "none" TO PRODUCT\n'), needs='T1228', exp=ok('SPACES\nnone  |\n'), assumed=PN, J=bad('not supported in Java: the arguments, the command line and the values of environment variables'), ways='rcJ')
 # ---- 421 T1309 (T1310) x T1318: the guide: two objects have two files; the names of the files get a space at their end from the program
 if 'T1309' in HAS:
     TW = guide('other-results.md', 'PROGRAM-ID. Twofiles.'); TO = guide('other-results.md', 'OPEN one.dat 00')

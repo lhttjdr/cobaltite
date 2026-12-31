@@ -82,3 +82,23 @@ test the_guide_on_a_call_with_a_part_of_a_shorter_record ... FAILED
 test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 24 filtered out; finished in 4.05s
 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 71 filtered out; finished in 14.23s
 ##MUT=text
+test result: ok. 46 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 16.96s
+test result: ok. 45 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.10s
+test the_guide_on_a_call_with_a_part_of_a_shorter_record ... FAILED
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 24 filtered out; finished in 7.94s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 71 filtered out; finished in 22.86s
+##today
+== 144
+SUB XY |$
+status 0$
+== 145
+SUB2 X |$
+status 0$
+== 156
+SUB2 HI |$
+status 0$
+== 166
+SUB KL |$
+status 0$
+##end
+pool-run: sccache: Compile requests 204 Cache hits 150 Cache misses 3 Non-cacheable calls 44 

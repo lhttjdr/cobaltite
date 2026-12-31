@@ -1,0 +1,751 @@
+binary of main, 2026-12-31 21:52:16.884720790 +0900
+== run MF:VC-2.3-U2 dispsign.cbl
+What the program does may depend on rules which are only assumed: run.display-numbers
+012-
+-- with --rules MF
+What the program does may depend on rules which are only assumed: run.display-numbers
+012-
+== layout MF:VC-2.3-U2 dispsign.cbl
+PROGRAM DISPSIGN
+  offset  length  occurs  item
+       0       3          01 N                             pic s9(3)
+-- with --rules MF
+PROGRAM DISPSIGN
+  offset  length  occurs  item
+       0       3          01 N                             pic s9(3)
+== run MF:VC-7.0 dispsign.cbl
+The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985, 
+-- with --rules MF
+01K
+== layout MF:VC-7.0 dispsign.cbl
+The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985, 
+-- with --rules MF
+PROGRAM DISPSIGN
+  offset  length  occurs  item
+       0       3          01 N                             pic s9(3)
+== run MF:VC-8.0 dispsign.cbl
+The storage rules of Micro Focus Visual COBOL and Enterprise Developer 8.0 (MFLEVEL 22) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985, 
+-- with --rules MF
+01K
+== layout MF:VC-8.0 dispsign.cbl
+The storage rules of Micro Focus Visual COBOL and Enterprise Developer 8.0 (MFLEVEL 22) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985, 
+-- with --rules MF
+PROGRAM DISPSIGN
+  offset  length  occurs  item
+       0       3          01 N                             pic s9(3)
+== run MF:VC-9.0 dispsign.cbl
+The storage rules of Micro Focus Visual COBOL and Enterprise Developer 9.0 (MFLEVEL 22) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985, 
+-- with --rules MF
+01K
+== layout MF:VC-9.0 dispsign.cbl
+The storage rules of Micro Focus Visual COBOL and Enterprise Developer 9.0 (MFLEVEL 22) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985, 
+-- with --rules MF
+PROGRAM DISPSIGN
+  offset  length  occurs  item
+       0       3          01 N                             pic s9(3)
+== run MF:VC-10.0 dispsign.cbl
+The storage rules of Micro Focus Visual COBOL and Enterprise Developer 10.0 (MFLEVEL 23) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985,
+-- with --rules MF
+01K
+== layout MF:VC-10.0 dispsign.cbl
+The storage rules of Micro Focus Visual COBOL and Enterprise Developer 10.0 (MFLEVEL 23) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985,
+-- with --rules MF
+PROGRAM DISPSIGN
+  offset  length  occurs  item
+       0       3          01 N                             pic s9(3)
+== run MF:VC-2.3-U2 fastinit.cbl
+[ a c d]
+-- with --rules MF
+[ a c d]
+== layout MF:VC-2.3-U2 fastinit.cbl
+PROGRAM FASTINIT
+  offset  length  occurs  item
+       0       6          01 G
+-- with --rules MF
+PROGRAM FASTINIT
+  offset  length  occurs  item
+       0       6          01 G
+       0       2       3    03 T                           occurs 3
+       0       1              05 X                         pic x
+       1       1              05 FILLER                    pic x
+       0       6          01 H                             redefines g pic x(6)
+== run MF:VC-7.0 fastinit.cbl
+The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985, 
+-- with --rules MF
+[ a a a]
+== layout MF:VC-7.0 fastinit.cbl
+The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985, 
+-- with --rules MF
+PROGRAM FASTINIT
+  offset  length  occurs  item
+       0       6          01 G
+       0       2       3    03 T                           occurs 3
+       0       1              05 X                         pic x
+       1       1              05 FILLER                    pic x
+       0       6          01 H                             redefines g pic x(6)
+== run MF:VC-8.0 fastinit.cbl
+The storage rules of Micro Focus Visual COBOL and Enterprise Developer 8.0 (MFLEVEL 22) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985, 
+-- with --rules MF
+[ a a a]
+== layout MF:VC-8.0 fastinit.cbl
+The storage rules of Micro Focus Visual COBOL and Enterprise Developer 8.0 (MFLEVEL 22) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985, 
+-- with --rules MF
+PROGRAM FASTINIT
+  offset  length  occurs  item
+       0       6          01 G
+       0       2       3    03 T                           occurs 3
+       0       1              05 X                         pic x
+       1       1              05 FILLER                    pic x
+       0       6          01 H                             redefines g pic x(6)
+== run MF:VC-9.0 fastinit.cbl
+The storage rules of Micro Focus Visual COBOL and Enterprise Developer 9.0 (MFLEVEL 22) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985, 
+-- with --rules MF
+[ a a a]
+== layout MF:VC-9.0 fastinit.cbl
+The storage rules of Micro Focus Visual COBOL and Enterprise Developer 9.0 (MFLEVEL 22) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985, 
+-- with --rules MF
+PROGRAM FASTINIT
+  offset  length  occurs  item
+       0       6          01 G
+       0       2       3    03 T                           occurs 3
+       0       1              05 X                         pic x
+       1       1              05 FILLER                    pic x
+       0       6          01 H                             redefines g pic x(6)
+== run MF:VC-10.0 fastinit.cbl
+The storage rules of Micro Focus Visual COBOL and Enterprise Developer 10.0 (MFLEVEL 23) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985,
+-- with --rules MF
+[ a a a]
+== layout MF:VC-10.0 fastinit.cbl
+The storage rules of Micro Focus Visual COBOL and Enterprise Developer 10.0 (MFLEVEL 23) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985,
+-- with --rules MF
+PROGRAM FASTINIT
+  offset  length  occurs  item
+       0       6          01 G
+       0       2       3    03 T                           occurs 3
+       0       1              05 X                         pic x
+       1       1              05 FILLER                    pic x
+       0       6          01 H                             redefines g pic x(6)
+== run MF:VC-2.3-U2 initodo.cbl
+[  AAA]
+-- with --rules MF
+[  AAA]
+== layout MF:VC-2.3-U2 initodo.cbl
+PROGRAM INITODO
+  offset  length  occurs  item
+       0       1          01 N                             pic 9
+-- with --rules MF
+PROGRAM INITODO
+  offset  length  occurs  item
+       0       1          01 N                             pic 9
+       0       5          01 G
+       0       1       5    03 T                           pic x occurs 1 to 5 depending on n
+== run MF:VC-7.0 initodo.cbl
+The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985, 
+-- with --rules MF
+[     ]
+== layout MF:VC-7.0 initodo.cbl
+The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985, 
+-- with --rules MF
+PROGRAM INITODO
+  offset  length  occurs  item
+       0       1          01 N                             pic 9
+       0       5          01 G
+       0       1       5    03 T                           pic x occurs 1 to 5 depending on n
+== run MF:VC-8.0 initodo.cbl
+The storage rules of Micro Focus Visual COBOL and Enterprise Developer 8.0 (MFLEVEL 22) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985, 
+-- with --rules MF
+[     ]
+== layout MF:VC-8.0 initodo.cbl
+The storage rules of Micro Focus Visual COBOL and Enterprise Developer 8.0 (MFLEVEL 22) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985, 
+-- with --rules MF
+PROGRAM INITODO
+  offset  length  occurs  item
+       0       1          01 N                             pic 9
+       0       5          01 G
+       0       1       5    03 T                           pic x occurs 1 to 5 depending on n
+== run MF:VC-9.0 initodo.cbl
+The storage rules of Micro Focus Visual COBOL and Enterprise Developer 9.0 (MFLEVEL 22) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985, 
+-- with --rules MF
+[     ]
+== layout MF:VC-9.0 initodo.cbl
+The storage rules of Micro Focus Visual COBOL and Enterprise Developer 9.0 (MFLEVEL 22) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985, 
+-- with --rules MF
+PROGRAM INITODO
+  offset  length  occurs  item
+       0       1          01 N                             pic 9
+       0       5          01 G
+       0       1       5    03 T                           pic x occurs 1 to 5 depending on n
+== run MF:VC-10.0 initodo.cbl
+The storage rules of Micro Focus Visual COBOL and Enterprise Developer 10.0 (MFLEVEL 23) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985,
+-- with --rules MF
+[     ]
+== layout MF:VC-10.0 initodo.cbl
+The storage rules of Micro Focus Visual COBOL and Enterprise Developer 10.0 (MFLEVEL 23) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985,
+-- with --rules MF
+PROGRAM INITODO
+  offset  length  occurs  item
+       0       1          01 N                             pic 9
+       0       5          01 G
+       0       1       5    03 T                           pic x occurs 1 to 5 depending on n
+== run MF:VC-2.3-U2 kinds.cbl
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-numbers
+000000061 000000006
+000000021 000000016
+-- with --rules MF
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-numbers
+000000061 000000006
+000000021 000000016
+abc007
+== layout MF:VC-2.3-U2 kinds.cbl
+PROGRAM KINDS
+  offset  length  occurs  item
+       0      61          01 R
+-- with --rules MF
+PROGRAM KINDS
+  offset  length  occurs  item
+       0      61          01 R
+       0       3            05 A                           pic x(3)
+       3       2            05 B                           pic 9(4) comp-x
+       5       2            05 C                           pic s9(4) comp
+       7       4            05 D                           pic s9(9) comp-5
+      11       3            05 E                           pic s9(5) comp-3
+      14       3            05 F                           pic s9(3)
+      17      16            05 G                           pic x(16) comp-x
+      33       4            05 H                           binary-long
+      37       2            05 I                           pic 9(4) comp sync
+      39       4            05 J                           pic n(2)
+      43       6       3    05 T                           occurs 3
+      43       2              10 U                         pic 9(3) comp
+      45       4              10 V                         comp-1
+       0       5          01 S                             redefines r pic x(5)
+       0      21          01 LD
+       0      13            05 LE                          pic s9(30) comp
+      13       8            05 LF                          comp-2
+== run MF:VC-7.0 kinds.cbl
+The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985, 
+-- with --rules MF
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-numbers
+000000061 000000006
+000000021 000000016
+abc007
+== layout MF:VC-7.0 kinds.cbl
+The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985, 
+-- with --rules MF
+PROGRAM KINDS
+  offset  length  occurs  item
+       0      61          01 R
+       0       3            05 A                           pic x(3)
+       3       2            05 B                           pic 9(4) comp-x
+       5       2            05 C                           pic s9(4) comp
+       7       4            05 D                           pic s9(9) comp-5
+      11       3            05 E                           pic s9(5) comp-3
+      14       3            05 F                           pic s9(3)
+      17      16            05 G                           pic x(16) comp-x
+      33       4            05 H                           binary-long
+      37       2            05 I                           pic 9(4) comp sync
+      39       4            05 J                           pic n(2)
+      43       6       3    05 T                           occurs 3
+      43       2              10 U                         pic 9(3) comp
+      45       4              10 V                         comp-1
+       0       5          01 S                             redefines r pic x(5)
+       0      21          01 LD
+       0      13            05 LE                          pic s9(30) comp
+      13       8            05 LF                          comp-2
+== run MF:VC-8.0 kinds.cbl
+The storage rules of Micro Focus Visual COBOL and Enterprise Developer 8.0 (MFLEVEL 22) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985, 
+-- with --rules MF
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-numbers
+000000061 000000006
+000000021 000000016
+abc007
+== layout MF:VC-8.0 kinds.cbl
+The storage rules of Micro Focus Visual COBOL and Enterprise Developer 8.0 (MFLEVEL 22) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985, 
+-- with --rules MF
+PROGRAM KINDS
+  offset  length  occurs  item
+       0      61          01 R
+       0       3            05 A                           pic x(3)
+       3       2            05 B                           pic 9(4) comp-x
+       5       2            05 C                           pic s9(4) comp
+       7       4            05 D                           pic s9(9) comp-5
+      11       3            05 E                           pic s9(5) comp-3
+      14       3            05 F                           pic s9(3)
+      17      16            05 G                           pic x(16) comp-x
+      33       4            05 H                           binary-long
+      37       2            05 I                           pic 9(4) comp sync
+      39       4            05 J                           pic n(2)
+      43       6       3    05 T                           occurs 3
+      43       2              10 U                         pic 9(3) comp
+      45       4              10 V                         comp-1
+       0       5          01 S                             redefines r pic x(5)
+       0      21          01 LD
+       0      13            05 LE                          pic s9(30) comp
+      13       8            05 LF                          comp-2
+== run MF:VC-9.0 kinds.cbl
+The storage rules of Micro Focus Visual COBOL and Enterprise Developer 9.0 (MFLEVEL 22) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985, 
+-- with --rules MF
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-numbers
+000000061 000000006
+000000021 000000016
+abc007
+== layout MF:VC-9.0 kinds.cbl
+The storage rules of Micro Focus Visual COBOL and Enterprise Developer 9.0 (MFLEVEL 22) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985, 
+-- with --rules MF
+PROGRAM KINDS
+  offset  length  occurs  item
+       0      61          01 R
+       0       3            05 A                           pic x(3)
+       3       2            05 B                           pic 9(4) comp-x
+       5       2            05 C                           pic s9(4) comp
+       7       4            05 D                           pic s9(9) comp-5
+      11       3            05 E                           pic s9(5) comp-3
+      14       3            05 F                           pic s9(3)
+      17      16            05 G                           pic x(16) comp-x
+      33       4            05 H                           binary-long
+      37       2            05 I                           pic 9(4) comp sync
+      39       4            05 J                           pic n(2)
+      43       6       3    05 T                           occurs 3
+      43       2              10 U                         pic 9(3) comp
+      45       4              10 V                         comp-1
+       0       5          01 S                             redefines r pic x(5)
+       0      21          01 LD
+       0      13            05 LE                          pic s9(30) comp
+      13       8            05 LF                          comp-2
+== run MF:VC-10.0 kinds.cbl
+The storage rules of Micro Focus Visual COBOL and Enterprise Developer 10.0 (MFLEVEL 23) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985,
+-- with --rules MF
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-numbers
+000000061 000000006
+000000021 000000016
+abc007
+== layout MF:VC-10.0 kinds.cbl
+The storage rules of Micro Focus Visual COBOL and Enterprise Developer 10.0 (MFLEVEL 23) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985,
+-- with --rules MF
+PROGRAM KINDS
+  offset  length  occurs  item
+       0      61          01 R
+       0       3            05 A                           pic x(3)
+       3       2            05 B                           pic 9(4) comp-x
+       5       2            05 C                           pic s9(4) comp
+       7       4            05 D                           pic s9(9) comp-5
+      11       3            05 E                           pic s9(5) comp-3
+      14       3            05 F                           pic s9(3)
+      17      16            05 G                           pic x(16) comp-x
+      33       4            05 H                           binary-long
+      37       2            05 I                           pic 9(4) comp sync
+      39       4            05 J                           pic n(2)
+      43       6       3    05 T                           occurs 3
+      43       2              10 U                         pic 9(3) comp
+      45       4              10 V                         comp-1
+       0       5          01 S                             redefines r pic x(5)
+       0      21          01 LD
+       0      13            05 LE                          pic s9(30) comp
+      13       8            05 LF                          comp-2
+== run MF:VC-2.3-U2 later.cbl
+later.cbl:1:8: not supported: the option dispsign"rocket", which is no directive of level 18: the lists of the directives (HRCDRHCDIR0W) of Enterprise Developer 2.2 Update 2 and 2.3 do not have it, nor are its pages there
+-- with --rules MF
+later.cbl:1:8: not supported: the option dispsign"rocket", which is no directive of level 18: the lists of the directives (HRCDRHCDIR0W) of Enterprise Developer 2.2 Update 2 and 2.3 do not have it, nor are its pages there
+== layout MF:VC-2.3-U2 later.cbl
+PROGRAM LATER
+  offset  length  occurs  item
+       0       3          01 N                             pic s9(3)
+-- with --rules MF
+PROGRAM LATER
+  offset  length  occurs  item
+       0       3          01 N                             pic s9(3)
+== run MF:VC-7.0 later.cbl
+The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985, 
+-- with --rules MF
+later.cbl:1:8: not supported: the option dispsign"rocket", which came with Visual COBOL and Enterprise Developer 11.0 (release notes, What's New): the page before has COMPAT and SEP
+== layout MF:VC-7.0 later.cbl
+The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985, 
+-- with --rules MF
+PROGRAM LATER
+  offset  length  occurs  item
+       0       3          01 N                             pic s9(3)
+== run MF:VC-8.0 later.cbl
+The storage rules of Micro Focus Visual COBOL and Enterprise Developer 8.0 (MFLEVEL 22) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985, 
+-- with --rules MF
+later.cbl:1:8: not supported: the option dispsign"rocket", which came with Visual COBOL and Enterprise Developer 11.0 (release notes, What's New): the page before has COMPAT and SEP
+== layout MF:VC-8.0 later.cbl
+The storage rules of Micro Focus Visual COBOL and Enterprise Developer 8.0 (MFLEVEL 22) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985, 
+-- with --rules MF
+PROGRAM LATER
+  offset  length  occurs  item
+       0       3          01 N                             pic s9(3)
+== run MF:VC-9.0 later.cbl
+The storage rules of Micro Focus Visual COBOL and Enterprise Developer 9.0 (MFLEVEL 22) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985, 
+-- with --rules MF
+later.cbl:1:8: not supported: the option dispsign"rocket", which came with Visual COBOL and Enterprise Developer 11.0 (release notes, What's New): the page before has COMPAT and SEP
+== layout MF:VC-9.0 later.cbl
+The storage rules of Micro Focus Visual COBOL and Enterprise Developer 9.0 (MFLEVEL 22) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985, 
+-- with --rules MF
+PROGRAM LATER
+  offset  length  occurs  item
+       0       3          01 N                             pic s9(3)
+== run MF:VC-10.0 later.cbl
+The storage rules of Micro Focus Visual COBOL and Enterprise Developer 10.0 (MFLEVEL 23) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985,
+-- with --rules MF
+later.cbl:1:8: not supported: the option dispsign"rocket", which came with Visual COBOL and Enterprise Developer 11.0 (release notes, What's New): the page before has COMPAT and SEP
+== layout MF:VC-10.0 later.cbl
+The storage rules of Micro Focus Visual COBOL and Enterprise Developer 10.0 (MFLEVEL 23) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985,
+-- with --rules MF
+PROGRAM LATER
+  offset  length  occurs  item
+       0       3          01 N                             pic s9(3)
+== run MF:VC-2.3-U2 linkp.cbl
+What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
++00006xyzz
+-- with --rules MF
+What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
++00006xyzz
+== layout MF:VC-2.3-U2 linkp.cbl
+PROGRAM LINKP
+  offset  length  occurs  item
+       0       6          01 G
+-- with --rules MF
+PROGRAM LINKP
+  offset  length  occurs  item
+       0       6          01 G
+       0       2            05 A                           pic s9(4) comp-5
+       2       2       2    05 T                           pic x(2) occurs 2
+
+PROGRAM INNER
+  offset  length  occurs  item
+       0       1          01 W                             pic x
+       0       6          01 G
+       0       2            05 A                           pic s9(4) comp-5
+       2       2       2    05 T                           pic x(2) occurs 2
+       0       6          01 G2                            redefines g pic x(6)
+== run MF:VC-7.0 linkp.cbl
+The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985, 
+-- with --rules MF
+What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
++00006xyzz
+== layout MF:VC-7.0 linkp.cbl
+The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985, 
+-- with --rules MF
+PROGRAM LINKP
+  offset  length  occurs  item
+       0       6          01 G
+       0       2            05 A                           pic s9(4) comp-5
+       2       2       2    05 T                           pic x(2) occurs 2
+
+PROGRAM INNER
+  offset  length  occurs  item
+       0       1          01 W                             pic x
+       0       6          01 G
+       0       2            05 A                           pic s9(4) comp-5
+       2       2       2    05 T                           pic x(2) occurs 2
+       0       6          01 G2                            redefines g pic x(6)
+== run MF:VC-8.0 linkp.cbl
+The storage rules of Micro Focus Visual COBOL and Enterprise Developer 8.0 (MFLEVEL 22) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985, 
+-- with --rules MF
+What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
++00006xyzz
+== layout MF:VC-8.0 linkp.cbl
+The storage rules of Micro Focus Visual COBOL and Enterprise Developer 8.0 (MFLEVEL 22) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985, 
+-- with --rules MF
+PROGRAM LINKP
+  offset  length  occurs  item
+       0       6          01 G
+       0       2            05 A                           pic s9(4) comp-5
+       2       2       2    05 T                           pic x(2) occurs 2
+
+PROGRAM INNER
+  offset  length  occurs  item
+       0       1          01 W                             pic x
+       0       6          01 G
+       0       2            05 A                           pic s9(4) comp-5
+       2       2       2    05 T                           pic x(2) occurs 2
+       0       6          01 G2                            redefines g pic x(6)
+== run MF:VC-9.0 linkp.cbl
+The storage rules of Micro Focus Visual COBOL and Enterprise Developer 9.0 (MFLEVEL 22) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985, 
+-- with --rules MF
+What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
++00006xyzz
+== layout MF:VC-9.0 linkp.cbl
+The storage rules of Micro Focus Visual COBOL and Enterprise Developer 9.0 (MFLEVEL 22) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985, 
+-- with --rules MF
+PROGRAM LINKP
+  offset  length  occurs  item
+       0       6          01 G
+       0       2            05 A                           pic s9(4) comp-5
+       2       2       2    05 T                           pic x(2) occurs 2
+
+PROGRAM INNER
+  offset  length  occurs  item
+       0       1          01 W                             pic x
+       0       6          01 G
+       0       2            05 A                           pic s9(4) comp-5
+       2       2       2    05 T                           pic x(2) occurs 2
+       0       6          01 G2                            redefines g pic x(6)
+== run MF:VC-10.0 linkp.cbl
+The storage rules of Micro Focus Visual COBOL and Enterprise Developer 10.0 (MFLEVEL 23) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985,
+-- with --rules MF
+What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
++00006xyzz
+== layout MF:VC-10.0 linkp.cbl
+The storage rules of Micro Focus Visual COBOL and Enterprise Developer 10.0 (MFLEVEL 23) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985,
+-- with --rules MF
+PROGRAM LINKP
+  offset  length  occurs  item
+       0       6          01 G
+       0       2            05 A                           pic s9(4) comp-5
+       2       2       2    05 T                           pic x(2) occurs 2
+
+PROGRAM INNER
+  offset  length  occurs  item
+       0       1          01 W                             pic x
+       0       6          01 G
+       0       2            05 A                           pic s9(4) comp-5
+       2       2       2    05 T                           pic x(2) occurs 2
+       0       6          01 G2                            redefines g pic x(6)
+== run MF:VC-2.3-U2 native.cbl
+none
+-- with --rules MF
+none
+== layout MF:VC-2.3-U2 native.cbl
+PROGRAM NATIVE
+  offset  length  occurs  item
+       0       1          01 X                             pic x
+-- with --rules MF
+PROGRAM NATIVE
+  offset  length  occurs  item
+       0       1          01 X                             pic x
+== run MF:VC-7.0 native.cbl
+The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985, 
+-- with --rules MF
+none
+== layout MF:VC-7.0 native.cbl
+The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985, 
+-- with --rules MF
+PROGRAM NATIVE
+  offset  length  occurs  item
+       0       1          01 X                             pic x
+== run MF:VC-8.0 native.cbl
+The storage rules of Micro Focus Visual COBOL and Enterprise Developer 8.0 (MFLEVEL 22) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985, 
+-- with --rules MF
+none
+== layout MF:VC-8.0 native.cbl
+The storage rules of Micro Focus Visual COBOL and Enterprise Developer 8.0 (MFLEVEL 22) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985, 
+-- with --rules MF
+PROGRAM NATIVE
+  offset  length  occurs  item
+       0       1          01 X                             pic x
+== run MF:VC-9.0 native.cbl
+The storage rules of Micro Focus Visual COBOL and Enterprise Developer 9.0 (MFLEVEL 22) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985, 
+-- with --rules MF
+native
+== layout MF:VC-9.0 native.cbl
+The storage rules of Micro Focus Visual COBOL and Enterprise Developer 9.0 (MFLEVEL 22) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985, 
+-- with --rules MF
+PROGRAM NATIVE
+  offset  length  occurs  item
+       0       1          01 X                             pic x
+== run MF:VC-10.0 native.cbl
+The storage rules of Micro Focus Visual COBOL and Enterprise Developer 10.0 (MFLEVEL 23) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985,
+-- with --rules MF
+native
+== layout MF:VC-10.0 native.cbl
+The storage rules of Micro Focus Visual COBOL and Enterprise Developer 10.0 (MFLEVEL 23) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985,
+-- with --rules MF
+PROGRAM NATIVE
+  offset  length  occurs  item
+       0       1          01 X                             pic x
+== run MF:VC-2.3-U2 procptr.cbl
+procptr.cbl:11:27: not supported: G, whose length or contents depend on the size of a pointer, as addresses and RETURN-CODE have 8 bytes with P64, the default on 64-bit UNIX, and 4 with NOP64, the default on Windows (HRCDRHCDIR92, HRCDRHCDI
+-- with --rules MF
+procptr.cbl:11:27: not supported: G, whose length or contents depend on the size of a pointer, as addresses and RETURN-CODE have 8 bytes with P64, the default on 64-bit UNIX, and 4 with NOP64, the default on Windows (HRCDRHCDIR92, HRCDRHCDI
+== layout MF:VC-2.3-U2 procptr.cbl
+PROGRAM PROCPTR
+  offset  length  occurs  item
+       0       ?          01 G
+-- with --rules MF
+PROGRAM PROCPTR
+  offset  length  occurs  item
+       0       ?          01 G
+       0       ?            05 P                           procedure-pointer
+       ?       1            05 Q                           pic x
+       0       2          01 N                             pic 99
+== run MF:VC-7.0 procptr.cbl
+The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985, 
+-- with --rules MF
+procptr.cbl:11:27: not supported: G, whose length or contents depend on the size of a pointer, as addresses and RETURN-CODE have 8 bytes with P64, the default on 64-bit UNIX, and 4 with NOP64, the default on Windows (HRCDRHCDIR92, HRCDRHCDI
+== layout MF:VC-7.0 procptr.cbl
+The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985, 
+-- with --rules MF
+PROGRAM PROCPTR
+  offset  length  occurs  item
+       0       ?          01 G
+       0       ?            05 P                           procedure-pointer
+       ?       1            05 Q                           pic x
+       0       2          01 N                             pic 99
+== run MF:VC-8.0 procptr.cbl
+The storage rules of Micro Focus Visual COBOL and Enterprise Developer 8.0 (MFLEVEL 22) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985, 
+-- with --rules MF
+What the program does may depend on rules which are only assumed: run.byte-order
+09
+== layout MF:VC-8.0 procptr.cbl
+The storage rules of Micro Focus Visual COBOL and Enterprise Developer 8.0 (MFLEVEL 22) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985, 
+-- with --rules MF
+PROGRAM PROCPTR
+  offset  length  occurs  item
+       0       9          01 G
+       0       8            05 P                           procedure-pointer
+       8       1            05 Q                           pic x
+       0       2          01 N                             pic 99
+== run MF:VC-9.0 procptr.cbl
+The storage rules of Micro Focus Visual COBOL and Enterprise Developer 9.0 (MFLEVEL 22) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985, 
+-- with --rules MF
+What the program does may depend on rules which are only assumed: run.byte-order
+09
+== layout MF:VC-9.0 procptr.cbl
+The storage rules of Micro Focus Visual COBOL and Enterprise Developer 9.0 (MFLEVEL 22) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985, 
+-- with --rules MF
+PROGRAM PROCPTR
+  offset  length  occurs  item
+       0       9          01 G
+       0       8            05 P                           procedure-pointer
+       8       1            05 Q                           pic x
+       0       2          01 N                             pic 99
+== run MF:VC-10.0 procptr.cbl
+The storage rules of Micro Focus Visual COBOL and Enterprise Developer 10.0 (MFLEVEL 23) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985,
+-- with --rules MF
+What the program does may depend on rules which are only assumed: run.byte-order
+09
+== layout MF:VC-10.0 procptr.cbl
+The storage rules of Micro Focus Visual COBOL and Enterprise Developer 10.0 (MFLEVEL 23) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985,
+-- with --rules MF
+PROGRAM PROCPTR
+  offset  length  occurs  item
+       0       9          01 G
+       0       8            05 P                           procedure-pointer
+       8       1            05 Q                           pic x
+       0       2          01 N                             pic 99
+== run MF:VC-2.3-U2 ptr32.cbl
+What the program does may depend on rules which are only assumed: run.byte-order
+04
+-- with --rules MF
+What the program does may depend on rules which are only assumed: run.byte-order
+04
+== layout MF:VC-2.3-U2 ptr32.cbl
+PROGRAM PTR32
+  offset  length  occurs  item
+       0       4          01 P                             pointer-32
+-- with --rules MF
+PROGRAM PTR32
+  offset  length  occurs  item
+       0       4          01 P                             pointer-32
+       0       2          01 N                             pic 99
+== run MF:VC-7.0 ptr32.cbl
+The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985, 
+-- with --rules MF
+What the program does may depend on rules which are only assumed: run.byte-order
+04
+== layout MF:VC-7.0 ptr32.cbl
+The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985, 
+-- with --rules MF
+PROGRAM PTR32
+  offset  length  occurs  item
+       0       4          01 P                             pointer-32
+       0       2          01 N                             pic 99
+== run MF:VC-8.0 ptr32.cbl
+The storage rules of Micro Focus Visual COBOL and Enterprise Developer 8.0 (MFLEVEL 22) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985, 
+-- with --rules MF
+What the program does may depend on rules which are only assumed: run.byte-order
+04
+== layout MF:VC-8.0 ptr32.cbl
+The storage rules of Micro Focus Visual COBOL and Enterprise Developer 8.0 (MFLEVEL 22) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985, 
+-- with --rules MF
+PROGRAM PTR32
+  offset  length  occurs  item
+       0       4          01 P                             pointer-32
+       0       2          01 N                             pic 99
+== run MF:VC-9.0 ptr32.cbl
+The storage rules of Micro Focus Visual COBOL and Enterprise Developer 9.0 (MFLEVEL 22) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985, 
+-- with --rules MF
+What the program does may depend on rules which are only assumed: run.byte-order
+04
+== layout MF:VC-9.0 ptr32.cbl
+The storage rules of Micro Focus Visual COBOL and Enterprise Developer 9.0 (MFLEVEL 22) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985, 
+-- with --rules MF
+PROGRAM PTR32
+  offset  length  occurs  item
+       0       4          01 P                             pointer-32
+       0       2          01 N                             pic 99
+== run MF:VC-10.0 ptr32.cbl
+The storage rules of Micro Focus Visual COBOL and Enterprise Developer 10.0 (MFLEVEL 23) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985,
+-- with --rules MF
+What the program does may depend on rules which are only assumed: run.byte-order
+04
+== layout MF:VC-10.0 ptr32.cbl
+The storage rules of Micro Focus Visual COBOL and Enterprise Developer 10.0 (MFLEVEL 23) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985,
+-- with --rules MF
+PROGRAM PTR32
+  offset  length  occurs  item
+       0       4          01 P                             pointer-32
+       0       2          01 N                             pic 99
+== run MF:VC-2.3-U2 usagesize.cbl
+usagesize.cbl:5:8: the length of P is not known: the rules of MF do not tell the size of USAGE FUNCTION-POINTER
+usagesize.cbl:8:27: not supported: P, as it does not have storage of its own, nor is it a parameter
+-- with --rules MF
+usagesize.cbl:5:8: the length of P is not known: the rules of MF do not tell the size of USAGE FUNCTION-POINTER
+usagesize.cbl:8:27: not supported: P, as it does not have storage of its own, nor is it a parameter
+== layout MF:VC-2.3-U2 usagesize.cbl
+PROGRAM USAGESIZE
+  offset  length  occurs  item
+       ?       ?          01 P                             function-pointer
+-- with --rules MF
+PROGRAM USAGESIZE
+  offset  length  occurs  item
+       ?       ?          01 P                             function-pointer
+       0       2          01 N                             pic 99
+== run MF:VC-7.0 usagesize.cbl
+The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985, 
+-- with --rules MF
+usagesize.cbl:5:8: the length of P is not known: the rules of MF do not tell the size of USAGE FUNCTION-POINTER
+usagesize.cbl:8:27: not supported: P, as it does not have storage of its own, nor is it a parameter
+== layout MF:VC-7.0 usagesize.cbl
+The storage rules of Micro Focus Visual COBOL and Enterprise Developer 7.0 (MFLEVEL 21) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985, 
+-- with --rules MF
+PROGRAM USAGESIZE
+  offset  length  occurs  item
+       ?       ?          01 P                             function-pointer
+       0       2          01 N                             pic 99
+== run MF:VC-8.0 usagesize.cbl
+The storage rules of Micro Focus Visual COBOL and Enterprise Developer 8.0 (MFLEVEL 22) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985, 
+-- with --rules MF
+usagesize.cbl:5:8: the length of P is not known: the rules of MF do not tell the size of USAGE FUNCTION-POINTER
+usagesize.cbl:8:27: not supported: P, as it does not have storage of its own, nor is it a parameter
+== layout MF:VC-8.0 usagesize.cbl
+The storage rules of Micro Focus Visual COBOL and Enterprise Developer 8.0 (MFLEVEL 22) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985, 
+-- with --rules MF
+PROGRAM USAGESIZE
+  offset  length  occurs  item
+       ?       ?          01 P                             function-pointer
+       0       2          01 N                             pic 99
+== run MF:VC-9.0 usagesize.cbl
+The storage rules of Micro Focus Visual COBOL and Enterprise Developer 9.0 (MFLEVEL 22) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985, 
+-- with --rules MF
+usagesize.cbl:5:8: the length of P is not known: the rules of MF do not tell the size of USAGE FUNCTION-POINTER
+usagesize.cbl:8:27: not supported: P, as it does not have storage of its own, nor is it a parameter
+== layout MF:VC-9.0 usagesize.cbl
+The storage rules of Micro Focus Visual COBOL and Enterprise Developer 9.0 (MFLEVEL 22) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985, 
+-- with --rules MF
+PROGRAM USAGESIZE
+  offset  length  occurs  item
+       ?       ?          01 P                             function-pointer
+       0       2          01 N                             pic 99
+== run MF:VC-10.0 usagesize.cbl
+The storage rules of Micro Focus Visual COBOL and Enterprise Developer 10.0 (MFLEVEL 23) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985,
+-- with --rules MF
+usagesize.cbl:5:8: the length of P is not known: the rules of MF do not tell the size of USAGE FUNCTION-POINTER
+usagesize.cbl:8:27: not supported: P, as it does not have storage of its own, nor is it a parameter
+== layout MF:VC-10.0 usagesize.cbl
+The storage rules of Micro Focus Visual COBOL and Enterprise Developer 10.0 (MFLEVEL 23) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985,
+-- with --rules MF
+PROGRAM USAGESIZE
+  offset  length  occurs  item
+       ?       ?          01 P                             function-pointer
+       0       2          01 N                             pic 99
