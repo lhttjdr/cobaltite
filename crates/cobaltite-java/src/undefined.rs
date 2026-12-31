@@ -200,7 +200,7 @@ impl<'a> Translator<'a> {
     pub(crate) fn undefined_places(&self, o: &'a Operation) -> Vec<Cow<'a, Place>> {
         let ir = self.ir;
         let mut out = self.all_uses(o);
-        out.extend(undefined::forgotten(ir, o).unwrap_or_default().into_iter().map(Cow::Borrowed));
+        out.extend(undefined::stored_into(ir, o).unwrap_or_default().into_iter().map(Cow::Borrowed));
         out.retain(|p| undefined::is_watched(ir, p));
         out
     }
@@ -251,12 +251,16 @@ impl<'a> Translator<'a> {
         // record ended the run (`into` of `files.rs`).
         let is_into = s.is_node_named("readStatement") || s.is_node_named("returnStatement");
         if !operations.iter().all(|o| undefined::is_followed(o)) || !ends.iter().all(|e| undefined::end_is_followed(e)) {
-            // The marks of what its operations which are not followed can change are forgotten,
-            // or all if that is not known (`undefined::forgotten`).
-            let forgotten: Option<Vec<&Place>> = operations.iter().filter(|o| !undefined::is_followed(o)).map(|o| undefined::forgotten(self.ir, o)).collect::<Option<Vec<_>>>().map(|v| v.concat());
+            // The marks go where something is stored: a pointer in `point_to`. Not so here the item of ACCEPT and SET of an object: it is
+            // the only one, nothing moves it, and it gets a value or the run ends. Not yet right for ACCEPT from the file of INDD at its end,
+            // where UDI078 is accepted: the rest of the item keeps what it has, and loses its marks. All marks are forgotten before an operation of which it
+            // is not known what it changes (`undefined::stored_into`).
+            let is_one = |o: &Operation| matches!(o, Operation::Accept { .. } | Operation::SetObject { .. } | Operation::SetClass { .. });
+            let forgotten: Option<Vec<&Place>> = operations.iter().filter(|o| !undefined::is_followed(o)).map(|o| undefined::stored_into(self.ir, o).map(|places| if is_one(o) { places } else { Vec::new() })).collect::<Option<Vec<_>>>().map(|v| v.concat());
             // What they use is checked first (`undefined::used`).
             let ir = self.ir;
-            let read: Vec<Cow<Place>> = operations.iter().filter(|o| !undefined::is_followed(o)).flat_map(|o| undefined::used(ir, o)).collect();
+            let read = operations.iter().filter(|o| !undefined::is_followed(o)).flat_map(|o| undefined::used(ir, o).into_iter().filter(|p| !self.waits_for_turn(o, p)));
+            let read: Vec<Cow<Place>> = read.collect();
             let read: Vec<&Place> = read.iter().map(|p| &**p).collect();
             for line in self.defined_places(&read, Form::Before)? {
                 self.method.line(line);
@@ -273,7 +277,7 @@ impl<'a> Translator<'a> {
                     continue;
                 }
                 if !undefined::is_followed(o) {
-                    match undefined::forgotten(self.ir, o) {
+                    match undefined::stored_into(self.ir, o) {
                         Some(places) => set.extend(places),
                         None => {
                             forgets_all = true;
@@ -301,8 +305,9 @@ impl<'a> Translator<'a> {
             for line in self.defined_places(&used, Form::Before)? {
                 self.method.line(line);
             }
-            // A CALL forgets the marks of what the program called can change (`undefined::call_forgotten`), a routine only those of what it puts.
-            let called: Vec<&Place> = ends.iter().filter(|e| !self.world.calls_routine(self.id, e)).flat_map(|e| undefined::call_forgotten(self.ir, e)).collect();
+            // A CALL forgets the marks of what the program called can change (`undefined::call_forgotten_before`, without the item of RETURNING, whose
+            // marks go where `call_one` gives it its value), a routine only those of what it puts.
+            let called: Vec<&Place> = ends.iter().filter(|e| !self.world.calls_routine(self.id, e)).flat_map(|e| undefined::call_forgotten_before(self.ir, e)).collect();
             let ends_known = ends.iter().all(|e| undefined::end_is_followed(e) || undefined::end_forgotten(e).is_some() || undefined::called(e).is_some());
             let forgotten: Option<Vec<&Place>> = forgotten.map(|a| [a, called].concat());
             match forgotten.filter(|_| ends_known) {
@@ -427,9 +432,8 @@ impl<'a> Translator<'a> {
     }
 
     /// Before or after a statement which puts something into a place: its marks are forgotten.
-    fn defines(&mut self, p: &Place, form: Form) -> Result<()> {
-        let owner = self.owner();
-        if let Some(line) = self.look_at_bytes(Bytes::Defines, form, p, &owner, |t| t.watched_area(p))? {
+    pub(crate) fn defines(&mut self, p: &Place, form: Form) -> Result<()> {
+        if let Some(line) = self.look_at_bytes(Bytes::Defines, form, p, "", |t| t.watched_area(p))? {
             self.method.line(line);
         }
         Ok(())

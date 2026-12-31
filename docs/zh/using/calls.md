@@ -237,7 +237,7 @@ SHORT-NAME cannot be passed for the parameter T in a CALL of SHOWNAME by its hea
 <a id="translated-programs-which-stop-where-run-stops"></a>
 ## 翻译后的程序在 run 停止之处停止
 
-**用 `cobaltite java` 翻译的程序，与 `cobaltite run` 在同一条语句、因同一原因停止，但[run 停止而 Java 继续之处](#where-run-stops-and-java-goes-on)中的情况除外。** 如果一条语句中有两个错误，两者都指出先出现的那个，例如 `MOVE E(I) TO T` 中的下标。对于下标，措辞相同：`a subscript of E is 0, and has to be from 1 to 3`。其他地方可能不同：对于 `LINAGE`，Java 说这些字符不是数值，不指出数据项和位置。
+**用 `cobaltite java` 翻译的程序，与 `cobaltite run` 在同一条语句、因同一原因停止，但有几种情况尚不正确。** Micro Focus：`K` 为 0 时，对于 `COMPUTE C = E(K) + 1 / K ON SIZE ERROR ...`，`run` 因下标而停止，Java 则执行 `ON SIZE ERROR` 的语句。另外，`K` 为 0 时，对于 `CALL "SUB" USING E(K)`，Java 停止时的消息是 `Index -1 out of bounds for length 3`。请在该语句之前用 `IF` 检查 `K`。对于超出数据项范围的部分的 `FUNCTION LENGTH`，以及使用不存在的数据项的 `DIVIDE ... BY 0 ... ON SIZE ERROR`，`run` 停止而 Java 继续运行。在带 `ON SIZE ERROR` 的语句中，如果下标计算除以零（例如 `J` 为 0 时的 `E(5 / J)`），`run` 执行 `ON SIZE ERROR` 的语句，而 Java 和编译后的程序以 `division by zero` 结束。有内容未知的字节时，各种方式都按[有字节内容未知时的接收项和下标](other-results.md#receivers-and-subscripts-while-bytes-are-not-known)继续或停止。有两种情况例外：读到较短记录之后，`K` 为 0 时 Java 在 `CALL "NOSUCH" USING E(K) ON EXCEPTION` 处停止，因为它在 `CALL` 之前要求整条记录；`K` 为 0 且 `Q` 是没有地址的记录时，编译后的程序在 `COMPUTE C = 1 / K + Q ON SIZE ERROR` 处停止。编译后的程序不接受带有 `rest = "unknown"` 的输入描述：它一开始就结束，消息是 `not supported in compiled programs: `，并指出该参数的 `rest = "unknown"`。如果一条语句中有两个错误，两者都指出先出现的那个，例如 `MOVE E(I) TO T` 中的下标。除此之外，对于下标，措辞相同：`a subscript of E is 0, and has to be from 1 to 3`。如果翻译结果的同一行含有两个表的下标，Java 可能同时写出两个名称，例如 `a subscript of TN or E is 0`。其他地方可能不同：对于 `LINAGE`，Java 说这些字符不是数值，不指出数据项和位置。
 
 **`STRING` 或 `UNSTRING` 执行不到某个不存在的数据项时，Java 与 `run` 一样继续运行。** 例如 `K` 为 0 时，`STRING 'abcdef' E(K) DELIMITED BY SIZE INTO A`（`A` 有 3 个字符）中的 `E(K)`。以前翻译的程序会在那里停止：请重新翻译（[哪些操作数，附示例](string-subscripts.md#不存在的操作数)）。
 
@@ -251,7 +251,7 @@ SHORT-NAME cannot be passed for the parameter T in a CALL of SHOWNAME by its hea
 | 同上，而参数用在 `STRING`、`UNSTRING`、除法、`READ ... INTO` 或内含程序中 | 以空的数据项继续执行，或在第一条语句之前以 `not supported in Java: T, which the program was called without, is used where …` 停止 | 语句执行到该参数时给出同样的消息。执行不到时继续运行，例如 `K` 为 0 时 `K > 0 AND T(K) = "x"` 中的 `T(K)`、`STRING` 溢出之后的项目、`UNSTRING` 中没有分到片段的接收项、带 `ON SIZE ERROR` 的除以零之后的部分、文件结束时的 `INTO` | 同上 |
 | 同上，但只取该参数的地址，如 `SET P TO ADDRESS OF T` | 以 `a record is used, but it has no address` 结束 | 地址为 `NULL`，与 `cobaltite run` 相同 | 无需处理 |
 | 同上，且[输入描述](input/README.md)给出了该参数 | 在第一条语句之前以 `a record is used, but it has no address` 结束 | 可以执行，与 `cobaltite run` 相同 | 无需处理 |
-| 同上，描述给出了该参数，而语句执行不到的部分中有无效的下标或部分引用，或超出所给字节的位置，如 `K > 0 AND T(K) = "x"` 中的 `T(K)` | 以该下标、部分或字节的消息结束 | 继续运行，与 `cobaltite run` 相同；使用 `rest = "unknown"` 时，`run` 可能停在 [Java 继续之处](#where-run-stops-and-java-goes-on) | 无需处理 |
+| 同上，描述给出了该参数，而语句执行不到的部分中有无效的下标或部分引用，或超出所给字节的位置，如 `K > 0 AND T(K) = "x"` 中的 `T(K)` | 以该下标、部分或字节的消息结束 | 继续运行，与 `cobaltite run` 相同 | 无需处理 |
 | 同上，且 `ADD`、`SUBTRACT`、`MULTIPLY`、`DIVIDE`、`COMPUTE` 或 `SET` 改变了后面某个接收项的下标，如 `K` 为 0 时的 `ADD 1 TO K SN(K)`，或 `DIVIDE 7 BY 2 GIVING Q REMAINDER SN(Q)` | 按原来的下标检查接收项：`a subscript of SN is 0, and has to be from 1 to 9`，或改变了所给字节之外的内容 | 使用新下标的接收项，与 `cobaltite run` 相同；如果它超出所给字节，运行结束 | 在描述中给出足够的字节 |
 | 同上，有 `rest = "unknown"`，且 `SET` 改变了这样的下标，如 `SET K TN(K) UP BY 1` | 检查原来下标的项是否已知，而不检查新下标的项 | 检查新下标的项，与 `cobaltite run` 相同：`TN is used, but what is in it is not known` | 在描述中给出这些字节 |
 | 同上，使用 `GC`，且 `MOVE`、`ADD` 或 `SUBTRACT CORRESPONDING` 改变了自己的组的下标 | 改变了所给字节之外的内容 | `Y goes up to byte 6, but the program was called with something of 4 bytes` | 在描述中给出足够的字节 |
@@ -271,56 +271,6 @@ SHORT-NAME cannot be passed for the parameter T in a CALL of SHOWNAME by its hea
   - 第一个程序也被调用，由它自己或由排在它之后的程序调用：`run` 不带参数启动它，而它的类没有 `main`。请把调用它的程序放在最前，或用 `cobaltite run` 启动它。
   - 第一个程序使用参数，而类库可以调用程序，例如有 `entryCallback` 时：该类在第一条语句之前以 `not supported in Java: T, which the program was called without, is used, and the class library can call programs too` 停止。请从调用它的程序开始运行。
 - **把被调用的程序逐个翻译的人** 得到的类与以前作用相同：只有它们自己的 `main` 没有参数。调用该类的 Java 代码或翻译出的程序会给出参数。
-
-<a id="where-run-stops-and-java-goes-on"></a>
-### run 停止而 Java 继续之处
-
-**有内容未知的字节时，`run` 可能停在 Java 继续运行之处，或给出另一条消息。这一点尚未改正：Java 是正确的。编译后的程序不接受这样的描述：它一开始就结束，消息是 `not supported in compiled programs: `，并指出该参数的 `rest = "unknown"`。** [输入描述](input/README.md)中有 `rest = "unknown"` 时，以及在 `CBL_ALLOC_MEM` 新分配的内存中（`MF`），字节内容未知。这时 `run` 在一次计算开始之前就查找其中的所有位置，包括执行不到的位置，并按原来的下标查找接收项。有多个项的 `SET` 逐项执行，因此在设置前一项之后才查找后一项。`GC` 的 `INITIALIZE` 也是如此；对其他方言，它的下标在设置第一个项之前确定。没有这样的字节时，`run` 与 Java 相同。
-
-`K` 为 0，`X` 是 `PIC 9` 且内容为字符 `z`，只有 `TN(1)` 已知，`U` 是没有给出的参数：
-
-| 语句 | `run` | Java | 处理方法 |
-| --- | --- | --- | --- |
-| `COMPUTE C = 1 / K + E(K) ON SIZE ERROR ...` | `a subscript of E is 0, and has to be from 1 to 3` | 执行 `ON SIZE ERROR` 的语句 | 在该语句之前用 `IF` 检查 `K` |
-| `COMPUTE C = 1 / K + TN(X) ON SIZE ERROR ...` | `MF`、`IBM`：`X does not have a valid number in it`；`GC`：`a subscript of TN is 10, and has to be from 1 to 3` | 执行 `ON SIZE ERROR` 的语句 | 给 `X` 一个数值 |
-| `COMPUTE C = X + TN(K)` | `MF`、`IBM`：`a subscript of TN is 0, and has to be from 1 to 3` | `MF`、`IBM`：`'z' is not a number` | 给 `X` 一个数值，并检查 `K` |
-| `ADD 1 TO K TN(K)` | `a subscript of TN is 0, and has to be from 1 to 3` | `K` 为 1，`TN(1)` 加 1 | 写成两条语句：先 `ADD 1 TO K`，再 `ADD 1 TO TN(K)` |
-| 同上，`K` 为 1 | `MF`、`IBM`：`TN does not have a valid number in it`；`GC` 继续运行 | `TN is used, but what is in it is not known` | 在描述中给出 `TN(2)` |
-| `K` 为 2 时的 `SUBTRACT 1 FROM K TN(K)` | `TN is used, but what is in it is not known` | `K` 为 1，`TN(1)` 减 1 | 写成两条语句，或给出 `TN(2)` |
-| `COMPUTE K E(TN(K)) = 2`，`K` 为 1 | `MF`、`IBM`：`TN does not have a valid number in it`；`GC`：`a subscript of E is 0, and has to be from 1 to 3` | `TN is used, but what is in it is not known` | 在描述中给出 `TN(2)` |
-
-**或者在描述中给出所有字节**，用 `rest = "spaces"`，或为每个项给出值。用 `cobaltite run --dialect MF --format FREE --input input.toml LOOKS.cbl` 运行下面的程序，它停在 `COMPUTE`，消息是 `a subscript of E is 0, and has to be from 1 to 3`。翻译后的程序显示 `size error` 和 `after`：
-
-```cobol
-identification division.
-program-id. LOOKS.
-data division.
-working-storage section.
-01 k pic 9 value 0.
-01 c pic 9(3) value 0.
-01 e-table value "123".
-   02 e pic 9 occurs 3.
-linkage section.
-01 t.
-   02 tn pic 9 occurs 3.
-procedure division using t.
-compute c = 1 / k + e(k)
-  on size error display "size error"
-end-compute
-display "after"
-goback.
-```
-
-```toml
-format = 1
-[[parameters]]
-name = "T"
-rest = "unknown"
-[parameters.values]
-"TN(1)" = 1
-```
-
-使用 `rest = "spaces"` 时，两者都显示 `size error` 和 `after`。
 
 <a id="a-program-with-a-name-after-as"></a>
 ## AS 后带有名称的程序

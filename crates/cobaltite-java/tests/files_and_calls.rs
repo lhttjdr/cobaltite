@@ -792,7 +792,7 @@ fn undefined_rest_of_area() {
         ("DINIT", "INITIALIZE G. DISPLAY G '|'."),
         // Characters truncated on the right are not used (pp. 403, 405 of the Language Reference of 6.4).
         ("DSHORT", "MOVE R TO S G1. DISPLAY S '|' G1 '|'. MOVE G TO S. DISPLAY S '|'."),
-        // ACCEPT forgets only the marks of its item (`cobaltite_ir::undefined::forgotten`). STRING,
+        // ACCEPT forgets only the marks of its item (`cobaltite_ir::undefined::stored_into`). STRING,
         // UNSTRING and INSPECT check all they use, and a program with them carries no marks (p. 461
         // of the Language Reference of 6.4). No marks are carried into EXTERNAL or GLOBAL items.
         ("UACCEPT", "ACCEPT S FROM DATE. DISPLAY R(4:3) '|'."),
