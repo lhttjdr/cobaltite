@@ -252,8 +252,8 @@ tax
 
 | 方言 | 別の `REPLACE` が先に来ないときに `REPLACE` が終わる所 |
 | --- | --- |
-| Micro Focus、IBM Enterprise COBOL、ISO 1985、Fujitsu、RM/COBOL、ACUCOBOL-GT、NonStop | 別々に翻訳されるプログラムの `END PROGRAM` |
-| GnuCOBOL、2002 年以降の ISO、ILE COBOL、Hitachi、および `--dialect` がないとき | ソースの終わり |
+| Micro Focus、IBM Enterprise COBOL（`--dialect` がないときも同じ）、ISO 1985、Fujitsu、RM/COBOL、ACUCOBOL-GT、NonStop | 別々に翻訳されるプログラムの `END PROGRAM` |
+| GnuCOBOL、2002 年以降の ISO、ILE COBOL、Hitachi | ソースの終わり |
 
 - **対処：** 以前の結果が必要なときは、次のプログラムの前に `REPLACE` をもう一度書き、注記項では項の前に書きます。
 

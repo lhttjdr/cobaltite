@@ -327,12 +327,14 @@ fn where_replace_ends_by_dialect_hrlhlhcomp03() {
         let first = head("A", "") + "           GOBACK.\n       REPLACE ==DISPLAY W2== BY ==DISPLAY NOPE==.";
         format!("{first}{between}END PROGRAM A.\n{}           DISPLAY W2.\n           GOBACK.\n       END PROGRAM U.\n", head("U", "       01 W2 PIC X VALUE \"w\".\n"))
     };
-    let of_program = ["MF", "IBM", "RM", "FUJITSU", "ACU", "TANDEM", "ISO:1985"];
+    let of_program = ["MF", "IBM", "RM", "FUJITSU", "ACU", "TANDEM", "ISO:1985", ""];
     let of_source = ["ISO:2002", "ISO:2014", "ISO:2023", "ILE", "HITACHI", "GC"];
     for (at, between) in [" ", "\n       "].iter().enumerate() {
         for (dialect, ends) in of_program.iter().map(|d| (*d, true)).chain(of_source.iter().map(|d| (*d, false))) {
             let name = format!("{}-{at}", dialect.replace(':', "-"));
-            let (told, graph) = checked_and_graph(&name, &["--dialect", dialect], &[("a.cbl".to_string(), source(between))]);
+            // Without --dialect it is IBM.
+            let options = if dialect.is_empty() { vec![] } else { vec!["--dialect", dialect] };
+            let (told, graph) = checked_and_graph(&name, &options, &[("a.cbl".to_string(), source(between))]);
             assert_eq!(told.contains("NOPE is not defined"), !ends, "{name}: {told}");
             assert!(!ends || told.is_empty(), "{name}: {told}");
             assert_eq!(graph.contains("NOPE"), !ends, "{name}: {graph}");

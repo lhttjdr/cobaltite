@@ -252,8 +252,8 @@ tax
 
 | 方言 | 如果前面没有另一个 `REPLACE`，它在哪里结束 |
 | --- | --- |
-| Micro Focus、IBM Enterprise COBOL、ISO 1985、Fujitsu、RM/COBOL、ACUCOBOL-GT、NonStop | 单独编译的程序的 `END PROGRAM` |
-| GnuCOBOL、2002 年起的 ISO、ILE COBOL、Hitachi，以及不写 `--dialect` 时 | 源程序的末尾 |
+| Micro Focus、IBM Enterprise COBOL（不写 `--dialect` 时也是）、ISO 1985、Fujitsu、RM/COBOL、ACUCOBOL-GT、NonStop | 单独编译的程序的 `END PROGRAM` |
+| GnuCOBOL、2002 年起的 ISO、ILE COBOL、Hitachi | 源程序的末尾 |
 
 - **解决办法：** 如果程序需要原来的结果，请在下一个程序之前重新书写 `REPLACE`，并把它写在注释项之前：
 

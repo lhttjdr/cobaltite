@@ -250,8 +250,8 @@ tax
 
 | Dialect | Where `REPLACE` ends, unless another one comes first |
 | --- | --- |
-| Micro Focus, IBM Enterprise COBOL, ISO 1985, Fujitsu, RM/COBOL, ACUCOBOL-GT, NonStop | At the `END PROGRAM` of the separately compiled program |
-| GnuCOBOL, ISO from 2002 on, ILE COBOL, Hitachi, and without `--dialect` | At the end of the source |
+| Micro Focus, IBM Enterprise COBOL (also without `--dialect`), ISO 1985, Fujitsu, RM/COBOL, ACUCOBOL-GT, NonStop | At the `END PROGRAM` of the separately compiled program |
+| GnuCOBOL, ISO from 2002 on, ILE COBOL, Hitachi | At the end of the source |
 
 - **Remedy** where a program needs the old result: write the `REPLACE` again in front of the next program, and in front of the comment-entry:
 

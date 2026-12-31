@@ -28738,6 +28738,81 @@
   ]
  },
  {
+  "id": "RPL-096a",
+  "page": "HRLHLHCOMP03 (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, p. 700; ours: cobc 3.2 takes no AUTHOR which does not begin its line; it runs today",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A. REPLACE OFF. AUTHOR. M. EXEC SQL.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       REPLACE ==QQ== BY ==X(4)==.",
+    "       01 A1 PIC QQ VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ]
+ },
+ {
+  "id": "RPL-096b",
+  "page": "HRLHLHCOMP03 (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, p. 700; ours: cobc 3.2 takes no AUTHOR which does not begin its line; it runs today",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "IBM"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A. REPLACE OFF. AUTHOR. M. EXEC SQL.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       REPLACE ==QQ== BY ==X(4)==.",
+    "       01 A1 PIC QQ VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ]
+ },
+ {
+  "id": "RPL-096c",
+  "page": "HRLHLHCOMP03 (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, p. 700; ours: cobc 3.2 takes no AUTHOR which does not begin its line; it runs today",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "GC"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A. REPLACE OFF. AUTHOR. M. EXEC SQL.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       REPLACE ==QQ== BY ==X(4)==.",
+    "       01 A1 PIC QQ VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ]
+ },
+ {
   "id": "CPR-091a",
   "page": "HRLHLHCPRO01U070 (VC 11.0 ja); measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
   "state": "wrong",

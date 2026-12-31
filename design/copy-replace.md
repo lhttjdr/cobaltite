@@ -100,7 +100,7 @@ The words of a REPLACE in columns 73 to 80 of its own lines are text in between,
 
 ### Tests
 
-- `source_cases` runs the programs of `RPL-059` to `RPL-095`, `CPR-091` and `PCS-020` to `PCS-024`, but those of `RPL-072`, `RPL-074`, `RPL-090` and `RPL-091`, which are about `check`. A row with several programs has a letter behind its number for each, for which `has_letters` takes these prefixes from these numbers on.
+- `source_cases` runs the programs of `RPL-059` to `RPL-096`, `CPR-091` and `PCS-020` to `PCS-024`, but those of `RPL-072`, `RPL-074`, `RPL-090` and `RPL-091`, which are about `check`. A row with several programs has a letter behind its number for each, for which `has_letters` takes these prefixes from these numbers on.
 - `RPL-059`, `RPL-060`, `RPL-069` and `RPL-070` also compiled and in Java, as the rows of `OLC-`: `old_copy_compiled_and_in_java_hrcdrhcdir90` takes them by id (`ALSO_IN_EACH_WAY`). The other programs need no way of their own: the parser has done all of it before the three ways part.
 - `check` and the graph, in `conditions.rs`: `check_and_graph_of_what_stands_behind_a_statement_hrlhlhcomp03` for `RPL-059`, `RPL-069` and `PCS-020` to `PCS-023`, `where_replace_ends_by_dialect_hrlhlhcomp03` for `RPL-072`, `RPL-090` and `RPL-091`, and `a_block_behind_a_replace_on_its_line_rpl_074`.
 - Golden at full size once, as the preprocessor changes. No file of `testdata/koopa` has text behind a REPLACE on its line, a REPLACE in a comment-entry, or one before an `END PROGRAM`, so its counts stay.
