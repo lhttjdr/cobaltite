@@ -2,7 +2,7 @@
 id: T1213
 title: "check, lint and analyze read debugging lines as comments even WITH DEBUGGING MODE (MF, IBM, GC)"
 short: "check/lint/流程图：WITH DEBUGGING MODE 时调试行被当注释"
-state: doing
+state: merge-queue
 priority: high
 size: S
 estimate_h: 2
@@ -67,10 +67,11 @@ OLC-082. A valid program gets 'problem: X is not defined', and the graph lacks t
 - 2026-12-31 15:33: design round 5, 6e69b268e: cut as the PM said. RM/COBOL is read as run reads it (DebuggingReach::Unsettled); no W5, no place rule; rows 109 to 111 and 113 to 121 out (ids stay with T1300), DBL-126 to 138 new (all RM). DBL-112 stays, as it is about MF, IBM, ISO 1985 and GC. IBM is as ISO 1985 for COPY and REPLACE on such a line: its page is clear (6.5 LR, PDF pages 735, 745), so T1301 has both. The model runs the tree part: 252 programs in their dialects, none against the rows. For T1300: selfcheck/T1300-rows.tsv, T1300-programs.txt, T1300-guide.md, T1300-logs. rows_and_programs stays red until the code follows.
 - 2026-12-31 16:25: code round 4 for design 6e69b268e (main 368596541 merged as 9dbe4ebc7), committed 228a7863c; precheck against 368596541 ok; check timed with both binaries on one pool machine: 13.1-13.5 s main, 13.3-13.6 s branch (45,505 lines), no difference for 1,000 methods; code submitted.
 - 2026-12-31 17:15: unit loop on 7915dc709 and 6f22fefae: row audit (10 RM rows Java no), tests-for commands green, golden full, three_ways lines for 5 differences; unit submitted. Logs selfcheck/T1213-logs/unit.log.
+- 2026-12-31 17:35: unit return answered in e52d46e62 (DBL-146 GC, not-yet words of the RM cases, design sentence); code submitted.
 
 ## Result
 
-- Commits: 6da9d5b3c to 6e69b268e (design), 9e041c978, 228a7863c, 40b1c6678, c85ef87b9 (code), 7915dc709, 6f22fefae (unit); branch t1213-debugging, main 368596541 merged as 9dbe4ebc7.
+- Commits: 6da9d5b3c to 6e69b268e (design), 9e041c978, 228a7863c, 40b1c6678, c85ef87b9 (code), 7915dc709, 6f22fefae, e52d46e62 (unit); branch t1213-debugging, main 368596541 merged as 9dbe4ebc7.
 - Tests: on c85ef87b9 debugging_lines 17/17, interp micro_focus 242/242, directive_cases 4/4, source_cases 18/18, rules and docs tests; precheck against 228a7863c ok but for the text step (en guide alone changed since that base, by one word which zh and ja had). On 40b1c6678 also parser, backend, LSP, results_of_run (no changed RM program from this branch), cargo check --tests without warnings. Full precheck on 228a7863c against 368596541 ok. Golden full last on 9e041c978. Speed of check: no measurable difference (both binaries on one machine).
 - Docs: docs/using/other-results.md and docs/dialects/compatibility/execution.md (en, zh, ja), docs/ai/graph-export/README.md, design/debugging-lines.md, design/cases/debugging-lines.tsv.
 - Affected (against main): RM/COBOL unchanged. Micro Focus, IBM, ISO 1985 programs after, beside or around one WITH DEBUGGING MODE, without the clause, run instead of being refused. COPY, REPLACE, EXEC SQL INCLUDE in column 8 of a debugging line with the clause are done. Refused before the run: a clause REPLACE makes in a program without END PROGRAM whose only debugging lines are behind its last statement; a clause REPLACE takes away where the only debugging lines are COPY, REPLACE or EXEC SQL INCLUDE. GnuCOBOL: a clause in a comment-entry or in pseudo-text leaves the lines comments; lines before the clause are comments. check, lint, editor, analyze read the lines as run does (not Hitachi). Who and what to do: docs/using/other-results.md.
@@ -80,3 +81,4 @@ OLC-082. A valid program gets 'problem: X is not defined', and the graph lacks t
 - For the batch with T0614 (Hitachi runs): once both are merged, `run` takes debugging lines of a program with the clause as comments (Hitachi reach is Nothing), and only check, lint, the editor and analyze tell it (T3). Today no Hitachi program runs, so nothing is silent now. Whoever is merged second needs a row for it, and a decision whether `run` tells it.
 - Look-at-again note of precheck (non-failing): row DBL-076 says check `yes` and its test calls lint, which that column covers.
 - T1300 (place rule of RM/COBOL) and T1301 (IBM, ISO 1985 COPY and REPLACE before the text manipulation) are the named limits.
+- 2026-12-31 17:14 pm: unit PASSED (e52d46e62).

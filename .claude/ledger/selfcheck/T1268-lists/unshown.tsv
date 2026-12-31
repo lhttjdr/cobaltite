@@ -129,14 +129,14 @@ sendStatement	sendStatement/mnemonicName/identifier	BEFORE ADVANCING 1
 setStatement	setStatement/addressOf/identifier	ADDRESS PROCEDURE 1
 setStatement	setStatement/addressOf/identifier	ADDRESS PROGRAM 1
 setStatement	setStatement/down/integer	DOWN BY 1
-setStatement	setStatement/to/conditionValue/condition	SET LENGTH 1
+setStatement	setStatement/to/conditionValue/condition	CONTENT OF 1
+setStatement	setStatement/to/content/argument/arithmeticExpression	CONTENT OF 1
 setStatement	setStatement/to/content/argument/arithmeticExpression	SET CONTENT 1
-setStatement	setStatement/to/content/argument/arithmeticExpression	SET LENGTH 1
+setStatement	setStatement/to/content/argument/identifier	CONTENT OF 1
 setStatement	setStatement/to/content/argument/identifier	SET CONTENT 1
-setStatement	setStatement/to/content/argument/identifier	SET LENGTH 1
-setStatement	setStatement/to/delegateCombination/identifier	SET LENGTH 1
-setStatement	setStatement/to/delegateCombination/identifier	SET LENGTH 3
-setStatement	setStatement/to/integer	SET LENGTH 1
+setStatement	setStatement/to/delegateCombination/identifier	CONTENT OF 1
+setStatement	setStatement/to/delegateCombination/identifier	CONTENT OF 3
+setStatement	setStatement/to/integer	CONTENT OF 1
 setStatement	setStatement/up/integer	UP BY 1
 sortStatement	sortStatement/input/procedureName/name	THROUGH 1
 sortStatement	sortStatement/input/procedureName/sectionName/name	ROLLBACK OF 1
@@ -145,7 +145,7 @@ sortStatement	sortStatement/output/procedureName/sectionName/name	ROLLBACK OF 1
 startStatement	startStatement/size/integer	WITH SIZE 1
 stopStatement	stopStatement/integer	RETURNING 1
 stopStatement	stopStatement/integer	SIZE IS 1
-unstringStatement	unstringStatement/identifier	DELIMITED ALL 1~2
+unstringStatement	unstringStatement/identifier	DELIMITED ALL 1
 useStatement	useStatement/beforeReportingDeclarative/identifier	BEFORE REPORTING 1
 useStatement	useStatement/debugDeclarative/identifier	PROCEDURES ALL 1
 useStatement	useStatement/debugDeclarative/identifier	PROCEDURES ALL 1~2
