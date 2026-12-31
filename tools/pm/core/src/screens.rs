@@ -503,7 +503,7 @@ impl Reader {
         };
         let whole = found
             .ok_or_else(|| Refusal::new(Code::NotFound, format!("There is no issue {id}.")))?;
-        let lines = desk.lines()?.remove(id).unwrap_or_default();
+        let lines = desk.lines()?.get(id).cloned().unwrap_or_default();
         let hours = |sql: &str, of: &str| -> Result<Option<f64>> {
             let row = desk.rows(sql, &[&of])?.pop().unwrap_or_default();
             Ok(row["m"].as_f64().map(|m| m / 60.0))
