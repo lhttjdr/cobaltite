@@ -492,7 +492,7 @@ A lambda reads only variables which are never set again. Hence:
 
 ## CHAIN and the CHAINING header (Micro Focus)
 
-Cases: CALLS-145 to CALLS-147, CALLS-1793 to CALLS-1810, CALLS-1825 to CALLS-1869, CALLS-1901 to CALLS-1905, CALLS-2010 to CALLS-2090 and STR-189 of [cases/calls.tsv](cases/calls.tsv) and [cases/program-structure.tsv](cases/program-structure.tsv). What a user sees: `docs/using/calls.md`, "CHAIN".
+Cases: CALLS-145 to CALLS-147, CALLS-1793 to CALLS-1810, CALLS-1825 to CALLS-1869, CALLS-1901 to CALLS-1905, CALLS-2010 to CALLS-2091 and STR-189 of [cases/calls.tsv](cases/calls.tsv) and [cases/program-structure.tsv](cases/program-structure.tsv). What a user sees: `docs/using/calls.md`, "CHAIN".
 
 ### Purpose and limits of the slice
 
@@ -508,7 +508,7 @@ The pages contradict each other on USING, and D1 (2026-12-31) decides: HRLHLHPDF
 
 | Part | Where | Used by |
 | --- | --- | --- |
-| The values of USING | `moved.rs` of `cobaltite-ir` (the pair of an item and a parameter, for MOVE too), `chains.rs` (`values`, `certain`, `finding_refused`), `moves.rs` of `cobaltite-semantics` (the table of kinds and its words) | run, compiled, `check --for` |
+| The values of USING | `moved.rs` of `cobaltite-ir` (the pair of an item and a parameter, for MOVE too), `chains.rs` (`values`, `certain`), `moves.rs` of `cobaltite-semantics` (the table of kinds and its words) | run, compiled, `check --for` |
 | Dialect rule `chain` (new key) | `crates/cobaltite-rules/src/of_dialect.rs` (`Chain`), `dialects/common.toml` (`"refused"`), `dialects/MF.toml` (`"micro-focus"`) | lowering of all ways |
 | Library refusal for CHAIN (new) | `crates/cobaltite-rules/src/libraries.rs`: `chain_refused(library, name, is_given) -> Option<String>`; `refused_in_ebcdic` uses it when `statement == "CHAIN"`; `refused`/`warned` for CALL, CANCEL, SET stay as they are | `refused_routines` (run start and `Gen::all`), `lacks_routine` and `number_for_letter`/`refused_in_ebcdic` (run and compiled, item and EBCDIC letter) |
 | Name letters of CHAIN | `crates/cobaltite-runtime/src/programs.rs`: new `By::Chain` (in `wanted` like `Call`, so `CASE`/`FOLD-CALL-NAME`/MAPNAME/TRUNCCALLNAME rules apply; `find_program` as CALL; `find_entry` also finds entries so CHAIN can refuse them); `crates/cobaltite-runtime/src/letters.rs`: `statement(By::Chain) = "CHAIN of"`; `By` gains serde derives for `LettersMeta::by` | runtime, ir findings, interp/llvm letters helpers |
@@ -559,7 +559,9 @@ The order is the same in run and compiled; messages are the builders of `cobalti
 **CHAIN USING does what MOVE from the item to the parameter does, in run and compiled, by one function.** `HRLHLHPDF806` (VC 11.0 ja) moves the value of each operand to the parameter; the rules are those of MOVE (`HRLHLHPDFA02`, ED 2.1 en) with the directives of the chaining program.
 
 - **The group rule.** "Any move that is not an elementary move is treated exactly as if it were an alphanumeric to alphanumeric elementary move, except that no conversion of data ... takes place" (`HRLHLHPDFA02`): with a group on either side the parameter gets the bytes, filled with spaces or cut at the right. A part of a group (`A(2:3)`) is an alphanumeric item, no group.
-- What MOVE refuses, CHAIN refuses, with the words of MOVE, at the statement. A MOVE stops the program before it runs; a CHAIN which is not reached stops nothing, and what was displayed before it stays.
+- **What the page refuses for MOVE, CHAIN refuses**, with the words of MOVE. What the page allows and only our MOVE does not do yet goes on at CHAIN as before: characters and numeric-edited items to COMP-1 and COMP-2 ("Yes/4b" in the table of `HRLHLHPDFA02`), a binary number to an external floating-point item, an object reference to an object reference ("of the same type", CALLS-2023 to CALLS-2025, CALLS-2027). A point of the policy (UAR021, UDI033) is refused by default and can be accepted by its code.
+- A level 66 which renames several items is a group, and one which renames a single item has the attributes of that item, a group too (`HRLHLHPDF40L`, ED 2.1 en).
+- The refusals are at the statement. A MOVE stops the program before it runs; a CHAIN which is not reached stops nothing, and what was displayed before it stays.
 
 #### One function
 
@@ -567,9 +569,9 @@ The new module `moved.rs` of `cobaltite-ir` has it. It takes no `Lowerer`: the f
 
 | Name | What it is | Made by |
 | --- | --- | --- |
-| `Traits` | what MOVE asks of an item and its `Place` does not tell: `is_group` (the closure of that name in `move_to`), `is_plain_group` (`national.rs`), `sends_group` (`is_group_of`), `is_binary_char` (`is_binary_char_to_double`), `is_comp_5` (usage COMP-5 and a numeric picture: `is_cut_comp_5` without its question for the directive), `in_table` (the kind for the table of MOVE, below) | `Lowerer::traits(&Place)`, the only place which asks the items |
+| `Traits` | what MOVE asks of an item and its `Place` does not tell: `is_group` (the closure of that name in `move_to`) and `is_plain_group` (`national.rs`), which both ask `is_group_item` below, `sends_group` (`is_group_of`), `is_binary_char` (`is_binary_char_to_double`), `is_comp_5` (usage COMP-5 and a numeric picture: `is_cut_comp_5` without its question for the directive), `in_table` (the kind for the table of MOVE, below) | `Lowerer::traits(&Place)`, the only place which asks the items |
 | `MoveRules` | the settings which a MOVE at this statement asks: Micro Focus or not, `sign_discard`, `rm`, `nchar`, `cuts_comp_5_moves`, `mf_eight_bytes_have_18_digits()`, `settings_at(s)` for `de_edit_ignores_picture` and `host_num_move`, `spaces_zero` as it is at the statement, `is_ebcdic`, and the table `moves` (`Pairs`) | `Lowerer::move_rules(s)` |
-| `of_items(from, to, rules, policy)` | `from` and `to` are a `Place` with its `Traits`. Gives the two kinds with which the runtime moves, and whether the sender has to be all digits (`DE-EDIT"1"`), or the words of the refusal | `move_to` for each receiver of an item; `of_chain` |
+| `of_items(from, to, rules, policy)` | `from` and `to` are a `Place` with its `Traits`. One of three answers: `Moves` with the two kinds for the runtime, and whether the sender has to be all digits (`DE-EDIT"1"`); `NotInMove` with the same and the words of MOVE, for what the page allows and the runtime does; `Refused` with the words | `move_to` for each receiver of an item; `of_chain` |
 | `stops(from, rules, policy)` | the conditions at which the statement ends before it moves, each with its words: `HOST-NUMMOVE`, with `SPZERO` its own | `check_moved`; `of_chain` |
 | `cut_number(from, to, rules)` | the packed number through which a COMP-5 receiver gets its value with `TRUNC"ACU"`; none if a group is sent | `cut_numbers`; `of_chain` |
 | `of_chain(from, to, rules, policy)` | all of it for one operand: `Value { stops, from, through, to }` | `chains::values` alone |
@@ -578,6 +580,8 @@ The new module `moved.rs` of `cobaltite-ir` has it. It takes no `Lowerer`: the f
 
 1. `check_binary_to_characters`. 2. `check_micro_focus_dbcs_move` with `check_nchar_move`; a DBCS move keeps both kinds and skips 3 to 6. 3. The group rule: `raw`, `is_wide`, and the exception of `SIGNDISCARD`. 4. `DE-EDIT"1"` to a numeric or numeric-edited receiver (`digits_as_they_stand`). 5. `RM`: characters to a number of USAGE DISPLAY as to `RightText`, to another number refused. 6. `check_move`. 7. `digits_of_eight_bytes`. 8. The shorter item to a DBCS item of an unknown code page.
 
+- **`NotInMove`** stands before step 6, for exactly these pairs, with the words which steps 1 and 6 have for them: `Text`, `RightText` or a numeric-edited item to `Floating`; `Number` to an external floating-point item where step 1 (BINARY-LONG) or step 7 (UAR021) would refuse it; `Object` to `Object`. `move_to` makes the error of today of it. `of_chain` moves. All else is `Refused`, also what neither does yet: characters to an external floating-point item (CALLS-1901), a floating-point item to characters. A MOVE which is done later turns `NotInMove` into `Moves` in one place.
+- **`is_group_item(program, item, rules)`** is one function for "is this item a group": `item.is_group()`; for a level 66 of several items yes; for one of a single item that item, again. The first two are what `is_plain_group` has today, the closure in `move_to` has only the first. GnuCOBOL stays as it is, as cobc 3.2 takes a level 66 as alphanumeric (NUM-788): there `is_group` is the first alone, and `is_plain_group` as today. Comparisons ask `is_plain_group` and show the same for a level 66 of a group before and after (NUM-789).
 - **`move_to` keeps what is for literals, figurative constants and functions, and the steps for GnuCOBOL.** For an item they change neither kind before step 6: `is_native_number` asks for a number, and a group has made the receiver text. The helpers which literals need too (steps 2, 5 and 6) become functions of `moved.rs` which both call; there is no second copy. `check_move` stays where it is, with its other callers.
 - **Texts instead of errors.** The functions give a `String`; `move_to` puts it at the receiver as today, CHAIN at the statement.
 - **`stops` and `DE-EDIT"1"` compare with bytes** which `charset::local` makes today while the program is lowered. In `moved.rs` they come from `is_ebcdic`, as LLVM is written outside that charset.
@@ -586,7 +590,7 @@ The new module `moved.rs` of `cobaltite-ir` has it. It takes no `Lowerer`: the f
 
 **The table of kinds.** MOVE asks one more thing: `check` finds pairs which its table forbids ("A is numeric, so it cannot be moved to P, which is alphabetic"), and an error of check stops the run. `move_to` does not ask it, and does not begin to. `of_chain` asks it first. The question and the words become one function of `cobaltite-semantics` (`moves.rs`), `refused(table, (text, kind), (text, kind)) -> Option<String>`, taken out of `Checker::move_item`, which calls it for its `Some(false)`; `in_table(program, item, has_part)` gives the kind as `Checker::operand` does (a part is alphanumeric; none for level 66, a boolean item and an object reference). A pair which not all compilers can move (`None`) is a remark in check and nothing here.
 
-`of_chain`, in order: an object reference on either side (`A is an object reference, which is set with SET, not moved`; `P is an object reference, which only SET, INVOKE and conditions can have`, the words of `move_one` and `target`), the table, `cut_number`, then `of_items` to the packed number or the parameter, and `stops`. A pointer as the parameter gives the words of the table, or those of `check_move` where the table is silent.
+`of_chain`, in order: an object reference on one side only (`A is an object reference, which is set with SET, not moved`; `P is an object reference, which only SET, INVOKE and conditions can have`, the words of `move_one` and `target`), two of them move their bytes, the table, `cut_number`, then `of_items` to the packed number or the parameter, and `stops`. A pointer as the parameter gives the words of the table, or those of `check_move` where the table is silent.
 
 #### What the IR has more
 
@@ -595,6 +599,8 @@ The new module `moved.rs` of `cobaltite-ir` has it. It takes no `Lowerer`: the f
 - Nothing in the meta of compiled programs, no new function of the runtime library: USING has a literal name, so LLVM knows the target while it writes. `VERSION` stays.
 
 **The sender is described as one of MOVE.** `chain_using` still asks `argument_of`, whose refusals stay, and then takes the place of `sent_value` in place of its own: `argument_of` gives a group with OCCURS DEPENDING ON its longest length (`Length::Passed`), MOVE that of its occurrences (`Length::Sent`), which JUSTIFIED and an edited parameter show (CALLS-2013).
+
+**A parameter with OCCURS DEPENDING ON** gets its longest length, wherever the number is. Is it in the group, the page says so; is it outside, "only that part of the table area that is specified by the value" is used (`HRLHLHPDF40F`), and the value comes with this CHAIN, as another parameter before or behind, or with the first values of the chained program. The group is filled from the left, so the occurrences which the number tells have the same bytes either way, and those behind it are unpredictable by the page: nothing has to wait for the number (CALLS-2044, CALLS-2045).
 
 #### At the statement
 
@@ -623,46 +629,49 @@ The new module `moved.rs` of `cobaltite-ir` has it. It takes no `Lowerer`: the f
 
 Only Micro Focus, `run` and compiled programs; Java refuses CHAIN. The guide has it with the remedy, `docs/using/calls.md`, "CHAIN".
 
-| Programs | Before | Now | Remedy |
+| Programs | Before | Now | Remedy, tried in run and compiled |
 | --- | --- | --- | --- |
-| a number with decimals to PIC X, JUSTIFIED, alphanumeric-edited | its digits, `15 ` | stops | MOVE to a numeric-edited item, CHAIN USING that |
-| a number or numeric-edited item to PIC A; PIC A which has digits to a number | its characters; the number | stops | an item PIC X between |
-| characters, a part of an item, a numeric-edited item to COMP-1 or COMP-2 | the number | stops | an item PIC 9(n) between |
-| BINARY-CHAR to BINARY-DOUBLE to what is no number, a group too | digits | stops | an item PIC 9(n) between |
+| a number with decimals to PIC X, JUSTIFIED, alphanumeric-edited | its digits, `15 ` | stops (No/3c) | an item `-(4)9.99` between, which shows sign and point; for the digits alone an item PIC X which redefines the number |
+| a number or numeric-edited item to PIC A | its characters | stops (No/3b) | an item PIC X between |
+| PIC A or an alphanumeric-edited item to a number, an edited number or floating point | the number, if it has digits | stops (No/3a) | an item PIC X between |
+| BINARY-CHAR to BINARY-DOUBLE to PIC X, an edited item or a group | digits | stops (`HRLHLHPDFA02`, BINARY-CHAR) | to characters an item PIC S9(10) between, of 10 digits; to a group the operand as an item of a group, which has the bytes |
 | PIC X(8) COMP-X or COMP-5 to characters, from Visual COBOL 4.0 on | 18 digits | stops with UAR021 | an item PIC 9(18) between, or `UAR021=unguaranteed` |
-| an object reference on both sides, or to PIC X | runs, though all objects are gone | stops | none: the new run unit creates its own |
-| a DBCS item to a longer PIC X; a number to a DBCS item | runs | stops | a parameter of the same length; characters |
-| `RM`: characters to COMP, COMP-3, COMP-5 | the number | stops | `FUNCTION NUMVAL` to an item |
-| `DE-EDIT"1"`: an edited item with other characters than digits | the number | stops with UDI033 | `FUNCTION NUMVAL` to an item |
+| an object reference to PIC X | runs | stops | none: there is no value |
+| a DBCS item to a longer PIC X; a number to a DBCS item | runs | stops (No/4e; the pages on padding conflict) | a parameter of the same length; PIC X as the parameter |
+| `RM`: characters to COMP, COMP-3, COMP-5 | the number | stops, as MOVE does | `FUNCTION NUMVAL` to an item |
+| `DE-EDIT"1"`: an edited item with other characters than digits to a number | the number | stops with UDI033 | `FUNCTION NUMVAL` to an item, with its sign and decimals |
 | `HOST-NUMMOVE`, also by `DIALECT"OS390"` and the like: a DISPLAY number with other characters | the characters, or error 163 | stops with the words of MOVE | give the item a value, or ask `IS NUMERIC` first |
-| a number to a group; a group to a number or an edited item | digits, a lost sign, or error 163 | the bytes | the item of the group as the operand, if the number was meant |
+| a number to a group; a group, or a level 66 of several items or of a group, to a number or an edited item | digits, a lost sign, or error 163 | the bytes | the item of the group as the operand, if the number was meant |
 | COMP-1, COMP-2 or an external floating-point item to a group, a group to the latter | an internal error, or "not yet" | the bytes | |
 | a group with OCCURS DEPENDING ON to a JUSTIFIED or edited parameter | with the space of all occurrences | only those there are | |
 | `RM`: characters to PIC 9 DISPLAY | `0012` | `  12` | |
 | `TRUNC"ACU"`: too many digits to COMP-5 | kept | cut to the picture | |
 | a chained program which chains on with its parameters in another order, or whose called program chains back to it | one value twice | each its own | |
 
+**MOVE changes too, for a level 66 of several items or of a group**, in run, compiled programs and Java, in every dialect but GnuCOBOL (NUM-786 to NUM-789): moved to a number or an edited item it gave the number, or stopped with error 163, and gives its bytes now; a number moved to it gave its digits and gives its bytes. No test of the repository has such a MOVE. `docs/using/move.md` tells it, with the item below the level 66 as the remedy, and `docs/using/other-results.md`.
+
 #### Docs and tests of the values
 
-- `docs/using/calls.md`, "CHAIN" (en, zh, ja): the sentence on `USING` gets the group rule and names `HOST-NUMMOVE`, `RM`, `TRUNC"ACU"`, `DE-EDIT"1"` and `SIGNDISCARD` of the chaining program; the table above as "Programs which stop or show another result", with the messages and the remedies; an example with `BINARY-LONG` to `PIC X(12)` which stops, and its remedy which runs, in `guide_chains.rs`; and that `check --for run,compile` tells the certain ones, with the ID.
+- `docs/using/calls.md`, "CHAIN" (en, zh, ja): the sentence on `USING` gets the group rule and names `HOST-NUMMOVE`, `RM`, `TRUNC"ACU"`, `DE-EDIT"1"` and `SIGNDISCARD` of the chaining program; the table above as "Programs which stop or show another result", with the messages and the remedies; an example with `BINARY-LONG` to `PIC X(12)` which stops, and its remedy over `PIC S9(10)` which runs, in `guide_chains.rs`; and that `check --for run,compile` tells the certain ones, with the ID.
 - `docs/using/other-results.md`: a row for CHAIN USING beside those of `WRITE ... FROM` and `READ ... INTO`. `docs/dialects/compatibility/option-effects.md`: CHAIN USING at `HOST-NUMMOVE` and `TRUNC"ACU"`. `docs/unspecified-behaviour.md`, UAR021: `CHAIN USING` beside `MOVE`. `docs/using/json.md`: the ID, and in "What run, compile and java refuse" that `check.calls.chain` is told only with `--for`, without `refused_by`.
-- The rows CALLS-2010 to CALLS-2042 are cases of `call_cases.txt` (`run yes compiled yes java no`, `--- not yet (java)` as CALLS-145), those with two files (CALLS-2016, CALLS-2030, CALLS-2035) of `file_name_cases.txt`; CALLS-2026 with `--- unguaranteed UAR021`. CALLS-2080 to CALLS-2090 are tests of `check_for.rs`, whose `chain_runs_and_compiles_but_not_java` stays as it is.
-- MOVE itself: the tests of `cobaltite-interp`, `arithmetic_cases`, `strings_cases`, `directive_cases` and `three_ways` show that no MOVE changes.
+- The rows CALLS-2010 to CALLS-2045 are cases of `call_cases.txt` (`run yes compiled yes java no`, `--- not yet (java)` as CALLS-145), those with two files (CALLS-2016, CALLS-2030, CALLS-2035) of `file_name_cases.txt`; CALLS-2026 with `--- unguaranteed UAR021`. CALLS-2080 to CALLS-2091 are tests of `check_for.rs`, whose `chain_runs_and_compiles_but_not_java` stays as it is.
+- MOVE itself: the tests of `cobaltite-interp`, `arithmetic_cases`, `strings_cases`, `directive_cases` and `three_ways` show that no other MOVE changes; NUM-786 to NUM-789 are cases of `arithmetic_cases.txt`.
 
 ### What check tells of a CHAIN
 
-**`check --json --for run` or `compile` tells an error at each CHAIN by a literal which is certain to end a run that gets there.** The commands do not refuse the program for it: a run starts, and one which does not get to the CHAIN ends as it should (CALLS-2083).
+**`check --json --for run` or `compile` tells an error at each CHAIN by a literal which is certain, by the files given, to end a run that gets there.** "Certain" means: for the files which this check was given, as they are the programs of the run. The commands do not refuse the program for it: a run starts, and one which does not get to the CHAIN ends as it should (CALLS-2083).
 
 - **One function**: `chains::certain(programs) -> Vec<(usize, Position, String)>` goes through every `End::Chain` with a literal name, asks `findings`, and only where that gives exactly one finding:
   - a program: the refusal of `chains::values`, the function which the run asks, so check has no list of its own;
-  - an entry point, several entry points, several programs: `chain_entry`, `several_entries`, `several_programs`, which `chain_finding` of `emit.rs` gets from the same helper `chains::finding_refused`. Within one source the lowering tells the first two before, and there is then no program to look at, so nothing is told twice.
+  - an entry point: `chain_entry`, which `chain_finding` of `emit.rs` gives too. Within one source the lowering tells it before, and there is then no program to look at, so nothing is told twice.
+- **Several programs or several entry points of the name are the warning which `CALL` has**, `run.program.shared-name`, exit code 0: two files can each bring their own copy, and a run be given one of them (CALLS-2091). `shared_names` of `conventions.rs` goes through `End::Chain` with a literal too, with `By::Chain`, and has its text and reason. `is_by_as` stays false for a CHAIN, so that `refused_calls` refuses no program for it which runs today.
 - **Nothing is told** of a program which was not given (as for CALL), a name in an item, a name whose two readings with CASE do not find the same (CALLS-2085), and what depends on the value: error 163, digits which would be cut, `HOST-NUMMOVE`, `DE-EDIT"1"` with a picture that can be all digits, COMP without a value. A MOVE tells nothing of these either.
 - **A CHAIN which `chains::refused` gives is left out**: CICS, EXTERNAL, SQL, the name of a file. The commands refuse it before the run and tell that (CALLS-2086).
 - **The diagnostic**: severity `error`, kind `problem`, ID `check.calls.chain` (`ids::CALLS_CHAIN`, "a CHAIN whose program or parameters the statement cannot have, which ends a run that gets there"), behind `CALLS_LITERAL`. The text is that of the run with `; a run which gets to this CHAIN ends there` behind it. The position is that of the statement in its file. No `refused_by`, and `for.run.refused`, `for.compile.refused` and `complete` stay as they are: `not-executable` as an error is what cannot be executed (`docs/using/json.md`). It is `check.calls.passing` for CHAIN: a certain mistake of a statement.
 - **Where**: `refusals.rs`, beside `shared_names`, once for run and compile together, whichever is asked. `add` gives the number of failures in place of `is_refused`: one if a command refuses, and one for each of these, so the exit code is 1. `Told::warn` puts them in; they are not among `Told::wrong`, so no refusal of Java is withheld for them.
 - **Without `--for`**, and with `--for java` alone, nothing is told: check does not lower a program then, and Java refuses each CHAIN itself (CALLS-2088). `lint`, the language server and the graph do not have it.
 - An exact duplicate (one CHAIN lowered in two blocks) is told once: program, position and text.
-- Two programs of one name are an error for CHAIN and the warning `run.program.shared-name` for CALL. A check of a folder with two copies of a program and a CHAIN to it now ends with 1.
+- **Exit code**: 1 where a CHAIN of the files given is certain to end the run, also one which is not reached (CALLS-2083); 0 with the warning alone.
 
 ### Readers of `End::Chain`
 
@@ -748,6 +757,7 @@ The messages of the CHAIN rules are the builders of `cobaltite_runtime::statemen
 
 - S2 (refused above): USING literals, OMITTED, ADDRESS OF, BY CONTENT, BY VALUE, pointer operand rule, positional/extra/missing count, target in an item with USING (no meta parameter kinds; meta has `returning`, `parameter_sizes` and `letters.by`, VERSION 56).
 - S3: open letters of a CHAIN (`run.program.letters`), `refused_calls` for names shared only by AS, semantic call edges, dataflow, graph, lint. A CHAIN by the name of a program which was not given is told by no check, as a CALL.
+- An object does not live on in the new run unit: a reference to it is given, and a use of it stops with "P does not refer to an object" (CALLS-2027).
 - USAGE BIT: a boolean item as the operand and as the parameter is refused, though a MOVE runs: `argument_of` and `parameter_sizes` do not have them.
 - Runtime letter settling and `find_program` work for CHAIN literals.
 - S1j: Java parity (refuses CHAIN). `three_ways/not_yet.tsv` line `java	CHAIN is not executed yet	CHAIN is not executed in Java yet` (no count).
