@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""join_check.py [--gate] [--base <commit>] [--out <folder>]   the join check, on the machine which builds (join-check.sh starts it)
+"""join_check.py [--gate] [--base <commit>] [--minutes <n>] [--out <folder>]   the join check, on the machine which builds (join-check.sh starts it)
 
 What a merge breaks is found here in minutes, and the full test only confirms it. In this order; each step starts only if the one before
 is green, and within a step everything runs, so that all failures are known at once:
@@ -9,13 +9,17 @@ is green, and within a step everything runs, so that all failures are known at o
   tests   QUICK: the lists and texts which must follow a change, and every comparison of a case table with its programs
           without --gate also SUITES, and with --base what tests-for.py names for all that is on the branch since that commit
 
+What tests-for.py names comes last, and no binary of it starts after <n> minutes (15) from the beginning: for a branch with many changes it is
+nearly everything, which the full test has. What did not start is told by name, and the last line says how many.
+
 --gate: only QUICK, with the messages of clippy in <folder>/clippy.json: what pool-merge.sh asks for before it starts its other machines.
-The last line is `join_check=ok` or `join_check=red (<steps>)`; exit 0 or 1. Logs: <folder>, ~/join-check without --out.
+The last line is `join_check=ok`, `join_check=ok (<n> test binaries not started)` or `join_check=red (<steps>)`; exit 0 or 1. Logs: <folder>, ~/join-check without --out.
 """
 import argparse
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import time
@@ -48,6 +52,8 @@ SUITES = [
 # Named by tests-for.py for much of the code, but whole suites: the full test has them.
 FULL_TEST = {("cobaltite-cli", "nist"), ("cobaltite-cli", "golden")}
 LIMIT = 900
+# Below this a full disk fails tests at random. A build takes some GB.
+FREE_GB = {"build": 8, "tests": 2}
 CARGO = ["--locked", "--workspace", "--exclude", "cobaltite-gui"]
 
 
@@ -96,6 +102,7 @@ def told(log, code):
 
 class Check:
     def __init__(self, options):
+        self.not_started = []
         self.options, self.start, self.out = options, time.time(), Path(options.out).expanduser()
         self.out.mkdir(parents=True, exist_ok=True)
         # A selection of the shell would test a part and call it green.
@@ -103,6 +110,12 @@ class Check:
 
     def say(self, text):
         print(f"[{time.time() - self.start:.0f}] {text}", flush=True)
+
+    def has_room(self, step):
+        free = shutil.disk_usage(self.out).free / 1e9
+        if free < FREE_GB[step]:
+            self.say(f"disk: red, {free:.1f} GB free, {FREE_GB[step]} are needed: this says nothing of the tree")
+        return free >= FREE_GB[step]
 
     def cargo(self, name, *arguments, stdout=subprocess.STDOUT):
         with open(self.out / f"{name}.log", "wb") as log:
@@ -133,6 +146,8 @@ class Check:
 
     def run(self, item):
         (crate, target, ids), functions = item
+        if (crate, target, ids) not in self.first and time.time() - self.start > self.options.minutes * 60:
+            return None
         path, folder = self.binaries[crate, target]
         began, name = time.time(), f"{crate}-{target.strip('-')}" + (f"-{functions[0]}" if ids else "")
         env = {**self.env, "CARGO_MANIFEST_DIR": str(folder), "RUST_TEST_THREADS": "8", **({"COBALTITE_CASES": ids} if ids else {})}
@@ -155,20 +170,28 @@ class Check:
             for line in left:
                 self.say(f"not run here: {line}")
         run, missing = chosen(wanted, self.binaries)
+        self.first = set(chosen(list(QUICK) + SUITES, self.binaries)[0])
         for name in missing:
             print(f"  there is no test binary for {name}")
         ran, red = {}, bool(missing)
-        with ThreadPoolExecutor(max(4, (os.cpu_count() or 4) // 2)) as pool:
-            for key, (name, (ok, failed, wrong), secs, log) in zip(run, pool.map(self.run, run.items())):
+        # The gate has its machine alone; the join check shares it with other tasks.
+        with ThreadPoolExecutor(max(4, (os.cpu_count() or 4) // (2 if self.options.gate else 4))) as pool:
+            for key, result in zip(run, pool.map(self.run, run.items())):
+                if result is None:
+                    self.not_started.append(f"{key[0]}:{key[1]}")
+                    continue
+                name, (ok, failed, wrong), secs, log = result
                 ran[key] = ok
                 if failed or wrong:
                     red = True
                     print(f"  {name}: {', '.join([*failed[:20], *wrong])} ({secs:.0f} s, {log})")
+        if self.not_started:
+            self.say(f"not started, as the time was over: {' '.join(self.not_started)}")
         for name in without_a_test(ran):
             red = True
             print(f"  no test ran of {name}")
         passed = sum(ran.values())
-        self.say(f"tests: {'red' if red else 'ok'}, {passed} passed in {len(run)} binaries")
+        self.say(f"tests: {'red' if red else 'ok'}, {passed} passed in {len(ran)} binaries")
         return not red
 
     def clippy(self):
@@ -181,11 +204,14 @@ class Check:
     def all(self):
         if not self.check():
             return ["check"]
+        if not self.has_room("build"):
+            return ["disk"]
         if not self.build():
             return ["build"]
         with ThreadPoolExecutor(1) as beside:
             clippy = beside.submit(self.clippy) if self.options.gate else None
             red = [] if self.tests() else ["tests"]
+        red += [] if self.has_room("tests") else ["disk"]
         return red + (["clippy"] if clippy and not clippy.result() else [])
 
 
@@ -193,12 +219,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--gate", action="store_true")
     parser.add_argument("--base")
+    parser.add_argument("--minutes", type=float, default=15)
     parser.add_argument("--out", default="~/join-check")
     check = Check(parser.parse_args())
     os.chdir(HERE.parent.parent)
     red = check.all()
     check.say("ended")
-    print(f"join_check=red ({', '.join(red)})" if red else "join_check=ok")
+    print(f"join_check=red ({', '.join(red)})" if red else "join_check=ok" + (f" ({len(check.not_started)} test binaries not started)" if check.not_started else ""))
     sys.exit(bool(red))
 
 
