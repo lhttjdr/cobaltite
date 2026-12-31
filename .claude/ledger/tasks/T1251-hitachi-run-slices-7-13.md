@@ -2,16 +2,17 @@
 id: T1251
 title: "Hitachi: commits 7 to 13 of T0614 (file keys, display, HITACHI executes)"
 short: "日立执行规则：其余提交（7–13）"
-state: running
+state: review
 priority: high
 size: L
 estimate_h: 7
-actual_min: 129
+actual_min: 178
 depends: [T0614]
 claims: []
+commits: [ede6d3b03]
 started: 2026-12-31 07:58
-progress: 30
-updated: 2026-12-31 10:32
+progress: 95
+updated: 2026-12-31 11:10
 ---
 
 ## Brief
@@ -32,8 +33,9 @@ Order: commit 8 (files.variable-contents = not-used) before 7. Passed design of 
 - 2026-12-31 09:20 → 09:21 internal-designer (1 min)
 - 2026-12-31 09:23 → 09:24 internal-designer (1 min)
 
-- 2026-12-31 10:32 → (open) runtime-engineer
+- 2026-12-31 10:32 → 11:10 runtime-engineer (49 min)
 ## Log
+
 
 - 2026-12-31 09:31 runtime-engineer: started S1 implementation (lines 8, 7, third abbreviated-not value); base origin/next d1f24ca23 (no 305 on main).
 - 2026-12-31 08:52 internal-designer: loop 1 design for S1 committed on t1251 f396936cb: design/hitachi-execution.md sections 1,3,4.5-4.9,7,8 and new section 9 (487..560: commits, cases and expected for HIT-070..112, T0614 rows, HIT-360/361, docs en/zh/ja); design/cases/hitachi.tsv 194 rows (HIT-001 n/a ok, 057/062-065/181/191/193 ok, 070-112 cases or justified read, HIT-360/361 added; 194 rows). selfcheck/T1251-matrix.tsv 62 combinations; selfcheck/T1251-design.tsv gate proof whole; design_cases/docs local-run green (selfcheck/T1251-logs/design-docs.log); docs not yet changed (belong to loop 2/3 per design section 9). Landscape: third value named before-any-but-unequal. Submitting design gate.
@@ -53,6 +55,17 @@ Order: commit 8 (files.variable-contents = not-used) before 7. Passed design of 
 - 2026-12-31 10:25 runtime-engineer: BLOCKED on design mismatches after first pool run of hitachi_cases (219/221 pass; only HIT-075a, HIT-097b/c, HIT-106a differ): Java refuses all 5 by existing limits, but design rows HIT-075/097/106 say java yes and section 9 says three ways: (1) STRING/UNSTRING into variable-length group G: Java throws `not supported in Java: a part of G here, as its length is not known` (crates/cobaltite-java/src/strings.rs:126; matches not_yet.tsv line 87 `a part of`); (2) table SORT (`SORT E ASCENDING KEY E`): Java throws `not supported in Java: sort e ascending key e` (crates/cobaltite-java/src/sorting.rs only handles Operation::SortRecords; not_yet.tsv line 75 has `not supported in Java: SORT ` with capital SORT, so source/case or line must match). Also design §9 HIT-081b prose says 000 but row/actual is 999 (item kept, consistent with `not-on-size-error-alone = "keep"`); case fixed to 999. Uncommitted in worktree /home/demo/Workspaces/koopa-rs-t1251: all code, rule files, tests and docs green by local checks/docs/rules and 216/221 hitachi cases run/compiled; design/cases rows 075/097/106 + guide limits need correction (java no + not_yet words, or Java work), then final run/precheck/commit remain. Details in Notes for others.
 
 - 2026-12-31 10:32 runtime-engineer: PM ruling applied: HIT-075/106 java no + not_yet lines, HIT-097 split into CHAR row 097 (java yes) and HIT-361 table SORT (java no), three_ways not_yet.tsv lowercase `sort ` line added, design §7/§9 and guide limits en/zh/ja updated, HIT-081b prose 999. Rerunning full hitachi_cases + interp/runtime tests.
+- 2026-12-31 11:10 runtime-engineer: committed ede6d3b03 on t1251; all model/unit/interp/rules/docs tests and hitachi_cases (221 cases + guide, 8/8 tests) green; precheck against d1f24ca23: ok (1343 s: commit/text/check/clippy/rules/results/tests; 46 rules, 38 cli tests incl. three_ways, 168 interp, 24 ir, 10 java, 2 llvm, 208 rules, 296 runtime passed; 0 failed). selfcheck/T1251-code.tsv proof whole; logs in selfcheck/T1251-logs. Submitting code gate.
+
+## Result
+
+- Commits: ede6d3b03 on t1251 (base origin/next d1f24ca23; no 305 on main when started).
+- Code: line 8 names of files (VariableContents::NotUsed/Mapping::AsWritten, name_as_written, EMPTY_NAME, SystemNames.whose, device word, Java asWritten/place/isNameless/named/fail, unit test); line 7 HITACHI-run.toml/HITACHI.toml values+evidence, tests/hitachi-rules.toml seven missing file keys, Program::first_value_untold/X'00' suffix in runtime/compiled/Java; third run.abbreviated-not value before-any-but-unequal (AbbreviatedNot enum, conditions branch, NOT_YET removed, 4 options_dump hash rows).
+- Tests: hitachi_cases 8/8 tests green (221 cases, guide en/zh/ja blocks, rule-files guide, check/lint, sign-zero); precheck of ede6d3b03 against d1f24ca23 ok (1343 s; commit/text/check/clippy/rules/results/tests; 0 failed); local docs 11/11 and cobaltite-rules all green; options_dump hashes diff only 4 negates_relations rows.
+- Docs: docs/using/hitachi.md en/zh/ja rewritten; semantic-rules, unspecified-behaviour, compatibility README/execution, using/input README, execution/communication, graph-export, root README; design/hitachi-execution.md §7/§9 and design/cases/hitachi.tsv (HIT-097 split, new HIT-361; HIT-075/106 java no).
+- Design corrections by PM ruling: Java table SORT and variable-length group STRING/UNSTRING are Java not-yet refusals (HIT-075/361/106 java no); HIT-081b prose 999; three_ways/not_yet.tsv line for signed DISPLAY.
+- Affected: HITACHI and HITACHI64 programs formerly refused as a whole (when no user rule file gives the rules) now execute by HITACHI-run.toml; a program with a file is refused until its file rules have values; docs/using/hitachi.md tells it. Changed-results line in commit: HITACHI, HITACHI64: programs run by HITACHI-run.toml.
+- Open: none in S1; S2/S3 later; Java table SORT and variable-length group STRING/UNSTRING remain not-yet refusals.
 
 ## Notes for others
 

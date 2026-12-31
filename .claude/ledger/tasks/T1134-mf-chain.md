@@ -11,10 +11,10 @@ worktree: /home/demo/Workspaces/koopa-rs-t1134
 branch: t1134
 depends: [T0886]
 claims: []
-progress: 70
+progress: 85
 actual_min: 15
 started: 2026-12-31 08:03
-updated: 2026-12-31 10:16
+updated: 2026-12-31 11:15
 ---
 
 ## Brief
@@ -56,6 +56,9 @@ PM decisions (2026-12-31, updated after the feasibility return): D1 HRLHLHPDF806
 - 2026-12-31 10:05 runtime-engineer: commit 5db8ee577 on t1134 (all crates check clean, rules 466 tests green locally, docs 11 green locally); guide_chains.rs, check_for chain test, unit_test 1840, coverage chain test added; T1134-code.tsv proof "whole". 10:12 fixes 1809/1858/coverage committed f59b6736e (1858 pending).
 - 2026-12-31 10:13 runtime-engineer: pool i-07b1f5893076ae67f went down mid-run (System is going down), i-0308fa7a6541c3084 also lost; waiting on fresh machines i-02f4/i-02d0/i-023f/i-0048 for build + smoke + tests. PM: i-07b gone.
 - 2026-12-31 10:16 runtime-engineer: code proof selfcheck/T1134-code.tsv written; selfcheck/T1134-logs empty (no test/precheck log yet).
+
+- 2026-12-31 11:04 runtime-engineer: pool run i-0325 on commit e52bcde78: call_cases 60 of 1015 selected cases ok (26.9 s), structure_cases STR-189 ok (76.6 s), guide_chains the_example_of_the_page ok. Rules 466 tests green locally; docs 11 tests green locally. Commits on t1134: 5db8ee577, f59b6736e, 63f0b5678, 9521db138, 11eccf766, e52bcde78.
+- 2026-12-31 11:15 runtime-engineer: waiting for pool place for library/check_for/unit/coverage/interp micro_focus_chain tests and precheck; only i-0508 up and its 3 run places held by three long prechecks; many spot machines lost mid-run (i-07b1, i-0308, i-02d0, i-00c, i-08, i-07e, i-0325). PM: pool is very unstable.
 
 ## Result
 Loop 0 study: studies/T1134.md (135 lines incl. feasibility §9). T1134 = S1 only: Rust run + compiled core CHAIN + CHAINING, size L, 5.5-6 h, docs in S1 so mergeable alone; Java refuses CHAIN "not yet" in S1 with three_ways exception and guide (parity task S1j later). Rows CALLS-145..147, STR-189 + CALLS-1793..1810 (add self-CHAIN, contained, item target with USING, D2/D3/D4/D9 refusals); ENTRY name/LIB-052 in S3. Refuted assumptions A2/A3/A7 and open A4/A5/A8 integrated in section 6; design answers P1-P14 in selfcheck/T1134-points.md. S1j/S2/S3/S4 separate tasks later. Gate study resubmitted (round 3) 2026-12-31 08:26. No product code, no commit.

@@ -56,6 +56,8 @@ Design in design/reads.md on t1187-graph. First count how many of the 271 places
 
 - 2026-12-31 10:03 runtime-engineer: RDS-013..030 in forms.rs pass 11/12 (rds_012 fixed for DLI option fact, rerun queued); forms data generated from the real walker (413 place paths, 99 open, 775 answers, 349 forms lines); cli t1268 tests written queued for pool
 
+- 2026-12-31 10:55 runtime-engineer: RDS-012..030 green; t1268 35/37 then fixed SET LENGTH UP arm and REWRITE RETRY syntax; docs tests 11/11; broad pool run (t1268, semantics forms/uses/dataflow/forbidden/names/typedef/types/model, cli reads/graph/graph_cases/graph_warnings/flow_trace) queued
+
 ## Study
 
 studies/T1187.md, sections 3, 4 and 12; the list by statement: selfcheck/T1268-logs/count.txt.

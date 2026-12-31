@@ -47,3 +47,16 @@ cobaltite-ir --lib: 24 passed, 0 failed, 0 ignored (precheck)
 cobaltite-java --lib: 10 passed, 0 failed, 0 ignored (precheck)
 cobaltite-runtime --lib: 295 passed, 0 failed, 0 ignored (precheck)
 cobaltite-cli --lib --test check_for --test strings_cases --test strings_dialects: precheck on 451debbef gave 68 passed, 1 failed (the_table_has_the_cases, fixed in 618204020); the_table_has_the_cases is green on 618204020 (same pool run, before the correction precheck).
+
+Return 1 fixes (commit d85704351 on t1155; base handed over 618204020):
+cobaltite-interp --test micro_focus:
+test approximate_functions_uar012_hrlhlpdf603s005_hrlhlhpdf70f_hrlhlhpdf715 ... ok   (VSC2/OSVS no UAR012 decision)
+test exact_functions_over_39_digits_are_unchanged ... ok   (SUM of eleven 38-digit items / 11 = 38 nines, silent)
+test mean_median_midrange_39_digits_pzm1742953020927_hrlhlhclanu038 ... ok
+test floating_items_unguaranteed_limits_uar001_hrcdrhcdir8r_hrlhlhdpf60r_hrlhlhclanu038_hrcdrhcdir8c ... ok
+cobaltite-cli --test strings_cases, COBALTITE_CASES=STF-132,STF-133,STF-134,STF-135,STF-144,STF-146,STF-147,STF-148,STF-174,STF-178:
+10 of 329 cases (COBALTITE_CASES)
+test strings_cases ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out
+cobaltite-cli --test strings_cases -- the_guide_on_approximate_functions_uar012_pzm1742953020927_hrlhlhclanu038:
+test the_guide_on_approximate_functions_uar012_pzm1742953020927_hrlhlhclanu038 ... ok

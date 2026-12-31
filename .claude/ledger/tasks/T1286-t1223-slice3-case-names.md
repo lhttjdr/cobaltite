@@ -13,7 +13,7 @@ depends: [T1223]
 claims: []
 progress: 100
 updated: 2026-12-31 07:18
-batch: 305
+batch: 306
 actual_min: 20
 commits: [1cafaca6b, b396df470, f9eb9279c]
 ---
