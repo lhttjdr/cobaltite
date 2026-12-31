@@ -1,7 +1,7 @@
 # WBS: what work exists (scope, slices, size, dependencies)
 
 This file is the **work breakdown structure**, separate from the board (`board.md`, the web board, `wake.py`).
-The WBS says **what work exists and how it is cut**: Level 1 epic (a goal or audit) -> Level 2 feature/scope (one behaviour area) -> Level 3 slice (a task T#### that runs the four loops) -> Level 4 steps (the loops: study, design, code, unit and their reviews, kept in `gates.tsv`). It holds estimates, dependencies and claims. The board says **where each card stands now** in flow only: todo / doing / blocked / merge-queue / done, with the WBS steps shown as a checklist on the card, never as a state. The board also shows agent, age and alarms. The shared key is the task id (T####).
+The WBS says **what work exists and how it is cut**: Level 1 epic (a goal or audit) -> Level 2 feature/scope (one behaviour area) -> Level 3 slice (a task T#### that runs the four loops) -> Level 4 sub-tasks of a task: 调查 study, 设计 design, 实装 code, 测试 unit and the review of each (user, 2026-12-31: a task has sub-tasks for investigation, implementation, testing and so on). Each sub-task has its own owner and state (todo/doing/done, returns counted) read from `gates.tsv` by `wbs.py`, which writes `wbs-tasks.md`; they are never board states. It holds estimates, dependencies and claims. The board says **where each card stands now** in flow only: todo / doing / blocked / merge-queue / done, with the WBS steps shown as a checklist on the card, never as a state. The board also shows agent, age and alarms. The shared key is the task id (T####).
 
 Rules:
 - Every epic has rows here: its slices (T#### or "to be cut"), estimate, depends, and whether the slice is cut yet.
