@@ -2879,7 +2879,7 @@ close f
 
 stop run.
 
-=== FILES-1373 name /dev/../home/demo/tmp/T1298-d/esc
+=== FILES-1373 name /dev/../tmp/a
 --- dialect MF told 19 21
 --- source
 
@@ -2888,7 +2888,7 @@ program-id. t.
 environment division.
 input-output section.
 file-control.
-select f assign to "/dev/../home/demo/tmp/T1298-d/esc".
+select f assign to "/dev/../tmp/a".
 data division.
 file section.
 fd f .

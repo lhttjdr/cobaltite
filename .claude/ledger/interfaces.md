@@ -6,3 +6,4 @@ An interface here is: a function, type or field used from another crate or anoth
 
 | Date | Task | What changes | Who meets it | What they do |
 | --- | --- | --- | --- | --- |
+| 2026-12-31 | T1298 | new files `semantics/src/plain_write.rs` (`Program::has_fixed_format`, `Program::writes_area_alone`, both `pub`) and `rules/src/device_names.rs` (`is_detected`, `is_printer_on_unix`, `is_below_dev`, `starts_process`, moved from runtime `files.rs` and `pipes.rs`); in `semantics/src/lib.rs` one `mod`, one call behind `no_rewind::remark`, one constant and its place in `remarks::ALL`; `plain_record` of `ir/src/files.rs` takes the file; new rule `FIL003` in `RULES` | T1268 (semantics/src), T1217 (ir, runtime), who adds a rule of group FIL | T1268: keep the four lines of lib.rs; a next file rule is FIL004 |

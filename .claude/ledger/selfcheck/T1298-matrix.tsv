@@ -101,7 +101,7 @@ MF	name dev/a	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 3 b'' ['p.cbl:18:1:
 MF	name /tmp/dev/a	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 3 b'' ['p.cbl:18:1: opening F (/tmp/dev/a) failed with the status 9/009']	told at line 19, 21	FILES-1373
 MF	name xstdout	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 0 {'xstdout': b'\nAA  \nBB  \nCC  \n'}	told at line 19, 21	FILES-1373
 MF	name COM	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 0 {'COM': b'\nAA  \nBB  \nCC  \n'}	told at line 19, 21	FILES-1373
-MF	name /dev/../home/demo/tmp/T1298-d/esc	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 0 b''	told at line 19, 21	FILES-1373
+MF	name /dev/../tmp/a	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 0 b''	told at line 19, 21	FILES-1373
 MF	file-id o.dat over LPT1	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 0 {'o.dat': b'\nAA  \nBB  \nCC  \n'}	told at line 19, 21	FILES-1373
 MF	assign w	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 0 {'o.dat': b'\nAA  \nBB  \nCC  \n'}	told at line 19, 21	FILES-1373
 MF	assign dynamic w	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 0 {'o.dat': b'\nAA  \nBB  \nCC  \n'}	told at line 19, 21	FILES-1373
