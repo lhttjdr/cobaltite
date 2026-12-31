@@ -5,12 +5,12 @@ short: "Micro Focus：较长的重定义尾部填成 X"00" 而不是空格"
 state: doing
 priority: high
 size: S
-estimate_h: 1.5
-actual_min: 9
+estimate_h: 2
+actual_min: 19
 depends: [T1257]
 claims: []
-progress: 20
-updated: 2026-12-31 13:26
+progress: 25
+updated: 2026-12-31 13:38
 ---
 
 ## Brief
@@ -20,6 +20,7 @@ SHS-150 in design/shared-storage.md (t1257-java edba63e37). run gives X'00', com
 ## Time
 
 - 2026-12-31 13:17 → 13:26 task-investigator (9 min)
+- 2026-12-31 13:28 → 13:38 feasibility-checker (10 min)
 
 ## Log
 
@@ -29,3 +30,4 @@ SHS-150 in design/shared-storage.md (t1257-java edba63e37). run gives X'00', com
 
 Study: studies/T1276.md. No product code changed.
 - 2026-12-31 13:26 pm: study PM decisions: D1 NOBOUND keeps X"00"; D2 all rule sets by run.data-without-value; D3 EXTERNAL open point out of T1276; D4 guide row wording as studied; D5 rows SHS 171-190 registered.
+- 2026-12-31 13:38 feasibility-checker: base worktree t1276 bf24e61ef (product identical to local main 45881a6e7, 7 ledger-only commits ahead). Proved by reading + main binary trials: A1 (cleared 2164 fills layout.total; extents 1965-1969), A2 (fill extent for Own data records), A4 (emit embeds p.memory; no native fill), A6 (order cleared then initial_values, 879-881; GC+MF VALUE behind test), A7 (first_of_external 2108-2119 MF only; RM/GC surroundings), A8 (raw Byte in run.rs:362-368 and areas.rs:846). A3 corrected: memory is assembled at lower.rs:976 after blocks are lowered (909), so cleared()/initial_values() can move below statements; NOBOUND reaching already in semantics `leaves_its_table` + `self.program.uses` (Use.program holds nested uses), no new helper needed. Caveats design must handle: Java `find_reaching` needs IR Within.reach==Record, while `leaves_its_table` is also true where `is_checked` (slides Some for ODO with bytes after, or is_bits) and for non-literal arithmetic subscripts folded to a literal; replicate `slides`/`is_bits` in the detector or scan blocks via `unknown::places`/`end_places`. A5: ir.memory readers are areas.rs 777/794/867, data.rs 1258, assigned.rs 118, pointers.rs 595; existing `starting_values behind*` 3/3 pass in pool (17.9 s, i-0093dd7053ef96046 baseline), numeric item in tail follows new bytes as a normal MF record (needs case). Nested GLOBAL NOBOUND trial gives ZERO (main binary); level 77 trial ZERO, layout R=6. Size: 1.5 h tight, 2 h realistic. Verdict PASS.
