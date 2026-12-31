@@ -1872,3 +1872,173 @@ async fn test_machines_by_their_addresses() {
         std::thread::sleep(std::time::Duration::from_millis(20));
     }
 }
+
+#[actix_web::test]
+async fn the_search_and_the_pages_by_their_addresses() {
+    let client = Client::new();
+    let folder = client.folder.path().join("repository");
+    std::fs::create_dir_all(folder.join("docs/zh")).unwrap();
+    std::fs::write(folder.join("docs/a.md"), "# A\nlock\n").unwrap();
+    std::fs::write(folder.join("docs/zh/a.md"), "# 甲\nlock 编译\n## 二\nx\n").unwrap();
+    git(&folder, &["add", "."]);
+    git(&folder, &["commit", "-qm", "b"]);
+    client.service.keep_the_index();
+    let until = std::time::Instant::now() + std::time::Duration::from_secs(20);
+    while client.get("/api/find?q=lock").await.1["whole"] != true {
+        assert!(std::time::Instant::now() < until);
+        std::thread::sleep(std::time::Duration::from_millis(50));
+    }
+    let ids = |answer: &Value, group: usize| -> Vec<String> {
+        let hits = answer["groups"][group]["hits"].as_array().unwrap();
+        hits.iter()
+            .map(|h| h["id"].as_str().unwrap().to_owned())
+            .collect()
+    };
+    // For the screens in Chinese; for others in the language of the question.
+    assert_eq!(
+        ids(&client.get("/api/find?q=lock").await.1, 2),
+        ["docs/zh/a.md"]
+    );
+    assert_eq!(
+        ids(
+            &client
+                .get("/api/find?q=lock&first=question&kind=page")
+                .await
+                .1,
+            0
+        ),
+        ["docs/a.md"]
+    );
+    let page = client.get("/api/docs/docs/zh/a.md").await;
+    assert_eq!(
+        (page.0, &page.1["text"], &page.1["title"]),
+        (200, &json!("# 甲\nlock 编译\n## 二\nx\n"), &json!("甲"))
+    );
+    let head = client.get("/api/docs/docs/zh/a.md?headings=1").await.1;
+    assert!(head.get("text").is_none() && head["headings"].as_array().unwrap().len() == 2);
+    assert_eq!(
+        client.get("/api/docs/docs/zh/a.md?part=%E4%BA%8C").await.1["text"],
+        "## 二\nx"
+    );
+    assert_eq!(
+        client.get("/api/docs/docs/zh/a.md?lines=2").await.1["text"],
+        "lock 编译"
+    );
+    assert_eq!(
+        client.get("/api/spaces").await.1["spaces"]
+            .as_array()
+            .unwrap()
+            .len(),
+        4
+    );
+    for (path, status) in [
+        ("/api/docs/docs/none.md", 404),
+        ("/api/docs/docs/..%2F..%2Fpm.db", 404),
+        ("/api/docs/tools/pm/private-words.txt", 404),
+        ("/api/docs/docs/a.md?lines=x", 400),
+        ("/api/docs/docs/a.md?part=A&all=1", 400),
+        ("/api/named?of=T0777", 404),
+        ("/api/find", 400),
+        ("/api/find?q=a&kind=letter", 400),
+    ] {
+        assert_eq!(client.get(path).await.0, status, "{path}");
+    }
+
+    // A comment is found within 2 seconds; the answer to it names what is not there.
+    let task = json!({ "title": "Threads", "template": "software" });
+    assert_eq!(client.send(Method::POST, "/api/items", task).await.0, 201);
+    let comment = json!({ "text": "as T0001 and T9999-2 say: zebra" });
+    let answer = client
+        .send(Method::POST, "/api/items/T0001/comments", comment)
+        .await;
+    assert_eq!(
+        (answer.0, &answer.1["warnings"]),
+        (201, &json!(["T9999-2 is not known"]))
+    );
+    let begun = std::time::Instant::now();
+    while ids(&client.get("/api/find?q=zebra").await.1, 0) != ["T0001"] {
+        assert!(
+            begun.elapsed() < std::time::Duration::from_secs(2),
+            "not found in time"
+        );
+        std::thread::sleep(std::time::Duration::from_millis(50));
+    }
+
+    // The state is that of the board, of an issue and of its tasks, in a page too.
+    std::fs::write(folder.join("docs/a.md"), "# A\nT0001 and T0001-1\n").unwrap();
+    git(&folder, &["add", "."]);
+    git(&folder, &["commit", "-qm", "c"]);
+    let why = json!({ "why": "small" });
+    let skipped = client
+        .send(Method::POST, "/api/tasks/T0001-1/skip", why)
+        .await;
+    assert_eq!(skipped.0, 200, "{}", skipped.1);
+    client.service.renew_index(true).unwrap();
+    let board = client.get("/api/issues/T0001").await.1;
+    let found = client.get("/api/find?q=T0001").await.1;
+    let hit = |group: usize| found["groups"][group]["hits"][0].clone();
+    for (hit, whole) in [(hit(0), &board), (hit(1), &board["tasks"][0])] {
+        assert_eq!(
+            (&hit["id"], &hit["state"], &hit["category"]),
+            (&whole["id"], &whole["state"], &whole["category"])
+        );
+    }
+    let page = client.get("/api/docs/docs/a.md").await.1;
+    assert_eq!(
+        (&page["issues"][0]["id"], &page["issues"][0]["state"]),
+        (&board["id"], &board["state"])
+    );
+}
+
+#[actix_web::test]
+async fn an_old_private_word_leaves_the_service_nowhere() {
+    let client = Client::new();
+    let word = "Bunny Hill";
+    let task = json!({ "title": "Threads", "template": "software" });
+    client.send(Method::POST, "/api/items", task).await;
+    let text = json!({ "text": format!("at the {word}\nline") });
+    let wrote = client
+        .send(
+            Method::PUT,
+            "/api/items/T0001/sections/Result",
+            text.clone(),
+        )
+        .await;
+    assert_eq!(wrote.0, 200, "{}", wrote.1);
+    client
+        .send(
+            Method::POST,
+            "/api/items/T0001/comments",
+            json!({ "text": word }),
+        )
+        .await;
+    let words = pm_api::Request::LoadWords {
+        text: format!("{word}\n"),
+    };
+    client.service.request(&server(), &words).unwrap();
+    for path in [
+        "/api/items/T0001?with=sections,comments,log",
+        "/api/items/T0001?with=sections",
+        "/api/changes?item=T0001",
+    ] {
+        let (status, answer) = client.get(path).await;
+        let answer = answer.to_string();
+        assert!(
+            status == 200 && !answer.contains(word) && answer.contains("▇▇▇"),
+            "{path}: {answer}"
+        );
+    }
+    let conflict = client
+        .send(
+            Method::PUT,
+            "/api/items/T0001/sections/Result",
+            json!({ "text": "a", "version": 9 }),
+        )
+        .await;
+    assert_eq!(conflict.0, 409);
+    assert!(
+        !conflict.1.to_string().contains(word) && conflict.1.to_string().contains("▇▇▇"),
+        "{}",
+        conflict.1
+    );
+}

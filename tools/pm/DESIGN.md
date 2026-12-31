@@ -361,7 +361,7 @@ Every change goes through one function: it checks permission and rules, changes 
 - A text is kept as Markdown in **sections**, one for each `## ` heading of the issue: Brief, Result, Cases, "Where it stands" and any other name. Each has its own version, so the PM can change the brief while the engineer writes the result.
 - Log, time and reviews are not sections but dated rows (`entry`, `session`, `review`). Many can append at once without a conflict.
 - From slice 7a on all texts are searchable, also Chinese and Japanese words of two characters (15.5). "Was this met before?" becomes `pm find <words>`.
-- Words that must not reach the public repository (a list in the settings, today in `review.py`), tokens, and **the patterns of keys and passwords of 4.9** are refused when a text is entered: in sections, comments, logs, points of a review and pages, since all of these are exported. The export looks once more, for what came in before a pattern was known: such a text is not written, and `FOREIGN` in `pm wake` names it by item and line.
+- Words that must not reach the public repository (a list in the settings, today in `review.py`), tokens, and **the patterns of keys and passwords of 4.9** are refused when a text is entered: in sections, comments, logs, points of a review and pages, since all of these are exported. **An old text which has one is shown with ▇▇▇ in its place**, in every answer which only reads and in the search, which does not find it either; a text with this sign is refused, since the word would be lost. The export looks once more, for what came in before a pattern was known: such a text is not written, and `FOREIGN` in `pm wake` names it by item and line.
 
 ### 3.5 What stays a file in git
 
@@ -2368,7 +2368,7 @@ Issues are the half that Jira has; this is the half that Confluence has, in the 
 | 设计 | `design/`, by area, with its tables of cases |
 | 手册 | `docs/`, Chinese first, with a switch to English and Japanese |
 
-The spaces, their nodes from git and the languages stand in `tools/pm/pages.toml`, taken from `main` as the templates are.
+The spaces, their nodes and the Chinese names of texts stand in `tools/pm/pages.toml`, taken from `main` as the templates are.
 
 **Templates** are Markdown files in `tools/pm/pages/`: `study`, `design` (for a design which has no page in `design/` yet), `retrospective`, `delivery-report`, `decision`. They have headings with one line about what belongs there. `retrospective` and `delivery-report` are for the sections of the sprint and the delivery.
 
@@ -2412,7 +2412,7 @@ One search, whole from slice 7a on:
 | Reports of agents | The files of 4.9, from slice 1g-1 on | With their row |
 | Pages | The database, from slice 7c on. Their file is then no source any more | As the first row |
 
-Each text has one source, so it is one hit. Not searched: files of the kinds `log` and `patch`, `reference/`, tables of self-checks, and the records which are closed (`board.md`, `ec2.md`, `pool-*.md`, `resume-*.md`).
+Each text has one source, so it is one hit. Not searched: files of the kinds `log` and `patch`, `reference/`, tables of self-checks and `board.md`. The records which are closed (`ec2.md`, `pool-*.md`, `resume-*.md`) are found last.
 
 **The index is by single characters for Chinese and Japanese and by words for the rest, not by three characters.** Tried with SQLite 3.53 on 1,978 Markdown files of this project, 35 MB; the right-hand columns say how many files were found of those which contain it:
 
@@ -2430,10 +2430,10 @@ Each text has one source, so it is one hit. Not searched: files of the kinds `lo
 
 `trigram` finds nothing shorter than three characters, and most Chinese words have two. Therefore:
 
-- FTS5 with `unicode61`; before a text or a question goes in, it is brought to one form (NFKC, so full-width letters are found) and each Chinese or Japanese character is set apart. Characters which stand together in the question are searched as a phrase. `SELEC*` finds the beginning of a word. Every part of a question is quoted, so no sign in it is an operator.
+- FTS5 with `unicode61`; before a text or a question goes in, it is brought to one form (NFKC, so full-width letters are found) and each Chinese or Japanese character is set apart. Characters which stand together in the question are searched as a phrase. A word in letters is found at the beginning of a longer one too (`SELEC`, `lock` in `locked`, not in `block`), after those texts which have it whole. Every part of a question is quoted, so no sign in it is an operator.
 - One entry for each heading of a text, so a hit names its place. `cases.md`, which has 6 headings in 100 KB, has one for each paragraph or item of a list as well, until it is cut. The index holds no text (`content=''`); the lines shown come from the source.
 - It lies in a file of its own, `~/.cobaltite/pm/search.db`. It is not in the backup: `pm-server index --new` builds it in less than a minute.
-- **Order**: title before text (`bm25` with weights), then open before closed, then the newer. Filters: kind, space, item, language, time.
+- **Order**: the number itself, title before text, words which stand together before others, whole words before beginnings, then how well they fit (`bm25` with weights, in four steps), then open before closed, then the newer. Filters: kind, space, item, language, time.
 - **The three languages of one doc are one hit**, shown in the language of the question.
 - Left out: different forms of one character (简 and 繁, 编 and 編), similar words, search by meaning.
 
@@ -2509,12 +2509,12 @@ Libraries, looked up on 2027-01-01: [@uiw/react-codemirror](https://www.npmjs.co
 
 | Request | Purpose |
 | --- | --- |
-| `GET /api/find?q=…&kind=…&in=…&lang=…` | Hits with id, title, heading, line |
+| `GET /api/find?q=…&kind=…&what=…&in=…&lang=…&since=…&most=…` | `groups` in the order issue, task, page, each with its count and its best hits: id, title, state, place, heading, line, text; `order` is the place among all. `kind` is a group, `what` a finer kind (log, review, study). A doc comes in Chinese, with `first=question` in the language of the question |
 | `GET /api/named?of=T1213` | Where it is named |
-| `GET /api/spaces`, `GET /api/spaces/research/tree` | Tree, pages and nodes from git together |
+| `GET /api/spaces` | All spaces with their trees in one answer, and the pages changed last |
 | `POST /api/pages`; `GET`, `PUT /api/pages/K0012`; `POST /api/pages/K0012/{add,move,archive,back,decide}` | `GET` gives head and headings; `part=…`, `all=1` the text; `version=3` an old one. `PUT` with the version read |
 | `GET /api/pages/K0012/diff?from=3&to=5` | Lines |
-| `GET /api/docs/<path>` | A doc from git, of `main`, or a file of the disk by 15.5; other paths: 404. `moved` when it has another path now |
+| `GET /api/docs/<path>` | A doc from git, of `main`, or a file of the disk by 15.5, as the screens show it: text, last commit, the issues, pages and rows it names, the pages which name it. With `headings=1`, `part=…`, `lines=40-90` or `all=1` only that. Other paths: 404 |
 | `GET /api/home` | The first screen in one answer |
 
 New refusal: `user_lines`.

@@ -12,7 +12,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 impl Service {
     /// Reads one answer, with what is not in the database.
-    async fn screen<T: Serialize>(
+    pub(crate) async fn screen<T: Serialize>(
         &self,
         what: impl FnOnce(&Reader, &Around<'_>) -> pm_core::Result<T> + Send + 'static,
     ) -> Answered {
