@@ -94,10 +94,12 @@ last() {
 record asked
 trap 'last $?' EXIT
 # One run at a time for each worktree: a second one would change the files under the first.
-exec 9>"${TMPDIR:-/tmp}/pool-run-$name.lock"
+# One folder for everybody, pool-merge.sh too, and never TMPDIR: a run with another TMPDIR saw no lock of the full test, took its machines
+# as empty and slowed it.
+locks=${COBALTITE_POOL_LOCKS:-/tmp} last=${COBALTITE_POOL_LOCKS:-/tmp}/pool-run-$name.machine
+exec 9>"$locks/pool-run-$name.lock"
 flock -n 9 || { echo "pool-run: another run of $name is under way; waiting" >&2; flock 9; }
 # At most so many runs at once on a machine as `machines` tells for its size: more only make every one of them slower. POOL_FIRST=1 (the batch's own run) does not wait.
-locks=${TMPDIR:-/tmp} last=${TMPDIR:-/tmp}/pool-run-$name.machine
 by_load() { # the machines of $up: first the one of the last run unless it is half full, then the emptiest
   local machine ip most i runs before; before=$(cat "$last" 2>/dev/null || true)
   while read -r machine ip most; do
