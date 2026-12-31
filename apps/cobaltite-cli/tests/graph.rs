@@ -4798,7 +4798,7 @@ fn select_into_host_tables_in_check_lint_and_graph_ahi1742952516498() {
         01 NUMS.\n 05 NUM PIC S9(4) COMP OCCURS 3.\nPROCEDURE DIVISION.\nEXEC SQL SELECT K INTO :NUM FROM T END-EXEC\nDISPLAY SQLCODE\nGOBACK.\n";
     std::fs::write(root.join("src/h.cbl"), program).unwrap();
     for command in ["check", "lint"] {
-        let out = cobaltite().args([command, "--project"]).arg(&root).output().unwrap();
+        let out = cobaltite().args([command, "--project", ".", "src/h.cbl"]).current_dir(&root).output().unwrap();
         let text = format!("{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr));
         assert_eq!(out.status.code(), Some(0), "{command}: {text}");
         assert!(text.trim().is_empty(), "{command}: {text}");
