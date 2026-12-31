@@ -5,7 +5,7 @@ description: "How the PM of Cobaltite judges a finding or a task - points from f
 
 # Triage
 
-- **2027-01-01, agreed by the user:** the sprint of the day takes only tasks of high priority; medium and low wait. A new finding becomes a task at once only if it gives a wrong result or blocks valid Micro Focus or Pro*COBOL code, or if the indexer of the user needs it; everything else is one line in `found.md` and no task. (In 24 hours 103 tasks were added and 68 closed.)
+- **Order of work: always by priority, from the top** (user, 2027-01-01). While a task of high priority can be done, no medium or low one is given out; these only when every high one is in work or waits. A new finding becomes a task at once only if it gives a wrong result or blocks valid Micro Focus or Pro*COBOL code, or if the indexer of the user needs it; everything else is one line in `found.md`. (In 24 hours 103 tasks were added and 68 closed.)
 
 Rule, marks and thresholds: ledger `priority.md`. Commands run in `.claude/ledger`.
 

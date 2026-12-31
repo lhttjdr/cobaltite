@@ -20,6 +20,12 @@ NEEDS = {380: 'T1125', 381: 'T1125', 382: 'T1125', 383: 'T1125', 384: 'T1125', 3
 assert HAS <= {'T1135', 'T1125'}, HAS
 def ok(out=None, err=(), no=(), files=None, absent=()): return dict(ok=True, code=0, out=out, err=err, no=no, files=files or {}, absent=absent)
 def bad(err=(), out='', no=(), files=None, absent=(), code=1): return dict(ok=False, out=out, err=err if isinstance(err, (list, tuple)) else [err], no=no, files=files or {}, absent=absent, code=code)
+# T1279 of delivery 310 (docs/using/status.md): the table of it310/ways.py. An error of the program in Micro Focus ends with 255, with the rules of Windows 32; what is not done or not known stays 3
+RUN_TIME = ('error 163', 'there is no program', 'has no address', 'has to be from', 'goes up to byte', 'failed with the status', 'called again')
+def status(c, x):
+    text = ' '.join([x['err']] if isinstance(x['err'], str) else x['err'])
+    if x.get('code') != 3 or 'MF' not in c['opts'][1] or 'not supported' in text or not any(t in text for t in RUN_TIME): return x.get('code')
+    return 32 if any('windows' in o for o in c['opts']) else 255
 def stop(*a, **k): return bad(*a, code=3, **k)  # the run began, and ends there
 CASES = []
 ASSUMED = 'What the program does may depend on rules which are only assumed: '
@@ -124,6 +130,7 @@ def one(c):
         why = []
         if 'panicked' in err or 'overflow' in err or (isinstance(code, int) and code < 0) or code in ('timeout', 101): why.append('crash or timeout')
         if x:
+            x = dict(x, code=status(c, x) if w in 'rcJ' else x.get('code'))
             if w == 'G' and x['err']:  # the graph: its CALLS as `from > to`
                 told = '\n'.join(v['start']['id'] + ' > ' + v['end']['id'] for v in map(json.loads, filter(None, out.split('\n'))) if v.get('label') == 'CALLS')
             elif w in 'KkLGFI': told = out + err

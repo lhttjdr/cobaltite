@@ -1,6 +1,6 @@
 """Runs the integration cases of B310, by the runner of B309. usage: ways.py <binary> <native lib> <out dir> [ids]; <binary> = - runs only cobc (way B).
 cases309.py: those of 309, which have to stay, with the groups which were taken out of it for 310 (409 to 425); cases310.py: the new ones (from 438 on).
-WITH=T1279,T1306 or WITH=all: which of the tasks that are not certain are in the tree: T1279, T1369 (with T1305), T1278, T1331, T1306, T1228 (with T1207, T1273).
+WITH=T1331,T1306 or WITH=all: which of the tasks that are not certain are in the tree: T1331, T1369 (with T1305), T1306. T1228 (418, 419) is not in 310.
 Ends with 1 for a difference, a way without an expected result, an id which is not there, another number of ways than NUMBER has for this WITH, or an
 example of the guide which is not on its page or is not the same in en, zh and ja. To be started in the root of the worktree: the examples are read from docs/.
 Exit codes (docs/using/status.md, json.md): 1 a refusal before the run, 3 a stop of the run. What a command tells is compared too: nothing where it
@@ -10,8 +10,8 @@ from concurrent.futures import ThreadPoolExecutor
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 ONLY_COBC = sys.argv[1] == '-'
 BIN, LIB, OUT = [os.path.abspath(a) for a in sys.argv[1:4]]
-CERTAIN = {'T1268', 'T1150', 'T1277', 'T1316', 'T1265', 'T1334', 'T1323', 'T1309', 'T1135', 'T1385'}  # T1334 with T1291 and T1336, T1309 with T1310
-TASKS = CERTAIN | {'T1228', 'T1278', 'T1279', 'T1306', 'T1331', 'T1369'}
+CERTAIN = {'T1268', 'T1150', 'T1277', 'T1316', 'T1265', 'T1278', 'T1279', 'T1334', 'T1323', 'T1309', 'T1135', 'T1385'}  # T1334 with T1291 and T1336, T1309 with T1310; T1265 and T1278 join together: the rows of the one stand on the branch of the other
+TASKS = CERTAIN | {'T1306', 'T1331', 'T1369', 'T1228'}
 HAS = set(filter(None, os.environ.get('WITH', '').split(','))) | CERTAIN
 if 'all' in HAS: HAS = set(TASKS)
 ONLY = set(sys.argv[4:])
@@ -19,10 +19,10 @@ CLANG = shutil.which('clang')
 SOME = 'B' if ONLY_COBC else os.environ.get('IT_WAYS', 'rcJKkLGFIB')  # IT_WAYS: only some ways, for a try; it never ends with 0
 J = os.path.expanduser('~/jacoco/lib')
 # The ways of each number and group, written down here and not counted: a case or a way which is lost is seen by it. The key has the tasks which the cases need.
-NEW310 = {(438, ''): 6, (440, ''): 3, (442, ''): 6, (444, ''): 3, (445, ''): 10, (446, 'T1279'): 6, (447, 'T1279 T1331'): 6, (449, 'T1306'): 2, (450, 'T1306 T1331'): 3, (451, 'T1306'): 2, (452, 'T1278'): 3, (453, 'T1369'): 6, (454, 'T1369'): 3}
+NEW310 = {(438, ''): 6, (440, ''): 3, (442, ''): 6, (444, ''): 3, (445, ''): 16, (445, 'T1306'): 1, (459, ''): 9, (446, ''): 6, (447, 'T1331'): 6, (449, 'T1306'): 2, (450, 'T1306 T1331'): 3, (451, 'T1306'): 2, (452, ''): 3, (453, 'T1369'): 6, (454, 'T1369'): 3}
 NUMBER = {(387, ''): 16, (388, ''): 10, (389, ''): 14, (390, ''): 20, (391, ''): 2, (392, ''): 3, (393, ''): 9, (437, ''): 6, (394, ''): 3, (396, ''): 4, (397, ''): 36,
           (398, ''): 18, (399, ''): 16, (400, ''): 21, (401, ''): 7, (402, 'T1268'): 1, (403, 'T1268'): 1, (404, 'T1268'): 2, (405, 'T1150'): 10, (406, 'T1150'): 9,
-          (407, 'T1277'): 24, (409, 'T1265'): 13, (410, 'T1278'): 7, (411, 'T1334'): 7, (412, 'T1334'): 10, (413, 'T1334'): 9, (414, 'T1323'): 20, (415, 'T1323'): 13,
+          (407, 'T1277'): 24, (409, 'T1265'): 13, (410, 'T1278'): 7, (411, 'T1334'): 7, (412, 'T1334'): 16, (413, 'T1334'): 9, (414, 'T1323'): 20, (415, 'T1323'): 13,
           (416, 'T1331'): 15, (417, 'T1150 T1331'): 6, (418, 'T1228'): 12, (419, 'T1228'): 6, (421, 'T1309'): 6, (422, 'T1309'): 7, (423, 'T1369'): 9, (424, 'T1369'): 13, (425, 'T1150 T1369'): 3,
           (430, 'T1316'): 10, (431, 'T1268 T1316'): 2, (432, 'T1277 T1316'): 8, (433, 'T1150 T1316'): 4, (434, 'T1316'): 6, (435, 'T1316'): 6, (436, 'T1316'): 3,
           **NEW310}

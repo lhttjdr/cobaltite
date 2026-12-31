@@ -176,7 +176,8 @@ M368 = P('M', '01 I PIC 9.\n01 TT.\n   05 TN PIC X(6) OCCURS 3.\n01 PRICE PIC 9(
 PR = P('PRICE-OF', '01 W1 PIC X(8) VALUE "01200080".\n01 W2 PIC X(8) VALUE "0300".\n', '    EVALUATE TRUE\n        WHEN I < 3 SET ADDRESS OF PB TO ADDRESS OF W1\n            MOVE PE(I) TO OUT-P\n        WHEN OTHER SET ADDRESS OF PB TO ADDRESS OF W2\n            MOVE PE(I - 2) TO OUT-P\n    END-EVALUATE\n    GOBACK.\n', link='01 PA PIC X(8).\n01 PB REDEFINES PA.\n   05 PE PIC 9(4) OCCURS 2.\n01 I PIC 9.\n01 OUT-P PIC 9(4).\n', using=' USING I OUT-P')
 J368 = ok('0500\n', files={'list.txt': '\f売上      りんご0120梨    0080桃    0300\n計    0500\n'.encode('cp932').decode('latin1')})
 S368 = {'M.cbl': F(M368).encode('cp932'), 'PRICES.cbl': F(PR).encode('cp932')}
-case('368', S368, SITE + ' --rules unix-mf.toml', files=UX, exp=J368, J=linked(J368), assumed='run.program-names', notes='I+ TOTAL+', ways='rcJKk', K=linkedK(), k=fil(line(F(M368), 'WRITE LR', 2)))
+# with a platform the rule is not assumed any more (T1150 of 309, design/mf-case-default.md)
+case('368', S368, SITE + ' --rules unix-mf.toml', files=UX, exp=J368, J=linked(J368), notes='I+ TOTAL+', ways='rcJKk', K=linkedK(), k=fil(line(F(M368), 'WRITE LR', 2)))
 # ---- 369 T0702 T1209, IBM, a night's update: the master is changed by the main program and by two others, one of which only reads it; one leaves it open
 DEL = '    SELECT {0} ASSIGN TO MASTER ORGANIZATION INDEXED\n        ACCESS DYNAMIC RECORD KEY {0}K FILE STATUS S.\n'
 def sub369(n, b): return P(n, '01 S PIC XX.\n', b, env=DEL.format('G'), fs=fd('G'))
