@@ -231,7 +231,7 @@ Every place which asks `is_plain_group`, for a `PIC X` result and for a group re
 
 A `CALL` in the function which passes the group is a look at all its bytes too, and has the same ways out (MUF-399). A program which only fills the group is called behind one of them.
 
-- **`INITIALIZE` in a compiled program** (`Operation::Fill`; `after_operation`, llvm `undefined.rs`) does what it does in `run`: the marks of READ are forgotten in the whole item, and all marks in the pieces which it fills. So a `FILLER` without a value stays marked (MUF-391).
+- **`INITIALIZE` in a compiled program** (`Operation::Fill`; `fills`, llvm `undefined.rs`) does what it does in `run`: the marks go in the pieces which it fills, and nowhere else. So a `FILLER` without a value stays marked (MUF-391).
 - `unguaranteed` fills the group with spaces, as MUF-237 has it.
 
 The analyses have nothing new: no gate message from `check`, the graph as in slice 1 (MUF-397). Java refuses the source.

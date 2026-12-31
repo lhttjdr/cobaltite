@@ -118,7 +118,7 @@ What this table shows:
 
 A without B is wrong: `ADD 1 TO K TN(K)` with K = 0 would pass over TN(0) and then add to TN(1) without asking whether that is known (CHK-032).
 
-**`run`, compiled programs and Java have both rules.** What is not yet so is under "Known limits": the statements which keep the look of today, and those before which all marks of the program go.
+**`run`, compiled programs and Java have both rules.** What is not yet so is under "Known limits": the statements which keep the look of today.
 
 What the rules rest on:
 
@@ -216,28 +216,89 @@ Every caller of the two functions was gone through; none needs its error of find
 
 ##### Where marks are taken away
 
-**A mark of undefined bytes is taken away only where and when a value is stored there, never before the statement, but for the rows below which say so.** So what gets nothing keeps its marks, whether it was not there or is there and is passed over, and a later use still stops the run (CHK-141 to 145). `stored_into` of `undefined.rs` tells for an operation what it puts something into. `forget_changed` takes nothing for these.
+**A statement takes the marks of what it writes, and no others. A mark goes where and when the value is stored, by the code which stores it.** So what gets nothing keeps its marks, whether it was not there or is there and is passed over, and a later use still stops the run (CHK-141 to 145). There are three ways for a mark to go, and no fourth:
+
+1. A value is stored: `defines` with exactly the bytes stored, in `run` and compiled programs beside the write, in Java in `Area.put` and `Area.fill`.
+2. The storage is gone: `forget(gone)`.
+3. What a program called can change is not known here: the arguments BY REFERENCE, before the CALL (`forget_called`).
+
+**No function forgets "all marks of the program".** `forget_own`, `own_watched`, `forget_changed`, `end_forgotten` and `forget_reads` do not exist, nor `cbl_forget_reads` in the runtime of compiled programs, nor `Cobol.forget` in Java. `Cobol.forget` also took what is not known (`unknown`), and so a NULL which `UNSAFE_NULL=YES` left in a host variable was shown in silence (CHK-181).
 
 | Operation or end | Where its marks go |
 | --- | --- |
 | MOVE, arithmetic, SET of numbers and indexes, READ INTO, WRITE FROM | at the store, as before |
-| INITIALIZE | where a piece is put, so FILLER keeps the marks of HOSTFD, and in run and compiled programs of the returning item of a function. Not so those of READ and ACCEPT: they go in the whole item, FILLER too, though it stays as it was. Not yet |
+| INITIALIZE | where a piece is put, as many bytes as the item has then: with `run.initialize-depending = "as-receiver"` a table with fewer occurrences ends before the last piece (CHK-197). What no piece fills keeps its marks: FILLER, and with REPLACING the items of the other categories (CHK-190 to 192). `run` and compiled programs cut the piece in the same place where they fill (`Operation::Fill`; `fills` for a fixed length, `cbl_fill` for one which changes). Java has no line of its own for it: the class of the record puts each item through `put` |
 | READ, OPEN, CLOSE | where the record area is filled, opened or gone |
 | SET of pointers and of `ADDRESS OF`, also UP BY and DOWN BY, ALLOCATE ... RETURNING | at the store of each pointer, where it was found for that, as the address can change its subscript: `put_address`, `cbl_put_address`, `point_to` of Java (CHK-139, 140, 143, 145, 150, 155, 156) |
 | ACCEPT, from the console, a file, the date and the time, the command line and the environment | at the store. At the end of the file of INDD only the bytes which it filled. Java takes them before the statement: the item is the only one, nothing moves it, and it gets a value or the run ends. **Not yet right in Java at the end of the file of INDD with UDI078 accepted**: the rest of the item keeps what it has and loses its marks (only with `HOSTFD`) |
 | SET of an object reference or to a class | at the store. Java before the statement, for the same reason |
 | STRING, UNSTRING, INSPECT | nothing to take: all of their receiving items are used, so each has to be defined before. The characters which they fill are defined there |
 | EXEC SQL INTO, EXEC CICS INTO and SET, EXEC DLI INTO, JSON GENERATE and PARSE, XML GENERATE | at the store, in the storage of each (`bytes_mut`) |
-| Each `None` of `stored_into`: SORT and MERGE (`SortBegin`, `SortUsing`, `SortRecords`, `SortDeclared`, `SortGiving`, `SortEnd`, `SortTable`), RETURN, FREE, CANCEL, the lines of reports (`Print`, `PrintPage`), PERFORM of a section with parameters (`SaveFrame`, `RestoreFrame`), RECEIVE, SEND, PURGE, ENABLE and DISABLE, ACCEPT MESSAGE COUNT, DISPLAY, ACCEPT and CALL for the screen. Of `end_forgotten`: XML PARSE (`XmlEvent`), STOP of a SORT by SORT-RETURN (`StopSort`) | **all marks of the program go before the statement**: nothing tells what these fill. Not yet: a later use is silent (CHK-152 to 154) |
+| SORT and MERGE (`SortBegin`, `SortUsing`, `SortRecords`, `SortDeclared`, `SortGiving`, `SortEnd`, `StopSort`), `Release` | nothing of the program is stored, but for SORT-RETURN and a FILE STATUS, each defined where it is set |
+| RETURN | the record of the SD, all of it, when a record came. At the end nothing is stored, so its marks stay (CHK-174 to 176) |
+| SORT of a table, FREE (the pointer) | nothing to take: the item is used, so it is defined before |
+| CANCEL, lines of a report (`Print`, `PrintPage`) | nothing of this program is stored |
+| Storage which is gone: FREE, `CBL_FREE_MEM`, FREEMAIN; LOCAL-STORAGE and the copies of arguments when a program comes back; a program cancelled; the levels of CICS | in `forget` of `pointers.rs`, undefined and not known alike (CHK-178, 179). So memory which ALLOCATE gets again, and LOCAL-STORAGE which gets its VALUE again, begin without marks. Whoever gives such storage out asks for nothing |
+| PERFORM of a section with parameters (`SaveFrame`, `RestoreFrame`), `run` and compiled programs | both kinds of marks go with the bytes of the frame: kept with them, given back with them ("The frame of a section" below; CHK-184, 185, 187) |
+| XML PARSE (`Markup`, `XmlEvent`) | XML-CODE, XML-EVENT and XML-TEXT, where each is set |
+| ACCEPT at a position | the bytes which are put into the item. A field in which nothing was typed is not stored, so its item keeps its marks (CHK-188, 189); CURSOR and CRT STATUS where they are set |
+| DISPLAY and CALL for the screen | nothing is stored but what `CALL` gives back, where it is put |
+| RECEIVE, SEND, PURGE, ENABLE and DISABLE, ACCEPT MESSAGE COUNT | INTO as many bytes as came; the area of the CD after it was written. No dialect has both such marks and a CD (`communication = "none"` for IBM and Micro Focus), so only a rule file of a user can come here, and no case shows it. The same for SORT-RETURN: it is a number, which no statement leaves undefined |
 | CALL, INVOKE, LINK, XCTL and functions: the arguments BY REFERENCE | before the program is entered: it does not tell the one which called what it fills. Of an argument which is not there none (CHK-138) |
 | CALL and INVOKE ... RETURNING | where the item gets the value (`call_forgotten_before`, [unknown-contents.md](unknown-contents.md), "After the CALL"; CHK-142, 146, 147, 160 to 168), in `run`, compiled programs and Java, in a program which can have undefined bytes: a file whose record can be left short, HOSTFD, or an item of ACCEPT ... FROM ENVIRONMENT. A function gives its value into an item of its own, which no statement can name. Who stores the value clears the mark: `run` where it writes; compiled programs in `cbl_move_to`, with the copy from the system area (CHK-168), and where the runtime answered an INVOKE (class library, `new`); Java at the end of `call_one` for a CALL and of `invoke` for an INVOKE. A description of the input, and the routines of the library, mark what they put; DL/I, MQ, OpenTP1, Oracle and unit-test routines put nothing into the item |
+
+##### `stored_into` and which programs carry marks
+
+`stored_into(program, operation) -> Vec<&Place>`, without `Option`: what the operation puts something into, as far as its places are told here. It matches each variant by name, without `_`. An empty list means one of two things, and the comment at the variant says which: nothing of the program is stored, or who stores it defines it, and the places are told elsewhere (`unknown::places`). It says nothing about marks any more. Readers:
+
+| Reader | What it takes from it |
+| --- | --- |
+| Java, `undefined_before` | the item of ACCEPT and of SET of an object, which it defines before the statement; `undefined_places`, the variables of loops |
+| `flow_trace.rs` | what is `Written`. The new empty lists change no line: the record of RETURN, the pointer of FREE and the items of the screen come from `places`, as `Either`, as now |
+
+`carries_marks` asks two questions of its own, each without `_`:
+
+- `reads_unasked(operation)`: whether the statement can read or show bytes without asking for their marks, or names an item which the program does not have. **In a program with one of these a MOVE is the use, as now**: STRING, UNSTRING, INSPECT, `Outside`, `Markup`; ACCEPT at a position, which shows what its item holds; the statements of a CD, whose area is not asked for undefined bytes; `Print`, as the receiver of its MOVEs is `(line of a report)`, which says nothing to a user; and `SaveFrame`, as Java passes an argument through a variable, which has no marks (CHK-172, 183, 186).
+- `lets_marks_go(end)`: true for CALL, INVOKE, a function of the user (`Activate`), LINK and XCTL: a program called sees and changes storage which is not followed here. **Only these.** XML PARSE and the end of a SORT are not among them.
+
+`is_followed` stays for Java, which looks at the operations of a statement in two passes. `forgetting` goes: `run` and compiled programs asked it only whether to forget, and `has_tracked` tells whether a program has such code at all. In `undefined_before` of Java `forgets_all`, `ends_known` and the owner of a mark (`Undefined.owner`, the last argument of `readTo` and `carry`) go with `Cobol.forget`, as nothing else reads them.
+
+**The trap:** if CALL, INVOKE, `Activate`, LINK or XCTL gives "goes on", programs with a CALL carry marks, and then some of them go on where they have to stop. MUF-139 and MUF-237 (`groups_as_results`), the CALLs of `ibm_rest_of_area_forgetting` and MLM-147 hold it.
+
+So programs with SORT, SORT of a table, CANCEL, FREE or DISPLAY on the screen now carry marks, if they have none of the others: a MOVE goes on, and the copy stops the run where it is used (CHK-173).
+
+- **Java carries at RELEASE FROM as at WRITE FROM** (`is_write` has `releaseStatement`): the record gets the marks after the MOVE, and is then looked at, by `defined_places` of the record, before it is added to the sort. Else Java asks for all of the item after FROM, and stops where a shorter record takes only its defined bytes (CHK-177).
+
+##### DISPLAY at a position
+
+**DISPLAY on the screen asks for undefined bytes as DISPLAY does.** `bytes`, `number_in`, `number` and `characters` of both `screens.rs` ask for both kinds of marks: `run` by `check_defined` of the bytes found, compiled programs by `check_read`; a number (a line, a column, SIZE, a colour) by `check_used` where its expression is compiled. All readers in `description/src/screens.rs` go through these four, so ACCEPT asks for CURSOR, CONTROL, LINE and COLUMN too.
+
+**One read does not ask: the old contents of the field of an ACCEPT.** It gets `contents(item)`, a function of its own in the trait `Executes`, which asks for what is not known, as today, and not for undefined bytes. Two callers: the fields of `accept_on_screen` in `screens.rs`, and those of `gnucobol.rs`. ACCEPT gives the item a value, so a program which does it right after `ACCEPT ... FROM ENVIRONMENT` is valid (CHK-188); it shows the old bytes on the way, which the guide tells.
+
+##### The frame of a section
+
+`KeptFrames` of `performs.rs` keeps the bytes of a frame. It gets a second list beside them, `marks: Vec<(usize, KeptMarks)>`, with the place in `all` it belongs to:
+
+```rust
+pub struct KeptMarks { undefined: Vec<Taken>, unknown: Vec<Vec<(Range<usize>, String)>> }   // one of each for each range of the frame, in their order
+```
+
+1. `SaveFrame`: if there are marks of any kind in the run, and some in the ranges, `keep_marks` puts them beside the entry just made. Without marks nothing is allocated: a recursion of a million PERFORMs costs what it costs now.
+2. `RestoreFrame`: `give_back` gives the bytes and the marks of the entry. For each range: `defines(range)`, then the marks kept go back to their places. An entry without marks only defines.
+3. An entry which is left, as its PERFORM did not come back, takes its marks with it: `give_back` drops each `marks` whose place is not in `all` any more.
+
+- `Marks::take` refuses a mark of ACCEPT, as a MOVE uses it. The frame takes them all: `Marks::kept(range) -> Taken` is `take` without that refusal, and `take` calls it. They go back with `carry`.
+- `run` and compiled programs both use it: `save_frame`, `restore_frame`; `cbl_save_frame`, `cbl_restore_frame`. The ranges are those of the frame, plus the start of the memory.
+- The count of a PERFORM with TIMES is a frame too. It is a number of the compiler and never has marks.
+- **Java keeps no marks here, and needs none for undefined bytes:** ACCEPT ... FROM ENVIRONMENT is refused, and a program with such a PERFORM carries nothing, so no local of a section can have one. Its `Area.saved()` and `restore` keep characters alone; who makes marks in LOCAL-STORAGE or in locals in Java has to add them there.
+- **Java has to look at the argument.** The MOVE into the parameter stands at the argument and not at the PERFORM, so `undefined_before` does not see it, and `PERFORM P(VALUE UR)` with HOSTFD shows the undefined bytes in P. `invoke_section` writes `defined_places(used(o))` before each of its `arguments` (CHK-186).
 
 #### Compiled programs
 
 1. `check_used` and `check_known` of `emit/undefined.rs` write **one `if_there` for each place**, and in it the call of `cbl_used` or `cbl_known`. One for the whole list would hide the next place behind the first one which is missing (CHK-062). For an operation or end which does not pass over, `place` as now. The question whether there are such bytes at all stays around the list. A place which is always there has the code of now.
 2. `look_at_turn(operation, n)` of `Gen` is as in `run`, each of its two lists behind `cbl_some_undefined` or `cbl_some_not_known`, and stands directly before each `shares_late(&mut late, n)`: in MOVE, `Compute` and twice in each of the two divisions; and before each `put_address` of `Point`. `cbl_ask` forgets a fault which is pending; there is none at these places, as each is behind `cbl_computed` or before anything is computed.
 3. `Compute` is not written inline if `follows_not_known` and `first_at_turn` is a receiver of it. With undefined bytes nothing is inline already (`inlines`).
-4. `forget`, for the arguments of a CALL, passes over a place which is not there as a look does, and leaves all other marks. The runtime defines what it stores (`defines`, no longer `knows` alone, in ACCEPT, SET of pointers and of objects).
+4. `forget`, for the arguments of a CALL, passes over a place which is not there as a look does, and leaves all other marks. The runtime defines what it stores: `defines`, not `knows` alone. **`knows` alone is right only where the code around it leaves the undefined marks to another place**, and each caller says so. RETURN (`cbl_return_record`), SORT-RETURN (`set_sort_return`), the two `put` of `screens.rs`, RECEIVE, `cbl_fill` and `forget` call `defines`; without that a valid program stops (CHK-174, 175, 188).
 5. `is_routine_called` finds the name with `if_there`; not there is "no routine" (CHK-075).
 6. `check_known_given` of `emit/library.rs`: the same `if_there` for each argument (CHK-070).
 7. `before_condition` with `cbl_used_with_zero`: `if_there`, behind `cbl_some_undefined`.
@@ -274,6 +335,13 @@ Not of this part: Java does ON SIZE ERROR in `COMPUTE C = E(K) + 1 / K` of Micro
 | **A shorter record (IBM; Micro Focus with HOSTFD) or ACCEPT ... FROM ENVIRONMENT without the variable: a CALL or INVOKE whose item of RETURNING gets nothing, or SET of pointers one of which moves another, and later a use of undefined bytes** | **goes on with what is in the bytes, in some of these cases** | **stops** at the later use (CHK-142 to 147, 160 to 162) |
 | **Micro Focus: a program with SET of a pointer UP BY or DOWN BY, a use behind it of bytes which ACCEPT ... FROM ENVIRONMENT left undefined** | **goes on: all marks are forgotten before the SET** | **stops** at the use (CHK-155). The bytes which READ left undefined with HOSTFD stopped before too (CHK-159) |
 | Micro Focus with HOSTFD: the same program does a MOVE from an item of characters or a group to such items of its own, without CALL, INSPECT, STRING, UNSTRING, JSON, XML and ACCEPT ... FROM ENVIRONMENT | stops at the MOVE | goes on, and the marks go with the bytes (CHK-156) |
+| **A shorter record (IBM; Micro Focus with HOSTFD) or ACCEPT ... FROM ENVIRONMENT without the variable; then SORT, MERGE, RETURN, SORT of a table, FREE, CANCEL, XML PARSE, a report, a PERFORM with parameters or a statement for the screen; and then a use of the undefined bytes** | **goes on with what is in the bytes** | **stops** at the use (CHK-152 to 154, 169 to 172, 180, 184) |
+| **The same, and then DISPLAY of these bytes at a position** | **shows them** | **stops** (CHK-182) |
+| **INITIALIZE of a record with FILLER after a shorter record, and then a use of the whole record, also WRITE of it** | **goes on** | **stops** (CHK-190 to 193). Way out: `MOVE SPACES TO` the record before the INITIALIZE (CHK-198) |
+| **Java, Pro*COBOL with `UNSAFE_NULL=YES` and HOSTFD: a NULL, then CANCEL, SORT, FREE, or INITIALIZE ... REPLACING of the record which has the host variable** | **shows what is in the host variable; `run` stopped** | **stops** as `run` (CHK-181, 199) |
+| **Java, Micro Focus with HOSTFD: PERFORM of a section with the rest of a shorter record as an argument** | **the section shows what is in the bytes; `run` stopped** | **stops** as `run` (CHK-186) |
+| The same programs with a MOVE of the undefined bytes and without CALL and the statements which carry nothing | stops at the MOVE | goes on, and stops where the copy is used (CHK-173) |
+| Micro Focus: LOCAL-STORAGE which ACCEPT ... FROM ENVIRONMENT left undefined, and the next CALL of the program; the same with memory which was freed and is allocated again | stops, though the item has its VALUE, or INITIALIZED filled it | goes on (CHK-178, 179) |
 | `COMPUTE K E(TN(K)) = 2`, `MOVE`, REMAINDER, the TN of the new K not known | stops: a subscript of E is 0, or 8224 | stops for TN |
 | `COMPUTE C = 1 / K + E(K)` without ON SIZE ERROR | stops for the subscript | stops for the division by zero |
 
@@ -297,6 +365,8 @@ What turns the looks on, and how far they reach:
 - [calls.md](../docs/using/calls.md) tells in the first paragraph of "Translated programs which stop where run stops" that a compiled program refuses `rest = "unknown"`, and points to the page above.
 - `the_guide` of `looks.rs` (CALLS-1249) runs the examples `LOOKS` and `TURN` of that page and the statements of its table, and the test of `unspecified.rs` for CALLS-1369 runs `LOOKS` compiled.
 - No compatibility table names this.
+- **For the marks of other statements:** a part "Undefined bytes after SORT, CANCEL, INITIALIZE and other statements" of the same page (en, zh, ja), and one line in its table. It says who is affected (IBM: a program which reads a shorter record; Micro Focus: ACCEPT ... FROM ENVIRONMENT without the variable, and HOSTFD), the old and new results of the table "Old and new", and the ways out, each with an example which a test runs: use only what the record has (`R(1:LEN)`), fill the rest after the READ (`IF LEN < 12 MOVE SPACES TO R(LEN + 1:) END-IF`; before the READ it does not help, as the READ makes the rest undefined again), or `MOVE SPACES TO` the record before the INITIALIZE (CHK-198), and for ACCEPT `ON EXCEPTION MOVE "none" TO G`. It names the two things which stay silent or stop early: ACCEPT at a position shows the old bytes; a CALL with a GLOBAL file or a record with OCCURS DEPENDING ON asks for the whole record.
+- The second half of "Not yet so" at the end of "Receivers and subscripts while bytes are not known", from "And some statements still take all bytes" on, goes in the three languages.
 
 ## 6. How each takes it
 
@@ -378,7 +448,8 @@ Each with the old and the new TN given a value or not: 8 x 4 for each dialect, `
 - For EXEC SQL, EXEC CICS, EXEC DLI, JSON and XML how much of an item is read is known only when it is read. Their storage checks it there; the list has what finds that storage.
 - Defects, not yet corrected: the count of a table before a FILE STATUS or RELATIVE KEY is read when the statement was done, and the subscripts and lengths of GIVING and RETURNING when the item is looked for. Neither is looked at for undefined or unknown bytes (CHK-026, CHK-027). `unlisted.tsv` has them with the roles `after` and `returning`.
 - The recorder has no list for what a statement does after a program which it called has come back, and none for bytes without a place.
-- Before the statements which section 5, "Where marks are taken away", names all marks of the program go.
+- A program with a report, STRING, UNSTRING, INSPECT, ACCEPT from outside or at a position, JSON or XML carries no marks: a MOVE of undefined bytes stops there, though the copy is perhaps never read.
+- ACCEPT at a position shows the undefined bytes of its item on the screen (section 5, "DISPLAY at a position").
 - Two faults at one turn: Java can name the other one (section 5, "Java").
 - **An operand which the statement moves after the look found it is used without a look.** Defects of today, in statements which keep the look: EXEC CICS (CHK-132), EXEC DLI (CHK-133), a CALL of the MQI or of OpenTP1 in `run` (CHK-134, 135), COUNT IN of XML and JSON GENERATE (CHK-127).
 - STRING, UNSTRING and INSPECT of GnuCOBOL, which finds their operands in turn: the look stands before the statement, with the subscripts of before. So `run` and compiled programs stop for a place which is not there then, and use one which was moved without a look; Java passes over the first too, and goes on.
