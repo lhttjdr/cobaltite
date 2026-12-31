@@ -42,17 +42,21 @@ impl Page {
         git(folder.path(), &["init", "-q", "-b", "main", "repository"]);
         git(&repository, &["add", "."]);
         git(&repository, &["commit", "-qm", "a"]);
-        let service = Service::start(Paths {
+        let service = Page::start(&folder);
+        let service = service.unwrap();
+        service.load(&server()).unwrap();
+        Page { service, folder }
+    }
+
+    fn start(folder: &tempfile::TempDir) -> Result<Service, pm_api::Refusal> {
+        Service::start(Paths {
             database: folder.path().join("pm.db"),
-            repository,
+            repository: folder.path().join("repository"),
             transcripts: folder.path().join("projects"),
             spool: folder.path().join("spool"),
             revision: "main".into(),
             pool: folder.path().join("pool"),
-        });
-        let service = service.unwrap();
-        service.load(&server()).unwrap();
-        Page { service, folder }
+        })
     }
 
     async fn ask(&self, method: Method, path: &str, key: &str, body: Value) -> (u16, Value) {
@@ -236,4 +240,41 @@ async fn a_body_with_another_word_is_refused_and_a_refusal_has_its_status() {
         .set_payload(r#"{"transition":"leave_out","why":"a"}"#);
     let answer = test::call_service(&app, foreign.to_request()).await;
     assert_eq!(answer.status().as_u16(), 401);
+}
+
+/// `main` has still the types of the program before: the database of before is not moved.
+#[actix_web::test]
+async fn without_the_types_the_old_database_stays() {
+    let page = Page::new();
+    let folder = page.folder;
+    drop(page.service);
+    let database = folder.path().join("pm.db");
+    for end in ["", "-wal", "-shm"] {
+        let _ = std::fs::remove_file(format!("{}{end}", database.display()));
+    }
+    let old = rusqlite::Connection::open(&database).unwrap();
+    let tables = include_str!("../../core/tests/old/0001.sql");
+    old.execute_batch(tables).unwrap();
+    old.pragma_update(None, "user_version", 1).unwrap();
+    drop(old);
+    let before = std::fs::read(&database).unwrap();
+    let repository = folder.path().join("repository");
+    let types = repository.join("tools/pm/templates");
+    let new = std::fs::read_to_string(types.join("software.toml")).unwrap();
+    std::fs::write(types.join("software.toml"), new.replace("[[task", "[[step")).unwrap();
+    std::fs::remove_file(types.join("sprint.toml")).unwrap();
+    git(&repository, &["commit", "-qam", "b"]);
+    let refused = Page::start(&folder).err().unwrap().message;
+    assert!(
+        refused.starts_with(
+            "The types of main cannot be read by this program, so the database stays as it is"
+        ),
+        "{refused}"
+    );
+    assert!(refused.ends_with("missing: software, sprint"), "{refused}");
+    assert_eq!(std::fs::read(&database).unwrap(), before);
+    assert!(!folder.path().join("pm-steps.db").exists());
+    git(&repository, &["revert", "--no-edit", "HEAD"]);
+    Page::start(&folder).unwrap();
+    assert!(folder.path().join("pm-steps.db").exists());
 }

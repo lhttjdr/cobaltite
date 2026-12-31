@@ -1172,7 +1172,12 @@ async fn a_sprint_and_a_delivery_by_their_addresses() {
         (&refused["pushable"], &refused["refused"]["error"]),
         (&json!(false), &json!("delivery_unfinished"))
     );
-    for task in ["/api/tasks/B001-1/skip", "/api/tasks/B001-2/skip"] {
+    for task in [
+        "/api/tasks/B001-1/skip",
+        "/api/tasks/B001-2/skip",
+        "/api/tasks/B001-3/skip",
+        "/api/tasks/B001-4/skip",
+    ] {
         assert_eq!(send(Method::POST, task, json!({ "why": "a" })).await.0, 200);
     }
     assert_eq!(

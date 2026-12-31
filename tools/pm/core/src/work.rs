@@ -157,9 +157,16 @@ impl Place {
 
     /// The first task before this one which is neither done nor left out.
     pub fn open_before(&self) -> Option<&Fields> {
+        let key = self.tasks.get(self.at).map(|t| text(t, "key"));
         self.tasks[..self.at]
             .iter()
+            .filter(|s| key.is_none_or(|key| self.template.builds_on(key, text(s, "key"))))
             .find(|s| !matches!(text(s, "state"), "done" | "skipped" | "unrecorded"))
+    }
+
+    /// 推送 of a delivery: nobody works at it, it is done by the push.
+    pub fn is_push(&self) -> bool {
+        self.is("delivery") && self.key() == crate::delivery::PUSH
     }
 }
 
@@ -575,19 +582,25 @@ pub(crate) fn dispatch(tx: &mut Tx<'_>, roles: &Roles, wanted: &Dispatch) -> Res
     }
 
     // The user
-    if let Some(role) = fitting.iter().find(|r| roles.many(r)) {
-        return Err(bad(format!(
-            "{role} works in its own session and is not dispatched."
-        )));
+    let alone = |role: &str| {
+        let words = format!("{role} works in its own session and is not dispatched.");
+        Err(bad(words))
+    };
+    let (own, sent): (Vec<_>, Vec<_>) = fitting.iter().cloned().partition(|r| roles.many(r));
+    let asked = wanted.role.as_ref().filter(|r| roles.many(r));
+    if let Some(role) = asked.or(own.first().filter(|_| sent.is_empty())) {
+        return alone(role);
     }
     let (user, why, new) = match &wanted.user {
-        Some(user) => (
-            named(tx, &place, duty, user, wanted.role.as_deref())?,
-            "named",
-            false,
-        ),
+        Some(user) => {
+            let user = named(tx, &place, duty, user, wanted.role.as_deref())?;
+            if roles.many(text(&user, "role")) {
+                return alone(text(&user, "id"));
+            }
+            (user, "named", false)
+        }
         None => {
-            let role = match (&wanted.role, fitting) {
+            let role = match (&wanted.role, sent.as_slice()) {
                 (Some(role), _) => role,
                 (None, [only]) => only,
                 (None, several) => {
@@ -687,7 +700,11 @@ fn fits(place: &Place, duty: Duty, role: &str) -> Result<()> {
 
 /// What must hold before anybody writes at a task.
 pub(crate) fn may_begin(tx: &Tx<'_>, place: &Place) -> Result<()> {
+    if place.is_push() {
+        return Err(crate::delivery::by_the_push(place));
+    }
     in_order(place, "begun")?;
+    crate::delivery::may_test(tx, place)?;
     cause_is_known(tx, place)?;
     if !place.is("issue") {
         return Ok(());
@@ -1090,6 +1107,7 @@ pub(crate) fn start(tx: &mut Tx<'_>, who: &Actor, task: &str) -> Result<Done> {
         match place.state() {
             "todo" | "returned" | "blocked" => {
                 in_order(&place, "begun")?;
+                crate::delivery::may_test(tx, &place)?;
                 cause_is_known(tx, &place)?;
                 tx.set_item(task, json!({ "state": "doing" }))?;
             }
@@ -1144,7 +1162,11 @@ pub(crate) fn open_after(
     at: usize,
 ) -> Result<Vec<Value>> {
     let mut opened = Vec::new();
-    for task in &place.tasks[at + 1..] {
+    let key = text(&place.tasks[at], "key");
+    let later = place.tasks[at + 1..]
+        .iter()
+        .filter(|t| place.template.builds_on(text(t, "key"), key));
+    for task in later {
         let id = text(task, "id");
         release_all(tx, roles, id, "an earlier task was opened again")?;
         if !matches!(text(task, "state"), "todo" | "skipped") {
@@ -1652,6 +1674,9 @@ pub(crate) fn skip(
 ) -> Result<Done> {
     let place = Place::of(tx, task)?;
     reason(why)?;
+    if place.is_push() {
+        return Err(crate::delivery::by_the_push(&place));
+    }
     // A review or a test is not left out by the one who waits for it: the PM leaves out what the template names for a small
     // issue, and nothing of a delivery.
     if user["kind"] != json!("human") {

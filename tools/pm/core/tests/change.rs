@@ -786,7 +786,7 @@ fn the_push_takes_the_commit_or_the_tip_of_main() {
             test.no(push.clone()),
             (
                 Code::DeliveryUnfinished,
-                "B001 还不能推送：集成用例、集成测试还没有完成。".into()
+                "B001 还不能推送：集成用例、合并、集成测试、文档检查还没有完成。".into()
             )
         );
         let page = test.page("B001");
@@ -794,12 +794,12 @@ fn the_push_takes_the_commit_or_the_tip_of_main() {
             refused(&page.tasks[4]),
             [("push", Some(Need::BeforeDone)), ("leave_out", None)]
         );
-        // 合并 has no row of its own: nothing is done to the task whose row has that number.
-        assert!(page.tasks[1].transitions.is_empty());
-        assert_eq!(test.no(step("B001-2", "start")).0, Code::NotFound);
-        test.done("human", why("B001-1", "leave_out"));
-        test.done("human", why("B001-3", "leave_out"));
-        assert_eq!(test.states("B001"), "skipped skipped");
+        assert_eq!(test.no(step("B001-2", "start")).0, Code::TaskOrder);
+        assert_eq!(test.no(step("B001-6", "start")).0, Code::NotFound);
+        for n in 1..5 {
+            test.done("human", why(&format!("B001-{n}"), "leave_out"));
+        }
+        assert_eq!(test.states("B001"), "skipped skipped skipped skipped todo");
         let commit = match given {
             Some(commit) => commit.to_owned(),
             None => {
@@ -955,8 +955,8 @@ fn delivery_of_all(test: &mut Test) {
     repository(test);
     let open = OpenDelivery::default();
     test.done("pm", Request::OpenDelivery { open });
-    for task in ["B001-1", "B001-3"] {
-        test.done("human", why(task, "leave_out"));
+    for n in 1..=4 {
+        test.done("human", why(&format!("B001-{n}"), "leave_out"));
     }
 }
 
@@ -1018,36 +1018,83 @@ fn a_blocked_issue_makes_the_integration_test_due_again() {
     std::fs::write(test.folder.path().join("ledger/it/B001.md"), "").unwrap();
     test.write("B001-1", "integration-designer");
     test.review("B001-1");
-    let page = test.page("B001");
-    assert_eq!(page.tasks[2].transitions[0].confirm, []);
+    test.done("human", why("B001-2", "leave_out"));
     let tester = test.agent("merge-tester");
     test.done("human", begin("B001-3", &tester));
-    let page = test.page("B001");
-    let submit = page.tasks[2].transitions.iter().find(|t| t.id == "submit");
-    let asked: Vec<_> = submit
-        .unwrap()
-        .confirm
-        .iter()
-        .map(|c| c.id.clone())
-        .collect();
-    assert_eq!(asked.len(), 4);
-    // The row of it has another number yet.
-    let mut handed: Submit = from(json!({ "what": "all green" }));
-    handed.confirm = asked;
-    test.done("human", why("B001-3", "put_back"));
-    let tester = test.done("pm", dispatch("B001-2")).more["user"].clone();
-    let tester = tester.as_str().unwrap();
-    test.done(tester, start("B001-2"));
-    handed.for_user = None;
-    test.done(
-        tester,
-        Request::Submit {
-            task: "B001-2".into(),
-            submit: handed,
-        },
-    );
+    let points = [
+        "compile-check-rust",
+        "compile-check-java",
+        "full-test-green",
+        "output-read",
+    ];
+    let submit = |confirm: &[&str]| {
+        let by = json!({ "transition": "submit", "what": "全绿", "confirm": confirm });
+        shift("B001-3", by)
+    };
+    assert_eq!(test.no(submit(&points[1..])).0, Code::ConfirmMissing);
+    test.done("human", submit(&points));
     test.done("human", step("B001-3", "pass"));
-    assert_eq!(test.states("B001"), "done done");
+    assert_eq!(test.states("B001"), "done skipped done todo todo");
     test.done("human", flag("T0001", "结果不对", None));
-    assert_eq!(test.states("B001"), "done todo");
+    assert_eq!(test.states("B001"), "done skipped todo todo todo");
+}
+
+/// Each task of a delivery has one number: that of the board, of the verbs of the agents and of its row.
+#[test]
+fn a_whole_delivery_by_the_numbers_of_the_board() {
+    let mut test = Test::with_issue();
+    test.ready("T0001");
+    let open = OpenDelivery::default();
+    test.done("pm", Request::OpenDelivery { open });
+    std::fs::write(test.folder.path().join("ledger/it/B001.md"), "").unwrap();
+    let kinds = [
+        ("itdesign", "integration-designer"),
+        ("merge", "merge-tester"),
+        ("it", "merge-tester"),
+        ("docscheck", "docs-writer"),
+        ("push", ""),
+    ];
+    for (n, (kind, role)) in (1..).zip(kinds) {
+        let task = format!("B001-{n}");
+        let row = test.item(&task, &[]);
+        assert_eq!((&row["id"], &row["key"]), (&json!(task), &json!(kind)));
+        // 受阻 is at this one and at no other.
+        test.done("human", flag(&task, "等机器", None));
+        let page = test.page("B001");
+        let flagged: Vec<_> = page
+            .tasks
+            .iter()
+            .filter(|t| t.row.flag.is_some())
+            .map(|t| t.row.id.as_str())
+            .collect();
+        assert_eq!(flagged, [task.as_str()]);
+        assert_eq!(page.tasks[n - 1].row.kind.id, kind);
+        if kind == "push" {
+            let bare = step(&task, "push");
+            assert_eq!(test.no(bare).0, Code::Flagged);
+            test.done("human", unflag(&task));
+            repository(&test);
+            test.done("human", push(None, &["docs-read", "precheck-clean"]));
+            continue;
+        }
+        let user = test.agent(role);
+        assert_eq!(test.no(begin(&task, &user)).0, Code::Flagged);
+        test.done("human", unflag(&task));
+        test.done("human", begin(&task, &user));
+        let ways = test.page("B001").tasks[n - 1].transitions.clone();
+        let submit = ways.iter().find(|t| t.id == "submit").unwrap();
+        let confirm: Vec<_> = submit.confirm.iter().map(|c| c.id.clone()).collect();
+        let submit = json!({ "transition": "submit", "what": "做完了", "confirm": confirm });
+        test.done("human", shift(&task, submit));
+        if matches!(kind, "itdesign" | "it") {
+            assert_eq!(test.item(&task, &[])["state"], "review");
+            test.done("human", step(&task, "pass"));
+        }
+        assert_eq!(test.item(&task, &[])["state"], "done");
+        let events = &test.page("B001").tasks[n - 1].events;
+        assert!(!events.is_empty(), "{task}");
+    }
+    assert_eq!(test.item("B001", &[])["state"], "pushed");
+    assert!(test.page("T0001").pushed.is_some());
+    test.tables();
 }

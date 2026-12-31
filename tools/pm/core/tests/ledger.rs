@@ -335,7 +335,7 @@ fn everything_is_taken_over() {
             test.states("B306"),
             table(&test, "SELECT count(*) FROM sprint")
         ),
-        ("done todo".into(), vec!["0".to_owned()])
+        ("done todo todo todo todo".into(), vec!["0".to_owned()])
     );
 
     // Texts, log and times.
@@ -1487,12 +1487,13 @@ fn work_of_every_kind(test: &mut Test) {
         .unwrap()
         .to_owned();
     test.done(&reviewer, pass("B307-1"));
-    let tester = test.done("pm", dispatch("B307-2")).more["user"]
+    test.write("B307-2", "merge-tester");
+    let tester = test.done("pm", dispatch("B307-3")).more["user"]
         .as_str()
         .unwrap()
         .to_owned();
     let handed = || Request::Submit {
-        task: words("B307-2"),
+        task: words("B307-3"),
         submit: Submit {
             what: words("green"),
             commits: vec![],
@@ -1507,16 +1508,17 @@ fn work_of_every_kind(test: &mut Test) {
             .to_vec(),
         },
     };
-    test.done(&tester, start("B307-2"));
+    test.done(&tester, start("B307-3"));
     test.done(&tester, handed());
-    let reviewer = test.done("pm", dispatch("B307-2")).more["user"]
+    let reviewer = test.done("pm", dispatch("B307-3")).more["user"]
         .as_str()
         .unwrap()
         .to_owned();
-    test.done(&reviewer, give_back("B307-2", Some("join")));
-    test.done(&tester, start("B307-2"));
+    test.done(&reviewer, give_back("B307-3", Some("join")));
+    test.done(&tester, start("B307-3"));
     test.done(&tester, handed());
-    test.review("B307-2");
+    test.review("B307-3");
+    test.write("B307-4", "docs-writer");
     let (one, other) = (words("T0002"), words("T0103"));
     test.done(
         "pm",
@@ -1632,7 +1634,7 @@ fn work_of_every_kind(test: &mut Test) {
             issue: words("T0103"),
         },
     );
-    for n in [1, 2] {
+    for n in 1..5 {
         test.done(
             "human",
             Request::Skip {

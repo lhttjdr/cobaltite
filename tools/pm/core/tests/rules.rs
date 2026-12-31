@@ -775,6 +775,7 @@ fn each_rule_refuses_and_does_not_beside_it() {
         Code::SprintScope,
         Code::GoalFixed,
         Code::DeliveryOpen,
+        Code::CarriedAlready,
         Code::NotThrough,
         Code::DeliveryUnfinished,
         Code::ConfirmMissing,

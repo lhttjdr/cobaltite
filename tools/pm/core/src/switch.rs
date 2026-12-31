@@ -184,6 +184,7 @@ pub(crate) fn switch(
     roles: &Roles,
     table: &str,
     in_next: &dyn Fn(&str) -> bool,
+    ledger: &std::path::Path,
 ) -> Result<Vec<Given>> {
     if !crate::ledger::mirrors(tx)? {
         return Err(bad("The files do not rule: there is nothing to switch."));
@@ -198,6 +199,11 @@ pub(crate) fn switch(
     };
     keep_version(tx, &server, "setting", "mode", "service")?;
     end(tx, "set_mode", None, "the switch".into())?;
+    for (task, state) in crate::facts::only_told(tx, ledger)? {
+        tx.set_item(&task, json!({ "state": state }))?;
+        let told = format!("the switch: the PM says {state}");
+        end(tx, "adopt", Some(&task), told)?;
+    }
     let (mut given, mut problems) = (Vec::new(), Vec::new());
     // The past first: who may go on at a task depends on who had which duty at all of them.
     let (now, past_ones): (Vec<_>, Vec<_>) = lines.iter().partition(|l| l.now());

@@ -32,7 +32,7 @@ pub(crate) fn load(connection: &Connection, now: i64) -> Result<Load> {
     };
     let mut reviews: BTreeMap<String, (i64, i64)> = BTreeMap::new();
     for owner in owners(connection)? {
-        let Some(task) = owner.next().filter(|s| waits_for_reviewer(s)) else {
+        let Some(task) = owner.tasks.iter().find(|s| s.turn && waits_for_reviewer(s)) else {
             continue;
         };
         let role = task
@@ -108,6 +108,8 @@ struct At {
     author: Option<String>,
     reviewer: Option<String>,
     last_author: Option<String>,
+    /// It is open, and all it builds on is done.
+    turn: bool,
     definition: Kind,
 }
 
@@ -172,22 +174,29 @@ fn owners(connection: &Connection) -> Result<Vec<Owner>> {
             text(&row, "template").to_owned(),
             number_of(&row, "template_version"),
         ));
-        let mut own = Vec::new();
+        let mut own: Vec<At> = Vec::new();
         for task in query(connection, tasks, &[&text(&row, "id")])? {
             let word = |name: &str| task[name].as_str().map(str::to_owned);
-            let Some(definition) = template.and_then(|t| t.task(text(&task, "key"))).cloned()
+            let key = text(&task, "key");
+            let Some((template, definition)) = template.and_then(|t| Some((t, t.task(key)?)))
             else {
                 continue;
             };
+            if text(&row, "kind") == "delivery" && key == crate::delivery::PUSH {
+                continue; // nobody is sent there
+            }
+            let is_over = |state: &str| OVER.contains(&state);
+            let waits = |t: &At| !is_over(&t.state) && template.builds_on(key, &t.key);
             own.push(At {
                 id: text(&task, "id").into(),
-                key: text(&task, "key").into(),
+                key: key.into(),
+                turn: !is_over(text(&task, "state")) && !own.iter().any(waits),
                 state: text(&task, "state").into(),
                 since: set_at(connection, &task, "state")?,
                 author: word("author"),
                 reviewer: word("reviewer"),
                 last_author: word("last_author"),
-                definition,
+                definition: definition.clone(),
             });
         }
         found.push(Owner {
@@ -511,7 +520,7 @@ impl Reader {
             }
             return Ok(());
         }
-        let Some(task) = owner.next() else {
+        if owner.next().is_none() {
             if owner.kind == "issue" {
                 let (open, _) = self.waits(id, 0)?;
                 if open.is_empty() {
@@ -541,8 +550,14 @@ impl Reader {
                     format!("all tasks have passed: push it, then pm delivery push {id}"),
                 );
             }
-            return Ok(());
-        };
+        }
+        let mut turns = owner.tasks.iter().filter(|t| t.turn);
+        turns.try_for_each(|task| self.task_lines(lines, owner, task))
+    }
+
+    /// What the PM has to do at a task whose turn it is.
+    fn task_lines(&self, lines: &mut Lines, owner: &Owner, task: &At) -> Result<()> {
+        let id = &owner.id;
         let sql = "SELECT cause FROM review WHERE verdict = 'return' AND kind = 'task' AND coalesce(fault_task, item) = ?1 ORDER BY number";
         let returns = self.rows(sql, &[&task.id])?;
         if returns.len() > 1 && returns.last().is_some_and(|r| r["cause"].is_null()) {

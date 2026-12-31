@@ -5,13 +5,15 @@ use crate::points;
 use crate::requests::{Done, not_empty, of_item, reason, the_item};
 use crate::rows::{Fields, Tx};
 use crate::sprint::{self, release_tasks};
-use crate::templates::Template;
+use crate::templates::{Kind, Template};
 use crate::work::{Place, open_parts, refuse, release_all, text};
 use crate::{Result, bad};
 use pm_api::{Code, OpenDelivery, Refusal, TakenOut};
 use serde_json::{Value, json};
 
 const MOST_ISSUES: usize = 15;
+/// The task which is done by the push.
+pub(crate) const PUSH: &str = "push";
 
 /// The issues which are in a delivery now, in the order of their numbers.
 pub(crate) fn issues(tx: &Tx<'_>, delivery: &str) -> Result<Vec<String>> {
@@ -23,14 +25,45 @@ pub(crate) fn issues(tx: &Tx<'_>, delivery: &str) -> Result<Vec<String>> {
         .collect())
 }
 
-/// The delivery under way.
-pub(crate) fn under_way(tx: &Tx<'_>) -> Result<Option<Fields>> {
-    Ok(tx
-        .query(
-            "SELECT i.*, d.* FROM item i JOIN delivery d ON d.item = i.id WHERE i.state = 'open'",
-            &[],
-        )?
-        .pop())
+/// The delivery which carries the issue now and is neither pushed nor given up; what is only planned counts for nothing.
+fn carrier(tx: &Tx<'_>, issue: &str) -> Result<Option<String>> {
+    let sql = "SELECT d.delivery FROM delivery_issue d JOIN item i ON i.id = d.delivery WHERE d.issue = ?1 AND i.state = 'open'
+        AND coalesce(d.outcome, '') NOT IN ('taken_out', 'planned')";
+    let row = tx.query(sql, &[&issue])?.pop();
+    Ok(row.map(|r| text(&r, "delivery").to_owned()))
+}
+
+/// Several deliveries are under way, and one at a time in its full test.
+pub(crate) fn may_test(tx: &Tx<'_>, place: &Place) -> Result<()> {
+    if !place.is("delivery") || !place.definition(place.at)?.needs_issues_passed {
+        return Ok(());
+    }
+    let sql = "SELECT i.*, t.key FROM item i JOIN task t ON t.item = i.id JOIN item d ON d.id = i.parent
+        WHERE d.kind = 'delivery' AND d.state = 'open' AND d.id <> ?1 AND t.key = ?2 AND i.state IN ('doing', 'review') ORDER BY i.id";
+    let Some(other) = tx.query(sql, &[&place.issue_id(), &place.key()])?.pop() else {
+        return Ok(());
+    };
+    let since = tx.clock(crate::wake::set_at(tx.connection(), &other, "state")?)?;
+    refuse(
+        Code::DeliveryOpen,
+        format!(
+            "{} is under way since {since}: wait for it, or give {} up first.",
+            text(&other, "id"),
+            text(&other, "parent")
+        ),
+    )
+}
+
+/// Why nobody begins, hands over or leaves out this task.
+pub(crate) fn by_the_push(place: &Place) -> Refusal {
+    let id = place.issue_id();
+    Refusal::new(
+        Code::BadTransition,
+        format!(
+            "{} is done by the push itself: pm delivery push {id} (or give-up).",
+            place.name()
+        ),
+    )
 }
 
 fn the_open(tx: &Tx<'_>, id: &str) -> Result<Place> {
@@ -163,6 +196,12 @@ fn put_in(tx: &mut Tx<'_>, delivery: &str, issue: &str) -> Result<()> {
     if let Some(why) = not_through(tx, issue)? {
         return refuse(Code::NotThrough, why);
     }
+    if let Some(other) = carrier(tx, issue)?.filter(|o| o != delivery) {
+        return refuse(
+            Code::CarriedAlready,
+            format!("{issue} is carried by {other}: pm delivery remove {other} {issue} first."),
+        );
+    }
     let key = json!({ "delivery": delivery, "issue": issue });
     if tx.row("delivery_issue", key.clone())?.is_some() {
         tx.update(
@@ -178,22 +217,13 @@ fn put_in(tx: &mut Tx<'_>, delivery: &str, issue: &str) -> Result<()> {
 }
 
 pub(crate) fn open(tx: &mut Tx<'_>, wanted: &OpenDelivery) -> Result<Done> {
-    if let Some(open) = under_way(tx)? {
-        let since = tx.clock(open["opened"].as_i64().unwrap_or(0))?;
-        return refuse(
-            Code::DeliveryOpen,
-            format!(
-                "{} is under way since {since}: push it or give it up first.",
-                text(&open, "id")
-            ),
-        );
-    }
     let hours = wanted.hours.unwrap_or(5);
     if !(4..=6).contains(&hours) {
         return Err(bad("The hard stop is 4 to 6 hours after the opening."));
     }
     let chosen = if wanted.issues.is_empty() {
-        let through = tx.query("SELECT i.id FROM item i JOIN issue t ON t.item = i.id WHERE i.state = 'merge-queue' AND t.joined_commit IS NOT NULL", &[])?;
+        let through = tx.query("SELECT i.id FROM item i JOIN issue t ON t.item = i.id WHERE i.state = 'merge-queue' AND t.joined_commit IS NOT NULL
+            AND NOT EXISTS (SELECT 1 FROM delivery_issue d JOIN item b ON b.id = d.delivery WHERE d.issue = i.id AND b.state = 'open' AND coalesce(d.outcome, '') NOT IN ('taken_out', 'planned'))", &[])?;
         let through: Vec<_> = through.iter().map(|r| text(r, "id")).collect();
         let order = points::of(tx.connection())?;
         order
@@ -208,7 +238,7 @@ pub(crate) fn open(tx: &mut Tx<'_>, wanted: &OpenDelivery) -> Result<Done> {
     if chosen.is_empty() {
         return refuse(
             Code::NotThrough,
-            "No issue is through and joined into next.".into(),
+            "No issue is through and joined into next, and in no delivery yet.".into(),
         );
     }
     let (template, version) = Template::newest(tx, "delivery")?;
@@ -242,9 +272,13 @@ fn too_many(issues: usize) -> Vec<String> {
 }
 
 /// What is in a delivery became another: a test which has passed, waits for its review or is under way has tested something
-/// else. Who is at work at it stays, and begins again.
-fn test_again(tx: &mut Tx<'_>, roles: &Roles, place: &Place, from: usize) -> Result<()> {
-    for task in &place.tasks[from..] {
+/// else. Who is at work at it stays, and begins again. `all`: the other tasks as well.
+fn test_again(tx: &mut Tx<'_>, roles: &Roles, place: &Place, all: bool) -> Result<()> {
+    for task in &place.tasks {
+        let looks = |k: &Kind| k.needs_issues_passed;
+        if !all && !place.template.task(text(task, "key")).is_some_and(looks) {
+            continue;
+        }
         let id = text(task, "id");
         match text(task, "state") {
             "done" | "review" => {
@@ -258,22 +292,7 @@ fn test_again(tx: &mut Tx<'_>, roles: &Roles, place: &Place, from: usize) -> Res
     Ok(())
 }
 
-/// The first task which looks at all issues: the integration test.
-fn the_test(place: &Place) -> usize {
-    let looks = |s: &Fields| {
-        place
-            .template
-            .task(text(s, "key"))
-            .is_some_and(|d| d.needs_issues_passed)
-    };
-    place
-        .tasks
-        .iter()
-        .position(looks)
-        .unwrap_or(place.tasks.len())
-}
-
-/// After a change in an issue: when it is in the open delivery, the integration test is due again. Gives that delivery.
+/// After a change in an issue: when a delivery which is under way carries it, the integration test is due again. Gives that delivery.
 pub(crate) fn issue_changed(
     tx: &mut Tx<'_>,
     roles: &Roles,
@@ -282,16 +301,11 @@ pub(crate) fn issue_changed(
     if !issue.is("issue") {
         return Ok(None);
     }
-    let Some(delivery) = under_way(tx)? else {
+    let Some(id) = carrier(tx, issue.issue_id())? else {
         return Ok(None);
     };
-    let id = text(&delivery, "id");
-    if !issues(tx, id)?.iter().any(|t| t == issue.issue_id()) {
-        return Ok(None);
-    }
-    let place = Place::of_owner(tx, id)?;
-    test_again(tx, roles, &place, the_test(&place))?;
-    Ok(Some(id.to_owned()))
+    test_again(tx, roles, &Place::of_owner(tx, &id)?, false)?;
+    Ok(Some(id))
 }
 
 pub(crate) fn add(tx: &mut Tx<'_>, roles: &Roles, delivery: &str, issue: &str) -> Result<Done> {
@@ -302,7 +316,7 @@ pub(crate) fn add(tx: &mut Tx<'_>, roles: &Roles, delivery: &str, issue: &str) -
     }
     put_in(tx, delivery, issue)?;
     // Another issue needs cases of its own.
-    test_again(tx, roles, &place, 0)?;
+    test_again(tx, roles, &place, true)?;
     let mut done = of_item(delivery, None);
     done.more.insert(
         "warnings".into(),
@@ -335,7 +349,7 @@ pub(crate) fn take_out(
     leave(tx, delivery, issue, taken)?;
     // It is red: before another delivery takes it, it is repaired and joined again.
     tx.set_item(issue, json!({ "joined_commit": null }))?;
-    test_again(tx, roles, &place, the_test(&place))?;
+    test_again(tx, roles, &place, false)?;
     Ok(Done {
         reason: Some(taken.red.clone()),
         ..of_item(delivery, None)
@@ -353,27 +367,18 @@ fn leave(tx: &mut Tx<'_>, delivery: &str, issue: &str, taken: &TakenOut) -> Resu
     Ok(())
 }
 
-/// An issue which is dropped leaves the open delivery.
+/// An issue which is dropped leaves its delivery.
 pub(crate) fn dropped(tx: &mut Tx<'_>, roles: &Roles, issue: &str, why: &str) -> Result<()> {
-    let Some(open) = under_way(tx)? else {
+    let Some(id) = carrier(tx, issue)? else {
         return Ok(());
     };
-    let id = text(&open, "id").to_owned();
-    if issues(tx, &id)?.iter().any(|t| t == issue) {
-        leave(
-            tx,
-            &id,
-            issue,
-            &TakenOut {
-                red: "dropped".into(),
-                cause: why.into(),
-                repeat: String::new(),
-            },
-        )?;
-        let place = Place::of_owner(tx, &id)?;
-        test_again(tx, roles, &place, the_test(&place))?;
-    }
-    Ok(())
+    let taken = TakenOut {
+        red: "dropped".into(),
+        cause: why.into(),
+        repeat: String::new(),
+    };
+    leave(tx, &id, issue, &taken)?;
+    test_again(tx, roles, &Place::of_owner(tx, &id)?, false)
 }
 
 /// What was only meant for a delivery (from the old ledger) is not meant for it any more when it has ended.
@@ -390,13 +395,20 @@ fn plan_is_over(tx: &mut Tx<'_>, id: &str) -> Result<()> {
     Ok(())
 }
 
-pub(crate) fn push(tx: &mut Tx<'_>, id: &str, commit: &str, confirmed: &[String]) -> Result<Done> {
+/// `user`: who pushed.
+pub(crate) fn push(
+    tx: &mut Tx<'_>,
+    id: &str,
+    commit: &str,
+    confirmed: &[String],
+    user: &str,
+) -> Result<Done> {
     let place = the_open(tx, id)?;
     let mut problems = Vec::new();
     for task in place
         .tasks
         .iter()
-        .filter(|s| !matches!(text(s, "state"), "done" | "skipped"))
+        .filter(|s| text(s, "key") != PUSH && !matches!(text(s, "state"), "done" | "skipped"))
     {
         let state = if task["state"] == json!("review") {
             "in review"
@@ -436,6 +448,12 @@ pub(crate) fn push(tx: &mut Tx<'_>, id: &str, commit: &str, confirmed: &[String]
         id,
         json!({ "state": "pushed", "pushed": tx.now, "commit": commit }),
     )?;
+    if let Some(task) = place.tasks.iter().find(|t| text(t, "key") == PUSH) {
+        tx.set_item(
+            text(task, "id"),
+            json!({ "state": "done", "submitted_by": user }),
+        )?;
+    }
     for issue in &inside {
         tx.set_item(issue, json!({ "state": "done", "finished": tx.now }))?;
         tx.update(
