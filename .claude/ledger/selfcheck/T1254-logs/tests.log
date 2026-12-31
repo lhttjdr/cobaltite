@@ -1,0 +1,22 @@
+pool-run: another run of t1226-justified is under way; waiting
+test every_row_has_its_program ... ok
+test file_cases ... ok
+test from_as_the_guide_tells_hrlhlhpdfc0e_hrcdrhcdir8u_guid_04c1cff2 ... ok
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 36 filtered out; finished in 25.97s
+test dbcs_literals_after_from_hrlhlhpdfc0e ... ok
+test check_tells_from_as_move_hrlhlhpdfc0e ... FAILED
+thread 'check_tells_from_as_move_hrlhlhpdfc0e' (781009) panicked at apps/cobaltite-cli/tests/from_moves.rs:389:13:
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 2 filtered out; finished in 2.71s
+error: test failed, to rerun pass `-p cobaltite-cli --test from_moves`
+error: 1 target failed:
+    `-p cobaltite-cli --test from_moves`
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.97s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.46s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.40s
+    Finished `dev` profile [optimized] target(s) in 50.59s
+===DONE
+pool-run: sccache: Compile requests 357 Cache hits 177 Cache misses 27 Non-cacheable calls 150 
+test dbcs_literals_after_from_hrlhlhpdfc0e ... ok
+test check_tells_from_as_move_hrlhlhpdfc0e ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 1.91s
+pool-run: sccache: Compile requests 1 Cache hits 0 Cache misses 0 Non-cacheable calls 1 
