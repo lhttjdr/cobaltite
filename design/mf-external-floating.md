@@ -23,13 +23,15 @@ and reference modification, in run, compiled programs and Java. Cases:
   (unsettled: the MOVE table of HRLHLHPDFA02 has one column "Numeric-Edited External/Internal
   Floating Point"; refused "not yet" in both directions). Every place of these is refused before
   anything runs or at the point of use, as the table in "Refusals" says. An actual decimal point
-  in a program with DECIMAL-POINT IS COMMA is refused "not yet" before the run: no page tells
-  whether the point byte is then a comma (evidence search, comma point). A statement outside 1a
-  which takes a numeric operand by `number_of`/`integer_of` (PERFORM n TIMES, GO TO ... DEPENDING
-  ON n, SET A UP BY n or SET I UP BY A, WRITE/SEND ... ADVANCING n, pointer UP BY n, ALLOCATE size
-  n, LINAGE n, START WITH SIZE n, DISPLAY UPON ARGUMENT-NUMBER n, CICS/DLI numeric options, a
-  section argument) is refused at compile with the old `not supported: A has the picture ...`
-  message, as before 1a: it does not reach the run.
+  in a Micro Focus program with DECIMAL-POINT IS COMMA is refused "not yet" before the run: no
+  page tells whether the point byte is then a comma (evidence search, comma point). IBM and
+  GnuCOBOL keep their refusal of the picture (XEF-076, XEF-077). A statement outside 1a which
+  takes a numeric operand by `number_of`/`integer_of` (PERFORM n TIMES, GO TO ... DEPENDING ON n,
+  SET A UP BY n or SET I UP BY A, WRITE/SEND ... ADVANCING n, pointer UP BY n, ALLOCATE size n,
+  LINAGE n, DISPLAY UPON ARGUMENT-NUMBER n, CICS/DLI numeric options, a section argument) is
+  refused at compile with the old `not supported: A has the picture ...` message, as before 1a:
+  it does not reach the run. START WITH SIZE n keeps its existing C05 not-elementary-integer
+  refusal (`files.rs:2167`) first.
 
 ## Parts
 
@@ -68,10 +70,12 @@ and reference modification, in run, compiled programs and Java. Cases:
   `externalCheck`; `texts.rs::moved` routes to them before the number/text branches; `sent.rs` takes
   an external float sender like a number sender only when no receiver can change it. Java throws
   `IllegalStateException` with the Rust text; `arithmetic_cases` compares the words and status.
-- **Semantics/check/lint/graph**: check/lint mapping is unchanged; `semantics/types.rs::integer` refuses an external floating-point item in an integer context at compile with the old `has the picture` text (XEF-063). `semantics/types.rs` maps `Category::ExternalFloat`
-  to `Kind::Float` / `ItemKind::FloatingPoint` as today, so plain check and lint messages, rules
-  pairs, `probe.rs`, options-dump hashes and graph output do not change. Layout comes from picture
-  positions. `test` (check --for) reports the new compile refusals because it lowers the program.
+- **Semantics/check/lint/graph**: unchanged in 1a (check/lint messages are slice 1b); plain check
+  keeps `A is floating point, but has to be an integer` in an integer context. `semantics/types.rs`
+  maps `Category::ExternalFloat` to `Kind::Float` / `ItemKind::FloatingPoint` as today, so plain
+  check and lint messages, rules pairs, `probe.rs`, options-dump hashes and graph output do not
+  change. Layout comes from picture positions. `test` (check --for) reports the new compile
+  refusals because it lowers the program.
 
 ## Data and states
 
@@ -160,14 +164,14 @@ and reference modification, in run, compiled programs and Java. Cases:
    Statements which take a numeric operand through `Lowerer::number_of`, `integer_of` or
    `integer_receiver` without being arithmetic (PERFORM n TIMES, GO TO ... DEPENDING ON n, SET
    A UP BY n, SET I UP BY A, WRITE/SEND ... ADVANCING n, pointer UP BY n, ALLOCATE size n,
-   LINAGE n, START WITH SIZE n, DISPLAY UPON ARGUMENT-NUMBER, CICS/DLI numeric options, section
-   arguments) refuse at compile with the old `not supported: A has the picture <picture>` of the
-   item's declaration (`external_float.rs::has_picture_refusal`), as they did before 1a; they
-   never compile and stop at the run. An integer context which semantics checks first (GO TO ...
-   DEPENDING ON, subscripts, STRING/UNSTRING pointers) gets the same old picture refusal from
-   `types.rs::integer` (`external_float_item`). The arithmetic statements keep their "not yet"
-   (slice 2) message and DIVIDE REMAINDER its page refusal, because they build expressions with
-   `computed_of` and are guarded in `compute_for`.
+   LINAGE n, DISPLAY UPON ARGUMENT-NUMBER, CICS/DLI numeric options, section arguments) refuse
+   at compile with the old `not supported: A has the picture <picture>` of the item's declaration
+   (`external_float.rs::has_picture_refusal`), as they did before 1a; they never compile and stop
+   at the run. START WITH SIZE n keeps its existing `HRLHLHPDFC05` not-elementary-integer refusal
+   before `integer_of` (`files.rs:2167`). Plain check keeps the old semantics text `A is floating
+   point, but has to be an integer` for integer contexts (check/lint messages are slice 1b). The
+   arithmetic statements keep their "not yet" (slice 2) message and DIVIDE REMAINDER its page
+   refusal, because they build expressions with `computed_of` and are guarded in `compute_for`.
 5. Runtime MOVE (`moves::move_to`): new top branches for `Kind::ExternalFloat` as sender and/or
    receiver run the exact/parse rules; they return `Fault::ExternalFloat(text)` before writing any
    byte of the target (target is a fresh buffer or only written after the check succeeds). Compiled
@@ -232,8 +236,8 @@ owning node, before anything runs; check --for prints them):
 | Condition | Words (after `not supported: ` where shown) | Page | Row |
 | --- | --- | --- | --- |
 | Picture not MF | `A has the picture +9.9(3)E+99` (existing) | 40G | MFL-055 |
-| DECIMAL-POINT IS COMMA with an actual point | `not yet: A is an external floating-point item with an actual decimal point, and the program has DECIMAL-POINT IS COMMA: no page tells whether its point byte is a comma (HRLHLHPDF40G)` | 40G; none: comma point | XEF-070 |
-| Numeric operand outside 1a (PERFORM n TIMES, GO TO ... DEPENDING ON, SET UP BY, ADVANCING, pointer UP BY, ALLOCATE size, LINAGE, and the other `number_of`/`integer_of` places) | `not supported: A has the picture +9.9(3)E+99` (as before 1a; XEF-062..069) | 40G | XEF-062..069 |
+| DECIMAL-POINT IS COMMA with an actual point, Micro Focus only | `not yet: A is an external floating-point item with an actual decimal point, and the program has DECIMAL-POINT IS COMMA: no page tells whether its point byte is a comma (HRLHLHPDF40G)`; IBM and GnuCOBOL keep `A has the picture +9,9(3)E+99` | 40G; none: comma point | XEF-070, XEF-076, XEF-077 |
+| Numeric operand outside 1a (PERFORM n TIMES, GO TO ... DEPENDING ON, SET UP BY, ADVANCING, pointer UP BY, ALLOCATE size, LINAGE, and the other `number_of`/`integer_of` places; START WITH SIZE keeps its C05 refusal) | `not supported: A has the picture +9.9(3)E+99` (as before 1a; XEF-062..069) | 40G | XEF-062..069 |
 | JUSTIFIED | `A cannot have JUSTIFIED, as its picture +9.9(3)E+99 is an external floating-point item: leave the clause out` (id `check.data.justified`, semantics beside `number_clauses.rs`, MF only) | HRLHLHPDF40B, HRLHLHPDF40G | MFL-041 |
 | VALUE not exact text form | `not yet: the VALUE of A is not yet a text literal of its external form (HRLHLHPDF40R)` / `not yet: the VALUE "..." of A is not the external form of its picture +9.9(3)E+99: <why>` / `not yet: a VALUE of zero for A (HRLHLHPDF40R)` | 40R | MFL-040 |
 | MOVE elementary text/alphanumeric-edited → external (also MOVE SPACES, and MOVE CORRESPONDING where the corresponding item is text) | `not yet: this MOVE to A, as moving alphanumeric or alphanumeric-edited data to an external floating-point item is not yet done (HRLHLHPDFA02)` | A02 | MFL-050 |
@@ -280,8 +284,8 @@ anything for that statement.
 
 Every `Kind::Floating` site of the repository (151 lines in 49 files) has its 1a decision. A new
 variant `Kind::ExternalFloat` is matched by no existing `Kind::Floating(_)` arm; arms with `_` or
-`matches!` need the explicit decision given here. `kind_by_picture` callers: `ir/lower.rs:3333,
-3355,3388`, `ir/prototypes.rs:199,310`, `ir/reports.rs:832`, `ir/screens.rs:1036` — all get
+`matches!` need the explicit decision given here. `kind_by_picture` callers: `ir/lower.rs:3335,
+3357,3390`, `ir/prototypes.rs:199,310`, `ir/reports.rs:832`, `ir/screens.rs:1036` — all get
 the new kind from `kind_by_picture`; LINKAGE runs (MFL-054), reports and screens refuse
 "not yet" at the item (MFL-053).
 
@@ -304,7 +308,7 @@ the new kind from `kind_by_picture`; LINKAGE runs (MFL-054), reports and screens
 | `crates/cobaltite-ir/src/floating_stores.rs` | 23 | only internal Kind::Floating stores computed results; ExternalFloat arithmetic is refused before (MFL-052) |
 | `crates/cobaltite-ir/src/functions.rs` | 813, 1069 | 813 is `is_text` (text-vs-number classification; not a refusal place): refusal is added in `function_with_arguments` before dispatch for any argument kind ExternalFloat; 1069 is ACCEPT of `functions.rs::accept` (internal floating arm): explicit ExternalFloat arm refuses 'not yet ... HRLHLHPDF801; slice 2' (MFL-053) |
 | `crates/cobaltite-ir/src/lib.rs` | 1278, 1430 | Place::is_float is internal floating only (unchanged); doc line unchanged (MFL-046) |
-| `crates/cobaltite-ir/src/lower.rs` | 1399, 1410, 2547, 3297, 3445 | 1399, 1410 internal float rules unchanged; 2547 VALUE: ExternalFloat branch accepts only the exact text form and refuses other literals 'not yet' (MFL-039, MFL-040); 3297 DECIMAL-POINT IS COMMA actual point refusal (`comma_point`); 3445 kind built in kind_by_picture (K); `zero_or_space` wildcard would give an external float Space: INITIALIZE guard descends groups/tables and refuses 'not yet' before it (MFL-053) |
+| `crates/cobaltite-ir/src/lower.rs` | 1399, 1410, 2547, 3298, 3447 | 1399, 1410 internal float rules unchanged; 2547 VALUE: ExternalFloat branch accepts only the exact text form and refuses other literals 'not yet' (MFL-039, MFL-040); 3298 DECIMAL-POINT IS COMMA actual point refusal, Micro Focus only (`comma_point`); 3447 kind built in kind_by_picture (K); `zero_or_space` wildcard would give an external float Space: INITIALIZE guard descends groups/tables and refuses 'not yet' before it (MFL-053) |
 | `crates/cobaltite-ir/src/markup.rs` | 1196, 1274, 1364, 1375 | JSON/XML GENERATE: explicit ExternalFloat arm at 1274 refuses 'not yet' (HRLHLHPDFC0G, GUID-D30D5ACA; MFL-053); 1196 is_numeric includes ExternalFloat for suppressed items; 1364 has_decimals counts it; 1375 MF refusal keeps for internal float |
 | `crates/cobaltite-ir/src/objects.rs` | 780, 781, 1413 | objects map Usage::Float/Double (COMP-1/2) to Java float/double; ExternalFloat has Usage DISPLAY and is not matched (unchanged) |
 | `crates/cobaltite-ir/src/operands.rs` | 452, 1136, 1155, 1167, 1179, 1399 | 452 is `cut_operands`, GC start/length reference-modification expressions (not MF refmod, which is an item part): ExternalFloat falls `_ => {}` and is not applicable (MF-only kind; GC rules refuse the picture); `number_of` 1136, `integer_of` 1155, `integer_receiver` 1167 and `changed_number` 1179 refuse an external float at compile with `has_picture_refusal` (old `not supported: A has the picture ...`, XEF-062..069); `as_number` 1399 accepts it only inside arithmetic expressions, guarded in `compute_for` (MFL-052) |
@@ -336,7 +340,7 @@ the new kind from `kind_by_picture`; LINKAGE runs (MFL-054), reports and screens
 | `crates/cobaltite-runtime/src/sorting.rs` | 80 | SORT key comparison: explicit ExternalFloat arm returns 'not yet' error text; SORT refused at compile 1a (MFL-053) |
 | `crates/cobaltite-runtime/src/statements.rs` | 39 | arithmetic store into Floating: explicit ExternalFloat arm returns Fault::ExternalFloat('not yet: arithmetic with an external floating-point item ...'); arithmetic refused at compile (MFL-052) |
 | `crates/cobaltite-runtime/src/strings.rs` | 258 | `put_text` (STRING/UNSTRING target) explicit ExternalFloat arm returns the 'not yet ... UNSTRING' fault; refused at compile (MFL-053) |
-| `crates/cobaltite-semantics/src/types.rs` | 1122, 1133, 1972 | `integer()` 1122 reports the old `not supported: A has the picture ...` for an external floating-point item via `external_float_item` 1133 (GO TO DEPENDING ON XEF-063, subscripts, pointers); check/lint mapping ExternalFloat -> ItemKind::FloatingPoint kept at 1972 in 1a; distinct kind is slice 1b (MFL-055) |
+| `crates/cobaltite-semantics/src/types.rs` | 1122, 1972 | `integer()` 1122 unchanged: plain check keeps `A is floating point, but has to be an integer` for external float in integer contexts (check test in arithmetic_cases.rs); check/lint mapping ExternalFloat -> ItemKind::FloatingPoint kept at 1972 in 1a (PM D5); distinct kind is slice 1b (MFL-055) |
 
 ## Rows, tests and guide
 

@@ -1486,12 +1486,27 @@ fn check_and_graph_external_float_slice1a() {
     let all = json["diagnostics"].as_array().unwrap().iter().filter_map(|d| d["text"].as_str()).collect::<Vec<_>>().join("\n");
     assert!(all.contains("not yet: this MOVE from A, as moving an external floating-point item to alphanumeric or alphanumeric-edited data is not yet done (HRLHLHPDFA02)"), "{all}");
     assert!(!all.contains("has the picture"), "{all}");
-    // IBM and GnuCOBOL keep their message.
+    // IBM and GnuCOBOL keep their message, also with DECIMAL-POINT IS COMMA and an actual point.
     for dialect in ["IBM", "GC"] {
+        fs::write(work.join("m.cbl"), &used).unwrap();
         let o = run(&["check", "--json", "--for", "run,compile,java", "--format", "FREE", "--dialect", dialect, "m.cbl"]);
         let all = text(&o);
         assert!(all.contains("has the picture +9.9(3)E+99"), "{dialect}: {all}");
+        fs::write(work.join("m.cbl"), format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nSPECIAL-NAMES.\n    DECIMAL-POINT IS COMMA.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A PIC +9,9(3)E+99.\nPROCEDURE DIVISION.\nMOVE 125 TO A.\nSTOP RUN.\nEND PROGRAM M.\n")).unwrap();
+        let o = run(&["check", "--json", "--for", "run,compile,java", "--format", "FREE", "--dialect", dialect, "m.cbl"]);
+        let all = text(&o);
+        assert!(all.contains("has the picture +9,9(3)E+99"), "{dialect} comma: {all}");
+        assert!(!all.contains("DECIMAL-POINT IS COMMA: no page tells"), "{dialect} comma: {all}");
     }
+    // Plain check keeps the semantics text for an integer context (check/lint messages are slice 1b);
+    // run, compiled and Java refuse the statement at compile with the picture.
+    let integer_use = format!("{header}01 A PIC +9.9(3)E+99.\nPROCEDURE DIVISION.\nperform a times\n    display \"x\"\nend-perform\ngoback.\nEND PROGRAM M.\n");
+    fs::write(work.join("m.cbl"), integer_use).unwrap();
+    let check = run(&["check", "--format", "FREE", "--dialect", "MF", "m.cbl"]);
+    let told = text(&check);
+    assert!(check.status.code() == Some(1) && told.contains("is floating point, but has to be an integer") && !told.contains("has the picture"), "check {}", shown(&check));
+    let lint = run(&["lint", "--format", "FREE", "--dialect", "MF", "m.cbl"]);
+    assert!(!text(&lint).contains("has the picture"), "lint {}", shown(&lint));
     // A refused program is not translated in Java for another reason.
     fs::write(work.join("m.cbl"), format!("{header}01 A PIC +9.9(3)E+99 VALUE 12.5.\nPROCEDURE DIVISION.\nDISPLAY A.\nSTOP RUN.\nEND PROGRAM M.\n")).unwrap();
     let o = run(&["run", "--format", "FREE", "--dialect", "MF", "m.cbl"]);

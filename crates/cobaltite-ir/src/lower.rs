@@ -3294,7 +3294,9 @@ impl<'a> Lowerer<'a> {
         let Some(picture) = &item.picture else { return no(format!("has USAGE {}", usage())) };
         // [MF] No page tells whether the point byte of an external floating-point picture with an actual decimal
         // point is a comma with DECIMAL-POINT IS COMMA (docs/evidence/README.md#mf-external-floating-point).
-        if crate::external_float::comma_point(picture, self.program.pictures.decimal_point_is_comma) {
+        if self.rules.surroundings == cobaltite_rules::Surroundings::MicroFocus
+            && crate::external_float::comma_point(picture, self.program.pictures.decimal_point_is_comma)
+        {
             return error(&item.node, crate::external_float::comma_point_refusal(name));
         }
         // `BINARY (n)` of Micro Focus, of n bytes (HRLHLHPDF40Q): a binary item as any other where

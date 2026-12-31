@@ -1121,21 +1121,8 @@ impl Checker<'_> {
     /// Something which has to be an integer.
     fn integer(&mut self, node: &Rc<Tree>) {
         if let Some(o) = self.operand(node).filter(|o| !o.kind.is_integer()) {
-            if let Some((name, picture)) = self.external_float_item(node) {
-                self.report(Certainty::Sure, ids::ARITHMETIC_NOT_INTEGER, node, format!("not supported: {name} has the picture {picture}"));
-            } else {
-                self.report(Certainty::Sure, ids::ARITHMETIC_NOT_INTEGER, node, format!("{} is {}, but has to be an integer", o.text, described(&o.kind)));
-            }
+            self.report(Certainty::Sure, ids::ARITHMETIC_NOT_INTEGER, node, format!("{} is {}, but has to be an integer", o.text, described(&o.kind)));
         }
-    }
-
-    /// The name and picture text of an external floating-point item which `node` names.
-    fn external_float_item(&self, node: &Rc<Tree>) -> Option<(String, String)> {
-        let (target, _) = self.target(node)?;
-        let Definition::Item(i) = target.definition else { return None };
-        let item = &self.model.programs[target.program].items[i];
-        let picture = item.picture.as_ref().filter(|p| p.category == Category::ExternalFloat)?;
-        Some((item.name.clone().unwrap_or_else(|| text_of(node).to_uppercase()), picture.text.clone()))
     }
 
     fn perform(&mut self, s: &Rc<Tree>) {

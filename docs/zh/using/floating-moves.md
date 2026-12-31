@@ -300,6 +300,6 @@ HRLHLHPDF40G 和 HRLHLHPDF40B 禁止对外部浮点数据项使用 `JUSTIFIED`�
            GOBACK.
 ```
 
-算术之外的、取数值的语句（如 `PERFORM RATE TIMES`、`GO TO ... DEPENDING ON RATE`、`SET RATE UP BY 1`、`SET ... UP BY RATE`、`WRITE ... ADVANCING RATE`、指针 `UP BY RATE`、以 `RATE` 为大小的 `ALLOCATE` 和 `LINAGE IS RATE LINES`）在运行前以 `not supported: RATE has the picture +9.9(3)E+99` 被拒绝。在带 `DECIMAL-POINT IS COMMA` 的程序中，带实际小数点的外部浮点数据项在运行前以 `not yet: RATE is an external floating-point item with an actual decimal point, and the program has DECIMAL-POINT IS COMMA: no page tells whether its point byte is a comma (HRLHLHPDF40G)` 被拒绝；带假定小数点（`V`）的数据项可以运行。
+算术之外的、取数值的语句（如 `PERFORM RATE TIMES`、`GO TO ... DEPENDING ON RATE`、`SET RATE UP BY 1`、`SET ... UP BY RATE`、`WRITE ... ADVANCING RATE`、指针 `UP BY RATE`、以 `RATE` 为大小的 `ALLOCATE` 和 `LINAGE IS RATE LINES`）在运行前以 `not supported: RATE has the picture +9.9(3)E+99` 被拒绝。在 Micro Focus 下，带 `DECIMAL-POINT IS COMMA` 的程序中，带实际小数点的外部浮点数据项在运行前以 `not yet: RATE is an external floating-point item with an actual decimal point, and the program has DECIMAL-POINT IS COMMA: no page tells whether its point byte is a comma (HRLHLHPDF40G)` 被拒绝；带假定小数点（`V`）的数据项可以运行。IBM 和 GnuCOBOL 仍拒绝该 PICTURE。
 
 `check` 和 `lint` 在下一切片之前仍把该项当作浮点数据项；`check --for run,compile,java` 报告这些拒绝。IBM 和 GnuCOBOL 仍给出不支持该 PICTURE 的消息。

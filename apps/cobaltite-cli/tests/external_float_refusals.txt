@@ -830,3 +830,38 @@ move 1234567890123456 to a
 goback.
 --- told
 not yet: MOVE of a value to A, whose picture +9(15)V9E-99 has 16 digits: COMP-1 and COMP-2 do not give the same digits, and no page tells which is the equivalent internal floating-point value (HRLHLHPDFA02)
+
+=== XEF-076 IBM with DECIMAL-POINT IS COMMA keeps its refusal of the picture for an actual-point external floating-point item (HRLHLHPDF40G)
+--- run refused compiled refused java refused dialect IBM
+--- not yet not supported: A has the picture +9,9(3)E+99
+identification division.
+program-id. M.
+environment division.
+configuration section.
+special-names.
+    decimal-point is comma.
+data division.
+working-storage section.
+01 a pic +9,9(3)E+99.
+procedure division.
+move 125 to a
+goback.
+--- out
+
+=== XEF-077 GnuCOBOL with DECIMAL-POINT IS COMMA keeps its refusal of the picture for an actual-point external floating-point item (HRLHLHPDF40G)
+--- run refused compiled refused java refused dialect GC
+--- not yet not supported: A has the picture +9,9(3)E+99
+identification division.
+program-id. M.
+environment division.
+configuration section.
+special-names.
+    decimal-point is comma.
+data division.
+working-storage section.
+01 a pic +9,9(3)E+99.
+procedure division.
+move 125 to a
+goback.
+--- out
+
