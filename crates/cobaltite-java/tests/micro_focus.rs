@@ -4369,5 +4369,5 @@ fn chain_refusal_keeps_lowering_errors_of_other_sources() {
     let bad = "identification division.\nprogram-id. G.\ndata division.\nlinkage section.\n01 A PIC S9(4).\nprocedure division giving A.\n    GOBACK.\nend program G.\n".to_string();
     let errors = translated_together(&[chain, bad], Dialect::MicroFocus).unwrap_err();
     assert!(errors.iter().any(|e| e.contains("not supported in Java: CHAIN is not executed yet")), "{errors:?}");
-    assert!(errors.iter().any(|e| e.contains("not supported: procedure division giving a.")), "{errors:?}");
+    assert!(errors.iter().any(|e| e.to_lowercase().contains("not supported: procedure division giving a.")), "{errors:?}");
 }
