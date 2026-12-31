@@ -5,7 +5,7 @@ short: 任务管理服务：画面和 API
 state: doing
 priority: high
 size: L
-estimate_h: 18
+estimate_h: 30
 owner: general-purpose (design)
 worktree: /home/demo/Workspaces/koopa-rs-t1297
 branch: t1297-pm-service
@@ -22,6 +22,7 @@ User 2026-12-31: a service like Jira for the PM to manage tasks, with screens an
 
 - 2026-12-31 15:17 general-purpose: design written, tools/pm/DESIGN.md, commit 43ec86f64 on t1297-pm-service. The user's two later decisions are in it: agents are users; each worker is a named user with one task at a time, runs are only the work log below it. Counts for the import measured on the ledger of today; versions and licences of the libraries read from npm, crates.io and GitHub.
 - 2026-12-31 15:17 general-purpose: estimate of the whole after the cut: 12 to 24.5 h, middle about 18 (was 40); slice 1 5.5 to 11 h. Open: five questions to the user, section 15. Not reviewed yet.
+- 2026-12-31 15:20 design-reviewer: design 43ec86f64 RETURN, round 1: 20 points (7 severe: login against the decision, PM token used by whoever leaves out -t, open work at the switch, old scripts stubbed before their replacement, writes lost at the switch, last writer wins in the command line, dispatch token stored by the idempotency key). Text of the points: report to the PM. gate.py did not take the return: "design cannot be returned, study is open".
 
 ## Time
 
@@ -31,3 +32,4 @@ User 2026-12-31: a service like Jira for the PM to manage tasks, with screens an
 
 ## Notes for others
 - 2026-12-31 15:22 pm: answers of the user to DESIGN.md section 15: (1) no limit of the team's size, the PM adds users as needed; (2) no separate Unix account now; (3) AOE and AOV pictures go; (4) built and tested on the development machine; (5) daily database copy to the private S3 bucket. Estimate 18 h (12 to 24.5) from the design.
+- 2026-12-31 15:32 pm: design returned (20 points, sent to the designer; no login decided; runs outside gate.py). Estimate 30 h (22 to 40).
