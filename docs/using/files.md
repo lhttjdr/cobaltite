@@ -341,6 +341,7 @@ rules = { UFI067 = "unguaranteed" }
 - A record shorter than the longest one of the file is followed by the rest of the record area. Move spaces to the area first where that has something else in it.
 - A program which reads such a file by its records gets them whole only up to the first `WRITE` with the phrase.
 - No manual tells the bytes of the phrase one by one, nor the `<LF>` at `CLOSE` after a last `AFTER`. They are as in older versions.
+- A record written with the phrase keeps its own length, as in older versions, although "the entire record area is written to the file" where records have fixed length (HRLHLHPDFC0E). This is our choice for now, not yet changed. Where such a record is shorter than the record area, the file has records of two lengths.
 
 **What to do**, if each record is to be on a line of its own:
 

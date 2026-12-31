@@ -31907,3 +31907,79 @@ end program X.
 --- out
 00
 --- file f.dat AA  DD  BB  \nCC  
+=== FILES-1237 external-v-phrase-first-accepted: the programs of row 1225, UFI052 unguaranteed: written as AFTER 1, with a warning, also in Java (HRLHLHPDFC0E system-reference-2-54)
+--- status 0 dialect MF run yes compiled yes java yes
+--- unguaranteed UFI052
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat".
+data division.
+file section.
+fd f external recording mode v.
+01 r pic x(4).
+procedure division.
+open output f
+move "AA" to r write r after 1
+call "X"
+move "CC" to r write r after 1
+close f display "00" goback.
+end program M.
+identification division.
+program-id. X.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat".
+data division.
+file section.
+fd f external.
+01 r pic x(4).
+procedure division.
+move "BB" to r write r goback.
+end program X.
+--- out
+00
+--- told UFI052
+--- file f.dat \nAA  \nBB  \nCC  \n
+=== FILES-1238 external-v-phrase-second-accepted: the programs of row 1227, UFI052 unguaranteed: written as AFTER 1, with a warning, also in Java (HRLHLHPDFC0E system-reference-2-54)
+--- status 0 dialect MF run yes compiled yes java yes
+--- unguaranteed UFI052
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat".
+data division.
+file section.
+fd f external.
+01 r pic x(4).
+procedure division.
+open output f
+move "AA" to r write r
+call "X"
+move "CC" to r write r
+close f display "00" goback.
+end program M.
+identification division.
+program-id. X.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat".
+data division.
+file section.
+fd f external recording mode v.
+01 r pic x(4).
+procedure division.
+move "BB" to r write r after 1 goback.
+end program X.
+--- out
+00
+--- told UFI052
+--- file f.dat \nAA  \nBB  \nCC  \n

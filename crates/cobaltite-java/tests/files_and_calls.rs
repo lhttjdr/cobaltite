@@ -1299,8 +1299,8 @@ fn external_file_with_one_advancing_program_ufi052_hrlhlhpdfc0e() {
     let expected: String = read(&format!("{name}.shows")).lines().take_while(|l| *l != "END").map(|l| format!("{l}\n")).collect();
     assert!(shown.starts_with(&(expected + "END")), "{name}: {shown}\n{errors}");
     assert!(!errors.contains("UFI052"), "{name}: {errors}");
-    // A file of variable format is refused before the run by Java, at the default level and with UFI052 unguaranteed
-    // (HRLHLHPDFC0E; design/files.md, "An EXTERNAL file which one program writes...": every other pair).
+    // The program without the phrase of this one describes variable format: Java refuses before the run, at the default level and with UFI052
+    // unguaranteed (HRLHLHPDFC0E). With fixed format there and variable format in the other, `unguaranteed` translates it: FILES-1237 and 1238.
     let errors = translated_together(&[fixture("external-advancing-level-mf")], Dialect::MicroFocus).map(|_| ()).unwrap_err();
     assert!(!errors.is_empty() && errors.iter().all(|e| e.contains("whether it is written with ADVANCING is not the same in all programs (UFI052 ")), "{errors:?}");
     let mut rules = (*cobaltite_semantics::Rules::of(Dialect::MicroFocus)).clone();

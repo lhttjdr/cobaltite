@@ -175,8 +175,10 @@ All of these have to hold; else the record is written as with AFTER ADVANCING 1 
 
 What no page tells, and is kept as it was:
 
-- The bytes of the phrase: x"0A" for each line, x"0C" for PAGE, x"0D" for 0 lines. A record written with the phrase has its own length.
+- The bytes of the phrase: x"0A" for each line, x"0C" for PAGE, x"0D" for 0 lines.
 - The x"0A" at `CLOSE` where the last WRITE with the phrase had AFTER, or BEFORE 0 lines; a record without the phrase behind it changes nothing of that (`in_line`).
+
+**A record written with the phrase keeps its own length for now, by our choice; not yet the record area.** HRLHLHPDFC0E tells that "the entire record area is written to the file" for fixed-length records and does not leave the phrase out. Where such a record is shorter than the area, the file has records of two lengths (FILES-1186).
 
 **Two places decide, each one part:**
 
@@ -205,7 +207,7 @@ What no page tells, and is kept as it was:
 
 - `externals::plain_write` stays: `Point` for Micro Focus where the program itself has no phrase. The point `UFI052` is asked only if not `writes_area_alone()`; `check_print` of the interpreter and `cbl_write_begin` ask in this order. So fixed format on disk is written, and variable format, devices and closed files are as before.
 - One of the descriptions which does not hold is enough: `externals::agreed(programs, file)` gives the `plain_write` of the connector, `WholeArea` only if every program with the file has it. The interpreter asks it in `connector`, the compiled program in `emit.rs` for the shape of the group, Java in `check_external`. The order of the programs and which of them has the phrase do not matter.
-- Java: `check_external` takes a pair where `agreed` is `WholeArea` and `only_writes` holds; the object is of the kind `print` in both. `writeWhole` has the decision on `UFI052` with it, as `writeBefore` has that on `UFI042`, for a device. `printed_elsewhere` tells the kind apart from the notice. A program which also reads the file is refused in Java before the run, and so is every other pair.
+- Java: `check_external` takes a pair where `agreed` is `WholeArea` and `only_writes` holds; the object is of the kind `print` in both. `writeWhole` has the decision on `UFI052` with it, as `writeBefore` has that on `UFI042`, for a device. `printed_elsewhere` tells the kind apart from the notice. Where the program without the phrase describes fixed format and another one variable format, `agreed` is not `WholeArea`: Java refuses before the run by default, and with `UFI052` `unguaranteed` translates the pair and writes as AFTER 1 (FILES-1225 to 1228, 1237, 1238). Java refuses before the run, at both levels, where the program without the phrase describes variable format, does more than write the file, such as reading it, or has it `GLOBAL`.
 
 **Two SELECTs of one path** are two files: what each writes goes by its own statements. The one without any phrase is a plain file, before and now (`FILES-1223`, `FILES-1224`).
 
@@ -234,9 +236,9 @@ The rule rests on the pages. The search is in [the search records](../docs/evide
 - **The number of occurrences is looked at all the same**, as `run` finds the record before it takes the area. In other records the look stands in the text which goes, `substring(0, Cobol.occurrences(...))`, which the area does not have. So in the branch with `writes_whole_area` a record with a `cut` gets `check_counts(record.name, cut)` (`texts.rs`), which writes one statement for each count that can be wrong, before `area_text`. It stands behind the `MOVE` of `FROM`, which can change the count, and before the file is asked anything: a count which is not valid ends the run also where the file is not open (FILES-1314 to 1318), and nothing is written.
 - With a record as long as the area the bytes are the same. `area_text` has all occurrences, whether the record is a class or a `Cobol.Area`, and whichever record of the file is named first (FILES-1320).
 - It is for each organization, for `FROM` (the `MOVE` comes first), and for `EXTERNAL`, as `write` is the only caller. `RELEASE` is not asked, and stays.
-- Where some `WRITE` of the file has `ADVANCING`, `writeWhole` has the area already (below); the other text, for a device, stays the record of now, as such a file has the organization `Print`.
+- Where some `WRITE` of the file has `ADVANCING`, `writeWhole` has the area already (above); the other text, for a device, stays the record of now, as such a file has the organization `Print`.
 
-Who is affected: translated programs of Micro Focus, IBM and ISO 1985 which write a record that ends with a table with `OCCURS DEPENDING ON` into a file of fixed length: `RECORD CONTAINS n`, `RECORDING MODE F`, for Micro Focus also no clause at all or a range `RECORD CONTAINS n TO m` (FILES-1322); for IBM and ISO 1985 a range makes records of several lengths, which are not affected (FILES-1323). Not files of variable format or line sequential ones, not printer files (organization `Print`: `LINAGE`, `REPORT` or `WRITE … ADVANCING`, FILES-1324), not GnuCOBOL, `run` or compiled programs. The guide says with it:
+Who is affected: translated programs of Micro Focus, IBM and ISO 1985 which write a record that ends with a table with `OCCURS DEPENDING ON` into a file of fixed length: `RECORD CONTAINS n`, `RECORDING MODE F`, for Micro Focus also no clause at all or a range `RECORD CONTAINS n TO m` (FILES-1322); for IBM and ISO 1985 a range makes records of several lengths, which are not affected (FILES-1323). Not files of variable format or line sequential ones, not printer files (organization `Print`: `LINAGE`, `REPORT` or `WRITE … ADVANCING`, FILES-1324), not GnuCOBOL, `run` or compiled programs. But a Micro Focus file which is `Print` only by `ADVANCING`, on disk and of fixed format, gets the record area at a WRITE without the phrase (FILES-1212). The guide says with it:
 
 - What stands behind a short record is what the area had, often the end of an earlier record: `SECRET12`, then `AA`, gives `AACRET12` (FILES-1319 a). Who passes such a file on passes that on too.
 - Who wants spaces moves them to the record before each record is filled, with the largest number of occurrences: N to its maximum, `MOVE SPACES`, N, then the fields (FILES-1319 b, c). Before a `REWRITE` the record which was read is gone by that, so what is needed of it is kept in another item first (FILES-1319 d, e).
