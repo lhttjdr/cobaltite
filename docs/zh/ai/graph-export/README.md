@@ -720,6 +720,7 @@ NonStop COBOL 和 1985 年的标准没有 GOBACK：对它们，关于 GOBACK 的
 | 同一项，在写和读之间出现次数改变时 | 没有来自以另一名字写到这些字节的 `REACHES`，而对它的后一次写会终止在另一位置的前一次写 | 有来自此时这些字节内容的 `REACHES` |
 | 元素中含有这种表的表的元素，如 `C(2 1)`，与记录的另一种描述并存时，即使次数从不改变 | 按最大次数计算字节：没有指向其实际位置上的项的 `REACHES`，而写它会终止在另一位置的前一次写 | 有指向它可能所在位置的每个项的 `REACHES`，写它不按位置终止任何写 |
 | 这样的项为 GLOBAL 或 EXTERNAL 并被写两次，而次数在文件中任何地方改变，或次数为 EXTERNAL 时 | 只有后一次写到达读 | 两次写都到达 |
+| `WITH DEBUGGING MODE` 程序中第 7 列为 `D` 的[调试行](../../using/other-results.md#调试行)（Hitachi 除外） | 注释：图中没有其中的任何内容 | 与其他行相同。同一段落内它们之后的语句编号 `#n` 变大，所以 id 不同 |
 | 有 CRT STATUS 时的 `ACCEPT F1 AT P1`，P1 是指针（Micro Focus） | CRT STATUS 被写 | 不被写 |
 | 可能是另一程序的退出程序的程序中的 HANDLE ABEND RESET | 不说明 | `unknown` 中有 `abend-program` |
 | `CALL "INN"`，INN 嵌套在别的程序中，调用方不能引用其名字 | 有到嵌套的 INN 的 `CALLS` 和 `PASSES`；另有独立的 INN 或 `ENTRY "INN"` 时带 `ambiguous`；同名的库例程被遮住 | 不再到嵌套的那一个：到独立的 INN，否则到有 `ENTRY "INN"` 的程序，否则到该名字的 `Routine`（如 `CBL_TOUPPER`）；都没有时 `unknown` 中有 `not-found`，并有 `found: false` 的 `Program` INN |

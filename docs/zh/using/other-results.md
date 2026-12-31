@@ -102,6 +102,14 @@
 | 带字节数的程序的 `check` 和 `lint` | 漏掉了发现的问题 | 会报告这些问题，`check` 可能以 1 结束 | 按提示修改 |
 | 图 | `usage` 原为 `other`；方法 id 中的 USAGE 按原样书写 | 为 `binary`、`native-binary`；`BINARY(4)` | 重新生成基础层 |
 | GnuCOBOL：使用被拒绝的 `COMP-X` 数据项，如 `01 A PIC 9(4) COMP-X` | 消息中的用法写作 `CompX` | 按程序所写的 `COMP-X` | 无需处理 |
+| 除 Hitachi 外的所有方言：对[带调试行的 `WITH DEBUGGING MODE` 程序](#调试行)执行 `check`、lint、编辑器和 `analyze` | 这些行是注释：对其中的内容报告 `X is not defined` 和 `P1 is never executed`，图中没有其中的语句 | 与 `run` 相同，它们是程序文本。其中的错误会报告，所以退出状态可能向两个方向变化；图中同一段落内它们之后的语句编号变大 | 无需处理。删除为误报而写的抑制注释 |
+| Micro Focus、IBM 和 ISO 1985：位于 [`WITH DEBUGGING MODE` 程序](#调试行)之后、旁边或外层，自身没有该子句而有调试行的程序 | 拒绝整个文件 | 这些行是注释，程序可以运行 | 在需要执行调试行的每个程序中写该子句 |
+| RM/COBOL：同上 | 执行了这些行 | 它们是注释 | 同上 |
+| RM/COBOL：[`WITH DEBUGGING MODE` 被 `REPLACE` 或 `COPY REPLACING` 去掉](#调试行)，或有该子句的程序的 `PROGRAM-ID` 或 `END PROGRAM` 由 `REPLACE` 生成，且其后有调试行 | 执行了这些行 | 运行前拒绝 | 把该子句、程序名和程序结束标记直接写在源程序或副本文件中 |
+| 有该子句时，从[调试行](#调试行)第 8 列开始的 `COPY` 或 `REPLACE`；GnuCOBOL：子句之前的调试行，或子句由 `REPLACE` 生成时的调试行 | 拒绝 | 执行 `COPY` 和 `REPLACE`；那些行是注释，与 cobc 3.2 相同 | 无需处理 |
+| Micro Focus、IBM、ISO 1985 和 RM/COBOL：[由 `REPLACE` 或 `COPY REPLACING` 生成的 `WITH DEBUGGING MODE`](#调试行)，程序没有 `END PROGRAM`，且调试行只在最后一条语句之后 | 不执行这些行就运行，也没有任何报告 | 运行前拒绝 | 把子句本身写在源程序或副本文件中 |
+| GnuCOBOL 和 RM/COBOL：`WITH DEBUGGING MODE` 在注释项中，例如 `AUTHOR` 或 `REMARKS` 之后的 B 区，且有[调试行](#调试行) | 执行了这些行 | 它们是注释，与 cobc 3.2 相同 | 让 `ENVIRONMENT DIVISION` 从 A 区开始 |
+| GnuCOBOL 和 RM/COBOL：`WITH DEBUGGING MODE` 只在 `SOURCE-COMPUTER` 之后的 `REPLACE` 的伪文本中，且有调试行 | 执行了这些行 | 它们是注释 | 把该子句写在 `SOURCE-COMPUTER` 中 |
 
 ## 中间结果超过 30 位
 
@@ -1184,6 +1192,57 @@ not supported: moving zero with the sign of a negative number to or from a numer
 ```
 
 应该怎么做：在该 `MOVE` 之前写 `ADD 0 TO A`，因为它的结果是零，而零不是负数；或用 `--unspecified UAR022=unguaranteed` 接受。两种做法都会接着显示 `[    0]`（[带负号的零](numbers.md#带负号的零)）。
+## 调试行
+
+第 7 列为 `D` 的行，如果所在程序或其外层程序有 `WITH DEBUGGING MODE`，就是程序文本，否则是注释。该子句的作用到有它的程序结束为止（HRLHLHPDF203）；对 GnuCOBOL 则到文件末尾。对 Hitachi，该子句只是注释，这些行在这里是注释（3021-3-602-50）。`run`、编译后的程序、Java、`check`、lint、编辑器和 `analyze` 对这种行的读法相同。`parse`、`query`、`batch` 和 `format` 按原样显示它。
+
+下面的文件中只有第一个程序有该子句：
+
+```cobol
+       PROGRAM-ID. MAINPROG.
+       ENVIRONMENT DIVISION.
+       CONFIGURATION SECTION.
+       SOURCE-COMPUTER. PC WITH DEBUGGING MODE.
+       PROCEDURE DIVISION.
+      D    DISPLAY "debug 1"
+           CALL "SUBPROG"
+           STOP RUN.
+       END PROGRAM MAINPROG.
+       PROGRAM-ID. SUBPROG.
+       PROCEDURE DIVISION.
+      D    DISPLAY "debug 2"
+           DISPLAY "sub"
+           GOBACK.
+       END PROGRAM SUBPROG.
+```
+
+显示：
+
+```text
+debug 1
+sub
+```
+
+使用 `--dialect GC` 时还显示 `debug 2`。使用 Hitachi 以外的其他方言时，如果要执行 `SUBPROG` 的调试行，在其中也写 `SOURCE-COMPUTER. PC WITH DEBUGGING MODE.`。
+
+`COPY`、`REPLACE` 和 `EXEC SQL INCLUDE` 可以从这种行的第 8 列开始。
+
+下列情况在运行前拒绝，`check` 也会报告（GnuCOBOL 和 Hitachi 除外）：
+
+| 消息 | 怎么做 |
+| --- | --- |
+| `the debugging line in line 12 stands before WITH DEBUGGING MODE of its program, and is read as a comment` | 把该行放到子句之后 |
+| `the debugging line in line 12 is read as a comment, though REPLACE or COPY REPLACING makes WITH DEBUGGING MODE in its program` | 把子句本身写在源程序或副本文件中 |
+| `the debugging line in line 12 is read as program text, though REPLACE or COPY REPLACING takes WITH DEBUGGING MODE out of its program` | 从源程序或副本文件中删除子句本身，或不要替换它 |
+| `the debugging line in line 12 is read as program text, though its program is not WITH DEBUGGING MODE: either the end of a unit before it which has the clause was not found, or REPLACE or COPY REPLACING takes the clause out of this one` | 把每个有该子句的程序的名字和结束标记（如 `END PROGRAM MAINPROG.`），以及需要生效的子句，直接写在源程序或副本文件中，不要由 `REPLACE` 生成 |
+
+下列情况只由 `check`、lint、编辑器和 `analyze` 报告：
+
+| 消息 | 怎么做 |
+| --- | --- |
+| `the debugging lines from line 12 on are read as comments: WITH DEBUGGING MODE can be in what was not read before them` | 给出 `--preprocess`，或在项目中删除 `expand = false`；否则找到缺少的副本文件 |
+| `the debugging lines from line 12 on are read as comments: whether they are program text depends on the source which copies this file` | 无需处理：这是单独检查的副本文件 |
+| `the debugging lines from line 12 on are read as comments: Hitachi takes them for program text by the option -DebugLine and not by WITH DEBUGGING MODE (3021-3-602-50), and that option is not known here` | 无需处理：不读取该选项（3021-3-602-50） |
 
 ## Java 的类名
 

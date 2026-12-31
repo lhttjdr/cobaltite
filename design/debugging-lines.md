@@ -32,8 +32,9 @@ A debugging line is text if its program, or a program around it, has `WITH DEBUG
 | `crates/cobaltite-cobol/src/sources/debugging_mode.rs` | `DebuggingMode`, the stage of the source which makes text of the lines; `DebuggingReach` | all below |
 | `crates/cobaltite-grammars/src/dialects.rs` | `Dialect::debugging_reach`, the table above; the one place which names dialects | the stage, and `misread` |
 | `crates/cobaltite-parser/src/tokens.rs`, `crates/cobaltite-backend/src/parser.rs` | The two chains of sources, each with the stage after the inline comments and before COPY | all |
-| `preprocessing/debugging.rs` of `cobaltite-parser`, new | What the tree shows afterwards: `lines_of`, `clause_of`, `misread`, `not_read` | semantics, ir, both parsers |
-| `crates/cobaltite-ir/src/debugging.rs` | Refuses what `misread` finds | run, compiled, Java, `check --for` |
+| `crates/cobaltite-cobol/src/sources/copy_statement.rs` | `CopyStatement`: whether a word is pseudo-text of COPY or REPLACE | the stage, and `Level78` for `$IF` |
+| `crates/cobaltite-parser/src/preprocessing/debugging.rs` | What the tree shows afterwards: `DebuggingLines`, made once for a file and asked for each unit (`misread`, `unread_clause`), and `not_read` | semantics, both parsers |
+| `crates/cobaltite-ir/src/syntax.rs` | `misread_line` refuses what `misread` finds, with the places where something is missing (`errors_of_gaps`), so in each way in which the lowering leaves a program | run, compiled, Java, `check --for` |
 
 ### Who reads them so
 
@@ -54,8 +55,9 @@ A debugging line is text if its program, or a program around it, has `WITH DEBUG
 ## Steps
 
 1. `DebuggingMode::new(source, reach)`. `reach` is `DebuggingReach::{Program, File, Nothing}`; without a dialect `File`. With `Nothing` the stage is not made.
-2. The stage looks at the words of the program text: no comments, no directives, no literals, and no pseudo-text. Pseudo-text is what stands between `==` and `==` in a COPY or REPLACE statement; the words in it are for another place, or for none (`Level78` of the same crate knows both already: its reading of the statement is taken out into a type which both use). Lines which became text are looked at as all others.
+2. The stage looks at the words of the program text: no comments, comment-entries or directives, and no pseudo-text; a literal counts only as a name. Pseudo-text is what stands between `==` and `==` in a COPY or REPLACE statement; the words in it are for another place, or for none (`CopyStatement`, which `Level78` of the same crate uses too). Lines which became text are looked at as all others.
 3. It keeps the kind and the name of the last unit begun: `PROGRAM-ID`, `FUNCTION-ID`, `CLASS-ID`, `INTERFACE-ID` or `METHOD-ID`, a period or none, and the next word, which is the name: a word, or a literal without its quotation marks, in capitals. An item of that name, as CLASS-ID, stands behind the clause of its program, and what comes behind it is not the name of the owner.
+   The words of a line count when the next line is asked for, as what they turn on or off is for the lines behind them. What is behind a COPY or EXEC SQL INCLUDE on its line comes again after the copybook: `comes_again`, called before the copybook is put in, takes it out, so it counts once, in the order of the text after COPY.
 4. The clause (`MODE` behind `DEBUGGING` in the SOURCE-COMPUTER paragraph) turns it on, if it is not on, keeps that unit as its owner, and begins a count at 0. With `Program`, while it is on:
    - a unit of the kind and the name of the owner which begins adds 1, as a contained program can have the name of the outer one (HRLHLHPDF102 (ED 2.1 en): its end marker comes before that of the outer one);
    - `END` with the kind of the owner and its name takes 1 off; at 0 it turns the clause off instead, at the period. `END CLASS.`, `END INTERFACE.` and `END METHOD.` without a name count too, as none of them stands in one of its own kind;
@@ -67,28 +69,29 @@ A debugging line is text if its program, or a program around it, has `WITH DEBUG
 
 ### What was read wrongly is told
 
-`preprocessing/debugging.rs` looks at the finished tree. A unit is a node `sourceUnit`; its own lines are those outside the units in it.
+`preprocessing/debugging.rs` of `cobaltite-parser` looks at the finished tree. A unit is a node `sourceUnit` or `methodDefinition`, as the clause ends with a method too where one has it.
 
-- `lines_of(unit)`: the first own debugging line which is a comment, and the first which is text. A line without text is none. It is `debugging_lines` of `ir/src/debugging.rs`, moved, but without the lines of contained units.
+- **Whose line it is:** that of the unit of the last word of program text before the line. So a comment line behind the last statement of a program without END PROGRAM is its line, though it stands outside its node in the tree. Behind an end marker the line is of the unit around, and of none if there is none. A line of none is a comment in every reading, as such lines are only allowed within a program (HRLHLHDEBU01S004 (ED 2.1 en)); nothing is told of it.
+- `DebuggingLines::of(tree, reach)` looks for the indicator `D` first, and goes on only where there is one. It is made once in the parse and once in semantics. For each unit it has the first own debugging line which is a comment, and the first which is text. A line without text is none, nor is one which has only an inline comment or a comment of SQL, from column 8 on too.
 - `clause_of(unit)`: its own `withDebuggingMode`, or that of the nearest unit around it.
-- `misread(unit, reach)`, only for `Program`. For `File` what the stage has done is what cobc does, and nothing is misread.
+- `misread(unit)`, only for `Program`. For `File` what the stage has done is what cobc does, and nothing is misread.
 
 | Clause in the tree | Own lines | Result |
 | --- | --- | --- |
 | yes | a comment before the clause, in the order of the text | W1 |
 | yes | a comment behind it | W2: REPLACE or COPY REPLACING made the clause |
-| no | text, and a unit before this one in the file, not around it, has the clause | W4: the end of that program was not found |
+| no | text, and a unit before this one in the file, not around it, has the clause | W4: the end of a unit was not found, or REPLACE took the clause away here; the tree does not tell which, and the text names both |
 | no | text, and no such unit | W3: REPLACE or COPY REPLACING took the clause away |
 
-- `not_read(tree, reach)`: the `Problem`s for check, lint, the graph and the editor, one for each unit at most: the misread one, else T3, else T1. For a tree which is a copybook T2, once.
+- `not_read(tree, reach)`: the `Problem`s for check, lint, the graph and the editor, one for each unit at most: the misread one, else T3, else T1. For a tree which is a copybook T2, once, and T3 with reach `Nothing`.
   - T1: the unit has debugging lines which are comments and no clause, and a COPY or REPLACE which was not done (`is_left`) stands before the first of them where a clause could reach the unit: in its own part before the data and procedure divisions, or in that of a unit around it; with `File` also in that of any unit before it in the file. Not where that part has a SOURCE-COMPUTER paragraph with its computer-name and no such statement in it, as then the clause cannot come.
-  - T3: reach `Nothing`, a clause, and debugging lines.
+  - T3: reach `Nothing`, a clause, and debugging lines; in a copybook alone also without the clause.
 - Both parsers call `not_read` with `debugging_mode && !executing`, beside `statements_not_read` and also with preprocessing. So check and the manifest of `analyze` have the same texts, as `check.preprocessing.problem`.
 
 Semantics:
 
 - A misread unit has the node of its clause in `gaps`, or its own node where it has none, and a unit with T1 the statement which was not done. So "X is not defined" is uncertain there, and what needs the whole program is not told.
-- The lowering tells each node of `gaps` once in a file, and these of a misread unit not at all: `Program` gets `debugging: Option<Misread>`, made once in `build.rs` with the reach of the dialect of the rules (`read_as`, else `syntax`), and `check_debugging_lines` refuses by it. It asks `debugs_by_cause` no more.
+- The lowering tells each node of `gaps` once in a file, and these of a misread unit not at all: `Program` gets `debugging: Option<Misread>`, made once in `build.rs` with the reach of the dialect of the rules (`read_as`, else `syntax`). `misread_line` refuses by it.
 
 ## Decisions
 
@@ -107,14 +110,14 @@ Before anything runs, by the lowering, at the first such line; `check --for` has
 | W1 | `not supported: the debugging line in line 4 stands before WITH DEBUGGING MODE of its program, and is read as a comment: put it behind the clause, as such lines are only allowed after the OBJECT-COMPUTER paragraph` |
 | W2 | `not supported: the debugging line in line 9 is read as a comment, though REPLACE or COPY REPLACING makes WITH DEBUGGING MODE in its program: write the clause itself in the source or the copybook` |
 | W3 | `not supported: the debugging line in line 7 is read as program text, though REPLACE or COPY REPLACING takes WITH DEBUGGING MODE out of its program: take the clause itself out of the source or the copybook, or do not replace it` |
-| W4 | `not supported: the debugging line in line 16 is read as program text, as the end of the unit WITH DEBUGGING MODE before it was not found: write PROGRAM-ID and END PROGRAM of that one in the source or a copybook, with the same name, and not by REPLACE`; for a function `FUNCTION-ID and END FUNCTION`, for a class `CLASS-ID and END CLASS`, by the node of the unit which has the clause |
+| W4 | `not supported: the debugging line in line 16 is read as program text, though its program is not WITH DEBUGGING MODE: either the end of a unit before it which has the clause was not found, or REPLACE or COPY REPLACING takes the clause out of this one: write the name and the end marker of each unit with the clause, and the clause where it is to count, in the source or a copybook, and not by REPLACE` |
 
 These are only told, never refused:
 
 | | Text |
 | --- | --- |
 | T1 | `the debugging lines from line 8 on are read as comments: WITH DEBUGGING MODE can be in what was not read before them` |
-| T2 | `the debugging lines from line 3 on are read as comments: whether they are program text depends on the program which copies this file` |
+| T2 | `the debugging lines from line 3 on are read as comments: whether they are program text depends on the source which copies this file` |
 | T3 | `the debugging lines from line 8 on are read as comments: Hitachi takes them for program text by the option -DebugLine and not by WITH DEBUGGING MODE (3021-3-602-50), and that option is not known here` |
 
 A run with a COPY which was not read is refused for that COPY, as before.
@@ -125,17 +128,20 @@ A run with a COPY which was not read is refused for that COPY, as before.
 | --- | --- | --- |
 | WITH DEBUGGING MODE, with debugging lines: check, lint, editor | "X is not defined", "P1 is never executed" for what such lines have; faults on them not told | no such false findings; the faults on these lines are told. The exit status can change either way |
 | the same: analyze | the statements of the lines are missing | they are there; the statements behind them in the paragraph have higher numbers in their ids |
-| a program after, beside or around one with the clause, itself without it, with debugging lines (not GnuCOBOL) | run, compile and java refuse the file | its lines are comments, and it runs |
+| Micro Focus, IBM, ISO 1985: a program after, beside or around one with the clause, itself without it, with debugging lines | run, compile and java refuse the file | its lines are comments, and it runs |
 | the same with RM/COBOL, run | the lines were executed | they are comments |
 | `COPY` or `REPLACE` in column 8 of a debugging line, with the clause | refused | done |
 | Micro Focus, IBM, ISO 1985: W1 to W4 | refused with other words; check silent | refused, with the cause and what to do; check tells it |
+| Micro Focus, IBM, ISO 1985, RM/COBOL: a clause which REPLACE or COPY REPLACING makes, in a program without END PROGRAM whose only debugging lines are behind its last statement | ran without these lines, and told nothing | refused (W2) |
 | RM/COBOL: a clause which REPLACE or COPY REPLACING takes away, or a program with the clause whose name or END PROGRAM REPLACE makes, with debugging lines behind | run and compiled executed the lines | refused (W3, W4) |
 | WITH DEBUGGING MODE in the pseudo-text of a REPLACE behind SOURCE-COMPUTER, with debugging lines | GnuCOBOL and RM/COBOL executed them; the others refused | they are comments |
+| WITH DEBUGGING MODE in a comment-entry, as in area B behind AUTHOR or REMARKS, with debugging lines | GnuCOBOL and RM/COBOL executed them; the others refused | they are comments; cobc 3.2 shows the same |
 | GnuCOBOL: lines before the clause, or a clause which REPLACE makes | refused | comments, as for cobc |
 
-Only the programs of RM/COBOL named here ran and stop.
+Of these the programs of RM/COBOL and those which lost their last lines ran and stop.
 
 ## Known limits
 
+- Speed: `check` of 45,505 lines without the clause takes 27.4 s CPU, and of a class with 1,000 methods 8.0 to 12.1 s; the stage reads the words of every source once.
 - IBM and ISO 1985: a clause which is made or taken away by REPLACE is valid, and refused (`DBL-051`, `DBL-064`, `DBL-067`, `DBL-085`).
 - `>>D` in the indicator area of fixed format is not parsed; from column 8 on it is.
