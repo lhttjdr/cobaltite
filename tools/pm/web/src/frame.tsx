@@ -1,6 +1,6 @@
-import { ActionIcon, TextInput, useComputedColorScheme, useMantineColorScheme } from "@mantine/core";
-import { Link, Outlet, useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { ActionIcon, useComputedColorScheme, useMantineColorScheme } from "@mantine/core";
+import { Link, Outlet } from "@tanstack/react-router";
+import { SearchField } from "./search";
 
 const MENU = [
   { to: "/home", label: "首页", icon: "M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" },
@@ -24,18 +24,8 @@ const SUN = "M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10M12 1v2M12 21v2M1 12h2M21 12h2M4
 const MOON = "M20 14A8 8 0 0 1 10 4a8 8 0 1 0 10 10";
 
 export function Frame() {
-  const [q, setQ] = useState("");
-  const go = useNavigate();
   const { setColorScheme } = useMantineColorScheme();
   const dark = useComputedColorScheme("light") === "dark";
-  const search = () => {
-    const word = q.trim();
-    const id = word.toUpperCase();
-    if (/^[TB]\d+-\d+$/.test(id)) go({ to: "/task/$id", params: { id } });
-    else if (/^[TB]\d+$/.test(id)) go({ to: "/issue/$id", params: { id } });
-    else go({ to: "/backlog", search: { q: word || undefined } });
-    setQ("");
-  };
   return (
     <div className="frame">
       <aside>
@@ -58,14 +48,7 @@ export function Frame() {
       </aside>
       <div className="right">
         <header>
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              search();
-            }}
-          >
-            <TextInput size="xs" w={420} value={q} onChange={(e) => setQ(e.currentTarget.value)} placeholder="编号，或标题里的词" aria-label="查找事项" />
-          </form>
+          <SearchField />
           <ActionIcon variant="subtle" color="gray" aria-label={dark ? "换成浅色" : "换成深色"} onClick={() => setColorScheme(dark ? "light" : "dark")}>
             <Icon d={dark ? SUN : MOON} />
           </ActionIcon>

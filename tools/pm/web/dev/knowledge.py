@@ -2,7 +2,7 @@
 
 It knows only the texts which pages.toml names: those of git as they are on main, those of the ledger as they lie on the disk.
 A path is looked up in that list and never opened as it was asked for, so nothing else can be read. It writes nothing."""
-import collections, fnmatch, os, re, subprocess, threading, time, tomllib
+import collections, fnmatch, os, re, subprocess, threading, time, tomllib, unicodedata
 
 HIDDEN = "▇▇▇"
 KEYS = re.compile(r"\b(?:AKIA|ASIA)[0-9A-Z]{16}\b|\bgh[pousr]_\w{30,}|\bgithub_pat_\w{20,}|\bsk-ant-[\w-]{16,}|\bR\d{4,}\.[a-z0-9]{24,}|(?<=Authorization: )(?:Bearer|Basic) \S{12,}|-----BEGIN [A-Z ]*PRIVATE KEY-----.*?(?:-----END [A-Z ]*PRIVATE KEY-----|\Z)", re.S)
@@ -14,6 +14,39 @@ LINK = re.compile(r"\]\(([^)\s#]+)")
 FENCE = re.compile(r"^([ \t]*)(`{3,}|~{3,}).*?(?:^[ \t]*\2[`~]*[ \t]*$|\Z)", re.S | re.M)
 LEDGER = ".claude/ledger/"
 ENDS = dict(results="结果", review="审查", reply="答复", docs="文档", notes="备注", draft="草稿")
+
+
+FOUND, LINE = 200, 160
+
+
+def plain(text): return unicodedata.normalize("NFKC", text).lower()
+
+
+class Words:
+    """The words of a question. One in Latin letters is found at the beginning of a word: lock in locked, not in block."""
+    def __init__(self, question):
+        self.all = list(dict.fromkeys(plain(question).split()))
+        one = lambda t: re.compile((r"(?<![a-z0-9])" if re.match(r"[a-z0-9]", t) else "") + re.escape(t))
+        self.each = [(t, one(t)) for t in self.all]
+        whole = " ".join(self.all); self.together = (whole, one(whole)) if len(self.all) > 1 else None
+
+    def at(self, small, term): return m.start() if term[0] in small and (m := term[1].search(small)) else -1
+    def has(self, small, title=""): return all(self.at(small, t) >= 0 or self.at(title, t) >= 0 for t in self.each)
+
+    def tier(self, small, title):
+        """2: they stand together in the text, 3: they are all there, some perhaps in the title; None."""
+        return None if not self.has(small, title) else 2 if not self.together or self.at(small, self.together) >= 0 else 3
+
+    def best_line(self, text):
+        """Number and words of the line with the most of them, 160 characters around the first; those which stand together count as one more."""
+        best, wanted = (0, 0, "", 0), self.each + ([self.together] if self.together else [])
+        for number, line in enumerate(text.split("\n"), 1):
+            small = plain(line); at = [a for a in (self.at(small, t) for t in wanted) if a >= 0]
+            if len(at) > best[0]: best = (len(at), number, line, at[-1] if len(at) == len(wanted) else min(at))
+            if len(at) == len(wanted): break
+        _, number, line, at = best
+        begin = max(0, min(at - LINE // 3, len(line) - LINE))
+        return number, ("…" if begin else "") + line[begin:begin + LINE].strip() + ("…" if begin + LINE < len(line) else "")
 
 
 class Doc:
@@ -35,11 +68,11 @@ def headline(path, body):
 
 class Knowledge:
     def __init__(self, ledger, pm, issues, epics):
-        """issues(): id -> dict(title, state, category). epics: (id of an issue) -> label of its 大目标."""
+        """issues(): id -> dict(title, state, category, tasks, extra). epics: (id of an issue) -> label of its 大目标."""
         self.ledger, self.pm, self.issues, self.epics = os.path.realpath(ledger), pm, issues, epics
         self.repo = self.git("-C", self.ledger, "rev-parse", "--show-toplevel", at=None).strip()
         self.lock, self.docs, self.commit, self.looked, self.blobs, self.times = threading.Lock(), {}, None, 0, {}, {}
-        self.version, self.tree_of, self.words = 0, None, None
+        self.version, self.tree_of, self.words, self.texts = 0, None, None, {}
 
     def git(self, *words, at="", data=None):
         words = ["git", "--no-optional-locks", *(["-C", self.repo] if at is not None else []), *words]
@@ -66,7 +99,7 @@ class Knowledge:
     def make(self, path, stamp, body, at, source):
         d = Doc(); d.path, d.stamp, d.at, d.source = path, stamp, at, source
         d.lang, d.together = language(path); d.body = self.hide(body.decode("utf8", "replace").removeprefix("\ufeff").replace("\r\n", "\n"))
-        d.title, d.small = headline(path, d.body), d.body.lower(); d.names = None
+        d.title, d.small = headline(path, d.body), plain(d.body); d.names = None
         return d
 
     def on_disk(self):
@@ -240,7 +273,55 @@ class Knowledge:
         docs = sorted((d for d in self.look().shown().values() if d.at and d.path.endswith(".md")), key=lambda d: -d.at)[:20]
         return [dict(path=d.path, label=self.title(d, labels, issues), at=d.at, place=self.place(d.path)) for d in docs]
 
+    # The search
+
+    def text_of(self, key, text):
+        """What may be shown of a text of an issue, and its form for the search; kept until the text changes."""
+        kept = self.texts.get(key)
+        if not kept or kept[0] != text: shown = self.hide(text); kept = self.texts[key] = (text, shown, plain(shown))
+        return kept[1:]
+
+    def find(self, question, kind=None, most=10):
+        """Issues, tasks and pages which have all words of the question: by number, in the title, in the text. In each group the title goes first,
+        then the words which stand together, then what is open, then what is newer. A page is found once for its languages."""
+        self.look(); words, issues, labels = Words(question), self.issues(), self.config().get("label", {})
+        found = dict(issue=[], task=[], page=[])
+        number = words.all[0] if len(words.all) == 1 and re.match(r"[tb]\d", words.all[0]) else None
+        def rank(id, title, small):
+            id, title = id.lower(), plain(title)
+            return 0 if number and id.startswith(number) else 1 if words.has(title) else words.tier(small, title)
+        for id, i in issues.items() if words.all else ():
+            x, title = i.get("extra") or {}, self.hide(i["title"])
+            text, small = self.text_of(id, "\n".join([x.get("title_en") or "", *(f"## {s['name']}\n{s['text']}" for s in x.get("sections") or [])]))
+            r = rank(id, f"{title} {text.partition(chr(10))[0]}", small)
+            if r is not None: found["issue"].append(((r, i["category"] in ("done", "out"), -int(id[1:])), dict(id=id, title=title, state=i["state"], category=i["category"], place=[], heading=None), text))
+            for t in i.get("tasks") or []:
+                events = (x.get("T") or {}).get(t["kind"]["id"], {}).get("events") or []
+                text, small = self.text_of(t["id"], "\n".join(e["text"] for e in events)); r = rank(t["id"], "", small)
+                if r is not None: found["task"].append(((r, *((0, t["id"]) if number else (-max((e["at"] for e in events), default=0), t["id"]))), dict(id=t["id"], title=f"{t['kind']['label']}：{title}", state=t["state"], category=dict(todo="todo", doing="doing", review="review", done="done").get(t["state"], "out"), place=[], heading=None), text))
+        pages, order = {}, dict(zh=0, en=1, ja=2)
+        for d in list(self.docs.values()) if words.all else ():
+            title = self.title(d, labels, issues); r = rank("", f"{title} {d.title} {d.path}", d.small)
+            if r is not None and (d.together not in pages or (r, order[d.lang]) < pages[d.together][:2]): pages[d.together] = (r, order[d.lang], d, title)
+        found["page"] = [((r, -(d.at or 0), d.path), dict(id=d.path, title=title, state=None, category=None, place=[], heading=None), d.body) for r, _, d, title in pages.values()]
+        groups = []
+        for name, hits in found.items():
+            if kind and kind != name: continue
+            hits.sort(key=lambda h: h[0])
+            for _, hit, text in hits[:most]:
+                line, shown = words.best_line(text); shown = re.sub(r"^#+ ", "", shown)
+                hit["text"] = "" if re.sub(r"[`*\\]", "", shown) in re.sub(r"[`*\\]", "", hit["title"]) else shown
+                if name != "page": continue
+                hit["place"] = self.place(hit["id"]) or self.place(self.shown()[self.docs[hit["id"]].together].path)
+                if not line: continue
+                if hit["id"].endswith(".tsv"): hit["heading"] = text.split("\n")[line - 1].split("\t")[0]
+                else:
+                    heads = re.findall(r"^#{2,6} +(.+?)[ #]*$", FENCE.sub("", "\n".join(text.split("\n")[:line])), re.M); hit["heading"] = heads[-1] if heads else None
+            groups.append(dict(kind=name, count=len(hits), hits=[h[1] for h in hits[:most]]))
+        return dict(q=question, words=words.all, groups=groups)
+
     def answer(self, path, query):
         if path == "/api/spaces": return dict(spaces=self.spaces(), recent=self.recent(), main=self.commit[:10])
         if path.startswith("/api/docs/"): return self.page(path[10:])
+        if path == "/api/find": return self.find((query.get("q") or [""])[0], (query.get("kind") or [None])[0], min(int((query.get("most") or ["10"])[0]), FOUND))
         return None
