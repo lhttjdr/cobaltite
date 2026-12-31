@@ -1,0 +1,6 @@
+# The repository is public: a text with one of these is refused. One in each line; whole words, large and small letters alike.
+production
+the user's release
+the user's system
+the user's site
+the user's company
