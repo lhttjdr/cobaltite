@@ -533,6 +533,15 @@ fn a_copy_of_a_program_hrlhlhclanu008() {
     // The main program is there from the start: START.cbl with the PROGRAM-ID of RATES.cbl.
     stops(&changed(&main, "START-RATES", "RATES"), "", &message.trim().replace("file RATES-OLD:", "file START:"));
     shows(&with(&format!("{copy}           CANCEL \"RATES-OLD\"\n"), ""), "old rates\nrates\n");
+    // A CALL which is never reached (CALLS-1976, HRLHLHPDF804): refused before the run by the convention of RATES.cbl, and the way out.
+    let never = changed(&main, call, "           DISPLAY \"start\"\n           IF 1 = 2 CALL \"RATES\" END-IF\n");
+    let convention = "       ENVIRONMENT DIVISION.\n       CONFIGURATION SECTION.\n       SPECIAL-NAMES.\n           CALL-CONVENTION 1024 IS RMCONV.\n       PROCEDURE DIVISION RMCONV.\n";
+    f.write("RATES.cbl", &changed(&rates, "       PROCEDURE DIVISION.\n", convention));
+    stops(&never, "", example("RATES has the call convention 1024").trim());
+    let (ended, out, errors) = run(&never, "cobaltite run --dialect MF START.cbl RATES-OLD.cbl");
+    assert_eq!((ended, out.as_str()), (true, "start\n"), "{errors}");
+    f.write("RATES.cbl", &rates);
+    shows(&never, "start\n");
     let several = "there are several programs RATES";
     let pointer = "       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n       01 P PROCEDURE-POINTER.\n       PROCEDURE DIVISION.\n           SET P TO ENTRY \"RATES\"\n";
     stops(&changed(&main, "       PROCEDURE DIVISION.\n", pointer), "", several);

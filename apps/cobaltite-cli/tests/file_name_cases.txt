@@ -4646,3 +4646,258 @@ goback.
 --- out
 none
 sub1
+=== calls-1976 a CALL which is never reached: the convention of the program found is looked at before the run (HRLHLHPDF804, HRLHLHDPF602 of ED 2.1)
+--- status stops dialect MF compiled yes java no
+--- not yet (java) not supported in Java: the call convention 1024
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12) value "other".
+procedure division.
+display "start"
+if x = "never" call "OLD" end-if
+display "end"
+stop run.
+*>file OLD.cbl
+program-id. OLD.
+environment division.
+configuration section.
+special-names.
+    call-convention 1024 is rmconv.
+procedure division rmconv.
+display "old"
+goback.
+*>file NEW.cbl
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "new" n
+goback.
+--- out
+--- told
+OLD has the call convention 1024, but is called with 0, by which the COBOL system may become corrupt
+=== calls-1976-alone as with the program of that file alone (HRLHLHPDF804, HRLHLHDPF602 of ED 2.1)
+--- status stops dialect MF compiled yes java no
+--- not yet (java) not supported in Java: the call convention 1024
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12) value "other".
+procedure division.
+display "start"
+if x = "never" call "OLD" end-if
+display "end"
+stop run.
+*>file OLD.cbl
+program-id. OLD.
+environment division.
+configuration section.
+special-names.
+    call-convention 1024 is rmconv.
+procedure division rmconv.
+display "old"
+goback.
+--- out
+--- told
+OLD has the call convention 1024, but is called with 0, by which the COBOL system may become corrupt
+=== calls-1976-left-out the way out: without that file the copy is the only one (HRLHLHPDF804, HRLHLHDPF602 of ED 2.1)
+--- status 0 dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12) value "other".
+procedure division.
+display "start"
+if x = "never" call "OLD" end-if
+display "end"
+stop run.
+*>file NEW.cbl
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "new" n
+goback.
+--- out
+start
+end
+=== calls-1977 a CALL which is never reached, of a program which calls the one with the CALL (HRLHLHPDFX02 of ED 2.1)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: SUB can be called again before it came back
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+call "SUB"
+display "end"
+stop run.
+*>file SUB.cbl
+program-id. SUB.
+data division.
+working-storage section.
+01 x pic x(12) value "other".
+procedure division.
+display "sub"
+if x = "never" call "OLD" end-if
+goback.
+*>file OLD.cbl
+program-id. OLD.
+procedure division.
+call "SUB"
+goback.
+*>file NEW.cbl
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "new" n
+goback.
+--- out
+sub
+end
+=== calls-1977-alone as with the program of that file alone (HRLHLHPDFX02 of ED 2.1)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: SUB can be called again before it came back
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+call "SUB"
+display "end"
+stop run.
+*>file SUB.cbl
+program-id. SUB.
+data division.
+working-storage section.
+01 x pic x(12) value "other".
+procedure division.
+display "sub"
+if x = "never" call "OLD" end-if
+goback.
+*>file OLD.cbl
+program-id. OLD.
+procedure division.
+call "SUB"
+goback.
+--- out
+sub
+end
+=== calls-1977-left-out the way out: without that file the copy is the only one (HRLHLHPDFX02 of ED 2.1)
+--- status 0 dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+call "SUB"
+display "end"
+stop run.
+*>file SUB.cbl
+program-id. SUB.
+data division.
+working-storage section.
+01 x pic x(12) value "other".
+procedure division.
+display "sub"
+if x = "never" call "OLD" end-if
+goback.
+*>file NEW.cbl
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "new" n
+goback.
+--- out
+sub
+end
+=== calls-1978 a CALL which is never reached, with an argument shorter than the parameter of the program found (HRLHLHPDF804 of ED 2.1)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CALL with A, which is shorter than L
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12) value "other".
+01 a pic x(2).
+procedure division.
+display "start"
+if x = "never" call "OLD" using a end-if
+display "end"
+stop run.
+*>file OLD.cbl
+program-id. OLD.
+data division.
+linkage section.
+01 l pic x(5).
+procedure division using l.
+display "old" l
+goback.
+*>file NEW.cbl
+program-id. OLD.
+data division.
+linkage section.
+01 l pic x(2).
+procedure division using l.
+display "new" l
+goback.
+--- out
+start
+end
+=== calls-1978-alone as with the program of that file alone (HRLHLHPDF804 of ED 2.1)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CALL with A, which is shorter than L
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12) value "other".
+01 a pic x(2).
+procedure division.
+display "start"
+if x = "never" call "OLD" using a end-if
+display "end"
+stop run.
+*>file OLD.cbl
+program-id. OLD.
+data division.
+linkage section.
+01 l pic x(5).
+procedure division using l.
+display "old" l
+goback.
+--- out
+start
+end
+=== calls-1978-left-out the way out: without that file the copy is the only one (HRLHLHPDF804 of ED 2.1)
+--- status 0 dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12) value "other".
+01 a pic x(2).
+procedure division.
+display "start"
+if x = "never" call "OLD" using a end-if
+display "end"
+stop run.
+*>file NEW.cbl
+program-id. OLD.
+data division.
+linkage section.
+01 l pic x(2).
+procedure division using l.
+display "new" l
+goback.
+--- out
+start
+end

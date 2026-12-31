@@ -43,6 +43,7 @@ Related: [CALL refused because of a prototype](calls.md) · [your own rule files
 | `CALL "FOO"` with `ON EXCEPTION`, and the first program of `FOO.cbl` has another `PROGRAM-ID` | Micro Focus | `ON EXCEPTION` was executed | the program is called | [Nothing, or give the file another name](#a-program-called-by-the-name-of-its-file) |
 | The same without `ON EXCEPTION` | Micro Focus | the run stopped: `there is no program "FOO"` | the program is called | Nothing |
 | Files whose programs have one `PROGRAM-ID`, as `RATES.cbl` and its copy `RATES-OLD.cbl`, and `CALL`, `CANCEL` or `CHAIN` of `"RATES"` | Micro Focus | the run stopped: `there are several programs RATES` | the program of `RATES.cbl` is taken; while the copy is there, the run stops | [Nothing, or give each a `PROGRAM-ID` of its own](#a-copy-of-a-program) |
+| The same files, and a `CALL "RATES"` which the run never reaches | Micro Focus | the run went on to its end | `RATES.cbl` is checked before the run as every program found. Refused: another call convention (`UCA019`); in Java also an argument shorter than its parameter, and a `RATES.cbl` which calls the program with the `CALL` | [Correct the `CALL`, or leave out `RATES.cbl`](#a-copy-of-a-program) |
 | The same files, and a `CALL` of an item with `"RATES-OLD"` | Micro Focus, in Java | the run stopped: `RATES-OLD cannot be called here` | the copy is called | Nothing |
 | One program which a run enters by its `PROGRAM-ID`, by a pointer or as the main program, and by the name of its file | Micro Focus | the name of the file found nothing | the run stops: `UCA083` | [Use one name](#a-program-called-by-the-name-of-its-file) |
 | `CANCEL` by the name of the file of a program which was entered by its `PROGRAM-ID` or a pointer | Micro Focus | it did nothing | the run stops: `UCA083` | [Write the `PROGRAM-ID`, or remove the `CANCEL`](#a-program-called-by-the-name-of-its-file) |
@@ -566,6 +567,13 @@ not supported yet: CALL of RATES, the program of the file RATES, while this run 
 - A program without `PROGRAM-ID` has the name of its file, and counts as the one in the file of that name.
 - The run still stops with `there are several programs RATES` where the files do not tell which one it is: no file has the name, or two in different folders have it; or one of the programs has no name of its file, as with `PROGID-INT-NAME`, as a later program of a source, or in `RATES.old.cbl`.
 - `SET … TO ENTRY`, `ADDRESS OF PROGRAM`, `"active"` and `"finalize"` of an `entryCallback`, and a service of OpenTP1 name no file: with two programs `RATES` they stop the run.
+- A `CALL "RATES"` counts for the checks before the run also where the run never reaches it, as with `RATES.cbl` alone. If `RATES.cbl` has the call convention 1024 and the `CALL` has not, nothing is executed:
+
+```
+not supported: RATES has the call convention 1024, but is called with 0, by which the COBOL system may become corrupt (HRLHLHPDF804, HRLHLHDPF602)
+```
+
+- **Remedy:** correct the `CALL` or `RATES.cbl`. If the copy is the program which is meant, leave `RATES.cbl` out of the command: then `RATES-OLD.cbl` is the only program `RATES`.
 - `check`, `lint` and the graph take the same program as the run. So the arguments are compared with its parameters, which can be an error where nothing was told before.
 
 <a id="the-default-on-unix"></a>

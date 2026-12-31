@@ -1,6 +1,6 @@
 # Micro Focus: a program called by the name of its file
 
-Cases: [cases/calls.tsv](cases/calls.tsv), CALLS-1560 to CALLS-1599, CALLS-1656 to CALLS-1662, CALLS-1904, CALLS-1905 and CALLS-1940 to CALLS-1973, and GRF-142 and GRF-157 of [cases/graph-and-dataflow.tsv](cases/graph-and-dataflow.tsv). The letters of a name: [mf-names-of-programs.md](mf-names-of-programs.md). How a CALL works otherwise: [calls.md](calls.md).
+Cases: [cases/calls.tsv](cases/calls.tsv), CALLS-1560 to CALLS-1599, CALLS-1656 to CALLS-1662, CALLS-1904, CALLS-1905 and CALLS-1940 to CALLS-1973, CALLS-1976 to CALLS-1978, and GRF-142 and GRF-157 of [cases/graph-and-dataflow.tsv](cases/graph-and-dataflow.tsv). The letters of a name: [mf-names-of-programs.md](mf-names-of-programs.md). How a CALL works otherwise: [calls.md](calls.md).
 
 ## Purpose and limits
 
@@ -126,7 +126,9 @@ They do not know `cobaltite-runtime` and have the rule themselves, as they have 
 | `CALL`, `CANCEL`, `CHAIN` or "invoke" by a PROGRAM-ID which several files have, one of them with that name | the run ended: `there are several programs OLD` | the one of that file, or the stop of `no_other_copy` |
 | `CALL X` with the name of a file whose PROGRAM-ID another file has too, in Java | `A cannot be called here` | runs, as the other two ways |
 
-**No program which ran before stops or gives another result:** the rank is asked only where several programs were found, which ended the run, and `no_other_copy` only behind the rank. A project whose checks go on "several programs" sees the check of the arguments in their place (`check.calls.size`), which can be an error.
+| `CALL "OLD"` by a literal which the run never reaches, beside `OLD.cbl` and `NEW.cbl` with that PROGRAM-ID | the run went on to its end | what is looked at before the run for each program which is found counts: another call convention is refused (UCA019) in run and compiled programs (CALLS-1976); Java refuses the translation where `OLD.cbl` calls the program with the CALL (CALLS-1977), and for an argument shorter than its parameter (CALLS-1978) |
+
+**A statement which was reached never gives another result:** the rank is asked only where several programs were found, which ended the run there, and `no_other_copy` only behind the rank. **A CALL which is not reached can stop a program which ran:** a program found by its file is treated as every program which is found, and with `OLD.cbl` alone the same source is refused too. A project whose checks go on "several programs" sees the check of the arguments in their place (`check.calls.size`), which can be an error.
 
 ## Two names in one run
 
