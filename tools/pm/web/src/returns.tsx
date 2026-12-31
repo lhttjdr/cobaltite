@@ -1,9 +1,10 @@
 import { useState } from "react";
-import type { Returns, Verdicts } from "./api/charts";
+import type { KindVerdicts, Returns } from "./api/charts";
 import { useReturns } from "./api/client";
 import { GroupBars, Numbers, Rows } from "./chart";
 import { IdLink, Loaded, when } from "./ui";
 
+type Verdicts = Pick<KindVerdicts, "reviewed" | "first" | "returned">;
 const share = (v: Verdicts) => (v.reviewed ? (v.first / v.reviewed) * 100 : 0);
 const percent = (n: number) => `${Math.round(n)}%`;
 const SHOWN = 15;
