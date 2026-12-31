@@ -13,8 +13,8 @@ depends: [T0886]
 claims: []
 progress: 20
 started: 2026-12-31 12:48
-actual_min: 17
-updated: 2026-12-31 13:05
+actual_min: 41
+updated: 2026-12-31 13:30
 ---
 
 ## Brief
@@ -27,9 +27,11 @@ Valid by Enterprise COBOL 6.4 LR p. 443 (any level 01 or 77 of LINKAGE) and Micr
 - 2026-12-31 12:55 runtime-engineer: pages read: IBM 6.4 LR pp. 22, 225, 261, 264, 313, 443; MF ED 2.1 HRLHLHPDFC03 formats 3-4, HRLHLHPDF307, HRLHLHPDF40K, HRLHLHDPF602, HRLHLHPDF804, HRCDRHCDIR6S. No page forbids SET ADDRESS OF B.
 - 2026-12-31 13:00 runtime-engineer: cobc 3.2 measured: a_param `A 1234 B 1234`, neither `B WXYZ`, neither_use_a `A WXYZ B WXYZ`, ALLOCATE B refused (needs BASED), BASED+REDEFINES refused, BY REFERENCE ADDRESS OF B no effect. Compiled/Java baselines work on devbox (LLVM 23, javac 17, runtime classes from generated sources).
 - 2026-12-31 13:04 runtime-engineer: study written (studies/T1140.md, ~110 lines); no product code changed; no claims needed.
+- 2026-12-31 13:30 feasibility-checker: RETURN (study §9 Checked). Throwaway at origin/main 118f80ca7 with only pointers.rs:190-193 deleted, built on pool i-0093; trials run/compiled/java + cobc 3.2. A1 proved IBM/MF (run/compiled/Java a_param A 1234 B 1234; b_param B 1234) but refuted as written for GC: GC a_param/one_param_redef/alloc_a_param get the false "has to be a whole record, a BASED one or one of the LINKAGE SECTION" (shared (Some(A),_) before is_addressed; is_moved_with_others false under is_not_looked_at). D1 `neither`-only too narrow: cobc sharing also covers a_param/one_param_redef/alloc_a_param/neither_use_a (cobc measured). WS message, A3/A4/A6/A7/A11/A12 proved; A8/A9/A10 reading; MF Java neither refused pre-existing (lib.rs:626); UCA078 alone in MF still UCA067 at CALL. Worktree t1140 fast-forwarded 1b73754d4 -> 36deb7891 (origin/main, ledger only after 118f80ca7); throwaway removed, pool task cleaned.
 
 ## Time
 - 2026-12-31 12:48 → 13:05 task-investigator (17 min)
+- 2026-12-31 13:06 → 13:30 feasibility-checker (24 min; loop 0 study returned)
 
 ## Result
 
@@ -39,6 +41,8 @@ Loop 0 study submitted: studies/T1140.md.
 - Assumptions A1-A12 in the study for feasibility-checker; A1-A4 and A9-A11 are the ones the slice rests on.
 - Size: one slice for IBM/MF, 2 h, 14 behaviours, 3 dialects + Java + graph. GC `neither` with A used is decision D1 (+1 h if matched to cobc).
 - Note: origin/main moved during the session (1b73754d4 -> 118f80ca7, ledger commit only); worktree stays at 1b73754d4.
+
+Feasibility (loop 0) RETURNED: study §9 Checked. Slice 1 IBM/MF works as written (2 h plausible); GC slice must be corrected before design: removing only the refusal leaves GC `a_param`/`one_param_redef`/`alloc_a_param` with a false "has to be a whole record, a BASED one or one of the LINKAGE SECTION" message, and D1 (`neither` only) must become sharing for any LINKAGE REDEFINES storage whose redefining item gets an address while the root is a parameter or used (cobc measured; +1-1.5 h). Slice 1 and GC must ship together or GC must keep a true refusal. MF Java `neither` stays refused (lib.rs:626, pre-existing); MF `UCA078` alone still refused at CALL by UCA067; Java RETURNING/CICS rows need their expected refusal. Worktree t1140 fast-forwarded to origin/main 36deb7891 (ledger only after 118f80ca7); trials on 118f80ca7; throwaway worktree removed and pool task cleaned. T1135 doing touches java pointers.rs/areas.rs; read its design before code.
 
 ## Notes for others
 - 2026-12-30 04:28 pm: takes over a line of found.md: B | 2026-12-29 | IBM and MF, `LENGTH OF ADDRESS OF x` | refused for any item ("not supported: ADDRESS OF A"); whether a page allows it is not looked at | page to be found | T0886 | 1 | page first; with T1140

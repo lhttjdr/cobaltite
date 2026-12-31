@@ -2198,3 +2198,8 @@ test string_turn_cases has been running for over 60 seconds
 test the_guide_on_return_code_of_another_dialect has been running for over 60 seconds
 test the_guide_on_return_code_of_another_dialect ... ok
 test mixed_dialects_cases ... ok
+test address_cases ... ok
+test name_letters_cases ... ok
+test string_turn_cases ... ok
+test linkage_part_cases ... ok
+test shared_storage_cases ... ok

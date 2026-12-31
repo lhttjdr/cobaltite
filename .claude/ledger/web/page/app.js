@@ -5,37 +5,54 @@ const LOOPS = {study: ['先行调查', '--s1'], design: ['内部设计', '--s2']
 const PRIO = {high: '高', medium: '中', low: '低'};
 const VERB = {submit: '提交审查', pass: '审查通过', return: '退回'};
 const VIEWS = [['kanban', '看板'], ['gantt', '甘特图'], ['burn', '燃尽图'], ['aoe', 'AOE'], ['aov', 'AOV'], ['table', '表格'], ['batches', '批次'], ['done', '已完成']];
-const closed = t => t.state === 'merged' || t.state === 'dropped';
-const inWork = t => ['running', 'review', 'blocked', 'ready-to-merge'].includes(t.state) || !closed(t) && t.events.length > 0;
+const closed = t => ['merged', 'done', 'dropped'].includes(t.state);
+const inWork = t => ['doing', 'running', 'review', 'blocked', 'merge-queue', 'ready-to-merge'].includes(t.state) || !closed(t) && t.events.length > 0;
+const STEPS = {study: '调查', design: '设计', code: '实装', unit: '测试'};
+const MARKS = {passed: ['✓', 'good'], submitted: ['◔', 'warn'], returned: ['↩', 'bad'], open: ['○', '']};
 const pad = n => String(n).padStart(2, '0');
 const clock = s => { const d = new Date(s * 1000); return `${d.getMonth() + 1}-${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())}`; };
 const byPoints = (a, b) => (b.points ?? -1) - (a.points ?? -1) || a.id.localeCompare(b.id);
 
+// The kanban column is flow only: todo / doing / blocked / merge-queue / done.
+// The WBS sub-tasks (调查, 设计, 实装, 测试) are shown as a checklist on the card, never as a column.
 function columnOf(t) {
   if (closed(t)) return 'done';
-  if (!inWork(t)) return 'plan';
-  return t.loop === 'batch' ? 'batch' : t.loop;
+  if (t.state === 'blocked') return 'blocked';
+  if (t.state === 'merge-queue' || t.state === 'ready-to-merge') return 'merge';
+  if (t.state === 'doing' || t.state === 'running' || t.state === 'review') return 'doing';
+  return t.events.length > 0 ? 'doing' : 'plan';
+}
+function wbsLine(t) {
+  if (closed(t) && !t.events.length) return '';
+  const g = t.gates || {};
+  return '<div class="wbs">' + Object.entries(STEPS).map(([k, n]) => {
+    const [m, c] = MARKS[g[k] || 'open'] || MARKS.open;
+    return `<span class="${c}" title="${LOOPS[k][0]}"><b>${n}</b> ${m}</span>`;
+  }).join('') + '</div>';
 }
 function badge(t) {
   if (closed(t)) return t.state === 'dropped' ? ['不做', ''] : ['✓ 已合并', 'good'];
+  if (t.state === 'blocked') return ['■ 卡住', 'bad'];
+  if (t.state === 'merge-queue' || t.state === 'ready-to-merge') return ['✓ 待合并进下一窗口', 'good'];
   if (!inWork(t)) return ['', ''];
   const at = t.gates?.[t.loop];
-  if (at === 'submitted') return ['◔ 等审查', 'warn'];
-  if (at === 'returned') return ['↩ 退回修改', 'bad'];
-  if (t.loop === 'unit' && t.gates?.code === 'passed') return ['◷ 等机器', 'warn'];
+  const step = STEPS[t.loop] || '';
+  if (at === 'submitted') return [`◔ 等审查${step ? '（' + step + '）' : ''}`, 'warn'];
+  if (at === 'returned') return [`↩ 退回修改${step ? '（' + step + '）' : ''}`, 'bad'];
+  if (t.loop === 'unit' && t.gates?.code === 'passed') return ['◷ 等机器做测试', 'warn'];
   if (t.loop === 'batch') return ['✓ 等集成测试', 'good'];
-  if (t.state === 'blocked') return ['■ 卡住', 'bad'];
-  return ['● 进行中', ''];
+  return [step ? `● 进行中（${step}）` : '● 进行中', ''];
 }
 function card(t) {
   const [b, kind] = badge(t), n = t.returns?.[t.loop] || 0;
   return `<button class="card" data-id="${esc(t.id)}"><div>${esc(t.short)}</div>` +
+    wbsLine(t) +
     (b ? `<div class="badge ${kind}">${b}${n ? `，已退回 ${n} 次` : ''}</div>` : '') +
     (!closed(t) && inWork(t) && t.progress != null ? `<div class="prog" data-p="${t.progress}" role="progressbar" aria-valuenow="${t.progress}"><i style="width:${t.progress}%"></i></div>` : '') +
     `<div class="meta"><span>${esc(t.id)}</span>${t.batch ? `<span>第 ${esc(t.batch)} 批</span>` : ''}<span>${PRIO[t.priority] || ''}</span>${t.points != null ? `<span>${t.points} 分</span>` : ''}${t.est ? `<span>${t.est} h</span>` : ''}</div></button>`;
 }
 function kanban(T, S, ui) {
-  const now = S.now, cols = [['plan', '待办', '--none'], ...Object.entries(LOOPS).map(([k, [n, c]]) => [k, n, c]), ['batch', '集成测试', '--none'], ['done', '近 24 小时完成', '--none']];
+  const now = S.now, cols = [['plan', '待办', '--none'], ['doing', '进行中', '--s1'], ['blocked', '卡住', '--bad'], ['merge', '待合并', '--good'], ['done', '近 24 小时完成', '--none']];
   return '<div class="columns">' + cols.map(([k, name, color]) => {
     let L = T.filter(t => columnOf(t) === k);
     if (k === 'done') L = L.filter(t => t.end && now - t.end < 86400).sort((a, b) => b.end - a.end); else L.sort(byPoints);

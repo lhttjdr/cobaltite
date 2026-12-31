@@ -2,7 +2,7 @@
 id: T1262
 title: "check tells DAT001 falsely for a table whose bytes an item behind it shows after the count changes (ODOSLIDE, IBM)"
 short: "check：可变长表的字节改由后面项目显示时误报未使用"
-state: todo
+state: doing
 priority: high
 size: S
 estimate_h: 4.5

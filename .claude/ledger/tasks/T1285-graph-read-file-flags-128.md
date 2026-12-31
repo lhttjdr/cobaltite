@@ -2,16 +2,35 @@
 id: T1285
 title: "Graph: CBL_READ_FILE with the literal flags 128 does not write the buffer"
 short: "流程图：标志 128 的 CBL_READ_FILE 被当成写了缓冲区"
-state: todo
+state: doing
 priority: high
 size: S
 estimate_h: 1
 depends: [T1269, T1236]
 claims: []
-progress: 0
-updated: 2026-12-30 21:03
+progress: 15
+actual_min: 12
+started: 2026-12-31 13:18
+updated: 2026-12-31 13:30
 ---
 
 ## Brief
 
 semantics/src/calls.rs:2424; P14 of T1269: the MOVE before the CALL still reaches the DISPLAY, but the CALL is told as a write too. A wrong edge for the indexer. Not begun: no new tasks (user, 2026-12-30).
+
+## Time
+
+- 2026-12-31 13:18 → 13:30 task-investigator (12 min, study)
+
+## Log
+
+- 2026-12-31 13:18 task-investigator: started study in koopa-rs-t1285 (bf24e61ef).
+- 2026-12-31 13:30 task-investigator: study written (studies/T1285.md, 70 lines); tried with the existing binary: graph CALL X"80" gives USES BUF write and DEFINES_INTO to the MOVE's set; check gives [] for VALUE-less BUF after the CALL, DAT002 before it; BY CONTENT BUF X"80" gives a false CAL002; BY CONTENT OFF X"80" misses CAL002; level-78 constant `VALUE X"80"` asks size at run (OFF=5) but static sees an item; `VALUE 128` numeric is ordinary read (OFF=0). Estimate 1 h S holds (slice 1 1 h; D1/D2 extras 0.3-0.5 h). No build made; 4 decisions for the PM (scope of literal, BY CONTENT remark, new DAT003 info, claims conflict T1268/T1203/T1242 on calls.rs and data.rs). Progress 15% (study loop only).
+
+## Result
+
+Study handed over: `studies/T1285.md`. Page IDs: HRCLRHCALL3K (ED 7.0 / VC 12.0), HRLHLHPDF804 (VC 11.0 ja); buffer settled by published results recorded in docs/evidence/micro-focus.md:2542-2545; no new search. Cut: slice 1 `of_routine` (`crates/cobaltite-semantics/src/calls.rs:2946-2977`) with tests, rows MLM-136/MLB-020, design pages and guide en/zh/ja (1 h); optional 1b `misused` BY CONTENT remark (D2, 0.3 h), optional 1c level-78 constant X"80" (D1, 0.5 h).
+
+## Notes for others
+
+- Claims: T1268 (doing) claims `crates/cobaltite-semantics/src/`, `crates/cobaltite-graph/src/data.rs`, `design/cases/`, `docs/`; T1203 and T1242 (doing) claim `crates/cobaltite-semantics/src/calls.rs` (other functions). T1285 cannot edit those paths until the PM sequences it after them or narrows the claims.
