@@ -838,6 +838,9 @@ pub enum Operation {
     Allocate { size: Expression, first: Option<Operand>, pieces: Vec<(usize, Vec<u8>)>, to: Vec<Place> },
     /// FREE, which makes the pointer NULL.
     Free { pointer: Place },
+    /// INITIALIZE which fills nothing of this item: what is undefined there can be used from then on (`Marks::pass_over`). It does nothing else. So
+    /// it asks for nothing, and passes over nothing where the item cannot be found or a subscript of it has no value.
+    PassOver { to: Place },
     /// INITIALIZE: puts constant bytes at these offsets.
     Fill { to: Place, pieces: Vec<(usize, Vec<u8>)> },
     /// STRING. Each item is taken up to its delimiter, or all of it. Fails on

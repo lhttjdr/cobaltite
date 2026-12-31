@@ -524,6 +524,7 @@ fn walk<'a>(operation: &'a Operation, program: Option<&'a Program>, first_at_tur
         | Operation::Unlock { file: _, open_needed: _ }
         | Operation::FreeRecordLocks
         | Operation::ForgetException
+        | Operation::PassOver { to: _ }
         | Operation::Switch { number: _, on: _ }
         | Operation::Alter { paragraph: _, to: _ }
         | Operation::Fail(_)
@@ -596,6 +597,7 @@ pub fn passes_over(operation: &Operation, rules: &crate::Rules) -> bool {
         | Operation::Unlock { file: _, open_needed: _ }
         | Operation::FreeRecordLocks
         | Operation::ForgetException
+        | Operation::PassOver { to: _ }
         | Operation::Switch { number: _, on: _ }
         | Operation::Alter { paragraph: _, to: _ }
         | Operation::Fail(_)
@@ -792,6 +794,13 @@ fn list_of_end<'a>(program: &'a Program, end: &'a End) -> List<'a> {
 pub(crate) fn place<'a>(p: &'a Place, out: &mut impl Places<'a>) {
     inside(p, out);
     out.add(p, false);
+}
+
+/// The items whose values tell where a place is, and how long it is.
+pub fn tells_where(p: &Place) -> Vec<&Place> {
+    let mut out = Vec::new();
+    inside(p, &mut out);
+    out
 }
 
 /// What the bytes of a place depend on.

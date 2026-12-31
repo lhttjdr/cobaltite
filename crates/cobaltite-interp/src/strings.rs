@@ -254,9 +254,11 @@ impl Machine<'_> {
 
     fn put_inspected(&mut self, item: &Place, i: &Inspecting) -> Result1<()> {
         let range = self.range(item)?;
-        let was = self.memory[range.clone()].to_vec();
+        let was = self.undefined.has_any(&range).then(|| self.memory[range.clone()].to_vec());
         i.put(&item.kind, &mut self.memory[range.clone()], &item.name)?;
-        self.undefined.put_back(range.start, &was, &self.memory[range]);
+        if let Some(was) = was {
+            self.undefined.put_back(range.start, &was, &self.memory[range]);
+        }
         Ok(())
     }
 

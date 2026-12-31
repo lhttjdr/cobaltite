@@ -8190,3 +8190,169 @@ stop run.
 in
 [GH          ]
 --- told R is used, with bytes which INITIALIZE of R left as they were, without a value, as those of FILLER, of an index data item or a pointer, or of an item which REPLACING does not name: READ of a shorter record or ACCEPT ... FROM ENVIRONMENT without the variable left these bytes undefined (docs/using/other-results.md) (reached 1 times)
+=== CHK-263a initialize-nothing-out-of-the-table: INITIALIZE WE(I) REPLACING NUMERIC, WE has no number and I is 0 (Language Reference of Enterprise COBOL 6.4, p. 351, 429)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status s.
+data division.
+file section.
+fd f record varying from 2 to 7.
+01 r.
+ 03 we pic x(2) occurs 3.
+ 03 j pic 9.
+01 r2 pic x(2).
+working-storage section.
+01 s pic xx.
+01 n pic 9(4) value 1.
+01 i pic 9 value 0.
+procedure division.
+main section.
+m1.
+open output f move all "Z" to r write r move "GH" to r2 write r2 close f.
+open input f read f read f.
+display "in".
+initialize we(i) replacing numeric data by 7.
+display "on".
+stop run.
+--- out
+in
+on
+=== CHK-263b initialize-nothing-behind-its-subscript: INITIALIZE I WE(I) REPLACING NUMERIC sets I, which was 2, and passes over WE(2); then WE(2) (Language Reference of Enterprise COBOL 6.4, p. 351, 429)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status s.
+data division.
+file section.
+fd f record varying from 2 to 7.
+01 r.
+ 03 we pic x(2) occurs 3.
+ 03 j pic 9.
+01 r2 pic x(2).
+working-storage section.
+01 s pic xx.
+01 n pic 9(4) value 1.
+01 i pic 9 value 2.
+procedure division.
+main section.
+m1.
+open output f move all "Z" to r write r move "GH" to r2 write r2 close f.
+open input f read f read f.
+display "in".
+initialize i we(i) replacing numeric data by 0.
+display i "[" we(2) "]".
+stop run.
+--- out
+in
+0[  ]
+--- told WE is used, with bytes which INITIALIZE of WE left as they were, without a value, as those of FILLER, of an index data item or a pointer, or of an item which REPLACING does not name: READ of a shorter record or ACCEPT ... FROM ENVIRONMENT without the variable left these bytes undefined (docs/using/other-results.md) (reached 1 times)
+=== CHK-263c initialize-nothing-by-an-undefined-subscript: INITIALIZE WE(J) REPLACING NUMERIC, READ left J undefined; then WE(2) (Language Reference of Enterprise COBOL 6.4, p. 351, 429)
+--- status stops dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status s.
+data division.
+file section.
+fd f record varying from 2 to 7.
+01 r.
+ 03 we pic x(2) occurs 3.
+ 03 j pic 9.
+01 r2 pic x(2).
+working-storage section.
+01 s pic xx.
+01 n pic 9(4) value 1.
+procedure division.
+main section.
+m1.
+open output f move all "Z" to r write r move "GH" to r2 write r2 close f.
+open input f read f read f.
+display "in".
+initialize we(j) replacing numeric data by 7.
+display "on".
+display we(2).
+stop run.
+--- out
+in
+on
+--- told WE is used, but READ left it undefined
+=== CHK-263d initialize-nothing-without-marks: INITIALIZE T(I) REPLACING NUMERIC, T is in WORKING-STORAGE and I is 0 (Language Reference of Enterprise COBOL 6.4, p. 351, 429)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status s.
+data division.
+file section.
+fd f record varying from 2 to 7.
+01 r.
+ 03 we pic x(2) occurs 3.
+ 03 j pic 9.
+01 r2 pic x(2).
+working-storage section.
+01 s pic xx.
+01 n pic 9(4) value 1.
+01 i pic 9 value 0.
+01 tt.
+ 03 t pic x(2) occurs 3.
+procedure division.
+main section.
+m1.
+open output f move all "Z" to r write r move "GH" to r2 write r2 close f.
+open input f read f read f.
+display "in".
+initialize t(i) replacing numeric data by 7.
+display "on".
+stop run.
+--- out
+in
+on
+=== CHK-263e initialize-nothing-without-an-address: INITIALIZE L REPLACING NUMERIC, L in LINKAGE has no address (Language Reference of Enterprise COBOL 6.4, p. 351, 429)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status s.
+data division.
+file section.
+fd f record varying from 2 to 7.
+01 r.
+ 03 we pic x(2) occurs 3.
+ 03 j pic 9.
+01 r2 pic x(2).
+working-storage section.
+01 s pic xx.
+01 n pic 9(4) value 1.
+linkage section.
+01 l pic x(2).
+procedure division.
+main section.
+m1.
+open output f move all "Z" to r write r move "GH" to r2 write r2 close f.
+open input f read f read f.
+display "in".
+set address of l to null.
+initialize l replacing numeric data by 7.
+display "on".
+stop run.
+--- out
+in
+on

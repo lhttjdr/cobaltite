@@ -2586,6 +2586,7 @@ impl<'a> Gen<'a> {
             Operation::SaveFrame(n) => self.line(format!("call void @cbl_save_frame(ptr %perf, ptr @m{program}, i32 {n})")),
             Operation::RestoreFrame(n) => self.line(format!("call void @cbl_restore_frame(ptr %perf, ptr @m{program}, i32 {n})")),
             Operation::ForgetException => {}
+            Operation::PassOver { to } => self.pass_over(to),
             Operation::FreeRecordLocks => self.line("call void @cbl_free_record_locks(ptr %ctx)"),
             Operation::Open { file, mode, no_rewind, locking, reversed } => {
                 let Some((index, areas)) = self.file_areas(*file) else { return };

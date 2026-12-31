@@ -121,6 +121,11 @@ impl Undefined {
         self.marks.put_back(ptr as usize, was, now);
     }
 
+    /// Whether a byte has a mark of what is undefined, also one whose use is only told.
+    pub(crate) fn has_marks(&self, ptr: *const u8, len: u64) -> bool {
+        self.marks.has_any(&(ptr as usize..ptr as usize + len as usize))
+    }
+
     /// See [`Marks::reorder`].
     pub(crate) fn reorder(&mut self, start: usize, stride: usize, from: &[usize]) {
         self.marks.reorder(start, stride, from);
@@ -379,6 +384,12 @@ pub unsafe extern "C" fn cbl_defines(ctx: *mut Ctx, ptr: *const u8, len: u64) {
 pub unsafe extern "C" fn cbl_passed_over(ctx: *mut Ctx, ptr: *const u8, len: u64, name: u32) {
     let ctx = &mut *ctx;
     ctx.undefined.marks.pass_over(ptr as usize..ptr as usize + len as usize, &ctx.meta.texts[name as usize]);
+}
+
+/// Whether an item has a value: none of its bytes is undefined or not known.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_has_value(ctx: *mut Ctx, ptr: *const u8, len: u64) -> bool {
+    (*ctx).undefined.has_nothing(ptr, len as usize)
 }
 
 /// [MF] The item for the result of a function of the user, which is activated next: it has no value until the function gives it one

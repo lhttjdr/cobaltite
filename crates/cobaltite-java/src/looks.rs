@@ -45,6 +45,10 @@ pub(crate) enum Bytes {
     NotMarked,
     /// Nothing: the statement puts something there, so their marks are forgotten.
     Defines,
+    /// A question alone, whether they have a value: defined and known.
+    HasValue,
+    /// INITIALIZE passed over them.
+    PassedOver,
 }
 
 /// Where the look stands.
@@ -258,6 +262,8 @@ fn asked(ask: Bytes, form: Form, code: &str, name: &str) -> String {
         (Bytes::DefinedWithZero, _) => format!("Cobol.definedWithZero({code}, {name})"),
         (Bytes::NotMarked, _) => format!("Cobol.checkUnknown({code})"),
         (Bytes::Defines, _) => format!("Cobol.defines({code})"),
+        (Bytes::HasValue, _) => format!("Cobol.hasValue({code})"),
+        (Bytes::PassedOver, _) => format!("Cobol.passedOver({code}, {name})"),
     };
     if form == Form::Condition { call } else { call + ";" }
 }
@@ -270,6 +276,8 @@ fn asked_if_found(ask: Bytes, form: Form, code: &str, name: &str) -> String {
         Bytes::DefinedWithZero => format!("Cobol.definedWithZeroIfFound({code}, {name})"),
         Bytes::NotMarked => format!("Cobol.checkUnknownIfFound({code})"),
         Bytes::Defines => format!("Cobol.definesIfFound({code})"),
+        Bytes::HasValue => format!("Cobol.hasValueIfFound({code})"),
+        Bytes::PassedOver => format!("Cobol.passedOverIfFound({code}, {name})"),
     };
     if form == Form::Condition { call } else { call + ";" }
 }

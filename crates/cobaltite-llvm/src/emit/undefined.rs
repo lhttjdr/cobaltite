@@ -23,6 +23,7 @@ declare void @cbl_used_with_zero(ptr, ptr, i64, i32, i32)
 declare void @cbl_passes(ptr, ptr, i64, ptr, i64)
 declare void @cbl_defines(ptr, ptr, i64)
 declare void @cbl_passed_over(ptr, ptr, i64, i32)
+declare zeroext i1 @cbl_has_value(ptr, ptr, i64)
 declare void @cbl_no_value(ptr, ptr, i64, i32)
 declare void @cbl_writing(ptr, i32, i32)
 declare void @cbl_follow_number(ptr)
@@ -205,6 +206,33 @@ impl Gen<'_> {
         self.check_known(&unknown::page_places(file));
     }
 
+
+    /// INITIALIZE which fills nothing, as `pass_over` of the interpreter: where the item is not there, or a subscript of it has no value, nothing is
+    /// passed over.
+    pub(super) fn pass_over(&mut self, to: &Place) {
+        if !undefined::is_watched(&self.programs[self.program], to) {
+            return;
+        }
+        let tells = checks::tells_where(to);
+        self.if_some_undefined(&[to], |g, p| g.pass_over_with(&tells, p));
+    }
+
+    /// The same, if each of `tells` has a value.
+    fn pass_over_with(&mut self, tells: &[&Place], to: &Place) {
+        let Some((first, rest)) = tells.split_first() else {
+            let name = self.text(&to.name);
+            return self.look_at(to, true, |g, a| g.line(format!("call void @cbl_passed_over(ptr %ctx, ptr {}, i64 {}, i32 {name})", a.ptr, a.len)));
+        };
+        self.look_at(first, true, |g, a| {
+            let has = g.call("zeroext i1", "cbl_has_value", &format!("ptr %ctx, ptr {}, i64 {}", a.ptr, a.len));
+            let (yes, on) = (g.label(), g.label());
+            g.line(format!("br i1 {has}, label %{yes}, label %{on}"));
+            g.start(&yes);
+            g.pass_over_with(rest, to);
+            g.line(format!("br label %{on}"));
+            g.start(&on);
+        });
+    }
 
     /// Where INITIALIZE puts something into the item at `a`, `size` bytes long. What it puts there can be the subscript of the item, so that is
     /// not found again. INITIALIZE leaves FILLER as it was, which no piece fills (Language Reference of 6.4, p. 351;

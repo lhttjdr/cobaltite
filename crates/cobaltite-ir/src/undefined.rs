@@ -240,11 +240,11 @@ pub fn has_tracked_items(program: &Program) -> bool {
     program.files.iter().any(|f| tracks(&program.rules, f) || holds_marks(f)) || !program.followed_numbers.is_empty() || accepted(program).next().is_some()
 }
 
-/// An INITIALIZE which fills nothing only tells what it passes over: nothing in a program without marks.
-pub(crate) fn drop_empty_fills(program: &mut Program) {
+/// An INITIALIZE which fills nothing does nothing in a program without marks.
+pub(crate) fn drop_passes(program: &mut Program) {
     if !has_tracked(program) {
         for b in &mut program.blocks {
-            b.operations.retain(|(o, _)| !matches!(o, Operation::Fill { pieces, .. } if pieces.is_empty()));
+            b.operations.retain(|(o, _)| !matches!(o, Operation::PassOver { .. }));
         }
     }
 }
@@ -351,6 +351,7 @@ pub fn is_followed(operation: &Operation) -> bool {
             | Operation::Alter { .. }
             | Operation::Switch { .. }
             | Operation::ForgetException
+            | Operation::PassOver { .. }
             | Operation::Shares { .. }
     )
 }
@@ -828,7 +829,7 @@ fn reads_unasked(operation: &Operation) -> bool {
         Operation::Move { .. } | Operation::Compute { .. } | Operation::Divide { .. } | Operation::Display { .. } | Operation::Fill { .. }
         | Operation::CheckOccurrences { .. } | Operation::Open { .. } | Operation::Close { .. } | Operation::DeleteFile { .. }
         | Operation::Read { .. } | Operation::Write { .. } | Operation::Rewrite { .. } | Operation::Delete { .. } | Operation::Start { .. }
-        | Operation::Unlock { .. } | Operation::FreeRecordLocks | Operation::Alter { .. } | Operation::Switch { .. } | Operation::ForgetException
+        | Operation::Unlock { .. } | Operation::FreeRecordLocks | Operation::Alter { .. } | Operation::Switch { .. } | Operation::ForgetException | Operation::PassOver { .. }
         | Operation::Shares { .. } | Operation::Accept { .. } | Operation::Point { .. } | Operation::PointBy { .. } | Operation::Allocate { .. }
         | Operation::Free { .. } | Operation::SetObject { .. } | Operation::SetClass { .. } | Operation::Pause { .. } | Operation::Count(_)
         | Operation::Fail(_) | Operation::Sql(_) | Operation::Cancel { .. } => false,
@@ -971,7 +972,7 @@ pub fn stored_into<'a>(program: &Program, operation: &'a Operation) -> Vec<&'a P
         // The record of the SD, where one came. SORT stores nothing else than SORT-RETURN and a FILE STATUS.
         | Operation::Return { .. } | Operation::Release { .. } | Operation::SortBegin { .. } | Operation::SortUsing { .. }
         | Operation::SortRecords { .. } | Operation::SortDeclared { .. } | Operation::SortGiving { .. } | Operation::SortEnd { .. }
-        // The marks of a table go with its occurrences (`Marks::reorder`); the pointer of FREE is used and stays as it is.
+        // The marks of a table go with its occurrences (`Marks::reorder`); the pointer of FREE gets NULL, where it is stored.
         | Operation::SortTable { .. } | Operation::Free { .. }
         // The marks go with the bytes of the frame.
         | Operation::SaveFrame(_) | Operation::RestoreFrame(_)
@@ -980,7 +981,7 @@ pub fn stored_into<'a>(program: &Program, operation: &'a Operation) -> Vec<&'a P
         // What is put into an item from the screen, where it is put.
         | Operation::AcceptOnScreen(_) | Operation::DisplayOnScreen(_) | Operation::CallForScreen(_)
         // Nothing of the program is stored.
-        | Operation::Display { .. } | Operation::FreeRecordLocks | Operation::ForgetException | Operation::Switch { .. }
+        | Operation::Display { .. } | Operation::FreeRecordLocks | Operation::ForgetException | Operation::PassOver { .. } | Operation::Switch { .. }
         | Operation::Alter { .. } | Operation::Print { .. } | Operation::PrintPage { .. } | Operation::Shares { .. }
         | Operation::Cancel { .. } => Vec::new(),
     }

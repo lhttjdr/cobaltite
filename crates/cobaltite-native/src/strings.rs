@@ -330,9 +330,11 @@ pub unsafe extern "C" fn cbl_inspect_put(ctx: *mut Ctx, converts: bool, kind: u3
         false => ctx.inspecting().replace(),
     }
     let i = ctx.inspecting.as_ref().expect("INSPECT started");
-    let was = bytes(ptr, len).to_vec();
+    let was = ctx.undefined.has_marks(ptr, len).then(|| bytes(ptr, len).to_vec());
     let r = i.put(&ctx.meta.kinds[kind as usize], bytes_mut(ptr, len), &ctx.meta.texts[name as usize]);
-    ctx.undefined.put_back(ptr, &was, bytes(ptr, len));
+    if let Some(was) = was {
+        ctx.undefined.put_back(ptr, &was, bytes(ptr, len));
+    }
     let replaced = if converts { Vec::new() } else { i.replaced() };
     ctx.checked(r);
     ctx.replaced(&replaced);

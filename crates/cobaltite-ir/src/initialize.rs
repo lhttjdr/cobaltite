@@ -19,8 +19,11 @@ pub(crate) enum Step {
     Copy { from: Place, to: Place, item: ItemId },
     /// A value which is no item, for each of these.
     Constant { from: Operand, to: Vec<Place> },
-    /// Bytes which are known now. Without any it only passes over the item (`Marks::pass_over`).
+    /// Bytes which are known now.
     Fill { to: Place, pieces: Vec<(usize, Vec<u8>)> },
+    /// Nothing is filled, see [`Operation::PassOver`]. It stands before the other steps: none of them has changed then where the item is, and
+    /// nothing is held for it.
+    PassOver { to: Place },
     /// A MOVE to one item. `is_dbcs`: of a DBCS literal of Micro Focus.
     Move { from: Operand, to: Place, node: Rc<Tree>, is_dbcs: bool },
     /// [MF] A MOVE of an item to a bit data item.
@@ -32,12 +35,6 @@ pub(crate) enum Step {
 }
 
 impl Step {
-    /// Whether it only passes over an item which always has the same length: before the other steps, so that none changes where it is and
-    /// nothing has to be held for it.
-    fn only_passes(&self) -> bool {
-        matches!(self, Step::Fill { to, pieces } if pieces.is_empty() && to.cut.is_none())
-    }
-
     /// What it sends, if that is a place, and its receivers.
     fn places(&mut self) -> (Option<&mut Place>, Vec<&mut Place>) {
         fn item(o: &mut Operand) -> Option<&mut Place> {
@@ -47,7 +44,7 @@ impl Step {
             }
         }
         match self {
-            Step::Check { cut: _, name: _ } => (None, Vec::new()),
+            Step::Check { cut: _, name: _ } | Step::PassOver { to: _ } => (None, Vec::new()),
             Step::Copy { from, to, item: _ } => (Some(from), vec![to]),
             Step::Constant { from, to } => (item(from), to.iter_mut().collect()),
             Step::Fill { to, pieces: _ } => (None, vec![to]),
@@ -69,10 +66,10 @@ impl Lowerer<'_> {
     /// Adds the operations of an INITIALIZE. Where the page wants its operands to be found once, each subscript, start and length which a
     /// receiver before its last use can change is held first, for all steps which use it.
     pub(crate) fn add_steps(&mut self, mut steps: Vec<Step>, s: &Rc<Tree>) -> Result<()> {
-        steps.sort_by_key(|step| !step.only_passes());
+        steps.sort_by_key(|step| !matches!(step, Step::PassOver { .. }));
         if self.finds_items_once() {
             let mut found = Found::default();
-            for step in steps.iter_mut().filter(|step| !step.only_passes()) {
+            for step in &mut steps {
                 // The bytes which FASTINIT copies have no item of their own, but can be those of another parameter.
                 let of_copy = if let Step::Copy { item, .. } = step { Some(*item) } else { None };
                 let (from, to) = step.places();
@@ -86,7 +83,7 @@ impl Lowerer<'_> {
                 found.uses_all_at_the_end();
             }
             if let Some(held) = self.hold_found(found, s)? {
-                let places = steps.iter_mut().filter(|step| !step.only_passes()).map(Step::places).flat_map(|(from, to)| from.into_iter().chain(to));
+                let places = steps.iter_mut().map(Step::places).flat_map(|(from, to)| from.into_iter().chain(to));
                 places.for_each(|p| held.give(p));
                 self.now_held = Some(held);
                 self.check_after_held();
@@ -97,6 +94,7 @@ impl Lowerer<'_> {
                 Step::Check { cut, name } => self.add(Operation::CheckOccurrences { cut, name }, s),
                 Step::Copy { from, to, item: _ } => self.add(Operation::Move { from: Operand::Item(from), to: vec![to] }, s),
                 Step::Constant { from, to } => self.add(Operation::Move { from, to }, s),
+                Step::PassOver { to } => self.add(Operation::PassOver { to }, s),
                 Step::Fill { to, pieces } => self.add(Operation::Fill { to, pieces }, s),
                 Step::Move { from, to, node, is_dbcs } => {
                     let before = self.moved_dbcs_literal.replace(is_dbcs);

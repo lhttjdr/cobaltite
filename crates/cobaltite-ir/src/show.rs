@@ -108,6 +108,7 @@ impl Display for Operation {
             Operation::Unlock { file, .. } => write!(f, "unlock file {file}"),
             Operation::FreeRecordLocks => write!(f, "free record locks"),
             Operation::ForgetException => write!(f, "forget the last exception"),
+            Operation::PassOver { to } => write!(f, "pass over {to}"),
             Operation::CheckOccurrences { cut, name } => {
                 write!(f, "check the occurrences of {name}: {} is {} to {}", cut.count, cut.least, cut.max)?;
                 cut.within.iter().try_for_each(|c| write!(f, ", {} is {} to {}", c.count, c.least, c.max))

@@ -55,6 +55,7 @@ fn operation_refused(operation: &Operation) -> Option<&'static str> {
         | Operation::Pause { .. }
         | Operation::CheckOccurrences { .. }
         | Operation::ForgetException
+        | Operation::PassOver { .. }
         | Operation::Switch { .. }
         | Operation::Point { .. }
         | Operation::PointBy { .. }

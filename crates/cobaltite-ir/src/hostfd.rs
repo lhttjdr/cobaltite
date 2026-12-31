@@ -324,7 +324,7 @@ fn own_files(operation: &Operation) -> Vec<FileId> {
         Operation::SortGiving { file, to, .. } => vec![*file, *to],
         Operation::Count { .. } | Operation::Move { .. } | Operation::Compute { .. } | Operation::Divide { .. }
         | Operation::Accept { .. } | Operation::Display { .. } | Operation::Pause { .. } | Operation::FreeRecordLocks { .. }
-        | Operation::ForgetException { .. } | Operation::CheckOccurrences { .. } | Operation::Switch { .. }
+        | Operation::ForgetException { .. } | Operation::PassOver { .. } | Operation::CheckOccurrences { .. } | Operation::Switch { .. }
         | Operation::SetObject { .. } | Operation::SetClass { .. } | Operation::Point { .. } | Operation::PointBy { .. }
         | Operation::Allocate { .. } | Operation::Free { .. } | Operation::Fill { .. } | Operation::String { .. }
         | Operation::Unstring { .. } | Operation::Tally { .. } | Operation::Replace { .. } | Operation::Convert { .. }

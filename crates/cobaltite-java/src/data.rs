@@ -269,7 +269,7 @@ pub(crate) fn operation_places<'p>(o: &'p Operation, out: &mut Vec<&'p Place>) {
             place(remainder, out);
         }
         Operation::Display { items, .. } | Operation::Cancel { programs: items } => items.iter().for_each(|i| operand(i, out)),
-        Operation::Fill { to, .. } | Operation::Accept { to, .. } => place(to, out),
+        Operation::Fill { to, .. } | Operation::PassOver { to } | Operation::Accept { to, .. } => place(to, out),
         Operation::CheckOccurrences { cut, .. } => counts(cut, out),
         Operation::String { items, into, pointer } => {
             for (item, delimiter) in items {
