@@ -346,7 +346,7 @@ The pages are those of the API reference 5.3 (SC34-7402-00), and "guide" is the 
 
 - `READNEXT` goes on behind the last record. Another `RIDFLD` starts the browse anew from there; in a generic browse only a change in the bytes of the current key length counts (p. 460).
 - `KEYLENGTH` of `READNEXT` in a generic browse: another length is the current one from then on and starts the browse anew, 0 starts it at the first record each time, and the full length changes nothing (pp. 459-460). Above the full length it is `INVREQ` 25, below 0 `INVREQ` 42 (p. 464). `READPREV` of a generic browse is `INVREQ` 24 (p. 474).
-- After X'FF' in `STARTBR` or `RESETBR`, `READPREV` gives the last record, and `READNEXT` is `NOTFND` 80 (p. 466). At the end of a browse `READNEXT` is `ENDFILE` 90.
+- After X'FF' in `STARTBR` or `RESETBR`, `READPREV` gives the last record, and `READNEXT` is `NOTFND` 80 (pp. 457, 466). X'FF' put into `RIDFLD` later is `NOTFND` 80 for `READNEXT` too, which no page tells. At the end of a browse `READNEXT` is `ENDFILE` 90.
 - After `NOTFND` in a browse another key in `RIDFLD` goes on from there (pp. 457, 468). Where the result depends on what CICS holds after the `NOTFND`, which no page says, the run stops.
 - `ILLOGIC` of `READNEXT` or `READPREV` ends the browse (pp. 463, 474): the next one is `INVREQ` 34 or 41, and `ENDBR` is `INVREQ` 35. After `ILLOGIC` of `RESETBR` no page says whether the browse goes on, so each further command for it stops the run, also the usual `ENDBR`; `SYNCPOINT` and the end of the task end the browse.
 
@@ -361,8 +361,9 @@ The pages are those of the API reference 5.3 (SC34-7402-00), and "guide" is the 
 | After `KEYLENGTH(0)`: another first byte in `RIDFLD`, or `KEYLENGTH(1)` | Went on behind that key; `KEYLENGTH(1)` stopped | Stops (`UCI053`) where the pages give two records | `RESETBR` with the key |
 | `KEYLENGTH(0)` with `EQUAL` | The first record | Stops (`UCI054`) | `GTEQ` |
 | `READNEXT` with another `KEYLENGTH` | Stopped | Works, or `INVREQ` 25, 42 | - |
-| Entry-sequenced file: `STARTBR`, `RESETBR` or a changed `RIDFLD` with an address where no record begins, with `GTEQ` or not | The next record, or `NOTFND` 80 behind the last one | `ILLOGIC`, `RESP2` 110, abend `AEIU`; after `READNEXT` and `READPREV` the browse has ended, after `RESETBR` each further command for it stops (`UCI056`), also `ENDBR` | Give the address of a record, or 0; test or handle `ILLOGIC` |
+| Entry-sequenced file: `STARTBR`, `RESETBR` or a changed `RIDFLD` with an address where no record begins, with `GTEQ` or not | The next record, or `NOTFND` 80 behind the last one | `ILLOGIC`, `RESP2` 110, abend `AEIU`; after `READNEXT` and `READPREV` the browse has ended, after `RESETBR` each further command for it stops (`UCI056`), also `ENDBR` | Give the address of a record, or 0 if the file has records; test or handle `ILLOGIC` |
 | Entry-sequenced file: `READ` with such an address | `NOTFND` 80, abend `AEIM`; with `GTEQ` stopped | `ILLOGIC`, `RESP2` 110; with `GTEQ` the same as without | Test or handle `ILLOGIC` |
+| Entry-sequenced file without records: `STARTBR` or `RESETBR` at 0 | `NOTFND` 80, abend `AEIM` | `ILLOGIC`, `RESP2` 110, abend `AEIU` | Test or handle `ILLOGIC`: no address is right there, 0 neither |
 | Goes on after `NOTFND` in a browse with the same `RIDFLD`, or with the one of before; also `READPREV` after X'FF' and `READNEXT`. Not who gives the next key of a list | Went on as before the `NOTFND` | Stops (`UCI056`) where the pages leave the record open | `RESETBR` with the key; after X'FF' begin with `READPREV` |
 | X'FF', then `READNEXT`: tests or handles `ENDFILE` | `ENDFILE` 90 | `NOTFND` 80 | Handle `NOTFND` too, or begin with `READPREV` |
 | `READ` with `RRN` and `GTEQ` of a number without a record | The next record | `NOTFND` 80 | `STARTBR` and `READNEXT` |
@@ -1306,7 +1307,7 @@ ESDS, its RBA remains constant" (dfhp3mk).
 - An address where no record begins is `ILLOGIC`, `RESP2` 110, for `READ` and for a browse, with `GTEQ` too: "If no
   record is found matching the RBA specified in the STARTBR command, the ILLOGIC condition is raised" (CICS/MVS 2.1.2
   Application Programmer's Reference, SC33-0512-1, p. 80). For a browse 0 is the start of the file, whatever the address
-  of its first record, and X'FF' the end (Application Programming Guide 5.3, SC34-7401-00, pp. 595-596).
+  of its first record, but `ILLOGIC` in a file without records, and X'FF' the end (Application Programming Guide 5.3, SC34-7401-00, pp. 595-596).
 
 Refused:
 

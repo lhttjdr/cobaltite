@@ -196,7 +196,8 @@ impl Reading<'_> {
         if found.is_some() {
             return self.record(s, generic, found.as_ref());
         }
-        // "a complete key of X'FF's" is NOTFND in every file (READNEXT, SC34-7402-00, p. 466).
+        // "a complete key of X'FF's" right after STARTBR is NOTFND in every file (READNEXT, SC34-7402-00, p. 466), and after RESETBR it is
+        // treated in the same way (p. 457). Put into RIDFLD later no page has the condition for it, and it stays NOTFND.
         let (condition, resp2) = if is_last { ("NOTFND", 80) } else { not_there(self.file) };
         Turn::Raised(condition, resp2, Some(State { generic, is_equal: s.is_equal, key, at: At::Start }))
     }

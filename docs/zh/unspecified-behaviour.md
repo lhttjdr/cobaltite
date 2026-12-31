@@ -893,7 +893,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - 如果 `CALL`、`CANCEL`、`SET ... TO ENTRY` 或 `ADDRESS OF PROGRAM` 的结果取决于不带引号的 `PROGRAM-ID. sub.` 是 `sub`（HRCDRHCDIR1R）还是 `SUB`（HRLHLHCLANU005），就在该语句处判定。不带 `ON EXCEPTION` 的 `CALL` 如果只在一种读法下能继续，就为整个运行确定读法，之后不再判定。
   - 使用 `NOCASE` 和 `FOLD-CALL-NAME"LOWER"` 时，名字中有大写字母的 `SET ... TO ENTRY` 或 `ADDRESS OF PROGRAM` 也要判定：该指令不影响这个名字（HRCDRHCDIR3F）。
   - `unguaranteed`：名字按原样使用。Java 在该处停止，并拒绝这个级别。
-- `UCI001` 至 `UCI056`（CICS）：没有级别能接受它们，因为 CICS 没有允许的实测来源，也没有记录的选择。每一点的调查记录在 [evidence.md](evidence/cics-mq.md#cics-and-dli-points-no-manual-settles)。
+- `UCI001` 至 `UCI056`（CICS）：没有级别能接受它们，因为 CICS 没有允许的实测来源，也没有记录的选择。`UCI053` 和 `UCI054` 的调查记录在 [evidence.md](../evidence/cics-mq.md#cics-key-length-after-zero)，`UCI056` 的在[单独的一节](../evidence/cics-mq.md#cics-browse-after-notfnd)，其他各点的在[共同的一节](evidence/cics-mq.md#cics-and-dli-points-no-manual-settles)。
   - `UCI053`、`UCI054` 和 `UCI056` 是关于浏览的：[受影响的程序和应改成的写法](execution/cics.md#browses-which-changed)。
   - 运行时发现的点不使用程序的策略来判定，所有级别下结果都是同样的拒绝；降低（lowering）时发现的点（`UCI051`、`UCI052`）使用程序的策略。
   - 使用 `--unspecified unguaranteed`（或 `measured`）时 CICS 的点仍然拒绝：运行时发现的点给出 `refuse` 级别的文本，降低时发现的点说明请求了该级别但没有记录的选择（或没有可实测的来源），两者都以 “no level accepts it” 结尾（`cics_points_are_refused_at_every_level`）。

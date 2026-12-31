@@ -1,6 +1,6 @@
 # CICS: browses, READ and the names in the EIB
 
-Cases: [cases/cics-dli.tsv](cases/cics-dli.tsv), `CDL-001` to `CDL-019` (EIB) and `CDL-100` to `CDL-159` (files). DL/I has [a page](dli.md) and a table of its own. What a user sees: [cics.md](../docs/execution/cics.md).
+Cases: [cases/cics-dli.tsv](cases/cics-dli.tsv), `CDL-001` to `CDL-019` (EIB) and `CDL-100` to `CDL-180` (files). DL/I has [a page](dli.md) and a table of its own. What a user sees: [cics.md](../docs/execution/cics.md).
 
 APR is the Application Programming Reference of CICS TS 5.3 (SC34-7402-00), APG its Application Programming Guide (SC34-7401-00), each with the printed page. CICS/MVS is the Application Programmer's Reference of 2.1.2 (SC33-0512-1, 1991), used only where CICS TS is silent.
 
@@ -79,7 +79,7 @@ A changed `RIDFLD` repositions the browse (APR pp. 457, 467-468; APG pp. 596, 59
 
 - **As before**: steps 3 to 8 with the `State`.
 - **As the failed command left it**: steps 3 to 8 with the `State` of `failed`, where
-  - `RIDFLD` which differs from its `key`, another key length and `KEYLENGTH(0)` reposition, as in step 7;
+  - `RIDFLD` which differs from its `key`, another key length and `KEYLENGTH(0)` reposition, as in step 7. The exception is a command after a failed `RESETBR` with `KEYLENGTH(0)`: with a key length of one another first byte repositions, with a length of zero no byte of `RIDFLD` counts, so it is as it was and the result is not known (CDL-177);
   - `RIDFLD` as it was: `READNEXT` after a `READPREV`, and `READPREV` after a `READNEXT` or `RESETBR`, are "treated as though the RIDFLD value had been modified" (APR pp. 457, 468), so they reposition too, but not `READPREV` with X'FF', which "cannot be used for repositioning" (APG p. 596). In every other case the result is not known.
 
 Both give the same record or the same condition: it is given, and `State` and `failed` are changed each in its own way; `failed` goes when the two are equal; if only the length or the options differ, it stays as an ordinary `State` which has read this record, and the next command works out both again. A second `NOTFND` leaves the `State` and replaces command, length and `key` of `failed`; its options stay. Else, or if the second is not known: refused, `UCI056`. A refusal of `UCI053` or `UCI054` in one of them is given as it is.
@@ -173,8 +173,9 @@ No level accepts the points of CICS. Each is decided at the command, before it c
 | `KEYLENGTH(0)`, then another key in `RIDFLD` | `STARTBR` with `KEYLENGTH(0)`, then skips by `RIDFLD` | Went on behind that key | Stops, `UCI053`, where the pages give two records | `RESETBR` with the key |
 | `KEYLENGTH(0)` with `EQUAL` | `STARTBR` or `RESETBR` | The first record | Stops, `UCI054` | `GTEQ` |
 | Another `KEYLENGTH` | `READNEXT` | Stopped | Works, or `INVREQ` 25, 42 | - |
-| Entry-sequenced file, browse | `STARTBR`, `RESETBR` or a changed `RIDFLD` with an address where no record begins, with `GTEQ` or not | The next record, or `NOTFND` 80 behind the last one | `ILLOGIC`, `RESP2` 110, abend AEIU; after `READNEXT` and `READPREV` the browse has ended | Give the address of a record, or 0; test or handle `ILLOGIC` |
+| Entry-sequenced file, browse | `STARTBR`, `RESETBR` or a changed `RIDFLD` with an address where no record begins, with `GTEQ` or not | The next record, or `NOTFND` 80 behind the last one | `ILLOGIC`, `RESP2` 110, abend AEIU; after `READNEXT` and `READPREV` the browse has ended | Give the address of a record, or 0 if the file has records; test or handle `ILLOGIC` |
 | Entry-sequenced file, `READ` | The same address | `NOTFND` 80, abend AEIM; with `GTEQ` stopped | `ILLOGIC`, `RESP2` 110; with `GTEQ` the same as without | Test or handle `ILLOGIC` |
+| Entry-sequenced file without records | `STARTBR` or `RESETBR` at 0 | `NOTFND` 80, abend AEIM | `ILLOGIC`, `RESP2` 110, abend AEIU | Test or handle `ILLOGIC`: no address is right there, 0 neither |
 | `NOTFND` in a browse | Goes on after it with the same `RIDFLD`, or with the one of before the `NOTFND`; also `READPREV` after X'FF' and `READNEXT`. Not who gives the next key of a list | Went on as before the `NOTFND` | Stops, `UCI056`, where the pages leave the record open | `RESETBR` with the key; after X'FF' begin with `READPREV` |
 | X'FF', then `READNEXT` | Tests or handles `ENDFILE` there | `ENDFILE` 90 | `NOTFND` 80 | Handle `NOTFND` too, or begin with `READPREV` |
 | `READ` with `RRN` and `GTEQ` | A number without a record | The next record | `NOTFND` 80 | `STARTBR` and `READNEXT` |
@@ -186,6 +187,7 @@ No level accepts the points of CICS. Each is decided at the command, before it c
 
 ## Known limits
 
+- `RIDFLD` changed to X'FF' in the middle of a browse, then `READNEXT`, is `NOTFND` 80 and leaves the browse, in every kind of file, as before. No page has this case: APR p. 466 speaks of a `READNEXT` right after `STARTBR`, p. 457 of one after `RESETBR` too, APG p. 596 says that X'FF' "cannot be used for repositioning", and by CICS/MVS p. 80 an address without a record is `ILLOGIC`, which would end the browse. Not yet a point (CDL-175).
 - An `ILLOGIC` which the description forces for `READNEXT` or `READPREV` does not end the browse, though APR p. 463 says it of the condition: a forced condition only tells the program its number. Not yet.
 - A record which the program deletes or adds during its own browse: "unpredictable results" (APG p. 597). The browse goes on with the next identifier, as before.
 - `RIDFLD` changed to X'FF' before `READPREV` gives the last record, though X'FF' "cannot be used for repositioning" (APG p. 596). Not yet a point.

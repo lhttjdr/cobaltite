@@ -288,7 +288,7 @@ These tell of the same and change with it: `docs/translation/native.md` (en, zh,
 - A case `dli-041-read` is one of the row DLI-041. "Both kinds" in a row means two cases: `-read`, for IBM, where the bytes behind are the undefined rest of a record after a shorter READ; and `-memory`, for Micro Focus, where they are new memory of `CBL_ALLOC_MEM` (`UCA072`).
 - In the other rows A is an item of 40 bytes (an AIB: 128) with only the bytes named known. The PSB has the I/O PCB, an express alternate PCB to PRINTER1, a modifiable one and a DB PCB with PROCOPT=AP. The database has CUST (6 bytes, key CUSTNO 1-3), under it ORDER (5, key ORDNO 1-2) and NOTE (4 to 12, variable), with the records 001AAA, 01xxx, NOTE-1 and 002BBB.
 - A refused row checks that nothing is on the standard output but what stood there before the CALL.
-- The rows DLI-120 to 179 and from 200 on are about [hold, place and parentage](#hold-the-place-of-a-new-segment-and-parentage). Their programs are in the same file and run by the same test, each with a description of its own: the rules of insertion, equal keys, `HDAM` or two PCBs. All bytes are known in them but in DLI-133.
+- The rows DLI-120 to 179 and from 200 to 209 are about [hold, place and parentage](#hold-the-place-of-a-new-segment-and-parentage). Their programs are in the same file and run by the same test, each with a description of its own: the rules of insertion, equal keys, `HDAM` or two PCBs. All bytes are known in them but in DLI-133.
 
 ## Hold, the place of a new segment, and parentage
 
@@ -333,10 +333,31 @@ The rule for each inserted segment is that of `insert` of the description (RULES
 ### Parentage
 
 1. `insert`, when it has inserted: if there is a parentage, `parent_by_code` is false and the first new segment is not under the parent (`Tree::is_under`), `parentage` becomes none. `II`, `GE`, `V1` and every other status insert nothing and change no parentage.
-2. **A Get which ends with `GE`** and has `P` or `SETPARENT` at a level which is satisfied: the segment of that level is the parent, with `parent_by_code` (IMS13 p. 222: "P is still valid"). It is that of `Missed::path` at the lowest level with the code; if the path does not reach it, `GU` and `GN` end the parentage as now, and `GNP` leaves it as it was. For `GU`, `GN` and `GNP`. `GB` ends the parentage as now.
-3. **`GNP` with search arguments**, d being the level of the parent:
+2. **`GU` and `GN` end the parentage when they begin**, that of `P` too: "An unsuccessful GU or GN call cancels parentage" (IMS13 p. 18), and that of `P` "is canceled by a subsequent GU, GHU, GN, or GHN" (p. 222). `loses_parent(p)` is called beside `release(p)`, for these two functions and commands, so also where the call is then rejected. `get` sets it anew.
+3. **A Get which ends with `GE`** and has `P` or `SETPARENT` at a level which is satisfied: the segment of that level is the parent, with `parent_by_code` (IMS13 p. 222: "P is still valid"). It is that of `Missed::path` at the lowest level with the code; if the path does not reach it, there is none after `GU` and `GN`, and `GNP` leaves it as it was. For `GU`, `GN` and `GNP`. After `GB` there is none.
+4. **`GNP` with search arguments**, d being the level of the parent:
    - The qualified ones for the levels 1 to d are tested against the position at that level, `path` (IMS13 p. 19 for those above d; for d itself as before). One which it does not satisfy, or a level where there is no position, gives `GE`, and the position stays. Unqualified and missing ones ask for nothing.
    - The search then begins at the parent. The segments above it are taken from the tree, from the root down to the parent, not from `path`: after an `ISRT` elsewhere `path` is that of the new segment, another one or too short.
+
+### What a call which finds or changes nothing leaves
+
+| Call | Status | Hold | Parentage | Position |
+| --- | --- | --- | --- | --- |
+| `GU`, `GN` and with hold | `AC`, `AJ`, `AK`, `GL`, `AM` | ended | ended, that of `P` too; `P` in the call sets none | stays |
+| the same | `GE` | ended | ended, but where the level with `P` is satisfied: that segment | where the search ended |
+| `GN` | `GB` | ended | ended | the start |
+| `GNP` and with hold | `AC`, `AJ`, `AK`, `GL`, `AM`, `GP`; `GE` by an argument at or above the parent | ended | stays | stays |
+| the same | `GE` below the parent | ended | stays, but where the level with `P` is satisfied: that segment | where the search ended |
+| `ISRT` | `AC`, `AH`, `AJ`, `AK`, `GL`, `AM`, `V1` | ended | stays | stays |
+| `ISRT` | `II`, `GE` | ended | stays | before the segment which is there; where the search ended |
+| `REPL` | `AC`, `AJ`, `AK`, `GL`, `AM`, `V1`, `DA`, `DJ` | stays; ended for a command | stays | stays |
+| `DLET` | `AC`, `AJ`, `AK`, `GL`, `AM`, `DJ` | stays | stays | stays |
+| another function | `AD` | ended | stays | stays |
+| any, by `[[ims.status]]` | any | stays | stays | stays |
+
+"Your position in the database is unchanged" stands at `AC` (MC6 p. 1020), `AH` and `AJ` (p. 1021), `AK` (p. 1022) and `AM` (p. 1023). `GL`, `V1`, `GP` and `AD` have no such sentence: that it stays there too is ours. `REPL` never changes it (IMS10 pp. 87, 89).
+
+Of `EXEC DLI` only `GE`, `GB` and `II` go on, as every other status here ends the program. Rows: hold DLI-122 to 131, parentage DLI-163, 173 to 175 and 203 to 209.
 
 ### ISRT without a search argument
 
@@ -373,6 +394,7 @@ No level accepts it. The table of SH20-9026-4 p. 3.5 has a line for each code wi
 | Roots of `HDAM`, `PHDAM`, `DEDB` with equal keys | `insert = "first"` or `"here"`; for `HDAM` and `PHDAM` also `F` | The last one | The first one | `insert = "last"` |
 | `F` and `L` together | `ISRT` of a segment with `insert = "here"`, where others of its type are | Not used | Stops, `UDL005` | One of them |
 | `P`, `SETPARENT` | `GU`, `GN` or `GNP` which ends with `GE` below the level of the code, then `GNP` | `GP`, or for `GNP` the next one under the old parent; `EXEC DLI` ended the program | The dependents of the segment with the code | Test the status of the first call |
+| Parentage | `GNP` after a `GU` or `GN` which was rejected, such as one with a wrong search argument | The next one under the old parent | `GP` | Test the status of the first call; `GU` or `GN` again |
 | Parentage | `GNP` after an `ISRT` of a segment which is not under the parent | The next one under the old parent, or `GE` | `GP`; with `EXEC DLI` the program ends, as it does not get `GP` | `GU` or `GN` again, or `P` or `SETPARENT` at the parent |
 | `GNP` with search arguments after `P` and an `ISRT` elsewhere | - | A wrong key and level in the PCB, or a crash | Those of the segment; `GE` where a qualified argument finds no position at its level | - |
 | `ISRT` without a search argument | Tests `AJ` | `AJ` | `AH` | Test `AH` |
@@ -395,4 +417,4 @@ No level accepts it. The table of SH20-9026-4 p. 3.5 has a line for each code wi
 - `QUERY` and `RETRIEVE` of `EXEC DLI` between a Get and `REPL` do not end the hold, though HLPI p. 61 speaks of any command. Not yet.
 - `ISRT` without a search argument and without the I in PROCOPT is `AH`; which of `AH` and `AM` comes first no page tells.
 - `GN` which ends with `GB` though the level of `P` was satisfied ends the parentage: whether that call is `GE` (IMS13 p. 217) is decided with the command code D, not yet.
-- A status which the description forces for a call changes neither hold nor position.
+- A status which the description forces for a call changes neither hold nor parentage nor position. So a `GU` or `GN` which gets one keeps the parentage, against IMS13 p. 18, as the call is not executed. Not yet.

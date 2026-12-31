@@ -120,7 +120,7 @@ fn examples_of_the_guide_on_hold_place_and_parentage() {
     let all = blocks("execution/dli.md");
     assert_eq!(all, blocks("zh/execution/dli.md"));
     assert_eq!(all, blocks("ja/execution/dli.md"));
-    assert_eq!(all.len(), 2 + 8 * 2);
+    assert_eq!(all.len(), 2 + 9 * 2);
     let (start, end) = all[1].split_once("           GOBACK.\n").unwrap();
     let work = work("dli-guide-calls");
     fs::write(work.join("in.toml"), &all[0]).unwrap();

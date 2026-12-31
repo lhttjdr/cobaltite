@@ -1135,8 +1135,8 @@ fn entry_sequenced_files() {
     fails("CICS{READ FILE('LOG') INTO(REC) RIDFLD(RB)}.", "LOG is entry-sequenced, so RIDFLD needs RBA");
     fails("CICS{READ FILE('CUST') INTO(REC) RIDFLD(RB) RBA}.", "not supported: RBA for CUST, which is key-sequenced");
     fails("CICS{READ FILE('BIG') INTO(REC) RIDFLD(RB) RBA}.", "not supported: RBA for BIG, which is an extended entry-sequenced file");
-    // The end of the file given while a browse is open is NOTFND, "a complete key of X'FF's", and no address without a record; it does not
-    // end the browse (SC34-7402-00, pp. 463, 466).
+    // X'FF' put into RIDFLD during a browse is NOTFND, as before, and the browse stays: no page has the condition (CDL-175). SC34-7402-00
+    // speaks of READNEXT right after STARTBR (p. 466) and RESETBR (p. 457).
     let (out, result, _) = run("MOVE 0 TO RB. CICS{STARTBR FILE('LOG') RIDFLD(RB) RBA}. CICS{READNEXT FILE('LOG') INTO(REC) RIDFLD(RB) RBA}.
         MOVE -1 TO RB. CICS{READNEXT FILE('LOG') INTO(REC) RIDFLD(RB) RBA RESP(R) RESP2(R2)}. DISPLAY R R2. CICS{ENDBR FILE('LOG') RESP(R)}. DISPLAY R.
         MOVE 100 TO RB. CICS{READ FILE('LOG') INTO(REC) RIDFLD(RB) RBA GTEQ}. DISPLAY REC.");

@@ -288,7 +288,7 @@ CICS トランスレータのオプションのうち、プログラムの動作
 
 - `READNEXT` は最後のレコードの次から続きます。`RIDFLD` を変えると、ブラウズはそこから始め直します。総称キーのブラウズでは、現在のキー長に入るバイトの変更だけが数えられます（460 ページ）。
 - 総称キーのブラウズでの `READNEXT` の `KEYLENGTH`：別の長さはそれ以降の現在の長さになり、ブラウズを始め直します。0 は毎回最初のレコードから始めます。全長は何も変えません（459-460 ページ）。全長より大きければ `INVREQ` 25、0 より小さければ `INVREQ` 42 です（464 ページ）。総称キーのブラウズの `READPREV` は `INVREQ` 24 です（474 ページ）。
-- `STARTBR` か `RESETBR` の X'FF' の後では、`READPREV` が最後のレコードを与え、`READNEXT` は `NOTFND` 80 です（466 ページ）。ブラウズの終わりでは `READNEXT` は `ENDFILE` 90 です。
+- `STARTBR` か `RESETBR` の X'FF' の後では、`READPREV` が最後のレコードを与え、`READNEXT` は `NOTFND` 80 です（457、466 ページ）。後から `RIDFLD` に入れた X'FF' も `READNEXT` では `NOTFND` 80 ですが、これを述べるページはありません。ブラウズの終わりでは `READNEXT` は `ENDFILE` 90 です。
 - ブラウズ中の `NOTFND` の後は、`RIDFLD` に別のキーを入れるとそこから続きます（457、468 ページ）。`NOTFND` の後に CICS が何を保持しているかはどのページも述べていないので、結果がそれによって変わるところで実行は止まります。
 - `READNEXT` か `READPREV` の `ILLOGIC` はブラウズを終わらせます（463、474 ページ）。次は `INVREQ` 34 か 41、`ENDBR` は `INVREQ` 35 です。`RESETBR` の `ILLOGIC` の後にブラウズが続くかどうかはどのページも述べていないので、それに対する以後のコマンドはどれも実行を止めます。通常書く `ENDBR` も同じです。`SYNCPOINT` とタスクの終わりはそのブラウズを終わらせます。
 
@@ -303,8 +303,9 @@ CICS トランスレータのオプションのうち、プログラムの動作
 | `KEYLENGTH(0)` の後：`RIDFLD` の先頭バイトを変える、または `KEYLENGTH(1)` | そのキーの次から続いた。`KEYLENGTH(1)` は止まった | ページによってレコードが違うところで止まる（`UCI053`） | そのキーで `RESETBR` |
 | `KEYLENGTH(0)` と `EQUAL` | 最初のレコード | 止まる（`UCI054`） | `GTEQ` |
 | 別の `KEYLENGTH` 付きの `READNEXT` | 止まった | 動く、または `INVREQ` 25、42 | - |
-| 入力順ファイル：`STARTBR`、`RESETBR`、または変えた `RIDFLD` のアドレスで始まるレコードがない。`GTEQ` の有無によらない | 次のレコード。最後のレコードより後ろでは `NOTFND` 80 | `ILLOGIC`、`RESP2` 110、異常終了 `AEIU`。`READNEXT` と `READPREV` の後ではブラウズは終わっている。`RESETBR` の後では、それに対する以後のコマンドがどれも止まる（`UCI056`）。`ENDBR` も同じ | レコードのアドレスか 0 を与える。`ILLOGIC` を調べるか処理する |
+| 入力順ファイル：`STARTBR`、`RESETBR`、または変えた `RIDFLD` のアドレスで始まるレコードがない。`GTEQ` の有無によらない | 次のレコード。最後のレコードより後ろでは `NOTFND` 80 | `ILLOGIC`、`RESP2` 110、異常終了 `AEIU`。`READNEXT` と `READPREV` の後ではブラウズは終わっている。`RESETBR` の後では、それに対する以後のコマンドがどれも止まる（`UCI056`）。`ENDBR` も同じ | レコードのアドレスを与える。ファイルにレコードがあれば 0 でもよい。`ILLOGIC` を調べるか処理する |
 | 入力順ファイル：そのようなアドレスの `READ` | `NOTFND` 80、異常終了 `AEIM`。`GTEQ` 付きは止まった | `ILLOGIC`、`RESP2` 110。`GTEQ` の有無によらず同じ | `ILLOGIC` を調べるか処理する |
+| レコードのない入力順ファイル：0 での `STARTBR` か `RESETBR` | `NOTFND` 80、異常終了 `AEIM` | `ILLOGIC`、`RESP2` 110、異常終了 `AEIU` | `ILLOGIC` を調べるか処理する。そこには正しいアドレスがなく、0 も正しくない |
 | ブラウズ中の `NOTFND` の後、同じ `RIDFLD` か前の `RIDFLD` で続ける。X'FF' と `READNEXT` の後の `READPREV` も。キーの一覧の次のキーを与えるプログラムは影響を受けない | `NOTFND` の前のように続いた | ページからレコードが決まらないところで止まる（`UCI056`） | そのキーで `RESETBR`。X'FF' の後は `READPREV` から始める |
 | X'FF' の後の `READNEXT`：`ENDFILE` を調べるか処理する | `ENDFILE` 90 | `NOTFND` 80 | `NOTFND` も処理するか、`READPREV` から始める |
 | レコードのない番号の、`RRN` と `GTEQ` 付きの `READ` | 次のレコード | `NOTFND` 80 | `STARTBR` と `READNEXT` |
@@ -972,7 +973,7 @@ out-of-service = true
 
 - そのため、`WRITE` は記述の `new-rbas` の次のアドレスを取ります（[上](#five-options-of-enterprise-developer)）。Enterprise Developer はこれを完全にサポートしています（HRRHCAPIAW0X）。
 - RIDFLD には `RBA` が、拡張アドレッシングのものには `XRBA` が必要です（dfhp3a8）。ほかのファイルへの `XRBA` は `INVREQ` 59、`DELETE` は `INVREQ` 21 です（READ dfhp4_read、DELETE dfhp4_delete）。
-- レコードが始まらないアドレスは、`READ` でもブラウズでも、`GTEQ` 付きでも `ILLOGIC`、`RESP2` 110 です：「If no record is found matching the RBA specified in the STARTBR command, the ILLOGIC condition is raised」（CICS/MVS 2.1.2 Application Programmer's Reference、SC33-0512-1、80 ページ）。ブラウズでは、最初のレコードのアドレスが何であっても 0 はファイルの先頭で、X'FF' は終わりです（Application Programming Guide 5.3、SC34-7401-00、595-596 ページ）。
+- レコードが始まらないアドレスは、`READ` でもブラウズでも、`GTEQ` 付きでも `ILLOGIC`、`RESP2` 110 です：「If no record is found matching the RBA specified in the STARTBR command, the ILLOGIC condition is raised」（CICS/MVS 2.1.2 Application Programmer's Reference、SC33-0512-1、80 ページ）。ブラウズでは、最初のレコードのアドレスが何であっても 0 はファイルの先頭ですが、レコードのないファイルでは `ILLOGIC` です。X'FF' は終わりです（Application Programming Guide 5.3、SC34-7401-00、595-596 ページ）。
 
 拒否されるもの：
 

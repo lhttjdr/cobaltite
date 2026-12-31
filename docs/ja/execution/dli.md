@@ -115,7 +115,7 @@ DL/I LOG X'A1' 'text'
 
 ## 仕組み
 
-- 各 PCB のデータベース中の位置は、IMS が記述するとおりに保持します：Get の後はそのセグメントの直後、`DLET` の後は削除したセグメントがあった場所、`ISRT` の後は新しいセグメントの後、状況 `GE` の後は最後に調べたセグメントの後です。`GB` は先頭からやり直します。親子関係（parentage）は `GU` と `GN`、または `P` と `SETPARENT` で設定し、何も見つからない `GU` や `GN` はそれを終わらせますが、`P` か `SETPARENT` のあるレベルが見つかったときは終わらせません。親の下にないセグメントの `ISRT` は、`GU` と `GN` による親子関係を終わらせ、`P` と `SETPARENT` によるものは終わらせません。`CHKP`、`SYNC`、`ROLB` はすべての位置を失わせます。
+- 各 PCB のデータベース中の位置は、IMS が記述するとおりに保持します：Get の後はそのセグメントの直後、`DLET` の後は削除したセグメントがあった場所、`ISRT` の後は新しいセグメントの後、状況 `GE` の後は最後に調べたセグメントの後です。`GB` は先頭からやり直します。親子関係（parentage）は `GU` と `GN`、または `P` と `SETPARENT` で設定し、何も見つからない、または拒否された `GU` や `GN` はそれを終わらせますが、`P` か `SETPARENT` のあるレベルが見つかったときは終わらせません。親の下にないセグメントの `ISRT` は、`GU` と `GN` による親子関係を終わらせ、`P` と `SETPARENT` によるものは終わらせません。`CHKP`、`SYNC`、`ROLB` はすべての位置を失わせます。
 - 上位のレベルに対するセグメント検索引数のない `GU` は、そのレベルで PCB がいるセグメントがあれば、その下にとどまります。一意キーの `=` による修飾は、その親の下の一つのセグメントだけを調べます。
 - `HDAM`、`PHDAM`、`DEDB` のルートは `records` の順です。ランダマイジングルーチンの順序は分からないからです。ルートを挿入した後でほかのルートへ進むことは拒否します。
 - `REPL` と `DLET` には、同じ PCB での Get Hold が先に必要で、なければ `DJ` です。その PCB へのほかの呼び出しは、拒否されたものも、保持を終わらせます。`REPL` の後は、その状況にかかわらず、さらに `REPL` をいくつでも、`DLET` を一つ続けられます。`EXEC DLI` では Get ごとに `REPL` か `DLET` は一つです。キーを変更する `REPL` は `DA` を返します。
@@ -143,6 +143,7 @@ DL/I LOG X'A1' 'text'
 | `HDAM`、`PHDAM`、`DEDB` の同じキーのルート：`insert = "first"` か `"here"` での `ISRT`。`HDAM` と `PHDAM` では `F` 付きも | それらの後 | それらの前 | `insert = "last"` |
 | 同じ型のセグメントがすでにある `insert = "here"` のセグメントの `ISRT` で `F` と `L` を一緒に使う | 使われなかった | 止まる（`UDL005`） | どちらか一つ |
 | `P`、`SETPARENT`：コードのレベルより下で `GE` に終わる `GU`、`GN`、`GNP`、そして `GNP` | `GP`。`GNP` では前の親の下の次のもの。`EXEC DLI` はプログラムを終わらせた | コードのあるセグメントの従属セグメント | 最初の呼び出しの状況を調べる |
+| 検索引数の誤りなどで拒否された `GU` か `GN` の後の `GNP` | 前の親の下の次のもの | `GP` | 最初の呼び出しの状況を調べる。もう一度 `GU` か `GN` |
 | 親の下にないセグメントの `ISRT` の後の `GNP` | 前の親の下の次のもの、または `GE` | `GP`。`EXEC DLI` は `GP` を受け取らないので、プログラムが終わる | もう一度 `GU` か `GN`、または親に `P` か `SETPARENT` |
 | `P` と別のところの `ISRT` の後の、検索引数付きの `GNP` | PCB のキーとレベルが誤り、またはクラッシュ | そのセグメントのもの。修飾された引数のレベルに位置がなければ `GE` | 親とその上の引数を書かない |
 | 検索引数のない `ISRT`：`AJ` を調べる | `AJ` | `AH` | `AH` を調べる |
@@ -310,6 +311,30 @@ not supported: ISRT of NOTE, which has insert = "here", with the command codes F
 ```
 [GE]
 [  ] note3 |
+```
+
+**拒否された `GU` か `GN` は親子関係を終わらせます**：「An unsuccessful GU or GN call cancels parentage」（SC19-3647-01、18 ページ）。`P` によるものも同じです（222 ページ）：
+
+```cobol
+           MOVE SPACES TO SEGM
+           CALL 'CBLTDLI' USING GU SHOP-PCB SEGM
+               'CUST    (CUSTNO  = 001)'
+           PERFORM SHOW-IT
+           MOVE SPACES TO SEGM
+           CALL 'CBLTDLI' USING GN SHOP-PCB SEGM
+               'NONE    '
+           PERFORM SHOW-IT
+           MOVE SPACES TO SEGM
+           CALL 'CBLTDLI' USING GNP SHOP-PCB SEGM
+           PERFORM SHOW-IT
+```
+
+結果：
+
+```
+[  ] 001AAA|
+[AC]
+[GP]
 ```
 
 **別のところの `ISRT` は親子関係を終わらせます**（SC19-3647-01、18 ページ）。最初の呼び出しが `CUST    *P(CUSTNO  = 002)` なら残り、`GNP` は `note3` を与えます：
