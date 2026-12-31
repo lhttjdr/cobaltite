@@ -1350,7 +1350,7 @@ JSON over HTTP under `/api`. Fields have the names of section 3.
 | `GET /api/items?state=doing&user=su-cheng&sprint=2027-01-01&q=…&fields=…` | List and search; at most 200, then `next` |
 | `GET /api/board`, `/api/backlog`, `/api/issues/T1213`, `/api/workflow` | What the three screens show, and the states in force (7.6) |
 | `GET /api/pool`, `/api/cost?day=2027-01-01`, `/api/time` | What 测试机, 成本 and 时间线 show (7.7) |
-| `GET /api/burn`, `/api/ages`, `/api/returns`, `/api/estimates`, `/api/load` | What 燃尽图, 新增与完成, 累积流量图, 停留过久, 退回分析, 估算准不准 and 负荷与瓶颈 show (7.8) |
+| `GET /api/burn`, `/api/ages`, `/api/returns`, `/api/estimates`, `/api/load`, `/api/path`, `/api/wbs` | What 燃尽图, 新增与完成, 累积流量图, 停留过久, 退回分析, 估算准不准, 负荷与瓶颈, 关键路径 and 工作分解 show (7.8) |
 | `GET /api/items/T1213?with=sections,log,comments,reviews,tasks,links,runs,cost,changes` | One item; the parts only when asked for |
 | `GET /api/tree?epic=mf&depth=3` | 大目标, issues, tasks and what was cut from them |
 | `POST /api/items` | New issue, or a further task of one; `from` a comment which proposes it |
@@ -1548,6 +1548,8 @@ Forms: `api/src/charts.rs`. The past comes from the history of the ledger in git
 - **`GET /api/returns`**: for each kind of work and each day how many tasks had a review, how many passed the first one, and the returns; each return with its words. What a return speaks of is found by words in it (`CAUSES`), since no reviewer names a cause of a fixed list; one can speak of several, and those which fit nowhere are counted.
 - **`GET /api/estimates`**: estimate and hours worked of each finished issue which has both, with its role and size; how many lack one of them. The screen shows the middle of worked ÷ estimated.
 - **`GET /api/load`**: for each role who is at work, tasks whose turn it is and at which nobody is, and those handed over without a reviewer; and the stations of 6.5 with the hours which issues waited there within 24 hours: the push, each review from the hand-over to the verdict, a test machine, an answer of the user. Waiting for a dispatch is not recorded.
+- **`GET /api/path`**: the open issues of high priority and those for which they wait, each with its earliest begin and end, its slack and its level, from the links of now, the estimates and the progress. Waiting for one and following one with the same files count alike. Issues which wait for one another in a circle are named, and there is no path then. The same figures as `network.js` gives.
+- **`GET /api/wbs`**: subsystems and areas from section 3 of `wbs.md`, and the open issues with their tasks, state and hours of now. An issue which `wbs.md` does not have has no group; one cut from another names it.
 
 **What the types lack** (77e8ed3a4c), all of it added without changing what is there:
 

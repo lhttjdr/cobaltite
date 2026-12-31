@@ -58,6 +58,8 @@ impl World {
                 fs::copy(file.path(), to.join(file.file_name())).unwrap();
             }
         }
+        let people = include_str!("../../core/tests/support/people.toml");
+        fs::write(repository.join("tools/pm/people.toml"), people).unwrap();
         let ledger = repository.join(".claude/ledger");
         fs::create_dir_all(ledger.join("tasks/done")).unwrap();
         for (id, state) in [
@@ -199,17 +201,6 @@ fn filled(world: &World) -> String {
     ])
 }
 
-fn with_team(world: &World) {
-    for role in [
-        "task-investigator",
-        "internal-designer",
-        "runtime-engineer",
-        "java-engineer",
-    ] {
-        world.human(&Request::NewUser { role: role.into() });
-    }
-}
-
 #[test]
 fn the_table_has_a_line_for_each_duty() {
     let world = World::new();
@@ -219,24 +210,24 @@ fn the_table_has_a_line_for_each_duty() {
         lines,
         [
             "issue|task|duty|old name|state|user|commit|if nobody, a dispatch says",
-            "T0001|study|author|runtime-engineer@T0001|over|former||",
-            "T0001|study|reviewer|rules-reviewer@T0001|over|former||",
+            "T0001|study|author|runtime-engineer@T0001|over|old||",
+            "T0001|study|reviewer|rules-reviewer@T0001|over|old||",
             "T0001|design|author||todo|||",
-            "T0002|study|author|runtime-engineer@T0002|over|former||",
-            "T0002|study|reviewer|rules-reviewer@T0002|over|former||",
-            "T0002|design|author|runtime-engineer@T0002|over|former||",
-            "T0002|design|reviewer|rules-reviewer@T0002|over|former||",
-            "T0002|code|author|runtime-engineer@T0002|over|former||",
+            "T0002|study|author|runtime-engineer@T0002|over|old||",
+            "T0002|study|reviewer|rules-reviewer@T0002|over|old||",
+            "T0002|design|author|runtime-engineer@T0002|over|old||",
+            "T0002|design|reviewer|rules-reviewer@T0002|over|old||",
+            "T0002|code|author|runtime-engineer@T0002|over|old||",
             "T0002|code|author||review|||",
             "T0002|code|reviewer||review|||",
-            "T0003|study|author|runtime-engineer@T0003|over|former||",
-            "T0003|study|reviewer|rules-reviewer@T0003|over|former||",
-            "T0003|design|author|runtime-engineer@T0003|over|former||",
-            "T0003|design|reviewer|rules-reviewer@T0003|over|former||",
-            "T0003|code|author|runtime-engineer@T0003|over|former||",
-            "T0003|code|reviewer|rules-reviewer@T0003|over|former||",
-            "T0003|unit|author|runtime-engineer@T0003|over|former||",
-            "T0003|unit|reviewer|rules-reviewer@T0003|over|former||",
+            "T0003|study|author|runtime-engineer@T0003|over|old||",
+            "T0003|study|reviewer|rules-reviewer@T0003|over|old||",
+            "T0003|design|author|runtime-engineer@T0003|over|old||",
+            "T0003|design|reviewer|rules-reviewer@T0003|over|old||",
+            "T0003|code|author|runtime-engineer@T0003|over|old||",
+            "T0003|code|reviewer|rules-reviewer@T0003|over|old||",
+            "T0003|unit|author|runtime-engineer@T0003|over|old||",
+            "T0003|unit|reviewer|rules-reviewer@T0003|over|old||",
             "T0003||||through|||",
             "T0004|study|author||todo|nobody||",
         ]
@@ -247,7 +238,6 @@ fn the_table_has_a_line_for_each_duty() {
 #[test]
 fn a_table_which_does_not_fit_changes_nothing() {
     let world = World::new();
-    with_team(&world);
     let (good, before, last) = (
         filled(&world),
         world.state(),
@@ -260,7 +250,7 @@ fn a_table_which_does_not_fit_changes_nothing() {
     let rows = [
         (
             change("\ttodo\tdesigner-a\t", "\ttodo\t\t"),
-            "T0001 design author (todo): who goes on? A user, nobody or former",
+            "T0001 design author (todo): who goes on? A member, nobody or old",
         ),
         (
             change("\ttodo\tdesigner-a\t", "\tdoing\tdesigner-a\t"),
@@ -313,7 +303,6 @@ fn a_table_which_does_not_fit_changes_nothing() {
 #[test]
 fn there_and_back() {
     let world = World::new();
-    with_team(&world);
     let before = world.state();
     let given = world.service.switch(&filled(&world), "next").unwrap();
     let who: Vec<_> = given
@@ -509,7 +498,6 @@ fn filled_again(world: &World) -> String {
 #[test]
 fn others_go_on_writing() {
     let world = World::new();
-    with_team(&world);
     let table = filled(&world);
     let written: Arc<Mutex<Vec<(String, String)>>> = Arc::default();
     let refused: Arc<Mutex<usize>> = Arc::default();
@@ -594,7 +582,6 @@ fn others_go_on_writing() {
 #[test]
 fn a_writer_which_never_stops_is_told() {
     let world = World::new();
-    with_team(&world);
     let table = filled(&world);
     let over = Arc::new(AtomicBool::new(false));
     let (path, stop) = (world.ledger().join("README.md"), over.clone());
@@ -636,7 +623,6 @@ fn a_writer_which_never_stops_is_told() {
 #[test]
 fn merges_go_through_after_the_switch() {
     let world = World::new();
-    with_team(&world);
     let repository = world.repository();
     git(&repository, &["checkout", "-q", "-b", "side"]);
     fs::write(world.ledger().join("README.md"), "New rules.\n").unwrap();
@@ -735,7 +721,7 @@ fn the_program_says_what_does_not_fit() {
         .output()
         .unwrap();
     let said = String::from_utf8(done.stderr).unwrap();
-    assert_eq!(done.status.code(), Some(1));
+    assert_eq!(done.status.code(), Some(1), "{said}");
     let lines: Vec<_> = said
         .lines()
         .skip_while(|l| !l.contains("does not fit"))
@@ -744,10 +730,11 @@ fn the_program_says_what_does_not_fit() {
         lines,
         [
             "pm-server: The table does not fit; nothing was changed:",
-            "  T0001 design author (todo): who goes on? A user, nobody or former",
-            "  T0002 code author (review): who goes on? A user, nobody or former",
-            "  T0002 code reviewer (review): who goes on? A user, nobody or former",
-        ]
+            "  T0001 design author (todo): who goes on? A member, nobody or old",
+            "  T0002 code author (review): who goes on? A member, nobody or old",
+            "  T0002 code reviewer (review): who goes on? A member, nobody or old",
+        ],
+        "{said}"
     );
 }
 
@@ -774,7 +761,6 @@ fn killed_on_the_way() {
     let back = ["the files rule", "some files", "all files"];
     for (n, at) in there.into_iter().chain(back).enumerate() {
         let world = World::new();
-        with_team(&world);
         let table = filled(&world);
         if n < there.len() {
             killed(at, &|task| {
@@ -849,7 +835,6 @@ fn the_past_counts_whatever_line_it_is_in() {
         ),
     ] {
         let world = World::new();
-        with_team(&world);
         // The code of T0006 was handed over, and its review sent it back to the design.
         fs::write(
             world.ledger().join("tasks/T0006-a.md"),
@@ -902,7 +887,6 @@ fn the_past_counts_whatever_line_it_is_in() {
 #[test]
 fn a_delivery_goes_on_where_the_pm_said_it_is() {
     let world = World::new();
-    with_team(&world);
     let ledger = world.ledger();
     let mut gates = world.read("gates.tsv");
     gates += &gate("B309", 20, "submit", "itdesign", "integration-designer");
@@ -927,4 +911,36 @@ fn a_delivery_goes_on_where_the_pm_said_it_is() {
     };
     assert_eq!(states("B309"), ["done", "done", "doing", "doing", "todo"]);
     assert_eq!(states("B310"), ["review", "todo", "todo", "todo", "todo"]);
+}
+
+/// Else one agent could review its own work under two names.
+#[test]
+fn one_agent_is_one_member_in_the_table() {
+    let world = World::new();
+    let agent = "a5cee3df765e500a6";
+    let gates = world.read("gates.tsv").replace("runtime-engineer", agent);
+    fs::write(world.ledger().join("gates.tsv"), gates).unwrap();
+    let commit = git(&world.repository(), &["rev-parse", "main"]);
+    let table = |code: &str| {
+        let (study, unit) = (
+            "study author a5cee3df765e500a6@",
+            "code author a5cee3df765e500a6@",
+        );
+        world.table(&[
+            (&format!("T0001 {study}"), "study-a", ""),
+            (&format!("T0003 {unit}"), code, ""),
+            ("T0001 design author  todo", "nobody", ""),
+            ("T0002 code author  review", "nobody", ""),
+            ("T0002 code reviewer  review", "nobody", ""),
+            ("T0003 ", "", &commit),
+        ])
+    };
+    let refused = world
+        .service
+        .switch(&table("runtime-a"), "next")
+        .unwrap_err();
+    let words = format!(
+        "T0001-1 author and T0003-3 author: the agent {agent} is one member, not study-a and runtime-a"
+    );
+    assert_eq!(refused.details, [words]);
 }

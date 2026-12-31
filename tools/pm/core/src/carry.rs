@@ -1,6 +1,6 @@
 //! A database from before issues had tasks (forms 1 and 2) is not converted but filled anew from the files (DESIGN.md, 11.4). What
-//! only the service has goes with it: roles, words and workflow in all their versions, the users of the team, and the goals and
-//! results of the sprints.
+//! only the service has goes with it: roles, words and workflow in all their versions, and the goals and results of
+//! the sprints. Members come from `people.toml`, never from there.
 //!
 //! Killed at any place, the next start goes on: the old one is moved aside first, and the new one gets its name when it is whole.
 
@@ -106,24 +106,22 @@ impl Store {
     /// runs go on above the old ones.
     fn carry_over(&mut self, old: &Connection) -> Result<(usize, usize)> {
         let rows = |sql: &str| query(old, sql, &[]);
-        let has = |row: &Fields, tx: &crate::rows::Tx<'_>, table: &str, key: &[&str]| {
-            let key: Fields = key
-                .iter()
-                .map(|k| ((*k).to_owned(), row[*k].clone()))
-                .collect();
-            Ok::<_, pm_api::Refusal>(tx.row(table, key.into())?.is_some())
-        };
         let mut tx = self.begin()?;
-        for role in rows("SELECT * FROM role")? {
+        // `former` stood for names of the old ledger; these are of a kind of their own now.
+        for role in rows("SELECT * FROM role WHERE name <> 'former'")? {
             tx.insert("role", role.into())?;
         }
         let mut users = 0;
-        // Those with an @ are names of the files, and come from there again.
-        for user in rows("SELECT * FROM user WHERE id NOT LIKE '%@%' ORDER BY rowid")? {
-            if !has(&user, &tx, "user", &["id"])? {
-                users += usize::from(user["kind"] == json!("agent"));
-                tx.insert("user", user.into())?;
-            }
+        // Those with an @ are names of the files, and come from there again. The program of before made the others by itself: they are no
+        // members. What the PM, the WBS planner and the coach did is of their member as soon as there is one.
+        let sql = "SELECT id, id AS name, role, created FROM user WHERE kind = 'agent' AND id NOT LIKE '%@%' ORDER BY rowid";
+        for mut user in rows(sql)? {
+            user.insert("kind".into(), json!("old"));
+            user.insert("active".into(), json!(0));
+            user.insert("retired".into(), json!(tx.now));
+            user.insert("retire_reason".into(), json!("not in people.toml"));
+            tx.insert("user", user.into())?;
+            users += 1;
         }
         for setting in rows("SELECT * FROM setting ORDER BY name, version")? {
             tx.insert("setting", setting.into())?;

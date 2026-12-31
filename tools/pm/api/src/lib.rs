@@ -3,6 +3,7 @@
 pub mod board;
 pub mod change;
 pub mod charts;
+pub mod people;
 pub mod reports;
 
 use serde::{Deserialize, Serialize};
@@ -51,9 +52,16 @@ requests! {
 
     /// The first request of a session of the PM: gives its token.
     Hello "hello" { take_over: bool }
-    NewUser "new_user" { role: String }
-    RetireUser "retire_user" { user: String, why: String }
-    ActivateUser "activate_user" { user: String }
+    /// `people.toml`, whole; `why`: the commit which changed it.
+    LoadPeople "load_people" { text: String, why: String }
+    /// `epics.toml`, whole.
+    LoadEpics "load_epics" { text: String }
+    /// The server makes no member by itself (2.1).
+    AddPerson "add_person" { person: NewPerson, why: String }
+    SetPerson "set_person" { person: String, set: SetPerson, why: String }
+    /// Leaves; only without an assignment.
+    RetirePerson "retire_person" { person: String, version: Option<i64>, why: String }
+    ActivatePerson "activate_person" { person: String, version: Option<i64>, why: String }
     /// Ends the open run of a user who has work, and gives a token for a new one.
     NewRun "new_run" { user: String }
     /// Which agent of Claude Code a run is.
@@ -211,6 +219,29 @@ pub struct TakenOut {
     pub repeat: String,
 }
 
+/// A member who is added on the page or by `pm person add`.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct NewPerson {
+    /// Given once, never changed and never given again.
+    pub id: String,
+    pub name: String,
+    pub role: String,
+    #[serde(default)]
+    pub good_at: Vec<String>,
+}
+
+/// What changes of a member; what is left out stays.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields, default)]
+pub struct SetPerson {
+    pub name: Option<String>,
+    pub role: Option<String>,
+    pub good_at: Option<Vec<String>>,
+    /// That which was read.
+    pub version: Option<i64>,
+}
+
 macro_rules! words {
     ($(#[$doc:meta])* $type:ident { $($name:ident $word:literal),* $(,)? }) => {
         $(#[$doc])*
@@ -300,7 +331,7 @@ words!(
     Code {
         BadRequest "bad_request", NotFound "not_found", Internal "internal",
         NoUser "no_user", PmActive "pm_active", NotAllowed "not_allowed", NotAssigned "not_assigned",
-        UserBusy "user_busy", UserRetired "user_retired", BadTransition "bad_transition", ReasonMissing "reason_missing",
+        UserBusy "user_busy", NobodyFree "nobody_free", PersonInvalid "person_invalid", AgentTaken "agent_taken", UserRetired "user_retired", BadTransition "bad_transition", ReasonMissing "reason_missing",
         DependsOpen "depends_open", DependsCircle "depends_circle", ClaimOverlap "claim_overlap", ClaimMissing "claim_missing",
         EstimateMissing "estimate_missing", TaskOrder "task_order", Flagged "flagged", SummaryMissing "summary_missing", TaskTaken "task_taken", SubmitFirst "submit_first",
         OwnWork "own_work", RoleConflict "role_conflict", CauseMissing "cause_missing", FaultMissing "fault_missing",

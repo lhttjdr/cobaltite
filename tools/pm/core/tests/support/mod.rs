@@ -73,6 +73,38 @@ pub fn with_to_test() -> String {
     text
 }
 
+/// `java-a` to `java-c` and so on; the PM is `chief`, the coach `mentor`, the WBS planner `planner`, the dispatcher `router`.
+pub const PEOPLE: &str = include_str!("people.toml");
+
+fn roles_of_many() -> Vec<(String, String, String)> {
+    let line = |l: &str| {
+        let (role, rest) = l.split_once(" = { label = \"")?;
+        let (label, rest) = rest.split_once("\", short = \"")?;
+        let short = rest.split('"').next()?;
+        let many = !l.contains("single = true");
+        many.then(|| (role.to_owned(), short.to_owned(), label.to_owned()))
+    };
+    ROLES.lines().filter_map(line).collect()
+}
+
+pub fn add_person(id: &str, role: &str) -> Request {
+    let person = NewPerson {
+        id: id.into(),
+        name: format!("name of {id}"),
+        role: role.into(),
+        good_at: Vec::new(),
+    };
+    let why = "more work".into();
+    Request::AddPerson { person, why }
+}
+
+pub fn load_people() -> Request {
+    Request::LoadPeople {
+        text: PEOPLE.into(),
+        why: "abc1234 the team".into(),
+    }
+}
+
 pub struct Test {
     pub store: Store,
     pub path: PathBuf,
@@ -216,6 +248,7 @@ impl Test {
     pub fn new() -> Test {
         let mut test = Test::empty();
         test.done("server", Request::LoadRoles { text: ROLES.into() });
+        test.done("server", load_people());
         for text in [TEMPLATE, PLAIN, DOCS, DELIVERY, SPRINT] {
             test.done("server", Request::LoadTemplate { text: text.into() });
         }
@@ -318,6 +351,23 @@ impl Test {
         }
     }
 
+    /// One more member of a role; gives the id.
+    pub fn member(&mut self, role: &str) -> String {
+        let (_, short, label) = roles_of_many().into_iter().find(|r| r.0 == role).unwrap();
+        let there = |id: &str| !self.team(id).is_null();
+        let letter = ('a'..='z')
+            .find(|l| !there(&format!("{short}-{l}")))
+            .unwrap();
+        let person = NewPerson {
+            id: format!("{short}-{letter}"),
+            name: format!("{label} {letter}"),
+            role: role.into(),
+            good_at: Vec::new(),
+        };
+        let why = "more work".into();
+        self.done("human", Request::AddPerson { person, why }).id
+    }
+
     /// Dispatches the review of a task and passes it; gives the reviewer.
     pub fn review(&mut self, task: &str) -> String {
         let user = self.done("pm", dispatch(task)).more["user"]
@@ -406,7 +456,7 @@ impl Test {
             .as_array()
             .unwrap()
             .iter()
-            .find(|u| u["id"] == user)
+            .find(|u| u["id"] == user || u["called"] == user)
             .cloned()
             .unwrap_or(Value::Null)
     }

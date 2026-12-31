@@ -12,10 +12,12 @@ CREATE TABLE role (
 
 CREATE TABLE user (
   id TEXT PRIMARY KEY,
-  kind TEXT NOT NULL CHECK (kind IN ('human', 'agent', 'system')),
+  kind TEXT NOT NULL CHECK (kind IN ('human', 'agent', 'system', 'old')), -- agent: a member; old: who stands in the old ledger, no member
   name TEXT NOT NULL UNIQUE,
   role TEXT REFERENCES role (name),
+  good_at TEXT NOT NULL DEFAULT '[]', -- JSON: ids of epics.toml
   active INTEGER NOT NULL DEFAULT 1 CHECK (active IN (0, 1)),
+  version INTEGER NOT NULL DEFAULT 1,
   created INTEGER NOT NULL,
   retired INTEGER,
   retire_reason TEXT,

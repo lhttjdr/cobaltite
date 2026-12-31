@@ -119,6 +119,24 @@ async fn load(service: Data<Service>, http: HttpRequest) -> Answered {
     Ok(HttpResponse::Ok().json(load))
 }
 
+async fn path(service: Data<Service>, http: HttpRequest) -> Answered {
+    let Nothing {} = question(&http)?;
+    let history = service.history.clone();
+    let path = service
+        .look(move |r, around| r.path(&history, around))
+        .await?;
+    Ok(HttpResponse::Ok().json(path))
+}
+
+async fn wbs(service: Data<Service>, http: HttpRequest) -> Answered {
+    let Nothing {} = question(&http)?;
+    let history = service.history.clone();
+    let wbs = service
+        .look(move |r, around| r.wbs(&history, around))
+        .await?;
+    Ok(HttpResponse::Ok().json(wbs))
+}
+
 impl Service {
     /// The charts read each hour of the history of the ledger once: before somebody asks for them.
     pub fn read_the_history(&self) -> pm_core::Result<()> {
@@ -134,6 +152,8 @@ pub(crate) fn routes(config: &mut web::ServiceConfig) {
         .route("/burn", web::get().to(burn))
         .route("/estimates", web::get().to(estimates))
         .route("/load", web::get().to(load))
+        .route("/path", web::get().to(path))
         .route("/returns", web::get().to(returns))
+        .route("/wbs", web::get().to(wbs))
         .route("/time", web::get().to(time));
 }

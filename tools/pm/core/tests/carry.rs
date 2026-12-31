@@ -55,12 +55,12 @@ fn is_carried(path: &Path) {
     assert_eq!(
         all(
             path,
-            "SELECT id, active, retired, retire_reason FROM user WHERE kind = 'agent' ORDER BY rowid"
+            "SELECT id, kind, active, retire_reason FROM user WHERE kind IN ('agent', 'old') ORDER BY rowid"
         ),
         [
-            "pm | 1 | - | -",
-            "java-a | 0 | 9 | enough",
-            "java-b | 1 | - | -"
+            "pm | old | 0 | not in people.toml",
+            "java-a | old | 0 | not in people.toml",
+            "java-b | old | 0 | not in people.toml"
         ]
     );
     assert_eq!(
@@ -146,6 +146,7 @@ fn what_only_the_service_has_goes_with_it() {
         agents: pm_core::Agents::default(),
     });
     test.done("server", Request::LoadRoles { text: ROLES.into() });
+    test.done("server", load_people());
     for text in [TEMPLATE, PLAIN, DOCS, DELIVERY, SPRINT] {
         test.done("server", Request::LoadTemplate { text: text.into() });
     }

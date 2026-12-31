@@ -40,7 +40,7 @@ pub(crate) struct Issue {
     /// From the rows which this service wrote: nothing is to be found out.
     pub exact: bool,
     /// Id -> role and first time.
-    pub users: BTreeMap<String, (String, i64)>,
+    pub users: Old,
     pub lines: Vec<Line>,
     pub keys: Vec<String>,
     /// Why it is blocked: the last line of the log which says so.
@@ -59,7 +59,7 @@ pub(crate) struct Delivery {
     pub handed: Rows,
     pub reviews: Rows,
     pub assignments: Rows,
-    pub users: BTreeMap<String, (String, i64)>,
+    pub users: Old,
     pub lines: Vec<Line>,
     pub keys: Vec<String>,
 }
@@ -105,6 +105,9 @@ fn number(value: &str) -> Option<(f64, &str)> {
     ))
 }
 
+/// Who stands in the lines of an issue: role, and when first.
+pub(crate) type Old = BTreeMap<String, (Option<String>, i64)>;
+
 struct Maker<'m> {
     roles: &'m Roles,
     templates: &'m BTreeMap<String, (Template, i64)>,
@@ -119,7 +122,8 @@ fn former(name: &str, of: &str) -> String {
 }
 
 impl Maker<'_> {
-    fn role_of(&self, name: &str) -> String {
+    /// None: the name is no role. An agent id gets the role of its agent when it is written (`apply.rs`).
+    fn role_of(&self, name: &str) -> Option<String> {
         let fits = |r: &&String| {
             name.starts_with(r.as_str()) && !name[r.len()..].starts_with(char::is_alphanumeric)
         };
@@ -129,18 +133,11 @@ impl Maker<'_> {
             .filter(fits)
             .max_by_key(|r| r.len())
             .cloned()
-            .unwrap_or_else(|| "former".to_owned())
     }
 
-    fn user(
-        &self,
-        users: &mut BTreeMap<String, (String, i64)>,
-        name: &str,
-        of: &str,
-        at: i64,
-    ) -> String {
+    fn user(&self, users: &mut Old, name: &str, of: &str, at: i64) -> String {
         if name.eq_ignore_ascii_case("pm") {
-            return "pm".to_owned();
+            return self.roles.pm.clone().unwrap_or_else(|| "pm".into());
         }
         // One of the team of this service, which wrote the line.
         if self.side.knows(name) {
@@ -179,7 +176,7 @@ impl Maker<'_> {
         lines: &[Line],
         closed: bool,
         causes: &BTreeMap<String, Vec<String>>,
-        users: &mut BTreeMap<String, (String, i64)>,
+        users: &mut Old,
     ) -> (Vec<(String, String, Fields)>, Rows, Rows, Rows) {
         let keys: Vec<_> = template.task.iter().map(|s| s.key.clone()).collect();
         let states = gates::states(of, lines, lines.len(), &keys);
@@ -359,7 +356,7 @@ impl Maker<'_> {
             last = at.or(last);
             let known = line.who.as_deref().filter(|w| {
                 w.eq_ignore_ascii_case("pm")
-                    || self.role_of(w) != "former"
+                    || self.role_of(w).is_some()
                     || self.side.knows(w)
                     || issue.users.contains_key(&former(w, id))
             });

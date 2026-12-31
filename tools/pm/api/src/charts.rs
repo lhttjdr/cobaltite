@@ -1,5 +1,6 @@
 //! What the charts of the PM read: `GET /api/burn` (燃尽图, 新增与完成, 累积流量图), `/api/ages` (停留过久),
-//! `/api/returns` (退回分析), `/api/estimates` (估算准不准) and `/api/load` (负荷与瓶颈), from the history of the ledger and the reviews (DESIGN.md, 7.8). `cargo test -p pm-api` writes these types
+//! `/api/returns` (退回分析), `/api/estimates` (估算准不准), `/api/load` (负荷与瓶颈),
+//! `/api/path` (关键路径) and `/api/wbs` (工作分解), from the history of the ledger and the reviews (DESIGN.md, 7.8). `cargo test -p pm-api` writes these types
 //! for the screens, into `web/src/api/charts.ts`.
 //!
 //! Times are UTC seconds. What is not recorded is null or counted apart, never 0.
@@ -159,6 +160,66 @@ types! {
     }
     /// `GET /api/load`: the station at which issues waited longest stands first.
     Load { head: Head, since: i64, roles: Vec<RoleLoad>, stations: Vec<Station> }
+
+    Step {
+        id: String,
+        title: String,
+        high: bool,
+        /// As the board has it; `ready` waits for the push.
+        state: String,
+        blocked: bool,
+        /// Hours of the estimate which are left.
+        left: f64,
+        /// Hours from now on, when nobody waits for machines or people.
+        begin: f64,
+        end: f64,
+        /// So much later it can end without holding up the whole.
+        slack: f64,
+        critical: bool,
+        /// Behind so many others at most.
+        level: i64,
+        without_estimate: bool,
+        /// Issues which have to be done before.
+        waits: Vec<String>,
+        /// Those which change the same files: one after the other.
+        after: Vec<String>,
+    }
+    /// `GET /api/path`: the open issues of high priority and those for which they wait; the critical ones first.
+    Path {
+        head: Head,
+        items: Vec<Step>,
+        /// Null: there is no path, since the issues of `circle` wait for one another.
+        hours: Option<f64>,
+        left: f64,
+        circle: Vec<String>,
+    }
+
+    /// A subsystem or an area of `wbs.md`.
+    WbsGroup {
+        id: String,
+        title: String,
+        parent: Option<String>,
+        /// So many issues stand there, and so many of them are over.
+        listed: i64,
+        finished: i64,
+    }
+    WbsTask { id: String, kind: String, state: String }
+    WbsItem {
+        id: String,
+        title: String,
+        /// Null: `wbs.md` does not have it.
+        group: Option<String>,
+        /// The issue from which it was cut, when that one is open.
+        parent: Option<String>,
+        state: String,
+        blocked: bool,
+        high: bool,
+        estimate: Option<f64>,
+        left: Option<f64>,
+        tasks: Vec<WbsTask>,
+    }
+    /// `GET /api/wbs`: the tree of `wbs.md` with the open issues as they stand now.
+    Wbs { head: Head, made: Option<i64>, groups: Vec<WbsGroup>, items: Vec<WbsItem> }
 }
 
 #[cfg(test)]
@@ -179,6 +240,7 @@ mod tests {
         write!(Sums StateCounts Counts BurnPoint WithoutEstimate SprintPoint SprintBurn Burn);
         write!(WaitingTask Waiting Took Ages KindVerdicts DayVerdicts Cause ReturnItem Returns);
         write!(Estimated Estimates TaskRef RoleLoad Station Load);
+        write!(Step Path WbsGroup WbsTask WbsItem Wbs);
         let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../web/src/api/charts.ts");
         let before = std::fs::read_to_string(path).unwrap_or_default();
         if before != all {

@@ -227,12 +227,8 @@ fn an_issue_from_the_first_task_to_the_last() {
         (&json!("study-a"), &json!("调查员甲"), &json!("R0002"))
     );
     assert_eq!(
-        (
-            &first.more["user_is_new"],
-            &first.more["issue_state"],
-            &first.more["duty"]
-        ),
-        (&json!(true), &json!("doing"), &json!("author"))
+        (&first.more["issue_state"], &first.more["duty"]),
+        (&json!("doing"), &json!("author"))
     );
     test.done("study-a", start("T0001-1"));
     test.later(25 * 60);
@@ -300,7 +296,7 @@ fn the_user_who_knows_it_is_taken_first() {
     test.done("pm", dispatch("T0001-1"));
     assert_eq!(
         who(&test.done("pm", dispatch("T0002-1"))),
-        ("study-b".into(), "nobody of this role was free".into())
+        ("study-b".into(), "free for the longest time".into())
     );
     let withdraw = |task: &str| Request::Withdraw {
         task: task.into(),
@@ -313,7 +309,7 @@ fn the_user_who_knows_it_is_taken_first() {
     test.done("pm", withdraw("T0001-1"));
     assert_eq!(
         who(&test.done("pm", dispatch("T0003-1"))),
-        ("study-b".into(), "free for the longest time".into())
+        ("study-c".into(), "free for the longest time".into())
     );
     test.done("pm", withdraw("T0003-1"));
     assert_eq!(
@@ -325,12 +321,7 @@ fn the_user_who_knows_it_is_taken_first() {
     test.done("study-b", submit("T0002-1"));
     test.done("pm", dispatch("T0002-1"));
     test.done("check-a", give_back("T0002-1", None));
-    test.done(
-        "pm",
-        Request::NewUser {
-            role: "feasibility-checker".into(),
-        },
-    );
+    test.member("feasibility-checker");
     assert_eq!(
         (
             &test.team("check-a")["state"],
@@ -771,8 +762,9 @@ fn a_token_is_void_when_its_run_is_over_and_stands_nowhere() {
     );
     test.done(
         "pm",
-        Request::RetireUser {
-            user: "study-a".into(),
+        Request::RetirePerson {
+            person: "study-a".into(),
+            version: None,
             why: "a".into(),
         },
     );
@@ -891,7 +883,7 @@ fn the_pm_hands_over_for_an_agent_which_has_ended() {
     let last = task["changes"].as_array().unwrap().last().unwrap();
     assert_eq!(
         (&task["submitted_by"], &last["user"], &last["for_user"]),
-        (&json!("study-a"), &json!("pm"), &json!("study-a"))
+        (&json!("study-a"), &json!("chief"), &json!("study-a"))
     );
     assert_eq!(
         test.team("study-a")["sign"],
@@ -1104,7 +1096,7 @@ fn roles_which_do_not_fit_are_refused() {
     let cases = [
         (
             ROLES.replace("set = \"helper\" }", "set = \"cook\" }"),
-            "roles.toml: the set cook of former is not there.",
+            "roles.toml: the set cook of helper is not there.",
         ),
         (
             ROLES.replace("short = \"java\"", "short = \"J-1\""),

@@ -57,6 +57,8 @@ impl World {
                 }
             }
         }
+        let people = include_str!("../../core/tests/support/people.toml");
+        std::fs::write(repository.join("tools/pm/people.toml"), people).unwrap();
         std::fs::create_dir_all(repository.join(".claude/ledger/selfcheck")).unwrap();
         git(folder.path(), &["init", "-q", "-b", "main", "repository"]);
         git(&repository, &["add", "."]);
@@ -234,9 +236,9 @@ fn split(line: &str) -> Vec<String> {
     words.iter().map(|w| w.replace("\\n", "\n")).collect()
 }
 
-const GROUPS: [&str; 6] = ["user", "run", "sprint", "delivery", "template", "machine"];
+const GROUPS: [&str; 6] = ["person", "run", "sprint", "delivery", "template", "machine"];
 
-/// Every command of the program, as its help names them: `start`, `user add`.
+/// Every command of the program, as its help names them: `start`, `person add`.
 fn all_commands(world: &World) -> BTreeSet<String> {
     let named = |words: &str| -> Vec<String> {
         let help = world.done(&format!("{words} --help"));
@@ -277,7 +279,7 @@ const WITHOUT_TOKEN: [&str; 19] = [
     "show",
     "sprint show",
     "team",
-    "user show",
+    "person show",
     "wake",
     "brief",
     "resume",

@@ -23,6 +23,7 @@ use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::time::SystemTime;
 
 const NO_USER: &str = "No user: give your token (pm -t …). Without it you can only read. The token of an ended run is void; ask the PM.";
 /// Long texts are whole requests; the largest of the old ledger has less than 1 MB.
@@ -47,6 +48,8 @@ pub struct Service {
     epics: Arc<Mutex<Arc<pm_core::board::Epics>>>,
     usage: Arc<pm_core::reports::Usage>,
     history: Arc<pm_core::charts::History>,
+    /// Another start can be another program, whose answers have another form.
+    started: SystemTime,
     /// The folder `tools/pm` of `main` as it was taken up last.
     loaded: Arc<Mutex<Option<String>>>,
     /// Held as long as this service lives: no other one works with the same database.
@@ -118,6 +121,7 @@ impl Service {
             copied: Arc::default(),
             goes_away: Arc::default(),
             epics: Arc::default(),
+            started: SystemTime::now(),
             loaded: Arc::default(),
             _lock: lock,
         })
@@ -160,14 +164,25 @@ impl Service {
                 Err(refusal) => faults.push(refusal),
             }
         }
-        let epics = load::epics(&self.config.places.repository, &self.revision);
-        self.say("EPICS", epics.as_ref().err().map(|r| r.message.clone()));
-        match epics {
-            Ok(Some(epics)) => {
-                *self.epics.lock().unwrap_or_else(PoisonError::into_inner) = Arc::new(epics);
+        if let Some(text) = load::epics(&self.config.places.repository, &self.revision)? {
+            let epics = pm_core::board::Epics::parse(&text).and_then(|e| {
+                send(&self.store, who, None, &Request::LoadEpics { text }).map(|_| e)
+            });
+            self.say("EPICS", epics.as_ref().err().map(|r| r.message.clone()));
+            match epics {
+                Ok(epics) => {
+                    *self.epics.lock().unwrap_or_else(PoisonError::into_inner) = Arc::new(epics);
+                }
+                Err(refusal) => faults.push(refusal),
             }
-            Ok(None) => {}
-            Err(refusal) => faults.push(refusal),
+        }
+        if let Some(request) = load::people(&self.config.places.repository, &self.revision)? {
+            let done = send(&self.store, who, None, &request);
+            self.say("PEOPLE", done.as_ref().err().map(|r| r.message.clone()));
+            match done {
+                Ok(answer) => loaded.push(answer.id),
+                Err(refusal) => faults.push(refusal),
+            }
         }
         faults.into_iter().next().map_or(Ok(loaded), Err)
     }
@@ -205,13 +220,19 @@ impl Service {
         let runs = self.lock().runs_without_agent()?;
         // Reading the transcripts takes its time: the store is free meanwhile.
         let found = self.config.agents.link(&runs);
+        let mut taken = Vec::new();
         for (run, agent) in &found {
             let request = Request::LinkRun {
                 run: run.clone(),
                 agent: agent.clone(),
             };
-            send(&self.store, &server(), None, &request)?;
+            match send(&self.store, &server(), None, &request) {
+                // Told until the run has ended; the reports of the agent stay with the first member.
+                Err(refusal) if refusal.error == Code::AgentTaken => taken.push(refusal.message),
+                other => drop(other?),
+            }
         }
+        self.say("AGENT", (!taken.is_empty()).then(|| taken.join("; ")));
         Ok(found.len())
     }
 
@@ -650,7 +671,9 @@ bodies! {
     Words { text: String }
     Why { why: String }
     What { what: String }
-    Role { role: String }
+    Added { id: String, name: String, role: String, #[serde(default)] good_at: Vec<String>, why: String }
+    Changed { name: Option<String>, role: Option<String>, good_at: Option<Vec<String>>, version: Option<i64>, why: String }
+    Left { version: Option<i64>, why: String }
     Points { points: String, fault: Option<String> }
     Withdrawn { user: Option<String>, why: Option<String> }
     State { to: IssueState, why: Option<String>, until: Option<String> }
@@ -703,11 +726,82 @@ async fn load_templates(service: Data<Service>, http: HttpRequest) -> Answered {
     Ok(HttpResponse::Ok().json(json!({ "loaded": loaded })))
 }
 
-async fn new_user(service: Data<Service>, http: HttpRequest, bytes: Bytes) -> Answered {
-    let Role { role } = body(&bytes)?;
+async fn add_person(service: Data<Service>, http: HttpRequest, bytes: Bytes) -> Answered {
+    let Added {
+        id,
+        name,
+        role,
+        good_at,
+        why,
+    } = body(&bytes)?;
+    let person = pm_api::NewPerson {
+        id,
+        name,
+        role,
+        good_at,
+    };
     service
-        .change(&http, StatusCode::CREATED, Request::NewUser { role })
+        .change(
+            &http,
+            StatusCode::CREATED,
+            Request::AddPerson { person, why },
+        )
         .await
+}
+
+async fn set_person(
+    service: Data<Service>,
+    http: HttpRequest,
+    person: Path<String>,
+    bytes: Bytes,
+) -> Answered {
+    let Changed {
+        name,
+        role,
+        good_at,
+        version,
+        why,
+    } = body(&bytes)?;
+    let request = Request::SetPerson {
+        person: person.into_inner(),
+        set: pm_api::SetPerson {
+            name,
+            role,
+            good_at,
+            version,
+        },
+        why,
+    };
+    service.change(&http, StatusCode::OK, request).await
+}
+
+async fn person_verb(
+    service: Data<Service>,
+    http: HttpRequest,
+    at: Path<(String, String)>,
+    bytes: Bytes,
+) -> Answered {
+    let (person, verb) = at.into_inner();
+    let request = match verb.as_str() {
+        "retire" => {
+            let Left { version, why } = body(&bytes)?;
+            Request::RetirePerson {
+                person,
+                version,
+                why,
+            }
+        }
+        "activate" => {
+            let Left { version, why } = body(&bytes)?;
+            Request::ActivatePerson {
+                person,
+                version,
+                why,
+            }
+        }
+        _ => return no_such_address(http).await,
+    };
+    service.change(&http, StatusCode::OK, request).await
 }
 
 async fn user_verb(
@@ -718,14 +812,6 @@ async fn user_verb(
 ) -> Answered {
     let (user, verb) = at.into_inner();
     let request = match verb.as_str() {
-        "retire" => Request::RetireUser {
-            user,
-            why: body::<Why>(&bytes)?.why,
-        },
-        "activate" => {
-            body::<Nothing>(&bytes)?;
-            Request::ActivateUser { user }
-        }
         "resume" if !body::<Resume>(&bytes)?.new => {
             // Only asks which agent can go on.
             return service.read(move |r| r.open_run(&user)).await;
@@ -1005,7 +1091,7 @@ async fn try_submit(
 }
 
 /// What everybody may see of the runs: their last calls.
-fn outside(service: &Service) -> (std::collections::HashMap<String, i64>, i64) {
+pub(crate) fn outside(service: &Service) -> (std::collections::HashMap<String, i64>, i64) {
     let store = service.lock();
     (store.seen(), store.now())
 }
@@ -1298,7 +1384,9 @@ pub fn routes(service: Service) -> impl FnOnce(&mut web::ServiceConfig) {
             .route("/deliveries/{id}/{verb}", web::post().to(delivery_verb))
             .route("/changes", web::get().to(changes))
             .route("/users", web::get().to(users))
-            .route("/users", web::post().to(new_user))
+            .route("/people", web::post().to(add_person))
+            .route("/people/{id}", web::patch().to(set_person))
+            .route("/people/{id}/{verb}", web::post().to(person_verb))
             .route("/users/{id}/{verb}", web::post().to(user_verb))
             .route("/runs/{id}/link", web::post().to(link_run))
             .route("/templates/load", web::post().to(load_templates))

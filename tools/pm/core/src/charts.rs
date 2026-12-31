@@ -1,7 +1,7 @@
 //! The charts of the PM, from the task files as each hour of the history of the ledger has them, and as they stand now
 //! (DESIGN.md, 7.8). After the switch the service writes and commits these files, so the history goes on.
 
-use crate::board::{Around, DAY, Desk, Line};
+use crate::board::{Around, DAY, Desk, Line, Whole};
 use crate::reports::rounded;
 use crate::rows::query;
 use crate::work::text;
@@ -10,7 +10,7 @@ use pm_api::board::Category;
 use pm_api::charts::*;
 use regex::Regex;
 use std::collections::{BTreeMap, HashMap, HashSet};
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::process::Command;
 use std::sync::{Arc, LazyLock, Mutex, PoisonError};
 use std::time::Duration;
@@ -770,6 +770,277 @@ impl Reader {
     }
 }
 
+/// The state of an open issue as the screens name it: `ready` has passed everything and waits for the push.
+fn state_of(whole: &Whole) -> &'static str {
+    match whole.category {
+        Category::Todo => "todo",
+        Category::Doing => "doing",
+        Category::Review => "review",
+        Category::Done | Category::Out => "ready",
+    }
+}
+
+/// The nodes in an order in which each stands behind those before it; else those which wait for one another.
+fn in_order(nodes: &BTreeMap<String, Step>) -> std::result::Result<Vec<String>, Vec<String>> {
+    fn visit(
+        id: &str,
+        nodes: &BTreeMap<String, Step>,
+        way: &mut Vec<String>,
+        done: &mut HashSet<String>,
+        order: &mut Vec<String>,
+    ) -> std::result::Result<(), Vec<String>> {
+        if done.contains(id) {
+            return Ok(());
+        }
+        if let Some(at) = way.iter().position(|w| w == id) {
+            return Err(way[at..].to_vec());
+        }
+        way.push(id.to_owned());
+        if let Some(node) = nodes.get(id) {
+            for before in node.waits.iter().chain(&node.after) {
+                visit(before, nodes, way, done, order)?;
+            }
+        }
+        way.pop();
+        done.insert(id.to_owned());
+        order.push(id.to_owned());
+        Ok(())
+    }
+    let (mut done, mut order) = (HashSet::new(), Vec::new());
+    for id in nodes.keys() {
+        visit(id, nodes, &mut Vec::new(), &mut done, &mut order)?;
+    }
+    Ok(order)
+}
+
+/// Less than half a minute is no slack.
+const NO_SLACK: f64 = 0.005;
+
+impl Reader {
+    /// The critical path: an issue begins when all before it have ended, those for which it waits and those which change the same
+    /// files alike.
+    pub fn path(&self, history: &History, around: &Around<'_>) -> Result<pm_api::charts::Path> {
+        let desk = Desk::new(self, around)?;
+        let open = desk.issues("i.state NOT IN ('done', 'dropped')", &[])?;
+        let head = desk.head(&open)?;
+        let points = history.seen(around.now)?;
+        let present = points.last().map(|p| p.1.clone()).unwrap_or_default();
+        let known = |id: &str| present.get(id).filter(|i| !i.state.is_over());
+        let open: HashMap<&str, (&Whole, &One)> = open
+            .iter()
+            .filter_map(|w| Some((w.id.as_str(), (w, known(&w.id)?))))
+            .collect();
+        let mut links: HashMap<String, Vec<(String, bool)>> = HashMap::new();
+        for row in desk.rows(
+            "SELECT \"from\" AS a, \"to\" AS b, kind FROM issue_link WHERE kind IN ('waits_for', 'after') AND until IS NULL ORDER BY kind DESC, rowid",
+            &[],
+        )? {
+            let own = links.entry(text(&row, "a").to_owned()).or_default();
+            let to = text(&row, "b").to_owned();
+            // Where both are said, it has to be done before.
+            if open.contains_key(to.as_str()) && !own.iter().any(|l| l.0 == to) {
+                own.push((to, row["kind"] == "after"));
+            }
+        }
+        let mut nodes: BTreeMap<String, Step> = BTreeMap::new();
+        let high = open.iter().filter(|(_, (_, one))| one.high);
+        let mut wanted: Vec<String> = high.map(|(id, _)| (*id).to_owned()).collect();
+        while let Some(id) = wanted.pop() {
+            let Some((whole, one)) = open.get(id.as_str()).filter(|_| !nodes.contains_key(&id))
+            else {
+                continue;
+            };
+            let own = links.get(&id).map(Vec::as_slice).unwrap_or_default();
+            let of = |soft: bool| -> Vec<String> {
+                let mine = own.iter().filter(|l| l.1 == soft);
+                mine.map(|l| l.0.clone()).collect()
+            };
+            wanted.extend(own.iter().map(|l| l.0.clone()));
+            let step = Step {
+                id: id.clone(),
+                title: whole.title.clone(),
+                high: one.high,
+                state: state_of(whole).into(),
+                blocked: whole.flag.is_some(),
+                left: one.estimate.unwrap_or(0.0) * one.left,
+                without_estimate: one.estimate.is_none(),
+                waits: of(false),
+                after: of(true),
+                ..Step::default()
+            };
+            nodes.insert(id, step);
+        }
+        let order = match in_order(&nodes) {
+            Ok(order) => order,
+            Err(circle) => {
+                return Ok(pm_api::charts::Path {
+                    head,
+                    circle,
+                    ..Default::default()
+                });
+            }
+        };
+        for id in &order {
+            let node = &nodes[id];
+            let before = || node.waits.iter().chain(&node.after).map(|d| &nodes[d]);
+            let begin = before().map(|d| d.end).fold(0.0, f64::max);
+            let level = before().map(|d| d.level + 1).max().unwrap_or(0);
+            if let Some(node) = nodes.get_mut(id) {
+                (node.begin, node.end, node.level) = (begin, begin + node.left, level);
+            }
+        }
+        let end = nodes.values().map(|n| n.end).fold(0.0, f64::max);
+        let mut latest: HashMap<&str, f64> = HashMap::new();
+        for id in order.iter().rev() {
+            let node = &nodes[id];
+            let own = latest.get(id.as_str()).copied().unwrap_or(end);
+            for before in node.waits.iter().chain(&node.after) {
+                let late = latest.entry(before).or_insert(end);
+                *late = late.min(own - node.left);
+            }
+        }
+        let latest: HashMap<String, f64> = latest
+            .into_iter()
+            .map(|(id, l)| (id.to_owned(), l))
+            .collect();
+        let left = nodes.values().map(|n| n.left).sum();
+        let round = |v: f64| rounded(v, 2) + 0.0;
+        let mut items: Vec<Step> = nodes
+            .into_values()
+            .map(|n| {
+                let slack = latest.get(&n.id).copied().unwrap_or(end) - n.end;
+                Step {
+                    critical: slack < NO_SLACK,
+                    slack: round(slack),
+                    left: round(n.left),
+                    begin: round(n.begin),
+                    end: round(n.end),
+                    ..n
+                }
+            })
+            .collect();
+        items.sort_by(|a, b| {
+            let first = a
+                .slack
+                .total_cmp(&b.slack)
+                .then(a.begin.total_cmp(&b.begin));
+            first.then_with(|| a.id.cmp(&b.id))
+        });
+        Ok(pm_api::charts::Path {
+            head,
+            items,
+            hours: Some(round(end)),
+            left: round(left),
+            circle: Vec::new(),
+        })
+    }
+
+    /// The tree of `wbs.md`, section 3: subsystem, area, issue, and what was cut from an issue.
+    pub fn wbs(&self, history: &History, around: &Around<'_>) -> Result<Wbs> {
+        let file = std::fs::read_to_string(around.ledger.join("wbs.md")).unwrap_or_default();
+        let (mut groups, of) = tree_of(&file);
+        let desk = Desk::new(self, around)?;
+        let open = desk.issues("i.state NOT IN ('done', 'dropped')", &[])?;
+        let points = history.seen(around.now)?;
+        let present = points.last().map(|p| p.1.clone()).unwrap_or_default();
+        for (id, group) in &of {
+            if let Some(group) = groups.iter_mut().find(|g| g.id == *group) {
+                let over = present.get(id).is_some_and(|i| i.state.is_over());
+                group.listed += 1;
+                group.finished += i64::from(over);
+            }
+        }
+        let parents: HashMap<String, String> = desk
+            .rows(
+                "SELECT id, parent FROM item WHERE kind = 'issue' AND parent IS NOT NULL",
+                &[],
+            )?
+            .iter()
+            .map(|r| {
+                // It can be cut from a task of the issue.
+                let of = crate::names::owner_of(text(r, "parent"));
+                (text(r, "id").to_owned(), of.to_owned())
+            })
+            .collect();
+        let ids: HashSet<&str> = open.iter().map(|w| w.id.as_str()).collect();
+        let items = open.iter().filter_map(|whole| {
+            let one = present.get(&whole.id)?;
+            let tasks = whole.tasks.iter().filter(|t| t.category != Category::Out);
+            Some(WbsItem {
+                id: whole.id.clone(),
+                title: whole.title.clone(),
+                group: of.get(&whole.id).cloned(),
+                parent: parents
+                    .get(&whole.id)
+                    .filter(|p| ids.contains(p.as_str()))
+                    .cloned(),
+                state: state_of(whole).into(),
+                blocked: whole.flag.is_some(),
+                high: one.high,
+                estimate: one.estimate,
+                left: one.estimate.map(|h| rounded(h * one.left, 2)),
+                tasks: tasks
+                    .map(|t| WbsTask {
+                        id: t.id.clone(),
+                        kind: t.kind.label.clone(),
+                        state: t.state.clone(),
+                    })
+                    .collect(),
+            })
+        });
+        Ok(Wbs {
+            head: desk.head(&open)?,
+            made: made_at(&file).map(|at| self.utc(at)),
+            groups,
+            items: items.collect(),
+        })
+    }
+}
+
+/// `2026-12-31 14:06` in the first line.
+fn made_at(file: &str) -> Option<&str> {
+    static TIME: LazyLock<Regex> =
+        LazyLock::new(|| Regex::new(r"\d{4}-\d\d-\d\d \d\d:\d\d").expect("a pattern of this file"));
+    Some(TIME.find(file.lines().next()?)?.as_str())
+}
+
+/// The headings `### D. Execution` and `#### D.3 Files & record I/O` of section 3, and to which of them each issue in a table belongs.
+fn tree_of(file: &str) -> (Vec<WbsGroup>, BTreeMap<String, String>) {
+    let (mut groups, mut of): (Vec<WbsGroup>, _) = (Vec::new(), BTreeMap::new());
+    let part = file
+        .lines()
+        .skip_while(|l| !l.starts_with("## 3."))
+        .skip(1)
+        .take_while(|l| !l.starts_with("## "));
+    for line in part {
+        if let Some(heading) = line.strip_prefix("###") {
+            let heading = heading.trim_start_matches('#').trim_start();
+            let Some((id, title)) = heading.split_once(' ') else {
+                continue;
+            };
+            let id = id.trim_end_matches('.');
+            let mut parts = id.split('.');
+            let letter = parts.next().unwrap_or_default();
+            let is_letter = letter.len() == 1 && letter.bytes().all(|b| b.is_ascii_uppercase());
+            if is_letter && parts.all(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit())) {
+                groups.push(WbsGroup {
+                    id: id.to_owned(),
+                    title: title.trim().to_owned(),
+                    parent: id.rsplit_once('.').map(|p| p.0.to_owned()),
+                    ..WbsGroup::default()
+                });
+            }
+        } else if let Some(group) = groups.last()
+            && let Some(cell) = line.strip_prefix("| ").and_then(|l| l.split(" |").next())
+            && crate::ledger::is_issue(cell)
+        {
+            of.entry(cell.to_owned())
+                .or_insert_with(|| group.id.clone());
+        }
+    }
+    (groups, of)
+}
+
 fn counts(points: &Points, take: impl Fn(&One) -> bool) -> Vec<Counts> {
     let count = steps(
         points,
@@ -859,7 +1130,7 @@ fn steps(points: &Points, size: impl Fn(&One) -> f64, left: impl Fn(&One) -> f64
 }
 
 /// `goal:` of the head of `sprints/<day>.md`, or the text below its heading of the goal.
-fn goal_of_the_file(ledger: &Path, id: &str) -> Option<String> {
+fn goal_of_the_file(ledger: &std::path::Path, id: &str) -> Option<String> {
     let text = std::fs::read_to_string(ledger.join(format!("sprints/{id}.md"))).ok()?;
     let head = text.lines().find_map(|l| l.strip_prefix("goal:"));
     let head = head.map(str::trim).filter(|g| !g.is_empty());

@@ -345,6 +345,10 @@ impl Reader {
         user: Option<&str>,
         count: i64,
     ) -> Result<Value> {
+        let user = user
+            .map(|u| crate::people::member(&self.0, u))
+            .transpose()?;
+        let user = user.as_deref();
         let sql = "SELECT * FROM (SELECT seq, at, user, run, for_user, item, verb, reason, fields FROM change
             WHERE fields <> '[]' AND (?2 IS NULL OR user = ?2)
             AND (?1 IS NULL OR instr(items, ' ' || ?1 || ' ') > 0 OR instr(items, ' ' || ?1 || '-') > 0 OR instr(items, ' ' || ?1 || '.') > 0) ORDER BY seq DESC LIMIT ?3) ORDER BY seq";
@@ -355,6 +359,10 @@ impl Reader {
 
     /// `{changes, next}`, oldest first. Those of an issue are also those of its tasks.
     pub fn changes(&self, item: Option<&str>, user: Option<&str>, since: i64) -> Result<Value> {
+        let user = user
+            .map(|u| crate::people::member(&self.0, u))
+            .transpose()?;
+        let user = user.as_deref();
         let sql = "SELECT seq, at, user, run, for_user, item, verb, reason, fields FROM change
             WHERE fields <> '[]' AND seq > ?3 AND (?2 IS NULL OR user = ?2)
             AND (?1 IS NULL OR instr(items, ' ' || ?1 || ' ') > 0 OR instr(items, ' ' || ?1 || '-') > 0 OR instr(items, ' ' || ?1 || '.') > 0) ORDER BY seq LIMIT ?4";
@@ -373,13 +381,13 @@ impl Reader {
         agents: &Agents,
         now: i64,
     ) -> Result<Value> {
-        let sql = "SELECT u.id, u.kind, u.name, u.role, u.active, u.created, u.retired, u.retire_reason, a.task, a.duty, a.since, i.state AS task_state,
+        let sql = "SELECT u.id, u.kind, u.name, u.role, u.good_at, u.active, u.version, u.created, u.retired, u.retire_reason, a.task, a.duty, a.since, i.state AS task_state,
                 r.id AS run, r.agent_id, r.started AS run_started, CASE WHEN r.id IS NULL THEN 0 ELSE coalesce((SELECT max(at) FROM change WHERE run = r.id), 0) END AS changed,
                 CASE WHEN a.task IS NULL THEN NULL ELSE (SELECT max(at) FROM change WHERE instr(items, ' ' || a.task || ' ') > 0) END AS task_changed,
                 (SELECT max(until) FROM assignment WHERE user = u.id) AS free_since
             FROM user u LEFT JOIN assignment a ON a.user = u.id AND a.until IS NULL LEFT JOIN item i ON i.id = a.task
             LEFT JOIN run r ON r.user = u.id AND r.ended IS NULL
-            WHERE ?1 IS NULL OR u.role = ?1 ORDER BY u.created, u.rowid, a.number";
+            WHERE u.kind <> 'old' AND (?1 IS NULL OR u.role = ?1) ORDER BY u.created, u.rowid, a.number";
         let mut users = query(&self.0, sql, &[&role])?;
         let roles = crate::permissions::Roles::of(&self.0).unwrap_or_default(); // `wake` tells of a fault
         for user in &mut users {
@@ -402,6 +410,16 @@ impl Reader {
                 (_, "review", "author") => "waiting",
                 _ => "working",
             };
+            let good: Value = serde_json::from_str(&text(user, "good_at")).unwrap_or_default();
+            user.insert("good_at".into(), good);
+            let role = roles.role.get(&text(user, "role"));
+            let label = role.map(|r| r.label.clone());
+            // `pm`: what the one member of a role is called in commands.
+            let called = role
+                .filter(|r| r.single && user["active"] == json!(1))
+                .map(|r| r.short.clone());
+            user.insert("called".into(), json!(called));
+            user.insert("role_label".into(), json!(label));
             let linked = !user["agent_id"].is_null();
             let agent = if linked {
                 agents.find(&text(user, "agent_id"))
@@ -437,6 +455,7 @@ impl Reader {
 
     /// The open run of a user, whose agent can be asked to go on.
     pub fn open_run(&self, user: &str) -> Result<Value> {
+        let user = &*crate::people::member(&self.0, user)?;
         let sql = "SELECT r.id AS run, r.user, r.agent_id, r.started, a.task FROM run r LEFT JOIN assignment a ON a.user = r.user AND a.until IS NULL WHERE r.user = ?1 AND r.ended IS NULL";
         let run = query(&self.0, sql, &[&user])?.into_iter().next();
         run.map(Value::Object).ok_or_else(|| {

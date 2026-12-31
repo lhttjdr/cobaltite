@@ -2,7 +2,7 @@
 
 mod support;
 
-use pm_api::charts::{Ages, Estimates, Load, Returns};
+use pm_api::charts::{Ages, Estimates, Load, Path, Returns, Wbs};
 use pm_api::charts::{Burn, Sums};
 use pm_core::board::{Around, Epics};
 use pm_core::charts::History;
@@ -48,8 +48,13 @@ impl World {
     fn file(&self, words: &str, more: &str) {
         let w: Vec<&str> = words.split(' ').collect();
         let get = |n: usize, or: &'static str| w.get(n).copied().unwrap_or(or).replace('-', "");
+        let depends = if more.contains("depends:") {
+            ""
+        } else {
+            "depends: []\n"
+        };
         let text = format!(
-            "---\nid: {}\ntitle: Title\ndepends: []\nclaims: []\nstate: {}   # x\npriority: {}\nestimate_h: {}\nprogress: {}\n{more}---\nstate: of the text\n",
+            "---\nid: {}\ntitle: Title\n{depends}claims: []\nstate: {}   # x\npriority: {}\nestimate_h: {}\nprogress: {}\n{more}---\nstate: of the text\n",
             w[0],
             w[1].replace('_', "-"),
             get(4, "high"),
@@ -132,6 +137,14 @@ impl World {
 
     fn ages(&self, now: i64) -> Ages {
         self.ask(now, |r, around| r.ages(&self.history, around))
+    }
+
+    fn path(&self, now: i64) -> Path {
+        self.ask(now, |r, around| r.path(&self.history, around))
+    }
+
+    fn wbs(&self, now: i64) -> Wbs {
+        self.ask(now, |r, around| r.wbs(&self.history, around))
     }
 
     fn estimates(&self, now: i64) -> Estimates {
@@ -571,5 +584,137 @@ fn where_the_issues_wait_and_for_whom() {
     assert_eq!(
         row(&load, "java-engineer"),
         Some((vec!["T0002-3".into()], 0, 0, vec![]))
+    );
+}
+
+#[test]
+fn the_critical_path() {
+    let mut w = World::new();
+    let now = w.local("2026-12-31 15:00");
+    w.file("T0001 todo 2", "depends: [T0003]\n");
+    w.file("T0002 todo 8 50", "after: [T0001]\n");
+    w.file("T0003 todo 1 0 low", "");
+    w.file("T0004 todo 9 0 low", "");
+    w.file("T0005 todo -", "depends: [T0003]\n");
+    w.commit(now - 3600);
+    w.mirror(now, &[]);
+    let path = w.path(now);
+    // T0004 is neither high nor waited for.
+    let rows: Vec<_> = path
+        .items
+        .iter()
+        .map(|i| (i.id.as_str(), i.begin, i.end, i.slack, i.critical, i.level))
+        .collect();
+    assert_eq!(
+        rows,
+        [
+            ("T0003", 0.0, 1.0, 0.0, true, 0),
+            ("T0001", 1.0, 3.0, 0.0, true, 1),
+            ("T0002", 3.0, 7.0, 0.0, true, 2),
+            ("T0005", 1.0, 1.0, 6.0, false, 1),
+        ]
+    );
+    assert_eq!((path.hours, path.left), (Some(7.0), 7.0));
+    assert_eq!(
+        (&path.items[1].waits, &path.items[2].after),
+        (&vec!["T0003".to_owned()], &vec!["T0001".to_owned()])
+    );
+    assert!(path.items[3].without_estimate);
+
+    // One which waits for itself by others.
+    let mut w = World::new();
+    w.file("T0001 todo 2", "after: [T0002]\n");
+    w.file("T0002 todo 2", "after: [T0001]\n");
+    w.commit(now - 3600);
+    w.mirror(now, &[]);
+    let path = w.path(now);
+    assert_eq!(
+        (path.hours, path.items.len(), path.circle),
+        (None, 0, vec!["T0001".into(), "T0002".into()])
+    );
+}
+
+#[test]
+fn an_issue_which_has_passed_waits_for_the_push_on_the_path() {
+    let mut w = World::new();
+    let now = w.local("2026-12-31 15:00");
+    w.file("T0001 merge_queue 2 100", "");
+    w.commit(now - 3600);
+    let mut gates = Vec::new();
+    for (gate, who, judge) in [
+        ("study", "task-investigator", "feasibility-checker"),
+        ("design", "internal-designer", "design-reviewer"),
+        ("code", "java-engineer", "rules-reviewer"),
+        ("unit", "java-engineer", "test-reviewer"),
+    ] {
+        gates.push(format!("10:00 T0001 submit {gate} {who} s"));
+        gates.push(format!("10:00 T0001 pass {gate} {judge} s"));
+    }
+    w.mirror(now, &gates.iter().map(String::as_str).collect::<Vec<_>>());
+    let one = &w.path(now).items[0];
+    assert_eq!((one.state.as_str(), one.left), ("ready", 0.0));
+}
+
+#[test]
+fn the_tree_of_the_work() {
+    let mut w = World::new();
+    let now = w.local("2026-12-31 15:00");
+    w.file("T0001 todo 4 50", "");
+    w.file("T0002 done 1", "");
+    w.file("T0003 todo -", "parent: T0001\n");
+    w.commit(now - 3600);
+    w.mirror(now, &[]);
+    let none = w.wbs(now);
+    assert_eq!(
+        (none.made, none.groups.len(), none.items.len()),
+        (None, 0, 2)
+    );
+
+    let text = "# WBS (PL, 2026-12-31 14:06)\n\n## 2. x\n\n| T0003 | x |\n\n## 3. The tree\n\n### Notes\n\n### D. Execution\n\n#### D.3 Files & record I/O\n\n| WP | x |\n| T0001 | a |\n| T0002 | b |\n\n## 4. y\n\n| T0003 | c |\n";
+    std::fs::write(w.ledger.join("wbs.md"), text).unwrap();
+    let wbs = w.wbs(now);
+    assert_eq!(wbs.made, Some(w.local("2026-12-31 14:06")));
+    let groups: Vec<_> = wbs
+        .groups
+        .iter()
+        .map(|g| {
+            (
+                g.id.as_str(),
+                g.title.as_str(),
+                g.parent.as_deref(),
+                g.listed,
+                g.finished,
+            )
+        })
+        .collect();
+    assert_eq!(
+        groups,
+        [
+            ("D", "Execution", None, 0, 0),
+            ("D.3", "Files & record I/O", Some("D"), 2, 1)
+        ]
+    );
+    let items: Vec<_> = wbs
+        .items
+        .iter()
+        .map(|i| {
+            (
+                i.id.as_str(),
+                i.group.as_deref(),
+                i.parent.as_deref(),
+                i.left,
+            )
+        })
+        .collect();
+    assert_eq!(
+        items,
+        [
+            ("T0001", Some("D.3"), None, Some(2.0)),
+            ("T0003", None, Some("T0001"), None)
+        ]
+    );
+    assert_eq!(
+        (wbs.items[0].tasks.len(), wbs.items[0].tasks[0].id.as_str()),
+        (4, "T0001-1")
     );
 }

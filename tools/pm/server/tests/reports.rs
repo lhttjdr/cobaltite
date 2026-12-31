@@ -42,6 +42,8 @@ async fn the_answers_of_the_reports() {
     for file in ["roles.toml", "private-words.txt", "templates/software.toml"] {
         std::fs::copy(own.join(file), repository.join("tools/pm").join(file)).unwrap();
     }
+    let people = include_str!("../../core/tests/support/people.toml");
+    std::fs::write(repository.join("tools/pm/people.toml"), people).unwrap();
     git(folder.path(), &["init", "-q", "-b", "main", "repository"]);
     git(&repository, &["add", "."]);
     git(&repository, &["commit", "-qm", "a"]);
@@ -113,6 +115,15 @@ async fn the_answers_of_the_reports() {
     let load: Load = serde_json::from_value(load).unwrap();
     assert_eq!((load.roles.len(), load.stations.len()), (0, 3));
 
+    let (status, path) = ask(&service, here, "/api/path").await;
+    assert_eq!(status, StatusCode::OK, "{path}");
+    let path: pm_api::charts::Path = serde_json::from_value(path).unwrap();
+    assert_eq!((path.items.len(), path.hours), (0, Some(0.0)));
+    let (status, wbs) = ask(&service, here, "/api/wbs").await;
+    assert_eq!(status, StatusCode::OK, "{wbs}");
+    let wbs: pm_api::charts::Wbs = serde_json::from_value(wbs).unwrap();
+    assert_eq!((wbs.items.len(), wbs.made), (0, None));
+
     for wrong in [
         "/api/cost?day=today",
         "/api/cost?month=1",
@@ -120,6 +131,8 @@ async fn the_answers_of_the_reports() {
         "/api/time?x=1",
         "/api/burn?x=1",
         "/api/ages?x=1",
+        "/api/path?x=1",
+        "/api/wbs?x=1",
         "/api/estimates?x=1",
         "/api/load?x=1",
         "/api/returns?x=1",

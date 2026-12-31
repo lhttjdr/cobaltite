@@ -373,7 +373,7 @@ fn everything_is_taken_over() {
     assert_eq!(
         log,
         [
-            (Some("pm"), "created."),
+            (Some("chief"), "created."),
             (Some("task-investigator@T0101"), "studied\n  in two lines"),
             (None, "entered without a date")
         ]
@@ -772,14 +772,7 @@ fn while_the_files_rule_only_the_team_and_the_goals_are_changed_here() {
         assert_eq!(would.error, Code::Mirror, "asking first says the same");
         assert_eq!(test.refused("human", request).error, Code::Mirror);
     }
-    let java = test
-        .done(
-            "human",
-            Request::NewUser {
-                role: "java-engineer".into(),
-            },
-        )
-        .id;
+    let java = test.member("java-engineer");
     test.done(
         "pm",
         Request::SetGoal {
@@ -1615,8 +1608,9 @@ fn work_of_every_kind(test: &mut Test) {
     );
     test.done(
         "pm",
-        Request::RetireUser {
-            user: writer,
+        Request::RetirePerson {
+            person: writer,
+            version: None,
             why: words("enough"),
         },
     );
@@ -1688,6 +1682,7 @@ fn every_column_comes_back_from_the_files() {
     test.store.export().unwrap();
     let mut back = Test::empty();
     back.done("server", Request::LoadRoles { text: ROLES.into() });
+    back.done("server", load_people());
     for text in [TEMPLATE, PLAIN, &docs_later(), DELIVERY, SPRINT] {
         back.done("server", Request::LoadTemplate { text: text.into() });
     }
@@ -1828,6 +1823,7 @@ fn the_versions_of_the_templates_come_back() {
     for (on_main, more) in [(DOCS, true), (&docs_later(), false), (&newest, true)] {
         let mut back = Test::empty();
         back.done("server", Request::LoadRoles { text: ROLES.into() });
+        back.done("server", load_people());
         for text in [TEMPLATE, PLAIN, on_main, DELIVERY, SPRINT] {
             back.done("server", Request::LoadTemplate { text: text.into() });
         }
@@ -2475,8 +2471,7 @@ fn a_move_on_the_board_stands_in_the_files() {
         "human",
         state("T0102", IssueState::Dropped, Some("not needed")),
     );
-    let role = "runtime-engineer".to_owned();
-    let user = test.done("human", Request::NewUser { role }).id;
+    let user = test.member("runtime-engineer");
     let step = |task: &str, by: serde_json::Value| Request::Move {
         task: task.into(),
         by: from(by),
@@ -2512,4 +2507,50 @@ fn a_move_on_the_board_stands_in_the_files() {
             "pass\tunit\thuman\tleft out: by hand\t",
         ]
     );
+}
+
+/// Names of the old ledger are no members; the role of an agent stands in the file which `usage.py` keeps of it. What the PM did is of
+/// its member, also when that one comes later.
+#[test]
+fn who_stands_in_the_old_files() {
+    let ledger = Ledger::new();
+    let mut test = Test::empty();
+    test.done("server", Request::LoadRoles { text: ROLES.into() });
+    for text in [TEMPLATE, PLAIN, DOCS, DELIVERY, SPRINT] {
+        test.done("server", Request::LoadTemplate { text: text.into() });
+    }
+    ledger.attach(&mut test);
+    let usage = test.folder.path().join("usage");
+    std::fs::create_dir_all(&usage).unwrap();
+    let head = "{\"role\":\"general-purpose\",\"tasks\":[]}\n";
+    let agent = "a5cee3df765e500a6";
+    test.store.mirror().unwrap().unwrap();
+    let of = |test: &Test, id: &str| {
+        table(
+            test,
+            &format!("SELECT kind, role, active FROM user WHERE id = '{id}'"),
+        )
+    };
+    let id = format!("{agent}@T0103");
+    assert_eq!(of(&test, &id), ["old | - | 0"]);
+    assert_eq!(of(&test, "pm"), ["old | pm | 0"]);
+    assert_eq!(
+        of(&test, "design-reviewer@T0103"),
+        ["old | design-reviewer | 0"]
+    );
+    let members = "SELECT count(*) FROM user WHERE kind = 'agent'";
+    assert_eq!(table(&test, members), ["0"], "an import makes no member");
+    let by_pm = "SELECT DISTINCT user FROM entry WHERE user IN ('pm', 'chief')";
+    assert_eq!(table(&test, by_pm), ["pm"]);
+
+    std::fs::write(usage.join(format!("{agent}.jsonl")), head).unwrap();
+    test.done("server", load_people());
+    assert_eq!(table(&test, by_pm), ["chief"]);
+    // The next pass finds the role, and undoes nothing.
+    ledger.write("tasks/T0109-new.md", "---\nid: T0109\ntitle: New\nstate: todo\npriority: low\nsize: S\nestimate_h: 1\ndepends: []\n---\n\n## Brief\n\nx\n");
+    test.store.mirror().unwrap().unwrap();
+    assert_eq!(of(&test, &id), ["old | helper | 0"]);
+    assert_eq!(table(&test, by_pm), ["chief"]);
+    assert!(test.team(&id).is_null() && test.team("chief")["active"] == 1);
+    test.tables();
 }
