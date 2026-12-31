@@ -110,7 +110,7 @@ One new test file of cobaltite-cli, `copied_text`, which writes each program wit
 | `a_statement_which_replace_writes_twice` | CPT-020 | run and compiled give the output, Java refuses with its words. This is the only place which reaches the refusal, so it holds its words |
 | `no_node_for_an_include` | CPT-023 | run |
 | `places_of_the_graph` | CPT-024 to 027, 029, 033 | `analyze`: `copy` of the vertices and edges named |
-| `a_when_which_replace_writes_twice` | CPT-043 | run and compiled. In Java it is a defect without a test (CPT-044) |
+| `a_when_which_replace_writes_twice` | CPT-043 | run and compiled. In Java it is a defect (CPT-044), with a line in `three_ways/differences.tsv`, which has to go when Java is right |
 | `counts_of_an_older_file` in `coverage` | CPT-030, 036 to 040 | The old file is made from the new one: `copy` of the text in question is emptied. Then run, a compiled program and `coverage merge` in both orders add to it. Expected: two records, no place twice, the counts of each |
 | `coverage_of_included_text` in `coverage` | CPT-031, 035 | run and a compiled program with `--coverage`; `coverage jacoco` |
 | `a_member_included_twice_has_its_own_sites` in `flow_trace` | CPT-032 | the `copy` of the sites and of the graph; `the_graph_has_what_the_runs_show` runs the same program, `included-twice` |
