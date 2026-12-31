@@ -946,23 +946,22 @@ impl Checker<'_> {
             item.picture.as_ref().is_some_and(|p| matches!(p.category, Category::Dbcs | Category::National | Category::NationalEdited))
         };
         let width = if is_wide { 2 } else { 1 };
-        let text = text_of(part);
-        let inside = text.trim().strip_prefix('(').and_then(|t| t.strip_suffix(')')).and_then(|t| t.split_once(':'));
-        let (start, length) = inside.map_or(("", None), |(start, length)| (start.trim(), Some(length.trim()).filter(|l| !l.is_empty())));
-        let start = self.known_number(part, start);
-        let length = length.map(|l| self.known_number(part, l));
+        let bounds = part.children_named("arithmeticExpression");
+        let start = bounds.first().and_then(|e| self.known_number(e));
+        let length = bounds.get(1).map(|e| self.known_number(e));
         let (characters, is_exact) = length_of_part(start, length, (whole.map(|w| w / width), is_exact));
         (characters.map(|n| n * width), is_exact)
     }
 
     /// The value of an integer or of a constant of level 78, which stands for one, in a reference modification.
-    fn known_number(&self, part: &Rc<Tree>, text: &str) -> Option<u64> {
+    fn known_number(&self, expression: &Rc<Tree>) -> Option<u64> {
+        let text = text_of(expression);
+        let text = text.trim();
         if let Ok(n) = text.parse() {
             return Some(n);
         }
         // Only where the name is the whole of the expression.
-        let expression = all_below(part, "arithmeticExpression").into_iter().find(|e| text_of(e).trim() == text)?;
-        match calls::named(&self.targets, &expression)? {
+        match calls::named(&self.targets, expression)? {
             (_, Target { program, definition: Definition::Constant(i) }) => {
                 let constant = &self.model.programs[program].constants[i];
                 constant.value.trim().parse().ok().filter(|_| constant.name.eq_ignore_ascii_case(text))
