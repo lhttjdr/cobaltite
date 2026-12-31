@@ -90,7 +90,7 @@ None is new. **`not supported in Java: two statements at the same place of the s
 | The graph: the same text, also of `-INC` and `++INCLUDE` | no `copy`, that of an earlier `COPY`, or without the outer step | all steps |
 | `run --coverage` and the flow trace: the same text | as `run --json` | the same. A coverage file of an older version keeps its record of such a program, and the new one stands beside it |
 
-No program which runs or is translated today stops, and what a program prints is the same: of 25 programs in up to six settings (150 in all), run, compiled and translated before and after, nine gave another result, all in Java, where they were refused before; two more, with a `WHEN`, took the wrong branch in Java. `COPY` alone gives the same graph byte for byte.
+No program which runs or is translated today stops, and what a program prints is the same: of 25 programs in up to six settings (150 in all), run, compiled and translated before and after, nine gave another result, all in Java, where they were refused before; two more, with a `WHEN`, took the wrong branch in Java. `COPY` alone tells the same as by the nodes: in 3,355 programs of the tests with text of `COPY` each of 7.3 million tokens has the same statements, but those of one copybook which was deleted before its program was analysed, and had none. The graphs of the folders of programs in the tests, in three dialects and two formats, and of programs with `REPLACING LEADING` and `TRAILING` and with a closed literal which is continued, are the same byte for byte, and so are the records of coverage, which are added to one of before.
 
 Pages which the code changes, all in English, Chinese and Japanese:
 
