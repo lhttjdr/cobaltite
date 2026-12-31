@@ -1757,3 +1757,40 @@ test before_accepted_from_must_precede_the_spec - should panic ... ok
      Running tests/diagrams.rs (/home/ubuntu/t/debug/build/cobaltite-parser/ba29d01691682845/out/diagrams-ba29d01691682845)
 test hitachi_syntax_by_edition_gd450576_gd450588 ... ok
 test acucobol_10_1_1_and_10_2_1_add_no_syntax_ecn_4483_4540 ... ok
+test diagrams_of_micro_focus_level_12 ... ok
+test diagrams_of_open_esql ... ok
+test diagrams_of_hitachi ... ok
+test syntax_diagram_overview_is_current ... ok
+test diagrams_of_rm ... ok
+test diagrams_of_acucobol ... ok
+test diagrams_of_fujitsu ... ok
+test diagrams_of_micro_focus_levels_11_and_12_by_the_readings ... ok
+test diagrams_of_ibm ... ok
+test diagrams_of_micro_focus has been running for over 60 seconds
+test diagrams_of_micro_focus ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 60.41s
+
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 1.97s
+  Executable tests/copied_text.rs (/home/ubuntu/t/debug/build/cobaltite-cli/071b677fe5d80b49/out/copied_text-071b677fe5d80b49)
+    Finished `test` profile [optimized] target(s) in 0.15s
+     Running tests/copied_text.rs (/home/ubuntu/t/debug/build/cobaltite-cli/071b677fe5d80b49/out/copied_text-071b677fe5d80b49)
+
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 0.13s
+test the_guide_on_included_files ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 1.66s
+
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 5.59s
+  Executable tests/data_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/f76b9c168b5c65a7/out/data_cases-f76b9c168b5c65a7)
+    Finished `test` profile [optimized] target(s) in 0.18s
+     Running tests/data_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/f76b9c168b5c65a7/out/data_cases-f76b9c168b5c65a7)
+
+running 7 tests
+test the_guide_on_reports_in_copybooks_hrlhlhrwri10 ... ok
+    Finished `dev` profile [optimized] target(s) in 0.14s
+test the_guide_on_as_with_a_typedef_orn0qz4xgkl2etab_kfgiw ... ok
+test the_guide_on_clauses_of_a_screen_group_hrlhlhpdf501 ... ok

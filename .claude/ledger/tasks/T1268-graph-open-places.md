@@ -40,6 +40,8 @@ phases: [study, design, code, unit]
 
 Design in design/reads.md on t1187-graph. First count how many of the 271 places have a right answer today: each keeps its arm and gets its line (P28 of T1187); only places without a right answer are open; the list equals what the fallback catches.
 
+- 2027-01-01 07:52 pm: 5bba4c42af (marks of a user's grammar) PASS by add8288bf49752ba2 at 04:58, 97e809d4dc (speed) PASS by the same at 07:13, both read without a gate step.
+
 ## Time
 - 2026-12-31 05:59 → (open) runtime-engineer
 

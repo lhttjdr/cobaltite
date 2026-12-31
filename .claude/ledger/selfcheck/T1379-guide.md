@@ -88,7 +88,7 @@ One row more: OpenESQL, `SQLERRD(3)`, -19425: a NULL without an indicator in a `
 
 ## The programs of the rows
 
-`T1379-logs/null_cases.txt` has them in the form of `apps/cobaltite-cli/tests/library/mod.rs`; it goes to `apps/cobaltite-cli/tests/openesql_null_cases.txt`, and a test like `order_of_bytes_behind_an_sqlda` runs it. The harness of openesql_sqlda.rs needs one more thing: `java stops` with `--- java` and `--- java out`, and `--- java` beside `java yes` (the words of Java). ONI-031 to 034 are tests of their own: ODBC, check and graph, the LLVM IR (`T1379-logs/em.py` has its programs), the guide.
+`T1379-logs/null_cases.txt` has them in the form of `apps/cobaltite-cli/tests/library/mod.rs`; it goes to `apps/cobaltite-cli/tests/openesql_null_cases.txt`, and a test like `order_of_bytes_behind_an_sqlda` runs it. The harness of openesql_sqlda.rs needs one more thing: `java stops` with `--- java` and `--- java out`, and `--- java` beside `java yes` (the words of Java). ONI-031 to 034 are tests of their own: ODBC, check and graph, the LLVM IR (`T1379-logs/em.py` has its programs), the guide. So are ONI-050, where `run` and a compiled program differ, and the ACCEPT of a field TO E1(N) of ONI-053, whose output has a dump of the screen (`T1379-logs/sweep.py`: `q-prepare`, `q-immediate`, `t-section-to`, `t-section-to-untouched`). The harness has to compare the exit status too, 3 where a case is told: ONI-038 ends with 7 today, which is no success either. A row has `java no` where one of its programs is refused in Java or ends earlier there.
 
 ## Places which tell the state before (P9)
 

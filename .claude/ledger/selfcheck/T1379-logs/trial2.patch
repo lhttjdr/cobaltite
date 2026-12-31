@@ -33,6 +33,44 @@ index 228be6e71b..98ce8c00df 100644
                  from_database,
                  ..Ending::default()
              };
+diff --git a/crates/cobaltite-interp/src/lib.rs b/crates/cobaltite-interp/src/lib.rs
+index a6b27899c8..a0c639ab7c 100644
+--- a/crates/cobaltite-interp/src/lib.rs
++++ b/crates/cobaltite-interp/src/lib.rs
+@@ -856,6 +856,7 @@ impl<'a> Machine<'a> {
+                 program.return_code.clone()
+             }
+         };
++        if std::env::var("MUT").as_deref() != Ok("1") { self.check_known(&[&area]).map_err(|p| p.at(id, &ended_at))?; }
+         let code = self.number(&area).map_err(|p| p.at(id, &ended_at))?;
+         Ok(code.value as i32)
+     }
+@@ -2150,7 +2151,7 @@ impl<'a> Machine<'a> {
+             None if is_area || is_other_number => {
+                 let return_code = &self.programs[self.current.program].return_code;
+                 let range = self.range(return_code)?;
+-                self.undefined.defines(range.clone());
++                if std::env::var("MUT").as_deref() != Ok("3") { self.defines(&range); } else { self.undefined.defines(range.clone()); }
+                 let operand = Operand::Item(from.clone());
+                 self.current.has_given_code = true;
+                 self.comp_fits(return_code, &range, Source::Item(&from.kind, &given))?;
+@@ -2161,7 +2162,7 @@ impl<'a> Machine<'a> {
+             }
+             None => {
+                 let to = self.range(&self.programs[self.current.program].return_code)?;
+-                self.undefined.defines(to.clone());
++                if std::env::var("MUT").as_deref() != Ok("4") { self.defines(&to); } else { self.undefined.defines(to.clone()); }
+                 self.memory[to].copy_from_slice(&given);
+                 self.current.has_given_code = true;
+             }
+@@ -2215,6 +2216,7 @@ impl<'a> Machine<'a> {
+             self.check_known(&[given])?;
+             return Ok((given.clone(), self.memory[self.range(given)?].to_vec()));
+         }
++        if std::env::var("MUT").as_deref() != Ok("2") { self.check_known(&[return_code])?; }
+         let (size, number) = cobaltite_ir::system_area(program).map_err(Problem::Text)?;
+         let area = Place { kind: std::rc::Rc::new(Kind::Number(number)), size, ..return_code.clone() };
+         let (code, mut bytes) = (&self.memory[self.range(return_code)?], vec![0; area.size]);
 diff --git a/crates/cobaltite-ir/src/unknown.rs b/crates/cobaltite-ir/src/unknown.rs
 index 15a5caeff5..c98e58bfdf 100644
 --- a/crates/cobaltite-ir/src/unknown.rs
@@ -60,6 +98,47 @@ index cbc169a658..3cf216e3cf 100644
                  return r;
              }
              if (ending.state == null) {
+diff --git a/crates/cobaltite-llvm/src/emit.rs b/crates/cobaltite-llvm/src/emit.rs
+index d23e485ddb..a2d3741ce8 100644
+--- a/crates/cobaltite-llvm/src/emit.rs
++++ b/crates/cobaltite-llvm/src/emit.rs
+@@ -3738,6 +3738,7 @@ impl<'a> Gen<'a> {
+                         // Refused with @sa if its size is not known.
+                         None => {
+                             if let Some(area) = area_of(&programs[program]) {
++                                if std::env::var("MUT").as_deref() != Ok("5") { self.check_known(&[&programs[program].return_code]); }
+                                 let (tag, id, ptr, len, name) = self.source(&Operand::Item(programs[program].return_code.clone()));
+                                 self.line(format!("call void @cbl_move_from(ptr %ctx, i32 {tag}, i32 {id}, ptr {ptr}, i64 {len}, i32 {name})"));
+                                 let kind = self.t.kind(&area.kind);
+@@ -5128,6 +5129,7 @@ impl<'a> Gen<'a> {
+                     let (from, to) = (&callee.return_code, &programs[program].return_code);
+                     if cobaltite_ir::is_same_number(from, to) {
+                         self.line(format!("call void @llvm.memmove.p0.p0.i64(ptr {at}, ptr {source}, i64 {}, i1 false)", from.size));
++                        if std::env::var("MUT").as_deref() != Ok("6") { self.knows(&at, &from.size.to_string()); }
+                         if callee.returning.is_none() {
+                             self.passes_status(&source, from.size, &at, from.size);
+                         }
+diff --git a/crates/cobaltite-llvm/src/emit/cics.rs b/crates/cobaltite-llvm/src/emit/cics.rs
+index d473b20c0d..03b904aba9 100644
+--- a/crates/cobaltite-llvm/src/emit/cics.rs
++++ b/crates/cobaltite-llvm/src/emit/cics.rs
+@@ -282,11 +282,16 @@ impl Gen<'_> {
+             self.start(&label);
+             match e {
+                 Entry::Place(p) => {
++                    if !with_numbers && std::env::var("MUT").as_deref() != Ok("7") {
++                        let uses = cobaltite_ir::unknown::place_uses(p);
++                        self.check_known(&uses[..uses.len() - 1]);
++                    }
+                     self.given_numbers = with_numbers.then_some(p as *const Place);
+                     self.located(p);
+                     self.given_numbers = None;
+                 }
+                 Entry::Number(n) => {
++                    if std::env::var("MUT").as_deref() != Ok("8") { self.check_known(&cobaltite_ir::unknown::expression_uses(n)); }
+                     let h = self.evaluate(n);
+                     let wide = self.value();
+                     self.line(format!("{wide} = zext i32 {h} to i64"));
 diff --git a/crates/cobaltite-runtime/src/sql.rs b/crates/cobaltite-runtime/src/sql.rs
 index 07da1cddc3..7ef00990e2 100644
 --- a/crates/cobaltite-runtime/src/sql.rs

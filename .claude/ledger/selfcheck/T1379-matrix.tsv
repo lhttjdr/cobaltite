@@ -168,9 +168,9 @@ OpenESQL, item or number NULL	no	what the runtime reads by itself: exit status b
 OpenESQL, item or number NULL	no	what the runtime reads by itself: exit status by STOP RUN GIVING	run	ONI-039
 OpenESQL, item or number NULL	no	what the runtime reads by itself: exit status by STOP RUN GIVING	compiled	ONI-039
 OpenESQL, item or number NULL	no	what the runtime reads by itself: exit status by STOP RUN GIVING	java	ONI-039
-OpenESQL, item or number NULL	no	what the runtime reads by itself: item given back by a called program	run	ONI-041
-OpenESQL, item or number NULL	no	what the runtime reads by itself: item given back by a called program	compiled	ONI-041
-OpenESQL, item or number NULL	no	what the runtime reads by itself: item given back by a called program	java	ONI-041
+OpenESQL, item or number NULL	no	what the runtime reads by itself: item given back by a called program	run	ONI-041 ONI-061
+OpenESQL, item or number NULL	no	what the runtime reads by itself: item given back by a called program	compiled	ONI-041 ONI-061
+OpenESQL, item or number NULL	no	what the runtime reads by itself: item given back by a called program	java	ONI-041 ONI-061
 OpenESQL, item or number NULL	no	what the runtime reads by itself: RETURN-CODE, CALL with RETURNING	run	ONI-042
 OpenESQL, item or number NULL	no	what the runtime reads by itself: RETURN-CODE, CALL with RETURNING	compiled	ONI-042
 OpenESQL, item or number NULL	no	what the runtime reads by itself: RETURN-CODE, CALL with RETURNING	java	ONI-042
@@ -186,9 +186,9 @@ OpenESQL, item or number NULL	no	what the runtime reads by itself: keys of files
 OpenESQL, item or number NULL	no	what the runtime reads by itself: record lengths, ADVANCING, LINAGE, ASSIGN	run	ONI-047
 OpenESQL, item or number NULL	no	what the runtime reads by itself: record lengths, ADVANCING, LINAGE, ASSIGN	compiled	ONI-047
 OpenESQL, item or number NULL	no	what the runtime reads by itself: record lengths, ADVANCING, LINAGE, ASSIGN	java	ONI-047
-OpenESQL, item or number NULL	no	what the runtime reads by itself: name for CALL, CANCEL; argument of an answer	run	ONI-048
-OpenESQL, item or number NULL	no	what the runtime reads by itself: name for CALL, CANCEL; argument of an answer	compiled	ONI-048
-OpenESQL, item or number NULL	no	what the runtime reads by itself: name for CALL, CANCEL; argument of an answer	java	ONI-048
+OpenESQL, item or number NULL	no	what the runtime reads by itself: name for CALL, CANCEL; argument of an answer	run	ONI-048 ONI-060
+OpenESQL, item or number NULL	no	what the runtime reads by itself: name for CALL, CANCEL; argument of an answer	compiled	ONI-048 ONI-060
+OpenESQL, item or number NULL	no	what the runtime reads by itself: name for CALL, CANCEL; argument of an answer	java	ONI-048 ONI-060
 OpenESQL, item or number NULL	no	what the runtime reads by itself: host variables sent, AT, FOR, ABSOLUTE	run	ONI-049
 OpenESQL, item or number NULL	no	what the runtime reads by itself: host variables sent, AT, FOR, ABSOLUTE	compiled	ONI-049
 OpenESQL, item or number NULL	no	what the runtime reads by itself: host variables sent, AT, FOR, ABSOLUTE	java	ONI-049
@@ -213,9 +213,9 @@ OpenESQL, item or number NULL	no	what the runtime reads by itself: UNSTRING, ODO
 OpenESQL, item or number NULL	no	what the runtime reads by itself: level 88, address, CORRESPONDING, INITIALIZE	run	ONI-057
 OpenESQL, item or number NULL	no	what the runtime reads by itself: level 88, address, CORRESPONDING, INITIALIZE	compiled	ONI-057
 OpenESQL, item or number NULL	no	what the runtime reads by itself: level 88, address, CORRESPONDING, INITIALIZE	java	ONI-057
-OpenESQL, item or number NULL	no	what the runtime reads by itself: report writer	run	ONI-058
-OpenESQL, item or number NULL	no	what the runtime reads by itself: report writer	compiled	ONI-058
-OpenESQL, item or number NULL	no	what the runtime reads by itself: report writer	java	ONI-058
+OpenESQL, item or number NULL	no	what the runtime reads by itself: report writer	run	ONI-058 ONI-062
+OpenESQL, item or number NULL	no	what the runtime reads by itself: report writer	compiled	ONI-058 ONI-062
+OpenESQL, item or number NULL	no	what the runtime reads by itself: report writer	java	ONI-058 ONI-062
 OpenESQL, item or number NULL	no	what the runtime reads by itself: names, pointers, indexes, routines, ALLOCATE, XML, JSON	run	ONI-059
 OpenESQL, item or number NULL	no	what the runtime reads by itself: names, pointers, indexes, routines, ALLOCATE, XML, JSON	compiled	ONI-059
 OpenESQL, item or number NULL	no	what the runtime reads by itself: names, pointers, indexes, routines, ALLOCATE, XML, JSON	java	ONI-059
