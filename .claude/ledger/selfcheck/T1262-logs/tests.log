@@ -1,0 +1,43 @@
+pool-run: waiting, place 3: 3 machines full, 1 machine held for b310, 2 machines under a full test, 1 machine without an answer; before it: t1228, t1297-2a
+pool-run: waiting, place 3: 3 machines full, 1 machine held for b310, 3 machines under a full test; before it: t1228, t1297-2a
+pool-run: took i-02bb2d3df670dd040: emptiest of 2: load 76 of 96, 4 runs
+pool-run: t1262 starts from the build of none
+test result: ok. 48 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s
+
+     Running tests/calls.rs (/home/ubuntu/t/debug/build/cobaltite-semantics/67c01c1b727d27ce/out/calls-67c01c1b727d27ce)
+
+running 48 tests
+--
+--
+test result: ok. 48 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.35s
+
+     Running tests/forms.rs (/home/ubuntu/t/debug/build/cobaltite-semantics/cdffa9088a6c470b/out/forms-cdffa9088a6c470b)
+
+running 14 tests
+--
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 124.65s
+
+     Running tests/uses.rs (/home/ubuntu/t/debug/build/cobaltite-semantics/6d307a8df5dce051/out/uses-6d307a8df5dce051)
+
+running 55 tests
+--
+test result: ok. 55 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.09s
+
+test result: ok. 47 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 21.79s
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.75s
+
+     Running tests/docs_contents.rs (/home/ubuntu/t/debug/build/cobaltite-rules/15b10a21415a821e/out/docs_contents-15b10a21415a821e)
+
+running 3 tests
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.46s
+
+     Running tests/manual_pages.rs (/home/ubuntu/t/debug/build/cobaltite-rules/80960a400e589b81/out/manual_pages-80960a400e589b81)
+
+running 3 tests
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.14s
+
+ALL done
+pool-run: sccache: Compile requests 206 Cache hits 138 Cache misses 10 Non-cacheable calls 50 
