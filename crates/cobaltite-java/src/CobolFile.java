@@ -154,7 +154,6 @@ class CobolFile {
     private boolean isNextReversed;
     /** [MF] Opened REVERSED: how many bytes of the file are before the record which was read last, at first all which it had at the OPEN; else -1. */
     private long reversedLeft = -1;
-    private boolean hasOnlyWhole;
     private boolean hasOnlyText;
     /** What {@link #opensDirectories} says. */
     private boolean opensDirectories;
@@ -239,6 +238,8 @@ class CobolFile {
     private boolean isAtTop;
     /** What {@link #over} says, or null. */
     private String area;
+    /** What {@link #keepsRecord} says: what is in the record area, or null. */
+    private String lastArea;
     /** For {@link Kind#HEADED}: the length of the shortest record, for the header of a new file. */
     private int shortest;
     /** For {@link Kind#HEADED}: the headers before the records have 4 bytes, not 2. */
@@ -534,12 +535,19 @@ class CobolFile {
     }
 
     /**
-     * If the last record is not complete the program ends, except where it is known what comes after it. Compiled by GnuCOBOL it would go on, with what there was
-     * before in the rest of the record.
+     * For records of one length which the program has no field for: the file keeps the record area itself. If the last record is not
+     * complete, it is followed by what was there before, for GnuCOBOL and by the standard of 1985.
      */
-    CobolFile onlyWhole() {
-        hasOnlyWhole = true;
+    CobolFile keepsRecord() {
+        lastArea = "\000".repeat(size);
         return this;
+    }
+
+    /** What WRITE or REWRITE with FROM moves to the record, also if it fails then. */
+    private void keep(String record) {
+        if (lastArea != null) {
+            lastArea = Cobol.pad(record, size);
+        }
     }
 
     /** As GnuCOBOL does it, lines with control characters are not written, and have the status "09" when read. */
@@ -6699,10 +6707,15 @@ class CobolFile {
 
     /** What is in the record of the program after this was read, without the spaces at its end. */
     final String inArea(String record) {
-        String rest = area;
+        boolean isKept = area == null && lastArea != null;
+        String rest = isKept ? lastArea : area;
         area = null;
         boolean isShorter = rest != null && record.length() < rest.length();
-        return Cobol.left(isShorter ? record + rest.substring(record.length()) : record, size);
+        String all = isShorter ? record + rest.substring(record.length()) : record;
+        if (isKept) {
+            lastArea = all;
+        }
+        return Cobol.left(all, size);
     }
 
     /** The next record. Null if there is none, or it cannot be read. */
@@ -6905,9 +6918,6 @@ class CobolFile {
         lastRead = bytes.length;
         lengthRead = lastRead;
         status = bytes.length < size && !isGnuCobol ? "04" : "00";
-        if (hasOnlyWhole && area == null && bytes.length < size) {
-            fail("reading a whole record of");
-        }
         if (hasLengths()) {
             status = isWrongLength(bytes.length) ? "04" : "00";
         }
@@ -7109,6 +7119,7 @@ class CobolFile {
     }
 
     void write(String record) {
+        keep(record);
         if (isPaged()) {
             writeOnPage(record, 1, false, hasWholeLines);
             return;
@@ -7150,7 +7161,11 @@ class CobolFile {
         if (text == null) {
             done("writing", "44");
         } else {
+            // It does not use the record area of the program.
+            String kept = lastArea;
+            lastArea = null;
             write(text);
+            lastArea = kept;
         }
     }
 
@@ -7379,6 +7394,7 @@ class CobolFile {
 
     /** Replaces the record which was read last. */
     void rewrite(String record) {
+        keep(record);
         if (isUncreated) {
             done("rewriting", "43");
             return;

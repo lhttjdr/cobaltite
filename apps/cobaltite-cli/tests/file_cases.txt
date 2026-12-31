@@ -35924,3 +35924,2344 @@ close f.
 --- out
 1p to 2q: 
 --- told rewriting F (f.dat) failed with the status 22
+=== FILES-1510a short-last-fields-gc: GC, a cut-off last record: three text fields keep what is behind it, and the next READ is at the end (measured: design/probes/short-last-record/cobc-3.2.txt)
+--- status 0 dialect GC run yes compiled yes java yes
+--- in f.dat ABCDEFGHijk
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status fs.
+data division.
+file section.
+fd f.
+01 r.
+ 05 a pic xx.
+ 05 b pic xxx.
+ 05 c pic xxx.
+working-storage section.
+01 fs pic xx.
+01 w pic x(8) value 'wxyzwxyz'.
+procedure division.
+open input f
+read f display fs a '|' b '|' c '|'
+read f not at end display fs a '|' b '|' c '|' end-read
+read f at end display 'end ' fs a '|' b '|' c '|' end-read
+close f stop run.
+--- out
+00AB|CDE|FGH|
+00ij|kDE|FGH|
+end 10ij|kDE|FGH|
+=== FILES-1510b short-last-fields-iso-1985: ISO:1985, a cut-off last record: three text fields keep what is behind it, and the next READ is at the end (X3.23-1985 VII-3, VII-47)
+--- status 0 dialect ISO:1985 run yes compiled yes java yes
+--- in f.dat ABCDEFGHijk
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status fs.
+data division.
+file section.
+fd f.
+01 r.
+ 05 a pic xx.
+ 05 b pic xxx.
+ 05 c pic xxx.
+working-storage section.
+01 fs pic xx.
+01 w pic x(8) value 'wxyzwxyz'.
+procedure division.
+open input f
+read f display fs a '|' b '|' c '|'
+read f not at end display fs a '|' b '|' c '|' end-read
+read f at end display 'end ' fs a '|' b '|' c '|' end-read
+close f stop run.
+--- out
+00AB|CDE|FGH|
+04ij|kDE|FGH|
+end 10ij|kDE|FGH|
+=== FILES-1511a short-last-changed-fields-gc: GC, the program changes fields between the READs (measured: design/probes/short-last-record/cobc-3.2.txt)
+--- status 0 dialect GC run yes compiled yes java yes
+--- in f.dat ABCDEFGHijk
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status fs.
+data division.
+file section.
+fd f.
+01 r.
+ 05 a pic xx.
+ 05 b pic xxx.
+ 05 g.
+  10 c pic x.
+  10 d pic xx.
+working-storage section.
+01 fs pic xx.
+01 w pic x(8) value 'wxyzwxyz'.
+procedure division.
+open input f
+read f
+move 'zz' to d move spaces to c
+read f
+display fs a '|' b '|' g '|' d '|'
+move r to w display w '|'
+close f stop run.
+--- out
+00ij|kDE| zz|zz|
+ijkDE zz|
+=== FILES-1511b short-last-changed-fields-iso-1985: ISO:1985, the program changes fields between the READs (X3.23-1985 VII-3, VII-47)
+--- status 0 dialect ISO:1985 run yes compiled yes java yes
+--- in f.dat ABCDEFGHijk
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status fs.
+data division.
+file section.
+fd f.
+01 r.
+ 05 a pic xx.
+ 05 b pic xxx.
+ 05 g.
+  10 c pic x.
+  10 d pic xx.
+working-storage section.
+01 fs pic xx.
+01 w pic x(8) value 'wxyzwxyz'.
+procedure division.
+open input f
+read f
+move 'zz' to d move spaces to c
+read f
+display fs a '|' b '|' g '|' d '|'
+move r to w display w '|'
+close f stop run.
+--- out
+04ij|kDE| zz|zz|
+ijkDE zz|
+=== FILES-1511c short-last-changed-record-gc: GC, MOVE to the record before OPEN, between CLOSE and OPEN, and between the READs (measured: design/probes/short-last-record/cobc-3.2.txt)
+--- status 0 dialect GC run yes compiled yes java yes
+--- in f.dat ABCDEFGHijk
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status fs.
+data division.
+file section.
+fd f.
+01 r.
+ 05 a pic xx.
+ 05 b pic xxx.
+ 05 c pic xxx.
+working-storage section.
+01 fs pic xx.
+01 w pic x(8) value 'wxyzwxyz'.
+procedure division.
+move 'mnopqrst' to r open input f read f display r '|' close f
+move '12345678' to r open input f read f
+move 'QRSTUVWX' to r read f display fs r '|'
+close f stop run.
+--- out
+ABCDEFGH|
+00ijkTUVWX|
+=== FILES-1511d short-last-changed-record-iso-1985: ISO:1985, MOVE to the record before OPEN, between CLOSE and OPEN, and between the READs (X3.23-1985 VII-3, VII-47)
+--- status 0 dialect ISO:1985 run yes compiled yes java yes
+--- in f.dat ABCDEFGHijk
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status fs.
+data division.
+file section.
+fd f.
+01 r.
+ 05 a pic xx.
+ 05 b pic xxx.
+ 05 c pic xxx.
+working-storage section.
+01 fs pic xx.
+01 w pic x(8) value 'wxyzwxyz'.
+procedure division.
+move 'mnopqrst' to r open input f read f display r '|' close f
+move '12345678' to r open input f read f
+move 'QRSTUVWX' to r read f display fs r '|'
+close f stop run.
+--- out
+ABCDEFGH|
+04ijkTUVWX|
+=== FILES-1512a short-last-one-field-gc: GC, only the last field is used (measured: design/probes/short-last-record/cobc-3.2.txt)
+--- status 0 dialect GC run yes compiled yes java yes
+--- in f.dat ABCDEFGHijk
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status fs.
+data division.
+file section.
+fd f.
+01 r.
+ 05 a pic xx.
+ 05 b pic xxx.
+ 05 c pic xxx.
+working-storage section.
+01 fs pic xx.
+01 w pic x(8) value 'wxyzwxyz'.
+procedure division.
+open input f read f read f
+display fs c '|'
+close f stop run.
+--- out
+00FGH|
+=== FILES-1512b short-last-one-field-iso-1985: ISO:1985, only the last field is used (X3.23-1985 VII-3, VII-47)
+--- status 0 dialect ISO:1985 run yes compiled yes java yes
+--- in f.dat ABCDEFGHijk
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status fs.
+data division.
+file section.
+fd f.
+01 r.
+ 05 a pic xx.
+ 05 b pic xxx.
+ 05 c pic xxx.
+working-storage section.
+01 fs pic xx.
+01 w pic x(8) value 'wxyzwxyz'.
+procedure division.
+open input f read f read f
+display fs c '|'
+close f stop run.
+--- out
+04FGH|
+=== FILES-1512c short-last-no-field-gc: GC, the record is used nowhere and the READs are counted (measured: design/probes/short-last-record/cobc-3.2.txt)
+--- status 0 dialect GC run yes compiled yes java yes
+--- in f.dat ABCDEFGHijk
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status fs.
+data division.
+file section.
+fd f.
+01 r.
+ 05 a pic xx.
+ 05 b pic xxx.
+ 05 c pic xxx.
+working-storage section.
+01 fs pic xx.
+01 w pic x(8) value 'wxyzwxyz'.
+01 e pic x value 'n'.
+01 n pic 9 value 0.
+procedure division.
+main-p.
+open input f
+perform read-p until e = 'y'
+display n
+close f stop run.
+read-p.
+read f at end move 'y' to e not at end add 1 to n end-read.
+--- out
+2
+=== FILES-1512d short-last-no-field-iso-1985: ISO:1985, the record is used nowhere and the READs are counted (X3.23-1985 VII-3, VII-47)
+--- status 0 dialect ISO:1985 run yes compiled yes java yes
+--- in f.dat ABCDEFGHijk
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status fs.
+data division.
+file section.
+fd f.
+01 r.
+ 05 a pic xx.
+ 05 b pic xxx.
+ 05 c pic xxx.
+working-storage section.
+01 fs pic xx.
+01 w pic x(8) value 'wxyzwxyz'.
+01 e pic x value 'n'.
+01 n pic 9 value 0.
+procedure division.
+main-p.
+open input f
+perform read-p until e = 'y'
+display n
+close f stop run.
+read-p.
+read f at end move 'y' to e not at end add 1 to n end-read.
+--- out
+2
+=== FILES-1513a short-last-table-gc: GC, a table, with READ INTO in a loop (measured: design/probes/short-last-record/cobc-3.2.txt)
+--- status 0 dialect GC run yes compiled yes java yes
+--- in f.dat ABCDEFGHijk
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status fs.
+data division.
+file section.
+fd f.
+01 r.
+ 05 t pic xx occurs 4.
+working-storage section.
+01 fs pic xx.
+01 w pic x(8) value 'wxyzwxyz'.
+01 e pic x value 'n'.
+procedure division.
+main-p.
+open input f
+perform read-p until e = 'y'
+close f stop run.
+read-p.
+read f into w at end move 'y' to e not at end display fs t(1) '|' t(3) '|' t(4) '|' w '|' end-read.
+--- out
+00AB|EF|GH|ABCDEFGH|
+00ij|EF|GH|ijkDEFGH|
+=== FILES-1513b short-last-table-iso-1985: ISO:1985, a table, with READ INTO in a loop (X3.23-1985 VII-3, VII-47)
+--- status 0 dialect ISO:1985 run yes compiled yes java yes
+--- in f.dat ABCDEFGHijk
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status fs.
+data division.
+file section.
+fd f.
+01 r.
+ 05 t pic xx occurs 4.
+working-storage section.
+01 fs pic xx.
+01 w pic x(8) value 'wxyzwxyz'.
+01 e pic x value 'n'.
+procedure division.
+main-p.
+open input f
+perform read-p until e = 'y'
+close f stop run.
+read-p.
+read f into w at end move 'y' to e not at end display fs t(1) '|' t(3) '|' t(4) '|' w '|' end-read.
+--- out
+00AB|EF|GH|ABCDEFGH|
+04ij|EF|GH|ijkDEFGH|
+=== FILES-1513c short-last-groups-gc: GC, a group and a table of groups (measured: design/probes/short-last-record/cobc-3.2.txt)
+--- status 0 dialect GC run yes compiled yes java yes
+--- in f.dat ABCDEFGHijk
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status fs.
+data division.
+file section.
+fd f.
+01 r.
+ 05 g.
+  10 a pic xx.
+ 05 t occurs 3.
+  10 x pic x.
+  10 y pic x.
+working-storage section.
+01 fs pic xx.
+01 w pic x(8) value 'wxyzwxyz'.
+01 e pic x value 'n'.
+procedure division.
+main-p.
+open input f
+perform read-p until e = 'y'
+close f stop run.
+read-p.
+read f into w at end move 'y' to e not at end display fs a '|' x(1) y(1) '|' y(3) '|' w '|' end-read.
+--- out
+00AB|CD|H|ABCDEFGH|
+00ij|kD|H|ijkDEFGH|
+=== FILES-1513d short-last-groups-iso-1985: ISO:1985, a group and a table of groups (X3.23-1985 VII-3, VII-47)
+--- status 0 dialect ISO:1985 run yes compiled yes java yes
+--- in f.dat ABCDEFGHijk
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status fs.
+data division.
+file section.
+fd f.
+01 r.
+ 05 g.
+  10 a pic xx.
+ 05 t occurs 3.
+  10 x pic x.
+  10 y pic x.
+working-storage section.
+01 fs pic xx.
+01 w pic x(8) value 'wxyzwxyz'.
+01 e pic x value 'n'.
+procedure division.
+main-p.
+open input f
+perform read-p until e = 'y'
+close f stop run.
+read-p.
+read f into w at end move 'y' to e not at end display fs a '|' x(1) y(1) '|' y(3) '|' w '|' end-read.
+--- out
+00AB|CD|H|ABCDEFGH|
+04ij|kD|H|ijkDEFGH|
+=== FILES-1514a short-last-packed-gc: GC, a packed number which is cut in its middle has the new first byte and the old second one (measured: design/probes/short-last-record/cobc-3.2.txt)
+--- status 0 dialect GC run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status fs.
+select g assign to "f.dat".
+data division.
+file section.
+fd f.
+01 r.
+ 05 a pic x.
+ 05 n pic s9(3).
+ 05 p pic s9(3) comp-3.
+ 05 b pic s9(4) comp.
+fd g.
+01 gr pic x.
+working-storage section.
+01 fs pic xx.
+01 i pic 99.
+01 x pic x(13) value x'41303132123C00074233343599'.
+procedure division.
+main-p.
+open output g
+perform byte-p varying i from 1 by 1 until i > 13
+close g
+open input f
+read f display fs a n ' ' p ' ' b
+read f display fs a n ' ' p ' ' b
+add 1 to p display p
+close f stop run.
+byte-p.
+move x(i:1) to gr write gr.
+--- out
+00A+012 +123 +0007
+00B+345 +993 +0007
++994
+=== FILES-1514b short-last-packed-iso-1985: ISO:1985, a packed number which is cut in its middle has the new first byte and the old second one (X3.23-1985 VII-3, VII-47)
+--- status 0 dialect ISO:1985 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status fs.
+select g assign to "f.dat".
+data division.
+file section.
+fd f.
+01 r.
+ 05 a pic x.
+ 05 n pic s9(3).
+ 05 p pic s9(3) comp-3.
+ 05 b pic s9(4) comp.
+fd g.
+01 gr pic x.
+working-storage section.
+01 fs pic xx.
+01 i pic 99.
+01 x pic x(13) value x'41303132123C00074233343599'.
+procedure division.
+main-p.
+open output g
+perform byte-p varying i from 1 by 1 until i > 13
+close g
+open input f
+read f display fs a n ' ' p ' ' b
+read f display fs a n ' ' p ' ' b
+add 1 to p display p
+close f stop run.
+byte-p.
+move x(i:1) to gr write gr.
+--- out
+00A+012 +123 +0007
+04B+345 +993 +0007
++994
+=== FILES-1514c short-last-digits-gc: GC, a number of digits which is cut is not NUMERIC (measured: design/probes/short-last-record/cobc-3.2.txt)
+--- status 0 dialect GC run yes compiled yes java yes
+--- in f.dat A123efghB4x
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status fs.
+data division.
+file section.
+fd f.
+01 r.
+ 05 a pic x.
+ 05 n pic 9(3).
+ 05 c pic x(4).
+working-storage section.
+01 fs pic xx.
+01 w pic x(8) value 'wxyzwxyz'.
+procedure division.
+open input f read f
+if n numeric display fs a n c '|' else display 'no number' end-if
+read f
+display fs a c '|'
+if n numeric display 'number' else display 'no number' end-if
+close f stop run.
+--- out
+00A123efgh|
+00Befgh|
+no number
+=== FILES-1514d short-last-digits-iso-1985: ISO:1985, a number of digits which is cut is not NUMERIC (X3.23-1985 VII-3, VII-47)
+--- status 0 dialect ISO:1985 run yes compiled yes java yes
+--- in f.dat A123efghB4x
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status fs.
+data division.
+file section.
+fd f.
+01 r.
+ 05 a pic x.
+ 05 n pic 9(3).
+ 05 c pic x(4).
+working-storage section.
+01 fs pic xx.
+01 w pic x(8) value 'wxyzwxyz'.
+procedure division.
+open input f read f
+if n numeric display fs a n c '|' else display 'no number' end-if
+read f
+display fs a c '|'
+if n numeric display 'number' else display 'no number' end-if
+close f stop run.
+--- out
+00A123efgh|
+04Befgh|
+no number
+=== FILES-1515a short-last-first-into-gc: GC, the first READ of the run is short, INTO alone (measured: design/probes/short-last-record/cobc-3.2.txt)
+--- status 0 dialect GC run yes compiled yes java yes
+--- in f.dat abc
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status fs.
+data division.
+file section.
+fd f.
+01 r.
+ 05 a pic xx.
+ 05 b pic xxx.
+ 05 c pic xxx.
+working-storage section.
+01 fs pic xx.
+01 w pic x(8) value 'wxyzwxyz'.
+procedure division.
+open input f read f into w
+display fs w(1:3) '|'
+if w(4:) = low-values display 'low' else display w end-if
+close f stop run.
+--- out
+00abc|
+low
+=== FILES-1515b short-last-first-into-iso-1985: ISO:1985, the first READ of the run is short, INTO alone (X3.23-1985 VII-3, VII-47)
+--- status 0 dialect ISO:1985 run yes compiled yes java yes
+--- in f.dat abc
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status fs.
+data division.
+file section.
+fd f.
+01 r.
+ 05 a pic xx.
+ 05 b pic xxx.
+ 05 c pic xxx.
+working-storage section.
+01 fs pic xx.
+01 w pic x(8) value 'wxyzwxyz'.
+procedure division.
+open input f read f into w
+display fs w(1:3) '|'
+if w(4:) = low-values display 'low' else display w end-if
+close f stop run.
+--- out
+04abc|
+low
+=== FILES-1515c short-last-first-fields-gc: GC, the first READ of the run is short, with fields (measured: design/probes/short-last-record/cobc-3.2.txt)
+--- status 0 dialect GC run yes compiled yes java yes
+--- in f.dat abc
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status fs.
+data division.
+file section.
+fd f.
+01 r.
+ 05 a pic xx.
+ 05 b pic xxx.
+ 05 c pic xxx.
+working-storage section.
+01 fs pic xx.
+01 w pic x(8) value 'wxyzwxyz'.
+procedure division.
+open input f read f
+display fs a '|'
+if c = low-values display 'low' else display c end-if
+close f stop run.
+--- out
+00ab|
+low
+=== FILES-1515d short-last-first-fields-iso-1985: ISO:1985, the first READ of the run is short, with fields (X3.23-1985 VII-3, VII-47)
+--- status 0 dialect ISO:1985 run yes compiled yes java yes
+--- in f.dat abc
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status fs.
+data division.
+file section.
+fd f.
+01 r.
+ 05 a pic xx.
+ 05 b pic xxx.
+ 05 c pic xxx.
+working-storage section.
+01 fs pic xx.
+01 w pic x(8) value 'wxyzwxyz'.
+procedure division.
+open input f read f
+display fs a '|'
+if c = low-values display 'low' else display c end-if
+close f stop run.
+--- out
+04ab|
+low
+=== FILES-1516a short-last-into-gc: GC, only READ INTO names the record (measured: design/probes/short-last-record/cobc-3.2.txt)
+--- status 0 dialect GC run yes compiled yes java yes
+--- in f.dat ABCDEFGHijk
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status fs.
+data division.
+file section.
+fd f.
+01 r.
+ 05 a pic xx.
+ 05 b pic xxx.
+ 05 c pic xxx.
+working-storage section.
+01 fs pic xx.
+01 w pic x(8) value 'wxyzwxyz'.
+procedure division.
+open input f
+read f into w display fs w '|'
+read f into w display fs w '|'
+close f stop run.
+--- out
+00ABCDEFGH|
+00ijkDEFGH|
+=== FILES-1516b short-last-into-iso-1985: ISO:1985, only READ INTO names the record (X3.23-1985 VII-3, VII-47)
+--- status 0 dialect ISO:1985 run yes compiled yes java yes
+--- in f.dat ABCDEFGHijk
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status fs.
+data division.
+file section.
+fd f.
+01 r.
+ 05 a pic xx.
+ 05 b pic xxx.
+ 05 c pic xxx.
+working-storage section.
+01 fs pic xx.
+01 w pic x(8) value 'wxyzwxyz'.
+procedure division.
+open input f
+read f into w display fs w '|'
+read f into w display fs w '|'
+close f stop run.
+--- out
+00ABCDEFGH|
+04ijkDEFGH|
+=== FILES-1516c short-last-into-two-records-gc: GC, two records of 8 which only READ INTO names (measured: design/probes/short-last-record/cobc-3.2.txt)
+--- status 0 dialect GC run yes compiled yes java yes
+--- in f.dat ABCDEFGHijk
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status fs.
+data division.
+file section.
+fd f.
+01 r pic x(8).
+01 r2.
+ 05 a pic xx.
+ 05 b pic x(6).
+working-storage section.
+01 fs pic xx.
+01 w pic x(8) value 'wxyzwxyz'.
+procedure division.
+open input f
+read f into w display fs w '|'
+read f into w display fs w '|'
+close f stop run.
+--- out
+00ABCDEFGH|
+00ijkDEFGH|
+=== FILES-1516d short-last-into-two-records-iso-1985: ISO:1985, two records of 8 which only READ INTO names (X3.23-1985 VII-3, VII-47)
+--- status 0 dialect ISO:1985 run yes compiled yes java yes
+--- in f.dat ABCDEFGHijk
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status fs.
+data division.
+file section.
+fd f.
+01 r pic x(8).
+01 r2.
+ 05 a pic xx.
+ 05 b pic x(6).
+working-storage section.
+01 fs pic xx.
+01 w pic x(8) value 'wxyzwxyz'.
+procedure division.
+open input f
+read f into w display fs w '|'
+read f into w display fs w '|'
+close f stop run.
+--- out
+00ABCDEFGH|
+04ijkDEFGH|
+=== FILES-1516e short-last-extend-gc: GC, EXTEND with WRITE FROM behind the cut-off record, then READ INTO (measured: design/probes/short-last-record/cobc-3.2.txt)
+--- status 0 dialect GC run yes compiled yes java yes
+--- in f.dat ABCDEFGHijk
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status fs.
+data division.
+file section.
+fd f.
+01 r pic x(8).
+working-storage section.
+01 fs pic xx.
+01 w pic x(8) value 'wxyzwxyz'.
+procedure division.
+open extend f write r from 'QRSTUVWX' close f
+open input f
+read f into w display fs w '|'
+read f into w display fs w '|'
+read f into w display fs w '|'
+close f stop run.
+--- out
+00ABCDEFGH|
+00ijkQRSTU|
+00VWXQRSTU|
+--- file f.dat ABCDEFGHijkQRSTUVWX
+=== FILES-1516f short-last-extend-iso-1985: ISO:1985, EXTEND with WRITE FROM behind the cut-off record, then READ INTO (X3.23-1985 VII-3, VII-47)
+--- status 0 dialect ISO:1985 run yes compiled yes java yes
+--- in f.dat ABCDEFGHijk
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status fs.
+data division.
+file section.
+fd f.
+01 r pic x(8).
+working-storage section.
+01 fs pic xx.
+01 w pic x(8) value 'wxyzwxyz'.
+procedure division.
+open extend f write r from 'QRSTUVWX' close f
+open input f
+read f into w display fs w '|'
+read f into w display fs w '|'
+read f into w display fs w '|'
+close f stop run.
+--- out
+00ABCDEFGH|
+00ijkQRSTU|
+04VWXQRSTU|
+--- file f.dat ABCDEFGHijkQRSTUVWX
+=== FILES-1517a short-last-rewrite-from-gc: GC, only INTO and FROM name the record: REWRITE FROM between two READ INTO (measured: design/probes/short-last-record/cobc-3.2.txt)
+--- status 0 dialect GC run yes compiled yes java yes
+--- in f.dat ABCDEFGHijk
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status fs.
+data division.
+file section.
+fd f.
+01 r pic x(8).
+working-storage section.
+01 fs pic xx.
+01 w pic x(8) value 'wxyzwxyz'.
+procedure division.
+open i-o f
+read f into w display fs w '|'
+rewrite r from 'QRSTUVWX' display fs
+read f into w display fs w '|'
+close f stop run.
+--- out
+00ABCDEFGH|
+00
+00ijkTUVWX|
+--- file f.dat QRSTUVWXijk
+=== FILES-1517b short-last-rewrite-from-iso-1985: ISO:1985, only INTO and FROM name the record: REWRITE FROM between two READ INTO (X3.23-1985 VII-3, VII-47)
+--- status 0 dialect ISO:1985 run yes compiled yes java yes
+--- in f.dat ABCDEFGHijk
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status fs.
+data division.
+file section.
+fd f.
+01 r pic x(8).
+working-storage section.
+01 fs pic xx.
+01 w pic x(8) value 'wxyzwxyz'.
+procedure division.
+open i-o f
+read f into w display fs w '|'
+rewrite r from 'QRSTUVWX' display fs
+read f into w display fs w '|'
+close f stop run.
+--- out
+00ABCDEFGH|
+00
+04ijkTUVWX|
+--- file f.dat QRSTUVWXijk
+=== FILES-1517c short-last-write-from-closed-gc: GC, only INTO and FROM name the record: WRITE FROM while the file is closed fails, and its MOVE is done (measured: design/probes/short-last-record/cobc-3.2.txt)
+--- status 0 dialect GC run yes compiled yes java yes
+--- in f.dat abc
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status fs.
+data division.
+file section.
+fd f.
+01 r pic x(8).
+working-storage section.
+01 fs pic xx.
+01 w pic x(8) value 'wxyzwxyz'.
+procedure division.
+write r from 'QRSTUVWX' display fs
+open input f
+read f into w display fs w '|'
+close f stop run.
+--- out
+48
+00abcTUVWX|
+=== FILES-1517d short-last-write-from-closed-iso-1985: ISO:1985, only INTO and FROM name the record: WRITE FROM while the file is closed fails, and its MOVE is done (X3.23-1985 VII-3, VII-47)
+--- status 0 dialect ISO:1985 run yes compiled yes java yes
+--- in f.dat abc
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status fs.
+data division.
+file section.
+fd f.
+01 r pic x(8).
+working-storage section.
+01 fs pic xx.
+01 w pic x(8) value 'wxyzwxyz'.
+procedure division.
+write r from 'QRSTUVWX' display fs
+open input f
+read f into w display fs w '|'
+close f stop run.
+--- out
+48
+04abcTUVWX|
+=== FILES-1518a short-last-same-area-into-gc: GC, SAME RECORD AREA, only INTO names the records (measured: design/probes/short-last-record/cobc-3.2.txt)
+--- status 0 dialect GC run yes compiled yes java yes
+--- in f.dat ABCDEFGHijk
+--- in g.dat 12345678
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status fs.
+select g assign to "g.dat" file status fs.
+i-o-control.
+same record area for f g.
+data division.
+file section.
+fd f.
+01 r pic x(8).
+fd g.
+01 gr pic x(8).
+working-storage section.
+01 fs pic xx.
+01 w pic x(8) value 'wxyzwxyz'.
+procedure division.
+open input f g
+read f into w display fs w '|'
+read g into w display fs w '|'
+read f into w display fs w '|'
+close f g stop run.
+--- out
+00ABCDEFGH|
+0012345678|
+00ijk45678|
+=== FILES-1518b short-last-same-area-into-iso-1985: ISO:1985, SAME RECORD AREA, only INTO names the records (X3.23-1985 VII-3, VII-47)
+--- status 0 dialect ISO:1985 run yes compiled yes java yes
+--- in f.dat ABCDEFGHijk
+--- in g.dat 12345678
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status fs.
+select g assign to "g.dat" file status fs.
+i-o-control.
+same record area for f g.
+data division.
+file section.
+fd f.
+01 r pic x(8).
+fd g.
+01 gr pic x(8).
+working-storage section.
+01 fs pic xx.
+01 w pic x(8) value 'wxyzwxyz'.
+procedure division.
+open input f g
+read f into w display fs w '|'
+read g into w display fs w '|'
+read f into w display fs w '|'
+close f g stop run.
+--- out
+00ABCDEFGH|
+0012345678|
+04ijk45678|
+=== FILES-1518c short-last-same-area-field-gc: GC, SAME RECORD AREA, the program sets a field of the other record before the last READ (measured: design/probes/short-last-record/cobc-3.2.txt)
+--- status 0 dialect GC run yes compiled yes java yes
+--- in f.dat ABCDEFGHijk
+--- in g.dat 12345678
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status fs.
+select g assign to "g.dat" file status fs.
+i-o-control.
+same record area for f g.
+data division.
+file section.
+fd f.
+01 r pic x(8).
+fd g.
+01 gr.
+ 05 g1 pic x(4).
+ 05 g2 pic x(4).
+working-storage section.
+01 fs pic xx.
+01 w pic x(8) value 'wxyzwxyz'.
+procedure division.
+open input f g
+read f into w
+read g into w
+move 'mnop' to g2
+read f into w display fs w '|' g1 '|'
+close f g stop run.
+--- out
+00ijk4mnop|ijk4|
+=== FILES-1518d short-last-same-area-field-iso-1985: ISO:1985, SAME RECORD AREA, the program sets a field of the other record before the last READ (X3.23-1985 VII-3, VII-47)
+--- status 0 dialect ISO:1985 run yes compiled yes java yes
+--- in f.dat ABCDEFGHijk
+--- in g.dat 12345678
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status fs.
+select g assign to "g.dat" file status fs.
+i-o-control.
+same record area for f g.
+data division.
+file section.
+fd f.
+01 r pic x(8).
+fd g.
+01 gr.
+ 05 g1 pic x(4).
+ 05 g2 pic x(4).
+working-storage section.
+01 fs pic xx.
+01 w pic x(8) value 'wxyzwxyz'.
+procedure division.
+open input f g
+read f into w
+read g into w
+move 'mnop' to g2
+read f into w display fs w '|' g1 '|'
+close f g stop run.
+--- out
+04ijk4mnop|ijk4|
+=== FILES-1519a short-last-global-fields-gc: GC, a GLOBAL file: the contained program sets a field and reads (measured: design/probes/short-last-record/cobc-3.2.txt)
+--- status 0 dialect GC run yes compiled yes java yes
+--- in f.dat ABCDEFGHijk
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status fs.
+data division.
+file section.
+fd f global.
+01 r.
+ 05 a pic xx.
+ 05 b pic xxx.
+ 05 c pic xxx.
+working-storage section.
+01 fs pic xx global.
+procedure division.
+open input f read f call 'IN1' close f stop run.
+identification division.
+program-id. IN1.
+procedure division.
+move '###' to c read f
+display fs a '|' b '|' c '|'
+exit program.
+end program IN1.
+end program M.
+--- out
+00ij|kDE|###|
+=== FILES-1519b short-last-global-fields-iso-1985: ISO:1985, a GLOBAL file: the contained program sets a field and reads (X3.23-1985 VII-3, VII-47)
+--- status 0 dialect ISO:1985 run yes compiled yes java yes
+--- in f.dat ABCDEFGHijk
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status fs.
+data division.
+file section.
+fd f global.
+01 r.
+ 05 a pic xx.
+ 05 b pic xxx.
+ 05 c pic xxx.
+working-storage section.
+01 fs pic xx global.
+procedure division.
+open input f read f call 'IN1' close f stop run.
+identification division.
+program-id. IN1.
+procedure division.
+move '###' to c read f
+display fs a '|' b '|' c '|'
+exit program.
+end program IN1.
+end program M.
+--- out
+04ij|kDE|###|
+=== FILES-1519c short-last-global-into-gc: GC, a GLOBAL file, only INTO names the record, and the second READ is in the contained program (measured: design/probes/short-last-record/cobc-3.2.txt)
+--- status 0 dialect GC run yes compiled yes java yes
+--- in f.dat ABCDEFGHijk
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status fs.
+data division.
+file section.
+fd f global.
+01 r pic x(8).
+working-storage section.
+01 fs pic xx global.
+01 w pic x(8) value 'wxyzwxyz'.
+procedure division.
+open input f read f into w call 'IN1' close f stop run.
+identification division.
+program-id. IN1.
+data division.
+working-storage section.
+01 v pic x(8) value all '#'.
+procedure division.
+read f into v display fs v '|'
+exit program.
+end program IN1.
+end program M.
+--- out
+00ijkDEFGH|
+=== FILES-1519d short-last-global-into-iso-1985: ISO:1985, a GLOBAL file, only INTO names the record, and the second READ is in the contained program (X3.23-1985 VII-3, VII-47)
+--- status 0 dialect ISO:1985 run yes compiled yes java yes
+--- in f.dat ABCDEFGHijk
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status fs.
+data division.
+file section.
+fd f global.
+01 r pic x(8).
+working-storage section.
+01 fs pic xx global.
+01 w pic x(8) value 'wxyzwxyz'.
+procedure division.
+open input f read f into w call 'IN1' close f stop run.
+identification division.
+program-id. IN1.
+data division.
+working-storage section.
+01 v pic x(8) value all '#'.
+procedure division.
+read f into v display fs v '|'
+exit program.
+end program IN1.
+end program M.
+--- out
+04ijkDEFGH|
+=== FILES-1519e short-last-global-second-gc: GC, a GLOBAL file behind another one, only INTO names the record, and the second READ is in the contained program (measured: design/probes/short-last-record/cobc-3.2.txt)
+--- status 0 dialect GC run yes compiled yes java yes
+--- in f.dat ABCDEFGHijk
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select g assign to "g.dat".
+select f assign to "f.dat" file status fs.
+data division.
+file section.
+fd g.
+01 gr pic x.
+fd f global.
+01 r pic x(8).
+working-storage section.
+01 fs pic xx global.
+01 w pic x(8) value 'wxyzwxyz'.
+procedure division.
+open input f read f into w call 'IN1' close f stop run.
+identification division.
+program-id. IN1.
+data division.
+working-storage section.
+01 v pic x(8) value all '#'.
+procedure division.
+read f into v display fs v '|'
+exit program.
+end program IN1.
+end program M.
+--- out
+00ijkDEFGH|
+=== FILES-1519f short-last-global-second-iso-1985: ISO:1985, a GLOBAL file behind another one, only INTO names the record, and the second READ is in the contained program (X3.23-1985 VII-3, VII-47)
+--- status 0 dialect ISO:1985 run yes compiled yes java yes
+--- in f.dat ABCDEFGHijk
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select g assign to "g.dat".
+select f assign to "f.dat" file status fs.
+data division.
+file section.
+fd g.
+01 gr pic x.
+fd f global.
+01 r pic x(8).
+working-storage section.
+01 fs pic xx global.
+01 w pic x(8) value 'wxyzwxyz'.
+procedure division.
+open input f read f into w call 'IN1' close f stop run.
+identification division.
+program-id. IN1.
+data division.
+working-storage section.
+01 v pic x(8) value all '#'.
+procedure division.
+read f into v display fs v '|'
+exit program.
+end program IN1.
+end program M.
+--- out
+04ijkDEFGH|
+=== FILES-1520a short-last-external-fields-gc: GC, an EXTERNAL file with fields (measured: design/probes/short-last-record/cobc-3.2.txt)
+--- status 0 dialect GC run yes compiled yes java yes
+--- in f.dat ABCDEFGHijk
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status fs.
+data division.
+file section.
+fd f external.
+01 r.
+ 05 a pic xx.
+ 05 b pic xxx.
+ 05 c pic xxx.
+working-storage section.
+01 fs pic xx.
+01 w pic x(8) value 'wxyzwxyz'.
+procedure division.
+open input f read f read f
+display fs a '|' b '|' c '|'
+close f stop run.
+--- out
+00ij|kDE|FGH|
+=== FILES-1520b short-last-external-fields-iso-1985: ISO:1985, an EXTERNAL file with fields (X3.23-1985 VII-3, VII-47)
+--- status 0 dialect ISO:1985 run yes compiled yes java yes
+--- in f.dat ABCDEFGHijk
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status fs.
+data division.
+file section.
+fd f external.
+01 r.
+ 05 a pic xx.
+ 05 b pic xxx.
+ 05 c pic xxx.
+working-storage section.
+01 fs pic xx.
+01 w pic x(8) value 'wxyzwxyz'.
+procedure division.
+open input f read f read f
+display fs a '|' b '|' c '|'
+close f stop run.
+--- out
+04ij|kDE|FGH|
+=== FILES-1520c short-last-external-into-gc: GC, an EXTERNAL file which only INTO names (measured: design/probes/short-last-record/cobc-3.2.txt)
+--- status 0 dialect GC run yes compiled yes java yes
+--- in f.dat ABCDEFGHijk
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status fs.
+data division.
+file section.
+fd f external.
+01 r pic x(8).
+working-storage section.
+01 fs pic xx.
+01 w pic x(8) value 'wxyzwxyz'.
+procedure division.
+open input f
+read f into w display fs w '|'
+read f into w display fs w '|'
+close f stop run.
+--- out
+00ABCDEFGH|
+00ijkDEFGH|
+=== FILES-1520d short-last-external-into-iso-1985: ISO:1985, an EXTERNAL file which only INTO names (X3.23-1985 VII-3, VII-47)
+--- status 0 dialect ISO:1985 run yes compiled yes java yes
+--- in f.dat ABCDEFGHijk
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status fs.
+data division.
+file section.
+fd f external.
+01 r pic x(8).
+working-storage section.
+01 fs pic xx.
+01 w pic x(8) value 'wxyzwxyz'.
+procedure division.
+open input f
+read f into w display fs w '|'
+read f into w display fs w '|'
+close f stop run.
+--- out
+00ABCDEFGH|
+04ijkDEFGH|
+=== FILES-1521a short-last-rewrite-gc: GC, REWRITE of the cut-off record: 44, and the file is the same (measured: design/probes/short-last-record/cobc-3.2.txt)
+--- status 0 dialect GC run yes compiled yes java yes
+--- in f.dat ABCDEFGHijk
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status fs.
+data division.
+file section.
+fd f.
+01 r.
+ 05 a pic xx.
+ 05 b pic xxx.
+ 05 c pic xxx.
+working-storage section.
+01 fs pic xx.
+01 w pic x(8) value 'wxyzwxyz'.
+procedure division.
+open i-o f read f read f display fs r '|'
+rewrite r display fs
+close f
+open input f read f read f display fs r '|'
+close f stop run.
+--- out
+00ijkDEFGH|
+44
+00ijkDEFGH|
+--- file f.dat ABCDEFGHijk
+=== FILES-1521b short-last-rewrite-iso-1985: ISO:1985, REWRITE of the cut-off record: 44, and the file is the same (X3.23-1985 VII-3, VII-47)
+--- status 0 dialect ISO:1985 run yes compiled yes java yes
+--- in f.dat ABCDEFGHijk
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status fs.
+data division.
+file section.
+fd f.
+01 r.
+ 05 a pic xx.
+ 05 b pic xxx.
+ 05 c pic xxx.
+working-storage section.
+01 fs pic xx.
+01 w pic x(8) value 'wxyzwxyz'.
+procedure division.
+open i-o f read f read f display fs r '|'
+rewrite r display fs
+close f
+open input f read f read f display fs r '|'
+close f stop run.
+--- out
+04ijkDEFGH|
+44
+04ijkDEFGH|
+--- file f.dat ABCDEFGHijk
+=== FILES-1522a short-last-untold-gc: GC, no AT END, FILE STATUS or USE procedure: the run goes on (measured: design/probes/short-last-record/cobc-3.2.txt)
+--- status 0 dialect GC run yes compiled yes java yes
+--- in f.dat ABCDEFGHijk
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat".
+data division.
+file section.
+fd f.
+01 r.
+ 05 a pic xx.
+ 05 b pic xxx.
+ 05 c pic xxx.
+working-storage section.
+01 fs pic xx.
+01 w pic x(8) value 'wxyzwxyz'.
+procedure division.
+open input f read f read f
+display r '|'
+close f stop run.
+--- out
+ijkDEFGH|
+=== FILES-1522b short-last-untold-iso-1985: ISO:1985, no AT END, FILE STATUS or USE procedure: the run goes on (X3.23-1985 VII-3, VII-47)
+--- status 0 dialect ISO:1985 run yes compiled yes java yes
+--- in f.dat ABCDEFGHijk
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat".
+data division.
+file section.
+fd f.
+01 r.
+ 05 a pic xx.
+ 05 b pic xxx.
+ 05 c pic xxx.
+working-storage section.
+01 fs pic xx.
+01 w pic x(8) value 'wxyzwxyz'.
+procedure division.
+open input f read f read f
+display r '|'
+close f stop run.
+--- out
+ijkDEFGH|
+=== FILES-1522c short-last-lock-gc: GC, READ WITH LOCK (measured: design/probes/short-last-record/cobc-3.2.txt)
+--- status 0 dialect GC run yes compiled yes java yes
+--- in f.dat ABCDEFGHijk
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" lock mode manual file status fs.
+data division.
+file section.
+fd f.
+01 r.
+ 05 a pic xx.
+ 05 b pic xxx.
+ 05 c pic xxx.
+working-storage section.
+01 fs pic xx.
+01 w pic x(8) value 'wxyzwxyz'.
+procedure division.
+open i-o f read f with lock read f with lock
+display fs r '|'
+close f stop run.
+--- out
+00ijkDEFGH|
+=== FILES-1523a short-last-declarative-gc: GC, the USE procedure is not executed for the cut-off record, but for the end (measured: design/probes/short-last-record/cobc-3.2.txt)
+--- status 0 dialect GC run yes compiled yes java yes
+--- in f.dat ABCDEFGHijk
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status fs.
+data division.
+file section.
+fd f.
+01 r.
+ 05 a pic xx.
+ 05 b pic xxx.
+ 05 c pic xxx.
+working-storage section.
+01 fs pic xx.
+01 w pic x(8) value 'wxyzwxyz'.
+procedure division.
+declaratives.
+dec section. use after error procedure on f.
+dp. display 'use ' fs.
+end declaratives.
+m section.
+mp.
+open input f read f read f
+display fs r '|'
+read f
+close f stop run.
+--- out
+00ijkDEFGH|
+use 10
+=== FILES-1523b short-last-declarative-iso-1985: ISO:1985, the USE procedure is not executed for the cut-off record, but for the end (X3.23-1985 VII-3, VII-47)
+--- status 0 dialect ISO:1985 run yes compiled yes java yes
+--- in f.dat ABCDEFGHijk
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status fs.
+data division.
+file section.
+fd f.
+01 r.
+ 05 a pic xx.
+ 05 b pic xxx.
+ 05 c pic xxx.
+working-storage section.
+01 fs pic xx.
+01 w pic x(8) value 'wxyzwxyz'.
+procedure division.
+declaratives.
+dec section. use after error procedure on f.
+dp. display 'use ' fs.
+end declaratives.
+m section.
+mp.
+open input f read f read f
+display fs r '|'
+read f
+close f stop run.
+--- out
+04ijkDEFGH|
+use 10
+=== FILES-1524a short-last-sort-gc: GC, SORT USING and GIVING between two READ INTO leaves the area alone, and its record has spaces (measured: design/probes/short-last-record/cobc-3.2.txt)
+--- status 0 dialect GC run yes compiled yes java yes
+--- in f.dat abc
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status fs.
+select x assign to "x.wrk".
+data division.
+file section.
+fd f.
+01 r pic x(8).
+sd x.
+01 xr pic x(8).
+working-storage section.
+01 fs pic xx.
+01 w pic x(8) value 'wxyzwxyz'.
+procedure division.
+open input f read f into w display fs w(1:3) '|'
+if w(4:) = low-values display 'low' else display w end-if
+close f
+sort x on ascending key xr using f giving f
+open input f read f into w display fs w '|'
+close f stop run.
+--- out
+00abc|
+low
+00abc     |
+--- file f.dat abc     
+=== FILES-1524b short-last-sort-iso-1985: ISO:1985, SORT USING and GIVING between two READ INTO leaves the area alone, and its record has spaces (X3.23-1985 VII-3, VII-47)
+--- status 0 dialect ISO:1985 run yes compiled yes java yes
+--- in f.dat abc
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status fs.
+select x assign to "x.wrk".
+data division.
+file section.
+fd f.
+01 r pic x(8).
+sd x.
+01 xr pic x(8).
+working-storage section.
+01 fs pic xx.
+01 w pic x(8) value 'wxyzwxyz'.
+procedure division.
+open input f read f into w display fs w(1:3) '|'
+if w(4:) = low-values display 'low' else display w end-if
+close f
+sort x on ascending key xr using f giving f
+open input f read f into w display fs w '|'
+close f stop run.
+--- out
+04abc|
+low
+00abc     |
+--- file f.dat abc     
+=== FILES-1525a short-last-text-gc: GC, the record is X(8) (measured: design/probes/short-last-record/cobc-3.2.txt)
+--- status 0 dialect GC run yes compiled yes java yes
+--- in f.dat ABCDEFGHijk
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status fs.
+data division.
+file section.
+fd f.
+01 r pic x(8).
+working-storage section.
+01 fs pic xx.
+01 w pic x(8) value 'wxyzwxyz'.
+procedure division.
+open input f read f read f
+display fs r '|'
+close f stop run.
+--- out
+00ijkDEFGH|
+=== FILES-1525b short-last-text-iso-1985: ISO:1985, the record is X(8) (X3.23-1985 VII-3, VII-47)
+--- status 0 dialect ISO:1985 run yes compiled yes java yes
+--- in f.dat ABCDEFGHijk
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status fs.
+data division.
+file section.
+fd f.
+01 r pic x(8).
+working-storage section.
+01 fs pic xx.
+01 w pic x(8) value 'wxyzwxyz'.
+procedure division.
+open input f read f read f
+display fs r '|'
+close f stop run.
+--- out
+04ijkDEFGH|
+=== FILES-1525c short-last-justified-gc: GC, the record is X(8) JUSTIFIED (measured: design/probes/short-last-record/cobc-3.2.txt)
+--- status 0 dialect GC run yes compiled yes java yes
+--- in f.dat ABCDEFGHijk
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status fs.
+data division.
+file section.
+fd f.
+01 r pic x(8) justified.
+working-storage section.
+01 fs pic xx.
+01 w pic x(8) value 'wxyzwxyz'.
+procedure division.
+open input f read f read f
+display fs r '|'
+close f stop run.
+--- out
+00ijkDEFGH|
+=== FILES-1525d short-last-justified-iso-1985: ISO:1985, the record is X(8) JUSTIFIED (X3.23-1985 VII-3, VII-47)
+--- status 0 dialect ISO:1985 run yes compiled yes java yes
+--- in f.dat ABCDEFGHijk
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status fs.
+data division.
+file section.
+fd f.
+01 r pic x(8) justified.
+working-storage section.
+01 fs pic xx.
+01 w pic x(8) value 'wxyzwxyz'.
+procedure division.
+open input f read f read f
+display fs r '|'
+close f stop run.
+--- out
+04ijkDEFGH|
+=== FILES-1525e short-last-number-gc: GC, the record is 9(8) (measured: design/probes/short-last-record/cobc-3.2.txt)
+--- status 0 dialect GC run yes compiled yes java yes
+--- in f.dat 12345678911
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status fs.
+data division.
+file section.
+fd f.
+01 r pic 9(8).
+working-storage section.
+01 fs pic xx.
+01 w pic x(8) value 'wxyzwxyz'.
+procedure division.
+open input f read f read f
+display fs r '|'
+close f stop run.
+--- out
+0091145678|
+=== FILES-1525f short-last-number-iso-1985: ISO:1985, the record is 9(8) (X3.23-1985 VII-3, VII-47)
+--- status 0 dialect ISO:1985 run yes compiled yes java yes
+--- in f.dat 12345678911
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status fs.
+data division.
+file section.
+fd f.
+01 r pic 9(8).
+working-storage section.
+01 fs pic xx.
+01 w pic x(8) value 'wxyzwxyz'.
+procedure division.
+open input f read f read f
+display fs r '|'
+close f stop run.
+--- out
+0491145678|
+=== FILES-1525g short-last-binary-gc: GC, the record is one binary number: its first bytes are the new ones (measured: design/probes/short-last-record/cobc-3.2.txt)
+--- status 0 dialect GC run yes compiled yes java yes
+--- in f.dat \0\0\0\x05\0\0\x01
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status fs.
+data division.
+file section.
+fd f.
+01 r pic s9(9) comp.
+working-storage section.
+01 fs pic xx.
+01 w pic x(8) value 'wxyzwxyz'.
+procedure division.
+open input f read f
+if fs = '00' display r end-if
+read f
+display fs r
+close f stop run.
+--- out
++000000005
+00+000000261
+=== FILES-1525h short-last-binary-iso-1985: ISO:1985, the record is one binary number: its first bytes are the new ones (X3.23-1985 VII-3, VII-47)
+--- status 0 dialect ISO:1985 run yes compiled yes java yes
+--- in f.dat \0\0\0\x05\0\0\x01
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status fs.
+data division.
+file section.
+fd f.
+01 r pic s9(9) comp.
+working-storage section.
+01 fs pic xx.
+01 w pic x(8) value 'wxyzwxyz'.
+procedure division.
+open input f read f
+if fs = '00' display r end-if
+read f
+display fs r
+close f stop run.
+--- out
++000000005
+04+000000261
+=== FILES-1525i short-last-redefined-gc: GC, a part of the record is redefined as a number, and a FILLER is behind it (measured: design/probes/short-last-record/cobc-3.2.txt)
+--- status 0 dialect GC run yes compiled yes java yes
+--- in f.dat ABCDEFGHijk
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status fs.
+data division.
+file section.
+fd f.
+01 r.
+ 05 a pic x(4).
+ 05 n redefines a pic 9(4).
+ 05 filler pic x(4).
+working-storage section.
+01 fs pic xx.
+01 w pic x(8) value 'wxyzwxyz'.
+procedure division.
+open input f read f
+if n numeric display n else display a end-if
+read f display fs a '|'
+move r to w display w '|'
+close f stop run.
+--- out
+ABCD
+00ijkD|
+ijkDEFGH|
+=== FILES-1525j short-last-redefined-iso-1985: ISO:1985, a part of the record is redefined as a number, and a FILLER is behind it (X3.23-1985 VII-3, VII-47)
+--- status 0 dialect ISO:1985 run yes compiled yes java yes
+--- in f.dat ABCDEFGHijk
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status fs.
+data division.
+file section.
+fd f.
+01 r.
+ 05 a pic x(4).
+ 05 n redefines a pic 9(4).
+ 05 filler pic x(4).
+working-storage section.
+01 fs pic xx.
+01 w pic x(8) value 'wxyzwxyz'.
+procedure division.
+open input f read f
+if n numeric display n else display a end-if
+read f display fs a '|'
+move r to w display w '|'
+close f stop run.
+--- out
+ABCD
+04ijkD|
+ijkDEFGH|
+=== FILES-1525k short-last-pointer-gc: GC, X and a POINTER (measured: design/probes/short-last-record/cobc-3.2.txt)
+--- status 0 dialect GC run yes compiled yes java yes
+--- in f.dat ABCDEFGHij
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status fs.
+data division.
+file section.
+fd f.
+01 r.
+ 05 a pic x.
+ 05 p usage pointer.
+working-storage section.
+01 fs pic xx.
+01 w pic x(8) value 'wxyzwxyz'.
+procedure division.
+open input f read f
+set p to null
+read f
+if p = null display fs a '|' else display 'changed' end-if
+close f stop run.
+--- out
+00j|
+=== FILES-1525l short-last-national-gc: GC, N(2) and X(4) (measured: design/probes/short-last-record/cobc-3.2.txt)
+--- status 0 dialect GC run yes compiled yes java yes
+--- in f.dat ABCDEFGHijk
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status fs.
+data division.
+file section.
+fd f.
+01 r.
+ 05 n pic n(2).
+ 05 a pic x(4).
+working-storage section.
+01 fs pic xx.
+01 w pic x(8) value 'wxyzwxyz'.
+procedure division.
+open input f read f read f
+display fs a '|'
+close f stop run.
+--- out
+00EFGH|
+=== FILES-1526a short-last-clause-iso-1985: ISO:1985, RECORD CONTAINS 8 with a record of 4 (X3.23-1985 VII-3, VII-47)
+--- status 0 dialect ISO:1985 run yes compiled yes java yes
+--- in f.dat ABCDEFGHijk
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status fs.
+data division.
+file section.
+fd f record contains 8 characters.
+01 r pic x(4).
+working-storage section.
+01 fs pic xx.
+01 w pic x(8) value 'wxyzwxyz'.
+procedure division.
+open input f read f read f
+display fs r '|'
+close f stop run.
+--- out
+04ijkD|
+=== FILES-1526b short-last-clause-into-iso-1985: ISO:1985, RECORD CONTAINS 8 with a record of 4 which only INTO names (X3.23-1985 VII-3, VII-47)
+--- status 0 dialect ISO:1985 run yes compiled yes java yes
+--- in f.dat ABCDEFGHijk
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status fs.
+data division.
+file section.
+fd f record contains 8 characters.
+01 r pic x(4).
+working-storage section.
+01 fs pic xx.
+01 w pic x(8) value 'wxyzwxyz'.
+procedure division.
+open input f
+read f into w display fs w '|'
+read f into w display fs w '|'
+close f stop run.
+--- out
+00ABCDEFGH|
+04ijkDEFGH|
+=== FILES-1527a short-last-fields-ibm: IBM, the record is filled with spaces (Enterprise COBOL 6.5 Language Reference, p. 309)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- in f.dat ABCDEFGHijk
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status fs.
+data division.
+file section.
+fd f.
+01 r.
+ 05 a pic xx.
+ 05 b pic xxx.
+ 05 c pic xxx.
+working-storage section.
+01 fs pic xx.
+01 w pic x(8) value 'wxyzwxyz'.
+procedure division.
+open input f read f read f
+display fs a '|' b '|' c '|'
+close f stop run.
+--- out
+04ij|k  |   |
+=== FILES-1527b short-last-into-ibm: IBM, the record is filled with spaces, and INTO moves it (Enterprise COBOL 6.5 Language Reference, p. 309)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- in f.dat ABCDEFGHijk
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status fs.
+data division.
+file section.
+fd f.
+01 r.
+ 05 a pic xx.
+ 05 b pic xxx.
+ 05 c pic xxx.
+working-storage section.
+01 fs pic xx.
+01 w pic x(8) value 'wxyzwxyz'.
+procedure division.
+open input f
+read f into w display fs w '|'
+read f into w display fs w '|'
+close f stop run.
+--- out
+00ABCDEFGH|
+04ijk     |
+=== FILES-1527c short-last-fields-mf: MF, the READ fails with 9/018 and the fields stay (emrunt, HRLHLPDF613U908)
+--- status 0 dialect MF run yes compiled yes java yes
+--- in f.dat ABCDEFGHijk
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status fs.
+data division.
+file section.
+fd f.
+01 r.
+ 05 a pic xx.
+ 05 b pic xxx.
+ 05 c pic xxx.
+working-storage section.
+01 fs pic xx.
+01 w pic x(8) value 'wxyzwxyz'.
+procedure division.
+open input f read f read f
+if fs(1:1) = '9' and fs(2:1) = x'12' display '9/018 ' a '|' b '|' c '|' end-if
+close f stop run.
+--- out
+9/018 AB|CDE|FGH|
+=== FILES-1527d short-last-into-mf: MF, the READ fails with 9/018 and the item of INTO stays (emrunt, HRLHLPDF613U908)
+--- status 0 dialect MF run yes compiled yes java yes
+--- in f.dat ABCDEFGHijk
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status fs.
+data division.
+file section.
+fd f.
+01 r.
+ 05 a pic xx.
+ 05 b pic xxx.
+ 05 c pic xxx.
+working-storage section.
+01 fs pic xx.
+01 w pic x(8) value 'wxyzwxyz'.
+procedure division.
+open input f read f into w
+read f into w
+if fs(1:1) = '9' and fs(2:1) = x'12' display '9/018 ' w '|' end-if
+close f stop run.
+--- out
+9/018 ABCDEFGH|
+=== FILES-1528a short-last-two-records-number-gc: GC, REWRITE A FROM between two READ INTO, B is 9(8): the rest is that of A (measured: design/probes/short-last-record/cobc-3.2.txt)
+--- status 0 dialect GC run yes compiled yes java yes
+--- in f.dat ABCDEFGHijk
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status fs.
+data division.
+file section.
+fd f.
+01 a pic x(8).
+01 b pic 9(8).
+working-storage section.
+01 fs pic xx.
+01 w pic x(8) value 'wxyzwxyz'.
+01 x pic x(8) value 'QRSTUVWX'.
+01 n pic 9(8) value 12345678.
+procedure division.
+open i-o f read f into w
+if fs = '99' rewrite b from n end-if
+rewrite a from x
+read f into w display fs w '|'
+close f stop run.
+--- out
+00ijkTUVWX|
+--- file f.dat QRSTUVWXijk
+=== FILES-1528b short-last-two-records-number-iso-1985: ISO:1985, REWRITE A FROM between two READ INTO, B is 9(8): the rest is that of A (X3.23-1985 VII-3, VII-47)
+--- status 0 dialect ISO:1985 run yes compiled yes java yes
+--- in f.dat ABCDEFGHijk
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status fs.
+data division.
+file section.
+fd f.
+01 a pic x(8).
+01 b pic 9(8).
+working-storage section.
+01 fs pic xx.
+01 w pic x(8) value 'wxyzwxyz'.
+01 x pic x(8) value 'QRSTUVWX'.
+01 n pic 9(8) value 12345678.
+procedure division.
+open i-o f read f into w
+if fs = '99' rewrite b from n end-if
+rewrite a from x
+read f into w display fs w '|'
+close f stop run.
+--- out
+04ijkTUVWX|
+--- file f.dat QRSTUVWXijk
+=== FILES-1528c short-last-two-records-justified-gc: GC, REWRITE A FROM between two READ INTO, B is JUSTIFIED: the rest is that of A (measured: design/probes/short-last-record/cobc-3.2.txt)
+--- status 0 dialect GC run yes compiled yes java yes
+--- in f.dat ABCDEFGHijk
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status fs.
+data division.
+file section.
+fd f.
+01 a pic x(8).
+01 b pic x(8) justified.
+working-storage section.
+01 fs pic xx.
+01 w pic x(8) value 'wxyzwxyz'.
+01 x pic x(8) value 'QRSTUVWX'.
+01 n pic 9(8) value 12345678.
+procedure division.
+open i-o f read f into w
+if fs = '99' rewrite b from x end-if
+rewrite a from x
+read f into w display fs w '|'
+close f stop run.
+--- out
+00ijkTUVWX|
+--- file f.dat QRSTUVWXijk
+=== FILES-1528d short-last-two-records-justified-iso-1985: ISO:1985, REWRITE A FROM between two READ INTO, B is JUSTIFIED: the rest is that of A (X3.23-1985 VII-3, VII-47)
+--- status 0 dialect ISO:1985 run yes compiled yes java yes
+--- in f.dat ABCDEFGHijk
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status fs.
+data division.
+file section.
+fd f.
+01 a pic x(8).
+01 b pic x(8) justified.
+working-storage section.
+01 fs pic xx.
+01 w pic x(8) value 'wxyzwxyz'.
+01 x pic x(8) value 'QRSTUVWX'.
+01 n pic 9(8) value 12345678.
+procedure division.
+open i-o f read f into w
+if fs = '99' rewrite b from x end-if
+rewrite a from x
+read f into w display fs w '|'
+close f stop run.
+--- out
+04ijkTUVWX|
+--- file f.dat QRSTUVWXijk
+=== FILES-1528e short-last-two-records-table-gc: GC, REWRITE A FROM between two READ INTO, B is a group with a table: the rest is that of A (measured: design/probes/short-last-record/cobc-3.2.txt)
+--- status 0 dialect GC run yes compiled yes java yes
+--- in f.dat ABCDEFGHijk
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status fs.
+data division.
+file section.
+fd f.
+01 a pic x(8).
+01 b.
+ 05 t pic xx occurs 4.
+working-storage section.
+01 fs pic xx.
+01 w pic x(8) value 'wxyzwxyz'.
+01 x pic x(8) value 'QRSTUVWX'.
+01 n pic 9(8) value 12345678.
+procedure division.
+open i-o f read f into w
+if fs = '99' rewrite b from x end-if
+rewrite a from x
+read f into w display fs w '|'
+close f stop run.
+--- out
+00ijkTUVWX|
+--- file f.dat QRSTUVWXijk
+=== FILES-1528f short-last-two-records-table-iso-1985: ISO:1985, REWRITE A FROM between two READ INTO, B is a group with a table: the rest is that of A (X3.23-1985 VII-3, VII-47)
+--- status 0 dialect ISO:1985 run yes compiled yes java yes
+--- in f.dat ABCDEFGHijk
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status fs.
+data division.
+file section.
+fd f.
+01 a pic x(8).
+01 b.
+ 05 t pic xx occurs 4.
+working-storage section.
+01 fs pic xx.
+01 w pic x(8) value 'wxyzwxyz'.
+01 x pic x(8) value 'QRSTUVWX'.
+01 n pic 9(8) value 12345678.
+procedure division.
+open i-o f read f into w
+if fs = '99' rewrite b from x end-if
+rewrite a from x
+read f into w display fs w '|'
+close f stop run.
+--- out
+04ijkTUVWX|
+--- file f.dat QRSTUVWXijk
+=== FILES-1528g short-last-two-records-first-gc: GC, REWRITE A FROM between two READ INTO, B is described first and named nowhere: the rest is that of A (measured: design/probes/short-last-record/cobc-3.2.txt)
+--- status 0 dialect GC run yes compiled yes java yes
+--- in f.dat ABCDEFGHijk
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status fs.
+data division.
+file section.
+fd f.
+01 b pic 9(8).
+01 a pic x(8).
+working-storage section.
+01 fs pic xx.
+01 w pic x(8) value 'wxyzwxyz'.
+01 x pic x(8) value 'QRSTUVWX'.
+01 n pic 9(8) value 12345678.
+procedure division.
+open i-o f read f into w
+rewrite a from x
+read f into w display fs w '|'
+close f stop run.
+--- out
+00ijkTUVWX|
+--- file f.dat QRSTUVWXijk
+=== FILES-1528h short-last-two-records-first-iso-1985: ISO:1985, REWRITE A FROM between two READ INTO, B is described first and named nowhere: the rest is that of A (X3.23-1985 VII-3, VII-47)
+--- status 0 dialect ISO:1985 run yes compiled yes java yes
+--- in f.dat ABCDEFGHijk
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status fs.
+data division.
+file section.
+fd f.
+01 b pic 9(8).
+01 a pic x(8).
+working-storage section.
+01 fs pic xx.
+01 w pic x(8) value 'wxyzwxyz'.
+01 x pic x(8) value 'QRSTUVWX'.
+01 n pic 9(8) value 12345678.
+procedure division.
+open i-o f read f into w
+rewrite a from x
+read f into w display fs w '|'
+close f stop run.
+--- out
+04ijkTUVWX|
+--- file f.dat QRSTUVWXijk
