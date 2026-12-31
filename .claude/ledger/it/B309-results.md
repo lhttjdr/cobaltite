@@ -1,7 +1,7 @@
 # B309: results before the full test
 
 <!-- full -->
-## Full test pm-20270101-034203: state at 04:24
+## Full test pm-20270101-034203: state at 04:36
 
 Tree d4d4ac57ce (4a837c29aa, with 11a1bf9f16). Ended 04:21: `pm_green=no`, for `own_grammar`, for machine 4, which got no Spot machine (its lane ran beside it on i-0c481a7f32b22decf, log `~/.cobaltite/logs/b309-lane4`), and for the 4 CHK results which no commit told.
 
@@ -9,7 +9,7 @@ Tree d4d4ac57ce (4a837c29aa, with 11a1bf9f16). Ended 04:21: `pm_green=no`, for `
 | --- | --- |
 | Gate | green, 715 tests |
 | debug 1/2 (machine 1) | 119 of 119 binaries and the doctests ended, none killed. **1 red: `own_grammar`**, T1268: marks of a user's grammar have no effect (41bffc8aba) |
-| debug 2/2 (beside it) | 250 of 250 binaries started, 4288 tests passed, 0 failed, **8 killed after 900 s at a load of 610**: `into_moves`, `from_moves`, `call_cases`, `file_cases`, `mf_record_locks`, `usage_bytes`, `descriptions`, `sql` of the Java crate. They have no result yet |
+| debug 2/2 (beside it) | 250 of 250 binaries started, 4288 tests passed, 0 failed, **8 killed after 900 s at a load of 610**: `into_moves`, `from_moves`, `call_cases`, `file_cases`, `mf_record_locks`, `usage_bytes`, `descriptions`, `sql` of the Java crate. Run again there on the same tree, two at a time, without that limit: **all 8 green** |
 | three_ways whole (machine 3) | green, 67633 programs, 34 tests |
 | Oracle, PL/SQL, settings, SJIS | green on both machines |
 | Golden full | green, 510 + 459 + 2 files, 0 differ |
@@ -17,9 +17,10 @@ Tree d4d4ac57ce (4a837c29aa, with 11a1bf9f16). Ended 04:21: `pm_green=no`, for `
 | MQ | green, 20 + 8 |
 | Coverage of Java (machine 2) | green |
 
-- **Running since 04:20 on i-0c481a7f32b22decf:** `forms` alone, for its time (816 s on machine 1, of these 787 s CPU, so probably over 5 minutes alone too), then the 8 killed ones, two at a time, limit 1800 s.
+- **Alone or two at a time** (log `b309-lane4/rerun`): `forms` 90 s alone, so it is no fault of its own (816 s on machine 1 came from the load); `into_moves` 291 s, `from_moves` 321 s, `descriptions` 280 s, `file_cases` 249 s, `call_cases` 195 s, `sql` 120 s, `usage_bytes` 75 s, `mf_record_locks` 73 s.
+- **So on tree d4d4ac57ce every binary has a result, and `own_grammar` is the only red.**
 - **Joined behind the full test:** 9ccbcf715c, tip 80143dfc48, 0 warnings. Its message has the `Changed-results` line for CHK-139, 140, 143a, 143b; with it all 286 changed results are told.
-- **Then on the same machine, on 80143dfc48:** file_cases, call_cases, compile, three_ways whole, NIST compiled, the crates llvm and native.
+- **Running since 04:36 on the same machine, on 80143dfc48:** file_cases, call_cases, compile, three_ways whole, NIST compiled, the crates llvm and native.
 - **Waits for T1268's correction** (branch t1268-own-grammar, no commit yet): own_grammar, uses, forms, graph cases.
 <!-- /full -->
 
