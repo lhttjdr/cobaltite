@@ -117,7 +117,7 @@
 | 除 GnuCOBOL 外的所有方言：[重命名多个项或一个组的级别 66](move.md#多个项或一个组的级别-66) `MOVE` 到数或编辑项，或者数 `MOVE` 到它，也包括 `READ` 和 `RETURN` 的 `INTO`，以及 `WRITE`、`REWRITE` 和 `RELEASE` 的 `FROM` | 字符被当作数，或以错误 163 停止；数给出它的数字 | 与组相同，移动字节 | 移动一个重定义同一存储的 `PIC X` 项 |
 | IBM 和 Micro Focus：[重命名一个组的级别 66](move.md#重命名一个组的级别-66-在哪些地方也按组处理)与国家字符项比较、与位数据项之间 `MOVE`，或用在 `STOP RUN`、`EXIT PROGRAM` 和 `GOBACK` 的 `GIVING` 之后 | 当作基本项 | 与该组相同：比较和移动字节；被调用程序中 `GIVING` 之后不足 4 字节的项被拒绝 | 使用重定义该组的 `PIC X` 项；`GIVING` 之后使用 `COMP-5` 项 |
 | IBM、ISO 1985、Micro Focus 和 GnuCOBOL：[`WRITE ... FROM`、`REWRITE ... FROM` 和 `RELEASE ... FROM`](write-from.md)，如果向记录的 `MOVE` 会被拒绝，或有指令对它起作用：字母与数字、索引、对象引用、`HOST-NUMMOVE`、`TRUNC"ACU"` | 不按这些规则写出 | 与 `MOVE` 相同：运行前拒绝、在写出之前停止，或按 PICTURE 截断 | [该页面对每种情况的说明](write-from.md#哪些程序受影响) |
-| 使用 `STICKY-LINKAGE"2"` 的 Micro Focus：[用户函数旁边的数据项，而该引用省略了某个形参的实参](functions.md#sticky-linkage2-与省略的实参)，另一处引用把这个数据项给了同一形参，例如 `K + NEXT-ONE (X)`，而别处有 `NEXT-ONE (X K)` | 可以运行，取函数留下的值 | 运行前拒绝 | 在前一条语句中把结果 `MOVE` 到一个数据项，或给出全部实参 |
+| 使用 `STICKY-LINKAGE"2"` 的 Micro Focus：语句中有[省略了实参的用户函数，或调用程序的用户函数](#省略实参的函数)，而旁边还有另一个函数或数据项，例如 `K + NEXT-ONE (X)` 或 `IF PUREF (X) = 1 OR PUREF (Y)` | 可以运行，函数与旁边内容的求值次序没有手册说明 | 运行前拒绝；如果某个 `WHEN` 已匹配，而后面的 `WHEN` 含有这种函数，运行可能停止 | 给出全部实参，或在前一条语句中把结果 `MOVE` 到一个数据项 |
 | Micro Focus，编译后的程序：[`CALL … GIVING RETURN-CODE`](library-routines.md) 所调用程序的 `RETURN-CODE` 中是失败的字节流文件例程（如 `CBL_CLOSE_FILE`）的状态 | 以一个没有页面说明的数继续运行 | 运行在该处以 `UCA053` 停止，与 `run` 和 Java 相同 | 不带 `GIVING` 调用并与 0 比较，或在被调用的程序中把自己的数 `MOVE` 到 `RETURN-CODE` |
 | 所有方言：带 [`CORRESPONDING` 的 `ADD` 或 `SUBTRACT`](numbers.md#corresponding-与-binary-long-和-pic-xn-comp-x)，其两个组中有同名的 `BINARY-CHAR`、`BINARY-SHORT`、`BINARY-LONG` 或 `BINARY-DOUBLE` 项，对 Micro Focus 还有带 `COMP-X` 或 `COMP-5` 的 `PIC X(n)` 项 | 不作提示地漏掉这些对 | 与其他各对一样相加、相减。使用 Micro Focus 时，放不下的结果会结束运行，或执行 `ON SIZE ERROR` | 需要旧结果时，给两项之一换一个名称；否则写 `ON SIZE ERROR`，或使用更大的项 |
 | Micro Focus：[用户函数的 `PIC X` 结果](functions.md#组项作为结果)与 DBCS 类数据项比较，或在 `NCHAR"2"` 下与 NCHAR 类数据项比较 | 可以运行，按组项处理 | 运行前拒绝，与 `PIC X` 数据项一样 | 把结果 `MOVE` 到一个组项，再用它比较 |
@@ -2534,3 +2534,20 @@ W IS A
 - 图：照常运行 `analyze`。版本改变后，上层（`--base`）会重新包含所有单元，因此带有新的 `copy`。只有列在 `kept` 中、源程序现在无法读取的程序仍保留底层的 `copy`：请改正其源程序，再运行一次 `analyze`（[单元](../ai/graph-export/units.md#单元键与清单)）。
 - 整条由 `REPLACE` 写出、并在同一文本中出现两次的语句，Java 仍然拒绝。请直接写出该语句，或用 `COPY`。
 - **整个由 `REPLACE` 写在两个 `EVALUATE` 中的 `WHEN`，在 Java 中仍会走错分支**，而且没有消息。请直接写出该 `WHEN`。
+
+## 省略实参的函数
+
+**受影响的程序：** 使用 `STICKY-LINKAGE"2"` 的用户函数的 Micro Focus 程序，其中有引用省略了实参（自己省略，或在另一个函数内部省略），或者引用了会调用程序的函数。这种引用旁边可以写什么，见[用户函数](functions.md#sticky-linkage2-与省略的实参)；凡是不符合的语句，无论是否执行到，都在运行前拒绝；只有 `WHEN` 可能略过这种函数时，如下表最后一行，才在运行到该处时停止。例如在 `PUREF (X K)` 和 `BUMP (X K)` 之后，其中 `PUREF` 把两个形参相加，`BUMP` 给第二个形参加 1，`VIAB` 只用一个实参引用 `BUMP`，`CALLER` 调用一个程序，`CHANGE` 改变自己的形参：
+
+| 语句 | 以前的 Cobaltite | 现在 | 改写为 |
+| --- | --- | --- | --- |
+| `COMPUTE Z = K + VIAB (X)` | 106，而另一种次序得到 105 | 拒绝 | `MOVE VIAB (X) TO J`，再 `K + J` |
+| `COMPUTE Z = Y + BUMP (X)` | 可以运行 | 拒绝 | `Y + BUMP (X K)` |
+| `COMPUTE Z = Y + CALLER (X)`、`ADD CALLER (X) TO Y`、`MOVE CALLER (X) TO T (J)`、`IF CALLER (X) = Y` | 可以运行 | 拒绝 | 把 `CALLER (X)` 先 `MOVE` 到数据项，再使用该数据项 |
+| `IF PUREF (X) = 1 OR PUREF (Y)`、`= 1 OR PUREF (Y K2)`、`= 1 OR CHANGE (Y)` | 可以运行 | 拒绝 | `PUREF (X K)` 和 `PUREF (Y K)`，或先 `MOVE` |
+| `IF ONE (X) = 1 OR CALLER (Y)`，其中 `ONE` 只做计算 | 可以运行 | 拒绝 | `MOVE CALLER (Y) TO J`，再 `= 1 OR J` |
+| `EVALUATE PUREF (X) WHEN CHANGE (Y)` | 可以运行 | 拒绝 | `EVALUATE PUREF (X K)`，或先 `MOVE` |
+| `IF PUREF (X K) = 1 OR PUREF (Y K2)`，而源代码别处有 `PUREF (X)` | 可以运行；后面的 `PUREF (X)` 使用 `K2` | 拒绝 | `MOVE PUREF (X K) TO J`，再 `J = 1 OR PUREF (Y K2)` |
+| `EVALUATE 16 WHEN 16 ... WHEN PUREF (Y K2)`，而源代码别处有 `PUREF (X)` | 第一个 `WHEN` | 运行在第一个 `WHEN` 处停止 | 先 `MOVE PUREF (Y K2) TO J`，再 `WHEN J` |
+
+**处理方法：** 按消息所说修改语句。没有使用 `STICKY-LINKAGE"2"` 的程序不受影响。

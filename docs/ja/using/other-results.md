@@ -117,7 +117,7 @@
 | GnuCOBOL 以外のすべての方言：[複数の項目または集団を改名するレベル 66](move.md#複数の項目または集団のレベル-66) の数や編集項目への `MOVE`、または数からの `MOVE`。`READ` と `RETURN` の `INTO`、`WRITE`、`REWRITE`、`RELEASE` の `FROM` も | 文字を数とした、またはエラー 163 で止まった。数はその数字を入れた | 集団項目と同じくバイトを移す | 同じ記憶域を再定義する `PIC X` の項目を移す |
 | IBM と Micro Focus：[集団 1 つを改名するレベル 66](move.md#集団を改名するレベル-66-がほかに集団として扱われる場所)を各国語項目と比較するもの、ビットデータ項目との間で `MOVE` するもの、`STOP RUN`、`EXIT PROGRAM`、`GOBACK` の `GIVING` の後に書くもの | 基本項目として扱った | その集団と同じ：バイトを比較し、移す。呼ばれたプログラムの `GIVING` の後の 4 バイトより短いものは拒否する | その集団を再定義する `PIC X` の項目を使う。`GIVING` の後には `COMP-5` の項目を使う |
 | IBM、ISO 1985、Micro Focus、GnuCOBOL：[`WRITE ... FROM`、`REWRITE ... FROM`、`RELEASE ... FROM`](write-from.md) で、レコードへの `MOVE` が拒否されるか、指令が効くもの：英字と数、指標、オブジェクト参照、`HOST-NUMMOVE`、`TRUNC"ACU"` | この規則なしに書いた | `MOVE` と同じ：実行前に拒否、書く前に停止、または PICTURE に切り捨て | [それぞれの場合の対処](write-from.md#影響を受けるプログラム) |
-| `STICKY-LINKAGE"2"` を指定した Micro Focus：[利用者関数の隣にある項目で、その参照がパラメーターの引数を省略しているもの](functions.md#sticky-linkage2-と省略した引数)。別の参照がこの項目を同じパラメーターに渡している場合で、`NEXT-ONE (X K)` が別の所にあるときの `K + NEXT-ONE (X)` など | 動き、関数が残した値を使った | 実行の前に拒否する | 前の文で結果を項目に `MOVE` するか、引数をすべて書く |
+| `STICKY-LINKAGE"2"` を指定した Micro Focus：[引数を省略した利用者関数、またはプログラムを呼び出す利用者関数](#引数を省略した関数)があり、その横に別の関数か項目がある文。`K + NEXT-ONE (X)` や `IF PUREF (X) = 1 OR PUREF (Y)` など | 動いたが、関数と横にあるものを評価する順序はどのページも述べていない | 実行の前に拒否する。このような関数のある `WHEN` より前の `WHEN` が一致すると、実行が止まることがある | 引数をすべて書くか、前の文で結果を項目に `MOVE` する |
 | Micro Focus、コンパイルしたプログラム：[`CALL … GIVING RETURN-CODE`](library-routines.md) で呼び出したプログラムの `RETURN-CODE` に、失敗したバイトストリームファイルのルーチン（`CBL_CLOSE_FILE` など）の状態があるもの | どのページにもない数で続いた | `run` や Java と同じく、そこで `UCA053` により実行が止まる | `GIVING` なしで呼び出して 0 と比較するか、呼び出されるプログラムで自分の数を `RETURN-CODE` に `MOVE` する |
 | すべての方言：[`CORRESPONDING` を指定した `ADD` や `SUBTRACT`](numbers.md#binary-long-や-pic-xn-comp-x-のある-corresponding) で、2 つの集団項目に同じ名前の `BINARY-CHAR`、`BINARY-SHORT`、`BINARY-LONG`、`BINARY-DOUBLE` の項目、Micro Focus では `COMP-X` か `COMP-5` を指定した `PIC X(n)` の項目もあるもの | この組を何も言わずに飛ばした | ほかの組と同じように加算、減算する。Micro Focus では、収まらない結果で実行が終わるか、`ON SIZE ERROR` が実行される | 以前の結果が必要なら、2 つの項目の一方に別の名前を付ける。そうでなければ `ON SIZE ERROR` を書くか、大きい項目を使う |
 | Micro Focus：[利用者関数の `PIC X` の結果](functions.md#結果としての集団項目)と、DBCS クラスの項目、または `NCHAR"2"` での NCHAR クラスの項目との比較 | 集団項目と同じように動いた | `PIC X` の項目と同じように、実行の前に拒否する | 結果を集団項目に `MOVE` し、それを比較する |
@@ -2534,3 +2534,20 @@ W IS A
 - グラフ：いつもどおり `analyze` を実行してください。版が変わると、上の層（`--base`）にはすべての単位が改めて入るので、新しい `copy` も入ります。`kept` に挙がったプログラム、つまりソースを今は読めないものだけは、下の層の `copy` のままです。ソースを直してから、もう一度 `analyze` を実行してください（[単位](../ai/graph-export/units.md#単位キーマニフェスト)）。
 - 全体を `REPLACE` が書き、一つのテキストに 2 回現れる文は、Java では今も拒否されます。その文を直接書くか、`COPY` を使ってください。
 - **二つの `EVALUATE` の中で全体を `REPLACE` が書く `WHEN` は、Java では今も誤った分岐に進みます**。メッセージは出ません。その `WHEN` を直接書いてください。
+
+## 引数を省略した関数
+
+**影響を受けるプログラム：** `STICKY-LINKAGE"2"` を指定した利用者関数のある Micro Focus のプログラムで、参照が引数を省略しているもの（別の関数の中で省略している場合も含む）、またはプログラムを呼び出す関数を参照しているものです。そのような参照の横に書けるものは[利用者関数](functions.md#sticky-linkage2-と省略した引数)にあります。それに合わない文は、制御が達するかどうかに関係なく、実行の前に拒否します。ただし、下の表の最後の行のように `WHEN` がその関数を省くことがある場合は、実行がそこで止まります。たとえば `PUREF (X K)` と `BUMP (X K)` の後の次の文です。`PUREF` は二つのパラメーターを足し、`BUMP` は二番目のパラメーターに 1 を足し、`VIAB` は引数一つで `BUMP` を参照し、`CALLER` はプログラムを呼び出し、`CHANGE` は自分のパラメーターを変えます。
+
+| 文 | 以前の Cobaltite | 現在 | 書き方 |
+| --- | --- | --- | --- |
+| `COMPUTE Z = K + VIAB (X)` | 106。逆の順序では 105 | 拒否する | `MOVE VIAB (X) TO J` の後に `K + J` |
+| `COMPUTE Z = Y + BUMP (X)` | 動いた | 拒否する | `Y + BUMP (X K)` |
+| `COMPUTE Z = Y + CALLER (X)`、`ADD CALLER (X) TO Y`、`MOVE CALLER (X) TO T (J)`、`IF CALLER (X) = Y` | 動いた | 拒否する | `CALLER (X)` を項目に `MOVE` し、その項目を使う |
+| `IF PUREF (X) = 1 OR PUREF (Y)`、`= 1 OR PUREF (Y K2)`、`= 1 OR CHANGE (Y)` | 動いた | 拒否する | `PUREF (X K)` と `PUREF (Y K)`、または `MOVE` |
+| `IF ONE (X) = 1 OR CALLER (Y)`。`ONE` は計算だけをする | 動いた | 拒否する | `MOVE CALLER (Y) TO J` の後に `= 1 OR J` |
+| `EVALUATE PUREF (X) WHEN CHANGE (Y)` | 動いた | 拒否する | `EVALUATE PUREF (X K)`、または `MOVE` |
+| `IF PUREF (X K) = 1 OR PUREF (Y K2)`。ソースの別の所に `PUREF (X)` がある | 動いた。後の `PUREF (X)` は `K2` を使った | 拒否する | `MOVE PUREF (X K) TO J` の後に `J = 1 OR PUREF (Y K2)` |
+| `EVALUATE 16 WHEN 16 ... WHEN PUREF (Y K2)`。ソースの別の所に `PUREF (X)` がある | 最初の `WHEN` | 実行が最初の `WHEN` で止まる | 先に `MOVE PUREF (Y K2) TO J`、その後に `WHEN J` |
+
+**対処：** メッセージのとおりに文を直してください。`STICKY-LINKAGE"2"` を指定していないプログラムには影響しません。
