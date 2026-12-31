@@ -30,6 +30,7 @@ Found by the design of T1306. Pro*COBOL and OpenESQL: two EXEC SQL INCLUDE ... E
 - 2027-01-01 01:07 grammar-engineer: d512986c0a: code, rows, tests, guide. Green: source_cases, copy_left, debugging_lines (run1), guide_replace, all of parser, cobol, grammars, semantics, interp, docs tests (run2), conditions 15/15, design_cases 5/5 (run3); check of the workspace without warnings. Not submitted: the gap has no design.
 - 2027-01-01 01:12 grammar-engineer: 1bad1e687d (difference to d512986c0a): `Places::begins_line` also ends an open comment-entry; design step 1, RPL-094 (g1) and RPL-095 (g2) in MF, IBM, GC, guide in en, zh, ja. Rows RPL-*, PCS-02x, guide_replace, conditions, docs tests green (run4.log). Design submitted; golden full, semantics, interp, results_of_run under way.
 - 2027-01-01 01:51 grammar-engineer: bf8c1cd79f submitted. batch308 e7adb9f6de merged (a6ba58bfdc). RPL-096 new, a guard: a comment-entry with EXEC SQL behind a REPLACE on the line of PROGRAM-ID. Without --dialect REPLACE ends as with IBM, the default. golden full 0 differ, results_of_run 1 changed and told, precheck ok (first one red for the form of the Changed-results line).
+- 2027-01-01 01:59 grammar-engineer: return answered: cd81262216, words in three languages, RPL-097, no code; submitted.
 
 ## Time
 
@@ -38,10 +39,11 @@ Found by the design of T1306. Pro*COBOL and OpenESQL: two EXEC SQL INCLUDE ... E
 - 2026-12-31 23:24 → 2026-12-31 23:38 internal-designer (T1323 and T1331 together)
 - 2026-12-31 23:40 → 2027-01-01 00:36 grammar-engineer (code; 56 min, most of it waiting for a machine; then stopped by the usage limit)
 - 2027-01-01 01:07 → 2027-01-01 01:51 grammar-engineer (code, 44 min)
+- 2027-01-01 01:57 → 2027-01-01 01:59 grammar-engineer (return of the code, 2 min)
 
 ## Result
 
-Commits d512986c0a, 1bad1e687d, a6ba58bfdc (join), bf8c1cd79f on t1323; submitted 2027-01-01 01:51, waits for the code review. Logs in selfcheck/T1323-logs.
+Commits d512986c0a, 1bad1e687d, a6ba58bfdc (join), bf8c1cd79f, cd81262216 on t1323; first submitted 2027-01-01 01:51, waits for the code review. Logs in selfcheck/T1323-logs.
 
 Affected: programs which relied on a REPLACE beyond END PROGRAM (IBM, ISO 1985, Fujitsu, RM, ACUCOBOL-GT, NonStop; Micro Focus with both on one line) or in a comment-entry (every dialect): docs/using/replace.md#end-of-replace and other-results.md, with the way out and a tested example.
 

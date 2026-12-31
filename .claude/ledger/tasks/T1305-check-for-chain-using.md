@@ -11,7 +11,7 @@ worktree: /home/demo/Workspaces/koopa-rs-t1369
 branch: t1369
 depends: [T1369]
 claims: []
-progress: 45
+progress: 90 (code handed over)
 ---
 
 ## Brief
@@ -28,7 +28,7 @@ Found by the integration cases of delivery 306 (264, 266 b and d; it/B306-result
 
 ## Time
 
-- see T1369 (both designs in one session)
+- see T1369 (both designs in one session, and the code of both)
 - 2026-12-31 21:16 → 2026-12-31 22:08 task-investigator (both studies, T1333 and T1305, together 52 min, much of it waiting for the build)
 
 ## Result

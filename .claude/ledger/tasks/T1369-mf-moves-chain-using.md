@@ -11,7 +11,7 @@ worktree: /home/demo/Workspaces/koopa-rs-t1369
 branch: t1369
 depends: []
 claims: []
-progress: 45
+progress: 90 (code handed over)
 batch: -
 ---
 
@@ -34,7 +34,8 @@ Slice 3 of studies/T1272.md.
 
 ## Time
 
-- 2026-12-31 23:39 → (open) runtime-engineer
+- 2026-12-31 23:39 → 2027-01-01 00:35 runtime-engineer (then the usage limit)
+- 2027-01-01 00:51 → 2027-01-01 01:59 runtime-engineer (T1369 and T1305 together; about half of it waiting for the pool)
 - 2026-12-31 22:27 → 2026-12-31 23:19 internal-designer (T1369 and T1305 together)
 - 2026-12-31 23:27 → 2026-12-31 23:34 internal-designer (both, after the return)
 
