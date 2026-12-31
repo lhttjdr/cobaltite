@@ -1,0 +1,135 @@
+pool-run: took i-0cf5d474bea9efec0 (0 other runs there)
+    Finished `test` profile [optimized] target(s) in 0.11s
+     Running tests/call_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/a39a9dc1ddfd1ea7/out/call_cases-a39a9dc1ddfd1ea7)
+
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 0.10s
+25 of 161 cases (COBALTITE_CASES)
+test address_cases ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 12 filtered out; finished in 3.80s
+
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 1.10s
+  Executable tests/address_beside_parameters.rs (/home/ubuntu/t/debug/build/cobaltite-cli/0c549a38f6eb0546/out/address_beside_parameters-0c549a38f6eb0546)
+    Finished `test` profile [optimized] target(s) in 0.11s
+     Running tests/address_beside_parameters.rs (/home/ubuntu/t/debug/build/cobaltite-cli/0c549a38f6eb0546/out/address_beside_parameters-0c549a38f6eb0546)
+
+running 10 tests
+test the_guide_on_setting_the_address_of_a_redefining_item_p443 ... FAILED
+test check_for_tells_the_changed_message_p443 ... FAILED
+test the_length_of_an_address_which_is_not_known_hrcdrhcdir92 ... ok
+    Finished `dev` profile [optimized] target(s) in 0.10s
+test check_for_tells_the_refusals_and_check_and_lint_do_not_p264 ... ok
+test gnucobol_refusals_keep_every_message_p443 ... ok
+test the_other_refusals_stay_their_own_hrlhlhdpf602_hrlhlhpdf90d ... ok
+test an_address_which_another_program_sets_is_refused_at_each_level_hrlhlhpdf804 ... ok
+test sticky_linkage_and_one_parameter_hrcdrhcdir6s_hrlhlhpdf40k ... ok
+test the_point_uca078_and_its_warning_hrlhlhpdfc03 ... ok
+test the_guide_on_an_address_beside_parameters_hrlhlhpdfc03 ... ok
+
+failures:
+
+---- the_guide_on_setting_the_address_of_a_redefining_item_p443 stdout ----
+
+thread 'the_guide_on_setting_the_address_of_a_redefining_item_p443' (163831) panicked at apps/cobaltite-cli/tests/address_beside_parameters.rs:298:13:
+A, as it does not have storage of its own, nor is it a parameter
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- check_for_tells_the_changed_message_p443 stdout ----
+
+thread 'check_for_tells_the_changed_message_p443' (163825) panicked at apps/cobaltite-cli/tests/address_beside_parameters.rs:344:9:
+assertion `left == right` failed: ibm: {"command":"check","diagnostics":[{"id":"check.syntax.error","kind":"syntax","position":{"column":8,"copy":[],"end_column":14,"end_line":1,"file":"P.cbl","line":1},"severity":"error","text":"Incomplete parse. Last successful match: sourceUnit < compilationGroup. The text which could not be parsed starts at 1:16."},{"id":"check.syntax.unparsable","kind":"syntax","position":{"copy":[],"file":"P.cbl"},"refused_by":["run","compile","java"],"severity":"error","text":"Could not parse P.cbl"}],"exit":1,"files":["P.cbl"],"for":{"compile":{"complete":false,"refused":1,"withheld":0},"java":{"complete":false,"refused":1,"withheld":0},"run":{"complete":false,"refused":1,"withheld":0}},"summary":{"errors":2,"infos":0,"warnings":0},"version":1}
+  left: (Some(1), 1)
+ right: (Some(0), 0)
+
+
+failures:
+    check_for_tells_the_changed_message_p443
+    the_guide_on_setting_the_address_of_a_redefining_item_p443
+
+test result: FAILED. 8 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.15s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test address_beside_parameters`
+error: 1 target failed:
+    `-p cobaltite-cli --test address_beside_parameters`
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on shared package cache
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 3.59s
+  Executable tests/graph_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/353ef7426cd063d4/out/graph_cases-353ef7426cd063d4)
+    Finished `test` profile [optimized] target(s) in 0.11s
+     Running tests/graph_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/353ef7426cd063d4/out/graph_cases-353ef7426cd063d4)
+
+running 1 test
+test set_address_of_a_redefining_item_p264 ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 64 filtered out; finished in 0.17s
+
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 4.53s
+  Executable tests/compile.rs (/home/ubuntu/t/debug/build/cobaltite-cli/c46549513f6d1887/out/compile-c46549513f6d1887)
+    Finished `test` profile [optimized] target(s) in 0.11s
+     Running tests/compile.rs (/home/ubuntu/t/debug/build/cobaltite-cli/c46549513f6d1887/out/compile-c46549513f6d1887)
+
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 0.10s
+2 of 694 cases (COBALTITE_CASES)
+test compiled_programs_do_what_run_does ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 69 filtered out; finished in 0.42s
+
+   Compiling proc-macro2 v1.0.107
+   Compiling serde_core v1.0.230
+   Compiling serde v1.0.230
+   Compiling quote v1.0.47
+   Compiling syn v3.0.10
+   Compiling serde_derive v1.0.230
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling cobaltite-semantics v0.1.0 (/home/ubuntu/src/crates/cobaltite-semantics)
+   Compiling cobaltite-grammars v0.1.0 (/home/ubuntu/src/crates/cobaltite-grammars)
+   Compiling cobaltite-parser v0.1.0 (/home/ubuntu/src/crates/cobaltite-parser)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-ir v0.1.0 (/home/ubuntu/src/crates/cobaltite-ir)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+    Finished `test` profile [optimized] target(s) in 42.91s
+  Executable tests/micro_focus.rs (/home/ubuntu/t/debug/build/cobaltite-interp/6580b044ea379e32/out/micro_focus-6580b044ea379e32)
+    Finished `test` profile [optimized] target(s) in 0.11s
+     Running tests/micro_focus.rs (/home/ubuntu/t/debug/build/cobaltite-interp/6580b044ea379e32/out/micro_focus-6580b044ea379e32)
+
+running 2 tests
+test address_of_a_redefining_item_outside_linkage_p443 ... ok
+test pointers ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 248 filtered out; finished in 0.08s
+
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+    Finished `test` profile [optimized] target(s) in 0.97s
+  Executable tests/design_cases.rs (/home/ubuntu/t/debug/build/cobaltite-rules/717b02df795f241d/out/design_cases-717b02df795f241d)
+  Executable tests/manual_pages.rs (/home/ubuntu/t/debug/build/cobaltite-rules/80960a400e589b81/out/manual_pages-80960a400e589b81)
+    Finished `test` profile [optimized] target(s) in 0.08s
+     Running tests/design_cases.rs (/home/ubuntu/t/debug/build/cobaltite-rules/717b02df795f241d/out/design_cases-717b02df795f241d)
+
+running 5 tests
+test faults_of_a_design_page_are_found ... ok
+test faults_of_a_case_table_are_found ... ok
+test defects_of_host_variables_have_their_programs ... ok
+test design_pages_name_what_is_there_and_no_tasks ... ok
+test case_tables_name_tests_which_are_there ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.74s
+
+
+running 3 tests
+     Running tests/manual_pages.rs (/home/ubuntu/t/debug/build/cobaltite-rules/80960a400e589b81/out/manual_pages-80960a400e589b81)
+test ids_of_pages_in_other_forms ... ok
+test ids_of_pages ... ok
+test cited_pages_are_tested ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.16s
+
+pool-run: sccache: Compile requests 27 Cache hits 14 Cache misses 2 Non-cacheable calls 10 

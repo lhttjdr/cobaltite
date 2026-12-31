@@ -2,7 +2,7 @@
 id: T1144
 title: "MF user functions: conditions and EVALUATE without points (T1144 slices 1+2)"
 short: "MF 自定义函数：条件与 EVALUATE 定点（切片 1+2）"
-state: blocked
+state: doing
 priority: high
 size: M
 estimate_h: 4.5

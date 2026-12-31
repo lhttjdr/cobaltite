@@ -52,3 +52,4 @@ valid	P27 two indexed descriptions of several lengths, both only read: the guide
 valid	P28 two record descriptions (FBR-209, 220), a size with which G alone gets 00 (215), each pair of modes for 2 records (210, 223), the file read by both names (214)	selfcheck/T0702-logs/tests.log
 cause	guide and rows were written for records of one length, and several lengths were not followed through them; each row named beside 193 to 223 was compared with its test, 193, 216 and 217 narrowed or corrected too	design/cases/files-between-runs.tsv
 cause	one trial (IBM with RECORD VARYING, where READ had 04) was stated for every dialect and form; a sentence about a result now names only what was run in each dialect and form it covers	docs/using/other-results.md
+cause	tests take the first match of a name in a page of the guide, and nothing said when it was there twice (OLD-FILE, LONGER); they fail now on a second one	apps/cobaltite-cli/tests/only/mod.rs

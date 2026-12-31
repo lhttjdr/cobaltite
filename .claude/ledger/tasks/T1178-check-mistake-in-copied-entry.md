@@ -2,7 +2,7 @@
 id: T1178
 title: check does not name a mistake in a data entry that comes from a copybook
 short: check：COPY 进来的条目写错只报“不确定”
-state: blocked
+state: doing
 priority: high
 size: M
 estimate_h: 2
@@ -31,6 +31,7 @@ Evidence: studies/T1171-points-1.md, point 3.
 - 2026-12-31 15:47 → 16:03 internal-designer (16 min)
 - 2026-12-31 16:09 → 16:16 internal-designer (7 min)
 - 2026-12-31 16:22 → 16:25 internal-designer (3 min)
+- 2026-12-31 18:05 → (open) engineer
 
 ## Log
 

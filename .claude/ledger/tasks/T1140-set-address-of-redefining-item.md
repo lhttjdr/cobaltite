@@ -2,7 +2,7 @@
 id: T1140
 title: SET ADDRESS OF an item of LINKAGE that has REDEFINES (IBM, Micro Focus)
 short: SET ADDRESS OF 带 REDEFINES 的项
-state: blocked
+state: doing
 priority: high
 size: S
 estimate_h: 3.5

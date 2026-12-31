@@ -1,9 +1,9 @@
-# AOV 和 AOE（2026-12-31 18:05）
+# AOV 和 AOE（2026-12-31 18:15）
 
 由 `rebuild-board.js` 从任务文件生成，不要手改。范围：未完成的高优先级任务，以及它们等待的任务。
 
 - **关键路径：** 任务管理服务：画面和 API（39 h），共 **39 h**。
-- 未完成 63 个，剩余估计 246.8 h；有先后关系的 34 个，独立的 29 个。
+- 未完成 65 个，剩余估计 253.3 h；有先后关系的 36 个，独立的 29 个。
 - 工时是估计值，进度 100% 而在审查或修改中的任务按 0 计。时间按「谁都不用等机器和人手」计算，所以是最短时间。
 
 ## AOV
@@ -23,6 +23,8 @@
 | [T1048](tasks/T1048-mf-user-functions-c.md) | MF 自定义函数：原型与 REPOSITORY | todo | 5 h | 7.6 h | 12.6 h | 34 h | 39 h | 26.4 h | T1047 |
 | [T1203](tasks/T1203-mf-contained-returning.md) | Micro Focus：内含程序带 RETURNING 被拒绝 | merge-queue | 0.2 h | 0 h | 0.2 h | 29.3 h | 29.5 h | 29.3 h |  |
 | [T1202](tasks/T1202-mf-any-length-rest.md) | Micro Focus ANY LENGTH：其余 7 片 | todo | 9.5 h | 0.2 h | 9.8 h | 29.5 h | 39 h | 29.3 h | T1203 |
+| [T1304](tasks/T1304-join-check.md) | 尽早发现合并冲突：合并检查脚本与接口公告 | doing | 4 h | 0 h | 4 h | 30 h | 34 h | 30 h |  |
+| [T1314](tasks/T1314-yes-rows-without-a-test.md) | 用例表写着已测、其实没有测试的行 | todo | 5 h | 4 h | 9 h | 34 h | 39 h | 30 h | T1304 |
 | [T1268](tasks/T1268-graph-open-places.md) | 流程图：没分析到的位置一律标明未知 | doing | 4.6 h | 0 h | 4.6 h | 30.4 h | 34.9 h | 30.4 h |  |
 | [T1139](tasks/T1139-storage-given-away.md) | 分析：交出去的存储跟踪到底 | 卡住 | 4.1 h | 4.6 h | 8.6 h | 34.9 h | 39 h | 30.4 h | T1268 |
 | [T1213](tasks/T1213-debug-lines-analysis.md) | check/lint/流程图：WITH DEBUGGING MODE 时调试行被当注释 | merge-queue | 0 h | 0 h | 0 h | 32 h | 32 h | 32 h |  |
@@ -30,7 +32,7 @@
 | [T1313](tasks/T1313-find-copybooks-inclusions.md) | find copybooks：漏报部分引入 | todo | 1 h | 6 h | 7 h | 38 h | 39 h | 32 h | T1306 |
 | [T1228](tasks/T1228-marks-lost.md) | 未定义字节的标记丢失：CANCEL 后、RETURNING 后 | todo | 4 h | 0 h | 4 h | 32.5 h | 36.5 h | 32.5 h |  |
 | [T1263](tasks/T1263-return-several-lengths.md) | SORT 文件多种记录长度时 RETURN 读到未定义字节 | todo | 2.5 h | 4 h | 6.5 h | 36.5 h | 39 h | 32.5 h | T1228 |
-| [T1144](tasks/T1144-mf-function-id-conditions-receivers.md) | MF 自定义函数：条件与 EVALUATE 定点（切片 1+2） | 卡住 | 2.5 h | 0 h | 2.5 h | 32.5 h | 35 h | 32.5 h |  |
+| [T1144](tasks/T1144-mf-function-id-conditions-receivers.md) | MF 自定义函数：条件与 EVALUATE 定点（切片 1+2） | doing | 2.5 h | 0 h | 2.5 h | 32.5 h | 35 h | 32.5 h |  |
 | [T1292](tasks/T1292-mf-function-id-evaluate-receivers.md) | MF 自定义函数：EVALUATE 与 MOVE/算术接收方 | todo | 4 h | 2.5 h | 6.5 h | 35 h | 39 h | 32.5 h | T1144 |
 | [T1125](tasks/T1125-root-java-checks.md) | 根源：Java 的检查靠手写重复 | doing | 1.4 h | 0 h | 1.4 h | 33.6 h | 35 h | 33.6 h |  |
 | [T1273](tasks/T1273-record-area-undefined-bytes.md) | 短记录后面写出未赋值的字节，没有提示 | todo | 4 h | 1.4 h | 5.4 h | 35 h | 39 h | 33.6 h | T1217, T1125 |
@@ -66,22 +68,22 @@
 | [T1198](tasks/T1198-mf-screen-places.md) | Micro Focus 屏幕：越界字段停止、光标、$SET RM/XOPEN | todo | 5 h | 0 h | 5 h | 34 h | 39 h | 34 h |  |
 | [T1288](tasks/T1288-uar-exact-functions-39-digits.md) | 39 位精确函数（UAR012 后续） | todo | 5 h | 0 h | 5 h | 34 h | 39 h | 34 h |  |
 | [T1156](tasks/T1156-shared-storage-rest.md) | 根源：重叠判断统一（其余步骤） | 卡住 | 4.8 h | 0 h | 4.8 h | 34.2 h | 39 h | 34.2 h |  |
-| [T1304](tasks/T1304-join-check.md) | 尽早发现合并冲突：合并检查脚本与接口公告 | doing | 4 h | 0 h | 4 h | 35 h | 39 h | 35 h |  |
 | [T1207](tasks/T1207-mqi-known-bytes.md) | MQ：只检查实际用到的字节 | todo | 3.5 h | 0 h | 3.5 h | 35.5 h | 39 h | 35.5 h |  |
 | [T0955](tasks/T0955-points-settled-by-examples.md) | 示例定论的 SQL 未定点 | 卡住 | 3.2 h | 0 h | 3.2 h | 35.8 h | 39 h | 35.8 h |  |
 | [T1278](tasks/T1278-mf-uca037-urr048.md) | Micro Focus：带原型的 CALL 检查；同进程记录锁关闭时的状态 | todo | 3 h | 0 h | 3 h | 36 h | 39 h | 36 h |  |
 | [T1152](tasks/T1152-mf-exec-text-name.md) | MF：EXEC 文本名 | todo | 2.3 h | 0 h | 2.3 h | 36.8 h | 39 h | 36.8 h |  |
-| [T1135](tasks/T1135-java-linkage-with-address.md) | Java：被调用程序中的地址项 | 卡住 | 2.2 h | 0 h | 2.2 h | 36.8 h | 39 h | 36.8 h |  |
+| [T1135](tasks/T1135-java-linkage-with-address.md) | Java：被调用程序中的地址项 | doing | 2.2 h | 0 h | 2.2 h | 36.8 h | 39 h | 36.8 h |  |
 | [T1291](tasks/T1291-t1251-java-sign-display.md) | Java：URR070 带符号 DISPLAY 符号在前 | todo | 2 h | 0 h | 2 h | 37 h | 39 h | 37 h |  |
 | [T1298](tasks/T1298-lint-plain-write.md) | 提醒：MF 报表中不带 ADVANCING 的 WRITE 会连成一行 | doing | 2 h | 0 h | 2 h | 37 h | 39 h | 37 h |  |
 | [T1305](tasks/T1305-check-for-chain-using.md) | MF：check 应提前说明 CHAIN USING 无法传参 | todo | 2 h | 0 h | 2 h | 37 h | 39 h | 37 h |  |
 | [T1309](tasks/T1309-mf-move-as-typedef.md) | MF：MOVE 指针 AS 类型 被拒绝（合法写法） | todo | 2 h | 0 h | 2 h | 37 h | 39 h | 37 h |  |
 | [T1310](tasks/T1310-mf-oo-file-panic.md) | MF 面向对象：方法使用 OBJECT 段里的文件时崩溃 | todo | 2 h | 0 h | 2 h | 37 h | 39 h | 37 h |  |
-| [T1140](tasks/T1140-set-address-of-redefining-item.md) | SET ADDRESS OF 带 REDEFINES 的项 | 卡住 | 1.9 h | 0 h | 1.9 h | 37.1 h | 39 h | 37.1 h |  |
+| [T1140](tasks/T1140-set-address-of-redefining-item.md) | SET ADDRESS OF 带 REDEFINES 的项 | doing | 1.9 h | 0 h | 1.9 h | 37.1 h | 39 h | 37.1 h |  |
 | [T1262](tasks/T1262-dat001-behind-table.md) | check：可变长表的字节改由后面项目显示时误报未使用 | 卡住 | 1.9 h | 0 h | 1.9 h | 37.1 h | 39 h | 37.1 h |  |
 | [T1279](tasks/T1279-mf-exit-status-255.md) | Micro Focus：运行错误后的退出状态应为 255 | todo | 1.6 h | 0 h | 1.6 h | 37.4 h | 39 h | 37.4 h |  |
+| [T1316](tasks/T1316-copy-chain-of-include-in-ir-and-java.md) | Java：同一成员 INCLUDE 两次被误拒；run 的位置缺 copy | doing | 1.5 h | 0 h | 1.5 h | 37.5 h | 39 h | 37.5 h |  |
 | [T1277](tasks/T1277-procobol-level49-justified.md) | Pro*COBOL：level 49 的 VARCHAR 文本带 JUSTIFIED 被误拒 | todo | 1.4 h | 0 h | 1.4 h | 37.7 h | 39 h | 37.7 h |  |
-| [T1178](tasks/T1178-check-mistake-in-copied-entry.md) | check：COPY 进来的条目写错只报“不确定” | 卡住 | 1 h | 0 h | 1 h | 38 h | 39 h | 38 h |  |
+| [T1178](tasks/T1178-check-mistake-in-copied-entry.md) | check：COPY 进来的条目写错只报“不确定” | doing | 1 h | 0 h | 1 h | 38 h | 39 h | 38 h |  |
 | [T1276](tasks/T1276-mf-redefinition-defaultbyte.md) | Micro Focus：较长的重定义尾部填成 X"00" 而不是空格 | 卡住 | 0.8 h | 0 h | 0.8 h | 38.2 h | 39 h | 38.2 h |  |
 | [T1285](tasks/T1285-graph-read-file-flags-128.md) | 流程图：标志 128 的 CBL_READ_FILE 被当成写了缓冲区 | 卡住 | 0.6 h | 0 h | 0.6 h | 38.4 h | 39 h | 38.4 h |  |
 | [T1242](tasks/T1242-modifier-in-subscript.md) | 下标里的部分引用被当成字段本身的：另外 15 处 | merge-queue | 0 h | 0 h | 0 h | 39 h | 39 h | 39 h |  |
