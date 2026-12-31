@@ -8,8 +8,8 @@ size: M
 estimate_h: 4.5
 depends: [T0048]
 claims: []
-progress: 0
-updated: 2026-12-31 21:18
+progress: 45
+updated: 2026-12-31 23:52
 kind: code
 phases: [study, design, code, unit]
 ---
@@ -27,3 +27,8 @@ Found by T0048 slice 1 (task file, Notes for others). Undefined bytes are then s
 - 2026-12-31 23:13 pm: study passed; slice A also: DISPLAY at a position asks as DISPLAY does; FREE and ALLOCATE INITIALIZED take their marks (valid program stops today). ACCEPT at a position stays, told in the guide. 4.5 h with slice B (INITIALIZE, also REPLACING).
 - 2026-12-31 23:38 internal-designer: design in branch t1228 (097793083b, on t1125-checks-3), worktree koopa-rs-t1228: design/checks-of-operations.md section 5, rows CHK-169 to 202. Slice A: stored_into without Option; forget_own, own_watched, forget_changed, end_forgotten, forget_reads, Cobol.forget go; stores which define first: RETURN, ACCEPT at a position, the frame, forget(gone). Slice B: INITIALIZE only by its pieces. Not in the study, now in the design: LOCAL-STORAGE of the next call stops a valid program (CHK-178); Java shows undefined bytes in a section with parameters, HOSTFD (CHK-186) and after INITIALIZE of a record with a NULL (CHK-199); Java has to carry at RELEASE FROM (CHK-177); ACCEPT at a position, reports, a CD and PERFORM with parameters keep a program from carrying (CHK-172, 183).
 - 2026-12-31 23:38 internal-designer: later tasks build on it. T1340: marks made in LOCAL-STORAGE at each entry go with forget(gone) and with the frame; Java has to add marks to Area.saved and restore. T1263: marks made at RETURN stay until the next RETURN defines the record; made after that define. T1273: WRITE after INITIALIZE of a record with FILLER stops (CHK-193) until its warning takes the place of the stop.
+- 2026-12-31 23:48 internal-designer: after return 1 (495aa13ae4): P15: what finds an item of a screen statement is asked where it is found, by one list (`finds`) for all statements; CHK-203 to 208.
+- 2026-12-31 23:51 runtime-engineer: code begun; batch308 joined into t1228 (61b6111022), clean
+
+## Time
+- 2026-12-31 23:50 → (open) runtime-engineer

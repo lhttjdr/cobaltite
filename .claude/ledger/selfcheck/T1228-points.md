@@ -22,3 +22,4 @@ For the code (no return):
 - `results_of_run` with the real change, slice B included: open since the study; each program which newly stops by name.
 - Order in the frame: `restore_frame` defines the ranges first, then gives the marks back; `forget` of LOCAL-STORAGE after the result was taken (lib.rs:2149, cbl_came_back), so that marks of a result (`Marks::pass`, MUF-237) are not lost.
 - `knows` alone also stands in described.rs:525, cics.rs:409, strings.rs:39 and 215, emit.rs:4921 and 5044: read, each has its marks taken elsewhere; the comment which the page asks for has to say where.
+- Round 2 (495aa13ae4), P15 answered. `move_item` (TO of a screen item) does not go through `find`: in `run` it asks through `operation`, compiled through the locator. One program more beside CHK-207: only ZZ is typed and GN stays undefined, so finding E(GN) has to stop in both.

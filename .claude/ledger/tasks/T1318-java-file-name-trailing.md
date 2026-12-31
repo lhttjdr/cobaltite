@@ -2,7 +2,7 @@
 id: T1318
 title: Java keeps spaces and a null at the end of a file name
 short: Java：文件名末尾的空格和空字符没去掉
-state: doing
+state: merge-queue
 priority: high
 size: S
 estimate_h: 1.5
@@ -11,8 +11,8 @@ worktree: /home/demo/Workspaces/koopa-rs-t1318
 branch: t1318
 depends: []
 claims: []
-progress: 70
-batch: -
+progress: 100
+batch: 309
 ---
 
 ## Brief
@@ -53,3 +53,4 @@ Slice b: one cut in the private constructor of CobolFile (`Cobol.trimmedEnd`). F
 Affected: translated Java programs with spaces or x"00" at the end of a literal in ASSIGN or VALUE OF FILE-ID; docs/using/other-results.md, "Spaces at the end of a file name in Java".
 
 ## Notes for others
+- 2027-01-01 00:09 pm: unit passed; slices a and b go with delivery 309, slice c is T1382. T1210 is closed with it.

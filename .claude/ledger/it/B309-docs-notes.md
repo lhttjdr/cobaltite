@@ -9,3 +9,5 @@
 - T1318 (t1318, 4ce95ca0f6): the new ends of file_cases.txt, design/cases/files.tsv and docs/evidence/README.md one behind the other, not with merge-file --union (it mixes the cases); then apply selfcheck/T1318-logs/after-t1298.patch (second cut for LPT1). Closes T1210.
 - T1323 and T1331 (on T1178) both add rows at the end of copy-replace.tsv.
 - T1265 slice 1 and T1278 rest on t1150-2 (T1150, T1286): join that first.
+- branches evid-1231 (in b308-docs already) and evid-0101 (dede6cf3b6): two evidence sections to be taken in.
+- T1318 after after-t1298.patch: repeat FILES-1219, 1232, 1233, 1460, 1462, 1488, 1489, the guide's test and dev_stdout_is_a_device_however_it_is_redirected.

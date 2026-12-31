@@ -24,3 +24,8 @@ control	is_typedef for the name, not type_of_operand: DAT-957 turns red; pointer
 control	no-typedef before the types: DAT-955; the version: DAT-958, 965; same USAGE: DAT-947; exactly one side a pointer: DAT-961 is outside	by reading
 control	step 1 of the tree for Micro Focus alone: DAT-966 (GnuCOBOL)	by reading
 question	cases.md: every operand form (qualified, subscript, EXTERNAL, LINKAGE, several receivers): DAT-940 to 945; every analysis: DAT-967 to 972, GRF-170 to 173	selfcheck/T1309-matrix.tsv
+when	P14 SET changes for Micro Focus from level 23 alone; below it, IBM and GC: KIND2, TYPE1 and NOPE behind a receiver run in run, compiled and Java, and go on (DAT-973 to 975); the condition is Micro Focus and colons, as GC has colons too	selfcheck/T1309-logs/set-as.log
+claim	P15 the English pages of 11.0 and 12.0 have no sentence on data pointers, the Japanese one of 11.0 has it: corrected	../../reference/micro-focus/visual-cobol-11.0-en/coCjRdkXPXzYULBDaoBD8g.html
+reader	P16 who looks for identifier in sending: gift, move_statement, texts.rs change (grep sending): in the design with what each does with addressOf	crates/cobaltite-semantics/src/calls.rs:2200 crates/cobaltite-semantics/src/texts.rs:335
+told	which programs stop: one kind of SET, from level 23; the guide says so and names who is not affected	selfcheck/T1309-logs/with-the-code.md
+cause	first return: a new step was put into the common comparison without asking what SET does at each version and dialect; searched: each step of types_match and of move_address against VC-2.1, no version, IBM and GC	selfcheck/T1309-logs/set-as.log

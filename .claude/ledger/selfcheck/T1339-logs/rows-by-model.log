@@ -1,0 +1,141 @@
+MUF-446-01	as the row	runs	COMPUTE Z = X + ADDUP (X Y)	wanted: 00054
+MUF-446-02	as the row	runs	COMPUTE Z = ADDUP (X Y) + X	wanted: 00054
+MUF-446-03	as the row	runs	COMPUTE Z = V + ADDUP (X Y)	wanted: 00054
+MUF-446-04	as the row	runs	COMPUTE Z = T (J) + ADDUP (T (I) Y)	wanted: 00033
+MUF-446-05	as the row	runs	ADD X Y ADDUP (X Y) GIVING Z	wanted: 00084
+MUF-446-06	as the row	runs	SUBTRACT X FROM ADDUP (X Y) GIVING Z	wanted: 00030
+MUF-446-07	as the row	runs	MULTIPLY X BY ADDUP (X Y) GIVING Z	wanted: 00504
+MUF-446-08	as the row	runs	DIVIDE ADDUP (X Y) BY X GIVING Z	wanted: 00003
+MUF-446-09	as the row	runs	COMPUTE Z = X + TWICE (X)	wanted: 00038
+MUF-446-10	as the row	runs	DISPLAY G NTXT (X)	wanted: 0012ABCD
+MUF-446-11	as the row	runs	DISPLAY A TXT (A)	wanted: WXYZWXYZ
+MUF-446-12	not by the model: the modifier
+MUF-446-13	not by the model: the modifier
+MUF-447-01	not by the model: receivers: rule 1, one condition
+MUF-447-02	not by the model: receivers: rule 1, one condition
+MUF-447-03	not by the model: receivers: rule 1, one condition
+MUF-447-04	not by the model: receivers: rule 1, one condition
+MUF-447-05	not by the model: receivers: rule 1, one condition
+MUF-447-06	not by the model: receivers: rule 1, one condition
+MUF-447-07	not by the model: receivers: rule 1, one condition
+MUF-447-08	not by the model: receivers: rule 1, one condition
+MUF-447-09	not by the model: receivers: rule 1, one condition
+MUF-447-10	not by the model: receivers: rule 1, one condition
+MUF-447-11	not by the model: receivers: rule 1, one condition
+MUF-447-12	not by the model: receivers: rule 1, one condition
+MUF-448-01	not by the model: an address, one storage by CALL
+MUF-448-02	not by the model: an address, one storage by CALL
+MUF-448-03	not by the model: an address, one storage by CALL
+MUF-448-04	not by the model: an address, one storage by CALL
+MUF-448-05	not by the model: an address, one storage by CALL
+MUF-448-06	not by the model: an address, one storage by CALL
+MUF-448-07	not by the model: an address, one storage by CALL
+MUF-449-01	as the row	runs	COMPUTE Z = ONE (1) + ONE (2)	wanted: 00005
+MUF-449-02	as the row	runs	COMPUTE Z = ONE (X) - ONE (Y - 25) + ONE (X)	wanted: 00020
+MUF-449-03	as the row	runs	COMPUTE Z = X * ONE (X) + ADDUP (X Y)	wanted: 00198
+MUF-449-04	as the row	runs	DISPLAY TXT (A) NTXT (X) TXT (A)	wanted: WXYZABCDWXYZ
+MUF-449-05	as the row	runs	ADD ONE (X) ONE (Y) TO X Y	wanted: 0056 0074
+MUF-449-06	as the row	runs	DIVIDE ONE (Y) BY ONE (I) GIVING Z REMAINDER T (I)	wanted: 00010002000300040005
+MUF-449-07	as the row	runs	COMPUTE Z = TWICE1 (X)	wanted: 00026
+MUF-450-01	as the row	runs	COMPUTE Z = ONE (Y) + SHOW (X)	wanted: ACTIVATED 0012/00043
+MUF-450-02	as the row	runs	COMPUTE Z = ONE (Y) + SHOW (X) + ONE (Y)	wanted: ACTIVATED 0012/00074
+MUF-450-03	as the row	runs	COMPUTE Z = SHOW (X) + ONE (Y) + ONE (Y)	wanted: ACTIVATED 0012/00074
+MUF-450-04	as the row	operand	COMPUTE Z = ONE (Y) + SHOW (X) + ONE (X)	wanted: !the function SHOW can change the operand X beside it
+MUF-450-05	as the row	operand	COMPUTE Z = ONE (X) + CHANGE (X)	wanted: !the function CHANGE can change the operand X beside it
+MUF-450-06	as the row	two	COMPUTE Z = SHOW (X) + SHOW (Y) + ONE (K)	wanted: !the functions SHOW and SHOW in one statement
+MUF-450-07	as the row	two	COMPUTE Z = SHOW (X) + ONE (K) + SHOW (Y)	wanted: !the functions SHOW and SHOW in one statement
+MUF-450-08	as the row	two	COMPUTE Z = ONE (K) + SHOW (X) + SHOW (Y)	wanted: !the functions SHOW and SHOW in one statement
+MUF-450-09	as the row	runs	COMPUTE Z = ONE (Y) + TEMP (X)	wanted: 00044
+MUF-450-10	as the row	two	COMPUTE Z = TEMP (X) + TEMP (Y)	wanted: !the functions TEMP and TEMP in one statement
+MUF-450-11	as the row	operand	COMPUTE Z = X + LOOP (X)	wanted: !the function LOOP can change the operand X beside it
+MUF-450-12	as the row	runs	COMPUTE Z = X + TEMP (X + 0)	wanted: 00025
+MUF-450-13	as the row	operand	COMPUTE Z = ONE (X) + TEMP (X)	wanted: !the function TEMP can change the operand X beside it
+MUF-450-14	as the row	runs	MOVE SHOW (X) TO K. COMPUTE Z = K + SHOW (Y)	wanted: ACTIVATED 0012/ACTIVATED 0030/00042
+MUF-657-01	as the row	runs	COMPUTE Z = SHOW (X) + OVER (0)	wanted: ACTIVATED 0012/*
+MUF-451-01	as the row	runs	IF ADDUP (1 2) + ADDUP (3 4) = 10 DISPLAY "YES" ELSE DISPLAY "NO" END-IF	wanted: YES
+MUF-455-01	not by the model: the analyses
+MUF-451-02	as the row	runs	IF X = ADDUP (X Y) DISPLAY "YES" ELSE DISPLAY "NO" END-IF	wanted: NO
+MUF-451-03	as the row	runs	IF ONE (X) + ONE (I) = 1 OR 15 DISPLAY "YES" ELSE DISPLAY "NO" END-IF	wanted: YES
+MUF-451-04	as the row	runs	IF 3 = ONE (X) OR ONE (I) + ONE (I) DISPLAY "YES" ELSE DISPLAY "NO" END-IF	wanted: NO
+MUF-451-05	as the row	runs	IF 4 = ONE (X) OR ONE (I) + ONE (I) DISPLAY "YES" ELSE DISPLAY "NO" END-IF	wanted: YES
+MUF-451-06	as the row	runs	IF ONE (I) + ONE (I) = ONE (X) OR ONE (J) + ONE (I) OR X - 8 DISPLAY "YES" ELSE DISPLAY "NO" END-IF	wanted: YES
+MUF-451-07	as the row	runs	IF ONE (Y) + SHOW (X) = 1 OR ONE (Y) + 12 DISPLAY "YES" ELSE DISPLAY "NO" END-IF	wanted: ACTIVATED 0012/ACTIVATED 0012/YES
+MUF-451-08	as the row	two	IF ONE (I) + SHOW (X) = 1 OR ONE (I) + SHOW (Y) DISPLAY "YES" ELSE DISPLAY "NO" END-IF	wanted: !the functions SHOW and SHOW in one statement
+MUF-451-09	as the row	operand	IF ONE (X) + ONE (I) = 1 OR CHANGE (X) DISPLAY "YES" ELSE DISPLAY "NO" END-IF	wanted: !the function CHANGE can change the operand X beside it
+MUF-451-10	as the row	runs	IF ONE (X) NOT = X AND ONE (X) > X DISPLAY "YES" ELSE DISPLAY "NO" END-IF	wanted: YES
+MUF-451-11	as the row	two	IF SHOW (X) + SHOW (Y) = 42 DISPLAY "YES" ELSE DISPLAY "NO" END-IF	wanted: !the functions SHOW and SHOW in one statement
+MUF-451-12	as the row	runs	IF ONE (X) + ONE (Y) > 40 AND < 45 DISPLAY "YES" ELSE DISPLAY "NO" END-IF	wanted: YES
+MUF-451-13	not by the model: a loop
+MUF-451-14	not by the model: a loop
+MUF-451-15	as the row	runs	IF TXT (A) = A AND TXT (A) = TXT (A) DISPLAY "YES" END-IF	wanted: YES
+MUF-452-01	as the row	runs	EVALUATE X + ADDUP (X Y) WHEN 1 DISPLAY "A" WHEN 54 DISPLAY "B" END-EVALUATE	wanted: B
+MUF-452-02	as the row	runs	EVALUATE ONE (X) + ONE (Y) WHEN X + ONE (Y) DISPLAY "A" WHEN ONE (X) + 31 DISPLAY "B" END-EVALUATE	wanted: B
+MUF-452-03	as the row	runs	EVALUATE X WHEN ONE (I) THRU ONE (Y) DISPLAY "A" WHEN OTHER DISPLAY "B" END-EVALUATE	wanted: A
+MUF-452-04	as the row	runs	EVALUATE ONE (X) ALSO ONE (X) WHEN 13 ALSO X DISPLAY "A" WHEN X + 1 ALSO ONE (X) DISPLAY "B" END-EVALUATE	wanted: B
+MUF-452-05	as the row	runs	EVALUATE X WHEN ONE (Y) + SHOW (K) DISPLAY "A" WHEN 12 DISPLAY "B" END-EVALUATE	wanted: ACTIVATED 0004/B
+MUF-452-06	as the row	runs	EVALUATE ONE (Y) + SHOW (K) WHEN 35 DISPLAY "A" WHEN 12 DISPLAY "B" END-EVALUATE	wanted: ACTIVATED 0004/A
+MUF-452-07	not by the model: a stop at the run, not a refusal
+MUF-452-08	as the row	two	EVALUATE X WHEN SHOW (Y) + SHOW (K) DISPLAY "A" END-EVALUATE	wanted: !the functions SHOW and SHOW in one statement
+MUF-452-09	as the row	runs	EVALUATE ONE (X) + ONE (I) WHEN = 1 OR ONE (X) + 2 DISPLAY "A" WHEN > ONE (X) DISPLAY "B" END-EVALUATE	wanted: A
+MUF-452-10	as the row	operand	EVALUATE ONE (Y) + ONE (X) WHEN CHANGE (X) DISPLAY "A" END-EVALUATE	wanted: !the function CHANGE can change the operand X beside it
+MUF-452-11	as the row	runs	EVALUATE TRUE WHEN ONE (X) + ONE (I) = X + 3 DISPLAY "A" END-EVALUATE	wanted: A
+MUF-453-01	as the row	kept	MOVE PUREF (X K) TO Z.     COMPUTE Z = PUREF (X) + CHANGE (K)	wanted: !the function CHANGE can change K, which PUREF keeps from a reference before with STICKY-LINKAGE"2"
+MUF-453-02	as the row	runs	MOVE PUREF (X K) TO Z.     COMPUTE Z = PUREF (X) + CHANGE (Y)	wanted: 00023
+MUF-453-03	as the row	runs	MOVE PUREF (X K) TO Z.     COMPUTE Z = PUREF (X) + K	wanted: 00020
+MUF-453-04	as the row	runs	MOVE PUREF (X K) TO Z.     COMPUTE K = PUREF (X)	wanted: 00016
+MUF-453-05	as the row	runs	MOVE PUREF (X K) TO Z.     COMPUTE Z = PUREF (X) + PUREF (Y)	wanted: 00050
+MUF-453-06	as the row	runs	MOVE PUREF (X K) TO Z.     COMPUTE Z = PUREF (X K) + PUREF (Y K2)	wanted: 00096
+MUF-453-07	as the row	link	MOVE PUREF (X K) TO Z.     COMPUTE Z = PUREF (X) + PUREF (Y K2)	wanted: !the function PUREF gives the parameter Q of PUREF, which PUREF beside it keeps from a reference before with S
+MUF-453-08	as the row	link	MOVE PUREF (X K) TO Z.     COMPUTE Z = PUREF (Y K2) + PUREF (X)	wanted: !the function PUREF gives the parameter Q of PUREF, which PUREF beside it keeps from a reference before with S
+MUF-453-09	as the row	link	MOVE PUREF (X K) TO Z.     COMPUTE Z = PUREF (X) + PUREF (Y 7)	wanted: !the function PUREF gives the parameter Q of PUREF, which PUREF beside it keeps from a reference before with S
+MUF-453-10	as the row	runs	MOVE PUREF (X K) TO Z.     MOVE PUREF (X) TO Z. COMPUTE Z = Z + PUREF (Y K2)	wanted: 00096
+MUF-453-11	as the row	runs	MOVE PUREF (X K) TO Z.     COMPUTE Z = PUREF (X) + ONE (Y)	wanted: 00047
+MUF-453-12	as the row	link	MOVE PUREF (X K) TO Z.     IF PUREF (X) = 1 OR PUREF (Y K2) DISPLAY "YES" ELSE DISPLAY "NO" END-IF	wanted: !the function PUREF gives the parameter Q of PUREF, which PUREF beside it keeps from a reference before with S
+MUF-453-13	as the row	runs	MOVE PUREF (X K) TO Z.     IF PUREF (X) = 1 OR PUREF (Y K2) = 80 DISPLAY "YES" ELSE DISPLAY "NO" END-IF	wanted: YES
+MUF-453-14	as the row	runs	MOVE PUREF (X K) TO Z.     IF PUREF (X) + CHANGE (Y) = 1 OR 3 DISPLAY "YES" ELSE DISPLAY "NO" END-IF	wanted: NO
+MUF-453-15	as the row	kept	MOVE PUREF (X K) TO Z.     IF PUREF (X) + CHANGE (K) = 1 DISPLAY "YES" ELSE DISPLAY "NO" END-IF	wanted: !the function CHANGE can change K, which PUREF keeps from a reference before with STICKY-LINKAGE"2"
+MUF-453-16	as the row	link	MOVE PUREF (X K) TO Z.     EVALUATE PUREF (X) WHEN PUREF (Y K2) DISPLAY "A" WHEN 16 DISPLAY "B" WHEN 62 DISPLAY "C" END-EVALUATE	wanted: !the function PUREF gives the parameter Q of PUREF, which PUREF beside it keeps from a reference before with S
+MUF-453-17	as the row	runs	without the directive: COMPUTE Z = PUREF (X K) + PUREF (Y K2)	wanted: 00096
+MUF-454-01	as the row	kept	MOVE PUREF (X K) TO Z.     COMPUTE Z = VIA (X) + CHANGE (K)	wanted: !the function CHANGE can change K, which VIA keeps from a reference before with STICKY-LINKAGE"2"
+MUF-454-02	as the row	link	MOVE PUREF (X K) TO Z.     COMPUTE Z = VIA (X) + PUREF (Y K2)	wanted: !the function PUREF gives the parameter Q of PUREF, which VIA beside it keeps from a reference before with STI
+MUF-454-03	as the row	link	MOVE PUREF (X K) TO Z.     COMPUTE Z = GIVER (X) + PUREF (Y)	wanted: !the function GIVER gives the parameter Q of PUREF, which PUREF beside it keeps from a reference before with S
+MUF-454-04	as the row	operand	MOVE BUMP (X K) TO Z.     COMPUTE Z = K + VIAB (X)	wanted: !the function VIAB can change the operand K beside it
+MUF-454-05	as the row	runs	MOVE PUREF (X K) TO Z.     COMPUTE Z = VIA (X) + PUREF (Y)	wanted: 00138
+MUF-454-06	as the row	runs	MOVE PUREF (X K) TO Z.     COMPUTE Z = VIA (X) + CHANGE (Y)	wanted: 00111
+MUF-454-07	as the row	runs	MOVE BUMP (X K) TO Z.     COMPUTE Z = Y + VIAB (X)	wanted: 00130
+MUF-454-08	as the row	runs	MOVE PUREF (X K) TO Z.     COMPUTE Z = GIVER (X) + PUREF (Y K)	wanted: 00234
+MUF-454-09	not by the model: a called program
+MUF-454-10	not by the model: a called program
+MUF-454-11	not by the model: a called program
+MUF-656-01	not by the model: unchecked subscripts
+MUF-656-02	not by the model: unchecked subscripts
+MUF-656-03	not by the model: unchecked subscripts
+MUF-656-04	not by the model: unchecked subscripts
+MUF-656-05	not by the model: unchecked subscripts
+MUF-656-06	not by the model: unchecked subscripts
+MUF-453-18	as the row	runs	MOVE PUREF (X K) TO Z.     MOVE CHANGE (K) TO K2. COMPUTE Z = PUREF (X) + K2	wanted: 00022
+MUF-453-19	as the row	runs	MOVE PUREF (X K) TO Z.     MOVE PUREF (Y K2) TO J. COMPUTE Z = PUREF (X) + J	wanted: 00142
+MUF-454-12	not by the model: a called program
+MUF-454-13	not by the model: a called program
+MUF-454-14	not by the model: a called program
+MUF-448-08	not by the model: an address, one storage by CALL
+MUF-448-09	not by the model: an address, one storage by CALL
+MUF-277-01	as the row	two	COMPUTE Z = FC (1) + FC (2)	wanted: !the functions FC and FC in one statement
+MUF-278-01	as the row	operand	COMPUTE Z = X + FC (X)	wanted: !the function FC can change the operand X beside it
+MUF-278-02	as the row	operand	COMPUTE Z = V + FC (X)	wanted: !the function FC can change the operand V beside it
+MUF-278-03	as the row	operand	COMPUTE Z = T (J) + FC (T (I))	wanted: !the function FC can change the operand T (J) beside it
+MUF-279-01	not by the model: a receiver
+MUF-279-02	not by the model: a receiver
+MUF-277-02	not by the model: an argument
+MUF-283-01	not by the model: its place
+MUF-453-20	as the row	two links	COMPUTE Z = PUREF (X K) + PUREF (Y K2); then PUREF (X)	wanted: !the functions PUREF and PUREF in one statement
+MUF-453-21	as the row	runs	COMPUTE Z = PUREF (X K) + PUREF (Y K); then PUREF (X)	wanted: 00050/00016
+MUF-453-22	as the row	runs	COMPUTE Z = X + PUREF (X K2); then PUREF (X)	wanted: 00074/00062
+MUF-453-23	not by the model: a stop at the run, not a refusal
+MUF-453-24	not by the model: a stop at the run, not a refusal
+MUF-453-25	as the row	runs	EVALUATE PUREF (X K) WHEN 1 DISPLAY "A" WHEN 16 DISPLAY "B" END-EVALUATE; then PUREF (X)	wanted: B/00016/00016
+MUF-453-26	as the row	two links	EVALUATE PUREF (X K) WHEN 1 DISPLAY "A" WHEN PUREF (Y K2) DISPLAY "B" WHEN 16 DISPLAY "C" END-EVALUATE; then PUREF (X)	wanted: !the functions PUREF and PUREF in one statement
+MUF-453-27	as the row	runs	IF PUREF (X K) = 1 OR PUREF (Y K2) = 80 DISPLAY "YES" END-IF; then PUREF (X)	wanted: YES/00016/00062
+MUF-454-15	as the row	runs	MOVE PUREF (X K) TO Z.     COMPUTE Z = GIVER (X) + GIVER (Y). DISPLAY Z. MOVE PUREF (X) TO Z	wanted: 00400/00112
+X-again-01	not by the model: no row
+94 statements of rows by the model, 0 other than the row

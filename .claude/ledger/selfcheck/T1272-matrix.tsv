@@ -69,7 +69,7 @@ INITIALIZE ALPHANUMERIC BY	S with 1a2b	X(6)	DIALECT"OS390"	run, compiled, Java	m
 INITIALIZE ALPHANUMERIC BY	S with 1a2b	X(6)	DIALECT"COBOL370"	run, compiled, Java	moved	MDR-721
 INITIALIZE, SOURCE	S with 1a2b	X(6)	DIALECT"ENTCOBOL" NOHOST-NUMMOVE	run, compiled, Java	runs	MDR-722
 INITIALIZE	S with "1  2"	X(6)	HOST-NUMMOVE SPZERO	run; compiled and Java refuse SPZERO	stops with the words of SPZERO	MDR-723
-SOURCE	S with "1  2"	X(6)	HOST-NUMMOVE SPZERO	run; compiled and Java refuse SPZERO	printed	MDR-723
+SOURCE	S with "1  2"	X(6)	HOST-NUMMOVE SPZERO	run; compiled and Java refuse SPZERO	printed	MDR-725
 INITIALIZE	S with 1a2b	X(6)	$SET between two statements	run, compiled, Java	moved	MDR-724
 DISPLAY of a screen	FROM S with 1a2b	X(4), 9(4)	HOST-NUMMOVE	run, compiled; Java refuses screens	shown; 9(4): error 163	SCR-300
 DISPLAY of a screen	USING S with 1a2b	X(4), 9(4)	HOST-NUMMOVE	run, compiled; Java refuses screens	shown; 9(4): error 163	SCR-300

@@ -21,3 +21,5 @@ For the code (no return):
 - Expiry can be more than 999 999 999 where the queue manager does not enforce the limit (395), so "no value of these fields" is not strictly true of the filler 1 019 435 685; say it, or fill Expiry with a negative number other than -1.
 - DynamicQName at MQOPEN: with an ObjectType other than MQOT_Q it is certain that the name is no model queue, so it need not be asked for (446).
 - First step stays `mq.sh` of T1228-fc: no program with a marked argument has come to the CALL yet.
+- Round 2 (495aa13ae4), P13 and P14 answered. Look at DataLength for the filler BEFORE the refusal of a negative DataLength, else each 2033 ends the run with that message.
+- `can_arise` with MQCONN: see what else it turns on or refuses in compiled programs which only CALL by an item (their output stays that of today); one such program in the unit test.

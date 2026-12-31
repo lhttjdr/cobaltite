@@ -16,3 +16,15 @@ P11 LINAGE, ASSIGN to an item of OBJECT-STORAGE, RECORD VARYING, RELATIVE KEY: t
 P12 SD in OBJECT stays refused ("belongs to another program"); is the text right, and is SORT USING or GIVING a file of OBJECT reachable at all?
 P13 IBM: refused before anything runs, page 162, in run, check and Java, at the FILE SECTION and not at the first OPEN.
 P14 The guide says who is affected (compiled programs that shared a file between objects by accident: 48) with EXTERNAL or CLASS-OBJECT as a remedy that was run.
+
+Added by the design review (3b0a45d282, returned):
+
+P15 (missed before) The mirror of MFC-048: K `INHERITS FROM C WITH DATA` and K itself has a `FILE SECTION` in the paragraph, C has none. Today `run` and compiled show "    0 00050", then "00005 10008 00001", exit 0, for N1 5, N2 8 (`t.cbl c.cbl k.cbl`, K with `FD H`, `01 HR PIC X(4)`): the record of K stands before the copied data. Refused as MFC-048, also with both files; CLASS-OBJECT too; EXTERNAL and class body of K as remedies, each run.
+P16 (missed before) Two places end an object by "finalize" of Base: the arm `"finalize"` (interp/src/objects.rs:1014, native/src/objects.rs:675) and `go_on_finalizing` (interp/src/objects.rs:1575, native/src/objects/finalizing.rs:83), for an element of a collection without a method of its own ("removeFirstandFinalize", "removeLastandFinalize", "deepFinalizeWithDepth"). Java has one (`library`, Cobol.java:16904). One function for both, and a row through a collection in the three ways.
+P17 For the coder: the page says FILES-1530 to FILES-1565, the table ends at 1564.
+
+Added by the second design review (c68c50b48a, passed), for the coder:
+
+P18 The first step of the code is the web search for UOO134, recorded in docs/evidence. Finds it a page, the rows FILES-1548 and 1549 and the words go back to the design. No refusal is committed before it.
+P19 "Before" in the row on WITH DATA is not whole: a file in BOTH paragraphs with record areas of one length runs right today though both classes use their data (`mirboth`, round2.log: 5 8 1 2, then 5 9), and is refused now. Correct the sentence "right only where one of the two classes used its data" in the design and in the guide (en, zh, ja).
+P20 MFC-056 has two programs: EXTERNAL is refused by Java (`mirext`), the class body runs there (`mirbody`). Two rows, or the test names the way of each.

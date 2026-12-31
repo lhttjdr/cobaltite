@@ -972,7 +972,7 @@ goback.
 --- out
 A
 --- told moving S with spaces in it, with HOST-NUMMOVE and SPZERO
-=== mdr-723b the same with SOURCE (HRLHLHRWRI0Z, HRCDRHCDIR8U, HRCDRHCDIR64)
+=== mdr-725 HOST-NUMMOVE and SPZERO: SOURCE of S with "1  2" (HRLHLHRWRI0Z, HRCDRHCDIR8U, HRCDRHCDIR64)
 --- status stops run yes compiled no java no
 --- not yet SPZERO
 $set host-nummove spzero
@@ -1005,7 +1005,7 @@ display "B"
 goback.
 --- out
 A
---- told moving S with spaces in it, with HOST-NUMMOVE and SPZERO
+--- told moving S with HOST-NUMMOVE, as its characters are not a valid number
 === mdr-724 $SET HOST-NUMMOVE between two INITIALIZE: the one before it is not asked (HRLHLHPDF90B, HRCDRHCDIR8U, HHBUCHCOMP08)
 --- status stops run yes compiled yes java yes
 *> none
@@ -1057,9 +1057,7 @@ accept t from day-of-week
 display "B"
 goback.
 --- out
-D S
 00120012
-E T
 B
 === x-rm REPLACING NUMERIC BY 1234567 with a DISPLAY COMP-5 in FASTINIT
 --- status 0 run yes compiled yes java yes

@@ -26,12 +26,14 @@ Found by T1178, on main: with MF and no platform given, run executes both branch
 - 2026-12-31 23:38 internal-designer: 9ecf2d1fe3: round 2, P15: two whole readings of the source in place of one of each condition; rows MIF-076 to 083 new, MIF-068, 075, STR-358 changed; matrix dimension "what is in the branches".
 - 2026-12-31 23:40 internal-designer: 5c07a12132: the message says which platform was read (MIF-084); the second reading only where a source asks for the names (MIF-085). To review: this commit.
 - 2026-12-31 23:41 internal-designer: 85e90cb71a: round 3, the note in the graph too (MIF-082, 084). Cause of the second return: submitted before the condition of the PM was written in.
+- 2026-12-31 23:54 grammar-engineer: batch308 merged (2 conflicts, both unions; not committed until it compiles). Code, 77 programs of MIF-049 to 084, the other tests and the docs written; docs tests green; nothing compiled but cobaltite-cobol. Design step 4 names Session::parse_file_as_check among those which read one platform; it is called by the graph alone, whose rows want both branches. It is Session::checking; corrected in the design.
 
 ## Time
 
 - 2026-12-31 21:17 → 2026-12-31 22:15 task-investigator (58 min for both tasks together, about 40 of them waiting for the build and a loaded machine)
 - 2026-12-31 22:24 → 2026-12-31 23:18 internal-designer (T1323 and T1331 together)
 - 2026-12-31 23:24 → 2026-12-31 23:38 internal-designer (T1323 and T1331 together)
+- 2026-12-31 23:42 → (open) grammar-engineer
 
 ## Result
 

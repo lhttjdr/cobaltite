@@ -32,7 +32,7 @@ mdr-721b	run	other	1	''	M.cbl: error: 2:8: Incomplete parse. Last successful mat
 mdr-721c	run	other	1	''	M.cbl: error: 2:8: Incomplete parse. Last successful match: sourceUnit < compilationGroup. The text which could not be parsed starts at 2:16.	
 mdr-722	run	other	1	''	M.cbl: error: 2:8: Incomplete parse. Last successful match: sourceUnit < compilationGroup. The text which could not be parsed starts at 2:16.	[('o', 'absent')]
 mdr-723	run	other	3	'A\n'	M.cbl:12:1: not supported: a numeric item of USAGE DISPLAY with spaces in it, moved to an item which is not numeric, with SPZERO of Micro Focus, as no manual says what SPZERO does then (HRCDRHCDIR64; old KB 387	
-mdr-723b	run	other	0	'A\nB\n'		
+mdr-725	run	other	0	'A\nB\n'		
 mdr-724	run	other	0	'1a2b  \nB\n'		
 mdr-700	run	other	0	'   1234567.00\n      2491.00\nother\n         0.00\n'		
 mdr-701	run	other	0	'  -1234567.00\n     -2491.00\nother\n'		

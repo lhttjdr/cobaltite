@@ -26,3 +26,4 @@ Slice 3 of studies/T1265.md.
 ## Result
 
 ## Notes for others
+- 2026-12-31 23:54 pm: the rule for loaded programs is in docs/evidence/README.md#mf-call-name-two-files (cypack 3.3.3); setting: loaded or linked; asked the user for the default.

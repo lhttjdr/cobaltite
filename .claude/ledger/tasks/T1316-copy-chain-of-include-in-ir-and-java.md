@@ -30,6 +30,9 @@ studies/T1306.md section 9 (A8): with a member with a statement taken in twice b
 - 2026-12-31 20:30 suites of tests-for.py on 386f6e2e92: 3457 passed, 1 red: three_ways, which found the refusal of CPT-020 and the wrong branch of CPT-044 without a line. Lines added in d3dbe89d18, green.
 - CPT-029 as designed (REPLACING in both COPY) is refused by Micro Focus (HRLHLHCOMP02): the row and its test are for GnuCOBOL. CPT-043 is run and compiled, CPT-044 the same in Java, `defect` (T1324).
 
+- 2026-12-31 21:55 runtime-engineer: return P18: 8efe30f6bd. Tokens which are joined or cut are made in one place, Token::from_pieces, and each range keeps by which statement it was copied in. CPT-045 to 049, core test. main with 307 merged: 3b51166e50 (conflicts only in other-results.md: both sides kept).
+- 2026-12-31 23:55 COPY alone compared (copy-alone.log): graphs of nine folders in two formats and three dialects and of the programs of the review byte for byte the same on 4ffd045c7a and on the branch; coverage the same and joined into one record; each token of 3355 programs with COPY the same as by the old rule, but for one copybook deleted before its analysis. Design e7bfa91b9c.
+
 ## Time
 
 - 2026-12-31 18:13 → 2026-12-31 19:01 internal-designer
@@ -38,7 +41,7 @@ studies/T1306.md section 9 (A8): with a member with a statement taken in twice b
 - 2026-12-31 20:47 → (open) runtime-engineer (return P18)
 
 ## Result
-Design: e638ea4a70. Code: 65b9ef11c2, 386f6e2e92, d3dbe89d18 on t1316 (main b1afb920f3 merged; the branch also has the first design of T1306, fd36a476ee, which it was cut from).
+Design: e638ea4a70. Code: 65b9ef11c2, 386f6e2e92, d3dbe89d18, 8efe30f6bd, 3b51166e50, e7bfa91b9c on t1316 (main 4ffd045c7a with 307 merged; the branch also has the first design of T1306, fd36a476ee, which it was cut from).
 
 - `Token::inclusions` (core) is the one answer; `source_place` of the IR, Java `position`, the graph, json, lint and backend ask it. `Copies` of the IR, the cache of Java and `Places::chain` of the graph are gone.
 - `cobaltite_runtime::coverage_records` joins the records of coverage for run and compiled programs, and asks for the statements which copied the text in, over the four lists and the conditions.
@@ -50,3 +53,4 @@ Affected: docs/using/other-results.md, "A file which EXEC SQL INCLUDE copies in"
 ## Notes for others
 
 - Join: the branch has fd36a476ee, the first round of the design of T1306: bring T1316 as one commit and take design/graph-inclusions.md and its table from 0be8ea259c (the passed one).
+- 2027-01-01 00:04 pm: seen: its tests waited for the pool since about 22:10; large machine since 00:03.

@@ -3,49 +3,49 @@ pointer, untyped	pointer, untyped	no AS	up to level 14	run, compiled, Java, chec
 pointer, untyped	pointer, untyped	no AS	VC 2.1 to 9.0	run, compiled, Java, check	DAT-940, 945, 957
 pointer, untyped	pointer, untyped	no AS	10.0 and later, no version	run, compiled, Java, check	DAT-940, 945, 957
 pointer, untyped	pointer, untyped	AS behind the sender	up to level 14	run, compiled, Java, check	DAT-965: refused for its version
-pointer, untyped	pointer, untyped	AS behind the sender	VC 2.1 to 9.0	run, compiled, Java, check	DAT-958
+pointer, untyped	pointer, untyped	AS behind the sender	VC 2.1 to 9.0	run, compiled, Java, check	DAT-958: refused for its version
 pointer, untyped	pointer, untyped	AS behind the sender	10.0 and later, no version	run, compiled, Java, check	DAT-949, 951
 pointer, untyped	pointer, untyped	AS behind the receiver	up to level 14	run, compiled, Java, check	DAT-965: refused for its version
-pointer, untyped	pointer, untyped	AS behind the receiver	VC 2.1 to 9.0	run, compiled, Java, check	DAT-958
+pointer, untyped	pointer, untyped	AS behind the receiver	VC 2.1 to 9.0	run, compiled, Java, check	DAT-958: refused for its version
 pointer, untyped	pointer, untyped	AS behind the receiver	10.0 and later, no version	run, compiled, Java, check	DAT-950, 951
 pointer, untyped	pointer, untyped	AS an unknown name	up to level 14	run, compiled, Java, check	DAT-965: refused for its version
-pointer, untyped	pointer, untyped	AS an unknown name	VC 2.1 to 9.0	run, compiled, Java, check	DAT-953, 954
+pointer, untyped	pointer, untyped	AS an unknown name	VC 2.1 to 9.0	run, compiled, Java, check	DAT-958: refused for its version
 pointer, untyped	pointer, untyped	AS an unknown name	10.0 and later, no version	run, compiled, Java, check	DAT-953, 954
 pointer, untyped	pointer to the same type	no AS	up to level 14	run, compiled, Java, check	DAT-965: refused for its version
 pointer, untyped	pointer to the same type	no AS	VC 2.1 to 9.0	run, compiled, Java, check	DAT-940, 945, 957
 pointer, untyped	pointer to the same type	no AS	10.0 and later, no version	run, compiled, Java, check	DAT-940, 945, 957
 pointer, untyped	pointer to the same type	AS behind the sender	up to level 14	run, compiled, Java, check	DAT-965: refused for its version
-pointer, untyped	pointer to the same type	AS behind the sender	VC 2.1 to 9.0	run, compiled, Java, check	DAT-958
+pointer, untyped	pointer to the same type	AS behind the sender	VC 2.1 to 9.0	run, compiled, Java, check	DAT-958: refused for its version
 pointer, untyped	pointer to the same type	AS behind the sender	10.0 and later, no version	run, compiled, Java, check	DAT-949, 951
 pointer, untyped	pointer to the same type	AS behind the receiver	up to level 14	run, compiled, Java, check	DAT-965: refused for its version
-pointer, untyped	pointer to the same type	AS behind the receiver	VC 2.1 to 9.0	run, compiled, Java, check	DAT-958
+pointer, untyped	pointer to the same type	AS behind the receiver	VC 2.1 to 9.0	run, compiled, Java, check	DAT-958: refused for its version
 pointer, untyped	pointer to the same type	AS behind the receiver	10.0 and later, no version	run, compiled, Java, check	DAT-950, 951
 pointer, untyped	pointer to the same type	AS an unknown name	up to level 14	run, compiled, Java, check	DAT-965: refused for its version
-pointer, untyped	pointer to the same type	AS an unknown name	VC 2.1 to 9.0	run, compiled, Java, check	DAT-953, 954
+pointer, untyped	pointer to the same type	AS an unknown name	VC 2.1 to 9.0	run, compiled, Java, check	DAT-958: refused for its version
 pointer, untyped	pointer to the same type	AS an unknown name	10.0 and later, no version	run, compiled, Java, check	DAT-953, 954
 pointer, untyped	pointer to another type	no AS	up to level 14	run, compiled, Java, check	DAT-965: refused for its version
 pointer, untyped	pointer to another type	no AS	VC 2.1 to 9.0	run, compiled, Java, check	DAT-940
 pointer, untyped	pointer to another type	no AS	10.0 and later, no version	run, compiled, Java, check	DAT-940
 pointer, untyped	pointer to another type	AS behind the sender	up to level 14	run, compiled, Java, check	DAT-965: refused for its version
-pointer, untyped	pointer to another type	AS behind the sender	VC 2.1 to 9.0	run, compiled, Java, check	DAT-958
+pointer, untyped	pointer to another type	AS behind the sender	VC 2.1 to 9.0	run, compiled, Java, check	DAT-958: refused for its version
 pointer, untyped	pointer to another type	AS behind the sender	10.0 and later, no version	run, compiled, Java, check	DAT-949, 951
 pointer, untyped	pointer to another type	AS behind the receiver	up to level 14	run, compiled, Java, check	DAT-965: refused for its version
-pointer, untyped	pointer to another type	AS behind the receiver	VC 2.1 to 9.0	run, compiled, Java, check	DAT-958
+pointer, untyped	pointer to another type	AS behind the receiver	VC 2.1 to 9.0	run, compiled, Java, check	DAT-958: refused for its version
 pointer, untyped	pointer to another type	AS behind the receiver	10.0 and later, no version	run, compiled, Java, check	DAT-950, 951
 pointer, untyped	pointer to another type	AS an unknown name	up to level 14	run, compiled, Java, check	DAT-965: refused for its version
-pointer, untyped	pointer to another type	AS an unknown name	VC 2.1 to 9.0	run, compiled, Java, check	DAT-953, 954
+pointer, untyped	pointer to another type	AS an unknown name	VC 2.1 to 9.0	run, compiled, Java, check	DAT-958: refused for its version
 pointer, untyped	pointer to another type	AS an unknown name	10.0 and later, no version	run, compiled, Java, check	DAT-953, 954
 pointer, untyped	ADDRESS OF a record	no AS	up to level 14	run, compiled, Java, check	DAT-965: refused for its version
 pointer, untyped	ADDRESS OF a record	no AS	VC 2.1 to 9.0	run, compiled, Java, check	DAT-941, 943, 948
 pointer, untyped	ADDRESS OF a record	no AS	10.0 and later, no version	run, compiled, Java, check	DAT-941, 943, 948
 pointer, untyped	ADDRESS OF a record	AS behind the sender	up to level 14	run, compiled, Java, check	DAT-965: refused for its version
-pointer, untyped	ADDRESS OF a record	AS behind the sender	VC 2.1 to 9.0	run, compiled, Java, check	DAT-958
+pointer, untyped	ADDRESS OF a record	AS behind the sender	VC 2.1 to 9.0	run, compiled, Java, check	DAT-958: refused for its version
 pointer, untyped	ADDRESS OF a record	AS behind the sender	10.0 and later, no version	run, compiled, Java, check	DAT-949, 951
 pointer, untyped	ADDRESS OF a record	AS behind the receiver	up to level 14	run, compiled, Java, check	DAT-965: refused for its version
-pointer, untyped	ADDRESS OF a record	AS behind the receiver	VC 2.1 to 9.0	run, compiled, Java, check	DAT-958
+pointer, untyped	ADDRESS OF a record	AS behind the receiver	VC 2.1 to 9.0	run, compiled, Java, check	DAT-958: refused for its version
 pointer, untyped	ADDRESS OF a record	AS behind the receiver	10.0 and later, no version	run, compiled, Java, check	DAT-950, 951
 pointer, untyped	ADDRESS OF a record	AS an unknown name	up to level 14	run, compiled, Java, check	DAT-965: refused for its version
-pointer, untyped	ADDRESS OF a record	AS an unknown name	VC 2.1 to 9.0	run, compiled, Java, check	DAT-953, 954
+pointer, untyped	ADDRESS OF a record	AS an unknown name	VC 2.1 to 9.0	run, compiled, Java, check	DAT-958: refused for its version
 pointer, untyped	ADDRESS OF a record	AS an unknown name	10.0 and later, no version	run, compiled, Java, check	DAT-953, 954
 pointer, untyped	program-pointer	no AS	up to level 14	run, compiled, Java, check	DAT-965: refused for its version
 pointer, untyped	program-pointer	no AS	VC 2.1 to 9.0	run, compiled, Java, check	DAT-947
@@ -75,49 +75,49 @@ pointer to KIND	pointer, untyped	no AS	up to level 14	run, compiled, Java, check
 pointer to KIND	pointer, untyped	no AS	VC 2.1 to 9.0	run, compiled, Java, check	DAT-940, 945, 957
 pointer to KIND	pointer, untyped	no AS	10.0 and later, no version	run, compiled, Java, check	DAT-940, 945, 957
 pointer to KIND	pointer, untyped	AS behind the sender	up to level 14	run, compiled, Java, check	DAT-965: refused for its version
-pointer to KIND	pointer, untyped	AS behind the sender	VC 2.1 to 9.0	run, compiled, Java, check	DAT-958
+pointer to KIND	pointer, untyped	AS behind the sender	VC 2.1 to 9.0	run, compiled, Java, check	DAT-958: refused for its version
 pointer to KIND	pointer, untyped	AS behind the sender	10.0 and later, no version	run, compiled, Java, check	DAT-949, 951
 pointer to KIND	pointer, untyped	AS behind the receiver	up to level 14	run, compiled, Java, check	DAT-965: refused for its version
-pointer to KIND	pointer, untyped	AS behind the receiver	VC 2.1 to 9.0	run, compiled, Java, check	DAT-958
+pointer to KIND	pointer, untyped	AS behind the receiver	VC 2.1 to 9.0	run, compiled, Java, check	DAT-958: refused for its version
 pointer to KIND	pointer, untyped	AS behind the receiver	10.0 and later, no version	run, compiled, Java, check	DAT-950, 951
 pointer to KIND	pointer, untyped	AS an unknown name	up to level 14	run, compiled, Java, check	DAT-965: refused for its version
-pointer to KIND	pointer, untyped	AS an unknown name	VC 2.1 to 9.0	run, compiled, Java, check	DAT-953, 954
+pointer to KIND	pointer, untyped	AS an unknown name	VC 2.1 to 9.0	run, compiled, Java, check	DAT-958: refused for its version
 pointer to KIND	pointer, untyped	AS an unknown name	10.0 and later, no version	run, compiled, Java, check	DAT-953, 954
 pointer to KIND	pointer to the same type	no AS	up to level 14	run, compiled, Java, check	DAT-965: refused for its version
 pointer to KIND	pointer to the same type	no AS	VC 2.1 to 9.0	run, compiled, Java, check	DAT-940, 945, 957
 pointer to KIND	pointer to the same type	no AS	10.0 and later, no version	run, compiled, Java, check	DAT-940, 945, 957
 pointer to KIND	pointer to the same type	AS behind the sender	up to level 14	run, compiled, Java, check	DAT-965: refused for its version
-pointer to KIND	pointer to the same type	AS behind the sender	VC 2.1 to 9.0	run, compiled, Java, check	DAT-958
+pointer to KIND	pointer to the same type	AS behind the sender	VC 2.1 to 9.0	run, compiled, Java, check	DAT-958: refused for its version
 pointer to KIND	pointer to the same type	AS behind the sender	10.0 and later, no version	run, compiled, Java, check	DAT-949, 951
 pointer to KIND	pointer to the same type	AS behind the receiver	up to level 14	run, compiled, Java, check	DAT-965: refused for its version
-pointer to KIND	pointer to the same type	AS behind the receiver	VC 2.1 to 9.0	run, compiled, Java, check	DAT-958
+pointer to KIND	pointer to the same type	AS behind the receiver	VC 2.1 to 9.0	run, compiled, Java, check	DAT-958: refused for its version
 pointer to KIND	pointer to the same type	AS behind the receiver	10.0 and later, no version	run, compiled, Java, check	DAT-950, 951
 pointer to KIND	pointer to the same type	AS an unknown name	up to level 14	run, compiled, Java, check	DAT-965: refused for its version
-pointer to KIND	pointer to the same type	AS an unknown name	VC 2.1 to 9.0	run, compiled, Java, check	DAT-953, 954
+pointer to KIND	pointer to the same type	AS an unknown name	VC 2.1 to 9.0	run, compiled, Java, check	DAT-958: refused for its version
 pointer to KIND	pointer to the same type	AS an unknown name	10.0 and later, no version	run, compiled, Java, check	DAT-953, 954
 pointer to KIND	pointer to another type	no AS	up to level 14	run, compiled, Java, check	DAT-965: refused for its version
 pointer to KIND	pointer to another type	no AS	VC 2.1 to 9.0	run, compiled, Java, check	DAT-948; DAT-952 for PIC X
 pointer to KIND	pointer to another type	no AS	10.0 and later, no version	run, compiled, Java, check	DAT-948; DAT-952 for PIC X
 pointer to KIND	pointer to another type	AS behind the sender	up to level 14	run, compiled, Java, check	DAT-965: refused for its version
-pointer to KIND	pointer to another type	AS behind the sender	VC 2.1 to 9.0	run, compiled, Java, check	DAT-958
+pointer to KIND	pointer to another type	AS behind the sender	VC 2.1 to 9.0	run, compiled, Java, check	DAT-958: refused for its version
 pointer to KIND	pointer to another type	AS behind the sender	10.0 and later, no version	run, compiled, Java, check	DAT-949, 951
 pointer to KIND	pointer to another type	AS behind the receiver	up to level 14	run, compiled, Java, check	DAT-965: refused for its version
-pointer to KIND	pointer to another type	AS behind the receiver	VC 2.1 to 9.0	run, compiled, Java, check	DAT-958
+pointer to KIND	pointer to another type	AS behind the receiver	VC 2.1 to 9.0	run, compiled, Java, check	DAT-958: refused for its version
 pointer to KIND	pointer to another type	AS behind the receiver	10.0 and later, no version	run, compiled, Java, check	DAT-950, 951
 pointer to KIND	pointer to another type	AS an unknown name	up to level 14	run, compiled, Java, check	DAT-965: refused for its version
-pointer to KIND	pointer to another type	AS an unknown name	VC 2.1 to 9.0	run, compiled, Java, check	DAT-953, 954
+pointer to KIND	pointer to another type	AS an unknown name	VC 2.1 to 9.0	run, compiled, Java, check	DAT-958: refused for its version
 pointer to KIND	pointer to another type	AS an unknown name	10.0 and later, no version	run, compiled, Java, check	DAT-953, 954
 pointer to KIND	ADDRESS OF a record	no AS	up to level 14	run, compiled, Java, check	DAT-965: refused for its version
 pointer to KIND	ADDRESS OF a record	no AS	VC 2.1 to 9.0	run, compiled, Java, check	DAT-941, 943, 948
 pointer to KIND	ADDRESS OF a record	no AS	10.0 and later, no version	run, compiled, Java, check	DAT-941, 943, 948
 pointer to KIND	ADDRESS OF a record	AS behind the sender	up to level 14	run, compiled, Java, check	DAT-965: refused for its version
-pointer to KIND	ADDRESS OF a record	AS behind the sender	VC 2.1 to 9.0	run, compiled, Java, check	DAT-958
+pointer to KIND	ADDRESS OF a record	AS behind the sender	VC 2.1 to 9.0	run, compiled, Java, check	DAT-958: refused for its version
 pointer to KIND	ADDRESS OF a record	AS behind the sender	10.0 and later, no version	run, compiled, Java, check	DAT-949, 951
 pointer to KIND	ADDRESS OF a record	AS behind the receiver	up to level 14	run, compiled, Java, check	DAT-965: refused for its version
-pointer to KIND	ADDRESS OF a record	AS behind the receiver	VC 2.1 to 9.0	run, compiled, Java, check	DAT-958
+pointer to KIND	ADDRESS OF a record	AS behind the receiver	VC 2.1 to 9.0	run, compiled, Java, check	DAT-958: refused for its version
 pointer to KIND	ADDRESS OF a record	AS behind the receiver	10.0 and later, no version	run, compiled, Java, check	DAT-950, 951
 pointer to KIND	ADDRESS OF a record	AS an unknown name	up to level 14	run, compiled, Java, check	DAT-965: refused for its version
-pointer to KIND	ADDRESS OF a record	AS an unknown name	VC 2.1 to 9.0	run, compiled, Java, check	DAT-953, 954
+pointer to KIND	ADDRESS OF a record	AS an unknown name	VC 2.1 to 9.0	run, compiled, Java, check	DAT-958: refused for its version
 pointer to KIND	ADDRESS OF a record	AS an unknown name	10.0 and later, no version	run, compiled, Java, check	DAT-953, 954
 pointer to KIND	program-pointer	no AS	up to level 14	run, compiled, Java, check	DAT-965: refused for its version
 pointer to KIND	program-pointer	no AS	VC 2.1 to 9.0	run, compiled, Java, check	DAT-947
@@ -147,49 +147,49 @@ ADDRESS OF	pointer, untyped	no AS	up to level 14	run, compiled, Java, check	DAT-
 ADDRESS OF	pointer, untyped	no AS	VC 2.1 to 9.0	run, compiled, Java, check	DAT-940, 945, 957
 ADDRESS OF	pointer, untyped	no AS	10.0 and later, no version	run, compiled, Java, check	DAT-940, 945, 957
 ADDRESS OF	pointer, untyped	AS behind the sender	up to level 14	run, compiled, Java, check	DAT-965: refused for its version
-ADDRESS OF	pointer, untyped	AS behind the sender	VC 2.1 to 9.0	run, compiled, Java, check	DAT-958
+ADDRESS OF	pointer, untyped	AS behind the sender	VC 2.1 to 9.0	run, compiled, Java, check	DAT-958: refused for its version
 ADDRESS OF	pointer, untyped	AS behind the sender	10.0 and later, no version	run, compiled, Java, check	DAT-949, 951
 ADDRESS OF	pointer, untyped	AS behind the receiver	up to level 14	run, compiled, Java, check	DAT-965: refused for its version
-ADDRESS OF	pointer, untyped	AS behind the receiver	VC 2.1 to 9.0	run, compiled, Java, check	DAT-958
+ADDRESS OF	pointer, untyped	AS behind the receiver	VC 2.1 to 9.0	run, compiled, Java, check	DAT-958: refused for its version
 ADDRESS OF	pointer, untyped	AS behind the receiver	10.0 and later, no version	run, compiled, Java, check	DAT-950, 951
 ADDRESS OF	pointer, untyped	AS an unknown name	up to level 14	run, compiled, Java, check	DAT-965: refused for its version
-ADDRESS OF	pointer, untyped	AS an unknown name	VC 2.1 to 9.0	run, compiled, Java, check	DAT-953, 954
+ADDRESS OF	pointer, untyped	AS an unknown name	VC 2.1 to 9.0	run, compiled, Java, check	DAT-958: refused for its version
 ADDRESS OF	pointer, untyped	AS an unknown name	10.0 and later, no version	run, compiled, Java, check	DAT-953, 954
 ADDRESS OF	pointer to the same type	no AS	up to level 14	run, compiled, Java, check	DAT-965: refused for its version
 ADDRESS OF	pointer to the same type	no AS	VC 2.1 to 9.0	run, compiled, Java, check	DAT-940, 945, 957
 ADDRESS OF	pointer to the same type	no AS	10.0 and later, no version	run, compiled, Java, check	DAT-940, 945, 957
 ADDRESS OF	pointer to the same type	AS behind the sender	up to level 14	run, compiled, Java, check	DAT-965: refused for its version
-ADDRESS OF	pointer to the same type	AS behind the sender	VC 2.1 to 9.0	run, compiled, Java, check	DAT-958
+ADDRESS OF	pointer to the same type	AS behind the sender	VC 2.1 to 9.0	run, compiled, Java, check	DAT-958: refused for its version
 ADDRESS OF	pointer to the same type	AS behind the sender	10.0 and later, no version	run, compiled, Java, check	DAT-949, 951
 ADDRESS OF	pointer to the same type	AS behind the receiver	up to level 14	run, compiled, Java, check	DAT-965: refused for its version
-ADDRESS OF	pointer to the same type	AS behind the receiver	VC 2.1 to 9.0	run, compiled, Java, check	DAT-958
+ADDRESS OF	pointer to the same type	AS behind the receiver	VC 2.1 to 9.0	run, compiled, Java, check	DAT-958: refused for its version
 ADDRESS OF	pointer to the same type	AS behind the receiver	10.0 and later, no version	run, compiled, Java, check	DAT-950, 951
 ADDRESS OF	pointer to the same type	AS an unknown name	up to level 14	run, compiled, Java, check	DAT-965: refused for its version
-ADDRESS OF	pointer to the same type	AS an unknown name	VC 2.1 to 9.0	run, compiled, Java, check	DAT-953, 954
+ADDRESS OF	pointer to the same type	AS an unknown name	VC 2.1 to 9.0	run, compiled, Java, check	DAT-958: refused for its version
 ADDRESS OF	pointer to the same type	AS an unknown name	10.0 and later, no version	run, compiled, Java, check	DAT-953, 954
 ADDRESS OF	pointer to another type	no AS	up to level 14	run, compiled, Java, check	DAT-965: refused for its version
 ADDRESS OF	pointer to another type	no AS	VC 2.1 to 9.0	run, compiled, Java, check	DAT-948; DAT-952 for PIC X
 ADDRESS OF	pointer to another type	no AS	10.0 and later, no version	run, compiled, Java, check	DAT-948; DAT-952 for PIC X
 ADDRESS OF	pointer to another type	AS behind the sender	up to level 14	run, compiled, Java, check	DAT-965: refused for its version
-ADDRESS OF	pointer to another type	AS behind the sender	VC 2.1 to 9.0	run, compiled, Java, check	DAT-958
+ADDRESS OF	pointer to another type	AS behind the sender	VC 2.1 to 9.0	run, compiled, Java, check	DAT-958: refused for its version
 ADDRESS OF	pointer to another type	AS behind the sender	10.0 and later, no version	run, compiled, Java, check	DAT-949, 951
 ADDRESS OF	pointer to another type	AS behind the receiver	up to level 14	run, compiled, Java, check	DAT-965: refused for its version
-ADDRESS OF	pointer to another type	AS behind the receiver	VC 2.1 to 9.0	run, compiled, Java, check	DAT-958
+ADDRESS OF	pointer to another type	AS behind the receiver	VC 2.1 to 9.0	run, compiled, Java, check	DAT-958: refused for its version
 ADDRESS OF	pointer to another type	AS behind the receiver	10.0 and later, no version	run, compiled, Java, check	DAT-950, 951
 ADDRESS OF	pointer to another type	AS an unknown name	up to level 14	run, compiled, Java, check	DAT-965: refused for its version
-ADDRESS OF	pointer to another type	AS an unknown name	VC 2.1 to 9.0	run, compiled, Java, check	DAT-953, 954
+ADDRESS OF	pointer to another type	AS an unknown name	VC 2.1 to 9.0	run, compiled, Java, check	DAT-958: refused for its version
 ADDRESS OF	pointer to another type	AS an unknown name	10.0 and later, no version	run, compiled, Java, check	DAT-953, 954
 ADDRESS OF	ADDRESS OF a record	no AS	up to level 14	run, compiled, Java, check	DAT-965: refused for its version
 ADDRESS OF	ADDRESS OF a record	no AS	VC 2.1 to 9.0	run, compiled, Java, check	DAT-941, 943, 948
 ADDRESS OF	ADDRESS OF a record	no AS	10.0 and later, no version	run, compiled, Java, check	DAT-941, 943, 948
 ADDRESS OF	ADDRESS OF a record	AS behind the sender	up to level 14	run, compiled, Java, check	DAT-965: refused for its version
-ADDRESS OF	ADDRESS OF a record	AS behind the sender	VC 2.1 to 9.0	run, compiled, Java, check	DAT-958
+ADDRESS OF	ADDRESS OF a record	AS behind the sender	VC 2.1 to 9.0	run, compiled, Java, check	DAT-958: refused for its version
 ADDRESS OF	ADDRESS OF a record	AS behind the sender	10.0 and later, no version	run, compiled, Java, check	DAT-949, 951
 ADDRESS OF	ADDRESS OF a record	AS behind the receiver	up to level 14	run, compiled, Java, check	DAT-965: refused for its version
-ADDRESS OF	ADDRESS OF a record	AS behind the receiver	VC 2.1 to 9.0	run, compiled, Java, check	DAT-958
+ADDRESS OF	ADDRESS OF a record	AS behind the receiver	VC 2.1 to 9.0	run, compiled, Java, check	DAT-958: refused for its version
 ADDRESS OF	ADDRESS OF a record	AS behind the receiver	10.0 and later, no version	run, compiled, Java, check	DAT-950, 951
 ADDRESS OF	ADDRESS OF a record	AS an unknown name	up to level 14	run, compiled, Java, check	DAT-965: refused for its version
-ADDRESS OF	ADDRESS OF a record	AS an unknown name	VC 2.1 to 9.0	run, compiled, Java, check	DAT-953, 954
+ADDRESS OF	ADDRESS OF a record	AS an unknown name	VC 2.1 to 9.0	run, compiled, Java, check	DAT-958: refused for its version
 ADDRESS OF	ADDRESS OF a record	AS an unknown name	10.0 and later, no version	run, compiled, Java, check	DAT-953, 954
 ADDRESS OF	program-pointer	no AS	up to level 14	run, compiled, Java, check	DAT-965: refused for its version
 ADDRESS OF	program-pointer	no AS	VC 2.1 to 9.0	run, compiled, Java, check	DAT-947
@@ -225,7 +225,7 @@ NULL	pointer, untyped	AS behind the receiver	up to level 14	run, compiled, Java,
 NULL	pointer, untyped	AS behind the receiver	VC 2.1 to 9.0	run, compiled, Java, check	DAT-950: NULL has no type, so nothing is compared
 NULL	pointer, untyped	AS behind the receiver	10.0 and later, no version	run, compiled, Java, check	DAT-950: NULL has no type, so nothing is compared
 NULL	pointer, untyped	AS an unknown name	up to level 14	run, compiled, Java, check	DAT-965: refused for its version
-NULL	pointer, untyped	AS an unknown name	VC 2.1 to 9.0	run, compiled, Java, check	DAT-954
+NULL	pointer, untyped	AS an unknown name	VC 2.1 to 9.0	run, compiled, Java, check	DAT-958: refused for its version
 NULL	pointer, untyped	AS an unknown name	10.0 and later, no version	run, compiled, Java, check	DAT-954
 NULL	pointer to the same type	no AS	up to level 14	run, compiled, Java, check	DAT-965: refused for its version
 NULL	pointer to the same type	no AS	VC 2.1 to 9.0	run, compiled, Java, check	DAT-942
@@ -237,7 +237,7 @@ NULL	pointer to the same type	AS behind the receiver	up to level 14	run, compile
 NULL	pointer to the same type	AS behind the receiver	VC 2.1 to 9.0	run, compiled, Java, check	DAT-950: NULL has no type, so nothing is compared
 NULL	pointer to the same type	AS behind the receiver	10.0 and later, no version	run, compiled, Java, check	DAT-950: NULL has no type, so nothing is compared
 NULL	pointer to the same type	AS an unknown name	up to level 14	run, compiled, Java, check	DAT-965: refused for its version
-NULL	pointer to the same type	AS an unknown name	VC 2.1 to 9.0	run, compiled, Java, check	DAT-954
+NULL	pointer to the same type	AS an unknown name	VC 2.1 to 9.0	run, compiled, Java, check	DAT-958: refused for its version
 NULL	pointer to the same type	AS an unknown name	10.0 and later, no version	run, compiled, Java, check	DAT-954
 NULL	pointer to another type	no AS	up to level 14	run, compiled, Java, check	DAT-965: refused for its version
 NULL	pointer to another type	no AS	VC 2.1 to 9.0	run, compiled, Java, check	DAT-942
@@ -249,7 +249,7 @@ NULL	pointer to another type	AS behind the receiver	up to level 14	run, compiled
 NULL	pointer to another type	AS behind the receiver	VC 2.1 to 9.0	run, compiled, Java, check	DAT-950: NULL has no type, so nothing is compared
 NULL	pointer to another type	AS behind the receiver	10.0 and later, no version	run, compiled, Java, check	DAT-950: NULL has no type, so nothing is compared
 NULL	pointer to another type	AS an unknown name	up to level 14	run, compiled, Java, check	DAT-965: refused for its version
-NULL	pointer to another type	AS an unknown name	VC 2.1 to 9.0	run, compiled, Java, check	DAT-954
+NULL	pointer to another type	AS an unknown name	VC 2.1 to 9.0	run, compiled, Java, check	DAT-958: refused for its version
 NULL	pointer to another type	AS an unknown name	10.0 and later, no version	run, compiled, Java, check	DAT-954
 NULL	ADDRESS OF a record	no AS	up to level 14	run, compiled, Java, check	DAT-965: refused for its version
 NULL	ADDRESS OF a record	no AS	VC 2.1 to 9.0	run, compiled, Java, check	DAT-942
@@ -261,7 +261,7 @@ NULL	ADDRESS OF a record	AS behind the receiver	up to level 14	run, compiled, Ja
 NULL	ADDRESS OF a record	AS behind the receiver	VC 2.1 to 9.0	run, compiled, Java, check	DAT-950: NULL has no type, so nothing is compared
 NULL	ADDRESS OF a record	AS behind the receiver	10.0 and later, no version	run, compiled, Java, check	DAT-950: NULL has no type, so nothing is compared
 NULL	ADDRESS OF a record	AS an unknown name	up to level 14	run, compiled, Java, check	DAT-965: refused for its version
-NULL	ADDRESS OF a record	AS an unknown name	VC 2.1 to 9.0	run, compiled, Java, check	DAT-954
+NULL	ADDRESS OF a record	AS an unknown name	VC 2.1 to 9.0	run, compiled, Java, check	DAT-958: refused for its version
 NULL	ADDRESS OF a record	AS an unknown name	10.0 and later, no version	run, compiled, Java, check	DAT-954
 NULL	program-pointer	no AS	up to level 14	run, compiled, Java, check	DAT-965: refused for its version
 NULL	program-pointer	no AS	VC 2.1 to 9.0	run, compiled, Java, check	DAT-946 (NULL)
@@ -514,3 +514,39 @@ any	any	any	any	FROM and INTO	DAT-963, 964
 any	any	any	any	CORRESPONDING	DAT-962
 any	any	any	any	IBM, GnuCOBOL	DAT-966
 any	any	any	any	Hitachi, Fujitsu	none: no rule for run.pointers there (ver.py)
+SET, behind the value	pointer	AS a TYPEDEF	below 23	run, compiled, Java, check	DAT-973
+SET, behind a receiver	pointer	AS a TYPEDEF	below 23	run, compiled, Java, check	DAT-973
+SET, behind ADDRESS OF	pointer	AS a TYPEDEF	below 23	run, compiled, Java, check	DAT-973
+SET, behind the value	pointer	AS a TYPEDEF named TYPE1	below 23	run, compiled, Java, check	DAT-973
+SET, behind a receiver	pointer	AS a TYPEDEF named TYPE1	below 23	run, compiled, Java, check	DAT-973
+SET, behind ADDRESS OF	pointer	AS a TYPEDEF named TYPE1	below 23	run, compiled, Java, check	DAT-973
+SET, behind the value	pointer	AS no TYPEDEF	below 23	run, compiled, Java, check	DAT-973
+SET, behind a receiver	pointer	AS no TYPEDEF	below 23	run, compiled, Java, check	DAT-973
+SET, behind ADDRESS OF	pointer	AS no TYPEDEF	below 23	run, compiled, Java, check	DAT-973
+SET, behind the value	pointer	AS a TYPEDEF	10.0 and later, no version	run, compiled, Java, check	DAT-930 to 934, 955, 956, 957
+SET, behind a receiver	pointer	AS a TYPEDEF	10.0 and later, no version	run, compiled, Java, check	DAT-930 to 934, 955, 956, 957
+SET, behind ADDRESS OF	pointer	AS a TYPEDEF	10.0 and later, no version	run, compiled, Java, check	DAT-930 to 934, 955, 956, 957
+SET, behind the value	pointer	AS a TYPEDEF named TYPE1	10.0 and later, no version	run, compiled, Java, check	DAT-930 to 934, 955, 956, 957
+SET, behind a receiver	pointer	AS a TYPEDEF named TYPE1	10.0 and later, no version	run, compiled, Java, check	DAT-930 to 934, 955, 956, 957
+SET, behind ADDRESS OF	pointer	AS a TYPEDEF named TYPE1	10.0 and later, no version	run, compiled, Java, check	DAT-930 to 934, 955, 956, 957
+SET, behind the value	pointer	AS no TYPEDEF	10.0 and later, no version	run, compiled, Java, check	DAT-930 to 934, 955, 956, 957
+SET, behind a receiver	pointer	AS no TYPEDEF	10.0 and later, no version	run, compiled, Java, check	DAT-930 to 934, 955, 956, 957
+SET, behind ADDRESS OF	pointer	AS no TYPEDEF	10.0 and later, no version	run, compiled, Java, check	DAT-930 to 934, 955, 956, 957
+SET, behind the value	pointer	AS a TYPEDEF	IBM	run, compiled, Java, check	DAT-974
+SET, behind a receiver	pointer	AS a TYPEDEF	IBM	run, compiled, Java, check	DAT-974
+SET, behind ADDRESS OF	pointer	AS a TYPEDEF	IBM	run, compiled, Java, check	DAT-974
+SET, behind the value	pointer	AS a TYPEDEF named TYPE1	IBM	run, compiled, Java, check	DAT-974
+SET, behind a receiver	pointer	AS a TYPEDEF named TYPE1	IBM	run, compiled, Java, check	DAT-974
+SET, behind ADDRESS OF	pointer	AS a TYPEDEF named TYPE1	IBM	run, compiled, Java, check	DAT-974
+SET, behind the value	pointer	AS no TYPEDEF	IBM	run, compiled, Java, check	DAT-974
+SET, behind a receiver	pointer	AS no TYPEDEF	IBM	run, compiled, Java, check	DAT-974
+SET, behind ADDRESS OF	pointer	AS no TYPEDEF	IBM	run, compiled, Java, check	DAT-974
+SET, behind the value	pointer	AS a TYPEDEF	GnuCOBOL	run, compiled, Java, check	DAT-975
+SET, behind a receiver	pointer	AS a TYPEDEF	GnuCOBOL	run, compiled, Java, check	DAT-975
+SET, behind ADDRESS OF	pointer	AS a TYPEDEF	GnuCOBOL	run, compiled, Java, check	DAT-975
+SET, behind the value	pointer	AS a TYPEDEF named TYPE1	GnuCOBOL	run, compiled, Java, check	DAT-975
+SET, behind a receiver	pointer	AS a TYPEDEF named TYPE1	GnuCOBOL	run, compiled, Java, check	DAT-975
+SET, behind ADDRESS OF	pointer	AS a TYPEDEF named TYPE1	GnuCOBOL	run, compiled, Java, check	DAT-975
+SET, behind the value	pointer	AS no TYPEDEF	GnuCOBOL	run, compiled, Java, check	DAT-975
+SET, behind a receiver	pointer	AS no TYPEDEF	GnuCOBOL	run, compiled, Java, check	DAT-975
+SET, behind ADDRESS OF	pointer	AS no TYPEDEF	GnuCOBOL	run, compiled, Java, check	DAT-975

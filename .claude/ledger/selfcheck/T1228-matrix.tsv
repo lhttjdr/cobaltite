@@ -155,6 +155,18 @@ ACCEPT at a position	READ with HOSTFD, MF	java	none: refused in Java: ACCEPT at 
 ACCEPT at a position	a NULL with UNSAFE_NULL=YES (not known)	run	none: asks today (check_known)
 ACCEPT at a position	a NULL with UNSAFE_NULL=YES (not known)	compiled	none: asks today (check_known)
 ACCEPT at a position	a NULL with UNSAFE_NULL=YES (not known)	java	none: asks today (check_known)
+item of a screen statement found by such bytes (subscript, part, OCCURS DEPENDING ON)	READ of a shorter record, IBM	run	none: IBM has no screen
+item of a screen statement found by such bytes (subscript, part, OCCURS DEPENDING ON)	READ of a shorter record, IBM	compiled	none: IBM has no screen
+item of a screen statement found by such bytes (subscript, part, OCCURS DEPENDING ON)	READ of a shorter record, IBM	java	none: IBM has no screen
+item of a screen statement found by such bytes (subscript, part, OCCURS DEPENDING ON)	ACCEPT ... FROM ENVIRONMENT, MF	run	CHK-203, CHK-205, CHK-207, CHK-208
+item of a screen statement found by such bytes (subscript, part, OCCURS DEPENDING ON)	ACCEPT ... FROM ENVIRONMENT, MF	compiled	CHK-203, CHK-205, CHK-207, CHK-208
+item of a screen statement found by such bytes (subscript, part, OCCURS DEPENDING ON)	ACCEPT ... FROM ENVIRONMENT, MF	java	none: refused in Java: item of a screen statement found by such bytes (subscript, part, OCCURS DEPENDING ON) (CHK-203, CHK-205, CHK-207, CHK-208 has java no or says so)
+item of a screen statement found by such bytes (subscript, part, OCCURS DEPENDING ON)	READ with HOSTFD, MF	run	CHK-204
+item of a screen statement found by such bytes (subscript, part, OCCURS DEPENDING ON)	READ with HOSTFD, MF	compiled	CHK-204
+item of a screen statement found by such bytes (subscript, part, OCCURS DEPENDING ON)	READ with HOSTFD, MF	java	none: refused in Java: item of a screen statement found by such bytes (subscript, part, OCCURS DEPENDING ON) (CHK-204 has java no or says so)
+item of a screen statement found by such bytes (subscript, part, OCCURS DEPENDING ON)	a NULL with UNSAFE_NULL=YES (not known)	run	CHK-206
+item of a screen statement found by such bytes (subscript, part, OCCURS DEPENDING ON)	a NULL with UNSAFE_NULL=YES (not known)	compiled	CHK-206
+item of a screen statement found by such bytes (subscript, part, OCCURS DEPENDING ON)	a NULL with UNSAFE_NULL=YES (not known)	java	none: refused in Java: item of a screen statement found by such bytes (subscript, part, OCCURS DEPENDING ON) (CHK-206 has java no or says so)
 messages (CD)	READ of a shorter record, IBM	run	none: communication = "none", IBM-run.toml
 messages (CD)	READ of a shorter record, IBM	compiled	none: communication = "none", IBM-run.toml
 messages (CD)	READ of a shorter record, IBM	java	none: communication = "none", IBM-run.toml

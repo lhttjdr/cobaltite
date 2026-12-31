@@ -15,3 +15,14 @@ P10 NULL, program-pointer and entry-pointer; program-pointer to pointer is refus
 P11 `MOVE P TO ADDRESS OF L P2(I)` and a receiver whose subscript or storage the first receiver changes: the same order in run, compiled and Java (Java goes through `move_statement`, not the way of SET).
 P12 FROM of WRITE, REWRITE and RELEASE with a pointer (`move_one`): what happens, and a row.
 P13 `check`: PRT001 gone for pointer to pointer in MF only; the comment of `move_address` and `design/data-descriptions.md:629` no longer say "only GnuCOBOL" and "not yet".
+
+Added by the design review (045fdd7c62, returned):
+
+P14 (missed before) `SET V AS KIND2 TO U` and `SET P2 AS TYPE1 TO P1`, where the name IS a TYPEDEF, run today at MF:VC-2.1 (all levels below 23): step 2 of `types_match` stops them. Also `SET V AS NOPE TO U` below level 23, and with IBM and GC, where it runs today. Which of them stop, and does the guide say so for each version and dialect?
+P15 For the coder: the English MOVE page of Visual COBOL 11.0 (coCjRdkXPXzYULBDaoBD8g) has no sentence on data pointers either, as that of 12.0; both keep the one on program-pointers. The Japanese page of 11.0 has it.
+P16 For the coder: after step 1 the sender is `sending` > `addressOf` without `identifier`: `gift` (calls.rs:2194), `move_statement` (types.rs:777) and `change` (texts.rs:331) look for `identifier` there. The rows DAT-941, 959 and 972 cover them.
+
+Added by the second design review (e7f334e409, passed), for the coder:
+
+P17 No MOVE was built yet (A1): run DAT-940 to 945 in the three ways first. If `Point` from a MOVE differs from that of SET, it goes back to the design.
+P18 DAT-973 to 975 pin SET as it is: their expected results are in selfcheck/T1309-logs/set-as.log and must be the same after the change, words too.

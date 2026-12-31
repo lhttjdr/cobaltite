@@ -12,7 +12,7 @@ branch: t1334
 parent: T1251
 depends: [T1251]
 claims: []
-progress: 45
+progress: 70
 kind: code
 phases: [study, design, code, unit]
 ---
@@ -25,6 +25,7 @@ From T1251 S1 (Hitachi execution rules lines 7+8): Java puts the sign in front f
 
 - 2026-12-31 22:14 task-investigator: study in studies/T1291.md: Java refuses, it shows nothing wrong; one branch (texts.rs:1245) for Hitachi URR070, IBM DISPSIGN(SEP) and Micro Focus DISPSIGN"SEP".
 - 2026-12-31 23:16 internal-designer: design in design/mf-display-numbers.md, hitachi-execution.md, mf-mainframe-dialects.md; rows MDN-080 to 086, HIT-380 to 383, NUM-778 to 781 (branch t1334). Existing rows, tests and guide texts to change with the code: selfcheck/T1291-logs/with-the-code.md.
+- 2026-12-31 23:47 java-engineer: code, cases, tests and docs written on t1334 (batch308 joined, 17798b3b8c); the runtime and the crate compile; waiting for a place in the pool.
 
 ## Time
 

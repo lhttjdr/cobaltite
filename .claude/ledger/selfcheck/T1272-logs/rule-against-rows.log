@@ -1,0 +1,165 @@
+# raw output of a throwaway trial of the rules in the pool (main 1c0187bce6 with a scratch patch, never handed over); programs: cases.txt, screens.txt. mdr-723b is row MDR-725; the `other` of Java, compiled SPZERO and mdr-654 are the refusals which the rows name (`no`); x-debug shows the same as main. In the tests mdr-490 is red because its program still expects the refusal.
+mdr-705	run	AS EXPECTED	3	'A\n'	M.cbl:10:1: not supported: INITIALIZE with S2 and T, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand an	
+mdr-700	run	AS EXPECTED	0	'     34567.00\n       567.80\nsame\n         0.00\n'		
+mdr-701	run	AS EXPECTED	0	'    -34567.00\n      -567.80\nsame\n'		
+mdr-702	run	AS EXPECTED	0	'+034567 +0567 +0567\n'		
+mdr-703	run	AS EXPECTED	0	'     34567.00\n         0.00\n     54321.00abc\n'		
+mdr-704	run	AS EXPECTED	0	'     22222.00\n     22222.00\n         0.00\n     54321.00\n'		
+mdr-706	run	AS EXPECTED	0	'     34567.00\n     54321.00\n'		
+mdr-710	run	AS EXPECTED	0	'   1234567.00\n   1234567.00\n'		
+mdr-711	run	AS EXPECTED	3	'A\n'	M.cbl:12:1: not supported: moving S with HOST-NUMMOVE, as its characters are not a valid number	
+mdr-709	run	AS EXPECTED	0	'four\nwhole\n'		
+mdr-707	run	AS EXPECTED	0	'same\nsame\nsame\nsame\nsame\n'		
+mdr-708	run	AS EXPECTED	0	'same\nsame\nsame\nsame\nsame\nkept\n'		
+mdr-711b	run	AS EXPECTED	3	'A\n'	M.cbl:14:1: not supported: moving S with HOST-NUMMOVE, as its characters are not a valid number	
+mdr-711c	run	AS EXPECTED	3	'A\n'	M.cbl:12:1: not supported: moving S with HOST-NUMMOVE, as its characters are not a valid number	
+mdr-712b	run	AS EXPECTED	3	'A\n'	M.cbl:12:1: not supported: moving S with HOST-NUMMOVE, as its characters are not a valid number	
+mdr-712	run	AS EXPECTED	3	'A\n'	M.cbl:12:1: not supported: moving S with HOST-NUMMOVE, as its characters are not a valid number	
+mdr-713	run	AS EXPECTED	0	'01230123\n012 012 \n1a  1a  \n1a2b1a2b\n1a2b1a2b\n'		
+mdr-714	run	AS EXPECTED	3	'0001\n'	M.cbl:15:1: not supported: moving S with HOST-NUMMOVE, as its characters are not a valid number	
+mdr-715	run	AS EXPECTED	0	'00050005\n'		
+mdr-715b	run	AS EXPECTED	3	'A\n'	M.cbl:14:1: not supported: moving S with HOST-NUMMOVE, as its characters are not a valid number	
+mdr-715c	run	AS EXPECTED	3	'A\n'	M.cbl:14:1: not supported: moving S with HOST-NUMMOVE, as its characters are not a valid number	
+mdr-716	run	AS EXPECTED	0	'00120012\n'		
+mdr-717	run	AS EXPECTED	3	'A\n'	M.cbl:18:1: not supported: moving S with HOST-NUMMOVE, as its characters are not a valid number	
+mdr-717b	run	AS EXPECTED	3	'A\n'	M.cbl:18:1: not supported: moving S with HOST-NUMMOVE, as its characters are not a valid number	
+mdr-717c	run	AS EXPECTED	3	'A\n'	M.cbl:18:1: not supported: moving S with HOST-NUMMOVE, as its characters are not a valid number	
+mdr-718	run	AS EXPECTED	0	'B\n'		[('o', 'V= 1a      1a2b    007\n')]
+mdr-720	run	AS EXPECTED	0	'B\n'		[('o', 'V= 1a2b\n')]
+mdr-720b	run	AS EXPECTED	3	'A\n'	M.cbl:18:1: not supported: moving S with HOST-NUMMOVE, as its characters are not a valid number	
+mdr-719	run	AS EXPECTED	0	'B\n'		[('o', '  1  01\n\n0123   005\n       005\n01       10\n0456   005\n02        5\n\n\n\n\n\n\n\n\n\n\n\n\n\n')]
+mdr-723	run	AS EXPECTED	3	'A\n'	M.cbl:12:1: not supported: moving S with spaces in it, with HOST-NUMMOVE and SPZERO of Micro Focus, as no page tells which of the two counts then (HRCDRHCDIR8U, HRCDRHCDIR64)	
+mdr-723b	run	other	3	'A\n'	M.cbl:18:1: not supported: moving S with HOST-NUMMOVE, as its characters are not a valid number	
+mdr-721	run	AS EXPECTED	3	'A\n'	M.cbl:12:1: not supported: moving S with HOST-NUMMOVE, as its characters are not a valid number	
+mdr-721c	run	AS EXPECTED	3	'A\n'	M.cbl:12:1: not supported: moving S with HOST-NUMMOVE, as its characters are not a valid number	
+mdr-721b	run	AS EXPECTED	3	'A\n'	M.cbl:12:1: not supported: moving S with HOST-NUMMOVE, as its characters are not a valid number	
+mdr-722	run	AS EXPECTED	0	'1a2b  \nB\n'		[('o', 'V= 1a2b\n')]
+mdr-724	run	AS EXPECTED	3	'1a2b  \n'	M.cbl:14:1: not supported: moving S with HOST-NUMMOVE, as its characters are not a valid number	
+x-debug	run	other	0	'00120012\nB\n'		
+x-rm	run	AS EXPECTED	0	'       567\n'		
+x-guide1	run	AS EXPECTED	3	''	M.cbl:11:12: not supported: moving CODE-N with HOST-NUMMOVE, as its characters are not a valid number	
+x-guide2	run	AS EXPECTED	0	'1a2b  \n'		
+x-guide4	run	AS EXPECTED	0	'    34567\n'		
+x-guide5	run	AS EXPECTED	0	'  1234567\n'		
+x-guide3	run	AS EXPECTED	0	'1a2b  \n'		
+mdr-704	compiled	AS EXPECTED	0	'     22222.00\n     22222.00\n         0.00\n     54321.00\n'		
+mdr-701	compiled	AS EXPECTED	0	'    -34567.00\n      -567.80\nsame\n'		
+mdr-705	compiled	AS EXPECTED	3	'A\n'	M.cbl:10:1: not supported: INITIALIZE with S2 and T, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand an	
+mdr-700	compiled	AS EXPECTED	0	'     34567.00\n       567.80\nsame\n         0.00\n'		
+mdr-702	compiled	AS EXPECTED	0	'+034567 +0567 +0567\n'		
+mdr-703	compiled	AS EXPECTED	0	'     34567.00\n         0.00\n     54321.00abc\n'		
+mdr-707	compiled	AS EXPECTED	0	'same\nsame\nsame\nsame\nsame\n'		
+mdr-710	compiled	AS EXPECTED	0	'   1234567.00\n   1234567.00\n'		
+mdr-709	compiled	AS EXPECTED	0	'four\nwhole\n'		
+mdr-708	compiled	AS EXPECTED	0	'same\nsame\nsame\nsame\nsame\nkept\n'		
+mdr-711	compiled	AS EXPECTED	3	'A\n'	M.cbl:12:1: not supported: moving S with HOST-NUMMOVE, as its characters are not a valid number	
+mdr-706	compiled	AS EXPECTED	0	'     34567.00\n     54321.00\n'		
+mdr-712	compiled	AS EXPECTED	3	'A\n'	M.cbl:12:1: not supported: moving S with HOST-NUMMOVE, as its characters are not a valid number	
+mdr-712b	compiled	AS EXPECTED	3	'A\n'	M.cbl:12:1: not supported: moving S with HOST-NUMMOVE, as its characters are not a valid number	
+mdr-711b	compiled	AS EXPECTED	3	'A\n'	M.cbl:14:1: not supported: moving S with HOST-NUMMOVE, as its characters are not a valid number	
+mdr-711c	compiled	AS EXPECTED	3	'A\n'	M.cbl:12:1: not supported: moving S with HOST-NUMMOVE, as its characters are not a valid number	
+mdr-713	compiled	AS EXPECTED	0	'01230123\n012 012 \n1a  1a  \n1a2b1a2b\n1a2b1a2b\n'		
+mdr-714	compiled	AS EXPECTED	3	'0001\n'	M.cbl:15:1: not supported: moving S with HOST-NUMMOVE, as its characters are not a valid number	
+mdr-715	compiled	AS EXPECTED	0	'00050005\n'		
+mdr-715c	compiled	AS EXPECTED	3	'A\n'	M.cbl:14:1: not supported: moving S with HOST-NUMMOVE, as its characters are not a valid number	
+mdr-717	compiled	AS EXPECTED	3	'A\n'	M.cbl:18:1: not supported: moving S with HOST-NUMMOVE, as its characters are not a valid number	
+mdr-715b	compiled	AS EXPECTED	3	'A\n'	M.cbl:14:1: not supported: moving S with HOST-NUMMOVE, as its characters are not a valid number	
+mdr-717b	compiled	AS EXPECTED	3	'A\n'	M.cbl:18:1: not supported: moving S with HOST-NUMMOVE, as its characters are not a valid number	
+mdr-716	compiled	AS EXPECTED	0	'00120012\n'		
+mdr-717c	compiled	AS EXPECTED	3	'A\n'	M.cbl:18:1: not supported: moving S with HOST-NUMMOVE, as its characters are not a valid number	
+mdr-718	compiled	AS EXPECTED	0	'B\n'		[('o', 'V= 1a      1a2b    007\n')]
+mdr-720	compiled	AS EXPECTED	0	'B\n'		[('o', 'V= 1a2b\n')]
+mdr-720b	compiled	AS EXPECTED	3	'A\n'	M.cbl:18:1: not supported: moving S with HOST-NUMMOVE, as its characters are not a valid number	
+mdr-723	compiled	other	REFUSED	''	M.cbl:10:1: not supported when compiling: SPZERO of Micro Focus, by which statements take spaces in numeric items of USAGE DISPLAY as zeros (HRCDRHCDIR64), which only the interpreter does	
+mdr-723b	compiled	other	REFUSED	''	M.cbl:20:1: not supported when compiling: SPZERO of Micro Focus, by which statements take spaces in numeric items of USAGE DISPLAY as zeros (HRCDRHCDIR64), which only the interpreter does	
+mdr-719	compiled	AS EXPECTED	0	'B\n'		[('o', '  1  01\n\n0123   005\n       005\n01       10\n0456   005\n02        5\n\n\n\n\n\n\n\n\n\n\n\n\n\n')]
+mdr-721	compiled	AS EXPECTED	3	'A\n'	M.cbl:12:1: not supported: moving S with HOST-NUMMOVE, as its characters are not a valid number	
+mdr-721c	compiled	AS EXPECTED	3	'A\n'	M.cbl:12:1: not supported: moving S with HOST-NUMMOVE, as its characters are not a valid number	
+mdr-721b	compiled	AS EXPECTED	3	'A\n'	M.cbl:12:1: not supported: moving S with HOST-NUMMOVE, as its characters are not a valid number	
+mdr-724	compiled	AS EXPECTED	3	'1a2b  \n'	M.cbl:14:1: not supported: moving S with HOST-NUMMOVE, as its characters are not a valid number	
+x-debug	compiled	other	0	'00120012\nB\n'		
+mdr-722	compiled	AS EXPECTED	0	'1a2b  \nB\n'		[('o', 'V= 1a2b\n')]
+x-rm	compiled	AS EXPECTED	0	'       567\n'		
+x-guide1	compiled	AS EXPECTED	3	''	M.cbl:11:12: not supported: moving CODE-N with HOST-NUMMOVE, as its characters are not a valid number	
+x-guide2	compiled	AS EXPECTED	0	'1a2b  \n'		
+x-guide4	compiled	AS EXPECTED	0	'    34567\n'		
+x-guide3	compiled	AS EXPECTED	0	'1a2b  \n'		
+x-guide5	compiled	AS EXPECTED	0	'  1234567\n'		
+mdr-703	java	AS EXPECTED	0	'     34567.00\n         0.00\n     54321.00abc\n'		
+mdr-704	java	AS EXPECTED	0	'     22222.00\n     22222.00\n         0.00\n     54321.00\n'		
+mdr-700	java	AS EXPECTED	0	'     34567.00\n       567.80\nsame\n         0.00\n'		
+mdr-701	java	AS EXPECTED	0	'    -34567.00\n      -567.80\nsame\n'		
+mdr-702	java	AS EXPECTED	0	'+034567 +0567 +0567\n'		
+mdr-710	java	other	REFUSED	''	M.cbl:11:9: not supported in Java: storing a large number in T, which is COMP-5	
+mdr-705	java	AS EXPECTED	3	'A\n'	M.cbl:10:1: not supported: INITIALIZE with S2 and T, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand an	
+mdr-707	java	AS EXPECTED	0	'same\nsame\nsame\nsame\nsame\n'		
+mdr-706	java	AS EXPECTED	0	'     34567.00\n     54321.00\n'		
+mdr-708	java	AS EXPECTED	0	'same\nsame\nsame\nsame\nsame\nkept\n'		
+mdr-709	java	AS EXPECTED	0	'four\nwhole\n'		
+mdr-711	java	AS EXPECTED	3	'A\n'	M.cbl:12:1: not supported: moving S with HOST-NUMMOVE, as its characters are not a valid number	
+mdr-711b	java	AS EXPECTED	3	'A\n'	M.cbl:14:1: not supported: moving S with HOST-NUMMOVE, as its characters are not a valid number	
+mdr-711c	java	AS EXPECTED	3	'A\n'	M.cbl:12:1: not supported: moving S with HOST-NUMMOVE, as its characters are not a valid number	
+mdr-712	java	AS EXPECTED	3	'A\n'	M.cbl:12:1: not supported: moving S with HOST-NUMMOVE, as its characters are not a valid number	
+mdr-712b	java	AS EXPECTED	3	'A\n'	M.cbl:12:1: not supported: moving S with HOST-NUMMOVE, as its characters are not a valid number	
+mdr-714	java	AS EXPECTED	3	'0001\n'	M.cbl:15:1: not supported: moving S with HOST-NUMMOVE, as its characters are not a valid number	
+mdr-713	java	AS EXPECTED	0	'01230123\n012 012 \n1a  1a  \n1a2b1a2b\n1a2b1a2b\n'		
+mdr-715	java	AS EXPECTED	0	'00050005\n'		
+mdr-715b	java	AS EXPECTED	3	'A\n'	M.cbl:14:1: not supported: moving S with HOST-NUMMOVE, as its characters are not a valid number	
+mdr-715c	java	AS EXPECTED	3	'A\n'	M.cbl:14:1: not supported: moving S with HOST-NUMMOVE, as its characters are not a valid number	
+mdr-716	java	AS EXPECTED	0	'00120012\n'		
+mdr-717b	java	AS EXPECTED	3	'A\n'	M.cbl:18:1: not supported: moving S with HOST-NUMMOVE, as its characters are not a valid number	
+mdr-720	java	AS EXPECTED	0	'B\n'		[('o', 'V= 1a2b\n')]
+mdr-717c	java	AS EXPECTED	3	'A\n'	M.cbl:18:1: not supported: moving S with HOST-NUMMOVE, as its characters are not a valid number	
+mdr-717	java	AS EXPECTED	3	'A\n'	M.cbl:18:1: not supported: moving S with HOST-NUMMOVE, as its characters are not a valid number	
+mdr-719	java	AS EXPECTED	0	'B\n'		[('o', '  1  01\n\n0123   005\n       005\n01       10\n0456   005\n02        5\n\n\n\n\n\n\n\n\n\n\n\n\n\n')]
+mdr-718	java	AS EXPECTED	0	'B\n'		[('o', 'V= 1a      1a2b    007\n')]
+mdr-723	java	other	REFUSED	''	M.cbl:2:1: not supported in Java: SPZERO of Micro Focus, by which statements take spaces in numeric items of USAGE DISPLAY as zeros (HRCDRHCDIR64), which only the interpreter does	
+mdr-721	java	other	REFUSED	''	M.cbl:2:1: not supported in Java: MAPNAME, which Micro Focus has for native COBOL only	
+mdr-721c	java	other	REFUSED	''	M.cbl:2:1: not supported in Java: MAPNAME, which Micro Focus has for native COBOL only	
+mdr-721b	java	other	REFUSED	''	M.cbl:2:1: not supported in Java: MAPNAME, which Micro Focus has for native COBOL only	
+mdr-722	java	other	REFUSED	''	M.cbl:2:1: not supported in Java: MAPNAME, which Micro Focus has for native COBOL only	[('o', 'absent')]
+mdr-723b	java	other	REFUSED	''	M.cbl:2:1: not supported in Java: SPZERO of Micro Focus, by which statements take spaces in numeric items of USAGE DISPLAY as zeros (HRCDRHCDIR64), which only the interpreter does	
+mdr-720b	java	AS EXPECTED	3	'A\n'	M.cbl:18:1: not supported: moving S with HOST-NUMMOVE, as its characters are not a valid number	
+mdr-724	java	AS EXPECTED	3	'1a2b  \n'	M.cbl:14:1: not supported: moving S with HOST-NUMMOVE, as its characters are not a valid number	
+x-rm	java	AS EXPECTED	0	'       567\n'		
+x-guide1	java	AS EXPECTED	3	''	M.cbl:11:12: not supported: moving CODE-N with HOST-NUMMOVE, as its characters are not a valid number	
+x-guide3	java	other	REFUSED	''	M.cbl:1:8: not supported in Java: MAPNAME, which Micro Focus has for native COBOL only	
+x-guide2	java	AS EXPECTED	0	'1a2b  \n'		
+x-debug	java	other	0	'00120012\nB\n'		
+x-guide4	java	AS EXPECTED	0	'    34567\n'		
+x-guide5	java	AS EXPECTED	0	'  1234567\n'		
+scr-300	run	AS EXPECTED	3	''	M.cbl:13:1: not supported: moving S with HOST-NUMMOVE, as its characters are not a valid number	
+scr-300c	run	AS EXPECTED	3	''	M.cbl:13:1: not supported: moving S with HOST-NUMMOVE, as its characters are not a valid number	
+scr-301	run	AS EXPECTED	0	'--- screen for ACCEPT 1, cursor at 5,1 ---\n012\n1a\n1a2b\n---\n--- screen at the end, cursor at 5,2 ---\n012\n1a\n1a2b\n---\n'		
+scr-303	run	AS EXPECTED	0	'--- screen for ACCEPT 1, cursor at 5,1 ---\n1a2b\n---\n--- screen at the end, cursor at 5,2 ---\n1a2b\n---\n'		
+scr-300b	run	AS EXPECTED	3	''	M.cbl:13:1: not supported: moving S with HOST-NUMMOVE, as its characters are not a valid number	
+scr-302	run	AS EXPECTED	3	''	M.cbl:14:1: not supported: moving S with HOST-NUMMOVE, as its characters are not a valid number	
+scr-306	run	AS EXPECTED	3	''	M.cbl:13:1: not supported: moving S with spaces in it, with HOST-NUMMOVE and SPZERO of Micro Focus, as no page tells which of the two counts then (HRCDRHCDIR8U, HRCDRHCDIR64)	
+scr-305	run	AS EXPECTED	0	'--- screen for ACCEPT 1, cursor at 5,1 ---\n---\n--- screen at the end, cursor at 5,2 ---\n\n\n\n\n9\n---\n'		
+scr-304	run	AS EXPECTED	3	''	M.cbl:13:1: not supported: moving S with HOST-NUMMOVE, as its characters are not a valid number	
+scr-300	compiled	AS EXPECTED	3	''	M.cbl:13:1: not supported: moving S with HOST-NUMMOVE, as its characters are not a valid number	
+scr-300b	compiled	AS EXPECTED	3	''	M.cbl:13:1: not supported: moving S with HOST-NUMMOVE, as its characters are not a valid number	
+scr-300c	compiled	AS EXPECTED	3	''	M.cbl:13:1: not supported: moving S with HOST-NUMMOVE, as its characters are not a valid number	
+scr-302	compiled	AS EXPECTED	3	''	M.cbl:14:1: not supported: moving S with HOST-NUMMOVE, as its characters are not a valid number	
+scr-303	compiled	AS EXPECTED	0	'--- screen for ACCEPT 1, cursor at 5,1 ---\n1a2b\n---\n--- screen at the end, cursor at 5,2 ---\n1a2b\n---\n'		
+scr-306	compiled	other	REFUSED	''	M.cbl:12:1: not supported when compiling: SPZERO of Micro Focus, by which statements take spaces in numeric items of USAGE DISPLAY as zeros (HRCDRHCDIR64), which only the interpreter does	
+scr-301	compiled	AS EXPECTED	0	'--- screen for ACCEPT 1, cursor at 5,1 ---\n012\n1a\n1a2b\n---\n--- screen at the end, cursor at 5,2 ---\n012\n1a\n1a2b\n---\n'		
+scr-304	compiled	AS EXPECTED	3	''	M.cbl:13:1: not supported: moving S with HOST-NUMMOVE, as its characters are not a valid number	
+scr-305	compiled	AS EXPECTED	0	'--- screen for ACCEPT 1, cursor at 5,1 ---\n---\n--- screen at the end, cursor at 5,2 ---\n\n\n\n\n9\n---\n'		
+=== tests
+test result: ok. 28 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.66s
+test result: ok. 47 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.64s
+test comp_directive_overflow_hrcdrhcdir1z ... ok
+test result: ok. 244 passed; 0 failed; 5 ignored; 0 measured; 0 filtered out; finished in 4.08s
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.36s
+test restore_and_overflow_buffers_of_adis_bkciciadiss043 ... ok
+test result: ok. 31 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.59s
+test directive_cases ... FAILED
+thread 'directive_cases' (1748834) panicked at apps/cobaltite-cli/tests/directive_cases.rs:271:5:
+mdr-490 RETRYLOCK within a program: READ statements for one file before and after it (HRCDRHCDIR5P)
+test result: FAILED. 7 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 221.24s
+error: test failed, to rerun pass `-p cobaltite-cli --test directive_cases`
+test result: ok. 110 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 265.17s
+error: 1 target failed:
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.21s
+pool-run: sccache: Compile requests 207 Cache hits 132 Cache misses 21 Non-cacheable calls 47 

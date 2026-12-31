@@ -339,12 +339,12 @@
 | MDN | 080 to 089 | T1291 |
 | NUM | 778 to 785 | T1291 |
 | NUM | 786 to 789 | T1369 |
-| FILES | 1530 to 1564 | T1310 |
-| MFC | 048 to 053 | T1310 |
+| FILES | 1530 to 1565 | T1310 |
+| MFC | 048 to 056 | T1310 |
 | DAT | 940 to 979 | T1309 |
 | GRF | 170 to 174 | T1309 |
 | MDR | 645 to 658 | T1282 |
-| MDR | 700 to 724 | T1272 |
+| MDR | 700 to 725 | T1272 |
 | SCR | 300 to 306 | T1272 |
-| CHK | 169 to 202 | T1228 |
-| MQI | 001 to 045 (new table mqi) | T1207 |
+| CHK | 169 to 208 | T1228 |
+| MQI | 001 to 051 (new table mqi) | T1207 |

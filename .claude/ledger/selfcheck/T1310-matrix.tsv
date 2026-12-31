@@ -319,3 +319,16 @@ OBJECT of IBM	not used	run	FILES-1559: refused before the run; FILES-1560 the re
 OBJECT of IBM	not used	compiled	none: classes of IBM are refused there (I2 of the study)
 OBJECT of IBM	not used	Java	none: classes of IBM are refused there (I2 of the study)
 OBJECT of IBM	not used	check and graph	none: check alone tells nothing of a run, check --for tells what the lowering refuses; the graph has one FileDescription for the paragraph (tried: T1310-d/gp)
+WITH DATA: only the class inherited from has it	any	run	MFC-048, 049, 053
+WITH DATA: only the class inherited from has it	any	compiled	MFC-048, 049, 053
+WITH DATA: only the class which inherits has it	any	run	MFC-054
+WITH DATA: only the class which inherits has it	any	compiled	MFC-054
+WITH DATA: both	any	run	MFC-054
+WITH DATA: both	any	compiled	MFC-054
+WITH DATA: the class inherited from has no data	any	run	MFC-055
+WITH DATA: the class inherited from has no data	any	compiled	MFC-055
+WITH DATA: EXTERNAL or class body, either class	any	run	MFC-050, 051, 056
+WITH DATA: EXTERNAL or class body, either class	any	compiled	MFC-050, 051, 056
+OBJECT, internal	open at finalize sent by a collection	run	FILES-1565
+OBJECT, internal	open at finalize sent by a collection	compiled	FILES-1565
+OBJECT, internal	open at finalize sent by a collection	Java	FILES-1565

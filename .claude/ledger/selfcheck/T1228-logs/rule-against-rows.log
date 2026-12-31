@@ -123,5 +123,8 @@ CHK-183	needs reads_unasked; today it stops at the MOVE (h_at in today.log is th
 CHK-186	needs the look in invoke_section; today seen: today.log
 CHK-189	needs the switch with only Enter; today seen: today.log
 CHK-192, 194, 195, 196	run and compiled need slice B; Java refuses 192 and 194; 195 and 196 are z_fil with another record
+CHK-203, 205, 206, 208	need the look of the locator; today silent: today.log (sub, n_accsub)
+CHK-204	needs the carry and the look; today it stops at the MOVE: today.log (hs1)
+CHK-207	holds today: today.log (n_to)
 CHK-200, 202	hold today, as a CALL is not changed: i_called in T1228/p
 CHK-201	holds today in run and Java: today.log

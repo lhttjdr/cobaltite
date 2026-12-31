@@ -9,7 +9,7 @@ estimate_h: 5
 sprint: 306
 depends: []
 claims: []
-progress: 75
+progress: 85
 actual_min: 12
 updated: 2026-12-31 21:18
 kind: code
@@ -51,8 +51,10 @@ KB 14751, RC 9583: 'the return code is always 255' (studies/points-web/arithmeti
 - Seen, not of this task: `GO TO.` without ALTER goes on with status 0 in the three ways (emrunt 214, Fatal); `OPEN` of a name of one space is refused by run and compiled programs and has the status 35 in Java (binary of 12-30).
 - 2026-12-31 21:36 engineer: code written (runtime end_of_run.rs, 19 places in Rust, about 50 in Java), 62 case programs, exit_status.rs, unit tests, guide in 3 languages, reference page of RC 9583; first run in the pool started. Found beside the design: CobolSql.occurrence, CobolMarkup, `is used up to byte` and `checkNotCalledAgain` in Java make the same errors as Rust, so they are marked; Cobol.java may not name CobolSql (it is not beside every program), so an interface marks its exceptions.
 - 2026-12-31 22:31 engineer: wide run (commit not made yet): runtime 301 + 9, cli 20 targets green but for my own test programs, one JVM flag, one SORT of a file another run has (9/065, MF: now 255); docs tests 11 of 11; precheck text clean. Two finds: `three_ways` had 3 written in for every failure of run (corrected, its in-process run asks Failure::status), and Java gave 3 for an index behind RETURNING, whose item it does not know (corrected, exs-008-returning). Corrected tests, Java targets and three_ways wait for a machine (place 13 of the queue since 22:27).
-  Where it stands: nothing committed; all work uncommitted in /home/demo/Workspaces/koopa-rs-t1279; next: third run, then commit with Changed-results, precheck, submit.
+- 2027-01-01 00:04 engineer: third run: Java 1046 tests of 9 targets green (sql.rs 559 with the status compared), three_ways green, results_of_run: 2604 programs changed, all of Micro Focus, all only 3 to 255. exs-068-mod found a Fault made a text inside the runtime (calls.rs, remainder), corrected. First precheck: commit, text, check, clippy ok; rules, results and tests did not run, the machine had 7 GB free; my folders there removed. Second precheck waits (place 14).
+  Where it stands: commit on branch `t1279-wip` (same worktree), not on t1279 until the precheck is green; next: precheck2.log, fast-forward t1279, logs into selfcheck/T1279-logs, gate.py submit code.
 
 ## Result
 Study `studies/T1279.md`. Base `7a03fae4f`; no code changed. Pages: SE 2.0 `emrunt.htm` §4.2.6, SE 4.0 SP2 ja `classic/emrunt.htm`, RC 9583. Open: D1 (which failures count), D2 (host vs rules platform), D4 (Windows 32), D5 (`run --json` exit), row ids and points file for design.
 - 2026-12-31 16:02 pm: decisions on the study: D1 (b): each failure of the executing program which is a run-time error gets 255; what stops before the run, and a `not supported` in the middle of it, keep 3 (they are ours, no page has them). D2: the platform of the rules where it is given, else that of the host. D3: Micro Focus only. D4: 32 on Windows by SE 2.0 and 4.0, 4.2.6. D5: `run --json` shows the exit status the process has. D6: every row and page which says 3, who is affected (scripts which ask $?), Changed-results. D7: rows EXS 001 to 060; points file with the design. Next: design. Not given out now: more than 5 tasks wait for their push (README, Convergence).
+- 2027-01-01 00:04 pm: seen: its tests waited for the pool since about 22:10; large machine since 00:03.

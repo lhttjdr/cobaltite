@@ -11,7 +11,7 @@ worktree: /home/demo/Workspaces/koopa-rs-t1323
 branch: t1323
 depends: []
 claims: []
-progress: 45
+progress: 65
 batch: -
 ---
 
@@ -25,6 +25,7 @@ Found by the design of T1306. Pro*COBOL and OpenESQL: two EXEC SQL INCLUDE ... E
 - 2026-12-31 23:18 internal-designer: ff1c117c07: design in design/copy-replace.md (two sections), rows RPL-059 to 089, CPR-091, PCS-020 to 024; one rule: the rest of a line goes back to the source of its stage. Wider than the study: a comment-entry behind REPLACE on one line runs in IBM and GnuCOBOL today only as it is unseen, so REPLACE in a comment-entry is a word of the comment in every dialect; and REPLACE ends with the program in all but GnuCOBOL (cobc) and ISO 2002. docs tests green.
 - 2026-12-31 23:38 internal-designer: 1d13c9f7da: round 2, points 1 to 5 of the return, P15, P16; rows RPL-059, 060, 069, 070, 072 changed, RPL-090 to 093 new; Hitachi search recorded.
 - 2026-12-31 23:42 grammar-engineer: batch308 merged (01ad274d5d); a gap of the design found, see Notes for others.
+- 2026-12-31 23:50 grammar-engineer: code, 92 programs of 37 rows, check and graph tests, guide in en, zh, ja written, nothing compiled yet (pool full, first run queued). cobc 3.2 run on all programs of RPL and CPR: 59 as the row, 19 other, each as its row says.
 
 ## Time
 

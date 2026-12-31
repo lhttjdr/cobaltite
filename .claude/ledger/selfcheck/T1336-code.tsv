@@ -1,0 +1,19 @@
+# kind	what	evidence
+reader	P11 onlyWhole, hasOnlyWhole and the stop are gone: search "onlyWhole\|whole record of" in crates, apps, docs, design finds the design alone; the comment is that of keepsRecord	../../../koopa-rs-t1334/crates/cobaltite-java/src/CobolFile.java ../../../koopa-rs-t1334/design/files.md
+reader	P12 SORT reads with over("") and writes by write(long, String), which puts lastArea aside: FILES-1524; several lengths keep their over(…): the first half of can_leave_rest	../../../koopa-rs-t1334/crates/cobaltite-java/src/CobolSort.java ../../../koopa-rs-t1334/crates/cobaltite-java/src/CobolFile.java selfcheck/T1336-logs/tests.log
+reader	an elementary record which is a number or a pointer: bytes_of has the bytes of a number, a pointer had none there, so area_text makes them as text_method does: FILES-1525 g, h, l (added to the row; the design says it now)	../../../koopa-rs-t1334/crates/cobaltite-java/src/files.rs ../../../koopa-rs-t1334/crates/cobaltite-java/src/stored.rs selfcheck/T1336-logs/tests.log
+valid	P1 text fields alone, one field used, a table, groups: FILES-1510, 1512, 1513	selfcheck/T1336-logs/tests.log
+valid	P2 P3 only INTO and FROM name the record: FILES-1515 to 1517	selfcheck/T1336-logs/tests.log
+valid	P4 changed fields, the whole record, GLOBAL in a contained program, SAME RECORD AREA, EXTERNAL: FILES-1511, 1518 to 1520	selfcheck/T1336-logs/tests.log
+valid	P5 FILLER, REDEFINES, pointer, national, 9(8), S9(9) COMP, JUSTIFIED: FILES-1525; NIST in Java and three_ways of the batch are the wide check	selfcheck/T1336-logs/tests.log
+valid	P7 at the end and in a second OPEN the area is the one of the program: FILES-1510, 1511; over(…) is written at each READ, so none is left from before	selfcheck/T1336-logs/tests.log
+valid	P13 two records, one with a field: FILES-1528, four programs in two dialects	selfcheck/T1336-logs/tests.log
+refusal	none new. P10 REVERSED is refused before the run in both dialects	studies/T1336.md
+claim	P8 04 and 00, the next READ 10, FILE STATUS, AT END, USE: FILES-1510, 1522, 1523	selfcheck/T1336-logs/tests.log
+claim	P9 44 and the same bytes of the file: FILES-1521	selfcheck/T1336-logs/tests.log
+claim	the programs with GC were run with cobc 3.2 as they stand in file_cases.txt: all equal but the last line of FILES-1521	selfcheck/T1336-logs/cobc.log ../../../koopa-rs-t1334/design/probes/short-last-record/cobc-3.2.txt
+when	P6 rules.keeps_rest_of_area() (GnuCOBOL, ISO:1985) and records of one length: IBM and Micro Focus have neither call: FILES-1527, and no expected Java source of theirs changed	selfcheck/T1336-logs/tests.log
+when	not for an EXTERNAL file: each program which reads one has a field, and with keepsRecord a program of IBM in the same run would get another rest than its spaces	../../../koopa-rs-t1334/crates/cobaltite-java/src/files.rs
+told	docs/translation/java.md and other-results.md in en, zh, ja; gnucobol.rs::records with a cut-off file	../../../koopa-rs-t1334/docs/translation/java.md selfcheck/T1336-logs/tests.log
+control	can_leave_rest without its second half: FILES-1510; keepsRecord: 1516; keep in write and rewrite: 1517; x"00" at first: 1515; lastArea put aside by SORT: a WRITE while closed after GIVING, by reading; the loop for SAME RECORD AREA: 1518; the records which leave passing: 1528	by reading
+question	cases.md, files: two descriptions of one storage, contained programs, EXTERNAL, open and close orders, a statement which fails and its MOVE: FILES-1511, 1517 to 1520	selfcheck/T1336-logs/tests.log

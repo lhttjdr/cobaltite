@@ -188,3 +188,4 @@ One line each: class (A now, B next batch, C later; README "Convergence"), date,
 - 2026-12-31 T1291: Java ends at DISPLAY of a number whose group was given bytes that are no digits; run shows them (MDN-086).
 - 2026-12-31 T1265: Micro Focus, UNIX: sub.cbl with NOCASE and without PROGRAM-ID, CALL "sub" from a file with CASE: by prcall (Server Express 2.0, the file name) it should be found; today the phrase of ON EXCEPTION is done (CALLS-1972).
 - 2026-12-31 T1314: cobaltite sql --all prints 'ended with an error' for ALLOCATE, SET and GET DESCRIPTOR although they succeed.
+- 2027-01-01 T1272: SPZERO does not reach report SOURCE: spaces in 9(4) stop with error 163.

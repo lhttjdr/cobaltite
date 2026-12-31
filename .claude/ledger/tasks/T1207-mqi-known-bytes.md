@@ -8,8 +8,8 @@ size: S
 estimate_h: 3.5
 depends: [T1141]
 claims: []
-progress: 0
-updated: 2026-12-31 21:18
+progress: 45
+updated: 2026-12-31 23:52
 parent: T1141
 kind: code
 phases: [study, design, code, unit]
@@ -25,3 +25,7 @@ Slice B of studies/T1141.md (section 3): MQINQ by its selectors, output-only fie
 - 2026-12-31 23:12 feasibility-checker: study passed, see "Checked" in studies/T1207.md
 - 2026-12-31 23:13 pm: study passed; MsgToken and the UNDER_CURSOR options as the checker found; output found by a filler in the marked bytes.
 - 2026-12-31 23:38 internal-designer: design in the same branch t1228 (097793083b): design/mqi.md, new table design/cases/mqi.tsv, MQI-001 to 045. Fields which the pages call ignored, beside those of the study: Context, Timeout, WaitInterval, Signal1 and 2, AlternateUserId, DynamicQName of MQPUT1, MsgId and CorrelId with the NEW options, group fields with LOGICAL_ORDER, MQGMO_UNLOCK. Model of fields and filler: 51 results agree with the rows. First step of the code: mq.sh of T1228-fc (programs with marks did not reach the CALL yet).
+- 2026-12-31 23:48 internal-designer: after return 1 (495aa13ae4): P13, P14: DataLength and Hobj get the filler, Hconn after a failed MQCONN is not known; MQI-046 to 051. Filler now negative in both byte orders, as Expiry can exceed 999 999 999. Newly stops: a use of Hconn after a failed MQCONN.
+
+## Time
+- 2026-12-31 23:50 → (open) runtime-engineer (after T1228 in the same session)

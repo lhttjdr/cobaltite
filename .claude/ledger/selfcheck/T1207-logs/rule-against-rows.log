@@ -50,7 +50,15 @@ MQI-038	MQPUT1 with 4096	agrees	stop AlternateUserId of OD	stop AlternateUserId 
 MQI-038	with 4096	agrees	stop AlternateUserId of OD	stop AlternateUserId of OD
 MQI-039	WaitInterval, Signal1	agrees	0	0
 MQI-039	with WAIT	agrees	stop WaitInterval of GMO	stop WaitInterval of GMO
-# 51 of 51 agree
+MQI-046	2033, no value before	agrees	4	4
+MQI-047	2033, 77	agrees	(77, 0)	(77, 0)
+MQI-047	the client writes 0	agrees	(0, 0)	(0, 0)
+MQI-048	failed MQOPEN, no value before	agrees	4	4
+MQI-049	failed MQOPEN, 77	agrees	(77, 0)	(77, 0)
+MQI-050	failed MQCONN	agrees	4	4
+MQI-051	then one which works	agrees	0	0
+MQI-051	warning	agrees	0	0
+# 59 of 59 agree
 # Not in the model, with the reason:
 MQI-002	the other kind of marks: one accessor asks for both (argument_bytes)
 MQI-006, 035, 037	how the argument is found, not changed

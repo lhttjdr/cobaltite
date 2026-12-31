@@ -89,6 +89,25 @@ in
 in
 007
 q_initfd.cbl:21:12: NAME is used, but what is in it is not known, as it comes from a NULL, which Pro*COBOL leaves as it is with UNSAFE_NULL=YES (Pro*COBOL Programmer's Guide 10.2, 5-4)
+== sub (DISPLAY E(GN) AT)
+--- screen at the end, cursor at 3,1 ---
+BBB
+AAwent on
+---
+== hs1
+in
+/home/demo/.cobaltite/scratch-moved/T1228-rev/hs1.cbl:22:12: not supported: UR is used, but READ left it undefined, as the record of UF was shorter (HOSTFD, HRLHLHPDFB02) (UFI041 unspecified.files.res
+== n_accsub, ACCEPT E(K), K not known
+n_accsub.cbl:15:1: a subscript of E is 0, and has to be from 1 to 3
+in_typed.toml: not used: 1 of the 1 values of keys
+== n_to, ACCEPT fills K, then E(K)
+--- screen for ACCEPT 1, cursor at 1,1 ---
+0
+---
+--- screen at the end, cursor at 3,1 ---
+2
+ZZaaZZcc
+---
 # Java, the same build, by hand on 2026-12-31 (programs in ~/.cobaltite/scratch-moved/T1228-des, functions in run.zsh)
 h_sect: in / h AB / h      (run stops at the PERFORM: a wrong result without a word)
 q_initfd: in / 007 / [     ]      (run stops: a wrong result without a word)

@@ -27,3 +27,9 @@ control	record.area Own or linage in the refusal of WITH DATA: MFC-050 is outsid
 control	load_external_files for the paragraph: FILES-1541	exts2: 9A today
 control	class has EXTEND in file_section_of_paragraph: FILES-1530 is outside; Objects::Java: FILES-1560 is outside	by reading
 question	cases.md, files: every statement with two connectors (FILES-1532), abnormal end (1554), two descriptions of one path (1531), a hundred objects (1545), the end by finalize (1544)	selfcheck/T1310-matrix.tsv
+refusal	P15 K itself has the FILE SECTION: mir, mirboth, mircls (compiled: 7 8, then 19275 08224; exit 0); remedies EXTERNAL (mirext) and the class body of K (mirbody) gave 5 8 1 2, 5 9; mirnodata, right today, stops: told in the guide	selfcheck/T1310-logs/round2.log
+valid	P15 mirempty: the other class has methods alone: right compiled and in Java, not refused (MFC-055)	selfcheck/T1310-logs/round2.log
+reader	P16 who ends an object: grep is_gone = true: of_library, go_on_finalizing, Make::finalize (class library alone), in both; one function destroy; Java: finalizeEach through library	crates/cobaltite-interp/src/objects.rs:1575 crates/cobaltite-native/src/objects/finalizing.rs:83 crates/cobaltite-java/src/Cobol.java:10580
+valid	P16 colfirst, collast, coldeep: 41 compiled, 9A Java today; with the rule 00 (FILES-1565)	selfcheck/T1310-logs/round2.log
+refusal	P17 the page and the table end at FILES-1565; UOO134: rows 1548, 1549 unsettled until the web search, the first step of the code	design/mf-classes.md
+cause	first return: the design followed the class with the file and the arm "finalize", not the other side of the pair and the second caller; searched: every pair rule of the design (WITH DATA: either class, both, neither; copy: three callers), every "is_gone = true"	selfcheck/T1310-logs/round2.log
