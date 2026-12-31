@@ -321,7 +321,10 @@ impl Service {
             return Ok(Export::default());
         }
         let done = store.export()?;
-        let foreign = store.foreign()?;
+        let mut foreign = store.foreign()?;
+        if !store.write_people()? {
+            foreign.push("tools/pm/people.toml".into());
+        }
         drop(store);
         let words = format!(
             "changed by hand, and not written over: {}",

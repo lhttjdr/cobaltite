@@ -457,3 +457,57 @@ fn no_load_of_the_roles_makes_a_member() {
     let refused = test.change("pm", &Request::Hello { take_over: false });
     assert_eq!(refused.unwrap_err().error, Code::NoUser);
 }
+
+/// Only what the page changed is written into the file; order and comments stay, and what somebody else wrote is left alone.
+#[test]
+fn what_the_page_changed_comes_into_the_file() {
+    let mut test = Test::nobody();
+    let first = "# The team.\n[[person]]\nid = \"chief\"  # the PM\nname = \"沈砚\"\nrole = \"pm\"\n\n[[person]]\nid = \"lin\"\nname = \"林舟\"\nrole = \"helper\" # for now\ngood_at = [\n  \"mf\", # since long\n]\n\n[[person]]\nid = \"zhou\"\nname = \"周牧\"\nrole = \"helper\"\nactive = true";
+    let path = test.folder.path().join("repository/tools/pm/people.toml");
+    std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+    std::fs::write(&path, first).unwrap();
+    let read = || std::fs::read_to_string(&path).unwrap();
+    test.done("server", load(first));
+    assert!(test.store.write_people().unwrap());
+    assert_eq!(read(), first, "nothing was changed");
+
+    test.done("human", change("chief", json!({ "good_at": ["mf"] })));
+    test.done(
+        "human",
+        change(
+            "lin",
+            json!({ "name": "林\"舟", "role": "java-engineer", "good_at": [] }),
+        ),
+    );
+    test.done("human", retire("zhou"));
+    test.done("human", add_person("wei-lan", "helper"));
+    assert!(test.store.write_people().unwrap());
+    let second = "# The team.\n[[person]]\nid = \"chief\"  # the PM\nname = \"沈砚\"\nrole = \"pm\"\ngood_at = [\"mf\"]\n\n[[person]]\nid = \"lin\"\nname = \"林\\\"舟\"\nrole = \"java-engineer\" # for now\ngood_at = []\n\n[[person]]\nid = \"zhou\"\nname = \"周牧\"\nrole = \"helper\"\nactive = false\n[[person]]\nid = \"wei-lan\"\nname = \"name of wei-lan\"\nrole = \"helper\"\n";
+    assert_eq!(read(), second);
+    // Until it is committed the page says that it is not in the file; changed again meanwhile, it is written again.
+    assert!(!test.page_of("wei-lan").member.in_file);
+    test.done("human", retire("wei-lan"));
+    assert!(test.store.write_people().unwrap());
+    let third = format!("{second}active = false\n");
+    assert_eq!(read(), third);
+
+    // Loaded from `main` it changes nobody.
+    let before = test.members();
+    let done = test.done("server", load(third.clone()));
+    assert_eq!(done.more, serde_json::Map::new());
+    assert_eq!(test.members(), before);
+    assert!(test.page_of("wei-lan").member.in_file);
+    assert!(test.store.write_people().unwrap());
+    assert_eq!(read(), third);
+
+    // Changed by hand, and not on `main` yet.
+    std::fs::write(&path, format!("{third}# mine\n")).unwrap();
+    assert!(
+        test.store.write_people().unwrap(),
+        "nothing is to be written"
+    );
+    test.done("human", activate("zhou"));
+    assert!(!test.store.write_people().unwrap());
+    assert!(read().ends_with("# mine\n"));
+    test.tables();
+}

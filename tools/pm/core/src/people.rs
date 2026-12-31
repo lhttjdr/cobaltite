@@ -26,8 +26,14 @@ struct RawPerson {
     name: Word,
     role: Word,
     #[serde(default)]
-    good_at: Vec<Word>,
-    active: Option<bool>,
+    good_at: Option<Spanned<Vec<Word>>>,
+    active: Option<Spanned<bool>>,
+}
+
+impl RawPerson {
+    fn good(&self) -> &[Word] {
+        self.good_at.as_ref().map_or(&[], |g| g.get_ref())
+    }
 }
 
 #[derive(Debug, Deserialize)]
@@ -48,12 +54,12 @@ struct Entry {
 
 impl Entry {
     fn of(raw: &RawPerson) -> Entry {
-        let good: Vec<_> = raw.good_at.iter().map(|g| g.get_ref().as_str()).collect();
+        let good: Vec<_> = raw.good().iter().map(|g| g.get_ref().as_str()).collect();
         Entry {
             name: raw.name.get_ref().trim().to_owned(),
             role: raw.role.get_ref().clone(),
             good_at: json!(good).to_string(),
-            active: raw.active.unwrap_or(true),
+            active: raw.active.as_ref().is_none_or(|a| *a.get_ref()),
         }
     }
 
@@ -147,7 +153,7 @@ fn look_through(
             }
             Some(_) => {}
         }
-        for good in &person.good_at {
+        for good in person.good() {
             if !epics.is_one(good.get_ref()) {
                 faults.word(good, format!("there is no 大目标 {}", good.get_ref()));
             }
@@ -328,6 +334,123 @@ pub(crate) fn member(connection: &Connection, word: &str) -> Result<String> {
         WHERE r.single = 1 AND (r.short = ?1 OR r.name = ?1) AND u.kind = 'agent' AND u.active = 1 LIMIT 1";
     let row = query(connection, sql, &[&word])?.pop();
     Ok(row.map_or(word.to_owned(), |r| text(&r, "id").to_owned()))
+}
+
+/// The setting with the text which this service wrote last into the file.
+const WRITTEN: &str = "people-written";
+
+fn setting(connection: &Connection, name: &str) -> Result<Option<String>> {
+    let sql = "SELECT text FROM setting WHERE name = ?1 ORDER BY version DESC LIMIT 1";
+    let row = query(connection, sql, &[&name])?.pop();
+    Ok(row.map(|r| text(&r, "text").to_owned()))
+}
+
+/// The file with what the page changed since it was loaded: only these values are written anew, the order and the comments stay.
+fn as_it_should_be(connection: &Connection, loaded: &str) -> Result<String> {
+    let mut edits: Vec<(std::ops::Range<usize>, String)> = Vec::new();
+    let mut new = String::new();
+    let raw = raw(loaded)?;
+    let sql = "SELECT * FROM user WHERE kind = 'agent' ORDER BY rowid";
+    for row in query(connection, sql, &[])? {
+        let id = text(&row, "id");
+        let word = |w: &str| json!(w).to_string();
+        let good: Vec<String> = serde_json::from_str(text(&row, "good_at")).unwrap_or_default();
+        let good: Vec<_> = good.iter().map(|g| word(g)).collect();
+        let good = format!("[{}]", good.join(", "));
+        let is_active = row["active"] == json!(1);
+        let Some(person) = raw.person.iter().find(|p| p.id.get_ref() == id) else {
+            new += &format!(
+                "[[person]]\nid = {}\nname = {}\nrole = {}\n",
+                word(id),
+                word(text(&row, "name")),
+                word(text(&row, "role"))
+            );
+            if good != "[]" {
+                new += &format!("good_at = {good}\n");
+            }
+            if !is_active {
+                new += "active = false\n";
+            }
+            continue;
+        };
+        let was = Entry::of(person);
+        for (field, now, before) in [
+            (&person.name, text(&row, "name"), &was.name),
+            (&person.role, text(&row, "role"), &was.role),
+        ] {
+            if now != before {
+                edits.push((field.span(), word(now)));
+            }
+        }
+        // One which has no line yet gets it below the role.
+        let below = loaded[person.role.span().end..]
+            .find('\n')
+            .map_or(loaded.len(), |n| person.role.span().end + n);
+        let changed = [
+            (
+                was.good_at != text(&row, "good_at"),
+                person.good_at.as_ref().map(Spanned::span),
+                "good_at",
+                good,
+            ),
+            (
+                was.active != is_active,
+                person.active.as_ref().map(Spanned::span),
+                "active",
+                is_active.to_string(),
+            ),
+        ];
+        for (_, at, name, value) in changed.into_iter().filter(|c| c.0) {
+            edits.push(match at {
+                Some(at) => (at, value),
+                None => (below..below, format!("\n{name} = {value}")),
+            });
+        }
+    }
+    let mut file = loaded.to_owned();
+    // From the end, so that the places before stay where they are; of two at one place the first one stands first.
+    edits.sort_by_key(|e| e.0.start);
+    for (at, value) in edits.into_iter().rev() {
+        file.replace_range(at, &value);
+    }
+    if !new.is_empty() && !file.ends_with('\n') {
+        file.push('\n');
+    }
+    Ok(file + &new)
+}
+
+/// Writes what the page changed into `people.toml` of the main checkout; it counts there once it is committed. False: somebody
+/// else has changed the file, and it is left alone.
+pub(crate) fn write_file(tx: &mut Tx<'_>, path: &std::path::Path) -> Result<bool> {
+    let Some(loaded) = setting(tx.connection(), SETTING)? else {
+        return Ok(true);
+    };
+    let wanted = as_it_should_be(tx.connection(), &loaded)?;
+    let there = std::fs::read_to_string(path).unwrap_or_default();
+    if there == wanted {
+        return Ok(true);
+    }
+    let ours = there == loaded || setting(tx.connection(), WRITTEN)?.as_ref() == Some(&there);
+    if !ours {
+        // Nothing to write: then it is only not on `main` yet.
+        return Ok(wanted == loaded);
+    }
+    let failed = |e: std::io::Error| crate::internal(format!("{}: {e}", path.display()));
+    let beside = path.with_extension("toml.new");
+    std::fs::write(&beside, &wanted).map_err(failed)?;
+    std::fs::rename(&beside, path).map_err(failed)?;
+    let server = pm_api::Actor {
+        user: "server".into(),
+        run: None,
+    };
+    crate::requests::keep_version(tx, &server, "setting", WRITTEN, &wanted)?;
+    Ok(true)
+}
+
+/// Is the file in the checkout the one which this service wrote? Then it goes with the next commit.
+pub(crate) fn is_written_here(connection: &Connection, path: &std::path::Path) -> Result<bool> {
+    let there = std::fs::read_to_string(path).unwrap_or_default();
+    Ok(setting(connection, WRITTEN)?.as_ref() == Some(&there))
 }
 
 // On the page
