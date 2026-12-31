@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import type { Pool } from "./more";
 import type { Backlog, Board, Issue, WorkflowAnswer } from "./types";
 
 export class ApiError extends Error {
@@ -51,3 +52,9 @@ export const useIssue = (id: string) => {
   const path = `/api/issues/${encodeURIComponent(id)}`;
   return useQuery(live(path, () => get<Issue>(path)));
 };
+
+/** GET /api/users. The types of the server do not have it yet. */
+export type User = { id: string; name: string; role: string; free: boolean };
+export const useUsers = () => useQuery({ ...live("/api/users", () => get<{ users: User[] }>("/api/users")), refetchInterval: false });
+
+export const usePool = () => useQuery(live("/api/pool", () => get<Pool>("/api/pool")));

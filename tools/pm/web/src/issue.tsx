@@ -1,51 +1,16 @@
-import { Anchor, Button, Menu, Table, Tabs } from "@mantine/core";
+import { Button, Menu, Table, Tabs } from "@mantine/core";
 import { getRouteApi } from "@tanstack/react-router";
-import type { ReactNode } from "react";
-import Markdown from "react-markdown";
-import remarkGfm from "remark-gfm";
+import { type ReactNode, useState } from "react";
 import { useIssue } from "./api/client";
-import type { Entry, Event, Issue, IssueLink, Named, Need, Task } from "./api/types";
+import type { Event, Issue, IssueLink, Named, Task, Transition } from "./api/types";
+import { MoveDialog, NEED, STOPPED } from "./change";
+import { Comments, Entries } from "./comments";
+import { Text } from "./text";
 import { Blocked, Epic, hours, IdLink, issueOf, Loaded, Long, Person, PRIORITY, READ_ONLY, ReadOnly, State, useLabels, when, worked } from "./ui";
 
 const VERB: Record<string, string> = { submit: "提交评审", pass: "通过", return: "退回" };
 const NAMES: Record<string, string> = { Brief: "说明", Result: "结果", Log: "日志", Time: "工时记录", "Notes for others": "给别人的话", Study: "调查" };
-const NEED: Record<Need, string> = {
-  reason: "要写原因",
-  own: "自己的任务",
-  other_user: "不是自己做的",
-  later: "后面任务的审查员也可以",
-  free: "没有受阻",
-  before_done: "前面的任务已完成",
-  parts_done: "下级事项已完成",
-  carried_done: "包含的事项已完成",
-  checks: "检查要通过",
-  summary: "要有报告",
-  for: "要写等什么",
-  mirror: READ_ONLY,
-};
 const over = (t: Task) => t.category === "done" || t.category === "out";
-
-/** Texts of the ledger: Markdown without raw HTML. A link opens only on the web; a picture is not fetched. */
-const Text = ({ children }: { children: string }) => (
-  <div className="text">
-    <Markdown
-      remarkPlugins={[remarkGfm]}
-      components={{
-        a: ({ href, children }) =>
-          /^https?:/.test(href ?? "") ? (
-            <Anchor href={href} target="_blank" rel="noreferrer">
-              {children}
-            </Anchor>
-          ) : (
-            <code>{children}</code>
-          ),
-        img: ({ alt }) => <span>{alt}</span>,
-      }}
-    >
-      {children}
-    </Markdown>
-  </div>
-);
 
 function History({ events }: { events: (Event & { kind?: Named })[] }) {
   if (!events.length) return <p className="muted">还没有提交或评审。</p>;
@@ -67,20 +32,6 @@ function History({ events }: { events: (Event & { kind?: Named })[] }) {
     </ol>
   );
 }
-
-const Entries = ({ list }: { list: Entry[] }) => (
-  <ol className="history">
-    {[...list].reverse().map((e) => (
-      <li key={e.number}>
-        <time>{e.at != null && when(e.at)}</time>
-        <div>
-          {(e.of_user || e.by) && <b>{e.of_user ? "您" : e.by}</b>}
-          <Text>{e.text}</Text>
-        </div>
-      </li>
-    ))}
-  </ol>
-);
 
 const Fields = ({ rows }: { rows: [string, ReactNode][] }) => (
   <dl className="fields">
@@ -183,14 +134,14 @@ export function IssueView({ data }: { data: Issue }) {
             <Tabs defaultValue="history" keepMounted={false}>
               <Tabs.List>
                 <Tabs.Tab value="history">历史</Tabs.Tab>
-                {data.comments.length > 0 && <Tabs.Tab value="comments">评论 {data.comments.length}</Tabs.Tab>}
+                <Tabs.Tab value="comments">评论 {data.comments.length || ""}</Tabs.Tab>
                 {data.log.length > 0 && <Tabs.Tab value="log">日志 {data.log.length}</Tabs.Tab>}
                 {rest.map((s) => <Tabs.Tab key={s.name} value={`text ${s.name}`}>{NAMES[s.name] ?? s.name}</Tabs.Tab>)}
               </Tabs.List>
               <Tabs.Panel value="history" pt="sm">
                 <History events={data.tasks.flatMap((t) => t.events.map((e) => ({ ...e, kind: t.kind })))} />
               </Tabs.Panel>
-              <Tabs.Panel value="comments" pt="sm"><Entries list={data.comments} /></Tabs.Panel>
+              <Tabs.Panel value="comments" pt="sm"><Comments head={data.head} item={data.id} list={data.comments} /></Tabs.Panel>
               <Tabs.Panel value="log" pt="sm"><Entries list={data.log} /></Tabs.Panel>
               {rest.map((s) => <Tabs.Panel key={s.name} value={`text ${s.name}`} pt="sm"><Text>{s.text}</Text></Tabs.Panel>)}
             </Tabs>
@@ -202,7 +153,7 @@ export function IssueView({ data }: { data: Issue }) {
             <Fields
               rows={[
                 ["状态", <><State id={data.state} category={data.category} notPushed={data.not_pushed} />{data.flag && <Blocked flag={data.flag} />}</>],
-                ["优先级", data.priority && `${PRIORITY[data.priority] ?? data.priority}${data.points != null ? `，${data.points} 分` : ""}`],
+                ["优先级", data.priority && `${PRIORITY[data.priority] ?? data.priority}${data.points != null ? `，${Math.round(data.points)} 分` : ""}`],
                 ["大目标", data.epic && <Epic epic={data.epic} />],
                 ["Sprint", data.sprint],
                 ["估算", hours(data.estimate_h)],
@@ -226,7 +177,7 @@ export function IssueView({ data }: { data: Issue }) {
 
 export function TaskView({ data, task }: { data: Issue; task: Task }) {
   const { state, role } = useLabels();
-  const comments = data.comments.filter((c) => c.item === task.id);
+  const [chosen, choose] = useState<Transition | null>(null);
   return (
     <main className="page">
       <p className="crumb">
@@ -248,18 +199,20 @@ export function TaskView({ data, task }: { data: Issue; task: Task }) {
           <Menu.Dropdown>
             {task.transitions.some((t) => t.refused === "mirror") && <Menu.Label>{READ_ONLY}</Menu.Label>}
             {task.transitions.map((t) => (
-              <Menu.Item key={t.id} disabled>
+              <Menu.Item key={t.id} disabled={t.refused != null} onClick={() => choose(t)}>
                 {t.label} → {state(t.to)}
                 <span className="needs">
                   {t.roles.slice(0, 3).map(role).join("、")}
                   {t.roles.length > 3 && ` 等 ${t.roles.length} 种角色`}
                   {t.needs.length > 0 && `。${t.needs.map((n) => NEED[n]).join("，")}`}
+                  {t.refused && t.refused !== "mirror" && <b className="returned"> 现在不行：{STOPPED[t.refused]}</b>}
                 </span>
               </Menu.Item>
             ))}
             {!task.transitions.length && <Menu.Label>这个状态没有转换</Menu.Label>}
           </Menu.Dropdown>
         </Menu>
+        {chosen && <MoveDialog task={task} transition={chosen} close={() => choose(null)} />}
       </div>
       <div className="two">
         <div>
@@ -268,12 +221,10 @@ export function TaskView({ data, task }: { data: Issue; task: Task }) {
             <h2>提交和评审</h2>
             <History events={task.events} />
           </section>
-          {comments.length > 0 && (
-            <section>
-              <h2>评论</h2>
-              <Entries list={comments} />
-            </section>
-          )}
+          <section>
+            <h2>评论</h2>
+            <Comments head={data.head} item={task.id} list={data.comments.filter((c) => c.item === task.id)} />
+          </section>
         </div>
         <aside>
           <section className="panel">

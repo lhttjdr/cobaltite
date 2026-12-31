@@ -7,6 +7,7 @@ import argparse, calendar, collections, glob, json, os, re, subprocess, threadin
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, unquote
 from knowledge import Knowledge
+import ledger_more
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PM = os.path.dirname(os.path.dirname(HERE))
@@ -18,6 +19,10 @@ A = ap.parse_args()
 USAGE = os.path.expanduser("~/.cobaltite/pm/usage")
 TYPES = {t["name"]: t for t in (tomllib.load(open(f, "rb")) for f in glob.glob(PM + "/templates/*.toml"))}
 ROLES = {k: v["label"] for k, v in tomllib.load(open(PM + "/roles.toml", "rb"))["role"].items()}
+# The five tasks of a delivery (DESIGN.md 3.1), until templates/delivery.toml has them.
+DELIVERY = [dict(key="itdesign", label="集成用例", author=["integration-designer"], reviewer=["design-reviewer"]), dict(key="merge", label="合并", author=["merge-tester"]),
+            dict(key="it", label="集成测试", author=["merge-tester"], reviewer=["test-reviewer"]), dict(key="docscheck", label="文档检查", author=["docs-writer", "merge-tester"]), dict(key="push", label="推送", author=[])]
+TYPES["delivery"]["step"] = DELIVERY
 EPICS = tomllib.load(open(PM + "/epics.toml", "rb"))
 EPIC = {i: next(dict(id=e["id"], label=e["label"]) for e in EPICS["epic"] if e["id"] == k) for i, k in EPICS["issues"].items()}
 FIRST_SPRINT = "2027-01-01"
@@ -99,6 +104,22 @@ def blocked_because(s):
     return re.sub(r"^(wake\.py: |blocked: |entered from docs/todo\.md; blocked: )", "", text).strip(), int(local(at))
 
 
+def told_tasks(b):
+    """The lines of the PM under "## Tasks" of it/B309.md (11.1); the last one of a kind counts."""
+    try: s = open(f"{A.ledger}/it/{b}.md", encoding="utf8").read()
+    except OSError: return {}
+    sec = re.search(r"^## Tasks[ \t]*\n(.*?)(?=^## |\Z)", s, re.S | re.M)
+    out = {}
+    for m in re.finditer(r"^- (\d{4}-\d\d-\d\d \d\d:\d\d) (\w+) (begun|done|back)(?: (\S+))?(?: (\S+))?", sec[1] if sec else "", re.M):
+        out[m[2]] = dict(at=local(m[1]), state="done" if m[3] == "done" else "doing", role=m[4], commit=m[5])
+    return out
+
+
+def pushed(b):
+    git = ["git", "-C", os.path.dirname(os.path.dirname(A.ledger))]
+    return subprocess.run([*git, "merge-base", "--is-ancestor", f"batch{b[1:]}", "origin/main"], capture_output=True).returncode == 0
+
+
 def full_tests():
     """The full test of a delivery stands in no gate line while it runs; the reports of the pool know it: worktree koopa-rs-b308."""
     by = {}
@@ -162,14 +183,17 @@ def build():
                           tasks=[dict(id=f"{id}-{n + 1}", kind=dict(id=k["key"], label=k["label"]), state=T[k["key"]]["state"], since=T[k["key"]]["since"], returned=T[k["key"]]["returned"], flag=None,
                                       holder=T[k["key"]]["holder"], author_label=T[k["key"]]["by"], estimate_h=None) for n, k in enumerate(steps) if k["key"] in T and T[k["key"]]["state"] != "out"])
         extra[id] = dict(title_en=title, branch=front(s, "branch") or None, worked=by, whole=whole, T=T, depends=depends, parent=(re.findall(r"T\d{4}", front(s, "parent")) or [None])[0],
-                         sections=[dict(name=m[1].strip(), text=m[2].strip()) for m in re.finditer(r"^## ([^\n]*)\n(.*?)(?=^## |\Z)", s, re.S | re.M) if m[2].strip()], blocked=was == "blocked", because=blocked_because(s), over=over)
+                         sections=[dict(name=m[1].strip(), text=m[2].strip()) for m in re.finditer(r"^## ([^\n]*)\n(.*?)(?=^## |\Z)", s, re.S | re.M) if m[2].strip()], blocked=was == "blocked", because=blocked_because(s), wait_reason=front(s, "wait_reason") or None, over=over)
     open_ = {i for i, x in extra.items() if not x["over"]}
     for i in open_:
-        if extra[i]["blocked"]: issues[i]["flag"] = dict(since=extra[i]["because"][1], reason=extra[i]["because"][0], **{"for": [dict(item=d, comment=None, user=None, words=None) for d in extra[i]["depends"] if d in open_ and issues[d]["state"] not in ("ready", "done")]})
+        if extra[i]["blocked"]: issues[i]["flag"] = dict(since=extra[i]["because"][1], reason=extra[i]["wait_reason"] or extra[i]["because"][0], **{"for": [dict(item=d, comment=None, user=None, words=None) for d in extra[i]["depends"] if d in open_ and issues[d]["state"] not in ("ready", "done")]})
     # A delivery is an issue too. Its tasks are those which the files have lines of.
     tests = full_tests()
     for b in sorted({issues[i]["delivery"] for i in open_ if issues[i]["delivery"]}):
         T, _ = tasks_of(b, TYPES["delivery"]["step"], lines[b], ag[b], False, [])
+        for k, x in told_tasks(b).items():
+            if k in T and x["at"] >= (T[k]["events"][-1]["at"] if T[k]["events"] else 0): T[k].update(state=x["state"], since=x["at"], by=ROLES.get(x["role"]) if x["state"] == "done" else None, holder=T[k]["holder"] if x["state"] != "done" else None)
+        if pushed(b): T["push"].update(state="done")
         if T["it"]["state"] == "todo" and b[1:] in tests: T["it"].update(state="doing", since=tests[b[1:]])
         states = [t["state"] for t in T.values()]
         issues[b] = dict(id=b, title=f"交付 {b[1:]}", type="delivery", state="doing" if any(x != "todo" for x in states) else "todo", priority="high", points=None, estimate_h=None, flag=None, delivery=None,
@@ -183,7 +207,7 @@ LOCK, CACHE = threading.Lock(), {}
 
 
 def stamp():
-    f = [A.ledger + "/gates.tsv", A.ledger + "/scores.tsv", A.ledger + "/tasks", A.workflow] + glob.glob(A.ledger + "/tasks/T*.md")
+    f = [A.ledger + "/gates.tsv", A.ledger + "/scores.tsv", A.ledger + "/tasks", A.ledger + "/it", A.workflow] + glob.glob(A.ledger + "/it/B*.md") + glob.glob(A.ledger + "/tasks/T*.md")
     return max(os.path.getmtime(x) for x in f if os.path.exists(x))
 
 
@@ -242,7 +266,7 @@ def answer(path):
         pairs = lambda m: [dict(id=k, label=v) for k, v in m.items()]
         return dict(head=head, states=[dict(id=s["id"], label=s["label"], category=CATEGORY.get(s["id"], s["category"]), column=where.get(s["id"])) for s in w["state"]], columns=cols, types=pairs({k: t["label"] for k, t in TYPES.items()}),
                     kinds=pairs(kinds), roles=pairs({**ROLES, "human": "用户"}), flags=[dict(id=f["id"], label=f["label"]) for f in w.get("flag", [])], text=text,
-                    workflows=[dict(name=x["name"], label=x["label"], kinds=x.get("kinds", []), start=x["start"], states=x["states"], transitions=[dict(id=y["id"], label=y["label"], to=y["to"], needs=y.get("needs", []), counts=False, **{"from": y["from"]},
+                    workflows=[dict(name=x["name"], label=x["label"], kinds=x.get("kinds", []), start=x["start"], states=x["states"], transitions=[dict(id=y["id"], label=y["label"], to=y["to"], needs=y.get("needs", []), counts=y.get("counts", False), **{"from": y["from"]},
                                     roles=[q for r in y["roles"] for q in w.get("groups", {}).get(r, [r])]) for y in x["transition"]]) for x in w["workflow"]])
     if path == "/api/board":
         begun = [I[i] for i in d["open"] if I[i]["state"] != "todo"]
@@ -279,7 +303,7 @@ def answer(path):
 
 def known():
     d = data()[0]
-    return {i: dict(title=x["title"], state="done" if x["state"] == "ready" else x["state"], category=CATEGORY["done" if x["state"] == "ready" else x["state"]]) for i, x in d["issues"].items()}
+    return {i: dict(title=x["title"], state="done" if x["state"] == "ready" else x["state"], category=CATEGORY["done" if x["state"] == "ready" else x["state"]], tasks=x["tasks"], extra=d["extra"].get(i, {})) for i, x in d["issues"].items()}
 
 
 KNOWLEDGE = Knowledge(A.ledger, PM, known, lambda i: (EPIC.get(i) or {}).get("label"))
@@ -299,7 +323,7 @@ class Handler(BaseHTTPRequestHandler):
         path = self.path.split("?")[0]
         if self.headers.get("Host", "").rsplit(":", 1)[0] not in ("127.0.0.1", "localhost"): return self.json(403, dict(error="not_allowed", message="Only for this machine."))
         if path.startswith("/api/"):
-            try: a = KNOWLEDGE.answer(unquote(path), parse_qs(self.path.partition("?")[2])) if path.startswith(("/api/spaces", "/api/docs/", "/api/find")) else answer(path)
+            try: a = KNOWLEDGE.answer(unquote(path), parse_qs(self.path.partition("?")[2])) or ledger_more.answer(self.path, data, answer, ROLES, A.ledger) or answer(path)
             except Exception as e: return self.json(500, dict(error="internal", message=f"{type(e).__name__}: {e}"))
             return self.json(200, a) if a else self.json(404, dict(error="not_found", message=f"没有 {path.rsplit('/', 1)[-1]}。"))
         dist = os.path.join(os.path.dirname(HERE), "dist"); f = os.path.realpath(dist + path)
