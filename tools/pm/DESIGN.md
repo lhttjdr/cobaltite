@@ -2157,7 +2157,7 @@ The database is filled again and again while the files still rule, so that the l
       | A task that was begun: by an agent (11.1); its issue `running`, with a time that names the first open task or one of its author still open; a full test of a delivery which the pool tells | 进行中, **also when the table says `nobody`**, with an ended assignment of the old name from then on. A dispatch gives it to somebody |
 
       The branch and folder of a delivery (`batch309`) are asked of git as long as it has them. These changes have the verb `keep`: they are written into no old file, since they come from there. From here on a task is begun only by `start` or on the board
-6. The server is started with `--write-ledger yes` (in its unit). The PM sends each running agent its token and the path of `pm`, and merges the branch of point 3 (`t1297-texts`).
+6. The server is started with `--write-ledger yes` (in its unit). The PM sends each running agent its token and the path of `pm`, and merges the branch of point 3 (the commit which holds the texts back is reverted, SWITCH.md, 4).
 7. The server compares the hashes of all exported files every minute. A difference is `FOREIGN` in `pm wake`, with the lines. In `tasks/` this finds a program which changed the permissions itself. In the top folder it is the only protection against a program which replaces a file: **there a change is found, not refused**.
 8. The buttons of slice B-3 work from now on, since every page asks for the mode.
 
