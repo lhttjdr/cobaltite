@@ -10,12 +10,13 @@
 #   commit   nothing is left uncommitted: what is checked is what the reviewer gets
 #   text     (precheck.py) refusals and codes which no test has; a page of the docs changed in one language only;
 #            ledger ids, dates and CJK spacing in the docs; the totals and new rows of the inventory of refusals;
-#            a form of a syntax diagram which is open again, or whose rows a merge lost
+#            a form of a syntax diagram which is open again, or whose rows a merge lost; a new or changed row of design/cases
+#            which says `yes` for a way that none of its tests goes (ways.py; what it cannot tell is at the end, to look at again)
 #   check    cargo check of the workspace without warnings
 #   clippy   correctness and suspicious; `_` in a match which goes through Operation, End or Condition of the IR
 #            (name the variants, or put #[allow(clippy::wildcard_enum_match_arm)] with the reason there)
 #   rules    the tests which read the code and docs: dialect_questions, docs_contents, manual_pages, unspecified, old_names,
-#            design_cases, every_form; and precheck_test.py, the tests of this check
+#            design_cases, every_form; and precheck_test.py and ways_test.py, the tests of this check
 #   results  what `run` does with each program of the tests, where code changed: each one whose result is not that of
 #            apps/cobaltite-cli/tests/three_ways/results.tsv, or which does not run any more, has to be told in a commit message since
 #            that list was made, in one line, with whole names:
@@ -85,6 +86,7 @@ clippy() {
 rules() {
   local code=0
   python3 "$here/precheck_test.py" || code=1
+  python3 "$here/ways_test.py" || code=1
   tested -p cobaltite-rules --test dialect_questions --test docs_contents --test manual_pages --test unspecified --test old_names \
     --test design_cases --test every_form || code=1
   return $code
