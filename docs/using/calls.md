@@ -667,18 +667,22 @@ Not affected:
 A 1234 B 1234
 ```
 
-**For IBM and Micro Focus, not every item of the storage can be used as data** (Enterprise COBOL 6.4 Language Reference, p. 264; HRLHLHPDF307, ED 2.1 en). An item can be used if it is after `USING`, or is named by `SET ADDRESS OF`, `ALLOCATE` or `BY REFERENCE ADDRESS OF`, or redefines such an item. With B and D redefining A, and only B set, A and D cannot be used: `not supported: A, as it does not have storage of its own, nor is it a parameter`. Set their address too, or use B. Reading `ADDRESS OF D` is possible and gives the address of B.
+**For IBM and Micro Focus, not every item of the storage can be used as data** (Enterprise COBOL 6.4 Language Reference, p. 264; HRLHLHPDF307, ED 2.1 en). An item can be used if it is after `USING`, or a statement gives it an address (`SET ADDRESS OF`, `ALLOCATE`, `BY REFERENCE ADDRESS OF`, `EXEC CICS ... SET(ADDRESS OF ...)`, and for Micro Focus `CALL ... RETURNING` or `GIVING ADDRESS OF`), or it redefines such an item. With B and D redefining A, and only B set, A and D cannot be used: `not supported: A, as it does not have storage of its own, nor is it a parameter`. Set their address too, or use B. Reading `ADDRESS OF D` is possible and gives the address of B.
 
-**For GnuCOBOL every item of the storage can be used** (measured with cobc 3.2). A parameter cannot have `REDEFINES`: `B after USING has REDEFINES, which a parameter cannot have (measured with cobc 3.2)`. `ALLOCATE B` is refused with `B has to be BASED for ALLOCATE`; write `SET ADDRESS OF B` instead.
+**For GnuCOBOL every item of the storage can be used** (measured with cobc 3.2). A parameter cannot have `REDEFINES`: `B after USING has REDEFINES, which a parameter cannot have (measured with cobc 3.2)`. `ALLOCATE B` is refused with `B has to be BASED for ALLOCATE`; write `SET ADDRESS OF B` instead. A run-time message names the first item of the storage: where only `ADDRESS OF B` is asked for and B is then used, it says `A is used, but it has no address`.
 
-**At the next CALL** a parameter is at its argument again. An item which is no parameter keeps its address for IBM and GnuCOBOL; for Micro Focus without STICKY-LINKAGE it has none, and using it ends the run.
+**At the next CALL** a parameter is at its argument again. For an item which is no parameter:
+
+- IBM keeps its address, in a program which is neither INITIAL nor RECURSIVE nor compiled with THREAD and was not cancelled (Enterprise COBOL 6.4 Language Reference, p. 18). With INITIAL it has none. With RECURSIVE, THREAD, after CANCEL and in a method the Language Reference gives it none either, but Cobaltite still keeps it: do not rely on it.
+- GnuCOBOL keeps its address; with INITIAL Cobaltite has none, where cobc 3.2 keeps it.
+- Micro Focus without STICKY-LINKAGE has none, and using it ends the run (HRCDRHCDIR6S).
 
 **With several parameters on one storage** each has the address of its own argument. Where a statement sets an address and another of these parameters is used, the program is refused with the point `UCA078` ([above](#address-beside-redefined-parameters)).
 
 **Refused where the first item has storage but no address of its own:**
 
 - after `RETURNING` of the header: `not supported: setting the address of B, as it redefines A, which is after RETURNING`;
-- a parameter of a method: `not supported: setting the address of B, as it redefines A, which is a parameter of a method`.
+- a parameter of a method: `not supported: setting the address of B, as it redefines A, which is a parameter of a method`. With Micro Focus write `SET ADDRESS OF A`, and B follows; with IBM use a LINKAGE record which is no parameter.
 
 **In Java** the program above runs as with `run`. Java refuses these, which `run` and compiled programs carry out:
 

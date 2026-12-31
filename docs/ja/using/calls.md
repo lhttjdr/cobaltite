@@ -679,18 +679,22 @@ B も使う場合、最初の `CALL` を `IF ADDRESS OF A = NULL` で調べる�
 A 1234 B 1234
 ```
 
-**IBM と Micro Focus では、記憶域のすべての項目がデータとして使えるわけではありません**（Enterprise COBOL 6.4 Language Reference、p. 264、HRLHLHPDF307、ED 2.1 en）。使えるのは、`USING` の後の項目、`SET ADDRESS OF`、`ALLOCATE`、`BY REFERENCE ADDRESS OF` で指定した項目、およびそれらを再定義する項目です。B と D が A を再定義し、B だけを設定すると、A と D は使えません：`not supported: A, as it does not have storage of its own, nor is it a parameter`。それらのアドレスも設定するか、B を使います。`ADDRESS OF D` を読むことはでき、B のアドレスが得られます。
+**IBM と Micro Focus では、記憶域のすべての項目がデータとして使えるわけではありません**（Enterprise COBOL 6.4 Language Reference、p. 264、HRLHLHPDF307、ED 2.1 en）。使えるのは、`USING` の後の項目、文がアドレスを与える項目（`SET ADDRESS OF`、`ALLOCATE`、`BY REFERENCE ADDRESS OF`、`EXEC CICS ... SET(ADDRESS OF ...)`、Micro Focus ではさらに `CALL ... RETURNING` または `GIVING ADDRESS OF`）、およびそれらを再定義する項目です。B と D が A を再定義し、B だけを設定すると、A と D は使えません：`not supported: A, as it does not have storage of its own, nor is it a parameter`。それらのアドレスも設定するか、B を使います。`ADDRESS OF D` を読むことはでき、B のアドレスが得られます。
 
-**GnuCOBOL では記憶域のすべての項目が使えます**（cobc 3.2 で実測）。パラメーターは `REDEFINES` を持てません：`B after USING has REDEFINES, which a parameter cannot have (measured with cobc 3.2)`。`ALLOCATE B` は `B has to be BASED for ALLOCATE` で拒否されます。代わりに `SET ADDRESS OF B` を書きます。
+**GnuCOBOL では記憶域のすべての項目が使えます**（cobc 3.2 で実測）。パラメーターは `REDEFINES` を持てません：`B after USING has REDEFINES, which a parameter cannot have (measured with cobc 3.2)`。`ALLOCATE B` は `B has to be BASED for ALLOCATE` で拒否されます。代わりに `SET ADDRESS OF B` を書きます。実行時のメッセージは記憶域の最初の項目を指します。`ADDRESS OF B` を尋ねただけで B を使うと、`A is used, but it has no address` となります。
 
-**次の CALL では**、パラメーターは再び引数の位置になります。パラメーターでない項目は、IBM と GnuCOBOL ではアドレスを保ちます。STICKY-LINKAGE なしの Micro Focus ではアドレスがなく、使うと実行が終了します。
+**次の CALL では**、パラメーターは再び引数の位置になります。パラメーターでない項目は次のとおりです。
+
+- IBM：INITIAL でも RECURSIVE でもなく、THREAD でコンパイルされず、CANCEL されていないプログラムではアドレスを保ちます（Enterprise COBOL 6.4 Language Reference、p. 18）。INITIAL ではアドレスがありません。RECURSIVE、THREAD、CANCEL の後、メソッドでも言語リファレンス上はアドレスがありませんが、Cobaltite は保ちます。これに依存しないでください。
+- GnuCOBOL はアドレスを保ちます。INITIAL では Cobaltite にはアドレスがなく、cobc 3.2 は保ちます。
+- STICKY-LINKAGE なしの Micro Focus ではアドレスがなく、使うと実行が終了します（HRCDRHCDIR6S）。
 
 **1 つの記憶域に複数のパラメーターがあるとき**、それぞれは自分の引数のアドレスを持ちます。ある文がアドレスを設定し、そのパラメーターの別のものが使われると、プログラムは `UCA078` の点で拒否されます（[上記](#address-beside-redefined-parameters)）。
 
 **最初の項目に記憶域はあるが固有のアドレスがない場合は拒否されます：**
 
 - 見出しの `RETURNING` の後の項目：`not supported: setting the address of B, as it redefines A, which is after RETURNING`
-- メソッドのパラメーター：`not supported: setting the address of B, as it redefines A, which is a parameter of a method`
+- メソッドのパラメーター：`not supported: setting the address of B, as it redefines A, which is a parameter of a method`。Micro Focus では `SET ADDRESS OF A` を書くと B も移ります。IBM ではパラメーターでない `LINKAGE SECTION` のレコードを使います。
 
 **Java では**、上のプログラムは `run` と同じように実行できます。次のものは `run` とコンパイルしたプログラムは実行しますが、Java は拒否します：
 

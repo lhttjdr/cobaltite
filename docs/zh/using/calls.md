@@ -679,18 +679,22 @@ Berta,Berta
 A 1234 B 1234
 ```
 
-**对 IBM 和 Micro Focus，存储中并非每个数据项都能当数据使用**（Enterprise COBOL 6.4 Language Reference，p. 264；HRLHLHPDF307，ED 2.1 en）。可以使用的是：写在 `USING` 之后的数据项，被 `SET ADDRESS OF`、`ALLOCATE` 或 `BY REFERENCE ADDRESS OF` 指名的数据项，以及重定义这类数据项的数据项。B 和 D 都重定义 A 且只设置 B 时，A 和 D 不能使用：`not supported: A, as it does not have storage of its own, nor is it a parameter`。请同样设置它们的地址，或者使用 B。可以读取 `ADDRESS OF D`，得到的是 B 的地址。
+**对 IBM 和 Micro Focus，存储中并非每个数据项都能当数据使用**（Enterprise COBOL 6.4 Language Reference，p. 264；HRLHLHPDF307，ED 2.1 en）。可以使用的是：写在 `USING` 之后的数据项，由语句赋予地址的数据项（`SET ADDRESS OF`、`ALLOCATE`、`BY REFERENCE ADDRESS OF`、`EXEC CICS ... SET(ADDRESS OF ...)`，对 Micro Focus 还有 `CALL ... RETURNING` 或 `GIVING ADDRESS OF`），以及重定义这类数据项的数据项。B 和 D 都重定义 A 且只设置 B 时，A 和 D 不能使用：`not supported: A, as it does not have storage of its own, nor is it a parameter`。请同样设置它们的地址，或者使用 B。可以读取 `ADDRESS OF D`，得到的是 B 的地址。
 
-**对 GnuCOBOL，存储中的每个数据项都能使用**（用 cobc 3.2 实测）。参数不能带 `REDEFINES`：`B after USING has REDEFINES, which a parameter cannot have (measured with cobc 3.2)`。`ALLOCATE B` 被拒绝并提示 `B has to be BASED for ALLOCATE`；请改写 `SET ADDRESS OF B`。
+**对 GnuCOBOL，存储中的每个数据项都能使用**（用 cobc 3.2 实测）。参数不能带 `REDEFINES`：`B after USING has REDEFINES, which a parameter cannot have (measured with cobc 3.2)`。`ALLOCATE B` 被拒绝并提示 `B has to be BASED for ALLOCATE`；请改写 `SET ADDRESS OF B`。运行时消息指名存储中的第一个数据项：只询问了 `ADDRESS OF B` 然后使用 B 时，消息是 `A is used, but it has no address`。
 
-**下一次 CALL 时**，参数重新位于它的实参处。不是参数的数据项在 IBM 和 GnuCOBOL 下保持地址；在没有 STICKY-LINKAGE 的 Micro Focus 下没有地址，使用它会结束运行。
+**下一次 CALL 时**，参数重新位于它的实参处。对不是参数的数据项：
+
+- IBM：在既不是 INITIAL 也不是 RECURSIVE、未用 THREAD 编译、且未被取消的程序中，它保持地址（Enterprise COBOL 6.4 Language Reference，p. 18）。INITIAL 时它没有地址。RECURSIVE、THREAD、CANCEL 之后和方法中，语言参考同样不给它地址，但 Cobaltite 仍然保持它：不要依赖这一点。
+- GnuCOBOL 保持地址；INITIAL 时 Cobaltite 中它没有地址，而 cobc 3.2 保持。
+- 没有 STICKY-LINKAGE 的 Micro Focus 中它没有地址，使用它会结束运行（HRCDRHCDIR6S）。
 
 **同一块存储上有多个参数时**，每个参数保有自己实参的地址。当某语句设置地址而其中另一个参数被使用时，程序以 `UCA078` 这一项被拒绝（[见上文](#address-beside-redefined-parameters)）。
 
 **第一个数据项有存储但没有自己的地址时被拒绝：**
 
 - 写在过程部首部 `RETURNING` 之后：`not supported: setting the address of B, as it redefines A, which is after RETURNING`；
-- 方法的参数：`not supported: setting the address of B, as it redefines A, which is a parameter of a method`。
+- 方法的参数：`not supported: setting the address of B, as it redefines A, which is a parameter of a method`。Micro Focus 请写 `SET ADDRESS OF A`，B 随之移动；IBM 请使用一个不是参数的 `LINKAGE SECTION` 记录。
 
 **在 Java 中**，上面的程序与 `run` 一样执行。以下各项 `run` 和编译程序能执行，Java 拒绝：
 

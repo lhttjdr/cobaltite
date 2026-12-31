@@ -229,7 +229,9 @@ Two questions are separate:
 | Question | IBM and Micro Focus | GnuCOBOL (measured with cobc 3.2) |
 | --- | --- | --- |
 | Which items share the pointer | All of the storage which the program sets, asks or uses as data | All of the storage |
-| Which items can be used as data | A parameter; an item which is an operand of SET ADDRESS OF, ALLOCATE or BY REFERENCE ADDRESS OF; an item whose REDEFINES chain leads to one of these (p. 264; HRLHLHPDF307, ED 2.1 en) | All of the storage |
+| Which items can be used as data | A parameter; an item which a statement gives an address; an item whose REDEFINES chain leads to one of these (p. 264; HRLHLHPDF307, ED 2.1 en) | All of the storage |
+
+A statement gives an address (`Addresses::given`) with: SET ADDRESS OF, ALLOCATE, BY REFERENCE ADDRESS OF, `SET(ADDRESS OF …)` of EXEC CICS (CICS TS 5.3 Application Programming Guide, p. 30), and for Micro Focus CALL with RETURNING or GIVING ADDRESS OF, which is a SET (HRLHLHPDF804, VC 11.0 ja).
 
 So with B and D redefining A, and `SET ADDRESS OF B` only: D shares B's pointer (`SET Q TO ADDRESS OF D` gives it) but cannot be used as data, nor can A. `SET ADDRESS OF B TO ADDRESS OF W`, `SET ADDRESS OF D TO ADDRESS OF V` makes B and D show V. With several parameters on one storage the rules of UCA078 below apply.
 
@@ -245,19 +247,35 @@ So with B and D redefining A, and `SET ADDRESS OF B` only: D shares B's pointer 
 
 **Use as data.** `is_only_asked_for` (`one_storage.rs`), which refuses data use of a record whose address is only read where a parameter has the storage, holds also for a storage without a parameter of which a statement gives some record an address. A record which has a place by rule 3 but is not of the second row of the table is refused with `not supported: D, as it does not have storage of its own, nor is it a parameter`. It does not hold for GnuCOBOL (`is_not_looked_at`).
 
-**Several parameters on one storage.** UCA078 counts, beside the cases above, where a redefining record which belongs to no parameter is given an address and the address of a record which belongs to a parameter is read: with one address for the storage, what that read gives is not told. Such a SET is new, so no program which runs without it stops. A itself set and the address of a redefining parameter only read is as before. Where the point is not counted (only B used, as in `USING A B C`), each parameter has its own argument and A stays `Area::Parameter` (CALLS-1186); the records which belong to no parameter share one `Based` record by rule 3. Where UCA078 is accepted, each parameter has its own `Based` record, and a statement which gives an address sets all of them (`moved_with`).
+**Several parameters on one storage.** UCA078 is counted as it is: nothing is added. `Addresses::used` has the operand of ADDRESS OF too, so with `USING B C`, B and C redefining A, a SET of A or of a further D and a read of `ADDRESS OF B` is already refused with UCA078 (CALLS-1917, CALLS-1919), and accepted gives one address. Where the point is not counted (only B used, as in `USING A B C`), each parameter has its own argument and A stays `Area::Parameter` (CALLS-1186); the records which belong to no parameter share one `Based` record by rule 3. Where UCA078 is accepted, each parameter has its own `Based` record, and a statement which gives an address sets all of them (`moved_with`).
 
-**The first record has storage but no pointer.** A is after RETURNING of the header (IBM, Micro Focus), or a parameter of a method (IBM BY VALUE, Micro Focus). B redefines A and shares that storage, so there is no pointer to set. `register_for` tells the reason before its whole-record message:
+**The first record has storage but no pointer.** Here there is no address to set for B, and the reason is told before the whole-record message of `register_for`:
 
-- `not supported: setting the address of B, as it redefines A, which is after RETURNING`
-- `not supported: setting the address of B, as it redefines A, which is a parameter of a method`
-- `not supported: setting the address of A, which is a parameter of a method` (A itself)
+| Case | Result |
+| --- | --- |
+| A after RETURNING of a program's header (IBM, Micro Focus), B redefines A | `not supported: setting the address of B, as it redefines A, which is after RETURNING` (CALLS-1922). SET ADDRESS OF A keeps its own message |
+| A a parameter of a method (IBM BY VALUE, Micro Focus), only B set | `not supported: setting the address of B, as it redefines A, which is a parameter of a method` (CALLS-1923). Micro Focus: `SET ADDRESS OF A` runs, and B follows it. IBM: use a LINKAGE record which is no parameter |
+| FUNCTION-ID with RETURNING A, B redefines A | unchanged: Micro Focus refuses it at the header (`the function F gives back A, which B redefines`); user functions of IBM and GnuCOBOL are not executed |
+| PROGRAM-ID with RETURNING, GnuCOBOL | unchanged: refused at the header |
 
-**A second CALL.** Nothing new: a parameter's pointer gets that of its argument at each CALL; an item which is none keeps its address for IBM and GnuCOBOL and is NULL again for Micro Focus without STICKY-LINKAGE (HRCDRHCDIR6S), for the whole storage alike.
+`SET ADDRESS OF A` where A is a BY VALUE parameter of an IBM method is not changed by this: A has no value afterwards, a defect of its own.
+
+**A second CALL.** The layout changes nothing of it. A parameter is at its argument again. For an item which is none, the address is one for the whole storage, and it lasts as it does for any LINKAGE record:
+
+| Program | Page | Cobaltite |
+| --- | --- | --- |
+| IBM, no INITIAL, RECURSIVE or THREAD, not cancelled | unchanged from the CALL before (Enterprise COBOL 6.4 Language Reference, p. 18) | keeps it |
+| IBM, INITIAL | only for the invocation (p. 18) | NULL |
+| IBM, RECURSIVE, THREAD, a method | only for the invocation (p. 18; Programming Guide 6.4, p. 16) | keeps it: a defect of its own (CALLS-1925) |
+| IBM, after CANCEL | the special registers start anew (p. 18) | keeps it: the same defect (CALLS-1925) |
+| Micro Focus without STICKY-LINKAGE | HRCDRHCDIR6S (VC 11.0 ja) | NULL |
+| GnuCOBOL | cobc 3.2 keeps it, also with INITIAL | keeps it; NULL with INITIAL (CALLS-1926) |
+
+**The name in a run-time message.** The pointer is named after its `Based` record. GnuCOBOL gives it to the first item of the storage, so a program which only asks for `ADDRESS OF B` and then uses B says `A is used, but it has no address`, where it said B (CALLS-1924). cobc 3.2 ends there by a signal.
 
 **Refused.**
 
-- IBM and Micro Focus, data use of A or D where only B is given: the message above (Enterprise COBOL 6.4 Language Reference, p. 264; HRLHLHPDF307; CALLS-1180, 1185, 1912). The remedy is `SET ADDRESS OF` that item too, or to use B.
+- IBM and Micro Focus, data use of A or D where only B is given: `not supported: D, as it does not have storage of its own, nor is it a parameter` (Enterprise COBOL 6.4 Language Reference, p. 264; HRLHLHPDF307; CALLS-1180, 1185, 1912). The remedy is `SET ADDRESS OF` that item too, or to use B.
 - A subordinate item, a renamed item and a record outside the LINKAGE SECTION: `the address of X cannot be set: it has to be a whole record, one of the LINKAGE SECTION` (GnuCOBOL: `a BASED one or one of the LINKAGE SECTION`), also where the item has `REDEFINES` (CALLS-1196, 1197, 1891, 1899).
 - UCA078, UCA067, the texts of `BY REFERENCE ADDRESS OF` and the header refusals of Java (`repeated.rs`) (CALLS-1186 to 1188, 1193).
 - Java: `BY REFERENCE ADDRESS OF B`, `CALL ... RETURNING/GIVING ADDRESS OF B` and `EXEC CICS` (CALLS-1192, 1194, 1195); for Micro Focus a program with a LINKAGE record which is no parameter and gets an address (`lib.rs`; CALLS-1184, 1189, 1898). The separate Java LINKAGE-address change removes the last one; then these rows are `yes` for Java.
