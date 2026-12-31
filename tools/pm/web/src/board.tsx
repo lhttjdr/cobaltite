@@ -21,7 +21,7 @@ function TaskCard({ task, issue, now }: { task: TaskRow; issue: Lane; now: numbe
         <b>{task.kind.label}</b>
         {issue.title}
       </span>
-      {flag && <Blocked flag={flag} />}
+      {flag && <Blocked flag={flag} short={flag.of_issue} />}
       <span className="foot">
         <span>{task.id}</span>
         {task.estimate_h != null && <span>{hours(task.estimate_h)}</span>}
@@ -56,6 +56,11 @@ function LaneRow({ issue, tasks, columns, open, toggle, now }: { issue: Lane; ta
           完成 {issue.tasks.filter(over).length} / {issue.tasks.length}
         </span>
       </div>
+      {issue.flag && !issue.tasks.every(over) && (
+        <p className="reason">
+          <Blocked flag={issue.flag} />
+        </p>
+      )}
       {open && (
         <div className="cells">
           {columns.map((c) => (
@@ -69,12 +74,20 @@ function LaneRow({ issue, tasks, columns, open, toggle, now }: { issue: Lane; ta
   );
 }
 
+/** At work or in review first, then what could go on, then what is blocked, and what is finished last. */
+export function rank(i: Lane) {
+  if (i.tasks.every(over)) return 3;
+  if (i.tasks.some((t) => t.holder?.alive)) return 0;
+  if (i.flag || i.tasks.some((t) => t.flag)) return 2;
+  return i.tasks.some((t) => t.category === "review") ? 0 : 1;
+}
+
 export function BoardView({ data, filter, set }: { data: Board; filter: BoardFilter; set: (f: BoardFilter) => void }) {
   // What the user folded or opened himself; else a lane is open while something of it is left to do.
   const [open, setOpen] = useState<Record<string, boolean>>({});
   const isOpen = (i: Lane) => open[i.issue] ?? !i.tasks.every(over);
   const all = data.cards.flatMap((i) => i.tasks);
-  const lanes = data.cards.map((issue) => ({ issue, tasks: issue.tasks.filter((t) => fits(t, issue, filter)) })).filter((l) => l.tasks.length);
+  const lanes = data.cards.map((issue) => ({ issue, tasks: issue.tasks.filter((t) => fits(t, issue, filter)) })).filter((l) => l.tasks.length).sort((a, b) => rank(a.issue) - rank(b.issue));
   const visible = lanes.flatMap((l) => l.tasks);
   const anyOpen = lanes.some((l) => isOpen(l.issue));
   const people = [...new Set(all.map(personOf).filter((p) => p != null))].sort();

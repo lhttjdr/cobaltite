@@ -1,7 +1,7 @@
 import { Badge, Loader, Tooltip } from "@mantine/core";
 import type { UseQueryResult } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import type { ReactNode } from "react";
+import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { useWorkflow } from "./api/client";
 import type { Category, Flag, Head, Named, TaskRow } from "./api/types";
 
@@ -55,17 +55,47 @@ export function age(since: number, now: number) {
   return m < 60 ? `${m} 分钟` : m < 2880 ? `${Math.floor(m / 60)} 小时` : `${Math.floor(m / 1440)} 天`;
 }
 
-/** Why something waits, and for what. Only what is recorded is said. */
+/** For what something waits, and why. Only what is recorded is said. */
 export function why(flag: Flag) {
-  const waits = flag.for.map((f) => f.item ?? f.words ?? f.user ?? (f.comment != null ? `评论 ${f.comment} 的回答` : null)).filter(Boolean);
-  return [flag.reason, waits.length ? `等 ${waits.join("、")}` : null].filter(Boolean).join("，");
+  const waits = flag.for.map((f) => f.item ?? f.words ?? f.user ?? (f.comment != null ? `评论 ${f.comment} 的回答` : null)).filter((w) => w != null && !flag.reason?.includes(w));
+  return [waits.length ? `等 ${waits.join("、")}` : null, flag.reason].filter(Boolean).join("，") || "未写原因";
 }
 
-export const Blocked = ({ flag }: { flag: Flag }) => (
+/** `short`: the reason stands elsewhere on the screen, or in the title. */
+export const Blocked = ({ flag, short }: { flag: Flag; short?: boolean }) => (
   <span className="blocked" title={why(flag)}>
-    ⚑ 受阻{why(flag) && ` ${why(flag)}`}
+    <b>⚑ 受阻</b>
+    {!short && ` ${why(flag)}`}
   </span>
 );
+
+/** Two lines of a long text, the rest on demand. */
+export function Long({ children }: { children: string }) {
+  const box = useRef<HTMLParagraphElement>(null);
+  const [open, setOpen] = useState(false);
+  const [cut, setCut] = useState(false);
+  useLayoutEffect(() => {
+    const p = box.current;
+    if (!p || open) return;
+    const look = () => setCut(p.scrollHeight > p.clientHeight + 1);
+    look();
+    const watch = new ResizeObserver(look);
+    watch.observe(p);
+    return () => watch.disconnect();
+  }, [children, open]);
+  return (
+    <>
+      <p ref={box} className={open ? undefined : "two-lines"}>
+        {children}
+      </p>
+      {(cut || open) && (
+        <button type="button" className="more" aria-expanded={open} onClick={() => setOpen(!open)}>
+          {open ? "收起" : "展开"}
+        </button>
+      )}
+    </>
+  );
+}
 
 /** Who is at the task now, else who handed it over last. Nobody known: nothing. */
 export const personOf = (t: Pick<TaskRow, "holder" | "handed_over_by">) => t.holder?.user ?? t.holder?.role_label ?? t.handed_over_by?.label ?? null;

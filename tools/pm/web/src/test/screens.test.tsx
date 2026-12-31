@@ -3,7 +3,10 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryHistory, createRouter, RouterProvider } from "@tanstack/react-router";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, expect, test, vi } from "vitest";
+import type { Card } from "../api/types";
+import { rank } from "../board";
 import { routeTree } from "../routes";
+import { why } from "../ui";
 import { backlog, board, delivery, workflow } from "./fixture";
 
 let answers: Record<string, unknown>;
@@ -41,10 +44,41 @@ test("each task is a card in the column of its state, in the lane of its issue",
   expect(screen.getByRole("heading", { name: "完成 4" })).toBeTruthy();
 });
 
-test("a blocked task says for what it waits, a finished one does not", async () => {
+test("what is at work comes first, then what is blocked, and what is finished last", async () => {
+  const [a, b, c] = board.cards as [Card, Card, Card];
+  answers["/api/board"] = { ...board, cards: [c, b, a] };
+  open("/board");
+  await screen.findByRole("region", { name: "T0001" });
+  expect(screen.getAllByRole("region").map((r) => r.getAttribute("aria-label"))).toEqual(["T0001", "T0002", "T0003"]);
+});
+
+test("a blocked issue stays behind also while a task of it waits for its review", () => {
+  const stuck = board.cards[1]!;
+  const waits = { ...stuck.tasks[1]!, state: "review", category: "review" as const };
+  expect(rank({ ...stuck, tasks: [waits] })).toBe(2);
+  expect(rank({ ...stuck, flag: null, tasks: [{ ...waits, flag: null }] })).toBe(0);
+});
+
+test("a flag without a reason says so", () => {
+  expect(why({ since: null, reason: null, for: [], of_issue: true })).toBe("未写原因");
+  expect(why({ since: null, reason: "code waits for T0001", for: [{ item: "T0001", comment: null, user: null, words: null }], of_issue: true })).toBe("code waits for T0001");
+});
+
+test("a long text of the history is cut to two lines and opens on a click", async () => {
+  const high = vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockReturnValue(200);
+  open("/issue/B309");
+  const text = await screen.findByText("<b>one point</b>");
+  expect(text.className).toBe("two-lines");
+  fireEvent.click(screen.getByRole("button", { name: "展开" }));
+  expect(text.className).toBe("");
+  high.mockRestore();
+});
+
+test("a blocked task is marked and its lane says for what it waits; a finished one is not", async () => {
   open("/board");
   const [todo, , , done] = await cells("T0002");
-  expect(todo).toContain("受阻 等 T0001");
+  expect(todo).toContain("受阻");
+  expect(screen.getByRole("region", { name: "T0002" }).textContent).toContain("受阻 等 T0001");
   expect(done).not.toContain("受阻");
 });
 

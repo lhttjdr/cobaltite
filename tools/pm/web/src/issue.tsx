@@ -5,7 +5,7 @@ import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { useIssue } from "./api/client";
 import type { Entry, Event, Issue, IssueLink, Named, Need, Task } from "./api/types";
-import { Blocked, Epic, hours, IdLink, issueOf, Loaded, Person, PRIORITY, READ_ONLY, ReadOnly, State, useLabels, when, worked } from "./ui";
+import { Blocked, Epic, hours, IdLink, issueOf, Loaded, Long, Person, PRIORITY, READ_ONLY, ReadOnly, State, useLabels, when, worked } from "./ui";
 
 const VERB: Record<string, string> = { submit: "提交评审", pass: "通过", return: "退回" };
 const NAMES: Record<string, string> = { Brief: "说明", Result: "结果", Log: "日志", Time: "工时记录", "Notes for others": "给别人的话", Study: "调查" };
@@ -59,7 +59,7 @@ function History({ events }: { events: (Event & { kind?: Named })[] }) {
             <div>
               {e.kind && <b>{e.kind.label} </b>}
               {VERB[e.verb] ?? e.verb}，{e.role?.label ?? e.by}
-              <p>{e.text}</p>
+              <Long>{e.text}</Long>
               {e.cause && <p>原因：{e.cause}</p>}
             </div>
           </li>

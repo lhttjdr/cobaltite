@@ -89,6 +89,14 @@ def tasks_of(id, steps, lines, alive, small_rule, open_time):
     return T, unknown
 
 
+def blocked_because(s):
+    """The newest line of the PM which says that it waits. A line of his about something else is no reason."""
+    said = [(m[1] + (m[2] or " 00:00"), m[3]) for m in re.finditer(r"^- (\d{4}-\d\d-\d\d)( \d\d:\d\d)? (?:pm|PM): (.*)$", s, re.M) if re.search(r"\b(blocked|waits?|paused|needs|to create tasks)\b", m[3], re.I)]
+    if not said: return None, None
+    at, text = max(said, key=lambda x: x[0])
+    return re.sub(r"^(wake\.py: |blocked: |entered from docs/todo\.md; blocked: )", "", text).strip(), int(local(at))
+
+
 def full_tests():
     """The full test of a delivery stands in no gate line while it runs; the reports of the pool know it: worktree koopa-rs-b308."""
     by = {}
@@ -152,10 +160,10 @@ def build():
                           tasks=[dict(id=f"{id}-{n + 1}", kind=dict(id=k["key"], label=k["label"]), state=T[k["key"]]["state"], since=T[k["key"]]["since"], returned=T[k["key"]]["returned"], flag=None,
                                       holder=T[k["key"]]["holder"], author_label=T[k["key"]]["by"], estimate_h=None) for n, k in enumerate(steps) if k["key"] in T and T[k["key"]]["state"] != "out"])
         extra[id] = dict(title_en=title, branch=front(s, "branch") or None, worked=by, whole=whole, T=T, depends=depends, parent=(re.findall(r"T\d{4}", front(s, "parent")) or [None])[0],
-                         sections=[dict(name=m[1].strip(), text=m[2].strip()) for m in re.finditer(r"^## ([^\n]*)\n(.*?)(?=^## |\Z)", s, re.S | re.M) if m[2].strip()], blocked=was == "blocked", over=over)
+                         sections=[dict(name=m[1].strip(), text=m[2].strip()) for m in re.finditer(r"^## ([^\n]*)\n(.*?)(?=^## |\Z)", s, re.S | re.M) if m[2].strip()], blocked=was == "blocked", because=blocked_because(s), over=over)
     open_ = {i for i, x in extra.items() if not x["over"]}
     for i in open_:
-        if extra[i]["blocked"]: issues[i]["flag"] = dict(since=None, reason=None, **{"for": [dict(item=d, comment=None, user=None, words=None) for d in extra[i]["depends"] if d in open_ and issues[d]["state"] not in ("ready", "done")]})
+        if extra[i]["blocked"]: issues[i]["flag"] = dict(since=extra[i]["because"][1], reason=extra[i]["because"][0], **{"for": [dict(item=d, comment=None, user=None, words=None) for d in extra[i]["depends"] if d in open_ and issues[d]["state"] not in ("ready", "done")]})
     # A delivery is an issue too. Its tasks are those which the files have lines of.
     tests = full_tests()
     for b in sorted({issues[i]["delivery"] for i in open_ if issues[i]["delivery"]}):
