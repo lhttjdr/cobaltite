@@ -2,7 +2,7 @@
 id: T1257
 title: "Java, Micro Focus: a zero with a minus sign from the VALUE of its group loses the sign"
 short: "Java：组的初值带负零时丢掉负号"
-state: review
+state: merged
 priority: high
 size: S
 estimate_h: 3
@@ -14,7 +14,7 @@ worktree: koopa-rs-t1257-code
 actual_min: 303
 progress: 99
 commits: [e4c661a90, 99ec5466e, 0fe593559, fd3a8495b, 64545822c, 06daf8e6e, ee46a2e8d]
-updated: 2026-12-31 04:19
+updated: 2026-12-31 13:05
 ---
 
 ## Brief
@@ -67,3 +67,4 @@ Corrections after code review round 1 (P15, P16, P17, B1), branch t1257-code on 
 - Precheck edba63e37 (precheck-base-reds.log): commit, text, check, clippy, rules ok; results FAILED by the 331 base results/messages of the trial base (none run by this change; no Changed-results line needed); tests FAILED only by base reds: arithmetic ADD CORRESPONDING (T1143), file_cases 6 cases (FILES-1160/1161/1165/1242/1208, CHK-126b), data_cases (1 base red), every cobaltite-java binary that compiles Cobol.java with -Werror (T1221, Cobol.java:307), cobaltite-java --lib names test; none from T1257/T1258.
 - Full `pool.sh tests` on i-0289543a77e35582e was stopped after 60 min (SQL tests hang 60 s each without Oracle; base reds; log tests-base-reds.log); the new machine run was split as above.
 - Affected: only translated programs again; docs/using/other-results.md "The first value of a group in Java", old and new. Run, compiled programs: none so far (SHS-150 defect stays).
+- 2026-12-31 13:05 pm: merged in main b5e9126f3; batch 305 pushed (full test pm-20261231-105428 green; ODBC 37+99; release cost test ok; precheck rc=0 on afc8804a5).

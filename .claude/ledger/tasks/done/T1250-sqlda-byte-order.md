@@ -2,7 +2,7 @@
 id: T1250
 title: "OpenESQL SQLDA: an entry of SQLTYPE 500 (496, 492 by reading) is read and written big-endian"
 short: "OpenESQL：SQLDA 整数项字节序错误"
-state: review
+state: merged
 priority: high
 size: S
 estimate_h: 5
@@ -13,7 +13,7 @@ branch: t1250-sqlda
 commits: [c2dba2c58, e0ad02798, 976a77943, de5f6ecc6, 49fdfefd3]
 batch: 305
 progress: 100
-updated: 2026-12-31 07:08
+updated: 2026-12-31 13:05
 ---
 
 ## Brief
@@ -121,3 +121,4 @@ Open: none. Base reds of the trial branch remain (T1125/T1192/T1143/T1213 and T1
   - For the PM: evidence.md lets older books count where the later are silent; by that COMP-5 could hold from 3.0 on too, and USQ143 be left for 8192 only.
 - 2026-12-30 23:55 feasibility-checker: design resubmitted in 993a98dfc (t1250-sqlda, only design/openesql-sqlda.md and design/cases/openesql-sqlda.tsv, with the coder's edits of them kept). PM decision applied: from 3.0 on the length is COMP-5 too, with the warning for a COMP length, as the SQLDA pages from 3.0 on list only names and values and the older books count (evidence.md); USQ143 is left for 8192 (every release), for the releases before Server Express 2.0 (OC-4.1, NE-3.0, NE-3.1 and earlier levels) and for rules without a release of Micro Focus (GC). `settled_length` by `is_micro_focus` and the place of the release in the order of releases/MF.toml (`versions()`, after `meant`), because `release_of_micro_focus` gives `VC-12.0` for GC too. Rows OSD-017, 018, 034, 035, 047, 048, 050, 055, 056; words for the three USQ143 messages (865/8192), for the USQ142 length message and for the length warning without and with 8192 at `unguaranteed`; Who is affected; matrix and design.tsv. docs 11/11 with local-run (design2/docs.log). Not compiled or run with the new code; P31 is coded by the coder after the design review.
   - Slip: for some minutes I had put these two design files into koopa-rs-t1194-sql, and restored them to its HEAD; I had not looked first whether they were changed there. No script or patch of its coder names them.
+- 2026-12-31 13:05 pm: merged in main b5e9126f3; batch 305 pushed (full test pm-20261231-105428 green; ODBC 37+99; release cost test ok; precheck rc=0 on afc8804a5).

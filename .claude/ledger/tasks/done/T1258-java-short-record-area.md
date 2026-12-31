@@ -2,7 +2,7 @@
 id: T1258
 title: "Java, Micro Focus: a fixed file without ADVANCING, RECORDING MODE F and OCCURS DEPENDING ON: spaces behind a short record where run writes the bytes of the area"
 short: "Java：定长文件短记录补空格而非记录区内容"
-state: review
+state: merged
 priority: high
 size: S
 estimate_h: 2
@@ -14,7 +14,7 @@ worktree: koopa-rs-t1257-code
 actual_min: 303
 progress: 99
 commits: [61760c673, c346b8d95, 06daf8e6e, ee46a2e8d]
-updated: 2026-12-31 04:19
+updated: 2026-12-31 13:05
 ---
 
 ## Brief
@@ -60,3 +60,4 @@ Correction after code review round 1 (P18), branch t1257-code on edba63e37:
 - Controls MUT=10..14: red except MUT=12 (is_text) green: a line file with a cut has smallest < record.size, so FILES-1312a/b/d pass without it; noted in T1258-code.tsv. controls.log.
 - Precheck edba63e37: commit, text, check, clippy, rules ok; results/tests FAILED only by base reds (331 base results, arithmetic ADD CORRESPONDING, 6 file_cases base cases, 1 data_cases base red, Cobol.java:307 T1221, names lib test); none from T1258. Log T1258-logs/precheck-base-reds.log.
 - Affected: only translated programs again; docs/using/other-results.md "The end of a short record in Java", who, old and new, what to do. Run and compiled programs unchanged.
+- 2026-12-31 13:05 pm: merged in main b5e9126f3; batch 305 pushed (full test pm-20261231-105428 green; ODBC 37+99; release cost test ok; precheck rc=0 on afc8804a5).

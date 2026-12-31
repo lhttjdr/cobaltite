@@ -2,7 +2,7 @@
 id: T1236
 title: "Micro Focus CASE: names in items (slice 3); find, export, language server, SCP003, SCP004 (slice 4)"
 short: "Micro Focus CASE：变量里的程序名与查找命令"
-state: review
+state: merged
 priority: high
 size: L
 estimate_h: 7.5
@@ -11,7 +11,7 @@ branch: t1236-names
 claims: []
 batch: 305
 progress: 95
-updated: 2026-12-31 00:06
+updated: 2026-12-31 13:05
 commits: [43329fd9d]
 actual_min: 195
 ---
@@ -128,3 +128,4 @@ CALLS-B	MF, IBM, GC: an item REDEFINES a table whose items have VALUE "SUBA"; MO
 - 2026-12-30 19:28 FORMAT of the graph (crates/cobaltite-graph/src/lib.rs:36) goes from 27 to 28 with slice 1, the one number of batch 304 (T1187, T1191, T1268 write the same).
 - 2026-12-30 19:28 T1191 (koopa-rs-t1191-index) and slice 1 both change `Local` and `within` in crates/cobaltite-semantics/src/calls.rs. T1191 adds `Local::found`, one entry for each name; with "sub" and "SUB" in one item a name (key) can have two targets (CALLS-1635). Who merges: `found` must not lose the second one. Slice 0 touches none of T1191's lines.
 - 2026-12-30 19:32 Row ids twice in batch 304: CALLS-1650 to 1653 are given to T1236 (row-ids.md:199, in the passed design) and to T1193 (row-ids.md:207, commit 8ad963b91 of t1193-forms). design_cases will refuse the merged table. The PM decides who gets new ids; until then T1236 keeps them.
+- 2026-12-31 13:05 pm: merged in main b5e9126f3; batch 305 pushed (full test pm-20261231-105428 green; ODBC 37+99; release cost test ok; precheck rc=0 on afc8804a5).

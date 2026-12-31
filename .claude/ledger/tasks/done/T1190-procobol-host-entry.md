@@ -2,7 +2,7 @@
 id: T1190
 title: "Pro*COBOL: what the precompiler reads of a host variable's entry"
 short: "Pro*COBOL：宿主变量条目里 REPLACE、JUSTIFIED 误收"
-state: review
+state: merged
 priority: medium
 size: S
 estimate_h: 1.5
@@ -14,7 +14,7 @@ worktree: ../koopa-rs-t1190-host
 batch: 305
 commits: [4c42c7bf3, f8501f036, 35af99222]
 progress: 100
-updated: 2026-12-31 00:07
+updated: 2026-12-31 13:05
 ---
 
 ## Brief
@@ -110,3 +110,4 @@ With `--sql oracle:8.0.5` to `oracle:11.2` a program whose SQL uses an item with
 - 2026-12-30 23:52 → 2026-12-30 23:57 procobol-engineer (5 min)
 - 2026-12-31 00:00 → 2026-12-31 00:02 procobol-engineer (2 min)
 - 2026-12-31 00:01 → 2026-12-31 00:07 procobol-engineer (6 min)
+- 2026-12-31 13:05 pm: merged in main b5e9126f3; batch 305 pushed (full test pm-20261231-105428 green; ODBC 37+99; release cost test ok; precheck rc=0 on afc8804a5).

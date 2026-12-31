@@ -2,7 +2,7 @@
 id: T1194
 title: "Pro*COBOL: a NULL host variable that a block only reads keeps its value"
 short: "Pro*COBOL：块只读的 NULL 变量被填空格"
-state: review
+state: merged
 priority: high
 size: S
 estimate_h: 2
@@ -13,7 +13,7 @@ batch: 305
 progress: 100
 actual_min: 339
 commits: [46136c306, 8132114d8, c77d9bfe9]
-updated: 2026-12-31 03:42
+updated: 2026-12-31 13:05
 ---
 
 ## Brief
@@ -99,3 +99,4 @@ What to look at first when red:
 - pcn-023 of the database: Oracle and the JDBC driver with a comment before CALL and behind it.
 - PCN-052 in Java, and pcn-037 (DATE and VARRAW of a CALL in Java).
 - PIC N against the literal N"new".
+- 2026-12-31 13:05 pm: merged in main b5e9126f3; batch 305 pushed (full test pm-20261231-105428 green; ODBC 37+99; release cost test ok; precheck rc=0 on afc8804a5).

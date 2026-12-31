@@ -2,7 +2,7 @@
 id: T1261
 title: "RM/COBOL and Micro Focus DIALECT"RM": the size of a group's USAGE also goes to items with a USAGE of their own: wrong layout"
 short: "RM 与 DIALECT"RM"：组的 USAGE 长度误用到有自己 USAGE 的项目"
-state: review
+state: merged
 priority: high
 size: S
 estimate_h: 1
@@ -13,7 +13,7 @@ commits: [4e14341ce61ae91fff1f4dfb8ae4717e5e15ce17, 480b7ce95]
 claims: []
 batch: 305
 progress: 99
-updated: 2026-12-31 02:40
+updated: 2026-12-31 13:05
 ---
 
 ## Brief
@@ -83,3 +83,4 @@ build.rs:2338; LRM 12 p. 141, HRLHLHDRMF01U909. Slice E of studies/T1256.md.
 ## Unit loop (480b7ce95)
 
 - Unit suites run in full from the pool: data_cases (usage_bytes_cases, rows_and_programs, dialect_rm_and_the_number_of_a_group, a_rule_file_with_group_bytes, a_rule_file_without_group_bytes, guide_on_the_number_of_a_group) 6 passed; semantics rm_dialect 16; model 50; interp micro_focus_dialects dialect_rm 4; graph layout_of_dialect_rm 1; rules files bytes_of_a_group 1; options dump COBALTITE_GOLDEN=full 7; docs 11/11 local. Java micro_focus rm: 2 passed, 12 failed from javac -Werror warnings in the generated runtime on this image (Cobol.java:307), unchanged from 4e14341ce. Logs: selfcheck/T1261-logs/unit.log, unit-java-warning.log.
+- 2026-12-31 13:05 pm: merged in main b5e9126f3; batch 305 pushed (full test pm-20261231-105428 green; ODBC 37+99; release cost test ok; precheck rc=0 on afc8804a5).

@@ -2,7 +2,7 @@
 id: T1230
 title: "RETURN INTO of a short record: SORT fills each record before ordering, no length is left (73961600, status 0)"
 short: "IBM：SORT 后 RETURN INTO 短记录用了未定义字节"
-state: review
+state: merged
 priority: high
 size: S
 estimate_h: 0.5
@@ -12,7 +12,7 @@ worktree: /home/demo/Workspaces/koopa-rs-t1226-justified
 branch: t1226-justified
 batch: 305
 progress: 95
-updated: 2026-12-30 23:09
+updated: 2026-12-31 13:05
 ---
 
 ## Brief
@@ -53,3 +53,4 @@ Defect row FILES-1113. IBM LR p. 444 calls the bytes undefined. run, compiled, J
 
 - Commit 82f399c39 (t1226-justified). No product code, so no program changes its result (Affected: none).
 - Commits 18a825ebf and efc1e27e8: guide by dialect, programs before FILES-1170. Unit test: rows, guide tests, three_ways selected, semantics types green; precheck red only by base reds of 302 (see log).
+- 2026-12-31 13:05 pm: merged in main b5e9126f3; batch 305 pushed (full test pm-20261231-105428 green; ODBC 37+99; release cost test ok; precheck rc=0 on afc8804a5).

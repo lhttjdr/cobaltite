@@ -2,7 +2,7 @@
 id: T1188
 title: "Java: STRING and UNSTRING use an operand when the statement comes to it"
 short: "Java：STRING/UNSTRING 过早取用操作数而误停"
-state: review
+state: merged
 priority: high
 size: M
 estimate_h: 4.5
@@ -16,7 +16,7 @@ batch: 305
 branch: t1188-java
 worktree: koopa-rs-t1188-java
 progress: 95
-updated: 2026-12-31 01:52
+updated: 2026-12-31 13:05
 actual_min: 206
 commits: [cb7d294b5, 798837589, 15f83f3dc, 312bc4afc, 584511a56, 79987bb04]
 ---
@@ -104,3 +104,4 @@ Counts expected: string_turn_cases 101 programs in three ways, CHK 8, no `kipped
 - Unit loop on 79987bb04: tests.log green (call_cases table_and_cases/string_turn_cases/shared_storage_cases 3/3, file_cases 8 CHK 2/2, string_subscripts 16/16, strings_cases 5/5, strings_dialects 17/17, three_ways string_turn_cases 118/118 0 differ); docs/rules/text green; precheck 79987bb04 commit/text/check/clippy/rules ok, tests red only base reds.
 - Precheck 15f83f3dc against 4bc073078: commit, text, check, clippy, rules ok; tests FAILED only by the base reds above. Logs: selfcheck/T1188-logs/tests.log, precheck-base-reds.log, run1-base-reds.log, cli-tests-base-reds.log, java-lib-base-red.log.
 - Open: point 4 of "For the reviewer" (B1 not yet: characters not known in an item which is present) is told in the guide and CALLS-1730 b; its cure is a design change. Outside the task, a wrong result of Java on main: FUNCTION REVERSE of a national item reverses the bytes, not the characters (functions.rs, `TextFunction::Reverse`; nrev.cbl in selfcheck/T1188-logs/found-while-coding.log).
+- 2026-12-31 13:05 pm: merged in main b5e9126f3; batch 305 pushed (full test pm-20261231-105428 green; ODBC 37+99; release cost test ok; precheck rc=0 on afc8804a5).

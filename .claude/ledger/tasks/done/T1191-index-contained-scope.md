@@ -2,7 +2,7 @@
 id: T1191
 title: "Index: find and export follow the scope of contained programs"
 short: "索引：把够不到的内含程序记成已知调用"
-state: review
+state: merged
 priority: high
 size: S
 estimate_h: 2.5
@@ -12,7 +12,7 @@ batch: 305
 branch: t1191-index
 progress: 90
 actual_min: 24
-updated: 2026-12-30 23:12
+updated: 2026-12-31 13:05
 ---
 
 ## Brief
@@ -61,3 +61,4 @@ studies/found-2026-12-30.md section 2, No. 5, with G7 (section 4).
 
 - Base reds seen in the unit test and precheck, not of T1191: `passwords_of_statements_of_sql_server_and_db2_are_not_in_the_graph` (crates/cobaltite-core/src/password*, claimed by T1192); `rows_and_lines_agree` DFL-970/971 (rows of 80e02642d without a program) and DFL-1023 (design join 0cd7cf99f, T1268); `every_jvm` (apps/cobaltite-cli/tests/gc_tabs.rs without -XX:-UsePerfData, fixed in 1ec8cc133 of T1070, not in this base); precheck results: 331 changed run results since the batch 301 list, from batch 302 trial base commits.
 - At the merge: FORMAT 28 is one number for the batch (T1187, T1271); old_base_format_is_refused keeps one sentence with the reasons of all tasks.
+- 2026-12-31 13:05 pm: merged in main b5e9126f3; batch 305 pushed (full test pm-20261231-105428 green; ODBC 37+99; release cost test ok; precheck rc=0 on afc8804a5).

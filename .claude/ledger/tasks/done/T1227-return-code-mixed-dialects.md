@@ -2,7 +2,7 @@
 id: T1227
 title: "run panics when a GC program calls an IBM one, or the reverse (RETURN-CODE length, interp lib.rs:1796)"
 short: "GC 程序调用 IBM 程序时 run 崩溃"
-state: running
+state: merged
 priority: high
 size: S
 estimate_h: 2.5
@@ -14,7 +14,7 @@ branch: t1227-calls
 worktree: /home/demo/Workspaces/koopa-rs-t1227-calls
 commits: [eaf94b798, 259f40149, f7ef776ae, 781988f27]
 progress: 90
-updated: 2026-12-30 23:54
+updated: 2026-12-31 13:05
 ---
 
 ## Brief
@@ -108,3 +108,4 @@ One case alone: `COBALTITE_CASES=CALLS-1740 cargo test --locked -p cobaltite-cli
 - To look at: GC calls Micro Focus with RETURNING X, X `S9(4) COMP-5` and the item of the header `S9(4) COMP`: 1792 for 7 with `run`, without a word; the same for S9(9). Described alike it is right, as the new message asks for.
 - crates/cobaltite-java/src/calls.rs is shared with T1257, T1258 and T1188 (same base).
 - Base reds of 88eeb9a61 seen by the unit commands, none from T1227 (T1227-logs/suites-base-reds.log, precheck-base-reds.log): T1203/T1215 CALLS-1537 contained_cases java right now, write yes); T1242 OWP-036 length_of_part splits a reference modification at the first colon of a nested one); T0702/T1209 two_runs: a_hard_link_to_write_beside_another_reader expects (data) for G assigned to hard, every_pair_of_opens_in_one_run indexed-longer I and I gives 39 where all read; T1221 Cobol.java:307 javac -Werror; T1213 debugging_lines_cases.txt parsed as a three_ways table; T0614 HIT-196b (fixed on t0614-hitachi-run df449f273); cobaltite-ir --lib when::tests::the_first_receiver_with_a_turn; cobaltite-java --lib names::tests::the_runtime_uses_these_of_java_lang; 331 untold run results of the batch 302 trial base. Same as T1188/T1190/T1269.
+- 2026-12-31 13:05 pm: merged in main b5e9126f3; batch 305 pushed (full test pm-20261231-105428 green; ODBC 37+99; release cost test ok; precheck rc=0 on afc8804a5).

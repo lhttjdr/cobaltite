@@ -2,7 +2,7 @@
 id: T1226
 title: "READ INTO: a group into a JUSTIFIED item is aligned left, MOVE of the same group right"
 short: "READ INTO：组项目送入 JUSTIFIED 字段对齐方向错"
-state: review
+state: merged
 priority: high
 size: S
 estimate_h: 1.25
@@ -12,7 +12,7 @@ worktree: /home/demo/Workspaces/koopa-rs-t1226-justified
 branch: t1226-justified
 batch: 305
 progress: 95
-updated: 2026-12-30 23:09
+updated: 2026-12-31 13:05
 ---
 
 ## Brief
@@ -69,3 +69,4 @@ FILES-326, 329, 332 pin it. A group move is an alphanumeric move (LR 6.5 p. 418;
 - Commit 5a4c471be (t1226-justified). Affected: IBM, ISO:1985 and Micro Focus, INTO a JUSTIFIED item of a file with RECORD VARYING, and READ INTO and WRITE FROM with NOIOCONV: docs/using/read-into.md, "An item or a record with JUSTIFIED" (old, new, what to do; test justified_items_as_the_guide_tells).
 - Commit efc1e27e8: the programs of FILES-1270 to 1332 before FILES-1170 as the table has them; every_row_has_its_program green. Unit test: FILES-1278, rows, guide tests, three_ways selected, semantics types green; precheck red only by base reds of 302 (see log).
 - Not yet: RETURN INTO of a short record (FILES-1332, T1263).
+- 2026-12-31 13:05 pm: merged in main b5e9126f3; batch 305 pushed (full test pm-20261231-105428 green; ODBC 37+99; release cost test ok; precheck rc=0 on afc8804a5).

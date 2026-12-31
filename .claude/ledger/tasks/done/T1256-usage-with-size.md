@@ -2,7 +2,7 @@
 id: T1256
 title: "Micro Focus: USAGE with a size, COMP (4), BINARY (4), COMP-5 (4): valid programs refused or treated otherwise"
 short: "Micro Focus：COMP (4)、BINARY (4) 等带长度写法漏处理"
-state: review
+state: merged
 priority: high
 size: M
 estimate_h: 6
@@ -13,7 +13,7 @@ claims: []
 batch: 305
 actual_min: 268
 progress: 100
-updated: 2026-12-31 04:08
+updated: 2026-12-31 13:05
 ---
 
 ## Brief
@@ -84,3 +84,4 @@ Root: lower.rs keeps them as Usage::Other, so every match on Usage misses them. 
 ## Unit loop, final commit (5e62adbfb)
 
 - Unit suites run in the pool on 5e62adbfb (i-0bdd70cc7698a390e): usage_bytes 24, data_cases (usage_bytes_cases, rows_and_programs, guide_on_the_number_of_a_group, a_rule_file_without/with_group_bytes) 5, cobaltite-rules design_cases 5, unspecified_sql 47, cobaltite-semantics model 50, options 23, lib 48, cobaltite-interp ibmcomp_sync 1; no skips; docs 11/11 local. Log: selfcheck/T1256-logs/unit.log.
+- 2026-12-31 13:05 pm: merged in main b5e9126f3; batch 305 pushed (full test pm-20261231-105428 green; ODBC 37+99; release cost test ok; precheck rc=0 on afc8804a5).

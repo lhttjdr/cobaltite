@@ -2,7 +2,7 @@
 id: T1260
 title: "Pro*COBOL: a prepared CALL P(:A) with OUT gives nothing back, SQLCODE 0"
 short: "Pro*COBOL：预编译的 CALL 取不回 OUT 参数"
-state: review
+state: merged
 priority: high
 size: M
 estimate_h: 4
@@ -13,7 +13,7 @@ batch: 305
 progress: 100
 actual_min: 392
 commits: [46136c306, 8132114d8, c77d9bfe9, 92056d31f]
-updated: 2026-12-31 05:23
+updated: 2026-12-31 13:05
 ---
 
 ## Brief
@@ -115,3 +115,4 @@ What to look at first when red:
 - Tests: description 111 (mode_of, raw_reads with DECODE); targeted interp and Java sql tests including the Java probe; compile/format; guide_sqlerrd and procobol_statements; rules; Oracle `a_prepared_call_with_the_database_6_16_9_22` (with PCN-072 to PCN-074), `parameters_of_a_call_which_the_database_does_not_tell_9_23`, `prepare_in_java_needs_dbms_sql_9_14`, `with_the_database_and_with_the_answers`, `in_java_with_the_database`, `a_raw_in_a_block_or_call_t0526`, `an_empty_text_which_a_block_only_reads_t0662`, `usq051`, `statements_of_pro_cobol`, `samples_of_the_guide`, and plsql suite 144. Logs in `selfcheck/T1260-logs/`.
 - Docs: databases.md, sql.md, compatibility, translation/java.md in en, zh, ja; design/procobol-calls-and-nulls.md, design/procobol-host-variables.md, design/cases/procobol-calls-and-nulls.tsv.
 - Open: precheck `results` and `tests` red only on base faults of the trial tree; log `selfcheck/T1260-logs/precheck-base-reds.log`. The trial base needs the Cobol.java lock fix of 32829f0ba (taken here).
+- 2026-12-31 13:05 pm: merged in main b5e9126f3; batch 305 pushed (full test pm-20261231-105428 green; ODBC 37+99; release cost test ok; precheck rc=0 on afc8804a5).

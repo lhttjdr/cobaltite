@@ -2,7 +2,7 @@
 id: T1187
 title: "Data flow graph: slices 4, 5, 6 and 9 of T1123, actual length of IBM groups"
 short: "数据流图：表移动、RETURNING、SORT 等漏读写"
-state: review
+state: merged
 priority: high
 size: M
 estimate_h: 1.5
@@ -12,7 +12,7 @@ batch: 305
 branch: t1187-graph
 actual_min: 168
 progress: 85
-updated: 2026-12-31 00:05
+updated: 2026-12-31 13:05
 ---
 
 ## Brief
@@ -116,3 +116,4 @@ DFL-1031 is not in this branch: it is measured with T1271.
 - 2026-12-31 05:30 semantics-engineer: code round 2 committed a2be76fc9 (with e7da451c0, 68215bfb9; refs/review/T1187-code): guide en/zh/ja fixed (parameter copy one-way, RETURN-CODE writes RM only/by_value giving reference, other-results graph parameter, zh/ja rules paragraph moved to Older graph); RIF-103/108 Q in WORKING-STORAGE; matrix 736/737; tests extended RIF-104/105/107 plus rules_standing_iso_and_rm_gc_iso1985_rif_079_to_095_086_088_089_090; FLT-070 flow-trace row; DFL-1073/1074/1076 source pages; graph 4 passed, flow_trace 1 passed, docs 11 passed; precheck vs e5815863e fails only base reds (passwords, DFL-970/971); submitted at gate (returns of code: 2).
 - 2026-12-31 06:23 semantics-engineer: code round 3 committed 6d83bfa84 (refs/review/T1187-code): guide en/zh/ja level 01/77 copy rule and own-rules RETURN-CODE caveat, zh/ja blank lines; FLT-070 names the_graph_has_what_the_runs_show (giving-rm Y area Parameter vs Based(0), MUT=14 controls.log); RIF-105 header RETURNING read/next and RIF-106 dialect ibm rules MF sub-combo tests; graph 4 passed, flow_trace 1 passed, docs 11 passed; precheck vs a2be76fc9 commit/text/check/clippy/rules ok, tests only base-red passwords_of_statements_of_sql_server_and_db2; submitted at gate (returns of code: 3).
 - 2026-12-31 06:42 semantics-engineer: T1187 code PASSED (6d83bfa84); docs nit committed 6170c5fe4 (zh/ja blank line before cypher matches en); unit loop logs: grammars 1 passed; semantics calls 41/uses 25/dataflow 11/prototypes 53; graph 130 passed/1 base-red password; graph_cases 60/1 base-red DFL-970/971/1 ignored; flow_trace 48; reads 8/1 base-red; analyze_output 22; docs 11; precheck vs a2be76fc9 text/commit/check/clippy/rules ok, tests base-red password only; logs unit-tests.log, unit-tests-rest.log, unit-docs.log, precheck-unit.log; submitted T1187 unit at gate (returns of unit: 0).
+- 2026-12-31 13:05 pm: merged in main b5e9126f3; batch 305 pushed (full test pm-20261231-105428 green; ODBC 37+99; release cost test ok; precheck rc=0 on afc8804a5).
