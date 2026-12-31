@@ -2,7 +2,7 @@
 """real.py --api 8795 [--rest 8771] [--port 8774] [--told "<words>"]: the built screens before a pm-server.
 
 /api goes to the server at --api with the headers of the page, so what is written there is written by the rules of the service; pages which it
-does not have yet are read from --rest. For a server on a copy of the ledger: a line on top says so. It goes when the service serves dist/."""
+does not have yet are read from --rest. For a server on a copy of the ledger: a line on top says so; none with --told "". It goes when the service serves dist/."""
 import argparse, http.client, os
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -14,7 +14,7 @@ ap.add_argument("--told", default="试用：台账的一份拷贝，规则和正
 A = ap.parse_args()
 DIST = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "dist")
 MIME = dict(html="text/html; charset=utf-8", js="text/javascript", css="text/css")
-TOLD = f'<div style="padding:5px 24px;background:#8a4a00;color:#fff;font-size:13px">{A.told}</div>'.encode()
+TOLD = f'<div style="padding:5px 24px;background:#8a4a00;color:#fff;font-size:13px">{A.told}</div>'.encode() if A.told else b""
 
 
 class Handler(BaseHTTPRequestHandler):

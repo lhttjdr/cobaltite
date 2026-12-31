@@ -112,7 +112,7 @@ A single response that runs past the model's output limit ends the session at on
 
 ## Sub-tasks (WBS) of a development task (user, 2026-12-31)
 
-This skill defines the inner process of a software-development task: its WBS sub-tasks are 调查 (study), 设计 (design), 实装 (code), 测试 (unit), and the review of each. They run in this order; each ends only by a pass of its reviewer: `submit`, then `pass` or `return` by another user. The state of the task (todo, doing, blocked, merge-queue, done) is generic flow and the PM's; a specialist moves only its step.
+This skill defines the inner process of a software-development task: its WBS sub-tasks are 调查 (study), 设计 (design), 实装 (code), 测试 (unit), and the review of each. They run in this order; each ends only by a pass of its reviewer: `submit`, then `pass` or `return` by another member. The state of the issue (todo, doing, blocked, merge-queue, done) is generic flow and the PM's; a specialist moves only its own task.
 
 ## A blocked action
 

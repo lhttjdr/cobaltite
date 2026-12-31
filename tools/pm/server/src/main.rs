@@ -195,7 +195,7 @@ async fn run() -> Result<()> {
             let to = to.ok_or_else(|| Error::other("where to? --to <file>"))?;
             std::fs::write(&to, service.switch_table().map_err(refused)?)?;
             println!(
-                "{}: fill the column user (a user, nobody or former), and commit for the issues which are joined",
+                "{}: fill the column user (a member, nobody or old), and commit for the issues which are joined",
                 to.display()
             );
             return Ok(());
