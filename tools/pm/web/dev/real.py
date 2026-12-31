@@ -20,9 +20,10 @@ TOLD = f'<div style="padding:5px 24px;background:#8a4a00;color:#fff;font-size:13
 class Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
 
-    def send(self, status, body, mime):
+    def send(self, status, body, mime, tag=None):
         self.send_response(status)
-        for k, v in (("Content-Type", mime), ("Content-Length", str(len(body))), ("Cache-Control", "no-cache"), ("X-Content-Type-Options", "nosniff")): self.send_header(k, v)
+        for k, v in (("Content-Type", mime), *([] if status == 304 else [("Content-Length", str(len(body)))]), ("Cache-Control", "no-cache"), ("X-Content-Type-Options", "nosniff")): self.send_header(k, v)
+        if tag: self.send_header("ETag", tag)
         self.end_headers()
         try: self.wfile.write(body)
         except ConnectionError: pass  # the page has gone on
@@ -32,7 +33,7 @@ class Handler(BaseHTTPRequestHandler):
         try:
             c.request(self.command, self.path, body, headers)
             a = c.getresponse()
-            return a.status, a.read(), a.getheader("Content-Type") or "application/json"
+            return a.status, a.read(), a.getheader("Content-Type") or "application/json", a.getheader("ETag")
         except OSError: return 502, '{"error":"internal","message":"服务没有回应"}'.encode(), "application/json"
         finally: c.close()
 

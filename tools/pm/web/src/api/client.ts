@@ -30,25 +30,17 @@ export async function get<T>(path: string): Promise<T> {
   return body as T;
 }
 
-/** The parts behind the first one, and the change of the database with which they were read. */
-let rest: { change: number; count: number; after: string | null; issues: Backlog["backlog"]["issues"] } | null = null;
-
-/**
- * The backlog comes in parts of 100; the filters of the screen need the whole. Each part costs the server the whole list, so those
- * behind the first, where nothing is at work, are read again only after a change.
- */
+/** The filters of the screen need the whole backlog: one answer has it, and more come only beyond a thousand issues. */
 export async function wholeBacklog(): Promise<Backlog> {
-  const first = await get<Backlog>("/api/backlog");
-  const { count, after: begin } = first.backlog;
-  if (rest && rest.change === first.head.change && rest.count === count && rest.after === begin) return { ...first, backlog: { ...first.backlog, after: null, issues: [...first.backlog.issues, ...rest.issues] } };
+  const whole = "/api/backlog?most=1000";
+  const first = await get<Backlog>(whole);
   let { after } = first.backlog;
   const issues = [...first.backlog.issues];
   while (after) {
-    const next: Backlog = await get<Backlog>(`/api/backlog?after=${encodeURIComponent(after)}`);
+    const next: Backlog = await get<Backlog>(`${whole}&after=${encodeURIComponent(after)}`);
     issues.push(...next.backlog.issues);
     after = next.backlog.after === after ? null : next.backlog.after;
   }
-  rest = { change: first.head.change, count, after: begin, issues: issues.slice(first.backlog.issues.length) };
   return { ...first, backlog: { ...first.backlog, after: null, issues } };
 }
 

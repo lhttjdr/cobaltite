@@ -1,7 +1,7 @@
 import { defineConfig } from "@playwright/test";
 
 // Real drags in a real browser, on trial data in memory. Only this port: a click on the real service would be an act of the user.
-const port = 8797;
+const port = 8869;
 
 export default defineConfig({
   testDir: "e2e",
