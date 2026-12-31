@@ -1,6 +1,6 @@
 # Micro Focus: a program called by the name of its file
 
-Cases: [cases/calls.tsv](cases/calls.tsv), CALLS-1560 to CALLS-1599, CALLS-1656 to CALLS-1662, CALLS-1904, CALLS-1905 and CALLS-1940 to CALLS-1971, and GRF-142 and GRF-157 of [cases/graph-and-dataflow.tsv](cases/graph-and-dataflow.tsv). The letters of a name: [mf-names-of-programs.md](mf-names-of-programs.md). How a CALL works otherwise: [calls.md](calls.md).
+Cases: [cases/calls.tsv](cases/calls.tsv), CALLS-1560 to CALLS-1599, CALLS-1656 to CALLS-1662, CALLS-1904, CALLS-1905 and CALLS-1940 to CALLS-1973, and GRF-142 and GRF-157 of [cases/graph-and-dataflow.tsv](cases/graph-and-dataflow.tsv). The letters of a name: [mf-names-of-programs.md](mf-names-of-programs.md). How a CALL works otherwise: [calls.md](calls.md).
 
 ## Purpose and limits
 
@@ -24,13 +24,13 @@ Cases: [cases/calls.tsv](cases/calls.tsv), CALLS-1560 to CALLS-1599, CALLS-1656 
 `Program::file_name: Option<String>` of the IR, `ProgramMeta::file_name`, `Unit::file_name` of the semantics. One function gives it, `file_name` in `crates/cobaltite-semantics/src/build.rs`: the basename of the source with its letters, if all of this holds, else `None`.
 
 1. `types.programs-named-by-file` is true: Micro Focus.
-2. It is a program, not contained, and no unit of the source is before it but prototypes, which are never executed. After a function or a class it is not the first.
+2. It is a program with a PROGRAM-ID, not contained, and no unit of the source is before it but prototypes, which are never executed. After a function or a class it is not the first.
 3. `PROGID-INT-NAME` is not on. And `INT`, `GNT` and `OBJ` do not name another file (`INT` in `$SET`, where its page does not let it be, is taken with the warning `PRT003` and names it too: `apply_passing` of `settings.rs`; in `$SET` the three count only before the first program, and behind its beginning the program runs and the file keeps its name): the name behind the last `/` or `\`, without its extension, is the basename of the source, or there is none, as in `INT()` and `INT"lib/"` (HRCDRHCDIR3R (ED 2.1 ja)).
 4. The basename has no `.`, `/`, `\` or `$`: in a CALL these begin an extension, a folder or a variable.
 
 The source is the file given to the command. `base_of_file` takes the file of the first word, which is a copybook where `COPY` brings the PROGRAM-ID: both go to the outermost file of the chain of COPY statements.
 
-A program without PROGRAM-ID has the basename as its own name (HRLHLHPDFX01 (ED 2.1 en); CALLS-1356, 1357) and gets `file_name` too: `name_files` in `build.rs` does not ask for the paragraph. `by_file` never finds it by that, as it is found by its own name first; the rank below needs it (CALLS-1970).
+A program without PROGRAM-ID has the basename as its own name (HRLHLHPDFX01 (ED 2.1 en); CALLS-1356, 1357) and has no `file_name`: `by_file` does not find it by that, in whatever letters (CALLS-1972). For the rank below it has `file_without_id: Option<String>` instead, beside `file_name` in the same types: `name_files` of `build.rs` sets it where all but the PROGRAM-ID holds of the four conditions. Never both are set.
 
 ## Which program
 
@@ -58,15 +58,16 @@ Two files with a program of one PROGRAM-ID, as `OLD.cbl` and its copy `NEW.cbl`,
 1. `by` is `Call`, `Cancel` or `Chain`. `Entry` and `Address` name no file (HRLHLHPDFC03, HRLHLHCLANU045F012 (ED 2.1 en)).
 2. The program with the statement is of Micro Focus: `file_letters()` of it is `Some`.
 3. More than one was found, and none of them is contained in another program.
-4. Each of them has a `file_name`. One without a name could be `OLD.int` too: with `PROGID-INT-NAME`, with another name by `INT`, `GNT` or `OBJ`, and a later program of a source, which goes to `program-id.int` (`cycomp`). Then no page tells which of the two files stays.
+4. Each of them has a `ranked_file()`: its `file_name`, else its `file_without_id`. One without a name could be `OLD.int` too: with `PROGID-INT-NAME`, with another name by `INT`, `GNT` or `OBJ`, and a later program of a source, which goes to `program-id.int` (`cycomp`). Then no page tells which of the two files stays.
 5. All have the same name without AS (`name_without_as()`). A name which AS gives to one program and which is that of another stays refused before the run (`is_shared_by_as`).
-6. Exactly one has a `file_name` which is the name of the statement. It is compared as in `by_file`: `has_file_name(file, wanted, letters)` is cut out of `by_file` for both.
+6. Exactly one has a `ranked_file()` which is the name of the statement. It is compared as in `by_file`: `has_file_name(file, wanted, letters)` is cut out of `by_file` for both.
 
-`Named` gets two functions:
+`Named` gets three functions:
 
 | Function | Default | Who gives it |
 | --- | --- | --- |
 | `file_letters(&self) -> Option<FileLetters>`: `AsWritten`, or `Any` on Windows with rules by which letters do not count; `None` for another dialect | `None` | `Program`, `ProgramMeta`, `Placed` and `&T`, by `file_letters(rules, windows)` of `programs.rs`, which `by_file` asks too |
+| `ranked_file(&self) -> Option<&str>`, the one which only this section asks | `file_name()` | the same four; `ProgramMeta` gets the field `file_without_id` |
 | `name_without_as(&self) -> &str` | `name()` | the same four; `ProgramMeta` gets the field `name_without_as: Option<String>` from the IR, so `VERSION` of `meta.rs` goes up by one |
 
 `WithoutAs` keeps the defaults, so it has no rank.
@@ -85,15 +86,15 @@ A CALL, a CANCEL or "invoke" of an `entryCallback` which finds a program **by it
 
 `not supported yet: CALL of OLD, the program of the file OLD, while this run has another program OLD, that of the file NEW: which of the two the name finds then is not followed; give each of them a PROGRAM-ID of its own`
 
-- `CANCEL of` for a CANCEL. A program without a namesake passes. Each namesake has a `file_name`: by condition 4 the name finds several programs else, before this is asked, also where the main program is the one without (CALLS-1971).
+- `CANCEL of` for a CANCEL. A program without a namesake passes. The names of files in the text are those of `ranked_file()`. Each namesake has one: by condition 4 the name finds several programs else, before this is asked, also where the main program is the one without (CALLS-1971).
 - **Not by the name of the file.** `CALL "A"` and `CALL "B"` of two files with one PROGRAM-ID, and `CALL "NEW"` in the main program `OLD`, find one file each and run, as before the rank: the run-time system does not react to a second entry point of a name (`error_on_duplicate_entry_point`, HRRTRHRTCF1T (ED 11.0 ja), default FALSE). `CANCEL "NEW"` cancels `NEW` alone.
 - CHAIN ends all programs before its target starts, so nothing is there. Java does not execute CHAIN.
 
 | Where | What |
 | --- | --- |
 | Run | `has_no_other(id, verb)` beside `has_one_name` in `interp/src/lib.rs`, before each `has_one_name` with `ByName::Own`: CALL, CANCEL, and `enter_callback` of `objects.rs` |
-| Compiled | the same in `native/src/programs.rs`: `cbl_loaded_as` with `by_name`, `cbl_cancel` behind the return for IBM, `enter_callback` of `objects/callbacks.rs`. The emitted code is as it is: `loaded_as` is there for each program with a `file_name` |
-| Java | `calls_own`, `cancels` and the own name in `files_called_back`: before the line for UCA083 one line `Cobol.LoadedAs.noOther("<class of the namesake>", "<text>");` for each namesake. `noOther` throws the text if `THERE` has the class. `start` is as it is: the main program is noted if it has a `file_name` |
+| Compiled | the same in `native/src/programs.rs`: `cbl_loaded_as` with `by_name`, `cbl_cancel` behind the return for IBM, `enter_callback` of `objects/callbacks.rs`. `loaded_as` of `emit.rs` is emitted for each program with a `ranked_file()`, not only with a `file_name`; UCA083 does not arise for one without PROGRAM-ID, as `one_name` asks `file_name` |
+| Java | `calls_own`, `cancels` and the own name in `files_called_back`: before the line for UCA083 one line `Cobol.LoadedAs.noOther("<class of the namesake>", "<text>");` for each namesake. `noOther` throws the text if `THERE` has the class. A program without PROGRAM-ID gets the lines of `noOther` alone, without `calls`, whose text is that of UCA083. It is in `THERE` only as the main program: `letters::start` notes that also where it has a namesake (CALLS-1973). Called by its name it is the one which the rank finds, so no other statement asks for it as a namesake |
 
 ### Names in an item in Java
 
@@ -111,9 +112,9 @@ They do not know `cobaltite-runtime` and have the rule themselves, as they have 
 
 | Place | How |
 | --- | --- |
-| `Linker::find` of `semantics/src/calls.rs` | `ranked(f, from, asked, name, found)` before `one`, for `asked.is_call` and a caller of Micro Focus: conditions 3 to 6 with `Unit::file_name`, `Unit::name_without_as` (new, `None` without AS) and `finds_any_file`; only for main entries |
+| `Linker::find` of `semantics/src/calls.rs` | `ranked(f, from, asked, name, found)` before `one`, for `asked.is_call` and a caller of Micro Focus: conditions 3 to 6 with `Unit::file_name`, `Unit::file_without_id` (new, not in `files_named`), `Unit::name_without_as` (new, `None` without AS) and `finds_any_file`; only for main entries |
 | `passed`, the editor and the data flow of one file | it takes `file_name` from a unit which is there by its own name, so that it is not in `files_named` twice. In its place the unit keeps the name and gets `is_in_files: false` (new, else true), which `Linker::names` asks. So `ranked` sees the names |
-| `Scopes::reached` of `graph/src/calls.rs` | `Scopes` gets the `file`, `any_file` and the name without AS of each program of the summaries, and ranks what the last scope finds for a CALL. Both callers of `reached` stay as they are. The summary gets `without_as` where the PROGRAM-ID has AS, so `FORMAT` goes up by one. The edge goes to `program:OLD@OLD.cbl` alone, without `ambiguous` |
+| `Scopes::reached` of `graph/src/calls.rs` | `Scopes` gets the `file`, `any_file`, `file_without_id` (new in the summary) and the name without AS of each program of the summaries, and ranks what the last scope finds for a CALL. Both callers of `reached` stay as they are. The summary gets `without_as` where the PROGRAM-ID has AS, so `FORMAT` goes up by one. The edge goes to `program:OLD@OLD.cbl` alone, without `ambiguous` |
 | `check --for`, `run.program.shared-name` | by `findings`: it is gone where the rank finds one. That another copy is there only the run knows, so `check` tells nothing of it, as with UCA083 |
 | `find`, `export`, language server | not changed: they tell both programs, see [Known limits](#known-limits) |
 | EXEC CICS LINK and XCTL | not changed: `cics.rs` looks for itself |
@@ -131,7 +132,7 @@ They do not know `cobaltite-runtime` and have the rule themselves, as they have 
 
 - `docs/using/program-names.md`: a row in the first table for the copy (before, after); in "Without `AS`" that a program whose file has the name is taken; in "A program called by the name of its file" an example with `OLD.cbl` and `NEW.cbl`, the message of `no_other_copy` and its remedy, each run by a test; the row on two copies with one AS.
 - `docs/dialects/compatibility/README.md`: the sentence on the names of files, if it names what comes first; `docs/using/json.md`: `run.program.shared-name` where no file has the name.
-- The comment on `name_files`, which says that a program without PROGRAM-ID gets no name of a file.
+- The comment on `name_files`, for `file_without_id`.
 - `docs/evidence/micro-focus.md`, "Files": that the PROGRAM-ID of a program which is not loaded counts for nothing by those pages, and `prcall` 2.1.1.1 for a program which is linked.
 - The test `a_name_with_a_space_at_its_end` of `contained_calls.rs` ends with a run of `SEPA.cbl` and `TWO.cbl`, both `Sepa`: with the rank it displays `IN`. Its last assertion expects that, by intent; `Changed-results` names the program if the list of `three_ways` has it. The stop itself is held by CALLS-1953.
 
