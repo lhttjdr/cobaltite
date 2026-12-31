@@ -166,3 +166,9 @@ User 2026-12-31: a service like Jira for the PM to manage tasks, with screens an
 
 - Reason: they must be proved with real work while there is work; after the development is over nothing is left to prove them with.
 - Order now: (1) design of the new model (issue, tasks by kind of work, states, workflow.toml); (2) workflow.toml, model, import from the ledger and read API, in koopa-rs-t1297-board; (3) board, backlog and issue screens on the live data, at once after the user's yes to the mock-up; (4) the switch. Files (1g-1) and search (7a) after the board.
+
+### User, 2027-01-01 01:52: mock-up v2 approved ("挺好"), with one change
+
+- A delivery is no concept of its own: it is an ordinary issue ("交付 309") with tasks 合并, 集成测试, 文档检查, 推送; the issues it carries are linked to it (包含). No page and no menu entry 交付.
+- Taken as decided with it, as proposed: 评审中 is a state; all tasks done = 完成 also before the push, marked 未推送; a sixth epic 其他方言.
+- Screens are coded now: board, backlog, issue and task page first, on the live data (koopa-rs-t1297-ui, branch t1297-ui).

@@ -29,3 +29,4 @@ question	"What is running: also what the class library starts"	CALLS-1959, 1960
 question	"A refusal for the first program: the same programs in the other order"	CALLS-1940, 1967, 1971
 question	"State put aside for a call"	CALLS-1963 (CICS level), 1962 (CHAIN), 1948 (CANCEL)
 cause	both returns of the design: a field read by other statements too: file_without_id is a field of its own, asked by ranked_file alone (grep of file_without_id: runtime, ir, native meta, semantics, graph)	crates/cobaltite-ir/src/programs.rs
+valid	programs which run today: results_of_run with and without the change on one base: the same 82 lines differ from the stored list, none by this change	selfcheck/T1265-logs/results-of-run-base.log selfcheck/T1265-logs/results-of-run-change.log

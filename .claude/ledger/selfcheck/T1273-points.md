@@ -18,3 +18,4 @@ For the code (no return):
 - The page speaks of files with fixed-length records and of redefined areas; it says nothing of FILLER.
 - CHK-236 rests on this branch: main's Java wrote the own length there, so the model could not show it. Run it first in the three ways.
 - Slack bytes have no name and are no FILLER: the text of the warning should hold for them too.
+- Round 2 (35b8655983), P14 answered. CHK-240 (b) and CHK-243 (IBM, INITIALIZE R and REWRITE with an index data item or a pointer: stops) rest on T1228, not on this rule. If the PM decides that they keep running, these two rows, their line in "Who is affected" and the text ("where no item of it has a name") change with it.
