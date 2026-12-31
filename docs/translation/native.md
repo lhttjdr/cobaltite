@@ -468,7 +468,8 @@ runtime checks, as a program and its runtime have to be of the same version of c
 | --- | --- |
 | `cbl_start(meta, len) -> ctx` | Reads the metadata, and opens the standard input and output. |
 | `cbl_at(ctx, position)` | The statement which is executed now, for messages. |
-| `cbl_fail(ctx, text)` | Ends the run with a message, exit code 3. |
+| `cbl_fail(ctx, text)` | Ends the run with a message: exit code 255, on Windows 32, for [a run-time error of Micro Focus](../using/status.md#a-run-time-error-ends-with-255), else 3. |
+| `cbl_run_time_error(ctx, text)` | The same for a run-time error whose text the compiler makes. |
 | `cbl_stop(ctx, kind, ptr, len)` | Closes files and ends with the RETURN-CODE at `ptr`. |
 | `cbl_n_literal`, `cbl_n_item`, `cbl_n_binary`, `cbl_n_negate`, `cbl_n_decimal`, `cbl_not_a_number` | Numbers. |
 | `cbl_arithmetic`, `cbl_computed`, `cbl_store`, `cbl_compute_start`, `cbl_compute_end` | Arithmetic statements, with `ON SIZE ERROR`. |

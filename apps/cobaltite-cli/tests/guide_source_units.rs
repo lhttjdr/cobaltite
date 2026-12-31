@@ -156,7 +156,7 @@ fn the_rows_of_the_table() {
     // No CALL finds LIB; N only where it has no header.
     for (header, call, expected) in [
         ("", "CALL \"LIB\" ON EXCEPTION DISPLAY \"not there\" END-CALL\n", (Some(0), "not there\nmain\n")),
-        ("", "CALL \"LIB\"\n", (Some(3), "")),
+        ("", "CALL \"LIB\"\n", (Some(if cfg!(windows) { 32 } else { 255 }), "")),
         ("", "CALL \"N\"\n", (Some(0), "N\nmain\n")),
         (header, "CALL \"N\" ON EXCEPTION DISPLAY \"not there\" END-CALL\n", (Some(0), "not there\nmain\n")),
     ] {

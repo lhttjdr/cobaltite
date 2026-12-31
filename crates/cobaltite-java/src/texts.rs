@@ -468,9 +468,9 @@ impl Translator<'_> {
             let of = |e: &Expression| literal(e).and_then(|n| usize::try_from(n).ok());
             let width = part.width;
             // What is not known before the run is checked there, in characters as the interpreter says it.
-            let first = self.integer(&part.start)?.code;
+            let first = self.integer_of_part(&part.start)?.code;
             let characters = match &part.length {
-                Some(e) => self.integer(e)?.code,
+                Some(e) => self.integer_of_part(e)?.code,
                 None => format!("{} - ({first})", whole / width + 1),
             };
             let checked = format!("{first}, {characters}, {}, {}, {width}", usize::from(!part.may_be_empty), whole / width);
@@ -491,10 +491,10 @@ impl Translator<'_> {
             };
             return Ok((start, length, size));
         }
-        let start = self.integer(&part.start)?.code;
+        let start = self.integer_of_part(&part.start)?.code;
         let known = |e: &Expression| literal(e).and_then(|n| usize::try_from(n).ok());
         Ok(match (&part.length, known(&part.start)) {
-            (Some(e), _) => (start, self.integer(e)?.code, known(e).unwrap_or(whole)),
+            (Some(e), _) => (start, self.integer_of_part(e)?.code, known(e).unwrap_or(whole)),
             (None, Some(n)) => {
                 let rest = (whole + 1).saturating_sub(n);
                 (start, rest.to_string(), rest)

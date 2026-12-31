@@ -171,7 +171,6 @@ MFUT_CODE: failed
 
 在程序之前写 `$SET DEFAULTBYTE"0"` 可得到原来的值，它对该程序其他没有 `VALUE` 的数据也起作用。已设置 `DEFAULTBYTE"0"` 的方言或指令（如 `CHARSET"EBCDIC"`）不受影响。
 
-<a id="the-exit-status-on-windows"></a>
 ## 重定义较短的 EXTERNAL 记录的记录
 
 **对 Micro Focus，较长的记录属于 `EXTERNAL` 记录的存储，使用该记录的每个程序都必须有同样长度的重定义**（HRLHLHPDF409）。其他方言不允许这样写：X3.23-1985（VI-38）、Enterprise COBOL 6.4（Language Reference 第 226 页）和 GnuCOBOL（用 cobc 3.2 实测）。下面的例子中，`01 E PIC X(3) EXTERNAL` 被 7 字节的记录 `G` 重定义。
@@ -182,6 +181,36 @@ MFUT_CODE: failed
 | `MF`，被调用的程序 `S` 没有 `G` | 执行了 `CALL` | 运行在 `CALL` 处结束：`the EXTERNAL record E has 3 bytes in S, but 7 bytes in the program before` | 在 `S` 中写同样的 `G`，或在每个程序中把 `E` 写得与 `G` 一样长 |
 | 其他所有方言 | 与 `MF` 相同 | 运行前拒绝：`G has 7 bytes, and cannot have more than the EXTERNAL record E, which it redefines and which has 3` | 在每个程序中把 `E` 写得与 `G` 一样长 |
 
+<a id="a-run-time-error-ends-with-255"></a>
+## Micro Focus 的运行时错误以 255 结束
+
+**因运行时错误而结束的 Micro Focus 程序，退出码是 255，在 Windows 上是 32，与 Micro Focus 相同（Server Express 2.0 的 emrunt 4.2.6）。** Windows 的数值来自 Server Express；之后的手册没有给出，Cobaltite 对它们取相同的数值。`cobaltite run`、编译后的程序和 Java 都一样。受影响的有：在这种程序之后检查 3 的脚本。请重新编译和翻译程序：以前生成的程序仍然给出 3。
+
+| 运行如何结束 | 以前 | 现在 |
+| --- | --- | --- |
+| 运行时错误：错误 163、找不到程序、使用了没有人传递的参数、程序在返回之前又被调用、除以零（`CHECKDIV"OSVS"` 等）、下标或部分引用超出数据项、没有 `FILE STATUS` 时的文件错误、没有尽头的 `PERFORM` 或调用、无法写出的输出（Java 尚未做到：输出在那里会丢失，没有任何提示） | 3 | 255；在 Windows 上，或规则中有 `platform = "windows"` 时是 32 |
+| 结束运行的其他原因：`not supported`、`not yet:`、内容未知、输入描述中缺少的内容；以及尚未做到的：`CALL` 一个为 NULL 的指针、函数的参数错误、类库和 `INVOKE` 的错误 | 3 | 3 |
+| 什么也没执行：缺少输入描述、消息控制系统或设置，或者它们有误 | 3 | 3 |
+| 启动的是其他方言的程序 | 3 | 3 |
+
+需要区分两者的脚本：
+
+```sh
+cobaltite run --dialect mf pay.cbl
+case $? in
+  0) echo "done" ;;
+  255) echo "run-time error" ;;
+  3) echo "stopped by Cobaltite, or before the run" ;;
+  *) echo "the program gave a return code" ;;
+esac
+```
+
+- 只检查“不为 0”的脚本不用改。
+- **255 也可能是别的意思。** `MOVE -1 TO RETURN-CODE` 也给出 255，`STOP RUN GIVING 3` 给出 3。[`run --json`](json.md) 的 `end` 说明是哪一种：`returned` 或 `error`。
+- **`ssh` 在连接失败时以 255 结束**，否则给出程序的退出码。如果必须区分，请在另一台机器上把退出码写入文件或输出。
+- **`xargs` 遇到 255 就停止**，不再启动后面的程序，而遇到 3 会继续。要继续，请用 `sh -c '… || exit 1'` 包住程序。
+
+<a id="the-exit-status-on-windows"></a>
 ## Windows 上的退出码
 
 **Windows 取整个返回码；Linux 和 macOS 只保留低 8 位。** `cobaltite run`、编译后的程序和 Java 都一样。受影响的有：在 Windows 上启动 `cobaltite run` 或编译后的程序（`cobaltite compile`）、或读取 `run --json` 的 `exit` 的脚本，且程序的返回码为负数或大于 255。

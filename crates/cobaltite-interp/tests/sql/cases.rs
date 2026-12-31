@@ -30,6 +30,11 @@ fn description(toml: &str) -> String {
     format!("format = 1\n{toml}")
 }
 
+thread_local! {
+    /// The status which `cobaltite run` gives the system for the error with which the last run of [`interpreted`] ended, if it ended so.
+    static STATUS: std::cell::Cell<Option<i32>> = const { std::cell::Cell::new(None) };
+}
+
 /// Runs the programs of `models` together with the interpreter, with the description of the
 /// input whose text is `description` if there is one, as `cobaltite run` does: what they display,
 /// and why the run ended early, with what the description recorded of the statements.
@@ -41,7 +46,9 @@ fn interpreted(models: &[cobaltite_semantics::Model], utf8: bool, description: O
     let mut out = Vec::new();
     let now = || panic!("the time of the computer is not asked for");
     let world = World { input: &mut &b""[..], out: &mut out, errors: &mut Vec::new(), now: &now, switches: Vec::new(), arguments: Vec::new(), debugging: false, mcs: None, described: d.as_mut(), terminal: None };
-    let result = run_in(&programs, world).map_err(|e| match e {
+    let ended = run_in(&programs, world);
+    STATUS.set(ended.as_ref().err().map(Failure::status));
+    let result = ended.map_err(|e| match e {
         Failure::Program { text, .. } | Failure::Input(text) => text,
         e => panic!("{e}"),
     });

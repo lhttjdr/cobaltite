@@ -7,19 +7,20 @@ use std::ops::Range;
 use num_bigint::BigInt;
 use num_traits::{Signed, ToPrimitive};
 
+use crate::end_of_run::error;
 use crate::{charset, display_as, functions, move_to, Arithmetic, Decimal, Exact, Fault, Form, Kind, Source, Style};
 
 /// The text for an item which should have a number, but has something else.
 pub fn not_a_number(name: &str, bytes: &[u8]) -> String {
     let hex: String = bytes.iter().take(40).map(|b| format!("{b:02X}")).collect();
-    let error = if crate::number::stops_with_163() { " (error 163, COBRT163: the characters of a numeric item do not agree with its picture)" } else { "" };
+    let number = if crate::number::stops_with_163() { " (error 163, COBRT163: the characters of a numeric item do not agree with its picture)" } else { "" };
     // 3021-3-602-50, p. 358: an item without a VALUE has X'00', and the page does not tell its content.
     let untold = if crate::running::first_value_untold() && bytes.iter().all(|&b| b == 0) {
         " (X'00' is what an item without a VALUE has here: 3021-3-602-50, p. 358, does not tell its content)"
     } else {
         ""
     };
-    format!("{name} does not have a valid number in it, but X\"{hex}\"{error}{untold}")
+    error(format!("{name} does not have a valid number in it, but X\"{hex}\"{number}{untold}"))
 }
 
 /// Why the number in an item is not read: [`not_a_number`] for bytes which are none, and what the fault itself says for
@@ -27,7 +28,7 @@ pub fn not_a_number(name: &str, bytes: &[u8]) -> String {
 pub fn why_not_read(fault: Fault, name: &str, bytes: &[u8]) -> String {
     match fault {
         Fault::NotNumeric => not_a_number(name, bytes),
-        other => other.to_string(),
+        other => crate::end_of_run::fault_text(&other),
     }
 }
 
@@ -384,7 +385,7 @@ pub fn occurrence(n: Option<i128>, max: u64, name: &str) -> Result<usize, String
         Some(n) => Ok(n as usize - 1),
         None => {
             let n = n.map_or("not an integer".to_string(), |n| n.to_string());
-            Err(format!("a subscript of {name} is {n}, and has to be from 1 to {max}"))
+            Err(error(format!("a subscript of {name} is {n}, and has to be from 1 to {max}")))
         }
     }
 }
@@ -433,7 +434,8 @@ pub fn reached(at: i128, size: usize, within: Within, n: i128, max: u64, name: &
     let text = occurrence(Some(n), max, name).expect_err("is not from 1 to the number of occurrences");
     Err(match within.reach {
         Reach::Table => text,
-        Reach::Assumed => format!("{text}: with NOBOUND, what is behind a table is read only with NOBOUNDOPT too (HRCDRHCDIR1I)"),
+        Reach::Assumed => error(format!("{text}: with NOBOUND, what is behind a table is read only with NOBOUNDOPT too (HRCDRHCDIR1I)")),
+        // Not a run-time error: what is there is not known here.
         Reach::Record => format!("{text}: with NOBOUND it reaches what is in the same record, and what is outside of that is not known (HRCDRHCDIR1I)"),
     })
 }
@@ -458,7 +460,7 @@ pub fn reference_part(start: i128, length: Option<i128>, size: usize, width: usi
     let length = length.unwrap_or(all - start + 1);
     let least = if may_be_empty { 0 } else { 1 };
     if start < 1 || length < least || start > all || length > all - start + 1 {
-        return Err(format!("{name}({start}:{length}) is not within its {all} characters"));
+        return Err(error(format!("{name}({start}:{length}) is not within its {all} characters")));
     }
     Ok((start as usize - 1) * width..(start - 1 + length) as usize * width)
 }
@@ -588,18 +590,18 @@ pub fn converted_overflows(kind: &Kind, target: &[u8], line: &[u8]) -> bool {
 
 /// Why a program which was called cannot use one of its parameters.
 pub fn missing_parameter(name: &str) -> String {
-    format!("{name} is used, but the program was called without it")
+    error(format!("{name} is used, but the program was called without it"))
 }
 
 /// Why an item of a parameter cannot be used: the program was called with less. `last` is
 /// where it ends in the area, which has `all` bytes.
 pub fn beyond_parameter(name: &str, last: usize, all: usize) -> String {
-    format!("{name} goes up to byte {last}, but the program was called with something of {all} bytes")
+    error(format!("{name} goes up to byte {last}, but the program was called with something of {all} bytes"))
 }
 
 /// Why a program cannot be called: it has not come back yet.
 pub fn called_again(name: &str) -> String {
-    format!("{name} is called again before it came back, but it is not RECURSIVE")
+    error(format!("{name} is called again before it came back, but it is not RECURSIVE"))
 }
 
 /// Why a RECURSIVE program cannot be called again before it came back.
@@ -609,12 +611,12 @@ pub fn called_again_with_pointers(name: &str) -> String {
 
 /// Why a CALL with a literal cannot be executed.
 pub fn no_program(name: &str) -> String {
-    format!("there is no program {}", cobaltite_rules::libraries::shown(name))
+    error(format!("there is no program {}", cobaltite_rules::libraries::shown(name)))
 }
 
 /// Why a CHAIN with a literal cannot find its program.
 pub fn chain_no_program(name: &str) -> String {
-    format!("CHAIN: there is no program {name}")
+    error(format!("CHAIN: there is no program {name}"))
 }
 
 /// [MF] Why a CHAIN by the name of the file of a program is refused, not yet.

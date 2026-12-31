@@ -2736,7 +2736,7 @@ fn warning_uca040_before_a_run_time_error_hrlhlhpdf804_a_2() {
     for o in [&ran, &executed] {
         let told = told(o);
         assert_eq!(String::from_utf8_lossy(&o.stdout).lines().collect::<Vec<_>>(), ["after 0007"], "{}", shown(o));
-        assert!(o.status.code() == Some(3) && told.len() == 2, "{}", shown(o));
+        assert!(o.status.code() == Some(if cfg!(windows) { 32 } else { 255 }) && told.len() == 2, "{}", shown(o));
         assert!(told[0].contains("there is no program") && told[1].starts_with("warning: UCA040 ") && told[1].ends_with(" (reached 1 times)"), "{}", shown(o));
     }
     assert_eq!(told(&ran), told(&executed));

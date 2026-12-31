@@ -1261,7 +1261,7 @@ impl<'a> Translator<'a> {
             return Ok(self.phrase(other.as_ref()));
         }
         let text = crate::encoded::quoted_text(&cobaltite_runtime::statements::no_program(called));
-        self.method.line(format!("throw new IllegalStateException({text});"));
+        self.method.line(format!("throw Cobol.error(new IllegalStateException({text}));"));
         Ok(Reach::No)
     }
 
@@ -1333,7 +1333,7 @@ impl<'a> Translator<'a> {
                 }
             }
             let none = crate::encoded::quoted_text(&cobaltite_runtime::statements::no_program(called));
-            self.method.line(format!("default -> throw new IllegalStateException({none});"));
+            self.method.line(format!("default -> throw Cobol.error(new IllegalStateException({none}));"));
             self.method.switches -= 1;
             self.method.close("");
             return Ok(());
@@ -1734,6 +1734,11 @@ impl<'a> Translator<'a> {
         }
         self.case_of_several(shared, several_programs, &shown);
         let fail = |why: &str| format!("throw new IllegalStateException({shown} + \" {why}\");");
+        // A pointer without a program is no missing program: a limit (design/exit-status.md).
+        let none = || match is_pointer {
+            true => fail("is not among the programs"),
+            false => format!("throw Cobol.error(new IllegalStateException({shown} + \" is not among the programs\"));"),
+        };
         let not_here = not_here.iter().map(|&i| label(i)).chain(not_entered);
         let cases = cases(not_here.collect());
         if !cases.is_empty() {
@@ -1779,7 +1784,7 @@ impl<'a> Translator<'a> {
                 if let Some(line) = &undescribed {
                     self.method.line(line.clone());
                 }
-                self.method.line(fail("is not among the programs"));
+                self.method.line(none());
                 if has_files {
                     self.method.close("");
                 }
@@ -1793,7 +1798,7 @@ impl<'a> Translator<'a> {
                     self.method.open("default ->");
                     let (has_files, files_come_back) = self.open_files(&here, &shown, call)?;
                     self.method.line(line.clone());
-                    self.method.line(fail("is not among the programs"));
+                    self.method.line(none());
                     if has_files {
                         self.method.close("");
                         comes_back |= files_come_back;
@@ -1802,7 +1807,7 @@ impl<'a> Translator<'a> {
                     Reach::No
                 }
                 None => {
-                    self.method.line(format!("default -> {}", fail("is not among the programs")));
+                    self.method.line(format!("default -> {}", none()));
                     Reach::No
                 }
             },
@@ -1988,7 +1993,7 @@ impl<'a> Translator<'a> {
                 match gnucobol {
                     true => self.method.line(format!("{address} = 0L;")),
                     false if is_micro_focus => self.method.line(format!("{address} = CobolLibrary.addressOfEntry({called});")),
-                    false => self.method.line(format!("throw new IllegalStateException(\"there is no program \" + Cobol.debug({called}));")),
+                    false => self.method.line(format!("throw Cobol.error(new IllegalStateException(\"there is no program \" + Cobol.debug({called})));")),
                 }
                 self.method.close("");
                 self.method.switches -= 1;
@@ -2196,7 +2201,7 @@ impl<'a> Translator<'a> {
         let missing = to.ir.copied_parameters.iter().find(|c| entering.is_none() && !c.is_overwritten && c.number >= call.arguments.len());
         if let Some(c) = missing {
             let text = cobaltite_runtime::statements::missing_parameter(&to.ir.parameters[c.number]);
-            self.method.line(format!("if (true) {{\n    throw new IllegalStateException({});\n}}", crate::encoded::quoted_text(&text)));
+            self.method.line(format!("if (true) {{\n    throw Cobol.error(new IllegalStateException({}));\n}}", crate::encoded::quoted_text(&text)));
             return Ok(());
         }
         // Nothing of an argument is read here.
@@ -2977,7 +2982,7 @@ impl<'a> Translator<'a> {
             let start = match crate::places::literal(&part.start) {
                 Some(_) => part.start.clone(),
                 None => {
-                    let start = self.integer(&part.start)?.code;
+                    let start = self.integer_of_part(&part.start)?.code;
                     let at = self.method.names.add("at");
                     self.method.line(format!("int {at} = {start};"));
                     self.local_number(at)
@@ -2992,7 +2997,7 @@ impl<'a> Translator<'a> {
         }
         if let (Some(size), whole) = (a.known_size(), a.size) {
             if let Some(part) = a.part.as_mut().filter(|part| crate::places::literal(&part.start).is_none()) {
-                let start = self.integer(&part.start)?.code;
+                let start = self.integer_of_part(&part.start)?.code;
                 let at = self.method.names.add("at");
                 self.method.line(format!("int {at} = {start};"));
                 let (name, least) = (crate::encoded::quoted_text(&a.name), if part.may_be_empty { 0 } else { 1 });
@@ -3032,10 +3037,10 @@ impl<'a> Translator<'a> {
     /// within the item `a`, which has `whole` characters, or [MF] in the storage there if it can go beyond the item.
     fn measured_part(&mut self, a: &Place, part: &ir::Part, whole: impl std::fmt::Display) -> Result<(String, String)> {
         let (at, length) = (self.method.names.add("at"), self.method.names.add("length"));
-        let start = self.integer(&part.start)?.code;
+        let start = self.integer_of_part(&part.start)?.code;
         self.method.line(format!("int {at} = {start};"));
         let code = match &part.length {
-            Some(length) => self.integer(length)?.code,
+            Some(length) => self.integer_of_part(length)?.code,
             None => format!("{whole} - {at} + 1"),
         };
         self.method.line(format!("int {length} = {code};"));
@@ -3116,7 +3121,7 @@ impl<'a> Translator<'a> {
                 if crate::places::literal(e).is_some() {
                     continue;
                 }
-                let value = self.integer(e)?;
+                let value = self.integer_of_part(e)?;
                 let name = self.method.names.add(name);
                 self.method.line(format!("int {name} = {};", value.code));
                 *e = self.local_number(name);
@@ -3627,11 +3632,11 @@ pub(crate) fn is_return_code(p: &Place) -> bool {
 
 /// Before a program is called which can be running: ends the run as the interpreter does.
 pub(crate) fn not_running(class: &str, program: &ir::Program) -> String {
-    let text = match program.is_recursive {
-        true => cobaltite_runtime::statements::called_again_with_pointers(&program.name),
-        false => cobaltite_runtime::statements::called_again(&program.name),
+    let (check, text) = match program.is_recursive {
+        true => ("checkNotRunning", cobaltite_runtime::statements::called_again_with_pointers(&program.name)),
+        false => ("checkNotCalledAgain", cobaltite_runtime::statements::called_again(&program.name)),
     };
-    format!("Cobol.checkNotRunning(\"{class}\", {});", crate::encoded::quoted_text(&text))
+    format!("Cobol.{check}(\"{class}\", {});", crate::encoded::quoted_text(&text))
 }
 
 /// `run`, which starts a program that is counted while it is running.

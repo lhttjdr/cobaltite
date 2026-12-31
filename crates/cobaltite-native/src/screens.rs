@@ -251,7 +251,7 @@ impl Ctx {
             Problem::Output(e) => {
                 self.close_after_failure();
                 eprintln!("{e}");
-                self.exit(3)
+                self.exit_failed(&cobaltite_runtime::end_of_run::io_text(&e))
             }
         }
     }

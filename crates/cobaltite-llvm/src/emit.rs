@@ -37,6 +37,7 @@ const DECLARATIONS: &str = "\
 declare ptr @cbl_start(ptr, i64)
 declare void @cbl_at(ptr, i32)
 declare void @cbl_fail(ptr, i32) noreturn
+declare void @cbl_run_time_error(ptr, i32) noreturn
 declare void @cbl_fail_number(ptr, i32, i64) noreturn
 declare void @cbl_stop(ptr, i32, ptr, i64) noreturn
 declare i32 @cbl_n_literal(ptr, i32, i64, i64, i32)
@@ -572,6 +573,13 @@ impl<'a> Gen<'a> {
     fn fail(&mut self, text: &str) {
         let i = self.text(text);
         self.line(format!("call void @cbl_fail(ptr %ctx, i32 {i})"));
+        self.line("unreachable");
+    }
+
+    /// The same for a text which is that of a run-time error of the program, not a refusal or a limit (design/exit-status.md).
+    fn run_time_error(&mut self, text: &str) {
+        let i = self.text(text);
+        self.line(format!("call void @cbl_run_time_error(ptr %ctx, i32 {i})"));
         self.line("unreachable");
     }
 
@@ -4145,7 +4153,7 @@ impl<'a> Gen<'a> {
                         let o = self.to(o);
                         self.line(format!("br label %{o}"))
                     }
-                    None => self.fail(&cobaltite_runtime::statements::no_program(name)),
+                    None => self.run_time_error(&cobaltite_runtime::statements::no_program(name)),
                 }
             }
         }

@@ -316,7 +316,7 @@ end program M.
 L is used, but it has no address
 === shs-061-mf COMPUTE after a division by zero does not come to an item without an address (HRLHLHDPF60RU031)
 --- status 0 dialect MF compiled stops java yes
---- not yet (compiled) M is used, but it has no address
+--- not yet (compiled 255) M is used, but it has no address
 identification division.
 program-id. M.
 data division.
@@ -2216,7 +2216,7 @@ end program M.
 0102000001
 === shs-125-mf two items with a common byte in a record without an address (HRLHLHDPF60RU031)
 --- status 0 dialect MF compiled stops java yes
---- not yet (compiled) L is used, but it has no address
+--- not yet (compiled 255) L is used, but it has no address
 identification division.
 program-id. M.
 data division.

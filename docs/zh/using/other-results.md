@@ -1004,7 +1004,7 @@ T000021
     copy "ag.cpy".
 ```
 
-**以前能继续运行的程序现在可能停止。** 如果 `SUM` 的项中有不是数字的字符，例如 `PIC 9(4)` 中的 `ab12`，早期的 Java 程序在 `RD` 或 `GENERATE` 位于 copybook 时不累加该项，打印 0 并继续运行。现在它在这条 `GENERATE` 处以状态 3 停止，与 `run` 和编译后的程序相同。Micro Focus 下它写出以下内容，其中没有源代码中的位置，而 `run` 会指出位置：
+**以前能继续运行的程序现在可能停止。** 如果 `SUM` 的项中有不是数字的字符，例如 `PIC 9(4)` 中的 `ab12`，早期的 Java 程序在 `RD` 或 `GENERATE` 位于 copybook 时不累加该项，打印 0 并继续运行。现在它在这条 `GENERATE` 处以状态 3（Micro Focus 为 [255](status.md#a-run-time-error-ends-with-255)）停止，与 `run` 和编译后的程序相同。Micro Focus 下它写出以下内容，其中没有源代码中的位置，而 `run` 会指出位置：
 
 ```text
 'ab12' is not a number (error 163, COBRT163: the characters of a numeric item do not agree with its picture)

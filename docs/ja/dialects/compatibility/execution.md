@@ -172,6 +172,8 @@ Micro Focus の呼び出し規則 1024 では、`CALL` の `RETURNING` または
 
 `RETURNING` を使うと、`RETURN-CODE` は `CALL` によって変わりません。IBM では、相手のプログラムが返すものは、そのプログラムが設定するまでは `LOW-VALUES` です。マニュアルがこれを未定義としているためです。Micro Focus では、`CALL` の項目が持つ値です（[前述](#by-value-と-returning)）。`OMITTED` のパラメータを使うことはエラーで、`CALL` の `SIZE` と `UNSIGNED` はサポートしていません。条件 `IF X IS OMITTED` は IBM の規則では拒否します（[後述](#the-omitted-argument-condition)）。
 
+実行時エラーは、`RETURN-CODE` の値にかかわらず、Micro Focus のプログラムを UNIX では状態 255、Windows では 32 で終わらせます（Server Express 2.0 と 4.0 SP2 の emrunt 4.2.6 "Return-code Values"。Rocket コミュニティーの旧 KB 14751 は 255 だけを挙げています）。Cobaltite が行わないものと、どのページにも数のないほかの方言のエラーは 3 で終わります（[変わること](../../using/status.md#a-run-time-error-ends-with-255)）。
+
 Micro Focus では、含まれるプログラムごとに自分の `RETURN-CODE` を持ちます（HRLHLHCLANU020）。IBM と GnuCOBOL では、外側のプログラムとその中のプログラムが一つを共用します（[影響するもの](../../using/directive-results.md#含まれるプログラムの-return-code)）。
 
 一つのパラメータに二つの引数が渡る場合、プログラムの見出しについて（[すること](../../using/calls.md#1-つのパラメーターに-2-つの引数)）：

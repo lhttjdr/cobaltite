@@ -89,6 +89,18 @@ fn translated(model: &cobaltite_semantics::Model) -> Result<Vec<cobaltite_java::
     cobaltite_java::translate(&[model], options).map_err(|e| e.into_iter().map(|e| e.text).collect())
 }
 
+thread_local! {
+    /// The exit status of the last run in Java which ended with an error.
+    static IN_JAVA: std::cell::Cell<Option<i32>> = const { std::cell::Cell::new(None) };
+}
+
+/// Whether Java ended with an error: 3, or 255 and on Windows 32 for a run-time error of Micro Focus (design/exit-status.md). No other status is one.
+fn is_error(code: Option<i32>) -> bool {
+    let is_error = matches!(code, Some(3 | 255 | 32));
+    IN_JAVA.set(code.filter(|_| is_error));
+    is_error
+}
+
 /// Runs the classes of a program in Java: what it displays, and with what the run ends.
 fn in_java(classes: &[cobaltite_java::Class], name: &str) -> (String, Result<i32, String>) {
     static RUN: AtomicUsize = AtomicUsize::new(0);
@@ -118,7 +130,7 @@ fn in_java(classes: &[cobaltite_java::Class], name: &str) -> (String, Result<i32
     let shown = String::from_utf8_lossy(&out.stdout).replace("\r\n", "\n");
     let errors = String::from_utf8_lossy(&out.stderr).replace("\r\n", "\n");
     let end = match out.status.code() {
-        Some(3) => {
+        code if is_error(code) => {
             // As `Cobol.failed` tells it: where, then the text.
             let line = errors.lines().rfind(|l| !l.starts_with("warning: ")).unwrap_or_default();
             Err(line.split_once(": ").filter(|(at, _)| at.starts_with("source")).map_or(line, |(_, text)| text).to_string())
@@ -134,6 +146,8 @@ fn in_java(classes: &[cobaltite_java::Class], name: &str) -> (String, Result<i32
 thread_local! {
     /// What the last run of [`ran`] wrote to the error output.
     static ERRORS: std::cell::RefCell<String> = const { std::cell::RefCell::new(String::new()) };
+    /// The status which `cobaltite run` gives the system for the error with which the last run of [`interpreted`] ended, if it ended so.
+    static STATUS: std::cell::Cell<Option<i32>> = const { std::cell::Cell::new(None) };
 }
 
 /// The messages of JSON PARSE WITH DETAIL which the last run wrote.
@@ -145,7 +159,9 @@ fn interpreted(programs: &[cobaltite_ir::Program]) -> (String, Result<i32, Strin
     use cobaltite_interp::{run_in, Failure, World};
     let (mut out, mut errors) = (Vec::new(), Vec::new());
     let world = World { input: &mut &b""[..], out: &mut out, errors: &mut errors, now: &cobaltite_interp::now, switches: Vec::new(), arguments: Vec::new(), debugging: false, mcs: None, described: None, terminal: None };
-    let end = run_in(programs, world).map_err(|e| match e {
+    let ended = run_in(programs, world);
+    STATUS.set(ended.as_ref().err().map(Failure::status));
+    let end = ended.map_err(|e| match e {
         Failure::Program { text, .. } => text,
         other => panic!("{other}"),
     });
@@ -173,6 +189,7 @@ fn ran(source: &str, model: &cobaltite_semantics::Model, programs: &[cobaltite_i
     assert!(!source.contains("XML PARSE"), "{name}: XML PARSE is translated\n{source}");
     let theirs = in_java(&classes, &name);
     assert!(theirs == ours, "{name}: it gives {ours:?}, but in Java {theirs:?}\n{source}\n{}", classes[0].source);
+    assert!(theirs.1.is_ok() || IN_JAVA.get() == STATUS.get(), "{name}: the status is {:?}, but in Java {:?}\n{source}", STATUS.get(), IN_JAVA.get());
     assert_eq!(details(), told, "{name}: the messages of Java and of the interpreter\n{source}");
     ours
 }

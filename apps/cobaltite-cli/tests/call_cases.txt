@@ -6529,8 +6529,8 @@ procedure division.
 goback giving 6.
 end program S.
 --- out
-=== calls-314 xs-error-callee: A run-time error in a called program after RETURN-CODE was set: the status of a run-time error, not RETURN-CODE (docs/using/json.md)
---- status 3 dialect MF compiled yes java yes
+=== calls-314 xs-error-callee: A run-time error in a called program after RETURN-CODE was set: the status of a run-time error, not RETURN-CODE (emrunt, 4.2.6)
+--- status 255 windows 32 dialect MF compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -23228,7 +23228,7 @@ end program S.
 --- out
 abc 123
 === calls-1810 ch-chaining-alone: PROCEDURE DIVISION CHAINING in a program run alone, which uses its parameter: as USING run alone
---- status 3 dialect MF run yes compiled yes java yes
+--- status 255 windows 32 dialect MF run yes compiled yes java yes
 identification division.
 program-id. S.
 data division.

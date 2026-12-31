@@ -1004,7 +1004,7 @@ T000021
     copy "ag.cpy".
 ```
 
-**以前は続いたプログラムが、今は止まることがあります。** `SUM` の項目に、`PIC 9(4)` の `ab12` のように数でない文字があると、`RD` か `GENERATE` がコピーブックにある以前の Java のプログラムは、それを加えず、0 を印刷して続きました。今は、`run` やコンパイルしたプログラムと同じく、その `GENERATE` で状態 3 で止まります。Micro Focus では次のように書きます。ソースの位置は含みません。位置は `run` が示します。
+**以前は続いたプログラムが、今は止まることがあります。** `SUM` の項目に、`PIC 9(4)` の `ab12` のように数でない文字があると、`RD` か `GENERATE` がコピーブックにある以前の Java のプログラムは、それを加えず、0 を印刷して続きました。今は、`run` やコンパイルしたプログラムと同じく、その `GENERATE` で状態 3（Micro Focus では [255](status.md#a-run-time-error-ends-with-255)）で止まります。Micro Focus では次のように書きます。ソースの位置は含みません。位置は `run` が示します。
 
 ```text
 'ab12' is not a number (error 163, COBRT163: the characters of a numeric item do not agree with its picture)

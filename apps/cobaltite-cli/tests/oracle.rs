@@ -1775,10 +1775,10 @@ fn cstop_abnormal_end_rolls_back_kzt1742952534548() {
     let not_known = ["    EXEC SQL SELECT '1E126' INTO :NUM FROM DUAL END-EXEC."];
     // The name, how it ends, what standard error has, and whether the row is kept.
     let endings: [(&str, Vec<&str>, Option<i32>, &str, u64); 4] = [
-        ("CSTOPERR", vec![open], Some(3), "status 35", 0),
+        ("CSTOPERR", vec![open], Some(255), "status 35", 0),
         ("CSTOPREF", not_known.to_vec(), Some(3), "beyond the range of a NUMBER", 0),
         ("CSTOPRUN", vec![], Some(0), "", 0),
-        ("CSTOPCOM", vec!["    EXEC SQL COMMIT END-EXEC.", open], Some(3), "status 35", 1),
+        ("CSTOPCOM", vec!["    EXEC SQL COMMIT END-EXEC.", open], Some(255), "status 35", 1),
     ];
     let mut wrong = Vec::new();
     for (name, ending, code, error, kept) in &endings {

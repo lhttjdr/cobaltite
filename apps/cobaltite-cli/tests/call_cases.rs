@@ -8,6 +8,7 @@
 //! each for Micro Focus and IBM; `-reached` is the same program where the statement comes to the operand which is not there.
 //! `own_part_cases.txt` has those of `design/cases/own-part.tsv`: `owp-001-ibm` is OWP-001 for IBM.
 //! `string_turn_cases.txt` has those on operands of STRING and UNSTRING which are not there: `calls-1720-mf` is CALLS-1720 for Micro Focus.
+//! `exit_status_cases.txt` has those of `design/cases/exit-status.tsv`: `platform windows` is that of the rules, `platform host` gives them none.
 //! `mixed_dialects_cases.txt` has those with programs of two dialects: `called IBM` behind the dialect is that of the files in `sub`, which a
 //! program of Micro Focus can name only by a call prototype or a prototype with AS (HRLHLHPDF804). `contained_cases.txt` has those of
 //! `design/cases/calls.tsv` on programs within another one.
@@ -42,6 +43,8 @@ struct Case {
     dialect: String,
     /// The dialect of the files in `sub`, where that is another one, and their rule file.
     called: Option<String>,
+    /// The platform of the rules of Micro Focus: `unix` where the case tells none, `windows`, or `host` for rules which have none.
+    platform: String,
     rules: Option<String>,
     run: String,
     compiled: String,
@@ -77,6 +80,7 @@ fn cases(file: &str) -> Vec<Case> {
             on_both: facts.contains(&"windows").then(|| format!("status {} (Windows: {})", fact("status"), fact("windows"))),
             dialect: fact("dialect"),
             called: facts.contains(&"called").then(|| fact("called")),
+            platform: if facts.contains(&"platform") { fact("platform") } else { "unix".to_string() },
             rules: facts.contains(&"rules").then(|| fact("rules")),
             run: if facts.contains(&"run") { fact("run") } else { "yes".to_string() },
             compiled: fact("compiled"),
@@ -298,14 +302,25 @@ fn contained_cases() {
     all_ways("contained_cases.txt", 90);
 }
 
+/// [MF] A run-time error ends the run with 255, on Windows with 32 (emrunt, 4.2.6 "Return-code Values", Server Express 2.0 and 4.0 SP2; RC 9583),
+/// and what Cobaltite does not do, or another dialect, with 3: the rows of design/cases/exit-status.tsv which name this test. `exs-005-item` is one
+/// of EXS-005. Those which need a description, a device or a command are in `exit_status.rs`.
+#[test]
+fn exit_status_cases() {
+    rows_are_those_of("exit_status_cases.txt", "exit-status.tsv", "call_cases.rs::exit_status_cases");
+    all_ways("exit_status_cases.txt", 50);
+}
+
 /// Each case of a file, of which there are more than `least`, in each way.
 fn all_ways(file: &str, least: usize) {
     let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("{}-{}", file.trim_end_matches(".txt"), std::process::id()));
     let _ = fs::remove_dir_all(&work);
     let runtime = work.join("runtime");
     fs::create_dir_all(&runtime).unwrap();
-    let rules = work.join("unix-mf.toml");
-    fs::write(&rules, RULES).unwrap();
+    for platform in ["unix", "windows", "host"] {
+        let line = if platform == "host" { String::new() } else { format!("platform = '{platform}'\n") };
+        fs::write(work.join(format!("{platform}-mf.toml")), RULES.replace("platform = 'unix'\n", &line).replace("unix-mf", &format!("{platform}-mf"))).unwrap();
+    }
     let more = cases("call_cases.txt");
     let cases = cases(file);
     assert!(cases.len() > least, "{} cases", cases.len());
@@ -333,7 +348,7 @@ fn all_ways(file: &str, least: usize) {
         };
         // A release, as MF:SX-2.2, whose storage pages were not read runs only with storage rules given.
         if case.called.is_none() && (case.dialect == "MF" || case.dialect.starts_with("MF:")) {
-            c.arg("--rules").arg(&rules);
+            c.arg("--rules").arg(work.join(format!("{}-mf.toml", case.platform)));
         }
         for code in case.unspecified.iter().filter(|_| accepts) {
             c.args(["--unspecified", &format!("{code}=unguaranteed")]);

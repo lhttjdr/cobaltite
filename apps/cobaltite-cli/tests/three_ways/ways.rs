@@ -1052,7 +1052,7 @@ fn forked(programs: &[cobaltite_ir::Program], sources: &[String], folder: &Path,
                 };
             }
             cobaltite_cli::unspecified::lines(&cobaltite_interp::reached()).iter().for_each(|l| drop(writeln!(told, "{l}")));
-            result.map_or(3, |code| code as u8)
+            result.map_or_else(|failure| failure.status() as u8, |code| code as u8)
         });
         // SAFETY: nothing of the worker is to be done at the end, such as what it has not written yet. 101 is that of a panic.
         unsafe { libc::_exit(done.map_or(101, i32::from)) }

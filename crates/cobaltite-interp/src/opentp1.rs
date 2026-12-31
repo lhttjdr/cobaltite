@@ -71,7 +71,7 @@ impl<'a> Machine<'a> {
             self.transaction_ended(ended);
         }
         self.opentp1 = session;
-        self.errors.write_all(&log).map_err(|e| Problem::Text(e.to_string()))?;
+        self.errors.write_all(&log).map_err(|e| Problem::Text(cobaltite_runtime::end_of_run::io_text(&e)))?;
         match result.map_err(Problem::Text)? {
             Next::Done => self.has_given_back = self.serving.is_some() && self.opentp1.has_returned(),
             Next::Service(call) => {

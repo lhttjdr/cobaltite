@@ -172,6 +172,8 @@ IBM 与 GnuCOBOL 的不同之处列于 [run.rs](../../../../crates/cobaltite-rul
 
 使用 `RETURNING` 时，`CALL` 不改变 `RETURN-CODE`。对于 IBM，在另一程序设置之前，其返回值为 `LOW-VALUES`，因为手册未对此作定义；对于 Micro Focus，它是 `CALL` 的数据项所具有的值（[上文](#by-value-和-returning)）。使用 `OMITTED` 的形参是错误，`CALL` 中的 `SIZE` 和 `UNSIGNED` 不受支持。条件 `IF X IS OMITTED` 按 IBM 的规则被拒绝（[下文](#the-omitted-argument-condition)）。
 
+运行时错误以状态 255（UNIX）或 32（Windows）结束 Micro Focus 的程序，不管 `RETURN-CODE` 是什么（Server Express 2.0 和 4.0 SP2 的 emrunt 4.2.6 “Return-code Values”；Rocket 社区的旧 KB 14751 只提到 255）。Cobaltite 不做的内容，以及没有手册给出数值的其他方言的错误，以 3 结束（[有什么变化](../../using/status.md#a-run-time-error-ends-with-255)）。
+
 对 Micro Focus，每个被包含的程序有自己的 `RETURN-CODE`（HRLHLHCLANU020）；对 IBM 和 GnuCOBOL，外层程序和其中的程序共用一个（[受影响的程序](../../using/directive-results.md#被包含的程序的-return-code)）。
 
 一个形参得到两个实参时，按程序的首部（[怎么做](../../using/calls.md#一个参数得到两个实参)）：

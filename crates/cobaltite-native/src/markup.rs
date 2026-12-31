@@ -232,7 +232,7 @@ impl Ctx {
         match p {
             Problem::Text(t) => self.fail(&t),
             Problem::Fault(f) => self.fault(f),
-            Problem::Output(e) => self.fail(&e.to_string()),
+            Problem::Output(e) => self.fail(&cobaltite_runtime::end_of_run::io_text(&e)),
         }
     }
 }

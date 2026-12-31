@@ -231,7 +231,7 @@ impl<'a> Translator<'a> {
             let Operation::Move { to, .. } = o else { continue };
             let Some((p, size)) = to.first().and_then(|p| self.program.held_parts.get(&p.address)).cloned() else { continue };
             let Some(Part { start, length: Some(length), width, .. }) = p.part.as_deref() else { continue };
-            let (start, length) = (self.integer(start)?.code, self.integer(length)?.code);
+            let (start, length) = (self.integer_of_part(start)?.code, self.integer_of_part(length)?.code);
             self.method.line(format!("Cobol.copyFits({}, {start}, {length}, {});", quoted_text(&p.name), size / width));
         }
         // Behind the numbers, as one can tell where the argument is.
@@ -260,7 +260,7 @@ impl<'a> Translator<'a> {
             // One which can be more than its PICTURE is told if it is no `int`, as everywhere where an `int` is needed.
             _ if is_native => {
                 let value = match self.number(value)? {
-                    n if n.scale == 0 && (n.kind == Type::Big || matches!(value, Expression::Function(_)) || self.has_filled(value)) => self.integer(value)?,
+                    n if n.scale == 0 && (n.kind == Type::Big || matches!(value, Expression::Function(_)) || self.has_filled(value)) => self.integer_of_part(value)?,
                     n => n,
                 };
                 (value.kind.name().to_string(), value.code)

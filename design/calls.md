@@ -627,7 +627,7 @@ The messages of the CHAIN rules are the builders of `cobaltite_runtime::statemen
 | item target accepted | chain by a name in an item without USING; literal target in another source; ENTRY name by item | CALLS-1830, 1848, 1846 |
 | CHAINING header other dialects | `chain` rule refused; header `unsupported` as before | no row: unchanged (`Cobol.kg` 4224 dialects) |
 | CALL PROGRAM refused | CALL "S" (DG, NOCANCEL as today) | CALLS-1020, 1023, 1050 to 1052 |
-| using program run alone | CHAINING run alone is USING run alone: status 3, `A is used, but the program was called without it` | CALLS-1810, 721 |
+| using program run alone | CHAINING run alone is USING run alone: status 255 (Windows: 32), `A is used, but the program was called without it` | CALLS-1810, 721 |
 | CHAIN parsed under GC/ACU | rule `refused`: same lowering refusal as today | line 159 of `crates/cobaltite-semantics/tests/understood/gnucobol.txt` |
 | FUNCTION-ID of the same name | not a program: missing program (ON EXCEPTION/fatal); UCA079 is not used | none: no row; S4 evidence |
 

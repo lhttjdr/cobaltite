@@ -713,7 +713,7 @@ Java as not done there yet; Rust does them. Measured with ojdbc11 23.26.4.0.0 on
     that, or what the first program gives back when it comes to its end, closes the files, and calls `Cobol.ends`.
   - The class library of Micro Focus can end the run too (the system exception handler). It does not know a RETURN-CODE, so `run` of the
     program or method which called the library gives `StopRun` its own (`StopRun.in`).
-  - A run-time error ends with 3, whatever RETURN-CODE has.
+  - A run-time error of Micro Focus ends with 255, on Windows 32, and every other error with 3, whatever RETURN-CODE has: [the rule](../using/status.md#a-run-time-error-ends-with-255).
   - An item after `GIVING` of `GOBACK` which cannot be the status (`UCA041`) ends `main` with its message before the first statement,
     if the program runs first ([what to write instead](../using/status.md)).
   - On UNIX the system keeps the low 8 bits: 300 becomes 44.
@@ -728,7 +728,7 @@ Java as not done there yet; Rust does them. Measured with ojdbc11 23.26.4.0.0 on
   as by Java code, reads the description before its first statement (`Cobol.describe`;
   test `stop_with_a_literal`). A run which uses the screen is refused with it: Java has no screen.
 - **A run-time error** tells where it happened as the interpreter does, `<file>:<line>:<column>: <text>`
-  on the standard error, and the program ends with 3. Each class has a field `COBOL_LINES`, which gives for
+  on the standard error. Each class has a field `COBOL_LINES`, which gives for
   a line of the Java source the place of the COBOL statement it was translated from (the file as given to
   `cobaltite java`, a copybook relative to the folder of the program); `main` catches the exception and
   `Cobol.failed` looks up the first frame of a translated class in it. If the class library starts a program or method and that

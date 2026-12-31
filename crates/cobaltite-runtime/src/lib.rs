@@ -28,6 +28,7 @@ mod collation;
 mod decimal;
 mod edit;
 mod elementary;
+pub mod end_of_run;
 mod exact;
 pub mod external_float;
 mod file_keys;
