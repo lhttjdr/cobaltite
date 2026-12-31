@@ -28,6 +28,8 @@ The page names MOVE beside SET for pointer coercion (USAGE, orn0QZ4XgkL2ETAB_kfG
 - 2027-01-01 00:51 runtime-engineer: code, tests, guide written in the scratch worktree koopa-rs-t1309c (on top of T1310), not committed in t1310; first step DAT-940 to 945: MOVE is as SET in run, compiled and Java
 - 2027-01-01 01:39 runtime-engineer: committed 7a85decf4d on 197f6be373 in t1310; precheck ok (650 s); handed to the review of the code
 
+- 2027-01-01 02:02 runtime-engineer: return answered, f5c47896a0: check.storage.shared not told of MOVE between pointers (DAT-977)
+
 ## Time
 
 - 2026-12-31 21:16 → 2026-12-31 22:01 task-investigator (T1309 and T1310 together, 36 min of it waiting for the build of main)

@@ -1,18 +1,16 @@
-CTL-365 run ok | java of main RED 1: note: C can lose the first digits of a large number here
+CTL-365 run ok | Java of main RED: ... 12 12 12 12 12 12 12 12 12 12 12 NO END
 
-CTL-366 run ok | java of main RED 1: note: C can lose the first digits of a large number here
+CTL-366 run ok | Java of main RED: ...  223 223 223 223 223 223 223 223 NO END
 
-CTL-367 run ok | java of main RED 1: note: O can lose the first digits of a large number here
+CTL-367 run ok | Java of main RED: ... 12 12 12 12 12 12 12 12 12 12 12 NO END
 
-CTL-368 run ok | java of main RED 1: note: C can lose the first digits of a large number here
+CTL-368 run ok | Java of main RED: ... 12 12 12 12 12 12 12 12 12 12 12 NO END
 
-CTL-369 run ok | java of main RED 1: note: C can lose the first digits of a large number here
+CTL-369 run ok | Java of main RED: ...  223 223 223 223 223 223 223 223 NO END
 
-CTL-370 run ok | java of main RED 1: note: C can lose the first digits of a large number here
+CTL-370 run ok | Java of main RED: ... 12 12 12 12 12 12 12 12 12 12 12 NO END
 
-CTL-365 java of main: 12 12 12 12 12 12 12 12 12 12 12 NO END
-CTL-366 java of main:  223 223 223 223 223 223 223 223 NO END
-CTL-367 java of main: 12 12 12 12 12 12 12 12 12 12 12 NO END
-CTL-368 java of main: 12 12 12 12 12 12 12 12 12 12 12 NO END
-CTL-369 java of main:  223 223 223 223 223 223 223 223 NO END
-CTL-370 java of main: 12 12 12 12 12 12 12 12 12 12 12 NO END
+CTL-371 run ok | Java of main RED: ... 14 14 14 14 14 14 14 14 14 14 14 NO END
+
+CTL-372 run ok | Java of main RED: ... 03 1-03 1-03 1-03 1-03 1-03 1-03 NO END
+

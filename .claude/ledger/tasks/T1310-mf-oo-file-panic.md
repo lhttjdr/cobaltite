@@ -28,6 +28,8 @@ Found by the design review of T1298 (2026-12-31), binary of 12-30: run ends with
 - 2027-01-01 00:51 runtime-engineer: code, tests, guide and compatibility written, not committed; FILES-1530 to 1565 ran in the three ways, all as in the table but the words of FILES-1564 (row corrected); CHAIN added (design had not it)
 - 2027-01-01 01:18 runtime-engineer: committed 197f6be373; precheck ok against 98d7f1ccc (713 s), handed to the review of the code
 
+- 2027-01-01 02:02 runtime-engineer: return answered, a8a21ca868: USE by file name and mode (FILES-1531b, c), FILE STATUS at "finalize" (1543b), Callback named; no product code
+
 ## Time
 
 - 2026-12-31 21:16 → 2026-12-31 22:01 task-investigator (T1309 and T1310 together, 36 min of it waiting for the build of main)
@@ -38,7 +40,7 @@ Found by the design review of T1298 (2026-12-31), binary of 12-30: run ends with
 - 2026-12-31 23:54 → 2027-01-01 00:35 runtime-engineer (T1310 and T1309 together; 41 min, then the usage limit)
 - 2027-01-01 00:51 → 2027-01-01 01:39 runtime-engineer (T1310 and T1309 together)
 
-- 2027-01-01 01:50 → (open) runtime-engineer (returns of T1310 and T1309)
+- 2027-01-01 01:50 → 2027-01-01 02:02 runtime-engineer (returns of T1310 and T1309)
 
 ## Result
 

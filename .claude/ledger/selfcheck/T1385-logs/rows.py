@@ -91,6 +91,23 @@ for _ in 0,1:
     perform([('I',lambda:1,lambda:1,I3),('K',lambda:2,lambda:2,lambda:v['K']>5)],lambda:show('IK'))
     out.append('/')
 row('CTL-370','AFTER RETURN-CODE and AFTER an element, with sums in FROM and BY',MF,'MF',src,''.join(out))
+# BY below zero, the item going down, with the test before and after
+start(); src=HEAD.replace('01 J PIC 9 VALUE 0.','01 J PIC S9 VALUE 0.').replace('PROCEDURE DIVISION.\n','01 G.\n   05 H PIC S9 OCCURS 2 VALUE -1.\nPROCEDURE DIVISION.\n')
+for after in (False,True):
+    for b,bb in [('-1',-1),('- O',-1),('O - 2',-1),('H(S)',-1),('FUNCTION MIN(O -2)',-2)]:
+        rel,l=('<=' if after else '<'),2
+        src+=f'PERFORM P {"WITH TEST AFTER " if after else ""}VARYING I FROM 1 BY 1 UNTIL I {">=" if after else ">"} 2 AFTER J FROM M + 3 BY {b} UNTIL J {rel} {l}\nDISPLAY "/" WITH NO ADVANCING\n'
+        perform([('I',lambda:1,lambda:1,(lambda:v['I']>=2) if after else I3),('J',lambda:4,lambda bb=bb:bb,(lambda:v['J']<=2) if after else (lambda:v['J']<2))],lambda:show('IJ'),after); out.append('/')
+src+=f'STOP RUN.\nP.\n{GUARD}MOVE J TO K\n{D("I","K",sp)}.\n{END}\n'
+row('CTL-371','AFTER with a sum in FROM and a BY below zero: a literal, a sign, a sum, an element and a function',MF,'MF',src,''.join(out))
+# packed and binary items
+start(); src=HEAD.replace('01 J PIC 9 VALUE 0.','01 J PIC S9(3) COMP-3 VALUE 0.').replace('01 K PIC 9 VALUE 0.','01 K PIC S9(3) COMP-5 VALUE 0.\n01 L PIC -99.')
+for after in (False,True):
+    for n in 'JK':
+        src+=f'PERFORM {n}-P {"WITH TEST AFTER " if after else ""}VARYING I FROM 1 BY 1 UNTIL I {">=" if after else ">"} 2 AFTER {n} FROM M - 4 BY O + 2 UNTIL {n} {">=" if after else ">"} M + 2\nDISPLAY "/" WITH NO ADVANCING\n'
+        perform([('I',lambda:1,lambda:1,(lambda:v['I']>=2) if after else I3),(n,lambda:-3,lambda:3,(lambda:v[n]>=3) if after else (lambda:v[n]>3))],lambda:out.append(f"{v['I']}{'-' if v[n]<0 else ' '}{abs(v[n]):02d} "),after); out.append('/')
+src+='STOP RUN.\n'+''.join(f'{n}-P.\n{GUARD}MOVE {n} TO L\n{D("I","L",sp)}.\n' for n in 'JK')+END+'\n'
+row('CTL-372','AFTER with a sum in FROM for a COMP-3 and a COMP-5 item, from below zero to a limit which is a sum',MF,'MF',src,''.join(out))
 if __name__=='__main__':
     import re
     c=R+'apps/cobaltite-cli/tests/control_cases.txt'; t=R+'design/cases/control-flow.tsv'

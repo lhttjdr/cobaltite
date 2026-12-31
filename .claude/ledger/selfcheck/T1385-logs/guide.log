@@ -180,3 +180,69 @@ running 3 tests
 test not_yet::what_is_shown_before_a_stop_is_the_beginning_of_the_output ... ok
 test the_guide_on_rule_files_which_leave_rules_out ... ok
     Finished `dev` profile [optimized] target(s) in 0.09s
+test the_guide_on_hitachi ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 6.26s
+
+     Running tests/java_names.rs (/home/ubuntu/t/debug/build/cobaltite-cli/3353c9624b74527f/out/java_names-3353c9624b74527f)
+
+running 1 test
+test the_guide_on_names_of_classes ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.46s
+
+     Running tests/lint.rs (/home/ubuntu/t/debug/build/cobaltite-cli/a7d784652cee79bf/out/lint-a7d784652cee79bf)
+
+running 5 tests
+test the_guide_on_a_part_in_a_subscript_when_checked ... ok
+test the_guide_on_a_part_in_a_subscript_when_run ... ok
+test the_example_of_the_guide_on_names_and_functions ... ok
+test the_guide_on_a_parameter_of_the_container ... ok
+test the_guide_on_names_of_programs_in_items_hrlhlhpdf804 ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 20 filtered out; finished in 1.84s
+
+     Running tests/mq_mode.rs (/home/ubuntu/t/debug/build/cobaltite-cli/2a14c08b2b1b615a/out/mq_mode-2a14c08b2b1b615a)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 10 filtered out; finished in 0.00s
+
+     Running tests/two_runs.rs (/home/ubuntu/t/debug/build/cobaltite-cli/7ca033a84b298608/out/two_runs-7ca033a84b298608)
+
+running 11 tests
+    Finished `dev` profile [optimized] target(s) in 0.08s
+test the_counter_of_the_guide_hrlhlhpdfb03_hrlhlhpdfa07_bkfhfhshafs008 ... ok
+test the_full_disk_of_the_guide_bkfhfhfstas008_hrcdrhcdir7d_hrerrhrerr09 ... ok
+test a_line_which_was_taken_back_moves_no_page_hrcdrhcdir7d ... ok
+test the_message_of_the_guide_for_an_indexed_file_hrlhlhpdfa07 ... ok
+test dialects::one_store::the_program_of_the_guide_for_two_selects ... ok
+test record_areas_of_the_guide_hrcdrhcdir8s ... ok
+test dialects::one_store::the_program_of_the_guide_for_other_record_lengths ... ok
+test converted_statuses_of_the_guide_hrcdrhcdir1w_hrflrhexfh0v ... ok
+test the_common_log_of_the_guide_hrlhlhpdf611_hrlhlhpdfb03_hrcdrhcdir1f ... ok
+test dialects::the_program_of_the_guide_for_a_file_of_another_run ... ok
+test the_log_of_the_guide_hrlhlhpdfa07_hrlhlhpdf209_bkfhfhshafs012_hrcdrhcdir5r ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 159 filtered out; finished in 11.61s
+
+     Running tests/unspecified.rs (/home/ubuntu/t/debug/build/cobaltite-cli/0d0c2f309f44de25/out/unspecified-0d0c2f309f44de25)
+
+running 3 tests
+test check_refuses_directives_no_page_tells_udi032_hrcdrhcdir8k_udi009_sc27_8714_03 ... ok
+test settings_and_commands_of_the_guide_on_calls_hrcdrhcdir7k_hrlhlhdpf602 ... ok
+test examples_of_the_guide_on_assign_hrcdrhcdir1d_hrlhlhpdf209_bkfhfhnames005 ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 20 filtered out; finished in 0.97s
+
+     Running tests/usage_bytes.rs (/home/ubuntu/t/debug/build/cobaltite-cli/a90a5d4dfc190da5/out/usage_bytes-a90a5d4dfc190da5)
+
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 0.08s
+test guide_on_a_number_of_bytes_wsr1742952511382_guid_5ebbe48c_afs1742953264826 ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 23 filtered out; finished in 7.60s
+
+error: 1 target failed:
+    `-p cobaltite-cli --test arithmetic_cases`
+pool-run: sccache: Compile requests 16 Cache hits 0 Cache misses 0 Non-cacheable calls 16 

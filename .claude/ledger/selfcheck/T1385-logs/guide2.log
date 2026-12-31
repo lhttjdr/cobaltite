@@ -1,1 +1,228 @@
 pool-run: another run of t1385 is under way; waiting
+pool-run: took i-0803bfba8d499862e: emptiest of 2: load 18 of 96, 3 runs
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 1.01s
+  Executable tests/control_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/4f87bddb916f47cc/out/control_cases-4f87bddb916f47cc)
+    Finished `test` profile [optimized] target(s) in 0.09s
+     Running tests/control_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/4f87bddb916f47cc/out/control_cases-4f87bddb916f47cc)
+
+running 6 tests
+test selection::selection_of_cases ... ok
+test not_yet::what_is_shown_before_a_stop_is_the_beginning_of_the_output ... ok
+test rows_and_programs ... ok
+test guide_on_after ... ok
+test guide_on_value ... ok
+    Finished `dev` profile [optimized] target(s) in 0.08s
+1 of 315 cases (COBALTITE_CASES)
+test control_cases ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.35s
+
+same MF P4 BY -1 | 001+,004+,000+ 001+,003+,000+ 001+,002+,000+ 002+,004+,000+ 002+,003+,000+ 002+,002+,000+ =003+,004+,000+ 
+same IBM P4 BY -1 | 00A,00D,00{ 00A,00C,00{ 00A,00B,00{ 00B,00D,00{ 00B,00C,00{ 00B,00B,00{ =00C,00D,00{ 
+same GC P4 BY -1 | +001,+004,+000 +001,+003,+000 +001,+002,+000 +002,+004,+000 +002,+003,+000 +002,+002,+000 =+003,+004,+000 
+same ISO:1985 P4 BY -1 | +001,+004,+000 +001,+003,+000 +001,+002,+000 +002,+004,+000 +002,+003,+000 +002,+002,+000 =+003,+004,+000 
+same MF P4 WITH TEST AFTER BY -1 | 001+,004+,000+ 001+,003+,000+ 001+,002+,000+ 002+,004+,000+ 002+,003+,000+ 002+,002+,000+ 003+,004+,000+ 003+,003+,000+ 003+,002+,000+ =003+,002+,000+ 
+same IBM P4 WITH TEST AFTER BY -1 | 00A,00D,00{ 00A,00C,00{ 00A,00B,00{ 00B,00D,00{ 00B,00C,00{ 00B,00B,00{ 00C,00D,00{ 00C,00C,00{ 00C,00B,00{ =00C,00B,00{ 
+same GC P4 WITH TEST AFTER BY -1 | +001,+004,+000 +001,+003,+000 +001,+002,+000 +002,+004,+000 +002,+003,+000 +002,+002,+000 +003,+004,+000 +003,+003,+000 +003,+002,+000 =+003,+002,+000 
+same ISO:1985 P4 WITH TEST AFTER BY -1 | +001,+004,+000 +001,+003,+000 +001,+002,+000 +002,+004,+000 +002,+003,+000 +002,+002,+000 +003,+004,+000 +003,+003,+000 +003,+002,+000 =+003,+002,+000 
+same MF P4 BY O1 - 2 | 001+,004+,000+ 001+,003+,000+ 001+,002+,000+ 002+,004+,000+ 002+,003+,000+ 002+,002+,000+ =003+,004+,000+ 
+same IBM P4 BY O1 - 2 | 00A,00D,00{ 00A,00C,00{ 00A,00B,00{ 00B,00D,00{ 00B,00C,00{ 00B,00B,00{ =00C,00D,00{ 
+same GC P4 BY O1 - 2 | +001,+004,+000 +001,+003,+000 +001,+002,+000 +002,+004,+000 +002,+003,+000 +002,+002,+000 =+003,+004,+000 
+same ISO:1985 P4 BY O1 - 2 | +001,+004,+000 +001,+003,+000 +001,+002,+000 +002,+004,+000 +002,+003,+000 +002,+002,+000 =+003,+004,+000 
+same MF P4 WITH TEST AFTER BY O1 - 2 | 001+,004+,000+ 001+,003+,000+ 001+,002+,000+ 002+,004+,000+ 002+,003+,000+ 002+,002+,000+ 003+,004+,000+ 003+,003+,000+ 003+,002+,000+ =003+,002+,000+ 
+same IBM P4 WITH TEST AFTER BY O1 - 2 | 00A,00D,00{ 00A,00C,00{ 00A,00B,00{ 00B,00D,00{ 00B,00C,00{ 00B,00B,00{ 00C,00D,00{ 00C,00C,00{ 00C,00B,00{ =00C,00B,00{ 
+same GC P4 WITH TEST AFTER BY O1 - 2 | +001,+004,+000 +001,+003,+000 +001,+002,+000 +002,+004,+000 +002,+003,+000 +002,+002,+000 +003,+004,+000 +003,+003,+000 +003,+002,+000 =+003,+002,+000 
+same ISO:1985 P4 WITH TEST AFTER BY O1 - 2 | +001,+004,+000 +001,+003,+000 +001,+002,+000 +002,+004,+000 +002,+003,+000 +002,+002,+000 +003,+004,+000 +003,+003,+000 +003,+002,+000 =+003,+002,+000 
+same MF P4 BY - O1 | 001+,004+,000+ 001+,003+,000+ 001+,002+,000+ 002+,004+,000+ 002+,003+,000+ 002+,002+,000+ =003+,004+,000+ 
+same IBM P4 BY - O1 | 00A,00D,00{ 00A,00C,00{ 00A,00B,00{ 00B,00D,00{ 00B,00C,00{ 00B,00B,00{ =00C,00D,00{ 
+same GC P4 BY - O1 | +001,+004,+000 +001,+003,+000 +001,+002,+000 +002,+004,+000 +002,+003,+000 +002,+002,+000 =+003,+004,+000 
+same ISO:1985 P4 BY - O1 | +001,+004,+000 +001,+003,+000 +001,+002,+000 +002,+004,+000 +002,+003,+000 +002,+002,+000 =+003,+004,+000 
+same MF P4 WITH TEST AFTER BY - O1 | 001+,004+,000+ 001+,003+,000+ 001+,002+,000+ 002+,004+,000+ 002+,003+,000+ 002+,002+,000+ 003+,004+,000+ 003+,003+,000+ 003+,002+,000+ =003+,002+,000+ 
+same IBM P4 WITH TEST AFTER BY - O1 | 00A,00D,00{ 00A,00C,00{ 00A,00B,00{ 00B,00D,00{ 00B,00C,00{ 00B,00B,00{ 00C,00D,00{ 00C,00C,00{ 00C,00B,00{ =00C,00B,00{ 
+same GC P4 WITH TEST AFTER BY - O1 | +001,+004,+000 +001,+003,+000 +001,+002,+000 +002,+004,+000 +002,+003,+000 +002,+002,+000 +003,+004,+000 +003,+003,+000 +003,+002,+000 =+003,+002,+000 
+same ISO:1985 P4 WITH TEST AFTER BY - O1 | +001,+004,+000 +001,+003,+000 +001,+002,+000 +002,+004,+000 +002,+003,+000 +002,+002,+000 +003,+004,+000 +003,+003,+000 +003,+002,+000 =+003,+002,+000 
+same MF P4 BY E(3) | 001+,004+,000+ 001+,003+,000+ 001+,002+,000+ 002+,004+,000+ 002+,003+,000+ 002+,002+,000+ =003+,004+,000+ 
+same IBM P4 BY E(3) | 00A,00D,00{ 00A,00C,00{ 00A,00B,00{ 00B,00D,00{ 00B,00C,00{ 00B,00B,00{ =00C,00D,00{ 
+same GC P4 BY E(3) | +001,+004,+000 +001,+003,+000 +001,+002,+000 +002,+004,+000 +002,+003,+000 +002,+002,+000 =+003,+004,+000 
+same ISO:1985 P4 BY E(3) | +001,+004,+000 +001,+003,+000 +001,+002,+000 +002,+004,+000 +002,+003,+000 +002,+002,+000 =+003,+004,+000 
+same MF P4 WITH TEST AFTER BY E(3) | 001+,004+,000+ 001+,003+,000+ 001+,002+,000+ 002+,004+,000+ 002+,003+,000+ 002+,002+,000+ 003+,004+,000+ 003+,003+,000+ 003+,002+,000+ =003+,002+,000+ 
+same IBM P4 WITH TEST AFTER BY E(3) | 00A,00D,00{ 00A,00C,00{ 00A,00B,00{ 00B,00D,00{ 00B,00C,00{ 00B,00B,00{ 00C,00D,00{ 00C,00C,00{ 00C,00B,00{ =00C,00B,00{ 
+same GC P4 WITH TEST AFTER BY E(3) | +001,+004,+000 +001,+003,+000 +001,+002,+000 +002,+004,+000 +002,+003,+000 +002,+002,+000 +003,+004,+000 +003,+003,+000 +003,+002,+000 =+003,+002,+000 
+same ISO:1985 P4 WITH TEST AFTER BY E(3) | +001,+004,+000 +001,+003,+000 +001,+002,+000 +002,+004,+000 +002,+003,+000 +002,+002,+000 +003,+004,+000 +003,+003,+000 +003,+002,+000 =+003,+002,+000 
+same MF P4 BY FUNCTION MIN(O1 -1) | 001+,004+,000+ 001+,003+,000+ 001+,002+,000+ 002+,004+,000+ 002+,003+,000+ 002+,002+,000+ =003+,004+,000+ 
+same IBM P4 BY FUNCTION MIN(O1 -1) | 00A,00D,00{ 00A,00C,00{ 00A,00B,00{ 00B,00D,00{ 00B,00C,00{ 00B,00B,00{ =00C,00D,00{ 
+same GC P4 BY FUNCTION MIN(O1 -1) | +001,+004,+000 +001,+003,+000 +001,+002,+000 +002,+004,+000 +002,+003,+000 +002,+002,+000 =+003,+004,+000 
+same ISO:1985 P4 BY FUNCTION MIN(O1 -1) | +001,+004,+000 +001,+003,+000 +001,+002,+000 +002,+004,+000 +002,+003,+000 +002,+002,+000 =+003,+004,+000 
+same MF P4 WITH TEST AFTER BY FUNCTION MIN(O1 -1) | 001+,004+,000+ 001+,003+,000+ 001+,002+,000+ 002+,004+,000+ 002+,003+,000+ 002+,002+,000+ 003+,004+,000+ 003+,003+,000+ 003+,002+,000+ =003+,002+,000+ 
+same IBM P4 WITH TEST AFTER BY FUNCTION MIN(O1 -1) | 00A,00D,00{ 00A,00C,00{ 00A,00B,00{ 00B,00D,00{ 00B,00C,00{ 00B,00B,00{ 00C,00D,00{ 00C,00C,00{ 00C,00B,00{ =00C,00B,00{ 
+same GC P4 WITH TEST AFTER BY FUNCTION MIN(O1 -1) | +001,+004,+000 +001,+003,+000 +001,+002,+000 +002,+004,+000 +002,+003,+000 +002,+002,+000 +003,+004,+000 +003,+003,+000 +003,+002,+000 =+003,+002,+000 
+same ISO:1985 P4 WITH TEST AFTER BY FUNCTION MIN(O1 -1) | +001,+004,+000 +001,+003,+000 +001,+002,+000 +002,+004,+000 +002,+003,+000 +002,+002,+000 +003,+004,+000 +003,+003,+000 +003,+002,+000 =+003,+002,+000 
+DIFF MF P5 COMP-3  | 001+,-002 001+,+000 001+,+002 002+,-002 002+,+000 002+,+002 =003+,-002,000+
+What the program does may depend on rules which are only assumed: run.display-numbers || 001+,-002 001+,+000 001+,+002 002+,-002 002+,+000 002+,+002 =003+,-002,000+
+same IBM P5 COMP-3  | 00A,00K 00A,000 00A,002 00B,00K 00B,000 00B,002 =00C,00K,00{ 
+same GC P5 COMP-3  | +001,-002 +001,+000 +001,+002 +002,-002 +002,+000 +002,+002 =+003,-002,+000 
+same ISO:1985 P5 COMP-3  | +001,-002 +001,+000 +001,+002 +002,-002 +002,+000 +002,+002 =+003,-002,+000 
+DIFF MF P5 limit COMP-3  | 02 05 08 11 14 17 20 23 26 29 32 35 38 41 44 47 50 53 56 59 62 65 68 71 74 77 80 83 86 89 92 95 02 05 08 11 14 17 20 23 26 29 32 35 38 41 44 47 50 53 56 59 62 65 68 71 74 77 80 83 86 89 92 95 =003+,02 || 02 05 08 11 14 17 20 23 26 29 32 35 38 41 44 47 50 53 56 59 62 65 68 71 74 77 80 83 86 89 92 95 02 05 08 11 14 17 20 23 26 29 32 35 38 41 44 47 50 53 56 59 62 65 68 71 74 77 80 83 86 89 92 95 =003+,02,000+
+same IBM P5 limit COMP-3  | 02 05 08 11 14 17 20 23 26 29 32 35 38 41 44 47 50 53 56 59 62 65 68 71 74 77 80 83 86 89 92 95 02 05 08 11 14 17 20 23 26 29 32 35 38 41 44 47 50 53 56 59 62 65 68 71 74 77 80 83 86 89 92 95 =00C,02, 
+same GC P5 limit COMP-3  | 02 05 08 11 14 17 20 23 26 29 32 35 38 41 44 47 50 53 56 59 62 65 68 71 74 77 80 83 86 89 92 95 02 05 08 11 14 17 20 23 26 29 32 35 38 41 44 47 50 53 56 59 62 65 68 71 74 77 80 83 86 89 92 95 =+003,02 
+same ISO:1985 P5 limit COMP-3  | 02 05 08 11 14 17 20 23 26 29 32 35 38 41 44 47 50 53 56 59 62 65 68 71 74 77 80 83 86 89 92 95 02 05 08 11 14 17 20 23 26 29 32 35 38 41 44 47 50 53 56 59 62 65 68 71 74 77 80 83 86 89 92 95 =+003,02 
+DIFF MF P5 COMP-3 WITH TEST AFTER  | 001+,-002 001+,+000 001+,+002 001+,+004 002+,-002 002+,+000 002+,+002 What the program does may depend on rules which are only assumed: run.display-numbers
+M.cbl:21:1: not supported: a size error with || 001+,-002 001+,+000 001+,+002 001+,+004 002+,-002 002+,+000 002+,+002 M.cbl:21:1: not supported: a size error without ON SIZE ERROR, after which the value of a DISPLAY, COMP-3 or COMP-6 target is undefined (Micro Focus without HOSTARITHMETIC: yaGIFm~isanvDJYFRzN45g, HRCDRHCDIR8C; RM/COBOL: LRM p. 20
+same IBM P5 COMP-3 WITH TEST AFTER  | 00A,00K 00A,000 00A,002 00A,004 00B,00K 00B,000 00B,002 00B,004 00C,00K 00C,000 00C,002 00C,004 =00C,004,00{ 
+same GC P5 COMP-3 WITH TEST AFTER  | +001,-002 +001,+000 +001,+002 +001,+004 +002,-002 +002,+000 +002,+002 +002,+004 +003,-002 +003,+000 +003,+002 +003,+004 =+003,+004,+000 
+same ISO:1985 P5 COMP-3 WITH TEST AFTER  | +001,-002 +001,+000 +001,+002 +001,+004 +002,-002 +002,+000 +002,+002 M.cbl:21:1: not supported: a size error without ON SIZE ERROR, after which the value of a DISPLAY, COMP-3 or COMP-6 target is unde 
+DIFF MF P5 limit COMP-3 WITH TEST AFTER  | 02 05 08 11 14 17 20 23 26 29 32 35 38 41 44 47 50 53 56 59 62 65 68 71 74 77 80 83 86 89 92 95 98 02 05 08 11 14 17 20 23 26 29 32 35 38 41 44 47 50 53 56 59 62 65 68 71 74 77 80 83 86 89 92 95 98 02 || 02 05 08 11 14 17 20 23 26 29 32 35 38 41 44 47 50 53 56 59 62 65 68 71 74 77 80 83 86 89 92 95 98 02 05 08 11 14 17 20 23 26 29 32 35 38 41 44 47 50 53 56 59 62 65 68 71 74 77 80 83 86 89 92 95 98 02 05 08 11 14 17 20 23 26 29 32 35 38 41 44 47 50 53 56 59 62 65 68 71 74 77 80 83 86 89 92 95 98 =00
+same IBM P5 limit COMP-3 WITH TEST AFTER  | 02 05 08 11 14 17 20 23 26 29 32 35 38 41 44 47 50 53 56 59 62 65 68 71 74 77 80 83 86 89 92 95 98 02 05 08 11 14 17 20 23 26 29 32 35 38 41 44 47 50 53 56 59 62 65 68 71 74 77 80 83 86 89 92 95 98 02 
+same GC P5 limit COMP-3 WITH TEST AFTER  | 02 05 08 11 14 17 20 23 26 29 32 35 38 41 44 47 50 53 56 59 62 65 68 71 74 77 80 83 86 89 92 95 98 02 05 08 11 14 17 20 23 26 29 32 35 38 41 44 47 50 53 56 59 62 65 68 71 74 77 80 83 86 89 92 95 98 02 
+same ISO:1985 P5 limit COMP-3 WITH TEST AFTER  | 02 05 08 11 14 17 20 23 26 29 32 35 38 41 44 47 50 53 56 59 62 65 68 71 74 77 80 83 86 89 92 95 98 02 05 08 11 14 17 20 23 26 29 32 35 38 41 44 47 50 53 56 59 62 65 68 71 74 77 80 83 86 89 92 95 98 02 
+DIFF MF P5 COMP-5  | 001+,-0002 001+,+0000 001+,+0002 002+,-0002 002+,+0000 002+,+0002 =003+,-0002,000+
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5 || 001+,-0002 001+,+0000 001+,+0002 002+,-0002 002+,+0000 002+,+0002 =003+,-0002,000+
+same IBM P5 COMP-5  | 00A,0000K 00A,00000 00A,00002 00B,0000K 00B,00000 00B,00002 =00C,0000K,00{ 
+same GC P5 COMP-5  | +001,-00002 +001,+00000 +001,+00002 +002,-00002 +002,+00000 +002,+00002 =+003,-00002,+000 
+same ISO:1985 P5 COMP-5  | +001,-00002 +001,+00000 +001,+00002 +002,-00002 +002,+00000 +002,+00002 =+003,-00002,+000 
+DIFF MF P5 limit COMP-5  | 002 005 008 011 014 017 020 023 026 029 032 035 038 041 044 047 050 053 056 059 062 065 068 071 074 077 080 083 086 089 092 095 002 005 008 011 014 017 020 023 026 029 032 035 038 041 044 047 050 053  || 002 005 008 011 014 017 020 023 026 029 032 035 038 041 044 047 050 053 056 059 062 065 068 071 074 077 080 083 086 089 092 095 002 005 008 011 014 017 020 023 026 029 032 035 038 041 044 047 050 053 056 059 062 065 068 071 074 077 080 083 086 089 092 095 =003+,002,000+
+same IBM P5 limit COMP-5  | 00002 00005 00008 00011 00014 00017 00020 00023 00026 00029 00032 00035 00038 00041 00044 00047 00050 00053 00056 00059 00062 00065 00068 00071 00074 00077 00080 00083 00086 00089 00092 00095 00002 00 
+same GC P5 limit COMP-5  | 002 005 008 011 014 017 020 023 026 029 032 035 038 041 044 047 050 053 056 059 062 065 068 071 074 077 080 083 086 089 092 095 002 005 008 011 014 017 020 023 026 029 032 035 038 041 044 047 050 053  
+same ISO:1985 P5 limit COMP-5  | 002 005 008 011 014 017 020 023 026 029 032 035 038 041 044 047 050 053 056 059 062 065 068 071 074 077 080 083 086 089 092 095 002 005 008 011 014 017 020 023 026 029 032 035 038 041 044 047 050 053  
+DIFF MF P5 COMP-5 WITH TEST AFTER  | 001+,-0002 001+,+0000 001+,+0002 001+,+0004 002+,-0002 002+,+0000 002+,+0002 What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5
+M.cbl:21:1: not suppor || 001+,-0002 001+,+0000 001+,+0002 001+,+0004 002+,-0002 002+,+0000 002+,+0002 M.cbl:21:1: not supported: a size error without ON SIZE ERROR, after which the value of a DISPLAY, COMP-3 or COMP-6 target is undefined (Micro Focus without HOSTARITHMETIC: yaGIFm~isanvDJYFRzN45g, HRCDRHCDIR8C; RM/COBOL: LR
+same IBM P5 COMP-5 WITH TEST AFTER  | 00A,0000K 00A,00000 00A,00002 00A,00004 00B,0000K 00B,00000 00B,00002 00B,00004 00C,0000K 00C,00000 00C,00002 00C,00004 =00C,00004,00{ 
+same GC P5 COMP-5 WITH TEST AFTER  | +001,-00002 +001,+00000 +001,+00002 +001,+00004 +002,-00002 +002,+00000 +002,+00002 +002,+00004 +003,-00002 +003,+00000 +003,+00002 +003,+00004 =+003,+00004,+000 
+same ISO:1985 P5 COMP-5 WITH TEST AFTER  | +001,-00002 +001,+00000 +001,+00002 +001,+00004 +002,-00002 +002,+00000 +002,+00002 M.cbl:21:1: not supported: a size error without ON SIZE ERROR, after which the value of a DISPLAY, COMP-3 or COMP-6  
+DIFF MF P5 limit COMP-5 WITH TEST AFTER  | 002 005 008 011 014 017 020 023 026 029 032 035 038 041 044 047 050 053 056 059 062 065 068 071 074 077 080 083 086 089 092 095 098 002 005 008 011 014 017 020 023 026 029 032 035 038 041 044 047 050  || 002 005 008 011 014 017 020 023 026 029 032 035 038 041 044 047 050 053 056 059 062 065 068 071 074 077 080 083 086 089 092 095 098 002 005 008 011 014 017 020 023 026 029 032 035 038 041 044 047 050 053 056 059 062 065 068 071 074 077 080 083 086 089 092 095 098 002 005 008 011 014 017 020 023 026 
+same IBM P5 limit COMP-5 WITH TEST AFTER  | 00002 00005 00008 00011 00014 00017 00020 00023 00026 00029 00032 00035 00038 00041 00044 00047 00050 00053 00056 00059 00062 00065 00068 00071 00074 00077 00080 00083 00086 00089 00092 00095 00098 00 
+same GC P5 limit COMP-5 WITH TEST AFTER  | 002 005 008 011 014 017 020 023 026 029 032 035 038 041 044 047 050 053 056 059 062 065 068 071 074 077 080 083 086 089 092 095 098 002 005 008 011 014 017 020 023 026 029 032 035 038 041 044 047 050  
+same ISO:1985 P5 limit COMP-5 WITH TEST AFTER  | 002 005 008 011 014 017 020 023 026 029 032 035 038 041 044 047 050 053 056 059 062 065 068 071 074 077 080 083 086 089 092 095 098 002 005 008 011 014 017 020 023 026 029 032 035 038 041 044 047 050  
+DIFF MF P5 COMP  | 001+,-002 001+,+000 001+,+002 002+,-002 002+,+000 002+,+002 =003+,-002,000+
+What the program does may depend on rules which are only assumed: run.display-numbers || 001+,-002 001+,+000 001+,+002 002+,-002 002+,+000 002+,+002 =003+,-002,000+
+same IBM P5 COMP  | 00A,00K 00A,000 00A,002 00B,00K 00B,000 00B,002 =00C,00K,00{ 
+same GC P5 COMP  | +001,-002 +001,+000 +001,+002 +002,-002 +002,+000 +002,+002 =+003,-002,+000 
+same ISO:1985 P5 COMP  | +001,-002 +001,+000 +001,+002 +002,-002 +002,+000 +002,+002 =+003,-002,+000 
+DIFF MF P5 limit COMP  | 02 05 08 11 14 17 20 23 26 29 32 35 38 41 44 47 50 53 56 59 62 65 68 71 74 77 80 83 86 89 92 95 02 05 08 11 14 17 20 23 26 29 32 35 38 41 44 47 50 53 56 59 62 65 68 71 74 77 80 83 86 89 92 95 =003+,02 || 02 05 08 11 14 17 20 23 26 29 32 35 38 41 44 47 50 53 56 59 62 65 68 71 74 77 80 83 86 89 92 95 02 05 08 11 14 17 20 23 26 29 32 35 38 41 44 47 50 53 56 59 62 65 68 71 74 77 80 83 86 89 92 95 =003+,02,000+
+same IBM P5 limit COMP  | 02 05 08 11 14 17 20 23 26 29 32 35 38 41 44 47 50 53 56 59 62 65 68 71 74 77 80 83 86 89 92 95 02 05 08 11 14 17 20 23 26 29 32 35 38 41 44 47 50 53 56 59 62 65 68 71 74 77 80 83 86 89 92 95 =00C,02, 
+same GC P5 limit COMP  | 02 05 08 11 14 17 20 23 26 29 32 35 38 41 44 47 50 53 56 59 62 65 68 71 74 77 80 83 86 89 92 95 02 05 08 11 14 17 20 23 26 29 32 35 38 41 44 47 50 53 56 59 62 65 68 71 74 77 80 83 86 89 92 95 =+003,02 
+same ISO:1985 P5 limit COMP  | 02 05 08 11 14 17 20 23 26 29 32 35 38 41 44 47 50 53 56 59 62 65 68 71 74 77 80 83 86 89 92 95 02 05 08 11 14 17 20 23 26 29 32 35 38 41 44 47 50 53 56 59 62 65 68 71 74 77 80 83 86 89 92 95 =+003,02 
+DIFF MF P5 COMP WITH TEST AFTER  | 001+,-002 001+,+000 001+,+002 001+,+004 002+,-002 002+,+000 002+,+002 What the program does may depend on rules which are only assumed: run.display-numbers
+M.cbl:21:1: not supported: a size error with || 001+,-002 001+,+000 001+,+002 001+,+004 002+,-002 002+,+000 002+,+002 M.cbl:21:1: not supported: a size error without ON SIZE ERROR, after which the value of a DISPLAY, COMP-3 or COMP-6 target is undefined (Micro Focus without HOSTARITHMETIC: yaGIFm~isanvDJYFRzN45g, HRCDRHCDIR8C; RM/COBOL: LRM p. 20
+same IBM P5 COMP WITH TEST AFTER  | 00A,00K 00A,000 00A,002 00A,004 00B,00K 00B,000 00B,002 00B,004 00C,00K 00C,000 00C,002 00C,004 =00C,004,00{ 
+same GC P5 COMP WITH TEST AFTER  | +001,-002 +001,+000 +001,+002 +001,+004 +002,-002 +002,+000 +002,+002 +002,+004 +003,-002 +003,+000 +003,+002 +003,+004 =+003,+004,+000 
+same ISO:1985 P5 COMP WITH TEST AFTER  | +001,-002 +001,+000 +001,+002 +001,+004 +002,-002 +002,+000 +002,+002 M.cbl:21:1: not supported: a size error without ON SIZE ERROR, after which the value of a DISPLAY, COMP-3 or COMP-6 target is unde 
+DIFF MF P5 limit COMP WITH TEST AFTER  | 02 05 08 11 14 17 20 23 26 29 32 35 38 41 44 47 50 53 56 59 62 65 68 71 74 77 80 83 86 89 92 95 98 02 05 08 11 14 17 20 23 26 29 32 35 38 41 44 47 50 53 56 59 62 65 68 71 74 77 80 83 86 89 92 95 98 02 || 02 05 08 11 14 17 20 23 26 29 32 35 38 41 44 47 50 53 56 59 62 65 68 71 74 77 80 83 86 89 92 95 98 02 05 08 11 14 17 20 23 26 29 32 35 38 41 44 47 50 53 56 59 62 65 68 71 74 77 80 83 86 89 92 95 98 02 05 08 11 14 17 20 23 26 29 32 35 38 41 44 47 50 53 56 59 62 65 68 71 74 77 80 83 86 89 92 95 98 =00
+same IBM P5 limit COMP WITH TEST AFTER  | 02 05 08 11 14 17 20 23 26 29 32 35 38 41 44 47 50 53 56 59 62 65 68 71 74 77 80 83 86 89 92 95 98 02 05 08 11 14 17 20 23 26 29 32 35 38 41 44 47 50 53 56 59 62 65 68 71 74 77 80 83 86 89 92 95 98 02 
+same GC P5 limit COMP WITH TEST AFTER  | 02 05 08 11 14 17 20 23 26 29 32 35 38 41 44 47 50 53 56 59 62 65 68 71 74 77 80 83 86 89 92 95 98 02 05 08 11 14 17 20 23 26 29 32 35 38 41 44 47 50 53 56 59 62 65 68 71 74 77 80 83 86 89 92 95 98 02 
+same ISO:1985 P5 limit COMP WITH TEST AFTER  | 02 05 08 11 14 17 20 23 26 29 32 35 38 41 44 47 50 53 56 59 62 65 68 71 74 77 80 83 86 89 92 95 98 02 05 08 11 14 17 20 23 26 29 32 35 38 41 44 47 50 53 56 59 62 65 68 71 74 77 80 83 86 89 92 95 98 02 
+DIFF MF P5 BINARY  | 001+,-002 001+,+000 001+,+002 002+,-002 002+,+000 002+,+002 =003+,-002,000+
+What the program does may depend on rules which are only assumed: run.display-numbers || 001+,-002 001+,+000 001+,+002 002+,-002 002+,+000 002+,+002 =003+,-002,000+
+same IBM P5 BINARY  | 00A,00K 00A,000 00A,002 00B,00K 00B,000 00B,002 =00C,00K,00{ 
+same GC P5 BINARY  | +001,-002 +001,+000 +001,+002 +002,-002 +002,+000 +002,+002 =+003,-002,+000 
+same ISO:1985 P5 BINARY  | +001,-002 +001,+000 +001,+002 +002,-002 +002,+000 +002,+002 =+003,-002,+000 
+DIFF MF P5 limit BINARY  | 02 05 08 11 14 17 20 23 26 29 32 35 38 41 44 47 50 53 56 59 62 65 68 71 74 77 80 83 86 89 92 95 02 05 08 11 14 17 20 23 26 29 32 35 38 41 44 47 50 53 56 59 62 65 68 71 74 77 80 83 86 89 92 95 =003+,02 || 02 05 08 11 14 17 20 23 26 29 32 35 38 41 44 47 50 53 56 59 62 65 68 71 74 77 80 83 86 89 92 95 02 05 08 11 14 17 20 23 26 29 32 35 38 41 44 47 50 53 56 59 62 65 68 71 74 77 80 83 86 89 92 95 =003+,02,000+
+same IBM P5 limit BINARY  | 02 05 08 11 14 17 20 23 26 29 32 35 38 41 44 47 50 53 56 59 62 65 68 71 74 77 80 83 86 89 92 95 02 05 08 11 14 17 20 23 26 29 32 35 38 41 44 47 50 53 56 59 62 65 68 71 74 77 80 83 86 89 92 95 =00C,02, 
+same GC P5 limit BINARY  | 02 05 08 11 14 17 20 23 26 29 32 35 38 41 44 47 50 53 56 59 62 65 68 71 74 77 80 83 86 89 92 95 02 05 08 11 14 17 20 23 26 29 32 35 38 41 44 47 50 53 56 59 62 65 68 71 74 77 80 83 86 89 92 95 =+003,02 
+same ISO:1985 P5 limit BINARY  | 02 05 08 11 14 17 20 23 26 29 32 35 38 41 44 47 50 53 56 59 62 65 68 71 74 77 80 83 86 89 92 95 02 05 08 11 14 17 20 23 26 29 32 35 38 41 44 47 50 53 56 59 62 65 68 71 74 77 80 83 86 89 92 95 =+003,02 
+DIFF MF P5 BINARY WITH TEST AFTER  | 001+,-002 001+,+000 001+,+002 001+,+004 002+,-002 002+,+000 002+,+002 What the program does may depend on rules which are only assumed: run.display-numbers
+M.cbl:21:1: not supported: a size error with || 001+,-002 001+,+000 001+,+002 001+,+004 002+,-002 002+,+000 002+,+002 M.cbl:21:1: not supported: a size error without ON SIZE ERROR, after which the value of a DISPLAY, COMP-3 or COMP-6 target is undefined (Micro Focus without HOSTARITHMETIC: yaGIFm~isanvDJYFRzN45g, HRCDRHCDIR8C; RM/COBOL: LRM p. 20
+same IBM P5 BINARY WITH TEST AFTER  | 00A,00K 00A,000 00A,002 00A,004 00B,00K 00B,000 00B,002 00B,004 00C,00K 00C,000 00C,002 00C,004 =00C,004,00{ 
+same GC P5 BINARY WITH TEST AFTER  | +001,-002 +001,+000 +001,+002 +001,+004 +002,-002 +002,+000 +002,+002 +002,+004 +003,-002 +003,+000 +003,+002 +003,+004 =+003,+004,+000 
+same ISO:1985 P5 BINARY WITH TEST AFTER  | +001,-002 +001,+000 +001,+002 +001,+004 +002,-002 +002,+000 +002,+002 M.cbl:21:1: not supported: a size error without ON SIZE ERROR, after which the value of a DISPLAY, COMP-3 or COMP-6 target is unde 
+DIFF MF P5 limit BINARY WITH TEST AFTER  | 02 05 08 11 14 17 20 23 26 29 32 35 38 41 44 47 50 53 56 59 62 65 68 71 74 77 80 83 86 89 92 95 98 02 05 08 11 14 17 20 23 26 29 32 35 38 41 44 47 50 53 56 59 62 65 68 71 74 77 80 83 86 89 92 95 98 02 || 02 05 08 11 14 17 20 23 26 29 32 35 38 41 44 47 50 53 56 59 62 65 68 71 74 77 80 83 86 89 92 95 98 02 05 08 11 14 17 20 23 26 29 32 35 38 41 44 47 50 53 56 59 62 65 68 71 74 77 80 83 86 89 92 95 98 02 05 08 11 14 17 20 23 26 29 32 35 38 41 44 47 50 53 56 59 62 65 68 71 74 77 80 83 86 89 92 95 98 =00
+same IBM P5 limit BINARY WITH TEST AFTER  | 02 05 08 11 14 17 20 23 26 29 32 35 38 41 44 47 50 53 56 59 62 65 68 71 74 77 80 83 86 89 92 95 98 02 05 08 11 14 17 20 23 26 29 32 35 38 41 44 47 50 53 56 59 62 65 68 71 74 77 80 83 86 89 92 95 98 02 
+same GC P5 limit BINARY WITH TEST AFTER  | 02 05 08 11 14 17 20 23 26 29 32 35 38 41 44 47 50 53 56 59 62 65 68 71 74 77 80 83 86 89 92 95 98 02 05 08 11 14 17 20 23 26 29 32 35 38 41 44 47 50 53 56 59 62 65 68 71 74 77 80 83 86 89 92 95 98 02 
+same ISO:1985 P5 limit BINARY WITH TEST AFTER  | 02 05 08 11 14 17 20 23 26 29 32 35 38 41 44 47 50 53 56 59 62 65 68 71 74 77 80 83 86 89 92 95 98 02 05 08 11 14 17 20 23 26 29 32 35 38 41 44 47 50 53 56 59 62 65 68 71 74 77 80 83 86 89 92 95 98 02 
+same MF P6 alone | 002+,000+,000+ 004+,000+,000+ 006+,000+,000+ =008+,000+,000+ 
+same IBM P6 alone | 00B,00{,00{ 00D,00{,00{ 00F,00{,00{ =00H,00{,00{ 
+same GC P6 alone | +002,+000,+000 +004,+000,+000 +006,+000,+000 =+008,+000,+000 
+same ISO:1985 P6 alone | +002,+000,+000 +004,+000,+000 +006,+000,+000 =+008,+000,+000 
+same MF P6 out | 002+,000+,000+ 004+,000+,000+ 006+,000+,000+ =008+,000+,000+ 
+same IBM P6 out | 00B,00{,00{ 00D,00{,00{ 00F,00{,00{ =00H,00{,00{ 
+same GC P6 out | +002,+000,+000 +004,+000,+000 +006,+000,+000 =+008,+000,+000 
+same ISO:1985 P6 out | +002,+000,+000 +004,+000,+000 +006,+000,+000 =+008,+000,+000 
+same MF P7 one | 002+,000+,000+ 004+,000+,000+ 006+,000+,000+ =006+,000+,000+ 
+same IBM P7 one | 00B,00{,00{ 00D,00{,00{ 00F,00{,00{ =00F,00{,00{ 
+same GC P7 one | +002,+000,+000 +004,+000,+000 +006,+000,+000 =+006,+000,+000 
+same ISO:1985 P7 one | +002,+000,+000 +004,+000,+000 +006,+000,+000 =+006,+000,+000 
+same MF P8 out | 001+,002+,000+ 001+,005+,000+ 001+,009+,000+ 002+,006+,000+ =003+,008+,000+ 
+same IBM P8 out | 00A,00B,00{ 00A,00E,00{ 00A,00I,00{ 00B,00F,00{ =00C,00H,00{ 
+same GC P8 out | +001,+002,+000 +001,+005,+000 +001,+009,+000 +002,+006,+000 =+003,+008,+000 
+same ISO:1985 P8 out | +001,+002,+000 +001,+005,+000 +001,+009,+000 +002,+006,+000 =+003,+008,+000 
+same MF P2 until-function | 001+,002+,000+ 001+,004+,000+ 002+,002+,000+ 002+,004+,000+ =003+,002+,000+ 
+same IBM P2 until-function | 00A,00B,00{ 00A,00D,00{ 00B,00B,00{ 00B,00D,00{ =00C,00B,00{ 
+same GC P2 until-function | +001,+002,+000 +001,+004,+000 +002,+002,+000 +002,+004,+000 =+003,+002,+000 
+DIFF ISO:1985 P2 until-function | M.cbl:17:98: FUNCTION ABS, which ISO COBOL 1985 does not have; by ANSI X3.23a-1989, the intrinsic function module, as FIPS PUB 21-3 || REFUSED M.cbl:17:98: FUNCTION ABS, which ISO COBOL 1985 does not have; by ANSI X3.23a-1989, the intrinsic function module, as FIPS PUB 21-3
+DIFF MF P2 debugging | M.cbl:20:1: not supported: DECLARATIVES. USE FOR DEBUGGING ON J. D1. DISPLAY "D" WITH N...
+M.cbl:22:1: not supported: USE FOR DEBUGGING ON J. D1. DISPLAY "D" WITH NO ADVANCING. || REFUSED M.cbl:20:1: not supported: DECLARATIVES. USE FOR DEBUGGING ON J. D1. DISPLAY "D" WITH N...
+M.cbl:22:1: not supported: USE FOR DEBUGGING ON J. D1. DISPLAY "D" WITH NO ADVANCING.
+DIFF IBM P2 debugging | M.cbl:20:1: not supported: DECLARATIVES. USE FOR DEBUGGING ON J. D1. DISPLAY "D" WITH N...
+M.cbl:22:1: not supported: USE FOR DEBUGGING ON J. D1. DISPLAY "D" WITH NO ADVANCING. || REFUSED M.cbl:20:1: not supported: DECLARATIVES. USE FOR DEBUGGING ON J. D1. DISPLAY "D" WITH N...
+M.cbl:22:1: not supported: USE FOR DEBUGGING ON J. D1. DISPLAY "D" WITH NO ADVANCING.
+DIFF GC P2 debugging | M.cbl:20:1: not supported: DECLARATIVES. USE FOR DEBUGGING ON J. D1. DISPLAY "D" WITH N...
+M.cbl:22:1: not supported: USE FOR DEBUGGING ON J. D1. DISPLAY "D" WITH NO ADVANCING. || REFUSED M.cbl:20:1: not supported: DECLARATIVES. USE FOR DEBUGGING ON J. D1. DISPLAY "D" WITH N...
+M.cbl:22:1: not supported: USE FOR DEBUGGING ON J. D1. DISPLAY "D" WITH NO ADVANCING.
+DIFF ISO:1985 P2 debugging | M.cbl:20:1: not supported: DECLARATIVES. USE FOR DEBUGGING ON J. D1. DISPLAY "D" WITH N...
+M.cbl:22:1: not supported: USE FOR DEBUGGING ON J. D1. DISPLAY "D" WITH NO ADVANCING. || REFUSED M.cbl:20:1: not supported: DECLARATIVES. USE FOR DEBUGGING ON J. D1. DISPLAY "D" WITH N...
+M.cbl:22:1: not supported: USE FOR DEBUGGING ON J. D1. DISPLAY "D" WITH NO ADVANCING.
+DIFF MF P2 debugging WITH DEBUGGING MODE | M.cbl: error: 21:3: Incomplete parse. Last successful match: cobolWord < justAName < name < sectionName < declarativeSection < declaratives < procedureDivision < programDefinition < sourceUnit < compi || REFUSED me < sectionName < declarativeSection < declaratives < procedureDivision < programDefinition < sourceUnit < compilationGroup. The text which could not be parsed starts at 21:10.
+Could not parse M.cbl
+DIFF IBM P2 debugging WITH DEBUGGING MODE | M.cbl: error: 21:3: Incomplete parse. Last successful match: cobolWord < justAName < name < sectionName < declarativeSection < declaratives < procedureDivision < programDefinition < sourceUnit < compi || REFUSED me < sectionName < declarativeSection < declaratives < procedureDivision < programDefinition < sourceUnit < compilationGroup. The text which could not be parsed starts at 21:10.
+Could not parse M.cbl
+DIFF GC P2 debugging WITH DEBUGGING MODE | M.cbl: error: 21:3: Incomplete parse. Last successful match: cobolWord < justAName < name < sectionName < declarativeSection < declaratives < procedureDivision < programDefinition < sourceUnit < compi || REFUSED me < sectionName < declarativeSection < declaratives < procedureDivision < programDefinition < sourceUnit < compilationGroup. The text which could not be parsed starts at 21:10.
+Could not parse M.cbl
+DIFF ISO:1985 P2 debugging WITH DEBUGGING MODE | M.cbl: error: 21:3: Incomplete parse. Last successful match: cobolWord < justAName < name < sectionName < declarativeSection < declaratives < procedureDivision < programDefinition < sourceUnit < compi || REFUSED me < sectionName < declarativeSection < declaratives < procedureDivision < programDefinition < sourceUnit < compilationGroup. The text which could not be parsed starts at 21:10.
+Could not parse M.cbl
+DIFF MF P3 contained | 001+,002+,000+ 001+,004+,000+ 002+,002+,000+ 002+,004+,000+ =003+,002+,000+
+001+,002+,000+ 001+,004+,000+ 002+,002+,000+ 002+,004+,000+ =003+,002+,000+
+What the program does may depend on rules which  || 001+,002+,000+ 001+,004+,000+ 002+,002+,000+ 002+,004+,000+ =003+,002+,000+
+001+,002+,000+ 001+,004+,000+ 002+,002+,000+ 002+,004+,000+ =003+,002+,000+
+same IBM P3 contained | 00A,00B,00{ 00A,00D,00{ 00B,00B,00{ 00B,00D,00{ =00C,00B,00{
+00A,00B,00{ 00A,00D,00{ 00B,00B,00{ 00B,00D,00{ =00C,00B,00{ 
+same GC P3 contained | +001,+002,+000 +001,+004,+000 +002,+002,+000 +002,+004,+000 =+003,+002,+000
++001,+002,+000 +001,+004,+000 +002,+002,+000 +002,+004,+000 =+003,+002,+000 
+same ISO:1985 P3 contained | +001,+002,+000 +001,+004,+000 +002,+002,+000 +002,+004,+000 =+003,+002,+000
++001,+002,+000 +001,+004,+000 +002,+002,+000 +002,+004,+000 =+003,+002,+000 
+same MF P3 copybook | 001+,002+,000+ 001+,004+,000+ 001+,006+,000+ 002+,002+,000+ 002+,004+,000+ 002+,006+,000+ 001+,002+,003+ 001+,002+,006+ 002+,002+,003+ 002+,002+,006+ 
+same IBM P3 copybook | 00A,00B,00{ 00A,00D,00{ 00A,00F,00{ 00B,00B,00{ 00B,00D,00{ 00B,00F,00{ 00A,00B,00C 00A,00B,00F 00B,00B,00C 00B,00B,00F 
+same GC P3 copybook | +001,+002,+000 +001,+004,+000 +001,+006,+000 +002,+002,+000 +002,+004,+000 +002,+006,+000 +001,+002,+003 +001,+002,+006 +002,+002,+003 +002,+002,+006 
+same ISO:1985 P3 copybook | +001,+002,+000 +001,+004,+000 +001,+006,+000 +002,+002,+000 +002,+004,+000 +002,+006,+000 +001,+002,+003 +001,+002,+006 +002,+002,+003 +002,+002,+006 
+different 26 of 140
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 14.18s
+  Executable tests/arithmetic_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/d5495c28e204fdd9/out/arithmetic_cases-d5495c28e204fdd9)
+  Executable tests/call_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/257ec50385bf2e49/out/call_cases-257ec50385bf2e49)
+  Executable tests/copied_text.rs (/home/ubuntu/t/debug/build/cobaltite-cli/071b677fe5d80b49/out/copied_text-071b677fe5d80b49)
+  Executable tests/data_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/f76b9c168b5c65a7/out/data_cases-f76b9c168b5c65a7)
+  Executable tests/debugging_lines.rs (/home/ubuntu/t/debug/build/cobaltite-cli/adfedd7b26d0fef3/out/debugging_lines-adfedd7b26d0fef3)
+  Executable tests/file_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/9b901ab8096d4d0b/out/file_cases-9b901ab8096d4d0b)
+  Executable tests/gc_comp5_characters.rs (/home/ubuntu/t/debug/build/cobaltite-cli/0c7d6ae6c7ce4ce0/out/gc_comp5_characters-0c7d6ae6c7ce4ce0)
+  Executable tests/gc_tabs.rs (/home/ubuntu/t/debug/build/cobaltite-cli/b6c2c7deba8646d7/out/gc_tabs-b6c2c7deba8646d7)
+  Executable tests/hitachi_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/0effe31322121870/out/hitachi_cases-0effe31322121870)
+  Executable tests/java_names.rs (/home/ubuntu/t/debug/build/cobaltite-cli/3353c9624b74527f/out/java_names-3353c9624b74527f)
+  Executable tests/lint.rs (/home/ubuntu/t/debug/build/cobaltite-cli/a7d784652cee79bf/out/lint-a7d784652cee79bf)
+  Executable tests/mq_mode.rs (/home/ubuntu/t/debug/build/cobaltite-cli/2a14c08b2b1b615a/out/mq_mode-2a14c08b2b1b615a)
+  Executable tests/two_runs.rs (/home/ubuntu/t/debug/build/cobaltite-cli/7ca033a84b298608/out/two_runs-7ca033a84b298608)
+  Executable tests/unspecified.rs (/home/ubuntu/t/debug/build/cobaltite-cli/0d0c2f309f44de25/out/unspecified-0d0c2f309f44de25)
+  Executable tests/usage_bytes.rs (/home/ubuntu/t/debug/build/cobaltite-cli/a90a5d4dfc190da5/out/usage_bytes-a90a5d4dfc190da5)
+    Finished `test` profile [optimized] target(s) in 0.14s
+     Running tests/arithmetic_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/d5495c28e204fdd9/out/arithmetic_cases-d5495c28e204fdd9)
+
+running 10 tests
+    Finished `dev` profile [optimized] target(s) in 0.13s
+test the_guide_on_below_zero_of_gnucobol ... ok
+test the_guide_on_filler_which_initialize_leaves_hrlhlhpdf90b ... ok
+test the_guide_on_floating_moves_hrlhlhpdfa02 ... ok
+test the_guide_on_unknown_parameters ... ok
+test the_guide_on_a_call_with_a_part_of_a_shorter_record ... ok
+test the_guide_on_external_floating ... ok
+test the_guide_on_overlapping_operands_hrlhlhdpf60ru031 ... ok
+test the_guide_on_bitwise_operators_hrlhlpdf603s002 ... ok
+test the_guide_on_other_results ... ok
+test the_guide_on_numbers_hrlhlhpdfa02 has been running for over 60 seconds
+test the_guide_on_numbers_hrlhlhpdfa02 ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 13 filtered out; finished in 100.96s
+
+     Running tests/call_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/257ec50385bf2e49/out/call_cases-257ec50385bf2e49)
+
+running 2 tests
+test the_guide_on_move_measured ... ok
+    Finished `dev` profile [optimized] target(s) in 0.13s

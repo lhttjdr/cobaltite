@@ -23,6 +23,8 @@ Met by T1150 and T1135 (2026-12-31, 2027-01-01). tests-for.py:627, apps/cobaltit
 
 ## Log
 
+- 2027-01-01 02:03 pm: code review returned (a6d9…): of_its_files and not_run pass changed cases silently; no gate for a tool task, verdicts stand here
+
 - 2027-01-01 01:43 runtime-engineer: cause: a shared helper (`all_ways` reads call_cases.txt too) and a row which names several tests give one list to all; and a cell `compile.rs::…[x.cbl]` gave the id of the row, not x. Plan: the table decides at run time; precheck asks that each id ran somewhere.
 - 2027-01-01 01:59 runtime-engineer: 5d6985896b committed; precheck against e7adb9f6de in selfcheck/T1386-logs/precheck.log. Trial with a real change of call_cases.txt, address_cases.txt and rows CALLS-1160/1194 green (trial-two-tables.log; the commit was dropped).
 

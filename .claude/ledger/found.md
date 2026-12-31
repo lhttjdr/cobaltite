@@ -193,6 +193,6 @@ One line each: class (A now, B next batch, C later; README "Convergence"), date,
 - 2027-01-01 T1331: MIF-073: with `platform = unix`, `>>DEFINE __unix AS PARAMETER` without a value still counts as defined (wrong branch, silent, Micro Focus).
 - 2027-01-01 T1273: Java INITIALIZE of a group puts x"00" into an index data item; run and compiled leave it alone: the file gets other bytes, and with HOSTFD Java goes on where they stop (CHK-240). Wrong result, Java. -> T1389
 - 2027-01-01 T1150: `open_capitals` always gives None: `Reading`, `settled` and `CallLetters` are dead code; clean up after 309.
-- 2027-01-01 T1385: Java, `PERFORM VARYING I ... AFTER J FROM E(I)` with I outside the table while the outer condition holds: run stops at the subscript, Java goes on if the items are used only in the loop, else stops with other words. On main too.
+- 2027-01-01 T1385: Java, `PERFORM VARYING I ... AFTER J FROM E(I)` with I outside the table while the outer condition holds: run stops at the subscript, Java goes on if the items are used only in the loop, else stops with other words. On main too. -> T1392
 - 2027-01-01 T1268: COV-016 (more than half of the programs compared) stands at 54.4 %: a further test file which only parses thousands of programs turns it red. Better measure needed before that.
 - 2027-01-01 T1265: Java, `CANCEL "NEW"` by a literal file name (NEW.cbl with PROGRAM-ID OTHER, not yet back): run and compiled stop with "OTHER is cancelled before it came back", Java goes on; by an item Java stops too. `cancelled_by`, java/src/calls.rs:391. Older.

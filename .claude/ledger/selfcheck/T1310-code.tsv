@@ -27,5 +27,5 @@ control	load_external_files for the paragraph: FILES-1541 (9A compiled before)	s
 control	theirs with memory: MFC-055 turns red without it; record.area Own or linage: MFC-050; class.with_data: file_of_the_superclass_by_name and FILES-1539	selfcheck/T1310-logs/tests.log
 control	is_in_extension in file_section_of_paragraph: every row of FILES-1530 to 1558 turns red without it; is_micro_focus: FILES-1559	selfcheck/T1310-logs/tests.log
 question	cases.md, files: every statement with two connectors 1532, abnormal end 1554, two descriptions of one path 1531, a hundred objects 1545, EXTERNAL opened in a program and used in an object 1540	selfcheck/T1310-logs/tests.log
-question	P21 a USE procedure with two objects: by the file name FILES-1531b (one object has the file open, the other not), by the mode FILES-1531c (one OUTPUT, one INPUT)	selfcheck/T1310-logs/tests-2.log
-claim	P22 "finalize" leaves the FILE STATUS alone: "zz" stays, FILES-1543b	selfcheck/T1310-logs/tests-2.log
+question	P21 a USE procedure with two objects: by the file name FILES-1531b (one object has the file open, the other not), by the mode FILES-1531c (one OUTPUT, one INPUT)	selfcheck/T1310-logs/precheck-2.log
+claim	P22 "finalize" leaves the FILE STATUS alone: "zz" stays, FILES-1543b	selfcheck/T1310-logs/precheck-2.log
