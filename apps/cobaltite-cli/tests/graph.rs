@@ -5857,4 +5857,38 @@ fn rules_standing_iso_and_rm_gc_iso1985_rif_079_to_095_086_088_089_090() {
         }
     }
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+
+/// SELECT INTO host tables of OpenESQL is not read by check, lint or graph: a program which has it shows nothing in check
+/// and lint, and its graph has the statement writing the host table and the SQLCA (ahi1742952516498 of Visual COBOL 11.0).
+#[test]
+fn select_into_host_tables_in_check_lint_and_graph_ahi1742952516498() {
+    let root = std::env::temp_dir().join(format!("cobaltite-graph-host-tables-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(root.join("src")).unwrap();
+    std::fs::write(root.join("cobaltite.toml"), "[project]\nname = \"h\"\nsources = [\"src\"]\n[source]\nformat = \"free\"\ndialect = \"mf\"\nsql = \"openesql\"\n").unwrap();
+    let program = "IDENTIFICATION DIVISION.\nPROGRAM-ID. H.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\nEXEC SQL INCLUDE SQLCA END-EXEC.\n\
+        01 NUMS.\n 05 NUM PIC S9(4) COMP OCCURS 3.\nPROCEDURE DIVISION.\nEXEC SQL SELECT K INTO :NUM FROM T END-EXEC\nDISPLAY SQLCODE ' ' NUM(1)\nIF SQLCODE NOT = 0 DISPLAY 'ERROR' END-IF\nGOBACK.\n";
+    std::fs::write(root.join("src/h.cbl"), program).unwrap();
+    for command in ["check", "lint"] {
+        let out = cobaltite().args([command, "--project", ".", "src/h.cbl"]).current_dir(&root).output().unwrap();
+        let text = format!("{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr));
+        assert_eq!(out.status.code(), Some(0), "{command}: {text}");
+        assert!(text.trim().is_empty(), "{command}: {text}");
+    }
+    let out = root.join("out");
+    let run = cobaltite().args(["analyze", "--units-plain", "--project"]).arg(&root).arg("-o").arg(&out).output().unwrap();
+    assert_eq!(run.status.code(), Some(0), "{}", String::from_utf8_lossy(&run.stderr));
+    let lines: Vec<serde_json::Value> = read_text(&out.join("graph.ndjson")).lines().map(|l| serde_json::from_str(l).unwrap()).collect();
+    let statement = lines.iter().find(|l| l["properties"]["text"].as_str().is_some_and(|t| t.starts_with("EXEC SQL SELECT"))).expect("no SELECT INTO");
+    let id = statement["id"].as_str().unwrap();
+    let mut uses: Vec<(String, String)> = lines
+        .iter()
+        .filter(|l| l["label"] == "USES" && l["start"]["id"] == id)
+        .map(|l| (l["end"]["id"].as_str().unwrap().to_string(), l["properties"]["access"].as_str().unwrap().to_string()))
+        .collect();
+    uses.sort();
+    assert!(uses.contains(&("data:H/NUMS.NUM".into(), "write".into())), "{uses:?}");
+    assert!(uses.iter().any(|(item, access)| item.starts_with("data:H/SQLCA") && access == "write"), "{uses:?}");
+    let _ = std::fs::remove_dir_all(&root);
+
 }

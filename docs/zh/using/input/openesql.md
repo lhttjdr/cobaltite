@@ -468,7 +468,7 @@ PgMap = ["1, 21000, , -811, 21000", "0, 00000, 'duplicate', -803, 22002, Unique 
 - `EXEC SQL` 和 `END-EXEC` 之间的 COBOL `COPY` 语句会被执行（Enterprise Developer 2.1 的 HRLHLHCOMP02；没有 OpenESQL 的页面提到它，[证据](../../../evidence/sql.md#copy-in-exec-sql)）；使用 Db2 时它[被拒绝](procobol-options.md#procobol-exec-sql-in-replacing)（SC27-8845-02，p. 289）。测试 `source_cases`。
 - `CALL ... INTO :result` 被拒绝：在 OpenESQL 中它属于指令 `PROCOB`，而该指令 "Applies to .NET applications only"（iwp1742952484631、iaq1742951816041）。`:result = CALL ...` 给出存储过程的返回值。测试 `call_into_of_open_esql_iaq1742951816041_iwp1742952484631`。
 - `WHENEVER SQLWARNING` 对应 SQLCODE +1；100 以外的其他正值不属于任何条件。
-- 答案中有多行的 `SELECT ... INTO` 保留第一行，并给出 SQLCODE +1、`SQLSTATE` `21000` 和 `SQLWARN4`，除非答案写了 `sqlcode`；有 `NOCHECKSINGLETON` 时给出 0 和 `00000`（HRDBRHSQLO0B）。有 `CHECKSINGLETON`（-811）或 `ANSI92ENTRY`（-1）而答案没有 `sqlcode` 时被拒绝，因为页面没有说明此时宿主变量得到什么。
+- 单行 `SELECT ... INTO` 的答案中有多行时保留第一行，并给出 SQLCODE +1、`SQLSTATE` `21000` 和 `SQLWARN4`，除非答案写了 `sqlcode`；有 `NOCHECKSINGLETON` 时给出 0 和 `00000`（HRDBRHSQLO0B）。有 `CHECKSINGLETON`（-811）或 `ANSI92ENTRY`（-1）而答案没有 `sqlcode` 时被拒绝，因为页面没有说明此时宿主变量得到什么。
 - `FETCH` 把它取到的行数，即“实际取得的行数”，放入 `SQLERRD(3)`，使用 `FOR :N` 和表时、行来自它自己的回答时也是如此：它不是 Pro*COBOL 那样的累计数（FETCH，HRDBRHESQL0I）。测试 `cursors_of_open_esql`。
   - 大于表的 `FOR` 就是表的大小，因为它是“处理的宿主数组元素的最大个数”（同一页，INSERT HRDBRHESQL0K，SELECT INTO HRDBRHESQL0T）。
   - 点 `USQ089`（没有值，见[手册未规定的行为](../../unspecified-behaviour.md)）：放进表的 `FETCH` 取到了行，但少于表的元素个数。页面给出“没有更多可取的行”时为 100，但没有页面给出这种情况的 SQLCODE。来自 `OPEN` 的行时在每个级别都被拒绝，在表得到任何值之前；它自己的回答需要 `sqlcode`。
@@ -657,83 +657,20 @@ SQLCODE 和 SQLSTATE 来自驱动的诊断信息：
 - `INSERT`、搜索式 `UPDATE` 或 `DELETE`、`SELECT INTO` 以及 `FETCH NEXT` 的宿主表（Visual COBOL 11.0 的 INSERT HRDBRHESQL0K、UPDATE HRDBRHESQL11、DELETE HRDBRHESQL0B、SELECT INTO HRDBRHESQL0T、FETCH HRDBRHESQL0I）。测试 `host_tables_through_odbc_hrdbrhesql0k`、`fetch_into_host_tables_through_odbc_hrdbrhesql0i`。带表的 `EXECUTE` 见下。
   - `INSERT` 和搜索式 `UPDATE` 或 `DELETE`“对每组数组元素执行一次”。`SQLERRD(3)` 是它们改变的行的总数。每组都是 SQL_NO_DATA 时为 100。
   - 语句前的 `FOR :n` 是“处理的宿主数组元素的最大个数”（同上各页）：语句只处理这么多元素，发给驱动程序的语句不带它。大于宿主表的 `FOR` 处理表的全部元素，对每个带 `FOR` 的语句都是如此：元素个数是各表的维数与 `FOR` 中最小的一个（ホスト配列，11.0 的 BKDBDBHOSTU002）。为 0 或更小时不处理任何行，而没有页面给出这时的 SQLCODE：这是点 `USQ103`，默认和 `measured` 下被拒绝，`unguaranteed` 下为 100 和 `02000`，`SQLERRD(3)` 为 0。两者在没有数据库时也一样。测试 `for_beyond_the_tables_and_of_zero_through_odbc_bkdbdbhostu002`、`for_larger_than_the_tables_bkdbdbhostu002_hrdbrhesql0t`、`for_of_zero_or_less_bkdbdbhostu002_usq103`。
-  - `SELECT INTO` 找到的行数等于它处理的元素个数（表的大小和 `FOR` 中较小的一个）时填满这些元素；没有行是 100。页面给出的是表的大小、`FOR` 和找到的行数中最小的一个。
-  - 点 `USQ085` 和 `USQ086`（没有值，见[手册未规定的行为](../../unspecified-behaviour.md)）：找到的行多于它处理的元素的 `SELECT INTO`，因为页面没有说明 `SQLWARN4` 和 +1 是否告知其余的行；找到的行较少但不为零的，因为没有页面给出其 SQLCODE（描述中的回答这时也需要 `sqlcode`）。在每个级别都被拒绝。
-  - 点 `USQ087`：多组中的一组发生驱动程序错误，此时之前的各组已经执行。OpenESQL 把宿主表作为数组绑定（`PARAMARRAY`，默认，HRDBRHSQLO0V），所以由驱动程序决定是否执行其余各组，而没有页面给出这时的 SQLCODE 和 `SQLERRD(3)`。在每个级别都被拒绝。
-  - `DELETE` 的 `SQLERRD(3)` 是“受影响的行数”（Visual COBOL 12.0 的 iaf1742952518103），因为它自己的页面没有说明。
-  - `FETCH NEXT`（唯一能放进表的 `FETCH`）逐行取得下面的行，个数等于它处理的元素个数。`SQLERRD(3)` 是它“实际取得的行数”，不含之前的 `FETCH` 语句的行。没有行是 100 和 `02000`，表保持原值。驱动程序在到达行尾时给出的警告不会被读取，程序也看不到它，因为点 `USQ089` 和 `USQ092` 会拒绝能显示它的情况。
-  - 点 `USQ089`：取到了行但少于元素个数，无论是因为行已取完，还是在取到一些行之后驱动程序出错。在每个级别都被拒绝，在表得到任何值之前。
-  - `USING` 中带表的已准备 `INSERT`、`UPDATE` 或 `DELETE` 的 `EXECUTE`，对表的每组元素各执行一次，组数为表的元素个数或 `FOR` 给出的个数，即“处理的宿主数组元素的最大个数”（EXECUTE，Visual COBOL 12.0 的 xhp1742952515067，11.0 的 HRDBRHESQL0G）。宿主数组用一条语句执行“多次 CALL、EXECUTE、INSERT 或 UPDATE 操作”（ホスト配列，11.0 的 BKDBDBHOSTU002）。`SQLERRD(3)`、100 和点 `USQ087` 与程序中直接写出的语句相同；只有一组且失败时是驱动程序的错误。测试 `execute_with_host_tables_through_odbc_xhp1742952515067`。
-  - 在询问驱动程序之前被拒绝：返回结果集的已准备语句、或 `INSERT`、`UPDATE`、`DELETE` 以外的已准备语句的 `EXECUTE` 在 `USING` 中带表，以及其他语句的宿主表。`CALL` 的宿主表见下。
-- `CALL`（Visual COBOL 12.0 的 iaq1742951816041）和 `EXECSP`（gmc1742952483983）以 ODBC 的转义序列 `{? = call name(...)}` 交给驱动程序；对 PostgreSQL 则以 SQL 发送。测试 `calls_through_odbc_iaq1742951816041`、`calls_of_stored_procedures_iaq1742951816041_gmc1742952483983`。
-  - 对 PostgreSQL，过程以 `CALL name(...)` 发送，只返回的参数写为 NULL；函数以 `SELECT * FROM name(...)` 发送。psqlODBC 只把转义序列当作函数调用，过程会以 42809 失败。每次调用前在 `pg_proc` 中查询该名称是否为过程，以及它的参数。
-  - 按参数的个数和名称只有一个例程符合调用时：数字转换为该参数的类型，因为 PostgreSQL 不会为 `numeric` 找到参数为 `INTEGER` 的例程（42883），带小数的值由 PostgreSQL 舍入，例如对 `INTEGER` 从 2.5 变为 3；哪些参数返回，调用与例程必须一致，否则在调用之前拒绝（见下）。测试 `numbers_for_routines_of_postgresql_through_odbc_iaq1742951816041`、`calls_and_routines_of_postgresql_iaq1742951816041`。
-  - 有多个例程（过程和函数一视同仁）符合时，调用 PostgreSQL 按类型会选择的那一个（其文档 10.3 “Function Type Resolution”）。返回的参数在调用之前与它比较，所以 `CALL P(:X, :Y OUT)` 不会把第一个 `INOUT` 参数的值放入 `Y`。测试 `overloads_of_postgresql_through_odbc_iaq1742951816041_uie1742952528511`、`routines_which_postgresql_chooses_iaq1742951816041_uie1742952528511`。
-    - 同名例程不止一个时（包括参数个数不同的），值都转换为被调用例程的类型，所以不会运行其他例程。参数本身不接受的值不转换：对 `P(INTEGER)` 使用 `CALL P(4.5)` 仍是 PostgreSQL 的错误 42883。测试 `routines_not_known_before_the_call_through_odbc_iaq1742951816041`。
-    - 数字的类型是页面为其宿主变量给出的类型：带 `COMP`、`COMP-5` 或 `BINARY` 的 `PIC S9(4)` 是 `SMALLINT`（jaa1742952539433），带这些的 `PIC S9(9)` 是 `INTEGER`（kpz1742952539497），`PIC S9(18) COMP-5` 是 `BIGINT`（ocn1742952539566；前两种和 `COMP-3` 也见 uie1742952528511）。`COMP-X` 和 `PIC X(n) COMP-5` 按 2、4、8 字节与上述相同。页面没有列出 `PIC S9(7) COMP-5`；它是 `INTEGER`，是这里根据 “a 4-byte integer” 得出的结论，其他 2、4、8 字节的 PICTURE 也是如此，例如有 `IBMCOMP` 时的 `PIC S9(6) COMP-5`。因此在 `P(INTEGER)` 与 `P(NUMERIC)` 之间，`PIC S9(9) COMP-5` 找到前者，`PIC S9(9) COMP-3` 找到后者。测试 `integers_for_routines_of_postgresql_through_odbc_uie1742952528511_jaa1742952539433_kpz1742952539497_ocn1742952539566`。
-    - 其他数字都是 `numeric`，与驱动程序发送的一样，包括这些页面都没有列出的 `PIC S9(18) COMP`、页面同时列为 `BIGINT` 和 `DECIMAL` 的 `PIC S9(18) COMP-3`，以及 1、3、5、6、7 字节的数字，例如没有 `IBMCOMP` 时的 `PIC S9(6) COMP-5`。整数类型无法决定例程时也是如此：在 `P(NUMERIC)` 与 `P(INTEGER)` 之间，`PIC S9(4) COMP-5` 找到前者。只有没有例程接受它时，不带小数的数字才取其位数对应的整数类型：在 `P(INTEGER)` 与 `P(TEXT)` 之间，`PIC S9(9) COMP-3` 找到前者。`P(INTEGER)` 与 `P(BIGINT)` 对 `SMALLINT` 同样合适，`PIC S9(4)` 找不到其中任何一个。
-    - 调用之前无法得知选择时（参数是表达式、`anyelement` 等伪类型、两个模式中类型相同的例程、给文本参数的字节），由 PostgreSQL 选择，再由行的列名判断是哪个例程：列名是例程参数的名称，结果的列名则是函数的名称。语句准备好之后（SQLPrepare、SQLDescribeCol），例程运行之前，psqlODBC 就给出这些列名。测试 `routines_not_known_before_the_call_through_odbc_iaq1742951816041`。类型无法决定时，调用唯一不带 `VARIADIC` 的例程，但参数是表达式时除外。没有任何例程与调用一致时，在调用之前拒绝，多个例程中的一个接受送出的值但没有对应 `OUT` 的内容时也是如此（名称只有一个例程时，它的结果或 `TABLE` 的列给 `OUT` 参数）；列名表明所选例程与调用不一致，或无法表明是哪一个时，同样在调用之前拒绝。
-    - PostgreSQL 找不到例程时，它的错误就是该语句的错误，表达式中的数字也是如此：对 `F(INTEGER)` 使用 `F(:H)` 得到 42883。
-  - `VARIADIC` 接受一个或多个值，只能按位置给出；有默认值时可以省略。`pg_temp.名称` 是会话自己的例程。返回 `void` 的函数不给出结果集，所以不需要游标。测试 `overloads_of_postgresql_through_odbc_iaq1742951816041_uie1742952528511`。
-  - `OUT` 和 `INOUT` 可以互相代替，如 `CALL` 页面的示例；写 `OUT` 时过程得到 NULL。数据库中为 `OUT` 的参数，即使调用写 `INOUT` 也得到 NULL，因为 PostgreSQL 不把它的值交给过程（“CALL”）：`PIC X` 中的空格不必是 `DATE`。对返回的参数写 `IN`、不写方向或给出字面量时拒绝，对不返回的参数写 `OUT` 或 `INOUT` 时也拒绝。游标可以只发送 `INOUT` 参数，这时返回的行就是结果集。`EXECSP` 的 `OUT` 和 `OUTPUT`（gmc1742952483983）与 `CALL` 的相同，对 `INOUT` 参数也是如此：页面为两种语句给出同样的方向关键字（Net Express 5.1 的 `dbesql.htm`，Enterprise Developer 2.2 Update 2 的 BKDBDBESQL）。测试 `directions_of_parameters_of_postgresql_through_odbc_iaq1742951816041_gmc1742952483983`。
-  - 返回的值取自 PostgreSQL 给出的那一行，按过程声明参数的顺序或按参数名称对应。如果该行的列与接收它们的宿主变量不是一一对应，则拒绝；只有从该行才能看出时，在调用之后拒绝。结果与返回的参数同时出现时，在调用之前拒绝，因为 PostgreSQL 的函数不会两者都有。测试 `calls_of_postgresql_through_odbc_iaq1742951816041`、`calls_for_postgresql_iaq1742951816041`。
-  - 参数是送出的（`IN`、`INPUT` 或不写）、返回的（`OUT`、`OUTPUT`）或两者兼有的（`INOUT`）。只返回的参数和结果在调用之前不读取。NULL 通过指示变量返回；没有指示变量时被拒绝。
-  - 字面量按原样送出。按名称给出的参数对 PostgreSQL 是 `name => ?`，对其他服务器因未核对而被拒绝。`WITH RECOMPILE` 被忽略。
-  - 被拒绝：省略的参数、字面量之后的方向、作为参数的 `DECLARE CURSOR`，以及名称在宿主变量中的存储过程。
-  - 带宿主表时，对表的每组元素各调用一次，次数由 `FOR` 给出（yiw1742952217328）。多组中有一组出错是点 `USQ087`。测试 `calls_with_host_tables_through_odbc_yiw1742952217328`。
-- 存储过程的结果集需要一个用于其调用的游标，它是“forward only read only”的（yiw1742952217328）。测试 `result_sets_through_odbc_yiw1742952217328_qez1742952484255_hrdbrhesql0l`。
-  - `GET NEXT RESULT SET` 使下一个结果集可用，对含有多个查询的游标也是如此；没有下一个时给出 100 和 `02000`（qez1742952484255）。其间某条语句的行数不是结果集，会被跳过。对未打开的游标使用它会被拒绝。
-  - 结果和返回的参数由 `CLOSE` 给出，而不是 `OPEN`（OPEN，11.0 的 HRDBRHESQL0L）。
-    - 对 PostgreSQL，这就是调用给出的那一行，`FETCH` 也可以读取它。函数为它们给出的不是恰好一行时，是点 `USQ114`，在 `CLOSE` 时拒绝。行的列与宿主变量不对应时，以此为由拒绝。测试 `close_of_a_call_with_other_than_one_row_through_odbc_usq114_hrdbrhesql0l`。
-    - 有 `AUTOCOMMIT` 时，这样的 `CLOSE` 与所有游标的 `CLOSE` 一样被拒绝，因为 `OPEN` 之后的提交可能已经关闭了游标。测试 `changes_of_procedures_through_odbc_hrdbrhsqlo06`。
-  - 没有游标的 `CALL` 得到结果集是点 `USQ112`。对 PostgreSQL，调用函数而不给出接收结果的宿主变量（返回 `void` 的函数除外），或给出了但函数返回的不是恰好一行，也属于这种情况。
-  - 存储过程运行之后的拒绝会说明它所做修改的去向：有 `AUTOCOMMIT` 时保留，因为 “each SQL statement is treated as a separate transaction”（HRDBRHSQLO06）；没有时回滚。调用时不会关闭 `AUTOCOMMIT`，所以自己提交的 PostgreSQL 存储过程可以在它之下运行。测试 `changes_of_procedures_through_odbc_hrdbrhsqlo06`。
-  - 返回的日期、时间或时间戳与列中的一样，按 `DATE`、`TIME` 和 `TSTAMPSEP` 放入 `PIC X` 宿主变量（GUID-E8BBD698）。对于其他宿主变量，或长度不够的宿主变量，在调用之后拒绝。测试 `dates_from_routines_through_odbc_guid_e8bbd698_iaq1742951816041`。
-  - 返回的二进制值按二进制列处理：由两个 49 级项目组成的集团项和 `VARBINARY` 得到它的字节，没有 `PICXBINARY` 的 `PIC X` 是点 `USQ033`。对于 PostgreSQL，类型由它给出的行得知。对于其他服务器，类型由 `SQLDescribeParam` 得知；无法得知时，返回值的 `PIC X` 或 49 级参数在过程运行之前被拒绝，因为驱动程序可能把字节作为十六进制数字给出。`kind = "mysql"` 总是如此，因为没有核对过它的驱动程序。测试 `binary_parameters_through_odbc_tvg1742952540748_guid_4c913416`。
-  - 调用的游标若带有 `FORWARD` 以外的滚动选项、只读以外的并发或敏感性，会被拒绝。
-  - `OPEN` 的 `USING` 中的宿主表是点 `USQ090`，在程序转换为中间表示时、在每个级别都被拒绝，有没有数据库都一样：宿主数组的页面没有提到 `OPEN`，`OPEN` 也没有 `FOR`（12.0 的 xth1742952515813）。测试 `host_tables_in_open_of_open_esql_usq090`。
-- `SELECT INTO`：一行；没有行是 100；多于一行时保留第一行，按上文 `CHECKSINGLETON` 的规则（HRDBRHSQLO0B）。只有第一行放进宿主变量；第二行只用来说明还有更多行。带 `CHECKSINGLETON` 或 `ANSI92ENTRY` 时多于一行被拒绝，因为页面没有说宿主变量这时得到什么。测试 `select_into_and_cursors_through_odbc_hrdbrhsqlo0b`、`not_done_through_odbc_yet_hrdbrhsqlo0b`。
-- 查询的 `DECLARE CURSOR`、`OPEN`、`FETCH`（一行）和 `CLOSE`。最后一行之后 `FETCH` 是 100（HRDBRHESQL0I）。
-  - 对已打开的游标执行 `OPEN`，在它是错误的情况下（带 `ANSI92ENTRY` 或 `CHECKDUPCURSOR`，见上文），在数据库执行查询之前就给出该错误。测试 `open_again_with_ansi92entry_through_odbc_hrdbrhsqlo0a`。
-  - `OPEN` 在查询执行之前向驱动程序请求游标的类型、并发和敏感性，并把 COBOL 游标的名称作为它的游标名。测试 `scrollable_cursors_through_odbc_wyi1742952484157`、`cursors_through_odbc_by_behavior_hrdbrhsqlo08`。
-    - 类型是 `DECLARE CURSOR` 的滚动选项（`KEYSET`、`DYNAMIC`、`STATIC`、`FORWARD`），即 ODBC 中同名的游标类型（DECLARE CURSOR，Visual COBOL 12.0 的 vrs1742952484075）。
-    - 没有滚动选项时由 `BEHAVIOR` 决定：可更新的游标取 `UPD_CURSOR`，默认 `KEYSET`，SQL Server 上为 `DYNAMIC`；只读的游标取 `RO_CURSOR`，默认 `FORWARD`（HRDBRHSQLO08、BKDBDBESQL08F004、BKDBDBESQL08F006："standard ODBC types"）。`kind = "sqlserver"` 时没有 `RO_CURSOR` 的只读游标被拒绝：其默认值是 "FORWARD or IC_FH"（HRDBRHSQLO08），在支持 MARS 的连接上 `IC_FH` 变为 `FORWARD`（BKDBDBESQL08F004），而输入的描述没有说明连接是否支持 MARS。
-    - 预备语句的游标（`DECLARE C CURSOR FOR S1`）在 `OPEN` 时按 `PREPARE` 的文本决定是否可更新，规则与静态 `DECLARE CURSOR` 的查询相同：其中的 `FOR UPDATE` 配合 `UPD_CURSOR` 和 `UPD_CONCURRENCY` 的行为与静态游标一样。测试 `cursor_types_and_concurrencies_through_odbc_bkdbdbesql08f004`。
-    - 并发取 `DECLARE CURSOR` 的并发，否则可更新的游标取 `UPD_CONCURRENCY`，默认 `LOCK`（BKDBDBESQL08F005）；`LOCK` 是 `SQL_CONCUR_LOCK`，`OPTCC` 是 `SQL_CONCUR_ROWVER`，`OPTCCVAL` 是 `SQL_CONCUR_VALUES`。`OPTIMISTIC` "selects an optimistic concurrency mode (OPTCC or OPTCCVAL) that is supported by the driver"：取驱动程序对该游标类型支持的那一个。只读的游标保持 `SQL_CONCUR_READ_ONLY`。
-    - `SENSITIVE` 和 `INSENSITIVE` 是 `SQL_ATTR_CURSOR_SENSITIVITY`。
-    - 滚动游标的 `FETCH NEXT`、`PRIOR`、`FIRST` 和 `LAST` 通过 `SQLFetchScroll` 到达相应位置。那里没有行时，"SQLCODE is set to 100 and SQLSTATE is set to 02000"（FETCH，12.0 的 wyi1742952484157，11.0 的 HRDBRHESQL0I）。
-    - 驱动程序不接受其中某项、或改用另一个值（`01S02`）时，在查询执行之前拒绝，因为页面没有说明此时 OpenESQL 怎么做。psqlODBC 接受 `STATIC`、`KEYSET` 和并发 `OPTCC`；对 `DYNAMIC` 给出另一种类型，对 `LOCK` 和 `OPTCCVAL` 给出另一种并发，也不接受敏感性（`HYC00`）。所以在 PostgreSQL 上，默认 `LOCK` 的 `FOR UPDATE` 游标被拒绝。每个属性设置后都会读回，驱动程序没有按设置保留的属性同样被拒绝（单元测试 `attributes_read_back_through_odbc_vrs1742952484075`）。查询执行时驱动程序的警告就是 `OPEN` 的警告：psqlODBC 对 `KEYSET` 或 `FORWARD` 配合 `OPTCC` 给出 `01S02`（"cursor updatability changed"），所以 `OPEN` 的 SQLCODE 是 1。测试 `cursor_types_and_concurrencies_through_odbc_bkdbdbesql08f004`。
-    - 驱动程序支持多个可选项时的 `SCROLL` 和 `OPTIMISTIC`（psqlODBC 有 `KEYSET` 和 `STATIC`）是点 `USQ079`，因为没有页面说明 OpenESQL 选哪一个。默认在查询执行之前拒绝该游标；在 `unguaranteed` 时取驱动程序支持的 `KEYSET`、`STATIC`、`DYNAMIC` 中的第一个，`OPTCC` 先于 `OPTCCVAL`，并给出该点的警告。测试 `scrollable_cursors_through_odbc_wyi1742952484157`、`scroll_and_optimistic_options_through_odbc_vrs1742952484075`。
-    - 同样在查询执行之前拒绝：驱动程序不支持任何可选项时的 `SCROLL` 和 `OPTIMISTIC`；`BEHAVIOR=UNOPTIMIZED` 使之滚动的游标，因为其类型取决于驱动程序是否有 `DYNAMIC`（HRDBRHESQL0Y）；没有滚动选项的 `DECLARE CURSOR` 中 `READ ONLY` 以外的并发，因为没有页面说明此时是否由 `UPD_CURSOR` 决定类型；SQL Server 专用的 `FASTFORWARD`、`RO_CURSOR=FF` 和 `IC_FH`；以及这四种以外的 `FETCH`，FETCH 的页面没有它们。
-    - 打开的游标留在打开它的连接上：`FETCH` "automatically switches to the connection associated with the DECLARE CURSOR statement if different than the current connection, but only for the duration of the statement"（wyi1742952484157），`CLOSE` 关闭该连接上的 ODBC 语句。
-  - 定位 `UPDATE` 或 `DELETE`（`WHERE CURRENT OF` 某游标）按原样交给驱动程序，仅在该语句期间在游标的连接上执行（Visual COBOL 12.0 的 UPDATE (Positioned) bmh1742952517431、DELETE (Positioned) fut1742952514698）。测试 `positioned_update_through_odbc_bmh1742952517431`。字面量中的 `CURRENT OF` 不会使语句成为定位语句。
-    - OpenESQL "sets ODBC cursor names to be the same as COBOL cursor names to facilitate positioned update and delete"（同上页面）。`CURSORCASE` 时是书写的名称；默认的 `NOCURSORCASE` 时是以大写书写的名称。
-    - 驱动程序是否接受是驱动程序的事（"Not all drivers provide support for positioned update"），其错误就是该语句的错误。psqlODBC 只在连接字符串有 `UseDeclareFetch` 时支持；此时 PostgreSQL 把不带引号的名称折成小写，所以 `WHERE CURRENT OF C1` 是 `34000`，而 `CURSORCASE` 下的 `c1` 可以执行。
-    - 在驱动程序执行之前拒绝：未打开的游标，因为页面没有给出其 SQLCODE；以及 `NOCURSORCASE` 下以小写书写的游标，因为没有页面说明其 ODBC 游标名是书写的名称还是大写。
-    - 动态 SQL 中的定位语句在执行时按原样交给当前连接：`PREPARE` 可以在 `OPEN` 之前，每次 `FETCH` 之后的 `EXECUTE` 修改该行。驱动程序按名称查找游标。没有页面说动态 SQL 会切换到游标的连接，所以请先用 `SET CONNECTION` 设定。在该连接上没有打开的游标是驱动程序的错误，SQLCODE -10000，PostgreSQL 给出 `34000`，`COMMIT` 之后给出 `24000`；其他服务器的驱动程序在 `COMMIT` 之后可能仍接受该语句。与静态语句一样，psqlODBC 只有在连接字符串有 `UseDeclareFetch`、使用 `CURSORCASE` 且名称为小写时才能找到游标；缺少其中之一时也是 `34000`。`USING` 中的宿主表被拒绝："You cannot use host arrays with positioned update"。测试 `positioned_in_dynamic_sql_through_odbc_bmh1742952517431_fut1742952514698`。
-- SQLCODE 和 SQLSTATE 按上文来自驱动程序的诊断：`01` 是 1，其他类是 -10000，`IM` 被拒绝（测试 `sqlcode_of_sqlstate_fne1742952527671`）。消息进入 `SQLERRMC` 和 `MFSQLMESSAGETEXT`。
-  - 错误是 -10000，带 "The first error message returned by the ODBC call SQLError"（hqm1742952528237）：第一个错误记录给出消息和 SQLSTATE，跳过它前面的警告。没有错误的记录被拒绝。测试 `first_error_message_of_sqlerror_hqm1742952528237`。
-  - 没有诊断记录的错误是 -10000，"Unable to retrieve ODBC error"，没有 SQLSTATE。
-  - `SELECT INTO` 的警告是 1 加上它的 SQLSTATE，行照样放进宿主变量。psqlODBC 把函数发出的警告给成 `01000`。测试 `warnings_of_select_into_through_odbc_fne1742952527671`。
-- 宿主变量以文本交给驱动程序，NULL 由指示变量给出。`COMP-1` 作为 `SQL_REAL`、`COMP-2` 作为 `SQL_DOUBLE`、`SQL TYPE BINARY(n)` 作为带全部字节的 `SQL_BINARY` 原样交给驱动程序（Visual COBOL 12.0 的 uie1742952528511；11.0 的 GUID-54084BF1：“OpenESQL 不做数据转换”）。测试 `floating_point_through_odbc_uie1742952528511`、`binary_columns_through_odbc_guid_54084bf1`。
-  - 大型机十六进制格式的 `COMP-1` 和 `COMP-2`（IBM 的规则，没有 Micro Focus 的规则时）作为 `SQL_DOUBLE` 交给驱动程序，即最接近其值的 double：`COMP-1` 中的 0.1 是 0.10000002384185791015625。测试 `hexadecimal_floating_point_through_odbc_uie1742952528511`。
-  - `SQL TYPE VARBINARY(n)`（`S9(4) COMP-5` 的 49 级长度和 49 级值，GUID-B5BE97B5）作为 `SQL_VARBINARY`、`SQL TYPE LONG-VARBINARY(n)`（`S9(9) COMP-5` 的长度，GUID-03F56450）作为 `SQL_LONGVARBINARY`，以其长度所计的字节交给驱动程序。取入时列以其字节原样放入，不做转换，设置长度，值的其余部分以 x"00" 填充；更长的列截断为值的长度，带 `SQLWARN1` 和 SQLSTATE 01004，输入描述中更长的回答是错误（12.0 的 tvg1742952540748："OpenESQL does not perform data conversion"，较大的字段 "padded with null (x"00") bytes"）。测试 `varbinary_host_variables_of_open_esql_tvg1742952540748`（无数据库）和 `varbinary_through_odbc_tvg1742952540748`。
-  - `BINARY`、`VARBINARY` 和 `LONG-VARBINARY` 的字节原样发送，源程序是 Shift_JIS 时也一样。指示变量为 NULL 时不读取长度。测试 `binary_host_variables_by_their_bytes_tkm1742952540666_tvg1742952540748`。
-  - 由两个 49 级项目组成的集团项是 tvg1742952540748 的第三种形式，像 `VARBINARY` 一样接收二进制列。发送到字符列时作为 `VARCHAR`，发送到二进制列时作为 `SQL_VARBINARY`。页面指明动态 SQL 和 `ALLOWNULLCHAR` 可以把数据放入二进制列，所以在 `EXECUTE` 和 `OPEN` 的 `USING` 中以及有 `ALLOWNULLCHAR` 时这样发送；在其他静态语句中，二进制列以及不是文本的字节是点 `USQ110`。
-    - 类型由 `SQLDescribeParam` 得知。对于 PostgreSQL，只在字节不是 ASCII 或含有反斜杠时询问，因为其他字节两种方式都相同。
-    - 无法得知类型时，没有 `ALLOWNULLCHAR` 的静态语句把文本作为 `VARCHAR` 发送（xmk1742952487196）。`kind = "mysql"` 总是如此，因为没有核对过它的驱动程序。
-    - 在动态 SQL 中和有 `ALLOWNULLCHAR` 时，不是 ASCII 或含有反斜杠的字节这时是点 `USQ113`：默认拒绝，`unguaranteed` 时作为 `VARCHAR` 发送。其他文本作为 `VARCHAR` 发送；PostgreSQL 以外的服务器的二进制列如何处理它，没有核对过。测试 `level_49_text_of_unknown_type_through_odbc_usq113_xmk1742952487196`。
-    - 源程序的编码不是 UTF-8（例如 Shift_JIS）时，不是 ASCII 的字节原样发送到二进制列；发送到字符列时被拒绝，因为不知道客户端的代码页。测试 `level_49_group_through_odbc_tvg1742952540748`。
-    - 询问时 PostgreSQL 对语句本身给出的错误（例如表不存在时的 42P01）就是该语句的错误：程序得到 SQLCODE -10000 和这个 SQLSTATE，`WHENEVER SQLERROR` 起作用。42P18 是 PostgreSQL 无法给出类型（`:VX IS NULL`），只表示类型未知。对于其他服务器，只有连接中断（类 08）、表不存在（42S02）和列不存在（42S22）是语句的错误；对此只有单元测试 `errors_of_a_statement_which_is_described_hqm1742952528237`。测试 `errors_of_the_server_for_level_49_text_through_odbc_hqm1742952528237`。
-    - 测试 `level_49_text_into_binary_columns_through_odbc_tvg1742952540748`、 `level_49_group_gets_a_binary_column_tvg1742952540748`、`level_49_group_through_odbc_tvg1742952540748`。
-  - `VARBINARY` 和 `LONG-VARBINARY` 的声明在使用 OpenESQL 时，以及方言 MF 没有指定预编译器时，生成 OpenESQL 的项目；其他情况生成 Db2 的项目（SC27-8845-02，Table 61）。`SQL TYPE IS ROWID` 被拒绝，因为它是 "Valid for DB2 ECM but only for DB2 for z/OS servers"（rno1742952542912、eqd1742952542107）。测试 `sql_types_by_precompiler_guid_03f56450_guid_b5be97b5_rno1742952542912`、`rowid_of_db2_ecm_rno1742952542912_eqd1742952542107`。
-  - `PIC X` 宿主变量按 `PICXBINDING` 发送（Visual COBOL 12.0 的 ski1742952487030，11.0 的 GUID-B62C5427）。`DEFAULT` 去掉末尾空格，全是空格时发送一个空格，作为定长数据（`SQL_CHAR`）。`PAD` 和 `FIXED` 保留空格，作为定长数据。`TRIM` 和 `VARIABLE` 与 `DEFAULT` 相同，但作为变长数据（`SQL_VARCHAR`）。`TRIMALL` 对全是空格的变量发送空字符串。测试 `picxbinding_through_odbc_ski1742952487030`。`DETECTDATE` 转换过的日期、时间或时间戳，在 `PAD` 和 `FIXED` 时用空格补足到宿主变量的长度，其他值时末尾没有空格。测试 `detectdate_server_through_odbc_xcz1742952523748`。
-  - 对 SQL Server，`DEFAULT` 在 SBCS 区域设置下发送定长数据，在 DBCS 区域设置下发送变长数据。描述没有给出区域设置，所以 `DEFAULT` 且 `kind = "sqlserver"` 时的 `PIC X` 宿主变量被拒绝。
-  - 对未打开的游标，或已被 `COMMIT`、`ROLLBACK` 关闭的游标执行 `CLOSE` 会被拒绝，因为页面没有给出它的 SQLCODE；没有 `ANSI92ENTRY` 时的 `FETCH` 也一样。
-  - 长于 `SQLGetData` 缓冲区的值分段读取，驱动程序给出长度 `SQL_NO_TOTAL` 时也一样；其他负的长度被拒绝（测试 `lengths_of_sqlgetdata_with_sql_no_total`）。除了二进制列和给 `COMP-1`、`COMP-2` 的浮点列（见下），列以文本（`SQL_C_CHAR`）返回：数字按其数字，日期、时间和时间戳作为日期时间，由 [日期和时间](#日期和时间) 放进 `PIC X`；时间戳带驱动程序给出的 1 到 9 位小数秒。它们与答案中的相同值一样放进宿主变量，包括指示变量和 NULL（测试 `nulls_and_timestamps_through_odbc_guid_e8bbd698_hrdbrhesql13`）。长于其 `PIC X` 宿主变量的日期、时间或时间戳被拒绝，对宿主变量过大的数字、在 `FETCH` 以外给没有指示变量的宿主变量的 NULL 也被拒绝（[游标的错误、NULL 和 EXECUTE IMMEDIATE](#游标的错误null-和-execute-immediate)）。给非数字宿主变量（如 `PIC X`）的数字被拒绝，无论来自列还是例程：页面中数字只对应数字宿主变量（uie1742952528511），没有页面说明数字会怎样写成字符（[查找记录](../../evidence/sql.md#openesql-numbers-into-characters)）；在 SQL 中用 CAST 可以得到字符。`NaN` 暂时被拒绝，答案中没有的形式的日期或时间也一样（测试 `cells_of_the_driver_hrdbrhesql13`）；psqlODBC 把 `infinity` 给成 9999-12-31 23:59:59。测试 `not_done_through_odbc_yet_hrdbrhsqlo0b`。
-    - 把数字放入 `PIC X` 时，程序停止，消息为 `not supported: the number 5 which the database gives for QTY-TEXT, which is no numeric host variable, …`，后面是该语句。请改用数字宿主变量，或让数据库按它自己的形式写成字符：
+  - `SELECT INTO` 找到的行数等于它处理的元素个数（表的大小和 `FOR` 中较小的一个）时填满这些元素；没有行是 100 和 `02000`，`SQLERRD(3)` 为 0；找到多少行，`SQLERRD(3)` 就是多少。`SELECT` 和 `WITH ... SELECT` 按这条规则，在运行、编译后的程序、Java 和经 ODBC 的数据库中都一样。
+  - 行多于元素时：表得到前 n 行，`SQLERRD(3)` 为 n，语句按它的指令结束（SELECT INTO，Visual COBOL 11.0 和 12.0 的 ahi1742952516498；Host Arrays，12.0 的 lld1742952467952；Server Express 4.0 SP2 的 dbhost.htm；The SQLCA Data Structure，12.0 的 iaf1742952518103；ホスト配列，11.0 的 BKDBDBHOSTU002）：
 
-      ```cobol
+    | 指令 | SQLCODE | SQLSTATE | SQLWARN4 |
+    | --- | --- | --- | --- |
+    | 无，且没有 `ANSI92ENTRY` | +1 | 21000 | W |
+    | `CHECKSINGLETON` | -811 | 21000 | W |
+    | `NOCHECKSINGLETON` | 0 | 00000 | 空格 |
+    | `ANSI92ENTRY`，没有 `CHECKSINGLETON` 或 `NOCHECKSINGLETON` | -1 | 21000 | W |
+
+    `CHECKSINGLETON` 优先于 `ANSI92ENTRY`，`ANSI92ENTRY` 加 `NOCHECKSINGLETON` 仍为 0 和 `00000`（CHECKSINGLETON，HRDBRHSQLO0B；ANSI92ENTRY，HRDBRHSQLO05，11.0）。描述中的回答说出了 `sqlcode` 时，保留它的结束值和前 n 行；它后面的行不会被查看。页面中的 `DIALECT=MAINFRAME` 是 Enterprise Developer 的选项，在 `SQL(DIALECT=...)` 转换时被拒绝（HRDBRHSQLO03），不会走到。
+  - 行少于元素但不为零时：没有页面给出 SQLCODE。这是点 `USQ086`（[手册未规定的行为](../../unspecified-behaviour.md)）；在 `unguaranteed` 下为 0 和 `00000`，`SQLERRD(3)` 为给出的行数，没有警告。说到了 `sqlcode` 的描述中的回答保留它的结束值，在默认级别也运行。0 行是 100 和 `02000`。
+  - `USQ085`（找到更多行的 `SELECT INTO`）由页面确定，已经退役：项目文件或 `--unspecified` 仍然设置它或其旧名 `unspecified.sql.openesql-select-into-tables-more-rows` 时，在运行之前停止，并给出 `USQ085 is no longer a point, so remove this setting: ...`（写出所写名字）。测试 `select_into_host_tables_open_esql_ahi1742952516498`、`select_into_host_tables_directives_hrdbrhsqlo0b_hrdbrhsqlo05`、`select_into_host_tables_fewer_rows_usq086`、`select_into_host_tables_of_pro_cobol_unchanged_7_6`、`select_into_host_tables_in_check_lint_and_graph_ahi1742952516498`、`host_tables_through_odbc_hrdbrhesql0k`、`examples_of_host_tables_of_the_guide_ahi1742952516498`、`retired_usq085_setting_is_refused`、`sql-host-tables-mf`、`sql-host-tables-fewer-usq086-mf`。
+cobol
             * 被拒绝：QTY 是数字，QTY-TEXT 是 PIC X(10)
                  EXEC SQL SELECT QTY INTO :QTY-TEXT FROM STOCK END-EXEC
             * 可以
@@ -794,3 +731,116 @@ SQLCODE 和 SQLSTATE 来自驱动的诊断信息：
 - 在询问驱动程序之前被拒绝：无符号压缩十进制宿主变量（uie1742952528511）；`kind = "postgresql"` 时的 `ALLOWNULLCHAR`（HRDBRHSQLO04）；`AT`；需要 `kind = "oracle"` 的 Pro\*COBOL 语句，以及既非 OpenESQL 也非 Pro\*COBOL 的语句；`kind = "oracle"` 时的 OpenESQL。测试 `open_esql_through_odbc_without_a_driver_bcj1764777205979`。
 - `INIT=S` 和 `INIT=X` 在任何运行中都被拒绝（测试 `other_options_of_open_esql`）。
 - 尚未实现、因而被拒绝：`INSERT`、搜索式 `UPDATE` 或 `DELETE`、`SELECT INTO`、`FETCH NEXT`、`CALL` 以及已准备 `INSERT`、`UPDATE`、`DELETE` 或调用的 `EXECUTE` 以外的语句的宿主表，`NEXT`、`PRIOR`、`FIRST`、`LAST` 以外的 `FETCH`，`AT`，不是 SQL 的 OpenESQL 语句（如 `BEGIN TRAN`、`QUERY ODBC`），宿主变量表的其余部分，以及 Java 翻译：它把 `[database]` 的 ODBC kind 作为尚未实现拒绝（测试 `java_refuses_openesql_through_odbc_bcj1764777205979`）。`CONNECT` 之后的这些语句在驱动程序执行之前被拒绝（测试 `not_done_through_odbc_yet_hrdbrhsqlo0b`）。
+  - 点 `USQ087`：多组中的一组发生驱动程序错误，此时之前的各组已经执行。OpenESQL 把宿主表作为数组绑定（`PARAMARRAY`，默认，HRDBRHSQLO0V），所以由驱动程序决定是否执行其余各组，而没有页面给出这时的 SQLCODE 和 `SQLERRD(3)`。在每个级别都被拒绝。
+  - `DELETE` 的 `SQLERRD(3)` 是“受影响的行数”（Visual COBOL 12.0 的 iaf1742952518103），因为它自己的页面没有说明。
+  - `FETCH NEXT`（唯一能放进表的 `FETCH`）逐行取得下面的行，个数等于它处理的元素个数。`SQLERRD(3)` 是它“实际取得的行数”，不含之前的 `FETCH` 语句的行。没有行是 100 和 `02000`，表保持原值。驱动程序在到达行尾时给出的警告不会被读取，程序也看不到它，因为点 `USQ089` 和 `USQ092` 会拒绝能显示它的情况。
+  - 点 `USQ089`：取到了行但少于元素个数，无论是因为行已取完，还是在取到一些行之后驱动程序出错。在每个级别都被拒绝，在表得到任何值之前。
+  - `USING` 中带表的已准备 `INSERT`、`UPDATE` 或 `DELETE` 的 `EXECUTE`，对表的每组元素各执行一次，组数为表的元素个数或 `FOR` 给出的个数，即“处理的宿主数组元素的最大个数”（EXECUTE，Visual COBOL 12.0 的 xhp1742952515067，11.0 的 HRDBRHESQL0G）。宿主数组用一条语句执行“多次 CALL、EXECUTE、INSERT 或 UPDATE 操作”（ホスト配列，11.0 的 BKDBDBHOSTU002）。`SQLERRD(3)`、100 和点 `USQ087` 与程序中直接写出的语句相同；只有一组且失败时是驱动程序的错误。测试 `execute_with_host_tables_through_odbc_xhp1742952515067`。
+  - 在询问驱动程序之前被拒绝：返回结果集的已准备语句、或 `INSERT`、`UPDATE`、`DELETE` 以外的已准备语句的 `EXECUTE` 在 `USING` 中带表，以及其他语句的宿主表。`CALL` 的宿主表见下。
+- `CALL`（Visual COBOL 12.0 的 iaq1742951816041）和 `EXECSP`（gmc1742952483983）以 ODBC 的转义序列 `{? = call name(...)}` 交给驱动程序；对 PostgreSQL 则以 SQL 发送。测试 `calls_through_odbc_iaq1742951816041`、`calls_of_stored_procedures_iaq1742951816041_gmc1742952483983`。
+  - 对 PostgreSQL，过程以 `CALL name(...)` 发送，只返回的参数写为 NULL；函数以 `SELECT * FROM name(...)` 发送。psqlODBC 只把转义序列当作函数调用，过程会以 42809 失败。每次调用前在 `pg_proc` 中查询该名称是否为过程，以及它的参数。
+  - 按参数的个数和名称只有一个例程符合调用时：数字转换为该参数的类型，因为 PostgreSQL 不会为 `numeric` 找到参数为 `INTEGER` 的例程（42883），带小数的值由 PostgreSQL 舍入，例如对 `INTEGER` 从 2.5 变为 3；哪些参数返回，调用与例程必须一致，否则在调用之前拒绝（见下）。测试 `numbers_for_routines_of_postgresql_through_odbc_iaq1742951816041`、`calls_and_routines_of_postgresql_iaq1742951816041`。
+  - 有多个例程（过程和函数一视同仁）符合时，调用 PostgreSQL 按类型会选择的那一个（其文档 10.3 “Function Type Resolution”）。返回的参数在调用之前与它比较，所以 `CALL P(:X, :Y OUT)` 不会把第一个 `INOUT` 参数的值放入 `Y`。测试 `overloads_of_postgresql_through_odbc_iaq1742951816041_uie1742952528511`、`routines_which_postgresql_chooses_iaq1742951816041_uie1742952528511`。
+- 同名例程不止一个时（包括参数个数不同的），值都转换为被调用例程的类型，所以不会运行其他例程。参数本身不接受的值不转换：对 `P(INTEGER)` 使用 `CALL P(4.5)` 仍是 PostgreSQL 的错误 42883。测试 `routines_not_known_before_the_call_through_odbc_iaq1742951816041`。
+- 数字的类型是页面为其宿主变量给出的类型：带 `COMP`、`COMP-5` 或 `BINARY` 的 `PIC S9(4)` 是 `SMALLINT`（jaa1742952539433），带这些的 `PIC S9(9)` 是 `INTEGER`（kpz1742952539497），`PIC S9(18) COMP-5` 是 `BIGINT`（ocn1742952539566；前两种和 `COMP-3` 也见 uie1742952528511）。`COMP-X` 和 `PIC X(n) COMP-5` 按 2、4、8 字节与上述相同。页面没有列出 `PIC S9(7) COMP-5`；它是 `INTEGER`，是这里根据 “a 4-byte integer” 得出的结论，其他 2、4、8 字节的 PICTURE 也是如此，例如有 `IBMCOMP` 时的 `PIC S9(6) COMP-5`。因此在 `P(INTEGER)` 与 `P(NUMERIC)` 之间，`PIC S9(9) COMP-5` 找到前者，`PIC S9(9) COMP-3` 找到后者。测试 `integers_for_routines_of_postgresql_through_odbc_uie1742952528511_jaa1742952539433_kpz1742952539497_ocn1742952539566`。
+- 其他数字都是 `numeric`，与驱动程序发送的一样，包括这些页面都没有列出的 `PIC S9(18) COMP`、页面同时列为 `BIGINT` 和 `DECIMAL` 的 `PIC S9(18) COMP-3`，以及 1、3、5、6、7 字节的数字，例如没有 `IBMCOMP` 时的 `PIC S9(6) COMP-5`。整数类型无法决定例程时也是如此：在 `P(NUMERIC)` 与 `P(INTEGER)` 之间，`PIC S9(4) COMP-5` 找到前者。只有没有例程接受它时，不带小数的数字才取其位数对应的整数类型：在 `P(INTEGER)` 与 `P(TEXT)` 之间，`PIC S9(9) COMP-3` 找到前者。`P(INTEGER)` 与 `P(BIGINT)` 对 `SMALLINT` 同样合适，`PIC S9(4)` 找不到其中任何一个。
+- 调用之前无法得知选择时（参数是表达式、`anyelement` 等伪类型、两个模式中类型相同的例程、给文本参数的字节），由 PostgreSQL 选择，再由行的列名判断是哪个例程：列名是例程参数的名称，结果的列名则是函数的名称。语句准备好之后（SQLPrepare、SQLDescribeCol），例程运行之前，psqlODBC 就给出这些列名。测试 `routines_not_known_before_the_call_through_odbc_iaq1742951816041`。类型无法决定时，调用唯一不带 `VARIADIC` 的例程，但参数是表达式时除外。没有任何例程与调用一致时，在调用之前拒绝，多个例程中的一个接受送出的值但没有对应 `OUT` 的内容时也是如此（名称只有一个例程时，它的结果或 `TABLE` 的列给 `OUT` 参数）；列名表明所选例程与调用不一致，或无法表明是哪一个时，同样在调用之前拒绝。
+- PostgreSQL 找不到例程时，它的错误就是该语句的错误，表达式中的数字也是如此：对 `F(INTEGER)` 使用 `F(:H)` 得到 42883。
+  - `VARIADIC` 接受一个或多个值，只能按位置给出；有默认值时可以省略。`pg_temp.名称` 是会话自己的例程。返回 `void` 的函数不给出结果集，所以不需要游标。测试 `overloads_of_postgresql_through_odbc_iaq1742951816041_uie1742952528511`。
+  - `OUT` 和 `INOUT` 可以互相代替，如 `CALL` 页面的示例；写 `OUT` 时过程得到 NULL。数据库中为 `OUT` 的参数，即使调用写 `INOUT` 也得到 NULL，因为 PostgreSQL 不把它的值交给过程（“CALL”）：`PIC X` 中的空格不必是 `DATE`。对返回的参数写 `IN`、不写方向或给出字面量时拒绝，对不返回的参数写 `OUT` 或 `INOUT` 时也拒绝。游标可以只发送 `INOUT` 参数，这时返回的行就是结果集。`EXECSP` 的 `OUT` 和 `OUTPUT`（gmc1742952483983）与 `CALL` 的相同，对 `INOUT` 参数也是如此：页面为两种语句给出同样的方向关键字（Net Express 5.1 的 `dbesql.htm`，Enterprise Developer 2.2 Update 2 的 BKDBDBESQL）。测试 `directions_of_parameters_of_postgresql_through_odbc_iaq1742951816041_gmc1742952483983`。
+  - 返回的值取自 PostgreSQL 给出的那一行，按过程声明参数的顺序或按参数名称对应。如果该行的列与接收它们的宿主变量不是一一对应，则拒绝；只有从该行才能看出时，在调用之后拒绝。结果与返回的参数同时出现时，在调用之前拒绝，因为 PostgreSQL 的函数不会两者都有。测试 `calls_of_postgresql_through_odbc_iaq1742951816041`、`calls_for_postgresql_iaq1742951816041`。
+  - 参数是送出的（`IN`、`INPUT` 或不写）、返回的（`OUT`、`OUTPUT`）或两者兼有的（`INOUT`）。只返回的参数和结果在调用之前不读取。NULL 通过指示变量返回；没有指示变量时被拒绝。
+  - 字面量按原样送出。按名称给出的参数对 PostgreSQL 是 `name => ?`，对其他服务器因未核对而被拒绝。`WITH RECOMPILE` 被忽略。
+  - 被拒绝：省略的参数、字面量之后的方向、作为参数的 `DECLARE CURSOR`，以及名称在宿主变量中的存储过程。
+  - 带宿主表时，对表的每组元素各调用一次，次数由 `FOR` 给出（yiw1742952217328）。多组中有一组出错是点 `USQ087`。测试 `calls_with_host_tables_through_odbc_yiw1742952217328`。
+- 存储过程的结果集需要一个用于其调用的游标，它是“forward only read only”的（yiw1742952217328）。测试 `result_sets_through_odbc_yiw1742952217328_qez1742952484255_hrdbrhesql0l`。
+  - `GET NEXT RESULT SET` 使下一个结果集可用，对含有多个查询的游标也是如此；没有下一个时给出 100 和 `02000`（qez1742952484255）。其间某条语句的行数不是结果集，会被跳过。对未打开的游标使用它会被拒绝。
+  - 结果和返回的参数由 `CLOSE` 给出，而不是 `OPEN`（OPEN，11.0 的 HRDBRHESQL0L）。
+- 对 PostgreSQL，这就是调用给出的那一行，`FETCH` 也可以读取它。函数为它们给出的不是恰好一行时，是点 `USQ114`，在 `CLOSE` 时拒绝。行的列与宿主变量不对应时，以此为由拒绝。测试 `close_of_a_call_with_other_than_one_row_through_odbc_usq114_hrdbrhesql0l`。
+- 有 `AUTOCOMMIT` 时，这样的 `CLOSE` 与所有游标的 `CLOSE` 一样被拒绝，因为 `OPEN` 之后的提交可能已经关闭了游标。测试 `changes_of_procedures_through_odbc_hrdbrhsqlo06`。
+  - 没有游标的 `CALL` 得到结果集是点 `USQ112`。对 PostgreSQL，调用函数而不给出接收结果的宿主变量（返回 `void` 的函数除外），或给出了但函数返回的不是恰好一行，也属于这种情况。
+  - 存储过程运行之后的拒绝会说明它所做修改的去向：有 `AUTOCOMMIT` 时保留，因为 “each SQL statement is treated as a separate transaction”（HRDBRHSQLO06）；没有时回滚。调用时不会关闭 `AUTOCOMMIT`，所以自己提交的 PostgreSQL 存储过程可以在它之下运行。测试 `changes_of_procedures_through_odbc_hrdbrhsqlo06`。
+  - 返回的日期、时间或时间戳与列中的一样，按 `DATE`、`TIME` 和 `TSTAMPSEP` 放入 `PIC X` 宿主变量（GUID-E8BBD698）。对于其他宿主变量，或长度不够的宿主变量，在调用之后拒绝。测试 `dates_from_routines_through_odbc_guid_e8bbd698_iaq1742951816041`。
+  - 返回的二进制值按二进制列处理：由两个 49 级项目组成的集团项和 `VARBINARY` 得到它的字节，没有 `PICXBINARY` 的 `PIC X` 是点 `USQ033`。对于 PostgreSQL，类型由它给出的行得知。对于其他服务器，类型由 `SQLDescribeParam` 得知；无法得知时，返回值的 `PIC X` 或 49 级参数在过程运行之前被拒绝，因为驱动程序可能把字节作为十六进制数字给出。`kind = "mysql"` 总是如此，因为没有核对过它的驱动程序。测试 `binary_parameters_through_odbc_tvg1742952540748_guid_4c913416`。
+  - 调用的游标若带有 `FORWARD` 以外的滚动选项、只读以外的并发或敏感性，会被拒绝。
+  - `OPEN` 的 `USING` 中的宿主表是点 `USQ090`，在程序转换为中间表示时、在每个级别都被拒绝，有没有数据库都一样：宿主数组的页面没有提到 `OPEN`，`OPEN` 也没有 `FOR`（12.0 的 xth1742952515813）。测试 `host_tables_in_open_of_open_esql_usq090`。
+- `SELECT INTO`：一行；没有行是 100；多于一行时保留第一行，按上文 `CHECKSINGLETON` 的规则（HRDBRHSQLO0B）。只有第一行放进宿主变量；第二行只用来说明还有更多行。带 `CHECKSINGLETON` 或 `ANSI92ENTRY` 时，单行 `SELECT INTO` 多于一行被拒绝，因为页面没有说宿主变量这时得到什么。测试 `select_into_and_cursors_through_odbc_hrdbrhsqlo0b`、`not_done_through_odbc_yet_hrdbrhsqlo0b`。
+- 查询的 `DECLARE CURSOR`、`OPEN`、`FETCH`（一行）和 `CLOSE`。最后一行之后 `FETCH` 是 100（HRDBRHESQL0I）。
+  - 对已打开的游标执行 `OPEN`，在它是错误的情况下（带 `ANSI92ENTRY` 或 `CHECKDUPCURSOR`，见上文），在数据库执行查询之前就给出该错误。测试 `open_again_with_ansi92entry_through_odbc_hrdbrhsqlo0a`。
+  - `OPEN` 在查询执行之前向驱动程序请求游标的类型、并发和敏感性，并把 COBOL 游标的名称作为它的游标名。测试 `scrollable_cursors_through_odbc_wyi1742952484157`、`cursors_through_odbc_by_behavior_hrdbrhsqlo08`。
+- 类型是 `DECLARE CURSOR` 的滚动选项（`KEYSET`、`DYNAMIC`、`STATIC`、`FORWARD`），即 ODBC 中同名的游标类型（DECLARE CURSOR，Visual COBOL 12.0 的 vrs1742952484075）。
+- 没有滚动选项时由 `BEHAVIOR` 决定：可更新的游标取 `UPD_CURSOR`，默认 `KEYSET`，SQL Server 上为 `DYNAMIC`；只读的游标取 `RO_CURSOR`，默认 `FORWARD`（HRDBRHSQLO08、BKDBDBESQL08F004、BKDBDBESQL08F006："standard ODBC types"）。`kind = "sqlserver"` 时没有 `RO_CURSOR` 的只读游标被拒绝：其默认值是 "FORWARD or IC_FH"（HRDBRHSQLO08），在支持 MARS 的连接上 `IC_FH` 变为 `FORWARD`（BKDBDBESQL08F004），而输入的描述没有说明连接是否支持 MARS。
+- 预备语句的游标（`DECLARE C CURSOR FOR S1`）在 `OPEN` 时按 `PREPARE` 的文本决定是否可更新，规则与静态 `DECLARE CURSOR` 的查询相同：其中的 `FOR UPDATE` 配合 `UPD_CURSOR` 和 `UPD_CONCURRENCY` 的行为与静态游标一样。测试 `cursor_types_and_concurrencies_through_odbc_bkdbdbesql08f004`。
+- 并发取 `DECLARE CURSOR` 的并发，否则可更新的游标取 `UPD_CONCURRENCY`，默认 `LOCK`（BKDBDBESQL08F005）；`LOCK` 是 `SQL_CONCUR_LOCK`，`OPTCC` 是 `SQL_CONCUR_ROWVER`，`OPTCCVAL` 是 `SQL_CONCUR_VALUES`。`OPTIMISTIC` "selects an optimistic concurrency mode (OPTCC or OPTCCVAL) that is supported by the driver"：取驱动程序对该游标类型支持的那一个。只读的游标保持 `SQL_CONCUR_READ_ONLY`。
+- `SENSITIVE` 和 `INSENSITIVE` 是 `SQL_ATTR_CURSOR_SENSITIVITY`。
+- 滚动游标的 `FETCH NEXT`、`PRIOR`、`FIRST` 和 `LAST` 通过 `SQLFetchScroll` 到达相应位置。那里没有行时，"SQLCODE is set to 100 and SQLSTATE is set to 02000"（FETCH，12.0 的 wyi1742952484157，11.0 的 HRDBRHESQL0I）。
+- 驱动程序不接受其中某项、或改用另一个值（`01S02`）时，在查询执行之前拒绝，因为页面没有说明此时 OpenESQL 怎么做。psqlODBC 接受 `STATIC`、`KEYSET` 和并发 `OPTCC`；对 `DYNAMIC` 给出另一种类型，对 `LOCK` 和 `OPTCCVAL` 给出另一种并发，也不接受敏感性（`HYC00`）。所以在 PostgreSQL 上，默认 `LOCK` 的 `FOR UPDATE` 游标被拒绝。每个属性设置后都会读回，驱动程序没有按设置保留的属性同样被拒绝（单元测试 `attributes_read_back_through_odbc_vrs1742952484075`）。查询执行时驱动程序的警告就是 `OPEN` 的警告：psqlODBC 对 `KEYSET` 或 `FORWARD` 配合 `OPTCC` 给出 `01S02`（"cursor updatability changed"），所以 `OPEN` 的 SQLCODE 是 1。测试 `cursor_types_and_concurrencies_through_odbc_bkdbdbesql08f004`。
+- 驱动程序支持多个可选项时的 `SCROLL` 和 `OPTIMISTIC`（psqlODBC 有 `KEYSET` 和 `STATIC`）是点 `USQ079`，因为没有页面说明 OpenESQL 选哪一个。默认在查询执行之前拒绝该游标；在 `unguaranteed` 时取驱动程序支持的 `KEYSET`、`STATIC`、`DYNAMIC` 中的第一个，`OPTCC` 先于 `OPTCCVAL`，并给出该点的警告。测试 `scrollable_cursors_through_odbc_wyi1742952484157`、`scroll_and_optimistic_options_through_odbc_vrs1742952484075`。
+- 同样在查询执行之前拒绝：驱动程序不支持任何可选项时的 `SCROLL` 和 `OPTIMISTIC`；`BEHAVIOR=UNOPTIMIZED` 使之滚动的游标，因为其类型取决于驱动程序是否有 `DYNAMIC`（HRDBRHESQL0Y）；没有滚动选项的 `DECLARE CURSOR` 中 `READ ONLY` 以外的并发，因为没有页面说明此时是否由 `UPD_CURSOR` 决定类型；SQL Server 专用的 `FASTFORWARD`、`RO_CURSOR=FF` 和 `IC_FH`；以及这四种以外的 `FETCH`，FETCH 的页面没有它们。
+- 打开的游标留在打开它的连接上：`FETCH` "automatically switches to the connection associated with the DECLARE CURSOR statement if different than the current connection, but only for the duration of the statement"（wyi1742952484157），`CLOSE` 关闭该连接上的 ODBC 语句。
+  - 定位 `UPDATE` 或 `DELETE`（`WHERE CURRENT OF` 某游标）按原样交给驱动程序，仅在该语句期间在游标的连接上执行（Visual COBOL 12.0 的 UPDATE (Positioned) bmh1742952517431、DELETE (Positioned) fut1742952514698）。测试 `positioned_update_through_odbc_bmh1742952517431`。字面量中的 `CURRENT OF` 不会使语句成为定位语句。
+- OpenESQL "sets ODBC cursor names to be the same as COBOL cursor names to facilitate positioned update and delete"（同上页面）。`CURSORCASE` 时是书写的名称；默认的 `NOCURSORCASE` 时是以大写书写的名称。
+- 驱动程序是否接受是驱动程序的事（"Not all drivers provide support for positioned update"），其错误就是该语句的错误。psqlODBC 只在连接字符串有 `UseDeclareFetch` 时支持；此时 PostgreSQL 把不带引号的名称折成小写，所以 `WHERE CURRENT OF C1` 是 `34000`，而 `CURSORCASE` 下的 `c1` 可以执行。
+- 在驱动程序执行之前拒绝：未打开的游标，因为页面没有给出其 SQLCODE；以及 `NOCURSORCASE` 下以小写书写的游标，因为没有页面说明其 ODBC 游标名是书写的名称还是大写。
+- 动态 SQL 中的定位语句在执行时按原样交给当前连接：`PREPARE` 可以在 `OPEN` 之前，每次 `FETCH` 之后的 `EXECUTE` 修改该行。驱动程序按名称查找游标。没有页面说动态 SQL 会切换到游标的连接，所以请先用 `SET CONNECTION` 设定。在该连接上没有打开的游标是驱动程序的错误，SQLCODE -10000，PostgreSQL 给出 `34000`，`COMMIT` 之后给出 `24000`；其他服务器的驱动程序在 `COMMIT` 之后可能仍接受该语句。与静态语句一样，psqlODBC 只有在连接字符串有 `UseDeclareFetch`、使用 `CURSORCASE` 且名称为小写时才能找到游标；缺少其中之一时也是 `34000`。`USING` 中的宿主表被拒绝："You cannot use host arrays with positioned update"。测试 `positioned_in_dynamic_sql_through_odbc_bmh1742952517431_fut1742952514698`。
+- SQLCODE 和 SQLSTATE 按上文来自驱动程序的诊断：`01` 是 1，其他类是 -10000，`IM` 被拒绝（测试 `sqlcode_of_sqlstate_fne1742952527671`）。消息进入 `SQLERRMC` 和 `MFSQLMESSAGETEXT`。
+  - 错误是 -10000，带 "The first error message returned by the ODBC call SQLError"（hqm1742952528237）：第一个错误记录给出消息和 SQLSTATE，跳过它前面的警告。没有错误的记录被拒绝。测试 `first_error_message_of_sqlerror_hqm1742952528237`。
+  - 没有诊断记录的错误是 -10000，"Unable to retrieve ODBC error"，没有 SQLSTATE。
+  - `SELECT INTO` 的警告是 1 加上它的 SQLSTATE，行照样放进宿主变量。psqlODBC 把函数发出的警告给成 `01000`。测试 `warnings_of_select_into_through_odbc_fne1742952527671`。
+- 宿主变量以文本交给驱动程序，NULL 由指示变量给出。`COMP-1` 作为 `SQL_REAL`、`COMP-2` 作为 `SQL_DOUBLE`、`SQL TYPE BINARY(n)` 作为带全部字节的 `SQL_BINARY` 原样交给驱动程序（Visual COBOL 12.0 的 uie1742952528511；11.0 的 GUID-54084BF1：“OpenESQL 不做数据转换”）。测试 `floating_point_through_odbc_uie1742952528511`、`binary_columns_through_odbc_guid_54084bf1`。
+  - 大型机十六进制格式的 `COMP-1` 和 `COMP-2`（IBM 的规则，没有 Micro Focus 的规则时）作为 `SQL_DOUBLE` 交给驱动程序，即最接近其值的 double：`COMP-1` 中的 0.1 是 0.10000002384185791015625。测试 `hexadecimal_floating_point_through_odbc_uie1742952528511`。
+  - `SQL TYPE VARBINARY(n)`（`S9(4) COMP-5` 的 49 级长度和 49 级值，GUID-B5BE97B5）作为 `SQL_VARBINARY`、`SQL TYPE LONG-VARBINARY(n)`（`S9(9) COMP-5` 的长度，GUID-03F56450）作为 `SQL_LONGVARBINARY`，以其长度所计的字节交给驱动程序。取入时列以其字节原样放入，不做转换，设置长度，值的其余部分以 x"00" 填充；更长的列截断为值的长度，带 `SQLWARN1` 和 SQLSTATE 01004，输入描述中更长的回答是错误（12.0 的 tvg1742952540748："OpenESQL does not perform data conversion"，较大的字段 "padded with null (x"00") bytes"）。测试 `varbinary_host_variables_of_open_esql_tvg1742952540748`（无数据库）和 `varbinary_through_odbc_tvg1742952540748`。
+  - `BINARY`、`VARBINARY` 和 `LONG-VARBINARY` 的字节原样发送，源程序是 Shift_JIS 时也一样。指示变量为 NULL 时不读取长度。测试 `binary_host_variables_by_their_bytes_tkm1742952540666_tvg1742952540748`。
+  - 由两个 49 级项目组成的集团项是 tvg1742952540748 的第三种形式，像 `VARBINARY` 一样接收二进制列。发送到字符列时作为 `VARCHAR`，发送到二进制列时作为 `SQL_VARBINARY`。页面指明动态 SQL 和 `ALLOWNULLCHAR` 可以把数据放入二进制列，所以在 `EXECUTE` 和 `OPEN` 的 `USING` 中以及有 `ALLOWNULLCHAR` 时这样发送；在其他静态语句中，二进制列以及不是文本的字节是点 `USQ110`。
+- 类型由 `SQLDescribeParam` 得知。对于 PostgreSQL，只在字节不是 ASCII 或含有反斜杠时询问，因为其他字节两种方式都相同。
+- 无法得知类型时，没有 `ALLOWNULLCHAR` 的静态语句把文本作为 `VARCHAR` 发送（xmk1742952487196）。`kind = "mysql"` 总是如此，因为没有核对过它的驱动程序。
+- 在动态 SQL 中和有 `ALLOWNULLCHAR` 时，不是 ASCII 或含有反斜杠的字节这时是点 `USQ113`：默认拒绝，`unguaranteed` 时作为 `VARCHAR` 发送。其他文本作为 `VARCHAR` 发送；PostgreSQL 以外的服务器的二进制列如何处理它，没有核对过。测试 `level_49_text_of_unknown_type_through_odbc_usq113_xmk1742952487196`。
+- 源程序的编码不是 UTF-8（例如 Shift_JIS）时，不是 ASCII 的字节原样发送到二进制列；发送到字符列时被拒绝，因为不知道客户端的代码页。测试 `level_49_group_through_odbc_tvg1742952540748`。
+- 询问时 PostgreSQL 对语句本身给出的错误（例如表不存在时的 42P01）就是该语句的错误：程序得到 SQLCODE -10000 和这个 SQLSTATE，`WHENEVER SQLERROR` 起作用。42P18 是 PostgreSQL 无法给出类型（`:VX IS NULL`），只表示类型未知。对于其他服务器，只有连接中断（类 08）、表不存在（42S02）和列不存在（42S22）是语句的错误；对此只有单元测试 `errors_of_a_statement_which_is_described_hqm1742952528237`。测试 `errors_of_the_server_for_level_49_text_through_odbc_hqm1742952528237`。
+- 测试 `level_49_text_into_binary_columns_through_odbc_tvg1742952540748`、 `level_49_group_gets_a_binary_column_tvg1742952540748`、`level_49_group_through_odbc_tvg1742952540748`。
+  - `VARBINARY` 和 `LONG-VARBINARY` 的声明在使用 OpenESQL 时，以及方言 MF 没有指定预编译器时，生成 OpenESQL 的项目；其他情况生成 Db2 的项目（SC27-8845-02，Table 61）。`SQL TYPE IS ROWID` 被拒绝，因为它是 "Valid for DB2 ECM but only for DB2 for z/OS servers"（rno1742952542912、eqd1742952542107）。测试 `sql_types_by_precompiler_guid_03f56450_guid_b5be97b5_rno1742952542912`、`rowid_of_db2_ecm_rno1742952542912_eqd1742952542107`。
+  - `PIC X` 宿主变量按 `PICXBINDING` 发送（Visual COBOL 12.0 的 ski1742952487030，11.0 的 GUID-B62C5427）。`DEFAULT` 去掉末尾空格，全是空格时发送一个空格，作为定长数据（`SQL_CHAR`）。`PAD` 和 `FIXED` 保留空格，作为定长数据。`TRIM` 和 `VARIABLE` 与 `DEFAULT` 相同，但作为变长数据（`SQL_VARCHAR`）。`TRIMALL` 对全是空格的变量发送空字符串。测试 `picxbinding_through_odbc_ski1742952487030`。`DETECTDATE` 转换过的日期、时间或时间戳，在 `PAD` 和 `FIXED` 时用空格补足到宿主变量的长度，其他值时末尾没有空格。测试 `detectdate_server_through_odbc_xcz1742952523748`。
+  - 对 SQL Server，`DEFAULT` 在 SBCS 区域设置下发送定长数据，在 DBCS 区域设置下发送变长数据。描述没有给出区域设置，所以 `DEFAULT` 且 `kind = "sqlserver"` 时的 `PIC X` 宿主变量被拒绝。
+  - 对未打开的游标，或已被 `COMMIT`、`ROLLBACK` 关闭的游标执行 `CLOSE` 会被拒绝，因为页面没有给出它的 SQLCODE；没有 `ANSI92ENTRY` 时的 `FETCH` 也一样。
+  - 长于 `SQLGetData` 缓冲区的值分段读取，驱动程序给出长度 `SQL_NO_TOTAL` 时也一样；其他负的长度被拒绝（测试 `lengths_of_sqlgetdata_with_sql_no_total`）。除了二进制列和给 `COMP-1`、`COMP-2` 的浮点列（见下），列以文本（`SQL_C_CHAR`）返回：数字按其数字，日期、时间和时间戳作为日期时间，由 [日期和时间](#日期和时间) 放进 `PIC X`；时间戳带驱动程序给出的 1 到 9 位小数秒。它们与答案中的相同值一样放进宿主变量，包括指示变量和 NULL（测试 `nulls_and_timestamps_through_odbc_guid_e8bbd698_hrdbrhesql13`）。长于其 `PIC X` 宿主变量的日期、时间或时间戳被拒绝，对宿主变量过大的数字、在 `FETCH` 以外给没有指示变量的宿主变量的 NULL 也被拒绝（[游标的错误、NULL 和 EXECUTE IMMEDIATE](#游标的错误null-和-execute-immediate)）。给非数字宿主变量（如 `PIC X`）的数字被拒绝，无论来自列还是例程：页面中数字只对应数字宿主变量（uie1742952528511），没有页面说明数字会怎样写成字符（[查找记录](../../evidence/sql.md#openesql-numbers-into-characters)）；在 SQL 中用 CAST 可以得到字符。`NaN` 暂时被拒绝，答案中没有的形式的日期或时间也一样（测试 `cells_of_the_driver_hrdbrhesql13`）；psqlODBC 把 `infinity` 给成 9999-12-31 23:59:59。测试 `not_done_through_odbc_yet_hrdbrhsqlo0b`。
+- 把数字放入 `PIC X` 时，程序停止，消息为 `not supported: the number 5 which the database gives for QTY-TEXT, which is no numeric host variable, …`，后面是该语句。请改用数字宿主变量，或让数据库按它自己的形式写成字符：
+
+  ```
+
+## SELECT INTO 宿主表
+
+下面是带描述文件回答的 `SELECT INTO` 宿主表示例：
+
+<!-- select-into-host-tables: cobol -->
+```cobol
+>>SOURCE FORMAT FREE
+$SET SQL(GEN-SQLCA)
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SELECTIN.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+77 SQLSTATE PIC X(5).
+01 SQLCODE PIC S9(9) COMP-5.
+01 NUMS.
+   05 NUM PIC S9(4) COMP OCCURS 3.
+PROCEDURE DIVISION.
+    MOVE 0 TO NUM(1) NUM(2) NUM(3)
+    EXEC SQL SELECT K INTO :NUM FROM T END-EXEC
+    DISPLAY SQLCODE ' ' SQLSTATE ' ' '[' SQLWARN4 ']' ' ' SQLERRD(3)
+            ' ' NUM(1) NUM(2) NUM(3)
+    STOP RUN.
+```
+当 `T` 有 4 行时，它显示 `+0000000001 21000 [W] +0000000003 +0001+0002+0003`：
+<!-- select-into-host-tables: more -->
+```toml
+[[sql]]
+statement = "SELECT K INTO :NUM FROM T"
+rows = [[1], [2], [3], [4]]
+```
+有 2 行时在默认级别被拒绝（`USQ086`）；带 `--unspecified USQ086=unguaranteed` 时显示 `+0000000000 00000 [ ] +0000000002 +0001+0002+0000`：
+<!-- select-into-host-tables: fewer -->
+```toml
+[[sql]]
+statement = "SELECT K INTO :NUM FROM T"
+rows = [[1], [2]]
+```
