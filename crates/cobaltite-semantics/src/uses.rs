@@ -10,6 +10,7 @@ use std::cell::OnceCell;
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
+use cobaltite_core::data::TokenRef;
 use cobaltite_core::trees::Tree;
 
 use crate::calls::{ArgumentId, Depends, Effect, Pending};
@@ -557,8 +558,14 @@ impl<'a> Finder<'a> {
             Outcome::Ambiguous(all) => (all, false),
             _ => return,
         };
+        let here = Here::of(node);
+        let answer = here.answer();
+        let used = match answer {
+            Some(Answer::Uses(a)) => a,
+            _ => Access::Any,
+        };
         for &t in targets {
-            if matches!(by_place(&crate::uses::place(node)), Some(Answer::NoUse(_))) {
+            if matches!(answer, Some(Answer::NoUse(_))) {
                 continue;
             }
             if let Definition::Index(index) = t.definition {
@@ -599,17 +606,16 @@ impl<'a> Finder<'a> {
                             }
                             continue;
                         }
-                        let mut access = if known { crate::prototypes::access(&self.model.programs[self.id], node, access(node)) } else { Access::Any };
+                        let mut access = if known { crate::prototypes::access(&self.model.programs[self.id], node, used) } else { Access::Any };
                         let is_dynamic = matches!(t.definition, Definition::Item(i) if access == Access::Length && has_dynamic_length(&self.model.programs[t.program], i));
                         if is_dynamic {
                             access = Access::Read;
                         }
                         // [MF] SET SIZE OF an item with DYNAMIC LENGTH sets its length, as UP and DOWN BY do (djy1776928851455);
                         // an array of managed COBOL, whose length cannot change, stays a write.
-                        if matches!(t.definition, Definition::Item(_) if path(node).first().is_some_and(|s| s.is_node_named("setStatement")))
+                        if matches!(t.definition, Definition::Item(_) if here.path.first().is_some_and(|s| s.is_node_named("setStatement")))
                         {
-                            let p = self::place(node);
-                            let is_set_size = p.number == 1 && p.phrase.iter().any(|w| w == "SIZE");
+                            let is_set_size = here.number() == 1 && here.said(&["SIZE"]);
                             if is_set_size {
                                 let dynamic = matches!(t.definition, Definition::Item(i) if has_dynamic_length(&self.model.programs[t.program], i));
                                 if access == Access::Update && !dynamic {
@@ -628,10 +634,10 @@ impl<'a> Finder<'a> {
                             }
                             let from = self.found[t.program].len();
                             self.add(t, access, node, place.step);
-                            if is_told_only(node) {
+                            if is_told_only(&here) {
                                 self.found[t.program][from..].iter_mut().for_each(|u| u.told_only = true);
                             }
-                            if keeps_value(node) {
+                            if keeps_value(&here) {
                                 self.found[t.program][from..].iter_mut().for_each(|u| u.may_keep = true);
                             }
                         }
@@ -1382,53 +1388,33 @@ pub enum Answer {
 }
 
 /// The words of the rule `parent` before its child `child`, upper case, without punctuation.
-fn tokens_before(parent: &Rc<Tree>, child: &Rc<Tree>) -> Vec<String> {
-    let mut out = Vec::new();
-    for c in parent.children() {
-        if Rc::ptr_eq(&c, child) {
-            break;
-        }
-        if let Some(t) = c.token().filter(|t| counts(t)) {
-            let text = t.text().to_uppercase();
-            if text.chars().any(|ch| ch.is_alphabetic()) {
-                out.push(text);
-            }
-        }
-    }
-    out
+/// The children of a node, without a new list of them.
+fn each_child(node: &Tree) -> impl DoubleEndedIterator<Item = Rc<Tree>> + '_ {
+    (0..node.child_count()).filter_map(|i| node.child(i as isize))
 }
 
-/// The words before the name in each rule on its way down.
-fn path_words(path: &[Rc<Tree>]) -> Vec<String> {
-    let mut out = Vec::new();
-    for i in 0..path.len().saturating_sub(1) {
-        out.extend(tokens_before(&path[i], &path[i + 1]));
-    }
-    out
+/// The children of `parent` before `child`.
+fn before<'a>(parent: &'a Tree, child: &'a Rc<Tree>) -> impl Iterator<Item = Rc<Tree>> + 'a {
+    each_child(parent).take_while(move |c| !Rc::ptr_eq(c, child))
 }
 
-/// The words since the operand before, the last two; a list keeps those of its first name.
-fn phrase_before(parent: &Rc<Tree>, child: &Rc<Tree>) -> Vec<String> {
-    let mut run: Vec<String> = Vec::new();
-    let mut after = false;
-    for c in parent.children() {
-        if Rc::ptr_eq(&c, child) {
-            break;
-        }
-        if let Some(t) = c.token() {
-            if counts(&t) && t.text().chars().any(|ch| ch.is_alphabetic()) {
-                if after {
-                    run.clear();
-                }
-                after = false;
-                run.push(t.text().to_uppercase());
-            }
-        } else if c.is_node() {
-            after = true;
-        }
+/// Whether the token is a word of the program: it counts and has a letter.
+fn is_a_word(t: &TokenRef) -> bool {
+    counts(t) && t.text().chars().any(char::is_alphabetic)
+}
+
+/// Whether the token is the word `word`, which is in capitals, in any case.
+fn is_said(t: &TokenRef, word: &str) -> bool {
+    let text = t.text();
+    if text.is_ascii() {
+        text.eq_ignore_ascii_case(word)
+    } else {
+        text.to_uppercase() == word
     }
-    let n = run.len().saturating_sub(2);
-    run.split_off(n)
+}
+
+fn one_of<'a>(t: &TokenRef, words: &[&'a str]) -> Option<&'a str> {
+    words.iter().copied().find(|w| is_said(t, w))
 }
 
 fn is_name_alone(e: &Rc<Tree>) -> bool {
@@ -1439,12 +1425,9 @@ fn is_name_alone(e: &Rc<Tree>) -> bool {
 /// Which operand the child is since the last word of its rule, capped at 3.
 fn number_before(parent: &Rc<Tree>, child: &Rc<Tree>) -> usize {
     let mut n = 0usize;
-    for c in parent.children() {
-        if Rc::ptr_eq(&c, child) {
-            break;
-        }
+    for c in before(parent, child) {
         if let Some(t) = c.token() {
-            if counts(&t) && t.text().chars().any(|ch| ch.is_alphabetic()) {
+            if is_a_word(t) {
                 n = 0;
             }
         } else if c.is_node() {
@@ -1454,15 +1437,32 @@ fn number_before(parent: &Rc<Tree>, child: &Rc<Tree>) -> usize {
     (n + 1).min(3)
 }
 
-/// The word right behind a child in its rule, as `INVOKE A AS`.
-fn next_word(parent: &Rc<Tree>, child: &Rc<Tree>) -> Option<String> {
-    let children = parent.children();
-    let at = children.iter().position(|c| Rc::ptr_eq(c, child))?;
-    let next = children[at + 1..].iter().find(|c| c.token().is_none_or(|t| counts(t)))?;
-    next.token().filter(|t| counts(t)).map(|t| t.text().to_uppercase())
+/// The words since the operand before, the last two; a list keeps those of its first name.
+fn phrase_before(parent: &Rc<Tree>, child: &Rc<Tree>) -> [Option<TokenRef>; 2] {
+    let mut run = [None, None];
+    let mut after = false;
+    for c in before(parent, child) {
+        if let Some(t) = c.token() {
+            if is_a_word(t) {
+                if after {
+                    run = [None, None];
+                }
+                after = false;
+                run = [run[1].take(), Some(t.clone())];
+            }
+        } else if c.is_node() {
+            after = true;
+        }
+    }
+    run
 }
 
-/// The place of a name in the tree of a statement.
+/// The word right behind a child in its rule, as `INVOKE A AS`.
+fn next_word(parent: &Rc<Tree>, child: &Rc<Tree>) -> Option<TokenRef> {
+    let next = each_child(parent).skip_while(|c| !Rc::ptr_eq(c, child)).skip(1).find(|c| c.token().is_none_or(counts))?;
+    next.token().filter(|t| counts(t)).cloned()
+}
+
 /// Whether a node of this name is below `node`, not inside a statement nested in it.
 fn below_without_statements(node: &Rc<Tree>, name: &str) -> bool {
     node.children().iter().any(|c| {
@@ -1476,123 +1476,242 @@ fn below_without_statements(node: &Rc<Tree>, name: &str) -> bool {
     })
 }
 
-pub fn place(node: &Rc<Tree>) -> Place {
-    let path = path(node);
-    let rules: Vec<String> = path.iter().filter_map(|n| n.name().map(String::from)).collect();
-    let mut facts = std::collections::BTreeSet::new();
-    if let Some(s) = path.first() {
-        if s.has_child("corresponding") {
-            facts.insert("CORRESPONDING");
-        }
-        if s.has_child("giving") {
-            facts.insert("GIVING");
-        }
-        if s.has_child("cdName") {
-            facts.insert("CD");
-        }
-        if has_keyword(s, "FROM") {
-            facts.insert("FROM");
-        }
-        if has_keyword(s, "REPLACING") || s.has_child("replacingPhrase") {
-            facts.insert("REPLACING");
-        }
-        if has_keyword(s, "CONVERTING") || s.has_child("convertingPhrase") {
-            facts.insert("CONVERTING");
-        }
-        let current_update = path.iter().find(|n| n.is_node_named("acceptScreenFormat")).is_some_and(|f| below_without_statements(f, "updatePhrase"));
-        if has_keyword(s, "UPDATE") || current_update {
-            facts.insert("UPDATE");
-        }
-        if member_after(node).is_some() {
-            facts.insert("MEMBER_OWNER");
-        }
-        let last_group = path.iter().rposition(|n| n.is_node_named("managedArguments") || n.is_node_named("index"));
-        if let Some(i) = last_group.filter(|&i| path[i].is_node_named("managedArguments")) {
-            let marked = path.get(i + 1).filter(|a| a.is_node_named("managedArgument")).is_some_and(|a| {
-                a.child_tokens().iter().any(|t| t.text().eq_ignore_ascii_case("REFERENCE") || t.text().eq_ignore_ascii_case("OUTPUT"))
-            });
-            if marked {
-                facts.insert("PASSED");
+/// What [`by_place`] asks of the place of a name, beside its rules. A [`Place`] has all of it written out; [`Here`] looks in
+/// the tree for what is asked, when it is asked.
+trait Asked {
+    /// Whether one of these words is before the name in a rule on its way down.
+    fn has(&self, words: &[&str]) -> bool;
+    /// Whether the last of those words is this one.
+    fn last_is(&self, word: &str) -> bool;
+    /// The last of those words which is one of these.
+    fn last_of<'a>(&self, words: &[&'a str]) -> Option<&'a str>;
+    /// Whether one of these words is in the phrase of the name.
+    fn said(&self, words: &[&str]) -> bool;
+    fn number(&self) -> usize;
+    fn is_before(&self, word: &str) -> bool;
+    fn fact(&self, fact: &str) -> bool;
+    fn mark(&self) -> Option<Access>;
+}
+
+impl Asked for Place {
+    fn has(&self, words: &[&str]) -> bool {
+        self.words.iter().any(|w| words.contains(&w.as_str()))
+    }
+    fn last_is(&self, word: &str) -> bool {
+        self.words.last().is_some_and(|w| w == word)
+    }
+    fn last_of<'a>(&self, words: &[&'a str]) -> Option<&'a str> {
+        self.words.iter().rev().find_map(|w| words.iter().copied().find(|one| w == one))
+    }
+    fn said(&self, words: &[&str]) -> bool {
+        self.phrase.iter().any(|w| words.contains(&w.as_str()))
+    }
+    fn number(&self) -> usize {
+        self.number
+    }
+    fn is_before(&self, word: &str) -> bool {
+        self.next.as_deref() == Some(word)
+    }
+    fn fact(&self, fact: &str) -> bool {
+        self.facts.contains(fact)
+    }
+    fn mark(&self) -> Option<Access> {
+        self.mark
+    }
+}
+
+/// Every fact of a [`Place`].
+const FACTS: [&str; 19] = [
+    "CORRESPONDING", "GIVING", "CD", "FROM", "REPLACING", "CONVERTING", "UPDATE", "MEMBER_OWNER", "PASSED", "ALONE", "TO", "UP", "DOWN",
+    "PROGRAM_ADDRESS", "LENGTH", "KEYFEEDBACK", "FEEDBACKLEN", "SEGLENGTH", "KEYS",
+];
+
+/// The place of a name in the tree of a statement: the nodes from the statement down to it, and the name itself.
+struct Here<'a> {
+    node: &'a Rc<Tree>,
+    path: Vec<Rc<Tree>>,
+    measured: OnceCell<bool>,
+}
+
+impl<'a> Here<'a> {
+    fn of(node: &'a Rc<Tree>) -> Here<'a> {
+        Here { node, path: path(node), measured: OnceCell::new() }
+    }
+
+    fn rules(&self) -> Vec<&str> {
+        self.path.iter().filter_map(|n| n.name()).collect()
+    }
+
+    fn answer(&self) -> Option<Answer> {
+        decide(&self.rules(), self)
+    }
+
+    /// The words before the name in each rule on its way down, the innermost rule and the last word first.
+    fn words_back(&self) -> impl Iterator<Item = TokenRef> + '_ {
+        self.path.windows(2).rev().flat_map(|w| {
+            let at = each_child(&w[0]).position(|c| Rc::ptr_eq(&c, &w[1])).unwrap_or_else(|| w[0].child_count());
+            (0..at).rev().filter_map(|i| w[0].child(i as isize)?.token().filter(|t| is_a_word(t)).cloned())
+        })
+    }
+
+    /// Where the kind of name is on the way down.
+    fn kind_at(&self) -> Option<usize> {
+        self.path.iter().enumerate().skip(1).find(|(_, n)| n.name().is_some_and(is_name_kind)).map(|(i, _)| i)
+    }
+
+    fn phrase(&self) -> [Option<TokenRef>; 2] {
+        let Some(i) = self.kind_at() else { return [None, None] };
+        (1..=i).rev().map(|j| phrase_before(&self.path[j - 1], &self.path[j])).find(|w| w[1].is_some()).unwrap_or_default()
+    }
+
+    fn next(&self) -> Option<TokenRef> {
+        self.kind_at().and_then(|i| next_word(&self.path[i - 1], &self.path[i]))
+    }
+}
+
+impl Asked for Here<'_> {
+    fn has(&self, words: &[&str]) -> bool {
+        self.words_back().any(|t| one_of(&t, words).is_some())
+    }
+    fn last_is(&self, word: &str) -> bool {
+        self.words_back().next().is_some_and(|t| is_said(&t, word))
+    }
+    fn last_of<'b>(&self, words: &[&'b str]) -> Option<&'b str> {
+        self.words_back().find_map(|t| one_of(&t, words))
+    }
+    fn said(&self, words: &[&str]) -> bool {
+        self.phrase().iter().flatten().any(|t| one_of(t, words).is_some())
+    }
+    fn number(&self) -> usize {
+        self.kind_at().map_or(1, |i| number_before(&self.path[i - 1], &self.path[i]))
+    }
+    fn is_before(&self, word: &str) -> bool {
+        self.next().is_some_and(|t| is_said(&t, word))
+    }
+
+    fn fact(&self, fact: &str) -> bool {
+        let path = &self.path;
+        let Some(s) = path.first() else { return false };
+        match fact {
+            "CORRESPONDING" => s.has_child("corresponding"),
+            "GIVING" => s.has_child("giving"),
+            "CD" => s.has_child("cdName"),
+            "FROM" => has_keyword(s, "FROM"),
+            "REPLACING" => has_keyword(s, "REPLACING") || s.has_child("replacingPhrase"),
+            "CONVERTING" => has_keyword(s, "CONVERTING") || s.has_child("convertingPhrase"),
+            "UPDATE" => {
+                has_keyword(s, "UPDATE")
+                    || path.iter().find(|n| n.is_node_named("acceptScreenFormat")).is_some_and(|f| below_without_statements(f, "updatePhrase"))
             }
-        }
-        if s.is_node_named("enterStatement") && path.iter().find(|n| n.is_node_named("arithmeticExpression")).is_some_and(is_name_alone) {
-            facts.insert("ALONE");
-        }
-        let children = s.children();
-        let behind = path.get(1).and_then(|n| children.iter().position(|c| Rc::ptr_eq(c, n))).map_or(0, |i| i + 1);
-        let kind = children[behind..].iter().find_map(|c| [("to", "TO"), ("up", "UP"), ("down", "DOWN")].into_iter().find(|(n, _)| c.is_node_named(n)));
-        if let Some((_, fact)) = kind {
-            facts.insert(fact);
-        }
-        if path.iter().any(|n| is_program_address(n)) {
-            facts.insert("PROGRAM_ADDRESS");
-        }
-        if measures(node) {
-            facts.insert("LENGTH");
-        }
-        // The option name of EXEC DLI, which the statement's arm asks.
-        if path.first().is_some_and(|s| s.is_node_named("execDLIStatement")) {
-            if let Some(opt) = path.iter().find(|n| n.is_node_named("option")) {
-                if let Some(on) = opt.child_named("optionName") {
-                    let word = on.all_text().trim().to_uppercase();
-                    for w in ["KEYFEEDBACK", "FEEDBACKLEN", "SEGLENGTH", "LENGTH", "KEYS"] {
-                        if word == w {
-                            facts.insert(w);
-                        }
+            "MEMBER_OWNER" => member_after(self.node).is_some(),
+            "PASSED" => {
+                let last_group = path.iter().rposition(|n| n.is_node_named("managedArguments") || n.is_node_named("index"));
+                last_group.filter(|&i| path[i].is_node_named("managedArguments")).is_some_and(|i| {
+                    path.get(i + 1).filter(|a| a.is_node_named("managedArgument")).is_some_and(|a| {
+                        each_child(a).any(|c| c.token().is_some_and(|t| one_of(t, &["REFERENCE", "OUTPUT"]).is_some()))
+                    })
+                })
+            }
+            "ALONE" => s.is_node_named("enterStatement") && path.iter().find(|n| n.is_node_named("arithmeticExpression")).is_some_and(is_name_alone),
+            // The first of these which is behind the node of the statement the name is in.
+            "TO" | "UP" | "DOWN" => {
+                let mut children = each_child(s);
+                if let Some(n) = path.get(1) {
+                    if each_child(s).any(|c| Rc::ptr_eq(&c, n)) {
+                        children.by_ref().find(|c| Rc::ptr_eq(c, n));
                     }
                 }
+                children.find_map(|c| [("to", "TO"), ("up", "UP"), ("down", "DOWN")].into_iter().find(|(n, _)| c.is_node_named(n))).is_some_and(|(_, f)| f == fact)
             }
+            "PROGRAM_ADDRESS" => path.iter().any(|n| is_program_address(n)),
+            // The option name of EXEC DLI, which the statement's arm asks.
+            "LENGTH" => *self.measured.get_or_init(|| measures(self.node)) || self.is_option(fact),
+            "KEYFEEDBACK" | "FEEDBACKLEN" | "SEGLENGTH" | "KEYS" => self.is_option(fact),
+            _ => false,
         }
     }
-    let mark = path.iter().rposition(|n| n.access().is_some()).map(|i| {
-        let is_value = path[i + 1..].iter().any(|n| n.name().is_some_and(|name| VALUES.contains(&name)));
-        if is_value { Access::Read } else { path[i].access().unwrap_or(Access::Any) }
-    });
-    let words = path_words(&path);
-    let at = path.iter().enumerate().skip(1).find(|(_, n)| n.name().is_some_and(is_name_kind)).map(|(i, _)| i);
-    let (number, next, phrase) = match at {
-        Some(i) => (number_before(&path[i - 1], &path[i]), next_word(&path[i - 1], &path[i]), (1..=i).rev().map(|j| phrase_before(&path[j - 1], &path[j])).find(|w| !w.is_empty()).unwrap_or_default()),
-        None => (1, None, Vec::new()),
-    };
-    Place { rules, words, phrase, number, next, facts, mark }
+
+    fn mark(&self) -> Option<Access> {
+        let path = &self.path;
+        path.iter().rposition(|n| n.access().is_some()).map(|i| {
+            let is_value = path[i + 1..].iter().any(|n| n.name().is_some_and(|name| VALUES.contains(&name)));
+            if is_value { Access::Read } else { path[i].access().unwrap_or(Access::Any) }
+        })
+    }
+}
+
+impl Here<'_> {
+    fn is_option(&self, word: &str) -> bool {
+        self.path.first().is_some_and(|s| s.is_node_named("execDLIStatement"))
+            && self
+                .path
+                .iter()
+                .find(|n| n.is_node_named("option"))
+                .and_then(|o| o.child_named("optionName"))
+                .is_some_and(|on| on.all_text().trim().to_uppercase() == word)
+    }
+}
+
+/// What [`by_place`] answers for [`place`] of the name, asked of the tree without writing the place out.
+pub fn answer_of(node: &Rc<Tree>) -> Option<Answer> {
+    Here::of(node).answer()
+}
+
+/// The place of a name, with all which [`by_place`] can ask written out.
+pub fn place(node: &Rc<Tree>) -> Place {
+    let here = Here::of(node);
+    let mut words: Vec<String> = here.words_back().map(|t| t.text().to_uppercase()).collect();
+    words.reverse();
+    Place {
+        rules: here.rules().into_iter().map(String::from).collect(),
+        words,
+        phrase: here.phrase().iter().flatten().map(|t| t.text().to_uppercase()).collect(),
+        number: here.number(),
+        next: here.next().map(|t| t.text().to_uppercase()),
+        facts: FACTS.into_iter().filter(|f| here.fact(f)).collect(),
+        mark: here.mark(),
+    }
 }
 
 /// Whether the name is the one of a `child` rule directly in `parent`, and in no subscript of it.
-fn stands_directly(rules: &[String], parent: &str, child: &str) -> bool {
-    rules.windows(2).any(|w| w[0] == parent && w[1] == child) && !rules.iter().any(|r| r == "subscript" || r == "referenceModifier")
+fn stands_directly(rules: &[&str], parent: &str, child: &str) -> bool {
+    rules.windows(2).any(|w| w[0] == parent && w[1] == child) && !rules.iter().any(|&r| r == "subscript" || r == "referenceModifier")
 }
 
 /// What the statement it is in does with a name. `None` is a place which nobody has decided, and
 /// then the statement has `form` in `unknown` of the graph.
 pub fn by_place(place: &Place) -> Option<Answer> {
+    let rules: Vec<&str> = place.rules.iter().map(String::as_str).collect();
+    decide(&rules, place)
+}
+
+/// The arms of [`by_place`], which ask `p` only for what they need.
+fn decide(rules: &[&str], p: &impl Asked) -> Option<Answer> {
     use Access::*;
-    let p = place;
-    let rules: &[String] = &p.rules;
-    let kind = rules.first().map(String::as_str).unwrap_or("");
-    let top = rules.get(1).map(String::as_str).unwrap_or("");
-    let second = rules.get(2).map(String::as_str).unwrap_or("");
-    let within = |wanted: &[&str]| rules.iter().any(|n| wanted.contains(&n.as_str()));
-    let has = |word: &str| p.words.iter().any(|w| w == word);
-    let last = p.words.last().map(String::as_str).unwrap_or("");
-    let said = |words: &[&str]| p.phrase.iter().any(|w| words.contains(&w.as_str()));
-    let fact = |f: &str| p.facts.contains(f);
+    let kind = rules.first().copied().unwrap_or("");
+    let top = rules.get(1).copied().unwrap_or("");
+    let second = rules.get(2).copied().unwrap_or("");
+    let within = |wanted: &[&str]| rules.iter().any(|n| wanted.contains(n));
+    let has = |word: &str| p.has(&[word]);
+    let said = |words: &[&str]| p.said(words);
+    let fact = |f: &str| p.fact(f);
     let uses = |a: Access| Some(Answer::Uses(a));
     let no_use = |why: &'static str| Some(Answer::NoUse(why));
 
     // [MF] What `::` is applied to is only read, whatever is done with the member: the reference OB in
     // `SET OB::P TO 5` (GUID-DC9A6B61) and in `P OF OB`.
-    if rules.iter().rev().nth(1).is_some_and(|n| n == "qualifier") || fact("MEMBER_OWNER") {
+    if rules.iter().rev().nth(1).is_some_and(|&n| n == "qualifier") || fact("MEMBER_OWNER") {
         return uses(Read);
     }
     // The length of an item is its length, not its value.
-    let last_len = rules.iter().rposition(|n| ["lengthOf", "byteLengthOf", "lengthOfLiteral", "rmSpecialRegister"].contains(&n.as_str()));
-    let last_sub = rules.iter().rposition(|n| ["subscript", "referenceModifier"].contains(&n.as_str()));
-    let is_measured = (fact("LENGTH") || last_len.is_some_and(|l| last_sub.is_none_or(|s| l > s)))
-        && kind != "execDLIStatement"
+    let last_len = rules.iter().rposition(|n| ["lengthOf", "byteLengthOf", "lengthOfLiteral", "rmSpecialRegister"].contains(n));
+    let last_sub = rules.iter().rposition(|n| ["subscript", "referenceModifier"].contains(n));
+    let is_measured = kind != "execDLIStatement"
+        && (last_len.is_some_and(|l| last_sub.is_none_or(|s| l > s)) || fact("LENGTH"))
         && !(kind == "setStatement" && fact("LENGTH") && !within(&["lengthOf", "byteLengthOf"]));
     // A mark of a user's grammar counts instead of what is said below (docs/execution/semantic-rules.md), but for what is told
     // above and for lengths, addresses, and the arguments and indices of managed code.
-    if let Some(mark) = p.mark.filter(|_| !is_measured && !within(&["managedArguments", "index", "addressOf", "pointedAt"])) {
+    if let Some(mark) = p.mark().filter(|_| !is_measured && !within(&["managedArguments", "index", "addressOf", "pointedAt"])) {
         return uses(mark);
     }
     // A name which no phrase of the screen takes stands directly in the phrases of an entry: what is behind a parameter of
@@ -1614,14 +1733,14 @@ pub fn by_place(place: &Place) -> Option<Answer> {
     }
     // RETRY of OPEN, READ, WRITE, REWRITE and DELETE: the number of times or the seconds of waiting.
     if within(&["retryPhrase"]) {
-        return if p.number > 1 { None } else { uses(Read) };
+        return if p.number() > 1 { None } else { uses(Read) };
     }
     // [MF] So are the subscripts after it. Whether the parentheses have subscripts or arguments, which can be given a value,
     // depends on what the name before them is: `Finder::is_method_argument`.
-    if let Some(i) = rules.iter().rposition(|n| matches!(n.as_str(), "managedArguments" | "index")) {
+    if let Some(i) = rules.iter().rposition(|&n| matches!(n, "managedArguments" | "index")) {
         let after = &rules[i + 1..];
         let is_passed = fact("PASSED");
-        let in_after = |wanted: &[&str]| after.iter().any(|n| wanted.contains(&n.as_str()));
+        let in_after = |wanted: &[&str]| after.iter().any(|n| wanted.contains(n));
         if in_after(&["lengthOf", "byteLengthOf"]) {
             return uses(Length);
         }
@@ -1646,7 +1765,7 @@ pub fn by_place(place: &Place) -> Option<Answer> {
     }
     // What is in a CORRESPONDING phrase is a pair of items of the two groups; Finder gives each its own access.
     if fact("CORRESPONDING")
-        && matches!(rules.get(1).map(String::as_str), Some("corresponding" | "identifier" | "to" | "from"))
+        && matches!(rules.get(1).copied(), Some("corresponding" | "identifier" | "to" | "from"))
         && !within(&["subscript", "referenceModifier"])
     {
         return uses(Any);
@@ -1655,7 +1774,7 @@ pub fn by_place(place: &Place) -> Option<Answer> {
     if within(&["naming", "typing", "suppression", "ignoring"]) {
         return no_use("it only says how or whether an item of the group is taken; the group has the use");
     }
-    if kind == "jsonParseStatement" && last == "SUPPRESS" {
+    if kind == "jsonParseStatement" && p.last_is("SUPPRESS") {
         return no_use("it excludes the item from assignment; the group has the write");
     }
     if within(&["procedureName"]) {
@@ -1751,7 +1870,7 @@ pub fn by_place(place: &Place) -> Option<Answer> {
         ("setStatement", "identifier" | "qualifiedDataName") => {
             if fact("TO") {
                 // [MF] SET SIZE OF an item with a length that can change sets its length (djy1776928851455).
-                if said(&["SIZE"]) && p.number == 1 {
+                if said(&["SIZE"]) && p.number() == 1 {
                     Update
                 } else {
                     Write
@@ -1772,9 +1891,10 @@ pub fn by_place(place: &Place) -> Option<Answer> {
             if within(&["onException"]) {
                 return None;
             }
-            match p.words.iter().rev().find(|w| ["RETURNING", "IDENTIFIED", "STATUS"].contains(&w.as_str())) {
-                Some(_) => Write,
-                None => Read,
+            if p.has(&["RETURNING", "IDENTIFIED", "STATUS"]) {
+                Write
+            } else {
+                Read
             }
         }
         ("startStatement", _) => {
@@ -1839,15 +1959,15 @@ pub fn by_place(place: &Place) -> Option<Answer> {
         }
         // INVOKE
         ("invokeStatement", _) => {
-            if within(&["onException"]) || said(&["NAMED"]) && p.number == 1 {
+            if within(&["onException"]) || said(&["NAMED"]) && p.number() == 1 {
                 return None;
             }
-            if p.next.as_deref() == Some("AS") {
+            if p.is_before("AS") {
                 Any
             } else {
-                match p.words.iter().rev().find(|w| ["GIVING", "RETURNING", "VALUE", "CONTENT", "REFERENCE", "USING"].contains(&w.as_str())) {
-                    Some(w) if w == "GIVING" || w == "RETURNING" => Write,
-                    Some(w) if w == "REFERENCE" || w == "USING" => Any,
+                match p.last_of(&["GIVING", "RETURNING", "VALUE", "CONTENT", "REFERENCE", "USING"]) {
+                    Some("GIVING" | "RETURNING") => Write,
+                    Some("REFERENCE" | "USING") => Any,
                     _ => Read,
                 }
             }
@@ -1860,7 +1980,7 @@ pub fn by_place(place: &Place) -> Option<Answer> {
         ("allocateStatement", _) => {
             if has("RETURNING") {
                 Write
-            } else if last == "TO" {
+            } else if p.last_is("TO") {
                 Read
             } else {
                 Any
@@ -1869,14 +1989,14 @@ pub fn by_place(place: &Place) -> Option<Answer> {
         // A pointer is taken, and is then NULL (Enterprise COBOL 6.4 Language Reference SC27-8713-03, p. 345); after ADDRESS OF
         // it is the address of the item, and not its value.
         ("freeStatement", _) => {
-            if said(&["ADDRESS"]) && p.number == 1 {
+            if said(&["ADDRESS"]) && p.number() == 1 {
                 Any
             } else {
                 Update
             }
         }
         // EXEC DLI
-        ("execDLIStatement", _) => match rules.get(3).map(String::as_str).unwrap_or_default() {
+        ("execDLIStatement", _) => match rules.get(3).copied().unwrap_or_default() {
             "into" => Write,
             "from" | "using" | "segment" | "where" => Read,
             // The key feedback area is set, and lengths are only read (IMS 10 Application Programming Guide
@@ -1932,7 +2052,7 @@ pub fn access_of(node: &Rc<Tree>) -> Access {
 
 /// How the statement it is in uses a name.
 pub(crate) fn access(node: &Rc<Tree>) -> Access {
-    match by_place(&place(node)) {
+    match Here::of(node).answer() {
         Some(Answer::Uses(a)) => a,
         Some(Answer::NoUse(_)) => Access::Any,
         None => Access::Any,
@@ -1948,16 +2068,16 @@ pub fn undecided(node: &Rc<Tree>) -> Option<(String, String)> {
         return None;
     }
     let name = |i: usize| path.get(i).and_then(|n| n.name()).unwrap_or_default().to_string();
-    (!path.is_empty() && by_place(&place(node)).is_none()).then(|| (name(0), name(1)))
+    (!path.is_empty() && Here::of(node).answer().is_none()).then(|| (name(0), name(1)))
 }
 
 /// Whether a write of the name is new in telling the data flow, so that no refusal asks it ([`Use::told_only`]): ON
 /// EXCEPTION and CURSOR of ACCEPT, WAIT, CREATE, RESET, CATCH, OPEN of a synchronization item, MOVE CONVERSION and SET LENGTH OF.
-fn is_told_only(node: &Rc<Tree>) -> bool {
-    let p = place(node);
-    let within = |wanted: &str| p.rules.iter().any(|r| r == wanted);
-    let top = p.rules.get(1).map(String::as_str).unwrap_or("");
-    match p.rules.first().map(String::as_str).unwrap_or("") {
+fn is_told_only(here: &Here) -> bool {
+    let rules = here.rules();
+    let within = |wanted: &str| rules.contains(&wanted);
+    let top = rules.get(1).copied().unwrap_or("");
+    match rules.first().copied().unwrap_or("") {
         "waitStatement" | "createStatement" | "resetCollectionStatement" => true,
         "acceptStatement" => within("onException") || within("cursorPhrase"),
         "tryStatement" => within("catchPhrase"),
@@ -1970,16 +2090,9 @@ fn is_told_only(node: &Rc<Tree>) -> bool {
 
 /// Whether a write of the statement may keep the old value: WAIT RETURNING and CATCH only give a
 /// value on success or an exception (DFL-1014, DFL-1017, DFL-1052).
-fn keeps_value(node: &Rc<Tree>) -> bool {
-    let p = place(node);
-    if p.rules.iter().any(|r| r == "catchPhrase") {
-        return true;
-    }
-    let kind = p.rules.first().map(String::as_str).unwrap_or("");
-    if kind == "waitStatement" {
-        return p.phrase.iter().any(|w| w == "RETURNING");
-    }
-    false
+fn keeps_value(here: &Here) -> bool {
+    let rules = here.rules();
+    rules.contains(&"catchPhrase") || rules.first() == Some(&"waitStatement") && here.said(&["RETURNING"])
 }
 
 /// The word which tells how INVOKE takes the operand `node`: the last of these before it.
@@ -2048,8 +2161,7 @@ pub fn measures(node: &Rc<Tree>) -> bool {
             "rmSpecialRegister" => return true,
             _ => {}
         }
-        let words = keywords_before(&parent, &at);
-        if at.is_node_named("identifier") && ["LENGTH", "LENGTH OF", "LENGTH IN", "BYTE-LENGTH", "BYTE-LENGTH OF"].iter().any(|w| words.ends_with(&format!(" {w}"))) {
+        if at.is_node_named("identifier") && is_after_length(&parent, &at) {
             return true;
         }
         at = parent;
@@ -2057,9 +2169,22 @@ pub fn measures(node: &Rc<Tree>) -> bool {
     false
 }
 
+/// Whether LENGTH, LENGTH OF, LENGTH IN, BYTE-LENGTH or BYTE-LENGTH OF are the last words of `parent` before `child`.
+fn is_after_length(parent: &Rc<Tree>, child: &Rc<Tree>) -> bool {
+    let mut last: [Option<TokenRef>; 2] = [None, None];
+    for c in before(parent, child) {
+        if let Some(t) = c.token().filter(|t| counts(t)) {
+            last = [last[1].take(), Some(t.clone())];
+        }
+    }
+    let [first, Some(second)] = last else { return false };
+    one_of(&second, &["LENGTH", "BYTE-LENGTH"]).is_some()
+        || one_of(&second, &["OF", "IN"]).is_some_and(|of| first.is_some_and(|f| is_said(&f, "LENGTH") || of == "OF" && is_said(&f, "BYTE-LENGTH")))
+}
+
 /// Whether a word is in the statement itself, not only in a node in it.
 fn has_keyword(statement: &Rc<Tree>, word: &str) -> bool {
-    statement.children().iter().filter_map(|c| c.token()).any(|t| t.text().eq_ignore_ascii_case(word))
+    each_child(statement).any(|c| c.token().is_some_and(|t| t.text().eq_ignore_ascii_case(word)))
 }
 
 /// The words of a statement itself which come before one of its nodes.

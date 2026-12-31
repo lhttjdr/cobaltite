@@ -1430,7 +1430,12 @@ fn names_of(model: &Model, kind: &Rc<Tree>) -> Vec<(Rc<Tree>, Place)> {
         .references
         .iter()
         .filter(|r| is_place_node(&r.node))
-        .map(|r| (r.node.clone(), cobaltite_semantics::place(&r.node)))
+        .map(|r| {
+            let place = cobaltite_semantics::place(&r.node);
+            // What the analysis asks of the tree, bit by bit, is what the written place has.
+            assert_eq!(cobaltite_semantics::answer_of(&r.node), by_place(&place), "{place:?}");
+            (r.node.clone(), place)
+        })
         .filter(|(_, p)| p.rules.first().is_some_and(|s| kind.is_node_named(s)))
         .collect()
 }
