@@ -14,25 +14,55 @@ use std::sync::PoisonError;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 impl Service {
+    fn workflow_fault(&self) -> Option<String> {
+        let own = self.own.lock().unwrap_or_else(PoisonError::into_inner);
+        own.get("WORKFLOW").cloned()
+    }
+
+    /// The clock of the system, as in machines.rs: a pass or a backup holds the store for seconds, and this is no place to wait.
+    fn clock() -> i64 {
+        SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map_or(0, |d| d.as_secs() as i64)
+    }
+
+    /// Reads one answer, with what is not in the database, and without a tag: for what rests on more than the tag knows, such as
+    /// the index of the search.
+    pub(crate) async fn read_around<T: Serialize>(
+        &self,
+        what: impl FnOnce(&Reader, &Around<'_>) -> pm_core::Result<T> + Send + 'static,
+    ) -> Answered {
+        let (workflow_fault, now) = (self.workflow_fault(), Self::clock());
+        let epics = self
+            .epics
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone();
+        let (config, service) = (self.config.clone(), self.clone());
+        self.read(move |reader| {
+            let tests = service.machines().begun_tests(now).unwrap_or_default();
+            let around = Around {
+                agents: &config.agents,
+                epics: &epics,
+                workflow_fault,
+                ledger: &config.places.ledger,
+                repository: &config.places.repository,
+                tests,
+                now,
+            };
+            Ok(json!(what(&reader, &around)?))
+        })
+        .await
+    }
+
     /// Reads one answer, with what is not in the database. A page which has it already gets 304 before anything is worked out.
     async fn screen<T: Serialize>(
         &self,
         http: &HttpRequest,
         what: impl FnOnce(&Reader, &Around<'_>) -> pm_core::Result<T> + Send + 'static,
     ) -> Answered {
-        let workflow_fault = {
-            let own = self.own.lock().unwrap_or_else(PoisonError::into_inner);
-            own.get("WORKFLOW").cloned()
-        };
-        let epics = {
-            let epics = self.epics.lock().unwrap_or_else(PoisonError::into_inner);
-            epics.clone()
-        };
-        // The clock of the system, as in machines.rs: a pass or a backup holds the store for seconds, and this is no place to wait.
-        let now = SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .map_or(0, |d| d.as_secs() as i64);
-        let tag = self.tag(http, now, workflow_fault.as_deref()).await?;
+        let fault = self.workflow_fault();
+        let tag = self.tag(http, Self::clock(), fault.as_deref()).await?;
         let has_it = http
             .headers()
             .get(header::IF_NONE_MATCH)
@@ -47,22 +77,7 @@ impl Service {
                 .insert_header((header::CACHE_CONTROL, "no-cache"))
                 .finish());
         }
-        let (config, service) = (self.config.clone(), self.clone());
-        let mut answer = self
-            .read(move |reader| {
-                let tests = service.machines().begun_tests(now).unwrap_or_default();
-                let around = Around {
-                    agents: &config.agents,
-                    epics: &epics,
-                    workflow_fault,
-                    ledger: &config.places.ledger,
-                    repository: &config.places.repository,
-                    tests,
-                    now,
-                };
-                Ok(json!(what(&reader, &around)?))
-            })
-            .await?;
+        let mut answer = self.read_around(what).await?;
         // It was read after the tag was made: at worst the page asks once more.
         let headers = answer.headers_mut();
         if let Ok(tag) = tag.parse() {

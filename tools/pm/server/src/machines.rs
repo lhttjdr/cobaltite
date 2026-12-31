@@ -287,11 +287,8 @@ async fn turn(service: Data<Service>, http: HttpRequest, request: Path<String>) 
 
 async fn tests(service: Data<Service>, http: HttpRequest) -> Answered {
     let state = question::<TestsQuestion>(&http)?.state;
-    Ok(HttpResponse::Ok().json(
-        service
-            .at_machines(move |m, now| m.tests(state.as_deref(), now))
-            .await?,
-    ))
+    let tests = service.at_machines(move |m, now| m.tests(state.as_deref(), now));
+    service.without_private(json!(tests.await?))
 }
 
 async fn state(service: Data<Service>, http: HttpRequest) -> Answered {
@@ -308,7 +305,7 @@ async fn state(service: Data<Service>, http: HttpRequest) -> Answered {
             .map_err(stopped)??;
         state["actions"] = done;
     }
-    Ok(HttpResponse::Ok().json(state))
+    service.without_private(json!(state))
 }
 
 async fn problems(service: Data<Service>, http: HttpRequest) -> Answered {
@@ -320,7 +317,7 @@ async fn problems(service: Data<Service>, http: HttpRequest) -> Answered {
             .at_machines(move |m, now| m.problems(owner.as_deref(), now))
             .await?;
         if !found.is_empty() || begun.elapsed() >= Duration::from_secs(wait.min(LONGEST_WAIT)) {
-            return Ok(HttpResponse::Ok().json(json!({ "problems": found })));
+            return service.without_private(json!({ "problems": found }));
         }
         actix_web::rt::time::sleep(Duration::from_secs(1)).await;
     }

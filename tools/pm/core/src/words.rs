@@ -73,6 +73,11 @@ pub(crate) fn check(tx: &Tx<'_>, request: &Request) -> Result<()> {
             token.split('.').next().unwrap_or_default()
         ));
     }
+    if found.iter().any(|t| crate::hidden::is_in(t)) {
+        return refuse(
+            "▇▇▇, the sign in the place of a hidden word: with it the old text would be lost",
+        );
+    }
     let list = listed(tx)?;
     let texts: Vec<_> = found.iter().map(|t| same_form(t)).collect();
     match list.iter().find(|word| texts.iter().any(|t| has(t, word))) {
@@ -82,13 +87,17 @@ pub(crate) fn check(tx: &Tx<'_>, request: &Request) -> Result<()> {
 }
 
 /// The words of `private-words.txt`, in the form in which they are compared.
-fn listed(tx: &Tx<'_>) -> Result<Vec<String>> {
-    let list = tx
-        .query(
-            "SELECT text FROM setting WHERE name = 'private-words' ORDER BY version DESC LIMIT 1",
-            &[],
-        )?
-        .pop();
+pub(crate) fn listed(tx: &Tx<'_>) -> Result<Vec<String>> {
+    listed_in(tx.connection())
+}
+
+pub(crate) fn listed_in(connection: &rusqlite::Connection) -> Result<Vec<String>> {
+    let list = crate::rows::query(
+        connection,
+        "SELECT text FROM setting WHERE name = 'private-words' ORDER BY version DESC LIMIT 1",
+        &[],
+    )?
+    .pop();
     let list = list
         .as_ref()
         .and_then(|r| r["text"].as_str())

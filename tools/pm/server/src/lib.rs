@@ -5,6 +5,7 @@ mod change;
 mod load;
 mod machines;
 mod reports;
+mod search;
 mod switch;
 
 use actix_web::dev::{ServiceRequest, ServiceResponse};
@@ -15,7 +16,10 @@ use actix_web::{HttpRequest, HttpResponse, ResponseError};
 use pm_api::{Actor, Code, DependKind, IssueState, Mode, Refusal, Request, TakenOut};
 use pm_core::backup;
 use pm_core::machines::{Folders, Limits, Machines};
-use pm_core::{Agents, Config, Export, ItemFilter, Pass, Places, Reader, Spool, Store, send};
+use pm_core::search::Search;
+use pm_core::{
+    Agents, Config, Export, Hidden, ItemFilter, Pass, Places, Reader, Spool, Store, send,
+};
 use serde::Deserialize;
 use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
@@ -37,6 +41,7 @@ pub struct Service {
     spool: Arc<Spool>,
     revision: Arc<str>,
     machines: Arc<Mutex<Machines>>,
+    search: Arc<Search>,
     pool_token: Arc<str>,
     /// `pool-tidy.sh`
     tidy: Arc<std::path::Path>,
@@ -103,6 +108,13 @@ impl Service {
         };
         let limits = Limits::parse(include_str!("../../machines.toml"))?; // until `load` has those of main
         let machines = Machines::open(folders, limits, store.now(), Box::new(pm_core::is_script))?;
+        let index = paths.database.with_file_name("search.db");
+        let search = Search::open(
+            &index,
+            &paths.database,
+            config.places.clone(),
+            &paths.revision,
+        )?;
         let pool_token: Arc<str> = pool_token(&paths.database.with_file_name("pool.token"))?.into();
         let usage = pm_core::reports::Usage::new(paths.database.with_file_name("usage"));
         Ok(Service {
@@ -113,6 +125,7 @@ impl Service {
             spool: Arc::new(Spool(paths.spool)),
             revision: paths.revision.into(),
             machines: Arc::new(Mutex::new(machines)),
+            search: Arc::new(search),
             pool_token,
             tidy: paths.pool.join("pool-tidy.sh").into(),
             own: Arc::default(),
@@ -294,6 +307,7 @@ impl Service {
             .chain(of_machines)
             .chain(half)
             .chain(nowhere_else)
+            .chain(self.search.line_for_wake().map(|l| ("SEARCH", l)))
             .collect()
     }
 
@@ -431,10 +445,22 @@ impl Service {
         what: impl FnOnce(Reader) -> pm_core::Result<Value> + Send + 'static,
     ) -> Answered {
         let path = self.path.clone();
-        let found = web::block(move || what(Reader::open(&path)?))
-            .await
-            .map_err(stopped)?;
-        Ok(HttpResponse::Ok().json(found?))
+        let found = web::block(move || {
+            let reader = Reader::open(&path)?;
+            // An old text can have a private word or a key: it leaves this program with neither.
+            let hidden = Hidden::of(reader.connection())?;
+            let mut found = what(reader)?;
+            hidden.mask_all(&mut found);
+            Ok::<_, Refusal>(found)
+        });
+        Ok(HttpResponse::Ok().json(found.await.map_err(stopped)??))
+    }
+
+    /// An answer which does not come from the database, without what is hidden.
+    pub(crate) fn without_private(&self, mut answer: Value) -> Answered {
+        let hidden = Hidden::of(Reader::open(&self.path)?.connection())?;
+        hidden.mask_all(&mut answer);
+        Ok(HttpResponse::Ok().json(answer))
     }
 
     async fn change(&self, http: &HttpRequest, status: StatusCode, request: Request) -> Answered {
@@ -453,10 +479,23 @@ impl Service {
             Some(Ok(key)) if (1..=200).contains(&key.len()) => Some(key.to_owned()),
             Some(_) => return Err(bad("Idempotency-Key is 1 to 200 plain characters.").into()),
         };
-        let store = self.store.clone();
-        let done = web::block(move || send(&store, &who, key.as_deref(), &request))
-            .await
-            .map_err(stopped)?;
+        let service = self.clone();
+        let change = move || {
+            let mut answer =
+                send(&service.store, &who, key.as_deref(), &request).map_err(|mut refusal| {
+                    // After a conflict of versions it has the text as it is now.
+                    if let (Some(text), Ok(reader)) =
+                        (&mut refusal.current, Reader::open(&service.path))
+                        && let Ok(hidden) = Hidden::of(reader.connection())
+                    {
+                        hidden.mask_all(text);
+                    }
+                    refusal
+                })?;
+            service.tell_unknown(&request, &mut answer);
+            Ok::<_, Refusal>(answer)
+        };
+        let done = web::block(change).await.map_err(stopped)?;
         Ok(HttpResponse::build(status).json(done?))
     }
 }
@@ -1382,6 +1421,7 @@ pub fn routes(service: Service) -> impl FnOnce(&mut web::ServiceConfig) {
             .route("/me", web::get().to(me))
             .configure(machines::routes)
             .configure(board::routes)
+            .configure(search::routes)
             .configure(reports::routes)
             .route("/brief", web::get().to(brief))
             .route("/wake", web::get().to(wake))
