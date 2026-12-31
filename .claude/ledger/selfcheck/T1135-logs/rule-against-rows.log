@@ -8,9 +8,11 @@ CALLS-1811 keep.cbl default: `cobaltite run --dialect MF --format FREE keep.cbl`
 CALLS-1812 keep1/keep2 (STICKY-LINKAGE"1"/"2"): run -> "set abc", "1", "abc", "2", exit 0 (both directives).
 CALLS-1813 param.cbl (redefined parameter not passed; display before SET): default -> "1234", "1", exit 3 `B is used, but it has no address`; STICKY-LINKAGE"2" -> "1234", "1", "abcd", "2", exit 0.
 CALLS-1814 relink.cbl (two CALLs, different arguments): run -> "abcd", "1234", exit 0.
-CALLS-1815 cancel.cbl default: run -> "set abc", "1", exit 3 `L is used, but it has no address`.
-CALLS-1816 initial2.cbl (INITIAL + STICKY-LINKAGE"2"): run -> "set abc", "1", exit 3 `L is used, but it has no address`.
-CALLS-1817 callback.cbl (entryCallback twice, LINKAGE record set first invoke only): run -> "first abc", exit 3 `L is used, but it has no address`.
+LKP-206 based.cbl (`01 E PIC X BASED`, never set): run -> "before", exit 3 `E is used, but it has no address`.
+LKP-207 p64ret.cbl (`$set p64`, --rules unix-mf): run -> "www", exit 0.
+CALLS-1815 cancel.cbl (flag argument Y then N): default -> "set abc", "1", exit 3 `L is used, but it has no address`.
+CALLS-1816 initial2.cbl (INITIAL + STICKY-LINKAGE"2", flag argument Y then N): run -> "set abc", "1", exit 3 `L is used, but it has no address`.
+CALLS-1817 callback.cbl (entryCallback invokes the called program S twice; LINKAGE record L set on first invoke only): run -> "first abc", exit 3 `L is used, but it has no address`. First program called back while it has a based LINKAGE record: run refuses `called_again` (not RECURSIVE) or `called_again_with_pointers` (RECURSIVE; interp lib.rs:964-977); no row for a first program.
 CALLS-1818 retnull.cbl (CALL RETURNING ADDRESS OF with W giving NULL): run -> "null", exit 3 `A is used, but it has no address`.
 CALLS-1819 hdrret.cbl (header PROCEDURE DIVISION RETURNING P): run -> "WXYZ", exit 0.
 CALLS-1820 hdrretnull.cbl: run -> "null", exit 3 `A is used, but it has no address`.

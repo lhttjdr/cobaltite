@@ -43,6 +43,8 @@ Third slice of T1223 (CASE-aware names): with CASE a program named in another ca
 
 - 2026-12-31 14:16 runtime-engineer: 80%: pool round: name_letters 21/21 green; graph_cases letters/routine, policy PRT-052, dli 211-213, sql whenever_do_call green; fixes applied for name_letters_cases 13 diffs, PGA-076/073/075 source+items, PGA-107 unguaranteed case; guide example selectors; program_address pga_107 format FREE; rerun queued/next.
 
+- 2026-12-31 14:21 runtime-engineer: measured deviations applied: CALLS-1403 Java is `no` (Java refuses the program sub: item after USING beside one with the same storage, HRLHLHPDF602; row java no, case not_yet) and PGA-107 row marks check/graph back to n/a with default case (stopped case cannot have graph yes in data_cases harness); levels guarded in program_address.rs::pga_107_has_the_levels (default/unguaranteed/measured). Pool round: name_letters 21/21, graph letters+routine, policy PRT-052, sql whenever_do_call, java unspecified green; rerun queued on pool.
+
 ## Time
 - 2026-12-31 13:06 → 2026-12-31 13:21 runtime-engineer (15 min)
 - 2026-12-31 13:21 → (open) runtime-engineer
