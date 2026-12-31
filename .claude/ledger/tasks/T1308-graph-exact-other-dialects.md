@@ -25,3 +25,4 @@ Left open on purpose by T1268 (design/reads.md, Known limits). Pages: Hitachi 30
 ## Result
 
 ## Notes for others
+- 2026-12-31 pm: also ACUCOBOL-GT: RECEIVE ... BEFORE TIME and SIZE IN with a qualified or subscripted name do not parse (Cobol.kg:7408, 7411 try `numeric` before `identifier`; 8.1.3 p. 6-306).
