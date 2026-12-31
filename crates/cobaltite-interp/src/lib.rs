@@ -1130,6 +1130,12 @@ impl<'a> Machine<'a> {
         cobaltite_runtime::programs::one_name(&self.programs[id], verb, by, self.there_by[id], self.policy()).map_err(Problem::Text)
     }
 
+    /// [MF] Before a CALL or CANCEL of a program by its own name: the run ends if another program of that name is there, which the name of a file
+    /// told apart (`no_other_copy` of `cobaltite_runtime::programs`).
+    fn has_no_other(&self, id: usize, verb: &str) -> Result1<()> {
+        cobaltite_runtime::programs::no_other_copy(self.programs, id, verb, |i| self.there_by[i].is_some()).map_err(Problem::Text)
+    }
+
     /// CANCEL of a program, which does nothing for a program of IBM which is not in
     /// another one and has not been called dynamically: see the CANCEL statement in its
     /// Language Reference of 6.4.
@@ -1459,6 +1465,7 @@ impl<'a> Machine<'a> {
             Callable::Program(id) => {
                 self.counts_prototype(program, letters)?;
                 if !matches!(program, Operand::Item(p) if matches!(&*p.kind, Kind::Pointer(_))) {
+                    self.has_no_other(id, "CALL")?;
                     self.has_one_name(id, "CALL", ByName::Own)?;
                     self.called_as(id, program)?;
                 }
@@ -2772,6 +2779,7 @@ impl<'a> Machine<'a> {
                     }
                     match self.find(By::Cancel, &name, true)? {
                         Some(id) => {
+                            self.has_no_other(id, "CANCEL")?;
                             self.has_one_name(id, "CANCEL", ByName::Own)?;
                             self.cancel(id)?;
                         }

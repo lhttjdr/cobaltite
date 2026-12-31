@@ -4,7 +4,7 @@
 
 関連：[プロトタイプのために CALL が拒否されるとき](calls.md) · [自分の規則ファイル](rule-files.md) · [規則](../execution/semantic-rules.md) · [文書の目次](../README.md#文書の目次)
 
-**影響があるのは、`PROGRAM-ID` に `AS` があるソース、内側のプログラムが自分の名前を呼び出すソース、存在しないプログラムや `MQCONN` のような実行時システムのルーチンの `SET … TO ENTRY` があるソース、そして Java では、まだ戻っていないプログラムの `CANCEL` があるソース、`entryCallback` が `INITIAL` のプログラムを呼び出すソース、同じ名前のプログラムが二つあるソース、Micro Focus では指令 `CASE` か `FOLD-CALL-NAME"LOWER"` を使うソース、ソースファイルの名前で `CALL` や `CANCEL` をするソース、または UNIX でレベル 16 以降と `MF` だけのときの既定の `CASE` が当たるソースだけです。** 以前の Cobaltite は `AS` を無視していました。指令 `MAPNAME` が変える名前など、`AS` のそのほかの影響は [AS の後に名前があるプログラム](calls.md#a-program-with-a-name-after-as)にあります。
+**影響があるのは、`PROGRAM-ID` に `AS` があるソース、内側のプログラムが自分の名前を呼び出すソース、存在しないプログラムや `MQCONN` のような実行時システムのルーチンの `SET … TO ENTRY` があるソース、そして Java では、まだ戻っていないプログラムの `CANCEL` があるソース、`entryCallback` が `INITIAL` のプログラムを呼び出すソース、同じ名前のプログラムが二つあるソース、Micro Focus では指令 `CASE` か `FOLD-CALL-NAME"LOWER"` を使うソース、ソースファイルの名前で `CALL` や `CANCEL` をするソース、複数のファイルのプログラムが同じ `PROGRAM-ID` を持つソース、または UNIX でレベル 16 以降と `MF` だけのときの既定の `CASE` が当たるソースだけです。** 以前の Cobaltite は `AS` を無視していました。指令 `MAPNAME` が変える名前など、`AS` のそのほかの影響は [AS の後に名前があるプログラム](calls.md#a-program-with-a-name-after-as)にあります。
 
 | ソースにあるもの | 方言 | 以前の結果 | 今の結果 | すること |
 | --- | --- | --- | --- | --- |
@@ -44,6 +44,8 @@
 | 同じで `ON EXCEPTION` がない | Micro Focus | 実行が止まった：`there is no program "FOO"` | そのプログラムを呼び出す | 何もしない |
 | 一回の実行で、一つのプログラムに `PROGRAM-ID`、ポインタ、または主プログラムとして入り、ファイルの名前でも入る | Micro Focus | ファイルの名前では何も見つからなかった | 実行が止まる：`UCA083` | [名前を一つにする](#a-program-called-by-the-name-of-its-file) |
 | `PROGRAM-ID` かポインタで入ったプログラムの、ファイルの名前による `CANCEL` | Micro Focus | 何もしなかった | 実行が止まる：`UCA083` | [`PROGRAM-ID` を書くか、`CANCEL` を取り除く](#a-program-called-by-the-name-of-its-file) |
+| `RATES.cbl` とその写し `RATES-OLD.cbl` のように、複数のファイルのプログラムが同じ `PROGRAM-ID` を持ち、`"RATES"` の `CALL`、`CANCEL`、`CHAIN` がある | Micro Focus | 実行が止まった：`there are several programs RATES` | `RATES.cbl` のプログラムを使う。写しが読み込まれている間は実行が止まる | [何もしない、またはそれぞれに別の `PROGRAM-ID` を付ける](#a-copy-of-a-program) |
+| 同じファイルで、`"RATES-OLD"` を持つ項目の `CALL` がある | Micro Focus、Java | 実行が止まった：`RATES-OLD cannot be called here` | 写しを呼び出す | 何もしない |
 | 別々のフォルダーに二つの `FOO.cbl` があり、`CALL "FOO"` がある | Micro Focus | `ON EXCEPTION` を実行した | 実行が止まる：`there are several programs FOO` | [コマンドには一つだけ渡す](#a-program-called-by-the-name-of-its-file) |
 | UNIX、`CASE`、`bar.cbl` に `PROGRAM-ID. BAR.` があり、`CALL "BAR"` と `CALL "bar"` がある | Micro Focus | `"bar"` では `ON EXCEPTION` を実行した | 二つめで実行が止まる：`UCA083` | [大文字と小文字をそろえる](#a-program-called-by-the-name-of-its-file) |
 | Java で、`CALL "FOO"` の `FOO.cbl` の最初のプログラムに、パラメーターではないのにアドレスを与えられる `LINKAGE SECTION` のレコードがある | Micro Focus、Java で | `ON EXCEPTION` を実行した。または実行が止まった：`there is no program "FOO"` | 翻訳が拒否される：`not supported in Java: records of the LINKAGE SECTION which are not parameters and get an address, which each call of Micro Focus unlinks without STICKY-LINKAGE` | `cobaltite run` か、コンパイルしたプログラムを使う |
@@ -123,7 +125,7 @@ there are several programs EXTY
 - Java への翻訳が拒否する文は `cobaltite run` と同じで、ほかは拒否しません。
 
 <a id="without-as"></a>
-**`AS` がなければ、同じ名前の二つのプログラムは、その名前を使う文に来たときにだけ実行を止めます。** Java でも同じです。二つのファイルが同じプログラムの写しをそれぞれ持つことがあるからです。同じ `AS` を持つ二つの写しも同じ扱いです。実行の前に、`check` がそのような文をすべて示します。
+**`AS` がなければ、同じ名前の二つのプログラムは、その名前を使う文に来たときにだけ実行を止めます。** Java でも同じです。二つのファイルが同じプログラムの写しをそれぞれ持つことがあるからです。同じ `AS` を持つ二つの写しも同じ扱いです。Micro Focus の `CALL`、`CANCEL`、`CHAIN` は、その名前のファイルがあれば、そのファイルのプログラムを使います：[プログラムの写し](#a-copy-of-a-program)。実行の前に、`check` がそのような文をすべて示します。
 
 ```sh
 cobaltite check --json --for run,compile --dialect MF TWO.cbl
@@ -518,6 +520,53 @@ not supported: CALL of TAKE-ORDER, the name of a program which this run has unde
 - UNIX ではファイルの大文字と小文字を区別し、`CASE` がなければ `CALL` の名前は大文字になります。`CALL "orders"` は `ORDERS.cbl` を見つけ、`orders.cbl` は見つけません。Windows では `CASE` のときだけ区別します。規則にプラットフォームがなければ UNIX と同じです。
 - `SET … TO ENTRY` と `ADDRESS OF PROGRAM` はファイルの名前を受け取りません。コマンドで、または `IDENTIFICATION DIVISION` の前で `PROGID-INT-NAME` を指定するか、`INT`、`GNT`、`OBJ` で別の名前を与えると、ファイルは自分の名前を持ちません（[指令](directives.md#プログラムの途中の指令)）。
 - 未対応：ファイルの名前による [`CHAIN`](calls.md#chain-文)（拒否します）。`CALL "FOO.int"` のような、名前の中のフォルダーと拡張子。プロジェクトの索引（`find`、`export`）と言語サーバーはファイルの名前を知りません。呼ばれていないプログラムの `ENTRY` は実行を終わらせます。`entryCallback` の `"active"` と `"finalize"` はプログラム自身の名前だけで探します。与えられたソースはすべて読み込まれていると見なします。`CALL` の句の中身は、句が実行されない場合も実行前に調べるので、拒否されることがあります。
+
+<a id="a-copy-of-a-program"></a>
+### プログラムの写し
+
+**同じ `PROGRAM-ID` のプログラムが複数あるとき、Micro Focus の `CALL`、`CANCEL`、`CHAIN` は、ファイルがその名前であるものを使います。** 呼び出すときに読み込まれるプログラムは、ファイルの名前で見つかるためです（Server Express 2.0 の `prcall` 2.1.1.1）。コマンドでのファイルの順序は関係ありません。`START.cbl`：
+
+```cobol
+       PROGRAM-ID. START-RATES.
+       PROCEDURE DIVISION.
+           CALL "RATES"
+           STOP RUN.
+```
+
+`RATES.cbl`：
+
+```cobol
+       PROGRAM-ID. RATES.
+       PROCEDURE DIVISION.
+           DISPLAY "rates"
+           GOBACK.
+```
+
+その写し `RATES-OLD.cbl` は、同じ `PROGRAM-ID. RATES.` で `old rates` を表示します。
+
+```sh
+cobaltite run --dialect MF START.cbl RATES.cbl RATES-OLD.cbl
+```
+
+実行すると次を表示します。
+
+```
+rates
+```
+
+- 写しは、そのファイルの名前 `CALL "RATES-OLD"` で呼び出します。`CALL "RATES"` の後でも呼び出せます。
+- 写しが読み込まれている間は、`CALL "RATES"` が実行を止めます。`CANCEL "RATES"` も同じです。`CALL "RATES"` の前に `CALL "RATES-OLD"` があると、`old rates` を表示して止まります。
+
+```
+not supported yet: CALL of RATES, the program of the file RATES, while this run has another program RATES, that of the file RATES-OLD: which of the two the name finds then is not followed; give each of them a PROGRAM-ID of its own
+```
+
+- **対処：** それぞれに別の `PROGRAM-ID` を付けます。ここでは `RATES-OLD.cbl` に `PROGRAM-ID. RATES-OLD.` と書きます。または、`CALL "RATES"` の前に `CANCEL "RATES-OLD"` を書きます。
+- 主プログラムは最初から読み込まれています。`RATES.cbl` と同じ `PROGRAM-ID` で、ファイルの名前が違えば、`CALL "RATES"` は同じように止まります。
+- `PROGRAM-ID` のないプログラムは、ファイルの名前がその名前です。その名前のファイルにあるものとして扱います。
+- どれかをファイルから決められないときは、これまでどおり `there are several programs RATES` で止まります。その名前のファイルがないとき、別々のフォルダーに二つあるとき、そして、`PROGID-INT-NAME` を使う、ソースの二つめ以降のプログラムである、`RATES.old.cbl` にあるなどの理由で、どれかのプログラムにファイルの名前がないときです。
+- `SET … TO ENTRY`、`ADDRESS OF PROGRAM`、`entryCallback` の `"active"` と `"finalize"`、OpenTP1 のサービスはファイルを指しません。プログラム `RATES` が二つあれば、実行を止めます。
+- `check`、`lint`、グラフは、実行と同じプログラムを使います。引数はそのパラメーターと比べるので、これまで何も示さなかったところがエラーになることがあります。
 
 <a id="the-default-on-unix"></a>
 ## UNIX での既定

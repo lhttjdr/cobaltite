@@ -91,6 +91,15 @@ impl Folder {
         Some(done(&program.current_dir(&self.0).envs(described.map(|d| ("COBALTITE_INPUT", d))).output().unwrap()))
     }
 
+    /// Each way with these files: whether it ends well, what it shows, and a part of what it tells.
+    #[track_caller]
+    fn all_ways(&self, options: &[&str], files: &[&str], class: &str, (ended, shown, told): (bool, &str, &str)) {
+        for (way, done) in [("run", Some(self.run(options, files))), ("compiled", self.compiled(options, None, files)), ("java", Some(self.java(options, files, class)))] {
+            let Some((e, out, errors)) = done else { continue };
+            assert!(e == ended && out == shown && errors.contains(told), "{way} {files:?}: {e} {out:?} {errors}");
+        }
+    }
+
     /// The texts with this ID which a command gives as JSON.
     fn told(&self, command: &[&str], id: &str, files: &[&str]) -> Vec<String> {
         let o = self.cobaltite(&[command, &["--json", "--format", "free", "--dialect", "MF"], files].concat());
@@ -131,6 +140,17 @@ fn call(name: &str) -> String {
 /// It shows how often it was called.
 fn bar(first: &str) -> String {
     format!("{first}program-id. bar.\ndata division.\nworking-storage section.\n01 n pic 9 value 0.\nprocedure division.\nadd 1 to n\ndisplay \"bar\" n\ngoback.\n")
+}
+
+/// The same with this name and this word; without a name it has no PROGRAM-ID.
+fn copy(first: &str, id: &str, word: &str) -> String {
+    let name = if id.is_empty() { String::new() } else { format!("program-id. {id}.\n") };
+    bar(first).replace("program-id. bar.\n", &name).replace("\"bar\"", &format!("\"{word}\""))
+}
+
+/// The words of the stop at a CALL of `name`, the program of the file `file`, while that of the file `other` is there.
+fn other_copy(name: &str, file: &str, other: &str) -> String {
+    format!("not supported yet: CALL of {name}, the program of the file {file}, while this run has another program {name}, that of the file {other}: which of the two the name finds then is not followed; give each of them a PROGRAM-ID of its own")
 }
 
 const WINDOWS: &str = "format = 1\nname = 'windows-mf'\nextends = ['MF']\nplatform = 'windows'\n[storage]\naddress = 4\n";
@@ -504,5 +524,131 @@ fn a_phrase_finds_the_program_by_its_file_prcall() {
         if let Some((ended, out, errors)) = done {
             assert!(ended && out == "bar1\n" && !errors.contains("UCA082"), "{way}: {ended} {out:?} {errors}");
         }
+    }
+}
+
+/// CALLS-1952 (article 10994 of the vendor's community, KB 4108): of two copies of a program, Windows with NOCASE takes the one in the file of the name in any
+/// letters; with foo.cbl and FOO.cbl both files have it.
+#[test]
+fn windows_and_a_copy_of_a_program_kb_4108() {
+    let f = Folder::with("windows-copy", &[("windows.toml", WINDOWS), ("a/foo.cbl", &copy("", "FOO", "foo")), ("foo_old.cbl", &copy("", "FOO", "copy")), ("b/FOO.cbl", &copy("", "FOO", "other"))]);
+    for statement in ["call \"foo\"", "move \"Foo\" to x\ncall x"] {
+        f.write("m.cbl", &main("", statement));
+        f.all_ways(&["--rules", "windows.toml"], &["m.cbl", "foo_old.cbl", "a/foo.cbl"], "M", (true, "foo1\n", ""));
+        f.all_ways(&["--rules", "windows.toml"], &["m.cbl", "a/foo.cbl", "b/FOO.cbl"], "M", (false, "", "there are several programs "));
+    }
+}
+
+/// CALLS-1958 (prcall and cycomp of Server Express 2.0; HRLHLHPDF804): check and lint compare the arguments with the parameters of the program in the file of
+/// the name, and `check --for` tells of no name of several programs.
+#[test]
+fn check_and_lint_know_the_copy_in_the_file_prcall() {
+    let takes = |size: usize| format!("program-id. OLD.\ndata division.\nlinkage section.\n01 l pic x({size}).\nprocedure division using l.\ndisplay l\ngoback.\n");
+    let files = ["m.cbl", "NEW.cbl", "OLD.cbl"];
+    for statements in ["call \"OLD\" using a", "move \"OLD\" to x\ncall x using a"] {
+        for (old, new, told) in [(5, 2, &["OLD uses 5 bytes of L, but a has only 2 bytes"][..]), (2, 5, &[])] {
+            let f = Folder::with("known-copy", &[("m.cbl", &main("", statements)), ("OLD.cbl", &takes(old)), ("NEW.cbl", &takes(new))]);
+            for command in ["check", "lint"] {
+                assert_eq!(f.told(&[command], "check.calls.size", &files), told, "{command} {statements}");
+            }
+            let before = ["check", "--for", "run,compile,java"];
+            assert_eq!(f.told(&before, "check.calls.size", &files), told, "{statements}");
+            assert!(f.told(&before, "run.program.shared-name", &files).is_empty(), "{statements}");
+        }
+    }
+}
+
+/// GRF-157 (prcall and cycomp of Server Express 2.0; HRLHLHPDF804): the graph has the edge to the program in the file of the name alone, and to each where no
+/// file tells which it is.
+#[test]
+fn the_graph_knows_the_copy_in_the_file_prcall() {
+    let takes = |id: &str| format!("program-id. {id}.\ndata division.\nlinkage section.\n01 l pic x(2).\nprocedure division using l.\ndisplay l\ngoback.\n");
+    let pointer = main("", "set p to entry \"OLD\"").replace("01 x pic", "01 p procedure-pointer.\n01 x pic");
+    let both = ["program:OLD@NEW.cbl", "program:OLD@OLD.cbl"];
+    let of = |name: &str| main("", &format!("call \"{name}\" using a"));
+    for (n, (source, files, ends)) in [
+        (of("OLD"), [("OLD.cbl", takes("OLD")), ("NEW.cbl", takes("OLD"))], &both[1..]),
+        (main("", "move \"OLD\" to x\ncall x using a"), [("OLD.cbl", takes("OLD")), ("NEW.cbl", takes("OLD"))], &both[1..]),
+        (of("OLD"), [("OLD.cbl", takes("OLD").replace("program-id. OLD.\n", "")), ("NEW.cbl", takes("OLD"))], &both[1..]),
+        (pointer, [("OLD.cbl", takes("OLD")), ("NEW.cbl", takes("OLD"))], &[][..]),
+        (of("OLD"), [("Y.cbl", takes("OLD")), ("NEW.cbl", takes("OLD"))], &["program:OLD@NEW.cbl", "program:OLD@Y.cbl"][..]),
+        (of("A") + "\n", [("A.cbl", takes("TPL")), ("B.cbl", takes("TPL"))], &["program:TPL@A.cbl"][..]),
+        (of("B") + "\n", [("A.cbl", takes("TPL")), ("B.cbl", takes("TPL"))], &["program:TPL@B.cbl"][..]),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let f = Folder::with(&format!("graph-copy-{n}"), &[("m.cbl", &source), (files[0].0, &files[0].1), (files[1].0, &files[1].1)]);
+        let (called, missed, all) = f.graph("", &[]);
+        assert_eq!((called.iter().map(String::as_str).collect::<Vec<_>>().as_slice(), missed), (ends, false), "{n}");
+        let is_ambiguous = all.iter().any(|v| v["label"] == "CALLS" && v["properties"]["ambiguous"] == true);
+        assert_eq!(is_ambiguous, ends.len() > 1, "{n}");
+        let mut passed: Vec<String> = all.iter().filter(|v| v["label"] == "PASSES" && v["start"]["id"] == "data:M/A").map(|v| v["end"]["id"].as_str().unwrap().to_string()).collect();
+        passed.sort();
+        assert_eq!(passed, ends.iter().map(|e| format!("{}/L", e.replace("program:", "data:"))).collect::<Vec<_>>(), "{n}");
+    }
+    // AS gives one of them the name of the other (CALLS-1956).
+    let f = Folder::with("graph-copy-as", &[("m.cbl", &of("OLD")), ("OLD.cbl", &takes("OLD")), ("NEW.cbl", &takes("N1 as \"OLD\""))]);
+    let (called, _, all) = f.graph("", &[]);
+    assert_eq!(called.len(), 2, "{called:?}");
+    assert!(all.iter().filter(|v| v["label"] == "CALLS").all(|v| v["properties"]["ambiguous"] == true));
+}
+
+/// CALLS-1963 (ours: as CALLS-1592): each link level of CICS has its own programs, so the copy of the level above is not there.
+#[test]
+fn each_link_level_has_its_own_copy_prcall() {
+    let source = main("", "call \"NEW\"\nexec cics link program(\"SECOND\") end-exec\nexec cics return end-exec");
+    let second = "program-id. SECOND.\nprocedure division.\ncall \"OLD\"\nexec cics return end-exec.\n";
+    let f = Folder::with("levels-copy", &[("m.cbl", &source), ("second.cbl", second), ("OLD.cbl", &copy("", "OLD", "old")), ("NEW.cbl", &copy("", "OLD", "new")), ("cics.toml", "format = 1\n[cics]\n")]);
+    let (ended, out, errors) = f.both(&[], Some("cics.toml"), &["m.cbl", "second.cbl", "OLD.cbl", "NEW.cbl"]);
+    assert_eq!((ended, out.as_str()), (true, "new1\nold1\n"), "{errors}");
+}
+
+/// CALLS-1966, 1967 (prcall of Server Express 2.0; HRLHLHPDFX02): the main program is OLD.cbl, and NEW.cbl has its PROGRAM-ID. NEW.cbl is called by its file; a CALL
+/// "OLD" finds the main program, as without NEW.cbl.
+#[test]
+fn a_copy_of_the_main_program_prcall() {
+    let start = |statement: &str| main("", statement).replace("program-id. M.", "program-id. OLD.");
+    let sub = |by_item: bool| main("", if by_item { "move \"OLD\" to x\ncall x" } else { "call \"OLD\"" }).replace("program-id. M.", "program-id. SUB.");
+    let f = Folder::with("main-copy", &[("OLD.cbl", &start("call \"NEW\"")), ("NEW.cbl", &copy("", "OLD", "new"))]);
+    f.all_ways(&[], &["OLD.cbl", "NEW.cbl"], "Old", (true, "new1\n", ""));
+    f.write("OLD.cbl", &start("display \"main\"\ncall \"SUB\""));
+    for by_item in [false, true] {
+        f.write("SUB.cbl", &sub(by_item));
+        for (way, done) in [("run", [Some(f.run(&[], &["OLD.cbl", "SUB.cbl"])), Some(f.run(&[], &["OLD.cbl", "SUB.cbl", "NEW.cbl"]))]), ("compiled", [f.compiled(&[], None, &["OLD.cbl", "SUB.cbl"]), f.compiled(&[], None, &["OLD.cbl", "SUB.cbl", "NEW.cbl"])]), ("java", [Some(f.java(&[], &["OLD.cbl", "SUB.cbl"], "Old")), Some(f.java(&[], &["OLD.cbl", "SUB.cbl", "NEW.cbl"], "Old"))])] {
+            let [Some(without), Some(with)] = done else { continue };
+            assert!(!with.0 && (with.0, &with.1, &with.2) == (without.0, &without.1, &without.2), "{way} {by_item}: {with:?} {without:?}");
+        }
+    }
+}
+
+/// CALLS-1968 (ours: the name is one of a table of OpenTP1): a service of the description names no file, so two programs of its name are refused before the run.
+#[test]
+fn a_service_names_no_file_prcall() {
+    let service = |program: &str| format!("format = 1\n[opentp1]\natomic-update = true\n[[opentp1.services]]\ngroup = \"G\"\nname = \"S\"\nprogram = \"{program}\"\n");
+    let f = Folder::with("service", &[("m.cbl", &main("", "display \"main\"")), ("OLD.cbl", &copy("", "OLD", "old")), ("NEW.cbl", &copy("", "OLD", "new")), ("in.toml", &service("OLD"))]);
+    let (ended, out, errors) = f.run(&["--input", "in.toml"], &["m.cbl", "OLD.cbl", "NEW.cbl"]);
+    assert!(!ended && out.is_empty() && errors.contains("there are several programs OLD"), "{out} {errors}");
+}
+
+/// CALLS-1971, 1973 (HRLHLHPDFX01; HRLHLHCLANU008): the main program has no PROGRAM-ID, so its name is that of its file, or no name of its file for a CALL.
+#[test]
+fn a_main_program_without_a_name_of_its_own_prcall() {
+    let start = |first: &str, statements: &str| main(first, statements).replace("program-id. M.\n", "");
+    for by_item in [false, true] {
+        let call = |name: &str| if by_item { format!("move \"{name}\" to x\ncall x\n") } else { format!("call \"{name}\"\n") };
+        let sub = |first: &str| main(first, &format!("display \"sub\"\n{}", call("OLD"))).replace("program-id. M.", "program-id. SUB.");
+        let f = Folder::with(&format!("nameless-{by_item}"), &[("OLD.cbl", &start("", &format!("display \"old\"\n{}", call("NEW")))), ("NEW.cbl", &copy("", "OLD", "new"))]);
+        f.all_ways(&[], &["OLD.cbl", "NEW.cbl"], "Old", (true, "old\nnew1\n", ""));
+        // x.y.cbl has no name which a CALL gives, so no file tells which program OLD is.
+        f.write("x.y.cbl", &main("", &format!("{}call \"SUB\"", call("NEW"))).replace("program-id. M.", "program-id. OLD."));
+        f.write("SUB.cbl", &sub(""));
+        f.write("OLD.cbl", &copy("", "OLD", "old"));
+        f.all_ways(&[], &["x.y.cbl", "OLD.cbl", "NEW.cbl", "SUB.cbl"], "Old", (false, "new1\nsub\n", "there are several programs OLD"));
+        // UNIX, NOCASE: old.cbl is OLD too, and it is there.
+        f.write("a/old.cbl", &start("$set nocase\n", "call \"SUB\""));
+        f.write("b/OLD.cbl", &copy("$set nocase\n", "OLD", "new"));
+        f.write("SUB.cbl", &sub("$set nocase\n"));
+        f.all_ways(&[], &["a/old.cbl", "b/OLD.cbl", "SUB.cbl"], "Old", (false, "sub\n", &other_copy("OLD", "OLD", "old")));
     }
 }

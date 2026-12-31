@@ -68,7 +68,7 @@ Two files with a program of one PROGRAM-ID, as `OLD.cbl` and its copy `NEW.cbl`,
 | --- | --- | --- |
 | `file_letters(&self) -> Option<FileLetters>`: `AsWritten`, or `Any` on Windows with rules by which letters do not count; `None` for another dialect | `None` | `Program`, `ProgramMeta`, `Placed` and `&T`, by `file_letters(rules, windows)` of `programs.rs`, which `by_file` asks too |
 | `ranked_file(&self) -> Option<&str>`, the one which only this section asks | `file_name()` | the same four; `ProgramMeta` gets the field `file_without_id` |
-| `name_without_as(&self) -> &str` | `name()` | the same four; `ProgramMeta` gets the field `name_without_as: Option<String>` from the IR, so `VERSION` of `meta.rs` goes up by one |
+| `name_without_as(&self) -> &str` | `name()` | the same four; `ProgramMeta` gets the field `name_without_as: Option<String>` from the IR |
 
 `WithoutAs` keeps the defaults, so it has no rank.
 
@@ -114,7 +114,7 @@ They do not know `cobaltite-runtime` and have the rule themselves, as they have 
 | --- | --- |
 | `Linker::find` of `semantics/src/calls.rs` | `ranked(f, from, asked, name, found)` before `one`, for `asked.is_call` and a caller of Micro Focus: conditions 3 to 6 with `Unit::file_name`, `Unit::file_without_id` (new, not in `files_named`), `Unit::name_without_as` (new, `None` without AS) and `finds_any_file`; only for main entries |
 | `passed`, the editor and the data flow of one file | it takes `file_name` from a unit which is there by its own name, so that it is not in `files_named` twice. In its place the unit keeps the name and gets `is_in_files: false` (new, else true), which `Linker::names` asks. So `ranked` sees the names |
-| `Scopes::reached` of `graph/src/calls.rs` | `Scopes` gets the `file`, `any_file`, `file_without_id` (new in the summary) and the name without AS of each program of the summaries, and ranks what the last scope finds for a CALL. Both callers of `reached` stay as they are. The summary gets `without_as` where the PROGRAM-ID has AS, so `FORMAT` goes up by one. The edge goes to `program:OLD@OLD.cbl` alone, without `ambiguous` |
+| `Scopes::reached` of `graph/src/calls.rs` | `Scopes` gets the `file`, `any_file`, `file_without_id` (new in the summary) and the name without AS of each program of the summaries, and ranks what the last scope finds for a CALL. Both callers of `reached` stay as they are. The summary gets `without_as` where the PROGRAM-ID has AS. The edge goes to `program:OLD@OLD.cbl` alone, without `ambiguous` |
 | `check --for`, `run.program.shared-name` | by `findings`: it is gone where the rank finds one. That another copy is there only the run knows, so `check` tells nothing of it, as with UCA083 |
 | `find`, `export`, language server | not changed: they tell both programs, see [Known limits](#known-limits) |
 | EXEC CICS LINK and XCTL | not changed: `cics.rs` looks for itself |
@@ -127,14 +127,6 @@ They do not know `cobaltite-runtime` and have the rule themselves, as they have 
 | `CALL X` with the name of a file whose PROGRAM-ID another file has too, in Java | `A cannot be called here` | runs, as the other two ways |
 
 **No program which ran before stops or gives another result:** the rank is asked only where several programs were found, which ended the run, and `no_other_copy` only behind the rank. A project whose checks go on "several programs" sees the check of the arguments in their place (`check.calls.size`), which can be an error.
-
-### Docs of this change
-
-- `docs/using/program-names.md`: a row in the first table for the copy (before, after); in "Without `AS`" that a program whose file has the name is taken; in "A program called by the name of its file" an example with `OLD.cbl` and `NEW.cbl`, the message of `no_other_copy` and its remedy, each run by a test; the row on two copies with one AS.
-- `docs/dialects/compatibility/README.md`: the sentence on the names of files, if it names what comes first; `docs/using/json.md`: `run.program.shared-name` where no file has the name.
-- The comment on `name_files`, for `file_without_id`.
-- `docs/evidence/micro-focus.md`, "Files": that the PROGRAM-ID of a program which is not loaded counts for nothing by those pages, and `prcall` 2.1.1.1 for a program which is linked.
-- The test `a_name_with_a_space_at_its_end` of `contained_calls.rs` ends with a run of `SEPA.cbl` and `TWO.cbl`, both `Sepa`: with the rank it displays `IN`. Its last assertion expects that, by intent; `Changed-results` names the program if the list of `three_ways` has it. The stop itself is held by CALLS-1953.
 
 ## Two names in one run
 
@@ -173,7 +165,7 @@ For each program with a `file_name` the run keeps by which name it is there, `Op
 | Lowering | `file_name` in `lower.rs` beside `name` |
 | Run, CALL | `Machine::call`, branch `Callable::Described`: behind the class extension and before `if self.answers(&name)`. If `is_described` is false and `by_file` gives a program: `counts_prototype`, the note, and on with its `id` as from `Callable::Program` |
 | Run, CANCEL | where `find` gives nothing, after `is_no_function`: `found_by_file` gives the program of the file or none for several; it is cancelled only if `there_by` has it |
-| Compiled | `cbl_find_by_file(ctx, caller, name, len, what) -> i32`, which asks `found_by_file` (`is_described` and `by_file`), notes `File` and UCA083 and returns the id, or -1. In `called_by_file` (`call_finding` for `Finding::Nothing` and the branch for an item): behind `extension`, before `cbl_with_1024` and before `described`, whose first lines look at the arguments; a `switch` over the programs with a `file_name`, each by `call_found`. A literal which no file name fits has no such code. CANCEL by a name which finds nothing asks `cbl_cancel_by_file`. `tell_addresses` notes in the runtime when a kept parameter got a copy (`cbl_call_copies`, `cbl_note_kept_copy`) and ends a later call which omits it with `kept_copy` (`cbl_kept_copy`). `VERSION` is 56 |
+| Compiled | `cbl_find_by_file(ctx, caller, name, len, what) -> i32`, which asks `found_by_file` (`is_described` and `by_file`), notes `File` and UCA083 and returns the id, or -1. In `called_by_file` (`call_finding` for `Finding::Nothing` and the branch for an item): behind `extension`, before `cbl_with_1024` and before `described`, whose first lines look at the arguments; a `switch` over the programs with a `file_name`, each by `call_found`. A literal which no file name fits has no such code. CANCEL by a name which finds nothing asks `cbl_cancel_by_file`. `tell_addresses` notes in the runtime when a kept parameter got a copy (`cbl_call_copies`, `cbl_note_kept_copy`) and ends a later call which omits it with `kept_copy` (`cbl_kept_copy`). `VERSION` is 59 |
 | Java, literal | `call_missing`, behind the routines and before `not_given`, whose `check_given` looks at the arguments; the program goes on in `call_one` |
 | Java, item | in `default ->`, behind the class extensions: `open_files` tests each program with a `file_name` by `Cobol.LoadedAs.isFile(name, file, fold, anyLetters, CobolLibrary.routine(library))`, with the name decoded and trimmed like the run (`Cobol.trimmedName`) and folded in ASCII; false for a routine name and true for a file by the same letters as `by_file`; then `refuses_routine` and the line for a description. `files_called_back` for "invoke" and `cancel_by_item` use the same test; a name which several files match throws `there are several programs`. In `tell_addresses` a kept parameter which gets a copy calls `Cobol.Area.pointTo(address, true)` and a later call which omits it throws the `kept_copy` text (`Cobol.Area.fromCopy`); the own name keeps its refusal by `keep_links_to_copies` |
 | Java, `WHENEVER … DO CALL` | its own search at `calls.rs`, "WHENEVER ... DO CALL": the same as for a literal, `lacks_routine` before `by_file`. In run and compiled it is a CALL like others |
@@ -195,7 +187,7 @@ For each program with a `file_name` the run keeps by which name it is there, `Op
 | `entryCallback`, "active" and "finalize" | no | they ask for a program by its own name: [Known limits](#known-limits) |
 | `Linker` of `cobaltite-semantics`: check, lint, data flow | yes | `find` and `is_there`, with nothing by name and no routine of the name: a second map of the separate programs by their `file_name` in capitals, then the letters by `Wanted`, or any of them where the program with the CALL is for Windows and letters do not count (`Unit::finds_any_file`) |
 | `Settled` and `passed`: the editor, and the data flow of one file | yes | `Settled` has the units under the name of the file too, with a mark that it is the file; `settled` copies `Unit::file_name`. Else the editor would not know what check knows (CALLS-1661) |
-| `Scopes::reached` of the graph | yes | `file` and `any_file` in the summary of a program; `FORMAT` is 28 |
+| `Scopes::reached` of the graph | yes | `file` and `any_file` in the summary of a program; `FORMAT` is 29 |
 | index: `find`, `export`, language server | not yet | [Known limits](#known-limits) |
 
 ## Known limits

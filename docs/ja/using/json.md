@@ -233,7 +233,7 @@
 | `check.sql.sqlca-not-filled` | 全体を転記するか渡す SQLCA。設定しないフィールドや値が不明になりうるフィールドがある（[SQL](input/sql.md#sqlca-全体)） |
 | `check.unsupported.feature` | Cobaltite が対応していない、または規則が示さないもの |
 | `run.program.letters` | `NOCASE` と `FOLD-CALL-NAME"LOWER"` で、大文字を含む `SET ... TO ENTRY` または `ADDRESS OF PROGRAM` の名前。実行が `UCA082` で終わることがある |
-| `run.program.shared-name` | 複数のプログラムまたは入口点が持つ名前の CALL、CANCEL、SET ... TO ENTRY、ADDRESS OF PROGRAM |
+| `run.program.shared-name` | 複数のプログラムまたは入口点が持つ名前の CALL、CANCEL、SET ... TO ENTRY、ADDRESS OF PROGRAM。Micro Focus の CALL と CANCEL は、[ファイルの一つがその名前であれば](program-names.md#a-copy-of-a-program)含まない |
 | `run.program.not-executable` | ソースにある、実行できないもの |
 | `run.program.inherited-data` | 継承できないクラスのデータ |
 | `run.rules.assumed` | プログラムの動作が依存する、仮定にすぎない規則 |

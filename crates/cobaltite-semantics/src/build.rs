@@ -153,17 +153,22 @@ fn name_by_file(unit: &Rc<Tree>, rules: &Rules) -> Option<String> {
 
 /// [MF] Gives the first program of a source, `programs`, the name of the file: a CALL has "the Program-ID, the entry point name, or the basename of
 /// the source file" (prcall of Server Express 2.0). A source with several programs has the first one in the executable file of its
-/// own name, and each later one in that of its PROGRAM-ID (cycomp there, 6.3). Not one without PROGRAM-ID, whose name that is already.
+/// own name, and each later one in that of its PROGRAM-ID (cycomp there, 6.3). One without PROGRAM-ID has that name already (HRLHLHPDFX01), so its
+/// file is `Program::file_without_id`: it only tells which of several programs of one name a CALL finds.
 ///
 /// The file is the one given to the command, also where COPY brings the program: what is before the text of a copybook is of that file.
 fn name_files(tree: &Rc<Tree>, programs: &mut [Program]) {
     // A prototype is never executed (HRLHLHPDF601).
     let Some(p) = programs.iter_mut().find(|p| p.parent.is_none() && !p.is_prototype()) else { return };
-    if p.settings.rules.programs_named_by_file != Some(true) || !p.node.has_child("programDefinition") || part(&p.node, "programIdParagraph").is_none() {
+    if p.settings.rules.programs_named_by_file != Some(true) || !p.node.has_child("programDefinition") {
         return;
     }
     let base = tree.raw_start().and_then(|at| base_of(at.resource_name()?));
-    p.file_name = base.filter(|base| is_executable_of_source(&p.settings, base) && !base.contains(['.', '/', '\\', '$']));
+    let base = base.filter(|base| is_executable_of_source(&p.settings, base) && !base.contains(['.', '/', '\\', '$']));
+    match part(&p.node, "programIdParagraph") {
+        Some(_) => p.file_name = base,
+        None => p.file_without_id = base,
+    }
 }
 
 /// [MF] Whether the executable file has the name of the source: PROGID-INT-NAME takes it from PROGRAM-ID (HRCDRHCDIR9H), and INT, GNT and OBJ can
@@ -233,6 +238,7 @@ fn program(
         is_object,
         is_text: false,
         file_name: None,
+        file_without_id: None,
         is_initial: settings.is_initial || part(unit, "programIdParagraph").is_some_and(|i| says(&i, "INITIAL")),
         all_intrinsic: false,
         // The configuration section applies to contained programs.

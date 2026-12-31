@@ -153,7 +153,7 @@ UCA030, UCA032 and UCA034 say "call prototype" in `what`: it becomes "call proto
 - `docs/dialects/compatibility/execution.md`: "What is checked" holds for both kinds; the paragraph on program prototypes says that a CALL with a literal is checked against them, and in place of "from level 12 on" that `--strict` tells the form below level 12; the same in `README.md` there.
 - `docs/unspecified-behaviour.md`: UCA037 and the words "it is not checked".
 - `docs/evidence/README.md`, "Micro Focus: call prototypes and program prototypes": the sentence that a program prototype "is used only by `CALL ... AS`" and the line of UCA037 say what article 27962 shows.
-- Article 27962 goes to `reference/micro-focus/community`, under the last part of its address (help-using-program-prototypes-27962) as the others there, with its row in `reference/README.md` and its line in `reference/SHA256SUMS`.
+- Article 27962 goes to `reference/micro-focus/community`, under the last part of its address (help-using-program-prototypes-27962) as the others there, with its row in the README there of `reference` and its line in `reference/SHA256SUMS`.
 - The head of `prototypes.rs` (the lines on program prototypes and UCA037).
 
 ## Known limits

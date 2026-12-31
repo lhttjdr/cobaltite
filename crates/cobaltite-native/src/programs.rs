@@ -28,6 +28,18 @@ impl Named for ProgramMeta {
         self.file_name.as_deref()
     }
 
+    fn ranked_file(&self) -> Option<&str> {
+        self.file_name.as_deref().or(self.file_without_id.as_deref())
+    }
+
+    fn file_letters(&self) -> Option<programs::FileLetters> {
+        programs::file_letters(&self.rules, self.windows)
+    }
+
+    fn name_without_as(&self) -> &str {
+        self.name_without_as.as_deref().unwrap_or(&self.name)
+    }
+
     fn parent(&self) -> Option<usize> {
         self.parent.map(|p| p as usize)
     }
@@ -251,6 +263,14 @@ impl Ctx {
     pub(crate) fn has_one_name(&mut self, caller: u32, id: usize, verb: &str, by: ByName) {
         let policy = &self.meta.programs[caller as usize].unspecified;
         if let Err(text) = programs::one_name(&self.meta.programs[id], verb, by, self.there_by[id], policy) {
+            self.fail(&text);
+        }
+    }
+
+    /// [MF] Before a CALL or CANCEL of a program by its own name: the run ends if another program of that name is there, which the name of a file
+    /// told apart, as in the interpreter.
+    pub(crate) fn has_no_other(&mut self, id: usize, verb: &str) {
+        if let Err(text) = programs::no_other_copy(&self.meta.programs, id, verb, |i| self.there_by[i].is_some()) {
             self.fail(&text);
         }
     }
@@ -754,6 +774,7 @@ pub extern "C" fn cbl_cancel(ctx: &mut Ctx, caller: u32, id: i32) {
     if ctx.is_of_ibm(id) && !ctx.ways[id].dynamically {
         return;
     }
+    ctx.has_no_other(id, "CANCEL");
     ctx.has_one_name(caller, id, "CANCEL", ByName::Own);
     ctx.cancel(caller, id);
 }
@@ -790,12 +811,13 @@ pub unsafe extern "C" fn cbl_find_by_file(ctx: &mut Ctx, caller: u32, name: *con
     }
 }
 
-/// [MF] Before a CALL in program `caller` of program `id`, whose file has a name of its own: `by_name` for one by the name of the program, else by a
+/// [MF] Before a CALL in program `caller` of program `id`, whose file has a name ([`Named::ranked_file`]): `by_name` for one by the name of the program, else by a
 /// pointer, which finds it by whichever name it is there.
 #[no_mangle]
 pub extern "C" fn cbl_loaded_as(ctx: &mut Ctx, caller: u32, id: u32, by_name: bool) {
     let id = id as usize;
     if by_name {
+        ctx.has_no_other(id, "CALL");
         ctx.has_one_name(caller, id, "CALL", ByName::Own);
     }
     ctx.there_by[id].get_or_insert(ByName::Own);

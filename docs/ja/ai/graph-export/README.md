@@ -169,7 +169,7 @@ ID の中のプログラムの名前は、その PROGRAM-ID、CLASS-ID などを
 - 位置：いちばん外側のプログラムの名前の後で、その下のすべての id に付く：`paragraph:PAYROLL@src/old/payroll.cbl//MAIN`、`data:PAYROLL@src/old/payroll.cbl/EMP-REC`、`program:PAYROLL@src/old/payroll.cbl/INNER`、シグネチャ付きのメソッドは `program:SHOWS@src/shows.cbl/OBJECT/show(V:X)`。各頂点の `unit` がそのパスなので、`@` と単位を取り除けば付かない id になる。
 - `~n` との関係：1 つのファイルの同名の 2 つのプログラムは `NAME` と `NAME~2`（上記）で、`@<unit>` はほかのファイルがあるときだけ付く。`src/t.cbl` に `T` が 2 つ、`src/t2.cbl` に 1 つあれば、id は `T@src/t.cbl`、`T~2`、`T@src/t2.cbl` になる：`~n` はファイルの中で数え、`@<unit>` はファイルを区別する。
 - マニフェストの `programs` はこれらの id で載せる。このようなプログラムの要約には `plain`（`@<unit>` のない id）がある。
-- その名前の CALL（同じ名前の入れ子のプログラムがより近くにないとき）と、それを書いた CICS トランザクションは、そのそれぞれにつながり、`ambiguous` を持つ（[プログラム間](#プログラム間)）。
+- その名前の CALL（同じ名前の入れ子のプログラムがより近くにないとき）と、それを書いた CICS トランザクションは、そのそれぞれにつながり、`ambiguous` を持つ（[プログラム間](#プログラム間)）。その名前のファイルがあれば、Micro Focus の CALL はそのファイルのプログラムだけにつながる。
 - 同じ id の 2 つ目のプログラムを加えると、1 つ目の単位が変わる：その id に `@<unit>` が付く（[上層](units.md#上層)）。それを削除すると、残った方は元に戻る。
 - このような名前の `analyze --program NAME` はエラーになり、単位を挙げる。`--program NAME@<unit>` で 1 つを選ぶ（[1 本のプログラムへのドリルダウン](units.md#1-本のプログラムへのドリルダウン)）。
 - `run --coverage --project <dir>` も同じ id を書く（[coverage.md](../../execution/coverage.md#ファイル)）。
@@ -489,7 +489,7 @@ ID の中のプログラムの名前は、その PROGRAM-ID、CLASS-ID などを
   - 1 つの文が複数の CALLS 辺に、または 1 組の項目が複数の PASSES 辺に現れるとき、ID は角括弧で区別する：`PASSES[<文の ID>#<order>]`。プログラムが自分の仮引数を自分自身に渡すとき、返りの辺は番号の後に `<` を付ける：`PASSES[<文の ID>#<order><]`。
   - 名前がどのプログラムを指すかは、`cobaltite run` と同じく名前の有効範囲で決まる（HRLHLHCLANU008、HRLHLHPDF804。Enterprise COBOL 6.4 Language Reference, pp. 86, 87）：まず呼び出し側に含まれるプログラム、次に内側から外側へ、それを囲む各プログラムに含まれるもの、最後に独立したプログラムと ENTRY 名である。Micro Focus では、ENTRY はその名前のプログラムがないときだけ対象になる。これは `cobaltite run` と同じ扱いで、マニュアルは CALL にどちらの名前も認めるが（HRLHLHPDF804）、順序は述べていない。Micro Focus の `CASE`（HRCDRHCDIR1R）では、独立したプログラムや ENTRY は、大文字と小文字が CALL と同じときだけつなぐ。これは `cobaltite run` と同じ扱いで、id は大文字のままである。引用符のない `PROGRAM-ID` は書いたとおりです（HRCDRHCDIR1R）。`UCA082` のどのレベルも `CALL` を変えません。`UCA082` は、`NOCASE` と `FOLD-CALL-NAME"LOWER"` で `SET ... TO ENTRY` や `ADDRESS OF PROGRAM` の名前に大文字があるときだけのものです。Micro Focus とほかの方言の間では、それぞれの名前が自分のファイルの規則に従う。項目の中の名前も定数と同じく大文字と小文字を数えます：Micro Focus の `CASE` では、同じ大文字と小文字の独立したプログラムか ENTRY だけをつなぎ、一つの項目に `"sub"` と `"SUB"` があればそれぞれにつなぎます。`ambiguous` は一つの書き方が複数のプログラムを見つけるときだけ付きます。囲むプログラムに含まれるものは、COMMON があるか、呼び出し側自身であるときだけ対象になる。Micro Focus では、入れ子のプログラム自身とその中のプログラムがそのプログラムを見つけるのは、それが再帰的なときだけである。GnuCOBOL では常に見つける（cobc 3.2）。Enterprise COBOL は再帰的な入れ子のプログラムを認めない（p. 102）。したがって、別のファイルに入れ子になったプログラムは、それを含むプログラムの外からは呼ばれず、同じ名前の独立したプログラムと並んで `ambiguous` になることもない。CICS の LINK と XCTL は独立したプログラムだけに届く。
   - どの単位にもない呼び先、または呼び出し側がその名前を参照できない呼び先は `found: false` の `Program` になり、CALLS 辺は出さず、その文は `unknown` に `not-found` を持つ。
-  - 同じ有効範囲で複数のプログラムがその名前で入れるとき（プロジェクトの複数のファイルにある同じ PROGRAM-ID のプログラム、[プログラムの名前](#プログラムの名前) を参照、複数のプログラムの同じ ENTRY 名、または Micro Focus 以外でのプログラムと ENTRY）は、そのそれぞれへの CALLS 辺に `ambiguous: true` を付け、それぞれの USING への PASSES も書く：実行単位がどれをロードするかはビルドとロードの方法により、ソースからはわからない。
+  - 同じ有効範囲で複数のプログラムがその名前で入れるとき（プロジェクトの複数のファイルにある同じ PROGRAM-ID のプログラム、[プログラムの名前](#プログラムの名前) を参照、複数のプログラムの同じ ENTRY 名、または Micro Focus 以外でのプログラムと ENTRY）は、そのそれぞれへの CALLS 辺に `ambiguous: true` を付け、それぞれの USING への PASSES も書く：実行単位がどれをロードするかはビルドとロードの方法により、ソースからはわからない。Micro Focus では、複数のファイルにある PROGRAM-ID の CALL は、`cobaltite run` と同じく、その名前のファイルにあるプログラムだけへ行く（[プログラムの写し](../../using/program-names.md#a-copy-of-a-program)）。
 - **ファイル：**
   - 各 `FileDescription` は外部名で `File` に `ASSIGNED_TO` する。
   - 同じ名前を ASSIGN する 2 つのプログラムは、その `File` 頂点を共有する。
@@ -726,6 +726,7 @@ NonStop COBOL と 1985 年の規格には GOBACK がない：それらでは GOB
 | `CALL "INN"` で、INN が別のプログラムに含まれ、呼び出し側がその名前を参照できない | 入れ子の INN への `CALLS` と `PASSES`。独立した INN か `ENTRY "INN"` もあれば `ambiguous`。同じ名前のライブラリのルーチンは隠れる | 入れ子のものへは行かない。独立した INN へ、なければ `ENTRY "INN"` を持つプログラムへ、それもなければその名前の `Routine`（`CBL_TOUPPER` など）へ。どれもなければ `unknown` に `not-found` と、`found: false` の `Program` INN |
 | INN を含むプログラムの `CALL "INN"` で、独立した INN か `ENTRY "INN"` がほかにある | それぞれへの `CALLS` と `PASSES`、`ambiguous` | 含まれているものだけへ |
 | `CALL "INN"` で、独立したプログラム INN と、別のプログラムの `ENTRY "INN"` がある（Micro Focus） | 両方への `CALLS` と `PASSES`、`ambiguous` | プログラム INN だけへ |
+| `CALL "OLD"` で、`OLD.cbl` と `NEW.cbl` に `PROGRAM-ID` が OLD のプログラムがある（Micro Focus） | 両方への `CALLS` と `PASSES`、`ambiguous` | `OLD.cbl` のプログラムだけへ |
 | `PROGRAM-ID` の定数の末尾に空白があるプログラム（例：`"INN "`）と `CALL "INN"` | `entries` に空白が付き、その CALL にはそのプログラムへの `CALLS` がなく、`not-found` になる | `entries` は `INN` で、実行時に呼び出すとおり `CALLS` がそこへ行く（[内側のプログラムの呼び出し](../../using/contained-calls.md)） |
 | `CALL` の項目が `MOVE "B" TO I (4:1)`、つまり一つの位置の部分を受け取る | `CALLS` はプログラム B に向かう | `CALLS` は、その部分が入ったときの名前のプログラム、たとえば SUBA と SUBB に向かう |
 | `CALL` の項目が二つの位置の部分を受け取る。または集団の接頭部と接尾部が両方とも変わる（`VALUE SPACES` でも） | `CALLS` は、組み合わせられる名前のすべてのプログラムに向かう | `CALLS` はなく、文の `unknown` に `call-target` がある |

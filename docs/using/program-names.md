@@ -4,7 +4,7 @@ What to change when a `CALL` finds no program or another one than with an earlie
 
 Related: [CALL refused because of a prototype](calls.md) · [your own rule files](rule-files.md) · [the rules](../execution/semantic-rules.md) · [all docs](../README.md)
 
-**A source is affected only if it has `AS` in a `PROGRAM-ID`, a contained program that calls its own name, a `SET … TO ENTRY` of a missing program or of a routine of the run-time system such as `MQCONN`, or, in Java, a `CANCEL` of a program that has not come back, an `INITIAL` program that an `entryCallback` calls or two programs with the same name, or, for Micro Focus, the directive `CASE` or `FOLD-CALL-NAME"LOWER"`, or a `CALL` or `CANCEL` whose name is that of a source file, or the default `CASE` on UNIX from level 16 and with `MF` alone.** An earlier Cobaltite ignored `AS`. What else `AS` changes, as a name which the directive `MAPNAME` would change, is in [A program with a name after AS](calls.md#a-program-with-a-name-after-as).
+**A source is affected only if it has `AS` in a `PROGRAM-ID`, a contained program that calls its own name, a `SET … TO ENTRY` of a missing program or of a routine of the run-time system such as `MQCONN`, or, in Java, a `CANCEL` of a program that has not come back, an `INITIAL` program that an `entryCallback` calls or two programs with the same name, or, for Micro Focus, the directive `CASE` or `FOLD-CALL-NAME"LOWER"`, or a `CALL` or `CANCEL` whose name is that of a source file, or several files whose programs have one `PROGRAM-ID`, or the default `CASE` on UNIX from level 16 and with `MF` alone.** An earlier Cobaltite ignored `AS`. What else `AS` changes, as a name which the directive `MAPNAME` would change, is in [A program with a name after AS](calls.md#a-program-with-a-name-after-as).
 
 | Your source has | Dialect | Earlier result | Result | What to do |
 | --- | --- | --- | --- | --- |
@@ -42,6 +42,8 @@ Related: [CALL refused because of a prototype](calls.md) · [your own rule files
 | `CASE` with `FOLD-CALL-NAME` | Micro Focus | refused with `UDI005` | the names are folded (HRCDRHCDIR3F) | Nothing |
 | `CALL "FOO"` with `ON EXCEPTION`, and the first program of `FOO.cbl` has another `PROGRAM-ID` | Micro Focus | `ON EXCEPTION` was executed | the program is called | [Nothing, or give the file another name](#a-program-called-by-the-name-of-its-file) |
 | The same without `ON EXCEPTION` | Micro Focus | the run stopped: `there is no program "FOO"` | the program is called | Nothing |
+| Files whose programs have one `PROGRAM-ID`, as `RATES.cbl` and its copy `RATES-OLD.cbl`, and `CALL`, `CANCEL` or `CHAIN` of `"RATES"` | Micro Focus | the run stopped: `there are several programs RATES` | the program of `RATES.cbl` is taken; while the copy is there, the run stops | [Nothing, or give each a `PROGRAM-ID` of its own](#a-copy-of-a-program) |
+| The same files, and a `CALL` of an item with `"RATES-OLD"` | Micro Focus, in Java | the run stopped: `RATES-OLD cannot be called here` | the copy is called | Nothing |
 | One program which a run enters by its `PROGRAM-ID`, by a pointer or as the main program, and by the name of its file | Micro Focus | the name of the file found nothing | the run stops: `UCA083` | [Use one name](#a-program-called-by-the-name-of-its-file) |
 | `CANCEL` by the name of the file of a program which was entered by its `PROGRAM-ID` or a pointer | Micro Focus | it did nothing | the run stops: `UCA083` | [Write the `PROGRAM-ID`, or remove the `CANCEL`](#a-program-called-by-the-name-of-its-file) |
 | Two files `FOO.cbl` in different folders, and `CALL "FOO"` | Micro Focus | `ON EXCEPTION` was executed | the run stops: `there are several programs FOO` | [Give only one to the command](#a-program-called-by-the-name-of-its-file) |
@@ -123,7 +125,7 @@ there are several programs EXTY
 - The translation to Java refuses the same statements as `cobaltite run`, and nothing else.
 
 <a id="without-as"></a>
-**Without `AS`, two programs with the same name stop the run only where a statement names them**, in Java too: two files can each bring their own copy of a program. Two copies with the same `AS` count as such programs. Before the run, `check` tells of each such statement:
+**Without `AS`, two programs with the same name stop the run only where a statement names them**, in Java too: two files can each bring their own copy of a program. Two copies with the same `AS` count as such programs. For Micro Focus a `CALL`, `CANCEL` or `CHAIN` takes the one whose file has the name, if there is one: [a copy of a program](#a-copy-of-a-program). Before the run, `check` tells of each such statement:
 
 ```sh
 cobaltite check --json --for run,compile --dialect MF TWO.cbl
@@ -518,6 +520,53 @@ not supported: CALL of TAKE-ORDER, the name of a program which this run has unde
 - On UNIX the letters of the file count, and without `CASE` the name in a `CALL` is in capitals: `CALL "orders"` finds `ORDERS.cbl` and not `orders.cbl`. On Windows letters count only with `CASE`. Where the rules name no platform it is as on UNIX.
 - `SET … TO ENTRY` and `ADDRESS OF PROGRAM` take no name of a file. With `PROGID-INT-NAME`, or `INT`, `GNT` or `OBJ` with another name, given to the command or before `IDENTIFICATION DIVISION`, the file has no name of its own ([directives](directives.md#directives-in-the-middle-of-a-program)).
 - Not yet: [`CHAIN`](calls.md#chain) by the name of a file, which is refused; a folder or an extension in the name, as `CALL "FOO.int"`; the index of a project (`find`, `export`) and the language server do not know the name of a file; an `ENTRY` of a program which was not called ends the run; `"active"` and `"finalize"` of an `entryCallback` ask by the program's own name alone; all sources given count as loaded; what is in a phrase of a `CALL` is looked at before the run, and can be refused, also where the phrase is never executed.
+
+<a id="a-copy-of-a-program"></a>
+### A copy of a program
+
+**Of several programs with one `PROGRAM-ID`, Micro Focus `CALL`, `CANCEL` and `CHAIN` take the one whose file has that name.** A program which is loaded when it is called is found by the name of its file (`prcall` 2.1.1.1 of Server Express 2.0). The order of the files in the command does not matter. `START.cbl`:
+
+```cobol
+       PROGRAM-ID. START-RATES.
+       PROCEDURE DIVISION.
+           CALL "RATES"
+           STOP RUN.
+```
+
+`RATES.cbl`:
+
+```cobol
+       PROGRAM-ID. RATES.
+       PROCEDURE DIVISION.
+           DISPLAY "rates"
+           GOBACK.
+```
+
+and its copy `RATES-OLD.cbl`, with the same `PROGRAM-ID. RATES.`, which shows `old rates`:
+
+```sh
+cobaltite run --dialect MF START.cbl RATES.cbl RATES-OLD.cbl
+```
+
+The run shows:
+
+```
+rates
+```
+
+- The copy is called by the name of its file: `CALL "RATES-OLD"`, also after `CALL "RATES"`.
+- While the copy is there, a `CALL "RATES"` stops the run, and so does `CANCEL "RATES"`. With `CALL "RATES-OLD"` before the `CALL "RATES"`, the run shows `old rates` and stops:
+
+```
+not supported yet: CALL of RATES, the program of the file RATES, while this run has another program RATES, that of the file RATES-OLD: which of the two the name finds then is not followed; give each of them a PROGRAM-ID of its own
+```
+
+- **Remedy:** give each a `PROGRAM-ID` of its own, here `PROGRAM-ID. RATES-OLD.` in `RATES-OLD.cbl`. Or write `CANCEL "RATES-OLD"` before the `CALL "RATES"`.
+- The main program is there from the start: with the same `PROGRAM-ID` as `RATES.cbl` in a file of another name, a `CALL "RATES"` stops in the same way.
+- A program without `PROGRAM-ID` has the name of its file, and counts as the one in the file of that name.
+- The run still stops with `there are several programs RATES` where the files do not tell which one it is: no file has the name, or two in different folders have it; or one of the programs has no name of its file, as with `PROGID-INT-NAME`, as a later program of a source, or in `RATES.old.cbl`.
+- `SET … TO ENTRY`, `ADDRESS OF PROGRAM`, `"active"` and `"finalize"` of an `entryCallback`, and a service of OpenTP1 name no file: with two programs `RATES` they stop the run.
+- `check`, `lint` and the graph take the same program as the run. So the arguments are compared with its parameters, which can be an error where nothing was told before.
 
 <a id="the-default-on-unix"></a>
 ## The default on UNIX

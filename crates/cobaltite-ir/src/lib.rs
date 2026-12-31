@@ -182,6 +182,8 @@ pub struct Program {
     pub name_in_capitals: Option<cobaltite_runtime::letters::InCapitals>,
     /// [MF] The name of its file, by which a CALL finds it where nothing else has that name (`cobaltite_runtime::programs::by_file`).
     pub file_name: Option<String>,
+    /// [MF] The same of a program without PROGRAM-ID, whose name is that of the file: only `ranked` of `cobaltite_runtime::programs` asks for it.
+    pub file_without_id: Option<String>,
     /// The name as it is written, in upper case if the case does not count. That of a module
     /// can be cut.
     pub written_name: String,

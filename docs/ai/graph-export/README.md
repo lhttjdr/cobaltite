@@ -275,7 +275,7 @@ the file: `program:PAYROLL@src/old/payroll.cbl`. A program that no other file ha
 - The manifest lists them by these ids in `programs`; the summary of such a program has `plain`, its
   id without `@<unit>`.
 - A CALL of the name, where no contained program of that name is nearer, and a CICS transaction which names it, go to each of them, `ambiguous`
-  ([Between programs](#between-programs)).
+  ([Between programs](#between-programs)); a CALL of Micro Focus only to the one in the file of that name, if there is one.
 - Adding a second program of an id changes the unit of the first: its ids get `@<unit>`
   ([The upper layer](units.md#the-upper-layer)). Removing it changes the remaining one back.
 - `analyze --program NAME` of such a name is refused, naming the units; `--program NAME@<unit>`
@@ -793,7 +793,8 @@ program (see [Units](units.md#units-keys-and-the-manifest)).
   - a name which more than one program of the same scope enters (two programs of one PROGRAM-ID in the files of the
     project, [Names of programs](#names-of-programs), or an ENTRY name of more than one, or, except for Micro Focus, a program and an ENTRY) gets a CALLS edge to each, with
     `ambiguous: true`, and PASSES to the USING of each: which one the run unit loads depends on how
-    it is built and loaded, which the source does not tell.
+    it is built and loaded, which the source does not tell. For Micro Focus a CALL of a PROGRAM-ID which several files have goes only to the
+    program in the file of that name, as in `cobaltite run` ([a copy of a program](../../using/program-names.md#a-copy-of-a-program));
 - **Files:**
   - each `FileDescription` is `ASSIGNED_TO` a `File` by its external name;
   - two programs that assign the same name share the `File` vertex;
@@ -1156,6 +1157,7 @@ The number of the format does not rise when a result is corrected ([Units](units
 | `CALL "INN"` where another program contains INN, and the caller cannot name it | `CALLS` and `PASSES` to the contained INN, `ambiguous` beside a separate INN or an `ENTRY "INN"`; a routine of the library with that name is hidden | never to the contained one: to the separate INN, else to the program with `ENTRY "INN"`, else to the `Routine` of that name, as `CBL_TOUPPER`; where there is none of these, `not-found` in `unknown`, and a `Program` INN with `found: false` |
 | `CALL "INN"` in a program which contains INN, with a separate INN or an `ENTRY "INN"` elsewhere | `CALLS` and `PASSES` to each, `ambiguous` | only to the contained one |
 | `CALL "INN"` with a separate program INN and an `ENTRY "INN"` in another program (Micro Focus) | `CALLS` and `PASSES` to both, `ambiguous` | only to the program INN |
+| `CALL "OLD"` with two programs of the `PROGRAM-ID` OLD, in `OLD.cbl` and `NEW.cbl` (Micro Focus) | `CALLS` and `PASSES` to both, `ambiguous` | only to the program in `OLD.cbl` |
 | a program whose literal in `PROGRAM-ID` has a space at its end, as `"INN "`, and `CALL "INN"` | the space is in `entries`, and the CALL has no `CALLS` to it, but `not-found` | `entries` has `INN`, and `CALLS` leads to it, as the run calls it ([calls of contained programs](../../using/contained-calls.md)) |
 | `CALL` of an item which gets `MOVE "B" TO I (4:1)`, a part of one place | `CALLS` to a program B | `CALLS` to the programs whose names the item has with the part, as SUBA and SUBB |
 | `CALL` of an item which gets parts of two places, or of a group with a prefix and a suffix which both change, also with `VALUE SPACES` | `CALLS` to each program whose name can be put together | no `CALLS`; `call-target` in `unknown` of the statement |

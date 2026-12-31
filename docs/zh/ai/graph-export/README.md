@@ -169,7 +169,7 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
 - 位置：加在最外层程序的名字之后，它下面的每个 id 都一样：`paragraph:PAYROLL@src/old/payroll.cbl//MAIN`、`data:PAYROLL@src/old/payroll.cbl/EMP-REC`、`program:PAYROLL@src/old/payroll.cbl/INNER`，方法带签名：`program:SHOWS@src/shows.cbl/OBJECT/show(V:X)`。每个顶点的 `unit` 就是该路径，去掉 `@` 和单元即得不带它的 id。
 - 与 `~n` 的关系：同一文件里的两个同名程序是 `NAME` 和 `NAME~2`（见上），`@<unit>` 只因其他文件而加。`src/t.cbl` 里有两个 `T`、`src/t2.cbl` 里有一个时，id 是 `T@src/t.cbl`、`T~2` 和 `T@src/t2.cbl`：`~n` 在文件内计数，`@<unit>` 区分文件。
 - 清单的 `programs` 用这些 id 列出它们；这种程序的摘要带 `plain`，即不带 `@<unit>` 的 id。
-- 对该名字的 CALL（没有更近的同名嵌套程序时），以及写了它的 CICS 事务，连到其中每一个，带 `ambiguous`（[程序之间](#程序之间)）。
+- 对该名字的 CALL（没有更近的同名嵌套程序时），以及写了它的 CICS 事务，连到其中每一个，带 `ambiguous`（[程序之间](#程序之间)）；如果有文件叫该名字，Micro Focus 的 CALL 只连到那个文件的程序。
 - 加入同一 id 的第二个程序，会使第一个的单元变化：它的 id 加上 `@<unit>`（[上层](units.md#上层)）。删掉它，剩下的那个变回原样。
 - 对这种名字的 `analyze --program NAME` 会报错并列出单元；`--program NAME@<unit>` 选其中一个（[下钻到单个程序](units.md#下钻到单个程序)）。
 - `run --coverage --project <dir>` 写出同样的 id（[coverage.md](../../execution/coverage.md#文件)）。
@@ -489,7 +489,7 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
   - 一个语句在多条 CALLS 边里，或一对项在多条 PASSES 边里时，ID 里用方括号带上区分：`PASSES[<语句 ID>#<order>]`；程序把自己的参数传给自己时，返回边在序号后带 `<`：`PASSES[<语句 ID>#<order><]`；
   - 名字指哪个程序按名字的作用域决定，与 `cobaltite run` 相同（HRLHLHCLANU008、HRLHLHPDF804；Enterprise COBOL 6.4 Language Reference, pp. 86, 87）：先是调用方所含的程序，再由内向外是外围各程序所含的程序，最后是独立的程序和 ENTRY 名；对于 Micro Focus，只有没有程序叫该名字时才算 ENTRY，与 `cobaltite run` 相同：手册允许 CALL 使用这两种名字（HRLHLHPDF804），但没有说明先后。Micro Focus 使用 `CASE`（HRCDRHCDIR1R）时，独立的程序或 ENTRY 只有大小写与 CALL 相同才会连接，与 `cobaltite run` 相同；id 仍用大写。不带引号的 `PROGRAM-ID` 保持原样（HRCDRHCDIR1R）；`UCA082` 的任何级别都不改变 `CALL`，`UCA082` 只用于同时使用 `NOCASE` 和 `FOLD-CALL-NAME"LOWER"` 时 `SET ... TO ENTRY` 或 `ADDRESS OF PROGRAM` 中带大写字母的名字。Micro Focus 与其他方言之间，每个名字按自己文件的规则。数据项里的名字与字面量一样计算大小写：Micro Focus 使用 `CASE` 时，独立的程序或 ENTRY 只有大小写相同才会连接，一个数据项中的 `"sub"` 和 `"SUB"` 各连接一次；只有一种写法找到多个程序时才带 `ambiguous`。外围程序所含的程序只有带 COMMON、或就是调用方自身时才算；对于 Micro Focus，嵌套程序自身及其内部的程序只有在它是递归程序时才能找到它；GnuCOBOL 总能找到（cobc 3.2）；Enterprise COBOL 不允许嵌套程序递归（p. 102）。因此，别的文件里的嵌套程序不会从其容器之外被调用，也不会与同名的独立程序一起成为 `ambiguous`。CICS 的 LINK 和 XCTL 只到独立的程序；
   - 所有单元里都没有的、或调用方不能引用其名字的被调程序，是一个 `found: false` 的 `Program`；CALLS 边不输出，该语句带 `unknown`：`not-found`；
-  - 同一作用域中不止一个程序以该名字进入时（项目的几个文件里 PROGRAM-ID 相同的程序，见 [程序的名字](#程序的名字)，或几个程序的同一 ENTRY 名，或 Micro Focus 以外的一个程序和一个 ENTRY），到每一个都有 CALLS 边，带 `ambiguous: true`，并有到各自 USING 的 PASSES：运行单元载入哪一个取决于构建和载入方式，源代码里看不出。
+  - 同一作用域中不止一个程序以该名字进入时（项目的几个文件里 PROGRAM-ID 相同的程序，见 [程序的名字](#程序的名字)，或几个程序的同一 ENTRY 名，或 Micro Focus 以外的一个程序和一个 ENTRY），到每一个都有 CALLS 边，带 `ambiguous: true`，并有到各自 USING 的 PASSES：运行单元载入哪一个取决于构建和载入方式，源代码里看不出。对 Micro Focus，几个文件里都有的 PROGRAM-ID 的 CALL 只到文件名就是该名字的程序，与 `cobaltite run` 相同（[程序的副本](../../using/program-names.md#a-copy-of-a-program)）。
 - **文件：**
   - 每个 `FileDescription` 按外部名 `ASSIGNED_TO` 一个 `File`；
   - ASSIGN 同一名字的两个程序共享这个 `File` 顶点；
@@ -726,6 +726,7 @@ NonStop COBOL 和 1985 年的标准没有 GOBACK：对它们，关于 GOBACK 的
 | `CALL "INN"`，INN 嵌套在别的程序中，调用方不能引用其名字 | 有到嵌套的 INN 的 `CALLS` 和 `PASSES`；另有独立的 INN 或 `ENTRY "INN"` 时带 `ambiguous`；同名的库例程被遮住 | 不再到嵌套的那一个：到独立的 INN，否则到有 `ENTRY "INN"` 的程序，否则到该名字的 `Routine`（如 `CBL_TOUPPER`）；都没有时 `unknown` 中有 `not-found`，并有 `found: false` 的 `Program` INN |
 | 含有 INN 的程序中的 `CALL "INN"`，别处另有独立的 INN 或 `ENTRY "INN"` | 到每一个都有 `CALLS` 和 `PASSES`，带 `ambiguous` | 只到所含的那一个 |
 | `CALL "INN"`，有独立的程序 INN，另一程序中又有 `ENTRY "INN"`（Micro Focus） | 到两者都有 `CALLS` 和 `PASSES`，带 `ambiguous` | 只到程序 INN |
+| `CALL "OLD"`，`OLD.cbl` 和 `NEW.cbl` 中各有一个 `PROGRAM-ID` 为 OLD 的程序（Micro Focus） | 到两者都有 `CALLS` 和 `PASSES`，带 `ambiguous` | 只到 `OLD.cbl` 中的程序 |
 | `PROGRAM-ID` 的字面量末尾有空格的程序，例如 `"INN "`，以及 `CALL "INN"` | `entries` 中带有空格，该 CALL 没有到它的 `CALLS`，而是 `not-found` | `entries` 中是 `INN`，`CALLS` 到达它，与执行时调用的相同（[对嵌套程序的调用](../../using/contained-calls.md)） |
 | `CALL` 的数据项得到 `MOVE "B" TO I (4:1)`，即同一位置的部分 | `CALLS` 指向程序 B | `CALLS` 指向数据项带有该部分时的名称，如 SUBA 和 SUBB |
 | `CALL` 的数据项得到两个位置的部分，或集团的前缀和后缀都会改变（`VALUE SPACES` 时也是） | `CALLS` 指向所有能拼出名称的程序 | 没有 `CALLS`；语句的 `unknown` 含有 `call-target` |

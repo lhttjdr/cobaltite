@@ -500,6 +500,48 @@ fn a_program_called_by_its_file_hrlhlhpdf804() {
     assert!(!ended && errors.contains("CANCEL of TAKE-ORDER") && errors.contains("UCA083"), "{errors}");
 }
 
+/// A copy of a program (prcall 2.1.1.1 of Server Express 2.0; HRLHLHCLANU008): the example of the guide in both orders of the files, the stop while the copy is
+/// there, both remedies, and what names no file.
+#[test]
+fn a_copy_of_a_program_hrlhlhclanu008() {
+    let f = Folder::new("copy");
+    let (main, rates, command, message) = (example("PROGRAM-ID. START-RATES."), example("PROGRAM-ID. RATES."), example("START.cbl RATES.cbl"), example("CALL of RATES, the program"));
+    let old = changed(&rates, "\"rates\"", "\"old rates\"");
+    f.write("RATES.cbl", &rates);
+    f.write("RATES-OLD.cbl", &old);
+    let run = |main: &str, command: &str| {
+        f.write("START.cbl", main);
+        f.command(command.trim())
+    };
+    let shows = |main: &str, shown: &str| {
+        let (ended, out, errors) = run(main, &command);
+        assert_eq!((ended, out.as_str()), (true, shown), "{main}: {errors}");
+    };
+    let stops = |main: &str, shown: &str, told: &str| {
+        let (ended, out, errors) = run(main, &command);
+        assert!(!ended && out == shown && errors.contains(told), "{main}: {out} {errors}");
+    };
+    let call = "           CALL \"RATES\"\n";
+    let with = |before: &str, after: &str| changed(&main, call, &format!("{before}{call}{after}"));
+    let copy = "           CALL \"RATES-OLD\"\n";
+    shows(&main, "rates\n");
+    let (ended, out, errors) = run(&main, "cobaltite run --dialect MF START.cbl RATES-OLD.cbl RATES.cbl");
+    assert_eq!((ended, out.as_str()), (true, "rates\n"), "{errors}");
+    shows(&with("", copy), "rates\nold rates\n");
+    stops(&with(copy, ""), "old rates\n", message.trim());
+    stops(&changed(&main, call, &format!("{copy}           CANCEL \"RATES\"\n")), "old rates\n", &message.trim().replace("CALL of", "CANCEL of"));
+    // The main program is there from the start: START.cbl with the PROGRAM-ID of RATES.cbl.
+    stops(&changed(&main, "START-RATES", "RATES"), "", &message.trim().replace("file RATES-OLD:", "file START:"));
+    shows(&with(&format!("{copy}           CANCEL \"RATES-OLD\"\n"), ""), "old rates\nrates\n");
+    let several = "there are several programs RATES";
+    let pointer = "       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n       01 P PROCEDURE-POINTER.\n       PROCEDURE DIVISION.\n           SET P TO ENTRY \"RATES\"\n";
+    stops(&changed(&main, "       PROCEDURE DIVISION.\n", pointer), "", several);
+    f.write("RATES-OLD.cbl", &format!("      $SET PROGID-INT-NAME\n{old}"));
+    stops(&main, "", several);
+    f.write("RATES-OLD.cbl", &changed(&old, "PROGRAM-ID. RATES.", "PROGRAM-ID. RATES-OLD."));
+    shows(&with(copy, ""), "old rates\nrates\n");
+}
+
 /// ADDRESS OF PROGRAM (HRLHLHCLANU045F012): the example of the guide with its warning, and with the program given.
 #[test]
 fn address_of_program_hrlhlhclanu045f012() {

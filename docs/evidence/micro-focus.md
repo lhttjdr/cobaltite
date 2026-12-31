@@ -2015,11 +2015,14 @@ These places were searched for the six sections above.
 | --- | --- |
 | `prcall` of Server Express 2.0, `user-guide-24` of COBOL for UNIX on HP MPE/iX 5.0 | the literal or item has "the Program-ID, the entry point name, or the basename of the source file (that is, the filename without any extension)"; the entry points of all loaded programs come first, then the disk |
 | `cycomp` of Server Express 2.0, 6.3; `system-reference-1-45` of HP MPE/iX 5.0 | of a source with several programs the first goes to `source-file.int`, each later one to `program-id.int` |
+| `prcall` 2.1.1.1 of Server Express 2.0; `prwrit` of Object COBOL 4.1; the page on calling of Visual COBOL 12.0 | of a program which is loaded when it is called "the filename is used to identify it"; it "can be located only by its filename". A program which is linked is found by its PROGRAM-ID |
+| HRLHLHCLANU008 (Enterprise Developer 2.1) | two programs of a run unit which are not in others cannot have one name |
 | HRLHLHPDF804, HRLHLHPDF805 (Enterprise Developer 2.1) | the name can be one "which identifies a file that contains executable program code"; two names for one file are "operating-system specific" |
 | HRLHLHPDFC03, HRLHLHCLANU045F012 (Enterprise Developer 2.1) | `SET … TO ENTRY` and `ADDRESS OF PROGRAM` have a program-name or an entry-name, and no file |
 | HRCDRHCDIR9H, HRCDRHCDIR3R (Enterprise Developer 2.1, Japanese) | `PROGID-INT-NAME` takes the name of the executable file from PROGRAM-ID; `INT` can name it |
 
 - **Letters:** article 10994 of the vendor's community (KB 4108, 2013): on UNIX those of the file count, on Windows not. Articles 15896 and 480 stand against each other for Windows with `CASE`; 480 states it without a run. There letters count, as for programs.
+- **Several files with one PROGRAM-ID:** the PROGRAM-ID of a program which is not loaded counts for nothing by these pages, so the name is that of the file. With `PROGID-INT-NAME`, with another name by `INT`, `GNT` or `OBJ`, and for a later program of a source, the executable file has the PROGRAM-ID as its name, and no page tells which of two files of one name stays. What a name finds while a copy of the program is loaded depends on what is loaded, which is not followed.
 
 <a id="mf-case-default"></a>
 

@@ -437,13 +437,14 @@ fn service_policy<'p>(programs: &'p [cobaltite_ir::Program], s: &Service) -> &'p
 /// The program of the run which a service of the description names, in the list `key`.
 fn service_program(programs: &[cobaltite_ir::Program], key: &str, name: &str) -> Result<usize, String> {
     use cobaltite_runtime::letters::{Finding, Wanted};
-    use cobaltite_runtime::programs::{several_programs, By};
+    use cobaltite_runtime::programs::{namesakes, several_programs, By};
     // Found by either reading of a name without quotation marks: no statement of COBOL names it.
     let mut found = cobaltite_ir::programs::findings(programs, 0, &Wanted { name, in_capitals: None, by: By::Call, is_dynamic: true });
     found.retain(|f| *f != Finding::Nothing);
     let found = match found[..] {
         [] | [Finding::Entry(..) | Finding::SeveralEntries] => None,
-        [Finding::Program(id)] => Some(id),
+        // The name is one of a table of OpenTP1, not of a CALL, for which the files tell which program it is.
+        [Finding::Program(id)] if namesakes(programs, id).is_empty() => Some(id),
         _ => return Err(several_programs(name)),
     };
     let found = found.filter(|&i| programs[i].parent.is_none() && matches!(programs[i].unit, cobaltite_ir::Unit::Program));
