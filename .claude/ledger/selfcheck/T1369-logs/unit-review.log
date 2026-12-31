@@ -1,0 +1,2 @@
+pool-run: waiting, place 4: 1 machine full, 2 machines held for b308, 2 machines starting, 1 machine under a full test, 1 machine without an answer; before it: t1306, t1310-309, t1390-feas
+pool-run: waiting, place 4: 1 machine full, 2 machines held for b308, 1 machine starting, 2 machines under a full test, 1 machine without an answer; before it: t1306, t1310-309, t1390-feas
