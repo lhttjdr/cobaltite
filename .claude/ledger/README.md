@@ -83,6 +83,7 @@ updated: 2026-12-21 22:10
 - Closes sessions left `(open)` by an agent that ended without closing: the end is the time of that agent's last log line, never the time the PM noticed. Gaps between sessions are downtime and are not counted.
 - Rebuilds `board.md` from the task files after every dispatch and report.
 - Moves tasks to `ready-to-merge` after review, and to `merged` after the batch is pushed. Merged and dropped task files move to `tasks/done/`.
+- Runs `python3 -I wake.py` at every dispatch round and every progress report, and acts on every line in that same round: a BLOCKED task gets a decision, an owner or a drop; a STALE task (no update and no gate line for 120 min) is checked (agent alive, worktree, commits) and either re-dispatched, set `blocked` with the reason, or closed; READY-TO-CLOSE moves to merged if it was in a pushed batch or is taken into the next window; BAD-STATE and MOVE-TO-DONE are corrected at once. A cron runs it every 15 minutes (user, 2026-12-31: T1209 sat blocked 16 h unnoticed).
 
 ## The ledger in git
 

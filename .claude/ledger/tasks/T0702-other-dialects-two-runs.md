@@ -1,7 +1,7 @@
 ---
 id: T0702
 title: Other dialects - two cobaltite runs that update one relative or indexed file lose updates silently
-state: blocked
+state: running
 priority: medium
 owner: runtime-engineer
 size: S
@@ -21,6 +21,7 @@ T0676 locks the file only for Micro Focus. For IBM, GnuCOBOL, Fujitsu, Hitachi, 
 From the final review of T0676: in a folder without write permission CLOSE now writes in place (before: status 30), so two runs of the other dialects can undo each other's changes there too.
 
 ## Time
+- 2026-12-31 12:55 → (open) runtime-engineer (merge main and tomorrow, then the gate)
 - 2026-12-30 17:16 → 2026-12-30 17:46 runtime-engineer (CBL_OPEN_FILE, after review 3) 30 min, about 22 of them waiting for local-run.sh
 - 2026-12-30 17:06 → 2026-12-30 17:14 runtime-engineer (review 2 of the code) 8 min
 - 2026-12-30 16:14 → 2026-12-30 17:03 runtime-engineer (review 1 of the code) 49 min, about 35 of them waiting for local-run.sh

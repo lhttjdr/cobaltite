@@ -34,3 +34,7 @@ Batches are dynamic (user, 2026-12-31): there is no fixed list to plan. At each 
 
 - Added, closed, in work; returns per task and loop (`returns.tsv`, `gates.tsv`) against the batch before; cost.
 - One cause of the largest loss, and one change of a rule, a script or a brief because of it (`estimates.md`).
+
+## Wake: the board never sits still (user, 2026-12-31)
+
+At every dispatch round and progress report run `python3 -I wake.py` in the ledger; a cron fires it every 15 minutes. Every line is handled in the same round: BLOCKED gets a decision, an owner or a drop; STALE (state running/study/design/code/unit/review with no task update and no gate line for `WAKE_STALE_MIN`, default 120, minutes) is checked on disk and re-dispatched, set blocked with the reason, or closed; READY-TO-CLOSE moves to done or into the next window; MOVE-TO-DONE and BAD-STATE are corrected. A task may not stay blocked or quiet over night.

@@ -2,7 +2,7 @@
 id: T1271
 title: "Data flow: tables which a count moves: before and after each single change of the count"
 short: "数据流图：表里项目位移后读写配对"
-state: review
+state: merged
 priority: high
 branch: t1187-graph
 batch: 305
@@ -12,7 +12,7 @@ depends: [T1187]
 claims: []
 actual_min: 108
 progress: 85
-updated: 2026-12-31 00:05
+updated: 2026-12-31 13:05
 ---
 
 ## Brief
@@ -67,3 +67,4 @@ W=/home/demo/Workspaces/koopa-rs-t1187-graph; R="/home/demo/Workspaces/koopa-rs/
 - 2026-12-31 03:58 semantics-engineer: round 7 selfcheck + rows committed (da24f8784, refs/review/T1271-code): DFL-1078 USAGE BIT item behind table room ANYWHERE, DFL-1079 USAGE BIT table inside clean outer table takes outer room; graph_cases debug 2 passed/1 ignored in pool; model.py 61 programs 0 wrong; selfcheck lines 29/33 cite final-round4.log, line36 assumed rule or UDT066; docs 11 passed; submitted at gate (returns of code: 7).
 - 2026-12-31 04:21 semantics-engineer: T1271 code PASSED (da24f8784); binding fixes committed 89296036c (design anchor -1068-to-1079, graph_cases doc comment 1072..1079, selfcheck duplicate log removed); unit loop on 89296036c: graph_cases debug 4 passed/0 failed/1 ignored, release cost by name 1 passed (300 items 1.18/1.45/1.34/1.56, 377 MB; 3000 items 1.18/1.23/1.13), model.py 61 programs 0 wrong, docs 11 passed; logs unit-graph-cases.log, unit-cost-release.log, unit-model.log, unit-docs.log; submitted T1271 unit at gate (returns of unit: 0).
 - 2026-12-31 04:28 semantics-engineer: unit returned text only; commit ef261e8c6 fixes cost test doc comment to 2.5/1.5 bounds; task/selfcheck figure 1.45 from unit-cost-release.log; T1271 code resubmitted at gate because gate requires code passed before unit submit; unit logs unchanged (unit-graph-cases, unit-cost-release, unit-model, unit-docs).
+- 2026-12-31 13:05 pm: merged in main b5e9126f3; batch 305 pushed.

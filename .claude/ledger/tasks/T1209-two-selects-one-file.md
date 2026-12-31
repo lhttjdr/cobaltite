@@ -2,7 +2,7 @@
 id: T1209
 title: "Two SELECTs of one run on an indexed file lose the first REWRITE without a word (IBM, ISO:1985; GC as cobc)"
 short: "同一程序用两个 SELECT 打开同一索引文件丢更新"
-state: blocked
+state: running
 priority: high
 size: S
 estimate_h: 2
