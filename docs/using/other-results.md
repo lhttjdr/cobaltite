@@ -106,7 +106,7 @@ Related: [semantic rules](../execution/semantic-rules.md) · [Java translation](
 | Micro Focus, IBM and ISO 1985: [`WITH DEBUGGING MODE` which `REPLACE` or `COPY REPLACING` makes](#debugging-lines), in a program without `END PROGRAM` whose only debugging lines are behind its last statement | It ran without these lines, and nothing told it | Refused before the run | Write the clause itself in the source or the copybook |
 | Micro Focus, IBM and ISO 1985: [a `WITH DEBUGGING MODE` which `REPLACE` or `COPY REPLACING` takes away](#debugging-lines), where the only debugging lines are `COPY`, `REPLACE` or `EXEC SQL INCLUDE` | These were carried out, and nothing told it | Refused before the run | Take the clause itself out of the source or the copybook |
 | GnuCOBOL: [`WITH DEBUGGING MODE` in a comment-entry](#debugging-lines-without-effect), as in area B behind `AUTHOR` or `REMARKS`, with debugging lines | The lines were executed | They are comments, as with cobc 3.2 | Begin `ENVIRONMENT DIVISION` in area A |
-| GnuCOBOL: [`WITH DEBUGGING MODE` in the pseudo-text of a `REPLACE`](#debugging-lines-without-effect) behind `SOURCE-COMPUTER`, with debugging lines | The lines were executed | They are comments | Write the clause in `SOURCE-COMPUTER` |
+| GnuCOBOL: [`WITH DEBUGGING MODE` only in the pseudo-text of a `REPLACE`](#debugging-lines-without-effect) behind `SOURCE-COMPUTER`, with debugging lines | The lines were executed | They are comments | Write the clause in `SOURCE-COMPUTER` |
 
 ## More than 30 digits on the way
 

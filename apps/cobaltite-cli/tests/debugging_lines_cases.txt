@@ -2620,3 +2620,88 @@ not understood: (
 D
 1
 --- check
+
+=== DBL-139 REPLACE takes the clause away, and the only debugging line is a REPLACE from column 12 (ours: as DBL-063)
+--- dialects MF
+--- options --preprocess
+--- stops
+       REPLACE ==WITH DEBUGGING MODE== BY == ==.
+       PROGRAM-ID. M.
+       ENVIRONMENT DIVISION.
+       CONFIGURATION SECTION.
+       SOURCE-COMPUTER. PC WITH DEBUGGING MODE.
+       PROCEDURE DIVISION.
+      D    REPLACE =="M"== BY =="X"==.
+           DISPLAY "M"
+           STOP RUN.
+--- told
+not supported: the debugging line in line 7 is read as program text, though REPLACE or COPY REPLACING takes WITH DEBUGGING MODE out of its program
+--- check
+a.cbl:the debugging line in line 7 is read as program text, though REPLACE or COPY REPLACING takes WITH DEBUGGING MODE out of its program
+--- statements 8 9
+
+=== DBL-140 REPLACE takes the clause away, and the only debugging line is an EXEC SQL INCLUDE from column 8 (ours: as DBL-063)
+--- dialects MF
+--- options --preprocess
+--- stops
+       REPLACE ==WITH DEBUGGING MODE== BY == ==.
+       PROGRAM-ID. M.
+       ENVIRONMENT DIVISION.
+       CONFIGURATION SECTION.
+       SOURCE-COMPUTER. PC WITH DEBUGGING MODE.
+       PROCEDURE DIVISION.
+      DEXEC SQL INCLUDE ITEMS END-EXEC.
+           DISPLAY "M"
+           STOP RUN.
+--- file ITEMS.cpy
+           DISPLAY "C"
+--- told
+not supported: the debugging line in line 7 is read as program text, though REPLACE or COPY REPLACING takes WITH DEBUGGING MODE out of its program
+--- check
+a.cbl:the debugging line in line 7 is read as program text, though REPLACE or COPY REPLACING takes WITH DEBUGGING MODE out of its program
+--- statements 1 of the copybook 8 9
+
+=== DBL-141 REPLACE takes the clause away, and the only debugging line is a REPLACE from column 12 (Enterprise COBOL 6.5 Language Reference, PDF page 150; X3.23-1985, VI-141)
+--- dialects IBM ISO:1985
+--- options --preprocess
+--- status 0
+       REPLACE ==WITH DEBUGGING MODE== BY == ==.
+       PROGRAM-ID. M.
+       ENVIRONMENT DIVISION.
+       CONFIGURATION SECTION.
+       SOURCE-COMPUTER. PC WITH DEBUGGING MODE.
+       PROCEDURE DIVISION.
+      D    REPLACE =="M"== BY =="X"==.
+           DISPLAY "M"
+           STOP RUN.
+--- out
+X
+--- told
+not supported: the debugging line in line 7 is read as program text, though REPLACE or COPY REPLACING takes WITH DEBUGGING MODE out of its program
+--- check
+a.cbl:the debugging line in line 7 is read as program text, though REPLACE or COPY REPLACING takes WITH DEBUGGING MODE out of its program
+--- statements 8 9
+
+=== DBL-142 REPLACE takes the clause away, and the only debugging line is an EXEC SQL INCLUDE from column 8 (Enterprise COBOL 6.5 Language Reference, PDF page 150; X3.23-1985, VI-141)
+--- dialects IBM ISO:1985
+--- options --preprocess
+--- status 0
+       REPLACE ==WITH DEBUGGING MODE== BY == ==.
+       PROGRAM-ID. M.
+       ENVIRONMENT DIVISION.
+       CONFIGURATION SECTION.
+       SOURCE-COMPUTER. PC WITH DEBUGGING MODE.
+       PROCEDURE DIVISION.
+      DEXEC SQL INCLUDE ITEMS END-EXEC.
+           DISPLAY "M"
+           STOP RUN.
+--- file ITEMS.cpy
+           DISPLAY "C"
+--- out
+C
+M
+--- told
+not supported: the debugging line in line 7 is read as program text, though REPLACE or COPY REPLACING takes WITH DEBUGGING MODE out of its program
+--- check
+a.cbl:the debugging line in line 7 is read as program text, though REPLACE or COPY REPLACING takes WITH DEBUGGING MODE out of its program
+--- statements 1 of the copybook 8 9

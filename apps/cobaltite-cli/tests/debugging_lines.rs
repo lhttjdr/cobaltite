@@ -553,6 +553,19 @@ fn replace_and_include_in_column_8_hrlhlhcomp03() {
         )
     };
     let f = Folder::with("include", &[("a.cbl", &source(" WITH DEBUGGING MODE")), ("ITEMS.cpy", "       01 X PIC 9 VALUE 2.\n"), ("b.cbl", &source("").replace("DISPLAY NAME1", "DISPLAY \"1\""))]);
+    // The same for each dialect which has the statements there.
+    for dialect in ["IBM", "ISO:1985", "GC"] {
+        let (code, out, told) = cobaltite(&f.0, &["run", "a.cbl", "--dialect", dialect, "--preprocess"]);
+        assert_eq!((code, out.as_str()), (Some(0), "2\n"), "{dialect}: {told}");
+    }
+    // DBL-133, not yet for RM/COBOL: neither of the two is done in column 8.
+    for (file, statement, said) in [("replace.cbl", "      DEXEC SQL INCLUDE ITEMS END-EXEC.\n", "REPLACE ==NAME1== BY ==X==., at replace.cbl:7:8, is not done"), ("include.cbl", "      DREPLACE ==NAME1== BY ==X==.\n", "INCLUDE ITEMS")] {
+        fs::write(f.0.join(file), source(" WITH DEBUGGING MODE").replace(statement, "")).unwrap();
+        let (code, out, told) = cobaltite(&f.0, &["run", file, "--dialect", "RM", "--preprocess"]);
+        assert!(code.is_some_and(|c| c != 0) && out.is_empty() && told.contains(said), "{file}: {code:?}\n{out}{told}");
+        // It is no part of the project of the graph below.
+        fs::remove_file(f.0.join(file)).unwrap();
+    }
     for (file, shown) in [("a.cbl", "2\n"), ("b.cbl", "1\n")] {
         let options = [file, "--dialect", "MF", "--preprocess"];
         let (code, out, told) = cobaltite(&f.0, &[&["run"], &options[..]].concat());

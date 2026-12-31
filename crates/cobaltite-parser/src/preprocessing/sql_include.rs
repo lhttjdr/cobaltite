@@ -148,8 +148,19 @@ impl SqlInclude {
                 self.pending.extend(line);
                 return self.pending.pop_front();
             }
-            // On success the statement is replaced by the included file.
+            // On success the statement is replaced by the included file. One of a debugging line leaves its node in the tree,
+            // as COPY does, so that it is known that the line was text (design/debugging-lines.md, "What was read wrongly is told").
+            if let Some(tree) = tree.filter(|_| self.is_on_a_debugging_line()) {
+                self.pending.push_back(Data::Tree(tree));
+            }
         }
+    }
+
+    /// Whether what came of the line before the statement, which is pending, has the indicator of a debugging line. Not for
+    /// RM/COBOL, whose tree stays as it was.
+    fn is_on_a_debugging_line(&self) -> bool {
+        let is_indicator = |d: &Data| d.as_token().is_some_and(|t| t.has_tag(Tag::INDICATOR_AREA) && t.text().ends_with(['D', 'd']));
+        super::debugging::column_8_counts(self.dialect) && self.pending.iter().any(is_indicator)
     }
 
     fn anything_up_to_exec_sql_include_becomes_pending(&mut self, line: &mut Line) {
