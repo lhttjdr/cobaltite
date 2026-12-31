@@ -11,6 +11,8 @@ use std::time::Duration;
 
 const TABLES: &str = "
 CREATE TABLE IF NOT EXISTS report (at INTEGER PRIMARY KEY, body TEXT NOT NULL) STRICT;
+-- USD of a day by the last report of it. Beside the reports, which are many and go after 30 days.
+CREATE TABLE IF NOT EXISTS money (day TEXT PRIMARY KEY, usd REAL NOT NULL, at INTEGER NOT NULL) STRICT;
 CREATE TABLE IF NOT EXISTS test_run (
   request TEXT PRIMARY KEY, kind TEXT, task TEXT, name TEXT NOT NULL, worktree TEXT, \"commit\" TEXT, branch TEXT, uncommitted INTEGER,
   command TEXT NOT NULL, wish TEXT, machine TEXT, given_by TEXT, pid INTEGER, asked INTEGER NOT NULL, began INTEGER, ended INTEGER,
@@ -27,12 +29,18 @@ CREATE TABLE IF NOT EXISTS problem (
 CREATE INDEX IF NOT EXISTS problem_of ON problem (kind, of);
 ";
 
+/// From the reports of a database which had no such table. Beside `max(at)` the other columns are of the same row.
+const MONEY_OF_BEFORE: &str = "INSERT INTO money (day, usd, at)
+  SELECT date(at, 'unixepoch', 'localtime'), json_extract(body, '$.spent') + 0.0, max(at) FROM report
+  WHERE json_extract(body, '$.spent') IS NOT NULL AND NOT EXISTS (SELECT 1 FROM money) GROUP BY 1";
+
 pub(super) fn open(path: &Path) -> Result<Connection> {
     let db = Connection::open(path).map_err(internal)?;
     db.busy_timeout(Duration::from_secs(5)).map_err(internal)?;
     db.pragma_update(None, "journal_mode", "WAL")
         .map_err(internal)?;
     db.execute_batch(TABLES).map_err(internal)?;
+    db.execute(MONEY_OF_BEFORE, []).map_err(internal)?;
     Ok(db)
 }
 
@@ -57,7 +65,20 @@ impl Machines {
     }
 
     pub(super) fn keep_report(&self, report: &Report) -> Result<()> {
-        let body = serde_json::to_string(report).map_err(internal)?;
+        let mut report = report.clone();
+        if let Some(usd) = report.spent {
+            let day = self.day(report.at)?;
+            let of = report.spent_day.clone().unwrap_or_else(|| day.clone());
+            self.write(
+                "INSERT INTO money (day, usd, at) VALUES (?1, ?2, ?3)
+                ON CONFLICT (day) DO UPDATE SET usd = excluded.usd, at = excluded.at WHERE excluded.at >= at",
+                &[&of, &usd, &report.at],
+            )?;
+            if of != day {
+                report.spent = None; // what this day costs is not known yet
+            }
+        }
+        let body = serde_json::to_string(&report).map_err(internal)?;
         self.write(
             "INSERT OR REPLACE INTO report (at, body) VALUES (?1, ?2)",
             &[&report.at, &body],

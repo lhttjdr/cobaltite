@@ -71,7 +71,7 @@ class Reporter:
     def __init__(self, server):
         self.server = server
         self.counters, self.tidied, self.kept = {}, {}, {}
-        self.spent, self.spent_at = None, 0
+        self.spent, self.spent_at = (None, None), 0
 
     def sample(self, one):
         machine, cores, state, since, address = one
@@ -102,13 +102,14 @@ class Reporter:
         return round(100 * (1 - (idle - before[1]) / (all_ - before[0])), 1)
 
     def spend(self, now):
-        if now - self.spent_at >= SPEND_EVERY:
+        """USD and the day of which they are, as `pool.sh spend` names it: just after midnight that is still the day before."""
+        if now - self.spent_at >= SPEND_EVERY or time.localtime(now)[:3] != time.localtime(self.spent_at)[:3]:
             self.spent_at = now
             try:
-                numbers = re.findall(r"\d+\.\d+|\d+", run([str(EC2 / "pool.sh"), "spend"], 30).stdout)
-                self.spent = float(numbers[-1]) if numbers else None
-            except (OSError, subprocess.TimeoutExpired):
-                self.spent = None
+                said = json.loads(run([str(EC2 / "pool.sh"), "spend"], 30).stdout)
+                self.spent = float(said["usd"]), str(said["day"])
+            except (OSError, ValueError, KeyError, TypeError, subprocess.TimeoutExpired):
+                self.spent = None, None
         return self.spent
 
     def send(self, report):
@@ -166,7 +167,8 @@ class Reporter:
         self.tidy(samples, now)
         for gone in self.counters.keys() - {m[0] for m in machines}:
             del self.counters[gone]
-        report = {"at": now, "spent": self.spend(now), "machines": samples}
+        spent, day = self.spend(now)
+        report = {"at": now, "spent": spent, "spent_day": day, "machines": samples}
         return report, self.send(report)
 
     def close(self):
