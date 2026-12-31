@@ -1036,4 +1036,17 @@ fn the_class_has_both_branches_in_layout_uses_and_the_graph_hrlhlhcomp0n() {
     let used: Vec<&str> = graph.iter().filter(|e| e["label"] == "USES" && e["properties"]["unit"] == "Savings.cbl").filter_map(|e| e["end"]["id"].as_str()).collect();
     assert_eq!(used, ["data:SAVINGS/OBJECT/ITEM", "data:SAVINGS/OBJECT/ITEM~2"]);
     let _ = std::fs::remove_dir_all(&dir);
+    // The branches of the class parse on UNIX alone, so the graph has the text of one platform, and both units tell it: that of the class at the condition, and that
+    // which gets its data at the class.
+    let shown = "    IF 1 = 1\n       >>IF __unix DEFINED\n           DISPLAY \"u\"\n       >>ELSE\n           DISPLAY \"w\"\n           ELSE\n           DISPLAY \"n\"\n       >>END-IF\n           ELSE\n           DISPLAY \"z\"\n           END-IF";
+    let one = account().replace("    DISPLAY Item", shown);
+    let dir = folder("platform-one", &[("src/Account.cbl", one), ("src/Savings.cbl", savings("Item")), ("src/cobaltite.toml", PROJECT.into())]);
+    let (code, _, errors) = cobaltite(&dir.join("src"), &["analyze", "--project", ".", "--compress", "none", "-o", "../graph"]);
+    assert_eq!(code, Some(0), "{errors}");
+    let manifest: Value = serde_json::from_str(&std::fs::read_to_string(dir.join("graph/manifest.json")).unwrap()).unwrap();
+    for (unit, id, line) in [("Account.cbl", "check.unsupported.feature", 14), ("Savings.cbl", "check.objects.inherited-data", 1)] {
+        let warnings = manifest["units"][unit]["warnings"].as_array().unwrap();
+        assert!(warnings.len() == 1 && warnings[0]["id"] == id && warnings[0]["position"]["line"] == line && warnings[0]["text"].as_str().unwrap().ends_with(READ), "{unit}: {warnings:?}");
+    }
+    let _ = std::fs::remove_dir_all(&dir);
 }
