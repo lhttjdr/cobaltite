@@ -1,5 +1,5 @@
 //! Statements which read one item and change another one that shares storage with it by its description: Micro Focus
-//! (HRLHLHDPF60RU031) and IBM (pp. 326 and 327 of the Language Reference of Enterprise COBOL 6.4) call the result undefined, which is
+//! (HRLHLHDPF60RU031) and IBM (pp. 326, 327 and, for SET, 468 of the Language Reference of Enterprise COBOL 6.4) call the result undefined, which is
 //! the point URR061 when the statement runs (`cobaltite_ir::shared`). On IBM only, also `INSPECT TALLYING` whose inspected item
 //! shares storage with a text after `BEFORE` or `AFTER` (identifier-4), even though neither is changed (Enterprise COBOL 6.4
 //! Language Reference, PDF p. 387).
@@ -20,10 +20,10 @@ use crate::uses::{Access, Use};
 use crate::{ids, Category, Certainty, ItemId, Model, Program, Usage};
 
 /// What tells a statement which the rule is about, by its name in the grammar.
-const STATEMENTS: [&str; 15] = [
+const STATEMENTS: [&str; 16] = [
     "moveStatement", "addStatement", "subtractStatement", "multiplyStatement", "divideStatement", "computeStatement", "stringStatement",
     "unstringStatement", "inspectStatement", "initializeStatement", "readStatement", "returnStatement", "writeStatement", "rewriteStatement",
-    "releaseStatement",
+    "releaseStatement", "setStatement",
 ];
 
 pub(crate) fn check(model: &mut Model) {
@@ -76,8 +76,9 @@ fn shared(p: &Program, family: Overlapping, statement: &str, node: &Rc<Tree>, us
             (within(from.as_ref()), within(node.child_named("recordName").as_ref()))
         }
         // Two counters of INSPECT are no pair, nor for Micro Focus two items which get the result of an arithmetic statement
-        // (HRLHLHDPF60RU032). For IBM all operands of that are (p. 326).
-        "inspectStatement" => (of(&[Access::Read]), of(&[Access::Write, Access::Update, Access::ReadWrite])),
+        // (HRLHLHDPF60RU032). For IBM all operands of that are (p. 326). Two receivers of SET are none (IBM p. 468: "the sending and
+        // receiving fields").
+        "inspectStatement" | "setStatement" => (of(&[Access::Read]), of(&[Access::Write, Access::Update, Access::ReadWrite])),
         s if is_arithmetic(s) && family == Overlapping::MicroFocus => (of(&[Access::Read]), of(&[Access::Write, Access::Update, Access::ReadWrite])),
         s if is_arithmetic(s) => (named.clone(), of(&[Access::Write, Access::Update, Access::ReadWrite])),
         _ => (of(&[Access::Read, Access::Update, Access::ReadWrite]), of(&[Access::Write, Access::Update, Access::ReadWrite])),

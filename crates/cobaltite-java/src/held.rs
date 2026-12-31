@@ -150,14 +150,14 @@ pub(crate) struct Looks<'a> {
 
 impl<'a> Translator<'a> {
     /// All operations of a statement, in parts. After the first part, which is all of it for most, a new one begins where an earlier one has
-    /// changed something and a number is kept, or the operands are checked: at a further group of MOVE CORRESPONDING.
+    /// changed something and a number is kept, or the operands are checked: at a further group of MOVE CORRESPONDING or of SET.
     pub(crate) fn statement_parts(&self, s: &Rc<Tree>) -> Vec<Vec<&'a Operation>> {
         let all = self.operations.get(&crate::key(&position(s))).cloned().unwrap_or_default();
         let mut parts = vec![Vec::new()];
         let mut has_changed = false;
         for o in all {
             let begins = is_place_held(o) || matches!(o, Operation::Shares { pairs, .. } if pairs.iter().all(|p| p.late.is_none()));
-            if begins && has_changed && s.is_node_named("moveStatement") {
+            if begins && has_changed && (s.is_node_named("moveStatement") || s.is_node_named("setStatement")) {
                 parts.push(Vec::new());
                 has_changed = false;
             }
@@ -169,7 +169,7 @@ impl<'a> Translator<'a> {
 
     /// Whether the statement can keep numbers.
     fn holds(s: &Rc<Tree>) -> bool {
-        matches!(s.name().unwrap_or_default(), "moveStatement" | "stringStatement" | "unstringStatement" | "inspectStatement" | "addStatement" | "subtractStatement" | "initializeStatement")
+        matches!(s.name().unwrap_or_default(), "moveStatement" | "setStatement" | "stringStatement" | "unstringStatement" | "inspectStatement" | "addStatement" | "subtractStatement" | "initializeStatement")
     }
 
     /// Before the part `n` of a statement: the looks at its places. Where one of them needs what the part keeps, that is declared first
@@ -265,7 +265,7 @@ impl<'a> Translator<'a> {
                 };
                 (value.kind.name().to_string(), value.code)
             }
-            Expression::Item(p) if s.is_node_named("moveStatement") || s.is_node_named("initializeStatement") => match number_of(p).map(storage) {
+            Expression::Item(p) if ["moveStatement", "setStatement", "initializeStatement"].iter().any(|n| s.is_node_named(n)) => match number_of(p).map(storage) {
                 // The digits which its field has, in the type which the variable has as an item of this kind.
                 Some(n) => {
                     let Some((kind, _)) = self.field_type_of(&n, to) else { return self.no(format!("the PICTURE of {}", p.name)) };

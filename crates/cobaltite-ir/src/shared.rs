@@ -4,8 +4,9 @@
 //! The check of a pair is put before everything which the statement does, also before the READ of READ INTO and before the first
 //! MOVE of MOVE CORRESPONDING, so that nothing is changed when it refuses. A pair which cannot share a byte has none.
 //!
-//! MOVE and arithmetic find each receiver when its turn comes. A pair whose receiver is somewhere else then, as an earlier one numbers it
-//! (`MOVE X TO I T(I)`), is asked right before that receiver is changed, see [`Late`]: its check stands right before its operation.
+//! MOVE, arithmetic and SET find each receiver when its turn comes, but for those which SET has held (`held.rs`). A pair whose receiver
+//! is somewhere else then, as an earlier one numbers it (`MOVE X TO I T(I)`), is asked right before that receiver is changed, see
+//! [`Late`]: its check stands right before its operation.
 
 use std::ops::Range;
 
@@ -16,7 +17,7 @@ use cobaltite_core::trees::Tree;
 
 use crate::lower::Lowerer;
 use crate::checks::inside;
-use crate::{Area, Expression, File, Operand, Operation, Place, Program, Store};
+use crate::{Address, Area, Expression, File, Operand, Operation, Place, Program, Store};
 
 /// Two operands of a statement, the sender first.
 #[derive(Clone, Debug)]
@@ -38,12 +39,16 @@ pub struct Late {
     pub second: usize,
 }
 
-/// The receivers of an operation which are found one after the other.
+/// The receivers of an operation which are found one after the other: of those for which [`pairs`] has a [`Late`].
+// The match in `pairs` names every operation, and asks here for these alone.
+#[allow(clippy::wildcard_enum_match_arm)]
 fn receivers(o: &Operation) -> Vec<&Place> {
     match o {
         Operation::Move { to, .. } => to.iter().collect(),
         Operation::Compute { stores, .. } => stores.iter().map(|s| &s.to).collect(),
         Operation::Divide { quotient, remainder, .. } => vec![&quotient.to, remainder],
+        Operation::Point { to, .. } => to.iter().collect(),
+        Operation::PointBy { pointer, .. } => vec![pointer],
         _ => Vec::new(),
     }
 }
@@ -128,6 +133,35 @@ fn pairs(family: Overlapping, statement: &str, operation: &Operation, is_copy: b
                 out.add(&quotient.to, remainder, itself(&quotient.to, remainder), true);
             }
         }
+        // SET: "the sending and receiving fields in a SET statement" (Enterprise COBOL 6.4 Language Reference, PDF p. 468; HRLHLHDPF60RU031
+        // has the rule for all statements). Two receivers are no pair.
+        Operation::Compute { value, stores, .. } if statement == "setStatement" => {
+            let mut read = Vec::new();
+            operands(value, &mut read);
+            for (n, s) in stores.iter().enumerate() {
+                out.late = Some(Late { first: None, second: n });
+                read.iter().for_each(|&r| out.other_place(r, &s.to, itself(r, &s.to)));
+            }
+        }
+        // An address which the source tells, or that of a program with this name, is in no storage of the program (HRLHLHCLANU045F012).
+        Operation::Point { to, at } if statement == "setStatement" => {
+            for (n, t) in to.iter().enumerate() {
+                out.late = Some(Late { first: None, second: n });
+                match at {
+                    Address::In(from) => out.other_place(from, t, itself(from, t)),
+                    Address::Program(Operand::Item(name)) => out.other_place(name, t, Allows::Nothing),
+                    Address::Program(_) | Address::Outermost(_) | Address::Of(_) | Address::Null => {}
+                }
+            }
+        }
+        Operation::PointBy { pointer, by } if statement == "setStatement" => {
+            out.late = Some(Late { first: None, second: 0 });
+            let mut read = Vec::new();
+            operands(by, &mut read);
+            read.iter().for_each(|&r| out.other_place(r, pointer, Allows::Nothing));
+        }
+        // Each is found before the first one is changed.
+        Operation::SetObject { to, from: Some(from), returned: false, .. } if statement == "setStatement" => out.other_place(from, to, itself(from, to)),
         Operation::String { items, into, pointer } => {
             for o in items.iter().flat_map(|(item, delimiter)| std::iter::once(item).chain(delimiter)) {
                 out.operand(o, into, true);
@@ -262,6 +296,13 @@ impl Pairs {
         }
     }
 
+    /// A pair of SET, but for one place on both sides: `SET IX UP BY 1` reads the index-name IX too, which has no entry of its own.
+    fn other_place(&mut self, a: &Place, b: &Place, allows: Allows) {
+        if !is_one_place(a, b) {
+            self.add(a, b, allows, true);
+        }
+    }
+
     /// The value of a function is no storage of the program.
     fn operand(&mut self, a: &Operand, b: &Place, excepts: bool) {
         if let Operand::Item(a) = a {
@@ -283,6 +324,12 @@ fn itself(a: &Place, b: &Place) -> Allows {
         true => Allows::Itself,
         false => Allows::Nothing,
     }
+}
+
+/// Whether two operands are one item with the same subscripts and the same part. The name and the kind are those of its use.
+fn is_one_place(a: &Place, b: &Place) -> bool {
+    let of = |p: &Place| format!("{:?}", (&p.subscripts, &p.cut, &p.slides, &p.part));
+    (a.area, a.address, a.item, a.size) == (b.area, b.address, b.item, b.size) && of(a) == of(b)
 }
 
 fn is_arithmetic(statement: &str) -> bool {
@@ -446,6 +493,62 @@ impl Lowerer<'_> {
         Some(Operation::Compute { value: value.clone(), stores, checked: *checked, continues: *continues, unchecked: *unchecked })
     }
 
+    /// The special register which has the address of the record that a place is in, if that is a record of the LINKAGE SECTION which is
+    /// where a pointer says.
+    fn register_with(&self, p: &Place) -> Option<Place> {
+        match p.area {
+            Area::Based(n) => Some(self.based[n].pointer.clone()),
+            Area::OuterBased(up, n) => Some(self.seen(self.owner(p).based[n].pointer.clone(), up)),
+            Area::Own | Area::Parameter(_) | Area::External(_) | Area::Outer(_) | Area::OuterParameter(..) | Area::Address(_) => None,
+        }
+    }
+
+    /// The registers of the records which a place and its subscripts are in: `SET ADDRESS OF` changes with them where the place is.
+    fn registers_with(&self, p: &Place) -> Vec<Place> {
+        let mut all = vec![p];
+        inside(p, &mut all);
+        all.into_iter().filter_map(|p| self.register_with(p)).collect()
+    }
+
+    /// [IBM] Whether an earlier receiver of the same SET is `ADDRESS OF` the record of this one, or of an item in its subscripts: it is found
+    /// at its turn then, and no pair is asked. Not yet by Enterprise COBOL 6.4 Language Reference, PDF p. 95, which wants the subscripts of the first
+    /// step; for the address itself no page tells it (design/shared-storage.md, 8 and 13).
+    pub(crate) fn is_moved<'p>(&self, p: &Place, earlier: impl Iterator<Item = &'p Place>) -> bool {
+        let registers = self.registers_with(p);
+        !registers.is_empty() && earlier.into_iter().any(|e| registers.iter().any(|r| (r.area, r.address) == (e.area, e.address)))
+    }
+
+    /// An operation of SET with the item in the place of each number which was held for it: that item is what the statement is sent.
+    fn with_items_sent(&self, operation: &Operation) -> Option<Operation> {
+        fn give(l: &Lowerer, e: &mut Expression) {
+            match e {
+                Expression::Item(p) => {
+                    if let Some(item) = l.item_of_sender(p) {
+                        *p = item.clone();
+                    }
+                }
+                Expression::Negate(e) => give(l, e),
+                Expression::Binary { left, right, .. } => {
+                    give(l, left);
+                    give(l, right);
+                }
+                Expression::Number(_) | Expression::Float(_) | Expression::Value(_) | Expression::Function(_) => {}
+            }
+        }
+        let given = |e: &Expression| {
+            let mut e = e.clone();
+            give(self, &mut e);
+            e
+        };
+        match operation {
+            Operation::Compute { value, stores, checked, continues, unchecked } => {
+                Some(Operation::Compute { value: given(value), stores: stores.clone(), checked: *checked, continues: *continues, unchecked: *unchecked })
+            }
+            Operation::PointBy { pointer, by } => Some(Operation::PointBy { pointer: pointer.clone(), by: given(by) }),
+            _ => None,
+        }
+    }
+
     /// Puts the checks of the operands of an operation before the statement `node` whose operation it is; those of [`Late`] right
     /// before the operation, which is added next.
     pub(crate) fn check_shared(&mut self, operation: &Operation, node: &Tree) {
@@ -462,6 +565,8 @@ impl Lowerer<'_> {
             _ => None,
         };
         let is_copy = sent.is_some();
+        let is_set = statement == "setStatement";
+        let sent = sent.or_else(|| if is_set { self.with_items_sent(operation) } else { None });
         // INTO: "the record areas associated with file-name-1 and identifier-1 must not be the same storage area" (Enterprise COBOL 6.5 Language
         // Reference, p. 438), also behind the record description which is sent. With its item, by which Java finds where a pointer can lead.
         let sent = sent.or_else(|| match operation {
@@ -475,14 +580,15 @@ impl Lowerer<'_> {
         });
         let operation = sent.as_ref().unwrap_or(operation);
         // The receivers of its operations before this one, as those of one operation.
-        let before: Vec<Place> = self.turn.as_ref().map(|t| t.changed_by_move()).unwrap_or_default();
+        let before: Vec<Place> = self.turn.as_ref().map(|t| t.changed_before()).unwrap_or_default();
         let mut pairs = pairs(family, statement, operation, is_copy);
         // STRING, UNSTRING and INSPECT find all their operands before they change anything (HRLHLHPDFC0B, HRLHLHPDF90C; pp. 387, 487 and
-        // 498 of the Language Reference of Enterprise COBOL 6.4), MOVE and arithmetic each receiver when its turn comes.
+        // 498 of the Language Reference of Enterprise COBOL 6.4), MOVE, arithmetic and SET each receiver when its turn comes.
         let receivers = receivers(operation);
         let is_read = matches!(statement, "readStatement" | "returnStatement");
         pairs.retain_mut(|p| {
             let late = p.late.take();
+            let registers = if is_set { self.registers_with(&p.b) } else { Vec::new() };
             let mut on: Vec<&Place> = Vec::new();
             inside(&p.b, &mut on);
             // The item of INTO is found after the record was read (HRLHLHPDFB02, HRLHLHPDFB04; pp. 453 and 459).
@@ -500,11 +606,16 @@ impl Lowerer<'_> {
             if matches!(p.allows, Allows::Fill | Allows::Copy) {
                 p.late = late;
             } else if let Some(late) = late {
+                let earlier = || before.iter().chain(receivers[..late.second].iter().copied());
+                if family == Overlapping::Ibm && self.is_moved(&p.b, earlier()) {
+                    return false;
+                }
+                on.extend(registers.iter());
                 // What an earlier receiver, as a first operand, is numbered by.
                 if late.first.is_some() || !before.is_empty() {
                     inside(&p.a, &mut on);
                 }
-                if before.iter().chain(receivers[..late.second].iter().copied()).any(|c| on.iter().any(|d| can_share(d, c))) {
+                if earlier().any(|c| on.iter().any(|d| can_share(d, c))) {
                     p.late = Some(late);
                 }
             }
@@ -562,6 +673,53 @@ mod tests {
         }
         for statement in ["CALL 'X' USING W.", "CALL 'X' USING P W.", "SET PT TO ADDRESS OF W."] {
             assert_eq!(pairs(statement), [1, 1], "{statement}");
+        }
+    }
+
+    /// How many pairs a SET asks for, and how many numbers it holds, for Micro Focus and IBM.
+    fn of_set(statement: &str) -> [(usize, usize); 2] {
+        [Dialect::MicroFocus, Dialect::Ibm].map(|dialect| {
+            let programs = with_set(dialect, statement);
+            let all = || programs[0].blocks.iter().flat_map(|b| &b.operations).map(|(o, _)| o);
+            let asked = all().map(|o| if let Operation::Shares { pairs, .. } = o { pairs.len() } else { 0 }).sum();
+            let held = all().filter(|o| matches!(o, Operation::Compute { stores, .. } if stores.iter().any(|s| crate::held::is_held_item(&s.to)))).count();
+            (asked, held)
+        })
+    }
+
+    fn with_set(dialect: Dialect, statement: &str) -> Vec<crate::Program> {
+        let source = format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 T1.\n 05 E PIC 9 OCCURS 9 INDEXED BY IX JX.\n01 C PIC 9.\n 88 CC VALUE 5.\n\
+             01 W PIC X(8).\n01 P USAGE POINTER.\n01 P2 REDEFINES P USAGE POINTER.\n01 PT USAGE POINTER.\n01 QT.\n 05 Q USAGE POINTER OCCURS 3.\n\
+             LINKAGE SECTION.\n01 L PIC X(8).\nPROCEDURE DIVISION.\n{statement}.\nGOBACK.\n"
+        );
+        let results = CobolParser::new(ParserConfig { format: SourceFormat::FREE, ..Default::default() }).unwrap().parse_string(&source);
+        assert!(results.valid, "{:?}\n{source}", results.errors);
+        let model = analyze(&results.tree.unwrap(), Semantics { rules: Rules::of(dialect), ..Default::default() });
+        crate::lower::lower(&model, Options { utf8: true, coverage: false }).unwrap_or_else(|e| panic!("{e:?}\n{source}"))
+    }
+
+    /// The common SET asks for no pair and holds nothing (SHS-083, 196, 202, 203; HRLHLHPDFC03; Enterprise COBOL 6.4 Language Reference, PDF pp. 468
+    /// and 470).
+    #[test]
+    fn a_common_set_asks_and_holds_nothing_hrlhlhpdfc03() {
+        for statement in [
+            "SET IX TO 1", "SET IX UP BY 1", "SET IX TO IX", "SET P TO ADDRESS OF W", "SET P TO NULL", "SET P TO P", "SET ADDRESS OF L TO PT", "SET IX TO E(IX)", "SET P PT TO NULL",
+            "SET IX JX TO 1", "SET P P2 TO PT",
+        ] {
+            assert_eq!(of_set(statement), [(0, 0); 2], "{statement}");
+        }
+        assert_eq!(of_set("SET P2 TO P"), [(1, 0); 2]);
+        // E(IX) is found, and its number taken: two hidden items. The last receiver changes nothing which is used later.
+        assert_eq!(of_set("SET IX JX TO E(IX)"), [(0, 2); 2]);
+        assert_eq!(of_set("SET JX IX TO E(IX)"), [(0, 0); 2]);
+        // [IBM] The subscript of a later pointer is that of the first step (PDF p. 95).
+        assert_eq!(of_set("SET P Q(IX) TO PT"), [(0, 0); 2]);
+        // Behind a condition-name in the same statement the pair is still asked before anything is changed.
+        for dialect in [Dialect::MicroFocus, Dialect::Ibm] {
+            let programs = with_set(dialect, "SET CC TO TRUE P2 TO P");
+            let first = &programs[0].blocks[0].operations;
+            assert!(matches!(first[..], [(Operation::Shares { .. }, _), (Operation::Move { .. }, _), (Operation::Point { .. }, _), ..]), "{dialect:?}: {first:?}");
         }
     }
 

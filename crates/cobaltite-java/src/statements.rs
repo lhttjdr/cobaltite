@@ -358,6 +358,24 @@ impl<'a> Translator<'a> {
         Ok(())
     }
 
+    /// The operations of a SET, part by part: one with several groups has held something behind a change (`held.rs`).
+    fn set_statement(&mut self, s: &Rc<Tree>) -> Result<()> {
+        for (n, part) in self.statement_parts(s).into_iter().enumerate() {
+            if n > 0 {
+                self.begin_part(s, n, &part, Vec::new())?;
+                self.check_shared_in(&part, s)?;
+            }
+            self.declare_part(s, n)?;
+            // The checks and the variables are written before, and a function whose argument was copied has its variable.
+            for o in part.into_iter().filter(|o| !matches!(o, Operation::Shares { .. }) && !is_number_held(o) && !is_mark(o)) {
+                self.begin_operation(o, s)?;
+                self.declare_number_for_return_code(o)?;
+                self.operation(o, s)?;
+            }
+        }
+        Ok(())
+    }
+
     /// [MF] The end of a run where a number beyond 4 bytes goes to RETURN-CODE and its size is not told (HRCDRHCDIR5S), with the
     /// condition for it where that is only known in the run.
     fn return_code_beyond(&mut self, text: &str, s: &Rc<Tree>) -> Result<()> {
@@ -391,7 +409,8 @@ impl<'a> Translator<'a> {
                 (self.moving, self.kept) = (None, None);
                 done?;
             }
-            "setStatement" | "declareStatement" | "allocateStatement" | "freeStatement" => {
+            "setStatement" => self.set_statement(s)?,
+            "declareStatement" | "allocateStatement" | "freeStatement" => {
                 for o in self.operations(s) {
                     self.begin_operation(o, s)?;
                     self.declare_number_for_return_code(o)?;
@@ -1113,6 +1132,7 @@ impl<'a> Translator<'a> {
         if let [s] = stores {
             if s.with.is_none() {
                 return self.unless_zero(&[value], |t| {
+                    t.shares_late(0)?;
                     t.asks_sign_of_zero = s.asks_sign_of_zero;
                     let before = t.unchecked;
                     t.unchecked = s.unchecked(before);

@@ -971,7 +971,7 @@ pub enum Advance {
     Lines(Expression),
 }
 
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub struct Store {
     pub to: Place,
     pub rounded: bool,

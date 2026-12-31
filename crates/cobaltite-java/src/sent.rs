@@ -516,7 +516,7 @@ impl<'a> Translator<'a> {
 
     /// The same for a part of a statement (`held.rs`).
     pub(crate) fn check_shared_in(&mut self, checks: &[&'a Operation], s: &Rc<Tree>) -> Result<()> {
-        let is_changing = |o: &Operation| matches!(o, Operation::Move { .. } | Operation::Compute { .. } | Operation::Divide { .. }) && !crate::held::is_mark(o) && !crate::held::is_number_held(o);
+        let is_changing = |o: &Operation| matches!(o, Operation::Move { .. } | Operation::Compute { .. } | Operation::Divide { .. } | Operation::Point { .. } | Operation::PointBy { .. }) && !crate::held::is_mark(o) && !crate::held::is_number_held(o);
         let is_several = checks.iter().filter(|o| is_changing(o)).count() > 1;
         for (n, &o) in checks.iter().enumerate() {
             let Operation::Shares { statement, pairs } = o else { continue };
@@ -525,8 +525,8 @@ impl<'a> Translator<'a> {
                     self.check_pair(statement, p)?;
                     continue;
                 };
-                // It stands before the operation whose receivers it numbers. Those of a MOVE are written one by one (`moving`).
-                let of = checks[n + 1..].iter().copied().find(|o| is_changing(o)).filter(|_| !is_several || s.is_node_named("moveStatement"));
+                // It stands before the operation whose receivers it numbers. Those of a MOVE and of a SET are written one by one (`moving`).
+                let of = checks[n + 1..].iter().copied().find(|o| is_changing(o)).filter(|_| !is_several || s.is_node_named("moveStatement") || s.is_node_named("setStatement"));
                 let Some(of) = of else {
                     return self.no(format!(
                         "{statement} into an item, into one which that item numbers and into another kind of item: whether the second one shares storage with an operand then"

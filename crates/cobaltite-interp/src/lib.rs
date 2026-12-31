@@ -2856,7 +2856,7 @@ impl<'a> Machine<'a> {
 
     /// Before the receiver `n` of an operation is changed: the pairs which are asked then, see `cobaltite_ir::shared::Late`. `copy`: what
     /// the operation sends, and where it is. Gives what [`Self::shares`] does.
-    fn shares_late(&self, late: &mut [LateShares], n: usize, copy: Option<(&[u8], usize)>) -> Result1<Option<usize>> {
+    pub(crate) fn shares_late(&self, late: &mut [LateShares], n: usize, copy: Option<(&[u8], usize)>) -> Result1<Option<usize>> {
         let mut fills = None;
         for (statement, p, first) in late {
             let when = p.late.expect("asked late");

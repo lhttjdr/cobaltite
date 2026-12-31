@@ -1715,16 +1715,20 @@ impl Lowerer<'_> {
                         self.value(&value)?;
                     }
                     let targets = self.set_objects(std::mem::take(&mut targets), &value, s)?;
-                    for t in self.set_pointers(targets, &value, s)? {
-                        self.set_to(&t, &value, s)?;
+                    let targets = self.set_pointers(targets, &value, s)?;
+                    let mut sent = None;
+                    for t in &targets {
+                        self.set_to(t, &value, &targets, &mut sent, s)?;
                     }
                 }
                 "up" | "down" => {
                     let value = only(&n)?;
-                    let by = self.integer_operand(&value)?;
+                    let mut by = self.integer_operand(&value)?;
                     let operator = if n.is_node_named("up") { Operator::Add } else { Operator::Subtract };
-                    for t in std::mem::take(&mut targets) {
-                        if self.move_pointer(&t, &value, n.is_node_named("down"), s)? {
+                    let targets = std::mem::take(&mut targets);
+                    self.hold_set_value(&mut by, &targets, s)?;
+                    for t in targets {
+                        if self.move_pointer(&t, &by, &value, n.is_node_named("down"), s)? {
                             continue;
                         }
                         let item = Target { place: self.place(&t, Length::Sent)?, rounded: false, node: None };
@@ -1745,7 +1749,24 @@ impl Lowerer<'_> {
         if targets.is_empty() { Ok(()) } else { unsupported(s) }
     }
 
-    fn set_to(&mut self, target: &Rc<Tree>, value: &Rc<Tree>, s: &Rc<Tree>) -> Result<()> {
+    /// The number which SET gives to index-names, index data items and pointers is taken once, before the first of `targets` is changed:
+    /// "as it was at the beginning of the execution of the statement" (HRLHLHPDFC03; ANSI X3.23-1985, VI-128; Enterprise COBOL 6.4
+    /// Language Reference, PDF p. 470). cobc 3.2 finds it again for each (design/shared-storage.md, 8).
+    fn hold_set_value(&mut self, value: &mut Expression, targets: &[Rc<Tree>], s: &Rc<Tree>) -> Result<()> {
+        if !self.finds_set_once() {
+            return Ok(());
+        }
+        // The last one changes nothing which is used later. One which cannot be found is told at its turn.
+        let but_last = &targets[..targets.len().saturating_sub(1)];
+        let mut changed = Vec::new();
+        for t in but_last {
+            changed.extend(self.pointer_target(t).ok().flatten().or_else(|| self.place(t, Length::Sent).ok()));
+        }
+        self.hold_number_sent(value, &changed, s)
+    }
+
+    /// `targets`: all which get the value. `sent`: the number, from the first one on which gets it.
+    fn set_to(&mut self, target: &Rc<Tree>, value: &Rc<Tree>, targets: &[Rc<Tree>], sent: &mut Option<Expression>, s: &Rc<Tree>) -> Result<()> {
         if let Some(number) = self.switch(target)? {
             let on = match value.name().unwrap_or_default() {
                 "on" => true,
@@ -1821,8 +1842,15 @@ impl Lowerer<'_> {
         if !matches!(&*place.kind, Kind::Number(_)) {
             return unsupported(s);
         }
-        let value = self.number_of(self.number_value(value)?, value)?;
-        self.assign(place, value, s);
+        let number = match sent {
+            Some(number) => number.clone(),
+            None => {
+                let mut number = self.number_of(self.number_value(value)?, value)?;
+                self.hold_set_value(&mut number, targets, s)?;
+                sent.insert(number).clone()
+            }
+        };
+        self.assign(place, number, s);
         Ok(())
     }
 

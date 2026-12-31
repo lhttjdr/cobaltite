@@ -48,3 +48,25 @@ cobc lpa: 1213144120
 2213144122
 cobc lea5: aaabbb11
 cobc lea6: xxybbb
+cobc stt: 2
+cobc sqa: before
+3
+cobc sqb: before
+0
+cobc sdk: first
+cobc stl: before
+ran
+cobc stm: 1
+cobc stu: no
+cobc stc: before
+ran
+cobc sta: before
+ran
+cobc svn: before
+null
+cobc svo: before
+set
+cobc sem: same
+cobc svk: second
+cobc svq: second
+cobc svr: second

@@ -1,0 +1,28 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. STJ.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 T. 05 E PIC X OCCURS 9 INDEXED BY IX.
+       01 I1 USAGE INDEX.
+       01 I2 USAGE INDEX.
+       PROCEDURE DIVISION.
+           SET IX TO 3
+           SET I1 TO IX
+           CALL "STQ" USING I1 I2
+           SET IX TO I2
+           IF IX = 3 DISPLAY "same" END-IF
+           CALL "STQ" USING I1 I1
+           DISPLAY "ran"
+           GOBACK.
+       END PROGRAM STJ.
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. STQ.
+       DATA DIVISION.
+       LINKAGE SECTION.
+       01 PA USAGE INDEX.
+       01 PB USAGE INDEX.
+       PROCEDURE DIVISION USING PA PB.
+           SET PB TO PA
+           DISPLAY "set"
+           GOBACK.
+       END PROGRAM STQ.
