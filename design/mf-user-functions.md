@@ -492,7 +492,7 @@ No page tells the order in which the operands and the functions of one expressio
 | **2. Several functions** in one unit | refused | at most one of all references of the unit does more than compute: runs | 449 to 452, 277 |
 | **3. Links:** with `STICKY-LINKAGE"2"` a reference which leaves a parameter out reads the link which a reference before left, and one which gives it writes that link | runs | one writes what the other reads, or both write another item and some reference of the source reads it: refused | 453, 454 |
 
-An unchecked subscript is asked before all three: with `NOBOUND` and `NOBOUNDOPT` it can show any storage, the hidden result included, so an item with a computed subscript stays refused beside every function (MUF-299, 656).
+An unchecked subscript is asked before all three: with `NOBOUND` and `NOBOUNDOPT` it can show any storage, the hidden result included, so an item with a computed subscript stays refused beside every function (MUF-299, 656). One place is not asked, as before: the left out subject beside a function which only computes, as `T (J) = 1 OR ADDUP (X Y)`, which runs.
 
 **Why each default is right:**
 
@@ -574,6 +574,18 @@ An error inside a function ends the run at that activation. In every order the r
 At the run, as before: `the function PUREF in EVALUATE; MOVE its result to an item in a statement before, and use the item`, now also for a link (MUF-453).
 
 **A second reference keeps the refusal of its place:** in an argument (`the function F in an argument of F`), in a subscript, in a receiver, in a statement with `ON SIZE ERROR`, in `SEARCH ALL`, with coverage and in Java.
+
+### Programs which run today and stop
+
+All have `STICKY-LINKAGE"2"` in the function and a reference with fewer arguments than parameters, and each gave a value by an order which no page tells, without a word. Tried with run and compiled. No other program stops or gives another result; every other form of this slice was refused before the run.
+
+| Form | Gave | Now |
+| --- | --- | --- |
+| `K + VIAB (X)` behind `BUMP (X K)`: the item is changed through a function inside the function | 106, by the other order 105 | refused before the run (MUF-454) |
+| `K + CALLER (X)` behind `BUMP (X K)`: through a program which is called | 7, by the other order 6 | refused before the run (MUF-454) |
+| `IF PUREF (X) = 1 OR PUREF (Y K2)`; `EVALUATE PUREF (X) WHEN PUREF (Y K2)` | the first subject with K, the inserted one or the one of the other page with K2 | refused before the run (MUF-453) |
+| `EVALUATE PUREF (X K) WHEN 1 ... WHEN PUREF (Y K2) ... WHEN 16`, and a later `PUREF (X)` | the later one with K2, by the other page with K | refused before the run (MUF-453) |
+| `EVALUATE 16 WHEN 16 ... WHEN PUREF (Y K2)`, `EVALUATE X ALSO 80 WHEN 1 ALSO PUREF (Y K2)`, and a later `PUREF (X)` | the later one with K, by the other page with K2 | stops at the run, as each function which does more there (MUF-453) |
 
 ### What is refused though no order differs
 
@@ -827,7 +839,7 @@ Coverage of conditions keeps one decision for the whole condition. What a branch
   - A sentence on errors: which message comes, and whether the line of another function is there before it, no page tells.
   - Corrected: under conditions, "Two references in one simple condition or selection object" becomes two which both do more than compute, and "one in each simple condition or selection object" goes from "Where the reference stands"; "What stands beside it" has `X + ADDUP (X 1)`, which runs now, and gets `X + CHANGE (X)`.
   - The section on `STICKY-LINKAGE"2"`: the function which leaves the argument out can do so inside another function, or in a program which that calls; and a reference which gives the parameter is refused beside one which leaves it out, with its message and the example `COMPUTE Z = PUREF (X) + PUREF (Y K2)`, and with the `MOVE`.
-  - `other-results.md` (en, zh, ja): the row of `STICKY-LINKAGE"2"` gets the forms which ran before: `K + VIAB (X)` and `K + CALLER (X)`, where the item is changed through another function or a called program; `PUREF (X) = 1 OR PUREF (Y K2)` and `EVALUATE PUREF (X) WHEN PUREF (Y K2)`, refused before the run; and `EVALUATE 16 WHEN 16 ... WHEN PUREF (Y K2)`, which stops at the run.
+  - `other-results.md` (en, zh, ja): the row of `STICKY-LINKAGE"2"` gets the forms which ran before: `K + VIAB (X)` and `K + CALLER (X)`, where the item is changed through another function or a called program; the others of [the table](#programs-which-run-today-and-stop), with what each gave, what it does now, and the `MOVE`.
   - The compatibility tables stay: they say "some of their forms" by a link.
 - **The guide with slice 4** (en, zh, ja, `docs/using/functions.md`, `docs/zh/using/functions.md`, `docs/ja/using/functions.md`), with identical code and text blocks, which `guide_on_functions` runs (its program count becomes 17):
   - "What is not there yet" says that the refusals of the source are before the run, and that the `EVALUATE` cases of rows 083, 287 and 293 stop at the run where the pages differ, and that two are refused before the run: a subject compared both ways, a partial expression in the first `WHEN` and a value or `ANY` in another (MUF-421), and a subject and an object of the first `WHEN` which both do more than compute (MUF-419); its "Where the reference stands" bullet takes `IF` with any condition, `PERFORM UNTIL` and `PERFORM VARYING ... UNTIL`, `SEARCH WHEN`, and the subject, `WHEN` condition and selection object of `EVALUATE`, one reference per simple condition or selection object, and still refuses the other statements, a subscript, an argument of a function, `SEARCH ALL`, and a statement with `ON SIZE ERROR`, with the `MOVE` remedy. Add bullets: a reference in `SEARCH ALL`; two references in one simple condition or object; coverage; the receivers (`MOVE 1 TO T (next (I))`).
