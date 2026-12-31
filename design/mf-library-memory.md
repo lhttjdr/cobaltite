@@ -319,8 +319,8 @@ CANCEL, for each program which it ends, contained ones first: the blocks which i
 
 ## Known limits
 
-- Java refuses a called program with a record of LINKAGE which is no parameter and gets an address, without `STICKY-LINKAGE`, before anything runs, as each call of Micro Focus unlinks it and a class keeps it. So HRLHLHEXAM04 does not run in Java, nor does any row where a called program looks at the memory (MLM-002, 055, 079); a first program does, and a called one which only allocates or frees.
-- The suite of a unit test is a called program for Java, so a record of LINKAGE on such memory needs `STICKY-LINKAGE` there (MLM-131, 132).
+- A called program with a record of LINKAGE which is no parameter and gets an address runs in Java as in `run`: each call unlinks it without `STICKY-LINKAGE`, and a use without an address names the record (MLM-002, 003, 055, 180, 181; [calls.md](calls.md#a-record-of-linkage-which-gets-an-address-in-java)).
+- The suite of a unit test is a called program for Java, and each entry sets `SET ADDRESS OF g TO p` after `CBL_ALLOC_MEM`, so no `STICKY-LINKAGE` is needed (MLM-131, 132).
 - In Java the name of the routine has to be a literal, as for the other routines.
 - Java: not yet with `CHARSET"EBCDIC"`, as [Java has no EBCDIC data](mf-mainframe-dialects.md): such a program is refused before the run, also where it only calls these routines (MLM-081).
 - In Java, with `ADDRESS OF` a record as mem-pointer, `UCA073` is decided at the CALL.
@@ -332,4 +332,4 @@ CANCEL, for each program which it ends, contained ones first: the blocks which i
 - A CALL of a routine of the unit tests or of Pro*COBOL which `UCA040` ends, or for the unit tests the number or passing of its arguments, and which has a fault of step 1 or 2 too: Java names the first, run and compiled the second. The run ends in all three.
 - `MFU_GET_FILE` is refused, so no memory of it can be freed (MLM-063).
 - The data flow does not know which block a pointer has: it tells `address` at the `SET ADDRESS OF`, and at a `CBL_ALLOC_MEM` with `ADDRESS OF` a record. After the latter the links of the record from before stay (MLM-093).
-- `CHAIN` is not executed; it would end the blocks of all programs.
+- `CHAIN` cancels all programs of the run unit, the chaining program and those it called (HRLHLHPDF806, HRLHLHPDF805): every block of every program ends, their files are closed and their CBL_ALLOC_MEM addresses are freed; a program for CICS and a test run of `cobaltite test` refuse CHAIN ([calls.md](calls.md), "CHAIN and the CHAINING header").

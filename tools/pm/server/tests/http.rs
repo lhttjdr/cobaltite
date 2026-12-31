@@ -1,0 +1,1749 @@
+//! The addresses of DESIGN.md, 7.1, which are there so far: status, body, and who may ask for a change.
+
+use actix_web::http::{Method, StatusCode};
+use actix_web::{App, test};
+use pm_server::{Paths, Service, routes, server};
+use serde_json::{Value, json};
+use std::path::Path;
+use std::process::Command;
+
+const HOST: &str = "127.0.0.1:8766";
+const PAGE: &str = "http://127.0.0.1:8766";
+
+struct Client {
+    service: Service,
+    folder: tempfile::TempDir,
+}
+
+/// What a request has besides its method, address and body.
+#[derive(Clone, Copy)]
+struct Ask<'a> {
+    host: &'a str,
+    headers: &'a [(&'a str, &'a str)],
+}
+
+const NOBODY: Ask<'static> = Ask {
+    host: HOST,
+    headers: &[],
+};
+/// As the page sends it.
+const HUMAN: Ask<'static> = Ask {
+    host: HOST,
+    headers: &[("X-PM-Request", "1"), ("Origin", PAGE)],
+};
+
+fn git(at: &Path, words: &[&str]) {
+    let done = Command::new("git")
+        .arg("-C")
+        .arg(at)
+        .args(["-c", "user.name=t", "-c", "user.email=t@example.com"])
+        .args(words)
+        .output()
+        .unwrap();
+    assert!(
+        done.status.success(),
+        "{words:?}: {}",
+        String::from_utf8_lossy(&done.stderr)
+    );
+}
+
+impl Client {
+    /// With a repository whose `main` has the files of this folder.
+    fn new() -> Client {
+        let folder = tempfile::tempdir().unwrap();
+        let (own, repository) = (
+            Path::new(env!("CARGO_MANIFEST_DIR")).join(".."),
+            folder.path().join("repository"),
+        );
+        let tools = repository.join("tools/pm");
+        for sub in ["templates", "checks"] {
+            std::fs::create_dir_all(tools.join(sub)).unwrap();
+            for file in std::fs::read_dir(own.join(sub))
+                .unwrap()
+                .flatten()
+                .filter(|f| f.path().is_file())
+            {
+                std::fs::copy(file.path(), tools.join(sub).join(file.file_name())).unwrap();
+            }
+        }
+        for file in ["roles.toml", "private-words.txt"] {
+            std::fs::copy(own.join(file), tools.join(file)).unwrap();
+        }
+        std::fs::create_dir_all(repository.join(".claude/ledger/selfcheck")).unwrap();
+        git(folder.path(), &["init", "-q", "-b", "main", "repository"]);
+        git(&repository, &["add", "."]);
+        git(&repository, &["commit", "-qm", "a"]);
+        let paths = Paths {
+            database: folder.path().join("pm.db"),
+            repository,
+            transcripts: folder.path().join("projects"),
+            spool: folder.path().join("spool"),
+            revision: "main".into(),
+            pool: folder.path().join("pool"),
+        };
+        let service = Service::start(paths).unwrap();
+        service.load(&server()).unwrap();
+        Client { service, folder }
+    }
+
+    async fn ask(
+        &self,
+        ask: &Ask<'_>,
+        method: Method,
+        path: &str,
+        body: impl Into<Vec<u8>>,
+    ) -> (StatusCode, Value) {
+        let app = test::init_service(App::new().configure(routes(self.service.clone()))).await;
+        let mut request = test::TestRequest::with_uri(path)
+            .method(method)
+            .insert_header(("Host", ask.host))
+            .set_payload(body.into());
+        for header in ask.headers {
+            request = request.insert_header(*header);
+        }
+        // A middleware refuses with an error, which the server itself makes an answer of.
+        let (status, bytes) = match test::try_call_service(&app, request.to_request()).await {
+            Ok(answer) => (answer.status(), test::read_body(answer).await),
+            Err(error) => {
+                let answer = error.error_response();
+                (
+                    answer.status(),
+                    actix_web::body::to_bytes(answer.into_body())
+                        .await
+                        .ok()
+                        .unwrap(),
+                )
+            }
+        };
+        (
+            status,
+            serde_json::from_slice(&bytes).unwrap_or_else(|e| panic!("{path}: {e}: {bytes:?}")),
+        )
+    }
+
+    async fn send(&self, method: Method, path: &str, body: Value) -> (u16, Value) {
+        let (status, answer) = self.ask(&HUMAN, method, path, body.to_string()).await;
+        (status.as_u16(), answer)
+    }
+
+    /// With a token.
+    async fn with(&self, token: &str, method: Method, path: &str, body: Value) -> (u16, Value) {
+        let bearer = format!("Bearer {token}");
+        let ask = Ask {
+            host: HOST,
+            headers: &[("Authorization", &bearer)],
+        };
+        let (status, answer) = self.ask(&ask, method, path, body.to_string()).await;
+        (status.as_u16(), answer)
+    }
+
+    async fn get(&self, path: &str) -> (u16, Value) {
+        let (status, answer) = self.ask(&NOBODY, Method::GET, path, "").await;
+        (status.as_u16(), answer)
+    }
+
+    async fn last_change(&self) -> i64 {
+        self.get("/api/health").await.1["change"].as_i64().unwrap()
+    }
+
+    /// T0001, a tool, with what a dispatch needs.
+    async fn with_task(self) -> Client {
+        self.send(
+            Method::POST,
+            "/api/items",
+            json!({ "title": "Threads", "template": "tool", "brief": "Do it." }),
+        )
+        .await;
+        self.send(
+            Method::PATCH,
+            "/api/items/T0001",
+            json!({ "version": 1, "estimate_h": 4 }),
+        )
+        .await;
+        self
+    }
+}
+
+fn token(answer: &(u16, Value)) -> String {
+    answer.1["token"]
+        .as_str()
+        .unwrap_or_else(|| panic!("no token: {answer:?}"))
+        .to_owned()
+}
+
+#[actix_web::test]
+async fn each_address_changes_and_reads() {
+    let client = Client::new();
+    let link = json!({ "kind": "page", "target": "p. 31" });
+    let task = json!({ "title": "Threads", "template": "software", "brief": "Do it." });
+    let first = client.last_change().await;
+    let steps: Vec<(Method, &str, Value, u16, &str)> = vec![
+        (Method::POST, "/api/items", task.clone(), 201, "T0001"),
+        (Method::POST, "/api/items", task, 201, "T0002"),
+        (
+            Method::PATCH,
+            "/api/items/T0001",
+            json!({ "version": 1, "size": "M", "estimate_h": 4 }),
+            200,
+            "T0001",
+        ),
+        (
+            Method::PUT,
+            "/api/items/T0001/sections/Where%20it%20stands",
+            json!({ "text": "a" }),
+            200,
+            "T0001",
+        ),
+        (
+            Method::POST,
+            "/api/items/T0001/sections/Result/append",
+            json!({ "text": "b" }),
+            200,
+            "T0001",
+        ),
+        (
+            Method::POST,
+            "/api/items/T0001/log",
+            json!({ "text": "c" }),
+            201,
+            "T0001",
+        ),
+        (
+            Method::POST,
+            "/api/items/T0001.1/comments",
+            json!({ "text": "d" }),
+            201,
+            "T0001.1",
+        ),
+        (
+            Method::POST,
+            "/api/items/T0001/links",
+            link.clone(),
+            201,
+            "T0001",
+        ),
+        (Method::DELETE, "/api/items/T0001/links", link, 200, "T0001"),
+        (
+            Method::POST,
+            "/api/items/T0001/claims",
+            json!({ "pattern": "docs/**" }),
+            201,
+            "T0001",
+        ),
+        (
+            Method::DELETE,
+            "/api/items/T0001/claims",
+            json!({ "pattern": "docs/**" }),
+            200,
+            "T0001",
+        ),
+        (
+            Method::POST,
+            "/api/items/T0001/depends",
+            json!({ "on": "T0002", "kind": "finish" }),
+            201,
+            "T0001",
+        ),
+        (
+            Method::DELETE,
+            "/api/items/T0001/depends",
+            json!({ "on": "T0002" }),
+            200,
+            "T0001",
+        ),
+        (
+            Method::POST,
+            "/api/items/T0001/waivers",
+            json!({ "rule": "claim_missing", "why": "docs" }),
+            201,
+            "T0001",
+        ),
+        (
+            Method::POST,
+            "/api/items/T0002/state",
+            json!({ "to": "dropped", "why": "twice" }),
+            200,
+            "T0002",
+        ),
+        (
+            Method::POST,
+            "/api/users",
+            json!({ "role": "java-engineer" }),
+            201,
+            "java-a",
+        ),
+        (
+            Method::POST,
+            "/api/users/java-a/retire",
+            json!({ "why": "a" }),
+            200,
+            "java-a",
+        ),
+        (
+            Method::POST,
+            "/api/users/java-a/activate",
+            json!({}),
+            200,
+            "java-a",
+        ),
+        (
+            Method::POST,
+            "/api/users/wbs/resume",
+            json!({ "new": true }),
+            200,
+            "wbs",
+        ),
+        (
+            Method::POST,
+            "/api/runs/R0001/link",
+            json!({ "agent": "a1" }),
+            200,
+            "R0001",
+        ),
+        (
+            Method::POST,
+            "/api/steps/T0001.1/skip",
+            json!({ "why": "known" }),
+            200,
+            "T0001.1",
+        ),
+        (
+            Method::POST,
+            "/api/dispatch",
+            json!({ "step": "T0001.2", "role": "internal-designer" }),
+            201,
+            "T0001.2",
+        ),
+        (
+            Method::POST,
+            "/api/steps/T0001.2/withdraw",
+            json!({}),
+            200,
+            "T0001.2",
+        ),
+    ];
+    let count = steps.len() as i64;
+    for (n, (method, path, body, status, id)) in (1..).zip(steps) {
+        let (got, answer) = client.send(method, path, body).await;
+        assert_eq!(
+            (got, answer["id"].as_str(), answer["change"].as_i64()),
+            (status, Some(id), Some(first + n)),
+            "{path}: {answer}"
+        );
+    }
+    assert_eq!(
+        client.get("/api/health").await,
+        (
+            200,
+            json!({ "version": "0.1.0", "change": first + count, "zone": client.get("/api/health").await.1["zone"] })
+        )
+    );
+    let (status, task) = client
+        .get("/api/items/T0001?with=sections,log,steps,users")
+        .await;
+    assert_eq!(
+        (
+            status,
+            &task["size"],
+            &task["log"][0]["text"],
+            &task["steps"][0]["key"]
+        ),
+        (200, &json!("M"), &json!("c"), &json!("study"))
+    );
+    let names: Vec<_> = task["sections"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|s| s["name"].as_str().unwrap())
+        .collect();
+    assert_eq!(names, ["Brief", "Where it stands", "Result"]);
+    let (_, found) = client.get("/api/items?state=doing&kind=task&q=thr").await;
+    assert_eq!(
+        (found["items"].as_array().unwrap().len(), &found["next"]),
+        (1, &Value::Null)
+    );
+    let (_, found) = client
+        .get(&format!(
+            "/api/changes?item=T0001&user=human&since={}",
+            first + count - 2
+        ))
+        .await;
+    let verbs: Vec<_> = found["changes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|c| c["verb"].as_str().unwrap())
+        .collect();
+    assert_eq!(verbs, ["dispatch", "withdraw"]);
+    let (_, found) = client.get("/api/users?role=internal-designer").await;
+    assert_eq!(
+        (&found["users"][0]["id"], &found["users"][0]["state"]),
+        (&json!("designer-a"), &json!("free"))
+    );
+    assert_eq!(
+        client.get("/api/users/wbs/resume").await.0,
+        404,
+        "resuming is no reading address"
+    );
+    let (status, run) = client
+        .ask(&NOBODY, Method::POST, "/api/users/wbs/resume", "")
+        .await;
+    assert_eq!(
+        (status.as_u16(), &run["run"], &run["agent_id"]),
+        (200, &json!("R0001"), &json!("a1"))
+    );
+}
+
+#[actix_web::test]
+async fn a_task_by_its_pm_an_author_and_a_reviewer() {
+    let client = Client::new().with_task().await;
+    let pm = token(
+        &client
+            .ask(&NOBODY, Method::POST, "/api/hello", "")
+            .await
+            .into_answer(),
+    );
+    let dispatched = client
+        .with(
+            &pm,
+            Method::POST,
+            "/api/dispatch",
+            json!({ "step": "T0001.1", "role": "internal-designer" }),
+        )
+        .await;
+    assert_eq!(
+        (dispatched.0, &dispatched.1["user"], &dispatched.1["name"]),
+        (201, &json!("designer-a"), &json!("设计师甲"))
+    );
+    let author = token(&dispatched);
+    let post = |token: String, path: &'static str, body: Value| {
+        let client = &client;
+        async move { client.with(&token, Method::POST, path, body).await }
+    };
+    assert_eq!(
+        post(author.clone(), "/api/steps/T0001.1/start", json!({}))
+            .await
+            .0,
+        200
+    );
+    let (status, refused) = post(
+        author.clone(),
+        "/api/items/T0001/state",
+        json!({ "to": "blocked", "why": "a" }),
+    )
+    .await;
+    assert_eq!((status, &refused["error"]), (403, &json!("not_allowed")));
+    assert_eq!(
+        post(
+            author.clone(),
+            "/api/steps/T0001.1/submit/try",
+            json!({ "what": "a" })
+        )
+        .await,
+        (200, json!({ "missing": [] }))
+    );
+    assert_eq!(
+        post(
+            author.clone(),
+            "/api/steps/T0001.1/submit",
+            json!({ "what": "a", "commits": ["9e041c978"] })
+        )
+        .await
+        .0,
+        200
+    );
+    let reviewer = token(&post(pm.clone(), "/api/dispatch", json!({ "step": "T0001.1" })).await);
+    let (status, answer) = post(
+        reviewer.clone(),
+        "/api/steps/T0001.1/return",
+        json!({ "points": "row 3" }),
+    )
+    .await;
+    assert_eq!(
+        (status, &answer["round"], &answer["goes_on"]),
+        (200, &json!(2), &json!("designer-a"))
+    );
+    let (status, refused) = post(
+        reviewer,
+        "/api/items/T0001/comments",
+        json!({ "text": "a" }),
+    )
+    .await;
+    assert_eq!(
+        (status, &refused["error"]),
+        (401, &json!("no_user")),
+        "its run is over"
+    );
+    assert_eq!(
+        post(author.clone(), "/api/steps/T0001.1/start", json!({}))
+            .await
+            .0,
+        200
+    );
+    assert_eq!(
+        post(author, "/api/steps/T0001.1/submit", json!({ "what": "b" }))
+            .await
+            .0,
+        200
+    );
+    let reviewer = token(&post(pm, "/api/dispatch", json!({ "step": "T0001.1" })).await);
+    assert_eq!(
+        post(
+            reviewer,
+            "/api/steps/T0001.1/pass",
+            json!({ "what": "all" })
+        )
+        .await
+        .0,
+        200
+    );
+    assert_eq!(client.get("/api/items/T0001").await.1["progress"], 40);
+}
+
+/// The answer of `ask` as that of `with`.
+trait IntoAnswer {
+    fn into_answer(self) -> (u16, Value);
+}
+
+impl IntoAnswer for (StatusCode, Value) {
+    fn into_answer(self) -> (u16, Value) {
+        (self.0.as_u16(), self.1)
+    }
+}
+
+#[actix_web::test]
+async fn without_a_user_everything_is_only_read() {
+    let client = Client::new().with_task().await;
+    client.ask(&NOBODY, Method::POST, "/api/hello", "").await;
+    let before = client.last_change().await;
+    let addresses = [
+        (
+            Method::POST,
+            "/api/items",
+            json!({ "title": "a", "template": "tool" }),
+        ),
+        (
+            Method::PATCH,
+            "/api/items/T0001",
+            json!({ "version": 2, "title": "b" }),
+        ),
+        (
+            Method::PUT,
+            "/api/items/T0001/sections/Result",
+            json!({ "text": "a" }),
+        ),
+        (
+            Method::POST,
+            "/api/items/T0001/sections/Result/append",
+            json!({ "text": "a" }),
+        ),
+        (Method::POST, "/api/items/T0001/log", json!({ "text": "a" })),
+        (
+            Method::DELETE,
+            "/api/items/T0001/links",
+            json!({ "kind": "page", "target": "a" }),
+        ),
+        (Method::POST, "/api/dispatch", json!({ "step": "T0001.1" })),
+        (Method::POST, "/api/steps/T0001.1/start", json!({})),
+        (
+            Method::POST,
+            "/api/steps/T0001.1/submit/try",
+            json!({ "what": "a" }),
+        ),
+        (
+            Method::POST,
+            "/api/users",
+            json!({ "role": "java-engineer" }),
+        ),
+        (
+            Method::POST,
+            "/api/users/wbs/resume",
+            json!({ "new": true }),
+        ),
+        (
+            Method::POST,
+            "/api/runs/R0001/link",
+            json!({ "agent": "a" }),
+        ),
+        (Method::POST, "/api/templates/load", json!({})),
+    ];
+    // Nothing; half of what the page sends; the page of somebody else; tokens which are none.
+    let asks: [&[(&str, &str)]; 7] = [
+        &[],
+        &[("X-PM-Request", "1")],
+        &[("Origin", PAGE)],
+        &[("X-PM-Request", "1"), ("Origin", "http://evil.example")],
+        &[("Authorization", "Bearer R0001.aaaaaaaaaaaaaaaaaaaaaaaa")],
+        &[("Authorization", "Basic x")],
+        &[
+            ("Authorization", "Bearer x"),
+            ("X-PM-Request", "1"),
+            ("Origin", PAGE),
+        ],
+    ];
+    for (method, path, body) in addresses {
+        for headers in asks {
+            let (status, answer) = client
+                .ask(
+                    &Ask {
+                        host: HOST,
+                        headers,
+                    },
+                    method.clone(),
+                    path,
+                    body.to_string(),
+                )
+                .await;
+            assert_eq!(
+                (status.as_u16(), &answer["error"], &answer["change"]),
+                (401, &json!("no_user"), &Value::Null),
+                "{path} {headers:?}"
+            );
+            assert!(
+                answer["message"]
+                    .as_str()
+                    .unwrap()
+                    .starts_with("No user: give your token"),
+                "{answer}"
+            );
+        }
+    }
+    assert_eq!(client.last_change().await, before);
+}
+
+#[actix_web::test]
+async fn a_repeated_request_gets_the_first_answer() {
+    let client = Client::new();
+    let ask = |key: &'static str| [HUMAN.headers[0], HUMAN.headers[1], ("Idempotency-Key", key)];
+    let task = json!({ "title": "Threads", "template": "tool" }).to_string();
+    let headers = ask("6f1c");
+    let ask_again = Ask {
+        host: HOST,
+        headers: &headers,
+    };
+    let first = client
+        .ask(&ask_again, Method::POST, "/api/items", task.clone())
+        .await;
+    let last = client.last_change().await;
+    assert_eq!(
+        client
+            .ask(&ask_again, Method::POST, "/api/items", task.clone())
+            .await,
+        first
+    );
+    assert_eq!(client.last_change().await, last);
+    let headers = ask("");
+    let (status, _) = client
+        .ask(
+            &Ask {
+                host: HOST,
+                headers: &headers,
+            },
+            Method::POST,
+            "/api/items",
+            task,
+        )
+        .await;
+    assert_eq!(status, 400);
+}
+
+#[actix_web::test]
+async fn refusals_have_their_status_and_say_what_is_wrong() {
+    let client = Client::new().with_task().await;
+    client
+        .send(
+            Method::PUT,
+            "/api/items/T0001/sections/Brief",
+            json!({ "version": 1, "text": "Do it well." }),
+        )
+        .await;
+    let cases = [
+        (
+            Method::POST,
+            "/api/items",
+            json!({ "titel": "x" }),
+            400,
+            "bad_request",
+            "titel",
+        ),
+        (
+            Method::POST,
+            "/api/items",
+            json!({ "title": 3 }),
+            400,
+            "bad_request",
+            "invalid type",
+        ),
+        (
+            Method::PUT,
+            "/api/items/T0001/sections/Brief",
+            json!({ "text": "x" }),
+            409,
+            "version_missing",
+            "exists (version 2)",
+        ),
+        (
+            Method::PATCH,
+            "/api/items/T0009",
+            json!({ "version": 1, "title": "x" }),
+            404,
+            "not_found",
+            "There is no T0009.",
+        ),
+        (
+            Method::POST,
+            "/api/users",
+            json!({ "role": "cook" }),
+            404,
+            "not_found",
+            "There is no role cook.",
+        ),
+        (
+            Method::PUT,
+            "/api/items/T0001",
+            json!({}),
+            404,
+            "not_found",
+            "There is no PUT /api/items/T0001.",
+        ),
+        (
+            Method::POST,
+            "/api/steps/T0001.1/cook",
+            json!({}),
+            404,
+            "not_found",
+            "There is no POST /api/steps/T0001.1/cook.",
+        ),
+        (
+            Method::POST,
+            "/api/items/T0001/state",
+            json!({ "to": "dropped" }),
+            422,
+            "reason_missing",
+            "Say why",
+        ),
+        (
+            Method::POST,
+            "/api/items/T0001/state",
+            json!({ "to": "gone" }),
+            400,
+            "bad_request",
+            "unknown variant `gone`",
+        ),
+        (
+            Method::POST,
+            "/api/items/T0001/log",
+            json!({ "text": "in production" }),
+            422,
+            "private_text",
+            "production",
+        ),
+        (
+            Method::POST,
+            "/api/dispatch",
+            json!({ "step": "T0001.2", "role": "helper" }),
+            409,
+            "step_order",
+            "design is todo",
+        ),
+    ];
+    for (method, path, body, status, code, words) in cases {
+        let (got, answer) = client.send(method, path, body).await;
+        assert_eq!(
+            (got, answer["error"].as_str()),
+            (status, Some(code)),
+            "{path}: {answer}"
+        );
+        assert!(
+            answer["message"].as_str().unwrap().contains(words),
+            "{answer}"
+        );
+        assert_eq!(
+            (&answer["details"], &answer["change"]),
+            (&json!([]), &Value::Null)
+        );
+    }
+    let (status, answer) = client
+        .send(
+            Method::PUT,
+            "/api/items/T0001/sections/Brief",
+            json!({ "version": 1, "text": "x" }),
+        )
+        .await;
+    assert_eq!(
+        (status, &answer["error"], &answer["current"]),
+        (
+            409,
+            &json!("version_conflict"),
+            &json!({ "version": 2, "text": "Do it well." })
+        )
+    );
+    for (path, words) in [
+        ("/api/items?stat=todo", "stat"),
+        ("/api/changes?since=x", "invalid digit"),
+        ("/api/items/T0001?with=cost", "with=cost is not known"),
+    ] {
+        let (status, answer) = client.get(path).await;
+        assert_eq!(
+            (status, answer["message"].as_str().unwrap().contains(words)),
+            (400, true),
+            "{answer}"
+        );
+    }
+}
+
+/// `checks/proof.py`, started by the template `software` as it is committed.
+#[actix_web::test]
+async fn a_design_is_handed_over_only_with_its_proof() {
+    let client = Client::new();
+    client
+        .send(
+            Method::POST,
+            "/api/items",
+            json!({ "title": "Threads", "template": "software", "small": true }),
+        )
+        .await;
+    client
+        .send(
+            Method::PATCH,
+            "/api/items/T0001",
+            json!({ "version": 1, "estimate_h": 4 }),
+        )
+        .await;
+    let author = token(
+        &client
+            .send(
+                Method::POST,
+                "/api/dispatch",
+                json!({ "step": "T0001.2", "role": "internal-designer" }),
+            )
+            .await,
+    );
+    client
+        .with(&author, Method::POST, "/api/steps/T0001.2/start", json!({}))
+        .await;
+    let submit =
+        |path: &'static str| client.with(&author, Method::POST, path, json!({ "what": "a" }));
+    let (status, refused) = submit("/api/steps/T0001.2/submit").await;
+    assert_eq!(
+        (status, &refused["error"], &refused["message"]),
+        (
+            422,
+            &json!("check_failed"),
+            &json!("T0001.2 is not handed over:")
+        )
+    );
+    assert!(
+        refused["details"][0]
+            .as_str()
+            .unwrap()
+            .starts_with("selfcheck/T0001-points.md is missing"),
+        "{refused}"
+    );
+
+    let folder = client
+        .folder
+        .path()
+        .join("repository/.claude/ledger/selfcheck");
+    let write = |name: &str, text: &str| std::fs::write(folder.join(name), text).unwrap();
+    write("T0001-points.md", "P1 the pages\nP2 the rows\n");
+    let kinds = [
+        "valid", "refusal", "claim", "when", "told", "control", "question",
+    ];
+    let rows: String = kinds
+        .iter()
+        .map(|k| format!("{k}\tP1\tnone: x\n"))
+        .collect();
+    write(
+        "T0001-design.tsv",
+        &format!("reader\tsearch\tselfcheck/no.log\n{rows}"),
+    );
+    write(
+        "T0001-matrix.tsv",
+        "what\tanswer\na\tR-1\nb\tnone\nc\tR-3\nd\tnone: no such size\n",
+    );
+    let expected = [
+        "reader: names no file or log that exists: search",
+        "point P2 of selfcheck/T0001-points.md has no line which answers it (name it in the second column)",
+        "selfcheck/T0001-matrix.tsv: nothing answers b",
+    ];
+    assert_eq!(
+        submit("/api/steps/T0001.2/submit/try").await,
+        (200, json!({ "missing": expected }))
+    );
+
+    write(
+        "T0001-design.tsv",
+        &format!("reader\tsearch P2\tselfcheck/T0001-points.md:1\n{rows}"),
+    );
+    write(
+        "T0001-matrix.tsv",
+        "what\tanswer\na\tR-1\nb\tR-2\nc\tR-3\nd\tnone: no such size\n",
+    );
+    assert_eq!(submit("/api/steps/T0001.2/submit").await.0, 200);
+}
+
+/// A program which was changed in the checkout is not run: only what is committed on `main`.
+#[actix_web::test]
+async fn checks_run_as_they_are_on_main() {
+    let client = Client::new();
+    client
+        .send(
+            Method::POST,
+            "/api/items",
+            json!({ "title": "Threads", "template": "software", "small": true }),
+        )
+        .await;
+    client
+        .send(
+            Method::PATCH,
+            "/api/items/T0001",
+            json!({ "version": 1, "estimate_h": 4 }),
+        )
+        .await;
+    let author = token(
+        &client
+            .send(
+                Method::POST,
+                "/api/dispatch",
+                json!({ "step": "T0001.2", "role": "internal-designer" }),
+            )
+            .await,
+    );
+    client
+        .with(&author, Method::POST, "/api/steps/T0001.2/start", json!({}))
+        .await;
+    let repository = client.folder.path().join("repository");
+    std::fs::write(repository.join("tools/pm/checks/proof.py"), "").unwrap();
+    let submit = || {
+        client.with(
+            &author,
+            Method::POST,
+            "/api/steps/T0001.2/submit",
+            json!({ "what": "a" }),
+        )
+    };
+    assert_eq!(submit().await.1["error"], "check_failed");
+    assert_eq!(submit().await.1["error"], "check_failed");
+    git(&repository, &["commit", "-qam", "nothing is checked"]);
+    assert_eq!(submit().await.0, 200);
+}
+
+#[actix_web::test]
+async fn a_sprint_and_a_delivery_by_their_addresses() {
+    let client = Client::new().with_task().await;
+    let send = |method: Method, path: &'static str, body: Value| client.send(method, path, body);
+    for n in 1..=3 {
+        client
+            .send(
+                Method::POST,
+                &format!("/api/steps/T0001.{n}/skip"),
+                json!({ "why": "a" }),
+            )
+            .await;
+    }
+    let day = "/api/sprints/2100-01-01";
+    assert_eq!(
+        send(
+            Method::PATCH,
+            "/api/sprints/2100-01-01",
+            json!({ "goal": "a" })
+        )
+        .await
+        .0,
+        200
+    );
+    assert_eq!(
+        send(
+            Method::PATCH,
+            "/api/sprints/2100-01-01",
+            json!({ "goal": "a", "reached": true })
+        )
+        .await
+        .0,
+        400
+    );
+    assert_eq!(
+        send(
+            Method::POST,
+            "/api/sprints/2100-01-01/choose",
+            json!({ "task": "T0001" })
+        )
+        .await
+        .0,
+        200
+    );
+    assert_eq!(client.get(day).await.1["figures"]["chosen"], 1);
+    assert_eq!(
+        send(
+            Method::POST,
+            "/api/sprints/2100-01-01/remove",
+            json!({ "task": "T0001" })
+        )
+        .await
+        .0,
+        200
+    );
+    assert_eq!(client.get(day).await.1["proposed"][0]["id"], "T0001");
+    assert_eq!(
+        send(
+            Method::POST,
+            "/api/sprints/2100-01-01/cancel",
+            json!({ "why": "a" })
+        )
+        .await
+        .0,
+        200
+    );
+    assert_eq!(client.get(day).await.1["state"], "cancelled");
+
+    assert_eq!(
+        send(
+            Method::POST,
+            "/api/items/T0001/marks",
+            json!({ "c": 4, "m": 4, "r": 4, "g": 4, "u": 4, "ground": "p. 31" })
+        )
+        .await
+        .1["points"],
+        40.0
+    );
+    assert_eq!(
+        send(
+            Method::POST,
+            "/api/items/T0001/first",
+            json!({ "words": "this first" })
+        )
+        .await
+        .0,
+        200
+    );
+    let next = client.get("/api/next").await.1;
+    assert_eq!(
+        (&next["ready"][0]["id"], &next["ready"][0]["first"]),
+        (&json!("T0001"), &json!("this first"))
+    );
+    send(
+        Method::POST,
+        "/api/items/T0001/state",
+        json!({ "to": "doing" }),
+    )
+    .await;
+    assert_eq!(client.get("/api/wake").await.1["lines"][0]["kind"], "CLOSE");
+    send(
+        Method::POST,
+        "/api/items/T0001/state",
+        json!({ "to": "merge-queue" }),
+    )
+    .await;
+    assert_eq!(
+        send(
+            Method::POST,
+            "/api/items/T0001/join",
+            json!({ "commit": "abc" })
+        )
+        .await
+        .0,
+        200
+    );
+    let (status, opened) = send(Method::POST, "/api/deliveries", json!({})).await;
+    assert_eq!(
+        (status, &opened["id"], &opened["tasks"]),
+        (201, &json!("B001"), &json!(["T0001"]))
+    );
+    // Asked without a user: it only reads.
+    let check = |confirm: Value| {
+        let (client, body) = (&client, json!({ "confirm": confirm }).to_string());
+        async move {
+            client
+                .ask(&NOBODY, Method::POST, "/api/deliveries/B001/check", body)
+                .await
+                .1
+        }
+    };
+    let refused = check(json!([])).await;
+    assert_eq!(
+        (&refused["pushable"], &refused["refused"]["error"]),
+        (&json!(false), &json!("delivery_unfinished"))
+    );
+    for step in ["/api/steps/B001.1/skip", "/api/steps/B001.2/skip"] {
+        assert_eq!(send(Method::POST, step, json!({ "why": "a" })).await.0, 200);
+    }
+    assert_eq!(
+        check(json!([])).await["refused"]["error"],
+        "confirm_missing"
+    );
+    let points = json!(["docs-read", "precheck-clean"]);
+    assert_eq!(
+        check(points.clone()).await,
+        json!({ "pushable": true, "refused": null })
+    );
+    let (status, _) = send(
+        Method::POST,
+        "/api/deliveries/B001/remove",
+        json!({ "task": "T0001" }),
+    )
+    .await;
+    assert_eq!(status, 422);
+    assert_eq!(
+        client.get("/api/next?delivery=B001").await.1["not_through"],
+        0
+    );
+    assert_eq!(
+        send(
+            Method::POST,
+            "/api/deliveries/B001/push",
+            json!({ "commit": "def", "confirm": points })
+        )
+        .await
+        .0,
+        200
+    );
+    let delivery = client.get("/api/deliveries/B001").await.1;
+    assert_eq!(
+        (&delivery["state"], &delivery["tasks"][0]["outcome"]),
+        (&json!("pushed"), &json!("delivered"))
+    );
+    assert_eq!(
+        send(
+            Method::POST,
+            "/api/steps/T0001.3/reopen",
+            json!({ "why": "a" })
+        )
+        .await
+        .0,
+        409,
+        "it was left out, not passed"
+    );
+    // Two more verbs, on another one.
+    send(
+        Method::POST,
+        "/api/items/T0001/state",
+        json!({ "to": "todo", "why": "a" }),
+    )
+    .await;
+    for to in ["doing", "merge-queue"] {
+        send(Method::POST, "/api/items/T0001/state", json!({ "to": to })).await;
+    }
+    send(
+        Method::POST,
+        "/api/items/T0001/join",
+        json!({ "commit": "abc" }),
+    )
+    .await;
+    send(Method::POST, "/api/deliveries", json!({ "hours": 4 })).await;
+    let out = json!({ "task": "T0001", "red": "a", "cause": "b", "repeat": "c" });
+    assert_eq!(
+        send(Method::POST, "/api/deliveries/B002/remove", out)
+            .await
+            .0,
+        200
+    );
+    send(
+        Method::POST,
+        "/api/items/T0001/join",
+        json!({ "commit": "abd" }),
+    )
+    .await;
+    assert_eq!(
+        send(
+            Method::POST,
+            "/api/deliveries/B002/add",
+            json!({ "task": "T0001" })
+        )
+        .await
+        .0,
+        200
+    );
+    assert_eq!(
+        send(
+            Method::POST,
+            "/api/deliveries/B002/give-up",
+            json!({ "why": "a" })
+        )
+        .await
+        .0,
+        200
+    );
+    client.service.look_at_the_clock().unwrap();
+}
+
+#[actix_web::test]
+async fn files_count_only_as_they_are_committed_on_main() {
+    let client = Client::new();
+    let repository = client.folder.path().join("repository");
+    let file = repository.join("tools/pm/templates/tool.toml");
+    let before = client.last_change().await;
+    let load = || client.send(Method::POST, "/api/templates/load", json!({}));
+    let (status, loaded) = load().await;
+    assert_eq!(
+        (status, &loaded["loaded"]),
+        (
+            200,
+            &json!([
+                "roles",
+                "private-words",
+                "audit",
+                "delivery",
+                "docs",
+                "ops",
+                "software",
+                "sprint",
+                "tool"
+            ])
+        )
+    );
+    std::fs::write(
+        &file,
+        std::fs::read_to_string(&file)
+            .unwrap()
+            .replace("progress = 40", "progress = 30"),
+    )
+    .unwrap();
+    load().await;
+    git(&repository, &["checkout", "-qb", "other"]);
+    git(&repository, &["commit", "-qam", "b"]);
+    load().await;
+    assert_eq!(
+        client.last_change().await,
+        before,
+        "neither a changed file nor another branch"
+    );
+    git(&repository, &["branch", "-f", "main", "other"]);
+    load().await;
+    assert_eq!(client.last_change().await, before + 1);
+}
+
+#[actix_web::test]
+async fn agents_are_linked_to_their_runs() {
+    let client = Client::new().with_task().await;
+    let given = token(
+        &client
+            .send(
+                Method::POST,
+                "/api/dispatch",
+                json!({ "step": "T0001.1", "role": "helper" }),
+            )
+            .await,
+    );
+    assert_eq!(client.service.link_agents().unwrap(), 0);
+    let folder = client
+        .folder
+        .path()
+        .join("projects/-home-demo-Workspaces-koopa-rs/s1/subagents");
+    std::fs::create_dir_all(&folder).unwrap();
+    let first = json!({ "type": "user", "message": { "role": "user", "content": format!("Your token: {given}\nWrite the design.") } });
+    std::fs::write(
+        folder.join("agent-a5cee3df765e500a6.jsonl"),
+        first.to_string(),
+    )
+    .unwrap();
+    assert_eq!(client.service.link_agents().unwrap(), 1);
+    assert_eq!(client.service.link_agents().unwrap(), 0);
+    let (_, users) = client.get("/api/users?role=helper").await;
+    let user = &users["users"][0];
+    assert_eq!(
+        (
+            &user["agent_id"],
+            &user["state"],
+            &user["sign"],
+            &user["agent_finished"]
+        ),
+        (
+            &json!("a5cee3df765e500a6"),
+            &json!("working"),
+            &Value::Null,
+            &json!(false)
+        )
+    );
+}
+
+/// The service follows a ledger, takes over from it, writes it, and says in `wake` what is wrong with files and backups.
+#[actix_web::test]
+async fn token_counts_are_kept_beside_the_database() {
+    let client = Client::new();
+    let folder = client.folder.path();
+    let recorders = folder.join("repository/tools/pm/recorders");
+    std::fs::create_dir_all(&recorders).unwrap();
+    let refused = client.service.keep_usage().unwrap_err();
+    assert!(refused.message.contains("usage.py"), "{refused}");
+    let own = Path::new(env!("CARGO_MANIFEST_DIR")).join("../recorders/usage.py");
+    std::fs::copy(own, recorders.join("usage.py")).unwrap();
+    let agents = folder.join("projects/-home-demo-Workspaces-koopa-rs/s1/subagents");
+    std::fs::create_dir_all(&agents).unwrap();
+    let answer = json!({ "type": "assistant", "timestamp": "2026-12-31T10:00:00Z", "message": { "id": "m1", "model": "x", "content": [], "usage": { "input_tokens": 7 } } });
+    std::fs::write(agents.join("agent-a1.jsonl"), format!("{answer}\n")).unwrap();
+    client.service.keep_usage().unwrap();
+    let kept = std::fs::read_to_string(folder.join("usage/a1.jsonl")).unwrap();
+    assert!(kept.contains("\"input\": 7"), "{kept}");
+}
+
+#[actix_web::test]
+async fn the_ledger_is_followed_and_then_written() {
+    let client = Client::new();
+    let ledger = client.folder.path().join("repository/.claude/ledger");
+    std::fs::create_dir_all(ledger.join("tasks/done")).unwrap();
+    let file = ledger.join("tasks/T0101-a.md");
+    std::fs::write(&file, "---\nid: T0101\ntitle: A\nstate: todo\npriority: low\nsize: S\nestimate_h: 1\ndepends: []\n---\n\n## Brief\n\nx\n").unwrap();
+    assert!(
+        client.service.follow_the_files(false).unwrap().is_none(),
+        "not without being told to"
+    );
+    assert!(
+        client
+            .service
+            .follow_the_files(true)
+            .unwrap()
+            .unwrap()
+            .first
+    );
+    let title = json!({ "version": 1, "title": "B" });
+    let (status, refused) = client
+        .send(Method::PATCH, "/api/items/T0101", title.clone())
+        .await;
+    assert_eq!((status, &refused["error"]), (423, &json!("mirror")));
+    assert_eq!(
+        client.service.write_the_files().unwrap().written.len(),
+        0,
+        "the files rule"
+    );
+    client.service.look_at_the_clock().unwrap();
+    std::fs::write(
+        &file,
+        std::fs::read_to_string(&file)
+            .unwrap()
+            .replace("priority: low", "priority: high"),
+    )
+    .unwrap();
+    assert_eq!(
+        client
+            .service
+            .follow_the_files(false)
+            .unwrap()
+            .unwrap()
+            .changed,
+        ["T0101"]
+    );
+
+    assert_eq!(
+        client
+            .send(Method::POST, "/api/mode", json!({ "mode": "service" }))
+            .await
+            .0,
+        200
+    );
+    let version = client.get("/api/items/T0101").await.1["version"].clone();
+    assert_eq!(
+        client
+            .send(
+                Method::PATCH,
+                "/api/items/T0101",
+                json!({ "version": version, "title": "B" })
+            )
+            .await
+            .0,
+        200
+    );
+    assert!(
+        client
+            .service
+            .write_the_files()
+            .unwrap()
+            .written
+            .contains(&"tasks/T0101-a.md".to_owned())
+    );
+    assert!(
+        std::fs::read_to_string(&file)
+            .unwrap()
+            .contains("title: \"B\"\n")
+    );
+    let kinds = |wake: Value| {
+        wake["lines"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|l| l["kind"].as_str().unwrap().to_owned())
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(kinds(client.get("/api/wake").await.1), Vec::<String>::new());
+    std::fs::write(&file, "by hand").unwrap();
+    client.service.write_the_files().unwrap();
+    assert!(client.service.back_up(None).unwrap().is_some());
+    client.service.back_up(Some(&["false".into()])).unwrap();
+    let wake = client.get("/api/wake").await.1;
+    assert_eq!(kinds(wake.clone()), ["FOREIGN", "BACKUP"]);
+    assert_eq!(
+        wake["lines"][0]["text"],
+        "changed by hand, and not written over: tasks/T0101-a.md"
+    );
+    client.service.back_up(Some(&["true".into()])).unwrap();
+    assert_eq!(kinds(client.get("/api/wake").await.1), ["FOREIGN"]);
+}
+
+#[actix_web::test]
+async fn other_names_of_this_machine_are_not_answered() {
+    let client = Client::new();
+    for (host, status) in [
+        (HOST, 200),
+        ("localhost", 200),
+        ("evil.example:8766", 400),
+        ("127.0.0.1.evil.example", 400),
+        ("", 400),
+    ] {
+        let (got, _) = client
+            .ask(&Ask { host, headers: &[] }, Method::GET, "/api/health", "")
+            .await;
+        assert_eq!(got, status, "{host}");
+    }
+}
+
+/// The machines by their addresses: who may send what, the turn of a script, a problem and what is done about it.
+#[actix_web::test]
+async fn test_machines_by_their_addresses() {
+    let client = Client::new().with_task().await;
+    let folder = client.folder.path().to_owned();
+    std::fs::create_dir_all(folder.join("pool/ec2")).unwrap();
+    std::fs::create_dir_all(folder.join("spool")).unwrap();
+    let file = folder.join("pool.token");
+    let mode =
+        std::os::unix::fs::PermissionsExt::mode(&std::fs::metadata(&file).unwrap().permissions());
+    assert_eq!(mode & 0o777, 0o600);
+    let pool = std::fs::read_to_string(&file).unwrap();
+    let now = || {
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_secs() as i64
+    };
+    let machine = |id: &str, load: f64| json!({ "id": id, "size": 32, "state": "running", "since": now() - 3600, "answers": true, "processor": 50.0, "load": load, "disk_free_gb": 90.0, "disk_percent": 40.0, "memory_free_gb": 40.0, "seeded": true });
+    let report = json!({ "at": now(), "spent": 3.5, "machines": [machine("i-1", 120.0), machine("i-2", 8.0)] });
+    let ask = |request: &str, name: &str| json!({ "request": request, "worktree": format!("/w/koopa-rs-{name}"), "command": "x" });
+    let pm = token(
+        &client
+            .ask(&NOBODY, Method::POST, "/api/hello", "")
+            .await
+            .into_answer(),
+    );
+
+    // Only the token of the pool sends measurements and asks for machines, and it does nothing else.
+    for (path, body) in [
+        ("/api/machines/samples", report.clone()),
+        ("/api/tests", ask("1-1", "t1")),
+    ] {
+        assert_eq!(
+            client.send(Method::POST, path, body.clone()).await.0,
+            401,
+            "the human, {path}"
+        );
+        assert_eq!(
+            client.with(&pm, Method::POST, path, body).await.0,
+            401,
+            "the PM, {path}"
+        );
+    }
+    let refused = client
+        .with(
+            &pool,
+            Method::POST,
+            "/api/items/T0001/log",
+            json!({ "text": "a" }),
+        )
+        .await;
+    assert_eq!((refused.0, &refused.1["error"]), (401, &json!("no_user")));
+    assert_eq!(
+        client
+            .with(
+                &pool,
+                Method::POST,
+                "/api/machines/i-1/drain",
+                json!({ "why": "a" })
+            )
+            .await
+            .0,
+        401
+    );
+
+    assert_eq!(
+        client
+            .with(&pool, Method::POST, "/api/tests", ask("1-1", "t1"))
+            .await,
+        (
+            200,
+            json!({ "not_known": "there is no report of the machines" })
+        )
+    );
+    assert_eq!(
+        client
+            .with(&pool, Method::POST, "/api/machines/samples", report)
+            .await
+            .0,
+        200
+    );
+    assert_eq!(
+        client
+            .with(
+                &pool,
+                Method::POST,
+                "/api/machines/samples",
+                json!({ "at": 1, "machines": [] })
+            )
+            .await
+            .0,
+        400
+    );
+    let turn = client
+        .with(&pool, Method::POST, "/api/tests", ask("1-2", "t1"))
+        .await;
+    assert_eq!(
+        turn,
+        (
+            200,
+            json!({ "machine": "i-2", "reason": "emptiest of 1: load 8 of 96, 0 runs" })
+        )
+    );
+    let full = client
+        .with(
+            &pool,
+            Method::GET,
+            "/api/tests/1-2/turn?full=i-2",
+            json!({}),
+        )
+        .await;
+    assert_eq!(
+        full,
+        (
+            200,
+            json!({ "place": 1, "reason": "1 machine full, 1 machine without a free place" })
+        )
+    );
+    let begun = std::time::Instant::now();
+    assert_eq!(
+        client
+            .with(&pool, Method::GET, "/api/tests/1-2/turn?wait=1", json!({}))
+            .await
+            .1["place"],
+        1
+    );
+    assert!(begun.elapsed().as_millis() >= 1000);
+    assert_eq!(
+        client
+            .with(&pool, Method::GET, "/api/tests/1-9/turn", json!({}))
+            .await
+            .0,
+        404
+    );
+    assert_eq!(
+        client.get("/api/tests?state=waiting").await.1["queue"][0]["name"],
+        "t1"
+    );
+    assert_eq!(client.get("/api/tests?state=x").await.0, 400);
+
+    // A delivery asks: it has no machine of its own, which is a problem of the dispatcher.
+    client
+        .with(&pool, Method::POST, "/api/tests", ask("1-3", "b307-x"))
+        .await;
+    assert_eq!(
+        client.get("/api/machines/problems").await.1,
+        json!({ "problems": [] })
+    );
+    client.service.look_at_the_machines().unwrap();
+    assert_eq!(
+        client.get("/api/machines/problems?for=pm").await.1,
+        json!({ "problems": [] })
+    );
+    let found = client
+        .get("/api/machines/problems?for=dispatcher&wait=30")
+        .await
+        .1;
+    let problem = &found["problems"][0];
+    assert_eq!(
+        (&problem["kind"], &problem["action"]),
+        (&json!("delivery"), &json!("pm machine hold i-2 b307"))
+    );
+    let number = problem["number"].as_i64().unwrap();
+
+    let dispatcher = token(
+        &client
+            .with(
+                &pm,
+                Method::POST,
+                "/api/users/dispatcher/resume",
+                json!({ "new": true }),
+            )
+            .await,
+    );
+    let act = |path: &str, body: Value| {
+        let (client, dispatcher, path) = (&client, dispatcher.clone(), path.to_owned());
+        async move { client.with(&dispatcher, Method::POST, &path, body).await }
+    };
+    for (path, body, status) in [
+        ("/api/machines/i-2/hold", json!({ "delivery": "b307" }), 422), // no reason
+        ("/api/machines/i-2/hold", json!({ "why": "a" }), 400),         // for whom?
+        (
+            "/api/machines/i-9/hold",
+            json!({ "delivery": "b307", "why": "a" }),
+            404,
+        ), // no such machine
+        (
+            "/api/machines/i-2/hold",
+            json!({ "delivery": "b307", "problem": 99 }),
+            404,
+        ), // no such problem
+        ("/api/machines/i-2/down", json!({ "why": "a" }), 400), // nobody ends a machine here
+        ("/api/machines/i-2/up", json!({ "why": "a" }), 400),
+        ("/api/items/T0001/log", json!({ "text": "a" }), 403), // nothing of tasks
+        ("/api/items/T0001/state", json!({ "to": "doing" }), 403),
+        (
+            "/api/machines/i-2/hold",
+            json!({ "delivery": "B307", "problem": number }),
+            200,
+        ),
+    ] {
+        let answer = act(path, body.clone()).await;
+        assert_eq!(answer.0, status, "{path} {body}: {answer:?}");
+    }
+    let reserved = || std::fs::read_to_string(folder.join("pool/ec2/reserved")).unwrap();
+    assert_eq!(reserved(), "i-2 b307\n");
+    assert_eq!(
+        client.get("/api/machines/problems?for=dispatcher").await.1,
+        json!({ "problems": [] }),
+        "it is taken up"
+    );
+    let state = client.get("/api/machines/state").await.1;
+    assert_eq!(
+        (
+            &state["machines"][1]["held_for"],
+            &state["actions"][0]["action"],
+            &state["actions"][0]["user"]
+        ),
+        (&json!("b307"), &json!("hold"), &json!("dispatcher"))
+    );
+    assert_eq!(
+        client
+            .get(&format!("/api/machines/state?since={}", state["number"]))
+            .await
+            .1,
+        json!({ "number": state["number"] })
+    );
+    assert_eq!(
+        client
+            .with(&pool, Method::GET, "/api/tests/1-3/turn", json!({}))
+            .await
+            .1["machine"],
+        "i-2"
+    );
+
+    // A proposal is told to the PM as long as its problem stands, with the limits.
+    std::fs::write(folder.join("pool/ec2/reserved"), "").unwrap();
+    client.service.look_at_the_machines().unwrap();
+    let again = client.get("/api/machines/problems").await.1;
+    assert_eq!(
+        again,
+        json!({ "problems": [] }),
+        "the same problem, still taken up"
+    );
+    let answer = act(
+        "/api/machines/propose",
+        json!({ "size": 32, "problem": number }),
+    )
+    .await;
+    assert!(
+        answer.1["limits"]
+            .as_str()
+            .unwrap()
+            .ends_with("within the limits"),
+        "{answer:?}"
+    );
+    let wake = client.get("/api/wake").await.1;
+    let line = wake["lines"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|l| l["kind"] == "MACHINE")
+        .unwrap();
+    assert!(
+        line["text"]
+            .as_str()
+            .unwrap()
+            .contains("dispatcher proposes ~/.cobaltite/ec2/pool.sh up 32"),
+        "{line}"
+    );
+    assert_eq!(
+        act(&format!("/api/problems/{number}/take"), json!({}))
+            .await
+            .0,
+        200
+    );
+
+    // Pushed: the service frees the machine itself, and says so in the history.
+    std::fs::write(folder.join("pool/ec2/reserved"), "i-2 b001\n").unwrap();
+    for n in 1..=3 {
+        client
+            .send(
+                Method::POST,
+                &format!("/api/steps/T0001.{n}/skip"),
+                json!({ "why": "a" }),
+            )
+            .await;
+    }
+    for to in ["doing", "merge-queue"] {
+        client
+            .send(Method::POST, "/api/items/T0001/state", json!({ "to": to }))
+            .await;
+    }
+    client
+        .send(
+            Method::POST,
+            "/api/items/T0001/join",
+            json!({ "commit": "abc" }),
+        )
+        .await;
+    client
+        .send(Method::POST, "/api/deliveries", json!({}))
+        .await;
+    client.service.look_at_the_machines().unwrap();
+    assert_eq!(reserved(), "i-2 b001\n");
+    client
+        .send(
+            Method::POST,
+            "/api/deliveries/B001/give-up",
+            json!({ "why": "a" }),
+        )
+        .await;
+    client.service.look_at_the_machines().unwrap();
+    assert_eq!(reserved(), "");
+    let last = client.get("/api/machines/state").await.1["actions"]
+        .as_array()
+        .unwrap()
+        .last()
+        .unwrap()
+        .clone();
+    assert_eq!(
+        (&last["action"], &last["user"], &last["why"]),
+        (
+            &json!("free"),
+            &json!("server"),
+            &json!("b001 is pushed or given up")
+        )
+    );
+
+    // Tidying runs the script of the pool, and holds nobody up.
+    std::fs::write(
+        folder.join("pool/pool-tidy.sh"),
+        format!("#!/bin/sh\necho $1 > {}\n", folder.join("tidied").display()),
+    )
+    .unwrap();
+    std::fs::set_permissions(
+        folder.join("pool/pool-tidy.sh"),
+        std::os::unix::fs::PermissionsExt::from_mode(0o755),
+    )
+    .unwrap();
+    assert_eq!(
+        act("/api/machines/i-1/tidy", json!({ "why": "a" })).await.0,
+        200
+    );
+    let until = std::time::Instant::now() + std::time::Duration::from_secs(20);
+    while std::fs::read_to_string(folder.join("tidied")).unwrap_or_default() != "i-1\n" {
+        assert!(std::time::Instant::now() < until, "it did not run");
+        std::thread::sleep(std::time::Duration::from_millis(20));
+    }
+}

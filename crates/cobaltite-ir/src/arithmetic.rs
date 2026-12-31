@@ -70,7 +70,7 @@ pub fn floating_with(rules: &Rules) -> Numbers {
 pub fn evaluated_with(rules: &Rules, e: &Expression) -> Evaluated {
     match e {
         Expression::Number(_) | Expression::Float(_) => Evaluated::Literal,
-        Expression::Item(p) if !matches!(&*p.kind, Kind::Floating(_)) => Evaluated::Item,
+        Expression::Item(p) if !matches!(&*p.kind, Kind::Floating(_) | Kind::ExternalFloat(_)) => Evaluated::Item,
         Expression::Item(_) => Evaluated::With(floating_with(rules)),
         _ if rules.precision == Precision::Forty => Evaluated::With(Numbers::Forty),
         _ if rules.is_exact() => Evaluated::With(Numbers::Exact),
@@ -96,7 +96,7 @@ pub fn ordered_with(rules: &Rules, a: &Expression, b: &Expression) -> Ordered {
         return Ordered::Floating;
     }
     let is_simple = |e: &Expression| match e {
-        Expression::Item(p) => !matches!(&*p.kind, Kind::Floating(_)),
+        Expression::Item(p) => !matches!(&*p.kind, Kind::Floating(_) | Kind::ExternalFloat(_)),
         _ => matches!(e, Expression::Number(_)),
     };
     let both_simple = is_simple(a) && is_simple(b);

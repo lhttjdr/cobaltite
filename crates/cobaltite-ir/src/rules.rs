@@ -159,6 +159,7 @@ pub fn shape(f: &crate::File, p: &crate::Program) -> cobaltite_runtime::connecti
     });
     cobaltite_runtime::connection::Shape {
         organization: f.organization,
+        plain_write: f.plain_write,
         largest: f.record.size,
         smallest: f.smallest,
         fits: f.fits,
@@ -167,6 +168,7 @@ pub fn shape(f: &crate::File, p: &crate::Program) -> cobaltite_runtime::connecti
         is_not_optional: f.is_not_optional,
         rules: cobaltite_runtime::files::FileRules {
             has_micro_focus_statuses: matches!(f.mapping, cobaltite_runtime::files::Mapping::MicroFocus { .. }),
+            names_as_written: matches!(f.mapping, cobaltite_runtime::files::Mapping::AsWritten),
             cuts_longer: f.cuts_longer,
             ..file_rules(rules, f.windows)
         },
@@ -185,17 +187,32 @@ pub fn shape(f: &crate::File, p: &crate::Program) -> cobaltite_runtime::connecti
             _ => None,
         },
         gnucobol: rules.has_gnucobol_statuses.then(|| p.unspecified.clone()),
+        one_writer: f.keyed.as_ref().and_then(|_| one_writer(f, rules)),
     }
+}
+
+/// What an OPEN of a relative or indexed file gives which another run has open: 61 is that of cobc 3.2, and 93, "Resource unavailable", that of Enterprise
+/// COBOL for all files but QSAM (Language Reference 6.5, p. 312). None for a file of Micro Focus, which has [`cobaltite_runtime::one_path::OnePath`].
+fn one_writer(f: &crate::File, rules: &Rules) -> Option<cobaltite_runtime::connection::OneWriter> {
+    use cobaltite_runtime::files::Mapping;
+    let refused = match f.mapping {
+        Mapping::MicroFocus { .. } => return None,
+        _ if rules.has_gnucobol_statuses => Some(*b"61"),
+        Mapping::Allocated(_) => Some(*b"93"),
+        // `AsWritten` only with rules of a user: relative and indexed files of Hitachi are refused before.
+        Mapping::ByName | Mapping::AsWritten => None,
+    };
+    Some(cobaltite_runtime::connection::OneWriter { refused, has_one_store: !rules.has_gnucobol_statuses })
 }
 
 /// What files do by these rules, on Windows or UNIX as `windows` tells (`None`: not told).
 pub fn file_rules(rules: &Rules, windows: Option<bool>) -> cobaltite_runtime::files::FileRules {
     cobaltite_runtime::files::FileRules {
         keeps_rest_of_area: rules.keeps_rest_of_area(),
-        writes_without_line: rules.writes_without_line,
         has_gnucobol_statuses: rules.has_gnucobol_statuses,
         // By the file, see `shape`.
         has_micro_focus_statuses: false,
+        names_as_written: false,
         cuts_longer: false,
         pages_have_whole_lines: rules.pages_have_whole_lines,
         report_pages_are_lines: rules.report_pages_are_lines(),

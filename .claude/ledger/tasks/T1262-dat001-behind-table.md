@@ -2,7 +2,7 @@
 id: T1262
 title: "check tells DAT001 falsely for a table whose bytes an item behind it shows after the count changes (ODOSLIDE, IBM)"
 short: "check：可变长表的字节改由后面项目显示时误报未使用"
-state: doing
+state: blocked
 priority: high
 size: M
 estimate_h: 4.5
@@ -51,3 +51,4 @@ Row DFL-1011 of the design of T1187 (defect).
 - Cut/size: S1 feasible alone; 4.5 h M feasible but tight. Hidden couplings: `check_for.rs:635` counts 6 cobol blocks; `Judge::new` test sites and `remarks_by_walks`; literal-byte helper absent from semantics; `DAT001 unused`/DAT002 interplay.
 - Affected: no program stops or changes output; only false DAT001/DAT003 remarks disappear; guide example required.
 - Review points: `selfcheck/T1262-points.md` (P1-P13).
+- 2026-12-31 16:46 pm: design passed (3e5fd1ead); the code waits for T1268 and T1242 in main (same functions of semantics).

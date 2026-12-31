@@ -1,20 +1,21 @@
-# 1 つの文が同じ記憶域を読んで変えるとき（Micro Focus、IBM）
+# 2 つの作用対象が記憶域を共有するとき（Micro Focus、IBM）
 
 この文書は英語版 [`docs/using/overlapping-operands.md`](../../using/overlapping-operands.md) の翻訳です。正式なのは英語版です。
 
-文の 2 つの作用対象が記憶域を共有するためにプログラムが止まるとき、何を直し、何を設定するか。
+文の 2 つの作用対象が記憶域を共有するためにプログラムが止まるとき、何を直し、何を設定するか。IBM のみ、`INSPECT TALLYING` では被検査項目が `BEFORE` または `AFTER` の後ろのテキストとバイトを共有するときも止まります。
 
 関連：[マニュアルが定めていない動作](../unspecified-behaviour.md) · [ファイルに書かれた意味の規則](../execution/semantic-rules.md) · [文書の目次](../README.md#文書の目次)
 
-**プログラムは、その文が何かを変える前に止まります。それまでに表示したもの、書いたものは残ります。** 文の途中で止まる場合が 3 つあります。1 つは、前の受取り側が番号を決める受取り側です。例えば `MOVE X TO I T(I)` で、I の新しい値によって T(I) が X と重なるときです（I はすでに新しい値です）。2 つ目は、数字項目と集団項目のように種類の違う複数の項目への `MOVE` の、後ろの受取り側です。例えば `MOVE P TO M G` で、`CALL` やアドレスによって G が P と重なるときです（M はすでに新しい値です。[詳細](move-subscripts.md#what-stops-now)）。3 つ目は URR068（後述）で止まる `STRING` で、その項目の番になったときに止まります。`run`、コンパイルしたプログラム、Java のどれも同じです。最もよい対処は、2 つの間に[別の項目を使う](#別の項目を使う)ことです。
+**プログラムは、その文が何かを変える前に止まります。それまでに表示したもの、書いたものは残ります。** 文の途中で止まる場合が 3 つあります。1 つは、前の受取り側が番号を決める受取り側です。例えば `MOVE X TO I T(I)` や `SET JX TI(JX) TO Q` で、I の新しい値によって T(I) が X と重なるときです（I はすでに新しい値です）。2 つ目は、数字項目と集団項目のように種類の違う複数の項目への `MOVE` の、後ろの受取り側です。例えば `MOVE P TO M G` で、`CALL` やアドレスによって G が P と重なるときです（M はすでに新しい値です。[詳細](move-subscripts.md#what-stops-now)）。3 つ目は URR068（後述）で止まる `STRING` で、その項目の番になったときに止まります。`run`、コンパイルしたプログラム、Java のどれも同じです。最もよい対処は、2 つの間に[別の項目を使う](#別の項目を使う)ことです。
 
 ## 止まるプログラム
 
-文が 1 つの作用対象を読んで別の作用対象を変え、その 2 つに共通のバイトがあるとき、プログラムは止まります。`REDEFINES`、集団とその中の項目、部分参照や添字、またはアドレスによるものです。`CALL` や `INVOKE` に同じ項目を 2 度渡すと、呼ばれるプログラムやメソッドの 2 つの名前は同じ記憶域になります。`USING` に 2 度書く場合と、`USING` と `RETURNING` の両方に書く場合です。Micro Focus は `INVOKE … USING X RETURNING X` と書かないよう注意しています（Server Express 4.0 SP2 の `opusob`）。Micro Focus と IBM は、結果は定義されないとしています。対象の文は次のとおりです。
+文が 1 つの作用対象を読んで別の作用対象を変え、その 2 つに共通のバイトがあるとき、プログラムは止まります。`REDEFINES`、集団とその中の項目、部分参照や添字、またはアドレスによるものです。`CALL` や `INVOKE` に同じ項目を 2 度渡すと、呼ばれるプログラムやメソッドの 2 つの名前は同じ記憶域になります。`USING` に 2 度書く場合と、`USING` と `RETURNING` の両方に書く場合です。Micro Focus は `INVOKE … USING X RETURNING X` と書かないよう注意しています（Server Express 4.0 SP2 の `opusob`）。Micro Focus と IBM は、結果は定義されないとしています。IBM のみ、`INSPECT TALLYING` では被検査項目が `BEFORE` または `AFTER` の後ろのテキスト（identifier-4）とバイトを共有するときも止まります。どちらも変えないにもかかわらずです（Enterprise COBOL 6.4 Language Reference の 387 ページ）。Micro Focus には `TALLYING` についてこの規則がありません。対象の文は次のとおりです。
 
 - `MOVE`、`STRING`、`UNSTRING`、`INSPECT`、`INITIALIZE`
 - `ADD`、`SUBTRACT`、`MULTIPLY`、`DIVIDE`、`COMPUTE`
 - 項目がレコードと記憶域を共有する場合の、`INTO` のある `READ` と `RETURN`、`FROM` のある `WRITE`、`REWRITE`、`RELEASE`
+- 指標名と指標データ項目、ポインタ、手続きポインタ、オブジェクト参照の `SET`（[下記](#set-が記憶域を共有するとき)）
 
 次のものは続きます。
 
@@ -25,6 +26,8 @@
 | 同じバイトから始まる別の項目への文字の `MOVE` | 止まる | 続く。`JUSTIFIED` の項目へは止まる |
 | 数を、それを再定義する文字へ移す `MOVE`。例：`MOVE WS-9 TO WS-X` | 止まる | 止まる |
 | B が A を再定義するときの `ADD 1 TO A B` | 続き、順に行う | 止まる |
+| `SET P TO P`、および X がどこにあっても `SET P TO ADDRESS OF X` | 続く | 続く |
+| NM が P を再定義するときの `SET P TO ADDRESS OF PROGRAM NM` | 続く | この形はない |
 | 埋める文字のすぐ後ろの項目への文字の `MOVE`。例：`MOVE SPACE TO X(1:1)` の後の `MOVE X TO X(2:7)` | `BYTE-MODE-MOVE` による | 続き、項目を埋める |
 | 同じことを複数の文字で行うもの。例：最初の要素で表を埋める `MOVE TAB TO REST-OF-TAB` | `BYTE-MODE-MOVE` による | 止まる |
 
@@ -83,7 +86,7 @@ not supported: STRING with FIRST-NAME and NAME-FIELD, which share storage, as th
 
 プログラムを変えずに実行するには、この点を受け入れます。文は手順を順に行い、それぞれがそのときの記憶域の内容を使います。ここでは、`LAST-NAME` を読むときにはすでに名が入っているので `YUMI YUMI` です。警告が出て、ベンダーのコンパイラが同じことをする保証はありません。
 
-例外が 1 つあります。数字項目と集団項目のように種類の違う複数の項目への `MOVE` で、その 1 つが送出し側を変える場合です。すべてに文の実行前の送出し側が入ります（[詳細](move-subscripts.md)）。
+例外が 1 つあります。数字項目と集団項目のように種類の違う複数の項目への `MOVE` で、その 1 つが送出し側を変える場合です。すべてに文の実行前の送出し側が入ります（[詳細](move-subscripts.md)）。複数の指標名、指標データ項目、ポインタの `SET` も同じです。
 
 ```sh
 cobaltite run --dialect MF --unspecified URR061=unguaranteed NAMES.cbl
@@ -262,3 +265,141 @@ not supported: MOVE with GIVEN and KEPT, which share storage, as the manual call
            GOBACK.
        END PROGRAM AGAIN.
 ```
+
+## INSPECT TALLYING が記憶域を共有するとき
+
+`INSPECT TALLYING` では、ある句のパターンまたは `BEFORE`、`AFTER` の後ろのテキストが、別の句の計数項目と同じバイトを共有するとき、プログラムは止まります。2 つの計数項目の間は対象外です。IBM のみ、被検査項目が `BEFORE` または `AFTER` の後ろのテキスト（identifier-4）とバイトを共有するときも止まります。どちらも変えないにもかかわらずです（Enterprise COBOL 6.4 Language Reference の 387 ページ）。Micro Focus には `TALLYING` についてこの規則がありません。
+
+次のプログラムは止まります。
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. COUNTERS.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 TEXT-IN PIC X(8) VALUE "12131441".
+       01 COUNT-1 PIC 9 VALUE 0.
+       01 COUNT-X REDEFINES COUNT-1 PIC X.
+       01 COUNT-2 PIC 9 VALUE 0.
+       PROCEDURE DIVISION.
+           INSPECT TEXT-IN TALLYING COUNT-1 FOR ALL "1"
+                   COUNT-2 FOR ALL COUNT-X
+           DISPLAY COUNT-1 COUNT-2
+           GOBACK.
+```
+
+メッセージは次のとおりです。
+
+```text
+not supported: INSPECT with COUNT-X and COUNT-1, which share storage, as the manual calls the result undefined
+```
+
+パターンに別の項目を使うと `42` と表示します。
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. COUNTERS.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 TEXT-IN PIC X(8) VALUE "12131441".
+       01 COUNT-1 PIC 9 VALUE 0.
+       01 COUNT-X REDEFINES COUNT-1 PIC X.
+       01 COUNT-2 PIC 9 VALUE 0.
+       01 PATTERN-X PIC X VALUE "4".
+       PROCEDURE DIVISION.
+           INSPECT TEXT-IN TALLYING COUNT-1 FOR ALL "1"
+                   COUNT-2 FOR ALL PATTERN-X
+           DISPLAY COUNT-1 COUNT-2
+           GOBACK.
+```
+
+`URR061=unguaranteed` では、プログラムは文の手順を順に行い、各手順でそのとき記憶域にある内容を使います。まずすべての作用対象を読み、次に左から文字を比べて各位置で句の順にすべての句を調べ、最後に計数項目に数を入れます。警告を出し、`42` ではなく `40` と表示します。
+
+IBM のみ、次のプログラムは止まります。
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. IBM-BEFORE.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 SS PIC X(8) VALUE "12131441".
+       01 PP REDEFINES SS PIC X.
+       01 CC PIC 9 VALUE 0.
+       01 DD PIC 9 VALUE 0.
+       PROCEDURE DIVISION.
+           INSPECT SS TALLYING CC FOR ALL "1"
+                   DD FOR CHARACTERS BEFORE PP
+           DISPLAY CC DD
+           GOBACK.
+```
+
+メッセージは次のとおりです。
+
+```text
+not supported: INSPECT with PP and SS, which share storage, as the manual calls the result undefined
+```
+
+Micro Focus にはこの規則がありません。そちらではメッセージなしで `40` と表示します。IBM では `URR061=unguaranteed` で警告を出し、`40` と表示します。
+
+## SET が記憶域を共有するとき
+
+送るものが受取り側とバイトを共有すると、`SET` はプログラムを止めます（Enterprise COBOL 6.4 Language Reference の 468 ページ、HRLHLHDPF60RU031）。該当するのは、一方が他方を再定義する 2 つのポインタ、指標データ項目、オブジェクト参照、`CALL` に 2 度渡した同じ項目、アドレスでたどり着く項目です。
+
+- 2 つの受取り側どうしは調べません。Q3 が Q2 を再定義する `SET Q2 Q3 TO Q1` は続きます。
+- Micro Focus のポインターからポインターへの `MOVE` は `SET` と同じ動作で、同じ場合に止まります：`MOVE with P1 and P2, which share storage`。
+- NM が P を再定義する `SET P TO ENTRY NM` も止まります。N が P を再定義する、ポインタの `SET P UP BY N` と `DOWN BY N` も同じです。マニュアルのページは NM や N を送出し側と呼んでいないので、結果は明らかではありません。
+- 受取り側が複数のときは、それぞれをその形のページのとおりに求め（[詳細](move-subscripts.md#set)）、その場所で調べます。
+
+次のプログラムは止まります。
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. TWO-NAMES.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 BUFFER-1 PIC X(8) VALUE "ABCDEFGH".
+       01 WHERE-IT-IS USAGE POINTER.
+       01 WHERE-TO-GO REDEFINES WHERE-IT-IS USAGE POINTER.
+       LINKAGE SECTION.
+       01 SEEN PIC X(8).
+       PROCEDURE DIVISION.
+           SET WHERE-IT-IS TO ADDRESS OF BUFFER-1
+           SET WHERE-TO-GO TO WHERE-IT-IS
+           SET ADDRESS OF SEEN TO WHERE-TO-GO
+           DISPLAY SEEN
+           GOBACK.
+```
+
+メッセージは次のとおりです。
+
+```text
+not supported: SET with WHERE-IT-IS and WHERE-TO-GO, which share storage, as the manual calls the result undefined
+```
+
+2 つ目のポインタに別の記憶域を与えます。次のプログラムは `ABCDEFGH` と表示します。
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. TWO-NAMES.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 BUFFER-1 PIC X(8) VALUE "ABCDEFGH".
+       01 WHERE-IT-IS USAGE POINTER.
+       01 WHERE-TO-GO USAGE POINTER.
+       LINKAGE SECTION.
+       01 SEEN PIC X(8).
+       PROCEDURE DIVISION.
+           SET WHERE-IT-IS TO ADDRESS OF BUFFER-1
+           SET WHERE-TO-GO TO WHERE-IT-IS
+           SET ADDRESS OF SEEN TO WHERE-TO-GO
+           DISPLAY SEEN
+           GOBACK.
+```
+
+この点を受け入れると、最初のプログラムも `ABCDEFGH` と表示し、警告を出します。
+
+```sh
+cobaltite run --dialect MF --unspecified URR061=unguaranteed TWO-NAMES.cbl
+```
+
+IBM ではまだのものがあります。`SET` に `ADDRESS OF NODE` があり、その後ろに、レコード NODE の中の受取り側か、添字が NODE の中にある受取り側があるとき（例：`SET ADDRESS OF NODE QE(K OF NODE) TO Q`）、後ろの受取り側は、そのとき NODE が指すレコードで求め、送るものと記憶域を共有するかどうかは調べません。マニュアル（95 ページ）では、K は文の実行前のものです。`ADDRESS OF NODE` には別の `SET` を書いてください。前の K が必要ならもう一方の後ろに、新しい K が必要ならその前に書きます。

@@ -195,7 +195,7 @@ cobaltite run --dialect ibm --sql oracle --preprocess --input input.toml --unspe
 - 对查询、块和 CALL 都是如此。块只读取的宿主变量，或传给 IN 参数的宿主变量，不会返回 NULL：以 NULL 发送（指示变量为 -1）的宿主变量保持原文本（tests/oracle/hostnull-in）。PL/SQL 当作 NULL 的空文本也一样：没有指示变量时 SQLCODE 为 0，为 0 的指示变量保持 0。使用数据库、PL/SQL 解释器和 Java 时都如此，预编译的 `CALL` 也是（tests/oracle/precall）。宿主表中以 NULL 发送的元素，在块只读取该表，或只把该表或其元素传给 IN 参数时，也保持原文本；只要块中有一处写入该表，其中所有以 NULL 发送的元素都变为空格（tests/oracle/hostnull-in-tab）。
 - FETCH 得到 NULL 之后，请判断指示变量，而不是文本：使用 CHARF 时该项仍是上一行的文本。
 - 读取 STRING 或 CHARZ 项的程序应查找第一个 X'00'，例如 `INSPECT H TALLYING N FOR CHARACTERS BEFORE LOW-VALUE`；其后的内容没有意义。
-- 从 12.1 版起，带 `JUSTIFIED` 的数据项可以作宿主变量（12.1 发行说明，bug 9266470）。文本靠左存放，后面补空格：没有手册说明这种数据项里文本的位置，这是从 4-4 和 4-24 推断的。8.0.5 至 11.2 版的 Pro\*COBOL 以 PCB-00214 拒绝它，Cobaltite 用 `--sql oracle:8.0.5` 至 `oracle:11.2` 时也拒绝：[处理办法](#justified-host-variables)，用同样的办法也能让文本靠右。
+- 从 12.1 版起，带 `JUSTIFIED` 的数据项可以作宿主变量（12.1 发行说明，bug 9266470）。文本靠左存放，后面补空格：没有手册说明这种数据项里文本的位置，这是从 4-4 和 4-24 推断的。8.0.5 至 11.2 版的 Pro\*COBOL 以 PCB-00214 拒绝它，Cobaltite 用 `--sql oracle:8.0.5` 至 `oracle:11.2` 时也拒绝：[处理办法](#justified-host-variables)。用那里的办法，也可以让数据项的文本靠右；再描述一次的组和 `VARCHAR` 中，文本与 12.1 一样靠左。
 - 只有空格的 `PIC N` 发送一个空格（4-30），而不是 NULL。
 - 在 SQLDA 的缓冲区中，数据类型 VARCHAR2（1）遇到 NULL 时也得到空格（4-8，11-12）。
 - 测试：tests/oracle/hostnull-picx、hostnull-var、hostnull-in、hostnull-in-tab、hoststring、hostjust 和 hostpicn-blank，`texts_in_and_out_of_a_host_variable_4_4_4_7_4_8_4_24_4_30`，`oracle_method_4_cut_text_warns_8_8_8_9_4_20`。
@@ -204,7 +204,7 @@ cobaltite run --dialect ibm --sql oracle --preprocess --input input.toml --unspe
 
 ### 带 JUSTIFIED 的宿主变量
 
-**使用 `--sql oracle:8.0.5` 至 `oracle:11.2`，或在项目里把 `pro-cobol` 设为这些版本时，如果 SQL 用到带 `JUSTIFIED` 的数据项，程序在运行前停止。** 以前可以运行。不写版本、版本为 1.8，或版本为 12.1 及以后时，没有变化。如果程序实际用 12.1 或更新的版本预编译，请写明该版本：`--sql oracle:12.1`。SQL 使用整个组时，组里的数据项同样算在内，除非该组是一个值（`VARCHAR`，或带 `EXEC SQL VAR` 类型的组），该数据项自己的条目没有 `JUSTIFIED`（类型的项或组，或带 `SAME AS` 的项），或该数据项重定义其他数据项。
+**使用 `--sql oracle:8.0.5` 至 `oracle:11.2`，或在项目里把 `pro-cobol` 设为这些版本时，如果 SQL 用到带 `JUSTIFIED` 的数据项，程序在运行前停止。** 以前可以运行。不写版本、版本为 1.8，或版本为 12.1 及以后时，没有变化。如果程序实际用 12.1 或更新的版本预编译，请写明该版本：`--sql oracle:12.1`。SQL 使用整个组时，组里的数据项同样算在内，除非该组是一个值（`PIC X(n) VARYING`，或带 `EXEC SQL VAR` 类型的组），该数据项自己的条目没有 `JUSTIFIED`（类型的项或组，或带 `SAME AS` 的项），或该数据项重定义其他数据项。
 
 ```cobol
        01 A PIC X(5) JUSTIFIED RIGHT.
@@ -259,7 +259,7 @@ A cannot be a host variable of Pro*COBOL 11.2 in SELECT, as it is described with
 ```
 
 - **同一语句在一处读取、在另一处写入：** 各用一个数据项。
-- **组：** 再描述一个组，在 `A` 的位置放这样的数据项，并在 SQL 中使用它。逐项移动，执行语句之前也要移动，这样得到 NULL 的数据项才能保持原值。
+- **组：** [再描述一次](#justified-groups)，不需要移动，文本靠左。如果文本要靠右，再描述一个有自己存储的组，在 `A` 的位置放这样的数据项，并逐项移动；执行语句之前也要移动，这样得到 NULL 的数据项才能保持原值。其中的 `VARCHAR` 作为一个组移动；数字项在移动之前必须先有值。
 - **`EXEC SQL VAR`、`ARRAYLEN` 和声明节**中写的 `A`，要改为新数据项。
 
 **宿主表：** 另设一个不带该子句的表，对取到的每一行的元素做同样的处理。最后几行随 SQLCODE 1403 一起到达，所以循环前的判断是 `IF SQLCODE = 0 OR 1403`：如果写 `IF SQLCODE = 0`，这几行会在没有任何提示的情况下丢失。
@@ -291,6 +291,38 @@ A cannot be a host variable of Pro*COBOL 11.2 in SELECT, as it is described with
 - `FETCH` 之后，行数是 `SQLERRD(3)` 减去同一游标上次 `FETCH` 之后的值，因为它累计该游标到目前为止的所有行（7-6）。每次 `OPEN` 之后把 0 移到 `BEFORE-IT`。
 - `SELECT` 之后，行数就是 `SQLERRD(3)`。
 - SQL 读取的表不带 `VARYING`，在语句之前用 `MOVE A (I) TO A-SQL (I)` 逐个移动元素。
+
+<a id="justified-groups"></a>
+
+**SQL 写的是组，或由两个 49 层数据项组成的 `VARCHAR`**（`VARCHAR=YES`）时：把它的存储再描述一次，内容相同但不带该子句，并在 SQL 中使用这个组。对于没有 `OCCURS` 的组，紧跟在它后面写 `REDEFINES` 即可：
+
+```cobol
+       01 G.
+         05 NUM         PIC X(3).
+         05 A.
+           49 A-LEN     PIC S9(4) COMP.
+           49 A-TXT     PIC X(5) JUSTIFIED RIGHT.
+       01 G-SQL REDEFINES G.
+         05 NUM-SQL     PIC X(3).
+         05 A-SQL.
+           49 A-SQL-LEN PIC S9(4) COMP.
+           49 A-SQL-TXT PIC X(5).
+...
+           EXEC SQL SELECT ENO, ENAME INTO :G-SQL FROM EMP
+           END-EXEC.
+```
+
+- 两者是同一块存储，所以不需要移动。`G` 得到的内容与 12.1 相同：文本靠左，`VARCHAR` 的长度在 `A-LEN` 中；没有行或出错时，以及在默认的 `PICX=CHARF` 下遇到 NULL 时，保持原值。
+- 要再描述的是 SQL 中写的那个组：`:A` 就是 `A`，`:G` 就是 `G`。第二个组的层号相同，紧跟在第一个后面。`VALUE`、`EXTERNAL` 和 `INDEXED BY` 只写在第一个描述中；`GLOBAL` 两个都要写。如果该组本身重定义了另一个组，第二个组也重定义那个组。
+- COBOL 并不允许重定义所有的描述项，所以有三种组要用别的写法：
+
+| SQL 中写的 | 写法 | 原因 |
+| --- | --- | --- |
+| 表：带 `OCCURS` 的组 | 重定义它外面的组：`01 T.` 中有 `05 A OCCURS 3.` 时，写 `01 T-SQL REDEFINES T.` 和 `05 A-SQL OCCURS 3.` | 被重定义的项本身不能有 `OCCURS`（Enterprise COBOL 6.4 Language Reference，p. 225；Micro Focus HRLHLHPDF40K，在那里是扩展） |
+| `FILE SECTION` 中的 01 层记录，或其中的表 | 在它后面写第二个 01 层记录，不写 `REDEFINES`：`01 A-SQL.` | 同一文件的各个记录是同一块存储，不能对它们使用 `REDEFINES`（p. 226；HRLHLHPDF40K，在那里是扩展） |
+| 01 层的表，或没有名字的组中的表 | 先把表放进有名字的组，例如 `01 T.` 中的 `05 A OCCURS 3.`，再按表处理。程序的其余部分不变 | 01 层不能使用 `OCCURS`（p. 201；HRLHLHPDF40F，在那里是扩展），`FILLER` 也不能被重定义 |
+
+- 如果用 `EXEC SQL VAR` 给 `A` 指定了类型，带该子句的 `VARCHAR` 在任何版本下都尚不支持。
 
 ## 数字和文本结果有变化的程序
 

@@ -434,7 +434,7 @@ PROCEDURE DIVISION.
 - 有指示变量时，宿主变量保持原样，指示变量得到 -1；交回值时则设为 0（G 6-2、6-9）。
 - 没有指示变量时是 ORA-01405，SQLSTATE 22002，与 UNSAFE_NULL 无关，因为该选项“has no effect on host variables in an embedded PL/SQL block”（14-30）。该宿主变量保持原样。手册没有说明此时块的其他宿主变量得到什么，所以一个也不设置；程序在给它们赋值之前使用其中之一，就在使用处结束。
 
-Pro*COBOL 只在 `VARCHAR=YES` 时把两个第 49 层数据项组成的组当作 VARCHAR；默认 `VARCHAR=NO` 时它是两个宿主变量组成的组。`PIC N` 或 `PIC G` 的 VARCHAR 会被拒绝（G 4-21、14-31）。
+Pro*COBOL 只在 `VARCHAR=YES` 时把两个第 49 层数据项组成的组当作 VARCHAR；默认 `VARCHAR=NO` 时它是两个宿主变量组成的组。从 12.1 起，它的文本可以带 `JUSTIFIED`（[更早的版本](sqlca.md#justified-host-variables)）。`PIC N` 或 `PIC G` 的 VARCHAR 会被拒绝（G 4-21、14-31）。
 
 `EXPLAIN PLAN`、`AUDIT`、`NOAUDIT`、`ANALYZE` 和 `COMMENT ON` 都会被解析；其中 AUDIT、NOAUDIT、ANALYZE 和 COMMENT 是数据定义语句，像其他数据定义语句一样在前后提交事务（SQL Language Reference 23，第 10 章）。
 

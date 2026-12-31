@@ -193,8 +193,8 @@ impl Session {
 fn text_of_problem(p: Problem) -> String {
     match p {
         Problem::Text(t) => t,
-        Problem::Fault(f) => f.to_string(),
-        Problem::Output(e) => e.to_string(),
+        Problem::Fault(f) => cobaltite_runtime::end_of_run::fault_text(&f),
+        Problem::Output(e) => cobaltite_runtime::end_of_run::io_text(&e),
     }
 }
 
@@ -316,6 +316,7 @@ impl Ctx {
         // SAFETY: the EIB has its size.
         eib::put_number(unsafe { bytes_mut(at, EIB_SIZE as u64) }, "EIBCALEN", commarea.map_or(0, |c| c.1) as i128);
         let has_commarea = self.meta.programs[id].cics.as_ref().is_some_and(|c| c.has_commarea);
+        self.there_by[id] = Some(cobaltite_runtime::programs::ByName::Own);
         let level = self.cics.levels.last_mut().expect("there is a level");
         (level.program, level.commarea) = (id, commarea);
         let (args, lens): (Box<[*mut u8]>, Box<[u64]>) = match (has_commarea, commarea) {
@@ -1018,6 +1019,10 @@ pub unsafe extern "C" fn cbl_cics_linked(ctx: *mut Ctx, index: u32, locate: Cics
 /// too, as XCTL, RETURN or an abend want, or the block of its label of HANDLE ABEND.
 #[no_mangle]
 pub extern "C" fn cbl_unwinding(ctx: &mut Ctx) -> i32 {
+    // [MF] CHAIN makes every program which called the chaining program leave.
+    if ctx.chain_next.is_some() {
+        return LEAVES;
+    }
     match ctx.cics.unwinding {
         None => GOES_ON,
         Some(Unwinding { then: Then::Label(depth, to), .. }) if depth == ctx.callers.len() => {

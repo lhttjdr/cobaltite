@@ -89,14 +89,43 @@ fn the_copybook_of_the_guide_which_is_a_part_hrlhlhcomp02() {
     }
     let (status, out, _) = f.command(&[&args[..], &["--json"]].concat(), "");
     assert!(status == Some(0) && out.contains("\"check.syntax.copybook-part\"") && out.contains("\"infos\":1"), "{out}");
-    // The mistake in an entry which the page names.
-    let of_entry = same(|page| page.lines().filter(|l| l.contains("VALU")).flat_map(|l| l.split('`').skip(1).step_by(2)).filter(|q| q.contains(' ') && !q.contains(" = ")).map(str::to_string).collect());
+    // The mistake in an entry which the page names, in the first of the bullets on it.
+    let of_entry = same(|page| page.lines().find(|l| l.contains("VALU")).unwrap().split('`').skip(1).step_by(2).filter(|q| q.contains(' ') && !q.contains(" = ")).map(str::to_string).collect());
     let quoted = |words: &str| of_entry.iter().find(|q| q.contains(words)).unwrap_or_else(|| panic!("{words}: {of_entry:?}"));
+    let error = quoted("not understood: \"A\"");
     std::fs::write(f.0.join("src/NAMEPIC.cpy"), format!("           {}\n", quoted("VALU"))).unwrap();
-    let (status, out, err) = f.command(&args, "");
-    assert!((status, &*err) == (Some(0), "") && out.contains(&format!("uncertain: {}", quoted("the length of"))), "{out}{err}");
+    for check in ["check", "lint"] {
+        let (status, out, err) = f.command(&[&[check], &args[1..]].concat(), "");
+        assert!((status, &*err) == (Some(1), "") && out.lines().next().is_some_and(|l| l.replace('\\', "/").ends_with(&**error)) && out.lines().count() == 2 && out.ends_with(&format!("uncertain: {}\n", quoted("the length of"))), "{out}{err}");
+    }
     let (status, _, err) = f.command(&["run", "--dialect", "MF", "--preprocess", "src/CUST.cbl"], "");
-    assert!(status == Some(1) && err.contains(&**quoted("not understood: \"A\"")), "{err}");
+    assert!(status == Some(1) && err.replace('\\', "/").contains(&error.replacen("problem: ", "", 1)), "{err}");
+    // A form which is not taken yet, and what a COPY which was not done leaves open: the ID and the statuses of the next two bullets.
+    let sorted = |mut all: Vec<String>| {
+        all.sort();
+        all
+    };
+    let next = same(|page| sorted(page.lines().skip_while(|l| !l.contains("VALU")).skip(1).take(2).flat_map(|l| l.split('`').skip(1).step_by(2)).map(str::to_string).collect()));
+    let form = next.iter().find(|q| q.starts_with("01 D type")).unwrap();
+    assert!(next.iter().any(|q| q == "check.syntax.not-understood"), "{next:?}");
+    let source = |entries: &str| format!("       PROGRAM-ID. T.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n{entries}       PROCEDURE DIVISION.\n           GOBACK.\n");
+    for (entries, status, word) in [(format!("       {form}\n"), 1, "problem"), (format!("       COPY NOTHERE.\n       {form}\n"), 0, "uncertain")] {
+        std::fs::write(f.0.join("T.cbl"), source(&entries)).unwrap();
+        let (ended, out, err) = f.command(&["check", "--dialect", "MF", "T.cbl"], "");
+        assert!(ended == Some(status) && out.contains(&format!(": {word}: not understood: type \"System.DateTime\"")), "{out}{err}");
+        let (_, json, _) = f.command(&["check", "--json", "--dialect", "MF", "T.cbl"], "");
+        assert!(json.contains("\"check.syntax.not-understood\""), "{json}");
+    }
+    // Whatever check reports before the entry, as the value of a condition which is missing, and the remedy of the page.
+    let quotes = same(|page| page.lines().filter(|l| l.contains("$IF NOSUCH")).flat_map(|l| l.split('`').skip(1).step_by(2)).filter(|q| q.starts_with("$IF ") || q.starts_with("--directives ")).map(str::to_string).collect());
+    let [condition, value] = &quotes[..] else { panic!("{quotes:?}") };
+    let value: Vec<&str> = value.split('"').map(str::trim).filter(|v| !v.is_empty()).collect();
+    let heads = format!("      {condition}\n       01 N PIC X(4)\n      $ELSE\n       01 N PIC X(8)\n      $END\n           VALUE \"A\".\n");
+    std::fs::write(f.0.join("T.cbl"), source(&heads)).unwrap();
+    for (more, is_uncertain) in [(&[][..], true), (&value, false)] {
+        let (ended, out, err) = f.command(&[&["check", "--dialect", "MF"], more, &["T.cbl"]].concat(), "");
+        assert!(ended == Some(0) && out.contains(": uncertain: not understood: ") == is_uncertain && err.contains(&**condition) == is_uncertain, "{out}{err}");
+    }
     std::fs::write(f.0.join("src/NAMEPIC.cpy"), copybook).unwrap();
     std::fs::write(f.0.join("cobaltite.toml"), "[project]\nname = \"t\"\nsources = [\"src\"]\n\n[source]\nformat = \"fixed\"\ndialect = \"mf\"\n").unwrap();
     assert_eq!(f.command(&["check", "--project", ".", "src"], ""), none);
@@ -156,7 +185,7 @@ fn the_rows_of_the_table() {
     // No CALL finds LIB; N only where it has no header.
     for (header, call, expected) in [
         ("", "CALL \"LIB\" ON EXCEPTION DISPLAY \"not there\" END-CALL\n", (Some(0), "not there\nmain\n")),
-        ("", "CALL \"LIB\"\n", (Some(3), "")),
+        ("", "CALL \"LIB\"\n", (Some(if cfg!(windows) { 32 } else { 255 }), "")),
         ("", "CALL \"N\"\n", (Some(0), "N\nmain\n")),
         (header, "CALL \"N\" ON EXCEPTION DISPLAY \"not there\" END-CALL\n", (Some(0), "not there\nmain\n")),
     ] {

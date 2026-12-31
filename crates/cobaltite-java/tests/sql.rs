@@ -18,6 +18,7 @@ mod compiler;
 /// The tests whose programs Java does not run yet, with why. Each has to be taken out when Java
 /// does what it tests; a test which is not here and fails in Java fails.
 const NOT_YET: &[(&str, &str)] = &[
+    ("whenever_do_call_of_a_name_in_other_letters_ends_the_run_hrcdrhcdir1r", "the translation refuses a CALL without a phrase of a name which no given program has"),
     ("whenever_do_call_has_the_convention_of_defaultcalls_hrcdrhcdir2m_hhmxchmixl19", "the call convention 1024 is refused in Java: Micro Focus has DEFAULTCALLS for native COBOL only (HRCDRHCDIR2M)"),
     ("numbers_in_comp_with_notrunc_by_their_bytes_4_5_4_31_hrcdrhcdir73", "NOTRUNC binary items are not translated (rules.rs, storage of COMP by its bytes)"),
     ("blocks_of_pl_sql_by_the_interpreter", "the interpreter of PL/SQL (T0007) is not in the Java runtime"),
@@ -158,6 +159,10 @@ const NOT_YET: &[(&str, &str)] = &[
         "the SQLCA which GEN-SQLCA of OpenESQL adds (GUID-F3AFCCF2) is storage of the program without items, which the lowering gives as places of its own, while the translation declares fields only for items; it refuses the program (`gen_sqlca_is_refused_in_java_guid_f3afccf2`)",
     ),
     (
+        "examples_of_host_tables_of_the_guide_ahi1742952516498",
+        "the example of the guide uses GEN-SQLCA of OpenESQL, which the translation refuses (`gen_sqlca_is_refused_in_java_guid_f3afccf2`)",
+    ),
+    (
         "gen_sqlca_own_sqlcode_copied_after_each_statement_bkdbdbesqls015",
         "GEN-SQLCA of OpenESQL, with SQLCODE and SQLSTATE of the program's own (BKDBDBESQLS015): the translation refuses GEN-SQLCA (`gen_sqlca_is_refused_in_java_guid_f3afccf2`)",
     ),
@@ -295,6 +300,18 @@ fn recorded(s: &cobaltite_interp::Statement) -> serde_json::Value {
     serde_json::json!([s.text, s.dynamic, s.executes, values, s.code, s.partial])
 }
 
+thread_local! {
+    /// The exit status of the last run in Java which ended with an error.
+    static IN_JAVA: std::cell::Cell<Option<i32>> = const { std::cell::Cell::new(None) };
+}
+
+/// Whether Java ended with an error: 3, or 255 and on Windows 32 for a run-time error of Micro Focus (design/exit-status.md). No other status is one.
+fn is_error(code: Option<i32>) -> bool {
+    let is_error = matches!(code, Some(3 | 255 | 32));
+    IN_JAVA.set(code.filter(|_| is_error));
+    is_error
+}
+
 /// Runs the programs in Java, in a folder of their own for the test `name`: the folder, the file
 /// where the statements are recorded, what they display, why the run ended, and the standard error.
 fn in_java(models: &[cobaltite_semantics::Model], utf8: bool, description: Option<&str>, name: &str) -> (PathBuf, PathBuf, String, Result<i32, String>, String) {
@@ -332,7 +349,7 @@ fn in_java(models: &[cobaltite_semantics::Model], utf8: bool, description: Optio
     let theirs_out = String::from_utf8_lossy(&out.stdout).replace("\r\n", "\n");
     let errors = String::from_utf8_lossy(&out.stderr).replace("\r\n", "\n");
     let theirs: Result<i32, String> = match out.status.code() {
-        Some(3) => {
+        code if is_error(code) => {
             // As `Cobol.failed` tells it: where, then the text; the notices of the points no manual settles
             // which the run accepted come after it (`Cobol.tellReached`).
             let line = errors.lines().filter(|l| !l.starts_with("warning: ")).last().unwrap_or_default();
@@ -362,6 +379,9 @@ fn ran(models: &[cobaltite_semantics::Model], utf8: bool, description: Option<&s
     let expected = ours.1.clone().map_err(|e| OTHER_WORDS.iter().filter(|(n, _, _)| *n == name).fold(e, |e, (_, rust, java)| e.replace(rust, java)));
     if theirs != expected {
         different.push(format!("it ends with {:?}, but in Java {theirs:?} ({errors})", ours.1));
+    }
+    if theirs.is_err() && IN_JAVA.get() != STATUS.get() {
+        different.push(format!("it ends with the status {:?}, but in Java {:?} ({errors})", STATUS.get(), IN_JAVA.get()));
     }
     if let Some(d) = &ours.2 {
         let expected: Vec<serde_json::Value> = d.statements().iter().map(recorded).collect();

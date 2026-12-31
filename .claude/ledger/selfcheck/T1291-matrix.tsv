@@ -1,0 +1,26 @@
+kind	sign	IBM DISPSIGN(SEP)	Micro Focus DISPSIGN"SEP"	Hitachi URR070	digits as	rows
+zoned S9(3)	last digit	-012	-012	-012	the picture	NUM-778 MDN-080 HIT-181
+zoned	SIGN LEADING	+012	+012	+012	the picture	NUM-778 MDN-080 HIT-380
+zoned	LEADING SEPARATE	-012	-012	-012	the picture	NUM-778 MDN-080 HIT-380
+zoned	TRAILING SEPARATE	012-	refused, UDI077	012-	the picture	NUM-778 MFD-22 HIT-181
+COMP-3 S9(3), S9(4)	half byte	-012 -0012	-012 -0012	-012 -0012	the picture	NUM-778 MDN-080 HIT-380
+COMP S9(4), S9(9), S9(18)	binary	-0012 +000000012 -000000000000000012	the same	refused in all ways (byte order)	the picture	NUM-778 MDN-080; Hitachi none: refused by run too
+COMP-5 S9(4), S9(9)	binary	-00012 -0000000012	the same	refused in all ways	one digit more	NUM-778 MDN-080
+COMP S9(3) with X"8001"	binary	-32767	-767	-	IBM all digits, Micro Focus cut	NUM-781 MDN-084
+V of zoned, COMP-3, COMP	any	-00125	-00125	-00125	digits, no point	NUM-779 MDN-081 HIT-381
+S9(4)V9 COMP-5	binary	-0000000015	not tried: as COMP-5	-	all digits	NUM-779
+P	last digit	-012 +012	-012 +012	-012 +012	digits stored	NUM-779 MDN-081 HIT-381
+unsigned, each usage	none	012	012	012	as today	NUM-778 MDN-081 HIT-381
+RETURN-CODE	binary	-0005 +0000	-0005 +0000	-	S9(4)	NUM-780 MDN-082
+zero with a minus, by MOVE	each	+0000	-0000	-0000	-	NUM-780 MDN-083 HIT-057
+zero with a minus, by bytes 00p	last digit	+000	-000	-000	-	NUM-780 MDN-083 HIT-382
+no number, AB1 by REDEFINES	last digit	AB1	AB1	AB1	as stored	NUM-781 MDN-084 HIT-383
+no number, 00} through a group	last digit	00}; Java stops	00}; Java stops	00}; Java stops	as today with every style	MDN-086
+S9(3) USAGE NATIONAL	separate	-005; Java refuses	-005; Java refuses	not tried	as stored	NUM-781 MDN-085
+element of a table, qualified	half byte, last digit	-007 -004	-007 -004	-007	the picture	NUM-778 MDN-080 HIT-380
+COMP-1, COMP-2	-	as before	as before	refused	-	none: the arms for floating point stand before
+COMP-X with S	-	-	refused	-	-	none: MDN-071
+EXHIBIT NAMED, UPON CONSOLE, READY TRACE	last digit	-10000 (UPON)	N = -10000	-	the picture	NUM-780 MDN-082
+a rule file with micro-focus-sep, no dialect	last digit	-	-005	-	the picture	MDN-062
+compiled	every	as run	as run	as run	-	none: display_as of the runtime; DI, DMI, DHJ compiled by the study
+check, lint, graph	-	-	-	-	-	none: they do not read run.display-numbers

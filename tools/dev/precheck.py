@@ -1,4 +1,5 @@
-"""The checks of precheck.sh which read the diff: python3 tools/dev/precheck.py text|notes|clippy|results|code|crates <base> [--batch] [--old-branches]
+"""The checks of precheck.sh which read the diff: python3 tools/dev/precheck.py text|notes|clippy|results|code|crates|cases <base> [--batch] [--old-branches]
+and of what the selected cases printed: python3 tools/dev/precheck.py selected; to look at again is on the standard error
 
 --batch: the commits have the new list of a batch. --old-branches, for results: a change which no commit tells is only shown.
 
@@ -13,6 +14,9 @@ import subprocess
 import sys
 import tempfile
 from collections import Counter
+
+sys.dont_write_bytecode = True  # nothing new in the folder which has to be committed whole
+import ways  # noqa: E402
 
 # ---- git ----
 
@@ -48,6 +52,7 @@ class Change:
             state, *paths = line.split("\t")
             if state[0] != "D":
                 self.files[paths[-1]] = None if state[0] == "A" else paths[0]
+        self.ways = None
         self.added = added_lines(git("diff", "-U0", "-M", self.base, self.head))
 
     def old(self, path):
@@ -443,60 +448,7 @@ def form_notes(other, rows, before, now):
     return out + [f"{key} left the list of open forms, and no row names it" for key in sorted(set(before) - set(now) - set(rows))]
 
 
-# ---- rows of the case tables whose tests do not go the way which the row names ----
-
-WAYS = {
-    "compiled": r"\bcompile|compiled|native|\.exe\b",
-    "java": r"java",
-    "check": r"\bcheck",
-    "graph": r"analyze|graph|flow",
-}
-EVERY_WAY = r"every_way|three_ways|all_ways|in_each_way"
-FN = re.compile(r"^( *)(?:pub(?:\([^)]*\))? )?(?:async )?fn (\w+)", re.M)
-
-
-def functions(source):
-    """Name -> the text of each function, without its comments."""
-    source = re.sub(r"(^|\s)//[^\n]*", r"\1", source)
-    out = {}
-    for m in FN.finditer(source):
-        end = re.search(rf"^{m[1]}}}", source[m.start():], re.M)
-        out[m[2]] = source[m.start():m.start() + end.end()] if end else source[m.start():]
-    return out
-
-
-def reached(name, all_functions):
-    """The text of a test and of the functions of its file which it calls."""
-    seen, left = {}, [name]
-    while left:
-        f = left.pop()
-        if f in all_functions and f not in seen:
-            seen[f] = all_functions[f]
-            left += re.findall(r"\b(\w+)\b", seen[f])
-    return "\n".join(seen.values())
-
-
-def not_gone(changed, sources):
-    """Rows (table, header, cells) with `yes` for a way which no named test goes, as far as words tell. A test of a whole table is left out."""
-    out, known = [], {}
-    for table, header, cells in changed:
-        row = dict(zip(header, cells))
-        tests = [t.strip() for t in re.split(r"[;,] *", row.get("test", "")) if ".rs::" in t]
-        if not tests or any("_cases" in t.split(".rs::")[1] or "cases_" in t.split(".rs::")[1] or "[" in t for t in tests):
-            continue
-        text = ""
-        for test in tests:
-            file, name = test.split("::", 1)
-            if file not in known:
-                known[file] = functions(sources(file))
-            text += reached(name, known[file])
-        if not text or re.search(EVERY_WAY, text):
-            continue
-        ways = [way for way, words in WAYS.items() if row.get(way) == "yes" and not re.search(words, text)]
-        if ways:
-            out.append(f"{table.split('/')[-1]} {cells[0]}: {', '.join(ways)} `yes`, but {' and '.join(t.split('::')[1] for t in tests)} "
-                       "shows no call of it: call it, or write `read`")
-    return out
+# ---- rows of the case tables whose tests do not go the way which the row names (ways.py) ----
 
 
 def rows_changed(change):
@@ -507,6 +459,14 @@ def rows_changed(change):
             added = change.added.get(path, set())
             out += [(path, header, cells) for n, cells in enumerate(lines, 2) if n in added]
     return out
+
+
+def way_checks(change):
+    """(what to correct, what to look at) of the rows which a change adds or alters."""
+    if change.ways is None:
+        rows = rows_changed(change)
+        change.ways = ways.look(ways.tests_for.Tree(change.head), rows) if rows else ([], [])
+    return change.ways
 
 
 def not_in_guide(change):
@@ -559,11 +519,20 @@ def on_windows(path, text, added):
             + [f"{path}:{n}: a status of 128 or more: Windows gives the whole return code, others its low 8 bits" for n in bits[:1]])
 
 
+# Names which Windows keeps for devices, with any extension, and characters and ends which it does not take: with one such
+# file the whole repository cannot be checked out there.
+NOT_ON_WINDOWS = re.compile(r"""(?:^|/)(?:con|prn|aux|nul|com\d|lpt\d)(?:\.[^/]*)?(?:/|$)|[<>:"|?*\\]|[ .](?:/|$)""", re.IGNORECASE)
+
+
+def names_for_windows(paths):
+    return [f"{path}: Windows has no file of this name, and the checkout fails there: give it another" for path in paths if NOT_ON_WINDOWS.search(path)]
+
+
 def notes(change):
     """What is no fault, but goes into the report."""
     ends = [n for path in sorted(change.files) for n in line_ends(path, change.new(path), change.added.get(path, set()))]
     windows = [n for path in sorted(change.files) for n in on_windows(path, change.new(path), change.added.get(path, set()))]
-    return not_in_guide(change) + form_changes(change) + not_gone(rows_changed(change), change.new) + ends + windows
+    return not_in_guide(change) + form_changes(change) + way_checks(change)[1] + ends + windows + without_program(cases_and_options(change)[1])
 
 
 def form_changes(change):
@@ -574,11 +543,24 @@ def form_changes(change):
     return form_notes(other, rows, under_new_names(open_forms(change.base), renamed), open_forms(change.head))
 
 
+# ---- what the table of tests-for.py lacks ----
+
+
+def sources_without_tests(change):
+    """As `tests-for.py --check`: a source file without a line, a table of cases which no test names. Then nobody is told what to run."""
+    tests_for = ways.tests_for
+    tree = tests_for.Tree(change.head)
+    own = tests_for.Sources(tree.read(tests_for.TABLE))
+    newest = tests_for.Sources(tests_for.newest_table(tree, change.head))
+    return [f"{tests_for.TABLE}: {w}" for w in [*own.wrong(tree, newest), *tests_for.unread_tables(tree)]] if tree.read(tests_for.TABLE) else []
+
+
 # ---- all of the text ----
 
 
 def text_checks(change, is_batch=False):
     out = languages(change)
+    out += names_for_windows(git("ls-tree", "-r", "--name-only", "-z", change.head).split("\0"))
     out += form_checks(change)
     out += list_checks(change, is_batch)[0]
     for path in change.files:
@@ -589,7 +571,7 @@ def text_checks(change, is_batch=False):
     for page in pages if {INVENTORY, *pages} & change.files.keys() else ():
         out += totals(rows, page, change.new(page))
     out += sites(inventory_rows(change.old(INVENTORY)), rows, change.new)
-    return out + refusals(change)
+    return out + refusals(change) + way_checks(change)[0] + sources_without_tests(change)
 
 
 # ---- clippy ----
@@ -825,7 +807,100 @@ def crates(change, tracked):
     return sorted(out.items())
 
 
+def plain(i):
+    return re.sub(r"^([^\W\d_]+)-(?=[0-9])", r"\1", i)
+
+
+def ids_which_take(name):
+    """The ids, in the form of `plain` and small letters, for which this program runs: its own and that of its row (`CHK-046` for
+    `CHK-046a`, `calls-1160` for `calls-1160-as-1122`), as `is_of` in apps/cobaltite-cli/tests/selection/mod.rs has it."""
+    name = plain(name)
+    return {name.lower()} | {name[:m.end()].lower() for m in re.finditer(r"[0-9](?=-|[a-z]+$)", name)}
+
+
+def asked_of(asked, programs):
+    """What each test is asked, and the ids of which no test has a program: ({test: ids}, {id: tests}). `asked`: test -> ids. `programs`:
+    test -> the programs of its files, None where they are not in a *_cases.txt; that test gets all, and tells what it does not have."""
+    takes = {test: names and {i for name in names for i in ids_which_take(name)} for test, names in programs.items()}
+    out = {test: [i for i in ids if takes[test] is None or plain(i).lower() in takes[test]] for test, ids in asked.items()}
+    kept = {i for ids in out.values() for i in ids}
+    left = {}
+    for test, ids in asked.items():
+        for i in ids:
+            if i not in kept:
+                left.setdefault(i, []).append(test)
+    return out, left
+
+
+def changed_cases(change, all_of=()):
+    """What to run for the changed programs of *_cases.txt and rows of design/cases, but for the files of tests in `all_of`, which run whole:
+    [(ids or -, crate, file of tests, functions)]; and the ids of which their tests have no program, id -> tests. The comparison of all
+    programs (three_ways) and the databases are left to the batch."""
+    needed = ways.tests_for.Needed(change.base, change.head)
+    needed.files = [f for f in needed.files if re.search(r"/tests/\w+_cases\.txt$|^design/cases/.*\.tsv$", f)]
+    needed.look()
+    look = ways.Ways(needed.tree)
+    folders = {root.rsplit("/", 1)[1][:-3]: root for root in needed.tree.roots}
+
+    def programs(target, test):
+        path = next((i.path for i in needed.tree.tests(folders[target]) if i.name == test), folders[target])
+        files = look.seen(path, test)[1]
+        return {i for f in files for i in ways.tests_for.blocks(needed.tree.read(f)) if i} if files else None
+
+    # What runs whole has them all.
+    asked = {t: ids for t, ids in needed.cases.items() if t[1] != "three_ways" and (t[0], f"--test {t[1]}") not in all_of}
+    some, left = asked_of(asked, {t: programs(*t[1:]) for t in asked})
+    whole = {i for t, ids in needed.cases.items() if t not in asked and t[1] != "three_ways" for i in ids}
+    out = [(",".join(ids), *t) for t, ids in some.items() if ids]
+    out += [("-", crate, target, " ".join(tests)) for (crate, target), tests in needed.some.items()]
+    return (sorted(o for o in out if o[2] not in ("three_ways", "--lib") and (o[1], f"--test {o[2]}") not in all_of),
+            {i: [f"{target}::{test}" for _, target, test in tests] for i, tests in left.items() if i not in whole})
+
+
+def cases_and_options(change):
+    """`changed_cases` beside the changed crates and files of tests, which run whole."""
+    tracked = set(git("ls-files", "crates", "apps").splitlines())
+    return changed_cases(change, {(crate, option) for crate, options in crates(change, tracked) for option in options})
+
+
+def by_tests(ids_of, what):
+    """A line for each group of tests with its ids: {id: tests}."""
+    groups = {}
+    for i, tests in ids_of.items():
+        groups.setdefault(", ".join(dict.fromkeys(tests)), []).append(i)
+    return [f"{tests}: {what}: {', '.join(ids[:12])}{f' and {len(ids) - 12} more' if len(ids) > 12 else ''}" for tests, ids in groups.items()]
+
+
+def without_program(left):
+    return by_tests(left, "not run there, as its files have no program of these changed ids")
+
+
+def not_run(lines):
+    """The ids given to tests of which none ran them, and those of which no test said anything. `lines`: for each run `given <ids> <test>`,
+    and then what its tables said (`told` in apps/cobaltite-cli/tests/selection/mod.rs). A test which says nothing has no table and ran
+    whole, or was skipped, as compile.rs without clang: the log of a green test does not tell which."""
+    ran, tests, asked, given = set(), {}, {}, []
+    for line in lines:
+        if line.startswith("given "):
+            _, ids, test = line.split()
+            given = ids.split(",")
+            for i in given:
+                asked.setdefault(i, []).append(test)
+        elif found := re.search(r"\d+ of \d+ cases \(COBALTITE_CASES\)(?:, (?:not in this table|this table has none of): (.*))?$", line.rstrip()):
+            others = set((found[1] or "").split(", "))
+            ran.update(i for i in given if i not in others)
+            for i in given:
+                tests.setdefault(i, []).append(test)
+    wrong = [f"{i}: no table which was asked has this case: {', '.join(dict.fromkeys(of))}" for i, of in tests.items() if i not in ran]
+    return wrong, by_tests({i: of for i, of in asked.items() if i not in tests}, "said no number of cases, so it ran whole or was skipped, for the changed ids")
+
+
 def main():
+    if sys.argv[1:] == ["selected"]:
+        found, silent = not_run(sys.stdin)
+        print(*silent, sep="\n", end="\n" if silent else "", file=sys.stderr)
+        print("\n".join(found), end="\n" if found else "")
+        sys.exit(1 if found else 0)
     what, base, *options = sys.argv[1:]
     if set(options) - {"--batch", "--old-branches"}:
         sys.exit(__doc__)
@@ -849,6 +924,10 @@ def main():
     elif what == "clippy":
         found = clippy(sys.stdin, change.added, change.new)
     else:
+        if what == "cases":
+            for line in cases_and_options(change)[0]:
+                print(*line)
+            return
         tracked = set(git("ls-files", "crates", "apps").splitlines())
         for crate, options in crates(change, tracked):
             print(crate, *options)

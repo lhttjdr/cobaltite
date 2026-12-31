@@ -82,16 +82,49 @@ impl<'a> Places<'a> for Vec<Use<'a>> {
     }
 }
 
+/// When a check is asked (design/checks-of-operations.md, "When an operand is asked").
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Moment {
+    /// Before the operation changes anything.
+    Before,
+    /// Just before the operation finds and stores the receiver with this number ([`crate::when::first_at_turn`]).
+    Turn(usize),
+}
+
 /// The checks, and the places which are read, for [`crate::looked_at`].
-#[derive(Default)]
-struct List<'a>(Vec<Check<'a>>, Vec<Use<'a>>);
+struct List<'a> {
+    all: Vec<(Moment, Check<'a>)>,
+    uses: Vec<Use<'a>>,
+    /// That of what is added now.
+    moment: Moment,
+    /// The first receiver with a turn.
+    first_at_turn: usize,
+}
 
 impl<'a> List<'a> {
+    fn new(first_at_turn: usize) -> List<'a> {
+        List { all: Vec::new(), uses: Vec::new(), moment: Moment::Before, first_at_turn }
+    }
+
+    fn all(self) -> Vec<Check<'a>> {
+        self.all.into_iter().map(|(_, c)| c).collect()
+    }
+
+    fn add(&mut self, checks: impl IntoIterator<Item = Check<'a>>) {
+        let moment = self.moment;
+        self.all.extend(checks.into_iter().map(|c| (moment, c)));
+    }
+
+    /// What is added from here on is for this receiver.
+    fn receiver(&mut self, n: usize) {
+        self.moment = if n >= self.first_at_turn { Moment::Turn(n) } else { Moment::Before };
+    }
+
     fn both(&mut self, places: Vec<Use<'a>>) {
         for (p, _) in &places {
-            self.0.extend([Check::Defined(p), Check::Known(p)]);
+            self.add([Check::Defined(p), Check::Known(p)]);
         }
-        self.1.extend(places);
+        self.uses.extend(places);
     }
 
     /// The bytes of the place are read.
@@ -115,15 +148,15 @@ impl<'a> List<'a> {
     /// Its address is taken, or it is known only later which of its bytes are read.
     fn named(&mut self, p: &'a Place) {
         self.found(p);
-        self.0.push(Check::Known(p));
-        self.1.push((p, false));
+        self.add([Check::Known(p)]);
+        self.uses.push((p, false));
     }
 
     /// Read only for a message.
     fn told(&mut self, o: &'a Operand) {
         let mut out: Vec<&Place> = Vec::new();
         operand(o, &mut out);
-        self.0.extend(out.into_iter().map(Check::Known));
+        self.add(out.into_iter().map(Check::Known));
     }
 
     fn number(&mut self, e: &'a Expression) {
@@ -244,7 +277,7 @@ impl<'a> List<'a> {
             let mut out = Vec::new();
             expression(&t.count, &mut out);
             match is_left_out {
-                true => self.0.extend(out.into_iter().map(|(p, _): Use<'a>| Check::Known(p))),
+                true => self.add(out.into_iter().map(|(p, _): Use<'a>| Check::Known(p))),
                 false => self.both(out),
             }
         }
@@ -258,30 +291,44 @@ impl<'a> List<'a> {
 /// when there are two pieces: IBM evaluates the subscripts "only once, at the beginning of the execution" (UNSTRING, p. 471
 /// of the Language Reference of 6.4; STRING, p. 459; INSPECT, p. 360).
 pub(crate) fn of_operation<'a>(operation: &'a Operation, program: Option<&'a Program>) -> Option<Vec<Check<'a>>> {
-    list_of_operation(operation, program).map(|l| l.0)
+    walk(operation, program, usize::MAX).map(List::all)
 }
 
 /// The places which `operation` reads. What it only fills is not among them, and neither is what [`crate::looked_at`] asks for by itself.
 pub(crate) fn uses_of_operation<'a>(operation: &'a Operation, program: &'a Program) -> Vec<Use<'a>> {
-    list_of_operation(operation, Some(program)).map(|l| l.1).unwrap_or_default()
+    walk(operation, Some(program), usize::MAX).map(|l| l.uses).unwrap_or_default()
 }
 
-fn list_of_operation<'a>(operation: &'a Operation, program: Option<&'a Program>) -> Option<List<'a>> {
-    let mut l = List::default();
+/// Those of [`of_operation`] which are asked at this moment, in the same order. `first`: [`crate::when::first_at_turn`] of the operation.
+pub(crate) fn at<'a>(operation: &'a Operation, program: &'a Program, first: usize, moment: Moment) -> Vec<Check<'a>> {
+    let list = walk(operation, Some(program), first).expect("the files of a statement are in its program");
+    list.all.into_iter().filter(|(m, _)| *m == moment).map(|(_, c)| c).collect()
+}
+
+fn walk<'a>(operation: &'a Operation, program: Option<&'a Program>, first_at_turn: usize) -> Option<List<'a>> {
+    let mut l = List::new(first_at_turn);
     let file = |id: FileId| program.and_then(|p| p.files.get(id));
     match operation {
         Operation::Move { from, to } => {
             l.value(from);
-            to.iter().for_each(|t| l.found(t));
+            for (n, t) in to.iter().enumerate() {
+                l.receiver(n);
+                l.found(t);
+            }
         }
         Operation::Compute { value, stores, checked: _, continues: _, unchecked: _ } => {
             l.number(value);
-            stores.iter().for_each(|s| l.store(s));
+            for (n, s) in stores.iter().enumerate() {
+                l.receiver(n);
+                l.store(s);
+            }
         }
-        Operation::Divide { dividend, divisor, quotient, remainder, checked: _, unchecked: _ } => {
+        Operation::Divide { dividend, divisor, quotient, remainder, of_stored: _, checked: _, unchecked: _ } => {
             l.number(dividend);
             l.number(divisor);
+            l.receiver(0);
             l.store(quotient);
+            l.receiver(1);
             l.found(remainder);
         }
         Operation::Display { items, newline: _, to_errors: _, file: _ } => items.iter().for_each(|i| l.value(i)),
@@ -349,7 +396,10 @@ fn list_of_operation<'a>(operation: &'a Operation, program: Option<&'a Program>)
         Operation::SetClass { to, class: _ } => l.found(to),
         Operation::Point { to, at } => {
             l.address(at);
-            to.iter().for_each(|p| l.found(p));
+            for (n, p) in to.iter().enumerate() {
+                l.receiver(n);
+                l.found(p);
+            }
         }
         Operation::PointBy { pointer, by } => {
             l.used(pointer);
@@ -465,7 +515,7 @@ fn list_of_operation<'a>(operation: &'a Operation, program: Option<&'a Program>)
         // A statement for the screen looks at what it reads by itself, and all marks but that of JSON-STATUS are forgotten there.
         Operation::DisplayOnScreen(_) | Operation::AcceptOnScreen(_) | Operation::CallForScreen(_) => {
             let all = crate::hostfd::special_operation_places(operation).unwrap_or_default();
-            l.0.extend(all.into_iter().filter(|p| is_json_status(p)).map(Check::Defined));
+            l.add(all.into_iter().filter(|p| is_json_status(p)).map(Check::Defined));
         }
         Operation::Outside(o) => l.outside(o),
         Operation::Markup(m) => l.markup(m),
@@ -483,29 +533,123 @@ fn list_of_operation<'a>(operation: &'a Operation, program: Option<&'a Program>)
     Some(l)
 }
 
+/// Whether the looks before an operation pass over a place which cannot be found: the operation tells that where it comes to it, or never
+/// comes to it. `false` where an operand can be moved in a way which has no turn: there the look ends the run for such a place.
+///
+/// - STRING, UNSTRING and INSPECT of GnuCOBOL find each operand in its turn (`run.string-subscripts`).
+/// - ALLOCATE gives the record its new address, and then finds the item of RETURNING.
+/// - XML and JSON: COUNT IN and the items of the group are found while the text is written or read.
+pub fn passes_over(operation: &Operation, rules: &crate::Rules) -> bool {
+    match operation {
+        Operation::String { items: _, into: _, pointer: _ }
+        | Operation::Unstring { from: _, delimiters: _, into: _, pointer: _, tally: _ }
+        | Operation::Tally { item: _, phrases: _ }
+        | Operation::Replace { item: _, phrases: _ }
+        | Operation::Convert { item: _, from: _, to: _, region: _ } => rules.evaluates_string_once,
+        Operation::Allocate { size: _, first: _, pieces: _, to: _ } | Operation::Markup(_) => false,
+        // One receiver or none, the receivers of `first_at_turn`, or all is found before anything is stored.
+        Operation::Move { from: _, to: _ }
+        | Operation::Compute { value: _, stores: _, checked: _, continues: _, unchecked: _ }
+        | Operation::Divide { dividend: _, divisor: _, quotient: _, remainder: _, checked: _, unchecked: _, of_stored: _ }
+        | Operation::Display { items: _, newline: _, to_errors: _, file: _ }
+        | Operation::Fill { to: _, pieces: _ }
+        | Operation::CheckOccurrences { cut: _, name: _ }
+        | Operation::Shares { statement: _, pairs: _ }
+        | Operation::Accept { to: _, from: _ }
+        | Operation::Pause { text: _ }
+        | Operation::Cancel { programs: _ }
+        | Operation::SetObject { to: _, from: _, class: _, returned: _ }
+        | Operation::SetClass { to: _, class: _ }
+        | Operation::Point { to: _, at: _ }
+        | Operation::PointBy { pointer: _, by: _ }
+        | Operation::Free { pointer: _ }
+        | Operation::SortTable { table: _, stride: _, keys: _ }
+        | Operation::Sql(_)
+        | Operation::Open { file: _, mode: _, no_rewind: _, locking: _, reversed: _ }
+        | Operation::DeleteFile { file: _ }
+        | Operation::Close { file: _, how: _ }
+        | Operation::PrintPage { file: _, starts: _ }
+        | Operation::Read { file: _, by: _, handled: _, lock: _, is_named: _ }
+        | Operation::Write { file: _, record: _, advance: _, before: _, handled: _ }
+        | Operation::Rewrite { file: _, record: _, handled: _ }
+        | Operation::Delete { file: _, handled: _ }
+        | Operation::Start { file: _, key: _, length: _, size: _, relation: _, handled: _, is_named: _ }
+        | Operation::Print { file: _, lines: _, text: _ }
+        | Operation::Release { file: _, record: _ }
+        | Operation::SortRecords { file: _, keys: _ }
+        | Operation::SortDeclared { file: _, is_merge: _ }
+        | Operation::Return { file: _ }
+        | Operation::SortBegin { file: _, after: _ }
+        | Operation::SortEnd { file: _ }
+        | Operation::SortUsing { file: _, from: _, merges: _ }
+        | Operation::SortGiving { file: _, to: _, is_merge: _ }
+        | Operation::Purge { cd: _ }
+        | Operation::MessageCount { cd: _ }
+        | Operation::Receive { cd: _, into: _, segment: _, waits: _ }
+        | Operation::Send { cd: _, from: _, end: _, advance: _, before: _, replacing: _ }
+        | Operation::SwitchPaths { cd: _, on: _, paths: _, key: _ }
+        | Operation::DisplayOnScreen(_)
+        | Operation::AcceptOnScreen(_)
+        | Operation::CallForScreen(_)
+        | Operation::Outside(_)
+        | Operation::Count(_)
+        | Operation::Unlock { file: _, open_needed: _ }
+        | Operation::FreeRecordLocks
+        | Operation::ForgetException
+        | Operation::Switch { number: _, on: _ }
+        | Operation::Alter { paragraph: _, to: _ }
+        | Operation::Fail(_)
+        | Operation::SaveFrame(_)
+        | Operation::RestoreFrame(_) => true,
+    }
+}
+
+/// The same for the end of a block. INVOKE of a method of the class library finds its arguments one by one, and EXEC CICS and EXEC DLI each
+/// option when it is needed. So do the CALLs of the MQI and of OpenTP1 in the interpreter, which looks at them there.
+pub fn end_passes_over(end: &End) -> bool {
+    match end {
+        End::Invoke(_) | End::Cics { command: _, then: _ } | End::Dli { command: _, then: _ } => false,
+        End::Jump(_)
+        | End::Branch { condition: _, yes: _, no: _ }
+        | End::Switch { on: _, targets: _, otherwise: _ }
+        | End::Altered { paragraph: _, otherwise: _ }
+        | End::Perform { first: _, last: _, then: _, again: _ }
+        | End::Return { procedure: _, next: _ }
+        | End::Debug { first: _, last: _, then: _, subscripts: _ }
+        | End::Declare { file: _, then: _, otherwise: _ }
+        | End::StopSort { file: _, implied: _, next: _ }
+        | End::Call { program: _, arguments: _, returning: _, convention: _, then: _, otherwise: _, letters: _ }
+        | End::Chain { program: _, arguments: _, moves: _, otherwise: _ }
+        | End::Activate { function: _, arguments: _, result: _, then: _ }
+        | End::XmlEvent(_)
+        | End::Leave { or: _, given: _ }
+        | End::Stop { given: _ } => true,
+    }
+}
+
 /// The checks where a WRITE goes to the next page of a file with LINAGE, which is known only when it is done (`turns_page` of the
 /// file). The items of LINAGE are used for the first page, by OPEN with OUTPUT or EXTEND, and "at the time a WRITE statement with the
 /// ADVANCING PAGE phrase is executed or a page overflow condition occurs" for the one after it ("LINAGE clause", p. 190 of the
 /// Language Reference of 6.4; HRLHLHPDF40E). A WRITE which stays on its page does not use them.
 pub(crate) fn of_page(f: &File) -> Vec<Check<'_>> {
-    let mut l = List::default();
+    let mut l = List::new(usize::MAX);
     l.linage(f);
-    l.0
+    l.all()
 }
 
 /// The checks before one comparison. For NOT, AND and OR there are none: their conditions are evaluated in turn, and only as
 /// far as they matter.
 pub(crate) fn of_condition(condition: &Condition) -> Vec<Check<'_>> {
-    list_of_condition(condition).0
+    list_of_condition(condition).all()
 }
 
 /// The places which one comparison reads.
 pub(crate) fn uses_of_condition(condition: &Condition) -> Vec<Use<'_>> {
-    list_of_condition(condition).1
+    list_of_condition(condition).uses
 }
 
 fn list_of_condition(condition: &Condition) -> List<'_> {
-    let mut l = List::default();
+    let mut l = List::new(usize::MAX);
     match condition {
         Condition::Numbers(a, _, b) => {
             l.number(a);
@@ -562,16 +706,16 @@ fn list_of_condition(condition: &Condition) -> List<'_> {
 /// - An event of XML PARSE: the document is looked at where it is read.
 /// - GIVING of GOBACK, EXIT PROGRAM and STOP RUN: the system area, to which a MOVE before it put the item.
 pub(crate) fn of_end<'a>(program: &'a Program, end: &'a End) -> Vec<Check<'a>> {
-    list_of_end(program, end).0
+    list_of_end(program, end).all()
 }
 
 /// The places which the end of a block reads, but those which it passes: [`crate::looked_at`] asks for these by itself.
 pub(crate) fn uses_of_end<'a>(program: &'a Program, end: &'a End) -> Vec<Use<'a>> {
-    list_of_end(program, end).1
+    list_of_end(program, end).uses
 }
 
 fn list_of_end<'a>(program: &'a Program, end: &'a End) -> List<'a> {
-    let mut l = List::default();
+    let mut l = List::new(usize::MAX);
     match end {
         // The condition is looked at as it is evaluated ([`of_condition`]).
         End::Branch { condition: _, yes: _, no: _ } => {}
@@ -584,28 +728,33 @@ fn list_of_end<'a>(program: &'a Program, end: &'a End) -> List<'a> {
         }
         End::StopSort { file: _, implied: false, next: _ } => l.sort_return(program),
         End::Call { program: name, arguments, returning: _, convention: _, then: _, otherwise: _, letters: _ } => {
-            l.0.extend(crate::undefined::call_uses(program, end));
+            l.add(crate::undefined::call_uses(program, end));
             l.told(name);
             let mut out: Vec<&Place> = Vec::new();
             arguments.iter().filter(|a| !matches!(a.passing, Passing::Omitted)).for_each(|a| inside(&a.place, &mut out));
-            l.0.extend(out.into_iter().map(Check::Known));
+            l.add(out.into_iter().map(Check::Known));
+        }
+        // CHAIN passes the values of its arguments to another program's header: each is read whole, as a MOVE sender.
+        End::Chain { program: name, arguments, moves: _, otherwise: _ } => {
+            l.told(name);
+            arguments.iter().filter(|a| !matches!(a.passing, Passing::Omitted)).for_each(|a| l.used(&a.place));
         }
         // The function looks at what is in its arguments, as far as it uses it; its result has no value yet.
         End::Activate { function: _, arguments, result: _, then: _ } => {
-            l.0.extend(crate::undefined::call_uses(program, end));
+            l.add(crate::undefined::call_uses(program, end));
             let mut out: Vec<&Place> = Vec::new();
             arguments.iter().filter(|a| !matches!(a.passing, Passing::Omitted)).for_each(|a| inside(&a.place, &mut out));
-            l.0.extend(out.into_iter().map(Check::Known));
+            l.add(out.into_iter().map(Check::Known));
         }
         End::Invoke(i) => {
-            l.0.extend(crate::undefined::call_uses(program, end));
+            l.add(crate::undefined::call_uses(program, end));
             let mut out: Vec<&Place> = Vec::new();
             match &i.target {
                 Invoked::Object(p) => place(p, &mut out),
                 Invoked::Class(_) | Invoked::Super | Invoked::Data => {}
             }
             i.method.iter().for_each(|o| operand(o, &mut out));
-            l.0.extend(out.iter().copied().map(Check::Defined));
+            l.add(out.iter().copied().map(Check::Defined));
             match &i.cobol {
                 Some(all) => all.iter().filter(|a| !matches!(a.passing, Passing::Omitted)).for_each(|a| place(&a.place, &mut out)),
                 None => i.arguments.iter().for_each(|a| place(&a.place, &mut out)),
@@ -614,17 +763,17 @@ fn list_of_end<'a>(program: &'a Program, end: &'a End) -> List<'a> {
                 Returning::Item(p) => inside(p, &mut out),
                 Returning::Nothing => {}
             }
-            l.0.extend(out.into_iter().map(Check::Known));
+            l.add(out.into_iter().map(Check::Known));
         }
         End::Cics { command, then: _ } if matches!(command.command, CicsCommand::Link | CicsCommand::Xctl) => {
-            l.0.extend(crate::undefined::call_uses(program, end));
+            l.add(crate::undefined::call_uses(program, end));
             // The name of the program and the lengths too.
             l.both(crate::undefined::command_uses(end).into_iter().map(|p| (p, false)).collect());
         }
         End::Cics { command: _, then: _ } | End::Dli { command: _, then: _ } => l.both(crate::undefined::command_uses(end).into_iter().map(|p| (p, false)).collect()),
         End::Leave { or: _, given: Some(p) } | End::Stop { given: Some(p) } => l.used(p),
         // What it gives back. RETURN-CODE is a number, and what is not known is not moved into one.
-        End::Leave { or: _, given: None } if program.returning_storage.is_none() => l.0.extend(program.returning.iter().flat_map(crate::unknown::place_uses).map(Check::Known)),
+        End::Leave { or: _, given: None } if program.returning_storage.is_none() => l.add(program.returning.iter().flat_map(crate::unknown::place_uses).map(Check::Known)),
         // No storage of the program; `implied`: the SORT looked at it itself.
         End::StopSort { file: _, implied: true, next: _ }
         | End::Leave { or: _, given: None }
@@ -648,7 +797,7 @@ pub(crate) fn place<'a>(p: &'a Place, out: &mut impl Places<'a>) {
 /// What the bytes of a place depend on.
 pub(crate) fn inside<'a>(p: &'a Place, out: &mut impl Places<'a>) {
     let Place { name: _, area: _, address: _, size: _, kind: _, subscripts, cut: at_end, slides, part, item: _ } = p;
-    for Subscript { value, max: _, stride: _, within: _ } in subscripts {
+    for Subscript { value, max: _, stride: _, within: _, is_asked: _ } in subscripts {
         expression(value, out);
     }
     if let Some(slides) = slides {

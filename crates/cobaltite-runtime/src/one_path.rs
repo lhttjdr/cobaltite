@@ -44,7 +44,7 @@ use serde::{Deserialize, Serialize};
 use crate::files::{OpenMode, Organization};
 use crate::keyed::{Key, Records};
 use crate::record_locks::{doubted, found_in_a_run, run_unit, Locks, RecordLocks, Table};
-use crate::run_lock::{self, RunLock};
+use crate::run_lock::{self, Alone, RunLock};
 use crate::run_records::{self, Area, Description, Member, RunRecords, SideState, Turn};
 
 /// How a file is shared other than by its mode alone. Who shares it with those who write too needs a lock for each record.
@@ -246,20 +246,38 @@ pub(crate) struct Together {
 pub(crate) struct Lease {
     /// That it is open, for the other runs which can have a sequential file too. It goes first.
     member: Option<Member>,
+    /// That this file needs the lock for this run alone. It goes before the lock.
+    alone: Option<Alone>,
     lock: Rc<RunLock>,
     /// Beside the lock while the file can be open together with one which writes ([`can_be_shared`]): it tells another run which is shared in that way,
     /// and finds the lock taken, that both could have the file open.
     shared: Option<Rc<RunLock>>,
     /// Of this file alone: what tells the other group of sequential files that it is open, see [`marked`].
-    mark: Option<RunLock>,
+    mark: Option<Rc<RunLock>>,
     /// For a file with several names: what tells the runs which open it by another one, see [`OnePath::apart_by_names`].
-    names: Option<RunLock>,
+    names: Option<Rc<RunLock>>,
 }
 
 impl Lease {
     /// What the file has together with other runs.
     pub(crate) fn runs(&self) -> Option<Rc<RunRecords>> {
         self.member.as_ref().map(|m| m.runs.clone())
+    }
+
+    /// The run has the file alone until its last file is closed, if it has it so: [MF] after an OPEN which went well.
+    pub(crate) fn stays_alone(&self) {
+        if let Some(alone) = &self.alone {
+            alone.stays();
+        }
+    }
+}
+
+impl Drop for Lease {
+    fn drop(&mut self) {
+        // This one and its `alone` have the lock, and nobody else of the run: it goes now, and is not given to others before.
+        if Rc::strong_count(&self.lock) <= 2 {
+            self.stays_alone();
+        }
     }
 }
 
@@ -296,6 +314,18 @@ pub(crate) const OF_NAMES: &str = "/var/tmp";
 /// How often it is waited for. It is given back at once, unless the system stops the run which has it; then the others go on without it.
 const TRIES_OF_GATE: usize = 100;
 
+/// What the run knows of the length of a relative or indexed file which it has open: that of the description which opened it first, or made it anew last.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct FileLength {
+    pub(crate) largest: usize,
+    /// Records of several lengths, which only an indexed file tells apart.
+    pub(crate) is_varying: bool,
+    /// The name of the file of the program whose description that is.
+    pub(crate) by: String,
+    /// That one was opened OUTPUT.
+    pub(crate) is_made: bool,
+}
+
 struct Holder {
     id: u64,
     /// The run unit which opened it, [`run_unit`].
@@ -308,6 +338,8 @@ struct Holder {
     is_told: bool,
     /// Where a relative or indexed file has its records, and the locks for them. None for a sequential one.
     records: Option<Records>,
+    /// None for a sequential one.
+    length: Option<FileLength>,
     /// None for a relative or indexed one.
     layout: Option<Layout>,
     together: Rc<Together>,
@@ -336,6 +368,56 @@ impl Holder {
         let is_unknown = |mode, locks: &[RecordLocks]| mode == OpenMode::Both && locks.iter().any(|l| l.by == Locks::Unknown);
         (is_unknown(self.mode, &self.locks) || is_unknown(mode, locks)).then_some(Unsettled::NoLockMode)
     }
+}
+
+/// The length by which the run has the file at `path` open, if the description `new` of another OPEN of it, in `mode`, has another one, whatever the two modes are, but for
+/// OPEN OUTPUT beside files which only read, which makes the file anew (Enterprise COBOL 6.5 Programming Guide, p. 207: "Maximum record size", "Record type"; X3.23-1985,
+/// VIII-4, IX-5, XVII-75). Of GnuCOBOL two indexed files which both have records of several lengths go on, as with cobc 3.2.
+pub(crate) fn described_otherwise(path: &Path, new: &Records, mode: OpenMode, is_gnucobol: bool) -> Option<FileLength> {
+    OPEN.with_borrow(|open| {
+        let same = || open.all.iter().filter(|h| h.records.is_some_and(|r| r.is_relative == new.is_relative) && is_same(&h.path, path) == Some(true));
+        if mode == OpenMode::Output && same().all(|h| h.mode == OpenMode::Input) {
+            return None;
+        }
+        let differs = |l: &&FileLength| {
+            let is_other_type = !new.is_relative && l.is_varying != new.is_varying;
+            let goes_on = is_gnucobol && !new.is_relative && l.is_varying && new.is_varying;
+            (l.largest != new.largest || is_other_type) && !goes_on
+        };
+        same().filter_map(|h| h.length.as_ref()).filter(differs).next_back().cloned()
+    })
+}
+
+/// The message of GnuCOBOL for [`described_otherwise`]: `theirs` is what the file has, `new` the description of the file `name` whose OPEN ends the run.
+pub(crate) fn other_length_text(name: &str, path: &Path, mode: OpenMode, new: &Records, theirs: &FileLength) -> String {
+    let is_relative = new.is_relative;
+    let with = |largest: usize, is_varying: bool| match () {
+        _ if is_relative => format!("with a longest record of {largest} characters"),
+        _ if is_varying => format!("with records of several lengths, up to {largest} characters"),
+        _ => format!("with records of {largest} characters"),
+    };
+    let by = &theirs.by;
+    let has = if theirs.is_made { format!("made anew by the file {by}") } else { format!("by the file {by}") };
+    let has = if theirs.is_made { format!(", {has}") } else { format!(" {has}") };
+    let what = match is_relative {
+        true => "cobc 3.2 opens it too, and each of the two then reads and writes parts of the records of the other one",
+        false => "cobc 3.2 opens it too, as its file has the length of each record, which the file here does not have for records of one length",
+    };
+    let records = if is_relative { "longest record" } else { "records" };
+    let remedy = match () {
+        _ if theirs.is_made => format!("Open it by a description with the {records} of the file {by}"),
+        _ => {
+            let another = if is_relative { "another one" } else { "others" };
+            format!("Give both files the {records} with which the data file was made. To use {another}, copy the records into a new file first")
+        }
+    };
+    format!(
+        "not supported: OPEN {} of the file {name} ({}) {}, while the run has it open{has} {}: {what}. The file was not opened. {remedy}",
+        shown(mode),
+        path.display(),
+        with(new.largest, new.is_varying),
+        with(theirs.largest, theirs.is_varying)
+    )
 }
 
 /// Why it is not known what a file locks.
@@ -499,7 +581,7 @@ pub(crate) fn left_beside(path: &Path, is_alone: bool) -> Option<String> {
 }
 
 /// The mark of one which reads and lets nobody write, see [`marked`]. `Err`: another run writes.
-pub(crate) fn mark_of_reader(path: &Path) -> Result<Option<RunLock>, ()> {
+pub(crate) fn mark_of_reader(path: &Path) -> Result<Option<Rc<RunLock>>, ()> {
     marked(path, READS, false, &[WRITES, FOR_READERS])
 }
 
@@ -805,14 +887,14 @@ pub(crate) fn shown(mode: OpenMode) -> &'static str {
 /// once one has the file, and nobody finds the mark of one which fails. Where the gate stays busy it goes on without it. As the mark comes before the
 /// look, runs of both groups never have the file together then either; two which come in the same moment can both fail. Gives the mark, none where it
 /// cannot be had. `Err`: another run is there.
-fn marked(path: &Path, ours: &str, is_alone: bool, theirs: &[&str]) -> Result<Option<RunLock>, ()> {
+fn marked(path: &Path, ours: &str, is_alone: bool, theirs: &[&str]) -> Result<Option<Rc<RunLock>>, ()> {
     // Where this file cannot be made the marks cannot either.
     let gate = run_lock::wait(&run_lock::beside(path, GATE), TRIES_OF_GATE).unwrap_or(None);
     // Others who look have the lock for a moment. With the gate there are none.
     let tries = if gate.is_some() { 1 } else { run_lock::TRIES };
     // Dropped before the gate if the other group is there.
-    let mark = match run_lock::take(&run_lock::beside(path, ours), is_alone, run_lock::TRIES) {
-        Ok(run_lock::Taken::Lock(mark)) => Some(mark),
+    let mark = match taken_mark(&run_lock::beside(path, ours), is_alone, |l| l.mark.as_ref()) {
+        Ok(Some(mark)) => Some(mark),
         // Another of this group has the mark, which is alone.
         _ if is_alone => return Err(()),
         _ => None,
@@ -824,11 +906,29 @@ fn marked(path: &Path, ours: &str, is_alone: bool, theirs: &[&str]) -> Result<Op
     Ok(mark)
 }
 
-/// Whether another run has the mark `of` beside `path`. Those of this run were looked at before.
+/// The lock at `place` which an open file of this run has, where `of` tells.
+fn of_this_run(place: &Path, of: fn(&Lease) -> Option<&Rc<RunLock>>) -> Option<Rc<RunLock>> {
+    OPEN.with_borrow(|open| open.all.iter().filter_map(|h| of(h.lease.as_ref()?)).find(|m| m.path() == place).cloned())
+}
+
+/// A mark: that which this run has already, as a run has one lock on a file ([`RunLock::is_with_others`]), or a new one. None if another one has it so that it cannot be had.
+fn taken_mark(place: &Path, is_alone: bool, of: fn(&Lease) -> Option<&Rc<RunLock>>) -> std::io::Result<Option<Rc<RunLock>>> {
+    if let Some(own) = of_this_run(place, of).filter(|own| !is_alone && own.is_held()) {
+        return Ok(Some(own));
+    }
+    Ok(match run_lock::take(place, is_alone, run_lock::TRIES)? {
+        run_lock::Taken::Lock(mark) => Some(Rc::new(mark)),
+        run_lock::Taken::Busy => None,
+    })
+}
+
+/// Whether another run has the mark `of` beside `path`, also where this run has it too. What the files of this run may was looked at before.
 fn has_mark(path: &Path, of: &str, tries: usize) -> bool {
     let place = run_lock::beside(path, of);
-    let is_own = || OPEN.with_borrow(|open| open.all.iter().filter_map(|h| h.lease.as_ref()?.mark.as_ref()).any(|m| m.path() == place));
-    place.exists() && !is_own() && !run_lock::is_free(&place, tries).unwrap_or(true)
+    match of_this_run(&place, |l| l.mark.as_ref()) {
+        Some(own) => own.is_with_others(tries),
+        None => place.exists() && !run_lock::is_free(&place, tries).unwrap_or(true),
+    }
 }
 
 /// A file which this run has without an OPEN of COBOL, as the DAM files and TAM tables of OpenTP1: together with other runs as long as all of them
@@ -837,7 +937,7 @@ fn has_mark(path: &Path, of: &str, tries: usize) -> bool {
 #[derive(Debug)]
 pub struct Apart {
     lock: RunLock,
-    _mark: Option<RunLock>,
+    _mark: Option<Rc<RunLock>>,
 }
 
 impl Apart {
@@ -896,6 +996,38 @@ pub(crate) fn is_open_here(path: &Path) -> bool {
 
 fn refused_beside_a_run(name: &str, path: &Path, mode: OpenMode) -> String {
     format!("not supported: OPEN {} of the file {name} ({}), which another run has open", shown(mode), path.display())
+}
+
+/// Why the OPEN of a file which another run has ends the run, where the dialect has no status for it.
+pub(crate) fn no_status_text(name: &str, path: &Path, mode: OpenMode) -> String {
+    format!(
+        "{}: X3.23-1985 leaves the status for that to the implementor (9x, VIII-5, IX-6), and there is none here; the file was not opened. \
+         Start this run again when the other one has closed it",
+        refused_beside_a_run(name, path, mode)
+    )
+}
+
+/// How a relative or indexed file of another dialect than Micro Focus is shared: by its mode alone. One run writes it (SHAREOPTIONS 1, z/OS DFSMS Using
+/// Data Sets, SC23-6855-02, p. 199; cobc 3.2, measured with relative files), or several read it. With that none of the points of the policy is met.
+pub(crate) fn for_one_writer() -> OnePath {
+    OnePath { is_told: true, shares: vec![None], locks: Vec::new(), is_lines: false, policy: Policy::default() }
+}
+
+/// [`OnePath::take`] for such a file. No clause of the program comes here: the lowering leaves out those of GnuCOBOL, which
+/// change nothing in cobc 3.2 either. [`OnePath::is_locked`] is not asked, as it is for the files of one run of Micro Focus.
+///
+/// In Windows the lock of a process which has ended can stay for a moment: "the time it takes for the operating system to unlock these locks depends upon
+/// available system resources" (LockFileEx, Microsoft Learn). [`run_lock::take`] tries again by itself only for one who reads.
+pub(crate) fn take_for_one_writer(name: &str, path: &Path, mode: OpenMode) -> Result<Elsewhere, String> {
+    let tries = if cfg!(windows) && mode != OpenMode::Input { run_lock::TRIES } else { 1 };
+    let how = for_one_writer();
+    for _ in 1..tries {
+        match how.take(name, path, mode, None, None, false, None)? {
+            Elsewhere::Locked => std::thread::sleep(run_lock::PAUSE),
+            taken => return Ok(taken),
+        }
+    }
+    how.take(name, path, mode, None, None, false, None)
 }
 
 impl OnePath {
@@ -1192,7 +1324,7 @@ impl OnePath {
     /// rule (`u`, UFI025), if it reads and has the file for itself (`a`), or none of these. Only one run at a time makes one and then looks for those of other names. `Ok(Err(()))`: 9/065.
     /// `Err`: both could have it open, but relative and indexed files have their changes beside the name.
     #[allow(clippy::type_complexity)]
-    fn apart_by_names(&self, name: &str, path: &Path, number: (u64, u64), mode: OpenMode, locking: Option<Locking>, is_keyed: bool) -> Result<Result<Option<RunLock>, ()>, String> {
+    fn apart_by_names(&self, name: &str, path: &Path, number: (u64, u64), mode: OpenMode, locking: Option<Locking>, is_keyed: bool) -> Result<Result<Option<Rc<RunLock>>, ()>, String> {
         let writes = mode != OpenMode::Input;
         let ways = self.ways(locking);
         let can_be = |is_settled| ways.iter().any(|&own| can_be_shared((mode, own, is_keyed), is_settled));
@@ -1211,16 +1343,15 @@ impl OnePath {
         let gate = run_lock::wait(&folder.join(format!("{file}gate")), TRIES_OF_GATE).unwrap_or(None);
         let tries = if gate.is_some() { 1 } else { run_lock::TRIES };
         let place = folder.join(format!("{ours}{}{}", if writes { "w" } else { "r" }, shares));
-        let mark = match run_lock::take(&place, false, run_lock::TRIES) {
-            Ok(run_lock::Taken::Lock(mark)) => Some(mark),
-            Ok(run_lock::Taken::Busy) => return Ok(Err(())),
+        let mark = match taken_mark(&place, false, |l| l.names.as_ref()) {
+            Ok(Some(mark)) => Some(mark),
+            Ok(None) => return Ok(Err(())),
             // The locks beside the name are still there, and the marks of others are looked at.
             Err(e) => {
                 warn_unlocked(name, path, place, &e);
                 None
             }
         };
-        let is_own = |place: &Path| OPEN.with_borrow(|open| open.all.iter().filter_map(|h| h.lease.as_ref()?.names.as_ref()).any(|m| m.path() == place));
         let mut is_refused = false;
         let others = std::fs::read_dir(folder).map_err(|e| warn_unlocked(name, path, folder.into(), &e));
         for entry in others.into_iter().flatten().flatten() {
@@ -1229,11 +1360,16 @@ impl OnePath {
             if !how.starts_with(['w', 'r']) {
                 continue;
             }
-            // Two which only read go together, but where one of them has the file for itself, and those of this run were looked at before.
-            if !writes && !is_alone && !how.starts_with('w') && how != "ra" || is_own(&entry.path()) {
+            // Two which only read go together, but where one of them has the file for itself.
+            if !writes && !is_alone && !how.starts_with('w') && how != "ra" {
                 continue;
             }
-            match run_lock::is_free(&entry.path(), tries) {
+            // What the files of this run may was looked at before; but another run can have the mark of this one too, as both read by that name.
+            let is_free = match of_this_run(&entry.path(), |l| l.names.as_ref()) {
+                Some(own) => Ok(!own.is_with_others(tries)),
+                None => run_lock::is_free(&entry.path(), tries),
+            };
+            match is_free {
                 Ok(true) => continue,
                 Ok(false) => {}
                 // Whether a run has the file by that name is not known.
@@ -1297,10 +1433,7 @@ impl OnePath {
             // It has the lock alone, but by the words of SHARING another one could be beside it: the mark tells that one which.
             _ if is_exclusive && is_shared => {
                 let ours = if is_by_words(Sharing::AllOther) { WRITES } else { FOR_READERS };
-                match run_lock::take(&run_lock::beside(path, ours), false, run_lock::TRIES) {
-                    Ok(run_lock::Taken::Lock(mark)) => Ok(Some(mark)),
-                    _ => Ok(None),
-                }
+                Ok(taken_mark(&run_lock::beside(path, ours), false, |l| l.mark.as_ref()).unwrap_or(None))
             }
             _ if is_exclusive => Ok(None),
             _ if for_readers => marked(path, FOR_READERS, true, &[WRITES, READS]),
@@ -1308,8 +1441,10 @@ impl OnePath {
             _ if !is_reader_for_all => marked(path, READS, false, &[WRITES, FOR_READERS]),
             _ => Ok(None),
         };
-        let had = |lock: Rc<RunLock>, shared: Option<Rc<RunLock>>, mark: Option<RunLock>, is_own: bool| -> Result<Elsewhere, String> {
-            let free = |member, lock, shared, mark| Rc::new(Lease { member, lock, shared, mark, names: names.take() });
+        let had = |lock: Rc<RunLock>, shared: Option<Rc<RunLock>>, mark: Option<Rc<RunLock>>, is_own: bool| -> Result<Elsewhere, String> {
+            // From here on each way out gives it back.
+            let own_alone = Cell::new(is_exclusive.then(|| Alone::of(&lock)));
+            let free = |member, lock, shared, mark| Rc::new(Lease { member, alone: own_alone.take(), lock, shared, mark, names: names.take() });
             let may_join = run_records::IS_POSSIBLE && !is_exclusive && (is_for_all || for_readers) && (layout.is_some() || keyed.is_some());
             if !may_join {
                 return Ok(Elsewhere::Free(Some(free(None, lock, shared, mark))));
@@ -1333,13 +1468,20 @@ impl OnePath {
                 }
             };
             match alone {
-                Some(lock) => Ok(Elsewhere::WithoutRecords(free(None, lock, shared, mark), records, e)),
+                Some(lock) => {
+                    own_alone.set(Some(Alone::of(&lock)));
+                    Ok(Elsewhere::WithoutRecords(free(None, lock, shared, mark), records, e))
+                }
                 None => Err(format!("{}, and no locks for records can be had at {}: {e}; the file was not opened", refused_beside_a_run(name, path, mode), records.display())),
             }
         };
         // Those of this run were looked at before.
         let own = OPEN.with_borrow(|open| open.all.iter().filter_map(|h| h.lease.as_ref()).find(|l| l.lock.path() == place).cloned());
         if let Some(lease) = own {
+            if !lease.lock.is_held() {
+                // Another run came between, see [`RunLock::strengthen`]: what the open files of this one have can be old. So it is until they are closed.
+                return Ok(Elsewhere::Locked);
+            }
             let is_ours = match is_exclusive {
                 true => lease.lock.strengthen(),
                 false => Ok(lease.lock.is_held()),
@@ -1349,6 +1491,7 @@ impl OnePath {
                     Ok(mark) => return had(lease.lock.clone(), lease.shared.clone(), mark, true),
                     Err(()) => return Ok(Elsewhere::Locked),
                 },
+                Ok(false) if !lease.lock.is_held() => return Ok(Elsewhere::Locked),
                 Ok(false) => {}
                 Err(e) => return Ok(Elsewhere::Unlocked(place, e)),
             }
@@ -1381,7 +1524,11 @@ impl OnePath {
             return Ok(Elsewhere::Locked);
         }
         // One which can be beside a writer has taken the second lock; without it the other one is alone by the general rule.
-        if run_lock::is_free(&place_of_shared, run_lock::TRIES).unwrap_or(false) {
+        let is_without_it = match of_this_run(&place_of_shared, |l| l.shared.as_ref()) {
+            Some(own) => !own.is_with_others(run_lock::TRIES),
+            None => run_lock::is_free(&place_of_shared, run_lock::TRIES).unwrap_or(false),
+        };
+        if is_without_it {
             return Ok(Elsewhere::Locked);
         }
         let refused = refused_beside_a_run(name, path, mode);
@@ -1437,6 +1584,12 @@ impl OnePath {
             let together = other.map(|h| h.together.clone()).unwrap_or_else(|| Rc::new(Together { is_keyed: layout.is_none(), ..Together::default() }));
             together.runs.borrow_mut().extend(runs.clone());
             let held = Held(open.last, together.clone(), runs);
+            let length = records.map(|r| FileLength { largest: r.largest, is_varying: r.is_varying, by: name.into(), is_made: mode == OpenMode::Output });
+            // The file which was made anew has this length from now on, also for those which still read it.
+            if let (OpenMode::Output, Some(made), Some(r)) = (mode, &length, records) {
+                let same = |h: &&mut Holder| h.records.is_some_and(|theirs| theirs.is_relative == r.is_relative) && is_same(&h.path, &path) == Some(true);
+                open.all.iter_mut().filter(same).for_each(|h| h.length = Some(made.clone()));
+            }
             open.all.push(Holder {
                 id: open.last,
                 unit: run_unit(),
@@ -1447,6 +1600,7 @@ impl OnePath {
                 locks: self.locks(locking),
                 is_told: self.is_told,
                 records,
+                length,
                 layout,
                 together,
                 lease,
@@ -2100,6 +2254,29 @@ mod tests {
         drop(second);
         assert!(elsewhere(OpenMode::Both));
         assert_eq!(std::fs::read_dir(&folder).unwrap().count(), 1);
+        std::fs::remove_dir_all(&folder).unwrap();
+    }
+
+    /// FBR-204: a lock which was lost while it was changed (Windows) lets the run open the file no more, though nobody has it, until the file which was opened under it is closed: its records
+    /// can be old, and another OPEN would join them.
+    #[test]
+    fn a_lost_lock_keeps_the_run_out() {
+        let folder = std::env::temp_dir().join(format!("cobaltite-lost-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        let path = folder.join("data");
+        std::fs::write(&path, b"").unwrap();
+        let rule = for_one_writer();
+        let take = |mode| take_for_one_writer("F", &path, mode).unwrap();
+        let Elsewhere::Free(Some(lease)) = take(OpenMode::Input) else { panic!("is free") };
+        lease.lock.lose();
+        let held = rule.hold("F", &path, OpenMode::Input, None, None, None, Some(lease));
+        for mode in MODES {
+            assert!(matches!(take(mode), Elsewhere::Locked), "{mode:?}");
+        }
+        drop(held);
+        for mode in MODES {
+            assert!(matches!(take(mode), Elsewhere::Free(Some(_))), "{mode:?}");
+        }
         std::fs::remove_dir_all(&folder).unwrap();
     }
 }

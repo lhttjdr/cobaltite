@@ -31,10 +31,10 @@ COBOL プログラムを読み、分析し、実行し、変換します。コ�
 - データの使用：項目が設定される場所と使用される場所、決して使われない値、値を持たないまま使われる項目。
 - 型：行われる操作に対して型や長さが誤っている項目と定数を、各コンパイラが受け付けるものに従って示します。
 - プログラム間の呼び出し：`CALL` の引数がプログラムの `USING` に合うか、`EXEC CICS LINK` と `XCTL` の `COMMAREA` がその `DFHCOMMAREA` に合うか、およびプログラムがそれらで何をするか。
-- プログラムを実行します（`cobaltite run`）。IBM、Micro Focus、GnuCOBOL、または COBOL 85 規格（`--dialect ISO:1985`）の規則と、RM/COBOL（`--dialect RM`）の既知の規則に従い、EBCDIC ではなく ASCII の文字を使います。対象は算術、`STRING`、`UNSTRING`、`INSPECT`、`ACCEPT`、一般的な組込み関数、可変長の表、順ファイル、索引ファイル、相対ファイル、`SORT`、報告書、与えられたソース間の `CALL`、そして IBM と Micro Focus では COBOL で書かれたクラスとメソッドです。[足りないもの](#開発中)は報告され、その場合は何も実行されません。ただし、足りない[コンパイラのライブラリのルーチン](docs/ja/using/library-routines.md)の `CALL` は警告で知らせ、実行がそこに達したときに終わります。入力は [ファイルで記述](docs/ja/using/input/README.md)できます：`ACCEPT`、ファイル、パラメータ、日付、存在しないプログラムが返すもの、`EXEC SQL` が返すもの。
+- プログラムを実行します（`cobaltite run`）。IBM、Micro Focus、Hitachi COBOL2002、GnuCOBOL、または COBOL 85 規格（`--dialect ISO:1985`）の規則と、RM/COBOL（`--dialect RM`）の既知の規則に従い、EBCDIC ではなく ASCII の文字を使います。対象は算術、`STRING`、`UNSTRING`、`INSPECT`、`ACCEPT`、一般的な組込み関数、可変長の表、順ファイル、索引ファイル、相対ファイル、`SORT`、報告書、与えられたソース間の `CALL`、IBM と Micro Focus では COBOL で書かれたクラスとメソッド、そして Micro Focus では[ユーザー関数](docs/ja/using/functions.md)（`FUNCTION-ID`）です。[足りないもの](#開発中)は報告され、その場合は何も実行されません。ただし、足りない[コンパイラのライブラリのルーチン](docs/ja/using/library-routines.md)の `CALL` は警告で知らせ、実行がそこに達したときに終わります。入力は [ファイルで記述](docs/ja/using/input/README.md)できます：`ACCEPT`、ファイル、パラメータ、日付、存在しないプログラムが返すもの、`EXEC SQL` が返すもの。
 - COBOL 85 の[通信モジュール](docs/ja/execution/communication.md)を実行します（IBM 以外）：`RECEIVE`、`SEND` とキュー。同時に動くプログラムの間でも使えます（`cobaltite mcs`）。
 - そのような入力で[プログラムを実行](docs/ja/using/input/README.md#動的-sql-を見つける)することで動的 SQL を見つけ（`cobaltite sql`）、プログラム自身が示すものと区別します。
-- プログラムを、読んで保守することを目的とした Java に変換します（`cobaltite java`）。段落はメソッドに、集団項目はクラスになり、注記は残ります。対象は計算、条件、ループ、段落、ファイル、`SORT`、報告書、`CALL`、`EXEC SQL` で、IBM、Micro Focus、GnuCOBOL、または COBOL 85 規格の規則に従います。[サポート範囲](docs/ja/dialects/compatibility/README.md#java-への変換)を参照してください。プログラムが桁を失いうる箇所は注意書きで示されます。
+- プログラムを、読んで保守することを目的とした Java に変換します（`cobaltite java`）。段落はメソッドに、集団項目はクラスになり、注記は残ります。対象は計算、条件、ループ、段落、ファイル、`SORT`、報告書、`CALL`、`EXEC SQL` で、IBM、Micro Focus、Hitachi COBOL2002、GnuCOBOL、または COBOL 85 規格の規則に従います。[サポート範囲](docs/ja/dialects/compatibility/README.md#java-への変換)を参照してください。プログラムが桁を失いうる箇所は注意書きで示されます。
 - LLVM でプログラムをネイティブプログラムにコンパイルします（`cobaltite compile`）。これは `cobaltite run` と同じ動作をします。計算、条件、ループ、段落、`CALL`、ファイル、`SORT`、報告書と、入力の記述を使う `EXEC SQL` と `EXEC CICS` に対応し、サポートしていないものは拒否（エラーに）します。[サポート範囲](docs/ja/dialects/compatibility/README.md#プログラムのコンパイル)と[仕組み](docs/ja/translation/native.md)を参照してください。
 - Micro Focus Unit Testing Framework の単体テストをインタープリターで実行します（`cobaltite test`）。入口点としてのテスト ケース、セットアップとティアダウン、アサーション、`mfurun` のテキスト レポートと JUnit レポートです。[機能の説明](docs/ja/execution/mfunit.md)を参照してください。
 - プロジェクトの呼び出し、外部プログラム、見つからない登録集、登録集の使用元を CSV に書き出し（`cobaltite export`）、呼び出し元、呼び出し先、二つのプログラムの間の経路、テーブルを使うプログラム、登録集をコピーするプログラムを見つけます（`cobaltite find`）。デスクトップアプリケーションの索引を使います。[列の説明](docs/ja/dialects/compatibility/README.md#プロジェクトの書き出しとその中での検索)を参照してください。
@@ -105,6 +105,8 @@ COBOL プログラムを読み、分析し、実行し、変換します。コ�
 | HP NonStop COBOL | `TANDEM` | あり | あり | なし |
 | ISO 規格の COBOL | `ISO` | あり | あり、2014 年まで | `ISO:1985`：GnuCOBOL と同じ |
 
+Hitachi COBOL2002 のプログラムは、わかっている規則で実行します。ファイル、`CALL`、除算のあるプログラムは拒否します（[実行できるもの](docs/ja/using/hitachi.md)）。
+
 - **厳格モード**は、方言にないことがわかっている構文だけを指摘します。したがって警告がないことは、プログラムがコンパイルできることの証明にはなりません。RM/COBOL と ACUCOBOL-GT だけが持つもの、あるいは持たないものについてはほとんどわかっていません。
 - **予約語**：方言が予約している名前を厳格モードが報告するかどうか。
 - **レコードレイアウト**：バージョンがその方言の記憶域の規則を使うのは、記憶域のページを確認したバージョンだけです：`MF:VC-2.1` から `MF:VC-2.3-U2`、`MF:VC-11.0`、`MF:VC-12.0`、`IBM:6.4`、`FUJITSU:10.2`（[dialect-versions.md](docs/ja/dialects/dialect-versions.md)）。したがって `--dialect MF:VC-2.3-U2` に `--rules` は要りません。`cobaltite layout`、`run`、`rules` はそれ以外のバージョンと記憶域の規則を持たない方言（ILE、ACU、TANDEM、1985 より後の ISO）を拒否し、メッセージで規則を与える `--rules` を示します。その場合 `cobaltite check` は最も近い規則を使います：ACUCOBOL-GT と Micro Focus の各レベルには Micro Focus の規則、Fujitsu の各バージョンには Fujitsu の規則、その他には IBM の規則です。バージョンについては、その規則が成り立つとわかっていないことを警告します。
@@ -138,7 +140,7 @@ COBOL プログラムを読み、分析し、実行し、変換します。コ�
 | Micro Focus OpenESQL | `EXEC SQL` と OpenESQL の文；登録集 `SQLCA` | `sql = "openesql"` |
 | IBM MQ | 登録集 `CMQV`、`CMQMD`、`CMQOD`、`CMQGMO`、`CMQPMO` など；[本物のキュー・マネージャーへの呼び出し](docs/ja/execution/communication.md#ibm-mqモード-ibm-mq) | 登録集には不要。呼び出しには入力の記述の `[mq]` |
 | Language Environment、COBOL ランタイム | 登録集 `CEEIGZCT`、`IGZIGZCT` | 不要 |
-| OpenTP1 | XATMI と TX の登録集。`TPSTATUS` や `TXINFDEF` など；`cobaltite run` での [`CALL` インタフェース](docs/ja/using/input/README.md#opentp1) | 登録集には不要。インタフェースには入力の記述の `[opentp1]` |
+| OpenTP1 | XATMI と TX の登録集。`TPSTATUS` や `TXINFDEF` など；`cobaltite run` とコンパイルしたプログラムでの [`CALL` インタフェース](docs/ja/using/input/README.md#opentp1) | 登録集には不要。インタフェースには入力の記述の `[opentp1]` |
 | Micro Focus Dialog System | 登録集 `DS-CNTRL.MF`、および文字モード用の `DS-CNTRL.ANS`。その画面は実行されません。 | 不要、または `dialog-system` |
 | Micro Focus Unit Testing Framework | 登録集 `mfunit.cpy`。`cobaltite test` 用（[mfunit.md](docs/ja/execution/mfunit.md)） | 不要 |
 

@@ -236,7 +236,8 @@ fn compiled_programs_do_what_run_does() {
 }
 
 /// An EXTERNAL file which one program writes with ADVANCING and another without is not translated to Java: IBM, as all have to write it
-/// with the phrase (Enterprise COBOL 6.4 Language Reference, p. 474), and Micro Focus, where no page tells what is written (HRLHLHPDFC0E), UFI052.
+/// with the phrase (Enterprise COBOL 6.4 Language Reference, p. 474), and Micro Focus with variable format, where no page tells
+/// what is written (HRLHLHPDFC0E), UFI052.
 #[test]
 fn external_file_with_and_without_advancing_is_not_translated_to_java() {
     for (name, dialect, places) in [("external-advancing-ibm", "IBM", ["30:19", "10:19"]), ("external-advancing-mf", "MF", ["28:19", "8:19"])] {
@@ -302,10 +303,26 @@ fn guide_on_compiled_programs_has_the_tested_programs() {
     for language in ["", "zh/", "ja/"] {
         let path = format!("{}/../../docs/{language}using/compiled.md", env!("CARGO_MANIFEST_DIR"));
         let page = fs::read_to_string(&path).unwrap().replace("\r\n", "\n");
+        assert!(page.contains("`aaaa<LF>bbbbeeeecccc<LF>`") && page.contains("`<LF>aaaa<LF>bbbb<LF>eeee<LF>cccc<LF>`"), "{path}");
         for part in [&format!("```cobol\n{example}```"), &format!("```toml\n{}```", read("needs-description-given-ibm.toml")), refused, needs, "AFTER ADVANCING 1 LINE", "COBALTITE_INPUT=case.toml", "--dialect MF --unspecified UFI052=unguaranteed"] {
             assert!(page.contains(part), "{path} does not have {part}");
         }
     }
+    // With the dialect of Micro Focus the example is written, also where UFI052 is accepted (HRLHLHPDFC0E).
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("advancing-guide-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let named = example.replace("ASSIGN TO OUTF", "ASSIGN TO \"OUTF\"");
+    let with_phrase = ["aaaa", "cccc", "eeee"].iter().fold(named.clone(), |p, r| p.replace(&format!("FROM \"{r}\""), &format!("FROM \"{r}\" AFTER ADVANCING 1 LINE")));
+    assert_eq!((named.matches("\"OUTF\"").count(), with_phrase.matches("AFTER ADVANCING 1 LINE").count()), (2, 3));
+    let (alone, lines) = ("aaaa\nbbbbeeeecccc\n", "\naaaa\nbbbb\neeee\ncccc\n");
+    for (source, more, bytes) in [(&named, &[][..], alone), (&named, &["--unspecified", "UFI052=unguaranteed"][..], alone), (&with_phrase, &[][..], lines)] {
+        fs::write(work.join("a.cbl"), source).unwrap();
+        let o = cobaltite().args(["run", "--dialect", "MF"]).args(more).arg("a.cbl").current_dir(&work).stdin(Stdio::null()).output().unwrap();
+        assert!(o.status.success() && String::from_utf8_lossy(&o.stdout).replace("\r\n", "\n") == "OPEN\nEND\n", "{}", shown(&o));
+        assert!(!String::from_utf8_lossy(&o.stderr).contains("UFI052"), "{}", shown(&o));
+        assert_eq!(fs::read_to_string(work.join("OUTF")).unwrap(), bytes);
+    }
+    fs::remove_dir_all(&work).unwrap();
 }
 
 /// HOSTFD (HRCDRHCDIR8S) in compiled programs, as `run` has it: the record area of a file is there only while the file is
@@ -2736,7 +2753,7 @@ fn warning_uca040_before_a_run_time_error_hrlhlhpdf804_a_2() {
     for o in [&ran, &executed] {
         let told = told(o);
         assert_eq!(String::from_utf8_lossy(&o.stdout).lines().collect::<Vec<_>>(), ["after 0007"], "{}", shown(o));
-        assert!(o.status.code() == Some(3) && told.len() == 2, "{}", shown(o));
+        assert!(o.status.code() == Some(if cfg!(windows) { 32 } else { 255 }) && told.len() == 2, "{}", shown(o));
         assert!(told[0].contains("there is no program") && told[1].starts_with("warning: UCA040 ") && told[1].ends_with(" (reached 1 times)"), "{}", shown(o));
     }
     assert_eq!(told(&ran), told(&executed));

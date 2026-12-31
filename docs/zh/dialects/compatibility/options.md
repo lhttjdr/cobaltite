@@ -279,8 +279,9 @@ Visual COBOL 11.0 中有语法图的 369 个指令（连同同义词共 376 个�
   - 满页之后也是如此：页面对其第一句没有设任何条件。
   - 默认的 `TERMPAGE` 仍用空行填满最后一页直到页末（HRCDRHCDIR6Y）。`RWHARDPAGE` 的换页符是为下一页准备纸张，而报表的最后一页没有下一页；讲最后一页的是 `TERMPAGE` 的页面。
   - 关于 `CODE IS` 的说明不适用：这里 `CODE` 子句被拒绝。
-- Initial 指令：Visual COBOL 11.0 有 135 个页面写着“$SET: 最初の行”（125 个）或“初期”（10 个），两者都表示 Initial，意思是只能写在 COBOL 代码第一行之前的 `$SET` 中（HRCDRHCDIR0X，指令的读法）。
-  - 这样的指令写在程序之间或程序之中时，连同其页面及该页面的原话一起拒绝，包括其默认值、`NO` 形式和带连字符的名称（`$SET TERMPAGE`、`NOALTER`、`NO-SOURCETABSTOP`）。以前不改变设置时会放行。
+- Initial 指令：页面的指令在 `directives/MF.toml` 中的 Visual COBOL 11.0 页面里，有 135 个写着“$SET: 最初の行”（125 个）或“初期”（10 个）；Visual COBOL 11.0 和 Enterprise Developer 11.0 的日文手册相同。两者都表示 Initial，意思是只能写在 COBOL 代码第一行之前的 `$SET` 中（HRCDRHCDIR0X，指令的读法）。
+  - 11.0 手册中带有 Initial 字样的页面，在 Visual COBOL 11.0 日文手册中有 183 个（161 个 `最初の行`、21 个 `初期`、1 个 `INITIAL`），在 Enterprise Developer 11.0 日文手册中有 180 个（158、21、1 个 `INITIAL`）。`tools/mf-manuals/set-words.py` 得到 182 个不同的 VC-11.0 名称（161/20/1），其中 Visual COBOL 11.0 日文手册 181 个，Enterprise Developer 11.0 日文手册 178 个。
+  - 这样的指令写在程序之间或程序之中时，连同其页面及该页面的原话一起拒绝，包括其默认值、`NO` 形式和带连字符的名称（`$SET TERMPAGE`、`NOALTER`、`NO-SOURCETABSTOP`）。
   - “$SET: 任意”的指令仍可写在任何位置（`KEYCHECK`，HRCDRHCDIR3Z）。
   - `DBSPACE` 和 `NODBSPACE` 按版本处理：其页面在 2.1 到 2.3 写“$SET: 任意”，在 2.3 Update 1 到 4.0 写“初期”，从 5.0 起写“最初の行”（各版本的 HRCDRHCDIR2J）。
     - 更早的手册也允许写在任何位置：Object COBOL 4.1（级别 10）和 Server Express 2.2 SP1（级别 11）的 cyadir 写“$SET: Any”，Server Express 4.0 SP2（级别 12）的 cyadir 写“$SET 任意の行”。级别 13 到 15 取 12 和 16 共同的内容。

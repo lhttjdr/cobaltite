@@ -7,6 +7,9 @@ format = 1
 name = "GC+ACU"
 
 [run]
+# Several literals in one operand are two operands, and an item with the literal 0 behind it is not one: SUBTRACT 4 3 FROM
+# N takes them apart (measured, design/probes/gc-add-below-zero/receivers.txt).
+literals-of-add = "apart"
 # As GC-run.toml has it, which is not what cobc 3.2 does: so it is not said to be measured below.
 sign-of-zero = "dropped"
 data-without-value = "spaces"
@@ -36,6 +39,7 @@ move-spaces-to-edited = true
 [evidence]
 "storage" = "measured"
 "run" = "measured"
+"run.literals-of-add" = "measured"
 "run.sign-of-zero" = "open"
 "move" = "measured"
 "types.move-spaces-to-edited" = "measured"

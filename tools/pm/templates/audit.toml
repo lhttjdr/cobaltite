@@ -1,0 +1,18 @@
+name = "audit"
+label = "审计"
+finish = "direct"
+
+[[step]]
+key = "study"
+label = "调查"
+author = ["task-investigator", "runtime-engineer", "grammar-engineer", "java-engineer", "procobol-engineer", "web-engineer"]
+reviewer = ["feasibility-checker"]
+progress = 60
+
+[[step]]
+key = "report"
+label = "报告"
+author = ["task-investigator", "runtime-engineer", "grammar-engineer", "java-engineer", "procobol-engineer", "web-engineer"]
+reviewer = ["feasibility-checker"]
+progress = 95
+fault = ["study", "report"]

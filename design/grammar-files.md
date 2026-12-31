@@ -13,6 +13,7 @@ A program does not parse the grammar files it was built with: the build step doe
 - `crates/cobaltite-grammars/build.rs`: parses the files of `kg` and writes `<file>.stored`.
 - `crates/cobaltite-grammars/src/lib.rs`: `EMBEDDED` holds text and stored definition of each file; `define_grammars` reads or parses, lays the extensions over, and defines the rules.
 - `crates/cobaltite-core/src/grammar.rs`: `GrammarsBuilder::finish` links and optimizes.
+- `crates/cobaltite-core/src/parse.rs`: `Node::Literal`, a quoted word of a grammar ([below](#where-a-quoted-word-ends)).
 - `crates/cobaltite-rules/src/lib.rs`: `Rules::of`, the rules of each dialect, kept for the process. `crates/cobaltite-rules/src/file.rs`: `load` and `Lines`.
 - `Cargo.toml` of the workspace: the level of optimisation of what the build step uses.
 
@@ -38,6 +39,27 @@ A program does not parse the grammar files it was built with: the build step doe
 - The work of a start is held down by counts of the parsed texts (`cobaltite_kg::texts_parsed`) and of the rule files read (`cobaltite_rules::files_read`), not by time.
 - The built-in rule files are read as text at the start, not stored as the grammars are: a file of a user extends them, and `rules --why` tells the line and comment of each value. An error in one of a dialect which a run does not ask for is found by the tests, which read them all.
 - The build step's crates have the level of optimisation of the program, so Cargo builds them once for both when it does not cross-build.
+
+## Where a quoted word ends
+
+**A quoted word of a grammar, such as `'PROGRAM'`, matches a whole word of the source, never the first letters of a longer one.** The separation of the tokens parts `C0` into `C` and `0`, and `PROGRAM_X` into `PROGRAM`, `_` and `X`, so the first token alone does not tell. A word without quotes is a keyword, which reads the whole word already.
+
+- **The rule** (`Node::Literal`, once, for all grammars): where the token is the quoted word and that ends in a letter, it matches only if no token `NUMBER` or `WORD` and no `_` stands right behind it. On one line no `WORD` can, as letters are one token; over a continuation it does, as `C` and `ONV` of CONV. Tokens with the tag `SKIPPED`, those of a continuation, are passed over by this look, as `matches_word` of cobaltite-grammars does (KGFILE-022); a space, the end of a line or any other token ends the word. The look consumes nothing. It is `goes_on` of `rest_of_literal`, which has the same question for a quoted word with digits in it, without the hyphen: `PTR->F` has one behind a whole word, and `C-1` is the token `C-`, which is not `C`.
+- **`++` behind the word says that something is to stand there**, as in `'E' [++ '+']` of the exponent in `SQL.kg` and `'BINARY' ++ '_'`. `Node::Literal` gets the field `glued`, and a glued word matches as its token alone. `lower` sets it for the words at the end of a part of a sequence, if the next part is `WithOption(NoSkip, _)`, alone or in an `Optional`:
+  - in a choice for each alternative, `('E' | 'D') ++ number`; in a sequence, an option or a named node for what stands last in it (KGFILE-024);
+  - `++ A ++ B` is one sequence with `NoSkip`, so each part of it but the last is glued: `number ++ 'E' ++ number` (KGFILE-024);
+  - not through the name of another rule, which stands in other places too: such a rule has its `++` itself.
+  The built-in grammars have none of these beside a digit; grammars of users can.
+- **Not needed for a word which ends in a hyphen or a digit:** `'POINT-' ++ (@NUMBER _)` and `'E-'` are followed by a number; `'LOG10'` has the rule already.
+- **What it touches.** 1,540 quoted words of the grammars end in a letter and are not glued: 993 in Cobol.kg, 519 in SQL.kg, 16 in CobolPreprocessing.kg, 12 in Directives.kg, none in CICS.kg. It is seen only where a name can stand at the same place, and there the name was cut:
+
+| Place | Before | Rows |
+| --- | --- | --- |
+| `'C'`, `'PASCAL'`, `'STDCALL'` of `fujitsuLinkage`, behind the literal of ENTRY | the call convention `C0`: incomplete parse | CALLS-1760 to 1763 |
+| `'PROGRAM'`, `'PROCEDURE'`, `'FUNCTION'` of `addressOf` | the item `PROGRAM1` or `PROGRAM_X`: refused as `1` or `_X is not defined`, in every dialect; cobc 3.2 takes them ([probes](probes/quoted-words/cobc-3.2.txt)) | PGA-180, 181 |
+
+- **What could parse otherwise:** a source which had a quoted word and a digit without a space between them on purpose. No format of any dialect has one but the exponent.
+- **Known limit:** `$`, `#` and `@`, which names of SQL can have, do not count.
 
 ## Refusals
 

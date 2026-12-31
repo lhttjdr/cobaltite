@@ -6,7 +6,7 @@ use std::cell::Cell;
 
 use cobaltite_ir::{Expression, Given, NumberCall, NumberFunction, Operator, Place, Precision};
 use cobaltite_rules::SignOfZero;
-use cobaltite_runtime::{Decimal, Floating, Number, Repr, MAX_DIGITS};
+use cobaltite_runtime::{Decimal, Floating, Number, Repr, UnusedHalf, MAX_DIGITS};
 
 use crate::areas::assigned;
 use crate::data::description_of;
@@ -18,6 +18,22 @@ use crate::stored::Format;
 use crate::syntax::Result;
 use crate::texts::quoted;
 use crate::Translator;
+
+/// [GC] What the rules of one integer give for a store: the final code of its bits (rule 1), or the number to store as usual (rule 2).
+enum RuleValue {
+    Bits(String),
+    Num(Num),
+}
+
+/// [GC] An operand of 4 bytes without a sign as a signed number of 32 bits.
+fn cast_i32_num(n: Num) -> Num {
+    let (code, precedence) = match n.kind {
+        Type::Big => (format!("{}.intValue()", n.primary()), PRIMARY),
+        Type::Int => (n.code, n.precedence),
+        Type::Long => (format!("(int) {}", n.at(UNARY)), UNARY),
+    };
+    Num::new(code, precedence, Type::Int, i32::MAX as u128, 0, true)
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub(crate) enum Type {
@@ -613,6 +629,9 @@ impl Translator<'_> {
                 return Ok(shifted(digits, -n.scale));
             }
             Expression::Item(p) => {
+                if let Some(n) = self.numbers_sent.get(&p.address).filter(|_| cobaltite_ir::held::is_held_item(p)) {
+                    return Ok(n.clone());
+                }
                 let (n, kind, mut max) = self.type_of(p)?;
                 let path = self.path(p)?;
                 if let Some((_, limit)) = self.limit.as_ref().filter(|l| l.0 == path) {
@@ -961,6 +980,12 @@ impl Translator<'_> {
             }
         }
         let n = self.number(e)?;
+        self.floating_num(n, to, rounded)
+    }
+
+    /// The floating-point value which `to` gets of the number `n`.
+    fn floating_num(&self, n: Num, to: &Place, rounded: bool) -> Result<String> {
+        let kind = floating_of(to).expect("is in floating point");
         if let Some(n) = n.literal {
             return match floating_constant(n, kind, rounded) {
                 Some(code) => Ok(code),
@@ -1209,6 +1234,91 @@ impl Translator<'_> {
         }
     }
 
+    /// [GC] The store of one integer (design/move-arithmetic.md): rule 1 in the bits of the receiver, which this gives as the
+    /// code of its value; rule 2 as the sum with a signed 32-bit amount, as a number which the usual store takes.
+    fn rule_value(&mut self, to: &Place, e: &Expression) -> Result<Option<RuleValue>> {
+        let Expression::Binary { operator: op @ (Operator::Add | Operator::Subtract), left, right, .. } = e else { return Ok(None) };
+        let Some(n) = number_of(to).filter(|n| !is_scaled(n)) else { return Ok(None) };
+        let is_packed = matches!(n.repr, Repr::Packed | Repr::UnsignedPacked);
+        let is_binary = matches!(n.repr, Repr::Binary | Repr::WholeBinary | Repr::Native { .. } | Repr::Integer { .. });
+        let holds_bytes = matches!(n.repr, Repr::WholeBinary | Repr::Native { .. } | Repr::Integer { .. });
+        let steps = self.unchecked.steps();
+        let rule1 = n.scale == 0 && (holds_bytes || steps && is_binary);
+        if steps && !rule1 {
+            return Ok(None);
+        }
+        if !rule1 && (n.scale < 0 || matches!(n.repr, Repr::Binary | Repr::Wrapped { .. }) || is_packed && n.digits as i32 - n.scale.max(0) >= 10) {
+            return Ok(None);
+        }
+        let Expression::Item(l) = &**left else { return Ok(None) };
+        if l.item != to.item || l.address != to.address || l.part.is_some() {
+            return Ok(None);
+        }
+        let present = self.number(left)?;
+        let mut operand = match &**right {
+            Expression::Value(_) => self.value.clone().expect("a value in a target"),
+            other => self.number(other)?,
+        };
+        let cast = match &**right {
+            Expression::Value(_) => self.value_unsigned4,
+            other => self.has_unsigned_4byte(other),
+        };
+        if cast {
+            operand = cast_i32_num(operand);
+        }
+        let result = self.computed(*op, present, operand, u32::MAX);
+        if !rule1 {
+            return Ok(Some(RuleValue::Num(result)));
+        }
+        let field = self.field_type_of(&n, to).map_or(Type::Big, |t| t.0);
+        let code = if n.signed {
+            match to.size {
+                1 => format!("(byte) {}", result.at(UNARY)),
+                2 => format!("(short) {}", result.at(UNARY)),
+                4 => match result.kind {
+                    Type::Big => format!("{}.intValue()", result.primary()),
+                    Type::Int => result.code,
+                    Type::Long => format!("(int) {}", result.at(UNARY)),
+                },
+                _ => match result.kind {
+                    Type::Big => format!("{}.longValue()", result.primary()),
+                    Type::Long => result.code,
+                    Type::Int => format!("(long) {}", result.at(UNARY)),
+                },
+            }
+        } else {
+            let unsigned = format!("Cobol.lowestBytesUnsigned({}, 0, {})", result.big(), to.size);
+            match field {
+                Type::Int => format!("{unsigned}.intValue()"),
+                Type::Long => format!("{unsigned}.longValue()"),
+                Type::Big => unsigned,
+            }
+        };
+        Ok(Some(RuleValue::Bits(code)))
+    }
+
+    /// [GC] Whether the rules of one integer apply to a store into `to`: GnuCOBOL, one integer, without ROUNDED or a phrase
+    /// for size errors, and not a checked store.
+    fn one_integer_rules(&self, rounded: bool) -> bool {
+        self.ir.unused_half == UnusedHalf::LeftOut && self.unchecked.adds_small() && !rounded && !self.unchecked.reports() && !self.is_checked
+    }
+
+    /// [GC] Whether an expression has an item of 4 bytes without a sign: as an operand of one integer it counts as a signed
+    /// number of 32 bits.
+    pub(crate) fn has_unsigned_4byte(&self, e: &Expression) -> bool {
+        match e {
+            Expression::Item(p) => number_of(p).is_some_and(|n| {
+                !n.signed
+                    && n.scale == 0
+                    && p.size == 4
+                    && matches!(n.repr, Repr::Binary | Repr::WholeBinary | Repr::Native { .. } | Repr::Integer { .. } | Repr::Wrapped { .. })
+            }),
+            Expression::Negate(e) => self.has_unsigned_4byte(e),
+            Expression::Binary { left, right, .. } => self.has_unsigned_4byte(left) || self.has_unsigned_4byte(right),
+            _ => false,
+        }
+    }
+
     /// `to = value`, or a shorter way to write that.
     pub fn assignment(&mut self, to: &Place, e: &Expression, rounded: bool) -> Result<String> {
         let asks = std::mem::take(&mut self.asks_sign_of_zero);
@@ -1217,6 +1327,26 @@ impl Translator<'_> {
         }
         let target = self.path(to)?;
         if floating_of(to).is_some() {
+            if self.one_integer_rules(rounded) {
+                if let Expression::Binary { operator: op @ (Operator::Add | Operator::Subtract), left, right, .. } = e {
+                    if matches!(&**right, Expression::Value(_)) {
+                        if self.value_unsigned4 {
+                            let before = self.value.take();
+                            if let Some(v) = before.clone() {
+                                self.value = Some(cast_i32_num(v));
+                            }
+                            let out = self.floating(e, to, rounded);
+                            self.value = before;
+                            return out.map(|code| assigned(&target, &code));
+                        }
+                    } else if self.has_unsigned_4byte(right) {
+                        let a = self.number(left)?;
+                        let b = cast_i32_num(self.number(right)?);
+                        let result = self.computed(*op, a, b, u32::MAX);
+                        return Ok(assigned(&target, &self.floating_num(result, to, rounded)?));
+                    }
+                }
+            }
             return Ok(assigned(&target, &self.floating(e, to, rounded)?));
         }
         if number_of(to).is_none() {
@@ -1249,9 +1379,23 @@ impl Translator<'_> {
             && self.unchecked.undefined_for(&to.kind).is_none()
             && sum.is_some_and(|(_, left, right)| is_simple(left) && is_simple(right));
         let keeps_sign = self.keeps_sign(to);
-        let value = self.computed_for(e, decimals, keeps_sign);
-        self.wraps = false;
-        let value = value?;
+        let rules = self.one_integer_rules(rounded);
+        let rule = if rules { self.rule_value(to, e)? } else { None };
+        let value = match rule {
+            Some(RuleValue::Bits(code)) => {
+                self.wraps = false;
+                return Ok(assigned(&target, &code));
+            }
+            Some(RuleValue::Num(value)) => {
+                self.wraps = false;
+                value
+            }
+            None => {
+                let value = self.computed_for(e, decimals, keeps_sign);
+                self.wraps = false;
+                value?
+            }
+        };
         if let Some(code) = self.added_with_half(&value, to, rounded)? {
             return Ok(code);
         }
@@ -1260,7 +1404,7 @@ impl Translator<'_> {
         let code = self.stored(value, to, rounded)?;
         let code = self.with_sign_asked(code, to, asks);
         let is_field = !to.item.is_some_and(|i| self.is_accessor(i));
-        if let Some((sign, left, right)) = sum.filter(|_| is_field && kind != Type::Big && code == whole) {
+        if let Some((sign, left, right)) = sum.filter(|_| !self.unchecked.adds_small() && is_field && kind != Type::Big && code == whole) {
             if matches!(&**left, Expression::Item(p) if p.part.is_none() && self.path(p)? == target) {
                 let more = self.number(right)?;
                 let is_one = literal(right) == Some(1) || more.literal.and_then(Decimal::to_integer) == Some(1);

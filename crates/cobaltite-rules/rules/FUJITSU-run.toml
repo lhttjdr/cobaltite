@@ -9,6 +9,12 @@ name = "FUJITSU-run"
 # chapter 2, "COBOL Modules", has none for communication (NetCOBOL V11.1 Language Reference,
 # B1WD-3304-05ENZ0).
 communication = "none"
+# Several literals in one operand are added together (the general rule; used only by GnuCOBOL).
+literals-of-add = "together"
+# A level 66 with THRU, or of a group, is a group item (B1WD-3304-05ENZ0, p. 204 of the PDF): MOVE takes its bytes.
+renames-moves = "group"
 
 [evidence]
 "run.communication" = "manual"
+"run.literals-of-add" = "manual"
+"run.renames-moves" = "manual"

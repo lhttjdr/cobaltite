@@ -517,11 +517,10 @@ fn a_name_with_a_space_at_its_end() {
         assert_eq!(graph.matches(&format!("\"entries\":[\"{name}\"]")).count(), 1, "{name}");
     }
     assert_eq!(graph.matches("\"label\":\"CALLS\"").count(), 2);
-    // With SEPA beside it these are two of one name, as for the run.
+    // With TWO.cbl these are two of one name for the index; the run takes the one in SEPA.cbl (CALLS-1573; prcall of Server Express 2.0).
     p.write("src/TWO.cbl", &program("SEPA", &["GOBACK."], ""));
     assert_eq!(p.calls(&["callers", "SEPA"]), ["src/OUTER.cbl,7,INNER,SEPA,static,'SEPA',src/SEPA.cbl src/TWO.cbl,,yes,,OUTER"]);
-    let (out, errors) = p.run(&["OUTER", "SEPA", "TWO"]);
-    assert!(out.is_empty() && errors.contains("there are several programs SEPA"), "{out}\n{errors}");
+    p.displays(&["OUTER", "SEPA", "TWO"], "IN");
 }
 
 /// IDX-054 and 056 (HRLHLHPDFX02): around a program counts the name after AS, and around a method the class alone.

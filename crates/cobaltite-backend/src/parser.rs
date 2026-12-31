@@ -11,16 +11,18 @@ use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::Arc;
 
-use cobaltite_cobol::sources::{CompilerDirectives, ContinuationOfLines, DebuggingMode, InlineComments, LOCCount, ProgramArea, SourceCharacters, SqlComments};
+use cobaltite_cobol::sources::{CompilerDirectives, ContinuationOfLines, DebuggingMode, DebuggingReach, InlineComments, LOCCount, ProgramArea, SourceCharacters, SqlComments};
 use cobaltite_cobol::files::CobolFiles;
+use cobaltite_cobol::sources::conditional_compilation::{first_which_parses, Branches, Platforms, Read};
 use cobaltite_cobol::{column_rule, SourceFormat, TabStops};
-use cobaltite_core::data::{Data, Position, TokenRef};
+use cobaltite_core::data::{Data, Position, Report, TokenRef};
 use cobaltite_core::grammar::{Gid, Grammars};
 use cobaltite_core::parse::Parse;
 use cobaltite_core::sources::{EndingHyphens, LineEnding, LineSplitter, Source, TokenSeparator};
 use cobaltite_core::targets::{Target, TokenTracker};
 use cobaltite_core::trees::{Tree, TreeBuilder};
 use cobaltite_grammars::dialects::{CodeTarget, Dialect};
+use cobaltite_parser::preprocessing::debugging;
 use cobaltite_parser::KeptParse;
 
 /// How to parse one file.
@@ -49,6 +51,10 @@ pub struct ParseOptions {
     pub dialect: Option<Dialect>,
     /// See [`cobaltite_parser::ParserConfig::executing`].
     pub executing: bool,
+    /// See [`cobaltite_parser::ParserConfig::debugging_mode`].
+    pub debugging_mode: bool,
+    /// See [`cobaltite_parser::ParserConfig::platforms`].
+    pub platforms: Platforms,
     /// The symbols which are defined from outside the source: those of DEFINE= of Pro*COBOL (Pro*COBOL Programmer's Guide 10.2,
     /// 14-14), for EXEC ORACLE IFDEF and IFNDEF.
     pub symbols: Vec<String>,
@@ -147,7 +153,7 @@ pub struct GrammarParser {
 }
 
 impl GrammarParser {
-    fn source(&self, text: &str, path: &str, opts: &ParseOptions) -> Box<dyn Source> {
+    fn source(&self, text: &str, path: &str, opts: &ParseOptions, branches: Branches) -> Box<dyn Source> {
         let lines =
             LineSplitter::with_options(Some(path.into()), text, opts.line_endings.clone(), opts.sticky_line_endings)
                 .with_column_rule(column_rule(opts.tab_length, opts.tab_stops.clone(), opts.dialect.is_some_and(|d| d.counts_bytes())));
@@ -162,7 +168,8 @@ impl GrammarParser {
         // As `CobolParser::with_grammars` has them.
         .with_defines(&opts.dialect.map(|d| d.predefined(opts.target)).unwrap_or_default())
         .with_symbols(&opts.symbols)
-        .with_not_known(&opts.dialect.map(|d| d.not_known()).unwrap_or_default());
+        .with_not_known(&opts.dialect.map(|d| d.not_known()).unwrap_or_default())
+        .with_branches(branches);
         let directives = match opts.dialect {
             Some(d) => d.with_formats(directives).with_character_directives(characters, move |directive, before| d.characters_after(directive, before)),
             None => directives,
@@ -174,7 +181,9 @@ impl GrammarParser {
         };
         let tokens = TokenSeparator::new(Box::new(area));
         let comments: Box<dyn Source> = Box::new(InlineComments::new(Box::new(tokens)));
-        let comments = if opts.executing { Box::new(DebuggingMode::new(comments)) } else { comments };
+        let reach = debugging::reach_of(opts.dialect);
+        let has_debugging_mode = (opts.executing || opts.debugging_mode) && reach != DebuggingReach::Nothing;
+        let comments: Box<dyn Source> = if has_debugging_mode { Box::new(DebuggingMode::new(comments, reach)) } else { comments };
         let comments: Box<dyn Source> = match opts.dialect {
             Some(d) => Box::new(cobaltite_grammars::notes::NoteText::new(comments, d)),
             None => comments,
@@ -187,22 +196,19 @@ impl GrammarParser {
         };
         Box::new(LOCCount::new(words))
     }
-}
 
-impl Parser for GrammarParser {
-    fn parse(&self, text: &str, path: &str, opts: &ParseOptions, kept: Option<&mut KeptParse>) -> ParseOutcome {
+    /// One parse, and whether the text is not the same on each platform ([`CompilerDirectives::readings_differ`]).
+    fn parse_once(&self, text: &str, path: &str, opts: &ParseOptions, kept: Option<&mut KeptParse>, branches: Branches) -> (ParseOutcome, bool) {
         // A program file with the byte order mark of UTF-8 is a program in UTF-8 (GUID-8D8BB85B).
         let _marked = cobaltite_parser::bad_bytes::MarkedProgram::enter(Some(std::path::Path::new(path)));
         let grammars = &*self.grammars;
         let rule_name = if opts.copybook { "copybook" } else { "compilationGroup" };
         let Some(rule) = grammars.rule(cobaltite_grammars::COBOL, rule_name) else {
-            return ParseOutcome {
-                errors: vec![(None, format!("The COBOL grammar has no rule '{rule_name}'."))],
-                ..Default::default()
-            };
+            let errors = vec![(None, format!("The COBOL grammar has no rule '{rule_name}'."))];
+            return (ParseOutcome { errors, ..Default::default() }, false);
         };
 
-        let mut parse = Parse::new(grammars, self.source(text, path, opts))
+        let mut parse = Parse::new(grammars, self.source(text, path, opts, branches))
             .with_units(&cobaltite_grammars::units(grammars))
             .to(Box::new(TokenTracker::default()))
             .to(Box::new(TreeBuilder::new(false)));
@@ -284,7 +290,7 @@ impl Parser for GrammarParser {
             .unwrap_or_default();
         // Lines of which it is not known what they are, or in which area their text is
         // (`ProgramArea::problems`): a program with them is not executed.
-        let mut unclear: Vec<String> =
+        let mut unclear: Vec<Report> =
             parse.source_mut().find_source::<SourceCharacters>().map(|a| a.problems().to_vec()).unwrap_or_default();
         // With the message of Pro*COBOL instead where it refuses the same line.
         let refused = parse.source_mut().find_source::<CompilerDirectives>().map(|d| d.precompiler_refused_lines().to_vec()).unwrap_or_default();
@@ -295,8 +301,10 @@ impl Parser for GrammarParser {
         unclear.extend(parse.source_mut().find_source::<CompilerDirectives>().map(|d| d.indented_directives().to_vec()).unwrap_or_default());
         let only_syntax = opts.dialect.is_some_and(|d| !d.layout_checks);
         unclear.extend(parse.source_mut().find_source::<CompilerDirectives>().filter(|_| !only_syntax).map(|d| d.condition_problems().to_vec()).unwrap_or_default());
+        let mut reported = cobaltite_parser::preprocessing::Reported::default();
         for told in parse.source_mut().find_source::<CompilerDirectives>().map(|d| d.conditions_told().to_vec()).unwrap_or_default() {
-            parse.messages().warn(None, told);
+            reported.saw(&told);
+            parse.messages().warn(None, told.text);
         }
         // The words which IDENTIFIERLEN of Micro Focus cuts (cobaltite_grammars::long_words): a warning for each, and what is
         // left of some is not known.
@@ -306,7 +314,8 @@ impl Parser for GrammarParser {
         for (token, text) in cuts {
             parse.messages().warn(Some(token), text);
         }
-        for problem in unclear {
+        for Report { text: problem, line } in unclear {
+            reported.saw(&Report { text: problem.clone(), line });
             if opts.executing {
                 accepted = false;
                 parse.messages().error(None, problem);
@@ -329,6 +338,7 @@ impl Parser for GrammarParser {
             let seen = parse.source_mut().find_source::<cobaltite_parser::bad_bytes::BadByteTokens>().map(|s| s.seen().to_vec()).unwrap_or_default();
             let tree = parse.target::<TreeBuilder>().and_then(|t| t.tree());
             for told in cobaltite_parser::bad_bytes::sorted(bad, &seen, tree.as_ref()) {
+                reported.saw_bytes(&told.text);
                 if opts.executing && !told.in_comment {
                     accepted = false;
                     parse.messages().error(told.token, told.text);
@@ -339,7 +349,8 @@ impl Parser for GrammarParser {
         }
         // Statements which may be cut at column 72: a remark only, see `ProgramArea::cut_lines`.
         if let Some(cut) = parse.source_mut().find_source::<ProgramArea>().and_then(|a| a.cut_lines()) {
-            parse.messages().warn(None, cut);
+            reported.saw(&cut);
+            parse.messages().warn(None, cut.text);
         }
         // Lines which Pro*COBOL would read otherwise, by its FORMAT and IRECLEN: a program with them
         // is not executed (CompilerDirectives::with_precompiler_lines).
@@ -347,7 +358,7 @@ impl Parser for GrammarParser {
             let refused = parse.source_mut().find_source::<CompilerDirectives>().map(|d| d.precompiler_problems()).unwrap_or_default();
             for problem in refused {
                 accepted = false;
-                parse.messages().error(None, problem);
+                parse.messages().error(None, problem.text);
             }
         }
         parse.done();
@@ -391,10 +402,39 @@ impl Parser for GrammarParser {
         }
         // As `CobolParser` tells them without preprocessing.
         let not_read = tree.as_ref().filter(|_| !opts.executing).and_then(|t| cobaltite_parser::preprocessing::statements_not_read(t, opts.dialect));
-        let preprocessing: Vec<cobaltite_parser::Problem> = not_read.into_iter().collect();
+        let mut preprocessing: Vec<cobaltite_parser::Problem> = not_read.into_iter().collect();
+        if let Some(tree) = tree.as_ref().filter(|_| opts.debugging_mode && !opts.executing) {
+            preprocessing.extend(debugging::not_read(tree, opts.dialect));
+        }
+        if let Some(tree) = &tree {
+            let not_told = parse.source_mut().find_source::<CompilerDirectives>().map(|d| d.lines_not_told()).unwrap_or_default();
+            reported.note(tree, errors.iter().chain(&warnings), &preprocessing, &not_told);
+        }
         let mut warnings = warnings;
         warnings.extend(preprocessing.iter().map(|p| (None, p.text.clone())));
-        ParseOutcome { accepted, tree, is_only_part: is_not_read && errors.len() == 1 && !begins_unit, tokens, token_trees, errors, warnings, preprocessing, told, loc, source_bytes }
+        let differs = parse.source_mut().find_source::<CompilerDirectives>().is_some_and(|d| d.readings_differ());
+        (ParseOutcome { accepted, tree, is_only_part: is_not_read && errors.len() == 1 && !begins_unit, tokens, token_trees, errors, warnings, preprocessing, told, loc, source_bytes }, differs)
+    }
+}
+
+impl Parser for GrammarParser {
+    fn parse(&self, text: &str, path: &str, opts: &ParseOptions, mut kept: Option<&mut KeptParse>) -> ParseOutcome {
+        // As `CobolParser` does it.
+        let read = first_which_parses(
+            if opts.copybook { Platforms::All } else { opts.platforms },
+            |outcome: &ParseOutcome| outcome.accepted,
+            |branches, is_first| self.parse_once(text, path, opts, kept.as_deref_mut().filter(|_| is_first), branches),
+        );
+        match read {
+            Read::Whole(outcome) => outcome,
+            Read::OfOne { mut result, branches } => {
+                if !result.accepted {
+                    result.errors.iter_mut().take(1).for_each(|(_, text)| branches.tell_in(text));
+                    result.told.iter_mut().take(1).for_each(|told| branches.tell_in(&mut told.text));
+                }
+                result
+            }
+        }
     }
 }
 
@@ -436,6 +476,8 @@ impl Parser for PreprocessingParser {
             strict: opts.strict,
             dialect: opts.dialect,
             executing: opts.executing,
+            debugging_mode: opts.debugging_mode,
+            platforms: opts.platforms,
             symbols: opts.symbols.clone(),
             sql_include_folders: opts.sql_include_folders.clone(),
             cobcpy: opts.cobcpy.clone(),

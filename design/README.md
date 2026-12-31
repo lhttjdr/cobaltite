@@ -31,7 +31,7 @@ Tab-separated, with this header:
 - `source`: page ID of the manual, or `measured:` and the file of the measurement (its path in the repository). A choice of our own, which no page asks for, says `ours:` and why.
   - A page ID of Micro Focus or Rocket Software has its edition in brackets behind it, as one ID is another page in another edition: `HRLHLHPDFB03` is READ in Visual COBOL 2.3 Update 2 and RELEASE from 5.0 on. One pair of brackets is for all IDs since the pair before: `HRLHLHPDFA07, HRLHLHPDF209 (VC 11.0 ja)`, `HRLHLHPDFB03 (VC 2.3 U2 ja) is silent (UFI033)`. The names are those of the folders in `reference/micro-focus`: VC `visual-cobol`, ED `enterprise-developer`, SE `server-express`, NE `net-express`, OC `object-cobol`.
   - A `GUID-` of Oracle has its book in the brackets: `(Oracle Globalization Support Guide 19)`.
-- `run`, `compiled`, `java`: `yes` (a named test runs it that way, or tests the code before the three ways part), `read` (known only from reading the code: no named test runs it that way), `no` (refused there as not yet; a table of programs has the words of the refusal, `--- not yet`, in the case), `n/a`, `not looked at`. A row `ok` or `refused` has a `yes` at least once, or `n/a` in all of these columns if it is about no program (a script, a command); a row `no-test` has no `yes`. In a row of state `defect` without a test, `yes` means that the defect was seen by hand.
+- `run`, `compiled`, `java`: `yes` (a named test runs it that way, or tests the code before the three ways part), `read` (known only from reading the code: no named test runs it that way), `no` (refused there as not yet; a table of programs has the words of the refusal, `--- not yet`, in the case), `n/a`, `not looked at`. A row `ok` or `refused` has a `yes` at least once, or `n/a` in all of these columns if it is about no program (a script, a command); a row `no-test` has no `yes`. In a row of state `defect` without a test, `yes` means that the defect was seen by hand. `tools/dev/precheck.sh` refuses a new or changed row with a `yes` that its tests do not go, as far as their source tells (`python3 tools/dev/ways.py` for all tables). It cannot see whether the program of a test is that of the row: `python3 tools/dev/ways.py --confirm` lists each `yes` of the changed rows with its way and test, for the author to read.
 - `test`: the test that fails when the result is wrong, as `path/of/the/file.rs::name_of_the_function`; several with `; ` between them. Empty for `no-test`, and allowed to be empty for `defect` and `unsettled`.
   - A test that runs a folder of cases is named with the file, and the case if the file has several: `…/compile.rs::compiled_programs_do_what_run_does[undefined-ibm.cbl]`, `…/cases.rs::cases[control.toml/WHILE: the condition before each pass; NULL is not TRUE]`.
   - A script which is a test is named with a text it has at the case: `tools/oracle-pdb-test.sh::No place`.
@@ -54,15 +54,15 @@ Rows are written from the manual before the code. The list of cases that were mi
 
 ## Running single cases
 
-`COBALTITE_CASES=<id>,…` runs only these cases of a table; one command is for one table and names its test function:
+`COBALTITE_CASES=<id>,…` runs only these cases of a table; a command names the test function of its table:
 
 ```
 COBALTITE_CASES=NUM-024,NUM-199 cargo test --locked -p cobaltite-cli --test arithmetic_cases -- --exact arithmetic_cases
 ```
 
-- **Always name the function.** Without it the other tests of the file run as well, and a function whose table does not have the id fails.
+- **Always name the function.** Without it the other tests of the file run as well.
 - An id is that of the row, in capitals or not, with the hyphen before its number or without. `IXF-012` takes its parts `IXF-012a` and `IXF-012b` too, and `MLT-009` takes `mlt-009-lower`.
-- The run says `n of m cases (COBALTITE_CASES)`. An id which the function does not run fails and is named. With `COBALTITE_GOLDEN=full`, the full test, a selection is refused.
+- The run says `n of m cases (COBALTITE_CASES)`. Ids of other tables are named behind it, and where the table has none of them it says `0 of m cases (COBALTITE_CASES), this table has none of: …` and runs nothing. An id which no table has fails: no program of a `*_cases.txt`, of `tests/compile` or `tests/flow/programs`, and no row here. `precheck.sh` gives one list to several tables and fails for an id which none of them ran; a changed row of which its tests have no program, or whose tests do not say what they ran, stands under "look at again". With `COBALTITE_GOLDEN=full`, the full test, a selection is refused.
 - `graph_cases` analyses the whole folder of the selected case, as a class can inherit from that of another case (DFL-504 from DFL-512), and compares only the selected ones.
 - The functions which compare a table with its programs look at the selected rows only. `COBALTITE_WRITE_CASES=1` with a selection writes only those rows.
 
@@ -71,6 +71,7 @@ COBALTITE_CASES=NUM-024,NUM-199 cargo test --locked -p cobaltite-cli --test arit
 | `arithmetic_cases` | `arithmetic_cases` | `the_table_has_the_cases` |
 | `strings_cases` | `strings_cases` | `the_table_has_the_cases` |
 | `call_cases` | `call_cases` | |
+| `cics_cases` | `cics_cases` (run, compiled, and that Java refuses them) | `rows_and_programs` |
 | `control_cases` | `control_cases` | `rows_and_programs` |
 | `directive_cases` | `directive_cases` | |
 | `screen_cases` | `screen_cases` (run and compiled) | `the_table_has_the_cases` |

@@ -6,7 +6,7 @@
 use cobaltite_rules::unspecified::{registry, Policy};
 use cobaltite_rules::{ProgramNames, RunRules};
 
-use crate::programs::{entries_named, names_for_entries, programs_named, By, Named, Way};
+use crate::programs::{entries_named, names_for_entries, namesakes, programs_named, By, Named, Way};
 
 /// The two readings of a name without quotation marks. The run settles which one holds, for all programs.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -193,7 +193,7 @@ pub fn judge(look: &Look, by: By, goes_on: bool, is_entered: impl Fn(usize) -> b
     match (by, look.by(only)) {
         (By::Cancel, &Finding::Program(id)) if !is_entered(id) => Goes::Skips,
         // By the other reading the run would end here, so a program which works has this one.
-        (By::Call, _) if !goes_on => {
+        (By::Call | By::Chain, _) if !goes_on => {
             *settled = Some(only);
             Goes::By(only)
         }
@@ -239,6 +239,7 @@ fn statement(by: By) -> &'static str {
     match by {
         By::Call => "CALL of",
         By::Cancel => "CANCEL of",
+        By::Chain => "CHAIN of",
         By::Entry => "SET ... TO ENTRY",
         By::Address => "ADDRESS OF PROGRAM",
     }
@@ -290,12 +291,13 @@ pub fn text_shown<P: Named>(programs: &[P], rules: &RunRules, current: usize, wa
 }
 
 /// [MF] Whether a program of the name which an entryCallback has is executing, which "active" and "finalize" ask (clentr01, clentr05): `Ok` where
-/// both readings give the same answer, or the settled one its own; `None` in it where several programs have the name. `Err`: they differ.
+/// both readings give the same answer, or the settled one its own; `None` in it where several programs have the name, also where a CALL would go
+/// by the names of their files: these messages name no file. `Err`: they differ.
 pub fn is_executing<P: Named>(programs: &[P], rules: &RunRules, current: usize, wanted: &Wanted, settled: Option<Reading>, is_active: impl Fn(usize) -> bool) -> Result<Option<bool>, Doubt> {
     let find = |reading| find_by(programs, rules, current, wanted, reading, Way::First);
     let answer = |finding: &Finding| match *finding {
-        Finding::Program(id) => Some(is_active(id)),
-        Finding::SeveralPrograms => None,
+        Finding::Program(id) if namesakes(programs, id).is_empty() => Some(is_active(id)),
+        Finding::Program(_) | Finding::SeveralPrograms => None,
         Finding::Nothing | Finding::Entry(..) | Finding::SeveralEntries => Some(false),
     };
     if let Some(reading) = settled {

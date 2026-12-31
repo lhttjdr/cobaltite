@@ -8,6 +8,7 @@
 
 use cobaltite_core::trees::Tree;
 use cobaltite_rules::Surroundings;
+use cobaltite_runtime::Kind;
 
 use crate::held::{can_share, is_held_item, of_expression, of_operand, of_place, subscripts_of, tells_where, Found, RESULT_HELD, SENDER_HELD};
 use crate::lower::Lowerer;
@@ -84,7 +85,7 @@ impl Statement {
             | "xmlGenerateStatement" | "xmlParseStatement" | "sortStatement" | "mergeStatement" | "receiveStatement" | "sendStatement" | "enableStatement"
             | "disableStatement" | "purgeStatement" | "generateStatement" | "initiateStatement" | "terminateStatement" | "execCICSStatement" | "execDLIStatement"
             | "execSQLStatement" => Statement::Others,
-            "alterStatement" | "cancelStatement" | "closeStatement" | "commitStatement" | "continueStatement" | "deleteFileStatement" | "deleteStatement"
+            "alterStatement" | "cancelStatement" | "chainStatement" | "closeStatement" | "commitStatement" | "continueStatement" | "deleteFileStatement" | "deleteStatement"
             | "enterStatement" | "entryStatement" | "evaluateStatement" | "execTextDataStatement" | "exitStatement" | "freeStatement" | "gobackStatement" | "goToStatement"
             | "ifStatement" | "nextSentenceStatement" | "openStatement" | "readyTraceStatement" | "resetTraceStatement" | "rollbackStatement" | "startStatement"
             | "stopStatement" | "suppressStatement" | "unlockStatement" | "useStatement" => Statement::Single,
@@ -275,7 +276,7 @@ pub(crate) fn operands(operation: &Operation) -> Uses<'_> {
                 u.changes(&s.to);
             }
         }
-        Operation::Divide { dividend, divisor, quotient, remainder, checked: _, unchecked: _ } => {
+        Operation::Divide { dividend, divisor, quotient, remainder, of_stored: _, checked: _, unchecked: _ } => {
             u.computes(dividend);
             u.computes(divisor);
             u.changes(&quotient.to);
@@ -442,9 +443,10 @@ impl Turn {
         Turn { statement: Statement::of(s), operations: Vec::new(), groups: Vec::new(), found: Found::default(), added: size }
     }
 
-    /// The receivers of the operations of a MOVE so far, for the check of shared storage. Each pair of CORRESPONDING is a MOVE of its own.
-    pub(crate) fn changed_by_move(&self) -> Vec<Place> {
-        match self.statement == Some(Statement::Move) {
+    /// The receivers of the operations of a MOVE or SET so far, for the check of shared storage. Each pair of CORRESPONDING is a MOVE of its
+    /// own.
+    pub(crate) fn changed_before(&self) -> Vec<Place> {
+        match matches!(self.statement, Some(Statement::Move | Statement::Set)) {
             true => self.operations.iter().flat_map(|o| &o.changed).cloned().collect(),
             false => Vec::new(),
         }
@@ -536,6 +538,13 @@ impl Lowerer<'_> {
         wanted(Statement::MoveCorresponding, Role::Received, &self.rules).0 == When::Once
     }
 
+    /// Whether SET takes what it is sent once, and finds receivers once where no page says otherwise: in every dialect which executes but
+    /// GnuCOBOL, in those of Hitachi by the standard (ISO/IEC FCD 1989:2001, PDF p. 549; HIT-363). cobc 3.2 finds them again each time
+    /// (design/probes/shared-storage/cobc-3.2.txt).
+    pub(crate) fn finds_set_once(&self) -> bool {
+        self.rules.surroundings != Surroundings::GnuCobol
+    }
+
     /// Whether INITIALIZE finds the subscripts and the reference modification of all its operands once.
     pub(crate) fn finds_items_once(&self) -> bool {
         wanted(Statement::Initialize, Role::Received, &self.rules).0 == When::Once
@@ -560,10 +569,10 @@ impl Lowerer<'_> {
         self.turn.as_ref().and_then(|t| t.statement).is_some_and(|s| wanted(s, role, &self.rules).0 == When::Once)
     }
 
-    /// Notes an operation which is added to the program, for [`Self::check_turns`].
+    /// Notes an operation which is added to the program, for [`Self::check_turns`], and those of SET for [`Turn::changed_before`].
     pub(crate) fn note_turn(&mut self, operation: &Operation) {
         let finds_items_once = self.finds_items_once();
-        let Some(turn) = self.turn.as_mut().filter(|t| t.statement.is_some_and(Statement::is_asked)) else { return };
+        let Some(turn) = self.turn.as_mut().filter(|t| t.statement.is_some_and(|s| s.is_asked() || s == Statement::Set)) else { return };
         match (turn.statement == Some(Statement::Initialize), finds_items_once) {
             (true, true) => note_found(&mut turn.found, operation, turn.added),
             (true, false) => {}
@@ -589,6 +598,89 @@ impl Lowerer<'_> {
             self.fail(Error { position: position(s), text });
         }
     }
+}
+
+/// The receivers which an operation finds one after the other, in the order in which it stores them, each with what is computed for it
+/// alone. An operation which finds all of its places before it stores one, or stores one alone, has none here; so have those which move an
+/// operand in a way of their own ([`crate::checks::passes_over`]).
+pub fn receivers(operation: &Operation) -> Vec<(&Place, Option<&Expression>)> {
+    match operation {
+        Operation::Move { from: _, to } | Operation::Point { to, at: _ } => to.iter().map(|t| (t, None)).collect(),
+        Operation::Compute { value: _, stores, checked: _, continues: _, unchecked: _ } => stores.iter().map(|s| (&s.to, s.with.as_ref())).collect(),
+        Operation::Divide { dividend: _, divisor: _, quotient, remainder, of_stored: _, checked: _, unchecked: _ } => vec![(&quotient.to, None), (remainder, None)],
+        Operation::Fill { .. }
+        | Operation::String { .. }
+        | Operation::Unstring { .. }
+        | Operation::Tally { .. }
+        | Operation::Replace { .. }
+        | Operation::Convert { .. }
+        | Operation::SetObject { .. }
+        | Operation::SetClass { .. }
+        | Operation::PointBy { .. }
+        | Operation::Count { .. }
+        | Operation::Accept { .. }
+        | Operation::Display { .. }
+        | Operation::Pause { .. }
+        | Operation::Unlock { .. }
+        | Operation::FreeRecordLocks
+        | Operation::ForgetException
+        | Operation::CheckOccurrences { .. }
+        | Operation::Switch { .. }
+        | Operation::Allocate { .. }
+        | Operation::Free { .. }
+        | Operation::Alter { .. }
+        | Operation::Open { .. }
+        | Operation::Close { .. }
+        | Operation::DeleteFile { .. }
+        | Operation::Read { .. }
+        | Operation::Write { .. }
+        | Operation::Print { .. }
+        | Operation::PrintPage { .. }
+        | Operation::Shares { .. }
+        | Operation::Fail { .. }
+        | Operation::SaveFrame { .. }
+        | Operation::RestoreFrame { .. }
+        | Operation::Rewrite { .. }
+        | Operation::Delete { .. }
+        | Operation::Start { .. }
+        | Operation::SortBegin { .. }
+        | Operation::SortUsing { .. }
+        | Operation::SortRecords { .. }
+        | Operation::SortGiving { .. }
+        | Operation::SortDeclared { .. }
+        | Operation::SortEnd { .. }
+        | Operation::SortTable { .. }
+        | Operation::Release { .. }
+        | Operation::Return { .. }
+        | Operation::Cancel { .. }
+        | Operation::Receive { .. }
+        | Operation::Send { .. }
+        | Operation::Purge { .. }
+        | Operation::SwitchPaths { .. }
+        | Operation::MessageCount { .. }
+        | Operation::DisplayOnScreen { .. }
+        | Operation::AcceptOnScreen { .. }
+        | Operation::CallForScreen { .. }
+        | Operation::Outside { .. }
+        | Operation::Markup { .. }
+        | Operation::Sql { .. } => Vec::new(),
+    }
+}
+
+/// The number of the first receiver of this operation whose looks wait for its turn, with each behind it. `usize::MAX` if none does.
+///
+/// It waits if a receiver before it can change where it is (design/checks-of-operations.md, "Which receivers wait"): by an item which tells
+/// that, or, being a pointer, by the address of its record or of one which has such an item. The pointer of a record is no item of the
+/// program, so [`can_share`] does not tell the second.
+pub fn first_at_turn(operation: &Operation) -> usize {
+    let all = receivers(operation);
+    let moves = |n: usize| {
+        let (to, earlier) = (all[n].0, all[..n].iter().map(|(p, _)| *p));
+        let is_at_address = |p: &Place| matches!(p.area, Area::Based(_) | Area::OuterBased(..) | Area::Address(_));
+        let has_pointer = || all[..n].iter().any(|(p, _)| matches!(*p.kind, Kind::Pointer(_)) && !is_held_item(p));
+        Moments::uses_any(to, Look::Place, earlier) || has_pointer() && (is_at_address(to) || tells_where(to).iter().any(is_at_address))
+    };
+    (1..all.len()).find(|&n| moves(n)).unwrap_or(usize::MAX)
 }
 
 /// What a look asks of a place.
@@ -903,6 +995,70 @@ mod tests {
         for (operation, receiver, c) in branches {
             assert_eq!(l.known(operation, Which::Receiver(receiver), c, Look::Place), Known::Turn { operation, receiver });
         }
+    }
+
+    /// A pair which waits because of an earlier receiver of its own operation is asked at the turn of a receiver which waits, so the look at the
+    /// bytes stands before it (design/checks-of-operations.md, "Which receivers wait").
+    #[test]
+    fn a_pair_does_not_wait_longer_than_the_looks_hrlhlhpdfa02() {
+        let mut waiting = 0;
+        for (statement, name) in [
+            ("MOVE C(5) TO I C(I)", "moveStatement"),
+            ("ADD C(5) TO I C(I)", "addStatement"),
+            ("SUBTRACT C(5) FROM I C(I)", "subtractStatement"),
+            ("MULTIPLY C(5) BY I C(I)", "multiplyStatement"),
+            ("DIVIDE C(5) INTO I C(I)", "divideStatement"),
+            ("DIVIDE C(5) BY 2 GIVING I REMAINDER C(I)", "divideStatement"),
+            ("COMPUTE I C(I) = C(5)", "computeStatement"),
+        ] {
+            for dialect in [Dialect::MicroFocus, Dialect::Ibm] {
+                let l = Lowered::of(dialect, TABLE, " USING T J M", statement, name);
+                assert!(l.operations().iter().any(|o| first_at_turn(o) == 1), "{dialect:?}, {statement}: the second receiver does not wait");
+                let mut late: Vec<usize> = Vec::new();
+                for (o, _) in l.program.blocks.iter().flat_map(|b| &b.operations) {
+                    if let Operation::Shares { pairs, .. } = o {
+                        late.extend(pairs.iter().filter_map(|p| p.late).map(|l| l.second));
+                        continue;
+                    }
+                    let own = Moments { of: Statement::Move, uses: vec![operands(o)], by_functions: vec![Vec::new()] };
+                    for n in late.drain(..) {
+                        if matches!(own.alone(0, n, receivers(o)[n].0, Look::Place), Known::Turn { .. }) {
+                            assert!(n >= first_at_turn(o), "{dialect:?}, {statement}");
+                            waiting += 1;
+                        }
+                    }
+                }
+            }
+        }
+        assert!(waiting > 0, "no pair waits");
+    }
+
+    /// CHK-047, 049, 067, 118, 123 and 130: the receiver from which on each one waits, by a subscript, a part, a count and the address of a record.
+    #[test]
+    fn the_first_receiver_with_a_turn_hrlhlhdpf60ru032_hrlhlhpdfc03() {
+        let first = |statement: &str, name: &str| {
+            let data = "WORKING-STORAGE SECTION.\n01 K PIC 99.\n01 J PIC 9.\n01 W PIC X(9).\n01 T. 02 E PIC 9 OCCURS 9.\n01 V. 02 VE PIC X OCCURS 1 TO 3 DEPENDING ON K.\n\
+                01 PT POINTER.\n01 PS. 02 PE POINTER OCCURS 3.\nLINKAGE SECTION.\n01 LT. 02 TN PIC 9 OCCURS 9.\n01 LU. 02 UN PIC 9.";
+            let l = Lowered::of(Dialect::MicroFocus, data, "", statement, name);
+            l.operations().into_iter().map(first_at_turn).filter(|n| *n != usize::MAX).collect::<Vec<usize>>()
+        };
+        let none: [usize; 0] = [];
+        assert_eq!(first("ADD 1 TO K E(K)", "addStatement"), [1]);
+        // Each one behind it too.
+        assert_eq!(first("ADD 1 TO J K E(K) J", "addStatement"), [2]);
+        assert_eq!(first("ADD 1 TO J K E(1)", "addStatement"), none);
+        assert_eq!(first("COMPUTE K E(E(K)) = 2", "computeStatement"), [1]);
+        assert_eq!(first("DIVIDE 5 BY 2 GIVING K REMAINDER E(K)", "divideStatement"), [1]);
+        assert_eq!(first("MOVE 2 TO K W(K:1)", "moveStatement"), [1]);
+        assert_eq!(first("MOVE 2 TO K V", "moveStatement"), [1]);
+        assert_eq!(first("MOVE 2 TO E(1) E(E(1))", "moveStatement"), [1]);
+        assert_eq!(first("SET ADDRESS OF LT PE(TN(1)) TO PT", "setStatement"), [1]);
+        // A pointer was changed, and that can be the address of any record.
+        assert_eq!(first("SET PT ADDRESS OF LU PE(TN(1)) TO NULL\nSET ADDRESS OF LT TO NULL", "setStatement"), [2]);
+        assert_eq!(first("SET PT PE(1) PE(K) TO NULL", "setStatement"), none);
+        // One operation for each item, and one which finds all of its operands once.
+        assert_eq!(first("SET K E(K) UP BY 1", "setStatement"), none);
+        assert_eq!(first("STRING 'a' DELIMITED BY SIZE INTO W POINTER K", "stringStatement"), none);
     }
 
     /// WHN-274 and 275: the second pair of CORRESPONDING, whose subscript the first one changes: GnuCOBOL finds it again (cobc 3.2, measured), and the

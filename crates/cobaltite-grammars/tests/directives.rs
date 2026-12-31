@@ -207,7 +207,7 @@ fn unread_set_in_a_comment_line_is_refused_hrcdrhcdir2s() {
         let none: cobaltite_cobol::sources::DirectiveParser = Box::new(|_: &[Data], _: SourceFormat| None);
         let mut directives = CompilerDirectives::new(Box::new(lines), SourceFormat::FIXED, none).with_directives_in_comments(on, |_, before| before);
         while directives.next().is_some() {}
-        directives.indented_directives().to_vec()
+        directives.indented_directives().iter().map(|r| r.text.clone()).collect::<Vec<_>>()
     };
     let found = refusals(true);
     assert!(found.len() == 1 && found[0].contains("not read as a $SET") && found[0].contains("HRCDRHCDIR2S"), "{found:?}");

@@ -68,6 +68,7 @@ impl Level {
 /// What the runtime knows of the calls of each program, for one level.
 struct Below {
     loaded: Vec<bool>,
+    there_by: Vec<Option<cobaltite_runtime::programs::ByName>>,
     active: Vec<u32>,
     called: Vec<bool>,
     renew: Vec<bool>,
@@ -106,7 +107,8 @@ pub(crate) struct Holders {
     pub(crate) retired: Vec<(usize, Connector)>,
 }
 
-fn fresh(m: &FileMeta) -> Connector {
+/// The connector for a file, as at first.
+pub(crate) fn fresh(m: &FileMeta) -> Connector {
     Connection::new(&m.shape, m.is_for_sort.then_some(None))
 }
 
@@ -157,6 +159,7 @@ impl Ctx {
         let records = self.first_records.len();
         level.below = Some(Below {
             loaded: std::mem::replace(&mut self.loaded, vec![false; n]),
+            there_by: std::mem::replace(&mut self.there_by, vec![None; n]),
             active: std::mem::replace(&mut self.active, vec![0; n]),
             called: std::mem::replace(&mut self.called, vec![false; n]),
             renew: std::mem::replace(&mut self.renew, vec![false; n]),
@@ -310,6 +313,7 @@ impl Ctx {
             }
         }
         self.loaded = below.loaded;
+        self.there_by = below.there_by;
         self.active = below.active;
         self.called = below.called;
         self.renew = below.renew;
@@ -328,6 +332,7 @@ impl Ctx {
         self.cics.levels.last_mut().expect("there is a level").allocations = allocations;
         let n = self.meta.programs.len();
         self.loaded = vec![false; n];
+        self.there_by = vec![None; n];
         self.active = vec![0; n];
         self.called = vec![false; n];
         self.renew = vec![false; n];

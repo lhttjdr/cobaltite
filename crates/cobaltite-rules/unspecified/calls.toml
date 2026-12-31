@@ -91,8 +91,8 @@ searched = "HRLHLHDPF602 (Procedure Division header) of Visual COBOL, by which t
 name = "unspecified.calls.prototype-mismatch-mf"
 class = "unknown"
 scope = "MF"
-what = "a CALL with a literal which does not fit the call prototype of that name: another call convention, BY REFERENCE for BY VALUE, too few or too many arguments, another description, RETURNING on one side only, or no call prototype with PROTOTYPE\"REQUIRED\""
-searched = "docs/evidence/README.md#mf-prototypes: \"If there is an explicit mismatch, an error is given\" (HRLHLHCPRO01U905), COBCH1056 to COBCH1061 of level E (HHCLCHCALL12), after which the compiler makes code all the same (emsynt 2.1 of Server Express 4.0 SP2, HRERRHSERR02); no page tells what that code passes"
+what = "a CALL with a literal which does not fit the call prototype or program prototype of that name: another call convention, BY REFERENCE for BY VALUE, too few or too many arguments, another description, RETURNING on one side only, or no call prototype with PROTOTYPE\"REQUIRED\""
+searched = "docs/evidence/README.md#mf-prototypes: \"If there is an explicit mismatch, an error is given\" (HRLHLHCPRO01U905), COBCH1056 to COBCH1061 of level E (HHCLCHCALL12), after which the compiler makes code all the same (emsynt 2.1 of Server Express 4.0 SP2, HRERRHSERR02); no page tells what that code passes; a program prototype is checked too (community.rocketsoftware.com, article 27962)"
 values = ["as-written"]
 
 [UCA030.unguaranteed]
@@ -115,7 +115,7 @@ why = "the definition is not compared with the prototype: each CALL follows the 
 name = "unspecified.calls.several-prototypes-of-a-name-mf"
 class = "unknown"
 scope = "MF"
-what = "a CALL of a name which more than one call prototype of the source has, by PROGRAM-ID or ENTRY, if they do not all describe the same"
+what = "a CALL of a name which more than one call prototype, or more than one program prototype, of the source has, by PROGRAM-ID or ENTRY, if they do not all describe the same"
 searched = "docs/evidence/README.md#mf-prototypes: HRLHLHPDF101 allows several prototypes, and HRLHLHDPF602 and HRLHLHPDF902 speak of the matching one; no page tells which one that is"
 values = ["first"]
 
@@ -139,8 +139,8 @@ why = "the prototype counts for every CALL of the source, as if it came first"
 name = "unspecified.calls.prototype-parameter-class-mf"
 class = "unknown"
 scope = "MF"
-what = "an argument for a parameter of a call prototype which is alphabetic, national, an object reference or of another class that the rules do not name, and is not described like it"
-searched = "docs/evidence/README.md#mf-prototypes: the general rules name the classes numeric, index, pointer and alphanumeric only (HRLHLHDPF602); the classes are those of HRLHLHCLANU034"
+what = "an argument for a parameter of a call prototype or program prototype which is alphabetic, national, an object reference or of another class that the rules do not name, and is not described like it"
+searched = "docs/evidence/README.md#mf-prototypes: the general rules name the classes numeric, index, pointer and alphanumeric only (HRLHLHDPF602); the classes are those of HRLHLHCLANU034; the compiler tells \"category/usage mismatch\" of a program prototype (community.rocketsoftware.com, article 27962)"
 values = ["unchecked"]
 
 [UCA034.unguaranteed]
@@ -175,13 +175,13 @@ why = "x\"00\" is the first character of the copy, so the text is empty"
 name = "unspecified.calls.literal-of-a-program-prototype-mf"
 class = "unknown"
 scope = "MF"
-what = "CALL with a literal, without AS, of a name which only a program prototype (IS PROTOTYPE) of the source has"
-searched = "docs/evidence/README.md#mf-prototypes: the check of CALL literal-1 names the programs with EXTERNAL (HRLHLHPDF804, HRLHLHPDFX02), and a program prototype is used with AS and the Repository paragraph; no page tells that the literal is not checked against it"
-values = ["unchecked"]
+what = "CALL with a literal of a name which a program prototype (IS PROTOTYPE) of the source has, where the prototype says what the CALL does not: the call convention, BY VALUE or BY REFERENCE, or the size of a number, or has a phrase of the header of a call prototype: DELIMITED, ANY or REPEATED"
+searched = "docs/evidence/README.md#mf-prototypes: a CALL is checked against a program prototype by its name (community.rocketsoftware.com, article 27962, sources and messages shown); that a CALL takes from the prototype what it does not say, a page tells only of a call prototype, and format 2 of the header, with DELIMITED, ANY and REPEATED, is for a call prototype alone (HRLHLHDPF602)"
+values = ["as-call-prototype"]
 
 [UCA037.unguaranteed]
-value = "unchecked"
-why = "the CALL is executed as without the prototype"
+value = "as-call-prototype"
+why = "the CALL takes it from the program prototype as from a call prototype (HRLHLHDPF602)"
 
 [UCA040]
 name = "unspecified.calls.returning-from-run-time-routine-mf"
@@ -550,13 +550,20 @@ why = "a numeric item has zero, others have spaces, in each activation"
 name = "unspecified.calls.unquoted-program-id-with-case-mf"
 class = "unknown"
 scope = "MF"
-what = "whether the name of a separate program or prototype whose PROGRAM-ID has no quotation marks is in capitals with CASE, and whether a name with a capital letter in SET ... TO ENTRY or ADDRESS OF PROGRAM finds a program with NOCASE and FOLD-CALL-NAME\"LOWER\""
-searched = "docs/evidence/micro-focus.md#mf-case-default: as it is written by HRCDRHCDIR1R, in capitals by HRLHLHCLANU005; HRCDRHCDIR3F has only that FOLD-CALL-NAME does not affect the name in SET; HRLHLHPDFX02; COBOL for UNIX on HP MPE/iX 5.0, user-guide-24, which does not name CASE"
+what = "whether a name with a capital letter in SET ... TO ENTRY or ADDRESS OF PROGRAM finds a program with NOCASE and FOLD-CALL-NAME\"LOWER\""
+searched = "docs/evidence/micro-focus.md#mf-case-default: HRCDRHCDIR3F (VC 11.0 ja) has only that FOLD-CALL-NAME does not affect the name in SET; no page tells what NOCASE does then (HRCDRHCDIR3F, HRCDRHCDIR1R)"
 values = ["as-written"]
 
 [UCA082.unguaranteed]
 value = "as-written"
-why = "the name is as it is written, as in the example of the User Guide of COBOL for UNIX on HP MPE/iX 5.0 (user-guide-24), which does not name CASE, and as HRCDRHCDIR1R has it for external symbols"
+why = "the name in the SET is as it is written, as FOLD-CALL-NAME does not affect it (HRCDRHCDIR3F), and is compared with the stored names: \"SUB\" does not find sub; nothing is settled"
+
+[UCA083]
+name = "unspecified.calls.two-names-of-one-file-mf"
+class = "unknown"
+scope = "MF"
+what = "a CALL or CANCEL of a program by the name of its file and by its own name in one run"
+searched = "docs/evidence/micro-focus.md#mf-file-names-of-programs: two names for one file in two CALLs, or in a CALL and a CANCEL, are \"operating-system specific\" (HRLHLHPDF804); prcall and cycomp of Server Express 2.0 and user-guide-24 of COBOL for UNIX on HP MPE/iX 5.0 have both names and do not tell it"
 
 [retired]
 UCA043 = "CBL_TOUPPER or CBL_TOLOWER with a length over the end of the item: settled by the page of C$TOUPPER, which calls them and checks no size (BKPPPPLIBRS092), so the bytes behind the item change"

@@ -9,6 +9,7 @@
 use std::path::PathBuf;
 use std::sync::Mutex;
 
+use cobaltite_runtime::coverage_records::{added, derived};
 use serde_json::{json, Value};
 
 use crate::{Ctx, Meta};
@@ -81,41 +82,6 @@ fn shown(values: &[Option<bool>]) -> String {
     values.iter().map(|v| match v { Some(true) => 'T', Some(false) => 'F', None => '-' }).collect()
 }
 
-/// The counts of C2 and MC/DC of each simple condition of each decision, from its vectors, as
-/// `derived` of `cobaltite-cli`.
-fn derived(mut all: Value) -> Value {
-    for p in all["programs"].as_array_mut().into_iter().flatten() {
-        for d in p["decisions"].as_array_mut().into_iter().flatten() {
-            let vectors: Vec<(Vec<u8>, bool, u64)> = d["vectors"]
-                .as_array()
-                .into_iter()
-                .flatten()
-                .map(|v| (v["values"].as_str().unwrap_or_default().bytes().collect(), v["outcome"].as_bool().unwrap_or_default(), v["count"].as_u64().unwrap_or(0)))
-                .collect();
-            let tops: Vec<usize> = d["conditions"].as_array().into_iter().flatten().enumerate().filter(|(_, c)| c["within"].is_null()).map(|(i, _)| i).collect();
-            for (i, c) in d["conditions"].as_array_mut().into_iter().flatten().enumerate() {
-                let sum = |what: u8| vectors.iter().filter(|(v, _, _)| v.get(i) == Some(&what)).map(|(_, _, n)| n).sum::<u64>();
-                c["true"] = json!(sum(b'T'));
-                c["false"] = json!(sum(b'F'));
-                c["not_evaluated"] = json!(sum(b'-'));
-                if !c["within"].is_null() {
-                    continue;
-                }
-                let shows = vectors.iter().any(|(a, oa, _)| {
-                    vectors.iter().any(|(b, ob, _)| {
-                        let (x, y) = (a.get(i).copied(), b.get(i).copied());
-                        oa != ob
-                            && matches!((x, y), (Some(b'T'), Some(b'F')) | (Some(b'F'), Some(b'T')))
-                            && tops.iter().filter(|&&j| j != i).all(|&j| a.get(j) == b.get(j) || a.get(j) == Some(&b'-') || b.get(j) == Some(&b'-'))
-                    })
-                });
-                c["mcdc"] = json!(shows);
-            }
-        }
-    }
-    all
-}
-
 /// Puts the counts where the markers of a record are, the vectors of its decisions, and the session in it.
 fn fill(program: &mut Value, counts: &[u64], vectors: Option<&std::collections::BTreeMap<(usize, Vec<Option<bool>>, bool), u64>>, session: Option<&str>) {
     program["session"] = json!(session);
@@ -137,63 +103,6 @@ fn fill(program: &mut Value, counts: &[u64], vectors: Option<&std::collections::
             .collect();
         d["vectors"] = json!(seen);
     }
-}
-
-/// Whether two records are of the same program, with statements numbered alike: an older version gave some of them other ids.
-fn is_same(q: &Value, p: &Value) -> bool {
-    let ids: std::collections::HashMap<String, &Value> = q["statements"].as_array().into_iter().flatten().map(|s| (s["position"].to_string(), &s["id"])).collect();
-    ["id", "file", "hash", "session"].iter().all(|k| q[k] == p[k])
-        && p["statements"].as_array().into_iter().flatten().all(|s| ids.get(&s["position"].to_string()).is_none_or(|id| **id == s["id"]))
-}
-
-/// Joins the entries of `from` to those of `to`, each to the one of the same id or statement, case and position: what `coverage jacoco` does not
-/// know is not in its list. One which is not in `to` is put at its end.
-fn joined(to: &mut Value, from: &Value, join: impl Fn(&mut Value, &Value)) {
-    // With which of these it is, where a list has several.
-    let keys = |all: &[Value]| -> Vec<(String, usize)> {
-        let mut seen: std::collections::HashMap<String, usize> = std::collections::HashMap::new();
-        let mut key = |e: &Value| {
-            let key = format!("{} {} {} {}", e["id"], e["statement"], e["case"], e["position"]);
-            let n = seen.entry(key.clone()).or_default();
-            *n += 1;
-            (key, *n)
-        };
-        all.iter().map(&mut key).collect()
-    };
-    let (Some(to), Some(from)) = (to.as_array_mut(), from.as_array()) else { return };
-    let at: std::collections::HashMap<(String, usize), usize> = keys(to).into_iter().enumerate().map(|(i, k)| (k, i)).collect();
-    for (f, key) in from.iter().zip(keys(from)) {
-        match at.get(&key) {
-            Some(&i) => join(&mut to[i], f),
-            None => to.push(f.clone()),
-        }
-    }
-}
-
-/// Adds `new` to `old`, program by program: of the same id, file, hash and session, count by count and
-/// vector by vector; another is added beside it, as `added` of `cobaltite-cli`.
-fn added(mut old: Value, new: Value) -> Value {
-    let Some(all) = old.get_mut("programs").and_then(Value::as_array_mut) else { return derived(new) };
-    for p in new["programs"].as_array().cloned().unwrap_or_default() {
-        match all.iter_mut().find(|q| is_same(q, &p)) {
-            Some(q) => {
-                for part in ["procedures", "statements", "branches"] {
-                    joined(&mut q[part], &p[part], |t, f| t["count"] = json!(t["count"].as_u64().unwrap_or(0) + f["count"].as_u64().unwrap_or(0)));
-                }
-                joined(&mut q["decisions"], &p["decisions"], |t, f| {
-                    for v in f["vectors"].as_array().into_iter().flatten() {
-                        let vectors = t["vectors"].as_array_mut().expect("vectors");
-                        match vectors.iter_mut().find(|w| w["values"] == v["values"] && w["outcome"] == v["outcome"]) {
-                            Some(w) => w["count"] = json!(w["count"].as_u64().unwrap_or(0) + v["count"].as_u64().unwrap_or(0)),
-                            None => vectors.push(v.clone()),
-                        }
-                    }
-                });
-            }
-            None => all.push(p),
-        }
-    }
-    derived(old)
 }
 
 /// Writes the counts of the run to the file of `COBALTITE_COVERAGE`, if it is set. Does nothing

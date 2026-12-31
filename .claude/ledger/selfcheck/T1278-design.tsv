@@ -1,0 +1,26 @@
+# T1278, branch t1265-2
+reader	who asks UCA037 and who reads the prototypes: prototypes.rs alone (check, check_definitions, called_as); grep UCA037, signature_of_header, program_prototypes	crates/cobaltite-semantics/src/prototypes.rs:293 crates/cobaltite-semantics/src/prototypes/called_as.rs:109
+reader	who reads Program::prototyped: ir calls.rs three uses, semantics calls.rs 469 and 477, returning_is_first: no entry where nothing is taken, so all read the CALL as written; llvm, Java, lint and graph have none of their own	crates/cobaltite-ir/src/calls.rs:1022 crates/cobaltite-semantics/src/calls.rs:469
+reader	T1286 on the base branch changes the names in prototypes.rs: open_capitals is None for each program, so is_of compares one name: relied on in step 3	crates/cobaltite-semantics/src/calls.rs:2682
+valid	P1: the CALL of article 27962, its sources without ISO2002, REPOSITORY and f1: refused today, runs without the prototype; in the same source it runs today: CALLS-1980	selfcheck/T1278-logs/today.log
+valid	P3: STR-043: its argument is PIC 9(4) for PIC 9(4), so nothing is taken and nothing refused: it stays 0012	../../../koopa-rs-t1265-2/design/cases/program-structure.tsv:44 selfcheck/T1278-logs/rule-against-rows.log
+valid	P6: BY VALUE, BY REFERENCE, SIZE and the convention written in the CALL: with IS EXTERNAL each runs today, and the CALL takes nothing: CALLS-1988	selfcheck/T1278-logs/today.log selfcheck/T1278-logs/rule-against-rows.log
+valid	P9: a contained program P1 with the same header, an argument too many: inside today, stays: CALLS-1991. With another header it is UCA031 today, which stays	selfcheck/T1278-logs/today.log
+valid	X10 (1:NUM) in the same source runs today and would be refused without a code as with IS EXTERNAL: left out for a program prototype, as the CALL is the same by each reading: CALLS-1994	selfcheck/T1278-logs/today.log
+valid	P11: an item with the name: runs, not checked: CALLS-1993	selfcheck/T1278-logs/today.log
+claim	the steps give the results of the rows: the model agrees for each, and with IS EXTERNAL it gives what the program does today	selfcheck/T1278-logs/rule-against-rows.log
+claim	P5: compare already tells whether the CALL is another one without the prototype (is_other): the convention, each Derived (passing, delimited, size, binary) and RETURNING: all five of Prototyped: CALLS-1987	crates/cobaltite-semantics/src/prototypes.rs:721
+claim	a numeric literal for PIC S9(9) COMP-5 takes nothing, as an address has 4 bytes in the rules of MF	crates/cobaltite-rules/rules/MF.toml:16
+refusal	P2: UCA030 with the kind in its words, before anything runs: CALLS-1981, 1982; remedy: make the CALL fit (80p) or accept it	selfcheck/T1278-logs/today.log
+refusal	P4: UCA030=unguaranteed in the same source: start, the argument, a warning: tried with IS EXTERNAL, as the code is the same: CALLS-1983	selfcheck/T1278-logs/today.log
+refusal	UCA037: IS EXTERNAL in place of IS PROTOTYPE: tried for each of the seven programs, runs; writing it in the CALL: tried for four; its value today, unchecked, ends most of them at the CALL, so as-call-prototype	selfcheck/T1278-logs/today.log
+refusal	UCA035 and UCA032 for a program which runs today: accepted, it runs as before	selfcheck/T1278-logs/today.log
+when	P7: the name for the system, AS, CASE, NOCASE: CALLS-1985, 1986	selfcheck/T1278-logs/today.log
+when	P8: PROTOTYPE REQUIRED, SEVERE, STRICT: HRCDRHCDIR7K has "a prototype", COBCH1956 "Prototype not declared": CALLS-1990	selfcheck/T1278-logs/today.log
+when	P13: each level; below 12 only --strict tells it (checked in the study): CALLS-1997; README.md:165 and execution.md:190 are in the list of docs	studies/T1278.md
+when	P10: both kinds, or two program prototypes: CALLS-1992: both-differ runs today by IS EXTERNAL and becomes UCA032: told	selfcheck/T1278-logs/today.log
+told	P4, P12, P13, P14: calls.toml, Unspecified.java, inventory:680, unspecified-behaviour.md:228 and 836, execution.md:176 and 190, README.md:165, evidence README:2290 and 2308, calls.md:13, 14, head of prototypes.rs, micro_focus_prototypes.rs:754; reference/ with SHA256SUMS for 27962: "Docs of this change" and the section on the texts	../../../koopa-rs-t1265-2/design/mf-program-prototypes.md
+told	programs which run today and stop: the table "Which programs stop, and which run"	../../../koopa-rs-t1265-2/design/mf-program-prototypes.md
+control	dropping a step: the contained program (3): 1991; no header (1): 1995; ENTRY (1): 1995; first a call prototype (5): 1992 with BY VALUE; not-comparable left out (7): 1994; None takes nothing (8): 1988 beside 1987; accepted UCA037 (8): 1989; REQUIRED (4): 1990; AS (1): 1985	selfcheck/T1278-logs/rule-against-rows.log
+question	"a refusal of what is certain": what no reading makes another CALL runs: CALLS-1994, 1995	selfcheck/T1278-logs/rule-against-rows.log
+question	"a new refusal of something that runs: which level keeps it": UCA030, UCA032, UCA035 each accepted; UCA037 only where the CALL ended today	selfcheck/T1278-logs/today.log

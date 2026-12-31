@@ -13,6 +13,7 @@ use cobaltite_rules::of_dialect::{ConditionNames, InParentheses, OmittedArgument
 use cobaltite_runtime::{Class, DbcsForm, Decimal, Figurative, Kind, Mixed, Number, Repr, SignPlace};
 use cobaltite_semantics::{Category, Definition, ProgramId, Target};
 
+use crate::activations::two_functions;
 use crate::length::Length;
 use crate::lower::Lowerer;
 use crate::national::{as_bytes, DbcsLiteral};
@@ -38,7 +39,8 @@ enum Item {
     /// With the condition in parentheses which it opens.
     Open(Rc<Tree>),
     Close,
-    Condition(Condition),
+    /// With the source node it was lowered from.
+    Condition(Condition, Rc<Tree>),
     /// A condition-name or switch written where an abbreviated relation could have its object, as `C` in `A = 1 OR C`;
     /// with where it is written. Right after a subject or an operator it is an object, which is refused (T0423).
     /// With whether it is the name of a switch status.
@@ -49,6 +51,53 @@ enum Item {
     Object(Value, DbcsLiteral, Rc<Tree>),
 }
 
+/// A condition as `Reader` builds it, with its simple conditions apart, so that an activation stands in the block of its own.
+#[derive(Clone)]
+pub(crate) enum Shape {
+    And(Box<Shape>, Box<Shape>),
+    Or(Box<Shape>, Box<Shape>),
+    Not(Box<Shape>),
+    Leaf(Leaf),
+}
+
+/// A simple condition: its lowered condition, its own source nodes, the subject which it leaves out if it is a relation, and the
+/// node where its branch stands.
+#[derive(Clone)]
+pub(crate) struct Leaf {
+    pub condition: Condition,
+    pub nodes: Vec<Rc<Tree>>,
+    pub subject: Option<Rc<Tree>>,
+    pub at: Rc<Tree>,
+}
+
+impl Shape {
+    /// The condition which the same reader gives without the split.
+    pub(crate) fn condition(&self) -> Condition {
+        match self {
+            Shape::And(a, b) => and(a.condition(), b.condition()),
+            Shape::Or(a, b) => or(a.condition(), b.condition()),
+            Shape::Not(a) => not(a.condition()),
+            Shape::Leaf(l) => l.condition.clone(),
+        }
+    }
+
+    /// Whether a simple condition has a reference which the statement prepared.
+    pub(crate) fn has_activation(&self, l: &Lowerer) -> bool {
+        match self {
+            Shape::And(a, b) | Shape::Or(a, b) => a.has_activation(l) || b.has_activation(l),
+            Shape::Not(a) => a.has_activation(l),
+            Shape::Leaf(leaf) => l.prepared_under(&leaf.nodes).next().is_some() || l.prepared_under(leaf.subject.as_slice()).next().is_some(),
+        }
+    }
+}
+
+/// A condition with a reference: `Split` when it is lowered simple condition by simple condition, `One` as today.
+#[derive(Clone)]
+pub(crate) enum Plan {
+    One(Condition),
+    Split(Shape),
+}
+
 /// The operator of a relation.
 struct Operator {
     /// Without its NOT.
@@ -57,6 +106,13 @@ struct Operator {
     /// GREATER, `>`, LESS, `<`, EQUAL or `=`: a NOT before it is always part of it.
     is_simple: bool,
     node: Rc<Tree>,
+}
+
+/// The subject of an `EVALUATE` as read before the first WHEN, with the node of a condition subject, which is not lowered yet.
+pub(crate) enum SubjectForm {
+    Truth(bool),
+    Value(Value, DbcsLiteral),
+    Condition(Rc<Tree>),
 }
 
 /// What an EVALUATE is about.
@@ -103,16 +159,114 @@ impl Lowerer<'_> {
 
     /// `opened`: the condition is in parentheses which the caller has read, as an object of a WHEN is in `WHEN (= C)`.
     fn condition_about_in(&self, node: &Rc<Tree>, subject: Option<(Value, DbcsLiteral)>, opened: bool) -> Result<Condition> {
+        Ok(self.shape_about(node, subject, None, opened)?.condition())
+    }
+
+    /// The condition of a statement, with its simple conditions apart: `IF`, `PERFORM UNTIL`, `SEARCH WHEN` and a condition
+    /// subject of `EVALUATE`.
+    pub(crate) fn condition_shape(&self, node: &Rc<Tree>) -> Result<Shape> {
+        self.shape_about(node, None, None, false)
+    }
+
+    /// A partial-expression object of `EVALUATE` with the subject it is compared with. `subject_node`: of a subject which each simple
+    /// condition evaluates again.
+    pub(crate) fn condition_shape_about(&self, node: &Rc<Tree>, subject: (Value, DbcsLiteral), subject_node: Option<Rc<Tree>>, opened: bool) -> Result<Shape> {
+        self.shape_about(node, Some(subject), subject_node, opened)
+    }
+
+    fn shape_about(&self, node: &Rc<Tree>, subject: Option<(Value, DbcsLiteral)>, subject_node: Option<Rc<Tree>>, opened: bool) -> Result<Shape> {
         let mut items = Vec::new();
         self.flatten(node, &mut items)?;
         let evaluated = subject.is_some();
-        let mut r = Reader { lowerer: self, node, items: items.into_iter().peekable(), subject, relation: None, evaluated, opened, ended: None, unsettled_not: None };
+        let mut r = Reader {
+            lowerer: self,
+            node,
+            items: items.into_iter().peekable(),
+            subject,
+            subject_node,
+            relation: None,
+            relation_node: None,
+            evaluated,
+            opened,
+            ended: None,
+            unsettled_not: None,
+        };
         let out = r.or()?;
         match r.items.next() {
             None => Ok(out),
             // A condition read by `Reader::or` ends where only AND, OR or a closing parenthesis may follow, and the
             // grammar gives no tree with anything else after it.
             Some(_) => internal(node, "a condition with more after its end"),
+        }
+    }
+
+    /// Whether a condition is lowered simple condition by simple condition: when one of them has a reference.
+    pub(crate) fn plan_of(&self, shape: Shape) -> Plan {
+        match shape.has_activation(self) {
+            true => Plan::Split(shape),
+            false => Plan::One(shape.condition()),
+        }
+    }
+
+    /// Compiles a shape to blocks with its two targets. `next`: the block after the last branch. `outside`: what an `EVALUATE` has
+    /// beside the condition which a function can change (design/mf-user-functions.md, "`EVALUATE` without points").
+    pub(crate) fn compile_shape(&mut self, shape: Shape, yes: BlockId, no: BlockId, next: BlockId, outside: &[Rc<Tree>]) -> Result<()> {
+        match shape {
+            Shape::Leaf(leaf) => {
+                self.emit_leaf(&leaf, outside)?;
+                self.end(End::Branch { condition: leaf.condition, yes, no }, &leaf.at, next);
+                Ok(())
+            }
+            Shape::And(a, b) => {
+                let mid = self.block();
+                self.compile_shape(*a, mid, no, mid, outside)?;
+                self.current = mid;
+                self.compile_shape(*b, yes, no, next, outside)
+            }
+            Shape::Or(a, b) => {
+                let mid = self.block();
+                self.compile_shape(*a, yes, mid, mid, outside)?;
+                self.current = mid;
+                self.compile_shape(*b, yes, no, next, outside)
+            }
+            Shape::Not(a) => self.compile_shape(*a, no, yes, next, outside),
+        }
+    }
+
+    /// The activations of a simple condition: that of the subject which it leaves out, again each time ("as if the last preceding
+    /// stated subject were inserted", fti1742953047321), then that of what is written in it.
+    fn emit_leaf(&mut self, leaf: &Leaf, outside: &[Rc<Tree>]) -> Result<()> {
+        let subject = leaf.subject.as_slice();
+        let of_subject = self.prepared_under(subject).next();
+        let own = self.prepared_under(&leaf.nodes).next();
+        // No page tells the order of two functions of one relation; it cannot be seen where one only computes.
+        if let (Some(a), Some(b)) = (of_subject, own) {
+            if !self.computes_only(a) && !self.computes_only(b) {
+                return error(&leaf.at, two_functions(&self.prepared_name(a), &self.prepared_name(b)));
+            }
+        }
+        if let Some(key) = of_subject {
+            let outside: Vec<Rc<Tree>> = leaf.nodes.iter().chain(outside).cloned().collect();
+            self.emit_activation(key, subject, &outside, &leaf.at)?;
+        }
+        if let Some(key) = own {
+            let outside: Vec<Rc<Tree>> = subject.iter().chain(outside).cloned().collect();
+            self.emit_activation(key, &leaf.nodes, &outside, &leaf.at)?;
+        }
+        Ok(())
+    }
+
+    /// Compiles a plan: `One` as the `End::Branch` of today, `Split` simple condition by simple condition.
+    pub(crate) fn compile_plan(&mut self, plan: Plan, yes: BlockId, no: BlockId, next: BlockId, node: &Tree) -> Result<()> {
+        match plan {
+            Plan::One(condition) => {
+                self.end(End::Branch { condition, yes, no }, node, next);
+                Ok(())
+            }
+            Plan::Split(shape) => {
+                self.cases = None;
+                self.compile_shape(shape, yes, no, next, &[])
+            }
         }
     }
 
@@ -142,8 +296,8 @@ impl Lowerer<'_> {
                     }
                 }
             }
-            "true" => out.push(Item::Condition(Condition::Always(true))),
-            "false" => out.push(Item::Condition(Condition::Always(false))),
+            "true" => out.push(Item::Condition(Condition::Always(true), node.clone())),
+            "false" => out.push(Item::Condition(Condition::Always(false), node.clone())),
             "relationSubject" => {
                 let inner = self.parenthesized_operand(&only(node)?)?;
                 let (value, is_dbcs) = self.relation_operand(&inner)?;
@@ -169,23 +323,23 @@ impl Lowerer<'_> {
             "signCondition" => {
                 // A sign condition starts with an arithmetic expression in the grammar.
                 let Some(e) = node.child_named("arithmeticExpression") else { return internal(node, "a sign condition without its expression") };
-                out.push(Item::Condition(self.observed(self.sign(Value::Expression(self.raw(&e)?), node)?, node)));
+                out.push(Item::Condition(self.observed(self.sign(Value::Expression(self.raw(&e)?), node)?, node), node.clone()));
             }
-            "classCondition" => out.push(Item::Condition(self.observed(self.class(node)?, node))),
-            "likeCondition" => out.push(Item::Condition(self.observed(self.like(node)?, node))),
+            "classCondition" => out.push(Item::Condition(self.observed(self.class(node)?, node), node.clone())),
+            "likeCondition" => out.push(Item::Condition(self.observed(self.like(node)?, node), node.clone())),
             "conditionNameCondition" => {
                 let name = only(node)?;
                 if let Some(c) = self.switch_condition(&name)? {
-                    out.push(Item::Condition(self.observed(c, &name)));
+                    out.push(Item::Condition(self.observed(c, &name), node.clone()));
                     return Ok(());
                 }
                 match self.condition_name(&name) {
-                    Some(i) => out.push(Item::Condition(self.observed(self.named_condition(&name, i)?, &name))),
+                    Some(i) => out.push(Item::Condition(self.observed(self.named_condition(&name, i)?, &name), node.clone())),
                     // [MF] A bit data item of one position (HHPTCHPTIP05).
                     None => match self.bit_value(&name)? {
                         Some(value) => {
                             let c = self.written_boolean_condition(node, &value)?;
-                            out.push(Item::Condition(self.observed(c, &name)));
+                            out.push(Item::Condition(self.observed(c, &name), node.clone()));
                         }
                         None => return error(node, format!("{} is not a condition", text_of(node))),
                     },
@@ -198,10 +352,10 @@ impl Lowerer<'_> {
                     Some(value) => self.written_boolean_condition(node, &value)?,
                     None => return error(node, format!("{} is not a condition, as its operands are not boolean (HRLHLHPDF903)", upper(node))),
                 };
-                out.push(Item::Condition(self.observed(c, node)));
+                out.push(Item::Condition(self.observed(c, node), node.clone()));
             }
-            "omittedArgumentCondition" => out.push(Item::Condition(self.observed(self.omitted(node)?, node))),
-            "instanceCondition" => out.push(Item::Condition(self.observed(self.instance_condition(node)?, node))),
+            "omittedArgumentCondition" => out.push(Item::Condition(self.observed(self.omitted(node)?, node), node.clone())),
+            "instanceCondition" => out.push(Item::Condition(self.observed(self.instance_condition(node)?, node), node.clone())),
             // The kinds of simple conditions which are not executed, each with its page.
             "containsCondition" => {
                 return error(node, format!(
@@ -463,6 +617,10 @@ impl Lowerer<'_> {
 
     /// The class condition `node`, which has the class and NOT, of `place`.
     fn class_of(&self, place: Place, node: &Rc<Tree>) -> Result<Condition> {
+        // [MF] "Class conditions cannot be used for external floating-point items" (HRLHLHPDF60H).
+        if matches!(&*place.kind, Kind::ExternalFloat(_)) {
+            return error(node, format!("{} cannot be used in a class condition, as class conditions cannot be used for external floating-point items", place.name));
+        }
         let Some(class) = node.child_named("classType") else { return unsupported(node) };
         let is_micro_focus = self.rules.surroundings == cobaltite_rules::Surroundings::MicroFocus;
         // Of Micro Focus, the class tests of DBCS items are DBCS, KANJI and JAPANESE; with CHARSET"ASCII" DBCS
@@ -486,6 +644,7 @@ impl Lowerer<'_> {
             _ => {}
         }
         if let Some(name) = class.child_named("name") {
+            let place = if self.is_native_number(&place) { self.bytes_of_native(&place) } else { place };
             let test = self.class_by_name(&place, &name, node)?;
             return Ok(if node.has_child("not") { not(test) } else { test });
         }
@@ -499,6 +658,14 @@ impl Lowerer<'_> {
         };
         if is_floating(&place) {
             return error(node, format!("not supported: a class condition for {}, which is in floating point", place.name));
+        }
+        if self.is_native_number(&place) {
+            if class == Class::Numeric {
+                return Ok(Condition::Always(!node.has_child("not")));
+            }
+            let place = self.bytes_of_native(&place);
+            let test = self.unless_empty(&place, Condition::Class(place.clone(), class), node)?;
+            return Ok(if node.has_child("not") { not(test) } else { test });
         }
         if let Kind::Number(n) = &*place.kind {
             let is_binary = matches!(n.repr, Repr::Binary | Repr::WholeBinary | Repr::Native { .. } | Repr::Wrapped { .. });
@@ -569,7 +736,7 @@ impl Lowerer<'_> {
     /// reverses it (HRLHLHPDF60H); without ZEROLENGTHFALSE it is true (HRCDRHCDIR7G). So it is refused where the program
     /// comes to it with that length.
     fn unless_empty(&self, place: &Place, test: Condition, node: &Rc<Tree>) -> Result<Condition> {
-        if !self.program.settings.rules.has_point("UDT060") || !(place.varies() || place.size == 0) || !self.is_plain_group(place) {
+        if !self.program.settings.rules.has_point("UDT060") || !(place.varies() || place.size == 0) || !(self.is_plain_group(place) || self.is_any_length(place)) {
             return Ok(test);
         }
         let Err(text) = self.decide("UDT060", &format!("not supported: a class condition for {}, a group which has the length 0", place.name)) else {
@@ -582,6 +749,12 @@ impl Lowerer<'_> {
     /// Whether the item has one of the values of a level 88.
     fn named_condition(&self, name: &Rc<Tree>, condition: (ProgramId, usize)) -> Result<Condition> {
         let place = self.conditional_variable(name, condition, Length::Sent)?;
+        // [MF] Testing a condition-name defined on an external floating-point item: slice 2.
+        if matches!(&*place.kind, Kind::ExternalFloat(_)) {
+            let cname = self.around(condition.0).map_or_else(|| upper(name), |(_, there)| there.program.conditions[condition.1].name.clone());
+            let item = place.item.and_then(|id| self.owner(&place).program.items[id].name.clone()).unwrap_or_else(|| place.name.clone());
+            return error(name, format!("not yet: testing the condition-name {cname}, which is defined on {item}"));
+        }
         let is_dbcs = matches!(*place.kind, Kind::Dbcs(Some(_), ..));
         let is_bits = matches!(*place.kind, Kind::Bits(_));
         let item = Value::Operand(Operand::Item(place));
@@ -917,7 +1090,41 @@ impl Lowerer<'_> {
     }
 
     fn is_value(&self, node: &Rc<Tree>) -> bool {
-        node.is_node_named("conditionNameCondition") && only(node).is_ok_and(|n| self.condition_name(&n).is_none() && !matches!(self.switch_condition(&n), Ok(Some(_))))
+        node.is_node_named("conditionNameCondition") && only(node).is_ok_and(|n| self.condition_name(&n).is_none() && !self.is_switch_condition(&n))
+    }
+
+    /// Whether an object is a class-name alone or after NOT, which a WHEN has for the class of its subject.
+    pub(crate) fn is_class_name_object(&self, condition: &Rc<Tree>) -> bool {
+        if !condition.is_node_named("condition") {
+            return false;
+        }
+        match nodes(condition).as_slice() {
+            [c] if self.is_value(c) => self.class_name_of_when(c).is_some(),
+            [c] if c.is_node_named("negation") => only(c).is_ok_and(|x| self.is_value(&x) && self.class_name_of_when(&x).is_some()),
+            _ => false,
+        }
+    }
+
+    /// The subject of an `EVALUATE` without lowering its condition, for the lowering with activations, which emits them first.
+    pub(crate) fn subject_form(&self, node: &Rc<Tree>) -> Result<SubjectForm> {
+        let inner = only(node)?;
+        if !inner.is_node_named("condition") {
+            let (value, is_dbcs) = self.relation_operand(&self.parenthesized_operand(&inner)?)?;
+            return Ok(SubjectForm::Value(value, is_dbcs));
+        }
+        if let Some(value) = self.parenthesized_name(&inner) {
+            let (value, is_dbcs) = value?;
+            return Ok(SubjectForm::Value(value, is_dbcs));
+        }
+        match nodes(&inner).as_slice() {
+            [n] if n.is_node_named("true") => Ok(SubjectForm::Truth(true)),
+            [n] if n.is_node_named("false") => Ok(SubjectForm::Truth(false)),
+            [n] if self.is_value(n) => {
+                let (value, is_dbcs) = self.named_value(&only(n)?)?;
+                Ok(SubjectForm::Value(value, is_dbcs))
+            }
+            _ => Ok(SubjectForm::Condition(inner)),
+        }
     }
 
     /// Whether an object of a WHEN is true of its subject.
@@ -1040,7 +1247,11 @@ struct Reader<'a, 'b> {
     items: std::iter::Peekable<std::vec::IntoIter<Item>>,
     /// Those which an abbreviation leaves out.
     subject: Option<(Value, DbcsLiteral)>,
+    /// The item node where the subject was last written, which an abbreviated condition inherits for `check_beside`.
+    subject_node: Option<Rc<Tree>>,
     relation: Option<Relation>,
+    /// The node of the operator, for the leaf it belongs to.
+    relation_node: Option<Rc<Tree>>,
     /// Whether the subject is that of an EVALUATE, not written in the condition.
     evaluated: bool,
     /// Whether a parenthesis was just opened: the next simple condition is the first in it.
@@ -1054,23 +1265,25 @@ struct Reader<'a, 'b> {
 }
 
 impl Reader<'_, '_> {
-    fn or(&mut self) -> Result<Condition> {
+    fn or(&mut self) -> Result<Shape> {
         let mut out = self.and()?;
         while self.items.next_if(|i| matches!(i, Item::Or)).is_some() {
-            out = or(out, self.and()?);
+            let right = self.and()?;
+            out = Shape::Or(Box::new(out), Box::new(right));
         }
         Ok(out)
     }
 
-    fn and(&mut self) -> Result<Condition> {
+    fn and(&mut self) -> Result<Shape> {
         let mut out = self.negation()?;
         while self.items.next_if(|i| matches!(i, Item::And)).is_some() {
-            out = and(out, self.negation()?);
+            let right = self.negation()?;
+            out = Shape::And(Box::new(out), Box::new(right));
         }
         Ok(out)
     }
 
-    fn negation(&mut self) -> Result<Condition> {
+    fn negation(&mut self) -> Result<Shape> {
         if self.items.next_if(|i| matches!(i, Item::Not)).is_none() {
             return self.simple(false);
         }
@@ -1078,11 +1291,11 @@ impl Reader<'_, '_> {
         if matches!(self.items.peek(), Some(Item::Relation(_))) {
             return self.simple(true);
         }
-        Ok(not(self.simple(false)?))
+        Ok(Shape::Not(Box::new(self.simple(false)?)))
     }
 
     /// `negated`: a NOT was read right before an operator.
-    fn simple(&mut self, mut negated: bool) -> Result<Condition> {
+    fn simple(&mut self, mut negated: bool) -> Result<Shape> {
         // Where the relation is written: from its subject, or, where an abbreviation leaves that out,
         // at its object. An error of the comparison is told there, not at the start of the whole
         // condition, which may be lines before it (T0407).
@@ -1091,7 +1304,9 @@ impl Reader<'_, '_> {
         let abbreviated = self.relation.is_some();
         if let Some(Item::Subject(s, is_dbcs, at)) = self.items.next_if(|i| matches!(i, Item::Subject(..))) {
             self.subject = Some((s, is_dbcs));
+            self.subject_node = Some(at.clone());
             self.relation = None;
+            self.relation_node = None;
             self.ended = None;
             self.unsettled_not = None;
             written = Some(at);
@@ -1101,6 +1316,7 @@ impl Reader<'_, '_> {
         if let Some(Item::Relation(o)) = self.items.next_if(|i| matches!(i, Item::Relation(_))) {
             negated ^= o.has_not;
             stated = true;
+            self.relation_node = Some(o.node.clone());
             let inverse = if negated { o.relation.inverse() } else { o.relation };
             let is_unsettled = negated && !o.is_simple && !self.lowerer.knows("run.abbreviated-not");
             self.unsettled_not = is_unsettled.then_some(o.relation == Relation::NotEqual);
@@ -1110,12 +1326,18 @@ impl Reader<'_, '_> {
             }
             // The NOT is a logical one: what comes after an AND or OR takes over the operator without it, and before a
             // parenthesis it negates all in there (run.abbreviated-not).
-            if negated && self.lowerer.rules.negates_relations && !o.is_simple {
+            let is_logical = match self.lowerer.rules.negates_relations {
+                cobaltite_rules::AbbreviatedNot::BeforeAnyOperator => false,
+                cobaltite_rules::AbbreviatedNot::BeforeSimpleOperators => true,
+                // 3021-3-605-60, pp. 455, 456 and 564 (item 4): NOT belongs to >= and <=, and is logical before <>.
+                cobaltite_rules::AbbreviatedNot::BeforeAnyButUnequal => o.relation == Relation::NotEqual,
+            };
+            if negated && is_logical && !o.is_simple {
                 let opens = matches!(self.items.peek(), Some(Item::Open(_)));
                 self.relation = Some(if opens { o.relation } else { inverse });
                 let c = self.object(written, stated, opened, abbreviated)?;
                 self.relation = Some(o.relation);
-                return Ok(if opens { not(c) } else { c });
+                return Ok(if opens { Shape::Not(Box::new(c)) } else { c });
             }
             self.relation = Some(inverse);
         }
@@ -1131,25 +1353,49 @@ impl Reader<'_, '_> {
 
     /// The rest of a simple condition, after its subject and operator, if it has them. `written`: its subject;
     /// `stated`: it has one of them; `opened`: it is the first in a parenthesis; `abbreviated`: a relation came before it.
-    fn object(&mut self, written: Option<Rc<Tree>>, stated: bool, opened: bool, abbreviated: bool) -> Result<Condition> {
+    fn object(&mut self, written: Option<Rc<Tree>>, stated: bool, opened: bool, abbreviated: bool) -> Result<Shape> {
+        let relation_node = self.relation_node.clone();
+        let leaf = |condition: Condition, nodes: Vec<Rc<Tree>>, subject: Option<Rc<Tree>>, at: Rc<Tree>| -> Shape {
+            Shape::Leaf(Leaf { condition, nodes, subject, at })
+        };
         // `A = 1 OR F-ON AND = 3`: the subject, and the operator where it is left out too, would come from before the
         // condition-name, where their insertion ended.
         if let (None, Some(ended), Some(Item::Object(_, _, at))) = (&written, &self.ended, self.items.peek()) {
             self.lowerer.carried_past_condition_name(at, ended)?;
         }
         match self.items.next() {
-            Some(Item::Condition(c)) => Ok(c),
+            Some(Item::Condition(c, at)) => {
+                let mut nodes = Vec::new();
+                if let Some(w) = &written {
+                    nodes.push(w.clone());
+                }
+                if let Some(r) = &relation_node {
+                    nodes.push(r.clone());
+                }
+                nodes.push(at.clone());
+                let first = written.unwrap_or_else(|| at.clone());
+                Ok(leaf(c, nodes, None, first))
+            }
             // `A = C` or `A = 1 OR = C` of a condition-name C: the object of a relation, which it cannot be.
             Some(Item::Named(c, at, switch)) if stated => {
                 let form = Form { switch, subject: written.is_some(), opened, evaluated: self.evaluated, abbreviated };
                 let c = self.lowerer.condition_name_as_object(c, &at, form)?;
                 // [GC] Taken alone (UDT044), it is a complete simple condition too, as `F-ON` in `A = 1 OR = F-ON AND = 4`.
-                self.ended = Some(at);
-                Ok(c)
+                self.ended = Some(at.clone());
+                let mut nodes = Vec::new();
+                if let Some(w) = &written {
+                    nodes.push(w.clone());
+                }
+                if let Some(r) = &relation_node {
+                    nodes.push(r.clone());
+                }
+                nodes.push(at.clone());
+                let first = written.unwrap_or_else(|| at.clone());
+                Ok(leaf(c, nodes, None, first))
             }
             Some(Item::Named(c, at, _)) => {
-                self.ended = Some(at);
-                Ok(c)
+                self.ended = Some(at.clone());
+                Ok(leaf(c, vec![at.clone()], None, at))
             }
             // The grammar gives none of the orders below which are internal errors: a condition in parentheses is closed,
             // a relation has its subject and its operator before its first object (relationCondition looks ahead for the
@@ -1173,7 +1419,18 @@ impl Reader<'_, '_> {
                         }
                         e
                     })?;
-                    Ok(self.lowerer.observed(compared, &at))
+                    let mut nodes = Vec::new();
+                    if let Some(w) = &written {
+                        nodes.push(w.clone());
+                    }
+                    if let Some(r) = &relation_node {
+                        nodes.push(r.clone());
+                    }
+                    nodes.push(at.clone());
+                    // A relation which leaves its subject out evaluates it again.
+                    let left_out = if written.is_none() { self.subject_node.clone() } else { None };
+                    let first = written.unwrap_or_else(|| at.clone());
+                    Ok(leaf(self.lowerer.observed(compared, &at), nodes, left_out, first))
                 }
                 _ => internal(&at, "an object of a relation without its subject or operator"),
             },
@@ -1182,6 +1439,7 @@ impl Reader<'_, '_> {
         }
     }
 }
+
 
 /// The identifier of an arithmetic expression which is one in parentheses, as `(A OF T1)` or `((A))`.
 fn parenthesized_identifier(node: &Rc<Tree>) -> Option<Rc<Tree>> {
@@ -1326,8 +1584,43 @@ fn compared(lowerer: &Lowerer, a: Value, relation: Relation, b: Value, node: &Rc
     compared_with_literals(lowerer, (a, DbcsLiteral::No), relation, (b, DbcsLiteral::No), node)
 }
 
+/// The statement which a condition is in, for the message of an external floating-point item.
+fn statement_of_condition(node: &Rc<Tree>) -> &'static str {
+    let mut at = Some(node.clone());
+    while let Some(n) = at {
+        match n.name().unwrap_or_default() {
+            "ifStatement" => return "IF",
+            "evaluateStatement" => return "EVALUATE",
+            "performStatement" => return "PERFORM",
+            "searchStatement" => return "SEARCH",
+            _ => {}
+        }
+        at = n.parent();
+    }
+    "comparison"
+}
+
+/// [MF] Refuses a comparison which has an external floating-point item (slice 2; HRLHLHPDF903 allows it in EVALUATE for
+/// VSC2 and MF and tells no precision).
+fn refuse_external_float_comparison(lowerer: &Lowerer, a: &Value, b: &Value, node: &Rc<Tree>) -> Result<()> {
+    let Some(p) = crate::external_float::value_external_float(a).or_else(|| crate::external_float::value_external_float(b)) else {
+        return Ok(());
+    };
+    let _ = lowerer;
+    let text = match statement_of_condition(node) {
+        "EVALUATE" => format!(
+            "not yet: EVALUATE with the external floating-point item {}: HRLHLHPDF903 allows it for VSC2 and MF and tells no precision",
+            p.name
+        ),
+        "SEARCH" => format!("not yet: SEARCH with the external floating-point item {} (HRLHLHPDFC01)", p.name),
+        verb => format!("not yet: {verb} with the external floating-point item {}: {}", p.name, crate::external_float::COMPARISON),
+    };
+    error(node, text)
+}
+
 /// [`compared`], with whether each is a DBCS literal of Micro Focus.
 fn compared_with_literals(lowerer: &Lowerer, (a, a_dbcs): (Value, DbcsLiteral), relation: Relation, (b, b_dbcs): (Value, DbcsLiteral), node: &Rc<Tree>) -> Result<Condition> {
+    refuse_external_float_comparison(lowerer, &a, &b, node)?;
     let ((a, a_dbcs), (b, b_dbcs)) = {
         let (a, b) = ((a, a_dbcs), (b, b_dbcs));
         lowerer.takes_binary(&a, &b, node)?;
@@ -1348,15 +1641,15 @@ fn compared_with_literals(lowerer: &Lowerer, (a, a_dbcs): (Value, DbcsLiteral), 
         // [MF] With SPZERO too: no page tells which of the two counts for spaces (HRCDRHCDIR8T, HRCDRHCDIR64).
         if lowerer.spaces_zero == Some(true) {
             let text = format!("not supported: comparing {} with spaces in it, with HOST-NUMCOMPARE and SPZERO of Micro Focus, as no page tells which of the two counts then (HRCDRHCDIR8T, HRCDRHCDIR64)", p.name);
-            c = and(or(Condition::Not(Box::new(has_space(lowerer, &p))), Condition::Fail(text)), c);
+            c = and(or(Condition::Not(Box::new(has_space(lowerer.is_ebcdic(), &p))), Condition::Fail(text)), c);
         }
     }
     Ok(c)
 }
 
 /// [MF] SPZERO: whether a numeric item of USAGE DISPLAY has a space in it, in the characters of the program.
-pub(crate) fn has_space(lowerer: &Lowerer, p: &Place) -> Condition {
-    let space = if lowerer.is_ebcdic() { 0x40 } else { b' ' };
+pub(crate) fn has_space(is_ebcdic: bool, p: &Place) -> Condition {
+    let space = if is_ebcdic { 0x40 } else { b' ' };
     let others: Vec<u8> = (0..=255u8).filter(|b| *b != space).collect();
     Condition::Not(Box::new(Condition::Characters(p.clone(), others.into())))
 }
@@ -1403,6 +1696,64 @@ fn compared_as_is(lowerer: &Lowerer, (a, a_dbcs): (Value, DbcsLiteral), relation
     if is_figurative(&a) && is_figurative(&b) {
         return error(node, "two figurative constants cannot be compared");
     }
+    // [GC] A COMP-5 number without a sign and decimals compared with a figurative constant: ZERO and ALL '0' as numbers,
+    // the others by its bytes (design/gc-comp5-characters.md, GCX-060, 061).
+    let native_item = |v: &Value| match v {
+        Value::Operand(Operand::Item(p)) if lowerer.is_native_number(p) => Some(p.clone()),
+        _ => None,
+    };
+    let all_zero = |v: &Value| matches!(v, Value::Operand(Operand::Figurative(Figurative::All(t))) if !t.is_empty() && t.iter().all(|b| *b == b'0'));
+    let bytes_of_native = |v: Value| match v {
+        Value::Operand(Operand::Item(p)) if lowerer.is_native_number(&p) => Value::Operand(Operand::Item(lowerer.bytes_of_native(&p))),
+        other => other,
+    };
+    let (a, b) = match (native_item(&a).is_some(), native_item(&b).is_some()) {
+        (true, false) if is_figurative(&b) => match &b {
+            _ if is_zero(&b) || all_zero(&b) => (a, Value::Operand(Operand::Figurative(Figurative::Zero))),
+            _ => (bytes_of_native(a), b),
+        },
+        (false, true) if is_figurative(&a) => match &a {
+            _ if is_zero(&a) || all_zero(&a) => (Value::Operand(Operand::Figurative(Figurative::Zero)), b),
+            _ => (a, bytes_of_native(b)),
+        },
+        _ => (a, b),
+    };
+    // [GC] A function of a COMP-5 number without a sign and decimals (UPPER-CASE, LOWER-CASE, REVERSE, TRIM): read by the other
+    // side, as its digits for characters or as a number (design/gc-comp5-characters.md, Reading).
+    let native_function = |v: &Value| match v {
+        Value::Operand(Operand::Function(call)) => lowerer.native_function_item(call).map(|(digits, _, _)| (digits, (**call).clone())),
+        _ => None,
+    };
+    let as_number = |call: &crate::TextCall, digits: u32| -> Value {
+        let Some(wrapped) = lowerer.wrapped_native_function(call, digits, true) else { return Value::Operand(Operand::Function(Box::new(call.clone()))) };
+        let comma = lowerer.program.pictures.decimal_point_is_comma;
+        Value::Expression(Expression::Function(Box::new(NumberCall {
+            function: NumberFunction::Numval { comma },
+            text: Some(wrapped),
+            numbers: Vec::new(),
+            texts: Vec::new(),
+            form: cobaltite_runtime::Form { integer: 18, decimals: 0 },
+            copies: Vec::new(),
+        })))
+    };
+    let (a, b) = {
+        let (mut a, mut b) = (a, b);
+        if let Some((m, call)) = native_function(&a) {
+            a = if is_number(&b) || is_zero(&b) {
+                as_number(&call, m)
+            } else {
+                lowerer.wrapped_native_function(&call, m, true).map_or(Value::Operand(Operand::Function(Box::new(call))), Value::Operand)
+            };
+        }
+        if let Some((m, call)) = native_function(&b) {
+            b = if is_number(&a) || is_zero(&a) {
+                as_number(&call, m)
+            } else {
+                lowerer.wrapped_native_function(&call, m, true).map_or(Value::Operand(Operand::Function(Box::new(call))), Value::Operand)
+            };
+        }
+        (a, b)
+    };
     if (is_number(&a) || is_zero(&a)) && (is_number(&b) || is_zero(&b)) {
         let (mut a, mut b) = (number_of(rules, lowerer, a, node)?, number_of(rules, lowerer, b, node)?);
         // A floating-point literal or external floating-point item makes the comparison one in extended precision
@@ -1440,7 +1791,9 @@ fn compared_as_is(lowerer: &Lowerer, (a, a_dbcs): (Value, DbcsLiteral), relation
                                 Repr::Zoned(_) | Repr::National(_) => true,
                                 Repr::Packed | Repr::UnsignedPacked | Repr::Decimal | Repr::Binary | Repr::WholeBinary | Repr::Wrapped { .. } => any_usage,
                                 // BINARY-LONG and the like, see below, and indexes and counters of the program's own.
-                                Repr::Native { .. } | Repr::Integer { .. } => false,
+                                // [GC] A COMP-5 integer without a sign and decimals is compared by its m digits.
+                                Repr::Native { .. } => lowerer.is_native_number(p),
+                                Repr::Integer { .. } => false,
                             }
                     }
                     Kind::Floating(_) => false,
@@ -1486,6 +1839,7 @@ fn compared_as_is(lowerer: &Lowerer, (a, a_dbcs): (Value, DbcsLiteral), relation
     if a.dbcs_space().is_some() || b.dbcs_space().is_some() || a_dbcs.is() || b_dbcs.is() {
         lowerer.check_micro_focus_dbcs(&a, a_dbcs, &b, b_dbcs, node)?;
     } else if a.is_national() || b.is_national() || a.is_dbcs() || b.is_dbcs() {
+        lowerer.needs_plain_groups(&a, &b, node)?;
         let is_group = |o: &Operand| matches!(o, Operand::Item(p) if lowerer.is_plain_group(p));
         if is_group(&a) || is_group(&b) {
             (a, b) = (as_bytes(a), as_bytes(b));
@@ -1524,7 +1878,7 @@ impl Lowerer<'_> {
         }
         let is_space = |o: &Operand| matches!(o, Operand::Figurative(Figurative::Space));
         let is_characters = |o: &Operand| match o {
-            Operand::Item(p) => !p.kind.is_national() && !matches!(&*p.kind, Kind::Number(_) | Kind::Floating(_) | Kind::Pointer(_) | Kind::Object),
+            Operand::Item(p) => !p.kind.is_national() && !matches!(&*p.kind, Kind::Number(_) | Kind::Floating(_) | Kind::ExternalFloat(_) | Kind::Pointer(_) | Kind::Object),
             Operand::Text(_) => true,
             Operand::Function(f) => !f.is_national,
             _ => false,
@@ -1550,6 +1904,7 @@ impl Lowerer<'_> {
                  not known: give the encoding of the source, Shift_JIS or EUC-JP (HRCDRHCDIR2J)",
             );
         };
+        self.needs_plain_groups(&a, &b, node)?;
         let is_alphanumeric = |p: &Place| {
             let item = p.item.map(|i| &self.owner(p).program.items[i]);
             // What a function gives is a data item, elementary or a group (HRLHLHCLANU045F004, vka1742953022502).
@@ -1575,9 +1930,15 @@ impl Lowerer<'_> {
     /// relation (HRCDRHCDIR7G). Without it they are true, as such items are equal. A group can
     /// have the length 0 if its length depends on an OCCURS DEPENDING ON, or if it has no size.
     fn zero_length_false(&self, a: Operand, relation: Relation, b: Operand, node: &Rc<Tree>) -> Result<Condition> {
-        let can_be_empty = |o: &Operand| matches!(o, Operand::Item(p) if (p.varies() || p.size == 0) && self.is_plain_group(p));
+        let is_empty_group = |o: &Operand| matches!(o, Operand::Item(p) if (p.varies() || p.size == 0) && self.is_plain_group(p));
+        let is_empty_any = |o: &Operand| matches!(o, Operand::Item(p) if p.part.is_none() && self.is_any_length(p));
+        let can_be_empty = |o: &Operand| is_empty_group(o) || is_empty_any(o);
         let is_figurative = |o: &Operand| matches!(o, Operand::Figurative(_));
-        let pair = can_be_empty(&a) && (can_be_empty(&b) || is_figurative(&b)) || can_be_empty(&b) && is_figurative(&a);
+        // For ANY LENGTH only against a figurative constant, as the page names groups for the other pair.
+        let pair = is_empty_group(&a) && (can_be_empty(&b) || is_figurative(&b))
+            || is_empty_group(&b) && is_figurative(&a)
+            || is_empty_any(&a) && is_figurative(&b)
+            || is_empty_any(&b) && is_figurative(&a);
         if !pair {
             return self.texts(a, relation, b, node);
         }

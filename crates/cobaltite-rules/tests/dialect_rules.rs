@@ -48,8 +48,18 @@ fn values_are_those_of_the_questions_for_the_dialect() {
                 "MF" => ElementsAsNumbers::FixedPlace,
                 _ => ElementsAsNumbers::NotTold,
             },
+            any_length: match name {
+                "MF" if up_to(19) => AnyLength::Contained,
+                "MF" => AnyLength::Programs,
+                _ => AnyLength::NotTaken,
+            },
             omitted_and_instance_conditions: !up_to(11),
             address_of_program: !up_to(11),
+            pointers_in_move: match name {
+                "MF" if up_to(15) => PointersInMove::NotAllowed,
+                "MF" => PointersInMove::AsSet,
+                _ => PointersInMove::ByRunRules,
+            },
             commas_in_subscripts: if is(&["", "MF"]) { CommasInSubscripts::Separates } else { CommasInSubscripts::Decimal },
             concatenation: match name {
                 "MF" => Concatenation::UpTo160,
@@ -128,6 +138,7 @@ fn values_are_those_of_the_questions_for_the_dialect() {
                 _ => RepeatedParameters::NotExecuted,
             },
             most_parameters: mf.then_some(62),
+            chain: if mf { Chain::MicroFocus } else { Chain::Refused },
             call_program: match name {
                 "MF" => CallProgram::DataGeneral,
                 "IBM" => CallProgram::NotInFormat,
@@ -155,4 +166,16 @@ fn rules_of_the_dialect_follow_the_syntax_and_not_the_rule_files() {
     assert_eq!(rules.dialect().colons, Colons::Names);
     rules.syntax = Some("ISO:1985".into());
     assert_eq!(rules.dialect().string_receivers, StringReceivers::Display);
+}
+
+/// CHAIN executes only for Micro Focus; the other dialects which take it in the grammar refuse it, as they did.
+#[test]
+fn chain_is_only_micro_focus() {
+    for syntax in ["MF", "MF:COBOL-3.2", "MF:LEVEL-30", "MF:VC-4.1"] {
+        assert_eq!(with(Some(syntax)).dialect().chain, Chain::MicroFocus, "{syntax}");
+    }
+    for syntax in ["GC", "ACU", "IBM", "RM", "ISO", "FLAGOSVS", "FLAGDOSVS", "FLAGVSC2", "ICONMF"] {
+        assert_eq!(with(Some(syntax)).dialect().chain, Chain::Refused, "{syntax}");
+    }
+    assert_eq!(with(None).dialect().chain, Chain::Refused);
 }

@@ -502,7 +502,7 @@ final class CobolMarkup {
 
     /** `why_not_read` */
     private static IllegalStateException whyNotRead(CobolDescription.Fault fault, String name, byte[] bytes) {
-        return wrong(fault.getMessage().equals(CobolDescription.NOT_NUMERIC) ? CobolSql.notANumber(name, bytes) : fault.getMessage());
+        return fault.getMessage().equals(CobolDescription.NOT_NUMERIC) ? Cobol.error(wrong(CobolSql.notANumber(name, bytes))) : wrong(fault.getMessage());
     }
 
     /** `occurrences_of_table`: the number of occurrences of a table, which has to be one it can have. */
@@ -520,7 +520,7 @@ final class CobolMarkup {
     /** `Number::generated`: at least one digit before the point, and all decimals. */
     private static String generated(CobolDescription.NumberKind n, byte[] bytes, char point) {
         BigInteger value = n.get(bytes).unscaledValue();
-        if (n.repr.equals("Binary")) {
+        if (n.repr.equals("Binary") || n.repr.equals("Native") || n.repr.equals("Integer")) {
             value = value.remainder(BigInteger.TEN.pow(n.digits));
         }
         int decimals = Math.max(n.scale, 0);
@@ -545,7 +545,7 @@ final class CobolMarkup {
             default -> {
                 double number = floating.equals("Short") ? Cobol.fromComp1(text) : Cobol.fromComp2(text);
                 if (!Double.isFinite(number)) {
-                    throw new CobolDescription.Fault(CobolDescription.NOT_NUMERIC);
+                    throw Cobol.error(new CobolDescription.Fault(CobolDescription.NOT_NUMERIC));
                 }
                 value = new BigDecimal(number).round(new MathContext(digits, RoundingMode.HALF_UP));
             }
@@ -783,7 +783,7 @@ final class CobolMarkup {
             CobolDescription.Kind kind = e.place.kind;
             if (kind.is == CobolDescription.Kind.Is.NUMBER) {
                 if (g.isGnucobol && !kind.number.isValid(bytes)) {
-                    throw wrong(CobolSql.notANumber(e.name, bytes));
+                    throw Cobol.error(wrong(CobolSql.notANumber(e.name, bytes)));
                 }
                 if (g.isGnucobol && e.role == Role.ATTRIBUTE && kind.number.repr.equals("Zoned")) {
                     return new TextNode(bytes, bytes);
@@ -1145,7 +1145,7 @@ final class CobolMarkup {
             return generated(g, order, into, from, count, counts, names);
         } catch (CobolDescription.Fault fault) {
             // It does not know where it happened.
-            throw wrong(fault.getMessage());
+            throw Cobol.as(fault, fault.getMessage());
         }
     }
 
@@ -1289,13 +1289,14 @@ final class CobolMarkup {
     }
 
     /** `JsonError`: 100 for what is not valid, 101 for nothing, 102 for more after the value, and 0 for too deep. */
-    private static final class NotJson extends RuntimeException {
+    private static final class NotJson extends RuntimeException implements Cobol.Noted {
         private static final long serialVersionUID = 1L;
 
         final int code;
 
         NotJson(int code) {
             super("JSON-CODE " + code, null, false, false);
+            Cobol.Left.here();
             this.code = code;
         }
     }
@@ -1596,7 +1597,7 @@ final class CobolMarkup {
             return parsed(p, text, into, counts, outside);
         } catch (CobolDescription.Fault fault) {
             // It does not know where it happened.
-            throw wrong(fault.getMessage());
+            throw Cobol.as(fault, fault.getMessage());
         }
     }
 
@@ -1678,13 +1679,14 @@ final class CobolMarkup {
     }
 
     /** `Wrong::Code`: JSON-CODE, for text which is not for the items. */
-    private static final class NotFilled extends RuntimeException {
+    private static final class NotFilled extends RuntimeException implements Cobol.Noted {
         private static final long serialVersionUID = 1L;
 
         final int code;
 
         NotFilled(int code) {
             super("JSON-CODE " + code, null, false, false);
+            Cobol.Left.here();
             this.code = code;
         }
     }
@@ -2069,7 +2071,7 @@ final class CobolMarkup {
             return;
         }
         if (!f.isZero()) {
-            throw new CobolDescription.Fault(CobolDescription.NOT_NUMERIC);
+            throw Cobol.error(new CobolDescription.Fault(CobolDescription.NOT_NUMERIC));
         }
         putNumber(item, area, BigDecimal.ZERO);
     }

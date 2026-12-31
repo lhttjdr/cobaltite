@@ -567,6 +567,19 @@ pub fn routine(library: Option<Library>, name: &str) -> Option<&'static Routine>
     routines().iter().filter(|r| r.library == library).find(|r| if library.has_case() { r.name == name } else { r.name.eq_ignore_ascii_case(name) })
 }
 
+/// The routines of the run-time system which are in no library of a compiler, in capitals: those for unit tests, of DL/I, SQLLIB, OpenTP1 and
+/// the MQI. As `services::routines` of cobaltite-description, for those who do not know it: a test there compares both.
+pub const RUN_TIME_ROUTINES: [&str; 80] = [
+    "AIBTDLI", "CBLDCADM", "CBLDCADT", "CBLDCDAM", "CBLDCDMB", "CBLDCIST", "CBLDCJNL", "CBLDCJUP", "CBLDCLCK", "CBLDCLOG",
+    "CBLDCMCF", "CBLDCPRF", "CBLDCRAP", "CBLDCRPC", "CBLDCRSV", "CBLDCRTS", "CBLDCTAM", "CBLDCTRN", "CBLDCUTO", "CBLDCXAT",
+    "CBLTDLI", "MFUFMSG", "MFUFMSGZ", "MFUGETF", "MFU_ASSERT_FAIL", "MFU_ASSERT_FAIL_Z", "MFU_GET_FILE", "MQBACK", "MQBEGIN",
+    "MQBUFMH", "MQCB", "MQCLOSE", "MQCMIT", "MQCONN", "MQCONNX", "MQCRTMH", "MQCTL", "MQDISC", "MQDLTMH", "MQDLTMP", "MQGET",
+    "MQINQ", "MQINQMP", "MQMHBUF", "MQOPEN", "MQPUT", "MQPUT1", "MQSET", "MQSETMP", "MQSTAT", "MQSUB", "MQSUBRQ", "SQLADR",
+    "SQLGLM", "SQLGLS", "SQLNUL", "SQLPR2", "SQLPRC", "SQLROWIDGET", "TPACALL", "TPADVERTISE", "TPCALL", "TPCANCEL", "TPCONNECT",
+    "TPDISCON", "TPGETRPLY", "TPRECV", "TPRETURN", "TPSEND", "TPSVCSTART", "TPUNADVERTISE", "TXBEGIN", "TXCLOSE", "TXCOMMIT",
+    "TXINFORM", "TXOPEN", "TXROLLBACK", "TXSETCOMMITRET", "TXSETTIMEOUT", "TXSETTRANCTL",
+];
+
 /// Whether the library has the routine even if a program of the user has its name: `cobc` 3.2 calls its own one
 /// (measured, docs/evidence/README.md). For the others the program of the user is called; no page tells which one is.
 pub fn is_before_programs(library: Option<Library>, name: &str) -> bool {
@@ -614,10 +627,36 @@ pub fn listed_in_ebcdic(bytes: &[u8], library: Option<Library>) -> Option<String
 }
 
 /// Why the run ends at a `statement` of the name in an item of EBCDIC data, whose byte is the `number` of a routine and the
-/// `letter`, if nothing answers either of them.
+/// `letter`, if nothing answers either of them. For CHAIN it is [`chain_refused`] and the sentence of the byte.
 pub fn refused_in_ebcdic(library: Option<Library>, number: &str, letter: &str, statement: &str) -> Option<String> {
+    if statement == "CHAIN" {
+        let text = chain_refused(library, number, false)?;
+        return Some(format!("{text} In an item with EBCDIC data the byte is also the letter {letter}."));
+    }
     let text = refused(library, number, statement, false, Way::Run)?;
     Some(format!("{text}. In an item with EBCDIC data the byte is also the letter {letter}: a given program of that name takes its place, or [[calls]] with program = '{letter}'"))
+}
+
+/// Why the run ends at a CHAIN of this name, which nothing answered: no program, no entry point, no answer of `[[calls]]`.
+/// `None` for a missing program. `is_given`: a program of the user has the name, which the text tells only where the library
+/// is before it ([`is_before_programs`]). Only a program which is not found is the ON EXCEPTION phrase; a routine of the
+/// library is not such a program.
+pub fn chain_refused(library: Option<Library>, name: &str, is_given: bool) -> Option<String> {
+    let what = what(library, name)?;
+    let is_executed = executed(library, name).is_some();
+    let mut text = format!(
+        "not supported: CHAIN {name:?}, {what}, which Cobaltite {}. ",
+        if is_executed { ONLY_CALLED } else { "does not have" }
+    );
+    if is_given && is_before_programs(library, name) {
+        text += "cobc 3.2 takes its own routine, not the given program of that name. ";
+    }
+    text += match is_executed {
+        true => "ON EXCEPTION is not taken. ",
+        false => "It is not known whether the system of the program has it, so ON EXCEPTION is not taken. ",
+    };
+    text += "A given program of that name takes its place.";
+    Some(text)
 }
 
 /// Whether Cobaltite has some functions of the routine, for a CALL of the literal: X"AF" (HRCLRHCALL6W). The statement
@@ -847,6 +886,11 @@ mod tests {
         assert_eq!(listed_in_ebcdic(&[0x91], Some(Library::Ibm)), None);
         let text = refused_in_ebcdic(MF, "X\"91\"", "j", "CALL").unwrap();
         assert!(text.starts_with("not supported: CALL X\"91\", a routine of the Micro Focus library (prcblr, Object COBOL 4.1)") && text.ends_with("[[calls]] with program = 'j'"), "{text}");
+        let chain = refused_in_ebcdic(MF, "X\"91\"", "j", "CHAIN").unwrap();
+        assert_eq!(
+            chain,
+            "not supported: CHAIN \"X\\\"91\\\"\", a routine of the Micro Focus library (prcblr, Object COBOL 4.1), which Cobaltite does not have. It is not known whether the system of the program has it, so ON EXCEPTION is not taken. A given program of that name takes its place. In an item with EBCDIC data the byte is also the letter j."
+        );
     }
 
     /// PC_FIND_DRIVES: "only available in the DOS, Windows and OS/2 environments", fhdire of Object COBOL 4.1.20.
@@ -880,4 +924,11 @@ mod tests {
         assert_eq!(refused(GC, "X\"99\"", "CALL", false, Way::Run), None);
         assert_eq!(refused(MF, "MYPROG", "CALL", false, Way::Run), None);
     }
+    #[test]
+    fn chain_refused_tells_the_routine_and_the_phrase() {
+        let text = chain_refused(MF, "PC_PRINT_FILE", false).unwrap();
+        assert_eq!(text, "not supported: CHAIN \"PC_PRINT_FILE\", a routine of the Micro Focus library (HRCLRHCALL5R, Enterprise Developer 11.0), which Cobaltite does not have. It is not known whether the system of the program has it, so ON EXCEPTION is not taken. A given program of that name takes its place.");
+        assert!(chain_refused(MF, "NO SUCH PROGRAM", false).is_none());
+    }
+
 }

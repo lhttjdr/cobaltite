@@ -104,6 +104,7 @@
 | `check.syntax.unparsable` | 文件无法解析 |
 | `check.syntax.copybook-part` | 无法单独读取的 copybook：它是描述项或语句的一部分，或者有错误 |
 | `check.syntax.skipped` | 语法不认识、被跳过的子句 |
+| `check.syntax.not-understood` | 描述项中语法不认识、被跳过的文本 |
 | `check.preprocessing.problem` | 预处理的问题，例如找不到 copybook，或者没有读取 `COPY`、`REPLACE` 和 `EXEC SQL INCLUDE` 语句 |
 | `check.encoding.bytes` | 源程序、copybook 或成员中不是其编码字符的字节 |
 | `check.source.lone-cr` | 不结束行的 CR，其后同一行还有文字 |
@@ -160,6 +161,7 @@
 | `check.data.currency-case` | 只有大小写不同的两个货币符号 |
 | `check.data.bwz-star` | NOBWZSTAR 下图像中有 * 的项的 BLANK WHEN ZERO |
 | `check.data.blank-when-zero` | 组项（Micro Focus 屏幕的组项除外）的 BLANK WHEN ZERO，或既不是 USAGE DISPLAY 的无符号数字项、也不是数字编辑项的 BLANK WHEN ZERO |
+| `check.data.justified` | 外部浮点数据项的 JUSTIFIED |
 | `check.data.external-name` | 一个程序中两个 EXTERNAL 描述的外部名相同 |
 | `check.types.typedef-level` | 既不是 01 级也不是 77 级的项上的 TYPEDEF |
 | `check.types.typedef-filler` | 没有名字的 TYPEDEF |
@@ -186,7 +188,7 @@
 | `check.moves.literal` | 不能传送给该项的字面量 |
 | `check.moves.not-integer` | 不表示整数的文字常量传送到数字项，得到零 |
 | `check.moves.decimals` | 带小数的数传送到不接受小数的地方 |
-| `check.storage.shared` | 一条语句读取一个数据项，又改变另一个与它共用存储的数据项，用于 Micro Focus 和 IBM（[共用存储的操作数](overlapping-operands.md)） |
+| `check.storage.shared` | 一条语句读取一个数据项，又改变另一个与它共用存储的数据项；仅 IBM：`INSPECT TALLYING` 中被检查的数据项与 `BEFORE` 或 `AFTER` 后的文本（identifier-4）共用存储，即使两者都没有改变（Enterprise COBOL 6.4 Language Reference 第 387 页）；用于 Micro Focus 和 IBM（[共用存储的操作数](overlapping-operands.md)） |
 | `check.arithmetic.not-numeric` | 算术运算里不是数的东西 |
 | `check.arithmetic.not-integer` | 需要整数的地方不是整数 |
 | `check.compare.kinds` | 不能互相比较的两种数据项的比较 |
@@ -213,9 +215,11 @@
 | `check.calls.missing` | 被使用、但没有给出或为 OMITTED 的形参 |
 | `check.calls.passing` | 需要 BY REFERENCE 却是 BY VALUE，或反过来 |
 | `check.calls.size` | 比形参短的实参 |
+| `check.calls.parameter` | 形参是另一个程序的数据项，因此不知道对实参做了什么 |
 | `check.calls.numbers` | 形式、小数位或字节序与形参不同的数值实参 |
 | `check.calls.routine` | 对编译器库例程的调用，其页面不允许 |
 | `check.calls.literal` | 编译器不接受或不这样传递的常量实参 |
+| `check.calls.chain` | 目标程序或参数不能用于该语句的 CHAIN，运行到该处就会结束 |
 | `check.functions.name` | 源文件中的函数没有写在 REPOSITORY 中，或定义在引用之后（[用户函数](functions.md)） |
 | `check.functions.header` | 函数的首部没有 RETURNING，或返回项不符合其页面的规定 |
 | `check.functions.argument` | 函数的实参不能用于其形参 |
@@ -226,12 +230,12 @@
 | `check.sort.repeated` | MERGE 两次指定的文件 |
 | `check.objects.invoked` | INVOKED 的 verb-signature 没有 `<OBJECT>`、`<SELF>`、`<THIS>` 之一，或有不止一个（HRLHLHOOXT08） |
 | `check.objects.invoked-place` | INVOKED 出现在既不是外部类的方法、也不是调用原型的单元的 PROCEDURE DIVISION 首部（HRLHLHOOXT08） |
-| `check.objects.inherited-data` | 类以 WITH DATA 得到的数据：因另一个类的源程序找不到、有好几个、无法读取、就是同一个源程序或又反过来取得数据而未知，或不能继承（15.2.1、HRLHLHOOXT02） |
+| `check.objects.inherited-data` | 类以 WITH DATA 得到的数据：因另一个类的源程序找不到、有好几个、无法读取、就是同一个源程序或又反过来取得数据而未知，或不能继承（15.2.1、HRLHLHOOXT02）；还有源程序只读取了一种平台分支的类（[条件](directives.md#if-和-if-的条件)） |
 | `check.cics.commarea-size` | COMMAREA 与 DFHCOMMAREA 长度不同 |
 | `check.sql.sqlca-not-filled` | 整体移动或传递的 SQLCA，其中有的字段不填写或值可能未知（[SQL](input/sql.md#整个-sqlca)） |
 | `check.unsupported.feature` | Cobaltite 不支持的，或规则没有说明的 |
-| `run.program.letters` | 使用 CASE 时，只按不带引号的名字的一种读法才能找到程序的 CALL、CANCEL、SET ... TO ENTRY 或 ADDRESS OF PROGRAM |
-| `run.program.shared-name` | 使用了多个程序或入口点共有的名字的 CALL、CANCEL、SET ... TO ENTRY 或 ADDRESS OF PROGRAM |
+| `run.program.letters` | 同时使用 `NOCASE` 和 `FOLD-CALL-NAME"LOWER"` 时，`SET ... TO ENTRY` 或 `ADDRESS OF PROGRAM` 中带大写字母的名字，可能使运行以 `UCA082` 结束 |
+| `run.program.shared-name` | 使用了多个程序或入口点共有的名字的 CALL、CHAIN、CANCEL、SET ... TO ENTRY 或 ADDRESS OF PROGRAM；对 Micro Focus，如果[其中一个文件叫这个名字](program-names.md#a-copy-of-a-program)，CALL、CHAIN 和 CANCEL 不算 |
 | `run.program.not-executable` | 源程序里无法执行的内容 |
 | `run.program.inherited-data` | 无法继承的类的数据 |
 | `run.rules.assumed` | 程序的行为所依赖的、只是假定的规则 |
@@ -267,7 +271,7 @@
 
 `check --json --for run,compile,java` 还会报告这三个命令在执行之前拒绝的全部内容。三个命令可以只写其中几个。什么都不会执行，也不需要 clang 和 javac。
 
-- 不加 `--for` 时，check 只做分析：不能执行的内容不影响它的结果和退出码。
+- 不加 `--for` 时，check 只做分析：不能执行的内容不影响它的结果和退出码，除非 check 自己就能发现，例如[它不认识的描述项文本](source-units.md#a-copybook-which-is-a-part-of-an-entry)。
 - 加了 `--for` 时，每个拒绝都是 `error`，退出码为 1。代理可以在运行程序之前把它们全部改好，或者设置策略（[unspecified-behaviour.md](../unspecified-behaviour.md)）。
 - `--for` 必须和 `--json` 一起用。
 
@@ -324,8 +328,9 @@ cobaltite check --json --dialect mf --for run,compile,java P.cbl
 - check 自己发现的错误（例如没有定义的名字）不会重复报告，只是加上 `refused_by`。
 - 策略接受的点是警告，与 `run` 给出的相同，不算拒绝。
 - 对 Cobaltite 没有的[编译器库例程](library-routines.md)的 `CALL` 不算拒绝，因为运行只在到达它时结束。使用 `--for` 时，提示 `CAL003` 的严重程度是 `[lint]` 中该规则的严重程度，默认为 `warning`；警告或错误时退出码为 1。
-- `CALL`、`CANCEL`、`SET ... TO ENTRY` 或 `ADDRESS OF PROGRAM` 使用多个程序或入口点共有的名字时，也是警告（`run.program.shared-name`），没有 `refused_by`：只有运行到该处才会结束（[program-names.md](program-names.md#as-with-the-name-of-another-program)）。
-- 使用 Micro Focus 的指令 `CASE` 时，如果 `CALL`、`CANCEL`、`SET ... TO ENTRY` 或 `ADDRESS OF PROGRAM` 的结果取决于不带引号的程序名的大小写，也是警告（`run.program.letters`），没有 `refused_by`：运行到该处可能以 `UCA082` 结束，但之前的 `CALL` 可能已经确定了名字（[program-names.md](program-names.md#small-letters-with-case)）。策略接受该点时没有警告，名字在数据项中时也没有。没有输入描述时，`check` 不知道其中的 `[[calls]]` 应答哪些名字：对这种名字的 `CALL` 也可能使运行结束。
+- Micro Focus 中用字面量指定程序的 `CHAIN`，如果运行到该处必定结束，就是种类为 `problem` 的错误（`check.calls.chain`），只在 `--for run` 或 `compile` 时给出，退出码为 1。它没有 `refused_by`，也不计入 `refused`：这些命令会启动程序，没有运行到该 `CHAIN` 的运行照常结束。“必定”是对给出的文件而言：操作数个数、头部的 `RETURNING`、`BY VALUE` 或没有固定长度的参数、以入口点作为名字，以及 `MOVE` 不能移到参数的操作数（[calls.md](calls.md#chain-using-停止或得到另一个值的程序)）。取决于值的情况、数据项中的名字和没有给出的程序都不报告。
+- `CALL`、`CHAIN`、`CANCEL`、`SET ... TO ENTRY` 或 `ADDRESS OF PROGRAM` 使用多个程序或入口点共有的名字时，也是警告（`run.program.shared-name`），没有 `refused_by`：只有运行到该处才会结束（[program-names.md](program-names.md#as-with-the-name-of-another-program)）。
+- 同时使用 `NOCASE` 和 `FOLD-CALL-NAME"LOWER"` 时，名字中有大写字母的 `SET ... TO ENTRY` 或 `ADDRESS OF PROGRAM` 是警告（`run.program.letters`），没有 `refused_by`：运行到该处可能以 `UCA082` 结束（[program-names.md](program-names.md#small-letters-with-case)）。策略接受该点时没有警告，名字在数据项中时也没有。使用 `CASE` 的 `CALL`、`CANCEL` 或 `SET` 不会有这样的警告：使用 `CASE` 时名字按原样。输入描述的 `[[calls]]` 中的名字按程序的规则区分大小写：在 UNIX 上从级别 16 起和只写 `MF` 时 `CASE` 为默认值，大小写不同的名字不再有答复；使用 `NOCASE` 或写出相同的大小写即可恢复（[程序名](program-names.md#the-default-on-unix)）。
 
 对象 `for` 为每个写出的命令各有一项：
 
@@ -359,7 +364,7 @@ cobaltite check --json --dialect mf --for run,compile,java P.cbl
 | `file` | 文本所在的文件：相对项目（`--project`），否则相对当前目录，用 `/` 分隔。文本在 copybook 里时就是那个 copybook。不在该目录下的文件保留完整路径 |
 | `line`、`column` | 文本开始处，都从 1 起算。column 是该字符在物理行里的位置，按字符计（不按 UTF-8 字节）：固定格式下 A 区从第 8 列开始 |
 | `end_line`、`end_column` | 最后一个字符，包含在内。不知道时，或文本结束在另一个 copybook 里时省略 |
-| `copy` | 文本经过的 COPY 语句（以及 EXEC SQL INCLUDE 语句），程序里的那条在前。每项是该语句的 `{"file", "line", "column"}`。文本不来自 copybook 时为 `[]` |
+| `copy` | 把文本复制进来的语句，程序里的那条在前：`COPY`、`EXEC SQL INCLUDE`、`-INC` 和 `++INCLUDE`。每项是该语句的 `{"file", "line", "column"}`。文本不来自 copybook 时为 `[]` |
 
 COPY 链需要 `--preprocess`。没有它就不读 copybook，其中的文本也不检查。
 
@@ -417,9 +422,9 @@ COPY 链需要 `--preprocess`。没有它就不读 copybook，其中的文本也
 | `end` | 发生了什么 | `exit` |
 |---|---|---|
 | `returned` | 运行单元结束：STOP RUN，或第一个程序的 GOBACK | 返回码：低 8 位，在 Windows 上是[整个数](status.md#the-exit-status-on-windows) |
-| `error` | 程序做了错误的事，或做了不支持的事；`failure` 说明是什么、在哪里 | 3 |
+| `error` | 程序做了错误的事，或做了不支持的事；`failure` 说明是什么、在哪里 | [Micro Focus 的运行时错误](status.md#a-run-time-error-ends-with-255)为 255，在 Windows 上为 32；其他为 3 |
 | `input` | 输入描述与程序不符；什么也没执行 | 3 |
-| `output` | 程序显示的内容无法写出 | 3 |
+| `output` | 程序显示的内容无法写出 | 与 `error` 相同 |
 | `not-run` | 源程序有错误，或有无法执行的内容；什么也没执行 | 1 |
 
 - `return_code`：运行单元结束时的返回码（RETURN-CODE），否则为 `null`。
@@ -461,7 +466,7 @@ COPY 链需要 `--preprocess`。没有它就不读 copybook，其中的文本也
   - `statement`：语句在程序中的文本，只有上述密码除外。
   - `position`：语句所在位置，与运行时错误相同，带 `copy`。
 
-run 的退出码就是返回码，所以 1、2、3 也可能是返回码，要看 `end` 才能区分。没有 `--json` 时退出码相同：命令行或描述有误为 2，源程序无法读取为 3，这两种情况都没有文档。
+run 的退出码就是返回码，所以 1、2、3、32、255 也可能是返回码，要看 `end` 才能区分。没有 `--json` 时退出码相同：命令行或描述有误为 2，源程序无法读取为 3，这两种情况都没有文档。
 
 ## test 的文档
 

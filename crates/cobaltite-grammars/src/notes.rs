@@ -148,7 +148,7 @@ impl NoteText {
             tail.extend(d.as_token().cloned());
         }
         let tags: Vec<Tag> = plain.tags().iter().collect();
-        let tail = tokens::join(&tail, &tags).as_replacing(plain.replaced());
+        let tail = tokens::join(&tail, &tags);
         parts.extend(TokenSeparationLogic::apply(&tail));
         parts
     }

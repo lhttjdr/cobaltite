@@ -1,6 +1,11 @@
 #!/usr/bin/env python3
 """tests-for.py [<base> [<commit>]]   the test commands which the changes of a worktree need, and why
-tests-for.py --check                checks tests-for.tsv: every source file has a line, every test in it exists
+tests-for.py --plan [<base>]        the same for a script (join_check.py): crate, file of tests (* all, --lib), ids of cases or -, functions; what needs
+                                    a database, and golden and three_ways, are in lines which begin with #
+tests-for.py --check                checks tests-for.tsv: every source file has a line, every test in it exists; and that each table of
+                                    cases (tests/*_cases.txt) is read by a test which is found by its name
+
+Where main has a newer tests-for.tsv than the branch, its lines count too.
 
 Run in a worktree. Compares the files as they are now, committed or not, with the merge base with <base> (main); with
 <commit> what that commit has. Only what the change itself needs is told: the changed cases, the changed test functions and
@@ -234,10 +239,11 @@ class Sources:
             out += self.areas[t] if t.startswith("@") else [t]
         return list(OrderedDict.fromkeys(out)) if keys else None
 
-    def wrong(self, tree):
+    def wrong(self, tree, newest=None):
+        """`newest`: the table with the lines of main; a source which has its line there is not missing."""
         sources = [f for f in tree.files if SOURCE.fullmatch(f) and f.rsplit("/", 1)[1] != "Cargo.toml"]
         for f in sorted(sources):
-            if self.tests(f) is None:
+            if (newest or self).tests(f) is None:
                 yield f"{f} has no line"
         for k in self.lines:
             if not any(f.startswith(k) for f in sources):
@@ -256,6 +262,33 @@ class Sources:
                     yield f"{key}: there is no {t}"
 
 
+def newest_table(tree, commit=None):
+    """The table of the tree, with what main changed in its own since the branch was cut: a line comes from main unless the branch changed it."""
+    def show(at):
+        r = subprocess.run(["git", "show", f"{at}:{TABLE}"], capture_output=True)
+        return r.stdout.decode("utf-8", "replace").replace("\r", "") if r.returncode == 0 else ""
+
+    def lines(text):
+        return dict(line.split("\t", 1) for line in text.split("\n") if line and not line.startswith("#"))
+
+    own = tree.read(TABLE).replace("\r", "")
+    r = subprocess.run(["git", "merge-base", "main", commit or "HEAD"], capture_output=True, text=True)
+    if r.returncode or not own:
+        return own
+    main, base = show("main"), show(r.stdout.strip())
+    return own if main in ("", base) else as_text(joined(lines(base), lines(own), lines(main)))
+
+
+def joined(base, own, main):
+    """A merge of three tables by their keys, in which the branch wins."""
+    out = {**main, **{k: v for k, v in own.items() if base.get(k) != v}}
+    return {k: v for k, v in out.items() if k in own or k not in base}
+
+
+def as_text(table):
+    return "".join(f"{k}\t{v}\n" for k, v in table.items())
+
+
 # ---- what is needed ----
 
 
@@ -269,14 +302,14 @@ class Needed:
         if not commit:
             changed |= set(git("ls-files", "-z", "--others", "--exclude-standard").split("\0"))
         self.files = sorted(filter(None, changed))
-        self.sources = Sources(self.tree.read(TABLE) or open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "tests-for.tsv"), encoding="utf-8").read())
+        self.sources = Sources(newest_table(self.tree, commit) or open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "tests-for.tsv"), encoding="utf-8").read())
         self.crates = defaultdict(list)     # crate -> reasons: all its tests
         self.whole = defaultdict(list)      # (crate, target) -> reasons: all tests of a file
         self.some = defaultdict(dict)       # (crate, target) -> test -> reasons
         self.cases = defaultdict(dict)      # (crate, target, test) -> id -> reasons
         self.databases = defaultdict(list)  # test at a database -> reasons
         self.others = OrderedDict()         # command -> reasons
-        self.statements, self.ways = set(), {}
+        self.statements, self.ways, self.selecting = set(), {}, {}
         self.notes, self.unknown = [], []
 
     def lines(self, path):
@@ -292,8 +325,11 @@ class Needed:
     # -- tests by name
 
     def takes_cases(self, root, test):
-        """Whether a test can be told which cases to run: it reads COBALTITE_CASES itself or by the helper `selected`."""
-        return "COBALTITE_CASES" in test.text or "selected" in test.uses and any("COBALTITE_CASES" in self.tree.read(f) for f in self.tree.binaries()[root])
+        """Whether a test can be told which cases to run: it reads COBALTITE_CASES itself or by the helper `selected`, also through others."""
+        if root not in self.selecting:
+            here = any("COBALTITE_CASES" in self.tree.read(f) for f in self.tree.binaries()[root])
+            self.selecting[root] = {id(i) for i in self.tree.tests_using(root, lambda i: "COBALTITE_CASES" in i.text or "selected" in i.uses, "COBALTITE_CASES")} if here else set()
+        return id(test) in self.selecting[root]
 
     def test(self, root, test, why, ids=()):
         crate, target = package(root), root.rsplit("/", 1)[1][:-3]
@@ -313,7 +349,7 @@ class Needed:
     def named(self, cell, row, why):
         """A test as a table of design/cases names it: `file::function`, a case in brackets or a mark behind it."""
         path, _, name = re.sub(r" \((ignored|windows)\)$", "", cell).partition("::")
-        name = name.split("[")[0]
+        name, _, case = name.partition("[")
         if cell.endswith("(windows)"):
             return self.notes.append(f"{name} runs on Windows only, on GitHub ({why})")
         if "/src/" in path:
@@ -322,7 +358,8 @@ class Needed:
         for root, files in self.tree.binaries().items():
             for test in self.tree.rust_of(path).items if path in files else []:
                 if test.is_test and test.name == name:
-                    self.test(root, test, why, self.programs_of(row, root))
+                    # `compile.rs::…[x.cbl]`: the case is the program, not the row.
+                    self.test(root, test, why, [case[:-5]] if case.endswith(".cbl]") else self.programs_of(row, root))
                     return None
         if path.endswith(".sh"):
             return self.others.setdefault(f"bash {path}", []).append(why)
@@ -343,7 +380,8 @@ class Needed:
                 if path not in self.tree.files:
                     self.notes.append(f"{path} is gone: nothing is told of it")
             elif path in (TABLE, "tools/dev/tests-for.py"):
-                self.others.setdefault("python3 tools/dev/tests-for.py --check", []).append(path)
+                for command in ("tests-for.py --check", "tests_for_test.py"):
+                    self.others.setdefault(f"python3 tools/dev/{command}", []).append(path)
             elif re.fullmatch(r"design/cases/.*\.tsv", path):
                 self.table(path)
             elif path.startswith(("docs/", "design/")) or path.endswith(".md"):
@@ -359,11 +397,17 @@ class Needed:
                 self.others.setdefault("cargo check --locked --workspace --tests", []).append(path)
             elif SOURCE.fullmatch(path):
                 self.source(path)
-            elif path.startswith("tools/") and path.endswith(("_test.py", "precheck.py")):
-                self.others.setdefault("python3 tools/dev/precheck_test.py", []).append(path)
+            elif path.startswith("tools/dev/") and (tests := self.of_script(path)):
+                for t in tests:
+                    self.others.setdefault(f"python3 {t}", []).append(path)
             else:
                 self.unknown.append(path)
         return self
+
+    def of_script(self, path):
+        """The tests of a script: `<name>_test.py`, and that of precheck.py, which uses the others."""
+        stem = path[:-3].removesuffix("_test") if path.endswith(".py") else ""
+        return [t for t in dict.fromkeys((f"{stem}_test.py", "tools/dev/precheck_test.py" if stem.endswith(("precheck", "ways")) else "")) if t in self.tree.files]
 
     def table(self, path):
         self.whole["cobaltite-rules", "design_cases"].append(path)
@@ -372,6 +416,14 @@ class Needed:
             if before.get(i, ("",))[0] != line:
                 for t in tests:
                     self.named(t, i, i)
+        # Those which compare the table with its programs. Those which run the programs are named by the rows.
+        name = path.rsplit("/", 1)[1][:-4]
+        whole = re.compile(rf'["/]{re.escape(name)}{"(?:.tsv)?" if "-" in name else ".tsv"}"')
+        run = {t.split("::")[-1].split("[")[0].split(" ")[0] for _, tests in now.values() for t in tests}
+        for root in self.tree.roots:
+            for test in self.tree.tests_using(root, lambda i: whole.search(i.text), name):
+                if test.name not in run:
+                    self.test(root, test, path)
 
     def page(self, path):
         self.others.setdefault(f"{CARGO} {DOCUMENTS}", []).append(path)
@@ -432,6 +484,7 @@ class Needed:
             ids = [i for i in now if i and before.get(i) != now[i]]
             if before.get("", "") == now[""] or not before[""]:
                 return self.of_file(path, name, ids)
+            return self.of_file(path, name, ())  # the head is of all cases
         if name.endswith(".cbl") and self.is_compared(path):
             self.ways[path] = path
         if folder.endswith("/tests/oracle-statements") and self.statement(folder, stem.removesuffix("-after"), path):
@@ -460,12 +513,15 @@ class Needed:
     def of_file(self, path, name, ids):
         """The tests which name a file, and those which read the folder it is in; whether there is one."""
         quoted = re.compile(rf'["/]{re.escape(name)}(?=["/\\.#])')
+        if name.endswith("_cases.txt"):  # some tests name it without `.txt`
+            name = name[:-4]
+            quoted = re.compile(rf'["/]{name}(?:\.txt)?(?=["/\\#])')
         found, folder = 0, path
         for root in self.tree.roots:
             for test in self.tree.tests_using(root, lambda i: quoted.search(i.text), name) if package(root) in (package(path), "cobaltite-java") else []:
                 self.test(root, test, path, ids)
                 found += 1
-        if name.endswith("_cases.txt"):
+        if name.endswith("_cases"):
             return found
         # Nearest folder first: tests which take all that is in it.
         while not (folder := folder.rsplit("/", 1)[0]).endswith("/tests"):
@@ -578,6 +634,16 @@ class Needed:
             only = f"COBALTITE_STATEMENTS={os.path.commonprefix(sorted(self.statements))} " if self.statements and test == "statements_of_pro_cobol" else ""
             yield f"{only}COBALTITE_ORACLE_SUITES=oracle bash tools/oracle-test.sh {test}", f"needs a database: {short(why)}"
 
+    def plan(self):
+        """(crate, target or *, ids or -, functions) of all which cargo test runs without a database, and what is left out."""
+        out = [(crate, "*", "-", "") for crate in self.crates] + [(crate, target, "-", "") for crate, target in self.whole]
+        is_whole = lambda crate, target: crate in self.crates or (crate, target) in self.whole
+        out += [(c, t, "-", " ".join(tests)) for (c, t), tests in self.some.items() if not is_whole(c, t)]
+        out += [(c, t, ",".join(ids), test) for (c, t, test), ids in self.cases.items() if not is_whole(c, t) and test not in self.some.get((c, t), {})]
+        left = [f"{name}: needs a database" for name in self.databases] + [f"{c}: left to the full test" for c in self.others if "golden" in c]
+        left += ["three_ways: left to the full test"] if self.ways or any(o[1] == "three_ways" for o in out) else []
+        return sorted(o for o in out if o[1] != "three_ways"), left
+
     def features(self, crate, target):
         """The option for a file of tests which is empty without a feature: cargo runs none of its tests then, and says ok."""
         for root in self.tree.roots:
@@ -596,15 +662,30 @@ class Needed:
         return "\n".join(out)
 
 
+def unread_tables(tree):
+    """The files of cases which no test function names, in full or without `.txt`: a change of one would name no test."""
+    texts = {root: "\n".join(tree.read(f) for f in files) for root, files in tree.binaries().items()}
+    for path in sorted(f for f in tree.files if re.fullmatch(r"(crates|apps)/[^/]+/tests/\w+_cases\.txt", f)):
+        name = path.rsplit("/", 1)[1][:-4]
+        roots = [r for r, text in texts.items() if name in text and package(r) == package(path)]
+        found = re.compile(rf'["/]{name}(?:\.txt)?"')
+        if not any(tree.tests_using(r, lambda i: found.search(i.text), name) for r in roots):
+            yield f"{path}: no test names it, so a change of its cases names no test"
+
+
 def main(args):
     if args[:1] in (["-h"], ["--help"]) or len(args) > 2:
         sys.exit(__doc__)
     os.chdir(git("rev-parse", "--show-toplevel").strip())
     if args == ["--check"]:
         tree = Tree()
-        wrong = list(Sources(tree.read(TABLE)).wrong(tree))
+        wrong = list(Sources(tree.read(TABLE)).wrong(tree, Sources(newest_table(tree)))) + list(unread_tables(tree))
         print("\n".join(wrong) or "every source file has its tests")
         sys.exit(bool(wrong))
+    if args[:1] == ["--plan"]:
+        plan, left = Needed(args[1] if len(args) > 1 else "main", None).look().plan()
+        print(*("\t".join(p) for p in plan), *(f"# {line}" for line in left), sep="\n")
+        return
     needed = Needed(args[0] if args else "main", args[1] if len(args) > 1 else None).look()
     print(needed.told())
     sys.exit(1 if needed.unknown else 0)

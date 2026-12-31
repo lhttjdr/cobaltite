@@ -122,6 +122,11 @@ impl Translator<'_> {
                 let full = format!("Cobol.extremeText({order}{}, {})", call.function == TextFunction::Maximum, fulls.join(", "));
                 return self.with_part(call, Text { code: format!("Cobol.strip({full})"), full, size, is_constant: false, varies });
             }
+            (TextFunction::NativeDigits { digits, truncate, is_little }, all) => {
+                let text = self.all_texts(all)?.remove(0);
+                let full = format!("Cobol.nativeDigits({}, {digits}, {truncate}, {is_little})", text.full);
+                return self.with_part(call, Text { code: format!("Cobol.strip({full})"), full, size: digits as usize, is_constant: false, varies: text.varies });
+            }
             (TextFunction::TrimCharacter, all) => {
                 let texts = self.all_texts(all)?;
                 let full = format!("Cobol.trimCharacter({}, {})", texts[0].full, texts[1].full);
@@ -170,7 +175,8 @@ impl Translator<'_> {
             | TextFunction::ShownArgument
             | TextFunction::ShownAbsolute
             | TextFunction::AsStored
-            | TextFunction::TrimCharacter => unreachable!("is done already"),
+            | TextFunction::TrimCharacter
+            | TextFunction::NativeDigits { .. } => unreachable!("is done already"),
             TextFunction::UpperCase => (of("upperCase", &text.code), of("upperCase", &text.full), text.varies),
             TextFunction::LowerCase => (of("lowerCase", &text.code), of("lowerCase", &text.full), text.varies),
             TextFunction::Reverse => {
@@ -315,7 +321,11 @@ impl Translator<'_> {
                 Num::new(format!("{}.length()", text.full), PRIMARY, Type::Int, text.size as u128, 0, false)
             }
             NumberFunction::Length => Num::literal(Decimal::new(text.size as i128, 0)),
-            NumberFunction::Ord if text.varies || text.size != 1 => {
+            NumberFunction::Ord
+                if text.varies
+                    || text.size != 1
+                        && self.ir.unused_half != cobaltite_runtime::UnusedHalf::LeftOut =>
+            {
                 return self.no("FUNCTION ORD of something which is not always one character");
             }
             NumberFunction::Ord => match self.collation().filter(|_| self.ir.rules.numbers_by_collation) {
@@ -767,20 +777,21 @@ fn function_name(function: NumberFunction) -> String {
 }
 
 impl Translator<'_> {
-    /// One which has no exact result, or RANDOM, by the rules of GnuCOBOL, and with 40 digits by those of Micro Focus
-    /// (the point UAR012). Nothing for others.
+    /// One which has no exact result, or RANDOM, by the rules of GnuCOBOL, and with the register of 40 digits and
+    /// a result of 39 digits for Micro Focus (HRLHLHCLANU038, pzm1742953020927). Nothing for others.
     fn approximated(&mut self, call: &NumberCall) -> Result<Option<Num>> {
+        let is_forty = self.is_forty();
         let (mut method, needs_decimals) = match call.function {
             NumberFunction::Elementary(e) => (elementary(e), false),
             NumberFunction::Pi => ("pi", false),
             NumberFunction::Random => ("random", false),
-            NumberFunction::Mean => ("mean", true),
-            NumberFunction::Median => ("median", true),
-            NumberFunction::Midrange => ("midrange", true),
-            NumberFunction::Variance => ("variance", true),
-            NumberFunction::StandardDeviation => ("standardDeviation", true),
-            NumberFunction::Annuity => ("annuity", true),
-            NumberFunction::PresentValue => ("presentValue", true),
+            NumberFunction::Mean => (if is_forty { "mfMean" } else { "mean" }, true),
+            NumberFunction::Median => (if is_forty { "mfMedian" } else { "median" }, true),
+            NumberFunction::Midrange => (if is_forty { "mfMidrange" } else { "midrange" }, true),
+            NumberFunction::Variance => (if is_forty { "mfVariance" } else { "variance" }, true),
+            NumberFunction::StandardDeviation => (if is_forty { "mfStandardDeviation" } else { "standardDeviation" }, true),
+            NumberFunction::Annuity => (if is_forty { "mfAnnuity" } else { "annuity" }, true),
+            NumberFunction::PresentValue => (if is_forty { "mfPresentValue" } else { "presentValue" }, true),
             _ => return Ok(None),
         };
         let (mut all, mut codes) = (Vec::new(), Vec::new());
@@ -791,7 +802,7 @@ impl Translator<'_> {
             (all, codes) = (numbers, vec![array]);
             // The first one is the rate.
             if call.function == NumberFunction::PresentValue {
-                method = "presentValueOfAll";
+                method = if is_forty { "mfPresentValueOfAll" } else { "presentValueOfAll" };
             }
         }
         let given = if codes.is_empty() { &call.numbers[..] } else { &[] };
@@ -802,10 +813,18 @@ impl Translator<'_> {
             all.push(n);
         }
         let code = format!("Functions.{method}({})", codes.join(", "));
+        // The elementary functions are computed exactly and cut to the register of 40 digits.
+        let code = if is_forty && matches!(call.function, NumberFunction::Elementary(_) | NumberFunction::Pi) {
+            format!("Cobol.forty({code})")
+        } else {
+            code
+        };
+        // A numeric function result of ARITHMETIC"MF" is cut to 39 digits (HRLHLHCLANU038, pzm1742953020927),
+        // RANDOM too (its 15 decimals do not change).
+        let code = if is_forty && call.function.is_approximate_decimal() { format!("Cobol.thirtyNine({code})") } else { code };
         if call.function == NumberFunction::Random {
             return Ok(Some(Num::new(code, PRIMARY, Type::Big, power(RANDOM_DECIMALS) - 1, RANDOM_DECIMALS, false)));
         }
-        let code = if self.is_forty() { format!("Cobol.forty({code})") } else { code };
         let largest = all.iter().map(|n| n.whole).max().unwrap_or(0);
         // No result is larger than this.
         let whole = match call.function {

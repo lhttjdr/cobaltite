@@ -2,7 +2,7 @@
 //! for groups which are used as a whole.
 
 use cobaltite_ir::{Place, Rules};
-use cobaltite_runtime::{Decimal, Floating, Kind, Number, Repr, SignPlace};
+use cobaltite_runtime::{Decimal, ExternalFloat, Floating, Kind, Number, PointChar, Repr, SignChar, SignPlace};
 use cobaltite_semantics::{ItemId, Usage};
 
 use crate::areas::{assigned, characters_setter, text_of_number};
@@ -90,19 +90,61 @@ pub(crate) enum Format {
     /// `true`: a binary item whose bytes can hold more than its PICTURE, see [`Program::filled`].
     Fixed(Number, bool),
     Floating(Floating),
+    /// [MF] An external floating-point item (HRLHLHPDF40G): its bytes are a Java String, as those of PIC X.
+    ExternalFloat(ExternalFloat),
+}
+
+/// [MF] An external floating-point description from its analysed picture.
+pub(crate) fn external_float_of_picture(picture: &cobaltite_semantics::Picture) -> Option<ExternalFloat> {
+    if picture.category != cobaltite_semantics::Category::ExternalFloat {
+        return None;
+    }
+    let sign = if picture.text.starts_with('-') { SignChar::Minus } else { SignChar::Plus };
+    let after_e = picture.text.split_once('E').map_or("", |(_, after)| after);
+    let exponent_sign = if after_e.starts_with('-') { SignChar::Minus } else { SignChar::Plus };
+    let digits = u8::try_from(picture.digits).ok()?;
+    let before = u8::try_from(picture.digits as i32 - picture.scale).ok()?;
+    let point = if picture.text.contains('.') || picture.text.contains(',') { PointChar::Actual } else { PointChar::Assumed };
+    Some(ExternalFloat::new(digits, before, point, sign, exponent_sign))
+}
+
+/// The Java expression which makes the description of an external floating-point item.
+pub(crate) fn ext_float_constructor(e: &ExternalFloat) -> String {
+    format!(
+        "new Cobol.ExtFloat({}, {}, {}, {}, {})",
+        e.digits,
+        e.before,
+        e.point == PointChar::Actual,
+        e.sign == SignChar::Plus,
+        e.exponent_sign == SignChar::Plus
+    )
+}
+
+/// The external floating-point kind of a place, if it is one.
+pub(crate) fn external_float_of(p: &Place) -> Option<ExternalFloat> {
+    match &*p.kind {
+        Kind::ExternalFloat(e) => Some(*e),
+        _ => None,
+    }
 }
 
 impl Format {
     /// How the bytes of a place are read and written. Its field can have a larger type than this tells: see
     /// [`Translator::format_of`].
     pub fn of(p: &Place) -> Option<Format> {
-        number_of(p).map(|n| Format::Fixed(storage(n), false)).or_else(|| floating_of(p).map(Format::Floating))
+        number_of(p)
+            .map(|n| Format::Fixed(storage(n), false))
+            .or_else(|| floating_of(p).map(Format::Floating))
+            .or_else(|| external_float_of(p).map(Format::ExternalFloat))
     }
 
     pub fn of_item(rules: &Rules, p: &Program, item: ItemId) -> Option<Format> {
         let i = &p.items[item];
         if let Some((first, _)) = i.renames.filter(|(a, b)| a == b) {
             return Format::of_item(rules, p, first);
+        }
+        if let Some(e) = i.picture.as_ref().and_then(external_float_of_picture).filter(|_| rules.surroundings == cobaltite_rules::Surroundings::MicroFocus) {
+            return Some(Format::ExternalFloat(e));
         }
         match i.usage {
             Usage::Float if has_floats(rules) => Some(Format::Floating(Floating::Short)),
@@ -117,16 +159,19 @@ impl Format {
         match self {
             Format::Fixed(n, _) => Kind::Number(n),
             Format::Floating(f) => Kind::Floating(f),
+            Format::ExternalFloat(e) => Kind::ExternalFloat(e),
         }
     }
 
-    /// The type of its field, if there is one.
+    /// The type of its field, if there is one. An external floating-point item has none here: its field is a String, as
+    /// that of an item of characters (see [`crate::data::is_text`]).
     pub fn java(self, size: usize) -> Option<&'static str> {
         match self {
             Format::Fixed(n, is_filled) => Some(field_type(&n, size, is_filled)?.0.name()),
             Format::Floating(Floating::Short) => Some("float"),
             Format::Floating(Floating::Long) => Some("double"),
             Format::Floating(_) => Some("HexFloat"),
+            Format::ExternalFloat(_) => None,
         }
     }
 
@@ -138,6 +183,7 @@ impl Format {
             Format::Floating(Floating::Long) => Some(format!("Cobol.comp2({value})")),
             Format::Floating(Floating::HexadecimalShort) => Some(format!("{value}.comp1()")),
             Format::Floating(Floating::HexadecimalLong) => Some(format!("{value}.comp2()")),
+            Format::ExternalFloat(_) => Some(value.to_string()),
         }
     }
 
@@ -149,6 +195,8 @@ impl Format {
             Format::Floating(Floating::Long) => Some(format!("Cobol.fromComp2({text})")),
             Format::Floating(Floating::HexadecimalShort) => Some(format!("HexFloat.fromComp1({text})")),
             Format::Floating(Floating::HexadecimalLong) => Some(format!("HexFloat.fromComp2({text})")),
+            // The bytes of an external floating-point item are a String, as those of PIC X: a parameter keeps them.
+            Format::ExternalFloat(_) => Some(text.to_string()),
         }
     }
 
@@ -166,6 +214,8 @@ impl Format {
                     _ => format!("{:?}", f64::from_le_bytes(bytes.try_into().expect("8 bytes"))),
                 })
             }
+            // The stored characters of an external floating-point item.
+            Format::ExternalFloat(_) => Some(crate::texts::quoted(bytes)),
         }
     }
 
@@ -173,6 +223,8 @@ impl Format {
         match self {
             Format::Fixed(n, is_filled) => Some(constant(Decimal::ZERO, field_type(&n, size, is_filled)?.0)),
             Format::Floating(f) => Some(if f.is_hexadecimal() { hexadecimal::ZERO } else { "0" }.into()),
+            // A String field without a value is "", which is read padded with spaces.
+            Format::ExternalFloat(_) => None,
         }
     }
 
@@ -181,6 +233,8 @@ impl Format {
         match self {
             Format::Fixed(n, _) => _ = n.put(bytes, Decimal::ZERO, false, false),
             Format::Floating(_) => bytes.fill(0),
+            // What the storage without a VALUE has: spaces.
+            Format::ExternalFloat(_) => bytes.fill(b' '),
         }
     }
 }
@@ -205,6 +259,10 @@ impl Translator<'_> {
             if let Some(text) = self.tested_text(p, &path) {
                 return Ok(text);
             }
+            if matches!(n, Format::ExternalFloat(_)) {
+                let full = format!("Cobol.pad({path}, {})", p.size);
+                return Ok(Text { code: format!("Cobol.strip({full})"), full, size: p.size, is_constant: false, varies: false });
+            }
             let Some(code) = n.encoded(p.size, &path) else { return self.no(format!("{} as characters", p.name)) };
             return Ok(match n {
                 Format::Fixed(..) => Text::known(code, p.size),
@@ -212,6 +270,7 @@ impl Translator<'_> {
                 Format::Floating(_) => {
                     Text { code: format!("Cobol.strip({code})"), full: code, size: p.size, is_constant: false, varies: false }
                 }
+                Format::ExternalFloat(_) => unreachable!("handled above"),
             });
         }
         self.text_of(p)
@@ -233,6 +292,11 @@ impl Translator<'_> {
         }
         if matches!(&*to.kind, Kind::Pointer(_)) {
             return Ok(assigned(&target, &format!("Cobol.pointerOf({text}, {})", self.ir.rules.has_little_pointers())));
+        }
+        if matches!(&*to.kind, Kind::Text) {
+            if let Some(setter) = to.item.filter(|i| self.fields.areas.tested.contains(i)).and_then(|_| characters_setter(&target)) {
+                return Ok(format!("{setter}{text})"));
+            }
         }
         Ok(self.set_text(to, &target, text))
     }
@@ -362,6 +426,7 @@ impl Translator<'_> {
                     _ if i.usage.is_pointer() => Some(format!("{name} = Cobol.pointerOf({part}, {little});")),
                     _ if i.is_group() => Some(format!("{name}.set({part});")),
                     None if is_text(i) => Some(format!("{name} = {part};")),
+                    Some(Format::ExternalFloat(_)) => Some(format!("{name} = {part};")),
                     Some(n) => n.decoded(size, &part, i.name.as_deref().unwrap_or("FILLER")).map(|code| format!("{name} = {code};")),
                     None => None,
                 }

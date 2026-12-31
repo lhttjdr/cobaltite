@@ -76,17 +76,18 @@ fn compared<'a>(keys: &'a [SortKey], a: &[u8], b: &[u8]) -> Result<(Ordering, Op
                 let value = |bytes| n.get(bytes).map_err(|f| statements::why_not_read(f, &k.name, bytes));
                 n.order_of_keys((x, value(x)?), (y, value(y)?))
             }
+            Kind::ExternalFloat(_) => return Err(format!("not yet: SORT key {}, an external floating-point item: the page allows it (HRLHLHPDFC04, HRLHLHPDFA01)", k.name)),
             // By the exact values (HRLHLHPDFC04 of Micro Focus).
             Kind::Floating(f) => {
                 let value = |bytes| f.get(bytes).map_err(|f| statements::why_not_read(f, &k.name, bytes));
                 value(x)?.order(&value(y)?)
             }
-            k if k.is_national() => compare(Source::National(x), Source::National(y), None).map_err(|f| f.to_string())?,
+            k if k.is_national() => compare(Source::National(x), Source::National(y), None).map_err(|f| crate::end_of_run::fault_text(&f))?,
             // By the bytes, whatever the collating sequence (HRLHLHDBCS0ZU902 of Micro Focus).
             Kind::Dbcs(..) => x.cmp(y),
             // Characters as they are, also for numbers in a group.
             _ => {
-                let (order, pair) = compare_and_tell(Source::Text(x), Source::Text(y), k.collation.as_deref()).map_err(|f| f.to_string())?;
+                let (order, pair) = compare_and_tell(Source::Text(x), Source::Text(y), k.collation.as_deref()).map_err(|f| crate::end_of_run::fault_text(&f))?;
                 open = k.collation.as_deref().zip(pair);
                 order
             }
@@ -197,7 +198,7 @@ pub fn after_use_text(name: &str) -> String {
 /// `rm_statuses`: FILETYPE"21", see [`crate::rm_statuses`].
 pub fn failed_text(what: &str, name: &str, status: Status, rm_statuses: bool) -> String {
     let status = if rm_statuses { crate::rm_statuses::text(status) } else { crate::files::status_text(status) };
-    format!("{what} {name} for SORT failed with the status {status}")
+    crate::end_of_run::error(format!("{what} {name} for SORT failed with the status {status}"))
 }
 
 /// RELEASE of a file with RECORD VARYING DEPENDING ON whose item has no length which the records can have: the statement is not successful

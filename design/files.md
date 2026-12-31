@@ -7,6 +7,7 @@ Page IDs are those of Enterprise Developer 2.1 in English, unless an edition is 
 ## Purpose and limits
 
 - All dialects use the same code. What they do differently comes from the rule files (`files.*` of `MF-run.toml`, `IBM-run.toml`, `GC-run.toml` and others).
+- A file of an `OBJECT` or `CLASS-OBJECT` paragraph has a connector for each object: [mf-classes.md](mf-classes.md#files-of-objects).
 - Not here: files which several runs, or several descriptions in one run, have open at once; `SORT` and `MERGE`; reports; pipes, of which one left open at the end of a run or at `CANCEL` is in [policy-at-run-time.md](policy-at-run-time.md).
 
 ## Parts
@@ -91,7 +92,7 @@ Page IDs are those of Enterprise Developer 2.1 in English, unless an edition is 
      - The receiver is `target`, whose length is that of a receiver (`Length::Received`): a record with `OCCURS DEPENDING ON` gets all of what is sent (FILES-1286).
      - The words are those of `MOVE`. `written` finds the operand of `FROM` as it finds that of `MOVE` behind `sending`: a constant of level 78 is told as it is written (FILES-1282).
      - `Operation::Write`, `Rewrite` and `Release` follow in the block in which the `MOVE` ends. A branch which stops the run stands before them, so nothing is written (FILES-1244).
-  2. **`NOIOCONV`**: `WRITE FROM` an item stays a group move, and neither the table nor `HOST-NUMMOVE` is asked (HRCDRHCDIR3U names `READ INTO` and `WRITE FROM`). `record_of` asks `sent_value` itself then. An item goes the way of the group move; an object reference is refused with the words of `MOVE`; what is no item goes through `move_one`. Whether it is a group move is one function of the semantics, `is_group_from` in `semantics/src/into.rs`, which the check of types asks too (FILES-1251, 1266).
+  2. **`NOIOCONV`**: `WRITE FROM` an item stays a group move, and neither the table nor `HOST-NUMMOVE` is asked (HRCDRHCDIR3U names `READ INTO` and `WRITE FROM`). `record_of` asks `sent_value` itself then. An item goes the way of the group move; an object reference is refused with the words of `MOVE`; what is no item goes through `move_one`. Whether it is a group move is one function of the semantics, `is_group_from` in `semantics/src/into.rs`, which the check of types asks too: only an item, not a literal, a constant of level 78 or a function. `is_group_from` looks at the syntax; the check of types asks besides whether the name is that of an item (FILES-1251, 1266).
   3. **The number of a function** after `FROM` is refused with its reason, but for GnuCOBOL, which takes it (measured with cobc 3.2): "it must reference an alphanumeric function" (HRLHLHPDFC0E, HRLHLHPDFB05, HRLHLHPDFB03 (ED 2.1 en); X3.23a-1989, VII-48, VII-52, VIII-37, IX-33, IX-41, XI-13), "an alphanumeric function", "a national function" (Enterprise COBOL 6.5 Language Reference, pp. 443, 445 and 487). It is the arm `Value::Expression` of `move_one`, which gets told that it moves for `FROM`. `FUNCTION LENGTH` is a literal in ISO:1985 and GnuCOBOL and no expression; it runs there as before, though the standard excludes it, as its result is certain. `LENGTH OF` is a special register and no function: it runs (FILES-1260, 1261, 1285, 1287, 1288).
   4. **The table of `MOVE`**, for `check` and before `run`, `compile` and `java`: the walk of `semantics/src/types.rs` takes `writeStatement`, `rewriteStatement` and `releaseStatement` with a `recordName` and `FROM` to the same code as `moveStatement`, with the operand of `FROM` as sender or literal and the record as the one receiver, for the dialects which have a value of `files.into-with-varying` (IBM, ISO:1985, Micro Focus, GnuCOBOL). RM/COBOL, Fujitsu and Hitachi, which only `check` reads, are not asked: nothing is told there, as of `INTO`. What is uncertain in the table stays so (ISO:1985: alphabetic and number, FILES-1265). A literal which does not fit is told as for `MOVE` (`DAT006`, FILES-1268). The operand is found by its place behind the word `FROM` (`from_phrase` in `semantics/src/into.rs`, which `overlaps.rs` and `written` ask too), as `ADVANCING` has an identifier as well.
   5. **Shared storage with `TRUNC"ACU"`.** The number goes through a temporary (`cut_numbers`), so the pair of sender and record would not be asked for `URR061`. See [move-arithmetic](move-arithmetic.md), "MOVE"; the cure there is for `MOVE`, `INTO` and `FROM` alike (FILES-1262, 1267). A group is not sent through it: its bytes go to the record as they are, as today (FILES-1340).
@@ -141,9 +142,21 @@ Page IDs are those of Enterprise Developer 2.1 in English, unless an edition is 
   - An `OPEN` of a file which is open in another mode can need the one for either mode. If one program has both, it asks for the point `UFI044`.
 - **`SORT` and `MERGE` execute the `USE` procedures** for the files of `USING` and `GIVING` (HRLHLHPDFC04, HRLHLHPDFA01), in every dialect but GnuCOBOL (`sort_performs_use`; Enterprise COBOL 6.4 Language Reference p. 453, RM/COBOL 12 Language Reference pp. 346 and 410, X3.23-1985 XI-11 and XI-19). Only for Micro Focus do they go on after it. In compiled programs `Operation::SortDeclared` follows `SortUsing` and `SortGiving`: it performs the procedure and goes on with the files until none needs one. `ends_file` decides what follows: after a `WRITE` beyond the boundaries (24, 34, 9/007) the file is closed and the statement goes on, and so does a `SORT` after an `OPEN` or `CLOSE`; else it asks for the point `UFI043`. 16 in `SORT-RETURN` ends a `SORT` "on the next RETURN or RELEASE statement" (HRLHLHPDFC04), also on one which it does itself: after the first record of the next file of `USING`, or the first `RETURN` for the next file of `GIVING`, which is there and empty then. `stops_itself` marks the work file (`Work::is_stopped`), the file is closed, and `End::StopSort` with `implied` goes on after the statement (FILES-860 to 863). The page of `MERGE` has 16 for its output procedure only, so `GIVING` refuses it there (FILES-870).
 - **`WRITE BEFORE ADVANCING n LINES` of a line sequential file** writes the line and n line ends on UNIX, and with 1 line on Windows (HRLHLHPDFC0E: format 1 is for these files too, and without the phrase it is as `BEFORE ADVANCING 1 LINE`). In COBOL 3.2 and before such a file must not have the phrase (file.1), so `Rules::mf_line_sequential_may_advance` refuses it there before the run.
+- **A `WRITE` without `ADVANCING` beside one with it, in a record sequential file of Micro Focus which is no printer**, is the record area alone where the file is on disk and without doubt of fixed format, and as AFTER 1 elsewhere: see [below](#write-without-advancing-beside-write-with-it).
 - **A file which may only be read** gives 37 at `OPEN I-O` and `EXTEND` for every organization (HRLHLPDF613U907). Relative and indexed files are written at `CLOSE`, so `OPEN` asks for the permission.
 - **A folder which is not there** gives 9/009 where `OPEN` makes the file (HRERRHRERR0B).
 - **A part record at the end of a file with records of one length** gives 9/018 (emrunt). The `READ` was not successful: `INTO` moves nothing, a `REWRITE` gives 43 and the next `READ` 46 (HRLHLPDF613U908). What the record area holds then no page tells; here it stays as it was (FILES-779, unsettled), and the guide says not to use it.
+- **A part record at the end of such a file for ISO:1985 and GnuCOBOL is read**: 04 for ISO:1985 ("successfully executed but the length of the record being processed does not conform to the fixed file attributes", X3.23-1985 VII-3), 00 for GnuCOBOL (measured: [probes](probes/short-last-record/cobc-3.2.txt)). The run goes on, `NOT AT END` is executed, no `USE` procedure is, and the next `READ` is at the end. `REWRITE` of it gives 44, as its length is not that of the record. Rows `FILES-1510` to `FILES-1528`.
+  - **The area has what was read, then what was there before**, byte by byte whatever the fields are, x"00" if nothing was there. That is measured for GnuCOBOL. X3.23-1985 VII-47, rule 13, calls the part behind the last character "undefined"; ISO:1985 has the rule `files.rest-of-area = "kept"` of GnuCOBOL here, which is a choice of ours, and no program should use it.
+  - `run` and compiled programs read into the area itself, so nothing has to be done. IBM fills with spaces (04), and Micro Focus is above.
+  - **Java** has to be told what was there, as a record is not always one piece of storage. Which `READ` needs it is one question, `can_leave_rest(file)` of `java/src/files.rs`, false for a file of `SORT`: `keeps_rest(f) && !has_whole_area(f)`, as for records of several lengths, or a file which is written with `CobolFile.fixed` (`Organization::Fixed`, not printed elsewhere, no keys) and `rules.keeps_rest_of_area()`. There are two ways, and a file has exactly one:
+    1. *The program has a field for the record* (`file_records[file]` is there): each `READ` is written with `over(…)` of `area_text(file)` before it, which `inArea` of `CobolFile.java` uses. A record in an area gives `area.text()`; a record of text fields alone is a class, which `area_text` gives its method `text()` by `read_as_text`; an elementary one is `Cobol.pad(r, size)`, and one which is a number is its bytes, as `text()` of a group has them. So the rest is what the fields have now, whoever changed them: a `MOVE`, a contained program with a `GLOBAL` file, another program with an `EXTERNAL` one.
+    2. *It has none*, as only `READ INTO`, `WRITE FROM` and `REWRITE FROM` name the record, or nothing does: the file is written with `.keepsRecord()`. `CobolFile` then has the area itself, `lastArea`, x"00" in its whole length at first. In `inArea`, if no `over` came and the file keeps its record, the rest is that of `lastArea`, and `lastArea` becomes what was read with that rest. `write(String)` and `rewrite(String)` put their record there first, with spaces up to `size`, before they look at the state of the file: the `MOVE` of `FROM` is done also if the statement fails with 48, 49 or 44 (FILES-1517). `SORT` changes `lastArea` in neither way: what it reads has `over("")`, and `write(long, String)`, which writes a record of it, puts `lastArea` aside meanwhile (FILES-1524).
+  - **Where one record of such a file has a field, no other goes past the program.** A record which only `FROM` and `INTO` name is "passing" (`find_passing_records`): its text goes to the file and no field gets it. If another record of the file has a field, as a number or a `JUSTIFIED` item has it, that field would keep the old area after `REWRITE A FROM X`, and `over(…)` would give it. So `find_fields` (`java/src/data.rs`), when `find_passing_records` is done and before it looks at the places one by one: for each file with `can_leave_rest`, if some place of the program or of those in it has a record of the file which is not in `passing`, all records of the file leave `passing`. `FROM` then sets the record and writes it, as where the program names it otherwise. If all pass, they stay so, and the file keeps the record (FILES-1528).
+  - **`SAME RECORD AREA` where no record of the files has a field** is the one case in which another file changes the area. There the first record of the file gets one: the loop of `find_fields` (`java/src/data.rs`) which does this for an `EXTERNAL` file that is read does it too for `shares_record` and `can_leave_rest`, if no record of the files which share the area is used. Its base is `Some(record.address)`. `find_areas` makes one `Cobol.Area` for all of them, as it does today when one is named, and `find_files` gives it to each file. An `EXTERNAL` file always has a field by the same loop.
+  - The Java of programs of IBM and Micro Focus has neither `over` nor `keepsRecord` for such a file: `readRecord` returns before `inArea` for Micro Focus, and IBM fills with spaces.
+  - No program which is translated today is refused: `text_method` walks the same `parts_of` as `set_method`, which each such `READ` needs already, and a number, a pointer or a table has a form in both.
+  - `OPEN INPUT REVERSED` is refused in both dialects before the run, so `UFI066` does not meet this.
 - **`OPEN INPUT REVERSED`** (HRLHLHPDFA07) is for record sequential files with records of one length, which the lowering checks. The file remembers how many bytes are before the record which was read last, and each `READ` goes to the record before it (FILES-900 to 909, 985).
 - **`DELETE FILE`** (HRLHLHPDF80C) looks the name up as `OPEN` does. An open file gives 9/029 and stays; 35 for a file which is not there and 38 after `CLOSE WITH LOCK` are inferences from RT013 and RT210 (fhscod). What is kept beside the file goes with it (FILES-910 to 920).
 - **`START WITH SIZE`** (HRLHLHPDFC05) compares so many bytes of the key, also over the parts of a split key (FILES-921 to 932). The limit is the whole key, also where `KEY` names its first part (FILES-1001 to 1004).
@@ -152,7 +165,196 @@ Page IDs are those of Enterprise Developer 2.1 in English, unless an edition is 
 - **`NOT OPTIONAL`** keeps only `OPEN I-O` from making a file which is not there (HRLHLHPDF209): `makes` of the two kinds of files (FILES-011, 012, 016, 979, 992, 993).
 - **`WRITE` of the relative record 0** gives 9/129 (emrunt), which is no invalid key (FILES-107). `READ`, `REWRITE`, `DELETE` and `START =` find no such record: `INVALID KEY`, 23, by the rule of each statement (FILES-976, 977, 982 to 984 and 1024). An extended status without a counterpart in RM/COBOL is `UFI061` with `FILETYPE"21"`, this one too (FILES-987, 989).
 - **An equal key in sequential `OUTPUT` or `EXTEND`** is 21, as each has to be greater than those before it (HRFLRHEXFH1N, NOSEQCHECK; FILES-103, 978).
+- **`REWRITE` of an indexed file of GnuCOBOL gives 22, not 21, where the record would double a key**, in two states (measured: [probes](probes/rewrite-taken-key/cobc-3.2.txt)). Rows `FILES-1500` to `FILES-1508`.
+  - The question is that of `WRITE`: does a record have the prime key of this one, or does another record have the value of one of its alternate keys without `DUPLICATES`? One function in each implementation answers it for the three places: `would_double(open, key, record)` in `keyed.rs` (`records.contains_key(key) || conflict(open, key, record)`, asked by `write_to` and twice by `rewrite_in`), and `wouldDouble(first, record)` in `KeyedFile.java` (`records.containsKey(first) || isTaken(first, record)`, asked by `write` and twice by `replace`). `key` is always the prime key which is in the record now, not that of the record which was read.
+  - **There is no record with this key** (`ACCESS RANDOM` and `DYNAMIC`): 22 or 21. In `replace` this is the branch `result.equals("23") && isGnuCobol && !isRelative`; `lastRead` is null then and stays so, and the next `READ NEXT` goes on where it would have (FILES-1500, 1501).
+  - **`ACCESS SEQUENTIAL` and the prime key is not that of the record which was read**: 22 or 21, behind the length (44) and the lock of the record (51), which are asked before it as now. In `rewrite_in` the question stands where `OUT_OF_ORDER` is returned for `k.value(record) != key`, with `self.knows_position()` before it; in `replace` at `!isRelative && !first.equals(own)`, with `isGnuCobol` before it (FILES-1502, 1503).
+  - Nothing is changed in the file by a `REWRITE` which gives 21 or 22, and both are an invalid key. The key is unchanged and only an alternate key is taken: 22 as before, by `conflict` alone.
+  - Only where `has_gnucobol_statuses` is set and the file has keys. The other dialects keep 23 for a record which is not there and 21 for the changed key, whatever the alternate keys are (FILES-1506; HRLHLPDF613U906 (ED 2.1 en)). `DELETE` asks nothing of alternate keys: 23 (FILES-1507). A relative file has no such keys.
+  - Compiled programs use the files of the runtime, so nothing is written for them. `check`, `lint` and the graph read no status of `REWRITE`.
 - **`OPEN I-O` of a line sequential file is allowed**: `REWRITE-LS` is on by default (HRCDRHCDIR5Q, HRLHLHPDFA07).
+
+### WRITE without ADVANCING beside WRITE with it
+
+Rows `FILES-1170` to `FILES-1236`, `FILES-422` and `FILES-424`. For Micro Focus; other dialects keep their rule (`run.files.write-without-advancing`).
+
+**In a file on disk whose records are without doubt of fixed format, a WRITE without the phrase writes the whole record area and no control character.** HRLHLHPDFC0E (ED 2.1 en): only "when output is directed to a list device" it is as AFTER ADVANCING 1 LINE, and with fixed-length records "the entire record area is written to the file". system-reference-2-54 (COBOL for UNIX 5.0), Fixed Format Sequential Structure: "No additional control characters are written to the file unless you use WRITE BEFORE or WRITE AFTER ADVANCING statements", and each record has "the same length as the maximum length record".
+
+All of these have to hold; else the record is written as with AFTER ADVANCING 1 LINE, in its own length, as before. What makes variable format is in file.1 of COBOL 3.2 and in HRCDRHCDIR5H (ED 2.3 u1 ja):
+
+| Asked | Holds | Does not | When |
+| --- | --- | --- | --- |
+| organization | record sequential, without LINAGE and REPORT | printer files (`ASSIGN TO PRINTER`, `PRINTER-1`, `LINE ADVANCING FILE`, `SEQUENTIAL"ADVANCING"`), line sequential, LINAGE | description |
+| `RECMODE` | `"F"`, the default | `"V"`, `"OSVS"`, `"RMCOBOL"` and the other values, which `DIALECT"ENTCOBOL"` and others set, also where the records have one length | description |
+| clauses | none, `RECORDING MODE F`, `RECORD CONTAINS`; several lengths too | `RECORDING MODE V`, `RECORD VARYING` | description |
+| `OCCURS DEPENDING ON` in a record | with `RECORDING MODE F` | without | description |
+| `CHARSET` | `"ASCII"` | `"EBCDIC"`: with the phrase the file is in ASCII, without it in EBCDIC | description |
+| what is open | a regular file, whichever way it is named: literal, item, `DYNAMIC`, `EXTERNAL`, `DISK`, `VALUE OF FILE-ID` | a device; every name below `/dev/`, also where the output is redirected to a file; a process (`>`, `<`, `\|`); `LPT1` and `LPT2`, the names of printers, which are files on UNIX: as the name in ASSIGN or as that of the file which is opened | `OPEN` |
+| the other programs with an `EXTERNAL` file | the description of each holds too | one of them does not | before the run |
+
+What no page tells, and is kept as it was:
+
+- The bytes of the phrase: x"0A" for each line, x"0C" for PAGE, x"0D" for 0 lines.
+- The x"0A" at `CLOSE` where the last WRITE with the phrase had AFTER, or BEFORE 0 lines; a record without the phrase behind it changes nothing of that (`in_line`).
+
+**A record written with the phrase keeps its own length for now, by our choice; not yet the record area.** HRLHLHPDFC0E tells that "the entire record area is written to the file" for fixed-length records and does not leave the phrase out. Where such a record is shorter than the area, the file has records of two lengths (FILES-1186).
+
+**Two places decide, each one part:**
+
+- `ir::File::plain_write`, an `enum PlainRecord { NextLine, Alone, WholeArea }`, by the lines "description" above. It is set at the end of the description of the file in `ir/src/files.rs`, behind LINAGE, REPORT and the formats, and before any statement is lowered: the first ADVANCING makes the organization `Print` later (there, in `nested.rs`, and in the connectors of EXTERNAL files), and the format cannot be told any more. `Alone` is `same-line` of GnuCOBOL. For `same-line` of Micro Focus (`lines_of_micro_focus`) it is `WholeArea` if all four hold, else `NextLine`:
+  1. the organization is `Fixed`;
+  2. `record_lengths` is `RecordLengths::Fixed`, which is RECMODE"F"; RECORDING MODE F in the program does not stand in for it;
+  3. one of the two: no record has OCCURS DEPENDING ON below it, in the middle or at the end (asked of the items, as `cut` is only for one at the end); or RECORDING MODE F is given (`says_fixed`), and then it may;
+  4. the program is not `ebcdic`.
+
+  The lengths of the records do not tell it: `RECORDING MODE V` with one record has one length too.
+- `Connection::writes_area_alone()` for "what is open": `WholeArea`, and `OPEN` got a file for which all of these hold. False while the file is closed. The same in `CobolFile` of Java.
+  - It is no device and no process of the run, and a regular one by its metadata.
+  - Its path, made absolute and without `.` and `..`, does not begin with `/dev/`: `/dev/stdout` is a regular file by its metadata where the output is redirected.
+  - Neither the name in ASSIGN, or in the item, nor the last part of the path which is opened is `LPT1` or `LPT2`, in letters of any case: a name can be mapped to another one (`dd_LPT1`).
+
+`rules/MF-run.toml` gets `same-line`, with these pages in its comment. `Shape` gets `plain_write`, and `FileRules::writes_without_line` goes.
+
+| Reader | What it does |
+| --- | --- |
+| `SequentialFile::write_record` | `Print` without a phrase: the record alone for `Alone` and where `writes_area_alone()`; else as now |
+| `connection::record_bytes` | gets `whole`, true for a WRITE without the phrase where `writes_area_alone()`: then `Print` does not count as text, so a record shorter than the area gives the bytes of the area. WRITE of `interp/src/files.rs` and `cbl_write` of cobaltite-native pass it; REWRITE and SORT pass false |
+| Java, `files.rs` | for a WRITE without the phrase in a `WholeArea` file the text is what a file of the kind `fixed` gets: `writes_whole_area`, `can_be_too_short` and `text.code` are asked so. The call is `writeWhole(whole, own)`: the area, and the record as now; or `writeWhole(record)` if the record is as long as the area and has no `OCCURS DEPENDING ON` |
+| Java, `CobolFile.writeWhole` | writes `whole` where a regular file is open, else `write(own)`. Spaces stand only where `FIXED` pads today, behind a text which has the bytes of the area already |
+
+**An EXTERNAL file which one program writes with the phrase and another without:**
+
+- `externals::plain_write` stays: `Point` for Micro Focus where the program itself has no phrase. The point `UFI052` is asked only if not `writes_area_alone()`; `check_print` of the interpreter and `cbl_write_begin` ask in this order. So fixed format on disk is written, and variable format, devices and closed files are as before.
+- One of the descriptions which does not hold is enough: `externals::agreed(programs, file)` gives the `plain_write` of the connector, `WholeArea` only if every program with the file has it. The interpreter asks it in `connector`, the compiled program in `emit.rs` for the shape of the group, Java in `check_external`. The order of the programs and which of them has the phrase do not matter.
+- Java: `check_external` takes a pair where `agreed` is `WholeArea` and `only_writes` holds; the object is of the kind `print` in both. `writeWhole` has the decision on `UFI052` with it, as `writeBefore` has that on `UFI042`, for a device. `printed_elsewhere` tells the kind apart from the notice. Where the program without the phrase describes fixed format and another one variable format, `agreed` is not `WholeArea`: Java refuses before the run by default, and with `UFI052` `unguaranteed` translates the pair and writes as AFTER 1 (FILES-1225 to 1228, 1237, 1238). Java refuses before the run, at both levels, where the program without the phrase describes variable format, does more than write the file, such as reading it, or has it `GLOBAL`.
+
+**Two SELECTs of one path** are two files: what each writes goes by its own statements. The one without any phrase is a plain file, before and now (`FILES-1223`, `FILES-1224`).
+
+Published results agree, in words only, without the bytes and without the version. Both statements are by one author in one ticket (SourceForge, GnuCOBOL patches/52, R. Norman), so they count as one source:
+
+- 2021-10-27: "records written using no BEFORE/AFTER look like RECORD SEQUENTIAL format but then the records written using BEFORE/AFTER look like LINE SEQUENTIAL format";
+- 2021-10-28: "the data on disk ends up as part fixed size SEQUENTIAL records with no separator and part LINE SEQUENTIAL records with CR/LF".
+
+The rule rests on the pages. The search is in [the search records](../docs/evidence/micro-focus.md#mf-write-without-advancing).
+
+### What changes for a program with a plain record sequential file
+
+| Program | Before | Now | What to do |
+| --- | --- | --- | --- |
+| Micro Focus, a file on disk of fixed format as above, a WRITE without the phrase beside one with it, also if that is never reached, as a heading with AFTER PAGE and lines without | each record on a new line, a new line at the beginning, records of their own length | records without the phrase follow one another, each as long as the record area | `AFTER 1` in each WRITE; `LINE ADVANCING FILE` or `PRINTER` in ASSIGN for a file which is printed |
+| the same, EXTERNAL, two programs | the run stopped with `UFI052`, or with `unguaranteed` as above | written so, without a warning | the same; the setting of `UFI052` has no effect for it |
+| everything else | | the same bytes, points and refusals | |
+
+### The remark FIL003: a WRITE without ADVANCING beside one with it
+
+Rows `FILES-1360` to `FILES-1387`. **`check` (remark, exit code as without it) and `lint` (warning, exit code 1) name each WRITE without the phrase in a Micro Focus file which gets the record area alone by the section above, where another WRITE of the file has the phrase.** `run`, compiled programs, Java and the graph say nothing of it. The pages are those of the section above; none calls the mix wrong, so it is never an error.
+
+**Parts**
+
+| Place | What |
+| --- | --- |
+| `cobaltite-semantics/src/plain_write.rs`, new | `Program::has_fixed_format(&File)`, `Program::writes_area_alone(&File)` (both `pub`), and `remark(&mut Model)` (`pub(crate)`) |
+| `cobaltite-semantics/src/lib.rs` | `mod plain_write;`; `remarks::PLAIN_WRITE = "lint.file.plain-write"`, also in `remarks::ALL`; `plain_write::remark(&mut model);` behind `no_rewind::remark` |
+| `cobaltite-ir/src/files.rs`, `plain_record` | gets `file: &sem::File` for `says_fixed` and `records`; the lines from `is_fixed` on become `organization == Organization::Fixed && !is_keyed && self.program.has_fixed_format(file)`. `has_variable_table` goes. The two questions before it (`writes_without_line`, `lines_of_micro_focus`) stay, as they tell `Alone` of GnuCOBOL apart. ir has no second copy of the conditions of the format |
+| `cobaltite-rules/src/device_names.rs`, new | the tests of names which the runtime has now, moved: `is_detected` with `DETECTED`, `is_printer_on_unix`, `is_below_dev`, and `starts_process` (`is_pipe` of `pipes.rs`). `files.rs` and `pipes.rs` of cobaltite-runtime call them. `is_below_dev` looks at the text of the path only (`.`, `..` and doubled `/` taken away), so it is the same on Windows; the runtime makes the path absolute before it asks, as now. So a relative name is never below `/dev` here. Their unit tests move too |
+| `cobaltite-lint/src/lib.rs`, `RULES` | behind FIL002: code `FIL003`, source `MF`, `Severity::Warning`, no options, what: `WRITE without ADVANCING in a record sequential file which other WRITEs write with it: the record area alone, without a new line`, basis: `HRLHLHPDFC0E of Enterprise Developer 2.1; system-reference-2-54 of COBOL for UNIX 5.0` |
+
+**`has_fixed_format(file)`**: all of
+
+1. `settings.rules.run.record_lengths` is `RecordLengths::Fixed` (RECMODE"F");
+2. no record of `file.records` has ANY LENGTH, itself or below it; and RECORDING MODE F or FIXED is in the description, or no record of `file.records` has `occurs.variable`, itself or below it at any depth;
+3. `settings.rules.storage.ebcdic` is not `Some(true)`.
+
+**`writes_area_alone(file)`**: what the description tells, equal to `ir::File::plain_write == WholeArea`. All of
+
+1. `run.writes_without_line` and `run.lines_of_micro_focus` are `Some(true)`;
+2. not DIALECT"RM" (`mf_is_dialect_of_rm`): `run` refuses every such program, so no file of one has changed;
+3. it is no sort file and has a SELECT; ORGANIZATION is not INDEXED, RELATIVE or XML; `no_rewind::is_line_sequential` is false. That function is asked as it is, by FIL002 too;
+4. `Program::device` of its ASSIGN is none of
+   - `Printer` and `LineAdvancing`;
+   - `Console` (KEYBOARD, DISPLAY) where `mf_console_devices_disagree()`: by `UFI029` the file is line sequential where that is accepted, else refused. The level of the point is not asked, here and in the next point: `lint` takes no `--unspecified`, and has a level only from `[unspecified]` of a project;
+5. not `sequential_advancing` with an ORGANIZATION which says neither RECORD nor BINARY, or with none. BINARY SEQUENTIAL with it is `UFI054`: record sequential where accepted, so it is told, whatever the level is;
+6. the description has no `linageClause` or `reportClause`, no `recordingMode` V or VARIABLE, none of S but in COBOL 3.2 and before, no `codeSetClause` with an alphabet of other characters than ASCII, and no `recordClause` with a `recordIsVaryingClause`. RECORD CONTAINS n TO m stays fixed;
+7. `has_fixed_format(file)`.
+
+**The name** is asked by the remark only, as it is no part of the description. ASSIGN with KEYBOARD or DISPLAY and no name is the console (HRLHLHPDF209), PRINTER? without a name is no file which a page tells of, and one of an XML stream (`xmlStream`, HRLHLHXMLS01) is storage: silent. `Program::name_of_file(file)` gives it by the rule of the lowering, `VALUE OF FILE-ID` before ASSIGN:
+
+- `Unknown` (an item, DYNAMIC): told, and the text says "if the file is on disk". So is a name which `dd_` maps at run time.
+- `Literal` by `calls::characters_in`, without NULs and spaces at its end; what that does not know is told. `Word` as it is.
+- Silent if one holds: `is_detected`, with or without a colon at the end, in letters of any case and on each platform (a device, or refused at OPEN); `is_below_dev`; the last part of the path `is_printer_on_unix`; `starts_process`.
+- `starts_process` does not count where `file_name_mapping()` is `ObjectCobol`, `Cobol32` or `Level10`: there `">rep"` is a file of that name (2.3.6.1 of fhname, Object COBOL 4.1), which `run` writes.
+
+**`remark`**
+
+1. End at once if no program has the settings of point 1.
+2. Walk each program, not into units in it (`is_unit`), and take each `writeStatement`. Unlike `no_rewind::closes`, go on into the statement: a WRITE stands in `END-OF-PAGE` of another one too. The file is that of the record: `calls::resolved(p)`, with `texts::target_in` for the `recordName`, gives a `Definition::Item`; `record_of` and `Item::file` of the program of the target give the file, so GLOBAL files, `R OF F` and the file of a method are right. A name which is not resolved has its own error and is left out.
+3. The statement has the phrase if `assigned::parts(statement)` has the word BEFORE or AFTER. Only its own words are there: not an item `R-AFTER`, nor `TEST AFTER` in a statement of `END-OF-PAGE`. POSITIONING, TAB and FORMFEED are phrases as well; `run` refuses the program for them, and what is told stays right.
+4. The files which are the same: the file itself; if its description has an `externalClause`, all files of the model with one whose SELECT has the same name, by `run.external_files_have_case`.
+5. A statement without the phrase is told if a WRITE of one of these files has it, and `writes_area_alone` and the name hold for all of them, each by the settings of the program which describes it. It does not matter whether a WRITE is reached, nor in which order they stand.
+6. The issue is `Certainty::Remark` at the `writeStatement`, so at the word WRITE, in the program of the statement, in the order of the source.
+
+**Words**, `R` as it is written and `F` the name of the file in capitals:
+
+```text
+WRITE of R without ADVANCING, while other WRITEs of the file F have it: if the file is on disk, the record area is written alone, without a new line (HRLHLHPDFC0E, system-reference-2-54); to keep the lines apart, write the phrase in every WRITE of the file, all with AFTER or all with BEFORE, as AFTER ADVANCING 1 LINE; for a file which is printed, LINE ADVANCING FILE before the name in ASSIGN gives other bytes (docs/using/files.md)
+```
+
+- The part from `; for a file which is printed` to `other bytes` stands only where the source takes it. All three have to hold:
+  - `assigned_to` of the ASSIGN clause is `Named` with a node which is no `diskClause`, `External`, `Dynamic` or `Qualified`: a literal, a word or an item, also after EXTERNAL or DYNAMIC. So it is not said for `DiskFrom` (DISK FROM an item), nor for a clause without a name;
+  - `device` is `None`: no DISK, FILE, KEYBOARD or DISPLAY before the name. This alone is not enough, as it is `None` for DISK FROM too, where LINE ADVANCING FILE is not understood before, behind or in place of DISK;
+  - the file is not EXTERNAL: every program with it would have to change.
+- "all with AFTER or all with BEFORE": AFTER 1 beside BEFORE 1 joins two lines, `<LF>AA  BB  <LF><LF>CC  <LF>`.
+- Nothing is said of older versions: a run with an EXTERNAL file of two programs stopped there with `UFI052`.
+
+**Forms which only `run` refuses.** `check` takes them, so the remark has an answer for each. The question is what kind of file the page makes of it, not whether `run` executes it.
+
+| Form | Answer | Why |
+| --- | --- | --- |
+| KEYBOARD, DISPLAY without a name | silent | the console (HRLHLHPDF209, `FILES-1381`) |
+| PRINTER? without a name | silent | `run` refuses it, and no page tells what file it is: without DIALECT"RM" such words "will not be treated as printers" (sjz1742952238557, `FILES-1381`) |
+| RECORDING MODE U | told | "documentary only" (HRLHLHPDF40J, `FILES-1382`) |
+| RECORDING MODE S | told in COBOL 3.2 and before, else silent | `The "U" and "S" options are documentary only` (language-reference-37 of COBOL for UNIX 5.0). The release notes of Object COBOL 4.1 (`dun`) change the rule to "U" alone, and no later page says what S is |
+| CODE-SET with EBCDIC or literals | silent | the records are translated (HRLHLHPDF406), as with EBCDIC data (`FILES-1383`) |
+| A record with ANY LENGTH | silent, with RECORDING MODE F too | the clause is for items of the Linkage Section (HRLHLHPDF403), and no page tells the length of such a record (`FILES-1387`) |
+| A record with USAGE BIT or NATIONAL | told | its length is fixed; the usage does not change the format of the file (`FILES-1386`) |
+| The directives FILETYPE"4" and "6", DG, NOANS85, RECMODE"variable" | told | FILETYPE is for indexed files, and for others only with CALLFH (HRCDRHCDIR37); DG and NOANS85 change switches, locks and file statuses, not the format; RECMODE has no such value (HRCDRHCDIR5H), which has its own message (`FILES-1386`) |
+| ORGANIZATION IS XML, ADDRESS OF | silent | an XML stream (`FILES-1384`) |
+| The clauses, words of ASSIGN and phrases of WRITE of `FILES-1385`, TAB and FORMFEED | told | they do not make it another kind of file, or the program is wrong for another reason, which has its own message |
+
+**Decisions**
+
+- The condition stands in semantics, as cobaltite-lint does not know ir. The kind of file is worked out in ir over the whole description and here by a shorter list; the test of FILES-1380 holds them equal. Lowering in `check` and `lint` was ruled out: twice the time, and silent where lowering refuses.
+- A simpler rule, every file with both kinds of WRITE, was ruled out: it would report printers and LINAGE, which are the usual reports.
+
+**Known limits**
+
+- `check` and `lint` look at one source at a time, so for an EXTERNAL file with programs in several source files
+  - WRITEs with and without the phrase in different sources are not told;
+  - WRITEs of both kinds in one source are told also where a program of another source describes the file with variable format. The bytes are then as with AFTER ADVANCING 1 LINE, by `externals::agreed`: a false alarm.
+- RECORD CONTAINS with a constant for its number (`78 L VALUE 4`): the remark takes the file as one of fixed format, as HRLHLHPDFB02 has it. The lowering knows numbers only and makes a file with records of variable length of it, so a WRITE is told whose record is still on a new line. That is a defect of the lowering, not yet corrected (`FILES-1090`; `KNOWN` in `mf_plain_write.rs`).
+- The mapping of names and `device_name_detection=FALSE` are known at run time only: a file on disk can be silent (a file named `NUL`), and a device can be told (`dd_REP=LPT1`).
+- With `CALLFH` the handler of the program writes the file, and decides by `FILETYPE` what the records look like, `11` for a printer of the mainframe (HRCDRHCDIR37). `run` refuses it; the remark is told as without it.
+- The desktop application shows the text in English in each language, as that of FIL002.
+
+**Who is affected**: no program runs otherwise. `cobaltite lint` ends with 1 where this is the only warning of a source; `--rule FIL003=off`, `[lint]` or a comment turns it off. `check` prints a line more for each such WRITE.
+
+**Tests**
+
+| Test | Rows |
+| --- | --- |
+| `who_is_told_hrlhlhpdfc0e` in a new file `plain_write.rs` of the tests of cobaltite-cli, with `plain_write_cases.txt`: `check` and `lint` of each program, the lines with FIL003 compared with those of the case, none in the others. The exit code is asserted with them: 0 for `check`, 1 for `lint` where a line is told; an exit code 2 fails the test, as a program which was not looked at tells nothing. Versions of Micro Focus get the rules `extends = ['MF']` by `--rules`. A case with a level (UFI029, UFI054) runs in a project, `--project .` with `[source] dialect`, `format`, `rules` and `[unspecified] rules = { UFI054 = "unguaranteed" }`, once so and once with `refuse`: the same lines at both | 1360 to 1377, 1381 to 1387 |
+| `the_remedies_of_the_message_hrlhlhpdfc0e_hrlhlhpdf209`, there: the text whole, with and without its last part; each remedy as it says it with `run`, compiled and in Java, the bytes compared, and `check` and `lint` tell nothing then | 1378 |
+| `check_and_lint_tell_it_in_text_and_json_hrlhlhpdfc0e`, there: kind, severity, `id`, `name`, `group`, `source`, position, exit codes; `allow-next`, `allow-file`, `--rule FIL003=off`; a WRITE in a copybook. | FML-148 |
+| `only_check_and_lint_tell_it_hrlhlhpdfc0e`, there: the program which is told goes through `run`, `compile` and the compiled program, `java` and the translated program: the standard output and error of each of the five has no `FIL003` and no `without ADVANCING`, the exit code is 0, and the file has the same bytes; `run` refuses TAB and FORMFEED, and the forms above | 1377, 1379, 1381 to 1387 |
+| `semantics_and_ir_agree_on_plain_write_hrlhlhpdfc0e`, and `semantics_and_ir_agree_on_the_cases_of_files_hrlhlhpdfc0e` for `file_cases.txt`, in a new file `mf_plain_write.rs` of the tests of cobaltite-interp | 1380 |
+| `apps/cobaltite-cli/tests/file_cases.rs::a_report_with_both_kinds_of_write_as_the_guide_tells_hrlhlhpdfc0e`, extended: `check` of the program of the guide gives the two lines which the page shows, and none for its two remedies | 1378 |
+| `the_docs_have_the_rules`, `codes_and_sources`, unchanged; the unit tests of `device_names.rs`, with `/dev/./fd/1` and `CON:` | |
+
+`semantics_and_ir_agree_on_plain_write_hrlhlhpdfc0e` parses, analyses and lowers in the process, as `lowered_in` of `mf_assign_printer.rs` does. For each file of each program, paired by the names of program and file, it compares `writes_area_alone` with `plain_write == WholeArea`; sort files are left out, as no WRITE can name one.
+
+- Its own table has a program for each line of the two lists above and each ORGANIZATION beside SEQUENTIAL"LINE", RM, RM"ANSI" and SEQUENTIAL"ADVANCING", with the expected value, so that two equal mistakes are found. It has a file in a method of a class, of fixed and of variable format, too: the program is the method. The programs are those of rows 1360 to 1370, with every WRITE with the phrase left out where the kind of file does not take it; UFI029 and UFI054 are at `unguaranteed`. Each has to lower.
+- Then the programs of `file_cases.txt` with the dialect MF and without `--- args`. One whose status is 0 and whose run is `yes` has to lower; the others are left out if ir refuses them.
+- It prints and asserts how many files were compared, and how many of them are `WholeArea`: at least one of each kind in the table, and at least the number of the MF rows FILES-1170 to 1203 in the second part.
 
 ### A record which OCCURS DEPENDING ON makes shorter
 
@@ -164,15 +366,64 @@ Page IDs are those of Enterprise Developer 2.1 in English, unless an edition is 
 - **The number of occurrences is looked at all the same**, as `run` finds the record before it takes the area. In other records the look stands in the text which goes, `substring(0, Cobol.occurrences(...))`, which the area does not have. So in the branch with `writes_whole_area` a record with a `cut` gets `check_counts(record.name, cut)` (`texts.rs`), which writes one statement for each count that can be wrong, before `area_text`. It stands behind the `MOVE` of `FROM`, which can change the count, and before the file is asked anything: a count which is not valid ends the run also where the file is not open (FILES-1314 to 1318), and nothing is written.
 - With a record as long as the area the bytes are the same. `area_text` has all occurrences, whether the record is a class or a `Cobol.Area`, and whichever record of the file is named first (FILES-1320).
 - It is for each organization, for `FROM` (the `MOVE` comes first), and for `EXTERNAL`, as `write` is the only caller. `RELEASE` is not asked, and stays.
-- Where some `WRITE` of the file has `ADVANCING`, `writeWhole` has the area already (below); the other text, for a device, stays the record of now, as such a file has the organization `Print`.
+- Where some `WRITE` of the file has `ADVANCING`, `writeWhole` has the area already (above); the other text, for a device, stays the record of now, as such a file has the organization `Print`.
 
-Who is affected: translated programs of Micro Focus, IBM and ISO 1985 which write a record that ends with a table with `OCCURS DEPENDING ON` into a file of fixed length: `RECORD CONTAINS n`, `RECORDING MODE F`, for Micro Focus also no clause at all or a range `RECORD CONTAINS n TO m` (FILES-1322); for IBM and ISO 1985 a range makes records of several lengths, which are not affected (FILES-1323). Not files of variable format or line sequential ones, not printer files (organization `Print`: `LINAGE`, `REPORT` or `WRITE … ADVANCING`, FILES-1324), not GnuCOBOL, `run` or compiled programs. The guide says with it:
+Who is affected: translated programs of Micro Focus, IBM and ISO 1985 which write a record that ends with a table with `OCCURS DEPENDING ON` into a file of fixed length: `RECORD CONTAINS n`, `RECORDING MODE F`, for Micro Focus also no clause at all or a range `RECORD CONTAINS n TO m` (FILES-1322); for IBM and ISO 1985 a range makes records of several lengths, which are not affected (FILES-1323). Not files of variable format or line sequential ones, not printer files (organization `Print`: `LINAGE`, `REPORT` or `WRITE … ADVANCING`, FILES-1324), not GnuCOBOL, `run` or compiled programs. But a Micro Focus file which is `Print` only by `ADVANCING`, on disk and of fixed format, gets the record area at a WRITE without the phrase (FILES-1212). The guide says with it:
 
 - What stands behind a short record is what the area had, often the end of an earlier record: `SECRET12`, then `AA`, gives `AACRET12` (FILES-1319 a). Who passes such a file on passes that on too.
 - Who wants spaces moves them to the record before each record is filled, with the largest number of occurrences: N to its maximum, `MOVE SPACES`, N, then the fields (FILES-1319 b, c). Before a `REWRITE` the record which was read is gone by that, so what is needed of it is kept in another item first (FILES-1319 d, e).
 - Files which are there keep their spaces. One which is extended or rewritten has both kinds (FILES-1319 f), and a comparison with an old file shows differences. It matters only to who reads the bytes behind the number of occurrences.
 
 A record which is shorter than the shortest one of a file with records of several lengths is another case: it is not written, with status 44.
+
+### What `FROM` as a `MOVE` and `JUSTIFIED` of a group move change
+
+Rows `FILES-1243` to `FILES-1296`, `FILES-1330` to `FILES-1344`, `FILES-262`, `FILES-326`, `FILES-329` and `FILES-332`. `FROM` stands for `WRITE`, `REWRITE` and `RELEASE`, in the three ways, if nothing else is said. The remedies were run as they are told.
+
+| Who is affected | Before | Now | What to do |
+| --- | --- | --- | --- |
+| Micro Focus with `HOST-NUMMOVE`: `FROM` a number of `USAGE DISPLAY` whose characters are no number | The characters were written, or error 163 where the record is a number; status 48 where the file is not open | The run stops before anything is written: `moving S with HOST-NUMMOVE, as its characters are not a valid number` | Correct the characters first, test with `IS NUMERIC`, or write from the group around the item |
+| IBM, Micro Focus, GnuCOBOL: `FROM` an alphabetic item to a record which is a number | Digits ran, else the run stopped | Refused before the run | `PICTURE X` for the item |
+| The same dialects: `FROM` an integer, an edited number, a numeric literal or `ZERO` to a record `PIC A`. ISO:1985: the literals | The characters were written | Refused before the run | `PICTURE X` for the record |
+| IBM, Micro Focus: `FROM` an index data item or an index-name, or to a record of `USAGE INDEX` | Its value was written | Refused before the run | `SET` an integer item to the index, and write from that |
+| Micro Focus: `FROM` an object reference | Its address was written; Java wrote a class which does not compile | Refused before the run | None: an object has no characters for a file |
+| Micro Focus with `TRUNC"ACU"`: `FROM` a number, or digits, larger than the picture of a `COMP-5` record | All of it: 1234567 in `S9(5)` | The digits of the picture: 34567 | `COMP-5` with a picture which has room |
+| The same directive: `MOVE` of a group to a `COMP-5` item, also by `INTO` and `CORRESPONDING` | The run stopped with error 163, as the bytes went through a packed number | The bytes of the group, as without the directive | |
+| The same directive in Java: `MOVE` and `INTO` to a `COMP-5` item, and `FROM` a number with more digits than the bytes of the record surely hold | Refused before the run | Runs, as with `run` | |
+| The same directive: `MOVE` and `INTO` of an item which shares storage with the `COMP-5` item | Ran | The point `URR061`, as without the directive | An item of its own between the two, or the level of `URR061` |
+| IBM and ISO:1985 with `--strict`: `WRITE` and `REWRITE FROM` a literal, also `SPACES` or `ZERO` | Ran | Refused by `--strict` | `MOVE` the literal to the record, then the statement without `FROM` |
+| IBM, ISO:1985, Micro Focus: `INTO` a `JUSTIFIED` item of a file with `RECORD VARYING`; Micro Focus with `NOIOCONV`: `READ INTO` one, `WRITE FROM` to a `JUSTIFIED` record | From the left: `1234    `; of `PIC XX` the first two characters; of a shorter record `12      ` | From the right: `    1234`; the last two; of a shorter record with `RECORD VARYING` `      12`; without the clause, with `NOIOCONV`, `    12  ` (FILES-1330); by `RETURN INTO` `    12  ` too, which is not right yet (FILES-1332) | An item without `JUSTIFIED` for the left side |
+| Micro Focus with `DBCS(3)`: `FROM G"..."` and `N"..."`; a `USAGE BIT` item with `run`; GnuCOBOL: a numeric function | Refused | Runs | |
+| All: a refusal of before | Its words | The words of `MOVE`, and what to do | |
+
+The guide has a page on `FROM`, [write-from](../docs/using/write-from.md), beside the one on `READ INTO`: a program for the first three lines and one for `TRUNC"ACU"`, each with its message and its remedy (FILES-1283). `JUSTIFIED` stands in the page on `READ INTO`. The page of other results links both. `from_moves.rs` crosses each kind of sender, record and directive (FILES-1243), and has the 238 pairs of FILES-1341.
+
+`MOVE`, `INTO` and `FROM` with a guard: `HOST-NUMMOVE` in the page on the effects of options names `WRITE`, `REWRITE` and `RELEASE FROM` too.
+
+### The end of the name of a file in Java
+
+Rows `FILES-1460` to `FILES-1489`. In every dialect. Each row is a program of `file_cases.txt`, or several with a letter, in the three ways. `FILES-1487` runs the example of the guide.
+
+**Java takes the name in the literal of ASSIGN or VALUE OF FILE-ID without the spaces and x"00" at its end, as `run` and compiled programs do.** An item has that already.
+
+| Where the name comes from | Who cuts it |
+| --- | --- |
+| `run`, compiled: any | `trimmed_name` (`runtime/src/outside.rs`) |
+| Java: an item, and a literal beyond ASCII | `Cobol.fileName`, before `CobolFile.named` and `nameNow` get it |
+| Java: the name which a library routine gets | `nameOfRoutine` |
+| **Java: a literal in ASCII** | **the private constructor of `CobolFile`, with `Cobol.trimmedEnd`** |
+
+- The constructor is the one place which every kind of file comes through: `lines`, `fixed`, `varying`, `counted`, `headed`, `print`, `lineAdvancing`, and `KeyedFile` by `super`. The generated code has the literal as it is written.
+- `Cobol.trimmedEnd` takes the characters of `trimmed_name`: space and x"00", at the end only. A space before the name or in it stays.
+- Everything that reads `assigned` then has the name of `run`: devices, the mapping by `dd_`, `DD_` and the name itself, the `files` of a description of the input (test `files_which_the_description_places_docs_using_input`), quotation marks in the name, a name of only spaces, messages.
+- A name of only spaces is empty and comes into the branches which are there for an item: `not supported: opening F, as its name is only spaces, and it is not known what the compiler does then`, `deleting F` for `DELETE FILE`, and status 31 with GnuCOBOL.
+- Hitachi ends a name at the first space or X'00' (`cutAsWritten`; 3021-3-602-50, pp. 124 and 129). It is asked behind the constructor. What the constructor takes away is behind such a character or is one, so its result is the same.
+- [The pages](../docs/evidence/README.md#spaces-and-x00-at-the-end-of-the-name-of-a-file): Micro Focus ends the name of a file with a space for its file handler and says nothing of the literal in ASSIGN. For IBM and ISO no page settles it. There Java follows `run`.
+- Ruled out: cutting in the generated code (`java/src/files.rs`), as each kind of file has its own call there.
+
+**Who is affected**: translated programs of every dialect but Hitachi with such a literal, as [the guide](../docs/using/other-results.md#spaces-at-the-end-of-a-file-name-in-java) tells: they open `o.dat`, and not `o.dat ` with the space, which an earlier translation wrote. `run` and compiled programs change nothing, nor does Java with Hitachi.
+
+**Known limit**: `"o.dat"` and `"o.dat "` in two programs with one EXTERNAL file are still told as different, in the three ways (`FILES-1486`): `externals.rs` compares the literals as they are written.
 
 ## Refusals
 
@@ -200,6 +451,7 @@ Not yet, though the manual describes it; each is a row marked `defect`:
 - `OPEN` of an indexed file without the record of its keys gives 00 with another place, length or number of keys, and `READ` by such a key with `NOKEYCHECK` does not give 39.
 - Java refuses the file-name mapping of COBOL 3.2, so also its `USE` procedures for a name with `$` and no variable.
 - `ASSIGN TO DISK FILE`, `FILE`, `KEYBOARD` and `DISPLAY` without a name.
+- GnuCOBOL: a sequential `REWRITE` of an indexed file with a prime key and alternate keys which no record has. cobc 3.2 gives 00 and changes the key; here it is 21 and the record stays (FILES-1504). Without an alternate key cobc takes the record which was read out of the file where it gives 22 for a prime key which is there; here it stays (FILES-1503).
 - Java refuses a `SORT` file whose `RECORD` clause has more characters than its records.
 - IBM: `READ INTO` and `RETURN INTO` of a file with several record descriptions which are not all alphanumeric take the record as characters. The pages ask for a group move where the records are variable, and for the longest description where they are fixed (Enterprise COBOL 6.5 Language Reference, pp. 438 and 444). X3.23-1985 VII-45 does not allow `INTO` there.
 - `READ` of a record shorter than the one description, then `MOVE` of the record: the bytes behind it are not told as undefined. `INTO` of IBM tells it.

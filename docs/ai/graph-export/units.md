@@ -2,7 +2,7 @@
 
 English · [简体中文](../../zh/ai/graph-export/units.md) · [日本語](../../ja/ai/graph-export/units.md)
 
-Part of [Graph export: control flow and data flow as JSON lines (format 28)](README.md). Related: [all docs](../../README.md)
+Part of [Graph export: control flow and data flow as JSON lines (format 29)](README.md). Related: [all docs](../../README.md)
 
 ## Units, keys and the manifest
 
@@ -84,7 +84,7 @@ no other unit's links change.
 
 ```json
 {
-  "format": 28,
+  "format": 29,
   "cobaltite": "0.1.0+<hash of the executable>",
   "layer": "base",
   "base": null,
@@ -101,7 +101,8 @@ no other unit's links change.
       "read": {"folders": ["/project/copy"], "files": ["/project/src/payroll.cbl", "/project/copy/emprec.cpy"], "variables": []},
       "summary": [{"program": "program:PAYROLL", "entries": [{"name": "PAYROLL", "using": [], "cics": false}], "calls": [], "files": [], "tables": [], "containers": [], "transactions": []}],
       "linkage_memory": [],
-      "not_found": []
+      "not_found": [],
+      "unknown_parameters": []
     }
   },
   "links": {"file": "links.jsonl"},
@@ -115,7 +116,7 @@ no other unit's links change.
 
 Of a unit entry, `read` is what the key depends on besides the source (the folders, files and
 variables read, as absolute paths), `summary` is the interface summary the links are computed from (its hash is
-`interface`), `linkage_memory` lists the vertices which have `linkage-memory` because something in the project can leave an item of LINKAGE, and `not_found` lists the statements which name a called program the project does not have, or has only where they cannot name it ([Between programs](README.md#between-programs)). `analyzed` lists the units parsed on this run; with `--base` those not reused from the
+`interface`), `linkage_memory` lists the vertices which have `linkage-memory` because something in the project can leave an item of LINKAGE, `unknown_parameters` lists the statements with `parameter`, and `not_found` lists the statements which name a called program the project does not have, or has only where they cannot name it ([Between programs](README.md#between-programs)). `analyzed` lists the units parsed on this run; with `--base` those not reused from the
 base. `graph` names the graph file. `level` is `full` or `summary` ([Summary level](#summary-level)).
 A base manifest of another `format` than that of this cobaltite, or of another `level`, is refused, telling to
 write a new base layer with `analyze -o`.
@@ -131,7 +132,8 @@ write a new base layer with `analyze -o`.
 - with `strict`, a word which the dialect does not have: `{"severity": "error", "kind": "dialect", "id": "check.dialect.strict", "text", "position"}`. The graph of the program is there all the same;
 - another point of behaviour no manual settles which was accepted while the program was analysed: kind `unspecified`, as for the line endings, with the `file` only.
 - a source without a program, text before a program which does nothing, and a unit which is not executed: `{"severity", "kind": "problem" or "uncertain", "id", "text", "position"}` with the IDs `check.program.*` ([sources which execute nothing](../../using/source-units.md)). The graph has all units as they are. Where a unit is told of, `position` has its end too. For a project without any source `analyze` only warns on standard error;
-- `position` is `{"file", "line", "column", "copy"}`, the file relative to the project. For a message of the parser about a word it has `end_line` and `end_column` too, and `copy` lists the COPY statements which the word came through, the outermost first; for the others `copy` is empty, as in check, as the place is in the file read, copybook or not. `line` and `column` are left out where only the file is known, as for a problem of directives from outside the source (`check --json` gives no line for preprocessing problems).
+- a condition of which it is not known which branches count: `$IF`, `>>IF`, `>>WHEN` or `>>DEFINE` of Micro Focus with `__unix` or `__windows` where no platform is given, and `EXEC ORACLE IFDEF` or `IFNDEF` with a symbol which Pro\*COBOL may define itself: `{"severity": "warning", "kind": "uncertain", "id": "check.unsupported.feature", "text", "position"}`, with the end of the directive in `position`. The graph has the statements of all branches. If the text of both platforms does not parse side by side, it has that of one, and `text` ends with which was read ([conditions](../../using/directives.md#conditions-of-if-and-if));
+- `position` is `{"file", "line", "column", "copy"}`, the file relative to the project. For a message of the parser about a word it has `end_line` and `end_column` too, and `copy` lists the statements which copied the word in (`COPY`, `EXEC SQL INCLUDE`, `-INC` and `++INCLUDE`), the outermost first; for the others `copy` is empty, as in check, as the place is in the file read, copybook or not. `line` and `column` are left out where only the file is known, as for a problem of directives from outside the source (`check --json` gives no line for preprocessing problems).
 - A source which could not be parsed has "could not be parsed" in `errors` and the error of the parser with its place in `warnings`; its unit is [incomplete](#incomplete-units).
 - A copybook which is a unit, as a source in a folder of `cobcpy`, and cannot be read alone has no error, but is [incomplete](#incomplete-units): `warnings` has one entry with the severity `info` and the ID `check.syntax.copybook-part` ([a copybook which is a part of an entry](../../using/source-units.md#a-copybook-which-is-a-part-of-an-entry)), which is not on standard error. A copybook without a program which can be read has no `check.program.none`.
 - Bytes which are no character are in `bad_bytes`, not here. Options which are refused and other findings about the program, such as a name which is not defined, are not here either: see `check`.
@@ -186,13 +188,13 @@ or `upsert.jsonl`; `--units-plain` writes the same lines as `units/<unit>.jsonl`
   unit names its own file.
 - A unit file holds the lines of its unit as analysed, before the links. The statements whose CALL
   finds no program in any unit get `not-found` when `graph.ndjson` and `upsert.jsonl` are
-  written, from the `not_found` of the unit in the manifest; no unit file is written again for them.
+  written, from the `not_found` of the unit in the manifest, and in the same way `parameter` from `unknown_parameters`; no unit file is written again for them.
 - The code: `apps/cobaltite-cli/src/unit_file.rs`.
 
 ## The upper layer
 
 `analyze --base <base>/manifest.json -o <upper>` parses only the units whose keys differ from the
-base (and those whose `not_found` statements changed), and computes the links from the summaries of
+base (and those whose `not_found` or `unknown_parameters` statements changed), and computes the links from the summaries of
 all units. It writes:
 
 - `changes.json`: `{"added":[...], "changed":[...], "removed":[...]}`, lists of units, each as
@@ -218,7 +220,7 @@ all units. It writes:
 A unit whose key is that of the base is not parsed and not written. A statement whose CALL names a
 program that was removed gets `not-found`, although its own source did not change, and one whose
 callee was added loses it: its unit is then changed, but not parsed again. Its unit file is copied
-from the base, and its new `not_found` is put in the manifest. `manifest.json` lists in `analyzed`
+from the base, and its new `not_found` and `unknown_parameters` are put in the manifest. `manifest.json` lists in `analyzed`
 the units parsed in this run. Write the output folder outside the project: a folder inside it changes the folder listings
 that the keys include (the copybook folders and the project folder).
 
@@ -302,7 +304,7 @@ now opens one program. `<name>` is its PROGRAM-ID, in any case; a nested program
 - no links to programs of other units: a `CALL` of a program in another unit stays as its statement
   in the graph, and its `CALLS` edge, `PASSES` edges and the other program's vertex are not here
   (they are in the `summary` or `control` graph); no `Program` with `found: false` is made for
-  them, and the statements have no `not_found` here;
+  them, and the statements have no `not_found` here. `parameter` is there for a program of the same unit;
 - `manifest.json` is that of a base layer of the one unit, with `"program": "<NAME>"` (the
   PROGRAM-ID in upper case); `links.jsonl`, `shared.jsonl` and `schema.sql` are those of a base
   layer, for the unit.

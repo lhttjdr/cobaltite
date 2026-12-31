@@ -4,7 +4,7 @@
 use std::rc::Rc;
 
 use cobaltite_core::data::Position;
-use cobaltite_core::trees::{copy_left_in_block, is_left, Tree};
+use cobaltite_core::trees::{copy_left_in_block, is_include, is_left, Tree};
 use cobaltite_core::Tag;
 use cobaltite_grammars::dialects::{Dialect, EXEC_STATEMENTS};
 
@@ -23,16 +23,6 @@ fn in_skipped_text(node: &Tree) -> Option<(String, Option<Position>)> {
     let at = (0..tokens.len()).find(|&i| tokens[i].text().eq_ignore_ascii_case("COPY") && (i == 0 || is_space(i - 1)) && is_space(i + 1))?;
     let text: String = tokens[at..].iter().map(|t| t.text()).collect();
     Some((text.split_whitespace().collect::<Vec<_>>().join(" ") + ".", Some(tokens[at].start().clone())))
-}
-
-/// EXEC SQL INCLUDE of a member. The items of SQLCA and SQLDA are known without it.
-fn is_include(node: &Tree) -> bool {
-    if !node.is_node_named("execSQLStatement") || node.is_applied() {
-        return false;
-    }
-    let words = words_of(node);
-    let is = |i: usize, all: &[&str]| words.get(i).is_some_and(|w| all.iter().any(|a| w.eq_ignore_ascii_case(a)));
-    is(0, &["EXEC", "EXECUTE"]) && is(1, &["SQL"]) && is(2, &["INCLUDE"]) && !is(3, &["SQLCA", "SQLDA"])
 }
 
 /// The text and the place of each statement.

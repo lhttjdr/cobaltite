@@ -282,6 +282,18 @@ impl OpenTp1 {
         let of_xatmi = || self.xatmi.services.iter().filter(|s| s.group.as_bytes() == group).find_map(|s| s.atomic_update);
         of_rpc.or_else(of_xatmi).unwrap_or(true)
     }
+
+    /// Whether a compiled program executes this description: the single-process base (S1), a
+    /// description with no `requests`, no service program of RPC or XATMI, no MCF table and no
+    /// DAM or TAM file. Such a description starts no service-program process and touches no host
+    /// file; `execute` gives the same statuses and refusals as `cobaltite run`.
+    pub fn is_single_process(&self) -> bool {
+        self.requests.is_none()
+            && self.services.iter().all(|s| !matches!(s.answer, Answer::Program(_)))
+            && self.xatmi.services.iter().all(|s| !matches!(s.answer, xatmi::Answer::Program(_)))
+            && self.mcf == mcf::Mcf::default()
+            && self.files.is_empty()
+    }
 }
 
 /// A service name or a service group name: at most 31 characters of ASCII, without spaces, as data
@@ -612,6 +624,10 @@ pub fn program(name: &str) -> Option<&'static Program> {
     let name = name.trim_end();
     PROGRAMS.iter().find(|p| p.name.eq_ignore_ascii_case(name))
 }
+
+/// Why a run unit whose data are EBCDIC does not start with `[opentp1]`: the run reads and sets
+/// the request and status codes of OpenTP1 (3000-3-D55-A0 PCBL0027) as characters of ASCII only.
+pub const EBCDIC: &str = "not supported: [opentp1] in a run unit whose data are EBCDIC (CHARSET\"EBCDIC\"): the run reads and sets the request and status codes of OpenTP1 (3000-3-D55-A0 PCBL0027) as characters of ASCII only; nothing was executed";
 
 /// Why a CALL of this program is refused before the run starts: nothing of it is executed.
 pub fn refused_program(name: &str) -> Option<String> {

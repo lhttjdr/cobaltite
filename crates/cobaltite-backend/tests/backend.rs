@@ -501,6 +501,10 @@ const PARTS: [&str; 13] = [
     "K101A.CPY", "K1FDA.CPY", "K1P01.CPY", "K1PRC.CPY", "K1W01.CPY", "K1W02.CPY", "K1W03.CPY", "K3SML.CPY", "K5SDA.CPY", "K5SDB.CPY", "KP004.CPY", "KP009.CPY", "KP010.CPY",
 ];
 
+/// The programs of the suite which have WITH DEBUGGING MODE and debugging lines. These are text of the program here, as for `check` (X3.23-1985, VI-10), and
+/// comments in Java: the counts are those of the same text with a space for the `D`.
+const DEBUGGING: [&str; 2] = ["DB101A.CBL", "DB102A.CBL"];
+
 /// The files of the COBOL 85 test suite against the expected results: all with
 /// `COBALTITE_GOLDEN=full`, and otherwise some, as debug builds are slow.
 #[test]
@@ -515,13 +519,23 @@ fn whole_cobol85_suite() {
         let of = |severity| r.messages.iter().filter(|m| m.severity == severity).count();
         let is_part = PARTS.contains(&name.as_str());
         let got_errors = of(if is_part { Severity::Info } else { Severity::Error });
+        let (mut tokens, mut coverage) = (*tokens, *coverage);
+        if DEBUGGING.contains(&name.as_str()) {
+            let is_one = |l: &str| l.as_bytes().get(6) == Some(&b'D');
+            let blank = |l: &str| if is_one(l) { format!("{} {}", &l[..6], &l[7..]) } else { l.to_string() };
+            assert!(r.text.lines().any(is_one), "{name}");
+            let text: String = r.text.split_inclusive('\n').map(blank).collect();
+            let plain = b.parse_text(name, text, &ParserSettings::default()).unwrap();
+            (tokens, coverage) = (plain.metrics.tokens, plain.metrics.coverage);
+            b.release(plain.parse_id);
+        }
         let mut failures = Vec::new();
         if r.is_only_part != is_part || is_part && of(Severity::Error) != 0 {
             failures.push(format!("{name}: only a part {}, errors {}", r.is_only_part, of(Severity::Error)));
         }
         if r.valid_input != *valid
-            || r.metrics.tokens != *tokens
-            || (r.metrics.coverage - *coverage).abs() > 0.01
+            || r.metrics.tokens != tokens
+            || (r.metrics.coverage - coverage).abs() > 0.01
             || got_errors != *errors
         {
             failures.push(format!(
@@ -1222,4 +1236,44 @@ fn a_copybook_which_is_a_part_is_no_error_hrlhlhcomp02() {
         }
     }
     std::fs::remove_dir_all(&folder).unwrap();
+}
+
+/// MIF-093 (HRLHLHCOMP0N): the desktop application and the editor read what a file needs of others as the file, as on one platform: the class whose data it gets, and
+/// the programs which the index has. No item has two descriptions, and what was not read is told. The index of `find` and `export`, which tells no refusal, has all branches.
+#[test]
+fn further_sources_are_read_as_the_file_which_needs_them_hrlhlhcomp0n() {
+    let dir = temp_dir("platform-further");
+    let class = |head: &str, entry: &str, shown: &str| {
+        let name = head.split(' ').next().unwrap();
+        format!("CLASS-ID. {head}.\nOBJECT SECTION.\nCLASS-CONTROL.\nAccount IS CLASS \"account\"\nSavings IS CLASS \"savings\"\nBase IS CLASS \"base\".\nOBJECT.\nOBJECT-STORAGE SECTION.\n{entry}\nMETHOD-ID. \"show\".\nPROCEDURE DIVISION.\nDISPLAY {shown}\nEXIT METHOD.\nEND METHOD \"show\".\nEND OBJECT.\nEND CLASS {name}.\n")
+    };
+    let branches = |name: &str| format!(">>IF __unix DEFINED\n01 {name} PIC X.\n>>ELSE\n01 {name} PIC X(5).\n>>END-IF");
+    std::fs::write(dir.join("Account.cbl"), class("Account DATA IS PROTECTED INHERITS FROM Base", &branches("Item"), "\"a\"")).unwrap();
+    std::fs::write(dir.join("Savings.cbl"), class("Savings INHERITS FROM Account WITH DATA", "01 Own PIC X.", "Item")).unwrap();
+    std::fs::write(dir.join("Sub.cbl"), format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. SUB.\nDATA DIVISION.\nLINKAGE SECTION.\n{}\nPROCEDURE DIVISION USING P.\n>>IF __unix DEFINED\nCALL \"U\".\n>>ELSE\nCALL \"W\".\n>>END-IF\nGOBACK.\n", branches("P"))).unwrap();
+    std::fs::write(dir.join("cobaltite.toml"), "[source]\nformat = \"free\"\ndialect = \"mf\"\n").unwrap();
+    let workspace = cobaltite_project::Workspace::open(&dir).unwrap();
+    let file = |name: &str| workspace.programs().into_iter().find(|f| f.ends_with(name)).unwrap();
+    let note = "; read as on UNIX: the branch for Windows was not checked";
+    let settings = workspace.jobs(&[file("Savings.cbl")])[0].settings.clone();
+    let b = CobaltiteBackend::new().with_index_of(cobaltite_backend::Platforms::One);
+    b.set_class_sources(Some(workspace.class_sources()));
+    let r = parse(&b, &file("Savings.cbl"), &settings);
+    let texts: Vec<String> = b.semantics(r.parse_id, &settings).unwrap().messages.iter().map(|m| m.text.clone()).collect();
+    assert!(!texts.iter().any(|t| t.contains("ambiguous")) && texts.iter().filter(|t| t.contains("SAVINGS inherits from ACCOUNT WITH DATA, for which ") && t.ends_with(note)).count() == 1, "{texts:?}");
+    for (platforms, called, is_one) in [(cobaltite_backend::Platforms::One, &["U"][..], true), (cobaltite_backend::Platforms::All, &["U", "W"], false)] {
+        let b = CobaltiteBackend::new().with_index_of(platforms);
+        b.set_class_sources(Some(workspace.class_sources()));
+        let mut found = Vec::new();
+        b.index(workspace.jobs(&workspace.programs()), &mut |p| found.push(p.entry), &Default::default());
+        let of = |name: &str| found.iter().find(|e| e.row.file.ends_with(name)).unwrap();
+        let sub: Vec<&str> = of("Sub.cbl").names.iter().map(|m| m.text.as_str()).collect();
+        assert_eq!(sub.iter().any(|t| t.contains("P is ambiguous")), !is_one, "{platforms:?}: {sub:?}");
+        assert_eq!(sub.iter().filter(|t| t.contains(">>IF __unix DEFINED") && t.ends_with(note)).count() > 0, is_one, "{platforms:?}: {sub:?}");
+        assert_eq!(of("Savings.cbl").names.iter().any(|m| m.text.contains("ambiguous")), !is_one, "{platforms:?}");
+        let mut calls: Vec<String> = of("Sub.cbl").calls.iter().flat_map(|c| c.programs.clone()).collect();
+        calls.sort();
+        assert_eq!(calls, called, "{platforms:?}");
+    }
+    let _ = std::fs::remove_dir_all(&dir);
 }

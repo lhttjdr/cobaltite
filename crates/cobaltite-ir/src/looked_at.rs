@@ -113,6 +113,10 @@ impl<'p> Looks<'p> {
                 self.operands([program]);
                 self.arguments(arguments);
             }
+            End::Chain { program, arguments, .. } => {
+                self.operands([program]);
+                self.arguments(arguments);
+            }
             End::Activate { arguments, .. } => self.arguments(arguments),
             _ => match crate::hostfd::special_end_places(end) {
                 Some(places) => self.all(places),

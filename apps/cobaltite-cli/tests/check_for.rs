@@ -7,6 +7,8 @@ use std::process::{Command, Output};
 use cobaltite_semantics::ids;
 use serde_json::{json, Value};
 
+mod native;
+
 fn folder<T: AsRef<str>>(name: &str, files: &[(&str, T)]) -> PathBuf {
     let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("check-for-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
@@ -220,6 +222,76 @@ fn all_refusals_of_a_program_udt042_hrlhlhpdf60a_udt043_hrlhlhpdfc07() {
     same.iter_mut().for_each(|d| drop(d.as_object_mut().unwrap().remove("refused_by")));
     let of_run: Vec<Value> = run["diagnostics"].as_array().unwrap().iter().filter(|d| d["severity"] == "error").cloned().collect();
     assert_eq!(same, of_run, "{run}");
+    // UAR012 with ARITHMETIC"MF": MEAN(1 2 4) is accepted, SQRT(2) is the point UAR012 and SIN(1) is refused as not
+    // executable at every level, as its result is COMP-2 (pzm1742953020927, HRLHLHCLANU038).
+    let functions = program("", "F", "       01 N PIC 9(4).\n", "           COMPUTE N ROUNDED = FUNCTION MEAN(1 2 4).\n           COMPUTE N ROUNDED = FUNCTION SQRT(2).\n           COMPUTE N ROUNDED = FUNCTION SIN(1).\n           STOP RUN.\n");
+    let fdir = folder("uar012", &[("F.cbl", &functions)]);
+    let sqrt_text = "not supported: SQRT, as no page tells how many of its 39 digits are right for Micro Focus (UAR012 ";
+    let sin_text = "not supported: SIN, whose result for Micro Focus is COMP-2 (pzm1742953020927, HRLHLHCLANU038), which is not implemented yet";
+    for (level, more) in [("refuse", &[][..]), ("measured", &["--unspecified", "UAR012=measured"][..])] {
+        let (all, code) = check(&fdir, "run,compile,java", &[more, &["F.cbl"]].concat());
+        assert_eq!(code, Some(1), "{level}: {all}");
+        let told = refusals(&all);
+        assert_eq!(told.len(), 2, "{level}: {all}");
+        let sqrt = told.iter().find(|d| d["text"].as_str().unwrap().starts_with("not supported: SQRT")).unwrap_or_else(|| panic!("{level}: {all}"));
+        assert!(sqrt["text"].as_str().unwrap().starts_with(sqrt_text), "{level}: {sqrt}");
+        assert_eq!(
+            (&sqrt["severity"], &sqrt["kind"], &sqrt["id"], &sqrt["level"], &sqrt["refused_by"]),
+            (&json!("error"), &json!("unspecified"), &json!("UAR012"), &json!(level), &json!(["run", "compile", "java"])),
+            "{level}: {all}"
+        );
+        let sin = told.iter().find(|d| d["text"].as_str().unwrap().starts_with("not supported: SIN")).unwrap_or_else(|| panic!("{level}: {all}"));
+        assert_eq!(
+            (&sin["severity"], &sin["kind"], &sin["id"], &sin["refused_by"]),
+            (&json!("error"), &json!("not-executable"), &json!(ids::RUN_NOT_EXECUTABLE), &json!(["run", "compile", "java"])),
+            "{level}: {all}"
+        );
+        assert!(sin["text"].as_str().unwrap().starts_with(sin_text), "{level}: {sin}");
+        // MEAN, on line 7, is refused by nothing.
+        assert!(all["diagnostics"].as_array().unwrap().iter().filter(|d| d["severity"] == "error").all(|d| d["position"]["line"] != 7), "{level}: {all}");
+    }
+    let (accepted, code) = check(&fdir, "run,compile,java", &["--unspecified", "UAR012=unguaranteed", "F.cbl"]);
+    assert_eq!(code, Some(1), "{accepted}");
+    let told = refusals(&accepted);
+    assert_eq!(told.len(), 1, "{accepted}");
+    assert_eq!(
+        (&told[0]["severity"], &told[0]["kind"], &told[0]["id"], &told[0]["refused_by"]),
+        (&json!("error"), &json!("not-executable"), &json!(ids::RUN_NOT_EXECUTABLE), &json!(["run", "compile", "java"])),
+        "{accepted}"
+    );
+    let warning: Vec<&Value> = accepted["diagnostics"].as_array().unwrap().iter().filter(|d| d["id"] == "UAR012").collect();
+    assert_eq!(warning.len(), 1, "{accepted}");
+    assert_eq!((&warning[0]["severity"], &warning[0]["kind"], &warning[0]["level"]), (&json!("warning"), &json!("unspecified"), &json!("unguaranteed")), "{accepted}");
+    assert!(warning[0]["text"].as_str().unwrap().contains("39-digits is used, which no manual guarantees"), "{accepted}");
+    assert!(accepted["diagnostics"].as_array().unwrap().iter().filter(|d| d["severity"] == "error").all(|d| d["position"]["line"] != 7), "{accepted}");
+    // check alone reports nothing at any level and ends 0; lint has no --unspecified and no UAR012.
+    for more in [&[][..], &["--unspecified", "UAR012=measured"][..], &["--unspecified", "UAR012=unguaranteed"][..]] {
+        let (plain, code) = document(&fdir, &[&["check", "--json", "--dialect", "mf", "F.cbl"][..], more].concat());
+        assert_eq!((code, &plain["for"], refusals(&plain).len(), &plain["summary"]["errors"]), (Some(0), &Value::Null, 0, &json!(0)), "{more:?}: {plain}");
+        assert!(plain["diagnostics"].as_array().unwrap().iter().all(|d| d["id"] != "UAR012" && d["id"] != ids::RUN_NOT_EXECUTABLE && d["severity"] != "error"), "{more:?}: {plain}");
+    }
+    let lint = cobaltite(&fdir, &["lint", "--json", "--dialect", "mf", "F.cbl"]);
+    assert_ne!(lint.status.code(), Some(2), "{}", String::from_utf8_lossy(&lint.stderr));
+    let lint: Value = serde_json::from_slice(&lint.stdout).unwrap();
+    assert_eq!(lint["summary"]["errors"], 0, "{lint}");
+    assert!(lint["diagnostics"].as_array().unwrap().iter().all(|d| d["id"] != "UAR012" && d["kind"] != "not-executable"), "{lint}");
+    let refused = cobaltite(&fdir, &["lint", "--dialect", "mf", "--unspecified", "UAR012=unguaranteed", "F.cbl"]);
+    assert_eq!(refused.status.code(), Some(2), "{}", String::from_utf8_lossy(&refused.stderr));
+    assert!(String::from_utf8_lossy(&refused.stderr).contains("--unspecified is only for check, run, test, ir, java and compile."));
+    // analyze: the graph has the same nodes and uses at the default and with UAR012=unguaranteed in cobaltite.toml.
+    let graph_of = |name: &str, rules: &str| {
+        let toml = format!("[project]\nname = \"t\"\nsources = [\".\"]\n\n[source]\nformat = \"fixed\"\ndialect = \"mf\"\n{rules}");
+        let dir = folder(name, &[("F.cbl", functions.as_str()), ("cobaltite.toml", toml.as_str())]);
+        let made = cobaltite(&dir, &["analyze", "--compress", "none", "-o", "graph"]);
+        assert_eq!(made.status.code(), Some(0), "{name}: {}", String::from_utf8_lossy(&made.stderr));
+        let graph = std::fs::read_to_string(dir.join("graph/graph.ndjson")).unwrap();
+        let _ = std::fs::remove_dir_all(&dir);
+        graph
+    };
+    assert_eq!(
+        graph_of("uar012-graph-unguaranteed", "\n[unspecified]\nrules = { UAR012 = \"unguaranteed\" }\n"),
+        graph_of("uar012-graph-default", "")
+    );
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -1108,4 +1180,272 @@ fn a_parameter_of_invoke_as_and_an_sqlda_which_is_not_described() {
         assert_eq!((of("PC.cbl"), of("QC.cbl")), (plain, copied), "{options:?}");
     }
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// [MF] A program with CHAIN is executed by run and compiled, so check tells no `run.program.not-executable` for them;
+/// Java refuses it with one error. A program with CHAINING alone, which is USING, is accepted by all three ways.
+#[test]
+fn chain_runs_and_compiles_but_not_java() {
+    let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 X PIC X(3) VALUE 'ABC'.\nPROCEDURE DIVISION.\nCHAIN 'S' USING X.\nEND PROGRAM P.\n\
+                  IDENTIFICATION DIVISION.\nPROGRAM-ID. S.\nDATA DIVISION.\nLINKAGE SECTION.\n01 A PIC X(3).\nPROCEDURE DIVISION USING A.\nDISPLAY A.\nGOBACK.\nEND PROGRAM S.\n";
+    let dir = folder("chain", &[("P.cbl", source)]);
+    let (all, _) = check(&dir, "run,compile,java", &["--format", "free", "P.cbl"]);
+    let refused = refusals(&all);
+    let of = |way: &str| refused.iter().filter(|d| d["refused_by"].as_array().unwrap().contains(&json!(way))).collect::<Vec<_>>();
+    assert!(of("run").is_empty(), "{all}");
+    assert!(of("compile").is_empty(), "{all}");
+    let java = of("java");
+    assert_eq!(java.len(), 1, "{all}");
+    assert_eq!(java[0]["text"], json!("not supported in Java: CHAIN is not executed yet"), "{all}");
+    assert_eq!(java[0]["id"], json!(ids::RUN_NOT_EXECUTABLE), "{all}");
+    let _ = std::fs::remove_dir_all(&dir);
+    let chaining = "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nLINKAGE SECTION.\n01 A PIC X.\nPROCEDURE DIVISION CHAINING A.\nDISPLAY A.\nGOBACK.\nEND PROGRAM P.\n";
+    let dir = folder("chaining", &[("P.cbl", chaining)]);
+    let (all, _) = check(&dir, "run,compile,java", &["--format", "free", "P.cbl"]);
+    assert!(refusals(&all).is_empty(), "{all}");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// A point accepted in a program is told also where the run is refused because of its CHAIN of itself (UAR012 with
+/// HRLHLHPDF806), which only the programs of the source together tell.
+#[test]
+fn accepted_point_beside_a_chain_of_itself_uar012_hrlhlhpdf806() {
+    let chain = "           CHAIN \"M\".\n";
+    let sqrt = "           COMPUTE N ROUNDED = FUNCTION SQRT(2).\n";
+    for (name, statements) in [("point-first", [sqrt, chain]), ("chain-first", [chain, sqrt])] {
+        let source = program("", "M", "       01 N PIC 9(4).\n", &statements.concat());
+        let dir = folder(&format!("chain-self-{name}"), &[("M.cbl", &source)]);
+        let (all, code) = check(&dir, "run,compile", &["--unspecified", "UAR012=unguaranteed", "M.cbl"]);
+        assert_eq!(code, Some(1), "{name}: {all}");
+        let told = refusals(&all);
+        assert!(told.len() == 1 && told[0]["text"].as_str().unwrap().starts_with("CHAIN of M: "), "{name}: {all}");
+        let warning: Vec<&Value> = all["diagnostics"].as_array().unwrap().iter().filter(|d| d["id"] == "UAR012").collect();
+        assert!(warning.len() == 1 && warning[0]["severity"] == "warning" && warning[0]["level"] == "unguaranteed", "{name}: {all}");
+        let run = cobaltite(&dir, &["run", "--dialect", "mf", "--unspecified", "UAR012=unguaranteed", "M.cbl"]);
+        let text = String::from_utf8_lossy(&run.stderr);
+        assert!(!run.status.success() && run.stdout.is_empty(), "{name}: {text}");
+        assert!(text.contains("CHAIN of M: ") && text.matches("39-digits is used").count() == 1, "{name}: {text}");
+    }
+}
+
+/// A program M with the directives `set`, items and statements, in free format.
+fn chaining(set: &str, items: &str, statements: &str) -> String {
+    format!("{set}identification division.\nprogram-id. M.\ndata division.\nworking-storage section.\n{items}\nprocedure division.\n{statements}\nstop run.\nend program M.\n")
+}
+
+/// A program with these items in LINKAGE and this behind PROCEDURE DIVISION.
+fn chained(name: &str, linkage: &str, header: &str) -> String {
+    format!("identification division.\nprogram-id. {name}.\ndata division.\nworking-storage section.\n01 n pic 9 value 1.\nlinkage section.\n{linkage}\nprocedure division{header}.\ndisplay \"in {name}\"\nstop run.\nend program {name}.\n")
+}
+
+/// What check tells of `check.calls.chain`: the texts, without the end which they all have. Each is an error of the kind `problem`, which no command refuses.
+fn told_of_chains(all: &Value) -> Vec<String> {
+    let of = all["diagnostics"].as_array().unwrap().iter().filter(|d| d["id"] == ids::CALLS_CHAIN);
+    let text = |d: &Value| {
+        assert_eq!((&d["severity"], &d["kind"], &d["refused_by"]), (&json!("error"), &json!("problem"), &Value::Null), "{d}");
+        d["text"].as_str().unwrap().strip_suffix("; a run which gets to this CHAIN ends there").unwrap_or_else(|| panic!("{d}")).to_string()
+    };
+    of.map(text).collect()
+}
+
+/// [MF] CALLS-2080: a CHAIN whose number of operands, RETURNING, BY VALUE or parameter without a fixed size ends the run is one error, in the words of
+/// the run (HRLHLHPDF806, HRLHLHPDF804).
+#[test]
+fn a_chain_which_is_certain_to_end_the_run_hrlhlhpdf806() {
+    let x = "01 a pic x value \"x\".";
+    let p = "01 p pic x.";
+    for (name, statement, linkage, header) in [
+        ("two", "chain \"S\" using a a", p, " using p"),
+        ("none", "chain \"S\"", p, " using p"),
+        ("phrase", "chain \"S\" using a a on exception display \"no\" end-chain", p, " using p"),
+        ("returning", "chain \"S\"", p, " returning p"),
+        ("by-value", "chain \"S\" using a", "01 p pic s9(4) comp-5.", " using by value p"),
+        ("any-length", "chain \"S\" using a", "01 p pic x any length.", " using p"),
+        ("unbounded", "chain \"S\" using a", "01 p.\n 05 t pic x occurs 1 to unbounded depending on n.", " using p"),
+    ] {
+        let source = chaining("", x, &format!("display \"M\"\n{statement}")) + &chained("S", linkage, header);
+        let dir = folder(&format!("chain-certain-{name}"), &[("m.cbl", source)]);
+        let (all, code) = check(&dir, "run,compile", &["--format", "free", "m.cbl"]);
+        let told = told_of_chains(&all);
+        assert_eq!((code, told.len()), (Some(1), 1), "{name}: {all}");
+        for command in ["run", "compile"] {
+            assert_eq!(all["for"][command], json!({ "refused": 0, "withheld": 0, "complete": true }), "{name}: {all}");
+        }
+        let run = cobaltite(&dir, &["run", "--dialect", "mf", "--format", "free", "m.cbl"]);
+        let errors = String::from_utf8_lossy(&run.stderr);
+        assert_eq!((run.status.code(), String::from_utf8_lossy(&run.stdout).trim()), (Some(3), "M"), "{name}: {errors}");
+        assert!(errors.contains(&told[0]), "{name}: {}\n{errors}", told[0]);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+}
+
+/// [MF] CALLS-2081, and of CALLS-2084 what depends on the value: of the programs of `chain_values_cases.txt` check tells those which stop whatever
+/// the value is, in the words with which they stop, and nothing of the others (HRLHLHPDFA02).
+#[test]
+fn check_tells_each_chain_which_move_cannot_do_hrlhlhpdfa02() {
+    let by_value = ["2034-space", "2035-x", "2035-group", "2035-number", "2035-os390", "2036", "2037-no-number"];
+    let text = include_str!("chain_values_cases.txt").replace('\r', "");
+    let (mut certain, mut silent) = (0, 0);
+    for case in text.split("=== calls-").skip(1) {
+        let (title, rest) = case.split_once('\n').unwrap();
+        let id = title.split(' ').next().unwrap();
+        let (facts, rest) = rest.split_once('\n').unwrap();
+        let facts: Vec<&str> = facts.split(' ').collect();
+        let fact = |name: &str| facts.iter().position(|f| *f == name).map(|at| facts[at + 1]);
+        // A case which goes on only where a point is accepted is another test's.
+        if fact("unspecified").is_some() {
+            continue;
+        }
+        let not_yet = rest.lines().take_while(|l| l.starts_with("--- not yet")).map(|l| l.len() + 1).sum::<usize>();
+        let (source, rest) = rest[not_yet..].split_once("--- out\n").unwrap();
+        let told = rest.split_once("--- told\n").map(|(_, told)| told.trim_end());
+        let mut files = source.split("*>file ");
+        let mut given = vec![("m.cbl", files.next().unwrap())];
+        given.extend(files.map(|f| f.split_once('\n').unwrap()));
+        let mut all_files = given.clone();
+        all_files.push(("r.toml", "format = 1\nname = 'unix-mf'\nextends = ['MF']\nplatform = 'unix'\n[storage]\naddress = 4\n"));
+        let dir = folder(&format!("chain-kinds-{id}"), &all_files);
+        let mut args = vec!["check", "--json", "--for", "run,compile", "--rules", "r.toml", "--format", "free", "--dialect", fact("dialect").unwrap()];
+        args.extend(fact("encoding").iter().flat_map(|e| ["--encoding", e]));
+        args.extend(given.iter().map(|(name, _)| *name));
+        let (all, code) = document(&dir, &args);
+        let found = told_of_chains(&all);
+        let is_certain = told.is_some() && !by_value.contains(&id) || id == "2039";
+        if is_certain {
+            certain += 1;
+            // The CHAIN of 2039 is not reached.
+            let words = told.unwrap_or("P cannot receive a number with decimals");
+            assert!(code == Some(1) && found.len() == 1 && found[0].contains(words), "{id}: {all}");
+        } else {
+            silent += 1;
+            assert!(found.is_empty(), "{id}: {all}");
+        }
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+    assert!(certain >= 37 && silent >= 95, "{certain} and {silent}");
+}
+
+/// [MF] CALLS-2082 and CALLS-2091: with several files, a CHAIN to an entry point is an error (HRLHLHPDF806, HRLHLHPDF902), and one of a name which several
+/// programs or entry points have the warning of CALL, as a run can be given one of the files (HRLHLHCLANU008).
+#[test]
+fn chain_across_files_hrlhlhpdf806_hrlhlhclanu008() {
+    let entry = |name: &str| format!("identification division.\nprogram-id. {name}.\nprocedure division.\ndisplay \"in {name}\"\nstop run.\nentry \"EE\".\ngoback.\nend program {name}.\n");
+    let m = |name: &str| chaining("", "01 a pic x.", &format!("chain \"{name}\""));
+    let dir = folder("chain-files", &[("ee.cbl", m("EE")), ("s.cbl", m("S")), ("s1.cbl", entry("S")), ("s2.cbl", entry("S")), ("t.cbl", entry("T"))]);
+    let of = |files: &[&str]| {
+        let (all, code) = check(&dir, "run,compile", &[&["--format", "free"][..], files].concat());
+        let warned: Vec<String> = all["diagnostics"].as_array().unwrap().iter().filter(|d| d["id"] == ids::RUN_SHARED_NAME).map(|d| format!("{} {}", d["severity"].as_str().unwrap(), d["text"].as_str().unwrap())).collect();
+        let run = cobaltite(&dir, &[&["run", "--dialect", "mf", "--format", "free"][..], files].concat());
+        (code, told_of_chains(&all), warned, run.status.code(), String::from_utf8_lossy(&run.stderr).into_owned())
+    };
+    let (code, told, warned, ran, errors) = of(&["ee.cbl", "s1.cbl"]);
+    assert!(code == Some(1) && warned.is_empty() && told.len() == 1 && told[0].starts_with("CHAIN of EE: EE is an entry point of S, "), "{told:?} {warned:?}");
+    assert!(ran == Some(3) && errors.contains(&told[0]), "{errors}");
+    for (files, words) in [(["ee.cbl", "s1.cbl", "t.cbl"], "there are several entry points EE"), (["s.cbl", "s1.cbl", "s2.cbl"], "there are several programs S")] {
+        let (code, told, warned, ran, errors) = of(&files);
+        assert!(code == Some(0) && told.is_empty() && warned.len() == 1, "{told:?} {warned:?}");
+        assert!(warned[0].starts_with(&format!("warning {words}, so a run which gets to this statement ends there: ")), "{warned:?}");
+        assert!(ran == Some(3) && errors.contains(words), "{errors}");
+    }
+    let (code, told, warned, ran, errors) = of(&["s.cbl", "s1.cbl"]);
+    assert_eq!((code, told.len(), warned.len(), ran), (Some(0), 0, 0, Some(0)), "{errors}");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// [MF] CALLS-2083, CALLS-2089: a CHAIN which is not reached is told, and stops neither run nor the compiled program; each one is told, and the right one
+/// not (HRLHLHPDF806).
+#[test]
+fn a_wrong_chain_which_is_not_reached_hrlhlhpdf806() {
+    let source = chaining("", "01 a pic 9 value 0.", "if a = 1 chain \"S\" using a a end-if\nif a = 2 chain \"S\" using a a end-if\nif a = 3 chain \"S\" using a end-if\ndisplay \"end\"") + &chained("S", "01 p pic 9.", " using p");
+    let dir = folder("chain-unreached", &[("m.cbl", source)]);
+    let (all, code) = check(&dir, "run,compile", &["--format", "free", "m.cbl"]);
+    assert_eq!((code, told_of_chains(&all).len(), all["diagnostics"].as_array().unwrap().iter().filter(|d| d["severity"] == "error").count()), (Some(1), 2, 2), "{all}");
+    let lines: Vec<&Value> = all["diagnostics"].as_array().unwrap().iter().filter(|d| d["id"] == ids::CALLS_CHAIN).map(|d| &d["position"]["line"]).collect();
+    assert_eq!(lines, [&json!(7), &json!(8)], "{all}");
+    let is_right = |o: &Output| o.status.success() && String::from_utf8_lossy(&o.stdout).trim() == "end";
+    let run = cobaltite(&dir, &["run", "--dialect", "mf", "--format", "free", "m.cbl"]);
+    assert!(is_right(&run), "{}", String::from_utf8_lossy(&run.stderr));
+    match native::options() {
+        Ok(options) => {
+            let mut args = vec!["compile", "--dialect", "mf", "--format", "free", "m.cbl", "-o", "program"];
+            args.extend(options.iter().map(String::as_str));
+            let made = cobaltite(&dir, &args);
+            assert!(made.status.success(), "{}", String::from_utf8_lossy(&made.stderr));
+            assert!(is_right(&Command::new(dir.join("program")).current_dir(&dir).output().unwrap()));
+        }
+        Err(why) => eprintln!("Skipped: compiled programs: {why}."),
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// [MF] CALLS-2084 to CALLS-2086: nothing of `check.calls.chain` where it is not certain (a program which is not given, a name in an item, digits of an
+/// external float), where a name has two readings (CASE, HRCDRHCDIR1R), and where the commands refuse the CHAIN before the run.
+#[test]
+fn a_chain_which_is_not_certain_or_refused_before_hrlhlhpdf806() {
+    let x = "01 a pic x value \"x\".";
+    let s = chained("S", "01 p pic x.", " using p");
+    let plain = chained("S", "01 p pic x.", "");
+    for (name, source, status, refused) in [
+        ("right", chaining("", x, "chain \"S\" using a") + &s, 0, 0),
+        ("no-using", chaining("", x, "chain \"S\"") + &plain, 0, 0),
+        ("missing", chaining("", x, "chain \"NOPE\" using a"), 255, 0),
+        ("phrase", chaining("", x, "chain \"NOPE\" using a on exception display \"no\" end-chain"), 0, 0),
+        ("item", chaining("", "01 a pic x(4) value \"S\".", "chain a") + &s, 3, 0),
+        ("float", chaining("", "01 a pic +9.99E+99.", "move 1.25 to a\nchain \"S\" using a") + &chained("S", "01 p pic +9.9E+99.", " using p"), 3, 0),
+        ("case", chaining("$set CASE\n", x, "chain \"SUB\" using a a") + &chained("sub", "01 p pic x.", " using p"), 255, 0),
+        ("external", chaining("", "01 a pic x value \"x\".\n01 e pic x external.", "chain \"S\" using a a") + &s, 1, 1),
+        ("itself", chaining("", x, "chain \"M\" using a a"), 1, 1),
+        ("entry", chaining("", x, "chain \"EE\" using a a") + &s.replace("stop run.", "stop run.\nentry \"EE\" using p.\ngoback."), 1, 1),
+    ] {
+        let dir = folder(&format!("chain-silent-{name}"), &[("m.cbl", source)]);
+        let (all, code) = check(&dir, "run,compile", &["--format", "free", "m.cbl"]);
+        assert!(told_of_chains(&all).is_empty(), "{name}: {all}");
+        let told: Vec<&Value> = refusals(&all).into_iter().filter(|d| d["text"].as_str().unwrap().contains("CHAIN")).collect();
+        assert_eq!((told.len(), told.iter().filter(|d| d["id"] == ids::RUN_NOT_EXECUTABLE).count()), (refused, refused), "{name}: {all}");
+        assert_eq!(code, Some(i32::from(refused > 0)), "{name}: {all}");
+        let run = cobaltite(&dir, &["run", "--dialect", "mf", "--format", "free", "m.cbl"]);
+        assert_eq!(run.status.code(), Some(status), "{name}: {}", String::from_utf8_lossy(&run.stderr));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+}
+
+/// [MF] CALLS-2087, CALLS-2088: the place is that of the CHAIN in its file, whichever file comes first and for each command; without `--for` nothing is
+/// told, and with java its own refusal, which is not withheld (HRLHLHPDF806).
+#[test]
+fn the_place_of_a_wrong_chain_and_the_commands_hrlhlhpdf806() {
+    let m = chaining("", "01 a pic x.", "display \"M\"\n  chain \"S\" using a a");
+    let dir = folder("chain-place", &[("m.cbl", m), ("s.cbl", chained("S", "01 p pic x.", " using p"))]);
+    for files in [["m.cbl", "s.cbl"], ["s.cbl", "m.cbl"]] {
+        for asked in ["run", "compile", "run,compile", "run,java"] {
+            let (all, code) = check(&dir, asked, &["--format", "free", files[0], files[1]]);
+            assert_eq!((code, told_of_chains(&all).len()), (Some(1), 1), "{asked}: {all}");
+            let d = all["diagnostics"].as_array().unwrap().iter().find(|d| d["id"] == ids::CALLS_CHAIN).unwrap();
+            let at = &d["position"];
+            assert!(at["file"].as_str().unwrap().ends_with("m.cbl") && at["line"] == 8 && at["column"] == 3, "{asked}: {d}");
+            let java: Vec<&Value> = refusals(&all).into_iter().filter(|d| d["text"] == "not supported in Java: CHAIN is not executed yet").collect();
+            assert_eq!(java.len(), usize::from(asked == "run,java"), "{asked}: {all}");
+        }
+        let (all, code) = check(&dir, "java", &["--format", "free", files[0], files[1]]);
+        assert_eq!((code, told_of_chains(&all).len(), refusals(&all).len()), (Some(1), 0, 1), "{all}");
+        let (all, code) = document(&dir, &["check", "--json", "--dialect", "mf", "--format", "free", files[0], files[1]]);
+        assert_eq!((code, told_of_chains(&all).len()), (Some(0), 0), "{all}");
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// [MF] CALLS-2090: PIC X(8) COMP-X to characters is told where UAR021 is refused; where it is accepted, its warning alone (HRLHLHPDF40Q).
+#[test]
+fn a_chain_with_the_point_uar021_hrlhlhpdf40q() {
+    for (parameter, refused) in [("01 p pic x(5) justified.", 1), ("01 p pic 9(5).", 0)] {
+        let source = chaining("", "01 a pic x(8) comp-x value 123.", "chain \"S\" using a") + &chained("S", parameter, " using p");
+        let dir = folder(&format!("chain-point-{refused}"), &[("m.cbl", source)]);
+        let point = |all: &Value| all["diagnostics"].as_array().unwrap().iter().filter(|d| d["id"] == "UAR021").map(|d| d["severity"].clone()).collect::<Vec<_>>();
+        let (all, code) = check(&dir, "run,compile", &["--format", "free", "m.cbl"]);
+        assert_eq!((code, told_of_chains(&all).len(), point(&all).len()), (Some(refused), refused as usize, 0), "{all}");
+        let (all, code) = check(&dir, "run,compile", &["--format", "free", "--unspecified", "UAR021=unguaranteed", "m.cbl"]);
+        assert_eq!((code, told_of_chains(&all).len(), point(&all)), (Some(0), 0, vec![json!("warning")]), "{all}");
+        let run = cobaltite(&dir, &["run", "--dialect", "mf", "--format", "free", "--unspecified", "UAR021=unguaranteed", "m.cbl"]);
+        assert!(run.status.success() && String::from_utf8_lossy(&run.stderr).matches("UAR021").count() == 1, "{}", String::from_utf8_lossy(&run.stderr));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 }

@@ -1,0 +1,3027 @@
+@@ head
+IDENTIFICATION DIVISION. PROGRAM-ID. M. DATA DIVISION. WORKING-STORAGE SECTION.
+01 R PIC S9(8) COMP. 01 R2 PIC S9(8) COMP. 01 K PIC X(2). 01 K3 PIC X(3). 01 REC PIC X(5). 01 N PIC S9(4) COMP. 01 NUM PIC S9(8) COMP. 01 XN PIC S9(18) COMP.
+01 E1 PIC ZZ9. 01 E2 PIC ZZ9. 01 E3 PIC ZZ9. 01 W PIC X(8). 01 L PIC S9(4) COMP.
+@@ show
+SHOW. MOVE R TO E1 MOVE R2 TO E2 DISPLAY W E1 ' ' E2.
+@@ key
+ST. MOVE 'STARTBR' TO W EXEC CICS STARTBR FILE('F') RIDFLD(K) RESP(R) RESP2(R2) END-EXEC PERFORM SHOW.
+ST-EQUAL. MOVE 'STARTBR' TO W EXEC CICS STARTBR FILE('F') RIDFLD(K) EQUAL RESP(R) RESP2(R2) END-EXEC PERFORM SHOW.
+ST-GENERIC. MOVE 'STARTBR' TO W EXEC CICS STARTBR FILE('F') RIDFLD(K) GENERIC KEYLENGTH(N) RESP(R) RESP2(R2) END-EXEC PERFORM SHOW.
+ST-GENERIC-EQUAL. MOVE 'STARTBR' TO W EXEC CICS STARTBR FILE('F') RIDFLD(K) GENERIC KEYLENGTH(N) EQUAL RESP(R) RESP2(R2) END-EXEC PERFORM SHOW.
+RS. MOVE 'RESETBR' TO W EXEC CICS RESETBR FILE('F') RIDFLD(K) RESP(R) RESP2(R2) END-EXEC PERFORM SHOW.
+RS-EQUAL. MOVE 'RESETBR' TO W EXEC CICS RESETBR FILE('F') RIDFLD(K) EQUAL RESP(R) RESP2(R2) END-EXEC PERFORM SHOW.
+RS-GENERIC. MOVE 'RESETBR' TO W EXEC CICS RESETBR FILE('F') RIDFLD(K) GENERIC KEYLENGTH(N) RESP(R) RESP2(R2) END-EXEC PERFORM SHOW.
+RS-GENERIC-EQUAL. MOVE 'RESETBR' TO W EXEC CICS RESETBR FILE('F') RIDFLD(K) GENERIC KEYLENGTH(N) EQUAL RESP(R) RESP2(R2) END-EXEC PERFORM SHOW.
+EB. MOVE 'ENDBR' TO W EXEC CICS ENDBR FILE('F') RESP(R) RESP2(R2) END-EXEC PERFORM SHOW.
+NX. MOVE 'READNEXT' TO W EXEC CICS READNEXT FILE('F') INTO(REC) RIDFLD(K) RESP(R) RESP2(R2) END-EXEC PERFORM SHOW-RECORD.
+NX-LENGTH. MOVE 'READNEXT' TO W EXEC CICS READNEXT FILE('F') INTO(REC) RIDFLD(K) KEYLENGTH(N) RESP(R) RESP2(R2) END-EXEC PERFORM SHOW-RECORD.
+PV. MOVE 'READPREV' TO W EXEC CICS READPREV FILE('F') INTO(REC) RIDFLD(K) RESP(R) RESP2(R2) END-EXEC PERFORM SHOW-RECORD.
+PV-LENGTH. MOVE 'READPREV' TO W EXEC CICS READPREV FILE('F') INTO(REC) RIDFLD(K) KEYLENGTH(N) RESP(R) RESP2(R2) END-EXEC PERFORM SHOW-RECORD.
+RD. MOVE 'READ' TO W EXEC CICS READ FILE('F') INTO(REC) RIDFLD(K) RESP(R) RESP2(R2) END-EXEC PERFORM SHOW-RECORD.
+RD-GTEQ. MOVE 'READ' TO W EXEC CICS READ FILE('F') INTO(REC) RIDFLD(K) GTEQ RESP(R) RESP2(R2) END-EXEC PERFORM SHOW-RECORD.
+SHOW-RECORD. MOVE R TO E1 MOVE R2 TO E2 IF R = 0 DISPLAY W E1 ' ' E2 ' ' REC ' ' K ELSE DISPLAY W E1 ' ' E2 END-IF.
+@@ key3
+ST. MOVE 'STARTBR' TO W EXEC CICS STARTBR FILE('F') RIDFLD(K3) RESP(R) RESP2(R2) END-EXEC PERFORM SHOW.
+ST-EQUAL. MOVE 'STARTBR' TO W EXEC CICS STARTBR FILE('F') RIDFLD(K3) EQUAL RESP(R) RESP2(R2) END-EXEC PERFORM SHOW.
+ST-GENERIC. MOVE 'STARTBR' TO W EXEC CICS STARTBR FILE('F') RIDFLD(K3) GENERIC KEYLENGTH(N) RESP(R) RESP2(R2) END-EXEC PERFORM SHOW.
+ST-GENERIC-EQUAL. MOVE 'STARTBR' TO W EXEC CICS STARTBR FILE('F') RIDFLD(K3) GENERIC KEYLENGTH(N) EQUAL RESP(R) RESP2(R2) END-EXEC PERFORM SHOW.
+RS. MOVE 'RESETBR' TO W EXEC CICS RESETBR FILE('F') RIDFLD(K3) RESP(R) RESP2(R2) END-EXEC PERFORM SHOW.
+RS-EQUAL. MOVE 'RESETBR' TO W EXEC CICS RESETBR FILE('F') RIDFLD(K3) EQUAL RESP(R) RESP2(R2) END-EXEC PERFORM SHOW.
+RS-GENERIC. MOVE 'RESETBR' TO W EXEC CICS RESETBR FILE('F') RIDFLD(K3) GENERIC KEYLENGTH(N) RESP(R) RESP2(R2) END-EXEC PERFORM SHOW.
+RS-GENERIC-EQUAL. MOVE 'RESETBR' TO W EXEC CICS RESETBR FILE('F') RIDFLD(K3) GENERIC KEYLENGTH(N) EQUAL RESP(R) RESP2(R2) END-EXEC PERFORM SHOW.
+EB. MOVE 'ENDBR' TO W EXEC CICS ENDBR FILE('F') RESP(R) RESP2(R2) END-EXEC PERFORM SHOW.
+NX. MOVE 'READNEXT' TO W EXEC CICS READNEXT FILE('F') INTO(REC) RIDFLD(K3) RESP(R) RESP2(R2) END-EXEC PERFORM SHOW-RECORD.
+NX-LENGTH. MOVE 'READNEXT' TO W EXEC CICS READNEXT FILE('F') INTO(REC) RIDFLD(K3) KEYLENGTH(N) RESP(R) RESP2(R2) END-EXEC PERFORM SHOW-RECORD.
+PV. MOVE 'READPREV' TO W EXEC CICS READPREV FILE('F') INTO(REC) RIDFLD(K3) RESP(R) RESP2(R2) END-EXEC PERFORM SHOW-RECORD.
+PV-LENGTH. MOVE 'READPREV' TO W EXEC CICS READPREV FILE('F') INTO(REC) RIDFLD(K3) KEYLENGTH(N) RESP(R) RESP2(R2) END-EXEC PERFORM SHOW-RECORD.
+RD. MOVE 'READ' TO W EXEC CICS READ FILE('F') INTO(REC) RIDFLD(K3) RESP(R) RESP2(R2) END-EXEC PERFORM SHOW-RECORD.
+RD-GTEQ. MOVE 'READ' TO W EXEC CICS READ FILE('F') INTO(REC) RIDFLD(K3) GTEQ RESP(R) RESP2(R2) END-EXEC PERFORM SHOW-RECORD.
+SHOW-RECORD. MOVE R TO E1 MOVE R2 TO E2 IF R = 0 DISPLAY W E1 ' ' E2 ' ' REC ' ' K3 ELSE DISPLAY W E1 ' ' E2 END-IF.
+@@ rba
+ST. MOVE 'STARTBR' TO W EXEC CICS STARTBR FILE('F') RIDFLD(NUM) RBA RESP(R) RESP2(R2) END-EXEC PERFORM SHOW.
+ST-EQUAL. MOVE 'STARTBR' TO W EXEC CICS STARTBR FILE('F') RIDFLD(NUM) RBA EQUAL RESP(R) RESP2(R2) END-EXEC PERFORM SHOW.
+ST-GTEQ. MOVE 'STARTBR' TO W EXEC CICS STARTBR FILE('F') RIDFLD(NUM) RBA GTEQ RESP(R) RESP2(R2) END-EXEC PERFORM SHOW.
+RS. MOVE 'RESETBR' TO W EXEC CICS RESETBR FILE('F') RIDFLD(NUM) RBA RESP(R) RESP2(R2) END-EXEC PERFORM SHOW.
+RS-GTEQ. MOVE 'RESETBR' TO W EXEC CICS RESETBR FILE('F') RIDFLD(NUM) RBA GTEQ RESP(R) RESP2(R2) END-EXEC PERFORM SHOW.
+EB. MOVE 'ENDBR' TO W EXEC CICS ENDBR FILE('F') RESP(R) RESP2(R2) END-EXEC PERFORM SHOW.
+NX. MOVE 'READNEXT' TO W EXEC CICS READNEXT FILE('F') INTO(REC) RIDFLD(NUM) RBA RESP(R) RESP2(R2) END-EXEC PERFORM SHOW-RECORD.
+PV. MOVE 'READPREV' TO W EXEC CICS READPREV FILE('F') INTO(REC) RIDFLD(NUM) RBA RESP(R) RESP2(R2) END-EXEC PERFORM SHOW-RECORD.
+RD. MOVE 'READ' TO W EXEC CICS READ FILE('F') INTO(REC) RIDFLD(NUM) RBA RESP(R) RESP2(R2) END-EXEC PERFORM SHOW-RECORD.
+RD-GTEQ. MOVE 'READ' TO W EXEC CICS READ FILE('F') INTO(REC) RIDFLD(NUM) RBA GTEQ RESP(R) RESP2(R2) END-EXEC PERFORM SHOW-RECORD.
+RD-UPDATE. MOVE 'READ' TO W EXEC CICS READ FILE('F') INTO(REC) RIDFLD(NUM) RBA UPDATE RESP(R) RESP2(R2) END-EXEC PERFORM SHOW-RECORD.
+RD-GTEQ-UPDATE. MOVE 'READ' TO W EXEC CICS READ FILE('F') INTO(REC) RIDFLD(NUM) RBA GTEQ UPDATE RESP(R) RESP2(R2) END-EXEC PERFORM SHOW-RECORD.
+SHOW-RECORD. MOVE R TO E1 MOVE R2 TO E2 IF R = 0 MOVE NUM TO E3 END-IF IF R = 0 DISPLAY W E1 ' ' E2 ' ' REC ' ' E3 ELSE DISPLAY W E1 ' ' E2 END-IF.
+@@ xrba
+ST. MOVE 'STARTBR' TO W EXEC CICS STARTBR FILE('F') RIDFLD(XN) XRBA RESP(R) RESP2(R2) END-EXEC PERFORM SHOW.
+ST-EQUAL. MOVE 'STARTBR' TO W EXEC CICS STARTBR FILE('F') RIDFLD(XN) XRBA EQUAL RESP(R) RESP2(R2) END-EXEC PERFORM SHOW.
+ST-GTEQ. MOVE 'STARTBR' TO W EXEC CICS STARTBR FILE('F') RIDFLD(XN) XRBA GTEQ RESP(R) RESP2(R2) END-EXEC PERFORM SHOW.
+RS. MOVE 'RESETBR' TO W EXEC CICS RESETBR FILE('F') RIDFLD(XN) XRBA RESP(R) RESP2(R2) END-EXEC PERFORM SHOW.
+RS-GTEQ. MOVE 'RESETBR' TO W EXEC CICS RESETBR FILE('F') RIDFLD(XN) XRBA GTEQ RESP(R) RESP2(R2) END-EXEC PERFORM SHOW.
+EB. MOVE 'ENDBR' TO W EXEC CICS ENDBR FILE('F') RESP(R) RESP2(R2) END-EXEC PERFORM SHOW.
+NX. MOVE 'READNEXT' TO W EXEC CICS READNEXT FILE('F') INTO(REC) RIDFLD(XN) XRBA RESP(R) RESP2(R2) END-EXEC PERFORM SHOW-RECORD.
+PV. MOVE 'READPREV' TO W EXEC CICS READPREV FILE('F') INTO(REC) RIDFLD(XN) XRBA RESP(R) RESP2(R2) END-EXEC PERFORM SHOW-RECORD.
+RD. MOVE 'READ' TO W EXEC CICS READ FILE('F') INTO(REC) RIDFLD(XN) XRBA RESP(R) RESP2(R2) END-EXEC PERFORM SHOW-RECORD.
+RD-GTEQ. MOVE 'READ' TO W EXEC CICS READ FILE('F') INTO(REC) RIDFLD(XN) XRBA GTEQ RESP(R) RESP2(R2) END-EXEC PERFORM SHOW-RECORD.
+RD-UPDATE. MOVE 'READ' TO W EXEC CICS READ FILE('F') INTO(REC) RIDFLD(XN) XRBA UPDATE RESP(R) RESP2(R2) END-EXEC PERFORM SHOW-RECORD.
+RD-GTEQ-UPDATE. MOVE 'READ' TO W EXEC CICS READ FILE('F') INTO(REC) RIDFLD(XN) XRBA GTEQ UPDATE RESP(R) RESP2(R2) END-EXEC PERFORM SHOW-RECORD.
+SHOW-RECORD. MOVE R TO E1 MOVE R2 TO E2 IF R = 0 MOVE XN TO E3 END-IF IF R = 0 DISPLAY W E1 ' ' E2 ' ' REC ' ' E3 ELSE DISPLAY W E1 ' ' E2 END-IF.
+@@ rrn
+ST. MOVE 'STARTBR' TO W EXEC CICS STARTBR FILE('F') RIDFLD(NUM) RRN RESP(R) RESP2(R2) END-EXEC PERFORM SHOW.
+ST-EQUAL. MOVE 'STARTBR' TO W EXEC CICS STARTBR FILE('F') RIDFLD(NUM) RRN EQUAL RESP(R) RESP2(R2) END-EXEC PERFORM SHOW.
+ST-GTEQ. MOVE 'STARTBR' TO W EXEC CICS STARTBR FILE('F') RIDFLD(NUM) RRN GTEQ RESP(R) RESP2(R2) END-EXEC PERFORM SHOW.
+RS. MOVE 'RESETBR' TO W EXEC CICS RESETBR FILE('F') RIDFLD(NUM) RRN RESP(R) RESP2(R2) END-EXEC PERFORM SHOW.
+RS-GTEQ. MOVE 'RESETBR' TO W EXEC CICS RESETBR FILE('F') RIDFLD(NUM) RRN GTEQ RESP(R) RESP2(R2) END-EXEC PERFORM SHOW.
+EB. MOVE 'ENDBR' TO W EXEC CICS ENDBR FILE('F') RESP(R) RESP2(R2) END-EXEC PERFORM SHOW.
+NX. MOVE 'READNEXT' TO W EXEC CICS READNEXT FILE('F') INTO(REC) RIDFLD(NUM) RRN RESP(R) RESP2(R2) END-EXEC PERFORM SHOW-RECORD.
+PV. MOVE 'READPREV' TO W EXEC CICS READPREV FILE('F') INTO(REC) RIDFLD(NUM) RRN RESP(R) RESP2(R2) END-EXEC PERFORM SHOW-RECORD.
+RD. MOVE 'READ' TO W EXEC CICS READ FILE('F') INTO(REC) RIDFLD(NUM) RRN RESP(R) RESP2(R2) END-EXEC PERFORM SHOW-RECORD.
+RD-GTEQ. MOVE 'READ' TO W EXEC CICS READ FILE('F') INTO(REC) RIDFLD(NUM) RRN GTEQ RESP(R) RESP2(R2) END-EXEC PERFORM SHOW-RECORD.
+RD-UPDATE. MOVE 'READ' TO W EXEC CICS READ FILE('F') INTO(REC) RIDFLD(NUM) RRN UPDATE RESP(R) RESP2(R2) END-EXEC PERFORM SHOW-RECORD.
+RD-GTEQ-UPDATE. MOVE 'READ' TO W EXEC CICS READ FILE('F') INTO(REC) RIDFLD(NUM) RRN GTEQ UPDATE RESP(R) RESP2(R2) END-EXEC PERFORM SHOW-RECORD.
+SHOW-RECORD. MOVE R TO E1 MOVE R2 TO E2 IF R = 0 MOVE NUM TO E3 END-IF IF R = 0 DISPLAY W E1 ' ' E2 ' ' REC ' ' E3 ELSE DISPLAY W E1 ' ' E2 END-IF.
+@@ base
+format = 1
+[cics]
+transaction = "TR01"
+terminal = "T001"
+ts = []
+@@ ksds
+[[cics.files]]
+name = "F"
+key = { start = 1, length = 2 }
+record-length = 5
+records = ["A1aaa", "A2bbb", "B1ccc", "B2ddd", "C1eee"]
+@@ ksds3
+[[cics.files]]
+name = "F"
+key = { start = 1, length = 3 }
+record-length = 5
+records = ["AA1aa", "AA2bb", "AB1cc", "AB2dd", "BA1ee"]
+@@ ksds1
+[[cics.files]]
+name = "F"
+key = { start = 1, length = 1 }
+record-length = 5
+records = ["Aaaaa", "Bbbbb"]
+@@ ksds0
+[[cics.files]]
+name = "F"
+key = { start = 1, length = 2 }
+record-length = 5
+records = []
+@@ esds
+[[cics.files]]
+name = "F"
+entry-sequenced = true
+record-length = 5
+records = [{ rba = 0, record = "AAAAA" }, { rba = 5, record = "BBBBB" }, { rba = 10, record = "CCCCC" }]
+@@ esds5
+[[cics.files]]
+name = "F"
+entry-sequenced = true
+record-length = 5
+records = [{ rba = 5, record = "BBBBB" }, { rba = 10, record = "CCCCC" }]
+@@ esds0
+[[cics.files]]
+name = "F"
+entry-sequenced = true
+record-length = 5
+records = []
+@@ xesds
+[[cics.files]]
+name = "F"
+entry-sequenced = true
+extended = true
+record-length = 5
+records = [{ rba = 0, record = "AAAAA" }, { rba = 5, record = "BBBBB" }, { rba = 10, record = "CCCCC" }]
+@@ xesds5
+[[cics.files]]
+name = "F"
+entry-sequenced = true
+extended = true
+record-length = 5
+records = [{ rba = 5, record = "BBBBB" }, { rba = 10, record = "CCCCC" }]
+@@ xesds0
+[[cics.files]]
+name = "F"
+entry-sequenced = true
+extended = true
+record-length = 5
+records = []
+@@ rrds
+[[cics.files]]
+name = "F"
+relative = true
+record-length = 5
+records = [{ rrn = 2, record = "22222" }, { rrn = 5, record = "55555" }]
+@@ eib
+IDENTIFICATION DIVISION. PROGRAM-ID. M. DATA DIVISION. WORKING-STORAGE SECTION.
+01 R PIC S9(8) COMP. 01 REC PIC X(5) VALUE 'X'. 01 Q PIC X(16). 01 Q8 PIC X(8). 01 E1 PIC ZZ9.
+01 C PIC X(6). 01 HX PIC X(12). 01 I PIC 99. 01 N PIC 999. 01 H PIC 99. 01 L PIC 99. 01 DIGIT PIC X(16) VALUE '0123456789ABCDEF'.
+@@ hex
+HEX. MOVE EIBRCODE TO C
+PERFORM VARYING I FROM 1 BY 1 UNTIL I > 6 COMPUTE N = FUNCTION ORD(C(I:1)) - 1 DIVIDE N BY 16 GIVING H REMAINDER L
+MOVE DIGIT(H + 1:1) TO HX(2 * I - 1:1) MOVE DIGIT(L + 1:1) TO HX(2 * I:1) END-PERFORM DISPLAY HX.
+=== cdl-001 a literal of 12 characters (CICS TS 5.3 Application Programming Reference SC34-7402-00, pp. 865, 904 note 3)
+--- status 0 dialect IBM compiled yes java refused
+@eib
+PROCEDURE DIVISION.
+EXEC CICS WRITEQ TS QNAME('ABCDEFGHIJKL') FROM(REC) RESP(R) END-EXEC. MOVE R TO E1 DISPLAY E1 '[' EIBRSRCE ']'.
+GOBACK.
+--- input
+@base
+--- out
+EXEC CICS WRITEQ TS QUEUE('ABCDEFGHIJKL') FROM('X    ')
+  0[ABCDEFGH]
+--- java
+not supported in Java: EXEC CICS
+=== cdl-002 an item of 16 characters beside a queue with the same first 8 (CICS TS 5.3 Application Programming Reference SC34-7402-00, pp. 865, 904 note 3)
+--- status 0 dialect IBM compiled yes java refused
+@eib
+PROCEDURE DIVISION.
+MOVE 'ABCDEFGHIJKLMNOP' TO Q. EXEC CICS WRITEQ TS QNAME(Q) FROM(REC) RESP(R) END-EXEC. MOVE R TO E1 DISPLAY E1 '[' EIBRSRCE ']'.
+MOVE SPACES TO REC. EXEC CICS READQ TS QNAME(Q) INTO(REC) RESP(R) END-EXEC. MOVE R TO E1 DISPLAY E1 '[' EIBRSRCE ']'. DISPLAY REC.
+EXEC CICS DELETEQ TS QNAME(Q) RESP(R) END-EXEC. MOVE R TO E1 DISPLAY E1 '[' EIBRSRCE ']'.
+EXEC CICS READQ TS QNAME(Q) INTO(REC) RESP(R) END-EXEC. MOVE R TO E1 DISPLAY E1 '[' EIBRSRCE ']'. EXEC CICS READQ TS QNAME('ABCDEFGH') INTO(REC) RESP(R) END-EXEC. DISPLAY REC.
+GOBACK.
+--- input
+format = 1
+[cics]
+transaction = "TR01"
+terminal = "T001"
+ts = [{ name = "ABCDEFGH", items = ["other"] }]
+--- out
+EXEC CICS WRITEQ TS QUEUE('ABCDEFGHIJKLMNOP') FROM('X    ')
+  0[ABCDEFGH]
+  0[ABCDEFGH]
+X    
+EXEC CICS DELETEQ TS QUEUE('ABCDEFGHIJKLMNOP')
+  0[ABCDEFGH]
+ 44[ABCDEFGH]
+other
+--- java
+not supported in Java: EXEC CICS
+=== cdl-003 names of 8 characters and of 2 (CICS TS 5.3 Application Programming Reference SC34-7402-00, p. 904 note 2)
+--- status 0 dialect IBM compiled yes java refused
+@eib
+PROCEDURE DIVISION.
+EXEC CICS WRITEQ TS QUEUE('AB') FROM(REC) RESP(R) END-EXEC. MOVE R TO E1 DISPLAY E1 '[' EIBRSRCE ']'. EXEC CICS WRITEQ TS QNAME('ABCDEFGH') FROM(REC) RESP(R) END-EXEC. MOVE R TO E1 DISPLAY E1 '[' EIBRSRCE ']'.
+EXEC CICS READQ TS QNAME('ABCDEFGX') INTO(REC) RESP(R) END-EXEC. MOVE R TO E1 DISPLAY E1 '[' EIBRSRCE ']'. EXEC CICS DELETEQ TS QUEUE('CD') RESP(R) END-EXEC. MOVE R TO E1 DISPLAY E1 '[' EIBRSRCE ']'.
+GOBACK.
+--- input
+@base
+--- out
+EXEC CICS WRITEQ TS QUEUE('AB') FROM('X    ')
+  0[AB      ]
+EXEC CICS WRITEQ TS QUEUE('ABCDEFGH') FROM('X    ')
+  0[ABCDEFGH]
+ 44[ABCDEFGX]
+ 44[CD      ]
+--- java
+not supported in Java: EXEC CICS
+=== cdl-004 the last byte is half a character (CICS TS 5.3 Application Programming Reference SC34-7402-00, p. 904 note 3)
+--- status 0 dialect MF encoding Shift_JIS compiled yes java refused
+@eib
+PROCEDURE DIVISION.
+MOVE X'4142434445464793FA967B' TO Q. EXEC CICS WRITEQ TS QNAME(Q) FROM(REC) RESP(R) END-EXEC. MOVE R TO E1 DISPLAY E1.
+IF EIBRSRCE = X'4142434445464793' DISPLAY 'THE FIRST 8 BYTES' END-IF.
+GOBACK.
+--- input
+@base
+--- out
+EXEC CICS WRITEQ TS QUEUE('ABCDEFG日本') FROM('X    ')
+  0
+THE FIRST 8 BYTES
+--- java
+not supported in Java: EXEC CICS
+=== cdl-005 the transaction, not the queue (CICS TS 5.3 Application Programming Reference SC34-7402-00, p. 904, Interval control)
+--- status 0 dialect IBM compiled yes java refused
+@eib
+PROCEDURE DIVISION.
+EXEC CICS START TRANSID('ABCD') QUEUE('QQ') FROM(REC) RESP(R) END-EXEC. MOVE R TO E1 DISPLAY E1 '[' EIBRSRCE ']'.
+GOBACK.
+--- input
+@base
+--- out
+EXEC CICS START TRANSID('ABCD') QUEUE('QQ') FROM('X    ')
+  0[ABCD    ]
+--- java
+not supported in Java: EXEC CICS
+=== cdl-006 the transaction (CICS TS 5.3 Application Programming Reference SC34-7402-00, p. 904, Interval control)
+--- status 0 dialect IBM compiled yes java refused
+@eib
+PROCEDURE DIVISION.
+EXEC CICS START TRANSID('ABCD') RESP(R) END-EXEC. MOVE R TO E1 DISPLAY E1 '[' EIBRSRCE ']'. EXEC CICS CANCEL REQID('X') TRANSID('EFGH') RESP(R) END-EXEC. MOVE R TO E1 DISPLAY E1 '[' EIBRSRCE ']'.
+GOBACK.
+--- input
+@base
+--- out
+EXEC CICS START TRANSID('ABCD')
+  0[ABCD    ]
+ 13[EFGH    ]
+--- java
+not supported in Java: EXEC CICS
+=== cdl-007 the queue of WRITEQ TS stays after RETRIEVE (CICS TS 5.3 Application Programming Reference SC34-7402-00, p. 904)
+--- status 0 dialect IBM compiled yes java refused
+@eib
+PROCEDURE DIVISION.
+IF EIBTRNID = 'TR01' EXEC CICS START TRANSID('TR02') QUEUE('QQ') FROM(REC) END-EXEC GOBACK END-IF.
+EXEC CICS WRITEQ TS QUEUE('QA') FROM(REC) RESP(R) END-EXEC. MOVE R TO E1 DISPLAY E1 '[' EIBRSRCE ']'. EXEC CICS RETRIEVE INTO(REC) QUEUE(Q8) RESP(R) END-EXEC. MOVE R TO E1 DISPLAY E1 '[' EIBRSRCE ']'. DISPLAY Q8.
+GOBACK.
+--- input
+format = 1
+[cics]
+transaction = "TR01"
+terminal = "T001"
+ts = []
+transactions = { TR02 = "M" }
+--- out
+EXEC CICS START TRANSID('TR02') QUEUE('QQ') FROM('X    ')
+EXEC CICS WRITEQ TS QUEUE('QA') FROM('X    ')
+  0[QA      ]
+  0[QA      ]
+QQ      
+--- java
+not supported in Java: EXEC CICS
+=== cdl-010 EOC of RECEIVE (CICS TS 5.3 Application Programming Reference SC34-7402-00, p. 895)
+--- status 0 dialect IBM compiled yes java refused
+@eib
+PROCEDURE DIVISION.
+PERFORM 1 TIMES EXEC CICS RECEIVE INTO(REC) RESP(R) END-EXEC PERFORM HEX END-PERFORM.
+GOBACK.
+@hex
+--- input
+@base
+[[cics.conditions]]
+command = "RECEIVE ..."
+condition = "EOC"
+resp2 = 0
+--- out
+002000000000
+--- java
+not supported in Java: EXEC CICS
+=== cdl-011 twelve conditions of RECEIVE (CICS TS 5.3 Application Programming Reference SC34-7402-00, p. 895)
+--- status 0 dialect IBM compiled yes java refused
+@eib
+PROCEDURE DIVISION.
+PERFORM 12 TIMES EXEC CICS RECEIVE INTO(REC) RESP(R) END-EXEC PERFORM HEX END-PERFORM.
+GOBACK.
+@hex
+--- input
+@base
+[[cics.conditions]]
+command = "RECEIVE ..."
+condition = "ENDINPT"
+resp2 = 0
+[[cics.conditions]]
+command = "RECEIVE ..."
+condition = "SYSBUSY"
+resp2 = 0
+[[cics.conditions]]
+command = "RECEIVE ..."
+condition = "SESSBUSY"
+resp2 = 0
+[[cics.conditions]]
+command = "RECEIVE ..."
+condition = "NOTALLOC"
+resp2 = 0
+[[cics.conditions]]
+command = "RECEIVE ..."
+condition = "WRBRK"
+resp2 = 0
+[[cics.conditions]]
+command = "RECEIVE ..."
+condition = "RDATT"
+resp2 = 0
+[[cics.conditions]]
+command = "RECEIVE ..."
+condition = "NOPASSBKRD"
+resp2 = 0
+[[cics.conditions]]
+command = "RECEIVE ..."
+condition = "NOPASSBKWR"
+resp2 = 0
+[[cics.conditions]]
+command = "RECEIVE ..."
+condition = "IGREQCD"
+resp2 = 0
+[[cics.conditions]]
+command = "RECEIVE ..."
+condition = "CBIDERR"
+resp2 = 0
+[[cics.conditions]]
+command = "RECEIVE ..."
+condition = "PARTNERIDERR"
+resp2 = 0
+[[cics.conditions]]
+command = "RECEIVE ..."
+condition = "NETNAMEIDERR"
+resp2 = 0
+--- out
+C20000000000
+D30000000000
+D40000000000
+D50000000000
+E30000000000
+E40000000000
+E70000000000
+E80000000000
+EA0000000000
+EB0000000000
+EC0000000000
+ED0000000000
+--- java
+not supported in Java: EXEC CICS
+=== cdl-012 three conditions of RECEIVE in later bytes (CICS TS 5.3 Application Programming Reference SC34-7402-00, p. 896)
+--- status 0 dialect IBM compiled yes java refused
+@eib
+PROCEDURE DIVISION.
+PERFORM 3 TIMES EXEC CICS RECEIVE INTO(REC) RESP(R) END-EXEC PERFORM HEX END-PERFORM.
+GOBACK.
+@hex
+--- input
+@base
+[[cics.conditions]]
+command = "RECEIVE ..."
+condition = "INBFMH"
+resp2 = 0
+[[cics.conditions]]
+command = "RECEIVE ..."
+condition = "NOSTART"
+resp2 = 0
+[[cics.conditions]]
+command = "RECEIVE ..."
+condition = "NONVAL"
+resp2 = 0
+--- out
+004000000000
+000000F60000
+000000F70000
+--- java
+not supported in Java: EXEC CICS
+=== cdl-013 five conditions of SEND MAP (CICS TS 5.3 Application Programming Reference SC34-7402-00, p. 897)
+--- status 0 dialect IBM compiled yes java refused
+@eib
+PROCEDURE DIVISION.
+PERFORM 5 TIMES EXEC CICS SEND MAP('M1') MAPSET('S') FROM(REC) RESP(R) END-EXEC PERFORM HEX END-PERFORM.
+GOBACK.
+@hex
+--- input
+@base
+[[cics.conditions]]
+command = "SEND MAP ..."
+condition = "PARTNFAIL"
+resp2 = 0
+[[cics.conditions]]
+command = "SEND MAP ..."
+condition = "INVPARTN"
+resp2 = 0
+[[cics.conditions]]
+command = "SEND MAP ..."
+condition = "INVPARTNSET"
+resp2 = 0
+[[cics.conditions]]
+command = "SEND MAP ..."
+condition = "UNEXPIN"
+resp2 = 0
+[[cics.conditions]]
+command = "SEND MAP ..."
+condition = "IGREQCD"
+resp2 = 0
+--- out
+000200000000
+000400000000
+000800000000
+002000000000
+004000000000
+--- java
+not supported in Java: EXEC CICS
+=== cdl-014 EOC of SEND MAP (CICS TS 5.3 Application Programming Reference SC34-7402-00, pp. 895, 898)
+--- status 0 dialect IBM compiled yes java refused
+@eib
+PROCEDURE DIVISION.
+PERFORM 1 TIMES EXEC CICS SEND MAP('M1') MAPSET('S') FROM(REC) RESP(R) END-EXEC PERFORM HEX END-PERFORM.
+GOBACK.
+@hex
+--- input
+@base
+[[cics.conditions]]
+command = "SEND MAP ..."
+condition = "EOC"
+resp2 = 0
+--- out
+000008000000
+--- java
+not supported in Java: EXEC CICS
+=== cdl-014-receive conditions of RECEIVE as before (CICS TS 5.3 Application Programming Reference SC34-7402-00, pp. 895, 898)
+--- status 0 dialect IBM compiled yes java refused
+@eib
+PROCEDURE DIVISION.
+PERFORM 3 TIMES EXEC CICS RECEIVE INTO(REC) RESP(R) END-EXEC PERFORM HEX END-PERFORM.
+GOBACK.
+@hex
+--- input
+@base
+[[cics.conditions]]
+command = "RECEIVE ..."
+condition = "INVREQ"
+resp2 = 0
+[[cics.conditions]]
+command = "RECEIVE ..."
+condition = "LENGERR"
+resp2 = 0
+[[cics.conditions]]
+command = "RECEIVE ..."
+condition = "TERMERR"
+resp2 = 0
+--- out
+E00000000000
+E10000000000
+F10000000000
+--- java
+not supported in Java: EXEC CICS
+=== cdl-015 a condition without a row for RECEIVE (CICS TS 5.3 Application Programming Reference SC34-7402-00, p. 895, the note of EIBRCODE)
+--- status 0 dialect IBM compiled yes java refused
+@eib
+PROCEDURE DIVISION.
+PERFORM 1 TIMES EXEC CICS RECEIVE INTO(REC) RESP(R) END-EXEC PERFORM HEX END-PERFORM.
+GOBACK.
+@hex
+--- input
+@base
+[[cics.conditions]]
+command = "RECEIVE ..."
+condition = "PARTNFAIL"
+resp2 = 0
+--- out
+000000420000
+--- java
+not supported in Java: EXEC CICS
+=== cdl-016 EOF of RECEIVE (CICS TS 5.3 Application Programming Reference SC34-7402-00, p. 895 gives both and not which is when)
+--- status 0 dialect IBM compiled yes java refused
+@eib
+PROCEDURE DIVISION.
+PERFORM 1 TIMES EXEC CICS RECEIVE INTO(REC) RESP(R) END-EXEC PERFORM HEX END-PERFORM.
+GOBACK.
+@hex
+--- input
+@base
+[[cics.conditions]]
+command = "RECEIVE ..."
+condition = "EOF"
+resp2 = 0
+--- out
+040000000000
+--- java
+not supported in Java: EXEC CICS
+=== cdl-018 SESSIONERR of RECEIVE, with EIBRCODE (CICS TS 5.3 Application Programming Reference SC34-7402-00, p. 899, note 2 and figure 6)
+--- status stops dialect IBM compiled yes java refused
+@eib
+PROCEDURE DIVISION.
+PERFORM 1 TIMES EXEC CICS RECEIVE INTO(REC) RESP(R) END-EXEC PERFORM HEX END-PERFORM.
+GOBACK.
+@hex
+--- input
+@base
+[[cics.conditions]]
+command = "RECEIVE ..."
+condition = "SESSIONERR"
+resp2 = 0
+--- out
+--- told
+not supported: SESSIONERR of the description of the input in a program which uses EIBRCODE, as its bytes 1 and 2 tell the cause (figure 6 of EIBRCODE in the API reference), which the description does not give: RECEIVE INTO(REC)
+--- java
+not supported in Java: EXEC CICS
+=== cdl-019 SESSIONERR of RECEIVE, without EIBRCODE (CICS TS 5.3 Application Programming Reference SC34-7402-00, p. 903)
+--- status 0 dialect IBM compiled yes java refused
+@eib
+PROCEDURE DIVISION.
+EXEC CICS RECEIVE INTO(REC) RESP(R) END-EXEC. MOVE R TO E1 DISPLAY E1.
+GOBACK.
+--- input
+@base
+[[cics.conditions]]
+command = "RECEIVE ..."
+condition = "SESSIONERR"
+resp2 = 0
+--- out
+ 58
+--- java
+not supported in Java: EXEC CICS
+=== cdl-100 the byte behind the generic part changed (CICS TS 5.3 Application Programming Reference SC34-7402-00, pp. 456, 460)
+--- status 0 dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE 'A1' TO K MOVE 1 TO N PERFORM ST-GENERIC. PERFORM 5 TIMES PERFORM NX MOVE 'Z' TO K(2:1) END-PERFORM. PERFORM NX.
+GOBACK.
+@key
+@show
+--- input
+@base
+@ksds
+--- out
+STARTBR   0   0
+READNEXT  0   0 A1aaa A1
+READNEXT  0   0 A2bbb A2
+READNEXT  0   0 B1ccc B1
+READNEXT  0   0 B2ddd B2
+READNEXT  0   0 C1eee C1
+READNEXT 20  90
+--- java
+not supported in Java: EXEC CICS
+=== cdl-101 another generic key (CICS TS 5.3 Application Programming Reference SC34-7402-00, p. 460)
+--- status 0 dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE 'A1' TO K MOVE 1 TO N PERFORM ST-GENERIC. PERFORM NX. MOVE 'C9' TO K PERFORM NX.
+GOBACK.
+@key
+@show
+--- input
+@base
+@ksds
+--- out
+STARTBR   0   0
+READNEXT  0   0 A1aaa A1
+READNEXT  0   0 C1eee C1
+--- java
+not supported in Java: EXEC CICS
+=== cdl-102 after RESETBR (CICS TS 5.3 Application Programming Reference SC34-7402-00, pp. 459-460)
+--- status 0 dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE 'A1' TO K MOVE 1 TO N PERFORM ST-GENERIC. PERFORM NX. MOVE 'B9' TO K PERFORM RS-GENERIC. PERFORM NX. MOVE 'Z' TO K(2:1) PERFORM NX.
+GOBACK.
+@key
+@show
+--- input
+@base
+@ksds
+--- out
+STARTBR   0   0
+READNEXT  0   0 A1aaa A1
+RESETBR   0   0
+READNEXT  0   0 B1ccc B1
+READNEXT  0   0 B2ddd B2
+--- java
+not supported in Java: EXEC CICS
+=== cdl-103-set with SET (CICS TS 5.3 Application Programming Reference SC34-7402-00, p. 460)
+--- status 0 dialect IBM compiled yes java refused
+@head
+01 P POINTER.
+LINKAGE SECTION. 01 A PIC X(5).
+PROCEDURE DIVISION.
+MOVE 'A1' TO K MOVE 1 TO N PERFORM ST-GENERIC.
+PERFORM 3 TIMES EXEC CICS READNEXT FILE('F') SET(P) LENGTH(L) RIDFLD(K) RESP(R) END-EXEC SET ADDRESS OF A TO P DISPLAY A ' ' K MOVE 'Z' TO K(2:1) END-PERFORM.
+GOBACK.
+@key
+@show
+--- input
+@base
+@ksds
+--- out
+STARTBR   0   0
+A1aaa A1
+A2bbb A2
+B1ccc B1
+--- java
+not supported in Java: EXEC CICS
+=== cdl-103-sysid of a remote system (CICS TS 5.3 Application Programming Reference SC34-7402-00, p. 460)
+--- status 0 dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE 'A1' TO K MOVE 1 TO N MOVE 5 TO L. EXEC CICS STARTBR FILE('F') RIDFLD(K) GENERIC KEYLENGTH(N) SYSID('CICB') END-EXEC.
+PERFORM 3 TIMES EXEC CICS READNEXT FILE('F') INTO(REC) LENGTH(L) RIDFLD(K) KEYLENGTH(2) SYSID('CICB') RESP(R) END-EXEC DISPLAY REC ' ' K MOVE 'Z' TO K(2:1) END-PERFORM.
+GOBACK.
+--- input
+@base
+[cics.assign]
+SYSID = "CICA"
+[[cics.systems]]
+name = "CICB"
+[[cics.systems.files]]
+name = "F"
+key = { start = 1, length = 2 }
+record-length = 5
+records = ["A1rem", "A2rem", "B1rem"]
+--- out
+A1rem A1
+A2rem A2
+B1rem B1
+--- java
+not supported in Java: EXEC CICS
+=== cdl-104 before the first READNEXT (CICS TS 5.3 Application Programming Reference SC34-7402-00, p. 460)
+--- status 0 dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE 'A1' TO K MOVE 1 TO N PERFORM ST-GENERIC. MOVE 'A9' TO K PERFORM NX.
+GOBACK.
+@key
+@show
+--- input
+@base
+@ksds
+--- out
+STARTBR   0   0
+READNEXT  0   0 A1aaa A1
+--- java
+not supported in Java: EXEC CICS
+=== cdl-105 at the end (CICS TS 5.3 Application Programming Reference SC34-7402-00, pp. 460, 463)
+--- status 0 dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE 'C1' TO K MOVE 1 TO N PERFORM ST-GENERIC. PERFORM NX. MOVE 'Z' TO K(2:1) PERFORM NX. PERFORM NX.
+GOBACK.
+@key
+@show
+--- input
+@base
+@ksds
+--- out
+STARTBR   0   0
+READNEXT  0   0 C1eee C1
+READNEXT 20  90
+READNEXT 20  90
+--- java
+not supported in Java: EXEC CICS
+=== cdl-106-full the full key (CICS TS 5.3 Application Programming Guide SC34-7401-00, p. 597: unpredictable results)
+--- status 0 dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE 'A1' TO K PERFORM ST. PERFORM NX. EXEC CICS DELETE FILE('F') RIDFLD('A1') END-EXEC. PERFORM NX.
+GOBACK.
+@key
+@show
+--- input
+@base
+@ksds
+--- out
+STARTBR   0   0
+READNEXT  0   0 A1aaa A1
+EXEC CICS DELETE FILE('F') RIDFLD('A1')
+READNEXT  0   0 A2bbb A2
+--- java
+not supported in Java: EXEC CICS
+=== cdl-106-generic a generic key (CICS TS 5.3 Application Programming Guide SC34-7401-00, p. 597: unpredictable results)
+--- status 0 dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE 'A1' TO K MOVE 1 TO N PERFORM ST-GENERIC. PERFORM NX. EXEC CICS DELETE FILE('F') RIDFLD('A1') END-EXEC. PERFORM NX.
+GOBACK.
+@key
+@show
+--- input
+@base
+@ksds
+--- out
+STARTBR   0   0
+READNEXT  0   0 A1aaa A1
+EXEC CICS DELETE FILE('F') RIDFLD('A1')
+READNEXT  0   0 A2bbb A2
+--- java
+not supported in Java: EXEC CICS
+=== cdl-107 the second byte left undefined by READ (CICS TS 5.3 Application Programming Reference SC34-7402-00, pp. 456-457)
+--- status 0 dialect IBM compiled yes java refused
+IDENTIFICATION DIVISION. PROGRAM-ID. M. ENVIRONMENT DIVISION. INPUT-OUTPUT SECTION. FILE-CONTROL. SELECT F1 ASSIGN TO F1.
+DATA DIVISION. FILE SECTION. FD F1 RECORDING MODE V RECORD VARYING FROM 1 TO 40 DEPENDING L. 01 A PIC X(40). 01 AK REDEFINES A PIC X(2).
+WORKING-STORAGE SECTION. 01 L PIC 9(4) COMP. 01 R PIC S9(8) COMP. 01 REC PIC X(5). 01 E1 PIC ZZ9.
+PROCEDURE DIVISION.
+OPEN OUTPUT F1 MOVE 1 TO L MOVE 'A' TO A WRITE A CLOSE F1 OPEN INPUT F1 READ F1.
+EXEC CICS STARTBR FILE('F') RIDFLD(AK) GENERIC KEYLENGTH(1) END-EXEC.
+EXEC CICS READNEXT FILE('F') INTO(REC) RIDFLD(AK) RESP(R) END-EXEC. MOVE R TO E1 DISPLAY E1 ' ' REC ' ' AK.
+GOBACK.
+--- input
+format = 1
+files = { F1 = "a.dat" }
+[cics]
+transaction = "TR01"
+terminal = "T001"
+@ksds
+--- out
+  0 A1aaa A1
+--- java
+not supported in Java: EXEC CICS
+=== cdl-110 the current and the full length (CICS TS 5.3 Application Programming Reference SC34-7402-00, p. 460)
+--- status 0 dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE 'A1' TO K MOVE 1 TO N PERFORM ST-GENERIC. PERFORM NX-LENGTH. PERFORM NX-LENGTH. MOVE 2 TO N PERFORM NX-LENGTH. MOVE 'Z' TO K(2:1) PERFORM NX.
+GOBACK.
+@key
+@show
+--- input
+@base
+@ksds
+--- out
+STARTBR   0   0
+READNEXT  0   0 A1aaa A1
+READNEXT  0   0 A2bbb A2
+READNEXT  0   0 B1ccc B1
+READNEXT  0   0 B2ddd B2
+--- java
+not supported in Java: EXEC CICS
+=== cdl-110-one the full length of a key of one byte, after KEYLENGTH(0) (CICS TS 5.3 Application Programming Reference SC34-7402-00, p. 460)
+--- status 0 dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE 'A' TO K MOVE 0 TO N PERFORM ST-GENERIC. PERFORM NX. MOVE 1 TO N PERFORM NX-LENGTH. PERFORM NX-LENGTH.
+GOBACK.
+@key
+@show
+--- input
+@base
+@ksds1
+--- out
+STARTBR   0   0
+READNEXT  0   0 Aaaaa A 
+READNEXT  0   0 Bbbbb B 
+READNEXT 20  90
+--- java
+not supported in Java: EXEC CICS
+=== cdl-111 the full length (CICS TS 5.3 Application Programming Reference SC34-7402-00, p. 460)
+--- status 0 dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE 'A1' TO K MOVE 1 TO N PERFORM ST-GENERIC. PERFORM NX. MOVE 'Z' TO K(2:1) MOVE 2 TO N PERFORM NX-LENGTH.
+GOBACK.
+@key
+@show
+--- input
+@base
+@ksds
+--- out
+STARTBR   0   0
+READNEXT  0   0 A1aaa A1
+READNEXT  0   0 A2bbb A2
+--- java
+not supported in Java: EXEC CICS
+=== cdl-112-shorter a shorter length (CICS TS 5.3 Application Programming Reference SC34-7402-00, p. 459)
+--- status 0 dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE 'AB1' TO K3 MOVE 2 TO N PERFORM ST-GENERIC. PERFORM NX. MOVE 1 TO N PERFORM NX-LENGTH. MOVE 'AZZ' TO K3 PERFORM NX.
+GOBACK.
+@key3
+@show
+--- input
+@base
+@ksds3
+--- out
+STARTBR   0   0
+READNEXT  0   0 AB1cc AB1
+READNEXT  0   0 AA1aa AA1
+READNEXT  0   0 AA2bb AA2
+--- java
+not supported in Java: EXEC CICS
+=== cdl-112-longer a longer length (CICS TS 5.3 Application Programming Reference SC34-7402-00, p. 459)
+--- status 0 dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE 'A' TO K3 MOVE 1 TO N PERFORM ST-GENERIC. PERFORM NX. MOVE 'AB' TO K3 MOVE 2 TO N PERFORM NX-LENGTH. PERFORM NX.
+GOBACK.
+@key3
+@show
+--- input
+@base
+@ksds3
+--- out
+STARTBR   0   0
+READNEXT  0   0 AA1aa AA1
+READNEXT  0   0 AB1cc AB1
+READNEXT  0   0 AB2dd AB2
+--- java
+not supported in Java: EXEC CICS
+=== cdl-113 no such record (CICS TS 5.3 Application Programming Reference SC34-7402-00, pp. 459, 466)
+--- status 0 dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE 'A' TO K3 MOVE 1 TO N PERFORM ST-GENERIC. PERFORM NX. MOVE 'AC' TO K3 MOVE 2 TO N PERFORM NX-LENGTH. PERFORM EB.
+MOVE 'A' TO K3 MOVE 1 TO N PERFORM ST-GENERIC-EQUAL. PERFORM NX. MOVE 'AC' TO K3 MOVE 2 TO N PERFORM NX-LENGTH. PERFORM EB.
+MOVE 'A' TO K3 MOVE 1 TO N PERFORM ST-GENERIC. PERFORM NX. MOVE 'ZZ' TO K3 MOVE 2 TO N PERFORM NX-LENGTH.
+GOBACK.
+@key3
+@show
+--- input
+@base
+@ksds3
+--- out
+STARTBR   0   0
+READNEXT  0   0 AA1aa AA1
+READNEXT  0   0 BA1ee BA1
+ENDBR     0   0
+STARTBR   0   0
+READNEXT  0   0 AA1aa AA1
+READNEXT 13  80
+ENDBR     0   0
+STARTBR   0   0
+READNEXT  0   0 AA1aa AA1
+READNEXT 13  80
+--- java
+not supported in Java: EXEC CICS
+=== cdl-114 too long, and below 0 (CICS TS 5.3 Application Programming Reference SC34-7402-00, p. 464)
+--- status 0 dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE 'A1' TO K MOVE 1 TO N PERFORM ST-GENERIC. MOVE 3 TO N PERFORM NX-LENGTH. MOVE -1 TO N PERFORM NX-LENGTH. PERFORM NX.
+GOBACK.
+@key
+@show
+--- input
+@base
+@ksds
+--- out
+STARTBR   0   0
+READNEXT 16  25
+READNEXT 16  42
+READNEXT  0   0 A1aaa A1
+--- java
+not supported in Java: EXEC CICS
+=== cdl-115 in a browse with 1 (CICS TS 5.3 Application Programming Reference SC34-7402-00, pp. 459-460)
+--- status 0 dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE 'B1' TO K MOVE 1 TO N PERFORM ST-GENERIC. PERFORM NX. PERFORM NX. MOVE 0 TO N PERFORM NX-LENGTH. PERFORM NX. PERFORM NX-LENGTH.
+GOBACK.
+@key
+@show
+--- input
+@base
+@ksds
+--- out
+STARTBR   0   0
+READNEXT  0   0 B1ccc B1
+READNEXT  0   0 B2ddd B2
+READNEXT  0   0 A1aaa A1
+READNEXT  0   0 A2bbb A2
+READNEXT  0   0 A1aaa A1
+--- java
+not supported in Java: EXEC CICS
+=== cdl-115-zero in a browse with 0 (CICS TS 5.3 Application Programming Reference SC34-7402-00, pp. 459-460)
+--- status 0 dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE 'B1' TO K MOVE 0 TO N PERFORM ST-GENERIC. PERFORM NX. PERFORM NX. PERFORM NX-LENGTH. PERFORM NX-LENGTH.
+GOBACK.
+@key
+@show
+--- input
+@base
+@ksds
+--- out
+STARTBR   0   0
+READNEXT  0   0 A1aaa A1
+READNEXT  0   0 A2bbb A2
+READNEXT  0   0 A1aaa A1
+READNEXT  0   0 A1aaa A1
+--- java
+not supported in Java: EXEC CICS
+=== cdl-116 to the end (CICS TS 5.3 Application Programming Reference SC34-7402-00, p. 694; CICS TS 5.3 Application Programming Guide SC34-7401-00, p. 595)
+--- status 0 dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE 'B1' TO K MOVE 0 TO N PERFORM ST-GENERIC. PERFORM NX 6 TIMES.
+GOBACK.
+@key
+@show
+--- input
+@base
+@ksds
+--- out
+STARTBR   0   0
+READNEXT  0   0 A1aaa A1
+READNEXT  0   0 A2bbb A2
+READNEXT  0   0 B1ccc B1
+READNEXT  0   0 B2ddd B2
+READNEXT  0   0 C1eee C1
+READNEXT 20  90
+--- java
+not supported in Java: EXEC CICS
+=== cdl-116-undefined RIDFLD left undefined by READ (CICS TS 5.3 Application Programming Reference SC34-7402-00, p. 694; CICS TS 5.3 Application Programming Guide SC34-7401-00, p. 595)
+--- status 0 dialect IBM compiled yes java refused
+IDENTIFICATION DIVISION. PROGRAM-ID. M. ENVIRONMENT DIVISION. INPUT-OUTPUT SECTION. FILE-CONTROL. SELECT F1 ASSIGN TO F1.
+DATA DIVISION. FILE SECTION. FD F1 RECORDING MODE V RECORD VARYING FROM 1 TO 40 DEPENDING L. 01 A. 05 FILLER PIC X. 05 AK PIC X(2). 05 FILLER PIC X(37).
+WORKING-STORAGE SECTION. 01 L PIC 9(4) COMP. 01 REC PIC X(5).
+PROCEDURE DIVISION.
+OPEN OUTPUT F1 MOVE 1 TO L MOVE 'A' TO A WRITE A CLOSE F1 OPEN INPUT F1 READ F1.
+EXEC CICS STARTBR FILE('F') RIDFLD(AK) GENERIC KEYLENGTH(0) GTEQ END-EXEC.
+PERFORM 2 TIMES EXEC CICS READNEXT FILE('F') INTO(REC) RIDFLD(AK) END-EXEC DISPLAY REC ' ' AK END-PERFORM.
+GOBACK.
+--- input
+format = 1
+files = { F1 = "a.dat" }
+[cics]
+transaction = "TR01"
+terminal = "T001"
+@ksds
+--- out
+A1aaa A1
+A2bbb A2
+--- java
+not supported in Java: EXEC CICS
+=== cdl-117 after a record (CICS TS 5.3 Application Programming Reference SC34-7402-00, pp. 459-460 and CICS TS 5.3 Application Programming Guide SC34-7401-00, pp. 595-597 disagree (UCI053))
+--- status stops dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE 'A1' TO K MOVE 0 TO N PERFORM ST-GENERIC. PERFORM NX. MOVE 'C1' TO K PERFORM NX.
+GOBACK.
+@key
+@show
+--- input
+@base
+@ksds
+--- out
+STARTBR   0   0
+READNEXT  0   0 A1aaa A1
+--- told
+not supported: READNEXT after KEYLENGTH(0), with another first byte in RIDFLD or with KEYLENGTH(1), as the pages of CICS give the current key length then as 0 and as 1, and the next record differs: READNEXT FILE('F')
+--- java
+not supported in Java: EXEC CICS
+=== cdl-117-first before the first record (CICS TS 5.3 Application Programming Reference SC34-7402-00, pp. 459-460 and CICS TS 5.3 Application Programming Guide SC34-7401-00, pp. 595-597 disagree (UCI053))
+--- status stops dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE 'A1' TO K MOVE 0 TO N PERFORM ST-GENERIC. MOVE 'C1' TO K PERFORM NX.
+GOBACK.
+@key
+@show
+--- input
+@base
+@ksds
+--- out
+STARTBR   0   0
+--- told
+not supported: READNEXT after KEYLENGTH(0), with another first byte in RIDFLD or with KEYLENGTH(1), as the pages of CICS give the current key length then as 0 and as 1, and the next record differs: READNEXT FILE('F')
+--- java
+not supported in Java: EXEC CICS
+=== cdl-118 both pages give the same record (CICS TS 5.3 Application Programming Reference SC34-7402-00, p. 460; CICS TS 5.3 Application Programming Guide SC34-7401-00, p. 596)
+--- status 0 dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE 'A1' TO K MOVE 0 TO N PERFORM ST-GENERIC. PERFORM NX. PERFORM NX. MOVE 'B9' TO K PERFORM NX. PERFORM NX.
+GOBACK.
+@key
+@show
+--- input
+@base
+@ksds
+--- out
+STARTBR   0   0
+READNEXT  0   0 A1aaa A1
+READNEXT  0   0 A2bbb A2
+READNEXT  0   0 B1ccc B1
+READNEXT  0   0 B2ddd B2
+--- java
+not supported in Java: EXEC CICS
+=== cdl-119 two records (CICS TS 5.3 Application Programming Reference SC34-7402-00, pp. 459-460 and CICS TS 5.3 Application Programming Guide SC34-7401-00, pp. 595-597 disagree (UCI053))
+--- status stops dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE 'A1' TO K MOVE 0 TO N PERFORM ST-GENERIC. PERFORM NX. MOVE 1 TO N PERFORM NX-LENGTH.
+GOBACK.
+@key
+@show
+--- input
+@base
+@ksds
+--- out
+STARTBR   0   0
+READNEXT  0   0 A1aaa A1
+--- told
+not supported: READNEXT after KEYLENGTH(0), with another first byte in RIDFLD or with KEYLENGTH(1), as the pages of CICS give the current key length then as 0 and as 1, and the next record differs: READNEXT FILE('F')
+--- java
+not supported in Java: EXEC CICS
+=== cdl-119-same both pages give the same record (CICS TS 5.3 Application Programming Reference SC34-7402-00, pp. 459-460 and CICS TS 5.3 Application Programming Guide SC34-7401-00, pp. 595-597 disagree (UCI053))
+--- status 0 dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE 'A1' TO K MOVE 0 TO N PERFORM ST-GENERIC. MOVE 1 TO N PERFORM NX-LENGTH. MOVE 'AZ' TO K PERFORM NX.
+GOBACK.
+@key
+@show
+--- input
+@base
+@ksds
+--- out
+STARTBR   0   0
+READNEXT  0   0 A1aaa A1
+READNEXT  0   0 A2bbb A2
+--- java
+not supported in Java: EXEC CICS
+=== cdl-120 another first byte (CICS TS 5.3 Application Programming Reference SC34-7402-00, p. 459)
+--- status 0 dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE 'A1' TO K MOVE 0 TO N PERFORM ST-GENERIC. PERFORM NX. MOVE 'B9' TO K MOVE 1 TO N PERFORM NX-LENGTH. MOVE 'BZ' TO K PERFORM NX.
+GOBACK.
+@key
+@show
+--- input
+@base
+@ksds
+--- out
+STARTBR   0   0
+READNEXT  0   0 A1aaa A1
+READNEXT  0   0 B1ccc B1
+READNEXT  0   0 B2ddd B2
+--- java
+not supported in Java: EXEC CICS
+=== cdl-121-startbr STARTBR (CICS TS 5.3 Application Programming Reference SC34-7402-00, pp. 459, 533, 694: unpredictable (UCI054))
+--- status stops dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE 'A1' TO K MOVE 0 TO N PERFORM ST-GENERIC-EQUAL.
+GOBACK.
+@key
+@show
+--- input
+@base
+@ksds
+--- out
+--- told
+not supported: KEYLENGTH(0) with EQUAL in a browse, whose results are unpredictable: STARTBR FILE('F')
+--- java
+not supported in Java: EXEC CICS
+=== cdl-121-resetbr RESETBR (CICS TS 5.3 Application Programming Reference SC34-7402-00, pp. 459, 533, 694: unpredictable (UCI054))
+--- status stops dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE 'A1' TO K PERFORM ST. MOVE 0 TO N PERFORM RS-GENERIC-EQUAL.
+GOBACK.
+@key
+@show
+--- input
+@base
+@ksds
+--- out
+STARTBR   0   0
+--- told
+not supported: KEYLENGTH(0) with EQUAL in a browse, whose results are unpredictable: RESETBR FILE('F')
+--- java
+not supported in Java: EXEC CICS
+=== cdl-121-readnext READNEXT (CICS TS 5.3 Application Programming Reference SC34-7402-00, pp. 459, 533, 694: unpredictable (UCI054))
+--- status stops dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE 'A1' TO K MOVE 1 TO N PERFORM ST-GENERIC-EQUAL. PERFORM NX. MOVE 0 TO N PERFORM NX-LENGTH.
+GOBACK.
+@key
+@show
+--- input
+@base
+@ksds
+--- out
+STARTBR   0   0
+READNEXT  0   0 A1aaa A1
+--- told
+not supported: KEYLENGTH(0) with EQUAL in a browse, whose results are unpredictable: READNEXT FILE('F')
+--- java
+not supported in Java: EXEC CICS
+=== cdl-122 every KEYLENGTH (CICS TS 5.3 Application Programming Reference SC34-7402-00, p. 474; CICS TS 5.3 Application Programming Guide SC34-7401-00, p. 596. That 24 comes before 26 is ours: such a browse has no way back)
+--- status 0 dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE 'A1' TO K MOVE 1 TO N PERFORM ST-GENERIC. PERFORM PV. PERFORM VARYING N FROM 2 BY -1 UNTIL N < -1 PERFORM PV-LENGTH END-PERFORM.
+GOBACK.
+@key
+@show
+--- input
+@base
+@ksds
+--- out
+STARTBR   0   0
+READPREV 16  24
+READPREV 16  24
+READPREV 16  24
+READPREV 16  24
+READPREV 16  24
+--- java
+not supported in Java: EXEC CICS
+=== cdl-123 KEYLENGTH(1) with the full key (CICS TS 5.3 Application Programming Reference SC34-7402-00, pp. 464, 474)
+--- status 0 dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE 'A1' TO K PERFORM ST. MOVE 1 TO N PERFORM NX-LENGTH. PERFORM PV-LENGTH.
+GOBACK.
+@key
+@show
+--- input
+@base
+@ksds
+--- out
+STARTBR   0   0
+READNEXT 16  26
+READPREV 16  26
+--- java
+not supported in Java: EXEC CICS
+=== cdl-124 no such browse (CICS TS 5.3 Application Programming Reference SC34-7402-00, pp. 464, 474)
+--- status 0 dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE 'A1' TO K PERFORM PV. PERFORM NX. PERFORM ST.
+MOVE 'READPREV' TO W EXEC CICS READPREV FILE('F') INTO(REC) RIDFLD(K) REQID(5) RESP(R) RESP2(R2) END-EXEC. PERFORM SHOW. MOVE 'READNEXT' TO W EXEC CICS READNEXT FILE('F') INTO(REC) RIDFLD(K) REQID(5) RESP(R) RESP2(R2) END-EXEC. PERFORM SHOW.
+EXEC CICS SYNCPOINT END-EXEC. PERFORM PV. PERFORM NX.
+GOBACK.
+@key
+@show
+--- input
+@base
+@ksds
+--- out
+READPREV 16  41
+READNEXT 16  34
+STARTBR   0   0
+READPREV 16  41
+READNEXT 16  34
+EXEC CICS SYNCPOINT
+READPREV 16  41
+READNEXT 16  34
+--- java
+not supported in Java: EXEC CICS
+=== cdl-125 RESETBR, ENDBR, STARTBR (CICS TS 5.3 Application Programming Reference SC34-7402-00, pp. 193, 535, 696)
+--- status 0 dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE 'A1' TO K PERFORM RS. PERFORM EB. PERFORM ST. PERFORM ST.
+GOBACK.
+@key
+@show
+--- input
+@base
+@ksds
+--- out
+RESETBR  16  36
+ENDBR    16  35
+STARTBR   0   0
+STARTBR  16  33
+--- java
+not supported in Java: EXEC CICS
+=== cdl-130-rba STARTBR between two records and behind the last, RBA (CICS/MVS 2.1.2 Application Programmer's Reference SC33-0512-1, p. 80; CICS TS 5.3 Application Programming Reference SC34-7402-00, p. 695)
+--- status 0 dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE 3 TO NUM PERFORM ST. PERFORM NX. MOVE 12 TO NUM PERFORM ST. PERFORM NX.
+GOBACK.
+@rba
+@show
+--- input
+@base
+@esds
+--- out
+STARTBR  21 110
+READNEXT 16  34
+STARTBR  21 110
+READNEXT 16  34
+--- java
+not supported in Java: EXEC CICS
+=== cdl-130-xrba STARTBR between two records and behind the last, XRBA (CICS/MVS 2.1.2 Application Programmer's Reference SC33-0512-1, p. 80; CICS TS 5.3 Application Programming Reference SC34-7402-00, p. 695)
+--- status 0 dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE 3 TO XN PERFORM ST. PERFORM NX. MOVE 12 TO XN PERFORM ST. PERFORM NX.
+GOBACK.
+@xrba
+@show
+--- input
+@base
+@xesds
+--- out
+STARTBR  21 110
+READNEXT 16  34
+STARTBR  21 110
+READNEXT 16  34
+--- java
+not supported in Java: EXEC CICS
+=== cdl-131-rba STARTBR at 0 and at a record, RBA (CICS TS 5.3 Application Programming Reference SC34-7402-00, p. 693; CICS TS 5.3 Application Programming Guide SC34-7401-00, p. 595)
+--- status 0 dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE 0 TO NUM PERFORM ST. PERFORM NX. PERFORM NX. PERFORM EB. MOVE 5 TO NUM PERFORM ST. PERFORM NX. PERFORM NX.
+GOBACK.
+@rba
+@show
+--- input
+@base
+@esds
+--- out
+STARTBR   0   0
+READNEXT  0   0 AAAAA   0
+READNEXT  0   0 BBBBB   5
+ENDBR     0   0
+STARTBR   0   0
+READNEXT  0   0 BBBBB   5
+READNEXT  0   0 CCCCC  10
+--- java
+not supported in Java: EXEC CICS
+=== cdl-131-xrba STARTBR at 0 and at a record, XRBA (CICS TS 5.3 Application Programming Reference SC34-7402-00, p. 693; CICS TS 5.3 Application Programming Guide SC34-7401-00, p. 595)
+--- status 0 dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE 0 TO XN PERFORM ST. PERFORM NX. PERFORM NX. PERFORM EB. MOVE 5 TO XN PERFORM ST. PERFORM NX. PERFORM NX.
+GOBACK.
+@xrba
+@show
+--- input
+@base
+@xesds
+--- out
+STARTBR   0   0
+READNEXT  0   0 AAAAA   0
+READNEXT  0   0 BBBBB   5
+ENDBR     0   0
+STARTBR   0   0
+READNEXT  0   0 BBBBB   5
+READNEXT  0   0 CCCCC  10
+--- java
+not supported in Java: EXEC CICS
+=== cdl-132-rba 0, and the first record at 5, RBA (CICS TS 5.3 Application Programming Guide SC34-7401-00, p. 595)
+--- status 0 dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE 0 TO NUM PERFORM ST. PERFORM NX.
+GOBACK.
+@rba
+@show
+--- input
+@base
+@esds5
+--- out
+STARTBR   0   0
+READNEXT  0   0 BBBBB   5
+--- java
+not supported in Java: EXEC CICS
+=== cdl-132-xrba 0, and the first record at 5, XRBA (CICS TS 5.3 Application Programming Guide SC34-7401-00, p. 595)
+--- status 0 dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE 0 TO XN PERFORM ST. PERFORM NX.
+GOBACK.
+@xrba
+@show
+--- input
+@base
+@xesds5
+--- out
+STARTBR   0   0
+READNEXT  0   0 BBBBB   5
+--- java
+not supported in Java: EXEC CICS
+=== cdl-133-rba EQUAL, RBA (CICS/MVS 2.1.2 Application Programmer's Reference SC33-0512-1, p. 80)
+--- status 0 dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE 3 TO NUM PERFORM ST-EQUAL.
+GOBACK.
+@rba
+@show
+--- input
+@base
+@esds
+--- out
+STARTBR  21 110
+--- java
+not supported in Java: EXEC CICS
+=== cdl-133-xrba EQUAL, XRBA (CICS/MVS 2.1.2 Application Programmer's Reference SC33-0512-1, p. 80)
+--- status 0 dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE 3 TO XN PERFORM ST-EQUAL.
+GOBACK.
+@xrba
+@show
+--- input
+@base
+@xesds
+--- out
+STARTBR  21 110
+--- java
+not supported in Java: EXEC CICS
+=== cdl-134-rba RESETBR, RBA (CICS/MVS 2.1.2 Application Programmer's Reference SC33-0512-1, p. 80; CICS TS 5.3 Application Programming Reference SC34-7402-00, p. 534)
+--- status 0 dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE 0 TO NUM PERFORM ST. PERFORM NX. MOVE 3 TO NUM PERFORM RS.
+GOBACK.
+@rba
+@show
+--- input
+@base
+@esds
+--- out
+STARTBR   0   0
+READNEXT  0   0 AAAAA   0
+RESETBR  21 110
+--- java
+not supported in Java: EXEC CICS
+=== cdl-134-xrba RESETBR, XRBA (CICS/MVS 2.1.2 Application Programmer's Reference SC33-0512-1, p. 80; CICS TS 5.3 Application Programming Reference SC34-7402-00, p. 534)
+--- status 0 dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE 0 TO XN PERFORM ST. PERFORM NX. MOVE 3 TO XN PERFORM RS.
+GOBACK.
+@xrba
+@show
+--- input
+@base
+@xesds
+--- out
+STARTBR   0   0
+READNEXT  0   0 AAAAA   0
+RESETBR  21 110
+--- java
+not supported in Java: EXEC CICS
+=== cdl-135-rba RIDFLD changed, RBA (CICS/MVS 2.1.2 Application Programmer's Reference SC33-0512-1, p. 80; CICS TS 5.3 Application Programming Guide SC34-7401-00, p. 596)
+--- status 0 dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE 0 TO NUM PERFORM ST. PERFORM NX. MOVE 3 TO NUM PERFORM NX.
+MOVE 5 TO NUM PERFORM ST. PERFORM NX. MOVE 0 TO NUM PERFORM NX. PERFORM EB. PERFORM ST. MOVE 10 TO NUM PERFORM NX.
+GOBACK.
+@rba
+@show
+--- input
+@base
+@esds
+--- out
+STARTBR   0   0
+READNEXT  0   0 AAAAA   0
+READNEXT 21 110
+STARTBR   0   0
+READNEXT  0   0 BBBBB   5
+READNEXT  0   0 AAAAA   0
+ENDBR     0   0
+STARTBR   0   0
+READNEXT  0   0 CCCCC  10
+--- java
+not supported in Java: EXEC CICS
+=== cdl-135-xrba RIDFLD changed, XRBA (CICS/MVS 2.1.2 Application Programmer's Reference SC33-0512-1, p. 80; CICS TS 5.3 Application Programming Guide SC34-7401-00, p. 596)
+--- status 0 dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE 0 TO XN PERFORM ST. PERFORM NX. MOVE 3 TO XN PERFORM NX.
+MOVE 5 TO XN PERFORM ST. PERFORM NX. MOVE 0 TO XN PERFORM NX. PERFORM EB. PERFORM ST. MOVE 10 TO XN PERFORM NX.
+GOBACK.
+@xrba
+@show
+--- input
+@base
+@xesds
+--- out
+STARTBR   0   0
+READNEXT  0   0 AAAAA   0
+READNEXT 21 110
+STARTBR   0   0
+READNEXT  0   0 BBBBB   5
+READNEXT  0   0 AAAAA   0
+ENDBR     0   0
+STARTBR   0   0
+READNEXT  0   0 CCCCC  10
+--- java
+not supported in Java: EXEC CICS
+=== cdl-136-rba GTEQ, RBA (CICS/MVS 2.1.2 Application Programmer's Reference SC33-0512-1, p. 80; CICS TS 5.3 Application Programming Guide SC34-7401-00, p. 592)
+--- status 0 dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE 3 TO NUM PERFORM ST-GTEQ. MOVE 0 TO NUM PERFORM ST-GTEQ. PERFORM NX. MOVE 3 TO NUM PERFORM NX.
+MOVE 0 TO NUM PERFORM ST-GTEQ. MOVE 3 TO NUM PERFORM RS-GTEQ.
+GOBACK.
+@rba
+@show
+--- input
+@base
+@esds
+--- out
+STARTBR  21 110
+STARTBR   0   0
+READNEXT  0   0 AAAAA   0
+READNEXT 21 110
+STARTBR   0   0
+RESETBR  21 110
+--- java
+not supported in Java: EXEC CICS
+=== cdl-136-xrba GTEQ, XRBA (CICS/MVS 2.1.2 Application Programmer's Reference SC33-0512-1, p. 80; CICS TS 5.3 Application Programming Guide SC34-7401-00, p. 592)
+--- status 0 dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE 3 TO XN PERFORM ST-GTEQ. MOVE 0 TO XN PERFORM ST-GTEQ. PERFORM NX. MOVE 3 TO XN PERFORM NX.
+MOVE 0 TO XN PERFORM ST-GTEQ. MOVE 3 TO XN PERFORM RS-GTEQ.
+GOBACK.
+@xrba
+@show
+--- input
+@base
+@xesds
+--- out
+STARTBR  21 110
+STARTBR   0   0
+READNEXT  0   0 AAAAA   0
+READNEXT 21 110
+STARTBR   0   0
+RESETBR  21 110
+--- java
+not supported in Java: EXEC CICS
+=== cdl-137 STARTBR at a number without a record (CICS TS 5.3 Application Programming Reference SC34-7402-00, p. 694; CICS TS 5.3 Application Programming Guide SC34-7401-00, p. 595)
+--- status 0 dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE 3 TO NUM PERFORM ST. PERFORM NX. PERFORM EB. MOVE 3 TO NUM PERFORM ST-EQUAL.
+GOBACK.
+@rrn
+@show
+--- input
+@base
+@rrds
+--- out
+STARTBR   0   0
+READNEXT  0   0 55555   5
+ENDBR     0   0
+STARTBR  13  80
+--- java
+not supported in Java: EXEC CICS
+=== cdl-138 READ with GTEQ (CICS TS 5.3 Application Programming Guide SC34-7401-00, p. 595; CICS/MVS 2.1.2 Application Programmer's Reference SC33-0512-1, p. 80)
+--- status 0 dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE 3 TO NUM PERFORM RD-GTEQ. PERFORM RD-GTEQ-UPDATE. PERFORM RD.
+GOBACK.
+@rrn
+@show
+--- input
+@base
+@rrds
+--- out
+READ     13  80
+READ     13  80
+READ     13  80
+--- java
+not supported in Java: EXEC CICS
+=== cdl-139 a number which is there (CICS TS 5.3 Application Programming Guide SC34-7401-00, pp. 591, 595)
+--- status 0 dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE 5 TO NUM PERFORM RD-GTEQ.
+GOBACK.
+@rrn
+@show
+--- input
+@base
+@rrds
+--- out
+READ      0   0 55555   5
+--- java
+not supported in Java: EXEC CICS
+=== cdl-139-key a key-sequenced file (CICS TS 5.3 Application Programming Guide SC34-7401-00, pp. 591, 595)
+--- status 0 dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE 'A9' TO K PERFORM RD-GTEQ.
+GOBACK.
+@key
+@show
+--- input
+@base
+@ksds
+--- out
+READ      0   0 B1ccc A9
+--- java
+not supported in Java: EXEC CICS
+=== cdl-140-key a key (CICS TS 5.3 Application Programming Reference SC34-7402-00, pp. 457, 466)
+--- status 0 dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE HIGH-VALUES TO K PERFORM ST. PERFORM NX.
+GOBACK.
+@key
+@show
+--- input
+@base
+@ksds
+--- out
+STARTBR   0   0
+READNEXT 13  80
+--- java
+not supported in Java: EXEC CICS
+=== cdl-140-rrn a number (CICS TS 5.3 Application Programming Reference SC34-7402-00, pp. 457, 466)
+--- status 0 dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE -1 TO NUM PERFORM ST. PERFORM NX.
+GOBACK.
+@rrn
+@show
+--- input
+@base
+@rrds
+--- out
+STARTBR   0   0
+READNEXT 13  80
+--- java
+not supported in Java: EXEC CICS
+=== cdl-140-rba an address, RBA (CICS TS 5.3 Application Programming Reference SC34-7402-00, pp. 457, 466)
+--- status 0 dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE -1 TO NUM PERFORM ST. PERFORM NX.
+GOBACK.
+@rba
+@show
+--- input
+@base
+@esds
+--- out
+STARTBR   0   0
+READNEXT 13  80
+--- java
+not supported in Java: EXEC CICS
+=== cdl-140-xrba an address, XRBA (CICS TS 5.3 Application Programming Reference SC34-7402-00, pp. 457, 466)
+--- status 0 dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE -1 TO XN PERFORM ST. PERFORM NX.
+GOBACK.
+@xrba
+@show
+--- input
+@base
+@xesds
+--- out
+STARTBR   0   0
+READNEXT 13  80
+--- java
+not supported in Java: EXEC CICS
+=== cdl-141-key a key (CICS TS 5.3 Application Programming Reference SC34-7402-00, p. 695; CICS TS 5.3 Application Programming Guide SC34-7401-00, p. 596)
+--- status 0 dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE HIGH-VALUES TO K PERFORM ST. PERFORM PV. PERFORM NX.
+GOBACK.
+@key
+@show
+--- input
+@base
+@ksds
+--- out
+STARTBR   0   0
+READPREV  0   0 C1eee C1
+READNEXT  0   0 C1eee C1
+--- java
+not supported in Java: EXEC CICS
+=== cdl-141-rba an address, RBA (CICS TS 5.3 Application Programming Reference SC34-7402-00, p. 695; CICS TS 5.3 Application Programming Guide SC34-7401-00, p. 596)
+--- status 0 dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE -1 TO NUM PERFORM ST. PERFORM PV. PERFORM NX.
+GOBACK.
+@rba
+@show
+--- input
+@base
+@esds
+--- out
+STARTBR   0   0
+READPREV  0   0 CCCCC  10
+READNEXT  0   0 CCCCC  10
+--- java
+not supported in Java: EXEC CICS
+=== cdl-141-xrba an address, XRBA (CICS TS 5.3 Application Programming Reference SC34-7402-00, p. 695; CICS TS 5.3 Application Programming Guide SC34-7401-00, p. 596)
+--- status 0 dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE -1 TO XN PERFORM ST. PERFORM PV. PERFORM NX.
+GOBACK.
+@xrba
+@show
+--- input
+@base
+@xesds
+--- out
+STARTBR   0   0
+READPREV  0   0 CCCCC  10
+READNEXT  0   0 CCCCC  10
+--- java
+not supported in Java: EXEC CICS
+=== cdl-142-key a key (CICS TS 5.3 Application Programming Reference SC34-7402-00, pp. 457, 466)
+--- status 0 dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE 'A1' TO K PERFORM ST. PERFORM NX. MOVE HIGH-VALUES TO K PERFORM RS. PERFORM NX.
+GOBACK.
+@key
+@show
+--- input
+@base
+@ksds
+--- out
+STARTBR   0   0
+READNEXT  0   0 A1aaa A1
+RESETBR   0   0
+READNEXT 13  80
+--- java
+not supported in Java: EXEC CICS
+=== cdl-142-rba an address, RBA (CICS TS 5.3 Application Programming Reference SC34-7402-00, pp. 457, 466)
+--- status 0 dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE 0 TO NUM PERFORM ST. PERFORM NX. MOVE -1 TO NUM PERFORM RS. PERFORM NX.
+GOBACK.
+@rba
+@show
+--- input
+@base
+@esds
+--- out
+STARTBR   0   0
+READNEXT  0   0 AAAAA   0
+RESETBR   0   0
+READNEXT 13  80
+--- java
+not supported in Java: EXEC CICS
+=== cdl-142-xrba an address, XRBA (CICS TS 5.3 Application Programming Reference SC34-7402-00, pp. 457, 466)
+--- status 0 dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE 0 TO XN PERFORM ST. PERFORM NX. MOVE -1 TO XN PERFORM RS. PERFORM NX.
+GOBACK.
+@xrba
+@show
+--- input
+@base
+@xesds
+--- out
+STARTBR   0   0
+READNEXT  0   0 AAAAA   0
+RESETBR   0   0
+READNEXT 13  80
+--- java
+not supported in Java: EXEC CICS
+=== cdl-143 the end of a browse (CICS TS 5.3 Application Programming Reference SC34-7402-00, p. 463)
+--- status 0 dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE 'C1' TO K PERFORM ST. PERFORM NX. PERFORM NX.
+GOBACK.
+@key
+@show
+--- input
+@base
+@ksds
+--- out
+STARTBR   0   0
+READNEXT  0   0 C1eee C1
+READNEXT 20  90
+--- java
+not supported in Java: EXEC CICS
+=== cdl-144 a record at the end (CICS TS 5.3 Application Programming Reference SC34-7402-00, p. 457)
+--- status 0 dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE HIGH-VALUES TO K PERFORM ST. EXEC CICS READNEXT FILE('F') INTO(REC) RIDFLD(K) RESP(R) END-EXEC. MOVE R TO E1 DISPLAY E1 ' ' REC(3:3).
+GOBACK.
+@key
+@show
+--- input
+@base
+[[cics.files]]
+name = "F"
+key = { start = 1, length = 2 }
+record-length = 5
+records = ["A1aaa", { hex = "FFFF7A7A7A" }]
+--- out
+STARTBR   0   0
+  0 zzz
+--- java
+not supported in Java: EXEC CICS
+=== cdl-145 a file without records (CICS TS 5.3 Application Programming Reference SC34-7402-00, pp. 466, 473, 697)
+--- status 0 dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE HIGH-VALUES TO K PERFORM ST. PERFORM NX. PERFORM EB. PERFORM ST. PERFORM PV. PERFORM EB. MOVE LOW-VALUES TO K PERFORM ST.
+GOBACK.
+@key
+@show
+--- input
+@base
+@ksds0
+--- out
+STARTBR   0   0
+READNEXT 13  80
+ENDBR     0   0
+STARTBR   0   0
+READPREV 20  90
+ENDBR     0   0
+STARTBR  13  80
+--- java
+not supported in Java: EXEC CICS
+=== cdl-146 RIDFLD changed to the end (CICS TS 5.3 Application Programming Guide SC34-7401-00, p. 596: X'FF' cannot be used for repositioning)
+--- status 0 dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE 'A1' TO K PERFORM ST. PERFORM NX. MOVE HIGH-VALUES TO K PERFORM PV.
+GOBACK.
+@key
+@show
+--- input
+@base
+@ksds
+--- out
+STARTBR   0   0
+READNEXT  0   0 A1aaa A1
+READPREV  0   0 C1eee C1
+--- java
+not supported in Java: EXEC CICS
+=== cdl-147 HANDLE CONDITION (CICS TS 5.3 Application Programming Reference SC34-7402-00, p. 466)
+--- status 0 dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+EXEC CICS HANDLE CONDITION ENDFILE(AT-END) NOTFND(NOT-FOUND) END-EXEC. MOVE HIGH-VALUES TO K. EXEC CICS STARTBR FILE('F') RIDFLD(K) END-EXEC. EXEC CICS READNEXT FILE('F') INTO(REC) RIDFLD(K) END-EXEC. DISPLAY 'NEITHER'. GOBACK.
+AT-END. DISPLAY 'ENDFILE'. GOBACK.
+NOT-FOUND. DISPLAY 'NOTFND'.
+GOBACK.
+@key
+@show
+--- input
+@base
+@ksds
+--- out
+NOTFND
+--- java
+not supported in Java: EXEC CICS
+=== cdl-148 GTEQ, a key behind the last one (CICS TS 5.3 Application Programming Reference SC34-7402-00, p. 457; CICS TS 5.3 Application Programming Guide SC34-7401-00, pp. 596, 598)
+--- status 0 dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE 'A1' TO K PERFORM ST. PERFORM NX. MOVE 'Z9' TO K PERFORM NX. MOVE 'B1' TO K PERFORM NX. PERFORM NX.
+GOBACK.
+@key
+@show
+--- input
+@base
+@ksds
+--- out
+STARTBR   0   0
+READNEXT  0   0 A1aaa A1
+READNEXT 13  80
+READNEXT  0   0 B1ccc B1
+READNEXT  0   0 B2ddd B2
+--- java
+not supported in Java: EXEC CICS
+=== cdl-148-equal EQUAL, a key between two (CICS TS 5.3 Application Programming Reference SC34-7402-00, p. 457; CICS TS 5.3 Application Programming Guide SC34-7401-00, pp. 596, 598)
+--- status 0 dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE 'A1' TO K PERFORM ST-EQUAL. PERFORM NX. MOVE 'A9' TO K PERFORM NX. MOVE 'B1' TO K PERFORM NX. PERFORM NX.
+GOBACK.
+@key
+@show
+--- input
+@base
+@ksds
+--- out
+STARTBR   0   0
+READNEXT  0   0 A1aaa A1
+READNEXT 13  80
+READNEXT  0   0 B1ccc B1
+READNEXT  0   0 B2ddd B2
+--- java
+not supported in Java: EXEC CICS
+=== cdl-149 READPREV (CICS TS 5.3 Application Programming Reference SC34-7402-00, pp. 457, 467-468)
+--- status 0 dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE 'B1' TO K PERFORM ST. PERFORM NX. MOVE 'A9' TO K PERFORM PV. MOVE 'B2' TO K PERFORM PV. MOVE 'A9' TO K PERFORM PV. MOVE 'C1' TO K PERFORM NX.
+GOBACK.
+@key
+@show
+--- input
+@base
+@ksds
+--- out
+STARTBR   0   0
+READNEXT  0   0 B1ccc B1
+READPREV 13  80
+READPREV  0   0 B2ddd B2
+READPREV 13  80
+READNEXT  0   0 C1eee C1
+--- java
+not supported in Java: EXEC CICS
+=== cdl-150-ibm with IBM (CICS TS 5.3 Application Programming Reference SC34-7402-00, p. 460)
+--- status 0 dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE 'A1' TO K MOVE 1 TO N PERFORM ST-GENERIC. PERFORM 5 TIMES PERFORM NX MOVE 'Z' TO K(2:1) END-PERFORM. PERFORM NX.
+GOBACK.
+@key
+@show
+--- input
+@base
+@ksds
+--- out
+STARTBR   0   0
+READNEXT  0   0 A1aaa A1
+READNEXT  0   0 A2bbb A2
+READNEXT  0   0 B1ccc B1
+READNEXT  0   0 B2ddd B2
+READNEXT  0   0 C1eee C1
+READNEXT 20  90
+--- java
+not supported in Java: EXEC CICS
+=== cdl-150-mf with MF (CICS TS 5.3 Application Programming Reference SC34-7402-00, p. 460)
+--- status 0 dialect MF compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE 'A1' TO K MOVE 1 TO N PERFORM ST-GENERIC. PERFORM 5 TIMES PERFORM NX MOVE 'Z' TO K(2:1) END-PERFORM. PERFORM NX.
+GOBACK.
+@key
+@show
+--- input
+@base
+@ksds
+--- out
+STARTBR   0   0
+READNEXT  0   0 A1aaa A1
+READNEXT  0   0 A2bbb A2
+READNEXT  0   0 B1ccc B1
+READNEXT  0   0 B2ddd B2
+READNEXT  0   0 C1eee C1
+READNEXT 20  90
+--- java
+not supported in Java: EXEC CICS
+=== cdl-150-gc with GC (CICS TS 5.3 Application Programming Reference SC34-7402-00, p. 460)
+--- status 0 dialect GC compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE 'A1' TO K MOVE 1 TO N PERFORM ST-GENERIC. PERFORM 5 TIMES PERFORM NX MOVE 'Z' TO K(2:1) END-PERFORM. PERFORM NX.
+GOBACK.
+@key
+@show
+--- input
+@base
+@ksds
+--- out
+STARTBR   0   0
+READNEXT  0   0 A1aaa A1
+READNEXT  0   0 A2bbb A2
+READNEXT  0   0 B1ccc B1
+READNEXT  0   0 B2ddd B2
+READNEXT  0   0 C1eee C1
+READNEXT 20  90
+--- java
+not supported in Java: EXEC CICS
+=== cdl-150-iso with ISO:1985 (CICS TS 5.3 Application Programming Reference SC34-7402-00, p. 460)
+--- status 0 dialect ISO:1985 compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE 'A1' TO K MOVE 1 TO N PERFORM ST-GENERIC. PERFORM 5 TIMES PERFORM NX MOVE 'Z' TO K(2:1) END-PERFORM. PERFORM NX.
+STOP RUN.
+@key
+@show
+--- input
+@base
+@ksds
+--- out
+STARTBR   0   0
+READNEXT  0   0 A1aaa A1
+READNEXT  0   0 A2bbb A2
+READNEXT  0   0 B1ccc B1
+READNEXT  0   0 B2ddd B2
+READNEXT  0   0 C1eee C1
+READNEXT 20  90
+--- java
+not supported in Java: EXEC CICS
+=== cdl-150-rm with RM (CICS TS 5.3 Application Programming Reference SC34-7402-00, p. 460)
+--- status 0 dialect RM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE 'A1' TO K MOVE 1 TO N PERFORM ST-GENERIC. PERFORM 5 TIMES PERFORM NX MOVE 'Z' TO K(2:1) END-PERFORM. PERFORM NX.
+GOBACK.
+@key
+@show
+--- input
+@base
+@ksds
+--- out
+STARTBR   0   0
+READNEXT  0   0 A1aaa A1
+READNEXT  0   0 A2bbb A2
+READNEXT  0   0 B1ccc B1
+READNEXT  0   0 B2ddd B2
+READNEXT  0   0 C1eee C1
+READNEXT 20  90
+--- java
+not supported in Java: EXEC CICS
+=== cdl-152 RESETBR, or ENDBR and STARTBR (CICS/MVS 2.1.2 Application Programmer's Reference SC33-0512-1, p. 95)
+--- status 0 dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE 'A1' TO K PERFORM ST. PERFORM NX. MOVE 'Z9' TO K PERFORM NX. MOVE 'B1' TO K PERFORM RS. PERFORM NX. MOVE 'Z9' TO K PERFORM NX. PERFORM EB. MOVE 'B2' TO K PERFORM ST. PERFORM PV. PERFORM NX.
+GOBACK.
+@key
+@show
+--- input
+@base
+@ksds
+--- out
+STARTBR   0   0
+READNEXT  0   0 A1aaa A1
+READNEXT 13  80
+RESETBR   0   0
+READNEXT  0   0 B1ccc B1
+READNEXT 13  80
+ENDBR     0   0
+STARTBR   0   0
+READPREV  0   0 B2ddd B2
+READNEXT  0   0 B2ddd B2
+--- java
+not supported in Java: EXEC CICS
+=== cdl-153 RESETBR with NOTFND (CICS TS 5.3 Application Programming Reference SC34-7402-00, pp. 457, 532)
+--- status 0 dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE 'A1' TO K PERFORM ST. PERFORM NX. MOVE 'Z9' TO K PERFORM RS. MOVE 'B1' TO K PERFORM NX. PERFORM NX.
+GOBACK.
+@key
+@show
+--- input
+@base
+@ksds
+--- out
+STARTBR   0   0
+READNEXT  0   0 A1aaa A1
+RESETBR  13  80
+READNEXT  0   0 B1ccc B1
+READNEXT  0   0 B2ddd B2
+--- java
+not supported in Java: EXEC CICS
+=== cdl-154 another browse (CICS TS 5.3 Application Programming Reference SC34-7402-00, p. 461)
+--- status 0 dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE 'A1' TO K. EXEC CICS STARTBR FILE('F') RIDFLD(K) REQID(5) END-EXEC. MOVE 'A1' TO K PERFORM ST. PERFORM NX. MOVE 'Z9' TO K PERFORM NX. MOVE 'A1' TO K.
+PERFORM 2 TIMES MOVE 'READNEXT' TO W EXEC CICS READNEXT FILE('F') INTO(REC) RIDFLD(K) REQID(5) RESP(R) RESP2(R2) END-EXEC PERFORM SHOW-RECORD END-PERFORM.
+GOBACK.
+@key
+@show
+--- input
+@base
+@ksds
+--- out
+STARTBR   0   0
+READNEXT  0   0 A1aaa A1
+READNEXT 13  80
+READNEXT  0   0 A1aaa A1
+READNEXT  0   0 A2bbb A2
+--- java
+not supported in Java: EXEC CICS
+=== cdl-155 a condition of the description (ours: a forced condition does nothing else)
+--- status 0 dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE 'A1' TO K PERFORM ST. PERFORM NX. PERFORM NX.
+GOBACK.
+@key
+@show
+--- input
+@base
+@ksds
+[[cics.conditions]]
+command = "READNEXT ..."
+condition = "NOTFND"
+resp2 = 80
+--- out
+STARTBR   0   0
+READNEXT 13  80
+READNEXT  0   0 A1aaa A1
+--- java
+not supported in Java: EXEC CICS
+=== cdl-156-rba GTEQ where a record is, RBA (CICS TS 5.3 Application Programming Reference SC34-7402-00, pp. 693-695; CICS TS 5.3 Application Programming Guide SC34-7401-00, p. 595)
+--- status 0 dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE 5 TO NUM PERFORM ST-GTEQ. PERFORM NX. PERFORM EB. MOVE 0 TO NUM PERFORM ST-GTEQ. PERFORM NX. MOVE 10 TO NUM PERFORM RS-GTEQ. PERFORM NX. MOVE 0 TO NUM PERFORM RS-GTEQ. PERFORM NX. PERFORM EB.
+MOVE -1 TO NUM PERFORM ST-GTEQ. PERFORM PV. MOVE -1 TO NUM PERFORM RS-GTEQ. PERFORM PV.
+GOBACK.
+@rba
+@show
+--- input
+@base
+@esds
+--- out
+STARTBR   0   0
+READNEXT  0   0 BBBBB   5
+ENDBR     0   0
+STARTBR   0   0
+READNEXT  0   0 AAAAA   0
+RESETBR   0   0
+READNEXT  0   0 CCCCC  10
+RESETBR   0   0
+READNEXT  0   0 AAAAA   0
+ENDBR     0   0
+STARTBR   0   0
+READPREV  0   0 CCCCC  10
+RESETBR   0   0
+READPREV  0   0 CCCCC  10
+--- java
+not supported in Java: EXEC CICS
+=== cdl-156-xrba GTEQ where a record is, XRBA (CICS TS 5.3 Application Programming Reference SC34-7402-00, pp. 693-695; CICS TS 5.3 Application Programming Guide SC34-7401-00, p. 595)
+--- status 0 dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE 5 TO XN PERFORM ST-GTEQ. PERFORM NX. PERFORM EB. MOVE 0 TO XN PERFORM ST-GTEQ. PERFORM NX. MOVE 10 TO XN PERFORM RS-GTEQ. PERFORM NX. MOVE 0 TO XN PERFORM RS-GTEQ. PERFORM NX. PERFORM EB.
+MOVE -1 TO XN PERFORM ST-GTEQ. PERFORM PV. MOVE -1 TO XN PERFORM RS-GTEQ. PERFORM PV.
+GOBACK.
+@xrba
+@show
+--- input
+@base
+@xesds
+--- out
+STARTBR   0   0
+READNEXT  0   0 BBBBB   5
+ENDBR     0   0
+STARTBR   0   0
+READNEXT  0   0 AAAAA   0
+RESETBR   0   0
+READNEXT  0   0 CCCCC  10
+RESETBR   0   0
+READNEXT  0   0 AAAAA   0
+ENDBR     0   0
+STARTBR   0   0
+READPREV  0   0 CCCCC  10
+RESETBR   0   0
+READPREV  0   0 CCCCC  10
+--- java
+not supported in Java: EXEC CICS
+=== cdl-158-readnext READNEXT twice (CICS TS 5.3 Application Programming Reference SC34-7402-00, p. 457 and CICS/MVS 2.1.2 Application Programmer's Reference SC33-0512-1, p. 95: no page has the result (UCI056))
+--- status stops dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE 'A1' TO K PERFORM ST. PERFORM NX. MOVE 'Z9' TO K PERFORM NX. PERFORM NX.
+GOBACK.
+@key
+@show
+--- input
+@base
+@ksds
+--- out
+STARTBR   0   0
+READNEXT  0   0 A1aaa A1
+READNEXT 13  80
+--- told
+not supported: READNEXT after NOTFND in the same browse, where the next record depends on what CICS holds then, which no page says: 
+--- java
+not supported in Java: EXEC CICS
+=== cdl-158-readprev READPREV twice (CICS TS 5.3 Application Programming Reference SC34-7402-00, p. 457 and CICS/MVS 2.1.2 Application Programmer's Reference SC33-0512-1, p. 95: no page has the result (UCI056))
+--- status stops dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE 'B1' TO K PERFORM ST. PERFORM NX. MOVE 'A9' TO K PERFORM PV. PERFORM PV.
+GOBACK.
+@key
+@show
+--- input
+@base
+@ksds
+--- out
+STARTBR   0   0
+READNEXT  0   0 B1ccc B1
+READPREV 13  80
+--- told
+not supported: READPREV after NOTFND in the same browse, where the next record depends on what CICS holds then, which no page says: 
+--- java
+not supported in Java: EXEC CICS
+=== cdl-158-resetbr READNEXT after RESETBR (CICS TS 5.3 Application Programming Reference SC34-7402-00, p. 457 and CICS/MVS 2.1.2 Application Programmer's Reference SC33-0512-1, p. 95: no page has the result (UCI056))
+--- status stops dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE 'A1' TO K PERFORM ST. PERFORM NX. MOVE 'Z9' TO K PERFORM RS. PERFORM NX.
+GOBACK.
+@key
+@show
+--- input
+@base
+@ksds
+--- out
+STARTBR   0   0
+READNEXT  0   0 A1aaa A1
+RESETBR  13  80
+--- told
+not supported: READNEXT after NOTFND in the same browse, where the next record depends on what CICS holds then, which no page says: 
+--- java
+not supported in Java: EXEC CICS
+=== cdl-159-readnext READNEXT with NOTFND (CICS TS 5.3 Application Programming Reference SC34-7402-00, p. 457: no page tells which identifier is held (UCI056))
+--- status stops dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE 'A1' TO K PERFORM ST. PERFORM NX. MOVE 'Z9' TO K PERFORM NX. MOVE 'A1' TO K PERFORM NX.
+GOBACK.
+@key
+@show
+--- input
+@base
+@ksds
+--- out
+STARTBR   0   0
+READNEXT  0   0 A1aaa A1
+READNEXT 13  80
+--- told
+not supported: READNEXT after NOTFND in the same browse, where the next record depends on what CICS holds then, which no page says: 
+--- java
+not supported in Java: EXEC CICS
+=== cdl-159-readprev READPREV with NOTFND (CICS TS 5.3 Application Programming Reference SC34-7402-00, p. 457: no page tells which identifier is held (UCI056))
+--- status stops dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE 'B1' TO K PERFORM ST. PERFORM NX. MOVE 'A9' TO K PERFORM PV. MOVE 'B1' TO K PERFORM NX.
+GOBACK.
+@key
+@show
+--- input
+@base
+@ksds
+--- out
+STARTBR   0   0
+READNEXT  0   0 B1ccc B1
+READPREV 13  80
+--- told
+not supported: READNEXT after NOTFND in the same browse, where the next record depends on what CICS holds then, which no page says: 
+--- java
+not supported in Java: EXEC CICS
+=== cdl-159-resetbr RESETBR with NOTFND (CICS TS 5.3 Application Programming Reference SC34-7402-00, p. 457: no page tells which identifier is held (UCI056))
+--- status stops dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE 'A1' TO K PERFORM ST. PERFORM NX. MOVE 'Z9' TO K PERFORM RS. MOVE 'A1' TO K PERFORM NX.
+GOBACK.
+@key
+@show
+--- input
+@base
+@ksds
+--- out
+STARTBR   0   0
+READNEXT  0   0 A1aaa A1
+RESETBR  13  80
+--- told
+not supported: READNEXT after NOTFND in the same browse, where the next record depends on what CICS holds then, which no page says: 
+--- java
+not supported in Java: EXEC CICS
+=== cdl-159-back all by READPREV (CICS TS 5.3 Application Programming Reference SC34-7402-00, p. 457: no page tells which identifier is held (UCI056))
+--- status stops dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE HIGH-VALUES TO K PERFORM ST. PERFORM PV. MOVE 'A9' TO K PERFORM PV. MOVE 'C1' TO K PERFORM PV.
+GOBACK.
+@key
+@show
+--- input
+@base
+@ksds
+--- out
+STARTBR   0   0
+READPREV  0   0 C1eee C1
+READPREV 13  80
+--- told
+not supported: READPREV after NOTFND in the same browse, where the next record depends on what CICS holds then, which no page says: 
+--- java
+not supported in Java: EXEC CICS
+=== cdl-160 before the first record (CICS TS 5.3 Application Programming Reference SC34-7402-00, pp. 457, 468)
+--- status 0 dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE 'A1' TO K PERFORM ST. MOVE 'Z9' TO K PERFORM NX. MOVE 'A1' TO K PERFORM NX. PERFORM NX.
+GOBACK.
+@key
+@show
+--- input
+@base
+@ksds
+--- out
+STARTBR   0   0
+READNEXT 13  80
+READNEXT  0   0 A1aaa A1
+READNEXT  0   0 A2bbb A2
+--- java
+not supported in Java: EXEC CICS
+=== cdl-160-readprev READPREV after a READNEXT (CICS TS 5.3 Application Programming Reference SC34-7402-00, pp. 457, 468)
+--- status 0 dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE 'A1' TO K PERFORM ST. PERFORM NX. MOVE 'Z9' TO K PERFORM NX. MOVE 'A1' TO K PERFORM PV.
+GOBACK.
+@key
+@show
+--- input
+@base
+@ksds
+--- out
+STARTBR   0   0
+READNEXT  0   0 A1aaa A1
+READNEXT 13  80
+READPREV  0   0 A1aaa A1
+--- java
+not supported in Java: EXEC CICS
+=== cdl-161 READNEXT after READPREV (CICS TS 5.3 Application Programming Reference SC34-7402-00, pp. 457, 468, 475)
+--- status 0 dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE 'A9' TO K PERFORM ST. PERFORM PV. PERFORM NX.
+GOBACK.
+@key
+@show
+--- input
+@base
+@ksds
+--- out
+STARTBR   0   0
+READPREV 13  80
+READNEXT  0   0 B1ccc B1
+--- java
+not supported in Java: EXEC CICS
+=== cdl-161-readprev READPREV after READNEXT (CICS TS 5.3 Application Programming Reference SC34-7402-00, pp. 457, 468, 475)
+--- status 0 dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE 'A1' TO K PERFORM ST. PERFORM NX. MOVE 'Z9' TO K PERFORM NX. PERFORM PV.
+GOBACK.
+@key
+@show
+--- input
+@base
+@ksds
+--- out
+STARTBR   0   0
+READNEXT  0   0 A1aaa A1
+READNEXT 13  80
+READPREV 13  80
+--- java
+not supported in Java: EXEC CICS
+=== cdl-162 the end of the file (CICS TS 5.3 Application Programming Guide SC34-7401-00, p. 596: X'FF' cannot be used for repositioning (UCI056))
+--- status stops dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE HIGH-VALUES TO K PERFORM ST. PERFORM NX. PERFORM PV.
+GOBACK.
+@key
+@show
+--- input
+@base
+@ksds
+--- out
+STARTBR   0   0
+READNEXT 13  80
+--- told
+not supported: READPREV after NOTFND in the same browse, where the next record depends on what CICS holds then, which no page says: 
+--- java
+not supported in Java: EXEC CICS
+=== cdl-163 both lengths give the record (CICS TS 5.3 Application Programming Reference SC34-7402-00, p. 459)
+--- status 0 dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE 'A' TO K3 MOVE 1 TO N PERFORM ST-GENERIC. PERFORM NX. MOVE 'ZZ' TO K3 MOVE 2 TO N PERFORM NX-LENGTH. MOVE 'BA' TO K3 PERFORM NX.
+GOBACK.
+@key3
+@show
+--- input
+@base
+@ksds3
+--- out
+STARTBR   0   0
+READNEXT  0   0 AA1aa AA1
+READNEXT 13  80
+READNEXT  0   0 BA1ee BA1
+--- java
+not supported in Java: EXEC CICS
+=== cdl-164 the lengths give two records (CICS TS 5.3 Application Programming Reference SC34-7402-00, p. 459: no page tells which length is current (UCI056))
+--- status stops dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE 'A' TO K3 MOVE 1 TO N PERFORM ST-GENERIC. PERFORM NX. MOVE 'ZZ' TO K3 MOVE 2 TO N PERFORM NX-LENGTH. MOVE 'AB' TO K3 PERFORM NX.
+GOBACK.
+@key3
+@show
+--- input
+@base
+@ksds3
+--- out
+STARTBR   0   0
+READNEXT  0   0 AA1aa AA1
+READNEXT 13  80
+--- told
+not supported: READNEXT after NOTFND in the same browse, where the next record depends on what CICS holds then, which no page says: 
+--- java
+not supported in Java: EXEC CICS
+=== cdl-164-later a record later (CICS TS 5.3 Application Programming Reference SC34-7402-00, p. 459: no page tells which length is current (UCI056))
+--- status stops dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE 'A' TO K3 MOVE 1 TO N PERFORM ST-GENERIC. PERFORM NX. MOVE 'ZZ' TO K3 MOVE 2 TO N PERFORM NX-LENGTH. MOVE 'BA' TO K3 PERFORM NX. MOVE 'BZ' TO K3 PERFORM NX.
+GOBACK.
+@key3
+@show
+--- input
+@base
+@ksds3
+--- out
+STARTBR   0   0
+READNEXT  0   0 AA1aa AA1
+READNEXT 13  80
+READNEXT  0   0 BA1ee BA1
+--- told
+not supported: READNEXT after NOTFND in the same browse, where the next record depends on what CICS holds then, which no page says: 
+--- java
+not supported in Java: EXEC CICS
+=== cdl-165 KEYLENGTH(0) (CICS TS 5.3 Application Programming Reference SC34-7402-00, pp. 459-460)
+--- status 0 dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE 'A1' TO K MOVE 1 TO N PERFORM ST-GENERIC. PERFORM NX. MOVE 'Z9' TO K PERFORM NX. MOVE 0 TO N PERFORM NX-LENGTH.
+GOBACK.
+@key
+@show
+--- input
+@base
+@ksds
+--- out
+STARTBR   0   0
+READNEXT  0   0 A1aaa A1
+READNEXT 13  80
+READNEXT  0   0 A1aaa A1
+--- java
+not supported in Java: EXEC CICS
+=== cdl-165-other another KEYLENGTH and another key (CICS TS 5.3 Application Programming Reference SC34-7402-00, pp. 459-460)
+--- status 0 dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE 'A' TO K3 MOVE 1 TO N PERFORM ST-GENERIC. PERFORM NX. MOVE 'ZZZ' TO K3 PERFORM NX. MOVE 'AB' TO K3 MOVE 2 TO N PERFORM NX-LENGTH.
+GOBACK.
+@key3
+@show
+--- input
+@base
+@ksds3
+--- out
+STARTBR   0   0
+READNEXT  0   0 AA1aa AA1
+READNEXT 13  80
+READNEXT  0   0 AB1cc AB1
+--- java
+not supported in Java: EXEC CICS
+=== cdl-166 GENERIC and the full key give the same (CICS TS 5.3 Application Programming Reference SC34-7402-00, pp. 457, 532)
+--- status 0 dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE 'A1' TO K PERFORM ST. PERFORM NX. MOVE 'Z9' TO K MOVE 1 TO N PERFORM RS-GENERIC. MOVE 'B1' TO K PERFORM NX. PERFORM NX.
+GOBACK.
+@key
+@show
+--- input
+@base
+@ksds
+--- out
+STARTBR   0   0
+READNEXT  0   0 A1aaa A1
+RESETBR  13  80
+READNEXT  0   0 B1ccc B1
+READNEXT  0   0 B2ddd B2
+--- java
+not supported in Java: EXEC CICS
+=== cdl-167-equal EQUAL or GTEQ (CICS TS 5.3 Application Programming Reference SC34-7402-00, p. 532: no page tells which options hold (UCI056))
+--- status stops dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE 'A1' TO K PERFORM ST. PERFORM NX. MOVE 'Z9' TO K PERFORM RS-EQUAL. MOVE 'A9' TO K PERFORM NX.
+GOBACK.
+@key
+@show
+--- input
+@base
+@ksds
+--- out
+STARTBR   0   0
+READNEXT  0   0 A1aaa A1
+RESETBR  13  80
+--- told
+not supported: READNEXT after NOTFND in the same browse, where the next record depends on what CICS holds then, which no page says: 
+--- java
+not supported in Java: EXEC CICS
+=== cdl-167-again a second NOTFND between them (CICS TS 5.3 Application Programming Reference SC34-7402-00, p. 532: no page tells which options hold (UCI056))
+--- status stops dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE 'A1' TO K PERFORM ST. PERFORM NX. MOVE 'Z9' TO K PERFORM RS-EQUAL. MOVE 'Y9' TO K PERFORM NX. MOVE 'A9' TO K PERFORM NX.
+GOBACK.
+@key
+@show
+--- input
+@base
+@ksds
+--- out
+STARTBR   0   0
+READNEXT  0   0 A1aaa A1
+RESETBR  13  80
+READNEXT 13  80
+--- told
+not supported: READNEXT after NOTFND in the same browse, where the next record depends on what CICS holds then, which no page says: 
+--- java
+not supported in Java: EXEC CICS
+=== cdl-167-generic GENERIC or the full key (CICS TS 5.3 Application Programming Reference SC34-7402-00, p. 532: no page tells which options hold (UCI056))
+--- status stops dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE 'A1' TO K PERFORM ST. PERFORM NX. MOVE 'Z9' TO K MOVE 1 TO N PERFORM RS-GENERIC. MOVE 'B1' TO K PERFORM PV.
+GOBACK.
+@key
+@show
+--- input
+@base
+@ksds
+--- out
+STARTBR   0   0
+READNEXT  0   0 A1aaa A1
+RESETBR  13  80
+--- told
+not supported: READPREV after NOTFND in the same browse, where the next record depends on what CICS holds then, which no page says: 
+--- java
+not supported in Java: EXEC CICS
+=== cdl-168-rba READ, RBA (CICS/MVS 2.1.2 Application Programmer's Reference SC33-0512-1, p. 80; CICS TS 5.3 Application Programming Reference SC34-7402-00, p. 451)
+--- status 0 dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE 3 TO NUM PERFORM RD. MOVE 12 TO NUM PERFORM RD. MOVE 3 TO NUM PERFORM RD-UPDATE. MOVE 12 TO NUM PERFORM RD-UPDATE.
+GOBACK.
+@rba
+@show
+--- input
+@base
+@esds
+--- out
+READ     21 110
+READ     21 110
+READ     21 110
+READ     21 110
+--- java
+not supported in Java: EXEC CICS
+=== cdl-168-xrba READ, XRBA (CICS/MVS 2.1.2 Application Programmer's Reference SC33-0512-1, p. 80; CICS TS 5.3 Application Programming Reference SC34-7402-00, p. 451)
+--- status 0 dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE 3 TO XN PERFORM RD. MOVE 12 TO XN PERFORM RD. MOVE 3 TO XN PERFORM RD-UPDATE. MOVE 12 TO XN PERFORM RD-UPDATE.
+GOBACK.
+@xrba
+@show
+--- input
+@base
+@xesds
+--- out
+READ     21 110
+READ     21 110
+READ     21 110
+READ     21 110
+--- java
+not supported in Java: EXEC CICS
+=== cdl-168-rba-zero READ at 0, the first record at 5, RBA (CICS/MVS 2.1.2 Application Programmer's Reference SC33-0512-1, p. 80; CICS TS 5.3 Application Programming Reference SC34-7402-00, p. 451)
+--- status 0 dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE 0 TO NUM PERFORM RD. PERFORM RD-UPDATE.
+GOBACK.
+@rba
+@show
+--- input
+@base
+@esds5
+--- out
+READ     21 110
+READ     21 110
+--- java
+not supported in Java: EXEC CICS
+=== cdl-168-xrba-zero READ at 0, the first record at 5, XRBA (CICS/MVS 2.1.2 Application Programmer's Reference SC33-0512-1, p. 80; CICS TS 5.3 Application Programming Reference SC34-7402-00, p. 451)
+--- status 0 dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE 0 TO XN PERFORM RD. PERFORM RD-UPDATE.
+GOBACK.
+@xrba
+@show
+--- input
+@base
+@xesds5
+--- out
+READ     21 110
+READ     21 110
+--- java
+not supported in Java: EXEC CICS
+=== cdl-168-abend without RESP (CICS/MVS 2.1.2 Application Programmer's Reference SC33-0512-1, p. 80; CICS TS 5.3 Application Programming Reference SC34-7402-00, p. 451)
+--- status stops dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE 3 TO NUM. EXEC CICS READ FILE('F') INTO(REC) RIDFLD(NUM) RBA END-EXEC. DISPLAY 'AFTER'.
+GOBACK.
+@rba
+@show
+--- input
+@base
+@esds
+--- out
+--- told
+AEIU
+--- java
+not supported in Java: EXEC CICS
+=== cdl-169-rba READ with GTEQ, RBA (CICS/MVS 2.1.2 Application Programmer's Reference SC33-0512-1, p. 80; CICS TS 5.3 Application Programming Guide SC34-7401-00, p. 592)
+--- status 0 dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE 5 TO NUM PERFORM RD-GTEQ. MOVE 3 TO NUM PERFORM RD-GTEQ.
+GOBACK.
+@rba
+@show
+--- input
+@base
+@esds
+--- out
+READ      0   0 BBBBB   5
+READ     21 110
+--- java
+not supported in Java: EXEC CICS
+=== cdl-169-xrba READ with GTEQ, XRBA (CICS/MVS 2.1.2 Application Programmer's Reference SC33-0512-1, p. 80; CICS TS 5.3 Application Programming Guide SC34-7401-00, p. 592)
+--- status 0 dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE 5 TO XN PERFORM RD-GTEQ. MOVE 3 TO XN PERFORM RD-GTEQ.
+GOBACK.
+@xrba
+@show
+--- input
+@base
+@xesds
+--- out
+READ      0   0 BBBBB   5
+READ     21 110
+--- java
+not supported in Java: EXEC CICS
+=== cdl-171-rba the browse has ended, RBA (CICS TS 5.3 Application Programming Reference SC34-7402-00, pp. 463, 474)
+--- status 0 dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE 0 TO NUM PERFORM ST. PERFORM NX. MOVE 3 TO NUM PERFORM NX. PERFORM NX. PERFORM EB. MOVE 5 TO NUM PERFORM ST. PERFORM NX. MOVE 3 TO NUM PERFORM PV. PERFORM NX. PERFORM EB. MOVE 5 TO NUM PERFORM ST. PERFORM NX.
+GOBACK.
+@rba
+@show
+--- input
+@base
+@esds
+--- out
+STARTBR   0   0
+READNEXT  0   0 AAAAA   0
+READNEXT 21 110
+READNEXT 16  34
+ENDBR    16  35
+STARTBR   0   0
+READNEXT  0   0 BBBBB   5
+READPREV 21 110
+READNEXT 16  34
+ENDBR    16  35
+STARTBR   0   0
+READNEXT  0   0 BBBBB   5
+--- java
+not supported in Java: EXEC CICS
+=== cdl-171-xrba the browse has ended, XRBA (CICS TS 5.3 Application Programming Reference SC34-7402-00, pp. 463, 474)
+--- status 0 dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE 0 TO XN PERFORM ST. PERFORM NX. MOVE 3 TO XN PERFORM NX. PERFORM NX. PERFORM EB. MOVE 5 TO XN PERFORM ST. PERFORM NX. MOVE 3 TO XN PERFORM PV. PERFORM NX. PERFORM EB. MOVE 5 TO XN PERFORM ST. PERFORM NX.
+GOBACK.
+@xrba
+@show
+--- input
+@base
+@xesds
+--- out
+STARTBR   0   0
+READNEXT  0   0 AAAAA   0
+READNEXT 21 110
+READNEXT 16  34
+ENDBR    16  35
+STARTBR   0   0
+READNEXT  0   0 BBBBB   5
+READPREV 21 110
+READNEXT 16  34
+ENDBR    16  35
+STARTBR   0   0
+READNEXT  0   0 BBBBB   5
+--- java
+not supported in Java: EXEC CICS
+=== cdl-172-readnext READNEXT after it (CICS TS 5.3 Application Programming Reference SC34-7402-00, p. 534 does not say whether the browse ends (UCI056))
+--- status stops dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE 0 TO NUM PERFORM ST. PERFORM NX. MOVE 3 TO NUM PERFORM RS. MOVE 5 TO NUM PERFORM NX.
+GOBACK.
+@rba
+@show
+--- input
+@base
+@esds
+--- out
+STARTBR   0   0
+READNEXT  0   0 AAAAA   0
+RESETBR  21 110
+--- told
+not supported: READNEXT after ILLOGIC of RESETBR in the same browse, as no page says whether that ends the browse: 
+--- java
+not supported in Java: EXEC CICS
+=== cdl-172-resetbr RESETBR after it (CICS TS 5.3 Application Programming Reference SC34-7402-00, p. 534 does not say whether the browse ends (UCI056))
+--- status stops dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE 0 TO NUM PERFORM ST. PERFORM NX. MOVE 3 TO NUM PERFORM RS. MOVE 5 TO NUM PERFORM RS.
+GOBACK.
+@rba
+@show
+--- input
+@base
+@esds
+--- out
+STARTBR   0   0
+READNEXT  0   0 AAAAA   0
+RESETBR  21 110
+--- told
+not supported: RESETBR after ILLOGIC of RESETBR in the same browse, as no page says whether that ends the browse: 
+--- java
+not supported in Java: EXEC CICS
+=== cdl-172-endbr ENDBR after it (CICS TS 5.3 Application Programming Reference SC34-7402-00, p. 534 does not say whether the browse ends (UCI056))
+--- status stops dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE 0 TO NUM PERFORM ST. PERFORM NX. MOVE 3 TO NUM PERFORM RS. MOVE 5 TO NUM PERFORM EB.
+GOBACK.
+@rba
+@show
+--- input
+@base
+@esds
+--- out
+STARTBR   0   0
+READNEXT  0   0 AAAAA   0
+RESETBR  21 110
+--- told
+not supported: ENDBR after ILLOGIC of RESETBR in the same browse, as no page says whether that ends the browse: 
+--- java
+not supported in Java: EXEC CICS
+=== cdl-172-startbr STARTBR after it (CICS TS 5.3 Application Programming Reference SC34-7402-00, p. 534 does not say whether the browse ends (UCI056))
+--- status stops dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE 0 TO NUM PERFORM ST. PERFORM NX. MOVE 3 TO NUM PERFORM RS. MOVE 5 TO NUM PERFORM ST.
+GOBACK.
+@rba
+@show
+--- input
+@base
+@esds
+--- out
+STARTBR   0   0
+READNEXT  0   0 AAAAA   0
+RESETBR  21 110
+--- told
+not supported: STARTBR after ILLOGIC of RESETBR in the same browse, as no page says whether that ends the browse: 
+--- java
+not supported in Java: EXEC CICS
+=== cdl-173 READ (CICS TS 5.3 Application Programming Reference SC34-7402-00, p. 901, note 6 and figure 10)
+--- status stops dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE 3 TO NUM PERFORM RD. IF EIBRCODE = LOW-VALUES DISPLAY 'NONE' END-IF.
+GOBACK.
+@rba
+@show
+--- input
+@base
+@esds
+--- out
+--- told
+not supported: ILLOGIC in a program which uses EIBRCODE, as its bytes 1 to 4 have the codes of VSAM (figure 10 of EIBRCODE in the API reference), which are not known here: READ FILE('F')
+--- java
+not supported in Java: EXEC CICS
+=== cdl-173-forced a condition of the description (CICS TS 5.3 Application Programming Reference SC34-7402-00, p. 901, note 6 and figure 10)
+--- status stops dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE 'A1' TO K PERFORM RD. IF EIBRCODE = LOW-VALUES DISPLAY 'NONE' END-IF.
+GOBACK.
+@key
+@show
+--- input
+@base
+@ksds
+[[cics.conditions]]
+command = "READ ..."
+condition = "ILLOGIC"
+resp2 = 110
+--- out
+--- told
+not supported: ILLOGIC in a program which uses EIBRCODE, as its bytes 1 to 4 have the codes of VSAM (figure 10 of EIBRCODE in the API reference), which are not known here: READ FILE('F')
+--- java
+not supported in Java: EXEC CICS
+=== cdl-174-rba a file without records, RBA (CICS/MVS 2.1.2 Application Programmer's Reference SC33-0512-1, p. 80; CICS TS 5.3 Application Programming Reference SC34-7402-00, p. 466)
+--- status 0 dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE 0 TO NUM PERFORM ST. PERFORM RD. MOVE -1 TO NUM PERFORM ST. PERFORM NX.
+GOBACK.
+@rba
+@show
+--- input
+@base
+@esds0
+--- out
+STARTBR  21 110
+READ     21 110
+STARTBR   0   0
+READNEXT 13  80
+--- java
+not supported in Java: EXEC CICS
+=== cdl-174-xrba a file without records, XRBA (CICS/MVS 2.1.2 Application Programmer's Reference SC33-0512-1, p. 80; CICS TS 5.3 Application Programming Reference SC34-7402-00, p. 466)
+--- status 0 dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE 0 TO XN PERFORM ST. PERFORM RD. MOVE -1 TO XN PERFORM ST. PERFORM NX.
+GOBACK.
+@xrba
+@show
+--- input
+@base
+@xesds0
+--- out
+STARTBR  21 110
+READ     21 110
+STARTBR   0   0
+READNEXT 13  80
+--- java
+not supported in Java: EXEC CICS
+=== cdl-174-resetbr-rba a file without records, RESETBR at 0, RBA (CICS/MVS 2.1.2 Application Programmer's Reference SC33-0512-1, p. 80; CICS TS 5.3 Application Programming Reference SC34-7402-00, p. 466)
+--- status 0 dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE -1 TO NUM PERFORM ST. MOVE 0 TO NUM PERFORM RS.
+GOBACK.
+@rba
+@show
+--- input
+@base
+@esds0
+--- out
+STARTBR   0   0
+RESETBR  21 110
+--- java
+not supported in Java: EXEC CICS
+=== cdl-174-resetbr-xrba a file without records, RESETBR at 0, XRBA (CICS/MVS 2.1.2 Application Programmer's Reference SC33-0512-1, p. 80; CICS TS 5.3 Application Programming Reference SC34-7402-00, p. 466)
+--- status 0 dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE -1 TO XN PERFORM ST. MOVE 0 TO XN PERFORM RS.
+GOBACK.
+@xrba
+@show
+--- input
+@base
+@xesds0
+--- out
+STARTBR   0   0
+RESETBR  21 110
+--- java
+not supported in Java: EXEC CICS
+=== cdl-175-key a key (CICS TS 5.3 Application Programming Guide SC34-7401-00, p. 596: X'FF' cannot be used for repositioning; CICS TS 5.3 Application Programming Reference SC34-7402-00, p. 466 has NOTFND only right after STARTBR, and p. 457 a reposition after STARTBR or RESETBR; CICS/MVS 2.1.2 Application Programmer's Reference SC33-0512-1, p. 80 has ILLOGIC for an address without a record)
+--- status 0 dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE 'A1' TO K PERFORM ST. PERFORM NX. MOVE HIGH-VALUES TO K PERFORM NX. PERFORM EB.
+GOBACK.
+@key
+@show
+--- input
+@base
+@ksds
+--- out
+STARTBR   0   0
+READNEXT  0   0 A1aaa A1
+READNEXT 13  80
+ENDBR     0   0
+--- java
+not supported in Java: EXEC CICS
+=== cdl-175-rrn a number (CICS TS 5.3 Application Programming Guide SC34-7401-00, p. 596: X'FF' cannot be used for repositioning; CICS TS 5.3 Application Programming Reference SC34-7402-00, p. 466 has NOTFND only right after STARTBR, and p. 457 a reposition after STARTBR or RESETBR; CICS/MVS 2.1.2 Application Programmer's Reference SC33-0512-1, p. 80 has ILLOGIC for an address without a record)
+--- status 0 dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE 2 TO NUM PERFORM ST. PERFORM NX. MOVE -1 TO NUM PERFORM NX. PERFORM EB.
+GOBACK.
+@rrn
+@show
+--- input
+@base
+@rrds
+--- out
+STARTBR   0   0
+READNEXT  0   0 22222   2
+READNEXT 13  80
+ENDBR     0   0
+--- java
+not supported in Java: EXEC CICS
+=== cdl-175-rba an address, RBA (CICS TS 5.3 Application Programming Guide SC34-7401-00, p. 596: X'FF' cannot be used for repositioning; CICS TS 5.3 Application Programming Reference SC34-7402-00, p. 466 has NOTFND only right after STARTBR, and p. 457 a reposition after STARTBR or RESETBR; CICS/MVS 2.1.2 Application Programmer's Reference SC33-0512-1, p. 80 has ILLOGIC for an address without a record)
+--- status 0 dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE 0 TO NUM PERFORM ST. PERFORM NX. MOVE -1 TO NUM PERFORM NX. PERFORM EB.
+GOBACK.
+@rba
+@show
+--- input
+@base
+@esds
+--- out
+STARTBR   0   0
+READNEXT  0   0 AAAAA   0
+READNEXT 13  80
+ENDBR     0   0
+--- java
+not supported in Java: EXEC CICS
+=== cdl-175-xrba an address, XRBA (CICS TS 5.3 Application Programming Guide SC34-7401-00, p. 596: X'FF' cannot be used for repositioning; CICS TS 5.3 Application Programming Reference SC34-7402-00, p. 466 has NOTFND only right after STARTBR, and p. 457 a reposition after STARTBR or RESETBR; CICS/MVS 2.1.2 Application Programmer's Reference SC33-0512-1, p. 80 has ILLOGIC for an address without a record)
+--- status 0 dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE 0 TO XN PERFORM ST. PERFORM NX. MOVE -1 TO XN PERFORM NX. PERFORM EB.
+GOBACK.
+@xrba
+@show
+--- input
+@base
+@xesds
+--- out
+STARTBR   0   0
+READNEXT  0   0 AAAAA   0
+READNEXT 13  80
+ENDBR     0   0
+--- java
+not supported in Java: EXEC CICS
+=== cdl-176 26 or 24 (CICS TS 5.3 Application Programming Reference SC34-7402-00, pp. 474, 532: no page tells which options hold (UCI056))
+--- status stops dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE 'A1' TO K PERFORM ST. PERFORM NX. MOVE 'Z9' TO K MOVE 1 TO N PERFORM RS-GENERIC. PERFORM PV-LENGTH.
+GOBACK.
+@key
+@show
+--- input
+@base
+@ksds
+--- out
+STARTBR   0   0
+READNEXT  0   0 A1aaa A1
+RESETBR  13  80
+--- told
+not supported: READPREV after NOTFND in the same browse, where the next record depends on what CICS holds then, which no page says: 
+--- java
+not supported in Java: EXEC CICS
+=== cdl-177 KEYLENGTH(0) in a file which became empty (CICS TS 5.3 Application Programming Reference SC34-7402-00, pp. 459-460, 532 (UCI056))
+--- status stops dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE 'A1' TO K PERFORM ST. PERFORM NX. EXEC CICS DELETE FILE('F') RIDFLD('A') KEYLENGTH(1) GENERIC END-EXEC. EXEC CICS DELETE FILE('F') RIDFLD('B') KEYLENGTH(1) GENERIC END-EXEC. EXEC CICS DELETE FILE('F') RIDFLD('C') KEYLENGTH(1) GENERIC END-EXEC. MOVE 0 TO N PERFORM RS-GENERIC.
+MOVE 'B5new' TO REC. EXEC CICS WRITE FILE('F') FROM(REC) RIDFLD('B5') END-EXEC. MOVE 'C9' TO K PERFORM NX.
+GOBACK.
+@key
+@show
+--- input
+@base
+@ksds
+--- out
+STARTBR   0   0
+READNEXT  0   0 A1aaa A1
+EXEC CICS DELETE FILE('F') RIDFLD('A') GENERIC
+EXEC CICS DELETE FILE('F') RIDFLD('B') GENERIC
+EXEC CICS DELETE FILE('F') RIDFLD('C') GENERIC
+RESETBR  13  80
+EXEC CICS WRITE FILE('F') FROM('B5new') RIDFLD('B5')
+--- told
+not supported: READNEXT after NOTFND in the same browse, where the next record depends on what CICS holds then, which no page says: 
+--- java
+not supported in Java: EXEC CICS
+=== cdl-178-rba after SYNCPOINT, RBA (CICS TS 5.3 Application Programming Reference SC34-7402-00, p. 693: a browse can end by SYNCPOINT)
+--- status 0 dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE 0 TO NUM PERFORM ST. PERFORM NX. MOVE 3 TO NUM PERFORM RS. EXEC CICS SYNCPOINT END-EXEC. MOVE 5 TO NUM PERFORM ST. PERFORM NX.
+GOBACK.
+@rba
+@show
+--- input
+@base
+@esds
+--- out
+STARTBR   0   0
+READNEXT  0   0 AAAAA   0
+RESETBR  21 110
+EXEC CICS SYNCPOINT
+STARTBR   0   0
+READNEXT  0   0 BBBBB   5
+--- java
+not supported in Java: EXEC CICS
+=== cdl-178-xrba after SYNCPOINT, XRBA (CICS TS 5.3 Application Programming Reference SC34-7402-00, p. 693: a browse can end by SYNCPOINT)
+--- status 0 dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE 0 TO XN PERFORM ST. PERFORM NX. MOVE 3 TO XN PERFORM RS. EXEC CICS SYNCPOINT END-EXEC. MOVE 5 TO XN PERFORM ST. PERFORM NX.
+GOBACK.
+@xrba
+@show
+--- input
+@base
+@xesds
+--- out
+STARTBR   0   0
+READNEXT  0   0 AAAAA   0
+RESETBR  21 110
+EXEC CICS SYNCPOINT
+STARTBR   0   0
+READNEXT  0   0 BBBBB   5
+--- java
+not supported in Java: EXEC CICS
+=== cdl-179 a generic key (CICS TS 5.3 Application Programming Reference SC34-7402-00, pp. 466, 695)
+--- status 0 dialect IBM compiled yes java refused
+@head
+PROCEDURE DIVISION.
+MOVE HIGH-VALUES TO K MOVE 1 TO N PERFORM ST-GENERIC. MOVE 'A1' TO K PERFORM ST. MOVE HIGH-VALUES TO K PERFORM RS-GENERIC.
+GOBACK.
+@key
+@show
+--- input
+@base
+@ksds
+--- out
+STARTBR  13  80
+STARTBR   0   0
+RESETBR  13  80
+--- java
+not supported in Java: EXEC CICS
+=== cdl-180 the pointer of SET (CICS TS 5.3 Application Programming Reference SC34-7402-00, pp. 462, 463)
+--- status stops dialect IBM compiled yes java refused
+@head
+01 P POINTER.
+LINKAGE SECTION. 01 A PIC X(5).
+PROCEDURE DIVISION.
+MOVE 0 TO NUM PERFORM ST. EXEC CICS READNEXT FILE('F') SET(P) LENGTH(L) RIDFLD(NUM) RBA END-EXEC. SET ADDRESS OF A TO P DISPLAY A.
+MOVE 3 TO NUM EXEC CICS READNEXT FILE('F') INTO(REC) RIDFLD(NUM) RBA RESP(R) END-EXEC. MOVE R TO E1 DISPLAY E1. DISPLAY A.
+GOBACK.
+@rba
+@show
+--- input
+@base
+@esds
+--- out
+STARTBR   0   0
+AAAAA
+ 21
+--- told
+A is used, but its address is not that of any storage, or of storage which is gone
+--- java
+not supported in Java: EXEC CICS

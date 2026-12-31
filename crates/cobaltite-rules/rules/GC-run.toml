@@ -23,6 +23,11 @@ size-error-bytes = "cut"
 # With NOT ON SIZE ERROR alone the targets keep their values, as with ON SIZE ERROR, and the phrase is skipped:
 # PIC 99 VALUE 13 and COMP-3 plus 150 stay 13 (cobc 3.2, -std=default, mf and ibm, 2026-12-22).
 not-on-size-error-alone = "keep"
+# Several literals in one operand count as their sum: SUBTRACT 4 3 FROM N takes 7 away, and an item with the literal 0
+# behind it counts as the item. With -std=acu they are two operands (measured, design/probes/gc-add-below-zero/receivers.txt).
+literals-of-add = "together"
+# MOVE takes a level 66, also of several items or of a group, for an alphanumeric item (measured, design/probes/renames-moves/cobc-3.2.txt).
+renames-moves = "alphanumeric"
 independent-segments = "as-left"
 # Measured with cobc 3.2 (PROBE62), the same with all values of -std: '1:2' is 202, and the
 # negative zone with 13 in the last byte, '12}' in S9(3), is -133.

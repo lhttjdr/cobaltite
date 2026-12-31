@@ -246,9 +246,13 @@ One node gets one issue of these rules: a second finding at the same node is dro
 
 Three helpers:
 
-- `is_constant(item)`: the node is a `dataDescriptionEntry` and one of its own tokens (`child_tokens`) is `CONSTANT` and counts (`counts` of `syntax.rs`), as the tokens of a comment in the entry are there too. Right behind the level-number of an entry without a name it is the name, which comes first in an entry (HRLHLHPDF402, HRLHLHPDF408), as the word is not reserved without ISO2002 (HRLHLHARES01U005): `01 CONSTANT PIC X` (DAT-529) and `01 CONSTANT VALUE "AB"` with items in it (DAT-639) are no constants, though the parser takes the word for the clause. `01 CONSTANT CONSTANT PIC X` has the clause. The word is no clause node, and a name is below `entryName`.
+- `is_constant(item)`: the node is a `dataDescriptionEntry` and one of its own tokens (`child_tokens`) is `CONSTANT` and counts (`counts` of `syntax.rs`), as the tokens of a comment in the entry are there too. Right behind the level-number of an entry without a name it is the name, which comes first in an entry (HRLHLHPDF402, HRLHLHPDF408), as the word is not reserved without ISO2002 (HRLHLHARES01U005): `01 CONSTANT PIC X` (DAT-529) and `01 CONSTANT VALUE "AB"` with items in it (DAT-639) are no constants, though the parser takes the word for the clause. `01 CONSTANT CONSTANT PIC X` has the clause. The word is no clause node, and a name is below `entryName`. At level 21 on, `05 CONSTANT PIC X VALUE "Q".` has no name in the parse, yet the rules of CONSTANT take the word right behind the level-number as the name, as for an entry of level 01: it is no constant, so no rule for CONSTANT applies, and `INITIALIZE G WITH FILLER` initializes it as the FILLER it is; this is what runs today.
 - `below(p, id)`: all items in a group, in the order of the source, without level 66 and without the parts which Pro\*COBOL makes of `VARYING` (`is_varying_part`).
 - `places(node)`: a number for each node of the program in the order of the source, by a walk from the node of the program which leaves out the units in it (`is_unit`). COPY needs nothing: the text of a copybook is in the tree where it is copied.
+
+**A type or an EXTERNAL record with CONSTANT before the other word** (`constantEntry_level01` of `Cobol.kg`): the constant of ISO and GnuCOBOL, `01 K CONSTANT AS 5`, is tried in every dialect, and reads the one word of `01 T CONSTANT TYPEDEF.` as a name. Behind `CONSTANT [globalClause]` stands `%not ([IS] (TYPEDEF | EXTERNAL) .)`, so the entry is a data description. Both words are reserved wherever such a constant is known. With more clauses behind, or in another order, the entry is parsed as one already. CONSTANT may stand with TYPEDEF (bfc1742953038379, Syntax Rules) and EXTERNAL (General Rules).
+
+**The words for an item with the name CONSTANT** (`resolve.rs`, where a name is told as not defined, beside `why_not_used`): for Micro Focus, if the name is CONSTANT and an entry of the program has the word right behind its level-number (the test of `is_constant` below, taken out as `has_constant_for_a_name`): `CONSTANT is not defined: the word is reserved from level 21 on (fac1742952204520), so 01 CONSTANT is an item without a name: give the item another name, or write $SET REMOVE"CONSTANT" before the program`. The level-number is that of the entry. Whether the word is reserved is decided by the source dialect (`source_is_of_micro_focus`), not by the release of `--rules`: with `--dialect MF` and rules of an older release (as `syntax = "MF:VC-2.3"` in a rule file), the word is still reserved and the message with the table and `REMOVE"CONSTANT"` is told (DAT-928); `--dialect MF:VC-2.3` is the level whose words make the name run (DAT-927).
 
 ### What CONSTANT cannot be on
 
@@ -307,7 +311,7 @@ It is **a constant** by the first that holds:
 - "an elementary item with the same attributes as the programmer-defined usage" (HRLHLHPDF40Q) settles the elementary type.
 - **Such an item can stand at any level and be redefined.** The rules for the entry are about the clause, which stands at the type. What is refused is only the change: DAT-607 reads through a redefinition and changes the bytes beside the item.
 - **INITIALIZE of a group writes only what `initialize::initialized` surely gives a value**, so B2 and B3 ask these items in place of the group: a FILLER, a redefinition and an index data item keep theirs (HRLHLHPDF90B; DAT-632). With a phrase which chooses by category `uses` has the items themselves: DAT-633 writes nothing into the constant and runs. For CORRESPONDING `uses` has the pairs (DAT-636).
-- **INITIALIZE leaves out a constant in the group**, as it excludes what is no valid receiving operand of a MOVE (HRLHLHPDF90B). That is not carried out yet: the statement would change it. So it is refused with words of its own, which blame no rule of the program: `not yet: INITIALIZE of V, in which V1 would have to keep its value, as its type T is described with CONSTANT (HRLHLHPDF90B, HRLHLHPDF40Q): initialize the other items of V` (DAT-637, DAT-638). INITIALIZE which names the constant itself is refused by A and B1.
+- **INITIALIZE leaves out a constant in the group**, as it excludes what is no valid receiving operand of a MOVE (HRLHLHPDF90B). It keeps its value, as FILLER does ([below](#initialize-leaves-a-constant-out)). INITIALIZE which names the constant itself is refused by A and B1, and one of a group in which another item shares bytes with the constant by B3 (DAT-914).
 - **B2 and B3 tell only what is certain.** B2 goes by the description alone, so a table around the item, or the item as a table, makes no difference. Nothing is told with `V(1:n)` (DAT-608), nor by B3 for an item in a table or a place which is not known (`bytes` gives none): Known limits.
 - `bytes` and `is_whole` of `overlaps.rs` are `pub(crate)`. The constants by type are collected once for each program.
 - A statement which is never reached counts too: the page speaks of the item as an operand.
@@ -330,6 +334,23 @@ It is **a constant** by the first that holds:
 - Where each receiver is a constant too, COBCH1966 is not told: nothing could be changed "indirectly" (`iqj1742953274468`). `UDT073` is asked there as well (DAT-573, DAT-611).
 - A receiver or sender of a group type (C) is not asked here: `UDT075` is asked where the item is changed.
 - `SET pointer TO ADDRESS OF K` has no `addressOf` in second place and runs. So does `SET ADDRESS OF L TO ADDRESS OF V` for a group with a constant by type in it (DAT-609): COBCH1966 names the address of the constant itself.
+
+### INITIALIZE leaves a constant out
+
+**One mark on the item answers for every place: `DataItem::keeps_constant`.** It is set where the constants by type are found (`Constants::of`), for an item whose elementary type has CONSTANT, before `uses::analyze`; not for one of a group type, which is the point `UDT075`, and not for a CONSTANT at level 01, whose items no INITIALIZE of another group reaches. `kept_by_initialize` goes.
+
+| Place | What it does with the mark |
+| --- | --- |
+| `initialized` of `semantics/src/initialize.rs` (check, graph `pieces.rs`, `forbidden.rs`) | leaves the item out, unless it is the item which the statement names |
+| `initialized_by_category` of `uses.rs` | gives the items one by one also for an INITIALIZE without a phrase, if a marked item is in the group; so the graph has no write to the constant (DAT-917) |
+| `initialized_in_group` of `forbidden.rs` | nothing of its own: the targets are those of `initialized`, so B2 does not meet the constant, and B3 does where a target shares its bytes |
+| `initialize` of `types.rs` | passes over the item: no remark on a literal which it never gets (DAT-919) |
+| `is_receiver` of `ir/src/strings.rs` | false; `elementary`, `addresses_in`, `initial`, `is_initialized` and `bit_items_in` of `bits.rs` ask it |
+| `cleared` of `java/src/areas.rs`, for a group which is an area of bytes, and `initialize_method` of `java/src/data.rs`, for one whose items are fields | pass over the item, beside the test for an item without a name. Which of the two a group has depends on what else the program does with it, so DAT-910 has it both ways: with the group shown whole, and with its items shown alone |
+
+- Interpreter, compiled code and the rest of Java get bytes and moves for the other items, as with FILLER today (DAT-632), and need nothing.
+- `WITH FILLER` names items without a name, not constants: one which is both is kept (DAT-915).
+- A VALUE phrase does not reach it either; its value is that of its type already.
 
 ### Places where `uses` does not tell what happens
 
@@ -517,7 +538,7 @@ Each ran without a word and is refused now. For the four points `--unspecified <
 | REDEFINES at level 01 or 77 of the Linkage Section with another record between (`UDT074`) | The redefinition lay on its object | Put it right behind the object, or set the point | DAT-615, DAT-614 |
 | SET ADDRESS OF an item TO ADDRESS OF a CONSTANT | The item had the storage of the constant | Take the address of a copy | DAT-572, DAT-606 |
 | CONSTANT where the page does not allow it | An item as without the clause | Leave the clause out, or give the VALUE | DAT-498, DAT-500, DAT-504, DAT-603, DAT-619 to 621 |
-| INITIALIZE of a group with an item whose TYPEDEF has CONSTANT: valid, and not yet carried out | The constant was changed | Initialize the other items | DAT-637, DAT-638 |
+| INITIALIZE of a group with an item whose TYPEDEF has CONSTANT | The constant was changed | Nothing: it keeps its value | DAT-637, DAT-638, DAT-910 to 919 |
 | A constant before its entry, with a GLOBAL one of the program around (`UDT077`) | The outer one in PICTURE and OCCURS, the own one in VALUE and a condition-name | Put the entry before, or give one of the two another name, or set the point | DAT-677, DAT-678, DAT-675 |
 | REDEFINES of an item with CONSTANT | The redefinition lay on it | Leave out one of the two clauses | DAT-528 |
 | REDEFINES with other storage between, at any level (records of the Linkage Section: above) | The redefinition lay on its object | Put it right behind the object | DAT-510, DAT-512 |
@@ -598,6 +619,98 @@ So one item with NO BLANK SCREEN does not keep the screen when another one shown
 - The colours are those of the entry which has the clause, else of the one which has the CONTROL. Of several the last one counts: they hold "until either another screen item with this combination of options is displayed (whether in the same DISPLAY statement or another)" (HRLHLHPDF503, HRLHLHPDF50B).
 - After the window syntax it ends the run with `USC038`, as any clearing of a part of the screen (DAT-713).
 
+## AS with a TYPEDEF in SET
+
+`SET P2 TO P1 AS T`, `SET P2 TO ADDRESS OF G AS T` and `SET P2 AS T TO …` are the coercion of a typed pointer (USAGE, orn0QZ4XgkL2ETAB_kfGIw of Visual COBOL 10.0): it tells the type and changes nothing else. `AS` with a class is an object view of managed COBOL (HRLHLHCLANU045F010).
+
+- The grammar cannot tell them apart. It reads both as `objectView`, in the innermost identifier: that of `ADDRESS OF G AS T` is in G.
+- `pointer_coercion.rs` of `cobaltite-semantics` settles it, once, behind `table_elements`: in SET, a view with only a name which is a TYPEDEF becomes `pointerCoercion`, beside the operand. A typedef is looked for in the program and those around it, then in all before it in the source, where a class of the REPOSITORY of that name is nearer. All readers (the check of the types, SET, EXEC CICS ADDRESS EIB, the graph) know only `pointerCoercion`.
+- A name which is neither is refused for Micro Focus, with `there is no TYPEDEF … in this program for AS` (DAT-934, DAT-956).
+- Other statements than SET and MOVE refuse `AS` with a typedef.
+
+The rows: DAT-929 to DAT-936. [MOVE](#pointers-in-set-and-move) has the same.
+
+## Pointers in SET and MOVE
+
+`MOVE P TO Q` of Micro Focus does what `SET Q TO P` does, with the same operation, `Point`. Cases: DAT-929 to DAT-936 (`AS` in SET), DAT-940 to DAT-978, GRF-170 to GRF-173.
+
+### Pages
+
+- **MOVE**: "If the sending or receiving item is a pointer data item or an ADDRESS OF operand, then the other operands of the MOVE statement must also be pointer data items or ADDRESS OF operands or, in the case of the sending item, NULL"; for a program-pointer "all other operands of the MOVE statement must be of the same type or, in the case of the sending item, NULL" (HRLHLHPDFA02 (ED 2.1 en)).
+- **The version**: Visual COBOL and Enterprise Developer from 2.1 on. The Japanese pages of 2.1 to 4.0 say that a pointer cannot be an operand, against the English page of the same version, which has the longer sentence; from 5.0 on both agree. The English pages of 11.0 and 12.0 have no sentence on data pointers and keep the one on program-pointers; the Japanese page of 11.0 has both, and the USAGE pages of both versions still say "set or moved". Server Express and Net Express (`lrpdfa`, `lhpdfa02`) do not allow a pointer in MOVE.
+- **Types**: "If a typed pointer is set or moved to another typed pointer, the types must match"; "Pointer coercion can be specified after the pointer or ADDRESS OF identifier to ensure the types match"; a type of PIC X fits any PIC X(n) (USAGE, orn0QZ4XgkL2ETAB_kfGIw of Visual COBOL 10.0). So `AS` stands behind the sender and behind each receiver, in SET and in MOVE, from level 23 on.
+- **Order**: the receivers get the address in the order in which they stand; a subscript of a receiver "is evaluated immediately before the data is moved to the respective data item", that of the sender once, before the first (HRLHLHPDFA02 (ED 2.1 en)). SET works so already: `SET ADDRESS OF L PT(LI) TO P` takes LI from the new storage of L.
+
+### One tree for both statements
+
+The grammar has `ADDRESS OF X` as `addressOf` in SET and as `identifier` with `dataAddressIdentifier` in MOVE. All readers of an address know `addressOf`. So the step of `pointer_coercion.rs` which settles `AS`, before anything reads the tree, settles this too, for Micro Focus and for MOVE without CORRESPONDING:
+
+1. An operand of MOVE, the child of `sending` or a receiver, which is an `identifier` with `dataAddressIdentifier`, becomes the node `addressOf` with the children of that. A receiver is then a child of `moveStatement`, as it is one of `setStatement`; the sender is in `sending`, as the value of SET is in `to`.
+2. A view with only the name of a TYPEDEF becomes `pointerCoercion` behind its operand, as in SET; that of the sender stands behind `sending`, not in it. The condition of the level stays: `colons` is `NamesAndPointers`. Step 1 has no level.
+
+`uses.rs` (`addressOf` is `Any`: "set or used"), the check of missing arguments, `given.rs:254`, `registers_of`, `pointer_target` and `is_no_program_address` then answer for MOVE as for SET without a change. GnuCOBOL keeps its tree, as it has no `MOVE … TO ADDRESS OF`.
+
+Two functions of `pointer_coercion.rs` tell what a statement does with addresses. Every place which knew only `setStatement` asks one of them:
+
+- `address_moves(statement) -> Vec<AddressMove>`: for SET each group of receivers with its `TO`, `UP` or `DOWN`, for MOVE the one sender with all receivers, for other statements nothing. `AddressMove` has `receivers: Vec<End>` and `from: From`, which is `Value(End)` or `Moved` (`UP`, `DOWN`); `End` has the node and its `pointerCoercion`. It looks at the tree alone: whether an operand is a pointer the caller finds out.
+- `gets_address(address_of) -> bool`: whether this `addressOf` is a receiver, a direct child of `setStatement` or of `moveStatement`.
+
+| Place | Today | Asks |
+| --- | --- | --- |
+| `semantics/src/resolve.rs:658` `typed_pointers_set` | SET alone; called at `:311` | `address_moves`, called for `moveStatement` too; the comparison below |
+| `graph/src/address.rs:303` `sets` | SET alone: with MOVE the definition through the record of the Linkage Section is missing, or its statement is `unknown: address` | `address_moves`; the kinds of `Source` stay |
+| `ir/src/cics.rs:1206`, the uses of a pointer to the EIB which are allowed | SET alone | `address_moves` with one record or more as receivers, all `addressOf` |
+| `semantics/src/given.rs:540` `gets_address` | SET, GIVING and RETURNING | the arm `"setStatement"` also has `"moveStatement"`, the arm of the values also `"sending"` |
+| `ir/src/one_storage.rs:173` `how` | SET, GIVING | `gets_address` for `How::Set`: so UCA078 and `STICKY-LINKAGE` are asked before the storage is laid out |
+| `semantics/src/forbidden.rs:859` `side_of_set` | SET | `gets_address` for the receiver, `sending` beside `to` for the sender: COBCH1966 and UDT073 |
+| `ir/src/pointers.rs:513` `move_address` | GnuCOBOL alone | below |
+
+The readers of all children of a `moveStatement` get `pointerCoercion` and `addressOf` among them: `move_statement` of `ir/src/statements.rs` leaves out the first; `floating_stores.rs:95` asks for the place of each receiver and takes none if one has no place; `types.rs:777` takes the children `identifier` alone, and an `ADDRESS OF` has no kind to compare. After step 1 `sending` can have `addressOf` instead of `identifier`: `gift` of `semantics/src/calls.rs:2194` takes either and answers for an address as today; `texts.rs:331` does not get there, as a pointer is no text; `ADDRESS OF L` as a receiver gives L no value, so neither finds it among the receivers (DAT-941, 959, 972).
+
+### The types
+
+`types_match(statement, value, receivers)` of `resolve.rs` is the one comparison, for each `AddressMove` whose `from` is a value. It works on `End`s.
+
+1. **At level 23 and above**, or without a version, the name behind `AS` of the value and of each receiver, where the operand is a pointer or `ADDRESS OF`: is it a typedef? The question is `is_typedef` of `pointer_coercion.rs`, which knows the programs around and before. If not: `check.dereference.no-typedef` (`ids::DEREFERENCE_NO_TYPEDEF`) at the name, `<statement>: there is no TYPEDEF KIND3 in this program for AS`. It is asked first and for each operand, whether the types match or not, and an operand with such a name is not compared any more. That a type is not found by `type_of_operand` does not mean that the name is unknown: that one looks in its own program alone (DAT-957).
+2. **Below level 23**, in MOVE alone and whatever the name is: `<statement>: AS in a MOVE came with typed pointers in Visual COBOL and Enterprise Developer 10.0, level 23 (USAGE, orn0QZ4XgkL2ETAB_kfGIw)`.
+3. **The types** of the value and of each receiver, by `type_of_operand`; one which has none, an untyped pointer, NULL or a type of another program, is not compared. The words are those of today, with the statement as it is written: `move p1 to p2: P2 is a pointer to KIND2, and P1 is of TYPE1: the types must match, which AS can make them (USAGE, …)`. `ADDRESS OF G` as the value, and `ADDRESS OF L` as a receiver, have the type of the item.
+
+**SET changes only where the page speaks**: step 1, which is for Micro Focus from level 23 on. There two kinds of SET which ran stop: that with a name behind `AS` of a receiver pointer which is no typedef (DAT-956), and that with a type behind it which does not match, or with such a receiver before one with `AS` (DAT-976), as no receiver up to the last one with `AS` was compared; behind the value and behind `ADDRESS OF` both were refused already. Below level 23, and with IBM and GnuCOBOL, SET with `AS` does what it did, whatever the name is: behind a receiver pointer it runs, elsewhere it is refused where no coercion was made of it (DAT-973 to DAT-975). So for them the comparison of SET keeps the branch of today for a view which is left, with its words, also where the types of two pointers do not match, and compares only the receivers behind the last one with `AS`. GnuCOBOL has the coercion too (`colons`), so the condition of step 1 is Micro Focus and `colons`, not `colons` alone. `SET Q TO O AS KC` with a class of CLASS-CONTROL and an earlier typedef of that name goes on: `is_class` is not changed.
+
+### What `check` tells of the kinds
+
+- `[move]` of `rules/MF.toml`: `pointer = { index = false, pointer = true }`. So PRT001 disappears for a pointer to a pointer, for Micro Focus alone.
+- `moved` of `types.rs`, which SET does not use: for Micro Focus, if exactly one side is a pointer and the other is no index, the answer is that of `Some(false)`, "… so it cannot be moved to …", for an item, a number and ZERO. The table keeps no answer for these pairs, as `SET` asks it too.
+- A MOVE from a pointer to one which shares storage with it is the point `URR061`, as `SET` is ([shared-storage.md](shared-storage.md)): `pairs` of `shared.rs` takes `Point` of both statements by `sets`, so run, compiled programs and Java stop before the receiver changes, with `MOVE with PO and PX, which share storage`, and `overlaps.rs` tells it in `check` (DAT-977). `MOVE P TO P` and `ADDRESS OF` as the sender are no pair. With `URR061=unguaranteed` it goes on (DAT-978).
+- MOVE of a group with pointers in it is a move of characters and stays (DAT-961). MOVE CORRESPONDING is not changed.
+
+### The lowering
+
+`move_address(from, to, s)` gives `None` where no address is moved. In this order:
+
+1. Micro Focus, `from` is no address, and a receiver is `addressOf`: `<sender> is not an address, so it cannot be moved to ADDRESS OF L (HRLHLHPDFA02)`, at the receiver. Where a receiver is a pointer item the way of today refuses it.
+2. `from` is no address: `None`.
+3. Micro Focus without `pointers-in-move`: `not supported: a pointer in a MOVE at level 12 of Micro Focus, as it came with Visual COBOL and Enterprise Developer 2.1: the Language Reference of Net Express and Server Express does not allow it (lrpdfa, lhpdfa02); use SET`. `check` tells the same: the text comes from one function, `pointer_in_move_refused` of the rules, which `types_match` reports as `check.moves.kinds` at the statement; the lowering tells it only if that is not told already.
+4. Neither Micro Focus nor GnuCOBOL: "a pointer cannot be in a MOVE, only in SET", as today.
+5. Micro Focus: a receiver `addressOf` gives the registers of `registers_of`, all records which move along, as in `set_pointers`; another one is asked with `pointer_target`, and what is none is refused with the words of today, `N is not a pointer, so no address can be moved to it`.
+6. A program-pointer: sender and receiver have the same USAGE, or the sender is NULL; else `<receiver> is <usage>, and <sender> <usage>: both need the same type in a MOVE (HRLHLHPDFA02)`. A program-pointer to a data pointer and the other way is refused by `point`.
+7. `point`, as for SET.
+
+- **`pointers-in-move`** is a rule of the dialect (`of_dialect.rs`, `dialects/MF.toml`): `not-allowed`, and `as-set` from level 16 on and without a version. `common.toml` has `by-run-rules`: there `run.pointers` tells whether MOVE takes a pointer. It is what the code asks in place of the name of the dialect.
+- **Run, compiled programs and Java** have no change: `Point` with several receivers, `ADDRESS OF` and NULL runs there for SET of Micro Focus and for MOVE of GnuCOBOL. In Java the statement goes through `move_statement`, which has the arm for `Point`.
+- **`WRITE`, `REWRITE` and `RELEASE FROM`** go through `move_one`. A record which is a pointer cannot be written, and a pointer cannot be moved to a record of another kind, so both stay refused (DAT-963). **`READ INTO`** and `RETURN INTO` from a record which is a pointer run in run and compiled programs; Java does not take the `READ INTO`, not yet (DAT-964). The types are not compared there.
+- **`MOVE O AS C TO …`** with a class stays an object view, which is not executed. `MOVE` of an object reference is refused with "which is set with SET, not moved": the page allows it, not yet.
+- `AS` in IF, CALL and PERFORM stays refused: no page names it there. `MOVE ADDRESS OF PROGRAM … TO` is not understood by the grammar, not yet: write SET.
+
+### What changes for existing programs
+
+| Program | Before | Now |
+| --- | --- | --- |
+| Micro Focus: MOVE with a pointer, NULL or ADDRESS OF | refused | runs |
+| Micro Focus: MOVE of a pointer to another type, or to an item which is no pointer | `run` refused it, `check` had the remark PRT001 or nothing | both refuse it with the reason |
+| Micro Focus from level 23: `SET P AS NAME TO Q`, where NAME is no typedef | it ran without a word | refused: `there is no TYPEDEF NAME in this program for AS`; describe the TYPEDEF, or leave out AS |
+| Micro Focus from level 23: the same where NAME is not the type of Q, or a receiver before P has another type | it ran without a word | refused: the types must match |
+
 ## Refusals
 
 | What | Where |
@@ -608,7 +721,6 @@ So one item with NO BLANK SCREEN does not keep the screen when another one shown
 | CONSTANT, REDEFINES, VALUE, EXTERNAL and names of level 78 which the pages forbid | `forbidden.rs`, for the whole program: [the section above](#constants-redefines-and-names-of-level-78-which-the-pages-forbid) has the conditions and words |
 | `SET ADDRESS OF` a CONSTANT item, and EXEC CICS which sets its address; REDEFINES at level 01 or 77 of the Linkage Section with a record between; a change of an item whose group type has CONSTANT | `forbidden.rs`, the points `UDT073`, `UDT074` and `UDT075` |
 | A constant before its entry, where a program around has a GLOBAL one of the name | `forbidden.rs`, the point `UDT077` |
-| INITIALIZE of a group with an item whose type has CONSTANT: not yet | `forbidden.rs`, `kept_by_initialize` |
 | USAGE NATIONAL and literals `N""` and `NX""` with Micro Focus | `crates/cobaltite-ir/src/national.rs`: the manuals do not tell how the items are shown and compared |
 | START and NEXT of level 78 outside of the Linkage Section and EXTERNAL records | where the constant is used: no page tells how far apart the records are. NEXT less START OF an item before it in the same record, or in one which it redefines, does not depend on that and has a value |
 | A group with a table DEPENDING ON within another table, as a whole, with NOODOSLIDE | where a statement uses the group: it needs ODOSLIDE (GUID-C0AA0079) |
@@ -622,14 +734,14 @@ So one item with NO BLANK SCREEN does not keep the screen when another one shown
 - U+3000 as a space with Micro Focus and `DBSPACE`, and with IBM, has no page ([above](#blanks-and-semicolons)).
 - `Picture::parse` takes `99CR,`, `99CR.`, `99-,`, `99-.` and `99P,`, which the pages forbid, where the period of the entry or another separator follows at once: such an item has the symbol. `string_of` leaves it so.
 - Not told: a picture with an insertion comma or period at its end which is not the last clause of its entry, where the page asks for that (ISO 1985, ILE, ACUCOBOL-GT, Fujitsu), and one at a level of Micro Focus without ANS85. The program runs, as the picture has one meaning.
-- Unsettled, as the pages do not agree or do not say it: whether an external floating-point item can have a VALUE (HRLHLHPDF40R) or not (HRLHLHPDF40G). It is refused.
+- HRLHLHPDF40R, later than HRLHLHPDF40G, allows a VALUE on an external floating-point item: a text literal of its external form is taken and stored as its bytes; other forms are refused "not yet" ([mf-external-floating.md](mf-external-floating.md)).
 - A CONSTANT which is changed through a pointer (`SET P TO ADDRESS OF K`, DAT-576), or in one of [the places which run](#places-where-uses-does-not-tell-what-happens), is changed without a word: no page names the pointer, and the other places do not tell whether the item is changed.
 - `PROCEDURE DIVISION RETURNING K` with a CONSTANT K of the Linkage Section runs: no page tells that the header gives K a value, and no statement can.
 - The record of a file with an item whose type has CONSTANT is filled by READ without a word (DAT-634), and changed through another record of the file (DAT-527).
-- Not yet: an item with the name CONSTANT. A statement which names it is refused as not defined, as the parser takes the word for the clause (DAT-542).
-- Not yet: INITIALIZE of a group with an item whose type has CONSTANT, which would keep its value (DAT-637, DAT-638). It is refused.
+- An item with the name CONSTANT: the word is reserved from level 21 on by the tables of 10.0 to 12.0 (fac1742952204520, LANGLEVEL21), so a statement which names it is refused, with the reason (DAT-925). Below level 21 and with `REMOVE"CONSTANT"` it runs (DAT-926, 927). The source dialect decides whether the word is reserved (`source_is_of_micro_focus`), not the release of `--rules`: `--dialect MF` with rules of an older release tells the message (DAT-928), while `--dialect MF:VC-2.3` runs.
 - A CONSTANT by its type which is changed through a part, `V(1:n)`, through a redefinition which is in a table, or through the address of a group with it, is changed without a word.
-- Not yet: UTF-8 items, DYNAMIC LENGTH, ANY LENGTH, external floating-point items, pointers to events, monitors, mutexes and semaphores. They are refused.
+- Not yet: UTF-8 items, DYNAMIC LENGTH, pointers to events, monitors, mutexes and semaphores. They are refused. External floating-point items are on their own page: [mf-external-floating.md](mf-external-floating.md).
+
 - `*` with BLANK WHEN ZERO is refused only for Micro Focus with NOBWZSTAR. IBM (SC27-8713-03, p. 195), RM/COBOL (p. 117), ILE (p. 164) and ACUCOBOL-GT forbid it as they forbid S, and cobc 3.2 refuses it; here the program runs, and the item is blank when it is zero.
 - Not yet: the compile option S of RM/COBOL, with which S beside BLANK WHEN ZERO is a trailing `+` (RM/COBOL Language Reference 12, p. 117). It is refused.
 - Not yet: BLANK WHEN ZERO of a screen item of GnuCOBOL which shows a number by FROM or USING and has no PICTURE. It is refused.

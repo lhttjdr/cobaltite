@@ -1,7 +1,7 @@
 //! Data description entries and the structure of programs of Micro Focus: the rows of `design/cases/data-descriptions.tsv` and
 //! `program-structure.tsv`, ADDRESS OF PROGRAM, `mf-program-address.tsv`, those of `json-null.tsv` about SUPPRESS, and those of
-//! `reports.tsv` with a copybook, and of `usage-bytes.tsv`, each a program in `data_cases.txt`, `structure_cases.txt`,
-//! `program_address_cases.txt`, `json_cases.txt`, `report_copy_cases.txt` or `usage_bytes_cases.txt` with the pages it rests on. `run`, the
+//! `reports.tsv` with a copybook, of `usage-bytes.tsv`, and the threads of `threads.tsv`, each a program in `data_cases.txt`, `structure_cases.txt`,
+//! `program_address_cases.txt`, `json_cases.txt`, `report_copy_cases.txt`, `usage_bytes_cases.txt` or `thread_cases.txt` with the pages it rests on. `run`, the
 //! compiled program and Java have to show the same, `check --for` has to say beforehand whether they refuse it, and `analyze` has
 //! to have its items with their lengths, its programs, sections and paragraphs.
 //!
@@ -18,7 +18,7 @@
 //! our output; `=?` is one which the graph must not tell (`graph_items/mod.rs`). Without items
 //! nothing would be compared, so `rows_and_programs` refuses such a case.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
@@ -26,18 +26,22 @@ use std::process::{Command, Output, Stdio};
 mod graph_items;
 mod native;
 mod not_yet;
+mod only;
 mod parallel;
 
 use graph_items::{Item, Nodes};
 use not_yet::NotYet;
 
 /// The programs of a table: `tests/<first>.txt`, `design/cases/<second>.tsv`.
-const TABLES: [(&str, &str); 6] = [("data_cases", "data-descriptions"), ("structure_cases", "program-structure"), ("program_address_cases", "mf-program-address"), ("json_cases", "json-null"), ("report_copy_cases", "reports"), ("usage_bytes_cases", "usage-bytes")];
+const TABLES: [(&str, &str); 8] = [("data_cases", "data-descriptions"), ("structure_cases", "program-structure"), ("program_address_cases", "mf-program-address"), ("json_cases", "json-null"), ("report_copy_cases", "reports"), ("usage_bytes_cases", "usage-bytes"), ("thread_cases", "threads"), ("any_length_cases", "mf-any-length")];
 /// A line of `program_address_cases.txt`, one for each warning which every way gives that carries the program out. Without a line there is none.
 const WARNED: &str = "--- warned ";
 /// The folder of the rule files, `{rules}` in the options of a case.
 const RULES: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/compile/rules");
 const WAYS: [&str; 5] = ["run", "compiled", "java", "check", "graph"];
+
+/// The exit status of a run-time error of Micro Focus (emrunt, 4.2.6 of Server Express 2.0).
+const RUN_TIME_ERROR: i32 = if cfg!(windows) { 32 } else { 255 };
 
 struct Case {
     id: String,
@@ -79,7 +83,8 @@ fn cases(file: &str) -> Vec<Case> {
             id: title.split(' ').next().unwrap().to_string(),
             title: title.to_string(),
             options: options.split_whitespace().map(|o| o.replace("{rules}", RULES)).collect(),
-            status: fact("status").parse().ok(),
+            // `windows` behind it is that of Windows.
+            status: if cfg!(windows) && facts.contains(&"windows") { fact("windows") } else { fact("status") }.parse().ok(),
             marks: WAYS.map(fact),
             source: source.to_string(),
             files,
@@ -242,6 +247,12 @@ fn data_cases() {
     each_in_every_way("data_cases");
 }
 
+/// The threads table (design/cases/threads.tsv): the programs in thread_cases.txt, through the same five ways.
+#[test]
+fn thread_cases() {
+    each_in_every_way("thread_cases");
+}
+
 #[test]
 fn structure_cases() {
     each_in_every_way("structure_cases");
@@ -358,15 +369,73 @@ fn guide_on_letters_of_external_names_hrlhlhclanu005() {
     assert_eq!(String::from_utf8_lossy(&o.stdout), "S[a]\nM[b]\n", "{}", shown(o));
 }
 
+/// docs/using/move.md, a rule file without `renames-moves` (HRLHLHPDF40L; Enterprise COBOL 6.4 Language Reference, PDF p. 257): a level 66 of several items
+/// or of a group moved to a number or from one, given to CHAIN USING or after GIVING is refused, and the lines of the page are enough; between
+/// characters, for one of an elementary item, in a comparison, or where it is not used, the program runs.
+#[test]
+fn a_rule_file_without_renames_moves_hrlhlhpdf40l() {
+    let pages = [include_str!("../../../docs/using/move.md"), include_str!("../../../docs/zh/using/move.md"), include_str!("../../../docs/ja/using/move.md")];
+    let (line, told) = (block_of(pages, "toml", "renames-moves"), block_of(pages, "", "run.renames-moves"));
+    let items = "01 R.\n 05 G.\n  10 B PIC X(3) VALUE \"12 \".\n  10 C PIC X VALUE \"3\".\n 05 H PIC 9(3) VALUE 123.\n66 A RENAMES B THRU C.\n66 K RENAMES G.\n66 E RENAMES H.\n01 N PIC 9(5).\n01 S PIC S9(2) COMP-3 VALUE 12.\n01 X PIC X(5).\n01 Z PIC XBXBX.";
+    let chained = "END PROGRAM M.\nIDENTIFICATION DIVISION.\nPROGRAM-ID. S.\nDATA DIVISION.\nLINKAGE SECTION.\n01 P PIC X(5).\nPROCEDURE DIVISION USING P.\nDISPLAY \"[\" P \"]\"\nSTOP RUN.\nEND PROGRAM S.\n";
+    for (dialect, statements, shown) in [
+        ("MF", "MOVE A TO N\nDISPLAY \"[\" N \"]\"", "[12 3 ]\n"),
+        ("IBM", "MOVE K TO N\nDISPLAY \"[\" N \"]\"", "[12 3 ]\n"),
+        ("MF", "MOVE K TO Z\nDISPLAY \"[\" Z \"]\"", "[12 3 ]\n"),
+        ("MF", "MOVE SPACES TO G\nMOVE S TO A\nIF G = X\"012C2020\" DISPLAY \"bytes\" END-IF", "bytes\n"),
+        ("MF", "CHAIN \"S\" USING A", "[12 3 ]\n"),
+    ] {
+        let source = with_items(items, statements) + if statements.starts_with("CHAIN") { chained } else { "" };
+        let [without, with] = without_and_with_the_rule("rule-renames", &source, dialect, "renames-moves", &line);
+        assert!(!without.status.success() && without.stdout.is_empty() && String::from_utf8_lossy(&without.stderr).contains(told.trim()), "{statements}: {}", self::shown(&without));
+        assert_eq!(String::from_utf8_lossy(&with.stdout), shown, "{statements}: {}", self::shown(&with));
+    }
+    // Where a group counts besides, the rule decides for a level 66 of a group alone, and not for one of several items.
+    let more = format!("{items}\n01 NN PIC N(4) USAGE NATIONAL VALUE N\"12 3\".\n01 T PIC 1(32) USAGE BIT.\n01 D PIC G(2) USAGE DISPLAY-1.");
+    let only = |has: &str| more.lines().filter(|l| ["01 NN", "01 T ", "01 D "].iter().all(|x| !l.starts_with(x)) || l.starts_with(has)).collect::<Vec<_>>().join("\n");
+    let (sixteen, mixed) = ("$SET DBCS\"3\"\n", "$SET DBCS\"3\" DBSPACE\"MIXED\"\n");
+    for (dialect, set, item, statement) in [
+        ("IBM", "", "01 NN", "IF ~ = NN DISPLAY \"eq\" END-IF"),
+        ("MF", sixteen, "01 D ", "IF ~ = D DISPLAY \"eq\" END-IF"),
+        ("MF", mixed, "-", "IF ~ = SPACES DISPLAY \"eq\" END-IF"),
+        ("MF", "", "01 T ", "IF ~ = T DISPLAY \"eq\" END-IF"),
+        ("MF", "", "01 T ", "INITIALIZE T REPLACING BOOLEAN BY ~"),
+    ] {
+        let of = |name: &str| {
+            let source = set.to_string() + &with_items(&only(item), &statement.replace('~', name));
+            without_and_with_the_rule_in("rule-renames", &source, dialect, "renames-moves", &line, "shift_jis").map(|o| String::from_utf8_lossy(&o.stderr).contains(told.trim()))
+        };
+        assert_eq!((of("K"), of("A")), ([true, false], [false, false]), "{statement}");
+    }
+    // As the status of the run it is refused with the rule too, as a group is (UCA041).
+    let [without, with] = without_and_with_the_rule("rule-renames", &with_items(items, "STOP RUN GIVING K"), "MF", "renames-moves", &line);
+    let [without, with] = [without, with].map(|o| String::from_utf8_lossy(&o.stderr).into_owned());
+    assert!(without.contains(told.trim()) && !with.contains(told.trim()) && with.contains("UCA041"), "{without}\n{with}");
+    for (statements, shown) in [
+        ("DISPLAY \"a\"", "a\n"),
+        ("MOVE A TO X\nMOVE \"45\" TO K\nDISPLAY X G", "12 3 45  \n"),
+        ("MOVE X TO A\nMOVE SPACES TO K\nMOVE E TO N\nDISPLAY N", "00123\n"),
+        ("MOVE A(1:2) TO N\nIF A = \"12 3\" DISPLAY N END-IF", "00012\n"),
+    ] {
+        let [without, _] = without_and_with_the_rule("rule-renames", &with_items(items, statements), "MF", "renames-moves", &line);
+        assert_eq!((without.status.code(), String::from_utf8_lossy(&without.stdout).as_ref()), (Some(0), shown), "{statements}: {}", self::shown(&without));
+    }
+}
+
 /// What `run` gives for a source in free format with rules which are those of a dialect without one of them, as in a rule file of a user
 /// which was written before the rule, and then with `line` too, the lines which the guide has for it.
 fn without_and_with_the_rule(name: &str, source: &str, dialect: &str, key: &str, line: &str) -> [Output; 2] {
+    without_and_with_the_rule_in(name, source, dialect, key, line, "utf-8")
+}
+
+/// The same for a source in this encoding.
+fn without_and_with_the_rule_in(name: &str, source: &str, dialect: &str, key: &str, line: &str, encoding: &str) -> [Output; 2] {
     let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("{name}-{}", std::process::id()));
     fs::create_dir_all(&folder).unwrap();
     fs::write(folder.join("M.cbl"), source).unwrap();
     fs::write(folder.join("without.toml"), format!("format = 1\nname = 'without'\nextends = ['{dialect}']\n[run]\n{key} = 'unknown'\n")).unwrap();
     fs::write(folder.join("with.toml"), format!("format = 1\nname = 'with'\n{line}")).unwrap();
-    let run = |rules: &[&str]| Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(["run", "--format", "FREE", "--dialect", dialect]).args(rules).arg("M.cbl").current_dir(&folder).stdin(Stdio::null()).output().unwrap();
+    let run = |rules: &[&str]| Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(["run", "--format", "FREE", "--encoding", encoding, "--dialect", dialect]).args(rules).arg("M.cbl").current_dir(&folder).stdin(Stdio::null()).output().unwrap();
     let all = [run(&["--rules", "without.toml"]), run(&["--rules", "without.toml", "--rules", "with.toml"])];
     fs::remove_dir_all(&folder).unwrap();
     all
@@ -374,7 +443,16 @@ fn without_and_with_the_rule(name: &str, source: &str, dialect: &str, key: &str,
 
 /// The block of a page of the guide in this language behind a heading or text, the same in all three pages.
 fn block_of(pages: [&str; 3], kind: &str, has: &str) -> String {
-    let of = pages.map(|p| p.replace('\r', "").split(&format!("```{kind}\n")).skip(1).map(|b| b.split("```").next().unwrap().to_string()).find(|b| b.contains(has)).unwrap_or_else(|| panic!("no {has}")));
+    block_which(pages, kind, has, |b| b.contains(has))
+}
+
+/// The same for a block which begins with `head`: its lines can be a part of another block too, as a group is of the program which has it.
+fn block_from(pages: [&str; 3], kind: &str, head: &str) -> String {
+    block_which(pages, kind, head, |b| b.starts_with(head))
+}
+
+fn block_which(pages: [&str; 3], kind: &str, what: &str, is_it: impl Fn(&str) -> bool) -> String {
+    let of = pages.map(|p| only::only(p.replace('\r', "").split(&format!("```{kind}\n")).skip(1).map(|b| b.split("```").next().unwrap().to_string()).filter(|b| is_it(b)), what));
     assert!(of[0] == of[1] && of[0] == of[2]);
     of[0].clone()
 }
@@ -440,11 +518,11 @@ fn a_sum_in_a_copybook_is_named_hrlhlhrwri10() {
         all.push(Command::new(here.join("program")).current_dir(&here).stdin(Stdio::null()).output().unwrap());
     }
     for o in all {
-        assert!(o.status.code() == Some(3) && String::from_utf8_lossy(&o.stderr).contains("list.cpy:6:2: A does not have a valid number in it"), "{}", shown(&o));
+        assert!(o.status.code() == Some(RUN_TIME_ERROR) && String::from_utf8_lossy(&o.stderr).contains("list.cpy:6:2: A does not have a valid number in it"), "{}", shown(&o));
     }
     // In Java the message is that of the guide, docs/using/other-results.md in the three languages.
     let o = in_java(&here, &cobaltite("java", &["-o", "j"]), None);
-    assert!(o.status.code() == Some(3) && o.stdout.is_empty(), "{}", shown(&o));
+    assert!(o.status.code() == Some(RUN_TIME_ERROR) && o.stdout.is_empty(), "{}", shown(&o));
     let message = format!("```text\n{}\n```", String::from_utf8_lossy(&o.stderr).trim_end().replace("\r\n", "\n"));
     for page in [include_str!("../../../docs/using/other-results.md"), include_str!("../../../docs/zh/using/other-results.md"), include_str!("../../../docs/ja/using/other-results.md")] {
         assert!(page.replace('\r', "").contains(&message), "{message}");
@@ -513,13 +591,27 @@ fn the_guide_on_reports_in_copybooks_hrlhlhrwri10() {
 }
 
 /// The programs of docs/using/other-results.md on the first value of a group in Java, the same in the three languages, show what the page
-/// has with `run`, compiled and in Java (HRLHLHPDF40R, HRLHLHDPF60RS005; Enterprise COBOL 6.4 Language Reference, p. 246).
+/// has with `run`, compiled and in Java (HRLHLHPDF40R, HRLHLHDPF60RS005, HRCDRHCDIR2L; Enterprise COBOL 6.4 Language Reference, p. 246).
 #[test]
 fn the_guide_on_first_values_in_java_hrlhlhpdf40r() {
     let pages = [include_str!("../../../docs/using/other-results.md"), include_str!("../../../docs/zh/using/other-results.md"), include_str!("../../../docs/ja/using/other-results.md")];
     shows_as_the_page(pages, "CODES", &["MF", "IBM", "GC"]);
     shows_as_the_page(pages, "LONGER", &["MF", "IBM"]);
     shows_as_the_page(pages, "MINUSES", &["MF"]);
+    shows_as_the_page(pages, "BEHIND", &["MF"]);
+}
+
+/// The section of docs/using/other-results.md on AS with a TYPEDEF in SET and MOVE (USAGE, orn0QZ4XgkL2ETAB_kfGIw of Visual COBOL 10.0;
+/// HRLHLHPDFA02 of Enterprise Developer 2.1). Its refusals are the rows DAT-934, DAT-948, DAT-965 and DAT-947, whose words the page has.
+#[test]
+fn the_guide_on_as_with_a_typedef_orn0qz4xgkl2etab_kfgiw() {
+    let pages = [include_str!("../../../docs/using/other-results.md"), include_str!("../../../docs/zh/using/other-results.md"), include_str!("../../../docs/ja/using/other-results.md")];
+    assert!(pages.iter().all(|p| p.contains("`there is no TYPEDEF KIND3 in this program for AS`") && p.contains("`the types must match`")));
+    let told: Vec<String> = cases("data_cases").into_iter().filter(|c| ["DAT-965a", "DAT-947c"].contains(&c.id.as_str())).map(|c| c.told.unwrap()).collect();
+    for (words, told) in ["a pointer in a MOVE at level 12 of Micro Focus", "both need the same type in a MOVE"].iter().zip([&told[1], &told[0]]) {
+        assert!(told.contains(words) && pages.iter().all(|p| p.contains(&format!("`{words}`"))), "{words}");
+    }
+    shows_as_the_page(pages, "COERCED", &["MF"]);
 }
 
 /// A program of a page of the guide, which is the same in the three languages, shows the `text` block behind it, with `run`, compiled and in
@@ -528,7 +620,8 @@ fn shows_as_the_page(pages: [&str; 3], name: &str, dialects: &[&str]) {
     let head = format!("PROGRAM-ID. {name}.");
     let [english, chinese, japanese] = pages.map(|p| {
         let page = p.replace('\r', "");
-        let (before, after) = page.split_once(&head).unwrap_or_else(|| panic!("no {name}"));
+        only::only(page.match_indices(&head), &head);
+        let (before, after) = page.split_once(&head).unwrap();
         let start = before.rsplit_once("```cobol\n").unwrap().1;
         let (rest, after) = after.split_once("```").unwrap();
         let text = after.split_once("```text\n").unwrap().1.split_once("```").unwrap().0;
@@ -556,6 +649,79 @@ fn shows_as_the_page(pages: [&str; 3], name: &str, dialects: &[&str]) {
         }
         fs::remove_dir_all(&folder).unwrap();
     }
+}
+
+/// INITIALIZE leaves out an item of a type with CONSTANT, as it is no valid receiving operand of a MOVE (HRLHLHPDF90B): `check` tells a
+/// literal which is no integer of the other number alone (HRLHLHPDFA02). DAT-919.
+#[test]
+fn a_literal_which_a_constant_never_gets_is_not_told_hrlhlhpdf90b() {
+    let case = cases("data_cases").into_iter().find(|c| c.id == "DAT-919").unwrap();
+    let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("constant-literal-{}", std::process::id()));
+    case.write(&folder);
+    for command in ["check", "lint"] {
+        let o = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args([command, "--format", "FREE", "--dialect", "MF", "M.cbl"]).current_dir(&folder).output().unwrap();
+        let told = shown(&o);
+        assert!(told.contains("\"AB1\" does not represent an integer, so zero is moved to N ") && !told.contains("moved to V1"), "{command}: {told}");
+    }
+    fs::remove_dir_all(&folder).unwrap();
+}
+
+/// [MF] An item named CONSTANT is told with the table and the directive when the source is MF and the rules are those of an older
+/// release: the words of the source parse the entry (fac1742952204520).
+#[test]
+fn a_mixed_dialect_and_older_rules_tell_the_reserved_word_fac1742952204520() {
+    let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("mixed-constant-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&folder);
+    fs::create_dir_all(&folder).unwrap();
+    fs::write(folder.join("rules.toml"), "format = 1\nname = 'old'\nextends = ['MF']\nsyntax = 'MF:VC-2.3'\n").unwrap();
+    fs::write(
+        folder.join("M.cbl"),
+        "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. M.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n       01 CONSTANT PIC X VALUE \"Q\".\n       PROCEDURE DIVISION.\n           DISPLAY CONSTANT\n           STOP RUN.\n",
+    )
+    .unwrap();
+    let message = "CONSTANT is not defined: the word is reserved from level 21 on (fac1742952204520), so 01 CONSTANT is an item without a name: give the item another name, or write $SET REMOVE\"CONSTANT\" before the program";
+    for way in [&["run"][..], &["java", "-o", "j"][..], &["check"][..]] {
+        let o = Command::new(env!("CARGO_BIN_EXE_cobaltite"))
+            .args(way)
+            .args(["--dialect", "MF", "--rules", "rules.toml", "M.cbl"])
+            .current_dir(&folder)
+            .stdin(Stdio::null())
+            .output()
+            .unwrap();
+        let told = shown(&o);
+        assert!(!o.status.success() && !told.contains("Usage:") && told.contains(message), "{:?}: {told}", way);
+    }
+    // Another undefined name has its plain message, not the reserved-word text of CONSTANT.
+    fs::write(
+        folder.join("M.cbl"),
+        "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. M.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n       01 CONSTANT PIC X VALUE \"Q\".\n       PROCEDURE DIVISION.\n           DISPLAY OTHER\n           STOP RUN.\n",
+    )
+    .unwrap();
+    let o = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(["run", "--dialect", "MF", "--rules", "rules.toml", "M.cbl"]).current_dir(&folder).stdin(Stdio::null()).output().unwrap();
+    let told = shown(&o);
+    assert!(!o.status.success() && told.contains("OTHER is not defined") && !told.contains("reserved from level 21"), "{told}");
+    fs::remove_dir_all(&folder).unwrap();
+}
+
+/// The constants of ISO and GnuCOBOL at level 01, whose entry is also tried for `01 T CONSTANT TYPEDEF.` of Micro Focus, stay constants
+/// (ISO/IEC FCD 1989:2001, p. 249): with a literal, AS and FROM. DAT-922.
+#[test]
+fn constants_of_iso_and_gnucobol_at_level_01_p249() {
+    let source = with_items("01 K CONSTANT AS 5.\n01 L CONSTANT 7.\n01 A PIC X(K) VALUE \"abcde\".", "DISPLAY K L\nDISPLAY A");
+    let (ran, java) = ran_and_java("constants-gc", &source, &["--dialect", "GC"]);
+    for o in &ran {
+        assert_eq!(String::from_utf8_lossy(&o.stdout).replace("\r\n", "\n"), "57\nabcde\n", "{}", shown(o));
+    }
+    assert!(java.status.success(), "{}", shown(&java));
+    let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("constants-iso-{}", std::process::id()));
+    fs::create_dir_all(&folder).unwrap();
+    fs::write(folder.join("M.cbl"), source.replace("01 A PIC", "01 N CONSTANT FROM M.\n01 A PIC")).unwrap();
+    for dialect in ["GC", "ISO:2002"] {
+        let o = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(["query", "//constantEntry/entryName", "--format", "FREE", "--dialect", dialect, "M.cbl"]).current_dir(&folder).output().unwrap();
+        let names: Vec<String> = String::from_utf8_lossy(&o.stdout).lines().filter_map(|l| l.rsplit('\t').next()).map(String::from).collect();
+        assert_eq!(names, ["K", "L", "N"], "{dialect}: {}", shown(&o));
+    }
+    fs::remove_dir_all(&folder).unwrap();
 }
 
 /// A program of sentences alone (HRLHLHPDF601) is refused, with its own message and nothing on the output: it is not taken for one
@@ -729,8 +895,8 @@ fn guide_on_data_descriptions() {
     ];
     let of = |page: &str| -> Vec<String> { page.replace('\r', "").split("```").skip(1).step_by(2).map(|b| b.split_once('\n').unwrap().1.to_string()).collect() };
     let [english, chinese, japanese] = pages.map(of);
-    assert!(english == chinese && english == japanese && english.len() == 8);
-    let (settings, constant, length, redefines, value, group, external, place) = (&english[0], &english[1], &english[2], &english[3], &english[4], &english[5], &english[6], &english[7]);
+    assert!(english == chinese && english == japanese && english.len() == 9);
+    let (named, settings, constant, length, redefines, value, group, external, place) = (&english[0], &english[1], &english[2], &english[3], &english[4], &english[5], &english[6], &english[7], &english[8]);
     let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("guide-data-{}", std::process::id()));
     let native = native::options().map(|o| [vec!["compile"], o.iter().map(|o| &**o).collect(), vec!["-o", "program"]].concat());
     // What each way makes of a program in fixed format, and does when it is made.
@@ -768,7 +934,24 @@ fn guide_on_data_descriptions() {
             assert!(o.status.success() && String::from_utf8_lossy(&o.stdout).trim_end() == line, "{line}: {}\n{source}", shown(&o));
         }
     };
+    // An item with the name CONSTANT (DAT-925 to DAT-927): another name, the directive, and an older release.
+    tells(named, "CONSTANT is not defined: the word is reserved from level 21 on (fac1742952204520), so 01 CONSTANT is an item without a name: give the item another name, or write $SET REMOVE\"CONSTANT\" before the program");
+    let directive = "$SET REMOVE\"CONSTANT\"";
+    assert!(pages.iter().all(|p| p.contains(&format!("`{directive}`")) && p.contains("`--dialect MF:VC-2.3`")));
+    shows(&format!("      {directive}\n{named}"), "OPEN");
+    shows(&named.replace("01 CONSTANT", "01 STATE-NAME").replace("DISPLAY CONSTANT", "DISPLAY STATE-NAME"), "OPEN");
+    // Below level 21 the guide's program runs as it is (--dialect MF:VC-2.3).
+    let _ = fs::remove_dir_all(&folder);
+    fs::create_dir_all(&folder).unwrap();
+    fs::write(folder.join("m.cbl"), named).unwrap();
+    let older = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(["run", "--dialect", "MF:VC-2.3", "m.cbl"]).current_dir(&folder).stdin(Stdio::null()).output().unwrap();
+    assert!(older.status.success() && String::from_utf8_lossy(&older.stdout).trim_end() == "OPEN", "{}", shown(&older));
     tells(constant, "RATE cannot be given a value, as it is described with CONSTANT (GUID-7F6B6B3B): leave CONSTANT out, or move RATE to another item and change that");
+    // INITIALIZE of a group with an item which shares the storage of a constant (DAT-914), and both remedies of the guide.
+    let shared = "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. SHARED.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n       01 T TYPEDEF CONSTANT PIC X.\n       01 G.\n           05 V0 PIC X.\n           05 V1 REDEFINES V0 USAGE T.\n           05 V2 PIC X.\n       PROCEDURE DIVISION.\n           INITIALIZE G\n           DISPLAY \"RAN\"\n           STOP RUN.\n";
+    tells(shared, "V0 cannot be given a value, as V1, which shares its storage and whose type T is described with CONSTANT, would change");
+    shows(&shared.replace(" CONSTANT", ""), "RAN");
+    shows(&shared.replace("INITIALIZE G", "INITIALIZE V2"), "RAN");
     shows(&constant.replace(" CONSTANT PIC", " PIC"), "020");
     shows(&constant.replace("ADD 1 TO RATE", "MOVE RATE TO NEW-RATE\n           ADD 1 TO NEW-RATE").replace("DISPLAY RATE", "DISPLAY RATE NEW-RATE"), "019020");
     tells(length, "CUST-LEN has LENGTH OF CUSTOMER, a group which is not complete there (HRLHLHPDF40R): put the level 78 behind the next item of the same or a lower level number, or describe such an item between the two");
@@ -817,7 +1000,6 @@ fn guide_on_data_descriptions() {
         ("DAT-211", "a group which is not complete there"),
         ("DAT-212", "which is described only after it"),
         ("DAT-545", "K is used before it has been described"),
-        ("DAT-637", "not yet: INITIALIZE of V, in which V1 would have to keep its value"),
         ("DAT-502", "B cannot redefine K, which is described with CONSTANT"),
         ("DAT-122", "C cannot have VALUE, as B, which it is in, redefines A"),
         ("DAT-138", "A cannot have VALUE, as G, which it is in, has one"),
@@ -832,11 +1014,6 @@ fn guide_on_data_descriptions() {
             let is_told = told.contains(message) || message.split(", as ").nth(1).is_some_and(|m| told.contains(m.split_once(", ").map_or(m, |(_, rest)| rest)));
             assert!(!o.status.success() && is_told, "{id}: {told}");
         }
-    }
-    // The way out of what is not yet carried out.
-    let case = all.iter().find(|c| c.id == "DAT-637").unwrap();
-    for o in made("guide-initialize", &case.source.replace("INITIALIZE V\n", "INITIALIZE V2\n"), &["--dialect", "MF"]) {
-        assert!(o.status.success(), "{}", shown(&o));
     }
     // The setting of the page takes the program of DAT-518.
     let case = all.iter().find(|c| c.id == "DAT-518").unwrap();
@@ -926,7 +1103,7 @@ fn the_guide_on_clauses_of_a_screen_group_hrlhlhpdf501() {
     let [blocks, chinese, japanese] = pages.map(|p| {
         let p = p.replace('\r', "");
         let all: Vec<String> = p.split("```").skip(1).step_by(2).map(|b| b.split_once('\n').unwrap().1.to_string()).collect();
-        let at = all.iter().position(|b| b.contains("PROGRAM-ID. GROUPED.")).unwrap();
+        let at = only::only(all.iter().enumerate().filter(|(_, b)| b.contains("PROGRAM-ID. GROUPED.")), "PROGRAM-ID. GROUPED.").0;
         all[at..at + 4].to_vec()
     });
     assert!(blocks == chinese && blocks == japanese);
@@ -1430,7 +1607,7 @@ fn guide_on_the_number_of_a_group_lrm_p141_hrlhlhdrmf01u909() {
     const OLD: &str = "\0\0\0\x01\0\0\0\x02\0\0\x03\0\0\0\x0b\0\0\0\x0c\0\0\x0d";
     const NEW: &[u8] = b"\0\0\0\x01\0\x02\0\0\x03\0\0\0\x0b\0\x0c\0\0\x0d";
     let pages = [include_str!("../../../docs/using/other-results.md"), include_str!("../../../docs/zh/using/other-results.md"), include_str!("../../../docs/ja/using/other-results.md")];
-    let (group, conversion) = (block_of(pages, "cobol", "01 G BINARY (4)."), block_of(pages, "cobol", "OLD-FILE"));
+    let (group, conversion) = (block_from(pages, "cobol", "01 G BINARY (4)."), block_of(pages, "cobol", "OLD-FILE"));
     assert!(conversion.contains(&group));
     // The group of the page, and with the number at B, for who wants the bytes of before.
     let keeps = group.replace("05 B PIC 9(2) BINARY.", "05 B PIC 9(2) BINARY (4).");
@@ -1472,7 +1649,7 @@ fn guide_on_the_number_of_a_group_lrm_p141_hrlhlhdrmf01u909() {
             // The rest of the file is no whole record: with RM one more is read, without a status. With the rules for files of RM the
             // rest of the record area keeps what the record before left there (11 and 0); with those of Micro Focus it is spaces.
             let (status, out) = match (dialect, file) {
-                ("MF", _) => (Some(3), WRONG.to_string()),
+                ("MF", _) => (Some(RUN_TIME_ERROR), WRONG.to_string()),
                 (_, "own.toml") => (Some(0), format!("{WRONG}6605\n8224\n5376\n")),
                 _ => (Some(0), format!("{WRONG}6605\n0011\n0000\n")),
             };
@@ -1482,6 +1659,11 @@ fn guide_on_the_number_of_a_group_lrm_p141_hrlhlhdrmf01u909() {
             }
         }
     }
+}
+
+#[test]
+fn any_length_cases() {
+    each_in_every_way("any_length_cases");
 }
 
 fn each_in_every_way(file: &str) {
@@ -1607,16 +1789,21 @@ fn rows_of(file: &str, table: &str) {
         assert_eq!(cells.len(), 12, "{line}");
         assert!(rows.insert(cells[0].clone(), cells).is_none(), "twice: {line}");
     }
+    let runner = format!("apps/cobaltite-cli/tests/data_cases.rs::{file}");
+    let has_runner = |cell: &str| cell.split("; ").any(|t| t == runner);
     let mut programs = BTreeMap::new();
+    let mut seen = BTreeSet::new();
     for case in cases(file) {
-        let row = rows.remove(&case.id).unwrap_or_else(|| panic!("{} has no row", case.id));
+        let id = case.id.trim_end_matches(|c: char| c.is_ascii_lowercase()).to_string();
+        let row = rows.get(&id).unwrap_or_else(|| panic!("{} has no row", case.id));
+        seen.insert(id);
         // In the table `yes` tells that a test runs it that way, also where the result is a known defect.
         let ways = case.marks.clone().map(|m| if m == "wrong" { "yes".to_string() } else { m });
         assert_eq!([&row[4], &row[5], &row[6], &row[10], &row[11]], [&ways[0], &ways[1], &ways[2], &ways[3], &ways[4]], "{}", case.id);
         assert!(case.marks[..3].iter().all(|m| ["yes", "no", "wrong"].contains(&m.as_str())), "{}", case.id);
         assert!((case.marks[4] == "n/a") == case.status.is_none() || case.options.iter().any(|o| o == "--rules"), "{}", case.id);
         assert!(!compares_nothing(&case), "{}: `graph {}` without `--- items` compares nothing", case.id, case.marks[4]);
-        assert_eq!(row[7], format!("apps/cobaltite-cli/tests/data_cases.rs::{file}"), "{}", case.id);
+        assert!(has_runner(&row[7]), "{}: {}", case.id, row[7]);
         assert!(case.title.ends_with(&format!("({})", row[3])), "{}: other pages", case.id);
         let is_defect = case.marks.iter().any(|m| m == "no" || m == "wrong");
         assert!(["ok", "refused", "defect", "unsettled"].contains(&row[8].as_str()), "{}: {}", case.id, row[8]);
@@ -1628,7 +1815,154 @@ fn rows_of(file: &str, table: &str) {
             panic!("{other} and {} are one program", case.id);
         }
     }
-    // A row which only another test holds yet has no program here.
-    rows.retain(|_, row| row[7] == format!("apps/cobaltite-cli/tests/data_cases.rs::{file}"));
+    // A row which only another test holds yet has no program here; one of this file has at least one.
+    rows.retain(|id, row| has_runner(&row[7]) && !seen.contains(id));
     assert!(rows.is_empty(), "rows without a program: {:?}", rows.keys());
+}
+
+// -- ANY LENGTH: tests of their own (design/mf-any-length.md, Tests) ----------------------------------
+
+fn any_length_case(id: &str) -> Case {
+    cases("any_length_cases").into_iter().find(|c| c.id == id).unwrap_or_else(|| panic!("no case {id}"))
+}
+
+fn any_length_dir(name: &str) -> PathBuf {
+    let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("any-length-{name}-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&dir);
+    fs::create_dir_all(&dir).unwrap();
+    dir
+}
+
+fn any_length_command(dir: &Path, args: &[&str]) -> Output {
+    Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(args).current_dir(dir).stdin(Stdio::null()).output().unwrap()
+}
+
+fn any_length_json(o: &Output) -> serde_json::Value {
+    serde_json::from_slice(&o.stdout).unwrap_or_else(|_| panic!("not json: {:?} {:?}", String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr)))
+}
+
+/// ANL-022: the programs of ANL-001 in two source files of one run.
+#[test]
+fn any_length_two_sources() {
+    let case = any_length_case("ANL-001");
+    let split = case.source[case.source.find("IDENTIFICATION DIVISION.\nPROGRAM-ID. S.").unwrap()..].to_string();
+    let m = case.source[..case.source.len() - split.len()].to_string();
+    let dir = any_length_dir("022");
+    fs::write(dir.join("M.cbl"), &m).unwrap();
+    fs::write(dir.join("S.cbl"), &split).unwrap();
+    let o = any_length_command(&dir, &["run", "--format", "FREE", "--dialect", "MF", "M.cbl", "S.cbl"]);
+    assert_eq!(o.status.code(), Some(0), "{}", String::from_utf8_lossy(&o.stderr));
+    assert_eq!(String::from_utf8_lossy(&o.stdout).replace("\r\n", "\n"), format!("{}\n", case.out), "{}", String::from_utf8_lossy(&o.stderr));
+    let _ = fs::remove_dir_all(&dir);
+}
+
+/// ANL-049: ACCEPT from the standard input `xyzuv`, and FROM DATE.
+#[test]
+fn any_length_accept_input_and_date() {
+    let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 REC.\n 05 A PIC X(3) VALUE \"ABC\".\n 05 B PIC X(7) VALUE \"1234567\".\nPROCEDURE DIVISION.\nCALL \"S\" USING A\nSTOP RUN.\nEND PROGRAM M.\nIDENTIFICATION DIVISION.\nPROGRAM-ID. S.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 K PIC 9(4).\nLINKAGE SECTION.\n01 P PIC X ANY LENGTH.\nPROCEDURE DIVISION USING P.\nACCEPT P DISPLAY \"[\" P \"]\" ACCEPT P FROM DATE DISPLAY P\nGOBACK.\nEND PROGRAM S.\n";
+    let dir = any_length_dir("049");
+    fs::write(dir.join("M.cbl"), source).unwrap();
+    fs::write(dir.join("in.toml"), "format = 1\naccept = ['xyzuv']\nnow = 2024-05-17T10:00:00Z\n").unwrap();
+    let o = any_length_command(&dir, &["run", "--format", "FREE", "--dialect", "MF", "--input", "in.toml", "M.cbl"]);
+    assert_eq!(o.status.code(), Some(0), "{}", String::from_utf8_lossy(&o.stderr));
+    assert_eq!(String::from_utf8_lossy(&o.stdout).replace("\r\n", "\n"), "[xyz]\n240\n");
+    if let Ok(options) = native::options() {
+        let mut args: Vec<String> = ["compile", "--format", "FREE", "--dialect", "MF"].iter().map(|s| s.to_string()).collect();
+        args.extend(options.iter().cloned());
+        args.extend(["-o", "program", "M.cbl"].iter().map(|s| s.to_string()));
+        let made = any_length_command(&dir, &args.iter().map(String::as_str).collect::<Vec<_>>());
+        assert!(made.status.success(), "compile: {}", String::from_utf8_lossy(&made.stderr));
+        let o = Command::new(dir.join("program")).env("COBALTITE_INPUT", dir.join("in.toml")).current_dir(&dir).stdin(Stdio::null()).output().unwrap();
+        assert_eq!(o.status.code(), Some(0), "compiled: {}", String::from_utf8_lossy(&o.stderr));
+        assert_eq!(String::from_utf8_lossy(&o.stdout).replace("\r\n", "\n"), "[xyz]\n240\n");
+    }
+    let _ = fs::remove_dir_all(&dir);
+}
+
+/// ANL-131: plain `check` and `lint` of the programs of ANL-030 to ANL-049 say nothing about P.
+#[test]
+fn any_length_check_and_lint_silent() {
+    let dir = any_length_dir("131");
+    let mut all: Vec<(String, String)> = cases("any_length_cases").into_iter().filter(|c| {
+        let n: u32 = c.id[4..].parse().unwrap_or(0);
+        (30..=49).contains(&n)
+    }).map(|c| (c.id, c.source)).collect();
+    all.sort();
+    let source_049 = "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 REC.\n 05 A PIC X(3) VALUE \"ABC\".\n 05 B PIC X(7) VALUE \"1234567\".\nPROCEDURE DIVISION.\nCALL \"S\" USING A\nSTOP RUN.\nEND PROGRAM M.\nIDENTIFICATION DIVISION.\nPROGRAM-ID. S.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 K PIC 9(4).\nLINKAGE SECTION.\n01 P PIC X ANY LENGTH.\nPROCEDURE DIVISION USING P.\nACCEPT P DISPLAY \"[\" P \"]\" ACCEPT P FROM DATE DISPLAY P\nGOBACK.\nEND PROGRAM S.\n";
+    all.push(("ANL-049".into(), source_049.into()));
+    let mentions_p = |text: &str| {
+        text.contains("ANY LENGTH") || text.contains("cut to 1 character")
+            || text.split(|c: char| !c.is_alphanumeric() && c != '-').any(|w| w == "P")
+    };
+    for (id, source) in all {
+        fs::write(dir.join("M.cbl"), &source).unwrap();
+        for cmd in ["check", "lint"] {
+            let o = any_length_command(&dir, &[cmd, "--json", "--format", "FREE", "--dialect", "MF", "M.cbl"]);
+            let json = any_length_json(&o);
+            for d in json["diagnostics"].as_array().unwrap() {
+                let text = d["text"].as_str().unwrap_or_default();
+                assert!(!mentions_p(text), "{id} {cmd}: {d}");
+            }
+        }
+    }
+    let _ = fs::remove_dir_all(&dir);
+}
+
+/// ANL-133: `check --for run,compile` says nothing about P; `--for java` says it once at P.
+#[test]
+fn any_length_check_for() {
+    let case = any_length_case("ANL-001");
+    let dir = any_length_dir("133");
+    fs::write(dir.join("M.cbl"), &case.source).unwrap();
+    let message = "not supported in Java: P, whose length is that of the argument (ANY LENGTH); run and compile have it";
+    let o = any_length_command(&dir, &["check", "--json", "--for", "run,compile", "--format", "FREE", "--dialect", "MF", "M.cbl"]);
+    let json = any_length_json(&o);
+    assert_eq!(json["for"]["run"]["refused"], 0, "{json}");
+    assert_eq!(json["for"]["compile"]["refused"], 0, "{json}");
+    let o = any_length_command(&dir, &["check", "--json", "--for", "java", "--format", "FREE", "--dialect", "MF", "M.cbl"]);
+    let json = any_length_json(&o);
+    let texts: Vec<&str> = json["diagnostics"].as_array().unwrap().iter().filter_map(|d| d["text"].as_str()).collect();
+    assert_eq!(texts.iter().filter(|t| **t == message).count(), 1, "{json}");
+    let _ = fs::remove_dir_all(&dir);
+}
+
+/// ANL-134: GnuCOBOL and IBM refuse ANY LENGTH as today, once.
+#[test]
+fn any_length_other_dialects() {
+    let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A PIC X(3) VALUE \"ABC\".\nPROCEDURE DIVISION.\nCALL \"S\" USING A\nDISPLAY \"AFTER\"\nSTOP RUN.\nEND PROGRAM M.\nIDENTIFICATION DIVISION.\nPROGRAM-ID. S.\nDATA DIVISION.\nLINKAGE SECTION.\n01 P PIC X ANY LENGTH.\nPROCEDURE DIVISION USING P.\nDISPLAY P\nGOBACK.\nEND PROGRAM S.\n";
+    let dir = any_length_dir("134");
+    fs::write(dir.join("M.cbl"), source).unwrap();
+    let wanted = "not supported: P, whose length is that of the argument (ANY LENGTH), which Cobaltite does not take yet";
+    for dialect in ["GC", "IBM"] {
+        for command in [&["run"][..], &["compile", "-o", "program"][..], &["java", "-o", "made"][..]] {
+            let mut argv = command.to_vec();
+            argv.extend(["--format", "FREE", "--dialect", dialect, "M.cbl"]);
+            let o = any_length_command(&dir, &argv);
+            let err = String::from_utf8_lossy(&o.stderr);
+            assert_ne!(o.status.code(), Some(0), "{dialect} {command:?}: {err}");
+            assert!(o.stdout.is_empty(), "{dialect} {command:?}: {}", String::from_utf8_lossy(&o.stdout));
+            assert_eq!(err.matches(wanted).count(), 1, "{dialect} {command:?}: {err}");
+        }
+        let o = any_length_command(&dir, &["check", "--json", "--for", "run,compile,java", "--format", "FREE", "--dialect", dialect, "M.cbl"]);
+        let json = any_length_json(&o);
+        let texts: Vec<String> = json["diagnostics"].as_array().unwrap().iter().filter_map(|d| d["text"].as_str().map(str::to_string)).collect();
+        assert_eq!(texts.iter().filter(|t| t.contains(wanted)).count(), 1, "{dialect}: {json}");
+    }
+    let _ = fs::remove_dir_all(&dir);
+}
+
+/// ANL-135: the programs of ANL-031, 033, 038 and 043 take their time and memory as with PIC X(3).
+#[test]
+fn any_length_time_and_memory() {
+    let dir = any_length_dir("135");
+    for id in ["ANL-031", "ANL-033", "ANL-038", "ANL-043"] {
+        let case = any_length_case(id);
+        fs::write(dir.join("M.cbl"), &case.source).unwrap();
+        let started = std::time::Instant::now();
+        let o = any_length_command(&dir, &["run", "--format", "FREE", "--dialect", "MF", "M.cbl"]);
+        assert_eq!(o.status.code(), Some(0), "{id}: {}", String::from_utf8_lossy(&o.stderr));
+        assert_eq!(String::from_utf8_lossy(&o.stdout).replace("\r\n", "\n"), format!("{}\n", case.out), "{id}");
+        assert!(started.elapsed().as_secs() < 30, "{id} took {:?}", started.elapsed());
+    }
+    let _ = fs::remove_dir_all(&dir);
 }

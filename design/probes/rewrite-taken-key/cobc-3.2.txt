@@ -1,0 +1,72 @@
+Measured with cobc 3.2.0 (Berkeley DB), -x -free, a new process and a new file for each line. REWRITE of an indexed file in I-O.
+
+The file has the records 1p, 3q and 5r (RECORD KEY K PIC X, then B PIC X). The program opens it I-O, READ F NEXT gives 1p, then
+MOVE '<new>' TO R, REWRITE R INVALID KEY ... NOT INVALID KEY ..., READ F NEXT, CLOSE, and all records are read again.
+
+ACCESS DYNAMIC, ALTERNATE RECORD KEY B
+  new  status  next READ  records afterwards
+  2q   22      00 3q      1p 3q 5r
+  2p   22      00 3q      1p 3q 5r
+  2z   21      00 3q      1p 3q 5r
+  3p   22      00 3q      1p 3q 5r
+  3q   00      00 3q      1p 3q 5r
+  3z   00      00 3z      1p 3z 5r
+  0p   22      00 3q      1p 3q 5r
+  0z   21      00 3q      1p 3q 5r
+  1q   22      00 3q      1p 3q 5r
+  1p   00      00 3q      1p 3q 5r
+  1z   00      00 3q      1z 3q 5r
+
+ACCESS SEQUENTIAL, ALTERNATE RECORD KEY B
+  new  status  next READ  records afterwards
+  2q   22      00 3q      1p 3q 5r
+  2p   22      00 3q      1p 3q 5r
+  2z   00      00 2z      1p 2z 3q 5r   (database error on stderr)
+  3p   22      00 3q      1p 3q 5r
+  3q   22      00 3q      1p 3q 5r   (database error on stderr)
+  3z   22      00 3q      1p 3q 5r   (database error on stderr)
+  0p   22      00 3q      1p 3q 5r
+  0z   00      00 3q      0z 1p 3q 5r   (database error on stderr)
+  1q   22      00 3q      1p 3q 5r
+  1p   22      00 3q      1p 3q 5r   (database error on stderr)
+  1z   22      00 3q      1p 3q 5r   (database error on stderr)
+
+ACCESS SEQUENTIAL, no alternate key
+  new  status  next READ  records afterwards
+  2q   00      00 2q      2q 3q 5r
+  2p   00      00 2p      2p 3q 5r
+  2z   00      00 2z      2z 3q 5r
+  3p   22      00 3q      3q 5r
+  3q   22      00 3q      3q 5r
+  3z   22      00 3q      3q 5r
+  0p   00      00 3q      0p 3q 5r
+  0z   00      00 3q      0z 3q 5r
+  1q   00      00 3q      1q 3q 5r
+  1p   00      00 3q      1p 3q 5r
+  1z   00      00 3q      1z 3q 5r
+
+ACCESS SEQUENTIAL, ALTERNATE RECORD KEY B WITH DUPLICATES
+  new  status  next READ  records afterwards
+  2q   00      00 2q      2q 3q 5r
+  2p   00      00 2p      2p 3q 5r
+  2z   00      00 2z      2z 3q 5r
+  3p   22      00 3q      3q 5r
+  3q   22      00 3q      3q 5r
+  3z   22      00 3q      3q 5r
+  0p   00      00 3q      0p 3q 5r
+  0z   00      00 3q      0z 3q 5r
+  1q   00      00 3q      1q 3q 5r
+  1p   00      00 3q      1p 3q 5r
+  1z   00      00 3q      1z 3q 5r
+
+INVALID KEY is taken for 21 and 22. Without FILE STATUS and INVALID KEY the run ends:
+  libcob: error: record key already exists (status = 22) for file F
+
+Two alternate keys, A WITH DUPLICATES and B without; the records 1xp, 3xq, 5zr; no record 2 and no record 4:
+  ACCESS DYNAMIC  REWRITE 2xs  21 (A is of others, B is free)   READ NEXT gives 3xq
+                  REWRITE 2yq  22 (B is of 3)                   READ NEXT gives 5zr
+                  REWRITE 4xq  22
+                  DELETE 4     23
+  ACCESS RANDOM   REWRITE 2yq  22
+                  REWRITE 2yt  21
+  ACCESS SEQUENTIAL, 1xp was read: REWRITE 2yq  22; without a READ 43

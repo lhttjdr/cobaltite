@@ -1,0 +1,182 @@
+# cargo check --workspace --tests of the task's commit on main (delivery 307): no error, no warning
+    Finished `dev` profile [optimized] target(s) in 17.74s
+pool-run: took i-0642e5c8a49b7d09c: emptiest of 3: load 38 of 96, 2 runs
+f0077f141 T1125: one list of the checks of an operation for run, compiled programs and Java
+##arith
+    Finished `test` profile [optimized] target(s) in 1m 04s
+  Executable tests/arithmetic_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/a89942591501e09b/out/arithmetic_cases-a89942591501e09b)
+    Finished `test` profile [optimized] target(s) in 0.22s
+     Running tests/arithmetic_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/a89942591501e09b/out/arithmetic_cases-a89942591501e09b)
+
+running 2 tests
+    Finished `dev` profile [optimized] target(s) in 0.20s
+test the_guide_on_a_call_with_a_part_of_a_shorter_record ... ok
+test the_guide_on_other_results has been running for over 60 seconds
+test the_guide_on_other_results ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 21 filtered out; finished in 78.18s
+
+##rules
+    Finished `test` profile [optimized] target(s) in 0.10s
+     Running tests/design_cases.rs (/home/ubuntu/t/debug/build/cobaltite-rules/717b02df795f241d/out/design_cases-717b02df795f241d)
+
+running 5 tests
+test faults_of_a_design_page_are_found ... ok
+test faults_of_a_case_table_are_found ... ok
+test defects_of_host_variables_have_their_programs ... ok
+test design_pages_name_what_is_there_and_no_tasks ... ok
+test case_tables_name_tests_which_are_there ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.00s
+
+     Running tests/docs_contents.rs (/home/ubuntu/t/debug/build/cobaltite-rules/15b10a21415a821e/out/docs_contents-15b10a21415a821e)
+
+running 3 tests
+test every_doc_opens_with_a_related_line ... ok
+test parts_count_through_their_index ... ok
+test every_doc_is_in_the_contents_and_every_entry_exists ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.24s
+
+     Running tests/manual_pages.rs (/home/ubuntu/t/debug/build/cobaltite-rules/80960a400e589b81/out/manual_pages-80960a400e589b81)
+
+running 3 tests
+test ids_of_pages ... ok
+test ids_of_pages_in_other_forms ... ok
+test cited_pages_are_tested ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.50s
+
+##call
+    Finished `test` profile [optimized] target(s) in 1.61s
+  Executable tests/call_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/1c60ec1b02eda486/out/call_cases-1c60ec1b02eda486)
+    Finished `test` profile [optimized] target(s) in 0.12s
+     Running tests/call_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/1c60ec1b02eda486/out/call_cases-1c60ec1b02eda486)
+
+running 16 tests
+test not_yet::what_is_shown_before_a_stop_is_the_beginning_of_the_output ... ok
+test selection::selection_of_cases ... ok
+test the_guide_on_move_measured ... ok
+test table_and_cases ... ok
+    Finished `dev` profile [optimized] target(s) in 0.12s
+test the_guide_on_return_code_of_another_dialect ... ok
+test a_program_called_does_nothing_without_an_address_for_returning_hrlhlhdpf602 ... ok
+test mixed_dialects_cases ... ok
+test address_cases has been running for over 60 seconds
+test call_cases has been running for over 60 seconds
+test contained_cases has been running for over 60 seconds
+test file_name_cases has been running for over 60 seconds
+test linkage_part_cases has been running for over 60 seconds
+test name_letters_cases has been running for over 60 seconds
+test own_part_cases has been running for over 60 seconds
+test shared_storage_cases has been running for over 60 seconds
+test string_turn_cases has been running for over 60 seconds
+test contained_cases ... ok
+test file_name_cases ... ok
+test own_part_cases ... ok
+test name_letters_cases ... ok
+test address_cases ... ok
+test linkage_part_cases ... ok
+test string_turn_cases ... ok
+test shared_storage_cases ... ok
+test call_cases ... ok
+
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 195.77s
+
+##looks
+    Finished `test` profile [optimized] target(s) in 51.85s
+  Executable tests/looks.rs (/home/ubuntu/t/debug/build/cobaltite-java/e796340edf636e90/out/looks-e796340edf636e90)
+    Finished `test` profile [optimized] target(s) in 0.13s
+     Running tests/looks.rs (/home/ubuntu/t/debug/build/cobaltite-java/e796340edf636e90/out/looks-e796340edf636e90)
+
+running 19 tests
+test looks_in_loops_with_exec_sql ... ok
+test string_does_not_come_to_a_subscript_while_bytes_are_not_known ... ok
+test looks_at_a_turn_of_several_pointers ... ok
+test looks_at_new_memory ... ok
+test marks_of_initialize_at_its_operation ... ok
+test a_status_which_is_compared_with_zero ... ok
+test undefined_bytes_in_loops ... ok
+test loops_which_stay_as_they_are ... ok
+test string_waits_for_what_can_end_the_run_hrlhlhpdfc07 ... ok
+test marks_of_a_move_at_each_receiver ... ok
+test the_order_of_the_looks ... ok
+test looks_at_a_turn ... ok
+test places_which_are_not_come_to ... ok
+test operands_which_are_found_once_have_no_turn_hrlhlhpdf90c_hrlhlhpdfc0b_hrlhlhpdfc07 ... ok
+test looks_at_a_turn_of_several_operations ... ok
+test unknown_bytes_change_nothing_else_hrlhlhdpf60ru032_hrlhlhpdfa02 ... ok
+test looks_at_each_operation ... ok
+test the_guide ... ok
+test looks_in_loops ... ok
+
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.78s
+
+##cases
+    Finished `test` profile [optimized] target(s) in 5.96s
+  Executable tests/file_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/4d8b4b340dde8509/out/file_cases-4d8b4b340dde8509)
+    Finished `test` profile [optimized] target(s) in 0.12s
+     Running tests/file_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/4d8b4b340dde8509/out/file_cases-4d8b4b340dde8509)
+
+running 3 tests
+test rows_of_checks_have_their_programs ... ok
+test every_row_has_its_program ... ok
+    Finished `dev` profile [optimized] target(s) in 0.10s
+5 of 1605 cases (COBALTITE_CASES)
+test file_cases ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 37 filtered out; finished in 4.66s
+
+pool-run: sccache: Compile requests 13 Cache hits 0 Cache misses 8 Non-cacheable calls 5 
+# on 29859199e, which removes one line of differences.tsv and changes the words of CHK-057
+pool-run: waiting, place 8: 1 machine drained, 1 machine held for b308, 1 machine starting; before it: t1135, t1268-2, t1316, t1178, t1150, t1318-on308, t1314
+pool-run: waiting, place 9: 1 machine drained, 1 machine held for b308, 1 machine starting; before it: b308des, t1135, t1268-2, t1316, t1178, t1150, t1318-on308, t1314
+pool-run: no place for a run on any machine; waiting
+pool-run: running now
+pool-run: took i-0aba33eb7d78b652b (3 other runs there)
+pool-run: t1125-3 starts from the build of none
+29859199e T1125: one list of the checks of an operation for run, compiled programs and Java
+pool-run: waiting for a place to build (others wait too)
+pool-run: building now
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on shared package cache
+    Finished `test` profile [optimized] target(s) in 14.05s
+  Executable tests/three_ways.rs (/home/ubuntu/t/debug/build/cobaltite-cli/8b98146370ada413/out/three_ways-8b98146370ada413)
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Finished `test` profile [optimized] target(s) in 0.19s
+     Running tests/three_ways.rs (/home/ubuntu/t/debug/build/cobaltite-cli/8b98146370ada413/out/three_ways-8b98146370ada413)
+
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 0.11s
+three_ways: 11 of 61324 programs of the tests, in 21 s
+three_ways: 0 generated: 0 sources of 20 of them, 0 run alone
+three_ways: 11 programs: 0 refused by run too, 11 compiled, 11 in Java, 2 differ, in 21 s
+three_ways: 41 tests followed only in part, as they have too many steps
+three_ways: 1256 tests in which no program is found
+three_ways: 11 of 72951 programs, not a whole run (COBALTITE_THREE_WAYS)
+three_ways: the programs of each kind are in /home/ubuntu/t/tmp/three-ways-summary.txt
+test three_ways ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 35 filtered out; finished in 23.56s
+
+pool-run: waiting for a place to build (others wait too)
+pool-run: building now
+    Finished `test` profile [optimized] target(s) in 3.95s
+  Executable tests/design_cases.rs (/home/ubuntu/t/debug/build/cobaltite-rules/717b02df795f241d/out/design_cases-717b02df795f241d)
+    Finished `test` profile [optimized] target(s) in 0.10s
+     Running tests/design_cases.rs (/home/ubuntu/t/debug/build/cobaltite-rules/717b02df795f241d/out/design_cases-717b02df795f241d)
+
+running 5 tests
+test faults_of_a_design_page_are_found ... ok
+test faults_of_a_case_table_are_found ... ok
+test defects_of_host_variables_have_their_programs ... ok
+test design_pages_name_what_is_there_and_no_tasks ... ok
+test case_tables_name_tests_which_are_there ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.09s
+
+pool-run: sccache: Compile requests 191 Cache hits 143 Cache misses 0 Non-cacheable calls 41 

@@ -277,9 +277,19 @@ impl Ctx {
             // As a CALL without a phrase.
             let by = cobaltite_runtime::programs::By::Call;
             self.settles(program as u32, &cobaltite_runtime::letters::Wanted { name: message, in_capitals: None, by, is_dynamic: true }, false);
-            let Some(id) = self.find_program(program as u32, by, message, true) else {
+            use cobaltite_runtime::programs::ByName;
+            let (found, name) = match self.find_program(program as u32, by, message, true) {
+                Some(id) => (Some(id), ByName::Own),
+                None => (self.found_by_file(program as u32, message, true)?, ByName::File),
+            };
+            let Some(id) = found else {
                 return wrong(format!("not supported: \"invoke\" of an entryCallback for {message:?}, which is not a program of this run"));
             };
+            if name == ByName::Own {
+                self.has_no_other(id, "CALL");
+            }
+            self.has_one_name(program as u32, id, "CALL", name);
+            self.there_by[id] = Some(name);
             self.check_addresses(id, parameters.len(), which)?;
             return self.left_call(id, parameters);
         };
@@ -410,12 +420,12 @@ impl Ctx {
         };
         self.write_out(program, &bytes);
         if let Err(e) = self.out.flush() {
-            return wrong(e.to_string());
+            return wrong(cobaltite_runtime::end_of_run::io_text(&e));
         }
         match self.input.read_until(b'\n', &mut Vec::new()) {
             Ok(0) => return wrong("there is nothing more to ACCEPT, which the system exception handler of the class library does after \"Hit enter to terminate program.\"".into()),
             Ok(_) => {}
-            Err(e) => return wrong(e.to_string()),
+            Err(e) => return wrong(cobaltite_runtime::end_of_run::io_text(&e)),
         }
         // SAFETY: the RETURN-CODE, in the memory of a program.
         unsafe { crate::cbl_stop(self, kind, self.memories[of as usize].add(at as usize), size) }

@@ -1,18 +1,19 @@
-# When a statement reads and changes the same storage (Micro Focus, IBM)
+# When two operands of a statement share storage (Micro Focus, IBM)
 
-What to change or set when a program stops because two operands of a statement share storage.
+What to change or set when a program stops because two operands of a statement share storage, also on IBM `INSPECT TALLYING` when the inspected item shares a byte with a text after `BEFORE` or `AFTER`.
 
 Related: [behaviour no manual settles](../unspecified-behaviour.md) · [semantic rules](../execution/semantic-rules.md) · [all docs](../README.md)
 
-**The program stops before the statement changes anything: what it showed and wrote before stays.** Three cases differ, where the program stops in the middle of the statement: a receiver which an earlier receiver numbers, as in `MOVE X TO I T(I)`, when the new I puts T(I) on X (I has its new value then); a later receiver of a `MOVE` to items of several kinds, such as a number and a group, as in `MOVE P TO M G`, when a `CALL` or an address puts G on P (M has its new value then; [more](move-subscripts.md#what-stops-now)); and `STRING` with the point URR068 (below), when the turn of that item comes. `run`, a compiled program and Java do the same. The best remedy is [an item of its own](#use-an-item-of-its-own) between the two.
+**The program stops before the statement changes anything: what it showed and wrote before stays.** Three cases differ, where the program stops in the middle of the statement: a receiver which an earlier receiver numbers, as in `MOVE X TO I T(I)` or `SET JX TI(JX) TO Q`, when the new I puts T(I) on X (I has its new value then); a later receiver of a `MOVE` to items of several kinds, such as a number and a group, as in `MOVE P TO M G`, when a `CALL` or an address puts G on P (M has its new value then; [more](move-subscripts.md#what-stops-now)); and `STRING` with the point URR068 (below), when the turn of that item comes. `run`, a compiled program and Java do the same. The best remedy is [an item of its own](#use-an-item-of-its-own) between the two.
 
 ## Which programs stop
 
-A statement stops the program when it reads one operand and changes another one, and the two have a byte in common: by `REDEFINES`, as a group and an item in it, by a reference modification or a subscript, or by an address. An item given twice to a `CALL` or `INVOKE` is one storage for both names of the called program or method: twice after `USING`, or after `USING` and after `RETURNING`. Micro Focus warns of `INVOKE … USING X RETURNING X` (`opusob` of Server Express 4.0 SP2). Micro Focus and IBM call the result undefined. The statements are:
+A statement stops the program when it reads one operand and changes another one, and the two have a byte in common: by `REDEFINES`, as a group and an item in it, by a reference modification or a subscript, or by an address. An item given twice to a `CALL` or `INVOKE` is one storage for both names of the called program or method: twice after `USING`, or after `USING` and after `RETURNING`. Micro Focus warns of `INVOKE … USING X RETURNING X` (`opusob` of Server Express 4.0 SP2). Micro Focus and IBM call the result undefined. On IBM only, `INSPECT TALLYING` also stops when the inspected item shares a byte with a text after `BEFORE` or `AFTER` (identifier-4), though neither is changed (Enterprise COBOL 6.4 Language Reference, PDF p. 387); Micro Focus has no such rule for `TALLYING`. The statements are:
 
 - `MOVE`, `STRING`, `UNSTRING`, `INSPECT` and `INITIALIZE`;
 - `ADD`, `SUBTRACT`, `MULTIPLY`, `DIVIDE` and `COMPUTE`;
-- `READ` and `RETURN` with `INTO`, `WRITE`, `REWRITE` and `RELEASE` with `FROM`, where the item shares storage with the record.
+- `READ` and `RETURN` with `INTO`, `WRITE`, `REWRITE` and `RELEASE` with `FROM`, where the item shares storage with the record;
+- `SET` of index-names and index data items, pointers, procedure-pointers and object references ([below](#when-set-shares-storage)).
 
 These go on:
 
@@ -23,6 +24,8 @@ These go on:
 | `MOVE` of characters to another item which starts at the same byte | stops | goes on, but not to a `JUSTIFIED` item |
 | `MOVE` of a number to the characters which redefine it, as `MOVE WS-9 TO WS-X` | stops | stops |
 | `ADD 1 TO A B`, where B redefines A | goes on, one after the other | stops |
+| `SET P TO P`; `SET P TO ADDRESS OF X`, wherever X is | goes on | goes on |
+| `SET P TO ADDRESS OF PROGRAM NM`, where NM redefines P | goes on | no such form |
 | `MOVE` of characters to an item right behind the ones it is to be filled with, as `MOVE X TO X(2:7)` after `MOVE SPACE TO X(1:1)` | depends on `BYTE-MODE-MOVE` | goes on, and fills the item |
 | the same with several characters, as a table which is filled by its first element: `MOVE TAB TO REST-OF-TAB` | depends on `BYTE-MODE-MOVE` | stops |
 
@@ -81,7 +84,7 @@ Let the statement change an item which shares no storage, and move that one. Thi
 
 To run the program as it is, accept the point. The statement then does its steps one after the other, each with what is in the storage at that time: `YUMI YUMI` here, as the first name is already in `LAST-NAME` when that is read. A warning tells it, and the compiler of the vendor is not guaranteed to do the same.
 
-One statement is different: a `MOVE` to items of several kinds, such as a number and a group, one of which changes the sender. All of them get what the sender was before the statement ([more](move-subscripts.md)).
+One statement is different: a `MOVE` to items of several kinds, such as a number and a group, one of which changes the sender. All of them get what the sender was before the statement ([more](move-subscripts.md)). So does a `SET` of several index-names, index data items or pointers.
 
 ```sh
 cobaltite run --dialect MF --unspecified URR061=unguaranteed NAMES.cbl
@@ -260,3 +263,141 @@ Move the parameter to an item of its own first. This shows `CDEFGHGH`:
            GOBACK.
        END PROGRAM AGAIN.
 ```
+
+## When INSPECT TALLYING shares storage
+
+`INSPECT TALLYING` stops the program when a pattern or a text after `BEFORE` or `AFTER` of one phrase shares a byte with a counter of another phrase. Two counters are no pair. On IBM only, it also stops when the inspected item shares a byte with a text after `BEFORE` or `AFTER` (identifier-4), though neither is changed (Enterprise COBOL 6.4 Language Reference, PDF p. 387); Micro Focus has no such rule for `TALLYING`.
+
+This program stops:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. COUNTERS.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 TEXT-IN PIC X(8) VALUE "12131441".
+       01 COUNT-1 PIC 9 VALUE 0.
+       01 COUNT-X REDEFINES COUNT-1 PIC X.
+       01 COUNT-2 PIC 9 VALUE 0.
+       PROCEDURE DIVISION.
+           INSPECT TEXT-IN TALLYING COUNT-1 FOR ALL "1"
+                   COUNT-2 FOR ALL COUNT-X
+           DISPLAY COUNT-1 COUNT-2
+           GOBACK.
+```
+
+with the message:
+
+```text
+not supported: INSPECT with COUNT-X and COUNT-1, which share storage, as the manual calls the result undefined
+```
+
+Give the pattern an item of its own; this shows `42`:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. COUNTERS.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 TEXT-IN PIC X(8) VALUE "12131441".
+       01 COUNT-1 PIC 9 VALUE 0.
+       01 COUNT-X REDEFINES COUNT-1 PIC X.
+       01 COUNT-2 PIC 9 VALUE 0.
+       01 PATTERN-X PIC X VALUE "4".
+       PROCEDURE DIVISION.
+           INSPECT TEXT-IN TALLYING COUNT-1 FOR ALL "1"
+                   COUNT-2 FOR ALL PATTERN-X
+           DISPLAY COUNT-1 COUNT-2
+           GOBACK.
+```
+
+With `URR061=unguaranteed`, the program does the steps of the statement in order, each with what is in storage at that time: it reads all operands first, then compares the characters from the left with every phrase at each position in the order of the phrases, and gives the counters their numbers at the end. It warns and shows `40`, not `42`.
+
+On IBM only, this program stops:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. IBM-BEFORE.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 SS PIC X(8) VALUE "12131441".
+       01 PP REDEFINES SS PIC X.
+       01 CC PIC 9 VALUE 0.
+       01 DD PIC 9 VALUE 0.
+       PROCEDURE DIVISION.
+           INSPECT SS TALLYING CC FOR ALL "1"
+                   DD FOR CHARACTERS BEFORE PP
+           DISPLAY CC DD
+           GOBACK.
+```
+
+with the message:
+
+```text
+not supported: INSPECT with PP and SS, which share storage, as the manual calls the result undefined
+```
+
+Micro Focus has no such rule: there it shows `40` without a message. On IBM, `URR061=unguaranteed` warns and shows `40`.
+
+## When SET shares storage
+
+`SET` stops the program when what is sent shares a byte with a receiver (Enterprise COBOL 6.4 Language Reference, PDF p. 468; HRLHLHDPF60RU031). Affected are two pointers, index data items or object references of which one redefines the other, one item given twice to a `CALL`, and an item which an address leads to.
+
+- Two receivers are no pair: `SET Q2 Q3 TO Q1`, where Q3 redefines Q2, goes on.
+- A `MOVE` of Micro Focus from a pointer to a pointer does what `SET` does, and stops in the same cases: `MOVE with P1 and P2, which share storage`.
+- `SET P TO ENTRY NM`, where NM redefines P, stops too, and so does `SET P UP BY N` or `DOWN BY N` of a pointer, where N redefines P. The pages do not name NM or N the sending item, so the result is not clear.
+- With several receivers each is found by the page of its form ([more](move-subscripts.md#set)), and asked about there.
+
+This program stops:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. TWO-NAMES.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 BUFFER-1 PIC X(8) VALUE "ABCDEFGH".
+       01 WHERE-IT-IS USAGE POINTER.
+       01 WHERE-TO-GO REDEFINES WHERE-IT-IS USAGE POINTER.
+       LINKAGE SECTION.
+       01 SEEN PIC X(8).
+       PROCEDURE DIVISION.
+           SET WHERE-IT-IS TO ADDRESS OF BUFFER-1
+           SET WHERE-TO-GO TO WHERE-IT-IS
+           SET ADDRESS OF SEEN TO WHERE-TO-GO
+           DISPLAY SEEN
+           GOBACK.
+```
+
+with the message:
+
+```text
+not supported: SET with WHERE-IT-IS and WHERE-TO-GO, which share storage, as the manual calls the result undefined
+```
+
+Give the second pointer storage of its own. This shows `ABCDEFGH`:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. TWO-NAMES.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 BUFFER-1 PIC X(8) VALUE "ABCDEFGH".
+       01 WHERE-IT-IS USAGE POINTER.
+       01 WHERE-TO-GO USAGE POINTER.
+       LINKAGE SECTION.
+       01 SEEN PIC X(8).
+       PROCEDURE DIVISION.
+           SET WHERE-IT-IS TO ADDRESS OF BUFFER-1
+           SET WHERE-TO-GO TO WHERE-IT-IS
+           SET ADDRESS OF SEEN TO WHERE-TO-GO
+           DISPLAY SEEN
+           GOBACK.
+```
+
+With the point accepted the first program shows `ABCDEFGH` too, and a warning:
+
+```sh
+cobaltite run --dialect MF --unspecified URR061=unguaranteed TWO-NAMES.cbl
+```
+
+Not yet for IBM: where a `SET` has `ADDRESS OF NODE` and behind it a receiver in the record NODE, or one with a subscript in NODE, as `SET ADDRESS OF NODE QE(K OF NODE) TO Q`, the later one is found in the record which NODE is then, and whether it shares storage with what is sent is not asked. By the page (PDF p. 95) K is that of before the statement. Write a `SET` of its own for `ADDRESS OF NODE`: behind the other one for the K of before, or before it for the new K.

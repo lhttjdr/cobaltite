@@ -186,7 +186,7 @@ fn write_settings(out: &mut Out, before: Option<&Settings>, after: &Settings) {
         flag_cd zero_length_false rounds_after_floating rounds_with_floating_receiver call_names_cut
         comma_in_subscripts comma_in_xml comma_in_json return_code_comp5 no_mf given_mf_level folds_call_names folds_to_lower names_before_folding
         clears_after_write acu mf_dialect displays_on_crt de_edit_ignores_picture host_num_move host_num_compare spaces_zero constants_in_normal_order binary_literals_are_boolean current_date synchronizes_groups perform_depth
-        sticky_perform area_check keeps_links keeps_all_links identifier_length ignores_cancel maps_names
+        sticky_perform area_check keeps_links keeps_all_links identifier_length ignores_cancel maps_names executable_has_program_id executable_files
         byte_mode_move length_from_catalog record_words synchronizes_up_to native_floats converts_file_status hostfd indd outdd links_untold display_sign mainframe_words traces ignores_exec source_encoding
         runtime_encoding source_unknown tab_stop report_line rm sign_before_rm shown_before_dialect sequential_lines
         sequential_advancing names_printer_files printer_file print_extension exit_program_goes_back restricts_go_to
@@ -213,7 +213,7 @@ fn write_rules(out: &mut Out, before: Option<&Rules>, after: &Rules) {
         out, "rules.", Rules, before, after;
         name platform name_length assign_to_items assign_defines_items assign_devices implicit_items keys_qualified_by_file rename_records reserved_words
         warns_after_constant_conditions add_to_types micro_focus_types compute_addresses numeric_arguments
-        null_arguments moves comparisons move_decimal_literals move_spaces_to_edited numbers_for_edited moved_edited_values texts_as_integers
+        null_arguments moves comparisons move_decimal_literals move_spaces_to_edited comp_5_characters numbers_for_edited moved_edited_values texts_as_integers
         string_computational constant_logic constant_powers_and_bits hp_octal_literals odd_hexadecimal_digits empty_literal_is_space stop_run_number computed_subscripts sort_table_by_indexes restricts_sort_places sort_registers composite_subscripts
         initialize_phrases inspect_trailing constant_signs_are_numbers sort_by_ebcdic_alphabet functions_by_repository optional_procedure_division programs_named_by_file table_values texts_in_binary_groups renames_of_renames unbounded_receiver has_occurs_unbounded byte_length_takes_unbounded length_of_element_alone unspecified
         ; without syntax own_release read_as stands_in_for layers storage words provided run known
@@ -242,7 +242,7 @@ fn write_rules(out: &mut Out, before: Option<&Rules>, after: &Rules) {
         out, "rules.run.", Run, before.map(|b| &b.run), &after.run;
         precision division_by_zero remainder first_value separate_signs_are_zero max_digits
         return_code cuts_binaries wraps_binaries cuts_comp_5_moves has_big_endian_binaries decimal_size_errors binary_size_errors
-        bytes_size_errors not_alone_size_errors renews_segments invalid_zoned zoned_moves sign_of_zero length_digits
+        bytes_size_errors not_alone_size_errors literal_sums_apart renames_move_as_groups renews_segments invalid_zoned zoned_moves sign_of_zero length_digits
         has_binary_floats rounds_moved_floats shown shows_native_integers only_moves_fill_groups shows_stop_text display_has_exceptions markup_is_gnucobol all_suppressed_is_null
         quote_is_apostrophe has_lilian_dates screens surroundings program_names inspects_by_phrase evaluates_string_once
         sets_varying_to_index occurs_count negates_relations sets_like_value performs_left initialize_depending accepts_numbers externals_can_be_shorter external_records_have_case by_value is_little_endian pointers objects

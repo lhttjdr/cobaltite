@@ -5,7 +5,7 @@ use std::collections::VecDeque;
 use std::rc::Rc;
 use std::sync::Arc;
 
-use cobaltite_cobol::sources::{ContinuationOfLines, SqlComments};
+use cobaltite_cobol::sources::{ContinuationOfLines, DebuggingMode, SqlComments};
 use cobaltite_core::grammar::Grammars;
 use cobaltite_core::parse::Parse;
 use cobaltite_core::sources::{ListSource, Source};
@@ -30,9 +30,29 @@ pub(crate) fn get_line(source: &mut dyn Source) -> Option<Line> {
     }
 }
 
+/// Puts the rest of a line back into its source, which gives it again as a line of its own: another statement may stand there.
+pub(crate) fn unshift_all(source: &mut dyn Source, line: Line) {
+    for d in line.into_iter().rev() {
+        source.unshift(d);
+    }
+}
+
 /// Java's `s.trim().length() == 0`.
 pub(crate) fn is_blank_text(text: &str) -> bool {
     text.chars().all(|c| c <= ' ')
+}
+
+/// Tells the source which reads WITH DEBUGGING MODE, if there is one, that a copybook comes now, and what is left of the line after it.
+pub(crate) fn before_copybook(source: &mut dyn Source, line: &Line) {
+    if let Some(mode) = source.find_source::<DebuggingMode>() {
+        mode.comes_again(line.iter().filter_map(|d| d.as_token()));
+    }
+}
+
+/// Whether a COPY, REPLACE or EXEC SQL INCLUDE statement can start behind this token: it "shall be preceded by a space". The indicator
+/// of a debugging line which is text is one. `column_8`: not for RM/COBOL, where that is not done yet.
+pub(crate) fn can_start_after(t: &TokenRef, column_8: bool) -> bool {
+    is_blank_text(t.text()) || column_8 && t.has_tag(Tag::INDICATOR_AREA) && t.text().ends_with(['D', 'd'])
 }
 
 /// Is the first token from `index` on whitespace or the end of the line (or is
@@ -135,6 +155,11 @@ fn key(t: &TokenRef) -> (Option<Rc<str>>, i32) {
 }
 
 impl Block {
+    /// What comes next is read as a line of its own ([`Places::begins_line`]).
+    pub(crate) fn begins_line(&mut self) {
+        self.places.begins_line();
+    }
+
     /// After this token.
     pub(crate) fn see(&mut self, t: &TokenRef) {
         if self.inside {
@@ -226,8 +251,9 @@ impl Block {
 /// Collects the data of a statement ending in a dot, reading more lines as
 /// needed and keeping pseudo-literals whole (`getCopyStatement`,
 /// `getReplaceStatement`). On failure (end of input) everything is put back
-/// into `line` and `None` is returned.
-pub(crate) fn get_dotted_statement(source: &mut dyn Source, line: &mut Line) -> Option<Vec<Data>> {
+/// into `line` and `None` is returned. `in_program_text`: only a dot in the area of program text ends it, and not one in columns 73 to 80
+/// (HRLHLHCPRO01U070). Not for COPY: without its period one takes the entry behind it.
+pub(crate) fn get_dotted_statement(source: &mut dyn Source, line: &mut Line, in_program_text: bool) -> Option<Vec<Data>> {
     let mut statement: Vec<Data> = Vec::new();
     loop {
         if line.is_empty() {
@@ -249,7 +275,8 @@ pub(crate) fn get_dotted_statement(source: &mut dyn Source, line: &mut Line) -> 
             }
         } else {
             let d = line.pop_front().unwrap();
-            let dot = is_dot(&d) && !(in_text_name(&statement) && starts_with_word(line)) && !starts_with_digit(line);
+            let is_text = !in_program_text || d.as_token().is_some_and(|t| t.has_tag(Tag::PROGRAM_TEXT_AREA));
+            let dot = is_dot(&d) && is_text && !(in_text_name(&statement) && starts_with_word(line)) && !starts_with_digit(line);
             statement.push(d);
             if dot {
                 return Some(statement);

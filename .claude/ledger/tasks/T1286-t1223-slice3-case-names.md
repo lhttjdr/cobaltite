@@ -2,7 +2,7 @@
 id: T1286
 title: T1223 slice 3: CASE-aware program names
 short: MF CASE：程序名大小写余下部分
-state: blocked
+state: doing
 priority: high
 size: S
 estimate_h: 2
@@ -14,7 +14,7 @@ sprint: 306
 depends: [T1223]
 claims: []
 progress: 92
-updated: 2026-12-31 13:25
+updated: 2026-12-31 21:05
 actual_min: 35
 commits: [1cafaca6b, b396df470, f9eb9279c, 391cfe293, 1bb6a5627]
 kind: code
@@ -68,3 +68,4 @@ Code loop stopped on a design error (CALLS-1403 / mf-names-of-programs.md line 1
 ## Notes for others
 - 2026-12-31 13:25 pm: ruling: confirm the correction — CALLS-1403 (CALL "SUB" with quoted PROGRAM-ID "SUB" having two separate storages) runs status 0, shown SUB xxxxyyyy, no UCA067, java yes; design/mf-names-of-programs.md:141 drops the UCA067 clause for CALLS-1403; CALL "sub" (1404) keeps UCA067. Apply in the code commit and continue.
 - 2026-12-31 15:47 pm: blocked: waits for T1223 in main (same places; slice 3 of it).
+- 2026-12-31 16:59 pm: T1223 is through all loops; this goes on when it is in main.

@@ -9,7 +9,7 @@ use cobaltite_rules::{AdvancingNames, SameArea};
 use cobaltite_semantics::{Definition, OtherName, Target};
 
 use crate::lower::Lowerer;
-use crate::syntax::{below, error, nodes, only, parts, text_of, unsupported, upper, Result};
+use crate::syntax::{below, error, nodes, only, parts, position, text_of, unsupported, upper, Result};
 use crate::*;
 
 type Part = crate::syntax::Part;
@@ -386,6 +386,11 @@ impl Lowerer<'_> {
         }
     }
 
+    /// Whether the name is the condition of a switch, without asking which kind of switches the program has.
+    pub(crate) fn is_switch_condition(&self, node: &Rc<Tree>) -> bool {
+        self.special(node).is_some_and(|(_, o)| o.kind == "switch condition")
+    }
+
     /// `ON STATUS IS name`
     pub fn switch_condition(&self, node: &Rc<Tree>) -> Result<Option<Condition>> {
         let Some((_, o)) = self.special(node).filter(|s| s.1.kind == "switch condition") else { return Ok(None) };
@@ -409,7 +414,33 @@ impl Lowerer<'_> {
                 _ => {}
             }
         }
-        on.map_or_else(|| unsupported(node), |on| Ok(Some(Condition::Switch(number, on))))
+        let Some(on) = on else { return unsupported(node) };
+        self.switch_kind(node)?;
+        Ok(Some(Condition::Switch(number, on)))
+    }
+
+    /// [MF] Which kind of switches the use of one at `node` has, by the last SWITCH-TYPE before it ("$SET: 任意", HRCDRHCDIR6V; HHBUCHCOMP08).
+    /// A program has one kind here, `Program::own_switches` and `iso_switches`, that of its first use; another use of another kind is
+    /// refused.
+    pub(crate) fn switch_kind(&self, node: &Rc<Tree>) -> Result<()> {
+        let settings = self.program.settings_at(node);
+        let kind = (settings.own_switches, settings.iso_switches);
+        let mut first = self.switches.borrow_mut();
+        let (first_kind, first_node) = first.get_or_insert_with(|| (kind, node.clone()));
+        if *first_kind == kind {
+            return Ok(());
+        }
+        let value = |(_, is_iso): (bool, bool)| if is_iso { '2' } else { '1' };
+        let text = format!(
+            "not supported: {} with SWITCH-TYPE\"{}\", as {} in line {} is used with SWITCH-TYPE\"{}\": a program has one kind of switches here \
+             (HRCDRHCDIR6V, HHBUCHCOMP08); write the $SET before the first statement which uses a switch, or behind the last",
+            upper(node),
+            value(kind),
+            upper(first_node),
+            position(first_node).line,
+            value(*first_kind),
+        );
+        error(node, text)
     }
 
     /// Whether an item only has characters of a CLASS.
@@ -424,6 +455,9 @@ impl Lowerer<'_> {
                 return error(node, format!("not supported: the class {} for {}, which has a sign", o.name, place.name));
             }
             Kind::Floating(_) => return error(node, format!("{} has to have USAGE DISPLAY here", place.name)),
+            Kind::ExternalFloat(_) => {
+                return error(node, format!("{} cannot be used in a class condition, as class conditions cannot be used for external floating-point items", place.name));
+            }
             _ => {}
         }
         let Some(clause) = o.name_node.parent().filter(|n| n.is_node_named("classIs")) else { return unsupported(node) };

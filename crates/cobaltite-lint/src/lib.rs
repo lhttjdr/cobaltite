@@ -181,12 +181,13 @@ pub const RULES: &[Rule] = &[
     Rule { id: IMPLICIT_END, code: "SCP001", source: "style", default: Severity::Info, what: "IF, EVALUATE, READ and the other statements with a scope terminator, ended without it", basis: "style; the explicit scope terminators are those of ISO 1989:1985", options: &[] },
     Rule { id: remarks::COBSQL_TYPE, code: "SQL007", source: "MF", default: Severity::Info, what: "a wrong value of the last COBSQLTYPE of PREPROCESS(cobsql), for which COBSQL uses Oracle (CSQL-I-003)", basis: "Visual COBOL 12.0, CSQL-I-003 (xqe1742952536056); COBSQLTYPE (pbg1742952534367)", options: &[] },
     Rule { id: remarks::COBOL_DIR_REJECTED, code: "PRT002", source: "MF", default: Severity::Warning, what: "a directive of cobol.dir which the compiler of the chosen level does not have, and goes on without", basis: "HHBUCHCOMP09 of Enterprise Developer 2.1 to 2.3; 10.2.6.2.1 of cycobc, Server Express 4.0 SP2", options: &[] },
-    Rule { id: remarks::NOT_IN_SET, code: "PRT003", source: "MF", default: Severity::Warning, what: "a directive in $SET whose page does not let it be there: INTLEVEL below 4 and NOINTLEVEL up to 2.2 Update 1, every INTLEVEL from 2.2 Update 2 to 2.3 Update 2, and an ARITHMETIC which changes nothing, up to 2.2 Update 1", basis: "HRCDRHCDIR3T of Enterprise Developer 2.1 to 2.3 Update 2, HRCDRHCDIR1A of 2.2, 2.2 Update 1 and Studio Enterprise Edition 6.0 SP1; rhcdir1a of REUZE Developer 6.0d; cyadir of Object COBOL 4.1 and Server Express 1.0 to 5.1", options: &[] },
+    Rule { id: remarks::NOT_IN_SET, code: "PRT003", source: "MF", default: Severity::Warning, what: "a directive in $SET whose page does not let it be there where it is used: INTLEVEL below 4 and NOINTLEVEL up to 2.2 Update 1, every INTLEVEL from 2.2 Update 2 to 2.3 Update 2, an ARITHMETIC which changes nothing, up to 2.2 Update 1, and any other directive which its page does not let be in $SET, such as INT, REFNO, NOWB, NODOTNET, NOILGEN, NOJVMGEN, NOILINCREMENTALBUILD, NOJVMCLASSPATH before 11.0, LIST\"filename\", LIST(), PRINT\"filename\" and PRINT()", basis: "HRCDRHCDIR0X (不可, なし), HRCDRHCDIRCR, HRCDRHCDIRBL, GUID-A042F670, GUID-1DEEB8CC, HRCDRHCDIR43, HRCDRHCDIR57, GUID-26225580, GUID-6508FD4C; HRCDRHCDIR3T of Enterprise Developer 2.1 to 2.3 Update 2, HRCDRHCDIR1A of 2.2, 2.2 Update 1 and Studio Enterprise Edition 6.0 SP1; rhcdir1a of REUZE Developer 6.0d; cyadir of Object COBOL 4.1 and Server Express 1.0 to 5.1", options: &[] },
     Rule { id: remarks::ASSIGNED_WORD, code: "PRT004", source: "MF", default: Severity::Warning, what: "a word which only ASSIGN has, taken as the name of the file in 2.3 Update 1, 2.3 Update 2 and 6.0, though it is a data item in other versions", basis: "HRCDRHCDIR1D of 2.3 Update 1, 2.3 Update 2 and 6.0 against that of 2.3, 3.0 to 5.0 and 7.0 to 11.0; HRLHLHPDF209", options: &[] },
     Rule { id: remarks::EMPTY_GROUP, code: "DAT011", source: "MF", default: Severity::Warning, what: "a group without subordinate items, which has length zero, with DIALECT\"RM\"", basis: "COBCH0217 and COBCH0256 with DIALECT\"RM\" (sjz1742952238557)", options: &[] },
     Rule { id: remarks::ODD_HEXADECIMAL, code: "DAT012", source: "MF", default: Severity::Warning, what: "a hexadecimal literal X\"...\" with an odd number of digits, before which one zero is taken", basis: "message 1080 (emsynt of Server Express 4.0 SP2); HRLHLHCLANU014F001", options: &[] },
     Rule { id: remarks::EMPTY_LITERAL, code: "DAT013", source: "MF", default: Severity::Warning, what: "an alphanumeric literal without a character, \"\" or c\"\", which is one space", basis: "message 1010 (emsynt of Server Express 4.0 SP2; COBCH1010, qbf1742953214218) and COBCH1178 (son1742953227627)", options: &[] },
     Rule { id: remarks::CLOSE_NO_REWIND, code: "FIL002", source: "MF", default: Severity::Warning, what: "CLOSE WITH NO REWIND of a line sequential file, which the compiler takes only with DIALECT\"RM\"", basis: "HRLHLHPDF807 of Enterprise Developer 11.0 (record sequential files only); sjz1742952238557 (not for line sequential files without DIALECT\"RM\")", options: &[] },
+    Rule { id: remarks::PLAIN_WRITE, code: "FIL003", source: "MF", default: Severity::Warning, what: "WRITE without ADVANCING in a record sequential file which other WRITEs write with it: the record area alone, without a new line", basis: "HRLHLHPDFC0E of Enterprise Developer 2.1; system-reference-2-54 of COBOL for UNIX 5.0", options: &[] },
     Rule { id: remarks::PART_BEYOND_ITEM, code: "DAT014", source: "MF", default: Severity::Warning, what: "a part with a literal start and length which goes beyond its item of the LINKAGE SECTION, and so takes what stands behind it", basis: "COBCH1111 of Rocket Messages 12.0 (jvq1742953222662); HRLHLHCLANU045F005; not with SSRANGE\"2\" and \"3\", HRCDRHCDIR6Q", options: &[] },
     Rule { id: remarks::IMPLICIT_DATA_NAME, code: "NAM002", source: "MF", default: Severity::Warning, what: "a data-name which is not defined in the Data Division, for which DIALECT\"RM\" assumes an item in the Working-Storage Section", basis: "sjz1742952238557; RM/COBOL Language Reference Manual, second edition, pp. 69, 70, 78, 79, 81, 83, 88, 105, 107, 120", options: &[] },
     Rule { id: SELECT_STAR, code: "SQL004", source: "style", default: Severity::Warning, what: "SELECT * into host variables, by INTO or by a cursor", basis: "style: the host variables no longer match when the columns change", options: &[] },
@@ -331,7 +332,7 @@ impl Settings {
     }
 }
 
-/// A COPY statement which the text of a finding came through: where it is.
+/// A statement which copied the text of a finding in: where it is.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Copy {
     pub resource: Option<String>,
@@ -349,7 +350,7 @@ pub struct Place {
     pub column: i32,
     /// The last character, included: line and column, when it is in the same resource.
     pub end: Option<(i32, i32)>,
-    /// The COPY statements which the text came through, the outermost first.
+    /// The statements which copied the text in, the outermost first.
     pub copy: Vec<Copy>,
 }
 
@@ -358,16 +359,11 @@ impl Place {
         Place { resource: p.resource().map(|r| r.to_string()), line: p.linenumber, column: p.position_in_line, end: None, copy: Vec::new() }
     }
 
-    /// Where a token is: from its first to its last character, with the COPY statements before it.
+    /// Where a token is: from its first to its last character, with the statements which copied it in.
     pub fn of_token(t: &cobaltite_core::data::TokenRef) -> Place {
         let (start, end) = (t.start(), t.end());
         let last = (end.resource() == start.resource()).then(|| (end.linenumber, end.position_in_line));
-        let mut copy = Vec::new();
-        let mut at = t.replaced();
-        while let Some(r) = at {
-            copy.push(Copy { resource: r.start.resource().map(|r| r.to_string()), line: r.start.linenumber, column: r.start.position_in_line });
-            at = r.context.as_ref();
-        }
+        let mut copy: Vec<Copy> = t.inclusions().map(|r| Copy { resource: r.start.resource().map(|r| r.to_string()), line: r.start.linenumber, column: r.start.position_in_line }).collect();
         copy.reverse();
         Place { resource: start.resource().map(|r| r.to_string()), line: start.linenumber, column: start.position_in_line, end: last, copy }
     }

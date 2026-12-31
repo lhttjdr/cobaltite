@@ -1,0 +1,23 @@
+pool-run: another run of t1276 is under way; waiting
+pool-run: waiting, place 6: 1 machine drained, 1 machine full, 1 machine held for b308; before it: t1156, t1268-2, t1178, t1316, t1318
+pool-run: waiting, place 4: 1 machine drained, 1 machine full, 1 machine held for b308; before it: b308des, t1316, t1318
+pool-run: waiting, place 3: 1 machine drained, 1 machine full, 1 machine held for b308; before it: t1316, t1318
+pool-run: waiting, place 2: 1 machine drained, 1 machine full, 1 machine held for b308; before it: t1318
+pool-run: waiting, place 1: 1 machine drained, 1 machine full, 1 machine held for b308
+pool-run: took i-00c948de407cf26f3: emptiest of 1: load 63 of 96, 4 runs
+df248b251 Merge branch 'main' into t1276
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 2.28s
+  Executable tests/call_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/1c60ec1b02eda486/out/call_cases-1c60ec1b02eda486)
+    Finished `test` profile [optimized] target(s) in 0.16s
+     Running tests/call_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/1c60ec1b02eda486/out/call_cases-1c60ec1b02eda486)
+
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 0.18s
+55 of 344 cases (COBALTITE_CASES)
+test shared_storage_cases ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 15 filtered out; finished in 18.95s
+
+57
+pool-run: sccache: Compile requests 1 Cache hits 0 Cache misses 0 Non-cacheable calls 1 

@@ -1,0 +1,1227 @@
+//! Answers of the service as lines for a terminal.
+
+use serde_json::Value;
+use std::cell::Cell;
+use std::io::Write;
+
+/// Where agents call this program.
+pub const PATH: &str = "/home/demo/Workspaces/koopa-rs/tools/pm/pm";
+
+/// Seconds which the clocks of this machine are ahead of UTC.
+#[derive(Clone, Copy)]
+pub struct Clock(pub i64);
+
+impl Clock {
+    /// `14:50`
+    pub fn time(self, at: &Value) -> String {
+        at.as_i64().map_or("--:--".into(), |at| {
+            let local = (at + self.0).rem_euclid(86_400);
+            format!("{:02}:{:02}", local / 3600, local % 3600 / 60)
+        })
+    }
+
+    /// `12-31 14:50`
+    pub fn day(self, at: &Value) -> String {
+        let Some(seconds) = at.as_i64() else {
+            return "--- --:--".into();
+        };
+        // Days since 1970 into month and day: years begin in March here, so that a leap day is the last one.
+        let days = (seconds + self.0).div_euclid(86_400) + 719_468;
+        let of_era = days.rem_euclid(146_097);
+        let year = (of_era - of_era / 1460 + of_era / 36_524 - of_era / 146_096) / 365;
+        let of_year = of_era - (365 * year + year / 4 - year / 100);
+        let month = (5 * of_year + 2) / 153;
+        let day = of_year - (153 * month + 2) / 5 + 1;
+        format!(
+            "{:02}-{day:02} {}",
+            if month < 10 { month + 3 } else { month - 9 },
+            self.time(at)
+        )
+    }
+}
+
+/// A line to the terminal. Whoever reads it may stop reading: `pm list | head`.
+pub fn out(line: &str) {
+    let _ = writeln!(std::io::stdout(), "{line}");
+}
+
+/// What a view leaves out, so that no text is cut without a word on how to read the rest. Nothing else here cuts one.
+pub struct Cut {
+    all: bool,
+    how: String,
+    used: Cell<bool>,
+}
+
+impl Cut {
+    /// `how`: the command which shows everything. `all`: this is it.
+    pub fn new(all: bool, how: &str) -> Cut {
+        Cut {
+            all,
+            how: how.to_owned(),
+            used: Cell::new(false),
+        }
+    }
+
+    /// The first line of a text, cut to a length; the whole text when all is wanted.
+    fn text(&self, text: &str, most: usize) -> String {
+        let mut lines = text.lines().map(str::trim).filter(|l| !l.is_empty());
+        if self.all {
+            return lines.collect::<Vec<_>>().join("\n      ");
+        }
+        let line = lines.next().unwrap_or_default();
+        if line.chars().count() <= most && lines.next().is_none() {
+            return line.to_owned();
+        }
+        self.used.set(true);
+        format!("{}…", line.chars().take(most).collect::<String>())
+    }
+
+    /// How many of so many rows are shown.
+    fn rows(&self, count: usize, most: usize) -> usize {
+        if self.all || count <= most {
+            return count;
+        }
+        self.used.set(true);
+        most
+    }
+
+    /// A line in the place of rows which were not even asked for.
+    pub fn left_out(&self, what: &str) -> String {
+        self.used.set(true);
+        format!("… {what} are left out")
+    }
+
+    /// The lines as they are shown: at most so many, and the way to the rest when anything is missing.
+    pub fn lines(&self, mut lines: Vec<String>, most: usize) -> Vec<String> {
+        let shown = self.rows(lines.len(), most);
+        let more = lines.len() - shown;
+        lines.truncate(shown);
+        if more > 0 {
+            lines.push(format!("… {more} more lines: {}", self.how));
+        } else if self.used.get() {
+            lines.push(format!("… more of what ends with … : {}", self.how));
+        }
+        lines
+    }
+}
+
+pub fn word<'v>(value: &'v Value, name: &str) -> &'v str {
+    value[name].as_str().unwrap_or_default()
+}
+
+fn array<'v>(value: &'v Value, name: &str) -> &'v [Value] {
+    value[name]
+        .as_array()
+        .map(Vec::as_slice)
+        .unwrap_or_default()
+}
+
+pub fn number(value: &Value) -> String {
+    value.as_f64().map_or("-".into(), |n| {
+        if n.fract() == 0.0 {
+            format!("{n:.0}")
+        } else {
+            format!("{n:.1}")
+        }
+    })
+}
+
+fn title(item: &Value) -> &str {
+    item["short"]
+        .as_str()
+        .filter(|s| !s.is_empty())
+        .unwrap_or(word(item, "title"))
+}
+
+fn inside(text: &str) -> Vec<String> {
+    text.trim_matches('\n')
+        .lines()
+        .map(|l| format!("  {l}"))
+        .collect()
+}
+
+fn state(value: &str) -> String {
+    value.replace('_', " ")
+}
+
+pub fn rows(found: &Value) -> Vec<String> {
+    let line = |i: &Value| {
+        let figures = if i["kind"] == "task" {
+            format!(
+                "{:<6} {:>3} % {:>5} h  ",
+                word(i, "priority"),
+                i["progress"],
+                number(&i["estimate_h"])
+            )
+        } else {
+            String::new()
+        };
+        format!(
+            "{:<10} {:<11} {figures}{}",
+            word(i, "id"),
+            state(word(i, "state")),
+            title(i)
+        )
+    };
+    array(found, "items").iter().map(line).collect()
+}
+
+pub fn list(found: &Value) -> Vec<String> {
+    let mut lines = rows(found);
+    if lines.is_empty() {
+        lines.push("nothing found".into());
+    } else if !found["next"].is_null() {
+        lines.push("and more: --all".into());
+    }
+    lines
+}
+
+pub fn item(i: &Value, clock: Clock, cut: &Cut) -> Vec<String> {
+    let mut lines = vec![format!(
+        "{} {} · {} · version {}",
+        word(i, "id"),
+        word(i, "title"),
+        state(word(i, "state")),
+        i["version"]
+    )];
+    lines.extend(i["short"].as_str().map(|s| format!("  {s}")));
+    let of = |name: &str| i[name].as_str().map(str::to_owned);
+    let count = |name: &str, unit: &str| {
+        i[name]
+            .as_f64()
+            .map(|_| format!("{}{unit}", number(&i[name])))
+    };
+    let fields = [
+        ("priority", of("priority")),
+        ("size", of("size")),
+        ("estimate", count("estimate_h", " h")),
+        ("progress", count("progress", " %")),
+        ("template", of("template")),
+        ("parent", of("parent")),
+        ("sprint", of("sprint")),
+        ("delivery", of("delivery")),
+        ("joined", of("joined_commit")),
+        ("branch", of("branch")),
+        ("worktree", of("worktree")),
+        ("first", of("first")),
+        ("step", of("key")),
+        ("round", count("round", "")),
+    ];
+    lines.push(format!(
+        "  {}",
+        fields
+            .iter()
+            .filter_map(|(name, value)| Some(format!("{name} {}", value.as_ref()?)))
+            .collect::<Vec<_>>()
+            .join(" · ")
+    ));
+    for step in array(i, "steps") {
+        let who = |duty: &str| {
+            array(i, "users")
+                .iter()
+                .find(|u| u["step"] == step["id"] && u["duty"] == duty && u["until"].is_null())
+                .map(|u| format!(" · {duty} {}", word(u, "user")))
+                .unwrap_or_default()
+        };
+        let why = step["skipped_reason"]
+            .as_str()
+            .map(|r| format!(" ({r})"))
+            .unwrap_or_default();
+        lines.push(format!(
+            "  {:<10} {:<9} {:<9} round {}{}{}{why}",
+            word(step, "id"),
+            word(step, "key"),
+            word(step, "state"),
+            step["round"],
+            who("author"),
+            who("reviewer")
+        ));
+    }
+    let joined = |name: &str, form: &dyn Fn(&Value) -> String| {
+        array(i, name)
+            .iter()
+            .map(form)
+            .collect::<Vec<_>>()
+            .join(", ")
+    };
+    let lists = [
+        (
+            "waits for",
+            joined("depends", &|d| {
+                format!(
+                    "{}{}",
+                    word(d, "on_item"),
+                    if d["kind"] == "order" { " (order)" } else { "" }
+                )
+            }),
+        ),
+        ("claims", joined("claims", &|c| word(c, "pattern").into())),
+        ("links", joined("links", &|l| word(l, "target").into())),
+        (
+            "exempted from",
+            joined("waivers", &|w| {
+                format!("{} ({})", word(w, "rule"), word(w, "reason"))
+            }),
+        ),
+    ];
+    lines.extend(
+        lists
+            .iter()
+            .filter(|l| !l.1.is_empty())
+            .map(|(name, words)| format!("  {name}: {words}")),
+    );
+    for section in array(i, "sections")
+        .iter()
+        .filter(|s| !word(s, "text").trim().is_empty())
+    {
+        lines.push(format!(
+            "## {} (version {})",
+            word(section, "name"),
+            section["version"]
+        ));
+        lines.extend(inside(word(section, "text")));
+    }
+    let reviews: Vec<_> = array(i, "reviews")
+        .iter()
+        .filter(|r| r["kind"] == "step")
+        .map(|r| {
+            format!(
+                "  {} {} {} {}: {}",
+                clock.day(&r["at"]),
+                word(r, "item"),
+                word(r, "verdict"),
+                word(r, "user"),
+                cut.text(word(r, "text"), 140)
+            )
+        })
+        .collect();
+    for (head, rows) in [
+        ("## Reviews".into(), reviews),
+        last("## Comments", array(i, "comments"), clock, cut),
+        last("## Log", array(i, "log"), clock, cut),
+    ] {
+        if !rows.is_empty() {
+            lines.push(head);
+            lines.extend(rows);
+        }
+    }
+    lines
+}
+
+/// A heading, and the last ten under it, the oldest of them first.
+fn last(head: &str, entries: &[Value], clock: Clock, cut: &Cut) -> (String, Vec<String>) {
+    let shown = cut.rows(entries.len(), 10);
+    let head = if shown < entries.len() {
+        format!("{head}, the last {shown} of {}", entries.len())
+    } else {
+        head.to_owned()
+    };
+    let rows = entries[entries.len() - shown..].iter();
+    (head, rows.map(|e| entry(e, clock, cut, 200)).collect())
+}
+
+/// The human is marked as such: its words are those of the user.
+fn name(user: &str) -> &str {
+    if user == "human" { "用户" } else { user }
+}
+
+fn entry(e: &Value, clock: Clock, cut: &Cut, most: usize) -> String {
+    let who = e["user"]
+        .as_str()
+        .map(|u| format!("{}: ", name(u)))
+        .unwrap_or_default();
+    format!(
+        "  {} {who}{}",
+        clock.day(&e["at"]),
+        cut.text(word(e, "text"), most)
+    )
+}
+
+pub fn comments(i: &Value, clock: Clock) -> Vec<String> {
+    let mut lines = Vec::new();
+    for comment in array(i, "comments") {
+        lines.push(format!(
+            "{} {} {}:",
+            comment["number"],
+            clock.day(&comment["at"]),
+            comment["user"].as_str().map_or("old ledger", name)
+        ));
+        lines.extend(inside(word(comment, "text")));
+    }
+    if lines.is_empty() {
+        lines.push("no comments".into());
+    }
+    lines
+}
+
+/// One line a change: `48213 12-31 14:50 pm set_state T1213 (why): state: doing → blocked`
+pub fn history(found: &Value, clock: Clock, cut: &Cut) -> Vec<String> {
+    const COUNTERS: [&str; 10] = [
+        "version",
+        "field_versions",
+        "changed",
+        "number",
+        "item",
+        "at",
+        "user",
+        "run",
+        "since",
+        "duty",
+    ];
+    let value = |v: &Value| match v {
+        Value::String(s) => cut.text(s, 50),
+        Value::Null => "–".into(),
+        // Every number of this size is a time.
+        Value::Number(n) if n.as_i64().is_some_and(|n| n > 1_000_000_000) => clock.day(v),
+        other => other.to_string(),
+    };
+    let row = |row: &Value, of: &str| -> Vec<String> {
+        let key = row["key"]["id"]
+            .as_str()
+            .or(row["key"]["item"].as_str())
+            .filter(|k| *k != of)
+            .map(|k| format!("{k} "))
+            .unwrap_or_default();
+        match (row["before"].as_object(), row["after"].as_object()) {
+            (Some(before), Some(after)) => {
+                let fields = after
+                    .iter()
+                    .filter(|(n, _)| !COUNTERS.contains(&n.as_str()));
+                fields
+                    .map(|(n, v)| {
+                        format!(
+                            "{key}{n}: {} → {}",
+                            value(before.get(n).unwrap_or(&Value::Null)),
+                            value(v)
+                        )
+                    })
+                    .collect()
+            }
+            (None, Some(after)) => {
+                let words = ["text", "target", "pattern", "on_item", "title", "rule"]
+                    .iter()
+                    .find_map(|n| after.get(*n)?.as_str())
+                    .map(|t| format!(" {}", cut.text(t, 80)))
+                    .unwrap_or_default();
+                vec![format!("+ {}{words}", word(row, "table"))]
+            }
+            _ => vec![format!("- {}", word(row, "table"))],
+        }
+    };
+    let line = |c: &Value| {
+        let of = word(c, "item");
+        let whom = c["for_user"]
+            .as_str()
+            .map(|u| format!(" for {u}"))
+            .unwrap_or_default();
+        let why = c["reason"]
+            .as_str()
+            .map(|r| format!(" ({})", cut.text(r, 80)))
+            .unwrap_or_default();
+        let parts: Vec<_> = array(c, "fields").iter().flat_map(|r| row(r, of)).collect();
+        format!(
+            "{} {} {}{whom} {} {of}{why}: {}",
+            c["seq"],
+            clock.day(&c["at"]),
+            name(word(c, "user")),
+            word(c, "verb"),
+            cut.text(&parts.join("; "), 160)
+        )
+    };
+    let lines: Vec<_> = array(found, "changes").iter().map(line).collect();
+    if lines.is_empty() {
+        vec!["nothing was changed".into()]
+    } else {
+        lines
+    }
+}
+
+pub fn team(found: &Value, clock: Clock, retired: bool) -> Vec<String> {
+    let users: Vec<_> = array(found, "users")
+        .iter()
+        .filter(|u| u["kind"] == "agent" && (retired || u["state"] != "retired"))
+        .collect();
+    let line = |u: &&Value| {
+        let what = match word(u, "state") {
+            "free" if u["free_since"].is_null() => "free".into(),
+            "free" => format!("free since {}", clock.day(&u["free_since"])),
+            "retired" => "retired".into(),
+            state => format!(
+                "{} {}{}",
+                word(u, "step"),
+                word(u, "duty"),
+                if state == "waiting" {
+                    ", in review"
+                } else {
+                    ""
+                }
+            ),
+        };
+        let sign = u["sign"]
+            .as_str()
+            .map(|s| format!("  ⚠ {s}"))
+            .unwrap_or_default();
+        format!("{:<14} {:<20} {what}{sign}", word(u, "id"), word(u, "role"))
+    };
+    let mut lines: Vec<_> = users.iter().map(line).collect();
+    let count = |state: &str| users.iter().filter(|u| u["state"] == state).count();
+    lines.push(format!(
+        "team {} · working {} · waiting {} · free {}",
+        users.len() - count("retired"),
+        count("working"),
+        count("waiting"),
+        count("free")
+    ));
+    lines
+}
+
+pub fn user(u: &Value, clock: Clock) -> Vec<String> {
+    let mut lines = vec![format!(
+        "{} {} · {} · {}",
+        word(u, "id"),
+        word(u, "name"),
+        word(u, "role"),
+        word(u, "state")
+    )];
+    lines.extend(u["step"].as_str().map(|s| {
+        format!(
+            "  {s} · {} · since {}",
+            word(u, "duty"),
+            clock.day(&u["since"])
+        )
+    }));
+    lines.extend(u["run"].as_str().map(|r| {
+        format!(
+            "  run {r} · agent {} · last activity {}",
+            u["agent_id"].as_str().unwrap_or("not known"),
+            clock.day(&u["last_activity"])
+        )
+    }));
+    lines.extend(
+        u["retire_reason"]
+            .as_str()
+            .map(|w| format!("  retired {}: {w}", clock.day(&u["retired"]))),
+    );
+    lines
+}
+
+fn warnings(value: &Value) -> impl Iterator<Item = String> {
+    array(value, "warnings")
+        .iter()
+        .filter_map(Value::as_str)
+        .map(|w| format!("  ! {w}"))
+}
+
+pub fn wake(w: &Value, clock: Clock, cut: &Cut) -> Vec<String> {
+    let load = &w["load"];
+    let reviews: Vec<_> = load["reviews"]
+        .as_object()
+        .into_iter()
+        .flatten()
+        .map(|(role, n)| format!("{role} {n}"))
+        .collect();
+    let found = array(w, "lines");
+    let reviews = if reviews.is_empty() {
+        "none".into()
+    } else {
+        reviews.join(", ")
+    };
+    let mut lines = vec![format!(
+        "wake {}: {} lines · in work {} · through, not pushed {} · reviews waiting: {reviews}",
+        clock.time(&w["at"]),
+        found.len(),
+        load["in_work"],
+        load["through"]
+    )];
+    lines.extend(warnings(w));
+    lines.extend(found.iter().map(|l| {
+        let what = format!("{} {}", word(l, "item"), word(l, "key"));
+        let since = if l["since"].is_null() {
+            String::new()
+        } else {
+            clock.day(&l["since"])
+        };
+        format!(
+            "{:<9} {:<18} {since:<11}  {}",
+            word(l, "kind"),
+            what.trim(),
+            cut.text(word(l, "text"), 200)
+        )
+    }));
+    lines
+}
+
+/// Each kind has its share of the 40 lines.
+pub fn next(n: &Value, points: bool, cut: &Cut) -> Vec<String> {
+    let line = |t: &Value| {
+        let first = if t["first"].is_null() {
+            ""
+        } else {
+            "first · "
+        };
+        let mut parts = String::new();
+        if points {
+            let marks = if t["marks"].is_null() {
+                "no marks".into()
+            } else {
+                ["c", "m", "r", "g", "u"]
+                    .map(|k| number(&t["marks"][k]))
+                    .join("/")
+            };
+            let more = [("inherited", ", inherited"), ("written", ", written")]
+                .iter()
+                .filter(|(k, _)| t[*k] == true)
+                .map(|(_, w)| *w)
+                .collect::<String>();
+            parts = format!(
+                " [{marks}, own {}, order {}, {} h{more}]",
+                number(&t["own"]),
+                number(&t["order"]),
+                number(&t["hours"])
+            );
+        }
+        format!(
+            "  {:<6} {:>5}{parts}  {first}{} · {}",
+            word(t, "id"),
+            number(&t["points"]),
+            cut.text(word(t, "action"), 150),
+            cut.text(title(t), 60)
+        )
+    };
+    let mut lines = Vec::new();
+    let alone = array(n, "ready").is_empty() && array(n, "refused").is_empty();
+    for (name, head, most) in [
+        ("in_work", "in work", if alone { 36 } else { 15 }),
+        ("ready", "can be begun", 12),
+        ("refused", "a dispatch would be refused", 8),
+    ] {
+        let tasks = array(n, name);
+        if !tasks.is_empty() {
+            let most = cut.rows(tasks.len(), most);
+            let shown = if tasks.len() > most {
+                format!(", the first {most}")
+            } else {
+                String::new()
+            };
+            lines.push(format!("{head}: {}{shown}", tasks.len()));
+            lines.extend(tasks.iter().take(most).map(line));
+        }
+    }
+    lines.push(format!(
+        "in work and not through all steps: {}",
+        n["not_through"]
+    ));
+    lines
+}
+
+pub fn sprint(s: &Value, clock: Clock, cut: &Cut) -> Vec<String> {
+    let f = &s["figures"];
+    let reached = match s["reached"].as_i64() {
+        Some(1) => " (reached)",
+        Some(_) => " (not reached)",
+        None => "",
+    };
+    let percent = f["completion"]
+        .as_i64()
+        .map_or("-".into(), |c| format!("{c} %"));
+    let mut lines = vec![
+        format!(
+            "{} · {} · {} to {}",
+            word(s, "id"),
+            word(s, "state"),
+            clock.day(&s["from"]),
+            clock.day(&s["to"])
+        ),
+        format!(
+            "  goal: {}{reached}",
+            s["goal"].as_str().unwrap_or("none yet")
+        ),
+        format!(
+            "  chosen {} · done of them {} ({percent}) · added {} · done, not chosen {} · back {} · dropped {}",
+            f["chosen"],
+            f["done_of_chosen"],
+            f["added"],
+            f["done_not_chosen"],
+            f["back"],
+            f["dropped"]
+        ),
+    ];
+    let deliveries: Vec<_> = array(s, "deliveries")
+        .iter()
+        .filter_map(Value::as_str)
+        .collect();
+    if !deliveries.is_empty() {
+        lines.push(format!("  pushed: {}", deliveries.join(", ")));
+    }
+    lines.extend(array(s, "tasks").iter().map(|t| {
+        let red = t["red"]
+            .as_str()
+            .map(|r| format!(" · red: {}", cut.text(r, 80)))
+            .unwrap_or_default();
+        format!(
+            "  {:<6} {:<6} {:<11} {}{red}",
+            word(t, "task"),
+            word(t, "chosen"),
+            t["outcome"].as_str().unwrap_or(word(t, "state")),
+            cut.text(title(t), 60)
+        )
+    }));
+    lines.extend(warnings(s));
+    let proposed = array(s, "proposed");
+    if !proposed.is_empty() {
+        lines.push(format!(
+            "  proposed ({}):",
+            s["size"]
+                .as_i64()
+                .map_or("no sprint before".into(), |n| format!(
+                    "the last ones finished {n}"
+                ))
+        ));
+        lines.extend(proposed.iter().map(|p| {
+            format!(
+                "    {:<6} {:>5} points, {}",
+                word(p, "id"),
+                number(&p["points"]),
+                word(p, "state")
+            )
+        }));
+    }
+    lines
+}
+
+pub fn delivery(d: &Value, clock: Clock, cut: &Cut) -> Vec<String> {
+    let when = if d["pushed"].is_null() {
+        format!("hard stop {}", clock.day(&d["stop_at"]))
+    } else {
+        format!("pushed {} {}", clock.day(&d["pushed"]), word(d, "commit"))
+    };
+    let mut lines = vec![format!(
+        "{} · {} · {when}",
+        word(d, "id"),
+        state(word(d, "state"))
+    )];
+    lines.extend(array(d, "steps").iter().map(|s| {
+        format!(
+            "  {:<8} {:<9} {} · round {}",
+            word(s, "id"),
+            word(s, "key"),
+            word(s, "state"),
+            s["round"]
+        )
+    }));
+    lines.extend(array(d, "tasks").iter().map(|t| {
+        let red = t["red"]
+            .as_str()
+            .map(|r| {
+                format!(
+                    " · {} ({})",
+                    cut.text(r, 80),
+                    cut.text(word(t, "cause"), 60)
+                )
+            })
+            .unwrap_or_default();
+        format!(
+            "  {:<6} {:<11} {:<9} {}{red}",
+            word(t, "task"),
+            word(t, "state"),
+            state(t["outcome"].as_str().unwrap_or("in it")),
+            cut.text(title(t), 60)
+        )
+    }));
+    lines
+}
+
+/// `1 b307 ...`: a problem with its one action.
+pub fn problems(found: &Value, clock: Clock, cut: &Cut) -> Vec<String> {
+    let line = |p: &Value| {
+        let taken = p["taken_by"]
+            .as_str()
+            .map(|u| format!(" (with {u})"))
+            .unwrap_or_default();
+        format!(
+            "{:<4} {:<10} {}  {}{taken} → {}",
+            p["number"],
+            word(p, "kind"),
+            clock.time(&p["since"]),
+            cut.text(word(p, "words"), 220),
+            word(p, "action")
+        )
+    };
+    let lines: Vec<_> = array(found, "problems").iter().map(line).collect();
+    if lines.is_empty() {
+        vec!["nothing is wrong".into()]
+    } else {
+        lines
+    }
+}
+
+fn run_of(r: &Value, clock: Clock, cut: &Cut) -> String {
+    format!(
+        "{:<22} since {}  {}",
+        word(r, "name"),
+        clock.time(&r["began"]),
+        cut.text(word(r, "command"), 90)
+    )
+}
+
+pub fn machines(m: &Value, clock: Clock, cut: &Cut) -> Vec<String> {
+    let all = array(m, "machines");
+    let spent = m["spent"]
+        .as_f64()
+        .map(|s| format!(" · {s:.1} USD today"))
+        .unwrap_or_default();
+    let reported = if m["reported"].is_null() {
+        "never reported".into()
+    } else {
+        format!("reported {}", clock.time(&m["reported"]))
+    };
+    let mut lines = vec![format!("{} machines · {reported}{spent}", all.len())];
+    for one in all {
+        let signs = [
+            ("starting", "starting"),
+            ("drained", "drained"),
+            ("full_test", "full test"),
+        ];
+        let mut signs: Vec<_> = signs
+            .iter()
+            .filter(|(n, _)| one[*n] == true)
+            .map(|(_, w)| (*w).to_owned())
+            .collect();
+        signs.extend(one["held_for"].as_str().map(|h| format!("held for {h}")));
+        if one["answers"] != true {
+            signs.push("NO ANSWER".into());
+        }
+        lines.push(format!(
+            "{:<20} {:>2} cores  {:>3} % full  load {:>5}  disk {:>3} GB free  {:>3} min left  {}",
+            word(one, "id"),
+            one["size"],
+            number(&one["full"]),
+            number(&one["load"]),
+            one["disk_free_gb"]
+                .as_f64()
+                .map_or("-".into(), |d| format!("{d:.0}")),
+            one["left"],
+            signs.join(", ")
+        ));
+        lines.extend(
+            array(one, "runs")
+                .iter()
+                .map(|r| format!("  {}", run_of(r, clock, cut))),
+        );
+    }
+    lines.extend(queue(m, clock, cut));
+    let problems_ = array(m, "problems");
+    if !problems_.is_empty() {
+        lines.push(format!("problems {}", problems_.len()));
+        lines.extend(problems(m, clock, cut).iter().map(|l| format!("  {l}")));
+    }
+    lines
+}
+
+fn queue(m: &Value, clock: Clock, cut: &Cut) -> Vec<String> {
+    let waiting = array(m, "queue");
+    let line = |w: &Value| {
+        format!(
+            "  {} {:<20} since {}  {}: {}",
+            w["place"],
+            word(w, "name"),
+            clock.time(&w["asked"]),
+            cut.text(word(w, "command"), 60),
+            cut.text(word(w, "reason"), 160)
+        )
+    };
+    let head = (!waiting.is_empty()).then(|| format!("waiting {}", waiting.len()));
+    head.into_iter().chain(waiting.iter().map(line)).collect()
+}
+
+pub fn tests(t: &Value, clock: Clock, cut: &Cut) -> Vec<String> {
+    let mut lines = queue(t, clock, cut);
+    lines.extend(array(t, "tests").iter().map(|r| {
+        let end = match (
+            r["ended"].as_i64(),
+            r["gone"].is_null(),
+            r["began"].as_i64(),
+        ) {
+            (Some(end), _, began) => format!(
+                "{} min, {}",
+                (end - began.unwrap_or(end) + 59) / 60,
+                r["exit_code"]
+                    .as_i64()
+                    .map_or("end not known".into(), |c| format!("exit {c}"))
+            ),
+            (None, false, _) => "killed".into(),
+            (None, true, Some(_)) => "running".into(),
+            (None, true, None) => "waiting".into(),
+        };
+        format!(
+            "{} {:<20} {:<19} {end:<18} {}",
+            clock.day(&r["asked"]),
+            word(r, "name"),
+            r["machine"].as_str().unwrap_or("-"),
+            cut.text(word(r, "command"), 80)
+        )
+    }));
+    if lines.is_empty() {
+        vec!["no test in the last day".into()]
+    } else {
+        lines
+    }
+}
+
+/// Everything a new agent needs, in the order in which it needs it (DESIGN.md, 2.3). What the user said and the last return
+/// stand there whole, however long; each other part has its share of the 80 lines.
+pub fn brief(b: &Value, clock: Clock, token: &str, cut: &Cut) -> Vec<String> {
+    let mut lines = vec![
+        format!(
+            "You are {} ({}, {}), run {}.",
+            word(b, "name"),
+            word(b, "user"),
+            word(b, "role"),
+            word(b, "run")
+        ),
+        format!("Give this with every command: {PATH} -t {token}"),
+    ];
+    let Some(step) = b["step"].as_str() else {
+        lines.push("You have no step now.".into());
+        return lines;
+    };
+    let item = &b["item"];
+    lines.push(format!(
+        "{step} {} · {} · round {} · {} · since {}",
+        word(b, "key"),
+        word(b, "duty"),
+        b["round"],
+        word(b, "state"),
+        clock.day(&b["since"])
+    ));
+    lines.push(format!(
+        "{} {} · {} · {} h",
+        word(item, "id"),
+        word(item, "title"),
+        word(item, "state"),
+        number(&item["estimate_h"])
+    ));
+    for (name, words) in [("first", "First"), ("priority_told", "Priority")] {
+        if let Some(told) = item[name].as_str() {
+            lines.push(format!("{words}, in the words of the user: {told}"));
+        }
+    }
+    let mut part = |head: String, words: &str, most: usize| {
+        let all = inside(words);
+        let shown = cut.rows(all.len(), most);
+        if !all.is_empty() {
+            lines.push(head);
+            lines.extend(all.iter().take(shown).cloned());
+        }
+        if all.len() > shown {
+            lines.push(format!("  … {} more lines", all.len() - shown));
+        }
+    };
+    let last = &b["last_return"];
+    part(
+        format!("## Brief (version {})", b["brief"]["version"]),
+        word(&b["brief"], "text"),
+        16,
+    );
+    let (user, others): (Vec<_>, Vec<_>) = array(b, "comments")
+        .iter()
+        .partition(|c| c["user"] == "human");
+    for comment in user {
+        let head = format!(
+            "## The user, {} (comment {})",
+            clock.day(&comment["at"]),
+            comment["number"]
+        );
+        part(head, word(comment, "text"), usize::MAX);
+    }
+    part(
+        format!("## Where it stands (version {})", b["stands"]["version"]),
+        word(&b["stands"], "text"),
+        10,
+    );
+    part(
+        format!(
+            "## Last return, by {} {}",
+            word(last, "user"),
+            clock.day(&last["at"])
+        ),
+        word(last, "text"),
+        usize::MAX,
+    );
+    part(
+        "## The common cause of the returns".into(),
+        word(last, "cause"),
+        usize::MAX,
+    );
+    let tree = &b["tree"];
+    if tree["there"] == true {
+        lines.push(format!("## Worktree {}", word(tree, "folder")));
+        lines.push(format!(
+            "  branch {} · {} · {} files uncommitted",
+            word(tree, "branch"),
+            cut.text(word(tree, "commit"), 80),
+            tree["uncommitted"]
+        ));
+    } else if !tree.is_null() {
+        lines.push(format!(
+            "## Worktree {}: it is not there",
+            word(tree, "folder")
+        ));
+    }
+    let list = |name: &str, field: &str| {
+        let mut all: Vec<_> = array(b, name).iter().map(|v| word(v, field)).collect();
+        all.dedup(); // the task and a step of it can have the same link
+        all.join(", ")
+    };
+    for (head, words) in [
+        ("## Claims", list("claims", "pattern")),
+        ("## Links", list("links", "target")),
+    ] {
+        if !words.is_empty() {
+            lines.push(format!("{head}: {}", cut.text(&words, 600)));
+        }
+    }
+    let left_out = b["comments_left_out"].as_i64().unwrap_or(0);
+    if left_out > 0 {
+        cut.used.set(true);
+    }
+    let comments: Vec<_> = others.iter().map(|c| entry(c, clock, cut, 300)).collect();
+    let log: Vec<_> = array(b, "log")
+        .iter()
+        .map(|e| entry(e, clock, cut, 160))
+        .collect();
+    let test = |t: &Value| {
+        let code = t["exit_code"]
+            .as_i64()
+            .map(|c| format!(" with {c}"))
+            .unwrap_or_default();
+        let on = t["machine"]
+            .as_str()
+            .map(|m| format!(" on {m}"))
+            .unwrap_or_default();
+        format!(
+            "  {} {}{code}{on}: {}",
+            clock.day(&t["asked"]),
+            word(t, "state"),
+            cut.text(word(t, "command"), 100)
+        )
+    };
+    let tests = array(b, "tests");
+    let shown = cut.rows(tests.len(), 3);
+    let tests: Vec<_> = tests.iter().take(shown).map(test).collect();
+    let comments_head = if left_out > 0 {
+        format!("## Comments of the others, {left_out} older ones left out")
+    } else {
+        "## Comments of the others".into()
+    };
+    let log_head = if b["log_left_out"].as_i64().unwrap_or(0) > 0 {
+        cut.used.set(true);
+        "## Log, the last lines"
+    } else {
+        "## Log"
+    };
+    for (head, rows) in [
+        (comments_head.as_str(), comments),
+        (log_head, log),
+        ("## Test runs", tests),
+    ] {
+        if !rows.is_empty() {
+            lines.push(head.into());
+            lines.extend(rows);
+        }
+    }
+    lines.push(match (word(b, "duty"), word(b, "state")) {
+        ("author", "review") => "Next: it is in review, wait.".into(),
+        ("author", "doing") => "Next: go on. pm submit \"<commit, counts, logs>\" hands it over; keep where it stands current: pm stands -".into(),
+        ("author", _) => "Next: pm start. Keep where it stands current: pm stands -".to_owned(),
+        _ => "Next: pm start, then pm pass \"<what you read>\" or pm return \"<points>\".".into(),
+    });
+    lines
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn times_of_the_machine() {
+        let tokyo = Clock(9 * 3600);
+        assert_eq!(
+            (
+                tokyo.day(&json!(1_798_700_000)),
+                tokyo.time(&json!(1_798_700_000))
+            ),
+            ("12-31 15:53".into(), "15:53".into())
+        );
+        assert_eq!(
+            (
+                tokyo.day(&json!(1_798_730_000)),
+                Clock(0).day(&json!(1_835_395_200))
+            ),
+            ("01-01 00:13".into(), "02-29 00:00".into())
+        );
+        assert_eq!(tokyo.time(&Value::Null), "--:--");
+    }
+
+    #[test]
+    fn what_can_be_begun_is_not_pushed_out_by_what_is_in_work() {
+        let many = |n: i64| -> Vec<Value> {
+            (1..=n)
+                .map(|i| json!({ "id": format!("T{i:04}") }))
+                .collect()
+        };
+        let found = json!({ "in_work": many(46), "ready": many(20), "refused": many(9), "not_through": 30 });
+        let shown = |all: bool, found: &Value| {
+            let cut = Cut::new(all, "pm next --all");
+            cut.lines(next(found, false, &cut), 40)
+        };
+        let lines = shown(false, &found);
+        assert_eq!(lines.len(), 40);
+        for line in [
+            "in work: 46, the first 15",
+            "can be begun: 20, the first 12",
+            "a dispatch would be refused: 9, the first 8",
+            "… more of what ends with … : pm next --all",
+        ] {
+            assert!(lines.iter().any(|l| l == line), "{lines:#?}");
+        }
+        assert_eq!(shown(true, &found).len(), 46 + 20 + 9 + 4);
+        assert_eq!(shown(false, &json!({ "in_work": many(46) })).len(), 39);
+    }
+
+    /// Puts a long text of several lines, each with another end, into every field of a value which is a text.
+    fn lengthen(value: &mut Value, ends: &mut Vec<String>) {
+        match value {
+            Value::String(text) if text.starts_with('?') => {
+                let end = format!("END{}.", ends.len());
+                *text = format!("{}\nsecond line\n{end}", "long words ".repeat(80));
+                ends.push(end);
+            }
+            Value::Array(all) => all.iter_mut().for_each(|v| lengthen(v, ends)),
+            Value::Object(all) => all.values_mut().for_each(|v| lengthen(v, ends)),
+            _ => {}
+        }
+    }
+
+    /// Every view: a text which is not there to its end is told, with the command; that command shows every text to its end.
+    #[test]
+    fn no_text_is_cut_without_the_way_to_the_rest() {
+        let clock = Clock(0);
+        let entries = |user: &str, n: usize| {
+            vec![json!({ "user": user, "text": "?", "at": 1, "number": 1 }); n]
+        };
+        let change = |fields: Value| json!({ "seq": 1, "at": 1, "user": "pm", "verb": "x", "item": "T0001", "reason": "?", "fields": [fields] });
+        type View = Box<dyn Fn(&Value, &Cut) -> Vec<String>>;
+        let views: Vec<(&str, Value, View)> = vec![
+            (
+                "item",
+                json!({ "sections": [{ "name": "Brief", "text": "?" }], "reviews": [{ "kind": "step", "text": "?" }], "comments": entries("pm", 12), "log": entries("pm", 12) }),
+                Box::new(move |v, c| item(v, clock, c)),
+            ),
+            (
+                "history",
+                json!({ "changes": [
+                    change(json!({ "table": "task", "key": { "item": "T0001" }, "before": { "a": "?" }, "after": { "a": "?" } })),
+                    change(json!({ "table": "entry", "before": null, "after": { "text": "?" } })),
+                ] }),
+                Box::new(move |v, c| history(v, clock, c)),
+            ),
+            (
+                "wake",
+                json!({ "lines": [{ "kind": "RED", "text": "?" }] }),
+                Box::new(move |v, c| wake(v, clock, c)),
+            ),
+            (
+                "next",
+                json!({ "ready": [{ "id": "T0001", "action": "?", "title": "?" }] }),
+                Box::new(|v, c| next(v, false, c)),
+            ),
+            (
+                "machines",
+                json!({ "machines": [{ "id": "i-1", "answers": true, "runs": [{ "name": "t1", "command": "?" }] }], "queue": [{ "command": "?", "reason": "?" }], "problems": [{ "words": "?" }] }),
+                Box::new(move |v, c| machines(v, clock, c)),
+            ),
+            (
+                "tests",
+                json!({ "tests": [{ "command": "?" }] }),
+                Box::new(move |v, c| tests(v, clock, c)),
+            ),
+            (
+                "sprint",
+                json!({ "goal": "?", "tasks": [{ "title": "?", "red": "?" }] }),
+                Box::new(move |v, c| sprint(v, clock, c)),
+            ),
+            (
+                "delivery",
+                json!({ "tasks": [{ "title": "?", "red": "?", "cause": "?" }] }),
+                Box::new(move |v, c| delivery(v, clock, c)),
+            ),
+            (
+                "brief",
+                json!({
+                    "step": "T0001.1", "item": { "id": "T0001", "first": "?" }, "brief": { "text": "?" }, "stands": { "text": "?" },
+                    "last_return": { "text": "?", "cause": "?" }, "tree": { "there": true, "commit": "?" }, "links": [{ "target": "?" }],
+                    "comments": ([entries("pm", 1), entries("human", 7)].concat()), "log": entries("pm", 3), "tests": vec![json!({ "command": "?" }); 5],
+                }),
+                Box::new(move |v, c| brief(v, clock, "t", c)),
+            ),
+        ];
+        for (name, mut value, view) in views {
+            let mut ends = Vec::new();
+            lengthen(&mut value, &mut ends);
+            let shown = |all: bool, most: usize| {
+                let cut = Cut::new(all, "THE COMMAND");
+                cut.lines(view(&value, &cut), most).join("\n")
+            };
+            let (part, all) = (shown(false, usize::MAX), shown(true, 1));
+            assert!(
+                ends.iter().any(|e| !part.contains(e)),
+                "{name} cuts nothing here"
+            );
+            assert!(part.ends_with("THE COMMAND"), "{name}: {part}");
+            for end in &ends {
+                assert!(all.contains(end), "{name}: --all lacks {end}: {all}");
+            }
+            assert!(
+                !all.contains("THE COMMAND") && !all.contains('…'),
+                "{name}: {all}"
+            );
+            if name == "brief" {
+                let words = [
+                    &value["last_return"]["text"],
+                    &value["last_return"]["cause"],
+                    &value["item"]["first"],
+                ];
+                let user = value["comments"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .filter(|c| c["user"] == "human")
+                    .map(|c| &c["text"]);
+                for whole in words.into_iter().chain(user) {
+                    let end = whole.as_str().unwrap().lines().last().unwrap();
+                    assert!(
+                        part.contains(end),
+                        "what the user said and the last return stand whole: {end}"
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn long_texts_are_cut_with_a_sign() {
+        let cut = Cut::new(false, "x");
+        assert_eq!(cut.text("\n abc \n", 5), "abc");
+        assert!(cut.lines(vec!["a".into()], 1) == ["a"]);
+        assert_eq!(
+            (cut.text("a\nb", 10), cut.text("abcdef", 3)),
+            ("a…".into(), "abc…".into())
+        );
+        assert_eq!(
+            cut.lines(vec!["a".into(); 3], 1),
+            ["a", "… 2 more lines: x"]
+        );
+    }
+}

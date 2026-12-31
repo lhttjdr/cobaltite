@@ -590,6 +590,18 @@ scope = "MF"
 what = "whatdidntIUnderstand of a message name with upper case letters"
 searched = "clbase25 of the class library reference of Server Express 2.0 and 4.0 SP2, and OOCTRL(+F) (optrbl of Server Express 4.0 SP2), which does not tell whether it folds a name in an item"
 
+[UOO134]
+name = "unspecified.objects.copy-with-open-file"
+class = "unknown"
+scope = "MF"
+what = "whether the copy of an object has the file open which the object has open"
+searched = "basicCopy and copy (clbase03, clbase0d) of the class library reference of Server Express 2.0 and 4.0 SP2, Files in OO Programs (opclap of Server Express 4.0 SP2), HRLHLHCPRO01U962 and HRLHLHCPRO01U955, which tell the state of a new object alone, base.cbl of Personal COBOL for Windows 1.1 and the web; docs/evidence/README.md#mf-copy-of-object-with-open-file"
+values = ["closed"]
+
+[UOO134.unguaranteed]
+value = "closed"
+why = "the copy has connectors of its own, as each object (opclap), and they are as those of an object which was just made; no page tells it of a copy"
+
 [retired]
 UOO061 = "merged into UOO001 (T0363): the same question, a SortedCollection after addNoSort and before reSort"
 UOO121 = "not a point (T0363): a collection of values always has an element there, as element_in makes one for each part of a template and iteration refuses an Array element which atPut did not store (UOO026); the arm is unreachable!"

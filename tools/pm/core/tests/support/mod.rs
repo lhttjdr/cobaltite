@@ -1,0 +1,399 @@
+//! A store with the roles of `roles.toml`, templates of its own and a clock which only the test moves.
+#![allow(dead_code)]
+
+use pm_api::*;
+use pm_core::{Agents, Config, Places, Store, Tables, dump, replay};
+use serde_json::{Value, json};
+use std::path::PathBuf;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicI64, Ordering};
+
+pub const START: i64 = 1_798_700_000;
+
+/// As `software`, with a check which is a file.
+pub const TEMPLATE: &str = r#"
+name = "software"
+label = "x"
+finish = "push"
+change_files = ["code"]
+step = [
+  { key = "study", label = "Study", progress = 10, author = ["task-investigator"], reviewer = ["feasibility-checker"], skip_if_small = true },
+  { key = "design", label = "Design", progress = 40, author = ["internal-designer", "feasibility-checker"], reviewer = ["design-reviewer"], fault = ["study", "design"], reopen = true },
+  { key = "code", label = "Code", progress = 75, author = ["runtime-engineer", "java-engineer"], reviewer = ["rules-reviewer"], check = [{ at = "submit", file = "selfcheck/{task}-code.tsv", message = "Write it." }] },
+  { key = "unit", label = "Test", progress = 95, author = ["runtime-engineer", "java-engineer"], reviewer = ["test-reviewer"], fault = ["design", "code"], fault_required = true },
+]
+apart = [
+  { duties = ["design:author", "code:author"], unless_small = true },
+  { duties = ["study:reviewer", "design:reviewer"], unless_small = true },
+  { duties = ["design:author", "unit:reviewer"] },
+]
+"#;
+/// Two steps by one role, nothing to be read, done without a push.
+pub const PLAIN: &str = r#"
+name = "plain"
+label = "x"
+finish = "direct"
+step = [
+  { key = "do", label = "Do", progress = 50, author = ["helper", "java-engineer"] },
+  { key = "verify", label = "Verify", progress = 95, reviewer = ["test-reviewer"], fault = ["do"], fault_required = true },
+]
+"#;
+pub const DOCS: &str = include_str!("../../../templates/docs.toml");
+pub const DELIVERY: &str = include_str!("../../../templates/delivery.toml");
+pub const SPRINT: &str = include_str!("../../../templates/sprint.toml");
+pub const ROLES: &str = include_str!("../../../roles.toml");
+
+pub struct Test {
+    pub store: Store,
+    pub path: PathBuf,
+    pub now: Arc<AtomicI64>,
+    pub folder: tempfile::TempDir,
+    /// The ledger of files which it follows, when it does.
+    pub ledger: Option<PathBuf>,
+}
+
+pub fn from<T: serde::de::DeserializeOwned>(value: Value) -> T {
+    serde_json::from_value(value).unwrap()
+}
+
+pub fn dispatch(step: &str) -> Request {
+    Request::Dispatch {
+        dispatch: Dispatch {
+            step: step.into(),
+            ..Dispatch::default()
+        },
+    }
+}
+
+pub fn dispatch_as(step: &str, role: &str) -> Request {
+    Request::Dispatch {
+        dispatch: Dispatch {
+            step: step.into(),
+            role: Some(role.into()),
+            ..Dispatch::default()
+        },
+    }
+}
+
+pub fn dispatch_to(step: &str, user: &str) -> Request {
+    Request::Dispatch {
+        dispatch: Dispatch {
+            step: step.into(),
+            user: Some(user.into()),
+            ..Dispatch::default()
+        },
+    }
+}
+
+pub fn start(step: &str) -> Request {
+    Request::Start { step: step.into() }
+}
+
+pub fn submit(step: &str) -> Request {
+    Request::Submit {
+        step: step.into(),
+        submit: Submit {
+            what: "9e041c978, 4 rows".into(),
+            commits: vec!["9e041c978".into()],
+            for_user: None,
+            confirm: vec![],
+        },
+    }
+}
+
+pub fn pass(step: &str) -> Request {
+    Request::Pass {
+        step: step.into(),
+        what: "read all".into(),
+    }
+}
+
+pub fn give_back(step: &str, fault: Option<&str>) -> Request {
+    Request::Return {
+        step: step.into(),
+        points: "row 3 is wrong".into(),
+        fault: fault.map(Into::into),
+    }
+}
+
+pub fn state(item: &str, to: TaskState, why: Option<&str>) -> Request {
+    Request::SetState {
+        item: item.into(),
+        to,
+        why: why.map(Into::into),
+        until: None,
+    }
+}
+
+pub fn set(item: &str, fields: Value) -> Request {
+    Request::SetFields {
+        item: item.into(),
+        set: from(fields),
+    }
+}
+
+pub fn task(fields: Value) -> Request {
+    let mut all = json!({ "title": "Threads", "template": "software" });
+    all.as_object_mut()
+        .unwrap()
+        .extend(fields.as_object().unwrap().clone());
+    Request::NewTask { task: from(all) }
+}
+
+pub fn log(item: &str, text: &str) -> Request {
+    Request::Log {
+        item: item.into(),
+        text: text.into(),
+    }
+}
+
+pub fn claim(item: &str, pattern: &str) -> Request {
+    Request::AddClaim {
+        item: item.into(),
+        pattern: pattern.into(),
+    }
+}
+
+impl Test {
+    /// No roles, no templates: as the service finds a new database.
+    pub fn empty() -> Test {
+        let folder = tempfile::tempdir().unwrap();
+        let path = folder.path().join("pm.db");
+        let now = Arc::new(AtomicI64::new(START));
+        let clock = now.clone();
+        let config = Config {
+            places: Places {
+                ledger: folder.path().join("ledger"),
+                repository: folder.path().join("repository"),
+                programs: folder.path().join("checks"),
+            },
+            agents: Agents(folder.path().join("projects")),
+        };
+        std::fs::create_dir_all(folder.path().join("ledger/selfcheck")).unwrap();
+        std::fs::create_dir_all(folder.path().join("ledger/it")).unwrap();
+        let store = Store::open_with_clock(&path, Box::new(move || clock.load(Ordering::SeqCst)))
+            .unwrap()
+            .with(config);
+        Test {
+            store,
+            path,
+            now,
+            folder,
+            ledger: None,
+        }
+    }
+
+    pub fn new() -> Test {
+        let mut test = Test::empty();
+        test.done("server", Request::LoadRoles { text: ROLES.into() });
+        for text in [TEMPLATE, PLAIN, DOCS, DELIVERY, SPRINT] {
+            test.done("server", Request::LoadTemplate { text: text.into() });
+        }
+        test.done("pm", Request::Hello { take_over: false });
+        test
+    }
+
+    /// With T0001, which has an estimate and a claim, and the proof for its code.
+    pub fn with_task() -> Test {
+        let mut test = Test::new();
+        test.add_task(json!({}));
+        test
+    }
+
+    /// A task which can be dispatched.
+    pub fn add_task(&mut self, fields: Value) -> String {
+        let id = self.done("pm", task(fields)).id;
+        self.done("pm", set(&id, json!({ "version": 1, "estimate_h": 4 })));
+        self.done("pm", claim(&id, &format!("crates/{id}/**")));
+        std::fs::write(
+            self.folder
+                .path()
+                .join(format!("ledger/selfcheck/{id}-code.tsv")),
+            "",
+        )
+        .unwrap();
+        id
+    }
+
+    pub fn later(&self, seconds: i64) {
+        self.now.fetch_add(seconds, Ordering::SeqCst);
+    }
+
+    /// The user as it stands behind its open token.
+    pub fn actor(&self, user: &str) -> Actor {
+        let run = self.team(user)["run"].as_str().map(str::to_owned);
+        Actor {
+            user: user.into(),
+            run,
+        }
+    }
+
+    pub fn send(
+        &mut self,
+        who: &Actor,
+        key: Option<&str>,
+        request: &Request,
+    ) -> Result<Answer, Refusal> {
+        let proof = if key.is_none() {
+            self.store.checks(who, request)?
+        } else {
+            self.store.checks(who, request).ok().flatten()
+        };
+        let proof = proof.map(|c| c.run());
+        self.store.change(who, key, request, proof.as_ref())
+    }
+
+    pub fn change(&mut self, user: &str, request: &Request) -> Result<Answer, Refusal> {
+        let who = self.actor(user);
+        self.send(&who, None, request)
+    }
+
+    pub fn done(&mut self, user: &str, request: Request) -> Answer {
+        self.change(user, &request)
+            .unwrap_or_else(|r| panic!("{user} {request:?}: {r} {:?}", r.details))
+    }
+
+    pub fn refused(&mut self, user: &str, request: Request) -> Refusal {
+        let before = (self.tables(), self.last_change());
+        let refused = self
+            .change(user, &request)
+            .expect_err(&format!("{user} {request:?}"));
+        assert_eq!(
+            (self.tables(), self.last_change()),
+            before,
+            "{user} {request:?} was refused and changed something"
+        );
+        refused
+    }
+
+    /// Dispatches a step, writes it and hands it over; gives its author.
+    pub fn write(&mut self, step: &str, role: &str) -> String {
+        let user = self.done("pm", dispatch_as(step, role)).more["user"]
+            .as_str()
+            .unwrap()
+            .to_owned();
+        self.done(&user, start(step));
+        self.done(&user, submit(step));
+        user
+    }
+
+    /// Dispatches the review of a step and passes it; gives the reviewer.
+    pub fn review(&mut self, step: &str) -> String {
+        let user = self.done("pm", dispatch(step)).more["user"]
+            .as_str()
+            .unwrap()
+            .to_owned();
+        self.done(&user, pass(step));
+        user
+    }
+
+    /// Brings T0001 through its first steps; gives author and reviewer of each.
+    pub fn through(&mut self, task: &str, steps: usize) -> Vec<(String, String)> {
+        let roles = [
+            "task-investigator",
+            "internal-designer",
+            "runtime-engineer",
+            "runtime-engineer",
+        ];
+        (1..=steps)
+            .map(|n| {
+                (
+                    self.write(&format!("{task}.{n}"), roles[n - 1]),
+                    self.review(&format!("{task}.{n}")),
+                )
+            })
+            .collect()
+    }
+
+    /// Brings a task through all steps, to where a delivery takes it.
+    pub fn ready(&mut self, task: &str) {
+        self.through(task, 4);
+        self.done("pm", state(task, TaskState::MergeQueue, None));
+        self.done(
+            "pm",
+            Request::Join {
+                task: task.into(),
+                commit: "abc".into(),
+            },
+        );
+    }
+
+    /// The tables as they are, after a check that the history gives the same.
+    pub fn tables(&self) -> Tables {
+        let reader = self.store.reader().unwrap();
+        let tables = dump(reader.connection()).unwrap();
+        let again = dump(&replay(reader.connection()).unwrap()).unwrap();
+        for (name, rows) in &tables {
+            assert_eq!(
+                rows, &again[name],
+                "the history does not give the table {name}"
+            );
+        }
+        tables
+    }
+
+    pub fn item(&self, id: &str, with: &[&str]) -> Value {
+        self.store.reader().unwrap().item(id, with).unwrap()
+    }
+
+    /// `todo doing …` of the steps of a task.
+    pub fn states(&self, task: &str) -> String {
+        let steps = self.item(task, &["steps"])["steps"].clone();
+        steps
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|s| s["state"].as_str().unwrap())
+            .collect::<Vec<_>>()
+            .join(" ")
+    }
+
+    pub fn team(&self, user: &str) -> Value {
+        let agents = Agents(self.folder.path().join("projects"));
+        let team = self
+            .store
+            .reader()
+            .unwrap()
+            .team(
+                None,
+                &self.store.seen(),
+                &agents,
+                self.now.load(Ordering::SeqCst),
+            )
+            .unwrap();
+        team["users"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|u| u["id"] == user)
+            .cloned()
+            .unwrap_or(Value::Null)
+    }
+
+    pub fn last_change(&self) -> i64 {
+        self.store.reader().unwrap().last_change().unwrap()
+    }
+
+    /// Claude Code says that the agent of a user has ended.
+    pub fn agent_ends(&mut self, user: &str) {
+        let run = self.team(user)["run"].as_str().unwrap().to_owned();
+        let folder = self
+            .folder
+            .path()
+            .join("projects/-home-demo-Workspaces-koopa-rs/s1/subagents");
+        std::fs::create_dir_all(&folder).unwrap();
+        std::fs::write(folder.join(format!("agent-{run}.jsonl")), "").unwrap();
+        std::fs::write(
+            folder.join(format!("agent-{run}.meta.json")),
+            r#"{"finished":true}"#,
+        )
+        .unwrap();
+        self.done(
+            "server",
+            Request::LinkRun {
+                run: run.clone(),
+                agent: run,
+            },
+        );
+    }
+}

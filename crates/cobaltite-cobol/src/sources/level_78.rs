@@ -2,6 +2,7 @@
 //! done line by line, before the program is parsed, so they are found here by their words.
 
 use super::conditional_values::is_name;
+use super::copy_statement::{CopyStatement, Part};
 
 /// A constant of level 78 as it is written.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -13,26 +14,14 @@ pub struct Constant {
     pub may_change: bool,
 }
 
-/// What the words of a program are in.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-enum Within {
-    #[default]
-    Other,
-    /// A description of level 78.
-    Constant,
-    Copy,
-    Replace,
-}
-
-#[derive(Debug, Default)]
+#[derive(Clone, Debug, Default)]
 pub struct Level78 {
-    within: Within,
-    /// Whether the next word starts a sentence.
-    starts: bool,
+    /// Within a description of level 78.
+    in_constant: bool,
     /// Those of the description of level 78 so far, without the level.
     words: Vec<String>,
-    /// Between the `==` of COPY or REPLACE.
-    in_pseudo_text: bool,
+    /// The COPY or REPLACE statement in which the words are.
+    statement: CopyStatement,
     /// After COPY with REPLACING, until a line which is in no copybook.
     copy_replaces: bool,
     /// After REPLACE, until REPLACE OFF.
@@ -41,46 +30,37 @@ pub struct Level78 {
 
 impl Level78 {
     pub fn new() -> Level78 {
-        Level78 { starts: true, ..Level78::default() }
+        Level78::default()
     }
 
     /// Reads the program text of a line, and gives the constants which end in it.
     pub fn line(&mut self, text: &[char], in_copybook: bool) -> Vec<Constant> {
-        if !in_copybook && self.within != Within::Copy {
+        if !in_copybook && !self.statement.is_in_copy() {
             self.copy_replaces = false;
         }
         let mut found = Vec::new();
         for word in words(text) {
-            if word == "==" && matches!(self.within, Within::Copy | Within::Replace) {
-                self.in_pseudo_text = !self.in_pseudo_text;
-                continue;
-            }
-            if self.in_pseudo_text {
-                continue;
-            }
-            if word == "." {
-                if self.within == Within::Constant {
-                    found.extend(self.constant(in_copybook));
+            let starts = self.statement.starts();
+            match (self.statement.see(&word), word.as_str()) {
+                (Part::PseudoText, _) => {}
+                (Part::Copy, _) => {
+                    self.in_constant = false;
+                    self.copy_replaces |= word == "REPLACING";
                 }
-                self.within = Within::Other;
-                self.starts = true;
-                continue;
-            }
-            let starts = std::mem::take(&mut self.starts);
-            match (self.within, word.as_str()) {
-                (Within::Other, "78") if starts => {
-                    self.within = Within::Constant;
+                (Part::Replace, "REPLACE") => self.replaces = true,
+                (Part::Replace, "OFF") => self.replaces = false,
+                (Part::Replace, _) => {}
+                (Part::Outside, ".") => {
+                    if std::mem::take(&mut self.in_constant) {
+                        found.extend(self.constant(in_copybook));
+                    }
+                }
+                (Part::Outside, "78") if starts => {
+                    self.in_constant = true;
                     self.words.clear();
                 }
-                (Within::Other, "REPLACE") if starts => {
-                    self.within = Within::Replace;
-                    self.replaces = true;
-                }
-                (Within::Replace, "OFF") => self.replaces = false,
-                (Within::Other | Within::Constant, "COPY") => self.within = Within::Copy,
-                (Within::Copy, "REPLACING") => self.copy_replaces = true,
-                (Within::Constant, _) => self.words.push(word),
-                _ => {}
+                (Part::Outside, _) if self.in_constant => self.words.push(word),
+                (Part::Outside, _) => {}
             }
         }
         found

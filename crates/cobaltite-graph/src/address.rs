@@ -9,7 +9,8 @@ use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
 use cobaltite_semantics::flow::{StepId, StepKind};
-use cobaltite_semantics::{share_storage, Access, Definition, Model, Outcome, Program, Section, Usage, Use};
+use cobaltite_semantics::pointer_coercion::{address_moves, End, From};
+use cobaltite_semantics::{share_storage, text_of, Access, Definition, Model, Outcome, Program, Section, Usage, Use};
 
 use crate::control::{Cfg, Node};
 use crate::data::storage_root;
@@ -286,7 +287,7 @@ fn takes_address(u: &Use) -> bool {
     u.new_address.is_some() || u.access == Access::Any && u.argument.is_none() && is("addressOf") && (is("callStatement") || is("invokeStatement")) && !is("byContent") && !is("byValue")
 }
 
-/// The SET statements of a program which give addresses.
+/// The SET and MOVE statements of a program which give addresses.
 fn sets(model: &Model, q: usize, out: &mut Vec<Given>) {
     let p = &model.programs[q];
     let mut refs: HashMap<*const Tree, (usize, usize)> = HashMap::new();
@@ -300,45 +301,42 @@ fn sets(model: &Model, q: usize, out: &mut Vec<Given>) {
     let is_pointer = |(owner, item): (usize, usize)| model.programs[owner].items[item].usage == Usage::Pointer;
     for (step, s) in p.flow.steps.iter().enumerate() {
         let StepKind::Statement(t) = &s.kind else { continue };
-        let Some(set) = t.child_named("setStatement") else { continue };
-        let mut targets: Vec<Holder> = Vec::new();
-        let mut ended = false;
-        for c in set.children().into_iter().filter(|c| c.is_node()) {
-            let from = match c.name().unwrap_or_default() {
-                "to" => match c.children().into_iter().find(|x| x.is_node()) {
-                    Some(x) if x.is_node_named("null") => Source::Null,
-                    // [MF] The address of a program, not of the item with its name.
-                    Some(x) if cobaltite_semantics::is_program_address(&x) => Source::Unknown,
-                    Some(x) if x.is_node_named("addressOf") => match item_in(&x, &refs) {
-                        Some((owner, item)) => {
-                            let moved = ["subscript", "referenceModifier"].iter().any(|n| crate::sql::below(&x, n).is_some()) || in_table(&model.programs[owner], item);
-                            Source::AddressOf(Place { owner, item, moved })
-                        }
-                        None => Source::Unknown,
-                    },
-                    Some(x) => match item_in(&x, &refs).filter(|&i| is_pointer(i)) {
-                        Some((owner, item)) if !x.is_node_named("arithmeticExpression") => Source::Pointer(owner, item),
-                        _ => Source::Unknown,
-                    },
+        let Some(statement) = ["setStatement", "moveStatement"].iter().find_map(|n| t.child_named(n)) else { continue };
+        for of in address_moves(&statement) {
+            let targets = of.receivers.iter().filter_map(|r| match item_in(&r.node, &refs)? {
+                (owner, item) if r.node.is_node_named("addressOf") => Some(Holder::Address(owner, storage_root(&model.programs[owner], item))),
+                i if is_pointer(i) => Some(Holder::Pointer(i.0, i.1)),
+                _ => None,
+            });
+            let targets: Vec<Holder> = targets.collect();
+            if targets.is_empty() {
+                continue;
+            }
+            let from = match of.from {
+                From::Moved => Source::Moved,
+                From::Value(End { node: x, .. }) if is_null(&x) => Source::Null,
+                // [MF] The address of a program, not of the item with its name.
+                From::Value(End { node: x, .. }) if cobaltite_semantics::is_program_address(&x) => Source::Unknown,
+                From::Value(End { node: x, .. }) if ["addressOf", "dataAddressIdentifier"].iter().any(|n| x.is_node_named(n)) || x.has_child("dataAddressIdentifier") => match item_in(&x, &refs) {
+                    Some((owner, item)) => {
+                        let moved = ["subscript", "referenceModifier"].iter().any(|n| crate::sql::below(&x, n).is_some()) || in_table(&model.programs[owner], item);
+                        Source::AddressOf(Place { owner, item, moved })
+                    }
                     None => Source::Unknown,
                 },
-                "up" | "down" => Source::Moved,
-                name => {
-                    if std::mem::take(&mut ended) {
-                        targets.clear();
-                    }
-                    match item_in(&c, &refs) {
-                        Some((owner, item)) if name == "addressOf" => targets.push(Holder::Address(owner, storage_root(&model.programs[owner], item))),
-                        Some(i) if is_pointer(i) => targets.push(Holder::Pointer(i.0, i.1)),
-                        _ => {}
-                    }
-                    continue;
-                }
+                From::Value(End { node: x, .. }) => match item_in(&x, &refs).filter(|&i| is_pointer(i)) {
+                    Some((owner, item)) if !x.is_node_named("arithmeticExpression") => Source::Pointer(owner, item),
+                    _ => Source::Unknown,
+                },
             };
-            ended = true;
             out.extend(targets.iter().map(|&to| Given { program: q, step, to, from }));
         }
     }
+}
+
+/// NULL, as SET and as MOVE have it.
+fn is_null(x: &Rc<Tree>) -> bool {
+    x.is_node_named("null") || ["NULL", "NULLS"].iter().any(|n| text_of(x).eq_ignore_ascii_case(n))
 }
 
 /// Whether an item is in a table, so that its address is that of one of several.

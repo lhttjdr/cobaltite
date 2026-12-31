@@ -1,0 +1,1277 @@
+What cobc (GnuCOBOL) 3.2.0 shows: cobc -x -free -std=<name>; the text on the standard output with its status, lines joined with ` / `.
+The statements are in programs.txt under the names used here. REF: cobc refuses the program.
+
+--- N is PIC 9(2) comp-5
+sub-lit [default, mf, ibm]: '255 / ' 0
+sub-item [default, mf, ibm]: '253 / ' 0
+sub-two [default, mf, ibm]: '006 / ' 0
+add-neg [default, mf, ibm]: '254 / ' 0
+add-item [default, mf, ibm]: '252 / ' 0
+add-comp5 [default, mf, ibm]: '252 / ' 0
+add-two [default, mf, ibm]: '003 / ' 0
+setdown [default, mf, ibm]: '255 / ' 0
+setup-neg [default, mf, ibm]: '254 / ' 0
+corr [default, mf, ibm]: '253 / ' 0
+giving-sub [default, mf, ibm]: '003 / ' 0
+giving-self [default, mf, ibm]: '003 / ' 0
+compute [default, mf, ibm]: '003 / ' 0
+compute-neg [default, mf, ibm]: '003 / ' 0
+move-neg [default, mf, ibm]: '003 / ' 0
+move-item [default, mf, ibm]: '005 / ' 0
+move-comp5 [default, mf, ibm]: '005 / ' 0
+mult [default, mf, ibm]: '006 / ' 0
+mult-item [default, mf, ibm]: '010 / ' 0
+divide [default, mf, ibm]: '003 / ' 0
+divide-giving [default, mf, ibm]: '003 / ' 0
+se-sub [default, mf, ibm]: 'ok / 001 / ' 0
+se-add [default, mf, ibm]: 'ok / 002 / ' 0
+se-compute [default, mf, ibm]: 'ok / 002 / ' 0
+rounded [default, mf, ibm]: '002 / ' 0
+dec [default, mf, ibm]: '001 / ' 0
+two-targets [default, mf, ibm]: '254 255 / ' 0
+below-far [default, mf, ibm]: '241 / 226 / ' 0
+varying [default, mf, ibm]: '000 / ' 0
+value [default, mf, ibm]: 'big / 0255 / ' 0
+add-over [default, mf, ibm]: '255 / 004 / ' 0
+
+--- N is PIC 9(4) comp-5
+sub-lit [default, mf, ibm]: '65535 / ' 0
+sub-item [default, mf, ibm]: '65533 / ' 0
+sub-two [default, mf, ibm]: '00006 / ' 0
+add-neg [default, mf, ibm]: '65534 / ' 0
+add-item [default, mf, ibm]: '65532 / ' 0
+add-comp5 [default, mf, ibm]: '65532 / ' 0
+add-two [default, mf, ibm]: '00003 / ' 0
+setdown [default, mf, ibm]: '65535 / ' 0
+setup-neg [default, mf, ibm]: '65534 / ' 0
+corr [default, mf, ibm]: '65533 / ' 0
+giving-sub [default, mf, ibm]: '00003 / ' 0
+giving-self [default, mf, ibm]: '00003 / ' 0
+compute [default, mf, ibm]: '00003 / ' 0
+compute-neg [default, mf, ibm]: '00003 / ' 0
+move-neg [default, mf, ibm]: '00003 / ' 0
+move-item [default, mf, ibm]: '00005 / ' 0
+move-comp5 [default, mf, ibm]: '00005 / ' 0
+mult [default, mf, ibm]: '00006 / ' 0
+mult-item [default, mf, ibm]: '00010 / ' 0
+divide [default, mf, ibm]: '00003 / ' 0
+divide-giving [default, mf, ibm]: '00003 / ' 0
+se-sub [default, mf, ibm]: 'ok / 00001 / ' 0
+se-add [default, mf, ibm]: 'ok / 00002 / ' 0
+se-compute [default, mf, ibm]: 'ok / 00002 / ' 0
+rounded [default, mf, ibm]: '00002 / ' 0
+dec [default, mf, ibm]: '00001 / ' 0
+two-targets [default, mf, ibm]: '65534 65535 / ' 0
+below-far [default, mf, ibm]: '55537 / 45538 / ' 0
+varying [default, mf, ibm]: '00000 / ' 0
+value [default, mf, ibm]: 'big / 5535 / ' 0
+add-over [default, mf, ibm]: '65535 / 00004 / ' 0
+
+--- N is PIC 9(7) comp-5
+sub-lit [default]: '4294967295 / ' 0
+sub-lit [mf]: '16777215 / ' 0
+sub-lit [ibm]: '4294967295 / ' 0
+sub-item [default]: '4294967293 / ' 0
+sub-item [mf]: '16777213 / ' 0
+sub-item [ibm]: '4294967293 / ' 0
+sub-two [default]: '0000000006 / ' 0
+sub-two [mf]: '00000006 / ' 0
+sub-two [ibm]: '0000000006 / ' 0
+add-neg [default]: '4294967294 / ' 0
+add-neg [mf]: '16777214 / ' 0
+add-neg [ibm]: '4294967294 / ' 0
+add-item [default]: '4294967292 / ' 0
+add-item [mf]: '16777212 / ' 0
+add-item [ibm]: '4294967292 / ' 0
+add-comp5 [default]: '4294967292 / ' 0
+add-comp5 [mf]: '16777212 / ' 0
+add-comp5 [ibm]: '4294967292 / ' 0
+add-two [default]: '0000000003 / ' 0
+add-two [mf]: '00000003 / ' 0
+add-two [ibm]: '0000000003 / ' 0
+setdown [default]: '4294967295 / ' 0
+setdown [mf]: '16777215 / ' 0
+setdown [ibm]: '4294967295 / ' 0
+setup-neg [default]: '4294967294 / ' 0
+setup-neg [mf]: '16777214 / ' 0
+setup-neg [ibm]: '4294967294 / ' 0
+corr [default]: '4294967293 / ' 0
+corr [mf]: '16777213 / ' 0
+corr [ibm]: '4294967293 / ' 0
+giving-sub [default]: '0000000003 / ' 0
+giving-sub [mf]: '00000003 / ' 0
+giving-sub [ibm]: '0000000003 / ' 0
+giving-self [default]: '0000000003 / ' 0
+giving-self [mf]: '00000003 / ' 0
+giving-self [ibm]: '0000000003 / ' 0
+compute [default]: '0000000003 / ' 0
+compute [mf]: '00000003 / ' 0
+compute [ibm]: '0000000003 / ' 0
+compute-neg [default]: '0000000003 / ' 0
+compute-neg [mf]: '00000003 / ' 0
+compute-neg [ibm]: '0000000003 / ' 0
+move-neg [default]: '0000000003 / ' 0
+move-neg [mf]: '00000003 / ' 0
+move-neg [ibm]: '0000000003 / ' 0
+move-item [default]: '0000000005 / ' 0
+move-item [mf]: '00000005 / ' 0
+move-item [ibm]: '0000000005 / ' 0
+move-comp5 [default]: '0000000005 / ' 0
+move-comp5 [mf]: '00000005 / ' 0
+move-comp5 [ibm]: '0000000005 / ' 0
+mult [default]: '0000000006 / ' 0
+mult [mf]: '00000006 / ' 0
+mult [ibm]: '0000000006 / ' 0
+mult-item [default]: '0000000010 / ' 0
+mult-item [mf]: '00000010 / ' 0
+mult-item [ibm]: '0000000010 / ' 0
+divide [default]: '0000000003 / ' 0
+divide [mf]: '00000003 / ' 0
+divide [ibm]: '0000000003 / ' 0
+divide-giving [default]: '0000000003 / ' 0
+divide-giving [mf]: '00000003 / ' 0
+divide-giving [ibm]: '0000000003 / ' 0
+se-sub [default]: 'ok / 0000000001 / ' 0
+se-sub [mf]: 'ok / 00000001 / ' 0
+se-sub [ibm]: 'ok / 0000000001 / ' 0
+se-add [default]: 'ok / 0000000002 / ' 0
+se-add [mf]: 'ok / 00000002 / ' 0
+se-add [ibm]: 'ok / 0000000002 / ' 0
+se-compute [default]: 'ok / 0000000002 / ' 0
+se-compute [mf]: 'ok / 00000002 / ' 0
+se-compute [ibm]: 'ok / 0000000002 / ' 0
+rounded [default]: '0000000002 / ' 0
+rounded [mf]: '00000002 / ' 0
+rounded [ibm]: '0000000002 / ' 0
+dec [default]: '0000000001 / ' 0
+dec [mf]: '00000001 / ' 0
+dec [ibm]: '0000000001 / ' 0
+two-targets [default]: '4294967294 4294967295 / ' 0
+two-targets [mf]: '16777214 16777215 / ' 0
+two-targets [ibm]: '4294967294 4294967295 / ' 0
+below-far [default]: '4294957297 / 4294947298 / ' 0
+below-far [mf]: '16767217 / 16757218 / ' 0
+below-far [ibm]: '4294957297 / 4294947298 / ' 0
+varying [default]: '0000000000 / ' 0
+varying [mf]: '00000000 / ' 0
+varying [ibm]: '0000000000 / ' 0
+value [default]: 'big / 7295 / ' 0
+value [mf]: 'big / 7215 / ' 0
+value [ibm]: 'big / 7295 / ' 0
+add-over [default]: '0000065535 / 0000065540 / ' 0
+add-over [mf]: '00065535 / 00065540 / ' 0
+add-over [ibm]: '0000065535 / 0000065540 / ' 0
+
+--- N is PIC 9(9) comp-5
+sub-lit [default, mf, ibm]: '4294967295 / ' 0
+sub-item [default, mf, ibm]: '4294967293 / ' 0
+sub-two [default, mf, ibm]: '0000000006 / ' 0
+add-neg [default, mf, ibm]: '4294967294 / ' 0
+add-item [default, mf, ibm]: '4294967292 / ' 0
+add-comp5 [default, mf, ibm]: '4294967292 / ' 0
+add-two [default, mf, ibm]: '0000000003 / ' 0
+setdown [default, mf, ibm]: '4294967295 / ' 0
+setup-neg [default, mf, ibm]: '4294967294 / ' 0
+corr [default, mf, ibm]: '4294967293 / ' 0
+giving-sub [default, mf, ibm]: '0000000003 / ' 0
+giving-self [default, mf, ibm]: '0000000003 / ' 0
+compute [default, mf, ibm]: '0000000003 / ' 0
+compute-neg [default, mf, ibm]: '0000000003 / ' 0
+move-neg [default, mf, ibm]: '0000000003 / ' 0
+move-item [default, mf, ibm]: '0000000005 / ' 0
+move-comp5 [default, mf, ibm]: '0000000005 / ' 0
+mult [default, mf, ibm]: '0000000006 / ' 0
+mult-item [default, mf, ibm]: '0000000010 / ' 0
+divide [default, mf, ibm]: '0000000003 / ' 0
+divide-giving [default, mf, ibm]: '0000000003 / ' 0
+se-sub [default, mf, ibm]: 'ok / 0000000001 / ' 0
+se-add [default, mf, ibm]: 'ok / 0000000002 / ' 0
+se-compute [default, mf, ibm]: 'ok / 0000000002 / ' 0
+rounded [default, mf, ibm]: '0000000002 / ' 0
+dec [default, mf, ibm]: '0000000001 / ' 0
+two-targets [default, mf, ibm]: '4294967294 4294967295 / ' 0
+below-far [default, mf, ibm]: '4294957297 / 4294947298 / ' 0
+varying [default, mf, ibm]: '0000000000 / ' 0
+value [default, mf, ibm]: 'big / 7295 / ' 0
+add-over [default, mf, ibm]: '0000065535 / 0000065540 / ' 0
+
+--- N is PIC 9(12) comp-5
+sub-lit [default]: '18446744073709551615 / ' 0
+sub-lit [mf]: '1099511627775 / ' 0
+sub-lit [ibm]: '18446744073709551615 / ' 0
+sub-item [default]: '18446744073709551613 / ' 0
+sub-item [mf]: '1099511627773 / ' 0
+sub-item [ibm]: '18446744073709551613 / ' 0
+sub-two [default]: '00000000000000000006 / ' 0
+sub-two [mf]: '0000000000006 / ' 0
+sub-two [ibm]: '00000000000000000006 / ' 0
+add-neg [default]: '18446744073709551614 / ' 0
+add-neg [mf]: '1099511627774 / ' 0
+add-neg [ibm]: '18446744073709551614 / ' 0
+add-item [default]: '18446744073709551612 / ' 0
+add-item [mf]: '1099511627772 / ' 0
+add-item [ibm]: '18446744073709551612 / ' 0
+add-comp5 [default]: '18446744073709551612 / ' 0
+add-comp5 [mf]: '1099511627772 / ' 0
+add-comp5 [ibm]: '18446744073709551612 / ' 0
+add-two [default]: '00000000000000000003 / ' 0
+add-two [mf]: '0000000000003 / ' 0
+add-two [ibm]: '00000000000000000003 / ' 0
+setdown [default]: '18446744073709551615 / ' 0
+setdown [mf]: '1099511627775 / ' 0
+setdown [ibm]: '18446744073709551615 / ' 0
+setup-neg [default]: '18446744073709551614 / ' 0
+setup-neg [mf]: '1099511627774 / ' 0
+setup-neg [ibm]: '18446744073709551614 / ' 0
+corr [default]: '00000000000000000003 / ' 0
+corr [mf]: '0000000000003 / ' 0
+corr [ibm]: '00000000000000000003 / ' 0
+giving-sub [default]: '00000000000000000003 / ' 0
+giving-sub [mf]: '0000000000003 / ' 0
+giving-sub [ibm]: '00000000000000000003 / ' 0
+giving-self [default]: '00000000000000000003 / ' 0
+giving-self [mf]: '0000000000003 / ' 0
+giving-self [ibm]: '00000000000000000003 / ' 0
+compute [default]: '00000000000000000003 / ' 0
+compute [mf]: '0000000000003 / ' 0
+compute [ibm]: '00000000000000000003 / ' 0
+compute-neg [default]: '00000000000000000003 / ' 0
+compute-neg [mf]: '0000000000003 / ' 0
+compute-neg [ibm]: '00000000000000000003 / ' 0
+move-neg [default]: '00000000000000000003 / ' 0
+move-neg [mf]: '0000000000003 / ' 0
+move-neg [ibm]: '00000000000000000003 / ' 0
+move-item [default]: '00000000000000000005 / ' 0
+move-item [mf]: '0000000000005 / ' 0
+move-item [ibm]: '00000000000000000005 / ' 0
+move-comp5 [default]: '00000000000000000005 / ' 0
+move-comp5 [mf]: '0000000000005 / ' 0
+move-comp5 [ibm]: '00000000000000000005 / ' 0
+mult [default]: '00000000000000000006 / ' 0
+mult [mf]: '0000000000006 / ' 0
+mult [ibm]: '00000000000000000006 / ' 0
+mult-item [default]: '00000000000000000010 / ' 0
+mult-item [mf]: '0000000000010 / ' 0
+mult-item [ibm]: '00000000000000000010 / ' 0
+divide [default]: '00000000000000000003 / ' 0
+divide [mf]: '0000000000003 / ' 0
+divide [ibm]: '00000000000000000003 / ' 0
+divide-giving [default]: '00000000000000000003 / ' 0
+divide-giving [mf]: '0000000000003 / ' 0
+divide-giving [ibm]: '00000000000000000003 / ' 0
+se-sub [default]: 'ok / 00000000000000000001 / ' 0
+se-sub [mf]: 'ok / 0000000000001 / ' 0
+se-sub [ibm]: 'ok / 00000000000000000001 / ' 0
+se-add [default]: 'ok / 00000000000000000002 / ' 0
+se-add [mf]: 'ok / 0000000000002 / ' 0
+se-add [ibm]: 'ok / 00000000000000000002 / ' 0
+se-compute [default]: 'ok / 00000000000000000002 / ' 0
+se-compute [mf]: 'ok / 0000000000002 / ' 0
+se-compute [ibm]: 'ok / 00000000000000000002 / ' 0
+rounded [default]: '00000000000000000002 / ' 0
+rounded [mf]: '0000000000002 / ' 0
+rounded [ibm]: '00000000000000000002 / ' 0
+dec [default]: '00000000000000000001 / ' 0
+dec [mf]: '0000000000001 / ' 0
+dec [ibm]: '00000000000000000001 / ' 0
+two-targets [default]: '18446744073709551614 18446744073709551615 / ' 0
+two-targets [mf]: '1099511627774 1099511627775 / ' 0
+two-targets [ibm]: '18446744073709551614 18446744073709551615 / ' 0
+below-far [default]: '18446744073709541617 / 18446744073709531618 / ' 0
+below-far [mf]: '1099511617777 / 1099511607778 / ' 0
+below-far [ibm]: '18446744073709541617 / 18446744073709531618 / ' 0
+varying [default]: '00000000000000000000 / ' 0
+varying [mf]: '0000000000000 / ' 0
+varying [ibm]: '00000000000000000000 / ' 0
+value [default]: 'big / 1615 / ' 0
+value [mf]: 'big / 7775 / ' 0
+value [ibm]: 'big / 1615 / ' 0
+add-over [default]: '00000000000000065535 / 00000000000000065540 / ' 0
+add-over [mf]: '0000000065535 / 0000000065540 / ' 0
+add-over [ibm]: '00000000000000065535 / 00000000000000065540 / ' 0
+
+--- N is PIC 9(18) comp-5
+sub-lit [default, mf, ibm]: '18446744073709551615 / ' 0
+sub-item [default, mf, ibm]: '18446744073709551613 / ' 0
+sub-two [default, mf, ibm]: '00000000000000000006 / ' 0
+add-neg [default, mf, ibm]: '18446744073709551614 / ' 0
+add-item [default, mf, ibm]: '18446744073709551612 / ' 0
+add-comp5 [default, mf, ibm]: '18446744073709551612 / ' 0
+add-two [default, mf, ibm]: '00000000000000000003 / ' 0
+setdown [default, mf, ibm]: '18446744073709551615 / ' 0
+setup-neg [default, mf, ibm]: '18446744073709551614 / ' 0
+corr [default, mf, ibm]: '00000000000000000003 / ' 0
+giving-sub [default, mf, ibm]: '00000000000000000003 / ' 0
+giving-self [default, mf, ibm]: '00000000000000000003 / ' 0
+compute [default, mf, ibm]: '00000000000000000003 / ' 0
+compute-neg [default, mf, ibm]: '00000000000000000003 / ' 0
+move-neg [default, mf, ibm]: '00000000000000000003 / ' 0
+move-item [default, mf, ibm]: '00000000000000000005 / ' 0
+move-comp5 [default, mf, ibm]: '00000000000000000005 / ' 0
+mult [default, mf, ibm]: '00000000000000000006 / ' 0
+mult-item [default, mf, ibm]: '00000000000000000010 / ' 0
+divide [default, mf, ibm]: '00000000000000000003 / ' 0
+divide-giving [default, mf, ibm]: '00000000000000000003 / ' 0
+se-sub [default, mf, ibm]: 'ok / 00000000000000000001 / ' 0
+se-add [default, mf, ibm]: 'ok / 00000000000000000002 / ' 0
+se-compute [default, mf, ibm]: 'ok / 00000000000000000002 / ' 0
+rounded [default, mf, ibm]: '00000000000000000002 / ' 0
+dec [default, mf, ibm]: '00000000000000000001 / ' 0
+two-targets [default, mf, ibm]: '18446744073709551614 18446744073709551615 / ' 0
+below-far [default, mf, ibm]: '18446744073709541617 / 18446744073709531618 / ' 0
+varying [default, mf, ibm]: '00000000000000000000 / ' 0
+value [default, mf, ibm]: 'big / 1615 / ' 0
+add-over [default, mf, ibm]: '00000000000000065535 / 00000000000000065540 / ' 0
+
+--- N is PIC 9(2)v99 comp-5
+sub-lit [default, mf, ibm]: '00100 / ' 0
+sub-item [default, mf, ibm]: '00300 / ' 0
+sub-two [default]: '00600 / ' 0
+sub-two [mf]: '00600 / ' 0
+sub-two [ibm]: '00200 / ' 0
+add-neg [default, mf, ibm]: '00200 / ' 0
+add-item [default, mf, ibm]: '00400 / ' 0
+add-comp5 [default, mf, ibm]: '00400 / ' 0
+add-two [default]: '00300 / ' 0
+add-two [mf]: '00300 / ' 0
+add-two [ibm]: '00100 / ' 0
+setdown [default, mf, ibm]: '00100 / ' 0
+setup-neg [default, mf, ibm]: '00200 / ' 0
+corr [default, mf, ibm]: '00300 / ' 0
+giving-sub [default, mf, ibm]: '00300 / ' 0
+giving-self [default, mf, ibm]: '00300 / ' 0
+compute [default, mf, ibm]: '00300 / ' 0
+compute-neg [default, mf, ibm]: '00300 / ' 0
+move-neg [default, mf, ibm]: '00300 / ' 0
+move-item [default, mf, ibm]: '00500 / ' 0
+move-comp5 [default, mf, ibm]: '00500 / ' 0
+mult [default, mf, ibm]: '00600 / ' 0
+mult-item [default, mf, ibm]: '01000 / ' 0
+divide [default, mf, ibm]: '00300 / ' 0
+divide-giving [default, mf, ibm]: '00300 / ' 0
+se-sub [default, mf, ibm]: 'ok / 00100 / ' 0
+se-add [default, mf, ibm]: 'ok / 00200 / ' 0
+se-compute [default, mf, ibm]: 'ok / 00200 / ' 0
+rounded [default, mf, ibm]: '00200 / ' 0
+dec [default, mf, ibm]: '00150 / ' 0
+two-targets [default, mf, ibm]: '00200 00100 / ' 0
+below-far [default, mf, ibm]: '16860 / 00000 / ' 0
+varying [default, mf, ibm]: '00000 / ' 0
+value [default, mf, ibm]: 'small / 0001 / ' 0
+add-over [default, mf, ibm]: '65436 / 00400 / ' 0
+
+--- N is PIC s9(4) comp-5
+sub-lit [default, mf, ibm]: '-00001 / ' 0
+sub-item [default, mf, ibm]: '-00003 / ' 0
+sub-two [default, mf, ibm]: '-00006 / ' 0
+add-neg [default, mf, ibm]: '-00002 / ' 0
+add-item [default, mf, ibm]: '-00004 / ' 0
+add-comp5 [default, mf, ibm]: '-00004 / ' 0
+add-two [default, mf, ibm]: '-00003 / ' 0
+setdown [default, mf, ibm]: '-00001 / ' 0
+setup-neg [default, mf, ibm]: '-00002 / ' 0
+corr [default, mf, ibm]: '-00003 / ' 0
+giving-sub [default, mf, ibm]: '-00003 / ' 0
+giving-self [default, mf, ibm]: '-00003 / ' 0
+compute [default, mf, ibm]: '-00003 / ' 0
+compute-neg [default, mf, ibm]: '-00003 / ' 0
+move-neg [default, mf, ibm]: '-00003 / ' 0
+move-item [default, mf, ibm]: '-00005 / ' 0
+move-comp5 [default, mf, ibm]: '-00005 / ' 0
+mult [default, mf, ibm]: '-00006 / ' 0
+mult-item [default, mf, ibm]: '-00010 / ' 0
+divide [default, mf, ibm]: '-00003 / ' 0
+divide-giving [default, mf, ibm]: '-00003 / ' 0
+se-sub [default, mf, ibm]: 'ok / -00001 / ' 0
+se-add [default, mf, ibm]: 'ok / -00002 / ' 0
+se-compute [default, mf, ibm]: 'ok / -00002 / ' 0
+rounded [default, mf, ibm]: '-00002 / ' 0
+dec [default, mf, ibm]: '-00001 / ' 0
+two-targets [default, mf, ibm]: '-00002 -00001 / ' 0
+below-far [default, mf, ibm]: '-09999 / -19998 / ' 0
+varying [default, mf, ibm]: '+00000 / ' 0
+value [default, mf, ibm]: 'small / 0001 / ' 0
+add-over [default, mf, ibm]: '-00001 / +00004 / ' 0
+
+--- N is PIC 9(4) comp
+sub-lit [default]: '0001 / ' 0
+sub-lit [mf]: '5535 / ' 0
+sub-lit [ibm]: '65535 / ' 0
+sub-item [default]: '0003 / ' 0
+sub-item [mf]: '5533 / ' 0
+sub-item [ibm]: '65533 / ' 0
+sub-two [default]: '0006 / ' 0
+sub-two [mf]: '0006 / ' 0
+sub-two [ibm]: '00006 / ' 0
+add-neg [default]: '0002 / ' 0
+add-neg [mf]: '5534 / ' 0
+add-neg [ibm]: '65534 / ' 0
+add-item [default]: '0004 / ' 0
+add-item [mf]: '5532 / ' 0
+add-item [ibm]: '65532 / ' 0
+add-comp5 [default]: '0004 / ' 0
+add-comp5 [mf]: '5532 / ' 0
+add-comp5 [ibm]: '65532 / ' 0
+add-two [default]: '0003 / ' 0
+add-two [mf]: '0003 / ' 0
+add-two [ibm]: '00003 / ' 0
+setdown [default]: '0001 / ' 0
+setdown [mf]: '5535 / ' 0
+setdown [ibm]: '65535 / ' 0
+setup-neg [default]: '0002 / ' 0
+setup-neg [mf]: '5534 / ' 0
+setup-neg [ibm]: '65534 / ' 0
+corr [default]: '0003 / ' 0
+corr [mf]: '5533 / ' 0
+corr [ibm]: '65533 / ' 0
+giving-sub [default]: '0003 / ' 0
+giving-sub [mf]: '0003 / ' 0
+giving-sub [ibm]: '00003 / ' 0
+giving-self [default]: '0003 / ' 0
+giving-self [mf]: '0003 / ' 0
+giving-self [ibm]: '00003 / ' 0
+compute [default]: '0003 / ' 0
+compute [mf]: '0003 / ' 0
+compute [ibm]: '00003 / ' 0
+compute-neg [default]: '0003 / ' 0
+compute-neg [mf]: '0003 / ' 0
+compute-neg [ibm]: '00003 / ' 0
+move-neg [default]: '0003 / ' 0
+move-neg [mf]: '0003 / ' 0
+move-neg [ibm]: '00003 / ' 0
+move-item [default]: '0005 / ' 0
+move-item [mf]: '0005 / ' 0
+move-item [ibm]: '00005 / ' 0
+move-comp5 [default]: '0005 / ' 0
+move-comp5 [mf]: '0005 / ' 0
+move-comp5 [ibm]: '00005 / ' 0
+mult [default]: '0006 / ' 0
+mult [mf]: '0006 / ' 0
+mult [ibm]: '00006 / ' 0
+mult-item [default]: '0010 / ' 0
+mult-item [mf]: '0010 / ' 0
+mult-item [ibm]: '00010 / ' 0
+divide [default]: '0003 / ' 0
+divide [mf]: '0003 / ' 0
+divide [ibm]: '00003 / ' 0
+divide-giving [default]: '0003 / ' 0
+divide-giving [mf]: '0003 / ' 0
+divide-giving [ibm]: '00003 / ' 0
+se-sub [default]: 'ok / 0001 / ' 0
+se-sub [mf]: 'ok / 0001 / ' 0
+se-sub [ibm]: 'ok / 00001 / ' 0
+se-add [default]: 'ok / 0002 / ' 0
+se-add [mf]: 'ok / 0002 / ' 0
+se-add [ibm]: 'ok / 00002 / ' 0
+se-compute [default]: 'ok / 0002 / ' 0
+se-compute [mf]: 'ok / 0002 / ' 0
+se-compute [ibm]: 'ok / 00002 / ' 0
+rounded [default]: '0002 / ' 0
+rounded [mf]: '0002 / ' 0
+rounded [ibm]: '00002 / ' 0
+dec [default]: '0001 / ' 0
+dec [mf]: '0001 / ' 0
+dec [ibm]: '00001 / ' 0
+two-targets [default]: '0002 0001 / ' 0
+two-targets [mf]: '5534 5535 / ' 0
+two-targets [ibm]: '65534 65535 / ' 0
+below-far [default]: '9999 / 0000 / ' 0
+below-far [mf]: '5537 / 5538 / ' 0
+below-far [ibm]: '55537 / 45538 / ' 0
+varying [default]: '0000 / ' 0
+varying [mf]: '0000 / ' 0
+varying [ibm]: '00000 / ' 0
+value [default]: 'small / 0001 / ' 0
+value [mf]: 'big / 5535 / ' 0
+value [ibm]: 'big / 5535 / ' 0
+add-over [default]: '5535 / 5540 / ' 0
+add-over [mf]: '5535 / 0004 / ' 0
+add-over [ibm]: '65535 / 00004 / ' 0
+
+--- N is PIC 9(9) comp
+sub-lit [default]: '000000001 / ' 0
+sub-lit [mf]: '294967295 / ' 0
+sub-lit [ibm]: '4294967295 / ' 0
+sub-item [default]: '000000003 / ' 0
+sub-item [mf]: '294967293 / ' 0
+sub-item [ibm]: '4294967293 / ' 0
+sub-two [default]: '000000006 / ' 0
+sub-two [mf]: '000000006 / ' 0
+sub-two [ibm]: '0000000006 / ' 0
+add-neg [default]: '000000002 / ' 0
+add-neg [mf]: '294967294 / ' 0
+add-neg [ibm]: '4294967294 / ' 0
+add-item [default]: '000000004 / ' 0
+add-item [mf]: '294967292 / ' 0
+add-item [ibm]: '4294967292 / ' 0
+add-comp5 [default]: '000000004 / ' 0
+add-comp5 [mf]: '294967292 / ' 0
+add-comp5 [ibm]: '4294967292 / ' 0
+add-two [default]: '000000003 / ' 0
+add-two [mf]: '000000003 / ' 0
+add-two [ibm]: '0000000003 / ' 0
+setdown [default]: '000000001 / ' 0
+setdown [mf]: '294967295 / ' 0
+setdown [ibm]: '4294967295 / ' 0
+setup-neg [default]: '000000002 / ' 0
+setup-neg [mf]: '294967294 / ' 0
+setup-neg [ibm]: '4294967294 / ' 0
+corr [default]: '000000003 / ' 0
+corr [mf]: '294967293 / ' 0
+corr [ibm]: '4294967293 / ' 0
+giving-sub [default]: '000000003 / ' 0
+giving-sub [mf]: '000000003 / ' 0
+giving-sub [ibm]: '0000000003 / ' 0
+giving-self [default]: '000000003 / ' 0
+giving-self [mf]: '000000003 / ' 0
+giving-self [ibm]: '0000000003 / ' 0
+compute [default]: '000000003 / ' 0
+compute [mf]: '000000003 / ' 0
+compute [ibm]: '0000000003 / ' 0
+compute-neg [default]: '000000003 / ' 0
+compute-neg [mf]: '000000003 / ' 0
+compute-neg [ibm]: '0000000003 / ' 0
+move-neg [default]: '000000003 / ' 0
+move-neg [mf]: '000000003 / ' 0
+move-neg [ibm]: '0000000003 / ' 0
+move-item [default]: '000000005 / ' 0
+move-item [mf]: '000000005 / ' 0
+move-item [ibm]: '0000000005 / ' 0
+move-comp5 [default]: '000000005 / ' 0
+move-comp5 [mf]: '000000005 / ' 0
+move-comp5 [ibm]: '0000000005 / ' 0
+mult [default]: '000000006 / ' 0
+mult [mf]: '000000006 / ' 0
+mult [ibm]: '0000000006 / ' 0
+mult-item [default]: '000000010 / ' 0
+mult-item [mf]: '000000010 / ' 0
+mult-item [ibm]: '0000000010 / ' 0
+divide [default]: '000000003 / ' 0
+divide [mf]: '000000003 / ' 0
+divide [ibm]: '0000000003 / ' 0
+divide-giving [default]: '000000003 / ' 0
+divide-giving [mf]: '000000003 / ' 0
+divide-giving [ibm]: '0000000003 / ' 0
+se-sub [default]: 'ok / 000000001 / ' 0
+se-sub [mf]: 'ok / 000000001 / ' 0
+se-sub [ibm]: 'ok / 0000000001 / ' 0
+se-add [default]: 'ok / 000000002 / ' 0
+se-add [mf]: 'ok / 000000002 / ' 0
+se-add [ibm]: 'ok / 0000000002 / ' 0
+se-compute [default]: 'ok / 000000002 / ' 0
+se-compute [mf]: 'ok / 000000002 / ' 0
+se-compute [ibm]: 'ok / 0000000002 / ' 0
+rounded [default]: '000000002 / ' 0
+rounded [mf]: '000000002 / ' 0
+rounded [ibm]: '0000000002 / ' 0
+dec [default]: '000000001 / ' 0
+dec [mf]: '000000001 / ' 0
+dec [ibm]: '0000000001 / ' 0
+two-targets [default]: '000000002 000000001 / ' 0
+two-targets [mf]: '294967294 294967295 / ' 0
+two-targets [ibm]: '4294967294 4294967295 / ' 0
+below-far [default]: '000009999 / 000000000 / ' 0
+below-far [mf]: '294957297 / 294947298 / ' 0
+below-far [ibm]: '4294957297 / 4294947298 / ' 0
+varying [default]: '000000000 / ' 0
+varying [mf]: '000000000 / ' 0
+varying [ibm]: '0000000000 / ' 0
+value [default]: 'small / 0001 / ' 0
+value [mf]: 'big / 7295 / ' 0
+value [ibm]: 'big / 7295 / ' 0
+add-over [default]: '000065535 / 000065540 / ' 0
+add-over [mf]: '000065535 / 000065540 / ' 0
+add-over [ibm]: '0000065535 / 0000065540 / ' 0
+
+--- N is PIC 9(4) comp-x
+sub-lit [default]: '5535 / ' 0
+sub-lit [mf]: '5535 / ' 0
+sub-lit [ibm]: '65535 / ' 0
+sub-item [default]: '5533 / ' 0
+sub-item [mf]: '5533 / ' 0
+sub-item [ibm]: '65533 / ' 0
+sub-two [default]: '0006 / ' 0
+sub-two [mf]: '0006 / ' 0
+sub-two [ibm]: '00006 / ' 0
+add-neg [default]: '5534 / ' 0
+add-neg [mf]: '5534 / ' 0
+add-neg [ibm]: '65534 / ' 0
+add-item [default]: '5532 / ' 0
+add-item [mf]: '5532 / ' 0
+add-item [ibm]: '65532 / ' 0
+add-comp5 [default]: '5532 / ' 0
+add-comp5 [mf]: '5532 / ' 0
+add-comp5 [ibm]: '65532 / ' 0
+add-two [default]: '0003 / ' 0
+add-two [mf]: '0003 / ' 0
+add-two [ibm]: '00003 / ' 0
+setdown [default]: '5535 / ' 0
+setdown [mf]: '5535 / ' 0
+setdown [ibm]: '65535 / ' 0
+setup-neg [default]: '5534 / ' 0
+setup-neg [mf]: '5534 / ' 0
+setup-neg [ibm]: '65534 / ' 0
+corr [default]: '5533 / ' 0
+corr [mf]: '5533 / ' 0
+corr [ibm]: '65533 / ' 0
+giving-sub [default]: '0003 / ' 0
+giving-sub [mf]: '0003 / ' 0
+giving-sub [ibm]: '00003 / ' 0
+giving-self [default]: '0003 / ' 0
+giving-self [mf]: '0003 / ' 0
+giving-self [ibm]: '00003 / ' 0
+compute [default]: '0003 / ' 0
+compute [mf]: '0003 / ' 0
+compute [ibm]: '00003 / ' 0
+compute-neg [default]: '0003 / ' 0
+compute-neg [mf]: '0003 / ' 0
+compute-neg [ibm]: '00003 / ' 0
+move-neg [default]: '0003 / ' 0
+move-neg [mf]: '0003 / ' 0
+move-neg [ibm]: '00003 / ' 0
+move-item [default]: '0005 / ' 0
+move-item [mf]: '0005 / ' 0
+move-item [ibm]: '00005 / ' 0
+move-comp5 [default]: '0005 / ' 0
+move-comp5 [mf]: '0005 / ' 0
+move-comp5 [ibm]: '00005 / ' 0
+mult [default]: '0006 / ' 0
+mult [mf]: '0006 / ' 0
+mult [ibm]: '00006 / ' 0
+mult-item [default]: '0010 / ' 0
+mult-item [mf]: '0010 / ' 0
+mult-item [ibm]: '00010 / ' 0
+divide [default]: '0003 / ' 0
+divide [mf]: '0003 / ' 0
+divide [ibm]: '00003 / ' 0
+divide-giving [default]: '0003 / ' 0
+divide-giving [mf]: '0003 / ' 0
+divide-giving [ibm]: '00003 / ' 0
+se-sub [default]: 'ok / 0001 / ' 0
+se-sub [mf]: 'ok / 0001 / ' 0
+se-sub [ibm]: 'ok / 00001 / ' 0
+se-add [default]: 'ok / 0002 / ' 0
+se-add [mf]: 'ok / 0002 / ' 0
+se-add [ibm]: 'ok / 00002 / ' 0
+se-compute [default]: 'ok / 0002 / ' 0
+se-compute [mf]: 'ok / 0002 / ' 0
+se-compute [ibm]: 'ok / 00002 / ' 0
+rounded [default]: '0002 / ' 0
+rounded [mf]: '0002 / ' 0
+rounded [ibm]: '00002 / ' 0
+dec [default]: '0001 / ' 0
+dec [mf]: '0001 / ' 0
+dec [ibm]: '00001 / ' 0
+two-targets [default]: '5534 5535 / ' 0
+two-targets [mf]: '5534 5535 / ' 0
+two-targets [ibm]: '65534 65535 / ' 0
+below-far [default]: '5537 / 5538 / ' 0
+below-far [mf]: '5537 / 5538 / ' 0
+below-far [ibm]: '55537 / 45538 / ' 0
+varying [default]: '0000 / ' 0
+varying [mf]: '0000 / ' 0
+varying [ibm]: '00000 / ' 0
+value [default]: 'big / 5535 / ' 0
+value [mf]: 'big / 5535 / ' 0
+value [ibm]: 'big / 5535 / ' 0
+add-over [default]: '5535 / 0004 / ' 0
+add-over [mf]: '5535 / 0004 / ' 0
+add-over [ibm]: '65535 / 00004 / ' 0
+
+--- N is PIC 9(4)
+sub-lit [default, mf, ibm]: '0001 / ' 0
+sub-item [default, mf, ibm]: '0003 / ' 0
+sub-two [default, mf, ibm]: '0006 / ' 0
+add-neg [default, mf, ibm]: '0002 / ' 0
+add-item [default, mf, ibm]: '0004 / ' 0
+add-comp5 [default, mf, ibm]: '0004 / ' 0
+add-two [default, mf, ibm]: '0003 / ' 0
+setdown [default, mf, ibm]: '0001 / ' 0
+setup-neg [default, mf, ibm]: '0002 / ' 0
+corr [default, mf, ibm]: '0003 / ' 0
+giving-sub [default, mf, ibm]: '0003 / ' 0
+giving-self [default, mf, ibm]: '0003 / ' 0
+compute [default, mf, ibm]: '0003 / ' 0
+compute-neg [default, mf, ibm]: '0003 / ' 0
+move-neg [default, mf, ibm]: '0003 / ' 0
+move-item [default, mf, ibm]: '0005 / ' 0
+move-comp5 [default, mf, ibm]: '0005 / ' 0
+mult [default, mf, ibm]: '0006 / ' 0
+mult-item [default, mf, ibm]: '0010 / ' 0
+divide [default, mf, ibm]: '0003 / ' 0
+divide-giving [default, mf, ibm]: '0003 / ' 0
+se-sub [default, mf, ibm]: 'ok / 0001 / ' 0
+se-add [default, mf, ibm]: 'ok / 0002 / ' 0
+se-compute [default, mf, ibm]: 'ok / 0002 / ' 0
+rounded [default, mf, ibm]: '0002 / ' 0
+dec [default, mf, ibm]: '0001 / ' 0
+two-targets [default, mf, ibm]: '0002 0001 / ' 0
+below-far [default, mf, ibm]: '9999 / 0000 / ' 0
+varying [default, mf, ibm]: '0000 / ' 0
+value [default, mf, ibm]: 'small / 0001 / ' 0
+add-over [default, mf, ibm]: '5535 / 5540 / ' 0
+
+--- N is PIC 9(4) comp-3
+sub-lit [default, mf, ibm]: '0001 / ' 0
+sub-item [default, mf, ibm]: '0003 / ' 0
+sub-two [default, mf, ibm]: '0006 / ' 0
+add-neg [default, mf, ibm]: '0002 / ' 0
+add-item [default, mf, ibm]: '0004 / ' 0
+add-comp5 [default, mf, ibm]: '0004 / ' 0
+add-two [default, mf, ibm]: '0003 / ' 0
+setdown [default, mf, ibm]: '0001 / ' 0
+setup-neg [default, mf, ibm]: '0002 / ' 0
+corr [default, mf, ibm]: '0003 / ' 0
+giving-sub [default, mf, ibm]: '0003 / ' 0
+giving-self [default, mf, ibm]: '0003 / ' 0
+compute [default, mf, ibm]: '0003 / ' 0
+compute-neg [default, mf, ibm]: '0003 / ' 0
+move-neg [default, mf, ibm]: '0003 / ' 0
+move-item [default, mf, ibm]: '0005 / ' 0
+move-comp5 [default, mf, ibm]: '0005 / ' 0
+mult [default, mf, ibm]: '0006 / ' 0
+mult-item [default, mf, ibm]: '0010 / ' 0
+divide [default, mf, ibm]: '0003 / ' 0
+divide-giving [default, mf, ibm]: '0003 / ' 0
+se-sub [default, mf, ibm]: 'ok / 0001 / ' 0
+se-add [default, mf, ibm]: 'ok / 0002 / ' 0
+se-compute [default, mf, ibm]: 'ok / 0002 / ' 0
+rounded [default, mf, ibm]: '0002 / ' 0
+dec [default, mf, ibm]: '0001 / ' 0
+two-targets [default, mf, ibm]: '0002 0001 / ' 0
+below-far [default, mf, ibm]: '9999 / 0000 / ' 0
+varying [default, mf, ibm]: '0000 / ' 0
+value [default, mf, ibm]: 'small / 0001 / ' 0
+add-over [default, mf, ibm]: '5535 / 5540 / ' 0
+
+--- ops
+5-4 subtract 9(4) [default]: '65533 / ' 0
+5-4 subtract s9(4) [default]: '65533 / ' 0
+5-4 add -s9(4) [default]: '65533 / ' 0
+5-4 subtract 9(9) [default]: '65533 / ' 0
+5-4 subtract s9(9) [default]: '65533 / ' 0
+5-4 add -s9(9) [default]: '65533 / ' 0
+5-4 subtract 9(10) [default]: '00003 / ' 0
+5-4 subtract s9(10) [default]: '00003 / ' 0
+5-4 add -s9(10) [default]: '00003 / ' 0
+5-4 subtract 9(18) [default]: '00003 / ' 0
+5-4 subtract 9(4) comp-3 [default]: '65533 / ' 0
+5-4 subtract s9(9) comp-3 [default]: '65533 / ' 0
+5-4 add -s9(9) comp-3 [default]: '65533 / ' 0
+5-4 subtract s9(10) comp-3 [default]: '00003 / ' 0
+5-4 add -s9(10) comp-3 [default]: '00003 / ' 0
+5-4 subtract s9(18) comp-3 [default]: '00003 / ' 0
+5-4 add -s9(18) comp-3 [default]: '00003 / ' 0
+5-4 subtract 9(4) comp [default]: '65533 / ' 0
+5-4 subtract s9(9) comp [default]: '65533 / ' 0
+5-4 add -s9(9) comp [default]: '65533 / ' 0
+5-4 subtract s9(10) comp [default]: '00003 / ' 0
+5-4 add -s9(10) comp [default]: '00003 / ' 0
+5-4 subtract 9(2) comp-5 [default]: '65533 / ' 0
+5-4 subtract 9(4) comp-5 [default]: '65533 / ' 0
+5-4 subtract s9(4) comp-5 [default]: '65533 / ' 0
+5-4 add -s9(4) comp-5 [default]: '65533 / ' 0
+5-4 subtract 9(9) comp-5 [default]: '65533 / ' 0
+5-4 subtract s9(9) comp-5 [default]: '65533 / ' 0
+5-4 add -s9(9) comp-5 [default]: '65533 / ' 0
+5-4 subtract 9(10) comp-5 [default]: '00003 / ' 0
+5-4 subtract s9(18) comp-5 [default]: '00003 / ' 0
+5-4 add -s9(18) comp-5 [default]: '00003 / ' 0
+5-4 subtract s9(4)v9 [default]: '00003 / ' 0
+5-4 add -s9(4)v9 [default]: '00003 / ' 0
+5-4 subtract s9(4)v9 comp-3 [default]: '00003 / ' 0
+5-4 add -s9(4)v9 comp-3 [default]: '00003 / ' 0
+5-4 subtract s9(4)pp [default]: '00002 / ' 0
+5-4 add -s9(4)pp [default]: '00002 / ' 0
+5-4 subtract s9(4) sign leading separate [default]: '65533 / ' 0
+5-4 add -s9(4) sign leading separate [default]: '65533 / ' 0
+5-4 subtract x(2) [default]: REF  'D' is not numeric
+5-4 subtract z9 [default]: REF  'D' is not numeric
+5-4 subtract comp-1 [default]: '00003 / ' 0
+5-4 subtract comp-2 [default]: '00003 / ' 0
+5-4 subtract index [default]: '65533 / ' 0
+5-4 subtract binary-char unsigned [default]: '65533 / ' 0
+5-4 subtract binary-short unsigned [default]: '65533 / ' 0
+5-4 subtract binary-long unsigned [default]: '65533 / ' 0
+5-4 subtract binary-long [default]: '65533 / ' 0
+5-4 subtract binary-double [default]: '00003 / ' 0
+5-4 subtract comp-6 [default]: '65533 / ' 0
+5-9 subtract 9(4) [default]: '4294967293 / ' 0
+5-9 subtract s9(4) [default]: '4294967293 / ' 0
+5-9 add -s9(4) [default]: '4294967293 / ' 0
+5-9 subtract 9(9) [default]: '4294967293 / ' 0
+5-9 subtract s9(9) [default]: '4294967293 / ' 0
+5-9 add -s9(9) [default]: '4294967293 / ' 0
+5-9 subtract 9(10) [default]: '0000000003 / ' 0
+5-9 subtract s9(10) [default]: '0000000003 / ' 0
+5-9 add -s9(10) [default]: '0000000003 / ' 0
+5-9 subtract 9(18) [default]: '0000000003 / ' 0
+5-9 subtract 9(4) comp-3 [default]: '4294967293 / ' 0
+5-9 subtract s9(9) comp-3 [default]: '4294967293 / ' 0
+5-9 add -s9(9) comp-3 [default]: '4294967293 / ' 0
+5-9 subtract s9(10) comp-3 [default]: '0000000003 / ' 0
+5-9 add -s9(10) comp-3 [default]: '0000000003 / ' 0
+5-9 subtract s9(18) comp-3 [default]: '0000000003 / ' 0
+5-9 add -s9(18) comp-3 [default]: '0000000003 / ' 0
+5-9 subtract 9(4) comp [default]: '4294967293 / ' 0
+5-9 subtract s9(9) comp [default]: '4294967293 / ' 0
+5-9 add -s9(9) comp [default]: '4294967293 / ' 0
+5-9 subtract s9(10) comp [default]: '0000000003 / ' 0
+5-9 add -s9(10) comp [default]: '0000000003 / ' 0
+5-9 subtract 9(2) comp-5 [default]: '4294967293 / ' 0
+5-9 subtract 9(4) comp-5 [default]: '4294967293 / ' 0
+5-9 subtract s9(4) comp-5 [default]: '4294967293 / ' 0
+5-9 add -s9(4) comp-5 [default]: '4294967293 / ' 0
+5-9 subtract 9(9) comp-5 [default]: '4294967293 / ' 0
+5-9 subtract s9(9) comp-5 [default]: '4294967293 / ' 0
+5-9 add -s9(9) comp-5 [default]: '4294967293 / ' 0
+5-9 subtract 9(10) comp-5 [default]: '0000000003 / ' 0
+5-9 subtract s9(18) comp-5 [default]: '0000000003 / ' 0
+5-9 add -s9(18) comp-5 [default]: '0000000003 / ' 0
+5-9 subtract s9(4)v9 [default]: '0000000003 / ' 0
+5-9 add -s9(4)v9 [default]: '0000000003 / ' 0
+5-9 subtract s9(4)v9 comp-3 [default]: '0000000003 / ' 0
+5-9 add -s9(4)v9 comp-3 [default]: '0000000003 / ' 0
+5-9 subtract s9(4)pp [default]: '0000000002 / ' 0
+5-9 add -s9(4)pp [default]: '0000000002 / ' 0
+5-9 subtract s9(4) sign leading separate [default]: '4294967293 / ' 0
+5-9 add -s9(4) sign leading separate [default]: '4294967293 / ' 0
+5-9 subtract x(2) [default]: REF  'D' is not numeric
+5-9 subtract z9 [default]: REF  'D' is not numeric
+5-9 subtract comp-1 [default]: '0000000003 / ' 0
+5-9 subtract comp-2 [default]: '0000000003 / ' 0
+5-9 subtract index [default]: '4294967293 / ' 0
+5-9 subtract binary-char unsigned [default]: '4294967293 / ' 0
+5-9 subtract binary-short unsigned [default]: '4294967293 / ' 0
+5-9 subtract binary-long unsigned [default]: '4294967293 / ' 0
+5-9 subtract binary-long [default]: '4294967293 / ' 0
+5-9 subtract binary-double [default]: '0000000003 / ' 0
+5-9 subtract comp-6 [default]: '4294967293 / ' 0
+5-18 subtract 9(4) [default]: '18446744073709551613 / ' 0
+5-18 subtract s9(4) [default]: '18446744073709551613 / ' 0
+5-18 subtract 9(9) [default]: '18446744073709551613 / ' 0
+5-18 subtract s9(9) [default]: '18446744073709551613 / ' 0
+5-18 subtract 9(10) [default]: '00000000000000000003 / ' 0
+5-18 subtract s9(10) [default]: '00000000000000000003 / ' 0
+5-18 subtract 9(18) [default]: '00000000000000000003 / ' 0
+5-18 subtract 9(4) comp-3 [default]: '18446744073709551613 / ' 0
+5-18 subtract s9(9) comp-3 [default]: '18446744073709551613 / ' 0
+5-18 subtract s9(10) comp-3 [default]: '00000000000000000003 / ' 0
+5-18 subtract s9(18) comp-3 [default]: '00000000000000000003 / ' 0
+5-18 subtract 9(4) comp [default]: '18446744073709551613 / ' 0
+5-18 subtract s9(9) comp [default]: '18446744073709551613 / ' 0
+5-18 subtract s9(10) comp [default]: '00000000000000000003 / ' 0
+5-18 subtract 9(2) comp-5 [default]: '18446744073709551613 / ' 0
+5-18 subtract 9(4) comp-5 [default]: '18446744073709551613 / ' 0
+5-18 subtract s9(4) comp-5 [default]: '18446744073709551613 / ' 0
+5-18 subtract 9(9) comp-5 [default]: '18446744073709551613 / ' 0
+5-18 subtract s9(9) comp-5 [default]: '18446744073709551613 / ' 0
+5-18 subtract 9(10) comp-5 [default]: '00000000000000000003 / ' 0
+5-18 subtract s9(18) comp-5 [default]: '00000000000000000003 / ' 0
+5-18 subtract s9(4)v9 [default]: '00000000000000000003 / ' 0
+5-18 subtract s9(4)v9 comp-3 [default]: '00000000000000000003 / ' 0
+5-18 subtract s9(4)pp [default]: '00000000000000000002 / ' 0
+5-18 subtract s9(4) sign leading separate [default]: '18446744073709551613 / ' 0
+5-18 subtract x(2) [default]: REF  'D' is not numeric
+5-18 subtract z9 [default]: REF  'D' is not numeric
+5-18 subtract comp-1 [default]: '00000000000000000003 / ' 0
+5-18 subtract comp-2 [default]: '00000000000000000003 / ' 0
+5-18 subtract index [default]: '18446744073709551613 / ' 0
+5-18 subtract binary-char unsigned [default]: '18446744073709551613 / ' 0
+5-18 subtract binary-short unsigned [default]: '18446744073709551613 / ' 0
+5-18 subtract binary-long unsigned [default]: '18446744073709551613 / ' 0
+5-18 subtract binary-long [default]: '18446744073709551613 / ' 0
+5-18 subtract binary-double [default]: '00000000000000000003 / ' 0
+5-18 subtract comp-6 [default]: '18446744073709551613 / ' 0
+
+--- lit
+5-4 subtract 1 [default]: '65535 / ' 0
+5-4 add - 1 [default]: '65535 / ' 0
+5-4 subtract 5.0 [default]: '00005 / ' 0
+5-4 add - 5.0 [default]: '00005 / ' 0
+5-4 subtract 2.5 [default]: '00002 / ' 0
+5-4 add - 2.5 [default]: '00002 / ' 0
+5-4 subtract +5 [default]: '65531 / ' 0
+5-4 subtract 2147483647 [default]: '00001 / ' 0
+5-4 add - 2147483647 [default]: '00001 / ' 0
+5-4 subtract 2147483648 [default]: '00000 / ' 0
+5-4 add - 2147483648 [default]: '00000 / ' 0
+5-4 subtract 4294967295 [default]: '65535 / ' 0
+5-4 add - 4294967295 [default]: '65535 / ' 0
+5-4 subtract 4294967296 [default]: '00000 / ' 0
+5-4 add - 4294967296 [default]: '00000 / ' 0
+5-4 subtract 9999999999 [default]: '58367 / ' 0
+5-4 add - 9999999999 [default]: '58367 / ' 0
+5-4 subtract 999999999999999999 [default]: '65535 / ' 0
+5-4 add - 999999999999999999 [default]: '65535 / ' 0
+5-4 subtract zero [default]: '00000 / ' 0
+5-4 length of [default]: '65529 / ' 0
+5-4 function [default]: '65529 / ' 0
+5-4 function abs [default]: '00003 / ' 0
+5-9 subtract 1 [default]: '4294967295 / ' 0
+5-9 add - 1 [default]: '4294967295 / ' 0
+5-9 subtract 5.0 [default]: '0000000005 / ' 0
+5-9 add - 5.0 [default]: '0000000005 / ' 0
+5-9 subtract 2.5 [default]: '0000000002 / ' 0
+5-9 add - 2.5 [default]: '0000000002 / ' 0
+5-9 subtract +5 [default]: '4294967291 / ' 0
+5-9 subtract 2147483647 [default]: '2147483649 / ' 0
+5-9 add - 2147483647 [default]: '2147483649 / ' 0
+5-9 subtract 2147483648 [default]: '2147483648 / ' 0
+5-9 add - 2147483648 [default]: '2147483648 / ' 0
+5-9 subtract 4294967295 [default]: '4294967295 / ' 0
+5-9 add - 4294967295 [default]: '4294967295 / ' 0
+5-9 subtract 4294967296 [default]: '0000000000 / ' 0
+5-9 add - 4294967296 [default]: '0000000000 / ' 0
+5-9 subtract 9999999999 [default]: '1410065407 / ' 0
+5-9 add - 9999999999 [default]: '1410065407 / ' 0
+5-9 subtract 999999999999999999 [default]: '2808348671 / ' 0
+5-9 add - 999999999999999999 [default]: '2808348671 / ' 0
+5-9 subtract zero [default]: '0000000000 / ' 0
+5-9 length of [default]: '4294967289 / ' 0
+5-9 function [default]: '4294967289 / ' 0
+5-9 function abs [default]: '0000000003 / ' 0
+5-18 subtract 1 [default]: '18446744073709551615 / ' 0
+5-18 add - 1 [default]: '18446744073709551615 / ' 0
+5-18 subtract 5.0 [default]: '00000000000000000005 / ' 0
+5-18 add - 5.0 [default]: '00000000000000000005 / ' 0
+5-18 subtract 2.5 [default]: '00000000000000000002 / ' 0
+5-18 add - 2.5 [default]: '00000000000000000002 / ' 0
+5-18 subtract +5 [default]: '18446744073709551611 / ' 0
+5-18 subtract 2147483647 [default]: '18446744071562067969 / ' 0
+5-18 add - 2147483647 [default]: '18446744071562067969 / ' 0
+5-18 subtract 2147483648 [default]: '00000000002147483648 / ' 0
+5-18 add - 2147483648 [default]: '18446744071562067968 / ' 0
+5-18 subtract 4294967295 [default]: '00000000004294967295 / ' 0
+5-18 add - 4294967295 [default]: '00000000004294967295 / ' 0
+5-18 subtract 4294967296 [default]: '00000000004294967296 / ' 0
+5-18 add - 4294967296 [default]: '00000000004294967296 / ' 0
+5-18 subtract 9999999999 [default]: '00000000009999999999 / ' 0
+5-18 add - 9999999999 [default]: '00000000009999999999 / ' 0
+5-18 subtract 999999999999999999 [default]: '00999999999999999999 / ' 0
+5-18 add - 999999999999999999 [default]: '00999999999999999999 / ' 0
+5-18 subtract zero [default]: '00000000000000000000 / ' 0
+5-18 length of [default]: '18446744073709551609 / ' 0
+5-18 function [default]: '18446744073709551609 / ' 0
+5-18 function abs [default]: '00000000000000000003 / ' 0
+5-2 subtract 1 [default]: '255 / ' 0
+5-2 add - 1 [default]: '255 / ' 0
+5-2 subtract 5.0 [default]: '005 / ' 0
+5-2 add - 5.0 [default]: '005 / ' 0
+5-2 subtract 2.5 [default]: '002 / ' 0
+5-2 add - 2.5 [default]: '002 / ' 0
+5-2 subtract +5 [default]: '251 / ' 0
+5-2 subtract 2147483647 [default]: '001 / ' 0
+5-2 add - 2147483647 [default]: '001 / ' 0
+5-2 subtract 2147483648 [default]: '000 / ' 0
+5-2 add - 2147483648 [default]: '000 / ' 0
+5-2 subtract 4294967295 [default]: '255 / ' 0
+5-2 add - 4294967295 [default]: '255 / ' 0
+5-2 subtract 4294967296 [default]: '000 / ' 0
+5-2 add - 4294967296 [default]: '000 / ' 0
+5-2 subtract 9999999999 [default]: '255 / ' 0
+5-2 add - 9999999999 [default]: '255 / ' 0
+5-2 subtract 999999999999999999 [default]: '255 / ' 0
+5-2 add - 999999999999999999 [default]: '255 / ' 0
+5-2 subtract zero [default]: '000 / ' 0
+5-2 length of [default]: '249 / ' 0
+5-2 function [default]: '249 / ' 0
+5-2 function abs [default]: '003 / ' 0
+
+--- tgt
+pic 9(4) comp-5 [default]: '65535 / ' 0
+pic 9(4) comp-5 [mf]: '65535 / ' 0
+pic 9(4) comp-5 [ibm]: '65535 / ' 0
+binary-char unsigned [default]: '255 / ' 0
+binary-char unsigned [mf]: '255 / ' 0
+binary-char unsigned [ibm]: '255 / ' 0
+binary-short unsigned [default]: '65535 / ' 0
+binary-short unsigned [mf]: '65535 / ' 0
+binary-short unsigned [ibm]: '65535 / ' 0
+binary-long unsigned [default]: '4294967295 / ' 0
+binary-long unsigned [mf]: '4294967295 / ' 0
+binary-long unsigned [ibm]: '4294967295 / ' 0
+binary-double unsigned [default]: '18446744073709551615 / ' 0
+binary-double unsigned [mf]: '18446744073709551615 / ' 0
+binary-double unsigned [ibm]: '18446744073709551615 / ' 0
+unsigned-int [default]: '4294967295 / ' 0
+unsigned-int [mf]: '4294967295 / ' 0
+unsigned-int [ibm]: '4294967295 / ' 0
+unsigned-short [default]: '65535 / ' 0
+unsigned-short [mf]: '65535 / ' 0
+unsigned-short [ibm]: '65535 / ' 0
+pic 9(4) comp-n [default]: '5535 / ' 0
+pic 9(4) comp-n [mf]: '5535 / ' 0
+pic 9(4) comp-n [ibm]: '65535 / ' 0
+pic 9(4) comp [default]: '0001 / ' 0
+pic 9(4) comp [mf]: '5535 / ' 0
+pic 9(4) comp [ibm]: '65535 / ' 0
+pic 9(9) comp [default]: '000000001 / ' 0
+pic 9(9) comp [mf]: '294967295 / ' 0
+pic 9(9) comp [ibm]: '4294967295 / ' 0
+pic 9(18) comp [default]: '000000000000000001 / ' 0
+pic 9(18) comp [mf]: '446744073709551615 / ' 0
+pic 9(18) comp [ibm]: '18446744073709551615 / ' 0
+pic 9(4)pp comp-5 [default]: '00000 / ' 0
+pic 9(4)pp comp-5 [mf]: '00000 / ' 0
+pic 9(4)pp comp-5 [ibm]: '00000 / ' 0
+pic 9(4)v9 comp-5 [default]: '0000000010 / ' 0
+pic 9(4)v9 comp-5 [mf]: '00000010 / ' 0
+pic 9(4)v9 comp-5 [ibm]: '0000000010 / ' 0
+pic 9(4) comp-5 sync [default]: '65535 / ' 0
+pic 9(4) comp-5 sync [mf]: '65535 / ' 0
+pic 9(4) comp-5 sync [ibm]: '65535 / ' 0
+pic vp9 comp-5 [default]: '100 / ' 0
+pic vp9 comp-5 [mf]: '100 / ' 0
+pic vp9 comp-5 [ibm]: '100 / ' 0
+pic 9(4) comp-6 [default]: '0001 / ' 0
+pic 9(4) comp-6 [mf]: '0001 / ' 0
+pic 9(4) comp-6 [ibm]: '0001 / ' 0
+table [default]: '65535 / ' 0
+table [mf]: '65535 / ' 0
+table [ibm]: '65535 / ' 0
+odd offset [default]: '65535 / ' 0
+odd offset [mf]: '65535 / ' 0
+odd offset [ibm]: '65535 / ' 0
+odd offset 9(9) [default]: '4294967295 / ' 0
+odd offset 9(9) [mf]: '4294967295 / ' 0
+odd offset 9(9) [ibm]: '4294967295 / ' 0
+odd offset 9(18) [default]: '18446744073709551615 / ' 0
+odd offset 9(18) [mf]: '18446744073709551615 / ' 0
+odd offset 9(18) [ibm]: '18446744073709551615 / ' 0
+external [default]: '65535 / ' 0
+external [mf]: '65535 / ' 0
+external [ibm]: '65535 / ' 0
+66 [default]: '12592 / ' 0
+66 [mf]: '12592 / ' 0
+66 [ibm]: '12592 / ' 0
+linkage [default]: '65535 / ' 0
+linkage [mf]: '65535 / ' 0
+linkage [ibm]: '65535 / ' 0
+varying below [default]: '00002 / 00001 / 00000 / 65535 / ' 0
+varying below [mf]: '00002 / 00001 / 00000 / 65535 / ' 0
+varying below [ibm]: '00002 / 00001 / 00000 / 65535 / ' 0
+varying by item [default]: '00001 / 00000 / 65535 / ' 0
+varying by item [mf]: '00001 / 00000 / 65535 / ' 0
+varying by item [ibm]: '00001 / 00000 / 65535 / ' 0
+add 0 [default]: '00000 / ' 0
+add 0 [mf]: '00000 / ' 0
+add 0 [ibm]: '00000 / ' 0
+mixed targets [default]: '655350001 / ' 0
+mixed targets [mf]: '655350001 / ' 0
+mixed targets [ibm]: '655350001 / ' 0
+mixed rounded [default]: '0000165535 / ' 0
+mixed rounded [mf]: '0000165535 / ' 0
+mixed rounded [ibm]: '0000165535 / ' 0
+not size error [default]: 'ok / 65535 / ' 0
+not size error [mf]: 'ok / 65535 / ' 0
+not size error [ibm]: 'ok / 65535 / ' 0
+string pointer [default]: 'y / 5535 / ' 0
+string pointer [mf]: 'y / 5535 / ' 0
+string pointer [ibm]: 'y / 5535 / ' 0
+self [default]: '00002 / ' 0
+self [mf]: '00002 / ' 0
+self [ibm]: '00002 / ' 0
+add self [default]: REF
+add self [mf]: '14464 / ' 0
+add self [ibm]: '14464 / ' 0
+over 9(4) [default]: '09998 / 29996 / ' 0
+over 9(4) [mf]: '09998 / 29996 / ' 0
+over 9(4) [ibm]: '09998 / 29996 / ' 0
+subtract giving 2 [default]: '0000300003 / ' 0
+subtract giving 2 [mf]: '0000300003 / ' 0
+subtract giving 2 [ibm]: '0000300003 / ' 0
+compute two [default]: '0000300003 / ' 0
+compute two [mf]: '0000300003 / ' 0
+compute two [ibm]: REF
+add corr two [default]: '00006 65532 / ' 0
+add corr two [mf]: '00006 65532 / ' 0
+add corr two [ibm]: '00006 65532 / ' 0
+subtract corr se [default]: '00004 / ' 0
+subtract corr se [mf]: '00004 / ' 0
+subtract corr se [ibm]: '00004 / ' 0
+flag -fno-binary-truncate 9(4) comp-5 ('65535\n', '')
+flag -fno-binary-truncate 9(4) comp ('5535\n', '')
+flag -debug 9(4) comp-5 ('65535\n', '')
+flag -debug 9(4) comp ('0001\n', '')
+flag -O2 9(4) comp-5 ('65535\n', '')
+flag -O2 9(4) comp ('0001\n', '')
+flag -fno-fast-math 9(4) comp-5 REF /home/demo/.local/share/mise/installs/nix-gnucobol/latest/bin/cobc: unrecognized
+flag -fno-fast-math 9(4) comp REF /home/demo/.local/share/mise/installs/nix-gnucobol/latest/bin/cobc: unrecognized
+flag -farithmetic-osvs 9(4) comp-5 ('65535\n', '')
+flag -farithmetic-osvs 9(4) comp ('0001\n', '')
+flag -ec=all 9(4) comp-5 REF /home/demo/.local/share/mise/installs/nix-gnucobol/latest/bin/cobc: unrecognized
+flag -ec=all 9(4) comp REF /home/demo/.local/share/mise/installs/nix-gnucobol/latest/bin/cobc: unrecognized
+flag -fec=size 9(4) comp-5 ('65535\n', '')
+flag -fec=size 9(4) comp ('0001\n', '')
+std acu 65535
+std rm 65535
+std mvs 65535
+std bs2000 65535
+std cobol2014 REF z.cbl:5: error: syntax error, unexpected Identifier
+std realia 65535
+std gcos 0001
+
+--- big
+5-4 9(9) comp-5 5 subtract D from N [default]: '55301 / ' 0
+5-4 9(9) comp-5 5 subtract D from N [ibm]: '55301 / ' 0
+5-4 9(9) comp-5 5 add D to N [default]: '10245 / ' 0
+5-4 9(9) comp-5 5 add D to N [ibm]: '10245 / ' 0
+5-4 9(9) comp-5 50 subtract D from N [default]: '55346 / ' 0
+5-4 9(9) comp-5 50 subtract D from N [ibm]: '55346 / ' 0
+5-4 9(9) comp-5 50 add D to N [default]: '10290 / ' 0
+5-4 9(9) comp-5 50 add D to N [ibm]: '10290 / ' 0
+5-4 binary-long unsigned 5 subtract D from N [default]: '55301 / ' 0
+5-4 binary-long unsigned 5 subtract D from N [ibm]: '55301 / ' 0
+5-4 binary-long unsigned 5 add D to N [default]: '10245 / ' 0
+5-4 binary-long unsigned 5 add D to N [ibm]: '10245 / ' 0
+5-4 binary-long unsigned 50 add D to N [default]: '10290 / ' 0
+5-4 binary-long unsigned 50 add D to N [ibm]: '10290 / ' 0
+5-4 9(9) comp 5 subtract D from N [default]: '55301 / ' 0
+5-4 9(9) comp 5 subtract D from N [ibm]: '55301 / ' 0
+5-4 9(9) comp 5 add D to N [default]: '10245 / ' 0
+5-4 9(9) comp 5 add D to N [ibm]: '10245 / ' 0
+5-4 9(9) comp 50 subtract D from N [default]: '55346 / ' 0
+5-4 9(9) comp 50 subtract D from N [ibm]: '55346 / ' 0
+5-4 9(9) comp 50 add D to N [default]: '10290 / ' 0
+5-4 9(9) comp 50 add D to N [ibm]: '10290 / ' 0
+5-9 9(9) comp-5 5 subtract D from N [default]: '0294967301 / ' 0
+5-9 9(9) comp-5 5 subtract D from N [ibm]: '0294967301 / ' 0
+5-9 9(9) comp-5 5 add D to N [default]: '4000000005 / ' 0
+5-9 9(9) comp-5 5 add D to N [ibm]: '4000000005 / ' 0
+5-9 9(9) comp-5 50 subtract D from N [default]: '0294967346 / ' 0
+5-9 9(9) comp-5 50 subtract D from N [ibm]: '0294967346 / ' 0
+5-9 9(9) comp-5 50 add D to N [default]: '4000000050 / ' 0
+5-9 9(9) comp-5 50 add D to N [ibm]: '4000000050 / ' 0
+5-9 binary-long unsigned 5 subtract D from N [default]: '0294967301 / ' 0
+5-9 binary-long unsigned 5 subtract D from N [ibm]: '0294967301 / ' 0
+5-9 binary-long unsigned 5 add D to N [default]: '4000000005 / ' 0
+5-9 binary-long unsigned 5 add D to N [ibm]: '4000000005 / ' 0
+5-9 binary-long unsigned 50 add D to N [default]: '4000000050 / ' 0
+5-9 binary-long unsigned 50 add D to N [ibm]: '4000000050 / ' 0
+5-9 9(9) comp 5 subtract D from N [default]: '0294967301 / ' 0
+5-9 9(9) comp 5 subtract D from N [ibm]: '0294967301 / ' 0
+5-9 9(9) comp 5 add D to N [default]: '4000000005 / ' 0
+5-9 9(9) comp 5 add D to N [ibm]: '4000000005 / ' 0
+5-9 9(9) comp 50 subtract D from N [default]: '0294967346 / ' 0
+5-9 9(9) comp 50 subtract D from N [ibm]: '0294967346 / ' 0
+5-9 9(9) comp 50 add D to N [default]: '4000000050 / ' 0
+5-9 9(9) comp 50 add D to N [ibm]: '4000000050 / ' 0
+5-18 9(9) comp-5 5 subtract D from N [default]: '00000000000294967301 / ' 0
+5-18 9(9) comp-5 5 subtract D from N [ibm]: '00000000000294967301 / ' 0
+5-18 9(9) comp-5 5 add D to N [default]: '18446744073414584325 / ' 0
+5-18 9(9) comp-5 5 add D to N [ibm]: '18446744073414584325 / ' 0
+5-18 9(9) comp-5 5000000000 add D to N [default]: '00000000004705032704 / ' 0
+5-18 9(9) comp-5 5000000000 add D to N [ibm]: '00000000004705032704 / ' 0
+5-18 binary-long unsigned 5 add D to N [default]: '18446744073414584325 / ' 0
+5-18 binary-long unsigned 5 add D to N [ibm]: '18446744073414584325 / ' 0
+5-18 9(9) comp 5 subtract D from N [default]: '00000000000294967301 / ' 0
+5-18 9(9) comp 5 subtract D from N [ibm]: '00000000000294967301 / ' 0
+5-18 9(9) comp 5 add D to N [default]: '18446744073414584325 / ' 0
+5-18 9(9) comp 5 add D to N [ibm]: '18446744073414584325 / ' 0
+5-18 9(9) comp 5000000000 subtract D from N [default]: '00000000005294967296 / ' 0
+5-18 9(9) comp 5000000000 subtract D from N [ibm]: '00000000005294967296 / ' 0
+5-18 9(9) comp 5000000000 add D to N [default]: '00000000004705032704 / ' 0
+5-18 9(9) comp 5000000000 add D to N [ibm]: '00000000004705032704 / ' 0
+
+--- sgn
+s9(18) comp-5 subtract D from N [default]: '           294967301 / ' 0
+s9(18) comp-5 subtract D from N [ibm]: '           294967301 / ' 0
+s9(18) comp-5 add D to N [default]: '          -294967291 / ' 0
+s9(18) comp-5 add D to N [ibm]: '          -294967291 / ' 0
+s9(18) comp-5 subtract 7 from N [default]: '                  -2 / ' 0
+s9(18) comp-5 subtract 7 from N [ibm]: '                  -2 / ' 0
+s9(9) comp-5 subtract D from N [default]: '           294967301 / ' 0
+s9(9) comp-5 subtract D from N [ibm]: '           294967301 / ' 0
+s9(9) comp-5 add D to N [default]: '          -294967291 / ' 0
+s9(9) comp-5 add D to N [ibm]: '          -294967291 / ' 0
+s9(9) comp-5 subtract 7 from N [default]: '                  -2 / ' 0
+s9(9) comp-5 subtract 7 from N [ibm]: '                  -2 / ' 0
+s9(4) comp-5 subtract D from N [default]: '              -10235 / ' 0
+s9(4) comp-5 subtract D from N [ibm]: '              -10235 / ' 0
+s9(4) comp-5 add D to N [default]: '               10245 / ' 0
+s9(4) comp-5 add D to N [ibm]: '               10245 / ' 0
+s9(4) comp-5 subtract 7 from N [default]: '                  -2 / ' 0
+s9(4) comp-5 subtract 7 from N [ibm]: '                  -2 / ' 0
+s9(18) comp subtract D from N [default]: '         -3999999995 / ' 0
+s9(18) comp subtract D from N [ibm]: '           294967301 / ' 0
+s9(18) comp add D to N [default]: '          4000000005 / ' 0
+s9(18) comp add D to N [ibm]: '          -294967291 / ' 0
+s9(18) comp subtract 7 from N [default]: '                  -2 / ' 0
+s9(18) comp subtract 7 from N [ibm]: '                  -2 / ' 0
+9(18) comp subtract D from N [default]: '          3999999995 / ' 0
+9(18) comp subtract D from N [ibm]: '           294967301 / ' 0
+9(18) comp add D to N [default]: '          4000000005 / ' 0
+9(18) comp add D to N [ibm]: ' 8446744073414584325 / ' 0
+9(18) comp subtract 7 from N [default]: '                   2 / ' 0
+9(18) comp subtract 7 from N [ibm]: ' 8446744073709551614 / ' 0
+9(9) comp-3 subtract D from N [default]: '           294967301 / ' 0
+9(9) comp-3 subtract D from N [ibm]: '           294967301 / ' 0
+9(9) comp-3 add D to N [default]: '           294967291 / ' 0
+9(9) comp-3 add D to N [ibm]: '           294967291 / ' 0
+9(9) comp-3 subtract 7 from N [default]: '                   2 / ' 0
+9(9) comp-3 subtract 7 from N [ibm]: '                   2 / ' 0
+9(12) subtract D from N [default]: '           294967301 / ' 0
+9(12) subtract D from N [ibm]: '           294967301 / ' 0
+9(12) add D to N [default]: '           294967291 / ' 0
+9(12) add D to N [ibm]: '           294967291 / ' 0
+9(12) subtract 7 from N [default]: '                   2 / ' 0
+9(12) subtract 7 from N [ibm]: '                   2 / ' 0
+9(9) subtract D from N [default]: '           294967301 / ' 0
+9(9) subtract D from N [ibm]: '           294967301 / ' 0
+9(9) add D to N [default]: '           294967291 / ' 0
+9(9) add D to N [ibm]: '           294967291 / ' 0
+9(9) subtract 7 from N [default]: '                   2 / ' 0
+9(9) subtract 7 from N [ibm]: '                   2 / ' 0
+s9(18) comp-3 subtract D from N [default]: '           294967301 / ' 0
+s9(18) comp-3 subtract D from N [ibm]: '           294967301 / ' 0
+s9(18) comp-3 add D to N [default]: '          4000000005 / ' 0
+s9(18) comp-3 add D to N [ibm]: '          4000000005 / ' 0
+s9(18) comp-3 subtract 7 from N [default]: '                  -2 / ' 0
+s9(18) comp-3 subtract 7 from N [ibm]: '                  -2 / ' 0
+binary-double subtract D from N [default]: '           294967301 / ' 0
+binary-double subtract D from N [ibm]: '           294967301 / ' 0
+binary-double add D to N [default]: '          -294967291 / ' 0
+binary-double add D to N [ibm]: '          -294967291 / ' 0
+binary-double subtract 7 from N [default]: '                  -2 / ' 0
+binary-double subtract 7 from N [ibm]: '                  -2 / ' 0
+index subtract D from N [default]: '+294967301 / ' 0
+index subtract D from N [ibm]: '+294967301 / ' 0
+index add D to N [default]: '-294967291 / ' 0
+index add D to N [ibm]: '-294967291 / ' 0
+index subtract 7 from N [default]: '-000000002 / ' 0
+index subtract 7 from N [ibm]: '-000000002 / ' 0
+
+--- last
+two literals [default]: '65534 / ' 0
+two literals [mf]: '65534 / ' 0
+two literals [ibm]: '65534 / ' 0
+three literals add [default]: '65531 / ' 0
+three literals add [mf]: '65531 / ' 0
+three literals add [ibm]: '65531 / ' 0
+level 78 [default]: '65532 / ' 0
+level 78 [mf]: '65532 / ' 0
+level 78 [ibm]: '65532 / ' 0
+literal int-min [default]: '18446744071562067968 / ' 0
+literal int-min [mf]: '18446744071562067968 / ' 0
+literal int-min [ibm]: '18446744071562067968 / ' 0
+set address-like up [default]: '65534 / ' 0
+set address-like up [mf]: '65534 / ' 0
+set address-like up [ibm]: '65534 / ' 0
+set two [default]: '6553565535 / ' 0
+set two [mf]: '6553565535 / ' 0
+set two [ibm]: '6553565535 / ' 0
+json [default]: '{"G":{"N":5535}}                         / FFF
+json [mf]: '{"G":{"N":5535}}                         / FFF
+json [ibm]: '{"G":{"N":5535}}                         / FFF
+search [default]: 'found / 65535 / ' 0
+search [mf]: 'found / 65535 / ' 0
+search [ibm]: 'found / 65535 / ' 0
+evaluate [default]: 'a / ' 0
+evaluate [mf]: 'a / ' 0
+evaluate [ibm]: 'a / ' 0
+times [default]: '65535 / ' 0
+times [mf]: '65535 / ' 0
+times [ibm]: '65535 / ' 0
+decrement loop [default]: '00002 / 00001 / 00000 / 65535 / ' 0
+decrement loop [mf]: '00002 / 00001 / 00000 / 65535 / ' 0

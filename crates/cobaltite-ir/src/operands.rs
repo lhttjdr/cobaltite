@@ -6,7 +6,7 @@ use cobaltite_core::trees::Tree;
 use cobaltite_rules::of_dialect::{CommasInSubscripts, Concatenation};
 use cobaltite_rules::{ComputedSubscripts, FractionalPosition, InitializeDepending};
 use cobaltite_runtime::{Decimal, Figurative, Form, Kind, Repr};
-use cobaltite_semantics::{Definition, ProgramId, Target};
+use cobaltite_semantics::{Definition, ProgramId, Target, Usage};
 
 use crate::length::Length;
 use crate::lower::Lowerer;
@@ -197,7 +197,7 @@ impl Lowerer<'_> {
         let place = self.any_place(node, length)?;
         match &*place.kind {
             Kind::Pointer(_) => error(node, format!("{} is a pointer, and cannot be used here", place.name)),
-            Kind::Object => error(node, format!("{} is an object reference, which only SET, INVOKE and conditions can have", place.name)),
+            Kind::Object => error(node, crate::moved::object_received(&place.name)),
             _ => Ok(place),
         }
     }
@@ -239,6 +239,44 @@ impl Lowerer<'_> {
         self.with_length(place, length, &name.node)
     }
 
+    /// [GC] Whether `place` is a COMP-5 number without a sign and decimals whose item stays a number (not with a level 88):
+    /// its bytes are the characters (T1253, design/gc-comp5-characters.md).
+    pub(crate) fn is_native_number(&self, place: &Place) -> bool {
+        self.item_is_native_number(place)
+            && matches!(&*place.kind, Kind::Number(n) if n.scale == 0 && !n.signed && matches!(n.repr, Repr::Native { .. }))
+    }
+
+    /// [GC] The item as the characters of its bytes, for the statements which ask for characters (design/gc-comp5-characters.md).
+    pub(crate) fn bytes_of_native(&self, place: &Place) -> Place {
+        Place { kind: Rc::new(Kind::Text), ..place.clone() }
+    }
+
+    /// [GC] Whether the item of `place` is a COMP-5 number without a sign and decimals (`PIC X(n)` or `9(m) COMP-5`) which stays a
+    /// number: a level 88 directly under it makes it characters, and another USAGE (as BINARY-INT) is refused as today.
+    pub(crate) fn item_is_native_number(&self, place: &Place) -> bool {
+        if self.dialect().unused_half != cobaltite_runtime::UnusedHalf::LeftOut {
+            return false;
+        }
+        let Some(id) = place.item else { return false };
+        let owner = self.owner(place);
+        let item = &owner.program.items[id];
+        item.usage == Usage::NativeBinary
+            && !owner.program.stays_characters(id)
+            && item.picture.as_ref().is_some_and(|p| !p.signed && p.scale == 0)
+    }
+
+    /// [GC] Refuses when characters are asked for a COMP-5 number without a sign and decimals where cobc refuses it (design/gc-comp5-characters.md, GCX-075, 094).
+    pub(crate) fn refuse_native_characters(&self, node: &Tree, operand: &Operand) -> Result<()> {
+        let Operand::Item(p) = operand else { return Ok(()) };
+        if !self.item_is_native_number(p) {
+            return Ok(());
+        }
+        if p.part.is_some() {
+            return error(node, format!("{} has to be of USAGE DISPLAY here: use an item PIC X(n) which redefines {} (cobc 3.2, measured)", text_of(node), p.name));
+        }
+        error(node, format!("{} has to be an integer with USAGE DISPLAY here", p.name))
+    }
+
     /// The part of `place` which the reference modifier `m` takes.
     pub(crate) fn with_part(&self, mut place: Place, m: &Rc<Tree>) -> Result<Place> {
         let dbcs = match *place.kind {
@@ -246,7 +284,7 @@ impl Lowerer<'_> {
             _ => None,
         };
         let is_wide = dbcs.is_some() || place.kind.is_national();
-        if matches!(&*place.kind, Kind::Number(n) if !matches!(n.repr, Repr::Zoned(_) | Repr::National(_)))
+        if (matches!(&*place.kind, Kind::Number(n) if !matches!(n.repr, Repr::Zoned(_) | Repr::National(_))) && !self.is_native_number(&place))
             || matches!(&*place.kind, Kind::Pointer(_))
             || is_floating(&place)
         {
@@ -1134,6 +1172,9 @@ impl Lowerer<'_> {
     /// register of 40 digits only for arithmetic expressions, arithmetic statements and comparisons. By default the
     /// refusal is that of the point.
     pub fn number_of(&self, value: Value, node: &Tree) -> Result<Expression> {
+        if let Some(p) = crate::external_float::value_external_float(&value) {
+            return error(node, crate::external_float::has_picture_refusal(self, p));
+        }
         if let Some(p) = self.floating_of_micro_focus(&value) {
             let place = format!("not supported: {} here, as it is not known how Micro Focus converts COMP-1 and COMP-2", p.name);
             // Refused at every level, so the program gets no warning of an accepted point.
@@ -1150,6 +1191,9 @@ impl Lowerer<'_> {
     /// unless explicitly allowed by the rules for a specific COBOL verb" (HRLHLHCLANU941), so a COMP-1 or COMP-2 item is
     /// refused at every level, whatever point UAR001 says.
     pub(crate) fn integer_of(&self, value: Value, node: &Tree) -> Result<Expression> {
+        if let Some(p) = crate::external_float::value_external_float(&value) {
+            return error(node, crate::external_float::has_picture_refusal(self, p));
+        }
         if let Some(p) = self.floating_of_micro_focus(&value) {
             return error(node, format!("not supported: {} here, as a COMP-1 or COMP-2 item cannot be used where an integer is required (HRLHLHCLANU941)", p.name));
         }
@@ -1159,6 +1203,9 @@ impl Lowerer<'_> {
     /// An item which a statement changes as an integer (SET UP BY): [MF] not a COMP-1 or COMP-2 item, at every level of
     /// UAR001 (HRLHLHCLANU941, see [`integer_of`](Self::integer_of)).
     pub(crate) fn integer_receiver(&self, place: &Place, node: &Tree) -> Result<()> {
+        if crate::external_float::place_external_float(place) {
+            return error(node, crate::external_float::has_picture_refusal(self, place));
+        }
         if is_floating(place) && self.rules.precision == Precision::Forty {
             return error(node, format!("not supported: {} here, as a COMP-1 or COMP-2 item cannot be used where an integer is required (HRLHLHCLANU941)", place.name));
         }
@@ -1168,6 +1215,9 @@ impl Lowerer<'_> {
     /// A number which a statement other than an arithmetic one changes (PERFORM VARYING): [MF] not a COMP-1 or COMP-2
     /// item, at every level of UAR001 (see [`number_of`](Self::number_of)).
     pub(crate) fn changed_number(&self, place: &Place, node: &Tree) -> Result<()> {
+        if crate::external_float::place_external_float(place) {
+            return error(node, crate::external_float::has_picture_refusal(self, place));
+        }
         if is_floating(place) && self.rules.precision == Precision::Forty {
             self.number_of(Value::Operand(Operand::Item(place.clone())), node)?;
         }
@@ -1384,7 +1434,7 @@ pub(crate) fn as_number(value: Value, node: &Tree) -> Result<Expression> {
         Value::Expression(e) => Ok(e),
         Value::Operand(Operand::Number(n, _)) => Ok(Expression::Number(n)),
         Value::Operand(Operand::Figurative(Figurative::Zero)) => Ok(Expression::Number(Decimal::ZERO)),
-        Value::Operand(Operand::Item(p)) if matches!(&*p.kind, Kind::Number(_) | Kind::Floating(_)) => Ok(Expression::Item(p)),
+        Value::Operand(Operand::Item(p)) if matches!(&*p.kind, Kind::Number(_) | Kind::Floating(_) | Kind::ExternalFloat(_)) => Ok(Expression::Item(p)),
         Value::Operand(_) | Value::Address(_) => error(node, format!("{} is not a number", upper(node))),
     }
 }

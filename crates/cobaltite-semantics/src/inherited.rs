@@ -190,7 +190,7 @@ impl Copied {
 /// What came of [`inherit_data_to_check`].
 pub struct Inherited {
     pub copied: Copied,
-    /// The classes whose data is not known, at their CLASS-ID.
+    /// The classes whose data is not known, or of whose source not all branches were read, at their CLASS-ID.
     lacks: Vec<Issue>,
 }
 
@@ -243,7 +243,18 @@ pub fn inherit_data_to_check(found: &HashMap<String, Found>, tree: &Rc<Tree>) ->
 }
 
 impl Inherited {
-    /// The classes whose data is not known.
+    /// Tells at the classes of `tree` what `unread` says of the source of the class whose data they get, by its file. Its data is known.
+    pub(crate) fn tell_unread(&mut self, tree: &Rc<Tree>, unread: &HashMap<String, String>) {
+        for class in all_named(tree, "classDefinition").into_iter().filter(|_| !unread.is_empty()) {
+            let Some(WithData { name, other, is_extension }) = with_data(&class) else { continue };
+            let Some(text) = file_of(&class, &other).and_then(|file| unread.get(&file)) else { continue };
+            let verb = if is_extension { "extends" } else { "inherits from" };
+            let text = format!("{name} {verb} {other} WITH DATA, {text}");
+            self.lacks.push(Issue { id: ids::OBJECTS_INHERITED_DATA, certainty: Certainty::Unsure, text, node: below(&class, "classIdParagraph").unwrap_or(class) });
+        }
+    }
+
+    /// The classes whose data is not known, or of whose source not all branches were read.
     pub fn lacks(&self) -> &[Issue] {
         &self.lacks
     }

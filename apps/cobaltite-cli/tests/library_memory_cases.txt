@@ -3316,7 +3316,7 @@ stop run.
 --- out
 E
 === mlm-055 the pointer goes to a program which puts a record on the memory (HRLHLHPDF804 HRLHLHPDFC03)
---- status 0 dialect MF compiled yes java refused
+--- status 0 dialect MF compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -3356,8 +3356,6 @@ end program S.
 start
 abc
 sub
---- java
-LINKAGE
 === mlm-095 ALLOCATE and FREE of 1 MiB, 5000 times, with addresses of 4 bytes (GUID-FBF60E44)
 --- status 0 dialect MF compiled yes java yes
 $set nop64
@@ -3647,8 +3645,8 @@ CALL "CBL_ALLOC_DYN_MEM": a routine of the Micro Focus library
 --- told
 so ON EXCEPTION is not taken
 === mlm-003 the example of the vendor when there is no such memory (HRLHLHEXAM04)
---- status 0 dialect MF compiled yes java refused
-program-id. calling.
+--- status 0 dialect MF compiled yes java yes
+program-id. M.
 working-storage section.
 01 call-size pic x(4) comp-5 value 4294967295.
 linkage section.
@@ -3660,7 +3658,7 @@ display "Contents of new area: " call-area(1:1)
 end-if
 display "end"
 stop run.
-end program calling.
+end program M.
 program-id. sub2.
 working-storage section.
 01 sub-pointer usage pointer.
@@ -3679,8 +3677,6 @@ exit program returning sub-pointer.
 end program sub2.
 --- out
 end
---- java
-which each call of Micro Focus unlinks without STICKY-LINKAGE
 === mlm-009-moved the name which MOVE puts into an item (HRLHLHPDF804)
 --- status 0 dialect MF compiled yes java stops
 identification division.
@@ -10455,3 +10451,87 @@ other-sql = { sqlcode = 0, row-count = 0 }
 start
 --- told
 N is used, but the program was called without it
+=== mlm-180 memory which a called program returned is gone after CBL_FREE_MEM (HRCLRHCALL1B HRCLRHCALL27 HRLHLHEXAM04)
+--- status 3 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 p pointer.
+01 n pic x(4) comp-5 value 64.
+01 f pic x(4) comp-5 value 0.
+01 rc pic x(4) comp-5 value 0.
+linkage section.
+01 call-area pic x.
+procedure division.
+call "S" using n returning address of call-area
+display call-area(1:6)
+set p to address of call-area
+call "CBL_FREE_MEM" using by value p
+display call-area(1:6)
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 sub-pointer usage pointer.
+01 f pic x(4) comp-5 value 0.
+01 rc pic x(4) comp-5 value 0.
+linkage section.
+01 p pic x(4) comp-5.
+01 l pic x.
+procedure division using p.
+call "CBL_ALLOC_MEM" using sub-pointer by value p f returning rc
+if return-code = 0
+  set address of l to sub-pointer
+  move "Hello!" to l(1:p)
+else
+  set sub-pointer to null
+end-if
+exit program returning sub-pointer.
+end program S.
+--- out
+Hello!
+--- told
+CALL-AREA is used, but its address is not that of any storage, or of storage which is gone
+=== mlm-181 a record put on allocated memory has no address in the next CALL (HRCLRHCALL1B HRCDRHCDIR6S)
+--- status 255 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+procedure division.
+call "S"
+display "1"
+call "S"
+display "2"
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 mp pointer.
+01 f pic x(4) comp-5 value 0.
+01 rc pic x(4) comp-5 value 0.
+01 sz pic x(4) comp-5 value 8.
+01 n pic 9 value 0.
+linkage section.
+01 l pic x(8).
+procedure division.
+add 1 to n
+if n = 1
+  call "CBL_ALLOC_MEM" using mp by value sz f returning rc
+  set address of l to mp
+  move "Hello!" to l
+  display l(1:6)
+else
+  display l(1:6)
+end-if
+goback.
+end program S.
+--- out
+Hello!
+1
+--- told
+L is used, but it has no address

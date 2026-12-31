@@ -21,7 +21,7 @@ Micro Focus のプログラムが状態 0 で終わって何も表示せず、�
 | プログラムがない：空のファイル、注記だけ、データ記述項だけ | すべて | `run` は拒否し、`check`、`lint`、`analyze` は何も言わなかった | `check`、`lint`、`analyze` が警告する：`there is no program; if this is a copybook, …`。状態は 0 のまま | copybook なら直すものはない。copybook の拡張子（`.cpy`）を付けるか、そのフォルダーを `-I` か `[copybooks]` の `paths` で指定すれば、何も出ない。`.cob` という名前の `EXEC SQL INCLUDE` のメンバーも同じ |
 | 記述項や文の一部だけの copybook（`PIC X(20).` など）を、単独で、またはフォルダーごと調べる場合 | すべて | `check` と `lint` は拒否した：`Could not parse NAMEPIC.cpy`、状態 1 | 何も出ず、状態は 0。`--json` では `info` になる | [プログラムを copybook と一緒に調べる](#a-copybook-which-is-a-part-of-an-entry) |
 
-最初の行のソースを実行するスクリプトは、以前は状態 0 を、今は 1 を受け取ります。プログラムの前にテキストがあるソースを `check` や `lint` で調べるスクリプトも同じです。ほかのソースにそのようなテキストがあると、以前は何もしなかった `CALL` で実行が止まることがあります。記述項の一部だけの copybook があるフォルダーでは、ほかに誤りがなければ、`check`、`lint`、`format`、`unknown`、`detect` の状態は以前の 1 から 0 に変わります。そのほかに状態が変わるものはありません。
+最初の行のソースを実行するスクリプトは、以前は状態 0 を、今は 1 を受け取ります。プログラムの前にテキストがあるソースを `check` や `lint` で調べるスクリプトも同じです。ほかのソースにそのようなテキストがあると、以前は何もしなかった `CALL` で実行が止まることがあります。記述項の一部だけの copybook があるフォルダーでは、ほかに誤りがなければ、`check`、`lint`、`format`、`unknown`、`detect` の状態は以前の 1 から 0 に変わります。[理解できない記述項のテキスト](#a-copybook-which-is-a-part-of-an-entry)があるソースでは、`check` と `lint` の状態は以前の 0 から 1 に変わります。そのほかに状態が変わるものはありません。
 
 <a id="text-before-the-program"></a>
 ## プログラムの前のテキスト
@@ -92,7 +92,9 @@ cobaltite check --dialect MF --preprocess src
 
 このコマンドは何も出さず、状態 0 で終わります。`--json` には、重大度が `info`、ID が `check.syntax.copybook-part` の診断が一つあり、位置は構文解析器が止まったところです。
 
-- **単独では、誤りがあるかどうか区別できません。** プログラムを `--preprocess` を付けて調べるか、`--project` で調べてください。`--project` は、`expand = false` でなければ copybook を読みます。文の誤り（`MVOE 2 TO A.` など）は、それを複写するプログラムのエラーになります。記述項の誤り（`PIC X(20) VALU "A".` など）は、プログラムでは `uncertain` にとどまり、状態は 0 です：`the length of CUSTNAME is not known: part of this entry was not understood`。位置はプログラムの記述項です。`run` は拒否し、copybook の中の位置を示します：`src/NAMEPIC.cpy:1:27: not understood: "A"`。
+- **単独では、誤りがあるかどうか区別できません。** プログラムを `--preprocess` を付けて調べるか、`--project` で調べてください。`--project` は、`expand = false` でなければ copybook を読みます。文の誤り（`MVOE 2 TO A.` など）は、それを複写するプログラムのエラーになります。記述項の誤り（`PIC X(20) VALU "A".` など）も同じです。`check` と `lint` は copybook の中の位置を `run` と同じ文言で示します：`src/NAMEPIC.cpy:1:27: problem: not understood: "A"`。続いて、プログラムの記述項の位置に `uncertain` として `the length of CUSTNAME is not known: part of this entry was not understood` が出ます。二回複写した copybook は一回だけ示します。
+- **理解できない記述項のテキストがあると、`check` と `lint` は 1 で終わります。** プログラム自体でも copybook でも同じです。`check` の失敗で止まるスクリプトは、こうしたプログラムで止まります。`run` もこれらを拒否します。これは誤りか、Cobaltite がまだ受け付けない書き方（マネージ COBOL の `01 D type "System.DateTime".` など）です。誤りは直してください。正しい書き方でも実行や変換はできません。そのプログラムを `check` に渡すソースから外すか、`--json` を読むビルドで ID `check.syntax.not-understood` を無視してください。
+- **`uncertain` にとどまり状態が 0 になるのは**、ソースを記述項の終わりまで読む間に、拒否されたもの、不明なもの、見つからないもの、実行されなかったものが見つかった場合です。その記述項は正しいかもしれません。`--preprocess` のない `COPY`、拒否された指令、`NOSUCH` の値がない `$IF NOSUCH = 1` などです。先にそれを直してください。この例では `--directives "CONSTANT NOSUCH(1)"` です。
 - **`--preprocess` がないと** copybook を読みません。状態は 0 で、`CUST.cbl` に警告が出ます：`COPY NAMEPIC. in line 6 was not read, so what it brings in is not known here`。
 - **copybook とみなすもの：** copybook の拡張子（`.cpy`）を持つファイル、または `COPY` が探すフォルダーにあって `PROGRAM-ID` のないファイルです。そのフォルダーは、`-I` と `[copybooks]` のもの、それに COBCPY のある方言では COBCPY のもので、`COBOPT` や `COPYPATH` で設定したものも含みます。ほかのファイルは、解析できなければエラーです。
 - **今もエラーになるもの：** 解析できず、プログラム、クラス、関数などのソース単位の始まりがある copybook です。始まりとは、`PROCEDURE DIVISION USING A.` のような部の見出しか、`PROGRAM-ID` のような段落です。Micro Focus のプログラムには、ほかの見出しは要りません（HRLHLHPDF101）。
@@ -102,5 +104,5 @@ cobaltite check --dialect MF --preprocess src
 
 ## 今もプログラムであるもの
 
-- **見出し部がない**プログラムの名前は、ファイルの名前です（HRLHLHPDFX01）。指令 `CASE` では[大文字と小文字もファイル名のとおり](program-names.md)です。`PROCEDURE DIVISION` とその後の文が必要で、その前にほかの部があってもかまいません。
+- **見出し部がない**プログラムの名前は、ファイルの名前です（HRLHLHPDFX01）。指令 `CASE` では[大文字と小文字もファイル名のとおり](program-names.md)です。`PROGRAM-ID` をテキストがない `COPY` の直後に書いているときは、それがそのプログラムの名前です（HHCLCHCALL17）。ほかの部の後にある場合や、原型（`IS EXTERNAL`、`IS PROTOTYPE`）の場合はそうではなく、従来の結果のままになります。`PROGRAM-ID` のないプログラムの `IDENTIFICATION DIVISION` の直前に `COPY` があっても独立したユニットにならず、プログラムの名前はファイルの名前のままです。`PROCEDURE DIVISION` とその後の文が必要で、その前にほかの部があってもかまいません。
 - **手続き部がない**プログラムは何もしません（HRLHLHPDF601）。名前と `END PROGRAM` があるとき、またはファイルにそれだけがあるときは、警告は出ません。

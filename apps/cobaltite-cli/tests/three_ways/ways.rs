@@ -21,9 +21,11 @@ const UNIX: &str = "format = 1\nname = 'unix-mf'\nextends = ['MF']\nplatform = '
 pub const NO_RULES: &str = "none";
 pub const ADDRESS_4: &str = "address-4";
 pub const FILES_OF_RM: &str = "files-rm";
-const OF_CASES: [(&str, &str); 2] = [
+pub const FILES_OF_HITACHI: &str = "files-hitachi";
+const OF_CASES: [(&str, &str); 3] = [
     (ADDRESS_4, "format = 1\nname = 'unix-mf'\nextends = ['MF']\nplatform = 'unix'\n[storage]\naddress = 4\n"),
     (FILES_OF_RM, "format = 1\nname = 'files-rm'\nextends = ['RM']\nplatform = 'unix'\n[run.files]\nassigned-name = 'item-or-name'\nlength-of-record = 'micro-focus'\nrest-of-area = 'spaces'\nstatus = 'ibm'\nrecord-contains = 'fixed'\n"),
+    (FILES_OF_HITACHI, include_str!("../hitachi-rules.toml")),
 ];
 
 /// What ACCEPT gets, the same as in the tests of cobaltite-java.
@@ -48,6 +50,8 @@ pub struct Case {
     pub rules: Option<String>,
     /// Whether only the ids of coverage are compared with those of the graph ([`ids_of_coverage`]): nothing runs.
     pub is_only_ids: bool,
+    /// Whether only `coverage jacoco` is compared with `run --coverage` ([`covered`]).
+    pub is_only_covered: bool,
 }
 
 impl Case {
@@ -387,8 +391,24 @@ impl Kit {
     /// Compiles the classes in `<here>/classes` which are not those of the runtime, and runs that of the first program.
     fn java(&self, server: &mut compiler::Server, here: &Path, case: &Case, number: usize, before: &[u8]) -> Result<Option<Did>, String> {
         let classes = here.join("classes");
-        let sources: Vec<PathBuf> = fs::read_dir(&classes).unwrap().flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|e| e == "java") && !self.of_runtime.contains(&*p.file_name().unwrap().to_string_lossy())).collect();
-        server.request(number, &self.runtime, &classes, &sources)?;
+        let main = self.compiled(server, &classes, case, number)?;
+        let path = std::env::join_paths([&classes, &self.runtime]).unwrap();
+        let folder = here.join("java");
+        let mut java = Command::new("java");
+        java.arg("-Xss64m").args(compiler::JAVA_FLAGS).arg("-cp").arg(path).arg(main);
+        Ok(output(&mut java, &folder, Some(&here.join("in"))).map(|o| did(o, before, &folder)))
+    }
+
+    /// Compiles the classes in this folder which are not those of the runtime, and gives their sources.
+    fn javac(&self, server: &mut compiler::Server, classes: &Path, number: usize) -> Result<Vec<PathBuf>, String> {
+        let sources: Vec<PathBuf> = fs::read_dir(classes).unwrap().flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|e| e == "java") && !self.of_runtime.contains(&*p.file_name().unwrap().to_string_lossy())).collect();
+        server.request(number, &self.runtime, classes, &sources)?;
+        Ok(sources)
+    }
+
+    /// Compiles the classes in this folder which are not those of the runtime, and gives the name of that which starts the run.
+    fn compiled(&self, server: &mut compiler::Server, classes: &Path, case: &Case, number: usize) -> Result<String, String> {
+        let sources = self.javac(server, classes, number)?;
         let started: Vec<String> = sources.iter().filter(|s| fs::read_to_string(s).unwrap().contains("public static void main(")).map(|s| s.file_stem().unwrap().to_string_lossy().into_owned()).collect();
         let simple = |s: &str| s.chars().filter(|c| c.is_alphanumeric()).collect::<String>().to_uppercase();
         let upper = case.sources[0].to_uppercase();
@@ -406,25 +426,23 @@ impl Kit {
             simple(after.split(['.', ' ', '\n', '\'', '"']).next().unwrap_or_default())
         };
         let main = if started.len() == 1 { started.first() } else { started.iter().find(|m| simple(m) == id) };
-        let main = main.ok_or_else(|| format!("no class of {id} to start: {started:?}"))?;
-        let path = std::env::join_paths([&classes, &self.runtime]).unwrap();
-        let folder = here.join("java");
-        let mut java = Command::new("java");
-        java.arg("-Xss64m").args(compiler::JAVA_FLAGS).arg("-cp").arg(path).arg(main);
-        Ok(output(&mut java, &folder, Some(&here.join("in"))).map(|o| did(o, before, &folder)))
+        main.cloned().ok_or_else(|| format!("no class of {id} to start: {started:?}"))
+    }
+
+    /// `cobaltite <name>` with the options of a case, without its sources.
+    fn command(&self, case: &Case, name: &[&str]) -> Command {
+        let mut c = Command::new(env!("CARGO_BIN_EXE_cobaltite"));
+        c.args(name).args(["--format", if case.is_fixed() { "FIXED" } else { "FREE" }, "--dialect", &case.dialect]).args(case.has_copies().then_some("--preprocess"));
+        if let Some(rules) = self.rules_of(case) {
+            c.arg("--rules").arg(rules);
+        }
+        c
     }
 
     /// The case with the real commands.
     pub fn commands(&self, server: &mut compiler::Server, case: &Case, number: usize) -> Outcome {
         let here = self.folder(&format!("c{number}"), case);
-        let command = |name: &str| {
-            let mut c = Command::new(env!("CARGO_BIN_EXE_cobaltite"));
-            c.arg(name).args(["--format", if case.is_fixed() { "FIXED" } else { "FREE" }, "--dialect", &case.dialect]).args(case.has_copies().then_some("--preprocess"));
-            if let Some(rules) = self.rules_of(case) {
-                c.arg("--rules").arg(rules);
-            }
-            c
-        };
+        let command = |name: &str| self.command(case, &[name]);
         let input = here.join("in");
         let run = |folder: &str| output(command("run").args(case.names()), &here.join(folder), Some(&input)).map(|o| did(o, &[], &here.join(folder)));
         let Some(ran) = run("run") else { return no_end() };
@@ -443,7 +461,17 @@ impl Kit {
         }
         let made = output(command("java").args(["-o", "../classes"]).args(case.names()), &here.join("java"), None);
         let is_refused = made.as_ref().is_some_and(|m| m.status.code() == Some(1) && !is_broken(&m.stderr));
-        if !(not_run && is_refused) && result.is_made("java", made.as_ref()) {
+        // The note that no class has a `main`: there is nothing to start. As a refusal, for `not_yet.tsv`; javac has the classes all the same.
+        let no_main = made.as_ref().map(|m| String::from_utf8_lossy(&m.stderr).into_owned()).and_then(|e| e.lines().find(|l| l.contains(": note: ") && l.contains(NO_MAIN)).map(String::from));
+        if let Some(note) = no_main.filter(|_| !not_run) {
+            match self.javac(server, &here.join("classes"), number) {
+                Ok(_) => {
+                    result.outcome.refused.push(("java".to_string(), without_position(&note).to_string()));
+                    result.outcome.silent.push("java".to_string());
+                }
+                Err(why) => result.tell("java", "not made", &why),
+            }
+        } else if !(not_run && is_refused) && result.is_made("java", made.as_ref()) {
             if not_run {
                 result.accepts();
             } else {
@@ -584,6 +612,9 @@ impl<'a> Found<'a> {
     }
 }
 
+/// Words of the note of `cobaltite java` on a class which cannot start a run.
+const NO_MAIN: &str = "no class has a main and none can start a run";
+
 /// The `<file>:<line>:<column>` before a message, if there is one, and the message.
 pub fn position(message: &str) -> (Option<&str>, &str) {
     let is_place = |place: &str| place.rsplitn(3, ':').take(2).all(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()));
@@ -603,7 +634,7 @@ pub fn worker(work: &Path) {
         let (number, id) = line.split_once(' ').unwrap();
         let case: Value = serde_json::from_str(&fs::read_to_string(work.join(format!("{number}.json"))).unwrap()).unwrap();
         let sources = case["sources"].as_array().unwrap().iter().map(|s| s.as_str().unwrap().to_string()).collect();
-        let case = Case { id: id.to_string(), sources, dialect: case["dialect"].as_str().unwrap().to_string(), is_only_read: case["is_only_read"].as_bool().unwrap(), is_only_run: case["is_only_run"].as_bool().unwrap(), is_only_ids: case["is_only_ids"].as_bool().unwrap(), rules: case["rules"].as_str().map(String::from) };
+        let case = Case { id: id.to_string(), sources, dialect: case["dialect"].as_str().unwrap().to_string(), is_only_read: case["is_only_read"].as_bool().unwrap(), is_only_run: case["is_only_run"].as_bool().unwrap(), is_only_ids: case["is_only_ids"].as_bool().unwrap(), rules: case["rules"].as_str().map(String::from), is_only_covered: case["is_only_covered"].as_bool().unwrap() };
         let outcome = in_process(&kit, &mut server, &case, number.parse().unwrap());
         println!("@@ {number} {}", outcome.to_json());
         let _ = fs::remove_dir_all(work.join(format!("p{number}")));
@@ -612,7 +643,7 @@ pub fn worker(work: &Path) {
 
 /// As [`worker`] reads it.
 pub fn ask(work: &Path, number: usize, case: &Case) -> String {
-    fs::write(work.join(format!("{number}.json")), json!({ "sources": case.sources, "dialect": case.dialect, "is_only_read": case.is_only_read, "is_only_run": case.is_only_run, "is_only_ids": case.is_only_ids, "rules": case.rules }).to_string()).unwrap();
+    fs::write(work.join(format!("{number}.json")), json!({ "sources": case.sources, "dialect": case.dialect, "is_only_read": case.is_only_read, "is_only_run": case.is_only_run, "is_only_ids": case.is_only_ids, "rules": case.rules, "is_only_covered": case.is_only_covered }).to_string()).unwrap();
     format!("{number} {}\n", case.id)
 }
 
@@ -628,14 +659,23 @@ fn base_of(dialect: &str, syntax: &str) -> Option<cobaltite_semantics::Dialect> 
 
 /// The syntax and the rules which `--dialect` gives, with those of UNIX for Micro Focus; or why there are none.
 fn settings(kit: &Kit, case: &Case) -> Result<(cobaltite_parser::Dialect, std::sync::Arc<cobaltite_rules::Rules>), String> {
-    let dialect = case.dialect.as_str();
+    of_dialect(&case.dialect, kit.rules_of(case).map(|file| file.display().to_string()))
+}
+
+/// The rules which the commands take for this dialect.
+pub fn rules_of_dialect(dialect: &str) -> Result<(cobaltite_parser::Dialect, std::sync::Arc<cobaltite_rules::Rules>), String> {
+    of_dialect(dialect, None)
+}
+
+/// `file`: rules of the case's own.
+fn of_dialect(dialect: &str, file: Option<String>) -> Result<(cobaltite_parser::Dialect, std::sync::Arc<cobaltite_rules::Rules>), String> {
     let syntax = cobaltite_parser::Dialect::from_name(dialect.strip_suffix("64").unwrap_or(dialect)).ok_or("a dialect which is not known")?;
     let base = base_of(dialect, syntax.name).ok_or("a dialect without rules")?;
     if base.name() != dialect && dialect != "ISO:1985" && !cobaltite_rules::storage_checked(&syntax.full_name()) {
         return Err("a version whose storage rules are not known".into());
     }
-    let rules = match kit.rules_of(case) {
-        Some(file) => std::sync::Arc::new(cobaltite_rules::Rules::load(&[file.display().to_string()], Path::new("")).unwrap()),
+    let rules = match file {
+        Some(file) => std::sync::Arc::new(cobaltite_rules::Rules::load(&[file], Path::new("")).unwrap()),
         None => cobaltite_rules::Rules::of(base),
     };
     let syntax = syntax.with_rules(&rules).map_err(|e| format!("a dialect whose rules do not load: {e}"))?;
@@ -694,12 +734,23 @@ fn in_process(kit: &Kit, server: &mut compiler::Server, case: &Case, number: usi
         forget();
         return outcome;
     }
+    if case.is_only_covered {
+        let of_java = models(CodeTarget::Jvm).map(|models| {
+            let models: Vec<&cobaltite_semantics::Model> = models.iter().collect();
+            cobaltite_java::translate(&models, cobaltite_java::Options { utf8: true, files: names.clone(), ..Default::default() })
+        });
+        forget();
+        return match of_java {
+            Some(Ok(classes)) => covered(kit, server, case, number, &here, &classes),
+            _ => left_out("a program which Java does not take"),
+        };
+    }
     let lowered: Result<Vec<_>, _> = of_run.iter().map(|m| cobaltite_ir::lower(m, cobaltite_ir::Options { utf8: true, coverage: false })).collect();
     if case.is_only_run {
         let warned = |noted: Vec<(cobaltite_rules::unspecified::Notice, u64)>| noted.into_iter().map(|(n, _)| n.text).collect::<Vec<_>>();
         let (lowered, faults) = match lowered {
             Ok(l) => {
-                let faults = cobaltite_ir::check_classes(&l).errors.into_iter().map(|(source, e)| format!("{}:{e}", names[source])).collect();
+                let faults = cobaltite_ir::check_classes(&l).of_run().map(|(source, e)| format!("{}:{e}", names[*source])).collect();
                 (l, faults)
             }
             Err(errors) => (Vec::new(), errors.iter().map(|e| e.to_string()).collect::<Vec<_>>()),
@@ -716,7 +767,7 @@ fn in_process(kit: &Kit, server: &mut compiler::Server, case: &Case, number: usi
         };
         return only_run(of_two(run("run"), || run("again")));
     }
-    let lowered = lowered.ok().filter(|l| cobaltite_ir::check_classes(l).errors.is_empty());
+    let lowered = lowered.ok().filter(|l| cobaltite_ir::check_classes(l).of_run().next().is_none());
     forget();
     let of_java = models(CodeTarget::Jvm).map(|models| {
         let models: Vec<&cobaltite_semantics::Model> = models.iter().collect();
@@ -770,6 +821,146 @@ fn in_process(kit: &Kit, server: &mut compiler::Server, case: &Case, number: usi
         }
     }
     result.outcome
+}
+
+/// Writes the reports of JaCoCo for many programs in one JVM: `Main` of its command has no public constructor, so it is in its package.
+const REPORTS: &str = "package org.jacoco.cli.internal;\n\npublic class Reports {\n    public static void main(String[] args) throws Exception {\n        var in = new java.io.BufferedReader(new java.io.InputStreamReader(System.in));\n        for (String line = in.readLine(); line != null; line = in.readLine()) {\n            String[] f = line.split(\"\\t\");\n            var said = new java.io.PrintWriter(new java.io.StringWriter());\n            System.out.println(\"@@ \" + new Main(\"report\", f[0], \"--classfiles\", f[1], \"--xml\", f[2]).execute(said, said));\n        }\n    }\n}\n";
+
+struct Reports {
+    child: std::process::Child,
+    answers: std::io::BufReader<std::process::ChildStdout>,
+}
+
+impl Reports {
+    fn start(work: &Path, lib: &Path) -> Reports {
+        let folder = work.join(format!("reports-{}", std::process::id()));
+        fs::create_dir_all(&folder).unwrap();
+        fs::write(folder.join("Reports.java"), REPORTS).unwrap();
+        let cli = lib.join("jacococli.jar");
+        let made = Command::new("javac").arg("-J-XX:-UsePerfData").arg("-cp").arg(&cli).arg("-d").arg(&folder).arg(folder.join("Reports.java")).output().unwrap();
+        assert!(made.status.success(), "{}", String::from_utf8_lossy(&made.stderr));
+        let path = std::env::join_paths([&folder, &cli]).unwrap();
+        let mut java = Command::new("java");
+        java.args(compiler::JAVA_FLAGS).arg("-cp").arg(path).arg("org.jacoco.cli.internal.Reports").stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null());
+        let mut child = guarded(&mut java, None).spawn().unwrap();
+        let answers = std::io::BufReader::new(child.stdout.take().unwrap());
+        Reports { child, answers }
+    }
+
+    /// Whether it is written.
+    fn write(&mut self, exec: &Path, classes: &Path, xml: &Path) -> bool {
+        use std::io::{BufRead, Write};
+        let asked = writeln!(self.child.stdin.as_mut().unwrap(), "{}\t{}\t{}", exec.display(), classes.display(), xml.display());
+        let mut answer = String::new();
+        while asked.is_ok() && self.answers.read_line(&mut answer).is_ok_and(|n| n > 0) {
+            if let Some(code) = answer.trim().strip_prefix("@@ ") {
+                return code == "0";
+            }
+            answer.clear();
+        }
+        false
+    }
+}
+
+impl Drop for Reports {
+    fn drop(&mut self) {
+        let _ = self.child.kill();
+        let _ = self.child.wait();
+    }
+}
+
+thread_local! {
+    /// The reports of this worker.
+    static OF_WORKER: std::cell::RefCell<Option<Reports>> = const { std::cell::RefCell::new(None) };
+}
+
+/// Where `jacocoagent.jar` and `jacococli.jar` are.
+pub fn jacoco() -> Option<PathBuf> {
+    let lib = std::env::var_os("JACOCO_LIB").map(PathBuf::from).or_else(|| std::env::var_os("HOME").map(|h| Path::new(&h).join("jacoco/lib")))?;
+    ["jacocoagent.jar", "jacococli.jar"].iter().all(|jar| lib.join(jar).is_file()).then_some(lib)
+}
+
+/// What `coverage jacoco` tells of a program, each statement, edge, section and paragraph, against what `run --coverage` counts. The numbers are in
+/// `result`: told 0, told 1, and those not known by their reasons.
+fn covered(kit: &Kit, server: &mut compiler::Server, case: &Case, number: usize, here: &Path, classes: &[cobaltite_java::Class]) -> Outcome {
+    let (folder, input) = (here.join("classes"), here.join("in"));
+    fs::create_dir_all(&folder).unwrap();
+    classes.iter().for_each(|c| fs::write(folder.join(format!("{}.java", c.name)), &c.source).unwrap());
+    let main = match kit.compiled(server, &folder, case, number) {
+        Ok(main) => main,
+        Err(why) => return left_out(&format!("a program without a class to start or which javac does not take: {}", why.lines().next().unwrap_or_default())),
+    };
+    cobaltite_java::smap::inject_folder(&folder, classes).unwrap();
+    let ran = output(kit.command(case, &["run", "--coverage=../run.json"]).args(case.names()), &here.join("run"), Some(&input));
+    let (Some(ran), true) = (ran, here.join("run.json").exists()) else { return Outcome { not_run: true, ..Default::default() } };
+    let lib = jacoco().expect("the test asks for it");
+    let mut java = Command::new("java");
+    let agent = format!("-javaagent:{}=destfile={}", lib.join("jacocoagent.jar").display(), here.join("j.exec").display());
+    java.arg("-Xss64m").args(compiler::JAVA_FLAGS).arg("-XX:MaxJavaStackTraceDepth=1000000").arg(agent).arg(format!("-Dcobaltite.record={}", here.join("left.txt").display()));
+    java.arg("-cp").arg(std::env::join_paths([&folder, &kit.runtime]).unwrap()).arg(main);
+    let Some(done) = output(&mut java, &here.join("java"), Some(&input)) else { return left_out("a program without an end in Java") };
+    if (done.status.code(), &done.stdout) != (ran.status.code(), &ran.stdout) {
+        return left_out("a program which does not do the same twice, or not the same in Java");
+    }
+    let xml = here.join("j.xml");
+    let is_written = OF_WORKER.with(|r| r.borrow_mut().get_or_insert_with(|| Reports::start(&kit.work, &lib)).write(&here.join("j.exec"), &folder, &xml));
+    if !is_written {
+        return Outcome { differs: vec!["no report of JaCoCo".into()], ..Default::default() };
+    }
+    let mut command = kit.command(case, &["coverage", "jacoco", "../j.xml", "../classes", "--record", "../left.txt", "-o", "../java.json"]);
+    let Some(report) = output(command.args(case.names()), &here.join("run"), None).filter(|o| o.status.success()) else {
+        return Outcome { differs: vec!["coverage jacoco fails".into()], ..Default::default() };
+    };
+    let read = |name: &str| -> Value { serde_json::from_str(&fs::read_to_string(here.join(name)).unwrap()).unwrap() };
+    let (ours, theirs) = (read("run.json"), read("java.json"));
+    let is_quiet = |doc: &Value| {
+        doc["programs"].as_array().is_some_and(|ps| {
+            ps.iter().all(|p| ["procedures", "statements", "branches"].iter().all(|k| p[*k].as_array().map_or(true, |all| all.iter().all(|e| e["count"] == 0))))
+        })
+    };
+    if ran.status.code() != Some(0) && is_quiet(&ours) {
+        return left_out("a program which run refuses before it starts");
+    }
+    if ran.status.code() != Some(0) && told(&ran.stderr, &here.join("run")) != told(&done.stderr, &here.join("java")) {
+        return left_out("a program whose run and Java end with different messages");
+    }
+    let (mut differs, mut zeros, mut ones) = (Vec::new(), 0, 0);
+    let key = |p: &Value, e: &Value| format!("{} {} {} {} {}", p["id"], e["id"], e["statement"], e["case"], e["position"]);
+    for kind in ["procedures", "statements", "branches"] {
+        // Entries with one key, as the edges of two conditions at one place, are compared as a multiset of 0 and 1: swapped counts differ.
+        let mut counts: BTreeMap<String, [usize; 2]> = BTreeMap::new();
+        for p in ours["programs"].as_array().unwrap() {
+            p[kind].as_array().unwrap().iter().for_each(|e| {
+                counts.entry(key(p, e)).or_default()[usize::from(e["count"] != 0)] += 1;
+            });
+        }
+        for p in theirs["programs"].as_array().unwrap() {
+            for e in p[kind].as_array().unwrap() {
+                let is_executed = e["count"] != 0;
+                if is_executed { ones += 1 } else { zeros += 1 }
+                let at = &key(p, e);
+                if counts.get_mut(at).and_then(|c| {
+                    let n = &mut c[usize::from(is_executed)];
+                    (*n > 0).then(|| *n -= 1)
+                }).is_none() {
+                    differs.push(format!("{at} is told {}", u8::from(is_executed)));
+                }
+            }
+        }
+    }
+    let mut not_known: BTreeMap<String, usize> = BTreeMap::new();
+    for line in String::from_utf8_lossy(&report.stderr).lines() {
+        if let Some((counts, why)) = line.split_once(": not known: ").and_then(|(_, l)| l.split_once(". ")) {
+            // Each program is started by its own class and has a record of its own: only one which fills the stack or the memory has none that is whole.
+            if why.starts_with("Run ") && !why.contains("filled the stack") {
+                differs.push(format!("not known: {why}"));
+            }
+            // A reason which names a run or a class is one for all.
+            let why = if why.starts_with("Run ") { why.split(' ').skip(2).collect::<Vec<_>>().join(" ") } else { why.to_string() };
+            *not_known.entry(why).or_default() += counts.split(", ").filter_map(|c| c.split(' ').next()?.parse::<usize>().ok()).sum::<usize>();
+        }
+    }
+    Outcome { differs, result: Some(json!({ "zeros": zeros, "ones": ones, "not_known": not_known }).to_string()), ..Default::default() }
 }
 
 /// Whether each statement has in coverage the id which it has in the graph: what coverage says of an id has to be of the statement which the graph
@@ -872,7 +1063,7 @@ fn forked(programs: &[cobaltite_ir::Program], sources: &[String], folder: &Path,
                 };
             }
             cobaltite_cli::unspecified::lines(&cobaltite_interp::reached()).iter().for_each(|l| drop(writeln!(told, "{l}")));
-            result.map_or(3, |code| code as u8)
+            result.map_or_else(|failure| failure.status() as u8, |code| code as u8)
         });
         // SAFETY: nothing of the worker is to be done at the end, such as what it has not written yet. 101 is that of a panic.
         unsafe { libc::_exit(done.map_or(101, i32::from)) }

@@ -1,8 +1,8 @@
-# `MOVE` や `INITIALIZE` が自分の添字を変えるとき
+# `MOVE`、`INITIALIZE`、`SET` が自分の添字を変えるとき
 
 この文書は英語版 [`docs/using/move-subscripts.md`](../../using/move-subscripts.md) の翻訳です。正式なのは英語版です。
 
-複数の項目への `MOVE` の後や、`CORRESPONDING` を指定した `MOVE`、`ADD`、`SUBTRACT` の後、`INITIALIZE` の後の結果が古い版の Cobaltite と違うとき、またはそこで止まるときに知っておくこと。
+複数の項目への `MOVE` の後や、`CORRESPONDING` を指定した `MOVE`、`ADD`、`SUBTRACT` の後、`INITIALIZE` や `SET` の後の結果が古い版の Cobaltite と違うとき、またはそこで止まるときに知っておくこと。
 
 関連：[`STRING`、`UNSTRING`、`INSPECT`](string-subscripts.md) · [記憶域を共有する作用対象](overlapping-operands.md) · [結果が違うその他のもの](other-results.md) · [文書の目次](../README.md#文書の目次)
 
@@ -16,6 +16,7 @@
 - Micro Focus の `TRUNC"ACU"` では、`B` が `COMP-5` の `MOVE A TO B N(B)` も該当します。`N(B)` は新しい `B` で決まります。
 - `CORRESPONDING` を指定した `MOVE`、`ADD`、`SUBTRACT` で、最初の組が集団項目の添字を変える場合：[下記](#corresponding)。
 - 自分の作用対象の添字を変える `INITIALIZE`：[下記](#initialize)。
+- 受取り側が複数の `SET` で、その 1 つが送るものか、後の受取り側の添字を変える場合：[下記](#set)。
 
 | 方言 | 送出し側 | 出典 |
 | --- | --- | --- |
@@ -138,6 +139,48 @@
 - `--debugging` を使う `MF` と `ISO:1985`：このような項目（`INITIALIZE N(K) K` や、`I` を中に持つ `G(I)` も含む）に対する `USE FOR DEBUGGING` の節は、以前は新しい添字の要素の `DEBUG-SUB-1` と `DEBUG-CONTENTS` を受け取っていました。今は、設定された要素のものを受け取ります。
 - Micro Focus の `FASTINIT` では、文の実行前の添字が指す要素だけが変わります。以前の結果は 2 つの要素の一部ずつを変えたもので、別の書き方はありません。
 - 誤りが 2 つある文では、報告される誤りが変わることがあります。有効な数値のない添字は、範囲外の反復回数より先に報告されます。
+
+<a id="set"></a>
+## `SET`
+
+**`SET` は、最初の受取り側を変える前に、送るものを一度だけ取り出します（`MF`、`IBM`、`ISO:1985`、`RM`、`HITACHI`）。** 古い版の Cobaltite は、指標名と指標データ項目ごとに求め直していました。`GC` は変わりません。GnuCOBOL 3.2 は受取り側ごとに求め直します（実測）。
+
+| 受取り側 | 送るもの | 後の受取り側の添字 | 出典 |
+| --- | --- | --- | --- |
+| 指標名と指標データ項目、`TO`、`UP BY`、`DOWN BY` | 最初の受取り側の前に一度 | 前の受取り側が変えた後のもの | HRLHLHPDFC03、Enterprise COBOL 6.4 Language Reference 470 ページ、ANSI X3.23-1985 VI-128、RM/COBOL 12 Language Reference 195、423 ページ。`HITACHI` と `HITACHI64` は、マニュアルが標準を参照しているため ISO/IEC FCD 1989:2001 の 549 ページ |
+| ポインタ | 一度 | `MF`：変えた後のもの。`IBM`：文の実行前のもの | HRLHLHPDFC03 には記述がないため ISO/IEC FCD 1989:2001 550 ページ、Enterprise COBOL 6.4 95 ページ |
+| オブジェクト参照 | 一度 | 文の実行前のもの | Enterprise COBOL 6.4 95 ページ。`MF` はページに記述がないため ANSI X3.23-1985 IV-18 |
+
+影響を受けるのは、受取り側が複数の `SET` で、前の受取り側が、送る項目またはその添字を変えるものです。後の受取り側の添字の記憶域にある、`IBM` のポインタと、`IBM` と `MF` のオブジェクト参照も該当します。
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. STT.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 T. 05 E PIC X OCCURS 9 INDEXED BY IX.
+       01 TT. 05 TI USAGE INDEX OCCURS 3 INDEXED BY JX.
+       01 N PIC 9.
+       PROCEDURE DIVISION.
+           SET JX TO 3
+           SET TI(1) TO JX
+           SET JX TO 2
+           SET TI(3) TO JX
+           SET JX TO 1
+           SET JX IX TO TI(JX)
+           SET N TO IX
+           DISPLAY N
+           GOBACK.
+```
+
+`MF`、`IBM`、`ISO:1985`、`RM`、`HITACHI` では `3` と表示します。どちらにも `TI(1)` が入ります。古い版は `GC` と同じく `2` と表示しました。`HITACHI` では、数を `DISPLAY` で表示するため、ここで `--unspecified URR070=unguaranteed` が必要です。
+
+以前の結果が必要なら、受取り側ごとに `SET` を書きます。受取り側が 2 つの `SET` の代わりに次のように書くと、どの方言でも `2` と表示します。
+
+```cobol
+           SET JX TO TI(JX)
+           SET IX TO TI(JX)
+```
 
 <a id="what-stops-now"></a>
 ## 止まるようになったもの

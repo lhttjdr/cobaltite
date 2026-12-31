@@ -55,8 +55,9 @@
 | `a subscript of … is …: with NOBOUND, what is behind a table is read only with NOBOUNDOPT too …` | プログラムに `NOBOUND` か、それを設定する指令があり、添え字が表の外を指す | [添え字を直すか、指令の働きを見る](table-bounds.md) |
 | `not supported: opening …, an indexed file, whose SELECT has IDXFORMAT"0" and this statement IDXFORMAT"3" …` | `IDXFORMAT` か `FILETYPE` が `SELECT` と `OPEN` の間にある | [`SELECT` の前で設定する](#プログラムの途中の指令) |
 | `not supported: opening …, an indexed file, whose SELECT has KEYCHECK and this statement NOKEYCHECK …` | `KEYCHECK` か `NOKEYCHECK` が `SELECT` とファイルを開く文の間にある | [`SELECT` の前で設定する](#プログラムの途中の指令) |
-| `not supported: the option … behind the first statement of a program: its page lets it be in any $SET …` | ここでは `SWITCH-TYPE` と `REMAINDER` はプログラム全体で一つの値 | プログラム全体のためのものなら、[最初の文の前で設定する](#プログラムの途中の指令) |
-| `not supported: the option …, which is not before a program: its page lets it be in any $SET …` | ここでは `CASE`、`FLAG`、`FLAGAS`、`SAA`、`OOCTRL`、`P64` はプログラム全体で一つの値 | プログラム全体のためのものなら、[プログラムの前で設定する](#プログラムの途中の指令) |
+| `not supported: … with SWITCH-TYPE"2", as … is used with SWITCH-TYPE"1": a program has one kind of switches here …` | 別の値の `SWITCH-TYPE` の前と後ろの両方にスイッチを使う文がある。ここではプログラムのスイッチは一種類 | [そのような最初の文より前か、最後の文より後ろに置く](#プログラムの途中の指令) |
+| `not supported: the option …, which is not before the first line of COBOL code …` | その指令は、何も変えないものでも、`IDENTIFICATION DIVISION` の前に書く必要がある | [行を移すか、削除する](#プログラムの途中の指令) |
+| `not supported: the option …, which is not before a program: its page lets it be in any $SET …` | ここでは `CASE`、`FLAG`、`FLAGAS`、`SAA`、`OOCTRL`、`P64` はプログラム全体で一つの値。設定を変えない指令は受け入れられ、例えば `CASE` が既定（UNIX でレベル 16 以降、[プログラム名](program-names.md#the-default-on-unix)）のプログラム内の `$SET CASE` | プログラム全体のためのものなら、[プログラムの前で設定する](#プログラムの途中の指令)。UNIX でレベル 16 以降に `CASE` が既定のときは、プログラムの前か外で設定した `NOCASE` が既定より優先される |
 | `not supported: …, a COMP-6 item of 11 digits or more with COMP-6"1" …` | そのような項目の前には空のバイトがあり、表やファイルのレコードで、またはその項目がほかの種類の項目を再定義するときに、それを数えるかを述べるページがない | データがパック 10 進数なら `COMP-6"1"` を外す。そうでなければ項目を集団に入れる：`05 T OCCURS 2.` とその中の `10 A PIC 9(11) COMP-6.` |
 | `not supported: …, with SYNCHRONIZED and MFSYNC"4", as its page has only the boundaries of items of 2, 4 and 8 bytes …` | `SYNC` のある項目が 3 バイトなど別の大きさである | 項目を 2、4、8 バイトにするか、`SYNC` を外す。`NOMFSYNC` はすべての項目に同じ効果がある |
 | `not supported: …, with SYNCHRONIZED and ACUSYNC, … (UDI081 …` | `ACUSYNC` では、8 バイトを超える項目の境界も、`MFSYNC` の値がより小さいときの境界も、その境界の上にない項目を再定義するときの場所も、述べるページがない | [`MFSYNC"8"` を書くか、埋め草を項目として書く](#acusync-での-sync) |
@@ -589,7 +590,7 @@ AMOUNT -00120
 - **`DISPSIGN` 自体が拒否される場合が 3 つあります。** 4.0 より前にはこの指令がありません。削除してください。そのとき `DISPLAY` は符号を独立して表示します。3.0 だけは、`USAGE DISPLAY` の数を[格納されているまま](numbers.md#30-とメインフレームの方言)表示します。符号付きの `COMP-3` は、これらのどの版でも拒否されます（[`UDT078`](numbers.md#メインフレームの指令と-comp-3)）。4.0 以降は値が必要です。`"COMPAT"` か `"SEP"` を書いてください。`"ROCKET"` は 11.0 より前では拒否されます。
 - **データは EBCDIC です。** プログラムが書くファイルも同じです。ASCII のデータにするには `DIALECT` の後に `CHARSET"ASCII"` を書きます。その場合、符号付きの数（`COMP`、`COMP-3`、`COMP-5` も含む）の `DISPLAY` には `SIGN"EBCDIC"`、`DISPSIGN"SEP"`、11.0 以降なら `DISPSIGN"ROCKET"` のどれかも必要で、なければ拒否されます（`UDI076`）。4.0 より前ではどれも要りません。符号付きの `COMP-3` は[そこでは拒否されます](numbers.md#メインフレームの指令と-comp-3)。
 - **2.1 から 2.2 Update 1 では、** `COBOL370` から `COBOL372`、`VSC23`、`VSC24` が設定する `STICKY-LINKAGE` に必要な値がありません。パラメーターのあるプログラムは、`DIALECT` の後に `STICKY-LINKAGE"1"` か `"2"` を書くまで拒否されます。両者の違いは、呼び出し側が省いたパラメーターの扱いです。
-- **`cobaltite java`** は、これらの方言が設定する内容のすべてには対応していません。`DIALECT` の後に `CHARSET"ASCII" NOMAPNAME TRUNC` を書けば変換しますが、プログラムの動作が変わります。データは ASCII、`COMP` は PICTURE で切り捨てになります。`DECLARATIVES`、`ENTRY`、パラメーター付きの節があるプログラムには `PERFORM-TYPE"MF"` も必要で、`PERFORM` の終わり方は `DIALECT"MF"` と同じになります。`"ENTCOBOL"` と `"OS390"` では `ARITHMETIC"VSC2"` も書いてください。数値と中間結果の限度は 31 桁ではなく 18 桁になります。4.0 以降では、符号付きの数の `DISPLAY` を、符号が `SEPARATE` の場合を除いて拒否します。`SIGN"EBCDIC"` も `DISPSIGN"SEP"` も変換しないためです。11.0 以降は `DISPSIGN"ROCKET"` を書くか、`PIC -(5)9` のような項目に `MOVE` し、その項目を表示してください。固定形式の `$SET` の行は 72 桁目で終わるので、2 行に分けます。
+- **`cobaltite java`** は、これらの方言が設定する内容のすべてには対応していません。`DIALECT` の後に `CHARSET"ASCII" NOMAPNAME TRUNC` を書けば変換しますが、プログラムの動作が変わります。データは ASCII、`COMP` は PICTURE で切り捨てになります。`DECLARATIVES`、`ENTRY`、パラメーター付きの節があるプログラムには `PERFORM-TYPE"MF"` も必要で、`PERFORM` の終わり方は `DIALECT"MF"` と同じになります。`"ENTCOBOL"` と `"OS390"` では `ARITHMETIC"VSC2"` も書いてください。数値と中間結果の限度は 31 桁ではなく 18 桁になります。4.0 以降、符号付きの数の `DISPLAY` には、符号が `SEPARATE` の場合を除いて、`DISPSIGN"SEP"`、11.0 以降なら `DISPSIGN"ROCKET"` も必要です。`SIGN"EBCDIC"` は変換しないためです。または `PIC -(5)9` のような項目に `MOVE` し、その項目を表示してください。固定形式の `$SET` の行は 72 桁目で終わるので、2 行に分けます。
 
 ```
       $SET DIALECT"ENTCOBOL" CHARSET"ASCII" NOMAPNAME
@@ -719,7 +720,61 @@ not supported: opening ORDERS, an indexed file, whose SELECT has IDXFORMAT"0" an
 ```
 
 - **`KEYCHECK` で影響を受けるもの：** 索引ファイルの `SELECT` と `OPEN` の間に `$SET NOKEYCHECK` か `KEYCHECK` があるプログラム。`OPEN` で止まるので、指令を `SELECT` の前に移します。
-- **プログラムの中ではまだ対応していないもの：** `CASE`、`FLAG`、`FLAGAS`、`SAA`、`OOCTRL`、`P64`、および最初の文より後の `SWITCH-TYPE` と `REMAINDER`。
+- **プログラムの中ではまだ対応していないもの：** `CASE`、`FLAG`、`FLAGAS`、`SAA`、`OOCTRL`、`P64`、スイッチを使う二つの文の間の `SWITCH-TYPE`、および一つのファイルの二つの `READ` 文の間の `RETRYLOCK`。設定を変えない指令は受け入れられ、例えば `CASE` が既定（UNIX でレベル 16 以降、[プログラム名](program-names.md#the-default-on-unix)）のときの `$SET CASE` です。そこでの `$SET NOCASE` は既定を変えるので拒否されます：`NOCASE` はプログラムの前か外（`cobol.dir`、`cobaltite.toml`、`--directives`）で設定してください。
+
+**`REMAINDER` と `SWITCH-TYPE` は、ほかの指令と同じく、その `$SET` から後ろに効きます**（HRCDRHCDIR96、HRCDRHCDIR6V）。どの `DIVIDE` も、ソースでその前にある最後の `REMAINDER` に従います。この二つのどちらかが最初の文より後ろにあるプログラムは拒否されていましたが、今は動きます。別の値の `SWITCH-TYPE` の前と後ろの両方にスイッチを使う文がある場合は、今も拒否します。そのような最初の文より前か、最後の文より後ろに `$SET` を置いてください。1 つのファイルの 2 つの `READ` 文の間の `RETRYLOCK` は拒否されたままです。
+
+**先頭に書くべき指令は、何も変えないものでも、最初のコード行より後ろでは拒否します**（HRCDRHCDIR0X、HHBUCHCOMP08）。次の書き方は、これまでそこで何も言われずに通っていましたが、今はプログラムが止まります：
+
+- `NOACU`、`ACUUNDERSCORE`、`NOACUUNDERSCORE`、`NOCHECKREFMOD`、`COLLECTION`、`COLLECTION"…"`、`NOCOLLECTION`、`NOCOMMAND-LINE-LINKAGE`、`NOCOMS85`、`COPYSEARCH"MF"`、`COPYSEARCH"RM"`、`COPYSEARCH"RM-EXPANDED"`、`NODISPLAYAT`、`DPC-IN-DATA"XML"`、`EBC-COL-SEQ"1"`、`FASTINIT`、`GNTLITLINKSTD`、`NOGNTLITLINKSTD`、`NOHOSTRW`、`NOILCLR`、`NOILCUTPREFIX`、`NOILOPTIMIZEDATA`、`NOILSMARTLINKAGE`、`NOILSMARTRESTRICT`、`NOILSMARTSERIAL`、`NOINIT-BY-TYPE`、`INITPTR`、`JAVA-CALLABLE`、`NOJAVA-CALLABLE`、`NOJVMDECIMAL`、`NOMAINFRAME-FLOATING-POINT`、`NOMANAGED-FNC-PARAM-BY`、`METHODDEFAULT"REFERENCE"`、`NLS-CURRENCY-LENGTH"…"`、`NONUMPROC`、`NORMFILEERRORS`、`RTNCODE-TYPE"COMP"`、`NOSIGNDISCARD`、`SORTTYPE"DFSORT"`、`XMLPARSE"XMLSS"`
+- 11.0 から `NOJVMCLASSPATH`、`NOJVMTARGET`、`NOILSTRINGLOAD`、12.0 から `NOSYNC`。`NOJVMTARGET` と `NOILSTRINGLOAD` の 11.0 より前、`NOSYNC` の 12.0 より前は、これまでどおり受け付けます。先頭に書くべきだと述べたページが手元にないためです。
+- 4.0 まで `NOCALLMCS` と `COMS85`
+- 2.3 Update 2 まで `NOFASTINIT`、`NOHOSTSIGNS`、`NOTRUNCALLNAME`
+- 2.2 Update 2 まで `COMP5-BYTE-ORDER"NATIVE"`
+
+2.3 より前の版には `NLS-CURRENCY-LENGTH"…"` のページがなく、そこではこれまでどおり受け付けます。
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. TOTALS.
+       PROCEDURE DIVISION.
+           DISPLAY "done".
+      $SET NOCOMS85
+           STOP RUN.
+```
+
+```
+cobaltite run --dialect MF TOTALS.cbl
+```
+
+```
+not supported: the option NOCOMS85, which is not before the first line of COBOL code (HRCDRHCDIR22: "$SET: 初期", Initial, HRCDRHCDIR0X)
+```
+
+対処：その行を `IDENTIFICATION DIVISION` の前に移すか、削除してください。これらの指令のほかの書き方は、以前からそこでは拒否されていました。`NOJVMCLASSPATH` の 2.1 から 10.0 は次の段落の指令と同じく `$SET` に書けず、受け付けて `PRT003` を出します。
+
+**`$SET` に書けないとページにある指令は受け付け、`check` と `lint` が知らせます**（`PRT003`）：`COBIDY`、`CONFIRM`、`COPYLBR`、`DATE`、`ECHOALL`、`ERRLIST`、`FCD3`、`FLAGSINEDIT`、`IDYSRCPATH`、`NOILINCREMENTALBUILD`、`INT`、`NOLNKALIGN`、`PREPLIST`、`PROFILE`、`REFNO`、`TIME`、`VERBOSE`、`NOWB`、`NOWB2`、`NOWB3`、`NODOTNET`、`NOILGEN`、`NOJVMGEN`。さらに 10.0 までの `NOJVMCLASSPATH`（11.0 からは `JVMCLASSPATH` を最初のコード行より前に書きます）、および `LIST"filename"`、`LIST()`、`PRINT"filename"`、`PRINT()` の形です。宛先のない `LIST`、`NOLIST`、`PRINT`、`NOPRINT` はどこにでも書けます。`check` は注記（remark）を出して状態 0、`lint` は警告を出して状態 1 で終わります。ここではどれもプログラムの動作を変えません：その行を削除するか、`--directives` で指定するか、[規則を無効にしてください](lint.md)。
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. TIMED.
+       PROCEDURE DIVISION.
+           DISPLAY "done".
+      $SET TIME
+           STOP RUN.
+```
+
+```
+cobaltite lint --dialect MF TIMED.cbl
+```
+
+```
+the directive TIME in the source is taken here, but its page does not let it be in $SET (HRCDRHCDIR70): leave it out, or give it with --directives
+```
+
+**プログラムの始まりより後ろにある `PROGID-INT-NAME` は、プログラムを止めます。以前の Cobaltite はそこで何も言わずに受け付けていました：** `not supported: the option PROGID-INT-NAME, which is not before the first program`。`IDENTIFICATION DIVISION` の前に移すか、削除してください。この指令は [`CALL` がファイルを見つける名前](program-names.md#a-program-called-by-the-name-of-its-file)を変えます。名前を付けた `INT`、`GNT`、`OBJ` もその名前を変えますが、`IDENTIFICATION DIVISION` の前に書くか `--directives` で指定したときだけです。それより後ろでは、プログラムは動き、ファイルの名前は元のままです。ソースの中の `INT` は `PRT003` で知らせ、`GNT` と `OBJ` は知らせません。
+
+**Server Express（`MF:SX-2.0` から `MF:SX-5.0`、および 2.2 を表す `MF:LEVEL-11`）：`REMAINDER` は先頭に書く必要があり**（cyadir）、最初のコード行より後ろでは拒否します。何も変えず、これまでそこで動いていた `REMAINDER"1"` も同じです。削除するか、`IDENTIFICATION DIVISION` の前に移してください。`DIVIDE` の結果は変わりません。既定は `REMAINDER"1"` です。
 
 ## IDENTIFIERLEN より長い名前
 
@@ -1151,6 +1206,54 @@ ibmcomp
 | 単独のブール値。`>>DEFINE V AS B'1'` の後の `>>IF V` や、`>>EVALUATE TRUE` の後の `>>WHEN V` など。`DEFINE V(TRUE)` が値を与える `>>DEFINE V AS PARAMETER` の `V` も同じ | 11.0、12.0、およびリリースを指定しないときは、`BINLIT"BOOLEAN"` がなければ拒否。その前に `$SET BINLIT"BOOLEAN"` と書く | YG_KLQcp4_rj44fxtt1Gug、kof1742953057980、GUID-9B910ADC |
 | 数字で始まるかハイフンを含む、`EXEC ORACLE DEFINE` またはオプション `DEFINE` のシンボル | 拒否。別の名前を付ける | GUID-1252DB09 |
 | 文字列のある `$DISPLAY` | 文字列はメッセージとして出し、プログラムの出力には入れない | HRLHLHCOMP0K |
+| `__unix` または `__windows` で、プラットフォームが与えられておらず、結果がプラットフォームによって違うもの | 拒否。規則ファイルで `platform` を与えるか、`--define` を使う | HRLHLHCOMP0N, F_OHIvRdNqw_07PRG8U6Yw |
+| 同じで、`__unix DEFINED OR __windows DEFINED` のようにどちらでも結果が同じもの | その結果を取る | HRLHLHCOMP0N, GUID-55BBB7F9 |
+| ソース自身が定義する `__unix` または `__windows`：`>>IF` には `>>DEFINE`、`$IF` には `CONSTANT` かレベル 78 | 定義されている | GUID-1A4F8633, HRLHLHCOMP0N |
+
+**Micro Focus のプログラムの `$IF`、`$ELIF`、`>>IF`、`>>WHEN`、`>>DEFINE` が `__unix` または `__windows` を使い、プラットフォームが与えられていないときも対象です。** リリース 9.0 以降とリリースの指定がないとき、コンパイラはコンパイルするプラットフォームによってどちらか一方を定義します。Cobaltite は両方のプラットフォームについて条件を求めます。結果が同じならその分岐を取り、違えば実行の前にプログラムを拒否します。
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. PLACE.
+       PROCEDURE DIVISION.
+       >>IF __unix DEFINED
+           DISPLAY "unix"
+       >>ELSE
+           DISPLAY "windows"
+       >>END-IF
+           STOP RUN.
+```
+
+```
+cobaltite run --dialect MF PLACE.cbl
+```
+
+```
+not supported: >>IF __unix DEFINED, as Micro Focus defines __windows or __unix by the platform which compiles
+```
+
+- **対処：** 規則ファイルで、プロジェクト全体のプラットフォームを一度だけ与えます。
+
+```toml
+# on-unix.toml
+format = 1
+name = "on-unix"
+extends = ["MF"]
+platform = "unix"
+```
+
+```
+cobaltite run --dialect MF --rules on-unix.toml PLACE.cbl
+```
+
+- または、一つのコマンドだけに `--define __unix` か `--define __windows` で与えます。
+
+```
+cobaltite run --dialect MF --define __unix PLACE.cbl
+```
+
+- `check` と `lint` はこの拒否を `uncertain` として報告し、ソースを UNIX の場合として読みます。メッセージの終わりに、そのことと、Windows の分岐を検査していないことを示します。Windows のテキストだけが解析できるときは、その逆になります。ソースが `WITH DATA` でデータを得るクラスも同じように読みます。そのクラスが指定したソースの中にないときは、データを得るクラスの位置にメッセージを出します。
+- [グラフ](../ai/graph-export/units.md)には両方の分岐があり、この拒否を警告として示します。
 
 
 ## ポインターと RETURN-CODE の大きさ
@@ -1163,6 +1266,8 @@ ibmcomp
 | `platform = "windows"` | 4 バイト |
 | `platform` なし | 4 バイト。大きさが現れるプログラムは拒否 |
 | 指令 `P64`、`NOP64`、`RTNCODE-SIZE`（`DIALECT` が設定するものも含む。`DIALECT"MF"` は `RTNCODE-SIZE"4"` を設定する） | 指令のとおり |
+
+`platform = "unix"` はまた、レベル 16 以降と `MF` だけのときにプログラム名の既定を `CASE` にします（[UNIX での既定](program-names.md#the-default-on-unix)）。
 
 大きさが現れるのは、ポインターや `RETURN-CODE` の `LENGTH OF`、ポインターを含む集団項目の表示・転記・比較・書き出し・受け渡し、ポインターを再定義する項目、`BY VALUE` の 5 から 8 バイト、`CALL` の引数としての `RETURN-CODE`、`RETURN-CODE` と集団項目の間の転記、4 バイトを超える `RETURN-CODE` です。次のプログラムは `not supported: NODE, whose length or contents depend on the size of a pointer, as addresses and RETURN-CODE have 8 bytes with P64, …` というメッセージで拒否されます。
 

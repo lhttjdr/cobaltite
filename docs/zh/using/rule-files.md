@@ -77,7 +77,7 @@ rules = ["our.toml"]
 - **第二个文件里不要写 `extends = ["MF"]`。** 写了，这个文件就再带来一遍内置的值，它们优先于前一个文件的值；不写，这个文件就只包含其中写明的内容。
 - **不在 `since` 中的值对所有发行版都成立**，即使它与 Cobaltite 中最后一个发行版的值相同。对随发行版而不同的规则，如果这个值不是给较早的发行版用的，请写在 `since` 中。
 - **文件中的 `syntax = "MF:NE-3.0"` 使文件没有写到的规则取该发行版的值。** 如果您的文件在那里写了发行版，却依赖最后一个发行版的值，请检查这一点。
-- **如果没有文件继承方言，就只有文件中写明的规则。** 需要其他规则的程序在运行前被拒绝，消息给出规则的名字：[带 `SUPPRESS` 的 `JSON GENERATE`](json-null.md#缺少-json-all-suppressed-的规则文件)为 `there is no rule for run.json-all-suppressed`，[带 `AS` 的 `EXTERNAL` 记录](calls.md#缺少-external-record-names-的规则文件)为 `run.external-record-names`。
+- **如果没有文件继承方言，就只有文件中写明的规则。** 需要其他规则的程序在运行前被拒绝，消息给出规则的名字：[带 `SUPPRESS` 的 `JSON GENERATE`](json-null.md#缺少-json-all-suppressed-的规则文件)为 `there is no rule for run.json-all-suppressed`，[带 `AS` 的 `EXTERNAL` 记录](calls.md#缺少-external-record-names-的规则文件)为 `run.external-record-names`，[多个项的级别 66 的 `MOVE`](move.md#缺少-renames-moves-的规则文件)为 `run.renames-moves`。
   - `[run]` 下有三条规则可以省略。省略时按下表处理：
 
     | 规则 | 没有它时 |
@@ -107,6 +107,7 @@ cobaltite rules --rules our.toml --dialect MF:VC-2.3-U2-OURS --why run.quote
 - 依据的种类跟随值：您的文件的 `[evidence]` 说明其自身的值以及它只是继承的规则是如何得知的。内置文件的值保留自己的依据。
 - 键可以是规则（`run.quote`）、节（`storage`）或 Micro Focus 的指令（`CHECKDIV`）。
 - `--json` 以 [JSON](json.md) 给出相同的内容。不能与 `--project` 一起使用，因为项目中各文件的规则可以不同。
+- `cobaltite rules` 只显示规则文件，不显示运行时按平台和级别加入的默认值。所以在 UNIX 上从级别 16 起和只写 `MF` 时，它仍显示 `run.program-names` 为 `any-case`，而运行时使用 `CASE`（[UNIX 上的默认值](program-names.md#the-default-on-unix)）。
 
 ## 仅为假定的规则
 

@@ -1986,6 +1986,7 @@ fn the_programs_of_the_compile_tests_run_the_same() {
     let cases: Vec<(String, usize)> = names.iter().step_by(step).enumerate().map(|(i, n)| (n.clone(), i % STYLES.len())).collect();
     let cases = selection::selected(cases, |(name, _)| name);
     let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("format-{}", std::process::id()));
+    std::fs::create_dir_all(&work).unwrap();
     // Whether the file changed, and what differs.
     let results = parallel::each(&cases, || (), |_, (name, style)| -> (bool, Option<String>) {
         let given = words(name, "args");

@@ -8,7 +8,7 @@ use cobaltite_core::trees::Tree;
 use cobaltite_rules::libraries::{self, AddressUse, Library};
 
 use crate::calls::{named, resolved, text_in, Argument, Call, Passing};
-use crate::syntax::{first_below, is_unit, name_of, text_of};
+use crate::syntax::{first_below, is_unit, name_of, own_part, text_of};
 use crate::types::{characters_in, integer};
 use crate::uses::{invoke_phrase, is_function, keywords_before, measures, member_after, name_of_function, VALUES};
 use crate::{first_there, Access, Definition, ItemId, Model, Outcome, Program, ProgramId, Section, Target};
@@ -112,7 +112,7 @@ fn bytes_of(model: &Model, targets: &HashMap<*const Tree, Target>, node: &Rc<Tre
         return None;
     }
     let size = p.items[i].layout?.size;
-    let Some(part) = first_below(node, "referenceModifier") else { return Some(size) };
+    let Some(part) = own_part(node) else { return Some(size) };
     let bounds = part.children_named("arithmeticExpression");
     let [start, length] = bounds.as_slice() else { return None };
     let (start, length) = (integer(start)?, integer(length)?);
@@ -537,13 +537,13 @@ fn is_compared(node: &Rc<Tree>) -> bool {
     around.into_iter().any(|n| n.is_node_named("condition"))
 }
 
-/// Whether `ADDRESS OF` an item gets an address: before TO, UP or DOWN in SET, and after RETURNING or GIVING. Its own is not taken then.
+/// Whether `ADDRESS OF` an item gets an address: before TO, UP or DOWN in SET, after TO in MOVE, and after RETURNING or GIVING. Its own is not taken then.
 fn gets_address(node: &Rc<Tree>) -> bool {
     let mut at = node.clone();
     while let Some(up) = at.parent().filter(|n| !n.is_node_named("statement")) {
         match up.name().unwrap_or_default() {
-            "to" | "up" | "down" | "sectionArgument" | "managedArgument" => return false,
-            "setStatement" | "giving" => return true,
+            "to" | "up" | "down" | "sending" | "sectionArgument" | "managedArgument" => return false,
+            "setStatement" | "moveStatement" | "giving" => return true,
             "invokeStatement" => return matches!(invoke_phrase(&up, &at), Some("GIVING" | "RETURNING")),
             "sectionArguments" => return keywords_before(&up, &at).ends_with(" RETURNING"),
             _ => at = up,

@@ -1,0 +1,121 @@
+access	alternate key	record of the REWRITE (prime key, alternate key)	dialect	state	cobc 3.2	run today	Java with the rule	rows
+DYNAMIC	one, no duplicates	2q	GC	1p was read; no such prime key, 3 has q	22	22	22	FILES-1500
+DYNAMIC	one, no duplicates	2p	GC	1p was read; no such prime key, 1 has p	22	22	22	FILES-1500
+DYNAMIC	one, no duplicates	2z	GC	1p was read; no such prime key, z is free	21	21	21	FILES-1500
+DYNAMIC	one, no duplicates	3p	GC	1p was read; 3 is there, 1 has p	22	22	22	none: the record is there, unchanged by the task (FILES-134 for its alternate key)
+DYNAMIC	one, no duplicates	3q	GC	1p was read; the record 3 as it is	00	00	00	none: the record is there, unchanged by the task (FILES-134 for its alternate key)
+DYNAMIC	one, no duplicates	3z	GC	1p was read; 3 is there, z is free	00	00	00	none: the record is there, unchanged by the task (FILES-134 for its alternate key)
+DYNAMIC	one, no duplicates	0p	GC	1p was read; a key before all, 1 has p	22	22	22	FILES-1500
+DYNAMIC	one, no duplicates	0z	GC	1p was read; a key before all, free	21	21	21	FILES-1500
+DYNAMIC	one, no duplicates	1q	GC	1p was read; 1 is there, 3 has q	22	22	22	none: the record is there, unchanged by the task (FILES-134 for its alternate key)
+DYNAMIC	one, no duplicates	1p	GC	1p was read; the record 1 as it is	00	00	00	none: the record is there, unchanged by the task (FILES-134 for its alternate key)
+DYNAMIC	one, no duplicates	1z	GC	1p was read; 1 is there, z is free	00	00	00	none: the record is there, unchanged by the task (FILES-134 for its alternate key)
+SEQUENTIAL	one, no duplicates	2q	GC	1p was read; no such prime key, 3 has q	22	21	22	FILES-1502
+SEQUENTIAL	one, no duplicates	2p	GC	1p was read; no such prime key, 1 has p	22	21	22	FILES-1502
+SEQUENTIAL	one, no duplicates	2z	GC	1p was read; no such prime key, z is free	00	21	21	FILES-1504
+SEQUENTIAL	one, no duplicates	3p	GC	1p was read; 3 is there, 1 has p	22	21	22	FILES-1502
+SEQUENTIAL	one, no duplicates	3q	GC	1p was read; the record 3 as it is	22	21	22	FILES-1503
+SEQUENTIAL	one, no duplicates	3z	GC	1p was read; 3 is there, z is free	22	21	22	FILES-1503
+SEQUENTIAL	one, no duplicates	0p	GC	1p was read; a key before all, 1 has p	22	21	22	FILES-1502
+SEQUENTIAL	one, no duplicates	0z	GC	1p was read; a key before all, free	00	21	21	FILES-1504
+SEQUENTIAL	one, no duplicates	1q	GC	1p was read; 1 is there, 3 has q	22	22	22	FILES-1505
+SEQUENTIAL	one, no duplicates	1p	GC	1p was read; the record 1 as it is	22	00	00	FILES-1505
+SEQUENTIAL	one, no duplicates	1z	GC	1p was read; 1 is there, z is free	22	00	00	FILES-1505
+SEQUENTIAL	none	2q	GC	1p was read; no such prime key, 3 has q	00	21	21	FILES-1504
+SEQUENTIAL	none	2p	GC	1p was read; no such prime key, 1 has p	00	21	21	FILES-1504
+SEQUENTIAL	none	2z	GC	1p was read; no such prime key, z is free	00	21	21	FILES-1504
+SEQUENTIAL	none	3p	GC	1p was read; 3 is there, 1 has p	22	21	22	FILES-1503
+SEQUENTIAL	none	3q	GC	1p was read; the record 3 as it is	22	21	22	FILES-1503
+SEQUENTIAL	none	3z	GC	1p was read; 3 is there, z is free	22	21	22	FILES-1503
+SEQUENTIAL	none	0p	GC	1p was read; a key before all, 1 has p	00	21	21	FILES-1504
+SEQUENTIAL	none	0z	GC	1p was read; a key before all, free	00	21	21	FILES-1504
+SEQUENTIAL	none	1q	GC	1p was read; 1 is there, 3 has q	00	00	00	FILES-1505
+SEQUENTIAL	none	1p	GC	1p was read; the record 1 as it is	00	00	00	FILES-1505
+SEQUENTIAL	none	1z	GC	1p was read; 1 is there, z is free	00	00	00	FILES-1505
+SEQUENTIAL	one, WITH DUPLICATES	2q	GC	1p was read; no such prime key, 3 has q	00	21	21	FILES-1504
+SEQUENTIAL	one, WITH DUPLICATES	2p	GC	1p was read; no such prime key, 1 has p	00	21	21	FILES-1504
+SEQUENTIAL	one, WITH DUPLICATES	2z	GC	1p was read; no such prime key, z is free	00	21	21	FILES-1504
+SEQUENTIAL	one, WITH DUPLICATES	3p	GC	1p was read; 3 is there, 1 has p	22	21	22	FILES-1503
+SEQUENTIAL	one, WITH DUPLICATES	3q	GC	1p was read; the record 3 as it is	22	21	22	FILES-1503
+SEQUENTIAL	one, WITH DUPLICATES	3z	GC	1p was read; 3 is there, z is free	22	21	22	FILES-1503
+SEQUENTIAL	one, WITH DUPLICATES	0p	GC	1p was read; a key before all, 1 has p	00	21	21	FILES-1504
+SEQUENTIAL	one, WITH DUPLICATES	0z	GC	1p was read; a key before all, free	00	21	21	FILES-1504
+SEQUENTIAL	one, WITH DUPLICATES	1q	GC	1p was read; 1 is there, 3 has q	00	00	00	FILES-1505
+SEQUENTIAL	one, WITH DUPLICATES	1p	GC	1p was read; the record 1 as it is	00	00	00	FILES-1505
+SEQUENTIAL	one, WITH DUPLICATES	1z	GC	1p was read; 1 is there, z is free	00	00	00	FILES-1505
+DYNAMIC	one, no duplicates	2q	IBM	no such prime key, 3 has q	-	23	23	FILES-1506
+DYNAMIC	one, no duplicates	2p	IBM	no such prime key, 1 has p	-	23	23	FILES-1506
+DYNAMIC	one, no duplicates	2z	IBM	no such prime key, z is free	-	23	23	FILES-1506
+DYNAMIC	one, no duplicates	3p	IBM	3 is there, 1 has p	-	22	22	none: the prime key is that of the record, unchanged by the task
+DYNAMIC	one, no duplicates	3q	IBM	the record 3 as it is	-	00	00	none: the prime key is that of the record, unchanged by the task
+DYNAMIC	one, no duplicates	3z	IBM	3 is there, z is free	-	00	00	none: the prime key is that of the record, unchanged by the task
+DYNAMIC	one, no duplicates	0p	IBM	a key before all, 1 has p	-	23	23	FILES-1506
+DYNAMIC	one, no duplicates	0z	IBM	a key before all, free	-	23	23	FILES-1506
+DYNAMIC	one, no duplicates	1q	IBM	1 is there, 3 has q	-	22	22	none: the prime key is that of the record, unchanged by the task
+DYNAMIC	one, no duplicates	1p	IBM	the record 1 as it is	-	00	00	none: the prime key is that of the record, unchanged by the task
+DYNAMIC	one, no duplicates	1z	IBM	1 is there, z is free	-	00	00	none: the prime key is that of the record, unchanged by the task
+SEQUENTIAL	one, no duplicates	2q	IBM	no such prime key, 3 has q	-	21	21	FILES-1506
+SEQUENTIAL	one, no duplicates	2p	IBM	no such prime key, 1 has p	-	21	21	FILES-1506
+SEQUENTIAL	one, no duplicates	2z	IBM	no such prime key, z is free	-	21	21	FILES-1506
+SEQUENTIAL	one, no duplicates	3p	IBM	3 is there, 1 has p	-	21	21	FILES-1506
+SEQUENTIAL	one, no duplicates	3q	IBM	the record 3 as it is	-	21	21	FILES-1506
+SEQUENTIAL	one, no duplicates	3z	IBM	3 is there, z is free	-	21	21	FILES-1506
+SEQUENTIAL	one, no duplicates	0p	IBM	a key before all, 1 has p	-	21	21	FILES-1506
+SEQUENTIAL	one, no duplicates	0z	IBM	a key before all, free	-	21	21	FILES-1506
+SEQUENTIAL	one, no duplicates	1q	IBM	1 is there, 3 has q	-	22	22	none: the prime key is that of the record, unchanged by the task
+SEQUENTIAL	one, no duplicates	1p	IBM	the record 1 as it is	-	00	00	none: the prime key is that of the record, unchanged by the task
+SEQUENTIAL	one, no duplicates	1z	IBM	1 is there, z is free	-	00	00	none: the prime key is that of the record, unchanged by the task
+DYNAMIC	one, no duplicates	2q	ISO:1985	no such prime key, 3 has q	-	23	23	FILES-1506
+DYNAMIC	one, no duplicates	2p	ISO:1985	no such prime key, 1 has p	-	23	23	FILES-1506
+DYNAMIC	one, no duplicates	2z	ISO:1985	no such prime key, z is free	-	23	23	FILES-1506
+DYNAMIC	one, no duplicates	3p	ISO:1985	3 is there, 1 has p	-	22	22	none: the prime key is that of the record, unchanged by the task
+DYNAMIC	one, no duplicates	3q	ISO:1985	the record 3 as it is	-	00	00	none: the prime key is that of the record, unchanged by the task
+DYNAMIC	one, no duplicates	3z	ISO:1985	3 is there, z is free	-	00	00	none: the prime key is that of the record, unchanged by the task
+DYNAMIC	one, no duplicates	0p	ISO:1985	a key before all, 1 has p	-	23	23	FILES-1506
+DYNAMIC	one, no duplicates	0z	ISO:1985	a key before all, free	-	23	23	FILES-1506
+DYNAMIC	one, no duplicates	1q	ISO:1985	1 is there, 3 has q	-	22	22	none: the prime key is that of the record, unchanged by the task
+DYNAMIC	one, no duplicates	1p	ISO:1985	the record 1 as it is	-	00	00	none: the prime key is that of the record, unchanged by the task
+DYNAMIC	one, no duplicates	1z	ISO:1985	1 is there, z is free	-	00	00	none: the prime key is that of the record, unchanged by the task
+SEQUENTIAL	one, no duplicates	2q	ISO:1985	no such prime key, 3 has q	-	21	21	FILES-1506
+SEQUENTIAL	one, no duplicates	2p	ISO:1985	no such prime key, 1 has p	-	21	21	FILES-1506
+SEQUENTIAL	one, no duplicates	2z	ISO:1985	no such prime key, z is free	-	21	21	FILES-1506
+SEQUENTIAL	one, no duplicates	3p	ISO:1985	3 is there, 1 has p	-	21	21	FILES-1506
+SEQUENTIAL	one, no duplicates	3q	ISO:1985	the record 3 as it is	-	21	21	FILES-1506
+SEQUENTIAL	one, no duplicates	3z	ISO:1985	3 is there, z is free	-	21	21	FILES-1506
+SEQUENTIAL	one, no duplicates	0p	ISO:1985	a key before all, 1 has p	-	21	21	FILES-1506
+SEQUENTIAL	one, no duplicates	0z	ISO:1985	a key before all, free	-	21	21	FILES-1506
+SEQUENTIAL	one, no duplicates	1q	ISO:1985	1 is there, 3 has q	-	22	22	none: the prime key is that of the record, unchanged by the task
+SEQUENTIAL	one, no duplicates	1p	ISO:1985	the record 1 as it is	-	00	00	none: the prime key is that of the record, unchanged by the task
+SEQUENTIAL	one, no duplicates	1z	ISO:1985	1 is there, z is free	-	00	00	none: the prime key is that of the record, unchanged by the task
+DYNAMIC	one, no duplicates	2q	MF	no such prime key, 3 has q	-	23	23	FILES-1506
+DYNAMIC	one, no duplicates	2p	MF	no such prime key, 1 has p	-	23	23	FILES-1506
+DYNAMIC	one, no duplicates	2z	MF	no such prime key, z is free	-	23	23	FILES-1506
+DYNAMIC	one, no duplicates	3p	MF	3 is there, 1 has p	-	22	22	none: the prime key is that of the record, unchanged by the task
+DYNAMIC	one, no duplicates	3q	MF	the record 3 as it is	-	00	00	none: the prime key is that of the record, unchanged by the task
+DYNAMIC	one, no duplicates	3z	MF	3 is there, z is free	-	00	00	none: the prime key is that of the record, unchanged by the task
+DYNAMIC	one, no duplicates	0p	MF	a key before all, 1 has p	-	23	23	FILES-1506
+DYNAMIC	one, no duplicates	0z	MF	a key before all, free	-	23	23	FILES-1506
+DYNAMIC	one, no duplicates	1q	MF	1 is there, 3 has q	-	22	22	none: the prime key is that of the record, unchanged by the task
+DYNAMIC	one, no duplicates	1p	MF	the record 1 as it is	-	00	00	none: the prime key is that of the record, unchanged by the task
+DYNAMIC	one, no duplicates	1z	MF	1 is there, z is free	-	00	00	none: the prime key is that of the record, unchanged by the task
+SEQUENTIAL	one, no duplicates	2q	MF	no such prime key, 3 has q	-	21	21	FILES-1506
+SEQUENTIAL	one, no duplicates	2p	MF	no such prime key, 1 has p	-	21	21	FILES-1506
+SEQUENTIAL	one, no duplicates	2z	MF	no such prime key, z is free	-	21	21	FILES-1506
+SEQUENTIAL	one, no duplicates	3p	MF	3 is there, 1 has p	-	21	21	FILES-1506
+SEQUENTIAL	one, no duplicates	3q	MF	the record 3 as it is	-	21	21	FILES-1506
+SEQUENTIAL	one, no duplicates	3z	MF	3 is there, z is free	-	21	21	FILES-1506
+SEQUENTIAL	one, no duplicates	0p	MF	a key before all, 1 has p	-	21	21	FILES-1506
+SEQUENTIAL	one, no duplicates	0z	MF	a key before all, free	-	21	21	FILES-1506
+SEQUENTIAL	one, no duplicates	1q	MF	1 is there, 3 has q	-	22	22	none: the prime key is that of the record, unchanged by the task
+SEQUENTIAL	one, no duplicates	1p	MF	the record 1 as it is	-	00	00	none: the prime key is that of the record, unchanged by the task
+SEQUENTIAL	one, no duplicates	1z	MF	1 is there, z is free	-	00	00	none: the prime key is that of the record, unchanged by the task
+DYNAMIC	two, A with and B without duplicates	2xs, 2yq, 4xq	GC	READ NEXT and DELETE after them	21 22 22	21 22 22	21 22 22	FILES-1501
+RANDOM	two	2yq, 2yt	GC	no READ	22 21	22 21	22 21	FILES-1501
+SEQUENTIAL	two	2yq	GC	no READ before it	43	43	43	none: the state of the file comes first, FILES-792 (rw2.cob)
+DYNAMIC	two	DELETE 4	GC	B is of 3	23	23	23	FILES-1507
+DYNAMIC, SEQUENTIAL	one	2q	GC	no FILE STATUS, no INVALID KEY	the run ends, 22	ends, 22 and 21	ends, 22	FILES-1508
+any	none	relative file	every	no such number	-	23	23	none: a relative file has no alternate key, the place is behind !isRelative and knows_position; FILES-984
+any	SUPPRESS WHEN	any	GC	-	-	refused	refused	none: refused before the run (rw4.cob)
+SEQUENTIAL	one	2q	GC	the record is locked by another file, or has another length	-	51, 44	51, 44	none: asked before the key, unchanged; read
+any	any	any	every	compiled	-	as run	-	none: the runtime of run (keyed.rs); rw1, rw2 compiled by the study
+any	any	any	every	check, lint, graph	-	-	-	none: no status of REWRITE is read there (search OUT_OF_ORDER, "21", conflict)

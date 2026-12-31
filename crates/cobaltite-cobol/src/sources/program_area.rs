@@ -2,7 +2,7 @@ use std::any::Any;
 use std::collections::VecDeque;
 use std::rc::Rc;
 
-use cobaltite_core::data::tokens;
+use cobaltite_core::data::{tokens, Report, SourceLine};
 use cobaltite_core::sources::{Source, Unseen};
 use cobaltite_core::trees::Tree;
 use cobaltite_core::util::encoded_length;
@@ -73,7 +73,7 @@ struct Cut {
     /// With text past column 72.
     past: usize,
     /// The first with such an END-EXEC, as `file: line n`.
-    first: Option<String>,
+    first: Option<SourceLine>,
 }
 
 /// A line of [`ProgramArea::problems`].
@@ -190,12 +190,13 @@ impl ProgramArea {
     /// or `None` if no END-EXEC was cut. It changes nothing. Words which only seem to go on past
     /// column 72 are not taken: in many programs a word ends there and the sequence number begins
     /// at once (`TIME-RECEIVEDCM1034.2` in CM103M of the COBOL 85 test suite).
-    pub fn cut_lines(&self) -> Option<String> {
-        let first = self.cut.first.as_ref()?;
+    pub fn cut_lines(&self) -> Option<Report> {
+        let line = self.cut.first.clone()?;
+        let first = format!("{}line {}", line.0.as_deref().map(|r| format!("{r}: ")).unwrap_or_default(), line.1);
         let Cut { end_exec, past, .. } = self.cut;
         let lines = |n: usize| if n == 1 { "1 line".to_string() } else { format!("{n} lines") };
         let more = if end_exec > 1 { format!(" (on {} in all)", lines(end_exec)) } else { String::new() };
-        Some(format!(
+        let text = format!(
             "{first}: END-EXEC goes on past column 72{more}, which fixed format leaves out (columns 73 to 80 are the \
              identification area), so the statement has no end; {} of program text {} text past column 72. If the \
              compiler reads longer lines, tell Cobaltite so: --format VARIABLE, format = \"variable\" in [source] of a \
@@ -203,7 +204,8 @@ impl ProgramArea {
              source, --directives, directives in [source] of a cobaltite.toml, or cobol.dir.",
             lines(past),
             if past == 1 { "has" } else { "have" }
-        ))
+        );
+        Some(Report { text, line: Some(line) })
     }
 
     /// Takes note of a line of program text in fixed format with this identification area.
@@ -221,8 +223,7 @@ impl ProgramArea {
         if cut {
             self.cut.end_exec += 1;
             if self.cut.first.is_none() {
-                let file = line.start().resource_name().map(|r| format!("{r}: ")).unwrap_or_default();
-                self.cut.first = Some(format!("{file}line {}", line.start().linenumber));
+                self.cut.first = Some(line.start().line_of_file());
             }
         }
     }
@@ -288,21 +289,21 @@ impl ProgramArea {
     /// its check refuses such a character only where it changes what the precompiler reads. For Pro*COBOL
     /// that leaves out comment lines, the end of area A, and the end of area B in a comment of SQL
     /// (docs/using/input/procobol-options.md, procobol-block-area-ends); one rule, so the two checks cannot differ.
-    pub fn problems_but(&self, refused: &[RefusedLine], block: &[(Option<String>, i32)], executing: bool) -> Vec<String> {
+    pub fn problems_but(&self, refused: &[RefusedLine], block: &[(Option<String>, i32)], executing: bool) -> Vec<Report> {
         let same = |p: &AreaProblem, r: &RefusedLine| {
             r.resource == p.resource
                 && r.line == p.line
                 && matches!((p.kind, r.kind), ("across", "multibyte") | ("bytes", "bytes") | ("across" | "bytes", "unicode") | ("beyond", "IRECLEN"))
         };
-        let mut out: Vec<String> = Vec::new();
+        let mut out: Vec<Report> = Vec::new();
         for p in &self.problems {
             match refused.iter().find(|r| same(p, r)) {
                 None if p.kind == "across" && block.iter().any(|(resource, line)| *resource == p.resource && *line == p.line) => {}
-                None => out.push(p.text.clone()),
+                None => out.push(Report { text: p.text.clone(), line: Some((p.resource.clone(), p.line)) }),
                 Some(_) if executing => {}
                 Some(r) => {
-                    if !out.contains(&r.text) {
-                        out.push(r.text.clone());
+                    if !out.iter().any(|told| told.text == r.text) {
+                        out.push(Report { text: r.text.clone(), line: Some((r.resource.clone(), r.line)) });
                     }
                 }
             }
@@ -1278,6 +1279,6 @@ mod tests {
         let block = [(None, 1)];
         let told = area.problems_but(&[], &block, true);
         assert_eq!(told.len(), 1, "{told:?}");
-        assert!(told[0].starts_with("line 1: not supported: the double-byte space U+3000 in column 6, in the sequence number or indicator area"), "{told:?}");
+        assert!(told[0].text.starts_with("line 1: not supported: the double-byte space U+3000 in column 6, in the sequence number or indicator area"), "{told:?}");
     }
 }
