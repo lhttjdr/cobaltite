@@ -7781,3 +7781,4 @@ text     ok       23 s
 check    ok      105 s
 clippy   ok       43 s
 rules    ok       24 s
+results  ok      250 s

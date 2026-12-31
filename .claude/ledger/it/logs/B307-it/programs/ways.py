@@ -89,7 +89,7 @@ def way(c, w):
             whole = {key(v): v for v in lines('whole/graph.ndjson')}; [v.pop('id', None) for v in whole.values() if v.get('type') != 'node']
             bad_ = [k for k in g.keys() | whole.keys() if g.get(k) != whole.get(k)]
             edges = sorted(v['start']['id'] + ' > ' + v['end']['id'] for v in whole.values() if v.get('label') == 'CALLS')
-            out = f"{'SAME AS WHOLE' if not bad_ else 'OTHER THAN WHOLE'} {len(whole)} {sorted(bad_)[:5]} analyzed {json.load(open(p + '/two/manifest.json')).get('analyzed')}\nCALLS {edges}\n"
+            out = f"{'SAME AS WHOLE' if not bad_ else 'OTHER THAN WHOLE'} {len(whole)} {sorted(bad_)[:5]} analyzed {json.dumps(json.load(open(p + '/two/manifest.json')).get('analyzed'))}\nCALLS {json.dumps([e.replace('statement:', '').replace('program:', '') for e in edges])}"
         except Exception as x: err += 'NO COMPARISON ' + repr(x)
     elif w == 'F':
         o2 = [x for x in o if x not in ('--preprocess', '-I', '.')]
@@ -110,6 +110,19 @@ def one(c):
                 told = '\n'.join(v['start']['id'] + ' > ' + v['end']['id'] for v in map(json.loads, filter(None, out.split('\n'))) if v.get('label') == 'CALLS')
             elif w in 'KkLGFI': told = out + err
             else: told = err
+            if w in 'GI' and 'calls' in x:  # every edge CALLS of the graph, no more and no fewer
+                try: got = sorted(json.loads(out.split('\nCALLS ')[1])) if w == 'I' else sorted(v['start']['id'].replace('statement:', '') + ' > ' + v['end']['id'].replace('program:', '') for v in map(json.loads, filter(None, out.split('\n'))) if v.get('label') == 'CALLS')
+                except Exception as e: got = repr(e)
+                if got != sorted(x['calls']): why.append(f"CALLS {got}, expected {sorted(x['calls'])}")
+                if code != 0: why.append(f'exit {code} of analyze')
+            for t, n in (x.get('statements') or {}).items():
+                got = sum(v.get('labels') == ['Statement'] and t in v['properties'].get('text', '') for v in map(json.loads, filter(None, out.split('\n'))))
+                if got != n: why.append(f'{got} statements with {t}, expected {n}')
+            if 'analyzed' in x and f"analyzed {json.dumps(x['analyzed'])}\n" not in out: why.append(f"analyzed other than {x['analyzed']}: {out[:200]}")
+            if 'by' in x:  # which ways `check --for` tells as refused
+                try: got = sorted({b for g in json.loads(out)['diagnostics'] for b in g.get('refused_by') or []})
+                except Exception as e: got = repr(e)
+                if got != sorted(x['by']): why.append(f"refused by {got}, expected {sorted(x['by'])}")
             if x['ok'] is not None and x['ok'] != (code == 0): why.append(f"exit {code}, expected {'0' if x['ok'] else 'not 0'}")
             if x.get('code') is not None and x['code'] != code: why.append(f"exit {code}, expected {x['code']}")
             if x['out'] is not None and w in 'rcJB' and x['out'] != out: why.append(f"output {out!r}, expected {x['out']!r}")

@@ -2,13 +2,13 @@
 id: T1317
 title: Micro Focus: RECORD CONTAINS with a level 78 constant gives the file variable length
 short: MF：RECORD CONTAINS 写常量名时文件格式错，数据多出头部
-state: todo
+state: doing
 priority: high
 size: S
 estimate_h: 2
 owner: -
-worktree:
-branch:
+worktree: /home/demo/Workspaces/koopa-rs-t1317
+branch: t1317
 depends: []
 claims: []
 progress: 0
@@ -21,7 +21,13 @@ Found by FILES-1380 of T1298 (branch t1298). RECORD CONTAINS L with 78 L VALUE 4
 
 ## Log
 
+- Decisions of the PM (2026-12-31 18:41): D1 yes: LENGTH OF, data items, negative and text constants are refused with the page; D2 yes: VARYING TO n in this slice, before the constant; D3 yes: T1320; D4 yes: GnuCOBOL too. One branch t1317 with T1318, two slices, a commit and a gate each, on a tree with T1217 and T1298. The guide says: files written before with headers have to be converted (with a tested example), and Java opens another file than before.
+
+- 2026-12-31 18:40 study: studies/T1317.md. One root, `record_lengths`/`varying_bounds` in ir/src/files.rs; also lost records (status 44) and wrong GnuCOBOL bytes; `VARYING TO n` refused with a literal. LINAGE, reports, BY VALUE SIZE and section numbers refuse a constant: own places. Programs: ~/.cobaltite/scratch-moved/T1317.
+
 ## Time
+
+- 2026-12-31 18:21 → 2026-12-31 18:40 task-investigator, study of T1317 and T1318 together
 
 ## Result
 

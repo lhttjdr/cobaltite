@@ -247,3 +247,21 @@ unused_askB_G	@B=null [status -11]
 unused_askB_atD	@B=null | @D=null
 unused_askB_atB	@B=null | @B=null
 unused_askB_atA	@B=null | @A=null
+== two_set.cbl -std=default
+1 WXYZ
+2 vvvv vvvv
+1 WXYZ
+2 vvvv vvvv
+status 0
+== set_b_read_d.cbl -std=default
+D SET
+D SET
+status 0
+== d_used.cbl -std=default
+1 WXYZ WXYZ
+1 WXYZ WXYZ
+status 0
+== read_b_use_a.cbl -std=default
+B NULL
+B NULL
+status 0

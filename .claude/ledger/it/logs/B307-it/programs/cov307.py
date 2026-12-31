@@ -12,7 +12,7 @@ def told(f):
         for k in ('procedures', 'statements', 'branches'):
             for e in p[k]: o[f"{e['position'].get('file', '')} {e.get('statement') or e.get('id') or ''} {e.get('case') or ''} {e['position']['line']}:{e['position']['column']}"] = e['count'] != 0
     return o
-for id, lines in (('303-debug', {'M.cbl': [12, 13]}), ('303-plain', {}), ('305', {}), ('306', {}), ('309-debug', {}), ('309-plain', {}), ('314-debug', {}), ('315', {}), ('323-MF', {})):
+for id in ('303-debug', '303-plain', '305', '306', '309-debug', '309-plain', '314-debug', '314-plain', '315', '323-MF'):
     c = next(c for c in ways.CASES if c['id'] == id); d = f'{OUT}/cov-{id}'; shutil.rmtree(d, ignore_errors=True); os.makedirs(d)
     for n, t in c['files'].items(): open(f'{d}/{n}', 'w').write(t)
     o, s = c['opts'], c['srcs']
@@ -20,6 +20,12 @@ for id, lines in (('303-debug', {'M.cbl': [12, 13]}), ('303-plain', {}), ('305',
     r = sh([B, 'run', '--coverage=run.json', *o, *s], d)
     if not os.path.exists(d + '/run.json'): print(f'COV {id}: no run.json {r[2][:300]}'); continue
     rc = told(d + '/run.json')
+    # Every debugging line which begins a statement: a place there, executed with the clause, and none without it.
+    lines = {(n, i) for n, x in c['files'].items() if n.endswith('.cbl') for i, l in enumerate(x.split('\n'), 1) if re.match(r'      D    [A-Z]', l)}
+    here = {}
+    for w, n in rc.items(): m = re.match(r'(\S*) .* (\d+):\d+$', w); here.setdefault((os.path.basename(m[1]) or 'M.cbl', int(m[2])), []).append(n)
+    has = {l for l in lines if any(here.get(l, []))} if 'debug' in id else {l for l in lines if l in here}
+    line = 'debugging lines as expected' if has == (lines if 'debug' in id else set()) else f'DIFF debugging lines {sorted(lines)}, found {sorted(has)}, all {sorted(here)}'
     if a[0]: print(f'COV {id}: run {len(rc)} places, {sum(rc.values())} executed; no class: {a[2][:300]}'); continue
     for x in ('f.dat', 'orders.txt'):
         if os.path.exists(f'{d}/{x}'): os.remove(f'{d}/{x}')
@@ -28,4 +34,4 @@ for id, lines in (('303-debug', {'M.cbl': [12, 13]}), ('303-plain', {}), ('305',
     k = sh([B, 'coverage', 'jacoco', 'j.xml', 'classes', '--record', 'r.txt', '-o', 'java.json', *o, *s], d)
     if not os.path.exists(d + '/java.json'): print(f'COV {id}: DIFF no java.json {j[2][:200]} {k[2][:300]}'); continue
     t = told(d + '/java.json'); wrong = [w for w in t if rc.get(w) != t[w]]
-    print(f"COV {id}: {'EQUAL' if not wrong and (r[0], r[1]) == (j[0], j[1]) else 'DIFF'} told {len(t)} of {len(rc)}, executed {sum(t.values())}, wrong {wrong[:6]}, exits {r[0]} {j[0]}; {k[2][:200]!r}")
+    print(f"COV {id}: {line}; {'EQUAL' if not wrong and (r[0], r[1]) == (j[0], j[1]) else 'DIFF'} told {len(t)} of {len(rc)}, executed {sum(t.values())}, wrong {wrong[:6]}, exits {r[0]} {j[0]}; {k[2][:200]!r}")
