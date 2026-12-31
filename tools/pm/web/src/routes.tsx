@@ -8,7 +8,6 @@ import { IssuePage, TaskPage } from "./issue";
 import { KnowledgePage } from "./knowledge";
 import { PoolPage } from "./pool";
 import { KINDS, type SearchFilter, SearchPage } from "./search";
-import { Soon } from "./soon";
 import { TimePage } from "./time";
 import { WorkflowPage } from "./workflow";
 
