@@ -221,6 +221,7 @@ Every line comes from a review return. Go through the common part and the part o
 - A rule on names: the page of the scope as well as that of the statement, with the exceptions (recursive, COMMON, external name).
 - an analysis shared by run, check, graph and lint has a test at each output it changes, not only at the one the task is about
 - a rule on a range of procedures is tried with a THRU whose last name is a section with paragraphs, and with the section alone
+- Would the output of the test be the same if the statement did nothing, or did it for a part only? Start each receiver with another value than the expected one, and show every byte and every receiver the row is about. (T1391 and T1339, 2027-01-01: both units returned for this)
 
 ## Files and locks
 
@@ -691,3 +692,6 @@ Every line comes from a review return. Go through the common part and the part o
 - "Who is affected" by a new stop: list it for every kind which the table of kinds has, also those whose value was wrong or right by chance: a number read through a longer NUMBER was right and stops. And is the remedy tried for that kind? (T1391, 2027-01-01)
 - The correction added an operation where main has none: what else does that operation check? Its item without a place (subscript 0, no address), a subscript without a value, an item which cannot have what is looked for, the same in run, compiled, Java; an operation which only notes something asks for nothing. (T1228, 2027-01-01)
 - Text which one rule read as a comment is now read by another rule: where does EACH of the two end (every word in area A, or only a list)? Try what stands behind the text, not only the text. (T1390, 2027-01-01)
+- A rule of one dialect which "the others do not have": open the page of each other dialect for the same words before a row says that it does it. HRLHLHCOMP02 marks a COPY in a comment-entry as text for ANS85; the pages of IBM say the same. (T1306, 2027-01-01)
+- A rule for OSVS alone: also DOSVS, for which the same icon stands (HRLHLHDDVS01); the flag `osvs` is false there. (T1390, 2027-01-01)
+- A message which names columns or areas: is it told in free format too, by the same rule of the grammar? (T1390, 2027-01-01)

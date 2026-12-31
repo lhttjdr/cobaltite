@@ -2,12 +2,13 @@
 id: T1397
 title: "Micro Focus: a section used as a function which changes an item beside it gives a value by the order, without a word"
 short: "Micro Focus：把节当函数用、又改了旁边的项时，结果取决于先后顺序，没有提示"
-state: planned
+state: running
 priority: high
 size: S
 estimate_h: 3
 depends: [T1339]
 after: [T1338]
+owner: runtime-engineer
 claims: []
 kind: code
 batch: -

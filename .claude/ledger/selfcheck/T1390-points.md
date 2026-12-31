@@ -19,3 +19,6 @@ P14 (design review) A header in area A behind `PROGRAM-ID. A. AUTHOR. ME.` which
 P15 (design review) A paragraph header behind the name whose text is no such paragraph (`PROGRAM-ID. A. SPECIAL-NAMES. NONE.`), in every dialect: ran, stops: row, page and way out.
 P16 (design review 2) DOSVS: the icon OSVS stands for DOS/VS COBOL too (HRLHLHDDVS01, head of dialects.rs), and `word_directives.osvs` is false with DOSVS: does a comment-entry of AUTHOR go on in area A with $SET DOSVS as with OSVS?
 P17 (design review 2) What is told for free text in area A behind AUTHOR (STR-403)? Not "Incomplete parse. Last successful match: replaceStatement", but why the line is no comment, the page and the way out, at the line, in every command.
+P18 (design review 3) Free format: `AUTHOR. ME.` and `JOHN SMITH OF LONDON.` on the next line, and `AUTHOR. ME. PROCEDURE DIVISION.` with statements below: `textInAreaA` takes these too. Is the message true there (no area A, no column 12, no * in column 7)?
+P19 (for the coder, small) `12 HIGH STREET, LONDON.` in area A behind AUTHOR: it ran; now `level 12 item without a level 01 item`. Can that message name the comment-entry before it, where no DATA DIVISION and no 01 stands between?
+P20 (for the coder) STR-382 waits for T1306, with DOSVS too: `has_no_copy_in_comment_entries` asks OSVS alone, and with DOSVS nothing is told today.

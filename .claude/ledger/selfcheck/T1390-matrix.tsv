@@ -120,10 +120,6 @@ DECLARATIVES; a literal with the words	same line; in a statement	fixed	MF, IBM, 
 DECLARATIVES; a literal with the words	same line; in a statement	fixed	MF, IBM, GC, ISO:1985	check, lint, graph	STR-400
 the directive	put in and out in the editor	fixed	MF	editor	STR-401
 the table against the grammar	all names	-	-	test	STR-402
-any	any	fixed	RM, ACU, FUJITSU, HITACHI and the others	run	none: the rule asks for no dialect; RM and HITACHI give the results of IBM, today and by the rule (extra.log), the others do not run programs; strict mode says nothing, as no page of theirs was read
-any	any	fixed	RM, ACU, FUJITSU, HITACHI and the others	compiled	none: the rule asks for no dialect; RM and HITACHI give the results of IBM, today and by the rule (extra.log), the others do not run programs; strict mode says nothing, as no page of theirs was read
-any	any	fixed	RM, ACU, FUJITSU, HITACHI and the others	java	none: the rule asks for no dialect; RM and HITACHI give the results of IBM, today and by the rule (extra.log), the others do not run programs; strict mode says nothing, as no page of theirs was read
-any	any	fixed	RM, ACU, FUJITSU, HITACHI and the others	check, lint, graph	none: the rule asks for no dialect; RM and HITACHI give the results of IBM, today and by the rule (extra.log), the others do not run programs; strict mode says nothing, as no page of theirs was read
 72 kinds of line (sweep-kinds.txt)	behind the name, behind the name and AUTHOR, behind AUTHOR; same line, area B, column 11, area A	fixed	MF, IBM, GC, ISO:1985	run	all tried (sweep.log); those which change: STR-371 to 386, 389, 403 to 405, 407
 72 kinds of line (sweep-kinds.txt)	behind the name, behind the name and AUTHOR, behind AUTHOR; same line, area B, column 11, area A	fixed	MF, IBM, GC, ISO:1985	compiled	all tried (sweep.log); those which change: STR-371 to 386, 389, 403 to 405, 407
 72 kinds of line (sweep-kinds.txt)	behind the name, behind the name and AUTHOR, behind AUTHOR; same line, area B, column 11, area A	fixed	MF, IBM, GC, ISO:1985	java	all tried (sweep.log); those which change: STR-371 to 386, 389, 403 to 405, 407
@@ -140,10 +136,6 @@ the same	area A behind PROGRAM-ID. A. AUTHOR. ME.	fixed	MF, IBM, GC, ISO:1985	ru
 the same	area A behind PROGRAM-ID. A. AUTHOR. ME.	fixed	MF, IBM, GC, ISO:1985	compiled	STR-405
 the same	area A behind PROGRAM-ID. A. AUTHOR. ME.	fixed	MF, IBM, GC, ISO:1985	java	STR-405
 the same	area A behind PROGRAM-ID. A. AUTHOR. ME.	fixed	MF, IBM, GC, ISO:1985	check, lint, graph	STR-405
-a comment-entry in area A	OSVS, and without it	fixed	MF	run	STR-406
-a comment-entry in area A	OSVS, and without it	fixed	MF	compiled	STR-406
-a comment-entry in area A	OSVS, and without it	fixed	MF	java	STR-406
-a comment-entry in area A	OSVS, and without it	fixed	MF	check, lint, graph	STR-406
 FILE, REPORT, COMMUNICATION, SCREEN with entries of WORKING-STORAGE	behind the name	fixed	MF, IBM, GC, ISO:1985	run	STR-407 (newly stops)
 FILE, REPORT, COMMUNICATION, SCREEN with entries of WORKING-STORAGE	behind the name	fixed	MF, IBM, GC, ISO:1985	compiled	STR-407 (newly stops)
 FILE, REPORT, COMMUNICATION, SCREEN with entries of WORKING-STORAGE	behind the name	fixed	MF, IBM, GC, ISO:1985	java	STR-407 (newly stops)
@@ -152,3 +144,30 @@ a paragraph of the Environment Division, right and as a comment	behind the name	
 a paragraph of the Environment Division, right and as a comment	behind the name	fixed	MF, IBM, GC, ISO:1985	compiled	STR-376 (the comment newly stops)
 a paragraph of the Environment Division, right and as a comment	behind the name	fixed	MF, IBM, GC, ISO:1985	java	STR-376 (the comment newly stops)
 a paragraph of the Environment Division, right and as a comment	behind the name	fixed	MF, IBM, GC, ISO:1985	check, lint, graph	STR-376 (the comment newly stops)
+text, a header, one of the nine words in a comment-entry	begins in area A, column 8 and 11	fixed	MF with OSVS, DOSVS, VSC2	run	STR-406
+text, a header, one of the nine words in a comment-entry	begins in area A, column 8 and 11	fixed	MF with OSVS, DOSVS, VSC2	compiled	STR-406
+text, a header, one of the nine words in a comment-entry	begins in area A, column 8 and 11	fixed	MF with OSVS, DOSVS, VSC2	java	STR-406
+text, a header, one of the nine words in a comment-entry	begins in area A, column 8 and 11	fixed	MF with OSVS, DOSVS, VSC2	check, lint, graph	STR-406
+the three rules on headers, comments and comment-entries	one program each	fixed	RM, HITACHI	run	STR-410
+the three rules on headers, comments and comment-entries	one program each	fixed	RM, HITACHI	compiled	STR-410
+the three rules on headers, comments and comment-entries	one program each	fixed	RM, HITACHI	java	STR-410
+the three rules on headers, comments and comment-entries	one program each	fixed	RM, HITACHI	check, lint, graph	STR-410
+SKIP1, EJECT, TITLE	area A in a comment-entry	fixed	MF, IBM, GC, ISO:1985	run	STR-408
+SKIP1, EJECT, TITLE	area A in a comment-entry	fixed	MF, IBM, GC, ISO:1985	compiled	STR-408
+SKIP1, EJECT, TITLE	area A in a comment-entry	fixed	MF, IBM, GC, ISO:1985	java	STR-408
+SKIP1, EJECT, TITLE	area A in a comment-entry	fixed	MF, IBM, GC, ISO:1985	check, lint, graph	STR-408
+text in area A	the message	fixed	MF	run	STR-409
+text in area A	the message	fixed	MF	compile	STR-409
+text in area A	the message	fixed	MF	java	STR-409
+text in area A	the message	fixed	MF	check, check --json	STR-409
+text in area A	the message	fixed	MF	lint, flow, analyze	STR-409
+text in area A	the message	fixed	MF	editor	STR-409
+a header in area B	FLAG with OSVS, DOSVS, VSC2	fixed	MF	check --strict	STR-397
+any	any	fixed	MF with MS, DG, BS2000, RM, DIALECT of OSVS and VSC2	run	none: no page of theirs on comment-entries or areas; DG, BS2000 and the two DIALECTs are refused by run (flags.log); MS and RM go as Micro Focus
+any	any	fixed	MF with MS, DG, BS2000, RM, DIALECT of OSVS and VSC2	compiled	none: no page of theirs on comment-entries or areas; DG, BS2000 and the two DIALECTs are refused by run (flags.log); MS and RM go as Micro Focus
+any	any	fixed	MF with MS, DG, BS2000, RM, DIALECT of OSVS and VSC2	java	none: no page of theirs on comment-entries or areas; DG, BS2000 and the two DIALECTs are refused by run (flags.log); MS and RM go as Micro Focus
+any	any	fixed	MF with MS, DG, BS2000, RM, DIALECT of OSVS and VSC2	check, lint, graph	none: no page of theirs on comment-entries or areas; DG, BS2000 and the two DIALECTs are refused by run (flags.log); MS and RM go as Micro Focus
+any	any	fixed	ACU, FUJITSU, TANDEM, ILE, ISO from 2002	run	none: run does not execute them; where the comment ends is in the table of the page by their pages, for check and the parse
+any	any	fixed	ACU, FUJITSU, TANDEM, ILE, ISO from 2002	compiled	none: run does not execute them; where the comment ends is in the table of the page by their pages, for check and the parse
+any	any	fixed	ACU, FUJITSU, TANDEM, ILE, ISO from 2002	java	none: run does not execute them; where the comment ends is in the table of the page by their pages, for check and the parse
+any	any	fixed	ACU, FUJITSU, TANDEM, ILE, ISO from 2002	check, lint, graph	none: run does not execute them; where the comment ends is in the table of the page by their pages, for check and the parse

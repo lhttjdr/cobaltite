@@ -9,8 +9,7 @@ branch: t1390
 priority: high
 size: S
 estimate_h: 5
-depends: [T1323]
-after: [T1306]
+depends: [T1323, T1306]
 claims: [crates/cobaltite-cobol/, crates/cobaltite-semantics/]
 ---
 
@@ -20,6 +19,8 @@ claims: [crates/cobaltite-cobol/, crates/cobaltite-semantics/]
 - Wanted: by the page (area A, what may stand on a line in Micro Focus fixed and free format) it runs or is refused; never silent. Ask the same for the other division and section headers and the other dialects (GnuCOBOL runs it by measurement).
 
 ## Log
+
+- 2027-01-01 06:13 internal-designer: return 2 answered, b3af403c49: STR-371 to 410. For T1306: has_no_copy_in_comment_entries asks OSVS alone; DOSVS does the COPY too (HRLHLHDDVS01, HRLHLHCOMP02; selfcheck/T1390-logs/flags.log).
 
 - 2027-01-01 06:00 internal-designer: return 1 answered, 15fb2c0049: the comment-entry ends at each line in area A, the list of words only with OSVS; STR-371 to 407. All kinds of line tried (selfcheck/T1390-logs/sweep.log): three kinds stop; IDENTIFICATION taken out of the table, as the sweep found programs which would have stopped. For T1306: ISO 1985 has the same rule on COPY in a comment-entry (X3.23-1985, XII-2).
 
@@ -34,6 +35,8 @@ claims: [crates/cobaltite-cobol/, crates/cobaltite-semantics/]
 - 2027-01-01 03:44 task-investigator: studies/T1390.md. The header is taken as a comment behind the program name (`programIdComment`, base.rs:580) in fixed and variable format, in every dialect; MF lets a missing division pass without a word. Behind AUTHOR the text is a comment by the pages and for cobc, so the brief is not right there: only the silence is the defect. Also found: LOCAL-STORAGE behind PROGRAM-ID gives 2 3 for 2 2; AUTHOR and a header in column 11. Two slices, about 3.5 h. No web search (the browser server does not start).
 
 ## Time
+
+- 2027-01-01 06:04 → 2027-01-01 06:13 internal-designer (design, return 2)
 
 - 2027-01-01 04:53 → 2027-01-01 06:00 internal-designer (design, return 1; stopped by the usage limit 05:02 to 05:50)
 
