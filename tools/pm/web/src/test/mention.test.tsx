@@ -1,5 +1,6 @@
 import { MantineProvider } from "@mantine/core";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from "@tanstack/react-router";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, expect, test } from "vitest";
 import type { User } from "../api/client";
@@ -69,7 +70,8 @@ beforeEach(() => {
 const show = (text = "") => {
   const issue: Issue = { ...delivery, head: { ...delivery.head, mode: "service" } };
   const list = text ? [{ number: 1, at: 1798728800, by: null, of_user: true, item: "B309", text } as Issue["comments"][number]] : [];
-  render(<MantineProvider env="test"><QueryClientProvider client={new QueryClient()}><Comments issue={issue} item="B309" list={list} /></QueryClientProvider></MantineProvider>);
+  const router = createRouter({ routeTree: createRootRoute({ component: () => <Comments issue={issue} item="B309" list={list} /> }), history: createMemoryHistory({ initialEntries: ["/"] }) });
+  render(<MantineProvider env="test"><QueryClientProvider client={new QueryClient()}><RouterProvider router={router as never} /></QueryClientProvider></MantineProvider>);
 };
 const type = (text: string) => {
   const f = screen.getByLabelText<HTMLTextAreaElement>("写评论");
@@ -79,6 +81,7 @@ const type = (text: string) => {
 
 test("@ opens the list; arrows and Enter choose; the server gets the id", async () => {
   show();
+  await screen.findByLabelText("写评论");
   await new Promise((r) => setTimeout(r, 50));
   const field = type("请 @工程师");
   await screen.findByRole("option", { name: /林舟\s*· 运行时工程师/, hidden: true });

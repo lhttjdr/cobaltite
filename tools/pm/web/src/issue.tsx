@@ -8,6 +8,7 @@ import type { Event, Flag, Head, Issue, IssueLink, Named, Task, Transition } fro
 import { FlagDialog, MoveDialog, NEED, STOPPED } from "./change";
 import { Comments, Entries } from "./comments";
 import { Names, Of } from "./links";
+import { MemberName, RoleName } from "./member";
 import { Text } from "./text";
 import { Blocked, Epic, hours, IdLink, issueOf, Loaded, Long, Person, PRIORITY, READ_ONLY, ReadOnly, State, useLabels, when, worked } from "./ui";
 
@@ -26,7 +27,7 @@ function History({ events }: { events: (Event & { kind?: Named })[] }) {
             <time>{e.at != null && when(e.at)}</time>
             <div>
               {e.kind && <b>{e.kind.label} </b>}
-              {VERB[e.verb] ?? e.verb}，{e.role?.label ?? e.by}
+              {VERB[e.verb] ?? e.verb}，{e.by ? <><MemberName id={e.by} />{e.role && <span className="muted"> · {e.role.label}</span>}</> : e.role && <RoleName id={e.role.id}>{e.role.label}</RoleName>}
               <Long><Names>{e.text}</Names></Long>
               {e.cause && <p>原因：<Names>{e.cause}</Names></p>}
             </div>

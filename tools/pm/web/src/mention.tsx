@@ -2,6 +2,7 @@ import { Combobox, type ComboboxStore, Textarea, type TextareaProps, useCombobox
 import { useEffect, useMemo, useRef, useState } from "react";
 import { type User, useUsers } from "./api/client";
 import type { Issue, Named, Task } from "./api/types";
+import { MemberName, RoleName } from "./member";
 import { useLabels } from "./ui";
 
 /** Who worked at an issue: users as far as the server names them, and the roles with what they did. */
@@ -163,7 +164,7 @@ export function MentionArea({ all, failed, value, onText, ...rest }: Omit<Textar
           {groups.map((g) => (
             <Combobox.Group key={g} label={g}>
               {found.filter((c) => c.group === g).map((c) => (
-                <Combobox.Option key={c.id} value={c.id} className="person">
+                <Combobox.Option key={c.id} value={c.id} className="choice-row">
                   <span>
                     {c.name}
                     {c.role && <span className="muted"> · {c.role}</span>}
@@ -184,7 +185,6 @@ export function MentionArea({ all, failed, value, onText, ...rest }: Omit<Textar
 export function Mention({ id }: { id: string }) {
   const { data } = useUsers();
   const { role } = useLabels();
-  const user = data?.users.find((u) => u.id === id);
-  if (user) return <span className="mention" title={user.role ? role(user.role) : undefined}>@{user.kind === "human" ? "您" : user.name}</span>;
-  return data?.users.some((u) => u.role === id) ? <span className="mention">@{role(id)}</span> : `@${id}`;
+  if (data?.users.some((u) => u.id === id)) return <span className="mention"><MemberName id={id} at="@" /></span>;
+  return data?.users.some((u) => u.role === id) ? <span className="mention"><RoleName id={id}>{`@${role(id)}`}</RoleName></span> : `@${id}`;
 }

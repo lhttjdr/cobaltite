@@ -10,6 +10,7 @@ const MENU = [
   { label: "报表", icon: "M4 20V10M10 20V4M16 20v-7M21 20H3" },
   { to: "/cost", label: "成本" },
   { to: "/pool", label: "测试机" },
+  { to: "/people", label: "成员", icon: "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M2 21v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v1M16 3.5a4 4 0 0 1 0 7M18.5 14.5A6 6 0 0 1 22 20v1" },
   { to: "/pages", label: "知识", icon: "M5 3h10l4 4v14H5zM14 3v5h5M8 13h8M8 17h6" },
   { to: "/workflow", label: "工作流", icon: "M4 4h7v5H4zM13 15h7v5h-7zM7.5 9v8.5H13" },
 ] as const;

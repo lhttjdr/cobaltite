@@ -3,7 +3,7 @@ import type { Cost, Pool, Times } from "./more";
 import type { Backlog, Board, Issue, WorkflowAnswer } from "./types";
 
 /** The version of an item, and the field which somebody changed meanwhile. */
-export type Current = { version: number; state?: string; goal?: string | null };
+export type Current = { version: number; state?: string; goal?: string | null; name?: string };
 
 export class ApiError extends Error {
   constructor(
@@ -42,7 +42,7 @@ async function wholeBacklog(): Promise<Backlog> {
 }
 
 /** Asked again every 5 seconds until the events of DESIGN.md 7.5 are there; an equal answer draws nothing anew. */
-const live = <T,>(key: string, queryFn: () => Promise<T>) => ({
+export const live = <T,>(key: string, queryFn: () => Promise<T>) => ({
   queryKey: [key],
   queryFn,
   refetchInterval: 5000,

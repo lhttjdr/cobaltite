@@ -283,14 +283,41 @@ def people():
     for f in (PM + "/people.toml", A.ledger + "/studies/T1297-people.toml"):
         if os.path.exists(f):
             with open(f, "rb") as l: found = tomllib.load(l)["person"]
-            return [dict(id="human", name="用户", role=None, kind="human", free=False, active=1), *(dict(id=p["id"], name=p["name"], role=p["role"], kind="agent", free=True, active=int(p.get("active", True))) for p in found)]
+            return [dict(id="human", name="用户", role=None, kind="human", free=False, active=1), *(dict(id=p["id"], name=p["name"], role=p["role"], kind="agent", free=True, active=int(p.get("active", True)), good_at=p.get("good_at", [])) for p in found)]
     return []
+
+
+def member(p):
+    """An entry of the list as /api/people has it. The ledger names no member, so what he does is not known."""
+    label = lambda id: next((e["label"] for e in EPICS["epic"] if e["id"] == id), id)
+    return dict(id=p["id"], name=p["name"], role=dict(id=p["role"], label=ROLES.get(p["role"], p["role"])), good_at=[dict(id=g, label=label(g)) for g in p["good_at"]], active=bool(p["active"]), version=None, state=None, task=None, kind=None, since=None, sign=None, in_file=True)
+
+
+def of_people(path, head, d):
+    team = [member(p) for p in people() if p["role"]]
+    if path == "/api/people":
+        order = [*dict.fromkeys(p["role"]["id"] for p in team), *(r for r in ROLES if r not in ("former", "human"))]
+        at = {}
+        for i in d["open"]:
+            for t in d["issues"][i]["tasks"]:
+                if t.get("holder"): at.setdefault(t["holder"]["role"], []).append(t["id"])
+        return dict(head=head, people=team, roles=[dict(id=r, label=ROLES[r], at_work=at.get(r, [])) for r in dict.fromkeys(order) if r in ROLES], epics=[dict(id=e["id"], label=e["label"]) for e in EPICS["epic"]])
+    one = next((p for p in team if p["id"] == path.rsplit("/", 1)[-1]), None)
+    if not one: return None
+    changes = []
+    for f in (PM + "/people.toml", A.ledger + "/studies/T1297-people.toml"):
+        if not os.path.exists(f): continue
+        l = subprocess.run(["git", "-C", os.path.dirname(f), "log", "--format=%h%x1f%ct%x1f%s", "-S", f'id = "{one["id"]}"', "--", os.path.basename(f)], capture_output=True, text=True, timeout=20).stdout
+        changes = [dict(at=int(c[1]), by=None, text="加入名单", why=None, commit=c[0]) for c in (x.split("\x1f") for x in l.splitlines())][-1:]
+        break
+    return dict(head=head, member=one, tasks=None, record=None, changes=changes, runs=None)
 
 
 def answer(path):
     if path == "/api/users": return dict(users=people())
     d, stamp_ = data(); I, X = d["issues"], d["extra"]
     head = dict(change=stamp_, mode="mirror", read_at=int(d["at"]), workflow=0, workflow_fault=None, not_pushed=sum(I[i]["state"] == "ready" for i in d["open"]), notices=d["notices"])
+    if path.startswith("/api/people"): return of_people(path, head, d)
     w, text = flow(); cols = []
     for s in w["state"]:
         if not s.get("column"): continue

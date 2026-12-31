@@ -2,6 +2,7 @@ import { Button, Tooltip } from "@mantine/core";
 import { useMemo, useState } from "react";
 import { canWrite, newKey, useChange } from "./api/change";
 import type { Entry, Head, Issue } from "./api/types";
+import { MemberName } from "./member";
 import { MentionArea, useChoices, workedAt, written } from "./mention";
 import { READ_ONLY, when } from "./ui";
 import { Text } from "./text";
@@ -12,7 +13,7 @@ export const Entries = ({ list }: { list: Entry[] }) => (
       <li key={e.number} className={e.of_user ? "of-user" : undefined}>
         <time>{e.at != null && when(e.at)}</time>
         <div>
-          {(e.of_user || e.by) && <b>{e.of_user ? "您" : e.by}</b>}
+          {(e.of_user || e.by) && <b>{e.of_user ? "您" : <MemberName id={e.by!} />}</b>}
           <Text>{e.text}</Text>
         </div>
       </li>

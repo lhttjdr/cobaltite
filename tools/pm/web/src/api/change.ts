@@ -14,7 +14,12 @@ export type Change =
   | { what: "goal"; sprint: string; goal: string; version?: number }
   | { what: "choose" | "remove"; sprint: string; issue: string; why?: string; version?: number }
   | { what: "start"; sprint: string; version?: number }
-  | { what: "end"; sprint: string; reached: boolean; why?: string; version?: number };
+  | { what: "end"; sprint: string; reached: boolean; why?: string; version?: number }
+  /** The list of the members (2.1): each change with its reason. */
+  | ({ what: "person_add"; id: string; why: string } & Entry)
+  | ({ what: "person_set"; id: string; why: string; version?: number } & Entry)
+  | { what: "person_retire" | "person_activate"; id: string; why: string; version?: number };
+type Entry = { name: string; role: string; good_at: string[] };
 
 /** The version which was read. An item without a row, such as a sprint which nobody planned yet, has none, and nothing is compared. */
 export const versionOf = (item: { version?: number | null } | undefined) => item?.version ?? undefined;
@@ -38,6 +43,13 @@ function request(c: Change): [method: string, path: string, body: unknown] {
       return ["POST", `/api/sprints/${c.sprint}/start`, { version: c.version }];
     case "end":
       return ["POST", `/api/sprints/${c.sprint}/end`, { reached: c.reached, why: c.why, version: c.version }];
+    case "person_add":
+      return ["POST", "/api/people", { id: c.id, name: c.name, role: c.role, good_at: c.good_at, why: c.why }];
+    case "person_set":
+      return ["PATCH", `/api/people/${c.id}`, { name: c.name, role: c.role, good_at: c.good_at, why: c.why, version: c.version }];
+    case "person_retire":
+    case "person_activate":
+      return ["POST", `/api/people/${c.id}/${c.what.slice(7)}`, { why: c.why, version: c.version }];
   }
 }
 

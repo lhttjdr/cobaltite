@@ -184,7 +184,40 @@ def of_sprint(id, act, b):
     return dict(id=id)
 
 
+EPICS = [dict(id="mf", label="Micro Focus"), dict(id="java", label="Java")]
+CHANGES = {}
+
+
+def people():
+    """The members of the sample, with what the tasks say of them."""
+    l = []
+    for u in USERS:
+        if not u["role"]: continue
+        t = next((t for i in ISSUES.values() for t in i["tasks"] if t["holder"] and t["holder"]["user"] == u["name"]), None)
+        u.setdefault("version", 1); active = u.setdefault("active", 1)
+        l.append(dict(id=u["id"], name=u["name"], role=next((r for r in FLOW["roles"] if r["id"] == u["role"]), dict(id=u["role"], label=u["role"])), good_at=[e for e in EPICS if e["id"] in u.get("good_at", [])], active=bool(active), version=u["version"],
+                      state="retired" if not active else "working" if t else "free", task=t and t["id"], kind=t and t["kind"], since=t["since"] if t else None, sign=None, in_file=u["version"] == 1))
+    return l
+
+
+def of_person(id, act, b):
+    text(b, "why", "原因")
+    if not id:
+        if any(u["id"] == b["id"] for u in USERS): raise Refused(409, "exists", f"编号 {b['id']} 已经有人用了。")
+        u = dict(id=b["id"], kind="agent", state="free", free=True, active=1, version=1); USERS.append(u)
+    else:
+        u = next((u for u in USERS if u["id"] == id and u["role"]), None)
+        if not u: raise Refused(404, "not_found", f"没有成员 {id}。")
+        as_read(id, u, b, None, "成员")
+    if act: u["active"] = int(act == "activate")
+    else: u.update(name=b["name"], role=b["role"], good_at=b["good_at"])
+    u["version"] = max(2, u["version"])
+    CHANGES.setdefault(u["id"], []).insert(0, dict(at=now(), by="human", text={None: "改了条目" if id else "加入名单", "retire": "离开", "activate": "回来"}[act], why=b["why"], commit=None))
+    return dict(id=u["id"], version=u["version"])
+
+
 def change(method, path, b):
+    if m := re.fullmatch(r"/api/people(?:/([a-z0-9-]+))?(?:/(retire|activate))?", path): return of_person(m[1], m[2], b)
     if m := re.fullmatch(r"/api/tasks/([TB]\d+-\d+)/move", path): return move(m[1], b)
     if m := re.fullmatch(r"/api/items/([TB]\d+(?:-\d+)?)/(flag|unflag)", path): return flag(m[1], m[2], b)
     if m := re.fullmatch(r"/api/items/([TB]\d+(?:-\d+)?)/comments", path):
@@ -198,6 +231,11 @@ def change(method, path, b):
 def read(path):
     if path == "/api/workflow": return dict(FLOW, head=head())
     if path == "/api/users": return dict(users=USERS)
+    if path == "/api/people": return dict(head=head(), people=people(), roles=[dict(r, at_work=[]) for r in FLOW["roles"] if r["id"] != "human"], epics=EPICS)
+    if m := re.fullmatch(r"/api/people/([a-z0-9-]+)", path):
+        one = next((p for p in people() if p["id"] == m[1]), None)
+        if not one: raise Refused(404, "not_found", f"没有成员 {m[1]}。")
+        return dict(head=head(), member=one, tasks=[], record=None, changes=CHANGES.get(m[1], []), runs=[])
     if path == "/api/board":
         s = next((s for s in SPRINTS if s["state"] == "running" and s["exists"] and s["id"] in WHERE.values()), None)
         l = [i for i in ISSUES.values() if (WHERE.get(i["id"]) == s["id"] if s else i["state"] != "todo")]
@@ -219,7 +257,7 @@ def read(path):
     raise Refused(404, "not_found", f"没有 {path.rsplit('/', 1)[-1]}。")
 
 
-OWN = ("/api/workflow", "/api/users", "/api/board", "/api/backlog", "/api/issues/")
+OWN = ("/api/workflow", "/api/users", "/api/people", "/api/board", "/api/backlog", "/api/issues/")
 TOLD = '<div style="padding:5px 24px;background:#8a4a00;color:#fff;font-size:13px">试用：这里的改动只在内存里，不写进台账，重新启动就没有了。成员是编的。</div>'
 MIME = dict(html="text/html; charset=utf-8", js="text/javascript", css="text/css")
 
