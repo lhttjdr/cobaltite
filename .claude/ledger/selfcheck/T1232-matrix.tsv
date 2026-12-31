@@ -29,7 +29,7 @@ parameter passed on, longer used	contained or other source	IBM mainframe	unchang
 parameter passed on, R(1:N) less than the parameter	literal	IBM mainframe	unchanged (T0048)	the rows	unchanged (UKC-127: CAL002, no remark on undefined bytes)	UKC-140
 parameter passed on, R(1:N) less than the parameter	item or pointer	IBM mainframe	unchanged (T0048)	the rows	unchanged (UKC-127: CAL002, no remark on undefined bytes)	none: a literal to a contained or other-source program goes the literal way (findings, then call_one); the item form of this kind goes through fits and call_one (UKC-106, 141)
 parameter passed on, R(1:N) less than the parameter	contained or other source	IBM mainframe	unchanged (T0048)	the rows	unchanged (UKC-127: CAL002, no remark on undefined bytes)	none: a literal to a contained or other-source program goes the literal way (findings, then call_one); the item form of this kind goes through fits and call_one (UKC-106, 141)
-WORKING-STORAGE, no file	literal	IBM mainframe	unchanged (T0048)	the rows	unchanged (UKC-127: CAL002, no remark on undefined bytes)	UKC-083, 144
+WORKING-STORAGE, no file	literal	IBM mainframe	unchanged (T0048)	the rows	unchanged (UKC-127: CAL002, no remark on undefined bytes)	UKC-083 (run with a file), 144 (run with a file), 145 (no file)
 WORKING-STORAGE, no file	item or pointer	IBM mainframe	unchanged (T0048)	the rows	unchanged (UKC-127: CAL002, no remark on undefined bytes)	none: a literal to a contained or other-source program goes the literal way (findings, then call_one); the item form of this kind goes through fits and call_one (UKC-106, 141)
 WORKING-STORAGE, no file	contained or other source	IBM mainframe	unchanged (T0048)	the rows	unchanged (UKC-127: CAL002, no remark on undefined bytes)	none: a literal to a contained or other-source program goes the literal way (findings, then call_one); the item form of this kind goes through fits and call_one (UKC-106, 141)
 BY CONTENT or BY VALUE	literal	IBM mainframe	unchanged (T0048)	the rows	unchanged (UKC-127: CAL002, no remark on undefined bytes)	UKC-078, 079, 102
@@ -49,7 +49,7 @@ INVOKE and functions	CALL	IBM mainframe	unchanged	the rows	unchanged	none: Given
 GLOBAL file	CALL	IBM mainframe	unchanged	the rows	unchanged	UKC-121
 address of a LINKAGE item taken	CALL	IBM mainframe	unchanged	the rows	unchanged	UKC-125
 Micro Focus	CALL	IBM mainframe	unchanged	the rows	unchanged	UKC-126
-other dialects and programs without a file which tracks	CALL	IBM mainframe	unchanged	the rows	unchanged	UKC-144; none else: can_leave_short is false, nothing is emitted
+other dialects and programs without a file which tracks	CALL	IBM mainframe	unchanged	the rows	unchanged	UKC-145; UKC-144 is the same copy in a run with a file; none else: can_leave_short is false, nothing is emitted
 a part which ends beyond its item (R(5:N) at the end of the record)	literal	IBM mainframe	unchanged	as today unless a row says else	unchanged	UKC-147
 a part which ends beyond its item (R(5:N) at the end of the record)	item or pointer	IBM mainframe	unchanged	as today unless a row says else	unchanged	UKC-147 (tried item-end-of-record)
 a level 66 item	literal	IBM mainframe	unchanged	as today unless a row says else	unchanged	UKC-148
@@ -60,3 +60,15 @@ WORKING-STORAGE in a run with a file	literal	IBM mainframe	unchanged	as today un
 WORKING-STORAGE in a run with a file	item or pointer	IBM mainframe	unchanged	as today unless a row says else	unchanged	UKC-144 (tried item-ws-run-time)
 a group with OCCURS DEPENDING ON whose count is outside of it	literal	IBM mainframe	unchanged	as today unless a row says else	unchanged	UKC-082 (tried odo-group: passed as by run)
 a group with OCCURS DEPENDING ON whose count is outside of it	item or pointer	IBM mainframe	unchanged	as today unless a row says else	unchanged	none: read, the same place is passed by either form
+R(1:N) whose start or length the old form refused (0, past the item)	literal	IBM mainframe	unchanged	the rows	unchanged	UKC-150, 151 (review trial nine)
+R(1:N) whose start or length the old form refused (0, past the item)	item or pointer	IBM mainframe	unchanged	the rows	unchanged	none: given by call_one, the same code as the literal (UKC-150, 151 (review trial nine)); fits only leaves out a parameter longer than the item
+R(1:N) of an item which is not the last of its record	literal	IBM mainframe	unchanged	the rows	unchanged	UKC-155
+R(1:N) of an item which is not the last of its record	item or pointer	IBM mainframe	unchanged	the rows	unchanged	none: given by call_one, the same code as the literal (UKC-155); fits only leaves out a parameter longer than the item
+A(2:N) of an item of a parameter which is not the last	literal	IBM mainframe	unchanged	the rows	unchanged	UKC-156
+A(2:N) of an item of a parameter which is not the last	item or pointer	IBM mainframe	unchanged	the rows	unchanged	none: given by call_one, the same code as the literal (UKC-156); fits only leaves out a parameter longer than the item
+behind: second CALL with another argument	literal	IBM mainframe	unchanged	the rows	unchanged	UKC-153
+behind: second CALL with another argument	item or pointer	IBM mainframe	unchanged	the rows	unchanged	none: given by call_one, the same code as the literal (UKC-153); fits only leaves out a parameter longer than the item
+behind: recursive program	literal	IBM mainframe	unchanged	the rows	unchanged	UKC-154
+behind: recursive program	item or pointer	IBM mainframe	unchanged	the rows	unchanged	none: given by call_one, the same code as the literal (UKC-154); fits only leaves out a parameter longer than the item
+behind: the record read again while it is held	literal	IBM mainframe	unchanged	the rows	unchanged	UKC-152
+behind: the record read again while it is held	item or pointer	IBM mainframe	unchanged	the rows	unchanged	none: given by call_one, the same code as the literal (UKC-152); fits only leaves out a parameter longer than the item

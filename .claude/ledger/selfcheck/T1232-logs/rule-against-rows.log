@@ -129,3 +129,9 @@ From the review (T1232-review1): a literal CALL with R1(1:N) and a longer used p
 3. The unchanged binary, the new rows (its run is from before the CALL rule of run):
 UKC-135 F is used (run, java) | 136 runs | 137 run GHI java GH | 138 F is used | 139 F is used | 140 run GH java G | 141, 143 F is used
 RETURNING of an item which SUB never names: run 0; java refused "which does not set what it returns"
+
+4. (round 3) By hand, try9.py to try11.py:
+UKC-150 R(1:0) is not within its 6 characters | UKC-151 R(0:2) is not within its 6 characters (today the same)
+UKC-152 the review's trial reread (T1232-review2): 3, what is after A in its record is used by SUB2
+UKC-153 0 IN BACK IN BACK | UKC-154 3 IN BACK, then what is after A ...; without the restore 0 (wrong)
+UKC-155 today H, by hand HIJ, run HIJ | UKC-156 today H, run HIJ; stays
