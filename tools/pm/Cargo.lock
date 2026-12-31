@@ -891,6 +891,7 @@ dependencies = [
 name = "pm-core"
 version = "0.1.0"
 dependencies = [
+ "encoding_rs",
  "getrandom",
  "pm-api",
  "rusqlite",

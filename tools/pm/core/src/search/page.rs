@@ -2,7 +2,7 @@
 
 use super::find::of_database;
 use super::sources::LEDGER;
-use super::texts::{Division, Heading, Text};
+use super::texts::{Division, Heading, Text, without_marks};
 use super::words::one_form;
 use super::{Search, sources, tree};
 use crate::rows::query;
@@ -236,6 +236,105 @@ impl Search {
             "issues": named.collect::<Vec<_>>(), "pages": pages, "rows": rows, "named": naming, "named_count": count,
         }))
     }
+}
+
+/// A place in a page: its heading, and the end of the address which leads to it.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Page {
+    pub heading: Option<String>,
+    pub anchor: Option<String>,
+}
+
+impl Search {
+    /// The pages which the tree has, in all their languages: path -> what it is called.
+    pub(crate) fn pages(&self) -> Result<HashMap<String, String>> {
+        let index = self.reader()?;
+        let (paths, spaces) = self.spaces_of(&index)?;
+        let (settings, issues) = (self.settings(), self.issues()?);
+        let known = self.known(&index)?.into_iter();
+        let shown = known.filter(|k| {
+            paths
+                .get(&k.together)
+                .is_some_and(|p| !tree::place(&spaces, p).is_empty())
+        });
+        Ok(shown
+            .map(|k| {
+                let label = settings.tree.label(&k.path, &k.together, &k.title, &issues);
+                (k.path, label)
+            })
+            .collect())
+    }
+
+    /// The table of cases which has a row.
+    pub(crate) fn row(&self, id: &str) -> Result<Option<String>> {
+        let sql = "SELECT d.key FROM part p JOIN doc d ON d.number = p.doc WHERE p.kind = 'row' AND p.heading = ?1 AND d.kind = 'design'";
+        let row = query(&self.reader()?, sql, &[&id])?.pop();
+        Ok(row.and_then(|r| r["key"].as_str().map(str::to_owned)))
+    }
+
+    /// Where a line stands: below which heading, or in which row.
+    pub(crate) fn place_of_line(&self, path: &str, line: usize) -> Result<Option<Page>> {
+        let (text, _) = self.source(path)?;
+        if sources::division(path) == Division::Rows {
+            let row = text
+                .lines(line, line)
+                .next()
+                .and_then(|l| l.split('\t').next());
+            let row = row.filter(|r| !r.is_empty()).map(str::to_owned);
+            return Ok(Some(Page {
+                heading: row.clone(),
+                anchor: row,
+            }));
+        }
+        let mut seen = HashMap::<String, usize>::new();
+        let mut last = None;
+        for heading in text.headings.iter().take_while(|h| h.line <= line) {
+            let words = without_marks(&heading.text);
+            let slug = slug(&words);
+            let count = seen.entry(slug.clone()).or_default();
+            let anchor = if *count == 0 {
+                slug
+            } else {
+                format!("{slug}-{count}")
+            };
+            *count += 1;
+            last = Some(Page {
+                heading: Some(words),
+                anchor: Some(anchor),
+            });
+        }
+        Ok(last)
+    }
+
+    /// Does a text which is searched have this name, as a whole word?
+    pub(crate) fn is_named(&self, name: &str) -> Result<bool> {
+        let index = self.reader()?;
+        let form = format!("\"{}\"", one_form(name));
+        let sql = "SELECT DISTINCT d.key FROM words JOIN part p ON p.number = words.rowid JOIN doc d ON d.number = p.doc WHERE words MATCH ?1 AND d.source <> 'database' LIMIT 50";
+        for row in query(&index, sql, &[&form])? {
+            let Some(key) = row["key"].as_str() else {
+                continue;
+            };
+            if self
+                .source(key)
+                .is_ok_and(|(t, _)| crate::leads::has_word(&t.body, name))
+            {
+                return Ok(true);
+            }
+        }
+        Ok(false)
+    }
+}
+
+/// As GitHub names a heading, and `markdown.tsx` with it. A link in it is its words.
+fn slug(heading: &str) -> String {
+    let small = heading.trim().to_lowercase();
+    let stays = |c: &char| c.is_alphanumeric() || matches!(c, '_' | '-' | ' ');
+    small
+        .chars()
+        .filter(stays)
+        .map(|c| if c == ' ' { '-' } else { c })
+        .collect()
 }
 
 fn short(commit: &str) -> &str {
