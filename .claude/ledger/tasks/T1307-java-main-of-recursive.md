@@ -26,3 +26,4 @@ Found by three_ways in delivery 306 (jacoco.rs::records_which_are_not_whole#f21a
 
 ## Notes for others
 - 2026-12-31 16:54 pm: also: mutual recursion (A calls B calls A, A first) has no main either; `check --for java` does not show the note, so an agent does not hear of it before the run.
+- 2026-12-31 17:00 pm: also: the first program calls itself and another program of the run is called by nobody: that other class has the main, no note is given, and Java would start the wrong program.
