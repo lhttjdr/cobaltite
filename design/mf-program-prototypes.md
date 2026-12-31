@@ -108,8 +108,10 @@ For a phrase of format 2 the text is `CALL of P1, whose program prototype (IS PR
 | Phrase | `<remedy>` | `<effect>` |
 | --- | --- | --- |
 | DELIMITED | `take it out of the prototype` | `, which puts x"00" behind the copy of the argument` |
-| ANY | `name the parameter there as P1 describes it` | nothing |
-| REPEATED | `take it out of the prototype` | `, which lets the CALL repeat the last argument` |
+| ANY | `name the parameter there as P1 describes it, if the CALL fits that` | `, which lets the argument be of any class` |
+| REPEATED | `take it out of the prototype, if the CALL fits that` | `, which lets the CALL repeat the last argument` |
+
+The first remedy is for a CALL which then fits. Else it is UCA030: PIC 9(4) for a parameter PIC X(4) in place of ANY, and two arguments without REPEATED. For these `IS EXTERNAL` is the remedy. An argument of another class for a parameter which is DELIMITED fits neither way (COBCH1059).
 
 `IS EXTERNAL` has no AS: a prototype `P9 AS "P1"` becomes `P1 IS EXTERNAL`.
 
@@ -141,7 +143,7 @@ UCA030, UCA032 and UCA034 say "call prototype" in `what`: it becomes "call proto
 | The program in the same source, the CALL does not fit: too many arguments; too few, where the program does not use the missing one; no RETURNING or a short item | ran for the first two, ended at the CALL for the others | UCA030, before anything runs; accepted, it does what it did |
 | The program in the same source, a parameter of a class which the rules do not name, as PIC A(4), and an argument described otherwise, as PIC X(4) | ran | UCA034; accepted, it does what it did |
 | The program in the same source, a numeric parameter and an argument described otherwise: a group, PIC X(4), PIC 9(9) for PIC S9(9); or a number for PIC X(4) | ran | UCA030 with COBCH1059; accepted, it does what it did |
-| The program in the same source, and the program prototype has DELIMITED, ANY or REPEATED | ran, as without the phrase | UCA037; with the remedy for the prototype it does what it did; accepted, or with `IS EXTERNAL`, DELIMITED puts x"00" behind the copy |
+| The program in the same source, and the program prototype has DELIMITED, ANY or REPEATED | ran, as without the phrase | UCA037. A CALL which fits the prototype without the phrase does what it did once the phrase is out. For ANY with an argument of another class, and for REPEATED with more or fewer arguments, that is UCA030: with `IS EXTERNAL`, or accepted, it does what it did. DELIMITED puts x"00" behind the copy with `IS EXTERNAL` or accepted |
 | The program in the same source, the CALL takes something else, as BY VALUE for an item | ended at the CALL: `NUM is passed BY REFERENCE or BY CONTENT, but P1 has the parameter V BY VALUE` | UCA037, before anything runs |
 | The program in the same source, a numeric literal for a number BY REFERENCE; an argument whose length only the run knows; OPTIONAL in the header; PROTOTYPE"WARNING" or "INFO" and a CALL which does not fit | ran | runs, and `check` and `lint` tell it (CAL002) |
 | `IS EXTERNAL` and `IS PROTOTYPE` of one name which differ | ran by `IS EXTERNAL` | the same; what does not fit the program prototype is told |
@@ -149,7 +151,7 @@ UCA030, UCA032 and UCA034 say "call prototype" in `what`: it becomes "call proto
 
 ## Docs of this change
 
-- `docs/using/calls.md`: the row of UCA030 names both kinds; a row for UCA034 and two for UCA037 (what the CALL takes; the three phrases with their remedies), and the words of UCA032 for program prototypes; a section "A CALL beside a program prototype" with the table above, the example of the article with its CALL and with one argument more, `UCA030 = "unguaranteed"`, and what CAL002 tells. A test runs the examples.
+- `docs/using/calls.md`: the row of UCA030 names both kinds; a row for UCA034 and two for UCA037 (what the CALL takes; the three phrases with their remedies, and for ANY and REPEATED that the first one is only for a CALL which then fits, else `IS EXTERNAL`), and the words of UCA032 for program prototypes; a section "A CALL beside a program prototype" with the table above, the example of the article with its CALL and with one argument more, `UCA030 = "unguaranteed"`, and what CAL002 tells. A test runs the examples.
 - `docs/dialects/compatibility/execution.md`: "What is checked" holds for both kinds; the paragraph on program prototypes says that a CALL with a literal is checked against them, and in place of "from level 12 on" that `--strict` tells the form below level 12; the same in `README.md` there.
 - `docs/unspecified-behaviour.md`: UCA037 and the words "it is not checked".
 - `docs/evidence/README.md`, "Micro Focus: call prototypes and program prototypes": the sentence that a program prototype "is used only by `CALL ... AS`" and the line of UCA037 say what article 27962 shows.
