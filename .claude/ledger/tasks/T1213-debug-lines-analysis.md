@@ -69,14 +69,13 @@ OLC-082. A valid program gets 'problem: X is not defined', and the graph lacks t
 
 ## Result
 
-
-- Commits: 6da9d5b3c, 658b13786, 36fbd7932, 907218f74, 83f15aaea (design) and 9e041c978 (code); branch t1213-debugging, base origin/main 118f80ca7 merged as 8aa1cd983.
-- Tests: pool runs on 2026-12-31: golden full 3/3 (510/510, 459/459), backend whole COBOL 85 1/1, parser/cobol/grammars/semantics/ir/backend/interp/lib tests all green (unit.log), cli debugging_lines 17/17 and 251 case programs, interp debugging 11/11, LSP server 33/33; precheck 9e041c978 against 118f80ca7 ok (all steps; see selfcheck/T1213-logs/precheck.log). No test of the first run remains red.
-- Docs: docs/using/other-results.md (Debugging lines section and six rows), docs/ai/graph-export/README.md, docs/dialects/compatibility/execution.md, all in en, zh and ja; design/debugging-lines.md, design/cases/debugging-lines.tsv, design/cases/copy-replace.tsv.
-- Affected (228a7863c, against main): RM/COBOL unchanged (same results and refusals). Micro Focus, IBM, ISO 1985 programs after, beside or around one WITH DEBUGGING MODE, without the clause, run instead of being refused (debugging lines are comments). COPY or REPLACE in column 8 of a debugging line with the clause is done. Refused before the run: a clause REPLACE makes in a program without END PROGRAM whose only debugging lines are behind its last statement; a clause REPLACE takes away where the only debugging lines are COPY, REPLACE or EXEC SQL INCLUDE. GnuCOBOL: a clause in a comment-entry or in pseudo-text of REPLACE leaves the lines comments; lines before the clause are comments, not refused. check, lint, editor, analyze read the lines as run does (not Hitachi). Who and what to do: docs/using/other-results.md, en, zh, ja.
-
+- Commits: 6da9d5b3c to 6e69b268e (design), 9e041c978, 228a7863c, 40b1c6678 (code); branch t1213-debugging, main 368596541 merged as 9dbe4ebc7.
+- Tests: on 40b1c6678 debugging_lines 17/17, docs and rules tests, parser, backend, LSP, source_cases, results_of_run (no changed RM program from this branch), cargo check --tests without warnings. Full precheck on 228a7863c against 368596541 ok. Golden full last on 9e041c978. Speed of check: no measurable difference (both binaries on one machine).
+- Docs: docs/using/other-results.md and docs/dialects/compatibility/execution.md (en, zh, ja), docs/ai/graph-export/README.md, design/debugging-lines.md, design/cases/debugging-lines.tsv.
+- Affected (against main): RM/COBOL unchanged. Micro Focus, IBM, ISO 1985 programs after, beside or around one WITH DEBUGGING MODE, without the clause, run instead of being refused. COPY, REPLACE, EXEC SQL INCLUDE in column 8 of a debugging line with the clause are done. Refused before the run: a clause REPLACE makes in a program without END PROGRAM whose only debugging lines are behind its last statement; a clause REPLACE takes away where the only debugging lines are COPY, REPLACE or EXEC SQL INCLUDE. GnuCOBOL: a clause in a comment-entry or in pseudo-text leaves the lines comments; lines before the clause are comments. check, lint, editor, analyze read the lines as run does (not Hitachi). Who and what to do: docs/using/other-results.md.
 
 ## Notes for others
 
-- Look-at-again notes of precheck (non-failing): rows DBL-070, 071, 072, 075, 076, 082 name test functions which do not call the command in their text (the tests call library functions or the CLI directly under another name); the rows say `yes`; precheck suggests calling it or writing `read`.
 - For the batch with T0614 (Hitachi runs): once both are merged, `run` takes debugging lines of a program with the clause as comments (Hitachi reach is Nothing), and only check, lint, the editor and analyze tell it (T3). Today no Hitachi program runs, so nothing is silent now. Whoever is merged second needs a row for it, and a decision whether `run` tells it.
+- Look-at-again note of precheck (non-failing): row DBL-076 says check `yes` and its test calls lint, which that column covers.
+- T1300 (place rule of RM/COBOL) and T1301 (IBM, ISO 1985 COPY and REPLACE before the text manipulation) are the named limits.

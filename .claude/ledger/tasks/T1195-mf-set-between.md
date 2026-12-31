@@ -12,8 +12,8 @@ depends: [T1149, T1150]
 claims: []
 branch: t1195-set-2
 worktree: ../koopa-rs-t1195-set-2
-progress: 90
-updated: 2026-12-31 16:13
+progress: 95
+updated: 2026-12-31 16:36
 kind: code
 phases: [study, design, code, unit]
 ---
@@ -58,11 +58,13 @@ studies/found-2026-12-30.md section 2, No. 9.
 
 - 2026-12-31 16:13 engineer: precheck of fe2e259d4 ok (399 s); code submitted again.
 
+- 2026-12-31 16:36 engineer: unit loop on fe2e259d4: what tests-for.py names beyond the precheck, green: 2273 passed, 0 failed, 6 ignored (selfcheck/T1195-logs/unit.log; rules, semantics, lint sections from a run whose machine was taken back after them, the rest from a second run); three_ways of the 6 named tests 122 programs, 0 differ. precheck.log of the same commit has directive_cases + guide_directives 39/39. Unit submitted.
+
 ## Result
 
 - Branch t1195-set-2 (worktree koopa-rs-t1195-set-2): one commit, fe2e259d4, on main 368596541. t1195-set is kept and must not be merged.
 - Done: REMAINDER and SWITCH-TYPE from their $SET on (run, compiled, Java); the place table of 75 directives in directives/MF.toml; `set` on a form in a user rule file takes effect; guide, compatibility, design in the same commit. RETRYLOCK is T1282.
-- Tests: precheck of fe2e259d4 against 368596541 ok (precheck.log). tests.log and suites.log are of e92f280e1, whose code differs from this commit only in the P27 lookup. Golden full, NIST and the whole three_ways are left to the batch.
+- Tests: precheck of fe2e259d4 against 368596541 ok (precheck.log). unit.log: the rest of tests-for on fe2e259d4. Golden full, NIST and the whole three_ways are left to the batch.
 - Changed-results: mdr-487 (another message), mdr-502 (runs now).
 - merge-tree: clean with t1182-cics-dli and t0702-locks; 3 conflicts with next as of 15:30 (design/mf-directives.md, design/cases/mf-directives.tsv, docs/evidence/README.md).
 
@@ -86,6 +88,7 @@ studies/found-2026-12-30.md section 2, No. 9.
 - 2026-12-31 13:05 → 2026-12-31 14:51 engineer (code: merge main, pool tests, commit, precheck) (106 min)
 - 2026-12-31 14:53 → 2026-12-31 15:28 engineer (code: rest of the tests, submit) (35 min)
 - 2026-12-31 15:30 → 2026-12-31 16:13 engineer (code: corrections of P25-P28; two session restarts)
+- 2026-12-31 16:15 → 2026-12-31 16:36 engineer (unit loop)
 
 ## Notes for others
 
