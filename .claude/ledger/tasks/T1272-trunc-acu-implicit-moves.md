@@ -2,7 +2,8 @@
 id: T1272
 title: "TRUNC"ACU" and HOST-NUMMOVE do not reach the implicit moves of INITIALIZE REPLACING, UNSTRING INTO, PERFORM VARYING FROM, ACCEPT FROM DATE"
 short: "Micro Focus：TRUNC"ACU"、HOST-NUMMOVE 对隐式传送不生效"
-state: doing
+state: blocked
+wait_reason: "代码写了一半；等 T1369 的代码，并先让位给新看板"
 priority: high
 size: M
 estimate_h: 3.5
@@ -24,6 +25,8 @@ found.md, 2026-12-30 T1254: 234567 for 034567. Use the one function which T1254 
 - 2027-01-01 00:15 → 2027-01-01 00:28 internal-designer (return, both designs)
 
 ## Log
+
+- 2027-01-01 02:31 pm: paused since the usage limit of 00:35; code half done and uncommitted in koopa-rs-t1272, keep; needs moved.rs of T1369 (in correction) and gives way to T1297
 - 2026-12-31 22:06 task-investigator: study written: 8 statements, 7.5 h in 3 slices; PERFORM VARYING is a decision; trials with main of 21:52 (30 min were waiting for that build). studies/T1272.md
 - 2026-12-31 22:08 pm: cut: T1272 is slice 1 (INITIALIZE, SOURCE, screen FROM, ACCEPT, 3.5 h), slice 2 T1368, slice 3 T1369. PERFORM VARYING FROM stays as is, told in the guide after a web search. SOURCE and screens stop as MOVE does under HOST-NUMMOVE; the guide names who is affected.
 - 2026-12-31 23:03 feasibility-checker: slice 1 passes: A1, A2, A6, A7 proved by a trial in three ways; a literal after BY is cut in `initial`, not by moves; only alphanumeric receivers stop anew, no test of the repo does. studies/T1272.md "Checked"

@@ -1568,3 +1568,14 @@ test test_of_a_suite ... ok
 test check_for_gives_them_their_severity ... ok
 test programs_of_two_dialects ... ok
 test graph_and_check_of_the_routines_for_memory ... ok
+test examples_of_the_guide_on_library_routines ... ok
+test what_a_routine_changes_behind_its_item_is_told_by_lint_hrclrhcall53_hrclrhcall3k ... ok
+test library_cases ... ok
+
+test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 24.41s
+
+     Running tests/library_routines_java.rs (/home/ubuntu/t/debug/build/cobaltite-cli/5c2fd086af539d29/out/library_routines_java-5c2fd086af539d29)
+
+running 5 tests
+test selection::selection_of_cases ... ok
+test test_of_a_suite_in_java ... ok

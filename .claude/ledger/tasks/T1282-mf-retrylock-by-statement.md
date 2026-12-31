@@ -2,7 +2,8 @@
 id: T1282
 title: "RETRYLOCK by statement (cut out of T1195)"
 short: "Micro Focus：RETRYLOCK 按语句生效"
-state: doing
+state: blocked
+wait_reason: "代码写了一半；先让位给新看板，之后接着做"
 priority: high
 size: S
 estimate_h: 3
@@ -24,6 +25,8 @@ The design of T1195 put lets_retry into RecordLocks of every file; that record i
 - see T1272: both designs in one session
 
 ## Log
+
+- 2027-01-01 02:31 pm: paused since the usage limit of 00:35; uncommitted in koopa-rs-t1272 (same engineer as T1272), keep
 - 2026-12-31 22:06 task-investigator: study written together with T1272 (time booked there): flag to the READ, one slice of 3 h; new: silent wrong wait with a GLOBAL file. studies/T1282.md
 - 2026-12-31 22:08 pm: EXTERNAL condition by the program that has the READ; GLOBAL files belong to this task.
 - 2026-12-31 23:03 feasibility-checker: passes: B1, B2, B4, B5, GLOBAL and MDR-604 proved; B3 refuted for a USE without GLOBAL: decision 3 for the PM. studies/T1282.md "Checked"
