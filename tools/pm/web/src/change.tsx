@@ -120,6 +120,8 @@ export function MoveDialog({ task, transition, close }: { task: Task; transition
         what: "move",
         task: task.id,
         transition: transition.id,
+        to: transition.to,
+        counts: transition.counts,
         user: word(f, "user"),
         why: word(f, "why"),
         text: word(f, "text"),

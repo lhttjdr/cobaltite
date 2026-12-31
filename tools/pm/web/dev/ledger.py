@@ -112,9 +112,23 @@ def told_tasks(b):
     return out
 
 
-def pushed(b):
-    git = ["git", "-C", os.path.dirname(os.path.dirname(A.ledger))]
-    return subprocess.run([*git, "merge-base", "--is-ancestor", f"batch{b[1:]}", "origin/main"], capture_output=True).returncode == 0
+GIT = ["git", "-C", os.path.dirname(os.path.dirname(A.ledger))]
+
+
+def pushed(b, at="origin/main"): return subprocess.run([*GIT, "merge-base", "--is-ancestor", f"batch{b[1:]}", at], capture_output=True).returncode == 0
+
+
+def last_pushed(open_):
+    """The newest delivery which is pushed, and when: the first push after which origin/main has it."""
+    for n in sorted((int(m[1]) for m in (re.search(r"/B(\d+)\.md$", f) for f in glob.glob(A.ledger + "/it/B*.md")) if m), reverse=True):
+        b, when = f"B{n}", None
+        if b in open_ or not pushed(b): continue
+        for l in subprocess.run([*GIT, "reflog", "show", "origin/main", "--format=%H %gd", "--date=unix"], capture_output=True, text=True).stdout.splitlines():
+            m = re.fullmatch(r"(\w+) .*@\{(\d+)\}", l)
+            if not m or not pushed(b, m[1]): break
+            when = int(m[2])
+        return b, when
+    return None, None
 
 
 def full_tests():
@@ -186,14 +200,19 @@ def build():
         if extra[i]["blocked"]: issues[i]["flag"] = dict(since=extra[i]["because"][1], reason=extra[i]["wait_reason"] or extra[i]["because"][0], **{"for": [dict(item=d, comment=None, user=None, words=None) for d in extra[i]["depends"] if d in open_ and issues[d]["state"] not in ("ready", "done")]})
     # A delivery is an issue too. Its tasks are those which the files have lines of.
     tests = full_tests()
-    for b in sorted({issues[i]["delivery"] for i in open_ if issues[i]["delivery"]}):
+    under_way = {issues[i]["delivery"] for i in open_ if issues[i]["delivery"]}
+    last, at = last_pushed(under_way)
+    for b in sorted(under_way | ({last} if last else set())):
         T, _ = tasks_of(b, TYPES["delivery"]["step"], lines[b], ag[b], False, [])
         for k, x in told_tasks(b).items():
             if k in T and x["at"] >= (T[k]["events"][-1]["at"] if T[k]["events"] else 0): T[k].update(state=x["state"], since=x["at"], by=ROLES.get(x["role"]) if x["state"] == "done" else None, holder=T[k]["holder"] if x["state"] != "done" else None)
         if pushed(b): T["push"].update(state="done")
         if T["it"]["state"] == "todo" and b[1:] in tests: T["it"].update(state="doing", since=tests[b[1:]])
+        if b == last:  # what is pushed is done, all of it
+            for t in T.values(): t.update(state="done", holder=None)
+            T["push"]["since"] = at
         states = [t["state"] for t in T.values()]
-        issues[b] = dict(id=b, title=f"交付 {b[1:]}", type="delivery", state="doing" if any(x != "todo" for x in states) else "todo", priority="high", points=None, estimate_h=None, flag=None, delivery=None,
+        issues[b] = dict(id=b, title=f"交付 {b[1:]}", type="delivery", state="done" if b == last else "doing" if any(x != "todo" for x in states) else "todo", priority="high", points=None, estimate_h=None, flag=None, delivery=None,
                          tasks=[dict(id=f"{b}-{n + 1}", kind=dict(id=k["key"], label=k["label"]), state=T[k["key"]]["state"], since=T[k["key"]]["since"], returned=T[k["key"]]["returned"], flag=None, holder=T[k["key"]]["holder"],
                                      author_label=T[k["key"]]["by"], estimate_h=None) for n, k in enumerate(TYPES["delivery"]["step"])])
         extra[b] = dict(title_en="", branch=f"batch{b[1:]}", worked={}, whole=None, T=T, depends=[], parent=None, sections=[], blocked=False, over=False); open_.add(b)

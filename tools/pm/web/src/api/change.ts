@@ -1,10 +1,12 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ApiError } from "./client";
+import { type Said, showAtOnce } from "./shown";
 import type { Head } from "./types";
 
 /** What the user can change on the screens (DESIGN.md 7.1 and 9, slice B-3). The server judges each; a screen knows no rule. */
 export type Change =
-  | { what: "move"; task: string; transition: string; user?: string; why?: string; text?: string; commit?: string; confirm?: string[]; version?: number }
+  /** `to` and `counts` are those of the transition, for the screen alone. */
+  | { what: "move"; task: string; transition: string; to: string; counts: boolean; user?: string; why?: string; text?: string; commit?: string; confirm?: string[]; version?: number }
   /** 受阻 at an issue or a task: why, and for whom or what it waits. */
   | { what: "flag"; item: string; why: string; for?: string }
   | { what: "unflag"; item: string; why?: string }
@@ -39,7 +41,7 @@ function request(c: Change): [method: string, path: string, body: unknown] {
   }
 }
 
-async function send(c: Change, key: string) {
+async function send(c: Change, key: string): Promise<Said> {
   const [method, path, body] = request(c);
   let answer: Response;
   try {
@@ -58,9 +60,12 @@ export function useChange(done?: () => void) {
   const client = useQueryClient();
   return useMutation({
     mutationFn: ({ change, key }: { change: Change; key: string }) => send(change, key),
-    onSuccess: async () => {
-      await client.invalidateQueries();
+    // The server said yes: that is shown at once and the dialog closes. The lists are read again behind it, which takes seconds.
+    onSuccess: async (said, { change }) => {
+      await client.cancelQueries(); // an answer under way is from before the change
+      showAtOnce(client, change, said);
       done?.();
+      client.invalidateQueries();
     },
     // What was changed meanwhile is shown behind the dialog too.
     onError: (e) => {

@@ -5,6 +5,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { beforeEach, expect, test, vi } from "vitest";
 import type { Card } from "../api/types";
 import { rank } from "../board";
+import { deliveriesOf } from "../home";
 import { routeTree } from "../routes";
 import { why } from "../ui";
 import { backlog, board, delivery, workflow } from "./fixture";
@@ -58,6 +59,13 @@ test("a blocked issue stays behind also while a task of it waits for its review"
   const waits = { ...stuck.tasks[1]!, state: "review", category: "review" as const };
   expect(rank({ ...stuck, tasks: [waits] })).toBe(2);
   expect(rank({ ...stuck, flag: null, tasks: [{ ...waits, flag: null }] })).toBe(0);
+});
+
+test("首页 has the deliveries under way, and of the pushed ones the last with its time", () => {
+  const of = (id: string, category: Card["category"], since: number | null, not_pushed = false): Card => ({ ...board.cards[0]!, id, issue: id, type: "delivery", category, not_pushed, tasks: [{ ...board.cards[0]!.tasks[0]!, since }] });
+  const { open, last } = deliveriesOf([of("B306", "done", 60), of("B307", "done", 70), of("B308", "done", 80, true), of("B309", "doing", 90), of("B310", "todo", null), board.cards[0]!]);
+  expect(open.map((c) => c.id)).toEqual(["B308", "B309", "B310"]);
+  expect([last?.card.id, last?.at]).toEqual(["B307", 70]);
 });
 
 test("a flag without a reason says so", () => {

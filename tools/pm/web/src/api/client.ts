@@ -49,7 +49,7 @@ const live = <T,>(key: string, queryFn: () => Promise<T>) => ({
   retry: (n: number, e: Error) => n < 2 && !(e instanceof ApiError && e.status === 404),
 });
 
-const BOARD = "/api/board?sprint=running&show=issues";
+export const BOARD = "/api/board?sprint=running&show=issues";
 export const useBoard = () => useQuery(live(BOARD, () => get<Board>(BOARD)));
 export const useBacklog = () => useQuery(live("/api/backlog", wholeBacklog));
 export const useWorkflow = () => useQuery(live("/api/workflow", () => get<WorkflowAnswer>("/api/workflow")));

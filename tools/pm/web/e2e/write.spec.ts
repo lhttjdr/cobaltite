@@ -198,6 +198,25 @@ test("a sprint is ended with its result, then the next one begins", async ({ pag
   await expect(page.getByRole("region", { name: "T0003" })).toBeVisible();
 });
 
+test("a card which was dragged stands in its new column at once, while the lists are still being read", async ({ page }) => {
+  await page.goto("/board");
+  await card(page, "T0003-1").dragTo(cell(page, "T0003", "进行中"));
+  await dialog(page).getByPlaceholder("选一个成员").click();
+  await page.getByRole("option", { name: "Java 工程师甲" }).click();
+  let slow = 0;
+  await page.route(/\/api\/(board|backlog|issues)/, async (r) => {
+    slow += 1;
+    await new Promise((done) => setTimeout(done, 4000));
+    await r.continue().catch(() => {});
+  });
+  await button(page, "开始").click();
+  await expect(dialog(page)).toHaveCount(0, { timeout: 1500 });
+  await expect(cell(page, "T0003", "进行中")).toContainText("Java 工程师甲", { timeout: 300 });
+  await expect(cell(page, "T0003", "待办")).not.toContainText("T0003-1");
+  expect(slow).toBeGreaterThan(0);
+  await page.unrouteAll({ behavior: "ignoreErrors" });
+});
+
 test("what the server refuses stands in the dialog, which stays open", async ({ page }) => {
   await page.goto("/task/T0001-3");
   await page.route("**/move", (r) => r.fulfill({ status: 409, json: { message: "T0001-3 was changed by pm.", details: ["Read it again."] } }));
