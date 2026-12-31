@@ -169,7 +169,7 @@ impl World {
         let one = |m: &str| {
             let (id, load) = m.split_once(':').unwrap();
             // Up for an hour, less a little: the minutes left are the same for the whole session.
-            json!({ "id": id, "size": 32, "state": "running", "since": now - 3580, "answers": true, "processor": 50.0, "load": load.parse::<f64>().unwrap(), "disk_free_gb": 90.0, "disk_percent": 40.0, "memory_free_gb": 40.0, "seeded": true })
+            json!({ "id": id, "size": 32, "state": "running", "since": now - 3580, "answers": true, "processor": 50.0, "load": load.parse::<f64>().unwrap(), "disk_free_gb": 90.0, "disk_percent": 40.0, "memory_free_gb": 40.0, "ready": true })
         };
         self.pool("/api/machines/samples", json!({ "at": now, "spent": 3.5, "machines": machines.split(' ').map(one).collect::<Vec<_>>() }));
         self.service.look_at_the_machines().unwrap();
