@@ -366,6 +366,35 @@ fn input_which_cannot_be_read_is_a_run_time_error_emrunt() {
     }
 }
 
+/// EXS-080: a line which is no number, for ACCEPT into a number in a program of GnuCOBOL, in a run which one of Micro Focus started: as error 163 in a program
+/// of IBM (EXS-034), the first program decides (emrunt, 163 and 4.2.6).
+#[test]
+fn a_typed_line_which_is_no_number_emrunt_163() {
+    let sub = "identification division.\nprogram-id. S.\ndata division.\nworking-storage section.\n01 v pic 9(3) value 7.\nprocedure division.\naccept v\ndisplay \"B\" v\ngoback.\n";
+    // One of Micro Focus cannot call it itself, as it has no system area (HRLHLHPDF804): one of IBM is between them.
+    let between = "cbl dynam\nidentification division.\nprogram-id. T.\ndata division.\nlinkage section.\n01 r pic x(4).\nprocedure division returning r.\nmove \"abcd\" to r\ncall \"S\"\ngoback.\n";
+    let project = "[source]\nformat = \"free\"\ndialect = \"mf\"\n[[override]]\nfiles = \"s.cbl\"\ndialect = \"gc\"\n[[override]]\nfiles = \"t.cbl\"\ndialect = \"ibm\"\n";
+    let f = Folder::new("exs-080", &[("m.cbl", &program("01 r pic x(4).", "display \"A\"\ncall \"T\" returning r\nstop run.")), ("t.cbl", between), ("s.cbl", sub), ("cobaltite.toml", project), ("typed", "1x\n")]);
+    let of = |command: &str, more: &[&str]| f.cobaltite(&[&[command, "--project", ".", "m.cbl", "t.cbl", "s.cbl"], more].concat());
+    let ended = |way: &str, c: &mut Command| {
+        let o = c.current_dir(&f.0).stdin(std::fs::File::open(f.0.join("typed")).unwrap()).output().unwrap();
+        let number = if cfg!(windows) { 32 } else { 255 };
+        assert!(o.status.code() == Some(number) && String::from_utf8_lossy(&o.stdout).lines().eq(["A"]) && String::from_utf8_lossy(&o.stderr).contains("is not a number"), "{way}: {}", shown(&o));
+    };
+    ended(RUN, Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(["run", "--project", ".", "m.cbl", "t.cbl", "s.cbl"]));
+    if let Ok(options) = native::options() {
+        let made = of("compile", &[&["-o", "program"], &options.iter().map(String::as_str).collect::<Vec<_>>()[..]].concat());
+        assert!(made.status.success(), "{}", shown(&made));
+        ended(COMPILED, &mut Command::new(f.0.join("program")));
+    }
+    let made = of("java", &["-o", "j"]);
+    assert!(made.status.success(), "{}", shown(&made));
+    let files: Vec<PathBuf> = std::fs::read_dir(f.0.join("j")).unwrap().map(|e| e.unwrap().path()).filter(|p| p.extension().is_some_and(|e| e == "java")).collect();
+    let made = f.done(Command::new("javac").args(["-J-XX:-UsePerfData", "-encoding", "UTF-8", "-nowarn", "-d", "j"]).args(files));
+    assert!(made.status.success(), "{}", shown(&made));
+    ended(JAVA, Command::new("java").args(["-XX:-UsePerfData", "-cp", "j", "M"]));
+}
+
 /// EXS-041, 059 and 060: a file and a pipe which the program leaves open, at the end of the run and at CANCEL: the file cannot be written, 255
 /// (emrunt 4.2.6), and a command which failed is the point UFI020, 3, whatever STOP RUN GIVING says (HRLHLHPDFC06).
 #[cfg(unix)]
