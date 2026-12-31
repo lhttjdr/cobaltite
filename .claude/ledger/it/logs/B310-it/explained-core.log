@@ -1,0 +1,30 @@
+291 programs changed on the joined tree
+D309: 286 200 messages 3->3; 38 status, output, messages 3->0; 19 status, output, messages 0->3; 10 output 0->0; 8 output, messages 3->3; 4 status, messages 3->0; 4 messages refused->refused; 1 status, messages 0->3; 1 status, output, messages refused->0; 1 status, output, messages 0->refused
+T1323: 1 1 output 0->0
+NO TASK: 4 3 messages refused->refused; 1 status, messages refused->0
+NO TASK	crates/cobaltite-semantics/tests/types.rs::moves_between_items#771e0f2d	MF	messages	refused - e598fc -	refused - 5869bc -
+NO TASK	crates/cobaltite-semantics/tests/types.rs::pointers#7fdf2845	MF	status, messages	refused - e373e6 -	0 - - -
+NO TASK	apps/cobaltite-cli/tests/data_cases.txt::DAT-066#7b925e4a	MF	messages	refused - db24c6 -	refused - 8c75c7 -
+NO TASK	apps/cobaltite-cli/tests/data_cases.txt::DAT-934#51c4f383	MF	messages	refused - cc120c -	refused - 480604 -
+CHANGED BY D309 ALONE, NOT ON THE JOINED TREE	apps/cobaltite-cli/tests/checks_cases.txt::CHK-145#e01b1660	IBM	output, messages	3 8abb56 21baa3 c88b3d	3 ab5080 cabf3a c88b3d
+CHANGED BY T1323 ALONE, NOT ON THE JOINED TREE	apps/cobaltite-cli/tests/user_function_cases.rs::places_not_yet#0d2c6276	MF	messages	refused - bff6b6 -	refused - 2baa7a -
+CHANGED BY T1323 ALONE, NOT ON THE JOINED TREE	crates/cobaltite-java/tests/keyed_and_sorted.rs::records_longer_than_the_area#cf583fd9	GC	status, output, messages	0 3905af - cf5dc0	3 d9b2ae b90eb3 cf5dc0
+CHANGED BY T1323 ALONE, NOT ON THE JOINED TREE	crates/cobaltite-java/tests/keyed_and_sorted.rs::records_longer_than_the_area#f1bd49dc	IBM	output	0 32a7f7 - cf5dc0	0 927d65 - cf5dc0
+CHANGED BY T1323 ALONE, NOT ON THE JOINED TREE	crates/cobaltite-java/tests/keyed_and_sorted.rs::records_longer_than_the_area#7e08b1e4	ISO:1985	output	0 32a7f7 - cf5dc0	0 927d65 - cf5dc0
+CHANGED BY T1323 ALONE, NOT ON THE JOINED TREE	crates/cobaltite-java/tests/keyed_and_sorted.rs::records_longer_than_the_area#78994de8	GC	status, output, messages	0 3905af - f48fa6	3 d9b2ae 66774e f48fa6
+CHANGED BY T1323 ALONE, NOT ON THE JOINED TREE	crates/cobaltite-java/tests/keyed_and_sorted.rs::records_longer_than_the_area#a1969809	IBM	output	0 32a7f7 - f48fa6	0 927d65 - f48fa6
+CHANGED BY T1323 ALONE, NOT ON THE JOINED TREE	crates/cobaltite-java/tests/keyed_and_sorted.rs::records_longer_than_the_area#44cd9550	ISO:1985	output	0 32a7f7 - f48fa6	0 927d65 - f48fa6
+CHANGED BY T1323 ALONE, NOT ON THE JOINED TREE	crates/cobaltite-java/tests/keyed_and_sorted.rs::records_longer_than_the_area#7bbadbfa	GC	status, output, messages	0 3905af - 5b1af1	3 d9b2ae 12675d 5b1af1
+CHANGED BY T1323 ALONE, NOT ON THE JOINED TREE	crates/cobaltite-java/tests/keyed_and_sorted.rs::records_longer_than_the_area#b6394090	IBM	output	0 32a7f7 - 5b1af1	0 927d65 - 5b1af1
+CHANGED BY T1323 ALONE, NOT ON THE JOINED TREE	crates/cobaltite-java/tests/keyed_and_sorted.rs::records_longer_than_the_area#39215fee	ISO:1985	output	0 32a7f7 - 5b1af1	0 927d65 - 5b1af1
+CHANGED BY T1323 ALONE, NOT ON THE JOINED TREE	crates/cobaltite-java/tests/looks.rs::looks_at_new_memory#4a2fa136	MF	status, output, messages	3 - 02df3c -	0 a192cb - -
+CHANGED BY T1310 ALONE, NOT ON THE JOINED TREE	apps/cobaltite-cli/tests/user_function_cases.rs::places_not_yet#0d2c6276	MF	messages	refused - bff6b6 -	refused - 2baa7a -
+CHANGED BY T1310 ALONE, NOT ON THE JOINED TREE	crates/cobaltite-java/tests/keyed_and_sorted.rs::records_longer_than_the_area#cf583fd9	GC	status, output, messages	0 3905af - cf5dc0	3 d9b2ae b90eb3 cf5dc0
+CHANGED BY T1310 ALONE, NOT ON THE JOINED TREE	crates/cobaltite-java/tests/keyed_and_sorted.rs::records_longer_than_the_area#f1bd49dc	IBM	output	0 32a7f7 - cf5dc0	0 927d65 - cf5dc0
+CHANGED BY T1310 ALONE, NOT ON THE JOINED TREE	crates/cobaltite-java/tests/keyed_and_sorted.rs::records_longer_than_the_area#7e08b1e4	ISO:1985	output	0 32a7f7 - cf5dc0	0 927d65 - cf5dc0
+CHANGED BY T1310 ALONE, NOT ON THE JOINED TREE	crates/cobaltite-java/tests/keyed_and_sorted.rs::records_longer_than_the_area#78994de8	GC	status, output, messages	0 3905af - f48fa6	3 d9b2ae 66774e f48fa6
+CHANGED BY T1310 ALONE, NOT ON THE JOINED TREE	crates/cobaltite-java/tests/keyed_and_sorted.rs::records_longer_than_the_area#a1969809	IBM	output	0 32a7f7 - f48fa6	0 927d65 - f48fa6
+CHANGED BY T1310 ALONE, NOT ON THE JOINED TREE	crates/cobaltite-java/tests/keyed_and_sorted.rs::records_longer_than_the_area#44cd9550	ISO:1985	output	0 32a7f7 - f48fa6	0 927d65 - f48fa6
+CHANGED BY T1310 ALONE, NOT ON THE JOINED TREE	crates/cobaltite-java/tests/keyed_and_sorted.rs::records_longer_than_the_area#7bbadbfa	GC	status, output, messages	0 3905af - 5b1af1	3 d9b2ae 12675d 5b1af1
+CHANGED BY T1310 ALONE, NOT ON THE JOINED TREE	crates/cobaltite-java/tests/keyed_and_sorted.rs::records_longer_than_the_area#b6394090	IBM	output	0 32a7f7 - 5b1af1	0 927d65 - 5b1af1
+CHANGED BY T1310 ALONE, NOT ON THE JOINED TREE	crates/cobaltite-java/tests/keyed_and_sorted.rs::records_longer_than_the_area#39215fee	ISO:1985	output	0 32a7f7 - 5b1af1	0 927d65 - 5b1af1

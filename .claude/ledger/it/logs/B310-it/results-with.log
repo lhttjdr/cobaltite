@@ -1,21 +1,2 @@
-pool-run: took i-0ef38328fb203593d: it ran there last, and it is at most half full: load 38 of 96, 1 runs
-thread '<unnamed>' (3905388) panicked at apps/cobaltite-cli/tests/three_ways/corpus.rs:47:50:
-no entry found for key
-note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
---
-thread '<unnamed>' (3905390) panicked at apps/cobaltite-cli/tests/three_ways/corpus.rs:47:50:
-no entry found for key
-
-thread '<unnamed>' (3905387) panicked at apps/cobaltite-cli/tests/three_ways/corpus.rs:47:50:
-no entry found for key
-
-thread 'results_of_run' (3902628) panicked at apps/cobaltite-cli/tests/three_ways.rs:286:5:
-a scoped thread panicked
-test results_of_run ... FAILED
-
-failures:
---
-test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 35 filtered out; finished in 12.35s
-
-error: test failed, to rerun pass `-p cobaltite-cli --test three_ways`
-pool-run: sccache: Compile requests 10 Cache hits 7 Cache misses 0 Non-cacheable calls 2 
+pool-run: took i-0803bfba8d499862e: emptiest of 2: load 4 of 96, 1 runs
+pool-run: b309des2 starts from the build of none

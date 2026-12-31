@@ -1,2 +1,358 @@
 pool-run: took i-03a3b5b95f3c747e7: emptiest of 2: load 18 of 96, 3 runs
 pool-run: b309des starts from the build of none
+   Compiling thiserror v2.0.21
+   Compiling lock_api v0.4.14
+   Compiling num-traits v0.2.19
+--
+   Compiling thiserror-impl v2.0.21
+   Compiling signal-hook-registry v1.4.9
+   Compiling parking_lot v0.12.5
+--
+test results_of_run has been running for over 60 seconds
+   Compiling postcard v1.2.0
+   Compiling cobaltite-console v0.1.0 (/home/ubuntu/src/crates/cobaltite-console)
+--
+changed	apps/cobaltite-cli/tests/call_cases.rs::the_guide_on_move_measured#174546fd	IBM	messages	3 - b168c0 -	3 - 09f304 -
+changed	apps/cobaltite-cli/tests/compile.rs::call_convention_1024_decided_when_executed_hhmxchmixl19_uca018_uca019_uca021_clentr08#f10cd842	MF	messages	3 - 25631b -	3 - f2de50 -
+changed	apps/cobaltite-cli/tests/data_cases.rs::a_shared_item_which_moves_hrlhlhpdf40f_hrlhlhdpf60ru031#4e207181	MF	messages	3 f87936 0d86b9 -	3 f87936 0fd587 -
+changed	apps/cobaltite-cli/tests/data_cases.rs::a_shared_item_which_moves_hrlhlhpdf40f_hrlhlhdpf60ru031#30bdb6c5	IBM	messages	3 f87936 07277b -	3 f87936 47afc5 -
+changed	apps/cobaltite-cli/tests/evaluate_when.rs::the_guide#b8ce180b	IBM	messages	3 - 1d0cc5 -	3 - 5f70b8 -
+changed	apps/cobaltite-cli/tests/evaluate_when.rs::the_guide#b0f7f83e	MF	messages	3 - 1d0cc5 -	3 - 5f70b8 -
+changed	apps/cobaltite-cli/tests/file_cases.rs::rm_files_as_the_guide_tells_bkcgcgrmscs003_guid_d5474b13#f19c25d5	MF	messages	3 46210d 44627c -	3 46210d c99e8f -
+changed	apps/cobaltite-cli/tests/guide_program_names.rs::names_after_as_hrlhlhpdfx02#38e267a9	MF	status, output, messages	0 b47fd0 - -	3 - 7f117d -
+changed	apps/cobaltite-cli/tests/guide_replace.rs::replace_ends_at_end_program_within_a_line_hrlhlhcomp03#1dfcf45c	IBM	output	0 3463de - -	0 c000f4 - -
+changed	apps/cobaltite-cli/tests/jacoco.rs::records_which_are_not_whole#f21af117	MF	messages	3 - ee035f -	3 - 5693a8 -
+changed	apps/cobaltite-cli/tests/java_recursion.rs::a_run_without_a_class_to_start_is_told#c875b1a0	MF	status, output, messages	0 d504f2 - -	3 - 359b6e -
+changed	apps/cobaltite-cli/tests/java_recursion.rs::a_run_without_a_class_to_start_is_told#f7ec0ec3	MF	status, messages	0 - - -	3 - a020d4 -
+changed	apps/cobaltite-cli/tests/name_letters.rs::check_knows_what_answers_a_name_hrcdrhcdir1r#ff8911b1	MF	status, output, messages	3 - a53079 -	0 04d540 - -
+changed	apps/cobaltite-cli/tests/name_letters.rs::check_names_the_point_of_the_program_which_is_found_hrcdrhcdir1r_hrlhlhdpf602#03272083	MF	status, output, messages	3 - 4b205c -	0 dfdbdd - -
+changed	apps/cobaltite-cli/tests/name_letters.rs::check_joins_what_the_run_calls_hrcdrhcdir1r_hrlhlhclanu005_hrcdrhcdir3f#051e6729	MF	output, messages	3 - 7c8897 -	3 a9294f f4795d -
+changed	apps/cobaltite-cli/tests/name_letters.rs::check_joins_what_the_run_calls_hrcdrhcdir1r_hrlhlhclanu005_hrcdrhcdir3f#0210c53b	MF	status, output, messages	3 - 2abfe9 -	0 fcf33d - -
+changed	apps/cobaltite-cli/tests/name_letters.rs::check_joins_what_the_run_calls_hrcdrhcdir1r_hrlhlhclanu005_hrcdrhcdir3f#8243372e	MF	output, messages	3 - f8dc3f -	3 5a7f92 ca7f1c -
+changed	apps/cobaltite-cli/tests/name_letters.rs::check_joins_what_the_run_calls_hrcdrhcdir1r_hrlhlhclanu005_hrcdrhcdir3f#2d8409bd	MF	output, messages	3 - 53f8d1 -	3 a9294f f4795d -
+changed	apps/cobaltite-cli/tests/program_address.rs::conditions_are_looked_at_before_the_run_hrlhlhpdf60e#01f61794	MF	status, messages	3 - 5d880f -	0 - - -
+changed	apps/cobaltite-cli/tests/user_function_cases.rs::a_function_reached_again#b17a6217	MF	messages	3 - 9c1dec -	3 - 04952c -
+changed	crates/cobaltite-interp/tests/micro_focus_bits.rs::what_is_sent_is_taken_once_hrlhlhpdfa02#b5012274	MF	messages	3 - bab8eb -	3 - 8971ce -
+changed	crates/cobaltite-interp/tests/micro_focus_bits.rs::what_is_sent_is_taken_once_hrlhlhpdfa02#256cb275	MF	messages	3 - 4a9cba -	3 - 47dbca -
+changed	crates/cobaltite-interp/tests/micro_focus_bits.rs::what_is_sent_is_taken_once_hrlhlhpdfa02#3dcd617e	MF	messages	3 - 4a9cba -	3 - 47dbca -
+changed	crates/cobaltite-interp/tests/micro_focus_bits.rs::what_is_sent_is_taken_once_hrlhlhpdfa02#6eefd8c4	MF	messages	3 - 05b227 -	3 - e38748 -
+changed	crates/cobaltite-interp/tests/micro_focus_conventions.rs::entry_callback_of_a_program_with_1024_uca021_clentr08#15c8ca16	MF	messages	3 46210d 532eba -	3 46210d 2381b7 -
+changed	crates/cobaltite-java/tests/first_without_parameters.rs::unstring_gets_to_a_parameter_only_with_a_piece_hrlhlhpdf620s001#daf00bfe	IBM	messages	3 ab5080 65223e -	3 ab5080 c40670 -
+changed	crates/cobaltite-java/tests/first_without_parameters.rs::unstring_gets_to_a_parameter_only_with_a_piece_hrlhlhpdf620s001#bb64d0f0	MF	messages	3 ab5080 65223e -	3 ab5080 c40670 -
+changed	crates/cobaltite-java/tests/first_without_parameters.rs::unstring_gets_to_a_parameter_only_with_a_piece_hrlhlhpdf620s001#2fed28a6	IBM	messages	3 ab5080 65223e -	3 ab5080 c40670 -
+changed	crates/cobaltite-java/tests/first_without_parameters.rs::unstring_gets_to_a_parameter_only_with_a_piece_hrlhlhpdf620s001#8be7553d	MF	messages	3 ab5080 65223e -	3 ab5080 c40670 -
+changed	crates/cobaltite-java/tests/hexadecimal.rs::passed#45c9e7b0	IBM	messages	3 b8ca4f b3fdc0 -	3 b8ca4f dd4fba -
+changed	crates/cobaltite-java/tests/micro_focus.rs::binary_of_bytes_and_comp_x#4ea97b07	MF	messages	3 62d9ca 604ffc -	3 62d9ca be567e -
+changed	crates/cobaltite-java/tests/nested_and_shared.rs::shared#5644af98	IBM	messages	3 ce0314 72df9c -	3 ce0314 e81b18 -
+changed	crates/cobaltite-java/tests/nested_and_shared.rs::shared#db8938dd	IBM	messages	3 - bfbb9e -	3 - fc000d -
+changed	crates/cobaltite-java/tests/starting_values.rs::behind_the_first_description_hrcdrhcdir2l#d5a2f13b	MF	output	0 f659e1 - -	0 b890aa - -
+changed	crates/cobaltite-java/tests/starting_values.rs::behind_the_first_description_hrcdrhcdir2l#ac81cedd	MF	output	0 f659e1 - -	0 f7f2f2 - -
+changed	crates/cobaltite-java/tests/starting_values.rs::behind_the_first_description_hrcdrhcdir2l#2893cc63	MF	output	0 cc48fb - -	0 f7f2f2 - -
+changed	crates/cobaltite-semantics/tests/calls.rs::what_an_item_can_hold_hrlhlhpdf804#c73c9843	IBM	messages	3 - eac9d9 -	3 - 39ce1d -
+changed	crates/cobaltite-semantics/tests/names.rs::names_which_are_words_of_other_dialects#c69dbfa9	IBM	messages	3 - 1c772a -	3 - 6fffa5 -
+changed	crates/cobaltite-semantics/tests/names.rs::names_which_are_words_of_other_dialects#03fae686	IBM	messages	3 - 1c772a -	3 - 6fffa5 -
+changed	crates/cobaltite-semantics/tests/names.rs::names_which_are_words_of_other_dialects#52dacff2	IBM	messages	3 - 1c772a -	3 - 6fffa5 -
+changed	crates/cobaltite-semantics/tests/names.rs::names_which_are_words_of_other_dialects#daf92887	IBM	messages	3 - 1c772a -	3 - 6fffa5 -
+changed	crates/cobaltite-semantics/tests/types.rs::moves_between_items#771e0f2d	MF	messages	refused - e598fc -	refused - 5869bc -
+changed	crates/cobaltite-semantics/tests/types.rs::characters#1bdce8f6	MF	messages	3 - 6ac18f -	3 - 0a1218 -
+changed	crates/cobaltite-semantics/tests/types.rs::pointers#7fdf2845	MF	status, messages	refused - e373e6 -	0 - - -
+changed	crates/cobaltite-semantics/tests/understood.rs::ibm_and_iso#4162cdc5	IBM	messages	refused - b99c8e -	refused - 797b48 -
+changed	crates/cobaltite-semantics/tests/understood.rs::micro_focus_and_managed#15921b2e	IBM	messages	refused - 5dc1df -	refused - 63fbb6 -
+changed	crates/cobaltite-semantics/tests/uses.rs::records_which_share_storage_hrlhlhpdfb02_hrlhlhpdfb04_hrlhlhpdfc0e_hrlhlhpdfb03_hrlhlhpdfb05#131774d4	IBM	messages	3 - 06d463 -	3 - 936820 -
+changed	crates/cobaltite-semantics/tests/uses.rs::records_which_share_storage_hrlhlhpdfb02_hrlhlhpdfb04_hrlhlhpdfc0e_hrlhlhpdfb03_hrlhlhpdfb05#3618259e	MF	messages	3 - 06d463 -	3 - 936820 -
+changed	crates/cobaltite-semantics/tests/uses.rs::records_which_share_storage_hrlhlhpdfb02_hrlhlhpdfb04_hrlhlhpdfc0e_hrlhlhpdfb03_hrlhlhpdfb05#3d8d497e	IBM	messages	3 - d69d14 -	3 - 967d1f -
+changed	crates/cobaltite-semantics/tests/uses.rs::records_which_share_storage_hrlhlhpdfb02_hrlhlhpdfb04_hrlhlhpdfc0e_hrlhlhpdfb03_hrlhlhpdfb05#d7301572	MF	messages	3 - d69d14 -	3 - 967d1f -
+changed	crates/cobaltite-semantics/tests/uses.rs::records_which_share_storage_hrlhlhpdfb02_hrlhlhpdfb04_hrlhlhpdfc0e_hrlhlhpdfb03_hrlhlhpdfb05#8a7866c0	IBM	messages	3 - 51cb22 -	3 - d81fdd -
+changed	crates/cobaltite-semantics/tests/uses.rs::records_which_share_storage_hrlhlhpdfb02_hrlhlhpdfb04_hrlhlhpdfc0e_hrlhlhpdfb03_hrlhlhpdfb05#a5435e73	MF	messages	3 - 51cb22 -	3 - d81fdd -
+changed	crates/cobaltite-semantics/tests/uses.rs::records_which_share_storage_hrlhlhpdfb02_hrlhlhpdfb04_hrlhlhpdfc0e_hrlhlhpdfb03_hrlhlhpdfb05#387087b1	IBM	messages	3 - 5c3fb5 -	3 - 293696 -
+changed	crates/cobaltite-semantics/tests/uses.rs::records_which_share_storage_hrlhlhpdfb02_hrlhlhpdfb04_hrlhlhpdfc0e_hrlhlhpdfb03_hrlhlhpdfb05#9bcddb1c	MF	messages	3 - 5c3fb5 -	3 - 293696 -
+changed	crates/cobaltite-semantics/tests/uses.rs::records_which_share_storage_hrlhlhpdfb02_hrlhlhpdfb04_hrlhlhpdfc0e_hrlhlhpdfb03_hrlhlhpdfb05#e0955c48	IBM	messages	3 - fdcefc -	3 - 8a4328 -
+changed	crates/cobaltite-semantics/tests/uses.rs::records_which_share_storage_hrlhlhpdfb02_hrlhlhpdfb04_hrlhlhpdfc0e_hrlhlhpdfb03_hrlhlhpdfb05#8b8a6836	MF	messages	3 - fdcefc -	3 - 8a4328 -
+changed	crates/cobaltite-semantics/tests/uses.rs::records_which_share_storage_hrlhlhpdfb02_hrlhlhpdfb04_hrlhlhpdfc0e_hrlhlhpdfb03_hrlhlhpdfb05#eedd9843	IBM	messages	3 - e3b8e1 -	3 - 795ed5 -
+changed	crates/cobaltite-semantics/tests/uses.rs::records_which_share_storage_hrlhlhpdfb02_hrlhlhpdfb04_hrlhlhpdfc0e_hrlhlhpdfb03_hrlhlhpdfb05#e5265d66	MF	messages	3 - e3b8e1 -	3 - 795ed5 -
+changed	crates/cobaltite-semantics/tests/uses.rs::records_which_share_storage_hrlhlhpdfb02_hrlhlhpdfb04_hrlhlhpdfc0e_hrlhlhpdfb03_hrlhlhpdfb05#140de7df	IBM	messages	3 - c3128f -	3 - 05360d -
+changed	crates/cobaltite-semantics/tests/uses.rs::records_which_share_storage_hrlhlhpdfb02_hrlhlhpdfb04_hrlhlhpdfc0e_hrlhlhpdfb03_hrlhlhpdfb05#0d69b6f8	MF	messages	3 - c3128f -	3 - 05360d -
+changed	crates/cobaltite-semantics/tests/uses.rs::records_which_share_storage_hrlhlhpdfb02_hrlhlhpdfb04_hrlhlhpdfc0e_hrlhlhpdfb03_hrlhlhpdfb05#d8ce12c8	IBM	messages	3 - b14dab -	3 - 84adbe -
+changed	crates/cobaltite-semantics/tests/uses.rs::records_which_share_storage_hrlhlhpdfb02_hrlhlhpdfb04_hrlhlhpdfc0e_hrlhlhpdfb03_hrlhlhpdfb05#5e1c84f1	MF	messages	3 - b14dab -	3 - 84adbe -
+changed	apps/cobaltite-cli/tests/any_length_cases.txt::ANL-055#476df805	MF	messages	3 6d5c4c ebbda1 -	3 6d5c4c 781dd7 -
+changed	apps/cobaltite-cli/tests/any_length_cases.txt::ANL-056#68ba5225	MF	messages	3 c18925 ebbda1 -	3 c18925 781dd7 -
+changed	apps/cobaltite-cli/tests/arithmetic_cases.txt::NUM-420#eed1db83	MF	messages	3 - c9c5ba -	3 - 053b5e -
+changed	apps/cobaltite-cli/tests/arithmetic_cases.txt::NUM-421#78ff46c9	IBM	messages	3 - 22781a -	3 - 5428b5 -
+changed	apps/cobaltite-cli/tests/arithmetic_cases.txt::NUM-424#4bf67c97	MF	messages	3 - d829ac -	3 - 8cd0eb -
+changed	apps/cobaltite-cli/tests/arithmetic_cases.txt::NUM-425#42bf7766	MF	messages	3 - 3333a3 -	3 - da8b98 -
+changed	apps/cobaltite-cli/tests/arithmetic_cases.txt::NUM-428#2a35916e	MF	messages	3 - e60d3f -	3 - d74925 -
+changed	apps/cobaltite-cli/tests/arithmetic_cases.txt::NUM-429#7135022c	MF	messages	3 - 0d1d2b -	3 - 87054a -
+changed	apps/cobaltite-cli/tests/arithmetic_cases.txt::NUM-430#7f5d1c62	MF	messages	3 - 4fc99f -	3 - 726fad -
+changed	apps/cobaltite-cli/tests/arithmetic_cases.txt::NUM-431#6d2956dc	IBM	messages	3 - b168c0 -	3 - 09f304 -
+changed	apps/cobaltite-cli/tests/arithmetic_cases.txt::NUM-432#d26955a2	IBM	messages	3 - df9f4a -	3 - ed44da -
+changed	apps/cobaltite-cli/tests/arithmetic_cases.txt::NUM-434#733cf763	MF	messages	3 - df9f4a -	3 - ed44da -
+changed	apps/cobaltite-cli/tests/arithmetic_cases.txt::NUM-437#37b64077	IBM	messages	3 - 5f3ddc -	3 - 1313fa -
+changed	apps/cobaltite-cli/tests/arithmetic_cases.txt::NUM-438#ce890d7c	IBM	messages	3 - 7c8d91 -	3 - 46f26f -
+changed	apps/cobaltite-cli/tests/arithmetic_cases.txt::NUM-440#ce908998	MF	messages	3 - 7c8d91 -	3 - 46f26f -
+changed	apps/cobaltite-cli/tests/arithmetic_cases.txt::NUM-441#fece4374	MF	messages	3 36fd3a 747491 -	3 36fd3a 14f0fb -
+changed	apps/cobaltite-cli/tests/arithmetic_cases.txt::NUM-450#20edc5ed	IBM	messages	3 - d829ac -	3 - 8cd0eb -
+changed	apps/cobaltite-cli/tests/arithmetic_cases.txt::NUM-451#35174663	MF	messages	3 - dcbde6 -	3 - 299352 -
+changed	apps/cobaltite-cli/tests/arithmetic_cases.txt::NUM-452#4c318fa7	IBM	messages	3 - dcbde6 -	3 - 299352 -
+changed	apps/cobaltite-cli/tests/arithmetic_cases.txt::NUM-453#2b0a33c8	MF	messages	3 - 8e454e -	3 - af7d41 -
+changed	apps/cobaltite-cli/tests/arithmetic_cases.txt::NUM-454#a928a9ff	IBM	messages	3 - 8e454e -	3 - af7d41 -
+changed	apps/cobaltite-cli/tests/arithmetic_cases.txt::NUM-455#9baa9116	IBM	messages	3 - 3333a3 -	3 - da8b98 -
+changed	apps/cobaltite-cli/tests/arithmetic_cases.txt::NUM-456#793fb248	MF	messages	3 - 35be9b -	3 - c89d23 -
+changed	apps/cobaltite-cli/tests/arithmetic_cases.txt::NUM-457#3af0eed8	IBM	messages	3 - 35be9b -	3 - c89d23 -
+changed	apps/cobaltite-cli/tests/arithmetic_cases.txt::NUM-459#9daabe06	MF	messages	3 - 6e174b -	3 - b4bd1a -
+changed	apps/cobaltite-cli/tests/arithmetic_cases.txt::NUM-560#0c6f09f4	IBM	messages	3 - 6e174b -	3 - b4bd1a -
+changed	apps/cobaltite-cli/tests/arithmetic_cases.txt::NUM-561#709b807d	MF	messages	3 - 162b48 -	3 - 87f6aa -
+changed	apps/cobaltite-cli/tests/arithmetic_cases.txt::NUM-562#72694ace	IBM	messages	3 - 162b48 -	3 - 87f6aa -
+changed	apps/cobaltite-cli/tests/arithmetic_cases.txt::NUM-563#fcdddab3	MF	messages	3 - 50b977 -	3 - 2da0ad -
+changed	apps/cobaltite-cli/tests/arithmetic_cases.txt::NUM-564#dcae7f7b	IBM	messages	3 - 50b977 -	3 - 2da0ad -
+changed	apps/cobaltite-cli/tests/arithmetic_cases.txt::NUM-566#e7052036	IBM	messages	3 - e60d3f -	3 - d74925 -
+changed	apps/cobaltite-cli/tests/arithmetic_cases.txt::NUM-567#932b8105	MF	messages	3 - e60d3f -	3 - d74925 -
+changed	apps/cobaltite-cli/tests/arithmetic_cases.txt::NUM-568#152a3bd6	IBM	messages	3 - e60d3f -	3 - d74925 -
+changed	apps/cobaltite-cli/tests/arithmetic_cases.txt::NUM-569#191448a4	MF	messages	3 - e60d3f -	3 - d74925 -
+changed	apps/cobaltite-cli/tests/arithmetic_cases.txt::NUM-570#a06c8055	IBM	messages	3 - e60d3f -	3 - d74925 -
+changed	apps/cobaltite-cli/tests/arithmetic_cases.txt::NUM-571#f8236039	IBM	messages	3 - 0d1d2b -	3 - 87054a -
+changed	apps/cobaltite-cli/tests/arithmetic_cases.txt::NUM-572#8685a95f	IBM	messages	3 - 4fc99f -	3 - 726fad -
+changed	apps/cobaltite-cli/tests/arithmetic_cases.txt::NUM-573#7ea89801	IBM	messages	3 - a8488e -	3 - 334d92 -
+changed	apps/cobaltite-cli/tests/arithmetic_cases.txt::NUM-574#062df622	MF	messages	3 - d0e95b -	3 - c7b8af -
+changed	apps/cobaltite-cli/tests/arithmetic_cases.txt::NUM-477#c068fd15	IBM	messages	3 - b168c0 -	3 - 09f304 -
+changed	apps/cobaltite-cli/tests/arithmetic_cases.txt::NUM-478#1d375c76	MF	messages	3 - 261e09 -	3 - 4b0367 -
+changed	apps/cobaltite-cli/tests/arithmetic_cases.txt::NUM-479#1e05f0e0	IBM	messages	3 - 261e09 -	3 - 4b0367 -
+changed	apps/cobaltite-cli/tests/arithmetic_cases.txt::NUM-481#262439ff	IBM	messages	3 80a908 28ae1d -	3 80a908 3afa82 -
+changed	apps/cobaltite-cli/tests/arithmetic_cases.txt::NUM-484#e69e4795	MF	messages	3 - 779bd9 -	3 - b1637d -
+changed	apps/cobaltite-cli/tests/arithmetic_cases.txt::NUM-485#96e29361	IBM	messages	3 - 779bd9 -	3 - b1637d -
+changed	apps/cobaltite-cli/tests/arithmetic_cases.txt::NUM-488#f0620b92	MF	messages	3 - a03211 -	3 - 6e1ebd -
+changed	apps/cobaltite-cli/tests/arithmetic_cases.txt::NUM-489#ee28bb0f	IBM	messages	3 - a03211 -	3 - 6e1ebd -
+changed	apps/cobaltite-cli/tests/arithmetic_cases.txt::NUM-490#feff1ac7	MF	messages	3 - 9cce61 -	3 - d5c3f8 -
+changed	apps/cobaltite-cli/tests/arithmetic_cases.txt::NUM-491#554bf741	IBM	messages	3 - 9cce61 -	3 - d5c3f8 -
+changed	apps/cobaltite-cli/tests/arithmetic_cases.txt::NUM-492#da2938f4	MF	messages	3 - 425cfc -	3 - e45b76 -
+changed	apps/cobaltite-cli/tests/arithmetic_cases.txt::NUM-493#6185a191	IBM	messages	3 - 425cfc -	3 - e45b76 -
+changed	apps/cobaltite-cli/tests/arithmetic_cases.txt::NUM-500#7ed8499e	IBM	messages	3 - 2e6876 -	3 - d6ab83 -
+changed	apps/cobaltite-cli/tests/arithmetic_cases.txt::NUM-502#f601909c	IBM	messages	3 - a7812a -	3 - 31da35 -
+changed	apps/cobaltite-cli/tests/arithmetic_cases.txt::NUM-503#68254720	IBM	messages	3 - c068a2 -	3 - 82f9e6 -
+changed	apps/cobaltite-cli/tests/arithmetic_cases.txt::NUM-504#98a68266	MF	messages	3 - b79604 -	3 - 8d95cd -
+changed	apps/cobaltite-cli/tests/arithmetic_cases.txt::NUM-505#4e01e249	IBM	messages	3 - b79604 -	3 - 8d95cd -
+changed	apps/cobaltite-cli/tests/arithmetic_cases.txt::NUM-511#2919688b	MF	messages	3 - 2e6553 -	3 - 43b75c -
+changed	apps/cobaltite-cli/tests/arithmetic_cases.txt::NUM-512#277d3da4	IBM	messages	3 - 2e6553 -	3 - 43b75c -
+changed	apps/cobaltite-cli/tests/arithmetic_cases.txt::NUM-513#1e287148	IBM	messages	3 - 0c5a1f -	3 - 8a683d -
+changed	apps/cobaltite-cli/tests/arithmetic_cases.txt::NUM-518#59e6c9ad	IBM	messages	3 - 7eb5cc -	3 - d037bb -
+changed	apps/cobaltite-cli/tests/arithmetic_cases.txt::NUM-520#cfff29c1	MF	messages	3 - a03211 -	3 - 6e1ebd -
+changed	apps/cobaltite-cli/tests/arithmetic_cases.txt::NUM-521#32a68aa3	IBM	messages	3 - a03211 -	3 - 6e1ebd -
+changed	apps/cobaltite-cli/tests/arithmetic_cases.txt::NUM-522#70429b7e	MF	messages	3 - 9cce61 -	3 - d5c3f8 -
+changed	apps/cobaltite-cli/tests/arithmetic_cases.txt::NUM-523#0ad3f49f	IBM	messages	3 - 9cce61 -	3 - d5c3f8 -
+changed	apps/cobaltite-cli/tests/arithmetic_cases.txt::NUM-527#d1577cdd	IBM	messages	3 - a15a39 -	3 - baed85 -
+changed	apps/cobaltite-cli/tests/arithmetic_cases.txt::NUM-528#1c3b9fc3	IBM	messages	3 - a15a39 -	3 - baed85 -
+changed	apps/cobaltite-cli/tests/arithmetic_cases.txt::NUM-529#377368a5	MF	messages	3 - 8c7262 -	3 - c6e914 -
+changed	apps/cobaltite-cli/tests/arithmetic_cases.txt::NUM-580#ca571ac3	IBM	messages	3 - 8c7262 -	3 - c6e914 -
+changed	apps/cobaltite-cli/tests/arithmetic_cases.txt::NUM-582#7cb76785	MF	messages	3 - aba8c8 -	3 - 5afede -
+changed	apps/cobaltite-cli/tests/call_cases.txt::calls-251#6b4313f7	MF	output	0 4355a4 - -	0 205143 - -
+changed	apps/cobaltite-cli/tests/call_cases.txt::calls-1337#7edb956c	MF	status, output, messages	0 c839e0 - -	3 - 95be4f -
+changed	apps/cobaltite-cli/tests/call_cases.txt::calls-1280#542179e0	MF	status, output, messages	3 - 7c7b2f -	0 a4c965 - -
+changed	apps/cobaltite-cli/tests/call_cases.txt::calls-1282#33274e97	MF	status, output, messages	0 c839e0 - -	3 - 027a5a -
+changed	apps/cobaltite-cli/tests/call_cases.txt::calls-1289#e03d4fae	MF	status, output, messages	3 - bdf01f -	0 2ec0cf - -
+changed	apps/cobaltite-cli/tests/call_cases.txt::calls-1290#4d95900b	MF	status, output, messages	3 - 91a888 -	0 c839e0 - -
+changed	apps/cobaltite-cli/tests/call_cases.txt::calls-1291#c61f89e9	MF	messages	3 - 7a3439 -	3 - 07c250 -
+changed	apps/cobaltite-cli/tests/call_cases.txt::calls-1292#a03a2bd1	MF	status, output, messages	0 c839e0 - -	3 - 6c9539 -
+changed	apps/cobaltite-cli/tests/call_cases.txt::calls-1293#f1284026	MF	status, output, messages	3 - f40a09 -	0 fcf33d - -
+changed	apps/cobaltite-cli/tests/call_cases.txt::calls-1294#fde8a781	MF	status, output, messages	3 - ac38b0 -	0 86afe2 - -
+changed	apps/cobaltite-cli/tests/call_cases.txt::calls-1296#a15a40e9	MF	status, output, messages	3 - ac38b0 -	0 86afe2 - -
+changed	apps/cobaltite-cli/tests/call_cases.txt::calls-1297#fad6dad5	MF	messages	3 - 71ca18 -	3 - 027a5a -
+changed	apps/cobaltite-cli/tests/call_cases.txt::calls-1299#b379de79	MF	status, output, messages	3 - 4e9330 -	0 6a6a3f - -
+changed	apps/cobaltite-cli/tests/call_cases.txt::calls-1300#69838887	MF	status, messages	3 - 371e96 -	0 - - -
+changed	apps/cobaltite-cli/tests/call_cases.txt::calls-1303#20d2b76d	MF	status, output, messages	0 f74c6a - -	3 - 917b83 -
+changed	apps/cobaltite-cli/tests/call_cases.txt::calls-1317#dab49cff	MF	status, output, messages	3 - 4ab292 -	0 c0e3dc - -
+changed	apps/cobaltite-cli/tests/call_cases.txt::calls-1331#f1b1a63e	MF	status, output, messages	3 - f93262 -	0 5a2210 - -
+changed	apps/cobaltite-cli/tests/call_cases.txt::calls-1335#9bd45c12	MF	messages	3 - 60d0d8 -	3 - 07c250 -
+changed	apps/cobaltite-cli/tests/call_cases.txt::calls-1338#34ed0890	MF	status, output, messages	3 - bb18c7 -	0 48332f - -
+changed	apps/cobaltite-cli/tests/call_cases.txt::calls-1342#9c43d5a0	MF	status, output, messages	3 - 514f92 -	0 466348 - -
+changed	apps/cobaltite-cli/tests/call_cases.txt::calls-1344#01cd06bc	MF	status, output, messages	3 - 832c0b -	0 b8d3df - -
+changed	apps/cobaltite-cli/tests/call_cases.txt::calls-1345#731d6223	MF	messages	3 - 9c295e -	3 - c9069a -
+changed	apps/cobaltite-cli/tests/call_cases.txt::calls-1351#335117a1	MF	status, output, messages	3 - 0f9d5c -	0 fcf33d - -
+changed	apps/cobaltite-cli/tests/call_cases.txt::calls-1353#7ea096d3	MF	messages	3 - 60d0d8 -	3 - 07c250 -
+changed	apps/cobaltite-cli/tests/call_cases.txt::calls-1354#69691d6b	MF	messages	3 aefcac 8ae415 -	3 aefcac ac2dfa -
+changed	apps/cobaltite-cli/tests/call_cases.txt::calls-1855#ca772fcc	MF	status, output, messages	0 a9294f - -	3 - 360ec1 -
+changed	apps/cobaltite-cli/tests/checks_cases.txt::CHK-139#5d5464fb	IBM	status, output, messages	3 ab5080 7775d3 c88b3d	0 af55a9 - c88b3d
+changed	apps/cobaltite-cli/tests/checks_cases.txt::CHK-140#e82c8a1f	IBM	status, output, messages	0 af55a9 - c88b3d	3 ab5080 7775d3 c88b3d
+changed	apps/cobaltite-cli/tests/checks_cases.txt::CHK-143a#e3be28bc	IBM	status, output, messages	0 af55a9 - c88b3d	3 ab5080 e39bc5 c88b3d
+changed	apps/cobaltite-cli/tests/checks_cases.txt::CHK-143b#c4d5db97	IBM	output, messages	3 8abb56 21baa3 c88b3d	3 ab5080 e39bc5 c88b3d
+changed	apps/cobaltite-cli/tests/data_cases.txt::DAT-066#7b925e4a	MF	messages	refused - db24c6 -	refused - 8c75c7 -
+changed	apps/cobaltite-cli/tests/data_cases.txt::DAT-934#51c4f383	MF	messages	refused - cc120c -	refused - 480604 -
+changed	apps/cobaltite-cli/tests/directive_cases.txt::mdr-095#36083deb	MF	output	0 b3eacf - -	0 51cfd4 - -
+changed	apps/cobaltite-cli/tests/evaluate_when_programs.txt::WHN-018#f2aecd50	MF	messages	3 - 17727b -	3 - b06173 -
+changed	apps/cobaltite-cli/tests/evaluate_when_programs.txt::WHN-018#c8604ee0	IBM	messages	3 - 17727b -	3 - b06173 -
+changed	apps/cobaltite-cli/tests/evaluate_when_programs.txt::WHN-091#af9e882c	MF	messages	3 - 180033 -	3 - 2f4cb7 -
+changed	apps/cobaltite-cli/tests/evaluate_when_programs.txt::WHN-091#b4fdea39	IBM	messages	3 - 180033 -	3 - 2f4cb7 -
+changed	apps/cobaltite-cli/tests/evaluate_when_programs.txt::WHN-126#170aead8	MF	messages	3 - 180033 -	3 - 2f4cb7 -
+changed	apps/cobaltite-cli/tests/evaluate_when_programs.txt::WHN-126#5dc54b0c	IBM	messages	3 - 180033 -	3 - 2f4cb7 -
+changed	apps/cobaltite-cli/tests/evaluate_when_programs.txt::WHN-128#47f85f5a	MF	messages	3 - c57576 -	3 - ac2a5e -
+changed	apps/cobaltite-cli/tests/evaluate_when_programs.txt::WHN-136#6d6356b5	MF	messages	3 - 7e2e4a -	3 - 7b410e -
+changed	apps/cobaltite-cli/tests/evaluate_when_programs.txt::WHN-136#7e54aa2d	IBM	messages	3 - 7e2e4a -	3 - 7b410e -
+changed	apps/cobaltite-cli/tests/evaluate_when_programs.txt::WHN-167a#70b439e4	MF	output	0 90d7ec - -	0 19b8d5 - -
+changed	apps/cobaltite-cli/tests/evaluate_when_programs.txt::WHN-167a#b9a9c5e2	IBM	output	0 90d7ec - -	0 19b8d5 - -
+changed	apps/cobaltite-cli/tests/evaluate_when_programs.txt::WHN-167a#985c88d4	ISO:1985	output	0 90d7ec - -	0 19b8d5 - -
+changed	apps/cobaltite-cli/tests/evaluate_when_programs.txt::WHN-177#445a9f8d	IBM	messages	3 - 7dabbe -	3 - d9f6a0 -
+changed	apps/cobaltite-cli/tests/evaluate_when_programs.txt::WHN-187a#7f28b38e	MF	messages	3 - 000d56 -	3 - 63cb5f -
+changed	apps/cobaltite-cli/tests/evaluate_when_programs.txt::WHN-192b#52308789	MF	messages	3 - 2d563e -	3 - 8270d6 -
+changed	apps/cobaltite-cli/tests/evaluate_when_programs.txt::WHN-192b#908202c6	IBM	messages	3 - 2d563e -	3 - 8270d6 -
+changed	apps/cobaltite-cli/tests/evaluate_when_programs.txt::WHN-196a#c07ddeb4	IBM	messages	3 - 2631c9 -	3 - 1c2532 -
+changed	apps/cobaltite-cli/tests/evaluate_when_programs.txt::WHN-196b#3d76811f	IBM	messages	3 - 2631c9 -	3 - 1c2532 -
+changed	apps/cobaltite-cli/tests/evaluate_when_programs.txt::WHN-197b#ed47d1d9	IBM	messages	3 - 89a60c -	3 - 234378 -
+changed	apps/cobaltite-cli/tests/evaluate_when_programs.txt::WHN-214b#c4dea2f6	MF	messages	3 - bfa514 -	3 - 85bc6b -
+changed	apps/cobaltite-cli/tests/evaluate_when_programs.txt::WHN-214b#588a7186	IBM	messages	3 - bfa514 -	3 - 85bc6b -
+changed	apps/cobaltite-cli/tests/evaluate_when_programs.txt::WHN-240b#400bc949	MF	messages	3 - 150201 -	3 - 0dd065 -
+changed	apps/cobaltite-cli/tests/evaluate_when_programs.txt::WHN-240b#26c4c37a	IBM	messages	3 - 150201 -	3 - 0dd065 -
+changed	apps/cobaltite-cli/tests/evaluate_when_programs.txt::WHN-279#07932a2e	IBM	messages	3 - dbf935 -	3 - 777dde -
+changed	apps/cobaltite-cli/tests/evaluate_when_programs.txt::WHN-292#26bca9dc	MF	messages	3 - 87a3dc -	3 - 142dc8 -
+changed	apps/cobaltite-cli/tests/evaluate_when_programs.txt::WHN-307a#97d3aecd	IBM	messages	3 9160d4 1e6f17 -	3 9160d4 22a226 -
+changed	apps/cobaltite-cli/tests/file_cases.txt::FILES-520#2281d507	MF	messages	3 - 219430 df042d	3 - 891461 df042d
+changed	apps/cobaltite-cli/tests/file_cases.txt::FILES-521#16ab99f4	MF	messages	3 - 786c3a a87c44	3 - 3ef9e7 a87c44
+changed	apps/cobaltite-cli/tests/file_cases.txt::FILES-522#e7af30a8	MF	messages	3 - 39856b -	3 - fed3a2 -
+changed	apps/cobaltite-cli/tests/file_cases.txt::FILES-523#6817361f	MF	messages	3 - eafc56 df042d	3 - a11031 df042d
+changed	apps/cobaltite-cli/tests/file_cases.txt::FILES-531#3681fb53	IBM	messages	3 - 55f053 df042d	3 - 829546 df042d
+changed	apps/cobaltite-cli/tests/file_cases.txt::FILES-534#e3fff209	IBM	messages	3 - 786c3a a87c44	3 - 3ef9e7 a87c44
+changed	apps/cobaltite-cli/tests/file_cases.txt::FILES-536#4a67030c	MF	messages	3 - 00afb8 df042d	3 - f6387b df042d
+changed	apps/cobaltite-cli/tests/file_cases.txt::FILES-538#ef7d193b	IBM	messages	3 - 00afb8 df042d	3 - f6387b df042d
+changed	apps/cobaltite-cli/tests/file_cases.txt::FILES-540#5849769c	MF	messages	3 - c26e57 -	3 - 3106ad -
+changed	apps/cobaltite-cli/tests/file_cases.txt::FILES-542#56eb8a3b	IBM	messages	3 - c26e57 -	3 - 3106ad -
+changed	apps/cobaltite-cli/tests/file_cases.txt::FILES-545#193ae1a2	IBM	messages	3 - 39856b -	3 - fed3a2 -
+changed	apps/cobaltite-cli/tests/file_cases.txt::FILES-548#01229b8e	MF	messages	3 - db9adb 93b599	3 - e392d4 93b599
+changed	apps/cobaltite-cli/tests/file_cases.txt::FILES-550#d4b54626	IBM	messages	3 - ccd4e8 93b599	3 - 2f07d6 93b599
+changed	apps/cobaltite-cli/tests/file_cases.txt::FILES-1095#ec8ef3cd	IBM	messages	3 - 1bbedd a3aa1f	3 - 1c6d9d a3aa1f
+changed	apps/cobaltite-cli/tests/file_cases.txt::FILES-1138#a1e10e10	MF	messages	3 - 1bbedd 8bfd0a	3 - 1c6d9d 8bfd0a
+changed	apps/cobaltite-cli/tests/file_cases.txt::FILES-1153#16508a31	MF	messages	3 - 5c4da3 f5f1ff	3 - 6b7a4f f5f1ff
+changed	apps/cobaltite-cli/tests/library_cases.txt::lib-020#3b2e8b39	MF	status, output, messages	0 1a71ab - -	3 46210d 843625 -
+changed	apps/cobaltite-cli/tests/library_cases.txt::lib-129#d08f49dc	MF	status, output, messages	0 d74e9c - -	3 - 316b9b -
+changed	apps/cobaltite-cli/tests/library_cases.txt::lib-151#ed3d5579	MF	status, output, messages	0 8a288d - -	3 46210d 5d045d -
+changed	apps/cobaltite-cli/tests/library_cases.txt::lib-162#fd67fd66	MF	output	0 8a288d - -	0 604673 - -
+changed	apps/cobaltite-cli/tests/name_letters_cases.txt::calls-1280-overflow#b1429ea1	MF	status, output, messages	3 - 0abf82 -	0 463ce6 - -
+changed	apps/cobaltite-cli/tests/name_letters_cases.txt::calls-1281-not-exception#b43c2ead	MF	status, output, messages	0 5b04c3 - -	3 - 6c9539 -
+changed	apps/cobaltite-cli/tests/name_letters_cases.txt::calls-1284-capitals#4335b529	MF	status, output, messages	0 a4cdc1 - -	3 - 6c9539 -
+changed	apps/cobaltite-cli/tests/name_letters_cases.txt::calls-1284-other-open#e4442a3c	MF	status, output, messages	0 28106c - -	3 - 6c9539 -
+changed	apps/cobaltite-cli/tests/name_letters_cases.txt::calls-1294-settled#7e82239a	MF	output, messages	3 edcaa7 8bd2ee -	3 - 1a028f -
+changed	apps/cobaltite-cli/tests/name_letters_cases.txt::calls-1289-entered#4f3a2c1f	MF	status, messages	3 0af4e3 62b381 -	0 0af4e3 - -
+changed	apps/cobaltite-cli/tests/name_letters_cases.txt::calls-1289-entered-item#cf526edd	MF	status, messages	3 0af4e3 6c41b3 -	0 0af4e3 - -
+changed	apps/cobaltite-cli/tests/name_letters_cases.txt::calls-1350-phrase#72d80ae8	MF	status, output, messages	3 - 1aebf4 -	0 0af4e3 - -
+changed	apps/cobaltite-cli/tests/name_letters_cases.txt::calls-1282-callback#1ffd3378	MF	status, output, messages	0 892f89 - -	3 - ebeffd -
+changed	apps/cobaltite-cli/tests/name_letters_cases.txt::calls-1294-callback#6b11fc73	MF	status, output, messages	3 - ecd4fd -	0 8f1b59 - -
+changed	apps/cobaltite-cli/tests/name_letters_cases.txt::calls-1342-by-value#15f3c443	MF	status, output, messages	3 - 514f92 -	0 46a235 - -
+changed	apps/cobaltite-cli/tests/name_letters_cases.txt::calls-1345-by-value#5cedfbfa	MF	output, messages	3 c16536 9c295e -	3 - c9069a -
+changed	apps/cobaltite-cli/tests/name_letters_cases.txt::calls-1352-settled#0e59f955	MF	status, output, messages	0 829173 - -	3 - 1dd24f -
+changed	apps/cobaltite-cli/tests/name_letters_cases.txt::calls-1330-capitals#790413f2	MF	status, output, messages	refused - 9b41e1 -	0 fcf33d - -
+changed	apps/cobaltite-cli/tests/name_letters_cases.txt::calls-1343-literal#80a42616	MF	status, output, messages	3 - 33e910 -	0 94aec2 - -
+changed	apps/cobaltite-cli/tests/name_letters_cases.txt::calls-1342-literal#b219dc96	MF	status, output, messages	3 - 33e910 -	0 95f52c - -
+changed	apps/cobaltite-cli/tests/name_letters_cases.txt::calls-1342-convention#f89e0cbf	MF	status, output, messages	3 - 514f92 -	0 092fcf - -
+changed	apps/cobaltite-cli/tests/name_letters_cases.txt::calls-1299-convention#2e1183a9	MF	output, messages	3 46210d 116c5f -	3 - d011e3 -
+changed	apps/cobaltite-cli/tests/name_letters_cases.txt::calls-1349-as#21e89c56	MF	status, output, messages	0 0af4e3 - -	refused - 2549d4 -
+changed	apps/cobaltite-cli/tests/name_letters_cases.txt::calls-1282-active#d58a7da2	MF	status, output, messages	3 - 301e39 -	0 945e48 - -
+changed	apps/cobaltite-cli/tests/name_letters_cases.txt::calls-1282-active-two#539c04da	MF	status, output, messages	3 - 51fd7e -	0 945e48 - -
+changed	apps/cobaltite-cli/tests/name_letters_cases.txt::calls-1282-finalize#67c96fba	MF	status, output, messages	3 - be1e6a -	0 4b9f2c - -
+changed	apps/cobaltite-cli/tests/name_letters_cases.txt::calls-1299-item#94fd01a7	MF	status, output, messages	3 - 4e9330 -	0 50abfe - -
+changed	apps/cobaltite-cli/tests/name_letters_cases.txt::calls-1300-item#aa8c05ab	MF	messages	3 - 371e96 -	3 - a8b416 -
+changed	apps/cobaltite-cli/tests/name_letters_cases.txt::calls-1299-callback#464af4f9	MF	status, output, messages	3 - 939c31 -	0 50abfe - -
+changed	apps/cobaltite-cli/tests/name_letters_cases.txt::calls-1282-repeated#b508577b	MF	status, output, messages	0 401fac - -	3 - 6c9539 -
+changed	apps/cobaltite-cli/tests/name_letters_cases.txt::calls-1294-repeated#3e2fe84b	MF	status, output, messages	3 - 4b205c -	0 8f1b59 - -
+changed	apps/cobaltite-cli/tests/name_letters_cases.txt::calls-1350-repeated#39ea946e	MF	status, output, messages	3 - 5a0802 -	0 401fac - -
+changed	apps/cobaltite-cli/tests/program_address_cases.txt::PGA-073#ecb77b24	MF	status, output, messages	3 - 24abfa -	0 e2ca27 - -
+changed	apps/cobaltite-cli/tests/program_address_cases.txt::PGA-074#5178d5c2	MF	status, output, messages	3 - 986a42 -	0 678f81 - -
+changed	apps/cobaltite-cli/tests/program_address_cases.txt::PGA-075#1691e42d	MF	status, output, messages	3 - 105dd2 -	0 678f81 - -
+changed	apps/cobaltite-cli/tests/program_address_cases.txt::PGA-076#d2e6276f	MF	status, output, messages	3 e2ca27 22beaa -	0 9cac34 - -
+changed	apps/cobaltite-cli/tests/program_address_cases.txt::PGA-080#37457b8b	MF	status, output, messages	0 a9294f - -	3 - 681484 -
+changed	apps/cobaltite-cli/tests/program_address_cases.txt::PGA-107#f90e3b0d	MF	status, output, messages	3 - 32cc1f -	0 678f81 - -
+changed	apps/cobaltite-cli/tests/program_address_cases.txt::PGA-110#9cc676e6	MF	status, output, messages	3 940a68 d05712 -	0 b8f036 - -
+changed	apps/cobaltite-cli/tests/program_address_cases.txt::PGA-158#aa1a78ea	MF	status, output, messages	3 - 84efe9 -	0 564739 - -
+changed	apps/cobaltite-cli/tests/program_address_cases.txt::PGA-175#bf775dad	MF	output, messages	3 - 1194fc -	3 87428f 278cf4 -
+changed	apps/cobaltite-cli/tests/shared_storage_cases.txt::shs-012-ibm#4144c98a	IBM	messages	3 70650e a253e4 -	3 70650e b9b6c1 -
+changed	apps/cobaltite-cli/tests/shared_storage_cases.txt::shs-103-table-mf#93f683d2	MF	messages	3 fc4b5f e78191 -	3 fc4b5f d728af -
+changed	apps/cobaltite-cli/tests/shared_storage_cases.txt::shs-130-mf#2a25fc35	MF	messages	3 25c85b d57be0 -	3 25c85b 405071 -
+changed	apps/cobaltite-cli/tests/shared_storage_cases.txt::shs-069-mf#cc150855	MF	messages	3 - acaf4f -	3 - 30bbfd -
+changed	apps/cobaltite-cli/tests/shared_storage_cases.txt::shs-134-mf#b979bdb0	MF	messages	3 72cc1f 2d9837 -	3 72cc1f 13a09d -
+changed	apps/cobaltite-cli/tests/shared_storage_cases.txt::shs-150-mf#ec079a3b	MF	output	0 a3b5e4 - -	0 0d07bd - -
+changed	apps/cobaltite-cli/tests/shared_storage_cases.txt::shs-016-mf#b401d1be	MF	messages	3 - 83dbb1 -	3 - 39d2fe -
+changed	apps/cobaltite-cli/tests/shared_storage_cases.txt::shs-079-mf#ffda22be	MF	messages	3 - b8ca97 -	3 - 10b745 -
+changed	apps/cobaltite-cli/tests/shared_storage_cases.txt::shs-151-mf#4fc4d510	MF	messages	3 - 83dbb1 -	3 - 39d2fe -
+changed	apps/cobaltite-cli/tests/shared_storage_cases.txt::shs-153-mf#4efd5fae	MF	messages	3 - e89f1d -	3 - a7b406 -
+changed	apps/cobaltite-cli/tests/shared_storage_cases.txt::shs-154-mf#087cccb4	MF	messages	3 - e89f1d -	3 - a7b406 -
+changed	apps/cobaltite-cli/tests/shared_storage_cases.txt::shs-155-mf#48fce84b	MF	messages	3 - 83dbb1 -	3 - 39d2fe -
+changed	apps/cobaltite-cli/tests/shared_storage_cases.txt::shs-156-mf#4d3f7754	MF	messages	3 - 3e90f8 -	3 - c670ad -
+changed	apps/cobaltite-cli/tests/shared_storage_cases.txt::shs-157-mf#c59e9726	MF	messages	3 - cdaafb -	3 - 54990b -
+changed	apps/cobaltite-cli/tests/shared_storage_cases.txt::shs-158-mf#4617579e	MF	messages	3 - 83dbb1 -	3 - 39d2fe -
+changed	apps/cobaltite-cli/tests/shared_storage_cases.txt::shs-159-mf#83ee716a	MF	messages	3 - 730d48 -	3 - 84b667 -
+changed	apps/cobaltite-cli/tests/shared_storage_cases.txt::shs-161-mf#38756836	MF	messages	3 - 83dbb1 -	3 - 39d2fe -
+changed	apps/cobaltite-cli/tests/shared_storage_cases.txt::shs-165-mf#d8f6c602	MF	messages	3 - 0d8673 -	3 - 11d19e -
+changed	apps/cobaltite-cli/tests/shared_storage_cases.txt::shs-166-mf#a94e78ec	MF	messages	3 - 83dbb1 -	3 - 39d2fe -
+changed	apps/cobaltite-cli/tests/shared_storage_cases.txt::shs-167-mf#2d02b423	MF	messages	3 - 730d48 -	3 - 84b667 -
+changed	apps/cobaltite-cli/tests/shared_storage_cases.txt::shs-168-mf#9dd4b0d1	MF	messages	3 - 9dbc98 -	3 - 59e3cd -
+changed	apps/cobaltite-cli/tests/shared_storage_cases.txt::shs-016-ibm#f68ee1fa	IBM	messages	3 - 83dbb1 -	3 - 39d2fe -
+changed	apps/cobaltite-cli/tests/shared_storage_cases.txt::shs-079-ibm#9f87a42e	IBM	messages	3 - b8ca97 -	3 - 10b745 -
+changed	apps/cobaltite-cli/tests/shared_storage_cases.txt::shs-151-ibm#e35e61fc	IBM	messages	3 - 83dbb1 -	3 - 39d2fe -
+changed	apps/cobaltite-cli/tests/shared_storage_cases.txt::shs-153-ibm#40afc5ca	IBM	messages	3 - e89f1d -	3 - a7b406 -
+changed	apps/cobaltite-cli/tests/shared_storage_cases.txt::shs-154-ibm#75ea8a54	IBM	messages	3 - e89f1d -	3 - a7b406 -
+changed	apps/cobaltite-cli/tests/shared_storage_cases.txt::shs-155-ibm#05ca7907	IBM	messages	3 - 83dbb1 -	3 - 39d2fe -
+changed	apps/cobaltite-cli/tests/shared_storage_cases.txt::shs-156-ibm#9c449139	IBM	messages	3 - 3e90f8 -	3 - c670ad -
+changed	apps/cobaltite-cli/tests/shared_storage_cases.txt::shs-157-ibm#166dad6c	IBM	messages	3 - cdaafb -	3 - 54990b -
+changed	apps/cobaltite-cli/tests/shared_storage_cases.txt::shs-158-ibm#dd28f4d0	IBM	messages	3 - 83dbb1 -	3 - 39d2fe -
+changed	apps/cobaltite-cli/tests/shared_storage_cases.txt::shs-159-ibm#ded4c290	IBM	messages	3 - 730d48 -	3 - 84b667 -
+changed	apps/cobaltite-cli/tests/shared_storage_cases.txt::shs-161-ibm#05a1bd94	IBM	messages	3 - 83dbb1 -	3 - 39d2fe -
+changed	apps/cobaltite-cli/tests/shared_storage_cases.txt::shs-165-ibm#c5010c26	IBM	messages	3 - 0d8673 -	3 - 11d19e -
+changed	apps/cobaltite-cli/tests/shared_storage_cases.txt::shs-166-ibm#7a481092	IBM	messages	3 - 83dbb1 -	3 - 39d2fe -
+changed	apps/cobaltite-cli/tests/shared_storage_cases.txt::shs-167-ibm#f7def544	IBM	messages	3 - 730d48 -	3 - 84b667 -
+changed	apps/cobaltite-cli/tests/shared_storage_cases.txt::shs-168-ibm#0488c240	IBM	messages	3 - 9dbc98 -	3 - 59e3cd -
+changed	apps/cobaltite-cli/tests/shared_storage_cases.txt::shs-162-ibm#44186d74	IBM	messages	3 - cbf662 -	3 - ba048d -
+changed	apps/cobaltite-cli/tests/shared_storage_cases.txt::shs-163-ibm#247a79b3	IBM	messages	3 - c1f509 -	3 - 35802d -
+changed	apps/cobaltite-cli/tests/strings_cases.txt::STF-070#a0376217	MF	messages	3 - e288c2 -	3 - a56f55 -
+changed	apps/cobaltite-cli/tests/strings_cases.txt::STF-107#5f1685e4	MF	messages	3 - 2ab854 -	3 - 432565 -
+changed	apps/cobaltite-cli/tests/strings_cases.txt::STF-108#96ceaa62	MF	messages	3 - fc1145 -	3 - a4bb92 -
+changed	apps/cobaltite-cli/tests/strings_cases.txt::STF-250#79cef7cd	MF	messages	3 - 4c2c56 -	3 - c9a5bb -
+changed	apps/cobaltite-cli/tests/thread_cases.txt::THR-019#100108ec	MF	messages	refused - b9460a -	refused - af6862 -
+changed	apps/cobaltite-cli/tests/thread_cases.txt::THR-022#294b7fff	MF	messages	refused - c516b9 -	refused - d78742 -
+run results: 64165 programs, 59367 of them in the list, 291 changed, 1 vary by the list, in 260 s
+run results: left out, EXEC SQL, CICS or DL/I, which needs a description of the input: 2 FUJITSU, 87 GC, 5 HITACHI, 1 HITACHI64, 3903 IBM, 13 ISO:1985, 1196 MF, 2 MF:LEVEL-18, 1 MF:VC-12.0, 3 MF:VC-2.1, 2 MF:VC-2.3-U1, 5 MF:VC-2.3-U2, 13 RM
+run results: left out, a dialect which is not known: 1 IBM:6.5, 7 MF:, 1 MF:2.4, 3 MF:COBOL-3.2 on Windows, 8 MF:LEVEL-, 3 MF:NE-3.1 on Windows, 28 MF:VC-2., 2 MF:VC-2.1, MF:VC-2.2, 1 MF:VC-2.3 --rules MF, 1 MF:VC-2.3-U2-HF07, 2 MF:VC-2.3-U2-HF07 is a patch which is not listed: it is taken as MF:VC-2.3-U2, the release before it., 1 MF:VC-4.0 --rules MF, 1 MF:VC-5.0 --rules MF
+run results: left out, a dialect without rules: 715 ISO, 867 ISO:2002, 74 ISO:2014, 16 ISO:2023
+run results: left out, a version whose storage rules are not known: 5 FUJITSU:11, 18 FUJITSU:11.1, 8 FUJITSU:12, 4 FUJITSU:13, 5 IBM:4.2, 1 IBM:5.1, 2 IBM:5.2, 5 IBM:6.1, 6 IBM:6.2, 5 IBM:6.3, 771 MF:COBOL-3.2, 14 MF:LEVEL-1, 692 MF:LEVEL-10, 113 MF:LEVEL-11, 319 MF:LEVEL-12, 48 MF:LEVEL-13, 31 MF:LEVEL-14, 126 MF:LEVEL-15, 166 MF:LEVEL-19, 8 MF:LEVEL-2, 68 MF:LEVEL-20, 57 MF:LEVEL-21, 49 MF:LEVEL-22, 23 MF:LEVEL-23, 7 MF:LEVEL-3, 2 MF:LEVEL-4, 9 MF:LEVEL-5, 12 MF:LEVEL-6, 50 MF:LEVEL-7, 37 MF:LEVEL-8, 659 MF:LEVEL-9, 51 MF:NE-3.0, 97 MF:NE-3.1, 40 MF:NE-4.0, 42 MF:NE-5.0, 137 MF:NE-5.1, 313 MF:OC-4.1, 239 MF:SX-2.0, 197 MF:SX-2.2, 29 MF:SX-4.0-SP1, 371 MF:SX-4.0-SP2, 207 MF:SX-5.0, 118 MF:VC-10.0, 279 MF:VC-3.0, 174 MF:VC-4.0, 179 MF:VC-5.0, 75 MF:VC-6.0, 8 MF:VC-7.0, 16 MF:VC-8.0, 146 MF:VC-9.0
+run results: 289 programs of the list are in no test any more
+run results: the new list is /home/ubuntu/t/tmp/run-results.tsv
+run results: apps/cobaltite-cli/tests/guide_program_names.rs::a_contained_program_which_calls_its_own_name_hrlhlhclanu008: 39 gone, 129 new, 129 programs before and 219 now: other texts
+run results: apps/cobaltite-cli/tests/guide_program_names.rs::names_after_as_hrlhlhpdfx02: 39 gone, 129 new, 126 programs before and 216 now: other texts
+run results: apps/cobaltite-cli/tests/evaluate_when.rs::initialize_in_the_guide_hrlhlhpdf90b: 30 gone, 30 new, 40 programs before and 40 now: other texts
+run results: apps/cobaltite-cli/tests/guide_program_names.rs::as_with_the_name_of_another_program_hrlhlhpdfx02_hrlhlhclanu008: 26 gone, 86 new, 78 programs before and 138 now: other texts
+run results: apps/cobaltite-cli/tests/data_cases.rs::the_guide_on_first_values_in_java_hrlhlhpdf40r: 18 gone, 22 new, 27 programs before and 31 now: other texts
+run results: apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc: 18 gone, 18 new, 504 programs before and 504 now: other texts
+run results: apps/cobaltite-cli/tests/guide_directives.rs::values_which_came_with_a_version_hrcdrhcdir6q_guid_338e190e_hrcdrhcdir21: 18 gone, 18 new, 469 programs before and 469 now: other texts
+run results: apps/cobaltite-cli/tests/guide_program_names.rs::a_rule_file_without_the_rule_hrlhlhpdfx02: 16 gone, 43 new, 35 programs before and 62 now: other texts
+run results: apps/cobaltite-cli/tests/guide_program_names.rs::small_letters_with_case_hrcdrhcdir1r_hrlhlhclanu005: 14 gone, 0 new, 33 programs before and 122 now: other texts
+run results: apps/cobaltite-cli/tests/guide_program_names.rs::a_program_called_by_its_file_hrlhlhpdf804: 13 gone, 40 new, 31 programs before and 58 now: other texts
+run results: apps/cobaltite-cli/tests/guide_program_names.rs::a_routine_of_the_run_time_system_hrlhlhpdfc03: 13 gone, 46 new, 39 programs before and 72 now: other texts
+run results: apps/cobaltite-cli/tests/guide_program_names.rs::address_of_program_hrlhlhclanu045f012: 13 gone, 40 new, 30 programs before and 57 now: other texts
+run results: apps/cobaltite-cli/tests/guide_program_names.rs::arguments_with_case_hrcdrhcdir1r_hrlhlhclanu005: 13 gone, 40 new, 30 programs before and 57 now: other texts
+run results: apps/cobaltite-cli/tests/guide_program_names.rs::graph_with_case_hrcdrhcdir1r_hrlhlhclanu005: 13 gone, 40 new, 30 programs before and 57 now: other texts
+run results: apps/cobaltite-cli/tests/guide_program_names.rs::missing_and_active_programs_hrlhlhpdfc03_hrlhlhpdf805: 13 gone, 43 new, 39 programs before and 69 now: other texts
+run results: apps/cobaltite-cli/tests/guide_directives.rs::dialects_of_the_mainframe_hrcdrhcdirb5_hrcdrhcdir4z_hrcdrhcdir3o_guid_d16c5a95: 12 gone, 12 new, 140 programs before and 140 now: other texts
+run results: apps/cobaltite-cli/tests/guide_directives.rs::values_from_outside_the_source_hrcdrhcdir6q_hrcdrhcdir21_guid_338e190e_hhbuchcomp09: 12 gone, 12 new, 335 programs before and 335 now: other texts
+run results: apps/cobaltite-cli/tests/lint.rs::the_guide_on_a_parameter_of_the_container: 12 gone, 0 new, 28 programs before and 28 now: other texts
+run results: apps/cobaltite-cli/tests/graph_cases.rs::calls_of_a_pointer_beside_a_contained_program_hrlhlhclanu045f012_hrlhlhclanu008: 10 gone, 10 new, 166 programs before and 166 now: other texts
+run results: apps/cobaltite-cli/tests/guide_copybooks.rs::oldcopy_and_each_of_its_messages_hrcdrhcdir90_zzo1742953059363: 9 gone, 9 new, 13 programs before and 13 now: other texts
+run results: apps/cobaltite-cli/tests/guide_directives.rs::fp_rounding_by_version_hrcdrhcdir8r: 9 gone, 9 new, 238 programs before and 238 now: other texts
+run results: apps/cobaltite-cli/tests/lint.rs::the_guide_on_a_part_in_a_subscript_when_run: 9 gone, 9 new, 18 programs before and 18 now: other texts
+run results: apps/cobaltite-cli/tests/graph_cases.rs::two_copies_of_a_variable_table_hrlhlhpdf40f: 8 gone, 124 new, 788 programs before and 904 now: other texts
+run results: crates/cobaltite-semantics/tests/calls.rs::data_flow_of_a_call_by_its_letters_hrcdrhcdir1r_hrlhlhclanu005: 8 gone, 13 new, 8 programs before and 13 now: other texts
+run results: apps/cobaltite-cli/tests/arithmetic_cases.rs::the_guide_on_overlapping_operands_hrlhlhdpf60ru031: 6 gone, 18 new, 37 programs before and 49 now: other texts
+run results: apps/cobaltite-cli/tests/data_cases.rs::guide_on_data_descriptions: 6 gone, 6 new, 26 programs before and 26 now: other texts
+run results: apps/cobaltite-cli/tests/guide_assign.rs::several_names_and_a_qualified_name_hrlhlhpdf209_hrcdrhcdir1d: 6 gone, 6 new, 6 programs before and 6 now: other texts
+run results: apps/cobaltite-cli/tests/guide_copybooks.rs::the_messages_of_the_table_hrlhlhcomp02_hrcdrhcdir3g_hhbuchcomp0d: 6 gone, 6 new, 17 programs before and 17 now: other texts
+run results: apps/cobaltite-cli/tests/guide_directives.rs::alphabets_and_classes_with_native_ebcdic_hrlhlhpdf205_hrlhlhpdfc04_hrlhlhpdf406: 6 gone, 6 new, 78 programs before and 78 now: other texts
+run results: apps/cobaltite-cli/tests/guide_directives.rs::cobdir_with_several_folders_hhbuchcomp09_guid_bc811861: 6 gone, 6 new, 71 programs before and 71 now: other texts
+run results: apps/cobaltite-cli/tests/guide_directives.rs::order_of_native_ebcdic_udi084_hrcdrhcdir4i_hrlhlhacha01: 6 gone, 6 new, 72 programs before and 72 now: other texts
+run results: apps/cobaltite-cli/tests/guide_source_units.rs::the_copybook_of_the_guide_which_is_a_part_hrlhlhcomp02: 6 gone, 35 new, 13 programs before and 43 now: other texts
+run results: apps/cobaltite-cli/tests/data_cases.rs::guide_on_the_number_of_a_group_lrm_p141_hrlhlhdrmf01u909: 4 gone, 10 new, 168 programs before and 178 now: other texts
+run results: apps/cobaltite-cli/tests/arithmetic_cases.rs::the_guide_on_other_results: 3 gone, 12 new, 213 programs before and 225 now: other texts
+run results: apps/cobaltite-cli/tests/call_cases.rs::call_cases: 3 gone, 3 new, 14 programs before and 14 now: other texts
+run results: apps/cobaltite-cli/tests/contained_calls.rs::the_guide_shows_what_find_prints: 3 gone, 3 new, 8 programs before and 8 now: other texts
+run results: apps/cobaltite-cli/tests/guide_assign.rs::a_device_before_the_name_and_ufi029_hrlhlhpdf209_prdevc_lhpdf209: 3 gone, 3 new, 3 programs before and 3 now: other texts
+run results: apps/cobaltite-cli/tests/guide_assign.rs::an_item_without_a_name_bkfhfhnames005_hrenrhenvv01: 3 gone, 3 new, 6 programs before and 6 now: other texts
+run results: apps/cobaltite-cli/tests/guide_copybooks.rs::a_copy_which_is_not_done_stops_the_program_hrlhlhcomp02_hrlhlhcomp03_hrcdrhcdir93: 3 gone, 3 new, 5 programs before and 5 now: other texts
+run results: apps/cobaltite-cli/tests/guide_copybooks.rs::a_name_with_a_folder_hhbuchcomp0d: 3 gone, 3 new, 6 programs before and 6 now: other texts
+run results: 87 lines on what is gone and new, by test, are in /home/ubuntu/t/tmp/run-results-by-test.txt
+test results_of_run ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 35 filtered out; finished in 282.99s
+
+pool-run: sccache: Compile requests 177 Cache hits 128 Cache misses 7 Non-cacheable calls 36 
