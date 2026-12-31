@@ -1,0 +1,127 @@
+import { Badge, Button, Group, Select, Tooltip } from "@mantine/core";
+import { getRouteApi, Link } from "@tanstack/react-router";
+import { type CSSProperties, useState } from "react";
+import { useBoard } from "./api/client";
+import type { Board, Column, Card as Lane, TaskRow } from "./api/types";
+import { age, Blocked, choices, Delivery, Epic, hours, IdLink, Loaded, Person, personOf, PRIORITIES, ReadOnly, when } from "./ui";
+
+const route = getRouteApi("/board");
+export type BoardFilter = { person?: string; epic?: string; kind?: string; priority?: string };
+
+const over = (t: TaskRow) => t.category === "done" || t.category === "out";
+const fits = (t: TaskRow, i: Lane, f: BoardFilter) =>
+  (!f.person || personOf(t) === f.person) && (!f.epic || i.epic?.id === f.epic) && (!f.kind || t.kind.id === f.kind) && (!f.priority || i.priority === f.priority);
+
+function TaskCard({ task, issue, now }: { task: TaskRow; issue: Lane; now: number }) {
+  const flag = over(task) ? null : task.flag;
+  const working = task.category === "doing" || task.category === "review";
+  return (
+    <Link to="/task/$id" params={{ id: task.id }} className={flag ? "card flagged" : "card"}>
+      <span className="what">
+        <b>{task.kind.label}</b>
+        {issue.title}
+      </span>
+      {flag && <Blocked flag={flag} />}
+      <span className="foot">
+        <span>{task.id}</span>
+        {task.estimate_h != null && <span>{hours(task.estimate_h)}</span>}
+        {task.returned > 0 && !over(task) && <span className="returned">退回 {task.returned} 次</span>}
+        {working && task.since != null && (
+          <Tooltip label={`从 ${when(task.since)} 起`}>
+            <span>{age(task.since, now)}</span>
+          </Tooltip>
+        )}
+        <Person task={task} />
+      </span>
+    </Link>
+  );
+}
+
+function LaneRow({ issue, tasks, columns, open, toggle, now }: { issue: Lane; tasks: TaskRow[]; columns: Column[]; open: boolean; toggle: () => void; now: number }) {
+  return (
+    <section className="lane" aria-label={issue.issue}>
+      <div className="head">
+        <button type="button" className="fold" aria-expanded={open} aria-label={`${open ? "折叠" : "展开"} ${issue.issue}`} onClick={toggle} />
+        <IdLink id={issue.issue} />
+        <span className="name" title={issue.title}>{issue.title}</span>
+        {issue.epic && <Epic epic={issue.epic} />}
+        <span className="count">
+          {issue.delivery && <Delivery id={issue.delivery} />}
+          {issue.not_pushed && "未推送"}
+          {issue.estimate_h != null && (
+            <Tooltip label="整个事项的估算">
+              <Badge variant="light" color="gray" tt="none">{hours(issue.estimate_h)}</Badge>
+            </Tooltip>
+          )}
+          完成 {issue.tasks.filter(over).length} / {issue.tasks.length}
+        </span>
+      </div>
+      {open && (
+        <div className="cells">
+          {columns.map((c) => (
+            <div className="cell" key={c.column} role="group" aria-label={c.label}>
+              {tasks.filter((t) => c.states.includes(t.state)).map((t) => <TaskCard key={t.id} task={t} issue={issue} now={now} />)}
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
+export function BoardView({ data, filter, set }: { data: Board; filter: BoardFilter; set: (f: BoardFilter) => void }) {
+  // What the user folded or opened himself; else a lane is open while something of it is left to do.
+  const [open, setOpen] = useState<Record<string, boolean>>({});
+  const isOpen = (i: Lane) => open[i.issue] ?? !i.tasks.every(over);
+  const all = data.cards.flatMap((i) => i.tasks);
+  const lanes = data.cards.map((issue) => ({ issue, tasks: issue.tasks.filter((t) => fits(t, issue, filter)) })).filter((l) => l.tasks.length);
+  const visible = lanes.flatMap((l) => l.tasks);
+  const anyOpen = lanes.some((l) => isOpen(l.issue));
+  const people = [...new Set(all.map(personOf).filter((p) => p != null))].sort();
+  const { scope } = data;
+  return (
+    <main className="page" style={{ "--n": data.columns.length } as CSSProperties}>
+      <div className="title">
+        <h1>{scope.sprint ? `Sprint ${scope.sprint}` : "Sprint 看板"}</h1>
+        {scope.from != null && scope.to != null && (
+          <span className="muted">
+            {when(scope.from)} 到 {when(scope.to)}
+          </span>
+        )}
+        <ReadOnly head={data.head} />
+      </div>
+      {scope.goal && <p>目标：{scope.goal}</p>}
+      {!scope.sprint && (
+        <p className="muted">
+          没有进行中的 Sprint。这里是已经开始的 {data.cards.length} 个事项，还没开始的 {scope.waiting} 个在<Link to="/backlog">待办清单</Link>。
+        </p>
+      )}
+      <Group gap="xs" mb="sm">
+        <Select size="xs" aria-label="成员" placeholder="所有成员" clearable searchable data={people} value={filter.person ?? null} onChange={(v) => set({ ...filter, person: v ?? undefined })} />
+        <Select size="xs" aria-label="大目标" placeholder="所有大目标" clearable data={choices(data.cards.map((i) => i.epic))} value={filter.epic ?? null} onChange={(v) => set({ ...filter, epic: v ?? undefined })} />
+        <Select size="xs" aria-label="作业" placeholder="所有作业" clearable data={choices(all.map((t) => t.kind))} value={filter.kind ?? null} onChange={(v) => set({ ...filter, kind: v ?? undefined })} />
+        <Select size="xs" aria-label="优先级" placeholder="所有优先级" clearable data={PRIORITIES} value={filter.priority ?? null} onChange={(v) => set({ ...filter, priority: v ?? undefined })} />
+        <Button size="xs" variant="subtle" color="gray" ml="auto" onClick={() => setOpen(Object.fromEntries(data.cards.map((i) => [i.issue, !anyOpen])))}>
+          {anyOpen ? "全部折叠" : "全部展开"}
+        </Button>
+      </Group>
+      <div className="cells columns">
+        {data.columns.map((c) => (
+          <h2 key={c.column}>
+            {c.label} <span>{visible.filter((t) => c.states.includes(t.state)).length}</span>
+          </h2>
+        ))}
+      </div>
+      {lanes.map(({ issue, tasks }) => (
+        <LaneRow key={issue.issue} issue={issue} tasks={tasks} columns={data.columns} now={data.head.read_at} open={isOpen(issue)} toggle={() => setOpen({ ...open, [issue.issue]: !isOpen(issue) })} />
+      ))}
+      {!lanes.length && <p className="muted">没有符合条件的任务。</p>}
+    </main>
+  );
+}
+
+export function BoardPage() {
+  const filter = route.useSearch();
+  const go = route.useNavigate();
+  return <Loaded query={useBoard()}>{(data) => <BoardView data={data} filter={filter} set={(search) => go({ search, replace: true })} />}</Loaded>;
+}

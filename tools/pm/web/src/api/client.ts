@@ -1,0 +1,53 @@
+import { useQuery } from "@tanstack/react-query";
+import type { Backlog, Board, Issue, WorkflowAnswer } from "./types";
+
+export class ApiError extends Error {
+  constructor(
+    public status: number,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+async function get<T>(path: string): Promise<T> {
+  let answer: Response;
+  try {
+    answer = await fetch(path);
+  } catch {
+    throw new ApiError(0, "服务没有回应");
+  }
+  const body = await answer.json().catch(() => null);
+  if (!answer.ok || !body) throw new ApiError(answer.status, body?.message ?? `服务回答 ${answer.status}`);
+  return body as T;
+}
+
+/** The backlog comes in parts of 100; the filters of the screen need the whole. */
+async function wholeBacklog(): Promise<Backlog> {
+  const first = await get<Backlog>("/api/backlog");
+  let { after } = first.backlog;
+  const issues = [...first.backlog.issues];
+  while (after) {
+    const next: Backlog = await get<Backlog>(`/api/backlog?after=${encodeURIComponent(after)}`);
+    issues.push(...next.backlog.issues);
+    after = next.backlog.after === after ? null : next.backlog.after;
+  }
+  return { ...first, backlog: { count: first.backlog.count, after: null, issues } };
+}
+
+/** Asked again every 5 seconds until the events of DESIGN.md 7.5 are there; an equal answer draws nothing anew. */
+const live = <T,>(key: string, queryFn: () => Promise<T>) => ({
+  queryKey: [key],
+  queryFn,
+  refetchInterval: 5000,
+  retry: (n: number, e: Error) => n < 2 && !(e instanceof ApiError && e.status === 404),
+});
+
+const BOARD = "/api/board?sprint=running&show=issues";
+export const useBoard = () => useQuery(live(BOARD, () => get<Board>(BOARD)));
+export const useBacklog = () => useQuery(live("/api/backlog", wholeBacklog));
+export const useWorkflow = () => useQuery(live("/api/workflow", () => get<WorkflowAnswer>("/api/workflow")));
+export const useIssue = (id: string) => {
+  const path = `/api/issues/${encodeURIComponent(id)}`;
+  return useQuery(live(path, () => get<Issue>(path)));
+};

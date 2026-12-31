@@ -1,0 +1,121 @@
+import { Badge, Button, Group, Select, TextInput, Tooltip } from "@mantine/core";
+import { getRouteApi } from "@tanstack/react-router";
+import { type ReactNode, useState } from "react";
+import { useBacklog } from "./api/client";
+import type { Backlog, IssueRow } from "./api/types";
+import { Blocked, choices, Delivery, Epic, hours, IdLink, Loaded, Person, PRIORITIES, PRIORITY, READ_ONLY, ReadOnly, State, useLabels, when } from "./ui";
+
+const route = getRouteApi("/backlog");
+export type BacklogFilter = { q?: string; epic?: string; priority?: string; state?: string };
+const PART = 50;
+
+const fits = (i: IssueRow, f: BacklogFilter) =>
+  (!f.q || `${i.id} ${i.title}`.toLowerCase().includes(f.q.toLowerCase())) && (!f.epic || i.epic?.id === f.epic) && (!f.priority || i.priority === f.priority) && (!f.state || i.state === f.state);
+
+function Row({ issue }: { issue: IssueRow }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <div className="row" data-issue={issue.id}>
+        <button type="button" className="fold" aria-expanded={open} aria-label={`${open ? "折叠" : "展开"} ${issue.id}`} onClick={() => setOpen(!open)} />
+        <IdLink id={issue.id} />
+        <span className="name" title={issue.title}>
+          <IdLink id={issue.id}>{issue.title}</IdLink>
+          {issue.flag && <Blocked flag={issue.flag} />}
+        </span>
+        <span>{issue.epic && <Epic epic={issue.epic} />}</span>
+        <span>{issue.delivery && <Delivery id={issue.delivery} />}</span>
+        <State id={issue.state} category={issue.category} notPushed={issue.not_pushed} />
+        <span className="muted">{issue.priority && `优先级${PRIORITY[issue.priority] ?? issue.priority}`}</span>
+        <span className="num">{hours(issue.estimate_h)}</span>
+      </div>
+      {open &&
+        issue.tasks.map((t) => (
+          <div className="row sub" key={t.id}>
+            <span />
+            <IdLink id={t.id} />
+            <span>{t.kind.label}</span>
+            <State id={t.state} category={t.category} />
+            <Person task={t} />
+          </div>
+        ))}
+      {open && !issue.tasks.length && <p className="none">没有作业记录。</p>}
+    </>
+  );
+}
+
+function Block({ title, note, issues, action, empty }: { title: string; note?: string; issues: IssueRow[]; action?: ReactNode; empty: string }) {
+  const [limit, setLimit] = useState(PART);
+  const left = issues.length - limit;
+  return (
+    <section className="block" aria-label={title}>
+      <div className="head">
+        <h2>{title}</h2>
+        {note && <span className="muted">{note}</span>}
+        <span className="muted">{issues.length} 个事项</span>
+        <span className="end">
+          <Tooltip label="估算合计">
+            <Badge variant="light" color="gray" tt="none">{hours(issues.reduce((n, i) => n + (i.estimate_h ?? 0), 0))}</Badge>
+          </Tooltip>
+          {action}
+        </span>
+      </div>
+      <div className="rows">
+        {issues.slice(0, limit).map((i) => <Row key={i.id} issue={i} />)}
+        {!issues.length && <p className="none">{empty}</p>}
+      </div>
+      {left > 0 && (
+        <Button size="xs" variant="subtle" color="gray" mt={6} onClick={() => setLimit(limit + PART)}>
+          再显示 {Math.min(PART, left)} 个，还有 {left} 个
+        </Button>
+      )}
+    </section>
+  );
+}
+
+const SPRINT: Record<string, string> = { running: "进行中", next: "下一个", planned: "计划中", closed: "已结束", cancelled: "已取消" };
+
+export function BacklogView({ data, filter, set }: { data: Backlog; filter: BacklogFilter; set: (f: BacklogFilter) => void }) {
+  const { state } = useLabels();
+  const fit = (l: IssueRow[]) => l.filter((i) => fits(i, filter));
+  const all = [...data.sprints.flatMap((s) => s.issues), ...data.backlog.issues];
+  return (
+    <main className="page">
+      <div className="title">
+        <h1>待办清单</h1>
+        <ReadOnly head={data.head} />
+      </div>
+      <Group gap="xs" mb="sm">
+        <TextInput size="xs" w={240} aria-label="过滤" placeholder="编号或标题" value={filter.q ?? ""} onChange={(e) => set({ ...filter, q: e.currentTarget.value || undefined })} />
+        <Select size="xs" aria-label="大目标" placeholder="所有大目标" clearable data={choices(all.map((i) => i.epic))} value={filter.epic ?? null} onChange={(v) => set({ ...filter, epic: v ?? undefined })} />
+        <Select size="xs" aria-label="状态" placeholder="所有状态" clearable data={choices(all.map((i) => ({ id: i.state, label: state(i.state) })))} value={filter.state ?? null} onChange={(v) => set({ ...filter, state: v ?? undefined })} />
+        <Select size="xs" aria-label="优先级" placeholder="所有优先级" clearable data={PRIORITIES} value={filter.priority ?? null} onChange={(v) => set({ ...filter, priority: v ?? undefined })} />
+      </Group>
+      {data.sprints.map((s) => (
+        <Block
+          key={s.id}
+          title={`Sprint ${s.id}`}
+          note={[SPRINT[s.state] ?? s.state, `${when(s.from)} 到 ${when(s.to)}`, s.goal && `目标：${s.goal}`].filter(Boolean).join("，")}
+          issues={fit(s.issues)}
+          empty={s.issues.length ? "没有符合条件的事项。" : data.head.mode === "mirror" ? "还没有选事项。切换之后，可以从下面拖进来。" : "还没有选事项。"}
+          action={
+            <Tooltip label={READ_ONLY}>
+              <span>
+                <Button size="xs" variant="default" disabled>
+                  {s.goal ? "改目标" : "写目标"}
+                </Button>
+              </span>
+            </Tooltip>
+          }
+        />
+      ))}
+      <Block title="待办" issues={fit(data.backlog.issues)} empty="没有符合条件的事项。" />
+    </main>
+  );
+}
+
+export function BacklogPage() {
+  const filter = route.useSearch();
+  const go = route.useNavigate();
+  return <Loaded query={useBacklog()}>{(data) => <BacklogView data={data} filter={filter} set={(search) => go({ search, replace: true })} />}</Loaded>;
+}
