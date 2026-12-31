@@ -201,3 +201,6 @@ run design/sub1.cbl gc: design/sub1.cbl:20:23: the address of B1 cannot be set: 
 run design/ls_redef.cbl ibm: design/ls_redef.cbl:10:23: not supported: setting the address of B, as it has REDEFINES|
 run design/ls_redef.cbl mf: design/ls_redef.cbl:10:23: not supported: setting the address of B, as it has REDEFINES|
 run design/ls_redef.cbl gc: design/ls_redef.cbl:10:23: not supported: setting the address of B, as it has REDEFINES|
+run design/byref_plain_d.cbl ibm (FREE): A abcd D WXYZ|
+run design/byref_plain_d.cbl mf (FREE): A abcd D WXYZ|
+run design/byref_plain_d.cbl gc (FREE): A abcd D 1234|

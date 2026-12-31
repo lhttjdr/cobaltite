@@ -692,11 +692,11 @@ T1202.3	T1202	phase	实装	todo			3
 T1202.4	T1202	phase	测试	todo			3
 T1145.3	T1145	phase	实装	done	runtime-engineer		1
 T1145.4	T1145	phase	测试	done	runtime-engineer		1
-T1146		task	MF：外部浮点数据	doing		6	0
+T1146		task	MF：外部浮点数据	merge-queue		6	0
 T1146.1	T1146	phase	调查	done	task-investigator		1
 T1146.2	T1146	phase	设计	done	internal-designer		1
 T1146.3	T1146	phase	实装	done	runtime-engineer		1
-T1146.4	T1146	phase	测试	doing	runtime-engineer		1
+T1146.4	T1146	phase	测试	done	runtime-engineer		1
 T1147		task	数据描述：编译版与 Java 仍拒绝	todo		4	0
 T1147.1	T1147	phase	调查	todo			1
 T1147.2	T1147	phase	设计	todo			1

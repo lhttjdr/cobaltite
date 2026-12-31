@@ -6,6 +6,7 @@ state: blocked
 priority: high
 size: XL
 estimate_h: 20.5
+batch: 306
 depends: [T0614, T1251]
 claims: []
 progress: 5

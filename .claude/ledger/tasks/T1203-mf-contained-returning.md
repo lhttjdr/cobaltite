@@ -34,6 +34,7 @@ Valid code refused: crates/cobaltite-ir/src/calls.rs:572; HRLHLHDPF602, HRLHLHPD
 
 - 2026-12-31 13:20 runtime-engineer: merged origin/main (7422a14af, batch 305) into t1203-returning; conflicts resolved (main already has most of the patch via join/T1187, kept main's newer code, our diffs left in graph/calls.rs args loop, ir, uses, ids, tests, docs); c1925dea6.
 - 2026-12-30 18:06 runtime-engineer: review 1 answered: words of `parameter`, RETURNING of an item below level 01 (CALLS-1551), the graph of one program. Patch against the state merged into b303try: ~/.cobaltite/scratch-moved/T1203/code/round1.patch. cargo check without warning, docs tests green, no test run.
+- 2026-12-31 14:10 runtime-engineer: code review round 3 returned; fixed design/calls.md (CALLS-1551 in Cases, format conclusion, 1024 test, Java check_returned_is_there), guide sentence and dialects (en/zh/ja), row CALLS-1551 wording, selfcheck lines and IR control lines, task Affected section; no code change.
 - 2026-12-31 13:58 runtime-engineer: precheck ok (1489 s): commit/text/check/clippy/rules/results/tests; tests: call_cases graph lint three_ways 195 passed, java micro_focus 166, semantics lib 46, graph lib 44, ir lib 24, rules 46. Self-check: selfcheck/T1203-code.tsv; logs selfcheck/T1203-logs/. Submitted code at gate.
 - 2026-12-31 13:32 runtime-engineer: squashed branch onto 118f80ca7 (merge of origin/main at 7422a14af/118f80ca7 into t1203): one commit 794f0fb42. Tests in pool: contained_cases 96 programs ok, cobaltite-java (micro_focus, files_and_calls, nested_and_shared, recursion) ok, cobaltite-semantics ok, interp prototypes/conventions ok, cli lib analyze ok, lint/graph/graph_cases/graph_warnings/analyze_output/analyze_sources/semantics/check_for/library_routines/json ok; lint parameters_which_are_items_of_another_program fixed for main's check --json --for run and green in run 2. Precheck on 794f0fb42 against 118f80ca7: commit/text/check/clippy/rules/results ok; tests step (full three_ways, triggered by selection.rs) running.
 
@@ -57,7 +58,12 @@ Committed 794f0fb42 on t1203-returning, one commit on 118f80ca7 (batch 305 + led
 - Tests: `contained_cases.txt` (96 programs, run/compiled/Java, CALLS-1520 to 1547), three in `lint.rs`, two in `graph.rs` (CALLS-1501 to 1516, 1545, 1548 to 1551), RHOUT turned round in `cobaltite-java/tests/micro_focus.rs`. CALLS-1537 is Java yes and ok (T1215 in main); CALLS-1551 names MF, IBM, GC, RM.
 - Docs: design/calls.md, design/cases/calls.tsv (CALLS-1500 to 1551), docs/using/other-results.md, docs/using/json.md, docs/dialects/compatibility/README.md, docs/ai/graph-export/units.md, docs/evidence/micro-focus.md (web in English, Japanese and Chinese), en, zh, ja.
 - Precheck on 794f0fb42 against 118f80ca7: ok (1489 s); commit ok, text ok, check ok, clippy ok, rules ok, results ok, tests ok; call_cases graph lint three_ways 195 passed 0 failed (3 ignored), java micro_focus 166, semantics lib 46, graph lib 44, ir lib 24, rules 46. No Changed-results.
+- Affected: none that ran before stop or change; see ## Affected. Guide docs/using/other-results.md (en, zh, ja).
 - Notes: B5 done (ja/zh search recorded); the old note about no PASSES for RETURNING/GIVING of RM, GC, IBM is resolved on main by T1187.
+
+## Affected
+
+- Programs which ran before and now stop or give another result: none. Programs with an item of a program around in the header of a contained program (USING, RETURNING, GIVING, CHAINING) crashed before and are refused before the run with the message and remedy in docs/using/other-results.md; Micro Focus programs with RETURNING in the header of a contained program were refused and now run as a separate one. Guide: docs/using/other-results.md, section "A parameter which is an item of the program around it" (zh/ja too), tested in four dialects.
 
 ## Notes for others
 

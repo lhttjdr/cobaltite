@@ -12,6 +12,7 @@ started: 2026-12-31 07:19
 updated: 2026-12-31 13:10
 worktree: /home/demo/Workspaces/koopa-rs-t0613
 branch: t0613
+batch: 306
 depends: T0589
 claims: OpenTP1 runtime (native)
 kind: code

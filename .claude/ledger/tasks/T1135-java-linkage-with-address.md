@@ -10,6 +10,7 @@ actual_min: 55
 owner: java-engineer
 worktree:
 branch:
+batch: 306
 depends: [T1009, T1017]
 claims: []
 commits: [8bb984189, 91d8735b5]

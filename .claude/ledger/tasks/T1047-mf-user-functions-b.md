@@ -9,6 +9,7 @@ estimate_h: 9.5
 owner: runtime-engineer
 worktree: /home/demo/Workspaces/koopa-rs-t1047
 branch: t1047
+batch: 306
 depends: [T0966]
 claims:
   - crates/cobaltite-semantics/src/user_functions.rs

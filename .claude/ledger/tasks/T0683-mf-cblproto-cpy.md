@@ -9,6 +9,7 @@ size: S
 estimate_h: 0.5
 actual_min: 121
 progress: 100
+batch: 306
 depends: [T0679]
 worktree: /home/demo/Workspaces/koopa-rs-t0683
 branch: t0683

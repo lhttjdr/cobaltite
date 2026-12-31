@@ -9,6 +9,7 @@ estimate_h: 6
 owner: runtime-engineer
 worktree: /home/demo/Workspaces/koopa-rs-t1134
 branch: t1134
+batch: 306
 depends: [T0886]
 commits: [5db8ee577, f59b6736e, 63f0b5678, 9521db138, 11eccf766, e52bcde78, 5d7e9aee9, e2a1bf8bb, 91d6202f5, 86d2ec797, 08bdb4e13, cb3ed3728, 3ea92185f, d1619c626]
 claims: []

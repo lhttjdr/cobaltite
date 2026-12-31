@@ -7,6 +7,7 @@ priority: high
 size: S
 estimate_h: 2
 actual_min: 41
+batch: 306
 depends: [T1257]
 claims: []
 progress: 50

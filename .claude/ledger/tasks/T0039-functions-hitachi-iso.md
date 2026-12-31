@@ -12,6 +12,7 @@ started: 2026-12-25 18:14
 finished:
 worktree:
 branch:
+batch: 306
 depends: []
 claims:
 evidence: []

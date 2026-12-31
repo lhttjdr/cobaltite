@@ -11,6 +11,7 @@ worktree: /home/demo/Workspaces/koopa-rs-t1146
 branch: t1146
 started: 2026-12-31 07:19
 finished: 2026-12-31 12:41
+batch: 306
 depends: []
 claims:
   - crates/cobaltite-runtime/src

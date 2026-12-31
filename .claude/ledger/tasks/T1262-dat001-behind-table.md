@@ -7,6 +7,7 @@ priority: high
 size: M
 estimate_h: 4.5
 parent: T1187
+batch: 306
 depends: [T1187]
 claims: []
 progress: 45

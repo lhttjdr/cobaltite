@@ -72,9 +72,12 @@ function kanban(T, S, ui) {
       (shut ? '' : kanbanCols(L, S, ui, key)) + '</section>';
   };
   const sprints = batches.filter(b => b !== ''), back = batches.includes('') ? T.filter(t => !t.batch) : [];
-  return `<section class="layer"><h2>冲刺（Sprint / 批次）<small>${sprints.reduce((a, b) => a + T.filter(t => t.batch === b).length, 0)} 个</small></h2>` +
-    (sprints.length ? sprints.map(group).join('') : '<p class="note">没有批次</p>') + '</section>' +
-    `<section class="layer layer-backlog"><h2>Backlog（未进冲刺）<small>${back.length} 个</small></h2>` + (back.length ? group('') : '<p class="note">没有未分配的任务</p>') + '</section>';
+  const shutS = cols.has('sprints') ? true : !opened.has('sprints') && false;
+  const shutB = cols.has('backlog') ? true : !opened.has('backlog');
+  return `<section class="layer"><h2><button class="tw" data-toggle="sprints">${shutS ? '▸' : '▾'}</button>Sprints（冲刺）<small>${sprints.length} 个批次，${sprints.reduce((a, b) => a + T.filter(t => t.batch === b).length, 0)} 个任务</small></h2>` +
+    (shutS ? '' : (sprints.length ? sprints.map(group).join('') : '<p class="note">没有批次</p>')) + '</section>' +
+    `<section class="layer layer-backlog"><h2><button class="tw" data-toggle="backlog">${shutB ? '▸' : '▾'}</button>Backlog（待办池）<small>${back.length} 个</small></h2>` +
+    (shutB ? '' : (back.length ? kanbanCols(back, S, ui, 'backlog') : '<p class="note">没有待办任务</p>')) + '</section>';
 }
 
 // What a task did when: a part for each hand-in and each review; before the first record of a loop only "in work" is known.

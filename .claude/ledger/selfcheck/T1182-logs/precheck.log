@@ -1,3 +1,4 @@
-pool-run: no place for a run on i-0093dd7053ef96046; waiting
-pool-run: running now
-pool-run: a run of t1182-cics-dli is still under way on the machine; waiting
+pool-run: took i-001216566d0cecb48 (2 other runs there)
+pool-run: t1182-r2 starts from the build of none
+commit   ok        1 s
+text     ok       20 s

@@ -10,6 +10,7 @@ owner: runtime-engineer
 worktree: /home/demo/Workspaces/koopa-rs-t1150
 branch: t1150
 parent: T1223
+batch: 306
 depends: [T0997, T1149, T1223]
 claims: []
 commits: [eded90289, 528331864, af394082b]

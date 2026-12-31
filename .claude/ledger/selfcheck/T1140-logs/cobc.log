@@ -56,3 +56,5 @@ gc/g_based_redef.cbl:16: error: 'b' BASED not allowed with REDEFINES
 run: |
 == design/a_group_b1b2
 run: B1 12 B2 34|
+== design/byref_plain_d
+run: A abcd D 1234|

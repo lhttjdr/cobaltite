@@ -10,6 +10,7 @@ actual_min: 55
 owner: runtime-engineer
 worktree: /home/demo/Workspaces/koopa-rs-t1144
 branch: t1144
+batch: 306
 depends: [T0966, T1126]
 evidence: []
 claims:
@@ -25,7 +26,7 @@ claims:
   - docs/using/functions.md
 progress: 45
 started: 2026-12-31 12:50
-updated: 2026-12-31 13:13
+updated: 2026-12-31 14:03
 kind: code
 phases: [study, design, code, unit]
 ---
@@ -57,6 +58,7 @@ T1144 = slices 1+2 of studies/T1144.md: condition split (one End::Branch per sim
 - 2026-12-31 13:14 → 13:37 internal-designer (23 min)
 - 2026-12-31 13:47 → 13:54 internal-designer (7 min)
 - 2026-12-31 13:54 → 13:58 internal-designer (4 min)
+- 2026-12-31 14:03 → (open) runtime-engineer
 
 ## Where it stands (design loop)
 - Committed on t1144: bd2ebf859, round 1 fix 69d560d2a, round 2 fix 420d609b8: design/mf-user-functions.md (Conditions (slice 4): split Shape, prepared/emitted activations, EVALUATE without points incl. TRUE/FALSE/ANY, WHEN OTHER, bodyless groups, partial expressions, subject hold once, gate rules for PERFORM/SEARCH, narrow computes_only, refusals, tests) and design/cases/mf-user-functions.tsv rows updated.
