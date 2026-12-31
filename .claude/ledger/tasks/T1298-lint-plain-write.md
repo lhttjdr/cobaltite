@@ -30,6 +30,7 @@ Proposed by the code review of T1217 (2026-12-31): the bytes of such files chang
 - 2026-12-31 16:38 feasibility-checker: check of the study done
 - 2026-12-31 16:39 → 2026-12-31 16:54 internal-designer: design
 - 2026-12-31 16:59 → 2026-12-31 17:04 internal-designer: design, round 2 (from the return)
+- 2026-12-31 17:05 → (open) engineer: code
 
 ## Result
 
