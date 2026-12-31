@@ -4083,7 +4083,8 @@ fn pipe_of(name: &str, value: &str, windows: Option<bool>, version: MappingVersi
 /// - while COBDATA is set, a path without a separator, or any path with DIALECT"ACU", which puts a sub-path after the
 ///   locations of COBDATA too: the pages do not tell whether COBDATA applies to the paths of a list (HRENRHENVV01);
 /// - a file which is in no path of a list with an empty last entry, as `dd_dir=/a/b;/c/d;` of the page, but at the name
-///   without the listed element: that entry may stand for the current directory, which the page does not tell.
+///   without the listed element: that entry may stand for the current directory, which the page does not tell (for
+///   Object COBOL 4.1 its 2.3.1 is named, and COBDATA messages name its 2.3.1 and 2.3.7).
 fn listed_path(
     name: &str,
     mapped: Mapped,
@@ -4157,10 +4158,12 @@ const OUTPUT_OF_LISTS: &str = "Net Express 3.0 to 4.0 and Server Express 1.0 to 
 
 /// Whether OPEN OUTPUT (or SORT GIVING) of `version` looks for the file in the paths of a list without SEARCHONCREATE
 /// (see [`listed_path`]): it does in Net Express 3.0 to 4.0 and Server Express 1.0 to 2.2 (3.3.1 of their fhname), so
-/// at level 11 too; it does not from Server Express 4.0 SP2 and Net Express 5.0 on (fhname of 4.0 SP2, BKFHFHNAMES009
-/// of Visual COBOL 2.3 Update 2 and 11.0). None where the version may be either: level 12 (Net Express 4.0 or 5.0),
-/// Server Express 4.0 SP1, whose English File Handling is on no mirror, and the levels before 10. Object COBOL 4.1 and
-/// COBOL 3.2 do not come here: their mapping refuses lists or has its own (`mapping_value`, `cobol32_path`).
+/// at level 11 too, and in Object COBOL 4.1 (2.3.1 of fhname: "For files opened I/O, OUTPUT, or EXTEND, if the file is
+/// not found on any part of the path, it will be created in the first directory in the search sequence"); it does not
+/// from Server Express 4.0 SP2 and Net Express 5.0 on (fhname of 4.0 SP2, BKFHFHNAMES009 of Visual COBOL 2.3 Update 2
+/// and 11.0). None where the version may be either: level 12 (Net Express 4.0 or 5.0), Server Express 4.0 SP1, whose
+/// English File Handling is on no mirror, and the levels before 10. COBOL 3.2 does not come here: its mapping has its
+/// own (`cobol32_path`).
 fn output_searched(version: MappingVersion) -> Option<bool> {
     match version {
         MappingVersion::NetExpress | MappingVersion::ServerExpress | MappingVersion::Level11 | MappingVersion::ObjectCobol => Some(true),
@@ -4413,13 +4416,13 @@ const LEVEL_10: &str = "level 10 is COBOL 3.2 or Object COBOL 4.1, and does not 
 ///   ("it will be created in the first directory in the search sequence"; "If no file is found, the first directory
 ///   is used if a file is to be created", p. 72 of Vol 2).
 /// - ASSIGN TO EXTERNAL: "only the last element of the file-name following the final hyphen is significant", and after
-///   dd_ and cobconfig come "$filename environment variables", then "file-name literals" (the variable without
-///   `dd_`). A hyphenated name which nothing maps is refused, as the page does not tell what is opened then, and so is
-///   one whose `$` variable is set, of which the page tells nothing more.
-/// - `$` first "forces the system to attempt to map the specified file": by dd_ and the name, and without it "a "file
-///   not found" condition", status 35, "and does not search for the unmapped file-name". The page then names the
-///   variable "$file1", without telling what it holds: a name with that variable, or the name alone, set is refused.
-///   It is "supported only when mapping is to a file-name", so a path list is refused.
+///   dd_ and cobconfig come "$filename environment variables" (the variable `$<name>`), then "file-name literals" (the
+///   variable without `dd_`). A hyphenated name which nothing maps is refused, as the page does not tell what is
+///   opened then.
+/// - `$` first "forces the system to attempt to map the specified file": by dd_ and `$file1`, and without them a "file
+///   not found" condition, status 35, and "does not search for the unmapped file-name". `file1` alone set while they
+///   are not is refused (the page does not look for it, later pages do). It is "supported only when mapping is to a
+///   file-name": a path list, pipe or `&` in its value is refused with the sentence of p. 51.
 /// - Without a variable, COBDATA (":directory:directory...", which "must begin with a colon"): the name after each
 ///   directory, the first which can be read, or else the first, which is the current one.
 /// - Refused: `%NLS%`, `&` (index and data apart), the pipes `<`, `>` and `|`, which are not done here.
