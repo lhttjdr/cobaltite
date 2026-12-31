@@ -8,7 +8,7 @@
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
-use cobaltite_core::data::{Data, NodeName, Replaced};
+use cobaltite_core::data::{Data, NodeName, Replaced, Report, SourceLine};
 use cobaltite_core::trees::{constant_of_directive, Tree};
 
 use super::conditional_values::{self as values, Quotients, Value as Typed};
@@ -61,6 +61,7 @@ struct Block {
     branch: Branch,
     /// The directive which starts it, with its place.
     opened: String,
+    place: Option<SourceLine>,
     kind: Kind,
     /// The copybook which it is in.
     copybook: Option<Rc<Replaced>>,
@@ -125,9 +126,11 @@ struct OfMicroFocus {
 pub struct ConditionalCompilation {
     micro_focus: Option<OfMicroFocus>,
     /// What is refused, each with its place.
-    problems: Vec<String>,
+    problems: Vec<Report>,
+    /// See [`ConditionalCompilation::lines_not_done`].
+    not_done: Vec<SourceLine>,
     /// See [`ConditionalCompilation::told`].
-    told: Vec<String>,
+    told: Vec<Report>,
     variables: HashMap<String, Value>,
     /// The symbols of Pro*COBOL, of EXEC ORACLE DEFINE, of its option DEFINE= and of `--define`: only IFDEF and IFNDEF ask for them. No
     /// page of Micro Focus has them among what `$IF` and `>>IF` know (HRLHLHCOMP0N, GUID-1A4F8633).
@@ -226,9 +229,9 @@ impl ConditionalCompilation {
             }
             "elseIf" => {
                 let holds = if self.asks() { self.condition_of(directive, &kind) } else { Some(false) };
-                self.next_branch(holds);
+                self.next_branch(directive, holds);
             }
-            "else" => self.next_branch(Some(true)),
+            "else" => self.next_branch(directive, Some(true)),
             "endIf" | "end" | "endEvaluate" => {
                 self.blocks.pop();
             }
@@ -247,7 +250,7 @@ impl ConditionalCompilation {
             }
             "when" => {
                 let holds = if self.asks() { self.when(directive, &kind) } else { Some(false) };
-                self.next_branch(holds);
+                self.next_branch(directive, holds);
             }
             "display" if self.is_active() && self.micro_focus.is_some() => self.display(directive, &kind),
             "define" if self.is_active() => self.define_from(directive, &kind),
@@ -274,7 +277,7 @@ impl ConditionalCompilation {
         if !is_version {
             let place = shown(directive);
             let place = place.split(": $").next().unwrap_or(&place);
-            self.told.push(format!("{place}: $DISPLAY: {text}"));
+            self.told.push(Report { text: format!("{place}: $DISPLAY: {text}"), line: place_of(directive) });
         }
     }
 
@@ -323,7 +326,7 @@ impl ConditionalCompilation {
             Some(block) => Some(format!("the innermost block there is \"{}\", which it does not go with", block.opened)),
             None if kind == Kind::Dollar => {
                 // "The line was ignored" (ngz1742953186086 of the messages of Visual COBOL 12.0).
-                self.told.push(format!("{}: COBCH0650 No matching $IF - ignored", shown(directive)));
+                self.told.push(Report { text: format!("{}: COBCH0650 No matching $IF - ignored", shown(directive)), line: place_of(directive) });
                 None
             }
             None => Some("it has no >>IF or >>EVALUATE to go with (GUID-FA468BC8, GUID-6AF0F900)".to_string()),
@@ -338,13 +341,18 @@ impl ConditionalCompilation {
 
     /// What is refused: a condition or value which is not understood, and a block without its end, each with its place. The
     /// branches of such a condition are all left in, so that they can be read, but a program with one must not run.
-    pub fn problems(&self) -> &[String] {
+    pub fn problems(&self) -> &[Report] {
         &self.problems
+    }
+
+    /// The lines of the conditions without a value, whose branches are all left in.
+    pub fn lines_not_done(&self) -> &[SourceLine] {
+        &self.not_done
     }
 
     /// What is told and stops no program: the `$ELSE` and `$END` of Micro Focus which have no `$IF`, which are ignored, and the text
     /// of `$DISPLAY`.
-    pub fn told(&self) -> &[String] {
+    pub fn told(&self) -> &[Report] {
         &self.told
     }
 
@@ -354,12 +362,13 @@ impl ConditionalCompilation {
             // "COBOL source lines are ignored" (HRLHLHCOMP0N): a COPY among them, too, so that its copybook ends no block.
             let left_out = matches!(block.branch, Branch::Waiting | Branch::Done);
             let copy = if left_out { "; a COPY in the text which is left out is not read, and so no such line in its copybook" } else { "" };
-            self.problems.push(format!("{}: not supported: it has no {}, so all which follows would be a part of its last branch{copy}{}", block.opened, block.kind.end(), block.kind.page()));
+            let text = format!("{}: not supported: it has no {}, so all which follows would be a part of its last branch{copy}{}", block.opened, block.kind.end(), block.kind.page());
+            self.problems.push(Report { text, line: block.place });
         }
     }
 
     fn not_understood(&mut self, directive: &Rc<Tree>, why: &str) {
-        self.problems.push(format!("{}: not supported: {why}", shown(directive)));
+        self.problems.push(Report { text: format!("{}: not supported: {why}", shown(directive)), line: place_of(directive) });
     }
 
     /// Takes the value of a condition, or tells why it has none.
@@ -390,7 +399,7 @@ impl ConditionalCompilation {
                 true
             }
             "otherwise" => {
-                self.next_branch(Some(true));
+                self.next_branch(oracle, Some(true));
                 true
             }
             "endif" => {
@@ -428,12 +437,18 @@ impl ConditionalCompilation {
         let branch = match holds {
             Some(true) => Branch::Taken,
             Some(false) => Branch::Waiting,
-            None => Branch::Unclear,
+            None => {
+                self.not_done.extend(place_of(directive));
+                Branch::Unclear
+            }
         };
-        self.blocks.push(Block { branch, opened: shown(directive), kind, copybook: copybook_of(directive), has_else: false, subject: None, operand: None, negated: false });
+        self.blocks.push(Block { branch, opened: shown(directive), place: place_of(directive), kind, copybook: copybook_of(directive), has_else: false, subject: None, operand: None, negated: false });
     }
 
-    fn next_branch(&mut self, holds: Option<bool>) {
+    fn next_branch(&mut self, directive: &Rc<Tree>, holds: Option<bool>) {
+        if holds.is_none() {
+            self.not_done.extend(place_of(directive));
+        }
         let Some(block) = self.blocks.last_mut() else { return };
         block.branch = match (block.branch, holds) {
             (Branch::Unclear, _) | (Branch::Waiting, None) => Branch::Unclear,
@@ -775,6 +790,11 @@ impl Kind {
 /// The copybook which a directive is in.
 fn copybook_of(directive: &Rc<Tree>) -> Option<Rc<Replaced>> {
     directive.tokens().first().and_then(|t| t.replaced().cloned())
+}
+
+/// The file and the line of a directive.
+fn place_of(directive: &Rc<Tree>) -> Option<SourceLine> {
+    directive.tokens().first().map(|t| t.start().line_of_file())
 }
 
 /// Why Pro*COBOL does not take the name of a symbol: "A DEFINE SYMBOL name beginning with a number, or that includes a dash, causes
