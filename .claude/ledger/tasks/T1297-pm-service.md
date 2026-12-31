@@ -27,12 +27,15 @@ User 2026-12-31: a service like Jira for the PM to manage tasks, with screens an
 - 2026-12-31 15:35 design-reviewer: design 8077dd987 RETURN, round 2, one point: 11.5 makes the folder .claude/ledger read-only, and then git cannot replace its README or scripts: the merge of step 6, and each later push which changes a rule there, stops half done (tried: "unable to unlink old", exit 1, other files already changed, HEAD unmoved). Proposal: lock only tasks/ and tasks/done; in the top folder files at 444 and the hash check. The 20 points of round 1 are answered; everything else is a note for the coder, in the report to the PM.
 - 2026-12-31 15:38 general-purpose: review 2 answered, commit 724618c8d: the return of 11.5 and the notes; six cuts, slice 1 now 9 to 15 h, all 29 to 48.5 h. Changed in sections 3 and 4: see the report and selfcheck/T1297-review-1.md, "Round 2".
 - 2026-12-31 15:39 design-reviewer: design 724618c8d PASS, round 3, by reading: 11.5 locks only tasks/ and tasks/done/, the merge after the switch and the pause of the export commits have test rows, the table of slice 1 agrees with 6.1, 11.1, 11.6 and 11.7. Note for the coder: after the first 8 hours a replaced file in the top folder is found within an hour, not a minute; 11.5 should say so.
+- 2026-12-31 16:02 general-purpose: slice 1a and the two recorders written, not reviewed; branch t1297-1a: 002d66ee3 (pool-run.sh), 6d2ff148b (usage.py), ef690f106 (api, core), cb8b2129b (server). Tests on this machine: tools/pm 29/29, clippy without warnings, pool_run_test.py 7/7, usage_test.py 6/6. usage.py ran once: 2128 agents kept. Beyond the design: crate core; columns role.short, role.single, item.field_versions, section.changed, change.items/fingerprint/answer; key of section is item and position.
 
 ## Time
 
 - 2026-12-31 15:05 → 15:17 general-purpose (12 min; start = the worktree was made)
 - 2026-12-31 15:20 → 15:33 general-purpose (13 min; corrections of review 1 and additions; start = time of the return)
 - 2026-12-31 15:35 → 15:38 general-purpose (3 min; corrections of review 2; start = time of the return)
+- 2026-12-31 15:36 → 15:55 general-purpose (19 min; recorders and slice 1a, until the session ended)
+- 2026-12-31 15:57 → 16:02 general-purpose (5 min; slice 1a, server)
 
 ## Result
 
@@ -41,3 +44,4 @@ User 2026-12-31: a service like Jira for the PM to manage tasks, with screens an
 - 2026-12-31 15:32 pm: design returned (20 points, sent to the designer; no login decided; runs outside gate.py). Estimate 30 h (22 to 40).
 - 2026-12-31 15:33 pm: design round 2 (8077dd987) to review; estimate 39 h (28.5 to 50) with the additions of the user.
 - 2026-12-31 15:36 pm: design round 2: one point (11.5) returned; the six cuts of slice 1 taken (9 to 15 h); slice 1a and the two recorders start on t1297-1a.
+- 2026-12-31 16:02 pm: slice 1a written in 24 minutes of work (estimate 1.5 to 2.5 h with reviews), cb8b2129b; review next, 1b begins beside it.

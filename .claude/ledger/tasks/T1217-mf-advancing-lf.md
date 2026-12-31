@@ -68,6 +68,8 @@ studies/points-web/files-screens.md, item 5 (UFI052): the page has that only for
 - 2026-12-31 15:17: precheck of 25e0e5ecc against 118f80ca7 ok (1153 s; on i-0093dd7053ef96046), diagrams 14/0; the run of 14:40 had failed only for lack of disk (precheck-nodisk.log). Submitted at gate code.
 - 2026-12-31 15:22 to 15:31: return of code round 3 answered in d37fbf161 (no product code): FILES-1237, 1238 pass in run, compiled, Java; words of P37 to P39; tests.log green.
 
+- 2026-12-31 15:58: after a session restart: precheck of d37fbf161 against 118f80ca7 is whole and ok (1336 s); unit.log was cut after its first command (unit-cut.log), the unit commands run again on i-055ba96c4ac00b4df.
+
 ## Result
 
 Branch t1217-plain-write, d37fbf161 (product code as 25e0e5ecc) (base main 118f80ca7). Logs: selfcheck/T1217-logs/precheck.log, tests-1.log, targeted-1.log, controls.log, diagrams.log.

@@ -2,7 +2,7 @@
 id: T1277
 title: "Pro*COBOL: a VARCHAR of level 49 with JUSTIFIED at its text is refused (not supported: A), though 12.1 allows the clause"
 short: "Pro*COBOL：level 49 的 VARCHAR 文本带 JUSTIFIED 被误拒"
-state: doing
+state: todo
 priority: high
 size: S
 estimate_h: 1.5
@@ -42,3 +42,4 @@ PHV-429, t1193-forms 4ff2227fe. Valid from 12.1; before it the refusal of T1190 
 - Open: a compiled/run/Java/check/lint trial of the composition was queued but got no pool place in 29 min; worktree reverted clean at bf24e61ef. Assumption 5 rests on PM decision (no page).
 - Missing from study for design: `host_variable_cases.rs` `guide()`/`blocks()` destructures exactly six fenced blocks of `docs/{,zh/,ja/}using/input/sqlca.md` "Host variables with JUSTIFIED", and compares the three languages; adding the PM's short example block requires updating `guide()` and keeping block 1 the message; guide sentence line 205 must be narrowed for a VARCHAR with JUSTIFIED at its text/length.
 - Size: 1.5 h plausible; 1.5–2 h with the guide harness change and PHV 443–460 rows/cases.
+- 2026-12-31 16:02 pm: study passed; next: design (rows PHV 443 to 460). Not given out now: more than 5 tasks wait for their push (README, Convergence).

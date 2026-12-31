@@ -1,0 +1,465 @@
+what is used	where written	dialect / state	way	today (tried = log rule-against-rows.log)	answered by
+VALU	copybook (part of entry)	MF	check, check --json	uncertain, status 0 (tried)	STR-331
+VALU	copybook (part of entry)	MF	lint, lint --json	uncertain, status 0 (tried)	STR-331
+VALU	copybook (part of entry)	MF	check --for	2 refused (tried)	STR-339; STR-340
+VALU	copybook (part of entry)	MF	run	refused, one line (tried)	STR-350
+VALU	copybook (part of entry)	MF	compiled	refused, one line (tried)	STR-350
+VALU	copybook (part of entry)	MF	java	refused, one line (tried)	STR-350
+VALU	copybook (part of entry)	MF	editor/desktop	uncertain warning (read)	STR-338
+VALU	copybook (part of entry)	MF	analyze/graph	unknown layout (read)	STR-350
+PIX	copybook (part of entry)	MF	check, check --json	uncertain, status 0 (tried)	STR-331
+PIX	copybook (part of entry)	MF	lint, lint --json	uncertain, status 0 (tried)	STR-331
+PIX	copybook (part of entry)	MF	check --for	2 refused (tried)	STR-339; STR-340
+PIX	copybook (part of entry)	MF	run	refused, one line (tried)	STR-350
+PIX	copybook (part of entry)	MF	compiled	refused, one line (tried)	STR-350
+PIX	copybook (part of entry)	MF	java	refused, one line (tried)	STR-350
+PIX	copybook (part of entry)	MF	editor/desktop	uncertain warning (read)	STR-338
+PIX	copybook (part of entry)	MF	analyze/graph	unknown layout (read)	STR-350
+OCURS	copybook (part of entry)	MF	check, check --json	uncertain, status 0 (tried)	STR-331
+OCURS	copybook (part of entry)	MF	lint, lint --json	uncertain, status 0 (tried)	STR-331
+OCURS	copybook (part of entry)	MF	check --for	2 refused (tried)	STR-339; STR-340
+OCURS	copybook (part of entry)	MF	run	refused, one line (tried)	STR-350
+OCURS	copybook (part of entry)	MF	compiled	refused, one line (tried)	STR-350
+OCURS	copybook (part of entry)	MF	java	refused, one line (tried)	STR-350
+OCURS	copybook (part of entry)	MF	editor/desktop	uncertain warning (read)	STR-338
+OCURS	copybook (part of entry)	MF	analyze/graph	unknown layout (read)	STR-350
+VALU	program	MF	check, check --json	uncertain, status 0 (tried)	STR-332
+VALU	program	MF	lint, lint --json	uncertain, status 0 (tried)	STR-332
+VALU	program	MF	check --for	2 refused (tried)	STR-339; STR-340
+VALU	program	MF	run	refused, one line (tried)	STR-350
+VALU	program	MF	compiled	refused, one line (tried)	STR-350
+VALU	program	MF	java	refused, one line (tried)	STR-350
+VALU	program	MF	editor/desktop	uncertain warning (read)	STR-338
+VALU	program	MF	analyze/graph	unknown layout (read)	STR-350
+VALU	copybook (part of entry)	IBM	check, check --json	uncertain, status 0 (tried)	STR-331
+VALU	copybook (part of entry)	IBM	lint, lint --json	uncertain, status 0 (tried)	STR-331
+VALU	copybook (part of entry)	IBM	check --for	2 refused (tried)	STR-339; STR-340
+VALU	copybook (part of entry)	IBM	run	refused, one line (tried)	STR-350
+VALU	copybook (part of entry)	IBM	compiled	refused, one line (tried)	STR-350
+VALU	copybook (part of entry)	IBM	java	refused, one line (tried)	STR-350
+VALU	copybook (part of entry)	IBM	editor/desktop	uncertain warning (read)	STR-338
+VALU	copybook (part of entry)	IBM	analyze/graph	unknown layout (read)	STR-350
+PIX	copybook (part of entry)	IBM	check, check --json	uncertain, status 0 (tried)	STR-331
+PIX	copybook (part of entry)	IBM	lint, lint --json	uncertain, status 0 (tried)	STR-331
+PIX	copybook (part of entry)	IBM	check --for	2 refused (tried)	STR-339; STR-340
+PIX	copybook (part of entry)	IBM	run	refused, one line (tried)	STR-350
+PIX	copybook (part of entry)	IBM	compiled	refused, one line (tried)	STR-350
+PIX	copybook (part of entry)	IBM	java	refused, one line (tried)	STR-350
+PIX	copybook (part of entry)	IBM	editor/desktop	uncertain warning (read)	STR-338
+PIX	copybook (part of entry)	IBM	analyze/graph	unknown layout (read)	STR-350
+OCURS	copybook (part of entry)	IBM	check, check --json	uncertain, status 0 (tried)	STR-331
+OCURS	copybook (part of entry)	IBM	lint, lint --json	uncertain, status 0 (tried)	STR-331
+OCURS	copybook (part of entry)	IBM	check --for	2 refused (tried)	STR-339; STR-340
+OCURS	copybook (part of entry)	IBM	run	refused, one line (tried)	STR-350
+OCURS	copybook (part of entry)	IBM	compiled	refused, one line (tried)	STR-350
+OCURS	copybook (part of entry)	IBM	java	refused, one line (tried)	STR-350
+OCURS	copybook (part of entry)	IBM	editor/desktop	uncertain warning (read)	STR-338
+OCURS	copybook (part of entry)	IBM	analyze/graph	unknown layout (read)	STR-350
+VALU	program	IBM	check, check --json	uncertain, status 0 (tried)	STR-332
+VALU	program	IBM	lint, lint --json	uncertain, status 0 (tried)	STR-332
+VALU	program	IBM	check --for	2 refused (tried)	STR-339; STR-340
+VALU	program	IBM	run	refused, one line (tried)	STR-350
+VALU	program	IBM	compiled	refused, one line (tried)	STR-350
+VALU	program	IBM	java	refused, one line (tried)	STR-350
+VALU	program	IBM	editor/desktop	uncertain warning (read)	STR-338
+VALU	program	IBM	analyze/graph	unknown layout (read)	STR-350
+VALU	copybook (part of entry)	GC	check, check --json	uncertain, status 0 (tried)	STR-331
+VALU	copybook (part of entry)	GC	lint, lint --json	uncertain, status 0 (tried)	STR-331
+VALU	copybook (part of entry)	GC	check --for	2 refused (tried)	STR-339; STR-340
+VALU	copybook (part of entry)	GC	run	refused, one line (tried)	STR-350
+VALU	copybook (part of entry)	GC	compiled	refused, one line (tried)	STR-350
+VALU	copybook (part of entry)	GC	java	refused, one line (tried)	STR-350
+VALU	copybook (part of entry)	GC	editor/desktop	uncertain warning (read)	STR-338
+VALU	copybook (part of entry)	GC	analyze/graph	unknown layout (read)	STR-350
+PIX	copybook (part of entry)	GC	check, check --json	uncertain, status 0 (tried)	STR-331
+PIX	copybook (part of entry)	GC	lint, lint --json	uncertain, status 0 (tried)	STR-331
+PIX	copybook (part of entry)	GC	check --for	2 refused (tried)	STR-339; STR-340
+PIX	copybook (part of entry)	GC	run	refused, one line (tried)	STR-350
+PIX	copybook (part of entry)	GC	compiled	refused, one line (tried)	STR-350
+PIX	copybook (part of entry)	GC	java	refused, one line (tried)	STR-350
+PIX	copybook (part of entry)	GC	editor/desktop	uncertain warning (read)	STR-338
+PIX	copybook (part of entry)	GC	analyze/graph	unknown layout (read)	STR-350
+OCURS	copybook (part of entry)	GC	check, check --json	uncertain, status 0 (tried)	STR-331
+OCURS	copybook (part of entry)	GC	lint, lint --json	uncertain, status 0 (tried)	STR-331
+OCURS	copybook (part of entry)	GC	check --for	2 refused (tried)	STR-339; STR-340
+OCURS	copybook (part of entry)	GC	run	refused, one line (tried)	STR-350
+OCURS	copybook (part of entry)	GC	compiled	refused, one line (tried)	STR-350
+OCURS	copybook (part of entry)	GC	java	refused, one line (tried)	STR-350
+OCURS	copybook (part of entry)	GC	editor/desktop	uncertain warning (read)	STR-338
+OCURS	copybook (part of entry)	GC	analyze/graph	unknown layout (read)	STR-350
+VALU	program	GC	check, check --json	uncertain, status 0 (tried)	STR-332
+VALU	program	GC	lint, lint --json	uncertain, status 0 (tried)	STR-332
+VALU	program	GC	check --for	2 refused (tried)	STR-339; STR-340
+VALU	program	GC	run	refused, one line (tried)	STR-350
+VALU	program	GC	compiled	refused, one line (tried)	STR-350
+VALU	program	GC	java	refused, one line (tried)	STR-350
+VALU	program	GC	editor/desktop	uncertain warning (read)	STR-338
+VALU	program	GC	analyze/graph	unknown layout (read)	STR-350
+group child	program	MF	check, check --json	uncertain, status 0 (tried)	STR-333
+group child	program	MF	lint, lint --json	uncertain, status 0 (tried)	STR-333
+group child	program	MF	check --for	2 refused (tried)	STR-339; STR-340
+group child	program	MF	run	refused, one line (tried)	STR-350
+group child	program	MF	compiled	refused, one line (tried)	STR-350
+group child	program	MF	java	refused, one line (tried)	STR-350
+group child	program	MF	editor/desktop	uncertain warning (read)	STR-338
+group child	program	MF	analyze/graph	unknown layout (read)	STR-350
+group child	copybook	MF	check, check --json	uncertain, status 0 (tried)	STR-333; STR-331
+group child	copybook	MF	lint, lint --json	uncertain, status 0 (tried)	STR-333; STR-331
+group child	copybook	MF	check --for	2 refused (tried)	STR-339; STR-340
+group child	copybook	MF	run	refused, one line (tried)	STR-350
+group child	copybook	MF	compiled	refused, one line (tried)	STR-350
+group child	copybook	MF	java	refused, one line (tried)	STR-350
+group child	copybook	MF	editor/desktop	uncertain warning (read)	STR-338
+group child	copybook	MF	analyze/graph	unknown layout (read)	STR-350
+table	program	MF	check, check --json	uncertain, status 0 (tried)	STR-333
+table	program	MF	lint, lint --json	uncertain, status 0 (tried)	STR-333
+table	program	MF	check --for	2 refused (tried)	STR-339; STR-340
+table	program	MF	run	refused, one line (tried)	STR-350
+table	program	MF	compiled	refused, one line (tried)	STR-350
+table	program	MF	java	refused, one line (tried)	STR-350
+table	program	MF	editor/desktop	uncertain warning (read)	STR-338
+table	program	MF	analyze/graph	unknown layout (read)	STR-350
+table	copybook	MF	check, check --json	uncertain, status 0 (tried)	STR-333; STR-331
+table	copybook	MF	lint, lint --json	uncertain, status 0 (tried)	STR-333; STR-331
+table	copybook	MF	check --for	2 refused (tried)	STR-339; STR-340
+table	copybook	MF	run	refused, one line (tried)	STR-350
+table	copybook	MF	compiled	refused, one line (tried)	STR-350
+table	copybook	MF	java	refused, one line (tried)	STR-350
+table	copybook	MF	editor/desktop	uncertain warning (read)	STR-338
+table	copybook	MF	analyze/graph	unknown layout (read)	STR-350
+REDEFINES	program	MF	check, check --json	uncertain, status 0 (tried)	STR-333
+REDEFINES	program	MF	lint, lint --json	uncertain, status 0 (tried)	STR-333
+REDEFINES	program	MF	check --for	2 refused (tried)	STR-339; STR-340
+REDEFINES	program	MF	run	refused, one line (tried)	STR-350
+REDEFINES	program	MF	compiled	refused, one line (tried)	STR-350
+REDEFINES	program	MF	java	refused, one line (tried)	STR-350
+REDEFINES	program	MF	editor/desktop	uncertain warning (read)	STR-338
+REDEFINES	program	MF	analyze/graph	unknown layout (read)	STR-350
+REDEFINES	copybook	MF	check, check --json	uncertain, status 0 (tried)	STR-333; STR-331
+REDEFINES	copybook	MF	lint, lint --json	uncertain, status 0 (tried)	STR-333; STR-331
+REDEFINES	copybook	MF	check --for	2 refused (tried)	STR-339; STR-340
+REDEFINES	copybook	MF	run	refused, one line (tried)	STR-350
+REDEFINES	copybook	MF	compiled	refused, one line (tried)	STR-350
+REDEFINES	copybook	MF	java	refused, one line (tried)	STR-350
+REDEFINES	copybook	MF	editor/desktop	uncertain warning (read)	STR-338
+REDEFINES	copybook	MF	analyze/graph	unknown layout (read)	STR-350
+LINKAGE	program	MF	check, check --json	uncertain, status 0 (tried)	STR-334
+LINKAGE	program	MF	lint, lint --json	uncertain, status 0 (tried)	STR-334
+LINKAGE	program	MF	check --for	2 refused (tried)	STR-339; STR-340
+LINKAGE	program	MF	run	refused, one line (tried)	STR-350
+LINKAGE	program	MF	compiled	refused, one line (tried)	STR-350
+LINKAGE	program	MF	java	refused, one line (tried)	STR-350
+LINKAGE	program	MF	editor/desktop	uncertain warning (read)	STR-338
+LINKAGE	program	MF	analyze/graph	unknown layout (read)	STR-350
+LINKAGE	copybook	MF	check, check --json	uncertain, status 0 (tried)	STR-334; STR-331
+LINKAGE	copybook	MF	lint, lint --json	uncertain, status 0 (tried)	STR-334; STR-331
+LINKAGE	copybook	MF	check --for	2 refused (tried)	STR-339; STR-340
+LINKAGE	copybook	MF	run	refused, one line (tried)	STR-350
+LINKAGE	copybook	MF	compiled	refused, one line (tried)	STR-350
+LINKAGE	copybook	MF	java	refused, one line (tried)	STR-350
+LINKAGE	copybook	MF	editor/desktop	uncertain warning (read)	STR-338
+LINKAGE	copybook	MF	analyze/graph	unknown layout (read)	STR-350
+FD record	program	MF	check, check --json	uncertain, status 0 (tried)	STR-334
+FD record	program	MF	lint, lint --json	uncertain, status 0 (tried)	STR-334
+FD record	program	MF	check --for	2 refused (tried)	STR-339; STR-340
+FD record	program	MF	run	refused, one line (tried)	STR-350
+FD record	program	MF	compiled	refused, one line (tried)	STR-350
+FD record	program	MF	java	refused, one line (tried)	STR-350
+FD record	program	MF	editor/desktop	uncertain warning (read)	STR-338
+FD record	program	MF	analyze/graph	unknown layout (read)	STR-350
+FD record	copybook	MF	check, check --json	uncertain, status 0 (tried)	STR-334; STR-331
+FD record	copybook	MF	lint, lint --json	uncertain, status 0 (tried)	STR-334; STR-331
+FD record	copybook	MF	check --for	2 refused (tried)	STR-339; STR-340
+FD record	copybook	MF	run	refused, one line (tried)	STR-350
+FD record	copybook	MF	compiled	refused, one line (tried)	STR-350
+FD record	copybook	MF	java	refused, one line (tried)	STR-350
+FD record	copybook	MF	editor/desktop	uncertain warning (read)	STR-338
+FD record	copybook	MF	analyze/graph	unknown layout (read)	STR-350
+DECLARE SECTION Pro*COBOL	program	MF	check, check --json	uncertain, status 0 (tried)	STR-334
+DECLARE SECTION Pro*COBOL	program	MF	lint, lint --json	uncertain, status 0 (tried)	STR-334
+DECLARE SECTION Pro*COBOL	program	MF	check --for	2 refused (tried)	STR-339; STR-340
+DECLARE SECTION Pro*COBOL	program	MF	run	refused, one line (tried)	STR-350
+DECLARE SECTION Pro*COBOL	program	MF	compiled	refused, one line (tried)	STR-350
+DECLARE SECTION Pro*COBOL	program	MF	java	refused, one line (tried)	STR-350
+DECLARE SECTION Pro*COBOL	program	MF	editor/desktop	uncertain warning (read)	STR-338
+DECLARE SECTION Pro*COBOL	program	MF	analyze/graph	unknown layout (read)	STR-350
+DECLARE SECTION Pro*COBOL	copybook	MF	check, check --json	uncertain, status 0 (tried)	STR-334; STR-331
+DECLARE SECTION Pro*COBOL	copybook	MF	lint, lint --json	uncertain, status 0 (tried)	STR-334; STR-331
+DECLARE SECTION Pro*COBOL	copybook	MF	check --for	2 refused (tried)	STR-339; STR-340
+DECLARE SECTION Pro*COBOL	copybook	MF	run	refused, one line (tried)	STR-350
+DECLARE SECTION Pro*COBOL	copybook	MF	compiled	refused, one line (tried)	STR-350
+DECLARE SECTION Pro*COBOL	copybook	MF	java	refused, one line (tried)	STR-350
+DECLARE SECTION Pro*COBOL	copybook	MF	editor/desktop	uncertain warning (read)	STR-338
+DECLARE SECTION Pro*COBOL	copybook	MF	analyze/graph	unknown layout (read)	STR-350
+contained program	program	MF	check, check --json	uncertain, status 0 (tried)	STR-334
+contained program	program	MF	lint, lint --json	uncertain, status 0 (tried)	STR-334
+contained program	program	MF	check --for	2 refused (tried)	STR-339; STR-340
+contained program	program	MF	run	refused, one line (tried)	STR-350
+contained program	program	MF	compiled	refused, one line (tried)	STR-350
+contained program	program	MF	java	refused, one line (tried)	STR-350
+contained program	program	MF	editor/desktop	uncertain warning (read)	STR-338
+contained program	program	MF	analyze/graph	unknown layout (read)	STR-350
+contained program	copybook	MF	check, check --json	uncertain, status 0 (tried)	STR-334; STR-331
+contained program	copybook	MF	lint, lint --json	uncertain, status 0 (tried)	STR-334; STR-331
+contained program	copybook	MF	check --for	2 refused (tried)	STR-339; STR-340
+contained program	copybook	MF	run	refused, one line (tried)	STR-350
+contained program	copybook	MF	compiled	refused, one line (tried)	STR-350
+contained program	copybook	MF	java	refused, one line (tried)	STR-350
+contained program	copybook	MF	editor/desktop	uncertain warning (read)	STR-338
+contained program	copybook	MF	analyze/graph	unknown layout (read)	STR-350
+class OBJECT	program	MF	check, check --json	uncertain, status 0 (tried)	STR-334
+class OBJECT	program	MF	lint, lint --json	uncertain, status 0 (tried)	STR-334
+class OBJECT	program	MF	check --for	2 refused (tried)	STR-339; STR-340
+class OBJECT	program	MF	run	refused, one line (tried)	STR-350
+class OBJECT	program	MF	compiled	refused, one line (tried)	STR-350
+class OBJECT	program	MF	java	refused, one line (tried)	STR-350
+class OBJECT	program	MF	editor/desktop	uncertain warning (read)	STR-338
+class OBJECT	program	MF	analyze/graph	unknown layout (read)	STR-350
+class OBJECT	copybook	MF	check, check --json	uncertain, status 0 (tried)	STR-334; STR-331
+class OBJECT	copybook	MF	lint, lint --json	uncertain, status 0 (tried)	STR-334; STR-331
+class OBJECT	copybook	MF	check --for	2 refused (tried)	STR-339; STR-340
+class OBJECT	copybook	MF	run	refused, one line (tried)	STR-350
+class OBJECT	copybook	MF	compiled	refused, one line (tried)	STR-350
+class OBJECT	copybook	MF	java	refused, one line (tried)	STR-350
+class OBJECT	copybook	MF	editor/desktop	uncertain warning (read)	STR-338
+class OBJECT	copybook	MF	analyze/graph	unknown layout (read)	STR-350
+constant 78	program	MF	check, check --json	uncertain, status 0 (tried)	STR-335
+constant 78	program	MF	lint, lint --json	uncertain, status 0 (tried)	STR-335
+constant 78	program	MF	check --for	2 refused (tried)	STR-339; STR-340
+constant 78	program	MF	run	refused, one line (tried)	STR-350
+constant 78	program	MF	compiled	refused, one line (tried)	STR-350
+constant 78	program	MF	java	refused, one line (tried)	STR-350
+constant 78	program	MF	editor/desktop	uncertain warning (read)	STR-338
+constant 78	program	MF	analyze/graph	unknown layout (read)	STR-350
+constant 78	copybook	MF	check, check --json	uncertain, status 0 (tried)	STR-335; STR-331
+constant 78	copybook	MF	lint, lint --json	uncertain, status 0 (tried)	STR-335; STR-331
+constant 78	copybook	MF	check --for	2 refused (tried)	STR-339; STR-340
+constant 78	copybook	MF	run	refused, one line (tried)	STR-350
+constant 78	copybook	MF	compiled	refused, one line (tried)	STR-350
+constant 78	copybook	MF	java	refused, one line (tried)	STR-350
+constant 78	copybook	MF	editor/desktop	uncertain warning (read)	STR-338
+constant 78	copybook	MF	analyze/graph	unknown layout (read)	STR-350
+level 88	program	MF	check, check --json	uncertain, status 0 (tried)	STR-335
+level 88	program	MF	lint, lint --json	uncertain, status 0 (tried)	STR-335
+level 88	program	MF	check --for	2 refused (tried)	STR-339; STR-340
+level 88	program	MF	run	refused, one line (tried)	STR-350
+level 88	program	MF	compiled	refused, one line (tried)	STR-350
+level 88	program	MF	java	refused, one line (tried)	STR-350
+level 88	program	MF	editor/desktop	uncertain warning (read)	STR-338
+level 88	program	MF	analyze/graph	unknown layout (read)	STR-350
+level 88	copybook	MF	check, check --json	uncertain, status 0 (tried)	STR-335; STR-331
+level 88	copybook	MF	lint, lint --json	uncertain, status 0 (tried)	STR-335; STR-331
+level 88	copybook	MF	check --for	2 refused (tried)	STR-339; STR-340
+level 88	copybook	MF	run	refused, one line (tried)	STR-350
+level 88	copybook	MF	compiled	refused, one line (tried)	STR-350
+level 88	copybook	MF	java	refused, one line (tried)	STR-350
+level 88	copybook	MF	editor/desktop	uncertain warning (read)	STR-338
+level 88	copybook	MF	analyze/graph	unknown layout (read)	STR-350
+level 66	program	MF	check, check --json	uncertain, status 0 (tried)	STR-335
+level 66	program	MF	lint, lint --json	uncertain, status 0 (tried)	STR-335
+level 66	program	MF	check --for	2 refused (tried)	STR-339; STR-340
+level 66	program	MF	run	refused, one line (tried)	STR-350
+level 66	program	MF	compiled	refused, one line (tried)	STR-350
+level 66	program	MF	java	refused, one line (tried)	STR-350
+level 66	program	MF	editor/desktop	uncertain warning (read)	STR-338
+level 66	program	MF	analyze/graph	unknown layout (read)	STR-350
+level 66	copybook	MF	check, check --json	uncertain, status 0 (tried)	STR-335; STR-331
+level 66	copybook	MF	lint, lint --json	uncertain, status 0 (tried)	STR-335; STR-331
+level 66	copybook	MF	check --for	2 refused (tried)	STR-339; STR-340
+level 66	copybook	MF	run	refused, one line (tried)	STR-350
+level 66	copybook	MF	compiled	refused, one line (tried)	STR-350
+level 66	copybook	MF	java	refused, one line (tried)	STR-350
+level 66	copybook	MF	editor/desktop	uncertain warning (read)	STR-338
+level 66	copybook	MF	analyze/graph	unknown layout (read)	STR-350
+level 05 without 01	program	MF	check, check --json	uncertain, status 0 (tried)	STR-335
+level 05 without 01	program	MF	lint, lint --json	uncertain, status 0 (tried)	STR-335
+level 05 without 01	program	MF	check --for	2 refused (tried)	STR-339; STR-340
+level 05 without 01	program	MF	run	refused, one line (tried)	STR-350
+level 05 without 01	program	MF	compiled	refused, one line (tried)	STR-350
+level 05 without 01	program	MF	java	refused, one line (tried)	STR-350
+level 05 without 01	program	MF	editor/desktop	uncertain warning (read)	STR-338
+level 05 without 01	program	MF	analyze/graph	unknown layout (read)	STR-350
+level 05 without 01	copybook	MF	check, check --json	uncertain, status 0 (tried)	STR-335; STR-331
+level 05 without 01	copybook	MF	lint, lint --json	uncertain, status 0 (tried)	STR-335; STR-331
+level 05 without 01	copybook	MF	check --for	2 refused (tried)	STR-339; STR-340
+level 05 without 01	copybook	MF	run	refused, one line (tried)	STR-350
+level 05 without 01	copybook	MF	compiled	refused, one line (tried)	STR-350
+level 05 without 01	copybook	MF	java	refused, one line (tried)	STR-350
+level 05 without 01	copybook	MF	editor/desktop	uncertain warning (read)	STR-338
+level 05 without 01	copybook	MF	analyze/graph	unknown layout (read)	STR-350
+EXEC SQL statement in entry	program	MF	check, check --json	uncertain, status 0 (tried)	STR-336
+EXEC SQL statement in entry	program	MF	lint, lint --json	uncertain, status 0 (tried)	STR-336
+EXEC SQL statement in entry	program	MF	check --for	2 refused (tried)	STR-339; STR-340
+EXEC SQL statement in entry	program	MF	run	refused, one line (tried)	STR-350
+EXEC SQL statement in entry	program	MF	compiled	refused, one line (tried)	STR-350
+EXEC SQL statement in entry	program	MF	java	refused, one line (tried)	STR-350
+EXEC SQL statement in entry	program	MF	editor/desktop	uncertain warning (read)	STR-338
+EXEC SQL statement in entry	program	MF	analyze/graph	unknown layout (read)	STR-350
+EXEC SQL statement in entry	copybook	MF	check, check --json	uncertain, status 0 (tried)	STR-336; STR-331
+EXEC SQL statement in entry	copybook	MF	lint, lint --json	uncertain, status 0 (tried)	STR-336; STR-331
+EXEC SQL statement in entry	copybook	MF	check --for	2 refused (tried)	STR-339; STR-340
+EXEC SQL statement in entry	copybook	MF	run	refused, one line (tried)	STR-350
+EXEC SQL statement in entry	copybook	MF	compiled	refused, one line (tried)	STR-350
+EXEC SQL statement in entry	copybook	MF	java	refused, one line (tried)	STR-350
+EXEC SQL statement in entry	copybook	MF	editor/desktop	uncertain warning (read)	STR-338
+EXEC SQL statement in entry	copybook	MF	analyze/graph	unknown layout (read)	STR-350
+two entries	program	MF	check, check --json	uncertain, status 0 (tried)	STR-337
+two entries	program	MF	lint, lint --json	uncertain, status 0 (tried)	STR-337
+two entries	program	MF	check --for	2 refused (tried)	STR-339; STR-340
+two entries	program	MF	run	refused, one line (tried)	STR-350
+two entries	program	MF	compiled	refused, one line (tried)	STR-350
+two entries	program	MF	java	refused, one line (tried)	STR-350
+two entries	program	MF	editor/desktop	uncertain warning (read)	STR-338
+two entries	program	MF	analyze/graph	unknown layout (read)	STR-350
+two entries	copybook	MF	check, check --json	uncertain, status 0 (tried)	STR-337; STR-331
+two entries	copybook	MF	lint, lint --json	uncertain, status 0 (tried)	STR-337; STR-331
+two entries	copybook	MF	check --for	2 refused (tried)	STR-339; STR-340
+two entries	copybook	MF	run	refused, one line (tried)	STR-350
+two entries	copybook	MF	compiled	refused, one line (tried)	STR-350
+two entries	copybook	MF	java	refused, one line (tried)	STR-350
+two entries	copybook	MF	editor/desktop	uncertain warning (read)	STR-338
+two entries	copybook	MF	analyze/graph	unknown layout (read)	STR-350
+COPY or INCLUDE in the skipped words	program	without and with --preprocess	check, check --json	status 0 (tried)	STR-341
+COPY or INCLUDE in the skipped words	program	without and with --preprocess	lint, lint --json	status 0 (tried)	STR-341
+COPY or INCLUDE in the skipped words	program	without and with --preprocess	check --for	as today (read)	STR-341
+COPY or INCLUDE in the skipped words	program	without and with --preprocess	run	refused (tried)	STR-350
+COPY or INCLUDE in the skipped words	program	without and with --preprocess	compiled	refused (tried)	STR-350
+COPY or INCLUDE in the skipped words	program	without and with --preprocess	java	refused (tried)	STR-350
+COPY or INCLUDE in the skipped words	program	without and with --preprocess	editor/desktop	as check (read)	STR-338
+COPY or INCLUDE in the skipped words	program	without and with --preprocess	analyze/graph	unchanged (read)	STR-350
+word which only contains COPY	program	plain	check, check --json	uncertain (tried)	STR-341
+word which only contains COPY	program	plain	lint, lint --json	uncertain (tried)	STR-341
+word which only contains COPY	program	plain	check --for	as today (read)	STR-341
+word which only contains COPY	program	plain	run	refused (tried)	STR-350
+word which only contains COPY	program	plain	compiled	refused (tried)	STR-350
+word which only contains COPY	program	plain	java	refused (tried)	STR-350
+word which only contains COPY	program	plain	editor/desktop	as check (read)	STR-338
+word which only contains COPY	program	plain	analyze/graph	unchanged (read)	STR-350
+unread REPLACE in the program	program	without --preprocess	check, check --json	uncertain (tried)	STR-342
+unread REPLACE in the program	program	without --preprocess	lint, lint --json	uncertain (tried)	STR-342
+unread REPLACE in the program	program	without --preprocess	check --for	as today (read)	STR-342
+unread REPLACE in the program	program	without --preprocess	run	refused (tried)	STR-350
+unread REPLACE in the program	program	without --preprocess	compiled	refused (tried)	STR-350
+unread REPLACE in the program	program	without --preprocess	java	refused (tried)	STR-350
+unread REPLACE in the program	program	without --preprocess	editor/desktop	as check (read)	STR-338
+unread REPLACE in the program	program	without --preprocess	analyze/graph	unchanged (read)	STR-350
+unread COPY before or behind the entry	program	without and with --preprocess	check, check --json	uncertain (tried)	STR-343
+unread COPY before or behind the entry	program	without and with --preprocess	lint, lint --json	uncertain (tried)	STR-343
+unread COPY before or behind the entry	program	without and with --preprocess	check --for	as today (read)	STR-343
+unread COPY before or behind the entry	program	without and with --preprocess	run	refused (tried)	STR-350
+unread COPY before or behind the entry	program	without and with --preprocess	compiled	refused (tried)	STR-350
+unread COPY before or behind the entry	program	without and with --preprocess	java	refused (tried)	STR-350
+unread COPY before or behind the entry	program	without and with --preprocess	editor/desktop	as check (read)	STR-338
+unread COPY before or behind the entry	program	without and with --preprocess	analyze/graph	unchanged (read)	STR-350
+name with #	program	MF	check, check --json	number sign problem (tried)	STR-349
+name with #	program	MF	lint, lint --json	number sign problem (tried)	STR-349
+name with #	program	MF	check --for	as today (read)	STR-349
+name with #	program	MF	run	refused (tried)	STR-350
+name with #	program	MF	compiled	refused (tried)	STR-350
+name with #	program	MF	java	refused (tried)	STR-350
+name with #	program	MF	editor/desktop	as check (read)	STR-338
+name with #	program	MF	analyze/graph	unchanged (read)	STR-350
+valid entry of unknown length	program	MF	check, check --json	uncertain or nothing (tried)	STR-346
+valid entry of unknown length	program	MF	lint, lint --json	uncertain or nothing (tried)	STR-346
+valid entry of unknown length	program	MF	check --for	as today (read)	STR-346
+valid entry of unknown length	program	MF	run	refused (tried)	STR-350
+valid entry of unknown length	program	MF	compiled	refused (tried)	STR-350
+valid entry of unknown length	program	MF	java	refused (tried)	STR-350
+valid entry of unknown length	program	MF	editor/desktop	as check (read)	STR-338
+valid entry of unknown length	program	MF	analyze/graph	unchanged (read)	STR-350
+skipped text of a statement, SELECT, SCREEN	program	MF	check, check --json	as tried	STR-347
+skipped text of a statement, SELECT, SCREEN	program	MF	lint, lint --json	as tried	STR-347
+skipped text of a statement, SELECT, SCREEN	program	MF	check --for	as today (read)	STR-347
+skipped text of a statement, SELECT, SCREEN	program	MF	run	refused (tried)	STR-350
+skipped text of a statement, SELECT, SCREEN	program	MF	compiled	refused (tried)	STR-350
+skipped text of a statement, SELECT, SCREEN	program	MF	java	refused (tried)	STR-350
+skipped text of a statement, SELECT, SCREEN	program	MF	editor/desktop	as check (read)	STR-338
+skipped text of a statement, SELECT, SCREEN	program	MF	analyze/graph	unchanged (read)	STR-350
+lint setting or comment off	program	MF	check, check --json	uncertain (tried)	STR-348
+lint setting or comment off	program	MF	lint, lint --json	uncertain (tried)	STR-348
+lint setting or comment off	program	MF	check --for	as today (read)	STR-348
+lint setting or comment off	program	MF	run	refused (tried)	STR-350
+lint setting or comment off	program	MF	compiled	refused (tried)	STR-350
+lint setting or comment off	program	MF	java	refused (tried)	STR-350
+lint setting or comment off	program	MF	editor/desktop	as check (read)	STR-338
+lint setting or comment off	program	MF	analyze/graph	unchanged (read)	STR-350
+COPY or INCLUDE in the skipped words	copybook	without and with --preprocess	check, check --json	status 0 (tried)	STR-341
+COPY or INCLUDE in the skipped words	copybook	without and with --preprocess	lint, lint --json	status 0 (tried)	STR-341
+COPY or INCLUDE in the skipped words	copybook	without and with --preprocess	check --for	as today (read)	STR-341
+COPY or INCLUDE in the skipped words	copybook	without and with --preprocess	run	refused (tried)	STR-350
+COPY or INCLUDE in the skipped words	copybook	without and with --preprocess	compiled	refused (tried)	STR-350
+COPY or INCLUDE in the skipped words	copybook	without and with --preprocess	java	refused (tried)	STR-350
+COPY or INCLUDE in the skipped words	copybook	without and with --preprocess	editor/desktop	as check (read)	STR-338
+COPY or INCLUDE in the skipped words	copybook	without and with --preprocess	analyze/graph	unchanged (read)	STR-350
+word which only contains COPY	copybook	plain	check, check --json	uncertain (tried)	STR-341
+word which only contains COPY	copybook	plain	lint, lint --json	uncertain (tried)	STR-341
+word which only contains COPY	copybook	plain	check --for	as today (read)	STR-341
+word which only contains COPY	copybook	plain	run	refused (tried)	STR-350
+word which only contains COPY	copybook	plain	compiled	refused (tried)	STR-350
+word which only contains COPY	copybook	plain	java	refused (tried)	STR-350
+word which only contains COPY	copybook	plain	editor/desktop	as check (read)	STR-338
+word which only contains COPY	copybook	plain	analyze/graph	unchanged (read)	STR-350
+unread REPLACE in the program	copybook	without --preprocess	check, check --json	uncertain (tried)	STR-342
+unread REPLACE in the program	copybook	without --preprocess	lint, lint --json	uncertain (tried)	STR-342
+unread REPLACE in the program	copybook	without --preprocess	check --for	as today (read)	STR-342
+unread REPLACE in the program	copybook	without --preprocess	run	refused (tried)	STR-350
+unread REPLACE in the program	copybook	without --preprocess	compiled	refused (tried)	STR-350
+unread REPLACE in the program	copybook	without --preprocess	java	refused (tried)	STR-350
+unread REPLACE in the program	copybook	without --preprocess	editor/desktop	as check (read)	STR-338
+unread REPLACE in the program	copybook	without --preprocess	analyze/graph	unchanged (read)	STR-350
+unread COPY before or behind the entry	copybook	without and with --preprocess	check, check --json	uncertain (tried)	STR-343
+unread COPY before or behind the entry	copybook	without and with --preprocess	lint, lint --json	uncertain (tried)	STR-343
+unread COPY before or behind the entry	copybook	without and with --preprocess	check --for	as today (read)	STR-343
+unread COPY before or behind the entry	copybook	without and with --preprocess	run	refused (tried)	STR-350
+unread COPY before or behind the entry	copybook	without and with --preprocess	compiled	refused (tried)	STR-350
+unread COPY before or behind the entry	copybook	without and with --preprocess	java	refused (tried)	STR-350
+unread COPY before or behind the entry	copybook	without and with --preprocess	editor/desktop	as check (read)	STR-338
+unread COPY before or behind the entry	copybook	without and with --preprocess	analyze/graph	unchanged (read)	STR-350
+name with #	copybook	MF	check, check --json	number sign problem (tried)	STR-349
+name with #	copybook	MF	lint, lint --json	number sign problem (tried)	STR-349
+name with #	copybook	MF	check --for	as today (read)	STR-349
+name with #	copybook	MF	run	refused (tried)	STR-350
+name with #	copybook	MF	compiled	refused (tried)	STR-350
+name with #	copybook	MF	java	refused (tried)	STR-350
+name with #	copybook	MF	editor/desktop	as check (read)	STR-338
+name with #	copybook	MF	analyze/graph	unchanged (read)	STR-350
+valid entry of unknown length	copybook	MF	check, check --json	uncertain or nothing (tried)	STR-346
+valid entry of unknown length	copybook	MF	lint, lint --json	uncertain or nothing (tried)	STR-346
+valid entry of unknown length	copybook	MF	check --for	as today (read)	STR-346
+valid entry of unknown length	copybook	MF	run	refused (tried)	STR-350
+valid entry of unknown length	copybook	MF	compiled	refused (tried)	STR-350
+valid entry of unknown length	copybook	MF	java	refused (tried)	STR-350
+valid entry of unknown length	copybook	MF	editor/desktop	as check (read)	STR-338
+valid entry of unknown length	copybook	MF	analyze/graph	unchanged (read)	STR-350
+skipped text of a statement, SELECT, SCREEN	copybook	MF	check, check --json	as tried	STR-347
+skipped text of a statement, SELECT, SCREEN	copybook	MF	lint, lint --json	as tried	STR-347
+skipped text of a statement, SELECT, SCREEN	copybook	MF	check --for	as today (read)	STR-347
+skipped text of a statement, SELECT, SCREEN	copybook	MF	run	refused (tried)	STR-350
+skipped text of a statement, SELECT, SCREEN	copybook	MF	compiled	refused (tried)	STR-350
+skipped text of a statement, SELECT, SCREEN	copybook	MF	java	refused (tried)	STR-350
+skipped text of a statement, SELECT, SCREEN	copybook	MF	editor/desktop	as check (read)	STR-338
+skipped text of a statement, SELECT, SCREEN	copybook	MF	analyze/graph	unchanged (read)	STR-350
+lint setting or comment off	copybook	MF	check, check --json	uncertain (tried)	STR-348
+lint setting or comment off	copybook	MF	lint, lint --json	uncertain (tried)	STR-348
+lint setting or comment off	copybook	MF	check --for	as today (read)	STR-348
+lint setting or comment off	copybook	MF	run	refused (tried)	STR-350
+lint setting or comment off	copybook	MF	compiled	refused (tried)	STR-350
+lint setting or comment off	copybook	MF	java	refused (tried)	STR-350
+lint setting or comment off	copybook	MF	editor/desktop	as check (read)	STR-338
+lint setting or comment off	copybook	MF	analyze/graph	unchanged (read)	STR-350
+copybook not read	copybook	without --preprocess	check, check --json	preprocessing warning (tried)	STR-344
+copybook not read	copybook	without --preprocess	lint, lint --json	preprocessing warning (tried)	STR-344
+copybook not read	copybook	without --preprocess	check --for	as today (read)	STR-344
+copybook not read	copybook	without --preprocess	run	refused (tried)	STR-350
+copybook not read	copybook	without --preprocess	compiled	refused (tried)	STR-350
+copybook not read	copybook	without --preprocess	java	refused (tried)	STR-350
+copybook not read	copybook	without --preprocess	editor/desktop	as check (read)	STR-338
+copybook not read	copybook	without --preprocess	analyze/graph	unchanged (read)	STR-350
+copybook alone, whole entry or part	copybook	no program	check, check --json	nothing / info (tried)	STR-345
+copybook alone, whole entry or part	copybook	no program	lint, lint --json	nothing / info (tried)	STR-345
+copybook alone, whole entry or part	copybook	no program	check --for	as today (read)	STR-345
+copybook alone, whole entry or part	copybook	no program	run	refused (tried)	STR-350
+copybook alone, whole entry or part	copybook	no program	compiled	refused (tried)	STR-350
+copybook alone, whole entry or part	copybook	no program	java	refused (tried)	STR-350
+copybook alone, whole entry or part	copybook	no program	editor/desktop	as check (read)	STR-338
+copybook alone, whole entry or part	copybook	no program	analyze/graph	unchanged (read)	STR-350

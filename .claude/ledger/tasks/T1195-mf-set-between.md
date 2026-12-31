@@ -54,6 +54,8 @@ studies/found-2026-12-30.md section 2, No. 9.
 
 - 2026-12-31 15:35 engineer: code returned (P25-P28). New branch t1195-set-2, worktree koopa-rs-t1195-set-2: one commit on main (old t1195-set kept, not to be merged); Decisions of the design page restored; `set` on a form in a user rule file takes effect; design page, MDR-617 (new case), README sentence and guide words corrected; merge-tree with t1182-cics-dli and t0702-locks clean. precheck running.
 
+- 2026-12-31 15:59 engineer: resumed after the session restart; precheck of fe2e259d4 had stopped after rules (user_rule_files 18/18 before it); running it again (precheck4.log in ~/.cobaltite/scratch-moved/T1195/code2).
+
 ## Result
 
 - Branch t1195-set: a13179475 (merge of origin/main 118f80ca7; the tree is main plus the design), e92f280e1 (code, tests, docs). The old branch base held other tasks' trial work; none of it is carried over.

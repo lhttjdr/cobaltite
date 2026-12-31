@@ -133,3 +133,9 @@ for {'run': (1, 1), 'compile': (1, 1), 'java': (1, 1)} errors 1 warnings 1
    error check.syntax.not-understood t.cbl 5 21 ['run', 'compile', 'java'] not understood: "A"
    warning check.layout.length t.cbl 5 1 None the length of N is not known: part of this entry was not understood
 today STR-340 {'compile': {'complete': False, 'refused': 2, 'withheld': 0}, 'java': {'complete': False, 'refused': 2, 'withheld': 0}, 'run': {'complete': False, 'refused': 2, 'withheld': 0}}
+== STR-348 today: lint with rules off and a comment
+/home/demo/.cobaltite/scratch-moved/T1178/design/t.cbl:6:1: uncertain: the length of N is not known: part of this entry was not understood
+/home/demo/.cobaltite/scratch-moved/T1178/design/t.cbl:5:2: error: all is not a rule of the linter, nor the start of codes of rules [MET002]
+exit=1
+/home/demo/.cobaltite/scratch-moved/T1178/design/t.cbl:6:1: uncertain: the length of N is not known: part of this entry was not understood
+exit=0
