@@ -6,12 +6,12 @@ state: doing
 priority: high
 size: S
 estimate_h: 2
-actual_min: 275
+actual_min: 367
 sprint: 306
 depends: [T1257]
 claims: []
-progress: 92
-updated: 2026-12-31 21:52
+progress: 95
+updated: 2026-12-31 23:27
 kind: code
 phases: [study, design, code, unit]
 ---
@@ -30,6 +30,7 @@ SHS-150 in design/shared-storage.md (t1257-java edba63e37). run gives X'00', com
 - 2026-12-31 18:17 → 2026-12-31 19:38 runtime-engineer (81 min)
 - 2026-12-31 19:42 → 2026-12-31 20:42 runtime-engineer (60 min)
 - 2026-12-31 20:51 → 2026-12-31 21:52 runtime-engineer (61 min)
+- 2026-12-31 21:55 → 2026-12-31 23:27 runtime-engineer (92 min)
 
 ## Log
 
@@ -56,10 +57,14 @@ SHS-150 in design/shared-storage.md (t1257-java edba63e37). run gives X'00', com
   - Right: null_bytes_of looks at each occurrence by its address and is the one answer for cleared, EXTERNAL record, EXTERNAL file and FDCLEAR (comp6tab, tabin, ext, extf, fdc; controls-null-bytes.log). An item which redefines such an item alone gives the same byte as that one; one which redefines something else is refused (layout.rs null_byte_problem), so leaving its own REDEFINES out of the test is harmless. "Ours" is said in design, comment, SHS-185 and guide in three languages. Matrix: EBCDIC by SHS-171, record areas of RM/COBOL not settled, post-pass gone. Records which redefine an EXTERNAL one: HRLHLHPDF40R says "A data item of class object is initialized to null"; shs-188-extobject.
   - (1) kind `claim`, missed before (it was so at 3f67f81cc): selfcheck/T1276-design.tsv is of 14:47 and proves the withdrawn design. Lines 3, 9, 10, 12 to 15, 22, 24, 28, 29, 32 to 35, 37 tell of the post-pass, bit_spans, the shared scan, Block.debugging and what a subscript reaches; 6 and 40 have NOBOUND with X"00"; 39 has 241 lines of matrix. Drop or rewrite them; what T1276-code.tsv has can be pointed to.
   - (2) kind `told`: the guide (en, zh, ja) says that an object reference in a record which redefines an EXTERNAL one "is null", but not what was before: such a program stopped with "O does not refer to an object" (tried with the main binary, `IF O = NULL`). Say it, and in Affected of the Result.
+- 2026-12-31 23:27 runtime-engineer: texts and one row, no code: 8e1f093c7. selfcheck/T1276-design.tsv rewritten; guide and design tell the object reference (old and new) and the condition of the first program; SHS-188 with two cases of two programs, state defect (T1370). SHS-188 11 cases and docs tests green. Most of the session was waiting for a machine.
+- 2026-12-31 23:27 design-reviewer-c (at the gate as design-reviewer): design PASS at 8e1f093c7, the difference to df248b251 read: both texts are answered, SHS-188 extfirst and extcomp6 pin what is left (T1370). The Result has no line `Affected` yet; its text is in design/shared-storage.md, "Who is affected".
 
 ## Result
 
-Commits on t1276: dbd3461b0, 43d3d80ab, a01c878b6 (first hand-over), 88c2d57e6 (merge of main cfbcded96), fd1b8bb52, 3f67f81cc, 44138af1e, df248b251 (merge of main 29a360b0d).
+Affected: programs with COMP-6"1" (null byte X"00" in a redefinition inside a group, an EXTERNAL record or a file's record area, was the DEFAULTBYTE byte) and object references in a record which redefines an EXTERNAL one (null now; the run stopped with `O does not refer to an object`), if the first program of the run describes the record so. docs/using/other-results.md#behind-a-record-of-data.
+
+Commits on t1276: dbd3461b0, 43d3d80ab, a01c878b6 (first hand-over), 88c2d57e6 (merge of main cfbcded96), fd1b8bb52, 3f67f81cc, 44138af1e, df248b251 (merge of main 29a360b0d), 8e1f093c7 (texts, two cases).
 
 - Code: `cleared` (cobaltite-ir lower.rs) fills a record of data as far as its longest description; GnuCOBOL not (cobc 3.2). VALUE and bits are put over it as in any record. Java copies the storage and lost its own rule. behind.rs, places.rs and Block.debugging are gone; Java's scan is as on main.
 - Without exception for a subscript (D1 withdrawn), a sliding table or a statement for the screen.

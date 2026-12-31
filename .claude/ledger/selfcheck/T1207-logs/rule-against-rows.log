@@ -1,0 +1,63 @@
+# model of design/mqi.md (fields, options, filler) run over the rows: ~/.cobaltite/scratch-moved/T1228-des/mqmodel.py; the four tables have no gap and end where the versions end
+MQI-001	3 of 20 known, length 3	agrees	0	0
+MQI-003	length 4	agrees	stop BUF	stop BUF
+MQI-004	length 0, nothing known	agrees	0	0
+MQI-005	length not known	agrees	stop L	stop L
+MQI-007	MQPUT1	agrees	0	0
+MQI-008	5 of 20	agrees	(0, [0, 1, 2, 3, 4])	(0, [0, 1, 2, 3, 4])
+MQI-009	2033	agrees	(2, [])	(2, [])
+MQI-010	2080, length 3	agrees	(1, [0, 1, 2])	(1, [0, 1, 2])
+MQI-013	only MsgId, CorrelId	agrees	0	0
+MQI-014	MsgId not known	agrees	stop MsgId of MD	stop MsgId of MD
+MQI-015	bit 1	agrees	stop MsgId of MD	stop MsgId of MD
+MQI-015	bit 16	agrees	stop Offset of MD	stop Offset of MD
+MQI-015	bit 2	agrees	stop CorrelId of MD	stop CorrelId of MD
+MQI-015	bit 4	agrees	stop GroupId of MD	stop GroupId of MD
+MQI-015	bit 8	agrees	stop MsgSeqNumber of MD	stop MsgSeqNumber of MD
+MQI-015	v2, MQMO_NONE	agrees	0	0
+MQI-016	token matched	agrees	stop MsgToken of GMO	stop MsgToken of GMO
+MQI-016	token not matched	agrees	0	0
+MQI-017	options 2048, MatchOptions not known	agrees	0	0
+MQI-017	options 256, MatchOptions not known	agrees	0	0
+MQI-018	unlock, nothing of MD known	agrees	0	0
+MQI-019	convert	agrees	stop Encoding of MD	stop Encoding of MD
+MQI-019	no convert	agrees	0	0
+MQI-020	2080 writes what was there: all known	agrees	(1, [], [])	(1, [], [])
+MQI-021	single characters written with a space	agrees	True	True
+MQI-022	MQPMO: counts and names known, Timeout and Context stay	agrees	[12, 13, 14, 15, 16, 17, 18, 19]	[12, 13, 14, 15, 16, 17, 18, 19]
+MQI-023	what was there is written again	agrees	(0, 4, 48, False)	(0, 4, 48, False)
+MQI-024	2033 writes nothing: marks stay	agrees	(2, [8], [24])	(2, [8], [24])
+MQI-025	no filler in the program	agrees	True	True
+MQI-026	1 of 3 integers, 48 of 60	agrees	(0, 4, 48, False)	(0, 4, 48, False)
+MQI-027	2008	agrees	(1, 4, 0, False)	(1, 4, 0, False)
+MQI-027	2022	agrees	(1, 4, 0, False)	(1, 4, 0, False)
+MQI-028	both 0	agrees	(0, 0, 0, False)	(0, 0, 0, False)
+MQI-030	Context	agrees	0	0
+MQI-030	Context passed	agrees	stop Context of PMO	stop Context of PMO
+MQI-031	LOGICAL_ORDER	agrees	0	0
+MQI-031	MQPUT1 with it	agrees	stop GroupId of MD	stop GroupId of MD
+MQI-031	NEW_MSG_ID + NEW_CORREL_ID	agrees	0	0
+MQI-031	SET_ALL	agrees	stop PutApplType of MD	stop PutApplType of MD
+MQI-031	SET_IDENTITY	agrees	stop UserIdentifier of MD	stop UserIdentifier of MD
+MQI-031	identity and origin not set	agrees	0	0
+MQI-031	without	agrees	stop MsgId of MD	stop MsgId of MD
+MQI-033	two faults	agrees	stop Options of PMO	stop Options of PMO
+MQI-036	version 1 in 364 bytes	agrees	0	0
+MQI-038	AlternateUserId	agrees	None	None
+MQI-038	DynamicQName, MQOPEN	agrees	stop DynamicQName of OD	stop DynamicQName of OD
+MQI-038	MQPUT1	agrees	0	0
+MQI-038	MQPUT1 with 4096	agrees	stop AlternateUserId of OD	stop AlternateUserId of OD
+MQI-038	with 4096	agrees	stop AlternateUserId of OD	stop AlternateUserId of OD
+MQI-039	WaitInterval, Signal1	agrees	0	0
+MQI-039	with WAIT	agrees	stop WaitInterval of GMO	stop WaitInterval of GMO
+# 51 of 51 agree
+# Not in the model, with the reason:
+MQI-002	the other kind of marks: one accessor asks for both (argument_bytes)
+MQI-006, 035, 037	how the argument is found, not changed
+MQI-011	set_long with defines: as the fields
+MQI-012	is_long has the test of long_at, which does not read
+MQI-029, 040, 041	bytes_at of one range, as MQI-003
+MQI-032	the copy is made before the CALL (HRLHLHPDF804), dli.md
+MQI-034, 042, 043	nothing changes: conditions of asks_itself
+MQI-044	needs the queue manager
+MQI-045	MQI-008 as an example

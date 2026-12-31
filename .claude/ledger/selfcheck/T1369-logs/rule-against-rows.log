@@ -200,3 +200,5 @@ unguaranteed ch What the program does may depend on rules which are only assumed
 VC-2.2 mv [00123]
 unguaranteed mv mx/eight-just5-mv.cbl: warning: UAR021 unspecified.arithmetic.digits-of-eight-bytes-mf, unknown: whether characters get 18 or 19 digits of PIC X(8) COMP-X or COMP-5, in a MOVE to them or a comparison ~[00123]~
 # Not run: CALLS-2016 and CALLS-2030 with two files, as no model but the rule itself knows a group of another file (the values are those of w1 and of S9(3) to X(3)); CALLS-2040, whose order no single MOVE has; the warning for a number in CALLS-2026.
+# Second round. The model "what MOVE does" above holds but for: CALLS-2023, the ef pairs of CALLS-2024 and CALLS-2025, and the object pair of CALLS-2027, where the page allows what our MOVE refuses: there the rule is the CHAIN of today ("today" above and k- in remedies.log).
+# CALLS-2043, NUM-786 to 789: level66.log, model m1 to m3 against t1, t2. CALLS-2044, 2045: o-, q- in remedies.log (-mv is the MOVE). CALLS-2021, 2022, 2024, 2025: remedies y-.

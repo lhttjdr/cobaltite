@@ -1,0 +1,95 @@
+# run, target/debug/cobaltite of main, 2026-12-31 21:52, without T1125
+== z_fil (IBM)
+in
+[    00    ]
+[    00      ]
+== z_rep (IBM)
+in
+[07]
+[GH  07      ]
+== z_wr (IBM)
+in
+wrote
+== z_wrok (IBM)
+in
+wrote
+== z_red (IBM)
+in
+[    00      ]
+== z_after (IBM)
+[GH]
+[GH          ]
+== i_size (IBM)
+in
+size
+i_size.cbl:28:1: R is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise CO
+== j_from2 (IBM)
+in
+[GH                  ]
+== a_cancel (LOCAL-STORAGE, CANCEL, INITIAL)
+sub [OLDOLD]
+sub [OLDOLD]
+ini [OLDOLD]
+ini [OLDOLD]
+loc [LLLLLL]
+a_cancel.cbl:16:1: L is used, but ACCEPT ... FROM ENVIRONMENT left it undefined, as the environment variable was not there (HRLHLHPDF801)
+== a_at, Enter alone
+--- screen for ACCEPT 1, cursor at 1,1 ---
+OLDOLD
+---
+--- screen at the end, cursor at 2,1 ---
+OLDOLDOLDOLD
+---
+== n_num
+--- screen at the end, cursor at 3,3 ---
+
+
+05
+
+a
+---
+== m_nest
+0001 [GIVEN1]
+0002 [GIVEN1]
+0003 [GIVEN1]
+0002 back
+[GIVEN1]
+0001 back
+[GIVEN1]
+0000 back
+== m_with
+[    00]
+[  00]
+[    00]
+== m_exc
+[none  ]
+== h_report (HOSTFD)
+in
+h_report.cbl:21:11: not supported: UR is used, but READ left it undefined, as the record of UF was shorter (HOSTFD, HRLHLHPDFB02) (UFI041 unspecified.files.rest-of-area, undefined: what the record are
+== h_at (HOSTFD)
+in
+h_at.cbl:20:12: not supported: UR is used, but READ left it undefined, as the record of UF was shorter (HOSTFD, HRLHLHPDFB02) (UFI041 unspecified.files.rest-of-area, undefined: what the record area of
+== h_sect (HOSTFD)
+in
+h_sect.cbl:22:28: not supported: UR is used, but READ left it undefined, as the record of UF was shorter (HOSTFD, HRLHLHPDFB02) (UFI041 unspecified.files.rest-of-area, undefined: what the record area 
+== h_canc (HOSTFD)
+in
+h_canc.cbl:22:28: not supported: UR is used, but READ left it undefined, as the record of UF was shorter (HOSTFD, HRLHLHPDFB02) (UFI041 unspecified.files.rest-of-area, undefined: what the record area 
+== z_odo_mf (HOSTFD)
+in
+[      ]
+[    ]
+[  ]
+== z_odo_mf as-receiver
+in
+[      ]
+[    ]
+[  ]
+== q_initfd
+in
+007
+q_initfd.cbl:21:12: NAME is used, but what is in it is not known, as it comes from a NULL, which Pro*COBOL leaves as it is with UNSAFE_NULL=YES (Pro*COBOL Programmer's Guide 10.2, 5-4)
+# Java, the same build, by hand on 2026-12-31 (programs in ~/.cobaltite/scratch-moved/T1228-des, functions in run.zsh)
+h_sect: in / h AB / h      (run stops at the PERFORM: a wrong result without a word)
+q_initfd: in / 007 / [     ]      (run stops: a wrong result without a word)
+h_canc: stops as run; i_size: size, then stops as run; z_rep, z_fil, z_wr: go on as run today

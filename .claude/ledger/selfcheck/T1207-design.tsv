@@ -1,0 +1,22 @@
+# T1207, branch t1228
+reader	P7 P8: who decides that a CALL is of the MQI: call_mq, cbl_is_mq_call (own conditions today), is_routine, cbl_calls_routine, can_call_routine; one function asks_itself for the first four: MQI-034, 035	crates/cobaltite-interp/src/mq.rs:33 crates/cobaltite-native/src/mq.rs:56 crates/cobaltite-interp/src/library.rs:31 crates/cobaltite-native/src/library.rs:113 crates/cobaltite-llvm/src/emit/library.rs:33
+reader	P1: both kinds of marks through one accessor, argument_bytes, as DL/I; who else reads arguments: check_behind_answered and cbl_answered say no for a routine; look_for_arguments asks for places only: MQI-001 to 003	crates/cobaltite-interp/src/library.rs:63 crates/cobaltite-native/src/undefined.rs:194 crates/cobaltite-native/src/undefined.rs:296 crates/cobaltite-interp/src/mq.rs:53
+reader	P3: outputs are never read: is_long checks the item alone: MQI-011, 012	crates/cobaltite-description/src/mq.rs:375 crates/cobaltite-interp/src/mq.rs:80
+reader	P5: set_long and set_bytes define exactly what they put, in both Args; OpenTP1 has the same Args: its arguments are defined before, so nothing changes there: MQI-008 to 010	crates/cobaltite-interp/src/mq.rs:117 crates/cobaltite-native/src/args.rs:97
+reader	P9: DL/I not touched; OpenTP1 is not in asks_itself; lint and graph LKP-150 to 153, DFL-830 to 834 stay	design/mf-linkage-parts.md design/dli.md
+reader	T1228 beside it: a routine forgets nothing in advance; no common line	design/checks-of-operations.md
+valid	P2: BufferLength 0, equal, COMP-5, literal, LENGTH OF: MQI-004, 006; greater and negative refused as today: MQI-005	selfcheck/T1207-logs/rule-against-rows.log
+valid	P4 (input field, as the PM decided): version 1 in 364 bytes, an MQMD with only its input: MQI-013, 036	selfcheck/T1207-logs/rule-against-rows.log
+valid	P6: neighbour, table element, part, LINKAGE, BY CONTENT: MQI-032, 037	design/cases/mqi.tsv
+valid	P11: MsgToken only with its option; UNDER_CURSOR, also with MatchOptions 3: MQI-016, 017. Found beside these, each with its page: Context and Timeout of MQPMO, WaitInterval and Signal of MQGMO, AlternateUserId, DynamicQName of MQPUT1, MsgId with NEW_MSG_ID, group fields with LOGICAL_ORDER, MQGMO_UNLOCK: MQI-018, 030, 031, 038, 039	selfcheck/T1207-logs/rule-against-rows.log ~/.cobaltite/scratch-moved/T1228-des/refdev.txt
+valid	P12: an output equal to the old bytes, for MQMD, MQGMO, MQPMO and the arrays: MQI-020 to 023; no filler reaches the program: MQI-025	selfcheck/T1207-logs/rule-against-rows.log
+refusal	words of each use; for a structure the field is named. Remedies: MOVE BUF(1:D), a value before; MOVE R(1:n) TO MSG was tried by T1141 (studies/T1141.md)	studies/T1141.md
+claim	the tables of fields have no gap and end where the versions end; 51 results agree with the rows	selfcheck/T1207-logs/rule-against-rows.log
+claim	all reads of execute come before the client: read again	crates/cobaltite-description/src/mq.rs:412
+claim	the feature mq builds and the stand-in works in run and compiled (mq_clean); programs with marks did not reach the CALL yet: first step of the code is mq.sh	/home/demo/.cobaltite/scratch-moved/T1228-fc/run1.log
+when	only with [mq] in the description, no [[calls]] for the name, no program of it, run and compiled with the feature mq on Linux: MQI-034, 043	design/mqi.md
+told	P10: communication.md (new part, en, zh, ja), other-results.md:823 loses "or MQ" and gets one line; mf-library-memory.md and unknown-contents.md corrected; mf-linkage-parts.md stays true. Search: MQ in docs/using, docs/execution, design	docs/execution/communication.md design/mf-library-memory.md design/unknown-contents.md
+control	each With dropped alone turns one row red: the pairs of MQI-015 to 019, 030, 031, 038, 039; comparing with the old bytes: MQI-020; x"FF" by the end: MQI-026; the filler put back: MQI-025	design/cases/mqi.tsv
+question	bytes compared before and after a call: not done, a filler takes their place	MQI-020 to 023
+question	a table of read bytes: for each flag and each length 0, which fields does the routine then not use	design/mqi.md, The fields of a structure; MQI-004, 028, 029
+question	two faults at once: options first, so another one can be named: MQI-033	the row

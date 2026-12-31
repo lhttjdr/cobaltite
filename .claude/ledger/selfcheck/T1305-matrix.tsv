@@ -14,8 +14,8 @@ a point of the policy (UAR021)	literal	another file	check --for run, compile, bo
 nothing	literal	same or another file	check --for run,compile	silent	CALLS-2084
 an ENTRY	literal	same file	check --for run,compile	refused by the lowering	CALLS-2086
 an ENTRY	literal	another file	check --for run,compile	silent	CALLS-2082
-two entry points	literal	two files	check --for run,compile	silent	CALLS-2082
-two programs	literal	two files	check --for run,compile	silent	CALLS-2082
+two entry points	literal	two files	check --for run,compile	silent	CALLS-2091
+two programs	literal	two files	check --for run,compile	silent; CALL has a warning	CALLS-2091
 itself, contained, EXTERNAL, CICS, SQL, file name	literal	any	check --for run,compile	one refusal	CALLS-2086
 no program	literal	none	check --for run,compile	silent	CALLS-2084
 2 operands	literal, two readings with CASE	same file	check --for run,compile	silent	CALLS-2085

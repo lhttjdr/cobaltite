@@ -6,7 +6,7 @@ REPLACE done	INCLUDE	MF; IBM and GC share the code	run (compiled, Java, check, g
 REPLACE done	entry or statement	MF; IBM and GC share the code	run (compiled, Java, check, graph read the same tree)	RPL-064
 REPLACE done	END PROGRAM	MF; IBM and GC share the code	run (compiled, Java, check, graph read the same tree)	RPL-069, 070, 071, 072
 REPLACE done	EXEC SQL block	MF; IBM and GC share the code	run (compiled, Java, check, graph read the same tree)	RPL-074
-REPLACE done	comment-entry	MF; IBM and GC share the code	run (compiled, Java, check, graph read the same tree)	RPL-076, 077
+REPLACE done	comment-entry	MF; IBM and GC share the code	run (compiled, Java, check, graph read the same tree)	RPL-076, 077, 092, 093
 REPLACE done	comment *>	MF; IBM and GC share the code	run (compiled, Java, check, graph read the same tree)	RPL-088
 REPLACE done	nothing, or the end of the file	MF; IBM and GC share the code	run (compiled, Java, check, graph read the same tree)	RPL-068
 REPLACE done	text past column 72	MF; IBM and GC share the code	run (compiled, Java, check, graph read the same tree)	RPL-066, 067, 082
@@ -79,8 +79,9 @@ COPY not done	text past column 72	MF; IBM and GC share the code	run (compiled, J
 REPLACE	next REPLACE, END PROGRAM, comment-entry, column 73	MF	run or check	RPL-059, 069, 076, 081, 083
 REPLACE	next REPLACE, END PROGRAM, comment-entry, column 73	IBM	run or check	RPL-060, 070, 076, 078, 081
 REPLACE	next REPLACE, END PROGRAM, comment-entry, column 73	GnuCOBOL	run or check	RPL-060, 071, 076, 078 to 081, 085
-REPLACE	next REPLACE, END PROGRAM, comment-entry, column 73	RM/COBOL, Fujitsu, ACUCOBOL-GT, ILE, ISO 1985	run or check	RPL-072
-REPLACE	next REPLACE, END PROGRAM, comment-entry, column 73	ISO 2002 on, Hitachi	run or check	RPL-072
+REPLACE	next REPLACE, END PROGRAM, comment-entry, column 73	RM/COBOL, Fujitsu, ACUCOBOL-GT, NonStop, ISO 1985	run or check	RPL-072
+REPLACE	next REPLACE, END PROGRAM, comment-entry, column 73	ISO 2002, 2014, 2023	run or check	RPL-090
+REPLACE	next REPLACE, END PROGRAM, comment-entry, column 73	ILE COBOL, Hitachi	run or check	RPL-091
 REPLACE	next REPLACE, END PROGRAM, comment-entry, column 73	no dialect	run or check	none: comment-entries as the others, the end of the file as today; no page for a dialect which is not named
 REPLACE or COPY	word REPLACE in column 73: behind an entry, alone, before a REPLACE	MF	run	RPL-081
 REPLACE or COPY	word REPLACE in column 73 behind a REPLACE	MF	run	RPL-082
@@ -91,9 +92,9 @@ REPLACE or COPY	second REPLACE up to 72, past 72	MF	run	RPL-066, 067
 REPLACE or COPY	free format	MF	run	RPL-080, 085
 REPLACE or COPY	debugging line	MF	run	RPL-086
 REPLACE or COPY	nested program	MF	run	RPL-073
-any	any	any	compiled	RPL-069, 070; the others none: the parser is done before the ways part
-any	any	any	Java	RPL-069, 070; the others none: the same
-any	any	any	check	RPL-072, 074, PCS-020 to 022
+any	any	any	compiled	RPL-059, 060, 069, 070; the others none: the parser is done before the ways part
+any	any	any	Java	RPL-059, 060, 069, 070; the others none: the same
+any	any	any	check	RPL-059, 069, 070, 072, 074, 090, 091, PCS-020 to 022
 any	any	any	lint	none: reads the tree of check, no rule of its own on REPLACE
 any	any	any	graph	PCS-020 to 022
 any	any	any	format	none: reads the source without preprocessing (Reading::as_written), so no stage of these is there

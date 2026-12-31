@@ -6,12 +6,12 @@ state: doing
 priority: high
 size: S
 estimate_h: 1
-owner: -
+owner: java-engineer
 worktree: /home/demo/Workspaces/koopa-rs-t1334
 branch: t1334
 depends: []
 claims: []
-progress: 0
+progress: 45
 batch: -
 ---
 
@@ -27,6 +27,8 @@ On main too (found with delivery 307): cargo test -p cobaltite-java --test rando
 ## Time
 
 - 2026-12-31 22:29 → 2026-12-31 23:16 internal-designer (design; the three tasks T1334, T1336, T1291 together, 47 min)
+- 2026-12-31 23:30 → (open) java-engineer (code of T1291, T1334, T1336 in one session from 23:29)
+
 ## Result
 
 ## Notes for others

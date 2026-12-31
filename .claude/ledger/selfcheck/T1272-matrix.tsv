@@ -1,0 +1,86 @@
+statement	sender	receiver	directive and place	ways	today (tried: today1272-run.tsv, today1272-java.tsv, today-screens.tsv)	answered by
+INITIALIZE NUMERIC BY	item S9(7)V99	S9(5) COMP-5	TRUNC"ACU"	run, compiled, Java	the whole number, or what the bytes hold; Java refuses an item, stores a literal whole	MDR-700
+INITIALIZE NUMERIC BY	item S9(7)V99	S9(3)V9 COMP-5, in a table	TRUNC"ACU"	run, compiled, Java	the whole number, or what the bytes hold; Java refuses an item, stores a literal whole	MDR-700
+INITIALIZE NUMERIC BY	item S9(7)V99	9(5) COMP-5, two tables	TRUNC"ACU"	run, compiled, Java	the whole number, or what the bytes hold; Java refuses an item, stores a literal whole	MDR-700
+INITIALIZE NUMERIC BY	item S9(7)V99	S9(5) COMP	TRUNC"ACU"	run, compiled, Java	the whole number, or what the bytes hold; Java refuses an item, stores a literal whole	MDR-700
+INITIALIZE NUMERIC BY	item S9(7)V99	9(4) COMP-X	TRUNC"ACU"	run, compiled, Java	the whole number, or what the bytes hold; Java refuses an item, stores a literal whole	MDR-700
+INITIALIZE NUMERIC BY	literal with sign and decimals	S9(5) COMP-5	TRUNC"ACU"	run, compiled, Java	the whole number, or what the bytes hold; Java refuses an item, stores a literal whole	MDR-701
+INITIALIZE NUMERIC BY	literal with sign and decimals	S9(3)V9 COMP-5, in a table	TRUNC"ACU"	run, compiled, Java	the whole number, or what the bytes hold; Java refuses an item, stores a literal whole	MDR-701
+INITIALIZE NUMERIC BY	literal with sign and decimals	9(5) COMP-5, two tables	TRUNC"ACU"	run, compiled, Java	the whole number, or what the bytes hold; Java refuses an item, stores a literal whole	MDR-701
+INITIALIZE NUMERIC BY	literal with sign and decimals	S9(5) COMP	TRUNC"ACU"	run, compiled, Java	the whole number, or what the bytes hold; Java refuses an item, stores a literal whole	MDR-701
+INITIALIZE NUMERIC BY	literal with sign and decimals	9(4) COMP-X	TRUNC"ACU"	run, compiled, Java	the whole number, or what the bytes hold; Java refuses an item, stores a literal whole	MDR-701
+INITIALIZE NUMERIC BY	literal	group with OCCURS DEPENDING ON	TRUNC"ACU"	run, compiled, Java	234567, -0617	MDR-702
+INITIALIZE NUMERIC BY	item	group with OCCURS DEPENDING ON	any	run, compiled, Java	refused, as for every item after BY (strings.rs:551)	none: not changed
+INITIALIZE NUMERIC BY	literal	more than 100000 items; FASTINIT	TRUNC"ACU"	run, compiled, Java	runs	none: `initial` stays the way for literals; 6000 items tried by the feasibility check (acu-lit-many), FASTINIT x-rm of cases.txt
+INITIALIZE NUMERIC BY	"1234567"	S9(5) COMP-5	TRUNC"ACU"	run, compiled, Java	whole	MDR-703
+INITIALIZE NUMERIC BY	ZERO	S9(5) COMP-5	TRUNC"ACU"	run, compiled, Java	whole	MDR-703
+INITIALIZE NUMERIC BY	literal beside an item	S9(5) COMP-5	TRUNC"ACU"	run, compiled, Java	whole	MDR-703
+INITIALIZE NUMERIC BY	ALL "9"	S9(5) COMP-5	TRUNC"ACU"	run, compiled, Java	refused as by MOVE	none: NUM-326, the same function number_of_literal
+INITIALIZE NUMERIC BY	group	S9(5) COMP-5	TRUNC"ACU"	run, compiled, Java	bytes	none: FILES-1340, the same function (sends_group)
+INITIALIZE NUMERIC BY	S(I)	group with I; T(I)	TRUNC"ACU"	run, compiled, Java	whole; Java refuses	MDR-704
+INITIALIZE NUMERIC BY	item which REDEFINES the receiver	S9(5) COMP-5	TRUNC"ACU"	run, compiled, Java	URR061	MDR-705
+INITIALIZE NUMERIC BY	item, literal	LINKAGE item; GLOBAL item of the program around	TRUNC"ACU"	run, compiled, Java	whole; Java refuses	MDR-706
+INITIALIZE	VALUE, DEFAULT, no phrase	S9(5) COMP-5	TRUNC"ACU"	run, compiled, Java	the value of VALUE, zero	none: VALUE cannot have more digits than the picture (HRLHLHPDF40R), the default is zero
+INITIALIZE BY	any	level 66	any	run, compiled, Java	refused: "not supported: r"	none: not changed (x-rename)
+ACCEPT FROM DATE YYYYMMDD	clock	S9(5) COMP-5	TRUNC"ACU"	run, compiled, Java	whole; Java refuses	MDR-707
+ACCEPT FROM DATE YYYYMMDD	clock	T(I)	TRUNC"ACU"	run, compiled, Java	whole; Java refuses	MDR-708
+ACCEPT FROM DATE	clock	S9(5) COMP-5	TRUNC"ACU"	run, compiled, Java	whole; Java refuses	MDR-707
+ACCEPT FROM DATE	clock	T(I)	TRUNC"ACU"	run, compiled, Java	whole; Java refuses	MDR-708
+ACCEPT FROM DAY YYYYDDD	clock	S9(5) COMP-5	TRUNC"ACU"	run, compiled, Java	whole; Java refuses	MDR-707
+ACCEPT FROM DAY YYYYDDD	clock	T(I)	TRUNC"ACU"	run, compiled, Java	whole; Java refuses	MDR-708
+ACCEPT FROM DAY	clock	S9(5) COMP-5	TRUNC"ACU"	run, compiled, Java	whole; Java refuses	MDR-707
+ACCEPT FROM DAY	clock	T(I)	TRUNC"ACU"	run, compiled, Java	whole; Java refuses	MDR-708
+ACCEPT FROM DAY-OF-WEEK	clock	S9(5) COMP-5	TRUNC"ACU"	run, compiled, Java	whole; Java refuses	MDR-707
+ACCEPT FROM DAY-OF-WEEK	clock	T(I)	TRUNC"ACU"	run, compiled, Java	whole; Java refuses	MDR-708
+ACCEPT FROM TIME	clock	9(4) and 9(8) COMP-5	TRUNC"ACU"	run, compiled, Java	wrong digits; whole	MDR-709
+ACCEPT FROM DATE and the others	clock	any other usage, group, X	any	run, compiled, Java	as MOVE	none: is_cut_comp_5 is false, the same one operation as before
+ACCEPT typed, INDD, command line, ARGUMENT-NUMBER, environment		COMP-5	TRUNC"ACU"	run, compiled, Java	refused, or the number of arguments	none: not a clock; ARGUMENT-NUMBER "receives the number" (HRLHLHPDF801), no MOVE; code not touched
+PERFORM VARYING FROM, AFTER FROM	item	S9(5) COMP-5	TRUNC"ACU"	run, compiled, Java	1234567; Java refuses	MDR-710
+INITIALIZE ALPHANUMERIC BY	S 9(4) with 1a2b	X(6)	HOST-NUMMOVE	run, compiled, Java	moved as characters	MDR-711
+INITIALIZE ALPHANUMERIC BY	S 9(4) with 1a2b	group with a table	HOST-NUMMOVE	run, compiled, Java	moved as characters	MDR-711
+INITIALIZE ALPHANUMERIC BY	S 9(4) with spaces	X(6)	HOST-NUMMOVE	run, compiled, Java	moved as characters	MDR-711
+INITIALIZE ALPHANUMERIC BY	S 9(4) with spaces	group with a table	HOST-NUMMOVE	run, compiled, Java	moved as characters	MDR-711
+INITIALIZE ALPHANUMERIC BY	S 9(4) with X"00"	X(6)	HOST-NUMMOVE	run, compiled, Java	moved as characters	MDR-711
+INITIALIZE ALPHANUMERIC BY	S 9(4) with X"00"	group with a table	HOST-NUMMOVE	run, compiled, Java	moved as characters	MDR-711
+INITIALIZE NUMERIC, NUMERIC-EDITED BY	S with 1a2b	9(4), ZZZ9	HOST-NUMMOVE	run, compiled, Java	stops with error 163	MDR-712
+INITIALIZE ALPHANUMERIC BY	0123	X(4) in a table	HOST-NUMMOVE	run, compiled, Java	runs	MDR-713
+INITIALIZE ALPHANUMERIC BY	S9(3) -12	X(4) in a table	HOST-NUMMOVE	run, compiled, Java	runs	MDR-713
+INITIALIZE ALPHANUMERIC BY	S(1:2), S(1:4) of 1a2b	X(4) in a table	HOST-NUMMOVE	run, compiled, Java	runs	MDR-713
+INITIALIZE ALPHANUMERIC BY	the group around S	X(4) in a table	HOST-NUMMOVE	run, compiled, Java	runs	MDR-713
+INITIALIZE ALPHANUMERIC BY	S(I)	X(I)	HOST-NUMMOVE	run, compiled, Java	moved	MDR-714
+INITIALIZE two phrases	S in the group: S gets a number before it is sent	X(4)	HOST-NUMMOVE	run, compiled, Java	moved	MDR-715
+INITIALIZE two phrases	S in the group: S is sent before	X(4)	HOST-NUMMOVE	run, compiled, Java	moved	MDR-715
+INITIALIZE two phrases	S in the group: an item which S redefines gets letters between two receivers	X(4)	HOST-NUMMOVE	run, compiled, Java	moved	MDR-715
+INITIALIZE ALPHANUMERIC BY	S valid	table of 3000	HOST-NUMMOVE	run, compiled, Java	runs; 3000 MOVE with a guard each: javac "code too large"	MDR-716
+SOURCE	S with 1a2b, spaces	X(6)	HOST-NUMMOVE before the clause	run, compiled, Java	X: printed; 9 and Z: error 163	MDR-717
+SOURCE	S with 1a2b, spaces	9(4)	HOST-NUMMOVE before the clause	run, compiled, Java	X: printed; 9 and Z: error 163	MDR-717
+SOURCE	S with 1a2b, spaces	ZZZ9	HOST-NUMMOVE before the clause	run, compiled, Java	X: printed; 9 and Z: error 163	MDR-717
+SOURCE	S(1:2)	X	HOST-NUMMOVE	run, compiled, Java	printed	MDR-718
+SOURCE	group	X	HOST-NUMMOVE	run, compiled, Java	printed	MDR-718
+SOURCE	S9(3)	X	HOST-NUMMOVE	run, compiled, Java	printed	MDR-718
+SOURCE, SUM	PAGE-COUNTER	X, Z	HOST-NUMMOVE	run, compiled, Java	printed	MDR-719
+SOURCE, SUM	sum counter	X, Z	HOST-NUMMOVE	run, compiled, Java	printed	MDR-719
+SOURCE, SUM	control item in its footing	X, Z	HOST-NUMMOVE	run, compiled, Java	printed	MDR-719
+SOURCE, SUM	GROUP INDICATE, not printed	X, Z	HOST-NUMMOVE	run, compiled, Java	printed	MDR-719
+SOURCE	S with 1a2b	X	$SET behind the REPORT SECTION, both ways	run, compiled, Java	printed	MDR-720
+SOURCE	any	printable item	TRUNC"ACU"	run, compiled, Java		none: a printable item has USAGE DISPLAY (HRLHLHRWRI12), never COMP-5
+INITIALIZE ALPHANUMERIC BY	S with 1a2b	X(6)	DIALECT"ENTCOBOL"	run, compiled, Java	moved	MDR-721
+INITIALIZE ALPHANUMERIC BY	S with 1a2b	X(6)	DIALECT"OS390"	run, compiled, Java	moved	MDR-721
+INITIALIZE ALPHANUMERIC BY	S with 1a2b	X(6)	DIALECT"COBOL370"	run, compiled, Java	moved	MDR-721
+INITIALIZE, SOURCE	S with 1a2b	X(6)	DIALECT"ENTCOBOL" NOHOST-NUMMOVE	run, compiled, Java	runs	MDR-722
+INITIALIZE	S with "1  2"	X(6)	HOST-NUMMOVE SPZERO	run; compiled and Java refuse SPZERO	stops with the words of SPZERO	MDR-723
+SOURCE	S with "1  2"	X(6)	HOST-NUMMOVE SPZERO	run; compiled and Java refuse SPZERO	printed	MDR-723
+INITIALIZE	S with 1a2b	X(6)	$SET between two statements	run, compiled, Java	moved	MDR-724
+DISPLAY of a screen	FROM S with 1a2b	X(4), 9(4)	HOST-NUMMOVE	run, compiled; Java refuses screens	shown; 9(4): error 163	SCR-300
+DISPLAY of a screen	USING S with 1a2b	X(4), 9(4)	HOST-NUMMOVE	run, compiled; Java refuses screens	shown; 9(4): error 163	SCR-300
+DISPLAY of a screen	FROM to 9(4), spaces S with 1a2b	X(4), 9(4)	HOST-NUMMOVE	run, compiled; Java refuses screens	shown; 9(4): error 163	SCR-300
+DISPLAY of a screen	valid number, part, group	X(4)	HOST-NUMMOVE	run, compiled; Java refuses screens	shown	SCR-301
+DISPLAY of a screen	S with 1a2b	X(4)	$SET behind the SCREEN SECTION, on	run, compiled; Java refuses screens	shown	SCR-302
+DISPLAY of a screen	S with 1a2b	X(4)	$SET behind the SCREEN SECTION, off	run, compiled; Java refuses screens	shown	SCR-303
+ACCEPT of a screen	USING S with 1a2b	X(4)	HOST-NUMMOVE ACCEPTREFRESH	run, compiled; Java refuses screens	shown	SCR-304
+ACCEPT of a screen	FROM S with 1a2b	X(4)	HOST-NUMMOVE NOACCEPTREFRESH	run, compiled; Java refuses screens	nothing moved	SCR-305
+DISPLAY of a screen	S with "1  2"	X(4)	HOST-NUMMOVE SPZERO	run	stops with the words of SPZERO	SCR-306
+DISPLAY, ACCEPT of a screen	any	item of the screen	TRUNC"ACU"	run, compiled; Java refuses screens		none: an item of the screen has no USAGE but DISPLAY and DISPLAY-1 (HRLHLHPDF50V); the item of TO and USING at the end of ACCEPT is a later slice
+UNSTRING INTO, screen TO, CHAIN USING	any	any	either	run, compiled, Java	silent	none: later slices, "not yet" in the table of the design
+all	any	any	neither directive; other dialects	run, compiled, Java		none: check_moved and cut_comp_5 add nothing; 56553 programs of results_of_run (studies/T1272.md, A1)
+all	any	any	either	check, lint, graph	tell nothing, as for MOVE	none: what an item has is known only at run time; they read the syntax, not the operations (search cuts_comp_5, host_num_move: none)

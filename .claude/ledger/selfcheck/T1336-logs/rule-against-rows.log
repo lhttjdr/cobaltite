@@ -489,3 +489,49 @@ cobc  00ijkDEFGH|~
 run   00ijkDEFGH|~
 f over Cobol.pad(r, SIZE)
 rule  00ijkDEFGH|~
+-- return of 23:23, two records, FILES-1528: "first design" gives over() the field of B while A goes past the program; "rule": A is set too
+== g1 GC
+cobc  0: 00ijkTUVWX|
+run   0: 00ijkTUVWX|
+first design  0: 00ijkDEFGH|
+rule  0: 00ijkTUVWX| 
+== g2 GC
+cobc  0: 00ijkTUVWX|
+run   0: 00ijkTUVWX|
+first design  0: 00ijkDEFGH|
+rule  0: 00ijkTUVWX| 
+== g3 GC
+cobc  0: 00ijkTUVWX|
+run   0: 00ijkTUVWX|
+first design  0: 00ijkTUVWX|
+rule  0: 00ijkTUVWX| (no field: the file keeps the record)
+== g4 GC
+cobc  0: 00ijkTUVWX|
+run   0: 00ijkTUVWX|
+first design  0: 00ijkTUVWX|
+rule  0: 00ijkTUVWX| (no field: the file keeps the record)
+== g5 GC
+cobc  0: 00ijkTUVWX|
+run   0: 00ijkTUVWX|
+first design  0: 00ijkTUVWX|
+rule  0: 00ijkTUVWX| (no field: the file keeps the record)
+== g1 ISO:1985
+run   0: 04ijkTUVWX|
+first design  0: 04ijkDEFGH|
+rule  0: 04ijkTUVWX| 
+== g2 ISO:1985
+run   0: 04ijkTUVWX|
+first design  0: 04ijkDEFGH|
+rule  0: 04ijkTUVWX| 
+== g3 ISO:1985
+run   0: 04ijkTUVWX|
+first design  0: 04ijkTUVWX|
+rule  0: 04ijkTUVWX| (no field: the file keeps the record)
+== g4 ISO:1985
+run   0: 04ijkTUVWX|
+first design  0: 04ijkTUVWX|
+rule  0: 04ijkTUVWX| (no field: the file keeps the record)
+== g5 ISO:1985
+run   0: 04ijkTUVWX|
+first design  0: 04ijkTUVWX|
+rule  0: 04ijkTUVWX| (no field: the file keeps the record)
