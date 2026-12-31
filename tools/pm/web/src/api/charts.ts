@@ -1,5 +1,5 @@
 // Written by `cargo test -p pm-api` from api/src/charts.rs: change that file, not this one.
-import type { Head } from "./types";
+import type { Head, Named } from "./types";
 
 /**
  * left = left of the first point + added - done - dropped, each of them since the first point.
@@ -116,3 +116,68 @@ unnamed: number,
  * The newest first.
  */
 items: Array<ReturnItem>, };
+
+export type Estimated = { id: string, title: string | null, 
+/**
+ * Whose work it was, when the ledger names one role.
+ */
+role: Named | null, 
+/**
+ * XS, S, M, L, XL
+ */
+size: string | null, 
+/**
+ * Hours, as they stood last.
+ */
+estimate: number, 
+/**
+ * Hours which were worked at it.
+ */
+worked: number, 
+/**
+ * When it was finished.
+ */
+over: number, };
+
+/**
+ * `GET /api/estimates`: the finished issues which have both figures, the newest first.
+ */
+export type Estimates = { head: Head, items: Array<Estimated>, finished: number, without_estimate: number, without_hours: number, 
+/**
+ * Those finished before it count as finished then.
+ */
+begin: number, };
+
+export type TaskRef = { id: string, title: string, kind: string, since: number | null, };
+
+export type RoleLoad = { 
+/**
+ * Empty: tasks for which the ledger names no role.
+ */
+id: string, label: string, at_work: Array<TaskRef>, 
+/**
+ * Tasks whose turn it is, which are not blocked, and at which nobody is.
+ */
+write: number, write_high: number, 
+/**
+ * Handed over, and no reviewer is at it; the oldest first.
+ */
+review: Array<TaskRef>, };
+
+/**
+ * Where issues wait: `push`, `machine`, `user` or `review:<role>`.
+ */
+export type Station = { id: string, label: string, 
+/**
+ * Of all of them together, within the last 24 hours.
+ */
+hours: number, 
+/**
+ * So many are there now.
+ */
+now: number, };
+
+/**
+ * `GET /api/load`: the station at which issues waited longest stands first.
+ */
+export type Load = { head: Head, since: number, roles: Array<RoleLoad>, stations: Array<Station>, };

@@ -2,7 +2,7 @@
 
 use actix_web::http::StatusCode;
 use actix_web::{App, test};
-use pm_api::charts::{Ages, Burn, Returns};
+use pm_api::charts::{Ages, Burn, Estimates, Load, Returns};
 use pm_api::reports::{Cost, Pool, Times};
 use pm_server::{Paths, Service, routes, server};
 use serde_json::{Value, json};
@@ -104,6 +104,15 @@ async fn the_answers_of_the_reports() {
     let returns: Returns = serde_json::from_value(returns).unwrap();
     assert_eq!((returns.begin, returns.items.len()), (None, 0));
 
+    let (status, estimates) = ask(&service, here, "/api/estimates").await;
+    assert_eq!(status, StatusCode::OK, "{estimates}");
+    let estimates: Estimates = serde_json::from_value(estimates).unwrap();
+    assert_eq!((estimates.items.len(), estimates.finished), (0, 0));
+    let (status, load) = ask(&service, here, "/api/load").await;
+    assert_eq!(status, StatusCode::OK, "{load}");
+    let load: Load = serde_json::from_value(load).unwrap();
+    assert_eq!((load.roles.len(), load.stations.len()), (0, 3));
+
     for wrong in [
         "/api/cost?day=today",
         "/api/cost?month=1",
@@ -111,6 +120,8 @@ async fn the_answers_of_the_reports() {
         "/api/time?x=1",
         "/api/burn?x=1",
         "/api/ages?x=1",
+        "/api/estimates?x=1",
+        "/api/load?x=1",
         "/api/returns?x=1",
     ] {
         assert_eq!(

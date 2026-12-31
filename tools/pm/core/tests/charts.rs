@@ -2,7 +2,7 @@
 
 mod support;
 
-use pm_api::charts::{Ages, Returns};
+use pm_api::charts::{Ages, Estimates, Load, Returns};
 use pm_api::charts::{Burn, Sums};
 use pm_core::board::{Around, Epics};
 use pm_core::charts::History;
@@ -113,7 +113,8 @@ impl World {
         now: i64,
         what: impl FnOnce(&pm_core::Reader, &Around<'_>) -> pm_core::Result<T>,
     ) -> T {
-        let (agents, epics) = (Agents::default(), Epics::default());
+        let agents = Agents(self.test.folder.path().join("projects"));
+        let epics = Epics::default();
         let around = Around {
             agents: &agents,
             epics: &epics,
@@ -131,6 +132,33 @@ impl World {
 
     fn ages(&self, now: i64) -> Ages {
         self.ask(now, |r, around| r.ages(&self.history, around))
+    }
+
+    fn estimates(&self, now: i64) -> Estimates {
+        self.ask(now, |r, around| r.estimates(&self.history, around))
+    }
+
+    fn load(&self, now: i64, waits: &[(i64, Option<i64>)]) -> Load {
+        self.ask(now, |r, around| r.load(&self.history, waits, around))
+    }
+
+    /// An agent which was started for an issue and wrote something just now.
+    fn agent(&self, role: &str, issue: &str, begun: &str, now: i64) {
+        let folder = "projects/-home-demo-Workspaces-koopa-rs/s1/subagents";
+        let folder = self.test.folder.path().join(folder);
+        std::fs::create_dir_all(&folder).unwrap();
+        let brief = serde_json::json!({ "type": "user", "timestamp": begun });
+        let path = folder.join(format!("agent-{issue}.jsonl"));
+        std::fs::write(&path, format!("{brief}\n")).unwrap();
+        let meta = serde_json::json!({ "agentType": role, "description": issue });
+        std::fs::write(
+            folder.join(format!("agent-{issue}.meta.json")),
+            meta.to_string(),
+        )
+        .unwrap();
+        let seen = std::time::UNIX_EPOCH + std::time::Duration::from_secs(now as u64);
+        let file = std::fs::File::options().write(true).open(&path).unwrap();
+        file.set_modified(seen).unwrap();
     }
 
     fn returns(&self, now: i64) -> Returns {
@@ -448,4 +476,100 @@ fn verdicts_and_what_the_returns_speak_of() {
         .map(|c| c.id.as_str())
         .collect();
     assert_eq!((r.unnamed, found), (1, vec!["case", "docs"]));
+}
+
+#[test]
+fn estimates_need_both_figures() {
+    let mut w = World::new();
+    let at = w.local("2026-12-31 08:00");
+    w.file(
+        "T0001 merged 2 100",
+        "owner: java-engineer\nsize: S\nactual_min: 90\nshort: 文件名\n",
+    );
+    w.file("T0002 merged 2 100", "actual_min: 0\n");
+    w.file("T0003 merged - 100", "actual_min: 30\n");
+    w.file("T0004 dropped 1", "actual_min: 60\n");
+    w.file("T0005 todo 1", "actual_min: 60\n");
+    w.commit(at);
+    w.mirror(at + 3600, &[]);
+    let e = w.estimates(at + 3600);
+    assert_eq!(
+        (e.finished, e.without_estimate, e.without_hours, e.begin),
+        (3, 1, 1, at)
+    );
+    let one = &e.items[0];
+    assert_eq!(
+        (e.items.len(), one.id.as_str(), one.title.as_deref()),
+        (1, "T0001", Some("文件名"))
+    );
+    let role = one.role.as_ref().map(|r| r.id.as_str());
+    assert_eq!(
+        (role, one.size.as_deref()),
+        (Some("java-engineer"), Some("S"))
+    );
+    assert_eq!((one.estimate, one.worked, one.over), (2.0, 1.5, at));
+}
+
+#[test]
+fn where_the_issues_wait_and_for_whom() {
+    let mut w = World::new();
+    let at = |w: &World, hour: &str| w.local(&format!("2026-12-31 {hour}"));
+    w.file("T0001 doing 1", "");
+    w.file("T0002 doing 1", "owner: java-engineer\n");
+    w.file("T0003 blocked 1", "wait_reason: 等您回答\n");
+    w.file("T0004 merge_queue 1", "");
+    w.file("T0005 merge_queue 1", "");
+    w.file("T0006 todo 1 0 low", "");
+    w.commit(at(&w, "09:00"));
+    w.file("T0005 merged 1", "");
+    w.commit(at(&w, "11:00"));
+    let now = at(&w, "15:00");
+    w.mirror(
+        now,
+        &[
+            "10:00 T0001 submit study task-investigator s",
+            "11:00 T0001 return study feasibility-checker x",
+            "13:00 T0001 submit study task-investigator s",
+            "10:00 T0002 submit study task-investigator s",
+            "10:30 T0002 pass study feasibility-checker s",
+            "11:00 T0002 submit design internal-designer s",
+            "11:30 T0002 pass design design-reviewer s",
+        ],
+    );
+    let load = w.load(now, &[(now - 7200, Some(now - 3600)), (now - 1800, None)]);
+    let station = |id: &str| {
+        let s = load.stations.iter().find(|s| s.id == id).unwrap();
+        (s.hours, s.now)
+    };
+    // T0004 waits since 09:00, T0005 did until 11:00.
+    assert_eq!(station("push"), (8.0, 1));
+    assert_eq!(load.stations[0].id, "push");
+    assert_eq!(station("review:feasibility-checker"), (3.5, 1));
+    assert_eq!(station("review:design-reviewer"), (0.5, 0));
+    assert_eq!(station("machine"), (1.5, 1));
+    let row = |load: &Load, id: &str| {
+        let r = load.roles.iter().find(|r| r.id == id);
+        r.map(|r| {
+            let ids =
+                |t: &[pm_api::charts::TaskRef]| t.iter().map(|t| t.id.clone()).collect::<Vec<_>>();
+            (ids(&r.at_work), r.write, r.write_high, ids(&r.review))
+        })
+    };
+    assert_eq!(
+        row(&load, "feasibility-checker"),
+        Some((vec![], 0, 0, vec!["T0001-1".into()]))
+    );
+    // T0006 is not begun, and T0003 is blocked. The code of T0002 is for the engineer whom the issue names.
+    assert_eq!(
+        row(&load, "task-investigator"),
+        Some((vec![], 1, 0, vec![]))
+    );
+    assert_eq!(row(&load, "java-engineer"), Some((vec![], 1, 1, vec![])));
+
+    w.agent("java-engineer", "T0002", "2026-12-31T03:00:00.000Z", now);
+    let load = w.load(now, &[]);
+    assert_eq!(
+        row(&load, "java-engineer"),
+        Some((vec!["T0002-3".into()], 0, 0, vec![]))
+    );
 }

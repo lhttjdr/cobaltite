@@ -349,14 +349,21 @@ impl Reader {
                 .into_iter()
                 .chain(events().min())
                 .min();
-            let (mut state, mut at) = since.get(id).copied().unwrap_or((issue.state, end));
-            if matches!(state, State::Todo | State::Doing | State::Review) {
-                if whole.category == Category::Doing {
-                    (state, at) = (State::Doing, start.unwrap_or(at));
-                } else if whole.not_pushed {
-                    (state, at) = (State::Ready, events().max().unwrap_or(at));
-                }
-            }
+            // The board says in which state an issue is; the history only since when.
+            let state = match whole.category {
+                _ if whole.flag.is_some() => State::Blocked,
+                Category::Todo => State::Todo,
+                Category::Doing => State::Doing,
+                Category::Review => State::Review,
+                _ => State::Ready,
+            };
+            let at = match (state, since.get(id)) {
+                (State::Doing, _) => start,
+                (_, Some((before, at))) if *before == state => Some(*at),
+                (State::Ready, _) => events().max(),
+                (_, seen) => seen.map(|s| s.1),
+            };
+            let at = at.unwrap_or(end);
             let task = whole
                 .tasks
                 .iter()
@@ -501,6 +508,264 @@ impl Reader {
                 .collect(),
             unnamed: items.iter().filter(|i| i.causes.is_empty()).count() as i64,
             items,
+        })
+    }
+}
+
+/// The words with which the PM says that an issue waits for the user.
+const FOR_THE_USER: &str = "等您";
+
+impl Reader {
+    /// Estimate and hours worked of the finished issues.
+    pub fn estimates(&self, history: &History, around: &Around<'_>) -> Result<Estimates> {
+        let points = history.seen(around.now)?;
+        let mut over: HashMap<&str, i64> = HashMap::new();
+        for (at, issues) in points.iter() {
+            for (id, issue) in issues.iter() {
+                if issue.state == State::Done {
+                    over.entry(id).or_insert(*at);
+                } else {
+                    over.remove(id.as_str());
+                }
+            }
+        }
+        let desk = Desk::new(self, around)?;
+        // Minutes from before the service, and what it measured itself.
+        let sql = "SELECT i.id, coalesce(nullif(i.short, ''), i.title) AS title, t.role_wanted AS role, t.size, t.estimate_h,
+                coalesce(t.imported_min, 0) + coalesce((SELECT sum(s.minutes) FROM session s WHERE s.source <> 'ledger'
+                    AND (s.task = i.id OR s.task IN (SELECT id FROM item WHERE parent = i.id AND kind = 'task'))), 0) AS worked
+            FROM item i JOIN issue t ON t.item = i.id WHERE i.state = 'done'";
+        let mut answer = Estimates {
+            head: desk.head(&desk.issues("i.state NOT IN ('done', 'dropped')", &[])?)?,
+            begin: points.first().map_or(around.now, |p| p.0),
+            ..Estimates::default()
+        };
+        for row in desk.rows(sql, &[])? {
+            let id = text(&row, "id");
+            // Only the files know when it was done; one of this minute is not in them yet.
+            let Some(over) = over.get(id) else { continue };
+            answer.finished += 1;
+            let worked = row["worked"].as_f64().unwrap_or(0.0) / 60.0;
+            if worked <= 0.0 {
+                answer.without_hours += 1;
+                continue;
+            }
+            let Some(estimate) = row["estimate_h"].as_f64().filter(|h| *h > 0.0) else {
+                answer.without_estimate += 1;
+                continue;
+            };
+            let word = |name: &str| {
+                row[name]
+                    .as_str()
+                    .filter(|w| !w.is_empty())
+                    .map(str::to_owned)
+            };
+            answer.items.push(Estimated {
+                id: id.to_owned(),
+                title: word("title"),
+                role: word("role")
+                    .filter(|r| desk.roles.contains_key(r))
+                    .map(|r| desk.role(&r)),
+                size: word("size"),
+                estimate,
+                worked: rounded(worked, 2),
+                over: *over,
+            });
+        }
+        answer
+            .items
+            .sort_by(|a, b| (b.over, &a.id).cmp(&(a.over, &b.id)));
+        Ok(answer)
+    }
+
+    /// Who is at what, what waits for whom, and where the issues waited longest within a day. `waits`: when test runs were asked for,
+    /// and when they began.
+    pub fn load(
+        &self,
+        history: &History,
+        waits: &[(i64, Option<i64>)],
+        around: &Around<'_>,
+    ) -> Result<Load> {
+        let now = around.now;
+        let since = now - DAY;
+        let inside = |from: i64, to: i64| (to.min(now) - from.max(since)).max(0) as f64 / 3600.0;
+        let desk = Desk::new(self, around)?;
+        let mut stations: BTreeMap<String, (f64, i64)> = ["push", "machine", "user"]
+            .map(|s| (s.to_owned(), (0.0, 0)))
+            .into();
+        let mut add = |station: &str, hours: f64, there: bool| {
+            let own = stations.entry(station.to_owned()).or_default();
+            own.0 += hours;
+            own.1 += i64::from(there);
+        };
+
+        // Reviews of every issue, also of one which is over.
+        let kinds: HashMap<String, (String, String)> = desk
+            .rows(
+                "SELECT s.item, s.key, coalesce(t.template, 'delivery') AS template FROM task s JOIN item i ON i.id = s.item LEFT JOIN issue t ON t.item = i.parent",
+                &[],
+            )?
+            .iter()
+            .map(|r| {
+                let of = (text(r, "template").to_owned(), text(r, "key").to_owned());
+                (text(r, "item").to_owned(), of)
+            })
+            .collect();
+        let reviewer = |task: &str| -> Option<String> {
+            let (template, key) = kinds.get(task)?;
+            desk.newest(template)?.task(key)?.reviewer.first().cloned()
+        };
+        let mut handed: HashMap<String, i64> = HashMap::new();
+        for line in desk.lines()?.into_values().flatten() {
+            if line.verb == "submit" {
+                handed.entry(line.step).or_insert(line.at);
+            } else if let Some(from) = handed.remove(&line.step)
+                && let Some(role) = reviewer(&line.step)
+            {
+                add(&format!("review:{role}"), inside(from, line.at), false);
+            }
+        }
+
+        let mut open = desk.issues("i.state NOT IN ('done', 'dropped')", &[])?;
+        let head = desk.head(&open)?;
+        open.extend(desk.deliveries(None, now)?);
+        let owners: HashMap<String, String> = desk
+            .rows(
+                "SELECT item, role_wanted FROM issue WHERE role_wanted IS NOT NULL",
+                &[],
+            )?
+            .iter()
+            .map(|r| {
+                (
+                    text(r, "item").to_owned(),
+                    text(r, "role_wanted").to_owned(),
+                )
+            })
+            .collect();
+        let mut roles: BTreeMap<String, RoleLoad> = BTreeMap::new();
+        for whole in &open {
+            let Some(template) = desk.newest(&whole.kind) else {
+                continue;
+            };
+            for task in &whole.tasks {
+                let refer = || TaskRef {
+                    id: task.id.clone(),
+                    title: whole.title.clone(),
+                    kind: task.kind.label.clone(),
+                    since: task.since,
+                };
+                let of_review = (task.category == Category::Review)
+                    .then(|| template.task(&task.kind.id)?.reviewer.first().cloned())
+                    .flatten();
+                if let Some(role) = &of_review
+                    && let Some(from) = handed.get(&task.id)
+                {
+                    add(&format!("review:{role}"), inside(*from, now), true);
+                }
+                if let Some(holder) = task.holder.as_ref().filter(|h| h.alive) {
+                    let own = roles.entry(holder.role.clone()).or_default();
+                    own.at_work.push(refer());
+                } else if let Some(role) = of_review {
+                    roles.entry(role).or_default().review.push(refer());
+                }
+            }
+            if let Some(flag) = &whole.flag {
+                let reason = flag.reason.as_deref().unwrap_or_default();
+                if let (true, Some(from)) = (reason.starts_with(FOR_THE_USER), flag.since) {
+                    add("user", inside(from, now), true);
+                }
+                continue;
+            }
+            let turn = whole
+                .tasks
+                .iter()
+                .find(|t| !matches!(t.category, Category::Done | Category::Out));
+            let Some(turn) = turn.filter(|t| {
+                t.category != Category::Review
+                    && t.holder.as_ref().is_none_or(|h| !h.alive)
+                    && whole.kind != "delivery"
+            }) else {
+                continue;
+            };
+            let authors = template.task(&turn.kind.id).map(|k| k.author.as_slice());
+            let authors = authors.unwrap_or_default();
+            // Of several engineers it is the one whom the issue names.
+            let single = authors.len() == 1 || matches!(turn.kind.id.as_str(), "study" | "design");
+            let owner = owners.get(&whole.id).filter(|o| authors.contains(o));
+            let role = if single { authors.first() } else { owner };
+            let own = roles.entry(role.cloned().unwrap_or_default()).or_default();
+            own.write += 1;
+            own.write_high += i64::from(whole.priority.as_deref() == Some("high"));
+        }
+
+        let points = history.seen(now)?;
+        let mut ready: HashMap<&str, i64> = HashMap::new();
+        for (at, issues) in points.iter() {
+            for (id, issue) in issues.iter() {
+                if issue.state == State::Ready {
+                    ready.entry(id).or_insert(*at);
+                } else if let Some(from) = ready.remove(id.as_str()) {
+                    add("push", inside(from, *at), false);
+                }
+            }
+        }
+        ready
+            .into_values()
+            .for_each(|from| add("push", inside(from, now), true));
+        for (asked, began) in waits {
+            add(
+                "machine",
+                inside(*asked, began.unwrap_or(now)),
+                began.is_none(),
+            );
+        }
+
+        let label = |id: &str| match id {
+            "push" => "推送".to_owned(),
+            "machine" => "测试机".into(),
+            "user" => "您的回答".into(),
+            _ => desk.role(id.trim_start_matches("review:")).label,
+        };
+        let mut stations: Vec<Station> = stations
+            .into_iter()
+            .map(|(id, (hours, now))| Station {
+                label: label(&id),
+                hours: rounded(hours, 1),
+                now,
+                id,
+            })
+            .collect();
+        stations.sort_by(|a, b| b.hours.total_cmp(&a.hours).then_with(|| a.id.cmp(&b.id)));
+        let mut roles: Vec<RoleLoad> = roles
+            .into_iter()
+            .map(|(id, mut own)| {
+                own.label = if id.is_empty() {
+                    "没有定角色".into()
+                } else {
+                    desk.role(&id).label
+                };
+                own.id = id;
+                own.at_work.sort_by_key(|t| t.since);
+                own.review.sort_by_key(|t| t.since);
+                own
+            })
+            .collect();
+        // In the order of the work: who studies, designs, writes, tests.
+        let order: Vec<String> = ["software", "delivery"]
+            .iter()
+            .filter_map(|n| desk.newest(n))
+            .flat_map(|t| &t.task)
+            .flat_map(|k| k.author.iter().chain(&k.reviewer).cloned())
+            .collect();
+        roles.sort_by_key(|r| {
+            let place = order.iter().position(|o| *o == r.id).unwrap_or(usize::MAX);
+            (r.id.is_empty(), place)
+        });
+        Ok(Load {
+            head,
+            since,
+            roles,
+            stations,
         })
     }
 }

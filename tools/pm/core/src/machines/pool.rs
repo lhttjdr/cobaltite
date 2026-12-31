@@ -96,6 +96,14 @@ impl Machines {
         Ok(found)
     }
 
+    /// When the test runs since a moment were asked for, and when they began; None: it waits.
+    pub fn waits(&self, since: i64) -> Result<Vec<(i64, Option<i64>)>> {
+        let sql = "SELECT asked, began FROM test_run WHERE began > ?1 OR (began IS NULL AND ended IS NULL AND gone IS NULL)";
+        let rows = self.rows(sql, &[&since])?;
+        let wait = |r: &Fields| Some((number(r, "asked")?, number(r, "began")));
+        Ok(rows.iter().filter_map(wait).collect())
+    }
+
     pub fn limit_of_the_day(&self) -> f64 {
         self.limits.day
     }

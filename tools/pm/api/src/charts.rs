@@ -1,10 +1,10 @@
-//! What the charts of the PM read: `GET /api/burn` (燃尽图, 新增与完成, 累积流量图), `/api/ages` (停留过久) and
-//! `/api/returns` (退回分析), from the history of the ledger and the reviews (DESIGN.md, 7.8). `cargo test -p pm-api` writes these types
+//! What the charts of the PM read: `GET /api/burn` (燃尽图, 新增与完成, 累积流量图), `/api/ages` (停留过久),
+//! `/api/returns` (退回分析), `/api/estimates` (估算准不准) and `/api/load` (负荷与瓶颈), from the history of the ledger and the reviews (DESIGN.md, 7.8). `cargo test -p pm-api` writes these types
 //! for the screens, into `web/src/api/charts.ts`.
 //!
 //! Times are UTC seconds. What is not recorded is null or counted apart, never 0.
 
-use crate::board::Head;
+use crate::board::{Head, Named};
 use serde::{Deserialize, Serialize};
 
 macro_rules! types {
@@ -110,6 +110,55 @@ types! {
         /// The newest first.
         items: Vec<ReturnItem>,
     }
+
+    Estimated {
+        id: String,
+        title: Option<String>,
+        /// Whose work it was, when the ledger names one role.
+        role: Option<Named>,
+        /// XS, S, M, L, XL
+        size: Option<String>,
+        /// Hours, as they stood last.
+        estimate: f64,
+        /// Hours which were worked at it.
+        worked: f64,
+        /// When it was finished.
+        over: i64,
+    }
+    /// `GET /api/estimates`: the finished issues which have both figures, the newest first.
+    Estimates {
+        head: Head,
+        items: Vec<Estimated>,
+        finished: i64,
+        without_estimate: i64,
+        without_hours: i64,
+        /// Those finished before it count as finished then.
+        begin: i64,
+    }
+
+    TaskRef { id: String, title: String, kind: String, since: Option<i64> }
+    RoleLoad {
+        /// Empty: tasks for which the ledger names no role.
+        id: String,
+        label: String,
+        at_work: Vec<TaskRef>,
+        /// Tasks whose turn it is, which are not blocked, and at which nobody is.
+        write: i64,
+        write_high: i64,
+        /// Handed over, and no reviewer is at it; the oldest first.
+        review: Vec<TaskRef>,
+    }
+    /// Where issues wait: `push`, `machine`, `user` or `review:<role>`.
+    Station {
+        id: String,
+        label: String,
+        /// Of all of them together, within the last 24 hours.
+        hours: f64,
+        /// So many are there now.
+        now: i64,
+    }
+    /// `GET /api/load`: the station at which issues waited longest stands first.
+    Load { head: Head, since: i64, roles: Vec<RoleLoad>, stations: Vec<Station> }
 }
 
 #[cfg(test)]
@@ -122,13 +171,14 @@ mod tests {
     fn the_types_of_the_charts() {
         let config = Config::new().with_large_int("number");
         let mut all = String::from(
-            "// Written by `cargo test -p pm-api` from api/src/charts.rs: change that file, not this one.\nimport type { Head } from \"./types\";\n",
+            "// Written by `cargo test -p pm-api` from api/src/charts.rs: change that file, not this one.\nimport type { Head, Named } from \"./types\";\n",
         );
         macro_rules! write {
             ($($name:ident)*) => { $(all.push_str(&format!("\n{}export {}\n", $name::docs().unwrap_or_default(), $name::decl(&config)));)* };
         }
         write!(Sums StateCounts Counts BurnPoint WithoutEstimate SprintPoint SprintBurn Burn);
         write!(WaitingTask Waiting Took Ages KindVerdicts DayVerdicts Cause ReturnItem Returns);
+        write!(Estimated Estimates TaskRef RoleLoad Station Load);
         let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../web/src/api/charts.ts");
         let before = std::fs::read_to_string(path).unwrap_or_default();
         if before != all {
