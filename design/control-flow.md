@@ -46,28 +46,31 @@ Relation, class, sign, switch and condition-name conditions, combined and abbrev
 
 | `Lifetime` | Meaning | In `Program::local` |
 | --- | --- | --- |
-| `Call` | what a statement or a call keeps for itself | if the program is recursive (`Lowerer::is_recursive`) |
+| `Statement` | what a statement keeps while it is executed | if the program is recursive (`Lowerer::is_recursive`): else no second call can come between |
+| `Call` | as at first at the start of each CALL | always, also where the program is not recursive |
 | `Program` | one for all calls | never |
 
 `counter` and `temporary` are the only functions which take new memory for such a place, and only they and the storage of records push into `local`: `for_the_call`, and the pushes of `any_length.rs` and `objects.rs`, go. `Lowerer::size` and `Lowerer::local` are private to `lower.rs`. `hidden` takes no memory; what uses it gives an address which is there.
 
-| `Call` | `Program`, and why |
+| `Statement` | `Program`, and why |
 | --- | --- |
 | copies for CALL, held subscripts, arguments of prototypes, the short copy for BY VALUE (`calls.rs`, `held.rs`, `prototypes.rs`) | RETURN-CODE, SORT-RETURN and the registers of the screen (`register`): registers of the program |
 | `(times)`, `(condition)`, `CUT`, the area after GIVING (`statements.rs`) | `RETURN_CODE_NUMBER`: read by the next operation, and compiled programs want it at a fixed place |
 | `(function)`, `(argument)`, `(content)` of sections | `(value)` of sections: given to `(function)` before anything can CALL |
 | `(occurrences)`, `(low)`, `(high)` of SEARCH | EXHIBIT: whether it was executed, and what it showed last (CTL-398) |
 | copies and result of a function of the user (`activations.rs`) | LINAGE-COUNTER, the length of a record read, the record of a report or of an assigned file, the RDW: they go with the file, which is static (HRLHLHCPRO01U955, ED 7.0) |
-| the length of an ANY LENGTH parameter; SELF and the registers of a method, the class object, an argument of INVOKE | reports, DEBUG-ITEM, SQLCA, the DL/I interface block, registers of XML and JSON: one for the program |
-| `(message)`, LENGTH OF, literals for EXEC CICS and EXEC DLI, what a screen takes | the pointer of a based record: a recursive program with one is refused when it is called again. NIL: nothing sets it |
+| the class object and an argument of INVOKE | reports, DEBUG-ITEM, SQLCA, the DL/I interface block, registers of XML and JSON: one for the program |
+| `(message)`, LENGTH OF, literals for EXEC CICS and EXEC DLI, what a screen takes, a pointer which a CALL passes | the pointer of a based record: a recursive program with one is refused when it is called again. NIL: nothing sets it |
+
+`Call` are: the index of each call (below), the pointer of a BASED item in LOCAL-STORAGE, the length of an ANY LENGTH parameter, SELF and the registers of a method. They are in `local` today, but for the index.
 
 Ranges which touch are joined when `Program` is made (`merged`), as `is_local` goes through the list at each access of the interpreter. The list has bytes, not items: what looks for items of LOCAL-STORAGE, as for data without a VALUE, asks the section of the item, and does not find these places.
 
 ### Whose an index is
 
-One function of `cobaltite-semantics` answers it, `Program::index_is_of_each_call(index)`, with `is_recursive`, which moves there from the lowering and `is_seen_inside`. The lowering (the `Lifetime` of the index), Java (`data.rs`), `is_in_local_storage` (`reach.rs`) and the graph (`again.rs`, `is_kept`) all ask it. It is true where the table is
+One function of `cobaltite-semantics` answers it, `Program::index_is_of_each_call(index)`, with `is_recursive`, which moves there from the lowering and `is_seen_inside`. The lowering (the `Lifetime` of the index, `Call` or `Program`), Java (`data.rs`), `is_in_local_storage` (`reach.rs`) and the graph (`again.rs`, `is_kept`) all ask it. It is true where the table is
 
-- in LOCAL-STORAGE, in every program, recursive or not. Such an index is in `local` also where the program is not recursive, so it is as at first at each CALL;
+- in LOCAL-STORAGE, in every program, recursive or not. It is as at first at each CALL;
 - in the WORKING-STORAGE of a Micro Focus method with OOCTRL(+W), which means LOCAL-STORAGE;
 - in LINKAGE of a recursive program or a method. Recursive is, as elsewhere: RECURSIVE, which programs with THREAD of IBM need too (Enterprise COBOL 6.4 Language Reference, p. 103); for Micro Focus also a LOCAL-STORAGE SECTION, with or without items, in the program or one around it.
 
