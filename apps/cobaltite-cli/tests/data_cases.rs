@@ -528,6 +528,15 @@ fn the_guide_on_first_values_in_java_hrlhlhpdf40r() {
     shows_as_the_page(pages, "MINUSES", &["MF"]);
 }
 
+/// The section of docs/using/other-results.md on AS with a TYPEDEF in SET (USAGE, orn0QZ4XgkL2ETAB_kfGIw of Visual COBOL 10.0). Its two
+/// refusals are the rows DAT-934 and, without AS, that of `pointer_dereferencing` of the interpreter.
+#[test]
+fn the_guide_on_as_with_a_typedef_orn0qz4xgkl2etab_kfgiw() {
+    let pages = [include_str!("../../../docs/using/other-results.md"), include_str!("../../../docs/zh/using/other-results.md"), include_str!("../../../docs/ja/using/other-results.md")];
+    assert!(pages.iter().all(|p| p.contains("`there is no TYPEDEF KIND3 in this program for AS`") && p.contains("`the types must match`")));
+    shows_as_the_page(pages, "COERCED", &["MF"]);
+}
+
 /// A program of a page of the guide, which is the same in the three languages, shows the `text` block behind it, with `run`, compiled and in
 /// Java.
 fn shows_as_the_page(pages: [&str; 3], name: &str, dialects: &[&str]) {

@@ -619,6 +619,17 @@ So one item with NO BLANK SCREEN does not keep the screen when another one shown
 - The colours are those of the entry which has the clause, else of the one which has the CONTROL. Of several the last one counts: they hold "until either another screen item with this combination of options is displayed (whether in the same DISPLAY statement or another)" (HRLHLHPDF503, HRLHLHPDF50B).
 - After the window syntax it ends the run with `USC038`, as any clearing of a part of the screen (DAT-713).
 
+## AS with a TYPEDEF in SET
+
+`SET P2 TO P1 AS T`, `SET P2 TO ADDRESS OF G AS T` and `SET P2 AS T TO …` are the coercion of a typed pointer (USAGE, orn0QZ4XgkL2ETAB_kfGIw of Visual COBOL 10.0): it tells the type and changes nothing else. `AS` with a class is an object view of managed COBOL (HRLHLHCLANU045F010).
+
+- The grammar cannot tell them apart. It reads both as `objectView`, in the innermost identifier: that of `ADDRESS OF G AS T` is in G.
+- `pointer_coercion.rs` of `cobaltite-semantics` settles it, once, behind `table_elements`: in SET, a view with only a name which is a TYPEDEF becomes `pointerCoercion`, beside the operand. A typedef is looked for in the program and those around it, then in all before it in the source, where a class of the REPOSITORY of that name is nearer. All readers (the check of the types, SET, EXEC CICS ADDRESS EIB, the graph) know only `pointerCoercion`.
+- A name which is neither stays a view and is refused, with `there is no TYPEDEF … in this program for AS` where the types do not match without it (DAT-934).
+- Other statements than SET refuse `AS` with a typedef. Not yet: MOVE of a typed pointer, which the page names beside SET.
+
+The rows: DAT-929 to DAT-936.
+
 ## Refusals
 
 | What | Where |

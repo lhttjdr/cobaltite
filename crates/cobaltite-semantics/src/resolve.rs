@@ -666,8 +666,7 @@ impl Resolver<'_> {
                 "to" => {
                     let inner = own(n);
                     let Some(value) = inner.first() else { continue };
-                    // `AS name` behind a value can be read as the cast of managed COBOL, `objectView`, as well.
-                    let coerced = inner.get(1).filter(|c| c.is_node_named("pointerCoercion") || c.is_node_named("objectView")).cloned();
+                    let coerced = inner.get(1).filter(|c| c.is_node_named("pointerCoercion")).cloned();
                     let Some(from) = self.type_of_operand(value, coerced.as_ref(), true) else {
                         targets.clear();
                         continue;
@@ -675,6 +674,13 @@ impl Resolver<'_> {
                     for (t, coerced) in std::mem::take(&mut targets) {
                         let Some(to) = self.type_of_operand(&t, coerced.as_ref(), t.is_node_named("addressOf")) else { continue };
                         if to != from && !self.is_pic_x_type(to) && !self.is_pic_x_type(from) {
+                            // An object view which `pointer_coercion` left, as its name is no TYPEDEF.
+                            let view = crate::pointer_coercion::view_of(n).and_then(|v| Some((crate::pointer_coercion::typedef_name(&v)?, v)));
+                            if let Some((wanted, view)) = view {
+                                let text = format!("{}: there is no TYPEDEF {wanted} in this program for AS", text_of(s));
+                                self.issues.push(Issue { id: ids::DEREFERENCE_NO_TYPEDEF, certainty: Certainty::Sure, text, node: view });
+                                continue;
+                            }
                             let p = self.program();
                             let (a, b) = (p.items[to].name.clone().unwrap_or_default(), p.items[from].name.clone().unwrap_or_default());
                             let text = format!(
@@ -696,7 +702,7 @@ impl Resolver<'_> {
     /// `address`, the one of the item whose address ADDRESS OF is.
     fn type_of_operand(&self, node: &Rc<Tree>, coerced: Option<&Rc<Tree>>, address: bool) -> Option<ItemId> {
         let p = self.program();
-        if let Some(t) = coerced.and_then(|c| c.child_named("typedefName").or_else(|| c.child_named("typeName"))) {
+        if let Some(t) = coerced.and_then(|c| c.child_named("typedefName")) {
             let wanted = name_of(&t);
             return p.items.iter().position(|x| x.is_type() && x.name.as_deref() == Some(wanted.as_str()));
         }

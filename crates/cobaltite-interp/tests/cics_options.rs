@@ -164,6 +164,16 @@ fn eib_through_own_records_apr_pages_38_39() {
         let (_, result, _) = outcome(MF, outside, "[cics]\ncommarea = { value = 'wxyz' }", source);
         assert!(result.as_ref().unwrap_err().contains("P uses EIBTRNID, so the description of the input needs `cics.transaction`"), "{result:?}");
     }
+    // [MF] A coercion, which can be behind the pointer or ADDRESS OF, tells only the type (USAGE, orn0QZ4XgkL2ETAB_kfGIw of Visual COBOL 10.0).
+    for name in ["TYPE2", "KIND2"] {
+        for set in ["ADDRESS OF MY-EIB TO PE AS T", "ADDRESS OF MY-EIB AS T TO PE", "ADDRESS OF MY-EIB TO PE OF G AS T"] {
+            let pointer = if set.contains("OF G") { "01 G.\n05 PE POINTER." } else { "01 PE POINTER." };
+            let data = format!("01 {name} TYPEDEF PIC X(12).\n{pointer}");
+            let set = set.replace(" AS T", &format!(" AS {name}"));
+            let coerced = program("", &data, "01 MY-EIB.\n05 FILLER PIC X(8).\n05 MY-TRNID PIC X(4).", "", &format!("CICS{{ADDRESS EIB(PE)}}.\nSET {set}.\nDISPLAY MY-TRNID.\nCICS{{RETURN}}."));
+            shows(MF, &[], TASK, &coerced, "CU01\n");
+        }
+    }
     // The pointer, or ADDRESS OF the record, used otherwise.
     refused(MF, &[], &own("CICS{ADDRESS EIB(PE)}.\nSET PX TO PE.\nCICS{RETURN}."), "not supported: PE, which has the address of the EIB from ADDRESS EIB");
     refused(MF, &[], &own("CICS{ADDRESS EIB(PE)}.\nSET ADDRESS OF MY-EIB TO PE.\nSET PX TO ADDRESS OF MY-EIB.\nCICS{RETURN}."), "not supported: ADDRESS OF MY-EIB, which has the address of the EIB");

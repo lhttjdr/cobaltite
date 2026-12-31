@@ -102,6 +102,7 @@
 | 带字节数的程序的 `check` 和 `lint` | 漏掉了发现的问题 | 会报告这些问题，`check` 可能以 1 结束 | 按提示修改 |
 | 图 | `usage` 原为 `other`；方法 id 中的 USAGE 按原样书写 | 为 `binary`、`native-binary`；`BINARY(4)` | 重新生成基础层 |
 | GnuCOBOL：使用被拒绝的 `COMP-X` 数据项，如 `01 A PIC 9(4) COMP-X` | 消息中的用法写作 `CompX` | 按程序所写的 `COMP-X` | 无需处理 |
+| Micro Focus，级别 23 起：[带 `TYPEDEF` 名称的 `SET … AS`](#set-中带-typedef-的-as) | 以 `the types must match` 拒绝，除非名称以 `TYPE` 这样的词开头 | 可以运行 | 无 |
 
 ## 中间结果超过 30 位
 
@@ -1351,3 +1352,44 @@ group-bytes = "binary-items"
 
 换成 `05 VL PIC S9(4) COMP-5 (2).` 可以运行，并显示 `RAN`。加 `--unspecified USQ145=unguaranteed` 时给出 `USQ145` 警告，程序继续运行：SQLLIB 原样得到这些字节，长度 1 对它来说是 256。没有字节数的项属于 `USQ053`。
 
+## SET 中带 TYPEDEF 的 AS
+
+**指针或 `ADDRESS OF` 之后的 `AS` 给它另一个指针的类型，与 `TYPEDEF` 叫什么名称无关**（USAGE，Visual COBOL 10.0 的 orn0QZ4XgkL2ETAB_kfGIw）。限定的指针、带下标的指针和接收方之后也可以写：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. COERCED.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 KIND1 TYPEDEF.
+          03 C-1 PIC X(10).
+       01 KIND2 TYPEDEF.
+          03 C-1 PIC X(10).
+       01 P1 POINTER KIND1.
+       01 P2 POINTER TO KIND2.
+       01 PG.
+          03 PQ POINTER KIND1 OCCURS 3.
+       01 G KIND1.
+       PROCEDURE DIVISION.
+           MOVE "0123456789" TO C-1 OF G
+           SET P1 TO ADDRESS OF G
+           SET P2 TO P1 AS KIND2
+           DISPLAY C-1 AT P2
+           SET P2 TO ADDRESS OF G AS KIND2
+           DISPLAY C-1 AT P2
+           SET PQ(2) TO P1
+           SET P2 TO PQ OF PG(2) AS KIND2
+           DISPLAY C-1 AT P2
+           STOP RUN.
+       END PROGRAM COERCED.
+```
+
+显示：
+
+```text
+0123456789
+0123456789
+0123456789
+```
+
+不写 `AS` 时程序被拒绝，因为 `P2` 指向 `KIND2`，而 `P1` 指向 `KIND1`。不是 `TYPEDEF` 的名称以 `there is no TYPEDEF KIND3 in this program for AS` 拒绝。

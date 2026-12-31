@@ -4855,6 +4855,17 @@ fn pointer_dereferencing() {
         move spaces to grp1\n    move component-1 at p1 as type2 to component-1 of grp1\n\
         display component-1 of grp1\n    move \"9876543210\" to data at p2\n    display grp2::component-1\n    STOP RUN.\n";
     assert_eq!(shown(lowered_source(coercion)), "0123456789\n0123456789\n9876543210\n");
+    // A typedef of any name, and before level 23 no coercion.
+    assert_eq!(shown(lowered_source(&coercion.replace("type2", "kind2"))), "0123456789\n0123456789\n9876543210\n");
+    for name in ["TYPE2", "KIND2"] {
+        let source = format!(
+            "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. T.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n       01 {name} TYPEDEF.\n          03 C1 PIC X.\n\
+             \x20      01 G USAGE {name}.\n       01 P POINTER.\n       PROCEDURE DIVISION.\n           SET P TO ADDRESS OF G AS {name}\n           DISPLAY 'ran'\n           STOP RUN.\n"
+        );
+        assert_eq!(shown(lowered_at(&source, "MF:LEVEL-23")), "ran\n");
+        let errors = lowered_at(&source, "MF:LEVEL-22").unwrap_err();
+        assert!(errors.iter().any(|e| e.contains(&format!("not supported: G AS {name}"))), "{errors:?}");
+    }
     // "The following would produce syntax errors without the AS."
     for (from, to, wanted) in [
         ("set p1 as type2 to address of grp2", "set p1 to address of grp2", "P1 is a pointer to TYPE1, and ADDRESS OF GRP2 is of TYPE2"),

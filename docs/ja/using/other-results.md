@@ -102,6 +102,7 @@
 | バイト数のあるプログラムの `check` と `lint` | 見つけるべき指摘が出なかった | 指摘が出て、`check` が 1 で終わることがある | 指摘に従って直す |
 | グラフ | `usage` は `other` で、メソッドの id は USAGE を書いたとおりだった | `binary`、`native-binary`、`BINARY(4)` | ベース層を書き直す |
 | GnuCOBOL：使うと拒否される `COMP-X` の項目、例：`01 A PIC 9(4) COMP-X` | メッセージの使い方は `CompX` だった | プログラムに書いたとおり `COMP-X` になる | 何もしなくてよい |
+| Micro Focus、レベル 23 から：[`TYPEDEF` の名前を書いた `SET … AS`](#set-の-as-と-typedef) | `the types must match` で拒否。名前が `TYPE` のような語で始まるときは動いた | 動く | なし |
 
 ## 30 桁を超える途中の結果
 
@@ -1351,3 +1352,44 @@ group-bytes = "binary-items"
 
 代わりに `05 VL PIC S9(4) COMP-5 (2).` と書くと動き、`RAN` を表示します。`--unspecified USQ145=unguaranteed` では `USQ145` の警告が出て、バイトをそのまま SQLLIB に渡して動きます。長さ 1 は SQLLIB には 256 になります。バイト数のない項目は `USQ053` です。
 
+## SET の AS と TYPEDEF
+
+**ポインターや `ADDRESS OF` のあとの `AS` は、`TYPEDEF` の名前が何であっても、もう一方のポインターの型にします**（USAGE、Visual COBOL 10.0 の orn0QZ4XgkL2ETAB_kfGIw）。修飾したポインター、添字付きのポインター、受け取り側のあとにも書けます：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. COERCED.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 KIND1 TYPEDEF.
+          03 C-1 PIC X(10).
+       01 KIND2 TYPEDEF.
+          03 C-1 PIC X(10).
+       01 P1 POINTER KIND1.
+       01 P2 POINTER TO KIND2.
+       01 PG.
+          03 PQ POINTER KIND1 OCCURS 3.
+       01 G KIND1.
+       PROCEDURE DIVISION.
+           MOVE "0123456789" TO C-1 OF G
+           SET P1 TO ADDRESS OF G
+           SET P2 TO P1 AS KIND2
+           DISPLAY C-1 AT P2
+           SET P2 TO ADDRESS OF G AS KIND2
+           DISPLAY C-1 AT P2
+           SET PQ(2) TO P1
+           SET P2 TO PQ OF PG(2) AS KIND2
+           DISPLAY C-1 AT P2
+           STOP RUN.
+       END PROGRAM COERCED.
+```
+
+表示：
+
+```text
+0123456789
+0123456789
+0123456789
+```
+
+`AS` がないと、`P2` は `KIND2`、`P1` は `KIND1` を指すので、プログラムは拒否されます。`TYPEDEF` でない名前は `there is no TYPEDEF KIND3 in this program for AS` で拒否されます。
