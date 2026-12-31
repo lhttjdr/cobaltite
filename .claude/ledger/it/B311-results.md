@@ -1,6 +1,6 @@
 # B311: joins and results
 
-State at 08:12, 2027-01-01. Branch batch311, worktree `/home/demo/Workspaces/koopa-rs-b311`, from batch310 at 6445da55d4. No test has run on it, no full test before the PM says so.
+State at 08:22, 2027-01-01. Tip a4d28f7137, all members but T1402 and T1390 joined; the workspace with its tests compiles with 0 warnings, the text step is clean. Branch batch311, worktree `/home/demo/Workspaces/koopa-rs-b311`, from batch310 at 6445da55d4. The join check since batch310 is under way (`any`, base 6445da55d4). No full test before the PM says so.
 
 | Member | Commit | Conflicts, and how they were resolved |
 | --- | --- | --- |

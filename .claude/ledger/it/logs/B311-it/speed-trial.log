@@ -1,7 +1,19 @@
-pool-run: waiting, place 1: 3 machines full, 1 machine held for b310, 1 machine starting
-pool-run: took i-020bc103dc1d38239: emptiest of 1: load 75 of 96, 4 runs
-fatal: remote error: upload-pack: not our ref 07ad625399fbc248e0bf9a72d898338a9629042f
-fatal: remote error: upload-pack: not our ref 07ad625399fbc248e0bf9a72d898338a9629042f
-fatal: invalid reference: 07ad625399fbc248e0bf9a72d898338a9629042f
-== speed 128
-pool-run: sccache: Compile requests 0 Cache hits 0 Cache misses 0 Non-cacheable calls 0 
+pool-run: waiting, place 1: 2 machines full, 1 machine held for b310, 1 machine starting, 1 machine with a full disk
+pool-run: took i-02bb2d3df670dd040: emptiest of 1: load 92 of 96, 4 runs
+pool-run: b309des starts from the build of none
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/t/w310/apps/cobaltite-cli)
+    Finished `dev` profile [optimized] target(s) in 28.78s
+warning: `cobaltite-java` (lib) generated 1 warning (run `cargo fix --lib -p cobaltite-java` to apply 1 suggestion)
+    Finished `dev` profile [optimized] target(s) in 1m 57s
+total 172576
+drwxr-xr-x   2 ubuntu ubuntu      4096 Dec 31 23:23 .
+drwxrwxrwt 262 root   root       36864 Dec 31 23:23 ..
+-rwxr-xr-x   1 ubuntu ubuntu  72875128 Dec 31 23:23 cobaltite
+-rw-r-----   1 ubuntu ubuntu 104006490 Dec 31 23:23 libcobaltite_native.a
+6445da55d Join delivery 309 at 02df8d5eb8, with main, into delivery 310
+total 173332
+drwxr-xr-x   2 ubuntu ubuntu      4096 Dec 31 23:23 .
+drwxrwxrwt 263 root   root       36864 Dec 31 23:23 ..
+-rwxr-xr-x   1 ubuntu ubuntu  73282176 Dec 31 23:23 cobaltite
+-rw-r-----   1 ubuntu ubuntu 104374134 Dec 31 23:23 libcobaltite_native.a
+f5ddf0bfe Trial tree: a bracket of file_cases.rs

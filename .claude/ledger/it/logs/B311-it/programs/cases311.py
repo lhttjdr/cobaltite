@@ -31,9 +31,9 @@ if not RELEASE:
     case('465-cancel', CAN, IBM, needs='T1228', exp=stop(BEHIND, out='KEY ABC\nNOT THERE\n'), J=LONGJ, ways='rcJ')
     case('465-given', GIV, IBM, needs='T1228', exp=ok('KEY ABC\nNOT THERE\nALL ABC   |\n'), J=LONGJ, ways='rcJ')
     # what the program called does with the parameter does not count, only its length: so Java has it too
-    case('465-unused', UNUSED(PASS), IBM, exp=stop(BEHIND, out='KEY ABC\nNOT THERE\n'), ways='rcJ')
-    case('465-unused-cancel', UNUSED(CAN), IBM, needs='T1228', exp=stop(BEHIND, out='KEY ABC\nNOT THERE\n'), ways='rcJ')
-    case('465-unused-given', UNUSED(GIV), IBM, needs='T1228', exp=ok('KEY ABC\nNOT THERE\nALL\n'), ways='rcJ')
+    case('465-unused', UNUSED(PASS), IBM, notes='L+ NOTTHERE?', exp=stop(BEHIND, out='KEY ABC\nNOT THERE\n'), ways='rcJ')
+    case('465-unused-cancel', UNUSED(CAN), IBM, notes='L+ OTHER~ NOTTHERE?', needs='T1228', exp=stop(BEHIND, out='KEY ABC\nNOT THERE\n'), ways='rcJ')
+    case('465-unused-given', UNUSED(GIV), IBM, notes='L+ OTHER~ NOTTHERE?', needs='T1228', exp=ok('KEY ABC\nNOT THERE\nALL\n'), ways='rcJ')
     # ---- 466 T1228 x T1369 T1391: CHAIN USING an item which ACCEPT left undefined: it is never shown without a word, at the CHAIN or in the program chained
     def c466(b): return F(P('M', '01 VN PIC X(8) VALUE "NOPE_311".\n01 G PIC X(4) VALUE "OLD ".\n', '    ACCEPT G FROM ENVIRONMENT VN\n    CANCEL "OTHER"\n' + b + '    CHAIN "S" USING G.\n') + P('S', '', '    DISPLAY "[" L "]"\n    GOBACK.\n', link='01 L PIC X(4).\n', using=' USING L'))
     case('466', c466(''), exp=stop('FROM ENVIRONMENT left it undefined'), J=CHJ, assumed=PN, ways='rcJ')

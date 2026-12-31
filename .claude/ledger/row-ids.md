@@ -347,7 +347,7 @@
 | MDR | 645 to 658 | T1282 |
 | MDR | 700 to 728 | T1272 |
 | SCR | 300 to 306 | T1272 |
-| CHK | 169 to 208 | T1228 |
+| CHK | 264 to 266 | T1228 (169 to 171 before the join into 311) |
 | CHK | 254 to 263 | T1228 |
 | MQI | 052, 053 | T1228 (mq.rs of T1207) |
 | MQI | 001 to 051 (new table mqi) | T1207 |
