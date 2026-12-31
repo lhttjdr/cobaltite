@@ -1,7 +1,7 @@
 //! Data description entries and the structure of programs of Micro Focus: the rows of `design/cases/data-descriptions.tsv` and
 //! `program-structure.tsv`, ADDRESS OF PROGRAM, `mf-program-address.tsv`, those of `json-null.tsv` about SUPPRESS, and those of
-//! `reports.tsv` with a copybook, and of `usage-bytes.tsv`, each a program in `data_cases.txt`, `structure_cases.txt`,
-//! `program_address_cases.txt`, `json_cases.txt`, `report_copy_cases.txt` or `usage_bytes_cases.txt` with the pages it rests on. `run`, the
+//! `reports.tsv` with a copybook, of `usage-bytes.tsv`, and the threads of `threads.tsv`, each a program in `data_cases.txt`, `structure_cases.txt`,
+//! `program_address_cases.txt`, `json_cases.txt`, `report_copy_cases.txt`, `usage_bytes_cases.txt` or `thread_cases.txt` with the pages it rests on. `run`, the
 //! compiled program and Java have to show the same, `check --for` has to say beforehand whether they refuse it, and `analyze` has
 //! to have its items with their lengths, its programs, sections and paragraphs.
 //!
@@ -18,7 +18,7 @@
 //! our output; `=?` is one which the graph must not tell (`graph_items/mod.rs`). Without items
 //! nothing would be compared, so `rows_and_programs` refuses such a case.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
@@ -32,7 +32,7 @@ use graph_items::{Item, Nodes};
 use not_yet::NotYet;
 
 /// The programs of a table: `tests/<first>.txt`, `design/cases/<second>.tsv`.
-const TABLES: [(&str, &str); 6] = [("data_cases", "data-descriptions"), ("structure_cases", "program-structure"), ("program_address_cases", "mf-program-address"), ("json_cases", "json-null"), ("report_copy_cases", "reports"), ("usage_bytes_cases", "usage-bytes")];
+const TABLES: [(&str, &str); 7] = [("data_cases", "data-descriptions"), ("structure_cases", "program-structure"), ("program_address_cases", "mf-program-address"), ("json_cases", "json-null"), ("report_copy_cases", "reports"), ("usage_bytes_cases", "usage-bytes"), ("thread_cases", "threads")];
 /// A line of `program_address_cases.txt`, one for each warning which every way gives that carries the program out. Without a line there is none.
 const WARNED: &str = "--- warned ";
 /// The folder of the rule files, `{rules}` in the options of a case.
@@ -240,6 +240,12 @@ fn a_graph_without_items_is_refused() {
 #[test]
 fn data_cases() {
     each_in_every_way("data_cases");
+}
+
+/// The threads table (design/cases/threads.tsv): the programs in thread_cases.txt, through the same five ways.
+#[test]
+fn thread_cases() {
+    each_in_every_way("thread_cases");
 }
 
 #[test]
@@ -1608,8 +1614,11 @@ fn rows_of(file: &str, table: &str) {
         assert!(rows.insert(cells[0].clone(), cells).is_none(), "twice: {line}");
     }
     let mut programs = BTreeMap::new();
+    let mut seen = BTreeSet::new();
     for case in cases(file) {
-        let row = rows.remove(&case.id).unwrap_or_else(|| panic!("{} has no row", case.id));
+        let id = case.id.trim_end_matches(|c: char| c.is_ascii_lowercase()).to_string();
+        let row = rows.get(&id).unwrap_or_else(|| panic!("{} has no row", case.id));
+        seen.insert(id);
         // In the table `yes` tells that a test runs it that way, also where the result is a known defect.
         let ways = case.marks.clone().map(|m| if m == "wrong" { "yes".to_string() } else { m });
         assert_eq!([&row[4], &row[5], &row[6], &row[10], &row[11]], [&ways[0], &ways[1], &ways[2], &ways[3], &ways[4]], "{}", case.id);
@@ -1628,7 +1637,7 @@ fn rows_of(file: &str, table: &str) {
             panic!("{other} and {} are one program", case.id);
         }
     }
-    // A row which only another test holds yet has no program here.
-    rows.retain(|_, row| row[7] == format!("apps/cobaltite-cli/tests/data_cases.rs::{file}"));
+    // A row which only another test holds yet has no program here; one of this file has at least one.
+    rows.retain(|id, row| row[7] == format!("apps/cobaltite-cli/tests/data_cases.rs::{file}") && !seen.contains(id));
     assert!(rows.is_empty(), "rows without a program: {:?}", rows.keys());
 }
