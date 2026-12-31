@@ -801,6 +801,7 @@ Micro Focus 中没有语句的 `ELSE` 或 `WHEN OTHER` 当作 `CONTINUE`，位�
 
 - 文件中的第一个程序没有标识部或 `PROGRAM-ID`：程序名就是文件名（HRLHLHPDFX01），使用 `CASE` 时大小写与文件名一致（HRCDRHCDIR1R）。后面的程序这样写会被拒绝。
 - 没有过程部的程序，它什么都不做（HRLHLHPDF601）。只有句子、没有过程部标题的程序还不能执行，会被拒绝。写在程序或类的头之前的部会自成一个这样的无名程序，因此在启动运行的源程序中被拒绝，在其他源程序中给出警告，如果它吞没了 `PROGRAM-ID` 则同样被拒绝（HRLHLHPDF101，[什么都不执行的源程序](../../using/source-units.md)）。
+- 在标识部之前或紧接在 `PROGRAM-ID` 之前、文本不在的 `COPY`：它后面的程序是一个程序，以该 `PROGRAM-ID` 为名；没有 `PROGRAM-ID` 时以文件名为名；`check` 和 `lint` 只报告副本没有被读取（HHCLCHCALL17）。原型（`IS EXTERNAL`、`IS PROTOTYPE`），或位于另一个部之后的 `PROGRAM-ID`，保持原来的结果。
 - 内部函数前不写 `FUNCTION`，条件是 `REPOSITORY` 段以 `INTRINSIC` 列出该函数，或写有 `FUNCTION ALL INTRINSIC`（HRLHLHPDF206），从 Net Express 3.1 和 Server Express 2.0 起。程序自己的名称与所设版本的函数同名时会被拒绝。
 - `CURSOR IS` 和 `CRT STATUS IS` 中的限定名（HRLHLHPDF205）。
 

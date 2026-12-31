@@ -197,19 +197,47 @@ def programDefinition =
         # identification or environment division: else a program would begin at any wrong entry, or
         # at a number after a wrong statement (`ADD 1.5` with DECIMAL-POINT IS COMMA).
         [ ( identificationDivision : %notempty (
-            [ header: (%except(ICONOSVS ICONVSC2 ICONMF) ID | IDENTIFICATION) DIVISION .
-            | omittedIdentificationHeader
-            ]
+            # [MF] COPY statements before the Identification Division or PROGRAM-ID: a program behind
+            # a COPY which is not read keeps its PROGRAM-ID (HHCLCHCALL17, HRLHLHPDFX01). Not when a
+            # call, program or function prototype paragraph follows (those keep the result they had),
+            # and not when only COPY statements are there (COPY before ENVIRONMENT DIVISION plus
+            # PROGRAM-ID keeps HRLHLHPDF101).
+            ( (copyStatement)+
+              %not ( [(ID | IDENTIFICATION) DIVISION .] callPrototypeIdParagraph )
+              %not ( [(ID | IDENTIFICATION) DIVISION .] programPrototypeIdParagraph )
+              %not ( [(ID | IDENTIFICATION) DIVISION .] functionPrototypeIdParagraph )
+              %notempty (
+                  [ header: (%except(ICONOSVS ICONVSC2 ICONMF) ID | IDENTIFICATION) DIVISION .
+                  | omittedIdentificationHeader
+                  ]
 
-            # Micro Focus makes the program-id-paragraph optional, which is
-            # why we need the '%notempty' restriction above.
-            # Cfr. [MF - Compilation Groups]
-            [%only(MF) metadata (%at PROGRAM-ID)]                     # [MF] The paragraphs in any order (HRLHLHPDFX01). Only before PROGRAM-ID, so that without it the paragraphs are those after it, as ACUCOBOL-GT has them (p. 3-2 of its Reference Manual of 8.1.3).
-            [programIdParagraph | omittedProgramId]
+                  # Micro Focus makes the program-id-paragraph optional, which is
+                  # why we need the '%notempty' restriction above.
+                  # Cfr. [MF - Compilation Groups]
+                  [%only(MF) metadata (%at PROGRAM-ID)]                     # [MF] The paragraphs in any order (HRLHLHPDFX01). Only before PROGRAM-ID, so that without it the paragraphs are those after it, as ACUCOBOL-GT has them (p. 3-2 of its Reference Manual of 8.1.3).
+                  [programIdParagraph | omittedProgramId]
 
-            [replaceStatement]                       # SM208A.CBL
-            [optionsParagraph]
-            [metadata]                               # Found in the testsuite.
+                  [replaceStatement]                       # SM208A.CBL
+                  [optionsParagraph]
+                  [metadata]                               # Found in the testsuite.
+              )
+            |
+              %notempty (
+                  [ header: (%except(ICONOSVS ICONVSC2 ICONMF) ID | IDENTIFICATION) DIVISION .
+                  | omittedIdentificationHeader
+                  ]
+
+                  # Micro Focus makes the program-id-paragraph optional, which is
+                  # why we need the '%notempty' restriction above.
+                  # Cfr. [MF - Compilation Groups]
+                  [%only(MF) metadata (%at PROGRAM-ID)]                     # [MF] The paragraphs in any order (HRLHLHPDFX01). Only before PROGRAM-ID, so that without it the paragraphs are those after it, as ACUCOBOL-GT has them (p. 3-2 of its Reference Manual of 8.1.3).
+                  [programIdParagraph | omittedProgramId]
+
+                  [replaceStatement]                       # SM208A.CBL
+                  [optionsParagraph]
+                  [metadata]                               # Found in the testsuite.
+              )
+            )
           ) )
           [environmentDivision | omittedEnvironmentDivision]
           [dataDivision | headlessDataDivision | omittedDataDivision]
