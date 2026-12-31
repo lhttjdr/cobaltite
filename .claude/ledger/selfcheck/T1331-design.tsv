@@ -1,0 +1,30 @@
+reader	P2 who marks: saw, for if, elseIf, when, define; who reads the mark: platform_condition and differs_by_platform; problems() is not used for it, so one message	crates/cobaltite-semantics/src/build.rs:3116 crates/cobaltite-cobol/src/sources/conditional_compilation.rs:166
+reader	who reads Program::refused: prototypes::errors for run, compile, java, check --for; the issue UNSUPPORTED for check, lint, editor	crates/cobaltite-ir/src/prototypes.rs:36 crates/cobaltite-semantics/src/lib.rs:1477
+reader	the graph: told_of_programs takes source_units::TOLD alone; EXEC ORACLE IFDEF UNIX is lost there by the same line	crates/cobaltite-backend/src/semantics.rs:71
+reader	who gives the names: Dialect::predefined and not_known; --define wins	crates/cobaltite-grammars/src/dialects.rs:790 crates/cobaltite-parser/src/parser.rs:349 crates/cobaltite-backend/src/parser.rs:163
+reader	T1178: lines_not_done stays, its row STR-358 and design/program-structure.md:108 changed	crates/cobaltite-parser/src/preprocessing/reports.rs
+valid	P7 P8 the source defines or takes away the name: def1, def1v, dcon, d78, defoff the same on both platforms: MIF-055, 058, 060; the other mechanism refused: MIF-057, 059, 061, 062	selfcheck/T1331-logs/rule-against-rows.log
+valid	P9 with each platform and --define: today.log columns unix and win, if and dol with --define: unchanged: MIF-070, 071; compiled and Java too	selfcheck/T1331-logs/rule-against-rows.log
+valid	P10 nested, ev_late, ev_other: MIF-066	selfcheck/T1331-logs/rule-against-rows.log
+valid	conditions which are the same on both: if_both, if_or1, if_and0, if_none: run: MIF-053, 054	selfcheck/T1331-logs/rule-against-rows.log
+valid	before, after: comments alone: ran and stop, as with $IF; told in the design and in Known limits: MIF-069	selfcheck/T1331-logs/rule-against-rows.log
+refusal	P1 each form: MIF-049 to 052, 065; if, if_win, if_not, if_up, if_and, if_or0, ev_true, ev_false, ev_two, ev_1st, dol, dol_win, dol_elif	selfcheck/T1331-logs/rule-against-rows.log
+refusal	P5 the remedy in the message, tried with >>IF and >>EVALUATE: rule file unix and win, --define __unix, --define __windows	selfcheck/T1331-logs/rule-against-rows.log
+refusal	P15 error on both: if_cmp, ev_sub, ev_when, dcmp, dol_not, dol_or1, dol_both: the platform would not help, so its own reason: MIF-063, 064	selfcheck/T1331-logs/rule-against-rows.log
+claim	P3 P4 check --json of $IF today: line 4, column 8 to 24, check.unsupported.feature and run.program.not-executable, refused 1 each; of >>IF nothing; graph no warning for both: MIF-074, 075	selfcheck/T1331-logs/rule-against-rows.log
+claim	P6 no page tells it of >>IF: the message says so; the search with a browser is recorded, Google and DuckDuckGo asked for a captcha	../koopa-rs-t1331/docs/evidence/micro-focus.md docs/evidence/micro-focus.md
+claim	a reading is what a platform does: predefined gives the name to variables without a value, platform_name does the same for a Reading	crates/cobaltite-cobol/src/sources/compiler_directives.rs:663
+claim	P12 platform_constants_not_known and MIF-029 stay as they are: the refusal stays in the semantics with its words; STR-358: its test expects one line more; program-structure.md:108 rewritten	crates/cobaltite-interp/tests/micro_focus.rs:5687 apps/cobaltite-cli/tests/source_units.rs:2326
+when	P11 MF before 9.0, IBM, GnuCOBOL: not_known is empty: if and dol give B in GC and IBM; check of MF:VC-8.0 tells nothing of it: MIF-072	selfcheck/T1331-logs/rule-against-rows.log
+told	P13 strict-mode.md:180 and 184 (en, zh, ja) and the comment of Dialect::predefined: corrected with the code, named in the design	docs/dialects/compatibility-notes/strict-mode.md:180 crates/cobaltite-grammars/src/dialects.rs:786
+told	P14 docs/using/directives.md, conditions of $IF and >>IF: rows, example, message, both ways out; other-results.md; graph-export/units.md; en, zh, ja	docs/using/directives.md:1081 docs/ai/graph-export/units.md:125
+control	the second reading left out: MIF-053, 055 red; platform_name_off: MIF-058, for >>IF alone: MIF-059; problems of both told where the name is in the directive: MIF-063, same text else: MIF-077; dropped where in one: MIF-076, 080; mark on define: MIF-065; lowering gives the platform alone: MIF-068, 081; second parse: MIF-082; reader below mf alone: MIF-049; graph filter: MIF-075; the $ before >> : MIF-049 words	by reading; design/cases/copy-replace.tsv
+question	which programs does a point refuse whose readings agree: none, that is the rule itself; a refusal in the second program: before anything runs (twod): MIF-068	selfcheck/T1331-logs/rule-against-rows.log
+question	a remedy which leads to the next refusal: the forms with an error on both get their own reason	MIF-063, 064
+question	words of messages in the desktop application: grep "platform which compiles" in apps: no pattern	MIF-049
+claim	P15 what is in the branches: bdef, bdefd, bdefo, bdefs, duse, dused, bset, b78, berr, bcopy, bhead, bif, bsyn, bid, bend, bout today and with each platform; bdef and duse compiled and in Java: MIF-076 to 083	selfcheck/T1331-logs/rule-against-rows.log
+reader	who reads problems(): CobolParser and GrammarParser; every lowering goes through lower_as_noting; who parses: config_for, Session, analyze, format	crates/cobaltite-ir/src/lower.rs:400 crates/cobaltite-backend/src/session.rs:441 apps/cobaltite-cli/src/main.rs:1118
+valid	bset and b78 show the value of the last branch today, without a word	selfcheck/T1331-logs/rule-against-rows.log
+question	the missing dimension of the first round: what is in the branches	MIF-068, 069, 076 to 083
+refusal	the platform message says which platform was read and which was not checked; note, noted, noteu: MIF-084	selfcheck/T1331-logs/rule-against-rows.log
+when	the second reading only where a name is asked for and the platform is not known: MIF-085	by reading; crates/cobaltite-cobol/src/sources/conditional_compilation.rs

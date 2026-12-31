@@ -30,14 +30,15 @@ index 4fde335d3a..28da2bd74c 100644
  
  Question: what `EXECUTE ... USING` gives when it has fewer or more host variables than the statement has place-holders. No page searched settles it, so both are refused where the statement runs (`USQ123`).
 diff --git a/docs/evidence/sql.md b/docs/evidence/sql.md
-index 36897541fa..34de05688b 100644
+index 36897541fa..53873bb763 100644
 --- a/docs/evidence/sql.md
 +++ b/docs/evidence/sql.md
-@@ -1378,6 +1378,7 @@ A group is for INTO and VALUES clauses only, and FOR above the smallest table pr
+@@ -1378,6 +1378,8 @@ A group is for INTO and VALUES clauses only, and FOR above the smallest table pr
  - **Neighbours in the same chapter**: PCB-00201 and PCB-00202 (indicators of groups), PCB-00203 (a group in a group), PCB-00208, PCB-00209, PCB-00234 (the variable of FOR), PCB-00238 to PCB-00240 (tables of groups), PCB-00553 (FOR before SELECT, LOB and DEALLOCATE DESCRIPTOR).
  - **JUSTIFIED**: PCB-00214, "JUSTIFIED clause not allowed for host variable", is in Database Error Messages 8.0.5, 8.1.5, 8.1.6, 8.1.7, 9.0, 9.2, 10.2 and 11.2. The release notes of 12.1 to 23 say that it is not returned any more (bug 9266470).
    - Without the number: the books of 10.1 and 11.1 in `reference/oracle`, between two which have it, and [Oracle7 Server Messages 7.3, chapter 4](https://docs.oracle.com/cd/A57673_01/DOC/server/doc/MSG73/ch4a.htm), "Precompiler Messages", for 1.8.
 +  - At the text of an implicit VARCHAR, two items of level 49: no page shows the clause there. Read: the format and its examples in chapter 4 (8.0.5 to 26; 10.2, 4-21; 12.1, 4-22), the option VARCHAR in chapter 14, the release notes of 12.1 to 23, and the 15 sample programs of Oracle, of which none has JUSTIFIED. Taken as a host variable like any other: PCB-00214 up to 11.2, allowed from 12.1 on.
++  - A second description of the same storage as the way out before 12.1: the guide has a group with REDEFINES among its host variables (8.0.5, 3-7; 11.2, 2-13). Which entry can be redefined is a rule of COBOL: not one with OCCURS, nor a record of level 01 of the FILE SECTION (Enterprise COBOL 6.4 Language Reference, pp. 225 and 226; HRLHLHPDF40K, where Micro Focus allows both as an extension); cobc 3.2 warns of the first.
    - Where the text goes in such an item: chapter 4 of the Programmer's Guides 8.0 to 26 does not name the clause; on the web, in English and Japanese, no run was found.
  - **The messages are not always those of the guide**: PCB-00217 refuses OCCURS INDEXED, while the guide has an example with INDEXED BY (chapter 7, all editions). The guide holds where both speak.
  - **FOR above the table**: "determined by the smaller of" the smallest array and FOR (10.2, E-24, E-35, E-42, E-65). 7-13 only asks to make sure. EXECUTE (E-30) and OPEN (E-52) do not have the sentence. For INSERT, E-42 speaks of arrays in the WHERE clause, and E-41 of a limit, so it is inferred. PCB-00233 ("too small for the number of rows processed") may speak against it for a literal; its words do not say of which statement.
@@ -68,9 +69,18 @@ index a37e52ee54..a63f8edd1f 100644
  `EXPLAIN PLAN`、`AUDIT`、`NOAUDIT`、`ANALYZE`、`COMMENT ON` は解析されます。AUDIT、NOAUDIT、ANALYZE、COMMENT はデータ定義文で、ほかのデータ定義文と同じく前後でトランザクションをコミットします（SQL Language Reference 23、第 10 章）。
  
 diff --git a/docs/ja/using/input/sqlca.md b/docs/ja/using/input/sqlca.md
-index 7ce7da1ee6..6e2bb98861 100644
+index 7ce7da1ee6..0915b5ae89 100644
 --- a/docs/ja/using/input/sqlca.md
 +++ b/docs/ja/using/input/sqlca.md
+@@ -195,7 +195,7 @@ cobaltite run --dialect ibm --sql oracle --preprocess --input input.toml --unspe
+ - 問い合わせ、ブロック、CALL のどれでも同じです。ブロックが読むだけのホスト変数や、IN のパラメータに渡すホスト変数には NULL は返りません。標識変数を -1 にして NULL として送ったものは、元の文字のままです（tests/oracle/hostnull-in）。PL/SQL が NULL として扱う空のテキストも同じです。標識変数がなければ SQLCODE は 0 で、0 の標識変数は 0 のままです。データベース、PL/SQL のインタプリタ、Java のどれでも同じで、PREPARE した `CALL` でもそうです（tests/oracle/precall）。ホスト表の要素を NULL として送ったときも、ブロックがその表を読むだけか、表やその要素を IN のパラメータにだけ渡すなら、元の文字のままです。ブロックの中に 1 か所でもその表に書き込むところがあれば、NULL として送った要素はすべて空白になります（tests/oracle/hostnull-in-tab）。
+ - FETCH で NULL を受け取った後は、テキストではなく標識変数を調べてください。CHARF の項目には前の行のテキストが残っています。
+ - STRING や CHARZ の項目を読むプログラムは、`INSPECT H TALLYING N FOR CHARACTERS BEFORE LOW-VALUE` のように最初の X'00' を探してください。その後ろに意味はありません。
+-- `JUSTIFIED` の付いた項目は、リリース 12.1 からホスト変数にできます（12.1 のリリースノート、バグ 9266470）。テキストは左に置かれ、後ろは空白です。この種の項目での位置を述べたページはなく、4-4 と 4-24 からの推論です。8.0.5 ～ 11.2 の Pro\*COBOL は PCB-00214 で拒否し、Cobaltite も `--sql oracle:8.0.5` ～ `oracle:11.2` では拒否します：[対処](#justified-host-variables)。右に寄せる方法も同じです。
++- `JUSTIFIED` の付いた項目は、リリース 12.1 からホスト変数にできます（12.1 のリリースノート、バグ 9266470）。テキストは左に置かれ、後ろは空白です。この種の項目での位置を述べたページはなく、4-4 と 4-24 からの推論です。8.0.5 ～ 11.2 の Pro\*COBOL は PCB-00214 で拒否し、Cobaltite も `--sql oracle:8.0.5` ～ `oracle:11.2` では拒否します：[対処](#justified-host-variables)。そこにある方法で、項目のテキストを右に寄せることもできます。もう一度記述した集団項目と `VARCHAR` では、12.1 と同じく左に置かれます。
+ - 空白だけの `PIC N` は、NULL ではなく空白を 1 つ送ります（4-30）。
+ - SQLDA のバッファでも、データ型 VARCHAR2（1）は NULL で空白になります（4-8、11-12）。
+ - テスト：tests/oracle/hostnull-picx、hostnull-var、hostnull-in、hostnull-in-tab、hoststring、hostjust、hostpicn-blank、`texts_in_and_out_of_a_host_variable_4_4_4_7_4_8_4_24_4_30`、`oracle_method_4_cut_text_warns_8_8_8_9_4_20`。
 @@ -204,7 +204,7 @@ cobaltite run --dialect ibm --sql oracle --preprocess --input input.toml --unspe
  
  ### JUSTIFIED の付いたホスト変数
@@ -80,29 +90,50 @@ index 7ce7da1ee6..6e2bb98861 100644
  
  ```cobol
         01 A PIC X(5) JUSTIFIED RIGHT.
-@@ -292,6 +292,26 @@ A cannot be a host variable of Pro*COBOL 11.2 in SELECT, as it is described with
+@@ -259,7 +259,7 @@ A cannot be a host variable of Pro*COBOL 11.2 in SELECT, as it is described with
+ ```
+ 
+ - **一つの文が、ある所で読み、別の所で入れる場合：** それぞれに項目を用意します。
+-- **集団項目：** `A` の位置にこの句のない項目を置いた集団をもう一つ記述し、SQL ではそれを使います。項目ごとに転記し、文の前にも転記してください。そうすれば、NULL を受けた項目は元の値を保ちます。
++- **集団項目：** [もう一度記述します](#justified-groups)。転記は要らず、テキストは左に置かれます。テキストを右に寄せるには、`A` の位置にこの句のない項目を置き、自分の記憶域を持つ集団項目をもう一つ記述して、項目ごとに転記します。文の前にも転記してください。そうすれば、NULL を受けた項目は元の値を保ちます。その中の `VARCHAR` は一つの集団として転記し、数値の項目には転記の前に値を入れておきます。
+ - **`EXEC SQL VAR`、`ARRAYLEN`、宣言節**に `A` があれば、新しい項目に書き換えます。
+ 
+ **ホスト表：** この句のない表を用意し、届いた行の要素ごとに同じことをします。最後の行は SQLCODE 1403 と一緒に届くので、ループの前の判定は `IF SQLCODE = 0 OR 1403` です。`IF SQLCODE = 0` では、その行が何の知らせもなく失われます。
+@@ -292,6 +292,38 @@ A cannot be a host variable of Pro*COBOL 11.2 in SELECT, as it is described with
  - `SELECT` の後の行数は `SQLERRD(3)` そのものです。
  - SQL が読む表には `VARYING` を付けず、文の前に `MOVE A (I) TO A-SQL (I)` で要素ごとに転記します。
  
-+**レベル 49 の二つの項目からなる `VARCHAR`**（`VARCHAR=YES`）で、テキストに `JUSTIFIED` がある場合：この句のない同じ集団項目をもう一つ記述して SQL で使い、文の前に集団項目全体を転記し、文の後で元に戻します。
++<a id="justified-groups"></a>
++
++**SQL が集団項目を使う場合と、レベル 49 の二つの項目からなる `VARCHAR`**（`VARCHAR=YES`）の場合：その記憶域を、この句のない同じ内容でもう一度記述し、SQL ではその集団項目を使います。`OCCURS` のない集団項目なら、すぐ後ろに `REDEFINES` を書きます。
 +
 +```cobol
-+       01 A.
-+         49 A-LEN     PIC S9(4) COMP.
-+         49 A-TXT     PIC X(5) JUSTIFIED RIGHT.
-+       01 A-SQL.
-+         49 A-SQL-LEN PIC S9(4) COMP.
-+         49 A-SQL-TXT PIC X(5).
++       01 G.
++         05 NUM         PIC X(3).
++         05 A.
++           49 A-LEN     PIC S9(4) COMP.
++           49 A-TXT     PIC X(5) JUSTIFIED RIGHT.
++       01 G-SQL REDEFINES G.
++         05 NUM-SQL     PIC X(3).
++         05 A-SQL.
++           49 A-SQL-LEN PIC S9(4) COMP.
++           49 A-SQL-TXT PIC X(5).
 +...
-+           MOVE A TO A-SQL.
-+           EXEC SQL SELECT ENAME INTO :A-SQL FROM EMP END-EXEC.
-+           MOVE A-SQL TO A.
++           EXEC SQL SELECT ENO, ENAME INTO :G-SQL FROM EMP
++           END-EXEC.
 +```
 +
-+- `A` は 12.1 と同じ内容になります。`A-TXT` のテキストは左に置かれ、`A-LEN` はその長さです。NULL のとき、行がないとき、エラーのときは、どちらも元の値のままなので、判定は要りません。
-+- SQL が読むだけなら、最初の `MOVE` だけで足ります。カーソルでは `OPEN` の前に置きます。
-+- SQL が `A` を含む集団項目を使うなら、その集団項目をもう一つ記述します。表では、その外側の集団項目を転記します。
-+- `EXEC SQL VAR` で `A` に型を付けた場合、このような集団項目はどの版でもまだサポートしていません。
++- どちらも同じ記憶域なので、転記は要りません。`G` は 12.1 と同じ内容になります。テキストは左に置かれ、`VARCHAR` の長さは `A-LEN` に入ります。行がないとき、エラーのとき、そして既定の `PICX=CHARF` で NULL のときは、元の値のままです。
++- もう一度記述するのは SQL が書いている集団項目です。`:A` なら `A`、`:G` なら `G` です。二つ目はレベル番号を同じにして、一つ目のすぐ後ろに置きます。`VALUE`、`EXTERNAL`、`INDEXED BY` は一つ目だけに書き、`GLOBAL` は両方に書きます。その集団項目自身が別の項目を再定義しているなら、二つ目もその項目を再定義します。
++- COBOL ではどの記述項でも再定義できるわけではないので、次の三つは書き方が違います。
++
++| SQL が書いているもの | 書き方 | 理由 |
++| --- | --- | --- |
++| 表：`OCCURS` のある集団項目 | その外側の集団項目を再定義する。`01 T.` の中に `05 A OCCURS 3.` があれば、`01 T-SQL REDEFINES T.` と `05 A-SQL OCCURS 3.` | 再定義される項目自身には `OCCURS` を書けない（Enterprise COBOL 6.4 Language Reference、p. 225。Micro Focus HRLHLHPDF40K では拡張） |
++| `FILE SECTION` のレベル 01 のレコード、またはその中の表 | その後ろに、`REDEFINES` のないレベル 01 のレコードをもう一つ書く：`01 A-SQL.` | 一つのファイルのレコードは同じ記憶域で、`REDEFINES` は使えない（p. 226。HRLHLHPDF40K では拡張） |
++| レベル 01 の表、または名前のない集団項目の中の表 | まず表を名前のある集団項目に入れる。たとえば `01 T.` の中の `05 A OCCURS 3.`。その後は表と同じ。プログラムの残りは変わらない | レベル 01 には `OCCURS` を書けず（p. 201。HRLHLHPDF40F では拡張）、`FILLER` は再定義できない |
++
++- `EXEC SQL VAR` で `A` に型を付けた場合、この句のある `VARCHAR` はどの版でもまだサポートしていません。
 +
  ## 数値とテキストの結果が変わるプログラム
  
@@ -121,9 +152,18 @@ index 1dac9791a9..2b797dedcf 100644
  `EXPLAIN PLAN`, `AUDIT`, `NOAUDIT`, `ANALYZE` and `COMMENT ON` are parsed. AUDIT, NOAUDIT, ANALYZE and COMMENT are data definition statements, which commit before and after themselves as the other data definition statements do (SQL Language Reference 23, chapter 10).
  
 diff --git a/docs/using/input/sqlca.md b/docs/using/input/sqlca.md
-index ae309d9a43..dbfa042d7f 100644
+index ae309d9a43..4749467bbd 100644
 --- a/docs/using/input/sqlca.md
 +++ b/docs/using/input/sqlca.md
+@@ -193,7 +193,7 @@ What a host variable of characters gets depends on its datatype (Table 4-6 on 4-
+ - It is so for a query, a block and CALL. A block returns no NULL for a host variable which it only reads, or gives to a parameter IN: one sent as NULL, with -1 in its indicator, keeps its text (tests/oracle/hostnull-in). So does an empty text, which PL/SQL takes as NULL: it is SQLCODE 0 without an indicator, and an indicator of 0 stays 0. With a database, the interpreter of PL/SQL and in Java, in a prepared `CALL` too (tests/oracle/precall). An element of a host table sent as NULL keeps its text where the block only reads the table, or gives the table or its elements only to parameters IN; where one place in the block writes the table, all its elements sent as NULL get blanks (tests/oracle/hostnull-in-tab).
+ - After a FETCH of NULL, test the indicator, not the text: with CHARF the item still has the text of the row before.
+ - A program which reads a STRING or CHARZ item looks for the first X'00', as with `INSPECT H TALLYING N FOR CHARACTERS BEFORE LOW-VALUE`; what is behind it has no meaning.
+-- An item with `JUSTIFIED` is a host variable from release 12.1 on (release notes of 12.1, bug 9266470). The text is at the left, with blanks behind it: no page tells its place for such an item, it is inferred from 4-4 and 4-24. From 8.0.5 to 11.2 Pro\*COBOL refuses the item with PCB-00214, and so does Cobaltite with `--sql oracle:8.0.5` to `oracle:11.2`: [what to do](#justified-host-variables), which also puts the text at the right.
++- An item with `JUSTIFIED` is a host variable from release 12.1 on (release notes of 12.1, bug 9266470). The text is at the left, with blanks behind it: no page tells its place for such an item, it is inferred from 4-4 and 4-24. From 8.0.5 to 11.2 Pro\*COBOL refuses the item with PCB-00214, and so does Cobaltite with `--sql oracle:8.0.5` to `oracle:11.2`: [what to do](#justified-host-variables). There the text of an item can be put at the right too; in a group which is described again, and in a `VARCHAR`, it is at the left as in 12.1.
+ - A `PIC N` of blanks only sends one blank (4-30), not NULL.
+ - In a buffer of an SQLDA the datatype VARCHAR2 (1) gets blanks for NULL too (4-8, 11-12).
+ - Tests: tests/oracle/hostnull-picx, hostnull-var, hostnull-in, hostnull-in-tab, hoststring, hostjust and hostpicn-blank, `texts_in_and_out_of_a_host_variable_4_4_4_7_4_8_4_24_4_30`, `oracle_method_4_cut_text_warns_8_8_8_9_4_20`.
 @@ -202,7 +202,7 @@ What a host variable of characters gets depends on its datatype (Table 4-6 on 4-
  
  ### Host variables with JUSTIFIED
@@ -133,29 +173,50 @@ index ae309d9a43..dbfa042d7f 100644
  
  ```cobol
         01 A PIC X(5) JUSTIFIED RIGHT.
-@@ -290,6 +290,26 @@ Keep the indicators as they are: use yours with the new item, and add none where
+@@ -257,7 +257,7 @@ Keep the indicators as they are: use yours with the new item, and add none where
+ ```
+ 
+ - **Read in one place and filled in another** of the same statement: use one item for each.
+-- **A group:** describe a second group with such an item in the place of `A` and use it in the SQL. Move item by item, before the statement too, so that an item which gets a NULL keeps its value.
++- **A group:** [describe it again](#justified-groups), and nothing has to be moved; its texts are at the left. For a text at the right describe a second group with storage of its own, with such an item in the place of `A`, and move item by item, before the statement too, so that an item which gets a NULL keeps its value. A `VARCHAR` in it is moved as one group, and a number needs a value before it is moved.
+ - **`EXEC SQL VAR`, `ARRAYLEN` and a Declare Section** which name `A` have to name the new item.
+ 
+ **A host table:** give it a table without the clause, and do the same for each element of the rows which came. The last rows come with SQLCODE 1403, so the test in front of the loop is `IF SQLCODE = 0 OR 1403`: with `IF SQLCODE = 0` they are lost without a word.
+@@ -290,6 +290,38 @@ Keep the indicators as they are: use yours with the new item, and add none where
  - After a `SELECT` it is `SQLERRD(3)` itself.
  - A table which the SQL reads gets each element with `MOVE A (I) TO A-SQL (I)` before the statement, without `VARYING`.
  
-+**A `VARCHAR` of two items of level 49** (`VARCHAR=YES`), whose text has `JUSTIFIED`: describe a second group, the same without the clause, use it in the SQL, and move the whole group before the statement and back after it.
++<a id="justified-groups"></a>
++
++**A group which the SQL names, and a `VARCHAR` of two items of level 49** (`VARCHAR=YES`): describe its storage a second time, the same without the clause, and use that group in the SQL. For a group without `OCCURS`, `REDEFINES` right behind it does that:
 +
 +```cobol
-+       01 A.
-+         49 A-LEN     PIC S9(4) COMP.
-+         49 A-TXT     PIC X(5) JUSTIFIED RIGHT.
-+       01 A-SQL.
-+         49 A-SQL-LEN PIC S9(4) COMP.
-+         49 A-SQL-TXT PIC X(5).
++       01 G.
++         05 NUM         PIC X(3).
++         05 A.
++           49 A-LEN     PIC S9(4) COMP.
++           49 A-TXT     PIC X(5) JUSTIFIED RIGHT.
++       01 G-SQL REDEFINES G.
++         05 NUM-SQL     PIC X(3).
++         05 A-SQL.
++           49 A-SQL-LEN PIC S9(4) COMP.
++           49 A-SQL-TXT PIC X(5).
 +...
-+           MOVE A TO A-SQL.
-+           EXEC SQL SELECT ENAME INTO :A-SQL FROM EMP END-EXEC.
-+           MOVE A-SQL TO A.
++           EXEC SQL SELECT ENO, ENAME INTO :G-SQL FROM EMP
++           END-EXEC.
 +```
 +
-+- `A` has then what 12.1 gives it: `A-TXT` has the text at the left, and `A-LEN` its length. After NULL, without a row and after an error both are as before, so no test is needed.
-+- For what the SQL only reads, the first `MOVE` is enough; for a cursor it stands before the `OPEN`.
-+- If the SQL names a group which holds `A`, make the second group of that one. For a table, move the group around it.
-+- With a type of `EXEC SQL VAR` for `A`, such a group is not supported yet, in any version.
++- Both are one storage, so nothing is moved. `G` has what 12.1 gives it: each text at the left, the length of a `VARCHAR` in `A-LEN`, and without a row, after an error and, with `PICX=CHARF`, the default, after NULL what it had.
++- Describe again the group which the SQL names: `A` for `:A`, `G` for `:G`. The second one has the same level number and stands right behind the first. `VALUE`, `EXTERNAL` and `INDEXED BY` stay with the first alone; `GLOBAL` is written for each. If the group redefines another itself, the second one redefines that other one too.
++- Three groups need another way, as COBOL does not let every entry be redefined:
++
++| The SQL names | What to write | Why |
++| --- | --- | --- |
++| a table: a group with `OCCURS` | redefine the group around it: `01 T-SQL REDEFINES T.` with `05 A-SQL OCCURS 3.` for `05 A OCCURS 3.` in `01 T.` | what is redefined has no `OCCURS` itself (Enterprise COBOL 6.4 Language Reference, p. 225; Micro Focus HRLHLHPDF40K, where it is an extension) |
++| a record of level 01 in the `FILE SECTION`, or a table in one | a second record of level 01 behind it, without `REDEFINES`: `01 A-SQL.` | the records of a file are one storage, and `REDEFINES` is not for them (p. 226; HRLHLHPDF40K, where it is an extension) |
++| a table of level 01, or in a group without a name | first put the table into a group with a name, as `05 A OCCURS 3.` in `01 T.`, then as for a table. The rest of the program stays | `OCCURS` is not for level 01 (p. 201; HRLHLHPDF40F, where it is an extension), and `FILLER` cannot be redefined |
++
++- With a type of `EXEC SQL VAR` for `A`, a `VARCHAR` with the clause is not supported yet, in any version.
 +
  ## Programs whose numbers and texts change
  
@@ -187,9 +248,18 @@ index 4b52362083..e4b4555df1 100644
  `EXPLAIN PLAN`、`AUDIT`、`NOAUDIT`、`ANALYZE` 和 `COMMENT ON` 都会被解析；其中 AUDIT、NOAUDIT、ANALYZE 和 COMMENT 是数据定义语句，像其他数据定义语句一样在前后提交事务（SQL Language Reference 23，第 10 章）。
  
 diff --git a/docs/zh/using/input/sqlca.md b/docs/zh/using/input/sqlca.md
-index f90d659782..d8a58ee3ba 100644
+index f90d659782..9bec67bd82 100644
 --- a/docs/zh/using/input/sqlca.md
 +++ b/docs/zh/using/input/sqlca.md
+@@ -195,7 +195,7 @@ cobaltite run --dialect ibm --sql oracle --preprocess --input input.toml --unspe
+ - 对查询、块和 CALL 都是如此。块只读取的宿主变量，或传给 IN 参数的宿主变量，不会返回 NULL：以 NULL 发送（指示变量为 -1）的宿主变量保持原文本（tests/oracle/hostnull-in）。PL/SQL 当作 NULL 的空文本也一样：没有指示变量时 SQLCODE 为 0，为 0 的指示变量保持 0。使用数据库、PL/SQL 解释器和 Java 时都如此，预编译的 `CALL` 也是（tests/oracle/precall）。宿主表中以 NULL 发送的元素，在块只读取该表，或只把该表或其元素传给 IN 参数时，也保持原文本；只要块中有一处写入该表，其中所有以 NULL 发送的元素都变为空格（tests/oracle/hostnull-in-tab）。
+ - FETCH 得到 NULL 之后，请判断指示变量，而不是文本：使用 CHARF 时该项仍是上一行的文本。
+ - 读取 STRING 或 CHARZ 项的程序应查找第一个 X'00'，例如 `INSPECT H TALLYING N FOR CHARACTERS BEFORE LOW-VALUE`；其后的内容没有意义。
+-- 从 12.1 版起，带 `JUSTIFIED` 的数据项可以作宿主变量（12.1 发行说明，bug 9266470）。文本靠左存放，后面补空格：没有手册说明这种数据项里文本的位置，这是从 4-4 和 4-24 推断的。8.0.5 至 11.2 版的 Pro\*COBOL 以 PCB-00214 拒绝它，Cobaltite 用 `--sql oracle:8.0.5` 至 `oracle:11.2` 时也拒绝：[处理办法](#justified-host-variables)，用同样的办法也能让文本靠右。
++- 从 12.1 版起，带 `JUSTIFIED` 的数据项可以作宿主变量（12.1 发行说明，bug 9266470）。文本靠左存放，后面补空格：没有手册说明这种数据项里文本的位置，这是从 4-4 和 4-24 推断的。8.0.5 至 11.2 版的 Pro\*COBOL 以 PCB-00214 拒绝它，Cobaltite 用 `--sql oracle:8.0.5` 至 `oracle:11.2` 时也拒绝：[处理办法](#justified-host-variables)。用那里的办法，也可以让数据项的文本靠右；再描述一次的组和 `VARCHAR` 中，文本与 12.1 一样靠左。
+ - 只有空格的 `PIC N` 发送一个空格（4-30），而不是 NULL。
+ - 在 SQLDA 的缓冲区中，数据类型 VARCHAR2（1）遇到 NULL 时也得到空格（4-8，11-12）。
+ - 测试：tests/oracle/hostnull-picx、hostnull-var、hostnull-in、hostnull-in-tab、hoststring、hostjust 和 hostpicn-blank，`texts_in_and_out_of_a_host_variable_4_4_4_7_4_8_4_24_4_30`，`oracle_method_4_cut_text_warns_8_8_8_9_4_20`。
 @@ -204,7 +204,7 @@ cobaltite run --dialect ibm --sql oracle --preprocess --input input.toml --unspe
  
  ### 带 JUSTIFIED 的宿主变量
@@ -199,29 +269,50 @@ index f90d659782..d8a58ee3ba 100644
  
  ```cobol
         01 A PIC X(5) JUSTIFIED RIGHT.
-@@ -292,6 +292,26 @@ A cannot be a host variable of Pro*COBOL 11.2 in SELECT, as it is described with
+@@ -259,7 +259,7 @@ A cannot be a host variable of Pro*COBOL 11.2 in SELECT, as it is described with
+ ```
+ 
+ - **同一语句在一处读取、在另一处写入：** 各用一个数据项。
+-- **组：** 再描述一个组，在 `A` 的位置放这样的数据项，并在 SQL 中使用它。逐项移动，执行语句之前也要移动，这样得到 NULL 的数据项才能保持原值。
++- **组：** [再描述一次](#justified-groups)，不需要移动，文本靠左。如果文本要靠右，再描述一个有自己存储的组，在 `A` 的位置放这样的数据项，并逐项移动；执行语句之前也要移动，这样得到 NULL 的数据项才能保持原值。其中的 `VARCHAR` 作为一个组移动；数字项在移动之前必须先有值。
+ - **`EXEC SQL VAR`、`ARRAYLEN` 和声明节**中写的 `A`，要改为新数据项。
+ 
+ **宿主表：** 另设一个不带该子句的表，对取到的每一行的元素做同样的处理。最后几行随 SQLCODE 1403 一起到达，所以循环前的判断是 `IF SQLCODE = 0 OR 1403`：如果写 `IF SQLCODE = 0`，这几行会在没有任何提示的情况下丢失。
+@@ -292,6 +292,38 @@ A cannot be a host variable of Pro*COBOL 11.2 in SELECT, as it is described with
  - `SELECT` 之后，行数就是 `SQLERRD(3)`。
  - SQL 读取的表不带 `VARYING`，在语句之前用 `MOVE A (I) TO A-SQL (I)` 逐个移动元素。
  
-+**由两个 49 层数据项组成的 `VARCHAR`**（`VARCHAR=YES`），文本带 `JUSTIFIED` 时：再描述一个相同但不带该子句的组，在 SQL 中使用它；语句之前移动整个组，语句之后再移回来。
++<a id="justified-groups"></a>
++
++**SQL 写的是组，或由两个 49 层数据项组成的 `VARCHAR`**（`VARCHAR=YES`）时：把它的存储再描述一次，内容相同但不带该子句，并在 SQL 中使用这个组。对于没有 `OCCURS` 的组，紧跟在它后面写 `REDEFINES` 即可：
 +
 +```cobol
-+       01 A.
-+         49 A-LEN     PIC S9(4) COMP.
-+         49 A-TXT     PIC X(5) JUSTIFIED RIGHT.
-+       01 A-SQL.
-+         49 A-SQL-LEN PIC S9(4) COMP.
-+         49 A-SQL-TXT PIC X(5).
++       01 G.
++         05 NUM         PIC X(3).
++         05 A.
++           49 A-LEN     PIC S9(4) COMP.
++           49 A-TXT     PIC X(5) JUSTIFIED RIGHT.
++       01 G-SQL REDEFINES G.
++         05 NUM-SQL     PIC X(3).
++         05 A-SQL.
++           49 A-SQL-LEN PIC S9(4) COMP.
++           49 A-SQL-TXT PIC X(5).
 +...
-+           MOVE A TO A-SQL.
-+           EXEC SQL SELECT ENAME INTO :A-SQL FROM EMP END-EXEC.
-+           MOVE A-SQL TO A.
++           EXEC SQL SELECT ENO, ENAME INTO :G-SQL FROM EMP
++           END-EXEC.
 +```
 +
-+- 这样 `A` 得到的内容与 12.1 相同：`A-TXT` 的文本靠左，`A-LEN` 是它的长度。遇到 NULL、没有行或出错时，两者保持原值，所以不需要判断。
-+- SQL 只读取它时，有第一个 `MOVE` 就够了；对游标，它写在 `OPEN` 之前。
-+- 如果 SQL 写的是包含 `A` 的组，就为那个组再描述一个。对于表，移动它外面的组。
-+- 如果用 `EXEC SQL VAR` 给 `A` 指定了类型，这样的组在任何版本下都尚不支持。
++- 两者是同一块存储，所以不需要移动。`G` 得到的内容与 12.1 相同：文本靠左，`VARCHAR` 的长度在 `A-LEN` 中；没有行或出错时，以及在默认的 `PICX=CHARF` 下遇到 NULL 时，保持原值。
++- 要再描述的是 SQL 中写的那个组：`:A` 就是 `A`，`:G` 就是 `G`。第二个组的层号相同，紧跟在第一个后面。`VALUE`、`EXTERNAL` 和 `INDEXED BY` 只写在第一个描述中；`GLOBAL` 两个都要写。如果该组本身重定义了另一个组，第二个组也重定义那个组。
++- COBOL 并不允许重定义所有的描述项，所以有三种组要用别的写法：
++
++| SQL 中写的 | 写法 | 原因 |
++| --- | --- | --- |
++| 表：带 `OCCURS` 的组 | 重定义它外面的组：`01 T.` 中有 `05 A OCCURS 3.` 时，写 `01 T-SQL REDEFINES T.` 和 `05 A-SQL OCCURS 3.` | 被重定义的项本身不能有 `OCCURS`（Enterprise COBOL 6.4 Language Reference，p. 225；Micro Focus HRLHLHPDF40K，在那里是扩展） |
++| `FILE SECTION` 中的 01 层记录，或其中的表 | 在它后面写第二个 01 层记录，不写 `REDEFINES`：`01 A-SQL.` | 同一文件的各个记录是同一块存储，不能对它们使用 `REDEFINES`（p. 226；HRLHLHPDF40K，在那里是扩展） |
++| 01 层的表，或没有名字的组中的表 | 先把表放进有名字的组，例如 `01 T.` 中的 `05 A OCCURS 3.`，再按表处理。程序的其余部分不变 | 01 层不能使用 `OCCURS`（p. 201；HRLHLHPDF40F，在那里是扩展），`FILLER` 也不能被重定义 |
++
++- 如果用 `EXEC SQL VAR` 给 `A` 指定了类型，带该子句的 `VARCHAR` 在任何版本下都尚不支持。
 +
  ## 数字和文本结果有变化的程序
  

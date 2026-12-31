@@ -1,0 +1,19 @@
+# who prints it today, by command
+81e-many lint: /home/demo/.cobaltite/scratch-moved/T1265-2/pr/81e-many/p0.cbl:19:1: problem: the CALL of P1 does not fit its call proto
+/home/demo/.cobaltite/scratch-moved/T1265-2/pr/81e-many/p0.cbl:19:1: info: CALL is not ended by END-CALL [SCP001]
+/home/demo/.cobaltite/scratch-moved/T1265-2/pr/81e-many/p0.cbl:19:6: warning: P1 has only 1 parameter, but gets 2 argume
+85p-value-taken lint: /home/demo/.cobaltite/scratch-moved/T1265-2/pr/85p-value-taken/p0.cbl:18:1: problem: CALL 
+81e-many check: /home/demo/.cobaltite/scratch-moved/T1265-2/pr/81e-many/p0.cbl:19:1: the CALL of P1 does not fit its call prototype: it 
+/home/demo/.cobaltite/scratch-moved/T1265-2/pr/81e-many/p0.cbl:19:6: remark: P1 has only 1 parameter, but gets 2 argumen
+85p-value-taken check: /home/demo/.cobaltite/scratch-moved/T1265-2/pr/85p-value-taken/p0.cbl:18:1: CALL of the li
+item, one too many, check: /home/demo/.cobaltite/scratch-moved/T1265-2/pr/84p-item/q0.cbl:21:6: remark: P1 has only 1 parameter, but gets 2 arguments [CAL002]|
+item, one too many, lint: /home/demo/.cobaltite/scratch-moved/T1265-2/pr/84p-item/q0.cbl:21:6: warning: P1 has only 1 parameter, but gets 2 arguments [CAL002]|
+item, one too many, run: What the program does may depend on rules which are only assumed: run.byte-order, run.program-names|start|abcdefghij|+0000000007|
+117-l11 --strict run: p0.cbl: warning: 1:1: program-id: Micro Focus Server Express 2.2 (MFLEVEL 11) does not have this program prototype, which came with 12.|p0.cbl: warning: 12:12: binary-long: Micro Focus Server Express 2.2 (MFLEVEL 11) does not have this usage operand, which came with 12.|P1.cbl: warning: 5:6: binary-long: Micro Focus Server Express 2.2 (MFLEVEL 11) does not have this usage operand, which came with 12.|
+117-l11 --strict check: p0.cbl: warning: 1:1: program-id: Micro Focus Server Express 2.2 (MFLEVEL 11) does not have this program prototype, which came with 12.|p0.cbl: warning: 12:12: binary-long: Micro Focus Server Express 2.2 (MFLEVEL 11) does not have this usage operand, which came with 12.|/home/demo/.cobaltite/scratch-moved/T1265-2/pr/117-l11/p0.cbl:19:1: CALL of the literal P1 without AS, while P1 is only a program prototype in this source (IS PROTOTYPE),|P1.cbl: warning: 5:6: binary-long: Micro Focus Server Express 2.2 (MFLEVEL 11) does not have this usage operand, which came with 12.|
+117-l11 --strict lint: p0.cbl: warning: 1:1: program-id: Micro Focus Server Express 2.2 (MFLEVEL 11) does not have this program prototype, which came with 12.|p0.cbl: warning: 12:12: binary-long: Micro Focus Server Express 2.2 (MFLEVEL 11) does not have this usage operand, which came with 12.|/home/demo/.cobaltite/scratch-moved/T1265-2/pr/117-l11/p0.cbl:19:1: problem: CALL of the literal P1 without AS, while P1 is only a program prototype in this source (IS PR|P1.cbl: warning: 5:6: binary-long: Micro Focus Server Express 2.2 (MFLEVEL 11) does not have this usage operand, which came with 12.|
+UCA034:106e-alpha accepted, check: p0.cbl: warning: UCA034 unspecified.calls.prototype-parameter-class-mf, unknown: an argument for a parameter of a call prototype which is al|
+UCA030:82e-own-many accepted, check: p0.cbl: warning: UCA030 unspecified.calls.prototype-mismatch-mf, unknown: a CALL with a literal which does not fit the call prototype of tha|/home/demo/.cobaltite/scratch-moved/T1265-2/pr/82e-own-many/p0.cbl:19:6: remark: P1 has only 1 parameter, but gets 2 arguments [CAL002]|
+# a remark by Program::issue, with the called program in the file: EXEC CICS LINK, CIC001
+check: /tmp/claude-1000/-home-demo-Workspaces-koopa-rs/215b6b09-ba77-41d6-92c1-1048233cb3b0/scratchpad/hit.cbl:7:64: remark: DATALENGTH is 20, but the COMMAREA has only 10 bytes [CIC001]
+lint: /tmp/claude-1000/-home-demo-Workspaces-koopa-rs/215b6b09-ba77-41d6-92c1-1048233cb3b0/scratchpad/hit.cbl:7:64: warning: DATALENGTH is 20, but the COMMAREA has only 10 bytes [CIC001]

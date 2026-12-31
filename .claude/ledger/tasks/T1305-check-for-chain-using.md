@@ -2,16 +2,16 @@
 id: T1305
 title: MF: check --for tells no refusal of CHAIN USING whose parameter cannot be given
 short: MF：check 应提前说明 CHAIN USING 无法传参
-state: doing
+state: todo
 priority: high
 size: S
 estimate_h: 3
-owner: -
-worktree: /home/demo/Workspaces/koopa-rs-t1333
-branch: t1333
+owner: runtime-engineer
+worktree: /home/demo/Workspaces/koopa-rs-t1369
+branch: t1369
 depends: [T1369]
 claims: []
-progress: 0
+progress: 45
 ---
 
 ## Brief
@@ -22,9 +22,12 @@ Found by the integration cases of delivery 306 (264, 266 b and d; it/B306-result
 
 - 2026-12-31 22:08 task-investigator: study written, studies/T1305.md: root first, CHAIN USING bypasses the rules of MOVE: COMP-2 to X or a group panics (101), COMP-5 to a group gives wrong data. check is silent on every refusal at the CHAIN.
 - 2026-12-31 22:25 feasibility-checker: feasibility: PASS for slice 2 after T1369; compiled proved; three refusals more; assumption 4 refuted; see "Checked" in studies/T1305.md
+- 2026-12-31 23:19 internal-designer: design 86401539dd in t1369 (design/calls.md "What check tells of a CHAIN"), rows CALLS-2080 to 2090; code after T1369
+- 2026-12-31 23:34 internal-designer: design again, f68173cae3: several programs or entry points are the warning run.program.shared-name, exit 0 (CALLS-2091); certain means the files given
 
 ## Time
 
+- see T1369 (both designs in one session)
 - 2026-12-31 21:16 → 2026-12-31 22:08 task-investigator (both studies, T1333 and T1305, together 52 min, much of it waiting for the build)
 
 ## Result

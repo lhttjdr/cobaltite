@@ -1,0 +1,100 @@
+stands before	stands behind	dialect	way	answered by
+REPLACE done	REPLACE	MF; IBM and GC share the code	run (compiled, Java, check, graph read the same tree)	RPL-059, 060, 061, 063, 065
+REPLACE done	REPLACE OFF	MF; IBM and GC share the code	run (compiled, Java, check, graph read the same tree)	RPL-062, 064
+REPLACE done	COPY	MF; IBM and GC share the code	run (compiled, Java, check, graph read the same tree)	none: COPY is done by a stage before, whose rest goes back already; copybehind in the log
+REPLACE done	INCLUDE	MF; IBM and GC share the code	run (compiled, Java, check, graph read the same tree)	none: INCLUDE is done by a stage before; i/missrep has the reverse
+REPLACE done	entry or statement	MF; IBM and GC share the code	run (compiled, Java, check, graph read the same tree)	RPL-064
+REPLACE done	END PROGRAM	MF; IBM and GC share the code	run (compiled, Java, check, graph read the same tree)	RPL-069, 070, 071, 072
+REPLACE done	EXEC SQL block	MF; IBM and GC share the code	run (compiled, Java, check, graph read the same tree)	RPL-074
+REPLACE done	comment-entry	MF; IBM and GC share the code	run (compiled, Java, check, graph read the same tree)	RPL-076, 077, 092, 093
+REPLACE done	comment *>	MF; IBM and GC share the code	run (compiled, Java, check, graph read the same tree)	RPL-088
+REPLACE done	nothing, or the end of the file	MF; IBM and GC share the code	run (compiled, Java, check, graph read the same tree)	RPL-068
+REPLACE done	text past column 72	MF; IBM and GC share the code	run (compiled, Java, check, graph read the same tree)	RPL-066, 067, 082
+REPLACE refused	REPLACE	MF; IBM and GC share the code	run (compiled, Java, check, graph read the same tree)	RPL-075
+REPLACE refused	REPLACE OFF	MF; IBM and GC share the code	run (compiled, Java, check, graph read the same tree)	RPL-075: the same path
+REPLACE refused	COPY	MF; IBM and GC share the code	run (compiled, Java, check, graph read the same tree)	none: the stage before
+REPLACE refused	INCLUDE	MF; IBM and GC share the code	run (compiled, Java, check, graph read the same tree)	none: the stage before
+REPLACE refused	entry or statement	MF; IBM and GC share the code	run (compiled, Java, check, graph read the same tree)	RPL-075: the entry behind it is text on both paths
+REPLACE refused	END PROGRAM	MF; IBM and GC share the code	run (compiled, Java, check, graph read the same tree)	none: the program stops for the refused one; the rest goes back by the same line of code as RPL-075
+REPLACE refused	EXEC SQL block	MF; IBM and GC share the code	run (compiled, Java, check, graph read the same tree)	none: as END PROGRAM
+REPLACE refused	comment-entry	MF; IBM and GC share the code	run (compiled, Java, check, graph read the same tree)	none: as END PROGRAM
+REPLACE refused	comment *>	MF; IBM and GC share the code	run (compiled, Java, check, graph read the same tree)	none: as END PROGRAM
+REPLACE refused	nothing, or the end of the file	MF; IBM and GC share the code	run (compiled, Java, check, graph read the same tree)	RPL-019: the refused one alone
+REPLACE refused	text past column 72	MF; IBM and GC share the code	run (compiled, Java, check, graph read the same tree)	none: cut before the stage sees it, RPL-067
+REPLACE without its period	REPLACE	MF; IBM and GC share the code	run (compiled, Java, check, graph read the same tree)	none: it goes on to the next period, whatever stands there: it does not parse (RPL-084)
+REPLACE without its period	REPLACE OFF	MF; IBM and GC share the code	run (compiled, Java, check, graph read the same tree)	none: it goes on to the next period, whatever stands there: it does not parse (RPL-084)
+REPLACE without its period	COPY	MF; IBM and GC share the code	run (compiled, Java, check, graph read the same tree)	none: it goes on to the next period, whatever stands there: it does not parse (RPL-084)
+REPLACE without its period	INCLUDE	MF; IBM and GC share the code	run (compiled, Java, check, graph read the same tree)	none: it goes on to the next period, whatever stands there: it does not parse (RPL-084)
+REPLACE without its period	entry or statement	MF; IBM and GC share the code	run (compiled, Java, check, graph read the same tree)	none: it goes on to the next period, whatever stands there: it does not parse (RPL-084)
+REPLACE without its period	END PROGRAM	MF; IBM and GC share the code	run (compiled, Java, check, graph read the same tree)	none: it goes on to the next period, whatever stands there: it does not parse (RPL-084)
+REPLACE without its period	EXEC SQL block	MF; IBM and GC share the code	run (compiled, Java, check, graph read the same tree)	none: it goes on to the next period, whatever stands there: it does not parse (RPL-084)
+REPLACE without its period	comment-entry	MF; IBM and GC share the code	run (compiled, Java, check, graph read the same tree)	none: it goes on to the next period, whatever stands there: it does not parse (RPL-084)
+REPLACE without its period	comment *>	MF; IBM and GC share the code	run (compiled, Java, check, graph read the same tree)	none: it goes on to the next period, whatever stands there: it does not parse (RPL-084)
+REPLACE without its period	nothing, or the end of the file	MF; IBM and GC share the code	run (compiled, Java, check, graph read the same tree)	none: it goes on to the next period, whatever stands there: it does not parse (RPL-084)
+REPLACE without its period	text past column 72	MF; IBM and GC share the code	run (compiled, Java, check, graph read the same tree)	none: it goes on to the next period, whatever stands there: it does not parse (RPL-084)
+INCLUDE done	REPLACE	MF; IBM and GC share the code	run (compiled, Java, check, graph read the same tree)	none: right today, the rest is in the stack: study section 3
+INCLUDE done	REPLACE OFF	MF; IBM and GC share the code	run (compiled, Java, check, graph read the same tree)	none: right today, the rest is in the stack: study section 3
+INCLUDE done	COPY	MF; IBM and GC share the code	run (compiled, Java, check, graph read the same tree)	none: right today, the rest is in the stack: study section 3
+INCLUDE done	INCLUDE	MF; IBM and GC share the code	run (compiled, Java, check, graph read the same tree)	none: right today, the rest is in the stack: study section 3
+INCLUDE done	entry or statement	MF; IBM and GC share the code	run (compiled, Java, check, graph read the same tree)	none: right today, the rest is in the stack: study section 3
+INCLUDE done	END PROGRAM	MF; IBM and GC share the code	run (compiled, Java, check, graph read the same tree)	none: right today, the rest is in the stack: study section 3
+INCLUDE done	EXEC SQL block	MF; IBM and GC share the code	run (compiled, Java, check, graph read the same tree)	none: right today, the rest is in the stack: study section 3
+INCLUDE done	comment-entry	MF; IBM and GC share the code	run (compiled, Java, check, graph read the same tree)	none: right today, the rest is in the stack: study section 3
+INCLUDE done	comment *>	MF; IBM and GC share the code	run (compiled, Java, check, graph read the same tree)	none: right today, the rest is in the stack: study section 3
+INCLUDE done	nothing, or the end of the file	MF; IBM and GC share the code	run (compiled, Java, check, graph read the same tree)	none: right today, the rest is in the stack: study section 3
+INCLUDE done	text past column 72	MF; IBM and GC share the code	run (compiled, Java, check, graph read the same tree)	none: right today, the rest is in the stack: study section 3
+INCLUDE not done	REPLACE	MF; IBM and GC share the code	run (compiled, Java, check, graph read the same tree)	none: REPLACE is a later stage and has the line of its own; missrep_m in the log
+INCLUDE not done	REPLACE OFF	MF; IBM and GC share the code	run (compiled, Java, check, graph read the same tree)	none: as REPLACE
+INCLUDE not done	COPY	MF; IBM and GC share the code	run (compiled, Java, check, graph read the same tree)	PCS-024
+INCLUDE not done	INCLUDE	MF; IBM and GC share the code	run (compiled, Java, check, graph read the same tree)	PCS-020, 021, 022
+INCLUDE not done	entry or statement	MF; IBM and GC share the code	run (compiled, Java, check, graph read the same tree)	PCS-024
+INCLUDE not done	END PROGRAM	MF; IBM and GC share the code	run (compiled, Java, check, graph read the same tree)	none: Replace sees it later, RPL-069
+INCLUDE not done	EXEC SQL block	MF; IBM and GC share the code	run (compiled, Java, check, graph read the same tree)	none: EXEC SQL is passed on by both paths
+INCLUDE not done	comment-entry	MF; IBM and GC share the code	run (compiled, Java, check, graph read the same tree)	none: INCLUDE is not looked for in one, and this is not changed
+INCLUDE not done	comment *>	MF; IBM and GC share the code	run (compiled, Java, check, graph read the same tree)	none: no word of a comment is one of the area: word() asks for COMMENT
+INCLUDE not done	nothing, or the end of the file	MF; IBM and GC share the code	run (compiled, Java, check, graph read the same tree)	PCS-022 alone
+INCLUDE not done	text past column 72	MF; IBM and GC share the code	run (compiled, Java, check, graph read the same tree)	none: cut before the stage, i/miss2 in the log
+COPY done	REPLACE	MF; IBM and GC share the code	run (compiled, Java, check, graph read the same tree)	RPL-068
+COPY done	REPLACE OFF	MF; IBM and GC share the code	run (compiled, Java, check, graph read the same tree)	none: the stage of REPLACE sees its own lines, RPL-068
+COPY done	COPY	MF; IBM and GC share the code	run (compiled, Java, check, graph read the same tree)	none: right today, the stack: CPR-030
+COPY done	INCLUDE	MF; IBM and GC share the code	run (compiled, Java, check, graph read the same tree)	none: right today, the stack: CPR-030
+COPY done	entry or statement	MF; IBM and GC share the code	run (compiled, Java, check, graph read the same tree)	none: right today, the stack: CPR-030
+COPY done	END PROGRAM	MF; IBM and GC share the code	run (compiled, Java, check, graph read the same tree)	none: right today, the stack: CPR-030
+COPY done	EXEC SQL block	MF; IBM and GC share the code	run (compiled, Java, check, graph read the same tree)	none: right today, the stack: CPR-030
+COPY done	comment-entry	MF; IBM and GC share the code	run (compiled, Java, check, graph read the same tree)	none: right today, the stack: CPR-030
+COPY done	comment *>	MF; IBM and GC share the code	run (compiled, Java, check, graph read the same tree)	none: right today, the stack: CPR-030
+COPY done	nothing, or the end of the file	MF; IBM and GC share the code	run (compiled, Java, check, graph read the same tree)	none: right today, the stack: CPR-030
+COPY done	text past column 72	MF; IBM and GC share the code	run (compiled, Java, check, graph read the same tree)	none: right today, the stack: CPR-030
+COPY not done	REPLACE	MF; IBM and GC share the code	run (compiled, Java, check, graph read the same tree)	none: right today, unshift_all in copy_include.rs:245, 257, 278: cmiss_copy, cmiss_inc of the study
+COPY not done	REPLACE OFF	MF; IBM and GC share the code	run (compiled, Java, check, graph read the same tree)	none: right today, unshift_all in copy_include.rs:245, 257, 278: cmiss_copy, cmiss_inc of the study
+COPY not done	COPY	MF; IBM and GC share the code	run (compiled, Java, check, graph read the same tree)	none: right today, unshift_all in copy_include.rs:245, 257, 278: cmiss_copy, cmiss_inc of the study
+COPY not done	INCLUDE	MF; IBM and GC share the code	run (compiled, Java, check, graph read the same tree)	none: right today, unshift_all in copy_include.rs:245, 257, 278: cmiss_copy, cmiss_inc of the study
+COPY not done	entry or statement	MF; IBM and GC share the code	run (compiled, Java, check, graph read the same tree)	none: right today, unshift_all in copy_include.rs:245, 257, 278: cmiss_copy, cmiss_inc of the study
+COPY not done	END PROGRAM	MF; IBM and GC share the code	run (compiled, Java, check, graph read the same tree)	none: right today, unshift_all in copy_include.rs:245, 257, 278: cmiss_copy, cmiss_inc of the study
+COPY not done	EXEC SQL block	MF; IBM and GC share the code	run (compiled, Java, check, graph read the same tree)	none: right today, unshift_all in copy_include.rs:245, 257, 278: cmiss_copy, cmiss_inc of the study
+COPY not done	comment-entry	MF; IBM and GC share the code	run (compiled, Java, check, graph read the same tree)	none: right today, unshift_all in copy_include.rs:245, 257, 278: cmiss_copy, cmiss_inc of the study
+COPY not done	comment *>	MF; IBM and GC share the code	run (compiled, Java, check, graph read the same tree)	none: right today, unshift_all in copy_include.rs:245, 257, 278: cmiss_copy, cmiss_inc of the study
+COPY not done	nothing, or the end of the file	MF; IBM and GC share the code	run (compiled, Java, check, graph read the same tree)	none: right today, unshift_all in copy_include.rs:245, 257, 278: cmiss_copy, cmiss_inc of the study
+COPY not done	text past column 72	MF; IBM and GC share the code	run (compiled, Java, check, graph read the same tree)	none: right today, unshift_all in copy_include.rs:245, 257, 278: cmiss_copy, cmiss_inc of the study
+REPLACE	next REPLACE, END PROGRAM, comment-entry, column 73	MF	run or check	RPL-059, 069, 076, 081, 083
+REPLACE	next REPLACE, END PROGRAM, comment-entry, column 73	IBM	run or check	RPL-060, 070, 076, 078, 081
+REPLACE	next REPLACE, END PROGRAM, comment-entry, column 73	GnuCOBOL	run or check	RPL-060, 071, 076, 078 to 081, 085
+REPLACE	next REPLACE, END PROGRAM, comment-entry, column 73	RM/COBOL, Fujitsu, ACUCOBOL-GT, NonStop, ISO 1985	run or check	RPL-072
+REPLACE	next REPLACE, END PROGRAM, comment-entry, column 73	ISO 2002, 2014, 2023	run or check	RPL-090
+REPLACE	next REPLACE, END PROGRAM, comment-entry, column 73	ILE COBOL, Hitachi	run or check	RPL-091
+REPLACE	next REPLACE, END PROGRAM, comment-entry, column 73	no dialect	run or check	none: comment-entries as the others, the end of the file as today; no page for a dialect which is not named
+REPLACE or COPY	word REPLACE in column 73: behind an entry, alone, before a REPLACE	MF	run	RPL-081
+REPLACE or COPY	word REPLACE in column 73 behind a REPLACE	MF	run	RPL-082
+REPLACE or COPY	period in column 73: BY behind it	MF	run	RPL-083
+REPLACE or COPY	period in column 73: the only one	MF	run	RPL-084
+REPLACE or COPY	period in column 73 of COPY	MF	run	CPR-091
+REPLACE or COPY	second REPLACE up to 72, past 72	MF	run	RPL-066, 067
+REPLACE or COPY	free format	MF	run	RPL-080, 085
+REPLACE or COPY	debugging line	MF	run	RPL-086
+REPLACE or COPY	nested program	MF	run	RPL-073
+any	any	any	compiled	RPL-059, 060, 069, 070; the others none: the parser is done before the ways part
+any	any	any	Java	RPL-059, 060, 069, 070; the others none: the same
+any	any	any	check	RPL-059, 069, 070, 072, 074, 090, 091, PCS-020 to 022
+any	any	any	lint	none: reads the tree of check, no rule of its own on REPLACE
+any	any	any	graph	PCS-020 to 022
+any	any	any	format	none: reads the source without preprocessing (Reading::as_written), so no stage of these is there

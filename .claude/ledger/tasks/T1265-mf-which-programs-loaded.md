@@ -7,8 +7,10 @@ priority: high
 size: M
 estimate_h: 6
 depends: [T1223]
+worktree: /home/demo/Workspaces/koopa-rs-t1265-2
+branch: t1265-2
 claims: []
-progress: 0
+progress: 45
 updated: 2026-12-31 21:20
 parent: T1223
 kind: code
@@ -21,7 +23,16 @@ CALLS-1572, 1573; slice 2c of T1223; by HRLHLHPDF804/805 an unloaded program is 
 
 ## Log
 - 2026-12-31 22:16 task-investigator: study written: studies/T1265.md; 22 layouts tried with main bea9978514 by run and check, 15 by Java, 5 by graph; compiled not tried (native library of 12-30)
+- 2026-12-31 22:53 internal-designer: design of slice 1: design/mf-file-names-of-programs.md "Several programs of one name", CALLS-1573, 1940 to 1969, GRF-157; 61 layouts tried, rule run as a model and by hand-written Java. The "any other copy" rule of the study check is narrowed to a statement by the PROGRAM-ID: else A.cbl and B.cbl with one PROGRAM-ID, called by their files, would stop, which run today
+- 2026-12-31 22:57 internal-designer: committed 070d2d5346, docs tests green, design submitted
+- 2026-12-31 23:14 internal-designer: the return of 23:02 answered, commit d73a781707, submitted again
+- 2026-12-31 23:22 internal-designer: the return of 23:15 answered, commit ebf7d2c07e, submitted again
 
 ## Time
 - 2026-12-31 21:17 → 2026-12-31 22:16 task-investigator (T1265 and T1278 together, 35 min of it waiting for the build)
 - 2026-12-31 22:16 pm: D1 (c) stop with a new point naming both programs, as the pages give both answers; D2 (b), D3 (a), D4 (a). Slices 1 (3 h, first) and 2 (2 h) here, after T1286; slice 3 is T1373. The web search comes before the point is registered.
+- 2026-12-31 22:26 → 2026-12-31 22:53 internal-designer (T1265 and T1278 together)
+- 2026-12-31 22:58 pm: the narrowed rule is right (a stop only for a CALL by the PROGRAM-ID); CALLS-1598 and one ENTRY in two copies go to T1373.
+- 2026-12-31 23:04 → 2026-12-31 23:14 internal-designer (T1265 and T1278 together)
+- 2026-12-31 23:16 → 2026-12-31 23:22 internal-designer (T1265 and T1278 together)
+- 2026-12-31 23:24 → (open) runtime-engineer, slice 1 code (worktree koopa-rs-t1265-code)

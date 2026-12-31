@@ -2,7 +2,7 @@
 id: T1209
 title: "Two SELECTs of one run on an indexed file lose the first REWRITE without a word (IBM, ISO:1985; GC as cobc)"
 short: "同一程序用两个 SELECT 打开同一索引文件丢更新"
-batch: 308
+batch: -
 state: merge-queue
 priority: high
 size: S
@@ -28,3 +28,4 @@ phases: [study, design, code, unit]
 studies/T0702.md, section Feasibility; designed together with T0702 (the lock inside one run).
 - 2026-12-31 15:30 runtime-engineer: code done with T0702 at 461123eb7, precheck ok. gates.tsv has no study or design pass of T1209 (designed with T0702).
 - 2026-12-31 15:30 pm: designed, coded and tested together with T0702 on t0702-locks (461123eb7). It has no gates of its own: the reviews of T0702 cover it, and it is closed with T0702.
+- 2026-12-31 23:14 pm: no gates of its own: designed, coded, reviewed and tested as part of T0702 (same patch, rows FBR-149 to 158, 195 to 202). Goes with delivery 308 and is closed with T0702.

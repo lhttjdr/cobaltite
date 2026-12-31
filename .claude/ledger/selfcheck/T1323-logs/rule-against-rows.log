@@ -1,0 +1,343 @@
+# T1323: each row's program NAME with main (run), then NAME_m, the model of the rule: the rest of the line on a line of its own, columns 73 to 80 left out; what the design expects is the result of NAME_m
+MF two: two.cbl: error: not supported: REPLACE ==X(3)== BY ==X(4)==., at two.cbl:5:36, is not done: the text which COPY REPLACING or REPLACE makes must have no COPY and no REPLACE statement (HRLHLHC~Could not parse two.cbl~[1]~
+MF two_m: abcd~[0]~
+MF off: off.cbl: error: not supported: REPLACE OFF., at off.cbl:5:36, is not done: the text which COPY REPLACING or REPLACE makes must have no COPY and no REPLACE statement (HRLHLHCOMP02, HRLHLHCOMP~Could not parse off.cbl~[1]~
+MF off_m: abcd~[0]~
+MF three: three.cbl: error: not supported: REPLACE OFF., at three.cbl:5:21, is not done: the text which COPY REPLACING or REPLACE makes must have no COPY and no REPLACE statement (HRLHLHCOMP02, HRLHLH~three.cbl: error: not supported: REPLACE ==QQ== BY ==X(4)==., at three.cbl:5:34, is not done: the text which COPY REPLACING or REPLACE makes must have no COPY and no REPLACE statement (HRLHL~Could not parse three.cbl~
+MF three_m: abcd~[0]~
+MF nospace: nospace.cbl: error: not supported: REPLACE ==X(3)== BY ==X(4)==., at nospace.cbl:5:35, is not done: the text which COPY REPLACING or REPLACE makes must have no COPY and no REPLACE statement ~Could not parse nospace.cbl~[1]~
+MF nospace_m: abcd~[0]~
+MF multi: multi.cbl: error: not supported: REPLACE ==X(3)== BY ==X(4)==., at multi.cbl:6:20, is not done: the text which COPY REPLACING or REPLACE makes must have no COPY and no REPLACE statement (HRL~Could not parse multi.cbl~[1]~
+MF multi_m: abcd~[0]~
+MF mid: mid.cbl: error: not supported: REPLACE OFF., at mid.cbl:5:61, is not done: the text which COPY REPLACING or REPLACE makes must have no COPY and no REPLACE statement (HRLHLHCOMP02, HRLHLHCOMP~Could not parse mid.cbl~[1]~
+MF mid_m: ab  ~[0]~
+MF entry: ab  ~[0]~
+MF entry_m: ab  ~[0]~
+MF stmt: stmt.cbl: error: not supported: REPLACE OFF., at stmt.cbl:6:53, is not done: the text which COPY REPLACING or REPLACE makes must have no COPY and no REPLACE statement (HRLHLHCOMP02, HRLHLHCO~Could not parse stmt.cbl~[1]~
+MF stmt_m: yes~[0]~
+MF last: last.cbl: error: not supported: REPLACE ALSO ==RR== BY ==VALUE==., at last.cbl:5:36, is not done: the text which COPY REPLACING or REPLACE makes must have no COPY and no REPLACE statement (H~Could not parse last.cbl~[1]~
+MF last_m: abcd~[0]~
+MF changes: changes.cbl: error: not supported: REPLACE ==QQ== BY ==X(3)==., at changes.cbl:5:38, is not done: the text which COPY REPLACING or REPLACE makes must have no COPY and no REPLACE statement (H~Could not parse changes.cbl~[1]~
+MF changes_m: abcd~[0]~
+MF col72: abcd~[0]~
+MF col72_m: abcd~[0]~
+MF col72b: col72b.cbl: error: not supported: REPLACE ==X(3)== BY ==X(4)==., at col72b.cbl:5:46, is not done: the text which COPY REPLACING or REPLACE makes must have no COPY and no REPLACE statement (H~Could not parse col72b.cbl~[1]~
+MF col72b_m: abcd~[0]~
+MF past72: past72.cbl: error: 5:63: Incomplete parse. Last successful match: pseudoText < replacing < replaceStatement < workingStorageSection < body < dataDivision < programDefinition < sourceUnit < c~Could not parse past72.cbl~[1]~
+MF id_entry: id_entry.cbl: preprocessing: Could not parse 01 A1 PIC X VALUE "z".~z~[0]~
+MF id_entry_m: z~[0]~
+MF id_first: id_first.cbl: preprocessing: Could not parse 01 A1 PIC X VALUE "z".~z~[0]~
+MF id_first_m: z~[0]~
+MF id_full: z~[0]~
+MF id_full_m: z~[0]~
+MF id_lost: abcd~[0]~
+MF id_lost_m: abcd~[0]~
+MF id_replace: abcd~[0]~
+MF id_replace_m: abcd~[0]~
+MF idm_word: abcd~[0]~
+MF idm_word_m: abcd~[0]~
+MF idm_dot: abcd~[0]~
+MF idm_dot_m: abcd~[0]~
+MF idm_dot2: idm_dot2.cbl: error: not supported: REPLACE ==QQ== BY ==X(4)==., at idm_dot2.cbl:5:8, is not done, for the reason which is told for it~idm_dot2.cbl: preprocessing: Could not parse REPLACE ==QQ==~Could not parse idm_dot2.cbl~
+MF idm_dot2_m: abcd~[0]~
+MF dot73r: dot73r.cbl: error: 6:12: Incomplete parse. Last successful match: replacementInstruction < replacing < replaceStatement < workingStorageSection < body < dataDivision < programDefinition < so~dot73r.cbl: preprocessing: Could not parse REPLACE ==QQ== BY ==X(4)==~Could not parse dot73r.cbl~
+MF dot73r_m: dot73r_m.cbl: error: 6:12: Incomplete parse. Last successful match: replacementInstruction < replacing < replaceStatement < workingStorageSection < body < dataDivision < programDefinition < ~dot73r_m.cbl: preprocessing: Could not parse REPLACE ==QQ== BY ==X(4)== 01 A1 PIC QQ VALUE "abcd".~Could not parse dot73r_m.cbl~
+MF idc_dot2: idc_dot2.cbl: preprocessing: Could not parse COPY CP REPLACING ==QQ==~idc_dot2.cbl:5:8: something is missing here: COPY CP REPLACING ==QQ== BY ==X(4)==. (its text is not in the program: copybooks are read with --preprocess, or in a project without expand = fal~idc_dot2.cbl:8:20: A1 is not defined~
+MF idc_dot2_m: abcd~[0]~
+MF nonl: nonl.cbl: error: not supported: REPLACE ==X(3)== BY ==X(4)==., at nonl.cbl:5:17, is not done: the text which COPY REPLACING or REPLACE makes must have no COPY and no REPLACE statement (HRLHL~Could not parse nonl.cbl~[1]~
+MF nonl_m: abcd~[0]~
+MF nolf: nolf.cbl: error: not supported: REPLACE ==X(3)== BY ==X(4)==., at nolf.cbl:8:36, is not done: the text which COPY REPLACING or REPLACE makes must have no COPY and no REPLACE statement (HRLHL~Could not parse nolf.cbl~[1]~
+MF unit: abcd~oops~[0]~
+MF unit_m: abcd~wxyz~[0]~
+MF unitoff: abcd~oops~[0]~
+MF unitoff_m: abcd~wxyz~[0]~
+MF nest: oops~[0]~
+MF refthen: refthen.cbl: error: not supported: REPLACE ==== BY ==X==., at refthen.cbl:5:8, is not done, for the reason which is told for it~refthen.cbl: error: not supported: REPLACE ==QQ== BY ==X(4)==., at refthen.cbl:5:31, is not done: the text which COPY REPLACING or REPLACE makes must have no COPY and no REPLACE statement (H~refthen.cbl: preprocessing: not supported: REPLACE ====: the text to replace must have a text-word (HRLHLHCOMP03)~
+MF refthen_m: refthen_m.cbl: error: not supported: REPLACE ==== BY ==X==., at refthen_m.cbl:5:8, is not done, for the reason which is told for it~refthen_m.cbl: preprocessing: not supported: REPLACE ====: the text to replace must have a text-word (HRLHLHCOMP03)~Could not parse refthen_m.cbl~
+MF refend: refend.cbl: error: not supported: REPLACE ==== BY ==X==., at refend.cbl:5:36, is not done: the text which COPY REPLACING or REPLACE makes must have no COPY and no REPLACE statement (HRLHLHCO~Could not parse refend.cbl~[1]~
+MF refend_m: refend_m.cbl: error: not supported: REPLACE ==== BY ==X==., at refend_m.cbl:6:8, is not done, for the reason which is told for it~refend_m.cbl: preprocessing: not supported: REPLACE ====: the text to replace must have a text-word (HRLHLHCOMP03)~Could not parse refend_m.cbl~
+MF comment: abcd~[0]~
+MF comment_m: abcd~[0]~
+MF comment2: comment2.cbl:5:21: the VALUE is longer than the item~[1]~
+MF comment2_m: abcd~[0]~
+MF inline: abc~[0]~
+MF inline_m: abc~[0]~
+MF debug: debug.cbl: error: not supported: REPLACE ==X(3)== BY ==X(4)==., at debug.cbl:8:36, is not done: the text which COPY REPLACING or REPLACE makes must have no COPY and no REPLACE statement (HRL~Could not parse debug.cbl~[1]~
+MF debug_m: abcd~[0]~
+MF debugoff: debugoff.cbl:9:8: the length of A1 is not known: unsupported symbol Q in picture QQ~debugoff.cbl:11:20: not supported: A1, as it does not have storage of its own, nor is it a parameter~[1]~
+MF debugoff_m: debugoff_m.cbl:10:8: the length of A1 is not known: unsupported symbol Q in picture QQ~debugoff_m.cbl:12:20: not supported: A1, as it does not have storage of its own, nor is it a parameter~[1]~
+MF madeby: madeby.cbl: error: not supported: REPLACE ==QQ== BY ==X(4)==., at madeby.cbl:5:28, is not done: the text which COPY REPLACING or REPLACE makes must have no COPY and no REPLACE statement (HRL~Could not parse madeby.cbl~[1]~
+MF madeby_m: madeby_m.cbl: error: not supported: REPLACE ==QQ== BY ==X(4)==., at madeby_m.cbl:5:28, is not done: the text which COPY REPLACING or REPLACE makes must have no COPY and no REPLACE statement ~Could not parse madeby_m.cbl~[1]~
+MF madeby2: madeby2.cbl: error: not supported: REPLACE OFF., at madeby2.cbl:5:28, is not done: the text which COPY REPLACING or REPLACE makes must have no COPY and no REPLACE statement (HRLHLHCOMP02, HR~Could not parse madeby2.cbl~[1]~
+MF madeby2_m: madeby2_m.cbl: error: not supported: REPLACE OFF., at madeby2_m.cbl:5:28, is not done: the text which COPY REPLACING or REPLACE makes must have no COPY and no REPLACE statement (HRLHLHCOMP02~Could not parse madeby2_m.cbl~[1]~
+MF madeword: abcd~[0]~
+MF madelong: abcd~[0]~
+MF copybehind: CP.cpy:1:21: the VALUE is longer than the item~[1]~
+MF copybehind_m: CP.cpy:1:21: the VALUE is longer than the item~[1]~
+MF extradot: extradot.cbl: error: 4:32: Incomplete parse. Last successful match: body < dataDivision < programDefinition < sourceUnit < compilationGroup. The text which could not be parsed starts at 5:36~Could not parse extradot.cbl~[1]~
+MF extradot_m: extradot_m.cbl: error: 4:32: Incomplete parse. Last successful match: body < dataDivision < programDefinition < sourceUnit < compilationGroup. The text which could not be parsed starts at 6:~Could not parse extradot_m.cbl~[1]~
+MF ce_b: abcd~[0]~
+MF ce_b_m: abcd~[0]~
+MF ce_a: zzzz~[0]~
+MF ce_same: abcd~[0]~
+MF ce_same_m: abcd~[0]~
+MF cef_next: cef_next.cbl: error: 1:8: Incomplete parse. Last successful match: sourceUnit < compilationGroup. The text which could not be parsed starts at 1:16.~Could not parse cef_next.cbl~[1]~
+MF cef_same: cef_same.cbl: error: 1:8: Incomplete parse. Last successful match: sourceUnit < compilationGroup. The text which could not be parsed starts at 1:16.~Could not parse cef_same.cbl~[1]~
+IBM two: two.cbl: error: not supported: REPLACE ==X(3)== BY ==X(4)==., at two.cbl:5:36, is not done: it is in text which COPY REPLACING or REPLACE makes, or in another place where it is not looked fo~Could not parse two.cbl~[1]~
+IBM two_m: abcd~[0]~
+IBM off: off.cbl: error: not supported: REPLACE OFF., at off.cbl:5:36, is not done: it is in text which COPY REPLACING or REPLACE makes, or in another place where it is not looked for~Could not parse off.cbl~[1]~
+IBM off_m: abcd~[0]~
+IBM nospace: nospace.cbl: error: not supported: REPLACE ==X(3)== BY ==X(4)==., at nospace.cbl:5:35, is not done: it is in text which COPY REPLACING or REPLACE makes, or in another place where it is not l~Could not parse nospace.cbl~[1]~
+IBM nospace_m: abcd~[0]~
+IBM stmt: stmt.cbl: error: not supported: REPLACE OFF., at stmt.cbl:6:53, is not done: it is in text which COPY REPLACING or REPLACE makes, or in another place where it is not looked for~Could not parse stmt.cbl~[1]~
+IBM stmt_m: yes~[0]~
+IBM last: last.cbl: error: not supported: REPLACE ALSO ==RR== BY ==VALUE==., at last.cbl:5:36, is not done: it is in text which COPY REPLACING or REPLACE makes, or in another place where it is not loo~Could not parse last.cbl~[1]~
+IBM last_m: abcd~[0]~
+IBM id_entry: id_entry.cbl: preprocessing: Could not parse 01 A1 PIC X VALUE "z".~z~[0]~
+IBM id_entry_m: z~[0]~
+IBM idm_dot2: idm_dot2.cbl: error: not supported: REPLACE ==QQ== BY ==X(4)==., at idm_dot2.cbl:5:8, is not done, for the reason which is told for it~idm_dot2.cbl: preprocessing: Could not parse REPLACE ==QQ==~Could not parse idm_dot2.cbl~
+IBM idm_dot2_m: abcd~[0]~
+IBM unitoff: abcd~oops~[0]~
+IBM unitoff_m: abcd~wxyz~[0]~
+IBM unitnl: abcd~oops~[0]~
+IBM unitnl_m: abcd~wxyz~[0]~
+IBM refend: refend.cbl: error: not supported: REPLACE ==== BY ==X==., at refend.cbl:5:36, is not done: it is in text which COPY REPLACING or REPLACE makes, or in another place where it is not looked for~Could not parse refend.cbl~[1]~
+IBM refend_m: refend_m.cbl:7:8: the length of A1 is not known: unsupported symbol Q in picture QQ~refend_m.cbl:9:20: not supported: A1, as it does not have storage of its own, nor is it a parameter~[1]~
+IBM cec: abcd~[0]~
+IBM cec_m: abcd~[0]~
+IBM ce_b: zzzz~[0]~
+IBM ce_b_m: abcd~[0]~
+IBM ce_a: zzzz~[0]~
+IBM ce_same: zzzz~[0]~
+IBM ce_same_m: abcd~[0]~
+GC two: two.cbl: error: not supported: REPLACE ==X(3)== BY ==X(4)==., at two.cbl:5:36, is not done: it is in text which COPY REPLACING or REPLACE makes, or in another place where it is not looked fo~Could not parse two.cbl~[1]~
+GC two_m: abcd~[0]~
+GC off: off.cbl: error: not supported: REPLACE OFF., at off.cbl:5:36, is not done: it is in text which COPY REPLACING or REPLACE makes, or in another place where it is not looked for~Could not parse off.cbl~[1]~
+GC off_m: abcd~[0]~
+GC nospace: nospace.cbl: error: not supported: REPLACE ==X(3)== BY ==X(4)==., at nospace.cbl:5:35, is not done: it is in text which COPY REPLACING or REPLACE makes, or in another place where it is not l~Could not parse nospace.cbl~[1]~
+GC nospace_m: abcd~[0]~
+GC stmt: stmt.cbl: error: not supported: REPLACE OFF., at stmt.cbl:6:53, is not done: it is in text which COPY REPLACING or REPLACE makes, or in another place where it is not looked for~Could not parse stmt.cbl~[1]~
+GC stmt_m: yes~[0]~
+GC last: last.cbl: error: not supported: REPLACE ALSO ==RR== BY ==VALUE==., at last.cbl:5:36, is not done: it is in text which COPY REPLACING or REPLACE makes, or in another place where it is not loo~Could not parse last.cbl~[1]~
+GC last_m: abcd~[0]~
+GC id_entry: id_entry.cbl: preprocessing: Could not parse 01 A1 PIC X VALUE "z".~z~[0]~
+GC id_entry_m: z~[0]~
+GC idm_dot2: idm_dot2.cbl: error: not supported: REPLACE ==QQ== BY ==X(4)==., at idm_dot2.cbl:5:8, is not done, for the reason which is told for it~idm_dot2.cbl: preprocessing: Could not parse REPLACE ==QQ==~Could not parse idm_dot2.cbl~
+GC idm_dot2_m: abcd~[0]~
+GC unitoff: abcd~oops~[0]~
+GC unitoff_m: abcd~wxyz~[0]~
+GC unitnl: abcd~oops~[0]~
+GC unitnl_m: abcd~wxyz~[0]~
+GC refend: refend.cbl: error: not supported: REPLACE ==== BY ==X==., at refend.cbl:5:36, is not done: it is in text which COPY REPLACING or REPLACE makes, or in another place where it is not looked for~Could not parse refend.cbl~[1]~
+GC refend_m: refend_m.cbl:7:8: the length of A1 is not known: unsupported symbol Q in picture QQ~refend_m.cbl:9:20: not supported: A1, as it does not have storage of its own, nor is it a parameter~[1]~
+GC cec: abcd~[0]~
+GC cec_m: abcd~[0]~
+GC ce_b: zzzz~[0]~
+GC ce_b_m: abcd~[0]~
+GC ce_a: zzzz~[0]~
+GC ce_same: zzzz~[0]~
+GC ce_same_m: abcd~[0]~
+RM two: two.cbl: error: not supported: REPLACE ==X(3)== BY ==X(4)==., at two.cbl:5:36, is not done: it is in text which COPY REPLACING or REPLACE makes, or in another place where it is not looked fo~Could not parse two.cbl~[1]~
+RM two_m: abcd~[0]~
+RM ce_b: zzzz~[0]~
+RM ce_b_m: abcd~[0]~
+RM unitnl: unitnl.cbl:8:12: it is not known how RM executes this: there is no rule for run.program-names (URR042 unspecified.run.program-names-rm, unknown: whether the case of the letters counts when C~[1]~
+RM unitnl_m: unitnl_m.cbl:8:12: it is not known how RM executes this: there is no rule for run.program-names (URR042 unspecified.run.program-names-rm, unknown: whether the case of the letters counts when~[1]~
+ISO two: The storage rules of ISO standard COBOL 2023 are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, IS~[2]~
+ISO two_m: The storage rules of ISO standard COBOL 2023 are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, IS~[2]~
+ISO ce_b: The storage rules of ISO standard COBOL 2023 are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, IS~[2]~
+ISO ce_b_m: The storage rules of ISO standard COBOL 2023 are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, IS~[2]~
+ISO unitnl: The storage rules of ISO standard COBOL 2023 are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, IS~[2]~
+ISO unitnl_m: The storage rules of ISO standard COBOL 2023 are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, IS~[2]~
+ACU two: The storage rules of ACUCOBOL-GT are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985, RM).~[2]~
+ACU two_m: The storage rules of ACUCOBOL-GT are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985, RM).~[2]~
+ACU ce_b: The storage rules of ACUCOBOL-GT are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985, RM).~[2]~
+ACU ce_b_m: The storage rules of ACUCOBOL-GT are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985, RM).~[2]~
+ACU unitnl: The storage rules of ACUCOBOL-GT are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985, RM).~[2]~
+ACU unitnl_m: The storage rules of ACUCOBOL-GT are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985, RM).~[2]~
+FUJITSU two: two.cbl: error: not supported: REPLACE ==X(3)== BY ==X(4)==., at two.cbl:5:36, is not done: it is in text which COPY REPLACING or REPLACE makes, or in another place where it is not looked fo~Could not parse two.cbl~[1]~
+FUJITSU two_m: two_m.cbl:0:0: it is not known how FUJITSU executes programs: there are no rules for run.division-by-zero, run.remainder and 35 others~[1]~
+FUJITSU ce_b: ce_b.cbl:0:0: it is not known how FUJITSU executes programs: there are no rules for run.division-by-zero, run.remainder and 35 others~[1]~
+FUJITSU ce_b_m: ce_b_m.cbl:0:0: it is not known how FUJITSU executes programs: there are no rules for run.division-by-zero, run.remainder and 35 others~[1]~
+FUJITSU unitnl: unitnl.cbl:0:0: it is not known how FUJITSU executes programs: there are no rules for run.division-by-zero, run.remainder and 35 others~[1]~
+FUJITSU unitnl_m: unitnl_m.cbl:0:0: it is not known how FUJITSU executes programs: there are no rules for run.division-by-zero, run.remainder and 35 others~[1]~
+HITACHI two: two.cbl: error: not supported: REPLACE ==X(3)== BY ==X(4)==., at two.cbl:5:36, is not done: it is in text which COPY REPLACING or REPLACE makes, or in another place where it is not looked fo~Could not parse two.cbl~[1]~
+HITACHI two_m: abcd~[0]~
+HITACHI ce_b: zzzz~[0]~
+HITACHI ce_b_m: abcd~[0]~
+HITACHI unitnl: unitnl.cbl:8:12: it is not known how HITACHI executes this: there is no rule for run.program-names (calls of Hitachi programs are not done yet)~[1]~
+HITACHI unitnl_m: unitnl_m.cbl:8:12: it is not known how HITACHI executes this: there is no rule for run.program-names (calls of Hitachi programs are not done yet)~[1]~
+MF free: free.cbl: error: not supported: REPLACE ==X(3)== BY ==X(4)==., at free.cbl:5:29, is not done: the text which COPY REPLACING or REPLACE makes must have no COPY and no REPLACE statement (HRLHL~Could not parse free.cbl~[1]~
+MF free_m: abcd~[0]~
+MF freelong: freelong.cbl: error: not supported: REPLACE ==X(3)== BY ==X(4)==., at freelong.cbl:5:88, is not done: the text which COPY REPLACING or REPLACE makes must have no COPY and no REPLACE statemen~Could not parse freelong.cbl~[1]~
+MF freelong_m: abcd~[0]~
+GC free: free.cbl: error: not supported: REPLACE ==X(3)== BY ==X(4)==., at free.cbl:5:29, is not done: it is in text which COPY REPLACING or REPLACE makes, or in another place where it is not looked ~Could not parse free.cbl~[1]~
+GC free_m: abcd~[0]~
+# INCLUDE: run, check, graph
+oracle miss run: i/miss.cbl: preprocessing: Missing SQL include file NO~i/miss.cbl:5:8: something is missing here: EXEC SQL INCLUDE NO END-EXEC (its text is not in the program: copybooks are read with --preprocess, or in a project without expand = false; where t~i/miss.cbl:5:38: something is missing here: EXEC SQL INCLUDE BV END-EXEC (its text is not in the program: copybooks are read with --preprocess, or in a project without expand = false; where ~i/miss.cbl:7:20: B1 is not defined~[1]~
+oracle miss check: i/miss.cbl: preprocessing: Missing SQL include file NO~i/miss.cbl:7:20: uncertain: B1 is not defined (it may be in a copybook or other text which was not understood)~[0]~
+oracle miss graph [0]:  B1: 0
+oracle miss_m run: i/miss_m.cbl: preprocessing: Missing SQL include file NO~i/miss_m.cbl:5:8: something is missing here: EXEC SQL INCLUDE NO END-EXEC (its text is not in the program: copybooks are read with --preprocess, or in a project without expand = false; where~[1]~
+oracle miss_m check: i/miss_m.cbl: preprocessing: Missing SQL include file NO~[0]~
+oracle miss_m graph [0]:       1 "file":"BV.cpy"  B1: 1
+oracle miss2 run: i/miss2.cbl: error: 6:8: Incomplete parse. Last successful match: execSQLStatement < execStatement < workingStorageSection < body < dataDivision < programDefinition < sourceUnit < compilatio~i/miss2.cbl: error: i/miss2.cbl: line 5: not supported: text in column 97 of a line of Pro*COBOL, beyond IRECLEN=80, "the record length of the input file" (26, GUID-251BA944; 10.2, 14-19), a~i/miss2.cbl: warning: i/miss2.cbl: line 5: END-EXEC goes on past column 72, which fixed format leaves out (columns 73 to 80 are the identification area), so the statement has no end; 1 line ~i/miss2.cbl: preprocessing: Missing SQL include file NO~Could not parse i/miss2.cbl~
+oracle miss2 check: i/miss2.cbl: error: 6:8: Incomplete parse. Last successful match: execSQLStatement < execStatement < workingStorageSection < body < dataDivision < programDefinition < sourceUnit < compilatio~i/miss2.cbl: warning: i/miss2.cbl: line 5: END-EXEC goes on past column 72, which fixed format leaves out (columns 73 to 80 are the identification area), so the statement has no end; 1 line ~i/miss2.cbl: preprocessing: Missing SQL include file NO~Could not parse i/miss2.cbl~[1]~
+oracle miss2 graph [0]:  B1: 0
+oracle miss2_m run: i/miss2_m.cbl: preprocessing: Missing SQL include file NO~i/miss2_m.cbl: preprocessing: Missing SQL include file NIX~i/miss2_m.cbl:5:8: something is missing here: EXEC SQL INCLUDE NO END-EXEC (its text is not in the program: copybooks are read with --preprocess, or in a project without expand = false; wher~i/miss2_m.cbl:6:8: something is missing here: EXEC SQL INCLUDE NIX END-EXEC (its text is not in the program: copybooks are read with --preprocess, or in a project without expand = false; whe~[1]~
+oracle miss2_m check: i/miss2_m.cbl: preprocessing: Missing SQL include file NO~i/miss2_m.cbl: preprocessing: Missing SQL include file NIX~[0]~
+oracle miss2_m graph [0]:       1 "file":"BV.cpy"  B1: 1
+oracle miss3 run: i/miss3.cbl: error: 6:8: Incomplete parse. Last successful match: execSQLStatement < execStatement < workingStorageSection < body < dataDivision < programDefinition < sourceUnit < compilatio~i/miss3.cbl: error: i/miss3.cbl: line 5: not supported: text in column 96 of a line of Pro*COBOL, beyond IRECLEN=80, "the record length of the input file" (26, GUID-251BA944; 10.2, 14-19), a~i/miss3.cbl: warning: i/miss3.cbl: line 5: END-EXEC goes on past column 72, which fixed format leaves out (columns 73 to 80 are the identification area), so the statement has no end; 1 line ~i/miss3.cbl: preprocessing: Missing SQL include file NO~Could not parse i/miss3.cbl~
+oracle miss3 check: i/miss3.cbl: error: 6:8: Incomplete parse. Last successful match: execSQLStatement < execStatement < workingStorageSection < body < dataDivision < programDefinition < sourceUnit < compilatio~i/miss3.cbl: warning: i/miss3.cbl: line 5: END-EXEC goes on past column 72, which fixed format leaves out (columns 73 to 80 are the identification area), so the statement has no end; 1 line ~i/miss3.cbl: preprocessing: Missing SQL include file NO~Could not parse i/miss3.cbl~[1]~
+oracle miss3 graph [0]:  B1: 0
+oracle miss3_m run: i/miss3_m.cbl: preprocessing: Missing SQL include file NO~i/miss3_m.cbl:5:8: something is missing here: EXEC SQL INCLUDE NO END-EXEC (its text is not in the program: copybooks are read with --preprocess, or in a project without expand = false; wher~[1]~
+oracle miss3_m check: i/miss3_m.cbl: preprocessing: Missing SQL include file NO~[0]~
+oracle miss3_m graph [0]:       1 "file":"BV.cpy"       1 "file":"CV.cpy"  B1: 1
+oracle missns run: i/missns.cbl: preprocessing: Missing SQL include file NO~i/missns.cbl:5:8: something is missing here: EXEC SQL INCLUDE NO END-EXEC (its text is not in the program: copybooks are read with --preprocess, or in a project without expand = false; where~i/missns.cbl:5:37: something is missing here: EXEC SQL INCLUDE BV END-EXEC (its text is not in the program: copybooks are read with --preprocess, or in a project without expand = false; wher~i/missns.cbl:7:20: B1 is not defined~[1]~
+oracle missns check: i/missns.cbl: preprocessing: Missing SQL include file NO~i/missns.cbl:7:20: uncertain: B1 is not defined (it may be in a copybook or other text which was not understood)~[0]~
+oracle missns graph [0]:  B1: 0
+oracle missns_m run: i/missns_m.cbl: preprocessing: Missing SQL include file NO~i/missns_m.cbl:5:8: something is missing here: EXEC SQL INCLUDE NO END-EXEC (its text is not in the program: copybooks are read with --preprocess, or in a project without expand = false; whe~[1]~
+oracle missns_m check: i/missns_m.cbl: preprocessing: Missing SQL include file NO~[0]~
+oracle missns_m graph [0]:       1 "file":"BV.cpy"  B1: 1
+oracle bad run: i/bad.cbl:5:27: not understood: B~i/bad.cbl:5:8: something is missing here: EXEC SQL INCLUDE A B END-EXEC (its text is not in the program: copybooks are read with --preprocess, or in a project without expand = false; where t~i/bad.cbl:5:39: something is missing here: EXEC SQL INCLUDE BV END-EXEC (its text is not in the program: copybooks are read with --preprocess, or in a project without expand = false; where t~i/bad.cbl:7:20: B1 is not defined~[1]~
+oracle bad check: i/bad.cbl:7:20: uncertain: B1 is not defined (it may be in a copybook or other text which was not understood)~[0]~
+oracle bad graph [0]:  B1: 0
+oracle bad_m run: i/bad_m.cbl:5:27: not understood: B~i/bad_m.cbl:5:8: something is missing here: EXEC SQL INCLUDE A B END-EXEC (its text is not in the program: copybooks are read with --preprocess, or in a project without expand = false; where~[1]~
+oracle bad_m check: [0]~
+oracle bad_m graph [0]:       1 "file":"BV.cpy"  B1: 1
+oracle da run: i/da.cbl: preprocessing: Missing SQL include file SQLDA~i/da.cbl:5:8: something is missing here: EXEC SQL INCLUDE SQLDA END-EXEC (its text is not in the program: copybooks are read with --preprocess, or in a project without expand = false; where ~i/da.cbl:5:41: something is missing here: EXEC SQL INCLUDE BV END-EXEC (its text is not in the program: copybooks are read with --preprocess, or in a project without expand = false; where th~i/da.cbl:7:20: B1 is not defined~[1]~
+oracle da check: i/da.cbl: preprocessing: Missing SQL include file SQLDA~i/da.cbl:7:20: uncertain: B1 is not defined (it may be in a copybook or other text which was not understood)~[0]~
+oracle da graph [0]:  B1: 0
+oracle da_m run: i/da_m.cbl: preprocessing: Missing SQL include file SQLDA~i/da_m.cbl:5:8: something is missing here: EXEC SQL INCLUDE SQLDA END-EXEC (its text is not in the program: copybooks are read with --preprocess, or in a project without expand = false; wher~[1]~
+oracle da_m check: i/da_m.cbl: preprocessing: Missing SQL include file SQLDA~[0]~
+oracle da_m graph [0]:       1 "file":"BV.cpy"  B1: 1
+oracle misscopy run: i/misscopy.cbl: preprocessing: Missing SQL include file NO~i/misscopy.cbl:5:8: something is missing here: EXEC SQL INCLUDE NO END-EXEC (its text is not in the program: copybooks are read with --preprocess, or in a project without expand = false; whe~[1]~
+oracle misscopy check: i/misscopy.cbl: preprocessing: Missing SQL include file NO~[0]~
+oracle misscopy graph [0]:       1 "file":"BV.cpy"       2 "id":"copybook:BV.cpy"       1 "id":"program:T COPIES copybook:BV.cpy"       1 "path":"BV.cpy"  B1: 1
+oracle misscopy_m run: i/misscopy_m.cbl: preprocessing: Missing SQL include file NO~i/misscopy_m.cbl:5:8: something is missing here: EXEC SQL INCLUDE NO END-EXEC (its text is not in the program: copybooks are read with --preprocess, or in a project without expand = false; w~[1]~
+oracle misscopy_m check: i/misscopy_m.cbl: preprocessing: Missing SQL include file NO~[0]~
+oracle misscopy_m graph [0]:       1 "file":"BV.cpy"       2 "id":"copybook:BV.cpy"       1 "id":"program:T COPIES copybook:BV.cpy"       1 "path":"BV.cpy"  B1: 1
+oracle missitem run: i/missitem.cbl: preprocessing: Missing SQL include file NO~i/missitem.cbl:5:8: something is missing here: EXEC SQL INCLUDE NO END-EXEC (its text is not in the program: copybooks are read with --preprocess, or in a project without expand = false; whe~i/missitem.cbl:5:38: something is missing here: EXEC SQL INCLUDE BV END-EXEC (its text is not in the program: copybooks are read with --preprocess, or in a project without expand = false; wh~i/missitem.cbl:5:68: the length of D1 is not known: no PICTURE~i/missitem.cbl:7:20: B1 is not defined~
+oracle missitem check: i/missitem.cbl: preprocessing: Missing SQL include file NO~i/missitem.cbl:5:68: uncertain: the length of D1 is not known: no PICTURE~i/missitem.cbl:7:20: uncertain: B1 is not defined (it may be in a copybook or other text which was not understood)~[0]~
+oracle missitem graph [0]:  B1: 0
+oracle missitem_m run: i/missitem_m.cbl: preprocessing: Missing SQL include file NO~i/missitem_m.cbl:5:8: something is missing here: EXEC SQL INCLUDE NO END-EXEC (its text is not in the program: copybooks are read with --preprocess, or in a project without expand = false; w~[1]~
+oracle missitem_m check: i/missitem_m.cbl: preprocessing: Missing SQL include file NO~[0]~
+oracle missitem_m graph [0]:       1 "file":"BV.cpy"  B1: 1
+oracle missrep run: i/missrep.cbl: error: 7:12: Incomplete parse. Last successful match: copyStatementBody < copyStatement < recordDescriptionEntry < workingStorageSection < body < dataDivision < programDefinit~i/missrep.cbl: preprocessing: Missing SQL include file NO~Could not parse i/missrep.cbl~[1]~
+oracle missrep check: i/missrep.cbl: error: 7:12: Incomplete parse. Last successful match: copyStatementBody < copyStatement < recordDescriptionEntry < workingStorageSection < body < dataDivision < programDefinit~i/missrep.cbl: preprocessing: Missing SQL include file NO~Could not parse i/missrep.cbl~[1]~
+oracle missrep graph [0]:  B1: 0
+oracle missrep_m run: i/missrep_m.cbl: preprocessing: Missing SQL include file NO~i/missrep_m.cbl:5:8: something is missing here: EXEC SQL INCLUDE NO END-EXEC (its text is not in the program: copybooks are read with --preprocess, or in a project without expand = false; wh~[1]~
+oracle missrep_m check: i/missrep_m.cbl: preprocessing: Missing SQL include file NO~[0]~
+oracle missrep_m graph [0]:  B1: 0
+oracle order run: i/order.cbl: preprocessing: Missing SQL include file NO~i/order.cbl:5:8: something is missing here: EXEC SQL INCLUDE NO END-EXEC (its text is not in the program: copybooks are read with --preprocess, or in a project without expand = false; where ~[1]~
+oracle order check: i/order.cbl: preprocessing: Missing SQL include file NO~[0]~
+oracle order graph [0]:       1 "file":"BV.cpy"  B1: 1
+oracle rec run: i/rec.cbl: preprocessing: Recursive inclusion of SQL include file i/RC.cpy~i/RC.cpy:1:8: something is missing here: EXEC SQL INCLUDE RC END-EXEC (its text is not in the program: copybooks are read with --preprocess, or in a project without expand = false; where the~i/RC.cpy:1:38: something is missing here: EXEC SQL INCLUDE BV END-EXEC (its text is not in the program: copybooks are read with --preprocess, or in a project without expand = false; where th~i/rec.cbl:7:20: B1 is not defined~[1]~
+oracle rec check: i/rec.cbl: preprocessing: Recursive inclusion of SQL include file i/RC.cpy~i/rec.cbl:7:20: uncertain: B1 is not defined (it may be in a copybook or other text which was not understood)~[0]~
+oracle rec graph [0]:  B1: 0
+oracle rec_m run: i/rec_m.cbl: preprocessing: Recursive inclusion of SQL include file i/RCm.cpy~i/RCm.cpy:1:8: something is missing here: EXEC SQL INCLUDE RCm END-EXEC (its text is not in the program: copybooks are read with --preprocess, or in a project without expand = false; where t~[1]~
+oracle rec_m check: i/rec_m.cbl: preprocessing: Recursive inclusion of SQL include file i/RCm.cpy~[0]~
+oracle rec_m graph [0]:  B1: 0
+openesql miss run: i/miss.cbl: preprocessing: Missing SQL include file NO~i/miss.cbl:5:8: something is missing here: EXEC SQL INCLUDE NO END-EXEC (its text is not in the program: copybooks are read with --preprocess, or in a project without expand = false; where t~i/miss.cbl:5:38: something is missing here: EXEC SQL INCLUDE BV END-EXEC (its text is not in the program: copybooks are read with --preprocess, or in a project without expand = false; where ~i/miss.cbl:7:20: B1 is not defined~[1]~
+openesql miss check: i/miss.cbl: preprocessing: Missing SQL include file NO~i/miss.cbl:7:20: uncertain: B1 is not defined (it may be in a copybook or other text which was not understood)~[0]~
+openesql miss graph [0]:  B1: 0
+openesql miss_m run: i/miss_m.cbl: preprocessing: Missing SQL include file NO~i/miss_m.cbl:5:8: something is missing here: EXEC SQL INCLUDE NO END-EXEC (its text is not in the program: copybooks are read with --preprocess, or in a project without expand = false; where~[1]~
+openesql miss_m check: i/miss_m.cbl: preprocessing: Missing SQL include file NO~[0]~
+openesql miss_m graph [0]:       1 "file":"BV.cpy"  B1: 1
+openesql bad run: i/bad.cbl:5:27: not understood: B~i/bad.cbl:5:8: something is missing here: EXEC SQL INCLUDE A B END-EXEC (its text is not in the program: copybooks are read with --preprocess, or in a project without expand = false; where t~i/bad.cbl:5:39: something is missing here: EXEC SQL INCLUDE BV END-EXEC (its text is not in the program: copybooks are read with --preprocess, or in a project without expand = false; where t~i/bad.cbl:7:20: B1 is not defined~[1]~
+openesql bad check: i/bad.cbl:7:20: uncertain: B1 is not defined (it may be in a copybook or other text which was not understood)~[0]~
+openesql bad graph [0]:  B1: 0
+openesql bad_m run: i/bad_m.cbl:5:27: not understood: B~i/bad_m.cbl:5:8: something is missing here: EXEC SQL INCLUDE A B END-EXEC (its text is not in the program: copybooks are read with --preprocess, or in a project without expand = false; where~[1]~
+openesql bad_m check: [0]~
+openesql bad_m graph [0]:       1 "file":"BV.cpy"  B1: 1
+# cobc 3.2
+cobc default two:  => abcd
+cobc default off:  => abcd
+cobc default three:  => abcd
+cobc default nospace:  => abcd
+cobc default multi:  => abcd
+cobc default mid:  => ab  
+cobc default stmt:  => yes
+cobc default last:  => abcd
+cobc default changes:  => abcd
+cobc default col72:  => abcd
+grep: (standard input): binary file matches
+cobc default past72:  => 
+cobc default id_entry:  => z
+cobc default id_first:  => z
+cobc default id_replace:  => abcd
+cobc default idm_dot2:  => abcd
+cobc default dot73r: dot73r.cbl:6: error: syntax error, unexpected Word or Literal, expecting BY~ => 
+cobc default nonl: RN.cpy:1: warning: line not terminated by a newline [-Wmissing-newline]~ => abcd
+cobc default nolf: nolf.cbl:8: warning: line not terminated by a newline [-Wmissing-newline]~ => x
+cobc default unit:  => abcd~oops
+cobc default ce_b:  => abcd
+cobc default ce_a:  => zzzz
+cobc default ce_same:  => abcd
+cobc default debug:  => abcd
+cobc default free:  => abcd
+cobc default cef_next:  => zzzz
+cobc default cef_same:  => abcd
+# compiled and Java
+MF unit compiled: abcd~oops~ java: abcd~oops~
+MF unit_m compiled: abcd~wxyz~ java: abcd~wxyz~
+MF two compiled: two.cbl: error: not supported: REPLACE ==X(3)== BY ==X(4)==., at two.cbl:5:36, is not done java: two.cbl: error: not supported: REPLACE ==X(3)== BY ==X(4)==., at two.cbl:5:36, is not done
+MF two_m compiled: abcd~ java: abcd~
+# check, end of the unit: uc on one line, ucnl on two, uc_m the model (REPLACE OFF behind END PROGRAM)
+MF uc: uc.cbl:7:44: problem: NOPE is not defined~
+MF ucnl: 
+MF uc_m: 
+IBM uc: uc.cbl:7:44: problem: NOPE is not defined~
+IBM ucnl: ucnl.cbl:7:44: problem: NOPE is not defined~
+IBM uc_m: 
+RM uc: uc.cbl:7:44: problem: NOPE is not defined~
+RM ucnl: ucnl.cbl:7:44: problem: NOPE is not defined~
+RM uc_m: 
+FUJITSU uc: uc.cbl:7:44: problem: NOPE is not defined~
+FUJITSU ucnl: ucnl.cbl:7:44: problem: NOPE is not defined~
+FUJITSU uc_m: 
+ACU uc: uc.cbl:7:44: problem: NOPE is not defined~
+ACU ucnl: ucnl.cbl:7:44: problem: NOPE is not defined~
+ACU uc_m: 
+ILE uc: uc.cbl:7:44: problem: NOPE is not defined~
+ILE ucnl: ucnl.cbl:7:44: problem: NOPE is not defined~
+ILE uc_m: 
+ISO:1985 uc: uc.cbl:7:44: problem: NOPE is not defined~
+ISO:1985 ucnl: ucnl.cbl:7:44: problem: NOPE is not defined~
+ISO:1985 uc_m: 
+ISO:2002 uc: uc.cbl:7:44: problem: NOPE is not defined~
+ISO:2002 ucnl: ucnl.cbl:7:44: problem: NOPE is not defined~
+ISO:2002 uc_m: 
+ISO uc: uc.cbl:7:44: problem: NOPE is not defined~
+ISO ucnl: ucnl.cbl:7:44: problem: NOPE is not defined~
+ISO uc_m: 
+HITACHI uc: uc.cbl:7:44: problem: NOPE is not defined~
+HITACHI ucnl: ucnl.cbl:7:44: problem: NOPE is not defined~
+HITACHI uc_m: 
+GC uc: uc.cbl:7:44: problem: NOPE is not defined~
+GC ucnl: ucnl.cbl:7:44: problem: NOPE is not defined~
+GC uc_m: 
+# free format, MF
+# round 2
+TANDEM uc: uc.cbl:7:44: problem: NOPE is not defined~
+TANDEM ucnl: ucnl.cbl:7:44: problem: NOPE is not defined~
+TANDEM uc_m: 
+TANDEM ce_b run: The storage rules of HP NonStop COBOL are not known: give them with --rules, as a rule file or the built-in ru
+MF two check: two.cbl: warning: not supported: REPLACE ==X(3)== BY ==X(4)==., at two.cbl:5:36, is not done: the text which COPY REPLACING or REPLACE makes~two.cbl:6:27: remark: "abcd" does not fit in A1, which has 3 characters [DAT006]~
+MF two_m check: 
+IBM unitoff compiled: abcd~oops~ java: abcd~oops~
+IBM unitnl compiled: abcd~oops~ java: abcd~oops~
+IBM unitoff_m compiled: abcd~wxyz~ java: abcd~wxyz~
+IBM two compiled: two.cbl: error: not supported: REPLACE ==X(3)== BY ==X(4)==., at two.cbl:5:36, is not done java: two.cbl: error: not supported: REPLACE ==X(3)== BY ==X(4)==., at two.cbl:5:36, is not done
+IBM two_m compiled: abcd~ java: abcd~
+MF au1: abcd~[0]~
+MF au1_m: au1_m.cbl:6:8: the length of A1 is not known: unsupported symbol Q in picture Q~au1_m.cbl:8:20: not supported: A1, as it does not have storage of its own, nor is it a parameter~
+MF au3: au3.cbl:6:8: the length of A1 is not known: unsupported symbol Q in picture Q~au3.cbl:8:20: not supported: A1, as it does not have storage of its own, nor is it a parameter~
+IBM au1: abcd~[0]~
+IBM au1_m: au1_m.cbl:6:8: the length of A1 is not known: unsupported symbol Q in picture Q~au1_m.cbl:8:20: not supported: A1, as it does not have storage of its own, nor is it a parameter~
+IBM au3: au3.cbl:6:8: the length of A1 is not known: unsupported symbol Q in picture Q~au3.cbl:8:20: not supported: A1, as it does not have storage of its own, nor is it a parameter~
+GC au1: abcd~[0]~
+GC au1_m: au1_m.cbl:6:8: the length of A1 is not known: unsupported symbol Q in picture Q~au1_m.cbl:8:20: not supported: A1, as it does not have storage of its own, nor is it a parameter~
+GC au3: au3.cbl:6:8: the length of A1 is not known: unsupported symbol Q in picture Q~au3.cbl:8:20: not supported: A1, as it does not have storage of its own, nor is it a parameter~
+cobc default au1: au1.cbl:2: error: ENVIRONMENT DIVISION header missing~au1.cbl:2: error: CONFIGURATION SECTION header missing~au1.cbl:2: error: SPECIAL-NAMES header missing~ => 
+cobc default au1_m:  => abcd
+cobc default au3: au3.cbl:2: error: ENVIRONMENT DIVISION header missing~au3.cbl:2: error: CONFIGURATION SECTION header missing~au3.cbl:2: error: SPECIAL-NAMES header missing~ => 

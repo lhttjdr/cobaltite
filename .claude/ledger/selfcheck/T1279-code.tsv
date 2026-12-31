@@ -25,3 +25,14 @@ question	State of Java beside run: the line in main stands before copied_paramet
 question	A rule for one dialect in shared code: the same program with the others	EXS-004, 035, 040
 question	A second start in the same process: begins() clears the list and the number	end_of_run.rs::a_run_time_error_has_the_number_of_micro_focus_emrunt, last part
 question	A remark or message gets new words: none does, so the patterns of the desktop application stay	no text in the diff
+control	Micro Focus alone (surroundings of the first program): without it IBM, GnuCOBOL, RM/COBOL and Hitachi give 255	EXS-004, EXS-035, EXS-040 ; named by reading
+control	the platform of the rules, and that of the host without one	EXS-002 (32 on Linux), EXS-003, EXS-051 ; named by reading
+control	the number is set where the first program is entered and not at the start: RETURNING and ANY LENGTH in the first program have no word of ours	EXS-032 ; and before copied_parameters in Java: CALLS-1810
+control	io_text: only an error of the system (raw_os_error): UFI020 comes as an io::Error too	EXS-042, EXS-060 ; end_of_run.rs others()
+control	fault_text: NotNumeric and DivisionByZero alone	end_of_run.rs others(): TooLarge, NoPower, UndefinedDivision, OutOfRange ; EXS-019, EXS-056, EXS-067
+control	status: the first line of a text of several, not any line	end_of_run.rs: `F could not be written` before and behind a refusal ; EXS-043
+control	Reach::Record is no run-time error	EXS-025
+control	Java: an index is one of the program: in its code (isOfProgram), at a statement (lineOf), and not with RDW	EXS-057, exs-008-returning ; the two RDW cases of directive_cases.txt (`what else RDW lets it reach`, java stops with 3) ; selfcheck/T1279-logs/tests.log
+control	Java: a CALL of a pointer without a program is none	PGA-132, 137, 157 in program_address_cases (status 3 in Java)
+claim	the changed results of `run`: 2604 programs, each of Micro Focus, each from 3 to 255, and nothing else of any of them (output, messages, files)	/home/demo/.cobaltite/scratch-moved/t1279/logs/third.log ; Changed-results lines by file in the commit
+reader	Fault to String inside cobaltite-runtime itself (calls.rs remainder of MOD and REM, sorting.rs, why_not_read): the design had searched interp and native only; exs-068-mod was red with 3 in run and compiled	crates/cobaltite-runtime/src/calls.rs:718 ; EXS-068

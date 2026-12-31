@@ -4,8 +4,8 @@ title: MF: MOVE of a pointer AS typedef is refused (valid)
 short: MF：MOVE 指针 AS 类型 被拒绝（合法写法）
 state: doing
 priority: high
-size: S
-estimate_h: 2
+size: M
+estimate_h: 5.5
 owner: -
 worktree: /home/demo/Workspaces/koopa-rs-t1309
 branch: t1309
@@ -21,11 +21,14 @@ The page names MOVE beside SET for pointer coercion (USAGE, orn0QZ4XgkL2ETAB_kfG
 ## Log
 
 - 2026-12-31 22:01 study written: studies/T1309.md: main refuses every MOVE of a pointer for Micro Focus (ir/src/pointers.rs:516), not only AS; SET P2 AS an unknown name runs without a word; M, not S
+- 2026-12-31 23:10 feasibility PASS with additions (study section 9): the analyses that know SET alone belong to slice 1, 5.5 h; A1, A2 open; points in selfcheck/T1309-points.md
 
 ## Time
 
 - 2026-12-31 21:16 → 2026-12-31 22:01 task-investigator (T1309 and T1310 together, 36 min of it waiting for the build of main)
+- 2026-12-31 22:03 → 2026-12-31 23:10 feasibility-checker (T1309 and T1310 together, most of it waiting for the build and the pool)
 
 ## Result
 
 ## Notes for others
+- 2026-12-31 23:08 pm: study passed; the CLASS-CONTROL correction stays out (that SET runs today and looks valid); graph, uses, one_storage, given, forbidden, cics belong to slice 1; after T1140 (delivery 308).

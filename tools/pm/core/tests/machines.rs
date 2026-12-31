@@ -309,15 +309,15 @@ fn the_machine_which_a_run_takes() {
             Ok("b"),
         ),
         (
-            "without its tools for 9 minutes",
-            vec![starting("a", 9)],
+            "without its tools for 2 minutes",
+            vec![starting("a", 2)],
             &[],
             "",
             Err("1 machine starting"),
         ),
         (
-            "without its tools for 10 minutes",
-            vec![starting("a", 10)],
+            "without its tools for 3 minutes",
+            vec![starting("a", 3)],
             &[],
             "",
             Ok("a"),
@@ -399,7 +399,7 @@ fn the_machine_which_a_run_takes() {
     }
 }
 
-/// A machine which came up two minutes ago and answers with its tools gets runs at once, as the reporter of now sends it and as
+/// A machine which came up a minute ago and answers with its tools gets runs at once, as the reporter of now sends it and as
 /// one of before did.
 #[test]
 fn a_new_machine_with_its_tools_is_ready() {
@@ -410,7 +410,7 @@ fn a_new_machine_with_its_tools_is_ready() {
     ] {
         let mut report = json!({
             "at": NOW, "spent": 20.0, "machines": [{
-                "id": "new", "size": 32, "state": "running", "since": NOW - 2 * MIN, "answers": true, "processor": null, "load": 0.1,
+                "id": "new", "size": 32, "state": "running", "since": NOW - MIN, "answers": true, "processor": null, "load": 0.1,
                 "memory_free_gb": 58.0, "disk_free_gb": 60.0, "disk_percent": 37.0, "stuck": [],
             }],
         });

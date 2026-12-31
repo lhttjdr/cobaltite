@@ -1,0 +1,507 @@
+pool-run: waiting, place 7: 1 machine drained, 1 machine held for b308, 1 machine starting; before it: t1135, t1268-2, t1316, t1178, t1150, t1318-on308
+pool-run: waiting, place 8: 1 machine drained, 1 machine held for b308, 1 machine starting; before it: b308des, t1135, t1268-2, t1316, t1178, t1150, t1318-on308
+pool-run: no place for a run on any machine; waiting
+pool-run: running now
+pool-run: took i-0aba33eb7d78b652b (2 other runs there)
+pool-run: t1314 starts from the build of none
+   Compiling rustversion v1.0.23
+   Compiling scopeguard v1.2.0
+   Compiling cfg-if v1.0.5
+   Compiling proc-macro2 v1.0.107
+   Compiling multiversion_no_op v1.0.0
+   Compiling simdutf8 v0.1.5
+   Compiling core_detect v1.0.0
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+   Compiling autocfg v1.5.1
+   Compiling serde_core v1.0.230
+   Compiling hashbrown v0.17.2
+   Compiling winnow v1.0.5
+   Compiling equivalent v1.0.3
+   Compiling serde v1.0.230
+   Compiling toml_writer v1.2.0+spec-1.1.0
+   Compiling toml_datetime v1.1.3+spec-1.1.0
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling libc v0.2.191
+   Compiling iana-time-zone v0.1.65
+   Compiling cobaltite-plsql-base v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql-base)
+   Compiling memchr v2.8.4
+   Compiling cobaltite-copybooks v0.1.0 (/home/ubuntu/src/crates/cobaltite-copybooks)
+   Compiling num-traits v0.2.19
+   Compiling libm v0.2.16
+   Compiling indexmap v2.14.2
+   Compiling regex-syntax v0.8.12
+   Compiling tinyvec v1.13.3
+   Compiling pxfm v0.1.30
+   Compiling toml_parser v1.1.7+spec-1.1.0
+   Compiling unicode-normalization v0.1.26
+   Compiling aho-corasick v1.1.5
+   Compiling toml_edit v0.25.21+spec-1.1.0
+   Compiling regex-automata v0.4.19
+   Compiling num-integer v0.1.47
+   Compiling chrono v0.4.46
+   Compiling syn v3.0.10
+   Compiling num-bigint v0.4.8
+   Compiling encoding_rs v0.8.44
+   Compiling regex v1.13.2
+   Compiling serde_derive v1.0.230
+   Compiling cobaltite-plsql v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql)
+   Compiling cobaltite-core v0.1.0 (/home/ubuntu/src/crates/cobaltite-core)
+   Compiling cobaltite-kg v0.1.0 (/home/ubuntu/src/crates/cobaltite-kg)
+   Compiling cobaltite-cobol v0.1.0 (/home/ubuntu/src/crates/cobaltite-cobol)
+   Compiling cobaltite-grammars v0.1.0 (/home/ubuntu/src/crates/cobaltite-grammars)
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling cobaltite-parser v0.1.0 (/home/ubuntu/src/crates/cobaltite-parser)
+   Compiling cobaltite-semantics v0.1.0 (/home/ubuntu/src/crates/cobaltite-semantics)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-ir v0.1.0 (/home/ubuntu/src/crates/cobaltite-ir)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+    Finished `test` profile [optimized] target(s) in 41.54s
+  Executable tests/sql.rs (/home/ubuntu/t/debug/build/cobaltite-interp/3595169f5dafb01f/out/sql-3595169f5dafb01f)
+    Finished `test` profile [optimized] target(s) in 0.10s
+     Running tests/sql.rs (/home/ubuntu/t/debug/build/cobaltite-interp/3595169f5dafb01f/out/sql-3595169f5dafb01f)
+
+running 7 tests
+test guide_of_binary_items_of_more_than_8_bytes_without_pro_cobol_sc27_8845_p354 ... ok
+test binary_items_of_more_than_8_bytes_in_groups_and_with_var_4_5 ... ok
+test binary_items_of_more_than_8_bytes_refused_4_5 ... ok
+test binary_items_of_more_than_8_bytes_refused_without_a_precompiler_sc27_8845_p328 ... ok
+test binary_items_of_more_than_8_bytes_refused_by_open_esql_bkdbdbdtyps008 ... ok
+test neighbours_of_the_refused_forms_4_19_4_21_6_13_10_7 ... ok
+test neighbours_of_the_refused_forms_are_executed_4_13_4_16_4_17_4_21_7_3_7_13 ... FAILED
+
+failures:
+
+---- neighbours_of_the_refused_forms_are_executed_4_13_4_16_4_17_4_21_7_3_7_13 stdout ----
+
+thread 'neighbours_of_the_refused_forms_are_executed_4_13_4_16_4_17_4_21_7_3_7_13' (50100) panicked at crates/cobaltite-interp/tests/sql/cases.rs:1570:9:
+assertion `left == right` failed: SQL{FOR :N ALLOCATE DESCRIPTOR 'in'}. SQL{PREPARE S1 FROM 'DELETE FROM T WHERE K = :A'}. SQL{SET DESCRIPTOR 'in' COUNT = 1}.
+             SQL{SET DESCRIPTOR 'in' VALUE 1 TYPE = :INT-TYPE, LENGTH = :INT-LENGTH}. SQL{FOR :N SET DESCRIPTOR 'in' VALUE 1 DATA = :TK}.
+             SQL{FOR :N EXECUTE S1 USING DESCRIPTOR 'in'}.
+  left: (Err("not supported: the DATA of VALUE 1 of the descriptor in, as FLOAT (4) is for COMP-1 or COMP-2"), [])
+ right: (Ok(0), ["1", "2"])
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    neighbours_of_the_refused_forms_are_executed_4_13_4_16_4_17_4_21_7_3_7_13
+
+test result: FAILED. 6 passed; 1 failed; 0 ignored; 0 measured; 509 filtered out; finished in 0.40s
+
+error: test failed, to rerun pass `-p cobaltite-interp --test sql`
+error: 1 target failed:
+    `-p cobaltite-interp --test sql`
+pool-run: waiting for a place to build (others wait too)
+pool-run: building now
+   Compiling zmij v1.0.23
+   Compiling serde_json v1.0.157
+   Compiling itoa v1.0.19
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+    Finished `test` profile [optimized] target(s) in 36.76s
+  Executable tests/sql.rs (/home/ubuntu/t/debug/build/cobaltite-java/86a5f35295004aa9/out/sql-86a5f35295004aa9)
+    Finished `test` profile [optimized] target(s) in 0.10s
+     Running tests/sql.rs (/home/ubuntu/t/debug/build/cobaltite-java/86a5f35295004aa9/out/sql-86a5f35295004aa9)
+
+running 7 tests
+test binary_items_of_more_than_8_bytes_in_groups_and_with_var_4_5 ... ok
+test binary_items_of_more_than_8_bytes_refused_4_5 ... ok
+test binary_items_of_more_than_8_bytes_refused_by_open_esql_bkdbdbdtyps008 ... ok
+test guide_of_binary_items_of_more_than_8_bytes_without_pro_cobol_sc27_8845_p354 ... ok
+test binary_items_of_more_than_8_bytes_refused_without_a_precompiler_sc27_8845_p328 ... ok
+test neighbours_of_the_refused_forms_4_19_4_21_6_13_10_7 ... ok
+test neighbours_of_the_refused_forms_are_executed_4_13_4_16_4_17_4_21_7_3_7_13 ... FAILED
+
+failures:
+
+---- neighbours_of_the_refused_forms_are_executed_4_13_4_16_4_17_4_21_7_3_7_13 stdout ----
+
+thread 'neighbours_of_the_refused_forms_are_executed_4_13_4_16_4_17_4_21_7_3_7_13' (55207) panicked at crates/cobaltite-java/tests/../../cobaltite-interp/tests/sql/cases.rs:1570:9:
+assertion `left == right` failed: SQL{FOR :N ALLOCATE DESCRIPTOR 'in'}. SQL{PREPARE S1 FROM 'DELETE FROM T WHERE K = :A'}. SQL{SET DESCRIPTOR 'in' COUNT = 1}.
+             SQL{SET DESCRIPTOR 'in' VALUE 1 TYPE = :INT-TYPE, LENGTH = :INT-LENGTH}. SQL{FOR :N SET DESCRIPTOR 'in' VALUE 1 DATA = :TK}.
+             SQL{FOR :N EXECUTE S1 USING DESCRIPTOR 'in'}.
+  left: (Err("not supported: the DATA of VALUE 1 of the descriptor in, as FLOAT (4) is for COMP-1 or COMP-2"), [])
+ right: (Ok(0), ["1", "2"])
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    neighbours_of_the_refused_forms_are_executed_4_13_4_16_4_17_4_21_7_3_7_13
+
+test result: FAILED. 6 passed; 1 failed; 0 ignored; 0 measured; 553 filtered out; finished in 16.76s
+
+error: test failed, to rerun pass `-p cobaltite-java --test sql`
+error: 1 target failed:
+    `-p cobaltite-java --test sql`
+pool-run: 1 build(s) running (t1178 ); waiting
+pool-run: building now
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling serde_core v1.0.230
+   Compiling serde v1.0.230
+   Compiling aho-corasick v1.1.5
+   Compiling log v0.4.35
+   Compiling version_check v0.9.5
+   Compiling errno v0.3.15
+   Compiling unicode-segmentation v1.14.0
+   Compiling parking_lot_core v0.9.12
+   Compiling signal-hook v0.3.18
+   Compiling smallvec v1.16.6
+   Compiling thiserror v2.0.21
+   Compiling rustix v1.1.6
+   Compiling lock_api v0.4.14
+   Compiling bitflags v2.13.2
+   Compiling generic-array v0.14.7
+   Compiling mio v1.2.6
+   Compiling signal-hook-registry v1.4.9
+   Compiling litrs v1.1.0
+   Compiling linux-raw-sys v0.12.1
+   Compiling typenum v1.20.1
+   Compiling bstr v1.14.0
+   Compiling convert_case v0.10.0
+   Compiling crc32fast v1.5.6
+   Compiling adler2 v2.0.1
+   Compiling regex-automata v0.4.19
+   Compiling simd-adler32 v0.3.10
+   Compiling utf8parse v0.2.2
+   Compiling document-features v0.2.12
+   Compiling parking_lot v0.12.5
+   Compiling cobaltite-xpath v0.1.0 (/home/ubuntu/src/crates/cobaltite-xpath)
+   Compiling colorchoice v1.0.6
+   Compiling signal-hook-mio v0.2.5
+   Compiling anstyle v1.0.15
+   Compiling anstyle-parse v1.0.1
+   Compiling miniz_oxide v0.9.1
+   Compiling unicode-ident v1.0.27
+   Compiling cpufeatures v0.2.17
+   Compiling is_terminal_polyfill v1.70.2
+   Compiling anstyle-query v1.1.6
+   Compiling same-file v1.0.6
+   Compiling cobaltite-terminal v0.1.0 (/home/ubuntu/src/crates/cobaltite-terminal)
+   Compiling anstream v1.0.1
+   Compiling flate2 v1.1.11
+   Compiling block-buffer v0.10.4
+   Compiling crypto-common v0.1.7
+   Compiling regex v1.13.2
+   Compiling globset v0.4.22
+   Compiling serde_spanned v1.1.3
+   Compiling toml_datetime v1.1.3+spec-1.1.0
+   Compiling serde_json v1.0.157
+   Compiling syn v3.0.10
+   Compiling syn v2.0.119
+   Compiling digest v0.10.7
+   Compiling toml_edit v0.25.21+spec-1.1.0
+   Compiling sha2 v0.10.9
+   Compiling cobaltite-plsql v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql)
+   Compiling derive_more-impl v2.1.1
+   Compiling serde_derive v1.0.230
+   Compiling thiserror-impl v2.0.21
+   Compiling derive_more v2.1.1
+   Compiling crossterm v0.29.0
+   Compiling cobs v0.3.0
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling cobaltite-api v0.1.0 (/home/ubuntu/src/crates/cobaltite-api)
+   Compiling postcard v1.2.0
+   Compiling cobaltite-grammars v0.1.0 (/home/ubuntu/src/crates/cobaltite-grammars)
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling cobaltite-parser v0.1.0 (/home/ubuntu/src/crates/cobaltite-parser)
+   Compiling cobaltite-project v0.1.0 (/home/ubuntu/src/crates/cobaltite-project)
+   Compiling cobaltite-semantics v0.1.0 (/home/ubuntu/src/crates/cobaltite-semantics)
+   Compiling cobaltite-graph v0.1.0 (/home/ubuntu/src/crates/cobaltite-graph)
+   Compiling cobaltite-lint v0.1.0 (/home/ubuntu/src/crates/cobaltite-lint)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-console v0.1.0 (/home/ubuntu/src/crates/cobaltite-console)
+   Compiling cobaltite-backend v0.1.0 (/home/ubuntu/src/crates/cobaltite-backend)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-ir v0.1.0 (/home/ubuntu/src/crates/cobaltite-ir)
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+   Compiling cobaltite-llvm v0.1.0 (/home/ubuntu/src/crates/cobaltite-llvm)
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 36.26s
+  Executable tests/sql_compiled.rs (/home/ubuntu/t/debug/build/cobaltite-cli/b2e0e76fa596d644/out/sql_compiled-b2e0e76fa596d644)
+    Finished `test` profile [optimized] target(s) in 0.11s
+     Running tests/sql_compiled.rs (/home/ubuntu/t/debug/build/cobaltite-cli/b2e0e76fa596d644/out/sql_compiled-b2e0e76fa596d644)
+
+running 9 tests
+test no_row_says_compiled_for_a_test_which_is_not_yet ... ok
+test binary_items_of_more_than_8_bytes_in_groups_and_with_var_4_5 ... ok
+test binary_items_of_more_than_8_bytes_refused_4_5 ... ok
+test binary_items_of_more_than_8_bytes_refused_by_open_esql_bkdbdbdtyps008 ... ok
+   Compiling serde_core v1.0.230
+   Compiling serde v1.0.230
+   Compiling serde_json v1.0.157
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling postcard v1.2.0
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-console v0.1.0 (/home/ubuntu/src/crates/cobaltite-console)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+    Finished `dev` profile [optimized] target(s) in 3.49s
+test guide_of_binary_items_of_more_than_8_bytes_without_pro_cobol_sc27_8845_p354 ... ok
+test binary_items_of_more_than_8_bytes_refused_without_a_precompiler_sc27_8845_p328 ... ok
+test the_values_of_a_statement_are_in_the_message_4_20 ... ok
+test neighbours_of_the_refused_forms_4_19_4_21_6_13_10_7 ... ok
+test neighbours_of_the_refused_forms_are_executed_4_13_4_16_4_17_4_21_7_3_7_13 ... FAILED
+
+failures:
+
+---- neighbours_of_the_refused_forms_are_executed_4_13_4_16_4_17_4_21_7_3_7_13 stdout ----
+
+thread 'neighbours_of_the_refused_forms_are_executed_4_13_4_16_4_17_4_21_7_3_7_13' (62223) panicked at apps/cobaltite-cli/tests/../../../crates/cobaltite-interp/tests/sql/cases.rs:1570:9:
+assertion `left == right` failed: SQL{FOR :N ALLOCATE DESCRIPTOR 'in'}. SQL{PREPARE S1 FROM 'DELETE FROM T WHERE K = :A'}. SQL{SET DESCRIPTOR 'in' COUNT = 1}.
+             SQL{SET DESCRIPTOR 'in' VALUE 1 TYPE = :INT-TYPE, LENGTH = :INT-LENGTH}. SQL{FOR :N SET DESCRIPTOR 'in' VALUE 1 DATA = :TK}.
+             SQL{FOR :N EXECUTE S1 USING DESCRIPTOR 'in'}.
+  left: (Err("not supported: the DATA of VALUE 1 of the descriptor in, as FLOAT (4) is for COMP-1 or COMP-2"), [])
+ right: (Ok(0), ["1", "2"])
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    neighbours_of_the_refused_forms_are_executed_4_13_4_16_4_17_4_21_7_3_7_13
+
+test result: FAILED. 8 passed; 1 failed; 0 ignored; 0 measured; 502 filtered out; finished in 9.06s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test sql_compiled`
+error: 1 target failed:
+    `-p cobaltite-cli --test sql_compiled`
+pool-run: waiting for a place to build (others wait too)
+pool-run: building now
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 5.30s
+  Executable tests/compile.rs (/home/ubuntu/t/debug/build/cobaltite-cli/6050cb3e9b535738/out/compile-6050cb3e9b535738)
+    Finished `test` profile [optimized] target(s) in 0.11s
+     Running tests/compile.rs (/home/ubuntu/t/debug/build/cobaltite-cli/6050cb3e9b535738/out/compile-6050cb3e9b535738)
+
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 0.10s
+4 of 697 cases (COBALTITE_CASES)
+test compiled_programs_do_what_run_does ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 70 filtered out; finished in 0.54s
+
+    Finished `test` profile [optimized] target(s) in 0.20s
+     Running tests/compile.rs (/home/ubuntu/t/debug/build/cobaltite-cli/6050cb3e9b535738/out/compile-6050cb3e9b535738)
+
+running 1 test
+test check_refuses_nothing_of_programs_which_run_11_4_2_son1742953227627 ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 70 filtered out; finished in 0.50s
+
+pool-run: 1 build(s) running (t1125-3 ); waiting
+pool-run: building now
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 3.06s
+  Executable tests/user_function_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/dbc3c34c047e4d18/out/user_function_cases-dbc3c34c047e4d18)
+    Finished `test` profile [optimized] target(s) in 0.11s
+     Running tests/user_function_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/dbc3c34c047e4d18/out/user_function_cases-dbc3c34c047e4d18)
+
+running 4 tests
+    Finished `dev` profile [optimized] target(s) in 0.11s
+test definition_in_a_copy_file ... ok
+test java_refuses_functions ... ok
+test groups_in_statements ... ok
+test groups_as_results ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 34 filtered out; finished in 7.74s
+
+pool-run: 1 build(s) running (t1318-on308 ); waiting
+pool-run: building now
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 10.62s
+  Executable tests/check_for.rs (/home/ubuntu/t/debug/build/cobaltite-cli/11131037e3ad6f08/out/check_for-11131037e3ad6f08)
+  Executable tests/guide_copybooks.rs (/home/ubuntu/t/debug/build/cobaltite-cli/1a3dbdec4749fb75/out/guide_copybooks-1a3dbdec4749fb75)
+  Executable tests/guide_directives.rs (/home/ubuntu/t/debug/build/cobaltite-cli/ebfb9ef9a84e0aec/out/guide_directives-ebfb9ef9a84e0aec)
+  Executable tests/hitachi_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/c756a0138621f9c1/out/hitachi_cases-c756a0138621f9c1)
+  Executable tests/json.rs (/home/ubuntu/t/debug/build/cobaltite-cli/ad02883a607200a5/out/json-ad02883a607200a5)
+  Executable tests/library_routines.rs (/home/ubuntu/t/debug/build/cobaltite-cli/660a241f7ab06474/out/library_routines-660a241f7ab06474)
+  Executable tests/rules.rs (/home/ubuntu/t/debug/build/cobaltite-cli/adab50f6dcde14f1/out/rules-adab50f6dcde14f1)
+  Executable tests/source_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/e20bf5fd32870e3d/out/source_cases-e20bf5fd32870e3d)
+  Executable tests/strings_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/d2a2d6afbacdf5a8/out/strings_cases-d2a2d6afbacdf5a8)
+  Executable tests/two_runs.rs (/home/ubuntu/t/debug/build/cobaltite-cli/6a6e0b0fc7ceb3fa/out/two_runs-6a6e0b0fc7ceb3fa)
+  Executable tests/unspecified.rs (/home/ubuntu/t/debug/build/cobaltite-cli/ca7cb939625a2963/out/unspecified-ca7cb939625a2963)
+    Finished `test` profile [optimized] target(s) in 0.12s
+     Running tests/check_for.rs (/home/ubuntu/t/debug/build/cobaltite-cli/11131037e3ad6f08/out/check_for-11131037e3ad6f08)
+
+running 9 tests
+test an_error_of_check_is_not_told_twice_udt042_hrlhlhpdf60a ... ok
+test data_of_invoke_as_as_the_guide_tells_clintr0k ... ok
+test item_twice_in_a_call_as_the_guide_tells_hrlhlhpdf804 ... ok
+test levels_of_a_point_udt042_hrlhlhpdf60a ... ok
+test accepted_point_beside_a_chain_of_itself_uar012_hrlhlhpdf806 ... ok
+test storage_beside_an_argument_as_the_guide_tells_hrlhlhexam04 ... ok
+test unused_values_as_the_guide_tells ... ok
+test item_of_cursor_as_the_guide_tells_hrlhlhpdf801 ... ok
+test accept_from_the_screen_as_the_guide_tells_hrlhlhpdf801_hrlhlhdmso01u909 ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 31 filtered out; finished in 1.24s
+
+     Running tests/guide_copybooks.rs (/home/ubuntu/t/debug/build/cobaltite-cli/1a3dbdec4749fb75/out/guide_copybooks-1a3dbdec4749fb75)
+
+running 5 tests
+test foldcopyname_for_some_folders_hrcdrhcdir3g ... ok
+test copydir_in_the_source_nge1742953117033 ... ok
+test foldcopyname_in_each_place_hrcdrhcdir3g_hrcdrhcdirb7 ... ok
+test a_copy_which_is_not_done_stops_the_program_hrlhlhcomp02_hrlhlhcomp03_hrcdrhcdir93 ... ok
+test oldcopy_and_each_of_its_messages_hrcdrhcdir90_zzo1742953059363 ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 3.88s
+
+     Running tests/guide_directives.rs (/home/ubuntu/t/debug/build/cobaltite-cli/ebfb9ef9a84e0aec/out/guide_directives-ebfb9ef9a84e0aec)
+
+running 4 tests
+test directives_mf_of_the_guide_guid_f4e050fe_chw1776857187575_pby1745568686328 ... FAILED
+test size_of_pointers_of_the_guide_hrcdrhcdir92_wxl1742952461947 ... ok
+test call_giving_with_eight_bytes_of_the_guide_hrlhlhpdfc06_hrlhlhpdf602 ... ok
+test return_code_of_eight_bytes_of_the_guide_hrcdrhcdir5s_hrcdrhcdir47 ... ok
+
+failures:
+
+---- directives_mf_of_the_guide_guid_f4e050fe_chw1776857187575_pby1745568686328 stdout ----
+
+thread 'directives_mf_of_the_guide_guid_f4e050fe_chw1776857187575_pby1745568686328' (73596) panicked at apps/cobaltite-cli/tests/only/mod.rs:7:5:
+table is in the page twice
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    directives_mf_of_the_guide_guid_f4e050fe_chw1776857187575_pby1745568686328
+
+test result: FAILED. 3 passed; 1 failed; 0 ignored; 0 measured; 27 filtered out; finished in 0.57s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test guide_directives`
+     Running tests/hitachi_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/c756a0138621f9c1/out/hitachi_cases-c756a0138621f9c1)
+
+running 2 tests
+test the_guide_on_rule_files_which_leave_rules_out ... ok
+    Finished `dev` profile [optimized] target(s) in 0.11s
+test the_guide_on_hitachi ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 6 filtered out; finished in 9.17s
+
+     Running tests/json.rs (/home/ubuntu/t/debug/build/cobaltite-cli/ad02883a607200a5/out/json-ad02883a607200a5)
+
+running 6 tests
+test a_lowering_error_in_a_copybook ... ok
+test lint_document_with_copy ... ok
+test run_a_program_which_fails_in_a_nested_copybook ... ok
+test a_problem_in_a_nested_copybook ... ok
+test a_password_which_copy_or_replace_brings_is_not_shown ... ok
+test a_copy_of_the_sqlca_is_a_warning_of_each_command_8_3_4_5 ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 27 filtered out; finished in 0.76s
+
+     Running tests/library_routines.rs (/home/ubuntu/t/debug/build/cobaltite-cli/660a241f7ab06474/out/library_routines-660a241f7ab06474)
+
+running 6 tests
+test check_tells_them_in_literals_with_a_prefix_hrlhlhclanu014f001 ... ok
+test check_tells_an_address_of_two_parameters_with_one_storage_hrclrhcall1b_hrlhlhpdfc03 ... ok
+test check_tells_a_number_in_an_ebcdic_item ... ok
+test check_tells_them ... ok
+test check_for_gives_them_their_severity ... ok
+    Finished `dev` profile [optimized] target(s) in 0.10s
+test examples_of_the_guide_on_library_routines ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 14 filtered out; finished in 4.02s
+
+     Running tests/rules.rs (/home/ubuntu/t/debug/build/cobaltite-cli/adab50f6dcde14f1/out/rules-adab50f6dcde14f1)
+
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 0.19s
+test assumed_rules_are_told_where_a_program_uses_them ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in 7.73s
+
+     Running tests/source_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/e20bf5fd32870e3d/out/source_cases-e20bf5fd32870e3d)
+
+running 12 tests
+    Finished `dev` profile [optimized] target(s) in 0.91s
+test a_copybook_with_lob_copy_alone_13_4_4 ... ok
+test a_missing_copybook_is_no_entry_partly_in_it_guid_0499c071 ... ok
+test an_sqlda_with_a_colon_which_is_not_described_is_told_twice_elf1742952514882 ... ok
+test a_constant_partly_in_a_copybook_is_told_for_both_guid_0499c071_bfc1742953038379 ... ok
+test a_copy_in_a_block_is_told_at_its_own_line_hrlhlhcomp02 ... ok
+test the_guide_of_blocks_in_replacing_guid_0499c071 ... ok
+test the_guide_of_entries_partly_in_a_copybook_guid_0499c071 ... ok
+test a_host_variable_partly_in_a_copybook_is_told_once_guid_0499c071 ... ok
+test an_sqlda_from_a_copybook_with_and_without_a_colon_elf1742952514882_guid_0499c071 has been running for over 60 seconds
+test copy_in_a_block_without_preprocessing_guid_0499c071 has been running for over 60 seconds
+test old_copy_compiled_and_in_java_hrcdrhcdir90 has been running for over 60 seconds
+test old_copy_in_check_lint_and_the_graph_hrcdrhcdir90 has been running for over 60 seconds
+test old_copy_in_check_lint_and_the_graph_hrcdrhcdir90 ... ok
+test an_sqlda_from_a_copybook_with_and_without_a_colon_elf1742952514882_guid_0499c071 ... ok
+test copy_in_a_block_without_preprocessing_guid_0499c071 ... ok
+test old_copy_compiled_and_in_java_hrcdrhcdir90 ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 6 filtered out; finished in 108.17s
+
+     Running tests/strings_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/d2a2d6afbacdf5a8/out/strings_cases-d2a2d6afbacdf5a8)
+
+running 2 tests
+    Finished `dev` profile [optimized] target(s) in 0.16s
+test the_guide_on_approximate_functions_uar012_pzm1742953020927_hrlhlhclanu038 ... ok
+test the_guide_on_strings_and_functions_guid_5166b535_hrlhlhpdfc07_hrlhlhpdfc0b_hrlhlhpdf71a ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 9.43s
+
+     Running tests/two_runs.rs (/home/ubuntu/t/debug/build/cobaltite-cli/6a6e0b0fc7ceb3fa/out/two_runs-6a6e0b0fc7ceb3fa)
+
+running 8 tests
+    Finished `dev` profile [optimized] target(s) in 0.11s
+test a_copy_in_the_folder_of_all_follows_no_link_hrlhlhpdfa07 ... ok
+test the_counter_of_the_guide_hrlhlhpdfb03_hrlhlhpdfa07_bkfhfhshafs008 ... ok
+test the_full_disk_of_the_guide_bkfhfhfstas008_hrcdrhcdir7d_hrerrhrerr09 ... ok
+test the_message_of_the_guide_for_an_indexed_file_hrlhlhpdfa07 ... ok
+test record_areas_of_the_guide_hrcdrhcdir8s ... ok
+test converted_statuses_of_the_guide_hrcdrhcdir1w_hrflrhexfh0v ... ok
+test the_common_log_of_the_guide_hrlhlhpdf611_hrlhlhpdfb03_hrcdrhcdir1f ... ok
+test the_log_of_the_guide_hrlhlhpdfa07_hrlhlhpdf209_bkfhfhshafs012_hrcdrhcdir5r ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 102 filtered out; finished in 15.38s
+
+     Running tests/unspecified.rs (/home/ubuntu/t/debug/build/cobaltite-cli/ca7cb939625a2963/out/unspecified-ca7cb939625a2963)
+
+running 6 tests
+test java_warns_of_accepted_run_time_points_hrlhlhclanu020 ... ok
+test run_refuses_floating_items_of_micro_focus_by_default_uar001_hrlhlpdf603s005 ... ok
+test check_refuses_directives_no_page_tells_udi032_hrcdrhcdir8k_udi009_sc27_8714_03 ... ok
+test settings_and_commands_of_the_guide_on_calls_hrcdrhcdir7k_hrlhlhdpf602 ... ok
+test examples_of_the_guide_on_assign_hrcdrhcdir1d_hrlhlhpdf209_bkfhfhnames005 ... ok
+test a_word_which_only_assign_has_ufi027_with_copy_hrcdrhcdir1d_hrlhlhpdf209 ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 17 filtered out; finished in 1.80s
+
+error: 1 target failed:
+    `-p cobaltite-cli --test guide_directives`
+pool-run: waiting for a place to build (others wait too)
+pool-run: building now
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+    Finished `test` profile [optimized] target(s) in 1.18s
+  Executable tests/design_cases.rs (/home/ubuntu/t/debug/build/cobaltite-rules/717b02df795f241d/out/design_cases-717b02df795f241d)
+  Executable tests/manual_pages.rs (/home/ubuntu/t/debug/build/cobaltite-rules/80960a400e589b81/out/manual_pages-80960a400e589b81)
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Finished `test` profile [optimized] target(s) in 0.16s
+     Running tests/design_cases.rs (/home/ubuntu/t/debug/build/cobaltite-rules/717b02df795f241d/out/design_cases-717b02df795f241d)
+
+running 5 tests
+test faults_of_a_design_page_are_found ... ok
+test faults_of_a_case_table_are_found ... ok
+test defects_of_host_variables_have_their_programs ... ok
+test design_pages_name_what_is_there_and_no_tasks ... ok
+test case_tables_name_tests_which_are_there ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.22s
+
+     Running tests/manual_pages.rs (/home/ubuntu/t/debug/build/cobaltite-rules/80960a400e589b81/out/manual_pages-80960a400e589b81)
+
+running 3 tests
+test ids_of_pages ... ok
+test ids_of_pages_in_other_forms ... ok
+test cited_pages_are_tested ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.37s
+
+pool-run: sccache: Compile requests 217 Cache hits 153 Cache misses 0 Non-cacheable calls 57 

@@ -22,3 +22,6 @@ Slice B of studies/T1141.md (section 3): MQINQ by its selectors, output-only fie
 ## Log
 - 2026-12-31 22:15 task-investigator: study written: studies/T1207.md (same mechanism as DL/I, not as CICS; T1141 section 3 checked against the pages, selection fields of MQGET corrected; P4 of the points disagrees with the brief). Read only: no build with the feature mq here.
 - 2026-12-31 22:15 pm: decisions: output-only fields stay out (P4 of T1207-points.md: input field); selection fields only with their match option; PutApplName is output; 3.5 h, one task.
+- 2026-12-31 23:12 feasibility-checker: study passed, see "Checked" in studies/T1207.md
+- 2026-12-31 23:13 pm: study passed; MsgToken and the UNDER_CURSOR options as the checker found; output found by a filler in the marked bytes.
+- 2026-12-31 23:38 internal-designer: design in the same branch t1228 (097793083b): design/mqi.md, new table design/cases/mqi.tsv, MQI-001 to 045. Fields which the pages call ignored, beside those of the study: Context, Timeout, WaitInterval, Signal1 and 2, AlternateUserId, DynamicQName of MQPUT1, MsgId and CorrelId with the NEW options, group fields with LOGICAL_ORDER, MQGMO_UNLOCK. Model of fields and filler: 51 results agree with the rows. First step of the code: mq.sh of T1228-fc (programs with marks did not reach the CALL yet).

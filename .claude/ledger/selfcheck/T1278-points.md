@@ -14,3 +14,13 @@ P11 A name in an item: still no check, remark CAL002?
 P12 UCA037 stays for D4 only: are its `what`, `why` and value right then, in calls.toml, Unspecified.java, the inventory and unspecified-behaviour in three languages? `unchecked` was wrong.
 P13 `compatibility/README.md:165` and `execution.md:190`: do they say that a level below 12 reads the form and only `--strict` tells it?
 P14 Is article 27962 in `reference/` with its line in SHA256SUMS, and is it cited by a test?
+P15 (design review) Same source, a parameter of a class which the rules do not name (PIC A(4), argument PIC X(4)): runs today, UCA034 afterwards: row, table of what stops, text of UCA034?
+P16 (design review) Same source, a numeric parameter and an argument described otherwise (a group, PIC X(4), 9(9) for S9(9)): runs today, UCA030 with COBCH1059: row, table?
+P17 (design review) IS EXTERNAL X(10) and IS PROTOTYPE X(8), argument X(10): fits both, runs today: why UCA032? HRLHLHPDFX02, format 3: the call prototype "will be used ... to determine the validity and nature of CALL literal statements".
+P18 (design review) CASE, `P1 IS PROTOTYPE`, a contained P1, CALL "p1": does `contained` find it (`called` is in capitals, `call_name` is not)?
+P19 (design review) What cannot be compared (X10 (1:N)) runs: who tells it? And why is a numeric literal BY REFERENCE, which takes nothing either, UCA035?
+P20 (design review, round 2) `of_library` (semantics calls.rs:3170) drops `misused` when the called program is among the files: how is CAL002 told then in the rows, where P1 is given?
+P21 (design review, round 2) ANY and REPEATED in a program prototype: the same syntax rule as DELIMITED (format 2 only): refused, or run and told? Rows?
+P22 (design review, round 3) ANY with an argument of another class (PIC 9(4) for X(4)) and REPEATED with two arguments, P1 in the same source: both run today; with the first remedy of the message they are UCA030. Only IS EXTERNAL keeps them: do the message, the table and the guide say so, and is each remedy tried on these two?
+For the coder: `ir/src/lower.rs` 1994 to 2010 and 2942 search `issues` by node or id: the new remark at a CALL or an argument must not be taken there for a reason to refuse (rows 1994, 1996 by run).
+For the coder: in the guide, "REPEATED with more or fewer arguments ... with IS EXTERNAL it does what it did" holds inside the range integer-1 TO integer-2 only; outside of it IS EXTERNAL gives UCA030 too.

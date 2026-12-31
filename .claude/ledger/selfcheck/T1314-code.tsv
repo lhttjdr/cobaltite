@@ -5,10 +5,10 @@ reader	who uses REFUSED_IN_JAVA beside COBALTITE_CASES: the whole list is checke
 valid	no product code: no program changes its result	none: git diff main --stat -- crates/*/src apps/*/src is empty
 refusal	none added or moved	none
 claim	`run` ends at a missing parameter as a compiled program, only `cobaltite sql` goes on (7 tests of NOT_YET)	docs/using/input/README.md, "A parameter which the description does not have"; tried with run and sql on this machine
-claim	the 3 others of NOT_YET are documented limits of compiled programs	docs/using/input/sql.md (dynamic text with unknown characters; VARRAW, USQ078); null_without_an_indicator: only its own message says it
+claim	of the 3 others of NOT_YET 2 are documented limits of compiled programs	docs/using/input/sql.md (dynamic text with unknown characters; VARRAW, USQ078); null_without_an_indicator: NOT in the guide, only its own message says it
 claim	the message of an answer which no value fits has all values	apps/cobaltite-cli/tests/sql_compiled.rs, the_values_of_a_statement_are_in_the_message_4_20
 when	what groupvalues.cbl and groupvarchar.cbl show was written from the pages before the first run	apps/cobaltite-cli/tests/oracle/groupvalues.out
 told	design: how cases.rs is run	design/procobol-runtime.md
 control	NOT_YET hides no row: a `yes` for compiled which rests on such a test alone is red	apps/cobaltite-cli/tests/sql_compiled.rs, no_row_says_compiled_for_a_test_which_is_not_yet
-control	only(): a second match in a page is red	apps/cobaltite-cli/tests/only/mod.rs
+control	only(): a second match in a page is red	seen: guide_directives with the condition `| --- |`, in selfcheck/T1314-logs/work-fourth.log
 question	each way a row says `yes` for is driven by a named test, or before the three ways part (2 rows, RAD-074 and 075)	tools/dev/ways.py, SHARED

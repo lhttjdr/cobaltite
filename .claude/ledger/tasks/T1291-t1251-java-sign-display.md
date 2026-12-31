@@ -6,13 +6,13 @@ state: doing
 priority: high
 size: S
 estimate_h: 2
-owner: runtime-engineer
+owner: java-engineer
 worktree: /home/demo/Workspaces/koopa-rs-t1334
 branch: t1334
 parent: T1251
 depends: [T1251]
 claims: []
-progress: 0
+progress: 45
 kind: code
 phases: [study, design, code, unit]
 ---
@@ -24,8 +24,12 @@ From T1251 S1 (Hitachi execution rules lines 7+8): Java puts the sign in front f
 ## Log
 
 - 2026-12-31 22:14 task-investigator: study in studies/T1291.md: Java refuses, it shows nothing wrong; one branch (texts.rs:1245) for Hitachi URR070, IBM DISPSIGN(SEP) and Micro Focus DISPSIGN"SEP".
+- 2026-12-31 23:16 internal-designer: design in design/mf-display-numbers.md, hitachi-execution.md, mf-mainframe-dialects.md; rows MDN-080 to 086, HIT-380 to 383, NUM-778 to 781 (branch t1334). Existing rows, tests and guide texts to change with the code: selfcheck/T1291-logs/with-the-code.md.
 
 ## Time
+
+- 2026-12-31 22:29 → 2026-12-31 23:16 internal-designer (design; the three tasks T1334, T1336, T1291 together, 47 min)
+- 2026-12-31 23:30 → (open) java-engineer (code of T1291, T1334, T1336 in one session from 23:29)
 
 ## Result
 

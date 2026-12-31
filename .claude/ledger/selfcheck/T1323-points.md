@@ -14,3 +14,6 @@ P11 Does the program still refuse a REPLACE which the text of a replacement make
 P12 The last line without a line end, and a copybook whose last line has none (`feas/cpnonl.cbl`): done, and nothing lost or read twice?
 P13 Is each word of the rest counted once by `block`, `places` and `DebuggingMode` (a debugging line with two REPLACE)?
 P14 Golden full once, since the preprocessor changes: are the counts those of main?
+P15 (design review) Has every dialect of `DIALECTS` which gets `replace_ends_with_unit() == true` its page and row, ILE and TANDEM too? ILE has two pages which differ (7.5, p. 18 and p. 562).
+P16 (design review) A header of a comment-entry behind REPLACE where a word stands before REPLACE on the line (`PROGRAM-ID. T. REPLACE …. AUTHOR. ME. REPLACE OFF.`): does it still run? `Places::on_line` is not reset by putting the rest back.
+P17 (for the coder) The Tests list of the design ends at RPL-089: RPL-090 and 091 (check) and RPL-092 and 093 (source_cases; 093 has two programs) need their tests too. Is `begins_line` called on both `Places`, of `Replace` and of its `Block`, done and refused alike?

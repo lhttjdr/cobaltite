@@ -5,7 +5,7 @@ short: "未定义字节的标记丢失：CANCEL 后、RETURNING 后"
 state: doing
 priority: high
 size: M
-estimate_h: 4
+estimate_h: 4.5
 depends: [T0048]
 claims: []
 progress: 0
@@ -23,3 +23,7 @@ Found by T0048 slice 1 (task file, Notes for others). Undefined bytes are then s
 ## Log
 - 2026-12-31 22:15 task-investigator: study written: studies/T1228.md (after T1125: RETURNING and SET UP BY done; open are 22 operations and 2 ends which forget all marks, INITIALIZE with FILLER, and Java which forgets unknown bytes too: wrong result with Pro*COBOL and HOSTFD, q_cancel). GLOBAL and OCCURS DEPENDING ON proposed for T1184. Programs in ~/.cobaltite/scratch-moved/T1228/p.
 - 2026-12-31 22:15 pm: decisions: refusals of GLOBAL and OCCURS DEPENDING ON go to T1184; the loss in Java (Pro*COBOL, EXEC SQL marks after CANCEL) in slice A; slice B in this task; 4 h, after T1125, before T1263 and T1340.
+- 2026-12-31 23:12 feasibility-checker: study passed, see "Checked" in studies/T1228.md
+- 2026-12-31 23:13 pm: study passed; slice A also: DISPLAY at a position asks as DISPLAY does; FREE and ALLOCATE INITIALIZED take their marks (valid program stops today). ACCEPT at a position stays, told in the guide. 4.5 h with slice B (INITIALIZE, also REPLACING).
+- 2026-12-31 23:38 internal-designer: design in branch t1228 (097793083b, on t1125-checks-3), worktree koopa-rs-t1228: design/checks-of-operations.md section 5, rows CHK-169 to 202. Slice A: stored_into without Option; forget_own, own_watched, forget_changed, end_forgotten, forget_reads, Cobol.forget go; stores which define first: RETURN, ACCEPT at a position, the frame, forget(gone). Slice B: INITIALIZE only by its pieces. Not in the study, now in the design: LOCAL-STORAGE of the next call stops a valid program (CHK-178); Java shows undefined bytes in a section with parameters, HOSTFD (CHK-186) and after INITIALIZE of a record with a NULL (CHK-199); Java has to carry at RELEASE FROM (CHK-177); ACCEPT at a position, reports, a CD and PERFORM with parameters keep a program from carrying (CHK-172, 183).
+- 2026-12-31 23:38 internal-designer: later tasks build on it. T1340: marks made in LOCAL-STORAGE at each entry go with forget(gone) and with the frame; Java has to add marks to Area.saved and restore. T1263: marks made at RETURN stay until the next RETURN defines the record; made after that define. T1273: WRITE after INITIALIZE of a record with FILLER stops (CHK-193) until its warning takes the place of the stop.

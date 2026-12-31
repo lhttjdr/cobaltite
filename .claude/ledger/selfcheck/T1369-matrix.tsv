@@ -1,0 +1,609 @@
+item after USING	parameter	directive, order or place	dialect	run and compiled (one function)	MOVE of the same (run)	answered by
+X(3)	X(5)	none	Micro Focus	runs today	runs	CALLS-2042
+X(3)	X(5) JUSTIFIED	none	Micro Focus	runs today	runs	CALLS-2042
+X(3)	A(5)	none	Micro Focus	runs today	runs	CALLS-2042
+X(3)	group	none	Micro Focus	runs today	runs	CALLS-1797
+X(3)	group with COMP-5	none	Micro Focus	runs today	runs	CALLS-1797
+X(3)	9(5)	none	Micro Focus	runs today	runs	CALLS-2042
+X(3)	S9(2)	none	Micro Focus	runs today	runs	CALLS-2042
+X(3)	9(3)V9	none	Micro Focus	runs today	runs	CALLS-2042
+X(3)	COMP-3	none	Micro Focus	runs today	runs	CALLS-2042
+X(3)	COMP-5	none	Micro Focus	runs today	runs	CALLS-2042
+X(3)	X(4) COMP-X	none	Micro Focus	runs today	runs	CALLS-2042
+X(3)	BINARY-LONG	none	Micro Focus	runs today	runs	CALLS-2042
+X(3)	COMP-1	none	Micro Focus	runs today	refused	CALLS-2023
+X(3)	COMP-2	none	Micro Focus	runs today	refused	CALLS-2023
+X(3)	ZZ9.9	none	Micro Focus	runs today	runs	CALLS-2042
+X(3)	XBXBX	none	Micro Focus	runs today	runs	CALLS-2042
+X(3)	external float	none	Micro Focus	stops today	refused	CALLS-1901
+X(3)	N(5)	none	Micro Focus	refused before the run today	refused	none: refused in the lowering of the chained program (HRCDRHCDIR2I); with DBCS CALLS-2029
+X(3)	national group	none	Micro Focus	refused before the run today	refused	none: refused in the lowering of the chained program (HRCDRHCDIR2I); with DBCS CALLS-2029
+X(3)	POINTER	none	Micro Focus	stops today	refused	CALLS-2028
+X(3)	OBJECT REFERENCE	none	Micro Focus	stops today	refused	CALLS-2027
+X(3)	boolean item	none	Micro Focus	stops today	stops	none: not yet, the parameter has no size (Known limits); CALLS-1859 has the words
+X(3) JUSTIFIED	X(5)	none	Micro Focus	runs today	runs	CALLS-2042
+X(3) JUSTIFIED	X(5) JUSTIFIED	none	Micro Focus	runs today	runs	CALLS-2042
+X(3) JUSTIFIED	A(5)	none	Micro Focus	runs today	runs	CALLS-2042
+X(3) JUSTIFIED	group	none	Micro Focus	runs today	runs	CALLS-1797
+X(3) JUSTIFIED	group with COMP-5	none	Micro Focus	runs today	runs	CALLS-1797
+X(3) JUSTIFIED	9(5)	none	Micro Focus	runs today	runs	CALLS-2042
+X(3) JUSTIFIED	S9(2)	none	Micro Focus	runs today	runs	CALLS-2042
+X(3) JUSTIFIED	9(3)V9	none	Micro Focus	runs today	runs	CALLS-2042
+X(3) JUSTIFIED	COMP-3	none	Micro Focus	runs today	runs	CALLS-2042
+X(3) JUSTIFIED	COMP-5	none	Micro Focus	runs today	runs	CALLS-2042
+X(3) JUSTIFIED	X(4) COMP-X	none	Micro Focus	runs today	runs	CALLS-2042
+X(3) JUSTIFIED	BINARY-LONG	none	Micro Focus	runs today	runs	CALLS-2042
+X(3) JUSTIFIED	COMP-1	none	Micro Focus	runs today	refused	CALLS-2023
+X(3) JUSTIFIED	COMP-2	none	Micro Focus	runs today	refused	CALLS-2023
+X(3) JUSTIFIED	ZZ9.9	none	Micro Focus	runs today	runs	CALLS-2042
+X(3) JUSTIFIED	XBXBX	none	Micro Focus	runs today	runs	CALLS-2042
+X(3) JUSTIFIED	external float	none	Micro Focus	stops today	refused	CALLS-1901
+X(3) JUSTIFIED	N(5)	none	Micro Focus	refused before the run today	refused	none: refused in the lowering of the chained program (HRCDRHCDIR2I); with DBCS CALLS-2029
+X(3) JUSTIFIED	national group	none	Micro Focus	refused before the run today	refused	none: refused in the lowering of the chained program (HRCDRHCDIR2I); with DBCS CALLS-2029
+X(3) JUSTIFIED	POINTER	none	Micro Focus	stops today	refused	CALLS-2028
+X(3) JUSTIFIED	OBJECT REFERENCE	none	Micro Focus	stops today	refused	CALLS-2027
+X(3) JUSTIFIED	boolean item	none	Micro Focus	stops today	stops	none: not yet, the parameter has no size (Known limits); CALLS-1859 has the words
+A(3)	X(5)	none	Micro Focus	runs today	runs	CALLS-2042
+A(3)	X(5) JUSTIFIED	none	Micro Focus	runs today	runs	CALLS-2042
+A(3)	A(5)	none	Micro Focus	runs today	runs	CALLS-2042
+A(3)	group	none	Micro Focus	runs today	runs	CALLS-1797
+A(3)	group with COMP-5	none	Micro Focus	runs today	runs	CALLS-1797
+A(3)	9(5)	none	Micro Focus	stops today	refused	CALLS-2022
+A(3)	S9(2)	none	Micro Focus	stops today	refused	CALLS-2022
+A(3)	9(3)V9	none	Micro Focus	stops today	refused	CALLS-2022
+A(3)	COMP-3	none	Micro Focus	stops today	refused	CALLS-2022
+A(3)	COMP-5	none	Micro Focus	stops today	refused	CALLS-2022
+A(3)	X(4) COMP-X	none	Micro Focus	stops today	refused	CALLS-2022
+A(3)	BINARY-LONG	none	Micro Focus	stops today	refused	CALLS-2022
+A(3)	COMP-1	none	Micro Focus	stops today	refused	CALLS-2022
+A(3)	COMP-2	none	Micro Focus	stops today	refused	CALLS-2022
+A(3)	ZZ9.9	none	Micro Focus	stops today	refused	CALLS-2022
+A(3)	XBXBX	none	Micro Focus	runs today	runs	CALLS-2042
+A(3)	external float	none	Micro Focus	stops today	refused	CALLS-2022
+A(3)	N(5)	none	Micro Focus	refused before the run today	refused	none: refused in the lowering of the chained program (HRCDRHCDIR2I); with DBCS CALLS-2029
+A(3)	national group	none	Micro Focus	refused before the run today	refused	none: refused in the lowering of the chained program (HRCDRHCDIR2I); with DBCS CALLS-2029
+A(3)	POINTER	none	Micro Focus	stops today	refused	CALLS-2028
+A(3)	OBJECT REFERENCE	none	Micro Focus	stops today	refused	CALLS-2027
+A(3)	boolean item	none	Micro Focus	stops today	refused	none: not yet, the parameter has no size (Known limits); CALLS-1859 has the words
+part of X(5)	X(5)	none	Micro Focus	runs today	runs	CALLS-2042
+part of X(5)	X(5) JUSTIFIED	none	Micro Focus	runs today	runs	CALLS-2042
+part of X(5)	A(5)	none	Micro Focus	runs today	runs	CALLS-2042
+part of X(5)	group	none	Micro Focus	runs today	runs	CALLS-1797
+part of X(5)	group with COMP-5	none	Micro Focus	runs today	runs	CALLS-1797
+part of X(5)	9(5)	none	Micro Focus	runs today	runs	CALLS-2012
+part of X(5)	S9(2)	none	Micro Focus	runs today	runs	CALLS-2012
+part of X(5)	9(3)V9	none	Micro Focus	runs today	runs	CALLS-2012
+part of X(5)	COMP-3	none	Micro Focus	runs today	runs	CALLS-2012
+part of X(5)	COMP-5	none	Micro Focus	runs today	runs	CALLS-2012
+part of X(5)	X(4) COMP-X	none	Micro Focus	runs today	runs	CALLS-2012
+part of X(5)	BINARY-LONG	none	Micro Focus	runs today	runs	CALLS-2012
+part of X(5)	COMP-1	none	Micro Focus	runs today	refused	CALLS-2023
+part of X(5)	COMP-2	none	Micro Focus	runs today	refused	CALLS-2023
+part of X(5)	ZZ9.9	none	Micro Focus	runs today	runs	CALLS-2042
+part of X(5)	XBXBX	none	Micro Focus	runs today	runs	CALLS-2042
+part of X(5)	external float	none	Micro Focus	stops today	refused	CALLS-1901
+part of X(5)	N(5)	none	Micro Focus	refused before the run today	refused	none: refused in the lowering of the chained program (HRCDRHCDIR2I); with DBCS CALLS-2029
+part of X(5)	national group	none	Micro Focus	refused before the run today	refused	none: refused in the lowering of the chained program (HRCDRHCDIR2I); with DBCS CALLS-2029
+part of X(5)	POINTER	none	Micro Focus	stops today	refused	CALLS-2028
+part of X(5)	OBJECT REFERENCE	none	Micro Focus	stops today	refused	CALLS-2027
+part of X(5)	boolean item	none	Micro Focus	stops today	stops	none: not yet, the parameter has no size (Known limits); CALLS-1859 has the words
+group	X(5)	none	Micro Focus	runs today	runs	CALLS-2017, CALLS-1797
+group	X(5) JUSTIFIED	none	Micro Focus	runs today	runs	CALLS-2017, CALLS-1797
+group	A(5)	none	Micro Focus	runs today	runs	CALLS-2017, CALLS-1797
+group	group	none	Micro Focus	runs today	runs	CALLS-2017, CALLS-1797
+group	group with COMP-5	none	Micro Focus	runs today	runs	CALLS-2017, CALLS-1797
+group	9(5)	none	Micro Focus	stops today	runs	CALLS-2011, CALLS-2012
+group	S9(2)	none	Micro Focus	stops today	runs	CALLS-2011, CALLS-2012
+group	9(3)V9	none	Micro Focus	stops today	runs	CALLS-2011, CALLS-2012
+group	COMP-3	none	Micro Focus	stops today	stops	CALLS-2011, CALLS-2012
+group	COMP-5	none	Micro Focus	stops today	runs	CALLS-2011, CALLS-2012
+group	X(4) COMP-X	none	Micro Focus	stops today	runs	CALLS-2011, CALLS-2012
+group	BINARY-LONG	none	Micro Focus	stops today	runs	CALLS-2011, CALLS-2012
+group	COMP-1	none	Micro Focus	stops today	runs	CALLS-2011, CALLS-2012
+group	COMP-2	none	Micro Focus	stops today	runs	CALLS-2011, CALLS-2012
+group	ZZ9.9	none	Micro Focus	stops today	runs	CALLS-2011, CALLS-2012
+group	XBXBX	none	Micro Focus	runs today	runs	CALLS-2011
+group	external float	none	Micro Focus	stops today	runs	CALLS-2014
+group	N(5)	none	Micro Focus	refused before the run today	refused	none: refused in the lowering of the chained program (HRCDRHCDIR2I); with DBCS CALLS-2029
+group	national group	none	Micro Focus	refused before the run today	refused	none: refused in the lowering of the chained program (HRCDRHCDIR2I); with DBCS CALLS-2029
+group	POINTER	none	Micro Focus	stops today	refused	CALLS-2028
+group	OBJECT REFERENCE	none	Micro Focus	stops today	refused	CALLS-2027
+group	boolean item	none	Micro Focus	stops today	runs	none: not yet, the parameter has no size (Known limits); CALLS-1859 has the words
+part of a group	X(5)	none	Micro Focus	runs today	runs	CALLS-2042
+part of a group	X(5) JUSTIFIED	none	Micro Focus	runs today	runs	CALLS-2042
+part of a group	A(5)	none	Micro Focus	runs today	runs	CALLS-2042
+part of a group	group	none	Micro Focus	runs today	runs	CALLS-1797
+part of a group	group with COMP-5	none	Micro Focus	runs today	runs	CALLS-1797
+part of a group	9(5)	none	Micro Focus	runs today	runs	CALLS-2012
+part of a group	S9(2)	none	Micro Focus	runs today	runs	CALLS-2012
+part of a group	9(3)V9	none	Micro Focus	runs today	runs	CALLS-2012
+part of a group	COMP-3	none	Micro Focus	runs today	runs	CALLS-2012
+part of a group	COMP-5	none	Micro Focus	runs today	runs	CALLS-2012
+part of a group	X(4) COMP-X	none	Micro Focus	runs today	runs	CALLS-2012
+part of a group	BINARY-LONG	none	Micro Focus	runs today	runs	CALLS-2012
+part of a group	COMP-1	none	Micro Focus	runs today	refused	CALLS-2023
+part of a group	COMP-2	none	Micro Focus	runs today	refused	CALLS-2023
+part of a group	ZZ9.9	none	Micro Focus	runs today	runs	CALLS-2042
+part of a group	XBXBX	none	Micro Focus	runs today	runs	CALLS-2042
+part of a group	external float	none	Micro Focus	stops today	refused	CALLS-1901
+part of a group	N(5)	none	Micro Focus	refused before the run today	refused	none: refused in the lowering of the chained program (HRCDRHCDIR2I); with DBCS CALLS-2029
+part of a group	national group	none	Micro Focus	refused before the run today	refused	none: refused in the lowering of the chained program (HRCDRHCDIR2I); with DBCS CALLS-2029
+part of a group	POINTER	none	Micro Focus	stops today	refused	CALLS-2028
+part of a group	OBJECT REFERENCE	none	Micro Focus	stops today	refused	CALLS-2027
+part of a group	boolean item	none	Micro Focus	stops today	stops	none: not yet, the parameter has no size (Known limits); CALLS-1859 has the words
+level 66 THRU	X(5)	none	Micro Focus	runs today	runs	CALLS-2042
+level 66 THRU	X(5) JUSTIFIED	none	Micro Focus	runs today	runs	CALLS-2042
+level 66 THRU	A(5)	none	Micro Focus	runs today	runs	CALLS-2042
+level 66 THRU	group	none	Micro Focus	runs today	runs	CALLS-1797
+level 66 THRU	group with COMP-5	none	Micro Focus	runs today	runs	CALLS-1797
+level 66 THRU	9(5)	none	Micro Focus	runs today	runs	CALLS-2043
+level 66 THRU	S9(2)	none	Micro Focus	runs today	runs	CALLS-2043
+level 66 THRU	9(3)V9	none	Micro Focus	runs today	runs	CALLS-2043
+level 66 THRU	COMP-3	none	Micro Focus	runs today	runs	CALLS-2043
+level 66 THRU	COMP-5	none	Micro Focus	runs today	runs	CALLS-2043
+level 66 THRU	X(4) COMP-X	none	Micro Focus	runs today	runs	CALLS-2043
+level 66 THRU	BINARY-LONG	none	Micro Focus	runs today	runs	CALLS-2043
+level 66 THRU	COMP-1	none	Micro Focus	runs today	refused	CALLS-2043
+level 66 THRU	COMP-2	none	Micro Focus	runs today	refused	CALLS-2043
+level 66 THRU	ZZ9.9	none	Micro Focus	runs today	runs	CALLS-2043
+level 66 THRU	XBXBX	none	Micro Focus	runs today	runs	CALLS-2043
+level 66 THRU	external float	none	Micro Focus	stops today	refused	CALLS-2043
+level 66 THRU	N(5)	none	Micro Focus	refused before the run today	refused	none: refused in the lowering of the chained program (HRCDRHCDIR2I); with DBCS CALLS-2029
+level 66 THRU	national group	none	Micro Focus	refused before the run today	refused	none: refused in the lowering of the chained program (HRCDRHCDIR2I); with DBCS CALLS-2029
+level 66 THRU	POINTER	none	Micro Focus	stops today	refused	CALLS-2028
+level 66 THRU	OBJECT REFERENCE	none	Micro Focus	stops today	refused	CALLS-2027
+level 66 THRU	boolean item	none	Micro Focus	stops today	runs	none: not yet, the parameter has no size (Known limits); CALLS-1859 has the words
+level 66 of one 9(3)	X(5)	none	Micro Focus	runs today	runs	CALLS-2042
+level 66 of one 9(3)	X(5) JUSTIFIED	none	Micro Focus	runs today	runs	CALLS-2042
+level 66 of one 9(3)	A(5)	none	Micro Focus	runs today	runs	CALLS-2042
+level 66 of one 9(3)	group	none	Micro Focus	runs today	runs	CALLS-1797
+level 66 of one 9(3)	group with COMP-5	none	Micro Focus	runs today	runs	CALLS-1797
+level 66 of one 9(3)	9(5)	none	Micro Focus	runs today	runs	CALLS-2012
+level 66 of one 9(3)	S9(2)	none	Micro Focus	runs today	runs	CALLS-2012
+level 66 of one 9(3)	9(3)V9	none	Micro Focus	runs today	runs	CALLS-2012
+level 66 of one 9(3)	COMP-3	none	Micro Focus	runs today	runs	CALLS-2012
+level 66 of one 9(3)	COMP-5	none	Micro Focus	runs today	runs	CALLS-2012
+level 66 of one 9(3)	X(4) COMP-X	none	Micro Focus	runs today	runs	CALLS-2012
+level 66 of one 9(3)	BINARY-LONG	none	Micro Focus	runs today	runs	CALLS-2012
+level 66 of one 9(3)	COMP-1	none	Micro Focus	runs today	runs	CALLS-2042
+level 66 of one 9(3)	COMP-2	none	Micro Focus	runs today	runs	CALLS-2042
+level 66 of one 9(3)	ZZ9.9	none	Micro Focus	runs today	runs	CALLS-2042
+level 66 of one 9(3)	XBXBX	none	Micro Focus	runs today	runs	CALLS-2042
+level 66 of one 9(3)	external float	none	Micro Focus	runs today	runs	CALLS-2042
+level 66 of one 9(3)	N(5)	none	Micro Focus	refused before the run today	refused	none: refused in the lowering of the chained program (HRCDRHCDIR2I); with DBCS CALLS-2029
+level 66 of one 9(3)	national group	none	Micro Focus	refused before the run today	refused	none: refused in the lowering of the chained program (HRCDRHCDIR2I); with DBCS CALLS-2029
+level 66 of one 9(3)	POINTER	none	Micro Focus	stops today	refused	CALLS-2028
+level 66 of one 9(3)	OBJECT REFERENCE	none	Micro Focus	stops today	refused	CALLS-2027
+level 66 of one 9(3)	boolean item	none	Micro Focus	stops today	refused	none: not yet, the parameter has no size (Known limits); CALLS-1859 has the words
+table element, a group	X(5)	none	Micro Focus	runs today	runs	CALLS-2017, CALLS-1797
+table element, a group	X(5) JUSTIFIED	none	Micro Focus	runs today	runs	CALLS-2017, CALLS-1797
+table element, a group	A(5)	none	Micro Focus	runs today	runs	CALLS-2017, CALLS-1797
+table element, a group	group	none	Micro Focus	runs today	runs	CALLS-2017, CALLS-1797
+table element, a group	group with COMP-5	none	Micro Focus	runs today	runs	CALLS-2017, CALLS-1797
+table element, a group	9(5)	none	Micro Focus	runs today	runs	CALLS-2011, CALLS-2012
+table element, a group	S9(2)	none	Micro Focus	runs today	runs	CALLS-2011, CALLS-2012
+table element, a group	9(3)V9	none	Micro Focus	runs today	runs	CALLS-2011, CALLS-2012
+table element, a group	COMP-3	none	Micro Focus	runs today	stops	CALLS-2011, CALLS-2012
+table element, a group	COMP-5	none	Micro Focus	runs today	runs	CALLS-2011, CALLS-2012
+table element, a group	X(4) COMP-X	none	Micro Focus	runs today	runs	CALLS-2011, CALLS-2012
+table element, a group	BINARY-LONG	none	Micro Focus	runs today	runs	CALLS-2011, CALLS-2012
+table element, a group	COMP-1	none	Micro Focus	runs today	runs	CALLS-2011, CALLS-2012
+table element, a group	COMP-2	none	Micro Focus	runs today	runs	CALLS-2011, CALLS-2012
+table element, a group	ZZ9.9	none	Micro Focus	runs today	runs	CALLS-2011, CALLS-2012
+table element, a group	XBXBX	none	Micro Focus	runs today	runs	CALLS-2011
+table element, a group	external float	none	Micro Focus	stops today	runs	CALLS-2014
+table element, a group	N(5)	none	Micro Focus	refused before the run today	refused	none: refused in the lowering of the chained program (HRCDRHCDIR2I); with DBCS CALLS-2029
+table element, a group	national group	none	Micro Focus	refused before the run today	refused	none: refused in the lowering of the chained program (HRCDRHCDIR2I); with DBCS CALLS-2029
+table element, a group	POINTER	none	Micro Focus	stops today	refused	CALLS-2028
+table element, a group	OBJECT REFERENCE	none	Micro Focus	stops today	refused	CALLS-2027
+table element, a group	boolean item	none	Micro Focus	stops today	runs	none: not yet, the parameter has no size (Known limits); CALLS-1859 has the words
+group with ODO	X(5)	none	Micro Focus	runs today	runs	CALLS-2017, CALLS-1797
+group with ODO	X(5) JUSTIFIED	none	Micro Focus	runs today	runs	CALLS-2013
+group with ODO	A(5)	none	Micro Focus	runs today	runs	CALLS-2017, CALLS-1797
+group with ODO	group	none	Micro Focus	runs today	runs	CALLS-2017, CALLS-1797
+group with ODO	group with COMP-5	none	Micro Focus	runs today	runs	CALLS-2017, CALLS-1797
+group with ODO	9(5)	none	Micro Focus	stops today	runs	CALLS-2011, CALLS-2012
+group with ODO	S9(2)	none	Micro Focus	stops today	runs	CALLS-2011, CALLS-2012
+group with ODO	9(3)V9	none	Micro Focus	stops today	runs	CALLS-2011, CALLS-2012
+group with ODO	COMP-3	none	Micro Focus	stops today	stops	CALLS-2011, CALLS-2012
+group with ODO	COMP-5	none	Micro Focus	stops today	runs	CALLS-2011, CALLS-2012
+group with ODO	X(4) COMP-X	none	Micro Focus	stops today	runs	CALLS-2011, CALLS-2012
+group with ODO	BINARY-LONG	none	Micro Focus	stops today	runs	CALLS-2011, CALLS-2012
+group with ODO	COMP-1	none	Micro Focus	stops today	runs	CALLS-2011, CALLS-2012
+group with ODO	COMP-2	none	Micro Focus	stops today	runs	CALLS-2011, CALLS-2012
+group with ODO	ZZ9.9	none	Micro Focus	stops today	runs	CALLS-2011, CALLS-2012
+group with ODO	XBXBX	none	Micro Focus	runs today	runs	CALLS-2013
+group with ODO	external float	none	Micro Focus	stops today	runs	CALLS-2014
+group with ODO	N(5)	none	Micro Focus	refused before the run today	refused	none: refused in the lowering of the chained program (HRCDRHCDIR2I); with DBCS CALLS-2029
+group with ODO	national group	none	Micro Focus	refused before the run today	refused	none: refused in the lowering of the chained program (HRCDRHCDIR2I); with DBCS CALLS-2029
+group with ODO	POINTER	none	Micro Focus	stops today	refused	CALLS-2028
+group with ODO	OBJECT REFERENCE	none	Micro Focus	stops today	refused	CALLS-2027
+group with ODO	boolean item	none	Micro Focus	stops today	runs	none: not yet, the parameter has no size (Known limits); CALLS-1859 has the words
+national group	X(5)	none	Micro Focus	refused before the run today	refused	none: refused in the lowering before the CHAIN: no DBCS without the directive (HRCDRHCDIR2I); with it CALLS-2029
+national group	X(5) JUSTIFIED	none	Micro Focus	refused before the run today	refused	none: refused in the lowering before the CHAIN: no DBCS without the directive (HRCDRHCDIR2I); with it CALLS-2029
+national group	A(5)	none	Micro Focus	refused before the run today	refused	none: refused in the lowering before the CHAIN: no DBCS without the directive (HRCDRHCDIR2I); with it CALLS-2029
+national group	group	none	Micro Focus	refused before the run today	refused	none: refused in the lowering before the CHAIN: no DBCS without the directive (HRCDRHCDIR2I); with it CALLS-2029
+national group	group with COMP-5	none	Micro Focus	refused before the run today	refused	none: refused in the lowering before the CHAIN: no DBCS without the directive (HRCDRHCDIR2I); with it CALLS-2029
+national group	9(5)	none	Micro Focus	refused before the run today	refused	none: refused in the lowering before the CHAIN: no DBCS without the directive (HRCDRHCDIR2I); with it CALLS-2029
+national group	S9(2)	none	Micro Focus	refused before the run today	refused	none: refused in the lowering before the CHAIN: no DBCS without the directive (HRCDRHCDIR2I); with it CALLS-2029
+national group	9(3)V9	none	Micro Focus	refused before the run today	refused	none: refused in the lowering before the CHAIN: no DBCS without the directive (HRCDRHCDIR2I); with it CALLS-2029
+national group	COMP-3	none	Micro Focus	refused before the run today	refused	none: refused in the lowering before the CHAIN: no DBCS without the directive (HRCDRHCDIR2I); with it CALLS-2029
+national group	COMP-5	none	Micro Focus	refused before the run today	refused	none: refused in the lowering before the CHAIN: no DBCS without the directive (HRCDRHCDIR2I); with it CALLS-2029
+national group	X(4) COMP-X	none	Micro Focus	refused before the run today	refused	none: refused in the lowering before the CHAIN: no DBCS without the directive (HRCDRHCDIR2I); with it CALLS-2029
+national group	BINARY-LONG	none	Micro Focus	refused before the run today	refused	none: refused in the lowering before the CHAIN: no DBCS without the directive (HRCDRHCDIR2I); with it CALLS-2029
+national group	COMP-1	none	Micro Focus	refused before the run today	refused	none: refused in the lowering before the CHAIN: no DBCS without the directive (HRCDRHCDIR2I); with it CALLS-2029
+national group	COMP-2	none	Micro Focus	refused before the run today	refused	none: refused in the lowering before the CHAIN: no DBCS without the directive (HRCDRHCDIR2I); with it CALLS-2029
+national group	ZZ9.9	none	Micro Focus	refused before the run today	refused	none: refused in the lowering before the CHAIN: no DBCS without the directive (HRCDRHCDIR2I); with it CALLS-2029
+national group	XBXBX	none	Micro Focus	refused before the run today	refused	none: refused in the lowering before the CHAIN: no DBCS without the directive (HRCDRHCDIR2I); with it CALLS-2029
+national group	external float	none	Micro Focus	refused before the run today	refused	none: refused in the lowering before the CHAIN: no DBCS without the directive (HRCDRHCDIR2I); with it CALLS-2029
+national group	N(5)	none	Micro Focus	refused before the run today	refused	none: refused in the lowering before the CHAIN: no DBCS without the directive (HRCDRHCDIR2I); with it CALLS-2029
+national group	national group	none	Micro Focus	refused before the run today	refused	none: refused in the lowering before the CHAIN: no DBCS without the directive (HRCDRHCDIR2I); with it CALLS-2029
+national group	POINTER	none	Micro Focus	refused before the run today	refused	none: refused in the lowering before the CHAIN: no DBCS without the directive (HRCDRHCDIR2I); with it CALLS-2029
+national group	OBJECT REFERENCE	none	Micro Focus	refused before the run today	refused	none: refused in the lowering before the CHAIN: no DBCS without the directive (HRCDRHCDIR2I); with it CALLS-2029
+national group	boolean item	none	Micro Focus	refused before the run today	refused	none: refused in the lowering before the CHAIN: no DBCS without the directive (HRCDRHCDIR2I); with it CALLS-2029
+9(3)	X(5)	none	Micro Focus	runs today	runs	CALLS-2042
+9(3)	X(5) JUSTIFIED	none	Micro Focus	runs today	runs	CALLS-2042
+9(3)	A(5)	none	Micro Focus	runs today	refused	CALLS-2022
+9(3)	group	none	Micro Focus	runs today	runs	CALLS-2010
+9(3)	group with COMP-5	none	Micro Focus	runs today	runs	CALLS-2010
+9(3)	9(5)	none	Micro Focus	runs today	runs	CALLS-2042
+9(3)	S9(2)	none	Micro Focus	runs today	runs	CALLS-2042
+9(3)	9(3)V9	none	Micro Focus	runs today	runs	CALLS-2042
+9(3)	COMP-3	none	Micro Focus	runs today	runs	CALLS-2042
+9(3)	COMP-5	none	Micro Focus	runs today	runs	CALLS-2042
+9(3)	X(4) COMP-X	none	Micro Focus	runs today	runs	CALLS-2042
+9(3)	BINARY-LONG	none	Micro Focus	runs today	runs	CALLS-2042
+9(3)	COMP-1	none	Micro Focus	runs today	runs	CALLS-2042
+9(3)	COMP-2	none	Micro Focus	runs today	runs	CALLS-2042
+9(3)	ZZ9.9	none	Micro Focus	runs today	runs	CALLS-2042
+9(3)	XBXBX	none	Micro Focus	runs today	runs	CALLS-2042
+9(3)	external float	none	Micro Focus	runs today	runs	CALLS-2042
+9(3)	N(5)	none	Micro Focus	refused before the run today	refused	none: refused in the lowering of the chained program (HRCDRHCDIR2I); with DBCS CALLS-2029
+9(3)	national group	none	Micro Focus	refused before the run today	refused	none: refused in the lowering of the chained program (HRCDRHCDIR2I); with DBCS CALLS-2029
+9(3)	POINTER	none	Micro Focus	stops today	refused	CALLS-2028
+9(3)	OBJECT REFERENCE	none	Micro Focus	stops today	refused	CALLS-2027
+9(3)	boolean item	none	Micro Focus	stops today	refused	none: not yet, the parameter has no size (Known limits); CALLS-1859 has the words
+S9(3)	X(5)	none	Micro Focus	runs today	runs	CALLS-2042
+S9(3)	X(5) JUSTIFIED	none	Micro Focus	runs today	runs	CALLS-2042
+S9(3)	A(5)	none	Micro Focus	runs today	refused	CALLS-2022
+S9(3)	group	none	Micro Focus	runs today	runs	CALLS-2010
+S9(3)	group with COMP-5	none	Micro Focus	runs today	runs	CALLS-2010
+S9(3)	9(5)	none	Micro Focus	runs today	runs	CALLS-2042
+S9(3)	S9(2)	none	Micro Focus	runs today	runs	CALLS-2042
+S9(3)	9(3)V9	none	Micro Focus	runs today	runs	CALLS-2042
+S9(3)	COMP-3	none	Micro Focus	runs today	runs	CALLS-2042
+S9(3)	COMP-5	none	Micro Focus	runs today	runs	CALLS-2042
+S9(3)	X(4) COMP-X	none	Micro Focus	runs today	runs	CALLS-2042
+S9(3)	BINARY-LONG	none	Micro Focus	runs today	runs	CALLS-2042
+S9(3)	COMP-1	none	Micro Focus	runs today	runs	CALLS-2042
+S9(3)	COMP-2	none	Micro Focus	runs today	runs	CALLS-2042
+S9(3)	ZZ9.9	none	Micro Focus	runs today	runs	CALLS-2042
+S9(3)	XBXBX	none	Micro Focus	runs today	runs	CALLS-2042
+S9(3)	external float	none	Micro Focus	runs today	runs	CALLS-2042
+S9(3)	N(5)	none	Micro Focus	refused before the run today	refused	none: refused in the lowering of the chained program (HRCDRHCDIR2I); with DBCS CALLS-2029
+S9(3)	national group	none	Micro Focus	refused before the run today	refused	none: refused in the lowering of the chained program (HRCDRHCDIR2I); with DBCS CALLS-2029
+S9(3)	POINTER	none	Micro Focus	stops today	refused	CALLS-2028
+S9(3)	OBJECT REFERENCE	none	Micro Focus	stops today	refused	CALLS-2027
+S9(3)	boolean item	none	Micro Focus	stops today	refused	none: not yet, the parameter has no size (Known limits); CALLS-1859 has the words
+9V9	X(5)	none	Micro Focus	runs today	refused	CALLS-2021
+9V9	X(5) JUSTIFIED	none	Micro Focus	runs today	refused	CALLS-2021
+9V9	A(5)	none	Micro Focus	runs today	refused	CALLS-2022
+9V9	group	none	Micro Focus	runs today	runs	CALLS-2010
+9V9	group with COMP-5	none	Micro Focus	runs today	runs	CALLS-2010
+9V9	9(5)	none	Micro Focus	runs today	runs	CALLS-2042
+9V9	S9(2)	none	Micro Focus	runs today	runs	CALLS-2042
+9V9	9(3)V9	none	Micro Focus	runs today	runs	CALLS-2042
+9V9	COMP-3	none	Micro Focus	runs today	runs	CALLS-2042
+9V9	COMP-5	none	Micro Focus	runs today	runs	CALLS-2042
+9V9	X(4) COMP-X	none	Micro Focus	runs today	runs	CALLS-2042
+9V9	BINARY-LONG	none	Micro Focus	runs today	runs	CALLS-2042
+9V9	COMP-1	none	Micro Focus	runs today	runs	CALLS-2042
+9V9	COMP-2	none	Micro Focus	runs today	runs	CALLS-2042
+9V9	ZZ9.9	none	Micro Focus	runs today	runs	CALLS-2042
+9V9	XBXBX	none	Micro Focus	runs today	refused	CALLS-2021
+9V9	external float	none	Micro Focus	runs today	runs	CALLS-2042
+9V9	N(5)	none	Micro Focus	refused before the run today	refused	none: refused in the lowering of the chained program (HRCDRHCDIR2I); with DBCS CALLS-2029
+9V9	national group	none	Micro Focus	refused before the run today	refused	none: refused in the lowering of the chained program (HRCDRHCDIR2I); with DBCS CALLS-2029
+9V9	POINTER	none	Micro Focus	stops today	refused	CALLS-2028
+9V9	OBJECT REFERENCE	none	Micro Focus	stops today	refused	CALLS-2027
+9V9	boolean item	none	Micro Focus	stops today	refused	none: not yet, the parameter has no size (Known limits); CALLS-1859 has the words
+COMP-3	X(5)	none	Micro Focus	runs today	runs	CALLS-2042
+COMP-3	X(5) JUSTIFIED	none	Micro Focus	runs today	runs	CALLS-2042
+COMP-3	A(5)	none	Micro Focus	runs today	refused	CALLS-2022
+COMP-3	group	none	Micro Focus	runs today	runs	CALLS-2010
+COMP-3	group with COMP-5	none	Micro Focus	runs today	runs	CALLS-2010
+COMP-3	9(5)	none	Micro Focus	runs today	runs	CALLS-2042
+COMP-3	S9(2)	none	Micro Focus	runs today	runs	CALLS-2042
+COMP-3	9(3)V9	none	Micro Focus	runs today	runs	CALLS-2042
+COMP-3	COMP-3	none	Micro Focus	runs today	runs	CALLS-2042
+COMP-3	COMP-5	none	Micro Focus	runs today	runs	CALLS-2042
+COMP-3	X(4) COMP-X	none	Micro Focus	runs today	runs	CALLS-2042
+COMP-3	BINARY-LONG	none	Micro Focus	runs today	runs	CALLS-2042
+COMP-3	COMP-1	none	Micro Focus	runs today	runs	CALLS-2042
+COMP-3	COMP-2	none	Micro Focus	runs today	runs	CALLS-2042
+COMP-3	ZZ9.9	none	Micro Focus	runs today	runs	CALLS-2042
+COMP-3	XBXBX	none	Micro Focus	runs today	runs	CALLS-2042
+COMP-3	external float	none	Micro Focus	runs today	runs	CALLS-2042
+COMP-3	N(5)	none	Micro Focus	refused before the run today	refused	none: refused in the lowering of the chained program (HRCDRHCDIR2I); with DBCS CALLS-2029
+COMP-3	national group	none	Micro Focus	refused before the run today	refused	none: refused in the lowering of the chained program (HRCDRHCDIR2I); with DBCS CALLS-2029
+COMP-3	POINTER	none	Micro Focus	stops today	refused	CALLS-2028
+COMP-3	OBJECT REFERENCE	none	Micro Focus	stops today	refused	CALLS-2027
+COMP-3	boolean item	none	Micro Focus	stops today	refused	none: not yet, the parameter has no size (Known limits); CALLS-1859 has the words
+COMP-5	X(5)	none	Micro Focus	runs today	runs	CALLS-2042
+COMP-5	X(5) JUSTIFIED	none	Micro Focus	runs today	runs	CALLS-2042
+COMP-5	A(5)	none	Micro Focus	runs today	refused	CALLS-2022
+COMP-5	group	none	Micro Focus	runs today	runs	CALLS-2010
+COMP-5	group with COMP-5	none	Micro Focus	runs today	runs	CALLS-2010
+COMP-5	9(5)	none	Micro Focus	runs today	runs	CALLS-2042
+COMP-5	S9(2)	none	Micro Focus	runs today	runs	CALLS-2042
+COMP-5	9(3)V9	none	Micro Focus	runs today	runs	CALLS-2042
+COMP-5	COMP-3	none	Micro Focus	runs today	runs	CALLS-2042
+COMP-5	COMP-5	none	Micro Focus	runs today	runs	CALLS-2042
+COMP-5	X(4) COMP-X	none	Micro Focus	runs today	runs	CALLS-2042
+COMP-5	BINARY-LONG	none	Micro Focus	runs today	runs	CALLS-2042
+COMP-5	COMP-1	none	Micro Focus	runs today	runs	CALLS-2042
+COMP-5	COMP-2	none	Micro Focus	runs today	runs	CALLS-2042
+COMP-5	ZZ9.9	none	Micro Focus	runs today	runs	CALLS-2042
+COMP-5	XBXBX	none	Micro Focus	runs today	runs	CALLS-2042
+COMP-5	external float	none	Micro Focus	runs today	runs	CALLS-2042
+COMP-5	N(5)	none	Micro Focus	refused before the run today	refused	none: refused in the lowering of the chained program (HRCDRHCDIR2I); with DBCS CALLS-2029
+COMP-5	national group	none	Micro Focus	refused before the run today	refused	none: refused in the lowering of the chained program (HRCDRHCDIR2I); with DBCS CALLS-2029
+COMP-5	POINTER	none	Micro Focus	stops today	refused	CALLS-2028
+COMP-5	OBJECT REFERENCE	none	Micro Focus	stops today	refused	CALLS-2027
+COMP-5	boolean item	none	Micro Focus	stops today	refused	none: not yet, the parameter has no size (Known limits); CALLS-1859 has the words
+X(2) COMP-X	X(5)	none	Micro Focus	runs today	runs	CALLS-2042
+X(2) COMP-X	X(5) JUSTIFIED	none	Micro Focus	runs today	runs	CALLS-2042
+X(2) COMP-X	A(5)	none	Micro Focus	runs today	refused	CALLS-2022
+X(2) COMP-X	group	none	Micro Focus	runs today	runs	CALLS-2010
+X(2) COMP-X	group with COMP-5	none	Micro Focus	runs today	runs	CALLS-2010
+X(2) COMP-X	9(5)	none	Micro Focus	runs today	runs	CALLS-2042
+X(2) COMP-X	S9(2)	none	Micro Focus	runs today	runs	CALLS-2042
+X(2) COMP-X	9(3)V9	none	Micro Focus	runs today	runs	CALLS-2042
+X(2) COMP-X	COMP-3	none	Micro Focus	runs today	runs	CALLS-2042
+X(2) COMP-X	COMP-5	none	Micro Focus	runs today	runs	CALLS-2042
+X(2) COMP-X	X(4) COMP-X	none	Micro Focus	runs today	runs	CALLS-2042
+X(2) COMP-X	BINARY-LONG	none	Micro Focus	runs today	runs	CALLS-2042
+X(2) COMP-X	COMP-1	none	Micro Focus	runs today	runs	CALLS-2042
+X(2) COMP-X	COMP-2	none	Micro Focus	runs today	runs	CALLS-2042
+X(2) COMP-X	ZZ9.9	none	Micro Focus	runs today	runs	CALLS-2042
+X(2) COMP-X	XBXBX	none	Micro Focus	runs today	runs	CALLS-2042
+X(2) COMP-X	external float	none	Micro Focus	runs today	runs	CALLS-2042
+X(2) COMP-X	N(5)	none	Micro Focus	refused before the run today	refused	none: refused in the lowering of the chained program (HRCDRHCDIR2I); with DBCS CALLS-2029
+X(2) COMP-X	national group	none	Micro Focus	refused before the run today	refused	none: refused in the lowering of the chained program (HRCDRHCDIR2I); with DBCS CALLS-2029
+X(2) COMP-X	POINTER	none	Micro Focus	stops today	refused	CALLS-2028
+X(2) COMP-X	OBJECT REFERENCE	none	Micro Focus	stops today	refused	CALLS-2027
+X(2) COMP-X	boolean item	none	Micro Focus	stops today	refused	none: not yet, the parameter has no size (Known limits); CALLS-1859 has the words
+X(8) COMP-X	X(5)	none	Micro Focus	runs today	refused	CALLS-2025, CALLS-2026
+X(8) COMP-X	X(5) JUSTIFIED	none	Micro Focus	runs today	refused	CALLS-2025, CALLS-2026
+X(8) COMP-X	A(5)	none	Micro Focus	runs today	refused	CALLS-2022
+X(8) COMP-X	group	none	Micro Focus	runs today	runs	CALLS-2025
+X(8) COMP-X	group with COMP-5	none	Micro Focus	runs today	runs	CALLS-2025
+X(8) COMP-X	9(5)	none	Micro Focus	runs today	runs	CALLS-2042
+X(8) COMP-X	S9(2)	none	Micro Focus	runs today	runs	CALLS-2042
+X(8) COMP-X	9(3)V9	none	Micro Focus	runs today	runs	CALLS-2042
+X(8) COMP-X	COMP-3	none	Micro Focus	runs today	runs	CALLS-2042
+X(8) COMP-X	COMP-5	none	Micro Focus	runs today	runs	CALLS-2042
+X(8) COMP-X	X(4) COMP-X	none	Micro Focus	runs today	runs	CALLS-2042
+X(8) COMP-X	BINARY-LONG	none	Micro Focus	runs today	runs	CALLS-2042
+X(8) COMP-X	COMP-1	none	Micro Focus	runs today	runs	CALLS-2042
+X(8) COMP-X	COMP-2	none	Micro Focus	runs today	runs	CALLS-2042
+X(8) COMP-X	ZZ9.9	none	Micro Focus	runs today	runs	CALLS-2042
+X(8) COMP-X	XBXBX	none	Micro Focus	runs today	refused	CALLS-2025, CALLS-2026
+X(8) COMP-X	external float	none	Micro Focus	runs today	refused	CALLS-2025, CALLS-2026
+X(8) COMP-X	N(5)	none	Micro Focus	refused before the run today	refused	none: refused in the lowering of the chained program (HRCDRHCDIR2I); with DBCS CALLS-2029
+X(8) COMP-X	national group	none	Micro Focus	refused before the run today	refused	none: refused in the lowering of the chained program (HRCDRHCDIR2I); with DBCS CALLS-2029
+X(8) COMP-X	POINTER	none	Micro Focus	stops today	refused	CALLS-2028
+X(8) COMP-X	OBJECT REFERENCE	none	Micro Focus	stops today	refused	CALLS-2027
+X(8) COMP-X	boolean item	none	Micro Focus	stops today	refused	none: not yet, the parameter has no size (Known limits); CALLS-1859 has the words
+BINARY-LONG	X(5)	none	Micro Focus	runs today	refused	CALLS-2024
+BINARY-LONG	X(5) JUSTIFIED	none	Micro Focus	runs today	refused	CALLS-2024
+BINARY-LONG	A(5)	none	Micro Focus	runs today	refused	CALLS-2024
+BINARY-LONG	group	none	Micro Focus	runs today	refused	CALLS-2024
+BINARY-LONG	group with COMP-5	none	Micro Focus	runs today	refused	CALLS-2024
+BINARY-LONG	9(5)	none	Micro Focus	runs today	runs	CALLS-2042
+BINARY-LONG	S9(2)	none	Micro Focus	runs today	runs	CALLS-2042
+BINARY-LONG	9(3)V9	none	Micro Focus	runs today	runs	CALLS-2042
+BINARY-LONG	COMP-3	none	Micro Focus	runs today	runs	CALLS-2042
+BINARY-LONG	COMP-5	none	Micro Focus	runs today	runs	CALLS-2042
+BINARY-LONG	X(4) COMP-X	none	Micro Focus	runs today	runs	CALLS-2042
+BINARY-LONG	BINARY-LONG	none	Micro Focus	runs today	runs	CALLS-2042
+BINARY-LONG	COMP-1	none	Micro Focus	runs today	runs	CALLS-2042
+BINARY-LONG	COMP-2	none	Micro Focus	runs today	runs	CALLS-2042
+BINARY-LONG	ZZ9.9	none	Micro Focus	runs today	runs	CALLS-2042
+BINARY-LONG	XBXBX	none	Micro Focus	runs today	refused	CALLS-2024
+BINARY-LONG	external float	none	Micro Focus	runs today	refused	CALLS-2024
+BINARY-LONG	N(5)	none	Micro Focus	refused before the run today	refused	none: refused in the lowering of the chained program (HRCDRHCDIR2I); with DBCS CALLS-2029
+BINARY-LONG	national group	none	Micro Focus	refused before the run today	refused	none: refused in the lowering of the chained program (HRCDRHCDIR2I); with DBCS CALLS-2029
+BINARY-LONG	POINTER	none	Micro Focus	stops today	refused	CALLS-2028
+BINARY-LONG	OBJECT REFERENCE	none	Micro Focus	stops today	refused	CALLS-2027
+BINARY-LONG	boolean item	none	Micro Focus	stops today	refused	none: not yet, the parameter has no size (Known limits); CALLS-1859 has the words
+COMP-1	X(5)	none	Micro Focus	internal error today	refused	CALLS-2020
+COMP-1	X(5) JUSTIFIED	none	Micro Focus	internal error today	refused	CALLS-2020
+COMP-1	A(5)	none	Micro Focus	internal error today	refused	CALLS-2020
+COMP-1	group	none	Micro Focus	internal error today	runs	CALLS-2010
+COMP-1	group with COMP-5	none	Micro Focus	internal error today	runs	CALLS-2010
+COMP-1	9(5)	none	Micro Focus	runs today	runs	CALLS-2042
+COMP-1	S9(2)	none	Micro Focus	runs today	runs	CALLS-2042
+COMP-1	9(3)V9	none	Micro Focus	runs today	runs	CALLS-2042
+COMP-1	COMP-3	none	Micro Focus	runs today	runs	CALLS-2042
+COMP-1	COMP-5	none	Micro Focus	runs today	runs	CALLS-2042
+COMP-1	X(4) COMP-X	none	Micro Focus	runs today	runs	CALLS-2042
+COMP-1	BINARY-LONG	none	Micro Focus	runs today	runs	CALLS-2042
+COMP-1	COMP-1	none	Micro Focus	runs today	runs	CALLS-2042
+COMP-1	COMP-2	none	Micro Focus	runs today	runs	CALLS-2042
+COMP-1	ZZ9.9	none	Micro Focus	runs today	runs	CALLS-2042
+COMP-1	XBXBX	none	Micro Focus	internal error today	refused	CALLS-2020
+COMP-1	external float	none	Micro Focus	runs today	runs	CALLS-2042
+COMP-1	N(5)	none	Micro Focus	refused before the run today	refused	none: refused in the lowering of the chained program (HRCDRHCDIR2I); with DBCS CALLS-2029
+COMP-1	national group	none	Micro Focus	refused before the run today	refused	none: refused in the lowering of the chained program (HRCDRHCDIR2I); with DBCS CALLS-2029
+COMP-1	POINTER	none	Micro Focus	internal error today	refused	CALLS-2028
+COMP-1	OBJECT REFERENCE	none	Micro Focus	internal error today	refused	CALLS-2027
+COMP-1	boolean item	none	Micro Focus	stops today	refused	none: not yet, the parameter has no size (Known limits); CALLS-1859 has the words
+COMP-2	X(5)	none	Micro Focus	internal error today	refused	CALLS-2020
+COMP-2	X(5) JUSTIFIED	none	Micro Focus	internal error today	refused	CALLS-2020
+COMP-2	A(5)	none	Micro Focus	internal error today	refused	CALLS-2020
+COMP-2	group	none	Micro Focus	internal error today	runs	CALLS-2010
+COMP-2	group with COMP-5	none	Micro Focus	internal error today	runs	CALLS-2010
+COMP-2	9(5)	none	Micro Focus	runs today	runs	CALLS-2042
+COMP-2	S9(2)	none	Micro Focus	runs today	runs	CALLS-2042
+COMP-2	9(3)V9	none	Micro Focus	runs today	runs	CALLS-2042
+COMP-2	COMP-3	none	Micro Focus	runs today	runs	CALLS-2042
+COMP-2	COMP-5	none	Micro Focus	runs today	runs	CALLS-2042
+COMP-2	X(4) COMP-X	none	Micro Focus	runs today	runs	CALLS-2042
+COMP-2	BINARY-LONG	none	Micro Focus	runs today	runs	CALLS-2042
+COMP-2	COMP-1	none	Micro Focus	runs today	runs	CALLS-2042
+COMP-2	COMP-2	none	Micro Focus	runs today	runs	CALLS-2042
+COMP-2	ZZ9.9	none	Micro Focus	runs today	runs	CALLS-2042
+COMP-2	XBXBX	none	Micro Focus	internal error today	refused	CALLS-2020
+COMP-2	external float	none	Micro Focus	runs today	runs	CALLS-2042
+COMP-2	N(5)	none	Micro Focus	refused before the run today	refused	none: refused in the lowering of the chained program (HRCDRHCDIR2I); with DBCS CALLS-2029
+COMP-2	national group	none	Micro Focus	refused before the run today	refused	none: refused in the lowering of the chained program (HRCDRHCDIR2I); with DBCS CALLS-2029
+COMP-2	POINTER	none	Micro Focus	internal error today	refused	CALLS-2028
+COMP-2	OBJECT REFERENCE	none	Micro Focus	internal error today	refused	CALLS-2027
+COMP-2	boolean item	none	Micro Focus	stops today	refused	none: not yet, the parameter has no size (Known limits); CALLS-1859 has the words
+ZZ9	X(5)	none	Micro Focus	runs today	runs	CALLS-2042
+ZZ9	X(5) JUSTIFIED	none	Micro Focus	runs today	runs	CALLS-2042
+ZZ9	A(5)	none	Micro Focus	runs today	refused	CALLS-2022
+ZZ9	group	none	Micro Focus	runs today	runs	CALLS-1797
+ZZ9	group with COMP-5	none	Micro Focus	runs today	runs	CALLS-1797
+ZZ9	9(5)	none	Micro Focus	runs today	runs	CALLS-2042
+ZZ9	S9(2)	none	Micro Focus	runs today	runs	CALLS-2042
+ZZ9	9(3)V9	none	Micro Focus	runs today	runs	CALLS-2042
+ZZ9	COMP-3	none	Micro Focus	runs today	runs	CALLS-2042
+ZZ9	COMP-5	none	Micro Focus	runs today	runs	CALLS-2042
+ZZ9	X(4) COMP-X	none	Micro Focus	runs today	runs	CALLS-2042
+ZZ9	BINARY-LONG	none	Micro Focus	runs today	runs	CALLS-2042
+ZZ9	COMP-1	none	Micro Focus	runs today	refused	CALLS-2023
+ZZ9	COMP-2	none	Micro Focus	runs today	refused	CALLS-2023
+ZZ9	ZZ9.9	none	Micro Focus	runs today	runs	CALLS-2042
+ZZ9	XBXBX	none	Micro Focus	runs today	runs	CALLS-2042
+ZZ9	external float	none	Micro Focus	runs today	runs	CALLS-2042
+ZZ9	N(5)	none	Micro Focus	refused before the run today	refused	none: refused in the lowering of the chained program (HRCDRHCDIR2I); with DBCS CALLS-2029
+ZZ9	national group	none	Micro Focus	refused before the run today	refused	none: refused in the lowering of the chained program (HRCDRHCDIR2I); with DBCS CALLS-2029
+ZZ9	POINTER	none	Micro Focus	stops today	refused	CALLS-2028
+ZZ9	OBJECT REFERENCE	none	Micro Focus	stops today	refused	CALLS-2027
+ZZ9	boolean item	none	Micro Focus	stops today	refused	none: not yet, the parameter has no size (Known limits); CALLS-1859 has the words
+XBX	X(5)	none	Micro Focus	runs today	runs	CALLS-2042
+XBX	X(5) JUSTIFIED	none	Micro Focus	runs today	runs	CALLS-2042
+XBX	A(5)	none	Micro Focus	runs today	runs	CALLS-2042
+XBX	group	none	Micro Focus	runs today	runs	CALLS-1797
+XBX	group with COMP-5	none	Micro Focus	runs today	runs	CALLS-1797
+XBX	9(5)	none	Micro Focus	stops today	refused	CALLS-2022
+XBX	S9(2)	none	Micro Focus	stops today	refused	CALLS-2022
+XBX	9(3)V9	none	Micro Focus	stops today	refused	CALLS-2022
+XBX	COMP-3	none	Micro Focus	stops today	refused	CALLS-2022
+XBX	COMP-5	none	Micro Focus	stops today	refused	CALLS-2022
+XBX	X(4) COMP-X	none	Micro Focus	stops today	refused	CALLS-2022
+XBX	BINARY-LONG	none	Micro Focus	stops today	refused	CALLS-2022
+XBX	COMP-1	none	Micro Focus	stops today	refused	CALLS-2022
+XBX	COMP-2	none	Micro Focus	stops today	refused	CALLS-2022
+XBX	ZZ9.9	none	Micro Focus	stops today	refused	CALLS-2022
+XBX	XBXBX	none	Micro Focus	runs today	runs	CALLS-2042
+XBX	external float	none	Micro Focus	stops today	refused	CALLS-1901
+XBX	N(5)	none	Micro Focus	refused before the run today	refused	none: refused in the lowering of the chained program (HRCDRHCDIR2I); with DBCS CALLS-2029
+XBX	national group	none	Micro Focus	refused before the run today	refused	none: refused in the lowering of the chained program (HRCDRHCDIR2I); with DBCS CALLS-2029
+XBX	POINTER	none	Micro Focus	stops today	refused	CALLS-2028
+XBX	OBJECT REFERENCE	none	Micro Focus	stops today	refused	CALLS-2027
+XBX	boolean item	none	Micro Focus	stops today	refused	none: not yet, the parameter has no size (Known limits); CALLS-1859 has the words
+external float	X(5)	none	Micro Focus	stops today	refused	CALLS-1902
+external float	X(5) JUSTIFIED	none	Micro Focus	stops today	refused	CALLS-1902
+external float	A(5)	none	Micro Focus	stops today	refused	CALLS-1902
+external float	group	none	Micro Focus	stops today	runs	CALLS-2014
+external float	group with COMP-5	none	Micro Focus	stops today	runs	CALLS-2014
+external float	9(5)	none	Micro Focus	runs today	runs	CALLS-2042
+external float	S9(2)	none	Micro Focus	runs today	runs	CALLS-2042
+external float	9(3)V9	none	Micro Focus	runs today	runs	CALLS-2042
+external float	COMP-3	none	Micro Focus	runs today	runs	CALLS-2042
+external float	COMP-5	none	Micro Focus	runs today	runs	CALLS-2042
+external float	X(4) COMP-X	none	Micro Focus	runs today	runs	CALLS-2042
+external float	BINARY-LONG	none	Micro Focus	runs today	runs	CALLS-2042
+external float	COMP-1	none	Micro Focus	runs today	runs	CALLS-2042
+external float	COMP-2	none	Micro Focus	runs today	runs	CALLS-2042
+external float	ZZ9.9	none	Micro Focus	runs today	runs	CALLS-2042
+external float	XBXBX	none	Micro Focus	stops today	refused	CALLS-1902
+external float	external float	none	Micro Focus	runs today	runs	CALLS-1903
+external float	N(5)	none	Micro Focus	refused before the run today	refused	none: refused in the lowering of the chained program (HRCDRHCDIR2I); with DBCS CALLS-2029
+external float	national group	none	Micro Focus	refused before the run today	refused	none: refused in the lowering of the chained program (HRCDRHCDIR2I); with DBCS CALLS-2029
+external float	POINTER	none	Micro Focus	stops today	refused	CALLS-2028
+external float	OBJECT REFERENCE	none	Micro Focus	stops today	refused	CALLS-2027
+external float	boolean item	none	Micro Focus	stops today	refused	none: not yet, the parameter has no size (Known limits); CALLS-1859 has the words
+N(3)	X(5)	none	Micro Focus	refused before the run today	refused	none: refused in the lowering before the CHAIN: no DBCS without the directive (HRCDRHCDIR2I); with it CALLS-2029
+N(3)	X(5) JUSTIFIED	none	Micro Focus	refused before the run today	refused	none: refused in the lowering before the CHAIN: no DBCS without the directive (HRCDRHCDIR2I); with it CALLS-2029
+N(3)	A(5)	none	Micro Focus	refused before the run today	refused	none: refused in the lowering before the CHAIN: no DBCS without the directive (HRCDRHCDIR2I); with it CALLS-2029
+N(3)	group	none	Micro Focus	refused before the run today	refused	none: refused in the lowering before the CHAIN: no DBCS without the directive (HRCDRHCDIR2I); with it CALLS-2029
+N(3)	group with COMP-5	none	Micro Focus	refused before the run today	refused	none: refused in the lowering before the CHAIN: no DBCS without the directive (HRCDRHCDIR2I); with it CALLS-2029
+N(3)	9(5)	none	Micro Focus	refused before the run today	refused	none: refused in the lowering before the CHAIN: no DBCS without the directive (HRCDRHCDIR2I); with it CALLS-2029
+N(3)	S9(2)	none	Micro Focus	refused before the run today	refused	none: refused in the lowering before the CHAIN: no DBCS without the directive (HRCDRHCDIR2I); with it CALLS-2029
+N(3)	9(3)V9	none	Micro Focus	refused before the run today	refused	none: refused in the lowering before the CHAIN: no DBCS without the directive (HRCDRHCDIR2I); with it CALLS-2029
+N(3)	COMP-3	none	Micro Focus	refused before the run today	refused	none: refused in the lowering before the CHAIN: no DBCS without the directive (HRCDRHCDIR2I); with it CALLS-2029
+N(3)	COMP-5	none	Micro Focus	refused before the run today	refused	none: refused in the lowering before the CHAIN: no DBCS without the directive (HRCDRHCDIR2I); with it CALLS-2029
+N(3)	X(4) COMP-X	none	Micro Focus	refused before the run today	refused	none: refused in the lowering before the CHAIN: no DBCS without the directive (HRCDRHCDIR2I); with it CALLS-2029
+N(3)	BINARY-LONG	none	Micro Focus	refused before the run today	refused	none: refused in the lowering before the CHAIN: no DBCS without the directive (HRCDRHCDIR2I); with it CALLS-2029
+N(3)	COMP-1	none	Micro Focus	refused before the run today	refused	none: refused in the lowering before the CHAIN: no DBCS without the directive (HRCDRHCDIR2I); with it CALLS-2029
+N(3)	COMP-2	none	Micro Focus	refused before the run today	refused	none: refused in the lowering before the CHAIN: no DBCS without the directive (HRCDRHCDIR2I); with it CALLS-2029
+N(3)	ZZ9.9	none	Micro Focus	refused before the run today	refused	none: refused in the lowering before the CHAIN: no DBCS without the directive (HRCDRHCDIR2I); with it CALLS-2029
+N(3)	XBXBX	none	Micro Focus	refused before the run today	refused	none: refused in the lowering before the CHAIN: no DBCS without the directive (HRCDRHCDIR2I); with it CALLS-2029
+N(3)	external float	none	Micro Focus	refused before the run today	refused	none: refused in the lowering before the CHAIN: no DBCS without the directive (HRCDRHCDIR2I); with it CALLS-2029
+N(3)	N(5)	none	Micro Focus	refused before the run today	refused	none: refused in the lowering before the CHAIN: no DBCS without the directive (HRCDRHCDIR2I); with it CALLS-2029
+N(3)	national group	none	Micro Focus	refused before the run today	refused	none: refused in the lowering before the CHAIN: no DBCS without the directive (HRCDRHCDIR2I); with it CALLS-2029
+N(3)	POINTER	none	Micro Focus	refused before the run today	refused	none: refused in the lowering before the CHAIN: no DBCS without the directive (HRCDRHCDIR2I); with it CALLS-2029
+N(3)	OBJECT REFERENCE	none	Micro Focus	refused before the run today	refused	none: refused in the lowering before the CHAIN: no DBCS without the directive (HRCDRHCDIR2I); with it CALLS-2029
+N(3)	boolean item	none	Micro Focus	refused before the run today	refused	none: refused in the lowering before the CHAIN: no DBCS without the directive (HRCDRHCDIR2I); with it CALLS-2029
+boolean item	X(5)	none	Micro Focus	refused before the run today	runs	none: not yet, argument_of refuses a boolean item (Known limits)
+boolean item	X(5) JUSTIFIED	none	Micro Focus	refused before the run today	runs	none: not yet, argument_of refuses a boolean item (Known limits)
+boolean item	A(5)	none	Micro Focus	refused before the run today	refused	none: not yet, argument_of refuses a boolean item (Known limits)
+boolean item	group	none	Micro Focus	refused before the run today	runs	none: not yet, argument_of refuses a boolean item (Known limits)
+boolean item	group with COMP-5	none	Micro Focus	refused before the run today	runs	none: not yet, argument_of refuses a boolean item (Known limits)
+boolean item	9(5)	none	Micro Focus	refused before the run today	refused	none: not yet, argument_of refuses a boolean item (Known limits)
+boolean item	S9(2)	none	Micro Focus	refused before the run today	refused	none: not yet, argument_of refuses a boolean item (Known limits)
+boolean item	9(3)V9	none	Micro Focus	refused before the run today	refused	none: not yet, argument_of refuses a boolean item (Known limits)
+boolean item	COMP-3	none	Micro Focus	refused before the run today	refused	none: not yet, argument_of refuses a boolean item (Known limits)
+boolean item	COMP-5	none	Micro Focus	refused before the run today	refused	none: not yet, argument_of refuses a boolean item (Known limits)
+boolean item	X(4) COMP-X	none	Micro Focus	refused before the run today	refused	none: not yet, argument_of refuses a boolean item (Known limits)
+boolean item	BINARY-LONG	none	Micro Focus	refused before the run today	refused	none: not yet, argument_of refuses a boolean item (Known limits)
+boolean item	COMP-1	none	Micro Focus	refused before the run today	refused	none: not yet, argument_of refuses a boolean item (Known limits)
+boolean item	COMP-2	none	Micro Focus	refused before the run today	refused	none: not yet, argument_of refuses a boolean item (Known limits)
+boolean item	ZZ9.9	none	Micro Focus	refused before the run today	refused	none: not yet, argument_of refuses a boolean item (Known limits)
+boolean item	XBXBX	none	Micro Focus	refused before the run today	runs	none: not yet, argument_of refuses a boolean item (Known limits)
+boolean item	external float	none	Micro Focus	refused before the run today	refused	none: not yet, argument_of refuses a boolean item (Known limits)
+boolean item	N(5)	none	Micro Focus	refused before the run today	refused	none: not yet, argument_of refuses a boolean item (Known limits)
+boolean item	national group	none	Micro Focus	refused before the run today	refused	none: not yet, argument_of refuses a boolean item (Known limits)
+boolean item	POINTER	none	Micro Focus	refused before the run today	refused	none: not yet, argument_of refuses a boolean item (Known limits)
+boolean item	OBJECT REFERENCE	none	Micro Focus	refused before the run today	refused	none: not yet, argument_of refuses a boolean item (Known limits)
+boolean item	boolean item	none	Micro Focus	refused before the run today	runs	none: not yet, argument_of refuses a boolean item (Known limits)
+X(2)	9(4)	RM in the chaining file	Micro Focus	both	[  12]	CALLS-2030
+X(2)	9(4)	RM in the chained file alone	Micro Focus	both	0012	CALLS-2030
+X(2)	COMP-3	RM	Micro Focus	both	refused	CALLS-2031
+S9(3)	group	SIGNDISCARD	Micro Focus	both	012	CALLS-2032
+ZZ9, all digits	9(5), ZZZ9.9	DE-EDIT"1"	Micro Focus	both	the digits	CALLS-2033
+ZZ9 with spaces, ZZ9.99	9(5)	DE-EDIT"1"	Micro Focus	both	UDI033	CALLS-2034
+9(3) with 1a2	X(4), group, 9(4)	HOST-NUMMOVE; DIALECT"OS390"	Micro Focus	both	stops	CALLS-2035
+9(3), X(3)	X(4)	HOST-NUMMOVE, valid or text	Micro Focus	both	runs	CALLS-2035
+9(3) with a space	9(4)	HOST-NUMMOVE SPZERO	Micro Focus	both	stops	CALLS-2036
+S9(9), X(7)	S9(5) COMP-5	TRUNC"ACU"; DIALECT"ACU"	Micro Focus	both	cut	CALLS-2037
+group; X(3) with 1a2	S9(5) COMP-5	TRUNC"ACU"	Micro Focus	both	bytes; 163	CALLS-2037
+S9(9)	S9(5) COMP	TRUNC"ACU"	Micro Focus	both	cut by the picture	CALLS-2037
+9(5)	S9(4) COMP	COMP without a value	Micro Focus	both	stops in run, no compiled program	CALLS-1858
+X(8) COMP-X	characters; a number	UAR021 unguaranteed	Micro Focus	both	runs with a warning	CALLS-2026
+X(8) COMP-X	characters	before Visual COBOL 4.0	Micro Focus	both	runs	CALLS-2025
+G(2); X(4), X(3); 9(4)	X(6), group; G(3)	DBCS"3"	Micro Focus	both	as the MOVE	CALLS-2029
+parameters	own parameters	another order, one twice, a longer one	Micro Focus	both		CALLS-2018
+parameters by reference	the program they are of	from a called program	Micro Focus	both		CALLS-2019
+LINKAGE item	group	from a called program	Micro Focus	both		CALLS-2041
+COMP-3	group in WORKING-STORAGE	CHAINING	Micro Focus	both		CALLS-2015
+S9(3)	group, X(3)	two source files	Micro Focus	both		CALLS-2016
+X(5)	group with ODO, number outside	another parameter before or behind, WORKING-STORAGE	Micro Focus	both	the occurrences by the number	CALLS-2044
+X(8), X(7)	group with an item behind the table	number inside, outside; ODOSLIDE	Micro Focus	both	as the MOVE	CALLS-2045
+level 66 of a group	9(3)	none	Micro Focus	both	bytes	CALLS-2043
+object with a value	OBJECT REFERENCE	used in the chained program	Micro Focus	both	stops at the use	CALLS-2027
+ZZ9	COMP-2	DE-EDIT"1"	Micro Focus	both	the number	CALLS-2023
+level 66 THRU, level 66 of a group	number, edited	MOVE itself	MF, IBM and others	run, compiled, Java		NUM-786
+number	level 66 THRU, of a group	MOVE itself	MF, IBM and others	run, compiled, Java		NUM-787
+both	both	MOVE itself	GnuCOBOL, each -std	run, compiled, Java		NUM-788
+level 66 of one item; in a comparison	number	MOVE itself	MF, IBM	run, compiled, Java		NUM-789
+any	any	ON EXCEPTION	Micro Focus	both		CALLS-2038
+9V9	X(3)	not reached	Micro Focus	both		CALLS-2039
+two operands		which refusal first	Micro Focus	both		CALLS-2040
+any	any	Java	Micro Focus	refused: CHAIN is not executed yet		none: Java refuses every CHAIN first (CALLS-145)
+any	any	any	all others	refused: chain		none: CHAIN is refused in every other dialect
+any	any	graph, lint, formatter	Micro Focus			none: no reader of the values (Known limits, S3)

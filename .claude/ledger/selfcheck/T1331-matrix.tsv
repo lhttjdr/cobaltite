@@ -1,0 +1,111 @@
+directive	state	dialect	way	answered by
+$IF	differs by the platform	MF from 9.0 or without a release	run	MIF-029, 051
+$IF	same on both	MF from 9.0 or without a release	run	MIF-060
+$IF	defined by another mechanism	MF from 9.0 or without a release	run	MIF-057, 059, 061
+$IF	error on both	MF from 9.0 or without a release	run	MIF-064
+$IF	platform given	MF from 9.0 or without a release	run	MIF-070
+$IF	branch left out	MF from 9.0 or without a release	run	MIF-066
+$ELIF	differs by the platform	MF from 9.0 or without a release	run	MIF-051
+$ELIF	same on both	MF from 9.0 or without a release	run	none: the same function condition_of as $IF, MIF-060
+$ELIF	defined by another mechanism	MF from 9.0 or without a release	run	none: as $IF, MIF-057
+$ELIF	error on both	MF from 9.0 or without a release	run	none: as $IF, MIF-064
+$ELIF	platform given	MF from 9.0 or without a release	run	none: dol_elif in the log, right today
+$ELIF	branch left out	MF from 9.0 or without a release	run	MIF-066
+>>IF	differs by the platform	MF from 9.0 or without a release	run	MIF-049, 052, 068
+>>IF	same on both	MF from 9.0 or without a release	run	MIF-053, 054, 055, 058
+>>IF	defined by another mechanism	MF from 9.0 or without a release	run	MIF-056, 062
+>>IF	error on both	MF from 9.0 or without a release	run	MIF-063
+>>IF	platform given	MF from 9.0 or without a release	run	MIF-070, 071
+>>IF	branch left out	MF from 9.0 or without a release	run	MIF-066
+>>EVALUATE TRUE, >>WHEN	differs by the platform	MF from 9.0 or without a release	run	MIF-050
+>>EVALUATE TRUE, >>WHEN	same on both	MF from 9.0 or without a release	run	none: the same function values::condition as >>IF, MIF-053
+>>EVALUATE TRUE, >>WHEN	defined by another mechanism	MF from 9.0 or without a release	run	none: as >>IF, MIF-056
+>>EVALUATE TRUE, >>WHEN	error on both	MF from 9.0 or without a release	run	none: as >>IF, MIF-063
+>>EVALUATE TRUE, >>WHEN	platform given	MF from 9.0 or without a release	run	MIF-070
+>>EVALUATE TRUE, >>WHEN	branch left out	MF from 9.0 or without a release	run	MIF-066
+>>EVALUATE FALSE, >>WHEN	differs by the platform	MF from 9.0 or without a release	run	MIF-050
+>>EVALUATE FALSE, >>WHEN	same on both	MF from 9.0 or without a release	run	none: negated is applied in both readings alike
+>>EVALUATE FALSE, >>WHEN	defined by another mechanism	MF from 9.0 or without a release	run	none: as TRUE
+>>EVALUATE FALSE, >>WHEN	error on both	MF from 9.0 or without a release	run	none: as TRUE
+>>EVALUATE FALSE, >>WHEN	platform given	MF from 9.0 or without a release	run	none: ev_false in the log, right today
+>>EVALUATE FALSE, >>WHEN	branch left out	MF from 9.0 or without a release	run	none: as TRUE
+>>EVALUATE operand, >>WHEN	differs by the platform	MF from 9.0 or without a release	run	none: a name without a value compares to nothing: always an error of its own, MIF-063
+>>EVALUATE operand, >>WHEN	same on both	MF from 9.0 or without a release	run	MIF-066 (OTHER alone)
+>>EVALUATE operand, >>WHEN	defined by another mechanism	MF from 9.0 or without a release	run	none: as the first cell
+>>EVALUATE operand, >>WHEN	error on both	MF from 9.0 or without a release	run	MIF-063
+>>EVALUATE operand, >>WHEN	platform given	MF from 9.0 or without a release	run	none: an error of its own with a platform too
+>>EVALUATE operand, >>WHEN	branch left out	MF from 9.0 or without a release	run	MIF-066
+>>DEFINE X AS	differs by the platform	MF from 9.0 or without a release	run	MIF-065
+>>DEFINE X AS	same on both	MF from 9.0 or without a release	run	none: a value of the name needs a >>DEFINE of it before: then it is known, MIF-055
+>>DEFINE X AS	defined by another mechanism	MF from 9.0 or without a release	run	none: as MIF-065
+>>DEFINE X AS	error on both	MF from 9.0 or without a release	run	none: on UNIX it is defined without a value
+>>DEFINE X AS	platform given	MF from 9.0 or without a release	run	none: defuse in the log, right today
+>>DEFINE X AS	branch left out	MF from 9.0 or without a release	run	MIF-056 (branch left out)
+>>DEFINE of the name itself	differs by the platform	MF from 9.0 or without a release	run	none: it asks for nothing
+>>DEFINE of the name itself	same on both	MF from 9.0 or without a release	run	MIF-055, 058
+>>DEFINE of the name itself	defined by another mechanism	MF from 9.0 or without a release	run	MIF-056, 057, 059
+>>DEFINE of the name itself	error on both	MF from 9.0 or without a release	run	none: it asks for nothing
+>>DEFINE of the name itself	platform given	MF from 9.0 or without a release	run	MIF-073
+>>DEFINE of the name itself	branch left out	MF from 9.0 or without a release	run	MIF-056
+$DISPLAY	differs by the platform	MF from 9.0 or without a release	run	none: its text is told, no name in it is asked for (display in conditional_compilation.rs)
+$DISPLAY	same on both	MF from 9.0 or without a release	run	none: its text is told, no name in it is asked for (display in conditional_compilation.rs)
+$DISPLAY	defined by another mechanism	MF from 9.0 or without a release	run	none: its text is told, no name in it is asked for (display in conditional_compilation.rs)
+$DISPLAY	error on both	MF from 9.0 or without a release	run	none: its text is told, no name in it is asked for (display in conditional_compilation.rs)
+$DISPLAY	platform given	MF from 9.0 or without a release	run	none: its text is told, no name in it is asked for (display in conditional_compilation.rs)
+$DISPLAY	branch left out	MF from 9.0 or without a release	run	none: its text is told, no name in it is asked for (display in conditional_compilation.rs)
+EXEC ORACLE IFDEF UNIX	differs by the platform	MF from 9.0 or without a release	run	none: refused today by oracle_condition; the graph is MIF-075
+EXEC ORACLE IFDEF UNIX	same on both	MF from 9.0 or without a release	run	none: one symbol, no expression
+EXEC ORACLE IFDEF UNIX	defined by another mechanism	MF from 9.0 or without a release	run	none: as before
+EXEC ORACLE IFDEF UNIX	error on both	MF from 9.0 or without a release	run	none: it has no value
+EXEC ORACLE IFDEF UNIX	platform given	MF from 9.0 or without a release	run	none: the platform does not settle it, --define does
+EXEC ORACLE IFDEF UNIX	branch left out	MF from 9.0 or without a release	run	none: is_active asked before
+any	differs by the platform	MF	run	MIF-049
+any	differs by the platform	MF	compiled	MIF-049, 053
+any	differs by the platform	MF	Java	MIF-049, 053
+any	differs by the platform	MF	check, check --json, --for, lint	MIF-074
+any	differs by the platform	MF	graph	MIF-075
+any	differs by the platform	MF	format	none: conditions are not looked at as_written
+any	differs by the platform	MF	editor	none: shows the issues of check
+>>IF, $IF	not known	MF before 9.0	run, check	MIF-072
+>>IF, $IF	not known	IBM, GnuCOBOL	run, check	MIF-072
+>>IF, $IF	not known	other dialects	run, check	none: has_predefined is MF alone
+>>IF	copybook	MF	run	MIF-068
+>>IF	second program	MF	run	MIF-068
+>>IF	data division	MF	run	MIF-068
+>>IF	before the first and behind the last program, comments alone	MF	run	MIF-069
+>>IF	text in a literal	MF	run	MIF-067
+>>IF, $IF: what is in the branches	>>DEFINE of one name, other values	MF	run, compiled, Java	MIF-076
+>>IF, $IF: what is in the branches	>>DEFINE of one name, other values	MF	check	MIF-076
+>>IF, $IF: what is in the branches	>>DEFINE of one name, other values	MF	graph	MIF-076
+>>IF, $IF: what is in the branches	>>DEFINE of one name in one branch, or the same value in both	MF	run, compiled, Java	MIF-078
+>>IF, $IF: what is in the branches	>>DEFINE of one name in one branch, or the same value in both	MF	check	MIF-078
+>>IF, $IF: what is in the branches	>>DEFINE of one name in one branch, or the same value in both	MF	graph	MIF-078
+>>IF, $IF: what is in the branches	$SET CONSTANT, level 78	MF	run, compiled, Java	MIF-079
+>>IF, $IF: what is in the branches	$SET CONSTANT, level 78	MF	check	MIF-079
+>>IF, $IF: what is in the branches	$SET CONSTANT, level 78	MF	graph	MIF-079
+>>IF, $IF: what is in the branches	a condition with an error, a missing copybook	MF	run, compiled, Java	MIF-080
+>>IF, $IF: what is in the branches	a condition with an error, a missing copybook	MF	check	MIF-080
+>>IF, $IF: what is in the branches	a condition with an error, a missing copybook	MF	graph	MIF-080
+>>IF, $IF: what is in the branches	a part of an entry or sentence, a header, PROGRAM-ID	MF	run, compiled, Java	MIF-081
+>>IF, $IF: what is in the branches	a part of an entry or sentence, a header, PROGRAM-ID	MF	check	MIF-081
+>>IF, $IF: what is in the branches	a part of an entry or sentence, a header, PROGRAM-ID	MF	graph	MIF-081
+>>IF, $IF: what is in the branches	text which parses on one platform alone	MF	run, compiled, Java	MIF-082
+>>IF, $IF: what is in the branches	text which parses on one platform alone	MF	check	MIF-082
+>>IF, $IF: what is in the branches	text which parses on one platform alone	MF	graph	MIF-082
+>>IF, $IF: what is in the branches	two descriptions of an item	MF	run, compiled, Java	MIF-068
+>>IF, $IF: what is in the branches	two descriptions of an item	MF	check	MIF-068
+>>IF, $IF: what is in the branches	two descriptions of an item	MF	graph	MIF-068
+>>IF, $IF: what is in the branches	comments alone	MF	run, compiled, Java	MIF-069
+>>IF, $IF: what is in the branches	comments alone	MF	check	MIF-069
+>>IF, $IF: what is in the branches	comments alone	MF	graph	MIF-069
+>>IF, $IF: what is in the branches	statements alone	MF	run, compiled, Java	MIF-049
+>>IF, $IF: what is in the branches	statements alone	MF	check	MIF-049
+>>IF, $IF: what is in the branches	statements alone	MF	graph	MIF-049
+>>IF, $IF: what is in the branches	an error outside of the block, no end	MF	run, compiled, Java	MIF-083
+>>IF, $IF: what is in the branches	an error outside of the block, no end	MF	check	MIF-083
+>>IF, $IF: what is in the branches	an error outside of the block, no end	MF	graph	MIF-083
+>>DEFINE X AS __unix, then a condition on X	differs by the platform	MF	run, compiled, Java	MIF-077
+>>DEFINE X AS __unix, then a condition on X	differs by the platform	MF	check	MIF-077
+>>DEFINE X AS __unix, then a condition on X	differs by the platform	MF	graph	MIF-077
+>>IF, $IF	which text was read	MF	run, check, lint, graph	MIF-084
+any	no name of the platform, or it is known: cost	MF	any	MIF-085

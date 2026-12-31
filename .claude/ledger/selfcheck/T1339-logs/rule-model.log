@@ -1,0 +1,24 @@
+60000 programs, seed 1: 22944 taken, of them 0 whose orders differ; refused and orders differ: {'operand': 4252, 'two': 4409, 'link': 2969, 'two links': 284, 'kept': 43}; refused though no order differs: {'operand': 12184, 'two': 11157, 'link': 1193, 'two links': 299, 'kept': 266}
+60000 programs, seed 2: 22994 taken, of them 0 whose orders differ; refused and orders differ: {'link': 2962, 'operand': 4132, 'two': 4341, 'two links': 268, 'kept': 53}; refused though no order differs: {'two': 11181, 'operand': 12296, 'two links': 293, 'link': 1216, 'kept': 264}
+60000 programs, seed 3: 22931 taken, of them 0 whose orders differ; refused and orders differ: {'link': 2955, 'operand': 4126, 'two': 4447, 'two links': 250, 'kept': 57}; refused though no order differs: {'operand': 12087, 'two': 11331, 'kept': 247, 'link': 1232, 'two links': 337}
+-- without STICKY-LINKAGE
+60000 programs, seed 4: 32456 taken, of them 0 whose orders differ; refused and orders differ: {'operand': 9822, 'two': 5445}; refused though no order differs: {'operand': 7857, 'two': 4420}
+-- controls: one condition left out each time, FAULT is expected
+[without: two]
+FAULT [[('CHANGE', ('K',))], [('SHOW', ('Y',)), ('SHOW', ('K',)), 'X'], ['K']]
+20000 programs, seed 5: 9285 taken, of them 101 whose orders differ; refused and orders differ: {'operand': 2575, 'link': 1063, 'two links': 102, 'kept': 155}; refused though no order differs: {'operand': 5989, 'two links': 117, 'link': 496, 'kept': 218}
+[without: operand]
+FAULT [[('ONE', ('Y',)), ('BUMP', ('X', 'Y'))], [('GIVER', ('K2',)), ('GIVER', ('Y',)), ('BUMP', ('Y', 'X'))], [('ONE', ('X',)), 'X']]
+20000 programs, seed 5: 12065 taken, of them 990 whose orders differ; refused and orders differ: {'two': 1704, 'link': 1191, 'two links': 111}; refused though no order differs: {'two': 4196, 'two links': 124, 'link': 609}
+[without: kept]
+FAULT [['Y', 'K2', ('PUREF', ('X', 'K'))], [('VIA', ('Y',)), ('BUMP', ('K', 'K'))], [('CHANGE', ('Y',))]]
+20000 programs, seed 5: 7717 taken, of them 8 whose orders differ; refused and orders differ: {'two': 1459, 'operand': 1394, 'link': 1040, 'two links': 95}; refused though no order differs: {'operand': 4029, 'two': 3696, 'two links': 107, 'link': 463}
+[without: link]
+FAULT [[('ONE', ('K2',)), ('PUREF', ('X', 'K2')), ('VIA', ('Y',))], ['X'], [('BUMP', ('K2',)), 'K']]
+20000 programs, seed 5: 8651 taken, of them 642 whose orders differ; refused and orders differ: {'two': 1607, 'operand': 1575, 'two links': 137, 'kept': 35}; refused though no order differs: {'operand': 4073, 'two': 3713, 'two links': 112, 'kept': 97}
+[without: two links]
+FAULT [[('GIVER', ('Y',)), ('PUREF', ('K2', 'X'))], [('PUREF', ('X',)), ('BUMP', ('K', 'K'))], ['K2']]
+20000 programs, seed 5: 7776 taken, of them 43 whose orders differ; refused and orders differ: {'two': 1469, 'operand': 1403, 'link': 1057, 'kept': 24}; refused though no order differs: {'operand': 4026, 'two': 3696, 'link': 455, 'kept': 94}
+[without: inner]
+FAULT [[('PUREF', ('K', 'X')), ('ONE', ('X',)), ('VIA', ('K2',))], ['K'], [('PUREF', ('K2',)), 'K']]
+20000 programs, seed 5: 8783 taken, of them 662 whose orders differ; refused and orders differ: {'two': 1610, 'operand': 1574, 'link': 122, 'two links': 24, 'kept': 4}; refused though no order differs: {'operand': 4026, 'two': 3760, 'two links': 23, 'link': 46, 'kept': 28}
