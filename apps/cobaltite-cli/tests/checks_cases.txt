@@ -4998,3 +4998,80 @@ end program SUB1.
 in
 +0000000000000000007
 after
+=== CHK-169 look-no-address: MOVE UN(K) TO B(1), K = 2, the record of UN was set to NULL; TN of new memory has no value (HRLHLHDPF60RU032, HRCDRHCDIR6Q)
+--- status stops dialect MF run yes compiled yes java read
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 pt pointer.
+01 s4 pic 9(9) comp-5.
+01 k pic 9(4) comp-5 value 2.
+01 b pic 9(4) comp-5 occurs 3 value 0.
+linkage section.
+01 t. 03 tn pic 9(4) comp-5 occurs 3.
+01 u. 03 un pic 9(4) comp-5 occurs 3.
+procedure division.
+call "CBL_ALLOC_MEM" using pt by value 6 0 returning s4.
+set address of t to pt.
+display "in".
+set address of u to pt. set address of u to null.
+move un(k) to b(1).
+display "after".
+stop run.
+--- out
+in
+--- told U is used, but it has no address
+=== CHK-170 look-subscript-outside: with $SET SSRANGE: MOVE TN(K) TO B(1), K = 9, TN of new memory OCCURS 3 (HRLHLHDPF60RU032, HRCDRHCDIR6Q)
+--- status stops dialect MF run yes compiled yes java yes
+--- source
+$set ssrange
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 pt pointer.
+01 s4 pic 9(9) comp-5.
+01 k pic 9(4) comp-5 value 9.
+01 b pic 9(4) comp-5 occurs 3 value 0.
+linkage section.
+01 t. 03 tn pic 9(4) comp-5 occurs 3.
+01 u. 03 un pic 9(4) comp-5 occurs 3.
+procedure division.
+call "CBL_ALLOC_MEM" using pt by value 6 0 returning s4.
+set address of t to pt.
+display "in".
+move tn(k) to b(1).
+display "after".
+stop run.
+--- out
+in
+--- told a subscript of TN is 9, and has to be from 1 to 3
+=== CHK-171 look-occurrences-depending: with $SET SSRANGE: MOVE VV(K) TO B(1), K = 4, VV OCCURS 1 TO 3 DEPENDING ON VN, which is 1 (HRLHLHDPF60RU032, HRCDRHCDIR6Q)
+--- status stops dialect MF run yes compiled yes java yes
+--- source
+$set ssrange
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 pt pointer.
+01 s4 pic 9(9) comp-5.
+01 k pic 9(4) comp-5 value 4.
+01 b pic 9(4) comp-5 occurs 3 value 0.
+01 vn pic 9 value 1.
+01 v. 03 vv pic 9 occurs 1 to 3 depending on vn.
+linkage section.
+01 t. 03 tn pic 9(4) comp-5 occurs 3.
+01 u. 03 un pic 9(4) comp-5 occurs 3.
+procedure division.
+call "CBL_ALLOC_MEM" using pt by value 6 0 returning s4.
+set address of t to pt.
+display "in".
+move vv(k) to b(1).
+display "after".
+stop run.
+--- out
+in
+--- told a subscript of VV is 4, and has to be from 1 to 3

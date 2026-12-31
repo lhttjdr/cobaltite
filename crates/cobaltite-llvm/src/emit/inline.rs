@@ -16,10 +16,10 @@
 //! runtime, and what it stores is known then.
 
 use cobaltite_ir::arithmetic::{self, Evaluated, Numbers, Ordered};
-use cobaltite_ir::{End, Expression, Operator, Place, Program, Relation, Store, Unchecked};
+use cobaltite_ir::{Area, End, Expression, Operator, Place, Program, Relation, Store, Subscript, Unchecked};
 use cobaltite_runtime::{Kind, Number, Signs, Repr, SignPlace};
 
-use super::Gen;
+use super::{is_always_there, Gen};
 
 /// The functions which this uses.
 pub(super) const DECLARATIONS: &str = "\
@@ -250,8 +250,29 @@ fn evaluated_bounds(rules: &cobaltite_ir::Rules, e: &Expression) -> Option<Scale
 impl Gen<'_> {
     /// Whether this can be in the code here: not where the runtime computes and may have had a
     /// fault, after which it skips what follows, also subscripts.
-    fn may_inline(&self) -> bool {
+    pub(super) fn may_inline(&self) -> bool {
         self.inlines && !self.in_arithmetic
+    }
+
+    /// Whether the code can find this place so that each way on which it is not there is a branch of the code
+    /// ([`Gen::not_there`]), and nothing on the way can end the run or change what the statement does: its subscripts are literals
+    /// and binary items which are always there, and no number tells its length or its part.
+    pub(super) fn found_in_code(&self, p: &Place) -> bool {
+        let may_be_left = match p.area {
+            Area::Own | Area::Outer(_) | Area::External(_) | Area::Parameter(_) | Area::OuterParameter(..) => true,
+            Area::Based(n) => is_always_there(&self.programs[self.program].based[n].pointer),
+            Area::OuterBased(up, n) => is_always_there(&self.programs[self.outer(up)].based[n].pointer),
+            _ => false,
+        };
+        let is_plain = |s: &Subscript| {
+            let is_read = match &s.value {
+                Expression::Number(_) => true,
+                Expression::Item(i) => is_always_there(i) && integer(i).is_some_and(|n| is_binary(&n)),
+                _ => false,
+            };
+            is_read && s.within.is_none() && evaluated_bounds(self.rules(), &s.value).is_some_and(|b| b.scale == 0)
+        };
+        self.may_inline() && may_be_left && p.cut.is_none() && p.slides.is_none() && p.part.is_none() && self.held.is_none() && self.given_numbers != Some(p as *const Place) && p.subscripts.iter().all(is_plain)
     }
 
     /// The byte at `at` of the storage at `ptr`, as an `i8`.
@@ -886,8 +907,14 @@ impl Gen<'_> {
             self.line(format!("{n} = load i64, ptr {slot}"));
             return Some(n);
         }
-        self.line(format!("call void @cbl_bad_occurrence(ptr %ctx, i64 {lo}, i64 {hi}, i64 {max}, i32 {name})"));
-        self.line("unreachable");
+        match self.absent.clone() {
+            // A look: the place is passed over, and the statement tells it.
+            Some(on) => self.line(format!("br label %{on}")),
+            None => {
+                self.line(format!("call void @cbl_bad_occurrence(ptr %ctx, i64 {lo}, i64 {hi}, i64 {max}, i32 {name})"));
+                self.line("unreachable");
+            }
+        }
         self.start(&good);
         let (narrow, n) = (self.value(), self.value());
         self.line(format!("{narrow} = trunc i128 {v} to i64"));
