@@ -74,6 +74,7 @@
 | `DAT013` | `lint.data.empty-literal` | warning | MF | 没有字符的字母数字字面量 `""` 或 `c""`，它是一个空格 | 消息 1010（Server Express 4.0 SP2 的 emsynt；COBCH1010，qbf1742953214218）和 COBCH1178（son1742953227627） |
 | `DAT014` | `lint.data.part-beyond-item` | warning | MF | 起点和长度都是文字、超出 `LINKAGE SECTION` 数据项末尾的部分引用，如 `PIC X` 的 `L(1:10)`：它取用数据项之后的字节。在 `SSRANGE"2"` 或 `"3"` 下是错误，见 [SSRANGE](directives.md#ssrange) | Rocket Messages 12.0 的 COBCH1111（jvq1742953222662）；HRLHLHCLANU045F005；HRCDRHCDIR6Q |
 | `FIL002` | `lint.file.close-no-rewind` | warning | MF | 对行顺序文件使用 `CLOSE ... WITH NO REWIND`，编译器只在 `DIALECT"RM"` 下接受。该短语不起作用，请删除 | Enterprise Developer 11.0 的 HRLHLHPDF807（只用于记录顺序文件）；sjz1742952238557（没有 `DIALECT"RM"` 时不能用于行顺序文件） |
+| `FIL003` | `lint.file.plain-write` | warning | MF | 磁盘上的记录顺序文件中不带 `ADVANCING` 的 `WRITE`，而程序的其他 `WRITE` 用该短语写同一文件：只写记录区，不另起一行。打印机、`LINAGE`、可变格式和 EBCDIC 数据除外；见[文件](files.md#是哪个-write) | Enterprise Developer 2.1 的 HRLHLHPDFC0E；COBOL for UNIX 5.0 的 system-reference-2-54 |
 | `NAM002` | `lint.names.implicit-data-name` | warning | MF | 数据部中没有定义的数据名，`DIALECT"RM"` 为它在工作存储节假设一个数据项 | sjz1742952238557；RM/COBOL Language Reference Manual 第二版，第 69、70、78、79、81、83、88、105、107、120 页 |
 
 抑制注释本身也是规则的结果：

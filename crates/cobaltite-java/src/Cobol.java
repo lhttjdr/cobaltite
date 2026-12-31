@@ -6511,15 +6511,13 @@ final class Cobol {
         return found == null || definedWithZero(found, name);
     }
 
-    /** Before a statement which changes `area`: its marks are forgotten, or all of `owner` if there is no such place (`forget_changed`). */
-    static void definesIfFound(Supplier<Area> area, String owner) {
+    /** Before a statement which changes `area`: its marks are forgotten. If there is no such place all marks stay (`forget_places`). */
+    static void definesIfFound(Supplier<Area> area) {
         if (undefined.isEmpty() && unknown.isEmpty()) {
             return;
         }
         Area found = areaIfFound(area);
-        if (found == null) {
-            undefined.removeIf(u -> owner.equals(u.owner) && u.point == null);
-        } else {
+        if (found != null) {
             defines(found);
         }
     }

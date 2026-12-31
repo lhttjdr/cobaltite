@@ -43,13 +43,8 @@ pub struct Pipe {
     pub variables: Vec<(OsString, OsString)>,
 }
 
-/// Whether a name, or the value of an environment variable, is one of a pipe.
-pub(crate) fn is_pipe(name: &str) -> bool {
-    name.starts_with(['<', '>', '|'])
-}
-
 impl Pipe {
-    /// That of a name for which [`is_pipe`] holds; `None` if there is no command after its first character.
+    /// That of a name for which [`starts_process`](cobaltite_rules::device_names::starts_process) holds; `None` if there is no command after its first character.
     pub(crate) fn of(name: &str) -> Option<Pipe> {
         let way = match name.as_bytes().first()? {
             b'<' => Way::Input,

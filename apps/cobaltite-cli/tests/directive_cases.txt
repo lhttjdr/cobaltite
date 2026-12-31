@@ -20066,3 +20066,19 @@ goback.
 --- release VC-2.3
 --- out
 --- told not supported: the option nls-currency-length
+=== mdr-660 NOBOUND and NOBOUNDOPT after SSRANGE"1": NOBOUND is in effect (HRCDRHCDIR0X, HRCDRHCDIR6Q)
+--- status 0 run yes compiled yes java yes
+$set ssrange"1" nobound noboundopt
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+ 02 o pic x occurs 3 value "A".
+ 02 b pic x(3) value "XYZ".
+01 i pic 9 value 5.
+procedure division.
+display o(i)
+goback.
+--- out
+Y

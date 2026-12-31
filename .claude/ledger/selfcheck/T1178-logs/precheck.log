@@ -45,3 +45,16 @@ precheck of 7ac1a16e8 against c377f0b92: FAILED: tests (938 s)
   cargo test -p cobaltite-rules --lib: 0 passed, 0 failed, 0 ignored (0 binaries)
   cargo test -p cobaltite-semantics --lib: 0 passed, 0 failed, 0 ignored (0 binaries)
 pool-run: sccache: Compile requests 103 Cache hits 6 Cache misses 36 Non-cacheable calls 60 
+pool-run: waiting, place 12: 1 machine ending too soon for a run of 14 minutes, 1 machine full, 1 machine held for b308; before it: t1279, t1318-on308, t1314, t1276, t1144, t1135, t1321fc, feas1338, fc1309, t1125-3, t1297-1a
+pool-run: waiting, place 10: 1 machine ending too soon for a run of 14 minutes, 1 machine full, 1 machine held for b308; before it: t1279, t1318-on308, t1314, t1276, t1135, t1321fc, fc1309, t1125-3, t1297-1a
+pool-run: waiting, place 10: 1 machine ending too soon for a run of 14 minutes, 1 machine full, 1 machine held for b308, 1 machine starting; before it: t1279, t1318-on308, t1314, t1276, t1135, t1321fc, fc1309, t1125-3, t1297-1a
+pool-run: waiting, place 9: 1 machine ending too soon for a run of 14 minutes, 1 machine full, 1 machine held for b308, 1 machine starting; before it: t1318-on308, t1314, t1276, t1135, t1321fc, fc1309, t1125-3, t1297-1a
+pool-run: waiting, place 9: 1 machine ending too soon for a run of 17 minutes, 1 machine full, 1 machine held for b308, 1 machine starting; before it: t1318-on308, t1314, t1276, t1135, t1321fc, fc1309, t1125-3, t1297-1a
+pool-run: waiting, place 10: 1 machine full, 1 machine held for b308, 1 machine starting, 1 machine without an answer; before it: b308, t1318-on308, t1314, t1276, t1135, t1321fc, fc1309, t1125-3, t1297-1a
+pool-run: waiting, place 9: 1 machine full, 1 machine held for b308, 1 machine starting, 1 machine without an answer; before it: b308, t1318-on308, t1314, t1276, t1321fc, fc1309, t1125-3, t1297-1a
+pool-run: waiting, place 8: 1 machine full, 1 machine held for b308, 1 machine starting, 1 machine without an answer; before it: b308, t1314, t1276, t1321fc, fc1309, t1125-3, t1297-1a
+pool-run: waiting, place 5: 2 machines full, 1 machine held for b308, 1 machine without an answer; before it: b308, t1314, t1276, t1125-3
+pool-run: waiting, place 6: 1 machine full, 1 machine held for b308, 1 machine without a free place, 1 machine without an answer; before it: b308, t1314, t1276, t1125-3, t1297-1a
+pool-run: waiting, place 8: 1 machine full, 1 machine held for b308, 1 machine without an answer; before it: b308, t1314, t1276, t1321fc, fc1309, t1125-3, t1297-1a
+pool-run: waiting, place 8: 1 machine full, 1 machine held for b308; before it: b308, t1314, t1276, t1321fc, fc1309, t1125-3, t1297-1a
+pool-run: waiting, place 8: 1 machine full, 1 machine without an answer; before it: b308, t1314, t1276, t1321fc, fc1309, t1125-3, t1297-1a

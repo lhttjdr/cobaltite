@@ -420,6 +420,10 @@ impl<'a> Translator<'a> {
                 let area = self.area_name(record)?;
                 self.method.line(format!("{area}.pointTo({value});"));
             } else if self.is_pointer_item(t) {
+                // Before it, where the item is: the address can change its own subscript.
+                if self.tracks_undefined() {
+                    self.defines(t, crate::looks::Form::There)?;
+                }
                 self.put_pointer(t, &value)?;
             } else {
                 return self.no(format!("SET of {}", t.name));

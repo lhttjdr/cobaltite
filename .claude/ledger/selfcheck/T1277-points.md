@@ -14,3 +14,10 @@ P11 When/release: is the program tried at 1.8 (unversioned, PM decision), 8.0.5,
 P12 Affected: is no program that runs today stopped (every level-49 VARCHAR with a JUST text is refused today `not supported: A`), and does the guide say who is affected with a tested example?
 P13 Cut: does S1 stand alone (one designer, one implementer, one reviewer), with the VAR group (S2: `varying_var` ir/sql.rs:3376 and the typed-group `has_type` pro_cobol.rs:186) left to found.md?
 P14 Evidence: is the T1277 search recorded in `docs/evidence/README.md` and the level-49 finding in `docs/evidence/sql.md`, with the release-note page (12.1 bug 9266470) and PG 4-21/4-24/4-25 cited?
+
+Added in design round 1 (design-reviewer, 2026-12-31):
+P15 Refusal/remedy: which group does the message name where the table itself is level 01 (`01 A OCCURS 3`, runs in MF, IBM and GC without the clause) or stands in a group without a name (`01 FILLER. 05 A OCCURS 3`)? "MOVE A" needs a subscript and "MOVE FILLER" cannot be written.
+P16 Refusal/remedy: `:G` with an item with JUSTIFIED beside the VARCHAR (05 N PIC X(3) JUST, 05 A of two items of level 49 with JUST): do the two messages, and the guide's VARYING in the place of N, lead to right data in run, compiled and Java?
+P17 Refusal/remedy: a length item which makes no VARCHAR (PIC X(2), S9(3)V9 COMP): is the remedy of PCB-00214 followed by `not supported: A`?
+P18 Told: does the guide's bullet on 12.1 (sqlca.md 196, zh and ja 198), which promises the text at the right by "what to do", hold for the VARCHAR?
+P19 Refusal/remedy (design round 2): is the entry which the message says to write valid by the COBOL page of each dialect, not only accepted by Cobaltite? REDEFINES of an entry with OCCURS (IBM forbids it, Micro Focus allows it as an extension) and of a record of level 01 in the FILE SECTION.

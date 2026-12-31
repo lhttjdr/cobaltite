@@ -29,7 +29,7 @@ use cobaltite_runtime::calls::TextFunction;
 use cobaltite_runtime::sql::{AreasUse, SqlAction, SqlNumber};
 use cobaltite_runtime::Kind;
 
-use crate::checks::{self, expression, operand, place};
+use crate::checks::{self, expression, operand, place, Moment};
 use crate::pointers::Address;
 use crate::{End, Expression, File, Given, Operand, Operation, Place, Program, TextCall};
 
@@ -192,9 +192,10 @@ pub fn addressed(operation: &Operation) -> Option<&Place> {
     }
 }
 
-/// The places whose bytes have to be known before an operation: [`places`] without those of [`moved_on`] and [`addressed`].
-pub fn checked<'a>(operation: &'a Operation, program: &'a Program) -> Vec<&'a Place> {
-    let mut out = places(operation, Some(program)).expect("the files of a statement are in its program");
+/// The places whose bytes have to be known at this moment of an operation: [`places`] without those of [`moved_on`] and [`addressed`].
+/// `first`: its [`crate::when::first_at_turn`].
+pub fn checked<'a>(operation: &'a Operation, program: &'a Program, first: usize, moment: Moment) -> Vec<&'a Place> {
+    let mut out = checks::known(checks::at(operation, program, first, moment));
     let others = moved_on(operation, program);
     out.retain(|p| !others.iter().copied().chain(addressed(operation)).any(|o| std::ptr::eq(*p, o)));
     out

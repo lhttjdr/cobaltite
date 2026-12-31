@@ -57,6 +57,7 @@ Nothing is written when a step refuses.
 - A condition-name of `SQLCODE`, `SQLSTATE` or a FILE STATUS item is a test of it.
 - `POP HANDLE` is not reported by `CIC002` and `CIC004`: it has INVREQ only without a `PUSH HANDLE` before it.
 - `FIL001` and `SQL005` take a MOVE of the status, `SQLCODE` or `SQLSTATE` to an item which some condition of the program tests as a test: common error paragraphs get it so. They can miss a copy which is tested for another statement only.
+- `FIL003` tells a WRITE only where its result is the record area alone, by the condition which the lowering uses: [files.md](files.md#the-remark-fil003-a-write-without-advancing-beside-one-with-it).
 - What a statement tests is looked for in its own part, without the statements in it: an `IF SQLCODE = 0` with SQL in a branch is a test.
 - `WHENEVER` is taken by its place in the source file, not by the flow of control or the program (Pro*COBOL Programmer's Guide 10.2, 8-15).
 - A program with CICS commands and no `USING` has parameters which its source does not show (SC34-7401-00, pp. 34, 89), so a `CALL` of it is not compared with them.

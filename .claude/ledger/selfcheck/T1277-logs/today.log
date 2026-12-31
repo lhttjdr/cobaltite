@@ -516,3 +516,178 @@ FileNotFoundError: [Errno 2] No such file or directory: './made'
   check: exit 0 no refusal
   check-run: exit 2 no refusal
   lint: exit 1 no refusal
+## 448-01-occurs 11.2, a table of level 01 | oracle:11.2 MF today
+  run: DIFF exit 1  / a.cbl:12:40: not supported: A
+  compiled: DIFF exit 1  / a.cbl:12:40: not supported: A
+  java: DIFF exit 1  / a.cbl:12:40: not supported: A
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 448-01-occurs 11.2, a table of level 01 | oracle:11.2 IBM today
+  run: DIFF exit 1  / a.cbl:12:40: not supported: A
+  compiled: DIFF exit 1  / a.cbl:12:40: not supported: A
+  java: DIFF exit 1  / a.cbl:12:40: not supported: A
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 448-01-occurs 11.2, a table of level 01 | oracle:11.2 GC today
+  run: DIFF exit 1  / a.cbl:12:40: not supported: A
+  compiled: DIFF exit 1  / a.cbl:12:40: not supported: A
+  java: DIFF exit 1  / a.cbl:12:40: not supported: A
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 448-filler 11.2, a table in a group without a name | oracle:11.2 MF today
+  run: DIFF exit 1  / a.cbl:13:40: not supported: A
+  compiled: DIFF exit 1  / a.cbl:13:40: not supported: A
+  java: DIFF exit 1  / a.cbl:13:40: not supported: A
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 448-filler 11.2, a table in a group without a name | oracle:11.2 IBM today
+  run: DIFF exit 1  / a.cbl:13:40: not supported: A
+  compiled: DIFF exit 1  / a.cbl:13:40: not supported: A
+  java: DIFF exit 1  / a.cbl:13:40: not supported: A
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 448-filler 11.2, a table in a group without a name | oracle:11.2 GC today
+  run: DIFF exit 1  / a.cbl:13:40: not supported: A
+  compiled: DIFF exit 1  / a.cbl:13:40: not supported: A
+  java: DIFF exit 1  / a.cbl:13:40: not supported: A
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 449-mixed 11.2, N with JUST beside it | oracle:11.2 MF today
+  run: DIFF exit 1  / a.cbl:14:45: N OF G cannot be a host variable of Pro*COBOL 11.2 in SELECT, as it is described with JUSTIFIED (PCB-00214, Database Error Messages 11.2; allowed from 12.1 on): use a second group, whose item in the place of N has no clause, in the SQL statement; MOVE N to it before a statement which reads it, and after one which fills it MOVE its text to N, if there is a row and no NULL (docs/using/input/sqlca.md#justi
+  compiled: DIFF exit 1  / a.cbl:14:45: N OF G cannot be a host variable of Pro*COBOL 11.2 in SELECT, as it is described with JUSTIFIED (PCB-00214, Database Error Messages 11.2; allowed from 12.1 on): use a second group, whose item in the place of N has no clause, in the SQL statement; MOVE N to it before a statement which reads it, and after one which fills it MOVE its text to N, if there is a row and no NULL (docs/using/input/sqlca.md#justi
+  java: DIFF exit 1  / a.cbl:14:45: N OF G cannot be a host variable of Pro*COBOL 11.2 in SELECT, as it is described with JUSTIFIED (PCB-00214, Database Error Messages 11.2; allowed from 12.1 on): use a second group, whose item in the place of N has no clause, in the SQL statement; MOVE N to it before a statement which reads it, and after one which fills it MOVE its text to N, if there is a row and no NULL (docs/using/input/sqlca.md#justi
+  check: exit 0 /tmp/claude-1000/-home-demo-Workspaces-koopa-rs/215b6b09-ba77-41d6-92c1-1048233cb3b0/scratchpad/T1277/work/today/449-mixed-oracle-11.2-MF/a.cbl:14:45: uncertain: N OF G cannot be a host variable of Pro*COBOL 11.2 in SELECT, as it is described with JUSTIFIED (P
+  check-run: exit 2 no refusal
+  lint: exit 1 /tmp/claude-1000/-home-demo-Workspaces-koopa-rs/215b6b09-ba77-41d6-92c1-1048233cb3b0/scratchpad/T1277/work/today/449-mixed-oracle-11.2-MF/a.cbl:14:45: uncertain: N OF G cannot be a host variable of Pro*COBOL 11.2 in SELECT, as it is described with JUSTIFIED (P
+## 449-mixed 11.2, N with JUST beside it | oracle:11.2 IBM today
+  run: DIFF exit 1  / a.cbl:14:45: N OF G cannot be a host variable of Pro*COBOL 11.2 in SELECT, as it is described with JUSTIFIED (PCB-00214, Database Error Messages 11.2; allowed from 12.1 on): use a second group, whose item in the place of N has no clause, in the SQL statement; MOVE N to it before a statement which reads it, and after one which fills it MOVE its text to N, if there is a row and no NULL (docs/using/input/sqlca.md#justi
+  compiled: DIFF exit 1  / a.cbl:14:45: N OF G cannot be a host variable of Pro*COBOL 11.2 in SELECT, as it is described with JUSTIFIED (PCB-00214, Database Error Messages 11.2; allowed from 12.1 on): use a second group, whose item in the place of N has no clause, in the SQL statement; MOVE N to it before a statement which reads it, and after one which fills it MOVE its text to N, if there is a row and no NULL (docs/using/input/sqlca.md#justi
+  java: DIFF exit 1  / a.cbl:14:45: N OF G cannot be a host variable of Pro*COBOL 11.2 in SELECT, as it is described with JUSTIFIED (PCB-00214, Database Error Messages 11.2; allowed from 12.1 on): use a second group, whose item in the place of N has no clause, in the SQL statement; MOVE N to it before a statement which reads it, and after one which fills it MOVE its text to N, if there is a row and no NULL (docs/using/input/sqlca.md#justi
+  check: exit 0 /tmp/claude-1000/-home-demo-Workspaces-koopa-rs/215b6b09-ba77-41d6-92c1-1048233cb3b0/scratchpad/T1277/work/today/449-mixed-oracle-11.2-IBM/a.cbl:14:45: uncertain: N OF G cannot be a host variable of Pro*COBOL 11.2 in SELECT, as it is described with JUSTIFIED (
+  check-run: exit 2 no refusal
+  lint: exit 1 /tmp/claude-1000/-home-demo-Workspaces-koopa-rs/215b6b09-ba77-41d6-92c1-1048233cb3b0/scratchpad/T1277/work/today/449-mixed-oracle-11.2-IBM/a.cbl:14:45: uncertain: N OF G cannot be a host variable of Pro*COBOL 11.2 in SELECT, as it is described with JUSTIFIED (
+## 449-mixed 11.2, N with JUST beside it | oracle:11.2 GC today
+  run: DIFF exit 1  / a.cbl:14:45: N OF G cannot be a host variable of Pro*COBOL 11.2 in SELECT, as it is described with JUSTIFIED (PCB-00214, Database Error Messages 11.2; allowed from 12.1 on): use a second group, whose item in the place of N has no clause, in the SQL statement; MOVE N to it before a statement which reads it, and after one which fills it MOVE its text to N, if there is a row and no NULL (docs/using/input/sqlca.md#justi
+  compiled: DIFF exit 1  / a.cbl:14:45: N OF G cannot be a host variable of Pro*COBOL 11.2 in SELECT, as it is described with JUSTIFIED (PCB-00214, Database Error Messages 11.2; allowed from 12.1 on): use a second group, whose item in the place of N has no clause, in the SQL statement; MOVE N to it before a statement which reads it, and after one which fills it MOVE its text to N, if there is a row and no NULL (docs/using/input/sqlca.md#justi
+  java: DIFF exit 1  / a.cbl:14:45: N OF G cannot be a host variable of Pro*COBOL 11.2 in SELECT, as it is described with JUSTIFIED (PCB-00214, Database Error Messages 11.2; allowed from 12.1 on): use a second group, whose item in the place of N has no clause, in the SQL statement; MOVE N to it before a statement which reads it, and after one which fills it MOVE its text to N, if there is a row and no NULL (docs/using/input/sqlca.md#justi
+  check: exit 0 /tmp/claude-1000/-home-demo-Workspaces-koopa-rs/215b6b09-ba77-41d6-92c1-1048233cb3b0/scratchpad/T1277/work/today/449-mixed-oracle-11.2-GC/a.cbl:14:45: uncertain: N OF G cannot be a host variable of Pro*COBOL 11.2 in SELECT, as it is described with JUSTIFIED (P
+  check-run: exit 2 no refusal
+  lint: exit 1 /tmp/claude-1000/-home-demo-Workspaces-koopa-rs/215b6b09-ba77-41d6-92c1-1048233cb3b0/scratchpad/T1277/work/today/449-mixed-oracle-11.2-GC/a.cbl:14:45: uncertain: N OF G cannot be a host variable of Pro*COBOL 11.2 in SELECT, as it is described with JUSTIFIED (P
+## 454-len-x2 a length which makes no VARCHAR | oracle:11.2 MF today
+  run: ok exit 1  / a.cbl:12:40: not supported: A
+  compiled: ok exit 1  / a.cbl:12:40: not supported: A
+  java: ok exit 1  / a.cbl:12:40: not supported: A
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 454-len-x2 a length which makes no VARCHAR | oracle:11.2 IBM today
+  run: ok exit 1  / a.cbl:12:40: not supported: A
+  compiled: ok exit 1  / a.cbl:12:40: not supported: A
+  java: ok exit 1  / a.cbl:12:40: not supported: A
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 454-len-x2 a length which makes no VARCHAR | oracle:12.1 MF today
+  run: ok exit 1  / a.cbl:12:40: not supported: A
+  compiled: ok exit 1  / a.cbl:12:40: not supported: A
+  java: ok exit 1  / a.cbl:12:40: not supported: A
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 454-len-x2 a length which makes no VARCHAR | oracle:12.1 IBM today
+  run: ok exit 1  / a.cbl:12:40: not supported: A
+  compiled: ok exit 1  / a.cbl:12:40: not supported: A
+  java: ok exit 1  / a.cbl:12:40: not supported: A
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 454-len-dec a length which makes no VARCHAR | oracle:11.2 MF today
+  run: ok exit 1  / a.cbl:12:40: not supported: A
+  compiled: ok exit 1  / a.cbl:12:40: not supported: A
+  java: ok exit 1  / a.cbl:12:40: not supported: A
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 454-len-dec a length which makes no VARCHAR | oracle:11.2 IBM today
+  run: ok exit 1  / a.cbl:12:40: not supported: A
+  compiled: ok exit 1  / a.cbl:12:40: not supported: A
+  java: ok exit 1  / a.cbl:12:40: not supported: A
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 454-len-dec a length which makes no VARCHAR | oracle:12.1 MF today
+  run: ok exit 1  / a.cbl:12:40: not supported: A
+  compiled: ok exit 1  / a.cbl:12:40: not supported: A
+  java: ok exit 1  / a.cbl:12:40: not supported: A
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 454-len-dec a length which makes no VARCHAR | oracle:12.1 IBM today
+  run: ok exit 1  / a.cbl:12:40: not supported: A
+  compiled: ok exit 1  / a.cbl:12:40: not supported: A
+  java: ok exit 1  / a.cbl:12:40: not supported: A
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## 454-len-comp5 a length PIC X(2) COMP-5, 11.2 | oracle:11.2 MF today
+  run: DIFF exit 1  / a.cbl:12:40: not supported: A
+  compiled: DIFF exit 1  / a.cbl:12:40: not supported: A
+  java: DIFF exit 1  / a.cbl:12:40: not supported: A
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+##### lengths, numbers without a value (U-num: MOVE item by item)
+## L-xx-compx length PIC XX COMP-X | oracle:11.2 MF today
+  run: - exit 0 [AB   ]00002
+  java: - exit 0 [AB   ]00002
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## L-xx-comp5 length PIC X(2) COMP-5 | oracle:11.2 MF today
+  run: - exit 0 [AB   ]00002
+  java: - exit 0 [AB   ]00002
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## L-disp length PIC 9(4) | oracle:11.2 MF today
+  run: - exit 0 [AB   ]0002
+  java: - exit 0 [AB   ]0002
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## L-disp length PIC 9(4) | oracle:11.2 IBM today
+  run: - exit 0 [AB   ]0002
+  java: - exit 0 [AB   ]0002
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## L-disp length PIC 9(4) | oracle:11.2 GC today
+  run: - exit 0 [AB   ]0002
+  java: - exit 0 [AB   ]0002
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## L-nopic length BINARY-SHORT | oracle:11.2 MF today
+  run: - exit 0 [AB   ]+00002
+  java: - exit 0 [AB   ]+00002
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## L-nopic length BINARY-SHORT | oracle:11.2 GC today
+  run: - exit 0 [AB   ]+00002
+  java: - exit 0 [AB   ]+00002
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
+## L-long 12000 characters, the length moved alone, then the group | oracle:11.2 MF today
+  run: - exit 3  / What the program does may depend on rules which are only assumed: run.byte-order, run.display-numbers / a.cbl:17:12: not supported: 12000 into the length field of :A, whose 2 bytes hold it but whose PICTURE is too short for it: Oracle puts an integer at the address of the item (Pro*COBOL Programmer's Guide 10.2, 4-5, 4-31, 9-2), but COBOL cuts such an item to its PICTURE, and no page tells what the program then finds 
+  java: - exit 3  / not supported: 12000 into the length field of :A, whose 2 bytes hold it but whose PICTURE is too short for it: Oracle puts an integer at the address of the item (Pro*COBOL Programmer's Guide 10.2, 4-5, 4-31, 9-2), but COBOL cuts such an item to its PICTURE, and no page tells what the program then finds in it; COMP-5 takes it (USQ097 unspecified.sql.integer-beyond-picture, unknown: what a program finds in a COMP, BIN
+  check: exit 0 no refusal
+  check-run: exit 2 no refusal
+  lint: exit 1 no refusal
