@@ -1709,7 +1709,8 @@ fn files_as_the_guide_tells() {
     let refusing = |to: &str, pairs: &[(&str, &str)]| {
         format!(
             "       identification division.\n       program-id. names.\n       environment division.\n       input-output section.\n\
-             \x20      file-control.\n           select f assign to {to} organization line sequential file status s.\n\
+             \x20      file-control.\n           select f assign to {to}\n\
+             \x20              organization line sequential file status s.\n\
              \x20      data division.\n       file section.\n       fd f.\n       01 r pic x(3).\n\n\
              \x20      working-storage section.\n       01 s pic xx.\n       procedure division.\n{}\n\
              \x20          open input f\n           stop run.\n",
