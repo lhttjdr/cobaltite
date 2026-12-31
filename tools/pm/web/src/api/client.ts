@@ -59,7 +59,7 @@ export const useIssue = (id: string) => {
 };
 
 /** GET /api/users. The types of the server do not have it yet. */
-export type User = { id: string; name: string; role: string; free: boolean };
+export type User = { id: string; name: string; role: string | null; free: boolean; active?: number };
 export const useUsers = () => useQuery({ ...live("/api/users", () => get<{ users: User[] }>("/api/users")), refetchInterval: false });
 
 export const usePool = () => useQuery(live("/api/pool", () => get<Pool>("/api/pool")));

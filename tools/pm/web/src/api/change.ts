@@ -4,7 +4,7 @@ import type { Head } from "./types";
 
 /** What the user can change on the screens (DESIGN.md 7.1 and 9, slice B-3). The server judges each; a screen knows no rule. */
 export type Change =
-  | { what: "move"; task: string; transition: string; user?: string; why?: string; text?: string; commit?: string; version?: number }
+  | { what: "move"; task: string; transition: string; user?: string; why?: string; text?: string; commit?: string; confirm?: string[]; version?: number }
   /** 受阻 at an issue or a task: why, and for whom or what it waits. */
   | { what: "flag"; item: string; why: string; for?: string }
   | { what: "unflag"; item: string; why?: string }
@@ -14,13 +14,13 @@ export type Change =
   | { what: "start"; sprint: string; version?: number }
   | { what: "end"; sprint: string; reached: boolean; why?: string; version?: number };
 
-/** The version which was read, once the answers of the server have it; without one nothing is compared. */
-export const versionOf = (item: object | undefined) => (item && "version" in item && typeof item.version === "number" ? item.version : undefined);
+/** The version which was read. An item without a row, such as a sprint which nobody planned yet, has none, and nothing is compared. */
+export const versionOf = (item: { version?: number | null } | undefined) => item?.version ?? undefined;
 
 function request(c: Change): [method: string, path: string, body: unknown] {
   switch (c.what) {
     case "move":
-      return ["POST", `/api/tasks/${c.task}/move`, { transition: c.transition, user: c.user, why: c.why, what: c.text, commit: c.commit, version: c.version }];
+      return ["POST", `/api/tasks/${c.task}/move`, { transition: c.transition, user: c.user, why: c.why, what: c.text, commit: c.commit, confirm: c.confirm, version: c.version }];
     case "flag":
       return ["POST", `/api/items/${c.item}/flag`, { why: c.why, for: c.for }];
     case "unflag":

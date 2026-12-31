@@ -20,10 +20,6 @@ USAGE = os.path.expanduser("~/.cobaltite/pm/usage")
 TYPES = {t["name"]: t for t in (tomllib.load(open(f, "rb")) for f in glob.glob(PM + "/templates/*.toml"))}
 for t in TYPES.values(): t["step"] = t.get("task") or t.get("step")  # [[step]] was the word before [[task]]
 ROLES = {k: v["label"] for k, v in tomllib.load(open(PM + "/roles.toml", "rb"))["role"].items()}
-# The five tasks of a delivery (DESIGN.md 3.1), until templates/delivery.toml has them.
-DELIVERY = [dict(key="itdesign", label="集成用例", author=["integration-designer"], reviewer=["design-reviewer"]), dict(key="merge", label="合并", author=["merge-tester"]),
-            dict(key="it", label="集成测试", author=["merge-tester"], reviewer=["test-reviewer"]), dict(key="docscheck", label="文档检查", author=["docs-writer", "merge-tester"]), dict(key="push", label="推送", author=[])]
-TYPES["delivery"]["step"] = DELIVERY
 EPICS = tomllib.load(open(PM + "/epics.toml", "rb"))
 EPIC = {i: next(dict(id=e["id"], label=e["label"]) for e in EPICS["epic"] if e["id"] == k) for i, k in EPICS["issues"].items()}
 FIRST_SPRINT = "2027-01-01"
@@ -204,7 +200,7 @@ def build():
     return dict(issues=issues, extra=extra, open=open_, notices=notices, at=time.time())
 
 
-LOCK, CACHE = threading.Lock(), {}
+CACHE = {}
 
 
 def stamp():
@@ -212,15 +208,24 @@ def stamp():
     return max(os.path.getmtime(x) for x in f if os.path.exists(x))
 
 
+def look():
+    """Builds the answers anew when a file changed, and every 30 seconds in any case: who is at work changes without a file of the ledger."""
+    s = stamp()
+    if CACHE and s == CACHE["now"][1] and time.time() - CACHE["now"][0]["at"] < 30: return
+    CACHE["now"] = (build(), s)
+
+
+def keep_looking():
+    while True:
+        time.sleep(3)
+        try: look()
+        except Exception as e: print(f"{time.strftime('%H:%M:%S')} {type(e).__name__}: {e}", flush=True)  # a file which is just being written: again in 3 seconds
+
+
 def data():
-    with LOCK:
-        now = time.time()
-        if not CACHE or now - CACHE["looked"] > 4:
-            s = stamp()
-            # Who is at work changes without a file of the ledger, so it is looked at again after 30 seconds in any case.
-            if not CACHE or s != CACHE["stamp"] or now - CACHE["d"]["at"] > 30: CACHE.update(d=build(), stamp=s)
-            CACHE["looked"] = now
-        return CACHE["d"], int(CACHE["stamp"])
+    """The last answers, at once: a page never waits for the files to be read."""
+    d, s = CACHE["now"]
+    return d, int(s)
 
 
 def flow():
@@ -299,7 +304,7 @@ def answer(path):
             for e in x["T"][k]["events"]:
                 yield dict(at=int(e["at"]), verb=e["verb"], by=None, role=named(e["role_label"]) or dict(id="", label=e["role_label"]), round=n, text=e["text"], cause=None, fault=None); n += e["verb"] == "return"
         tasks = [dict(row(t, i), worked_h=x["worked"][t["kind"]["id"]] / 60 if x["worked"].get(t["kind"]["id"]) else None, left_out=None, events=list(events(t["kind"]["id"])),
-                      transitions=[dict(id=y["id"], label=y["label"], to=y["to"], roles=[q for r in y["roles"] for q in w.get("groups", {}).get(r, [r])], needs=y.get("needs", []), counts=False, refused="mirror") for y in wf(t["kind"]["id"])["transition"] if t["state"] in y["from"]]) for t in i["tasks"]]
+                      transitions=[dict(id=y["id"], label=y["label"], to=y["to"], roles=[q for r in y["roles"] for q in w.get("groups", {}).get(r, [r])], needs=y.get("needs", []), counts=False, confirm=[], refused="mirror") for y in wf(t["kind"]["id"])["transition"] if t["state"] in y["from"]]) for t in i["tasks"]]
         return dict(common(i, d), head=head, labels=[], due=None, pushed=None, long_title=x["title_en"] if x["title_en"] != i["title"] else None, worked_h=x["whole"] / 60 if x["whole"] else None, sprint=None, branch=x["branch"], worktree=None, links=links, references=[], claims=[],
                     sections=[dict(s, version=1) for s in x["sections"]], tasks=tasks, comments=[], log=[], without_record=x["over"] and not tasks)
     return None
@@ -341,6 +346,16 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, *a): pass
 
 
+class Server(ThreadingHTTPServer):
+    # A new version starts beside the old one, which is stopped when the new one answers: the user's page is never away.
+    allow_reuse_port = True
+    daemon_threads = True
+
+
 if __name__ == "__main__":
+    look()
+    KNOWLEDGE.answer("/api/spaces", {})  # these two read many files the first time
+    ledger_more.answer("/api/cost", data, answer, ROLES, A.ledger, TYPES)
+    threading.Thread(target=keep_looking, daemon=True).start()
     print(f"http://127.0.0.1:{A.port}/", flush=True)
-    ThreadingHTTPServer(("127.0.0.1", A.port), Handler).serve_forever()
+    Server(("127.0.0.1", A.port), Handler).serve_forever()

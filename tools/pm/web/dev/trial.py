@@ -68,6 +68,8 @@ USERS = [dict(id="runtime-a", name="运行时工程师甲", role="runtime-engine
 for x in [*ISSUES.values(), *SPRINTS, *(t for i in ISSUES.values() for t in i["tasks"])]: x["version"] = 1
 FULL, COMMENTS, EVENTS, CHANGE = {}, [], {}, [1]
 CATEGORY = {s["id"]: s["category"] for s in FLOW["states"]}
+# What the type of the issue asks to be confirmed at a transition; here of the sample alone, a copy brings its own.
+CONFIRM = {} if A.source else {("code", "submit"): [dict(id="full-test-green", label="整批测试都绿"), dict(id="output-read", label="输出读过")]}
 label = lambda s: next((x["label"] for x in FLOW["states"] if x["id"] == s), s)
 over = lambda t: t["category"] in ("done", "out")
 
@@ -84,7 +86,7 @@ def transitions(t, i):
         if "before_done" in y["needs"] and not all(map(over, before)): return "before_done"
         return "later" if "later" in y["needs"] else None
 
-    return [dict(id=y["id"], label=y["label"], to=y["to"], roles=y["roles"], needs=y["needs"], counts=y.get("counts", False), refused=stops(y)) for y in w["transitions"] if t["state"] in y["from"]]
+    return [dict(id=y["id"], label=y["label"], to=y["to"], roles=y["roles"], needs=y["needs"], counts=y.get("counts", False), confirm=CONFIRM.get((t["kind"]["id"], y["id"]), []), refused=stops(y)) for y in w["transitions"] if t["state"] in y["from"]]
 
 
 def roll(i):
@@ -138,6 +140,8 @@ def move(id, b):
     if b.get("version") is not None and b["version"] != t["version"]: as_read(id, t, b, "state", "状态")
     if "reason" in y["needs"]: text(b, "why", "原因")
     if "summary" in y["needs"]: text(b, "what", "要点")
+    open_ = [c["label"] for c in y["confirm"] if c["id"] not in (b.get("confirm") or [])]
+    if open_: raise Refused(422, "confirm_missing", f"还没有确认：{'、'.join(open_)}。")
     if "own" in y["needs"] and t["category"] == "todo":
         u = next((u for u in USERS if u["id"] == b.get("user")), None)
         if not u: raise Refused(422, "no_user", "要选一个成员。")

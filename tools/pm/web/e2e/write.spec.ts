@@ -132,6 +132,25 @@ test("the goal of a sprint which somebody else wrote meanwhile is shown before m
   await expect(page.getByText(/目标：我的目标/)).toBeVisible();
 });
 
+test("what has to be confirmed is ticked first, and goes with the change", async ({ page }) => {
+  await page.goto("/task/T0001-3");
+  await page.getByRole("button", { name: "状态：进行中" }).click();
+  await page.getByRole("menuitem", { name: /提交评审/ }).click();
+  await dialog(page).getByLabel("要点").fill("做完了");
+  await expect(button(page, "提交评审")).toBeDisabled();
+  await dialog(page).getByLabel("整批测试都绿").check();
+  await expect(button(page, "提交评审")).toBeDisabled();
+  await dialog(page).getByLabel("输出读过").check();
+  const sent = page.waitForRequest("**/move");
+  await button(page, "提交评审").click();
+  expect((await sent).postDataJSON()).toMatchObject({ transition: "submit", confirm: ["full-test-green", "output-read"] });
+  await page.getByRole("button", { name: "状态：评审中" }).click();
+  await page.getByRole("menuitem", { name: /退回修改/ }).click();
+  await dialog(page).getByLabel("原因").fill("再看一遍");
+  await button(page, "退回修改").click();
+  await expect(page.getByRole("button", { name: "状态：进行中" })).toBeVisible();
+});
+
 test("a comment stands at once in the list, as the user's", async ({ page }) => {
   await page.goto("/issue/T0001");
   await page.getByRole("tab", { name: /评论/ }).click();
@@ -185,6 +204,8 @@ test("what the server refuses stands in the dialog, which stays open", async ({ 
   await page.getByRole("button", { name: "状态：进行中" }).click();
   await page.getByRole("menuitem", { name: /提交评审/ }).click();
   await dialog(page).getByLabel("要点").fill("做完了");
+  await dialog(page).getByLabel("整批测试都绿").check();
+  await dialog(page).getByLabel("输出读过").check();
   await button(page, "提交评审").click();
   await expect(dialog(page).getByRole("alert")).toContainText("Read it again.");
 });

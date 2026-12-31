@@ -1,4 +1,4 @@
-import { Button, Group, Modal, Select, Textarea, TextInput } from "@mantine/core";
+import { Button, Checkbox, Group, Modal, Select, Textarea, TextInput } from "@mantine/core";
 import { type FormEvent, type ReactNode, useState } from "react";
 import { type Change, newKey, useChange, versionOf } from "./api/change";
 import { ApiError, useIssue, useUsers } from "./api/client";
@@ -40,6 +40,7 @@ export function Ask({
   action,
   close,
   read,
+  ready = true,
   change,
   children,
 }: {
@@ -47,6 +48,8 @@ export function Ask({
   action: string;
   close: () => void;
   read?: number;
+  /** False: something in it is still to be done, and it cannot be sent. */
+  ready?: boolean;
   change: (form: FormData, version: number | undefined) => Change;
   children?: ReactNode;
 }) {
@@ -86,7 +89,7 @@ export function Ask({
           <Button variant="default" size="xs" onClick={close}>
             取消
           </Button>
-          <Button type="submit" size="xs" loading={send.isPending}>
+          <Button type="submit" size="xs" disabled={!ready} loading={send.isPending}>
             {current ? `仍然${action}` : action}
           </Button>
         </Group>
@@ -104,12 +107,15 @@ export function MoveDialog({ task, transition, close }: { task: Task; transition
   const needs = (n: Need) => transition.needs.includes(n);
   // Who begins a task for somebody names him (4.1).
   const names = needs("own") && task.category === "todo";
+  const team = (users.data?.users ?? []).filter((u) => u.active !== 0 && u.role != null && transition.roles.includes(u.role));
+  const [ticked, setTicked] = useState<string[]>([]);
   return (
     <Ask
       title={`${transition.label}：${task.id} ${task.kind.label}`}
       action={transition.label}
       close={close}
       read={versionOf(task)}
+      ready={transition.confirm.every((c) => ticked.includes(c.id))}
       change={(f, version) => ({
         what: "move",
         task: task.id,
@@ -118,6 +124,7 @@ export function MoveDialog({ task, transition, close }: { task: Task; transition
         why: word(f, "why"),
         text: word(f, "text"),
         commit: word(f, "commit"),
+        confirm: ticked.length ? ticked : undefined,
         version,
       })}
     >
@@ -131,12 +138,19 @@ export function MoveDialog({ task, transition, close }: { task: Task; transition
           required
           searchable
           placeholder={users.isError ? "读不到成员" : "选一个成员"}
-          data={(users.data?.users ?? []).map((u) => ({ value: u.id, label: u.name, disabled: !u.free }))}
+          data={team.map((u) => ({ value: u.id, label: u.name, disabled: !u.free }))}
           nothingFoundMessage="没有这个成员"
         />
       )}
       {needs("summary") && <Textarea name="text" label="要点" description="做了什么，几句话" required autosize minRows={3} />}
-      {transition.id === "push" && <TextInput name="commit" label="提交号" description="推送到 main 的提交，可以不写" />}
+      {transition.confirm.length > 0 && (
+        <Checkbox.Group label="请确认" value={ticked} onChange={setTicked} my="sm">
+          {transition.confirm.map((c) => (
+            <Checkbox key={c.id} value={c.id} label={c.label} mt={6} />
+          ))}
+        </Checkbox.Group>
+      )}
+      {transition.id === "push" && <TextInput name="commit" label="提交号" description="推送的提交。不写就是 main 现在的提交" />}
       {needs("reason") && <Textarea name="why" label="原因" required autosize minRows={3} />}
     </Ask>
   );
