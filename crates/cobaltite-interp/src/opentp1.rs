@@ -334,6 +334,7 @@ impl<'a> Machine<'a> {
 
     /// Executes the program `id` as a service program, until it comes back.
     fn run_service(&mut self, id: usize, parameters: Vec<Option<std::ops::Range<usize>>>, what: &str) -> Result1<()> {
+        cobaltite_ir::check_called_by_system(&self.programs[id], what, self.policy()).map_err(Problem::Text)?;
         let depth = self.callers.len();
         let entry = self.enter_program(id, parameters, Vec::new(), Some(&Returning::Nothing), 0)?;
         let outer = self.serving.replace(depth);

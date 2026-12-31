@@ -1032,7 +1032,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - `unguaranteed` 与其他方法一样，执行对象所属类的方法，并给出警告。
   - 应该改写成什么：[使用说明](using/methods.md#private)。
 - `UDT059`（MF）：使用 `LEVEL78-PREC` 时，若 78 级的 `VALUE` 中 `AND`、`OR`、`EXCLUSIVE OR` 或 `NOT` 与另一种运算符并列，哪一个先算。“normal arithmetic rules (BODMAS)”（chq1747658133654）和算术表达式的次序（3vJulV6IiNNG6rwOOvyK~w）都没有这四个（[证据](../evidence/micro-focus.md#mf-level78-prec)）。没有记录值，所以在使用常量的地方（过程部，以及 PICTURE、OCCURS 或 VALUE 子句）每个级别都拒绝。`NOT` 的操作数后面还有运算符时也一样，如 `6 AND NOT 3 AND 5`，其中 `NOT` 可以只作用于 `3`，也可以作用于 `3 AND 5`。整个表达式只有一种运算符且 `NOT` 至多出现在最后一个操作数之前，或用括号括住先算的部分时，不受影响。
-- `UDT060`（MF）：长度为 0 的组的类条件是否为真。类条件的页面说不带 `NOT` 时为假，并由 `ZEROLENGTHFALSE` 反转（HRLHLHPDF60H）；该指令的页面说法相反（HRCDRHCDIR7G）（[证据](../evidence/micro-focus.md#mf-class-of-empty-group)）。
+- `UDT060`（MF）：长度为 0 的组或带 `ANY LENGTH` 的形参的类条件是否为真。类条件的页面说不带 `NOT` 时为假，并由 `ZEROLENGTHFALSE` 反转（HRLHLHPDF60H）；该指令的页面说法相反（HRCDRHCDIR7G）（[证据](../evidence/micro-focus.md#mf-class-of-empty-group)）。
   - 两个页面互相矛盾，没有记录值，所以每个级别都拒绝：在程序执行到该条件而组的长度为 0 的地方。长度不为 0 时照常测试。
 - `UDT061`（MF）：对带 `BLANK WHEN ZERO` 的数字编辑项，条件名的值是数字字面量 0 时，`SET` 条件名 `TO TRUE` 给出什么。数字字面量如同传送，结果是空格；而 `BLANK WHEN ZERO` 对 `VALUE` 不起作用（HRLHLHPDF40R）（[证据](../evidence/micro-focus.md#mf-set-zero-with-blanks)）。
   - 默认在程序执行之前拒绝。`measured` 拒绝，因为 MF 没有可实测的来源。

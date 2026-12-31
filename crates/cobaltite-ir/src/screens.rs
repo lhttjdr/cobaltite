@@ -318,6 +318,9 @@ impl<'a> Lowerer<'a> {
     /// The items of a group, each with how many bytes it is from its start: those which
     /// have a name. What is between them is not changed.
     fn fields_of(&self, place: &Place, node: &Rc<Tree>, is_block: bool) -> Result<Vec<(usize, Place)>> {
+        if self.is_any_length(place) {
+            return error(node, format!("not supported: {}, ANY LENGTH, on the screen, which Cobaltite does not take yet: MOVE it to an item with a length and show that", place.name));
+        }
         if place.size > MAX_SIZE {
             return error(node, format!("{} has more than {MAX_SIZE} bytes, which cannot be on the screen", place.name));
         }

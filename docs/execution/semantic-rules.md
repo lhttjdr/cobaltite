@@ -804,6 +804,10 @@ These rules have values which are only for Micro Focus:
   - `"any-end-comes-back"`: as that, and the end of the range of any active `PERFORM` comes back (GnuCOBOL with `-std=ibm` and `-std=mvs`, measured).
   - `"end-when-repeated"`: the same `PERFORM` executed again ends it and all since then (IBM and RM/COBOL, whose manuals do not tell it).
 - `moved-floats`: what a `COMP-1` or `COMP-2` item gets from a `MOVE` or a `VALUE` of a number which it cannot hold: `"nearest"` (Micro Focus, [guide](../using/floating-moves.md); assumed for IBM) or `"toward-zero"` (GnuCOBOL).
+- `types.any-length`: where a parameter of a program can have `ANY LENGTH`, so that its length is that of the argument of each `CALL` (HRLHLHPDF403 of 5.0 and later; lrpdf4 of Net Express 4.0; [guide](../using/any-length.md)).
+  - `"contained"`: only in a program which is in another one (Visual COBOL and Enterprise Developer 2.1 to 4.0).
+  - `"programs"`: also in an outermost program (Visual COBOL and Enterprise Developer 5.0 and later; Micro Focus without a version).
+  - `"not-taken"`: not at all (the other dialects).
 - `types.unbounded-receiver`: how long a group with `OCCURS UNBOUNDED` is where it receives something and the number of its occurrences is in it.
   - `"actual-length"`: as that number says (Enterprise COBOL 6.5 Language Reference, p. 210).
   - `"not-told"`: a receiver has its maximum length then, and such a group has none (Micro Focus, HRLHLHPDF40F; the other dialects). It is refused as `URR069`, unless that point is accepted.

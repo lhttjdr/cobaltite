@@ -5890,5 +5890,30 @@ fn select_into_host_tables_in_check_lint_and_graph_ahi1742952516498() {
     assert!(uses.contains(&("data:H/NUMS.NUM".into(), "write".into())), "{uses:?}");
     assert!(uses.iter().any(|(item, access)| item.starts_with("data:H/SQLCA") && access == "write"), "{uses:?}");
     let _ = std::fs::remove_dir_all(&root);
+}
 
+/// ANL-132: the graph of ANL-036: the parameter with ANY LENGTH has `unknown: ["layout"]` and no length, and
+/// the statement with the part of it has `linkage-memory`.
+#[test]
+fn any_length_graph() {
+    let root: PathBuf = std::env::temp_dir().join(format!("cobaltite-graph-any-length-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(root.join("src")).unwrap();
+    std::fs::write(root.join("cobaltite.toml"), "[project]\nname = \"p\"\nsources = [\"src\"]\n\n[source]\nformat = \"free\"\ndialect = \"mf\"\n").unwrap();
+    let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 REC.\n 05 A PIC X(3) VALUE \"ABC\".\n 05 B PIC X(7) VALUE \"1234567\".\n\
+                  PROCEDURE DIVISION.\nCALL \"S\" USING A\nDISPLAY REC\nSTOP RUN.\nEND PROGRAM M.\n\
+                  IDENTIFICATION DIVISION.\nPROGRAM-ID. S.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 K PIC 9(4).\nLINKAGE SECTION.\n01 P PIC X ANY LENGTH.\n\
+                  PROCEDURE DIVISION USING P.\nMOVE 3 TO K DISPLAY \"[\" P (K:3) \"]\"\nGOBACK.\nEND PROGRAM S.\n";
+    std::fs::write(root.join("src/m.cbl"), source).unwrap();
+    let out = outside(&root, "out");
+    analyze(&root, &out);
+    let graph = json_lines(&out.join("graph.ndjson"));
+    let p = graph.iter().find(|v| v["type"] == "node" && v["id"] == "data:S/P").unwrap_or_else(|| panic!("no data:S/P: {graph:?}"));
+    assert_eq!(p["properties"]["unknown"], serde_json::json!(["layout"]), "{p}");
+    assert!(p["properties"]["length"].is_null(), "{p}");
+    let has_linkage_memory = |v: &serde_json::Value| v["type"] == "node" && v["properties"]["unknown"].as_array().is_some_and(|u| u.iter().any(|r| r == "linkage-memory"));
+    let with_part: Vec<&serde_json::Value> = graph.iter().filter(|v| has_linkage_memory(v) && v["properties"]["unit"] == "src/m.cbl").collect();
+    assert!(!with_part.is_empty(), "no linkage-memory in S: {graph:?}");
+    assert!(with_part.iter().any(|v| v["properties"]["text"].as_str().is_some_and(|t| t.contains("P (K:3)") || t.contains("P(K:3)"))), "{with_part:?}");
+    let _ = std::fs::remove_dir_all(&root);
 }

@@ -629,6 +629,10 @@ Fujitsu 没有这样的规则。Hitachi COBOL2002 有[下文](#hitachi-cobol2002
   - `"any-end-comes-back"`：同上一项，并且任何活动的 `PERFORM` 的范围末尾都会返回（GnuCOBOL 的 `-std=ibm` 和 `-std=mvs`，实测）。
   - `"end-when-repeated"`：再次执行同一个 `PERFORM` 会结束它及其后的所有 `PERFORM`（IBM 和 RM/COBOL，其手册没有说明）。
 - `moved-floats`：`MOVE` 或 `VALUE` 的数无法由 `COMP-1` 或 `COMP-2` 项精确保存时，该项得到什么：`"nearest"`，最近的数（Micro Focus，[指南](../using/floating-moves.md)；对 IBM 为假定）；或 `"toward-zero"`，向零方向的数（GnuCOBOL）。
+- `types.any-length`：程序的形参在哪里可以带 `ANY LENGTH`，从而其长度取每次 `CALL` 实参的长度（5.0 起的 HRLHLHPDF403；Net Express 4.0 的 lrpdf4；[指南](../using/any-length.md)）。
+  - `"contained"`：只在包含于另一个程序的程序里（Visual COBOL 和 Enterprise Developer 2.1 到 4.0）。
+  - `"programs"`：最外层程序也可以（Visual COBOL 和 Enterprise Developer 5.0 起；不带版本的 Micro Focus）。
+  - `"not-taken"`：完全不可以（其他方言）。
 - `types.unbounded-receiver`：带 `OCCURS UNBOUNDED` 的组项作为接收项、且其出现次数在组项之内时有多长。
   - `"actual-length"`：按该次数（Enterprise COBOL 6.5 Language Reference，第 210 页）。
   - `"not-told"`：此时接收项取最大长度，而这样的组项没有最大长度（Micro Focus，HRLHLHPDF40F；其他方言）。除非接受 `URR069` 这一点，否则以它拒绝。

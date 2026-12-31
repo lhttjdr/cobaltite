@@ -41,7 +41,7 @@ impl Gen<'_> {
                 ("null".to_string(), "0".to_string(), "0".to_string())
             } else {
                 let item = self.place(&a.place);
-                let (ptr, len) = self.argument_range(a);
+                let (ptr, len, _) = self.argument_range(a);
                 (ptr, len, item.len)
             };
             let kind = self.t.kind(&a.place.kind);

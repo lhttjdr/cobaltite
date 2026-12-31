@@ -202,6 +202,14 @@ pub(crate) struct Lowerer<'a> {
     pub parameters: Vec<ItemId>,
     /// [MF] The copies BY CONTENT and BY VALUE of a whole formal parameter, see [`crate::Program::parameter_copies`].
     pub(crate) parameter_copies: Vec<(usize, usize)>,
+    /// See [`crate::Program::any_lengths`].
+    pub(crate) any_lengths: Vec<crate::AnyLengthParameter>,
+    /// The first bytes of the hidden counts of parameters with ANY LENGTH, which are -1.
+    pub(crate) any_length_values: Vec<(usize, Vec<u8>)>,
+    /// The place of each parameter with ANY LENGTH, by its item.
+    pub(crate) any_length_places: HashMap<ItemId, Place>,
+    /// Whether this unit is a function of the user.
+    pub(crate) is_function: bool,
     /// See [`crate::Program::copied_parameters`].
     pub(crate) copied_parameters: Vec<crate::CopiedParameter>,
     /// See [`crate::Program::prototype_copies`].
@@ -706,6 +714,10 @@ fn program<'a>(
         unsettled: Default::default(),
         parameters: Vec::new(),
         parameter_copies: Vec::new(),
+        any_lengths: Vec::new(),
+        any_length_values: Vec::new(),
+        any_length_places: HashMap::new(),
+        is_function: false,
         copied_parameters: Vec::new(),
         prototype_copies: Vec::new(),
         bit_items: Vec::new(),
@@ -871,6 +883,7 @@ fn program<'a>(
         }
         l.names_of_entries(division);
     }
+    l.is_function = is_function;
     l.decide_addresses();
     l.storage(model);
     if let Some(division) = &division {
@@ -907,6 +920,7 @@ fn program<'a>(
     let mut values = l.markup_registers(model);
     values.extend(l.cleared());
     values.extend(l.initial_values());
+    values.extend(std::mem::take(&mut l.any_length_values));
     values.extend(std::mem::take(&mut l.sqlca_values));
     l.describe_files();
     l.check_wide_currency();
@@ -1095,6 +1109,7 @@ fn program<'a>(
         unit,
         parameters: l.parameters.iter().map(|&i| p.items[i].name.clone().unwrap_or_default()).collect(),
         parameter_sizes: l.parameter_sizes(),
+        any_lengths: std::mem::take(&mut l.any_lengths),
         takes,
         entry_parameters: l.entry_parameters.iter().map(|&i| crate::EntryParameter { name: p.items[i].name.clone().unwrap_or_default(), item: i }).collect(),
         // Only by the rules of the dialects which execute the omitted-argument condition (see `Lowerer::omitted`).
@@ -1829,6 +1844,26 @@ impl<'a> Lowerer<'a> {
             // Of an item whose address is used and which a parameter redefines: that parameter, whose storage it has.
             let redefining = self.redefining_parameter(i);
             let number = self.number_of_parameter(redefining.unwrap_or(i)).filter(|_| item.section == Section::Linkage);
+            // [MF] Nothing can redefine an item which has ANY LENGTH.
+            if item.section == Section::Linkage {
+                if let Some(r) = item.redefines.filter(|&r| p.items[r].node.has_child("anyLengthClause") && (self.number_of_parameter(r).is_some() || self.returning == Some(r))) {
+                    let upper_name = name.to_uppercase();
+                    let rname = p.items[r].name.as_deref().unwrap_or("FILLER").to_uppercase();
+                    self.fail(Error { position: position(&item.node), text: format!("{upper_name} cannot redefine {rname}, which has ANY LENGTH (HRLHLHPDF40K)") });
+                    continue;
+                }
+            }
+            // [MF] A parameter `ANY LENGTH`, or an item of LINKAGE with the clause which is no parameter (left alone).
+            if item.section == Section::Linkage && item.node.has_child("anyLengthClause") {
+                let upper_name = name.to_uppercase();
+                if number.is_some() || self.returning == Some(i) {
+                    match self.any_length_parameter(i, &upper_name, number) {
+                        Ok(()) => {}
+                        Err(e) => self.fail(e),
+                    }
+                }
+                continue;
+            }
             let first = self.redefined_record(i);
             let shared = match (item.redefines, area) {
                 // The storage of the item which it redefines has its number, see `one_storage.rs`.
@@ -2816,7 +2851,16 @@ impl<'a> Lowerer<'a> {
 
     /// For an item whose record has no place in the storage of the program.
     fn without_storage<T>(&self, id: ItemId, name: &Tree) -> Result<T> {
-        self.unless_copy_left(id, || error(name, format!("not supported: {}, as it does not have storage of its own, nor is it a parameter", upper(name))))
+        self.unless_copy_left(id, || {
+            if self.program.items[id].node.has_child("anyLengthClause") {
+                let text = self.any_length_clause_refusal(id, &upper(name), false).unwrap_or_else(|| {
+                    format!("{} cannot have ANY LENGTH: it is not in the PROCEDURE DIVISION header of {} (HRLHLHPDF403)", upper(name), self.program.name)
+                });
+                // At the position of the item, so that the error of its description is told once.
+                return Err(Error { position: position(&self.program.items[id].node), text });
+            }
+            error(name, format!("not supported: {}, as it does not have storage of its own, nor is it a parameter", upper(name)))
+        })
     }
 
     /// The message for an item without a length: what the semantics found, for it or for an item in it, as a USAGE whose size
@@ -2829,9 +2873,9 @@ impl<'a> Lowerer<'a> {
         });
         match found {
             Some(issue) => issue.text.clone(),
-            None if items[id].node.has_child("anyLengthClause") => {
-                format!("not supported: {name}, whose length is that of the argument (ANY LENGTH), which Cobaltite does not take yet")
-            }
+            None if items[id].node.has_child("anyLengthClause") => self.any_length_clause_refusal(id, name, false).unwrap_or_else(|| {
+                format!("{name} cannot have ANY LENGTH: it is not in the PROCEDURE DIVISION header of {} (HRLHLHPDF403)", self.program.name)
+            }),
             None => format!("the length of {name} is not known"),
         }
     }
@@ -3527,6 +3571,14 @@ impl<'a> Lowerer<'a> {
         let Some(&(area, record)) = self.records.get(&self.program.record_of(id)).filter(|_| !self.is_only_asked_for(self.program.record_of(id), name)) else {
             return self.without_storage(id, name);
         };
+        // [MF] A parameter `ANY LENGTH`: its length is the hidden count of the call which it is in.
+        if let Some(template) = self.any_length_places.get(&id) {
+            if !subscripts.is_empty() {
+                return error(name, format!("{text} needs 0 subscripts, not {}", subscripts.len()));
+            }
+            self.any_length_gate(&text, name)?;
+            return Ok(Place { name: text, ..template.clone() });
+        }
         let ends = self.slides(id, name)?;
         self.placed(id, name, subscripts, (area, record), ends)
     }

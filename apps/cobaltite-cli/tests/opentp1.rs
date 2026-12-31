@@ -3836,3 +3836,19 @@ fn compiled_opentp1_xatmi_tx_matches_run_pcbl0168_pcbl0179_pcbl0182_pcbl0183() {
     let text = "not supported: CALL 'CBLDCTRN' with the request code 'C-COMMIT' (PCBL0140) in a run with EXEC SQL, whose database would be a resource manager of the transaction";
     assert!(code != 0 && out.ends_with("BEFORE\n") && messages.contains(text), "{code} {out}\n{messages}");
 }
+
+/// ANL-065: a service program of OpenTP1 whose parameter has ANY LENGTH is refused where the service would start.
+#[test]
+fn any_length_service_program_refused() {
+    let p = Place::new("any-length-service");
+    let svc = fixed(
+        "IDENTIFICATION DIVISION.\nPROGRAM-ID. S.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 K PIC 9(4).\nLINKAGE SECTION.\n\
+         01 L-IN PIC X(20).\n01 L-LEN PIC S9(9) COMP.\n01 P PIC X ANY LENGTH.\n01 L-ROOM PIC S9(9) COMP.\n\
+         PROCEDURE DIVISION USING L-IN L-LEN P L-ROOM.\n    DISPLAY 'IN'\n    GOBACK.\n",
+    );
+    let description = programs(&[("G", "SV", "S")]);
+    let procedure = format!("    MOVE 'SV' TO RPC-SERVICE\n    MOVE 'G' TO RPC-GROUP\n{}    {}", rpc1("OPEN", "OPEN"), rpc("CALL", "CALL"));
+    let (code, out, messages) = p.run_programs(&[], &description, &procedure, &[svc]);
+    assert!(code != 0 && !out.contains("CALL") && !out.contains("IN"), "{code} {out}\n{messages}");
+    assert!(messages.contains("calls S, whose parameter P has ANY LENGTH, which is only for a CALL from COBOL (HRLHLHPDF403)"), "{messages}");
+}

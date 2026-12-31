@@ -629,6 +629,10 @@ Fujitsu にはそのような規則はありません。Hitachi COBOL2002 には
   - `"any-end-comes-back"`：それに加えて、有効などの `PERFORM` の範囲の終わりでも戻ります（GnuCOBOL の `-std=ibm` と `-std=mvs`、実測）。
   - `"end-when-repeated"`：同じ `PERFORM` をもう一度実行すると、それとその後のすべてが終わります（IBM と RM/COBOL。マニュアルには記述がありません）。
 - `moved-floats`：`COMP-1` や `COMP-2` の項目が正確に持てない数を `MOVE` や `VALUE` で受けるときの値：`"nearest"` は最も近い数（Micro Focus、[ガイド](../using/floating-moves.md)。IBM では仮定）、`"toward-zero"` はゼロの方向の数（GnuCOBOL）。
+- `types.any-length`：プログラムの仮引数が `ANY LENGTH` を持てる場所。持てるとき、その長さは各 `CALL` の引数の長さになります（5.0 以降の HRLHLHPDF403、Net Express 4.0 の lrpdf4、[ガイド](../using/any-length.md)）。
+  - `"contained"`：ほかのプログラムに含まれるプログラムだけ（Visual COBOL と Enterprise Developer 2.1 から 4.0）。
+  - `"programs"`：最外部プログラムも（Visual COBOL と Enterprise Developer 5.0 以降、版のない Micro Focus）。
+  - `"not-taken"`：不可（ほかの方言）。
 - `types.unbounded-receiver`：`OCCURS UNBOUNDED` のある集団項目が受取り側で、その反復回数が集団の中にあるときの長さ。
   - `"actual-length"`：その回数による長さ（Enterprise COBOL 6.5 Language Reference、p. 210）。
   - `"not-told"`：このとき受取り側は最大の長さになりますが、このような集団にはそれがありません（Micro Focus、HRLHLHPDF40F。ほかの方言も同じ）。`URR069` の点を受け入れないかぎり、それとして拒否します。

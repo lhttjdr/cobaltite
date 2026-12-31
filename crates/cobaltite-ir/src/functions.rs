@@ -847,9 +847,8 @@ impl Lowerer<'_> {
     /// The bytes of something, known now if it always has as many.
     pub fn length(&self, of: Operand, node: &Tree) -> Result<Expression> {
         if let Operand::Item(p) = &of {
-            let is_untold_pointer = p.item.is_some_and(|id| self.owner(p).program.has_untold_address(id));
-            if is_untold_pointer || self.program.settings.return_code_untold && self.is_return_code(p) {
-                return error(node, address_untold(&format!("the length of {}", p.name)));
+            if let Some(text) = self.untold_length(p) {
+                return error(node, text);
             }
         }
         let known = match &of {

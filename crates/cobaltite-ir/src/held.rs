@@ -532,7 +532,7 @@ impl Lowerer<'_> {
     pub(crate) fn copy_sender(&mut self, p: &Place, changed: &[Place], s: &Tree) -> Result<()> {
         let mut held = p.clone();
         self.hold(&mut held, changed, s)?;
-        let held = self.bytes_held(held, SENDER_HELD, s);
+        let held = self.bytes_held(held, SENDER_HELD, s)?;
         self.sender = Some(Sender { item: p.clone(), held });
         self.check_after_held();
         Ok(())
@@ -576,13 +576,16 @@ impl Lowerer<'_> {
         let is_changed = changed.iter().any(|c| can_share(p, c));
         self.hold(p, changed, s)?;
         if is_changed {
-            *p = self.bytes_held(p.clone(), name, s);
+            *p = self.bytes_held(p.clone(), name, s)?;
         }
         Ok(())
     }
 
     /// Copies the bytes which `held` finds, and gives the place which has them, with its name, its kind, its length and its part.
-    fn bytes_held(&mut self, held: Place, name: &str, s: &Tree) -> Place {
+    fn bytes_held(&mut self, held: Place, name: &str, s: &Tree) -> Result<Place> {
+        if self.is_any_length(&held) && !held.part.as_ref().is_some_and(|p| matches!(p.length, Some(Expression::Number(_)))) {
+            return error(s, format!("not supported: this statement needs a copy of {}, ANY LENGTH, which Cobaltite does not take yet: compute what uses it in a statement before", held.name));
+        }
         let bytes = Rc::new(Kind::Text);
         // A part with a length is copied alone, as the whole item of a parameter can be longer than what was passed.
         let (from, part) = match &held.part {
@@ -606,7 +609,7 @@ impl Lowerer<'_> {
         }
         self.add(Operation::Move { from: Operand::Item(from), to: vec![to.clone()] }, s);
         let slides = held.slides.map(|of| Box::new(Slides { before: Vec::new(), strides: Vec::new(), ..*of }));
-        Place { name: held.name, kind: held.kind, cut: held.cut, slides, part, ..to }
+        Ok(Place { name: held.name, kind: held.kind, cut: held.cut, slides, part, ..to })
     }
 
     /// A hidden item for what a function gives to this receiver, with its kind and its longest size.

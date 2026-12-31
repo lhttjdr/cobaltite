@@ -269,6 +269,15 @@ impl Lowerer<'_> {
                 }
                 continue;
             }
+            // [MF] A parameter `ANY LENGTH`: INITIALIZE sets its characters to SPACE, and nothing else.
+            let any_length = self.changeable(&t, Length::Sent)?;
+            if self.is_any_length(&any_length) {
+                if phrases.are_given() || replacing.is_some() {
+                    return error(&t, format!("not supported: INITIALIZE of {}, ANY LENGTH, with a phrase, which Cobaltite does not take yet: MOVE the value to it", any_length.name));
+                }
+                steps.push(Step::Constant { from: Operand::Figurative(Figurative::Space), to: vec![any_length] });
+                continue;
+            }
             let (place, unused) = self.initialized(&t)?;
             // HRLHLHPDF40F, general rule 4b: also where all occurrences are set the number has to be within the range.
             if let Some(cut) = unused {

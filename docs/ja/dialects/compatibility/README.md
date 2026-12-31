@@ -793,7 +793,7 @@ Micro Focus の文のない `ELSE` または `WHEN OTHER` は、`END-IF`、`END-
 | 表の要素に `FROM` と `TO` で与える `VALUE` | レベル 12 以降 | HRLHLHPDF40R |
 | プログラムの `THREAD-LOCAL-STORAGE SECTION`。`WORKING-STORAGE` と同じ | この節がある版 | HRLHLHPDF304 |
 
-まだ対応していないもの：`ANY LENGTH`、外部浮動小数点項目。メッセージは句または用途を示します。
+まだ対応していないもの：外部浮動小数点項目。メッセージは句または用途を示します。プログラムの `PIC X` 仮引数の `ANY LENGTH` は、`run` とコンパイル済みプログラムが対応し、Java は対応しません：内部プログラムは 2.1 から 4.0、最外部プログラムは 5.0 から（HRLHLHPDF403；Net Express 4.0 の lrpdf4；[説明](../../using/any-length.md)）。
 
 ### Micro Focus のプログラムの構造
 
@@ -976,6 +976,7 @@ Micro Focus では次のものも含みます：
 | `VALUE` のないデータ | ✔ 初期値は `cobaltite run` と同じバイト（IBM では `LOW-VALUES` など）。バイトが数値でない `DISPLAY` または `COMP-3` の数値項目は、設定される前に使われうる場合だけ `Cobol.Area` になる。`VALUE` のある集団は、中の項目が数値でも再定義されていても、その `VALUE` の文字を持つ。データのレコードの後ろのバイトは `run.data-without-value` の値、つまり空白または `DEFAULTBYTE` のバイトです（HRCDRHCDIR2L）。規則が空白である方言では `run` のそこが X"00" で、まだ修正されていません（[ガイド](../../using/other-results.md#java-での集団の最初の値)） |
 | 全体として使われる集団項目 | ✔ 数値は、`cobaltite run` と同じく、その集団項目に入れられた文字を保つ。入れ子プログラムが読むレコード、および `CALL` が設定する集団項目についてはまだ不可：そこでは数値の中の空白はゼロになり、その他の数値でないものはプログラムを終了させる |
 | `CALL`、`CANCEL`、`LINKAGE SECTION`、`LOCAL-STORAGE SECTION` | ◐ 一緒に与えられたプログラムについて。呼び出す側を最初にします。見出しに `RETURNING` のある最初のプログラムは、`cobaltite run` と同じく拒否します（[直し方](../../using/calls.md#a-program-with-returning-which-was-given-first)）。再帰的なプログラム（`RECURSIVE`、Micro Focus では `LOCAL-STORAGE SECTION` を持つものも）は、戻る前に（ほかのプログラムを通しても）再び呼べます。中にプログラム、パラメータ付きの節、`DECLARE` を持つものも同様です。ただしポインタを使うもの、節の `BY REFERENCE` のパラメータを持つものは、インタプリタが拒否するので除きます。ほかのプログラムは、そのように呼ばれうる場合は拒否します。終了コードは `cobaltite run` と同じで、`STOP RUN` を実行したプログラムの値、または呼ばれたプログラムが返した値です。`GOBACK GIVING` か `EXIT PROGRAM GIVING` が `GIVING` のない `CALL` に返すものは、`RETURN-CODE` が `MOVE` として受け取ります（Micro Focus） |
+| プログラムの `ANY LENGTH` 仮引数 | ✘ クラスを書く前に拒否します：`not supported in Java: P, whose length is that of the argument (ANY LENGTH); run and compile have it`。長さを別の引数として渡すか、`OCCURS UNBOUNDED` を使ってください（[説明](../../using/any-length.md)） |
 | ポインタ、`ADDRESS OF`、`SET ADDRESS OF` | ◐ ポインタは数、つまり `cobaltite run` が与えるアドレスなので、表示されるアドレスも同じです ²⁸ |
 | `BY VALUE`、`RETURNING` | ◐ 項目はパラメータと同じ記述が必要。GnuCOBOL では項目付きの `RETURNING` は不可。`OMITTED` ✘。`run` が実行する条件 `IS OMITTED`（HRLHLHPDF60L）と `IS INSTANCE OF`（HRLHLHPDF60M）は、そのページを示して拒否 |
 | Micro Focus のユーザー関数、`FUNCTION-ID` | ✘ `FUNCTION-ID` の行で拒否（[ユーザー関数](../../using/functions.md)） |
@@ -1053,6 +1054,7 @@ COBOL で定義されていないことが二つあり、`cobaltite run` と異�
 | 組込み関数 | ✔ `EXCEPTION-STATUS` と `EXCEPTION-FILE` は不可 |
 | スイッチ | ✔ `compile --switches` で |
 | 定数または英数字項目中の名前による `CALL`、`CANCEL`、`LINKAGE SECTION`、入れ子プログラム、`GLOBAL`、`COMMON`、`INITIAL` | ✔ 一緒にコンパイルされたプログラム、および入力の記述が示すプログラムについて。`BY REFERENCE`、`BY CONTENT`、`BY VALUE`、`OMITTED`、`RETURNING`（Micro Focus の呼び出し規則 1024 でも）、`RECURSIVE`、`LOCAL-STORAGE`、およびプログラムへのポインタによるものも。`run` が実行する条件 `IS OMITTED` は、そのページを示して拒否（HRLHLHPDF60L） |
+| プログラムの `ANY LENGTH` 仮引数 | ✔ `cobaltite run` と同じく、ほかのプログラムから呼ばれるプログラムで使えます（[説明](../../using/any-length.md)） |
 | Micro Focus のユーザー関数、`FUNCTION-ID` | ◐ `run` と同じ：同じソースにあり、プログラムより前にあるもの（[ユーザー関数](../../using/functions.md)） |
 | Micro Focus の `ENTRY` | ◐ `run` と同じで、`USING` 付きも可。拒否するものも同じ（[mfunit.md](../../execution/mfunit.md#entry)） |
 | 順ファイル、行順ファイル、相対ファイル、索引ファイル：`OPEN`、`CLOSE`、`READ`（次、前、キーによる）、`ADVANCING` 付きの `WRITE`、`REWRITE`、`DELETE`、`START`、`UNLOCK` | ✔ Micro Focus の全バージョン（fhform、BKFHFHORGSS004）と GnuCOBOL の `ORGANIZATION RECORD SEQUENTIAL`、GnuCOBOL の `BINARY SEQUENTIAL` と `RECORD BINARY SEQUENTIAL` も。Micro Focus の `BINARY SEQUENTIAL` はレコード順で、`RM"ANSI"` があれば行順です（HRLHLHDRMF01U904）。レベル 1 から 3 にはありません。`LINAGE`、長さが項目にあるレコード、宣言部分（ファイルのプログラムを囲むプログラムの `USE GLOBAL` のものも）、`EXTERNAL` ファイル、`INITIAL` プログラム中のファイルも。名前、FILE STATUS、RELATIVE KEY、レコードの長さが `LINKAGE SECTION` や `LOCAL-STORAGE SECTION` にあるもの、`OCCURS DEPENDING ON` によって移動するもの、またはポインタが示す位置にあるレコードの中にあるものも、インタプリタと同じく、使われるときに見つける |
