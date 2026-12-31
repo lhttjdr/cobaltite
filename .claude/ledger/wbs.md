@@ -14,10 +14,10 @@ Rules:
 
 | Epic | Scope | Slices cut (state) | Next slices to cut | Estimate left |
 | --- | --- | --- | --- | --- |
-| T0918 | audit: XML/JSON, threads, JVM | T1290 threads slice 1 (merged 305) | slices 2-6: XML/JSON, JVM, ... | 20-30 h (to size at cut) |
-| T0955 | Pro*COBOL SQL points settled by examples | T1289 SELECT INTO host tables slice 1 (ready-to-merge) | slices 2-4, USQ053 point | ~12 h |
-| T1156 | shared storage: overlap rule, one root | T1256 (305), T1287 slice 2a (ready-to-merge) | slices 2b, 3 | ~8 h |
-| T1181 | Hitachi execution rules after T1251 | T1251 lines 7+8 slice 1 (ready-to-merge) | slices S2, S3 and the rest (9 slices) | ~20 h |
+| T0918 | audit: XML/JSON, threads, JVM | T1290 threads slice 1 (parent T0918, merged 305) | slices 2-6: XML/JSON, JVM, ... | 20-30 h (to size at cut) |
+| T0955 | Pro*COBOL SQL points settled by examples | T1289 SELECT INTO host tables slice 1 (parent T0955, in next) | slices 2-4, USQ053 point | ~12 h |
+| T1156 | shared storage: overlap rule, one root | T1287 slice 2a (parent T1156, in next) | slices 2b, 3 | ~8 h |
+| T1181 | Hitachi execution rules after T1251 | T1251 lines 7+8 slice 1 (parent T1181, in next) | slices S2, S3 and the rest (9 slices) | ~20 h |
 | T1144 | MF FUNCTION-ID: conditions, EVALUATE, receivers | T1144 slices 1+2 (design), T1292 slices 5+6, T1293 row 287 point | coverage MUF-248 (separate task) | T1144 4.5 + T1292 4 + T1293 2.5 |
 | T1047 | MF FUNCTION-ID: recursion and Java | T1047 S1+S2 (study passed), T1294 S3 Java | MUF-170 RECURSECHECK (needs browser search) | 9.5 + 9 |
 | T1134 | MF CHAIN / CHAINING | T1134 S1 (ready-to-merge) | S1j Java parity, S2 USING forms, S3 analysis/lint, S4 evidence | ~8 h |
@@ -28,3 +28,20 @@ Rules:
 - T0918, T0955, T1156, T1181: blocked in the task files while the slice table above names the next cut.
 - T1139: design passed; code waits for T1268 in next.
 - T1125: design passed; code review 2 patch not applied.
+
+## Parent-child edges of tasks (the tree table and the gantt tree read `parent:`)
+
+| Parent | Children (T####) |
+| --- | --- |
+| T0918 | T1290 |
+| T0955 | T1289 |
+| T1156 | T1287 |
+| T1181 | T1251 |
+| T1251 | T1291 |
+| T1155 | T1288 |
+| T1223 | T1236 (done), T1286, T1150 |
+| T1187 | T1271 (done), T1262 |
+| T1144 | T1292, T1293 |
+| T1047 | T1294 |
+
+More edges are added when a slice is cut from its parent (the parent is written in the task file's `parent:` at cut time).

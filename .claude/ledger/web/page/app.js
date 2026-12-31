@@ -197,13 +197,12 @@ function wbs(T, S, ui) {
     return `<tr data-id="${esc(t.id)}"><td style="padding-left:${10 + depth * 18}px">${mark}${esc(t.id)}</td>` +
       `<td>${esc(t.short)}${n.length ? ` <small>（${n.length} 个子节点）</small>` : ''}</td>` +
       `<td>${b ? `<span class="${kind}">${b}</span>` : ''}</td>` +
-      `<td>${wbsLine(t)}</td>` +
       `<td class="n">${t.est ? t.est + ' h' : ''}</td>` +
       `<td class="n">${n.length ? sum.toFixed(1) + ' h' : ''}</td>` +
       `<td>${esc(t.deps.join(' '))}</td></tr>` + (collapsed.has(t.id) ? '' : n.map(c => row(c, depth + 1)).join(''));
   };
-  const head = '<thead><tr><th>编号</th><th>内容</th><th>流程状态</th><th>WBS 子任务</th><th class="n">估算</th><th class="n">子项合计</th><th>依赖</th></tr></thead>';
-  return `<p class="note">WBS：史诗 → 子节点（切片/任务）→ 子任务（调查/设计/实装/测试），与甘特图并排看：甘特图是这些子任务在时间轴上的色段。共 ${T.length} 个打开任务（含史诗/分组节点）。</p>` +
+  const head = '<thead><tr><th>编号</th><th>内容</th><th>流程状态</th><th class="n">估算</th><th class="n">子项合计</th><th>依赖</th></tr></thead>';
+  return `<p class="note">任务拆分树（父子关系来自任务文件的 parent:）：父任务一行，其子任务（切片）缩进在下一层，可逐级折叠。各任务的调查/设计/实装/测试子任务见甘特图色段与详情。共 ${T.length} 个打开任务。</p>` +
     `<div class="chart" style="padding:0"><table>${head}<tbody>${roots.map(t => row(t, 0)).join('')}</tbody></table></div>`;
 }
 const MAKE = {kanban, wbs, gantt, burn, table, batches, done, aoe: () => network('aoe'), aov: () => network('aov')};

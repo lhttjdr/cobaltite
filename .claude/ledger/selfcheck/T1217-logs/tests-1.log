@@ -2350,3 +2350,42 @@ test the_recorder_does_not_change_the_run ... ok
 test what_lies_at_the_addresses_of_an_sqlda_is_told ... ok
 test the_record_has_what_is_passed ... ok
 test the_innermost_statement_with_the_name_is_asked ... ok
+test the_graph_has_what_the_runs_show ... ok
+
+test result: ok. 48 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 20.29s
+
+     Running tests/java_names.rs (/home/ubuntu/t/debug/build/cobaltite-cli/15297a3b15e27fcd/out/java_names-15297a3b15e27fcd)
+
+running 2 tests
+test the_guide_on_names_of_classes ... ok
+    Finished `dev` profile [optimized] target(s) in 0.18s
+test programs_and_groups_named_as_classes_of_java ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 14.27s
+
+     Running tests/policy_of_file.rs (/home/ubuntu/t/debug/build/cobaltite-cli/f7b33e827c024e34/out/policy_of_file-f7b33e827c024e34)
+
+running 32 tests
+    Finished `dev` profile [optimized] target(s) in 0.60s
+test letters_of_a_name_in_a_constant_beside_another_point_uca082_udt074 ... ok
+test entry_callback_with_1024_uca021_clentr08 ... ok
+test bytes_of_comp_unpacked_udi016_zms1742952256573 ... ok
+test null_address_is_omitted_uca002 ... ok
+test file_name_with_the_separator_in_a_kanji_ufi015_bkfhfhnameu002 ... ok
+test class_library_in_a_program_and_a_method_uoo060 ... ok
+test convention_1024_uca018_uca021_hhmxchmixl19 ... ok
+test omitted_parameter_passed_on_uca001 ... ok
+test points_which_a_project_can_name ... ok
+test returning_from_a_routine_in_java_uca040_a_2 ... ok
+test returning_from_a_routine_uca040_hrclrhcall6w ... ok
+test run_time_configuration_takes_the_policy_of_the_first_program_urr047_hrrtrhrtcf1t ... ok
+test redefines_past_a_record_with_an_address_udt074_hrlhlhpdf40k ... ok
+test json_of_two_releases_and_external_records_guid_ea039140_hrlhlhclanu005 ... ok
+test the_caller_again_after_a_call_uca001 ... ok
+test the_caller_again_after_a_call_udi016_zms1742952256573 ... ok
+test example_of_the_guide_on_a_pipe_left_open_ufi020_hrlhlhpdfc06 ... ok
+test examples_of_the_guide_on_a_point_for_some_files_ufi038_hrlhlhpdfb03 ... ok
+test the_caller_again_after_a_call_uar013_hrlhlhpdfa02 ... ok
+test digits_beyond_the_picture_uar013_hrlhlhpdfa02_hrlhlhpdf60c ... ok
+test a_pipe_left_open_and_lost_text_ufi020_udi079_hrlhlhpdfc06_hrcdrhcdir4z ... ok
+test places_of_native_ebcdic_udi084_hrlhlhacha01 ... ok
