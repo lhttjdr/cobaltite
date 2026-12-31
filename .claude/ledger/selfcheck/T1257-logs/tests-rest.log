@@ -1,0 +1,388 @@
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 16.04s
+  Executable tests/hitachi_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/c756a0138621f9c1/out/hitachi_cases-c756a0138621f9c1)
+    Finished `test` profile [optimized] target(s) in 0.21s
+     Running tests/hitachi_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/c756a0138621f9c1/out/hitachi_cases-c756a0138621f9c1)
+
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 0.20s
+9 of 181 cases (COBALTITE_CASES)
+test hitachi_cases ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in 9.05s
+
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 4.77s
+  Executable tests/data_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/d0f0d6e191a39988/out/data_cases-d0f0d6e191a39988)
+    Finished `test` profile [optimized] target(s) in 0.21s
+     Running tests/data_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/d0f0d6e191a39988/out/data_cases-d0f0d6e191a39988)
+
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 0.17s
+test the_guide_on_first_values_in_java_hrlhlhpdf40r ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 40 filtered out; finished in 8.27s
+
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 4.31s
+  Executable tests/arithmetic_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/a89942591501e09b/out/arithmetic_cases-a89942591501e09b)
+    Finished `test` profile [optimized] target(s) in 0.18s
+     Running tests/arithmetic_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/a89942591501e09b/out/arithmetic_cases-a89942591501e09b)
+
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 0.17s
+test the_guide_on_other_results has been running for over 60 seconds
+test the_guide_on_other_results ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 17 filtered out; finished in 75.67s
+
+    Finished `test` profile [optimized] target(s) in 0.16s
+     Running unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-runtime/e18dc67d9ac414b8/out/cobaltite_runtime-e18dc67d9ac414b8)
+
+running 301 tests
+test bits::tests::bits_compared_hrlhlhpdf60c ... ok
+test byte_files::tests::failures ... ok
+test byte_files::tests::names ... ok
+test byte_files::tests::the_end_of_the_file ... ok
+test characters_moved::tests::characters_as_numbers_cobc_3_2 ... ok
+test bits::tests::bits_as_characters_hrlhlhpdf80d_hrlhlhpdfa02 ... ok
+test charset::tests::as_ascii_comes_back ... ok
+test collation::tests::places_of_native_ebcdic_hrlhlhacha01 ... ok
+test configuration::tests::a_cobdir_with_several_paths_bb243390046_15153_19 ... ok
+test charset::tests::round_trip ... ok
+test configuration::tests::mainframe_floating_point ... ok
+test charset::tests::characters_of_the_manual ... ok
+test collation::tests::collations_are_saved_with_their_ranges ... ok
+test bits::tests::moves_to_bits_hhptchptip05_hrlhlhpdfa02 ... ok
+test collation::tests::ranges_of_native_ebcdic_hrlhlhacha01 ... ok
+test configuration::tests::where_the_file_is ... ok
+test connection::tests::a_short_record_beside_advancing_hrlhlhpdfc0e ... ok
+test configuration::tests::native_floating_point_hrcdrhcdirbd ... ok
+test current_folder::tests::the_folder_changed_to_has_the_name_of_the_system_hrclrhcall1h ... ok
+test decimal::tests::arithmetic ... ok
+test exact::tests::quotients ... ok
+test file_keys::tests::a_beginning_which_is_cut_or_wrong ... ok
+test file_keys::tests::the_layout_with_a_suppressed_key ... ok
+test edit::tests::symbol_codes ... ok
+test file_keys::tests::the_layout_of_the_design_page ... ok
+test edit::tests::scaling ... ok
+test current_folder::tests::names_of_canonicalize_as_windows_writes_them_hrclrhcall2c ... ok
+test configuration::tests::overridden_by_setenv_bb243390044_15145_51 ... ok
+test collation::tests::positions_of_characters ... ok
+test configuration::tests::command_line_accept ... ok
+test exact::tests::parts ... ok
+test files::tests::a_mapping_file_of_a_variable_counts_from_the_first_folder ... ok
+test configuration::tests::where_the_file_of_cobol_3_2_is_bb243390046_15153_19 ... ok
+test configuration::tests::where_the_file_of_2_1_to_5_0_is_hrrtrhrtcf01 ... ok
+test configuration::tests::date_and_time_of_the_configuration ... ok
+test edit::tests::digits_as_they_stand_hrcdrhcdir2k ... ok
+test decimal::tests::rounding ... ok
+test edit::tests::currency_strings_by_their_bytes_hrlhlhpdf205 ... ok
+test edit::tests::pictures_which_show_a_number_alone_cobc_3_2 ... ok
+test exact::tests::negative_scales ... ok
+test edit::tests::numbers ... ok
+test decimal::tests::more_digits_than_fit ... ok
+test decimal::tests::forms ... ok
+test files::tests::assigned_paths ... ok
+test files::tests::assignment_names_of_ibm ... ok
+test files::tests::device_names_of_micro_focus ... ok
+test files::tests::allocations_of_ibm ... ok
+test files::tests::filename_mapping_of_micro_focus ... ok
+test file_keys::tests::versions_and_files_without_it ... ok
+test file_keys::tests::what_was_written_is_read ... ok
+test files::tests::cobdata ... ok
+test files::tests::files_on_devices ... ok
+test edit::tests::text ... ok
+test files::tests::a_line_which_was_taken_back_is_not_ended_hrcdrhcdir7d ... ok
+test files::tests::mapping_by_version ... ok
+test files::tests::mapping_of_cobol_3_2_bb243390044_15145_51 ... ok
+test files::tests::external_file_mapper ... ok
+test exact::tests::many_digits ... ok
+test files::tests::a_read_only_file_system_hrlhlpdf613u907 ... ok
+test files::tests::mapping_of_2_x_bkfhfhnameu002_bkfhfhnames009 ... ok
+test files::tests::output_of_lists_before_4_0_sp2_fhname ... ok
+test files::tests::places_which_are_no_files_on_disk ... ok
+test files::tests::quotes_and_escapes_of_the_configuration ... ok
+test exact::tests::elementary_functions ... ok
+test files::tests::records_which_close_cannot_write_are_told_once_hrflrhexfh26 ... ok
+test files::tests::the_status_of_a_broken_pipe_hrerrhrerr18 ... ok
+test files::tests::no_name_with_cobdata_hrenrhenvv01_bkfhfhnames005 ... ok
+test files::tests::missing_directories ... ok
+test files::tests::directories ... ok
+test float::tests::conversions ... ok
+test float::tests::limits ... ok
+test float::tests::results_which_are_none ... ok
+test float::tests::functions ... ok
+test files::tests::a_link_to_a_device_is_no_file_on_disk ... ok
+test files::tests::a_part_record_hrlhlpdf613u908 ... ok
+test files::tests::line_ends_by_the_platform ... ok
+test floating::tests::comparison ... ok
+test files::tests::rewritten_lines ... ok
+test float::tests::bytes ... ok
+test floating::tests::as_gnucobol_has_them ... ok
+test floating::tests::exact_values ... ok
+test formatted::tests::finds_the_first_error ... ok
+test floating::tests::nearest_for_micro_focus_hrlhlhdpf60r ... ok
+test floating::tests::those_of_ibm ... ok
+test floating::tests::stored_alike_hrcdrhcdir8r ... ok
+test formatted::tests::knows_the_formats ... ok
+test functions::tests::divisions ... ok
+test functions::tests::numbers_in_text ... ok
+test functions::tests::random_numbers ... ok
+test formatted::tests::writes_dates_and_times ... ok
+test forty::tests::forty_digits ... ok
+test files::tests::lines ... ok
+test forty::tests::powers ... ok
+test byte_files::tests::deny_modes ... ok
+test files::tests::fixed ... ok
+test byte_files::tests::a_file_is_made_written_read_and_closed ... ok
+test files::tests::headed ... ok
+test files::tests::printing ... ok
+test files::tests::pages ... ok
+test files::tests::lines_without_platform_are_refused ... ok
+test files::tests::printing_reports ... ok
+test files::tests::varying ... ok
+test files::tests::mapping_in_bytes_of_the_system_bkfhfhnameu002 ... ok
+test files::tests::a_record_without_advancing_hrlhlhpdfc0e ... ok
+test functions::tests::years ... ok
+test functions::tests::dates ... ok
+test handler::tests::options_of_the_list_hrflrhexfh0p ... ok
+test handler::tests::where_the_file_is_bkfhfhcnfgu002 ... ok
+test headed::tests::padding ... ok
+test json::tests::reads_values ... ok
+test json::tests::writes_strings ... ok
+test json::tests::refuses_others ... ok
+test headed::tests::headers ... ok
+test collation::tests::texts_of_the_point_udi084 ... ok
+test files::tests::mapping_in_bytes_of_the_system_iso_2022_jp_whatwg_12_2_1 ... ok
+test handler::tests::lines_of_the_file_guid_040699e3 ... ok
+test connection::tests::declaratives_of_a_second_open_x3_23_1985_vii_51 ... ok
+test files::tests::a_folder_which_is_not_there_hrerrhrerr0b_hrlhlpdf613u907 ... ok
+test configuration::tests::points_of_the_tuners_of_11_0_hrrtrhrtcf05_hrrtrhrtcf1e_hrrtrhrtcf1t_hrrtrhrtcf0s_hrrtrhrtcf11 ... ok
+test files::tests::a_broken_pipe_is_opened_again_hrerrhrerr18 ... ok
+test files::tests::a_shorter_line_is_filled_ufi009_hrlhlhpdfb05 ... ok
+test configuration::tests::tuners_of_the_configuration_file ... ok
+test files::tests::advanced_lines_of_micro_focus ... ok
+test keyed::tests::gone_without_close ... ok
+test keyed::tests::directories ... ok
+test configuration::tests::tunables_of_cobol_3_2_bb243390046_15153_19 ... ok
+test files::tests::what_cannot_be_put_through_is_taken_back_hrcdrhcdir7d ... ok
+test keyed::tests::a_reader_was_first_hrlhlhcpro01u019 ... ok
+test letters::tests::whether_a_prototype_counts_hrlhlhdpf602 ... ok
+test library::tests::letters ... ok
+test memory::tests::flags ... ok
+test library::tests::a_text_ends_where_it_is_known ... ok
+test memory::tests::negative_size ... ok
+test library::tests::overlap ... ok
+test letters::tests::whether_a_statement_goes_on_hrcdrhcdir1r_hrlhlhclanu005_hrlhlhpdf805 ... ok
+test keyed::tests::other_attributes_hrlhlhpdfa07_hrlhlpdf613u907_hrcdrhcdir3z ... ok
+test keyed::tests::unchecked_keys_of_cobol_3_2_bb243390046_15153_19 ... ok
+test moves::tests::a_range_is_one_question_hrlhlhpdf903 ... ok
+test keyed::tests::uncreated ... ok
+test byte_files::tests::what_no_page_tells_is_refused_before_the_file ... ok
+test library::tests::bits_and_bytes ... ok
+test library::tests::truth_tables ... ok
+test keyed::tests::one_store_of_an_indexed_file_hrlhlhcpro01u019 ... ok
+test keyed::tests::unchecked_keys_hrcdrhcdir3z ... ok
+test files::tests::lines_of_micro_focus ... ok
+test keyed::tests::stopped_between_the_entries_and_the_header_hrlhlhpdfa07 ... ok
+test keyed::tests::lengths_by_vlr ... ok
+test keyed::tests::backwards ... ok
+test moves::tests::displayed ... ok
+test moves::tests::mixed_spaces_hrcdrhcdir2j ... ok
+test moves::tests::displayed_without_a_point ... ok
+test moves::tests::nchar_converting_move_hrlhlhedbc0y ... ok
+test national::tests::comparison ... ok
+test number::tests::bytes ... ok
+test moves::tests::moves ... ok
+test number::tests::adds_with_the_unused_half_byte_of_gnucobol ... ok
+test keyed::tests::a_record_deleted_after_its_read_ufi028_hrlhlhpdfb07_hrlhlhpdf80b ... ok
+test number::tests::unsigned_packed ... ok
+test keyed::tests::indexed ... ok
+test number::tests::not_numeric ... ok
+test number::tests::unpacked_numbers_zms1742952256573 ... ok
+test national::tests::moves ... ok
+test keyed::tests::backwards_for_micro_focus_ufi038_hrlhlhpdfb03_hrlhlpdf613u904_hrlhlpdf613u908 ... ok
+test keyed::tests::room_for_records ... ok
+test keyed::tests::two_descriptions ... ok
+test keyed::tests::relative ... ok
+test keyed::tests::indexed_files_each_as_it_was_ufi024 ... ok
+test moves::tests::relations_in_the_order_of_native_ebcdic_hrcdrhcdir4i ... ok
+test number::tests::what_puts_cut_e_tgrnvvqqi1suyfwfushw ... ok
+test number::tests::decimal_numbers ... ok
+test number::tests::other_signs ... ok
+test keyed::tests::unchecked_keys_of_a_subset_hrcdrhcdir3z ... ok
+test keyed::tests::orders ... ok
+test number::tests::digits_of_characters_hrlhlhpdf40q ... ok
+test number::tests::packed_38_digits_hrlhlhpdf40g ... ok
+test national::tests::numbers ... ok
+test number::tests::sixteen_bytes_without_a_sign_hrlhlhpdf40q ... ok
+test number::tests::the_sign_of_zero_hrlhlhdpf60rs005 ... ok
+test number::tests::digits_lost ... ok
+test number::tests::moves_with_the_unused_half_byte_of_gnucobol ... ok
+test number::tests::the_unused_half_byte_hrlhlhclanu942_hrlhlhdpf60ru033 ... ok
+test number::tests::signs_of_ibm ... ok
+test moves::tests::comparison ... ok
+test one_path::tests::hard_links_are_one_file_hrlhlhcpro01u019 ... ok
+test one_path::tests::output_with_sharing_ufi025_hrlhlhpdfa07 ... ok
+test one_path::tests::a_writer_for_readers_beside_one_which_extends_hrlhlhpdfa07 ... ok
+test one_path::tests::a_lost_lock_keeps_the_run_out ... ok
+test one_path::tests::autolock_shares_all_but_output_hrcdrhcdir1f ... ok
+test one_path::tests::only_readers_share_a_file_hrlhlhpdfa07_bkfhfhshafs002 ... ok
+test national::tests::characters ... ok
+test one_path::tests::sharing_by_the_table_hrlhlhpdfa07_bkfhfhshafs002 ... ok
+test one_path::tests::what_a_file_is_known_by ... ok
+test pattern::tests::trimmed_and_cases ... ok
+test pattern::tests::errors_and_unknowns ... ok
+test performs::tests::ends_of_active_performs ... ok
+test pattern::tests::examples_of_the_manual ... ok
+test output::tests::characters ... ok
+test outside::tests::name_of_a_file_or_that_after_select_hrlhlhpdf209 ... ok
+test record_locks::tests::locks_of_another_run_unit_hrlhlhpdfc0a_ufi036 ... ok
+test pointer::tests::bytes ... ok
+test record_locks::tests::locks_with_doubts_ufi034_ufi035_ufi036 ... ok
+test pointer::tests::free_addresses_are_joined ... ok
+test record_locks::tests::which_read_locks_hrlhlhpdfb03 ... ok
+test pointer::tests::bytes_asked_for_count ... ok
+test outside::tests::a_status_converter_of_the_description_hrcdrhcdir1w ... ok
+test pointer::tests::addresses_are_given_again ... ok
+test performs::tests::kept_frames ... ok
+test rm_statuses::tests::statuses_of_rm_cobol_bkcgcgrmscs003 ... ok
+test rm_statuses::tests::what_the_page_does_not_have ... ok
+test record_locks::tests::sets_of_doubts_for_other_runs_ufi034_ufi035_ufi036 ... ok
+test rm_statuses::tests::a_full_disk_is_a_point_ufi061_bkcgcgrmscs003 ... ok
+test outside::tests::a_status_converter_set_by_a_program_hrcdrhcdir1w ... ok
+test floating::tests::numbers_as_the_client_of_oracle_gives_them_4_5 ... ok
+test run_lock::tests::read_only_is_not_waited_for ... ok
+test run_lock::tests::a_lock_on_a_removed_file_is_lost ... ok
+test run_lock::tests::one_place_for_one_file ... ok
+test run_lock::tests::left_by_a_killed_run ... ok
+test run_lock::tests::free_while_a_process_which_starts_has_the_file ... ok
+test run_lock::tests::asked_whether_another_one_has_it_too ... ok
+test run_lock::tests::a_lost_lock_is_not_had_again ... ok
+test run_lock::tests::replaced_or_as_it_was ... ok
+test programs::tests::entries_by_the_rules_of_the_caller_hrcdrhcdir1r ... ok
+test pointer::tests::held_storage ... ok
+test run_records::tests::records_of_two_runs ... ok
+test run_records::tests::changes_are_counted ... ok
+test run_records::tests::free_while_a_process_which_starts_has_the_file ... ok
+test running::tests::the_running_program_decides ... ok
+test running::tests::the_running_program_has_the_comma ... ok
+test run_records::tests::header_with_a_split_key ... ok
+test run_records::tests::who_is_there ... ok
+test running::tests::the_running_program_has_the_sign_of_zero ... ok
+test screen::gnucobol::tests::places ... ok
+test screen::gnucobol::tests::screens ... ok
+test screen::program::tests::a_chosen_refuse_reaches_the_run ... ok
+test screen::tests::adis_buffers_ask_the_registry_bkciciadiss043 ... ok
+test screen::program::tests::levels_keep_the_policy_of_the_source_file ... ok
+test run_records::tests::a_file_of_a_later_version_stays ... ok
+test run_records::tests::header_with_a_suppressed_key ... ok
+test screen::program::tests::running_points_are_registered ... ok
+test screen::tests::blank_when_zero_in_the_current_field_hrlhlhpdf506 ... ok
+test screen::tests::backspace_takes_from_the_restore_buffer_bkciciadiss043 ... ok
+test screen::program::tests::unsettled_adds_the_registry_to_the_place_bkuiuiwnsys003f003 ... ok
+test screen::tests::doubtful_places_hrlhlhpdf50n_bkciciadiss043 ... ok
+test screen::tests::backspace_in_numbers_bkciciadiss043 ... ok
+test one_path::tests::runs_which_come_at_once_hrlhlhpdfa07_hrcdrhcdir1f ... ok
+test run_records::tests::header_and_entries ... ok
+test screen::program::tests::window_colour_asks_the_registry_bkuiuiwnsys003f003 ... ok
+test screen::gnucobol::tests::numbers ... ok
+test screen::gnucobol::tests::texts ... ok
+test run_records::tests::layouts ... ok
+test screen::tests::places ... ok
+test screen::tests::numbers ... ok
+test screen::tests::the_end_is_filled_from_the_overflow_buffer_bkciciadiss043 ... ok
+test screen::tests::places_in_numbers_bkciciadiss043_uiadis ... ok
+test screen::tests::signs ... ok
+test screen::tests::no_part_of_a_character_stays_in_shift_jis_guid_12d27cd2 ... ok
+test screen::tests::typing_over_fills_the_restore_buffer_bkciciadcfs023 ... ok
+test screen::tests::undo_and_then_backspace_bkciciadiss043 ... ok
+test shared::tests::only_a_shared_byte_counts ... ok
+test screen::tests::undo_of_a_line_bkciciadiss043 ... ok
+test screen::tests::other_fields_and_earlier_accepts_bkciciadiss043 ... ok
+test screen::tests::several_fields ... ok
+test screen::tests::looks ... ok
+test screen::tests::typed_spaces_with_prompt_hrlhlhpdf50n_uiadcf ... ok
+test screen::tests::texts ... ok
+test sorting::tests::sort_return_when_none_is_left_hrlhlhpdfc04 ... ok
+test text::tests::regions ... ok
+test statements::tests::parts_which_leave_their_item_hrlhlhexam04_hrcdrhcdir6q ... ok
+test sorting::tests::after_use_procedures_of_sort_hrlhlhpdfc04 ... ok
+test text::tests::trailing_by_phrase_as_cobc_3_2 ... ok
+test text::tests::inspecting ... ok
+test undefined::tests::status_of_a_routine_uca051_uca053 ... ok
+test undefined::tests::carried_marks ... ok
+test undefined::tests::code_of_a_function_and_that_of_its_unit ... ok
+test whole_files::tests::details_of_a_file ... ok
+test undefined::tests::untold_until_it_gets_a_value_uxj032 ... ok
+test statements::tests::places_outside_a_table_hrcdrhcdir1h ... ok
+test undefined::tests::relative_key_after_a_locked_record_ufi037_hrlhlhpdfb03 ... ok
+test text::tests::pieces ... ok
+test screen::tests::end_with_characters_of_several_bytes_bkciciadiss043 ... ok
+test screen::tests::texts_in_the_encoding_of_the_source_guid_12d27cd2 ... ok
+test screen::tests::what_does_not_fit_gives_spaces_bkciciadiss043 ... ok
+test sorting::tests::a_sort_asks_if_some_pair_is_undecided_hrcdrhcdir4i ... ok
+test run_records::tests::many_at_the_gate ... ok
+test one_path::tests::two_names_of_a_file_in_two_runs_hrlhlhpdfb03_hrlhlhpdfa07 ... ok
+test run_lock::tests::removed_while_others_take_it ... ok
+test formatted::tests::reads_what_it_writes ... ok
+test one_path::tests::sequential_file_without_a_lock_hrlhlhpdf209 ... ok
+test run_lock::tests::free_after_a_moment ... ok
+test one_path::tests::one_which_fails_keeps_nobody_out_hrlhlhpdfa07 ... ok
+test run_lock::tests::no_lock_can_be_made ... ok
+test run_lock::tests::alone_or_with_readers ... ok
+test one_path::tests::files_of_one_run_have_the_lock_together_ufi024 ... ok
+test functions::tests::wrong_characters ... ok
+test one_path::tests::the_look_for_marks_waits_for_the_gate_ufi025_hrlhlhpdfa07 ... ok
+test one_path::tests::sequential_records_of_two_runs_hrlhlhpdfa07_hrlhlhpdfb03_hrlhlhpdf409 ... ok
+test one_path::tests::sequential_reader_beside_a_writer_hrlhlhpdfa07 ... ok
+test one_path::tests::sequential_file_of_two_runs_hrlhlhpdf209_hrlhlhpdfa07_hrlhlhpdf611 ... ok
+test one_path::tests::two_runs_by_the_table_hrlhlhpdfa07_hrcdrhcdir1f_bkfhfhshafs012 ... ok
+test one_path::tests::sequential_file_for_one_run_hrlhlhpdf209_hrlhlhpdfa07 ... ok
+test one_path::tests::a_gate_which_stays_closed_hrlhlhpdfa07 ... ok
+
+test result: ok. 301 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.51s
+
+     Running tests/library_reads.rs (/home/ubuntu/t/debug/build/cobaltite-runtime/c26272c133d187e4/out/library_reads-c26272c133d187e4)
+
+running 2 tests
+test the_table_of_parameters_has_the_bytes_which_are_used_hrclrhcall53_hrclrhcall57 ... ok
+test the_bytes_which_each_routine_asks_for_hrclrhcall57_hrclrhcall53_hrclrhcall3k ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running tests/xml.rs (/home/ubuntu/t/debug/build/cobaltite-runtime/9d985766267a7998/out/xml-9d985766267a7998)
+
+running 7 tests
+test simple_document ... ok
+test mismatch ... ok
+test segments ... ok
+test namespaces ... ok
+test not_well_formed ... ok
+test all_kinds ... ok
+test writes ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests cobaltite_runtime
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+    Finished `test` profile [optimized] target(s) in 5.33s
+  Executable tests/files_and_calls.rs (/home/ubuntu/t/debug/build/cobaltite-java/2c39c72b35aa13f9/out/files_and_calls-2c39c72b35aa13f9)
+    Finished `test` profile [optimized] target(s) in 0.19s
+     Running tests/files_and_calls.rs (/home/ubuntu/t/debug/build/cobaltite-java/2c39c72b35aa13f9/out/files_and_calls-2c39c72b35aa13f9)
+
+running 1 test
+test a_short_record_of_the_program_around_gives_its_area_hrlhlhpdfc0e ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 45 filtered out; finished in 10.16s
+
+==REST-DONE
+pool-run: sccache: Compile requests 8 Cache hits 3 Cache misses 0 Non-cacheable calls 5 
+exit=0

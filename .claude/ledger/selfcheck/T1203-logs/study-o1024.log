@@ -1,0 +1,1149 @@
+== o1024/c-address.run
+status 1
+p1024/c-address.cbl:8:10: not supported: RETURNING ADDRESS OF L with the call convention 1024, by which its item is the first parameter (HHMXCHMIXL19), as an address comes back in the system area (HRLHLHPDF804) (UCA020 unspecified.calls.returning-address-1024-mf, unknown: RETURNING or GIVING ADDRESS OF in a CALL with the call convention 1024 is not settled by the manuals (searched: docs/evidence/README.md#micro-focus-call-convention-1024-t0595-2026-12-26: the program which is called giv== o1024/c-byval.run
+status 0
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+008+0000000007
+== o1024/c-cancel.run
+status 0
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+001
+001
+== o1024/c-depth2.run
+status 0
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+043
+== o1024/c-element.run
+status 0
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+000042000
+== o1024/c-exception.run
+status 0
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+YES042
+NO
+== o1024/c-exitprog.run
+status 0
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+042
+== o1024/c-from-outside.run
+status 0
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+O
+NO
+== o1024/c-giving.run
+status 0
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+042
+== o1024/c-global-item.run
+status 0
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+042
+043
+== o1024/c-global-subscript.run
+status 0
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+3000042000
+== o1024/c-gobackgiving.run
+status 1
+p1024/c-gobackgiving.cbl:15:28: a program with RETURNING in its header cannot give back anything else
+== o1024/c-header-element-of-group.run
+status 0
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+042007
+== o1024/c-header-external-target.run
+status 0
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+042
+== o1024/c-header-level05.run
+status 1
+n1024/c-header-level05.cbl:14:20: R after RETURNING must have level 01 or 77, and no REDEFINES
+n1024/c-header-level05.cbl:15:12: not supported: R, as it does not have storage of its own, nor is it a parameter
+== o1024/c-header-level77.run
+status 0
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+042
+== o1024/c-header-parameter-same.run
+status 1
+n1024/c-header-parameter-same.cbl:14:26: R cannot be a parameter and after RETURNING
+== o1024/c-header-redefines.run
+status 1
+n1024/c-header-redefines.cbl:14:20: R after RETURNING must have level 01 or 77, and no REDEFINES
+n1024/c-header-redefines.cbl:15:12: not supported: R, as it does not have storage of its own, nor is it a parameter
+== o1024/c-header-working-storage.run
+status 1
+n1024/c-header-working-storage.cbl:14:30: R is not in the LINKAGE SECTION
+== o1024/c-initial.run
+status 0
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+001001
+== o1024/c-item.run
+status 0
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+042
+== o1024/c-kind-any.run
+status 1
+p1024/c-kind-any.cbl:13:1: not supported: R, whose length is that of the argument (ANY LENGTH), which Cobaltite does not take yet
+p1024/c-kind-any.cbl:13:1: not supported: 01 R PIC X ANY LENGTH., as it does not have storage of its own, nor is it a parameter
+p1024/c-kind-any.cbl:15:15: not supported: R, as it does not have storage of its own, nor is it a parameter
+== o1024/c-kind-comp5.run
+status 0
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+-0000000007
+== o1024/c-kind-edited.run
+status 1
+n1024/c-kind-edited.cbl:13:1: R after RETURNING in the PROCEDURE DIVISION header, which is not a number: without DIALECT"RM" that is not permitted unless there is a prototype that specifies the call convention 1024 (sjz1742952238557), and this source has none of S
+== o1024/c-kind-float.run
+status 0
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+ .150000000000000000E 01
+== o1024/c-kind-group4.run
+status 1
+n1024/c-kind-group4.cbl:13:1: R after RETURNING in the PROCEDURE DIVISION header, which is not a number: without DIALECT"RM" that is not permitted unless there is a prototype that specifies the call convention 1024 (sjz1742952238557), and this source has none of S
+== o1024/c-kind-group.run
+status 1
+p1024/c-kind-group.cbl:13:1: R after RETURNING in the PROCEDURE DIVISION header, which is not a number: without DIALECT"RM" that is not permitted unless there is a prototype that specifies the call convention 1024 (sjz1742952238557), and this source has none of S
+== o1024/c-kind-justified.run
+status 1
+n1024/c-kind-justified.cbl:13:1: R after RETURNING in the PROCEDURE DIVISION header, which is not a number: without DIALECT"RM" that is not permitted unless there is a prototype that specifies the call convention 1024 (sjz1742952238557), and this source has none of S
+== o1024/c-kind-nat.run
+status 1
+p1024/c-kind-nat.cbl:6:1: not supported: A has DBCS characters, as on UNIX the page of DBCS gives NODBCS as the default (HRCDRHCDIR2I), but DIALECT"MF", the default dialect, sets DBCS"3" (HRCDRHCDIR2P, HRCDRHCDIRB7): give DBCS or NODBCS in the program, DBCS"3" if it is to have PIC N, PIC G and DBCS literals (UDI007 unspecified.directives.dbcs-default-2x, unknown: the level of DBCS of a program which gives neither DBCS nor NODBCS, with Visual COBOL and Enterprise Developer 2.1 to 4.0 and== o1024/c-kind-num.run
+status 0
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+042
+== o1024/c-kind-object.run
+status 0
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+null
+== o1024/c-kind-odo4.run
+status 1
+n1024/c-kind-odo4.cbl:13:45: not supported: D, as it does not have storage of its own, nor is it a parameter
+== o1024/c-kind-odo.run
+status 1
+p1024/c-kind-odo.cbl:13:13: R after RETURNING in the PROCEDURE DIVISION header, which is not a number: without DIALECT"RM" that is not permitted unless there is a prototype that specifies the call convention 1024 (sjz1742952238557), and this source has none of S
+== o1024/c-kind-packed2.run
+status 0
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+00007
+== o1024/c-kind-packed.run
+status 1
+p1024/c-kind-packed.cbl:8:30: not supported: DISPLAY of A, as it is not known what is shown of COMP-3 with a sign (the rule run.display-numbers)
+== o1024/c-kind-pic-a.run
+status 1
+n1024/c-kind-pic-a.cbl:13:1: R after RETURNING in the PROCEDURE DIVISION header, which is not a number: without DIALECT"RM" that is not permitted unless there is a prototype that specifies the call convention 1024 (sjz1742952238557), and this source has none of S
+== o1024/c-kind-pointer.run
+status 0
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+ptr
+== o1024/c-kind-x.run
+status 1
+p1024/c-kind-x.cbl:13:1: R after RETURNING in the PROCEDURE DIVISION header, which is not a number: without DIALECT"RM" that is not permitted unless there is a prototype that specifies the call convention 1024 (sjz1742952238557), and this source has none of S
+== o1024/c-local-recursive.run
+status 0
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+00120
+== o1024/c-longer.run
+status 1
+p1024/c-longer.cbl:13:1: R after RETURNING in the PROCEDURE DIVISION header, which is not a number: without DIALECT"RM" that is not permitted unless there is a prototype that specifies the call convention 1024 (sjz1742952238557), and this source has none of S
+== o1024/c-never.run
+status 0
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+001
+== o1024/c-noaddress.run
+status 1
+p1024/c-noaddress.cbl:15:1: R after RETURNING in the PROCEDURE DIVISION header, which is not a number: without DIALECT"RM" that is not permitted unless there is a prototype that specifies the call convention 1024 (sjz1742952238557), and this source has none of S
+== o1024/c-noheader.run
+status 3
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+p1024/c-noheader.cbl:8:1: not supported: S is called with the call convention 1024, by which the first parameter is always the item of RETURNING (HHMXCHMIXL19): the CALL has A after RETURNING, but the PROCEDURE DIVISION which it calls has no RETURNING (UCA018 unspecified.calls.returning-in-on== o1024/c-none.run
+status 3
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+p1024/c-none.cbl:8:1: not supported: S is called with the call convention 1024, by which the first parameter is always the item of RETURNING (HHMXCHMIXL19): its PROCEDURE DIVISION has RETURNING, but the CALL has none (UCA018 unspecified.calls.returning-in-one-program-1024-mf, unknown: a CALL == o1024/c-omitted.run
+status 1
+n1024/c-omitted.cbl:14:26: not supported: OPTIONAL P
+n1024/c-omitted.cbl:15:25: not supported: R, as it does not have storage of its own, nor is it a parameter
+n1024/c-omitted.cbl:15:4: P is not a formal parameter of this program, which the data-name of the omitted-argument condition P OMITTED has to be (HRLHLHPDF60L, syntax rule 1)
+== o1024/c-part.run
+status 1
+p1024/c-part.cbl:13:1: R after RETURNING in the PROCEDURE DIVISION header, which is not a number: without DIALECT"RM" that is not permitted unless there is a prototype that specifies the call convention 1024 (sjz1742952238557), and this source has none of S
+== o1024/c-pointercall.run
+status 3
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+p1024/c-pointercall.cbl:8:1: not supported: the address of S, which is in another program
+== o1024/c-read.run
+status 0
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+002
+== o1024/c-recursive.run
+status 0
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+00120
+== o1024/c-redef.run
+status 0
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+123
+== o1024/c-returned-global.run
+status 0
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+042
+== o1024/c-same-name.run
+status 0
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+042
+== o1024/c-same.run
+status 0
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+003
+== o1024/c-shorter.run
+status 1
+p1024/c-shorter.cbl:13:1: R after RETURNING in the PROCEDURE DIVISION header, which is not a number: without DIALECT"RM" that is not permitted unless there is a prototype that specifies the call convention 1024 (sjz1742952238557), and this source has none of S
+== o1024/c-sister-common.run
+status 0
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+043
+== o1024/c-sister-plain.run
+status 3
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+p1024/c-sister-plain.cbl:17:1: there is no program "S2"
+== o1024/c-stop.run
+status 0
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+042
+== o1024/c-twice.run
+status 0
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+001002
+== o1024/c-uncalled.run
+status 0
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+001
+== o1024/c-using.run
+status 0
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+008008
+== o1024/s-address.run
+status 1
+p1024/s-address.cbl:8:10: not supported: RETURNING ADDRESS OF L with the call convention 1024, by which its item is the first parameter (HHMXCHMIXL19), as an address comes back in the system area (HRLHLHPDF804) (UCA020 unspecified.calls.returning-address-1024-mf, unknown: RETURNING or GIVING ADDRESS OF in a CALL with the call convention 1024 is not settled by the manuals (searched: docs/evidence/README.md#micro-focus-call-convention-1024-t0595-2026-12-26: the program which is called giv== o1024/s-byval.run
+status 0
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+008+0000000007
+== o1024/s-cancel.run
+status 0
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+001
+001
+== o1024/s-element.run
+status 0
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+000042000
+== o1024/s-exception.run
+status 0
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+YES042
+NO
+== o1024/s-exitprog.run
+status 0
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+042
+== o1024/s-giving.run
+status 0
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+042
+== o1024/s-gobackgiving.run
+status 1
+p1024/s-gobackgiving.cbl:16:28: a program with RETURNING in its header cannot give back anything else
+== o1024/s-header-element-of-group.run
+status 0
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+042007
+== o1024/s-header-external-target.run
+status 0
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+042
+== o1024/s-header-level05.run
+status 1
+n1024/s-header-level05.cbl:15:20: R after RETURNING must have level 01 or 77, and no REDEFINES
+n1024/s-header-level05.cbl:16:12: not supported: R, as it does not have storage of its own, nor is it a parameter
+== o1024/s-header-level77.run
+status 0
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+042
+== o1024/s-header-parameter-same.run
+status 1
+n1024/s-header-parameter-same.cbl:15:26: R cannot be a parameter and after RETURNING
+== o1024/s-header-redefines.run
+status 1
+n1024/s-header-redefines.cbl:15:20: R after RETURNING must have level 01 or 77, and no REDEFINES
+n1024/s-header-redefines.cbl:16:12: not supported: R, as it does not have storage of its own, nor is it a parameter
+== o1024/s-header-working-storage.run
+status 1
+n1024/s-header-working-storage.cbl:15:30: R is not in the LINKAGE SECTION
+== o1024/s-initial.run
+status 0
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+001001
+== o1024/s-item.run
+status 0
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+042
+== o1024/s-kind-any.run
+status 1
+p1024/s-kind-any.cbl:14:1: not supported: R, whose length is that of the argument (ANY LENGTH), which Cobaltite does not take yet
+p1024/s-kind-any.cbl:14:1: not supported: 01 R PIC X ANY LENGTH., as it does not have storage of its own, nor is it a parameter
+p1024/s-kind-any.cbl:16:15: not supported: R, as it does not have storage of its own, nor is it a parameter
+== o1024/s-kind-comp5.run
+status 0
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+-0000000007
+== o1024/s-kind-edited.run
+status 1
+n1024/s-kind-edited.cbl:14:1: R after RETURNING in the PROCEDURE DIVISION header, which is not a number: without DIALECT"RM" that is not permitted unless there is a prototype that specifies the call convention 1024 (sjz1742952238557), and this source has none of S
+== o1024/s-kind-float.run
+status 0
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+ .150000000000000000E 01
+== o1024/s-kind-group4.run
+status 1
+n1024/s-kind-group4.cbl:14:1: R after RETURNING in the PROCEDURE DIVISION header, which is not a number: without DIALECT"RM" that is not permitted unless there is a prototype that specifies the call convention 1024 (sjz1742952238557), and this source has none of S
+== o1024/s-kind-group.run
+status 1
+p1024/s-kind-group.cbl:14:1: R after RETURNING in the PROCEDURE DIVISION header, which is not a number: without DIALECT"RM" that is not permitted unless there is a prototype that specifies the call convention 1024 (sjz1742952238557), and this source has none of S
+== o1024/s-kind-justified.run
+status 1
+n1024/s-kind-justified.cbl:14:1: R after RETURNING in the PROCEDURE DIVISION header, which is not a number: without DIALECT"RM" that is not permitted unless there is a prototype that specifies the call convention 1024 (sjz1742952238557), and this source has none of S
+== o1024/s-kind-nat.run
+status 1
+p1024/s-kind-nat.cbl:6:1: not supported: A has DBCS characters, as on UNIX the page of DBCS gives NODBCS as the default (HRCDRHCDIR2I), but DIALECT"MF", the default dialect, sets DBCS"3" (HRCDRHCDIR2P, HRCDRHCDIRB7): give DBCS or NODBCS in the program, DBCS"3" if it is to have PIC N, PIC G and DBCS literals (UDI007 unspecified.directives.dbcs-default-2x, unknown: the level of DBCS of a program which gives neither DBCS nor NODBCS, with Visual COBOL and Enterprise Developer 2.1 to 4.0 and== o1024/s-kind-num.run
+status 0
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+042
+== o1024/s-kind-object.run
+status 0
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+null
+== o1024/s-kind-odo4.run
+status 1
+n1024/s-kind-odo4.cbl:14:45: not supported: D, as it does not have storage of its own, nor is it a parameter
+== o1024/s-kind-odo.run
+status 1
+p1024/s-kind-odo.cbl:14:13: R after RETURNING in the PROCEDURE DIVISION header, which is not a number: without DIALECT"RM" that is not permitted unless there is a prototype that specifies the call convention 1024 (sjz1742952238557), and this source has none of S
+== o1024/s-kind-packed2.run
+status 0
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+00007
+== o1024/s-kind-packed.run
+status 1
+p1024/s-kind-packed.cbl:8:30: not supported: DISPLAY of A, as it is not known what is shown of COMP-3 with a sign (the rule run.display-numbers)
+== o1024/s-kind-pic-a.run
+status 1
+n1024/s-kind-pic-a.cbl:14:1: R after RETURNING in the PROCEDURE DIVISION header, which is not a number: without DIALECT"RM" that is not permitted unless there is a prototype that specifies the call convention 1024 (sjz1742952238557), and this source has none of S
+== o1024/s-kind-pointer.run
+status 0
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+ptr
+== o1024/s-kind-x.run
+status 1
+p1024/s-kind-x.cbl:14:1: R after RETURNING in the PROCEDURE DIVISION header, which is not a number: without DIALECT"RM" that is not permitted unless there is a prototype that specifies the call convention 1024 (sjz1742952238557), and this source has none of S
+== o1024/s-local-recursive.run
+status 0
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+00120
+== o1024/s-longer.run
+status 1
+p1024/s-longer.cbl:14:1: R after RETURNING in the PROCEDURE DIVISION header, which is not a number: without DIALECT"RM" that is not permitted unless there is a prototype that specifies the call convention 1024 (sjz1742952238557), and this source has none of S
+== o1024/s-never.run
+status 0
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+001
+== o1024/s-noaddress.run
+status 1
+p1024/s-noaddress.cbl:16:1: R after RETURNING in the PROCEDURE DIVISION header, which is not a number: without DIALECT"RM" that is not permitted unless there is a prototype that specifies the call convention 1024 (sjz1742952238557), and this source has none of S
+== o1024/s-noheader.run
+status 3
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+p1024/s-noheader.cbl:8:1: not supported: S is called with the call convention 1024, by which the first parameter is always the item of RETURNING (HHMXCHMIXL19): the CALL has A after RETURNING, but the PROCEDURE DIVISION which it calls has no RETURNING (UCA018 unspecified.calls.returning-in-on== o1024/s-none.run
+status 3
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+p1024/s-none.cbl:8:1: not supported: S is called with the call convention 1024, by which the first parameter is always the item of RETURNING (HHMXCHMIXL19): its PROCEDURE DIVISION has RETURNING, but the CALL has none (UCA018 unspecified.calls.returning-in-one-program-1024-mf, unknown: a CALL == o1024/s-omitted.run
+status 1
+n1024/s-omitted.cbl:15:26: not supported: OPTIONAL P
+n1024/s-omitted.cbl:16:25: not supported: R, as it does not have storage of its own, nor is it a parameter
+n1024/s-omitted.cbl:16:4: P is not a formal parameter of this program, which the data-name of the omitted-argument condition P OMITTED has to be (HRLHLHPDF60L, syntax rule 1)
+== o1024/s-part.run
+status 1
+p1024/s-part.cbl:14:1: R after RETURNING in the PROCEDURE DIVISION header, which is not a number: without DIALECT"RM" that is not permitted unless there is a prototype that specifies the call convention 1024 (sjz1742952238557), and this source has none of S
+== o1024/s-pointercall.run
+status 0
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+042
+== o1024/s-read.run
+status 0
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+002
+== o1024/s-recursive.run
+status 0
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+00120
+== o1024/s-redef.run
+status 0
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+123
+== o1024/s-returned-global.run
+status 0
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+042
+== o1024/s-same.run
+status 0
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+003
+== o1024/s-shorter.run
+status 1
+p1024/s-shorter.cbl:14:1: R after RETURNING in the PROCEDURE DIVISION header, which is not a number: without DIALECT"RM" that is not permitted unless there is a prototype that specifies the call convention 1024 (sjz1742952238557), and this source has none of S
+== o1024/s-sister.run
+status 0
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+043
+== o1024/s-stop.run
+status 0
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+042
+== o1024/s-twice.run
+status 0
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+001002
+== o1024/s-using.run
+status 0
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+008008
+== o1024/c-address.comp
+p1024/c-address.cbl:8:10: not supported: RETURNING ADDRESS OF L with the call convention 1024, by which its item is the first parameter (HHMXCHMIXL19), as an address comes back in the system area (HRLHLHPDF804) (UCA020 unspecified.calls.returning-address-1024-mf, unknown: RETURNING or GIVING ADDRESS OF in a CALL with the call convention 1024 is not settled by the manuals (searched: docs/evidence/README.md#micro-focus-call-convention-1024-t0595-2026-12-26: the program which is called gives the ad== o1024/c-byval.comp
+status 0
+008+0000000007
+== o1024/c-cancel.comp
+status 0
+001
+001
+== o1024/c-depth2.comp
+status 0
+043
+== o1024/c-element.comp
+status 0
+000042000
+== o1024/c-exception.comp
+status 0
+YES042
+NO
+== o1024/c-exitprog.comp
+status 0
+042
+== o1024/c-from-outside.comp
+status 0
+O
+NO
+== o1024/c-giving.comp
+status 0
+042
+== o1024/c-global-item.comp
+status 0
+042
+043
+== o1024/c-global-subscript.comp
+status 0
+3000042000
+== o1024/c-gobackgiving.comp
+p1024/c-gobackgiving.cbl:15:28: a program with RETURNING in its header cannot give back anything else
+refused
+== o1024/c-header-element-of-group.comp
+status 0
+042007
+== o1024/c-header-external-target.comp
+status 0
+042
+== o1024/c-header-level05.comp
+n1024/c-header-level05.cbl:14:20: R after RETURNING must have level 01 or 77, and no REDEFINES
+n1024/c-header-level05.cbl:15:12: not supported: R, as it does not have storage of its own, nor is it a parameter
+refused
+== o1024/c-header-level77.comp
+status 0
+042
+== o1024/c-header-parameter-same.comp
+n1024/c-header-parameter-same.cbl:14:26: R cannot be a parameter and after RETURNING
+refused
+== o1024/c-header-redefines.comp
+n1024/c-header-redefines.cbl:14:20: R after RETURNING must have level 01 or 77, and no REDEFINES
+n1024/c-header-redefines.cbl:15:12: not supported: R, as it does not have storage of its own, nor is it a parameter
+refused
+== o1024/c-header-working-storage.comp
+n1024/c-header-working-storage.cbl:14:30: R is not in the LINKAGE SECTION
+refused
+== o1024/c-initial.comp
+status 0
+001001
+== o1024/c-item.comp
+status 0
+042
+== o1024/c-kind-any.comp
+p1024/c-kind-any.cbl:13:1: not supported: R, whose length is that of the argument (ANY LENGTH), which Cobaltite does not take yet
+p1024/c-kind-any.cbl:13:1: not supported: 01 R PIC X ANY LENGTH., as it does not have storage of its own, nor is it a parameter
+p1024/c-kind-any.cbl:15:15: not supported: R, as it does not have storage of its own, nor is it a parameter
+refused
+== o1024/c-kind-comp5.comp
+status 0
+-0000000007
+== o1024/c-kind-edited.comp
+n1024/c-kind-edited.cbl:13:1: R after RETURNING in the PROCEDURE DIVISION header, which is not a number: without DIALECT"RM" that is not permitted unless there is a prototype that specifies the call convention 1024 (sjz1742952238557), and this source has none of S
+refused
+== o1024/c-kind-float.comp
+status 0
+ .150000000000000000E 01
+== o1024/c-kind-group4.comp
+n1024/c-kind-group4.cbl:13:1: R after RETURNING in the PROCEDURE DIVISION header, which is not a number: without DIALECT"RM" that is not permitted unless there is a prototype that specifies the call convention 1024 (sjz1742952238557), and this source has none of S
+refused
+== o1024/c-kind-group.comp
+p1024/c-kind-group.cbl:13:1: R after RETURNING in the PROCEDURE DIVISION header, which is not a number: without DIALECT"RM" that is not permitted unless there is a prototype that specifies the call convention 1024 (sjz1742952238557), and this source has none of S
+refused
+== o1024/c-kind-justified.comp
+n1024/c-kind-justified.cbl:13:1: R after RETURNING in the PROCEDURE DIVISION header, which is not a number: without DIALECT"RM" that is not permitted unless there is a prototype that specifies the call convention 1024 (sjz1742952238557), and this source has none of S
+refused
+== o1024/c-kind-nat.comp
+p1024/c-kind-nat.cbl:6:1: not supported: A has DBCS characters, as on UNIX the page of DBCS gives NODBCS as the default (HRCDRHCDIR2I), but DIALECT"MF", the default dialect, sets DBCS"3" (HRCDRHCDIR2P, HRCDRHCDIRB7): give DBCS or NODBCS in the program, DBCS"3" if it is to have PIC N, PIC G and DBCS literals (UDI007 unspecified.directives.dbcs-default-2x, unknown: the level of DBCS of a program which gives neither DBCS nor NODBCS, with Visual COBOL and Enterprise Developer 2.1 to 4.0 and the prod== o1024/c-kind-num.comp
+status 0
+042
+== o1024/c-kind-object.comp
+status 0
+null
+== o1024/c-kind-odo4.comp
+n1024/c-kind-odo4.cbl:13:45: not supported: D, as it does not have storage of its own, nor is it a parameter
+refused
+== o1024/c-kind-odo.comp
+p1024/c-kind-odo.cbl:13:13: R after RETURNING in the PROCEDURE DIVISION header, which is not a number: without DIALECT"RM" that is not permitted unless there is a prototype that specifies the call convention 1024 (sjz1742952238557), and this source has none of S
+refused
+== o1024/c-kind-packed2.comp
+status 0
+00007
+== o1024/c-kind-packed.comp
+p1024/c-kind-packed.cbl:8:30: not supported: DISPLAY of A, as it is not known what is shown of COMP-3 with a sign (the rule run.display-numbers)
+refused
+== o1024/c-kind-pic-a.comp
+n1024/c-kind-pic-a.cbl:13:1: R after RETURNING in the PROCEDURE DIVISION header, which is not a number: without DIALECT"RM" that is not permitted unless there is a prototype that specifies the call convention 1024 (sjz1742952238557), and this source has none of S
+refused
+== o1024/c-kind-pointer.comp
+status 0
+ptr
+== o1024/c-kind-x.comp
+p1024/c-kind-x.cbl:13:1: R after RETURNING in the PROCEDURE DIVISION header, which is not a number: without DIALECT"RM" that is not permitted unless there is a prototype that specifies the call convention 1024 (sjz1742952238557), and this source has none of S
+refused
+== o1024/c-local-recursive.comp
+status 0
+00120
+== o1024/c-longer.comp
+p1024/c-longer.cbl:13:1: R after RETURNING in the PROCEDURE DIVISION header, which is not a number: without DIALECT"RM" that is not permitted unless there is a prototype that specifies the call convention 1024 (sjz1742952238557), and this source has none of S
+refused
+== o1024/c-never.comp
+status 0
+001
+== o1024/c-noaddress.comp
+p1024/c-noaddress.cbl:15:1: R after RETURNING in the PROCEDURE DIVISION header, which is not a number: without DIALECT"RM" that is not permitted unless there is a prototype that specifies the call convention 1024 (sjz1742952238557), and this source has none of S
+refused
+== o1024/c-noheader.comp
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+p1024/c-noheader.cbl:8:1: not supported when compiling: not supported: S is called with the call convention 1024, by which the first parameter is always the item of RETURNING (HHMXCHMIXL19): the CALL has A after RETURNING, but the PROCEDURE DIVISION which it calls has no RETURNING (UCA018 unspecified.== o1024/c-none.comp
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+p1024/c-none.cbl:8:1: not supported when compiling: not supported: S is called with the call convention 1024, by which the first parameter is always the item of RETURNING (HHMXCHMIXL19): its PROCEDURE DIVISION has RETURNING, but the CALL has none (UCA018 unspecified.calls.returning-in-one-program-1024== o1024/c-omitted.comp
+n1024/c-omitted.cbl:14:26: not supported: OPTIONAL P
+n1024/c-omitted.cbl:15:25: not supported: R, as it does not have storage of its own, nor is it a parameter
+n1024/c-omitted.cbl:15:4: P is not a formal parameter of this program, which the data-name of the omitted-argument condition P OMITTED has to be (HRLHLHPDF60L, syntax rule 1)
+refused
+== o1024/c-part.comp
+p1024/c-part.cbl:13:1: R after RETURNING in the PROCEDURE DIVISION header, which is not a number: without DIALECT"RM" that is not permitted unless there is a prototype that specifies the call convention 1024 (sjz1742952238557), and this source has none of S
+refused
+== o1024/c-pointercall.comp
+status 3
+p1024/c-pointercall.cbl:8:1: not supported: the address of S, which is in another program
+== o1024/c-read.comp
+status 0
+002
+== o1024/c-recursive.comp
+status 0
+00120
+== o1024/c-redef.comp
+status 0
+123
+== o1024/c-returned-global.comp
+status 0
+042
+== o1024/c-same.comp
+status 0
+003
+== o1024/c-same-name.comp
+status 0
+042
+== o1024/c-shorter.comp
+p1024/c-shorter.cbl:13:1: R after RETURNING in the PROCEDURE DIVISION header, which is not a number: without DIALECT"RM" that is not permitted unless there is a prototype that specifies the call convention 1024 (sjz1742952238557), and this source has none of S
+refused
+== o1024/c-sister-common.comp
+status 0
+043
+== o1024/c-sister-plain.comp
+status 3
+p1024/c-sister-plain.cbl:17:1: there is no program "S2"
+== o1024/c-stop.comp
+status 0
+042
+== o1024/c-twice.comp
+status 0
+001002
+== o1024/c-uncalled.comp
+status 0
+001
+== o1024/c-using.comp
+status 0
+008008
+== o1024/s-address.comp
+p1024/s-address.cbl:8:10: not supported: RETURNING ADDRESS OF L with the call convention 1024, by which its item is the first parameter (HHMXCHMIXL19), as an address comes back in the system area (HRLHLHPDF804) (UCA020 unspecified.calls.returning-address-1024-mf, unknown: RETURNING or GIVING ADDRESS OF in a CALL with the call convention 1024 is not settled by the manuals (searched: docs/evidence/README.md#micro-focus-call-convention-1024-t0595-2026-12-26: the program which is called gives the ad== o1024/s-byval.comp
+status 0
+008+0000000007
+== o1024/s-cancel.comp
+status 0
+001
+001
+== o1024/s-element.comp
+status 0
+000042000
+== o1024/s-exception.comp
+status 0
+YES042
+NO
+== o1024/s-exitprog.comp
+status 0
+042
+== o1024/s-giving.comp
+status 0
+042
+== o1024/s-gobackgiving.comp
+p1024/s-gobackgiving.cbl:16:28: a program with RETURNING in its header cannot give back anything else
+refused
+== o1024/s-header-element-of-group.comp
+status 0
+042007
+== o1024/s-header-external-target.comp
+status 0
+042
+== o1024/s-header-level05.comp
+n1024/s-header-level05.cbl:15:20: R after RETURNING must have level 01 or 77, and no REDEFINES
+n1024/s-header-level05.cbl:16:12: not supported: R, as it does not have storage of its own, nor is it a parameter
+refused
+== o1024/s-header-level77.comp
+status 0
+042
+== o1024/s-header-parameter-same.comp
+n1024/s-header-parameter-same.cbl:15:26: R cannot be a parameter and after RETURNING
+refused
+== o1024/s-header-redefines.comp
+n1024/s-header-redefines.cbl:15:20: R after RETURNING must have level 01 or 77, and no REDEFINES
+n1024/s-header-redefines.cbl:16:12: not supported: R, as it does not have storage of its own, nor is it a parameter
+refused
+== o1024/s-header-working-storage.comp
+n1024/s-header-working-storage.cbl:15:30: R is not in the LINKAGE SECTION
+refused
+== o1024/s-initial.comp
+status 0
+001001
+== o1024/s-item.comp
+status 0
+042
+== o1024/s-kind-any.comp
+p1024/s-kind-any.cbl:14:1: not supported: R, whose length is that of the argument (ANY LENGTH), which Cobaltite does not take yet
+p1024/s-kind-any.cbl:14:1: not supported: 01 R PIC X ANY LENGTH., as it does not have storage of its own, nor is it a parameter
+p1024/s-kind-any.cbl:16:15: not supported: R, as it does not have storage of its own, nor is it a parameter
+refused
+== o1024/s-kind-comp5.comp
+status 0
+-0000000007
+== o1024/s-kind-edited.comp
+n1024/s-kind-edited.cbl:14:1: R after RETURNING in the PROCEDURE DIVISION header, which is not a number: without DIALECT"RM" that is not permitted unless there is a prototype that specifies the call convention 1024 (sjz1742952238557), and this source has none of S
+refused
+== o1024/s-kind-float.comp
+status 0
+ .150000000000000000E 01
+== o1024/s-kind-group4.comp
+n1024/s-kind-group4.cbl:14:1: R after RETURNING in the PROCEDURE DIVISION header, which is not a number: without DIALECT"RM" that is not permitted unless there is a prototype that specifies the call convention 1024 (sjz1742952238557), and this source has none of S
+refused
+== o1024/s-kind-group.comp
+p1024/s-kind-group.cbl:14:1: R after RETURNING in the PROCEDURE DIVISION header, which is not a number: without DIALECT"RM" that is not permitted unless there is a prototype that specifies the call convention 1024 (sjz1742952238557), and this source has none of S
+refused
+== o1024/s-kind-justified.comp
+n1024/s-kind-justified.cbl:14:1: R after RETURNING in the PROCEDURE DIVISION header, which is not a number: without DIALECT"RM" that is not permitted unless there is a prototype that specifies the call convention 1024 (sjz1742952238557), and this source has none of S
+refused
+== o1024/s-kind-nat.comp
+p1024/s-kind-nat.cbl:6:1: not supported: A has DBCS characters, as on UNIX the page of DBCS gives NODBCS as the default (HRCDRHCDIR2I), but DIALECT"MF", the default dialect, sets DBCS"3" (HRCDRHCDIR2P, HRCDRHCDIRB7): give DBCS or NODBCS in the program, DBCS"3" if it is to have PIC N, PIC G and DBCS literals (UDI007 unspecified.directives.dbcs-default-2x, unknown: the level of DBCS of a program which gives neither DBCS nor NODBCS, with Visual COBOL and Enterprise Developer 2.1 to 4.0 and the prod== o1024/s-kind-num.comp
+status 0
+042
+== o1024/s-kind-object.comp
+status 0
+null
+== o1024/s-kind-odo4.comp
+n1024/s-kind-odo4.cbl:14:45: not supported: D, as it does not have storage of its own, nor is it a parameter
+refused
+== o1024/s-kind-odo.comp
+p1024/s-kind-odo.cbl:14:13: R after RETURNING in the PROCEDURE DIVISION header, which is not a number: without DIALECT"RM" that is not permitted unless there is a prototype that specifies the call convention 1024 (sjz1742952238557), and this source has none of S
+refused
+== o1024/s-kind-packed2.comp
+status 0
+00007
+== o1024/s-kind-packed.comp
+p1024/s-kind-packed.cbl:8:30: not supported: DISPLAY of A, as it is not known what is shown of COMP-3 with a sign (the rule run.display-numbers)
+refused
+== o1024/s-kind-pic-a.comp
+n1024/s-kind-pic-a.cbl:14:1: R after RETURNING in the PROCEDURE DIVISION header, which is not a number: without DIALECT"RM" that is not permitted unless there is a prototype that specifies the call convention 1024 (sjz1742952238557), and this source has none of S
+refused
+== o1024/s-kind-pointer.comp
+status 0
+ptr
+== o1024/s-kind-x.comp
+p1024/s-kind-x.cbl:14:1: R after RETURNING in the PROCEDURE DIVISION header, which is not a number: without DIALECT"RM" that is not permitted unless there is a prototype that specifies the call convention 1024 (sjz1742952238557), and this source has none of S
+refused
+== o1024/s-local-recursive.comp
+status 0
+00120
+== o1024/s-longer.comp
+p1024/s-longer.cbl:14:1: R after RETURNING in the PROCEDURE DIVISION header, which is not a number: without DIALECT"RM" that is not permitted unless there is a prototype that specifies the call convention 1024 (sjz1742952238557), and this source has none of S
+refused
+== o1024/s-never.comp
+status 0
+001
+== o1024/s-noaddress.comp
+p1024/s-noaddress.cbl:16:1: R after RETURNING in the PROCEDURE DIVISION header, which is not a number: without DIALECT"RM" that is not permitted unless there is a prototype that specifies the call convention 1024 (sjz1742952238557), and this source has none of S
+refused
+== o1024/s-noheader.comp
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+p1024/s-noheader.cbl:8:1: not supported when compiling: not supported: S is called with the call convention 1024, by which the first parameter is always the item of RETURNING (HHMXCHMIXL19): the CALL has A after RETURNING, but the PROCEDURE DIVISION which it calls has no RETURNING (UCA018 unspecified.== o1024/s-none.comp
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+p1024/s-none.cbl:8:1: not supported when compiling: not supported: S is called with the call convention 1024, by which the first parameter is always the item of RETURNING (HHMXCHMIXL19): its PROCEDURE DIVISION has RETURNING, but the CALL has none (UCA018 unspecified.calls.returning-in-one-program-1024== o1024/s-omitted.comp
+n1024/s-omitted.cbl:15:26: not supported: OPTIONAL P
+n1024/s-omitted.cbl:16:25: not supported: R, as it does not have storage of its own, nor is it a parameter
+n1024/s-omitted.cbl:16:4: P is not a formal parameter of this program, which the data-name of the omitted-argument condition P OMITTED has to be (HRLHLHPDF60L, syntax rule 1)
+refused
+== o1024/s-part.comp
+p1024/s-part.cbl:14:1: R after RETURNING in the PROCEDURE DIVISION header, which is not a number: without DIALECT"RM" that is not permitted unless there is a prototype that specifies the call convention 1024 (sjz1742952238557), and this source has none of S
+refused
+== o1024/s-pointercall.comp
+status 0
+042
+== o1024/s-read.comp
+status 0
+002
+== o1024/s-recursive.comp
+status 0
+00120
+== o1024/s-redef.comp
+status 0
+123
+== o1024/s-returned-global.comp
+status 0
+042
+== o1024/s-same.comp
+status 0
+003
+== o1024/s-shorter.comp
+p1024/s-shorter.cbl:14:1: R after RETURNING in the PROCEDURE DIVISION header, which is not a number: without DIALECT"RM" that is not permitted unless there is a prototype that specifies the call convention 1024 (sjz1742952238557), and this source has none of S
+refused
+== o1024/s-sister.comp
+status 0
+043
+== o1024/s-stop.comp
+status 0
+042
+== o1024/s-twice.comp
+status 0
+001002
+== o1024/s-using.comp
+status 0
+008008
+== o1024/c-address.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/c-address.cbl:8:10: not supported: RETURNING ADDRESS OF L with the call convention 1024, by which its item is the first parameter (HHMXCHMIXL19), as an address comes back in the system area (HRLHLHPDF804) (UCA020 unspecified.calls.returning-address-1024-mf, unknown: RETURNING or GIVING ADDRESS OF in a CALL with the call convention 1024 is not settled by the manuals (searched: docs/evidence/README.md#micro-focus-call-convention-1024-t0595-20== o1024/c-byval.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/c-byval.cbl:2:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL only (HRCDRHCDIR2M)
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/c-byval.cbl:9:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL only (HRCDRH== o1024/c-cancel.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/c-cancel.cbl:2:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL only (HRCDRHCDIR2M)
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/c-cancel.cbl:9:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL only (HRCD== o1024/c-depth2.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/c-depth2.cbl:2:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL only (HRCDRHCDIR2M)
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/c-depth2.cbl:9:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL only (HRCD== o1024/c-element.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/c-element.cbl:2:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL only (HRCDRHCDIR2M)
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/c-element.cbl:9:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL only (HR== o1024/c-exception.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/c-exception.cbl:2:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL only (HRCDRHCDIR2M)
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/c-exception.cbl:9:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL only== o1024/c-exitprog.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/c-exitprog.cbl:2:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL only (HRCDRHCDIR2M)
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/c-exitprog.cbl:9:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL only (== o1024/c-from-outside.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/c-from-outside.cbl:2:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL only (HRCDRHCDIR2M)
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/c-from-outside.cbl:10:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COB== o1024/c-giving.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/c-giving.cbl:2:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL only (HRCDRHCDIR2M)
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/c-giving.cbl:9:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL only (HRCD== o1024/c-global-item.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/c-global-item.cbl:2:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL only (HRCDRHCDIR2M)
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/c-global-item.cbl:9:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL == o1024/c-global-subscript.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/c-global-subscript.cbl:2:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL only (HRCDRHCDIR2M)
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/c-global-subscript.cbl:9:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for nat== o1024/c-gobackgiving.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/c-gobackgiving.cbl:15:28: a program with RETURNING in its header cannot give back anything else
+-- java refuses, status 1
+== o1024/c-header-element-of-group.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/n1024/c-header-element-of-group.cbl:2:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL only (HRCDRHCDIR2M)
+/home/demo/.cobaltite/scratch-moved/T1203/n1024/c-header-element-of-group.cbl:9:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAUL== o1024/c-header-external-target.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/n1024/c-header-external-target.cbl:2:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL only (HRCDRHCDIR2M)
+/home/demo/.cobaltite/scratch-moved/T1203/n1024/c-header-external-target.cbl:9:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTC== o1024/c-header-level05.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/n1024/c-header-level05.cbl:14:20: R after RETURNING must have level 01 or 77, and no REDEFINES
+/home/demo/.cobaltite/scratch-moved/T1203/n1024/c-header-level05.cbl:15:12: not supported: R, as it does not have storage of its own, nor is it a parameter
+-- java refuses, status 1
+== o1024/c-header-level77.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/n1024/c-header-level77.cbl:2:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL only (HRCDRHCDIR2M)
+/home/demo/.cobaltite/scratch-moved/T1203/n1024/c-header-level77.cbl:9:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native == o1024/c-header-parameter-same.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/n1024/c-header-parameter-same.cbl:14:26: R cannot be a parameter and after RETURNING
+-- java refuses, status 1
+== o1024/c-header-redefines.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/n1024/c-header-redefines.cbl:14:20: R after RETURNING must have level 01 or 77, and no REDEFINES
+/home/demo/.cobaltite/scratch-moved/T1203/n1024/c-header-redefines.cbl:15:12: not supported: R, as it does not have storage of its own, nor is it a parameter
+-- java refuses, status 1
+== o1024/c-header-working-storage.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/n1024/c-header-working-storage.cbl:14:30: R is not in the LINKAGE SECTION
+-- java refuses, status 1
+== o1024/c-initial.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/c-initial.cbl:2:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL only (HRCDRHCDIR2M)
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/c-initial.cbl:9:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL only (HR== o1024/c-item.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/c-item.cbl:2:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL only (HRCDRHCDIR2M)
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/c-item.cbl:9:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL only (HRCDRHCD== o1024/c-kind-any.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/c-kind-any.cbl:13:1: not supported: R, whose length is that of the argument (ANY LENGTH), which Cobaltite does not take yet
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/c-kind-any.cbl:13:1: not supported: 01 R PIC X ANY LENGTH., as it does not have storage of its own, nor is it a parameter
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/c-kind-any.cbl:15:15: not supported: R, as it does not have storage of its own, nor is it a parameter
+== o1024/c-kind-comp5.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/c-kind-comp5.cbl:2:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL only (HRCDRHCDIR2M)
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/c-kind-comp5.cbl:9:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL on== o1024/c-kind-edited.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/n1024/c-kind-edited.cbl:13:1: R after RETURNING in the PROCEDURE DIVISION header, which is not a number: without DIALECT"RM" that is not permitted unless there is a prototype that specifies the call convention 1024 (sjz1742952238557), and this source has none of S
+-- java refuses, status 1
+== o1024/c-kind-float.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/c-kind-float.cbl:2:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL only (HRCDRHCDIR2M)
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/c-kind-float.cbl:9:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL on== o1024/c-kind-group4.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/n1024/c-kind-group4.cbl:13:1: R after RETURNING in the PROCEDURE DIVISION header, which is not a number: without DIALECT"RM" that is not permitted unless there is a prototype that specifies the call convention 1024 (sjz1742952238557), and this source has none of S
+-- java refuses, status 1
+== o1024/c-kind-group.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/c-kind-group.cbl:13:1: R after RETURNING in the PROCEDURE DIVISION header, which is not a number: without DIALECT"RM" that is not permitted unless there is a prototype that specifies the call convention 1024 (sjz1742952238557), and this source has none of S
+-- java refuses, status 1
+== o1024/c-kind-justified.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/n1024/c-kind-justified.cbl:13:1: R after RETURNING in the PROCEDURE DIVISION header, which is not a number: without DIALECT"RM" that is not permitted unless there is a prototype that specifies the call convention 1024 (sjz1742952238557), and this source has none of S
+-- java refuses, status 1
+== o1024/c-kind-nat.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/c-kind-nat.cbl:6:1: not supported: A has DBCS characters, as on UNIX the page of DBCS gives NODBCS as the default (HRCDRHCDIR2I), but DIALECT"MF", the default dialect, sets DBCS"3" (HRCDRHCDIR2P, HRCDRHCDIRB7): give DBCS or NODBCS in the program, DBCS"3" if it is to have PIC N, PIC G and DBCS literals (UDI007 unspecified.directives.dbcs-default-2x, unknown: the level of DBCS of a program which gives neither DBCS nor NODBCS, with Visual COBO== o1024/c-kind-num.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/c-kind-num.cbl:2:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL only (HRCDRHCDIR2M)
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/c-kind-num.cbl:9:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL only (== o1024/c-kind-object.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/n1024/c-kind-object.cbl:2:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL only (HRCDRHCDIR2M)
+/home/demo/.cobaltite/scratch-moved/T1203/n1024/c-kind-object.cbl:9:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL == o1024/c-kind-odo4.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/n1024/c-kind-odo4.cbl:13:45: not supported: D, as it does not have storage of its own, nor is it a parameter
+-- java refuses, status 1
+== o1024/c-kind-odo.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/c-kind-odo.cbl:13:13: R after RETURNING in the PROCEDURE DIVISION header, which is not a number: without DIALECT"RM" that is not permitted unless there is a prototype that specifies the call convention 1024 (sjz1742952238557), and this source has none of S
+-- java refuses, status 1
+== o1024/c-kind-packed2.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/n1024/c-kind-packed2.cbl:2:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL only (HRCDRHCDIR2M)
+/home/demo/.cobaltite/scratch-moved/T1203/n1024/c-kind-packed2.cbl:9:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBO== o1024/c-kind-packed.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/c-kind-packed.cbl:8:30: not supported: DISPLAY of A, as it is not known what is shown of COMP-3 with a sign (the rule run.display-numbers)
+-- java refuses, status 1
+== o1024/c-kind-pic-a.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/n1024/c-kind-pic-a.cbl:13:1: R after RETURNING in the PROCEDURE DIVISION header, which is not a number: without DIALECT"RM" that is not permitted unless there is a prototype that specifies the call convention 1024 (sjz1742952238557), and this source has none of S
+-- java refuses, status 1
+== o1024/c-kind-pointer.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/c-kind-pointer.cbl:2:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL only (HRCDRHCDIR2M)
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/c-kind-pointer.cbl:11:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COB== o1024/c-kind-x.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/c-kind-x.cbl:13:1: R after RETURNING in the PROCEDURE DIVISION header, which is not a number: without DIALECT"RM" that is not permitted unless there is a prototype that specifies the call convention 1024 (sjz1742952238557), and this source has none of S
+-- java refuses, status 1
+== o1024/c-local-recursive.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/n1024/c-local-recursive.cbl:2:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL only (HRCDRHCDIR2M)
+/home/demo/.cobaltite/scratch-moved/T1203/n1024/c-local-recursive.cbl:9:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for nativ== o1024/c-longer.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/c-longer.cbl:13:1: R after RETURNING in the PROCEDURE DIVISION header, which is not a number: without DIALECT"RM" that is not permitted unless there is a prototype that specifies the call convention 1024 (sjz1742952238557), and this source has none of S
+-- java refuses, status 1
+== o1024/c-never.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/c-never.cbl:2:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL only (HRCDRHCDIR2M)
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/c-never.cbl:9:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL only (HRCDRH== o1024/c-noaddress.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/c-noaddress.cbl:15:1: R after RETURNING in the PROCEDURE DIVISION header, which is not a number: without DIALECT"RM" that is not permitted unless there is a prototype that specifies the call convention 1024 (sjz1742952238557), and this source has none of S
+-- java refuses, status 1
+== o1024/c-noheader.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/c-noheader.cbl:2:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL only (HRCDRHCDIR2M)
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/c-noheader.cbl:9:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL only (== o1024/c-none.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/c-none.cbl:2:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL only (HRCDRHCDIR2M)
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/c-none.cbl:9:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL only (HRCDRHCD== o1024/c-omitted.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/n1024/c-omitted.cbl:14:26: not supported: OPTIONAL P
+/home/demo/.cobaltite/scratch-moved/T1203/n1024/c-omitted.cbl:15:25: not supported: R, as it does not have storage of its own, nor is it a parameter
+/home/demo/.cobaltite/scratch-moved/T1203/n1024/c-omitted.cbl:15:4: P is not a formal parameter of this program, which the data-name of the omitted-argument condition P OMITTED has to be (HRLHLHPDF60L, syntax rule 1)
+-- java refuses, status 1
+== o1024/c-part.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/c-part.cbl:13:1: R after RETURNING in the PROCEDURE DIVISION header, which is not a number: without DIALECT"RM" that is not permitted unless there is a prototype that specifies the call convention 1024 (sjz1742952238557), and this source has none of S
+-- java refuses, status 1
+== o1024/c-pointercall.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/c-pointercall.cbl:2:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL only (HRCDRHCDIR2M)
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/c-pointercall.cbl:9:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL == o1024/c-read.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/c-read.cbl:2:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL only (HRCDRHCDIR2M)
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/c-read.cbl:9:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL only (HRCDRHCD== o1024/c-recursive.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/c-recursive.cbl:2:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL only (HRCDRHCDIR2M)
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/c-recursive.cbl:9:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL only== o1024/c-redef.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/c-redef.cbl:2:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL only (HRCDRHCDIR2M)
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/c-redef.cbl:9:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL only (HRCDRH== o1024/c-returned-global.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/c-returned-global.cbl:2:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL only (HRCDRHCDIR2M)
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/c-returned-global.cbl:9:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for nativ== o1024/c-same.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/c-same.cbl:2:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL only (HRCDRHCDIR2M)
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/c-same.cbl:9:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL only (HRCDRHCD== o1024/c-same-name.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/c-same-name.cbl:2:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL only (HRCDRHCDIR2M)
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/c-same-name.cbl:9:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL only== o1024/c-shorter.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/c-shorter.cbl:13:1: R after RETURNING in the PROCEDURE DIVISION header, which is not a number: without DIALECT"RM" that is not permitted unless there is a prototype that specifies the call convention 1024 (sjz1742952238557), and this source has none of S
+-- java refuses, status 1
+== o1024/c-sister-common.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/c-sister-common.cbl:2:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL only (HRCDRHCDIR2M)
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/c-sister-common.cbl:9:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native CO== o1024/c-sister-plain.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/c-sister-plain.cbl:2:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL only (HRCDRHCDIR2M)
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/c-sister-plain.cbl:9:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBO== o1024/c-stop.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/c-stop.cbl:2:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL only (HRCDRHCDIR2M)
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/c-stop.cbl:9:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL only (HRCDRHCD== o1024/c-twice.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/c-twice.cbl:2:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL only (HRCDRHCDIR2M)
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/c-twice.cbl:9:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL only (HRCDRH== o1024/c-uncalled.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/c-uncalled.cbl:2:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL only (HRCDRHCDIR2M)
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/c-uncalled.cbl:9:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL only (== o1024/c-using.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/c-using.cbl:2:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL only (HRCDRHCDIR2M)
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/c-using.cbl:9:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL only (HRCDRH== o1024/s-address.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/s-address.cbl:8:10: not supported: RETURNING ADDRESS OF L with the call convention 1024, by which its item is the first parameter (HHMXCHMIXL19), as an address comes back in the system area (HRLHLHPDF804) (UCA020 unspecified.calls.returning-address-1024-mf, unknown: RETURNING or GIVING ADDRESS OF in a CALL with the call convention 1024 is not settled by the manuals (searched: docs/evidence/README.md#micro-focus-call-convention-1024-t0595-20== o1024/s-byval.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/s-byval.cbl:2:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL only (HRCDRHCDIR2M)
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/s-byval.cbl:10:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL only (HRCDR== o1024/s-cancel.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/s-cancel.cbl:2:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL only (HRCDRHCDIR2M)
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/s-cancel.cbl:10:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL only (HRC== o1024/s-element.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/s-element.cbl:2:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL only (HRCDRHCDIR2M)
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/s-element.cbl:10:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL only (H== o1024/s-exception.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/s-exception.cbl:2:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL only (HRCDRHCDIR2M)
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/s-exception.cbl:10:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL onl== o1024/s-exitprog.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/s-exitprog.cbl:2:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL only (HRCDRHCDIR2M)
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/s-exitprog.cbl:10:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL only == o1024/s-giving.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/s-giving.cbl:2:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL only (HRCDRHCDIR2M)
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/s-giving.cbl:10:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL only (HRC== o1024/s-gobackgiving.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/s-gobackgiving.cbl:16:28: a program with RETURNING in its header cannot give back anything else
+-- java refuses, status 1
+== o1024/s-header-element-of-group.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/n1024/s-header-element-of-group.cbl:2:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL only (HRCDRHCDIR2M)
+/home/demo/.cobaltite/scratch-moved/T1203/n1024/s-header-element-of-group.cbl:10:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAU== o1024/s-header-external-target.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/n1024/s-header-external-target.cbl:2:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL only (HRCDRHCDIR2M)
+/home/demo/.cobaltite/scratch-moved/T1203/n1024/s-header-external-target.cbl:10:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULT== o1024/s-header-level05.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/n1024/s-header-level05.cbl:15:20: R after RETURNING must have level 01 or 77, and no REDEFINES
+/home/demo/.cobaltite/scratch-moved/T1203/n1024/s-header-level05.cbl:16:12: not supported: R, as it does not have storage of its own, nor is it a parameter
+-- java refuses, status 1
+== o1024/s-header-level77.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/n1024/s-header-level77.cbl:2:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL only (HRCDRHCDIR2M)
+/home/demo/.cobaltite/scratch-moved/T1203/n1024/s-header-level77.cbl:10:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native== o1024/s-header-parameter-same.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/n1024/s-header-parameter-same.cbl:15:26: R cannot be a parameter and after RETURNING
+-- java refuses, status 1
+== o1024/s-header-redefines.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/n1024/s-header-redefines.cbl:15:20: R after RETURNING must have level 01 or 77, and no REDEFINES
+/home/demo/.cobaltite/scratch-moved/T1203/n1024/s-header-redefines.cbl:16:12: not supported: R, as it does not have storage of its own, nor is it a parameter
+-- java refuses, status 1
+== o1024/s-header-working-storage.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/n1024/s-header-working-storage.cbl:15:30: R is not in the LINKAGE SECTION
+-- java refuses, status 1
+== o1024/s-initial.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/s-initial.cbl:2:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL only (HRCDRHCDIR2M)
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/s-initial.cbl:10:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL only (H== o1024/s-item.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/s-item.cbl:2:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL only (HRCDRHCDIR2M)
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/s-item.cbl:10:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL only (HRCDRHC== o1024/s-kind-any.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/s-kind-any.cbl:14:1: not supported: R, whose length is that of the argument (ANY LENGTH), which Cobaltite does not take yet
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/s-kind-any.cbl:14:1: not supported: 01 R PIC X ANY LENGTH., as it does not have storage of its own, nor is it a parameter
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/s-kind-any.cbl:16:15: not supported: R, as it does not have storage of its own, nor is it a parameter
+== o1024/s-kind-comp5.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/s-kind-comp5.cbl:2:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL only (HRCDRHCDIR2M)
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/s-kind-comp5.cbl:10:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL o== o1024/s-kind-edited.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/n1024/s-kind-edited.cbl:14:1: R after RETURNING in the PROCEDURE DIVISION header, which is not a number: without DIALECT"RM" that is not permitted unless there is a prototype that specifies the call convention 1024 (sjz1742952238557), and this source has none of S
+-- java refuses, status 1
+== o1024/s-kind-float.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/s-kind-float.cbl:2:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL only (HRCDRHCDIR2M)
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/s-kind-float.cbl:10:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL o== o1024/s-kind-group4.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/n1024/s-kind-group4.cbl:14:1: R after RETURNING in the PROCEDURE DIVISION header, which is not a number: without DIALECT"RM" that is not permitted unless there is a prototype that specifies the call convention 1024 (sjz1742952238557), and this source has none of S
+-- java refuses, status 1
+== o1024/s-kind-group.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/s-kind-group.cbl:14:1: R after RETURNING in the PROCEDURE DIVISION header, which is not a number: without DIALECT"RM" that is not permitted unless there is a prototype that specifies the call convention 1024 (sjz1742952238557), and this source has none of S
+-- java refuses, status 1
+== o1024/s-kind-justified.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/n1024/s-kind-justified.cbl:14:1: R after RETURNING in the PROCEDURE DIVISION header, which is not a number: without DIALECT"RM" that is not permitted unless there is a prototype that specifies the call convention 1024 (sjz1742952238557), and this source has none of S
+-- java refuses, status 1
+== o1024/s-kind-nat.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/s-kind-nat.cbl:6:1: not supported: A has DBCS characters, as on UNIX the page of DBCS gives NODBCS as the default (HRCDRHCDIR2I), but DIALECT"MF", the default dialect, sets DBCS"3" (HRCDRHCDIR2P, HRCDRHCDIRB7): give DBCS or NODBCS in the program, DBCS"3" if it is to have PIC N, PIC G and DBCS literals (UDI007 unspecified.directives.dbcs-default-2x, unknown: the level of DBCS of a program which gives neither DBCS nor NODBCS, with Visual COBO== o1024/s-kind-num.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/s-kind-num.cbl:2:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL only (HRCDRHCDIR2M)
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/s-kind-num.cbl:10:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL only == o1024/s-kind-object.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/n1024/s-kind-object.cbl:2:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL only (HRCDRHCDIR2M)
+/home/demo/.cobaltite/scratch-moved/T1203/n1024/s-kind-object.cbl:10:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL== o1024/s-kind-odo4.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/n1024/s-kind-odo4.cbl:14:45: not supported: D, as it does not have storage of its own, nor is it a parameter
+-- java refuses, status 1
+== o1024/s-kind-odo.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/s-kind-odo.cbl:14:13: R after RETURNING in the PROCEDURE DIVISION header, which is not a number: without DIALECT"RM" that is not permitted unless there is a prototype that specifies the call convention 1024 (sjz1742952238557), and this source has none of S
+-- java refuses, status 1
+== o1024/s-kind-packed2.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/n1024/s-kind-packed2.cbl:2:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL only (HRCDRHCDIR2M)
+/home/demo/.cobaltite/scratch-moved/T1203/n1024/s-kind-packed2.cbl:10:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COB== o1024/s-kind-packed.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/s-kind-packed.cbl:8:30: not supported: DISPLAY of A, as it is not known what is shown of COMP-3 with a sign (the rule run.display-numbers)
+-- java refuses, status 1
+== o1024/s-kind-pic-a.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/n1024/s-kind-pic-a.cbl:14:1: R after RETURNING in the PROCEDURE DIVISION header, which is not a number: without DIALECT"RM" that is not permitted unless there is a prototype that specifies the call convention 1024 (sjz1742952238557), and this source has none of S
+-- java refuses, status 1
+== o1024/s-kind-pointer.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/s-kind-pointer.cbl:2:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL only (HRCDRHCDIR2M)
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/s-kind-pointer.cbl:12:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COB== o1024/s-kind-x.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/s-kind-x.cbl:14:1: R after RETURNING in the PROCEDURE DIVISION header, which is not a number: without DIALECT"RM" that is not permitted unless there is a prototype that specifies the call convention 1024 (sjz1742952238557), and this source has none of S
+-- java refuses, status 1
+== o1024/s-local-recursive.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/n1024/s-local-recursive.cbl:2:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL only (HRCDRHCDIR2M)
+/home/demo/.cobaltite/scratch-moved/T1203/n1024/s-local-recursive.cbl:10:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for nati== o1024/s-longer.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/s-longer.cbl:14:1: R after RETURNING in the PROCEDURE DIVISION header, which is not a number: without DIALECT"RM" that is not permitted unless there is a prototype that specifies the call convention 1024 (sjz1742952238557), and this source has none of S
+-- java refuses, status 1
+== o1024/s-never.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/s-never.cbl:2:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL only (HRCDRHCDIR2M)
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/s-never.cbl:10:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL only (HRCDR== o1024/s-noaddress.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/s-noaddress.cbl:16:1: R after RETURNING in the PROCEDURE DIVISION header, which is not a number: without DIALECT"RM" that is not permitted unless there is a prototype that specifies the call convention 1024 (sjz1742952238557), and this source has none of S
+-- java refuses, status 1
+== o1024/s-noheader.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/s-noheader.cbl:2:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL only (HRCDRHCDIR2M)
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/s-noheader.cbl:10:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL only == o1024/s-none.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/s-none.cbl:2:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL only (HRCDRHCDIR2M)
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/s-none.cbl:10:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL only (HRCDRHC== o1024/s-omitted.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/n1024/s-omitted.cbl:15:26: not supported: OPTIONAL P
+/home/demo/.cobaltite/scratch-moved/T1203/n1024/s-omitted.cbl:16:25: not supported: R, as it does not have storage of its own, nor is it a parameter
+/home/demo/.cobaltite/scratch-moved/T1203/n1024/s-omitted.cbl:16:4: P is not a formal parameter of this program, which the data-name of the omitted-argument condition P OMITTED has to be (HRLHLHPDF60L, syntax rule 1)
+-- java refuses, status 1
+== o1024/s-part.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/s-part.cbl:14:1: R after RETURNING in the PROCEDURE DIVISION header, which is not a number: without DIALECT"RM" that is not permitted unless there is a prototype that specifies the call convention 1024 (sjz1742952238557), and this source has none of S
+-- java refuses, status 1
+== o1024/s-pointercall.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/s-pointercall.cbl:2:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL only (HRCDRHCDIR2M)
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/s-pointercall.cbl:10:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL== o1024/s-read.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/s-read.cbl:2:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL only (HRCDRHCDIR2M)
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/s-read.cbl:10:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL only (HRCDRHC== o1024/s-recursive.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/s-recursive.cbl:2:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL only (HRCDRHCDIR2M)
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/s-recursive.cbl:10:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL onl== o1024/s-redef.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/s-redef.cbl:2:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL only (HRCDRHCDIR2M)
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/s-redef.cbl:10:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL only (HRCDR== o1024/s-returned-global.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/s-returned-global.cbl:2:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL only (HRCDRHCDIR2M)
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/s-returned-global.cbl:10:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for nati== o1024/s-same.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/s-same.cbl:2:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL only (HRCDRHCDIR2M)
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/s-same.cbl:10:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL only (HRCDRHC== o1024/s-shorter.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/s-shorter.cbl:14:1: R after RETURNING in the PROCEDURE DIVISION header, which is not a number: without DIALECT"RM" that is not permitted unless there is a prototype that specifies the call convention 1024 (sjz1742952238557), and this source has none of S
+-- java refuses, status 1
+== o1024/s-sister.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/s-sister.cbl:2:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL only (HRCDRHCDIR2M)
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/s-sister.cbl:10:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL only (HRC== o1024/s-stop.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/s-stop.cbl:2:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL only (HRCDRHCDIR2M)
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/s-stop.cbl:10:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL only (HRCDRHC== o1024/s-twice.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/s-twice.cbl:2:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL only (HRCDRHCDIR2M)
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/s-twice.cbl:10:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL only (HRCDR== o1024/s-using.java
+== java
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/s-using.cbl:2:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL only (HRCDRHCDIR2M)
+/home/demo/.cobaltite/scratch-moved/T1203/p1024/s-using.cbl:10:1: not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL only (HRCDR

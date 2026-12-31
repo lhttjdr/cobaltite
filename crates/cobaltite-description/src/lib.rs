@@ -211,6 +211,10 @@ pub struct Answer {
     /// The host variables which a CALL or a block of PL/SQL sets; `None` is NULL, which sets the
     /// indicator to -1 (Pro*COBOL Programmer's Guide 10.2, 6-2).
     pub sets: Vec<(ItemName, Option<Value>)>,
+    /// What a stored procedure of OpenESQL gave back through ODBC: the place in the host variables of the statement
+    /// (`Sql::uses`) of each which gets a value, and its element from 1 on for one of a host table. One host variable can stand
+    /// for several parameters, each with an indicator of its own, which its name would not tell apart.
+    pub back: Vec<(usize, Option<u64>, Option<Value>)>,
     /// Those of `sets` whose value the pages call undefined, by the name of the host variable: after a block of the interpreter of PL/SQL
     /// (UPL002, [`sql::database::Database::undefined_binds`]).
     pub undefined: Vec<String>,
@@ -613,7 +617,12 @@ impl Answer {
     /// What a database gave to a statement.
     pub fn of_database(rows: Option<Vec<Vec<Cell>>>, sets: Vec<(ItemName, Option<Value>)>, ending: Ending) -> Answer {
         let rows = rows.map(Rc::from);
-        Answer { statement: Vec::new(), with: Vec::new(), line: 0, repeats: false, rows, columns: None, tells_code: true, sets, undefined: Vec::new(), opens: Vec::new(), result_sets: Vec::new(), ending: Ending { from_database: true, ..ending } }
+        Answer { statement: Vec::new(), with: Vec::new(), line: 0, repeats: false, rows, columns: None, tells_code: true, sets, back: Vec::new(), undefined: Vec::new(), opens: Vec::new(), result_sets: Vec::new(), ending: Ending { from_database: true, ..ending } }
+    }
+
+    /// Whether it sets host variables of a call ([`Answer::sets`], [`Answer::back`]).
+    pub fn sets_hosts(&self) -> bool {
+        !self.sets.is_empty() || !self.back.is_empty()
     }
 
     /// Whether it is for a statement with these words.
@@ -1300,7 +1309,7 @@ fn answer((table, span): Entry, source: &str) -> Read<Answer> {
     if !result_sets.is_empty() && rows.is_none() {
         return Err(("result-sets are those after the first one, which rows has".into(), span));
     }
-    Ok(Answer { statement, line: span.map_or(0, |s| line_at(source, &s)), repeats, with, rows, columns, tells_code: has_code, sets, undefined: Vec::new(), opens, result_sets, ending })
+    Ok(Answer { statement, line: span.map_or(0, |s| line_at(source, &s)), repeats, with, rows, columns, tells_code: has_code, sets, back: Vec::new(), undefined: Vec::new(), opens, result_sets, ending })
 }
 
 /// `{ NAME = "A", N = 1, I = { null = true } }`
@@ -1377,7 +1386,7 @@ fn column((table, span): Entry) -> Read<Column> {
 /// SQLTYPE of a column of characters or graphic characters: VARCHAR, CHAR, LONG VARCHAR,
 /// VARGRAPHIC, GRAPHIC and LONG VARGRAPHIC.
 pub fn is_string(kind: i32) -> bool {
-    matches!(kind & !1, 448 | 452 | 456 | 464 | 468 | 472)
+    matches!(kind & !1, 448 | 452 | 454 | 456 | 464 | 468 | 472)
 }
 
 /// `{ null = true }`, `true`, `false` or a value.

@@ -64,7 +64,7 @@ old
 
 ## EXEC SQL の中の REPLACE
 
-**Pro\*COBOL では、`REPLACE` が `EXEC SQL … END-EXEC` の文字列を変える、作る、または取り除くプログラムは拒否されます。** Pro\*COBOL のガイドは `COPY` だけを述べ（GUID-0499C071）、CP プリプロセッサのページは `REPLACE` の影響に関する情報を返すとだけ述べています（HRPPRHPREP0F）。Pro\*COBOL が読むのが `REPLACE` の前の文字列か後の文字列かを述べたページはないので、これは点 `USR013` です。
+**Pro\*COBOL では、`REPLACE` が `EXEC SQL … END-EXEC` の文字列を変える、作る、または取り除くプログラムは拒否されます。`EXEC ORACLE`、`EXEC TOOLS`、`EXEC IAF` でも同じです。** Pro\*COBOL のガイドは `COPY` だけを述べ（GUID-0499C071）、README は構文の読み取りの誤りについてだけ `REPLACE` を挙げ（バグ 706521、903909、7288085）、CP プリプロセッサのページは `REPLACE` の影響に関する情報を返すとだけ述べています（HRPPRHPREP0F）。Pro\*COBOL が読むのが `REPLACE` の前の文字列か後の文字列かを述べたページはないので、これは点 `USR013` です。
 
 ```cobol
        IDENTIFICATION DIVISION.
@@ -92,6 +92,34 @@ cobaltite check --dialect MF --sql oracle --unspecified USR013=unguaranteed --pr
 
 - **対処：** SQL に名前をそのまま書くか、その前に `REPLACE OFF` で `REPLACE` を終えます。
 - **受け入れるには、** 二つ目のコマンドで置き換えた後の文字列を使います。警告が出ます。
+- **登録集に対するもの：** `REPLACE` が `COPY` の登録集の文字列の上にブロックを書く場合は、`unguaranteed` を含むどのレベルでも拒否します：[EXEC SQL と COPY](input/procobol-options.md#procobol-exec-sql-in-replacing)。
+- **登録集の中の `REPLACE`：** それ自体が `COPY` の登録集にある `REPLACE` 文は、Pro\*COBOL には見えません。それがプログラムのブロックや記述項を変える場合は、どのレベルでも拒否します。プログラムのそのブロックや記述項の前に `REPLACE OFF.` を書き、文字列を最終的な内容で書いてください。
+
+**同じ理由で、`REPLACE` が記述項を変えるホスト変数も拒否します。** それを含む集団項目、その中の項目、`PICTURE` や `OCCURS` にあるレベル 78 の記述項でも同じで、その集団項目から項目を取り除く場合も同じです。以前の Cobaltite は、このようなプログラムを実行していました。メッセージのファイル名にはフォルダーが付きます：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. NAMES.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+           EXEC SQL INCLUDE SQLCA END-EXEC.
+           REPLACE ==TEXT5== BY ==PIC X(5)==.
+       01 CITY TEXT5.
+           REPLACE OFF.
+       PROCEDURE DIVISION.
+           EXEC SQL SELECT C INTO :CITY FROM PLACES END-EXEC.
+           DISPLAY CITY.
+           STOP RUN.
+```
+
+```
+not supported: the host variable CITY, whose entry is changed by REPLACE, at NAMES.cbl: line 7
+```
+
+- **対処：** 最終的な内容で記述項を書くか（ここでは `01 CITY PIC X(5).`）、その前に `REPLACE OFF` で `REPLACE` を終えます。
+- **受け入れるには、** `--unspecified USR013=unguaranteed` で、以前と同じく `REPLACE` の後の記述項を使います。警告が出ます。
+- **COMP5=YES では、** 記述項がこのように変わる `COMP`、`COMP-4`、`BINARY`、`VARYING` の項目を、SQL 文が使わなくても拒否します。`==COMP== BY ==COMP-3==` のように `COMP`、`COMP-4`、`BINARY` を取り除く `REPLACE` も拒否します：[COMP5](input/procobol-options.md#procobol-comp5)。
+- **影響を受けないもの：** COMP5=YES がない場合の、どの SQL 文も使わない項目と、ほかの文字列だけを変える `REPLACE`（同じ集団項目で `CITY` の隣にある項目を変えるものなど）。
 
 ## 拒否される書き方
 

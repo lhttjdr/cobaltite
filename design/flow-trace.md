@@ -82,6 +82,7 @@ The run and the graph name some things in another way. Each rule below excuses o
   - An index-name and the record area of a file have no item; there it is the same name of the same program. A special register is never named by a statement in this sense.
   - If none counts, there is no `named_by`, and `inside` does not hold.
 - `by_writer`, `by_reader`, `writer_path` and `reader_path` of a pair, in the same way. The path of the writer has only its statements, from `Node::above` of its innermost `Node`, which keeps its `by`; what each of them names is a write of this statement in `uses` of the record, of the same item.
+- `area` of an item: the area of its place. A based record which is a parameter of the program has the area of that parameter: the call gives it its address, so a later call of the program can read what a previous one wrote there, and the rule `later-call` applies.
 - `entered_writer` and `entered_reader` of a `later` pair: the statement which entered the activation of each.
 - `passes`: for each CALL, INVOKE, LINK and XCTL the bytes which it passes by reference, and its item of RETURNING or GIVING, from `cobaltite_ir::undefined::called` of the lowered program. A copy for BY CONTENT or BY VALUE is no item. A use is **passed** if one of these of the same statement has a byte of it.
 - `reports` of each program: for each RD the ids of the items in CONTROL (`report_groups`, the same function from which GENERATE takes them), the place of its first group entry, and the places of the entries of its groups of TYPE CONTROL FOOTING and REPORT FOOTING; its name and those of its groups, and the places of the statements in its USE BEFORE REPORTING sections.
@@ -134,6 +135,7 @@ What a rule or a word lets pass:
 Some lines of `known.tsv` cover more than their cause, so that a new defect of the same kind would not be seen:
 
 - `depending-on` for MOVE in `registers-rm`: each lost read of a MOVE there.
+- `accept-hidden`: each ACCEPT of an item of WORKING-STORAGE in `screens-accept-mf`, also one without SECURE, whose read the graph has to have. The other programs with an ACCEPT from the screen have no line.
 - `address-of`: each address, in any program. The graph has no item for one, so no edge of it can get lost; that a statement lacks `address` or the `USES` of X is not seen.
 - `reports`: any item in the programs which it names, for the lowered program only.
 - `debugging`: for index-names only in DB105A; else in the programs which it names, any item of WORKING-STORAGE which is read where the graph has no way from the write, in and out of the debugging procedures.
@@ -147,10 +149,12 @@ The causes of `known.tsv`: not yet right in the graph, or where "Nothing" is sai
 | `initialize` | That INITIALIZE of a table with FASTINIT gives all occurrences the FILLER of the first (HRLHLHPDF90B) |
 | `reports` | Nothing: the lowered program has what a group reads at the entry of the group, and the graph at GENERATE and TERMINATE |
 | `address-of` | Nothing: an address is no item of the graph |
-| `function-length` | Nothing: the argument of FUNCTION LENGTH is lowered as read, and only its length counts (HRLHLHPDF70O) |
+| `function-length` | Nothing: the argument of FUNCTION LENGTH, and of LENGTH OF where a count tells the length or the place, is lowered as read, and only its length counts (HRLHLHPDF70O) |
 | `search-all` | Nothing: the lowered SEARCH ALL reads the index, whose setting is ignored (HRLHLHPDFC01) |
-| `depending-on`, `after-a-table` | The number of occurrences as read for where the items behind a table are, for the length of XML-TEXT and the like, and by COUNT OF (RM/COBOL); that EXEC SQL and READ read it, which it has as written only; that what is behind the table moves |
+| `depending-on` | The number of occurrences as read by COUNT OF (RM/COBOL); for the length of a group which gets a value, has the number in it and has an item behind it (IBM), and by SORT and MERGE, where the page disregards the item |
 | `sort-status` | That SORT leaves the FILE STATUS of its USING and GIVING files as it is in `run`. Which of the two is right is not settled |
 | `debugging` | What USE FOR DEBUGGING reads, DEBUG-ITEM as written where a procedure starts, and the way into its procedures (docs/ai/graph-export tells it) |
-| `screens`, `accept-old-contents` | The items of a screen, the old contents which ACCEPT shows |
+| `screens` | The items of a screen |
+| `accept-old-contents` | The old contents which ACCEPT shows, for GnuCOBOL |
+| `accept-hidden` | Nothing: the run takes the item of an ACCEPT with SECURE to keep what is not typed over, and shows spaces (HRLHLHPDF50Q) |
 | `signs-in-the-source` | That MOVE makes a wrong sign of its source valid (GnuCOBOL) |

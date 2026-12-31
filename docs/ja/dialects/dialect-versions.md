@@ -88,7 +88,7 @@ Micro Focus 2.1 から 2.3 Update 2 の記憶域のページ（各版の日本�
 
 ソースは一つのタブ長で読み、4 桁ごとのタブ位置は指定したときだけ使います：それは Micro Focus の IDE の既定で、ビルドが使うコマンド行の既定は 8 です（HRCDRHCDIRCE）。
 
-- `--dialect MF` がないとき：`--tab-length` の値（既定は 8）と `--tab-stops`。
+- `--dialect MF` がないとき：`--tab-length` の値（既定は 8）と `--tab-stops`。`--dialect GC` では、タブは[タブ位置までの空白](../using/other-results.md#gnucobol-の定数の中のタブ)になります。
 - `--dialect MF` のとき：ソースの外の指令の `SOURCETABSTOP` の値。出所は `cobol.dir`、`directives.mf`（9.0 以降）、`$COBDIR/etc/cobopt` と `COBOPT`（UNIX のみ）、`--directives` で、最後のものが有効です。ないときは `"8"`、`NO-SOURCETABSTOP` ではタブは 1 桁です。
 - `--dialect MF` のとき、`SOURCETABSTOP` と異なる `--tab-length`（`SOURCETABSTOP"4"` があるときの明示的な 8 も含む）と `--tab-stops` は拒否され、終了コードは 2 です：Micro Focus にはプロジェクトのタブ長がなく、`SOURCETABSTOP` だけがあります。`check`、`run` ほかすべてのコマンドも、MF のソースを同じタブ位置で読むので、同じように拒否します。
 

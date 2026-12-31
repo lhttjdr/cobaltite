@@ -1,0 +1,197 @@
+ok   cdl-175-key
+ok   cdl-175-rrn
+ok   cdl-175-rba
+ok   cdl-175-xrba
+DIFF cdl-176 
+   got  STARTBR   0   0
+        READNEXT  0   0 A1aaa A1
+        RESETBR  13  80
+        READPREV 16  26 
+   err  
+DIFF cdl-177 
+   got  STARTBR   0   0
+        READNEXT  0   0 A1aaa A1
+        EXEC CICS DELETE FILE('F') RIDFLD('A') GENERIC
+        EXEC CICS DELETE FILE('F') RIDFLD('B') GENERIC
+        EXEC CICS DELETE FILE('F') RIDFLD('C') GENERIC
+        RESETBR  13  80
+        EXEC CICS WRITE FILE('F') FROM('B5new') RIDFLD('B5')
+        READNEXT 13  80 
+   err  
+DIFF cdl-178-rba 
+   got  STARTBR   0   0
+        READNEXT  0   0 AAAAA   0
+        RESETBR   0   0
+        EXEC CICS SYNCPOINT
+        STARTBR   0   0
+        READNEXT  0   0 BBBBB   5 
+   err  
+DIFF cdl-178-xrba 
+   got  STARTBR   0   0
+        READNEXT  0   0 AAAAA   0
+        RESETBR   0   0
+        EXEC CICS SYNCPOINT
+        STARTBR   0   0
+        READNEXT  0   0 BBBBB   5 
+   err  
+ok   cdl-179
+DIFF cdl-180 
+   got  STARTBR   0   0
+        AAAAA
+          0
+        AAAAA 
+   err  
+5 5
+DIFF dli-203-ac-gu 
+   got  GU   [  ] 001AAA      |
+        GU   [AC]
+        GNP  [  ] 0001AA      |
+        GN   [  ] i1          | 
+   err  
+DIFF dli-205-ac-gu 
+   got  GU   [  ] 001AAA      |
+        GU   [AC]
+        GNP  [  ] 0001AA      | 
+   err  
+DIFF dli-203-ac-gn 
+   got  GU   [  ] 001AAA      |
+        GN   [AC]
+        GNP  [  ] 0001AA      |
+        GN   [  ] i1          | 
+   err  
+DIFF dli-205-ac-gn 
+   got  GU   [  ] 001AAA      |
+        GN   [AC]
+        GNP  [  ] 0001AA      | 
+   err  
+ok   dli-207-ac
+DIFF dli-203-aj-gu 
+   got  GU   [  ] 001AAA      |
+        GU   [AJ]
+        GNP  [  ] 0001AA      |
+        GN   [  ] i1          | 
+   err  
+DIFF dli-205-aj-gu 
+   got  GU   [  ] 001AAA      |
+        GU   [AJ]
+        GNP  [  ] 0001AA      | 
+   err  
+DIFF dli-203-aj-gn 
+   got  GU   [  ] 001AAA      |
+        GN   [AJ]
+        GNP  [  ] 0001AA      |
+        GN   [  ] i1          | 
+   err  
+DIFF dli-205-aj-gn 
+   got  GU   [  ] 001AAA      |
+        GN   [AJ]
+        GNP  [  ] 0001AA      | 
+   err  
+ok   dli-207-aj
+DIFF dli-203-ak-gu 
+   got  GU   [  ] 001AAA      |
+        GU   [AK]
+        GNP  [  ] 0001AA      |
+        GN   [  ] i1          | 
+   err  
+DIFF dli-205-ak-gu 
+   got  GU   [  ] 001AAA      |
+        GU   [AK]
+        GNP  [  ] 0001AA      | 
+   err  
+DIFF dli-203-ak-gn 
+   got  GU   [  ] 001AAA      |
+        GN   [AK]
+        GNP  [  ] 0001AA      |
+        GN   [  ] i1          | 
+   err  
+DIFF dli-205-ak-gn 
+   got  GU   [  ] 001AAA      |
+        GN   [AK]
+        GNP  [  ] 0001AA      | 
+   err  
+ok   dli-207-ak
+DIFF dli-203-gl-gu 
+   got  GU   [  ] 001AAA      |
+        GU   [GL]
+        GNP  [  ] 0001AA      |
+        GN   [  ] i1          | 
+   err  
+DIFF dli-205-gl-gu 
+   got  GU   [  ] 001AAA      |
+        GU   [GL]
+        GNP  [  ] 0001AA      | 
+   err  
+DIFF dli-203-gl-gn 
+   got  GU   [  ] 001AAA      |
+        GN   [GL]
+        GNP  [  ] 0001AA      |
+        GN   [  ] i1          | 
+   err  
+DIFF dli-205-gl-gn 
+   got  GU   [  ] 001AAA      |
+        GN   [GL]
+        GNP  [  ] 0001AA      | 
+   err  
+ok   dli-207-gl
+DIFF dli-205-own 
+   got  GU   [  ] 001AAA      |
+        GU   [AK]
+        GNP  [  ] 0001AA      | 
+   err  
+DIFF dli-204-gu 
+   got  GU   [  ] 001AAA      |
+        GU   [AM]
+        GNP  [  ] 0001AA      | 
+   err  
+DIFF dli-204-gn 
+   got  GU   [  ] 001AAA      |
+        GN   [AM]
+        GNP  [  ] 0001AA      | 
+   err  
+ok   dli-207-am
+ok   dli-206-ge
+ok   dli-206-gb
+ok   dli-206-ge-p
+ok   dli-206-gb-p
+ok   dli-206-command
+ok   dli-208-isrt-ac
+ok   dli-208-isrt-aj
+ok   dli-208-isrt-ak
+ok   dli-208-isrt-gl
+DIFF dli-208-isrt-ah 
+   got  GU   [  ] 001AAA      |
+        ISRT [AJ]
+        GNP  [  ] 0001AA      | 
+   err  
+ok   dli-208-isrt-am
+ok   dli-208-isrt-v1
+ok   dli-208-repl-ac
+ok   dli-208-repl-aj
+ok   dli-208-repl-da
+ok   dli-208-repl-dj
+ok   dli-208-dlet-ac
+ok   dli-208-dlet-aj
+ok   dli-208-dlet-dj
+DIFF dli-209 
+   got  GHU  [  ] 001AAA      |
+        CHKP [AD]
+        REPL [  ]
+        GNP  [  ] 0001AA      | 
+   err  
+23 21
+ok   dli-208-repl-ac
+ok   dli-208-repl-aj
+ok   dli-208-repl-da
+ok   dli-208-repl-dj
+ok   dli-208-dlet-ac
+ok   dli-208-dlet-aj
+ok   dli-208-dlet-dj
+ok   dli-208-repl-ak
+ok   dli-208-dlet-ak
+ok   dli-208-repl-gl
+ok   dli-208-dlet-gl
+ok   dli-208-repl-am
+ok   dli-208-dlet-am
+ok   dli-209-forced
+14 0

@@ -1,0 +1,7 @@
+# T1146 slice 1a return 1 tests: commit 9b1dec5a7 (code) and b5ad29a49 (DAT-151 graph/items), from precheck on pool i-0508/i-0b8.
+cargo test -p cobaltite-ir --lib: 24 passed, 0 failed, 0 ignored (1 binaries)
+cargo test -p cobaltite-java --lib: 10 passed, 0 failed, 0 ignored (1 binaries)
+cargo test -p cobaltite-runtime --lib: 294 passed, 0 failed, 0 ignored (1 binaries)
+cargo test -p cobaltite-semantics --lib: 45 passed, 0 failed, 0 ignored (1 binaries)
+precheck of 9b1dec5a7 against 4b88f8613 tests step ok (276 s; 766 s total)
+precheck of b5ad29a49 against 9b1dec5a7 ok (95 s; rules 46 passed, tests step 0)

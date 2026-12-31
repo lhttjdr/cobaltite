@@ -213,6 +213,16 @@ Question: does Pro\*COBOL take `:P` with `01 P COPY M.` or `01 P PIC X(5) COPY V
   - by the HTML page of DuckDuckGo without a browser: Japanese and Chinese gave the README of 11.1, the guides and pages of Db2; three queries in English gave no result to read.
 - COMP5=YES for such an entry (`USQ141`): "All COMP data items (if they are potential host variables) are converted to COMP-5" (Getting Started for Windows 10.2, A96113-04, 2-2) against "Oracle converts all COMP, BINARY or COMP-4 data items to COMP-5" (Net Express 3.1 and 4.0, `dbcsql.htm`; Visual COBOL 12.0, wsr1742952511382). They disagree on items which cannot be host variables, and neither tells whether the precompiler changes an entry of which a part is in a `COPY`, or one whose `PICTURE` needs a constant of a copybook.
 
+<a id="copy-in-exec-sql"></a>
+
+## COPY of COBOL inside a block of EXEC SQL, with OpenESQL and Db2
+
+Question: is a `COPY` statement between `EXEC SQL` and `END-EXEC` carried out?
+
+- **Db2: no.** "Use the 'EXEC SQL' and 'END-EXEC' keyword pair to include SQL statements only. COBOL statements, such as COPY or REPLACE, are not allowed" (Db2 12 Application Programming and SQL Guide, SC27-8845-02, p. 289, "Including code"). "If you use the Db2 coprocessor, you can use COBOL COPY" (p. 288) is about declarations of host variables.
+- **OpenESQL: no page speaks of it.** A `COPY` statement "can occur in the compilation group anywhere a character-string or a separator can occur" (HRLHLHCOMP02 of Enterprise Developer 2.1), so it is carried out. `EXEC SQL INCLUDE` is "equivalent to the COBOL COPY facility" (HRDBRHESQL0J of Visual COBOL 5.0), which tells nothing of a `COPY` in a statement.
+- Searched: "COPY" in the pages `HRDB*` of Visual COBOL and Enterprise Developer in `reference/micro-focus`, in SC27-8845-02 and in the Programming Guides of Enterprise COBOL 4.2 and 6.2. The web, for OpenESQL, in English and Japanese: no page tells whether COPY may stand between EXEC SQL and END-EXEC. Near it: Server Express on its DB2 module ("exec sql include filename end-exec are permitted and are processed in exactly the same way as the statement: copy filename", `sx10/books/dbedb2.htm`), and the guide of COBOL-IT CitOESQL (its preprocessor expands copybooks, or the compiler with `-preprocess` does).
+
 <a id="procobol-areas-tabs-host-whenever"></a>
 
 ## Pro*COBOL: area ends in blocks, tabs, COPY and host names, WHENEVER DO PERFORM
@@ -285,6 +295,7 @@ Researched on 2026-12-22 for [The interpreter of T-SQL](../using/input/interpret
   - "If a stored procedure returns one or more result sets, you must first declare it using the DECLARE CURSOR statement", then OPEN and FETCH. After SQLCODE 100, `GET NEXT RESULT SET` "makes the next result set available", and "If additional result sets are not available, GET NEXT RESULT SET returns an SQLCODE of 100 and sets SQLSTATE to 02000" (qez1742952484255). That it gives 0 when there is another result set is implied: neither the page nor its example states it (yiw1742952217328, qez1742952484255). DECLARE CURSOR takes "A valid stored procedure call which returns a result set" (vrs1742952484075).
   - Arrays: "The stored procedure "sees" one call for each "row" of parameters" (yiw1742952217328).
   - "stored procedure calls are much less portable between data sources than other OpenESQL statements" (yiw1742952217328). Net Express 3.0 (dbesql.htm, 7.12, 1998) has the same list with "Return a result", and "Currently OpenESQL supports only a single result set".
+  - The words behind a parameter: Net Express 3.0 and 5.1 WP1 `dbesql.htm`, "If the parameter is a host variable it can be followed by one of the following words, which indicate the parameter type: IN, INPUT, INOUT, OUT, OUTPUT. If no parameter type is specified, INPUT is assumed", of a stored procedure called by `CALL` or `EXECSP`; CURSOR is there a parameter of its own, which "causes the parameter to be unbound"; behind a parameter only cdz1742952471651 of Visual COBOL 12.0 has it, for the markers of a prepared CALL and "host variable parameters in static SQL", and iaq1742951816041 does not name it. gmc1742952483983 has only `[OUT | OUTPUT]` for `EXECSP`.
   - "For this release, OpenESQL was tested with: ... SQL Server 2017, 2019, 2022, and 2025" (txg1742951277566).
   - SQL CLR stored procedures written in COBOL (SPDISPLAY, SQLCLRTRANS and the other pages under yiw1742952217328) run inside SQL Server under .NET. They are not T-SQL and are out of scope.
 - **What SQL Server gives back** (Microsoft Learn, fetched on 2026-12-22 into `reference/microsoft/sql-server-tsql/`, see its `sources.tsv`; the page ID is the name of the page in the URL):
@@ -486,6 +497,19 @@ Searched without result (2026-12-23):
 
 <a id="openesql-numbers-into-characters"></a>
 
+## OpenESQL: statements of SQL Server and Db2 with a password
+
+Question: which clauses, functions and procedures take a password, so that it is hidden in what is shown.
+
+- SQL Server: the sources of the Transact-SQL reference, `github.com/MicrosoftDocs/sql-docs` at commit 28064c4cdbf77365b03bc3d8a988d23f1cbd4a69 (2026-12-28). All pages of `docs/t-sql` and `docs/relational-databases/system-stored-procedures` were searched for `passw`, `secret`, `passphrase`, `pass_phrase`, and the syntax of the procedures for parameters with `passw`, `pwd`, `secret`, `provstr`.
+  - The rows are in `crates/cobaltite-core/src/password/rows.txt`; the places of the arguments are counted from the syntax of each page.
+  - `KEY_SOURCE` and `IDENTITY_VALUE`: "Anyone with these values can re-create the key and decrypt your data" (CREATE SYMMETRIC KEY).
+  - Values which are given with a dynamic text: EXECUTE (`EXEC ('...', value) AT`), sp_executesql, sp_prepexec, sp_execute.
+- Db2 11.5 (Linux, UNIX, Windows): SQL Reference, 2023-02-07, `ibm/db2-11.5-sql-reference.pdf` (PDF pages): ENCRYPT p. 373, DECRYPT_BIN and DECRYPT_CHAR p. 367, SET ENCRYPTION PASSWORD p. 1881, CREATE SERVER pp. 1376 to 1380, user mappings pp. 953 and 1561 to 1563, connect string pp. 1224 and 1227, external tables pp. 705, 706, 1149, 1150. `WITH HINT` is no secret: GETHINT gives it to who reads the data (p. 384).
+- Db2 12 for z/OS: SQL Reference, SC27-8859-02 (PDF pages): ENCRYPT_TDES p. 488, DECRYPT_BIT, DECRYPT_CHAR and DECRYPT_DB p. 479, SET ENCRYPTION PASSWORD p. 2316, SOAPHTTPNC and SOAPHTTPNV p. 600, HDFS_READ p. 2966, JAQL_SUBMIT p. 2976, the procedures ADMIN_COMMAND_UNIX p. 755, ADMIN_JOB_CANCEL p. 820, ADMIN_JOB_FETCH p. 823, ADMIN_JOB_QUERY p. 827, ADMIN_JOB_SUBMIT p. 831, ADMIN_TASK_ADD p. 835, DSNLEUSR p. 955.
+- `www.ibm.com/docs` answers 403 to scripts. The PDF of 11.5 is on `public.dhe.ibm.com`.
+- Not searched: PostgreSQL, MySQL and Db2 for i.
+
 ## OpenESQL: a FETCH of a cursor which is not open, and a NULL without an indicator
 
 - SQLSTATE of the `FETCH`: pih1742952490398 (`ANSI92ENTRY`, Enterprise Developer 11.0 and 12.0) has 24000, with `ODBCV3` 07005, and no SQLCODE. hqm1742952528237 (SQLCODE Values) has no code for it.
@@ -493,6 +517,15 @@ Searched without result (2026-12-23):
 - The Japanese page of `ANSI92ENTRY` (HRDBRHSQLO05 of 10.0) has "a cursor which is not open" twice, the second time with -19516 and 07005. The English page has "on an opened cursor" and `OPEN` there, which agrees with the text of -19516, "Cursor is duplicated"; the English one is taken.
 - NULL: wyi1742952484157 (`FETCH`) has the SQLCODE, the SQLSTATE and `SQLWARN2`. Searched without result, in all pages of 12.0 with "null" or "indicator": what the host variable has then, a NULL in `SELECT INTO` (ahi1742952516498), and the text of -19425.
 - Without `ANSI92ENTRY` no page tells what a `FETCH` or a `CLOSE` of a cursor which is not open gives. The examples of `OPEN`, `CLOSE`, `FETCH` and `DELETE (Positioned)` do not show it.
+
+## A host variable with a subscript
+
+No precompiler whose manual is at hand takes one, so it is refused.
+
+- **OpenESQL**: Host Variable Groups and Indicator Arrays (iwu1742952492283 of Visual COBOL 12.0; the same text in `dbedb2.htm` of Net Express and Server Express): "subscripting is not allowed in SQL statements". COBES0124 (njz1743377762425 of Visual COBOL 10.0, GUID-F6FF1760 of 3.0 to 8.0, HRDBRHSQLE01): "should not be defined in EXEC SQL statement using a subscript", of the host and the indicator variable. No page has an example with a subscript in EXEC SQL.
+- **Db2 12 for z/OS**: Application Programming and SQL Guide (SC27-8845-02), p. 290: no figurative constants, symbolic characters, reference modification and subscripts in SQL statements.
+- **NetCOBOL**: Language Reference V11.1 (B1WD-3304-05ENZ0), 8.3.5, rule 4: "A host variable cannot be reference modified or subscripted in an SQL statement"; the same in B1WD-3304-01ENZ0 and B1WD-3477-04ENZ0.
+- **HiRDB**: its UAP Development Guide is not in `reference/`; see [HiRDB: binary host variables](#hirdb-binary-host-variables). Refused, and the message says so.
 
 ## OpenESQL: a number for a host variable of characters
 
@@ -965,6 +998,10 @@ The 27 points `USQ001` to `USQ047` of `crates/cobaltite-rules/unspecified/sql.to
 - **`USQ137`, `USQ138` and `USQ139`, searched 2026-12-29**: a group outside of `SELECT`, `FETCH` and `INSERT`, the SQLCA after `FOR` of 0, and one table of indicators for a table of groups. No page settles them: [record](#procobol-groups-and-for).
 - **`USQ140`, searched 2026-12-30**: a host variable whose definition is in the program and whose entry goes on in a `COPY` without one. No page settles it: [record](#procobol-entry-partly-in-copy).
 - **`USQ141`, searched 2026-12-30**: whether COMP5=YES converts a binary item where the precompiler does not read all of the entry which it would change, or of its `PICTURE`. No page tells it: [record](#procobol-entry-partly-in-copy).
+- **`USQ142` and `USQ143`, searched 2026-12-30**: the order of the bytes behind an SQLDA with HiRDB or no precompiler, and of the length for SQLTYPE 448 and 456 of OpenESQL before Server Express 2.0 or with 8192. From Server Express 2.0 on the older books settle the length as COMP-5: [record](#sqlda-order-of-bytes). HiRDB tells the order for data codes of its own, and its SQLDA is not executed yet.
+- **`USQ144` and `USQ145`, searched 2026-12-30**: whether COBSQL, or COMP5=YES for the length of a `CALL "SQLADR"` buffer, converts a binary item with a number of bytes, as `COMP (4)`. No page tells it.
+  - COBSQL: fcx1742952535182 ("all variables in Working-Storage defined as COMP or COMP-4 are converted to COMP-5"; with MAKESYN those "inside a DECLARE SECTION") and wsr1742952511382 ("Oracle converts all COMP, BINARY or COMP-4 data items to COMP-5" with DECLARE_SECTION=NO) name no item with a number, and do not agree on those without.
+  - SQLADR: the Programmer's Guide 19c, F.1.2 (GUID-5EBBE48C) has the order in which SQLLIB reads a length, and Getting Started for Windows 10.2, 2-2, converts "all COMP data items". Neither speaks of a number of bytes, which only the pages of the USAGE clause have (HRLHLHPDF40Q; RM/COBOL Language Reference 12, p. 140).
 - **`USQ134`, searched 2026-12-29**: what `EXECUTE ... USING` does with host tables beside single items, and which element it takes. No page settles it: [record](README.md), "EXECUTE with tables and single items in USING".
 - **The directions of `EXECSP`, searched 2026-12-26**: whether its `OUT` may stand for an `INOUT` parameter. It may, as that of `CALL`.
   - `dbesql.htm` of Net Express 5.1 and BKDBDBESQL of Enterprise Developer 2.2 Update 2 give the words which "indicate the parameter type: IN, INPUT, INOUT, OUT, OUTPUT" for the parameters of both statements. The page of `EXECSP` (gmc1742952483983) has only `OUT` and `OUTPUT`, and the grammar takes only these.
@@ -1148,6 +1185,7 @@ A browser search found one guide not held before, the Pro\*COBOL guide of Oracle
 Five points of OPEN and of positioned statements are refused, because the Micro Focus pages searched do not say what OpenESQL does there. A browser search of the web (T0547) found no page that settles them, so they stay refusals, the choice of SCROLL and OPTIMISTIC as the point `USQ079` since T0545 ([search records](README.md#exec-sql-browser-search-t0547)). The choice among the options of the driver and the read-back are pinned by unit tests of the description library (`scroll_and_optimistic_options_through_odbc_vrs1742952484075`, `attributes_read_back_through_odbc_vrs1742952484075`), as psqlODBC reaches only some of their cases.
 
 - **A concurrency without a scroll option** (`DECLARE C CURSOR LOCKCC FOR …`, `UPD_CONCURRENCY` on a cursor of type FORWARD): DECLARE CURSOR (vrs1742952484075) lists the options but not their combination; BEHAVIOR (HRDBRHSQLO08) gives defaults per DBMS only; RO_CURSOR, UPD_CONCURRENCY, UPD_CURSOR (BKDBDBESQL08F004, F005, F006) say "standard ODBC types". None says what happens when the driver changes the concurrency (psqlODBC changes LOCK and VALUES to ROWVER, 01S02).
+- **`WHERE CURRENT OF` in dynamic SQL**: at which connection, and with a cursor which is not open. Searched: PREPARE (jmt1742952515913), EXECUTE (xhp1742952515067), EXECUTE IMMEDIATE (ezh1742952515167), UPDATE and DELETE (Positioned) (bmh1742952517431, fut1742952514698) of Visual COBOL 12.0; all pages of `reference/micro-focus` which have both `CURRENT OF` and `PREPARE` or `EXECUTE IMMEDIATE`. No example and no sentence of a positioned statement in dynamic SQL. The web was not searched: nothing is refused for it, the driver answers.
 - **The ODBC cursor name with NOCURSORCASE**: UPDATE (Positioned) (bmh1742952517431) and DELETE (Positioned) (fut1742952514698) say OpenESQL "sets ODBC cursor names to be the same as COBOL cursor names"; CURSORCASE (HRDBRHSQLO0F) says how COBOL cursor names compare, not in which case the ODBC name is set. With NOCURSORCASE, WHERE CURRENT OF a cursor whose DECLARE writes its name in lower case is refused.
 - **SCROLL and OPTIMISTIC with more than one option the driver supports**: DECLARE CURSOR (vrs1742952484075) says OpenESQL picks an option the driver supports, not which one. With one option it is taken; with none the cursor is refused; several are the point `USQ079` (T0545), refused by default, at `unguaranteed` the first which the driver supports of `KEYSET`, `STATIC` and `DYNAMIC`, and `OPTCC` before `OPTCCVAL`.
 - **A read only cursor with kind = "sqlserver" and no RO_CURSOR**: BEHAVIOR (HRDBRHSQLO08) gives the default "FORWARD or IC_FH", and RO_CURSOR (BKDBDBESQL08F004) says IC_FH becomes FORWARD on a connection with MARS. Whether the connection has MARS is not in the description of the input, so the cursor is refused rather than taken as FORWARD.
@@ -1338,6 +1376,9 @@ A group is for INTO and VALUES clauses only, and FOR above the smallest table pr
 
 - **Groups**: "Group items cannot be used except in INTO or VALUES clause" (PCB-00204, Database Error Messages 10.2, 55-5). 8.0.5 has it as "nested group item", with the same cause. The Programmer's Guide 10.2, 4-17, names INTO of SELECT and FETCH and VALUES of INSERT, as every edition from 8.0.5 to 26. RETURNING, MERGE and USING are named nowhere. The message is older than RETURNING, which 8.0.5 does not have, so it forbids other clauses and does not grant these.
 - **Neighbours in the same chapter**: PCB-00201 and PCB-00202 (indicators of groups), PCB-00203 (a group in a group), PCB-00208, PCB-00209, PCB-00234 (the variable of FOR), PCB-00238 to PCB-00240 (tables of groups), PCB-00553 (FOR before SELECT, LOB and DEALLOCATE DESCRIPTOR).
+- **JUSTIFIED**: PCB-00214, "JUSTIFIED clause not allowed for host variable", is in Database Error Messages 8.0.5, 8.1.5, 8.1.6, 8.1.7, 9.0, 9.2, 10.2 and 11.2. The release notes of 12.1 to 23 say that it is not returned any more (bug 9266470).
+  - Without the number: the books of 10.1 and 11.1 in `reference/oracle`, between two which have it, and [Oracle7 Server Messages 7.3, chapter 4](https://docs.oracle.com/cd/A57673_01/DOC/server/doc/MSG73/ch4a.htm), "Precompiler Messages", for 1.8.
+  - Where the text goes in such an item: chapter 4 of the Programmer's Guides 8.0 to 26 does not name the clause; on the web, in English and Japanese, no run was found.
 - **The messages are not always those of the guide**: PCB-00217 refuses OCCURS INDEXED, while the guide has an example with INDEXED BY (chapter 7, all editions). The guide holds where both speak.
 - **FOR above the table**: "determined by the smaller of" the smallest array and FOR (10.2, E-24, E-35, E-42, E-65). 7-13 only asks to make sure. EXECUTE (E-30) and OPEN (E-52) do not have the sentence. For INSERT, E-42 speaks of arrays in the WHERE clause, and E-41 of a limit, so it is inferred. PCB-00233 ("too small for the number of rows processed") may speak against it for a literal; its words do not say of which statement.
 - **FOR of OPEN**: "can only be used when the OPEN is equivalent to EXECUTE" (E-52), so not for a query.
@@ -1406,7 +1447,7 @@ Searched with WebSearch/WebFetch, no browser, in English, Japanese and Chinese (
 - **`USQ128`, more decimals than the format of a DECIMAL of an SQLDA:** the chapters on datatypes and Method 4 of 8.1.7 to 26, nothing more than the guides at hand.
 - **`USQ124`, `USQ125`:** the chapters on dynamic SQL; "each appearance must correspond to a host variable", nothing on two values for one, nor on VALUE above MAX.
 - **`UPL002`:** "If the statement affects no rows, then the values of the variables are undefined" (PL/SQL Language Reference 11.1, RETURNING INTO Clause). Oracle calls the values after TOO_MANY_ROWS undefined too. It stays undefined.
-- **`USR013`, `REPLACE` of text in `EXEC SQL`:** nothing for Pro\*COBOL; what IBM says of its own precompiler is no evidence here.
+- **`USR013`, `REPLACE` of text in `EXEC SQL`:** nothing for Pro\*COBOL but fixed bugs in reading its syntax ([record](micro-focus.md#mf-replace-in-exec-sql)); what IBM says of its own precompiler is no evidence here.
 
 <a id="hirdb-binary-host-variables"></a>
 
@@ -1431,3 +1472,29 @@ Which texts are a number, and which error the others give, no page tells in full
 - **Measured** with the client and server of Oracle Database Free 23.26.4 (design/probes/procobol-sqlca/oci-10.txt, oci-17.txt, oci-18.txt; the last two are the same at databases of AL32UTF8 and JA16SJIS): ORA-03400 and ORA-00932, with other texts than those manuals have. ORA-00932 comes when the query is executed, whatever its rows are; for a cursor, whose columns the `FETCH` defines after `OPEN`, by each `FETCH` and not by `OPEN`, also for a NULL and without a row, and the cursor stays at its row. After ORA-03400 the row of the next `FETCH` depends on how many rows were fetched ahead (`USQ117`).
 - **Not settled by the measurement**: a text beyond the range of a NUMBER into COMP-2 (1E127 gives 1E126, -1E126 gives 0) and a BINARY_FLOAT or BINARY_DOUBLE (-2.7 gives the double next to the nearest one). No rule was found, so they are refused.
 - **Searched**: `reference/oracle/` (Error Messages, Pro\*COBOL, Pro\*C, Precompilers, OCI 7.3, 19 and 26, the sample programs), and the web in English, Japanese and Chinese for ORA-01722, 01454, 03400 and 00932 with fetch, define, OCIStmtFetch, Pro\*C, Pro\*COBOL, ODPI-C, python-oracledb, node-oracledb and DBD::Oracle: no page names the error of a fetch before 23.
+
+## The order of the bytes behind an SQLDA of Db2 and OpenESQL
+<a id="sqlda-order-of-bytes"></a>
+
+**Question**: on a little-endian machine, is an integer, a length at level 49 or an indicator which an SQLDA points to COMP or COMP-5?
+
+- **OpenESQL, integers and indicators: COMP-5; a COMP item is told by adding 8192 to SQLTYPE, a COMP indicator by adding 4096.** "The OPEN or EXECUTE Statements", cck1742952470485 (Visual COBOL 12.0) and BKDBDBDATAS021 (Visual COBOL 11.0, Japanese). The page of FETCH, zbg1742952470400, does not name the flags; it lets the program overwrite SQLTYPE. BKDBDBDATAS021 has them since Visual COBOL 3.0 (web search, English); older books (`dbdata_1.htm` of Server Express 5.1) name only the fields to fill.
+- **OpenESQL, the length of 448, 449, 456 and 457: COMP-5 from Server Express 2.0 on; `USQ143` before it, without a release of Micro Focus, and with 8192 in every release.** The SQLDA tables of Server Express 2.0 to Enterprise Developer 2.3 give `S9(4) COMP-5` for the length of 448/449 (`dbdata.htm`, `rhesql18.htm`, `HRDBRHESQL18`), and `dbdtyp.htm` says "If you are using OpenESQL, the length field must be defined as COMP-5" from Server Express 2.0 to Net Express 5.0. From 3.0 on the SQLDA pages have only names and values (`HRDBRHESQL18` of 3.0 to 5.0; `fnw1742952544182` of 11.0 and 12.0, ESQL-CHAR 452 and ESQL-CHAR-FIXED 454), and the older books count. No page gives 8192 for a length; the page of host variables says COMP or COMP-5 (`xmk1742952487196` of 12.0, `BKDBDBDTYPU015`). 456 is in no OpenESQL list, which has 408 for LONG VARCHAR.
+- **The table of SQLTYPE, by release group:**
+  - Server Express 2.0 and 2.0.11 SP1: 448/449 and 452/453 for text, 484/485, 496/497, 500/501.
+  - Server Express 2.2 SP1 and the table of `classic/dbdata.htm` of Server Express 4.0 SP2: 448/449 and 454/455 for text, 484/485, 496/497, 500/501; no 452, and bigint is 484. For Net Express 4.0 and 5.0, Server Express 4.0 SP1 and 5.0, whose pages have only the sentence of `dbdtyp.htm`, the table of Server Express 4.0 SP2 is ours.
+  - Server Express 5.1 (`rhesql18.htm`, the table of `MF:NE-5.1`) and Enterprise Developer 2.1 to 2.3 (`HRDBRHESQL18`): 448/449, 452/453, 484/485, 492/493, 496/497, 500/501.
+  - 3.0 and later: the table is gone; the constants name 452 and 454. The remedy which sets another SQLTYPE for a `PIC X` item is 454 (455 with an indicator) in Server Express 2.2 and in the group of Server Express 4.0 SP2, and 452 (453) in the other releases from Server Express 2.0 on; before Server Express 2.0 and for rules without a release of Micro Focus it is 452/453, by Table 33 of the Db2 7 Application Development Guide.
+  - No table is in the books before Server Express 2.0: `fhsqld.htm` of Object COBOL 4.1 and `dbdtyp.htm` of Net Express 3.0 and 3.1 have no SQLTYPE table (the levels before Object COBOL 4.1 have no page). `USQ143` holds there, and the lengths `LEVEL-1` to `LEVEL-9`, `COBOL-3.2`, `OC-4.1`, `NE-3.0` and `NE-3.1` are before Server Express 2.0 (`LEVEL-10` stands for `OC-4.1`).
+  - The SQL Option Help pages `rhsqda04.htm` of Server Express 4.0 SP2 and 5.0 are not the OpenESQL table: they belong to SQL Option, a separate relational database product and its XDB database, which `dbintr.htm` of both names beside the three preprocessors OpenESQL, the DB2 ECM and COBSQL. The OpenESQL table has 454/455 in Server Express 2.2 and 4.0 SP2, and 408 for LONG VARCHAR.
+  - The fixed-length character items 454 and 455 are taken as 452 and 453 are.
+- **Db2: COMP-5 for all three.** Table 33 of the Db2 7 Application Development Guide (db2a0180.htm) has `PIC S9(4) COMP-5` for 500, `S9(9) COMP-5` for 496, `S9(18) COMP-5` for 492 and a length `PIC S9(4) COMP-5` for 448 and 456, and says that these are the values of SQLTYPE in the SQLDA; db2a0179.htm has indicators as `PIC S9(4) COMP-5`.
+  - dbedb2.htm of Net Express 3.0: the embedded SQL support "requires the format of integers to be USAGE COMP-5"; for host variables with COMP, COMP-4 and BINARY the DB2 ECM "generates additional code to convert the format". An SQLDA has no such code.
+  - Db2 for z/OS (SC27-8859-02, Table 242) runs on a big-endian machine, where both are one.
+  - ibm.com/docs, with the table of 11.5, answers 403 to scripts, and was left at that. The Db2 11.5 SQL Reference (PDF) has the SQLDA without COBOL.
+- **HiRDB: the order is told, but not for these values of SQLTYPE.** HiRDB Version 10 UAP Development Guide (3020-6-560-40, Japanese, itpfdoc.hitachi.co.jp):
+  - 8.2.11 (W5600270.HTM): on Linux and Windows the client library takes the binary items of SQL statements as integers of C, little-endian: host variables, the items and indicators of `?` parameters and the SQL descriptor area. With `-Xb` of the preprocessor and `-BigEndian,Bin` of COBOL2002 they are big-endian, and the library converts them. The items are declared COMP, whose bytes COBOL2002 has in the order of the machine without that option.
+  - Appendix B.1 (W5600743.HTM): the data code is the one byte SQLCOD, 240 and 241 for INTEGER, 244 and 245 for SMALLINT, 192 and 193 for VARCHAR. 500, 496, 492, 448 and 456 are no codes of HiRDB, so `USQ142` stays for them; an SQLDA of HiRDB is not executed yet. Appendix B.2 of Version 9 (W4560735.HTM) has the area in COBOL, USQLDA with USQLCOD and USQLXDIM, which is not that of Db2.
+- The web, by the result pages of Yahoo! JAPAN without a browser (none starts on the machine of the search):
+  - Japanese: the pages of HiRDB above; for OpenESQL `dbdtyp.htm` of Server Express 5.0, which `reference/` has, and BKDBDBESQL of Enterprise Developer 2.2 Update 2.
+  - Chinese, three queries: pages of Db2 for z/OS, SQL Server, GaussDB and others, none on OpenESQL or HiRDB with COBOL.

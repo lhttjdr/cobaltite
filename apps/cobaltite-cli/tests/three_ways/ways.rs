@@ -17,6 +17,14 @@ use super::{compiler, native, short_lines};
 
 /// The files of Micro Focus programs are those of UNIX: without a platform, line sequential files are refused.
 const UNIX: &str = "format = 1\nname = 'unix-mf'\nextends = ['MF']\nplatform = 'unix'\n";
+/// The rules which the own test of a case gives it, where they are others: their names, and what is in the file.
+pub const NO_RULES: &str = "none";
+pub const ADDRESS_4: &str = "address-4";
+pub const FILES_OF_RM: &str = "files-rm";
+const OF_CASES: [(&str, &str); 2] = [
+    (ADDRESS_4, "format = 1\nname = 'unix-mf'\nextends = ['MF']\nplatform = 'unix'\n[storage]\naddress = 4\n"),
+    (FILES_OF_RM, "format = 1\nname = 'files-rm'\nextends = ['RM']\nplatform = 'unix'\n[run.files]\nassigned-name = 'item-or-name'\nlength-of-record = 'micro-focus'\nrest-of-area = 'spaces'\nstatus = 'ibm'\nrecord-contains = 'fixed'\n"),
+];
 
 /// What ACCEPT gets, the same as in the tests of cobaltite-java.
 const INPUT: &str = "Some line\n  12\n00042\n\nthe last line\r\nEND";
@@ -36,6 +44,10 @@ pub struct Case {
     pub is_only_read: bool,
     /// Whether only `run` runs it, for [`Outcome::result`].
     pub is_only_run: bool,
+    /// The name of its rules, where they are not those which every program of its dialect gets.
+    pub rules: Option<String>,
+    /// Whether only the ids of coverage are compared with those of the graph ([`ids_of_coverage`]): nothing runs.
+    pub is_only_ids: bool,
 }
 
 impl Case {
@@ -61,7 +73,7 @@ impl Case {
 
     /// Whether it cannot run without a description of the input: `tests/sql.rs` of cobaltite-java and the tests of the
     /// interpreter have those with one.
-    fn needs_a_description(&self) -> bool {
+    pub fn needs_a_description(&self) -> bool {
         self.sources.iter().any(|s| {
             let words: Vec<String> = s.split_whitespace().map(str::to_ascii_uppercase).collect();
             words.windows(2).any(|w| w[0] == "EXEC" && ["SQL", "CICS", "DLI"].contains(&w[1].as_str()))
@@ -82,6 +94,8 @@ pub struct Outcome {
     pub messages: Vec<[String; 3]>,
     /// The way and why it does not take the program which `run` takes.
     pub refused: Vec<(String, String)>,
+    /// `run` and the ways which ended with an error and showed nothing, whether the command refused the program or it stopped at once.
+    pub silent: Vec<String>,
     /// `run` does not take it either.
     pub not_run: bool,
     /// The output of `run` has [`super::generated::END`] as its last line.
@@ -96,7 +110,7 @@ pub struct Outcome {
 
 impl Outcome {
     fn to_json(&self) -> Value {
-        json!({ "differs": self.differs, "messages": self.messages, "refused": self.refused, "not_run": self.not_run, "is_at_the_end": self.is_at_the_end, "left_out": self.left_out, "shown": self.shown, "result": self.result })
+        json!({ "differs": self.differs, "messages": self.messages, "refused": self.refused, "silent": self.silent, "not_run": self.not_run, "is_at_the_end": self.is_at_the_end, "left_out": self.left_out, "shown": self.shown, "result": self.result })
     }
 
     pub fn of_json(v: &Value) -> Outcome {
@@ -105,6 +119,7 @@ impl Outcome {
             differs: texts(&v["differs"]),
             messages: v["messages"].as_array().unwrap().iter().map(|m| texts(m).try_into().unwrap()).collect(),
             refused: v["refused"].as_array().unwrap().iter().map(texts).map(|t| (t[0].clone(), t[1].clone())).collect(),
+            silent: texts(&v["silent"]),
             not_run: v["not_run"].as_bool().unwrap(),
             is_at_the_end: v["is_at_the_end"].as_bool().unwrap(),
             left_out: v["left_out"].as_str().map(String::from),
@@ -132,6 +147,11 @@ impl Did {
     /// Whether a defect of the program which ran ended it, not the COBOL program: a signal, a panic, a stack without room.
     fn is_broken(&self) -> bool {
         self.status.is_none() || is_broken(&self.errors)
+    }
+
+    /// Whether it ended with an error before it showed anything.
+    fn is_silent(&self) -> bool {
+        !self.is_broken() && self.status != Some(0) && self.out.is_empty()
     }
 
     fn differs(&self, other: &Did) -> String {
@@ -205,7 +225,7 @@ fn files(folder: &Path) -> BTreeMap<String, Vec<u8>> {
     all
 }
 
-/// Without the note on the rules which are only assumed, which `compile` tells when it compiles and `java` does not tell,
+/// Without the note on the rules which are only assumed, which `compile` and `java` tell when they translate, not when the program runs,
 /// and with the names of the sources as they were given, and without the name of the folder, which each way has for itself.
 fn told(errors: &[u8], folder: &Path) -> Vec<u8> {
     let text: String = errors.iter().map(|b| *b as char).collect();
@@ -318,12 +338,22 @@ impl Kit {
         Kit { work: work.to_path_buf(), rules: work.join("unix-mf.toml"), runtime: work.join("runtime"), of_runtime }
     }
 
+    /// The rule file with which a case runs, beside its dialect.
+    fn rules_of(&self, case: &Case) -> Option<PathBuf> {
+        match case.rules.as_deref() {
+            Some(NO_RULES) => None,
+            Some(name) => Some(self.work.join(format!("{name}.toml"))),
+            None => (case.dialect == "MF").then(|| self.rules.clone()),
+        }
+    }
+
     /// The options for clang are those of `native`, or none if programs cannot be compiled here.
     pub fn new(work: &Path) -> Kit {
         let _ = fs::remove_dir_all(work);
         let kit = Kit::at(work);
         fs::create_dir_all(&kit.runtime).unwrap();
         fs::write(&kit.rules, UNIX).unwrap();
+        OF_CASES.iter().for_each(|(name, text)| fs::write(work.join(format!("{name}.toml")), text).unwrap());
         for (name, source) in runtime() {
             fs::write(kit.runtime.join(format!("{name}.java")), source).unwrap();
         }
@@ -362,7 +392,12 @@ impl Kit {
         let started: Vec<String> = sources.iter().filter(|s| fs::read_to_string(s).unwrap().contains("public static void main(")).map(|s| s.file_stem().unwrap().to_string_lossy().into_owned()).collect();
         let simple = |s: &str| s.chars().filter(|c| c.is_alphanumeric()).collect::<String>().to_uppercase();
         let upper = case.sources[0].to_uppercase();
-        let (before_first, after) = upper.split_once("PROGRAM-ID").unwrap_or_default();
+        let (before_first, mut after) = upper.split_once("PROGRAM-ID").unwrap_or_default();
+        // A call prototype, `PROGRAM-ID. "f" IS EXTERNAL.`, is no program and has no class (HRLHLHDPF602, PGA-112).
+        let is_prototype = |entry: &str| entry.trim_start_matches(['.', ' ']).split(['.', '\n']).next().unwrap_or_default().split_whitespace().any(|w| w == "EXTERNAL");
+        while let Some((_, next)) = is_prototype(after).then(|| after.split_once("PROGRAM-ID")).flatten() {
+            after = next;
+        }
         let after = after.trim_start_matches(['.', ' ', '\n', '\'', '"']);
         // A first program without PROGRAM-ID, which ends before the first one, has the name of its file (HRLHLHPDFX01).
         let id = if before_first.contains("END PROGRAM") {
@@ -385,8 +420,8 @@ impl Kit {
         let command = |name: &str| {
             let mut c = Command::new(env!("CARGO_BIN_EXE_cobaltite"));
             c.arg(name).args(["--format", if case.is_fixed() { "FIXED" } else { "FREE" }, "--dialect", &case.dialect]).args(case.has_copies().then_some("--preprocess"));
-            if case.dialect == "MF" {
-                c.arg("--rules").arg(&self.rules);
+            if let Some(rules) = self.rules_of(case) {
+                c.arg("--rules").arg(rules);
             }
             c
         };
@@ -467,6 +502,7 @@ impl<'a> Found<'a> {
             found.tell("run", "panics", "");
             found.is_the_same = Some(true);
         }
+        found.outcome.silent.extend(ran.is_silent().then(|| "run".to_string()));
         found
     }
 
@@ -477,6 +513,9 @@ impl<'a> Found<'a> {
             Ok(Some(done)) if done.is_broken() => ("panics".to_string(), done.shown()),
             Ok(Some(done)) => (self.ran.differs(done), done.shown()),
         };
+        if matches!(&done, Ok(Some(done)) if done.is_silent()) {
+            self.outcome.silent.push(way.to_string());
+        }
         if what.is_empty() {
             return;
         }
@@ -537,6 +576,7 @@ impl<'a> Found<'a> {
             return self.tell(way, "not made", errors);
         }
         self.outcome.refused.extend(refused);
+        self.outcome.silent.push(way.to_string());
     }
 
     fn accepts(&mut self) {
@@ -563,7 +603,7 @@ pub fn worker(work: &Path) {
         let (number, id) = line.split_once(' ').unwrap();
         let case: Value = serde_json::from_str(&fs::read_to_string(work.join(format!("{number}.json"))).unwrap()).unwrap();
         let sources = case["sources"].as_array().unwrap().iter().map(|s| s.as_str().unwrap().to_string()).collect();
-        let case = Case { id: id.to_string(), sources, dialect: case["dialect"].as_str().unwrap().to_string(), is_only_read: case["is_only_read"].as_bool().unwrap(), is_only_run: case["is_only_run"].as_bool().unwrap() };
+        let case = Case { id: id.to_string(), sources, dialect: case["dialect"].as_str().unwrap().to_string(), is_only_read: case["is_only_read"].as_bool().unwrap(), is_only_run: case["is_only_run"].as_bool().unwrap(), is_only_ids: case["is_only_ids"].as_bool().unwrap(), rules: case["rules"].as_str().map(String::from) };
         let outcome = in_process(&kit, &mut server, &case, number.parse().unwrap());
         println!("@@ {number} {}", outcome.to_json());
         let _ = fs::remove_dir_all(work.join(format!("p{number}")));
@@ -572,7 +612,7 @@ pub fn worker(work: &Path) {
 
 /// As [`worker`] reads it.
 pub fn ask(work: &Path, number: usize, case: &Case) -> String {
-    fs::write(work.join(format!("{number}.json")), json!({ "sources": case.sources, "dialect": case.dialect, "is_only_read": case.is_only_read, "is_only_run": case.is_only_run }).to_string()).unwrap();
+    fs::write(work.join(format!("{number}.json")), json!({ "sources": case.sources, "dialect": case.dialect, "is_only_read": case.is_only_read, "is_only_run": case.is_only_run, "is_only_ids": case.is_only_ids, "rules": case.rules }).to_string()).unwrap();
     format!("{number} {}\n", case.id)
 }
 
@@ -587,15 +627,16 @@ fn base_of(dialect: &str, syntax: &str) -> Option<cobaltite_semantics::Dialect> 
 }
 
 /// The syntax and the rules which `--dialect` gives, with those of UNIX for Micro Focus; or why there are none.
-fn settings(kit: &Kit, dialect: &str) -> Result<(cobaltite_parser::Dialect, std::sync::Arc<cobaltite_rules::Rules>), String> {
+fn settings(kit: &Kit, case: &Case) -> Result<(cobaltite_parser::Dialect, std::sync::Arc<cobaltite_rules::Rules>), String> {
+    let dialect = case.dialect.as_str();
     let syntax = cobaltite_parser::Dialect::from_name(dialect.strip_suffix("64").unwrap_or(dialect)).ok_or("a dialect which is not known")?;
     let base = base_of(dialect, syntax.name).ok_or("a dialect without rules")?;
     if base.name() != dialect && dialect != "ISO:1985" && !cobaltite_rules::storage_checked(&syntax.full_name()) {
         return Err("a version whose storage rules are not known".into());
     }
-    let rules = match dialect {
-        "MF" => std::sync::Arc::new(cobaltite_rules::Rules::load(&[kit.rules.display().to_string()], Path::new("")).unwrap()),
-        _ => cobaltite_rules::Rules::of(base),
+    let rules = match kit.rules_of(case) {
+        Some(file) => std::sync::Arc::new(cobaltite_rules::Rules::load(&[file.display().to_string()], Path::new("")).unwrap()),
+        None => cobaltite_rules::Rules::of(base),
     };
     let syntax = syntax.with_rules(&rules).map_err(|e| format!("a dialect whose rules do not load: {e}"))?;
     Ok((syntax, rules.with_syntax(&syntax.full_name())))
@@ -603,11 +644,11 @@ fn settings(kit: &Kit, dialect: &str) -> Result<(cobaltite_parser::Dialect, std:
 
 fn in_process(kit: &Kit, server: &mut compiler::Server, case: &Case, number: usize) -> Outcome {
     use cobaltite_parser::{CobolParser, CodeTarget, ParserConfig, SourceFormat};
-    let (syntax, rules) = match settings(kit, &case.dialect) {
+    let (syntax, rules) = match settings(kit, case) {
         Ok(both) => both,
         Err(why) => return left_out(&why),
     };
-    if case.needs_a_description() {
+    if case.needs_a_description() && !case.is_only_ids {
         return left_out("EXEC SQL, CICS or DL/I, which needs a description of the input");
     }
     let here = kit.folder(&format!("p{number}"), case);
@@ -648,6 +689,11 @@ fn in_process(kit: &Kit, server: &mut compiler::Server, case: &Case, number: usi
         }
         return Outcome { not_run: true, ..Default::default() };
     };
+    if case.is_only_ids {
+        let outcome = ids_of_coverage(&of_run, &names);
+        forget();
+        return outcome;
+    }
     let lowered: Result<Vec<_>, _> = of_run.iter().map(|m| cobaltite_ir::lower(m, cobaltite_ir::Options { utf8: true, coverage: false })).collect();
     if case.is_only_run {
         let warned = |noted: Vec<(cobaltite_rules::unspecified::Notice, u64)>| noted.into_iter().map(|(n, _)| n.text).collect::<Vec<_>>();
@@ -724,6 +770,46 @@ fn in_process(kit: &Kit, server: &mut compiler::Server, case: &Case, number: usi
         }
     }
     result.outcome
+}
+
+/// Whether each statement has in coverage the id which it has in the graph: what coverage says of an id has to be of the statement which the graph
+/// has at that place. The number of statements is in `result`.
+fn ids_of_coverage(models: &[cobaltite_semantics::Model], names: &[String]) -> Outcome {
+    let (mut differs, mut count) = (Vec::new(), 0);
+    for (model, name) in models.iter().zip(names) {
+        let programs = match cobaltite_ir::lower(model, cobaltite_ir::Options { utf8: true, coverage: true }) {
+            Ok(programs) => programs,
+            Err(errors) => {
+                // One which `run` does not take has no coverage. That a statement has no number is a defect.
+                differs.extend(errors.iter().filter(|e| e.text.contains("without its number")).map(|e| e.to_string()));
+                continue;
+            }
+        };
+        let Some(first) = model.programs.first() else { continue };
+        let file = Path::new(name);
+        let source = cobaltite_graph::Source { unit: "m.cbl", root: Path::new(".."), file, parse_sql: &|_| None, shared_names: &[], storage_unknown: None, is_broken: false };
+        let graph = cobaltite_graph::build_with(&first.node.root(), model, &source, false);
+        let of_graph: BTreeMap<String, (i64, i64)> = graph
+            .lines()
+            .map(|l| serde_json::from_str::<Value>(&l).unwrap())
+            .filter(|v| v["type"] == "node" && v["labels"][0] == "Statement")
+            .map(|v| (v["id"].as_str().unwrap().to_string(), (v["properties"]["line"].as_i64().unwrap(), v["properties"]["column"].as_i64().unwrap())))
+            .collect();
+        let all_ids = cobaltite_graph::program_ids_in(model, "m.cbl", &[]);
+        let order = cobaltite_ir::activations::lowered_order(model);
+        assert_eq!(order.len(), programs.len());
+        for (p, &i) in programs.iter().zip(&order) {
+            let ids = cobaltite_cli::ids::statement_ids(&all_ids[i], p);
+            count += ids.len();
+            for (id, s) in ids.iter().zip(&p.statements) {
+                let (here, there) = ((i64::from(s.position.line), i64::from(s.position.column)), of_graph.get(id));
+                if there != Some(&here) {
+                    differs.push(format!("{id} is at {here:?}, in the graph at {there:?}"));
+                }
+            }
+        }
+    }
+    Outcome { differs, not_run: count == 0, result: Some(count.to_string()), ..Default::default() }
 }
 
 /// The time in a run whose result is kept, which is to be the same on each day: that of [`A_DAY`].
@@ -922,6 +1008,23 @@ mod tests {
         assert_eq!(of(3 << 8, "x"), (false, vec![], vec!["java not made".to_string()]));
         assert_eq!(of(6, ""), (false, vec![], vec!["java panics".to_string()]));
         assert_eq!(of(0, ""), (true, vec![], vec![]));
+    }
+
+    #[test]
+    fn a_way_which_shows_nothing_before_its_error_is_silent() {
+        let silent = |ran: &Did, java: Did| compared(ran, Some(ran.clone()), Ok(Some(java))).silent;
+        let (stops, shows) = (did(Some(1), "", "no"), did(Some(3), "A", "no"));
+        assert_eq!(silent(&stops, did(Some(3), "", "x")), ["run", "java"]);
+        assert_eq!(silent(&stops, stops.clone()), ["run", "java"]);
+        assert_eq!(silent(&stops, shows.clone()), ["run"]);
+        assert_eq!(silent(&shows, stops.clone()), ["java"]);
+        assert!(silent(&did(Some(0), "", ""), did(None, "", "")).is_empty(), "an end without an error, and a signal");
+        let mut again = || None;
+        let mut found = Found::of(&stops, &mut again);
+        found.is_made("compiled", made(1 << 8, "a.cbl:1:2: no\n").as_ref());
+        found.is_made("java", made(3 << 8, "x").as_ref());
+        assert_eq!(found.outcome.silent, ["run", "compiled"]);
+        assert_eq!(Outcome::of_json(&found.outcome.to_json()).silent, found.outcome.silent);
     }
 
     #[test]

@@ -22,12 +22,54 @@ pub(crate) struct Comments {
     beside: HashMap<Line, String>,
 }
 
+/// The text from EXEC SQL up to END-EXEC, by the tokens: also of a statement which the grammar does not know.
+#[derive(Default)]
+struct Statement {
+    is_open: bool,
+    text: String,
+    with_comments: String,
+    /// Before the text at a place, or beside that of a line.
+    comments: Vec<(Result<At, Line>, String)>,
+}
+
+impl Statement {
+    /// Whether the statement ends with the token `t`, which is no comment.
+    fn takes(&mut self, t: &TokenRef) -> bool {
+        let text = if t.has_tag(Tag::PROGRAM_TEXT_AREA) { t.text() } else { " " };
+        self.text += text;
+        self.with_comments += text;
+        let words = |n: usize| {
+            let mut last: Vec<String> = self.text.split_whitespace().rev().take(n).map(str::to_uppercase).collect();
+            last.reverse();
+            last.join(" ")
+        };
+        if self.is_open {
+            return words(1).ends_with("END-EXEC");
+        }
+        let last = words(2);
+        if last.ends_with("EXEC SQL") || last.ends_with("EXECUTE SQL") {
+            // The word before it is no part of the statement: CONNECT is read from its begin.
+            let from = self.text.to_ascii_uppercase().rfind("EXEC").unwrap_or(0);
+            self.text.drain(..from);
+            self.with_comments.clone_from(&self.text);
+            self.is_open = true;
+        } else if !t.text().trim().is_empty() && !last.ends_with("EXEC") && !last.ends_with("EXECUTE") {
+            // Only what can begin EXEC SQL is kept. A space can be several bytes (U+3000).
+            let from = self.text.char_indices().rev().find(|&(_, c)| c.is_whitespace()).map_or(0, |(i, c)| i + c.len_utf8());
+            self.text.drain(..from);
+            self.with_comments.clone_from(&self.text);
+        }
+        false
+    }
+}
+
 impl Comments {
     pub fn of(program: &Rc<Tree>) -> Comments {
         let mut out = Comments::default();
         let end = program.end_token();
         let mut pending: Vec<(Line, String)> = Vec::new();
         let mut last_text: Option<Line> = None;
+        let mut sql = Statement::default();
         // The first ones are before the node of the program.
         for t in &program.root().tokens() {
             let line = (t.start().resource().cloned(), t.start().linenumber);
@@ -39,9 +81,21 @@ impl Comments {
                 }
                 continue;
             }
-            if is_text(t) {
+            if is_text(t) && sql.is_open {
                 for (l, text) in pending.drain(..) {
                     let Some(text) = clean(&text) else { continue };
+                    let place = if last_text.as_ref() == Some(&l) { Err(l) } else { Ok(at(t)) };
+                    sql.with_comments += &format!("\n{text}\n");
+                    sql.comments.push((place, text));
+                }
+            }
+            if sql.takes(t) {
+                out.add(std::mem::take(&mut sql));
+            }
+            if is_text(t) {
+                let (lines, texts): (Vec<Line>, Vec<String>) = pending.drain(..).filter_map(|(l, text)| Some((l, clean(&text)?))).unzip();
+                // A statement which was made a comment can have a password.
+                for (l, text) in lines.into_iter().zip(cobaltite_rules::password::in_comment(&texts)) {
                     if last_text.as_ref() == Some(&l) {
                         out.beside.insert(l, text);
                     } else {
@@ -56,7 +110,24 @@ impl Comments {
                 break;
             }
         }
+        out.add(sql);
         out
+    }
+
+    /// The comments within a statement of EXEC SQL: its words can make a password of what is in them.
+    fn add(&mut self, sql: Statement) {
+        let (places, texts): (Vec<_>, Vec<String>) = sql.comments.into_iter().unzip();
+        if texts.is_empty() {
+            return;
+        }
+        for (place, text) in places.into_iter().zip(cobaltite_rules::password::in_comments_of_statement(&sql.text, &sql.with_comments, &texts)) {
+            match place {
+                Ok(at) => self.before.entry(at).or_default().push(text),
+                Err(line) => {
+                    self.beside.insert(line, text);
+                }
+            }
+        }
     }
 
     /// The comments before a node.

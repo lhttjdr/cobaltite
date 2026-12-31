@@ -1,0 +1,110 @@
+## 9(2) comp-5 default
+   OTHER add item10 249n | ours add item10 090n
+   OTHER add two 000n | ours add two 090n
+   OTHER add lit big 185n | ours add lit big 090n
+   OTHER add small 065y | ours add small 090n
+   OTHER subtract giving 154n | ours subtract giving 090n
+   OTHER compute 249n | ours compute 090n
+   OTHER multiply 054n | ours multiply 090n
+   OTHER divide 144n | ours divide 090n
+   OTHER add dec 065n | ours add dec 090n
+   OTHER corr 065y | ours corr 090n
+## 9(2) comp-5 mf
+   OTHER add item10 249n | ours add item10 090n
+   OTHER add two 000n | ours add two 090n
+   OTHER add lit big 185n | ours add lit big 090n
+   OTHER add small 065y | ours add small 090n
+   OTHER subtract giving 154n | ours subtract giving 090n
+   OTHER compute 249n | ours compute 090n
+   OTHER multiply 054n | ours multiply 090n
+   OTHER divide 144n | ours divide 090n
+   OTHER add dec 065n | ours add dec 090n
+   OTHER corr 065y | ours corr 090n
+## 9(4) comp-5 default
+   OTHER add item10 34553n | ours add item10 00090n
+   OTHER add two 34560n | ours add two 00090n
+   OTHER add lit big 00441n | ours add lit big 00090n
+   ok    add small 01089y 
+   OTHER subtract giving 34458n | ours subtract giving 00090n
+   OTHER compute 34553n | ours compute 00090n
+   OTHER multiply 24374n | ours multiply 00090n
+   OTHER divide 24464n | ours divide 00090n
+   ok    add dec 01089y 
+   ok    corr 01089y 
+## 9(4) comp-5 mf
+   OTHER add item10 34553n | ours add item10 00090n
+   OTHER add two 34560n | ours add two 00090n
+   OTHER add lit big 00441n | ours add lit big 00090n
+   ok    add small 01089y 
+   OTHER subtract giving 34458n | ours subtract giving 00090n
+   OTHER compute 34553n | ours compute 00090n
+   OTHER multiply 24374n | ours multiply 00090n
+   OTHER divide 24464n | ours divide 00090n
+   ok    add dec 01089y 
+   ok    corr 01089y 
+## binary-char unsigned default
+   OTHER add item10 249n | ours add item10 090n
+   OTHER add two 000n | ours add two 090n
+   OTHER add lit big 185n | ours add lit big 090n
+   OTHER add small 065y | ours add small 090n
+   OTHER subtract giving 154n | ours subtract giving 090n
+   OTHER compute 249n | ours compute 090n
+   OTHER multiply 054n | ours multiply 090n
+   OTHER divide 144n | ours divide 090n
+   OTHER add dec 065n | ours add dec 090n
+   OTHER corr 065y | ours corr 090y
+## binary-char unsigned mf
+   OTHER add item10 249n | ours add item10 090n
+   OTHER add two 000n | ours add two 090n
+   OTHER add lit big 185n | ours add lit big 090n
+   OTHER add small 065y | ours add small 090n
+   OTHER subtract giving 154n | ours subtract giving 090n
+   OTHER compute 249n | ours compute 090n
+   OTHER multiply 054n | ours multiply 090n
+   OTHER divide 144n | ours divide 090n
+   OTHER add dec 065n | ours add dec 090n
+   OTHER corr 065y | ours corr 090y
+## 9(2) comp default
+   ok    add item10 90n 
+   ok    add two 90n 
+   ok    add lit big 90n 
+   ok    add small 90n 
+   ok    subtract giving 90n 
+   ok    compute 90n 
+   ok    multiply 90n 
+   ok    divide 90n 
+   ok    add dec 90n 
+   ok    corr 90n 
+## 9(2) comp mf
+   ok    add item10 90n 
+   ok    add two 90n 
+   ok    add lit big 90n 
+   ok    add small 90n 
+   ok    subtract giving 90n 
+   ok    compute 90n 
+   ok    multiply 90n 
+   ok    divide 90n 
+   ok    add dec 90n 
+   ok    corr 90n 
+## 9(2) default
+   ok    add item10 90n 
+   ok    add two 90n 
+   ok    add lit big 90n 
+   ok    add small 90n 
+   ok    subtract giving 90n 
+   ok    compute 90n 
+   ok    multiply 90n 
+   ok    divide 90n 
+   ok    add dec 90n 
+   ok    corr 90n 
+## 9(2) mf
+   ok    add item10 90n 
+   ok    add two 90n 
+   ok    add lit big 90n 
+   ok    add small 90n 
+   ok    subtract giving 90n 
+   ok    compute 90n 
+   ok    multiply 90n 
+   ok    divide 90n 
+   ok    add dec 90n 
+   ok    corr 90n 

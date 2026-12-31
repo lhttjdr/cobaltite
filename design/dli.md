@@ -279,7 +279,7 @@ Micro Focus: **an argument reaches to the end of its record**, so a call can rea
 
 A test takes the program and the description from each of the three pages, and runs it as it is, with the `DISPLAY` and with the way out, in `run` and compiled. Another runs the way out of each line of the last table.
 
-These tell of the same and change with it: `docs/translation/native.md` (en, zh, ja), the paragraph on `CALL 'CBLTDLI'` and the row of `cbl_dli_call`; [mf-library-memory.md](mf-library-memory.md), the table of the accessor, "it is left out only where", and the known limit which names DL/I; the comments of `is_routine`, `calls_routine`, `can_call_routine`, `check_known_given` and `cbl_calls_routine`.
+These tell of the same and change with it: `docs/translation/native.md` (en, zh, ja), the paragraph on `CALL 'CBLTDLI'`, the row of `cbl_dli_call` and the row of `cbl_some_undefined`; [unknown-contents.md](unknown-contents.md), the reach of something which answers a CALL (DL/I is a routine which asks for its bytes itself); `docs/using/other-results.md` and `docs/dialects/compatibility/national-dbcs.md` (en, zh, ja), where the rest of a record counts for `[[calls]]` and MQ only; [mf-library-memory.md](mf-library-memory.md), the table of the accessor, "it is left out only where", and the known limit which names DL/I; the comments of `is_routine`, `calls_routine`, `can_call_routine`, `check_known_given` and `cbl_calls_routine`.
 
 ### Tests
 

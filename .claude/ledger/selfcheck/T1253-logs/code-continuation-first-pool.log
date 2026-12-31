@@ -1,0 +1,159 @@
+pool-run: took i-04fc25a0580d30d58 (3 other runs there)
+pool-run: t1256-usage starts from the build of none
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling memchr v2.8.4
+   Compiling iana-time-zone v0.1.65
+   Compiling cobaltite-plsql-base v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql-base)
+   Compiling cobaltite-copybooks v0.1.0 (/home/ubuntu/src/crates/cobaltite-copybooks)
+   Compiling regex-syntax v0.8.12
+   Compiling log v0.4.35
+   Compiling zmij v1.0.23
+   Compiling libm v0.2.16
+   Compiling parking_lot_core v0.9.12
+   Compiling signal-hook v0.3.18
+   Compiling tinyvec v1.13.3
+   Compiling version_check v0.9.5
+   Compiling serde_json v1.0.157
+   Compiling unicode-segmentation v1.14.0
+   Compiling thiserror v2.0.21
+   Compiling rustix v1.1.6
+   Compiling itoa v1.0.19
+   Compiling pxfm v0.1.30
+   Compiling num-traits v0.2.19
+   Compiling smallvec v1.16.6
+   Compiling lock_api v0.4.14
+   Compiling typenum v1.20.1
+   Compiling bitflags v2.13.2
+   Compiling litrs v1.1.0
+   Compiling linux-raw-sys v0.12.1
+   Compiling crc32fast v1.5.6
+   Compiling adler2 v2.0.1
+   Compiling indexmap v2.14.2
+   Compiling generic-array v0.14.7
+   Compiling unicode-normalization v0.1.26
+   Compiling simd-adler32 v0.3.10
+   Compiling convert_case v0.10.0
+   Compiling utf8parse v0.2.2
+   Compiling cpufeatures v0.2.17
+   Compiling aho-corasick v1.1.5
+   Compiling bstr v1.14.0
+   Compiling toml_parser v1.1.7+spec-1.1.0
+   Compiling document-features v0.2.12
+   Compiling anstyle v1.0.15
+   Compiling anstyle-parse v1.0.1
+   Compiling colorchoice v1.0.6
+   Compiling miniz_oxide v0.9.1
+   Compiling is_terminal_polyfill v1.70.2
+   Compiling anstyle-query v1.1.6
+   Compiling same-file v1.0.6
+   Compiling anstream v1.0.1
+   Compiling regex-automata v0.4.19
+   Compiling regex v1.13.2
+   Compiling globset v0.4.22
+   Compiling block-buffer v0.10.4
+   Compiling crypto-common v0.1.7
+   Compiling digest v0.10.7
+   Compiling chrono v0.4.46
+   Compiling num-integer v0.1.47
+   Compiling sha2 v0.10.9
+   Compiling encoding_rs v0.8.44
+   Compiling serde_spanned v1.1.3
+   Compiling toml_datetime v1.1.3+spec-1.1.0
+   Compiling syn v3.0.10
+   Compiling syn v2.0.119
+   Compiling flate2 v1.1.11
+   Compiling num-bigint v0.4.8
+   Compiling toml_edit v0.25.21+spec-1.1.0
+   Compiling cobaltite-plsql v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql)
+   Compiling derive_more-impl v2.1.1
+   Compiling serde_derive v1.0.230
+   Compiling thiserror-impl v2.0.21
+   Compiling errno v0.3.15
+   Compiling mio v1.2.6
+   Compiling cobaltite-terminal v0.1.0 (/home/ubuntu/src/crates/cobaltite-terminal)
+   Compiling derive_more v2.1.1
+   Compiling signal-hook-registry v1.4.9
+   Compiling parking_lot v0.12.5
+   Compiling signal-hook-mio v0.2.5
+   Compiling crossterm v0.29.0
+   Compiling cobaltite-core v0.1.0 (/home/ubuntu/src/crates/cobaltite-core)
+   Compiling cobs v0.3.0
+   Compiling cobaltite-kg v0.1.0 (/home/ubuntu/src/crates/cobaltite-kg)
+   Compiling cobaltite-cobol v0.1.0 (/home/ubuntu/src/crates/cobaltite-cobol)
+   Compiling cobaltite-xpath v0.1.0 (/home/ubuntu/src/crates/cobaltite-xpath)
+   Compiling cobaltite-grammars v0.1.0 (/home/ubuntu/src/crates/cobaltite-grammars)
+   Compiling cobaltite-api v0.1.0 (/home/ubuntu/src/crates/cobaltite-api)
+   Compiling postcard v1.2.0
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-console v0.1.0 (/home/ubuntu/src/crates/cobaltite-console)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+   Compiling cobaltite-parser v0.1.0 (/home/ubuntu/src/crates/cobaltite-parser)
+   Compiling cobaltite-project v0.1.0 (/home/ubuntu/src/crates/cobaltite-project)
+   Compiling cobaltite-semantics v0.1.0 (/home/ubuntu/src/crates/cobaltite-semantics)
+   Compiling cobaltite-ir v0.1.0 (/home/ubuntu/src/crates/cobaltite-ir)
+   Compiling cobaltite-graph v0.1.0 (/home/ubuntu/src/crates/cobaltite-graph)
+   Compiling cobaltite-lint v0.1.0 (/home/ubuntu/src/crates/cobaltite-lint)
+   Compiling cobaltite-backend v0.1.0 (/home/ubuntu/src/crates/cobaltite-backend)
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+   Compiling cobaltite-llvm v0.1.0 (/home/ubuntu/src/crates/cobaltite-llvm)
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 1m 33s
+  Executable tests/gc_comp5_characters.rs (/home/ubuntu/t/debug/build/cobaltite-cli/0e9a52b2132614b4/out/gc_comp5_characters-0e9a52b2132614b4)
+    Finished `test` profile [optimized] target(s) in 0.26s
+     Running tests/gc_comp5_characters.rs (/home/ubuntu/t/debug/build/cobaltite-cli/0e9a52b2132614b4/out/gc_comp5_characters-0e9a52b2132614b4)
+
+running 5 tests
+test selection::selection_of_cases ... ok
+   Compiling serde_core v1.0.230
+   Compiling toml_datetime v1.1.3+spec-1.1.0
+   Compiling aho-corasick v1.1.5
+
+thread 'check_and_lint_of_gc_xn_comp5' (33717) panicked at apps/cobaltite-cli/tests/gc_comp5_characters.rs:322:9:
+check with 88: /home/ubuntu/t/tmp/gc-xn-check-33714/081-check/m.cbl:10:15: remark: 70000 does not fit in N, which has 2 characters [DAT006]
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test check_and_lint_of_gc_xn_comp5 ... FAILED
+
+thread 'graph_of_gc_xn_comp5' (33718) panicked at apps/cobaltite-cli/tests/gc_comp5_characters.rs:426:5:
+assertion `left == right` failed
+  left: []
+ right: [("data:M/G1.N", "read"), ("data:M/G2.N", "write")]
+test graph_of_gc_xn_comp5 ... FAILED
+   Compiling toml_edit v0.25.21+spec-1.1.0
+   Compiling regex-automata v0.4.19
+   Compiling serde v1.0.230
+   Compiling serde_json v1.0.157
+   Compiling regex v1.13.2
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling postcard v1.2.0
+   Compiling cobaltite-plsql v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql)
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-console v0.1.0 (/home/ubuntu/src/crates/cobaltite-console)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+    Finished `dev` profile [optimized] target(s) in 6.07s
+test the_guide_on_gc_xn_comp5 ... ok
+test cases ... ok
+
+failures:
+
+failures:
+    check_and_lint_of_gc_xn_comp5
+    graph_of_gc_xn_comp5
+
+test result: FAILED. 3 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 32.71s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test gc_comp5_characters`
+error: 1 target failed:
+    `-p cobaltite-cli --test gc_comp5_characters`
+error: unexpected argument 'rows_match_cases' found
+
+Usage: cargo test [OPTIONS] [TESTNAME] [-- [ARGS]...]
+
+For more information, try '--help'.
+pool-run: sccache: Compile requests 177 Cache hits 123 Cache misses 12 Non-cacheable calls 36 
+done

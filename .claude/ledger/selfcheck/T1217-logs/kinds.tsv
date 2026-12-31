@@ -1,0 +1,85 @@
+item	plain, BEFORE 1, plain	\nAA  BB  \n\nCC  \n	\nAA  BB  \n\nCC  \n	\nAA  BB  \n\nCC  \n
+item	plain, AFTER 1, plain	\nAA  \nBB  \nCC  \n	\nAA  \nBB  \nCC  \n	\nAA  \nBB  \nCC  \n
+item	plain, AFTER PAGE, plain	\nAA  \x0cBB  \nCC  \n	\nAA  \x0cBB  \nCC  \n	\nAA  \x0cBB  \nCC  \n
+item	AFTER 1, plain	\nAA  \nBB  \n	\nAA  \nBB  \n	\nAA  \nBB  \n
+item	plain, plain; phrase never reached	\nAA  \nBB  \n	\nAA  \nBB  \n	\nAA  \nBB  \n
+dynamic	plain, BEFORE 1, plain	\nAA  BB  \n\nCC  \n	\nAA  BB  \n\nCC  \n	\nAA  BB  \n\nCC  \n
+dynamic	plain, AFTER 1, plain	\nAA  \nBB  \nCC  \n	\nAA  \nBB  \nCC  \n	\nAA  \nBB  \nCC  \n
+dynamic	plain, AFTER PAGE, plain	\nAA  \x0cBB  \nCC  \n	\nAA  \x0cBB  \nCC  \n	\nAA  \x0cBB  \nCC  \n
+dynamic	AFTER 1, plain	\nAA  \nBB  \n	\nAA  \nBB  \n	\nAA  \nBB  \n
+dynamic	plain, plain; phrase never reached	\nAA  \nBB  \n	\nAA  \nBB  \n	\nAA  \nBB  \n
+external	plain, BEFORE 1, plain	\nAA  BB  \n\nCC  \n	\nAA  BB  \n\nCC  \n	\nAA  BB  \n\nCC  \n
+external	plain, AFTER 1, plain	\nAA  \nBB  \nCC  \n	\nAA  \nBB  \nCC  \n	\nAA  \nBB  \nCC  \n
+external	plain, AFTER PAGE, plain	\nAA  \x0cBB  \nCC  \n	\nAA  \x0cBB  \nCC  \n	\nAA  \x0cBB  \nCC  \n
+external	AFTER 1, plain	\nAA  \nBB  \n	\nAA  \nBB  \n	\nAA  \nBB  \n
+external	plain, plain; phrase never reached	\nAA  \nBB  \n	\nAA  \nBB  \n	\nAA  \nBB  \n
+disk	plain, BEFORE 1, plain	\nAA  BB  \n\nCC  \n	\nAA  BB  \n\nCC  \n	\nAA  BB  \n\nCC  \n
+disk	plain, AFTER 1, plain	\nAA  \nBB  \nCC  \n	\nAA  \nBB  \nCC  \n	\nAA  \nBB  \nCC  \n
+disk	plain, AFTER PAGE, plain	\nAA  \x0cBB  \nCC  \n	\nAA  \x0cBB  \nCC  \n	\nAA  \x0cBB  \nCC  \n
+disk	AFTER 1, plain	\nAA  \nBB  \n	\nAA  \nBB  \n	\nAA  \nBB  \n
+disk	plain, plain; phrase never reached	\nAA  \nBB  \n	\nAA  \nBB  \n	\nAA  \nBB  \n
+fileid	plain, BEFORE 1, plain	\nAA  BB  \n\nCC  \n	\nAA  BB  \n\nCC  \n	\nAA  BB  \n\nCC  \n
+fileid	plain, AFTER 1, plain	\nAA  \nBB  \nCC  \n	\nAA  \nBB  \nCC  \n	\nAA  \nBB  \nCC  \n
+fileid	plain, AFTER PAGE, plain	\nAA  \x0cBB  \nCC  \n	\nAA  \x0cBB  \nCC  \n	\nAA  \x0cBB  \nCC  \n
+fileid	AFTER 1, plain	\nAA  \nBB  \n	\nAA  \nBB  \n	\nAA  \nBB  \n
+fileid	plain, plain; phrase never reached	\nAA  \nBB  \n	\nAA  \nBB  \n	\nAA  \nBB  \n
+odof	plain, BEFORE 1, plain	\nAABB\n\nCC\n	\nAABB\n\nCC\n	\nAABB\n\nCC\n
+odof	plain, AFTER 1, plain	\nAA\nBB\nCC\n	\nAA\nBB\nCC\n	\nAA\nBB\nCC\n
+odof	plain, AFTER PAGE, plain	\nAA\x0cBB\nCC\n	\nAA\x0cBB\nCC\n	\nAA\x0cBB\nCC\n
+odof	AFTER 1, plain	\nAA\nBB\n	\nAA\nBB\n	\nAA\nBB\n
+odof	plain, plain; phrase never reached	\nAA\nBB\n	\nAA\nBB\n	\nAA\nBB\n
+printer1	plain, BEFORE 1, plain	\r\nAA\rBB\r\n\nCC\r	\r\nAA\rBB\r\n\nCC\r	\r\nAA\rBB\r\n\nCC\r
+printer1	plain, AFTER 1, plain	\r\nAA\r\nBB\r\nCC\r	\r\nAA\r\nBB\r\nCC\r	\r\nAA\r\nBB\r\nCC\r
+printer1	plain, AFTER PAGE, plain	\r\nAA\r\x0cBB\r\nCC\r	\r\nAA\r\x0cBB\r\nCC\r	\r\nAA\r\x0cBB\r\nCC\r
+printer1	AFTER 1, plain	\r\nAA\r\nBB\r	\r\nAA\r\nBB\r	\r\nAA\r\nBB\r
+printer1	plain, plain; phrase never reached	\r\nAA\r\nBB\r	\r\nAA\r\nBB\r	\r\nAA\r\nBB\r
+lpt1	plain, BEFORE 1, plain	\nAA  BB  \n\nCC  \n	\nAA  BB  \n\nCC  \n	\nAA  BB  \n\nCC  \n
+lpt1	plain, AFTER 1, plain	\nAA  \nBB  \nCC  \n	\nAA  \nBB  \nCC  \n	\nAA  \nBB  \nCC  \n
+lpt1	plain, AFTER PAGE, plain	\nAA  \x0cBB  \nCC  \n	\nAA  \x0cBB  \nCC  \n	\nAA  \x0cBB  \nCC  \n
+lpt1	AFTER 1, plain	\nAA  \nBB  \n	\nAA  \nBB  \n	\nAA  \nBB  \n
+lpt1	plain, plain; phrase never reached	\nAA  \nBB  \n	\nAA  \nBB  \n	\nAA  \nBB  \n
+co	plain, BEFORE 1, plain	\nAA  BB  \n\nCC  \n00\n	\nAA  BB  \n\nCC  \n00\n	\nAA  BB  \n\nCC  \n00\n
+co	plain, AFTER 1, plain	\nAA  \nBB  \nCC  \n00\n	\nAA  \nBB  \nCC  \n00\n	\nAA  \nBB  \nCC  \n00\n
+co	plain, AFTER PAGE, plain	\nAA  \x0cBB  \nCC  \n00\n	\nAA  \x0cBB  \nCC  \n00\n	\nAA  \x0cBB  \nCC  \n00\n
+co	AFTER 1, plain	\nAA  \nBB  \n00\n	\nAA  \nBB  \n00\n	\nAA  \nBB  \n00\n
+co	plain, plain; phrase never reached	\nAA  \nBB  \n00\n	\nAA  \nBB  \n00\n	\nAA  \nBB  \n00\n
+dev	plain, BEFORE 1, plain	\nAA  BB  \n\nCC  \n00\n	\nAA  BB  \n\nCC  \n00\n	\nAA  BB  \n\nCC  \n00\n
+dev	plain, AFTER 1, plain	\nAA  \nBB  \nCC  \n00\n	\nAA  \nBB  \nCC  \n00\n	\nAA  \nBB  \nCC  \n00\n
+dev	plain, AFTER PAGE, plain	\nAA  \x0cBB  \nCC  \n00\n	\nAA  \x0cBB  \nCC  \n00\n	\nAA  \x0cBB  \nCC  \n00\n
+dev	AFTER 1, plain	\nAA  \nBB  \n00\n	\nAA  \nBB  \n00\n	\nAA  \nBB  \n00\n
+dev	plain, plain; phrase never reached	\nAA  \nBB  \n00\n	\nAA  \nBB  \n00\n	\nAA  \nBB  \n00\n
+pipe	plain, BEFORE 1, plain	\nAA  BB  \n\nCC  \n	\nAA  BB  \n\nCC  \n	\nAA  BB  \n\nCC  \n
+pipe	plain, AFTER 1, plain	\nAA  \nBB  \nCC  \n	\nAA  \nBB  \nCC  \n	\nAA  \nBB  \nCC  \n
+pipe	plain, AFTER PAGE, plain	\nAA  \x0cBB  \nCC  \n	\nAA  \x0cBB  \nCC  \n	\nAA  \x0cBB  \nCC  \n
+pipe	AFTER 1, plain	\nAA  \nBB  \n	\nAA  \nBB  \n	\nAA  \nBB  \n
+pipe	plain, plain; phrase never reached	\nAA  \nBB  \n	\nAA  \nBB  \n	\nAA  \nBB  \n
+osvs	plain, BEFORE 1, plain	\nAA  BB  \n\nCC  \n	\nAA  BB  \n\nCC  \n	\nAA  BB  \n\nCC  \n
+osvs	plain, AFTER 1, plain	\nAA  \nBB  \nCC  \n	\nAA  \nBB  \nCC  \n	\nAA  \nBB  \nCC  \n
+osvs	plain, AFTER PAGE, plain	\nAA  \x0cBB  \nCC  \n	\nAA  \x0cBB  \nCC  \n	\nAA  \x0cBB  \nCC  \n
+osvs	AFTER 1, plain	\nAA  \nBB  \n	\nAA  \nBB  \n	\nAA  \nBB  \n
+osvs	plain, plain; phrase never reached	\nAA  \nBB  \n	\nAA  \nBB  \n	\nAA  \nBB  \n
+osvs1	plain, BEFORE 1, plain	\nAA  BB  \n\nCC  \n	\nAA  BB  \n\nCC  \n	\nAA  BB  \n\nCC  \n
+osvs1	plain, AFTER 1, plain	\nAA  \nBB  \nCC  \n	\nAA  \nBB  \nCC  \n	\nAA  \nBB  \nCC  \n
+osvs1	plain, AFTER PAGE, plain	\nAA  \x0cBB  \nCC  \n	\nAA  \x0cBB  \nCC  \n	\nAA  \x0cBB  \nCC  \n
+osvs1	AFTER 1, plain	\nAA  \nBB  \n	\nAA  \nBB  \n	\nAA  \nBB  \n
+osvs1	plain, plain; phrase never reached	\nAA  \nBB  \n	\nAA  \nBB  \n	\nAA  \nBB  \n
+rm	plain, BEFORE 1, plain	\nAA  BB  \n\nCC  \n	\nAA  BB  \n\nCC  \n	\nAA  BB  \n\nCC  \n
+rm	plain, AFTER 1, plain	\nAA  \nBB  \nCC  \n	\nAA  \nBB  \nCC  \n	\nAA  \nBB  \nCC  \n
+rm	plain, AFTER PAGE, plain	\nAA  \x0cBB  \nCC  \n	\nAA  \x0cBB  \nCC  \n	\nAA  \x0cBB  \nCC  \n
+rm	AFTER 1, plain	\nAA  \nBB  \n	\nAA  \nBB  \n	\nAA  \nBB  \n
+rm	plain, plain; phrase never reached	\nAA  \nBB  \n	\nAA  \nBB  \n	\nAA  \nBB  \n
+ent	plain, BEFORE 1, plain	\nAA  BB  \n\nCC  \n	\nAA  BB  \n\nCC  \n	refused
+ent	plain, AFTER 1, plain	\nAA  \nBB  \nCC  \n	\nAA  \nBB  \nCC  \n	refused
+ent	plain, AFTER PAGE, plain	\nAA  \x0cBB  \nCC  \n	\nAA  \x0cBB  \nCC  \n	refused
+ent	AFTER 1, plain	\nAA  \nBB  \n	\nAA  \nBB  \n	refused
+ent	plain, plain; phrase never reached	\nAA  \nBB  \n	\nAA  \nBB  \n	refused
+odo	plain, BEFORE 1, plain	\nAABB\n\nCC\n	\nAABB\n\nCC\n	\nAABB\n\nCC\n
+odo	plain, AFTER 1, plain	\nAA\nBB\nCC\n	\nAA\nBB\nCC\n	\nAA\nBB\nCC\n
+odo	plain, AFTER PAGE, plain	\nAA\x0cBB\nCC\n	\nAA\x0cBB\nCC\n	\nAA\x0cBB\nCC\n
+odo	AFTER 1, plain	\nAA\nBB\n	\nAA\nBB\n	\nAA\nBB\n
+odo	plain, plain; phrase never reached	\nAA\nBB\n	\nAA\nBB\n	\nAA\nBB\n
+ebcdic	plain, BEFORE 1, plain	\nAA  BB  \n\nCC  \n	\nAA  BB  \n\nCC  \n	refused
+ebcdic	plain, AFTER 1, plain	\nAA  \nBB  \nCC  \n	\nAA  \nBB  \nCC  \n	refused
+ebcdic	plain, AFTER PAGE, plain	\nAA  \x0cBB  \nCC  \n	\nAA  \x0cBB  \nCC  \n	refused
+ebcdic	AFTER 1, plain	\nAA  \nBB  \n	\nAA  \nBB  \n	refused
+ebcdic	plain, plain; phrase never reached	\nAA  \nBB  \n	\nAA  \nBB  \n	refused

@@ -153,3 +153,112 @@ MOVE with CODE-KIND and CODE-FIELD, which share storage: the manual calls the re
 - **Micro Focus、項目からそれ自身への `STRING`：** 文字は 1 つずつ移るので、入れた文字がまた読まれます。`STRING X(1:4) DELIMITED BY SIZE INTO X(2:7)` は `abcdefgh` を `aaaaafgh` にします。`STRING X DELIMITED BY SPACE INTO X(2:7)` のように文字が区切り文字を覆う場合、プログラムは [URR068](../unspecified-behaviour.md#登録済みの点) の点で止まります。
 - **IBM、項目を埋める `MOVE`：** `X(1:1)` が空白のとき、`MOVE X TO X(2:7)` は `X` 全体を空白にします。
 - **GnuCOBOL、自身の送り出し側や区切り文字への `UNSTRING`：** `INTO` の項目ごとに両方を読み直します。
+
+## 存在しない作用対象
+
+記憶域を共有できるのは、存在する作用対象だけです。次の場合、作用対象は存在しません。`LINKAGE SECTION` のレコードにアドレスがない場合、プログラムがそれなしで、またはより少ないバイトで呼ばれた場合、添字、部分参照、または `OCCURS DEPENDING ON` の回数が範囲外の場合です。そのような作用対象でプログラムが止まるのは、文がそれを使うときだけで、`L is used, but it has no address` のようなその項目のメッセージが出ます。文に別の誤りもあるときは、文が先に達する方が表示されます。両方の作用対象が存在するときは、文がその一方を使わない場合でも、文の始めにプログラムが止まります。
+
+次のプログラムは `NO PIECES` と `0007` を表示します。`DIVIDE` が `REMAINDER` を使わないからです。
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. PARTS.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 TOTAL PIC 9(4) VALUE 7.
+       01 PIECES PIC 9 VALUE 0.
+       01 WHERE-IT-IS USAGE POINTER.
+       LINKAGE SECTION.
+       01 LEFT-OVER PIC 9(4).
+       PROCEDURE DIVISION.
+           SET WHERE-IT-IS TO ADDRESS OF TOTAL
+           SET ADDRESS OF LEFT-OVER TO NULL
+           DIVIDE TOTAL BY PIECES GIVING PIECES REMAINDER LEFT-OVER
+             ON SIZE ERROR DISPLAY "NO PIECES"
+           END-DIVIDE
+           DISPLAY TOTAL
+           GOBACK.
+```
+
+[`STRING` と `UNSTRING`](string-subscripts.md#存在しない作用対象) も同じです。
+
+コンパイルしたプログラムで、`COMPUTE` の値の中の、ゼロ除算の後ろにあるアドレスのない項目は、まだそうなりません。プログラムは何がないかを示すメッセージで止まります。その場合は、文の前に `IF ADDRESS OF L NOT = NULL` で調べてください。
+
+## 自分の項目がパラメータとして戻る場合
+
+プログラムは、自分の `WORKING-STORAGE SECTION` や `FILE SECTION` の項目を、別の名前で受け取ることがあります。自分自身、または自分を呼ぶプログラムを呼んだときのパラメータとして、または項目を受け取ったプログラムが残したアドレスによってです。そのとき 2 つの名前は 1 つの記憶域なので、両者の間の文でプログラムが止まります。`CALL`、`BY REFERENCE` のパラメータを持つ節の `PERFORM`、Pro\*COBOL の `EXEC SQL WHENEVER … DO CALL`、Micro Focus の `INVOKE` に当てはまります。パラメータが別の項目の場合、引数を `BY CONTENT` または `BY VALUE` で渡した場合、呼び出しごとに新しくなる `LOCAL-STORAGE SECTION` の項目の場合は止まりません。`EXEC CICS LINK` や `XCTL` が起動するプログラムは、同じプログラムでも自分の `WORKING-STORAGE SECTION` を持つので、続きます。そのプログラムが `COMMAREA` で返したアドレスだけが、元の項目につながります。
+
+このプログラムは `MOVE` で止まります。
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. START-IT.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 FIRST-ONE PIC X(8).
+       PROCEDURE DIVISION.
+           CALL "AGAIN" USING FIRST-ONE
+           GOBACK.
+       END PROGRAM START-IT.
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. AGAIN RECURSIVE.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 KEPT PIC X(8) VALUE "ABCDEFGH".
+       01 DEPTH PIC 9 VALUE 0.
+       LOCAL-STORAGE SECTION.
+       01 COPIED PIC X(8).
+       LINKAGE SECTION.
+       01 GIVEN PIC X(8).
+       PROCEDURE DIVISION USING GIVEN.
+           ADD 1 TO DEPTH
+           IF DEPTH = 1
+              CALL "AGAIN" USING KEPT
+              DISPLAY KEPT
+           ELSE
+              MOVE GIVEN(3:6) TO KEPT(1:6)
+           END-IF
+           GOBACK.
+       END PROGRAM AGAIN.
+```
+
+メッセージは次のとおりです。
+
+```text
+not supported: MOVE with GIVEN and KEPT, which share storage, as the manual calls the result undefined
+```
+
+先にパラメータを別の項目へ転記します。次は `CDEFGHGH` を表示します。
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. START-IT.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 FIRST-ONE PIC X(8).
+       PROCEDURE DIVISION.
+           CALL "AGAIN" USING FIRST-ONE
+           GOBACK.
+       END PROGRAM START-IT.
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. AGAIN RECURSIVE.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 KEPT PIC X(8) VALUE "ABCDEFGH".
+       01 DEPTH PIC 9 VALUE 0.
+       LOCAL-STORAGE SECTION.
+       01 COPIED PIC X(8).
+       LINKAGE SECTION.
+       01 GIVEN PIC X(8).
+       PROCEDURE DIVISION USING GIVEN.
+           ADD 1 TO DEPTH
+           IF DEPTH = 1
+              CALL "AGAIN" USING KEPT
+              DISPLAY KEPT
+           ELSE
+              MOVE GIVEN TO COPIED
+              MOVE COPIED(3:6) TO KEPT(1:6)
+           END-IF
+           GOBACK.
+       END PROGRAM AGAIN.
+```

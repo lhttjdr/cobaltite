@@ -1,0 +1,259 @@
+### move
+    default '00065 | le | 04464 | 00001 | 00001' st 0 
+    mf '00065 | le | 04464 | 00001 | 00001' st 0  [warn  unsigned conversion from ‘int’ to ‘short unsigned int’ changes value from ‘70000’ to ‘4464’ [-Woverflow]]
+    ibm same
+    acu '' st 1 ncurses: cannot initialize terminal type ($TERM="unknown"); exiting
+    rm '00065 | le | 04464 | 00001 | 00001' st 0 
+    OURS '' st 1 13:24: N cannot receive a number with decimals
+### sizes
+    default '124488 | 009/00009/0000000009/0000000009/00000000000000000009/00000000000000000009 | 255 | 000' st 0 
+    mf '123458 | 009/00009/00000009/0000000009/0000000000009/00000000000000000009 | 255 | 000' st 0  [warn  unsigned conversion from ‘int’ to ‘unsigned char’ changes value from ‘256’ to ‘0’ [-Woverflow]]
+    ibm '124488 | 009/00009/0000000009/0000000009/00000000000000000009/00000000000000000009 | 255 | 000' st 0  [warn  unsigned conversion from ‘int’ to ‘unsigned char’ changes value from ‘256’ to ‘0’ [-Woverflow]]
+    acu '' st 1 ncurses: cannot initialize terminal type ($TERM="unknown"); exiting
+    rm '124488 | 009/00009/0000000009/0000000009/00000000000000000009/00000000000000000009 | 255 | 000' st 0 
+    OURS '124488 | 9/9 /9   /9   /9       /9        | 2 | 2' st 0 
+### nine
+    default cobc refuses: 5: error: 'A' binary field cannot be larger than 18 digits
+    mf same
+    ibm same
+    acu same
+    rm same
+    OURS '' st 1 5:8: the length of A is not known: COMP-5 cannot have the picture X(9) ; 7:22: not supported: A, as it does not have storage of its own, nor is it a parameter ; 7:32: not supported: A, as it does not have storage of its own, nor is it a parameter
+### text
+    default '00012 | 00000 | 00012 | 12849' st 0 
+    mf '00012 | 00000 | 00012 | 12849' st 0  [warn  source is non-numeric - substituting zero [-Wothers]]
+    ibm '00012 | 00188 | 00012 | 12849' st 0 
+    acu '' st 1 ncurses: cannot initialize terminal type ($TERM="unknown"); exiting
+    rm '00012 | 00000 | 00012 | 12849' st 0 
+    OURS '12 | AB | 12 | 12' st 0 
+### figur
+    default cobc refuses: 10: error: MOVE of figurative constant SPACE to numeric item used
+    mf '00000 | 00000 | 00000 | 00000' st 0  [warn  source is non-numeric - substituting zero [-Wothers]]
+    ibm cobc refuses: 10: error: MOVE of figurative constant SPACE to numeric item used
+    acu '' st 1 ncurses: cannot initialize terminal type ($TERM="unknown"); exiting
+    rm '00000 | 00000 | 08224 | 65535' st 0 
+    OURS '\x00\x00 | 00 |    | ��' st 0 
+### high
+    default '65535' st 0 
+    mf '00000' st 0  [warn  source is non-numeric - substituting zero [-Wothers]]
+    ibm '65535' st 0 
+    acu '' st 1 ncurses: cannot initialize terminal type ($TERM="unknown"); exiting
+    rm '65535' st 0 
+    OURS '��' st 0 
+### spaces
+    default cobc refuses: 8: error: MOVE of figurative constant SPACE to numeric item used
+    mf '00000' st 0  [warn  source is non-numeric - substituting zero [-Wothers]]
+    ibm cobc refuses: 8: error: MOVE of figurative constant SPACE to numeric item used
+    acu '' st 1 ncurses: cannot initialize terminal type ($TERM="unknown"); exiting
+    rm '08224' st 0 
+    OURS '' st 0 
+### out
+    default '0065    . |    65 | 065 | 234' st 0 
+    mf same
+    ibm same
+    acu '' st 1 ncurses: cannot initialize terminal type ($TERM="unknown"); exiting
+    rm '0065    . |    65 | 065 | 234' st 0 
+    OURS '65      . |    65 | 065 | 012' st 0 
+### arith
+    default '00009/0000000003/        27 |         12' st 0 
+    mf same
+    ibm same
+    acu '' st 1 ncurses: cannot initialize terminal type ($TERM="unknown"); exiting
+    rm cobc refuses: 10: error: 'M' is ambiguous; needs qualification
+    OURS '' st 1 11:21: N is not a number ; 11:39: M is not a number ; 11:55: N is not a number ; 11:71: N is not a number ; 12:24: N is not a number ; 13:16: N is not a number
+### sizeerr
+    default 'se | 65535 | 00000' st 0 
+    mf same
+    ibm same
+    acu '' st 1 ncurses: cannot initialize terminal type ($TERM="unknown"); exiting
+    rm 'se | 65535 | 00000' st 0 
+    OURS '' st 1 9:21: N is not a number ; 11:21: N is not a number
+### corr
+    default '00007/08 | 00002/01 | 00005' st 0 
+    mf same
+    ibm same
+    acu '' st 1 ncurses: cannot initialize terminal type ($TERM="unknown"); exiting
+    rm '00007/08 | 00002/01 | 00005' st 0 
+    OURS '2 /08 | 2 /01 | 5' st 0 
+### compare
+    default 'a | b | c | d | f' st 0 
+    mf same
+    ibm same
+    acu '' st 1 ncurses: cannot initialize terminal type ($TERM="unknown"); exiting
+    rm 'a | b | c | d | f' st 0 
+    OURS '' st 1 13:15: N is not a number
+### comptext
+    default 'n | n' st 0 
+    mf same
+    ibm same
+    acu '' st 1 ncurses: cannot initialize terminal type ($TERM="unknown"); exiting
+    rm 'n | n' st 0 
+    OURS 'n | y' st 0 
+### class
+    default 'num' st 0 
+    mf same
+    ibm same
+    acu '' st 1 ncurses: cannot initialize terminal type ($TERM="unknown"); exiting
+    rm 'num' st 0 
+    OURS 'num' st 0 
+### alpha
+    default 'non' st 0 
+    mf same
+    ibm same
+    acu '' st 1 ncurses: cannot initialize terminal type ($TERM="unknown"); exiting
+    rm 'non' st 0 
+    OURS 'non' st 0 
+### init
+    default '00000 | 00000/  . | 00004' st 0 
+    mf same
+    ibm same
+    acu '' st 1 ncurses: cannot initialize terminal type ($TERM="unknown"); exiting
+    rm '00000 | 00000/  . | 00004' st 0 
+    OURS '/  .' st 0 
+### initalnum
+    default '00009/q .' st 0 
+    mf same
+    ibm same
+    acu '' st 1 ncurses: cannot initialize terminal type ($TERM="unknown"); exiting
+    rm '00009/q .' st 0 
+    OURS 'q /q .' st 0 
+### times
+    default 't | t | t | 11711 | 00001 | 00002 | b' st 0 
+    mf same
+    ibm same
+    acu '' st 1 ncurses: cannot initialize terminal type ($TERM="unknown"); exiting
+    rm 't | t | t | 11711 | 00001 | 00002 | b' st 0 
+    OURS '' st 1 9:20: N is not a number ; 10:26: N is not a number ; 11:28: N is not a number ; 13:35: N is not a number
+### odo
+    default 'qqq.+000000003' st 0 
+    mf same
+    ibm 'qqq.+0000000003' st 0 
+    acu '' st 1 ncurses: cannot initialize terminal type ($TERM="unknown"); exiting
+    rm 'qqq.+0000000003' st 0 
+    OURS '' st 1 6:53: N is not an integer
+### value
+    default '00005/00000' st 0 
+    mf same
+    ibm same
+    acu '' st 1 ncurses: cannot initialize terminal type ($TERM="unknown"); exiting
+    rm '00005/00000' st 0 
+    OURS '' st 1 5:29: only a number can have a numeric VALUE
+### novalue
+    default '00000' st 0 
+    mf '08224' st 0 
+    ibm '00000' st 0 
+    acu '' st 1 ncurses: cannot initialize terminal type ($TERM="unknown"); exiting
+    rm '08224' st 0 
+    OURS '' st 0 
+### valuetext
+    default '16961' st 0  [warn  numeric value is expected [-Wothers]]
+    mf same
+    ibm same
+    acu '' st 1 ncurses: cannot initialize terminal type ($TERM="unknown"); exiting [warn  numeric value is expected [-Wothers]]
+    rm '16961' st 0  [warn  numeric value is expected [-Wothers]]
+    OURS 'AB' st 0 
+### cond
+    default '5 | 6 | 5' st 0 
+    mf same
+    ibm same
+    acu '' st 1 ncurses: cannot initialize terminal type ($TERM="unknown"); exiting
+    rm '5 | 6 | 5' st 0 
+    OURS '5 | 6 | 5' st 0 
+### accept
+    default '00042 | 00043' st 0 
+    mf same
+    ibm same
+    acu '' st 1 ncurses: cannot initialize terminal type ($TERM="unknown"); exiting
+    rm '' st -11 attempt to reference invalid memory address (signal)
+    OURS '' st 1 9:16: N is not a number
+### tally
+    default '00005' st 0 
+    mf same
+    ibm same
+    acu '' st 1 ncurses: cannot initialize terminal type ($TERM="unknown"); exiting
+    rm '00005' st 0 
+    OURS '' st 1 10:31: N is not an integer
+### string
+    default cobc refuses: 11: error: STRING item 'N' must be USAGE DISPLAY or NATIONAL
+    mf same
+    ibm same
+    acu same
+    rm same
+    OURS '' st 1 11:19: N is binary, so it cannot be used in STRING ; 8:29: only a number can have a numeric VALUE ; 11:81: Q is not an integer
+### unstr
+    default '00012/00034/00002' st 0 
+    mf same
+    ibm same
+    acu '' st 1 ncurses: cannot initialize terminal type ($TERM="unknown"); exiting
+    rm cobc refuses: 11: error: 'M' is ambiguous; needs qualification
+    OURS '' st 1 11:56: C is not an integer
+### refmod
+    default 'A' st 0 
+    mf same
+    ibm same
+    acu '' st 1 ncurses: cannot initialize terminal type ($TERM="unknown"); exiting
+    rm 'A' st 0 
+    OURS '6' st 0 
+### func
+    default '00065 | 000000002 | 2' st 0 
+    mf same
+    ibm '00065 | 0000000002 | 2' st 0 
+    acu '' st 1 ncurses: cannot initialize terminal type ($TERM="unknown"); exiting
+    rm cobc refuses: 9: error: 'M' is ambiguous; needs qualification
+    OURS '' st 1 11:34: N is not a number
+### evaluate
+    default '5 | g' st 0 
+    mf same
+    ibm same
+    acu '' st 1 ncurses: cannot initialize terminal type ($TERM="unknown"); exiting
+    rm '5 | g' st 0 
+    OURS '5 | g' st 0 
+### ret
+    default '' st 5 
+    mf same
+    ibm same
+    acu same
+    rm same
+    OURS '' st 50 
+### callref
+    default '00513 | 00514' st 0 
+    mf same
+    ibm same
+    acu '' st 1 ncurses: cannot initialize terminal type ($TERM="unknown"); exiting
+    rm '00513 | 00514' st 0 
+    OURS '' st 1 18:21: L is not a number
+### callref9
+    default '00513 | 00514' st 0 
+    mf same
+    ibm same
+    acu '' st 1 ncurses: cannot initialize terminal type ($TERM="unknown"); exiting
+    rm '00513 | 00514' st 0 
+    OURS '12597 | 61' st 0 
+### callval
+    default '0000000513 | 0000000513' st 0  [warn  handling of parameters passed BY VALUE is unfinished; implementation is likely to be changed [-Wunfinished]]
+    mf same
+    ibm same
+    acu '' st 1 ncurses: cannot initialize terminal type ($TERM="unknown"); exiting [warn  handling of parameters passed BY VALUE is unfinished; implementation is likely to be changed [-Wunfinished]]
+    rm '0000000513 | 0000000513' st 0  [warn  handling of parameters passed BY VALUE is unfinished; implementation is likely to be changed [-Wunfinished]]
+    OURS '' st 1 14:8: the parameter L is BY VALUE, and so has to be COMP-5, COMP-1 or COMP-2 ; 17:21: L is not a number
+### group
+    default '00065/00065/4' st 0 
+    mf same
+    ibm same
+    acu '' st 1 ncurses: cannot initialize terminal type ($TERM="unknown"); exiting
+    rm '00065/00065/4' st 0 
+    OURS '65/00065/4' st 0 
+### sort
+    default '00003/00200/00256' st 0 
+    mf same
+    ibm same
+    acu '' st 1 ncurses: cannot initialize terminal type ($TERM="unknown"); exiting
+    rm '00003/00200/00256' st 0 
+    OURS '20/25/3' st 0 
+### ident
+    default '00065 | g | x' st 0 
+    mf same
+    ibm same
+    acu '' st 1 ncurses: cannot initialize terminal type ($TERM="unknown"); exiting
+    rm '00065 | g | x' st 0 
+    OURS '65 | g | x' st 0 

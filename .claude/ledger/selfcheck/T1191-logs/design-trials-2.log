@@ -1,0 +1,27 @@
+== as gc
+K1
+== in gc
+in.cbl:11:1: not supported: INNER is RECURSIVE
+== in0 mf
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+in0.cbl:14:10: there is no program "INNER"
+== in0 ibm
+in0.cbl:14:10: there is no program "INNER"
+== in0 gc
+in0.cbl:7:1: there is no program "inner"
+== iy path MAIN INNER
+step,program,file,line
+1,MAIN,src/M.cbl,1
+2,INNER,,
+status 0
+== iy path MAIN OUTER
+step,program,file,line
+1,MAIN,src/M.cbl,1
+2,OUTER,,
+status 0
+== iy callers INNER
+file,line,caller,callee,kind,name,found,unknown,known
+src/M.cbl,1,MAIN,INNER,static,"""INNER""",,,yes
+src/O1.cbl,1,OUTER,INNER,static,"""INNER""",,,yes
+src/O2.cbl,1,OUTER,INNER,static,"""INNER""",,,yes
+status 0

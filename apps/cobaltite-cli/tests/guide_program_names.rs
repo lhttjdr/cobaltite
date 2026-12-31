@@ -197,7 +197,7 @@ fn a_contained_program_which_calls_its_own_name_hrlhlhclanu008() {
 #[test]
 fn missing_and_active_programs_hrlhlhpdfc03_hrlhlhpdf805() {
     let f = Folder::new("missing");
-    let (entry, run, shown) = (example("SET P TO ENTRY"), example("MF ENTRY.cbl"), example("after SET\nP is called"));
+    let (entry, run, shown) = (example("SET P TO ENTRY \"NOPE\""), example("MF ENTRY.cbl"), example("after SET\nP is called"));
     let (out, message) = shown.split_once('\n').unwrap();
     f.tells(&run, &entry, &format!("{out}\n"), message);
     f.shows(&run, &changed(&entry, "CALL P", "IF P NOT = NULL DISPLAY \"no NULL\" END-IF"), "after SET\nno NULL\n");
@@ -225,6 +225,36 @@ fn missing_and_active_programs_hrlhlhpdfc03_hrlhlhpdf805() {
     f.shows("cobaltite run --dialect IBM CANCEL.cbl", &cancel("\"MAIN\""), "");
 }
 
+/// SET TO ENTRY of a routine of the run-time system: the CALL of the pointer tells the cause (HRLHLHPDFC03), and each remedy of the guide.
+#[test]
+fn a_routine_of_the_run_time_system_hrlhlhpdfc03() {
+    let f = Folder::new("routine");
+    let (source, run, shown) = (example("SET P TO ENTRY \"SQLPRC\""), example("oracle ROUTINE.cbl"), example("address set\nP is called"));
+    let (out, message) = shown.split_once('\n').unwrap();
+    let (out, warning) = (format!("{out}\n"), example("warning: SET ... TO ENTRY \"SQLPRC\""));
+    f.tells(&run, &source, &out, message);
+    f.tells(&run, &source, &out, &warning);
+    f.tells(&run, &changed(&source, "PRE SCA\n", "PRE SCA ON EXCEPTION DISPLAY \"none\" END-CALL\n"), &out, message);
+    f.shows(&run, &changed(&source, "CALL P USING LEN PRE SCA", "IF P NOT = NULL DISPLAY \"no NULL\" END-IF"), "address set\nno NULL\n+000000000\n");
+    let given = "\n       IDENTIFICATION DIVISION.\n       PROGRAM-ID. SQLPRC.\n       PROCEDURE DIVISION.\n           DISPLAY \"called\"\n           GOBACK.\n       END PROGRAM SQLPRC.\n";
+    f.shows(&run, &format!("{source}{given}"), "address set\ncalled\n+000000000\n");
+    f.write("in.toml", "format = 1\n\n[[calls]]\nprogram = \"SQLPRC\"\nreturn-code = 0\n");
+    f.shows("cobaltite run --dialect MF --input in.toml ROUTINE.cbl", &source, "address set\n+000000000\n");
+    // In a Pro*COBOL program the routine is executed itself; compiled too: PGA-167.
+    f.shows("cobaltite run --dialect MF --sql oracle --input in.toml ROUTINE.cbl", &source, "address set\n+000000007\n");
+    let written = same(|page| page.split('`').skip(1).step_by(2).filter(|w| w.starts_with("CALL \"SQLPRC\"")).map(str::to_string).collect());
+    f.shows(&run, &changed(&source, "CALL P USING LEN PRE SCA", &written[0]), "address set\n+000000007\n");
+    // The CALLs of the other names of its table, in each way: PGA-161, PGA-167 to 169; those of the MQI: mq_mode.rs, with a queue manager.
+    // Names which are refused there too: PGA-164 to 166; an answer of `[[calls]]` helps for two of them, and not for a routine for unit tests.
+    for (name, is_answered) in [("MQSUB", true), ("CBLDCADT", true), ("MFU_GET_FILE", false)] {
+        f.write("in.toml", &format!("format = 1\n\n[[calls]]\nprogram = \"{name}\"\nreturn-code = 0\n"));
+        f.write("ROUTINE.cbl", &source.replace("SQLPRC", name));
+        let (ended, out, errors) = f.command("cobaltite run --dialect MF --input in.toml ROUTINE.cbl");
+        assert_eq!((ended, out == "address set\n+000000000\n"), (is_answered, is_answered), "{name}: {errors}");
+        f.shows("cobaltite run --dialect MF ROUTINE.cbl", &format!("{source}{given}").replace("SQLPRC", name), "address set\ncalled\n+000000000\n");
+    }
+}
+
 /// Rules without that on names: a contained program is refused, other ones run, and the rule of the guide is enough.
 /// HRLHLHPDFX02 and HRLHLHCLANU008 have what depends on it.
 #[test]
@@ -244,7 +274,7 @@ fn a_rule_file_without_the_rule_hrlhlhpdfx02() {
 #[test]
 fn small_letters_with_case_hrcdrhcdir1r_hrlhlhclanu005() {
     let f = Folder::new("letters");
-    let (small, run, message) = (example("$SET CASE"), example("MF SMALL.cbl"), example("CALL of sub, which finds"));
+    let (small, run, message) = (example("PROGRAM-ID. sub.\n"), example("MF SMALL.cbl"), example("CALL of sub, which finds"));
     f.tells(&run, &small, "", &message);
     let quoted = changed(&changed(&small, "PROGRAM-ID. sub.", "PROGRAM-ID. \"sub\"."), "END PROGRAM sub.", "END PROGRAM \"sub\".");
     f.shows(&run, &quoted, "sub\nnone\n");
@@ -261,6 +291,52 @@ fn small_letters_with_case_hrcdrhcdir1r_hrlhlhclanu005() {
     assert!(accepted, "{errors}");
     assert_eq!(document.matches("\"run.program.letters\"").count(), 2, "{document}");
     // The capital letters of a SET ... TO ENTRY with FOLD-CALL-NAME"LOWER" are in `call_cases` (CALLS-1335, 1336).
+}
+
+/// The arguments of a CALL in check and lint with CASE (HRCDRHCDIR1R, HRLHLHCLANU005): the example of the guide, and its CALL in the letters of the program.
+#[test]
+fn arguments_with_case_hrcdrhcdir1r_hrlhlhclanu005() {
+    let f = Folder::new("arguments");
+    let (source, check, message) = (example("CALL \"SUB\" USING A"), example("MF LETTERS.cbl"), example("SUB uses 5 bytes of L"));
+    f.shows("cobaltite run --dialect MF LETTERS.cbl", &source, "none\n");
+    for (name, passes) in [("\"SUB\"", true), ("\"sub\"", false)] {
+        f.write("LETTERS.cbl", &changed(&source, "CALL \"SUB\"", &format!("CALL {name}")));
+        for command in [check.trim().to_string(), check.trim().replace("check", "lint")] {
+            let (ended, out, errors) = f.command(&command);
+            assert_eq!((ended, (out + &errors).contains(message.trim())), (passes, !passes), "{command} {name}: {errors}");
+        }
+    }
+    // The same by an item (CALLS-1630).
+    let statements = example("MOVE \"sub\" TO PGM");
+    let by_item = changed(&source, "           CALL \"SUB\" USING A ON EXCEPTION DISPLAY \"none\" END-CALL\n", &statements);
+    let by_item = changed(&by_item, "       01 A PIC X(2)", "       01 PGM PIC X(8).\n       01 A PIC X(2)");
+    for (name, passes) in [("\"SUB\"", true), ("\"sub\"", false)] {
+        f.write("LETTERS.cbl", &changed(&by_item, "MOVE \"sub\"", &format!("MOVE {name}")));
+        for command in [check.trim().to_string(), check.trim().replace("check", "lint")] {
+            let (ended, out, errors) = f.command(&command);
+            assert_eq!((ended, (out + &errors).contains(message.trim())), (passes, !passes), "{command} {name} in an item: {errors}");
+        }
+    }
+}
+
+/// The graph of the same example (HRCDRHCDIR1R, HRLHLHCLANU005), and with the CALL in the letters of the program.
+#[test]
+fn graph_with_case_hrcdrhcdir1r_hrlhlhclanu005() {
+    let f = Folder::new("graph");
+    let source = example("CALL \"SUB\" USING A");
+    f.write("cobaltite.toml", "[project]\nname = \"p\"\nsources = [\"src\"]\n\n[source]\nformat = \"fixed\"\ndialect = \"mf\"\n");
+    std::fs::create_dir_all(f.0.join("src")).unwrap();
+    for (name, is_called) in [("\"SUB\"", false), ("\"sub\"", true)] {
+        f.write("src/LETTERS.cbl", &changed(&source, "CALL \"SUB\"", &format!("CALL {name}")));
+        let out = format!("out-{is_called}");
+        let (ended, _, errors) = f.command(&format!("cobaltite analyze --compress none --project . -o {out}"));
+        assert!(ended, "{errors}");
+        let graph: Vec<serde_json::Value> = std::fs::read_to_string(f.0.join(out).join("graph.ndjson")).unwrap().lines().map(|l| serde_json::from_str(l).unwrap()).collect();
+        let called: Vec<&serde_json::Value> = graph.iter().filter(|v| v["label"] == "CALLS").map(|v| &v["end"]["id"]).collect();
+        assert_eq!(called, if is_called { vec!["program:SUB"] } else { vec![] });
+        let is_told = graph.iter().any(|v| v["properties"]["unknown"].as_array().is_some_and(|u| u.iter().any(|r| r == "not-found")));
+        assert_eq!((is_told, graph.iter().any(|v| v["id"] == "missing:SUB")), (!is_called, !is_called), "{name}");
+    }
 }
 
 /// ADDRESS OF PROGRAM (HRLHLHCLANU045F012): the example of the guide with its warning, and with the program given.

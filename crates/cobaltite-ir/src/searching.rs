@@ -301,13 +301,15 @@ fn number(n: u64) -> Expression {
     Expression::Number(Decimal::new(n as i128, 0))
 }
 
-/// What is joined by AND.
+/// What is joined by AND. Coverage counts no branch of SEARCH, so its simple conditions are in no decision
+/// ([`Condition::Observed`]): they are taken as without it.
 fn split(condition: Condition, out: &mut Vec<Condition>) {
     match condition {
         Condition::And(a, b) => {
             split(*a, out);
             split(*b, out);
         }
+        Condition::Observed { inner, .. } => split(*inner, out),
         other => out.push(other),
     }
 }

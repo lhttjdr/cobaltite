@@ -15,7 +15,6 @@ use cobaltite_core::trees::Tree;
 use crate::calls::{ArgumentId, Depends, Effect, Pending};
 use crate::flow::{Flow, StepId, StepKind};
 use crate::given::Way;
-use crate::picture::Category;
 use crate::syntax::*;
 use crate::*;
 
@@ -73,16 +72,18 @@ pub(crate) fn analyze(model: &mut Model, options: &Options) {
         parcels.push(calls::parcels(model, id));
         let p = &mut model.programs[id];
         let mut unknown = Vec::new();
-        for (c, to) in p.calls.iter_mut().zip(names) {
+        let told: Vec<String> = names.iter().map(|(found, _)| found.as_ref().map(|(names, _)| calls::as_told(p, names).join(", ")).unwrap_or_default()).collect();
+        for ((c, (to, wanted)), told) in p.calls.iter_mut().zip(names).zip(told) {
+            c.wanted = wanted;
             match to {
-                Ok((to, None)) => c.to = to,
+                Ok((to, None)) => c.to = calls::in_capitals(&to),
                 // Which program a transaction starts is not in the sources.
                 Err(_) | Ok((_, Some(_))) if c.is_transaction => c.to.clear(),
                 Ok((candidates, Some(why))) if !candidates.is_empty() => {
                     c.to.clear();
-                    let text = format!("the programs which {} names are not all known: {why}; it can name {}", c.text, candidates.join(", "));
+                    let text = format!("the programs which {} names are not all known: {why}; it can name {told}", c.text);
                     unknown.push((c.place.clone(), text));
-                    (c.unknown, c.candidates) = (Some(why), candidates);
+                    (c.unknown, c.candidates) = (Some(why), calls::in_capitals(&candidates));
                 }
                 Err(why) | Ok((_, Some(why))) => {
                     c.to.clear();
@@ -103,7 +104,7 @@ pub(crate) fn analyze(model: &mut Model, options: &Options) {
     let ways = crate::given::ways(model);
     for (id, (takes, changes)) in parcels.into_iter().enumerate() {
         let p = &mut model.programs[id];
-        let headers = calls::headers(p);
+        let headers = calls::headers(p, id);
         let judge = Judge::new(p, id, all_complete, options, &ways[id]);
         let of = |item: ItemId, step: StepId, by_value: bool| judge.effect(item, step, by_value, &headers);
         let mut entries: Vec<calls::Entry> = headers.iter().map(|h| calls::entry(p, h, first[id], &of)).collect();
@@ -232,6 +233,8 @@ struct Finder<'a> {
     opened: HashMap<String, Vec<StepId>>,
     /// The prepared statements of dynamic SQL in the file which give no host variable of USING a value.
     only_reads: HashSet<String>,
+    /// The prepared statement of each cursor declared `FOR` it.
+    cursor_statements: HashMap<String, String>,
     arguments: HashMap<*const Tree, ArgumentId>,
     /// [MF] The names of the pointers which are dereferenced.
     pointers: HashSet<*const Tree>,
@@ -266,7 +269,8 @@ impl<'a> Finder<'a> {
         let (mut steps, mut rounds, mut opened) = (HashMap::new(), HashMap::new(), HashMap::new());
         for (i, s) in p.flow.steps.iter().enumerate() {
             if let StepKind::Round(of) = s.kind {
-                rounds.insert(of, i);
+                // The first is that of a PERFORM itself: those after a function in it come later.
+                rounds.entry(of).or_insert(i);
             }
             if let StepKind::Statement(n) = &s.kind {
                 steps.insert(Rc::as_ptr(n), i);
@@ -276,10 +280,15 @@ impl<'a> Finder<'a> {
             }
         }
         let mut prepared: HashMap<String, bool> = HashMap::new();
+        let mut cursor_statements: HashMap<String, String> = HashMap::new();
         for s in model.programs.iter().flat_map(|p| &p.flow.steps) {
             let StepKind::Statement(n) = &s.kind else { continue };
-            if let Some((name, gives)) = n.child_named("execSQLStatement").and_then(|e| embedded::prepared_statement(&e)) {
+            let Some(exec) = n.child_named("execSQLStatement") else { continue };
+            if let Some((name, gives)) = embedded::prepared_statement(&exec, options.pro_cobol) {
                 *prepared.entry(name).or_default() |= gives;
+            }
+            if let Some((cursor, statement)) = embedded::declared_prepared_cursor(&exec) {
+                cursor_statements.insert(cursor, statement);
             }
         }
         let only_reads = prepared.into_iter().filter(|(_, gives)| !gives).map(|(name, _)| name).collect();
@@ -295,7 +304,7 @@ impl<'a> Finder<'a> {
         for (node, pointer) in p.dereferences.iter().map(|d| (&d.node, &d.pointer)).chain(p.unknown_dereferences.iter().map(|d| (&d.node, &d.pointer))) {
             dereferenced.entry(Rc::as_ptr(node)).or_default().push(pointer.clone());
         }
-        Finder { model, id, found, files, screens, options, pointers, dereferenced, behind: Behind::default(), references, by_name, steps, rounds, opened, only_reads, arguments, of_indexes: Vec::new() }
+        Finder { model, id, found, files, screens, options, pointers, dereferenced, behind: Behind::default(), references, by_name, steps, rounds, opened, only_reads, cursor_statements, arguments, of_indexes: Vec::new() }
     }
 
     /// Gives the uses of the index-names.
@@ -545,6 +554,10 @@ impl<'a> Finder<'a> {
                             self.add(t, Access::Update, node, place.step);
                             self.found[t.program][from..].iter_mut().for_each(|u| u.may_keep = !always);
                         } else {
+                            // The old contents are on the screen before anything is typed.
+                            if access == Access::Write && self.shows_old_contents(node) {
+                                self.implicit(&[(t, node.clone())], Access::Read, place.step);
+                            }
                             self.add(t, access, node, place.step);
                         }
                     }
@@ -816,10 +829,14 @@ impl<'a> Finder<'a> {
             None => vec![place.step],
         };
         let open_esql = self.options.open_esql || self.model.programs[self.id].settings.open_esql.is_some();
-        // Pro*COBOL: the prepared statement tells which way the values go (Programmer's Guide 10.2, 9-22).
-        let may_give = self.options.pro_cobol && embedded::executed_statement(exec).is_some_and(|name| !self.only_reads.contains(&name));
+        // The prepared statement tells which way the values go: of Pro*COBOL (Programmer's Guide 10.2, 9-22), and of OpenESQL, a call of a
+        // stored procedure with OUT or INOUT behind a parameter marker (cdz1742952471651 of Visual COBOL 12.0).
+        // OPEN of a prepared statement which is not a query executes it (11-25), so its USING is that of EXECUTE.
+        let executed = embedded::executed_statement(exec)
+            .or_else(|| embedded::opened_using(exec).and_then(|cursor| self.cursor_statements.get(&cursor).cloned()));
+        let may_give = (self.options.pro_cobol || open_esql) && executed.is_some_and(|name| !self.only_reads.contains(&name));
         for n in embedded::names(exec, self.options.pro_cobol, open_esql).iter_mut().filter(|n| !n.is_procedure) {
-            if may_give && n.access == Access::Read && n.node.ancestor("executeUsing").is_some() {
+            if may_give && n.access == Access::Read && (n.node.ancestor("executeUsing").is_some() || n.node.ancestor("inputUsing").is_some()) {
                 (n.access, n.in_out) = (Access::Any, true);
             }
             let targets: Vec<Target> = match self.by_name.get(&(Rc::as_ptr(&n.node), n.name.clone().unwrap_or_else(|| name_of(&n.node)).as_str())) {
@@ -907,14 +924,16 @@ impl<'a> Finder<'a> {
     }
 
     /// Whether an ACCEPT is from the screen, and so sets the CRT STATUS. [MF] "An ACCEPT statement whose operand is not a screen-name"
-    /// is so with AT, FROM CRT, WITH, MODE IS BLOCK or an EXCEPTION phrase, or with CONSOLE IS CRT (HRLHLHPDF801). For the other
-    /// dialects each one counts.
+    /// is so with AT, FROM CRT, WITH, MODE IS BLOCK or an EXCEPTION phrase, or with CONSOLE IS CRT (HRLHLHPDF801). The AT of Pointer
+    /// Dereferencing is no position (la9sNSuv1cVrJ577_SFSKA). For the other dialects each one counts.
     fn is_on_screen(&self, accept: &Rc<Tree>) -> bool {
         let programs = &self.model.programs;
         if !accept.is_node_named("acceptScreenFormat") || programs[self.id].settings.rules.run.screens != Some(cobaltite_rules::Screens::MicroFocus) {
             return true;
         }
-        let has_phrase = accept.children().iter().any(|c| (c.is_node() && !c.is_node_named("identifier")) || !c.is_node() && c.text().eq_ignore_ascii_case("CRT"));
+        let is_of_pointer = |c: &Rc<Tree>| c.is_node_named("dtAtPositioning") && at_pointer(c).is_some_and(|p| self.pointers.contains(&Rc::as_ptr(&p)));
+        let is_phrase = |c: &Rc<Tree>| if c.is_node() { !c.is_node_named("identifier") && !is_of_pointer(c) } else { c.text().eq_ignore_ascii_case("CRT") };
+        let has_phrase = accept.children().iter().any(is_phrase);
         let is_screen = |n: &Rc<Tree>| match self.first_reference(n) {
             Some(Target { program, definition: Definition::Other(i) }) => programs[program].others[i].kind == "screen item",
             _ => false,
@@ -923,6 +942,19 @@ impl<'a> Finder<'a> {
         has_phrase
             || accept.child_named("identifier").is_some_and(|n| is_screen(&n))
             || std::iter::successors(Some(self.id), |&id| programs[id].parent).any(|id| is_console(&programs[id]))
+    }
+
+    /// Whether an ACCEPT without UPDATE shows what is in the item which it names here, before anything is typed. [MF] From the screen
+    /// "the display of initial data is a configuration option" (HRLHLHPDF801), by default "Predisplay of all fields before any data
+    /// entry is allowed" (uiadcf of Server Express 4.0 SP2). With MS the field starts as spaces (HRLHLHDMSO01U909), and with SECURE or
+    /// NO-ECHO "only spaces and the cursor appear" (HRLHLHPDF50Q), unless the item of CONTROL may take that off (HRLHLHPDF509). No
+    /// other option leaves the contents out. The pages are not about a source of another dialect for which the rules stand in.
+    fn shows_old_contents(&self, node: &Rc<Tree>) -> bool {
+        let settings = &self.model.programs[self.id].settings;
+        let is_micro_focus = settings.rules.run.screens == Some(cobaltite_rules::Screens::MicroFocus) && settings.rules.source_is_of_micro_focus();
+        let is_hidden = |format: &Rc<Tree>| options(format).any(|o| o.is_node_named("securePhrase")) && !options(format).any(|o| o.is_node_named("controlPhrase"));
+        let shows = |format: &Rc<Tree>| format.is_node_named("acceptScreenFormat") && self.is_on_screen(format) && !is_hidden(format);
+        is_micro_focus && !settings.ms && path(node).get(1).is_some_and(shows)
     }
 
     /// The use of an index-name by a statement which names it.
@@ -950,7 +982,7 @@ impl<'a> Finder<'a> {
     /// The index-name which a SEARCH uses for its table: the first one of the table, or that after VARYING if it is one of the
     /// table (HRLHLHPDFC01), where `but_named` gives none, as the statement names it itself.
     fn searched_index(&self, search: &Rc<Tree>, but_named: bool) -> Option<(ProgramId, usize)> {
-        let target = |n: &Rc<Tree>| match self.references.get(&Rc::as_ptr(&first_below(n, "dataName")?)) {
+        let target = |n: &Rc<Tree>| match self.references.get(&Rc::as_ptr(&own_name(n)?)) {
             Some(Outcome::Resolved(t)) => Some(*t),
             _ => None,
         };
@@ -975,7 +1007,7 @@ impl<'a> Finder<'a> {
         let Some(search) = path.first().filter(|s| s.is_node_named("searchStatement")) else { return };
         let is_table = path.get(1).is_some_and(|n| n.is_node_named("identifier") && !keywords_before(search, n).contains(" VARYING"));
         // Not one of its subscripts.
-        let is_named = || first_below(&path[1], "dataName").is_some_and(|n| Rc::ptr_eq(&n, node));
+        let is_named = || own_name(&path[1]).is_some_and(|n| Rc::ptr_eq(&n, node));
         if !is_table || !is_named() || !matches!(t.definition, Definition::Item(_)) {
             return;
         }
@@ -994,6 +1026,21 @@ impl<'a> Finder<'a> {
         let argument = self.arguments.get(&Rc::as_ptr(node)).copied().filter(|_| access == Access::Any && !implicit);
         self.found[t.program].push(Use { item, access, node: node.clone(), program: self.id, step, implicit, may_keep: false, argument, in_out: false, new_address: None });
     }
+}
+
+/// The options of an ACCEPT itself, not of a statement in its ON EXCEPTION.
+fn options(format: &Rc<Tree>) -> impl Iterator<Item = Rc<Tree>> {
+    format.children_named("screenEntryPhrase").into_iter().flat_map(|e| e.children())
+}
+
+fn has_option(format: &Rc<Tree>, name: &str, word: &str) -> bool {
+    options(format).any(|o| o.is_node_named(name) && says(&o, word))
+}
+
+/// Whether a use is the read of what an ACCEPT shows before anything is typed (`Finder::shows_old_contents`). It is implicit, but has
+/// the name in the statement, and so the bytes which that says.
+pub fn is_of_old_contents(u: &Use) -> bool {
+    u.implicit && u.access == Access::Read && path(&u.node).get(1).is_some_and(|format| format.is_node_named("acceptScreenFormat"))
 }
 
 /// `COMPUTE X = X + 1` is an update, as `ADD 1 TO X` is. But in
@@ -1119,21 +1166,11 @@ pub fn correspond(own: (&Program, ItemId), its: (&Program, ItemId), (is_move, ha
             }
             match (x.is_group(), y.is_group()) {
                 (true, true) => correspond((own.0, a), (its.0, b), (is_move, has_pointers), out),
-                (false, false) if is_move || is_number(x) && is_number(y) => out.push((a, b)),
+                (false, false) if is_move || own.0.is_number(a) && its.0.is_number(b) => out.push((a, b)),
                 (true, false) | (false, true) if is_move => out.push((a, b)),
                 _ => {}
             }
         }
-    }
-}
-
-fn is_number(item: &DataItem) -> bool {
-    match &item.picture {
-        Some(p) => matches!(p.category, Category::Numeric | Category::ExternalFloat),
-        None => matches!(
-            item.usage,
-            Usage::Binary | Usage::NativeBinary | Usage::CompX | Usage::Packed | Usage::Float | Usage::Double
-        ),
     }
 }
 
@@ -1258,7 +1295,7 @@ fn decided(node: &Rc<Tree>) -> Option<Access> {
         ("computeStatement", "qualifiedDataName" | "managedExpression") => Write,
         ("acceptStatement", "acceptFromOther") if path.get(2).is_some_and(|n| keywords_before(&path[1], n).contains(" FROM")) => Read,
         ("acceptStatement", "acceptScreenFormat") if second != "identifier" => Read,
-        ("acceptStatement", "acceptScreenFormat") if says(&path[1], "UPDATE") => ReadWrite,
+        ("acceptStatement", "acceptScreenFormat") if has_option(&path[1], "updatePhrase", "UPDATE") => ReadWrite,
         ("acceptStatement", "acceptFromWindow") => Any,
         ("acceptStatement", _) => Write,
         ("displayStatement", "identifier") => Read,
@@ -1773,7 +1810,7 @@ impl<'a> Judge<'a> {
     fn effect(&self, item: ItemId, entry: StepId, by_value: bool, headers: &[calls::Header]) -> (Effect, bool) {
         let p = self.p;
         let declared = |n: &Rc<Tree>| {
-            headers.iter().flat_map(|h| h.parameters.iter().flatten().chain(&h.returned)).any(|d| Rc::ptr_eq(&d.node, n))
+            headers.iter().flat_map(|h| h.parameters.iter().flatten().chain(&h.gives)).any(|d| Rc::ptr_eq(&d.node, n))
         };
         let uses: Vec<&Use> = self.sharing(item).into_iter().filter(|u| u.access != Access::Length && !declared(&u.node)).collect();
         let depends = |wanted: &[Access]| Depends {
@@ -1943,7 +1980,7 @@ impl<'a> Judge<'a> {
             return None;
         }
         // For an element that of the first one, as it is at least that.
-        let is_number = !item.is_group() && is_number(item);
+        let is_number = self.p.is_number(u.item);
         let kind = path.first()?.name()?.to_string();
         let is_all = match (u.access, kind.as_str()) {
             (Access::Any | Access::Length, _) => false,
@@ -2417,7 +2454,7 @@ mod tests {
                 };
                 assert_eq!(said(&out), said(&old_out), "{source}");
                 assert_eq!(format!("{pending:?}"), format!("{old_pending:?}"), "{source}");
-                let headers = calls::headers(p);
+                let headers = calls::headers(p, id);
                 for h in &headers {
                     for d in h.parameters.iter().flatten() {
                         let Some(item) = d.item else { continue };
@@ -2581,7 +2618,7 @@ mod tests {
         fn effect_by_walks(&self, item: ItemId, entry: StepId, by_value: bool, headers: &[calls::Header]) -> (Effect, bool) {
             let p = self.p;
             let declared = |n: &Rc<Tree>| {
-                headers.iter().flat_map(|h| h.parameters.iter().flatten().chain(&h.returned)).any(|d| Rc::ptr_eq(&d.node, n))
+                headers.iter().flat_map(|h| h.parameters.iter().flatten().chain(&h.gives)).any(|d| Rc::ptr_eq(&d.node, n))
             };
             let uses: Vec<&Use> = self.sharing(item).into_iter().filter(|u| u.access != Access::Length && !declared(&u.node)).collect();
             let depends = |wanted: &[Access]| Depends {

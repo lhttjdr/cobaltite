@@ -62,6 +62,9 @@ Their answers are those of the table above:
 | `EXECSP P :A OUTPUT` | as `CALL`: `sqlcode`, and `sets` |
 | `OPEN` of a cursor of `CALL`, `EXECSP`, `QUERY ODBC` or `INSERT ... OUTPUT` | `rows`, with that statement as `statement` |
 | `CLOSE` of a cursor of `:R = CALL P(:A OUT)` or `EXECSP` | `sets` with the parameters which come back and the result (`R`), which `CLOSE` gives (OPEN, HRDBRHESQL0L); `OPEN` does not read `R` |
+| `EXECUTE` of a prepared `{call P(?, ? out)}`, `CLOSE` of a cursor of one | `sqlcode`, and `sets` for the host variables of `USING` which get a value: those of a marker with `OUT`, `OUTPUT` or `INOUT`, and the result of `{? = call F(?)}` (cdz1742952471651). `EXECUTE` needs an answer then, as `other-sql` does not tell what comes back; a call which only sends does not |
+| A call with one item for two parameters, `CALL P(:N:IA, :N:IB OUT)` | `sets` for `N`: it means the parameter with `OUT`, `OUTPUT` or `INOUT`, and sets its indicator. Where two of them come back the run stops, as the answer does not tell which one it means: use a host variable for each. Where none of them comes back (no word, `IN` or `INPUT` on all its uses) the run stops too, as no parameter gives a value back: give it `OUT`, `INOUT` or `OUTPUT`, or leave `sets` out. `with` for `N` is the value which is sent; where it is sent twice with values which differ, such as NULL by one of its indicators, or where two `FILLER` of a group do, the run stops too: use an item with a name of its own for each |
+| A call with a group, `CALL P(:G:IND, :N OUT)` | `with` and `sets` for its items, `"G.GA"` |
 | `GET NEXT RESULT SET FOR C` | nothing: the result sets after the first one are in `result-sets` of the answer of `OPEN` |
 | `INIT` of the SQL directive | the answer of `CONNECT USING 'DSN=...;UID=...;PWD=...'`, made of `DB` and `PASS` (ibk1742952485065) |
 | `FOR :N CALL P(:A, :B)` with tables | one answer, as `INSERT` with tables: `with` gives the elements (`"A(1)"`), and `sets` elements of the rows which it is for |
@@ -111,6 +114,127 @@ columns = [
 **Who is affected**: programs with `DESCRIBE CURSOR`, which are refused as a whole without it. They run, and need the answer with `columns`.
 
 Tests: `describe_cursor_of_open_esql_elf1742952514882`, `answers_for_describe_cursor_elf1742952514882_qez1742952484255`, `describe_cursor_which_is_not_open_elf1742952514882_pih1742952490398_iij1742952484981`, `describe_cursor_example_of_the_guide_elf1742952514882`; compiled: `sql-describe-cursor-mf.cbl`. Through a database see [below](#a-database-through-odbc).
+
+<a id="sqlda-order-of-bytes"></a>
+
+## The order of bytes behind an SQLDA
+
+With little-endian rules (Micro Focus, GnuCOBOL) `FETCH`, `OPEN` and `EXECUTE` with an SQLDA take each integer at SQLDATA and each indicator at SQLIND as a COMP-5 item. A COMP item there needs a flag in SQLTYPE:
+
+| Item | SQLTYPE for OpenESQL (cck1742952470485 of Visual COBOL 12.0) | SQLTYPE for Db2 (`db2a0180.htm`, `db2a0179.htm` of the Db2 7 Application Development Guide) |
+| --- | --- | --- |
+| COMP-5 at SQLDATA | 500, 496 or 492, as `DESCRIBE` writes it | The same |
+| COMP, COMP-4, BINARY or COMP-X at SQLDATA | The same + 8192 | None: declare it COMP-5 |
+| COMP-5 at SQLIND | Odd | Odd |
+| COMP at SQLIND | Odd + 4096 | None: declare it COMP-5 |
+| Length at level 49, SQLTYPE 448 or 456 (449 or 457 with an indicator) | COMP-5 from Server Express 2.0 on, with no flag; COMP with + 8192 in a release which settles it | COMP-5 (Table 33) |
+
+- With big-endian rules, those of the IBM mainframe, COMP and COMP-5 are one. OpenESQL takes the flags there too, and they change nothing.
+- The precompiler decides, not the dialect: `sql = "openesql"` or `sql = "db2"`.
+- The length of SQLTYPE 448, 449, 456 and 457 of OpenESQL is COMP-5 from Server Express 2.0 on (to 12.0; `MF` alone is 12.0). Before Server Express 2.0 (`--dialect MF:COBOL-3.2`, `MF:OC-4.1`, `MF:LEVEL-10`, `MF:NE-3.0`, `MF:NE-3.1` and earlier levels), with rules without a release of Micro Focus (`--dialect GC`), and with 8192 in every release, it is the point `USQ143`.
+- SQLTYPE 454 and 455 are fixed-length character items, as 452 and 453 are: the tables of Server Express 2.2 and of Server Express 4.0 SP2 give them, also for Net Express 4.0 and 5.0, Server Express 4.0 SP1 and SP2 and 5.0, and the constants of 3.0 to 12.0 name 454. Server Express 2.0 and 2.0.11 SP1, Net Express 5.1, Enterprise Developer 2.1 to 2.3 and 3.0 and later have 452 and 453.
+- Java has the same rules with the answers of a description.
+
+A program whose SQLDA is for another item gets the number with its bytes swapped, and a warning. This one shows 1792, not 7:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. EMPNO.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 SQLCODE PIC S9(9) COMP-5.
+       01 EMP-NO PIC S9(4) COMP.
+       01 SHOWN PIC ZZZZ9.
+       01 SQLDA.
+          05 SQLDAID PIC X(8).
+          05 SQLDABC PIC S9(9) COMP-5.
+          05 SQLN PIC S9(4) COMP-5 VALUE 1.
+          05 SQLD PIC S9(4) COMP-5 VALUE 1.
+          05 SQLVAR OCCURS 1.
+             10 SQLTYPE PIC S9(4) COMP-5.
+             10 SQLLEN PIC S9(4) COMP-5.
+             10 SQLDATA POINTER.
+             10 SQLIND POINTER.
+             10 SQLNAME.
+                49 SQLNAMEL PIC S9(4) COMP-5 VALUE 0.
+                49 SQLNAMEC PIC X(30).
+       PROCEDURE DIVISION.
+           MOVE 500 TO SQLTYPE(1).
+           MOVE 2 TO SQLLEN(1).
+           SET SQLDATA(1) TO ADDRESS OF EMP-NO.
+           EXEC SQL DECLARE C1 CURSOR FOR SELECT NO FROM EMP END-EXEC.
+           EXEC SQL OPEN C1 END-EXEC.
+           EXEC SQL FETCH C1 USING DESCRIPTOR :SQLDA END-EXEC.
+           MOVE EMP-NO TO SHOWN.
+           DISPLAY SHOWN.
+           STOP RUN.
+```
+
+With these answers in `answers.toml`:
+
+```toml
+format = 1
+
+[[sql]]
+statement = "SELECT NO FROM EMP"
+rows = [[7]]
+```
+
+```sh
+cobaltite run --dialect MF --sql openesql --input answers.toml EMPNO.cbl
+```
+
+```text
+SQLVAR(1) is at EMP-NO, which is COMP, but its SQLTYPE 500 is for a COMP-5 item, so the bytes of the number are taken in the other order: add 8192 to SQLTYPE, or declare EMP-NO COMP-5 (cck1742952470485 of Visual COBOL 12.0)
+```
+
+Behind `MOVE 500 TO SQLTYPE(1)` this line makes it right, and so does `EMP-NO PIC S9(4) COMP-5`:
+
+```cobol
+           ADD 8192 TO SQLTYPE(1).
+```
+
+**Who is affected**, with little-endian rules:
+
+| A program which | An earlier Cobaltite | Now | What to do |
+| --- | --- | --- | --- |
+| has OpenESQL and a COMP, COMP-4, BINARY or COMP-X item at SQLDATA with SQLTYPE 500, 496 or 492 | The number | The bytes swapped, 1792 for 7, with a warning | Add 8192 to SQLTYPE, or declare the item COMP-5 |
+| has Db2 and such an item, or a COMP length with SQLTYPE 448 or 456 | The number or the text | The bytes swapped, with a warning; a length which is too long then is refused | Declare the item, or the length, COMP-5 |
+| has OpenESQL or Db2 and sends a COMP indicator whose value has another sign with its bytes swapped, such as 200 | The value | NULL, with a warning; for -2767 a value and not NULL | OpenESQL: add 4096 to SQLTYPE. Db2 and OpenESQL: declare the indicator COMP-5, or have only 0 and -1 in it |
+| does one of these by an address which a program without an SQLDA took, or for an item behind an `OCCURS DEPENDING ON` | The number, or the value | The bytes swapped, and NULL for an indicator such as 200, **without a warning** | The same. Look at each place which sets SQLDATA or SQLIND |
+| has OpenESQL or Db2 and a COMP-5 item, or sends a COMP-5 indicator such as 200 | The bytes swapped, or NULL | The number, or the value | Nothing |
+| has OpenESQL of Server Express 2.0 or later (to 12.0; `MF` alone is 12.0), and SQLTYPE 448, 449, 456 or 457, also from `DESCRIBE` | Right with a COMP length, wrong or refused with COMP-5 | Right with COMP-5; with COMP the bytes swapped, with a warning, and a length too long is refused | Declare the length COMP-5 |
+| has OpenESQL of a release before Server Express 2.0 (Micro Focus COBOL 3.2, the levels before Object COBOL 4.1, Object COBOL 4.1, Net Express 3.0 and 3.1), or rules without a release of Micro Focus as `--dialect GC`, and SQLTYPE 448, 449, 456 or 457, also from `DESCRIBE` | Right with a COMP length, wrong or refused with COMP-5 | Refused, `USQ143` | Set SQLTYPE to 452 (453 with an indicator) and describe a `PIC X` item, ours there by Table 33 of the Db2 7 Application Development Guide, or `--unspecified USQ143=unguaranteed`, with 8192 for a COMP length |
+| has OpenESQL from Server Express 2.0 on and 8192 with SQLTYPE 448, 449, 456 or 457 | Refused, `not supported: SQLTYPE` | Refused, `USQ143` | Take 8192 away and declare the length COMP-5, or set SQLTYPE to 452 (453 with an indicator) and describe a `PIC X` item, 454 (455) in Server Express 2.2 and in Net Express 4.0 and 5.0, Server Express 4.0 SP1 and SP2 and 5.0 |
+| has no precompiler, and SQLTYPE 500, 496, 492, 448, 449, 456 or 457 | Right with COMP; swapped with COMP-5 | Refused, `USQ142` | Name the precompiler: `sql = "openesql"` or `"db2"` for SQLTYPE 500, 496 and 492, and `sql = "db2"` for a length, as with `openesql` the length is COMP-5 only from Server Express 2.0 on and `USQ143` before that and with 8192; describe a COMP-3 item with SQLTYPE 484, or a `PIC X` item with the fixed-length character code of the release's SQLTYPE table (452, or 453 with an indicator; 454, or 455 with an indicator, in Server Express 2.2 and in Net Express 4.0 and 5.0, Server Express 4.0 SP1 and SP2 and 5.0; 452/453 for Db2 and without a release of Micro Focus); or `--unspecified USQ142=unguaranteed` for COMP-5 items |
+| has no precompiler, and sends an indicator such as 200 | The value with COMP, NULL with COMP-5 | Refused, `USQ142` | Name the precompiler, or `MOVE 0` to the indicator |
+| has HiRDB, and one of the last two | As in the last two rows | Refused, `USQ142` | Name the host variables in `USING` or `INTO` instead of the SQLDA, as in `FETCH C1 INTO :X` |
+| has a rule file which does not tell the order of the bytes | Big-endian | Refused before the run | Set `byte-order` in the rule file |
+
+- The warning comes once for each item at an SQLVAR, with how often, whatever the values are; also if another program filled the SQLDA or the pointer was moved within the record. There is none where the program describes the same storage in the other order too, by a `REDEFINES`, another record of the file or another record of the `LINKAGE SECTION`, as nothing is certain then. If only another program describes it so, as the argument of a parameter, look at both before you follow the warning.
+- `USQ142` and `USQ143` refuse a `FETCH` before it takes a row. `OPEN` and `EXECUTE` run with a number whose bytes are the same in both orders, such as 0 and -1, and with NULL. A parameter of a prepared call which comes back (`OUT`, `INOUT`) is refused as in a `FETCH`, whatever it holds.
+- HiRDB has data codes of its own in its SQLDA (UAP Development Guide, 8.2.11 and Appendix B.1), which is not executed yet. The values of SQLTYPE here are those of Db2; its message says only to name the host variables in `USING` or `INTO`.
+- A `FETCH` puts only 0 and -1 into an indicator, which are the same in both orders.
+- Tests: `order_of_bytes_behind_an_sqlda`, `example_of_the_guide` (`apps/cobaltite-cli/tests/openesql_sqlda.rs`).
+
+## Host variables with a subscript
+
+A host variable, or its indicator, with a subscript or a part of an item, `:QTY(2)`, `:QTY-ONE:QTY-IND(2)` or `:NAME(1:2)`, is refused before the program runs, interpreted, compiled and in Java. "Subscripting is not allowed in SQL statements" (iwu1742952492283 of Visual COBOL 12.0), and the compiler has the error COBES0124 for it (njz1743377762425 of 10.0). So it is for Db2: "Do not use ... reference modification, and subscripts within SQL statements" (Application Programming and SQL Guide 12, SC27-8845-02, p. 290). And for NetCOBOL: "A host variable cannot be reference modified or subscripted in an SQL statement" (V11.1 Language Reference, B1WD-3304-05ENZ0, 8.3.5).
+
+- The message is `not allowed: EXECUTE S1 USING :QTY(2), as the host variable :QTY(2) has a subscript or is a part of an item, and in OpenESQL "subscripting is not allowed in SQL statements" …; MOVE it to or from an item without OCCURS, and use that`.
+- A table without a subscript is all of its elements, and a group can have a table of indicators, `:G:QTY-IND`. `CALL :NAME (:N)` has no subscript.
+- A group in a `CALL` or `EXECSP` is its items in turn, each with its element of the indicators and with `OUT` or `INOUT` of the group (iwu1742952492283). For a parameter with its name, `K = :G`, and for the result, `:G = CALL F(:N)`, a group of several items is refused before the program runs: write its items.
+- Behind a parameter of `CALL` and `EXECSP` stands `IN`, `INPUT`, `INOUT`, `OUT` or `OUTPUT`; without a word it is only sent (iaq1742951816041; dbesql.htm of Net Express 5.1, which has them for both statements; the page of `EXECSP`, gmc1742952483983, has only `OUT` and `OUTPUT`). `CALL` and prepared calls also have `CURSOR`, for Oracle (cdz1742952471651). Any other word, or a second one, is refused: in a static call before the program runs, in a prepared one at `EXECUTE` or `OPEN`, through ODBC at `PREPARE`.
+
+```cobol
+MOVE QTY(I) TO QTY-ONE.
+MOVE QTY-IND(I) TO IND-ONE.
+EXEC SQL EXECUTE S1 USING :QTY-ONE:IND-ONE END-EXEC.
+```
+
+**Who is affected**: programs of OpenESQL, Db2, HiRDB and NetCOBOL with such a host variable. In `VALUES`, `WHERE`, `SET`, `USING` and `CALL` they ran with the whole table in place of the element, and with the first indicator in place of the one named. Programs with the answers of a description whose `{call P(? out)}` had only `other-sql` stop at `EXECUTE`, and need an answer with `sets`: the host variable kept its old value. A static `CALL P(:N:IA, :N:IB OUT)` whose answer sets `N` set the indicator `IA` of the first parameter; it sets `IB`. Programs with a group of several items in `K = :G` or `:G = CALL F(...)` ran and are refused. An answer whose `with` names an item which is sent twice with values which differ was compared with the first use, and stops: use an item with a name of its own for each. An answer whose `sets` names an item where no parameter of the call comes back (no word, `IN` or `INPUT` on all its uses) set the first use and stops with `not supported: an answer which sets <item>, as no parameter of the call gives a value back`: give the parameter `OUT`, `INOUT` or `OUTPUT`, or leave `sets` out. `EXECSP P :N INOUT, :M` was not understood and runs. `CALL P(:N FOO)` ran as if `FOO` were not there, and is refused: correct the word, or leave it out. So is a condition or a time zone behind a host variable, `CALL P(:N IS NULL)` or `CALL P(:N AT TIME ZONE 'UTC')`, as a parameter is a host variable or a literal: put the value into an item before the call.
+
+Tests: `answers_for_one_item_twice_in_a_static_call_iaq1742951816041_gmc1742952483983`, `no_subscript_of_a_host_variable_iwu1742952492283_njz1743377762425`, `guide_of_an_element_of_a_table_in_open_esql_iwu1742952492283`, `a_subscript_in_sql_is_refused_iwu1742952492283`, `answers_for_calls_in_dynamic_sql_cdz1742952471651_hrdbrhesql0l`, `answers_for_a_group_in_a_static_call_iwu1742952492283_iaq1742951816041_gmc1742952483983`, `a_group_for_one_parameter_with_a_name_or_the_result_is_refused_iwu1742952492283_iaq1742951816041`, `with_for_one_item_of_two_uses_hrdbrhesql0l_iaq1742951816041`, `cursor_of_a_call_of_a_procedure_named_by_a_host_variable_iaq1742951816041`, `a_group_in_every_statement_through_odbc_iwu1742952492283_iaq1742951816041`, `with_for_two_filler_of_a_group_iwu1742952492283`, `answers_for_tables_in_a_group_and_a_table_of_groups_iwu1742952492283_iaq1742951816041`, `every_word_behind_a_parameter_dbesql_iaq1742951816041_cdz1742952471651`, `another_word_behind_a_parameter_is_refused_dbesql_cdz1742952471651`.
 
 ## Connections, cursors and other-sql
 
@@ -342,6 +466,7 @@ which shows what is changed in the rows while it is open. Where OpenESQL differs
 
 - `DECLARE C1 CURSOR FOR S`, of a prepared statement, can have `FOR READ ONLY` or `FOR UPDATE [OF columns]` behind it (DECLARE CURSOR, vrs1742952484075 of Visual COBOL 12.0). Refused: `FOR UPDATE` of a cursor declared `READ ONLY` or `FAST FORWARD`, and, through ODBC, a prepared text which has the other clause, as no page says which one wins. Tests `prepared_cursor_for_read_only_and_update_dbdyna_vrs1742952484075`, `prepared_cursor_for_read_only_through_odbc_vrs1742952484075`.
 - `INCLUDE sqlca` finds the SQLCA of OpenESQL in either case, on every platform (GUID-0BEAA445 of Visual COBOL 9.0, rfw1742951802437 of Enterprise Developer 12.0). A file `sqlca.cpy` of your own in a folder of copybooks comes first. Test `sqlca_of_openesql_in_lower_case_guid_0beaa445_rfw1742951802437`.
+- A `COPY` statement of COBOL between `EXEC SQL` and `END-EXEC` is carried out (HRLHLHCOMP02 of Enterprise Developer 2.1; no page of OpenESQL speaks of it, [evidence](../../evidence/sql.md#copy-in-exec-sql)); with Db2 it [is refused](procobol-options.md#procobol-exec-sql-in-replacing) (SC27-8845-02, p. 289). Test `source_cases`.
 - `CALL ... INTO :result` is refused: OpenESQL has it for the directive `PROCOB`, which "Applies to .NET applications only" (iwp1742952484631, iaq1742951816041). `:result = CALL ...` gives the return value of a stored procedure. Test `call_into_of_open_esql_iaq1742951816041_iwp1742952484631`.
 - `WHENEVER SQLWARNING` is for the SQLCODE +1; another positive one than 100 is for none of the conditions.
 - A `SELECT ... INTO` whose answer has more rows keeps the first, with SQLCODE +1, `SQLSTATE` `21000` and
@@ -592,7 +717,8 @@ With the cargo feature `odbc` and `[database]` of an ODBC kind, these statements
   - A positioned `UPDATE` or `DELETE`, `WHERE CURRENT OF` a cursor, goes to the driver as written, at the connection of the cursor for that statement only (UPDATE (Positioned) bmh1742952517431, DELETE (Positioned) fut1742952514698 of Visual COBOL 12.0). Test `positioned_update_through_odbc_bmh1742952517431`. `CURRENT OF` inside a literal does not make a statement positioned.
     - OpenESQL "sets ODBC cursor names to be the same as COBOL cursor names to facilitate positioned update and delete" (the same pages). With `CURSORCASE` that is the name as written; with `NOCURSORCASE`, the default, a name written in upper case.
     - Whether the driver takes it is the driver's matter ("Not all drivers provide support for positioned update"), and its error is that of the statement. psqlODBC does it only with `UseDeclareFetch` in the connection string; PostgreSQL then folds an unquoted name to lower case, so `WHERE CURRENT OF C1` is `34000`, while `c1` with `CURSORCASE` works.
-    - Refused before the driver runs it: a cursor which is not open, as the pages give no SQLCODE for it; and a cursor written in lower case with `NOCURSORCASE`, as no page says whether its cursor name of ODBC is then the name as written or in upper case. A positioned statement in dynamic SQL stays refused.
+    - Refused before the driver runs it: a cursor which is not open, as the pages give no SQLCODE for it; and a cursor written in lower case with `NOCURSORCASE`, as no page says whether its cursor name of ODBC is then the name as written or in upper case.
+    - In dynamic SQL a positioned statement goes to the current connection as written, when it is executed: `PREPARE` can come before `OPEN`, and one `EXECUTE` after each `FETCH` changes its row. The driver finds the cursor by its name. No page says of dynamic SQL that the connection switches to that of the cursor, so set it with `SET CONNECTION` before. A cursor which is not open there is the error of the driver, SQLCODE -10000, with `34000` from PostgreSQL, or `24000` after `COMMIT`; the driver of another server may still take the statement after `COMMIT`. As for the static statement, psqlODBC finds the cursor only with `UseDeclareFetch` in the connection string, `CURSORCASE` and a name in lower case; without one of them it is `34000` too. Host tables in `USING` are refused: "You cannot use host arrays with positioned update". Test `positioned_in_dynamic_sql_through_odbc_bmh1742952517431_fut1742952514698`.
 - SQLCODE and SQLSTATE come from the diagnostics of the driver as said above: `01` is 1, another class -10000, `IM` refused (test `sqlcode_of_sqlstate_fne1742952527671`). The message goes to `SQLERRMC` and `MFSQLMESSAGETEXT`.
   - An error is -10000 with "The first error message returned by the ODBC call SQLError" (hqm1742952528237): the first record of an error gives the message and SQLSTATE, past warnings before it. Records with no error are refused. Test `first_error_message_of_sqlerror_hqm1742952528237`.
   - An error without a diagnostic record is -10000, "Unable to retrieve ODBC error", with no SQLSTATE.
@@ -636,13 +762,28 @@ With the cargo feature `odbc` and `[database]` of an ODBC kind, these statements
   - A floating point column for a `COMP-1` or `COMP-2` host variable comes as `SQL_C_DOUBLE` and goes into it as it is, the nearest value of `COMP-1`. One beyond the largest value of `COMP-1` is the point `USQ088`, refused at every level: the host variable "must be compatible with the value assigned to it" (HRDBRHESQL0T), and no page says what happens when it is not.
   - Into other host variables a floating point column comes as the text of the driver, as the other numbers do: `REAL` 0.1 into `PIC V9(9)` is .1. Test `floating_point_through_odbc_uie1742952528511`.
 - Dynamic SQL with host variables: `PREPARE` is SQLPrepare of the text, `EXECUTE` puts the host variables of `USING` in place of its parameter markers, `EXECUTE IMMEDIATE` executes a text without parameters, and the cursor of a prepared query is opened with the host variables of `USING` (PREPARE jmt1742952515913, EXECUTE xhp1742952515067, EXECUTE IMMEDIATE ezh1742952515167, OPEN xth1742952515813 of Visual COBOL 12.0). Test `dynamic_sql_through_odbc_jmt1742952515913`.
-  - The text goes to the driver as it is, so the driver decides whether an error comes at `PREPARE` or at `EXECUTE`; `SQLERRD(3)` and the end of a transaction are as for the statement written in the program. As there, only queries and the statements which go as written are done; the others are refused before the driver.
+  - The text goes to the driver as it is, so the driver decides whether an error comes at `PREPARE` or at `EXECUTE`; `SQLERRD(3)` and the end of a transaction are as for the statement written in the program. As there, only queries, the statements which go as written and calls of stored procedures are done; the others are refused before the driver.
   - A result set of `EXECUTE IMMEDIATE` is discarded: "If any rows are returned, SQLCODE is set to +1" (ezh1742952515167). One of no row returns no rows, so it is 0. The page gives no SQLSTATE for the +1, and whether rows come is known only after the statement ran, so a program ends where it looks at SQLSTATE after a +1. With `TESTSQLSTATE`, where the statement goes by SQLSTATE, it is refused before the driver executes a statement which returns a result set (`EXECUTE IMMEDIATE` is prepared first to know it).
   - An empty text is -19957, "Statement text not found or empty" (hqm1742952528237).
   - After `CONNECT RESET` or `DISCONNECT` of its connection `EXECUTE` of a statement is the point `USQ131`, which is always refused: prepare it again. Test `prepared_before_disconnect_through_odbc_usq131_iij1742952484981`.
   - `EXECUTE` of a statement which returns a result set is the point `USQ063`: the pages say only that it cannot be done. By default it is refused before the driver executes it; at `unguaranteed` the result set is discarded as by `EXECUTE IMMEDIATE`. Test `execute_of_a_query_through_odbc_usq063`.
   - What the pages say a dynamic statement cannot have is the point `USQ064`: `SELECT INTO`, a host variable or a comment in the text of `PREPARE`, `SELECT INTO`, a host variable or a parameter marker in that of `EXECUTE IMMEDIATE`, and `USING` with another number of host variables than parameter markers. By default it is refused before the driver is asked; at `unguaranteed` it goes to the driver as it is. Test `dynamic_sql_through_odbc_usq064`.
   - A prepared statement belongs to the connection of `PREPARE`. `EXECUTE`, or `OPEN` of its cursor, while another connection is current is the point `USQ065`, refused at every level, as no page says at which of the two it runs. Test `prepared_at_another_connection_through_odbc_usq065`.
+  - A call of a stored procedure is written in braces: "The whole call statement must be enclosed in braces" (CALL Statements, cdz1742952471651 of Visual COBOL 12.0). `IN`, `INPUT`, `OUT`, `OUTPUT` and `INOUT` after a parameter marker are as after a host variable of a static `CALL`. Test `calls_in_dynamic_sql_through_odbc_cdz1742952471651`.
+
+      ```cobol
+      MOVE '{call GETPRICE(?, ? out)}' TO STMT.
+      EXEC SQL PREPARE S1 FROM :STMT END-EXEC.
+      EXEC SQL EXECUTE S1 USING :ITEM-NO, :PRICE-OF END-EXEC.
+      IF SQLCODE = 0 DISPLAY 'PRICE ' PRICE-OF.
+      ```
+
+    - The first marker of `{? = call F(?)}` gets the result of a function. What only comes back is not read, and NULL needs an indicator. One item can stand for two markers, each with an indicator of its own, as in `USING :N:IA, :N:IB`; so it can in a static `CALL`. Test `one_item_for_two_parameters_through_odbc_cdz1742952471651_iaq1742951816041`.
+    - The text for the server is made of the parameters and their values, so `PREPARE` sends nothing: a stored procedure which is not there, or takes other parameters, is an error at `EXECUTE` or `OPEN`. Look at SQLCODE there, not only after `PREPARE`.
+    - With tables in `USING` it is executed for each of their rows, or as many as `FOR` says. Test `calls_in_dynamic_sql_with_tables_through_odbc_cdz1742952471651`.
+    - A cursor of a prepared call can be declared `SCROLL ... FOR READ ONLY`, as in the example of the vendor (esh1742952471732), but only `FETCH NEXT` is done, as the result sets are "forward only read only" (yiw1742952217328). `CLOSE` gives what comes back into the host variables which `OPEN ... USING` had. Test `cursors_of_calls_in_dynamic_sql_through_odbc_esh1742952471732_hrdbrhesql0l`.
+    - `EXECUTE IMMEDIATE` runs a call without markers and discards its result set, as above. It discards OUT and INOUT parameters and the result of a function too: PostgreSQL gives them as a row, but they are no result set, so SQLCODE is 0 and not +1. Where two functions fit the call and only one returns a set, it is refused: prepare the call and declare a cursor for it. Test `execute_immediate_discards_parameters_through_odbc_ezh1742952515167`. `EXECUTE` of a call which gives a result set is the point `USQ112`, as a static `CALL` is: declare a cursor for it. Test `result_sets_of_calls_in_dynamic_sql_through_odbc_ezh1742952515167_usq112`.
+    - Refused, at every level of `USQ064` too: a `CALL` without the braces, a host variable in its text, a parameter marker in `EXECUTE IMMEDIATE`, and another number of host variables than markers. Not yet: a comment in the text, `DESCRIBE` and `PREPARE INTO` of a call. Test `refused_calls_in_dynamic_sql_through_odbc_cdz1742952471651`.
   - `DESCRIBE` and `PREPARE INTO` put into the SQLDA what SQLDescribeCol of the prepared statement gives: SQLD the number of columns (0 for a statement which is not a query), and for each SQLTYPE, SQLLEN and SQLNAME, the column number for one without a name (DESCRIBE HRDBRHESQL0C, SQLDA HRDBRHESQL18, BKDBDBDATAS019, BKDBDBDATAS022 of Visual COBOL 11.0). Tests `describe_through_odbc_hrdbrhesql0c`, `sqlvars_of_odbc_types_hrdbrhesql18`.
     - `TINYINT`, `SMALLINT` and `INTEGER` are 502, 500 and 496 with SQLLEN 1, 2 and 4 (COMP-5); `NUMERIC` and `DECIMAL` are 484 with the precision in the first byte of SQLLEN and the scale in the second (COMP-3); `CHAR` is 452, `VARCHAR` 452 (`DESCRIBEVARCHARPICX`, the default) or 448 (`DESCRIBEVARCHAR49`), with the length of the column. A column which can be NULL has the odd SQLTYPE.
     - A date, a time and a timestamp are 386, 390 and 394 with `DESCRIBEDTREC` (also given by `BEHAVIOR=ANSI` or `UNOPTIMIZED`), and 384, 388 and 392 with `DESCRIBEDTCHAR` (also given by `BEHAVIOR=OPTIMIZED` or `MAINFRAME`). Without any of them the pages disagree: the point `USQ075`, refused by default, records at `unguaranteed`. An explicit `DESCRIBEDTCHAR` or `DESCRIBEDTREC`, before `BEHAVIOR` or after it, wins: `DESCRIBEDTREC` overrides `BEHAVIOR=OPTIMIZED` (GUID-D9FDAD96), and only `OPTIMIZED` sets `DESCRIBEDTCHAR` (GUID-158F8CE2).
@@ -657,7 +798,7 @@ With the cargo feature `odbc` and `[database]` of an ODBC kind, these statements
     - No page gives SQLNAME of a parameter (HRDBRHESQL18 names only columns). It is left open with the rest of the point `USQ074`: refused by default before the SQLDA is touched, at `unguaranteed` the position of the parameter, as for a derived column.
     - Without a database through ODBC, `DESCRIBE BIND VARIABLES FOR` is refused when it runs: the answers of a description of the input describe columns, not parameters.
     - Both `DESCRIBE` and `USING DESCRIPTOR` write and read the precision and the scale of `DECIMAL` as the two bytes of SQLLEN, so a COMP-5 SQLLEN works as a BINARY one does (test `describe_with_a_comp5_sqlda_hrdbrhesql18`).
-  - `FETCH`, `EXECUTE` and `OPEN` `USING DESCRIPTOR` (and `FETCH INTO DESCRIPTOR`) take the host variables at SQLDATA and the indicators at SQLIND, by the SQLTYPE and SQLLEN which the program set, as without a database (BKDBDBDATAS020, BKDBDBDATAS021). Test `describe_through_odbc_hrdbrhesql0c`.
+  - `FETCH`, `EXECUTE` and `OPEN` `USING DESCRIPTOR` (and `FETCH INTO DESCRIPTOR`) take the host variables at SQLDATA and the indicators at SQLIND, by the SQLTYPE and SQLLEN which the program set, as without a database (BKDBDBDATAS020, BKDBDBDATAS021), and in [the same order of bytes](#sqlda-order-of-bytes): 492 goes as BIGINT for a COMP-5 item, and as numeric with 8192 for a COMP one. Test `describe_through_odbc_hrdbrhesql0c`.
 - Refused before the driver is asked: an unsigned packed decimal host variable (uie1742952528511); `ALLOWNULLCHAR` with `kind = "postgresql"` (HRDBRHSQLO04); `AT`; a statement of Pro\*COBOL, which needs `kind = "oracle"`, and one of neither OpenESQL nor Pro\*COBOL; OpenESQL with `kind = "oracle"`. Test `open_esql_through_odbc_without_a_driver_bcj1764777205979`.
 - `INIT=S` and `INIT=X` are refused for every run (test `other_options_of_open_esql`).
-- Not yet, and refused: `CALL` in dynamic SQL, host tables of statements other than `INSERT`, a searched `UPDATE` or `DELETE`, `SELECT INTO`, `FETCH NEXT`, `CALL` and `EXECUTE` of a prepared `INSERT`, `UPDATE` or `DELETE`, `FETCH` other than `NEXT`, `PRIOR`, `FIRST` and `LAST`, `WHERE CURRENT OF` in dynamic SQL, `AT`, the statements of OpenESQL which are not SQL (such as `BEGIN TRAN`, `QUERY ODBC`), the rest of the table of host variables, and the Java translation, which refuses the ODBC kinds of `[database]` as not there yet (test `java_refuses_openesql_through_odbc_bcj1764777205979`). Those after `CONNECT` are refused before the driver runs them (test `not_done_through_odbc_yet_hrdbrhsqlo0b`).
+- Not yet, and refused: host tables of statements other than `INSERT`, a searched `UPDATE` or `DELETE`, `SELECT INTO`, `FETCH NEXT`, `CALL` and `EXECUTE` of a prepared `INSERT`, `UPDATE`, `DELETE` or call, `FETCH` other than `NEXT`, `PRIOR`, `FIRST` and `LAST`, `AT`, the statements of OpenESQL which are not SQL (such as `BEGIN TRAN`, `QUERY ODBC`), the rest of the table of host variables, and the Java translation, which refuses the ODBC kinds of `[database]` as not there yet (test `java_refuses_openesql_through_odbc_bcj1764777205979`). Those after `CONNECT` are refused before the driver runs them (test `not_done_through_odbc_yet_hrdbrhsqlo0b`).

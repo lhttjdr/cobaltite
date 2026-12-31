@@ -62,7 +62,7 @@ old
 
 ## REPLACE in EXEC SQL
 
-**With Pro\*COBOL a program is refused if its `REPLACE` changes, makes or takes away text of `EXEC SQL … END-EXEC`.** The guide of Pro\*COBOL tells of `COPY` alone (GUID-0499C071), and the page of the CP preprocessor only that it returns information on the effects of `REPLACE` (HRPPRHPREP0F). No page tells whether Pro\*COBOL reads the text before or after `REPLACE`, so this is the point `USR013`:
+**With Pro\*COBOL a program is refused if its `REPLACE` changes, makes or takes away text of `EXEC SQL … END-EXEC`, also of `EXEC ORACLE`, `EXEC TOOLS` and `EXEC IAF`.** The guide of Pro\*COBOL tells of `COPY` alone (GUID-0499C071), its README files name `REPLACE` only for errors in reading its syntax (bugs 706521, 903909 and 7288085), and the page of the CP preprocessor only that it returns information on the effects of `REPLACE` (HRPPRHPREP0F). No page tells whether Pro\*COBOL reads the text before or after `REPLACE`, so this is the point `USR013`:
 
 ```cobol
        IDENTIFICATION DIVISION.
@@ -90,6 +90,34 @@ cobaltite check --dialect MF --sql oracle --unspecified USR013=unguaranteed --pr
 
 - **Remedy:** write the name in the SQL, or end the `REPLACE` before it with `REPLACE OFF`.
 - **To accept it,** the second command takes the replaced text, with a warning.
+- **Over a copybook:** where `REPLACE` writes a block over text of a copybook of `COPY`, the program is refused at every level, also with `unguaranteed`: [EXEC SQL and COPY](input/procobol-options.md#procobol-exec-sql-in-replacing).
+- **`REPLACE` of a copybook:** Pro\*COBOL does not see a `REPLACE` statement which itself is in a copybook of `COPY`. Where it changes a block or an entry of the program, that is refused at every level. Write `REPLACE OFF.` in the program before the block or the entry, and its text as it is to be.
+
+**A host variable is refused for the same reason if `REPLACE` changes its entry**, that of a group which holds it, of an item in it, or of a level 78 in its `PICTURE` or `OCCURS`, or if it takes an item out of the group. Such a program ran with an earlier Cobaltite. The message names the file with its folder:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. NAMES.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+           EXEC SQL INCLUDE SQLCA END-EXEC.
+           REPLACE ==TEXT5== BY ==PIC X(5)==.
+       01 CITY TEXT5.
+           REPLACE OFF.
+       PROCEDURE DIVISION.
+           EXEC SQL SELECT C INTO :CITY FROM PLACES END-EXEC.
+           DISPLAY CITY.
+           STOP RUN.
+```
+
+```
+not supported: the host variable CITY, whose entry is changed by REPLACE, at NAMES.cbl: line 7
+```
+
+- **Remedy:** write the entry as it is to be, here `01 CITY PIC X(5).`, or end the `REPLACE` before it with `REPLACE OFF`.
+- **To accept it,** `--unspecified USR013=unguaranteed` takes the entry after `REPLACE`, with a warning, as before.
+- **With COMP5=YES** each `COMP`, `COMP-4`, `BINARY` or `VARYING` item with such an entry is refused, also if no SQL statement uses it, and so is a `REPLACE` which takes a `COMP`, `COMP-4` or `BINARY` away, as `==COMP== BY ==COMP-3==`: [COMP5](input/procobol-options.md#procobol-comp5).
+- **Not affected:** items which no SQL statement uses, without COMP5=YES, and a `REPLACE` which changes only other text, such as an item beside `CITY` in its group.
 
 ## Forms which are refused
 

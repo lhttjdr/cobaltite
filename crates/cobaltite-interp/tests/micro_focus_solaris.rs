@@ -59,7 +59,7 @@ fn solaris_rule_file_user_guide_23() {
     assert_eq!(rules.run.is_little_endian, Some(false));
     assert_eq!(rules.storage.address, Some(4));
     assert!(!rules.assumed().any(|k| k == "run.byte-order"), "{:?}", rules.assumed().collect::<Vec<_>>());
-    // Without it, Micro Focus is taken for Windows on Intel (MF-run.toml), which is only assumed.
+    // Without it, the machine is taken for one with x86 or x86-64 (MF-run.toml), which is only assumed.
     let windows = Rules::of(Dialect::MicroFocus);
     assert_eq!(windows.run.is_little_endian, Some(true));
     assert!(windows.assumed().any(|k| k == "run.byte-order"));
@@ -88,19 +88,20 @@ fn solaris_comp5_big_endian_user_guide_23_hrlhlhclanu943() {
 }
 
 /// With the highest byte first COMP-5 has the bytes of COMP-X, but DISPLAY shows it as COMP-5,
-/// as with the default rules (HRLHLHCLANU943, rule run.display-comp-5); what DISPLAY shows of
-/// COMP-X stays unknown (run.display-numbers) and is refused.
+/// as with the default rules (HRLHLHCLANU943, rule run.display-comp-5). COMP-X without a sign is
+/// shown in the same way; with a sign, which the page does not allow, it is refused, and COMP-5 is not.
 #[test]
 fn solaris_display_comp5_not_taken_for_comp_x_hrlhlhclanu943() {
     let source = program("01 N PIC 9(6) COMP-5 VALUE 9.\n01 S PIC S9(4) COMP-5 VALUE -5.", "SUBTRACT 10 FROM N DISPLAY N DISPLAY S GOBACK.");
     let default = shown(&source, Rules::of(Dialect::MicroFocus));
     assert!(!default.contains("not supported"), "{default}");
     assert_eq!(shown(&source, solaris()), default);
-    let comp_x = program("01 X PIC 9(6) COMP-X VALUE 9.", "DISPLAY X GOBACK.");
+    assert_eq!(shown(&program("01 X PIC 9(6) COMP-X VALUE 9.\n01 N PIC 9(6) COMP-5 VALUE 9.", "DISPLAY X DISPLAY N GOBACK."), solaris()), "0000009\n0000009\n");
+    let comp_x = program("01 X PIC S9(6) COMP-X VALUE 9.", "DISPLAY X GOBACK.");
     let parser = CobolParser::new(ParserConfig { format: SourceFormat::FREE, ..Default::default() }).unwrap();
     let model = cobaltite_semantics::analyze(&parser.parse_string(&comp_x).tree.unwrap(), Options { rules: solaris(), ..Options::of(Dialect::MicroFocus) });
     let errors = cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true, coverage: false }).map(|_| ()).unwrap_err();
-    assert!(errors.iter().any(|e| e.text.contains("it is not known what is shown of COMP-X")), "{:?}", errors.iter().map(|e| &e.text).collect::<Vec<_>>());
+    assert!(errors.iter().any(|e| e.text.contains("DISPLAY of X, COMP-X with a sign, which the page does not allow")), "{:?}", errors.iter().map(|e| &e.text).collect::<Vec<_>>());
 }
 
 /// COMP, BINARY and COMP-X keep the highest byte first under both rules ("COMP-X data is stored

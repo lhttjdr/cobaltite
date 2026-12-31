@@ -1,7 +1,7 @@
 //! How much storage elementary items take. The numbers are in the rules of each
 //! compiler, see `cobaltite-rules`.
 
-use cobaltite_rules::{Alignment, Boundaries, GivenBytes, Rules, Sizes, UsageSize};
+use cobaltite_rules::{Alignment, Boundaries, Comp, GivenBytes, Rules, Sizes, UsageSize};
 
 use crate::DataItem;
 use crate::picture::{Category, Picture};
@@ -12,9 +12,9 @@ pub enum Usage {
     /// DBCS, two bytes per character.
     Display1,
     National,
-    /// COMP, COMP-4, BINARY.
+    /// COMP, COMP-4, BINARY. The number of bytes of `BINARY (4)` is beside it, in [`DataItem::usage_bytes`].
     Binary,
-    /// COMP-5: binary, using the full range of the storage.
+    /// COMP-5: binary, using the full range of the storage. Its number of bytes as well.
     NativeBinary,
     /// COMP-X: unsigned binary sized in bytes (Micro Focus).
     CompX,
@@ -74,13 +74,14 @@ impl Usage {
         })
     }
 
-    /// From the text of a `usageOperand`, upper case.
+    /// From the text of a `usageOperand`, upper case. That of `BINARY (2)` and the like is the one of the word: what stands behind it is
+    /// told by [`bytes_from_text`].
     pub fn from_text(text: &str) -> Usage {
-        let first = text.split_whitespace().next().unwrap_or_default();
-        // Micro Focus: BINARY (2) and the like, with the number of bytes.
-        if text.contains('(') {
-            return Usage::Other(text.to_string());
-        }
+        let first = match text.split_once('(') {
+            Some((word, _)) if bytes_from_text(text).is_some() => word.trim(),
+            Some(_) => return Usage::Other(text.to_string()),
+            None => first_word(text),
+        };
         match first {
             "DISPLAY" => Usage::Display,
             "DISPLAY-1" => Usage::Display1,
@@ -132,15 +133,6 @@ impl Usage {
         Some((digits, !text.contains("UNSIGNED")))
     }
 
-    /// Of `BINARY (2)` and the like: the number of bytes.
-    pub fn given_bytes(&self) -> Option<u64> {
-        let Usage::Other(text) = self else { return None };
-        let (base, rest) = text.split_once('(')?;
-        let binary = ["BINARY", "COMP", "COMPUTATIONAL", "COMP-4", "COMPUTATIONAL-4", "COMP-5", "COMPUTATIONAL-5"];
-        let bytes = rest.strip_suffix(')')?.trim().parse().ok()?;
-        (binary.contains(&base.trim()) && (1..=16).contains(&bytes)).then_some(bytes)
-    }
-
     /// Whether it goes without a picture.
     pub fn is_self_describing(&self, rules: &Rules) -> bool {
         match self {
@@ -164,6 +156,20 @@ pub struct Sign {
 
 fn first_word(text: &str) -> &str {
     text.split_whitespace().next().unwrap_or_default()
+}
+
+/// [MF] [RM/COBOL] What stands between the parentheses of `BINARY (4)`, `COMP (4)`, `COMP-4 (4)` and `COMP-5 (4)`: the number of bytes, or
+/// a constant for it (HRLHLHPDF40Q; RM/COBOL Language Reference 12, p. 140). `None` for every other usage.
+pub fn bytes_from_text(text: &str) -> Option<&str> {
+    let (word, rest) = text.split_once('(')?;
+    let is_binary = ["BINARY", "COMP", "COMPUTATIONAL", "COMP-4", "COMPUTATIONAL-4", "COMP-5", "COMPUTATIONAL-5"].contains(&word.trim());
+    rest.trim_end().strip_suffix(')').filter(|_| is_binary).map(str::trim)
+}
+
+/// Whether the text is an integer literal: an optional sign and one or more ASCII digits.
+pub fn is_integer_text(text: &str) -> bool {
+    let digits = text.strip_prefix(['+', '-']).unwrap_or(text);
+    !digits.is_empty() && digits.chars().all(|c| c.is_ascii_digit())
 }
 
 /// Why an item has no size.
@@ -196,11 +202,26 @@ pub fn null_byte_before(item: &DataItem, rules: &Rules) -> bool {
     let digits = p.digits as u64;
     rules.storage.usage(usage) == Some(&UsageSize::AsComp)
         && (11..=18).contains(&digits)
-        && size_of(Some(p), &item.usage, item.sign, rules).is_ok_and(|size| size < digits.div_ceil(2))
+        && size_of_item(item, rules).is_ok_and(|size| size < digits.div_ceil(2))
 }
 
 /// Bytes taken by one elementary item, or why that cannot be told.
-pub fn size_of(picture: Option<&Picture>, usage: &Usage, sign: Option<Sign>, rules: &Rules) -> Result<u64, NoSize> {
+pub fn size_of_item(item: &DataItem, rules: &Rules) -> Result<u64, NoSize> {
+    size_of_item_named(item, rules, None)
+}
+
+/// The same, with the USAGE as it is written for a message (`Program::usage_text`), when there is one.
+pub fn size_of_item_named(item: &DataItem, rules: &Rules, written: Option<&str>) -> Result<u64, NoSize> {
+    size_of_named(item.picture.as_ref(), &item.usage, item.usage_bytes, item.sign, rules, written)
+}
+
+/// The same for an item with this picture and usage. `bytes`: the number of bytes which counts for it, see [`DataItem::usage_bytes`].
+pub fn size_of(picture: Option<&Picture>, usage: &Usage, bytes: Option<u64>, sign: Option<Sign>, rules: &Rules) -> Result<u64, NoSize> {
+    size_of_named(picture, usage, bytes, sign, rules, None)
+}
+
+/// With `written`: the USAGE for a message as the program writes it, otherwise the word of the variant and the number.
+fn size_of_named(picture: Option<&Picture>, usage: &Usage, bytes: Option<u64>, sign: Option<Sign>, rules: &Rules, written: Option<&str>) -> Result<u64, NoSize> {
     let s = &rules.storage;
     let unknown = |what: &str| NoSize::Unknown(format!("the rules of {} do not tell the size of {what}", rules.name));
     let wrong = |text: String| Err(NoSize::Wrong(text));
@@ -235,15 +256,55 @@ pub fn size_of(picture: Option<&Picture>, usage: &Usage, sign: Option<Sign>, rul
         Usage::Other(u) if u.starts_with("SQL-") => {
             return Err(NoSize::Unknown(format!("{u} is replaced by the precompiler, and its manual does not tell by what")))
         }
+        // The words of a number of bytes which cannot be there, see `usage_and_bytes` in build.rs.
+        Usage::Other(u) if bytes_from_text(u).is_some() => {
+            let number = bytes_from_text(u).unwrap_or_default();
+            // Only Micro Focus (HRLHLHPDF40Q) and RM/COBOL (Language Reference 12, p. 140) have the number of bytes: another
+            // dialect, or a rule set which turns it off, keeps the USAGE as written and the text of before.
+            let mf = rules.has_micro_focus_bits();
+            let rm = rules.syntax.as_deref() == Some("RM");
+            // A dialect without the number of bytes, or a rule set which turns it off (given-bytes = false), keeps the
+            // USAGE as written and the text of before: unknown for 1 to 16, not supported for the rest.
+            let has_number_rule = matches!(s.given_binary_bytes, Some(GivenBytes::Exact | GivenBytes::NextWord));
+            if !(mf || rm) || !has_number_rule {
+                let valid = number.parse::<u64>().ok().filter(|n| (1..=16).contains(n));
+                let Some(bytes) = valid.and_then(|n| given_binary_size(n, rules)) else {
+                    return match valid {
+                        Some(_) => Err(unknown(&format!("USAGE {u}"))),
+                        None => Err(NoSize::Unknown(format!("not supported: USAGE {u}, with its number of bytes"))),
+                    };
+                };
+                return match picture {
+                    Some(p) if p.is_numeric() => Ok(bytes),
+                    _ => wrong(format!("USAGE {u} needs a numeric picture")),
+                };
+            }
+            if let Ok(1..=16) = number.parse::<i128>() {
+                // "A non-BINARY usage should not have a length specifier" (COBCH1804, afs1742953264826).
+                let page = "COBCH1804, afs1742953264826";
+                let (with, remedy) = match s.comp {
+                    Some(Comp::Display) => ("COMP\"DISPLAY\"", ", or give COMP\"BINARY\""),
+                    Some(Comp::Packed) => ("COMP\"PACKED\"", ", or give COMP\"BINARY\""),
+                    Some(Comp::Unpacked) => ("COMP\"UNPACKED\"", ", or give COMP\"BINARY\""),
+                    // A rule file with COMP decimal: COMP is not binary by the rule, and COMP"BINARY" gives it back.
+                    Some(Comp::Decimal) => ("storage.comp = \"decimal\"", ", or give COMP\"BINARY\""),
+                    // MS. No page tells what COMP"BINARY" does beside it.
+                    Some(Comp::Binary) | None => ("MS", ""),
+                };
+                return wrong(format!(
+                    "USAGE {u} with {with}: only a binary item can have a number of bytes, and COMP is none then ({page}); remove the number{remedy}; \
+                     BINARY ({number}) is binary with every directive"
+                ));
+            }
+            if is_integer_text(number) {
+                let page = if mf { "HRLHLHPDF40Q, COBCH1803" } else { "RM/COBOL Language Reference 12, p. 140" };
+                return wrong(format!("USAGE {u}: the number of bytes has to be from 1 to 16 ({page})"));
+            }
+            return Err(NoSize::Unknown(format!("USAGE {u}: {number} is no constant of level 78 with an integer which is described before this entry")));
+        }
+        // Another usage with parentheses, as `LONG-VARBINARY(5)`: not supported, as before.
         Usage::Other(u) if u.contains('(') => {
-            let Some(bytes) = usage.given_bytes() else {
-                return Err(NoSize::Unknown(format!("not supported: USAGE {u}, with its number of bytes")));
-            };
-            let bytes = given_binary_size(bytes, rules).ok_or_else(|| unknown(&format!("USAGE {u}")))?;
-            return match picture {
-                Some(p) if p.is_numeric() => Ok(bytes),
-                _ => wrong(format!("USAGE {u} needs a numeric picture")),
-            };
+            return Err(NoSize::Unknown(format!("not supported: USAGE {u}, with its number of bytes")));
         }
         Usage::Other(u) => match s.usage(first_word(u)) {
             None => return Err(unknown(&format!("USAGE {u}"))),
@@ -251,6 +312,22 @@ pub fn size_of(picture: Option<&Picture>, usage: &Usage, sign: Option<Sign>, rul
             Some(other) => special = Some((other, u)),
         },
         _ => {}
+    }
+    // The number of bytes tells the size (HRLHLHPDF40Q; RM/COBOL Language Reference 12, p. 143).
+    if let Some(n) = bytes {
+        let word = if *usage == Usage::NativeBinary { "COMP-5" } else { "COMP" };
+        let usage_text = match written {
+            Some(w) => format!("USAGE {w}"),
+            None => format!("USAGE {word} ({n})"),
+        };
+        let Some(size) = given_binary_size(n, rules) else { return Err(unknown(&usage_text)) };
+        let Some(p) = picture else { return Err(NoSize::Unknown(format!("{usage_text} needs a numeric picture"))) };
+        return match (p.is_numeric(), *usage == Usage::NativeBinary && p.category == Category::Alphanumeric) {
+            (true, _) => Ok(size),
+            // Whether the picture or the number tells the bytes of X(4) COMP-5 (4) is on no page.
+            (false, true) => Err(NoSize::Unknown(format!("{usage_text} needs a numeric picture"))),
+            (false, false) => wrong(format!("{usage_text} needs a numeric picture, not {}", p.text)),
+        };
     }
     let p = picture.ok_or_else(|| NoSize::Wrong("no PICTURE".into()))?;
     let (digits, positions) = (p.digits as u64, p.positions as u64);
@@ -299,7 +376,7 @@ pub fn size_of(picture: Option<&Picture>, usage: &Usage, sign: Option<Sign>, rul
                  (compatibility-guide-32 of COBOL for UNIX, HP MPE/iX 5.0)"
             ))),
             UsageSize::AsComp if p.is_numeric() => {
-                let size = size_of(picture, &Usage::Binary, sign, rules)?;
+                let size = size_of(picture, &Usage::Binary, None, sign, rules)?;
                 Ok(if digits <= 10 { size.max(digits.div_ceil(2)) } else { size })
             }
             _ if p.is_numeric() => Ok(digits.div_ceil(2)),
@@ -344,11 +421,11 @@ pub fn size_of(picture: Option<&Picture>, usage: &Usage, sign: Option<Sign>, rul
 
 /// Whether SYNCHRONIZED puts a binary item of this size on a boundary which no page tells: BINARY (n), COMP and COMP-5 of
 /// more than 8 bytes with IBMCOMP (the point UDT051). The boundaries of its words are of 2, 4 and 8 bytes (HRLHLHCLANU935).
-pub(crate) fn has_untold_boundary(usage: &Usage, size: u64, rules: &Rules) -> bool {
+pub(crate) fn has_untold_boundary(usage: &Usage, bytes: Option<u64>, size: u64, rules: &Rules) -> bool {
     let s = &rules.storage.sync;
     let by_size = s.boundaries == Some(Boundaries::ByUsage) && s.groups_unchanged.is_some() && s.binary == Some(Alignment::Size);
     let is_by_words = rules.storage.given_binary_bytes == Some(GivenBytes::NextWord) && matches!(usage, Usage::Binary | Usage::NativeBinary);
-    by_size && size > 8 && (is_by_words || usage.given_bytes().is_some())
+    by_size && size > 8 && (is_by_words || bytes.is_some())
 }
 
 /// Whether the bytes of an item of this usage are a binary number, a floating-point one or an address, and not characters, packed
@@ -364,8 +441,8 @@ pub(crate) fn is_binary(usage: &Usage) -> bool {
 }
 
 /// The boundary a SYNCHRONIZED item of this size is put on; `None` if it is
-/// not known.
-pub fn sync_alignment(usage: &Usage, size: u64, rules: &Rules) -> Option<u64> {
+/// not known. `bytes`: [`DataItem::usage_bytes`].
+pub fn sync_alignment(usage: &Usage, bytes: Option<u64>, size: u64, rules: &Rules) -> Option<u64> {
     let s = &rules.storage.sync;
     match s.boundaries? {
         // Of any usage, unless a directive leaves open where groups go (ACUSYNC).
@@ -384,10 +461,9 @@ pub fn sync_alignment(usage: &Usage, size: u64, rules: &Rules) -> Option<u64> {
         }
         // Where the groups around such an item go is not known, nor so where the item goes.
         _ if s.groups_unchanged.is_none() => return None,
-        _ if has_untold_boundary(usage, size, rules) => return None,
+        _ if has_untold_boundary(usage, bytes, size, rules) => return None,
+        // Also BINARY (n) and the like, of n bytes or of the next word (HRLHLHPDF40Q).
         Usage::Binary | Usage::NativeBinary => s.binary.as_ref(),
-        // BINARY (n) and the like are such items, of n bytes or of the next word (HRLHLHPDF40Q).
-        Usage::Other(_) if usage.given_bytes().is_some() => s.binary.as_ref(),
         Usage::CompX => s.comp_x.as_ref(),
         Usage::Float => s.float.as_ref(),
         Usage::Double => s.double.as_ref(),
@@ -408,12 +484,31 @@ pub fn sync_alignment(usage: &Usage, size: u64, rules: &Rules) -> Option<u64> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// HRLHLHPDF40Q: the number of bytes behind the word does not make another usage of COMP-5; of COMP and BINARY neither.
+    #[test]
+    fn comp_5_with_the_number_of_its_bytes_hrlhlhpdf40q() {
+        for (text, usage, number) in [
+            ("COMP-5", Usage::NativeBinary, None),
+            ("COMP-5 (4)", Usage::NativeBinary, Some("4")),
+            ("COMPUTATIONAL-5(16)", Usage::NativeBinary, Some("16")),
+            ("COMP (4)", Usage::Binary, Some("4")),
+            ("COMPUTATIONAL (S)", Usage::Binary, Some("S")),
+            ("BINARY( 4 )", Usage::Binary, Some("4")),
+            ("COMP-4 (2)", Usage::Binary, Some("2")),
+            ("COMPUTATIONAL-4", Usage::Binary, None),
+            ("COMP-X (4)", Usage::Other("COMP-X (4)".into()), None),
+            ("BINARY-LONG", Usage::Other("BINARY-LONG".into()), None),
+        ] {
+            assert_eq!((Usage::from_text(text), bytes_from_text(text)), (usage, number), "{text}");
+        }
+    }
     use cobaltite_rules::Dialect;
     use crate::picture::PictureSettings;
 
     fn size(pic: &str, usage: &str, dialect: Dialect) -> Result<u64, NoSize> {
         let p = Picture::parse(pic, &PictureSettings::default()).unwrap();
-        size_of(Some(&p), &Usage::from_text(usage), None, &Rules::of(dialect))
+        size_of(Some(&p), &Usage::from_text(usage), bytes_from_text(usage).and_then(|n| n.parse().ok()), None, &Rules::of(dialect))
     }
 
     #[test]
@@ -469,7 +564,15 @@ mod tests {
         assert_eq!(size("S9(2)", "BINARY (3)", Dialect::MicroFocus), Ok(3));
         assert_eq!(size("9(9)", "COMP-5(16)", Dialect::MicroFocus), Ok(16));
         assert!(size("X(2)", "COMP(2)", Dialect::MicroFocus).is_err());
-        assert!(size("9(4)", "COMP(17)", Dialect::MicroFocus).is_err());
+        // Not from 1 to 16, and a name which is no constant: the text which `item` of build.rs leaves (HRLHLHPDF40Q, HRLHLHPDF40R).
+        for (text, says) in [("COMP (17)", "from 1 to 16 (HRLHLHPDF40Q, COBCH1803)"), ("BINARY (0)", "from 1 to 16"), ("COMP-5 (-1)", "from 1 to 16"), ("COMP (S)", "S is no constant of level 78")] {
+            let why = match size_of(None, &Usage::Other(text.into()), None, None, &Rules::of(Dialect::MicroFocus)) {
+                Err(NoSize::Wrong(why)) if text != "COMP (S)" => why,
+                Err(NoSize::Unknown(why)) if text == "COMP (S)" => why,
+                other => panic!("{text}: {other:?}"),
+            };
+            assert!(why.starts_with(&format!("USAGE {text}: ")) && why.contains(says), "{why}");
+        }
         assert!(size("9(4)", "COMP(2)", Dialect::GnuCobol).is_err());
         assert!(size("X(8)", "COMP", Dialect::MicroFocus).is_err());
     }
@@ -480,7 +583,7 @@ mod tests {
     fn micro_focus_long_binaries_by_level_hrlhlhclanu943() {
         let at = |pic: &str, usage: &str, syntax: &str| {
             let p = Picture::parse(pic, &PictureSettings::default()).unwrap();
-            size_of(Some(&p), &Usage::from_text(usage), None, &Rules::of(Dialect::MicroFocus).with_syntax(syntax))
+            size_of(Some(&p), &Usage::from_text(usage), None, None, &Rules::of(Dialect::MicroFocus).with_syntax(syntax))
         };
         let long = [("S9(19)", "COMP", 9), ("9(19)", "BINARY", 8), ("S9(38)", "COMP-5", 16), ("9(20)", "COMP-X", 9), ("X(9)", "COMP-X", 9), ("X(16)", "COMP-5", 16)];
         for (pic, usage, bytes) in long {
@@ -520,7 +623,7 @@ mod tests {
             assert_eq!((of("1(9)", "DISPLAY"), of("1(9)", "BIT"), of("1(8)", "BIT")), (Ok(9), Ok(2), Ok(1)));
             let address = if matches!(d, Dialect::Fujitsu | Dialect::Hitachi) { 4 } else { 8 };
             for u in ["INDEX", "POINTER"] {
-                assert_eq!(size_of(None, &Usage::from_text(u), None, &Rules::of(d)), Ok(address));
+                assert_eq!(size_of(None, &Usage::from_text(u), None, None, &Rules::of(d)), Ok(address));
             }
         }
         let x = |p| size(p, "COMP-X", Dialect::Hitachi);
@@ -539,7 +642,7 @@ mod sql_pseudotype_tests {
     fn sizes_of_pro_cobol_pseudotypes() {
         let gc = Rules::of(Dialect::GnuCobol);
         let ibm = Rules::of(Dialect::Ibm);
-        let size = |u: &str, rules: &Rules| size_of(None, &Usage::from_text(u), None, rules);
+        let size = |u: &str, rules: &Rules| size_of(None, &Usage::from_text(u), None, None, rules);
         // SQL-CONTEXT is as long as S9(9) COMP on every compiler.
         for rules in [&gc, &ibm] {
             assert_eq!(size("SQL-CONTEXT", rules), Ok(4));

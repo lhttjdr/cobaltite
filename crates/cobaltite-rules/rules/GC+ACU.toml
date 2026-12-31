@@ -7,6 +7,8 @@ format = 1
 name = "GC+ACU"
 
 [run]
+# As GC-run.toml has it, which is not what cobc 3.2 does: so it is not said to be measured below.
+sign-of-zero = "dropped"
 data-without-value = "spaces"
 # ACCEPT from the console is on the screen, which was not measured.
 accept = "unknown"
@@ -34,5 +36,6 @@ move-spaces-to-edited = true
 [evidence]
 "storage" = "measured"
 "run" = "measured"
+"run.sign-of-zero" = "open"
 "move" = "measured"
 "types.move-spaces-to-edited" = "measured"

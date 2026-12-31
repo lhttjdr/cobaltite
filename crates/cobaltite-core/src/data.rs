@@ -865,6 +865,11 @@ pub mod tokens {
     /// tabs are expanded before the areas are told, Upgrading to Visual COBOL for Visual Studio 10.0,
     /// p. 15), so a character of two bytes before a tab takes two of the columns up to its stop.
     pub fn with_tab_stops(line: &TokenRef, every: Option<usize>, columns_of: impl Fn(char) -> usize) -> TokenRef {
+        with_padded_tabs(line, every.map(|n| move |column| n - (column - 1) % n), columns_of)
+    }
+
+    /// The same with other stops: `spaces` gives how many a tab in this column, from 1, becomes.
+    pub fn with_padded_tabs(line: &TokenRef, spaces: Option<impl Fn(usize) -> usize>, columns_of: impl Fn(char) -> usize) -> TokenRef {
         let chars: Vec<char> = line.text().chars().collect();
         let places: Vec<Position> = (0..chars.len()).map(|i| subtoken(line, i, i + 1).start().clone()).collect();
         let last = places.iter().map(|p| p.position_in_line).max().unwrap_or(0).max(0);
@@ -887,12 +892,12 @@ pub mod tokens {
             if let Some(slot) = usize::try_from(place.position_in_line - 1).ok().and_then(|i| columns.get_mut(i)).filter(|_| first_there) {
                 *slot = column;
             }
-            let padded = c == '\t' && every.is_some();
+            let padded = c == '\t' && spaces.is_some();
             if padded {
                 tabs.push(place.position_in_line);
             }
             // The spaces of a padded tab, else the character once.
-            let copies = every.filter(|_| padded).map_or(1, |n| n - (column as usize - 1) % n);
+            let copies = spaces.as_ref().filter(|_| padded).map_or(1, |spaces| spaces(column as usize));
             for _ in 0..copies {
                 text.push(if padded { ' ' } else { c });
                 match ranges.last_mut() {

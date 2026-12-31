@@ -1,0 +1,74 @@
+pool-run: took i-027d94ad73c766d36 (0 other runs there)
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 2.45s
+  Executable tests/arithmetic_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/a89942591501e09b/out/arithmetic_cases-a89942591501e09b)
+    Finished `test` profile [optimized] target(s) in 0.11s
+     Running tests/arithmetic_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/a89942591501e09b/out/arithmetic_cases-a89942591501e09b)
+
+running 8 tests
+    Finished `dev` profile [optimized] target(s) in 0.10s
+test the_guide_on_filler_which_initialize_leaves_hrlhlhpdf90b ... ok
+test the_guide_on_floating_moves_hrlhlhpdfa02 ... ok
+test the_guide_on_unknown_parameters ... ok
+test the_guide_on_a_call_with_a_part_of_a_shorter_record ... ok
+test the_guide_on_overlapping_operands_hrlhlhdpf60ru031 ... ok
+test the_guide_on_bitwise_operators_hrlhlpdf603s002 ... ok
+
+thread 'the_guide_on_numbers_hrlhlhpdfa02' (1805981) panicked at apps/cobaltite-cli/tests/arithmetic_cases.rs:646:53:
+Some(1)
+/home/ubuntu/t/tmp/guide-numbers-1805976/m.cbl:13:12: not supported in Java: ADD CORRESPONDING NEW-ONES TO ALL-OF-THEM ON SIZE ERROR DISP...
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test the_guide_on_numbers_hrlhlhpdfa02 ... FAILED
+test the_guide_on_other_results ... ok
+
+failures:
+
+failures:
+    the_guide_on_numbers_hrlhlhpdfa02
+
+test result: FAILED. 7 passed; 1 failed; 0 ignored; 0 measured; 10 filtered out; finished in 36.66s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test arithmetic_cases`
+error: 1 target failed:
+    `-p cobaltite-cli --test arithmetic_cases`
+ARITH_RC=101
+    Finished `test` profile [optimized] target(s) in 0.11s
+     Running tests/three_ways.rs (/home/ubuntu/t/debug/build/cobaltite-cli/8b98146370ada413/out/three_ways-8b98146370ada413)
+
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 0.09s
+three_ways: 842 of 57062 programs of the tests, in 25 s
+three_ways: 0 generated: 0 sources of 20 of them, 0 run alone
+three_ways: 842 programs: 102 refused by run too, 729 compiled, 715 in Java, 10 differ, in 25 s
+three_ways: 2 not compared: EXEC SQL, CICS or DL/I, which needs a description of the input
+three_ways: 9 not compared: a version whose storage rules are not known
+three_ways: 39 tests followed only in part, as they have too many steps
+three_ways: 1195 tests in which no program is found
+three_ways: 842 of 68689 programs, not a whole run (COBALTITE_THREE_WAYS)
+three_ways: the programs of each kind are in /home/ubuntu/t/tmp/three-ways-summary.txt
+
+thread 'three_ways' (1811581) panicked at apps/cobaltite-cli/tests/three_ways.rs:657:5:
+7 are wrong, see /home/ubuntu/t/tmp/three-ways-1811580/found.txt:
+compiled status+out+errors	crates/cobaltite-java/tests/looks.rs::unknown_bytes_change_nothing_else_hrlhlhdpf60ru032_hrlhlhpdfa02#4a5a5f19	GC
+java status+out+errors	crates/cobaltite-java/tests/looks.rs::unknown_bytes_change_nothing_else_hrlhlhdpf60ru032_hrlhlhpdfa02#4a5a5f19	GC
+compiled status+out+errors	crates/cobaltite-java/tests/looks.rs::unknown_bytes_change_nothing_else_hrlhlhdpf60ru032_hrlhlhpdfa02#6fcee379	MF
+java status+out+errors	crates/cobaltite-java/tests/looks.rs::unknown_bytes_change_nothing_else_hrlhlhdpf60ru032_hrlhlhpdfa02#6fcee379	MF
+differences.tsv: the program is in no test any more: crates/cobaltite-java/tests/looks.rs::the_guide#660aaa00
+differences.tsv: the program is in no test any more: crates/cobaltite-java/tests/looks.rs::the_guide#f7681e59
+differences.tsv: the program is in no test any more: crates/cobaltite-java/tests/looks.rs::the_guide#ffa597ed
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test three_ways ... FAILED
+
+failures:
+
+failures:
+    three_ways
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 34 filtered out; finished in 25.43s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test three_ways`
+error: 1 target failed:
+    `-p cobaltite-cli --test three_ways`
+THREE_RC=101
+pool-run: sccache: Compile requests 1 Cache hits 0 Cache misses 0 Non-cacheable calls 1 

@@ -99,7 +99,7 @@ Cobaltite 自身环境中的 ORACLE_HOME 会影响 Pro\*COBOL：该 Oracle 的 `
 - 制表符按这些字节计到它的制表位，所以制表符前一个两字节的字符占到制表位为止的两列（[evidence.md](../../evidence/micro-focus.md#mf-tab-stops-in-bytes)）：
   - Micro Focus，依据间接证据（◐）：`SOURCETABSTOP` 把制表符填充到“下一个指定的制表位”（HRCDRHCDIRCE），制表符在划分区域之前展开（GUID-66D06BD6），而列是字节（HRCDRHCDIRCH）。
   - IBM：没有页面说明制表符如何读；项目的制表符长度和制表位按它的列计，即字节。
-  - GnuCOBOL：cobc 3.2 在 `-std=default`、`mf` 和 `ibm` 下，把制表符停在按 UTF-8 和 Shift_JIS 字节计的 8 的倍数处（实测）。
+  - GnuCOBOL：cobc 3.2 在 `-std=default`、`mf` 和 `ibm` 下，把制表符停在按 UTF-8 和 Shift_JIS 字节计的 8 的倍数处（实测），到那里为止都是空格，[字面量中也一样](../other-results.md#gnucobol-字面量中的制表符)。
   - 测试：`tab_stops_count_bytes_of_the_encoding`（apps/cobaltite-cli/tests/input.rs），`tab_stops_count_the_columns_of_the_characters_hrcdrhcdirce`（crates/cobaltite-core）。
 - 其他方言（ILE、ACU、RM、FUJITSU、HITACHI、TANDEM、ISO）在任何编码下都保持 Koopa 的列：半角字符一列，全角字符两列。没有找到这些方言的手册对此有说明。
 - 格式化程序（`cobaltite format`）按同样的列计数（docs/using/formatter.md，编码与宽度）。语言服务器不需要读取器的列：它拿到的位置在行内按字符计数（测试 `definitions_after_euc_half_width_katakana_are_at_the_name` 和 `definitions_after_utf8_characters_are_at_the_name`，apps/cobaltite-lsp/tests/server.rs）。

@@ -1,0 +1,645 @@
+060 MF index
+   run 0 v / v / 001003001 / w / w / 0003
+   compiled 0 v / v / 001003001 / w / w / 0003
+   java v / v / 001003001 / w / w / 0003 / -- status 0
+060 MF plain
+   run 1 new/060-MF-plain.cbl: error: /home/demo/.cobaltite/scratch-moved/T1242/feas/new/060-MF-plain.cbl: line 24: not supported: a line of free format with 261 bytes, as a source line has at most 256 bytes i
+   compiled refused 1 new/060-MF-plain.cbl: error: /home/demo/.cobaltite/scratch-moved/T1242/feas/new/060-MF-plain.cbl: line 24: not supported: a line of free format with 261 bytes, as a source line has at most 256 bytes i
+   java -- java refuses, status 1
+060 MF inner
+   run 1 new/060-MF-inner.cbl: error: /home/demo/.cobaltite/scratch-moved/T1242/feas/new/060-MF-inner.cbl: line 24: not supported: a line of free format with 285 bytes, as a source line has at most 256 bytes i
+   compiled refused 1 new/060-MF-inner.cbl: error: /home/demo/.cobaltite/scratch-moved/T1242/feas/new/060-MF-inner.cbl: line 24: not supported: a line of free format with 285 bytes, as a source line has at most 256 bytes i
+   java -- java refuses, status 1
+060 IBM index
+   run 0 v / v / 001003001 / w / w / 0003
+   compiled 0 v / v / 001003001 / w / w / 0003
+   java v / v / 001003001 / w / w / 0003 / -- status 0
+060 IBM plain
+   run 0 v / v / 001003001 / w / w / 0003
+   compiled 0 v / v / 001003001 / w / w / 0003
+   java v / v / 001003001 / w / w / 0003 / -- status 0
+060 IBM inner
+   run 1 T (FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot be used in arithmetic / T (FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot be used in arithmetic / T (FUNCTION NUMVAL (P (1:1))) is
+   compiled refused 1 T (FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot be used in arithmetic / T (FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot be used in arithmetic / T (FUNCTION NUMVAL (P (1:1))) is
+   java -- java refuses, status 1
+060 GC index
+   run 0 v / v / 001003001 / w / w / 0003
+   compiled 0 v / v / 001003001 / w / w / 0003
+   java v / v / 001003001 / w / w / 0003 / -- status 0
+   cobc 0 v / v / 001003001 / w / w / 0003
+060 GC plain
+   run 0 v / v / 001003001 / w / w / 0003
+   compiled 0 v / v / 001003001 / w / w / 0003
+   java v / v / 001003001 / w / w / 0003 / -- status 0
+   cobc 0 v / v / 001003001 / w / w / 0003
+060 GC inner
+   run 1 T (FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot be used in arithmetic / T (FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot be used in arithmetic / T (FUNCTION NUMVAL (P (1:1))) is
+   compiled refused 1 T (FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot be used in arithmetic / T (FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot be used in arithmetic / T (FUNCTION NUMVAL (P (1:1))) is
+   java -- java refuses, status 1
+   cobc 0 v / v / 001003001 / w / w / 0003
+061 MF index
+   run 0 zbcabcabc001002001 / 001003000 / 001001000
+   compiled 0 zbcabcabc001002001 / 001003000 / 001001000
+   java zbcabcabc001002001 / 001003000 / 001001000 / -- status 0
+061 MF plain
+   run 1 new/061-MF-plain.cbl: error: /home/demo/.cobaltite/scratch-moved/T1242/feas/new/061-MF-plain.cbl: line 24: not supported: a line of free format with 271 bytes, as a source line has at most 256 bytes i
+   compiled refused 1 new/061-MF-plain.cbl: error: /home/demo/.cobaltite/scratch-moved/T1242/feas/new/061-MF-plain.cbl: line 24: not supported: a line of free format with 271 bytes, as a source line has at most 256 bytes i
+   java -- java refuses, status 1
+061 MF inner
+   run 1 new/061-MF-inner.cbl: error: /home/demo/.cobaltite/scratch-moved/T1242/feas/new/061-MF-inner.cbl: line 24: not supported: a line of free format with 289 bytes, as a source line has at most 256 bytes i
+   compiled refused 1 new/061-MF-inner.cbl: error: /home/demo/.cobaltite/scratch-moved/T1242/feas/new/061-MF-inner.cbl: line 24: not supported: a line of free format with 289 bytes, as a source line has at most 256 bytes i
+   java -- java refuses, status 1
+061 IBM index
+   run 0 zbcabcabc001002001 / 001003000 / 001001000
+   compiled 0 zbcabcabc001002001 / 001003000 / 001001000
+   java zbcabcabc001002001 / 001003000 / 001001000 / -- status 0
+061 IBM plain
+   run 0 zbcabcabc001002001 / 001003000 / 001001000
+   compiled 0 zbcabcabc001002001 / 001003000 / 001001000
+   java zbcabcabc001002001 / 001003000 / 001001000 / -- status 0
+061 IBM inner
+   run 1 T (FUNCTION NUMVAL (P (1:1))) is alphanumeric, but has to be an integer / T (FUNCTION NUMVAL (P (1:1))) is alphanumeric, but has to be an integer / T (FUNCTION NUMVAL (P (1:1))) is alphanumeric, but h
+   compiled refused 1 T (FUNCTION NUMVAL (P (1:1))) is alphanumeric, but has to be an integer / T (FUNCTION NUMVAL (P (1:1))) is alphanumeric, but has to be an integer / T (FUNCTION NUMVAL (P (1:1))) is alphanumeric, but h
+   java -- java refuses, status 1
+061 GC index
+   run 0 zbcabcabc001002001 / 001003000 / 001001000
+   compiled 0 zbcabcabc001002001 / 001003000 / 001001000
+   java zbcabcabc001002001 / 001003000 / 001001000 / -- status 0
+   cobc 0 zbcabcabc001002001 / 001003000 / 001001000
+061 GC plain
+   run 0 zbcabcabc001002001 / 001003000 / 001001000
+   compiled 0 zbcabcabc001002001 / 001003000 / 001001000
+   java zbcabcabc001002001 / 001003000 / 001001000 / -- status 0
+   cobc 0 zbcabcabc001002001 / 001003000 / 001001000
+061 GC inner
+   run 1 T (FUNCTION NUMVAL (P (1:1))) is alphanumeric, but has to be an integer / T (FUNCTION NUMVAL (P (1:1))) is alphanumeric, but has to be an integer / T (FUNCTION NUMVAL (P (1:1))) is alphanumeric, but h
+   compiled refused 1 T (FUNCTION NUMVAL (P (1:1))) is alphanumeric, but has to be an integer / T (FUNCTION NUMVAL (P (1:1))) is alphanumeric, but has to be an integer / T (FUNCTION NUMVAL (P (1:1))) is alphanumeric, but h
+   java -- java refuses, status 1
+   cobc 0 zbcabcabc001002001 / 001003000 / 001001000
+062 MF index
+   run 0 001004001
+   compiled 0 001004001
+   java 001004001 / -- status 0
+062 MF plain
+   run 0 001004001
+   compiled 0 001004001
+   java 001004001 / -- status 0
+062 MF inner
+   run 1 T (FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot be used in arithmetic
+   compiled refused 1 T (FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot be used in arithmetic
+   java -- java refuses, status 1
+062 IBM index
+   run 0 001004001
+   compiled 0 001004001
+   java 001004001 / -- status 0
+062 IBM plain
+   run 0 001004001
+   compiled 0 001004001
+   java 001004001 / -- status 0
+062 IBM inner
+   run 1 T (FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot be used in arithmetic
+   compiled refused 1 T (FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot be used in arithmetic
+   java -- java refuses, status 1
+062 GC index
+   run 0 001004001
+   compiled 0 001004001
+   java 001004001 / -- status 0
+   cobc 0 001004001
+062 GC plain
+   run 0 001004001
+   compiled 0 001004001
+   java 001004001 / -- status 0
+   cobc 0 001004001
+062 GC inner
+   run 1 T (FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot be used in arithmetic
+   compiled refused 1 T (FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot be used in arithmetic
+   java -- java refuses, status 1
+   cobc 0 001004001
+063 MF index
+   run 0 xyzxyzxyz / abcabcabc
+   compiled 0 xyzxyzxyz / abcabcabc
+   java xyzxyzxyz / abcabcabc / -- status 0
+063 MF plain
+   run 0 xyzxyzxyz / abcabcabc
+   compiled 0 xyzxyzxyz / abcabcabc
+   java xyzxyzxyz / abcabcabc / -- status 0
+063 MF inner
+   run 1 X (FUNCTION NUMVAL (P (1:1))) and AA have to be of the same length, not 1 and 3 / AA and X (FUNCTION NUMVAL (P (1:1))) have to be of the same length, not 3 and 1
+   compiled refused 1 X (FUNCTION NUMVAL (P (1:1))) and AA have to be of the same length, not 1 and 3 / AA and X (FUNCTION NUMVAL (P (1:1))) have to be of the same length, not 3 and 1
+   java -- java refuses, status 1
+063 IBM index
+   run 0 xyzxyzxyz / abcabcabc
+   compiled 0 xyzxyzxyz / abcabcabc
+   java xyzxyzxyz / abcabcabc / -- status 0
+063 IBM plain
+   run 0 xyzxyzxyz / abcabcabc
+   compiled 0 xyzxyzxyz / abcabcabc
+   java xyzxyzxyz / abcabcabc / -- status 0
+063 IBM inner
+   run 1 X (FUNCTION NUMVAL (P (1:1))) and AA have to be of the same length, not 1 and 3 / AA and X (FUNCTION NUMVAL (P (1:1))) have to be of the same length, not 3 and 1
+   compiled refused 1 X (FUNCTION NUMVAL (P (1:1))) and AA have to be of the same length, not 1 and 3 / AA and X (FUNCTION NUMVAL (P (1:1))) have to be of the same length, not 3 and 1
+   java -- java refuses, status 1
+063 GC index
+   run 0 xyzxyzxyz / abcabcabc
+   compiled 0 xyzxyzxyz / abcabcabc
+   java xyzxyzxyz / abcabcabc / -- status 0
+   cobc 0 xyzxyzxyz / abcabcabc
+063 GC plain
+   run 0 xyzxyzxyz / abcabcabc
+   compiled 0 xyzxyzxyz / abcabcabc
+   java xyzxyzxyz / abcabcabc / -- status 0
+   cobc 0 xyzxyzxyz / abcabcabc
+063 GC inner
+   run 1 X (FUNCTION NUMVAL (P (1:1))) and AA have to be of the same length, not 1 and 3 / AA and X (FUNCTION NUMVAL (P (1:1))) have to be of the same length, not 3 and 1
+   compiled refused 1 X (FUNCTION NUMVAL (P (1:1))) and AA have to be of the same length, not 1 and 3 / AA and X (FUNCTION NUMVAL (P (1:1))) have to be of the same length, not 3 and 1
+   java -- java refuses, status 1
+   cobc 0 xyzxyzxyz / abcabcabc
+064 MF index
+   run 0 q
+   compiled 0 q
+   java q / -- status 0
+064 MF plain
+   run 0 q
+   compiled 0 q
+   java q / -- status 0
+064 MF inner
+   run 1 T (FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot be used in arithmetic
+   compiled refused 1 T (FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot be used in arithmetic
+   java -- java refuses, status 1
+064 IBM index
+   run 0 q
+   compiled 0 q
+   java q / -- status 0
+064 IBM plain
+   run 0 q
+   compiled 0 q
+   java q / -- status 0
+064 IBM inner
+   run 1 T (FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot be used in arithmetic
+   compiled refused 1 T (FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot be used in arithmetic
+   java -- java refuses, status 1
+064 GC index
+   run 0 q
+   compiled 0 q
+   java q / -- status 0
+   cobc 0 q
+064 GC plain
+   run 0 q
+   compiled 0 q
+   java q / -- status 0
+   cobc 0 q
+064 GC inner
+   run 1 T (FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot be used in arithmetic
+   compiled refused 1 T (FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot be used in arithmetic
+   java -- java refuses, status 1
+   cobc 0 q
+065 MF index
+   run 0 0002001001001 /   1  5  1 /   1  2  1
+   compiled 0 0002001001001 /   1  5  1 /   1  2  1
+   java 0002001001001 /   1  5  1 /   1  2  1 / -- status 0
+065 MF plain
+   run 0 0002001001001 /   1  5  1 /   1  2  1
+   compiled 0 0002001001001 /   1  5  1 /   1  2  1
+   java 0002001001001 /   1  5  1 /   1  2  1 / -- status 0
+065 MF inner
+   run 1 T (FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot get the result of arithmetic / E (FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot get the result of arithmetic / E (FUNCTION NUMVAL
+   compiled refused 1 T (FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot get the result of arithmetic / E (FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot get the result of arithmetic / E (FUNCTION NUMVAL
+   java -- java refuses, status 1
+065 IBM index
+   run 0 0002001001001 /   1  5  1 /   1  2  1
+   compiled 0 0002001001001 /   1  5  1 /   1  2  1
+   java 0002001001001 /   1  5  1 /   1  2  1 / -- status 0
+065 IBM plain
+   run 0 0002001001001 /   1  5  1 /   1  2  1
+   compiled 0 0002001001001 /   1  5  1 /   1  2  1
+   java 0002001001001 /   1  5  1 /   1  2  1 / -- status 0
+065 IBM inner
+   run 1 T (FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot get the result of arithmetic / E (FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot get the result of arithmetic / E (FUNCTION NUMVAL
+   compiled refused 1 T (FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot get the result of arithmetic / E (FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot get the result of arithmetic / E (FUNCTION NUMVAL
+   java -- java refuses, status 1
+065 GC index
+   run 0 0002001001001 /   1  5  1 /   1  2  1
+   compiled 0 0002001001001 /   1  5  1 /   1  2  1
+   java 0002001001001 /   1  5  1 /   1  2  1 / -- status 0
+   cobc 0 0002001001001 /   1  5  1 /   1  2  1
+065 GC plain
+   run 0 0002001001001 /   1  5  1 /   1  2  1
+   compiled 0 0002001001001 /   1  5  1 /   1  2  1
+   java 0002001001001 /   1  5  1 /   1  2  1 / -- status 0
+   cobc 0 0002001001001 /   1  5  1 /   1  2  1
+065 GC inner
+   run 1 T (FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot get the result of arithmetic / E (FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot get the result of arithmetic / E (FUNCTION NUMVAL
+   compiled refused 1 T (FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot get the result of arithmetic / E (FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot get the result of arithmetic / E (FUNCTION NUMVAL
+   java -- java refuses, status 1
+   cobc 0 0002001001001 /   1  5  1 /   1  2  1
+066 MF index
+   run 0 abc / abc
+   compiled 0 abc / abc
+   java abc / abc / -- status 0
+066 MF plain
+   run 0 abc / abc
+   compiled 0 abc / abc
+   java abc / abc / -- status 0
+066 MF inner
+   run 1 PT (FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot be moved to PTR, which is a pointer / PT (FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot be moved to ADDRESS OF LK, which is a po
+   compiled refused 1 PT (FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot be moved to PTR, which is a pointer / PT (FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot be moved to ADDRESS OF LK, which is a po
+   java -- java refuses, status 1
+066 IBM index
+   run 0 abc / abc
+   compiled 0 abc / abc
+   java abc / abc / -- status 0
+066 IBM plain
+   run 0 abc / abc
+   compiled 0 abc / abc
+   java abc / abc / -- status 0
+066 IBM inner
+   run 1 PT (FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot be moved to PTR, which is a pointer / PT (FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot be moved to ADDRESS OF LK, which is a po
+   compiled refused 1 PT (FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot be moved to PTR, which is a pointer / PT (FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot be moved to ADDRESS OF LK, which is a po
+   java -- java refuses, status 1
+066 GC index
+   run 0 abc / abc
+   compiled 0 abc / abc
+   java abc / abc / -- status 0
+   cobc 0 abc / abc
+066 GC plain
+   run 0 abc / abc
+   compiled 0 abc / abc
+   java abc / abc / -- status 0
+   cobc 0 abc / abc
+066 GC inner
+   run 1 PT (FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot be moved to PTR, which is a pointer / PT (FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot be moved to ADDRESS OF LK, which is a po
+   compiled refused 1 PT (FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot be moved to PTR, which is a pointer / PT (FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot be moved to ADDRESS OF LK, which is a po
+   java -- java refuses, status 1
+   cobc 0 abc / abc
+067 IBM index
+   run 0 001002001 /   1  2  1
+   compiled 0 001002001 /   1  2  1
+   java 001002001 /   1  2  1 / -- status 0
+067 IBM plain
+   run 0 001002001 /   1  2  1
+   compiled 0 001002001 /   1  2  1
+   java 001002001 /   1  2  1 / -- status 0
+067 IBM inner
+   run 1 V9 is a number with decimals, so it cannot be moved to T (FUNCTION NUMVAL (P (1:1))), which is alphanumeric / V9 is a number with decimals, so it cannot be moved to E (FUNCTION NUMVAL (P (1:1))), whic
+   compiled refused 1 V9 is a number with decimals, so it cannot be moved to T (FUNCTION NUMVAL (P (1:1))), which is alphanumeric / V9 is a number with decimals, so it cannot be moved to E (FUNCTION NUMVAL (P (1:1))), whic
+   java -- java refuses, status 1
+067 GC index
+   run 0 001002001 /   1  2  1
+   compiled 0 001002001 /   1  2  1
+   java 001002001 /   1  2  1 / -- status 0
+   cobc 0 001002001 /   1  2  1
+067 GC plain
+   run 0 001002001 /   1  2  1
+   compiled 0 001002001 /   1  2  1
+   java 001002001 /   1  2  1 / -- status 0
+   cobc 0 001002001 /   1  2  1
+067 GC inner
+   run 1 V9 is a number with decimals, so it cannot be moved to T (FUNCTION NUMVAL (P (1:1))), which is alphanumeric / V9 is a number with decimals, so it cannot be moved to E (FUNCTION NUMVAL (P (1:1))), whic
+   compiled refused 1 V9 is a number with decimals, so it cannot be moved to T (FUNCTION NUMVAL (P (1:1))), which is alphanumeric / V9 is a number with decimals, so it cannot be moved to E (FUNCTION NUMVAL (P (1:1))), whic
+   java -- java refuses, status 1
+   cobc 0 001002001 /   1  2  1
+070a MF index
+   run 1 T (2) is numeric, so it cannot be moved to AA9, which is alphabetic
+   compiled refused 1 T (2) is numeric, so it cannot be moved to AA9, which is alphabetic
+   java -- java refuses, status 1
+070a MF plain
+   run 1 T (FUNCTION NUMVAL (Q)) is numeric, so it cannot be moved to AA9, which is alphabetic
+   compiled refused 1 T (FUNCTION NUMVAL (Q)) is numeric, so it cannot be moved to AA9, which is alphabetic
+   java -- java refuses, status 1
+070a MF inner
+   run 0 001
+   compiled 0 001
+   java 001 / -- status 0
+070a IBM index
+   run 1 T (2) is numeric, so it cannot be moved to AA9, which is alphabetic
+   compiled refused 1 T (2) is numeric, so it cannot be moved to AA9, which is alphabetic
+   java -- java refuses, status 1
+070a IBM plain
+   run 1 T (FUNCTION NUMVAL (Q)) is numeric, so it cannot be moved to AA9, which is alphabetic
+   compiled refused 1 T (FUNCTION NUMVAL (Q)) is numeric, so it cannot be moved to AA9, which is alphabetic
+   java -- java refuses, status 1
+070a IBM inner
+   run 0 001
+   compiled 0 001
+   java 001 / -- status 0
+070a GC index
+   run 1 T (2) is numeric, so it cannot be moved to AA9, which is alphabetic
+   compiled refused 1 T (2) is numeric, so it cannot be moved to AA9, which is alphabetic
+   java -- java refuses, status 1
+   cobc refused 1 new/070a-GC-index.cbl:24: error: invalid MOVE statement /    22 | 01 LK PIC X(3). /    23 | PROCEDURE DIVISION. /    24 > MOVE T (2) TO AA9. DISPLAY AA9. /    25 | STOP RUN. /    26 | END PROGRAM M.
+070a GC plain
+   run 1 T (FUNCTION NUMVAL (Q)) is numeric, so it cannot be moved to AA9, which is alphabetic
+   compiled refused 1 T (FUNCTION NUMVAL (Q)) is numeric, so it cannot be moved to AA9, which is alphabetic
+   java -- java refuses, status 1
+   cobc refused 1 new/070a-GC-plain.cbl:24: error: invalid MOVE statement /    22 | 01 LK PIC X(3). /    23 | PROCEDURE DIVISION. /    24 > MOVE T (FUNCTION NUMVAL (Q)) TO AA9. DISPLAY AA9. /    25 | STOP RUN. /    26 
+070a GC inner
+   run 0 001
+   compiled 0 001
+   java 001 / -- status 0
+   cobc refused 1 new/070a-GC-inner.cbl:24: error: invalid MOVE statement /    22 | 01 LK PIC X(3). /    23 | PROCEDURE DIVISION. /    24 > MOVE T (FUNCTION NUMVAL (P (1:1))) TO AA9. DISPLAY AA9. /    25 | STOP RUN. / 
+070b MF index
+   run 1 E (2) is numeric-edited, so it cannot be moved to AA9, which is alphabetic
+   compiled refused 1 E (2) is numeric-edited, so it cannot be moved to AA9, which is alphabetic
+   java -- java refuses, status 1
+070b MF plain
+   run 1 E (FUNCTION NUMVAL (Q)) is numeric-edited, so it cannot be moved to AA9, which is alphabetic
+   compiled refused 1 E (FUNCTION NUMVAL (Q)) is numeric-edited, so it cannot be moved to AA9, which is alphabetic
+   java -- java refuses, status 1
+070b MF inner
+   run 0   1
+   compiled 0   1
+   java   1 / -- status 0
+070b IBM index
+   run 1 E (2) is numeric-edited, so it cannot be moved to AA9, which is alphabetic
+   compiled refused 1 E (2) is numeric-edited, so it cannot be moved to AA9, which is alphabetic
+   java -- java refuses, status 1
+070b IBM plain
+   run 1 E (FUNCTION NUMVAL (Q)) is numeric-edited, so it cannot be moved to AA9, which is alphabetic
+   compiled refused 1 E (FUNCTION NUMVAL (Q)) is numeric-edited, so it cannot be moved to AA9, which is alphabetic
+   java -- java refuses, status 1
+070b IBM inner
+   run 0   1
+   compiled 0   1
+   java   1 / -- status 0
+070b GC index
+   run 1 E (2) is numeric-edited, so it cannot be moved to AA9, which is alphabetic
+   compiled refused 1 E (2) is numeric-edited, so it cannot be moved to AA9, which is alphabetic
+   java -- java refuses, status 1
+   cobc refused 1 new/070b-GC-index.cbl:24: error: invalid MOVE statement /    22 | 01 LK PIC X(3). /    23 | PROCEDURE DIVISION. /    24 > MOVE E (2) TO AA9. DISPLAY AA9. /    25 | STOP RUN. /    26 | END PROGRAM M.
+070b GC plain
+   run 1 E (FUNCTION NUMVAL (Q)) is numeric-edited, so it cannot be moved to AA9, which is alphabetic
+   compiled refused 1 E (FUNCTION NUMVAL (Q)) is numeric-edited, so it cannot be moved to AA9, which is alphabetic
+   java -- java refuses, status 1
+   cobc refused 1 new/070b-GC-plain.cbl:24: error: invalid MOVE statement /    22 | 01 LK PIC X(3). /    23 | PROCEDURE DIVISION. /    24 > MOVE E (FUNCTION NUMVAL (Q)) TO AA9. DISPLAY AA9. /    25 | STOP RUN. /    26 
+070b GC inner
+   run 0   1
+   compiled 0   1
+   java   1 / -- status 0
+   cobc refused 1 new/070b-GC-inner.cbl:24: error: invalid MOVE statement /    22 | 01 LK PIC X(3). /    23 | PROCEDURE DIVISION. /    24 > MOVE E (FUNCTION NUMVAL (P (1:1))) TO AA9. DISPLAY AA9. /    25 | STOP RUN. / 
+070c GC index
+   run 1 AA is alphabetic, so it cannot be moved to E (2), which is numeric-edited
+   compiled refused 1 AA is alphabetic, so it cannot be moved to E (2), which is numeric-edited
+   java -- java refuses, status 1
+   cobc refused 1 new/070c-GC-index.cbl:24: error: invalid MOVE statement /    22 | 01 LK PIC X(3). /    23 | PROCEDURE DIVISION. /    24 > MOVE AA TO E (2). DISPLAY GE. /    25 | STOP RUN. /    26 | END PROGRAM M.
+070c GC plain
+   run 1 AA is alphabetic, so it cannot be moved to E (FUNCTION NUMVAL (Q)), which is numeric-edited
+   compiled refused 1 AA is alphabetic, so it cannot be moved to E (FUNCTION NUMVAL (Q)), which is numeric-edited
+   java -- java refuses, status 1
+   cobc refused 1 new/070c-GC-plain.cbl:24: error: invalid MOVE statement /    22 | 01 LK PIC X(3). /    23 | PROCEDURE DIVISION. /    24 > MOVE AA TO E (FUNCTION NUMVAL (Q)). DISPLAY GE. /    25 | STOP RUN. /    26 | 
+070c GC inner
+   run 0   1  0  1
+   compiled 0   1  0  1
+   java   1  0  1 / -- status 0
+   cobc refused 1 new/070c-GC-inner.cbl:24: error: invalid MOVE statement /    22 | 01 LK PIC X(3). /    23 | PROCEDURE DIVISION. /    24 > MOVE AA TO E (FUNCTION NUMVAL (P (1:1))). DISPLAY GE. /    25 | STOP RUN. /   
+071a MF index
+   run 1 N is numeric, so it cannot be moved to AL (2), which is alphabetic
+   compiled refused 1 N is numeric, so it cannot be moved to AL (2), which is alphabetic
+   java -- java refuses, status 1
+071a MF plain
+   run 1 N is numeric, so it cannot be moved to AL (FUNCTION NUMVAL (Q)), which is alphabetic
+   compiled refused 1 N is numeric, so it cannot be moved to AL (FUNCTION NUMVAL (Q)), which is alphabetic
+   java -- java refuses, status 1
+071a MF inner
+   run 0 abc000abc
+   compiled 0 abc000abc
+   java abc000abc / -- status 0
+071a IBM index
+   run 1 N is numeric, so it cannot be moved to AL (2), which is alphabetic
+   compiled refused 1 N is numeric, so it cannot be moved to AL (2), which is alphabetic
+   java -- java refuses, status 1
+071a IBM plain
+   run 1 N is numeric, so it cannot be moved to AL (FUNCTION NUMVAL (Q)), which is alphabetic
+   compiled refused 1 N is numeric, so it cannot be moved to AL (FUNCTION NUMVAL (Q)), which is alphabetic
+   java -- java refuses, status 1
+071a IBM inner
+   run 0 abc000abc
+   compiled 0 abc000abc
+   java abc000abc / -- status 0
+071a GC index
+   run 1 N is numeric, so it cannot be moved to AL (2), which is alphabetic
+   compiled refused 1 N is numeric, so it cannot be moved to AL (2), which is alphabetic
+   java -- java refuses, status 1
+   cobc refused 1 new/071a-GC-index.cbl:24: error: invalid MOVE statement /    22 | 01 LK PIC X(3). /    23 | PROCEDURE DIVISION. /    24 > MOVE N TO AL (2). DISPLAY GA. /    25 | STOP RUN. /    26 | END PROGRAM M.
+071a GC plain
+   run 1 N is numeric, so it cannot be moved to AL (FUNCTION NUMVAL (Q)), which is alphabetic
+   compiled refused 1 N is numeric, so it cannot be moved to AL (FUNCTION NUMVAL (Q)), which is alphabetic
+   java -- java refuses, status 1
+   cobc refused 1 new/071a-GC-plain.cbl:24: error: invalid MOVE statement /    22 | 01 LK PIC X(3). /    23 | PROCEDURE DIVISION. /    24 > MOVE N TO AL (FUNCTION NUMVAL (Q)). DISPLAY GA. /    25 | STOP RUN. /    26 | 
+071a GC inner
+   run 0 abc000abc
+   compiled 0 abc000abc
+   java abc000abc / -- status 0
+   cobc refused 1 new/071a-GC-inner.cbl:24: error: invalid MOVE statement /    22 | 01 LK PIC X(3). /    23 | PROCEDURE DIVISION. /    24 > MOVE N TO AL (FUNCTION NUMVAL (P (1:1))). DISPLAY GA. /    25 | STOP RUN. /   
+071b MF index
+   run 1 12 is numeric, so it cannot be moved to AL (2), which is alphabetic
+   compiled refused 1 12 is numeric, so it cannot be moved to AL (2), which is alphabetic
+   java -- java refuses, status 1
+071b MF plain
+   run 1 12 is numeric, so it cannot be moved to AL (FUNCTION NUMVAL (Q)), which is alphabetic
+   compiled refused 1 12 is numeric, so it cannot be moved to AL (FUNCTION NUMVAL (Q)), which is alphabetic
+   java -- java refuses, status 1
+071b MF inner
+   run 0 abc12 abc
+   compiled 0 abc12 abc
+   java abc12 abc / -- status 0
+071b IBM index
+   run 1 12 is numeric, so it cannot be moved to AL (2), which is alphabetic
+   compiled refused 1 12 is numeric, so it cannot be moved to AL (2), which is alphabetic
+   java -- java refuses, status 1
+071b IBM plain
+   run 1 12 is numeric, so it cannot be moved to AL (FUNCTION NUMVAL (Q)), which is alphabetic
+   compiled refused 1 12 is numeric, so it cannot be moved to AL (FUNCTION NUMVAL (Q)), which is alphabetic
+   java -- java refuses, status 1
+071b IBM inner
+   run 0 abc12 abc
+   compiled 0 abc12 abc
+   java abc12 abc / -- status 0
+071b GC index
+   run 1 12 is numeric, so it cannot be moved to AL (2), which is alphabetic
+   compiled refused 1 12 is numeric, so it cannot be moved to AL (2), which is alphabetic
+   java -- java refuses, status 1
+   cobc refused 1 new/071b-GC-index.cbl:24: error: invalid MOVE statement /    22 | 01 LK PIC X(3). /    23 | PROCEDURE DIVISION. /    24 > MOVE 12 TO AL (2). DISPLAY GA. /    25 | STOP RUN. /    26 | END PROGRAM M.
+071b GC plain
+   run 1 12 is numeric, so it cannot be moved to AL (FUNCTION NUMVAL (Q)), which is alphabetic
+   compiled refused 1 12 is numeric, so it cannot be moved to AL (FUNCTION NUMVAL (Q)), which is alphabetic
+   java -- java refuses, status 1
+   cobc refused 1 new/071b-GC-plain.cbl:24: error: invalid MOVE statement /    22 | 01 LK PIC X(3). /    23 | PROCEDURE DIVISION. /    24 > MOVE 12 TO AL (FUNCTION NUMVAL (Q)). DISPLAY GA. /    25 | STOP RUN. /    26 |
+071b GC inner
+   run 0 abc12 abc
+   compiled 0 abc12 abc
+   java abc12 abc / -- status 0
+   cobc refused 1 new/071b-GC-inner.cbl:24: error: invalid MOVE statement /    22 | 01 LK PIC X(3). /    23 | PROCEDURE DIVISION. /    24 > MOVE 12 TO AL (FUNCTION NUMVAL (P (1:1))). DISPLAY GA. /    25 | STOP RUN. /  
+071c MF index
+   run 1 ZERO is numeric, so it cannot be moved to AL (2), which is alphabetic
+   compiled refused 1 ZERO is numeric, so it cannot be moved to AL (2), which is alphabetic
+   java -- java refuses, status 1
+071c MF plain
+   run 1 ZERO is numeric, so it cannot be moved to AL (FUNCTION NUMVAL (Q)), which is alphabetic
+   compiled refused 1 ZERO is numeric, so it cannot be moved to AL (FUNCTION NUMVAL (Q)), which is alphabetic
+   java -- java refuses, status 1
+071c MF inner
+   run 0 abc000abc
+   compiled 0 abc000abc
+   java abc000abc / -- status 0
+071c IBM index
+   run 1 ZERO is numeric, so it cannot be moved to AL (2), which is alphabetic
+   compiled refused 1 ZERO is numeric, so it cannot be moved to AL (2), which is alphabetic
+   java -- java refuses, status 1
+071c IBM plain
+   run 1 ZERO is numeric, so it cannot be moved to AL (FUNCTION NUMVAL (Q)), which is alphabetic
+   compiled refused 1 ZERO is numeric, so it cannot be moved to AL (FUNCTION NUMVAL (Q)), which is alphabetic
+   java -- java refuses, status 1
+071c IBM inner
+   run 0 abc000abc
+   compiled 0 abc000abc
+   java abc000abc / -- status 0
+071c GC index
+   run 1 ZERO is numeric, so it cannot be moved to AL (2), which is alphabetic
+   compiled refused 1 ZERO is numeric, so it cannot be moved to AL (2), which is alphabetic
+   java -- java refuses, status 1
+   cobc refused 1 new/071c-GC-index.cbl:24: error: invalid MOVE statement /    22 | 01 LK PIC X(3). /    23 | PROCEDURE DIVISION. /    24 > MOVE ZERO TO AL (2). DISPLAY GA. /    25 | STOP RUN. /    26 | END PROGRAM M.
+071c GC plain
+   run 1 ZERO is numeric, so it cannot be moved to AL (FUNCTION NUMVAL (Q)), which is alphabetic
+   compiled refused 1 ZERO is numeric, so it cannot be moved to AL (FUNCTION NUMVAL (Q)), which is alphabetic
+   java -- java refuses, status 1
+   cobc refused 1 new/071c-GC-plain.cbl:24: error: invalid MOVE statement /    22 | 01 LK PIC X(3). /    23 | PROCEDURE DIVISION. /    24 > MOVE ZERO TO AL (FUNCTION NUMVAL (Q)). DISPLAY GA. /    25 | STOP RUN. /    26
+071c GC inner
+   run 0 abc000abc
+   compiled 0 abc000abc
+   java abc000abc / -- status 0
+   cobc refused 1 new/071c-GC-inner.cbl:24: error: invalid MOVE statement /    22 | 01 LK PIC X(3). /    23 | PROCEDURE DIVISION. /    24 > MOVE ZERO TO AL (FUNCTION NUMVAL (P (1:1))). DISPLAY GA. /    25 | STOP RUN. /
+071d MF index
+   run 1 AL (2) is alphabetic, so it cannot be moved to N, which is numeric
+   compiled refused 1 AL (2) is alphabetic, so it cannot be moved to N, which is numeric
+   java -- java refuses, status 1
+071d MF plain
+   run 1 AL (FUNCTION NUMVAL (Q)) is alphabetic, so it cannot be moved to N, which is numeric
+   compiled refused 1 AL (FUNCTION NUMVAL (Q)) is alphabetic, so it cannot be moved to N, which is numeric
+   java -- java refuses, status 1
+071d MF inner
+   run 3 AL does not have a valid number in it, but X"202020" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)
+   compiled 3 AL does not have a valid number in it, but X"202020" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)
+   java -- status 3
+071d IBM index
+   run 1 AL (2) is alphabetic, so it cannot be moved to N, which is numeric
+   compiled refused 1 AL (2) is alphabetic, so it cannot be moved to N, which is numeric
+   java -- java refuses, status 1
+071d IBM plain
+   run 1 AL (FUNCTION NUMVAL (Q)) is alphabetic, so it cannot be moved to N, which is numeric
+   compiled refused 1 AL (FUNCTION NUMVAL (Q)) is alphabetic, so it cannot be moved to N, which is numeric
+   java -- java refuses, status 1
+071d IBM inner
+   run 3 AL does not have a valid number in it, but X"202020"
+   compiled 3 AL does not have a valid number in it, but X"202020"
+   java -- status 3
+071d GC index
+   run 1 AL (2) is alphabetic, so it cannot be moved to N, which is numeric
+   compiled refused 1 AL (2) is alphabetic, so it cannot be moved to N, which is numeric
+   java -- java refuses, status 1
+   cobc refused 1 new/071d-GC-index.cbl:24: error: invalid MOVE statement /    22 | 01 LK PIC X(3). /    23 | PROCEDURE DIVISION. /    24 > MOVE "123" TO GA. MOVE AL (2) TO N. DISPLAY N. /    25 | STOP RUN. /    26 | E
+071d GC plain
+   run 1 AL (FUNCTION NUMVAL (Q)) is alphabetic, so it cannot be moved to N, which is numeric
+   compiled refused 1 AL (FUNCTION NUMVAL (Q)) is alphabetic, so it cannot be moved to N, which is numeric
+   java -- java refuses, status 1
+   cobc refused 1 new/071d-GC-plain.cbl:24: error: invalid MOVE statement /    22 | 01 LK PIC X(3). /    23 | PROCEDURE DIVISION. /    24 > MOVE "123" TO GA. MOVE AL (FUNCTION NUMVAL (Q)) TO N. DISPLAY N. /    25 | STO
+071d GC inner
+   run 0 0000
+   compiled 0 0000
+   java 0000 / -- status 0
+   cobc refused 1 new/071d-GC-inner.cbl:24: error: invalid MOVE statement /    22 | 01 LK PIC X(3). /    23 | PROCEDURE DIVISION. /    24 > MOVE "123" TO GA. MOVE AL (FUNCTION NUMVAL (P (1:1))) TO N. DISPLAY N. /    25
+072 IBM index
+   run 1 IDX (2) is an index, so it cannot be moved to TX, which is alphanumeric
+   compiled refused 1 IDX (2) is an index, so it cannot be moved to TX, which is alphanumeric
+   java -- java refuses, status 1
+072 IBM plain
+   run 1 IDX (FUNCTION NUMVAL (Q)) is an index, so it cannot be moved to TX, which is alphanumeric
+   compiled refused 1 IDX (FUNCTION NUMVAL (Q)) is an index, so it cannot be moved to TX, which is alphanumeric
+   java -- java refuses, status 1
+072 IBM inner
+   run 0 x
+   compiled 0 x
+   java x / -- status 0
+073a MF index
+   run 1 T (2) is a number, but the argument of UPPER-CASE has to be of letters or other characters (HRLHLHPDF71H)
+   compiled refused 1 T (2) is a number, but the argument of UPPER-CASE has to be of letters or other characters (HRLHLHPDF71H)
+   java -- java refuses, status 1
+073a MF plain
+   run 1 T (FUNCTION NUMVAL (Q)) is a number, but the argument of UPPER-CASE has to be of letters or other characters (HRLHLHPDF71H)
+   compiled refused 1 T (FUNCTION NUMVAL (Q)) is a number, but the argument of UPPER-CASE has to be of letters or other characters (HRLHLHPDF71H)
+   java -- java refuses, status 1
+073a MF inner
+   run 0 001
+   compiled 0 001
+   java 001 / -- status 0
+073a IBM index
+   run 1 T (2) is a number, but the argument of UPPER-CASE has to be of letters or other characters (SC27-8713-03, p. 663)
+   compiled refused 1 T (2) is a number, but the argument of UPPER-CASE has to be of letters or other characters (SC27-8713-03, p. 663)
+   java -- java refuses, status 1
+073a IBM plain
+   run 1 T (FUNCTION NUMVAL (Q)) is a number, but the argument of UPPER-CASE has to be of letters or other characters (SC27-8713-03, p. 663)
+   compiled refused 1 T (FUNCTION NUMVAL (Q)) is a number, but the argument of UPPER-CASE has to be of letters or other characters (SC27-8713-03, p. 663)
+   java -- java refuses, status 1
+073a IBM inner
+   run 0 001
+   compiled 0 001
+   java 001 / -- status 0
+073b MF index
+   run 1 T (2) is a number, but the argument of REVERSE has to be of letters or other characters (HRLHLHPDF71A) / T (2) is a number, but the argument of TRIM has to be of letters or other characters (GUID-9DE0
+   compiled refused 1 T (2) is a number, but the argument of REVERSE has to be of letters or other characters (HRLHLHPDF71A) / T (2) is a number, but the argument of TRIM has to be of letters or other characters (GUID-9DE0
+   java -- java refuses, status 1
+073b MF plain
+   run 1 T (FUNCTION NUMVAL (Q)) is a number, but the argument of REVERSE has to be of letters or other characters (HRLHLHPDF71A) / T (FUNCTION NUMVAL (Q)) is a number, but the argument of TRIM has to be of le
+   compiled refused 1 T (FUNCTION NUMVAL (Q)) is a number, but the argument of REVERSE has to be of letters or other characters (HRLHLHPDF71A) / T (FUNCTION NUMVAL (Q)) is a number, but the argument of TRIM has to be of le
+   java -- java refuses, status 1
+073b MF inner
+   run 0 100001
+   compiled 0 100001
+   java 100001 / -- status 0
+073b IBM index
+   run 1 T (2) is a number, but the argument of REVERSE has to be of letters or other characters (SC27-8713-03, p. 627) / T (2) is a number, but the argument of TRIM has to be of letters or other characters (S
+   compiled refused 1 T (2) is a number, but the argument of REVERSE has to be of letters or other characters (SC27-8713-03, p. 627) / T (2) is a number, but the argument of TRIM has to be of letters or other characters (S
+   java -- java refuses, status 1
+073b IBM plain
+   run 1 T (FUNCTION NUMVAL (Q)) is a number, but the argument of REVERSE has to be of letters or other characters (SC27-8713-03, p. 627) / T (FUNCTION NUMVAL (Q)) is a number, but the argument of TRIM has to 
+   compiled refused 1 T (FUNCTION NUMVAL (Q)) is a number, but the argument of REVERSE has to be of letters or other characters (SC27-8713-03, p. 627) / T (FUNCTION NUMVAL (Q)) is a number, but the argument of TRIM has to 
+   java -- java refuses, status 1
+073b IBM inner
+   run 0 100001
+   compiled 0 100001
+   java 100001 / -- status 0
+074 MF index
+   run 1 GR (2) is a group, but the target of STRING has to be an elementary alphanumeric item (HRLHLHPDFC07)
+   compiled refused 1 GR (2) is a group, but the target of STRING has to be an elementary alphanumeric item (HRLHLHPDFC07)
+   java -- java refuses, status 1
+074 MF plain
+   run 1 GR (FUNCTION NUMVAL (Q)) is a group, but the target of STRING has to be an elementary alphanumeric item (HRLHLHPDFC07)
+   compiled refused 1 GR (FUNCTION NUMVAL (Q)) is a group, but the target of STRING has to be an elementary alphanumeric item (HRLHLHPDFC07)
+   java -- java refuses, status 1
+074 MF inner
+   run 0 ab01zz01ab01
+   compiled 0 ab01zz01ab01
+   java ab01zz01ab01 / -- status 0
+060 MF index
+   run 0 v / v / 001003001 / w / w / 0003
+   compiled 0 v / v / 001003001 / w / w / 0003
+   java v / v / 001003001 / w / w / 0003 / -- status 0
+060 MF plain
+   run 0 v / v / 001003001 / w / w / 0003
+   compiled 0 v / v / 001003001 / w / w / 0003
+   java v / v / 001003001 / w / w / 0003 / -- status 0
+060 MF inner
+   run 1 T (FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot be used in arithmetic / T (FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot be used in arithmetic / T (FUNCTION NUMVAL (P (1:1))) is
+   compiled refused 1 T (FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot be used in arithmetic / T (FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot be used in arithmetic / T (FUNCTION NUMVAL (P (1:1))) is
+   java -- java refuses, status 1
+061 MF index
+   run 0 zbcabcabc001002001 / 001003000 / 001001000
+   compiled 0 zbcabcabc001002001 / 001003000 / 001001000
+   java zbcabcabc001002001 / 001003000 / 001001000 / -- status 0
+061 MF plain
+   run 0 zbcabcabc001002001 / 001003000 / 001001000
+   compiled 0 zbcabcabc001002001 / 001003000 / 001001000
+   java zbcabcabc001002001 / 001003000 / 001001000 / -- status 0
+061 MF inner
+   run 1 T (FUNCTION NUMVAL (P (1:1))) is alphanumeric, but has to be an integer / T (FUNCTION NUMVAL (P (1:1))) is alphanumeric, but has to be an integer / T (FUNCTION NUMVAL (P (1:1))) is alphanumeric, but h
+   compiled refused 1 T (FUNCTION NUMVAL (P (1:1))) is alphanumeric, but has to be an integer / T (FUNCTION NUMVAL (P (1:1))) is alphanumeric, but has to be an integer / T (FUNCTION NUMVAL (P (1:1))) is alphanumeric, but h
+   java -- java refuses, status 1

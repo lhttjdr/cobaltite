@@ -275,6 +275,16 @@ pub(crate) fn programs(model: &sem::Model, lowered: &mut [ir::Program], first: u
         for c in &mut l.copied_parameters {
             c.item += before[m].items;
         }
+        for r in &mut l.numbers_of_records {
+            // Each is an item of the program which has the record.
+            let up = match r.record.area {
+                Area::Outer(up) | Area::OuterParameter(up, _) | Area::OuterBased(up, _) => up,
+                Area::External(n) => around(m).skip(1).take_while(|&i| n < externals[i]).count(),
+                _ => 0,
+            };
+            let owner = (0..up).fold(m, |i, _| all[i].parent.expect("there are as many"));
+            r.named.iter_mut().for_each(|i| *i += before[owner].items);
+        }
         for_each_place(l, &mut |p: &mut Place| {
             let up = match p.area {
                 Area::Outer(up) | Area::OuterParameter(up, _) | Area::OuterBased(up, _) => up,
@@ -315,6 +325,7 @@ type Change<'c> = &'c mut dyn FnMut(&mut Place);
 fn for_each_place(p: &mut ir::Program, f: Change) {
     f(&mut p.return_code);
     p.sort_return.iter_mut().for_each(&mut *f);
+    p.numbers_of_records.iter_mut().for_each(|r| place(&mut r.record, f));
     p.by_value.iter_mut().flatten().chain(p.takes.by_value.iter_mut().flatten()).chain(&mut p.returning).for_each(&mut *f);
     for file in &mut p.files {
         operand(&mut file.assigned, f);

@@ -238,7 +238,7 @@ fn places_which_are_not_come_to() {
 fn the_order_of_the_looks() {
     // CALLS-1225, and CALLS-1228
     rows("looks-order-gc", &[Dialect::GnuCobol], &[(FIRST, "ADD TN(2) TO U", "", NOT_KNOWN, Run)]);
-    rows("looks-order", &CHECKED, &[(FIRST, "ADD TN(2) TO U", "", NOT_KNOWN, Design)]);
+    rows("looks-order", &CHECKED, &[(FIRST, "ADD TN(2) TO U", "", NOT_KNOWN, Run)]);
     rows("looks-order-if", &EACH, &[(FIRST, "IF X = TN(2) AND U = 1 DISPLAY 'yes' END-IF", "", NOT_KNOWN, Run)]);
     // CALLS-1226 and 1227
     rows(
@@ -272,6 +272,53 @@ fn looks_at_a_turn() {
     let turn = |statement: &str| format!("MOVE 4 TO I {statement} DISPLAY TN(5) DISPLAY TN(4)");
     for (i, statement) in ["MOVE 5 TO I TN(I)", "COMPUTE I TN(I) = 5"].iter().enumerate() {
         short_record(&format!("LOOKTURN{i}"), &turn(statement), "5\n", With("TN is used, but READ left it undefined"));
+    }
+}
+
+/// CALLS-1730: STRING of GnuCOBOL does not come to E(J), as 0 is no subscript of it, behind an overflow. The interpreter looks at each operand
+/// before the statement while some bytes are not known, and stops, not yet; Java goes on, as both do without such bytes (CALLS-1221).
+#[test]
+fn string_does_not_come_to_a_subscript_while_bytes_are_not_known() {
+    let source = program("LOOKTURN", "STRING 'abcdef' E(J) DELIMITED BY SIZE INTO A DISPLAY A");
+    let (shown, why) = interpreted_with(&source, FIRST, Dialect::GnuCobol);
+    let is_known = why.as_ref().is_some_and(|w| w.contains("a subscript of E is 0")) && shown.is_empty();
+    assert!(is_known, "the interpreter shows {shown:?} and ends with {why:?}: if it goes on, CALLS-1730 is right for it, and a row of `rows` says so");
+    assert_eq!(shown_with("looks-turn", FIRST, &[source], Dialect::GnuCobol), ["abc\nafter\n"]);
+}
+
+/// What STRING has to wait for: an item which need not be there, and each function but those which take any characters, of items which are
+/// there (CALLS-1720, 1722, 1731, 1732). What cannot
+/// end the run is put together in one text. For GnuCOBOL behind an overflow, for Micro Focus and IBM with a POINTER, as they evaluate functions
+/// once at the beginning (HRLHLHPDFC07; Enterprise COBOL 6.4 Language Reference, p. 459).
+#[test]
+fn string_waits_for_what_can_end_the_run_hrlhlhpdfc07() {
+    let never = [
+        "FUNCTION TRIM (B)", "FUNCTION TRIM (B LEADING)", "FUNCTION TRIM (B TRAILING)", "FUNCTION UPPER-CASE (B)", "FUNCTION LOWER-CASE (B)", "FUNCTION REVERSE (B)",
+        "FUNCTION UPPER-CASE (FUNCTION TRIM (B))", "FUNCTION TRIM (E (1))", "E (1)", "B (2:1)",
+    ];
+    let can = [
+        "FUNCTION CHAR (K)", "FUNCTION TRIM (E (K))", "FUNCTION UPPER-CASE (E (K))", "FUNCTION LOWER-CASE (E (K))", "FUNCTION REVERSE (E (K))",
+        "FUNCTION TRIM (FUNCTION CHAR (K))", "FUNCTION TRIM (B (K:1))", "FUNCTION UPPER-CASE (B) (K:1)", "E (K)", "B (K:1)",
+    ];
+    let data = "01 W PIC X(6) VALUE 'abcdef'.\n01 A PIC X(3) VALUE '---'.\n01 B PIC X(4) VALUE ' Zz '.\n01 K PIC 9 VALUE 0.\n01 P PIC 9 VALUE 0.\n01 ET VALUE 'pqpqpq'.\n 02 E PIC X(2) OCCURS 3.";
+    for (dialect, start, end, shown) in [
+        (Dialect::GnuCobol, "STRING W", "INTO A", "abc\n"),
+        (Dialect::MicroFocus, "STRING", "INTO A WITH POINTER P", "---\n"),
+        (Dialect::Ibm, "STRING", "INTO A WITH POINTER P", "---\n"),
+    ] {
+        let mut groups = Vec::new();
+        for (waits, operands) in [(false, &never), (true, &can)] {
+            for o in operands {
+                let source = source(&format!("T{}", groups.len()), data, &format!("{start} {o} DELIMITED BY SIZE {end} DISPLAY A."));
+                let java = java_of(source.clone(), dialect);
+                assert_eq!(java.contains("new Cobol.Stringing("), waits, "{dialect:?}, {o}:\n{java}");
+                groups.push(vec![source]);
+            }
+        }
+        for (theirs, group) in java_shown(&format!("looks-waits-{dialect:?}"), &groups, dialect).iter().zip(&groups) {
+            assert_eq!(theirs, shown, "{dialect:?}: {}", group[0]);
+            assert_eq!(interpreted_by(group, dialect), shown, "{dialect:?}: {}", group[0]);
+        }
     }
 }
 
@@ -417,7 +464,7 @@ fn a_status_which_is_compared_with_zero() {
 /// CALLS-1249: the example of docs/using/calls.md, "Where run stops and Java goes on", and the messages of its table, in three languages.
 #[test]
 fn the_guide() {
-    const RUN: [(&str, &str, &[(Dialect, &str)]); 8] = [
+    const RUN: [(&str, &str, &[(Dialect, &str)]); 7] = [
         ("COMPUTE C = 1 / K + E(K) ON SIZE ERROR", "COMPUTE C = 1 / K + E(K) ON SIZE ERROR DISPLAY 'se' END-COMPUTE", &[(Dialect::MicroFocus, "a subscript of E is 0, and has to be from 1 to 3")]),
         (
             "COMPUTE C = 1 / K + TN(X) ON SIZE ERROR",
@@ -425,7 +472,6 @@ fn the_guide() {
             &[(Dialect::MicroFocus, "X does not have a valid number in it"), (Dialect::Ibm, "X does not have a valid number in it"), (Dialect::GnuCobol, "a subscript of TN is 10, and has to be from 1 to 3")],
         ),
         ("COMPUTE C = X + TN(K)", "COMPUTE C = X + TN(K)", &[(Dialect::MicroFocus, "a subscript of TN is 0, and has to be from 1 to 3"), (Dialect::Ibm, "a subscript of TN is 0, and has to be from 1 to 3")]),
-        ("ADD TN(2) TO U", "ADD TN(2) TO U", &[(Dialect::MicroFocus, "U is used, but the program was called without it"), (Dialect::Ibm, "U is used, but the program was called without it")]),
         ("ADD 1 TO K TN(K)", "ADD 1 TO K TN(K)", &[(Dialect::MicroFocus, "a subscript of TN is 0, and has to be from 1 to 3"), (Dialect::GnuCobol, "a subscript of TN is 0, and has to be from 1 to 3")]),
         ("ADD 1 TO K TN(K)", "MOVE 1 TO K ADD 1 TO K TN(K)", &[(Dialect::MicroFocus, "TN does not have a valid number in it"), (Dialect::Ibm, "TN does not have a valid number in it")]),
         ("SUBTRACT 1 FROM K TN(K)", "MOVE 2 TO K SUBTRACT 1 FROM K TN(K)", &[(Dialect::MicroFocus, "TN is used, but what is in it is not known"), (Dialect::GnuCobol, "TN is used, but what is in it is not known")]),

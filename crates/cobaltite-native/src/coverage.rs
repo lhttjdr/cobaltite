@@ -139,33 +139,56 @@ fn fill(program: &mut Value, counts: &[u64], vectors: Option<&std::collections::
     }
 }
 
+/// Whether two records are of the same program, with statements numbered alike: an older version gave some of them other ids.
+fn is_same(q: &Value, p: &Value) -> bool {
+    let ids: std::collections::HashMap<String, &Value> = q["statements"].as_array().into_iter().flatten().map(|s| (s["position"].to_string(), &s["id"])).collect();
+    ["id", "file", "hash", "session"].iter().all(|k| q[k] == p[k])
+        && p["statements"].as_array().into_iter().flatten().all(|s| ids.get(&s["position"].to_string()).is_none_or(|id| **id == s["id"]))
+}
+
+/// Joins the entries of `from` to those of `to`, each to the one of the same id or statement, case and position: what `coverage jacoco` does not
+/// know is not in its list. One which is not in `to` is put at its end.
+fn joined(to: &mut Value, from: &Value, join: impl Fn(&mut Value, &Value)) {
+    // With which of these it is, where a list has several.
+    let keys = |all: &[Value]| -> Vec<(String, usize)> {
+        let mut seen: std::collections::HashMap<String, usize> = std::collections::HashMap::new();
+        let mut key = |e: &Value| {
+            let key = format!("{} {} {} {}", e["id"], e["statement"], e["case"], e["position"]);
+            let n = seen.entry(key.clone()).or_default();
+            *n += 1;
+            (key, *n)
+        };
+        all.iter().map(&mut key).collect()
+    };
+    let (Some(to), Some(from)) = (to.as_array_mut(), from.as_array()) else { return };
+    let at: std::collections::HashMap<(String, usize), usize> = keys(to).into_iter().enumerate().map(|(i, k)| (k, i)).collect();
+    for (f, key) in from.iter().zip(keys(from)) {
+        match at.get(&key) {
+            Some(&i) => join(&mut to[i], f),
+            None => to.push(f.clone()),
+        }
+    }
+}
+
 /// Adds `new` to `old`, program by program: of the same id, file, hash and session, count by count and
 /// vector by vector; another is added beside it, as `added` of `cobaltite-cli`.
 fn added(mut old: Value, new: Value) -> Value {
     let Some(all) = old.get_mut("programs").and_then(Value::as_array_mut) else { return derived(new) };
     for p in new["programs"].as_array().cloned().unwrap_or_default() {
-        let same = |q: &Value| ["id", "file", "hash", "session"].iter().all(|k| q[k] == p[k]);
-        match all.iter_mut().find(|q| same(q)) {
+        match all.iter_mut().find(|q| is_same(q, &p)) {
             Some(q) => {
                 for part in ["procedures", "statements", "branches"] {
-                    if let (Some(to), Some(from)) = (q[part].as_array_mut(), p[part].as_array()) {
-                        for (t, f) in to.iter_mut().zip(from) {
-                            let n = t["count"].as_u64().unwrap_or(0) + f["count"].as_u64().unwrap_or(0);
-                            t["count"] = json!(n);
+                    joined(&mut q[part], &p[part], |t, f| t["count"] = json!(t["count"].as_u64().unwrap_or(0) + f["count"].as_u64().unwrap_or(0)));
+                }
+                joined(&mut q["decisions"], &p["decisions"], |t, f| {
+                    for v in f["vectors"].as_array().into_iter().flatten() {
+                        let vectors = t["vectors"].as_array_mut().expect("vectors");
+                        match vectors.iter_mut().find(|w| w["values"] == v["values"] && w["outcome"] == v["outcome"]) {
+                            Some(w) => w["count"] = json!(w["count"].as_u64().unwrap_or(0) + v["count"].as_u64().unwrap_or(0)),
+                            None => vectors.push(v.clone()),
                         }
                     }
-                }
-                if let (Some(to), Some(from)) = (q["decisions"].as_array_mut(), p["decisions"].as_array()) {
-                    for (t, f) in to.iter_mut().zip(from) {
-                        for v in f["vectors"].as_array().into_iter().flatten() {
-                            let vectors = t["vectors"].as_array_mut().expect("vectors");
-                            match vectors.iter_mut().find(|w| w["values"] == v["values"] && w["outcome"] == v["outcome"]) {
-                                Some(w) => w["count"] = json!(w["count"].as_u64().unwrap_or(0) + v["count"].as_u64().unwrap_or(0)),
-                                None => vectors.push(v.clone()),
-                            }
-                        }
-                    }
-                }
+                });
             }
             None => all.push(p),
         }

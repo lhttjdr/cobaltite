@@ -1,0 +1,686 @@
+program (MF, CASE unless said)	name	reader	run	reader today	right	how known	rows
+item, VALUE	SUB, program "sub"	check	none	joined in any letters	not joined	tried	CALLS-1422
+item, VALUE	sub, program "sub"	check	called	joined in any letters	joined	tried	CALLS-1422
+item, VALUE	SUB, program "sub"	lint	none	joined in any letters	not joined	tried	CALLS-1422
+item, VALUE	sub, program "sub"	lint	called	joined in any letters	joined	tried	CALLS-1422
+item, VALUE	SUB, program "sub"	data flow (DAT001 to 003)	none	joined in any letters	not joined	read	CALLS-1422
+item, VALUE	sub, program "sub"	data flow (DAT001 to 003)	called	joined in any letters	joined	read	CALLS-1422
+item, VALUE	SUB, program "sub"	graph	none	joined in any letters	not joined	read	GRF-118
+item, VALUE	sub, program "sub"	graph	called	joined in any letters	joined	read	GRF-118
+item, MOVE of a literal	SUB, program "sub"	check	none	joined in any letters	not joined	read	new
+item, MOVE of a literal	sub, program "sub"	check	called	joined in any letters	joined	read	new
+item, MOVE of a literal	SUB, program "sub"	lint	none	joined in any letters	not joined	read	new
+item, MOVE of a literal	sub, program "sub"	lint	called	joined in any letters	joined	read	new
+item, MOVE of a literal	SUB, program "sub"	data flow (DAT001 to 003)	none	joined in any letters	not joined	read	new
+item, MOVE of a literal	sub, program "sub"	data flow (DAT001 to 003)	called	joined in any letters	joined	read	new
+item, MOVE of a literal	SUB, program "sub"	graph	none	joined in any letters	not joined	read	new
+item, MOVE of a literal	sub, program "sub"	graph	called	joined in any letters	joined	read	new
+item, MOVE of another item	SUB, program "sub"	check	none	joined in any letters	not joined	read	new
+item, MOVE of another item	sub, program "sub"	check	called	joined in any letters	joined	read	new
+item, MOVE of another item	SUB, program "sub"	lint	none	joined in any letters	not joined	read	new
+item, MOVE of another item	sub, program "sub"	lint	called	joined in any letters	joined	read	new
+item, MOVE of another item	SUB, program "sub"	data flow (DAT001 to 003)	none	joined in any letters	not joined	read	new
+item, MOVE of another item	sub, program "sub"	data flow (DAT001 to 003)	called	joined in any letters	joined	read	new
+item, MOVE of another item	SUB, program "sub"	graph	none	joined in any letters	not joined	read	new
+item, MOVE of another item	sub, program "sub"	graph	called	joined in any letters	joined	read	new
+group of two items	SUB, program "sub"	check	none	joined in any letters	not joined	read	new
+group of two items	sub, program "sub"	check	called	joined in any letters	joined	read	new
+group of two items	SUB, program "sub"	lint	none	joined in any letters	not joined	read	new
+group of two items	sub, program "sub"	lint	called	joined in any letters	joined	read	new
+group of two items	SUB, program "sub"	data flow (DAT001 to 003)	none	joined in any letters	not joined	read	new
+group of two items	sub, program "sub"	data flow (DAT001 to 003)	called	joined in any letters	joined	read	new
+group of two items	SUB, program "sub"	graph	none	joined in any letters	not joined	read	new
+group of two items	sub, program "sub"	graph	called	joined in any letters	joined	read	new
+level 78, X"535542"	SUB, program "sub"	check	none	joined in any letters	not joined	read	new
+level 78, X"535542"	sub, program "sub"	check	called	joined in any letters	joined	read	new
+level 78, X"535542"	SUB, program "sub"	lint	none	joined in any letters	not joined	read	new
+level 78, X"535542"	sub, program "sub"	lint	called	joined in any letters	joined	read	new
+level 78, X"535542"	SUB, program "sub"	data flow (DAT001 to 003)	none	joined in any letters	not joined	read	new
+level 78, X"535542"	sub, program "sub"	data flow (DAT001 to 003)	called	joined in any letters	joined	read	new
+level 78, X"535542"	SUB, program "sub"	graph	none	joined in any letters	not joined	read	new
+level 78, X"535542"	sub, program "sub"	graph	called	joined in any letters	joined	read	new
+entry of a table with REDEFINES	SUB, program "sub"	check	none	joined in any letters	not joined	read	new
+entry of a table with REDEFINES	sub, program "sub"	check	called	joined in any letters	joined	read	new
+entry of a table with REDEFINES	SUB, program "sub"	lint	none	joined in any letters	not joined	read	new
+entry of a table with REDEFINES	sub, program "sub"	lint	called	joined in any letters	joined	read	new
+entry of a table with REDEFINES	SUB, program "sub"	data flow (DAT001 to 003)	none	joined in any letters	not joined	read	new
+entry of a table with REDEFINES	sub, program "sub"	data flow (DAT001 to 003)	called	joined in any letters	joined	read	new
+entry of a table with REDEFINES	SUB, program "sub"	graph	none	joined in any letters	not joined	read	new
+entry of a table with REDEFINES	sub, program "sub"	graph	called	joined in any letters	joined	read	new
+item with "sub" and later "SUB", both programs	both	check	each called	one name of two programs: nothing told	each compared and joined	tried	new
+SET P TO ENTRY I; ADDRESS OF PROGRAM I	SUB, program "sub"	check	no program; NULL	any letters	not joined	read	PGA-078 for literals; new for items
+caller NOCASE, item "sub", program "sub" of a CASE file	sub	check	none	any letters	not joined	read	new
+NOCASE, or FOLDCALLNAME, item	any	check	called	joined	joined	read	CALLS-1327
+EXEC CICS LINK PROGRAM(I)	any	check	called	joined	joined	read	GRF-119
+contained program, item	any	check	called	joined	joined	read	GRF-112
+GnuCOBOL; IBM PGMNAME(LONGMIXED), item	SUB, program "sub"	check	none	joined	not joined: a defect row, no code (D1 of T1149)	read	CALLS-1426, GRF-119
+MOVE "B" TO I (4:1), I VALUE "SUBA"; every dialect	SUBB	check	SUBB called	B and SUBA, taken as certain: false error in check	not known, or SUBB	tried (check: MF, IBM)	new (slice 0)
+item with "sub" and later "SUB", both programs	both	lint	each called	one name of two programs: nothing told	each compared and joined	read	new
+SET P TO ENTRY I; ADDRESS OF PROGRAM I	SUB, program "sub"	lint	no program; NULL	any letters	not joined	read	PGA-078 for literals; new for items
+caller NOCASE, item "sub", program "sub" of a CASE file	sub	lint	none	any letters	not joined	read	new
+NOCASE, or FOLDCALLNAME, item	any	lint	called	joined	joined	read	CALLS-1327
+EXEC CICS LINK PROGRAM(I)	any	lint	called	joined	joined	read	GRF-119
+contained program, item	any	lint	called	joined	joined	read	GRF-112
+GnuCOBOL; IBM PGMNAME(LONGMIXED), item	SUB, program "sub"	lint	none	joined	not joined: a defect row, no code (D1 of T1149)	read	CALLS-1426, GRF-119
+MOVE "B" TO I (4:1), I VALUE "SUBA"; every dialect	SUBB	lint	SUBB called	B and SUBA, taken as certain: false error in check	not known, or SUBB	read	new (slice 0)
+item with "sub" and later "SUB", both programs	both	graph	each called	one name of two programs: nothing told	each compared and joined	read	new
+SET P TO ENTRY I; ADDRESS OF PROGRAM I	SUB, program "sub"	graph	no program; NULL	any letters	not joined	read	PGA-078 for literals; new for items
+caller NOCASE, item "sub", program "sub" of a CASE file	sub	graph	none	any letters	not joined	read	new
+NOCASE, or FOLDCALLNAME, item	any	graph	called	joined	joined	read	CALLS-1327
+EXEC CICS LINK PROGRAM(I)	any	graph	called	joined	joined	read	GRF-119
+contained program, item	any	graph	called	joined	joined	read	GRF-112
+GnuCOBOL; IBM PGMNAME(LONGMIXED), item	SUB, program "sub"	graph	none	joined	not joined: a defect row, no code (D1 of T1149)	read	CALLS-1426, GRF-119
+MOVE "B" TO I (4:1), I VALUE "SUBA"; every dialect	SUBB	graph	SUBB called	B and SUBA, taken as certain: false error in check	not known, or SUBB	read	new (slice 0)
+CALL "SUB", only program "sub"	SUB	find callers	none	found = the file with "sub"	no file	tried	new
+CALL "sub" and CALL "SUB", both programs	both	find callers	each called	one name, both files	each its own file; names by D1, D2	tried	new
+PROGRAM-ID. sub. (T1223), CALL "SUB"	SUB	find callers	none after T1223	joined	not joined	read	new, after T1223
+NOCASE; contained; CICS	any	find callers	called	joined	joined	read	tests/project.rs, as today
+CALL "SUB", only program "sub"	SUB	find callees	none	found = the file with "sub"	no file	tried	new
+CALL "sub" and CALL "SUB", both programs	both	find callees	each called	one name, both files	each its own file; names by D1, D2	tried	new
+PROGRAM-ID. sub. (T1223), CALL "SUB"	SUB	find callees	none after T1223	joined	not joined	read	new, after T1223
+NOCASE; contained; CICS	any	find callees	called	joined	joined	read	tests/project.rs, as today
+CALL "SUB", only program "sub"	SUB	find path	none	found = the file with "sub"	no file	tried	new
+CALL "sub" and CALL "SUB", both programs	both	find path	each called	one name, both files	each its own file; names by D1, D2	tried	new
+PROGRAM-ID. sub. (T1223), CALL "SUB"	SUB	find path	none after T1223	joined	not joined	read	new, after T1223
+NOCASE; contained; CICS	any	find path	called	joined	joined	read	tests/project.rs, as today
+CALL "SUB", only program "sub"	SUB	find copybooks	none	found = the file with "sub"	no file	read	new
+CALL "sub" and CALL "SUB", both programs	both	find copybooks	each called	one name, both files	each its own file; names by D1, D2	read	new
+PROGRAM-ID. sub. (T1223), CALL "SUB"	SUB	find copybooks	none after T1223	joined	not joined	read	new, after T1223
+NOCASE; contained; CICS	any	find copybooks	called	joined	joined	read	tests/project.rs, as today
+CALL "SUB", only program "sub"	SUB	find unresolved	none	not listed, as known	the known names: as today	tried	new
+CALL "sub" and CALL "SUB", both programs	both	find unresolved	each called	not listed, as known	as today	tried	new
+PROGRAM-ID. sub. (T1223), CALL "SUB"	SUB	find unresolved	none after T1223	joined	not joined	read	new, after T1223
+NOCASE; contained; CICS	any	find unresolved	called	joined	joined	read	tests/project.rs, as today
+CALL "SUB", only program "sub"	SUB	export calls.csv	none	found = the file with "sub"	no file	tried	new
+CALL "sub" and CALL "SUB", both programs	both	export calls.csv	each called	one name, both files	each its own file; names by D1, D2	tried	new
+PROGRAM-ID. sub. (T1223), CALL "SUB"	SUB	export calls.csv	none after T1223	joined	not joined	read	new, after T1223
+NOCASE; contained; CICS	any	export calls.csv	called	joined	joined	read	tests/project.rs, as today
+CALL "SUB", only program "sub"	SUB	export call-graph.csv	none	found = the file with "sub"	no file	tried	new
+CALL "sub" and CALL "SUB", both programs	both	export call-graph.csv	each called	one name, both files	each its own file; names by D1, D2	tried	new
+PROGRAM-ID. sub. (T1223), CALL "SUB"	SUB	export call-graph.csv	none after T1223	joined	not joined	read	new, after T1223
+NOCASE; contained; CICS	any	export call-graph.csv	called	joined	joined	read	tests/project.rs, as today
+CALL "SUB", only program "sub"	SUB	export external.csv	none	empty: not told as missing	a row, not found	tried	new
+CALL "sub" and CALL "SUB", both programs	both	export external.csv	each called	one name, both files	each its own file; names by D1, D2	tried	new
+PROGRAM-ID. sub. (T1223), CALL "SUB"	SUB	export external.csv	none after T1223	joined	not joined	read	new, after T1223
+NOCASE; contained; CICS	any	export external.csv	called	joined	joined	read	tests/project.rs, as today
+CALL "SUB", only program "sub"	SUB	language server: definition	none	found = the file with "sub"	no file	read	new
+CALL "sub" and CALL "SUB", both programs	both	language server: definition	each called	one name, both files	each its own file; names by D1, D2	read	new
+PROGRAM-ID. sub. (T1223), CALL "SUB"	SUB	language server: definition	none after T1223	joined	not joined	read	new, after T1223
+NOCASE; contained; CICS	any	language server: definition	called	joined	joined	read	tests/project.rs, as today
+CALL "SUB", only program "sub"	SUB	language server: programs of other files	none	found = the file with "sub"	no file	read	new
+CALL "sub" and CALL "SUB", both programs	both	language server: programs of other files	each called	one name, both files	each its own file; names by D1, D2	read	new
+PROGRAM-ID. sub. (T1223), CALL "SUB"	SUB	language server: programs of other files	none after T1223	joined	not joined	read	new, after T1223
+NOCASE; contained; CICS	any	language server: programs of other files	called	joined	joined	read	tests/project.rs, as today
+main program "x", CALL "X" of another	X	SCP003	x not called	told nothing	told	tried	new
+main program "x", CALL "x"	x	SCP003	called	told nothing	told nothing	tried	new
+main program "x", CALL of an item "X"	X	SCP003	x not called	told nothing	told	read	new, after slice 1
+main program x, NOCASE, CALL "X"	X	SCP003	called	told nothing	told nothing	read	new
+main program "x", CALL "X" of another	X	SCP004	x not called	told nothing	told	read	new
+main program "x", CALL "x"	x	SCP004	called	told nothing	told nothing	read	new
+main program "x", CALL of an item "X"	X	SCP004	x not called	told nothing	told	read	new, after slice 1
+main program x, NOCASE, CALL "X"	X	SCP004	called	told nothing	told nothing	read	new
+slice 0, MF: MOVE to a part: literal, last byte (4:1)	-	check, lint, data flow	by the content	B certain	SUBA, SUBB	tried	CALLS-1600
+slice 0, MF: MOVE to a part: literal, last byte (4:1)	-	graph	by the content	B certain	SUBA, SUBB	read: the same Call::to	CALLS-1600, GRF-137
+slice 0, MF: MOVE to a part: literal, last byte (4:1)	-	index: export, find	by the content	B certain	SUBA, SUBB	read: the same Call::to	CALLS-1600, CALLS-1620
+slice 0, IBM: MOVE to a part: literal, last byte (4:1)	-	check, lint, data flow	by the content	B certain	SUBA, SUBB	tried	CALLS-1600
+slice 0, IBM: MOVE to a part: literal, last byte (4:1)	-	graph	by the content	B certain	SUBA, SUBB	read: the same Call::to	CALLS-1600, GRF-137
+slice 0, IBM: MOVE to a part: literal, last byte (4:1)	-	index: export, find	by the content	B certain	SUBA, SUBB	read: the same Call::to	CALLS-1600, CALLS-1620
+slice 0, GC: MOVE to a part: literal, last byte (4:1)	-	check, lint, data flow	by the content	B certain	SUBA, SUBB	tried	CALLS-1600
+slice 0, GC: MOVE to a part: literal, last byte (4:1)	-	graph	by the content	B certain	SUBA, SUBB	read: the same Call::to	CALLS-1600, GRF-137
+slice 0, GC: MOVE to a part: literal, last byte (4:1)	-	index: export, find	by the content	B certain	SUBA, SUBB	read: the same Call::to	CALLS-1600, CALLS-1620
+slice 0, MF: MOVE to a part: literal, first bytes (1:3)	-	check, lint, data flow	by the content	SUB certain	SUBA	tried	CALLS-1601
+slice 0, MF: MOVE to a part: literal, first bytes (1:3)	-	graph	by the content	SUB certain	SUBA	read: the same Call::to	CALLS-1601, GRF-137
+slice 0, MF: MOVE to a part: literal, first bytes (1:3)	-	index: export, find	by the content	SUB certain	SUBA	read: the same Call::to	CALLS-1601, CALLS-1620
+slice 0, IBM: MOVE to a part: literal, first bytes (1:3)	-	check, lint, data flow	by the content	SUB certain	SUBA	tried	CALLS-1601
+slice 0, IBM: MOVE to a part: literal, first bytes (1:3)	-	graph	by the content	SUB certain	SUBA	read: the same Call::to	CALLS-1601, GRF-137
+slice 0, IBM: MOVE to a part: literal, first bytes (1:3)	-	index: export, find	by the content	SUB certain	SUBA	read: the same Call::to	CALLS-1601, CALLS-1620
+slice 0, GC: MOVE to a part: literal, first bytes (1:3)	-	check, lint, data flow	by the content	SUB certain	SUBA	tried	CALLS-1601
+slice 0, GC: MOVE to a part: literal, first bytes (1:3)	-	graph	by the content	SUB certain	SUBA	read: the same Call::to	CALLS-1601, GRF-137
+slice 0, GC: MOVE to a part: literal, first bytes (1:3)	-	index: export, find	by the content	SUB certain	SUBA	read: the same Call::to	CALLS-1601, CALLS-1620
+slice 0, MF: MOVE to a part: literal, without a length (4:)	-	check, lint, data flow	by the content	B certain	SUBA, SUBB	tried	CALLS-1602
+slice 0, MF: MOVE to a part: literal, without a length (4:)	-	graph	by the content	B certain	SUBA, SUBB	read: the same Call::to	CALLS-1602, GRF-137
+slice 0, MF: MOVE to a part: literal, without a length (4:)	-	index: export, find	by the content	B certain	SUBA, SUBB	read: the same Call::to	CALLS-1602, CALLS-1620
+slice 0, IBM: MOVE to a part: literal, without a length (4:)	-	check, lint, data flow	by the content	B certain	SUBA, SUBB	tried	CALLS-1602
+slice 0, IBM: MOVE to a part: literal, without a length (4:)	-	graph	by the content	B certain	SUBA, SUBB	read: the same Call::to	CALLS-1602, GRF-137
+slice 0, IBM: MOVE to a part: literal, without a length (4:)	-	index: export, find	by the content	B certain	SUBA, SUBB	read: the same Call::to	CALLS-1602, CALLS-1620
+slice 0, GC: MOVE to a part: literal, without a length (4:)	-	check, lint, data flow	by the content	B certain	SUBA, SUBB	tried	CALLS-1602
+slice 0, GC: MOVE to a part: literal, without a length (4:)	-	graph	by the content	B certain	SUBA, SUBB	read: the same Call::to	CALLS-1602, GRF-137
+slice 0, GC: MOVE to a part: literal, without a length (4:)	-	index: export, find	by the content	B certain	SUBA, SUBB	read: the same Call::to	CALLS-1602, CALLS-1620
+slice 0, MF: MOVE to a part: whole (1:8), (1:)	-	check, lint, data flow	by the content	right	as without a part	tried	CALLS-1603
+slice 0, MF: MOVE to a part: whole (1:8), (1:)	-	graph	by the content	right	as without a part	read: the same Call::to	CALLS-1603, GRF-137
+slice 0, MF: MOVE to a part: whole (1:8), (1:)	-	index: export, find	by the content	right	as without a part	read: the same Call::to	CALLS-1603, CALLS-1620
+slice 0, IBM: MOVE to a part: whole (1:8), (1:)	-	check, lint, data flow	by the content	right	as without a part	tried	CALLS-1603
+slice 0, IBM: MOVE to a part: whole (1:8), (1:)	-	graph	by the content	right	as without a part	read: the same Call::to	CALLS-1603, GRF-137
+slice 0, IBM: MOVE to a part: whole (1:8), (1:)	-	index: export, find	by the content	right	as without a part	read: the same Call::to	CALLS-1603, CALLS-1620
+slice 0, GC: MOVE to a part: whole (1:8), (1:)	-	check, lint, data flow	by the content	right	as without a part	tried	CALLS-1603
+slice 0, GC: MOVE to a part: whole (1:8), (1:)	-	graph	by the content	right	as without a part	read: the same Call::to	CALLS-1603, GRF-137
+slice 0, GC: MOVE to a part: whole (1:8), (1:)	-	index: export, find	by the content	right	as without a part	read: the same Call::to	CALLS-1603, CALLS-1620
+slice 0, MF: MOVE to a part: variable or expression as bounds	-	check, lint, data flow	by the content	B certain	not all known	tried	CALLS-1604
+slice 0, MF: MOVE to a part: variable or expression as bounds	-	graph	by the content	B certain	not all known	read: the same Call::to	CALLS-1604, GRF-137
+slice 0, MF: MOVE to a part: variable or expression as bounds	-	index: export, find	by the content	B certain	not all known	read: the same Call::to	CALLS-1604, CALLS-1620
+slice 0, IBM: MOVE to a part: variable or expression as bounds	-	check, lint, data flow	by the content	B certain	not all known	tried	CALLS-1604
+slice 0, IBM: MOVE to a part: variable or expression as bounds	-	graph	by the content	B certain	not all known	read: the same Call::to	CALLS-1604, GRF-137
+slice 0, IBM: MOVE to a part: variable or expression as bounds	-	index: export, find	by the content	B certain	not all known	read: the same Call::to	CALLS-1604, CALLS-1620
+slice 0, GC: MOVE to a part: variable or expression as bounds	-	check, lint, data flow	by the content	B certain	not all known	tried	CALLS-1604
+slice 0, GC: MOVE to a part: variable or expression as bounds	-	graph	by the content	B certain	not all known	read: the same Call::to	CALLS-1604, GRF-137
+slice 0, GC: MOVE to a part: variable or expression as bounds	-	index: export, find	by the content	B certain	not all known	read: the same Call::to	CALLS-1604, CALLS-1620
+slice 0, MF: MOVE to a part: item as the sender	-	check, lint, data flow	by the content	B certain	SUBA, SUBB	tried	CALLS-1605
+slice 0, MF: MOVE to a part: item as the sender	-	graph	by the content	B certain	SUBA, SUBB	read: the same Call::to	CALLS-1605, GRF-137
+slice 0, MF: MOVE to a part: item as the sender	-	index: export, find	by the content	B certain	SUBA, SUBB	read: the same Call::to	CALLS-1605, CALLS-1620
+slice 0, IBM: MOVE to a part: item as the sender	-	check, lint, data flow	by the content	B certain	SUBA, SUBB	tried	CALLS-1605
+slice 0, IBM: MOVE to a part: item as the sender	-	graph	by the content	B certain	SUBA, SUBB	read: the same Call::to	CALLS-1605, GRF-137
+slice 0, IBM: MOVE to a part: item as the sender	-	index: export, find	by the content	B certain	SUBA, SUBB	read: the same Call::to	CALLS-1605, CALLS-1620
+slice 0, GC: MOVE to a part: item as the sender	-	check, lint, data flow	by the content	B certain	SUBA, SUBB	tried	CALLS-1605
+slice 0, GC: MOVE to a part: item as the sender	-	graph	by the content	B certain	SUBA, SUBB	read: the same Call::to	CALLS-1605, GRF-137
+slice 0, GC: MOVE to a part: item as the sender	-	index: export, find	by the content	B certain	SUBA, SUBB	read: the same Call::to	CALLS-1605, CALLS-1620
+slice 0, MF: MOVE to a part: SPACE in the name	-	check, lint, data flow	by the content	nothing told	SUB, SUBA	tried	CALLS-1606
+slice 0, MF: MOVE to a part: SPACE in the name	-	graph	by the content	nothing told	SUB, SUBA	read: the same Call::to	CALLS-1606, GRF-137
+slice 0, MF: MOVE to a part: SPACE in the name	-	index: export, find	by the content	nothing told	SUB, SUBA	read: the same Call::to	CALLS-1606, CALLS-1620
+slice 0, IBM: MOVE to a part: SPACE in the name	-	check, lint, data flow	by the content	nothing told	SUB, SUBA	tried	CALLS-1606
+slice 0, IBM: MOVE to a part: SPACE in the name	-	graph	by the content	nothing told	SUB, SUBA	read: the same Call::to	CALLS-1606, GRF-137
+slice 0, IBM: MOVE to a part: SPACE in the name	-	index: export, find	by the content	nothing told	SUB, SUBA	read: the same Call::to	CALLS-1606, CALLS-1620
+slice 0, GC: MOVE to a part: SPACE in the name	-	check, lint, data flow	by the content	nothing told	SUB, SUBA	tried	CALLS-1606
+slice 0, GC: MOVE to a part: SPACE in the name	-	graph	by the content	nothing told	SUB, SUBA	read: the same Call::to	CALLS-1606, GRF-137
+slice 0, GC: MOVE to a part: SPACE in the name	-	index: export, find	by the content	nothing told	SUB, SUBA	read: the same Call::to	CALLS-1606, CALLS-1620
+slice 0, MF: MOVE to a part: SPACES behind the name	-	check, lint, data flow	by the content	right	SUBA	tried	CALLS-1607
+slice 0, MF: MOVE to a part: SPACES behind the name	-	graph	by the content	right	SUBA	read: the same Call::to	CALLS-1607, GRF-137
+slice 0, MF: MOVE to a part: SPACES behind the name	-	index: export, find	by the content	right	SUBA	read: the same Call::to	CALLS-1607, CALLS-1620
+slice 0, IBM: MOVE to a part: SPACES behind the name	-	check, lint, data flow	by the content	right	SUBA	tried	CALLS-1607
+slice 0, IBM: MOVE to a part: SPACES behind the name	-	graph	by the content	right	SUBA	read: the same Call::to	CALLS-1607, GRF-137
+slice 0, IBM: MOVE to a part: SPACES behind the name	-	index: export, find	by the content	right	SUBA	read: the same Call::to	CALLS-1607, CALLS-1620
+slice 0, GC: MOVE to a part: SPACES behind the name	-	check, lint, data flow	by the content	right	SUBA	tried	CALLS-1607
+slice 0, GC: MOVE to a part: SPACES behind the name	-	graph	by the content	right	SUBA	read: the same Call::to	CALLS-1607, GRF-137
+slice 0, GC: MOVE to a part: SPACES behind the name	-	index: export, find	by the content	right	SUBA	read: the same Call::to	CALLS-1607, CALLS-1620
+slice 0, MF: MOVE to a part: ZERO	-	check, lint, data flow	by the content	not known	not all known	tried	CALLS-1608
+slice 0, MF: MOVE to a part: ZERO	-	graph	by the content	not known	not all known	read: the same Call::to	CALLS-1608, GRF-137
+slice 0, MF: MOVE to a part: ZERO	-	index: export, find	by the content	not known	not all known	read: the same Call::to	CALLS-1608, CALLS-1620
+slice 0, IBM: MOVE to a part: ZERO	-	check, lint, data flow	by the content	not known	not all known	tried	CALLS-1608
+slice 0, IBM: MOVE to a part: ZERO	-	graph	by the content	not known	not all known	read: the same Call::to	CALLS-1608, GRF-137
+slice 0, IBM: MOVE to a part: ZERO	-	index: export, find	by the content	not known	not all known	read: the same Call::to	CALLS-1608, CALLS-1620
+slice 0, GC: MOVE to a part: ZERO	-	check, lint, data flow	by the content	not known	not all known	tried	CALLS-1608
+slice 0, GC: MOVE to a part: ZERO	-	graph	by the content	not known	not all known	read: the same Call::to	CALLS-1608, GRF-137
+slice 0, GC: MOVE to a part: ZERO	-	index: export, find	by the content	not known	not all known	read: the same Call::to	CALLS-1608, CALLS-1620
+slice 0, MF: MOVE to a part: part of a group; of an item in it; qualified	-	check, lint, data flow	by the content	B, SUB certain	SUBA, SUBB	tried	CALLS-1609
+slice 0, MF: MOVE to a part: part of a group; of an item in it; qualified	-	graph	by the content	B, SUB certain	SUBA, SUBB	read: the same Call::to	CALLS-1609, GRF-137
+slice 0, MF: MOVE to a part: part of a group; of an item in it; qualified	-	index: export, find	by the content	B, SUB certain	SUBA, SUBB	read: the same Call::to	CALLS-1609, CALLS-1620
+slice 0, IBM: MOVE to a part: part of a group; of an item in it; qualified	-	check, lint, data flow	by the content	B, SUB certain	SUBA, SUBB	tried	CALLS-1609
+slice 0, IBM: MOVE to a part: part of a group; of an item in it; qualified	-	graph	by the content	B, SUB certain	SUBA, SUBB	read: the same Call::to	CALLS-1609, GRF-137
+slice 0, IBM: MOVE to a part: part of a group; of an item in it; qualified	-	index: export, find	by the content	B, SUB certain	SUBA, SUBB	read: the same Call::to	CALLS-1609, CALLS-1620
+slice 0, GC: MOVE to a part: part of a group; of an item in it; qualified	-	check, lint, data flow	by the content	B, SUB certain	SUBA, SUBB	tried	CALLS-1609
+slice 0, GC: MOVE to a part: part of a group; of an item in it; qualified	-	graph	by the content	B, SUB certain	SUBA, SUBB	read: the same Call::to	CALLS-1609, GRF-137
+slice 0, GC: MOVE to a part: part of a group; of an item in it; qualified	-	index: export, find	by the content	B, SUB certain	SUBA, SUBB	read: the same Call::to	CALLS-1609, CALLS-1620
+slice 0, MF: MOVE to a part: part of a group around the item called	-	check, lint, data flow	by the content	not known	A; A, SUBB	tried	CALLS-1610
+slice 0, MF: MOVE to a part: part of a group around the item called	-	graph	by the content	not known	A; A, SUBB	read: the same Call::to	CALLS-1610, GRF-137
+slice 0, MF: MOVE to a part: part of a group around the item called	-	index: export, find	by the content	not known	A; A, SUBB	read: the same Call::to	CALLS-1610, CALLS-1620
+slice 0, IBM: MOVE to a part: part of a group around the item called	-	check, lint, data flow	by the content	not known	A; A, SUBB	tried	CALLS-1610
+slice 0, IBM: MOVE to a part: part of a group around the item called	-	graph	by the content	not known	A; A, SUBB	read: the same Call::to	CALLS-1610, GRF-137
+slice 0, IBM: MOVE to a part: part of a group around the item called	-	index: export, find	by the content	not known	A; A, SUBB	read: the same Call::to	CALLS-1610, CALLS-1620
+slice 0, GC: MOVE to a part: part of a group around the item called	-	check, lint, data flow	by the content	not known	A; A, SUBB	tried	CALLS-1610
+slice 0, GC: MOVE to a part: part of a group around the item called	-	graph	by the content	not known	A; A, SUBB	read: the same Call::to	CALLS-1610, GRF-137
+slice 0, GC: MOVE to a part: part of a group around the item called	-	index: export, find	by the content	not known	A; A, SUBB	read: the same Call::to	CALLS-1610, CALLS-1620
+slice 0, MF: MOVE to a part: another receiver without a part	-	check, lint, data flow	by the content	right	B	tried	CALLS-1611
+slice 0, MF: MOVE to a part: another receiver without a part	-	graph	by the content	right	B	read: the same Call::to	CALLS-1611, GRF-137
+slice 0, MF: MOVE to a part: another receiver without a part	-	index: export, find	by the content	right	B	read: the same Call::to	CALLS-1611, CALLS-1620
+slice 0, IBM: MOVE to a part: another receiver without a part	-	check, lint, data flow	by the content	right	B	tried	CALLS-1611
+slice 0, IBM: MOVE to a part: another receiver without a part	-	graph	by the content	right	B	read: the same Call::to	CALLS-1611, GRF-137
+slice 0, IBM: MOVE to a part: another receiver without a part	-	index: export, find	by the content	right	B	read: the same Call::to	CALLS-1611, CALLS-1620
+slice 0, GC: MOVE to a part: another receiver without a part	-	check, lint, data flow	by the content	right	B	tried	CALLS-1611
+slice 0, GC: MOVE to a part: another receiver without a part	-	graph	by the content	right	B	read: the same Call::to	CALLS-1611, GRF-137
+slice 0, GC: MOVE to a part: another receiver without a part	-	index: export, find	by the content	right	B	read: the same Call::to	CALLS-1611, CALLS-1620
+slice 0, MF: MOVE to a part: the item twice, whole and part	-	check, lint, data flow	by the content	B certain	not all known	tried	CALLS-1612
+slice 0, MF: MOVE to a part: the item twice, whole and part	-	graph	by the content	B certain	not all known	read: the same Call::to	CALLS-1612, GRF-137
+slice 0, MF: MOVE to a part: the item twice, whole and part	-	index: export, find	by the content	B certain	not all known	read: the same Call::to	CALLS-1612, CALLS-1620
+slice 0, IBM: MOVE to a part: the item twice, whole and part	-	check, lint, data flow	by the content	B certain	not all known	tried	CALLS-1612
+slice 0, IBM: MOVE to a part: the item twice, whole and part	-	graph	by the content	B certain	not all known	read: the same Call::to	CALLS-1612, GRF-137
+slice 0, IBM: MOVE to a part: the item twice, whole and part	-	index: export, find	by the content	B certain	not all known	read: the same Call::to	CALLS-1612, CALLS-1620
+slice 0, GC: MOVE to a part: the item twice, whole and part	-	check, lint, data flow	by the content	B certain	not all known	tried	CALLS-1612
+slice 0, GC: MOVE to a part: the item twice, whole and part	-	graph	by the content	B certain	not all known	read: the same Call::to	CALLS-1612, GRF-137
+slice 0, GC: MOVE to a part: the item twice, whole and part	-	index: export, find	by the content	B certain	not all known	read: the same Call::to	CALLS-1612, CALLS-1620
+slice 0, MF: MOVE to a part: part, then whole	-	check, lint, data flow	by the content	B certain	SUBA, SUBB	tried	CALLS-1613
+slice 0, MF: MOVE to a part: part, then whole	-	graph	by the content	B certain	SUBA, SUBB	read: the same Call::to	CALLS-1613, GRF-137
+slice 0, MF: MOVE to a part: part, then whole	-	index: export, find	by the content	B certain	SUBA, SUBB	read: the same Call::to	CALLS-1613, CALLS-1620
+slice 0, IBM: MOVE to a part: part, then whole	-	check, lint, data flow	by the content	B certain	SUBA, SUBB	tried	CALLS-1613
+slice 0, IBM: MOVE to a part: part, then whole	-	graph	by the content	B certain	SUBA, SUBB	read: the same Call::to	CALLS-1613, GRF-137
+slice 0, IBM: MOVE to a part: part, then whole	-	index: export, find	by the content	B certain	SUBA, SUBB	read: the same Call::to	CALLS-1613, CALLS-1620
+slice 0, GC: MOVE to a part: part, then whole	-	check, lint, data flow	by the content	B certain	SUBA, SUBB	tried	CALLS-1613
+slice 0, GC: MOVE to a part: part, then whole	-	graph	by the content	B certain	SUBA, SUBB	read: the same Call::to	CALLS-1613, GRF-137
+slice 0, GC: MOVE to a part: part, then whole	-	index: export, find	by the content	B certain	SUBA, SUBB	read: the same Call::to	CALLS-1613, CALLS-1620
+slice 0, MF: MOVE to a part: two parts; EVALUATE	-	check, lint, data flow	by the content	B certain	two places: not all known, SUBA; one place: SUBA, SUBB, SUBZ	tried	CALLS-1614
+slice 0, MF: MOVE to a part: two parts; EVALUATE	-	graph	by the content	B certain	two places: not all known, SUBA; one place: SUBA, SUBB, SUBZ	read: the same Call::to	CALLS-1614, GRF-137
+slice 0, MF: MOVE to a part: two parts; EVALUATE	-	index: export, find	by the content	B certain	two places: not all known, SUBA; one place: SUBA, SUBB, SUBZ	read: the same Call::to	CALLS-1614, CALLS-1620
+slice 0, IBM: MOVE to a part: two parts; EVALUATE	-	check, lint, data flow	by the content	B certain	two places: not all known, SUBA; one place: SUBA, SUBB, SUBZ	tried	CALLS-1614
+slice 0, IBM: MOVE to a part: two parts; EVALUATE	-	graph	by the content	B certain	two places: not all known, SUBA; one place: SUBA, SUBB, SUBZ	read: the same Call::to	CALLS-1614, GRF-137
+slice 0, IBM: MOVE to a part: two parts; EVALUATE	-	index: export, find	by the content	B certain	two places: not all known, SUBA; one place: SUBA, SUBB, SUBZ	read: the same Call::to	CALLS-1614, CALLS-1620
+slice 0, GC: MOVE to a part: two parts; EVALUATE	-	check, lint, data flow	by the content	B certain	two places: not all known, SUBA; one place: SUBA, SUBB, SUBZ	tried	CALLS-1614
+slice 0, GC: MOVE to a part: two parts; EVALUATE	-	graph	by the content	B certain	two places: not all known, SUBA; one place: SUBA, SUBB, SUBZ	read: the same Call::to	CALLS-1614, GRF-137
+slice 0, GC: MOVE to a part: two parts; EVALUATE	-	index: export, find	by the content	B certain	two places: not all known, SUBA; one place: SUBA, SUBB, SUBZ	read: the same Call::to	CALLS-1614, CALLS-1620
+slice 0, MF: MOVE to a part: no whole value	-	check, lint, data flow	by the content	SUBB certain	not known	tried	CALLS-1615
+slice 0, MF: MOVE to a part: no whole value	-	graph	by the content	SUBB certain	not known	read: the same Call::to	CALLS-1615, GRF-137
+slice 0, MF: MOVE to a part: no whole value	-	index: export, find	by the content	SUBB certain	not known	read: the same Call::to	CALLS-1615, CALLS-1620
+slice 0, IBM: MOVE to a part: no whole value	-	check, lint, data flow	by the content	SUBB certain	not known	tried	CALLS-1615
+slice 0, IBM: MOVE to a part: no whole value	-	graph	by the content	SUBB certain	not known	read: the same Call::to	CALLS-1615, GRF-137
+slice 0, IBM: MOVE to a part: no whole value	-	index: export, find	by the content	SUBB certain	not known	read: the same Call::to	CALLS-1615, CALLS-1620
+slice 0, GC: MOVE to a part: no whole value	-	check, lint, data flow	by the content	SUBB certain	not known	tried	CALLS-1615
+slice 0, GC: MOVE to a part: no whole value	-	graph	by the content	SUBB certain	not known	read: the same Call::to	CALLS-1615, GRF-137
+slice 0, GC: MOVE to a part: no whole value	-	index: export, find	by the content	SUBB certain	not known	read: the same Call::to	CALLS-1615, CALLS-1620
+slice 0, MF: MOVE to a part: through a second item	-	check, lint, data flow	by the content	B certain	SUBA, SUBB	tried	CALLS-1616
+slice 0, MF: MOVE to a part: through a second item	-	graph	by the content	B certain	SUBA, SUBB	read: the same Call::to	CALLS-1616, GRF-137
+slice 0, MF: MOVE to a part: through a second item	-	index: export, find	by the content	B certain	SUBA, SUBB	read: the same Call::to	CALLS-1616, CALLS-1620
+slice 0, IBM: MOVE to a part: through a second item	-	check, lint, data flow	by the content	B certain	SUBA, SUBB	tried	CALLS-1616
+slice 0, IBM: MOVE to a part: through a second item	-	graph	by the content	B certain	SUBA, SUBB	read: the same Call::to	CALLS-1616, GRF-137
+slice 0, IBM: MOVE to a part: through a second item	-	index: export, find	by the content	B certain	SUBA, SUBB	read: the same Call::to	CALLS-1616, CALLS-1620
+slice 0, GC: MOVE to a part: through a second item	-	check, lint, data flow	by the content	B certain	SUBA, SUBB	tried	CALLS-1616
+slice 0, GC: MOVE to a part: through a second item	-	graph	by the content	B certain	SUBA, SUBB	read: the same Call::to	CALLS-1616, GRF-137
+slice 0, GC: MOVE to a part: through a second item	-	index: export, find	by the content	B certain	SUBA, SUBB	read: the same Call::to	CALLS-1616, CALLS-1620
+slice 0, MF: MOVE to a part: digits	-	check, lint, data flow	by the content	P0005 certain	not all known	tried	CALLS-1617
+slice 0, MF: MOVE to a part: digits	-	graph	by the content	P0005 certain	not all known	read: the same Call::to	CALLS-1617, GRF-137
+slice 0, MF: MOVE to a part: digits	-	index: export, find	by the content	P0005 certain	not all known	read: the same Call::to	CALLS-1617, CALLS-1620
+slice 0, IBM: MOVE to a part: digits	-	check, lint, data flow	by the content	P0005 certain	not all known	tried	CALLS-1617
+slice 0, IBM: MOVE to a part: digits	-	graph	by the content	P0005 certain	not all known	read: the same Call::to	CALLS-1617, GRF-137
+slice 0, IBM: MOVE to a part: digits	-	index: export, find	by the content	P0005 certain	not all known	read: the same Call::to	CALLS-1617, CALLS-1620
+slice 0, GC: MOVE to a part: digits	-	check, lint, data flow	by the content	P0005 certain	not all known	tried	CALLS-1617
+slice 0, GC: MOVE to a part: digits	-	graph	by the content	P0005 certain	not all known	read: the same Call::to	CALLS-1617, GRF-137
+slice 0, GC: MOVE to a part: digits	-	index: export, find	by the content	P0005 certain	not all known	read: the same Call::to	CALLS-1617, CALLS-1620
+slice 0, MF: MOVE to a part: part of another item	-	check, lint, data flow	by the content	right	no change	tried	CALLS-1618
+slice 0, MF: MOVE to a part: part of another item	-	graph	by the content	right	no change	read: the same Call::to	CALLS-1618, GRF-137
+slice 0, MF: MOVE to a part: part of another item	-	index: export, find	by the content	right	no change	read: the same Call::to	CALLS-1618, CALLS-1620
+slice 0, IBM: MOVE to a part: part of another item	-	check, lint, data flow	by the content	right	no change	tried	CALLS-1618
+slice 0, IBM: MOVE to a part: part of another item	-	graph	by the content	right	no change	read: the same Call::to	CALLS-1618, GRF-137
+slice 0, IBM: MOVE to a part: part of another item	-	index: export, find	by the content	right	no change	read: the same Call::to	CALLS-1618, CALLS-1620
+slice 0, GC: MOVE to a part: part of another item	-	check, lint, data flow	by the content	right	no change	tried	CALLS-1618
+slice 0, GC: MOVE to a part: part of another item	-	graph	by the content	right	no change	read: the same Call::to	CALLS-1618, GRF-137
+slice 0, GC: MOVE to a part: part of another item	-	index: export, find	by the content	right	no change	read: the same Call::to	CALLS-1618, CALLS-1620
+slice 0, MF: MOVE to a part: table without REDEFINES	-	check, lint, data flow	by the content	not known	not known	tried	CALLS-1619
+slice 0, MF: MOVE to a part: table without REDEFINES	-	graph	by the content	not known	not known	read: the same Call::to	CALLS-1619, GRF-137
+slice 0, MF: MOVE to a part: table without REDEFINES	-	index: export, find	by the content	not known	not known	read: the same Call::to	CALLS-1619, CALLS-1620
+slice 0, IBM: MOVE to a part: table without REDEFINES	-	check, lint, data flow	by the content	not known	not known	tried	CALLS-1619
+slice 0, IBM: MOVE to a part: table without REDEFINES	-	graph	by the content	not known	not known	read: the same Call::to	CALLS-1619, GRF-137
+slice 0, IBM: MOVE to a part: table without REDEFINES	-	index: export, find	by the content	not known	not known	read: the same Call::to	CALLS-1619, CALLS-1620
+slice 0, GC: MOVE to a part: table without REDEFINES	-	check, lint, data flow	by the content	not known	not known	tried	CALLS-1619
+slice 0, GC: MOVE to a part: table without REDEFINES	-	graph	by the content	not known	not known	read: the same Call::to	CALLS-1619, GRF-137
+slice 0, GC: MOVE to a part: table without REDEFINES	-	index: export, find	by the content	not known	not known	read: the same Call::to	CALLS-1619, CALLS-1620
+slice 0, MF: MOVE to a part: over the end	-	check, lint, data flow	by the content	B certain	refused by run; not all known	tried	CALLS-1621
+slice 0, MF: MOVE to a part: over the end	-	graph	by the content	B certain	refused by run; not all known	read: the same Call::to	CALLS-1621, GRF-137
+slice 0, MF: MOVE to a part: over the end	-	index: export, find	by the content	B certain	refused by run; not all known	read: the same Call::to	CALLS-1621, CALLS-1620
+slice 0, IBM: MOVE to a part: over the end	-	check, lint, data flow	by the content	B certain	refused by run; not all known	tried	CALLS-1621
+slice 0, IBM: MOVE to a part: over the end	-	graph	by the content	B certain	refused by run; not all known	read: the same Call::to	CALLS-1621, GRF-137
+slice 0, IBM: MOVE to a part: over the end	-	index: export, find	by the content	B certain	refused by run; not all known	read: the same Call::to	CALLS-1621, CALLS-1620
+slice 0, GC: MOVE to a part: over the end	-	check, lint, data flow	by the content	B certain	refused by run; not all known	tried	CALLS-1621
+slice 0, GC: MOVE to a part: over the end	-	graph	by the content	B certain	refused by run; not all known	read: the same Call::to	CALLS-1621, GRF-137
+slice 0, GC: MOVE to a part: over the end	-	index: export, find	by the content	B certain	refused by run; not all known	read: the same Call::to	CALLS-1621, CALLS-1620
+slice 0, MF: MOVE to a part: whole MOVE to a group of two items	-	check, lint, data flow	by the content	SUBB certain	SUBA, XYZB	tried	CALLS-1622
+slice 0, MF: MOVE to a part: whole MOVE to a group of two items	-	graph	by the content	SUBB certain	SUBA, XYZB	read: the same Call::to	CALLS-1622, GRF-137
+slice 0, MF: MOVE to a part: whole MOVE to a group of two items	-	index: export, find	by the content	SUBB certain	SUBA, XYZB	read: the same Call::to	CALLS-1622, CALLS-1620
+slice 0, IBM: MOVE to a part: whole MOVE to a group of two items	-	check, lint, data flow	by the content	SUBB certain	SUBA, XYZB	tried	CALLS-1622
+slice 0, IBM: MOVE to a part: whole MOVE to a group of two items	-	graph	by the content	SUBB certain	SUBA, XYZB	read: the same Call::to	CALLS-1622, GRF-137
+slice 0, IBM: MOVE to a part: whole MOVE to a group of two items	-	index: export, find	by the content	SUBB certain	SUBA, XYZB	read: the same Call::to	CALLS-1622, CALLS-1620
+slice 0, GC: MOVE to a part: whole MOVE to a group of two items	-	check, lint, data flow	by the content	SUBB certain	SUBA, XYZB	tried	CALLS-1622
+slice 0, GC: MOVE to a part: whole MOVE to a group of two items	-	graph	by the content	SUBB certain	SUBA, XYZB	read: the same Call::to	CALLS-1622, GRF-137
+slice 0, GC: MOVE to a part: whole MOVE to a group of two items	-	index: export, find	by the content	SUBB certain	SUBA, XYZB	read: the same Call::to	CALLS-1622, CALLS-1620
+table, small letters, IBM	subb	check, graph	called	not found	found	tried (table-small)	CALLS-1654
+table, small letters, GC	subb	check, graph	called	not found	found	tried (table-small)	CALLS-1654
+words of CAL001, MF CASE	sub	check, lint, JSON, graph	-	SUB	sub	read	CALLS-1639
+words of CAL001, MF NOCASE	sub	check, lint, JSON, graph	-	SUB	SUB	read	CALLS-1639
+words of CAL001, IBM	sub	check, lint, JSON, graph	-	SUB	SUB	read	CALLS-1655
+words of CAL001, IBM LONGMIXED	sub	check, lint, JSON, graph	-	SUB	SUB	read	CALLS-1655
+words of CAL001, GC	sub	check, lint, JSON, graph	-	SUB	SUB	read	CALLS-1655
+slice 0, MF IBM GC: start: VALUE of the item; gifts: whole; sender: literal	-	check, lint, data flow, editor	one of the names	known: SUBA, SUBB	the same	model, checked against every order (model.log)	CALLS-1603
+slice 0, MF IBM GC: start: VALUE of the item; gifts: whole; sender: literal	-	graph	one of the names	known: SUBA, SUBB	the same	model, checked against every order (model.log)	CALLS-1603, GRF-137
+slice 0, MF IBM GC: start: VALUE of the item; gifts: whole; sender: literal	-	index: export, find	one of the names	known: SUBA, SUBB	the same	model, checked against every order (model.log)	CALLS-1603, CALLS-1620
+slice 0, MF IBM GC: start: VALUE of the item; gifts: whole; sender: item	-	check, lint, data flow, editor	one of the names	known: SUBA, SUBB	the same	model, checked against every order (model.log)	CALLS-1603, CALLS-1605, CALLS-1628
+slice 0, MF IBM GC: start: VALUE of the item; gifts: whole; sender: item	-	graph	one of the names	known: SUBA, SUBB	the same	model, checked against every order (model.log)	CALLS-1603, CALLS-1605, CALLS-1628, GRF-137
+slice 0, MF IBM GC: start: VALUE of the item; gifts: whole; sender: item	-	index: export, find	one of the names	known: SUBA, SUBB	the same	model, checked against every order (model.log)	CALLS-1603, CALLS-1605, CALLS-1628, CALLS-1620
+slice 0, MF IBM GC: start: VALUE of the item; gifts: whole; sender: item in a circle	-	check, lint, data flow, editor	one of the names	known: SUBA	the same	model, checked against every order (model.log)	CALLS-1651
+slice 0, MF IBM GC: start: VALUE of the item; gifts: whole; sender: item in a circle	-	graph	one of the names	known: SUBA	the same	model, checked against every order (model.log)	CALLS-1651, GRF-137
+slice 0, MF IBM GC: start: VALUE of the item; gifts: whole; sender: item in a circle	-	index: export, find	one of the names	known: SUBA	the same	model, checked against every order (model.log)	CALLS-1651, CALLS-1620
+slice 0, MF IBM GC: start: VALUE of the item; gifts: part; sender: literal	-	check, lint, data flow, editor	one of the names	known: SUBA, SUBB	the same	model, checked against every order (model.log)	CALLS-1600
+slice 0, MF IBM GC: start: VALUE of the item; gifts: part; sender: literal	-	graph	one of the names	known: SUBA, SUBB	the same	model, checked against every order (model.log)	CALLS-1600, GRF-137
+slice 0, MF IBM GC: start: VALUE of the item; gifts: part; sender: literal	-	index: export, find	one of the names	known: SUBA, SUBB	the same	model, checked against every order (model.log)	CALLS-1600, CALLS-1620
+slice 0, MF IBM GC: start: VALUE of the item; gifts: part; sender: item	-	check, lint, data flow, editor	one of the names	known: SUBA, SUBB	the same	model, checked against every order (model.log)	CALLS-1600, CALLS-1605, CALLS-1628
+slice 0, MF IBM GC: start: VALUE of the item; gifts: part; sender: item	-	graph	one of the names	known: SUBA, SUBB	the same	model, checked against every order (model.log)	CALLS-1600, CALLS-1605, CALLS-1628, GRF-137
+slice 0, MF IBM GC: start: VALUE of the item; gifts: part; sender: item	-	index: export, find	one of the names	known: SUBA, SUBB	the same	model, checked against every order (model.log)	CALLS-1600, CALLS-1605, CALLS-1628, CALLS-1620
+slice 0, MF IBM GC: start: VALUE of the item; gifts: part; sender: item in a circle	-	check, lint, data flow, editor	one of the names	not all known: SUBA	the same	model, checked against every order (model.log)	CALLS-1624
+slice 0, MF IBM GC: start: VALUE of the item; gifts: part; sender: item in a circle	-	graph	one of the names	not all known: SUBA	the same	model, checked against every order (model.log)	CALLS-1624, GRF-137
+slice 0, MF IBM GC: start: VALUE of the item; gifts: part; sender: item in a circle	-	index: export, find	one of the names	not all known: SUBA	the same	model, checked against every order (model.log)	CALLS-1624, CALLS-1620
+slice 0, MF IBM GC: start: VALUE of the item; gifts: part which changes nothing; sender: literal	-	check, lint, data flow, editor	one of the names	known: SUBA	the same	model, checked against every order (model.log)	CALLS-1607
+slice 0, MF IBM GC: start: VALUE of the item; gifts: part which changes nothing; sender: literal	-	graph	one of the names	known: SUBA	the same	model, checked against every order (model.log)	CALLS-1607, GRF-137
+slice 0, MF IBM GC: start: VALUE of the item; gifts: part which changes nothing; sender: literal	-	index: export, find	one of the names	known: SUBA	the same	model, checked against every order (model.log)	CALLS-1607, CALLS-1620
+slice 0, MF IBM GC: start: VALUE of the item; gifts: part which changes nothing; sender: item	-	check, lint, data flow, editor	one of the names	known: SUBA	the same	model, checked against every order (model.log)	CALLS-1607, CALLS-1605, CALLS-1628
+slice 0, MF IBM GC: start: VALUE of the item; gifts: part which changes nothing; sender: item	-	graph	one of the names	known: SUBA	the same	model, checked against every order (model.log)	CALLS-1607, CALLS-1605, CALLS-1628, GRF-137
+slice 0, MF IBM GC: start: VALUE of the item; gifts: part which changes nothing; sender: item	-	index: export, find	one of the names	known: SUBA	the same	model, checked against every order (model.log)	CALLS-1607, CALLS-1605, CALLS-1628, CALLS-1620
+slice 0, MF IBM GC: start: VALUE of the item; gifts: part which changes nothing; sender: item in a circle	-	check, lint, data flow, editor	one of the names	not all known: SUBA	the same	model, checked against every order (model.log)	CALLS-1624
+slice 0, MF IBM GC: start: VALUE of the item; gifts: part which changes nothing; sender: item in a circle	-	graph	one of the names	not all known: SUBA	the same	model, checked against every order (model.log)	CALLS-1624, GRF-137
+slice 0, MF IBM GC: start: VALUE of the item; gifts: part which changes nothing; sender: item in a circle	-	index: export, find	one of the names	not all known: SUBA	the same	model, checked against every order (model.log)	CALLS-1624, CALLS-1620
+slice 0, MF IBM GC: start: VALUE of the item; gifts: two values, one place; sender: literal	-	check, lint, data flow, editor	one of the names	known: SUBA, SUBB, SUBZ	the same	model, checked against every order (model.log)	CALLS-1614
+slice 0, MF IBM GC: start: VALUE of the item; gifts: two values, one place; sender: literal	-	graph	one of the names	known: SUBA, SUBB, SUBZ	the same	model, checked against every order (model.log)	CALLS-1614, GRF-137
+slice 0, MF IBM GC: start: VALUE of the item; gifts: two values, one place; sender: literal	-	index: export, find	one of the names	known: SUBA, SUBB, SUBZ	the same	model, checked against every order (model.log)	CALLS-1614, CALLS-1620
+slice 0, MF IBM GC: start: VALUE of the item; gifts: two values, one place; sender: item	-	check, lint, data flow, editor	one of the names	known: SUBA, SUBB, SUBZ	the same	model, checked against every order (model.log)	CALLS-1614, CALLS-1605, CALLS-1628
+slice 0, MF IBM GC: start: VALUE of the item; gifts: two values, one place; sender: item	-	graph	one of the names	known: SUBA, SUBB, SUBZ	the same	model, checked against every order (model.log)	CALLS-1614, CALLS-1605, CALLS-1628, GRF-137
+slice 0, MF IBM GC: start: VALUE of the item; gifts: two values, one place; sender: item	-	index: export, find	one of the names	known: SUBA, SUBB, SUBZ	the same	model, checked against every order (model.log)	CALLS-1614, CALLS-1605, CALLS-1628, CALLS-1620
+slice 0, MF IBM GC: start: VALUE of the item; gifts: two values, one place; sender: item in a circle	-	check, lint, data flow, editor	one of the names	not all known: SUBA	the same	model, checked against every order (model.log)	CALLS-1624
+slice 0, MF IBM GC: start: VALUE of the item; gifts: two values, one place; sender: item in a circle	-	graph	one of the names	not all known: SUBA	the same	model, checked against every order (model.log)	CALLS-1624, GRF-137
+slice 0, MF IBM GC: start: VALUE of the item; gifts: two values, one place; sender: item in a circle	-	index: export, find	one of the names	not all known: SUBA	the same	model, checked against every order (model.log)	CALLS-1624, CALLS-1620
+slice 0, MF IBM GC: start: VALUE of the item; gifts: two places; sender: literal	-	check, lint, data flow, editor	one of the names	known: SUBA, SUBB	the same	model, checked against every order (model.log)	CALLS-1649
+slice 0, MF IBM GC: start: VALUE of the item; gifts: two places; sender: literal	-	graph	one of the names	known: SUBA, SUBB	the same	model, checked against every order (model.log)	CALLS-1649, GRF-137
+slice 0, MF IBM GC: start: VALUE of the item; gifts: two places; sender: literal	-	index: export, find	one of the names	known: SUBA, SUBB	the same	model, checked against every order (model.log)	CALLS-1649, CALLS-1620
+slice 0, MF IBM GC: start: VALUE of the item; gifts: two places; sender: item	-	check, lint, data flow, editor	one of the names	known: SUBA, SUBB	the same	model, checked against every order (model.log)	CALLS-1649, CALLS-1605, CALLS-1628
+slice 0, MF IBM GC: start: VALUE of the item; gifts: two places; sender: item	-	graph	one of the names	known: SUBA, SUBB	the same	model, checked against every order (model.log)	CALLS-1649, CALLS-1605, CALLS-1628, GRF-137
+slice 0, MF IBM GC: start: VALUE of the item; gifts: two places; sender: item	-	index: export, find	one of the names	known: SUBA, SUBB	the same	model, checked against every order (model.log)	CALLS-1649, CALLS-1605, CALLS-1628, CALLS-1620
+slice 0, MF IBM GC: start: VALUE of the item; gifts: two places; sender: item in a circle	-	check, lint, data flow, editor	one of the names	not all known: SUBA	the same	model, checked against every order (model.log)	CALLS-1624
+slice 0, MF IBM GC: start: VALUE of the item; gifts: two places; sender: item in a circle	-	graph	one of the names	not all known: SUBA	the same	model, checked against every order (model.log)	CALLS-1624, GRF-137
+slice 0, MF IBM GC: start: VALUE of the item; gifts: two places; sender: item in a circle	-	index: export, find	one of the names	not all known: SUBA	the same	model, checked against every order (model.log)	CALLS-1624, CALLS-1620
+slice 0, MF IBM GC: start: VALUE of the item; gifts: places with a common byte; sender: literal	-	check, lint, data flow, editor	one of the names	not all known: SUBA	the same	model, checked against every order (model.log)	CALLS-1625
+slice 0, MF IBM GC: start: VALUE of the item; gifts: places with a common byte; sender: literal	-	graph	one of the names	not all known: SUBA	the same	model, checked against every order (model.log)	CALLS-1625, GRF-137
+slice 0, MF IBM GC: start: VALUE of the item; gifts: places with a common byte; sender: literal	-	index: export, find	one of the names	not all known: SUBA	the same	model, checked against every order (model.log)	CALLS-1625, CALLS-1620
+slice 0, MF IBM GC: start: VALUE of the item; gifts: places with a common byte; sender: item	-	check, lint, data flow, editor	one of the names	not all known: SUBA	the same	model, checked against every order (model.log)	CALLS-1625, CALLS-1605, CALLS-1628
+slice 0, MF IBM GC: start: VALUE of the item; gifts: places with a common byte; sender: item	-	graph	one of the names	not all known: SUBA	the same	model, checked against every order (model.log)	CALLS-1625, CALLS-1605, CALLS-1628, GRF-137
+slice 0, MF IBM GC: start: VALUE of the item; gifts: places with a common byte; sender: item	-	index: export, find	one of the names	not all known: SUBA	the same	model, checked against every order (model.log)	CALLS-1625, CALLS-1605, CALLS-1628, CALLS-1620
+slice 0, MF IBM GC: start: VALUE of the item; gifts: places with a common byte; sender: item in a circle	-	check, lint, data flow, editor	one of the names	not all known: SUBA	the same	model, checked against every order (model.log)	CALLS-1624
+slice 0, MF IBM GC: start: VALUE of the item; gifts: places with a common byte; sender: item in a circle	-	graph	one of the names	not all known: SUBA	the same	model, checked against every order (model.log)	CALLS-1624, GRF-137
+slice 0, MF IBM GC: start: VALUE of the item; gifts: places with a common byte; sender: item in a circle	-	index: export, find	one of the names	not all known: SUBA	the same	model, checked against every order (model.log)	CALLS-1624, CALLS-1620
+slice 0, MF IBM GC: start: VALUE of the item; gifts: whole and part; sender: literal	-	check, lint, data flow, editor	one of the names	not all known: SUBA, SUBC	the same	model, checked against every order (model.log)	CALLS-1612, CALLS-1629
+slice 0, MF IBM GC: start: VALUE of the item; gifts: whole and part; sender: literal	-	graph	one of the names	not all known: SUBA, SUBC	the same	model, checked against every order (model.log)	CALLS-1612, CALLS-1629, GRF-137
+slice 0, MF IBM GC: start: VALUE of the item; gifts: whole and part; sender: literal	-	index: export, find	one of the names	not all known: SUBA, SUBC	the same	model, checked against every order (model.log)	CALLS-1612, CALLS-1629, CALLS-1620
+slice 0, MF IBM GC: start: VALUE of the item; gifts: whole and part; sender: item	-	check, lint, data flow, editor	one of the names	not all known: SUBA, SUBC	the same	model, checked against every order (model.log)	CALLS-1612, CALLS-1629, CALLS-1605, CALLS-1628
+slice 0, MF IBM GC: start: VALUE of the item; gifts: whole and part; sender: item	-	graph	one of the names	not all known: SUBA, SUBC	the same	model, checked against every order (model.log)	CALLS-1612, CALLS-1629, CALLS-1605, CALLS-1628, GRF-137
+slice 0, MF IBM GC: start: VALUE of the item; gifts: whole and part; sender: item	-	index: export, find	one of the names	not all known: SUBA, SUBC	the same	model, checked against every order (model.log)	CALLS-1612, CALLS-1629, CALLS-1605, CALLS-1628, CALLS-1620
+slice 0, MF IBM GC: start: VALUE of the item; gifts: whole and part; sender: item in a circle	-	check, lint, data flow, editor	one of the names	not all known: SUBA	the same	model, checked against every order (model.log)	CALLS-1624
+slice 0, MF IBM GC: start: VALUE of the item; gifts: whole and part; sender: item in a circle	-	graph	one of the names	not all known: SUBA	the same	model, checked against every order (model.log)	CALLS-1624, GRF-137
+slice 0, MF IBM GC: start: VALUE of the item; gifts: whole and part; sender: item in a circle	-	index: export, find	one of the names	not all known: SUBA	the same	model, checked against every order (model.log)	CALLS-1624, CALLS-1620
+slice 0, MF IBM GC: start: VALUE of the item; gifts: whole, and a part of it again; sender: literal	-	check, lint, data flow, editor	one of the names	known: SUBA, SUBB	the same	model, checked against every order (model.log)	CALLS-1613
+slice 0, MF IBM GC: start: VALUE of the item; gifts: whole, and a part of it again; sender: literal	-	graph	one of the names	known: SUBA, SUBB	the same	model, checked against every order (model.log)	CALLS-1613, GRF-137
+slice 0, MF IBM GC: start: VALUE of the item; gifts: whole, and a part of it again; sender: literal	-	index: export, find	one of the names	known: SUBA, SUBB	the same	model, checked against every order (model.log)	CALLS-1613, CALLS-1620
+slice 0, MF IBM GC: start: VALUE of the item; gifts: whole, and a part of it again; sender: item	-	check, lint, data flow, editor	one of the names	known: SUBA, SUBB	the same	model, checked against every order (model.log)	CALLS-1613, CALLS-1605, CALLS-1628
+slice 0, MF IBM GC: start: VALUE of the item; gifts: whole, and a part of it again; sender: item	-	graph	one of the names	known: SUBA, SUBB	the same	model, checked against every order (model.log)	CALLS-1613, CALLS-1605, CALLS-1628, GRF-137
+slice 0, MF IBM GC: start: VALUE of the item; gifts: whole, and a part of it again; sender: item	-	index: export, find	one of the names	known: SUBA, SUBB	the same	model, checked against every order (model.log)	CALLS-1613, CALLS-1605, CALLS-1628, CALLS-1620
+slice 0, MF IBM GC: start: VALUE of the item; gifts: whole, and a part of it again; sender: item in a circle	-	check, lint, data flow, editor	one of the names	not all known: SUBA	the same	model, checked against every order (model.log)	CALLS-1624
+slice 0, MF IBM GC: start: VALUE of the item; gifts: whole, and a part of it again; sender: item in a circle	-	graph	one of the names	not all known: SUBA	the same	model, checked against every order (model.log)	CALLS-1624, GRF-137
+slice 0, MF IBM GC: start: VALUE of the item; gifts: whole, and a part of it again; sender: item in a circle	-	index: export, find	one of the names	not all known: SUBA	the same	model, checked against every order (model.log)	CALLS-1624, CALLS-1620
+slice 0, MF IBM GC: start: VALUE of a group around it; gifts: whole; sender: literal	-	check, lint, data flow, editor	one of the names	known: SUBA, SUBB	the same	model, checked against every order (model.log)	CALLS-1603, CALLS-1646
+slice 0, MF IBM GC: start: VALUE of a group around it; gifts: whole; sender: literal	-	graph	one of the names	known: SUBA, SUBB	the same	model, checked against every order (model.log)	CALLS-1603, CALLS-1646, GRF-137
+slice 0, MF IBM GC: start: VALUE of a group around it; gifts: whole; sender: literal	-	index: export, find	one of the names	known: SUBA, SUBB	the same	model, checked against every order (model.log)	CALLS-1603, CALLS-1646, CALLS-1620
+slice 0, MF IBM GC: start: VALUE of a group around it; gifts: whole; sender: item	-	check, lint, data flow, editor	one of the names	known: SUBA, SUBB	the same	model, checked against every order (model.log)	CALLS-1603, CALLS-1605, CALLS-1628, CALLS-1646
+slice 0, MF IBM GC: start: VALUE of a group around it; gifts: whole; sender: item	-	graph	one of the names	known: SUBA, SUBB	the same	model, checked against every order (model.log)	CALLS-1603, CALLS-1605, CALLS-1628, CALLS-1646, GRF-137
+slice 0, MF IBM GC: start: VALUE of a group around it; gifts: whole; sender: item	-	index: export, find	one of the names	known: SUBA, SUBB	the same	model, checked against every order (model.log)	CALLS-1603, CALLS-1605, CALLS-1628, CALLS-1646, CALLS-1620
+slice 0, MF IBM GC: start: VALUE of a group around it; gifts: whole; sender: item in a circle	-	check, lint, data flow, editor	one of the names	known: SUBA	the same	model, checked against every order (model.log)	CALLS-1651, CALLS-1646
+slice 0, MF IBM GC: start: VALUE of a group around it; gifts: whole; sender: item in a circle	-	graph	one of the names	known: SUBA	the same	model, checked against every order (model.log)	CALLS-1651, CALLS-1646, GRF-137
+slice 0, MF IBM GC: start: VALUE of a group around it; gifts: whole; sender: item in a circle	-	index: export, find	one of the names	known: SUBA	the same	model, checked against every order (model.log)	CALLS-1651, CALLS-1646, CALLS-1620
+slice 0, MF IBM GC: start: VALUE of a group around it; gifts: part; sender: literal	-	check, lint, data flow, editor	one of the names	known: SUBA, SUBB	the same	model, checked against every order (model.log)	CALLS-1600, CALLS-1646
+slice 0, MF IBM GC: start: VALUE of a group around it; gifts: part; sender: literal	-	graph	one of the names	known: SUBA, SUBB	the same	model, checked against every order (model.log)	CALLS-1600, CALLS-1646, GRF-137
+slice 0, MF IBM GC: start: VALUE of a group around it; gifts: part; sender: literal	-	index: export, find	one of the names	known: SUBA, SUBB	the same	model, checked against every order (model.log)	CALLS-1600, CALLS-1646, CALLS-1620
+slice 0, MF IBM GC: start: VALUE of a group around it; gifts: part; sender: item	-	check, lint, data flow, editor	one of the names	known: SUBA, SUBB	the same	model, checked against every order (model.log)	CALLS-1600, CALLS-1605, CALLS-1628, CALLS-1646
+slice 0, MF IBM GC: start: VALUE of a group around it; gifts: part; sender: item	-	graph	one of the names	known: SUBA, SUBB	the same	model, checked against every order (model.log)	CALLS-1600, CALLS-1605, CALLS-1628, CALLS-1646, GRF-137
+slice 0, MF IBM GC: start: VALUE of a group around it; gifts: part; sender: item	-	index: export, find	one of the names	known: SUBA, SUBB	the same	model, checked against every order (model.log)	CALLS-1600, CALLS-1605, CALLS-1628, CALLS-1646, CALLS-1620
+slice 0, MF IBM GC: start: VALUE of a group around it; gifts: part; sender: item in a circle	-	check, lint, data flow, editor	one of the names	not all known: SUBA	the same	model, checked against every order (model.log)	CALLS-1624, CALLS-1646
+slice 0, MF IBM GC: start: VALUE of a group around it; gifts: part; sender: item in a circle	-	graph	one of the names	not all known: SUBA	the same	model, checked against every order (model.log)	CALLS-1624, CALLS-1646, GRF-137
+slice 0, MF IBM GC: start: VALUE of a group around it; gifts: part; sender: item in a circle	-	index: export, find	one of the names	not all known: SUBA	the same	model, checked against every order (model.log)	CALLS-1624, CALLS-1646, CALLS-1620
+slice 0, MF IBM GC: start: VALUE of a group around it; gifts: part which changes nothing; sender: literal	-	check, lint, data flow, editor	one of the names	known: SUBA	the same	model, checked against every order (model.log)	CALLS-1607, CALLS-1646
+slice 0, MF IBM GC: start: VALUE of a group around it; gifts: part which changes nothing; sender: literal	-	graph	one of the names	known: SUBA	the same	model, checked against every order (model.log)	CALLS-1607, CALLS-1646, GRF-137
+slice 0, MF IBM GC: start: VALUE of a group around it; gifts: part which changes nothing; sender: literal	-	index: export, find	one of the names	known: SUBA	the same	model, checked against every order (model.log)	CALLS-1607, CALLS-1646, CALLS-1620
+slice 0, MF IBM GC: start: VALUE of a group around it; gifts: part which changes nothing; sender: item	-	check, lint, data flow, editor	one of the names	known: SUBA	the same	model, checked against every order (model.log)	CALLS-1607, CALLS-1605, CALLS-1628, CALLS-1646
+slice 0, MF IBM GC: start: VALUE of a group around it; gifts: part which changes nothing; sender: item	-	graph	one of the names	known: SUBA	the same	model, checked against every order (model.log)	CALLS-1607, CALLS-1605, CALLS-1628, CALLS-1646, GRF-137
+slice 0, MF IBM GC: start: VALUE of a group around it; gifts: part which changes nothing; sender: item	-	index: export, find	one of the names	known: SUBA	the same	model, checked against every order (model.log)	CALLS-1607, CALLS-1605, CALLS-1628, CALLS-1646, CALLS-1620
+slice 0, MF IBM GC: start: VALUE of a group around it; gifts: part which changes nothing; sender: item in a circle	-	check, lint, data flow, editor	one of the names	not all known: SUBA	the same	model, checked against every order (model.log)	CALLS-1624, CALLS-1646
+slice 0, MF IBM GC: start: VALUE of a group around it; gifts: part which changes nothing; sender: item in a circle	-	graph	one of the names	not all known: SUBA	the same	model, checked against every order (model.log)	CALLS-1624, CALLS-1646, GRF-137
+slice 0, MF IBM GC: start: VALUE of a group around it; gifts: part which changes nothing; sender: item in a circle	-	index: export, find	one of the names	not all known: SUBA	the same	model, checked against every order (model.log)	CALLS-1624, CALLS-1646, CALLS-1620
+slice 0, MF IBM GC: start: VALUE of a group around it; gifts: two values, one place; sender: literal	-	check, lint, data flow, editor	one of the names	known: SUBA, SUBB, SUBZ	the same	model, checked against every order (model.log)	CALLS-1614, CALLS-1646
+slice 0, MF IBM GC: start: VALUE of a group around it; gifts: two values, one place; sender: literal	-	graph	one of the names	known: SUBA, SUBB, SUBZ	the same	model, checked against every order (model.log)	CALLS-1614, CALLS-1646, GRF-137
+slice 0, MF IBM GC: start: VALUE of a group around it; gifts: two values, one place; sender: literal	-	index: export, find	one of the names	known: SUBA, SUBB, SUBZ	the same	model, checked against every order (model.log)	CALLS-1614, CALLS-1646, CALLS-1620
+slice 0, MF IBM GC: start: VALUE of a group around it; gifts: two values, one place; sender: item	-	check, lint, data flow, editor	one of the names	known: SUBA, SUBB, SUBZ	the same	model, checked against every order (model.log)	CALLS-1614, CALLS-1605, CALLS-1628, CALLS-1646
+slice 0, MF IBM GC: start: VALUE of a group around it; gifts: two values, one place; sender: item	-	graph	one of the names	known: SUBA, SUBB, SUBZ	the same	model, checked against every order (model.log)	CALLS-1614, CALLS-1605, CALLS-1628, CALLS-1646, GRF-137
+slice 0, MF IBM GC: start: VALUE of a group around it; gifts: two values, one place; sender: item	-	index: export, find	one of the names	known: SUBA, SUBB, SUBZ	the same	model, checked against every order (model.log)	CALLS-1614, CALLS-1605, CALLS-1628, CALLS-1646, CALLS-1620
+slice 0, MF IBM GC: start: VALUE of a group around it; gifts: two values, one place; sender: item in a circle	-	check, lint, data flow, editor	one of the names	not all known: SUBA	the same	model, checked against every order (model.log)	CALLS-1624, CALLS-1646
+slice 0, MF IBM GC: start: VALUE of a group around it; gifts: two values, one place; sender: item in a circle	-	graph	one of the names	not all known: SUBA	the same	model, checked against every order (model.log)	CALLS-1624, CALLS-1646, GRF-137
+slice 0, MF IBM GC: start: VALUE of a group around it; gifts: two values, one place; sender: item in a circle	-	index: export, find	one of the names	not all known: SUBA	the same	model, checked against every order (model.log)	CALLS-1624, CALLS-1646, CALLS-1620
+slice 0, MF IBM GC: start: VALUE of a group around it; gifts: two places; sender: literal	-	check, lint, data flow, editor	one of the names	known: SUBA, SUBB	the same	model, checked against every order (model.log)	CALLS-1649, CALLS-1646
+slice 0, MF IBM GC: start: VALUE of a group around it; gifts: two places; sender: literal	-	graph	one of the names	known: SUBA, SUBB	the same	model, checked against every order (model.log)	CALLS-1649, CALLS-1646, GRF-137
+slice 0, MF IBM GC: start: VALUE of a group around it; gifts: two places; sender: literal	-	index: export, find	one of the names	known: SUBA, SUBB	the same	model, checked against every order (model.log)	CALLS-1649, CALLS-1646, CALLS-1620
+slice 0, MF IBM GC: start: VALUE of a group around it; gifts: two places; sender: item	-	check, lint, data flow, editor	one of the names	known: SUBA, SUBB	the same	model, checked against every order (model.log)	CALLS-1649, CALLS-1605, CALLS-1628, CALLS-1646
+slice 0, MF IBM GC: start: VALUE of a group around it; gifts: two places; sender: item	-	graph	one of the names	known: SUBA, SUBB	the same	model, checked against every order (model.log)	CALLS-1649, CALLS-1605, CALLS-1628, CALLS-1646, GRF-137
+slice 0, MF IBM GC: start: VALUE of a group around it; gifts: two places; sender: item	-	index: export, find	one of the names	known: SUBA, SUBB	the same	model, checked against every order (model.log)	CALLS-1649, CALLS-1605, CALLS-1628, CALLS-1646, CALLS-1620
+slice 0, MF IBM GC: start: VALUE of a group around it; gifts: two places; sender: item in a circle	-	check, lint, data flow, editor	one of the names	not all known: SUBA	the same	model, checked against every order (model.log)	CALLS-1624, CALLS-1646
+slice 0, MF IBM GC: start: VALUE of a group around it; gifts: two places; sender: item in a circle	-	graph	one of the names	not all known: SUBA	the same	model, checked against every order (model.log)	CALLS-1624, CALLS-1646, GRF-137
+slice 0, MF IBM GC: start: VALUE of a group around it; gifts: two places; sender: item in a circle	-	index: export, find	one of the names	not all known: SUBA	the same	model, checked against every order (model.log)	CALLS-1624, CALLS-1646, CALLS-1620
+slice 0, MF IBM GC: start: VALUE of a group around it; gifts: places with a common byte; sender: literal	-	check, lint, data flow, editor	one of the names	not all known: SUBA	the same	model, checked against every order (model.log)	CALLS-1625, CALLS-1646
+slice 0, MF IBM GC: start: VALUE of a group around it; gifts: places with a common byte; sender: literal	-	graph	one of the names	not all known: SUBA	the same	model, checked against every order (model.log)	CALLS-1625, CALLS-1646, GRF-137
+slice 0, MF IBM GC: start: VALUE of a group around it; gifts: places with a common byte; sender: literal	-	index: export, find	one of the names	not all known: SUBA	the same	model, checked against every order (model.log)	CALLS-1625, CALLS-1646, CALLS-1620
+slice 0, MF IBM GC: start: VALUE of a group around it; gifts: places with a common byte; sender: item	-	check, lint, data flow, editor	one of the names	not all known: SUBA	the same	model, checked against every order (model.log)	CALLS-1625, CALLS-1605, CALLS-1628, CALLS-1646
+slice 0, MF IBM GC: start: VALUE of a group around it; gifts: places with a common byte; sender: item	-	graph	one of the names	not all known: SUBA	the same	model, checked against every order (model.log)	CALLS-1625, CALLS-1605, CALLS-1628, CALLS-1646, GRF-137
+slice 0, MF IBM GC: start: VALUE of a group around it; gifts: places with a common byte; sender: item	-	index: export, find	one of the names	not all known: SUBA	the same	model, checked against every order (model.log)	CALLS-1625, CALLS-1605, CALLS-1628, CALLS-1646, CALLS-1620
+slice 0, MF IBM GC: start: VALUE of a group around it; gifts: places with a common byte; sender: item in a circle	-	check, lint, data flow, editor	one of the names	not all known: SUBA	the same	model, checked against every order (model.log)	CALLS-1624, CALLS-1646
+slice 0, MF IBM GC: start: VALUE of a group around it; gifts: places with a common byte; sender: item in a circle	-	graph	one of the names	not all known: SUBA	the same	model, checked against every order (model.log)	CALLS-1624, CALLS-1646, GRF-137
+slice 0, MF IBM GC: start: VALUE of a group around it; gifts: places with a common byte; sender: item in a circle	-	index: export, find	one of the names	not all known: SUBA	the same	model, checked against every order (model.log)	CALLS-1624, CALLS-1646, CALLS-1620
+slice 0, MF IBM GC: start: VALUE of a group around it; gifts: whole and part; sender: literal	-	check, lint, data flow, editor	one of the names	not all known: SUBA, SUBC	the same	model, checked against every order (model.log)	CALLS-1612, CALLS-1629, CALLS-1646
+slice 0, MF IBM GC: start: VALUE of a group around it; gifts: whole and part; sender: literal	-	graph	one of the names	not all known: SUBA, SUBC	the same	model, checked against every order (model.log)	CALLS-1612, CALLS-1629, CALLS-1646, GRF-137
+slice 0, MF IBM GC: start: VALUE of a group around it; gifts: whole and part; sender: literal	-	index: export, find	one of the names	not all known: SUBA, SUBC	the same	model, checked against every order (model.log)	CALLS-1612, CALLS-1629, CALLS-1646, CALLS-1620
+slice 0, MF IBM GC: start: VALUE of a group around it; gifts: whole and part; sender: item	-	check, lint, data flow, editor	one of the names	not all known: SUBA, SUBC	the same	model, checked against every order (model.log)	CALLS-1612, CALLS-1629, CALLS-1605, CALLS-1628, CALLS-1646
+slice 0, MF IBM GC: start: VALUE of a group around it; gifts: whole and part; sender: item	-	graph	one of the names	not all known: SUBA, SUBC	the same	model, checked against every order (model.log)	CALLS-1612, CALLS-1629, CALLS-1605, CALLS-1628, CALLS-1646, GRF-137
+slice 0, MF IBM GC: start: VALUE of a group around it; gifts: whole and part; sender: item	-	index: export, find	one of the names	not all known: SUBA, SUBC	the same	model, checked against every order (model.log)	CALLS-1612, CALLS-1629, CALLS-1605, CALLS-1628, CALLS-1646, CALLS-1620
+slice 0, MF IBM GC: start: VALUE of a group around it; gifts: whole and part; sender: item in a circle	-	check, lint, data flow, editor	one of the names	not all known: SUBA	the same	model, checked against every order (model.log)	CALLS-1624, CALLS-1646
+slice 0, MF IBM GC: start: VALUE of a group around it; gifts: whole and part; sender: item in a circle	-	graph	one of the names	not all known: SUBA	the same	model, checked against every order (model.log)	CALLS-1624, CALLS-1646, GRF-137
+slice 0, MF IBM GC: start: VALUE of a group around it; gifts: whole and part; sender: item in a circle	-	index: export, find	one of the names	not all known: SUBA	the same	model, checked against every order (model.log)	CALLS-1624, CALLS-1646, CALLS-1620
+slice 0, MF IBM GC: start: VALUE of a group around it; gifts: whole, and a part of it again; sender: literal	-	check, lint, data flow, editor	one of the names	known: SUBA, SUBB	the same	model, checked against every order (model.log)	CALLS-1613, CALLS-1646
+slice 0, MF IBM GC: start: VALUE of a group around it; gifts: whole, and a part of it again; sender: literal	-	graph	one of the names	known: SUBA, SUBB	the same	model, checked against every order (model.log)	CALLS-1613, CALLS-1646, GRF-137
+slice 0, MF IBM GC: start: VALUE of a group around it; gifts: whole, and a part of it again; sender: literal	-	index: export, find	one of the names	known: SUBA, SUBB	the same	model, checked against every order (model.log)	CALLS-1613, CALLS-1646, CALLS-1620
+slice 0, MF IBM GC: start: VALUE of a group around it; gifts: whole, and a part of it again; sender: item	-	check, lint, data flow, editor	one of the names	known: SUBA, SUBB	the same	model, checked against every order (model.log)	CALLS-1613, CALLS-1605, CALLS-1628, CALLS-1646
+slice 0, MF IBM GC: start: VALUE of a group around it; gifts: whole, and a part of it again; sender: item	-	graph	one of the names	known: SUBA, SUBB	the same	model, checked against every order (model.log)	CALLS-1613, CALLS-1605, CALLS-1628, CALLS-1646, GRF-137
+slice 0, MF IBM GC: start: VALUE of a group around it; gifts: whole, and a part of it again; sender: item	-	index: export, find	one of the names	known: SUBA, SUBB	the same	model, checked against every order (model.log)	CALLS-1613, CALLS-1605, CALLS-1628, CALLS-1646, CALLS-1620
+slice 0, MF IBM GC: start: VALUE of a group around it; gifts: whole, and a part of it again; sender: item in a circle	-	check, lint, data flow, editor	one of the names	not all known: SUBA	the same	model, checked against every order (model.log)	CALLS-1624, CALLS-1646
+slice 0, MF IBM GC: start: VALUE of a group around it; gifts: whole, and a part of it again; sender: item in a circle	-	graph	one of the names	not all known: SUBA	the same	model, checked against every order (model.log)	CALLS-1624, CALLS-1646, GRF-137
+slice 0, MF IBM GC: start: VALUE of a group around it; gifts: whole, and a part of it again; sender: item in a circle	-	index: export, find	one of the names	not all known: SUBA	the same	model, checked against every order (model.log)	CALLS-1624, CALLS-1646, CALLS-1620
+slice 0, MF IBM GC: start: VALUE of the items in it, all; gifts: whole; sender: literal	-	check, lint, data flow, editor	one of the names	known: SUBA, SUBB	the same	model, checked against every order (model.log)	CALLS-1603, CALLS-1609
+slice 0, MF IBM GC: start: VALUE of the items in it, all; gifts: whole; sender: literal	-	graph	one of the names	known: SUBA, SUBB	the same	model, checked against every order (model.log)	CALLS-1603, CALLS-1609, GRF-137
+slice 0, MF IBM GC: start: VALUE of the items in it, all; gifts: whole; sender: literal	-	index: export, find	one of the names	known: SUBA, SUBB	the same	model, checked against every order (model.log)	CALLS-1603, CALLS-1609, CALLS-1620
+slice 0, MF IBM GC: start: VALUE of the items in it, all; gifts: whole; sender: item	-	check, lint, data flow, editor	one of the names	known: SUBA, SUBB	the same	model, checked against every order (model.log)	CALLS-1603, CALLS-1605, CALLS-1628, CALLS-1609
+slice 0, MF IBM GC: start: VALUE of the items in it, all; gifts: whole; sender: item	-	graph	one of the names	known: SUBA, SUBB	the same	model, checked against every order (model.log)	CALLS-1603, CALLS-1605, CALLS-1628, CALLS-1609, GRF-137
+slice 0, MF IBM GC: start: VALUE of the items in it, all; gifts: whole; sender: item	-	index: export, find	one of the names	known: SUBA, SUBB	the same	model, checked against every order (model.log)	CALLS-1603, CALLS-1605, CALLS-1628, CALLS-1609, CALLS-1620
+slice 0, MF IBM GC: start: VALUE of the items in it, all; gifts: whole; sender: item in a circle	-	check, lint, data flow, editor	one of the names	known: SUBA	the same	model, checked against every order (model.log)	CALLS-1651, CALLS-1609
+slice 0, MF IBM GC: start: VALUE of the items in it, all; gifts: whole; sender: item in a circle	-	graph	one of the names	known: SUBA	the same	model, checked against every order (model.log)	CALLS-1651, CALLS-1609, GRF-137
+slice 0, MF IBM GC: start: VALUE of the items in it, all; gifts: whole; sender: item in a circle	-	index: export, find	one of the names	known: SUBA	the same	model, checked against every order (model.log)	CALLS-1651, CALLS-1609, CALLS-1620
+slice 0, MF IBM GC: start: VALUE of the items in it, all; gifts: part; sender: literal	-	check, lint, data flow, editor	one of the names	known: SUBA, SUBB	the same	model, checked against every order (model.log)	CALLS-1600, CALLS-1609
+slice 0, MF IBM GC: start: VALUE of the items in it, all; gifts: part; sender: literal	-	graph	one of the names	known: SUBA, SUBB	the same	model, checked against every order (model.log)	CALLS-1600, CALLS-1609, GRF-137
+slice 0, MF IBM GC: start: VALUE of the items in it, all; gifts: part; sender: literal	-	index: export, find	one of the names	known: SUBA, SUBB	the same	model, checked against every order (model.log)	CALLS-1600, CALLS-1609, CALLS-1620
+slice 0, MF IBM GC: start: VALUE of the items in it, all; gifts: part; sender: item	-	check, lint, data flow, editor	one of the names	known: SUBA, SUBB	the same	model, checked against every order (model.log)	CALLS-1600, CALLS-1605, CALLS-1628, CALLS-1609
+slice 0, MF IBM GC: start: VALUE of the items in it, all; gifts: part; sender: item	-	graph	one of the names	known: SUBA, SUBB	the same	model, checked against every order (model.log)	CALLS-1600, CALLS-1605, CALLS-1628, CALLS-1609, GRF-137
+slice 0, MF IBM GC: start: VALUE of the items in it, all; gifts: part; sender: item	-	index: export, find	one of the names	known: SUBA, SUBB	the same	model, checked against every order (model.log)	CALLS-1600, CALLS-1605, CALLS-1628, CALLS-1609, CALLS-1620
+slice 0, MF IBM GC: start: VALUE of the items in it, all; gifts: part; sender: item in a circle	-	check, lint, data flow, editor	one of the names	not all known: SUBA	the same	model, checked against every order (model.log)	CALLS-1624, CALLS-1609
+slice 0, MF IBM GC: start: VALUE of the items in it, all; gifts: part; sender: item in a circle	-	graph	one of the names	not all known: SUBA	the same	model, checked against every order (model.log)	CALLS-1624, CALLS-1609, GRF-137
+slice 0, MF IBM GC: start: VALUE of the items in it, all; gifts: part; sender: item in a circle	-	index: export, find	one of the names	not all known: SUBA	the same	model, checked against every order (model.log)	CALLS-1624, CALLS-1609, CALLS-1620
+slice 0, MF IBM GC: start: VALUE of the items in it, all; gifts: part which changes nothing; sender: literal	-	check, lint, data flow, editor	one of the names	known: SUBA	the same	model, checked against every order (model.log)	CALLS-1607, CALLS-1609
+slice 0, MF IBM GC: start: VALUE of the items in it, all; gifts: part which changes nothing; sender: literal	-	graph	one of the names	known: SUBA	the same	model, checked against every order (model.log)	CALLS-1607, CALLS-1609, GRF-137
+slice 0, MF IBM GC: start: VALUE of the items in it, all; gifts: part which changes nothing; sender: literal	-	index: export, find	one of the names	known: SUBA	the same	model, checked against every order (model.log)	CALLS-1607, CALLS-1609, CALLS-1620
+slice 0, MF IBM GC: start: VALUE of the items in it, all; gifts: part which changes nothing; sender: item	-	check, lint, data flow, editor	one of the names	known: SUBA	the same	model, checked against every order (model.log)	CALLS-1607, CALLS-1605, CALLS-1628, CALLS-1609
+slice 0, MF IBM GC: start: VALUE of the items in it, all; gifts: part which changes nothing; sender: item	-	graph	one of the names	known: SUBA	the same	model, checked against every order (model.log)	CALLS-1607, CALLS-1605, CALLS-1628, CALLS-1609, GRF-137
+slice 0, MF IBM GC: start: VALUE of the items in it, all; gifts: part which changes nothing; sender: item	-	index: export, find	one of the names	known: SUBA	the same	model, checked against every order (model.log)	CALLS-1607, CALLS-1605, CALLS-1628, CALLS-1609, CALLS-1620
+slice 0, MF IBM GC: start: VALUE of the items in it, all; gifts: part which changes nothing; sender: item in a circle	-	check, lint, data flow, editor	one of the names	not all known: SUBA	the same	model, checked against every order (model.log)	CALLS-1624, CALLS-1609
+slice 0, MF IBM GC: start: VALUE of the items in it, all; gifts: part which changes nothing; sender: item in a circle	-	graph	one of the names	not all known: SUBA	the same	model, checked against every order (model.log)	CALLS-1624, CALLS-1609, GRF-137
+slice 0, MF IBM GC: start: VALUE of the items in it, all; gifts: part which changes nothing; sender: item in a circle	-	index: export, find	one of the names	not all known: SUBA	the same	model, checked against every order (model.log)	CALLS-1624, CALLS-1609, CALLS-1620
+slice 0, MF IBM GC: start: VALUE of the items in it, all; gifts: two values, one place; sender: literal	-	check, lint, data flow, editor	one of the names	known: SUBA, SUBB, SUBZ	the same	model, checked against every order (model.log)	CALLS-1614, CALLS-1609
+slice 0, MF IBM GC: start: VALUE of the items in it, all; gifts: two values, one place; sender: literal	-	graph	one of the names	known: SUBA, SUBB, SUBZ	the same	model, checked against every order (model.log)	CALLS-1614, CALLS-1609, GRF-137
+slice 0, MF IBM GC: start: VALUE of the items in it, all; gifts: two values, one place; sender: literal	-	index: export, find	one of the names	known: SUBA, SUBB, SUBZ	the same	model, checked against every order (model.log)	CALLS-1614, CALLS-1609, CALLS-1620
+slice 0, MF IBM GC: start: VALUE of the items in it, all; gifts: two values, one place; sender: item	-	check, lint, data flow, editor	one of the names	known: SUBA, SUBB, SUBZ	the same	model, checked against every order (model.log)	CALLS-1614, CALLS-1605, CALLS-1628, CALLS-1609
+slice 0, MF IBM GC: start: VALUE of the items in it, all; gifts: two values, one place; sender: item	-	graph	one of the names	known: SUBA, SUBB, SUBZ	the same	model, checked against every order (model.log)	CALLS-1614, CALLS-1605, CALLS-1628, CALLS-1609, GRF-137
+slice 0, MF IBM GC: start: VALUE of the items in it, all; gifts: two values, one place; sender: item	-	index: export, find	one of the names	known: SUBA, SUBB, SUBZ	the same	model, checked against every order (model.log)	CALLS-1614, CALLS-1605, CALLS-1628, CALLS-1609, CALLS-1620
+slice 0, MF IBM GC: start: VALUE of the items in it, all; gifts: two values, one place; sender: item in a circle	-	check, lint, data flow, editor	one of the names	not all known: SUBA	the same	model, checked against every order (model.log)	CALLS-1624, CALLS-1609
+slice 0, MF IBM GC: start: VALUE of the items in it, all; gifts: two values, one place; sender: item in a circle	-	graph	one of the names	not all known: SUBA	the same	model, checked against every order (model.log)	CALLS-1624, CALLS-1609, GRF-137
+slice 0, MF IBM GC: start: VALUE of the items in it, all; gifts: two values, one place; sender: item in a circle	-	index: export, find	one of the names	not all known: SUBA	the same	model, checked against every order (model.log)	CALLS-1624, CALLS-1609, CALLS-1620
+slice 0, MF IBM GC: start: VALUE of the items in it, all; gifts: two places; sender: literal	-	check, lint, data flow, editor	one of the names	known: SUBA, SUBB	the same	model, checked against every order (model.log)	CALLS-1649, CALLS-1609
+slice 0, MF IBM GC: start: VALUE of the items in it, all; gifts: two places; sender: literal	-	graph	one of the names	known: SUBA, SUBB	the same	model, checked against every order (model.log)	CALLS-1649, CALLS-1609, GRF-137
+slice 0, MF IBM GC: start: VALUE of the items in it, all; gifts: two places; sender: literal	-	index: export, find	one of the names	known: SUBA, SUBB	the same	model, checked against every order (model.log)	CALLS-1649, CALLS-1609, CALLS-1620
+slice 0, MF IBM GC: start: VALUE of the items in it, all; gifts: two places; sender: item	-	check, lint, data flow, editor	one of the names	known: SUBA, SUBB	the same	model, checked against every order (model.log)	CALLS-1649, CALLS-1605, CALLS-1628, CALLS-1609
+slice 0, MF IBM GC: start: VALUE of the items in it, all; gifts: two places; sender: item	-	graph	one of the names	known: SUBA, SUBB	the same	model, checked against every order (model.log)	CALLS-1649, CALLS-1605, CALLS-1628, CALLS-1609, GRF-137
+slice 0, MF IBM GC: start: VALUE of the items in it, all; gifts: two places; sender: item	-	index: export, find	one of the names	known: SUBA, SUBB	the same	model, checked against every order (model.log)	CALLS-1649, CALLS-1605, CALLS-1628, CALLS-1609, CALLS-1620
+slice 0, MF IBM GC: start: VALUE of the items in it, all; gifts: two places; sender: item in a circle	-	check, lint, data flow, editor	one of the names	not all known: SUBA	the same	model, checked against every order (model.log)	CALLS-1624, CALLS-1609
+slice 0, MF IBM GC: start: VALUE of the items in it, all; gifts: two places; sender: item in a circle	-	graph	one of the names	not all known: SUBA	the same	model, checked against every order (model.log)	CALLS-1624, CALLS-1609, GRF-137
+slice 0, MF IBM GC: start: VALUE of the items in it, all; gifts: two places; sender: item in a circle	-	index: export, find	one of the names	not all known: SUBA	the same	model, checked against every order (model.log)	CALLS-1624, CALLS-1609, CALLS-1620
+slice 0, MF IBM GC: start: VALUE of the items in it, all; gifts: places with a common byte; sender: literal	-	check, lint, data flow, editor	one of the names	not all known: SUBA	the same	model, checked against every order (model.log)	CALLS-1625, CALLS-1609
+slice 0, MF IBM GC: start: VALUE of the items in it, all; gifts: places with a common byte; sender: literal	-	graph	one of the names	not all known: SUBA	the same	model, checked against every order (model.log)	CALLS-1625, CALLS-1609, GRF-137
+slice 0, MF IBM GC: start: VALUE of the items in it, all; gifts: places with a common byte; sender: literal	-	index: export, find	one of the names	not all known: SUBA	the same	model, checked against every order (model.log)	CALLS-1625, CALLS-1609, CALLS-1620
+slice 0, MF IBM GC: start: VALUE of the items in it, all; gifts: places with a common byte; sender: item	-	check, lint, data flow, editor	one of the names	not all known: SUBA	the same	model, checked against every order (model.log)	CALLS-1625, CALLS-1605, CALLS-1628, CALLS-1609
+slice 0, MF IBM GC: start: VALUE of the items in it, all; gifts: places with a common byte; sender: item	-	graph	one of the names	not all known: SUBA	the same	model, checked against every order (model.log)	CALLS-1625, CALLS-1605, CALLS-1628, CALLS-1609, GRF-137
+slice 0, MF IBM GC: start: VALUE of the items in it, all; gifts: places with a common byte; sender: item	-	index: export, find	one of the names	not all known: SUBA	the same	model, checked against every order (model.log)	CALLS-1625, CALLS-1605, CALLS-1628, CALLS-1609, CALLS-1620
+slice 0, MF IBM GC: start: VALUE of the items in it, all; gifts: places with a common byte; sender: item in a circle	-	check, lint, data flow, editor	one of the names	not all known: SUBA	the same	model, checked against every order (model.log)	CALLS-1624, CALLS-1609
+slice 0, MF IBM GC: start: VALUE of the items in it, all; gifts: places with a common byte; sender: item in a circle	-	graph	one of the names	not all known: SUBA	the same	model, checked against every order (model.log)	CALLS-1624, CALLS-1609, GRF-137
+slice 0, MF IBM GC: start: VALUE of the items in it, all; gifts: places with a common byte; sender: item in a circle	-	index: export, find	one of the names	not all known: SUBA	the same	model, checked against every order (model.log)	CALLS-1624, CALLS-1609, CALLS-1620
+slice 0, MF IBM GC: start: VALUE of the items in it, all; gifts: whole and part; sender: literal	-	check, lint, data flow, editor	one of the names	not all known: SUBA, SUBC	the same	model, checked against every order (model.log)	CALLS-1612, CALLS-1629, CALLS-1609
+slice 0, MF IBM GC: start: VALUE of the items in it, all; gifts: whole and part; sender: literal	-	graph	one of the names	not all known: SUBA, SUBC	the same	model, checked against every order (model.log)	CALLS-1612, CALLS-1629, CALLS-1609, GRF-137
+slice 0, MF IBM GC: start: VALUE of the items in it, all; gifts: whole and part; sender: literal	-	index: export, find	one of the names	not all known: SUBA, SUBC	the same	model, checked against every order (model.log)	CALLS-1612, CALLS-1629, CALLS-1609, CALLS-1620
+slice 0, MF IBM GC: start: VALUE of the items in it, all; gifts: whole and part; sender: item	-	check, lint, data flow, editor	one of the names	not all known: SUBA, SUBC	the same	model, checked against every order (model.log)	CALLS-1612, CALLS-1629, CALLS-1605, CALLS-1628, CALLS-1609
+slice 0, MF IBM GC: start: VALUE of the items in it, all; gifts: whole and part; sender: item	-	graph	one of the names	not all known: SUBA, SUBC	the same	model, checked against every order (model.log)	CALLS-1612, CALLS-1629, CALLS-1605, CALLS-1628, CALLS-1609, GRF-137
+slice 0, MF IBM GC: start: VALUE of the items in it, all; gifts: whole and part; sender: item	-	index: export, find	one of the names	not all known: SUBA, SUBC	the same	model, checked against every order (model.log)	CALLS-1612, CALLS-1629, CALLS-1605, CALLS-1628, CALLS-1609, CALLS-1620
+slice 0, MF IBM GC: start: VALUE of the items in it, all; gifts: whole and part; sender: item in a circle	-	check, lint, data flow, editor	one of the names	not all known: SUBA	the same	model, checked against every order (model.log)	CALLS-1624, CALLS-1609
+slice 0, MF IBM GC: start: VALUE of the items in it, all; gifts: whole and part; sender: item in a circle	-	graph	one of the names	not all known: SUBA	the same	model, checked against every order (model.log)	CALLS-1624, CALLS-1609, GRF-137
+slice 0, MF IBM GC: start: VALUE of the items in it, all; gifts: whole and part; sender: item in a circle	-	index: export, find	one of the names	not all known: SUBA	the same	model, checked against every order (model.log)	CALLS-1624, CALLS-1609, CALLS-1620
+slice 0, MF IBM GC: start: VALUE of the items in it, all; gifts: whole, and a part of it again; sender: literal	-	check, lint, data flow, editor	one of the names	known: SUBA, SUBB	the same	model, checked against every order (model.log)	CALLS-1613, CALLS-1609
+slice 0, MF IBM GC: start: VALUE of the items in it, all; gifts: whole, and a part of it again; sender: literal	-	graph	one of the names	known: SUBA, SUBB	the same	model, checked against every order (model.log)	CALLS-1613, CALLS-1609, GRF-137
+slice 0, MF IBM GC: start: VALUE of the items in it, all; gifts: whole, and a part of it again; sender: literal	-	index: export, find	one of the names	known: SUBA, SUBB	the same	model, checked against every order (model.log)	CALLS-1613, CALLS-1609, CALLS-1620
+slice 0, MF IBM GC: start: VALUE of the items in it, all; gifts: whole, and a part of it again; sender: item	-	check, lint, data flow, editor	one of the names	known: SUBA, SUBB	the same	model, checked against every order (model.log)	CALLS-1613, CALLS-1605, CALLS-1628, CALLS-1609
+slice 0, MF IBM GC: start: VALUE of the items in it, all; gifts: whole, and a part of it again; sender: item	-	graph	one of the names	known: SUBA, SUBB	the same	model, checked against every order (model.log)	CALLS-1613, CALLS-1605, CALLS-1628, CALLS-1609, GRF-137
+slice 0, MF IBM GC: start: VALUE of the items in it, all; gifts: whole, and a part of it again; sender: item	-	index: export, find	one of the names	known: SUBA, SUBB	the same	model, checked against every order (model.log)	CALLS-1613, CALLS-1605, CALLS-1628, CALLS-1609, CALLS-1620
+slice 0, MF IBM GC: start: VALUE of the items in it, all; gifts: whole, and a part of it again; sender: item in a circle	-	check, lint, data flow, editor	one of the names	not all known: SUBA	the same	model, checked against every order (model.log)	CALLS-1624, CALLS-1609
+slice 0, MF IBM GC: start: VALUE of the items in it, all; gifts: whole, and a part of it again; sender: item in a circle	-	graph	one of the names	not all known: SUBA	the same	model, checked against every order (model.log)	CALLS-1624, CALLS-1609, GRF-137
+slice 0, MF IBM GC: start: VALUE of the items in it, all; gifts: whole, and a part of it again; sender: item in a circle	-	index: export, find	one of the names	not all known: SUBA	the same	model, checked against every order (model.log)	CALLS-1624, CALLS-1609, CALLS-1620
+slice 0, MF IBM GC: start: VALUE of one of two items in it; gifts: whole; sender: literal	-	check, lint, data flow, editor	one of the names	known: SUBB	the same	model, checked against every order (model.log)	CALLS-1603, CALLS-1647
+slice 0, MF IBM GC: start: VALUE of one of two items in it; gifts: whole; sender: literal	-	graph	one of the names	known: SUBB	the same	model, checked against every order (model.log)	CALLS-1603, CALLS-1647, GRF-137
+slice 0, MF IBM GC: start: VALUE of one of two items in it; gifts: whole; sender: literal	-	index: export, find	one of the names	known: SUBB	the same	model, checked against every order (model.log)	CALLS-1603, CALLS-1647, CALLS-1620
+slice 0, MF IBM GC: start: VALUE of one of two items in it; gifts: whole; sender: item	-	check, lint, data flow, editor	one of the names	known: SUBB	the same	model, checked against every order (model.log)	CALLS-1603, CALLS-1605, CALLS-1628, CALLS-1647
+slice 0, MF IBM GC: start: VALUE of one of two items in it; gifts: whole; sender: item	-	graph	one of the names	known: SUBB	the same	model, checked against every order (model.log)	CALLS-1603, CALLS-1605, CALLS-1628, CALLS-1647, GRF-137
+slice 0, MF IBM GC: start: VALUE of one of two items in it; gifts: whole; sender: item	-	index: export, find	one of the names	known: SUBB	the same	model, checked against every order (model.log)	CALLS-1603, CALLS-1605, CALLS-1628, CALLS-1647, CALLS-1620
+slice 0, MF IBM GC: start: VALUE of one of two items in it; gifts: whole; sender: item in a circle	-	check, lint, data flow, editor	one of the names	not all known: none	the same	model, checked against every order (model.log)	CALLS-1624, CALLS-1647
+slice 0, MF IBM GC: start: VALUE of one of two items in it; gifts: whole; sender: item in a circle	-	graph	one of the names	not all known: none	the same	model, checked against every order (model.log)	CALLS-1624, CALLS-1647, GRF-137
+slice 0, MF IBM GC: start: VALUE of one of two items in it; gifts: whole; sender: item in a circle	-	index: export, find	one of the names	not all known: none	the same	model, checked against every order (model.log)	CALLS-1624, CALLS-1647, CALLS-1620
+slice 0, MF IBM GC: start: VALUE of one of two items in it; gifts: part; sender: literal	-	check, lint, data flow, editor	one of the names	not all known: none	the same	model, checked against every order (model.log)	CALLS-1615, CALLS-1647
+slice 0, MF IBM GC: start: VALUE of one of two items in it; gifts: part; sender: literal	-	graph	one of the names	not all known: none	the same	model, checked against every order (model.log)	CALLS-1615, CALLS-1647, GRF-137
+slice 0, MF IBM GC: start: VALUE of one of two items in it; gifts: part; sender: literal	-	index: export, find	one of the names	not all known: none	the same	model, checked against every order (model.log)	CALLS-1615, CALLS-1647, CALLS-1620
+slice 0, MF IBM GC: start: VALUE of one of two items in it; gifts: part; sender: item	-	check, lint, data flow, editor	one of the names	not all known: none	the same	model, checked against every order (model.log)	CALLS-1615, CALLS-1605, CALLS-1628, CALLS-1647
+slice 0, MF IBM GC: start: VALUE of one of two items in it; gifts: part; sender: item	-	graph	one of the names	not all known: none	the same	model, checked against every order (model.log)	CALLS-1615, CALLS-1605, CALLS-1628, CALLS-1647, GRF-137
+slice 0, MF IBM GC: start: VALUE of one of two items in it; gifts: part; sender: item	-	index: export, find	one of the names	not all known: none	the same	model, checked against every order (model.log)	CALLS-1615, CALLS-1605, CALLS-1628, CALLS-1647, CALLS-1620
+slice 0, MF IBM GC: start: VALUE of one of two items in it; gifts: part; sender: item in a circle	-	check, lint, data flow, editor	one of the names	not all known: none	the same	model, checked against every order (model.log)	CALLS-1624, CALLS-1647
+slice 0, MF IBM GC: start: VALUE of one of two items in it; gifts: part; sender: item in a circle	-	graph	one of the names	not all known: none	the same	model, checked against every order (model.log)	CALLS-1624, CALLS-1647, GRF-137
+slice 0, MF IBM GC: start: VALUE of one of two items in it; gifts: part; sender: item in a circle	-	index: export, find	one of the names	not all known: none	the same	model, checked against every order (model.log)	CALLS-1624, CALLS-1647, CALLS-1620
+slice 0, MF IBM GC: start: VALUE of one of two items in it; gifts: part which changes nothing; sender: literal	-	check, lint, data flow, editor	one of the names	not all known: none	the same	model, checked against every order (model.log)	CALLS-1615, CALLS-1647
+slice 0, MF IBM GC: start: VALUE of one of two items in it; gifts: part which changes nothing; sender: literal	-	graph	one of the names	not all known: none	the same	model, checked against every order (model.log)	CALLS-1615, CALLS-1647, GRF-137
+slice 0, MF IBM GC: start: VALUE of one of two items in it; gifts: part which changes nothing; sender: literal	-	index: export, find	one of the names	not all known: none	the same	model, checked against every order (model.log)	CALLS-1615, CALLS-1647, CALLS-1620
+slice 0, MF IBM GC: start: VALUE of one of two items in it; gifts: part which changes nothing; sender: item	-	check, lint, data flow, editor	one of the names	not all known: none	the same	model, checked against every order (model.log)	CALLS-1615, CALLS-1605, CALLS-1628, CALLS-1647
+slice 0, MF IBM GC: start: VALUE of one of two items in it; gifts: part which changes nothing; sender: item	-	graph	one of the names	not all known: none	the same	model, checked against every order (model.log)	CALLS-1615, CALLS-1605, CALLS-1628, CALLS-1647, GRF-137
+slice 0, MF IBM GC: start: VALUE of one of two items in it; gifts: part which changes nothing; sender: item	-	index: export, find	one of the names	not all known: none	the same	model, checked against every order (model.log)	CALLS-1615, CALLS-1605, CALLS-1628, CALLS-1647, CALLS-1620
+slice 0, MF IBM GC: start: VALUE of one of two items in it; gifts: part which changes nothing; sender: item in a circle	-	check, lint, data flow, editor	one of the names	not all known: none	the same	model, checked against every order (model.log)	CALLS-1624, CALLS-1647
+slice 0, MF IBM GC: start: VALUE of one of two items in it; gifts: part which changes nothing; sender: item in a circle	-	graph	one of the names	not all known: none	the same	model, checked against every order (model.log)	CALLS-1624, CALLS-1647, GRF-137
+slice 0, MF IBM GC: start: VALUE of one of two items in it; gifts: part which changes nothing; sender: item in a circle	-	index: export, find	one of the names	not all known: none	the same	model, checked against every order (model.log)	CALLS-1624, CALLS-1647, CALLS-1620
+slice 0, MF IBM GC: start: VALUE of one of two items in it; gifts: two values, one place; sender: literal	-	check, lint, data flow, editor	one of the names	not all known: none	the same	model, checked against every order (model.log)	CALLS-1615, CALLS-1647
+slice 0, MF IBM GC: start: VALUE of one of two items in it; gifts: two values, one place; sender: literal	-	graph	one of the names	not all known: none	the same	model, checked against every order (model.log)	CALLS-1615, CALLS-1647, GRF-137
+slice 0, MF IBM GC: start: VALUE of one of two items in it; gifts: two values, one place; sender: literal	-	index: export, find	one of the names	not all known: none	the same	model, checked against every order (model.log)	CALLS-1615, CALLS-1647, CALLS-1620
+slice 0, MF IBM GC: start: VALUE of one of two items in it; gifts: two values, one place; sender: item	-	check, lint, data flow, editor	one of the names	not all known: none	the same	model, checked against every order (model.log)	CALLS-1615, CALLS-1605, CALLS-1628, CALLS-1647
+slice 0, MF IBM GC: start: VALUE of one of two items in it; gifts: two values, one place; sender: item	-	graph	one of the names	not all known: none	the same	model, checked against every order (model.log)	CALLS-1615, CALLS-1605, CALLS-1628, CALLS-1647, GRF-137
+slice 0, MF IBM GC: start: VALUE of one of two items in it; gifts: two values, one place; sender: item	-	index: export, find	one of the names	not all known: none	the same	model, checked against every order (model.log)	CALLS-1615, CALLS-1605, CALLS-1628, CALLS-1647, CALLS-1620
+slice 0, MF IBM GC: start: VALUE of one of two items in it; gifts: two values, one place; sender: item in a circle	-	check, lint, data flow, editor	one of the names	not all known: none	the same	model, checked against every order (model.log)	CALLS-1624, CALLS-1647
+slice 0, MF IBM GC: start: VALUE of one of two items in it; gifts: two values, one place; sender: item in a circle	-	graph	one of the names	not all known: none	the same	model, checked against every order (model.log)	CALLS-1624, CALLS-1647, GRF-137
+slice 0, MF IBM GC: start: VALUE of one of two items in it; gifts: two values, one place; sender: item in a circle	-	index: export, find	one of the names	not all known: none	the same	model, checked against every order (model.log)	CALLS-1624, CALLS-1647, CALLS-1620
+slice 0, MF IBM GC: start: VALUE of one of two items in it; gifts: two places; sender: literal	-	check, lint, data flow, editor	one of the names	known: SUBB	the same	model, checked against every order (model.log)	CALLS-1649, CALLS-1647
+slice 0, MF IBM GC: start: VALUE of one of two items in it; gifts: two places; sender: literal	-	graph	one of the names	known: SUBB	the same	model, checked against every order (model.log)	CALLS-1649, CALLS-1647, GRF-137
+slice 0, MF IBM GC: start: VALUE of one of two items in it; gifts: two places; sender: literal	-	index: export, find	one of the names	known: SUBB	the same	model, checked against every order (model.log)	CALLS-1649, CALLS-1647, CALLS-1620
+slice 0, MF IBM GC: start: VALUE of one of two items in it; gifts: two places; sender: item	-	check, lint, data flow, editor	one of the names	known: SUBB	the same	model, checked against every order (model.log)	CALLS-1649, CALLS-1605, CALLS-1628, CALLS-1647
+slice 0, MF IBM GC: start: VALUE of one of two items in it; gifts: two places; sender: item	-	graph	one of the names	known: SUBB	the same	model, checked against every order (model.log)	CALLS-1649, CALLS-1605, CALLS-1628, CALLS-1647, GRF-137
+slice 0, MF IBM GC: start: VALUE of one of two items in it; gifts: two places; sender: item	-	index: export, find	one of the names	known: SUBB	the same	model, checked against every order (model.log)	CALLS-1649, CALLS-1605, CALLS-1628, CALLS-1647, CALLS-1620
+slice 0, MF IBM GC: start: VALUE of one of two items in it; gifts: two places; sender: item in a circle	-	check, lint, data flow, editor	one of the names	not all known: none	the same	model, checked against every order (model.log)	CALLS-1624, CALLS-1647
+slice 0, MF IBM GC: start: VALUE of one of two items in it; gifts: two places; sender: item in a circle	-	graph	one of the names	not all known: none	the same	model, checked against every order (model.log)	CALLS-1624, CALLS-1647, GRF-137
+slice 0, MF IBM GC: start: VALUE of one of two items in it; gifts: two places; sender: item in a circle	-	index: export, find	one of the names	not all known: none	the same	model, checked against every order (model.log)	CALLS-1624, CALLS-1647, CALLS-1620
+slice 0, MF IBM GC: start: VALUE of one of two items in it; gifts: places with a common byte; sender: literal	-	check, lint, data flow, editor	one of the names	not all known: none	the same	model, checked against every order (model.log)	CALLS-1625, CALLS-1647
+slice 0, MF IBM GC: start: VALUE of one of two items in it; gifts: places with a common byte; sender: literal	-	graph	one of the names	not all known: none	the same	model, checked against every order (model.log)	CALLS-1625, CALLS-1647, GRF-137
+slice 0, MF IBM GC: start: VALUE of one of two items in it; gifts: places with a common byte; sender: literal	-	index: export, find	one of the names	not all known: none	the same	model, checked against every order (model.log)	CALLS-1625, CALLS-1647, CALLS-1620
+slice 0, MF IBM GC: start: VALUE of one of two items in it; gifts: places with a common byte; sender: item	-	check, lint, data flow, editor	one of the names	not all known: none	the same	model, checked against every order (model.log)	CALLS-1625, CALLS-1605, CALLS-1628, CALLS-1647
+slice 0, MF IBM GC: start: VALUE of one of two items in it; gifts: places with a common byte; sender: item	-	graph	one of the names	not all known: none	the same	model, checked against every order (model.log)	CALLS-1625, CALLS-1605, CALLS-1628, CALLS-1647, GRF-137
+slice 0, MF IBM GC: start: VALUE of one of two items in it; gifts: places with a common byte; sender: item	-	index: export, find	one of the names	not all known: none	the same	model, checked against every order (model.log)	CALLS-1625, CALLS-1605, CALLS-1628, CALLS-1647, CALLS-1620
+slice 0, MF IBM GC: start: VALUE of one of two items in it; gifts: places with a common byte; sender: item in a circle	-	check, lint, data flow, editor	one of the names	not all known: none	the same	model, checked against every order (model.log)	CALLS-1624, CALLS-1647
+slice 0, MF IBM GC: start: VALUE of one of two items in it; gifts: places with a common byte; sender: item in a circle	-	graph	one of the names	not all known: none	the same	model, checked against every order (model.log)	CALLS-1624, CALLS-1647, GRF-137
+slice 0, MF IBM GC: start: VALUE of one of two items in it; gifts: places with a common byte; sender: item in a circle	-	index: export, find	one of the names	not all known: none	the same	model, checked against every order (model.log)	CALLS-1624, CALLS-1647, CALLS-1620
+slice 0, MF IBM GC: start: VALUE of one of two items in it; gifts: whole and part; sender: literal	-	check, lint, data flow, editor	one of the names	not all known: SUBC	the same	model, checked against every order (model.log)	CALLS-1612, CALLS-1629, CALLS-1647
+slice 0, MF IBM GC: start: VALUE of one of two items in it; gifts: whole and part; sender: literal	-	graph	one of the names	not all known: SUBC	the same	model, checked against every order (model.log)	CALLS-1612, CALLS-1629, CALLS-1647, GRF-137
+slice 0, MF IBM GC: start: VALUE of one of two items in it; gifts: whole and part; sender: literal	-	index: export, find	one of the names	not all known: SUBC	the same	model, checked against every order (model.log)	CALLS-1612, CALLS-1629, CALLS-1647, CALLS-1620
+slice 0, MF IBM GC: start: VALUE of one of two items in it; gifts: whole and part; sender: item	-	check, lint, data flow, editor	one of the names	not all known: SUBC	the same	model, checked against every order (model.log)	CALLS-1612, CALLS-1629, CALLS-1605, CALLS-1628, CALLS-1647
+slice 0, MF IBM GC: start: VALUE of one of two items in it; gifts: whole and part; sender: item	-	graph	one of the names	not all known: SUBC	the same	model, checked against every order (model.log)	CALLS-1612, CALLS-1629, CALLS-1605, CALLS-1628, CALLS-1647, GRF-137
+slice 0, MF IBM GC: start: VALUE of one of two items in it; gifts: whole and part; sender: item	-	index: export, find	one of the names	not all known: SUBC	the same	model, checked against every order (model.log)	CALLS-1612, CALLS-1629, CALLS-1605, CALLS-1628, CALLS-1647, CALLS-1620
+slice 0, MF IBM GC: start: VALUE of one of two items in it; gifts: whole and part; sender: item in a circle	-	check, lint, data flow, editor	one of the names	not all known: none	the same	model, checked against every order (model.log)	CALLS-1624, CALLS-1647
+slice 0, MF IBM GC: start: VALUE of one of two items in it; gifts: whole and part; sender: item in a circle	-	graph	one of the names	not all known: none	the same	model, checked against every order (model.log)	CALLS-1624, CALLS-1647, GRF-137
+slice 0, MF IBM GC: start: VALUE of one of two items in it; gifts: whole and part; sender: item in a circle	-	index: export, find	one of the names	not all known: none	the same	model, checked against every order (model.log)	CALLS-1624, CALLS-1647, CALLS-1620
+slice 0, MF IBM GC: start: VALUE of one of two items in it; gifts: whole, and a part of it again; sender: literal	-	check, lint, data flow, editor	one of the names	known: SUBB	the same	model, checked against every order (model.log)	CALLS-1613, CALLS-1647
+slice 0, MF IBM GC: start: VALUE of one of two items in it; gifts: whole, and a part of it again; sender: literal	-	graph	one of the names	known: SUBB	the same	model, checked against every order (model.log)	CALLS-1613, CALLS-1647, GRF-137
+slice 0, MF IBM GC: start: VALUE of one of two items in it; gifts: whole, and a part of it again; sender: literal	-	index: export, find	one of the names	known: SUBB	the same	model, checked against every order (model.log)	CALLS-1613, CALLS-1647, CALLS-1620
+slice 0, MF IBM GC: start: VALUE of one of two items in it; gifts: whole, and a part of it again; sender: item	-	check, lint, data flow, editor	one of the names	known: SUBB	the same	model, checked against every order (model.log)	CALLS-1613, CALLS-1605, CALLS-1628, CALLS-1647
+slice 0, MF IBM GC: start: VALUE of one of two items in it; gifts: whole, and a part of it again; sender: item	-	graph	one of the names	known: SUBB	the same	model, checked against every order (model.log)	CALLS-1613, CALLS-1605, CALLS-1628, CALLS-1647, GRF-137
+slice 0, MF IBM GC: start: VALUE of one of two items in it; gifts: whole, and a part of it again; sender: item	-	index: export, find	one of the names	known: SUBB	the same	model, checked against every order (model.log)	CALLS-1613, CALLS-1605, CALLS-1628, CALLS-1647, CALLS-1620
+slice 0, MF IBM GC: start: VALUE of one of two items in it; gifts: whole, and a part of it again; sender: item in a circle	-	check, lint, data flow, editor	one of the names	not all known: none	the same	model, checked against every order (model.log)	CALLS-1624, CALLS-1647
+slice 0, MF IBM GC: start: VALUE of one of two items in it; gifts: whole, and a part of it again; sender: item in a circle	-	graph	one of the names	not all known: none	the same	model, checked against every order (model.log)	CALLS-1624, CALLS-1647, GRF-137
+slice 0, MF IBM GC: start: VALUE of one of two items in it; gifts: whole, and a part of it again; sender: item in a circle	-	index: export, find	one of the names	not all known: none	the same	model, checked against every order (model.log)	CALLS-1624, CALLS-1647, CALLS-1620
+slice 0, MF IBM GC: start: no VALUE; gifts: whole; sender: literal	-	check, lint, data flow, editor	one of the names	known: SUBB	the same	model, checked against every order (model.log)	CALLS-1603, CALLS-1615
+slice 0, MF IBM GC: start: no VALUE; gifts: whole; sender: literal	-	graph	one of the names	known: SUBB	the same	model, checked against every order (model.log)	CALLS-1603, CALLS-1615, GRF-137
+slice 0, MF IBM GC: start: no VALUE; gifts: whole; sender: literal	-	index: export, find	one of the names	known: SUBB	the same	model, checked against every order (model.log)	CALLS-1603, CALLS-1615, CALLS-1620
+slice 0, MF IBM GC: start: no VALUE; gifts: whole; sender: item	-	check, lint, data flow, editor	one of the names	known: SUBB	the same	model, checked against every order (model.log)	CALLS-1603, CALLS-1605, CALLS-1628, CALLS-1615
+slice 0, MF IBM GC: start: no VALUE; gifts: whole; sender: item	-	graph	one of the names	known: SUBB	the same	model, checked against every order (model.log)	CALLS-1603, CALLS-1605, CALLS-1628, CALLS-1615, GRF-137
+slice 0, MF IBM GC: start: no VALUE; gifts: whole; sender: item	-	index: export, find	one of the names	known: SUBB	the same	model, checked against every order (model.log)	CALLS-1603, CALLS-1605, CALLS-1628, CALLS-1615, CALLS-1620
+slice 0, MF IBM GC: start: no VALUE; gifts: whole; sender: item in a circle	-	check, lint, data flow, editor	one of the names	known: none	the same	model, checked against every order (model.log)	CALLS-1651, CALLS-1615
+slice 0, MF IBM GC: start: no VALUE; gifts: whole; sender: item in a circle	-	graph	one of the names	known: none	the same	model, checked against every order (model.log)	CALLS-1651, CALLS-1615, GRF-137
+slice 0, MF IBM GC: start: no VALUE; gifts: whole; sender: item in a circle	-	index: export, find	one of the names	known: none	the same	model, checked against every order (model.log)	CALLS-1651, CALLS-1615, CALLS-1620
+slice 0, MF IBM GC: start: no VALUE; gifts: part; sender: literal	-	check, lint, data flow, editor	one of the names	not all known: none	the same	model, checked against every order (model.log)	CALLS-1615, CALLS-1615
+slice 0, MF IBM GC: start: no VALUE; gifts: part; sender: literal	-	graph	one of the names	not all known: none	the same	model, checked against every order (model.log)	CALLS-1615, CALLS-1615, GRF-137
+slice 0, MF IBM GC: start: no VALUE; gifts: part; sender: literal	-	index: export, find	one of the names	not all known: none	the same	model, checked against every order (model.log)	CALLS-1615, CALLS-1615, CALLS-1620
+slice 0, MF IBM GC: start: no VALUE; gifts: part; sender: item	-	check, lint, data flow, editor	one of the names	not all known: none	the same	model, checked against every order (model.log)	CALLS-1615, CALLS-1605, CALLS-1628, CALLS-1615
+slice 0, MF IBM GC: start: no VALUE; gifts: part; sender: item	-	graph	one of the names	not all known: none	the same	model, checked against every order (model.log)	CALLS-1615, CALLS-1605, CALLS-1628, CALLS-1615, GRF-137
+slice 0, MF IBM GC: start: no VALUE; gifts: part; sender: item	-	index: export, find	one of the names	not all known: none	the same	model, checked against every order (model.log)	CALLS-1615, CALLS-1605, CALLS-1628, CALLS-1615, CALLS-1620
+slice 0, MF IBM GC: start: no VALUE; gifts: part; sender: item in a circle	-	check, lint, data flow, editor	one of the names	not all known: none	the same	model, checked against every order (model.log)	CALLS-1624, CALLS-1615
+slice 0, MF IBM GC: start: no VALUE; gifts: part; sender: item in a circle	-	graph	one of the names	not all known: none	the same	model, checked against every order (model.log)	CALLS-1624, CALLS-1615, GRF-137
+slice 0, MF IBM GC: start: no VALUE; gifts: part; sender: item in a circle	-	index: export, find	one of the names	not all known: none	the same	model, checked against every order (model.log)	CALLS-1624, CALLS-1615, CALLS-1620
+slice 0, MF IBM GC: start: no VALUE; gifts: part which changes nothing; sender: literal	-	check, lint, data flow, editor	one of the names	not all known: none	the same	model, checked against every order (model.log)	CALLS-1615, CALLS-1615
+slice 0, MF IBM GC: start: no VALUE; gifts: part which changes nothing; sender: literal	-	graph	one of the names	not all known: none	the same	model, checked against every order (model.log)	CALLS-1615, CALLS-1615, GRF-137
+slice 0, MF IBM GC: start: no VALUE; gifts: part which changes nothing; sender: literal	-	index: export, find	one of the names	not all known: none	the same	model, checked against every order (model.log)	CALLS-1615, CALLS-1615, CALLS-1620
+slice 0, MF IBM GC: start: no VALUE; gifts: part which changes nothing; sender: item	-	check, lint, data flow, editor	one of the names	not all known: none	the same	model, checked against every order (model.log)	CALLS-1615, CALLS-1605, CALLS-1628, CALLS-1615
+slice 0, MF IBM GC: start: no VALUE; gifts: part which changes nothing; sender: item	-	graph	one of the names	not all known: none	the same	model, checked against every order (model.log)	CALLS-1615, CALLS-1605, CALLS-1628, CALLS-1615, GRF-137
+slice 0, MF IBM GC: start: no VALUE; gifts: part which changes nothing; sender: item	-	index: export, find	one of the names	not all known: none	the same	model, checked against every order (model.log)	CALLS-1615, CALLS-1605, CALLS-1628, CALLS-1615, CALLS-1620
+slice 0, MF IBM GC: start: no VALUE; gifts: part which changes nothing; sender: item in a circle	-	check, lint, data flow, editor	one of the names	not all known: none	the same	model, checked against every order (model.log)	CALLS-1624, CALLS-1615
+slice 0, MF IBM GC: start: no VALUE; gifts: part which changes nothing; sender: item in a circle	-	graph	one of the names	not all known: none	the same	model, checked against every order (model.log)	CALLS-1624, CALLS-1615, GRF-137
+slice 0, MF IBM GC: start: no VALUE; gifts: part which changes nothing; sender: item in a circle	-	index: export, find	one of the names	not all known: none	the same	model, checked against every order (model.log)	CALLS-1624, CALLS-1615, CALLS-1620
+slice 0, MF IBM GC: start: no VALUE; gifts: two values, one place; sender: literal	-	check, lint, data flow, editor	one of the names	not all known: none	the same	model, checked against every order (model.log)	CALLS-1615, CALLS-1615
+slice 0, MF IBM GC: start: no VALUE; gifts: two values, one place; sender: literal	-	graph	one of the names	not all known: none	the same	model, checked against every order (model.log)	CALLS-1615, CALLS-1615, GRF-137
+slice 0, MF IBM GC: start: no VALUE; gifts: two values, one place; sender: literal	-	index: export, find	one of the names	not all known: none	the same	model, checked against every order (model.log)	CALLS-1615, CALLS-1615, CALLS-1620
+slice 0, MF IBM GC: start: no VALUE; gifts: two values, one place; sender: item	-	check, lint, data flow, editor	one of the names	not all known: none	the same	model, checked against every order (model.log)	CALLS-1615, CALLS-1605, CALLS-1628, CALLS-1615
+slice 0, MF IBM GC: start: no VALUE; gifts: two values, one place; sender: item	-	graph	one of the names	not all known: none	the same	model, checked against every order (model.log)	CALLS-1615, CALLS-1605, CALLS-1628, CALLS-1615, GRF-137
+slice 0, MF IBM GC: start: no VALUE; gifts: two values, one place; sender: item	-	index: export, find	one of the names	not all known: none	the same	model, checked against every order (model.log)	CALLS-1615, CALLS-1605, CALLS-1628, CALLS-1615, CALLS-1620
+slice 0, MF IBM GC: start: no VALUE; gifts: two values, one place; sender: item in a circle	-	check, lint, data flow, editor	one of the names	not all known: none	the same	model, checked against every order (model.log)	CALLS-1624, CALLS-1615
+slice 0, MF IBM GC: start: no VALUE; gifts: two values, one place; sender: item in a circle	-	graph	one of the names	not all known: none	the same	model, checked against every order (model.log)	CALLS-1624, CALLS-1615, GRF-137
+slice 0, MF IBM GC: start: no VALUE; gifts: two values, one place; sender: item in a circle	-	index: export, find	one of the names	not all known: none	the same	model, checked against every order (model.log)	CALLS-1624, CALLS-1615, CALLS-1620
+slice 0, MF IBM GC: start: no VALUE; gifts: two places; sender: literal	-	check, lint, data flow, editor	one of the names	known: SUBB	the same	model, checked against every order (model.log)	CALLS-1649, CALLS-1615
+slice 0, MF IBM GC: start: no VALUE; gifts: two places; sender: literal	-	graph	one of the names	known: SUBB	the same	model, checked against every order (model.log)	CALLS-1649, CALLS-1615, GRF-137
+slice 0, MF IBM GC: start: no VALUE; gifts: two places; sender: literal	-	index: export, find	one of the names	known: SUBB	the same	model, checked against every order (model.log)	CALLS-1649, CALLS-1615, CALLS-1620
+slice 0, MF IBM GC: start: no VALUE; gifts: two places; sender: item	-	check, lint, data flow, editor	one of the names	known: SUBB	the same	model, checked against every order (model.log)	CALLS-1649, CALLS-1605, CALLS-1628, CALLS-1615
+slice 0, MF IBM GC: start: no VALUE; gifts: two places; sender: item	-	graph	one of the names	known: SUBB	the same	model, checked against every order (model.log)	CALLS-1649, CALLS-1605, CALLS-1628, CALLS-1615, GRF-137
+slice 0, MF IBM GC: start: no VALUE; gifts: two places; sender: item	-	index: export, find	one of the names	known: SUBB	the same	model, checked against every order (model.log)	CALLS-1649, CALLS-1605, CALLS-1628, CALLS-1615, CALLS-1620
+slice 0, MF IBM GC: start: no VALUE; gifts: two places; sender: item in a circle	-	check, lint, data flow, editor	one of the names	not all known: none	the same	model, checked against every order (model.log)	CALLS-1624, CALLS-1615
+slice 0, MF IBM GC: start: no VALUE; gifts: two places; sender: item in a circle	-	graph	one of the names	not all known: none	the same	model, checked against every order (model.log)	CALLS-1624, CALLS-1615, GRF-137
+slice 0, MF IBM GC: start: no VALUE; gifts: two places; sender: item in a circle	-	index: export, find	one of the names	not all known: none	the same	model, checked against every order (model.log)	CALLS-1624, CALLS-1615, CALLS-1620
+slice 0, MF IBM GC: start: no VALUE; gifts: places with a common byte; sender: literal	-	check, lint, data flow, editor	one of the names	not all known: none	the same	model, checked against every order (model.log)	CALLS-1625, CALLS-1615
+slice 0, MF IBM GC: start: no VALUE; gifts: places with a common byte; sender: literal	-	graph	one of the names	not all known: none	the same	model, checked against every order (model.log)	CALLS-1625, CALLS-1615, GRF-137
+slice 0, MF IBM GC: start: no VALUE; gifts: places with a common byte; sender: literal	-	index: export, find	one of the names	not all known: none	the same	model, checked against every order (model.log)	CALLS-1625, CALLS-1615, CALLS-1620
+slice 0, MF IBM GC: start: no VALUE; gifts: places with a common byte; sender: item	-	check, lint, data flow, editor	one of the names	not all known: none	the same	model, checked against every order (model.log)	CALLS-1625, CALLS-1605, CALLS-1628, CALLS-1615
+slice 0, MF IBM GC: start: no VALUE; gifts: places with a common byte; sender: item	-	graph	one of the names	not all known: none	the same	model, checked against every order (model.log)	CALLS-1625, CALLS-1605, CALLS-1628, CALLS-1615, GRF-137
+slice 0, MF IBM GC: start: no VALUE; gifts: places with a common byte; sender: item	-	index: export, find	one of the names	not all known: none	the same	model, checked against every order (model.log)	CALLS-1625, CALLS-1605, CALLS-1628, CALLS-1615, CALLS-1620
+slice 0, MF IBM GC: start: no VALUE; gifts: places with a common byte; sender: item in a circle	-	check, lint, data flow, editor	one of the names	not all known: none	the same	model, checked against every order (model.log)	CALLS-1624, CALLS-1615
+slice 0, MF IBM GC: start: no VALUE; gifts: places with a common byte; sender: item in a circle	-	graph	one of the names	not all known: none	the same	model, checked against every order (model.log)	CALLS-1624, CALLS-1615, GRF-137
+slice 0, MF IBM GC: start: no VALUE; gifts: places with a common byte; sender: item in a circle	-	index: export, find	one of the names	not all known: none	the same	model, checked against every order (model.log)	CALLS-1624, CALLS-1615, CALLS-1620
+slice 0, MF IBM GC: start: no VALUE; gifts: whole and part; sender: literal	-	check, lint, data flow, editor	one of the names	not all known: SUBC	the same	model, checked against every order (model.log)	CALLS-1612, CALLS-1629, CALLS-1615
+slice 0, MF IBM GC: start: no VALUE; gifts: whole and part; sender: literal	-	graph	one of the names	not all known: SUBC	the same	model, checked against every order (model.log)	CALLS-1612, CALLS-1629, CALLS-1615, GRF-137
+slice 0, MF IBM GC: start: no VALUE; gifts: whole and part; sender: literal	-	index: export, find	one of the names	not all known: SUBC	the same	model, checked against every order (model.log)	CALLS-1612, CALLS-1629, CALLS-1615, CALLS-1620
+slice 0, MF IBM GC: start: no VALUE; gifts: whole and part; sender: item	-	check, lint, data flow, editor	one of the names	not all known: SUBC	the same	model, checked against every order (model.log)	CALLS-1612, CALLS-1629, CALLS-1605, CALLS-1628, CALLS-1615
+slice 0, MF IBM GC: start: no VALUE; gifts: whole and part; sender: item	-	graph	one of the names	not all known: SUBC	the same	model, checked against every order (model.log)	CALLS-1612, CALLS-1629, CALLS-1605, CALLS-1628, CALLS-1615, GRF-137
+slice 0, MF IBM GC: start: no VALUE; gifts: whole and part; sender: item	-	index: export, find	one of the names	not all known: SUBC	the same	model, checked against every order (model.log)	CALLS-1612, CALLS-1629, CALLS-1605, CALLS-1628, CALLS-1615, CALLS-1620
+slice 0, MF IBM GC: start: no VALUE; gifts: whole and part; sender: item in a circle	-	check, lint, data flow, editor	one of the names	not all known: none	the same	model, checked against every order (model.log)	CALLS-1624, CALLS-1615
+slice 0, MF IBM GC: start: no VALUE; gifts: whole and part; sender: item in a circle	-	graph	one of the names	not all known: none	the same	model, checked against every order (model.log)	CALLS-1624, CALLS-1615, GRF-137
+slice 0, MF IBM GC: start: no VALUE; gifts: whole and part; sender: item in a circle	-	index: export, find	one of the names	not all known: none	the same	model, checked against every order (model.log)	CALLS-1624, CALLS-1615, CALLS-1620
+slice 0, MF IBM GC: start: no VALUE; gifts: whole, and a part of it again; sender: literal	-	check, lint, data flow, editor	one of the names	known: SUBB	the same	model, checked against every order (model.log)	CALLS-1613, CALLS-1615
+slice 0, MF IBM GC: start: no VALUE; gifts: whole, and a part of it again; sender: literal	-	graph	one of the names	known: SUBB	the same	model, checked against every order (model.log)	CALLS-1613, CALLS-1615, GRF-137
+slice 0, MF IBM GC: start: no VALUE; gifts: whole, and a part of it again; sender: literal	-	index: export, find	one of the names	known: SUBB	the same	model, checked against every order (model.log)	CALLS-1613, CALLS-1615, CALLS-1620
+slice 0, MF IBM GC: start: no VALUE; gifts: whole, and a part of it again; sender: item	-	check, lint, data flow, editor	one of the names	known: SUBB	the same	model, checked against every order (model.log)	CALLS-1613, CALLS-1605, CALLS-1628, CALLS-1615
+slice 0, MF IBM GC: start: no VALUE; gifts: whole, and a part of it again; sender: item	-	graph	one of the names	known: SUBB	the same	model, checked against every order (model.log)	CALLS-1613, CALLS-1605, CALLS-1628, CALLS-1615, GRF-137
+slice 0, MF IBM GC: start: no VALUE; gifts: whole, and a part of it again; sender: item	-	index: export, find	one of the names	known: SUBB	the same	model, checked against every order (model.log)	CALLS-1613, CALLS-1605, CALLS-1628, CALLS-1615, CALLS-1620
+slice 0, MF IBM GC: start: no VALUE; gifts: whole, and a part of it again; sender: item in a circle	-	check, lint, data flow, editor	one of the names	not all known: none	the same	model, checked against every order (model.log)	CALLS-1624, CALLS-1615
+slice 0, MF IBM GC: start: no VALUE; gifts: whole, and a part of it again; sender: item in a circle	-	graph	one of the names	not all known: none	the same	model, checked against every order (model.log)	CALLS-1624, CALLS-1615, GRF-137
+slice 0, MF IBM GC: start: no VALUE; gifts: whole, and a part of it again; sender: item in a circle	-	index: export, find	one of the names	not all known: none	the same	model, checked against every order (model.log)	CALLS-1624, CALLS-1615, CALLS-1620

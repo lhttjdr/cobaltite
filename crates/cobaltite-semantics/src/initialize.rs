@@ -46,7 +46,7 @@ pub fn initialized(p: &Program, item: ItemId, statement: &Rc<Tree>) -> Vec<(Item
             Is::No => {}
         }
         // Whether they are set depends on the level and on INITPTR (HRLHLHPDF90B).
-        let is_address = matches!(of.usage, Usage::Pointer | Usage::ProcedurePointer | Usage::ObjectReference | Usage::Other(_));
+        let is_address = matches!(of.usage, Usage::Pointer | Usage::ProcedurePointer | Usage::ObjectReference | Usage::Other(_)) && !p.is_number(i);
         match has_default {
             true if is_address => Is::Maybe,
             true => Is::Yes,
@@ -87,6 +87,8 @@ fn is_of(p: &Program, item: ItemId, names: &[String]) -> Is {
         Usage::Pointer | Usage::ProcedurePointer | Usage::ObjectReference => return may(&["DATA-POINTER", "PROGRAM-POINTER", "FUNCTION-POINTER", "OBJECT-REFERENCE"]),
         Usage::Bit => return sure("BOOLEAN"),
         Usage::Index => return Is::No,
+        // `BINARY-LONG`, and `PIC X(2) COMP-X` of Micro Focus, whose picture has no digits.
+        _ if of.picture.as_ref().is_none_or(|x| x.category == Category::Alphanumeric) && p.is_number(item) => return sure("NUMERIC"),
         Usage::Other(_) => return Is::Maybe,
         _ => {}
     }

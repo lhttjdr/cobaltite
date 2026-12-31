@@ -163,5 +163,7 @@ storage = "measured"
 "types.constant-signs" = "measured"
 "calls.null-arguments" = "measured"
 run = "measured"
+# The value is not what cobc 3.2 does: see GC-run.toml.
+"run.sign-of-zero" = "open"
 move = "measured"
 compare = "measured"

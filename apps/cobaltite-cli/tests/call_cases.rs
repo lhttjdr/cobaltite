@@ -4,11 +4,15 @@
 //!
 //! `linkage_part_cases.txt` has those of `design/cases/mf-linkage-parts.tsv` in the same form: parts of items of LINKAGE which go
 //! beyond their end. `address_cases.txt` has more programs of the rows on the address of an item which a parameter redefines: `calls-1114-group`
-//! is one of CALLS-1114, whose first one is in `call_cases.txt`.
+//! is one of CALLS-1114, whose first one is in `call_cases.txt`. `shared_storage_cases.txt` has those of `design/cases/shared-storage.tsv`,
+//! each for Micro Focus and IBM; `-reached` is the same program where the statement comes to the operand which is not there.
+//! `string_turn_cases.txt` has those on operands of STRING and UNSTRING which are not there: `calls-1720-mf` is CALLS-1720 for Micro Focus.
+//! `mixed_dialects_cases.txt` has those with programs of two dialects: `called IBM` behind the dialect is that of the files in `sub`, which a
 //!
 //! A case starts with `=== <id> <what it is> (<page>)`; `calls-012` is the row CALLS-012 of the table. The line after it has the status (`stops`: any but that of a program which ended
 //! well; with `windows` behind it that of Windows, which takes all of the number, where the others keep its low 8 bits), the dialect, and for compiled programs and Java `yes`, `no` (refused there, not yet, with the words of `--- not yet`: `not_yet/mod.rs`) or `wrong` (a known defect,
 //! `defect` in the table: what the case has is what the page tells, and the test fails when that way does it; who corrects it writes `yes`)
+//! `stops` is such a defect whose run stops, with the words of `--- not yet (<way>)`,
 //! or `open` (`unsettled` in the table: not run here). `run` can have them too, and is `yes` without. `unspecified URR061` is a point of
 //! `docs/unspecified-behaviour.md` which stops the program by default: each way is run so first, and then with the point accepted,
 //! which is what the case has; with several, as `UCA078,UCA067`, the first one stops it by default, and all are accepted then. A line `*>file <name>` starts another file, given to the command after the first.
@@ -33,6 +37,9 @@ struct Case {
     /// Both statuses as the row tells them, where that of Windows is another one: `status 7 (Windows: 263)`.
     on_both: Option<String>,
     dialect: String,
+    /// The dialect of the files in `sub`, where that is another one, and their rule file.
+    called: Option<String>,
+    rules: Option<String>,
     run: String,
     compiled: String,
     java: String,
@@ -66,6 +73,8 @@ fn cases(file: &str) -> Vec<Case> {
             },
             on_both: facts.contains(&"windows").then(|| format!("status {} (Windows: {})", fact("status"), fact("windows"))),
             dialect: fact("dialect"),
+            called: facts.contains(&"called").then(|| fact("called")),
+            rules: facts.contains(&"rules").then(|| fact("rules")),
             run: if facts.contains(&"run") { fact("run") } else { "yes".to_string() },
             compiled: fact("compiled"),
             java: fact("java"),
@@ -131,8 +140,8 @@ fn table_and_cases() {
 /// What is wrong with what a program did, by the mark of its case.
 fn compared(case: &Case, how: &str, mark: &str, o: &Output, accepts: bool) -> Option<String> {
     match (mark, fits(case, how, o, accepts)) {
-        ("wrong", true) => Some(format!("{how}: right now; write `yes` in the case and change its row in the table")),
-        ("wrong", false) | (_, true) => None,
+        ("wrong" | "stops", true) => Some(format!("{how}: right now; write `yes` in the case and change its row in the table")),
+        ("wrong" | "stops", false) | (_, true) => None,
         (_, false) => Some(format!("{how}: {}", shown(o))),
     }
 }
@@ -156,6 +165,9 @@ fn fits(case: &Case, way: &str, o: &Output, accepts: bool) -> bool {
     let errors = String::from_utf8_lossy(&o.stderr);
     // Java does not name the record (`three_ways/messages.tsv`).
     let is_told = |t: &String| errors.contains(t.as_str()) || way == "java" && t.split_once(" is used, but ").is_some_and(|(_, why)| errors.contains(&format!("a record is used, but {why}")));
+    // Nor which of the items of a line with several subscripts it is.
+    let is_one_of = |t: &String| way == "java" && t.strip_prefix("a subscript of ").and_then(|t| t.split_once(" is ")).is_some_and(|(name, why)| errors.lines().filter_map(|l| l.split_once("a subscript of ")).filter_map(|(_, l)| l.split_once(" is ")).any(|(names, w)| w == why && names.split(" or ").any(|n| n == name)));
+    let is_told = |t: &String| is_told(t) || is_one_of(t);
     is_status && out.trim_end_matches('\n') == case.out && case.told.as_ref().is_none_or(is_told)
 }
 
@@ -188,6 +200,19 @@ fn linkage_part_cases() {
     all_ways("linkage_part_cases.txt", 60);
 }
 
+/// [IBM, MF] A statement stops for two operands which share storage only if both are there, and an operand which is not there is told only
+/// if the statement comes to it: the rows of design/cases/shared-storage.tsv which name this test (HRLHLHDPF60RU031; Enterprise COBOL 6.4
+/// Language Reference, PDF p. 327, for STRING p. 487).
+#[test]
+fn shared_storage_cases() {
+    let table = fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../design/cases/shared-storage.tsv")).unwrap();
+    let named: Vec<&str> = table.lines().filter(|l| l.contains("call_cases.rs::shared_storage_cases")).map(|l| l.split('\t').next().unwrap()).collect();
+    let rows: Vec<String> = cases("shared_storage_cases.txt").iter().map(|c| c.title[..7].to_uppercase()).collect();
+    let wrong: Vec<&str> = rows.iter().map(String::as_str).filter(|r| !named.contains(r)).chain(named.iter().copied().filter(|n| !rows.iter().any(|r| r == n))).collect();
+    assert!(wrong.is_empty(), "only in the cases or only in the table: {wrong:?}");
+    all_ways("shared_storage_cases.txt", 50);
+}
+
 /// [IBM, MF] More programs on the address of an item which a parameter redefines (Enterprise COBOL 6.4 Language Reference, pp. 261,
 /// 264; HRLHLHPDF40K, HRLHLHPDFC03): groups, tables, the other dialect, one argument or two. Each belongs to a row which names this test.
 #[test]
@@ -212,6 +237,29 @@ fn each_has_its_row(file: &str, test: &str) {
 fn name_letters_cases() {
     each_has_its_row("name_letters_cases.txt", "call_cases.rs::name_letters_cases");
     all_ways("name_letters_cases.txt", 10);
+}
+
+/// STRING and UNSTRING ask whether an operand is there when they come to it: behind an overflow, for a receiver without a piece and with a
+/// POINTER which is not in the text they go on (HRLHLHPDFC07, HRLHLHPDFC0B; Enterprise COBOL 6.4 Language Reference, pp. 459, 460 and
+/// 468; X3.23-1985, VI-133 and VI-138). `calls-1727-a-mf` is one of CALLS-1727, where the statement comes to the operand and the run stops.
+/// Each belongs to a row which names this test.
+#[test]
+fn string_turn_cases() {
+    each_has_its_row("string_turn_cases.txt", "call_cases.rs::string_turn_cases");
+    all_ways("string_turn_cases.txt", 95);
+    // The guide has the message with which Java stops, not yet, for characters which are not known (CALLS-1730).
+    for page in [include_str!("../../../docs/using/string-subscripts.md"), include_str!("../../../docs/zh/using/string-subscripts.md"), include_str!("../../../docs/ja/using/string-subscripts.md")] {
+        assert!(page.contains("`B is used, but what is in it is not known`") && page.contains("`the result of the function is used, but what is in it is not known`") && page.contains("`STRING FUNCTION TRIM(B) DELIMITED BY SIZE INTO R POINTER P`") && page.contains("`STRING W DELIMITED BY SIZE B DELIMITED BY SIZE INTO A`") && page.contains("`UNSTRING W DELIMITED BY \",\" INTO A T`") && page.contains("`IF P > 0`"));
+    }
+}
+
+/// A program calls one of another dialect without RETURNING: RETURN-CODE goes to it as a number ("set to the value of the RETURN-CODE special
+/// register in the called program", Enterprise COBOL 6.4 Language Reference, p. 24), and one of Micro Focus stops at the CALL of a program
+/// without a system area (HRLHLHPDF804). `calls-1740-a` is one of CALLS-1740. Each belongs to a row which names this test.
+#[test]
+fn mixed_dialects_cases() {
+    each_has_its_row("mixed_dialects_cases.txt", "call_cases.rs::mixed_dialects_cases");
+    all_ways("mixed_dialects_cases.txt", 50);
 }
 
 /// Each case of a file, of which there are more than `least`, in each way.
@@ -242,21 +290,26 @@ fn all_ways(file: &str, least: usize) {
     }
     let cobaltite = |command: &str, case: &Case, folder: &Path, accepts: bool| {
         let mut c = Command::new(env!("CARGO_BIN_EXE_cobaltite"));
-        c.arg(command).args(["--format", "FREE", "--dialect"]).arg(&case.dialect);
+        c.arg(command);
+        match case.called {
+            Some(_) => c.args(["--project", ".."]),
+            None => c.args(["--format", "FREE", "--dialect"]).arg(&case.dialect),
+        };
         // A release, as MF:SX-2.2, whose storage pages were not read runs only with storage rules given.
-        if case.dialect == "MF" || case.dialect.starts_with("MF:") {
+        if case.called.is_none() && (case.dialect == "MF" || case.dialect.starts_with("MF:")) {
             c.arg("--rules").arg(&rules);
         }
         for code in case.unspecified.iter().filter(|_| accepts) {
             c.args(["--unspecified", &format!("{code}=unguaranteed")]);
         }
-        c.arg("../m.cbl").args(case.others.iter().map(|(name, _)| format!("../{name}"))).current_dir(folder).stdin(Stdio::null());
+        let others = case.others.iter().filter(|(name, _)| !name.ends_with(".toml"));
+        c.arg("../m.cbl").args(others.map(|(name, _)| format!("../{name}"))).current_dir(folder).stdin(Stdio::null());
         c
     };
     // The runtime of Java is the same for all: it is compiled once, from the first case which writes files. A part which
     // that case has no use for, as CobolSort, is compiled with the case which has it.
     let is_runtime = |name: &str| ["Cobol", "Functions.java", "HexFloat.java", "Unspecified.java"].iter().any(|r| name.starts_with(r));
-    let with_files = cases.iter().chain(&more).find(|c| c.java == "yes" && c.told.is_none() && c.source.contains("file-control")).expect("a case with files");
+    let with_files = cases.iter().chain(&more).find(|c| c.java == "yes" && c.called.is_none() && c.told.is_none() && c.source.contains("file-control")).expect("a case with files");
     let folder = runtime.join("j");
     fs::create_dir_all(&folder).unwrap();
     fs::write(runtime.join("m.cbl"), &with_files.source).unwrap();
@@ -279,6 +332,8 @@ fn all_ways(file: &str, least: usize) {
         let mut wrong = Vec::new();
         // A refusal which is what the case has is `yes`.
         let holds = |way: &str, o: &Output| fits(case, way, o, true).then(|| format!("{way}, which is no in the case, holds"));
+        // A known defect whose words the case has.
+        let stops = |way: &str, mark: &str, o: &Output| if mark == "stops" { not_yet.stops_otherwise(case.title.split(' ').next().unwrap(), way, o) } else { None };
         // By default a way which refuses the program anyway can tell the point first.
         let refused = |way: &str, o: &Output, accepts: bool| {
             let is_point = !accepts && fits(case, way, o, false);
@@ -287,6 +342,13 @@ fn all_ways(file: &str, least: usize) {
         let here = work.join(case.title.split(' ').next().unwrap());
         fs::create_dir_all(&here).unwrap();
         fs::write(here.join("m.cbl"), &case.source).unwrap();
+        if let Some(called) = &case.called {
+            fs::create_dir_all(here.join("sub")).unwrap();
+            let rules = case.rules.as_ref().map_or(String::new(), |r| format!("rules = [\"{r}\"]\n"));
+            let (own, called) = (case.dialect.to_lowercase(), called.to_lowercase());
+            let project = format!("[source]\nformat = \"free\"\ndialect = \"{own}\"\n[[override]]\nfiles = \"sub/**\"\ndialect = \"{called}\"\n{rules}");
+            fs::write(here.join("cobaltite.toml"), project).unwrap();
+        }
         case.others.iter().for_each(|(name, text)| fs::write(here.join(name), text).unwrap());
         let levels: &[bool] = if !case.unspecified.is_empty() { &[false, true] } else { &[true] };
         for &accepts in levels {
@@ -302,6 +364,7 @@ fn all_ways(file: &str, least: usize) {
                     wrong.extend(refused("compiled", &ran, accepts));
                 } else {
                     wrong.extend(compared(case, "compiled", &case.compiled, &ran, accepts));
+                    wrong.extend(stops("compiled", &case.compiled, &ran));
                 }
             }
             let made = cobaltite("java", case, &java, accepts).args(["-o", "."]).output().unwrap();
@@ -320,6 +383,7 @@ fn all_ways(file: &str, least: usize) {
                     made
                 };
                 wrong.extend(compared(case, "java", &case.java, &ran, accepts));
+                wrong.extend(stops("java", &case.java, &ran));
             }
         }
         (!wrong.is_empty()).then(|| format!("{}\n{}", case.title, wrong.join("\n")))
@@ -344,4 +408,144 @@ fn the_guide_on_move_measured() {
         assert_eq!(programs, expected.map(|c| c.source.as_str()));
         assert!(expected.iter().flat_map(|c| c.out.lines()).all(|line| page.contains(&format!("`{line}`"))));
     }
+}
+
+/// The last program of docs/using/returning.md, the same in the three languages: the item after RETURNING is the storage of the one of the
+/// header (HRLHLHDPF602), so without an address the program called writes no file, in each way. With the remedy of the page it does.
+#[test]
+fn a_program_called_does_nothing_without_an_address_for_returning_hrlhlhdpf602() {
+    let pages = [include_str!("../../../docs/using/returning.md"), include_str!("../../../docs/zh/using/returning.md"), include_str!("../../../docs/ja/using/returning.md")];
+    let program = |page: &str| page.replace('\r', "").rsplit_once("```cobol\n").unwrap().1.split_once("```").unwrap().0.to_string();
+    let source = program(pages[0]);
+    let (old, new) = ("SET ADDRESS OF L TO NULL", "SET ADDRESS OF L TO ADDRESS OF W");
+    for page in pages {
+        assert!(program(page) == source && ["`L is used, but it has no address`", "`SET ADDRESS OF L TO ADDRESS OF W`", "`TO NULL`", "`007`"].iter().all(|t| page.contains(t)));
+    }
+    assert!(source.contains(old));
+    let options = native::options();
+    if let Err(why) = &options {
+        eprintln!("Skipped: compiled programs: {why}.");
+    }
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("returning-address-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&work);
+    // An item with storage of its own, in an area as its address is taken, needs no look: its Java stays short.
+    let look = "Cobol.behind(";
+    fs::create_dir_all(&work).unwrap();
+    fs::write(work.join("own.cbl"), source.replace(old, new).replace("RETURNING L.", "RETURNING W.")).unwrap();
+    let made = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(["java", "--dialect", "MF", "-o", "own", "own.cbl"]).current_dir(&work).output().unwrap();
+    assert!(made.status.success() && !fs::read_to_string(work.join("own/Main.java")).unwrap().contains(look), "{}", shown(&made));
+    for (name, source, is_there) in [("without", source.clone(), false), ("with", source.replace(old, new), true)] {
+        let folders = ["run", "compiled", "java"].map(|w| work.join(name).join(w));
+        folders.iter().for_each(|f| fs::create_dir_all(f).unwrap());
+        fs::write(work.join(name).join("m.cbl"), source).unwrap();
+        let cobaltite = |command: &str, folder: &Path| {
+            let mut c = Command::new(env!("CARGO_BIN_EXE_cobaltite"));
+            c.args([command, "--dialect", "MF", "../m.cbl"]).current_dir(folder).stdin(Stdio::null());
+            c
+        };
+        let mut all = vec![(0, cobaltite("run", &folders[0]).output().unwrap())];
+        if let Ok(options) = &options {
+            let made = cobaltite("compile", &folders[1]).args(*options).args(["-o", "program"]).output().unwrap();
+            assert!(made.status.success(), "{}", shown(&made));
+            all.push((1, Command::new(folders[1].join("program")).current_dir(&folders[1]).stdin(Stdio::null()).output().unwrap()));
+        }
+        let made = cobaltite("java", &folders[2]).args(["-o", "."]).output().unwrap();
+        assert!(made.status.success(), "{}", shown(&made));
+        assert!(fs::read_to_string(folders[2].join("Main.java")).unwrap().contains(look), "{name}");
+        let files: Vec<String> = fs::read_dir(&folders[2]).unwrap().flatten().filter_map(|e| e.file_name().into_string().ok()).filter(|n| n.ends_with(".java")).collect();
+        let made = javac(&folders[2], None, &files);
+        assert!(made.status.success(), "{}", shown(&made));
+        all.push((2, Command::new("java").args(["-XX:TieredStopAtLevel=1", "-XX:+UseSerialGC", "-XX:-UsePerfData", "-cp", ".", "Main"]).current_dir(&folders[2]).stdin(Stdio::null()).output().unwrap()));
+        for (way, o) in all {
+            let text = shown(&o);
+            assert_eq!(o.status.success(), is_there, "{way}: {text}");
+            assert_eq!(String::from_utf8_lossy(&o.stdout).trim_end(), if is_there { "007" } else { "" }, "{way}: {text}");
+            assert_eq!(folders[way].join("number.dat").exists(), is_there, "{way}: {text}");
+            assert!(is_there || text.contains("L is used, but it has no address"), "{way}: {text}");
+        }
+    }
+    fs::remove_dir_all(&work).unwrap();
+}
+
+/// The section of docs/using/calls.md on RETURN-CODE of a program of another dialect, the same programs in the three languages (Enterprise
+/// COBOL 6.4 Language Reference, p. 24; HRLHLHPDF804): each way shows what the page has, the CALL without RETURNING stops with its message,
+/// its remedy runs, and a caller of Micro Focus stops at the CALL.
+#[test]
+fn the_guide_on_return_code_of_another_dialect() {
+    let pages = [include_str!("../../../docs/using/calls.md"), include_str!("../../../docs/zh/using/calls.md"), include_str!("../../../docs/ja/using/calls.md")];
+    let [english, chinese, japanese] = pages.map(|page| {
+        let page = page.replace('\r', "");
+        let part = page.split_once("<a id=\"return-code-of-a-program-of-another-dialect\"></a>\n").expect("the section").1;
+        let part = part.split("\n## ").next().unwrap();
+        part.split("```").skip(1).step_by(2).map(|b| b.split_once('\n').unwrap().1.to_string()).collect::<Vec<_>>()
+    });
+    assert_eq!((&english, &english), (&chinese, &japanese));
+    let [project, orders, stock, shown_by_orders, asks, price, stops, remedy, no_area] = &english[..] else { panic!("{english:?}") };
+    let results = [include_str!("../../../docs/using/other-results.md"), include_str!("../../../docs/zh/using/other-results.md"), include_str!("../../../docs/ja/using/other-results.md")];
+    let named = ["`the size of the system area of … is not known`", "`… has RETURNING in its header, and is called without it`"];
+    assert!(results.iter().all(|page| named.iter().all(|words| page.contains(words))));
+    let options = native::options();
+    if let Err(why) = &options {
+        eprintln!("Skipped: compiled programs: {why}.");
+    }
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("guide-return-code-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&work);
+    // What each way does; compile and java which refuse the programs give that.
+    let ways = |name: &str, project: &str, files: [(&str, &str); 2]| {
+        let here = work.join(name);
+        fs::create_dir_all(here.join("ibm")).unwrap();
+        fs::write(here.join("cobaltite.toml"), project).unwrap();
+        files.iter().for_each(|(file, text)| fs::write(here.join(file), text).unwrap());
+        let cobaltite = |command: &str, more: &[&str]| {
+            let mut c = Command::new(env!("CARGO_BIN_EXE_cobaltite"));
+            c.args([command, "--project", "."]).args(more).args(files.map(|(file, _)| file)).current_dir(&here).stdin(Stdio::null());
+            c
+        };
+        let mut all = vec![("run", cobaltite("run", &[]).output().unwrap())];
+        if let Ok(options) = &options {
+            let made = cobaltite("compile", &["-o", "program"]).args(*options).output().unwrap();
+            all.push(("compiled", if made.status.success() { Command::new(here.join("program")).current_dir(&here).stdin(Stdio::null()).output().unwrap() } else { made }));
+        }
+        let mut made = cobaltite("java", &["-o", "java"]).output().unwrap();
+        if made.status.success() {
+            let java = here.join("java");
+            let sources: Vec<String> = fs::read_dir(&java).unwrap().flatten().filter_map(|e| e.file_name().into_string().ok()).filter(|n| n.ends_with(".java")).collect();
+            made = javac(&java, None, &sources);
+            if made.status.success() {
+                made = Command::new("java").args(["-XX:TieredStopAtLevel=1", "-XX:+UseSerialGC", "-XX:-UsePerfData", "-cp", ".", &first_class(files[0].1)]).current_dir(&java).stdin(Stdio::null()).output().unwrap();
+            }
+        }
+        all.push(("java", made));
+        all
+    };
+    let is = |o: &Output, status: i32, out: &str, told: &str| {
+        let (shown, errors) = (String::from_utf8_lossy(&o.stdout).replace("\r\n", "\n"), String::from_utf8_lossy(&o.stderr));
+        o.status.code() == Some(status) && shown == *out && errors.contains(told.trim_end())
+    };
+    for (way, o) in ways("orders", project, [("ORDERS.cbl", orders), ("ibm/STOCK.cbl", stock)]) {
+        assert!(is(&o, 0, shown_by_orders, ""), "{way}: {}", shown(&o));
+    }
+    // Without DYNAM `compile` refuses the two together.
+    for (way, o) in ways("static", project, [("ORDERS.cbl", orders), ("ibm/STOCK.cbl", &stock.replace("       CBL DYNAM\n", ""))]) {
+        let is_right = if way == "compiled" { is(&o, 1, "", "different rules for CALL") } else { is(&o, 0, shown_by_orders, "") };
+        assert!(is_right, "{way}: {}", shown(&o));
+    }
+    for (way, o) in ways("without", project, [("ASKS.cbl", asks), ("ibm/PRICE.cbl", price)]) {
+        let is_right = match way {
+            "run" => is(&o, 3, "", stops),
+            "compiled" => is(&o, 0, "DONE\n", ""),
+            _ => is(&o, 1, "", "where its header has something else"),
+        };
+        assert!(is_right, "{way}: {}", shown(&o));
+    }
+    let with = asks.replace("           CALL 'PRICE'\n", remedy);
+    assert!(with != *asks);
+    for (way, o) in ways("with", project, [("ASKS.cbl", &with), ("ibm/PRICE.cbl", price)]) {
+        assert!(is(&o, 0, "DONE\n", ""), "{way}: {}", shown(&o));
+    }
+    let of_mf = project.replacen("\"gc\"", "\"mf\"", 1);
+    for (way, o) in ways("mf", &of_mf, [("ORDERS.cbl", orders), ("ibm/STOCK.cbl", stock)]) {
+        assert!(is(&o, 3, "", no_area), "{way}: {}", shown(&o));
+    }
+    fs::remove_dir_all(&work).unwrap();
 }

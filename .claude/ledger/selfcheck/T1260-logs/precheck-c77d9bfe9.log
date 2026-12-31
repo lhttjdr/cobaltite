@@ -1,0 +1,14 @@
+pool-run: no place for a run on i-0bdd70cc7698a390e; waiting
+pool-run: running now
+commit   ok        1 s
+text     ok        0 s
+check    ok       12 s
+clippy   ok       50 s
+rules    ok       20 s
+tests    ok        0 s
+
+precheck of c77d9bfe9 against 8132114d8: ok (83 s)
+  commit ok, text ok, check ok, clippy ok, rules ok, tests ok
+  cargo test -p cobaltite-rules --test dialect_questions --test docs_contents --test manual_pages --test unspecified --test old_names --test design_cases --test every_form: 46 passed, 0 failed, 0 ignored (7 binaries)
+pool-run: sccache: Compile requests 48 Cache hits 0 Cache misses 0 Non-cacheable calls 48 
+exit 0

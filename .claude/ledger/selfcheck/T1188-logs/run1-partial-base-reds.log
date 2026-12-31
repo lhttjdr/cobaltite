@@ -1,0 +1,883 @@
+pool-run: took i-027d94ad73c766d36 (0 other runs there)
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+    Finished `test` profile [optimized] target(s) in 5.42s
+  Executable tests/files_and_calls.rs (/home/ubuntu/t/debug/build/cobaltite-java/2c39c72b35aa13f9/out/files_and_calls-2c39c72b35aa13f9)
+  Executable tests/filled_binaries.rs (/home/ubuntu/t/debug/build/cobaltite-java/e22d7c0f76aabeca/out/filled_binaries-e22d7c0f76aabeca)
+  Executable tests/first_without_parameters.rs (/home/ubuntu/t/debug/build/cobaltite-java/cd131298f58d3dba/out/first_without_parameters-cd131298f58d3dba)
+  Executable tests/gnucobol.rs (/home/ubuntu/t/debug/build/cobaltite-java/f089be0e04398464/out/gnucobol-f089be0e04398464)
+  Executable tests/looks.rs (/home/ubuntu/t/debug/build/cobaltite-java/e796340edf636e90/out/looks-e796340edf636e90)
+  Executable tests/micro_focus.rs (/home/ubuntu/t/debug/build/cobaltite-java/e3f7bdf88e249c3f/out/micro_focus-e3f7bdf88e249c3f)
+  Executable tests/pointers.rs (/home/ubuntu/t/debug/build/cobaltite-java/4c891e6c72cfecfd/out/pointers-4c891e6c72cfecfd)
+  Executable tests/programs.rs (/home/ubuntu/t/debug/build/cobaltite-java/39a4aa38a8aa3fad/out/programs-39a4aa38a8aa3fad)
+  Executable tests/refused_when_run.rs (/home/ubuntu/t/debug/build/cobaltite-java/868faca243afd2a3/out/refused_when_run-868faca243afd2a3)
+    Finished `test` profile [optimized] target(s) in 0.09s
+     Running tests/files_and_calls.rs (/home/ubuntu/t/debug/build/cobaltite-java/2c39c72b35aa13f9/out/files_and_calls-2c39c72b35aa13f9)
+
+running 45 tests
+test how_programs_were_called ... ok
+test addresses_kept_of_passed_records_are_refused ... ok
+test micro_focus_entry_points_which_are_refused ... ok
+test global_declaratives ... FAILED
+test call_of_a_program_not_given_hrlhlhpdf902 ... FAILED
+test description_without_sql_files_or_stop_docs_using_input ... FAILED
+test passed_indexes ... FAILED
+test edited_item_of_returning_hrlhlhdpf602 ... FAILED
+test edited_items_of_returning_for_ibm ... FAILED
+test unit_test_routines_outside_a_test_suite ... ok
+test placed_devices_and_unplaced_failures_docs_using_input ... FAILED
+test options_of_files ... FAILED
+test what_is_refused ... ok
+test what_it_looks_like ... ok
+test stop_run_with_open_files_of_the_caller_hrlhlhpdfc06 ... FAILED
+test externals ... FAILED
+test characters_which_are_no_digits_stay_in_a_group ... FAILED
+test external_numbers_without_a_value_hrlhlhpdf409 ... FAILED
+test file_records_start_with_defaultbyte_hrlhlhcpro01u052 ... FAILED
+test micro_focus_entry_points ... FAILED
+test pointer_which_is_no_number_stays ... FAILED
+test other_parameters_have_all_of_their_argument_in_external_records ... FAILED
+test external_records_start_with_defaultbyte_hrcdrhcdir2l ... FAILED
+test undefined_global_and_external_reads ... FAILED
+test object_references_of_external_and_file_records_are_null_hrlhlhpdf40r ... FAILED
+test undefined_passed_and_released ... FAILED
+test external_record_of_two_programs_with_another_defaultbyte_hrcdrhcdir2l ... FAILED
+test external_file_with_one_advancing_program_ufi052_hrlhlhpdfc0e ... FAILED
+test part_of_the_item_after_returning_hrlhlhpdf804 ... FAILED
+test length_of_the_part_after_returning_hrlhlhpdf804 ... FAILED
+test argument_out_of_range_which_the_program_does_not_use_hrlhlhpdf804 has been running for over 60 seconds
+test calls has been running for over 60 seconds
+test characters_of_signed_numbers_which_are_no_digits has been running for over 60 seconds
+test class_with_declaratives_is_final has been running for over 60 seconds
+test declaratives has been running for over 60 seconds
+test examples_of_the_guide_on_calls_in_java_hrlhlhpdf409_hrlhlhpdf804 has been running for over 60 seconds
+test files has been running for over 60 seconds
+test files_which_the_description_places_docs_using_input has been running for over 60 seconds
+test linage_counter_of_a_global_file_hrlhlhpdf40e_hrlhlhpdf40a has been running for over 60 seconds
+test number_of_occurrences_of_an_argument_by_reference_is_not_looked_at_hrlhlhpdf804 has been running for over 60 seconds
+test unbounded_tables_end_with_the_view_of_an_external_record ... FAILED
+test subscript_of_the_item_after_returning_ansi_1985_iv_18 has been running for over 60 seconds
+test argument_out_of_range_which_the_program_does_not_use_hrlhlhpdf804 ... FAILED
+test class_with_declaratives_is_final ... FAILED
+test calls ... FAILED
+test values_and_returning ... FAILED
+test undefined_rest_of_area has been running for over 60 seconds
+test files ... FAILED
+test linage_counter_of_a_global_file_hrlhlhpdf40e_hrlhlhpdf40a ... FAILED
+test variables_which_allocate_files_of_ibm has been running for over 60 seconds
+test characters_of_signed_numbers_which_are_no_digits ... FAILED
+test variables_which_allocate_files_of_ibm ... FAILED
+test subscript_of_the_item_after_returning_ansi_1985_iv_18 ... FAILED
+test number_of_occurrences_of_an_argument_by_reference_is_not_looked_at_hrlhlhpdf804 ... FAILED
+test declaratives ... FAILED
+test undefined_rest_of_area ... FAILED
+test examples_of_the_guide_on_calls_in_java_hrlhlhpdf409_hrlhlhpdf804 ... FAILED
+test files_which_the_description_places_docs_using_input ... FAILED
+
+failures:
+
+---- global_declaratives stdout ----
+
+thread 'global_declaratives' (1831983) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-1831962:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- call_of_a_program_not_given_hrlhlhpdf902 stdout ----
+
+thread 'call_of_a_program_not_given_hrlhlhpdf902' (1831965) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-1831962:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- description_without_sql_files_or_stop_docs_using_input stdout ----
+
+thread 'description_without_sql_files_or_stop_docs_using_input' (1831971) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-1831962:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- passed_indexes stdout ----
+
+thread 'passed_indexes' (1831994) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-1831962:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- edited_item_of_returning_hrlhlhdpf602 stdout ----
+
+thread 'edited_item_of_returning_hrlhlhdpf602' (1831972) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-1831962:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- edited_items_of_returning_for_ibm stdout ----
+
+thread 'edited_items_of_returning_for_ibm' (1831973) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-1831962:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- placed_devices_and_unplaced_failures_docs_using_input stdout ----
+
+thread 'placed_devices_and_unplaced_failures_docs_using_input' (1831995) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-1831962:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- options_of_files stdout ----
+
+thread 'options_of_files' (1831991) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-1831962:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- stop_run_with_open_files_of_the_caller_hrlhlhpdfc06 stdout ----
+
+thread 'stop_run_with_open_files_of_the_caller_hrlhlhpdfc06' (1831998) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-1831962:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- externals stdout ----
+
+thread 'externals' (1831979) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-1831962:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- characters_which_are_no_digits_stay_in_a_group stdout ----
+
+thread 'characters_which_are_no_digits_stay_in_a_group' (1831968) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-1831962:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- external_numbers_without_a_value_hrlhlhpdf409 stdout ----
+
+thread 'external_numbers_without_a_value_hrlhlhpdf409' (1831976) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-1831962:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- file_records_start_with_defaultbyte_hrlhlhcpro01u052 stdout ----
+
+thread 'file_records_start_with_defaultbyte_hrlhlhcpro01u052' (1831980) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-1831962:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- micro_focus_entry_points stdout ----
+
+thread 'micro_focus_entry_points' (1831987) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-1831962:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- pointer_which_is_no_number_stays stdout ----
+
+thread 'pointer_which_is_no_number_stays' (1831996) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-1831962:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- other_parameters_have_all_of_their_argument_in_external_records stdout ----
+
+thread 'other_parameters_have_all_of_their_argument_in_external_records' (1831992) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-1831962:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- external_records_start_with_defaultbyte_hrcdrhcdir2l stdout ----
+
+thread 'external_records_start_with_defaultbyte_hrcdrhcdir2l' (1831978) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-1831962:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- undefined_global_and_external_reads stdout ----
+
+thread 'undefined_global_and_external_reads' (1832128) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-1831962:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- object_references_of_external_and_file_records_are_null_hrlhlhpdf40r stdout ----
+
+thread 'object_references_of_external_and_file_records_are_null_hrlhlhpdf40r' (1831990) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-1831962:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- undefined_passed_and_released stdout ----
+
+thread 'undefined_passed_and_released' (1832145) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-1831962:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- external_record_of_two_programs_with_another_defaultbyte_hrcdrhcdir2l stdout ----
+
+thread 'external_record_of_two_programs_with_another_defaultbyte_hrcdrhcdir2l' (1831977) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-1831962:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- external_file_with_one_advancing_program_ufi052_hrlhlhpdfc0e stdout ----
+
+thread 'external_file_with_one_advancing_program_ufi052_hrlhlhpdfc0e' (1831975) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-1831962:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- part_of_the_item_after_returning_hrlhlhpdf804 stdout ----
+
+thread 'part_of_the_item_after_returning_hrlhlhpdf804' (1831993) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-1831962:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- length_of_the_part_after_returning_hrlhlhpdf804 stdout ----
+
+thread 'length_of_the_part_after_returning_hrlhlhpdf804' (1831985) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-1831962:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- unbounded_tables_end_with_the_view_of_an_external_record stdout ----
+
+thread 'unbounded_tables_end_with_the_view_of_an_external_record' (1832111) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-1831962:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- argument_out_of_range_which_the_program_does_not_use_hrlhlhpdf804 stdout ----
+
+thread 'argument_out_of_range_which_the_program_does_not_use_hrlhlhpdf804' (1831964) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-1831962:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- class_with_declaratives_is_final stdout ----
+
+thread 'class_with_declaratives_is_final' (1831969) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-1831962:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- calls stdout ----
+
+thread 'calls' (1831966) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-1831962:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- values_and_returning stdout ----
+
+thread 'values_and_returning' (1832181) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-1831962:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- files stdout ----
+
+thread 'files' (1831981) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-1831962:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- linage_counter_of_a_global_file_hrlhlhpdf40e_hrlhlhpdf40a stdout ----
+
+thread 'linage_counter_of_a_global_file_hrlhlhpdf40e_hrlhlhpdf40a' (1831986) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-1831962:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- characters_of_signed_numbers_which_are_no_digits stdout ----
+
+thread 'characters_of_signed_numbers_which_are_no_digits' (1831967) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-1831962:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- variables_which_allocate_files_of_ibm stdout ----
+
+thread 'variables_which_allocate_files_of_ibm' (1832199) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-1831962:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- subscript_of_the_item_after_returning_ansi_1985_iv_18 stdout ----
+
+thread 'subscript_of_the_item_after_returning_ansi_1985_iv_18' (1832093) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-1831962:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- number_of_occurrences_of_an_argument_by_reference_is_not_looked_at_hrlhlhpdf804 stdout ----
+
+thread 'number_of_occurrences_of_an_argument_by_reference_is_not_looked_at_hrlhlhpdf804' (1831989) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-1831962:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- declaratives stdout ----
+
+thread 'declaratives' (1831970) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-1831962:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- undefined_rest_of_area stdout ----
+
+thread 'undefined_rest_of_area' (1832163) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-1831962:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- examples_of_the_guide_on_calls_in_java_hrlhlhpdf409_hrlhlhpdf804 stdout ----
+
+thread 'examples_of_the_guide_on_calls_in_java_hrlhlhpdf409_hrlhlhpdf804' (1831974) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-1831962:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- files_which_the_description_places_docs_using_input stdout ----
+
+thread 'files_which_the_description_places_docs_using_input' (1831982) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-1831962:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+
+failures:
+    argument_out_of_range_which_the_program_does_not_use_hrlhlhpdf804
+    call_of_a_program_not_given_hrlhlhpdf902
+    calls
+    characters_of_signed_numbers_which_are_no_digits
+    characters_which_are_no_digits_stay_in_a_group
+    class_with_declaratives_is_final
+    declaratives
+    description_without_sql_files_or_stop_docs_using_input
+    edited_item_of_returning_hrlhlhdpf602
+    edited_items_of_returning_for_ibm
+    examples_of_the_guide_on_calls_in_java_hrlhlhpdf409_hrlhlhpdf804
+    external_file_with_one_advancing_program_ufi052_hrlhlhpdfc0e
+    external_numbers_without_a_value_hrlhlhpdf409
+    external_record_of_two_programs_with_another_defaultbyte_hrcdrhcdir2l
+    external_records_start_with_defaultbyte_hrcdrhcdir2l
+    externals
+    file_records_start_with_defaultbyte_hrlhlhcpro01u052
+    files
+    files_which_the_description_places_docs_using_input
+    global_declaratives
+    length_of_the_part_after_returning_hrlhlhpdf804
+    linage_counter_of_a_global_file_hrlhlhpdf40e_hrlhlhpdf40a
+    micro_focus_entry_points
+    number_of_occurrences_of_an_argument_by_reference_is_not_looked_at_hrlhlhpdf804
+    object_references_of_external_and_file_records_are_null_hrlhlhpdf40r
+    options_of_files
+    other_parameters_have_all_of_their_argument_in_external_records
+    part_of_the_item_after_returning_hrlhlhpdf804
+    passed_indexes
+    placed_devices_and_unplaced_failures_docs_using_input
+    pointer_which_is_no_number_stays
+    stop_run_with_open_files_of_the_caller_hrlhlhpdfc06
+    subscript_of_the_item_after_returning_ansi_1985_iv_18
+    unbounded_tables_end_with_the_view_of_an_external_record
+    undefined_global_and_external_reads
+    undefined_passed_and_released
+    undefined_rest_of_area
+    values_and_returning
+    variables_which_allocate_files_of_ibm
+
+test result: FAILED. 6 passed; 39 failed; 0 ignored; 0 measured; 0 filtered out; finished in 94.68s
+
+error: test failed, to rerun pass `-p cobaltite-java --test files_and_calls`
+     Running tests/filled_binaries.rs (/home/ubuntu/t/debug/build/cobaltite-java/e22d7c0f76aabeca/out/filled_binaries-e22d7c0f76aabeca)
+
+running 21 tests
+test only_filled_items_have_the_type_of_their_bytes ... ok
+test quotients_with_remainder_are_cut_only_where_they_can_be_too_long ... ok
+test translated_separately ... FAILED
+test filled_in_other_ways_hrcdrhcdir73 ... FAILED
+test without_giving_intermediate_results_are_limited_too ... FAILED
+test redefined_and_in_a_group_hrcdrhcdir73 ... FAILED
+test more_than_eight_bytes_hrlhlhpdf40q ... FAILED
+test intermediate_results_of_filled_items ... FAILED
+test read_from_a_file_hrcdrhcdir73 ... FAILED
+test passed_to_a_program_hrcdrhcdir73 ... FAILED
+test functions_of_filled_items ... FAILED
+test without_a_value_hrcdrhcdir2l ... FAILED
+test binaries_of_19_to_38_digits_hrlhlhclanu935_hrlhlhclanu943 ... FAILED
+test sixteen_bytes_through_a_call_hrlhlhpdf40q ... FAILED
+test counters_which_are_full_hrlhlhclanu943 ... FAILED
+test sixteen_bytes_read_elsewhere_hrlhlhpdf40q ... FAILED
+test returned_in_the_same_storage_hrlhlhdpf602 ... FAILED
+test arithmetic_of_the_mainframe_stores_nothing_hrcdrhcdir1a ... FAILED
+test in_other_statements_hrcdrhcdir73 ... FAILED
+test shown_and_in_eight_bytes_hrcdrhcdir73 ... FAILED
+test long_items_as_positions_hrcdrhcdir73 ... FAILED
+
+failures:
+
+---- translated_separately stdout ----
+
+thread 'translated_separately' (1832850) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-1832831:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- filled_in_other_ways_hrcdrhcdir73 stdout ----
+
+thread 'filled_in_other_ways_hrcdrhcdir73' (1832835) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-1832831:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- without_giving_intermediate_results_are_limited_too stdout ----
+
+thread 'without_giving_intermediate_results_are_limited_too' (1832852) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-1832831:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- redefined_and_in_a_group_hrcdrhcdir73 stdout ----
+
+thread 'redefined_and_in_a_group_hrcdrhcdir73' (1832845) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-1832831:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- more_than_eight_bytes_hrlhlhpdf40q stdout ----
+
+thread 'more_than_eight_bytes_hrlhlhpdf40q' (1832840) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-1832831:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- intermediate_results_of_filled_items stdout ----
+
+thread 'intermediate_results_of_filled_items' (1832838) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-1832831:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- read_from_a_file_hrcdrhcdir73 stdout ----
+
+thread 'read_from_a_file_hrcdrhcdir73' (1832844) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-1832831:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- passed_to_a_program_hrcdrhcdir73 stdout ----
+
+thread 'passed_to_a_program_hrcdrhcdir73' (1832842) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-1832831:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- functions_of_filled_items stdout ----
+
+thread 'functions_of_filled_items' (1832836) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-1832831:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- without_a_value_hrcdrhcdir2l stdout ----
+
+thread 'without_a_value_hrcdrhcdir2l' (1832851) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-1832831:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- binaries_of_19_to_38_digits_hrlhlhclanu935_hrlhlhclanu943 stdout ----
+
+thread 'binaries_of_19_to_38_digits_hrlhlhclanu935_hrlhlhclanu943' (1832833) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-1832831:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- sixteen_bytes_through_a_call_hrlhlhpdf40q stdout ----
+
+thread 'sixteen_bytes_through_a_call_hrlhlhpdf40q' (1832849) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-1832831:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- counters_which_are_full_hrlhlhclanu943 stdout ----
+
+thread 'counters_which_are_full_hrlhlhclanu943' (1832834) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-1832831:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- sixteen_bytes_read_elsewhere_hrlhlhpdf40q stdout ----
+
+thread 'sixteen_bytes_read_elsewhere_hrlhlhpdf40q' (1832848) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-1832831:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- returned_in_the_same_storage_hrlhlhdpf602 stdout ----
+
+thread 'returned_in_the_same_storage_hrlhlhdpf602' (1832846) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-1832831:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- arithmetic_of_the_mainframe_stores_nothing_hrcdrhcdir1a stdout ----
+
+thread 'arithmetic_of_the_mainframe_stores_nothing_hrcdrhcdir1a' (1832832) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-1832831:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- in_other_statements_hrcdrhcdir73 stdout ----
+
+thread 'in_other_statements_hrcdrhcdir73' (1832837) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-1832831:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- shown_and_in_eight_bytes_hrcdrhcdir73 stdout ----
+
+thread 'shown_and_in_eight_bytes_hrcdrhcdir73' (1832847) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-1832831:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- long_items_as_positions_hrcdrhcdir73 stdout ----
+
+thread 'long_items_as_positions_hrcdrhcdir73' (1832839) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-1832831:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+
+failures:
+    arithmetic_of_the_mainframe_stores_nothing_hrcdrhcdir1a
+    binaries_of_19_to_38_digits_hrlhlhclanu935_hrlhlhclanu943
+    counters_which_are_full_hrlhlhclanu943
+    filled_in_other_ways_hrcdrhcdir73
+    functions_of_filled_items
+    in_other_statements_hrcdrhcdir73
+    intermediate_results_of_filled_items
+    long_items_as_positions_hrcdrhcdir73
+    more_than_eight_bytes_hrlhlhpdf40q
+    passed_to_a_program_hrcdrhcdir73
+    read_from_a_file_hrcdrhcdir73
+    redefined_and_in_a_group_hrcdrhcdir73
+    returned_in_the_same_storage_hrlhlhdpf602
+    shown_and_in_eight_bytes_hrcdrhcdir73
+    sixteen_bytes_read_elsewhere_hrlhlhpdf40q
+    sixteen_bytes_through_a_call_hrlhlhpdf40q
+    translated_separately
+    without_a_value_hrcdrhcdir2l
+    without_giving_intermediate_results_are_limited_too
+
+test result: FAILED. 2 passed; 19 failed; 0 ignored; 0 measured; 0 filtered out; finished in 46.44s
+
+error: test failed, to rerun pass `-p cobaltite-java --test filled_binaries`
+     Running tests/first_without_parameters.rs (/home/ubuntu/t/debug/build/cobaltite-java/cd131298f58d3dba/out/first_without_parameters-cd131298f58d3dba)
+
+running 17 tests
+test what_java_does_not_translate_yet_hrlhlhpdf620s001_hrlhlhpdf60l ... ok
+test string_gets_to_a_parameter_only_without_an_overflow_hrlhlhpdf620s001 ... FAILED
+test conditions_loops_and_calls_get_to_a_parameter_hrlhlhpdf620s001 ... FAILED
+test a_place_in_a_parameter_which_is_not_come_to_hrlhlhpdf620s001 ... FAILED
+test relative_key_in_a_parameter_the_first_program_was_not_given_hrlhlhpdf620s001 ... FAILED
+test arguments_contained_programs_and_groups_hrlhlhpdf620s001_hrlhlhpdf60l ... FAILED
+test names_of_files_and_file_status_in_a_parameter_the_first_program_was_not_given_hrlhlhpdf620s001_hrlhlhpdf40e ... FAILED
+test computing_gets_to_a_parameter_only_without_a_size_error_hrlhlhpdf620s001 ... FAILED

@@ -1738,6 +1738,17 @@ fn the_terminal() {
     fails("[cics]", "CICS{RECEIVE INTO(REC)}.", "there is no `cics.input`");
 }
 
+/// [MF] The list of the fields of a map has a number as DISPLAY shows it: COMP-3 and SIGN LEADING with the sign in front, COMP-X without one
+/// (HRLHLHPDF80D, gwe1742953112886, HRLHLHCLANU943). MDN-032.
+#[test]
+fn numbers_in_the_list_of_send_map_hrlhlhpdf80d() {
+    let map = "01 M1I. 02 A PIC S9(3) COMP-3. 02 B PIC S9(3) SIGN LEADING. 02 C PIC X COMP-X. 01 M1O REDEFINES M1I. 02 D PIC S9(3) COMP-3. 02 E PIC S9(3) SIGN LEADING. 02 F PIC X COMP-X.";
+    let source = program("P", map, "01 DFHCOMMAREA PIC X.", "MOVE -5 TO D E. MOVE 13 TO F. CICS{SEND MAP('M1') MAPSET('S')}. CICS{RETURN}.");
+    let (out, result, _) = outcome_of("[cics]", &lowered_as(&source, cobaltite_semantics::Dialect::MicroFocus).unwrap_or_else(|e| panic!("{e:?}")));
+    assert!(result.is_ok(), "{result:?}");
+    assert_eq!(out, "EXEC CICS SEND MAP('M1') MAPSET('S')\n    D = -005\n    E = -005\n    F = 013\n");
+}
+
 #[test]
 fn other_tasks() {
     let toml = "[cics]\n[[cics.retrieve]]\ndata = 'hello'\nrtermid = 'T9'";

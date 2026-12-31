@@ -4,7 +4,7 @@
 
 本文是英文版 [`docs/ai/graph-export/units.md`](../../../ai/graph-export/units.md) 的翻译，以英文版为准。
 
-属于 [图导出：控制流与数据流的 JSON lines（格式 25）](README.md)。相关：[文档目录](../../README.md#文档目录)
+属于 [图导出：控制流与数据流的 JSON lines（格式 28）](README.md)。相关：[文档目录](../../README.md#文档目录)
 
 ## 单元、键与清单
 
@@ -54,7 +54,7 @@
 
 ```json
 {
-  "format": 25,
+  "format": 28,
   "cobaltite": "0.1.0+<hash of the executable>",
   "layer": "base",
   "base": null,
@@ -98,6 +98,7 @@
 - 没有程序的源程序、程序之前什么都不做的文本，以及不会执行的单元：`{"severity", "kind": "problem" 或 "uncertain", "id", "text", "position"}`，ID 为 `check.program.*`（[什么都不执行的源程序](../../using/source-units.md)）。图中照样有所有单元。报告某个单元时，`position` 也有它的终点。项目中没有任何源程序时，`analyze` 只在标准错误上警告；
 - `position` 为 `{"file", "line", "column", "copy"}`，文件相对于项目。解析器关于某个词的消息还有 `end_line` 和 `end_column`，`copy` 列出该词经过的 COPY 语句，最外层在前；其他的 `copy` 为空，与 check 相同，因为位置在所读的文件中，不论是不是 copybook。只知道文件时不含 `line` 和 `column`，例如源程序外指令的问题（`check --json` 对预处理问题不给行号）。
 - 无法解析的源程序在 `errors` 中有 "could not be parsed"，在 `warnings` 中有解析器的错误及其位置；其单元[不完整](#不完整的单元)。
+- 作为单元的 copybook（如 `cobcpy` 文件夹中的源程序）无法单独读取时没有错误，但单元[不完整](#不完整的单元)：`warnings` 中有一项，`severity` 为 `info`，ID 为 `check.syntax.copybook-part`（[只是描述项一部分的 copybook](../../using/source-units.md#a-copybook-which-is-a-part-of-an-entry)），标准错误上不报告。能够读取而没有程序的 copybook 没有 `check.program.none`。
 - 不是该编码字符的字节在 `bad_bytes` 中，不在这里。被拒绝的选项和关于程序的其他发现（如未定义的名称）也不在这里：见 `check`。
 - 因换行符被拒绝的文件没有警告：其单元在 `errors` 中有拒绝，没有程序（[input.md](../../using/input/README.md#line-endings)）。
 - 其键和 `read.variables` 不含 `PREPROCESSING-PROBLEMS` 的单元从底层原样复用，即使它有问题：其清单条目保留原有的警告。用 `analyze -o` 重新生成底层，得到所有单元的预处理警告。
@@ -112,7 +113,7 @@
 
 ### 不完整的单元
 
-**带 `"incomplete": true` 的单元没有其文件的全部程序：源程序无法解析到结尾，或被拒绝，原因在 `errors` 中。** 完整单元的条目没有 `incomplete`。
+**带 `"incomplete": true` 的单元没有其文件的全部程序：源程序无法解析到结尾，或被拒绝，原因在 `errors` 中；或者它是无法单独读取的 copybook，见 `warnings`。** 完整单元的条目没有 `incomplete`。
 
 - 单元有出错位置之前的程序，该位置在 `warnings` 中。之后的程序缺失。被拒绝的源程序没有任何程序。
 - 单元的 `cut` 列出被该错误截断的程序，如 `["program:B"]`，图中每个这样的程序带 `cut: true`：出错位置之后的语句、调用和数据都缺失。它是读到的最后一个程序，以及其中的最后一个嵌套程序，只要没有读到其 END PROGRAM；没有 END PROGRAM 就无法判断程序是否完整，所以也列出。不要根据被截断的程序断定某项没有被使用或调用。

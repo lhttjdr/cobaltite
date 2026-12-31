@@ -4,12 +4,16 @@
 //! - A CALL gives the register of the calling program what the called one leaves in its own: HRLHLHPDF804 of Micro Focus; the
 //!   Language Reference of IBM, "RETURN-CODE special register"; the Language Reference of RM/COBOL 12, p. 21; that of
 //!   NetCOBOL V11.1, 2.3.12; 3021-3-602-50 of Hitachi, 17.1; cobc 3.2, measured.
-//! - With RETURNING or GIVING it does not, but for RM/COBOL, where GIVING has one more argument (p. 283).
+//! - With RETURNING or GIVING it does not where the item is what the program gives back (Micro Focus, IBM, ILE, Fujitsu, Hitachi, the
+//!   standard from 2002 on); but it does in RM/COBOL, where GIVING has one more argument (p. 283), and where no page puts the item in
+//!   its place (GnuCOBOL, measured with cobc 3.2; ACUCOBOL-GT, p. 6-116 of its Reference Manual 8.1.3; NonStop COBOL and the standard
+//!   of 1985).
 //! - The programs in a program have the register of that one: IBM (Enterprise COBOL 6.4 Language Reference, p. 24), and measured with
 //!   cobc 3.2. For Micro Focus each program has its own, which is zero when "that program is first entered" (HRLHLHCLANU020); the
 //!   methods of a class are taken as having that of the class, and it is told that no page says so.
 //! - After EXEC SQL "the content of the RETURN-CODE special register might not be valid" (Enterprise COBOL 6.4 Programming Guide, p. 509).
-//! - GOBACK, EXIT PROGRAM and STOP RUN without a value of their own read it.
+//! - GOBACK, EXIT PROGRAM and STOP RUN without a value of their own read it. STOP RUN reads it also with RETURNING or GIVING in the
+//!   header: it ends the run, so no caller gets an item.
 //!
 //! The item is there only where the program or one which shares the register names it. What goes through a program which does not is
 //! told by [`ReturnCode::calls`] and [`ReturnCode::handed_on`], so that a reader can follow it from program to program.
@@ -57,7 +61,7 @@ enum Sets {
 }
 
 /// The functions of SQLLIB, which leave something unpredictable in RETURN-CODE (Pro*COBOL Programmer's Guide 10.2, A-2).
-const SQLLIB: [&str; 7] = ["SQLADR", "SQLROWIDGET", "SQLPRC", "SQLPR2", "SQLNUL", "SQLGLM", "SQLGLS"];
+pub(crate) const SQLLIB: [&str; 7] = ["SQLADR", "SQLROWIDGET", "SQLPRC", "SQLPR2", "SQLNUL", "SQLGLM", "SQLGLS"];
 
 /// The calls of DL/I and of IBM MQ, whose status is in the PCB, the AIB or a parameter (IMS 10 Application Programming Guide,
 /// SC18-9698-01, pp. 45-48; IBM MQ 9.4 Developing Applications Reference, p. 201): what is then in RETURN-CODE is not told.
@@ -166,9 +170,14 @@ fn is_at(p: &Program, call: &Local, statement: &Rc<Tree>) -> bool {
     matches!(&p.flow.steps[call.step].kind, StepKind::Statement(n) if Rc::ptr_eq(n, statement))
 }
 
-/// A program with RETURNING in its header gives back that item, and not the register.
+/// A program with RETURNING or GIVING in its header gives back that item, and not the register, only in the dialects where the item is
+/// what the program gives back: Micro Focus (one storage, HRLHLHPDF602) and IBM, ILE, Fujitsu, Hitachi and the standard from 2002 on
+/// (the final value, SC27-8713-03 p. 323). In RM/COBOL the item is an argument, beside the register (Language Reference 12, pp. 21,
+/// 283); and where the way is `unknown` (GnuCOBOL, ACUCOBOL-GT, NonStop COBOL, the standard of 1985) the end of the program reads the
+/// register: measured with cobc 3.2, and "shared by all programs of a run unit" for ACUCOBOL-GT (Reference Manual 8.1.3, p. 6-116).
 fn gives_item(p: &Program) -> bool {
-    p.entries.iter().any(|e| e.returned.is_some() || e.returns_unknown)
+    matches!(p.settings.rules.result_of_call(), ResultOfCall::Storage | ResultOfCall::Back)
+        && p.entries.iter().any(|e| e.returned.is_some() || e.returns_unknown)
 }
 
 /// Whether control can come to the end of the program without a statement which ends it: that does what EXIT PROGRAM or STOP RUN does.
@@ -217,7 +226,7 @@ pub(crate) fn named_uses<'a>(p: &Program, id: ProgramId, item: ItemId, nodes: im
     for (i, s) in p.flow.steps.iter().enumerate() {
         match &s.kind {
             StepKind::Statement(n) => _ = steps.insert(Rc::as_ptr(n), i),
-            StepKind::Round(of) => _ = rounds.insert(*of, i),
+            StepKind::Round(of) => _ = rounds.entry(*of).or_insert(i),
             _ => {}
         }
     }
@@ -343,6 +352,7 @@ pub(crate) fn register(program: &Rc<Tree>, name: &str) -> DataItem {
         file: None,
         picture: None,
         usage: Usage::Binary,
+        usage_bytes: None,
         sign: None,
         occurs: None,
         redefines: None,

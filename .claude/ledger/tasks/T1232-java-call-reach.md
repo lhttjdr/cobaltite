@@ -16,3 +16,4 @@ updated: 2026-12-30 14:05
 
 Split off T0048 slice 1: review 1, points 1 to 3 (selfcheck/T0048-review-1.md). Until then Java stops as today.
 - 2026-12-30 pm: UKC-128 (undefined bytes shown in silence after ON EXCEPTION, Java) belongs here too.
+- From T1125: Java still takes marks before CALL (call_forgotten); same rule as in run after T0048.

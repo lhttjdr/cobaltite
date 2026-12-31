@@ -78,6 +78,15 @@ unsigned = { 4 = 2, 9 = 4, 18 = 8 }
 The numbers in this example have not been checked with Micro Focus, which is why
 there is no such built-in file.
 
+`group-bytes` in `[storage.binary]` tells to which items of a group the number in its `USAGE` goes, as in `01 G BINARY (4)`:
+
+- `"binary-items"`: to each binary item without a number of its own. `MF` has it (HRLHLHPDF40Q).
+- `"items-without-usage"`: only to the items without a `USAGE` clause which are in no nearer group with one. `RM` has it
+  (RM/COBOL Language Reference 12, p. 141), and `DIALECT"RM"` sets it (HRLHLHDRMF01U909).
+- Without the rule the length of an item with a `USAGE` and no number in such a group is not known, and neither is that of an item without a `USAGE` clause below it.
+
+What it changes: [the user guide](../using/other-results.md#the-number-of-bytes-of-a-group-with-rmcobol).
+
 To use it: `cobaltite layout --rules our-mf.toml PROG.CBL`, or in `cobaltite.toml`
 `rules = ["our-mf.toml"]` under `[source]` or an `[[override]]`. Both also take names of
 built-in files, such as `GC, GC+MF`. `cobaltite rules --rules our-mf.toml` shows all rules
@@ -94,7 +103,9 @@ is refused, with the message that a newer version of Cobaltite is needed.
    need ourselves, it is not good enough.
 2. **Unknown stays unknown.** What neither a file nor those it extends say is
    reported as not known, and never guessed. `"unknown"` takes back an inherited
-   value.
+   value. For three rules under `run` a file which extends no other, or one
+   without them as `FUJITSU` and `common`,
+   [has a value without naming it](../using/rule-files.md#which-value-counts).
 3. **Mistakes are errors.** An unknown key or value is reported with its line, as in
    `cobaltite.toml`.
 4. **A value is replaced as a whole.** Tables such as `signed` above are one value.
@@ -166,8 +177,11 @@ A wrong rule does more harm than a missing one, so a file can say how its rules 
 - Evidence for something which has no value is an error.
 - What is not mentioned is shown as `-` by `cobaltite rules`, and is used as if it was
   known. So are some rules of the built-in files of which we have not noted the source.
+- `"standard"` is for a value from the standard which the vendor's manual says that the compiler has, where that manual itself
+  is silent. It counts as `manual` everywhere; only `cobaltite rules` shows the difference.
 - `"open"` is for a standard which leaves something to compilers, or a manual which tells that the result
-  cannot be foretold: the value is one which is possible. For `layout` and `check` this is the same as `assumed`. `run` does not name these.
+  cannot be foretold: the value is one which is possible. For `layout` and `check` this is the same as `assumed`. `run` does not name these. A value of GnuCOBOL which cobc is measured to do
+  otherwise in some cases has it too, with the cases in the file (`run.sign-of-zero`).
 
 What follows from an `assumed` rule is not certain:
 
@@ -175,10 +189,35 @@ What follows from an `assumed` rule is not certain:
 | --- | --- |
 | `layout` | `!` after the offset of items whose place or length depends on them, or on the length of a currency string with a character of several bytes ([UDT066](../unspecified-behaviour.md#registered-points)) |
 | `check` | problems which depend on them are uncertain, and say so |
-| `run`, `compile` | name those in `storage` and `run`, as each can change what the program does; `run.moved-floats` only if the program gives a `COMP-1` or `COMP-2` item a number by `MOVE`, `VALUE` or the like |
+| `run`, `compile`, `java` | [name](../using/rule-files.md#rules-which-are-only-assumed) those in `storage` and `run`, as each can change what the program does; `run.moved-floats` only if the program gives a `COMP-1` or `COMP-2` item a number by `MOVE`, `VALUE` or the like, and [four rules](#assumed-rules-of-micro-focus) only if it uses them where no page tells |
 
 To find out what depends on them, the program is analysed once more as if they were not
 known. What is different then depends on them. So no rule needs code of its own for this.
+
+### Assumed rules of Micro Focus
+
+With Micro Focus `run`, `compile` and `java` name a rule as "only assumed" where the program uses a part of it that no page settles. A program for 11.0 or later (`--dialect MF` is 12.0) which only shows characters, numbers of `USAGE DISPLAY` and the status of files gets no such message.
+
+| Rule | Told for | Not told, as a page has it |
+| --- | --- | --- |
+| `run.byte-order` | a program with `COMP-5`, `BINARY-LONG` and the like, pointers or `USAGE INDEX`; with `RETURN-CODE` as `COMP-5` (`RTNCODE-TYPE"COMP5"`); with `ADDRESS OF` as an argument of `CALL`; with arguments or parameters `BY VALUE`; with `GIVING` or `RETURNING` of `CALL`, of the header, of `GOBACK`, `EXIT PROGRAM` or `STOP RUN`; with classes and objects (hash values, and numbers passed to methods of the class library); or with SQL that has length or binary fields of its own: `EXEC SQL VAR` with a `VARCHAR` type, SQLDA, `ALLOCATE DESCRIPTOR`, `SQL TYPE`, `GEN-SQLCA`. The machine is taken for x86 or x86-64 | the value on these machines, on Windows and Linux: `prenvi` of Object COBOL 4.1, wsr1742952511382. Others can differ (bhx1742953021833) |
+| `run.program-names` | a program with `CALL`, `CANCEL`, `SET ... TO ENTRY`, `ADDRESS OF PROGRAM`, `LINK`, `XCTL`, `WHENEVER ... DO CALL` or the class `entryCallback`: letters do not count, which is `NOCASE` | with `platform = "windows"`, with the directive `CASE` or `NOCASE`, and up to level 15 (HRCDRHCDIR1R, cyadir). Not for 2.1 to 2.2 Update 1, whose page has `CASE` and names no platform |
+| `run.display-comp-5` | `DISPLAY` or `EXHIBIT` of `COMP-5`, `BINARY-LONG` and the like without a sign, with decimals or with other than 4 or 9 digits; of `COMP-X` with more than one byte or with decimals | `S9(4)` and `S9(9)`: `prh2cp` of Object COBOL 4.1, kft1742952402734, vlkfnvUf_D5mIsajCK~khA. `PIC X COMP-X`: mzy1742953323607 |
+| `run.display-numbers` | `DISPLAY` or `EXHIBIT` of a number of another usage: `COMP`, `BINARY`, `COMP-3`, `COMP-6`, `COMP-1`, `COMP-2`, or a special register such as `RETURN-CODE`; before 11.0 also of `USAGE DISPLAY` with a sign which is not `SEPARATE`, but not at 3.0 with a dialect of the mainframe | the rest of `USAGE DISPLAY`: release notes of 11.0 (p. 9), gwe1742953112886_2, HRLHLHPDF80D; `LENGTH OF`, which is `9(9)` (HRLHLHCLANU020) |
+
+If the programs run on Windows, this rule file says so, and the first two are not named any more:
+
+```toml
+format = 1
+name = "our-machine"
+extends = ["MF"]
+platform = "windows"
+
+[run]
+byte-order = "little-endian"
+```
+
+For another machine, see [Micro Focus COBOL 3.2J on Solaris](#micro-focus-cobol-32j-on-solaris). With `platform = "unix"` the names are still those of `NOCASE`; from 2.2 Update 2 on the page has `CASE` there, so write the directive `CASE` if the programs are compiled with it.
 
 ### When rules are missing
 
@@ -654,6 +693,7 @@ in a file:
 - `arithmetic = "os-vs"`: the intermediate results of OS/VS COBOL (Appendix D of GC26-3857-3), for `ARITHMETIC"OSVS"` of Micro Focus; see [compatibility.md](../dialects/compatibility/options.md#options-in-the-source). `max-digits` should be 18 with it.
 - `display-numbers = "sign-in-front"`: `DISPLAY` shows the sign as a character of its own, for `DISPSIGN(SEP)`.
 - `display-numbers = "micro-focus-compat"` and `"micro-focus-sep"`: as `"micro-focus"`, with the sign in the last digit or in front, for `DISPSIGN"COMPAT"` and `"SEP"` of Micro Focus with a dialect of the IBM mainframe (GUID-D16C5A95).
+- `display-numbers = "micro-focus-comp-3-compat"` and `"micro-focus-as-stored"`: as `"micro-focus"`, for the directives and dialects of the IBM mainframe without `DISPSIGN`. `COMP-3` with a sign is the point [`UDT078`](../unspecified-behaviour.md#registered-points) with both; with the second, for release 3.0, `USAGE DISPLAY` has an included sign as it is stored (release notes of Visual COBOL 3.0, 2879364).
 - `integer-dates = "lilian"`: the day 1 of functions is 15 October 1582, and not 1 January 1601, for `INTDATE(LILIAN)`.
 - `quote = "apostrophe"`: what the figurative constant `QUOTE` is, for `APOST`.
 
@@ -693,8 +733,8 @@ What is still not known for Micro Focus, after all the manuals here were searche
 
 - Whether a program in another one has its own `SORT-RETURN` (`sort.sort-return`). Only `JSON-CODE` and `JSON-STATUS`
   are told to be `GLOBAL` in the outermost program (HRLHLHCLANU020).
-- Where `DISPLAY` puts the sign of `COMP-3`, of `SIGN LEADING` which is not separate, and of `COMP-X`: only that they
-  get a separate sign (HRLHLHPDF80D, and the same rule in all the older books).
+- What `DISPLAY` shows of `COMP` with `COMP"UNPACKED"` and of `COMP-2` with `COMP2"DECIMAL"`, both with a sign: only that they
+  get a separate sign (HRLHLHPDF80D).
 - How `COMP-1` and `COMP-2` take part in arithmetic of 40 digits, also with exponents which are not integers, and the
   precision of functions such as `SQRT`. They are IEEE numbers of 6 to 7 and of 15 to 16 digits (the Programmer's Guide
   of Object COBOL 4.1, 1.4, and the User Guide of HP MPE/iX), with 2 digits in the exponent only (1.3 of the Programmer's Guide of Server Express 2.0), and the result of an operation in floating point is
@@ -933,10 +973,10 @@ These rules have values which are only for Micro Focus:
     Enterprise Developer 2.3 Update 1).
 - `display-numbers = "micro-focus"`: what `DISPLAY` shows of numbers.
   - There is no decimal point.
-  - Binary numbers have a sign in front if they can have one, also a `+`, and those of USAGE
-    `DISPLAY` have it at the end: `12345-`.
+  - Binary numbers and `COMP-3` have a sign in front if they can have one, also a `+`, and those of USAGE
+    `DISPLAY` have it at the end: `12345-`, or in front with `SIGN LEADING` (gwe1742953112886). [Who is affected and what to do](../using/numbers.md#display-signs).
   - `COMP` has the digits of its picture, and `COMP-5` one more: 512 in a `PIC S9(9)` is
-    `+000000512` or `+0000000512`.
+    `+000000512` or `+0000000512`. `COMP-X` is shown as `COMP-5` without a sign (HRLHLHCLANU943).
   - `COMP-1` and `COMP-2` have an exponent: ` .15000000E 01`.
   - `PIC X(n) COMP-5` has the digits of the integer item which the USAGE clause makes it the same
     as, "2, 4, 7, 9, 12, 14, 16 or 18 decimal digit positions" for 1 to 8 bytes (lrpdf4 of Net
@@ -954,9 +994,9 @@ These rules have values which are only for Micro Focus:
   `-0.04` is `0-` in a `PIC S9` and `  -0` in a `PIC ---9`. Items of `DISPLAY`, `NATIONAL` and `COMP-3` with a sign and
   edited items which show signs keep it, binary ones do not. Who is affected: [the user guide](../using/numbers.md#zero-with-a-minus-sign).
 
-The manual only tells of the last, and that the sign is a separate one. The rest was seen in the vendor's forum, and [MF-run](../../crates/cobaltite-rules/rules/MF-run.toml)
-says where. What is shown of `COMP-3` with a sign, and of `COMP-X`, is still not known. Programs
-with a `DISPLAY` of these, or of a literal such as `-1.5`, are refused. To execute them too, say what is to be shown:
+The manual tells of the last, that the sign is a separate one, that numbers of USAGE `DISPLAY` have it where the data definition has it (gwe1742953112886_2, from 11.0 on), and the digits of `S9(4)` and `S9(9) COMP-5` (`prh2cp` of Object COBOL 4.1, kft1742952402734). The rest was seen in the vendor's forum, and [MF-run](../../crates/cobaltite-rules/rules/MF-run.toml)
+says where. That the sign of `COMP-3` is in front rests on printed runs ([evidence](../evidence/micro-focus.md#mf-display-signs)), so the rule is told as assumed for it. Programs
+with a `DISPLAY` of a literal such as `-1.5` are refused. To execute them too, say what is to be shown:
 
 ```toml
 format = 1
@@ -969,6 +1009,36 @@ display-comp-5 = "as-described"
 ```
 
 Up to level 12 (`syntax = "MF:LEVEL-12"`) the communication module is there without it; for a program of a later level which needs it, add `communication = "standard"`.
+
+### Hitachi COBOL2002
+
+**Programs of Hitachi COBOL2002 are not executed yet**: `HITACHI-run.toml` has values for few rules, so `run`, `compile` and `java` refuse
+them as a whole ([the guide](../using/hitachi.md)). These are the rules which it will have otherwise than the other dialects, or for
+which no value fits. What depends on one without a value will be refused with its name, the page and what to write instead.
+
+- `binary-byte-order = "big-endian"`: `BINARY`, `COMP` and `COMP-4` have the highest byte first, for IBM, Micro Focus, RM/COBOL and
+  GnuCOBOL. `byte-order` is that of `COMP-5`. Hitachi COBOL2002 has the lowest byte first on Linux and Windows (3021-3-602-50,
+  p. 824), which no value has. `"big-endian"` in a rule file is for programs compiled with `-BigEndian,Bin`.
+- `stop-with-text = "shown"`: `STOP` with a literal shows it on the standard output, and waits for a line of the standard input. For
+  Hitachi COBOL2002 the literal goes to the standard error output with a message (3021-3-602-50, p. 225), which no value has.
+- `sign-of-zero`: whether a number below zero whose digits are cut to zero keeps its minus sign, in an item with a sign of
+  `USAGE DISPLAY` or `COMP-3`. As a number it is zero in any case.
+  - `"kept"`: by every statement, for Micro Focus (HRLHLHDPF60RS005).
+  - `"dropped"`: for IBM, RM/COBOL and GnuCOBOL. GnuCOBOL has it otherwise in a `MOVE` between items of `USAGE DISPLAY`, by
+    `zoned-moves = "by-characters"`; cobc 3.2 keeps the sign in more cases, where digits in front are cut (measured).
+  - `"kept-by-move"`: `MOVE` keeps it, an edited item takes the zero as positive, and for arithmetic it is the point
+    [URR071](../unspecified-behaviour.md#registered-points), for Hitachi COBOL2002 (3021-3-602-50, pp. 837 and 838). Its option
+    `-MinusZero` is `"dropped"`.
+  - In a run with programs of two dialects the rule is that of the program with the statement.
+- `string-operands = "no-parts-of-target"`: as `"no-parts"`, but `UNSTRING` can take a part of an item apart, as
+  `UNSTRING S(4:)`; the target of `STRING` still has no reference modification (ISO/IEC FCD 1989:2001, pp. 542 and 551).
+- `abbreviated-not` has no value: whether `NOT` before `>=` and `<=` belongs to the operator which a later operand takes over is told
+  in two ways, and for `<>` no page of Hitachi tells it. `A NOT >= C AND D` and `A NOT >= (B OR C)` are refused; `A NOT >= D` and
+  `NOT A >= C OR D` are the same by both.
+- `display-numbers` has no value: what `DISPLAY` shows of a number is the point
+  [URR070](../unspecified-behaviour.md#registered-points).
+- `files.write-without-advancing` and `files.lines-of-page`: only `ADVANCING`, `LINAGE` and `END-OF-PAGE` depend on them, so a
+  rule file without them runs all other programs.
 
 ### The double-byte environment of Micro Focus
 
@@ -1028,7 +1098,7 @@ Give it with `--rules mf-solaris.toml`, or `rules = ["mf-solaris.toml"]` under `
   `LINE SEQUENTIAL` files that end with x"0A" (BKFHFHORGSS005); and the options `-C` of
   `$COBDIR/etc/cobopt` and `COBOPT` (GUID-BC811861). This holds on any machine that runs Cobaltite.
 - With the file, `run.byte-order` is no longer reported as only assumed.
-- `DISPLAY` shows `COMP-5` as with the default rules, though its bytes are then those of `COMP-X`, whose `DISPLAY` stays refused (`run.display-numbers`).
+- `DISPLAY` shows `COMP-5` as with the default rules, though its bytes are then those of `COMP-X`, which without a sign is shown in the same way.
 - Tests: `crates/cobaltite-interp/tests/micro_focus_solaris.rs`; compiled programs are checked against `cobaltite run` with `mf-solaris` in `apps/cobaltite-cli/tests/inline`.
 - Tests of the line ends and of `COBOPT` by `platform`: `line_ends_by_the_platform_bkfhfhorgss005` and
   `lines_without_platform_refused_bkfhfhorgss005` in `crates/cobaltite-interp/tests/micro_focus.rs` and
@@ -1084,7 +1154,7 @@ IBM, Micro Focus, Fujitsu and Hitachi we [do not](../dialects/compatibility/READ
 the built-in rules for these are only from documents.
 
 The first kind is **done**, for the sizes and the alignment of the usages which most
-compilers have. So is the second, for most of the rules in `run`, `run.files` and `run.sort` (not `remainder`, which was measured by hand, `by-value`, `communication`, `pointers`, `environment`, `integer-dates`, `quote`, `objects`, `recursion`, `finding-programs`, `performs-left`, `dbcs-environment`, `files.line-sequential`, `files.variable-contents`, measured by hand too, the four for size errors, `size-error-decimal`, `size-error-binary`, `size-error-bytes` and `not-on-size-error-alone`, and `zoned-moves`, measured by hand with cobc 3.2 (see GC-run.toml), and the four for Micro Focus, `comp-5`, `comp-5-moves`, `screens` and `configuration`, and `json-and-xml`, whose statements were measured by themselves; `pointers` is from the manual of IBM and from running cobc 3.2), and the third, for moves
+compilers have. So is the second, for most of the rules in `run`, `run.files` and `run.sort` (not `remainder`, which was measured by hand, `by-value`, `communication`, `pointers`, `environment`, `integer-dates`, `quote`, `objects`, `recursion`, `finding-programs`, `performs-left`, `dbcs-environment`, `files.line-sequential`, `files.variable-contents`, measured by hand too, the four for size errors, `size-error-decimal`, `size-error-binary`, `size-error-bytes` and `not-on-size-error-alone`, and `zoned-moves`, measured by hand with cobc 3.2 (see GC-run.toml), and the four for Micro Focus, `comp-5`, `comp-5-moves`, `screens` and `configuration`, `binary-byte-order` and `stop-with-text`, measured by hand with cobc 3.2, `sign-of-zero`, and `json-and-xml`, whose statements were measured by themselves; `pointers` is from the manual of IBM and from running cobc 3.2), and the third, for moves
 and comparisons:
 
 ```

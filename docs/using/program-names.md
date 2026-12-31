@@ -4,7 +4,7 @@ What to change when a `CALL` finds no program or another one than with an earlie
 
 Related: [CALL refused because of a prototype](calls.md) · [your own rule files](rule-files.md) · [the rules](../execution/semantic-rules.md) · [all docs](../README.md)
 
-**A source is affected only if it has `AS` in a `PROGRAM-ID`, a contained program that calls its own name, a `SET … TO ENTRY` of a missing program, or, in Java, a `CANCEL` of a program that has not come back, an `INITIAL` program that an `entryCallback` calls or two programs with the same name, or, for Micro Focus, the directive `CASE` or `FOLD-CALL-NAME"LOWER"`.** An earlier Cobaltite ignored `AS`. What else `AS` changes, as a name which the directive `MAPNAME` would change, is in [A program with a name after AS](calls.md#a-program-with-a-name-after-as).
+**A source is affected only if it has `AS` in a `PROGRAM-ID`, a contained program that calls its own name, a `SET … TO ENTRY` of a missing program or of a routine of the run-time system such as `MQCONN`, or, in Java, a `CANCEL` of a program that has not come back, an `INITIAL` program that an `entryCallback` calls or two programs with the same name, or, for Micro Focus, the directive `CASE` or `FOLD-CALL-NAME"LOWER"`.** An earlier Cobaltite ignored `AS`. What else `AS` changes, as a name which the directive `MAPNAME` would change, is in [A program with a name after AS](calls.md#a-program-with-a-name-after-as).
 
 | Your source has | Dialect | Earlier result | Result | What to do |
 | --- | --- | --- | --- | --- |
@@ -16,6 +16,7 @@ Related: [CALL refused because of a prototype](calls.md) · [your own rule files
 | Two programs or two `ENTRY` statements with the same name | all, in Java | the translation was refused | as with `cobaltite run`, the run stops at a statement which names them, and only there | [Give one of them another name](#without-as) |
 | A contained program which calls its own name | all | see [the section](#a-contained-program-which-calls-its-own-name) | | |
 | `SET … TO ENTRY` of a missing program | Micro Focus | the run stopped at the `SET` | the run goes on and stops at the `CALL` of the address | [Add the program](#set-to-entry-of-a-missing-program) |
+| `SET … TO ENTRY` of a routine of the run-time system, such as `MQCONN`, and a `CALL` of the pointer | Micro Focus | the `CALL` stopped the run with `there was no program "MQCONN"` | a warning before the run; the `CALL` stops the run and names the routine | [What to write instead](#set-to-entry-of-a-routine) |
 | `CANCEL` of a program that has not come back | all, in Java | the `CANCEL` did nothing | as with `cobaltite run`, the run stops there: `MAIN is cancelled before it came back`. For IBM a program which no `CALL` found dynamically, such as the main program, is left as it is | Remove the `CANCEL` |
 | An `INITIAL` program that an `entryCallback` calls | Micro Focus, in Java | each call found the values of the call before | as with `cobaltite run`, each call starts with the first values (HRLHLHPDFX02) | Nothing. To keep the values, remove `INITIAL` |
 | `CASE`, `PROGRAM-ID. sub.` without quotation marks, and `CALL "sub"` or `CALL "SUB"` with `ON EXCEPTION`, `CANCEL` or `SET … TO ENTRY` of it | Micro Focus | the name was taken as it is written | refused at the statement, with `UCA082`, unless a `CALL` without `ON EXCEPTION` found a program of this kind before | [Put the name in quotation marks](#small-letters-with-case) |
@@ -29,6 +30,11 @@ Related: [CALL refused because of a prototype](calls.md) · [your own rule files
 | `CASE`, and a call prototype `"f"` with `CALL "F"` | Micro Focus | the prototype counted | it does not count | Write the same letters |
 | `CASE` and `NOCASE` in different files, and a `CALL` of an `ENTRY` | Micro Focus | found by the letters of the file with the `ENTRY` | found by those of the file with the `CALL` | Set the same directive in both files |
 | `FOLD-CALL-NAME"LOWER"` without `CASE`, and a capital letter in the name of a `SET … TO ENTRY` | Micro Focus | the program was found | refused at the statement, with `UCA082`: the directive does not affect this name (HRCDRHCDIR3F) | Write the name in small letters |
+| `CASE`, `PROGRAM-ID. "sub".` in quotation marks, and `CALL "SUB"` | Micro Focus, `check` and `lint` | the arguments were compared with those of `sub`, which could make the command fail | nothing is told of the arguments, as the run calls no program | [Nothing](#arguments-with-case) |
+| `CASE`, and two programs whose names differ only in their letters, `"sub"` and `"SUB"` | Micro Focus, `check` and `lint` | nothing was told of the arguments | they are compared with those of the program which the run calls, which can be an error | [Correct the arguments](#arguments-with-case) |
+| `CASE`, and a `CALL` of an item which has the name in other letters than the program | Micro Focus, `check`, `lint` and the graph | the arguments were compared, which could make the command fail | nothing is told, and the graph has `not-found` | [Nothing](#arguments-with-case) |
+| `CASE` and an item with `"sub"` and `"SUB"`, or a name in small letters in a table which redefines its values | `check`, `lint` and the graph; the table in every dialect | nothing was told of the arguments | they are compared with those of each program, which can be an error | [Correct the arguments](#arguments-with-case). Nothing for GnuCOBOL if the name in the table has other letters than the `PROGRAM-ID`: the run calls no program there, and `check` does not know that yet |
+| `CASE`, and a `CALL` of a program or an `ENTRY` in other letters | Micro Focus, the graph of `analyze` | an edge `CALLS` to it, or to both of `"sub"` and `"SUB"`, `ambiguous` | an edge only to what the run calls; if that is nothing, `not-found` | [Make an index of the graph anew](#arguments-with-case) |
 | `CASE` with `FOLD-CALL-NAME` | Micro Focus | refused with `UDI005` | the names are folded (HRCDRHCDIR3F) | Nothing |
 | A rule file without `extends` and without `finding-programs` | all | the programs were executed | a source with a contained program is refused | [Add the rule](#a-rule-file-without-the-rule) |
 
@@ -207,6 +213,59 @@ An earlier Cobaltite stopped at the `SET`, with `there is no program "NOPE"`, an
 
 - **Remedy:** give the program which has the name to the command, or correct the name.
 
+<a id="set-to-entry-of-a-routine"></a>
+## SET TO ENTRY of a routine of the run-time system
+
+**For Micro Focus a pointer cannot call a routine of the run-time system**, such as `MQCONN`, `CBLTDLI`, `SQLADR`, `CBLDCRPC` or `MFU_ASSERT_FAIL`. The `SET` gives an address which is not `NULL`, and the statements after it are executed. The `CALL` of the pointer stops the run, also with `ON EXCEPTION`. `ROUTINE.cbl`:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MAIN.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 P PROCEDURE-POINTER.
+       01 LEN PIC S9(9) COMP VALUE 1794.
+       01 PRE PIC S9(9) COMP VALUE 0.
+       01 SCA PIC S9(9) COMP VALUE 0.
+       PROCEDURE DIVISION.
+           SET P TO ENTRY "SQLPRC"
+           DISPLAY "address set"
+           CALL P USING LEN PRE SCA
+           DISPLAY PRE
+           STOP RUN.
+       END PROGRAM MAIN.
+```
+
+```sh
+cobaltite run --dialect MF --sql oracle ROUTINE.cbl
+```
+
+```
+address set
+P is called, but it has the address that SET ... TO ENTRY gave for "SQLPRC", a routine of the run-time system, which no pointer can call in Cobaltite
+```
+
+A name in a literal is told before the first statement, by `run`, `test`, `compile`, `java` and `check --json` with `--for run` or `compile`. With `--json` the ID is `run.program.routine-address`. A name in an item is told only by the `CALL`.
+
+```
+warning: SET ... TO ENTRY "SQLPRC", a routine of the run-time system, which no pointer can call in Cobaltite. A CALL of this address ends the run
+```
+
+- **Remedy:** write the name in the `CALL`, here `CALL "SQLPRC" USING LEN PRE SCA`, which shows `+000000007`. What such a `CALL` needs, and where it runs, is in the table below.
+- Or give the command a program with that name: the pointer gets its address.
+- Or, for `run` and compiled programs, answer the name with [`[[calls]]`](input/README.md#calls) in the description of the input; not for the routines `MFU…`. In a Pro\*COBOL program a routine of SQLLIB is then executed itself, and the answer is not used. `compile` warns all the same, as it does not know that description.
+- A program which only sets or compares the pointer runs to its end.
+
+| Routine | What a `CALL` of its name needs | `run` | Compiled | Java |
+| --- | --- | --- | --- | --- |
+| `SQLADR`, `SQLPRC` and the others of SQLLIB | a Pro\*COBOL program: `--sql oracle` | yes | yes | yes |
+| `CBLTDLI`, `AIBTDLI` | [`ims`](input/README.md#ims) in the description of the input | yes | yes | no |
+| `MQCONN` and the others of the MQI | [`[mq]`](../execution/communication.md#ibm-mq-the-mode-ibm-mq) in the description of the input, and a queue manager | yes | yes | no |
+| `CBLDCRPC` and the others of OpenTP1 | [`[opentp1]`](input/README.md#opentp1) in the description of the input | yes | no | no |
+| `MFU_ASSERT_FAIL` and the others for unit tests | a test case of [`cobaltite test`](../execution/mfunit.md) | `test` | `test --compiled` | `test --java` |
+
+Some routines are refused for a `CALL` of their name too, such as `MQSUB`, `CBLDCADT` and `MFU_GET_FILE`. For them only the other remedies help.
+
 <a id="address-of-program"></a>
 ## ADDRESS OF PROGRAM
 
@@ -246,7 +305,7 @@ warning: ADDRESS OF PROGRAM N: no separate program "RATE" was given, so its valu
 - **What is found:** only programs which are not in others. The name of a contained program or of an `ENTRY` gives `NULL`; `SET … TO ENTRY` finds an `ENTRY`.
 - **After `CANCEL`** of the program a `CALL` of the pointer stops the run (HRLHLHPDF804). Set the pointer again.
 - **The letters of the name** count as in `SET … TO ENTRY`: with `CASE` see [small letters](#small-letters-with-case), and with `FOLD-CALL-NAME"LOWER"` write the name in small letters.
-- **A routine** of the library or of the run-time system, such as `MQCONN`, stops the run there: Cobaltite executes it only for a `CALL` of its name.
+- **A routine** of the library or of the run-time system, such as `MQCONN`, stops the run there: in Cobaltite no pointer can call it.
 - **Not yet, and refused before the run:** as an argument of `CALL` or `INVOKE`, after `GIVING`, in `EVALUATE P WHEN`, with a program prototype, and with a national literal or item, as `N"S"` with `NSYMBOL"NATIONAL"`. In Java also a name in an item within a condition; put the address into a pointer with `SET` first.
 
 <a id="small-letters-with-case"></a>
@@ -286,6 +345,59 @@ CALL of sub, which finds the program sub only if its name is sub and not SUB: wi
 - A `CALL` without `ON EXCEPTION` which finds the program runs: if the program had the other name, the run would end there. All statements after it go by the same name, so a `CALL` in other letters finds no program.
 - `cobaltite check --json --for run,compile` tells of these statements before the run, with the ID `run.program.letters`.
 - To accept the name as it is written, set `UCA082` to `unguaranteed`. The translation to Java refuses that level.
+
+<a id="arguments-with-case"></a>
+### Arguments in check, lint and the graph
+
+**`check` and `lint` compare the arguments of a `CALL` with the program that the run calls, by the letters of its name.** `LETTERS.cbl` shows `none` when it runs, so nothing is told of `A`:
+
+```cobol
+      $SET CASE
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MAIN.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 A PIC X(2) VALUE "ab".
+       PROCEDURE DIVISION.
+           CALL "SUB" USING A ON EXCEPTION DISPLAY "none" END-CALL
+           STOP RUN.
+       END PROGRAM MAIN.
+
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. "sub".
+       DATA DIVISION.
+       LINKAGE SECTION.
+       01 L PIC X(5).
+       PROCEDURE DIVISION USING L.
+           DISPLAY L
+           GOBACK.
+       END PROGRAM "sub".
+```
+
+```sh
+cobaltite check --dialect MF LETTERS.cbl
+```
+
+With `CALL "sub"` the program is called, and the command fails with:
+
+```
+SUB uses 5 bytes of L, but A has only 2 bytes
+```
+
+- Of two programs `"sub"` and `"SUB"` the one with the letters of the `CALL` counts.
+- A program without quotation marks, `PROGRAM-ID. sub.`, counts for `CALL "sub"` and `CALL "SUB"`. With `UCA082` at `unguaranteed` its name is `sub`: `CALL "SUB"` with `ON EXCEPTION` then finds no program, as in the run.
+- Between a file of Micro Focus and one of another dialect each name goes by the rules of its own file: with `CASE`, `CALL "sub"` does not find `PROGRAM-ID. SUB.` of an IBM file.
+- A program counts before an `ENTRY` of the same name in another program, as in the run, also with `NOCASE`: the arguments are now compared with the program, where nothing was told before.
+- The graph of `cobaltite analyze` joins by the same rule: `LETTERS.cbl` has no edge `CALLS`, its `CALL` has `unknown` with `not-found`, and the missing program is `missing:SUB`. With `CALL "sub"` the edge goes to `program:SUB`: ids are in capitals. Nothing is to be changed in the source; an index made from an older graph has to be made anew, and an older base layer is refused: write a new one with `analyze -o`.
+- Not yet: the letters of names between files of GnuCOBOL and of IBM with `PGMNAME(LONGMIXED)`. `check`, `lint` and the graph take a program in any letters there, so they can tell of arguments which no program gets.
+- A name in an item counts by its letters too, by whatever it comes there: a `VALUE`, a `MOVE`, a constant or a table. With `01 PGM PIC X(8).` these statements in `LETTERS.cbl` give the same message, and with `MOVE "SUB"` none:
+
+```cobol
+           MOVE "sub" TO PGM
+           CALL PGM USING A ON EXCEPTION DISPLAY "none" END-CALL
+```
+
+- An item which gets `"sub"` and `"SUB"` names both programs, and the arguments are compared with each. `CAL001` tells the names in their letters: `it can name sub`.
 
 <a id="a-rule-file-without-the-rule"></a>
 ## A rule file without the rule

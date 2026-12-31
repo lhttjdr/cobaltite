@@ -83,6 +83,7 @@ updated: 2026-12-21 22:10
 - Closes sessions left `(open)` by an agent that ended without closing: the end is the time of that agent's last log line, never the time the PM noticed. Gaps between sessions are downtime and are not counted.
 - Rebuilds `board.md` from the task files after every dispatch and report.
 - Moves tasks to `ready-to-merge` after review, and to `merged` after the batch is pushed. Merged and dropped task files move to `tasks/done/`.
+- Runs `python3 -I wake.py` at every dispatch round and every progress report, and acts on every line in that same round: a BLOCKED task gets a decision, an owner or a drop; a STALE task (no update and no gate line for 120 min) is checked (agent alive, worktree, commits) and either re-dispatched, set `blocked` with the reason, or closed; READY-TO-CLOSE moves to merged if it was in a pushed batch or is taken into the next window; BAD-STATE and MOVE-TO-DONE are corrected at once. A cron runs it every 15 minutes (user, 2026-12-31: T1209 sat blocked 16 h unnoticed).
 
 ## The ledger in git
 
@@ -122,15 +123,16 @@ Four loops for each task, in this order, and then two for its batch. The PM owns
 | Expected from | the internal design and its case table | the pages, the guide (`docs/using`), `it/B###.md` |
 | Scope | the rows of the task (`COBALTITE_CASES=<ids>`, tests of the changed files: `tools/dev/tests-for.py`) | the whole workspace, `three_ways`, golden and NIST at full size, Oracle, MQ, ODBC, oldest Rust, Windows |
 | How often | after each change, many times a day, seconds to minutes | once for a batch; afterwards only what was red and what the correction touches; whole again when the code of a common place changed |
-| When | as soon as loop 2 has passed | when all tasks of the batch have passed loop 3 |
+| When | as soon as loop 2 has passed | at each merge window (user, 2026-12-31): as soon as about 5 tasks have passed loop 3, or the oldest ready task has waited long; the batch is formed then from whatever is through |
 | Where | several tasks share a machine, or a joined tree; the scope stays that of the task | fresh machines, the merged and committed tree |
 | A red result | back to design or code of this task | the owner is found first: a task (design or code), or the merge; the case that shows it is added to the unit tests of that task, so that it is seen there next time |
 
-- No whole suite in loop 3, no single row corrected by hand in loop 5. `gate.py submit B### it` is refused until every task of the batch has passed its unit test.
+- No whole suite in loop 3, no single row corrected by hand in loop 5. `gate.py submit B### it` is refused until every task the batch was formed with has passed its unit test.
 - After loop 0 the PM decides: go, cut into tasks, a root task first, or not at all; and settles the decisions the study names BEFORE the design starts. A design whose ground turns out wrong goes back to the study.
 - Loop 0 is not for small tasks (`small:`) and not for tasks whose design had begun by 2026-12-29 23:36.
 - The roles are separate people (user, 2026-12-29): the designer does not write the code, the reviewer of the design does not review the code, nobody reviews the own work. `gate.py` refuses it. What the implementer has to ask is a gap of the design: the answer goes into the design, not into a message.
 - Only a small task (tests, a line without a change of behaviour) may keep one author: `small:` at the start of the text of `gate.py submit`; the reviewers still differ.
+- Two reviewers of one kind on one task are two people: the second one signs with a letter (`design-reviewer-b`), and says in the text which agent it is. Never to pass one's own work or both study and design.
 - A row added by the task never says `not looked at`: it says how check, lint and graph go there. For a group of rows one tested statement in the design is enough ("the graph does not depend on the length"), and the rows point to it.
 - "Go with changes" is a return: the changed work is read again. The next round reads the points and all that changed.
 - The PM passes none of them.
@@ -148,7 +150,25 @@ Four loops for each task, in this order, and then two for its batch. The PM owns
 
 ## Convergence (user, 2026-12-29: tasks were added faster than closed)
 
-- **Push what is through** (2026-12-30): a batch is pushed in parts. As soon as about 5 tasks have passed all loops they are joined, tested and pushed; they do not wait for the others. No new study or design is given out while more than 5 tasks wait for their push.
+- **Dynamic batches** (user, 2026-12-31; before: "Push what is through", 2026-12-30): batches are not planned upfront and no task waits for another. At each merge window the PM takes every open task which has passed loops 0 to 3 (`gate.py check`), gives them the next free batch number (the `batch` field of their task files), has the integration cases written and reviewed for exactly that set, joins them on the pushed main, runs the full test once and pushes. A task not through is carried into the next sprint (agile carry-over): it stays open, keeps its number until it lands, is listed first in the next window's scope and is taken at the next window as soon as it is through, in `score.py` order; nothing is closed or deprioritised for being late. Each window is therefore the previous one's carry-over plus whatever else has become through.
+
+**When a sprint ends** (user, 2026-12-31): a sprint is one merge window, hours long, never days. It ends, done, when all of these hold: its set is fixed at the start (tasks through loops 0 to 3, carry-over first); the integration cases for that set passed their review (`gate.py pass B### itdesign`); the merged tree is committed clean, README and docs were read as one, `precheck.sh --no-tests main` is clean; the full test printed `pm_green=yes` and its output was read; every review of its tasks passed; main was fast-forwarded and pushed and `gate.py push B###` exited 0. Then its tasks move to `tasks/done/`, the board is rebuilt and the retrospective written. A task whose red result cannot be repaired in the sprint is taken out of its set at once (its gates stay as they are) and carried over to the next sprint: the sprint goes on without it and does not wait.
+**How the PM judges "cannot be repaired in this sprint"** (user, 2026-12-31), decided when the red report lands, in five questions; one "no" takes the task out:
+1. Is the owner of the red known, and the cause clear after one look (not "still searching")?
+2. Is the repair one commit of that task alone, under about an hour for its owner: a test expectation, a sentence, a missing test, a small code fault, with no design loop back?
+3. Does it touch no common place that would need the whole full test again, and no other task's rows?
+4. Can the owner work on it now (agent alive, not busy elsewhere) and can the corrected tree be rerun in the pool before the sprint's time-box ends?
+5. Is this its first repair round in this sprint (a second red on the same point goes out)?
+A task taken out keeps the red, its cause and the command to reproduce it in its task file, so the next sprint starts from it. The sprint has a hard stop (time-box, hours, never a day): what is not green by then is carried over, whatever the reason.
+
+**Rolling integration into `next`** (user, 2026-12-31: a 17-task join took hours of conflict work): main carries an integration branch `next`. As soon as a task has passed loops 0 to 3 its branch (cut from the current `next` or main) is merged into `next` by `merge-tester` at once, conflicts resolved then, and the tests the change touches run there; nothing waits for a batch to be assembled. A sprint window then only does: integration cases for the tasks merged since the last window, the full test on `next`, the docs check, the fast-forward of main and the push. Task branches are always cut from the latest `next`, never from a trial tree.
+
+**Size, length and completion of a sprint** (user, 2026-12-31):
+- Length: one merge window, time-boxed to about 4 to 6 hours (never a day); a sprint that is still red at the box ends there.
+- Size: the scope fixed at opening holds at most about 15 tasks (what one full test on the machines can carry and the integration designer can cover).
+- Completion: merged tasks ÷ scope, reported to the user with every sprint. The aim is 4 in 5 or more first time.
+- Carry-over is limited, not automatic for all: from the unfinished tasks only those in `score.py` order up to half of the next sprint's size, preferring those one red or about an hour from done; the rest go back to the backlog (open, with the red and its cause in the task file) and are picked again by priority later.
+- After a sprint below 60 % the next sprint takes no new work beyond its carry-over (same rule as the burn chart: more added than closed, no new work), and the retrospective names the constraint. A window opens when about 5 tasks are through, when the oldest ready task has waited about a day, or when machines are up anyway (a few ready tasks ride along). No new study or design is given out while more than 5 tasks wait for their push.
 
 - In work (`running` + `review` + `blocked` with code written) at most 40 tasks. Above it nobody starts new code or a new audit; agents finish, compile, commit. `new-task.py` refuses above the limit.
 - Every finding gets its severity and a decision, now or later, from the PM in the turn its report arrives. A line in a list is not a decision (user, 2026-12-29).

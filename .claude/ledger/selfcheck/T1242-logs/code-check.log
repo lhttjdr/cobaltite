@@ -1,0 +1,101 @@
+== t1242-own-part docs
+    Finished `test` profile [optimized + debuginfo] target(s) in 0.59s
+     Running tests/design_cases.rs (/home/demo/.cobaltite/local-targets/koopa-rs-t1242-own-part/debug/build/cobaltite-rules/628a659b3371cf31/out/design_cases-628a659b3371cf31)
+
+running 5 tests
+test faults_of_a_case_table_are_found ... ok
+test faults_of_a_design_page_are_found ... ok
+test defects_of_host_variables_have_their_programs ... ok
+test design_pages_name_what_is_there_and_no_tasks ... ok
+test case_tables_name_tests_which_are_there ... FAILED
+
+failures:
+
+---- case_tables_name_tests_which_are_there stdout ----
+
+thread 'case_tables_name_tests_which_are_there' (2375894) panicked at crates/cobaltite-rules/tests/design_cases.rs:310:5:
+design/cases, 3:
+own-part.tsv:85 (OWP-093): HRCLRHCALL1I is no page of enterprise-developer-2.1-en
+own-part.tsv:85 (OWP-093): HRCLRHCALL1K is no page of enterprise-developer-2.1-en
+own-part.tsv:86 (OWP-094): HRCLRHCALL1B is no page of enterprise-developer-2.1-en
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    case_tables_name_tests_which_are_there
+
+test result: FAILED. 4 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 13.34s
+
+error: test failed, to rerun pass `-p cobaltite-rules --test design_cases`
+     Running tests/docs_contents.rs (/home/demo/.cobaltite/local-targets/koopa-rs-t1242-own-part/debug/build/cobaltite-rules/fdd3501dd85fb07e/out/docs_contents-fdd3501dd85fb07e)
+
+running 3 tests
+test every_doc_opens_with_a_related_line ... ok
+test parts_count_through_their_index ... ok
+test every_doc_is_in_the_contents_and_every_entry_exists ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.00s
+
+     Running tests/manual_pages.rs (/home/demo/.cobaltite/local-targets/koopa-rs-t1242-own-part/debug/build/cobaltite-rules/4e42fc8873ac1618/out/manual_pages-4e42fc8873ac1618)
+
+running 3 tests
+test ids_of_pages_in_other_forms ... ok
+test ids_of_pages ... ok
+test cited_pages_are_tested ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.78s
+
+error: 1 target failed:
+    `-p cobaltite-rules --test design_cases`
+== t1242-own-part check cobaltite-semantics
+    Checking cobaltite-semantics v0.1.0 (/home/demo/Workspaces/koopa-rs-t1242-own-part/crates/cobaltite-semantics)
+    Finished `dev` profile [optimized + debuginfo] target(s) in 15.73s
+== t1242-own-part check cobaltite-cli
+    Checking cobaltite-semantics v0.1.0 (/home/demo/Workspaces/koopa-rs-t1242-own-part/crates/cobaltite-semantics)
+    Checking cobaltite-ir v0.1.0 (/home/demo/Workspaces/koopa-rs-t1242-own-part/crates/cobaltite-ir)
+    Checking cobaltite-graph v0.1.0 (/home/demo/Workspaces/koopa-rs-t1242-own-part/crates/cobaltite-graph)
+    Checking cobaltite-lint v0.1.0 (/home/demo/Workspaces/koopa-rs-t1242-own-part/crates/cobaltite-lint)
+    Checking cobaltite-backend v0.1.0 (/home/demo/Workspaces/koopa-rs-t1242-own-part/crates/cobaltite-backend)
+    Checking cobaltite-llvm v0.1.0 (/home/demo/Workspaces/koopa-rs-t1242-own-part/crates/cobaltite-llvm)
+    Checking cobaltite-interp v0.1.0 (/home/demo/Workspaces/koopa-rs-t1242-own-part/crates/cobaltite-interp)
+    Checking cobaltite-java v0.1.0 (/home/demo/Workspaces/koopa-rs-t1242-own-part/crates/cobaltite-java)
+    Checking cobaltite-cli v0.1.0 (/home/demo/Workspaces/koopa-rs-t1242-own-part/apps/cobaltite-cli)
+    Finished `dev` profile [optimized + debuginfo] target(s) in 34.01s
+== t1203-returning docs
+    Finished `test` profile [optimized + debuginfo] target(s) in 0.12s
+     Running tests/design_cases.rs (/home/demo/.cobaltite/local-targets/koopa-rs-t1203-returning/debug/build/cobaltite-rules/628a659b3371cf31/out/design_cases-628a659b3371cf31)
+
+running 5 tests
+test faults_of_a_case_table_are_found ... ok
+test faults_of_a_design_page_are_found ... ok
+test defects_of_host_variables_have_their_programs ... ok
+test design_pages_name_what_is_there_and_no_tasks ... ok
+test case_tables_name_tests_which_are_there ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.78s
+
+     Running tests/docs_contents.rs (/home/demo/.cobaltite/local-targets/koopa-rs-t1203-returning/debug/build/cobaltite-rules/fdd3501dd85fb07e/out/docs_contents-fdd3501dd85fb07e)
+
+running 3 tests
+test parts_count_through_their_index ... ok
+test every_doc_opens_with_a_related_line ... ok
+test every_doc_is_in_the_contents_and_every_entry_exists ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.35s
+
+     Running tests/manual_pages.rs (/home/demo/.cobaltite/local-targets/koopa-rs-t1203-returning/debug/build/cobaltite-rules/4e42fc8873ac1618/out/manual_pages-4e42fc8873ac1618)
+
+running 3 tests
+test ids_of_pages_in_other_forms ... ok
+test ids_of_pages ... ok
+test cited_pages_are_tested ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.23s
+
+== t1203-returning check cobaltite-semantics
+    Finished `dev` profile [optimized + debuginfo] target(s) in 0.14s
+== t1203-returning check cobaltite-cli
+    Checking cobaltite-graph v0.1.0 (/home/demo/Workspaces/koopa-rs-t1203-returning/crates/cobaltite-graph)
+    Checking cobaltite-backend v0.1.0 (/home/demo/Workspaces/koopa-rs-t1203-returning/crates/cobaltite-backend)
+    Checking cobaltite-cli v0.1.0 (/home/demo/Workspaces/koopa-rs-t1203-returning/apps/cobaltite-cli)
+    Finished `dev` profile [optimized + debuginfo] target(s) in 12.55s

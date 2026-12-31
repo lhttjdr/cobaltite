@@ -1,0 +1,2 @@
+smallest flow with an edge too much, pairs by the change: nodes 4 ('c', 'w', 'w', 'r') next [[2], [3], [4, 1], []] read and writes too many [(4, {2})]
+the 4000 flows of between_model.py, with an edge too much or lost: {'pairs': 319, 'planes': 0, 'planes lose': 0}

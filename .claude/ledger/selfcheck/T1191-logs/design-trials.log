@@ -1,0 +1,59 @@
+== find callers INNER
+file,line,caller,callee,kind,name,found,unknown,known
+src/A.cbl,8,OUTER,INNER,static,"""INNER""",,,yes
+src/A.cbl,9,OUTER,INNER,static,"""inner""",,,yes
+src/A.cbl,11,OUTER,INNER,dynamic,W,,,yes
+src/A.cbl,16,INNER,INNER,static,"""INNER""",,,yes
+src/A.cbl,23,SIB,INNER,static,"""INNER""",,,yes
+src/B.cbl,4,SEPB,INNER,static,"""INNER""",,,yes
+status 0
+== find callees OUTER
+file,line,caller,callee,kind,name,found,unknown,known
+src/A.cbl,8,OUTER,INNER,static,"""INNER""",,,yes
+src/A.cbl,9,OUTER,INNER,static,"""inner""",,,yes
+src/A.cbl,11,OUTER,INNER,dynamic,W,,,yes
+src/A.cbl,11,OUTER,SEPB,dynamic,W,src/B.cbl,,yes
+status 0
+== find unresolved
+file,line,caller,callee,kind,name,found,unknown,known
+status 0
+== find path SEPB SIB
+step,program,file,line
+1,SEPB,src/B.cbl,4
+2,INNER,src/A.cbl,17
+3,SIB,,
+status 0
+== calls
+file,line,caller,callee,kind,name,found,unknown,known
+src/A.cbl,8,OUTER,INNER,static,"""INNER""",,,yes
+src/A.cbl,9,OUTER,INNER,static,"""inner""",,,yes
+src/A.cbl,11,OUTER,INNER,dynamic,W,,,yes
+src/A.cbl,11,OUTER,SEPB,dynamic,W,src/B.cbl,,yes
+src/A.cbl,16,INNER,INNER,static,"""INNER""",,,yes
+src/A.cbl,17,INNER,SIB,static,"""SIB""",,,yes
+src/A.cbl,23,SIB,INNER,static,"""INNER""",,,yes
+src/B.cbl,4,SEPB,INNER,static,"""INNER""",,,yes
+src/B.cbl,5,SEPB,OUTER,static,"""OUTER""",src/A.cbl,,yes
+== external
+program,caller,file,line
+INNER,OUTER,src/A.cbl,8
+INNER,OUTER,src/A.cbl,9
+INNER,OUTER,src/A.cbl,11
+INNER,INNER,src/A.cbl,16
+SIB,INNER,src/A.cbl,17
+INNER,SIB,src/A.cbl,23
+INNER,SEPB,src/B.cbl,4
+== call-graph
+caller,callee,calls,known
+INNER,INNER,1,yes
+INNER,SIB,1,yes
+OUTER,INNER,3,yes
+OUTER,SEPB,1,yes
+SEPB,INNER,1,yes
+SEPB,OUTER,1,yes
+SIB,INNER,1,yes
+== export over a calls.csv with another first row
+ix/ex/calls.csv: this file is not from cobaltite, or was changed since. Nothing was written; move it away, or give another place
+status 2
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+ix/src/B.cbl:4:1: there is no program "INNER"

@@ -1,0 +1,25 @@
+# T1242, code. Not run yet: no machine.
+reader	P12 grep first_below(.., "referenceModifier") in semantics: none left; other crates as in "Places which stay" of the page	crates/cobaltite-semantics/src/syntax.rs:424
+reader	P14 has_part once, a use of own_part; its older users string_part and address_size.rs keep it	crates/cobaltite-semantics/src/types.rs:1572 crates/cobaltite-semantics/src/address_size.rs:158
+reader	P1 each row has its test in the column test of the table; design_cases checks that they are there	selfcheck/T1242-logs/design-docs.log
+reader	bare arithmeticSubscript, T OF G (I * FUNCTION ...), is not in WITHIN: table_elements.rs puts each into a subscript before anything asks	crates/cobaltite-semantics/src/table_elements.rs:44
+valid	P2 P3 P7 P16 124 programs of own_part_cases.txt with the plain form or an index on main: 107 and 124 tried, all differences are the functions refused today and literals put in for this trial	selfcheck/T1242-logs/code-plain-forms.log
+valid	P8 prototypes, RETURNING, by the header: with an index they run on main in run, compiled and Java with the expected output; Java words of the refusals too	selfcheck/T1242-logs/code-plain-forms.log
+refusal	P6 P11 P15 OWP-070 to 074: words and remedies of the guide run on main with the plain form; with the part only by the tests	apps/cobaltite-cli/tests/lint.rs
+refusal	no new words; the condition is the one of the plain form	design/own-part.md
+claim	P10 P13 own_part_checks.txt has all that check tells of 74 programs, taken from main with the plain form; lint the same: compared by script, 0 differences	apps/cobaltite-cli/tests/own_part_checks.txt
+claim	P13 TRIM (PGM (1:2)) and TE (@) with cobaltite sql: on main unknown for both, known for the index and for TRIM (PGM)	apps/cobaltite-cli/tests/lint.rs
+claim	P19 OWP-039 stays defect: its page result is `wrong` in each way, and its words of today have a case of their own	apps/cobaltite-cli/tests/own_part_cases.txt
+when	P18 P20 all dialects; IBM: a function in a subscript is ours; no dialect reaches string_part with a function without FUNCTION	design/own-part.md
+told	other-results.md and lint.md in en, zh, ja, with programs, messages and remedies, run by two tests; compatibility tables name none of these forms (grep subscript, reference modification)	docs/using/other-results.md
+told	B1 B2 OWP-091 reworded; the pair test counts the pairs of each row, 1,330, compares certainty, so the status, and all 3,939 pairs	crates/cobaltite-semantics/tests/types.rs
+control	P5 P17 WITHIN: subscript OWP-001, argument OWP-053, managedArguments OWP-022, referenceModifier OWP-036 and 052, by reading; each entry alone in what_is_within_an_operand_is_not_its_own. qualifiedSubscript and plainSubscript never stand in a tree (private definitions of Cobol.kg)	crates/cobaltite-semantics/src/syntax.rs
+control	name before the list: without it own_part finds nothing: OWP-009, 012	crates/cobaltite-semantics/src/syntax.rs:436
+control	P9 says_part stops at WITHIN: OWP-052, 053; asks the identifiers before it: OWP-051	crates/cobaltite-semantics/src/uses.rs:2305
+question	P4 a function as the operand, with and without FUNCTION: the_own_part_of_each_form	crates/cobaltite-semantics/src/syntax.rs
+question	not run: no test was run with the change; cargo check of cobaltite-semantics and cobaltite-cli without warning	selfcheck/T1242-logs/code-check.log
+cause	P21 P23 only the word referenceModifier had been searched. Now: every first_below for function, functionWithoutKeyword, lengthOf, addressOf, subscript, functionName, and has_below: is_number was the only one of its kind (has_below passes over identifiers)	crates/cobaltite-semantics/src/types.rs:1728
+cause	P23 who reads what has_part changes in arguments, size, room, number: misused (size, length, flags), comparison with the parameter, remark on the description; each tried on main with the plain form beside the inner one. CICS COMMAREA goes by its text, no change	selfcheck/T1242-logs/code-readers-of-size.log
+valid	P21 OWP-092 and 094 with an index on main in run, compiled and Java: as the rows say	selfcheck/T1242-logs/code-owp-092-094.log
+told	P22 P23 other-results.md: subscript or start of the part, the length with its remedy, IBM; lint.md: decimals, bytes, routines; en, zh, ja	docs/using/other-results.md
+control	P21 OWP-092-number: a function of numbers as the argument itself stays refused	apps/cobaltite-cli/tests/own_part_cases.txt

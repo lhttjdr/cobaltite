@@ -1,6 +1,6 @@
 # CALL 因原型被拒绝时（Micro Focus）
 
-Cobaltite 因调用原型（`IS EXTERNAL`）、程序原型（`IS PROTOTYPE`）、`CALL ... AS` 或最先给出的程序首部的 `RETURNING` 拒绝某个 `CALL`、程序或指令时，应该修改或设置什么。对于 IBM：[`RETURNING` 之后的编辑数据项](#an-edited-item-after-returning-for-ibm)在 Java 中的结果与各字符原样返回时不同。另见 Java 中[在 `run` 停止之处停止的程序](#translated-programs-which-stop-where-run-stops)。
+Cobaltite 因调用原型（`IS EXTERNAL`）、程序原型（`IS PROTOTYPE`）、`CALL ... AS` 或最先给出的程序首部的 `RETURNING` 拒绝某个 `CALL`、程序或指令时，应该修改或设置什么。对于 IBM：[`RETURNING` 之后的编辑数据项](#an-edited-item-after-returning-for-ibm)在 Java 中的结果与各字符原样返回时不同。另见 Java 中[在 `run` 停止之处停止的程序](#translated-programs-which-stop-where-run-stops)。同一次运行中有两种方言的程序时，见 [`RETURN-CODE`](#return-code-of-a-program-of-another-dialect)。
 
 相关：[检查的内容和依据](../dialects/compatibility/execution.md#call-prototypes-of-micro-focus) · [手册没有确定的行为](../unspecified-behaviour.md) · [Micro Focus 的指令](input/README.md#micro-focus-的指令) · [文档目录](../README.md#文档目录)
 
@@ -237,7 +237,7 @@ SHORT-NAME cannot be passed for the parameter T in a CALL of SHOWNAME by its hea
 
 **用 `cobaltite java` 翻译的程序，与 `cobaltite run` 在同一条语句、因同一原因停止，但[run 停止而 Java 继续之处](#where-run-stops-and-java-goes-on)中的情况除外。** 如果一条语句中有两个错误，两者都指出先出现的那个，例如 `MOVE E(I) TO T` 中的下标。对于下标，措辞相同：`a subscript of E is 0, and has to be from 1 to 3`。其他地方可能不同：对于 `LINAGE`，Java 说这些字符不是数值，不指出数据项和位置。
 
-**数据项的下标或部分引用无效，而 `STRING` 或 `UNSTRING` 执行不到该项，且该项不在首个程序的参数中时，`run` 继续运行，Java 却会停止，尚未改正。** 例如 `K` 为 0 时，`STRING 'abcdef' E(K) DELIMITED BY SIZE INTO A`（`A` 有 3 个字符）中的 `E(K)`，以及 `UNSTRING W DELIMITED BY ',' INTO A E(K)`（`W` 中没有逗号）中的字符型接收项 `E(K)`。消息是 `a subscript of E is 0, and has to be from 1 to 3`。请在该语句之前用 `IF` 检查 `K`。
+**`STRING` 或 `UNSTRING` 执行不到某个不存在的数据项时，Java 与 `run` 一样继续运行。** 例如 `K` 为 0 时，`STRING 'abcdef' E(K) DELIMITED BY SIZE INTO A`（`A` 有 3 个字符）中的 `E(K)`。以前翻译的程序会在那里停止：请重新翻译（[哪些操作数，附示例](string-subscripts.md#不存在的操作数)）。
 
 **`run` 和编译后的程序中有一条消息改变：** 如果 `LINAGE` 和 `FOOTING` 的数据项都没有数值，消息指出的是 `LINAGE` 的数据项，以前是 `FOOTING` 的。请在 `OPEN` 之前给两者赋值。
 
@@ -282,7 +282,6 @@ SHORT-NAME cannot be passed for the parameter T in a CALL of SHOWNAME by its hea
 | `COMPUTE C = 1 / K + E(K) ON SIZE ERROR ...` | `a subscript of E is 0, and has to be from 1 to 3` | 执行 `ON SIZE ERROR` 的语句 | 在该语句之前用 `IF` 检查 `K` |
 | `COMPUTE C = 1 / K + TN(X) ON SIZE ERROR ...` | `MF`、`IBM`：`X does not have a valid number in it`；`GC`：`a subscript of TN is 10, and has to be from 1 to 3` | 执行 `ON SIZE ERROR` 的语句 | 给 `X` 一个数值 |
 | `COMPUTE C = X + TN(K)` | `MF`、`IBM`：`a subscript of TN is 0, and has to be from 1 to 3` | `MF`、`IBM`：`'z' is not a number` | 给 `X` 一个数值，并检查 `K` |
-| `ADD TN(2) TO U` | `MF`、`IBM`：`U is used, but the program was called without it` | `TN is used, but what is in it is not known` | 在描述中给出 `U` 和 `TN(2)` |
 | `ADD 1 TO K TN(K)` | `a subscript of TN is 0, and has to be from 1 to 3` | `K` 为 1，`TN(1)` 加 1 | 写成两条语句：先 `ADD 1 TO K`，再 `ADD 1 TO TN(K)` |
 | 同上，`K` 为 1 | `MF`、`IBM`：`TN does not have a valid number in it`；`GC` 继续运行 | `TN is used, but what is in it is not known` | 在描述中给出 `TN(2)` |
 | `K` 为 2 时的 `SUBTRACT 1 FROM K TN(K)` | `TN is used, but what is in it is not known` | `K` 为 1，`TN(1)` 减 1 | 写成两条语句，或给出 `TN(2)` |
@@ -650,3 +649,117 @@ Berta,Berta
 | GnuCOBOL | cobc 3.2 拒绝它 | `cobc 3.2 does not take PROGRAM after CALL` |
 
 不受影响：程序名之前的调用约定助记名，如 `CALL C0 "SUB"`；以及使用 `REMOVE"PROGRAM"` 时名为 `PROGRAM` 的数据项。
+
+<a id="return-code-of-a-program-of-another-dialect"></a>
+## 其他方言程序的 RETURN-CODE
+
+**程序以数值得到它所调用程序的 `RETURN-CODE`，两者方言不同时也是如此。** 它“set to the value of the RETURN-CODE special register in the called program”（Enterprise COBOL 6.4 Language Reference，p. 24）。对 IBM 和 RM/COBOL，它是 `S9(4) BINARY`；对 GnuCOBOL 和 ISO 1985，它是 `S9(9) COMP-5`。
+
+**Java 中尚未支持：Micro Focus 的程序用 `GOBACK GIVING` 或 `EXIT PROGRAM GIVING` 给出的数。** 其他方言调用者的 `RETURN-CODE` 保持原值，其 `CALL` 中 `RETURNING` 后的数据项得到被调用程序的 `RETURN-CODE`（未设置时为 0），且没有消息；`run` 和编译后的程序则得到该数。请在被调用的程序中写 `MOVE 7 TO RETURN-CODE` 和 `GOBACK`，代替 `GOBACK GIVING 7`，这样三种方式都正确。
+
+GnuCOBOL 的程序调用 IBM 的程序。`cobaltite.toml`：
+
+```toml
+[source]
+format = "fixed"
+dialect = "gc"
+
+[[override]]
+files = "ibm/*.cbl"
+dialect = "ibm"
+```
+
+`ORDERS.cbl`：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. ORDERS.
+       PROCEDURE DIVISION.
+           CALL 'STOCK'
+           DISPLAY 'STOCK GAVE ' RETURN-CODE
+           MOVE 0 TO RETURN-CODE
+           GOBACK.
+```
+
+`ibm/STOCK.cbl`，带有 `DYNAM`，没有它 `compile` 会拒绝把两者放在一起：
+
+```cobol
+       CBL DYNAM
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. STOCK.
+       PROCEDURE DIVISION.
+           MOVE 7 TO RETURN-CODE
+           GOBACK.
+```
+
+`cobaltite run --project . ORDERS.cbl ibm/STOCK.cbl`、编译后的程序和翻译成 Java 的程序都显示：
+
+```text
+STOCK GAVE +000000007
+```
+
+| 程序 | 早期版本 | 现在 | 怎么办 |
+| --- | --- | --- | --- |
+| IBM 与 GnuCOBOL 或 ISO 1985（无论哪一方调用），以及 GnuCOBOL 或 ISO 1985 调用 RM/COBOL，用 `run` | 被调用的程序返回时崩溃，没有程序写到 `RETURN-CODE` 时也是如此 | 运行继续 | 无需处理 |
+| 同样的程序，编译后 | 7 变成 1792；如果调用者是 IBM 的程序，它的 `WORKING-STORAGE` 还有两个字节被覆盖 | 7，不覆盖任何内容 | 重新编译该运行的所有程序，并检查这样的运行写出的数据 |
+| 规则文件给其中一个程序设置了不同 `byte-order` 的两个程序，用 `run` 和编译后 | 7 变成 117440512 | 7 | 重新编译 |
+| IBM 的程序调用给出四位以上数字的程序，在 Java 中 | 70007 | 7：前面的数字丢失，与 `MOVE` 和 `run` 相同 | 重新翻译，并只给出最多四位的数 |
+
+### 被调用程序的首部带有 RETURNING
+
+**不带 `RETURNING` 的 `CALL` 调用首部带有它的其他方言程序时，如果该数据项的长度不是 `RETURN-CODE` 的 4 个字节，`run` 就会停止。** 这适用于 GnuCOBOL 和 ISO 1985 的调用者。使用同一个 `cobaltite.toml`，`ASKS.cbl`：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. ASKS.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 N PIC S9(4) COMP.
+       PROCEDURE DIVISION.
+           CALL 'PRICE'
+           DISPLAY 'DONE'
+           GOBACK.
+```
+
+`ibm/PRICE.cbl`：
+
+```cobol
+       CBL DYNAM
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. PRICE.
+       DATA DIVISION.
+       LINKAGE SECTION.
+       01 R PIC S9(4) COMP.
+       PROCEDURE DIVISION RETURNING R.
+           MOVE 7 TO R
+           GOBACK.
+```
+
+`cobaltite run --project . ASKS.cbl ibm/PRICE.cbl` 在 `PRICE` 返回时停止，早期版本在此崩溃：
+
+```text
+not supported: PRICE has RETURNING in its header, and is called without it: R has 2 bytes, and RETURN-CODE has 4. Give the CALL the phrase RETURNING, with a numeric item described as R, or with PIC 9 of its length where R has digits as characters
+```
+
+**怎么办：** 给 `CALL` 加上该短语，数据项的描述与 `R` 相同。这样 `run`、编译后的程序和 Java 都显示 `DONE`：
+
+```cobol
+           CALL 'PRICE' RETURNING N
+```
+
+- 如果数据项是由数字组成的字符，如内容为 `0042` 的 `PIC X(4)`，就写同样长度的数字项 `PIC 9(4)`。`java` 拒绝这种写法，因为它要求两个数据项的描述相同。
+- 该短语只接受数字项。对于组项，或不是数字的字符，只能修改首部。
+- 4 个字节的数据项照旧继续：`RETURN-CODE` 得到它的字节。带 `OCCURS DEPENDING ON` 的组项按程序返回时的长度计算。
+- 编译后的程序没有该短语也会继续，`RETURN-CODE` 中没有该数据项的值：尚未与 `run` 相同。`java` 拒绝这样的 `CALL`。
+
+### Micro Focus 的程序调用其他方言的程序
+
+**这样的运行在 `CALL` 处停止，`run`、编译后的程序和 Java 都是如此。** Micro Focus 从系统区取得程序返回的内容（HRLHLHPDF804），而其他方言的程序没有系统区。如果 `ORDERS.cbl` 使用 `dialect = "mf"`，消息是：
+
+```text
+the size of the system area of STOCK is not known, as that of addresses is not
+```
+
+- 早期版本在 Java 中对 GnuCOBOL 和 ISO 1985 执行了该 `CALL`，对 IBM 则以 `RTNCODE-SIZE` 停止。
+- **怎么办：** 没有任何方式能一起执行这两者。请给两个程序同一种方言。
+- 反过来，其他方言的程序调用 Micro Focus 的程序，可以运行，但在 Java 中得不到 `GIVING` 给出的数：`RETURN-CODE` 或 `RETURNING` 后的数据项（[见上文](#return-code-of-a-program-of-another-dialect)）。

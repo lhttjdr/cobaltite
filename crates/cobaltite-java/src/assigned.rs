@@ -25,6 +25,7 @@ use std::collections::{HashMap, HashSet};
 use std::ops::Range;
 
 use cobaltite_ir::{Area, End, Operand, Operation, Place};
+use cobaltite_rules::SignOfZero;
 use cobaltite_runtime::{Figurative, Repr};
 use cobaltite_semantics::assigned::{parts, Part};
 use cobaltite_semantics::{DataItem, ItemId};
@@ -118,8 +119,12 @@ impl Translator<'_> {
             if starts.iter().all(|s| bytes(s).is_some_and(|b| is_number(format, b))) {
                 continue;
             }
+            // Where the rules keep the minus sign of a zero (HRLHLHDPF60RS005), a field cannot have such a zero, in no occurrence.
+            let keeps_sign = self.ir.rules.sign_of_zero != SignOfZero::Dropped;
+            let is_signed_zero = |s: &usize| matches!(format, Format::Fixed(n, _) if bytes(s).is_some_and(|b| n.is_zero_with_minus(b)));
+            let is_more = keeps_sign && starts.iter().any(is_signed_zero);
             // What it has at first is read as the interpreter reads it: the field has that.
-            if starts.iter().all(|s| bytes(s).is_some_and(|b| format.constant(b).is_some())) && self.only_by_value(i) {
+            if !is_more && starts.iter().all(|s| bytes(s).is_some_and(|b| format.constant(b).is_some())) && self.only_by_value(i) {
                 by_value.push(i);
                 // A binary one can have more than its PICTURE until it is set.
                 let Format::Fixed(n, _) = format else { continue };

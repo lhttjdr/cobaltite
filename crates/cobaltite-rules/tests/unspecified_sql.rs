@@ -28,12 +28,12 @@ fn policy(argument: &str) -> Policy {
 fn sql_points_and_their_scopes() {
     let codes: Vec<(&str, &str)> = sql_points().iter().map(|p| (p.code.as_str(), p.scope.as_str())).collect();
     let of = |scope: &str| codes.iter().filter(|(_, s)| *s == scope).map(|(c, _)| *c).collect::<Vec<_>>();
-    assert_eq!(codes.len(), 106);
+    assert_eq!(codes.len(), 110);
     assert_eq!(of("ORACLE"), ["USQ006", "USQ007", "USQ008", "USQ051", "USQ056", "USQ060", "USQ061", "USQ062", "USQ068", "USQ120", "USQ122", "USQ126", "USQ127", "USQ129", "USQ133", "USQ134", "USQ137", "USQ138", "USQ139", "USQ140", "USQ141"]);
-    assert_eq!(of("MF"), ["USQ033", "USQ044", "USQ046", "USQ047", "USQ055", "USQ058", "USQ059", "USQ063", "USQ064", "USQ065", "USQ072", "USQ074", "USQ075", "USQ079", "USQ081", "USQ082", "USQ083", "USQ084", "USQ085", "USQ086", "USQ087", "USQ088", "USQ089", "USQ090", "USQ091", "USQ092", "USQ094", "USQ098", "USQ099", "USQ100", "USQ101", "USQ102", "USQ103", "USQ110", "USQ111", "USQ112", "USQ113", "USQ114", "USQ130", "USQ131", "USQ135", "USQ136"]);
+    assert_eq!(of("MF"), ["USQ033", "USQ044", "USQ046", "USQ047", "USQ055", "USQ058", "USQ059", "USQ063", "USQ064", "USQ065", "USQ072", "USQ074", "USQ075", "USQ079", "USQ081", "USQ082", "USQ083", "USQ084", "USQ085", "USQ086", "USQ087", "USQ088", "USQ089", "USQ090", "USQ091", "USQ092", "USQ094", "USQ098", "USQ099", "USQ100", "USQ101", "USQ102", "USQ103", "USQ110", "USQ111", "USQ112", "USQ113", "USQ114", "USQ130", "USQ131", "USQ135", "USQ136", "USQ143"]);
     assert_eq!(of("IBM"), ["USQ029"]);
-    assert_eq!(of("SQL").len(), 42);
-    assert_eq!(of("SQL").last(), Some(&"USQ128"));
+    assert_eq!(of("SQL").len(), 45);
+    assert_eq!(of("SQL").last(), Some(&"USQ145"));
     // RETURNING of no row: no place reaches it (Oracle Database Free 23ai, docs/unspecified-behaviour.md).
     assert!(registry().retired.contains_key("USQ013"));
     // RETURNING with INTO DESCRIPTOR is executed (Pro*COBOL Programmer's Guide 10.2, 10-18).
@@ -55,12 +55,12 @@ fn sql_points_and_their_scopes() {
     }
 }
 
-/// No point of EXEC SQL but USQ006 to USQ008, USQ051, USQ052, USQ054, USQ055 to USQ059, USQ060 to USQ062, USQ063, USQ064, USQ067, USQ068, USQ072, USQ074, USQ075, USQ076, USQ077, USQ079, USQ080, USQ094 to USQ099, USQ101, USQ103, USQ113, USQ115, USQ118 to USQ122, USQ124 to USQ129, USQ133, USQ134 and USQ135 to USQ141 (below) has values yet, so no level accepts one:
+/// No point of EXEC SQL but USQ006 to USQ008, USQ051, USQ052, USQ054, USQ055 to USQ059, USQ060 to USQ062, USQ063, USQ064, USQ067, USQ068, USQ072, USQ074, USQ075, USQ076, USQ077, USQ079, USQ080, USQ094 to USQ099, USQ101, USQ103, USQ113, USQ115, USQ118 to USQ122, USQ124 to USQ129, USQ133, USQ134 and USQ135 to USQ145 (below) has values yet, so no level accepts one:
 /// refuse is the default, measured has no source (SQL, MF, IBM) or no measured value (ORACLE), and
 /// unguaranteed no choice.
 #[test]
 fn sql_points_are_refused_at_every_level() {
-    for p in sql_points().into_iter().filter(|p| !["USQ006", "USQ007", "USQ008", "USQ051", "USQ052", "USQ054", "USQ055", "USQ056", "USQ057", "USQ058", "USQ059", "USQ060", "USQ061", "USQ062", "USQ063", "USQ064", "USQ067", "USQ068", "USQ072", "USQ074", "USQ075", "USQ076", "USQ077", "USQ079", "USQ080", "USQ094", "USQ095", "USQ096", "USQ097", "USQ098", "USQ099", "USQ101", "USQ103", "USQ113", "USQ115", "USQ118", "USQ119", "USQ120", "USQ121", "USQ122", "USQ124", "USQ125", "USQ126", "USQ127", "USQ128", "USQ129", "USQ133", "USQ134", "USQ135", "USQ136", "USQ137", "USQ138", "USQ139", "USQ140", "USQ141"].contains(&p.code.as_str())) {
+    for p in sql_points().into_iter().filter(|p| !["USQ006", "USQ007", "USQ008", "USQ051", "USQ052", "USQ054", "USQ055", "USQ056", "USQ057", "USQ058", "USQ059", "USQ060", "USQ061", "USQ062", "USQ063", "USQ064", "USQ067", "USQ068", "USQ072", "USQ074", "USQ075", "USQ076", "USQ077", "USQ079", "USQ080", "USQ094", "USQ095", "USQ096", "USQ097", "USQ098", "USQ099", "USQ101", "USQ103", "USQ113", "USQ115", "USQ118", "USQ119", "USQ120", "USQ121", "USQ122", "USQ124", "USQ125", "USQ126", "USQ127", "USQ128", "USQ129", "USQ133", "USQ134", "USQ135", "USQ136", "USQ137", "USQ138", "USQ139", "USQ140", "USQ141", "USQ142", "USQ143", "USQ144", "USQ145"].contains(&p.code.as_str())) {
         assert!(p.values.is_empty() && p.levels().is_empty(), "{}", p.code);
         let why = |argument: Option<&str>| match registry().decide(&p.code, &argument.map(policy).unwrap_or_default()) {
             Decision::Refuse(r) => {
@@ -198,6 +198,25 @@ fn a_prepared_statement_elsewhere_after_commit_or_released_3_6_9_4_9_10() {
                 assert!(notice.text.contains("which no manual guarantees"), "{}", notice.text);
             }
             d => panic!("{code} is not accepted at unguaranteed: {d:?}"),
+        }
+    }
+}
+
+/// USQ144, COBSQL and an item with a number of bytes, as COMP (4) (fcx1742952535182, wsr1742952511382), and USQ145, such an item at the start of a
+/// buffer of CALL "SQLADR" (19c, F.1.2, GUID-5EBBE48C). Refused by default and with `measured`, as the precompiler decides; `unguaranteed` leaves
+/// the item as it is. The places are tested in apps/cobaltite-cli/tests/usage_bytes.rs.
+#[test]
+fn items_with_a_number_of_bytes_wsr1742952511382_guid_5ebbe48c() {
+    for (code, wanted) in [("USQ144", "big-endian"), ("USQ145", "machine-order")] {
+        for (policy, why) in [(Policy::default(), Why::Refused), (policy(&format!("{code}=measured")), Why::NoSource)] {
+            match registry().decide(code, &policy) {
+                Decision::Refuse(r) => assert_eq!(r.why, why, "{}", r.text),
+                d => panic!("{code} is accepted: {d:?}"),
+            }
+        }
+        match registry().decide(code, &policy(&format!("{code}=unguaranteed"))) {
+            Decision::Accept { value, .. } => assert_eq!(value, wanted),
+            d => panic!("{code}: {d:?}"),
         }
     }
 }
@@ -1035,6 +1054,26 @@ fn a_decimal_of_an_sqlda_with_fewer_decimals_11_14_4_5() {
     match registry().decide("USQ128", &policy("USQ128=unguaranteed")) {
         Decision::Accept { value, notice } => assert!(value == "rounded" && notice.text.contains("USQ128"), "{value}: {}", notice.text),
         d => panic!("USQ128 is not accepted at unguaranteed: {d:?}"),
+    }
+}
+
+/// USQ142 and USQ143: the order of the bytes behind an SQLDA with little-endian rules, where no precompiler is told or it is that of
+/// HiRDB, and the length item of level 49 with OpenESQL (xmk1742952487196 and cck1742952470485 of Visual COBOL 12.0). Refused by default
+/// and at `measured`; COMP-5 at `unguaranteed`. The places are tested by OSD-017, OSD-018, OSD-037 and OSD-042 of
+/// design/cases/openesql-sqlda.tsv.
+#[test]
+fn order_of_bytes_behind_an_sqlda_cck1742952470485_xmk1742952487196() {
+    for (code, what) in [("USQ142", "behind an SQLDA of OPEN, EXECUTE and FETCH"), ("USQ143", "448 and 456")] {
+        for (policy, why) in [(Policy::default(), Why::Refused), (policy(&format!("{code}=measured")), Why::NoSource)] {
+            match registry().decide(code, &policy) {
+                Decision::Refuse(r) => assert!(r.why == why && r.text.contains(what), "{}", r.text),
+                d => panic!("{code} is accepted: {d:?}"),
+            }
+        }
+        match registry().decide(code, &policy(&format!("{code}=unguaranteed"))) {
+            Decision::Accept { value, notice } => assert!(value == "comp-5" && notice.text.contains(code), "{value}: {}", notice.text),
+            d => panic!("{code} is not accepted at unguaranteed: {d:?}"),
+        }
     }
 }
 

@@ -350,6 +350,17 @@ impl<'a> Machine<'a> {
         Ok(self.commarea_in(c)?.map(|(at, length)| at..at + length))
     }
 
+    /// READ must not have left undefined what LINK and XCTL pass, as many bytes as LENGTH tells: the program started does not look for that,
+    /// and the item can be a parameter of this one.
+    fn commarea_is_defined(&self, c: &Cics, commarea: &Option<Range<usize>>) -> Result1<()> {
+        if let (Some(passed), Some(CicsValue::Area(a))) = (commarea, option(c, "COMMAREA")) {
+            if let Some(file) = self.undefined.left_by_read(passed) {
+                return Err(Problem::Text(cobaltite_runtime::undefined::text(&a.place.name, file)));
+            }
+        }
+        Ok(())
+    }
+
     /// The program which LINK and XCTL start. `None` if the description tells what it
     /// did.
     fn program_for(&mut self, c: &'a Cics) -> Done<Option<usize>> {
@@ -379,6 +390,7 @@ impl<'a> Machine<'a> {
 
     fn link(&mut self, c: &'a Cics, then: BlockId) -> Done<Next> {
         let commarea = self.commarea(c)?;
+        self.commarea_is_defined(c, &commarea)?;
         let channel = self.channel_for(c, "CHANNEL", false)?;
         let Some(id) = self.program_for(c)? else { return Ok(Next::On) };
         let invoked_by = self.cics.levels.len().checked_sub(1).map_or(String::new(), |l| self.program_of(l));
@@ -414,12 +426,13 @@ impl<'a> Machine<'a> {
         self.eib_number("EIBCALEN", length);
         let has_commarea = self.programs[id].cics.as_ref().is_some_and(|c| c.has_commarea);
         let parameters = if has_commarea { vec![commarea] } else { Vec::new() };
-        Ok(Frame { program: id, base, parameters, returning: None, performs: Vec::new(), ends: Default::default(), then, declarative: None, copies: Vec::new(), object: None, local: base, saved: Default::default(), again: None, given_null: Vec::new(), omitted_values: Vec::new(), first_returned: None, held: Vec::new(), invoke_held: Vec::new() })
+        Ok(Frame { program: id, base, parameters, returning: None, performs: Vec::new(), ends: Default::default(), then, declarative: None, copies: Vec::new(), object: None, local: base, saved: Default::default(), again: None, given_null: Vec::new(), omitted_values: Vec::new(), first_returned: None, held: Vec::new(), invoke_held: Vec::new(), has_given_code: false })
     }
 
     fn transfer(&mut self, c: &'a Cics) -> Done<Next> {
         let channel = self.channel_for(c, "CHANNEL", false)?;
         let commarea = self.commarea(c)?;
+        self.commarea_is_defined(c, &commarea)?;
         let Some(id) = self.program_for(c)? else {
             // It does not come back here, but where it would go.
             return Ok(Next::To(self.comes_back()?));

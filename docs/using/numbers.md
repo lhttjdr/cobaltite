@@ -333,6 +333,8 @@ To have zero without a sign, compute with the item first: the result of `ADD 0` 
 
 `--unspecified UAR022=unguaranteed` does the same without a change of the program, with a warning.
 
+A number can have such a zero from the `VALUE` of its group too, as `000p` in a `PIC S9(4)`. Java lost its sign there and has it now, as `run`: [translate such programs again](other-results.md#the-first-value-of-a-group-in-java).
+
 ## Other numbers which stop or are refused
 
 | What the program has | Older versions | Now | What to do |
@@ -518,3 +520,134 @@ It shows `[  -12]` and `[     ]`.
 - `PIC SZZ9` is refused also without the clause: write `-ZZ9` or `+ZZ9`.
 - `ISO:1985`: the message for `S` names [`UDT072`](../unspecified-behaviour.md#registered-points), as the standard of 1985 does not tell whether it is allowed. No level of `--unspecified` accepts it.
 - RM/COBOL: the compile option S, with which the sign is a trailing `+`, is not supported yet; write `9(4)+`.
+
+## CORRESPONDING with BINARY-LONG and PIC X(n) COMP-X
+
+**`ADD` and `SUBTRACT` with `CORRESPONDING` take each pair of numbers, whatever their usage is** (HRLHLHPDF60U, HRLHLHPDF40Q): `BINARY-CHAR`, `BINARY-SHORT`, `BINARY-LONG` and `BINARY-DOUBLE`, which have no picture, and for Micro Focus `PIC X(n)` with `COMP-X` or `COMP-5` too. An earlier Cobaltite left such pairs out without a word, and `AMOUNT` stayed 5:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. TOTALS.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 NEW-ONES.
+          05 AMOUNT BINARY-LONG VALUE 1.
+          05 PIECES PIC 9(4) VALUE 1.
+       01 ALL-OF-THEM.
+          05 AMOUNT BINARY-LONG VALUE 5.
+          05 PIECES PIC 9(4) VALUE 5.
+       01 SHOWN PIC 9(4).
+       PROCEDURE DIVISION.
+           ADD CORRESPONDING NEW-ONES TO ALL-OF-THEM
+           MOVE AMOUNT OF ALL-OF-THEM TO SHOWN
+           DISPLAY SHOWN " " PIECES OF ALL-OF-THEM
+           GOBACK.
+```
+
+```text
+0006 0006
+```
+
+To keep the older result, give one of the two items another name.
+
+**With Micro Focus such a pair can end the run.** Where the result does not fit the bytes of the item, as 100 and 100 in `BINARY-CHAR`, the statement stops as the `ADD` of the two items does (HRLHLHPDF60TU903):
+
+```text
+a size error without ON SIZE ERROR, where the result does not fit the bytes of the target
+```
+
+Write `ON SIZE ERROR`, with which the item keeps its value and the other pairs are added, or take a larger item, as `BINARY-SHORT`. `cobaltite java` does not translate a statement with `ON SIZE ERROR` whose target is a binary item, as here: it refuses it with `not supported in Java: …`; `run` and compiled programs execute it.
+
+With GnuCOBOL a pair of `PIC X(n) COMP-5` is still left out, though cobc 3.2 adds it: not yet. Describe the items with as many 9s as the bytes hold, and the record stays as it is ([layout](../dialects/gnucobol-layout.md)): `PIC X(1)` to `PIC X(8)` as `9(2)`, `9(4)`, `9(7)`, `9(9)`, `9(12)`, `9(14)`, `9(16)` and `9(18)`. So `PIC X(2) COMP-5` becomes `PIC 9(4) COMP-5`; `9(2)` would have one byte.
+
+<a id="display-signs"></a>
+## What DISPLAY shows of numbers (Micro Focus)
+
+**`DISPLAY` and `EXHIBIT` show the digits without a decimal point, and a number with `S` always with its sign, `+` or `-`.** Where the sign is depends on the description:
+
+| Item | -12 is shown as | Digits |
+| --- | --- | --- |
+| `PIC S9(3)`, also with `SIGN TRAILING` | `012-` | those of the picture |
+| `PIC S9(3) SIGN LEADING`, also from the clause of the group, `NUMERIC SIGN` or the directive `SIGN"LEADING"` | `-012` | those of the picture |
+| `SIGN ... SEPARATE` | where the sign is stored | those of the picture |
+| `PIC S9(3) COMP-3`, `PACKED-DECIMAL` | `-012` | those of the picture |
+| `PIC S9(3) COMP` | `-012` | those of the picture, one more with `NOTRUNC` |
+| `PIC S9(3) COMP-5` | `-0012` | one more than the picture |
+
+A number without `S` has no sign. `COMP-X` is shown as `COMP-5` without `S`: one digit more than the picture, 3 for `PIC X`, 5 for `PIC X(2)`, 10 for `PIC X(4)`.
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. SIGNS.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 N-ZONED PIC S9(3) VALUE -12.
+       01 N-FRONT PIC S9(3) SIGN LEADING VALUE -12.
+       01 N-PACKED PIC S9(3) COMP-3 VALUE -12.
+       01 N-BYTE PIC X COMP-X VALUE 12.
+       PROCEDURE DIVISION.
+           DISPLAY "ZONED " N-ZONED
+           DISPLAY "FRONT " N-FRONT
+           DISPLAY "PACKED " N-PACKED
+           DISPLAY "BYTE " N-BYTE
+           GOBACK.
+```
+
+It shows:
+
+```text
+ZONED 012-
+FRONT -012
+PACKED -012
+BYTE 012
+```
+
+- That the sign of `COMP-3` is in front no page tells; printed runs of three compilers of Micro Focus have it so ([evidence](../evidence/micro-focus.md#mf-display-signs)). So `run`, `compile` and `java` name `run.display-numbers` among the rules which are only assumed. For a form which is sure, move the number to an edited item.
+- `COMP-X` with `S` is refused, as the page does not allow it (HRLHLHCLANU943): leave out the `S`, or write `COMP-5`.
+- A dialect of the IBM mainframe has other signs: at 3.0 [as below](#release-30-with-a-dialect-of-the-mainframe), from 4.0 on by [`DISPSIGN`](directives.md#dialects-of-the-mainframe).
+
+### COMP-3 with directives of the mainframe
+
+**With `VSC2`, `OSVS`, `DOSVS`, `COBOL370`, `ENTCOBOL`, `MVS` or `OS390` and no `DIALECT`, and with a `DIALECT` of the mainframe before 4.0, `DISPLAY` of `COMP-3` with a sign is refused before the run** ([`UDT078`](../unspecified-behaviour.md#registered-points)). The program above with `$SET VSC2` gives the message:
+
+```text
+not supported: DISPLAY of N-PACKED, COMP-3 with a sign, with a directive or dialect of the IBM mainframe, as the vendor tells that the sign is not shown there (KB 2315), and its book that it is a separate one (HRLHLHPDF80D); MOVE it to an item of USAGE DISPLAY or an edited one and show that
+```
+
+Move the number to an item of `USAGE DISPLAY` or an edited one:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. SIGNS.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 N-PACKED PIC S9(3) COMP-3 VALUE -12.
+       01 N-ZONED PIC S9(3).
+       01 N-EDITED PIC -(3)9.
+       PROCEDURE DIVISION.
+           MOVE N-PACKED TO N-ZONED N-EDITED
+           DISPLAY "ZONED " N-ZONED
+           DISPLAY "EDITED " N-EDITED
+           GOBACK.
+```
+
+```text
+ZONED 012-
+EDITED  -12
+```
+
+- If the directive is not needed, take it out, or write `NOVSC2` after it.
+- `--unspecified UDT078=unguaranteed` shows the sign as `DISPSIGN"COMPAT"` of 4.0 does, with a warning: `01K` for -12, `012` for 12. It needs `SIGN"EBCDIC"`, which the dialects set and `VSC2` does not.
+
+### Release 3.0 with a dialect of the mainframe
+
+**With release 3.0 (`--dialect MF:VC-3.0 --rules MF`) and a `DIALECT` such as `"ENTCOBOL"`, a number of `USAGE DISPLAY` is shown with the characters which are stored**, as the release notes of 3.0 have it:
+
+| Program | An earlier Cobaltite | Now |
+| --- | --- | --- |
+| -12 in `PIC S9(3)` | `012-` | `01K` |
+| the same with `CHARSET"ASCII"` | `012-` | `01r` |
+| 12 in `PIC S9(3)` | `012+` | `01B` |
+| 2.1 to 2.3 Update 2 | `012-` | `012-` |
+
+For a separate sign write `SIGN TRAILING SEPARATE`, which makes the item one byte longer, or move the number to an edited item such as `PIC -(3)9`.

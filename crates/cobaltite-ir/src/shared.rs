@@ -388,11 +388,11 @@ pub fn is_certain(p: &Pair) -> bool {
     p.late.is_none() && x && y && p.a.area == p.b.area && !(p.allows == Allows::Characters && a.start < b.start && b.len() <= a.len()) && cobaltite_runtime::shared::is_undefined(p.allows, &a, &b, |_| Vec::new())
 }
 
-/// Leaves only the pairs which can share a byte in the whole program: storage of its own which no pointer or other program can reach
-/// is not that of a parameter.
+/// Leaves only the pairs which can share a byte in the whole program: storage of its own which no pointer or other program can reach, and
+/// which no statement gives away, is not that of a parameter.
 pub fn keep_possible(program: &mut Program) {
-    let global = program.global_storage.clone();
-    let is_reached = |p: &Place| p.area != Area::Own || global.iter().any(|g| meet(g, &bytes(p).0));
+    let reached: Vec<_> = program.global_storage.iter().chain(&program.given_storage).cloned().collect();
+    let is_reached = |p: &Place| p.area != Area::Own || reached.iter().any(|g| meet(g, &bytes(p).0));
     for b in &mut program.blocks {
         for (o, _) in &mut b.operations {
             if let Operation::Shares { pairs, .. } = o {
@@ -428,6 +428,17 @@ impl Lowerer<'_> {
             _ => None,
         };
         let is_copy = sent.is_some();
+        // INTO: "the record areas associated with file-name-1 and identifier-1 must not be the same storage area" (Enterprise COBOL 6.5 Language
+        // Reference, p. 438), also behind the record description which is sent. With its item, by which Java finds where a pointer can lead.
+        let sent = sent.or_else(|| match operation {
+            Operation::Move { from: Operand::Item(from), to } if matches!(statement, "readStatement" | "returnStatement") => {
+                let name = node.child_named("fileName")?;
+                let file = if statement == "returnStatement" { self.sort_file(&name) } else { self.file(&name) }.ok()?;
+                let area = &self.files[file].as_ref()?.record;
+                from.item.is_some().then(|| Operation::Move { from: Operand::Item(Place { item: from.item, ..area.clone() }), to: to.clone() })
+            }
+            _ => None,
+        });
         let operation = sent.as_ref().unwrap_or(operation);
         // The receivers of its operations before this one, as those of one operation.
         let before: Vec<Place> = self.turn.as_ref().map(|t| t.changed_by_move()).unwrap_or_default();
@@ -438,7 +449,7 @@ impl Lowerer<'_> {
         let is_read = matches!(statement, "readStatement" | "returnStatement");
         pairs.retain_mut(|p| {
             let late = p.late.take();
-            let mut on = Vec::new();
+            let mut on: Vec<&Place> = Vec::new();
             inside(&p.b, &mut on);
             // The item of INTO is found after the record was read (HRLHLHPDFB02, HRLHLHPDFB04; pp. 453 and 459).
             if is_read && !on.is_empty() {
@@ -468,6 +479,11 @@ impl Lowerer<'_> {
         if pairs.is_empty() {
             return;
         }
+        // INTO has two moves of one record, of which one is carried out.
+        let is_asked = |o: &Operation| matches!(o, Operation::Shares { pairs: asked, .. } if is_read && format!("{asked:?}") == format!("{pairs:?}"));
+        if self.blocks[block].operations[..at].last().is_some_and(|(o, _)| is_asked(o)) {
+            return;
+        }
         let position = self.source_place(node);
         let (late, pairs): (Vec<_>, Vec<_>) = pairs.into_iter().partition(|p| p.late.is_some());
         if !pairs.is_empty() {
@@ -477,5 +493,48 @@ impl Lowerer<'_> {
         if !late.is_empty() {
             self.blocks[self.current].operations.push((Operation::Shares { statement: word(statement), pairs: late }, position));
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use cobaltite_parser::{CobolParser, ParserConfig, SourceFormat};
+    use cobaltite_semantics::{analyze, Dialect, Options as Semantics, Rules};
+
+    use crate::{Operation, Options};
+
+    /// How many pairs of its own item W and the parameter P a program asks for `MOVE P TO W` after this statement, for Micro Focus and IBM.
+    fn pairs(statement: &str) -> [usize; 2] {
+        [Dialect::MicroFocus, Dialect::Ibm].map(|dialect| {
+            let source = format!(
+                "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 W PIC X(8).\n01 PT USAGE POINTER.\nLINKAGE SECTION.\n01 P PIC X(8).\n\
+                 PROCEDURE DIVISION USING P.\n{statement}\nMOVE P(3:6) TO W(1:6).\nGOBACK.\n"
+            );
+            let results = CobolParser::new(ParserConfig { format: SourceFormat::FREE, ..Default::default() }).unwrap().parse_string(&source);
+            assert!(results.valid, "{:?}\n{source}", results.errors);
+            let model = analyze(&results.tree.unwrap(), Semantics { rules: Rules::of(dialect), ..Default::default() });
+            let programs = crate::lower::lower(&model, Options { utf8: true, coverage: false }).unwrap_or_else(|e| panic!("{e:?}\n{source}"));
+            let asked = programs[0].blocks.iter().flat_map(|b| &b.operations).filter_map(|(o, _)| if let Operation::Shares { pairs, .. } = o { Some(pairs.len()) } else { None });
+            asked.sum()
+        })
+    }
+
+    /// What gives nothing away asks nothing: a parameter cannot be the program's own item (HRLHLHDPF60RU031; Enterprise COBOL 6.4 Language
+    /// Reference, PDF p. 327).
+    #[test]
+    fn only_storage_given_away_is_asked_for_hrlhlhdpf60ru031() {
+        for statement in ["CONTINUE.", "CALL 'X'.", "CALL 'X' USING BY CONTENT W.", "CALL 'X' USING P."] {
+            assert_eq!(pairs(statement), [0, 0], "{statement}");
+        }
+        for statement in ["CALL 'X' USING W.", "CALL 'X' USING P W.", "SET PT TO ADDRESS OF W."] {
+            assert_eq!(pairs(statement), [1, 1], "{statement}");
+        }
+    }
+
+    /// [IBM] LINK gives its COMMAREA, "the data area is passed" (CICS TS 5.3 Application Programming Reference, SC34-7402, p. 391), and START a copy.
+    #[test]
+    fn the_commarea_of_link_is_asked_for() {
+        assert_eq!(pairs("EXEC CICS LINK PROGRAM('X') COMMAREA(W) END-EXEC.")[1], 1);
+        assert_eq!(pairs("EXEC CICS START TRANSID('X') FROM(W) END-EXEC.")[1], 0);
     }
 }

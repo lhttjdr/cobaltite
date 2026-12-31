@@ -83,6 +83,8 @@ pub struct Derived {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Formal {
     pub usage: Usage,
+    /// The usage for a message, see [`Program::usage_text`].
+    pub usage_text: String,
     pub picture: Option<Picture>,
     pub size: u64,
     pub sign: Option<Sign>,
@@ -1147,22 +1149,16 @@ fn class_of(item: &DataItem) -> Class {
     match &item.usage {
         u if u.is_pointer() => return Class::Pointer,
         Usage::Index => return Class::Index,
-        Usage::Float | Usage::Double => return Class::Numeric,
         Usage::ObjectReference | Usage::Bit => return Class::Other,
         _ => {}
     }
-    let Some(picture) = &item.picture else {
-        let is_native = item.layout.is_some_and(|l| item.usage.as_native(l.size).is_some());
-        return if is_native || matches!(item.usage, Usage::Binary | Usage::NativeBinary | Usage::CompX | Usage::Packed) { Class::Numeric } else { Class::Other };
-    };
-    match picture.category {
+    match item.picture.as_ref().map(|p| p.category) {
         // The clause makes it numeric edited (HRLHLHPDF404).
-        Category::Numeric if item.blank_when_zero => Class::Alphanumeric,
-        Category::Numeric | Category::ExternalFloat => Class::Numeric,
-        // PIC X(n) COMP-X and COMP-5 are binary numbers.
-        Category::Alphanumeric if matches!(item.usage, Usage::NativeBinary | Usage::CompX) => Class::Numeric,
-        Category::Alphanumeric | Category::AlphanumericEdited | Category::NumericEdited | Category::Dbcs => Class::Alphanumeric,
-        Category::Alphabetic | Category::National | Category::NationalEdited | Category::Boolean => Class::Other,
+        Some(Category::Numeric) if item.blank_when_zero => Class::Alphanumeric,
+        // Only Micro Focus has call prototypes.
+        _ if item.is_number(true) => Class::Numeric,
+        Some(Category::Alphanumeric | Category::AlphanumericEdited | Category::NumericEdited | Category::Dbcs) => Class::Alphanumeric,
+        _ => Class::Other,
     }
 }
 
@@ -1179,7 +1175,16 @@ fn is_same(a: &DataItem, b: &DataItem) -> bool {
     };
     let size = |i: &DataItem| i.layout.map(|l| l.size);
     let clauses = |i: &DataItem| (own_sign(i), i.blank_when_zero, i.justified);
-    !a.is_group() && !b.is_group() && pictures && a.usage == b.usage && clauses(a) == clauses(b) && size(a) == size(b)
+    !a.is_group() && !b.is_group() && pictures && has_same_usage(a, b) && clauses(a) == clauses(b) && size(a) == size(b)
+}
+
+/// Whether the usages are the same: `BINARY-LONG SIGNED` is `BINARY-LONG`, and `BINARY-LONG UNSIGNED` another one (HRLHLHPDF40Q).
+fn has_same_usage(a: &DataItem, b: &DataItem) -> bool {
+    let native = |i: &DataItem| match &i.usage {
+        Usage::Other(text) => i.layout.and_then(|l| i.usage.as_native(l.size)).map(|(_, signed)| (text.split_whitespace().next().unwrap_or_default().to_string(), signed)),
+        _ => None,
+    };
+    a.usage == b.usage || native(a).is_some_and(|x| native(b) == Some(x))
 }
 
 /// Where the sign of an item is: SIGN of a group is for the signed numeric items in it (HRLHLHPDF40M).
@@ -1278,7 +1283,7 @@ pub(crate) fn check_definitions(model: &mut Model) {
     let first: Vec<ProgramId> = (0..model.programs.len()).filter(|&id| is_first(&model.programs[id])).collect();
     let mut refused = Vec::new();
     for (id, p) in model.programs.iter().enumerate().filter(|(_, p)| !p.is_prototype()) {
-        for header in calls::headers(p).iter().filter(|h| !h.by_cics) {
+        for header in calls::headers(p, id).iter().filter(|h| !h.by_cics) {
             for s in all.iter().filter(|s| has_name_of(p, header, s)) {
                 let Some(how) = differs(model, id, header, s) else { continue };
                 let place = format!("{} is a program of this source and has a {} in it, which describes it otherwise: {how} (HRLHLHDPF602)", s.name, s.kind);

@@ -1,6 +1,6 @@
 # マニュアルが定めていない動作
 
-マニュアルをすべて探してもプログラムが何をするかが定まらないとき、Cobaltite がどうするかは一つのモジュールが決めます：拒否するか、警告付きで受け入れるかです。既定は拒否で、今と同じです。
+マニュアルをすべて探してもプログラムが何をするかが定まらないとき、Cobaltite がどうするかは一つのモジュールが決めます：拒否するか、警告付きで受け入れるかです。既定は拒否です。別の既定を持つ少数の点だけが例外です。
 
 - 状態：モジュールは実装済みです：登録簿、リゾルバー、`[unspecified]` と `--unspecified`、診断、`Unspecified.java`。各点を登録しています（[登録済みの点](#登録済みの点)を参照）。それらに出会う箇所はリゾルバーに問い合わせます。残りの箇所を移すのは[領域ごとのタスク](#実装)です。
 - すべての箇所は、提案するコードとともに [unspecified-inventory.tsv](../unspecified-inventory.tsv) にあります。
@@ -10,7 +10,7 @@
 
 ## 三つのレベル
 
-各点は三つのレベルのいずれかを持ち、`cobaltite.toml` で設定します。既定は `refuse` です。
+各点は三つのレベルのいずれかを持ち、`cobaltite.toml` で設定します。既定は `refuse` ですが、[登録済みの点](#登録済みの点)で別のレベルに `(default)` と付いた点は除きます。
 
 | レベル | 何が起きるか | 診断 |
 |---|---|---|
@@ -20,6 +20,7 @@
 
 - `measured` を選んでも、その方言に認められた測定元がないか、記録された値がなければ、拒否します。メッセージはそのどちらかを示します。
 - `unguaranteed` を選んでも、その点に記録された選択がなければ、拒否します。
+- 既定が `unguaranteed` の点は、記録された選択で続行し、実行の後に警告を一つ出します。そこで止めると、誰もが期待する結果になる普通のプログラムが止まるからです。`refuse` を選べば、ほかの点と同じく止まります：`--unspecified refuse`、`--unspecified CODE=refuse`、または `cobaltite.toml` の同じ設定です。
 - プログラムの実行中には何も測りません。値は前もって測り、登録簿に記録し、テストで固定します。
 
 ## 認められた測定元
@@ -97,6 +98,7 @@ test = "crates/cobaltite-interp/tests/sql/cases.rs::..."
 
 - `values`：問い合わせる箇所が受け取れる値。その箇所は、実行時規則が `choice` で読むのと同じく、自分の関数で値を読みます。
 - `searched` は [evidence.md](evidence/README.md) の調査記録を指します。
+- `default = "unguaranteed"`：コマンドラインにもプロジェクトにも設定がないときのレベル。`[….unguaranteed]` に選択が必要です。このキーがなければ `refuse` で、それは書きません。
 - コードは再利用しません。不要になった点（たとえばマニュアルが見つかったもの）は、理由とともに `retired` の一覧に移します。
 
 ### リゾルバー
@@ -143,7 +145,7 @@ files = "legacy/**"
 unspecified = { rules = { UOO = "unguaranteed" } }
 ```
 
-- プロジェクト：`[unspecified]`、次にそのファイルに当たる各 `[[override]]`。後のものは、前のものが同じキーに設定したものを置き換えます。点は、そのコードか名前のレベル、なければコードの最も長い接頭辞のレベル、なければ分類のレベル、なければ既定を取ります。
+- プロジェクト：`[unspecified]`、次にそのファイルに当たる各 `[[override]]`。後のものは、前のものが同じキーに設定したものを置き換えます。点は、そのコードか名前のレベル、なければコードの最も長い接頭辞のレベル、なければ分類のレベル、なければプロジェクトの既定、なければその点自身の既定（ほとんどは `refuse`）を取ります。したがってプロジェクトの `default = "refuse"` は、自分で続行する点も止めます。
 - コマンドラインがプロジェクトに優先します。`--unspecified LEVEL` は、プロジェクトの設定にかかわらずすべての点をそのレベルにします。CI で `--unspecified refuse` による厳格な実行をするときなどです。`--unspecified KEY=LEVEL` はコード、接頭辞、名前、分類を設定し、コマンドラインのレベルに優先します。`check`、`run`、`test`、`ir`、`java`、`compile` で使えます。
 - プロジェクトの方針は `ParserSettings::unspecified` に乗り、`cobaltite_project::rules_of` が規則に入れます。したがってコマンドライン、言語サーバー、デスクトップ・アプリケーションは同じように読みます。
 - 誤りのある方針は `Config::parse` と `Project::new` が拒否します。`[[override]]` の誤りのメッセージは、その位置とファイルを挙げます。
@@ -230,7 +232,6 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UCA044` | `unspecified.calls.overlapping-arguments-of-routine-mf` | unknown | MF | refuse, unguaranteed |
 | `UCA050` | `unspecified.calls.return-code-after-short-item-mf` | unknown | MF | refuse |
 | `UCA051` | `unspecified.calls.status-of-read-over-the-end-mf` | unknown | MF | refuse, unguaranteed |
-| `UCA052` | `unspecified.calls.buffer-after-size-of-file-mf` | unknown | MF | refuse, unguaranteed |
 | `UCA053` | `unspecified.calls.number-of-failure-of-byte-stream-routine-mf` | unknown | MF | refuse, unguaranteed |
 | `UCA054` | `unspecified.calls.write-behind-the-end-mf` | unknown | MF | refuse, unguaranteed |
 | `UCA055` | `unspecified.calls.value-of-byte-stream-routine-mf` | undefined | MF | refuse |
@@ -404,6 +405,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UDT075` | `unspecified.data.constant-of-group-type-mf` | unknown | MF | refuse, unguaranteed |
 | `UDT076` | `unspecified.data.space-before-period-of-picture` | unknown | ISO, HI | refuse, unguaranteed |
 | `UDT077` | `unspecified.data.constant-of-program-around-mf` | unknown | MF | refuse, unguaranteed |
+| `UDT078` | `unspecified.data.display-comp-3-sign-mainframe-mf` | unknown | MF | refuse, unguaranteed |
 | `UFI009` | `unspecified.files.rest-of-shorter-line` | unknown | MF | refuse, unguaranteed |
 | `UFI015` | `unspecified.files.name-byte-separator-in-character` | unknown | MF | refuse |
 | `UFI016` | `unspecified.files.assign-printer-letter-case` | unknown | MF | refuse, unguaranteed |
@@ -573,6 +575,8 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `URR067` | `unspecified.run.exhibit-changed-after-cancel-mf` | unknown | MF | refuse, unguaranteed |
 | `URR068` | `unspecified.run.string-delimiter-in-itself` | unknown | MF | refuse, unguaranteed |
 | `URR069` | `unspecified.run.unbounded-receiver-mf` | unknown | MF | refuse, unguaranteed |
+| `URR070` | `unspecified.run.display-numbers-hi` | unknown | HI | refuse, unguaranteed |
+| `URR071` | `unspecified.run.sign-of-zero-hi` | unknown | HI | refuse, unguaranteed |
 | `USC003` | `unspecified.screens.cursor-in-window` | unknown | MF | refuse |
 | `USC004` | `unspecified.screens.before-time-other-key` | unknown | MF | refuse |
 | `USC005` | `unspecified.screens.below-window` | unknown | MF | refuse |
@@ -609,6 +613,8 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `USC050` | `unspecified.screens.time-out-other-key` | unknown | MF | refuse |
 | `USC051` | `unspecified.screens.group-bell-erase-blank-line` | unknown | MF | refuse, unguaranteed |
 | `USC052` | `unspecified.screens.group-sign` | unknown | MF | refuse, unguaranteed |
+| `USC053` | `unspecified.screens.end-with-prompt` | unknown | MF | refuse, unguaranteed (default) |
+| `USC054` | `unspecified.screens.cursor-after-undo` | unknown | MF | refuse, unguaranteed (default) |
 | `USQ001` | `unspecified.sql.lob-write-polling-not-ended` | unknown | SQL | refuse |
 | `USQ002` | `unspecified.sql.lob-write-next-without-first` | unknown | SQL | refuse |
 | `USQ003` | `unspecified.sql.lob-write-next-with-offset` | unknown | SQL | refuse |
@@ -715,6 +721,10 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `USQ139` | `unspecified.sql.one-indicator-table-for-a-table-of-groups` | unknown | ORACLE | refuse, unguaranteed |
 | `USQ140` | `unspecified.sql.host-variable-goes-on-in-copy` | unknown | ORACLE | refuse, unguaranteed |
 | `USQ141` | `unspecified.sql.comp5-of-entry-partly-in-copy` | unknown | ORACLE | refuse, unguaranteed |
+| `USQ142` | `unspecified.sql.sqlda-order-of-bytes` | unknown | SQL | refuse, unguaranteed |
+| `USQ143` | `unspecified.sql.openesql-sqlda-length` | unknown | MF | refuse, unguaranteed |
+| `USQ144` | `unspecified.sql.cobsql-item-with-number-of-bytes` | unknown | SQL | refuse, unguaranteed |
+| `USQ145` | `unspecified.sql.sqladr-length-with-number-of-bytes` | unknown | SQL | refuse, unguaranteed |
 | `USR001` | `unspecified.source.mixed-line-endings` | unknown | SOURCE | refuse, unguaranteed |
 | `USR002` | `unspecified.source.mixed-line-endings-other` | unknown | SOURCE | refuse, unguaranteed |
 | `USR003` | `unspecified.source.basis-relative-literal` | unknown | MF | refuse, unguaranteed |
@@ -812,7 +822,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - `UCA018`：`CALL` と、それが呼ぶプログラムの見出しの一方だけに `RETURNING` があること。もう一方が何を得るかを述べるページはありません。`unguaranteed` は RM/COBOL と同じにし（Language Reference 12、pp. 190-191、283）、警告を出します：`CALL` の項目は値を保ち、見出しの項目は省略になります。HRLHLHPDF804 は、値を返さないプログラムに `GIVING` を使うことを誤りとしています。RM/COBOL では誤りではありません。コンパイルしたプログラムは警告を出せません。そのためこの選択では、定数による `CALL` はコンパイルできず、項目中の名前やポインタの `CALL` は、実行された時点でコンパイルしたプログラムを終わらせます。
   - `UCA019`：呼ばれるプログラムと違う規則の `CALL`（0 と 1024）。COBOL システムは "may become corrupt" なので（HRLHLHPDF804、HRLHLHDPF602）、受け入れるレベルはありません。
   - `UCA020`：1024 での `RETURNING ADDRESS OF`：アドレスはシステム領域で戻りますが（HRLHLHPDF804）、1024 はそれを使いません。受け入れるレベルはありません。
-  - `UCA021`：プログラムと実行時システムの間の 1024：単体テスト、DL/I、Pro*COBOL、OpenTP1、MQI のルーチンや `X"AF"` の `CALL`、`RETURNING` のある `INVOKE`、および見出しに `RETURNING` があるメソッド、CICS のプログラム、entryCallback が呼ぶプログラム。ルーチンのうち 12.0 のページが挙げるのは XML Extensions と RM/COBOL 互換のものだけです（iik1742952253329）。sjz1742952238557 は、`CALL "SYSTEM"` が RM/COBOL と互換になるのは 1024 のときだけだとも述べています。受け入れるレベルはありません。
+  - `UCA021`：プログラムと実行時システムの間の 1024：単体テスト、DL/I、Pro*COBOL、OpenTP1、MQI のルーチンや `X"AF"` の `CALL`、`RETURNING` のある `INVOKE`、および見出しに `RETURNING` があるメソッド、CICS のプログラム、entryCallback が呼ぶプログラム。ルーチンのうち 12.0 のページが挙げるのは XML Extensions と RM/COBOL 互換のものだけです（iik1742952253329）。sjz1742952238557 は、`CALL "SYSTEM"` が RM/COBOL と互換になるのは 1024 のときだけだとも述べています。受け入れるレベルはありません。`CBL_OR` などライブラリのルーチンでは、メッセージが方法を示します：`CALL-CONVENTION 0 IS STD` と `CALL STD`。
   - 定数による `CALL` は実行の前に、項目中の名前やポインタによるものは実行する箇所で拒否します。Java は規則 1024 のプログラムをすべて拒否します。
 - `UCA022`（MF）：標準の呼び出し規則で、`CALL` の `RETURNING` または `GIVING` の後の項目が数字でなく、システム領域（4 バイト、アドレスが 8 バイトなら 8 バイト）より大きいこと。システムは "catastrophically corrupt" になることがあるので（HRLHLHDPF602）、受け入れるレベルはありません。`CALL` が何を呼ぶかにかかわらず、実行の前に拒否します。`T(J:N)` のように長さが `CALL` のときに初めてわかる部分は、プログラムに入る前に `CALL` で拒否します。そのプログラムがなければ `ON EXCEPTION` を実行し、拒否しません。動くものは [execution.md](dialects/compatibility/execution.md#by-value-と-returning) に、検索の記録は[証拠](evidence/README.md#micro-focus-call-convention-1024-t0595-2026-12-26)にあります。
 - `UCA030` から `UCA037`（MF）：呼び出しプロトタイプ。動くものは [execution.md](dialects/compatibility/execution.md#call-prototypes-of-micro-focus)、検索の記録は[証拠](evidence/README.md#mf-prototypes)にあります。どれも実行の前に決まります。ただし引数が項目の `UCA036` は、値が `CALL` の実行時にわかるので、そこで決まります。MF には測定できるものがないので、`measured` は拒否します。`unguaranteed` は警告を出し、次のようにします：
@@ -838,14 +848,13 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - `unguaranteed` は 2 バイト文字をそのまま残し、警告を出します。コンパイルしたプログラムと Java も同じです。
 - `UCA044`（MF）：論理ルーチン、`X"F4"`、`X"F5"` の 2 つの引数が、同じ記憶域ではないのに重なる場合。ルーチンが先に変えたバイトを後で読むとき何になるかを述べるページはありません。`unguaranteed` は左から 1 バイトずつ処理します。
 - `UCA050`（MF）：`RETURNING` のない `CALL` で呼び出したプログラムが、システム領域より短い英数字項目を返した後の `RETURN-CODE`。項目は `MOVE` のように領域に入り（HRLHLHPDF907）、`RETURN-CODE` は領域を `COMP-5` の数として受け取ります（HRLHLHPDF804）。それが項目の中の数なのか、後ろに空白が付いた文字なのかを述べるページはありません。プログラムが戻った時点で実行は終わります（[根拠](../evidence/micro-focus.md#mf-returning-short-item)）。
-- `UCA051` から `UCA056`（MF）：バイトストリームファイルのルーチン、`CBL_CREATE_FILE` から `CBL_FLUSH_FILE`。対処は[ライブラリのルーチン](using/library-routines.md#バイトストリームファイル)にあります。検索の記録は[証拠](../evidence/micro-focus.md#mf-library-byte-streams)にあります。
+- `UCA051` と、`UCA053` から `UCA056`（MF）：バイトストリームファイルのルーチン、`CBL_CREATE_FILE` から `CBL_FLUSH_FILE`。対処は[ライブラリのルーチン](using/library-routines.md#バイトストリームファイル)にあります。検索の記録は[証拠](../evidence/micro-focus.md#mf-library-byte-streams)にあります。
   - `UCA051`：ファイルの中から始まり、終わりを越える `CBL_READ_FILE` の状態。そこまでのバイトは渡されます（HRCLRHCALL7C）。状態を述べるページはありません。`unguaranteed`：0。
-  - `UCA052`：フラグ 128 でファイルの大きさを返した `CBL_READ_FILE` の後のバッファ（HRCLRHCALL3K）。`unguaranteed`：呼び出しの前と同じ。
   - `UCA053`：どのページにも番号がない失敗の番号。開いていないか、その用途に開いていないハンドル、権限がない、フォルダである、フォルダがない、名前がない（HRCLRHCALL7J）。0 ではないので、0 との比較は未規定の点ではありません。`unguaranteed`：文面の合う実行時エラーの 9/nnn。
   - `UCA054`：ファイルの終わりより後ろにバイトを書く `CBL_WRITE_FILE`（HRCLRHCALL57）。`unguaranteed`：元の終わりとの間は x"00"。
   - `UCA055`：ページにない値。access-mode 2 での deny-mode 1 や、バッファより大きい byte-count など（HRCLRHCALL3G、HRCLRHCALL3K）。受け付けるレベルはありません。
   - `UCA056`：同じ実行で、このようなルーチンと COBOL の `OPEN` が同じファイルを同時に開くこと（Server Express 2.0 の fhbyte）。受け付けるレベルはありません。
-  - `UCA051` から `UCA053` は、プログラムが状態かバッファを見るところで問われます。実行の終わりにも、実行の状態のために問われます。見る前に新しい値が入れば問われません。ほかは、ファイルに触れる前に `CALL` で問われます。コンパイルしたプログラムと Java でも同じです。
+  - `UCA051` と `UCA053` は、プログラムが状態を見るところで問われます。実行の終わりにも、実行の状態のために問われます。見る前に新しい値が入れば問われません。ほかは、ファイルに触れる前に `CALL` で問われます。コンパイルしたプログラムと Java でも同じです。
 - `UCA057` から `UCA065`（MF）：ファイル、フォルダー、ファイル名のルーチン、`CBL_CHECK_FILE_EXIST` から `CBL_LOCATE_FILE`。対処は[ライブラリのルーチン](using/library-routines.md#ファイルフォルダー名前)にあります。検索の記録は[証拠](../evidence/micro-focus.md#mf-library-files)にあります。
   - `UCA057`：どのページも番号を示さない失敗の番号：フォルダーがない、権限がない、ファイルのはずがフォルダーである、ディスクがいっぱい、名前がない（HRCLRHCALL7J）。0 ではないので、0 との比較は点ではありません。`unguaranteed`：文の合う実行時エラーの 9/nnn。
   - `UCA058`：どの実行時エラーも合わない失敗の番号：作るフォルダーが既にある、削除するフォルダーが空でないかフォルダーでない、現在のフォルダーが長すぎて `CBL_READ_DIR` の項目に入らない。0 との比較は点ではありません。番号を示すレベルはありません。
@@ -1066,6 +1075,8 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - `PIC X(3), .` のように、記号を含めると文字列が正しくないときは読み方が 1 つなので、動きます。[代わりの書き方](using/other-results.md#picture-の後のコンマ)。
 - `UDT077`（MF）：入れ子のプログラムがレベル 78 の定数を使用より後で記述し、外側のプログラムに同じ名前の `GLOBAL` の定数があるとき、その名前はどちらを指すか。定数名は "can only be used after it has been described"（HRLHLHCLANU014F005）で、これは外側のものを支持します。名前の有効範囲では自分のものが先ですが、そのページは定数名を挙げていません（HRLHLHCLANU909）（[証拠](../evidence/micro-focus.md#mf-constant-address-redefines-01)）。
   - 既定ではプログラムの実行前に拒否します。`PICTURE`、`VALUE`、`OCCURS`、条件名、別のレベル 78 のどこでも同じです。`unguaranteed` では外側のものを取り、警告を出します。[書き換え方](using/data-descriptions.md)。
+- `UDT078`（MF）：IBM メインフレームの指令か方言（`VSC2`、`OSVS`、`DOSVS`、`COBOL370`、`ENTCOBOL`、`MVS`、`OS390`）が有効で、`DISPSIGN` が符号を定めないとき、`DISPLAY` が符号付きの `COMP-3` をどう表示するか。ベンダーの KB 2315 は、メインフレームの方言の指令では符号が "is no longer displayed" と言い、負の数の表示は述べていません。マニュアルでは独立した符号です（HRLHLHPDF80D）（[証拠](../evidence/micro-focus.md#mf-display-signs)）。
+  - 既定ではプログラムの実行の前に拒否します。`unguaranteed` は `DISPSIGN"COMPAT"` の形で表示し（-12 は `01K`）、警告を出します。`SIGN"ASCII"` ではその形は `UDI076` なので拒否します。[対処](using/numbers.md#メインフレームの指令と-comp-3)。
 - `UNC020`（MF）：DBCS 定数（`DBCS` のもとの `G"..."`、`N"..."`）または NCHAR 定数（`NCHAR` のもとの `N"..."`、およびレベル 15 までの DBCS 文字だけの引用符付き定数）に対して `FUNCTION LENGTH` が返す値。どのレベルでも `LENGTH` の Returned Values が挙げるのは "alphanumeric literal" と "national literal" だけなので（HRLHLHPDF70O、lhpdf70o.htm）、これを決めるページはありません（[証拠](evidence/README.md#length-nchar-t0443)）。
   - 既定では拒否します。`unguaranteed` は同じ字類の項目と同じく文字数を数え、警告を出します。`measured` は MF に実測できる情報源がないので拒否します。テスト `dbcs_and_nchar_literal_length_unc020_hrlhlhpdf70o`。
 - `UMQ001`：IBM MQ の開発者向けキュー・マネージャーは認められた測定元ですが、まだ何も測っていないので、`measured` でも拒否します。
@@ -1096,7 +1107,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - 条件変数への `USE FOR DEBUGGING`（そのような条件名が参照します）は項目を表示するだけで、この点には当たりません。
   - 探した記録は[証拠](evidence/micro-focus.md#dbspace-level-88)にあります。
 - `UOO001` から `UOO133`（`UOO061`、`UOO121`、`UOO122` は廃止し、理由は `objects.toml` にあります）：Micro Focus のネイティブ OO クラス・ライブラリで、リファレンス（Server Express 2.0 と 4.0 SP2）と Personal COBOL for Windows 1.1 のクラス・ライブラリ・ソースが書いていない、または結果を未定義とする箇所。どの点にも値は記録されていないので、どのレベルでも拒否します。元の拒否文が先に、登録簿が加える文は括弧内に続きます。インタープリターとコンパイル済みプログラムは、実行単位の文字セットと同じく、実行単位の最初のプログラムのポリシーで判定します。`UOO012` は例外です。クラス拡張を中間表現に変換する時点、つまり実行単位ができる前に拒否するので、そのクラス自身のソースのポリシーを使います。1 回の実行やコンパイルのソースはすべて同じ規則を使うので、ポリシーは同じです。
-- `URR035`：Micro Focus のバイト順、つまり機械のバイト順（HRLHLHCLANU944）。`unguaranteed` は `MF-run.toml` が仮定するリトル・エンディアンを取ります。
+- `URR035`：Micro Focus のバイト順、つまり機械のバイト順（HRLHLHCLANU944）。`unguaranteed` はリトル・エンディアン、つまり x86 と x86-64 の順（Object COBOL 4.1 の `prenvi`、wsr1742952511382）を取ります。`MF-run.toml` はそのような機械を仮定します。
 - `URR020`：`MF-run.toml` に値のない実行時規則で、調べたどのマニュアルも述べていません（HRLHLHCLANU020）。`unguaranteed` は登録簿に書いた `GC-run.toml` の値を取ります。`URR014` と `URR015` は廃止しました。オープンモードに対する宣言がどのファイルのためのものか（VII-51）と、入れ子のプログラムの宣言を探す順序（X-34）は X3.23-1985 が定めています。
 - `URR040`：cobc 3.2 の `-std=acu` と `-std=rm` での `run.accept` で、プローブでは測れませんでした。`unguaranteed` は `-std=default` の動作を取ります。`cobc` で測れば規則になります。
 - `URR041`、`URR042`：RM/COBOL の `run.arithmetic` と `run.program-names` で、マニュアルが定めていません（LRM p. 201、UG p. 448；UG p. 240）。選択を記録していないので、どのレベルも受け入れません。
@@ -1124,16 +1135,20 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - テスト：`cobaltite-interp` の `isam_open_key_check_of_cobol_3_2_language_reference_58_80_85`（micro_focus_3_2_files）、`key_check_hrcdrhcdir3z` と `key_check_sort_using_hrcdrhcdir3z`（mf_run_time_directives）、`cobaltite-cli` の `sort_using_a_file_with_unchecked_keys_is_not_supported`（compile）、既定のレベルと `unguaranteed` で。
 - `URR059`（MF）：Net Express 4.0 と Server Express 4.0 SP1 から 6.0 まで、`ODOSLIDE` のもとで、`OCCURS DEPENDING ON` を持つか下位に含む項目の `INITIALIZE`。HRLHLHPDF90B の構文規則はこのような項目を禁止し、一般規則はいくつの反復を設定するかを述べています。7.0 の変更点は、以前はコンパイルできて予期しない結果になったと述べるだけで、その結果は述べていません。既定では、何も実行する前に拒否します。`unguaranteed` は、その項目への `MOVE` と同じ数の反復を設定します。調査は [evidence](../evidence/micro-focus.md#mf-noodoslide-initialize)、影響を受けるプログラムは[手引き](using/initialize-depending.md)にあります。テスト：`cobaltite-cli` の `initialize_of_a_variable_group_as_the_guide_tells_hrlhlhpdf90b_lrpdf9` と `table_cases`。既定のレベルと `unguaranteed` で、`run`、コンパイルしたプログラム、Java を調べます。
 - `URR060`（Micro Focus、IBM、COBOL 85）：反復の回数が `OCCURS` の最初の数より小さい間に、`OCCURS DEPENDING ON` のある集団項目または表全体を使うこと。IBM は動作を未定義とし、Micro Focus と X3.23-1985 は値が範囲内でなければならないと述べるだけです。既定では、それを使う文で拒否します。`unguaranteed` は回数をそのまま使い、警告を出します。次のものはこの点ではありません：Micro Focus の `1 TO` で 0（使える）、エラーを定めている RM/COBOL、0 より小さいか `OCCURS` の 2 番目の数より大きい回数（どのレベルでも実行が終わる）、反復がないときの添字 `ALL`（同じく終わる）。調査は [evidence](../evidence/README.md#occurs-count)、影響を受けるプログラムは[手引き](using/occurs-count.md)にあります。テスト：`cobaltite-cli` の `numbers_of_occurrences_as_the_guide_tells_hrlhlhpdf40f` と `table_cases`。既定のレベルと `unguaranteed` で、`run`、コンパイルしたプログラム、Java を調べます。
-- `URR061`：1 つの作用対象を読み、それと記憶域を共有する別の作用対象を変える文。Micro Focus（HRLHLHDPF60RU031）と IBM（Enterprise COBOL 6.4 Language Reference の 326、327 ページ）は、結果は定義されないとしています。デフォルトでは、文が何かを変える前に、実際にバイトを共有するときだけ拒否します。前の受取り側が番号を決める受取り側（`MOVE X TO I T(I)`）と、種類の違う複数の項目への `MOVE` で `CALL` やアドレスによって送出し側と重なる受取り側（`MOVE P TO M G`）は、その番になったときに調べます。`unguaranteed` は文の手順を順に行います。種類の違う複数の項目への `MOVE` で、その 1 つが送出し側を変えるときは、文の実行前の内容をすべてに送ります。続く文と、代わりに何を書くか：[記憶域を共有する作用対象](using/overlapping-operands.md)。検索の記録は[証拠](../evidence/micro-focus.md#overlapping-operands)にあります。IBM のページ（327 ページ）は `SET`、`ACCEPT`、`JSON`、`XML` の文も挙げていますが、これらはまだ検査しません。
-  - テスト：`cobaltite-cli` の `arithmetic_cases`、`file_cases`、`call_cases` のうち `URR061` を名指す行。それぞれデフォルトと `unguaranteed` で、`run`、コンパイルしたプログラム、Java で実行します。
+- `URR061`：1 つの作用対象を読み、それと記憶域を共有する別の作用対象を変える文。Micro Focus（HRLHLHDPF60RU031）と IBM（Enterprise COBOL 6.4 Language Reference の 326、327 ページ）は、結果は定義されないとしています。デフォルトでは、文が何かを変える前に、実際にバイトを共有するときだけ拒否します。プログラムがパラメータまたはアドレスで受け取り直した自分の項目も同じです。前の受取り側が番号を決める受取り側（`MOVE X TO I T(I)`）と、種類の違う複数の項目への `MOVE` で `CALL` やアドレスによって送出し側と重なる受取り側（`MOVE P TO M G`）は、その番になったときに調べます。`unguaranteed` は文の手順を順に行います。種類の違う複数の項目への `MOVE` で、その 1 つが送出し側を変えるときは、文の実行前の内容をすべてに送ります。続く文と、代わりに何を書くか：[記憶域を共有する作用対象](using/overlapping-operands.md)。検索の記録は[証拠](../evidence/micro-focus.md#overlapping-operands)にあります。IBM のページ（327 ページ）は `SET`、`ACCEPT`、`JSON`、`XML` の文も挙げていますが、これらはまだ検査しません。
+  - テスト：`cobaltite-cli` の `arithmetic_cases`、`file_cases`、`call_cases`、`shared_storage_cases` のうち `URR061` を名指す行。それぞれデフォルトと `unguaranteed` で、`run`、コンパイルしたプログラム、Java で実行します。
 - `URR068`：項目の一部をその項目自身へ `STRING` し、移る文字が区切り文字を覆うか、区切り文字を作る場合。移す前に区切り文字を探すのかを示すページはありません（HRLHLHPDFC07）。その項目の番が来たときに拒否します。`unguaranteed` は移す前に探します。検索の記録は[証拠](../evidence/micro-focus.md#string-delimiter-in-itself)にあります。テスト：`arithmetic_cases` の NUM-496 と NUM-497。
 - `URR065`（MF）：文が修飾していない、集団の中の項目について `EXHIBIT NAMED` が示す名前。ページには “including any qualifiers” とだけあり（HRLHLHPDF906）、図は修飾語が 1 つの名前についてすべての集団を示しています（urd1742952287901）。`unguaranteed` はすべての集団を示します（[根拠](../evidence/micro-focus.md#mf-exhibit)）。
 - `URR066`（MF）：添字のある項目について `EXHIBIT NAMED` が示す名前が、書かれたとおりか添字の値か。また項目の一部の名前。ページには “including any qualifiers and subscripts” とだけあります（HRLHLHPDF906）。どのレベルも受け入れません（[根拠](../evidence/micro-focus.md#mf-exhibit)）。
 - `URR067`（MF）：プログラムの `CANCEL` の前、または `INITIAL` プログラムの前回の呼び出しで実行された `EXHIBIT CHANGED` が、その後に何と比較するか。実行はその文で終わります。`unguaranteed` は最後に示した値を保ちます（[根拠](../evidence/micro-focus.md#mf-exhibit)）。
 - `URR069`（MF）：`DEPENDING ON` の後の項目が中にある、`OCCURS UNBOUNDED` のある集団項目の全体を文が変えること。HRLHLHPDF40F はこのような受取り側を最大の長さとしますが、上限のない集団項目にはそれがありません。既定では、何も実行する前に拒否します。`unguaranteed` は文の前の回数で長さを決め、警告を出します。IBM と同じです（Enterprise COBOL 6.5 Language Reference、p. 210）。次のものはこの点ではありません：長さを述べている IBM、記憶域の後ろまで書くためどのレベルでも拒否する GnuCOBOL。調査は [evidence](../evidence/README.md#mf-unbounded-receiver)、影響を受けるプログラムは[手引き](using/occurs-unbounded.md)にあります。テスト：`cobaltite-cli` の `unbounded_tables_as_the_guide_tells_hrlhlhpdf40f` と `table_cases`。既定のレベルと `unguaranteed` で、`run`、コンパイルしたプログラム、Java を調べます。
-- `USC003` から `USC046` と、`USC048` から `USC052`：Micro Focus の画面（`USC025` は廃止：`DISPLAY WINDOW` のどの句もその場所に届かないため）。`USC051` と `USC052`（下）を除き、どれにも測定元も記録された選択もないので、どのレベルでも拒否します。拒否は元の文にコードを加えます。一覧の GnuCOBOL の行は代わりに測りました（次の項目）。`USC026`（`BACK` と `FORE`）は点ではありません。どのマニュアルにもない語だからです。
+- `URR070`（HI）：Hitachi COBOL2002 の `DISPLAY` が数をどう表示するか。符号のない数も含みます。規格は変換を実装者に任せ（ISO/IEC FCD 1989:2001、442 ページ）、例のあるページは符号のない項目の前にも符号を示しています（3021-3-602-50、674 ページ、3021-3-605-60、107 ページ）。これらのプログラムはまだ実行できないため、今この点を受け入れても何も変わりません（[使い方](using/hitachi.md)）。他の規則を規則ファイルで与えたとき、既定では、項目、`RETURN-CODE`、関数、`LENGTH OF`、数字定数を、何も実行する前に拒否します。文字、集団項目、編集項目は拒否しません。`unguaranteed` は数字を表示し、符号付きの項目では前に、`SIGN TRAILING SEPARATE` では後ろに符号を付け、警告を出します。その場合も Java は符号付きの項目を拒否します。符号や小数のある定数はどのレベルでも拒否します。調査記録は [evidence](../evidence/README.md#hitachi-data-in-files)。
+- `URR071`（HI）：Hitachi COBOL2002 の算術文で、負の結果が切り捨てられてゼロになるとき、負号が残るかどうか。たとえば B = 0 のときの `COMPUTE A = B - 0.1` です。マニュアルはこれを -0 とし、演算結果が必ず -0 になるとは限らないと付け加えています（3021-3-602-50、838 ページ）。`MOVE` では確定しています。これらのプログラムはまだ実行できないため、今この点を受け入れても何も変わりません。数としてはゼロは同じなので、他の規則を規則ファイルで与えたときに問い合わせるのは、集団項目、`REDEFINES`、ファイルなどでバイトを見るところだけで、実行はそこで止まります。`unguaranteed` は符号を残し、警告を出します。`-MinusZero` でコンパイルするプログラムには符号がありません。規則ファイルに `run.sign-of-zero = "dropped"` と書いてください。調査記録は [evidence](../evidence/README.md#hitachi-the-sign-of-a-result-cut-to-zero)。
+- `USC003` から `USC046` と、`USC048` から `USC054`：Micro Focus の画面（`USC025` は廃止：`DISPLAY WINDOW` のどの句もその場所に届かないため）。`USC051` から `USC054`（下）を除き、どれにも測定元も記録された選択もないので、どのレベルでも拒否します。拒否は元の文にコードを加えます。一覧の GnuCOBOL の行は代わりに測りました（次の項目）。`USC026`（`BACK` と `FORE`）は点ではありません。どのマニュアルにもない語だからです。
 - `USC051`（MF）：画面節の集団項目の `BELL`、`ERASE`、`BLANK LINE`。それぞれのページは基本項目にだけ許し（HRLHLHPDF504、HRLHLHPDF50A、HRLHLHPDF505）、HRLHLHPDF501 は集団項目のどの句も中の項目に渡します（[根拠](../evidence/micro-focus.md#mf-screen-group-clauses)）。既定ではプログラムの実行前に拒否します。`unguaranteed` は集団項目そのものを表示するときに句を一度実行します。書き換え方：[利用ガイド](using/other-results.md#画面の集団項目の句)。
 - `USC052`（MF）：画面節の集団項目の `SIGN`。同じく二つのページが合いません（HRLHLHPDF50R、HRLHLHPDF501）。既定ではプログラムの実行前に拒否します。`unguaranteed` は無視し、`S` のある項目には自分の `SIGN` が必要です。
+- `USC053`（MF）：`PROMPT` があり途中まで入ったフィールドで、キーがカーソルを動かせる最後の場所。HRLHLHPDF50N では、カーソルはフィールドの終わりを越えられず、その終わりは "is marked by prompt characters" です。一方 BKCICIADISS043 の機能 10 は最後の文字と言います（[根拠](../evidence/micro-focus.md#mf-end-with-prompt-and-undo)）。既定では文字列の後ろ、最初のプロンプト文字のところで、実行は一度警告します（[利用ガイド](using/screens.md#キーでカーソルがどこへ行くか)）。`refuse` では、その場所を使う次のキーで実行が終わります。
+- `USC054`（MF）：Undo の後のカーソルの場所。ページにあるのは、そのときのフィールドの内容だけです。既定ではフィールドまたは行に入ってきた場所で、警告を一度出します。`refuse` では、その場所を使う次のキーで実行が終わります。
 - GnuCOBOL の 14 行（`USC001`、`USC002`、`USC006` から `USC014`、`USC027` から `USC029`）は cobc 3.2 で測りました（`tools/screens`、ケース `u01a` から `u28e`）。GnuCOBOL では測定がそのまま根拠なので、これらはレジストリの点ではなくルールです。
   - 測定どおりに実行：`BEFORE TIME` は `TIMEOUT` と同じく秒（`USC007`）、`UPDATE` と `SIZE`（`USC009`）、符号なし整数の `SECURE`・`NO ECHO`・`UPPER`・`LOWER`（`USC010`）、`BELL` のある項目ごとに 1 回、フィールドが 1 つの画面を ACCEPT するときそのフィールドは 2 回鳴る（`USC011`、`USC012`）、`ACCEPT` では `BLANK SCREEN` は消去し `BLANK LINE` と `ERASE` は何もしない（`USC014`）、数字の Backspace と Delete は末尾に 0 を入れる（`USC027`）、両端の Left と Right は反対の端へ回る（`USC028`、`USC029`）。
   - 測ったがまだ実行しないので拒否のまま：`ACCEPT OMITTED`（`USC006`）、`UPDATE` 付きの `BLANK WHEN ZERO`（`USC008`）、数字編集項目への入力（`USC013`）、空白を含む数字での Backspace と Delete（`USC027`）。`USC001` と `USC002` は、項目に前から数字がなかった場合だけ拒否のままです。その場合は測っていません。
@@ -1162,7 +1177,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 - `UFI038`（MF）：`READ PREVIOUS` で最初のレコードより前にレコードが見つからなかった後、`READ NEXT` がどのレコードを読むか。ファイルにレコードがあれば、既定ではその `READ NEXT` で拒否します。`unguaranteed` では最初のレコードを読みます。[Micro Focus の READ PREVIOUS](dialects/compatibility/execution.md#micro-focus-の-read-previous) と[証拠](evidence/README.md#mf-read-previous)を参照。テスト：`cobaltite-interp` と `cobaltite-java` の `read_next_after_read_previous_at_the_start_ufi038_hrlhlhpdfb03`、`cobaltite-cli` の `locks_for_records_in_compiled_programs_hrlhlhpdfb03_bkfhfhshafs012_hrlhlhpdf409`。
 - `UFI039`（MF）：`HOSTFD` でコンパイルしたファイルのレコード領域の項目を、ファイルが開いていないときに使うこと。ページは、`OPEN` の前または `CLOSE` の後にアクセスすると COBRT203 または COBRT114 が「発生することがある」と述べ（HRCDRHCDIR8S、HRERRHRERR4D、2B）、それらは存在しないレコード領域を考えられる原因の一つとして挙げるだけです。エラーが必ず起きることを述べたページはありません。既定では文の実行前に拒否し、`unguaranteed` では `HOSTFD` が無いときと同じように領域を使います。開いていないファイルに対する `READ`、`WRITE` などの文は状態 47、48、49 のままです。[証拠](evidence/micro-focus.md#mf-entcobol-directives)と[利用ガイド](using/input/README.md#record-areas-of-files-while-open-micro-focus)を参照。
 - `UFI040`（MF）：`HOSTFD` でコンパイルしたファイルのレコード領域で、成功した `OPEN` 以来何も書き込んでいないバイトを使うこと。`OPEN` の後に領域に何があるかを述べたページはありません（HRCDRHCDIR8S）。既定では文の実行前に拒否し、`unguaranteed` では `HOSTFD` が無いときと同じく、そのままのバイトを使います。`INITIALIZE` は `FILLER` のバイトを埋めません。上の 2 か所を参照。テスト：`cobaltite-interp` と `cobaltite-java` の `area_outside_open_is_ufi039_hrcdrhcdir8s`、`area_after_open_is_ufi040_hrcdrhcdir8s`、`what_other_statements_read_is_ufi040_hrcdrhcdir8s`、`what_allocate_and_free_read_is_ufi040_hrcdrhcdir8s`、`what_set_reads_is_ufi040_hrcdrhcdir8s`、`external_and_same_record_area_are_not_affected_hrcdrhcdir8s`、`statements_of_a_closed_file_keep_their_status_hrcdrhcdir8s`、`initialize_leaves_filler_undefined_hrcdrhcdir8s`、`hostfd_refuses_what_is_not_followed_hrcdrhcdir8s`。
-- `UFI041`（MF）：`HOSTFD` でコンパイルしたファイルで、`READ` が読んだレコードがレコード領域より短いとき、その後ろにあるバイト。`READ` の説明は未定義としています（Enterprise Developer 2.1 の HRLHLHPDFB02、Visual COBOL 2.3 Update 2 の HRLHLHPDFB03）。既定ではそれを使うところで拒否し、`unguaranteed` では `HOSTFD` が無いときと同じく空白になります。`READ INTO` は読んだレコードだけを移し、プログラムが書き込んだ内容は普通に使え、行ファイルの行の後ろは常に空白です。テスト：`rest_after_a_shorter_record_is_ufi041_hrlhlhpdfb02_hrlhlhpdfb03`（cobaltite-interp と cobaltite-java）、`record_areas_while_open_in_compiled_programs_hrcdrhcdir8s`（コンパイルしたプログラム）、`rest_of_area_point_hrlhlhpdfb02_hrlhlhpdfb03`（登録表）。調査の記録は[証拠](../evidence/micro-focus.md#mf-rest-of-area)にあります。
+- `UFI041`（MF）：`HOSTFD` でコンパイルしたファイルで、`READ` が読んだレコードがレコード領域より短いとき、その後ろにあるバイト。`READ` の説明は未定義としています（Enterprise Developer 2.1 の HRLHLHPDFB02、Visual COBOL 2.3 Update 2 の HRLHLHPDFB03）。既定ではそれを使うところで拒否し、`unguaranteed` では `HOSTFD` が無いときと同じく空白になります。`READ INTO` は文字と集団項目では読んだレコードだけを移し、数字項目では項目全体を使います。プログラムが書き込んだ内容は普通に使え、行ファイルの行の後ろは常に空白です。テスト：`rest_after_a_shorter_record_is_ufi041_hrlhlhpdfb02_hrlhlhpdfb03`（cobaltite-interp と cobaltite-java）、`record_areas_while_open_in_compiled_programs_hrcdrhcdir8s`（コンパイルしたプログラム）、`rest_of_area_point_hrlhlhpdfb02_hrlhlhpdfb03`（登録表）。調査の記録は[証拠](../evidence/micro-focus.md#mf-rest-of-area)にあります。
 - `UFI042`（MF）：行順ファイルへの `ADVANCING` 付きの `WRITE`。HRLHLHPDFC0E はここでも形式 1 を許し、`BEFORE ADVANCING 1 LINE` 以外の句は行末のほかに制御文字を書きます（COBOL for UNIX 5.0 の system-reference-2-54）。`AFTER ADVANCING`、`BEFORE ADVANCING PAGE`、`BEFORE ADVANCING 0 LINES` がどの制御文字を書くかを述べたページはありません。Windows では、`BEFORE ADVANCING 2 LINES` 以上の空行が x"0D0A" か x"0A" かも述べられていません。既定では実行前に拒否します。`BEFORE ADVANCING` の行数がデータ項目のときは、その文で拒否します。`unguaranteed` では、どのレコードの後にも行末を書き、`AFTER` は行ごとの x"0A" をレコードの前に、改ページは x"0C" を書きます。0 行では何も加えず、Windows では空行ごとに x"0D0A" を書きます。1 行の `BEFORE ADVANCING` と、UNIX でのそれより多い行の `BEFORE ADVANCING` は定まっているので、この点には含まれません。このファイルにこの句を使えない COBOL 3.2 以前も同様です。調べた記録は[根拠](../evidence/README.md#mf-line-sequential-advancing)にあります。テスト：`file_cases`（`apps/cobaltite-cli`）、`advancing_of_line_sequential_files_hrlhlhpdfc0e`（`cobaltite-interp`）、`line_sequential_advancing_hrlhlhpdfc0e`（`cobaltite-rules`）。
 - `UFI043`（MF）：`SORT` や `MERGE` が `USING` や `GIVING` のファイルに行う `READ` や `WRITE` が失敗し、必要になった `USE` の手続きが戻った後のこと。`MERGE` ではどのエラーの後も含みます。この点に含まれないのは、ファイルの境界を越える `WRITE`（24、34、9/007。HRLHLHPDFC04、HRLHLHPDFA01）と、`SORT` の `OPEN` や `CLOSE` の失敗です。後者では先へ進み、手続きが `SORT-RETURN` を 16 にしたときは次のレコードまでで終わります（HRLHLHPDFC04）。既定では手続きが戻ったところで拒否します。手続きの中で実行を終えるプログラムには影響しません。`unguaranteed` では、エラーになったファイルの処理を終え（`READ` や `WRITE` の失敗なら閉じ）、それまでのレコードで先へ進みます。調べた記録は[根拠](../evidence/README.md#mf-sort-use-procedures)にあります。テスト：`file_cases`（`apps/cobaltite-cli`）、`after_use_procedures_of_sort_hrlhlhpdfc04`（`cobaltite-runtime`）、`use_procedures_of_sort_and_of_a_second_open_hrlhlhpdfc04`（`cobaltite-rules`）。
 - `UFI044`（MF）：開いているファイルを別のモードで `OPEN` し、1 つのプログラムに 2 つのモードそれぞれの `USE` の手続きがあるとき、どちらを実行するか。X3.23-1985（VII-51）ではどちらも当てはまり、順序を述べたページはありません。既定ではその `OPEN` で拒否します。`unguaranteed` では、ファイルが開いているモードのものを実行します。片方だけがあるときは、それを実行します。調べた記録は[根拠](../evidence/README.md#mf-use-second-open)にあります。テスト：`file_cases`（`apps/cobaltite-cli`）、`declaratives_of_a_second_open_x3_23_1985_vii_51`（`cobaltite-runtime`）、`use_procedures_of_sort_and_of_a_second_open_hrlhlhpdfc04`（`cobaltite-rules`）。
@@ -1204,7 +1219,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 - `UDI069` と `USR003` から `USR010`（MF）：BASIS 機構で、ページが述べていないところ。`USR006` と `USR009` を除き、`unguaranteed` で採る選択があります。それぞれの内容と選択は[ガイド](using/input/README.md#the-basis-mechanism)の表にあります。テスト：`crates/cobaltite-parser/tests/basis.rs`。
 - `USR011`（MF）：一つの `$IF` の二つ目の `$ELSE`。`$ELSE` は「最後に使用した $IF 条件」の逆を適用します（HRLHLHCOMP0L）。二つ目がどうなるかを述べたページはありません。どのレベルでも受け入れません。[ガイド](using/directives.md#if-と-if-の条件)と[証拠](../evidence/micro-focus.md#mf-else-and-end-without-if)を参照してください。
   - テスト：`a_second_else_usr011_hrlhlhcomp0l`（apps/cobaltite-cli/tests/conditions.rs）。
-- `USR013`（Pro\*COBOL）：`EXEC SQL … END-EXEC` の文字列を変える、作る、または取り除く `REPLACE`。Pro\*COBOL のガイドは `COPY` だけを述べ（GUID-0499C071）、CP プリプロセッサのページは `REPLACE` の影響に関する情報だけを述べています（HRPPRHPREP0F）。省略時は拒否し、`unguaranteed` は置き換えた後の文字列を Pro\*COBOL に渡します。[ガイド](using/replace.md#exec-sql-の中の-replace)と[証拠](../evidence/micro-focus.md#mf-replace-in-exec-sql)を参照してください。
+- `USR013`（Pro\*COBOL）：`EXEC SQL … END-EXEC`（または ORACLE、TOOLS、IAF）の中、ホスト変数を記述する記述項の中、COMP5=YES では 2 進項目の記述項の中で、プログラム自身の文字列を変える、作る、または取り除く `REPLACE`。`COPY` の登録集に対するものと、登録集の `REPLACE` 文によるものはこの点ではなく、どのレベルでも拒否します。Pro\*COBOL のガイドは `COPY` だけを述べ（GUID-0499C071）、README は `REPLACE` の構文の読み取りの誤りだけを述べ（706521、903909、7288085）、CP プリプロセッサのページは `REPLACE` の影響に関する情報だけを述べています（HRPPRHPREP0F）。省略時は拒否し、`unguaranteed` は置き換えた後の文字列を Pro\*COBOL に渡します。[ガイド](using/replace.md#exec-sql-の中の-replace)と[証拠](../evidence/micro-focus.md#mf-replace-in-exec-sql)を参照してください。
   - テスト：`replace_in_exec_sql_usr013_guid_0499c071_hrpprhprep0f`（apps/cobaltite-cli/tests/guide_replace.rs）。
 - `USR014`（MF）：`>>DEFINE`、`>>IF`、`>>EVALUATE` の計算の中の、整数にならない商（`5 / 2` など）。作用対象は整数で、通常の算術の規則に従います（GUID-1B6133F8）。小数部がどうなるかを述べたページは、これらのリリースにはありません。どのレベルでも受け入れません。レベル 11 と 12 では整数に切り捨てます。[ガイド](using/directives.md#if-と-if-の条件)と[証拠](../evidence/micro-focus.md#mf-quotient-of-directives)を参照してください。
   - テスト：`a_quotient_which_is_no_integer_usr014_guid_1b6133f8`（apps/cobaltite-cli/tests/conditions.rs）。
@@ -1221,7 +1236,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 
 ## EXEC SQL の点
 
-EXEC SQL のうち、マニュアルが書いていない、または結果を未定義とするために拒否する 25 か所を `USQ001` から `USQ047` までの点として登録しました。`USQ013` と `USQ027` は廃止しました。`USQ123`（`USING` のホスト変数の数の違い）も値を持ちません。`USQ124`（WITH MAX を超える GET DESCRIPTOR）と `USQ125`（ブロックの 2 つのプレースホルダーに 1 つのホスト変数）は `unguaranteed` の値だけを持ちます。既定では拒否します。このうち `values` を持つのは `USQ006` から `USQ008` だけで、Oracle Database Free で測定したものです（下記）。後から加わった `USQ051` と `USQ052` も `values` を持ちます（下記）。さらに後の `USQ053` は持たず、`USQ054` は `unguaranteed` の値だけを持ちます。`USQ055`（ODBC 経由の OpenESQL）も `unguaranteed` の値だけを持ち、`USQ058` と `USQ059`（ODBC 経由の OpenESQL）、`USQ063` と `USQ064`（ODBC 経由の OpenESQL の動的 SQL。`USQ065` は値を持ちません）と `USQ072`（どの接続でもない名前への SET CONNECTION）と `USQ074`、`USQ075`（ODBC 経由の OpenESQL の DESCRIBE）と `USQ076`（Pro\*COBOL の SQLERRD(5)、解析エラーのオフセット）と `USQ079`（OpenESQL の SCROLL や OPTIMISTIC が選ぶドライバーのオプション）も同じです。`USQ056`（PL/SQL インタプリタでのテキストバインドの切り詰め）は測定値を持ちます。`USQ060` から `USQ062` は Oracle Database Free で測定した値を持ちます（下記）。`USQ068`（データベースが切る各国語のバインド）も同じです。`USQ070`（固定長の RAW ホスト変数より短い RAW）と `USQ078`（少ないバイトを受け取った VARRAW のデータの残り）は値を持たず、`USQ081`〜`USQ088`（ODBC 経由の OpenESQL）、`USQ089`（OpenESQL のホスト テーブルへの FETCH）、`USQ090`（OpenESQL の OPEN の USING にあるホスト テーブル）、`USQ091` と `USQ092`（OpenESQL の OPTION へのホスト変数の SET と GET DIAGNOSTICS）も同じです。`USQ094`（正常に終わった文のあとの GET DIAGNOSTICS のメッセージ）は `unguaranteed` で空白になります。`USQ095`（2 バイトの 2 進数でない Method 4 の標識変数）、`USQ096`（長さフィールドが短い、ブロックの VARCHAR）、`USQ097`（COMP のホスト変数の PICTURE を超える数値）は `unguaranteed` の値だけを持ちます。`USQ098`、`USQ099`、`USQ101`（日付と時刻の SET OPTION と GET DIAGNOSTICS の ROW_NUMBER）と `USQ103`（0 以下の FOR）と `USQ113`（型の分からないパラメーターへのレベル 49 の集団項目）は `unguaranteed` の値だけを持ち、`USQ100` と `USQ102` は値を持ちません。`USQ110`（バイトがテキストでないレベル 49 の集団項目）と、`USQ111`、`USQ112`（あとから始まるプログラムの `INIT` と、カーソルのない結果セット）、`USQ114`（ちょうど 1 行を返さない呼び出しの `CLOSE`）も持ちません。`USQ118` と `USQ119`（Pro\*COBOL の SQLERRD(3)）は `unguaranteed` の値だけを持ちます。`USQ135` と `USQ136`（OpenESQL のレコードの小数秒と、そのオフセットの分）は `unguaranteed` の値だけを持ちます。`USQ137` から `USQ139`（Pro\*COBOL の集団項目と `FOR`）は `unguaranteed` の値だけを持ちます。
+EXEC SQL のうち、マニュアルが書いていない、または結果を未定義とするために拒否する 25 か所を `USQ001` から `USQ047` までの点として登録しました。`USQ013` と `USQ027` は廃止しました。`USQ123`（`USING` のホスト変数の数の違い）も値を持ちません。`USQ124`（WITH MAX を超える GET DESCRIPTOR）と `USQ125`（ブロックの 2 つのプレースホルダーに 1 つのホスト変数）は `unguaranteed` の値だけを持ちます。既定では拒否します。このうち `values` を持つのは `USQ006` から `USQ008` だけで、Oracle Database Free で測定したものです（下記）。後から加わった `USQ051` と `USQ052` も `values` を持ちます（下記）。さらに後の `USQ053` は持たず、`USQ054` は `unguaranteed` の値だけを持ちます。`USQ055`（ODBC 経由の OpenESQL）も `unguaranteed` の値だけを持ち、`USQ058` と `USQ059`（ODBC 経由の OpenESQL）、`USQ063` と `USQ064`（ODBC 経由の OpenESQL の動的 SQL。`USQ065` は値を持ちません）と `USQ072`（どの接続でもない名前への SET CONNECTION）と `USQ074`、`USQ075`（ODBC 経由の OpenESQL の DESCRIBE）と `USQ076`（Pro\*COBOL の SQLERRD(5)、解析エラーのオフセット）と `USQ079`（OpenESQL の SCROLL や OPTIMISTIC が選ぶドライバーのオプション）も同じです。`USQ056`（PL/SQL インタプリタでのテキストバインドの切り詰め）は測定値を持ちます。`USQ060` から `USQ062` は Oracle Database Free で測定した値を持ちます（下記）。`USQ068`（データベースが切る各国語のバインド）も同じです。`USQ070`（固定長の RAW ホスト変数より短い RAW）と `USQ078`（少ないバイトを受け取った VARRAW のデータの残り）は値を持たず、`USQ081`〜`USQ088`（ODBC 経由の OpenESQL）、`USQ089`（OpenESQL のホスト テーブルへの FETCH）、`USQ090`（OpenESQL の OPEN の USING にあるホスト テーブル）、`USQ091` と `USQ092`（OpenESQL の OPTION へのホスト変数の SET と GET DIAGNOSTICS）も同じです。`USQ094`（正常に終わった文のあとの GET DIAGNOSTICS のメッセージ）は `unguaranteed` で空白になります。`USQ095`（2 バイトの 2 進数でない Method 4 の標識変数）、`USQ096`（長さフィールドが短い、ブロックの VARCHAR）、`USQ097`（COMP のホスト変数の PICTURE を超える数値）は `unguaranteed` の値だけを持ちます。`USQ098`、`USQ099`、`USQ101`（日付と時刻の SET OPTION と GET DIAGNOSTICS の ROW_NUMBER）と `USQ103`（0 以下の FOR）と `USQ113`（型の分からないパラメーターへのレベル 49 の集団項目）は `unguaranteed` の値だけを持ち、`USQ100` と `USQ102` は値を持ちません。`USQ110`（バイトがテキストでないレベル 49 の集団項目）と、`USQ111`、`USQ112`（あとから始まるプログラムの `INIT` と、カーソルのない結果セット）、`USQ114`（ちょうど 1 行を返さない呼び出しの `CLOSE`）も持ちません。`USQ118` と `USQ119`（Pro\*COBOL の SQLERRD(3)）は `unguaranteed` の値だけを持ちます。`USQ135` と `USQ136`（OpenESQL のレコードの小数秒と、そのオフセットの分）は `unguaranteed` の値だけを持ちます。`USQ137` から `USQ139`（Pro\*COBOL の集団項目と `FOR`）は `unguaranteed` の値だけを持ちます。`USQ142` と `USQ143`（プリコンパイラの指定なしまたは HiRDB の SQLDA、および OpenESQL のリリース別の 448 と 456 の長さ）は `unguaranteed` の値だけを持ちます。
 
 - テキストはその場所のテキストのままで、登録簿のテキストを括弧に入れて足します。
 - Rust と Java は同じように判定します。`cobaltite-ir` がソースファイルのポリシーが `USQ` の各点に与えるレベルを各文に入れ（`Sql::unspecified`）、`cobaltite-description`（インタープリターとコンパイルしたプログラム）と `CobolSql.java` がそれで登録簿に問い合わせます。
@@ -1268,7 +1283,7 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 - `measured`：プリコンパイラには測ってよい情報源がない（scope `SQL`）ため、拒否します。
 - `unguaranteed`：値は `compiler-tab-stops`。コンパイラがほかの行を読むのと同じように行を読み、プログラムはこの点の警告付きで動きます。
   - MF：SOURCETABSTOP で読み、NOSOURCETABSTOP ではタブを 1 桁とします。
-  - GC：`cobc` 3.2 と同じく、次の 8 桁ごと（または `--tab-length`）の位置まで空白で埋めます。`--tab-stops` を指定するとタブのまま残します。
+  - GC：`cobc` 3.2 が自分のタブ位置でするのと同じく、次の 8 桁ごと（または `--tab-length`、`--tab-stops`）の位置まで空白で埋めます。
   - IBM と既定の方言：定数の中のタブは x"09" のままです。
 - プロジェクトは `[unspecified]` でレベルを指定します。
 - Java：`cobaltite java` も同じように行を読み、同じ拒否と同じ警告を出します。
@@ -1731,10 +1746,28 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 
 `USQ141`：Pro\*COBOL の COMP5=YES で、変更する、または必要とする部分をプリコンパイラがすべては読まない `COMP`、`COMP-4`、`BINARY` の項目。`USAGE` のある記述項か項目自身の記述項の一部が `COPY` にあるもの（`01 N COMP COPY P9.`、`01 N PIC S9(4) COMP COPY VAL.`、`01 G COMP.` の下の `05 N COPY P9.` など）と、`PICTURE` が登録集のレベル 78 を必要とするもの（`PIC S9(ML)` など）です。SQL 文が使わない場合も含みます。長さをプリコンパイラが作る `VARYING` の項目も同じです。ページの説明は一致しません。変換するのは「All COMP data items (if they are potential host variables)」（Getting Started for Windows 10.2、A96113-04、2-2）とも、「all COMP, BINARY or COMP-4 data items」（Visual COBOL 12.0、wsr1742952511382）とも書かれています。すべては読まない記述項をプリコンパイラが変更するかどうかを述べたページはありません。全体を読む記述項は、登録集の集団項目の下にあっても変更します。登録集の項目は、そのような記述項から `USAGE` を受け継ぎます。
 
+`USQ144`：PREPROCESS(cobsql) を使うときの、`COMP (4)`、`COMP-4 (4)`、`BINARY (4)` のようにバイト数のある 2 進項目。COBSQL は `COMP` の項目を `COMP-5` に変換しますが、このような項目もそれに入るかどうかを述べたページはありません（fcx1742952535182、wsr1742952511382）。既定では何も実行せずに拒否します。`COMP-5 (4)` と書いてください。`unguaranteed` では項目をそのままにし、警告を出します。`DISPLAY` の桁は `COMP-5` より 1 桁少なく、上位のバイトが先です。SQLCA と ORACA のフィールドは、どのレベルでも値で読みます。
+
+`USQ145`：そのような 2 または 4 バイトの項目で始まる `CALL "SQLADR"` のバッファ。SQLLIB は長さをマシンのバイト順で読みます（Programmer's Guide 19c、F.1.2、GUID-5EBBE48C）。既定では拒否します。`COMP-5 (2)` と書いてください。`unguaranteed` ではバイトをそのまま SQLLIB に渡し、警告を出します。長さ 1 は SQLLIB には 256 になります。バイト数のない項目は `USQ053` です。
+
 - 既定では、何も実行する前にプログラムを拒否します。
 - `unguaranteed`：項目は COMP-5 で、この点の警告が出ます。
 - すること：記述項の全体をプログラムか `EXEC SQL INCLUDE` のメンバーに書くか、項目を COMP-5 と宣言してください（[ガイド](using/input/procobol-options.md#procobol-comp5)）。
 - 調べた記録は [evidence/sql.md](../evidence/sql.md#procobol-entry-partly-in-copy) にあります。
+
+`USQ142`：リトルエンディアンの規則で、プリコンパイラが HiRDB か指定なしのとき、`FETCH`、`OPEN`、`EXECUTE` の SQLDA が指す整数（SQLTYPE 500、496、492）、レベル 49 の長さの項目（448 と 456。標識変数付きなら 449 と 457）、送る標識変数のバイト順。OpenESQL と Db2 はそこを COMP-5 とします（Visual COBOL 12.0 の cck1742952470485、Db2 7 Application Development Guide の `db2a0180.htm`）。HiRDB には独自のデータコードがあり（UAP 開発ガイド、8.2.11 と付録 B.1）、その SQLDA はまだ実行しません。
+
+- 既定では、`FETCH` は行を取る前に、`OPEN` と `EXECUTE` は何かを送る前に拒否します。どちらの順でもバイトが同じ数値（0 や -1 など）と、符号が同じ標識変数では拒否しません。
+- `unguaranteed`：COMP-5 で、この点の警告が出ます。
+- すること：プリコンパイラを指定する（`sql = "db2"`、または Server Express 2.0 以降で 8192 なしなら `sql = "openesql"`。Server Express 2.0 より前と 8192 付きでは OpenESQL は `USQ143` になります）、または SQLTYPE 484 で COMP-3 の項目を指すか、SQLTYPE 452（標識変数付きなら 453。そこでは Db2 7 Application Development Guide の表 33 による私たちの判断）で `PIC X` の項目を指すか、Server Express 2.2 と Net Express 4.0、5.0、Server Express 4.0 SP1、SP2、5.0 では 454（455）を指してください（[ガイド](using/input/openesql.md#sqlda-order-of-bytes)）。HiRDB では、代わりに `USING` や `INTO` にホスト変数を書いてください。
+
+`USQ143`：リトルエンディアンの規則と OpenESQL で、SQLTYPE 448 か 456（標識変数付きなら 449 か 457）の SQLVAR が指すレベル 49 の長さの項目が、Server Express 2.0 より前のリリース（`LEVEL-1`〜`LEVEL-9`、`COBOL-3.2`、`OC-4.1`、`NE-3.0`、`NE-3.1`。`LEVEL-10` は `OC-4.1`）か、Micro Focus のリリースを持たない規則（`GC`）、またはどのリリースでも 8192 を付けたときに。そこでは COMP か COMP-5 かで（Visual COBOL 12.0 の xmk1742952487196）、SQLTYPE がどちらを意味するか、8192 がこれにも使えるかを述べるページはありません。Server Express 2.0 からは SQLTYPE の表と `dbdtyp.htm` が長さを COMP-5 と定めます（Server Express 2.0〜2.2 SP1 の `dbdata.htm`、Server Express 4.0 SP2 の classic/dbdata.htm、Server Express 5.1 の `rhesql18.htm`、Enterprise Developer 2.1〜2.3 の `HRDBRHESQL18`。3.0 からは古い本によります。[証拠](../evidence/sql.md#sqlda-order-of-bytes)）。
+
+- `USQ142` と同じく既定で拒否します。`DESCRIBE` が書いた SQLTYPE でも同じです。準備した呼び出しで値が戻るパラメーターは、中身にかかわらず拒否します。
+- `unguaranteed`：COMP-5、8192 を足すと COMP で、この点の警告が出ます。
+- すること：SQLTYPE を 452（標識変数付きなら 453）にして `PIC X` の項目を指す（Server Express 2.0 より前では Db2 7 Application Development Guide の表 33 による私たちの判断）。8192 を付けたときはそれを外して長さの項目を COMP-5 と宣言するか、SQLTYPE を 452（453）にする（ほかの長さを定めるリリース）、Server Express 2.2 と Net Express 4.0、5.0、Server Express 4.0 SP1、SP2、5.0 では 454（455）にします。
+- 両方のテスト：`order_of_bytes_behind_an_sqlda_cck1742952470485_xmk1742952487196`（crates/cobaltite-rules）、`order_of_bytes_behind_an_sqlda`（`apps/cobaltite-cli/tests/openesql_sqlda.rs`）。
+- 両方について調べた記録は [evidence/sql.md](../evidence/sql.md#sqlda-order-of-bytes) にあります。
 
 `USQ134`：Pro\*COBOL の `EXECUTE` の `USING` に、`ARRAYLEN ... EXECUTE` なしでホスト表と単独の項目が並ぶ場合。両者は "must be either all scalars or all arrays" です（Pro\*COBOL Programmer's Guide 10.2、E-30）。両方が並ぶときに `EXECUTE` が何をするかを述べるページはありません。
 
@@ -1932,7 +1965,7 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 - `RunRules` のフィールドは公開です。どの箇所も決定なしに値を読めないよう、リゾルバーに問い合わせるアクセサーにするには、読むすべての箇所が拒否を扱う必要があります：約 1,100 箇所です。
 - `run.arithmetic` の `is_limited` と `is_exact` は、まだ本来の対象以外にも読まれます：`cobaltite-ir` の `environment.rs`、`lower.rs`、`operands.rs`、`national.rs`、`cobaltite-runtime` の `calls.rs`、`cobaltite-interp` の `lib.rs`。
 - 下ろすときに見つかった拒否は種類 `not-executable` の診断で、文にコードが入ります。コードを `id` とする種類 `unspecified` にはまだなっていません。`cobaltite_ir::Error` にコードを入れるフィールドがないためです。
-- 証拠 `open` または `assumed` で実行している規則（一覧の `URR026` から `URR039` と `URR056` と `URR057`）は、まだ問い合わせていません。既定で拒否すると、ファイル、`CALL`、`COMP-5` の項目を持つ Micro Focus のプログラムがすべて拒否されるので、先に各 crate のテストと例でレベルを明示する必要があります。
+- 証拠 `open` または `assumed` で実行している規則（一覧の `URR026` から `URR039`、`URR056`、`URR057` のうち、この証拠を持つもの）は、まだ問い合わせていません。既定で拒否すると、ファイル、`CALL`、`COMP-5` の項目を持つ Micro Focus のプログラムがすべて拒否されるので、先に各 crate のテストと例でレベルを明示する必要があります。
 - `SELDOM_NEEDED` には `run.arithmetic`、`run.program-names`、`run.files.declaratives-after-close`、`run.files.first-declarative` の代わりの値がまだあります。構文に対応する点があれば解決器が規則を設定し、対応する点のないユーザーの規則ファイルでは、以前と同じくプログラムが必要とする箇所でだけ拒否します。代わりの値はまだ残っています。
 
 ## インタープリター、Java、コンパイルしたプログラム

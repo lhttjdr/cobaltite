@@ -1,0 +1,38 @@
+phrase	MF	run 0: none	java 0: 	check 0: 
+plain	MF	run 3: M0.cbl:3:8: there is no program "FOO"	java 0: 	check 0: 
+item	MF	run 0: none	java 0: 	check 0: 
+small-file	MF	run 0: none	java 0: 	check 0: 
+case-small	MF	run 0: none	java 0: 	check 0: 
+case-SUB	MF	run 0: sub	java 0: 	check 0: 
+case-SUB-phrase	MF	run 3: M0.cbl:4:8: CALL of SUB, which finds the program sub only if its name is SUB and not sub: without quotation ma	java 0: 	check 0: 
+second-program	MF	run 0: none / two	java 0: 	check 0: 
+contained	MF	run 0: none / none	java 0: 	check 0: 
+both-names	MF	run 0: none / bar1	java 0: 	check 0: 
+both-names-cancel	MF	run 0: bar1 / bar2	java 0: 	check 0: 
+cancel-same	MF	run 0: none / none	java 0: 	check 0: 
+entry-first	MF	run 0: entry	java 0: 	check 0: 
+other-has-name	MF	run 0: FOO	java 0: 	check 0: 
+copied-id	MF	run 3: M0.cbl:3:8: there are several programs OLD	java 0: 	check 0: 
+swapped	MF	run 0: file BB	java 0: 	check 0: 
+two-files	MF	run 0: none	java 0: 	check 0: 
+extension	MF	run 0: none	java 0: 	check 0: 
+folder	MF	run 0: none	java 0: 	check 0: 
+folder-own	MF	run 0: none	java 0: 	check 0: 
+dots	MF	run 0: none	java 0: 	check 0: 
+set-entry	MF	run 3: M0.cbl:8:8: P is called, but there was no program "FOO" when SET gave it the address (HRLHLHPDFC03)	java 0: 	check 0: /home/demo/.cobaltite/scratch-moved/T1223/check/lay/set-entry-MF/M0.cbl:8:13: remark: the programs which p nam
+address	MF	run 0: null / M0.cbl:7:8: warning: ADDRESS OF PROGRAM "FOO": no separate program of that name was given, so its value is NUL	java 0: M0.cbl:7:8: warning: ADDRESS OF PROGRAM "FOO": no separate program of that name was given, so its value is NUL	check 0: 
+main-by-file	MF	run 0: none	java 0: 	check 0: 
+as	MF	run 0: none / bar	java 0: 	check 0: 
+progid-int-name	MF	run 0: none	java 0: 	check 0: 
+int-name	MF	run 0: none	java 0: 	check 0: 
+routine	MF	run 0: 	java 0: 	check 0: 
+function-first	MF	run 0: none	java 1: FOO.cbl:1:8: not supported yet: the user function FF in Java	check 0: 
+prototype-first	MF	run 0: none	java 0: 	check 0: 
+short-argument	MF	run 3: M0.cbl:7:8: there is no program "FOO"	java 0: 	check 0: 
+entry-callback	MF	run 3: M0.cbl:3:8: there is no program "FOO"	java 0: 	check 0: 
+trunc	MF	run 0: none	java 0: 	check 0: 
+trunc-own	MF	run 0: none	java 0: 	check 0: 
+pointer	MF	run 0: bar / none	java 0: 	check 0: /home/demo/.cobaltite/scratch-moved/T1223/check/lay/pointer-MF/M0.cbl:8:13: remark: the programs which p names
+cancel-first	MF	run 0: bar1	java 0: 	check 0: 
+cancel-other	MF	run 0: none / bar1	java 0: 	check 0: 
+sticky	MF	run 0: none	java 0: 	check 0: 

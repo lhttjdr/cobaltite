@@ -1,0 +1,162 @@
+pool-run: 5 runs are under way on i-028999688ff54d86c; waiting for a place
+pool-run: running now
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 41.64s
+  Executable tests/call_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/a39a9dc1ddfd1ea7/out/call_cases-a39a9dc1ddfd1ea7)
+  Executable tests/source_units.rs (/home/ubuntu/t/debug/build/cobaltite-cli/b2d99334422cc87f/out/source_units-b2d99334422cc87f)
+    Finished `test` profile [optimized] target(s) in 0.12s
+     Running tests/call_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/a39a9dc1ddfd1ea7/out/call_cases-a39a9dc1ddfd1ea7)
+
+running 9 tests
+test not_yet::what_is_shown_before_a_stop_is_the_beginning_of_the_output ... ok
+test selection::selection_of_cases ... ok
+test the_guide_on_move_measured ... ok
+test table_and_cases ... ok
+    Finished `dev` profile [optimized] target(s) in 0.41s
+test address_cases ... ok
+test call_cases has been running for over 60 seconds
+test linkage_part_cases has been running for over 60 seconds
+test name_letters_cases has been running for over 60 seconds
+test shared_storage_cases has been running for over 60 seconds
+test name_letters_cases ... ok
+test linkage_part_cases ... ok
+test shared_storage_cases ... FAILED
+test call_cases ... ok
+
+failures:
+
+---- shared_storage_cases stdout ----
+
+thread 'shared_storage_cases' (2627041) panicked at apps/cobaltite-cli/tests/call_cases.rs:352:5:
+2 of 176 cases differ:
+shs-137-external-ibm COMPUTE of a COMP-5 parameter from itself and an EXTERNAL item (Enterprise COBOL 6.4 Language Reference, PDF p. 327)
+java: Some(1)
+/home/ubuntu/t/tmp/shared_storage_cases-2627034/shs-137-external-ibm/m.cbl:24:5: not supported in Java: compute tv rounded = (sv + tv) / 7 on size error display "SI...
+
+
+shs-137-group-mf COMPUTE of a COMP-2 parameter from itself and an element of a group (HRLHLHDPF60RU031)
+run: Some(1)
+/home/ubuntu/t/tmp/shared_storage_cases-2627034/shs-137-group-mf/m.cbl:25:39: not supported: computing with TV, as it is not known how Micro Focus converts COMP-1 and COMP-2 (UAR001 unspecified.arithmetic.floating-items-mf, unknown: how COMP-1 and COMP-2 items take part in operations with other operands and in comparisons with ARITHMETIC"MF" (the digits an item gives the register of 40 digits, and how a result is stored into one) is not settled by the manuals (searched: HRLHLPDF603 and HRLHLPDF603S005 (Intermediate Results), HRLHLHCLANU941, HRLHLHDPF60R, HRCDRHCDIR8R, HRCDRHCDIRBD of ED 2.1 and 2.3 Update 2, lrpdf6 of Net Express 4.0 and Server Express 4.0 SP2 (docs/evidence/micro-focus.md#mf-floating-items)); [unspecified] in cobaltite.toml or --unspecified UAR001=<level> accepts it with unguaranteed)
+
+compiled: Some(1)
+/home/ubuntu/t/tmp/shared_storage_cases-2627034/shs-137-group-mf/m.cbl:25:39: not supported: computing with TV, as it is not known how Micro Focus converts COMP-1 and COMP-2 (UAR001 unspecified.arithmetic.floating-items-mf, unknown: how COMP-1 and COMP-2 items take part in operations with other operands and in comparisons with ARITHMETIC"MF" (the digits an item gives the register of 40 digits, and how a result is stored into one) is not settled by the manuals (searched: HRLHLPDF603 and HRLHLPDF603S005 (Intermediate Results), HRLHLHCLANU941, HRLHLHDPF60R, HRCDRHCDIR8R, HRCDRHCDIRBD of ED 2.1 and 2.3 Update 2, lrpdf6 of Net Express 4.0 and Server Express 4.0 SP2 (docs/evidence/micro-focus.md#mf-floating-items)); [unspecified] in cobaltite.toml or --unspecified UAR001=<level> accepts it with unguaranteed)
+
+java: Some(1)
+/home/ubuntu/t/tmp/shared_storage_cases-2627034/shs-137-group-mf/m.cbl:25:39: not supported: computing with TV, as it is not known how Micro Focus converts COMP-1 and COMP-2 (UAR001 unspecified.arithmetic.floating-items-mf, unknown: how COMP-1 and COMP-2 items take part in operations with other operands and in comparisons with ARITHMETIC"MF" (the digits an item gives the register of 40 digits, and how a result is stored into one) is not settled by the manuals (searched: HRLHLPDF603 and HRLHLPDF603S005 (Intermediate Results), HRLHLHCLANU941, HRLHLHDPF60R, HRCDRHCDIR8R, HRCDRHCDIRBD of ED 2.1 and 2.3 Update 2, lrpdf6 of Net Express 4.0 and Server Express 4.0 SP2 (docs/evidence/micro-focus.md#mf-floating-items)); [unspecified] in cobaltite.toml or --unspecified UAR001=<level> accepts it with unguaranteed)
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    shared_storage_cases
+
+test result: FAILED. 8 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 202.69s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test call_cases`
+     Running tests/source_units.rs (/home/ubuntu/t/debug/build/cobaltite-cli/b2d99334422cc87f/out/source_units-b2d99334422cc87f)
+
+running 54 tests
+test cobaltite_test_refuses_them ... ok
+    Finished `dev` profile [optimized] target(s) in 0.42s
+test a_project_without_a_source_is_told ... ok
+test detect_takes_the_hints_of_a_part ... ok
+test a_host_variable_beside_the_part_of_its_entry_guid_0499c071 ... ok
+test analyze_has_the_place_of_copied_text ... ok
+test a_program_with_an_error_beside_a_part_stays_an_error ... ok
+test a_contained_program_of_ibm_is_not_told ... ok
+test copybooks_of_other_statements_say_nothing_hrlhlhcomp02 ... ok
+test a_mistake_in_a_part_of_an_entry_is_uncertain_in_the_program ... ok
+test analyze_and_check_agree_on_a_part ... ok
+test other_commands_refuse_a_part ... ok
+test other_readers_name_the_parts_of_sql_programs ... ok
+test a_mistake_in_a_copybook_is_told_in_the_program ... ok
+test the_formatter_asks_for_no_program ... ok
+test a_part_named_like_a_program_is_a_copybook_by_its_folder ... ok
+test a_project_which_does_not_read_its_parts ... ok
+test a_copybook_named_like_a_program_is_told_the_way_out ... ok
+test copybooks_are_no_fault ... ok
+test a_program_without_a_name_beside_copybooks_stays_an_error ... ok
+test the_place_is_that_of_the_text ... ok
+test what_else_is_told_of_a_part_stays ... ok
+test sentences_alone_are_told_by_check ... ok
+test a_program_without_any_heading_is_a_copybook_in_its_folder ... ok
+test format_keeps_a_block_with_the_word_copy_13_4_4 ... ok
+test the_text_of_a_block_in_a_copybook_hrlhlhcomp02_guid_0499c071 ... ok
+test a_copybook_which_is_a_part_is_no_fault_hrlhlhcomp02 ... ok
+test what_is_a_copybook_by_its_folder ... ok
+test what_is_missing_or_not_parsed_is_told_alone ... ok
+test the_word_program_id_in_a_part_is_no_heading ... ok
+test what_is_just_outside ... ok
+test a_missing_copybook_in_the_text_is_told_alone ... ok
+test text_before_a_program_is_told_in_the_same_words ... ok
+test other_readers_name_a_part_and_go_on ... ok
+test other_dialects_tell_a_program_id_which_is_taken_in ... ok
+test the_folders_of_copybooks_are_those_of_copy ... ok
+test other_sources_which_are_refused_stay_refused ... ok
+test a_program_which_does_nothing_is_told ... ok
+test each_part_of_an_entry_or_a_statement_is_no_fault ... ok
+test a_program_contained_in_the_text_before_it_is_called_by_nobody ... ok
+test a_source_unit_in_a_copybook_with_an_error_stays_an_error ... ok
+test each_dialect_tells_a_unit_without_program_id ... ok
+test what_may_stand_before_a_program ... ok
+test one_of_several_sources_has_no_program ... ok
+test what_is_behind_the_text_in_another_source_is_found ... ok
+test a_program_with_a_name_takes_in_the_next_one has been running for over 60 seconds
+test every_section_before_a_program has been running for over 60 seconds
+test no_call_finds_the_text_before_a_program has been running for over 60 seconds
+test no_program_is_told_by_every_command has been running for over 60 seconds
+test other_dialects_with_the_rules_of_micro_focus has been running for over 60 seconds
+test the_remedy_is_right_for_each_unit ... ok
+test the_program_behind_a_program_id_which_is_taken_in has been running for over 60 seconds
+test the_remedy_where_the_program_has_the_division_itself has been running for over 60 seconds
+test the_word_program_id_elsewhere_is_no_heading has been running for over 60 seconds
+test the_word_program_id_in_other_text_is_no_heading has been running for over 60 seconds
+test a_program_with_a_name_takes_in_the_next_one ... ok
+test no_program_is_told_by_every_command ... ok
+test every_section_before_a_program ... ok
+test other_dialects_with_the_rules_of_micro_focus ... ok
+test the_remedy_where_the_program_has_the_division_itself ... ok
+test no_call_finds_the_text_before_a_program ... ok
+test the_program_behind_a_program_id_which_is_taken_in ... ok
+test the_word_program_id_elsewhere_is_no_heading ... ok
+test the_word_program_id_in_other_text_is_no_heading ... ok
+
+test result: ok. 54 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 168.19s
+
+error: 1 target failed:
+    `-p cobaltite-cli --test call_cases`
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 2.18s
+  Executable tests/source_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/d5db0d0854487ea2/out/source_cases-d5db0d0854487ea2)
+    Finished `test` profile [optimized] target(s) in 0.24s
+     Running tests/source_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/d5db0d0854487ea2/out/source_cases-d5db0d0854487ea2)
+
+running 2 tests
+    Finished `dev` profile [optimized] target(s) in 0.10s
+test a_copy_in_a_block_is_told_at_its_own_line_hrlhlhcomp02 ... ok
+test copy_in_a_block_without_preprocessing_guid_0499c071 ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 16 filtered out; finished in 14.55s
+
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 7.34s
+  Executable tests/three_ways.rs (/home/ubuntu/t/debug/build/cobaltite-cli/e45b2300d6536730/out/three_ways-e45b2300d6536730)
+    Finished `test` profile [optimized] target(s) in 0.17s
+     Running tests/three_ways.rs (/home/ubuntu/t/debug/build/cobaltite-cli/e45b2300d6536730/out/three_ways-e45b2300d6536730)
+
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 0.10s
+three_ways: 0 of 51470 programs of the tests, in 17 s
+three_ways: 80 generated: 3 sources of 20 of them, 27 run alone
+three_ways: 80 programs: 33 refused by run too, 47 compiled, 40 in Java, 11 differ, in 24 s
+three_ways: 36 tests followed only in part, as they have too many steps
+three_ways: 1154 tests in which no program is found
+three_ways: 80 of 61365 programs, not a whole run (COBALTITE_THREE_WAYS)
+three_ways: the programs of each kind are in /home/ubuntu/t/tmp/three-ways-summary.txt
+test three_ways ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 29 filtered out; finished in 24.76s
+
+error: only 7 GB free on the machine, 8 are needed; nothing was built. Remove finished tasks: pool-run.sh --clean <machine> <name>
+pool-run: sccache: Compile requests 7 Cache hits 0 Cache misses 2 Non-cacheable calls 5 

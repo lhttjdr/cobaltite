@@ -1,0 +1,43 @@
+## qtext oracle:11.2 MF run 0 [   AB] +000000000 +0002
+## qfull oracle:11.2 MF run 0 [ABCDE] +000000000 +0005
+## qlong oracle:11.2 MF run 0 [ABCDE] +000000000 +0005
+## qchar oracle:11.2 MF run 0 [AB   ] +000000000 +0005
+## qempty oracle:11.2 MF run 0 [     ] +000000000 +0000
+## qnull oracle:11.2 MF run 0 [     ] +000000000 +8224
+## qnorow oracle:11.2 MF run 0 [ZZZZZ] +000001403 +8224
+## qloop oracle:11.2 MF run 0 [   AB] +000000000 +0002 / [     ] +000000000 +0002 / [     ] +000000000 +0000 / [    C] +000000000 +0001
+## qtext oracle:11.2 IBM run 0 [   AB] 000000000 0002
+## qfull oracle:11.2 IBM run 0 [ABCDE] 000000000 0005
+## qlong oracle:11.2 IBM run 0 [ABCDE] 000000000 0005
+## qchar oracle:11.2 IBM run 0 [AB   ] 000000000 0005
+## qempty oracle:11.2 IBM run 0 [     ] 000000000 0000
+## qnull oracle:11.2 IBM run 0 [     ] 000000000 0000
+## qnorow oracle:11.2 IBM run 0 [ZZZZZ] 000001403 0000
+## qloop oracle:11.2 IBM run 0 [   AB] 000000000 0002 / [     ] 000000000 0002 / [     ] 000000000 0000 / [    C] 000000000 0001
+## qtext oracle:11.2 GC run 0 [   AB] +000000000 +0002
+## qfull oracle:11.2 GC run 0 [ABCDE] +000000000 +0005
+## qlong oracle:11.2 GC run 0 [ABCDE] +000000000 +0005
+## qchar oracle:11.2 GC run 0 [AB   ] +000000000 +0005
+## qempty oracle:11.2 GC run 0 [     ] +000000000 +0000
+## qnull oracle:11.2 GC run 0 [     ] +000000000 +0000
+## qnorow oracle:11.2 GC run 0 [ZZZZZ] +000001403 +0000
+## qloop oracle:11.2 GC run 0 [   AB] +000000000 +0002 / [     ] +000000000 +0002 / [     ] +000000000 +0000 / [    C] +000000000 +0001
+## btext oracle:11.2 MF run 2 btext.toml, line 4: out is not something which an answer of SQL has
+## btextnolen oracle:11.2 MF run 2 btextnolen.toml, line 4: out is not something which an answer of SQL has
+## bnull oracle:11.2 MF run 2 bnull.toml, line 4: out is not something which an answer of SQL has
+## bnullnolen oracle:11.2 MF run 2 bnullnolen.toml, line 4: out is not something which an answer of SQL has
+## bstay oracle:11.2 MF run 2 bstay.toml, line 2: an answer of SQL must have rows or sqlcode
+## bstaynolen oracle:11.2 MF run 2 bstaynolen.toml, line 2: an answer of SQL must have rows or sqlcode
+## btext oracle:11.2 IBM run 2 btext.toml, line 4: out is not something which an answer of SQL has
+## btextnolen oracle:11.2 IBM run 2 btextnolen.toml, line 4: out is not something which an answer of SQL has
+## bnull oracle:11.2 IBM run 2 bnull.toml, line 4: out is not something which an answer of SQL has
+## bnullnolen oracle:11.2 IBM run 2 bnullnolen.toml, line 4: out is not something which an answer of SQL has
+## bstay oracle:11.2 IBM run 2 bstay.toml, line 2: an answer of SQL must have rows or sqlcode
+## bstaynolen oracle:11.2 IBM run 2 bstaynolen.toml, line 2: an answer of SQL must have rows or sqlcode
+## btext oracle:11.2 GC run 2 btext.toml, line 4: out is not something which an answer of SQL has
+## btextnolen oracle:11.2 GC run 2 btextnolen.toml, line 4: out is not something which an answer of SQL has
+## bnull oracle:11.2 GC run 2 bnull.toml, line 4: out is not something which an answer of SQL has
+## bnullnolen oracle:11.2 GC run 2 bnullnolen.toml, line 4: out is not something which an answer of SQL has
+## bstay oracle:11.2 GC run 2 bstay.toml, line 2: an answer of SQL must have rows or sqlcode
+## bstaynolen oracle:11.2 GC run 2 bstaynolen.toml, line 2: an answer of SQL must have rows or sqlcode
+## sent oracle:11.2 MF run 2 sent.toml, line 4: with must be a table

@@ -370,6 +370,17 @@ pub struct Described {
     pub octets: Option<i64>,
 }
 
+/// What a database tells of the bind variables of a CALL which it did not execute ([`Database::parameters_of_call`]).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Parameters {
+    /// It has to be asked for each bind variable.
+    NotTold,
+    /// For each bind variable whether the CALL only reads it.
+    Read(Vec<bool>),
+    /// The CALL does not compile.
+    NotCompiled,
+}
+
 /// What executes the statements, one after the other, in a transaction until COMMIT or
 /// ROLLBACK. `cursor` is the name of a cursor, unique in the run.
 ///
@@ -554,6 +565,17 @@ pub trait Database {
     /// is refused. Taken, so that a second call gives none.
     fn undefined_binds(&mut self) -> Vec<usize> {
         Vec::new()
+    }
+    /// After a block of the interpreter of PL/SQL (or CALL): for each of its bind variables whether the block only reads it, or gives it only to
+    /// parameters IN, by its text. Taken, so that a second call gives none. A database tells none: it is asked before the block
+    /// (`to_database::raw_reads`).
+    fn read_binds(&mut self) -> Vec<bool> {
+        Vec::new()
+    }
+    /// Before the CALL `text`: what the interpreter of PL/SQL, which compiles it and does not execute it, tells of its bind variables. A database
+    /// is asked for each of them (`to_database::mode_of`).
+    fn parameters_of_call(&mut self, _text: &Chars, _binds: &[Bind]) -> Answered<Parameters> {
+        Ok(Parameters::NotTold)
     }
     /// After a block of the interpreter of PL/SQL: the bytes of a value which it gave a text bind
     /// variable, and the bytes of the bind of the client to which it cut it, as Oracle does where
@@ -1172,6 +1194,12 @@ impl Database for Logged {
     fn undefined_binds(&mut self) -> Vec<usize> {
         self.inner.undefined_binds()
     }
+    fn read_binds(&mut self) -> Vec<bool> {
+        self.inner.read_binds()
+    }
+    fn parameters_of_call(&mut self, text: &Chars, binds: &[Bind]) -> Answered<Parameters> {
+        self.inner.parameters_of_call(text, binds)
+    }
 
     fn compiles_blocks(&self) -> bool {
         self.inner.compiles_blocks()
@@ -1323,7 +1351,8 @@ pub(super) fn bound_odbc(text: &str) -> Result<(String, Vec<String>), String> {
 }
 
 /// [`bound`] for the text of dynamic SQL, which goes as the program has it. That of a stored unit
-/// keeps its end, with the semicolon or without it; a trigger has no bind variables ([`makes_trigger`]).
+/// keeps its end, with the semicolon or without it; a trigger has no bind variables ([`makes_trigger`]). INTO of a CALL is part of the
+/// statement, and its host variable one of USING (Pro*COBOL Programmer's Guide 10.2, 6-16, 9-22); that of a query is left out.
 /// Also in a block each appearance of a place-holder is a bind variable of its own: "if the same place-holder appears two or more
 /// times in the PREPAREd string, each appearance must correspond to a host variable in the USING clause" (Pro*COBOL Programmer's
 /// Guide 10.2, 9-22).
@@ -1331,7 +1360,7 @@ pub(super) fn bound_dynamic(text: &str) -> Result<(String, Vec<String>), String>
     if makes_trigger(text) {
         return Ok((text.to_string(), Vec::new()));
     }
-    bound_text(text, super::is_plsql_block(text), false, true)
+    bound_text(text, super::is_plsql_block(text), super::is_call(text), true)
 }
 
 /// [`bound_dynamic`] for PREPARE, which only parses the text: the INTO of RETURNING stays, without which it is ORA-00925.
@@ -1819,6 +1848,9 @@ mod tests {
         assert_eq!(text, "BEGIN P(:1); :2 := :3; :2:=:3; FOR J IN :4 ..:5 LOOP NULL; END LOOP; END;");
         assert_eq!(names, ["V", "A", "B", "N", "K"]);
         // The text of dynamic SQL is the program's own: each is a place-holder.
+        // INTO of a CALL is part of it, and its host variable one of USING (6-16, 9-22); that of a query is left out.
+        assert_eq!(bound_dynamic("call F(:A) into :B").unwrap(), ("call F(:1) into :2".to_string(), vec!["A".to_string(), "B".to_string()]));
+        assert_eq!(bound_dynamic("SELECT A INTO :B FROM T WHERE C = :C").unwrap().1, ["C"]);
         let (text, names) = bound_dynamic("INSERT INTO T VALUES (:A :B)").unwrap();
         assert_eq!((text.as_str(), names), ("INSERT INTO T VALUES (:1 :2)", ["A", "B"].map(String::from).to_vec()));
         // INTO of INSERT is not that of a query.

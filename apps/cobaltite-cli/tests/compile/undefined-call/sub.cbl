@@ -1,0 +1,9 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. SUB.
+       DATA DIVISION.
+       LINKAGE SECTION.
+       01 A PIC X(3).
+       PROCEDURE DIVISION USING A.
+           DISPLAY 'SUB ' A
+           GOBACK.
+       END PROGRAM SUB.

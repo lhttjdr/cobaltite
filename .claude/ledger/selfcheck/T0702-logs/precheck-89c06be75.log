@@ -1,0 +1,129 @@
+pool-run: another run of t0702-locks is under way; waiting
+pool-run: took i-028999688ff54d86c (4 other runs there)
+commit   ok        1 s
+text     ok        2 s
+check    ok       60 s
+clippy   ok       27 s
+rules    FAILED   12 s
+  .......................................
+  ----------------------------------------------------------------------
+  Ran 39 tests in 2.368s
+  
+  OK
+  test case_tables_name_tests_which_are_there ... FAILED
+  thread 'case_tables_name_tests_which_are_there' (4112179) panicked at crates/cobaltite-rules/tests/design_cases.rs:310:5:
+  design/cases, 14:
+  files-between-runs.tsv:53 (FBR-052): measured in "cobc", which is not a file of the repository
+  files-between-runs.tsv:137 (FBR-140): measured in "cobc", which is not a file of the repository
+  files-between-runs.tsv:141 (FBR-144): measured in "cobc", which is not a file of the repository
+  test result: FAILED. 4 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.61s
+  error: test failed, to rerun pass `-p cobaltite-rules --test design_cases`
+  error: 1 target failed:
+results  ok      290 s
+tests    FAILED  348 s
+  test names::tests::the_runtime_uses_these_of_java_lang ... FAILED
+  thread 'names::tests::the_runtime_uses_these_of_java_lang' (606462) panicked at crates/cobaltite-java/src/names.rs:214:9:
+  assertion `left == right` failed
+    left: ["ArithmeticException", "AssertionError", "AutoCloseable", "Boolean", "Character", "CharSequence", "Class", "ClassCastException", "ClassNotFoundException", "Comparable", "Double", "Exception", "ExceptionInInitializerError", "Float", "IllegalArgumentException", "IllegalStateException", "IndexOutOfBoundsException", "Integer", "InterruptedException", "LinkageError", "Long", "Math", "Number", "NumberFormatException", "Object", "OutOfMemoryError", "Override", "ReflectiveOperationException", "Runtime", "RuntimeException", "Short", "StackTraceElement", "String", "StringBuilder", "SuppressWarn
+   right: ["ArithmeticException", "AssertionError", "AutoCloseable", "Boolean", "Character", "CharSequence", "Class", "ClassCastException", "ClassNotFoundException", "Comparable", "Double", "Exception", "ExceptionInInitializerError", "Float", "IllegalArgumentException", "IllegalStateException", "IndexOutOfBoundsException", "Integer", "LinkageError", "Long", "Math", "Number", "NumberFormatException", "Object", "OutOfMemoryError", "Override", "ReflectiveOperationException", "Runtime", "RuntimeException", "Short", "StackTraceElement", "String", "StringBuilder", "SuppressWarnings", "System", "Thread
+  note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+  test result: FAILED. 9 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+  error: test failed, to rerun pass `-p cobaltite-java --lib`
+  error: 1 target failed:
+  test screen::tests::the_end_is_filled_from_the_overflow_buffer_bkciciadiss043 ... ok
+
+precheck of 89c06be75 against 7a4452b37: FAILED: rules tests (743 s)
+  commit ok, text ok, check ok, clippy ok, rules FAILED, results ok, tests FAILED
+  cargo test -p cobaltite-rules --test dialect_questions --test docs_contents --test manual_pages --test unspecified --test old_names --test design_cases --test every_form: 44 passed, 1 failed, 0 ignored (7 binaries)
+  run results: 48281 programs, 48088 of them in the list, 0 changed, 1 vary by the list, in 194 s
+  run results: left out, EXEC SQL, CICS or DL/I, which needs a description of the input: 32 GC, 3 HITACHI, 1 HITACHI64, 3730 IBM, 1026 MF, 2 MF:LEVEL-18, 1 MF:VC-12.0, 3 MF:VC-2.1, 2 MF:VC-2.3-U1, 5 MF:VC-2.3-U2
+  run results: left out, a dialect which is not known: 1 IBM:6.5, 7 MF:, 1 MF:2.4, 3 MF:COBOL-3.2 on Windows, 8 MF:LEVEL-, 3 MF:NE-3.1 on Windows, 28 MF:VC-2., 2 MF:VC-2.1, MF:VC-2.2, 1 MF:VC-2.3 --rules MF, 1 MF:VC-2.3-U2-HF07, 2 MF:VC-2.3-U2-HF07 is a patch which is not listed: it is taken as MF:VC-2.3-U2, the release before it., 1 MF:VC-4.0 --rules MF, 1 MF:VC-5.0 --rules MF
+  run results: left out, a dialect without rules: 160 ISO, 110 ISO:2002, 62 ISO:2014, 4 ISO:2023
+  run results: left out, a version whose storage rules are not known: 5 FUJITSU:11, 18 FUJITSU:11.1, 8 FUJITSU:12, 5 IBM:4.2, 1 IBM:5.1, 2 IBM:5.2, 5 IBM:6.1, 6 IBM:6.2, 3 IBM:6.3, 689 MF:COBOL-3.2, 14 MF:LEVEL-1, 674 MF:LEVEL-10, 111 MF:LEVEL-11, 226 MF:LEVEL-12, 48 MF:LEVEL-13, 31 MF:LEVEL-14, 65 MF:LEVEL-15, 166 MF:LEVEL-19, 8 MF:LEVEL-2, 68 MF:LEVEL-20, 57 MF:LEVEL-21, 47 MF:LEVEL-22, 17 MF:LEVEL-23, 7 MF:LEVEL-3, 2 MF:LEVEL-4, 2 MF:LEVEL-5, 12 MF:LEVEL-6, 50 MF:LEVEL-7, 36 MF:LEVEL-8, 644 MF:LEVEL-9, 50 MF:NE-3.0, 94 MF:NE-3.1, 38 MF:NE-4.0, 42 MF:NE-5.0, 67 MF:NE-5.1, 201 MF:OC-4.1, 167 MF:SX-2.0, 193 MF:SX-2.2, 29 MF:SX-4.0-SP1, 202 MF:SX-4.0-SP2, 133 MF:SX-5.0, 110 MF:VC-10.0, 262 MF:VC-3.0, 170 MF:VC-4.0, 177 MF:VC-5.0, 75 MF:VC-6.0, 8 MF:VC-7.0, 15 MF:VC-8.0, 141 MF:VC-9.0
+  run results: 14 programs of the list are in no test any more
+  run results: apps/cobaltite-cli/tests/arithmetic_cases.rs::the_guide_on_other_results: 9 gone, 15 new, 102 programs before and 108 now: other texts
+  run results: apps/cobaltite-cli/tests/data_cases.rs::a_sum_in_a_copybook_is_named_hrlhlhrwri10: 3 gone, 3 new, 3 programs before and 3 now: other texts
+  run results: apps/cobaltite-cli/tests/data_cases.rs::the_guide_on_clauses_of_a_screen_group_hrlhlhpdf501: 3 gone, 5 new, 21 programs before and 23 now: other texts
+  run results: apps/cobaltite-cli/tests/data_cases.rs::the_guide_on_reports_in_copybooks_hrlhlhrwri10: 3 gone, 3 new, 3 programs before and 3 now: other texts
+  run results: apps/cobaltite-cli/tests/file_cases.rs::the_page_of_other_results_has_the_message_of_files_1030: 3 gone, 3 new, 4 programs before and 4 now: other texts
+  run results: crates/cobaltite-interp/tests/cics.rs::the_guide_has_handle_abend_reset_sc34_7402_p315: 3 gone, 3 new, 17 programs before and 17 now: other texts
+  run results: apps/cobaltite-cli/tests/two_runs.rs::other_dialects_are_as_before: 2 gone, 0 new, 3 programs before and 0 now: LOST, it has none any more
+  run results: 7 lines on what is gone and new, by test, are in /home/ubuntu/t/tmp/run-results-by-test.txt
+  cargo test -p cobaltite-cli --test two_runs: 148 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-interp --lib: 2 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-ir --lib: 21 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-java --lib --test keyed_and_sorted: 25 passed, 1 failed, 0 ignored (2 binaries)
+  cargo test -p cobaltite-runtime --lib: 286 passed, 0 failed, 0 ignored (1 binaries)
+look at again:
+  files-between-runs.tsv FBR-151: compiled, java `yes`, but both_changes_are_kept_sc23_6855_02_ix_33 shows no call of it: call it, or write `read`
+  files-between-runs.tsv FBR-152: compiled, java `yes`, but a_reader_finds_the_new_record_sc23_6855_02_ix_33 shows no call of it: call it, or write `read`
+  files-between-runs.tsv FBR-153: compiled, java `yes`, but both_write_records_ix_4 shows no call of it: call it, or write `read`
+  files-between-runs.tsv FBR-154: compiled, java `yes`, but output_beside_one_which_can_write shows no call of it: call it, or write `read`
+  files-between-runs.tsv FBR-155: compiled, java `yes`, but output_twice_and_a_third_open shows no call of it: call it, or write `read`
+  files-between-runs.tsv FBR-156: compiled, java `yes`, but other_attributes_beside_an_open_file_ix_11_xvii_75 shows no call of it: call it, or write `read`
+  files-between-runs.tsv FBR-157: compiled, java `yes`, but other_attributes_of_a_file_which_is_closed shows no call of it: call it, or write `read`
+  files-between-runs.tsv FBR-158: compiled, java `yes`, but a_record_which_the_other_select_deleted_ufi028 shows no call of it: call it, or write `read`
+  files-between-runs.tsv FBR-181: compiled, java `yes`, but a_file_which_is_read_and_written_anew shows no call of it: call it, or write `read`
+  files-between-runs.tsv FBR-182: compiled, java `yes`, but a_relative_file_which_is_read_and_written_anew shows no call of it: call it, or write `read`
+  files-between-runs.tsv FBR-183: compiled, java `yes`, but alternate_keys_in_another_order_ix_11_xvii_76 shows no call of it: call it, or write `read`
+  files-between-runs.tsv FBR-184: compiled, java `yes`, but alternate_keys_in_another_order_ix_11_xvii_76 shows no call of it: call it, or write `read`
+  files-between-runs.tsv FBR-185: compiled, java `yes`, but other_attributes_of_a_file_which_is_closed shows no call of it: call it, or write `read`
+  files-between-runs.tsv FBR-186: compiled, java `yes`, but other_attributes_of_a_file_which_is_closed shows no call of it: call it, or write `read`
+  files-between-runs.tsv FBR-187: compiled, java `yes`, but other_attributes_of_a_file_which_is_closed shows no call of it: call it, or write `read`
+  files-between-runs.tsv FBR-188: compiled, java `yes`, but only_duplicates_differ_ix_11_ix_4 shows no call of it: call it, or write `read`
+  files-between-runs.tsv FBR-190: compiled, java `yes`, but a_reader_finds_the_new_record_sc23_6855_02_ix_33 shows no call of it: call it, or write `read`
+  files-between-runs.tsv FBR-191: compiled, java `yes`, but other_attributes_beside_an_open_file_ix_11_xvii_75 shows no call of it: call it, or write `read`
+  files-between-runs.tsv FBR-192: compiled, java `yes`, but alternate_keys_in_another_order_ix_11_xvii_76 shows no call of it: call it, or write `read`
+  files-between-runs.tsv FBR-193: compiled, java `yes`, but a_relative_file_which_is_read_and_written_anew shows no call of it: call it, or write `read`
+  files-between-runs.tsv FBR-194: compiled, java `yes`, but an_indexed_file_which_micro_focus_left_open_sc23_6855_02_ix_33 shows no call of it: call it, or write `read`
+== rest
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 4.53s
+  Executable tests/file_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/2b5eb281580e002c/out/file_cases-2b5eb281580e002c)
+  Executable tests/java_names.rs (/home/ubuntu/t/debug/build/cobaltite-cli/15297a3b15e27fcd/out/java_names-15297a3b15e27fcd)
+    Finished `test` profile [optimized] target(s) in 0.16s
+     Running tests/file_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/2b5eb281580e002c/out/file_cases-2b5eb281580e002c)
+
+running 26 tests
+test rows_of_checks_have_their_programs ... ok
+test rows_of_one_path_have_their_programs ... ok
+test rows_of_indexed_files_have_their_programs ... ok
+    Finished `dev` profile [optimized] target(s) in 0.27s
+test go_to_out_of_phrases_as_the_guide_tells_hrlhlhpdfc01_hrlhlhpdf804 ... ok
+test suppressed_keys_as_the_guide_tells_fhmisc_hrlhlhpdf209_hrlhlpdf613u903 ... ok
+test read_into_of_gnucobol_as_the_guide_tells ... ok
+test characters_to_numbers_of_gnucobol_as_the_guide_tells ... ok
+test groups_with_something_behind_as_the_guide_tells_hrlhlhpdf40f ... ok
+test read_into_as_the_guide_tells ... ok
+test record_zero_not_optional_and_refused_statements_as_the_guide_tells_emrunt_hrlhlhpdf209 ... ok
+test numbers_in_a_table_as_the_guide_tells_hrlhlhpdf40f ... ok
+test file_statuses_as_the_guide_tells ... ok
+test record_delimiter_as_the_guide_tells_ufi053_hrlhlhpdf209_guid_de0af376 ... ok
+test subscripts_outside_as_the_guide_tells_hrcdrhcdir1i ... ok
+test the_new_file_of_the_guide_on_indexed_files_hrlhlhpdfc0e ... ok
+test sort_after_a_procedure_left_by_go_to_as_the_guide_tells_hrlhlhpdfc04 ... ok
+test value_of_file_id_as_the_guide_tells_hrlhlhpdf40s ... ok
+test sort_in_a_procedure_of_sort_as_the_guide_tells_hrlhlhpdfc04 ... ok
+test unbounded_tables_as_the_guide_tells_hrlhlhpdf40f ... ok
+test totals_of_a_report_as_the_guide_tells_hrlhlhrwri11 ... ok
+test groups_which_a_statement_fills_as_the_guide_tells_hrlhlhpdf40f ... ok
+test initialize_of_a_variable_group_as_the_guide_tells_hrlhlhpdf90b_lrpdf9 ... ok
+test files_as_the_guide_tells ... ok
+test names_of_two_reports_as_the_guide_tells_hrlhlhrwri17 has been running for over 60 seconds
+test numbers_of_occurrences_as_the_guide_tells_hrlhlhpdf40f has been running for over 60 seconds
+test rm_files_as_the_guide_tells_bkcgcgrmscs003_guid_d5474b13 has been running for over 60 seconds
+test names_of_two_reports_as_the_guide_tells_hrlhlhrwri17 ... ok
+test numbers_of_occurrences_as_the_guide_tells_hrlhlhpdf40f ... ok
+test rm_files_as_the_guide_tells_bkcgcgrmscs003_guid_d5474b13 ... ok
+
+test result: ok. 26 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in 121.47s
+
+     Running tests/java_names.rs (/home/ubuntu/t/debug/build/cobaltite-cli/15297a3b15e27fcd/out/java_names-15297a3b15e27fcd)
+
+running 1 test
+test the_guide_on_names_of_classes ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.58s
+
+pool-run: sccache: Compile requests 992 Cache hits 449 Cache misses 31 Non-cacheable calls 502 
+exit 0

@@ -13,7 +13,7 @@ use std::path::Path;
 use std::rc::Rc;
 
 use cobaltite_cobol::util::{byte_encoding, width_in_source_columns};
-use cobaltite_core::data::{Tag, TokenRef};
+use cobaltite_core::data::{tokens, Tag, TokenRef};
 use cobaltite_core::sources::CharCodes;
 use cobaltite_core::trees::Tree;
 use cobaltite_core::util::{decode_checked_kept, encode_with, end_of_text};
@@ -31,6 +31,9 @@ const FIXED_MARGIN: i32 = 72;
 pub enum Refusal {
     /// The parser could not parse it.
     NotParsed(String),
+    /// As [`Refusal::NotParsed`], but if the file is a copybook it can be a part of an entry or a statement
+    /// ([`ParseResults::is_only_part`]).
+    OnlyPart(String),
     /// Text which the parser did not understand, by line and column.
     NotUnderstood(Vec<String>),
     /// The result is not the same program: a defect of the formatter.
@@ -47,7 +50,7 @@ pub enum Refusal {
 impl std::fmt::Display for Refusal {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Refusal::NotParsed(why) => write!(f, "not formatted, as it cannot be parsed: {why}"),
+            Refusal::NotParsed(why) | Refusal::OnlyPart(why) => write!(f, "not formatted, as it cannot be parsed: {why}"),
             Refusal::NotUnderstood(places) => {
                 write!(f, "not formatted, as the parser did not understand the text at {}", places.join(", "))
             }
@@ -112,6 +115,18 @@ pub fn format_bytes_with(
     cuts_ctrl_z: bool,
     style: &Style,
 ) -> Result<Vec<u8>, Refusal> {
+    format_bytes_told(parser, file, bytes, encoding, cuts_ctrl_z, style).map(|(all, _)| all)
+}
+
+/// As [`format_bytes_with`], with what the user is told of the result, if anything ([`tabs_told`]).
+pub fn format_bytes_told(
+    parser: &CobolParser,
+    file: Option<&Path>,
+    bytes: &[u8],
+    encoding: Option<&str>,
+    cuts_ctrl_z: bool,
+    style: &Style,
+) -> Result<(Vec<u8>, Option<String>), Refusal> {
     // A byte order mark of UTF-16 under another encoding is refused, as the parser refuses it.
     if let Some(why) = cobaltite_core::util::byte_order_mark_refused(bytes, encoding) {
         return Err(Refusal::NotEncoded(why));
@@ -140,13 +155,13 @@ pub fn format_bytes_with(
     if encode_keeping(&text, encoding, &kept).ok().as_deref() != Some(&bytes[mark..end]) {
         return Err(Refusal::NotEncoded(format!("not all of its bytes are characters of {name}")));
     }
-    let out = format_text_with(parser, file, &text, style)?;
+    let (out, told) = format_text_told(parser, file, &text, style)?;
     let encoded = encode_keeping(&out, encoding, &kept)?;
     let mut all = Vec::with_capacity(bytes.len());
     all.extend_from_slice(&bytes[..mark]);
     all.extend_from_slice(&encoded);
     all.extend_from_slice(&bytes[end..]);
-    Ok(all)
+    Ok((all, told))
 }
 
 /// A character which the encoding has more than one code for, with the code it has in the file:
@@ -252,6 +267,24 @@ pub fn format_text(parser: &CobolParser, file: Option<&Path>, text: &str) -> Res
 
 /// As [`format_text`], with a style.
 pub fn format_text_with(parser: &CobolParser, file: Option<&Path>, text: &str, style: &Style) -> Result<String, Refusal> {
+    format_text_told(parser, file, text, style).map(|(out, _)| out)
+}
+
+/// That tabs in literals become spaces, with their lines: where the compiler reads a tab as spaces up to its stop (SOURCETABSTOP of
+/// Micro Focus, HRCDRHCDIRCE; cobc 3.2, measured), the result has these, as the literal can stand in another column there, with
+/// other stops. The value stays the same, but the characters of the file do not. `with_tabs`: the lines which keep their tabs ([`layout`]).
+fn tabs_told(tree: &Tree, with_tabs: &HashSet<i32>) -> Option<String> {
+    let is_padded = |t: &TokenRef| t.ranges().iter().any(|r| r.start.is_tab()) && !t.text().contains('\t');
+    let is_literal = |t: &TokenRef| t.text().contains(['"', '\'']) && !t.has_tag(Tag::COMMENT);
+    let tabs = |t: &TokenRef| t.ranges().iter().filter(|r| r.start.is_tab()).map(|r| r.start.linenumber).collect::<Vec<_>>();
+    let mut lines: Vec<_> = tree.tokens().iter().filter(|t| is_literal(t) && is_padded(t)).flat_map(tabs).filter(|l| !with_tabs.contains(l)).collect();
+    lines.dedup();
+    let list = lines.iter().map(|l| l.to_string()).collect::<Vec<_>>().join(", ");
+    (!lines.is_empty()).then(|| format!("a tab in a literal becomes the spaces which the compiler reads for it, on line {list}; write X\"09\" where a tab is meant"))
+}
+
+/// As [`format_text_with`], with what the user is told of the result, if anything.
+fn format_text_told(parser: &CobolParser, file: Option<&Path>, text: &str, style: &Style) -> Result<(String, Option<String>), Refusal> {
     let tree = understood(&parser.parse_text(file, text))?;
     // What the reader takes away for a compiler is in the tokens of this tree, and what is behind
     // the end of the source stays behind it.
@@ -266,7 +299,7 @@ pub fn format_text_with(parser: &CobolParser, file: Option<&Path>, text: &str, s
     };
     let (head, behind) = text.split_at(end);
     written_back(&source, head)?;
-    let laid_out = layout(&source, head, style, parser.dialect())?;
+    let (laid_out, with_tabs) = layout(&source, head, style, parser.dialect())?;
     let again = |results: &ParseResults| understood(results).map_err(|r| Refusal::Changed(format!("the result is {r}")));
     let same = |before: &Rc<Tree>, after: &Rc<Tree>| match difference(&shape_with(before, &changed_words(before, parser.dialect(), style.case)), &shape(after)) {
         Some(how) => Err(Refusal::Changed(how)),
@@ -287,7 +320,7 @@ pub fn format_text_with(parser: &CobolParser, file: Option<&Path>, text: &str, s
     if before != after {
         return Err(Refusal::Changed(format!("the file has {} control characters and double-byte spaces, the result {} or others", before.len(), after.len())));
     }
-    Ok(out)
+    Ok((out, tabs_told(&source, &with_tabs)))
 }
 
 /// The characters of a line which are layout. A double-byte space or a form feed is none, though Rust counts them
@@ -361,6 +394,9 @@ fn understood(results: &ParseResults) -> Result<Rc<Tree>, Refusal> {
         Some(t) if results.valid && results.errors.is_empty() => t.clone(),
         _ => {
             let why: Vec<String> = results.errors.iter().map(|m| m.to_string()).collect();
+            if results.is_only_part {
+                return Err(Refusal::OnlyPart(why.join("; ")));
+            }
             return Err(Refusal::NotParsed(if why.is_empty() { "no tree".into() } else { why.join("; ") }));
         }
     };
@@ -992,6 +1028,8 @@ enum OutLine {
     Formatted { origin: usize, col: i32, body: String },
     /// A verbatim line: all its tokens after the sequence area, as they were.
     Raw { origin: usize, text: String },
+    /// A line of an EXEC block with a tab: all of it as it is in the file.
+    AsWritten { origin: usize, text: String },
 }
 
 /// The column for a line of free format laid out at `col`: not the first one if `*`, `/`, `$` or `D` and a space would
@@ -1354,8 +1392,50 @@ fn next_number(step: u32, number: &mut u64) -> Result<String, Refusal> {
     Ok(format!("{:06}", value))
 }
 
-/// The text laid out.
-fn layout(tree: &Rc<Tree>, text: &str, style: &Style, dialect: Option<Dialect>) -> Result<String, Refusal> {
+/// The text of a line as it is in the file: a tab which the reader made spaces of ([`Position::is_tab`](cobaltite_core::data::Position::is_tab))
+/// once, also where its spaces are in two tokens.
+fn with_its_tabs(line: &[TokenRef]) -> String {
+    let mut text = String::new();
+    let mut last = None;
+    for t in line {
+        for (i, c) in t.text().chars().enumerate() {
+            let place = tokens::subtoken(t, i, i + 1).start().clone();
+            let tab = (c == ' ' && place.is_tab()).then_some(place.position_in_line);
+            match tab {
+                Some(_) if tab == last => {}
+                Some(_) => text.push('\t'),
+                None => text.push(c),
+            }
+            last = tab;
+        }
+    }
+    text
+}
+
+/// The lines of the EXEC blocks which have a tab behind the first text of a line, by their index: the block stays as it is, with its tabs.
+/// The tab of a literal would else be spaces, about which a precompiler, which reads the block first, and USQ052 were not asked any more;
+/// and moved, it would go to another stop. A tab before the text is layout.
+fn lines_with_tabs(tokens: &[TokenRef], line_of: &[usize], exec_ranges: &HashMap<usize, usize>) -> HashSet<usize> {
+    let mut found = HashSet::new();
+    for (&start, &end) in exec_ranges {
+        let mut text_on = None;
+        let has_tab = (start..=end).any(|k| {
+            let t = &tokens[k];
+            let is_behind = text_on == Some(line_of[k]);
+            if !t.text().trim_matches(LAYOUT).is_empty() && !t.has_tag(Tag::SEQUENCE_NUMBER_AREA) && !t.has_tag(Tag::INDICATOR_AREA) {
+                text_on = Some(line_of[k]);
+            }
+            text_on == Some(line_of[k]) && t.ranges().iter().any(|r| r.start.is_tab()) && (is_behind || !t.text().starts_with(LAYOUT))
+        });
+        if has_tab {
+            found.extend(line_of[start]..=line_of[end]);
+        }
+    }
+    found
+}
+
+/// The text laid out, and the numbers of the lines which keep their tabs.
+fn layout(tree: &Rc<Tree>, text: &str, style: &Style, dialect: Option<Dialect>) -> Result<(String, HashSet<i32>), Refusal> {
     if style.renumber == Some(0) {
         return Err(Refusal::Renumber("the step of --renumber must not be zero".into()));
     }
@@ -1373,7 +1453,7 @@ fn layout(tree: &Rc<Tree>, text: &str, style: &Style, dialect: Option<Dialect>) 
         if let Some(rest) = text.strip_prefix(all.as_str()) {
             out.push_str(rest);
         }
-        return Ok(out);
+        return Ok((out, HashSet::new()));
     }
     let mut line_of = vec![0usize; tokens.len()];
     for (li, l) in lines.iter().enumerate() {
@@ -1400,6 +1480,7 @@ fn layout(tree: &Rc<Tree>, text: &str, style: &Style, dialect: Option<Dialect>) 
             }
         }
     }
+    let with_tabs = lines_with_tabs(&tokens, &line_of, &exec_ranges);
     let mut info = StatementInfo::default();
     if style.one_statement_per_line {
         walk_statements(tree, &pos, 0, 0, &mut info);
@@ -1430,7 +1511,7 @@ fn layout(tree: &Rc<Tree>, text: &str, style: &Style, dialect: Option<Dialect>) 
                     break;
                 }
                 let l = &lines[line_of[i]];
-                if l.verbatim {
+                if l.verbatim || with_tabs.contains(&line_of[i]) {
                     clean = false;
                     break;
                 }
@@ -1499,6 +1580,14 @@ fn layout(tree: &Rc<Tree>, text: &str, style: &Style, dialect: Option<Dialect>) 
         }
         let li = line_of[i];
         let l = &lines[li];
+        if with_tabs.contains(&li) {
+            let numbered = l.numeric_seq && style.renumber.is_some();
+            let kept: Vec<TokenRef> = (l.start..=l.end).filter(|&k| !(numbered && Some(k) == l.seq) && Some(k) != l.eol).map(|k| tokens[k].clone()).collect();
+            let text = with_its_tabs(&kept);
+            out_lines.push(if numbered { OutLine::Raw { origin: li, text } } else { OutLine::AsWritten { origin: li, text } });
+            i = l.end + 1;
+            continue;
+        }
         if l.verbatim || (l.exec_line && !accepted_lines.contains(&li)) {
             let mut raw = String::new();
             for k in l.start..=l.end {
@@ -1564,6 +1653,10 @@ fn layout(tree: &Rc<Tree>, text: &str, style: &Style, dialect: Option<Dialect>) 
     for (idx, ol) in out_lines.iter().enumerate() {
         let is_last = idx + 1 == n;
         let (line, origin) = match ol {
+            OutLine::AsWritten { origin, text } => {
+                used[*origin] = true;
+                (text.clone(), *origin)
+            }
             OutLine::Raw { origin, text } => {
                 let l = &lines[*origin];
                 let mut line = String::new();
@@ -1631,7 +1724,8 @@ fn layout(tree: &Rc<Tree>, text: &str, style: &Style, dialect: Option<Dialect>) 
     if let Some(rest) = text.strip_prefix(all.as_str()) {
         out.push_str(rest);
     }
-    Ok(out)
+    let numbers = with_tabs.iter().map(|&li| tokens[lines[li].start].start().linenumber).collect();
+    Ok((out, numbers))
 }
 
 /// What makes the program: the nodes and the tokens, without whitespace, line ends, the sequence

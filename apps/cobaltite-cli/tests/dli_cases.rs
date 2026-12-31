@@ -170,6 +170,45 @@ fn check_and_lint_do_not_know_the_bytes() {
     fs::remove_dir_all(&work).unwrap();
 }
 
+/// DLI-211, DLI-212 (docs/using/program-names.md, "Arguments in check, lint and the graph"; HRCDRHCDIR1R): with CASE `check` and `lint` compare the arguments with the program
+/// "cbltdli", whose third parameter is longer, only where the CALL has its letters.
+#[test]
+fn arguments_beside_a_program_with_the_name_of_dli_hrcdrhcdir1r() {
+    let work = work("dli-letters");
+    let all = cases(FILES);
+    for (name, is_told) in [("dli-211-large", false), ("dli-212", true)] {
+        let case = all.iter().find(|c| id(c) == name).unwrap();
+        for command in ["check", "lint"] {
+            let said = shown(&cobaltite(command, case, &folder(&work, case)).output().unwrap());
+            assert_eq!(said.contains("MSG has 40 bytes, but L of CBLTDLI has 60 bytes"), is_told, "{command} {name}: {said}");
+            assert_eq!(said.contains("of CBLTDLI"), is_told, "{command} {name}: {said}");
+        }
+    }
+    fs::remove_dir_all(&work).unwrap();
+}
+
+/// DLI-216 after `format` (docs/using/formatter.md, "What is not touched"; HRCDRHCDIRCE): the tab in the name of the segment is the spaces which the compiler reads for it, so the
+/// same segment is found.
+#[test]
+fn an_ssa_with_a_tab_after_format_hrcdrhcdirce() {
+    let work = work("dli-format");
+    let all = cases(FILES);
+    let case = all.iter().find(|c| id(c) == "dli-216").unwrap();
+    let here = folder(&work, case);
+    let format = |status: &str| {
+        let o = cobaltite("format", case, &here).output().unwrap();
+        assert!(o.status.success() && shown(&o).contains(status), "{}", shown(&o));
+        fs::read_to_string(here.join("m.cbl")).unwrap()
+    };
+    assert!(fs::read_to_string(here.join("m.cbl")).unwrap().contains("CUST\t("));
+    let formatted = format("a tab in a literal becomes the spaces");
+    assert!(formatted.contains("\"CUST    (CUSTNO  = 002)\""), "{formatted}");
+    let o = cobaltite("run", case, &here).args(["--input", "in.toml"]).output().unwrap();
+    assert!(o.status.success() && String::from_utf8_lossy(&o.stdout).replace('\r', "").trim_end_matches('\n') == case.out, "{}", shown(&o));
+    assert_eq!(format("0 changed"), formatted);
+    fs::remove_dir_all(&work).unwrap();
+}
+
 /// The way out of each line of the last table of docs/using/input/README.md, "An I/O area which is filled in part": the program which
 /// ends at the CALL, corrected as the line has it (IMS 13 Application Programming APIs, SC19-3647-01, p. 40, 78; IMS 10 Application
 /// Programming Guide, SC18-9698-01, p. 67). And what the page says of a filled memory where that is not enough: `AJ`, `GL`.

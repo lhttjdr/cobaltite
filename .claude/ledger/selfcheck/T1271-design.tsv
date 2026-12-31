@@ -1,0 +1,22 @@
+# T1271: design/dataflow.md "An item which the count moves"; rows DFL-993 to 1011, 1028 to 1031, 1035 to 1049, 1055 to 1063. Worktree koopa-rs-t1268-places
+reader	P1, P12: which write reaches which read is solved in data.rs reaches and shared.rs reaches, both from events; again.rs runs the first a second time	crates/cobaltite-graph/src/data.rs:854 crates/cobaltite-graph/src/shared.rs:427
+reader	P3: who tells that an item moves: layout.moves (range, part), placing of counts.rs; the reads of the count by add_counts stay as they are	crates/cobaltite-semantics/src/counts.rs:176 crates/cobaltite-semantics/src/layout.rs crates/cobaltite-graph/src/shared.rs:409
+reader	P4, P5: addresses.renewed leaves out what is not known; Again::is_kept knows INITIAL	crates/cobaltite-graph/src/address.rs:228 crates/cobaltite-graph/src/again.rs:91
+claim	P2: why 319: the pairs ask if some way leads over a change, not if the first write is still there on it; the smallest flow is a loop of a change, two writes and a read. With a bit for "changed since" the same 4000 flows have none too much and none lost	selfcheck/T1271-logs/why.log
+refusal	none: this area refuses nothing	none
+when	P13: dialects as moves_what_follows; only a storage with a count which changes gets planes	DFL-998, 999, 1007
+told	P10: Known limits of dataflow.md; the guide docs/ai/graph-export (en, zh, ja): behind a table, the order within one statement, GLOBAL; a line in the table of older graphs; format 28 of the batch	to be written with the code, in one commit
+control	P3 to P6, P8, P9: by reading: layout.moves in place of placing DFL-1006; renewed in place of given_at DFL-1062; is_kept left out DFL-1058; one step for all groups DFL-1057; the statement exempt DFL-1056; REPLACING taken as sent once DFL-1046	the rows named; one build with MUT at the code
+question	P3 to P9: the rows	DFL-1003, 1006, 1046, 1055 to 1062
+cause	the rule was written from single rows and none was run. Now each rule of the page is in the model, and every row with a program goes through it before the hand-over	selfcheck/T1271-logs/model.log
+valid	P1, P14: 54 programs of rows; what is expected is read from design/cases/dataflow.tsv by the model itself, for each read of the program, also one which the cell lacks. 999 (nothing moves), 1011 (check) and 1031 (time) have none	selfcheck/T1271-logs/model.log
+valid	P1, P2: seven kinds of random flows, 3000 each, 60 runs with bytes for each flow: no edge of a run is missing, in own storage and as GLOBAL; against each way on its own none lost, and the few too many counted	selfcheck/T1271-logs/model.log
+claim	P1: the model found faults of the rules before: a write forgot its earlier round; a group whose count is outside of it was taken to cover all	selfcheck/T1271-logs/controls.log
+claim	P2, P17: the bit "by its own name" is the plane of the reviewer (m1.py). A second one was needed: written by ANOTHER name (load the table, change the count, MOVE to TAIL, DISPLAY TAIL) had the same false edge, which the design had only named as a limit. Now a mark for each item read and count; DFL-1059, 1068	selfcheck/T1271-logs/controls.log
+claim	P15: a run decides (Q2: z): the page was wrong and is corrected: rooms where only one of two items moves, and no end by the bytes of the greatest counts; DFL-1069, 1072, both also where no count changes	selfcheck/T1271-logs/controls.log
+question	P14: a statement without an order has no edge to itself by its own name, as today; by the room it can have one (INITIALIZE of T(3) and N REPLACING BY TAIL). DFL-1044 is right as the table had it; page and model are corrected	design/dataflow.md, The order of the steps
+reader	P16: shared.rs has the whole table of nodes: the way to the next call, LINKAGE, INITIAL, an address not known; DFL-1070 (Q3: run shows 3), 1071	crates/cobaltite-graph/src/shared.rs:427 crates/cobaltite-graph/src/again.rs:91
+claim	P11: 6000 pieces x 3 planes x 3000 nodes in bits are 6.8 MB, 300 marks x 3000 nodes 0.1 MB. Computed, not measured: DFL-1031	none: arithmetic
+control	P1, P7, P13 to P17: ten conditions dropped one by one in the model, each turns a row red	selfcheck/T1271-logs/controls.log
+question	P12: DFL-1004, 1041, 1070, 1071 are in the model by the rule without order	selfcheck/T1271-logs/model.log
+cause	the model had its own expected values, so page, table and model could each say something else. The table is now the only place with a value, and the page is compared by the dropped conditions	selfcheck/T1271-logs/model.log

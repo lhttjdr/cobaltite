@@ -522,6 +522,27 @@ fn arguments_in_parentheses_hrlhlhclanu045f009_guid_6b8bb4bf() {
     }
 }
 
+/// [IBM, MF] What a program gives away is known for both, as a parameter can then be that storage; only for Micro Focus it leads to words in
+/// remarks and to edges of the graph (HRLHLHDPF60RU031; Enterprise COBOL 6.4 Language Reference, PDF p. 327).
+#[test]
+fn storage_given_away_hrlhlhdpf60ru031() {
+    let of = |statement: &str, dialect: Dialect| {
+        let m = analyzed("01 G.\n 05 A PIC 9.\n01 R REDEFINES G PIC X(4).\n01 B PIC 9.", &format!("{statement} STOP RUN."), Options::of(dialect));
+        let p = &m.programs[0];
+        let names = cobaltite_semantics::given::reachable(&m)[0].iter().map(|&i| p.items[i].name.clone().unwrap()).collect::<Vec<_>>();
+        (names, p.gives_away.is_empty())
+    };
+    for statement in ["CALL 'X' USING A.", "CALL 'X' USING R.", "CALL 'X' USING BY CONTENT B BY REFERENCE A."] {
+        assert_eq!(of(statement, Dialect::Ibm), (vec!["G".to_string()], true), "{statement}");
+        assert_eq!(of(statement, Dialect::MicroFocus), (vec!["G".to_string()], false), "{statement}");
+        assert_eq!(of(statement, Dialect::GnuCobol), (Vec::new(), true), "{statement}");
+    }
+    for statement in ["CALL 'X' USING BY CONTENT A.", "CALL 'X' USING BY VALUE A.", "CALL 'X'.", "MOVE 1 TO A."] {
+        assert_eq!(of(statement, Dialect::Ibm).0, Vec::<String>::new(), "{statement}");
+        assert_eq!(of(statement, Dialect::MicroFocus).0, Vec::<String>::new(), "{statement}");
+    }
+}
+
 /// A program of Micro Focus which calls another one with an item R after RETURNING, and what is before it in the source, its
 /// SPECIAL-NAMES, its header and its statements.
 fn returning(before: &str, names: &str, header: &str, statements: &str, rules: Dialect) -> Model {
@@ -691,6 +712,29 @@ fn host_variables_of_a_prepared_statement() {
     assert_eq!(remarks("'UPDATE T SET BEGIN_AT = :X'", true), unset);
     // Of Db2 and OpenESQL they are inputs.
     assert_eq!(remarks("'DELETE FROM T WHERE C = ?'", false), unset);
+}
+
+/// OPEN ... USING of a prepared CALL or block gives its host variables a value, as EXECUTE ... USING does: each is set or used
+/// (Pro*COBOL Programmer's Guide 10.2, 9-22); OPEN of a prepared statement which is not a query executes it (11-25). A query reads its
+/// place-holders only.
+#[test]
+fn host_variables_of_a_prepared_call_opened_by_open_using() {
+    let of = |text: &str, pro_cobol: bool| {
+        let prepare = if text.is_empty() { String::new() } else { format!("EXEC SQL PREPARE S1 FROM {text} END-EXEC. ") };
+        let procedure = format!("{prepare}EXEC SQL DECLARE C1 CURSOR FOR S1 END-EXEC. EXEC SQL OPEN C1 USING :A END-EXEC. STOP RUN.");
+        let m = analyzed("01 A PIC S9(4) COMP.\n01 B PIC X(80) VALUE \"X\".", &procedure, Options { pro_cobol, ..Options::default() });
+        let p = &m.programs[0];
+        let uses: Vec<String> = p.uses.iter().filter(|u| u.step.is_some() && p.items[u.item].name.as_deref() == Some("A")).map(|u| format!("A {:?}{}", u.access, if u.in_out { " in_out" } else { "" })).collect();
+        let issues: Vec<String> = p.issues.iter().map(|i| i.text.clone()).filter(|t| t.starts_with("A ")).collect();
+        (uses, issues)
+    };
+    let any = (vec!["A Any in_out".to_string()], Vec::<String>::new());
+    for text in ["'CALL P1(:X)'", "'BEGIN :X := 5; END;'"] {
+        assert_eq!(of(text, true), any, "{text}");
+    }
+    // A query reads its place-holders only, and a CALL of another precompiler is an input.
+    assert_eq!(of("'SELECT X FROM T WHERE Y = :X'", true), (vec!["A Read".to_string()], vec!["A is used, but never given a value".to_string()]));
+    assert_eq!(of("'DELETE FROM T WHERE C = :X'", false), (vec!["A Read".to_string()], vec!["A is used, but never given a value".to_string()]));
 }
 
 /// [MF] `T(1)::E(2)` is `E(1 2)`, "DATA-NAME-1::DATA-NAME-2" of HRLHLHCLANU045F001: the same is said of both, whatever the
@@ -880,12 +924,74 @@ fn time_out_of_accept_hrlhlhpdf801() {
     check("MOVE 5 TO B. ACCEPT A AT 0101 WITH TIME-OUT AFTER B. DISPLAY A.", &[]);
 }
 
+/// The remarks for Micro Focus, with directives.
+fn of_micro_focus(directives: &str, procedure: &str) -> Vec<String> {
+    let source = format!("{directives}IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{ITEMS}\nPROCEDURE DIVISION.\n{procedure}\n");
+    let config = ParserConfig { format: SourceFormat::FREE, dialect: Some(cobaltite_parser::Dialect::from_name("MF").unwrap()), ..Default::default() };
+    let results = CobolParser::new(config).unwrap().parse_string(&source);
+    assert!(results.valid, "{:?}\n{source}", results.errors);
+    analyze(&results.tree.unwrap(), Options::of(Dialect::MicroFocus)).programs[0].issues.iter().map(|i| i.text.clone()).collect()
+}
+
+/// DFL-921, 922. An ACCEPT from the screen shows the item first ("Predisplay of all fields before any data entry is allowed. This is the
+/// default", uiadcf of Server Express 4.0 SP2; HRLHLHPDF801), so what was there is used. It needs no value there, but with UPDATE.
+#[test]
+fn old_contents_of_accept_hrlhlhpdf801_uiadcf() {
+    let forms = ["ACCEPT A AT 0101.", "ACCEPT A AT LINE 1 COLUMN 1.", "ACCEPT A WITH HIGHLIGHT.", "ACCEPT A FROM CRT.", "ACCEPT A MODE IS BLOCK.", "ACCEPT A ON EXCEPTION CONTINUE END-ACCEPT."];
+    for form in forms {
+        assert_eq!(of_micro_focus("", &format!("MOVE 1 TO A. {form} STOP RUN.")), NOTHING, "{form}");
+        // What is typed and not used is no remark either: the statement itself used the item.
+        assert_eq!(of_micro_focus("", &format!("{form} STOP RUN.")), NOTHING, "{form}");
+        assert_eq!(of_micro_focus("", &format!("{form} DISPLAY A. STOP RUN.")), NOTHING, "{form}");
+    }
+    assert_eq!(of_micro_focus("", "ACCEPT A AT 0101 WITH UPDATE. STOP RUN."), [NEVER]);
+    // ADD uses A where nothing has given it a value.
+    assert_eq!(of_micro_focus("", "ADD 1 TO A. ACCEPT A AT 0101. STOP RUN."), [EARLY]);
+    // Another item stays without a use.
+    assert_eq!(of_micro_focus("", "MOVE 1 TO A B. ACCEPT A AT 0101. STOP RUN."), ["B is given a value, but it is never used"]);
+}
+
+/// DFL-923. Not from the screen (HRLHLHPDF801), or with MS, whose field starts as spaces (HRLHLHDMSO01U909): the old contents are not used.
+#[test]
+fn old_contents_which_accept_does_not_show_hrlhlhpdf801_hrlhlhdmso01u909() {
+    for form in ["ACCEPT A.", "ACCEPT A FROM CONSOLE.", "ACCEPT A FROM DATE.", "ACCEPT A FROM COMMAND-LINE."] {
+        assert_eq!(of_micro_focus("", &format!("MOVE 1 TO A. {form} STOP RUN.")), [UNUSED], "{form}");
+    }
+    assert_eq!(of_micro_focus("$SET MS\n", "MOVE 1 TO A. ACCEPT A AT 0101. STOP RUN."), [UNUSED]);
+    assert_eq!(of_micro_focus("$SET MS\n", "MOVE 1 TO A. ACCEPT A AT 0101 WITH UPDATE. STOP RUN."), NOTHING);
+    assert_eq!(of_micro_focus("$SET MS\n$SET NOMS\n", "MOVE 1 TO A. ACCEPT A AT 0101. STOP RUN."), NOTHING);
+}
+
 /// The remarks of the first program about its items, without those of the test's own.
 fn remarks_of(data: &str, procedure: &str, options: Options) -> Vec<String> {
     analyzed(data, procedure, options).programs[0].issues.iter().map(|i| i.text.clone()).collect()
 }
 
 const NOTHING: [&str; 0] = [];
+
+/// DFL-948. The count of a table is an implicit read of what is behind it, where that moves (Enterprise COBOL 6.4 Language Reference
+/// SC27-8713-03, p. 206; HRLHLHPDF40F for ODOSLIDE; after-variable-table of GC+IBM.toml, measured), so the remarks are as without it.
+#[test]
+fn counts_behind_a_table_and_of_all_p206_hrlhlhpdf40f() {
+    let data = "01 N PIC 9.\n01 G.\n   05 E PIC 9 OCCURS 1 TO 5 DEPENDING ON N.\n   05 TAIL PIC X(3).\n";
+    let moved = "MOVE 4 TO N. MOVE '>>>' TO TAIL. DISPLAY TAIL. STOP RUN.";
+    let of = |name: &str, directives: &str, procedure: &str| {
+        let source = format!("{directives}IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{data}PROCEDURE DIVISION.\n{procedure}\n");
+        let config = ParserConfig { format: SourceFormat::FREE, dialect: cobaltite_parser::Dialect::from_name(name.split('+').next().unwrap()), ..Default::default() };
+        let results = CobolParser::new(config).unwrap().parse_string(&source);
+        assert!(results.valid, "{:?}\n{source}", results.errors);
+        let rules = std::sync::Arc::new(Rules::load(&[name.to_string()], std::path::Path::new("")).unwrap());
+        let m = analyze(&results.tree.unwrap(), Options { rules, ..Default::default() });
+        let p = &m.programs[0];
+        let counts = p.uses.iter().filter(|u| u.implicit && u.step.is_some() && p.items[u.item].name.as_deref() == Some("N")).count();
+        (counts, p.issues.iter().map(|i| i.text.clone()).collect::<Vec<_>>())
+    };
+    for (name, directives, counts) in [("IBM", "", 2), ("MF", "$SET ODOSLIDE\n", 2), ("GC+IBM", "", 2), ("MF", "", 0)] {
+        assert_eq!(of(name, directives, moved), (counts, Vec::new()), "{name} {directives}");
+    }
+    let never = |item: &str| format!("{item} is used, but never given a value");
+    assert_eq!(of("IBM", "", "DISPLAY TAIL. IF FUNCTION SUM(E(ALL)) > 1 CONTINUE END-IF. STOP RUN."), (2, vec![never("TAIL"), never("E")]));
+}
 
 /// DFL-866 to 871. The item of INVOKE ... AS is the instance data of the method, which can set it and read it ("setValue", clintr0k of
 /// Server Express 4.0 SP2; 18.2.2 of opfwin, Server Express 2.0), also a group, an occurrence or a redefined item.

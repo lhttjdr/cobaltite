@@ -638,3 +638,13 @@ fn not_on_size_error_alone_p202() {
     assert!(ended.starts_with("not supported: a size error without ON SIZE ERROR, ") && ended.contains("RM/COBOL: LRM p. 202"), "{ended}");
     assert_eq!(shown(data, "ADD 1 TO D NOT ON SIZE ERROR DISPLAY 'NOT' END-ADD DISPLAY D."), b"NOT\n14\n");
 }
+
+/// The order of the machine is assumed for RM/COBOL too (LRM pp. 143-144), but only COMP-5, pointers and the like have it, which need rules that its
+/// manuals do not give: it is not told for BINARY, nor for GIVING of the header, which is one more argument by reference (LRM pp. 189-191).
+#[test]
+fn byte_order_is_not_told_for_giving_by_reference() {
+    let giving = "IDENTIFICATION DIVISION.\nPROGRAM-ID. SUB.\nDATA DIVISION.\nLINKAGE SECTION.\n01 Y PIC 9(3).\nPROCEDURE DIVISION GIVING Y.\nMOVE 7 TO Y.\nEXIT PROGRAM.\n";
+    for programs in [lowered_source(giving), lowered("01 A PIC 9(4) BINARY VALUE 1.", "ADD 1 TO A.")] {
+        assert!(!programs.unwrap_or_else(|e| panic!("{e:?}"))[0].unsettled.contains("run.byte-order"));
+    }
+}

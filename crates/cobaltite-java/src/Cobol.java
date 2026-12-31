@@ -4574,19 +4574,27 @@ final class Cobol {
     private static String[] negativeZeroEdited;
 
     /**
+     * Whether the running program keeps the sign of a negative number whose digits are cut to zero ([MF] HRLHLHDPF60RS005; [HI]
+     * 3021-3-602-50, pp. 837 and 838). A program with another rule than those which it calls sets it for itself.
+     */
+    private static boolean zeroKeepsSign;
+
+    /**
      * [MF] The numbers of Micro Focus: the sign of a negative number stays when its digits are cut to zero
      * (HRLHLHDPF60RS005), and an unused half byte of COMP-3 which is not zero is UAR020. The main method sets it.
      */
     static void microFocusNumbers(String[] half, String[] zero) {
-        decideNumbers(half, zero);
+        unusedHalf = half;
+        negativeZeroEdited = zero;
+        zeroKeepsSign = zero != null;
         unusedHalfIsNumeric = false;
         leavesOutUnusedHalf = false;
     }
 
-    /** Only what is decided at the points; how the numbers of the run are read stays as the main method told it. */
-    private static void decideNumbers(String[] half, String[] zero) {
-        unusedHalf = half;
-        negativeZeroEdited = zero;
+    /** The program keeps the sign of a zero, and is not one of Micro Focus; {@code edited} is what is decided at UAR022, or null. */
+    static void keepsSignOfZero(String[] edited) {
+        negativeZeroEdited = edited;
+        zeroKeepsSign = true;
     }
 
     /**
@@ -4600,23 +4608,38 @@ final class Cobol {
     }
 
     /**
-     * What a program of another source file decides at these points, from now on; what was decided before is given, for
-     * when the program comes back. Null where the numbers of the run have no such points.
+     * What a program of another source file decides at these points, and whether it keeps the sign of a zero, from now on; what was
+     * before is given, for when the program comes back. Where nobody told what becomes of an unused half byte, that stays so; how the
+     * numbers of the run are read stays as the main method told it.
      */
-    static String[][] pointsOfNumbers(String[] half, String[] zero) {
-        if (unusedHalf == null) {
-            return null;
-        }
-        String[][] before = {unusedHalf, negativeZeroEdited};
-        decideNumbers(half, zero);
+    static String[][] pointsOfNumbers(String[] half, String[] zero, boolean keepsSign) {
+        String[][] before = {unusedHalf, negativeZeroEdited, zeroKeepsSign ? new String[0] : null};
+        unusedHalf = unusedHalf == null ? null : half;
+        negativeZeroEdited = zero;
+        zeroKeepsSign = keepsSign;
         return before;
     }
 
     static void pointsOfNumbersAgain(String[][] before) {
-        if (before != null) {
-            decideNumbers(before[0], before[1]);
-        }
+        unusedHalf = before[0];
+        negativeZeroEdited = before[1];
+        zeroKeepsSign = before[2] != null;
     }
+
+    /**
+     * [HI] What an arithmetic statement stores in an item whose bytes the program looks at: whether a zero which is left of a negative
+     * number has its sign is the point URR071 (3021-3-602-50, pp. 837 and 838).
+     */
+    static BigDecimal signOfZero(BigDecimal value, String... point) {
+        if (value instanceof NegativeZero) {
+            decide(point, SIGN_OF_ZERO);
+        }
+        return value;
+    }
+
+    /** The text of `SIGN_OF_ZERO` in number.rs of cobaltite-runtime. */
+    private static final String SIGN_OF_ZERO = "not supported: storing a negative result which is cut to zero, as the program looks at the bytes of the item "
+            + "(3021-3-602-50, pp. 837 and 838)";
 
     /** [MF] Refuses at a point, or tells that it is accepted. */
     private static void decide(String[] point, String place) {
@@ -4672,12 +4695,12 @@ final class Cobol {
 
     /** What is left of {@code value}, with its sign where that is zero for Micro Focus. */
     private static BigDecimal signedAs(BigDecimal left, BigDecimal value) {
-        return negativeZeroEdited != null && left.signum() == 0 && hasMinus(value) ? new NegativeZero(left.scale()) : left;
+        return zeroKeepsSign && left.signum() == 0 && hasMinus(value) ? new NegativeZero(left.scale()) : left;
     }
 
     /** A number which was read, with its sign. */
     private static BigDecimal signed(BigInteger number, boolean isNegative, int scale) {
-        if (isNegative && number.signum() == 0 && negativeZeroEdited != null) {
+        if (isNegative && number.signum() == 0 && zeroKeepsSign) {
             return new NegativeZero(scale);
         }
         return new BigDecimal(isNegative ? number.negate() : number, scale);
@@ -6316,7 +6339,7 @@ final class Cobol {
     }
 
     /**
-     * [MF] What a routine for byte-stream files left in `area` is the point `code` (UCA051 to UCA053), as `mark_point` of
+     * [MF] What a routine for files left in `area` is the point `code` (UCA051, UCA053, UCA057 to UCA059), as `mark_point` of
      * `cobaltite_runtime::undefined`: `decision` is `-` and the refusal, or `+` and the warning. With `isFailure` it is a status which
      * is not 0, so that a comparison with 0 is known.
      */
@@ -6356,7 +6379,7 @@ final class Cobol {
         for (Undefined u : undefined) {
             if (u.all == all && u.from < to && from < u.to) {
                 if (u.point != null && u.point.length > 3) {
-                    // [MF] What a routine for byte-stream files does not tell (UCA051 to UCA053).
+                    // [MF] What a routine for files does not tell (UCA051, UCA053, UCA057 to UCA059).
                     if (u.point[1].equals("refuse")) {
                         throw new IllegalStateException(u.point[2]);
                     }
@@ -7034,6 +7057,11 @@ final class Cobol {
             return ofProgram("! is called, but there was no program " + debug(name) + " when SET gave it the address (HRLHLHPDFC03)");
         }
 
+        /** [MF] The same of a routine of the run-time system, which no pointer can call; `why` is what a CALL of the pointer says after its name. */
+        static long ofRoutine(String why) {
+            return ofProgram("!" + why);
+        }
+
         /** The program, or its entry point, which CALL through the pointer `name` calls. */
         static String called(long address, String name) {
             String program = programs.get(address);
@@ -7065,6 +7093,66 @@ final class Cobol {
             next = 0x1_0000L;
             given.clear();
             pieces.clear();
+            numbers.clear();
+        }
+
+        /** `RecordNumber` of cobaltite-runtime: a binary item of a record of which a program takes an address. `occurs`: of each OCCURS around it, the outermost first, the bytes from one occurrence to the next and how many there are. */
+        record RecordNumber(String name, String usage, long offset, int size, boolean isLittle, long[][] occurs) {
+            /** Whether one of its occurrences begins `distance` bytes after the start of the record. */
+            boolean isAt(long distance) {
+                long rest = distance - offset;
+                if (rest < 0) {
+                    return false;
+                }
+                for (long[] o : occurs) {
+                    long n = o[0] == 0 ? 0 : Math.min(rest / o[0], Math.max(o[1] - 1, 0));
+                    rest -= n * o[0];
+                }
+                return rest == 0;
+            }
+
+            /** One of a list as `RecordNumbers` of pointers.rs writes it: name, usage, offset, size, whether it is little-endian, and the pairs of `occurs`. */
+            static RecordNumber of(String text) {
+                String[] t = text.split("\t", -1);
+                long[][] occurs = new long[(t.length - 5) / 2][];
+                for (int i = 0; i < occurs.length; i++) {
+                    occurs[i] = new long[] {Long.parseLong(t[5 + 2 * i]), Long.parseLong(t[6 + 2 * i])};
+                }
+                return new RecordNumber(t[0], t[1], Long.parseLong(t[2]), Integer.parseInt(t[3]), t[4].equals("1"), occurs);
+            }
+        }
+
+        /** `Addresses::numbers`: the binary items of the records of which programs took an address, by the address where each record starts, and by their list. They go with the storage. */
+        private static final java.util.TreeMap<Long, java.util.LinkedHashMap<String, java.util.List<RecordNumber>>> numbers = new java.util.TreeMap<>(Long::compareUnsigned);
+
+        /**
+         * `Addresses::note_numbers`: a program took `address` in the record which starts at the address `record`, whose binary items are kept. `list`: the
+         * program and which of its lists it is, and then a line for each item.
+         */
+        static long withNumbers(long address, long record, String list) {
+            Long first = pieceWith(record);
+            if (first != null) {
+                numbers.computeIfAbsent(record, r -> new java.util.LinkedHashMap<>())
+                        .computeIfAbsent(list, l -> l.lines().skip(1).map(RecordNumber::of).toList());
+            }
+            return address;
+        }
+
+        /** `Addresses::numbers_at`: the binary items of `size` bytes which begin at an address, of all records which were noted in its storage. */
+        static java.util.List<RecordNumber> numbersAt(long address, int size) {
+            java.util.List<RecordNumber> out = new ArrayList<>();
+            Long first = pieceWith(address);
+            if (first != null) {
+                numbers.subMap(first, true, address, true).forEach((record, lists) -> lists.values().forEach(all ->
+                        all.stream().filter(n -> n.size() == size && n.isAt(address - record)).forEach(out::add)));
+            }
+            return out;
+        }
+
+        /** Where the piece of storage begins which has this address; null without one. */
+        private static Long pieceWith(long address) {
+            var found = pieces.floorEntry(address);
+            return found == null || Long.compareUnsigned(address - found.getKey(), found.getValue().size()) >= 0 ? null : found.getKey();
         }
 
         /** The addresses which `size` bytes take, with at least 16 after them which are not used. */
@@ -7171,6 +7259,7 @@ final class Cobol {
                     continue;
                 }
                 i.remove();
+                numbers.subMap(p.first(), true, p.first() + p.size(), true).clear();
                 // With pointers of 8 bytes the unused ones do not come to an end.
                 if (limit != Long.MAX_VALUE && p.first() < limit) {
                     isGone(new long[] {p.first(), p.first() + withGap(p.size())});
@@ -7278,6 +7367,27 @@ final class Cobol {
         CHARACTERS,
         /** [MF] A MOVE to an item which starts within the characters, for which there is BYTE-MODE-MOVE. */
         BYTE_MODE
+    }
+
+    /**
+     * What {@code question} asks about a pair of operands, or false if one of them is not there: it has no address, or a subscript or a part is
+     * out of range. Such an operand shares nothing. What uses it ends the run, if the statement comes to it.
+     */
+    static boolean ifThere(java.util.function.BooleanSupplier question) {
+        try {
+            return question.getAsBoolean();
+        } catch (IllegalStateException | IndexOutOfBoundsException | IllegalArgumentException | ArithmeticException e) {
+            return false;
+        }
+    }
+
+    /** The number which tells where such an operand is, for a question which comes later; any, if it is not there, as that question does not come then. */
+    static int numberIfThere(java.util.function.IntSupplier number) {
+        try {
+            return number.getAsInt();
+        } catch (IllegalStateException | IndexOutOfBoundsException | IllegalArgumentException | ArithmeticException e) {
+            return Integer.MIN_VALUE;
+        }
     }
 
     /** Whether two operands share a byte and that is not allowed. The second one starts so far after the first one. */

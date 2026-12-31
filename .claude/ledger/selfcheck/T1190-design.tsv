@@ -1,0 +1,37 @@
+# T1190, branch t1193-forms. Logs: selfcheck/T1190-logs
+reader	P6: one place, semantics pro_cobol.rs, beside the refusal of COPY: run, compiled, Java, check and lint read p.refused. ir/src/sql.rs has no rule on JUSTIFIED but in varchar	crates/cobaltite-semantics/src/pro_cobol.rs:110
+reader	P3: the clause is the node justifiedClause of the own entry with copy_of empty, not DataItem::justified, which a type hands down; so no comment, literal or name can be taken for it	crates/cobaltite-semantics/src/build.rs:2421
+reader	R6: the graph is made alike with 11.2 and 12.1, and tells no refusal, also not that of COPY	selfcheck/T1190-logs/design-graph.log
+valid	P4, P5, R4: each program again by check, run and java in MF, IBM and GC, and in the 11 releases; the matrix is written from the log by a script, what was not run says "not tried"; compiled was not tried	selfcheck/T1190-logs/design-runs.log selfcheck/T1190-matrix.tsv
+refusal	P7, R1: filled items: text, full length, empty, NULL, no row, NULL behind a text; SELECT, FETCH, a table, a group, a block; MF, IBM, GC, and MF in every release from 8.0.5 on	selfcheck/T1190-logs/design-runs.log
+refusal	R2: sent items: VALUES with four values, WHERE, IN, USING, PREPARE FROM, CONNECT, a table, a group. The answer is given only for the value named in `with`: the program neg finds none for another	selfcheck/T1190-logs/design-runs.log
+refusal	R10 a: no remedy touches or adds an indicator; a block and CALL with that of the program at -1 and 0, and without one, each beside the item itself; the value sent is checked by `with`	selfcheck/T1190-logs/design-runs.log
+refusal	R10 b: what is only read takes PIC X, in a block and CALL too; VARYING with its length (11.2, 6-1) only where the item is filled	selfcheck/T1190-logs/design-runs.log
+refusal	R10, more of this kind, found by running the item itself beside each remedy: a NULL kept the text of A (PHV-439); an added indicator took -1405 away; the second group overwrote another item at a NULL (PHV-437); CONNECT sent other characters; a cursor reads at OPEN; VAR, ARRAYLEN and the Declare Section name the old item (by reading)	selfcheck/T1190-logs/design-runs.log
+reader	G1, G2: what each node, function and condition of the page holds, read to its end, one line each below	design/procobol-host-variables.md
+reader	is_host_variable: every name below execSQLStatement but those of doCall: with a colon and without, so also the two names of ARRAYLEN, that of VAR, and an SQLDA. The names of AT, FOR, indicators and WITH MAX are in it and are asked	crates/cobaltite-semantics/src/pro_cobol.rs:95 crates/cobaltite-grammars/kg/SQL.kg
+reader	is_declaration: 8 statements, DECLARE CURSOR with its query among them. Not used	crates/cobaltite-semantics/src/pro_cobol.rs:453
+reader	varStatement: VAR name (IS externalDataType [parameters] [CONVBUFSZ] | CONVBUFSZ). As a use: neither form is one. As a type: only with externalDataType (R13)	crates/cobaltite-grammars/kg/SQL.kg:2703 selfcheck/T1190-logs/design-runs.log
+reader	arraylenStatement: ARRAYLEN table (dimension) [EXECUTE], two names, no value used	crates/cobaltite-grammars/kg/SQL.kg:2751
+reader	descriptorName: a name with a colon, one without, or a literal, in ten places: parameterList, fetchUsingDescriptor, prepareInto, describeInto, describeOracle, describeUsing, ALLOCATE, DEALLOCATE, GET and SET DESCRIPTOR (R11). For Pro*COBOL the lowering takes one without a colon for an SQLDA, and in DESCRIBE ... INTO both: INTO :SEL runs today	crates/cobaltite-grammars/kg/SQL.kg:1189 crates/cobaltite-ir/src/sql.rs:4243 selfcheck/T1190-logs/design-runs.log
+reader	external_for: the program of the statement and those around it (outwards), not contained ones (R12)	crates/cobaltite-ir/src/sql.rs:2592 crates/cobaltite-ir/src/nested.rs:45 selfcheck/T1190-logs/design-runs.log
+reader	is_varying of texts.rs and varchar of sql.rs: two items; those of PIC X VARYING, or both of level 49 in a group up to level 48 with VARCHAR=YES. varchar then asks for a number and a text, and refuses others by itself	crates/cobaltite-semantics/src/texts.rs:122 crates/cobaltite-ir/src/sql.rs:3141
+reader	copy_of: set for each item copied by TYPE, USAGE of a type and SAME AS, at every depth, not for the item which has the type	crates/cobaltite-semantics/src/build.rs:1941
+reader	redefines: the item which has the clause, not one in it; the items of a group in a group are not asked, as such a group is refused. justifiedClause: (JUSTIFIED | JUST) [RIGHT], in data and screen entries alone	crates/cobaltite-ir/src/sql.rs:3464 crates/cobaltite-grammars/kg/Cobol.kg:3646
+reader	release_of: 800 for 8.0.5, 801 for 8.1.5 to 8.1.7, 108 for 1.8, 2600 without a version (B6)	crates/cobaltite-rules/src/oracle.rs:144
+told	B1 to B3: FETCH of a table, PHV-436; RTRIM for a CHAR column; CALL in PHV-435	selfcheck/T1190-guide.md
+claim	P2, R5: PCB-00214 in the books of 8.0.5, 8.1.5 to 8.1.7, 9.0, 9.2, 10.2 and 11.2, each named in its message; 10.1 and 11.1 inferred, PHV-438; bug 9266470 from 12.1 on	studies/T1190.md
+claim	P12: groups 11.2, 4-17; 1.8: Oracle7 Server Messages 7.3, chapter 4, no message	studies/T1190.md
+claim	R3: level 49 with JUST at its text is refused today, "not supported: A", without JUST it runs: PHV-429	selfcheck/T1190-logs/design-runs.log
+when	P1: 800 <= release < 1201 and Pro*COBOL; 1.8, 12.1 and no version: PHV-421, 422	design/procobol-host-variables.md
+when	R7: a type and a level 66 are ours, said so on the page and in PHV-426	design/procobol-host-variables.md
+told	P11, R8: sqlca.md 196 and 219, other-results.md, evidence/sql.md, the version table: whole texts in en, zh and ja	selfcheck/T1190-guide.md
+told	P9: PHV-137 keeps its value and its test; with the code its source gets the release note	design/cases/procobol-host-variables.tsv
+control	upper border: PHV-421; lower: PHV-422; own entry: PHV-426; redefinition in the group: PHV-426; VARCHAR: PHV-429; COPY or REPLACE first: PHV-431; declaration: PHV-432; once in a source: PHV-433	design/cases/procobol-host-variables.tsv
+question	R9: VAR alone is no use, PHV-432; GLOBAL in a contained program, PHV-433; both run today	selfcheck/T1190-logs/design-runs.log
+question	P8: two refusals of one entry: the one of COPY or USR013 alone: PHV-431	design/cases/procobol-host-variables.tsv
+question	P10: PCB-00216 and 00218 are not in this task; no program of the guides has JUSTIFIED (grep of the texts of 8.0.5 to 26: none)	studies/T1190.md
+cause	The remedy was run for one value and one direction, and the matrix was filled by hand. Now values x direction x form are a script, and the matrix comes from its log	selfcheck/T1190-logs/design-runs.log
+cause	A remedy was judged by what it gives and not by what it changes. Now each is run beside the item itself, with the indicator of the program at -1, at 0 and without one	selfcheck/T1190-logs/design-runs.log
+cause	Rules were given by the name of a function of the code, without reading what it holds. Now the page names the nodes, and each list was read and tried	selfcheck/T1190-logs/design-runs.log
+cause	R11 to R13: an exemption was named by a node or function which holds more than was meant. Now each is written with what it holds, and each part of it which goes the other way has a program	selfcheck/T1190-logs/design-runs.log

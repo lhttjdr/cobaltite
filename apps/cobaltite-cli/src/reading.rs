@@ -2,7 +2,7 @@
 //! by the settings of the project for that file (docs/using/gui-features.md), and the settings of the linter
 //! for it (docs/using/lint.md).
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::sync::Arc;
 
 use cobaltite_api::{ParserSettings, SqlPrecompiler};
@@ -39,13 +39,13 @@ pub struct Read {
     pub is_copybook: bool,
 }
 
-/// Whether a file is a copybook as the parser and the list of the files of a project have it ([`Project::files`]): by its
-/// extension, or in a folder of copybooks without a PROGRAM-ID.
-fn is_copybook<'a>(file: &Path, folders: impl IntoIterator<Item = &'a Path>) -> bool {
-    let whole = |p: &Path| std::fs::canonicalize(p).unwrap_or_else(|_| p.to_path_buf());
-    let folder = || file.parent().map(|f| whole(if f.as_os_str().is_empty() { Path::new(".") } else { f }));
-    cobaltite_cobol::CobolFiles::with_current(|f| f.is_copybook_file(file))
-        || folder().is_some_and(|here| folders.into_iter().any(|f| whole(f) == here)) && !cobaltite_core::util::is_program(file)
+/// Whether a file which was read with the options is a copybook which cannot be read alone: no fault (HRLHLHCOMP02).
+pub fn is_part(o: &Options, file: &Path, results: &ParseResults) -> bool {
+    results.is_only_part && is_copybook(o, file)
+}
+
+pub fn is_copybook(o: &Options, file: &Path) -> bool {
+    session::is_copybook(file, Some(&o.syntax), &o.config.copybook_paths, &o.config.cobcpy, Path::new(""))
 }
 
 /// What went wrong, told, and the exit code.
@@ -186,6 +186,7 @@ impl Reading {
                     rules: o.rules.clone(),
                     initialized: o.syntax.name == "GC",
                     hirdb: o.sql == Some(Precompiler::HiRdb),
+                    db2: o.sql == Some(Precompiler::Db2),
                     pro_cobol: o.sql == Some(Precompiler::Oracle),
                     open_esql: o.sql == Some(Precompiler::OpenEsql),
                     oracle: o.oracle,
@@ -197,7 +198,7 @@ impl Reading {
                     encoding: Some(convert::program_encoding(file, &ParserSettings { encoding: cobaltite_core::util::source_encoding().unwrap_or_default(), ..Default::default() }).map_err(|e| io(e.message))?),
                 };
                 let lint = crate::lint::settings(&[], &[], &[], &o.lint_rules).map_err(|e| Failed(e, 2))?;
-                let is_copybook = is_copybook(file, o.config.copybook_paths.iter().chain(&o.config.cobcpy).map(PathBuf::as_path));
+                let is_copybook = is_copybook(o, file);
                 Ok(Read { results, syntax: o.syntax, strict: o.strict, semantics, lint, storage: crate::unchecked_storage(o), is_copybook })
             }
             Reading::Project(project, session, _) => {
@@ -225,6 +226,7 @@ impl Reading {
                     rules: crate::with_unspecified(session::rules(&settings).map_err(wrong)?, o),
                     initialized: checking.syntax.name == "GC",
                     hirdb: settings.sql == SqlPrecompiler::HiRdb,
+                    db2: settings.sql == SqlPrecompiler::Db2,
                     pro_cobol: settings.sql == SqlPrecompiler::Oracle,
                     open_esql: settings.sql == SqlPrecompiler::OpenEsql,
                     oracle: session::oracle(&settings).map_err(wrong)?,
@@ -236,7 +238,7 @@ impl Reading {
                 };
                 let lint = crate::lint::settings(&project.lint_sources_for(Path::new(&*full)), &project.lint_for(Path::new(&*full)), &project.lint_options_for(Path::new(&*full)), &o.lint_rules).map_err(|e| Failed(e, 2))?;
                 let storage = cobaltite_project::storage_unknown(&settings);
-                let is_copybook = is_copybook(file, settings.copybook_paths.iter().chain(&settings.cobcpy).map(Path::new));
+                let is_copybook = session::is_copybook_of(file, &settings);
                 Ok(Read { results, syntax: checking.syntax, strict: settings.strict, semantics, lint, storage, is_copybook })
             }
         }

@@ -1,0 +1,36 @@
+pool-run: took i-027d94ad73c766d36 (2 other runs there)
+    Finished `test` profile [optimized] target(s) in 0.09s
+     Running unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-java/54131b31aede43d5/out/cobaltite_java-54131b31aede43d5)
+
+running 10 tests
+test areas::tests::assignments ... ok
+test areas::tests::repeated_characters ... ok
+test encoded::tests::decoders_are_those_of_cobaltite_core ... ok
+test names::tests::names ... ok
+test statements::tests::occurrences_from_offsets ... ok
+test wrap::tests::long_lines ... ok
+test files::tests::points_of_objects_are_those_which_the_runtime_asks_for ... ok
+test names::tests::items_have_no_name_of_a_method_of_the_area ... ok
+test texts::tests::long_texts_without_a_period ... ok
+test names::tests::the_runtime_uses_these_of_java_lang ... FAILED
+
+failures:
+
+---- names::tests::the_runtime_uses_these_of_java_lang stdout ----
+
+thread 'names::tests::the_runtime_uses_these_of_java_lang' (752477) panicked at crates/cobaltite-java/src/names.rs:214:9:
+assertion `left == right` failed
+  left: ["ArithmeticException", "AssertionError", "AutoCloseable", "Boolean", "Character", "CharSequence", "Class", "ClassCastException", "ClassNotFoundException", "Comparable", "Double", "Exception", "ExceptionInInitializerError", "Float", "IllegalArgumentException", "IllegalStateException", "IndexOutOfBoundsException", "Integer", "LinkageError", "Long", "Math", "NoSuchFieldException", "NoSuchMethodException", "Number", "NumberFormatException", "Object", "OutOfMemoryError", "Override", "ReflectiveOperationException", "Runtime", "RuntimeException", "Short", "StackTraceElement", "StackWalker", "String", "StringBuilder", "SuppressWarnings", "System", "Thread", "Throwable"]
+ right: ["ArithmeticException", "AssertionError", "AutoCloseable", "Boolean", "Character", "CharSequence", "Class", "ClassCastException", "ClassNotFoundException", "Comparable", "Double", "Exception", "ExceptionInInitializerError", "Float", "IllegalArgumentException", "IllegalStateException", "IndexOutOfBoundsException", "Integer", "LinkageError", "Long", "Math", "Number", "NumberFormatException", "Object", "OutOfMemoryError", "Override", "ReflectiveOperationException", "Runtime", "RuntimeException", "Short", "StackTraceElement", "String", "StringBuilder", "SuppressWarnings", "System", "Thread", "Throwable"]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    names::tests::the_runtime_uses_these_of_java_lang
+
+test result: FAILED. 9 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+error: test failed, to rerun pass `-p cobaltite-java --lib`
+error: 1 target failed:
+    `-p cobaltite-java --lib`
+pool-run: sccache: Compile requests 0 Cache hits 0 Cache misses 0 Non-cacheable calls 0 

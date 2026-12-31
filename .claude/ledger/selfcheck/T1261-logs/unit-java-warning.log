@@ -1,0 +1,365 @@
+pool-run: no place for a run on any machine; waiting
+pool-run: running now
+pool-run: took i-0bdd70cc7698a390e (4 other runs there)
+=== data_cases
+    Finished `test` profile [optimized] target(s) in 0.12s
+     Running tests/data_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/d0f0d6e191a39988/out/data_cases-d0f0d6e191a39988)
+
+running 6 tests
+test rows_and_programs ... ok
+    Finished `dev` profile [optimized] target(s) in 0.11s
+test dialect_rm_and_the_number_of_a_group_hrlhlhdrmf01u909 ... ok
+test a_rule_file_with_group_bytes_hrlhlhpdf40q ... ok
+test usage_bytes_cases ... ok
+test a_rule_file_without_group_bytes_hrlhlhpdf40q ... ok
+test guide_on_the_number_of_a_group_lrm_p141_hrlhlhdrmf01u909 ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 39 filtered out; finished in 14.88s
+
+rc=0
+=== semantics rm_dialect
+pool-run: 3 build(s) running (t0948-into t1192-passwords t1194-sql ); waiting
+pool-run: building now
+   Compiling cobaltite-semantics v0.1.0 (/home/ubuntu/src/crates/cobaltite-semantics)
+    Finished `test` profile [optimized] target(s) in 15.52s
+  Executable unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-semantics/8d623a55c956b1ed/out/cobaltite_semantics-8d623a55c956b1ed)
+    Finished `test` profile [optimized] target(s) in 0.10s
+     Running unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-semantics/8d623a55c956b1ed/out/cobaltite_semantics-8d623a55c956b1ed)
+
+running 16 tests
+test rm_dialect_tests::rm_language_implicit_data_names_lrm_p120 ... ok
+test rm_dialect_tests::picture_in_a_comp_1_group_of_gnucobol_cobc_3_2_measured ... ok
+test rm_dialect_tests::octal_literals_in_check_nskd_n6eaypo1irdmhigag ... ok
+test rm_dialect_tests::literals_without_a_character_son1742953227627 ... ok
+test rm_dialect_tests::dialect_rm_level_77_is_no_empty_group_sjz1742952238557 ... ok
+test rm_dialect_tests::dialect_rm_assign_device_words_are_no_data_names_sjz1742952238557 ... ok
+test rm_dialect_tests::procedure_name_same_as_data_name_hrlhlhdrmf01u920 ... ok
+test rm_dialect_tests::odd_hexadecimal_literals_hrlhlhclanu014f001 ... ok
+test rm_dialect_tests::dialect_rm_empty_group_sjz1742952238557 ... ok
+test rm_dialect_tests::dialect_rm_keys_qualified_by_file_rdi1742952335634_sxw1742952255288_xha1742952401834 ... ok
+test rm_dialect_tests::bytes_of_a_group_lrm_p141_hrlhlhdrmf01u909_hrlhlhpdf40q ... ok
+test rm_dialect_tests::dialect_rm_device_types_sjz1742952238557 ... ok
+test rm_dialect_tests::key_qualification_indexed_only_and_no_subscripts_rdi1742952335634_sxw1742952255288_xha1742952401834 ... ok
+test rm_dialect_tests::dialect_rm_implicit_data_names_sjz1742952238557 ... ok
+test rm_dialect_tests::dialect_rm_items_with_the_usage_of_their_group_are_no_empty_groups_sjz1742952238557_lrm_p141_p145 ... ok
+test rm_dialect_tests::comp_1_of_a_group_is_that_of_its_items_lrm_p141_p142 ... ok
+
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 32 filtered out; finished in 0.14s
+
+rc=0
+=== semantics model
+    Finished `test` profile [optimized] target(s) in 0.10s
+     Running tests/model.rs (/home/ubuntu/t/debug/build/cobaltite-semantics/3ca58092156c291c/out/model-3ca58092156c291c)
+
+running 50 tests
+test encodings_of_fujitsu ... ok
+test constants_as_table_sizes ... ok
+test classes_and_properties ... ok
+test nested_programs_see_global_names ... ok
+test methods ... ok
+test groups_and_usages ... ok
+test fujitsu_and_hitachi_boundaries ... ok
+test dynamic_length_items_leave_only_the_offsets_before_them ... ok
+test redefinitions_share_storage ... ok
+test paragraphs_of_the_same_section_go_first ... ok
+test a_hyphen_before_a_parenthesis_is_in_no_name_8_3_1_1 ... ok
+test renames ... ok
+test files_and_records ... ok
+test usage_is_inherited_from_groups ... ok
+test names_which_cics_brings ... ok
+test sql_types_of_db2 ... ok
+test usages_which_tell_their_size ... ok
+test tables ... ok
+test slack_bytes ... ok
+test names_in_statements ... ok
+test only_missing_copybooks_are_gaps ... ok
+test variable_tables_move_what_follows ... ok
+test symbolic_characters ... ok
+test whenever_labels_of_pro_cobol ... ok
+test currency_signs ... ok
+test what_is_not_known_is_not_guessed ... ok
+test gnucobol ... ok
+test varying_strings_of_pro_cobol ... ok
+test fujitsu_slack_bytes_and_bits ... ok
+test micro_focus_bit_items_with_dialect_rm_sjz1742952238557 ... ok
+test variable_tables_of_micro_focus_have_room_for_all ... ok
+test micro_focus_bits_of_an_item_hhpfchperf1k_hhptchptip05 ... ok
+test micro_focus_binary_items_are_smaller ... ok
+test micro_focus_cobol370_procedure_pointers ... ok
+test layout_without_a_platform_wxl1742952461947 ... ok
+test micro_focus_64_bits ... ok
+test names_in_special_places ... ok
+test sql_types_by_precompiler_guid_03f56450_guid_b5be97b5_rno1742952542912 ... ok
+test micro_focus_acusync_untold_guid_363c40c7_hrcdrhcdir83 ... ok
+test sql_types_of_openesql_szi1742952543271_to_iht1742952544101_dbdtyp ... ok
+test micro_focus_sync_with_ibmcomp ... ok
+test micro_focus_long_binaries_hrlhlhclanu935_hrlhlhclanu943 ... ok
+test micro_focus_comp_6_hrcdrhcdir21 ... ok
+test micro_focus_sync_is_documentary_by_default ... ok
+test micro_focus_acusync_guid_363c40c7 ... ok
+test micro_focus_mfsync_hrcdrhcdir83 ... ok
+test micro_focus_bit_items_hhpfchperf1k_hrlhlhpdf40v ... ok
+test micro_focus_ibmcomp_raises_given_bytes_hrlhlhpdf40q ... ok
+test micro_focus_dialect_rm_sync_on_even_bytes_sjz1742952238557 ... ok
+test micro_focus_dialect_rm_binary_sizes_sjz1742952238557 ... ok
+
+test result: ok. 50 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.77s
+
+rc=0
+=== interp dialect_rm
+    Finished `test` profile [optimized] target(s) in 0.11s
+     Running tests/micro_focus_dialects.rs (/home/ubuntu/t/debug/build/cobaltite-interp/c6b4d5fb99638f84/out/micro_focus_dialects-c6b4d5fb99638f84)
+
+running 4 tests
+test dialect_rm_sync_refused_sjz1742952238557 ... ok
+test dialect_rm_storage_sjz1742952238557 ... ok
+test dialect_rm_sync_filler_is_the_point_udt050_sjz1742952238557 ... ok
+test dialect_rm_by_version_guid_ffb75d4d_sjz1742952238557 ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 28 filtered out; finished in 0.22s
+
+rc=0
+=== java micro_focus rm
+pool-run: waiting for a place to build (others wait too)
+pool-run: building now
+   Compiling serde_json v1.0.157
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+    Finished `test` profile [optimized] target(s) in 41.44s
+  Executable tests/micro_focus.rs (/home/ubuntu/t/debug/build/cobaltite-java/e3f7bdf88e249c3f/out/micro_focus-e3f7bdf88e249c3f)
+    Finished `test` profile [optimized] target(s) in 0.17s
+     Running tests/micro_focus.rs (/home/ubuntu/t/debug/build/cobaltite-java/e3f7bdf88e249c3f/out/micro_focus-e3f7bdf88e249c3f)
+
+running 14 tests
+test platform_named_in_refusals ... ok
+test dialect_rm_refused_guid_ffb75d4d_sjz1742952238557 ... ok
+test perform_type_hrcdrhcdir53 ... FAILED
+test perform_type_left_within_another_hrcdrhcdir53 ... FAILED
+test lines_without_platform_refused_bkfhfhorgss005 ... FAILED
+test rm ... FAILED
+test level_78_in_normal_order_chq1747658133654 ... FAILED
+test line_ends_by_the_platform_bkfhfhorgss005 ... FAILED
+test assign_printer_default_is_lpt1_on_unix_bkcgcgrmcis002f004 ... FAILED
+test dialect_rm_storage_sjz1742952238557 ... FAILED
+test division_by_zero_is_undefined_z6vc1bssrisd7rmaxrbz4a has been running for over 60 seconds
+test filetype_21_guid_8f9acee9_nip1742952235334_bkcgcgrmscs003 has been running for over 60 seconds
+test perform_varying_return_code_of_a_size_not_told_hrcdrhcdir5s has been running for over 60 seconds
+test rm_file_errors has been running for over 60 seconds
+test rm_file_errors ... FAILED
+test division_by_zero_is_undefined_z6vc1bssrisd7rmaxrbz4a ... FAILED
+test filetype_21_guid_8f9acee9_nip1742952235334_bkcgcgrmscs003 ... FAILED
+test perform_varying_return_code_of_a_size_not_told_hrcdrhcdir5s ... FAILED
+
+failures:
+
+---- perform_type_hrcdrhcdir53 stdout ----
+
+thread 'perform_type_hrcdrhcdir53' (2032940) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-2032919:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- perform_type_left_within_another_hrcdrhcdir53 stdout ----
+
+thread 'perform_type_left_within_another_hrcdrhcdir53' (2032941) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-2032919:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- lines_without_platform_refused_bkfhfhorgss005 stdout ----
+
+thread 'lines_without_platform_refused_bkfhfhorgss005' (2032936) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-2032919:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- rm stdout ----
+
+thread 'rm' (2032950) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-2032919:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- level_78_in_normal_order_chq1747658133654 stdout ----
+
+thread 'level_78_in_normal_order_chq1747658133654' (2032934) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-2032919:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- line_ends_by_the_platform_bkfhfhorgss005 stdout ----
+
+thread 'line_ends_by_the_platform_bkfhfhorgss005' (2032935) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-2032919:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- assign_printer_default_is_lpt1_on_unix_bkcgcgrmcis002f004 stdout ----
+
+thread 'assign_printer_default_is_lpt1_on_unix_bkcgcgrmcis002f004' (2032929) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-2032919:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- dialect_rm_storage_sjz1742952238557 stdout ----
+
+thread 'dialect_rm_storage_sjz1742952238557' (2032931) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-2032919:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- rm_file_errors stdout ----
+
+thread 'rm_file_errors' (2032951) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-2032919:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- division_by_zero_is_undefined_z6vc1bssrisd7rmaxrbz4a stdout ----
+
+thread 'division_by_zero_is_undefined_z6vc1bssrisd7rmaxrbz4a' (2032932) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-2032919:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- filetype_21_guid_8f9acee9_nip1742952235334_bkcgcgrmscs003 stdout ----
+
+thread 'filetype_21_guid_8f9acee9_nip1742952235334_bkcgcgrmscs003' (2032933) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-2032919:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- perform_varying_return_code_of_a_size_not_told_hrcdrhcdir5s stdout ----
+
+thread 'perform_varying_return_code_of_a_size_not_told_hrcdrhcdir5s' (2032943) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-2032919:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+
+failures:
+    assign_printer_default_is_lpt1_on_unix_bkcgcgrmcis002f004
+    dialect_rm_storage_sjz1742952238557
+    division_by_zero_is_undefined_z6vc1bssrisd7rmaxrbz4a
+    filetype_21_guid_8f9acee9_nip1742952235334_bkcgcgrmscs003
+    level_78_in_normal_order_chq1747658133654
+    line_ends_by_the_platform_bkfhfhorgss005
+    lines_without_platform_refused_bkfhfhorgss005
+    perform_type_hrcdrhcdir53
+    perform_type_left_within_another_hrcdrhcdir53
+    perform_varying_return_code_of_a_size_not_told_hrcdrhcdir5s
+    rm
+    rm_file_errors
+
+test result: FAILED. 2 passed; 12 failed; 0 ignored; 0 measured; 152 filtered out; finished in 82.43s
+
+error: test failed, to rerun pass `-p cobaltite-java --test micro_focus`
+error: 1 target failed:
+    `-p cobaltite-java --test micro_focus`
+rc=101
+=== graph layout_of_dialect_rm
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 12.64s
+  Executable tests/graph.rs (/home/ubuntu/t/debug/build/cobaltite-cli/b5d369b88385c86f/out/graph-b5d369b88385c86f)
+    Finished `test` profile [optimized] target(s) in 0.22s
+     Running tests/graph.rs (/home/ubuntu/t/debug/build/cobaltite-cli/b5d369b88385c86f/out/graph-b5d369b88385c86f)
+
+running 1 test
+test layout_of_dialect_rm_sjz1742952238557 ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 106 filtered out; finished in 0.41s
+
+rc=0
+=== rules files bytes_of_a_group
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+    Finished `test` profile [optimized] target(s) in 2.47s
+  Executable tests/files.rs (/home/ubuntu/t/debug/build/cobaltite-rules/a0e0d747339be877/out/files-a0e0d747339be877)
+    Finished `test` profile [optimized] target(s) in 0.16s
+     Running tests/files.rs (/home/ubuntu/t/debug/build/cobaltite-rules/a0e0d747339be877/out/files-a0e0d747339be877)
+
+running 1 test
+test bytes_of_a_group_hrlhlhpdf40q_lrm_p141 ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 30 filtered out; finished in 0.07s
+
+rc=0
+=== options dump full
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+    Finished `test` profile [optimized] target(s) in 20.35s
+  Executable unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-rules/77c77d91d523fb8b/out/cobaltite_rules-77c77d91d523fb8b)
+    Finished `test` profile [optimized] target(s) in 0.12s
+     Running unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-rules/77c77d91d523fb8b/out/cobaltite_rules-77c77d91d523fb8b)
+
+running 7 tests
+test options::dump::storage_of_fujitsu_is_checked_at_10_2_b1wd_1361_03z0 ... ok
+test options::dump::settings_and_codes_of_the_file_are_known ... ok
+test options::dump::sees_record_locks_by_version_hrflrhexfh1w ... ok
+test options::dump::prototypes_are_no_programs_with_micro_focus_hrlhlhpdf601 ... ok
+test options::dump::locks_files_with_micro_focus_hrlhlhpdf209 ... ok
+test options::dump::lists_of_options_are_whole ... ok
+test options::dump::options_do_what_they_did ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 171 filtered out; finished in 52.39s
+
+rc=0
+pool-run: sccache: Compile requests 7 Cache hits 1 Cache misses 1 Non-cacheable calls 5 

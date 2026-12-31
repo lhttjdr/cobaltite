@@ -100,6 +100,27 @@ fn test_cases_which_pass() {
     assert_eq!(p.test(&["-testcase:@list.txt", "suite.cbl"]).0, 42);
 }
 
+/// `cobaltite test` names the rules which are only assumed as `run` does, by what the suite uses: GOBACK RETURNING gives a number in the order of the
+/// machine (HRLHLHPDF804), and DISPLAY of COMP is in no manual (HRLHLHPDF80D). `$set case` settles the names (HRCDRHCDIR1R).
+#[test]
+fn assumed_rules_are_told_for_a_suite() {
+    let p = Place::new("assumed");
+    p.write("machine.toml", "format = 1\nname = 'machine'\nextends = ['MF']\n[run]\nbyte-order = 'little-endian'\n");
+    let note = "What the program does may depend on rules which are only assumed: ";
+    for (options, statement, told) in [
+        (&["suite.cbl"][..], "display 'x'", "run.byte-order"),
+        (&["suite.cbl"], "display c", "run.byte-order, run.display-numbers"),
+        (&["--rules", "machine.toml", "suite.cbl"], "display c", "run.display-numbers"),
+        (&["--rules", "machine.toml", "suite.cbl"], "display 'x'", ""),
+    ] {
+        let source = suite(&format!("entry MFU-TC-PREFIX & \"One\".\n{statement}\ngoback returning MFU-PASS-RETURN-CODE."));
+        p.write("suite.cbl", &source.replace("01 n pic 9 value 0.", "01 n pic 9 value 0.\n       01 c pic s9(4) comp value 1."));
+        let (code, _, err) = p.test(options);
+        let expected = if told.is_empty() { String::new() } else { format!("{note}{told}\n") };
+        assert_eq!((code, err.as_str()), (0, expected.as_str()), "{options:?} {statement}");
+    }
+}
+
 /// `test --java` starts javac and java without the performance file of the JVM, whose warning ("Cannot use file /tmp/hsperfdata_...") would be in the output of the
 /// suite. Both show their flags here, as JAVA_TOOL_OPTIONS asks them to.
 #[test]
@@ -395,7 +416,8 @@ fn length_of_a_message_comp_unpacked_not_valid_udi016_guid_7412461d() {
 
 /// MLM-131, MLM-132 and MLM-139 of design/cases/mf-library-memory.tsv: the routines for unit tests need the bytes of the message which they
 /// read, up to the length (GUID-4F11D926, GUID-7412461D) or to x"00" (GUID-E42A30E9, GUID-655B7E7E), and the length whole; what CBL_ALLOC_MEM
-/// gave (HRCLRHCALL1B), and the buffer after flags 128 of CBL_READ_FILE (HRCLRHCALL3K), are not known. In all three ways. The suite is a called
+/// gave (HRCLRHCALL1B), and the details of a missing file after CBL_CHECK_FILE_EXIST (HRCLRHCALL1I), are not known; the buffer after flags 128
+/// of CBL_READ_FILE is as before (HRCLRHCALL3K, MLB-020). In all three ways. The suite is a called
 /// program, whose record of LINKAGE Java keeps only with STICKY-LINKAGE (HRCDRHCDIR6S).
 #[test]
 fn messages_in_memory_which_is_not_filled_hrclrhcall1b_guid_4f11d926() {
@@ -404,9 +426,10 @@ fn messages_in_memory_which_is_not_filled_hrclrhcall1b_guid_4f11d926() {
         Err(why) => return eprintln!("Skipped: {why}."),
     };
     let memory = "call \"CBL_ALLOC_MEM\" using p by value 64 0\nset address of g to p\nmove \"abcd\" to a(1:4)\n";
-    let size = "call \"CBL_CREATE_FILE\" using nm acc z z h\nmove 128 to z\ncall \"CBL_READ_FILE\" using h off cnt z buf\n";
+    let size = "call \"CBL_CREATE_FILE\" using nm acc z z h\nmove 4 to blen\nmove 128 to z\ncall \"CBL_READ_FILE\" using h off cnt z buf\nmove 0 to z\ncall \"CBL_CLOSE_FILE\" using h\n";
+    let details = "call \"CBL_CHECK_FILE_EXIST\" using \"none\" buf\n";
     let unknown = "memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B)";
-    let cases: [(&str, &str, &str, Result<&str, &str>); 10] = [
+    let cases: [(&str, &str, &str, Result<&str, &str>); 12] = [
         ("Four", memory, "\"MFU_ASSERT_FAIL\" using by reference a by value 4", Ok("abcd")),
         ("Five", memory, "\"MFU_ASSERT_FAIL\" using by reference a by value 5", Err(unknown)),
         ("Length", memory, "\"MFU_ASSERT_FAIL\" using by reference a by value len", Err(unknown)),
@@ -417,21 +440,23 @@ fn messages_in_memory_which_is_not_filled_hrclrhcall1b_guid_4f11d926() {
         ("NoNull", memory, "\"MFU_ASSERT_FAIL_Z\" using by reference a", Err(unknown)),
         ("MsgNull", memory, "\"MFUFMSGZ\" using by reference a", Ok("abcd")),
         ("MsgNoNull", memory, "\"MFUFMSGZ\" using by reference a", Err(unknown)),
+        ("Kept", size, "\"MFU_ASSERT_FAIL\" using by reference \"abcd\" by value blen", Ok("abcd")),
+        ("MsgKept", size, "\"MFUFMSG\" using by reference \"abcd\" by value blen", Ok("abcd")),
     ];
     // A point which is refused ends the suite, so each of these is one of its own.
-    let refused = [("Buffer", "MFU_ASSERT_FAIL"), ("MsgBuffer", "MFUFMSG")].map(|(name, routine)| (name, format!("\"{routine}\" using by reference \"abcd\" by value blen")));
+    let refused = [("Details", "MFU_ASSERT_FAIL"), ("MsgDetails", "MFUFMSG")].map(|(name, routine)| (name, format!("\"{routine}\" using by reference \"abcd\" by value blen")));
     let entry = |(name, before, call, ends): &(&str, &str, &str, Result<&str, &str>)| {
         let null = if ends.is_ok() && name.ends_with("Null") { "move x\"00\" to a(5:1)\n" } else { "" };
         format!("entry MFU-TC-PREFIX & \"{name}\".\n{before}{null}call {call}\ngoback.\n")
     };
     let data = "01 p pointer.\n       01 nm pic x(20) value \"a.dat\".\n       01 acc pic x comp-x value 3.\n       01 z pic x comp-x value 0.\n       \
                 01 h pic x(4) comp-5 value 0.\n       01 off pic x(8) comp-x value 0.\n       01 cnt pic x(4) comp-x value 4.\n       01 buf.\n       \
-                03 blen pic x(4) comp-5.\n       linkage section.\n       01 g.\n       03 a pic x(32).\n       03 len pic x(4) comp-5.";
+                03 blen pic x(4) comp-5.\n       03 pic x(12).\n       linkage section.\n       01 g.\n       03 a pic x(32).\n       03 len pic x(4) comp-5.";
     let whole = |entries: &str| suite(entries).replacen("$set case", "$set case sticky-linkage\"2\"", 1).replacen("01 n pic 9 value 0.", data, 1);
     let p = Place::new("messages-in-memory");
     p.write("suite.cbl", &whole(&cases.iter().map(entry).collect::<String>()));
     for (name, call) in &refused {
-        p.write(&format!("{name}.cbl"), &whole(&entry(&(name, size, call, Err("")))));
+        p.write(&format!("{name}.cbl"), &whole(&entry(&(name, details, call, Err("")))));
     }
     let mut compiled = vec!["--compiled"];
     compiled.extend(options.iter().map(String::as_str));
@@ -439,7 +464,7 @@ fn messages_in_memory_which_is_not_filled_hrclrhcall1b_guid_4f11d926() {
         for (name, _) in &refused {
             let (code, out, err) = p.test(&[how, &["-report:noprintfile", &format!("{name}.cbl")]].concat());
             let told = format!("{out}{err}");
-            assert!(code == 42 && told.contains(&format!("MFUT_{name}: ")) && told.contains("CBL_READ_FILE") && told.contains("(UCA052 "), "{name}, {how:?}: {code} {told}");
+            assert!(code == 42 && told.contains(&format!("MFUT_{name}: ")) && told.contains("CBL_CHECK_FILE_EXIST") && told.contains("(UCA059 "), "{name}, {how:?}: {code} {told}");
         }
         let (code, out, err) = p.test(&[how, &["-report:noprintfile", "suite.cbl"]].concat());
         // What is told of a test case: the lines up to that of the next one.

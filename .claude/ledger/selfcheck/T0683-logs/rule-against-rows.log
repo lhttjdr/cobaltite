@@ -1,0 +1,314 @@
+# T0683 design slice A, round 2: rows MLF-120 to MLF-123 and the controls against the restricted rule
+# Rule trialed: /tmp/t0683/kg/Cobol.kg = the worktree Cobol.kg with the identificationDivision group of
+# programDefinition having a leading-COPY branch: (copyStatement)+, %not guards for call/program/function
+# prototype paragraphs (with optional header), and an inner %notempty around the existing items; the old
+# alternative %notempty (items) unchanged. Read by the debug cobaltite through --grammars.
+# Where the row is an after-change result, this is the rule itself; no model is needed.
+
+=== ROW MLF-120: valid control, copybook found with --preprocess
+--- run --dialect MF --preprocess -I empty mymain_withid_end.cbl
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+HI
+exit: 0
+--- run --dialect MF --preprocess -I empty mymain_end.cbl
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+HI
+exit: 0
+--- run --dialect MF --preprocess -I empty mymain_noid.cbl
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+HI
+exit: 0
+=== ROW MLF-121: MYMAIN shape (COPY then PROGRAM-ID, no IDENTIFICATION DIVISION), COPY not read, fixed rule
+--- check --dialect MF --grammars /tmp/t0683/kg mymain_noid.cbl
+mymain_noid.cbl: preprocessing: COPY "cblproto.cpy". in line 1 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+exit: 0
+--- lint --dialect MF --grammars /tmp/t0683/kg mymain_noid.cbl
+mymain_noid.cbl: preprocessing: COPY "cblproto.cpy". in line 1 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+exit: 0
+--- check --dialect MF --grammars /tmp/t0683/kg --json mymain_noid.cbl
+{"command":"check","diagnostics":[{"id":"check.preprocessing.problem","kind":"preprocessing","position":{"copy":[],"file":"mymain_noid.cbl"},"severity":"warning","text":"COPY \"cblproto.cpy\". in line 1 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false"}],"exit":0,"files":["mymain_noid.cbl"],"summary":{"errors":0,"infos":0,"warnings":1},"version":1}
+exit: 0
+--- check --dialect MF --grammars /tmp/t0683/kg --json --for run,compile,java mymain_noid.cbl
+{"command":"check","diagnostics":[{"id":"check.preprocessing.problem","kind":"preprocessing","position":{"copy":[],"file":"mymain_noid.cbl"},"severity":"warning","text":"COPY \"cblproto.cpy\". in line 1 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false"},{"id":"run.program.not-executable","kind":"not-executable","position":{"column":8,"copy":[],"file":"mymain_noid.cbl","line":1},"refused_by":["run","compile","java"],"severity":"error","text":"something is missing here: COPY \"cblproto.cpy\". (its text is not in the program: copybooks are read with --preprocess, or in a project without expand = false; where they are read, another message tells why this one was not taken)"}],"exit":1,"files":["mymain_noid.cbl"],"for":{"compile":{"complete":false,"refused":1,"withheld":0},"java":{"complete":false,"refused":1,"withheld":0},"run":{"complete":false,"refused":1,"withheld":0}},"summary":{"errors":1,"infos":0,"warnings":1},"version":1}
+exit: 1
+--- run --dialect MF --grammars /tmp/t0683/kg mymain_noid.cbl
+mymain_noid.cbl:1:8: something is missing here: COPY "cblproto.cpy". (its text is not in the program: copybooks are read with --preprocess, or in a project without expand = false; where they are read, another message tells why this one was not taken)
+exit: 1
+--- format --dialect MF --grammars /tmp/t0683/kg --check mymain_noid.cbl
+1 files, 0 would be changed, 0 not formatted
+exit: 0
+--- check --dialect MF --grammars /tmp/t0683/kg --free-format free.cbl
+free.cbl: preprocessing: COPY "cblproto.cpy". in line 1 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+exit: 0
+--- check --dialect MF --grammars /tmp/t0683/kg two.cbl
+two.cbl: preprocessing: COPY A. in line 1 and 1 more statement of COPY, REPLACE or EXEC SQL INCLUDE were not read, so what they bring in is not known here: give --preprocess, or in a project remove expand = false
+exit: 0
+--- check --dialect MF --grammars /tmp/t0683/kg directive.cbl
+directive.cbl: preprocessing: COPY A. in line 1 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+exit: 0
+--- check --dialect MF --grammars /tmp/t0683/kg comment.cbl
+comment.cbl: preprocessing: COPY A. in line 1 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+exit: 0
+--- check --dialect GC --grammars /tmp/t0683/kg mymain_noid.cbl
+mymain_noid.cbl: preprocessing: COPY "cblproto.cpy". in line 1 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+exit: 0
+--- check --dialect IBM --grammars /tmp/t0683/kg mymain_noid.cbl
+mymain_noid.cbl: preprocessing: COPY "cblproto.cpy". in line 1 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+exit: 0
+=== ROW MLF-122: COPY before IDENTIFICATION DIVISION, fixed rule
+--- check --dialect MF --grammars /tmp/t0683/kg mymain_withid.cbl
+mymain_withid.cbl: preprocessing: COPY "cblproto.cpy". in line 1 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+exit: 0
+--- lint --dialect MF --grammars /tmp/t0683/kg mymain_withid.cbl
+mymain_withid.cbl: preprocessing: COPY "cblproto.cpy". in line 1 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+exit: 0
+--- lint --dialect MF --grammars /tmp/t0683/kg mymain_withid_end.cbl
+mymain_withid_end.cbl: preprocessing: COPY "cblproto.cpy". in line 1 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+exit: 0
+--- run --dialect MF --grammars /tmp/t0683/kg mymain_withid.cbl
+mymain_withid.cbl:1:8: something is missing here: COPY "cblproto.cpy". (its text is not in the program: copybooks are read with --preprocess, or in a project without expand = false; where they are read, another message tells why this one was not taken)
+exit: 1
+=== ROW MLF-123 (controls): fixed rule must leave these as today (see today.log)
+## ENVIRONMENT DIVISION without PROGRAM-ID: same two units, HRLHLHPDFX01
+--- check --dialect MF --grammars /tmp/t0683/kg copyenv.cbl
+copyenv.cbl: preprocessing: COPY MISSING. in line 1 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+/tmp/t0683/probes/copyenv.cbl:2:8: uncertain: not supported: what starts here is not a program, as it has no PROGRAM-ID, and only the first one of a file can have the name of the file (HRLHLHPDFX01)
+exit: 0
+--- lint --dialect MF --grammars /tmp/t0683/kg copyenv.cbl
+copyenv.cbl: preprocessing: COPY MISSING. in line 1 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+/tmp/t0683/probes/copyenv.cbl:2:8: uncertain: not supported: what starts here is not a program, as it has no PROGRAM-ID, and only the first one of a file can have the name of the file (HRLHLHPDFX01)
+/tmp/t0683/probes/copyenv.cbl:5:11: info: data item A is never referenced [DAT010]
+/tmp/t0683/probes/copyenv.cbl:1:8: warning: program COPYENV has no END PROGRAM [SCP002]
+exit: 1
+--- run --dialect MF --grammars /tmp/t0683/kg copyenv.cbl
+copyenv.cbl:1:8: something is missing here: COPY MISSING. (its text is not in the program: copybooks are read with --preprocess, or in a project without expand = false; where they are read, another message tells why this one was not taken)
+copyenv.cbl:2:8: not supported: what starts here is not a program, as it has no PROGRAM-ID, and only the first one of a file can have the name of the file (HRLHLHPDFX01)
+exit: 1
+## ENVIRONMENT DIVISION then PROGRAM-ID M: still HRLHLHPDF101
+--- check --dialect MF --grammars /tmp/t0683/kg copyenvpid.cbl
+copyenvpid.cbl: preprocessing: COPY MISSING. in line 1 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+/tmp/t0683/probes/copyenvpid.cbl:2:8: problem: the text before PROGRAM-ID M is a program of its own without PROGRAM-ID and PROCEDURE DIVISION, which does nothing: the divisions of a source unit are in the order Identification, Environment, Data and Procedure Division (HRLHLHPDF101); write it behind PROGRAM-ID M, each part in the division it belongs to, which is there once
+exit: 1
+--- run --dialect MF --grammars /tmp/t0683/kg copyenvpid.cbl
+copyenvpid.cbl:1:8: something is missing here: COPY MISSING. (its text is not in the program: copybooks are read with --preprocess, or in a project without expand = false; where they are read, another message tells why this one was not taken)
+copyenvpid.cbl:2:8: the text before PROGRAM-ID M is a program of its own without PROGRAM-ID and PROCEDURE DIVISION, which does nothing: the divisions of a source unit are in the order Identification, Environment, Data and Procedure Division (HRLHLHPDF101); write it behind PROGRAM-ID M, each part in the division it belongs to, which is there once
+exit: 1
+## DATA DIVISION, SPECIAL-NAMES, REPLACE, no COPY, COPY inside program
+--- check --dialect MF --grammars /tmp/t0683/kg copydata.cbl
+copydata.cbl: preprocessing: COPY MISSING. in line 1 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+exit: 0
+--- check --dialect MF --grammars /tmp/t0683/kg copyspec.cbl
+copyspec.cbl: preprocessing: COPY MISSING. in line 1 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+exit: 0
+--- check --dialect MF --grammars /tmp/t0683/kg replace_noid.cbl
+replace_noid.cbl: preprocessing: REPLACE ==A== BY ==B==. in line 1 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+exit: 0
+--- check --dialect MF --grammars /tmp/t0683/kg noid.cbl
+
+exit: 0
+--- run --dialect MF --grammars /tmp/t0683/kg noid.cbl
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+HI
+exit: 0
+--- check --dialect MF --grammars /tmp/t0683/kg inside.cbl
+inside.cbl: preprocessing: COPY MISSING. in line 6 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+exit: 0
+## prototypes behind COPY: still refused, ParserKind::Copybook not reached
+--- check --dialect MF --grammars /tmp/t0683/kg proto.cbl
+proto.cbl: preprocessing: COPY MISSING. in line 1 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+/tmp/t0683/probes/proto.cbl:2:8: problem: PROGRAM-ID. P IS EXTERNAL. is not known in the INPUT-OUTPUT SECTION: the grammar skips it
+exit: 1
+--- run --dialect MF --grammars /tmp/t0683/kg proto.cbl
+proto.cbl:2:8: not understood: PROGRAM-ID. P IS EXTERNAL
+proto.cbl:1:8: something is missing here: COPY MISSING. (its text is not in the program: copybooks are read with --preprocess, or in a project without expand = false; where they are read, another message tells why this one was not taken)
+proto.cbl:2:8: something is missing here: PROGRAM-ID
+proto.cbl:2:20: something is missing here: P
+proto.cbl:2:22: something is missing here: IS
+proto.cbl:2:25: something is missing here: EXTERNAL
+proto.cbl:2:8: PROGRAM-ID. P IS EXTERNAL. is not known in the INPUT-OUTPUT SECTION: the grammar skips it
+exit: 1
+--- check --dialect MF --grammars /tmp/t0683/kg /tmp/t0683-review/p_only.cbl
+/tmp/t0683-review/p_only.cbl: preprocessing: COPY MISSING. in line 1 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+/tmp/t0683-review/p_only.cbl:2:8: problem: PROGRAM-ID. P IS EXTERNAL. is not known in the INPUT-OUTPUT SECTION: the grammar skips it
+exit: 1
+--- run --dialect MF --grammars /tmp/t0683/kg /tmp/t0683-review/p_only.cbl
+/tmp/t0683-review/p_only.cbl:2:8: not understood: PROGRAM-ID. P IS EXTERNAL
+/tmp/t0683-review/p_only.cbl:1:8: something is missing here: COPY MISSING. (its text is not in the program: copybooks are read with --preprocess, or in a project without expand = false; where they are read, another message tells why this one was not taken)
+/tmp/t0683-review/p_only.cbl:2:8: something is missing here: PROGRAM-ID
+/tmp/t0683-review/p_only.cbl:2:20: something is missing here: P
+/tmp/t0683-review/p_only.cbl:2:22: something is missing here: IS
+/tmp/t0683-review/p_only.cbl:2:25: something is missing here: EXTERNAL
+/tmp/t0683-review/p_only.cbl:2:8: PROGRAM-ID. P IS EXTERNAL. is not known in the INPUT-OUTPUT SECTION: the grammar skips it
+exit: 1
+--- check --dialect MF --grammars /tmp/t0683/kg /tmp/t0683-review/progt.cbl
+/tmp/t0683-review/progt.cbl: preprocessing: COPY MISSING. in line 1 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+/tmp/t0683-review/progt.cbl:2:8: problem: PROGRAM-ID. P IS PROTOTYPE. is not known in the INPUT-OUTPUT SECTION: the grammar skips it
+exit: 1
+--- run --dialect MF --grammars /tmp/t0683/kg /tmp/t0683-review/progt.cbl
+/tmp/t0683-review/progt.cbl:2:8: not understood: PROGRAM-ID. P IS PROTOTYPE
+/tmp/t0683-review/progt.cbl:1:8: something is missing here: COPY MISSING. (its text is not in the program: copybooks are read with --preprocess, or in a project without expand = false; where they are read, another message tells why this one was not taken)
+/tmp/t0683-review/progt.cbl:2:8: something is missing here: PROGRAM-ID
+/tmp/t0683-review/progt.cbl:2:20: something is missing here: P
+/tmp/t0683-review/progt.cbl:2:22: something is missing here: IS
+/tmp/t0683-review/progt.cbl:2:25: something is missing here: PROTOTYPE
+/tmp/t0683-review/progt.cbl:2:8: PROGRAM-ID. P IS PROTOTYPE. is not known in the INPUT-OUTPUT SECTION: the grammar skips it
+exit: 1
+## COPY then IDENTIFICATION DIVISION then a prototype: today and after the old path already falls back to ParserKind::Copybook; words and exit the same
+--- parse --dialect MF --grammars /tmp/t0683/kg copyidproto.cbl
+copyidproto.cbl: preprocessing: COPY MISSING. in line 1 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+<?xml version='1.0' encoding='UTF-8'?>
+<koopa>
+  <copybook>
+    <t><![CDATA[      ]]></t>
+    <t><![CDATA[ ]]></t>
+    <copyStatement>
+      <t><![CDATA[COPY]]></t>
+      <t><![CDATA[ ]]></t>
+      <textName>
+        <cobolWord>
+          <t><![CDATA[MISSING]]></t>
+exit: 0
+--- check --dialect MF --grammars /tmp/t0683/kg copyidproto.cbl
+copyidproto.cbl: preprocessing: COPY MISSING. in line 1 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+exit: 0
+--- lint --dialect MF --grammars /tmp/t0683/kg copyidproto.cbl
+copyidproto.cbl: preprocessing: COPY MISSING. in line 1 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+exit: 0
+--- run --dialect MF --grammars /tmp/t0683/kg copyidproto.cbl
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+M
+exit: 0
+--- parse --dialect MF --grammars /tmp/t0683/kg copyidprogt.cbl
+copyidprogt.cbl: preprocessing: COPY MISSING. in line 1 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+<?xml version='1.0' encoding='UTF-8'?>
+<koopa>
+  <copybook>
+    <t><![CDATA[      ]]></t>
+    <t><![CDATA[ ]]></t>
+    <copyStatement>
+      <t><![CDATA[COPY]]></t>
+      <t><![CDATA[ ]]></t>
+      <textName>
+        <cobolWord>
+          <t><![CDATA[MISSING]]></t>
+exit: 0
+--- check --dialect MF --grammars /tmp/t0683/kg copyidprogt.cbl
+copyidprogt.cbl: preprocessing: COPY MISSING. in line 1 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+exit: 0
+--- run --dialect MF --grammars /tmp/t0683/kg copyidprogt.cbl
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+M
+exit: 0
+--- run --dialect MF --grammars /tmp/t0683/kg p_id_only.cbl
+p_id_only.cbl:0:0: there is no program, only prototypes, which are never executed (HRLHLHPDF601)
+exit: 1
+--- parse --dialect MF --grammars /tmp/t0683/kg funcproto.cbl
+funcproto.cbl: preprocessing: COPY MISSING. in line 1 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+<?xml version='1.0' encoding='UTF-8'?>
+<koopa>
+  <compilationGroup>
+    <t><![CDATA[      ]]></t>
+    <t><![CDATA[ ]]></t>
+    <sourceUnit>
+      <programDefinition>
+        <environmentDivision>
+          <ioSection>
+            <fileControlParagraph>
+              <fileControlEntry>
+exit: 0
+--- check --dialect MF --grammars /tmp/t0683/kg funcproto.cbl
+funcproto.cbl: preprocessing: COPY MISSING. in line 1 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+/tmp/t0683/probes/funcproto.cbl:3:8: uncertain: not supported yet: the function F1 is a prototype; define the function in front of the program
+exit: 0
+--- lint --dialect MF --grammars /tmp/t0683/kg funcproto.cbl
+funcproto.cbl: preprocessing: COPY MISSING. in line 1 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+/tmp/t0683/probes/funcproto.cbl:3:8: uncertain: not supported yet: the function F1 is a prototype; define the function in front of the program
+/tmp/t0683/probes/funcproto.cbl:1:8: warning: program FUNCPROTO has no END PROGRAM [SCP002]
+exit: 1
+--- run --dialect MF --grammars /tmp/t0683/kg funcproto.cbl
+funcproto.cbl:3:8: not supported yet: the function F1 is a prototype; define the function in front of the program
+exit: 1
+--- parse --dialect MF --grammars /tmp/t0683/kg funcproto_noid.cbl
+funcproto_noid.cbl: preprocessing: COPY MISSING. in line 1 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+<?xml version='1.0' encoding='UTF-8'?>
+<koopa>
+  <compilationGroup>
+    <t><![CDATA[      ]]></t>
+    <t><![CDATA[ ]]></t>
+    <sourceUnit>
+      <programDefinition>
+        <environmentDivision>
+          <ioSection>
+            <fileControlParagraph>
+              <fileControlEntry>
+exit: 0
+--- check --dialect MF --grammars /tmp/t0683/kg funcproto_noid.cbl
+funcproto_noid.cbl: preprocessing: COPY MISSING. in line 1 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+/tmp/t0683/probes/funcproto_noid.cbl:2:8: uncertain: not supported yet: the function F1 is a prototype; define the function in front of the program
+exit: 0
+--- lint --dialect MF --grammars /tmp/t0683/kg funcproto_noid.cbl
+funcproto_noid.cbl: preprocessing: COPY MISSING. in line 1 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+/tmp/t0683/probes/funcproto_noid.cbl:2:8: uncertain: not supported yet: the function F1 is a prototype; define the function in front of the program
+/tmp/t0683/probes/funcproto_noid.cbl:1:8: warning: program FUNCPROTO_NOID has no END PROGRAM [SCP002]
+exit: 1
+--- run --dialect MF --grammars /tmp/t0683/kg funcproto_noid.cbl
+funcproto_noid.cbl:2:8: not supported yet: the function F1 is a prototype; define the function in front of the program
+exit: 1
+## COPY then IDENTIFICATION DIVISION without PROGRAM-ID: fixed, one program named by the file
+--- check --dialect MF --grammars /tmp/t0683/kg id_nopid_copy.cbl
+id_nopid_copy.cbl: preprocessing: COPY MISSING. in line 1 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+exit: 0
+--- lint --dialect MF --grammars /tmp/t0683/kg id_nopid_copy.cbl
+id_nopid_copy.cbl: preprocessing: COPY MISSING. in line 1 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+exit: 0
+--- run --dialect MF --grammars /tmp/t0683/kg id_nopid_copy.cbl
+id_nopid_copy.cbl:1:8: something is missing here: COPY MISSING. (its text is not in the program: copybooks are read with --preprocess, or in a project without expand = false; where they are read, another message tells why this one was not taken)
+exit: 1
+## GC --rules MF on MYMAIN with the fixed rule
+--- check --dialect GC --rules MF --grammars /tmp/t0683/kg mymain_noid.cbl
+mymain_noid.cbl: preprocessing: COPY "cblproto.cpy". in line 1 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+exit: 0
+## COPY alone and a class: same words and exit
+--- check --dialect MF --grammars /tmp/t0683/kg /tmp/t0683-review/bare_copy.cbl
+/tmp/t0683-review/bare_copy.cbl: preprocessing: COPY MISSING. in line 1 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+exit: 0
+--- parse --dialect MF --grammars /tmp/t0683/kg /tmp/t0683-review/bare_copy.cbl
+/tmp/t0683-review/bare_copy.cbl: preprocessing: COPY MISSING. in line 1 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+<?xml version='1.0' encoding='UTF-8'?>
+<koopa>
+  <compilationGroup>
+    <sourceUnit>
+      <programDefinition>
+        <procedureWithoutHeader />
+        <t><![CDATA[      ]]></t>
+        <t><![CDATA[ ]]></t>
+        <sentence>
+          <compilerStatement>
+            <copyStatement>
+exit: 0
+--- check --dialect MF --grammars /tmp/t0683/kg /tmp/t0683-review/copyclass.cbl
+/tmp/t0683-review/copyclass.cbl: preprocessing: COPY MISSING. in line 1 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+exit: 0
+--- lint --dialect MF --grammars /tmp/t0683/kg /tmp/t0683-review/copyclass.cbl
+/tmp/t0683-review/copyclass.cbl: preprocessing: COPY MISSING. in line 1 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+/tmp/t0683-review/copyclass.cbl:1:8: warning: program COPYCLASS has no END PROGRAM [SCP002]
+exit: 1
+--- run --dialect MF --grammars /tmp/t0683/kg /tmp/t0683-review/copyclass.cbl
+/tmp/t0683-review/copyclass.cbl:1:8: something is missing here: COPY MISSING. (its text is not in the program: copybooks are read with --preprocess, or in a project without expand = false; where they are read, another message tells why this one was not taken)
+/tmp/t0683-review/copyclass.cbl:3:18: FOO is not a class in the CLASS-CONTROL paragraph
+exit: 1
+## nested programs: COPY before nested program unchanged; parent with leading COPY reads the parent, nested as without COPY
+--- check --dialect MF --grammars /tmp/t0683/kg nested_copy.cbl
+nested_copy.cbl: preprocessing: COPY MISSING in line 5 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+exit: 0
+--- run --dialect MF --grammars /tmp/t0683/kg nested_copy.cbl
+nested_copy.cbl:5:12: something is missing here: COPY MISSING (its text is not in the program: copybooks are read with --preprocess, or in a project without expand = false; where they are read, another message tells why this one was not taken)
+exit: 1
+--- check --dialect MF --grammars /tmp/t0683/kg nested_main_copy.cbl
+nested_main_copy.cbl: preprocessing: COPY MISSING. in line 1 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+/tmp/t0683/probes/nested_main_copy.cbl:6:8: uncertain: not supported: what starts here is not a program, as it has no PROGRAM-ID, and only the first one of a file can have the name of the file (HRLHLHPDFX01)
+exit: 0
+--- run --dialect MF --grammars /tmp/t0683/kg nested_main_copy.cbl
+nested_main_copy.cbl:1:8: something is missing here: COPY MISSING. (its text is not in the program: copybooks are read with --preprocess, or in a project without expand = false; where they are read, another message tells why this one was not taken)
+nested_main_copy.cbl:6:8: not supported: what starts here is not a program, as it has no PROGRAM-ID, and only the first one of a file can have the name of the file (HRLHLHPDFX01)
+exit: 1

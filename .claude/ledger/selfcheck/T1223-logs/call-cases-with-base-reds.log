@@ -1,0 +1,251 @@
+pool-run: took i-027d94ad73c766d36 (1 other runs there)
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 2.15s
+  Executable tests/check_for.rs (/home/ubuntu/t/debug/build/cobaltite-cli/11131037e3ad6f08/out/check_for-11131037e3ad6f08)
+    Finished `test` profile [optimized] target(s) in 0.11s
+     Running tests/check_for.rs (/home/ubuntu/t/debug/build/cobaltite-cli/11131037e3ad6f08/out/check_for-11131037e3ad6f08)
+
+running 38 tests
+test a_record_whose_address_can_be_kept_ibm_6_4 ... ok
+test accept_time_out_hrlhlhpdf801 ... ok
+test an_error_of_check_is_not_told_twice_udt042_hrlhlhpdf60a ... ok
+test a_refusal_of_all_classes_together_has_its_file_udt058_hrlhlhpdfx06 ... ok
+test programs_with_different_characters_prnals_8_11 ... ok
+test usage_of_for ... ok
+test a_call_refused_at_the_start_uca021_hhmxchmixl19 ... ok
+test a_refusal_of_java_has_its_file ... ok
+test what_follows_is_withheld ... ok
+test native_ebcdic_before_the_run_hrlhlhacha01_hrlhlhpdf205 ... ok
+test data_of_invoke_as_as_the_guide_tells_clintr0k ... ok
+test refusals_of_one_back_end_hrcdrhcdir1z ... ok
+test count_item_behind_a_variable_table_hrlhlhpdf40f ... ok
+test what_only_java_reads_hrlhlhcomp0n ... ok
+test a_program_which_nothing_refuses ... ok
+test trace_on_a_line_of_its_own_hrcdrhcdir71_hrlhlhdebu08_hrlhlhdebu09 ... ok
+test all_refusals_of_a_program_udt042_hrlhlhpdf60a_udt043_hrlhlhpdfc07 ... ok
+test levels_of_a_point_udt042_hrlhlhpdf60a ... ok
+test a_class_with_data_of_another_file_hrlhlhooxt02 ... ok
+test item_twice_in_a_call_as_the_guide_tells_hrlhlhpdf804 ... ok
+test a_number_with_a_subscript_for_odoslide_hrlhlhpdf40f ... ok
+test json_after_a_variable_table_hrlhlhpdf40f ... ok
+test the_example_of_the_page_udt042_hrlhlhpdf60a ... ok
+test names_of_several_programs_hrlhlhclanu008_hrlhlhpdf902_hrlhlhpdfx02 ... ok
+test a_parameter_of_invoke_as_and_an_sqlda_which_is_not_described ... ok
+test storage_beside_an_argument_as_the_guide_tells_hrlhlhexam04 ... ok
+test groups_and_for_of_pro_cobol_4_17_7_13_usq137 ... ok
+test a_program_which_is_called_hrlhlhpdf307 ... ok
+test counts_of_tables_in_check_and_lint_p206_hrlhlhpdf40f ... ok
+test unused_values_as_the_guide_tells ... ok
+test accepted_in_a_file_which_cannot_be_parsed_usq052_guid_776f3add ... ok
+test item_of_cursor_as_the_guide_tells_hrlhlhpdf801 ... ok
+test a_refused_comparison_with_all_gnucobol ... ok
+test accept_from_the_screen_as_the_guide_tells_hrlhlhpdf801_hrlhlhdmso01u909 ... ok
+test a_number_in_the_element_of_its_table_hrlhlhpdf40f ... ok
+test old_contents_of_accept_in_check_and_lint_hrlhlhpdf801_hrlhlhpdf50q_hrlhlhdmso01u909 ... ok
+test contents_of_an_unused_half_byte_are_not_told_uar020_uar027 ... ok
+test on_threads_as_one_after_the_other ... ok
+
+test result: ok. 38 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.41s
+
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 6.13s
+  Executable tests/graph.rs (/home/ubuntu/t/debug/build/cobaltite-cli/b5d369b88385c86f/out/graph-b5d369b88385c86f)
+    Finished `test` profile [optimized] target(s) in 0.11s
+     Running tests/graph.rs (/home/ubuntu/t/debug/build/cobaltite-cli/b5d369b88385c86f/out/graph-b5d369b88385c86f)
+
+running 106 tests
+test arcadedb_applies_an_upper_layer ... ignored, needs ArcadeDB: set COBALTITE_ARCADEDB and COBALTITE_ARCADEDB_IMPORT, see tools/arcadedb-test.sh
+test arcadedb_imports_the_base ... ignored, needs ArcadeDB: set COBALTITE_ARCADEDB and COBALTITE_ARCADEDB_IMPORT, see tools/arcadedb-test.sh
+test call_of_an_entry_of_two_programs_is_ambiguous ... ok
+test at_in_a_name_is_escaped ... ok
+test data ... ok
+test control ... ok
+test cics ... ok
+test calls ... ok
+test definitions_of_a_global_item_in_two_programs ... ok
+test comments_in_commands_of_cics ... ok
+test embedded ... ok
+test contained_programs_of_two_dialects_hrlhlhclanu008 ... ok
+test copybooks_and_routines ... ok
+test group_parameter_of_unknown_size_is_g_question_mark ... ok
+test duplicate_program_ids_get_the_unit ... ok
+test constants_in_condition_names_are_as_literals_hrlhlhclanu014f005 ... ok
+test describe_cursor_in_check_lint_and_graph_elf1742952514882 ... ok
+test coverage_ids_with_a_repeated_name_in_one_file ... ok
+test files ... ok
+test a_column_named_interval ... ok
+test incremental_changed_copybook ... ok
+test control_level ... ok
+test definitions_sets ... ok
+test coverage_ids_of_a_duplicate_id ... ok
+test definitions_ids_with_any_jobs_and_after_an_edit ... ok
+test ids_of_passes_are_unique_hrlhlhdpf602 ... ok
+test incremental_changed_option ... ok
+test columns_of_names_with_white_space ... ok
+test columns_of_merge ... ok
+test incremental_added_program_beside_copybook ... ok
+test calls_of_a_program_behind_text_hrlhlhpdf101 ... ok
+test apply_sql_only_on_request ... ok
+test columns_beside_table_hints ... ok
+test incremental_changed_source ... ok
+test copybook_problems_are_told_with_their_code_place_and_message_hrlhlhcomp02_hrcdrhcdir27_hhbuchcomp0d ... ok
+test columns_of_multitable_insert ... ok
+test json_after_a_variable_table_c5huvfm3_redtprn24lllig ... ok
+test incremental_whole_callers ... ok
+test incremental_removed_program_which_got_an_item ... ok
+test incremental_duplicate_program_id_added_and_removed ... ok
+test layout_of_dialect_rm_sjz1742952238557 ... ok
+test incremental_folders_of_copydir_nge1742953117033 ... ok
+test jobs_same_output ... ok
+test columns_by_the_name_of_the_table_of_update_and_delete ... ok
+test incremental_invoke_as_server_express_2_0_opfwin_18_2_2 ... ok
+test incremental_accept_from_the_screen_hrlhlhpdf801 ... ok
+test incremental_letters_of_a_program_hrcdrhcdir1r ... ok
+test literal_dynamic_sql ... ok
+test layout ... ok
+test missing_program_beside_a_prototype_hrlhlhpdf601 ... ok
+test manifest ... ok
+test mq_object_descriptor_fields_p64_q098100_q098105 ... ok
+test mq_object_descriptor_fields_q098105_q101790_q101730 ... ok
+test files_named_by_file_id_hrlhlhpdf40s ... ok
+test incremental_part_which_leaves_an_item_hrlhlhexam04 ... ok
+test mq_calls_q023750_q101740_q101870 ... ok
+test drill_names_from_the_cache ... ok
+test incremental_second_program_in_other_letters_hrcdrhcdir1r ... ok
+test occurs_unbounded_has_no_greatest_length_hrlhlhpdf40f ... ok
+test incremental_removed_file ... ok
+test item_after_returning_hrlhlhdpf602_hhmxchmixl19 ... ok
+test mq_option_structures_q096320_q096430_q097210_q100270_q094690 ... ok
+test passwords_of_nested_connects_are_not_in_the_graph_bcj1764777205979 ... ok
+test passwords_of_statements_of_oracle_are_not_in_the_graph ... ok
+test passwords_of_connect_are_not_in_the_graph_bcj1764777205979 ... ok
+test columns_of_names_with_a_schema ... ok
+test old_base_format_is_refused ... ok
+test refused_options_are_on_the_programs_hrcdrhcdir35 ... ok
+test incremental_secure_in_a_copybook_hrlhlhpdf50q_hrlhlhpdf801 ... ok
+test preprocessing_problem_without_a_place_has_the_file_only_hrcdrhcdir93 ... ok
+test program_drill_ids_are_those_of_the_full_graph ... ok
+test stats_prints_graph_size ... ok
+test routine_of_dli_beside_a_program_in_other_letters_hrcdrhcdir1r ... ok
+test structure ... ok
+test prepare_without_quotes_and_grant_on_directory_e_55 ... ok
+test mq_pointer_fields_as_byte_strings_q094690 ... ok
+test refused_directive_that_stops_a_copy_is_told_10_2_2_1_2 ... ok
+test sql ... ok
+test overloads_by_group_size_follow_their_order_where_the_storage_rules_are_not_known_hrlhlhpdf40q ... ok
+test program_drill_of_a_duplicate_id ... ok
+test statement_text_as_written ... ok
+test storage_rules_not_known_at_a_version_withhold_offsets_hrlhlhpdf40q ... ok
+test value_types_have_their_names_guid_c5989aba ... ok
+test missing_program_with_the_name_of_another_one_hrlhlhpdfx02 ... ok
+test incremental_letters_of_external_records_and_a_report_in_a_copybook_hrlhlhclanu005_hrlhlhrwri10 ... ok
+test mq_fields_without_the_size_of_a_pointer_q098100_q096320 ... ok
+test program_drill ... ok
+test incremental_parts_in_a_folder_of_copybooks_hrlhlhcomp02 ... ok
+test two_code_characters_have_bytes_hrlhlhdbcs0zu902 ... ok
+test units_plain_and_gzip_graph ... ok
+test incremental_table_in_a_copybook_of_a_block_hrlhlhcomp02 ... ok
+test summary_level ... ok
+test columns_of_update_with_other_tables ... ok
+test incremental_unknown_parameter ... ok
+test passes_of_the_item_after_returning_hrlhlhdpf602_hrlhlhpdf804 ... ok
+test columns_by_the_name_of_the_table_of_insert ... ok
+test contained_program_in_an_upper_layer_hrlhlhclanu008 ... ok
+test incremental_other_reasons_to_leave_an_item_hrclrhcall53_hrclrhcall1b_hrlhlhdpf602 ... ok
+test columns_of_queries_as_sources ... ok
+test incremental_sources_with_a_warning_hrlhlhpdf101_guid_0499c071 ... ok
+test reaches_through_definitions_equal_format_11 ... ok
+test names_which_are_no_columns ... ok
+test control_level_is_full_without_reaches ... ok
+test a_parameter_which_is_no_item_of_the_program_called ... ok
+test tables_and_columns_left_out ... ok
+test files_assigned_to_words_hrlhlhpdf209_hrcdrhcdir1d ... ok
+
+test result: ok. 104 passed; 0 failed; 2 ignored; 0 measured; 1 filtered out; finished in 11.16s
+
+    Finished `test` profile [optimized] target(s) in 0.11s
+     Running tests/call_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/1c60ec1b02eda486/out/call_cases-1c60ec1b02eda486)
+
+running 13 tests
+test not_yet::what_is_shown_before_a_stop_is_the_beginning_of_the_output ... ok
+test selection::selection_of_cases ... ok
+test the_guide_on_move_measured ... ok
+test table_and_cases ... ok
+    Finished `dev` profile [optimized] target(s) in 0.10s
+test a_program_called_does_nothing_without_an_address_for_returning_hrlhlhdpf602 ... ok
+test file_name_cases ... ok
+test contained_cases ... FAILED
+
+thread 'contained_cases' (1325160) panicked at apps/cobaltite-cli/tests/call_cases.rs:387:5:
+1 of 96 cases differ:
+calls-1537 the item of the CALL has no address (HRLHLHDPF602)
+java: right now; write `yes` in the case and change its row in the table
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+thread 'own_part_cases' (1325166) panicked at apps/cobaltite-cli/tests/call_cases.rs:387:5:
+1 of 128 cases differ:
+owp-036-start a function in the start of the own part of the argument (HRLHLHDPF602 HRLHLHCLANU045F005)
+run: Some(1)
+/home/ubuntu/t/tmp/own_part_cases-1325156/owp-036-start/m.cbl:22:16: not supported: W (FUNCTION NUMVAL (P (1:1)):3) as an argument of CALL of S, which has a call prototype, as it is not known before the run whether it is at least as long as the parameter L (HRLHLHDPF602)
+
+compiled: Some(1)
+/home/ubuntu/t/tmp/own_part_cases-1325156/owp-036-start/m.cbl:22:16: not supported: W (FUNCTION NUMVAL (P (1:1)):3) as an argument of CALL of S, which has a call prototype, as it is not known before the run whether it is at least as long as the parameter L (HRLHLHDPF602)
+
+java is not yet done in the case, and it is not refused with "not supported in Java: CALL with a part of W, which the program changes": Some(1)
+/home/ubuntu/t/tmp/own_part_cases-1325156/owp-036-start/m.cbl:22:16: not supported: W (FUNCTION NUMVAL (P (1:1)):3) as an argument of CALL of S, which has a call prototype, as it is not known before the run whether it is at least as long as the parameter L (HRLHLHDPF602)
+test own_part_cases ... FAILED
+test address_cases ... ok
+test name_letters_cases ... ok
+test linkage_part_cases ... ok
+test shared_storage_cases ... ok
+test call_cases has been running for over 60 seconds
+
+thread 'call_cases' (1325159) panicked at apps/cobaltite-cli/tests/call_cases.rs:387:5:
+4 of 958 cases differ:
+calls-343 nr-item-none: CALL of a name in an item with no program to call, and a statement after it (HRLHLHPDF804)
+java: Some(1)
+M.java:28: error: unreachable statement
+        Cobol.outPrintln("no");
+        ^
+1 error
+
+
+calls-344 nr-item-exception-ends: The same with ON EXCEPTION which ends the run: nothing after it is reached (HRLHLHPDF804)
+java: Some(1)
+M.java:29: error: unreachable statement
+        Cobol.outPrintln("no");
+        ^
+1 error
+
+
+calls-779 contained-call-item: The same with CALL by an item (HRLHLHPDFX02)
+java: Some(1)
+M.java:35: error: unreachable statement
+        Cobol.outPrintln("x");
+        ^
+1 error
+
+
+calls-785 same-name-call-item: Two separate programs with the same name, with CALL by an item: the run ends there (HRLHLHCLANU008)
+java: Some(1)
+M.java:33: error: unreachable statement
+        Cobol.outPrintln("x");
+        ^
+1 error
+
+test call_cases ... FAILED
+
+failures:
+
+failures:
+    call_cases
+    contained_cases
+    own_part_cases
+
+test result: FAILED. 10 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 73.83s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test call_cases`
+error: 1 target failed:
+    `-p cobaltite-cli --test call_cases`
+T1223_REST=1
+pool-run: sccache: Compile requests 2 Cache hits 0 Cache misses 0 Non-cacheable calls 2 

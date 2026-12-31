@@ -1,0 +1,59 @@
+== an earlier round of a write is forgotten
+DFL-1001: statement 3 reads TAIL: [], the table [2] WRONG
+DFL-1061: statement 3 reads TAIL: [], the table [2] WRONG
+DFL-1041 GLOBAL: statement 4 reads TAIL: [3], the table [2, 3] WRONG
+one count, statements in order: 150 flows, seed 1: a run shows an edge which is missing, in own storage or as GLOBAL: 3; against each way on its own (713 edges): lost in 6, too much in 0 flo
+one count which is in the group: 150 flows, seed 1: a run shows an edge which is missing, in own storage or as GLOBAL: 2 [0 s]
+two counts, statements in order: 150 flows, seed 1: a run shows an edge which is missing, in own storage or as GLOBAL: 3; against each way on its own (739 edges): lost in 8, too much in 0 fl
+two counts, no order in some statements: 150 flows, seed 1: a run shows an edge which is missing, in own storage or as GLOBAL: 1 [1 s]
+a table in the elements of a table: 150 flows, seed 1: a run shows an edge which is missing, in own storage or as GLOBAL: 6; against each way on its own (772 edges): lost in 8, too much in 2
+the same, no order in some statements: 150 flows, seed 1: a run shows an edge which is missing, in own storage or as GLOBAL: 1 [1 s]
+== a write ends also what the change has moved
+DFL-996: statement 6 reads TAIL: [4], the table [2, 4] WRONG
+DFL-1010: statement 5 reads G: [4], the table [2, 4] WRONG
+DFL-1029: statement 6 reads TAIL2: [4], the table [2, 4] WRONG
+DFL-1063: statement 5 reads T: [3], the table [2, 3] WRONG
+one count, statements in order: 150 flows, seed 1: a run shows an edge which is missing, in own storage or as GLOBAL: 6; against each way on its own (713 edges): lost in 7, too much in 0 flo
+one count, no order in some statements: 150 flows, seed 1: a run shows an edge which is missing, in own storage or as GLOBAL: 1 [0 s]
+one count which is in the group: 150 flows, seed 1: a run shows an edge which is missing, in own storage or as GLOBAL: 5 [0 s]
+two counts, statements in order: 150 flows, seed 1: a run shows an edge which is missing, in own storage or as GLOBAL: 7; against each way on its own (739 edges): lost in 11, too much in 0 f
+two counts, no order in some statements: 150 flows, seed 1: a run shows an edge which is missing, in own storage or as GLOBAL: 1 [1 s]
+a table in the elements of a table: 150 flows, seed 1: a run shows an edge which is missing, in own storage or as GLOBAL: 2; against each way on its own (772 edges): lost in 6, too much in 2
+the same, no order in some statements: 150 flows, seed 1: a run shows an edge which is missing, in own storage or as GLOBAL: 2 [1 s]
+== a read sees what shares a room without a change
+DFL-1035: statement 3 reads T: [2], the table [] WRONG
+DFL-1040: statement 3 reads TAIL: [2], the table [] WRONG
+DFL-1049: statement 3 reads TAIL: [2], the table [] WRONG
+== the bit by its own name is not asked
+DFL-1068: statement 5 reads TAIL: [2, 4], the table [4] WRONG
+== the marks are not asked
+DFL-1059: statement 7 reads TAIL: [2, 6], the table [6] WRONG
+== a change does not give the bit back
+DFL-996: statement 6 reads TAIL: [4], the table [2, 4] WRONG
+DFL-1029: statement 6 reads TAIL2: [4], the table [2, 4] WRONG
+one count, statements in order: 150 flows, seed 1: a run shows an edge which is missing, in own storage or as GLOBAL: 0; against each way on its own (713 edges): lost in 2, too much in 0 flo
+a table in the elements of a table: 150 flows, seed 1: a run shows an edge which is missing, in own storage or as GLOBAL: 1; against each way on its own (772 edges): lost in 2, too much in 2
+== a change does not take the mark away
+DFL-1042: statement 5 reads TAIL: [3], the table [2, 3] WRONG
+DFL-1055: statement 4 reads TAIL: [3], the table [2, 3] WRONG
+DFL-1057: statement 4 reads TAIL: [3], the table [2, 3] WRONG
+one count, statements in order: 150 flows, seed 1: a run shows an edge which is missing, in own storage or as GLOBAL: 4; against each way on its own (713 edges): lost in 12, too much in 0 fl
+one count, no order in some statements: 150 flows, seed 1: a run shows an edge which is missing, in own storage or as GLOBAL: 4 [0 s]
+one count which is in the group: 150 flows, seed 1: a run shows an edge which is missing, in own storage or as GLOBAL: 7 [0 s]
+two counts, statements in order: 150 flows, seed 1: a run shows an edge which is missing, in own storage or as GLOBAL: 7; against each way on its own (739 edges): lost in 16, too much in 0 f
+two counts, no order in some statements: 150 flows, seed 1: a run shows an edge which is missing, in own storage or as GLOBAL: 1 [1 s]
+a table in the elements of a table: 150 flows, seed 1: a run shows an edge which is missing, in own storage or as GLOBAL: 7; against each way on its own (772 edges): lost in 8, too much in 2
+the same, no order in some statements: 150 flows, seed 1: a run shows an edge which is missing, in own storage or as GLOBAL: 6 [1 s]
+== the bytes of the greatest counts for one which moves beside one which does not
+DFL-1069: statement 2 reads P2: [], the table [1] WRONG
+one count, statements in order: 150 flows, seed 1: a run shows an edge which is missing, in own storage or as GLOBAL: 6; against each way on its own (696 edges): lost in 0, too much in 0 flo
+one count, no order in some statements: 150 flows, seed 1: a run shows an edge which is missing, in own storage or as GLOBAL: 6 [0 s]
+one count which is in the group: 150 flows, seed 1: a run shows an edge which is missing, in own storage or as GLOBAL: 8 [0 s]
+two counts, statements in order: 150 flows, seed 1: a run shows an edge which is missing, in own storage or as GLOBAL: 9; against each way on its own (719 edges): lost in 0, too much in 1 fl
+two counts, no order in some statements: 150 flows, seed 1: a run shows an edge which is missing, in own storage or as GLOBAL: 11 [1 s]
+a table in the elements of a table: 150 flows, seed 1: a run shows an edge which is missing, in own storage or as GLOBAL: 12; against each way on its own (745 edges): lost in 0, too much in 
+the same, no order in some statements: 150 flows, seed 1: a run shows an edge which is missing, in own storage or as GLOBAL: 20 [1 s]
+== a statement sees by its name what it wrote itself
+DFL-1044: statement 3 reads TAIL: [2, 3], the table [2] WRONG
+== a write which moves ends by the bytes of the greatest counts
+DFL-1072: statement 3 reads P7: [2], the table [1, 2] WRONG

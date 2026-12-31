@@ -1,0 +1,23 @@
+# T1226 code, 5a4c471be (base 5be86e562), words of P13 to P15 in 18a825ebf. No program of the new code has run (no pool today): stand-ins.log ran each row with rule files on main, before.log the guide programs on main.
+reader	P1: callers of as_group: got_record (receiver), record_of (sender and receiver). A JUSTIFIED sender keeps its kind, as in a written MOVE; both kinds send the same characters (moves.rs, Source::Item of Text or RightText)	crates/cobaltite-ir/src/files.rs crates/cobaltite-runtime/src/characters_moved.rs:25
+reader	readers of length_read, which plain Micro Focus now has with RECORD VARYING: interp sets it (files.rs:667), native (lib.rs:2326), emit.rs:1172, shared.rs gets, java files.rs:552 (lengthsFrom, which whole() needs), 1133, 1255, unknown.rs:53; none asks the dialect; ISO:1985 has it by the same condition. undefined.rs asks smallest and rest_in_doubt, not length_read, so no mark comes	crates/cobaltite-interp/src/files.rs:667 crates/cobaltite-java/src/files.rs:552 crates/cobaltite-java/src/CobolFile.java:6875 crates/cobaltite-ir/src/undefined.rs:84
+reader	lengthsFrom in Java also reaches takeLength and checking, which ask a length given by DEPENDING ON or OCCURS: with DEPENDING ON it was set before this too	crates/cobaltite-java/src/CobolFile.java:6932
+valid	P2, P4: a record 9(3)V9, X(4), a group, two descriptions; READ sequential and relative, RETURN in three dialects, NOIOCONV with READ INTO, WRITE FROM, REWRITE: 262, 326, 329, 332, 1270 to 1274	selfcheck/T1226-logs/stand-ins.log design/cases/files.tsv
+valid	P3: X(8), A(8), X(2), an occurrence, T(2:5): 1270, 1275; numbers and edited items unchanged: their kind is Text after as_group as before (FILES-303 to 325)	selfcheck/T1226-logs/stand-ins.log
+valid	P5, P12: a short record in IBM, ISO:1985, Micro Focus, HOSTFD: 1276 to 1279, in Java too; the area and an item without JUSTIFIED in plain Micro Focus: 1278c	design/cases/files.tsv selfcheck/T1226-logs/stand-ins.log
+valid	P6: line sequential with the clause: has_lines leaves it out, 1331	crates/cobaltite-ir/src/files.rs
+valid	P7: GnuCOBOL: files.into-with-varying = move, so neither as_group nor the new length: rows 333 to 335 unchanged	crates/cobaltite-rules/rules/GC-run.toml:137
+valid	P8: each row marked run, compiled and Java	apps/cobaltite-cli/tests/file_cases.txt
+refusal	none: nothing is refused newly	none
+claim	P9: 262, 326, 329, 332 have the new result and the pages of the side	design/cases/files.tsv
+claim	the column Older versions of the guide: each value seen on main; the remedies (left, sent-left, after-sort) run on main as the guide says	selfcheck/T1226-logs/before.log
+claim	known limit: RETURN INTO of a short record gives the whole area: 1332, marked wrong in the three ways, and Not yet in the guide	selfcheck/T1226-logs/stand-ins.log docs/using/read-into.md
+claim	P11: national and DBCS JUSTIFIED items become Text as before, as the MOVE of a group has it	crates/cobaltite-ir/src/files.rs
+when	length_read for RestOfArea::Spaces: rest_in_doubt, or the clause counts (is_group_move_by_clause: value of the rule, no lines, clause there) and smallest != size. Without the clause: 1330; lines: 1331; HOSTFD: 1277	crates/cobaltite-semantics/src/into.rs crates/cobaltite-ir/src/files.rs
+told	P10: read-into.md (list, own section with table, two programs, remedy, not yet), other-results.md, en, zh, ja. options.md:166 (NOIOCONV: moves as a group) stays true; compatibility tables: support does not change	docs/using/read-into.md docs/using/other-results.md docs/dialects/compatibility/options.md:166
+control	RightText kept: without it 262, 326, 329, 332, 1270 to 1279 red (they pinned the left side). The clause in the condition: without it 1330a would be right-filled without spaces. has_lines: 1331a. smallest != size: only spares a number where all records have one length (nothing to see; same words as Kept)	apps/cobaltite-cli/tests/file_cases.txt
+question	an implicit MOVE gives the bytes of the written MOVE: rows against MOVE R TO T of a group	design/cases/files.tsv
+told	check of cobaltite-cli, -ir, -semantics without warnings; docs tests 11 of 11	selfcheck/T1226-logs/check.log selfcheck/T1226-logs/docs.log
+told	P13: the old value of RETURN INTO of a short record, 12 and six spaces, stands in Not yet, en, zh, ja; seen on main for IBM, MF, ISO:1985. The remedies name their dialects too (GC does not change)	selfcheck/T1226-logs/before.log docs/using/read-into.md
+claim	P14: the comment of File::length_read and design/files.md:72 name plain Micro Focus with RECORD VARYING	crates/cobaltite-ir/src/lib.rs design/files.md
+told	P15: design/files.md, the table of who is affected: NOIOCONV without the clause (FILES-1330) and RETURN INTO (FILES-1332)	design/files.md

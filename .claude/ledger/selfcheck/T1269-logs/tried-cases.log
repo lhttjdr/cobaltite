@@ -1,0 +1,39 @@
+Binary of main, before the change. With the option the buffer of before is accepted
+mlt-068-std-literal run ok
+mlt-068-std-literal compiled ok
+mlt-068-std-literal java refused ok
+mlt-068-std-name run ok
+mlt-068-std-name compiled ok
+mlt-068-std-name java refused ok
+mlt-068-std-java run ok
+mlt-068-std-java compiled ok
+mlt-068-std-java java ok
+mlm-147 run ok
+mlm-147 compiled ok
+mlm-147 java ok
+mlm-149-reference run ok
+mlm-149-reference compiled ok
+mlm-149-reference java ok
+mlm-149-content run ok
+mlm-149-content compiled ok
+mlm-149-content java ok
+mlm-150-undefined-literal run ok
+mlm-150-undefined-literal compiled ok
+mlm-150-undefined-item run ok
+mlm-150-undefined-item compiled ok
+mlm-150-memory-literal run ok
+mlm-150-memory-literal compiled ok
+mlm-150-memory-item run ok
+mlm-150-memory-item compiled ok
+mlb-020 run ok
+mlb-020 compiled ok
+mlb-020 java ok
+mlb-020-called run ok
+mlb-020-called compiled ok
+mlb-020-called java ok
+mlb-020-memory run ok
+mlb-020-memory compiled ok
+mlb-020-memory java ok
+mlb-020-written run ok
+mlb-020-written compiled ok
+mlb-020-written java ok

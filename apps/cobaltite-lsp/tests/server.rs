@@ -588,6 +588,55 @@ fn calls_lead_to_programs_in_other_files() {
     e.stop();
 }
 
+/// IDX-027 (HRLHLHCLANU008, HRLHLHPDF804): from a CALL in OUTER to its own INNER, also two levels down; from one in MAIN, of the same file or of
+/// another, to the separate INNER, or nowhere where there is none.
+#[test]
+fn a_call_leads_to_the_program_in_its_scope_hrlhlhclanu008_hrlhlhpdf804() {
+    let program = |name: &str, statement: &str, inside: &str| {
+        format!("       IDENTIFICATION DIVISION.\n       PROGRAM-ID. {name}.\n       PROCEDURE DIVISION.\n           {statement}\n           GOBACK.\n{inside}       END PROGRAM {name}.\n")
+    };
+    // The names in the CALLs are told apart by their letters only for the test: Micro Focus finds each.
+    let deep = program("MID", "CALL 'Inner'.", &program("INNER", "CONTINUE.", ""));
+    let outer = program("OUTER", "CALL 'INNER'.", &format!("{}{deep}", program("INNER", "CONTINUE.", "")));
+    let both = format!("{outer}{}", program("MAIN", "CALL 'inner'.", ""));
+    let other = program("OTHER", "CALL 'INNER'.", "");
+    let separate = program("INNER", "CONTINUE.", "");
+    for is_there in [false, true] {
+        let files = [("cobaltite.toml", "[source]\ndialect = \"mf\"\n"), ("BOTH.cbl", both.as_str()), ("OTHER.cbl", other.as_str()), ("sub/SEPARATE.cbl", separate.as_str())];
+        let f = Folder::new(if is_there { "scope" } else { "scope-none" }, &files[..if is_there { 4 } else { 3 }]);
+        let mut e = Editor::new(Some(&f), json!({}));
+        let (uri, uri_of_other) = (f.uri("BOTH.cbl"), f.uri("OTHER.cbl"));
+        e.open(&uri, &both);
+        e.open(&uri_of_other, &other);
+        assert_eq!(e.definition(&uri, &both, "'INNER'"), [(uri.clone(), "6:19-6:24".to_string())]);
+        assert_eq!(e.definition(&uri, &both, "'Inner'"), [(uri.clone(), "17:19-17:24".to_string())]);
+        for (from, text, name) in [(&uri, &both, "'inner'"), (&uri_of_other, &other, "'INNER'")] {
+            let found = e.definition(from, text, name);
+            assert_eq!(found.len(), usize::from(is_there), "{name}: {found:?}");
+            assert!(found.iter().all(|(file, at)| same_file(file, &f.0.join("sub/SEPARATE.cbl")) && at == "1:19-1:24"), "{name}: {found:?}");
+        }
+        e.stop();
+    }
+}
+
+/// IDX-048, 051 and 053: to an ENTRY of a contained program only from where that program is reached, and to one whose literal has a space at its end.
+#[test]
+fn a_call_leads_to_an_entry_and_a_name_with_a_space() {
+    let text = "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. OUTER.\n       PROCEDURE DIVISION.\n           CALL 'E1'.\n           CALL 'INNER'.\n       ENTRY 'E2'.\n       IDENTIFICATION DIVISION.\n       PROGRAM-ID. \"Inner \".\n       PROCEDURE DIVISION.\n           CALL 'e2'.\n       ENTRY 'E1'.\n           GOBACK.\n       END PROGRAM \"Inner \".\n       END PROGRAM OUTER.\n";
+    let main = "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. MAIN.\n       PROCEDURE DIVISION.\n           CALL 'E1'.\n           GOBACK.\n";
+    let f = Folder::new("entry-inside", &[("cobaltite.toml", "[source]\ndialect = \"mf\"\n"), ("OUTER.cbl", text), ("MAIN.cbl", main)]);
+    let mut e = Editor::new(Some(&f), json!({}));
+    let (uri, uri_of_main) = (f.uri("OUTER.cbl"), f.uri("MAIN.cbl"));
+    e.open(&uri, text);
+    e.open(&uri_of_main, main);
+    let line = |found: Vec<(String, String)>| found.into_iter().map(|(file, at)| (file, at.split(':').next().unwrap().to_string())).collect::<Vec<_>>();
+    assert_eq!(line(e.definition(&uri, text, "'E1'")), [(uri.clone(), "10".to_string())]);
+    assert_eq!(line(e.definition(&uri, text, "'INNER'")), [(uri.clone(), "7".to_string())]);
+    assert_eq!(line(e.definition(&uri, text, "'e2'")), [(uri.clone(), "5".to_string())]);
+    assert_eq!(e.definition(&uri_of_main, main, "'E1'"), []);
+    e.stop();
+}
+
 /// Right after the file is opened, the others have not been read yet.
 #[test]
 fn calls_lead_to_programs_which_have_to_be_read_first() {
@@ -1097,6 +1146,28 @@ fn a_directive_of_a_rule_file() {
     }
 }
 
+/// STR-270, 272, 273 (HRLHLHCOMP02): a copybook which cannot be read alone is information in the editor, at the place where the parser
+/// stopped, with copybooks read and without; a source and a copybook with a source unit are errors.
+#[test]
+fn a_copybook_which_is_a_part_is_information_hrlhlhcomp02() {
+    for expand in [true, false] {
+        let toml = format!("[project]\nsources = [\"src\"]\n\n[source]\nformat = \"free\"\ndialect = \"mf\"\n\n[copybooks]\npaths = [\"copy\"]\nexpand = {expand}\n");
+        let part = "PIC X(20).\n";
+        let folder = Folder::new(&format!("part-{expand}"), &[("cobaltite.toml", &toml), ("src/N.cpy", part), ("copy/N.cbl", part), ("src/N.cbl", part), ("src/W.cpy", "PROGRAM-ID. W.\n)( IS NOT COBOL.\n")]);
+        let editor = Editor::new(Some(&folder), json!({}));
+        for (file, text, severity) in [("src/N.cpy", part, 3), ("copy/N.cbl", part, 3), ("src/N.cbl", part, 1), ("src/W.cpy", "PROGRAM-ID. W.\n)( IS NOT COBOL.\n", 1)] {
+            let uri = folder.uri(file);
+            editor.open(&uri, text);
+            let (_, found) = editor.diagnostics(&uri);
+            let [one] = &found[..] else { panic!("{file} {expand}: {found:?}") };
+            assert_eq!(one["severity"], severity, "{file} {expand}: {one}");
+            let words = if severity == 3 { "this copybook cannot be read alone: " } else { "Incomplete parse." };
+            assert!(one["message"].as_str().unwrap().starts_with(words), "{file} {expand}: {one}");
+        }
+        editor.stop();
+    }
+}
+
 /// STR-244 (HRLHLHPDF101): text before a program is an error at its place, a source without a program has a warning, and a copybook
 /// nothing.
 #[test]
@@ -1120,4 +1191,35 @@ fn what_is_no_program_is_told() {
         }
     }
     editor.stop();
+}
+
+/// STR-284 (GUID-0499C071 of the Pro*COBOL Programmer's Guide 26; HRLHLHCOMP02): a program whose block or entry is partly in a copybook has the message of `check` at
+/// its place, and no error of syntax; the copybook has one information.
+#[test]
+fn copybooks_and_refusals_of_sql_programs_guid_0499c071() {
+    let head = |name: &str| format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. {name}.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\nEXEC SQL INCLUDE SQLCA END-EXEC.\n");
+    let total = format!("{}01 AMOUNT PIC X(5).\nPROCEDURE DIVISION.\nEXEC SQL SELECT A INTO :AMOUNT FROM\nCOPY TAB.\nEND-EXEC.\nDISPLAY AMOUNT.\nGOBACK.\n", head("TOTAL"));
+    let cust = format!("{}01 CUSTNAME\nCOPY NAMEPIC.\nPROCEDURE DIVISION.\nEXEC SQL SELECT C INTO :CUSTNAME FROM PLACES END-EXEC\nDISPLAY CUSTNAME\nGOBACK.\n", head("CUST"));
+    let toml = "[project]\nsources = [\"src\"]\n\n[source]\nformat = \"free\"\ndialect = \"mf\"\nsql = \"oracle\"\n";
+    // The words, and the line at which `check` tells them: for a block it has only the file, so the message is at its beginning.
+    for (program, source, copybook, part, words, line) in [
+        ("src/TOTAL.cbl", &total, "src/TAB.cpy", "ORDERS WHERE A = 1\n", "TOTAL.cbl: line 8, which is partly in the COPY at ", 1),
+        ("src/CUST.cbl", &cust, "src/NAMEPIC.cpy", "PIC X(20).\n", "CUSTNAME, whose entry is partly in the COPY at ", 9),
+    ] {
+        let folder = Folder::new(&format!("sql-parts-{}", copybook.len()), &[("cobaltite.toml", toml), (program, source), (copybook, part)]);
+        let editor = Editor::new(Some(&folder), json!({}));
+        let uri = folder.uri(copybook);
+        editor.open(&uri, part);
+        let (_, found) = editor.diagnostics(&uri);
+        let [one] = &found[..] else { panic!("{copybook}: {found:?}") };
+        assert!(one["severity"] == 3 && one["message"].as_str().unwrap().starts_with("this copybook cannot be read alone: "), "{copybook}: {one}");
+        let uri = folder.uri(program);
+        editor.open(&uri, source);
+        let (_, found) = editor.diagnostics(&uri);
+        let of_copy: Vec<&Value> = found.iter().filter(|d| d["message"].as_str().unwrap().contains(words)).collect();
+        let [one] = of_copy[..] else { panic!("{program}: {found:?}") };
+        assert_eq!(one["range"]["start"]["line"], line - 1, "{program}: {one}");
+        assert!(found.iter().all(|d| !["Incomplete parse", "Could not parse"].iter().any(|w| d["message"].as_str().unwrap().contains(w))), "{program}: {found:?}");
+        editor.stop();
+    }
 }

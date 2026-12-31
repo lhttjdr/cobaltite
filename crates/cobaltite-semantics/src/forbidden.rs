@@ -1,5 +1,5 @@
-//! [MF] CONSTANT, REDEFINES and names of level 78 where the pages forbid them (design/data-descriptions.md, "Constants, REDEFINES and
-//! names of level 78 which the pages forbid"). What is told here is an error of the program, so nothing of it runs.
+//! [MF] CONSTANT, REDEFINES, VALUE, EXTERNAL and names of level 78 where the pages forbid them (design/data-descriptions.md, "Constants, REDEFINES
+//! and names of level 78 which the pages forbid"). What is told here is an error of the program, so nothing of it runs.
 
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
@@ -44,7 +44,7 @@ fn is_for(p: &Program) -> bool {
 /// Tells one thing at a node: a second one there is dropped. Beside a gap nothing is sure, as the missing text can have what is
 /// asked for, and no point is asked. Gives whether the registry has a value for the point, so that nothing is told.
 fn tell(p: &mut Program, has_gap: bool, found: Found) -> bool {
-    const OURS: [&str; 3] = [ids::DATA_CONSTANT_ITEM, ids::DATA_LEVEL_78, ids::DATA_REDEFINES];
+    const OURS: [&str; 5] = [ids::DATA_CONSTANT_ITEM, ids::DATA_LEVEL_78, ids::DATA_REDEFINES, ids::DATA_VALUE_PLACE, ids::DATA_EXTERNAL_PLACE];
     if p.issues.iter().any(|i| OURS.contains(&i.id) && Rc::ptr_eq(&i.node, &found.node)) {
         return false;
     }
@@ -111,7 +111,8 @@ fn with_groups(p: &Program, id: ItemId) -> impl Iterator<Item = ItemId> + '_ {
 
 // -- the descriptions alone --------------------------------------------------
 
-/// Once the items are laid out: what CONSTANT cannot be on, REDEFINES behind other storage, and what a level 78 measures.
+/// Once the items are laid out: what CONSTANT cannot be on, REDEFINES behind other storage, VALUE and EXTERNAL where they cannot be, and what a level 78
+/// measures.
 pub(crate) fn check(p: &mut Program) {
     if !is_for(p) {
         return;
@@ -120,6 +121,8 @@ pub(crate) fn check(p: &mut Program) {
     for id in (0..p.items.len()).filter(|&i| is_written(&p.items[i])) {
         found.extend(constant_entry(p, id));
         found.extend(redefinition(p, id));
+        found.extend(value(p, id));
+        found.extend(external_clause(p, id));
     }
     measured_too_early(p, &mut found);
     for f in found {
@@ -245,6 +248,183 @@ fn redefinition(p: &Program, id: ItemId) -> Option<Found> {
     }
     let text = format!("{name} cannot redefine {of}, as {other}, which is between the two, has storage of its own (HRLHLHPDF40K): put {name} right behind {of}");
     Some(Found::new(ids::DATA_REDEFINES, &clause, text))
+}
+
+/// The item which the REDEFINES clause of `id` names. The record behind a CD, which redefines its area, has no such clause.
+fn redefined(p: &Program, id: ItemId) -> Option<ItemId> {
+    p.items[id].redefines.filter(|_| p.items[id].node.has_child("redefinesClause"))
+}
+
+/// VALUE, of the entry or of its type, in an entry which cannot have it. The clause of a condition-name is none of the item. What is in a type
+/// is told there (HRLHLHPDF40P), and VALUE beside such a type or in an XD where the item is built.
+fn value(p: &Program, id: ItemId) -> Option<Found> {
+    let item = &p.items[id];
+    if item.value_clause.is_none() || p.is_in_type(id) {
+        return None;
+    }
+    let own = item.node.child_named("valueClause");
+    let at = own.as_ref().unwrap_or(&item.node);
+    if p.issues.iter().any(|i| [ids::DATA_XD, ids::TYPES_REFUSED].contains(&i.id) && Rc::ptr_eq(&i.node, at)) {
+        return None;
+    }
+    let (why, page, what) = unfit_value(p, id)?;
+    let from = if own.is_some() { "" } else { " of its type" };
+    Some(Found::new(ids::DATA_VALUE_PLACE, at, format!("{} cannot have VALUE, as {why} ({page}): leave VALUE out{from}{what}", name_of_item(item))))
+}
+
+/// Why the item `id` cannot have VALUE, the pages, and what to do instead.
+fn unfit_value(p: &Program, id: ItemId) -> Option<(String, &'static str, String)> {
+    let in_it = |g: ItemId| if g == id { "it".to_string() } else { format!("{}, which it is in,", name_of_item(&p.items[g])) };
+    // "In a data description entry that contains a REDEFINES clause or in an entry that is subordinate to" one (HRLHLHPDF40R).
+    let mut redefinitions = with_groups(p, id).filter_map(|g| Some((g, redefined(p, g)?)));
+    if let Some((group, of)) = redefinitions.next() {
+        let outermost = redefinitions.last().map_or(of, |(_, of)| of);
+        let first = std::iter::successors(Some(outermost), |&i| redefined(p, i)).last().unwrap_or(outermost);
+        let why = format!("{} redefines {}", in_it(group), name_of_item(&p.items[of]));
+        return Some((why, "HRLHLHPDF40K, HRLHLHPDF40R", in_place_of_value(p, id, first)));
+    }
+    if let Some((why, page)) = external(p, id) {
+        return Some((why, page, by_statement(p, id)));
+    }
+    // "The VALUE clause cannot be specified at subordinate levels within this group" (HRLHLHPDF40R).
+    let groups: Vec<ItemId> = with_groups(p, id).skip(1).filter(|&g| p.items[g].value_clause.is_some()).collect();
+    let outermost = name_of_item(&p.items[*groups.last()?]);
+    let names = groups.iter().map(|&g| name_of_item(&p.items[g])).collect::<Vec<_>>().join(" and ");
+    Some((format!("{} has one", in_it(groups[0])), "HRLHLHPDF40R", format!(", or leave it out of {names} and give the other items in {outermost} a VALUE of their own")))
+}
+
+/// How the item `id` gets its value without VALUE.
+fn by_statement(p: &Program, id: ItemId) -> String {
+    let item = &p.items[id];
+    if item.name.is_none() {
+        return ", give the item a name, and the value with a statement, such as MOVE".to_string();
+    }
+    let statement = if item.usage.is_pointer() || item.usage == Usage::Index { "SET" } else { "MOVE" };
+    format!(", and give the value with a statement, such as {statement}")
+}
+
+/// Why the item `id` is external, and the pages: by "any data description entry that includes, or is subordinate to an entry that includes, the
+/// EXTERNAL clause" (HRLHLHPDF409). The entries of a record are "subordinate to an FD or SD entry" (HRLHLHPDF40D).
+fn external(p: &Program, id: ItemId) -> Option<(String, &'static str)> {
+    if let Some(group) = with_groups(p, id).find(|&g| p.items[g].node.has_child("externalClause")) {
+        let why = if group == id { "it is EXTERNAL".to_string() } else { format!("{}, which it is in, is EXTERNAL", name_of_item(&p.items[group])) };
+        return Some((why, "HRLHLHPDF409"));
+    }
+    let file = &p.files[p.items[p.record_of(id)].file?];
+    let is_external = file.description.as_ref().is_some_and(|d| first_below(d, "externalClause").is_some());
+    is_external.then(|| (format!("its file {} is EXTERNAL", file.name), "HRLHLHPDF409, HRLHLHPDF40D"))
+}
+
+/// What to do with the VALUE of the item `id`, in a redefinition of `first`, which redefines nothing itself. An item of `first` can only have it
+/// where it is the same bytes described alike, as VALUE fills other bytes for another kind of item, or is not allowed there.
+fn in_place_of_value(p: &Program, id: ItemId, first: ItemId) -> String {
+    let around = p.items[first].parent;
+    // The item and the groups around it which are in `first` or in its redefinition.
+    let within = |i: ItemId| with_groups(p, i).take_while(move |&g| Some(g) != around);
+    let has_value = |i: ItemId| p.items[i].value_clause.is_some();
+    // The layout of an item in a table is that of its first occurrence.
+    let is_in_table = |i: ItemId| within(i).skip(1).any(|g| p.items[g].occurs.is_some());
+    let range = |i: ItemId| bytes(p, i).map(|(_, range)| range);
+    let described: Vec<ItemId> = std::iter::once(first).chain(below(p, first)).filter(|&i| within(i).all(|g| redefined(p, g).is_none())).collect();
+
+    let whole = within(id).filter(|&g| p.items[g].occurs.is_some()).last().unwrap_or(id);
+    let above = with_groups(p, first).skip(1).find(|&g| has_value(g));
+    let with_value = above.into_iter().chain(described.iter().copied().filter(|&i| has_value(i) && !is_in_table(i)));
+    if range(whole).is_some_and(|r| is_covered(r, with_value.filter_map(range).collect())) {
+        return format!(", as the storage has the first value of {}", name_of_item(&p.items[above.unwrap_or(first)]));
+    }
+    // Beside a type or EXTERNAL there can be none (HRLHLHPDF40Q, HRLHLHPDF409), nor beside another VALUE around it or in it.
+    let can_have = |i: ItemId| {
+        let item = &p.items[i];
+        is_written(item) && item.name.is_some() && item.type_of.is_none() && item.usage != Usage::Index && external(p, i).is_none() && !with_groups(p, i).chain(below(p, i)).any(has_value)
+    };
+    let is_same = |i: ItemId| !is_in_table(id) && !is_in_table(i) && range(i).is_some_and(|r| Some(r) == range(id)) && is_alike(p, id, i);
+    match described.iter().find(|&&i| can_have(i) && is_same(i)) {
+        Some(&i) => format!(", and give it to {}", name_of_item(&p.items[i])),
+        None => by_statement(p, id),
+    }
+}
+
+/// Whether the ranges together have all bytes of `range`.
+fn is_covered(range: (u64, u64), mut ranges: Vec<(u64, u64)>) -> bool {
+    ranges.sort_unstable();
+    ranges.into_iter().fold(range.0, |to, (from, end)| if from <= to { to.max(end) } else { to }) >= range.1
+}
+
+/// Whether a VALUE fills the same bytes in the same way for both items: characters, or two elementary items of one description.
+fn is_alike(p: &Program, a: ItemId, b: ItemId) -> bool {
+    // "All data items subordinate to an alphanumeric group item" with VALUE are DISPLAY, and none is JUSTIFIED or SYNCHRONIZED (HRLHLHPDF40R).
+    let is_plain = |i: &DataItem| i.usage == Usage::Display && !i.national_group && !i.bit_group;
+    let is_text = |i: ItemId| {
+        let item = &p.items[i];
+        if item.is_group() {
+            return is_plain(item) && below(p, i).into_iter().map(|c| &p.items[c]).all(|c| is_plain(c) && !c.justified && !c.synchronized_itself);
+        }
+        // Without PICTURE the literal has one with X implied (HRLHLHPDF402).
+        is_plain(item) && item.picture.as_ref().map_or(item.value_clause.is_some(), |x| x.category == Category::Alphanumeric)
+    };
+    let (x, y) = (&p.items[a], &p.items[b]);
+    if x.occurs.is_some() || y.occurs.is_some() {
+        return false;
+    }
+    if is_text(a) && is_text(b) {
+        return true;
+    }
+    let number = |i: &DataItem| i.picture.as_ref().filter(|x| x.category == Category::Numeric).map(|x| (x.digits, x.scale, x.signed));
+    let has_same_picture = x.picture == y.picture || number(x).is_some_and(|n| Some(n) == number(y));
+    !x.is_group() && !y.is_group() && x.usage == y.usage && x.sign == y.sign && has_same_picture
+}
+
+/// EXTERNAL in an entry which cannot have it. Beside TYPEDEF, in an XD and in the Thread-Local-Storage Section it is told where the item is built.
+fn external_clause(p: &Program, id: ItemId) -> Option<Found> {
+    let item = &p.items[id];
+    let clause = item.node.child_named("externalClause")?;
+    let is_told = p.issues.iter().any(|i| [ids::DATA_XD, ids::TYPES_BESIDE_TYPEDEF].contains(&i.id) && Rc::ptr_eq(&i.node, &clause));
+    if is_told || clause.ancestor("threadLocalStorageSection").is_some() {
+        return None;
+    }
+    let (why, page, what) = unfit_external(p, id)?;
+    Some(Found::new(ids::DATA_EXTERNAL_PLACE, &clause, format!("{} cannot be EXTERNAL, as {why} ({page}): {what}", name_of_item(item))))
+}
+
+/// Why the item `id` cannot have EXTERNAL, the pages, and what to do: "only in data description entries in the Working-Storage Section whose
+/// level-number is 01", with a name, and not with REDEFINES or THREAD-LOCAL (HRLHLHPDF402). What to do has all of it which the entry lacks.
+fn unfit_external(p: &Program, id: ItemId) -> Option<(String, &'static str, String)> {
+    let item = &p.items[id];
+    if let Some(number) = p.items[p.record_of(id)].file {
+        let file = &p.files[number];
+        let why = if item.parent.is_none() { format!("it is a record of the file {}", file.name) } else { format!("it is in a record of the file {}", file.name) };
+        // An SD has no such clause, and with it no record of the file has a VALUE (HRLHLHPDF409).
+        let has_value = (0..p.items.len()).any(|i| p.items[i].value_clause.is_some() && p.items[p.record_of(i)].file == Some(number));
+        let what = if file.is_sort_file || has_value { "leave EXTERNAL out" } else { "give EXTERNAL to the FD, or leave it out" };
+        return Some((why, "HRLHLHPDF402, HRLHLHPDF409", what.to_string()));
+    }
+    if let Some(of) = redefined(p, id) {
+        let first = std::iter::successors(Some(of), |&i| redefined(p, i)).last().unwrap_or(of);
+        let name = name_of_item(&p.items[first]);
+        let is_free = unfit_external(p, first).is_none() && !std::iter::once(first).chain(below(p, first)).any(|i| p.items[i].value_clause.is_some());
+        let what = if external(p, first).is_some() {
+            format!("leave EXTERNAL out, as {name} has it for the same storage")
+        } else if is_free {
+            format!("leave EXTERNAL out, and give it to {name} if the storage has to be external")
+        } else {
+            "leave EXTERNAL out".to_string()
+        };
+        return Some((format!("it redefines {}", name_of_item(&p.items[of])), "HRLHLHPDF402", what));
+    }
+    let is_threads = item.node.has_child("threadLocalClause");
+    let (why, page, place) = match item.section {
+        Section::WorkingStorage if item.level != 1 => (format!("it is of level {:02} and not 01", item.level), "HRLHLHPDF402", ""),
+        Section::WorkingStorage if item.name.is_none() => ("it has no name".to_string(), "HRLHLHPDF402", ""),
+        Section::WorkingStorage if is_threads => return Some(("it has THREAD-LOCAL".to_string(), "HRLHLHPDF402", "leave out one of the two clauses".to_string())),
+        Section::WorkingStorage => return None,
+        Section::LocalStorage => ("it is in the LOCAL-STORAGE SECTION".to_string(), "HRLHLHPDF306, HRLHLHPDF402", " in the WORKING-STORAGE SECTION"),
+        _ => ("it is not in the WORKING-STORAGE SECTION".to_string(), "HRLHLHPDF402, HRLHLHPDF409", " there"),
+    };
+    let level = if item.level != 1 { " at level 01" } else { "" };
+    let name = if item.name.is_none() { " with a name" } else { "" };
+    let threads = if is_threads { " without THREAD-LOCAL" } else { "" };
+    Some((why, page, format!("describe it{place}{level}{name}{threads}, or leave EXTERNAL out")))
 }
 
 /// LENGTH, SIZE and START in a level 78 of an item which is described later, or of a group which is not complete (HRLHLHPDF40R).

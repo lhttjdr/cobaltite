@@ -471,7 +471,14 @@ impl<'a> Lowerer<'a> {
         let word = upper(node).trim().to_string();
         let is_it = |l: &&Lowerer<'a>| l.program.others.iter().any(|o| o.kind == "class" && o.name == word);
         match self.outwards().find(is_it) {
-            Some(_) if self.is_micro_focus_objects() => Ok((word.clone(), self.file_of_class(&word, node)?)),
+            Some(_) if self.is_micro_focus_objects() => {
+                let file = self.file_of_class(&word, node)?;
+                // Its "invoke" finds the program as CALL does.
+                if file == cobaltite_runtime::objects::ENTRY_CALLBACK {
+                    self.uses_unsettled("run.program-names");
+                }
+                Ok((word.clone(), file))
+            }
             Some(l) => Ok((word.clone(), l.java_name(&word, node)?)),
             None if self.is_micro_focus_objects() => error(node, format!("{word} is not a class in the CLASS-CONTROL paragraph")),
             None => error(node, format!("{word} is not a class in the REPOSITORY paragraph")),
@@ -764,7 +771,8 @@ impl<'a> Lowerer<'a> {
         }
         let java = match (&i.usage, &*place.kind) {
             (Usage::ObjectReference, Kind::Object) => return owner.class_of_reference(item, node),
-            (Usage::Binary | Usage::NativeBinary, Kind::Number(n)) if n.scale == 0 && n.signed => match n.digits {
+            // The type goes by the digits, not by a number of bytes: only IBM has these classes, whose grammar has no BINARY (4).
+            (Usage::Binary | Usage::NativeBinary, Kind::Number(n)) if i.usage_bytes.is_none() && n.scale == 0 && n.signed => match n.digits {
                 1..=4 => Java::Short,
                 5..=9 => Java::Int,
                 10..=18 => Java::Long,

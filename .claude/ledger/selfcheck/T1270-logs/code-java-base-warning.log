@@ -1,0 +1,30 @@
+pool-run: another run of t1256-usage is under way; waiting
+pool-run: took i-07b1f5893076ae67f (1 other runs there)
+    Finished `test` profile [optimized] target(s) in 0.10s
+     Running tests/gnucobol.rs (/home/ubuntu/t/debug/build/cobaltite-java/f089be0e04398464/out/gnucobol-f089be0e04398464)
+
+running 1 test
+
+thread 'zoned_moves' (248786) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-248785:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test zoned_moves ... FAILED
+
+failures:
+
+failures:
+    zoned_moves
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 39 filtered out; finished in 3.14s
+
+error: test failed, to rerun pass `-p cobaltite-java --test gnucobol`
+error: 1 target failed:
+    `-p cobaltite-java --test gnucobol`
+pool-run: sccache: Compile requests 0 Cache hits 0 Cache misses 0 Non-cacheable calls 0 

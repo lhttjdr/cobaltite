@@ -1,0 +1,58 @@
+##### asked IBM
+== run
+000000005600
+-- status 0
+== java
+000000005600
+-- status 0
+== compiled
+000000005600
+-- status 0
+##### asked MF --directives HOSTFD
+== run
+000000005600
+-- status 0
+== java
+000000005600
+-- status 0
+== compiled
+000000005600
+-- status 0
+##### notasked IBM
+== run
+089273961600
+-- status 0
+== java
+089273961600
+-- status 0
+== compiled
+089273961600
+-- status 0
+##### notasked MF --directives HOSTFD
+== run
+089273961600
+-- status 0
+== java
+089273961600
+-- status 0
+== compiled
+089273961600
+-- status 0
+##### packed IBM
+== run
+packed.cbl:28:44: not supported: the records of G are longer than those of S
+-- status 1
+== java
+/home/demo/.cobaltite/scratch-moved/T1230/code/v2/packed.cbl:28:44: not supported: the records of G are longer than those of S
+-- java refuses, status 1
+== compiled
+packed.cbl:28:44: not supported: the records of G are longer than those of S
+##### packed MF
+== run
+packed.cbl:28:44: not supported: the records of G are longer than those of S
+-- status 1
+== java
+/home/demo/.cobaltite/scratch-moved/T1230/code/v2/packed.cbl:28:44: not supported: the records of G are longer than those of S
+-- java refuses, status 1
+== compiled
+packed.cbl:28:44: not supported: the records of G are longer than those of S

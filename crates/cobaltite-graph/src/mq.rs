@@ -585,7 +585,7 @@ pub(crate) struct FieldUse {
 
 /// The bytes of a POINTER in the storage rules of `p`, if they are known.
 fn pointer_size(p: &Program) -> Option<usize> {
-    cobaltite_semantics::storage::size_of(None, &cobaltite_semantics::Usage::Pointer, None, &p.settings.rules).ok().map(|n| n as usize)
+    cobaltite_semantics::storage::size_of(None, &cobaltite_semantics::Usage::Pointer, None, None, &p.settings.rules).ok().map(|n| n as usize)
 }
 
 /// The items in `item` of `owner` which lie each inside one known field of the structure that it

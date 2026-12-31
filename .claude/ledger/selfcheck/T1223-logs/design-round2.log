@@ -1,0 +1,6 @@
+Run with target/debug/cobaltite of 12:41, programs in ~/.cobaltite/scratch-moved/T1223/check/r2 and /review/e
+ptr2.cbl BAR.cbl: bar1 bar2 bar1 | main.cbl: M is cancelled before it came back | un.cbl FOO.cbl: UCA072 | un.cbl GETIT.cbl: ok | win.cbl BAR.cbl: bar1 none | wh.cbl FOO.cbl: none
+fl.cbl (FOLDCALLNAME"LOWER") foo.cbl: none none; FOO.cbl: none none | fu.cbl ("UPPER") FOO.cbl: none none | mp.cbl (MAPNAME) SUB-1.cbl: none none
+proto.cbl FOO.cbl: there is no program "FOO" | en.cbl zed.cbl FOO.cbl: CALL of the entry point FOO before ZED itself was called
+M0.cbl s.cbl (CANCEL "M0"): back | M0.cbl s2.cbl (CANCEL "MAIN"): MAIN is cancelled before it came back | pc.cbl (pointer, CANCEL "FOO", CALL "bar"): bar1 bar2
+export of proj: external.csv has FOO,M,M.cbl,3 | check --for of two files FOO.cbl: no diagnostic

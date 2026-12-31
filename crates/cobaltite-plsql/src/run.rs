@@ -12614,6 +12614,17 @@ pub fn run(text: &str, binds: &mut [Bind], sql: &mut dyn Sql, session: &mut Sess
     Ok(1)
 }
 
+/// Compiles the block `text`, and does not execute it: for each of `binds`, in the order of their first places, whether the block only
+/// reads it. The block has no SQL of its own, as that of a CALL, so that no answer to one is taken.
+pub fn parameters_read(text: &str, binds: &[Bind], sql: &mut dyn Sql, session: &mut Session, options: &Options) -> Answered<Vec<bool>> {
+    let mut all: Vec<BlockBind> = binds.iter().cloned().map(BlockBind::One).collect();
+    crate::charset::within(options.charset.as_ref(), || {
+        in_database_charset(text, "the block", &all)?;
+        executed(text, &mut all, sql, session, options, true)
+    })?;
+    Ok(std::mem::take(&mut session.read_binds))
+}
+
 /// What a bind variable of a block is: a value, or a host table. Pro*COBOL binds a host table to
 /// a PL/SQL table of `INDEX BY BINARY_INTEGER`: the elements 1 to n of the host table are those
 /// 1 to n of the PL/SQL table, and the block gives back as many elements as the PL/SQL table has
@@ -13134,7 +13145,7 @@ fn table_element(kind: TableKind, size: Option<u32>) -> Type {
 /// A block as one statement for the database: one which fails leaves nothing of what it changed ([`Sql::end_block`]).
 fn one_statement(text: &str, binds: &mut [BlockBind], sql: &mut dyn Sql, session: &mut Session, options: &Options) -> Answered<u64> {
     sql.begin_block();
-    let done = match executed(text, binds, sql, session, options) {
+    let done = match executed(text, binds, sql, session, options, false) {
         Err(Failed::Database { code: 1403, .. }) if options.call => match &options.call_not_found {
             None => {
                 session.call_not_found_taken = true;
@@ -13164,7 +13175,9 @@ fn told(f: &Failed) -> String {
     }
 }
 
-fn executed<'s>(text: &str, binds: &mut [BlockBind], sql: &'s mut dyn Sql, session: &'s mut Session, options: &'s Options) -> Answered<u64> {
+/// Compiles the block, and executes it, but not where it is `only_compiled` ([`parameters_read`]).
+fn executed<'s>(text: &str, binds: &mut [BlockBind], sql: &'s mut dyn Sql, session: &'s mut Session, options: &'s Options, only_compiled: bool) -> Answered<u64> {
+    session.read_binds.clear();
     session.known(text, sql, options)?;
     let reserved = plsql_reserved(&options.version).0;
     let block = match parse(text, reserved) {
@@ -13354,6 +13367,11 @@ fn executed<'s>(text: &str, binds: &mut [BlockBind], sql: &'s mut dyn Sql, sessi
     let assigned = c.assigned_arguments;
     let toks = tokens(text).unwrap_or_default();
     let uses: Vec<BindUse> = names.iter().map(|n| bind_use(&toks, n, &assigned)).collect();
+    let read_binds: Vec<bool> = uses.iter().map(|u| !u.gives).collect();
+    if only_compiled {
+        m.session.read_binds = read_binds;
+        return Ok(0);
+    }
     for (v, u) in m.binds.iter_mut().zip(&uses) {
         if let (Value::Collection(Collection::ByInteger(map)), true) = (&mut v.value, u.gives && !u.reads) {
             map.clear();
@@ -13361,6 +13379,8 @@ fn executed<'s>(text: &str, binds: &mut [BlockBind], sql: &'s mut dyn Sql, sessi
     }
     let result = m.block(&block);
     m.close_all_handles();
+    // After the blocks of EXECUTE IMMEDIATE in it, which have set theirs.
+    m.session.read_binds = read_binds;
     match result {
         Ok(()) => {}
         Err(Stop::Refused(why)) => return Err(Failed::Refused(why)),
@@ -13434,6 +13454,11 @@ fn executed<'s>(text: &str, binds: &mut [BlockBind], sql: &'s mut dyn Sql, sessi
     }
     for (i, ((b, v), u)) in binds.iter_mut().zip(&m.binds).zip(&uses).enumerate() {
         let BlockBind::One(b) = b else { continue };
+        // One which the block only reads, or gives only to parameters IN, keeps what was sent, an empty text too, as a host table does: with a
+        // database the client leaves it as it was (measured on Oracle Database Free 23.26.4, T0662).
+        if !u.gives {
+            continue;
+        }
         // One of USING IN OUT which no statement gave a value elsewhere stays as it was in the program (UPL005).
         if options.using_in_out == UsingInOut::Old && u.using_in_out && !m.given_binds.contains(&i) {
             continue;

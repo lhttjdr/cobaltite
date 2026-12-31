@@ -125,8 +125,8 @@ ssa(20,'both','an SSA in 9 known bytes','CUST     ',9,'001AAA')
 ssa(21,'both','the same in 8: byte 9 is missing','CUST     ',8,'',used='A')
 CO11='DISPLAY MSG(1:11).'
 ssa(22,'both','command code D and a blank, 11 bytes','CUST    *D ',11,'001AAA01xxx',more=('U-ORDER',),shown=CO11)
-# F with GU is disregarded (IMS 13 APIs p. 218), and U beside L (p. 225): L gives the last root (p. 219)
-ssa(22,'both','command codes in 16 bytes','CUST    *N-LFUV ',16,'002BBB',sfx='codes')
+# Which segment comes is DLI-194: IMS disregards L at the root level (IMS 13 APIs p. 220), so 001AAA, and 002BBB is given.
+c(22,'both','command codes in 16 bytes, read up to the blank',(1,"'CUST    *N-LFUV '",16),call('GU','DBPCB','MSG','A'),S,sfx='codes')
 ssa(23,'both','command code D without the byte behind it','CUST    *D ',10,'',used='A',more=('U-ORDER',))
 ssa(23,'both','command codes in 15 bytes','CUST    *N-LFUV ',15,'',used='A',sfx='codes')
 ssa(24,'both','command code Q with its class, 12 bytes','CUST    *QA ',12,'001AAA')
@@ -347,6 +347,7 @@ mem(115,'the function GU and one blank in a part of 3 bytes',"'GU '",3,FU(3),'',
 for s_,t in (('blanks','CUST  '),('small','cust')): c(117,'memory','a gap in the segment name, whose first bytes fit one, and byte 9 is known',[(1,f"'{t}'",len(t)),(9,"' '",1)],GX(9),'',used='A',sfx=s_)
 for s_,t,n,d in (('segment','NOSU',4,'AC'),('field','CUST    (NOSU',13,'AK'),('operator','CUST    (CUSTNO  ?',18,'AJ')): mem(118,f'the known part fits no {s_}',f"'{t}'",n,GX(n),st(db=d),sfx=s_)
 mem(119,'ISRT of a message from 4 bytes with LL 9',"X'00090000'",4,GU+call('ISRT','IOPCB','A(1:4)'),'',used='A',msg=1)
+mem(119,'PURG of a message from 4 bytes with LL 9: the first message has not gone out',"X'00090000'",4,ISA+call('PURG','ALTPCB','A(1:4)'),'',used='A',sfx='purg')
 mem(119,'LOG from 5 bytes with LL 9',"X'00090000A0'",5,call('LOG','IOPCB','A(1:5)'),'',used='A',sfx='log')
 mem(119,'ISRT of a segment from 4 of 6 bytes',"'003C'",4,call('ISRT','DBPCB','A(1:4)','U-CUST'),'',used='A',sfx='segment')
 mem(119,'REPL of a segment from 4 of 6 bytes',"'001Z'",4,GHU+call('REPL','DBPCB','A(1:4)'),'',used='A',sfx='repl')
@@ -392,10 +393,11 @@ WORKING-STORAGE SECTION. 01 L PIC 9(4) COMP.
 OPEN OUTPUT F1 MOVE 40 TO L MOVE 'CUST    (CUSTNO  = 002)' TO A WRITE A MOVE 12 TO L MOVE 'CUST    (CUS' TO A WRITE A CLOSE F1 OPEN INPUT F1 READ F1 READ F1.
 '''+GS+LAST
 c(193,'memory','the number of the warning is that of the reads which met a mark',X1,'',st(db='AK'),told='(reached 1 times)',special=HO,accept='UFI039,UFI040,UFI041')
-have={x[0] for x in ALL}; assert have==set(rows),(set(rows)-have,have-set(rows))
+have={x[0] for x in ALL}; assert set(rows)-have=={'DLI-194'} and have<=set(rows),(set(rows)-have,have-set(rows))
 ids=[(x[0],x[1],x[2]) for x in ALL]; assert len(set(ids))==len(ids),[i for i in ids if ids.count(i)>1]
 for r,row in rows.items():
     ks={x[1] for x in ALL if x[0]==r}
+    if not ks: continue
     if '(both kinds)' in row[1]: assert ks=={'read','memory'},r
 if __name__=='__main__':
     parts={'ims':HEAD,'messages':MSG,'items':ITEMS,'pcbs':PCBS,'end':LAST}
@@ -407,6 +409,8 @@ if __name__=='__main__':
     T='apps/cobaltite-cli/tests/dli_cases.rs::dli_cases'
     lines=[open(W+'design/cases/dli.tsv').readline().rstrip('\n')]
     for r,row in rows.items():
-        row=row+['']*(9-len(row)); row[4:9]=['yes','yes','no',T,'refused' if all(x[3] for x in ALL if x[0]==r) else 'ok']; lines.append('\t'.join(row))
+        row=row+['']*(9-len(row))
+        if r in have: row[4:9]=['yes','yes','no',T,'refused' if all(x[3] for x in ALL if x[0]==r) else 'ok']
+        lines.append('\t'.join(row))
     open(W+'design/cases/dli.tsv','w').write('\n'.join(lines)+'\n')
     print(len(ALL),'cases')

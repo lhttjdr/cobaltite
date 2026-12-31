@@ -1,0 +1,54 @@
+FILES-1300	MF	run yes	java wrong
+   java '00\n' '' {'f.dat': '12      12345   '}
+FILES-1301	MF	run yes	java wrong
+   java '00\n' '' {'f.dat': 'QQ      ZZ      '}
+FILES-1302a	MF	run yes	java wrong
+   java '00\n' '' {'f.dat': 'AA      '}
+FILES-1302b	IBM	run yes	java wrong
+   java '00\n' '' {'f.dat': 'AA      '}
+FILES-1302c	ISO:1985	run yes	java wrong
+   java '00\n' '' {'f.dat': 'AA      '}
+FILES-1303a	MF	run yes	java wrong
+   java '00\n' '' {'f.dat': 'AA      '}
+FILES-1303b	IBM	run yes	java wrong
+   java '00\n' '' {'f.dat': 'AA      '}
+FILES-1303c	ISO:1985	run yes	java wrong
+   java '00\n' '' {'f.dat': 'AA      '}
+FILES-1304a	MF	run yes	java wrong
+   java '12345678\nAA      \nAA      \n00\n' '' {}
+FILES-1304b	IBM	run yes	java wrong
+   java '12345678\nAA      \nAA      \n00\n' '' {}
+FILES-1304c	ISO:1985	run yes	java wrong
+   java '12345678\nAA      \nAA      \n00\n' '' {}
+FILES-1305a	MF	run yes	java wrong
+   java 'K1A     \nK2B     \n00\n' '' {}
+FILES-1305b	IBM	run yes	java wrong
+   java 'K1A     \nK2B     \n00\n' '' {}
+FILES-1305c	ISO:1985	run yes	java wrong
+   java 'K1A     \nK2B     \n00\n' '' {}
+FILES-1306a	MF	run yes	java wrong
+   java '00\n' '' {'f.dat': 'AA      BB      '}
+FILES-1306b	IBM	run yes	java wrong
+   java '00\n' '' {'f.dat': 'AA      '}
+FILES-1307a	MF	run yes	java wrong
+   java '00\n' '' {'f.dat': 'Eo      '}
+FILES-1307b	IBM	run yes	java wrong
+   java '00\n' '' {'f.dat': '45      '}
+FILES-1308a	MF	run yes	java wrong
+   java '00\n' '' {'f.dat': 'AA      '}
+FILES-1308b	IBM	run yes	java wrong
+   java '00\n' '' {'f.dat': 'AA      BB      '}
+FILES-1309a	MF	run yes	java wrong
+   java '00\n' '' {'f.dat': 'AA      BB      '}
+FILES-1309b	IBM	run yes	java wrong
+   java '00\n' '' {'f.dat': 'AA      '}
+FILES-1310a	MF	run yes	java yes
+FILES-1310b	IBM	run yes	java wrong
+   java '00\n' '' {'f.dat': 'AA      '}
+FILES-1311a	MF	run yes	java yes
+FILES-1311b	IBM	run yes	java yes
+FILES-1312a	IBM	run yes	java yes
+FILES-1312b	MF	run yes	java yes
+FILES-1312c	GC	run yes	java yes
+FILES-1313a	MF	run yes	java yes
+FILES-1313b	IBM	run yes	java yes

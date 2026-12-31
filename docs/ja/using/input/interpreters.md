@@ -29,14 +29,14 @@ plsql = "interpreter"
 - ブロック内の静的 SQL も同じく、データベースか答えに渡します（下記）。
 - ストアド プロシージャ、関数、パッケージ（Pro\*COBOL 6-16 の CREATE [OR REPLACE] PROCEDURE、
   FUNCTION、PACKAGE、PACKAGE BODY と DROP）は接続のセッションに保存し、ブロックがそれらを呼び、
-  SQL の CALL も実行します。それらの中の SQL 文はブロックと同じように実行し、ブロックとパッケージのオーバーロードは
+  SQL の CALL も、動的 SQL のものを含めて実行します（[PREPARE した CALL](databases.md#procobol-prepared-call)）。それらの中の SQL 文はブロックと同じように実行し、ブロックとパッケージのオーバーロードは
   引数の型で選びます（[evidence.md](../../evidence/plsql.md#plsql-stored)、
   [evidence.md](../../evidence/plsql.md#plsql-overloads)）。NOCOPY、AUTHID、OR REPLACE と EDITIONABLE 以外の
   CREATE の句は拒否します。
 - インタープリターにあるのは、プログラム自身が作成した単位だけです。データベースにしかない単位の使用や DROP は、名前を示して拒否します：`…, which the database has and the interpreter of PL/SQL does not`。そのような単位の CREATE OR REPLACE も拒否します。OR REPLACE のない CREATE と、別の種類の CREATE は ORA-00955 です。スキーマの表やほかのオブジェクトと同じ名前のときも同じです。そのようなブロックは `plsql = "database"` で実行できます。
 - プロシージャ、関数、パッケージの名前はそれぞれ 1 つです。CREATE OR REPLACE はパラメーターが違っても置き換え、同じ名前の別の種類は ORA-00955 です。
 - CREATE と DROP は、`connect` のデータベースでそれまでの変更をコミットします。失敗したときも同じですが、名前がないとき（ORA-04050）はコミットしません。
-- コンパイルできない単位も、Oracle と同じく存在します。CREATE は警告で終わり（[SQLWARN5](sql.md)）、CALL すると ORA-06575、ブロックで使うと PLS-00905 です。データベースにはその単位がないため、USER_ERRORS にエラーはありません。本体がない、または本体がコンパイルできないパッケージの使用は拒否します。プログラムが作成した単位を EXECUTE IMMEDIATE の CALL で呼び出すと拒否されます。ブロックの中で直接呼び出してください。
+- コンパイルできない単位も、Oracle と同じく存在します。CREATE は警告で終わり（[SQLWARN5](sql.md)）、CALL すると ORA-06575、ブロックで使うと PLS-00905 です。データベースにはその単位がないため、USER_ERRORS にエラーはありません。本体がない、または本体がコンパイルできないパッケージの使用は拒否します。プログラム自体では、プログラムが作成した単位を EXECUTE IMMEDIATE の CALL で呼び出すとそれを実行します。ブロックの中では、そのような EXECUTE IMMEDIATE は拒否され、ブロックの中でその単位を直接呼び出します。
 - エラーで終わったブロックや拒否されたブロックが `connect` のデータベースに加えた変更は、最後の COMMIT か ROLLBACK より後のものが残りません。Oracle と同じです。CALL と EXECUTE IMMEDIATE のブロックも同じです。ただし、どのハンドラーも受け取らない NO_DATA_FOUND でサブプログラムが終わったとき、CALL の結果を述べたマニュアルはありません。これは `UPL003` の点で、拒否します。`--unspecified UPL003=measured` は Oracle Database Free 23.26.4 と同じく、エラーとせず、変更は残り、ホスト変数は値を受け取りません。そのためにインタープリターは `COBALTITE$BLOCK1` などの名前のセーブポイントを設定します（[evidence.md](../../../evidence/plsql.md#plsql-transactions)）。EXECUTE IMMEDIATE で呼び出したデータベースのプロシージャが COMMIT を行うと、その後で失敗したブロックは両方のエラー（ORA-01086）を示して拒否されます。COMMIT の後の変更は、プログラムが ROLLBACK するまで残ります。
 - 書式のない変換はセッションに従います（[evidence.md](../../../evidence/plsql.md#plsql-territories)）：
   - `connect` があるときは、日付とタイムスタンプの書式、小数点文字、通貨記号、週の最初の曜日、タイム ゾーンは NLS_LANG と ALTER SESSION によります。ALTER SESSION は、プログラムからでもブロックの EXECUTE IMMEDIATE からでもかまいません。

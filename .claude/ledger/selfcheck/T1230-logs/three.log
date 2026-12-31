@@ -1,0 +1,228 @@
+##### FILES-1113 IBM; want: 089273961600/
+== run
+089273961600
+-- status 0
+== java
+089273961600
+-- status 0
+== compiled
+089273961600
+-- status 0
+##### FILES-1290 IBM; want: 089273961600/096005151300/
+== run
+089273961600
+096005151300
+-- status 0
+== java
+089273961600
+096005151300
+-- status 0
+== compiled
+089273961600
+096005151300
+-- status 0
+##### FILES-1291a MF; want: 089273961600/
+== run
+089273961600
+-- status 0
+== java
+089273961600
+-- status 0
+== compiled
+089273961600
+-- status 0
+##### FILES-1291b MF; want: 089273961600/096005151300/
+== run
+089273961600
+096005151300
+-- status 0
+== java
+089273961600
+096005151300
+-- status 0
+== compiled
+089273961600
+096005151300
+-- status 0
+##### FILES-1292a IBM; want: 56          ./
+== run
+56          .
+-- status 0
+== java
+56          .
+-- status 0
+== compiled
+56          .
+-- status 0
+##### FILES-1292b MF; want: 56          ./
+== run
+56          .
+-- status 0
+== java
+56          .
+-- status 0
+== compiled
+56          .
+-- status 0
+##### FILES-1293 IBM; want: /R does not have a valid number in it
+== run
+1293.cbl:26:33: not supported: the records of G are longer than those of S
+-- status 1
+== java
+/home/demo/.cobaltite/scratch-moved/T1230/code/1293.cbl:26:33: not supported: the records of G are longer than those of S
+-- java refuses, status 1
+== compiled
+1293.cbl:26:33: not supported: the records of G are longer than those of S
+##### FILES-1294a GC; want: 0000000056.00/
+== run
+0000000056.00
+-- status 0
+== java
+0000000056.00
+-- status 0
+== compiled
+0000000056.00
+-- status 0
+##### FILES-1294b GC; want: 0000000056.00/0000009999.00/
+== run
+0000000056.00
+0000009999.00
+-- status 0
+== java
+0000000056.00
+0000009999.00
+-- status 0
+== compiled
+0000000056.00
+0000009999.00
+-- status 0
+##### FILES-1295 ISO:1985; want: 0892739616.00/
+== run
+0892739616.00
+-- status 0
+== java
+0892739616.00
+-- status 0
+== compiled
+0892739616.00
+-- status 0
+##### guide IBM
+== run
+089273961600
+-- status 0
+== java
+089273961600
+-- status 0
+== compiled
+089273961600
+-- status 0
+##### guide MF
+== run
+089273961600
+-- status 0
+== java
+089273961600
+-- status 0
+== compiled
+089273961600
+-- status 0
+##### guide ISO:1985
+== run
+0892739616.00
+-- status 0
+== java
+0892739616.00
+-- status 0
+== compiled
+0892739616.00
+-- status 0
+##### guide MF --directives HOSTFD
+== run
+089273961600
+-- status 0
+== java
+089273961600
+-- status 0
+== compiled
+089273961600
+-- status 0
+##### whole IBM
+== run
+000000005600
+-- status 0
+== java
+000000005600
+-- status 0
+== compiled
+000000005600
+-- status 0
+##### whole MF
+== run
+000000005600
+-- status 0
+== java
+000000005600
+-- status 0
+== compiled
+000000005600
+-- status 0
+##### whole ISO:1985
+== run
+0000000056.00
+-- status 0
+== java
+0000000056.00
+-- status 0
+== compiled
+0000000056.00
+-- status 0
+##### whole MF --directives HOSTFD
+== run
+000000005600
+-- status 0
+== java
+000000005600
+-- status 0
+== compiled
+000000005600
+-- status 0
+##### varying IBM
+== run
+000000005600
+-- status 0
+== java
+000000005600
+-- status 0
+== compiled
+000000005600
+-- status 0
+##### varying MF
+== run
+000000005600
+-- status 0
+== java
+000000005600
+-- status 0
+== compiled
+000000005600
+-- status 0
+##### varying ISO:1985
+== run
+0000000056.00
+-- status 0
+== java
+0000000056.00
+-- status 0
+== compiled
+0000000056.00
+-- status 0
+##### varying MF --directives HOSTFD
+== run
+000000005600
+-- status 0
+== java
+000000005600
+-- status 0
+== compiled
+000000005600
+-- status 0

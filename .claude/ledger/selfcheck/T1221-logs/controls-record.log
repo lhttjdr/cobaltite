@@ -1,0 +1,48 @@
+### runtime rt3 (rt3 = the worktree; ctl1 = without <clinit>; ctl2 = only StackOverflowError is full)
+== lib9 exit 0 
+cobaltite record 1
+run dev-b381a78 whole 1798619267736 1798619268053
+loaded Ends 79dbfbd6c28936d2dd91760af3d002c2f585f448a5b2d82633965edd28aedb92 measured
+at Ends 98
+at Ends 93
+at Ends 22
+at Ends 131
+== mem9 exit 3 -Xmx200m
+DEEP is called again before it came back, and there is no room for one more call: too many of them have not come back
+cobaltite record 1
+run dev-5bd5bd74 full 1798619270925 1798619272142
+loaded Ends 1647245066472239ba5ba7bcd42a61c82ad79070423057014a73a88d3f6c66e4 measured
+loaded Deep e7d8af8b6168f682280aaa58d08f057d5dd22ce87ae10c6af19f97e9f29f61ff measured
+### runtime ctl1 (rt3 = the worktree; ctl1 = without <clinit>; ctl2 = only StackOverflowError is full)
+== lib9 exit 0 
+cobaltite record 1
+run dev-cb7a1561 other-main 1798619274584 1798619274950
+loaded Ends 79dbfbd6c28936d2dd91760af3d002c2f585f448a5b2d82633965edd28aedb92 measured
+at Ends 98
+at Ends 93
+at Ends 22
+at Ends 131
+== mem9 exit 3 -Xmx200m
+DEEP is called again before it came back, and there is no room for one more call: too many of them have not come back
+cobaltite record 1
+run dev-cc55b43b full 1798619278138 1798619279127
+loaded Ends 1647245066472239ba5ba7bcd42a61c82ad79070423057014a73a88d3f6c66e4 measured
+loaded Deep e7d8af8b6168f682280aaa58d08f057d5dd22ce87ae10c6af19f97e9f29f61ff measured
+### runtime ctl2 (rt3 = the worktree; ctl1 = without <clinit>; ctl2 = only StackOverflowError is full)
+== lib9 exit 0 
+cobaltite record 1
+run dev-d44aa138 whole 1798619281451 1798619281775
+loaded Ends 79dbfbd6c28936d2dd91760af3d002c2f585f448a5b2d82633965edd28aedb92 measured
+at Ends 98
+at Ends 93
+at Ends 22
+at Ends 131
+== mem9 exit 3 -Xmx200m
+DEEP is called again before it came back, and there is no room for one more call: too many of them have not come back
+cobaltite record 1
+run dev-2134cfbe whole 1798619284640 1798619285603
+loaded Ends 1647245066472239ba5ba7bcd42a61c82ad79070423057014a73a88d3f6c66e4 measured
+loaded Deep e7d8af8b6168f682280aaa58d08f057d5dd22ce87ae10c6af19f97e9f29f61ff measured
+at Deep 35
+at Deep 31
+at Deep 38

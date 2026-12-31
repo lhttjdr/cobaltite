@@ -1,0 +1,11 @@
+cobc -std=default gl: 042|
+cobc -std=ibm gl: 042|
+cobc -std=mf gl: 042|
+cobc -std=default gl2: 002 00003|003 00004|
+cobc -std=ibm gl2: 002 00003|003 00004|
+cobc -std=mf gl2: 002 00003|003 00004|
+cobc -std=default gl3: 008|
+cobc -std=ibm gl3: 008|
+cobc -std=mf gl3: 008|
+both: 002 005|005|
+gw.cbl:14: error: 'K' is not in LINKAGE SECTION

@@ -1,0 +1,19 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. SS.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 TD PIC X(8) TYPEDEF.
+       01 W PIC X(8) VALUE "ABCDEFGH".
+       01 PT USAGE POINTER.
+       LINKAGE SECTION.
+       01 L PIC X(8).
+       PROCEDURE DIVISION.
+       M1 SECTION.
+           SET PT TO ADDRESS OF W
+           SET ADDRESS OF L TO PT
+           PERFORM S1(REFERENCE L)
+           DISPLAY "[" W "]"
+           GOBACK.
+       S1 SECTION (REFERENCE H AS TD).
+           MOVE H(3:6) TO W(1:6).
+       END PROGRAM SS.

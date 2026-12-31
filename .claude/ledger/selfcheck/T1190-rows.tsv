@@ -1,0 +1,24 @@
+# For the author: the columns run, compiled, java, test and state of design/cases/procobol-host-variables.tsv. PHV-426: java yes, but the level 66 not yet, as the row says. State after the run in the pool.
+PHV-420	yes	yes	yes	apps/cobaltite-cli/tests/host_variable_cases.rs::host_variable_cases; apps/cobaltite-cli/tests/host_variable_cases.rs::the_graph_is_that_of_12_1_pcb_00214; apps/cobaltite-cli/tests/host_variable_cases.rs::the_guide_in_three_languages_pcb_00214	refused
+PHV-421	yes	yes	yes	apps/cobaltite-cli/tests/host_variable_cases.rs::host_variable_cases	ok
+PHV-422	yes	yes	yes	apps/cobaltite-cli/tests/host_variable_cases.rs::host_variable_cases	ok
+PHV-423	yes	yes	yes	apps/cobaltite-cli/tests/host_variable_cases.rs::host_variable_cases	refused
+PHV-424	yes	yes	yes	apps/cobaltite-cli/tests/host_variable_cases.rs::host_variable_cases	refused
+PHV-425	yes	yes	yes	apps/cobaltite-cli/tests/host_variable_cases.rs::host_variable_cases	refused
+PHV-426	yes	yes	yes	apps/cobaltite-cli/tests/host_variable_cases.rs::host_variable_cases	ok
+PHV-427	yes	yes	yes	apps/cobaltite-cli/tests/host_variable_cases.rs::host_variable_cases	ok
+PHV-428	yes	yes	yes	apps/cobaltite-cli/tests/host_variable_cases.rs::host_variable_cases	ok
+PHV-429	yes	yes	yes	apps/cobaltite-cli/tests/host_variable_cases.rs::host_variable_cases	refused
+PHV-430	yes	yes	yes	apps/cobaltite-cli/tests/host_variable_cases.rs::host_variable_cases	refused
+PHV-431	yes	yes	yes	apps/cobaltite-cli/tests/host_variable_cases.rs::host_variable_cases	refused
+PHV-432	yes	yes	yes	apps/cobaltite-cli/tests/host_variable_cases.rs::host_variable_cases	refused
+PHV-433	yes	yes	yes	apps/cobaltite-cli/tests/host_variable_cases.rs::host_variable_cases	refused
+PHV-434	yes	yes	yes	apps/cobaltite-cli/tests/host_variable_cases.rs::host_variable_cases	ok
+PHV-435	yes	yes	yes	apps/cobaltite-cli/tests/host_variable_cases.rs::host_variable_cases	ok
+PHV-436	yes	yes	yes	apps/cobaltite-cli/tests/host_variable_cases.rs::host_variable_cases	ok
+PHV-437	yes	yes	yes	apps/cobaltite-cli/tests/host_variable_cases.rs::host_variable_cases	ok
+PHV-438	yes	yes	yes	apps/cobaltite-cli/tests/host_variable_cases.rs::host_variable_cases	refused
+PHV-439	yes	yes	yes	apps/cobaltite-cli/tests/host_variable_cases.rs::host_variable_cases	ok
+PHV-440	yes	yes	yes	apps/cobaltite-cli/tests/host_variable_cases.rs::host_variable_cases	ok
+PHV-441	yes	yes	yes	apps/cobaltite-cli/tests/host_variable_cases.rs::host_variable_cases	refused
+PHV-442	yes	yes	yes	apps/cobaltite-cli/tests/host_variable_cases.rs::host_variable_cases	ok

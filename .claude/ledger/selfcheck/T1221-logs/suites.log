@@ -1,0 +1,62 @@
+### SWEEP
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 10.41s
+  Executable tests/three_ways.rs (/home/ubuntu/t/debug/build/cobaltite-cli/e45b2300d6536730/out/three_ways-e45b2300d6536730)
+    Finished `test` profile [optimized] target(s) in 0.19s
+     Running tests/three_ways.rs (/home/ubuntu/t/debug/build/cobaltite-cli/e45b2300d6536730/out/three_ways-e45b2300d6536730)
+
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 0.20s
+test coverage_of_java_is_that_of_run has been running for over 60 seconds
+coverage of Java: 26168 of 73447 programs; told 0: 37728, told 1: 166195; not known:
+  16705 An exception left their paragraph.
+  3 It is not known whether Account was loaded.
+  3 It is not known whether C was loaded.
+  19 It is not known whether Doer was loaded.
+  2 It is not known whether Dog was loaded.
+  3 It is not known whether Extra was loaded.
+  2 It is not known whether Extra$Instance$Double2 was loaded.
+  3 It is not known whether Extra$Instance$More was loaded.
+  3 It is not known whether Item was loaded.
+  4 It is not known whether K was loaded.
+  2 It is not known whether Kennel$Instance$Other was loaded.
+  28 It is not known whether Shop was loaded.
+  1 It is not known whether Thing was loaded.
+  1602 No line of Java tells whether control came to the start of these sections and paragraphs.
+  7711 No line of Java tells whether these edges were taken.
+  6203 Their class is not in <classes>, or they have no Java code.
+  35875 They have no Java code.
+not compared:
+  7738 EXEC SQL, CICS or DL/I, which needs a description of the input
+  101 a dialect which is not known
+  431 a dialect without rules
+  23530 a program which Java does not take
+  69 a program which does not do the same twice, or not the same in Java
+  4743 a program which run does not take
+  27 a program which run refuses before it starts
+  1329 a program whose run and Java end with different messages
+  1 a program without a class to start or which javac does not take: /home/ubuntu/t/tmp/coverage-java-1115035/p21931/classes/T.java:5: error: variable i is already defined in class T     private int i;                 ^
+  1 a program without a class to start or which javac does not take: /home/ubuntu/t/tmp/coverage-java-1115035/p39731/classes/M.java:7: error: variable ix is already defined in class M     private int ix;                 ^
+  1 a program without a class to start or which javac does not take: /home/ubuntu/t/tmp/coverage-java-1115035/p39734/classes/M.java:8: error: variable ix is already defined in class M     private int ix;                 ^
+  1 a program without a class to start or which javac does not take: /home/ubuntu/t/tmp/coverage-java-1115035/p41136/classes/T.java:9: error: cannot find symbol         g.filler = 1;          ^   symbol:   variable filler   location: variable g of type T.G
+  1 a program without a class to start or which javac does not take: /home/ubuntu/t/tmp/coverage-java-1115035/p4467/classes/Mix.java:8: error: not a statement            DISPLAY "HIDDEN".            ^
+  1 a program without a class to start or which javac does not take: /home/ubuntu/t/tmp/coverage-java-1115035/p4470/classes/Mix.java:8: error: not a statement            DISPLAY "HIDDEN".            ^
+  1 a program without a class to start or which javac does not take: /home/ubuntu/t/tmp/coverage-java-1115035/p4475/classes/Mix.java:8: error: not a statement            DISPLAY "HIDDEN".            ^
+  1 a program without a class to start or which javac does not take: /home/ubuntu/t/tmp/coverage-java-1115035/p4477/classes/Mix.java:8: error: not a statement            DISPLAY "HIDDEN".            ^
+  1 a program without a class to start or which javac does not take: /home/ubuntu/t/tmp/coverage-java-1115035/p4478/classes/Mix.java:8: error: not a statement            DISPLAY "HIDDEN".            ^
+  1 a program without a class to start or which javac does not take: /home/ubuntu/t/tmp/coverage-java-1115035/p52715/classes/Mix.java:8: error: not a statement            DISPLAY "HIDDEN".            ^
+  1 a program without a class to start or which javac does not take: /home/ubuntu/t/tmp/coverage-java-1115035/p52718/classes/Mix.java:8: error: not a statement            DISPLAY "HIDDEN".            ^
+  1 a program without a class to start or which javac does not take: /home/ubuntu/t/tmp/coverage-java-1115035/p52722/classes/Mix.java:8: error: not a statement            DISPLAY "HIDDEN".            ^
+  1 a program without a class to start or which javac does not take: /home/ubuntu/t/tmp/coverage-java-1115035/p52724/classes/Mix.java:8: error: not a statement            DISPLAY "HIDDEN".            ^
+  1 a program without a class to start or which javac does not take: /home/ubuntu/t/tmp/coverage-java-1115035/p52725/classes/Mix.java:8: error: not a statement            DISPLAY "HIDDEN".            ^
+  1 a program without a class to start or which javac does not take: /home/ubuntu/t/tmp/coverage-java-1115035/p7216/classes/Mix.java:8: error: not a statement            DISPLAY "HIDDEN".            ^
+  1 a program without a class to start or which javac does not take: /home/ubuntu/t/tmp/coverage-java-1115035/p7217/classes/Mix.java:8: error: not a statement            DISPLAY "HIDDEN".            ^
+  1 a program without a class to start or which javac does not take: no class of AGAINFIRST to start: []
+  2 a program without a class to start or which javac does not take: no class of DEEP to start: []
+  3 a program without an end in Java
+  9289 a version whose storage rules are not known
+test coverage_of_java_is_that_of_run ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 29 filtered out; finished in 3096.68s
+
+EXIT:0

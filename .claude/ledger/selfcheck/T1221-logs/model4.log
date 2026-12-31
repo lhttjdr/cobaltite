@@ -1,0 +1,36 @@
+## 100 generated programs (gen4.py)
+97 programs
+edge CALL      {'0': 402, '1': 48, 'not known': 66}
+edge EVALUATE  {'0': 2068, '1': 124, 'not known': 169}
+edge IF        {'0': 2176, '1': 206, 'not known': 148}
+edge PERFORM   {'0': 1870, 'not known': 305, '1': 73}
+edge READ      {'0': 552, 'not known': 108, '1': 28}
+edge other     {'0': 1104, '1': 67, 'not known': 147}
+paragraph      {'1': 472, '0': 778, 'not known': 157}
+section        {'not known': 281, '0': 144, '1': 109}
+statement      {'1': 1790, 'no code': 902, '0': 9328, 'not known': 147}
+zeros told 18422 ones 2917
+0 wrong
+## programs of the reviews and mine
+13 programs
+edge EVALUATE  {'not known': 7, '1': 3, '0': 1}
+edge IF        {'not known': 12, '1': 6}
+edge PERFORM   {'not known': 14}
+edge READ      {'not known': 2}
+edge other     {'not known': 2}
+paragraph      {'1': 35, '0': 10, 'not known': 1}
+section        {'not known': 6, '1': 1, '0': 1}
+statement      {'1': 68, 'not known': 29, '0': 14, 'no code': 11}
+zeros told 26 ones 113
+0 wrong
+## programs of tests/compile, with a STOP RUN put in
+53 programs
+edge CALL      {'1': 1, 'not known': 1}
+edge IF        {'not known': 32, '1': 34, '0': 6}
+edge PERFORM   {'not known': 3, '1': 3}
+edge other     {'not known': 3, '1': 1, '0': 2}
+paragraph      {'0': 4, '1': 4, 'not known': 2}
+section        {'0': 4, 'not known': 2}
+statement      {'1': 737, 'not known': 138, 'no code': 204, '0': 19}
+zeros told 35 ones 780
+0 wrong

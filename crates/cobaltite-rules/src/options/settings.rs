@@ -2,6 +2,7 @@
 
 #[allow(unused_imports)]
 use super::*;
+use std::collections::BTreeSet;
 
 /// A directive which can have options.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -34,6 +35,17 @@ pub enum CurrentDate {
     /// the point UDI082.
     MonthFirstLongYear,
     DayFirstLongYear,
+}
+
+/// DISPSIGN of Micro Focus: where DISPLAY has the sign with a dialect of the IBM mainframe (GUID-D16C5A95, gwe1742953112886).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum DisplaySign {
+    /// "COMPAT", its default: unformatted, as on the mainframe.
+    Compat,
+    /// "SEP": always in front.
+    Sep,
+    /// "ROCKET", from 11.0 on: by the data definition, as without such a dialect.
+    Rocket,
 }
 
 /// Where a directive is.
@@ -361,11 +373,12 @@ pub struct Settings {
     /// STICKY-LINKAGE without a value, which its page does not have (HRCDRHCDIR6S), but the lists of some dialects from 2.1 to
     /// 2.2 Update 1: whether it is that with "1" or "2" is not told. `keeps_links` is then that of both.
     pub links_untold: bool,
-    /// DISPSIGN"SEP" of Micro Focus, not "COMPAT", its default. It counts with the dialects of the IBM mainframe only
-    /// (GUID-D16C5A95), see `Settings::show_signs`.
-    pub display_sign_separate: bool,
-    /// The rule `run.display-numbers` without a dialect of the IBM mainframe, while there is one, and where it is from: a rule file may
-    /// have it.
+    /// DISPSIGN of Micro Focus. It counts with the dialects of the IBM mainframe only (GUID-D16C5A95), see `Settings::show_signs`.
+    pub display_sign: DisplaySign,
+    /// [MF] Which of `MAINFRAME_WORDS` are on without a DIALECT, see `Settings::show_signs`.
+    pub mainframe_words: BTreeSet<&'static str>,
+    /// The rule `run.display-numbers` without a dialect or directive of the IBM mainframe, while one of them decides it, and where it is
+    /// from: a rule file may have it.
     pub shown_before_dialect: Option<(crate::run::Shown, Option<Known>)>,
     /// TRACE of Micro Focus: READY TRACE shows the names of the paragraphs and sections as they are
     /// executed, in a way which is not told, so that it is refused. With NOTRACE, its default, READY
@@ -764,7 +777,7 @@ pub(crate) enum Effect {
     InDd(Option<String>),
     OutDd(Option<String>),
     LinksUntold,
-    DisplaySignSeparate(bool),
+    DisplaySign(DisplaySign),
     Trace(bool),
     IgnoreExec(bool),
     SourceEncoding(Encoding),
@@ -968,7 +981,8 @@ impl Settings {
             indd: None,
             outdd: None,
             links_untold: false,
-            display_sign_separate: false,
+            display_sign: DisplaySign::Compat,
+            mainframe_words: BTreeSet::new(),
             preserve_case_given: false,
             traces: false,
             ignores_exec: false,
@@ -1161,30 +1175,58 @@ impl Settings {
         )
     }
 
-    /// [MF] What DISPLAY does with signs: DISPSIGN "has an effect only when an IBM mainframe dialect is used", where "COMPAT" is
-    /// its default (GUID-D16C5A95), and only in the releases which have it, from 4.0 on. Without it the sign is
-    /// separate (HRLHLHPDF80D). A rule file which has another value than those of Micro Focus keeps it, and any value of a rule
-    /// file holds until DIALECT or DISPSIGN changes what is shown, and again when the dialect is gone.
-    fn show_signs(&mut self, before: &Settings, s: &Setting) {
+    /// [MF] Keeps which directives with the name of a compiler of the mainframe are on: each NO form takes its own out, DOSVS
+    /// sets OSVS too (HRCDRHCDIR4Y), and OSVS sets NODOSVS (HRCDRHCDIR8N). The pages of the others name none of the seven.
+    fn keep_mainframe_word(&mut self, name: &str) {
+        if let Some(word) = MAINFRAME_WORDS.iter().find(|w| **w == name) {
+            self.mainframe_words.insert(word);
+            if *word == "DOSVS" {
+                self.mainframe_words.insert("OSVS");
+            } else if *word == "OSVS" {
+                self.mainframe_words.remove("DOSVS");
+            }
+        } else if let Some(word) = name.strip_prefix("NO") {
+            self.mainframe_words.remove(word);
+        }
+    }
+
+    /// [MF] What DISPLAY does with signs, by the first of these which holds:
+    /// - DISPSIGN, which "has an effect only when an IBM mainframe dialect is used", where "COMPAT" is its default (GUID-D16C5A95), and only
+    ///   in the releases which have it, from 4.0 on;
+    /// - at 3.0 such a dialect has an included sign shown as it is stored (release notes of Visual COBOL 3.0, 2879364);
+    /// - before, and with a directive of the mainframe alone, the sign is separate (HRLHLHPDF80D), but of COMP-3 the vendor tells
+    ///   otherwise (KB 2315), which is the point UDT078.
+    ///
+    /// A rule file which has another value than those of Micro Focus keeps it. Any value of a rule file holds until DIALECT or DISPSIGN
+    /// changes what is shown, and again when the dialect is gone; the last two take only the place of `micro-focus`.
+    fn show_signs(&mut self, s: &Setting) {
         use crate::run::Shown;
         if Family::of(&self.rules) != Some(Family::MicroFocus) || !self.rules.run.shown.is_some_and(Shown::follows_micro_focus) {
             return;
         }
-        let by_directives = |s: &Settings| {
-            let counts = is_mainframe_dialect(s.mf_dialect) && missing_at_level("DISPSIGN", &s.rules).is_none();
-            counts.then_some(if s.display_sign_separate { Shown::MicroFocusSep } else { Shown::MicroFocusCompat })
+        let own = self.shown_before_dialect.as_ref().map_or(self.rules.run.shown, |(shown, _)| Some(*shown));
+        let is_dialect = is_mainframe_dialect(self.mf_dialect);
+        let is_told = is_dialect && missing_at_level("DISPSIGN", &self.rules).is_none();
+        let is_from_3_0 = || releases::micro_focus().descends(release_of_micro_focus(&self.rules), "VC-3.0");
+        let new = match self.display_sign {
+            DisplaySign::Compat if is_told => Some((Shown::MicroFocusCompat, "\"micro-focus-compat\"", Evidence::Manual)),
+            DisplaySign::Sep if is_told => Some((Shown::MicroFocusSep, "\"micro-focus-sep\"", Evidence::Manual)),
+            DisplaySign::Rocket if is_told => Some((Shown::MicroFocus, "\"micro-focus\"", Evidence::Assumed)),
+            _ if own != Some(Shown::MicroFocus) => None,
+            _ if is_dialect && is_from_3_0() => Some((Shown::MicroFocusAsStored, "\"micro-focus-as-stored\"", Evidence::Assumed)),
+            _ if is_dialect || !self.mainframe_words.is_empty() => Some((Shown::MicroFocusComp3Compat, "\"micro-focus-comp-3-compat\"", Evidence::Assumed)),
+            _ => None,
         };
-        let (old, new) = (by_directives(before), by_directives(self));
-        if old == new {
+        // By what holds now, as the list of a DIALECT may have changed it on the way.
+        let old = self.shown_before_dialect.as_ref().and(self.rules.run.shown);
+        if old == new.map(|(shown, ..)| shown) {
             return;
         }
-        if old.is_none() {
-            let known = before.rules.known.get("run.display-numbers").cloned();
-            self.shown_before_dialect = before.rules.run.shown.map(|shown| (shown, known));
-        }
-        if let Some(shown) = new {
-            let value = if shown == Shown::MicroFocusSep { "\"micro-focus-sep\"" } else { "\"micro-focus-compat\"" };
-            return self.change(&[("run.display-numbers", value)], Evidence::Manual, &s.text);
+        if let Some((_, value, evidence)) = new {
+            if let (None, Some(shown)) = (&self.shown_before_dialect, self.rules.run.shown) {
+                self.shown_before_dialect = Some((shown, self.rules.known.get("run.display-numbers").cloned()));
+            }
+            return self.change(&[("run.display-numbers", value)], evidence, &s.text);
         }
         // That of rules/MF-run.toml, or of the rule file, which is told as its place again.
         if let Some((shown, known)) = self.shown_before_dialect.take() {
@@ -1661,7 +1703,7 @@ impl Settings {
             Effect::InDd(directive) => self.indd = directive,
             Effect::OutDd(directive) => self.outdd = directive,
             Effect::LinksUntold => (self.keeps_links, self.keeps_all_links, self.links_untold) = (Some(true), false, true),
-            Effect::DisplaySignSeparate(is_separate) => self.display_sign_separate = is_separate,
+            Effect::DisplaySign(sign) => self.display_sign = sign,
             Effect::Trace(traces) => self.traces = traces,
             Effect::IgnoreExec(ignores) => self.ignores_exec = ignores,
             // HRCDRHCDIR5Q: REWRITE-LS cannot be in $SET.
@@ -1739,6 +1781,8 @@ impl Settings {
                 if let Effect::Dialect(dialect, _) = effect {
                     // DIALECT"MF" sets the defaults again, so it is as none.
                     self.mf_dialect = if dialect == "MF" { "" } else { dialect };
+                    // Its list has given each of them, and what it is for, the dialect itself tells.
+                    self.mainframe_words.clear();
                     // Those of a dialect given before are gone, as is the dialect.
                     let own = |dialect: &str| sets.dialect(dialect).map_or(&[][..], |d| &d.rules[..]);
                     if !own(before.mf_dialect).is_empty() {
@@ -1791,7 +1835,10 @@ impl Settings {
             }
             Effect::Unknown => return Err(format!("there is no option {}", crate::password::in_directive(&s.text))),
         }
-        self.show_signs(&before, s);
+        if family == Family::MicroFocus {
+            self.keep_mainframe_word(&s.name);
+        }
+        self.show_signs(s);
         self.fold_names_of_programs(&s.text);
         if family == Family::MicroFocus {
             if let Err(why) = self.take_dbcs(s) {
@@ -2122,7 +2169,8 @@ impl Settings {
             init_pointers_given: Some(s.initializes_pointers()),
             preserve_case_given: false,
             // What DISPLAY does by it is in the rules.
-            display_sign_separate: false,
+            display_sign: DisplaySign::Compat,
+            mainframe_words: BTreeSet::new(),
             shown_before_dialect: None,
             names_before_folding: None,
             ..s.clone()

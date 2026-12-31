@@ -1267,7 +1267,7 @@ fn cobol85() {
                 };
                 Outcome::Formatted { changed: out != bytes, failure }
             }
-            Err(e @ (Refusal::NotParsed(_) | Refusal::NotUnderstood(_))) => Outcome::Refused(format!("{}: {e}", file.display())),
+            Err(e @ (Refusal::NotParsed(_) | Refusal::OnlyPart(_) | Refusal::NotUnderstood(_))) => Outcome::Refused(format!("{}: {e}", file.display())),
             Err(e) => Outcome::Failed(format!("{}: {e}", file.display())),
         }
     });
@@ -1317,7 +1317,7 @@ fn cobol85_case() {
                 Ok(_) => Some(format!("{} ({case:?}): not idempotent", file.display())),
                 Err(e) => Some(format!("{} ({case:?}): the result is refused: {e}", file.display())),
             },
-            Err(Refusal::NotParsed(_) | Refusal::NotUnderstood(_)) => None,
+            Err(Refusal::NotParsed(_) | Refusal::OnlyPart(_) | Refusal::NotUnderstood(_)) => None,
             Err(e) => Some(format!("{} ({case:?}): {e}", file.display())),
         }
     })
@@ -1726,6 +1726,9 @@ fn kept_lines_run_the_same() {
         let (formatted, said, [before, after]) = before_and_after(name, &source, &["--dialect", "MF"], None);
         assert!(has(&formatted, kept.as_bytes()), "{name}: {}\n{said}", formatted.escape_ascii());
         assert!(before.1 && !before.0.is_empty(), "{name}: {}", before.0.escape_ascii());
+        // Only of a tab in a literal.
+        let told = "P.cbl: a tab in a literal becomes the spaces which the compiler reads for it, on line 4; write X\"09\" where a tab is meant\n";
+        assert_eq!((said.contains(told), said.contains("a tab in a literal")), (name == "tab", name == "tab"), "{name}: {said}");
         assert!(shown.is_empty() || before.0 == shown.as_bytes(), "{name}: {}", before.0.escape_ascii());
         assert_eq!(after, before, "{name}");
     }
@@ -1746,6 +1749,131 @@ fn kept_lines_run_the_same() {
     assert!(formatted.ends_with(b"           DISPLAY \"x\".\r\n           STOP RUN."), "{}", formatted.escape_ascii());
     assert_eq!((before.0.as_slice(), before.1), (&b"x\n"[..], true));
     assert_eq!(after, before);
+}
+
+/// FML-142 (GnuCOBOL) and FML-143 (Micro Focus): an EXEC block with a tab behind the first text of a line stays as it is, also where it would move,
+/// so what a program was refused for by USQ052 it is refused for after it; the tab of a COBOL literal beside it becomes spaces, which is told.
+/// A block whose tabs are all before its text moves as another one (docs/using/formatter.md, "EXEC SQL and EXEC CICS").
+#[test]
+fn a_tab_in_an_exec_block_stays_as_written() {
+    let dir = std::env::temp_dir().join(format!("cobaltite-format-exec-tab-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let head = "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n           EXEC SQL INCLUDE SQLCA END-EXEC.\n       PROCEDURE DIVISION.\n";
+    let literal = "             EXEC SQL DELETE FROM T WHERE N = 'C\tD' END-EXEC.\n";
+    let words = "\t      EXEC SQL DELETE\tFROM T\n\t\tWHERE N = 1 END-EXEC.\n";
+    let same_line = "             DISPLAY 'E\tF'. EXEC SQL DELETE\tFROM T END-EXEC.\n";
+    let before = "\t\tEXEC SQL DELETE FROM T END-EXEC.\n";
+    std::fs::write(dir.join("in.toml"), "format = 1\n").unwrap();
+    for dialect in ["GC", "MF"] {
+        let cobaltite = |words: &[&str]| std::process::Command::new(env!("CARGO_BIN_EXE_cobaltite")).current_dir(&dir).args(words).arg("P.cbl").output().unwrap();
+        let formatted = |lines: &str| {
+            std::fs::write(dir.join("P.cbl"), format!("{head}{lines}           STOP RUN.\n")).unwrap();
+            let o = cobaltite(&["format", "--dialect", dialect, "--sql", "oracle"]);
+            let said = String::from_utf8_lossy(&o.stderr).into_owned();
+            assert!(o.status.success(), "{dialect}: {said}");
+            (std::fs::read_to_string(dir.join("P.cbl")).unwrap(), said)
+        };
+        for kept in [literal, words, same_line] {
+            let (text, said) = formatted(&format!("             DISPLAY   'A\tB'.\n{kept}"));
+            assert_eq!(text, format!("{head}           DISPLAY 'A{}B'.\n{kept}           STOP RUN.\n", " ".repeat(7)), "{dialect}: {said}");
+            assert!(said.contains("a tab in a literal becomes the spaces which the compiler reads for it, on line 7; write"), "{dialect}: {said}");
+            // Again: the same.
+            let (again, said) = (formatted(text.strip_prefix(head).unwrap().strip_suffix("           STOP RUN.\n").unwrap()), "again");
+            assert!(again.0 == text && !again.1.contains("a tab in a literal"), "{dialect} {said}: {}", again.1);
+        }
+        let (text, said) = formatted(before);
+        assert_eq!(text, format!("{head}           EXEC SQL DELETE FROM T END-EXEC.\n           STOP RUN.\n"), "{dialect}: {said}");
+        // Refused before and after.
+        std::fs::write(dir.join("P.cbl"), format!("{head}{literal}           STOP RUN.\n")).unwrap();
+        for _ in 0..2 {
+            let o = cobaltite(&["run", "--dialect", dialect, "--preprocess", "--sql", "oracle", "--input", "in.toml"]);
+            assert!(!o.status.success() && o.stdout.is_empty() && String::from_utf8_lossy(&o.stderr).contains("(USQ052 "), "{dialect}: {}", String::from_utf8_lossy(&o.stderr));
+            assert!(cobaltite(&["format", "--dialect", dialect, "--sql", "oracle"]).status.success());
+        }
+    }
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
+/// FML-144 and FML-145 (docs/using/formatter.md, "Source formats", "EXEC SQL and EXEC CICS"; HRCDRHCDIRCE; cobc 3.2, measured): with `--renumber` only the
+/// numbers of an EXEC block with a tab change. Its text stays as written, its tabs, comment line, continued literal and identification area too, also where a tab
+/// begins in the sequence area; a line without a number stays without one, and what is not such a block is laid out. Formatted again it is the same, and what
+/// USQ052 says of the program too.
+#[test]
+fn renumbered_blocks_with_tabs_stay_as_written_hrcdrhcdirce() {
+    let dir = std::env::temp_dir().join(format!("cobaltite-format-renumber-tab-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("in.toml"), "format = 1\n").unwrap();
+    // The number of a line, or none, its text, and its text laid out where it is no block with a tab.
+    let sql: &[(&str, String, Option<&str>)] = &[
+        ("000500", "     EXEC SQL INCLUDE SQLCA END-EXEC.".into(), None),
+        ("000600", " PROCEDURE DIVISION.".into(), None),
+        ("000700", "       DISPLAY   'A\tB'.".into(), Some("     DISPLAY 'A       B'.")),
+        ("000800", "       EXEC SQL DELETE FROM T WHERE N = 'C\tD' END-EXEC.".into(), None),
+        ("000900", "\tEXEC SQL DELETE\tFROM T".into(), None),
+        ("", "       \t\tWHERE N = 1".into(), None),
+        ("001000", "\t\tAND M = 'E\tF' END-EXEC.".into(), None),
+        ("0011", "\tEXEC SQL DELETE\tFROM T END-EXEC.".into(), None),
+        ("001200", "     EXEC SQL DELETE\tFROM T".into(), None),
+        ("001300", "* a comment\there".into(), None),
+        ("001400", format!("     WHERE N = '{}", "x".repeat(55)), None),
+        ("001500", "-    'yz' END-EXEC.".into(), None),
+        ("001600", format!("     EXEC SQL COMMIT\tEND-EXEC.{}IDENTIF", " ".repeat(33)), None),
+        ("001700", "\t\tEXEC SQL COMMIT END-EXEC.".into(), Some("     EXEC SQL COMMIT END-EXEC.")),
+        ("001800", "       STOP   RUN.".into(), Some("     STOP RUN.")),
+    ];
+    let cics: &[(&str, String, Option<&str>)] = &[
+        ("000500", " 01 A PIC X(4).".into(), None),
+        ("000600", " PROCEDURE DIVISION.".into(), None),
+        ("000700", "       EXEC CICS SEND\tTEXT".into(), None),
+        ("000800", "* a comment\there".into(), None),
+        ("000900", "\t\tFROM(A)\tLENGTH(4)".into(), None),
+        ("001000", "       END-EXEC.".into(), None),
+        ("001100", "\tMOVE   'A' TO\tA.".into(), Some("     MOVE 'A' TO A.")),
+        ("001200", "       STOP RUN.".into(), Some("     STOP RUN.")),
+    ];
+    for (dialect, lines) in [("MF", sql), ("GC", sql), ("MF", cics)] {
+        let head = ["IDENTIFICATION DIVISION.", "PROGRAM-ID. P.", "DATA DIVISION.", "WORKING-STORAGE SECTION."].map(|l| format!(" {l}"));
+        // As it is given, or as it has to be with numbers by this step.
+        let text = |step: Option<usize>| -> String {
+            let mut number = 0;
+            let numbers = ["000100", "000200", "000300", "000400"];
+            let all = numbers.iter().zip(&head).map(|(n, l)| (*n, l.as_str(), None)).chain(lines.iter().map(|(n, l, laid)| (*n, l.as_str(), *laid)));
+            all.map(|(n, line, laid)| match step {
+                None => format!("{n}{line}\n"),
+                Some(_) if n.is_empty() => format!("{line}\n"),
+                Some(step) => {
+                    number += step;
+                    format!("{number:06}{}\n", laid.unwrap_or(line))
+                }
+            })
+            .collect()
+        };
+        let cobaltite = |words: &[&str]| {
+            let o = std::process::Command::new(env!("CARGO_BIN_EXE_cobaltite")).current_dir(&dir).args(words).args(["--dialect", dialect, "--sql", "oracle", "P.cbl"]).output().unwrap();
+            (o.status.code(), String::from_utf8_lossy(&o.stdout).into_owned(), String::from_utf8_lossy(&o.stderr).into_owned())
+        };
+        let is_sql = lines.len() == sql.len();
+        for (option, step) in [("--renumber", 10), ("--renumber=100", 100)] {
+            std::fs::write(dir.join("P.cbl"), text(None)).unwrap();
+            let refused = || {
+                let o = cobaltite(&["run", "--preprocess", "--input", "in.toml"]);
+                assert!(o.0 == Some(1) && o.1.is_empty() && o.2.contains("line 8: not supported: a tab in a line of EXEC SQL") && o.2.contains("(USQ052 "), "{dialect}: {o:?}");
+            };
+            if is_sql {
+                refused();
+            }
+            let o = cobaltite(&["format", option]);
+            assert_eq!(o.0, Some(0), "{dialect} {option}: {}", o.2);
+            assert_eq!(std::fs::read_to_string(dir.join("P.cbl")).unwrap(), text(Some(step)), "{dialect} {option}");
+            assert_eq!(o.2.contains("a tab in a literal becomes the spaces which the compiler reads for it, on line 7; write"), is_sql, "{dialect}: {}", o.2);
+            let again = cobaltite(&["format", option, "--check"]);
+            assert_eq!(again.0, Some(0), "{dialect} {option}: {} {}", again.1, again.2);
+            if is_sql {
+                refused();
+            }
+        }
+    }
+    std::fs::remove_dir_all(&dir).unwrap();
 }
 
 /// Free format: a literal continued by `"abc"-`, one put together by `&`, and lines which would begin with `*`, `/` or `D` and
@@ -1926,4 +2054,67 @@ fn the_programs_of_the_compile_tests_run_the_same() {
     assert!(wrong.is_empty(), "{} of {}:\n{}", wrong.len(), cases.len(), wrong.join("\n\n"));
     assert!(!is_whole || changed * 2 > cases.len(), "only {changed} of {} files changed", cases.len());
     std::fs::remove_dir_all(&work).unwrap();
+}
+
+/// FML-146 and FML-147 (docs/using/formatter.md, "EXEC SQL and EXEC CICS"; docs/using/source-units.md, "`format`, `unknown` and `detect`"; HRLHLHCOMP02; HRCDRHCDIRCE; cobc 3.2,
+/// measured): a block of OpenESQL with tabs and a COPY in it stays as written but for its numbers; a copybook which is only a part, with a tab too, is named and stays. What `check` says
+/// and what the programs show is the same before and after: the tab of the literal in the copybook is the spaces up to its stop there.
+#[test]
+fn copies_and_parts_with_tabs_stay_as_written_hrlhlhcomp02() {
+    let dir = std::env::temp_dir().join(format!("cobaltite-format-copy-tab-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let head = |step: usize, lines: &[&str]| -> String { lines.iter().enumerate().map(|(i, l)| format!("{:06}{l}\n", (i + 1) * step)).collect() };
+    let program = [
+        " IDENTIFICATION DIVISION.",
+        " PROGRAM-ID. P.",
+        " DATA DIVISION.",
+        " WORKING-STORAGE SECTION.",
+        "     EXEC SQL INCLUDE SQLCA END-EXEC.",
+        " 01 AMOUNT PIC 9.",
+        " PROCEDURE DIVISION.",
+        "       EXEC SQL SELECT A\tINTO :AMOUNT FROM",
+        "\t\tCOPY\tTAB.",
+        "       END-EXEC.",
+        "     DISPLAY AMOUNT.",
+        "     STOP RUN.",
+    ];
+    let part = "           ORDERS\tWHERE A = 1\n";
+    let entry = "           PIC X(9) VALUE \"A\tB\".\n";
+    let copies = "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. K.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n       01 K\n           COPY TPART.\n       PROCEDURE DIVISION.\n           DISPLAY K \"|\".\n           STOP RUN.\n";
+    std::fs::write(dir.join("in.toml"), "format = 1\n[[sql]]\nstatement = \"SELECT A INTO :AMOUNT FROM ORDERS WHERE A = 1\"\nrows = [[7]]\n").unwrap();
+    for (name, text) in [("TAB.cpy", part), ("TPART.cpy", entry), ("K.cbl", copies)] {
+        std::fs::write(dir.join(name), text).unwrap();
+    }
+    let read = |name: &str| std::fs::read_to_string(dir.join(name)).unwrap();
+    for dialect in ["MF", "GC"] {
+        let cobaltite = |words: &[&str]| {
+            let o = std::process::Command::new(env!("CARGO_BIN_EXE_cobaltite")).current_dir(&dir).args(words).args(["--dialect", dialect]).output().unwrap();
+            (o.status.code(), String::from_utf8_lossy(&o.stdout).into_owned(), String::from_utf8_lossy(&o.stderr).into_owned())
+        };
+        let sql = |words: &[&str]| cobaltite(&[words, &["--sql", "openesql"]].concat());
+        let checked = || sql(&["check", "--preprocess", "-I", ".", "P.cbl"]);
+        let runs = || {
+            let o = sql(&["run", "--preprocess", "-I", ".", "--input", "in.toml", "P.cbl"]);
+            assert_eq!((o.0, o.1.as_str()), (Some(0), "7\n"), "{dialect}: {}", o.2);
+            let o = cobaltite(&["run", "--preprocess", "-I", ".", "K.cbl"]);
+            assert_eq!((o.0, o.1.as_str()), (Some(0), "A    B   |\n"), "{dialect}: {}", o.2);
+        };
+        std::fs::write(dir.join("P.cbl"), head(100, &program)).unwrap();
+        runs();
+        let before = checked();
+        for (option, step) in [(None, 100), (Some("--renumber"), 10)] {
+            let words: Vec<&str> = ["format"].into_iter().chain(option).chain(["P.cbl"]).collect();
+            let o = sql(&words);
+            assert_eq!((o.0, read("P.cbl")), (Some(0), head(step, &program)), "{dialect} {option:?}: {}", o.2);
+            assert_eq!(sql(&[&words[..], &["--check"]].concat()).0, Some(0), "{dialect} {option:?}");
+            assert_eq!(checked(), before, "{dialect} {option:?}");
+        }
+        for (name, text) in [("TAB.cpy", part), ("TPART.cpy", entry)] {
+            let o = if name == "TAB.cpy" { sql(&["format", name]) } else { cobaltite(&["format", name]) };
+            assert!(o.0 == Some(0) && format!("{}{}", o.1, o.2).contains(name) && read(name) == text, "{dialect} {name}: {o:?}");
+        }
+        assert_eq!((cobaltite(&["format", "K.cbl"]).0, read("K.cbl").as_str()), (Some(0), copies), "{dialect}");
+        runs();
+    }
+    std::fs::remove_dir_all(&dir).unwrap();
 }

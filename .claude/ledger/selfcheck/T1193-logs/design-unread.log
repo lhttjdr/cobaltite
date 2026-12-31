@@ -1,0 +1,71 @@
+# 44 statements of CALL and EXECSP in MF, each with an answer (sqlcode 0) in the description: statement | precompiler | with the grammars of today | with those of the design (g2). ran = the text was sent. The refusal of CALL P :N for Db2 is in the lowering, which the local program does not have yet. HiRDB, Pro*COBOL and none were not run here (none: code-oes-099.log)
+CALL P 5 | openesql | ran | same
+CALL P 5 | db2 | ran | same
+CALL P -5 | openesql | ran | same
+CALL P -5 | db2 | ran | same
+CALL P 'a' | openesql | ran | same
+CALL P 'a' | db2 | ran | same
+CALL P A | openesql | ran | same
+CALL P A | db2 | ran | same
+CALL P NULL | openesql | ran | same
+CALL P NULL | db2 | ran | same
+CALL P CURSOR | openesql | ran | same
+CALL P CURSOR | db2 | ran | same
+CALL P :N, CURSOR | openesql | no: 10:21: not understood: :N, CURSOR | ran
+CALL P :N, CURSOR | db2 | no: 10:21: not understood: :N, CURSOR | ran
+CALL P :N | openesql | no: 10:21: not understood: :N | ran
+CALL P :N | db2 | no: 10:21: not understood: :N | ran
+CALL P K = 5 | openesql | ran | same
+CALL P K = 5 | db2 | ran | same
+CALL P 1, 2 | openesql | ran | same
+CALL P 1, 2 | db2 | ran | same
+CALL P WITH FOO | openesql | ran | same
+CALL P WITH FOO | db2 | ran | same
+CALL P FOR UPDATE | openesql | ran | same
+CALL P FOR UPDATE | db2 | ran | same
+CALL P USING 5 | openesql | ran | same
+CALL P USING 5 | db2 | ran | same
+CALL P (1) FOO | openesql | ran | same
+CALL P (1) FOO | db2 | ran | same
+CALL P (1), 2 | openesql | ran | same
+CALL P (1), 2 | db2 | ran | same
+CALL P (:N) FOO | openesql | ran | same
+CALL P (:N) FOO | db2 | ran | same
+CALL P () FOO | openesql | ran | same
+CALL P () FOO | db2 | ran | same
+CALL P (:N) :A | openesql | no: 10:26: not understood: :A | same
+CALL P (:N) :A | db2 | no: 10:26: not understood: :A | same
+CALL P (CURSOR) | openesql | ran | same
+CALL P (CURSOR) | db2 | ran | same
+CALL P (:N, CURSOR) | openesql | ran | same
+CALL P (:N, CURSOR) | db2 | ran | same
+CALL P (K => 1) | openesql | ran | same
+CALL P (K => 1) | db2 | no: 10:14: not supported: CALL P (K => 1), as a parameter of CALL with a name or a direction is of OpenESQL, the p | same
+CALL P (1 | openesql | ran | same
+CALL P (1 | db2 | ran | same
+CALL [MY PROC](5) | openesql | ran | same
+CALL [MY PROC](5) | db2 | ran | same
+CALL [MY PROC] 5 | openesql | ran | same
+CALL [MY PROC] 5 | db2 | ran | same
+CALL S . P 5 | openesql | ran | same
+CALL S . P 5 | db2 | ran | same
+CALL P 5 OUT | openesql | ran | same
+CALL P 5 OUT | db2 | ran | same
+EXECSP P 5 | openesql | ran | same
+EXECSP P CURSOR | openesql | ran | same
+EXECSP P (1) FOO | openesql | ran | same
+EXECSP P (1, 2) | openesql | ran | same
+EXECSP P (1), 2 | openesql | ran | same
+EXECSP P (:N) FOO | openesql | ran | same
+EXECSP P (:N), 2 | openesql | ran | same
+EXECSP P (:N, CURSOR) | openesql | no: 10:23: not understood: (:N, CURSOR) | ran
+EXECSP P () FOO | openesql | ran | same
+EXECSP P FOR UPDATE | openesql | ran | same
+EXECSP P WITH FOO | openesql | ran | same
+EXECSP P (K => 1) | openesql | ran | same
+EXECSP P (1 | openesql | ran | same
+EXECSP [MY PROC](5) | openesql | ran | same
+EXECSP S . P 5 | openesql | ran | same
+EXECSP P 5 WITH RECOMPILE | openesql | ran | same
+EXECSP P (1, 2) FOO | openesql | ran | same
+EXECSP P (:N, 2) FOO | openesql | no: 10:23: not understood: (:N, 2) FOO | same

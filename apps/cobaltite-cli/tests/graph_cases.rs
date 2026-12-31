@@ -53,9 +53,13 @@ fn program(id: &str) -> &str {
     name.split('/').next().unwrap()
 }
 
-/// The case which a program is of: DFL261S in the file of DFL261 is called by it.
+/// The case which a program is of: DFL261S in the file of DFL261 is called by it, and DFL1003S by DFL1003.
 fn case(id: &str) -> String {
-    program(id).chars().take(6).collect()
+    let name = program(id);
+    match name.strip_prefix("DFL") {
+        Some(rest) => format!("DFL{}", rest.chars().take_while(char::is_ascii_digit).collect::<String>()),
+        None => name.chars().take(6).collect(),
+    }
 }
 
 /// `A.1` for `statement:P/S/A#1`, `1` where the paragraph has no name.
@@ -313,6 +317,34 @@ fn rows_and_lines_agree() {
         }
     }
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+/// DFL-929. The rules of Micro Focus for a source of another dialect: ACUCOBOL-GT shows the value with DEFAULT or UPDATE (Reference Manual 8.1.3,
+/// p. 6-32), and HRLHLHPDF801 is not about this source, so ACCEPT without them does not use it.
+#[test]
+fn accept_with_the_rules_of_micro_focus_standing_in_8_1_3_p_6_32() {
+    let root: PathBuf = std::env::temp_dir().join(format!("cobaltite-graph-accept-stand-in-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(root.join("src")).unwrap();
+    let source = root.join("src/ma.cbl");
+    let write = |accept: &str| std::fs::write(&source, format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. MA.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 X PIC X.\nPROCEDURE DIVISION.\nMOVE \"a\" TO X.\n{accept}.\nSTOP RUN.\n")).unwrap();
+    for (dialect, accept, remarks) in [("ACU", "ACCEPT X AT 0101", 1), ("ACU", "ACCEPT X AT 0101 WITH UPDATE", 0), ("MF", "ACCEPT X AT 0101", 0)] {
+        write(accept);
+        for command in ["check", "lint"] {
+            let out = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args([command, "--format", "free", "--dialect", dialect, "--rules", "MF"]).arg(&source).output().unwrap();
+            let text = format!("{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr));
+            assert_eq!(text.matches("X is given a value, but it is never used [DAT001]").count(), remarks, "{command} {dialect} {accept}: {text}");
+        }
+    }
+    write("ACCEPT X AT 0101");
+    for (syntax, reads) in [("ACU", false), ("MF:VC-11.0", true)] {
+        std::fs::write(root.join("cobaltite.toml"), format!("[project]\nname = \"p\"\nsources = [\"src\"]\n\n[source]\nformat = \"free\"\ndialect = \"mf\"\nsyntax = \"{syntax}\"\nrules = [\"MF\"]\n")).unwrap();
+        let graph = graph_of(&root, "accept-stand-in");
+        let of_accept = graph.iter().filter(|v| v["label"] == "USES" && v["start"]["id"] == "statement:MA//#2" && v["end"]["id"] == "data:MA/X");
+        let accesses: BTreeSet<&str> = of_accept.map(|v| v["properties"]["access"].as_str().unwrap()).collect();
+        assert_eq!(accesses, if reads { BTreeSet::from(["read", "write"]) } else { BTreeSet::from(["write"]) }, "{syntax}");
+    }
+    let _ = std::fs::remove_dir_all(&root);
 }
 
 /// The vertices with `linkage-memory` in the graph of a program MA, with the rules of the folder `mf`.
@@ -731,8 +763,8 @@ fn calls_of_a_program_before_an_entry_as_run() {
 }
 
 /// GRF-111 (HRCDRHCDIR1R; the order of a program and an ENTRY as `cobaltite run`): [MF] where the letters of a name count, a program INN does not hide
-/// the ENTRY "inn" from CALL "inn", which `run` takes. The graph has the names in capitals and tells both, but for a program whose name is certainly
-/// the one written. With NOCASE it is INN alone.
+/// the ENTRY "inn" from CALL "inn", which `run` takes, and so does the graph. It tells both where the letters are not known: a name in an item, and a
+/// PROGRAM-ID without quotation marks. With NOCASE it is INN alone.
 #[test]
 fn letters_of_a_program_and_an_entry_hrcdrhcdir1r() {
     let quoted = |directive: &str, id: &str, name: &str, source: String| format!("$set {directive}\n{}", source.replace(&format!("PROGRAM {id}."), &format!("PROGRAM {name}.")).replace(&format!("PROGRAM-ID. {id}."), &format!("PROGRAM-ID. {name}.")));
@@ -747,21 +779,136 @@ fn letters_of_a_program_and_an_entry_hrcdrhcdir1r() {
     let item = "MOVE \"inn\" TO PN\nCALL PN USING ME ON EXCEPTION DISPLAY ME \">none\" END-CALL\n";
     let with_item = |source: String| source.replacen("01 ME ", "01 PN PIC X(8).\n01 ME ", 1);
     for (name, sources, graph, run) in [
-        ("case", [main("case", &call("\"inn\"")), inn("case", "\"INN\""), entry("case", "inn")], both, Some(of_entry)),
+        ("case", [main("case", &call("\"inn\"")), inn("case", "\"INN\""), entry("case", "inn")], "MAIN>SUBP", Some(of_entry)),
         ("case-written", [main("case", &call("\"INN\"")), inn("case", "\"INN\""), entry("case", "inn")], only, Some(of_program)),
-        ("case-item", [with_item(main("case", item)), inn("case", "\"INN\""), entry("case", "inn")], both, Some(of_entry)),
+        ("case-item", [with_item(main("case", item)), inn("case", "\"INN\""), entry("case", "inn")], "MAIN>SUBP", Some(of_entry)),
         ("nocase", [main("nocase", &call("\"inn\"")), inn("nocase", "\"INN\""), entry("nocase", "inn")], only, Some(of_program)),
-        ("nocase-caller", [main("nocase", &call("\"inn\"")), inn("case", "\"inn\""), entry("nocase", "inn")], both, Some(of_entry)),
+        ("nocase-caller", [main("nocase", &call("\"inn\"")), inn("case", "\"inn\""), entry("nocase", "inn")], "MAIN>SUBP", Some(of_entry)),
         ("lower", [main("case fold-call-name\"lower\"", &call("\"INN\"")), inn("case fold-call-name\"lower\"", "\"INN\""), entry("case fold-call-name\"lower\"", "inn")], only, Some(of_program)),
         // The point UCA082: whether the name of the program is Inn or INN.
         ("case-word", [main("case", &call("\"Inn\"")), inn("case", "Inn"), entry("case", "Inn")], both, None),
-        ("case-item-word", [with_item(main("case", item)), inn("case", "Inn"), entry("case", "inn")], both, None),
+        ("case-item-word", [with_item(main("case", item)), inn("case", "Inn"), entry("case", "inn")], "MAIN>SUBP", Some(of_entry)),
     ] {
         let (found, shown, _) = who_calls(&format!("letters-{name}"), "mf", &sources);
         assert_eq!(found, set_of(graph), "{name}");
         if let Some(run) = run {
             assert_eq!(shown, set_of(run), "{name}");
         }
+    }
+}
+
+/// CALLS-1334, GRF-116 and 117 (HRCDRHCDIR1R, HRLHLHCLANU005, HRCDRHCDIR3F, HRLHLHPDFX02): [MF] a CALL has CALLS and PASSES to the separate program or ENTRY
+/// which `run` calls by the letters of its name, and to no other: what is not found is `missing:SUB` beside `program:SUB`. An open name (UCA082) counts
+/// by either reading, and what the two readings find is ambiguous. Each line: the directives and the statement of MAIN, those and the names of the
+/// other programs (`e` with an ENTRY "e"), the graph, and `run`, None where that ends with UCA082.
+#[test]
+fn letters_of_separate_programs_hrcdrhcdir1r_hrlhlhclanu005_hrcdrhcdir3f_hrlhlhpdfx02() {
+    let file = |directive: &str, source: String| format!("$set {directive}\n{source}");
+    let quoted = |source: String, id: &str, name: &str, end: &str| source.replace(&format!("PROGRAM-ID. {id}."), &format!("PROGRAM-ID. {name}.")).replace(&format!("END PROGRAM {id}."), &format!("END PROGRAM {end}."));
+    let (upper, lower) = ("case fold-call-name\"upper\"", "case fold-call-name\"lower\"");
+    let (first, second) = ("MAIN>SUB@src/s1.cbl", "MAIN>SUB@src/s2.cbl");
+    let both = format!("{first}? {second}?");
+    let small = [("case", "\"sub\"")];
+    let two = [("case", "\"sub\""), ("case", "\"SUB\"")];
+    let open_and_capitals = [("case", "sub"), ("case", "\"SUB\"")];
+    let (in_upper, in_lower) = ([(upper, "\"sub\"")], [(lower, "\"sub\"")]);
+    let lines: Vec<(&str, &str, &[(&str, &str)], &str, Option<&str>)> = vec![
+        ("case", "\"SUB\"", &small, "MAIN>none", Some("MAIN>none")),
+        ("case", "\"sub\"", &small, "MAIN>SUB", Some("MAIN>SUB")),
+        ("case", "\"sub\"", &two, first, Some(first)),
+        ("case", "\"SUB\"", &two, second, Some(second)),
+        ("case", "\"Sub\"", &two, "MAIN>none", Some("MAIN>none")),
+        ("case", "\"E\"", &[("case", "e")], "MAIN>E MAIN>none", Some("MAIN>E MAIN>none")),
+        ("case", "\"e\"", &[("case", "e")], "MAIN>E", Some("MAIN>E MAIN>E/ENTRY")),
+        ("nocase", "\"sub\"", &small, "MAIN>none", Some("MAIN>none")),
+        ("case", "\"sub\"", &[("nocase", "\"sub\"")], "MAIN>none", Some("MAIN>none")),
+        ("case", "\"SUB\"", &[("nocase", "\"sub\"")], "MAIN>SUB", Some("MAIN>SUB")),
+        ("nocase", "\"Sub\"", &[("nocase", "\"sub\"")], "MAIN>SUB", Some("MAIN>SUB")),
+        (upper, "\"SUB\"", &in_upper, "MAIN>SUB", Some("MAIN>SUB")),
+        (lower, "\"SUB\"", &in_lower, "MAIN>SUB", Some("MAIN>SUB")),
+        ("fold-call-name\"lower\"", "\"SUB\"", &[("nocase", "\"sub\"")], "MAIN>none", Some("MAIN>none")),
+        ("case", "Z\"SUB\"", &small, "MAIN>none", Some("MAIN>none")),
+        ("case", "X\"737562\"", &small, "MAIN>SUB", Some("MAIN>SUB")),
+        ("case", "\"SUB\"", &[("case", "SUB AS \"sub\"")], "MAIN>none", Some("MAIN>none")),
+        ("case", "\"sub\"", &[("case", "SUB AS \"sub\"")], "MAIN>SUB", Some("MAIN>SUB")),
+        // GRF-117: the point UCA082.
+        ("case", "\"sub\"", &[("case", "sub")], "MAIN>SUB", None),
+        ("case", "\"SUB\"", &[("case", "sub")], "MAIN>SUB", None),
+        ("case", "\"sUb\"", &[("case", "Sub")], "MAIN>none", Some("MAIN>none")),
+        ("case", "\"SUB\"", &open_and_capitals, &both, None),
+        ("case", "\"sub\"", &open_and_capitals, first, None),
+    ];
+    for (n, (directive, name, others, graph, run)) in lines.into_iter().enumerate() {
+        let before = if others[0].1 == "e" { call("\"p\"") } else { String::new() };
+        let main = quoted(named("MAIN", "", &(before + &call(name)), ""), "MAIN", "\"MAIN\"", "\"MAIN\"");
+        let other = |(k, (directive, name)): (usize, &(&str, &str))| match *name {
+            "e" => {
+                let source = named("E", "", "GOBACK.\nENTRY \"e\" USING C.\nDISPLAY C \">E/ENTRY\".", "");
+                file(directive, quoted(source, "E", "\"p\"", "\"p\""))
+            }
+            _ => {
+                let id = if others.len() > 1 { format!("\">SUB@src/s{}.cbl\"", k + 1) } else { "\">SUB\"".to_string() };
+                file(directive, quoted(named("SUB", "", "", ""), "SUB", name, name.split(" AS ").next().unwrap()).replace("\">SUB\"", &id))
+            }
+        };
+        let sources: Vec<String> = [file(directive, main)].into_iter().chain(others.iter().enumerate().map(other)).collect();
+        let (found, shown, all) = who_calls(&format!("separate-{n}"), "mf", &sources);
+        let graph = graph.replace("MAIN>E", "MAIN>P");
+        assert_eq!(found, set_of(&graph), "{n}: {directive} {name} {others:?}");
+        if let Some(run) = run {
+            assert_eq!(shown, set_of(run), "{n}: {directive} {name} {others:?}");
+        }
+        if graph == "MAIN>none" && others.len() == 1 && name.to_uppercase().contains("\"SUB\"") {
+            let is_found = |id: &str| all.iter().find(|v| v["id"] == id).map(|v| v["properties"]["found"] != false);
+            assert_eq!((is_found("program:SUB"), is_found("missing:SUB")), (Some(true), Some(false)), "{n}");
+        }
+    }
+}
+
+/// GRF-116 (HRLHLHCLANU005, HRLHLHPDF902): [MF] with CASE a program "sub" has an ENTRY "SUB": each CALL enters where `run` does, and passes to the parameter there.
+#[test]
+fn entry_with_the_name_of_its_program_in_other_letters_hrlhlhclanu005_hrlhlhpdf902() {
+    let main = "$set case\nIDENTIFICATION DIVISION.\nPROGRAM-ID. \"MAIN\".\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A PIC X VALUE \"a\".\n01 B PIC X VALUE \"b\".\nPROCEDURE DIVISION.\nCALL \"sub\" USING A.\nCALL \"SUB\" USING B.\nSTOP RUN.\n";
+    let sub = "$set case\nIDENTIFICATION DIVISION.\nPROGRAM-ID. \"sub\".\nDATA DIVISION.\nLINKAGE SECTION.\n01 P PIC X.\n01 E PIC X.\nPROCEDURE DIVISION USING P.\nDISPLAY \"P\" P.\nGOBACK.\nENTRY \"SUB\" USING E.\nDISPLAY \"E\" E.\nGOBACK.\n";
+    let (_, run, graph) = who_calls("own-entry", "mf", &[main.to_string(), sub.to_string()]);
+    assert_eq!(run, set_of("Pa Eb"));
+    let passes: BTreeSet<String> = graph.iter().filter(|v| v["label"] == "PASSES" && v["properties"]["back"] != true).map(|v| format!("{}>{}", v["start"]["id"].as_str().unwrap(), v["end"]["id"].as_str().unwrap())).collect();
+    assert_eq!(passes, set_of("data:MAIN/A>data:SUB/P data:MAIN/B>data:SUB/E"));
+    assert!(graph.iter().filter(|v| v["label"] == "CALLS").all(|v| v["properties"]["ambiguous"] != true));
+}
+
+/// GRF-118 and 119: what the graph joins in any letters. [MF] A name in an item with CASE, whose letters it does not know, which `run` does not find; CICS LINK
+/// with CASE, as CICS finds a program in any letters; and the names of GnuCOBOL, whose letters count for `run`.
+#[test]
+fn letters_which_the_graph_does_not_count_hrcdrhcdir1r() {
+    let case = |source: String, id: &str, name: &str| format!("$set case\n{}", source.replace(&format!("PROGRAM {id}."), &format!("PROGRAM {name}.")).replace(&format!("PROGRAM-ID. {id}."), &format!("PROGRAM-ID. {name}.")));
+    let sub = || case(named("SUB", "", "", ""), "SUB", "\"sub\"");
+    let main = named("MAIN", "", &call("PN"), "").replacen("01 ME ", "01 PN PIC X(8) VALUE \"SUB\".\n01 ME ", 1);
+    let (graph, run, _) = who_calls("letters-item", "mf", &[case(main, "MAIN", "\"MAIN\""), sub()]);
+    assert_eq!((graph, run), (set_of("MAIN>none"), set_of("MAIN>none")));
+    let main = named("MAIN", "", "EXEC CICS LINK PROGRAM(\"SUB\") END-EXEC.\n", "");
+    let root: PathBuf = std::env::temp_dir().join(format!("cobaltite-graph-letters-link-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(root.join("src")).unwrap();
+    std::fs::write(root.join("cobaltite.toml"), "[project]\nname = \"p\"\nsources = [\"src\"]\n\n[source]\nformat = \"free\"\ndialect = \"mf\"\n").unwrap();
+    std::fs::write(root.join("src/m.cbl"), case(main, "MAIN", "\"MAIN\"")).unwrap();
+    std::fs::write(root.join("src/s.cbl"), sub()).unwrap();
+    assert_eq!(pairs(&graph_of(&root, "letters-link")), set_of("MAIN>SUB"));
+    let _ = std::fs::remove_dir_all(&root);
+    let sub = named("SUB", "", "", "").replace("PROGRAM-ID. SUB.", "PROGRAM-ID. \"sub\".").replace("END PROGRAM SUB.", "END PROGRAM \"sub\".");
+    let (graph, run, _) = who_calls("letters-gnucobol", "gc", &[named("MAIN", "", &call("\"SUB\""), ""), sub]);
+    assert_eq!((graph, run), (set_of("MAIN>SUB"), set_of("MAIN>none")));
+}
+
+/// GRF-120 (HRCDRHCDIR1R, HRLHLHEXAM04): [MF] with CASE a program "cbl_toupper" does not get what a CALL of CBL_TOUPPER passes: the routine stays in its
+/// argument, so nothing is told of the item beside it. A program with the letters of the CALL gets the storage.
+#[test]
+fn routine_beside_a_program_in_other_letters_hrcdrhcdir1r_hrlhlhexam04() {
+    let main = "$set case\nIDENTIFICATION DIVISION.\nPROGRAM-ID. \"MA\".\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 R.\n05 A PIC X.\n05 D PIC X.\nPROCEDURE DIVISION.\nCALL \"CBL_TOUPPER\" USING A BY VALUE 1.\nCALL \"GONE\".\nSTOP RUN.\n";
+    let own = |name: &str| format!("$set case\nIDENTIFICATION DIVISION.\nPROGRAM-ID. {name}.\nPROCEDURE DIVISION.\nGOBACK.\nEND PROGRAM {name}.\n");
+    assert!(linkage_memory_of("routine-small", "mf", &[main, &own("\"cbl_toupper\"")]).is_empty());
+    for (name, program) in [("routine-capitals", "\"CBL_TOUPPER\""), ("routine-open", "cbl_toupper")] {
+        assert_eq!(linkage_memory_of(name, "mf", &[main, &own(program)]), ["data:MA/R.D", "statement:MA//#1"], "{name}");
     }
 }
 
@@ -1271,6 +1418,9 @@ fn argument_of_a_program_with_small_letters_hrcdrhcdir1r() {
     assert_eq!(uses, ["update"]);
     let writer = graph.iter().find(|v| v["label"] == "DEFINES_INTO" && v["start"]["id"] == "statement:LETTERS//#2" && v["end"]["id"].as_str().unwrap().contains("X")).expect("the CALL gives X a value");
     assert!(graph.iter().any(|v| v["label"] == "REACHES" && v["start"]["id"] == writer["end"]["id"] && v["end"]["id"] == "statement:LETTERS//#3"));
+    // The first of the two programs, and not the other.
+    let called: Vec<(&str, bool)> = graph.iter().filter(|v| v["label"] == "CALLS").map(|v| (v["end"]["id"].as_str().unwrap(), v["properties"]["ambiguous"] == true)).collect();
+    assert_eq!(called, [("program:SUB", false)]);
 }
 
 /// The graph of a case of a table in free format, with its copybooks.
@@ -1389,4 +1539,648 @@ fn reports_in_copybooks_beside_other_statements_hrlhlhrwri0q_hrlhlhclanu005_hrlh
         assert_eq!(writers_of(&graph, &generates[n], "data:M/G.A"), set_of(&adds[n]), "{n}");
         assert!(writes_a_file(&graph, &generates[n]), "{n}");
     }
+}
+
+/// The graph of one source `src/m.cbl` in fixed or free format with these settings of `[source]`, and the copybooks in `copy`.
+fn graph_with(name: &str, settings: &str, source: &str, copybooks: &[(&str, &str)]) -> Vec<serde_json::Value> {
+    let root: PathBuf = std::env::temp_dir().join(format!("cobaltite-graph-with-{name}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(root.join("src")).unwrap();
+    std::fs::create_dir_all(root.join("copy")).unwrap();
+    std::fs::write(root.join("cobaltite.toml"), format!("[project]\nname = \"p\"\nsources = [\"src\"]\n\n[source]\ndialect = \"mf\"\n{settings}\n[copybooks]\npaths = [\"copy\"]\n")).unwrap();
+    std::fs::write(root.join("src/m.cbl"), source).unwrap();
+    copybooks.iter().for_each(|(file, text)| std::fs::write(root.join("copy").join(file), text).unwrap());
+    let graph = graph_of(&root, name);
+    let _ = std::fs::remove_dir_all(&root);
+    graph
+}
+
+/// How a statement uses an item: the accesses of the edges with `implicit`, and those without.
+fn implicit_and_told(graph: &[serde_json::Value], statement: &str, item: &str) -> (Vec<String>, Vec<String>) {
+    let of = |is: bool| graph.iter().filter(|v| v["label"] == "USES" && v["start"]["id"] == statement && v["end"]["id"] == item && (v["properties"]["implicit"] == true) == is).map(|v| id_of(&v["properties"]["access"])).collect();
+    (of(true), of(false))
+}
+
+/// DFL-960, DFL-961: a host variable behind a table with DEPENDING ON. With ODOSLIDE its place depends on the number of occurrences (HRLHLHPDF40F), so
+/// the SELECT reads that, and so does LOB COPY, which reads its amount (Pro*COBOL Programmer's Guide 26, 13.4.4); without it nothing is read.
+#[test]
+fn host_variables_behind_a_variable_table_hrlhlhpdf40f_13_4_4() {
+    let rows: serde_json::Value = serde_json::from_str(include_str!("source_cases.json")).unwrap();
+    let files = |id: &str| {
+        let case = rows.as_array().unwrap().iter().find(|c| c["id"] == id).unwrap();
+        let text = |name: &str| case["files"][name].as_array().map(|l| l.iter().map(|l| format!("{}\n", l.as_str().unwrap())).collect::<String>());
+        (text("a.cbl").unwrap(), text("TPART.cpy").unwrap_or_default())
+    };
+    let sql = "sql = \"oracle\"\n";
+    let read = vec!["read".to_string()];
+    for (id, slides) in [("PHC-123a", true), ("PHC-123b", true), ("PHC-123c", true), ("PHC-124a", false), ("PHC-124b", false), ("PHC-124c", false)] {
+        let (source, part) = files(id);
+        let graph = graph_with(id, sql, &source, &[("TPART.cpy", &part)]);
+        let [moves, selects] = ["MOVE", "EXEC SQL"].map(|v| with_verb(&graph, v));
+        assert_eq!((moves.len(), selects.len()), (3, 1), "{id}: {moves:?} {selects:?}");
+        assert_eq!(uses_of(&graph, &selects[0], "data:A/G.TAIL"), ["write"], "{id}");
+        let expected = if slides { (read.clone(), vec![]) } else { (vec![], vec![]) };
+        assert_eq!(implicit_and_told(&graph, &selects[0], "data:A/G.N"), expected, "{id}");
+        let writers = writers_of(&graph, &selects[0], "data:A/G.N");
+        assert!(writers.contains(&moves[1]) == slides && !writers.contains(&moves[2]), "{id}: {writers:?}");
+    }
+    let source = "$SET ODOSLIDE\nIDENTIFICATION DIVISION.\nPROGRAM-ID. LO.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\nEXEC SQL INCLUDE SQLCA END-EXEC.\n01 A-CLOB SQL-CLOB.\n01 B-CLOB SQL-CLOB.\n01 G.\n05 N PIC 9.\n05 T PIC X OCCURS 1 TO 8 DEPENDING ON N.\n05 AMT PIC S9(9) COMP.\nPROCEDURE DIVISION.\nMOVE 2 TO N\nMOVE 3 TO AMT\nEXEC SQL LOB COPY :AMT FROM :A-CLOB TO :B-CLOB END-EXEC\nGOBACK.\n";
+    let graph = graph_with("lob-copy-slides", &format!("format = \"free\"\n{sql}"), source, &[]);
+    let [moves, copies] = ["MOVE", "EXEC SQL"].map(|v| with_verb(&graph, v));
+    assert_eq!((moves.len(), copies.len()), (2, 1));
+    assert_eq!(implicit_and_told(&graph, &copies[0], "data:LO/G.AMT"), (vec![], read.clone()));
+    assert_eq!(implicit_and_told(&graph, &copies[0], "data:LO/G.N"), (read, vec![]));
+    assert!(writers_of(&graph, &copies[0], "data:LO/G.N").contains(&moves[0]));
+    assert!(!graph.iter().any(|v| v["id"].as_str().is_some_and(|id| id.starts_with("copybook:?"))), "LOB COPY is no COPY statement");
+}
+
+/// DFL-962: a copybook with a table and an item behind it is copied twice: with ODOSLIDE the MOVE from one TAIL to the other reads the number of each
+/// record, and each comes from the MOVE to that one alone (HRLHLHPDF40F); without ODOSLIDE none is read.
+#[test]
+fn two_copies_of_a_variable_table_hrlhlhpdf40f() {
+    let table = include_str!("data_cases.txt");
+    for (case, slides) in [("DAT-900", true), ("DAT-901", false)] {
+        let graph = graph_of_case(table, case);
+        let moves = with_verb(&graph, "MOVE");
+        assert_eq!(moves.len(), 4, "{case}: {moves:?}");
+        for (item, from) in [("data:M/A-REC.A-N", &moves[0]), ("data:M/B-REC.B-N", &moves[1])] {
+            let expected = if slides { vec!["read".to_string()] } else { vec![] };
+            assert_eq!(implicit_and_told(&graph, &moves[3], item), (expected, vec![]), "{case} {item}");
+            assert_eq!(writers_of(&graph, &moves[3], item), if slides { set_of(from) } else { BTreeSet::new() }, "{case} {item}");
+        }
+    }
+}
+
+/// A program M which calls the recursive program AGAIN with the item F, whose first run has the statements `first` and whose second one `second`.
+/// AGAIN has a LOCAL-STORAGE item, as Micro Focus refuses its second call else.
+fn again(items: &str, length: usize, first: &str, second: &str) -> String {
+    format!(
+        "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 F PIC X({length}).\nPROCEDURE DIVISION.\nCALL \"AGAIN\" USING F\nGOBACK.\nEND PROGRAM M.\n\
+         IDENTIFICATION DIVISION.\nPROGRAM-ID. AGAIN RECURSIVE.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{items}01 D PIC 9 VALUE 0.\nLOCAL-STORAGE SECTION.\n01 LO PIC X.\nLINKAGE SECTION.\n01 GIVEN PIC X({length}).\n\
+         PROCEDURE DIVISION USING GIVEN.\nADD 1 TO D\nIF D = 1\n{first}ELSE\n{second}END-IF\nGOBACK.\nEND PROGRAM AGAIN.\n"
+    )
+}
+
+/// DFL-965: a program gives itself its own item, and the second run accepts the parameter from the screen: the value of the item is shown
+/// (HRLHLHPDF801), but not with SECURE (HRLHLHPDF50Q). That the two names are one storage is for the run alone: the CALL keeps `alias`.
+#[test]
+fn an_own_item_which_the_second_run_accepts_hrlhlhpdf801_hrlhlhpdf50q() {
+    for (options, is_shown) in [("", true), ("WITH SECURE", false), ("WITH UPDATE", true)] {
+        let source = again("01 KEPT PIC X(8).\n", 8, "MOVE \"Tokyo\" TO KEPT\nCALL \"AGAIN\" USING KEPT\n", &format!("ACCEPT GIVEN AT 0101 {options}\n"));
+        let folder = std::env::temp_dir().join(format!("cobaltite-accept-again-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        std::fs::write(folder.join("m.cbl"), &source).unwrap();
+        for command in ["check", "lint"] {
+            let out = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args([command, "--format", "free", "--dialect", "MF", "m.cbl"]).current_dir(&folder).output().unwrap();
+            let text = format!("{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr));
+            assert_eq!(text.contains("KEPT is given a value, but it is never used [DAT001]"), !is_shown, "{command} {options}: {text}");
+        }
+        let _ = std::fs::remove_dir_all(&folder);
+        let graph = graph_with("accept-again", "format = \"free\"\n", &source, &[]);
+        let of_again = |verb: &str| with_verb(&graph, verb).into_iter().filter(|s| s.starts_with("statement:AGAIN/")).collect::<Vec<_>>();
+        let ([accept], [call]) = (&of_again("ACCEPT")[..], &of_again("CALL")[..]) else { panic!("{options}: {graph:?}") };
+        let (implicit, told) = implicit_and_told(&graph, accept, "data:AGAIN/GIVEN");
+        // `update` is both.
+        let all: BTreeSet<&str> = implicit.iter().chain(&told).flat_map(|a| if a == "update" { vec!["read", "write"] } else { vec![a.as_str()] }).collect();
+        assert_eq!(all, if is_shown { BTreeSet::from(["read", "write"]) } else { BTreeSet::from(["write"]) }, "{options}");
+        assert!(!options.is_empty() || implicit == ["read"] && told == ["write"], "{implicit:?} {told:?}");
+        let call = graph.iter().find(|v| v["id"] == *call).unwrap();
+        assert!(call["properties"]["unknown"].as_array().is_some_and(|u| u.iter().any(|r| r == "alias")), "{options}: {call}");
+    }
+}
+
+/// DFL-966: an item behind a table with DEPENDING ON, which shares storage with the parameter. With ODOSLIDE the second MOVE to it reads the number of
+/// occurrences, which the MOVE before it gives (HRLHLHPDF40F); without it none.
+#[test]
+fn a_shared_item_behind_a_variable_table_hrlhlhpdf40f() {
+    let items = "01 KEPT.\n05 N PIC 9.\n05 T PIC X OCCURS 1 TO 8 DEPENDING ON N.\n05 TAIL PIC X(3).\n";
+    let source = again(items, 12, "MOVE \"8abcdefghXYZ\" TO KEPT\nCALL \"AGAIN\" USING KEPT\nDISPLAY KEPT\nMOVE 0 TO D\n", "MOVE GIVEN(4:3) TO TAIL\nDISPLAY \"[\" GIVEN \"]\"\nMOVE 1 TO N\nMOVE GIVEN(4:3) TO TAIL\nDISPLAY \"[\" GIVEN \"]\"\n");
+    for (directive, slides) in [("$SET ODOSLIDE\n", true), ("", false)] {
+        let graph = graph_with("shared-behind-table", "format = \"free\"\n", &format!("{directive}{source}"), &[]);
+        let moves: Vec<String> = with_verb(&graph, "MOVE").into_iter().filter(|s| s.starts_with("statement:AGAIN/")).collect();
+        let [_, _, _, number, last] = &moves[..] else { panic!("{moves:?}") };
+        assert_eq!(uses_of(&graph, last, "data:AGAIN/KEPT.TAIL"), ["write"], "{directive}");
+        assert_eq!(implicit_and_told(&graph, last, "data:AGAIN/KEPT.N"), (if slides { vec!["read".to_string()] } else { vec![] }, vec![]), "{directive}");
+        assert_eq!(writers_of(&graph, last, "data:AGAIN/KEPT.N").contains(number), slides, "{directive}");
+    }
+}
+
+/// A project of src/m.cbl and the others: what `run` shows first, the names in the errors of `check` on the size of an argument, and the programs to which the
+/// CALLs of the graph go. The caller passes 2 bytes, and each program uses 5. `toml`: what stands behind the settings of the project, in Micro Focus.
+fn joined_in_project(name: &str, toml: &str, sources: &[String]) -> (String, BTreeSet<String>, BTreeSet<String>) {
+    let root: PathBuf = std::env::temp_dir().join(format!("cobaltite-graph-joined-{name}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(root.join("src")).unwrap();
+    std::fs::write(root.join("cobaltite.toml"), format!("[project]\nname = \"p\"\nsources = [\"src\"]\n\n[source]\nformat = \"free\"\ndialect = \"mf\"\n{toml}")).unwrap();
+    let files: Vec<String> = (0..sources.len()).map(|i| format!("src/s{i}.cbl")).collect();
+    for (file, source) in files.iter().zip(sources) {
+        std::fs::write(root.join(file), source).unwrap();
+    }
+    let does = |command: &[&str]| Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(command).args(&files).current_dir(&root).output().unwrap();
+    let run = does(&["run", "--project", "."]);
+    let errors = String::from_utf8_lossy(&run.stderr).to_string();
+    let first = String::from_utf8_lossy(&run.stdout).lines().next().map(str::to_string);
+    let shown = match first {
+        Some(first) => first,
+        None if errors.contains("UCA082 unspecified") => "UCA082".to_string(),
+        // The program was found, but the run stops there: for a program of another dialect the size of its RETURN-CODE is not known.
+        None if errors.to_uppercase().contains("THE SIZE OF THE SYSTEM AREA OF SUB IS NOT KNOWN") => "found".to_string(),
+        None => errors,
+    };
+    let check = does(&["check", "--json", "--project", "."]);
+    let document: serde_json::Value = serde_json::from_slice(&check.stdout).unwrap_or_else(|e| panic!("{name}: {e}: {}", String::from_utf8_lossy(&check.stderr)));
+    let of_size = document["diagnostics"].as_array().unwrap().iter().filter(|d| d["id"] == "check.calls.size");
+    let told = of_size.map(|d| d["text"].as_str().unwrap().split(' ').next().unwrap().to_string()).collect();
+    let graph = graph_of(&root, &format!("joined-{name}"));
+    let calls = graph.iter().filter(|v| v["label"] == "CALLS").map(|v| v["end"]["id"].as_str().unwrap().trim_start_matches("program:").to_string() + if v["properties"]["ambiguous"] == true { "?" } else { "" }).collect();
+    let _ = std::fs::remove_dir_all(&root);
+    (shown, told, calls)
+}
+
+/// M passes 2 bytes in the CALL of `name`, with ON EXCEPTION if it has a `phrase`.
+fn passes_two(first: &str, name: &str, phrase: bool) -> String {
+    let phrase = if phrase { " ON EXCEPTION DISPLAY \"none\" END-CALL" } else { "" };
+    format!("{first}IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A PIC X(2) VALUE \"ab\".\nPROCEDURE DIVISION.\nCALL {name} USING A{phrase}.\nSTOP RUN.\n")
+}
+
+fn uses_five(first: &str, name: &str, shows: &str) -> String {
+    format!("{first}IDENTIFICATION DIVISION.\nPROGRAM-ID. {name}.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 X PIC X(5).\nLINKAGE SECTION.\n01 L PIC X(5).\nPROCEDURE DIVISION USING L.\nDISPLAY \"{shows}\".\nMOVE L TO X.\nGOBACK.\n")
+}
+
+const CASE: &str = "$set case\n";
+
+/// CALLS-1431, GRF-122 (HRCDRHCDIR1R, HRLHLHCLANU005; Enterprise COBOL 6.4 Programming Guide, "PGMNAME"; cobc 3.2): files of two dialects, each with the names of
+/// its own rules, as `run` has them: IBM in capitals, GnuCOBOL and CASE as written. A program of IBM finds an ENTRY of Micro Focus by the letters of the file with it.
+#[test]
+fn letters_in_files_of_two_dialects_hrcdrhcdir1r_hrlhlhclanu005() {
+    let other = |file: usize, dialect: &str| format!("\n[[override]]\nfiles = \"src/s{file}.cbl\"\ndialect = \"{dialect}\"\n");
+    let entry = |name: &str| format!("{CASE}IDENTIFICATION DIVISION.\nPROGRAM-ID. \"P\".\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 X PIC X(5).\nLINKAGE SECTION.\n01 L PIC X(5).\nPROCEDURE DIVISION.\nGOBACK.\nENTRY \"{name}\" USING L.\nDISPLAY \"entry\".\nMOVE L TO X.\nGOBACK.\n");
+    let after_p = |source: String| source.replace("PROCEDURE DIVISION.\n", "PROCEDURE DIVISION.\nCALL \"P\".\n");
+    let mut wrong = Vec::new();
+    for (n, (toml, main, sub, shown, told, calls)) in [
+        (other(1, "ibm"), passes_two(CASE, "\"sub\"", true), uses_five("", "SUB", "sub"), "none", "", ""),
+        (other(1, "ibm"), passes_two(CASE, "\"SUB\"", true), uses_five("", "sub", "sub"), "found", "SUB", "SUB"),
+        (other(1, "gc"), passes_two(CASE, "\"SUB\"", true), uses_five("", "sub", "sub"), "none", "", ""),
+        (other(1, "gc"), passes_two(CASE, "\"sub\"", true), uses_five("", "sub", "sub"), "found", "SUB", "SUB"),
+        (other(0, "ibm"), passes_two("", "\"sub\"", true), uses_five(CASE, "\"sub\"", "sub"), "none", "", ""),
+        (other(0, "ibm"), passes_two("", "\"sub\"", true), uses_five(CASE, "\"SUB\"", "sub"), "sub", "SUB", "SUB"),
+        (other(0, "gc"), passes_two("", "\"SUB\"", true), uses_five(CASE, "\"sub\"", "sub"), "none", "", ""),
+        (other(0, "gc"), passes_two("", "\"sub\"", true), uses_five("$set nocase\n", "sub", "sub"), "none", "", ""),
+        (other(0, "ibm"), after_p(passes_two("", "\"E\"", true)), entry("e"), "none", "", "P"),
+        (other(0, "ibm"), after_p(passes_two("", "\"e\"", true)), entry("e"), "entry", "E", "P"),
+    ].into_iter().enumerate() {
+        let found = joined_in_project(&format!("dialects-{n}"), &toml, &[main.clone(), sub.clone()]);
+        if found != (shown.to_string(), set_of(told), set_of(calls)) {
+            wrong.push(format!("{n}: {found:?}, not {shown} {told} {calls}{toml}\n{main}\n{sub}"));
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n\n"));
+}
+
+/// M with an item of 2 bytes which it passes in the CALL of `name`, with ON EXCEPTION.
+fn passes_with(first: &str, data: &str, statements: &str, name: &str) -> String {
+    passes_two(first, name, true).replacen("PROCEDURE DIVISION.\n", &format!("{data}\nPROCEDURE DIVISION.\n{statements}\n"), 1)
+}
+
+/// CALLS-1630 to 1633, 1635, 1640 to 1643, 1654 and 1764, GRF-138, 139 and 141 (HRLHLHPDF804, HRCDRHCDIR1R; Enterprise COBOL 6.4 Programming Guide, "PGMNAME";
+/// cobc 3.2): with CASE a name in an item has its letters, by whatever it came there: `check` compares the argument with the program which `run` calls, and the
+/// graph joins that. Of "sub" and "SUB" in one item each finds its own program.
+#[test]
+fn letters_of_a_name_in_an_item_hrlhlhpdf804_hrcdrhcdir1r() {
+    let toml = |file: usize, dialect: &str| format!("\n[[override]]\nfiles = \"src/s{file}.cbl\"\ndialect = \"{dialect}\"\n");
+    let mf = String::new;
+    let quoted = || uses_five(CASE, "\"sub\"", "sub");
+    let table = |name: &str| format!("01 F.\n02 F1 PIC X(4) VALUE \"{name}\".\n02 F2 PIC X(4) VALUE \"{name}\".\n01 T REDEFINES F.\n02 E PIC X(4) OCCURS 2.");
+    let mut rows: Vec<(&str, String, String, Vec<String>, &str, &str, &str)> = Vec::new();
+    for (name, hex, shown, told) in [("sub", "737562", "sub", "SUB"), ("SUB", "535542", "none", "")] {
+        let i = "01 I PIC X(8).";
+        for (row, data, statements, called) in [
+            ("1630", format!("01 I PIC X(8) VALUE \"{name}\"."), String::new(), "I"),
+            ("1630", i.to_string(), format!("MOVE \"{name}\" TO I."), "I"),
+            ("1630", format!("{i}\n01 J PIC X(8) VALUE \"{name}\"."), "MOVE J TO I.".to_string(), "I"),
+            ("1630", format!("{i}\n78 K VALUE \"{name}\"."), "MOVE K TO I.".to_string(), "I"),
+            ("1631", format!("78 K VALUE \"{name}\"."), String::new(), "K"),
+            ("1631", format!("78 K VALUE X\"{hex}\"."), String::new(), "K"),
+            ("1632", table(name), String::new(), "E (1)"),
+            ("1633", format!("01 G.\n02 G1 PIC X VALUE \"{}\".\n02 G2 PIC X(3) VALUE \"{}\".", &name[..1], &name[1..]), String::new(), "G"),
+        ] {
+            rows.push((row, mf(), passes_with(CASE, &data, &statements, called), vec![quoted()], shown, told, told));
+        }
+        // With NOCASE each finds it.
+        rows.push(("1632", mf(), passes_with("$set nocase\n", &table(name), "", "E (1)"), vec![uses_five("$set nocase\n", "SUB", "sub")], "sub", "SUB", "SUB"));
+        // Without quotation marks: either, until the point is accepted.
+        let item = || passes_with(CASE, &format!("01 I PIC X(8) VALUE \"{name}\"."), "", "I");
+        rows.push(("1640", mf(), item(), vec![uses_five(CASE, "sub", "sub")], "UCA082", "SUB", "SUB"));
+        rows.push(("1640", "\n[unspecified]\nrules = { UCA082 = \"unguaranteed\" }\n".to_string(), item(), vec![uses_five(CASE, "sub", "sub")], shown, told, told));
+        // IBM has its names in capitals.
+        let (shown, told) = if name == "SUB" { ("found", "SUB") } else { ("none", "") };
+        rows.push(("1641", toml(1, "ibm"), item(), vec![uses_five("", "SUB", "sub")], shown, told, told));
+    }
+    let two = |then: &str| passes_with(CASE, "01 I PIC X(8) VALUE \"sub\".", &format!("CALL I USING A ON EXCEPTION DISPLAY \"none\" END-CALL.\nMOVE \"SUB\" TO I.{then}"), "I");
+    let small = || quoted().replace("X(5)", "X(2)");
+    rows.push(("1635", mf(), two(""), vec![small(), uses_five(CASE, "\"SUB\"", "SUB")], "sub", "SUB", "SUB@src/s1.cbl SUB@src/s2.cbl"));
+    rows.push(("1642", mf(), two(""), vec![small()], "sub", "", "SUB"));
+    // Not yet: the letters between files which are not of Micro Focus.
+    rows.push(("1643", toml(0, "gc") + &toml(1, "gc"), passes_with("", "01 I PIC X(8) VALUE \"SUB\".", "", "I"), vec![uses_five("", "\"sub\"", "sub")], "none", "SUB", "SUB"));
+    for (dialect, own) in [("ibm", "SUBB"), ("gc", "\"subb\"")] {
+        rows.push(("1654", toml(0, dialect) + &toml(1, dialect), passes_with("", &table("subb"), "", "E (1)"), vec![uses_five("", own, "sub")], "sub", "SUBB", "SUBB"));
+    }
+    // Beside a name in other letters, GnuCOBOL calls none.
+    rows.push(("1764", toml(0, "gc") + &toml(1, "gc"), passes_with("", &table("subb"), "", "E (1)"), vec![uses_five("", "\"SUBB\"", "sub")], "none", "SUBB", "SUBB"));
+    let mut wrong = Vec::new();
+    for (n, (row, toml, main, others, shown, told, calls)) in rows.into_iter().enumerate() {
+        let sources: Vec<String> = [main].into_iter().chain(others).collect();
+        let found = joined_in_project(&format!("items-{n}"), &toml, &sources);
+        if found != (shown.to_string(), set_of(told), set_of(calls)) {
+            wrong.push(format!("CALLS-{row} {n}: {found:?}, not {shown} {told} {calls}{toml}\n{}", sources.join("\n")));
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n\n"));
+}
+
+/// GRF-138, 139 (HRLHLHPDF804, HRCDRHCDIR1R): where one of the names in an item finds no program, the statement has `not-found` beside the CALLS of the other, and
+/// the missing one is `missing:SUB`, as the program that is there has the id.
+#[test]
+fn a_name_in_an_item_which_finds_no_program_hrcdrhcdir1r() {
+    let case = |source: String, id: &str, name: &str| format!("$set case\n{}", source.replace(&format!("PROGRAM {id}."), &format!("PROGRAM {name}.")).replace(&format!("PROGRAM-ID. {id}."), &format!("PROGRAM-ID. {name}.")));
+    let sub = case(named("SUB", "", "", ""), "SUB", "\"sub\"");
+    let table = "01 F.\n02 F1 PIC X(4) VALUE \"SUB\".\n02 F2 PIC X(4) VALUE \"sub\".\n01 T REDEFINES F.\n02 E PIC X(4) OCCURS 2.\n01 ME ";
+    let item = "01 PN PIC X(8) VALUE \"sub\".\n01 ME ";
+    let both = format!("{}MOVE \"SUB\" TO PN.\n{}", call("PN"), call("PN"));
+    for (n, (data, body, expected)) in [(table, call("E (1)"), "MAIN>none"), (table, call("E (2)"), "MAIN>SUB"), (item, both.clone(), "MAIN>SUB MAIN>none")].into_iter().enumerate() {
+        let main = case(named("MAIN", "", &body, "").replacen("01 ME ", data, 1), "MAIN", "\"MAIN\"");
+        let (graph, run, all) = who_calls(&format!("item-missing-{n}"), "mf", &[main, sub.clone()]);
+        assert_eq!((&graph, &run), (&set_of(expected), &set_of(expected)), "{n}");
+        assert_eq!(all.iter().any(|v| v["id"] == "missing:SUB"), expected.contains("none"), "{n}");
+    }
+    // GRF-141: a contained program is found in any letters, once for each CALL, and CICS finds a program in any.
+    let main = case(named("MAIN", "", &both, &named("MAIN/SUB", "", "", "")).replacen("01 ME ", item, 1), "MAIN", "\"MAIN\"");
+    let (graph, run, all) = who_calls("item-contained", "mf", &[main, sub.clone()]);
+    assert_eq!((&graph, &run), (&set_of("MAIN>MAIN/SUB"), &set_of("MAIN>MAIN/SUB")));
+    assert_eq!(all.iter().filter(|v| v["label"] == "CALLS").count(), 2);
+    let link = named("MAIN", "", "EXEC CICS LINK PROGRAM(PN) END-EXEC.\n", "").replacen("01 ME ", "01 PN PIC X(8) VALUE \"SUB\".\n01 ME ", 1);
+    assert_eq!(who_calls("item-link", "mf", &[case(link, "MAIN", "\"MAIN\""), sub]).0, set_of("MAIN>SUB"));
+}
+
+/// CALLS-1432, GRF-123 (HRCDRHCDIR1R): with UCA082 at `unguaranteed` the name is as it is written, also for check and the graph, where the run goes on without a
+/// program. A CALL without a phrase which only the name in capitals finds is still made, as the run would end by the other.
+#[test]
+fn letters_of_an_accepted_name_hrcdrhcdir1r() {
+    let accepted = "\n[unspecified]\nrules = { UCA082 = \"unguaranteed\" }\n";
+    let small = || uses_five(CASE, "sub", "small");
+    let two = || vec![small(), uses_five(CASE, "\"SUB\"", "capitals")];
+    for (n, (toml, name, phrase, others, shown, told, calls)) in [
+        ("", "\"SUB\"", true, vec![small()], "UCA082", "SUB", "SUB"),
+        (accepted, "\"SUB\"", true, vec![small()], "none", "", ""),
+        (accepted, "\"sub\"", true, vec![small()], "small", "SUB", "SUB"),
+        (accepted, "\"SUB\"", false, vec![small()], "small", "SUB", "SUB"),
+        ("", "\"SUB\"", true, two(), "UCA082", "", "SUB@src/s1.cbl? SUB@src/s2.cbl?"),
+        (accepted, "\"SUB\"", true, two(), "capitals", "SUB", "SUB@src/s2.cbl"),
+        (accepted, "\"SUB\"", false, two(), "capitals", "SUB", "SUB@src/s2.cbl"),
+    ].into_iter().enumerate() {
+        let sources: Vec<String> = [passes_two(CASE, name, phrase)].into_iter().chain(others).collect();
+        let found = joined_in_project(&format!("accepted-{n}"), toml, &sources);
+        assert_eq!(found, (shown.to_string(), set_of(told), set_of(calls)), "{n}: {name} {phrase}");
+    }
+    // The routine has the name too, so the run goes on by the name as it is written: the program does not get the CALL.
+    let source = passes_two(CASE, "\"CBL_OR\"", false);
+    let (_, told, calls) = joined_in_project("accepted-routine", accepted, &[source, uses_five(CASE, "cbl_or", "small")]);
+    assert!(told.is_empty() && !calls.contains("CBL_OR"), "{told:?} {calls:?}");
+}
+
+/// CALLS-1433 (ours: as `cobaltite run`; the pages give no order, HRLHLHPDF804): check compares a CALL with a program and not with an ENTRY of its name in another
+/// one, as the graph does (GRF-110), whatever the order of the files.
+#[test]
+fn check_takes_a_program_before_an_entry_as_run() {
+    for case in ["$set nocase\n", CASE] {
+        let entry = format!("{case}IDENTIFICATION DIVISION.\nPROGRAM-ID. \"P\".\nDATA DIVISION.\nLINKAGE SECTION.\n01 L PIC X(2).\nPROCEDURE DIVISION.\nGOBACK.\nENTRY \"SUB\" USING L.\nDISPLAY L.\nGOBACK.\n");
+        let main = passes_two(case, "\"SUB\"", true);
+        let program = uses_five(case, "\"SUB\"", "program");
+        for (n, sources) in [[main.clone(), entry.clone(), program.clone()], [main, program, entry]].iter().enumerate() {
+            let found = joined_in_project(&format!("before-entry-{n}"), "", sources);
+            assert_eq!(found, ("program".to_string(), set_of("SUB"), set_of("SUB")), "{case}{n}");
+        }
+    }
+}
+
+/// DFL-991 (HRLHLHPDF40F; cdz1742952471651 of Visual COBOL 12.0; HRDBRHESQL0L of 11.0): the item which a call of OpenESQL gives a value stands behind a table with
+/// DEPENDING ON N OF G. With ODOSLIDE each statement which uses it reads N of G, and never the N of another record; without it no N is read.
+#[test]
+fn values_of_calls_behind_a_variable_table_hrlhlhpdf40f_cdz1742952471651() {
+    let rows: serde_json::Value = serde_json::from_str(include_str!("source_cases.json")).unwrap();
+    for (id, slides) in [("PHC-129a", true), ("PHC-129b", false), ("PHC-130a", true), ("PHC-130b", false)] {
+        let case = rows.as_array().unwrap().iter().find(|c| c["id"] == id).unwrap();
+        let source: String = case["files"]["a.cbl"].as_array().unwrap().iter().map(|l| format!("{}\n", l.as_str().unwrap())).collect();
+        let graph = graph_with(&id.to_lowercase(), "sql = \"openesql\"\n", &source, &[]);
+        let [moves, sql] = ["MOVE", "EXEC SQL"].map(|v| with_verb(&graph, v));
+        assert_eq!(moves.len(), 3, "{id}: {moves:?}");
+        let of_tail: Vec<&String> = sql.iter().filter(|s| !uses_of(&graph, s, "data:A/G.TAIL").is_empty()).collect();
+        assert!(!of_tail.is_empty(), "{id}: no statement uses TAIL");
+        for s in of_tail {
+            let (implicit, told) = implicit_and_told(&graph, s, "data:A/G.N");
+            assert_eq!((implicit.contains(&"read".to_string()), told.is_empty()), (slides, true), "{id} {s}");
+            let writers = writers_of(&graph, s, "data:A/G.N");
+            assert!(writers.contains(&moves[1]) == slides && !writers.contains(&moves[2]), "{id} {s}: {writers:?}");
+        }
+        assert!(sql.iter().all(|s| uses_of(&graph, s, "data:A/H.N").is_empty()), "{id}: N of H");
+    }
+}
+
+/// The data of the rows on tables which a count moves: G is A, T with N occurrences, TAIL and TAIL2.
+fn moving_data(t: &str, tail: &str, clauses: &str) -> String {
+    format!("DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 N PIC 9 VALUE 3{clauses}.\n{OTHERS}01 G{clauses}.\n05 A PIC X.\n05 T PIC {t} OCCURS 2 TO 5 DEPENDING ON N.\n05 TAIL PIC {tail}.\n05 TAIL2 PIC XX.\n")
+}
+
+const OTHERS: &str = "01 M PIC 9 VALUE 2.\n01 I PIC 9.\n01 J PIC 9.\n01 Y PIC 9.\n01 X PIC X(20).\n01 YY.\n05 YE PIC X OCCURS 9.\n01 EE.\n05 K PIC X OCCURS 5 INDEXED BY IX IY.\n";
+
+/// G with a second table behind TAIL, counted by M, and TAIL2 behind that.
+fn two_tables(clauses: &str) -> String {
+    let own = format!("01 N PIC 9 VALUE 3{clauses}.\n01 M PIC 9 VALUE 2{clauses}.\n");
+    format!("DATA DIVISION.\nWORKING-STORAGE SECTION.\n{own}01 G{clauses}.\n05 A PIC X.\n05 T PIC X OCCURS 2 TO 5 DEPENDING ON N.\n05 TAIL PIC X.\n05 T2 PIC X OCCURS 1 TO 3 DEPENDING ON M.\n05 TAIL2 PIC XX.\n")
+}
+
+/// A group TG behind T, with a table which M counts from outside: what M does not count stays when TG is written. The data and the statements.
+fn with_group(clauses: &str, first: &str) -> (String, String) {
+    let data = format!("DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 N PIC 9 VALUE 2{clauses}.\n01 M PIC 9 VALUE 3{clauses}.\n01 G{clauses}.\n05 T PIC X OCCURS 2 TO 5 DEPENDING ON N.\n05 TG.\n10 B PIC X.\n10 T2 PIC X OCCURS 1 TO 3 DEPENDING ON M.\n");
+    (data, format!("{first}MOVE \"z\" TO T2(3). MOVE 1 TO M. MOVE \"ab\" TO TG. MOVE 3 TO M. DISPLAY T2(3). DISPLAY B. STOP RUN."))
+}
+
+/// A program of a row: its row, the folder with the settings, the line before it, what stands behind its name, its data with the header, its statements, the programs
+/// behind them, and what the graph has to have.
+struct Moving<'a>(&'a str, &'a str, &'a str, &'a str, String, &'a str, &'a str, &'a [&'a str]);
+
+/// What is wrong with the rows.
+fn wrong_of(rows: Vec<Moving>) -> Vec<String> {
+    let selection = selection::Selection::given();
+    let mut wrong = Vec::new();
+    for (n, Moving(row, folder, before, clauses, data, statements, others, expected)) in rows.into_iter().enumerate().filter(|(_, m)| selection.has(m.0)) {
+        let root: PathBuf = std::env::temp_dir().join(format!("cobaltite-graph-moving-{row}-{n}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(root.join("src")).unwrap();
+        std::fs::copy(cases().join(folder).join("cobaltite.toml"), root.join("cobaltite.toml")).unwrap();
+        let header = if data.contains("PROCEDURE DIVISION") { "" } else { "PROCEDURE DIVISION.\n" };
+        let source = format!("{before}IDENTIFICATION DIVISION.\nPROGRAM-ID. PPPPPP{clauses}.\n{data}{header}{statements}\n{others}");
+        std::fs::write(root.join("src/p.cbl"), &source).unwrap();
+        let found = found(&graph_of(&root, &format!("moving-{row}-{n}"))).remove("PPPPPP").unwrap();
+        let _ = std::fs::remove_dir_all(&root);
+        wrong.extend(expected.iter().filter_map(|e| Some(format!("{row} {folder} {statements}\n    {e}: {}", difference(&found, e)?))));
+    }
+    wrong
+}
+
+const SLIDES: &str = "$SET ODOSLIDE\n";
+const P206: &str = "MOVE 4 TO N. MOVE \"1\" TO T(1). MOVE \"3\" TO T(3). MOVE \"4\" TO T(4). MOVE 2 TO N. DISPLAY TAIL. STOP RUN.";
+
+/// DFL-993 to 1002, 1006, 1007, 1010, 1029, 1059 to 1061, 1068, 1069, 1072 to 1079 (Enterprise COBOL 6.4 Language Reference SC27-8713-03, p. 206; HRLHLHPDF40F of Enterprise Developer 2.1): an item behind a table with
+/// DEPENDING ON shows what was written where a new count puts it, and only what is still there.
+#[test]
+fn items_which_a_count_moves_sc27_8713_03_p_206_hrlhlhpdf40f() {
+    let x = |tail: &str| moving_data("X", tail, "");
+    let nested = "DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 M PIC 9 VALUE 1.\n01 H.\n05 E OCCURS 3.\n10 C PIC X OCCURS 1 TO 5 DEPENDING ON M.\n10 K PIC XX.\n".to_string();
+    let file = "ENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\nSELECT F ASSIGN TO \"F\".\n";
+    let records = format!("{file}DATA DIVISION.\nFILE SECTION.\nFD F.\n01 H.\n05 E OCCURS 3.\n10 C PIC X OCCURS 1 TO 5 DEPENDING ON M.\n10 K PIC XX.\n01 H2.\n05 FILLER PIC XXX.\n05 P2 PIC X.\n05 FILLER PIC XXX.\n05 P7 PIC X.\nWORKING-STORAGE SECTION.\n01 M PIC 9 VALUE 1.\n");
+    let two_records = format!("{file}DATA DIVISION.\nFILE SECTION.\nFD F.\n01 G.\n05 A PIC X.\n05 T PIC X OCCURS 2 TO 5 DEPENDING ON N.\n05 TAIL PIC X.\n01 G2.\n05 T2 PIC X OCCURS 1 TO 3 DEPENDING ON M.\n05 Z2 PIC X.\nWORKING-STORAGE SECTION.\n01 N PIC 9.\n01 M PIC 9.\n");
+    let counted = "DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 X PIC X(20).\n01 G.\n05 N PIC 9.\n05 T PIC X OCCURS 2 TO 5 DEPENDING ON N.\n05 TAIL PIC XX.\n".to_string();
+    let renamed = format!("{}66 R1 RENAMES A THRU T.\n66 R2 RENAMES TAIL.\n", x("XX"));
+    let nested_odo = "DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 N PIC 9 VALUE 3.\n01 M PIC 9 VALUE 2.\n01 G.\n05 A PIC X.\n05 U OCCURS 2 TO 5 DEPENDING ON N.\n10 T PIC X OCCURS 1 TO 3 DEPENDING ON M.\n05 TAIL PIC X.\n".to_string();
+    let redef_odo = "DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 N PIC 9 VALUE 3.\n01 G.\n05 A PIC X.\n05 B PIC X(4).\n05 R REDEFINES B PIC X(4).\n05 U OCCURS 2 TO 5 DEPENDING ON N.\n10 T PIC X(3).\n05 TAIL PIC X.\n".to_string();
+    let sync_odo = "DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 N PIC 9 VALUE 3.\n01 G.\n05 A PIC X.\n05 U OCCURS 2 TO 5 DEPENDING ON N.\n10 T PIC X(3).\n05 S PIC X SYNCHRONIZED.\n05 TAIL PIC X.\n".to_string();
+    let long_redef = "DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 N PIC 9 VALUE 3.\n01 G.\n05 A PIC X.\n05 B PIC X(2).\n05 R REDEFINES B PIC X(9).\n05 U OCCURS 2 TO 5 DEPENDING ON N.\n10 T PIC X(3).\n05 TAIL PIC X.\n".to_string();
+    let bit_tail = "DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 N PIC 9 VALUE 3.\n01 G.\n05 A PIC X.\n05 T PIC X OCCURS 2 TO 5 DEPENDING ON N.\n05 TAIL PIC 1 BIT.\n".to_string();
+    let bit_table = "DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 N PIC 9 VALUE 3.\n01 G.\n05 A PIC X.\n05 U OCCURS 2 TO 5 DEPENDING ON N.\n10 V PIC 1(4) BIT OCCURS 2.\n".to_string();
+    let group = "MOVE 4 TO N. MOVE \"3\" TO T(3). MOVE \"aa\" TO TAIL. MOVE X TO G. DISPLAY TAIL. STOP RUN.";
+    let of_m = "MOVE 2 TO N. MOVE \"a\" TO TAIL. MOVE 3 TO M. MOVE \"b\" TO TAIL. DISPLAY TAIL. STOP RUN.";
+    let wrong = wrong_of(vec![
+        Moving("DFL-993", "ibm", "", "", x("XX"), P206, "", &["reach 6:TAIL<3,4"]),
+        Moving("DFL-994", "mf", SLIDES, "", x("XX"), P206, "", &["reach 6:TAIL<3,4"]),
+        Moving("DFL-995", "ibm", "", "", x("XX"), "MOVE 2 TO N. MOVE \"bb\" TO TAIL. MOVE 5 TO N. DISPLAY T(3). DISPLAY T(1). DISPLAY A. STOP RUN.", "", &["reach 4:T<2", "reach 5:T<", "reach 6:A<"]),
+        Moving("DFL-996", "ibm", "", "", x("XXX"), "MOVE 4 TO N. MOVE \"aaa\" TO TAIL. MOVE 2 TO N. MOVE \"bbb\" TO TAIL. MOVE 3 TO N. DISPLAY TAIL. STOP RUN.", "", &["reach 6:TAIL<2,4"]),
+        Moving("DFL-997", "ibm", "", "", x("XX"), "MOVE 2 TO N. MOVE \"aa\" TO TAIL. MOVE \"bb\" TO TAIL. DISPLAY TAIL. MOVE 4 TO N. DISPLAY TAIL. STOP RUN.", "", &["reach 4:TAIL<3", "reach 6:TAIL<3"]),
+        Moving("DFL-998", "ibm", "", "", x("XX"), "MOVE \"3\" TO T(3). MOVE \"aa\" TO TAIL. MOVE \"bb\" TO TAIL. DISPLAY TAIL. DISPLAY T(3). STOP RUN.", "", &["reach 4:TAIL<3", "reach 5:T<1"]),
+        Moving("DFL-999", "mf", "", "", x("XX"), P206, "", &["reach 6:TAIL<"]),
+        Moving("DFL-1000", "ibm", "", "", x("XX"), "MOVE 2 TO N. MOVE \"aa\" TO TAIL2. MOVE 4 TO N. DISPLAY TAIL. STOP RUN.", "", &["reach 4:TAIL<2"]),
+        Moving("DFL-1001", "ibm", "", "", x("XX"), "PERFORM VARYING N FROM 5 BY -1 UNTIL N < 3 MOVE N TO T(N) DISPLAY TAIL END-PERFORM. STOP RUN.", "", &["reach 3:TAIL<2"]),
+        Moving("DFL-1002", "ibm", "", "", counted.clone(), group, "", &["reach 5:TAIL<4"]),
+        Moving("DFL-1002", "mf", SLIDES, "", counted, group, "", &["reach 5:TAIL<4"]),
+        Moving("DFL-1006", "ibm", "", "", nested, "MOVE 4 TO M. MOVE \"x\" TO C(1 4). MOVE 2 TO M. DISPLAY K(1). MOVE 1 TO M. DISPLAY C(2 1). STOP RUN.", "", &["reach 4:K<2", "reach 6:C<2"]),
+        Moving("DFL-1007", "fj", "", "", x("XX"), P206, "", &["reach 6:TAIL<3,4"]),
+        Moving("DFL-1010", "ibm", "", "", x("XX"), "MOVE 4 TO N. MOVE \"aa\" TO TAIL. MOVE 2 TO N. MOVE \"bb\" TO TAIL. DISPLAY G. STOP RUN.", "", &["reach 5:G<2,4"]),
+        Moving("DFL-1029", "ibm", "", "", two_tables(""), of_m, "", &["reach 5:TAIL<4"]),
+        Moving("DFL-1029", "ibm", "", "", two_records, of_m, "", &["reach 5:TAIL<4"]),
+        Moving("DFL-1029", "ibm", "", "", two_tables(""), "MOVE 2 TO N. MOVE \"a\" TO TAIL2. MOVE 3 TO M. MOVE \"b\" TO TAIL2. MOVE 2 TO M. DISPLAY TAIL2. STOP RUN.", "", &["reach 6:TAIL2<2,4"]),
+        Moving("DFL-1059", "ibm", "", "", renamed, "MOVE 4 TO N. MOVE \"x\" TO R1. MOVE 2 TO N. DISPLAY TAIL. DISPLAY A. MOVE \"yy\" TO R2. DISPLAY TAIL. STOP RUN.", "", &["reach 4:TAIL<2", "reach 5:A<2", "reach 7:TAIL<6"]),
+        Moving("DFL-1060", "ibm", "", "", x("XX"), "PERFORM 3 TIMES MOVE I TO N MOVE \"aa\" TO TAIL MOVE \"bb\" TO TAIL DISPLAY TAIL END-PERFORM. STOP RUN.", "", &["reach 5:TAIL<4"]),
+        // A mark holds in the loop, though the way into it has none (B1).
+        Moving("DFL-1060", "ibm", "", "", x("XX"), "MOVE \"3\" TO T(3). MOVE \"cc\" TO TAIL. PERFORM 3 TIMES DISPLAY TAIL MOVE I TO N MOVE \"bb\" TO TAIL END-PERFORM. STOP RUN.", "", &["reach 4:TAIL<2,6"]),
+        Moving("DFL-1061", "ibm", "", "", x("X"), "PERFORM VARYING I FROM 1 BY 1 UNTIL I > 3 MOVE I TO T(I) DISPLAY TAIL ADD 1 TO N END-PERFORM. STOP RUN.", "", &["reach 3:TAIL<2"]),
+        Moving("DFL-1061", "ibm", "", "", x("X"), "PERFORM VARYING I FROM 1 BY 1 UNTIL I > 3 MOVE I TO TAIL ADD 1 TO N END-PERFORM. DISPLAY T(3). STOP RUN.", "", &["reach 4:T<2"]),
+        Moving("DFL-1068", "ibm", "", "", x("XXX"), "MOVE 4 TO N. MOVE \"aaa\" TO TAIL. MOVE 2 TO N. MOVE \"bbb\" TO TAIL. DISPLAY TAIL. STOP RUN.", "", &["reach 5:TAIL<4"]),
+        // ACCEPT can leave the item as it was, so it hides nothing (B2).
+        Moving("DFL-1068", "ibm", "", "", x("XXX"), "MOVE 4 TO N. MOVE \"aaa\" TO TAIL. MOVE 2 TO N. ACCEPT TAIL. DISPLAY TAIL. STOP RUN.", "", &["reach 5:TAIL<2,4"]),
+        // A group which moves leaves what its table does not count (P. 205: the length by the count outside of it).
+        Moving("DFL-1068", "ibm", "", "", with_group("", "").0, &with_group("", "").1, "", &["reach 5:T2<1,3", "reach 6:B<3"]),
+        Moving("DFL-1068", "mf", SLIDES, "", with_group("", "").0, &with_group("", "").1, "", &["reach 5:T2<1,3", "reach 6:B<3"]),
+        Moving("DFL-1069", "ibm", "", "", records.clone(), "MOVE \"z\" TO C(2 1). DISPLAY P2. STOP RUN.", "", &["reach 2:P2<1"]),
+        Moving("DFL-1072", "ibm", "", "", records, "MOVE \"a\" TO P7. MOVE \"z\" TO C(2 1). DISPLAY P7. STOP RUN.", "", &["reach 3:P7<1,2"]),
+        // Nested tables which depend on a count: the room is computed recursively, the least totals of the tables' elements times their counts.
+        Moving("DFL-1073", "ibm", "", "", nested_odo.clone(), "MOVE \"a\" TO A. MOVE 4 TO N. DISPLAY TAIL. STOP RUN.", "", &["reach 3:TAIL<"]),
+        Moving("DFL-1074", "ibm", "", "", nested_odo, "MOVE \"z\" TO T(1 1). MOVE 4 TO N. DISPLAY TAIL. STOP RUN.", "", &["reach 3:TAIL<"]),
+        // A REDEFINES adds no storage and starts at the item it redefines; a SYNCHRONIZED item has no computed least place.
+        Moving("DFL-1075", "ibm", "", "", redef_odo, "MOVE \"a\" TO A. MOVE 4 TO N. DISPLAY TAIL. STOP RUN.", "", &["reach 3:TAIL<"]),
+        Moving("DFL-1076", "ibm", "", "", sync_odo, "MOVE \"a\" TO A. MOVE 4 TO N. DISPLAY TAIL. STOP RUN.", "", &["reach 3:TAIL<1"]),
+        // A longer redefinition extends the least place of what follows.
+        Moving("DFL-1077", "ibm", "", "", long_redef, "MOVE \"r\" TO R. MOVE 4 TO N. DISPLAY TAIL. STOP RUN.", "", &["reach 3:TAIL<"]),
+        // A USAGE BIT item behind a table has room ANYWHERE; a USAGE BIT table inside a clean outer table gets the outer room.
+        Moving("DFL-1078", "mf", SLIDES, "", bit_tail, "MOVE \"a\" TO A. MOVE 4 TO N. DISPLAY TAIL. STOP RUN.", "", &["reach 3:TAIL<1"]),
+        Moving("DFL-1079", "mf", SLIDES, "", bit_table, "MOVE \"a\" TO A. MOVE 4 TO N. DISPLAY V(1 1). STOP RUN.", "", &["reach 3:V<"]),
+    ]);
+    assert!(wrong.is_empty(), "{} wrong:\n{}", wrong.len(), wrong.join("\n"));
+}
+
+/// DFL-1003, 1005, 1009, 1036 to 1038, 1058 and 1062 (SC27-8713-03, p. 206; HRLHLHPDF40F): each statement which can change the count, and the way to the next call.
+#[test]
+fn what_changes_the_count_of_a_table_sc27_8713_03_p_206() {
+    let x = || moving_data("X", "XX", "");
+    let nine = || moving_data("9", "9", "");
+    let table = "01 G.\n05 A PIC X.\n05 T PIC X OCCURS 2 TO 5 DEPENDING ON N.\n05 TAIL PIC XX.\n";
+    let with = |before: &str, count: &str, linkage: &str| format!("{before}WORKING-STORAGE SECTION.\n01 X PIC X(20).\n{count}{table}{linkage}");
+    let file = "ENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\nSELECT F ASSIGN TO \"F\".\nDATA DIVISION.\nFILE SECTION.\nFD F.\n01 R.\n05 N PIC 9.\n05 R2 PIC X(9).\n";
+    let linked = "LINKAGE SECTION.\n01 L.\n05 N PIC 9.\n01 P POINTER.\n";
+    let changed = |statement: &str| format!("MOVE \"3\" TO T(3). {statement} DISPLAY TAIL. STOP RUN.");
+    let one = &["reach 3:TAIL<1"][..];
+    let inner = "IDENTIFICATION DIVISION.\nPROGRAM-ID. INN.\nPROCEDURE DIVISION.\nMOVE 2 TO N.\nEXIT PROGRAM.\nEND PROGRAM INN.\nEND PROGRAM PPPPPP.\n";
+    let (accepts, calls, reads, moves, sets, given, inside) =
+        (changed("ACCEPT N."), changed("CALL \"S\" USING N."), changed("READ F."), changed("MOVE X TO H."), changed("SET ADDRESS OF L TO ADDRESS OF Q."), changed("SET ADDRESS OF L TO P."), changed("CALL \"INN\"."));
+    let global = x().replace("01 N PIC 9 VALUE 3.", "01 N PIC 9 VALUE 3 GLOBAL.");
+    let called = "DISPLAY TAIL. MOVE \"3\" TO T(3). GOBACK.";
+    let wrong = wrong_of(vec![
+        Moving("DFL-1003", "ibm", "", "", x(), &accepts, "", one),
+        Moving("DFL-1003", "ibm", "", "", x(), &calls, "", one),
+        Moving("DFL-1003", "ibm", "", "", with(file, "", ""), &reads, "", one),
+        Moving("DFL-1003", "ibm", "", "", with("DATA DIVISION.\n", "01 H.\n05 N PIC 9.\n05 H2 PIC X.\n", ""), &moves, "", one),
+        Moving("DFL-1003", "ibm", "", "", with("DATA DIVISION.\n", "01 Q PIC X.\n", linked), &sets, "", one),
+        Moving("DFL-1062", "ibm", "", "", with("DATA DIVISION.\n", "", linked) + "PROCEDURE DIVISION USING P.\n", &given, "", &["reach 3:TAIL<1", "among 2=address"]),
+        Moving("DFL-1005", "ibm", "", "", global, &inside, inner, one),
+        Moving("DFL-1009", "ibm", "", "", with("DATA DIVISION.\n", "", "LINKAGE SECTION.\n01 N PIC 9.\n") + "PROCEDURE DIVISION USING N.\n", called, "", &["reach 1:TAIL<2"]),
+        Moving("DFL-1036", "ibm", "", "", nine(), "MOVE 2 TO N. CALL \"S\" USING TAIL N. DISPLAY T(3). STOP RUN.", "", &["reach 3:T<2"]),
+        Moving("DFL-1037", "ibm", "", "", nine(), "MOVE 2 TO N. CALL \"S\" USING N TAIL. DISPLAY T(3). STOP RUN.", "", &["reach 3:T<2"]),
+        Moving("DFL-1038", "ibm", "", "", nine(), "MOVE 2 TO N. UNSTRING X DELIMITED BY SPACE INTO TAIL N. DISPLAY T(3). STOP RUN.", "", &["reach 3:T<2"]),
+        Moving("DFL-1038", "ibm", "", "", with(file, "", ""), "MOVE 2 TO N. READ F INTO G. DISPLAY T(3). STOP RUN.", "", &["reach 3:T<2"]),
+        Moving(
+            "DFL-1058",
+            "mf",
+            "$SET ODOSLIDE STICKY-LINKAGE\"2\"\n",
+            " INITIAL",
+            format!("DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 N PIC 9 VALUE 2.\nLINKAGE SECTION.\n01 Z PIC X.\n{table}PROCEDURE DIVISION USING Z.\n"),
+            "DISPLAY TAIL. MOVE 4 TO N. MOVE \"3\" TO T(3). GOBACK.",
+            "",
+            &["reach 1:TAIL<3"],
+        ),
+    ]);
+    assert!(wrong.is_empty(), "{} wrong:\n{}", wrong.len(), wrong.join("\n"));
+}
+
+/// DFL-1008, 1028, 1030, 1035, 1039, 1040, 1042 to 1049, 1055 to 1057 and 1063 (SC27-8713-03, pp. 206, 298, 401, 436; HRLHLHPDFA02, HRLHLHPDF90B, HRLHLHPDFB01; RM/COBOL Language Reference 12, pp. 405, 406): a statement
+/// which changes the count and uses an item behind the table, by the order of the two.
+#[test]
+fn order_in_a_statement_which_changes_the_count_sc27_8713_03_p_298() {
+    let nine = || moving_data("9", "9", "");
+    let x = || moving_data("X", "X", "").replace("05 TAIL2 PIC XX.", "05 TAIL2 PIC X.");
+    let groups = |h: &str, count: &str| format!("DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 H.\n{h}01 G.\n05 N PIC 9.\n05 A PIC X.\n05 T PIC 9 OCCURS 2 TO 5 DEPENDING ON N OF {count}.\n05 TAIL PIC 9.\n");
+    let (tail_first, n_first) = ("05 TAIL PIC 9.\n05 N PIC 9.\n", "05 N PIC 9.\n05 TAIL PIC 9.\n");
+    let file = "ENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\nSELECT F ASSIGN TO \"F\".\nDATA DIVISION.\nFILE SECTION.\nFD F.\n01 R.\n05 N PIC 9.\n05 R2 PIC X(9).\n";
+    let written = || nine().replace("DATA DIVISION.\n", file).replace("01 N PIC 9 VALUE 3.\n", "");
+    let corresponding = "MOVE 2 TO N OF G. MOVE CORRESPONDING H TO G. DISPLAY T(3). STOP RUN.";
+    let wrong = wrong_of(vec![
+        Moving("DFL-1008", "ibm", "", "", nine(), "MOVE 4 TO N. MOVE 3 TO T(3). SUBTRACT 2 FROM N TAIL. STOP RUN.", "", &["reach 3:TAIL<2"]),
+        Moving("DFL-1028", "ibm", "", "", nine(), "MOVE 2 TO N. MOVE 4 TO TAIL N. DISPLAY T(3). STOP RUN.", "", &["reach 3:T<2"]),
+        Moving("DFL-1035", "ibm", "", "", nine(), "MOVE 2 TO N. MOVE 4 TO N TAIL. DISPLAY T(3). STOP RUN.", "", &["reach 3:T<"]),
+        Moving("DFL-1039", "mf", SLIDES, "", nine(), "MOVE 2 TO N. INITIALIZE TAIL N REPLACING NUMERIC BY 4. DISPLAY T(3). STOP RUN.", "", &["reach 3:T<2"]),
+        Moving("DFL-1040", "ibm", "", "", nine(), "MOVE 4 TO N. MOVE 3 TO T(3). SUBTRACT 2 FROM TAIL N. STOP RUN.", "", &["reach 3:TAIL<"]),
+        Moving("DFL-1030", "ibm", "", "", nine(), "MOVE 4 TO N. MOVE 3 TO T(3). MOVE 5 TO TAIL. MOVE TAIL TO N Y. DISPLAY Y. STOP RUN.", "", &["reach 4:TAIL<3"]),
+        Moving("DFL-1042", "ibm", "", "", x(), "MOVE 2 TO N. MOVE \"3\" TO TAIL2. MOVE \"a\" TO TAIL. SET IX TO 1. SEARCH K VARYING N WHEN TAIL = \"3\" CONTINUE END-SEARCH. STOP RUN.", "", &["reach 5:TAIL<2,3"]),
+        Moving("DFL-1043", "ibm", "", "", groups(tail_first, "G"), corresponding, "", &["reach 3:T<2"]),
+        Moving("DFL-1043", "ibm", "", "", groups(n_first, "G"), corresponding, "", &["reach 3:T<2"]),
+        Moving("DFL-1044", "ibm", "", "", x(), "MOVE 2 TO N. MOVE \"b\" TO TAIL2. INSPECT TAIL TALLYING N FOR ALL \"a\" REPLACING ALL \"b\" BY \"c\". STOP RUN.", "", &["reach 3:TAIL<2"]),
+        Moving("DFL-1045", "mf", SLIDES, "", nine(), "MOVE 4 TO N. MOVE 3 TO T(3). PERFORM VARYING N FROM 2 BY 1 UNTIL N > 2 AFTER J FROM TAIL BY 1 UNTIL J > 5 CONTINUE END-PERFORM. STOP RUN.", "", &["reach 3:TAIL<2"]),
+        Moving("DFL-1046", "mf", SLIDES, "", nine(), "MOVE 4 TO N. MOVE 3 TO T(3). INITIALIZE N Y REPLACING NUMERIC BY TAIL. STOP RUN.", "", &["reach 3:TAIL<2"]),
+        Moving("DFL-1047", "ibm", "", "", groups(n_first, "H"), "MOVE 4 TO N OF H. MOVE 2 TO N OF G. MOVE 3 TO T(3). MOVE CORRESPONDING G TO H. STOP RUN.", "", &["reach 4:G.TAIL<3"]),
+        Moving("DFL-1048", "ibm", "", "", nine(), "MOVE 4 TO N. MOVE 3 TO T(3). MOVE 2 TO M. STRING A TAIL DELIMITED BY SIZE INTO X WITH POINTER N. STOP RUN.", "", &["reach 4:TAIL<2"]),
+        Moving("DFL-1049", "ibm", "", "", nine(), "MOVE 4 TO N. MOVE 3 TO T(3). COMPUTE N Y = TAIL + 1. STOP RUN.", "", &["reach 3:TAIL<"]),
+        Moving("DFL-1049", "ibm", "", "", nine(), "MOVE 4 TO N. MOVE 3 TO T(3). CALL \"S\" USING N BY CONTENT TAIL. STOP RUN.", "", &["reach 3:TAIL<"]),
+        Moving("DFL-1049", "ibm", "", "", written(), "MOVE 4 TO N. MOVE 3 TO T(3). WRITE R FROM TAIL. STOP RUN.", "", &["reach 3:TAIL<"]),
+        Moving("DFL-1055", "ibm", "", "", nine(), "MOVE 4 TO N. MOVE 3 TO T(3). MOVE 1 TO TAIL. MOVE 2 TO N YE(TAIL). STOP RUN.", "", &["reach 4:TAIL<2,3"]),
+        Moving("DFL-1055", "ibm", "", "", nine(), "MOVE 4 TO N. MOVE 3 TO T(3). MOVE 1 TO TAIL. MOVE 2 TO YE(TAIL) N. STOP RUN.", "", &["reach 4:TAIL<3"]),
+        Moving("DFL-1056", "ibm", "", "", written(), "MOVE 4 TO N. MOVE 3 TO T(3). WRITE R FROM TAIL2 AFTER ADVANCING TAIL LINES. STOP RUN.", "", &["reach 3:TAIL<2", "reach 3:TAIL2<"]),
+        Moving("DFL-1057", "rm", "", "", nine(), "MOVE 4 TO N. MOVE 3 TO T(3). MOVE 1 TO TAIL. SET N TO IX IY TO TAIL. STOP RUN.", "", &["reach 4:TAIL<2,3"]),
+        Moving("DFL-1063", "ibm", "", "", groups(n_first, "G"), "MOVE 2 TO N OF G. MOVE 1 TO TAIL OF G. MOVE CORRESPONDING H TO G. MOVE 3 TO N OF G. DISPLAY T(3). STOP RUN.", "", &["reach 5:T<2,3"]),
+    ]);
+    assert!(wrong.is_empty(), "{} wrong:\n{}", wrong.len(), wrong.join("\n"));
+}
+
+/// DFL-1004, 1041, 1070 and 1071 (SC27-8713-03, p. 206): the table is GLOBAL or EXTERNAL. The order of the changes is not looked at there, so an edge can be too much and none too little.
+#[test]
+fn shared_items_which_a_count_moves_sc27_8713_03_p_206() {
+    let global = |t: &str, tail: &str| moving_data(t, tail, " GLOBAL");
+    let inner = |statement: &str| format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. INN.\nPROCEDURE DIVISION.\n{statement}\nEXIT PROGRAM.\nEND PROGRAM INN.\nEND PROGRAM PPPPPP.\n");
+    let (changes, idle) = (inner("MOVE 2 TO N."), inner("CONTINUE."));
+    let external = "END PROGRAM PPPPPP.\nIDENTIFICATION DIVISION.\nPROGRAM-ID. S.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 N PIC 9 EXTERNAL.\nPROCEDURE DIVISION.\nMOVE 2 TO N.\nEXIT PROGRAM.\nEND PROGRAM S.\n";
+    let table = "01 G GLOBAL.\n05 A PIC X.\n05 T PIC X OCCURS 2 TO 5 DEPENDING ON N.\n05 TAIL PIC XX.\n";
+    let passed = |linkage: &str, header: &str| format!("DATA DIVISION.\nWORKING-STORAGE SECTION.\n{table}LINKAGE SECTION.\n{linkage}PROCEDURE DIVISION USING {header}.\n");
+    let wrong = wrong_of(vec![
+        Moving("DFL-1004", "ibm", "", "", global("X", "XX"), "MOVE \"3\" TO T(3). CALL \"INN\". DISPLAY TAIL. STOP RUN.", &changes, &["reach 3:TAIL<1"]),
+        Moving("DFL-1004", "ibm", "", "", moving_data("X", "XX", " EXTERNAL").replace(" VALUE 3 EXTERNAL", " EXTERNAL"), "MOVE \"3\" TO T(3). CALL \"S\". DISPLAY TAIL. STOP RUN.", external, &["reach 3:TAIL<1"]),
+        Moving("DFL-1041", "ibm", "", "", global("9", "9"), "MOVE 2 TO N. MOVE 4 TO TAIL N. DISPLAY T(3). STOP RUN.", &idle, &["reach 3:T<2"]),
+        Moving("DFL-1041", "ibm", "", "", two_tables(" GLOBAL"), "MOVE 2 TO N. MOVE \"a\" TO TAIL. MOVE 3 TO M. MOVE \"b\" TO TAIL. DISPLAY TAIL. STOP RUN.", &idle, &["reach 5:TAIL<2,4"]),
+        Moving("DFL-1041", "ibm", "", "", two_tables(" GLOBAL"), "MOVE \"a\" TO TAIL. MOVE 3 TO M. MOVE \"b\" TO TAIL. DISPLAY TAIL. STOP RUN.", &idle, &["reach 4:TAIL<3"]),
+        Moving("DFL-1041", "ibm", "", "", global("9", "9"), "MOVE 4 TO N. MOVE 3 TO T(3). MOVE 5 TO TAIL. MOVE TAIL TO N Y. DISPLAY Y. STOP RUN.", &idle, &["reach 4:TAIL<2,3"]),
+        Moving("DFL-1041", "ibm", "", "", with_group(" GLOBAL", "").0, &with_group(" GLOBAL", "").1, &idle, &["reach 5:T2<1,3", "reach 6:B<3"]),
+        // N changes by the name of an item of the linkage section alone.
+        Moving("DFL-1071", "ibm", "", "", format!("DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 N PIC 9 VALUE 4.\n{table}LINKAGE SECTION.\n01 L PIC 9.\n"), "SET ADDRESS OF L TO ADDRESS OF N. MOVE \"3\" TO T(3). MOVE 2 TO L. DISPLAY TAIL. STOP RUN.", &idle, &["reach 4:TAIL<2"]),
+        Moving("DFL-1070", "ibm", "", "", passed("01 N PIC 9.\n", "N"), "DISPLAY TAIL. MOVE \"3\" TO T(3). GOBACK.", &idle, &["reach 1:TAIL<2"]),
+        Moving("DFL-1071", "ibm", "", "", passed("01 L.\n05 N PIC 9.\n01 P POINTER.\n", "P"), "MOVE \"3\" TO T(3). SET ADDRESS OF L TO P. DISPLAY TAIL. STOP RUN.", &idle, &["reach 3:TAIL<1"]),
+    ]);
+    assert!(wrong.is_empty(), "{} wrong:\n{}", wrong.len(), wrong.join("\n"));
+}
+
+/// DFL-1031 (ours): 300 and 3000 items behind a table, 3000 MOVE to and from them and 30 changes of the count, in own and in GLOBAL storage, with one count and with three:
+/// the time beside that without ODOSLIDE. Our bound, measured: at most 2.5 times the time and 500 MB of peak memory for 300 items with up to three
+/// counts, including GLOBAL, and at most 1.5 times for 3,000 items (the ratio depends on machine load; the bounds leave margin). Ignored by default: run it by name in release with
+/// `cargo test --release -p cobaltite-cli --test graph_cases -- --ignored --nocapture cost_of_items_which_a_count_moves`.
+#[test]
+#[ignore = "cost: run by name in release"]
+fn cost_of_items_which_a_count_moves() {
+    let source = |tables: usize, fields: usize, clauses: &str| {
+        let counts: String = (0..tables).map(|t| format!("01 N{t} PIC 9 VALUE 3{clauses}.\n")).collect();
+        let own: String = (0..tables).map(|t| format!("05 T{t} PIC X OCCURS 2 TO 5 DEPENDING ON N{t}.\n")).collect();
+        let items: String = (0..fields).map(|i| format!("05 I{i} PIC X.\n")).collect();
+        let moves: String = (0..3000).map(|k| format!("{}{}", if k % 100 == 0 { format!("MOVE {} TO N{}.\n", 2 + k / 100 % 4, k / 100 % tables) } else { String::new() }, if k % 2 == 0 { format!("MOVE \"a\" TO I{}.\n", k * 7 % fields) } else { format!("MOVE I{} TO X.\n", k * 11 % fields) })).collect();
+        let inner = if clauses.is_empty() { "" } else { "IDENTIFICATION DIVISION.\nPROGRAM-ID. INN.\nPROCEDURE DIVISION.\nEXIT PROGRAM.\nEND PROGRAM INN.\nEND PROGRAM PPPPPP.\n" };
+        format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. PPPPPP.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 X PIC X.\n{counts}01 G{clauses}.\n{own}{items}PROCEDURE DIVISION.\n{moves}STOP RUN.\n{inner}")
+    };
+    let folder = |name: &str, text: &str| {
+        let root: PathBuf = std::env::temp_dir().join(format!("cobaltite-graph-cost-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(root.join("src")).unwrap();
+        std::fs::copy(cases().join("mf/cobaltite.toml"), root.join("cobaltite.toml")).unwrap();
+        std::fs::write(root.join("src/p.cbl"), text).unwrap();
+        root
+    };
+    // The time of `cobaltite analyze` itself, not of reading its output in the test, best of 7 alternating pairs.
+    let analyze_once = |name: &str, root: &Path| {
+        let out = std::env::temp_dir().join(format!("cobaltite-graph-cost-out-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&out);
+        let start = std::time::Instant::now();
+        let done = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(["analyze", "--compress", "none", "--project"]).arg(root).arg("-o").arg(&out).output().unwrap();
+        let elapsed = start.elapsed().as_secs_f64();
+        assert!(done.status.success(), "{}", String::from_utf8_lossy(&done.stderr));
+        let _ = std::fs::remove_dir_all(&out);
+        elapsed
+    };
+    let time_pair = |text: String, with_text: String| {
+        let (root_without, root_with) = (folder("without", &text), folder("with", &with_text));
+        let (mut without, mut with) = (f64::MAX, f64::MAX);
+        for _ in 0..7 {
+            without = without.min(analyze_once("without", &root_without));
+            with = with.min(analyze_once("with", &root_with));
+        }
+        let _ = std::fs::remove_dir_all(&root_without);
+        let _ = std::fs::remove_dir_all(&root_with);
+        (without, with)
+    };
+    // The peak resident set of the analyze process, where `/usr/bin/time -v` is there (Linux).
+    let peak = |name: &str, text: String| -> Option<f64> {
+        if !cfg!(target_os = "linux") || !Path::new("/usr/bin/time").exists() {
+            return None;
+        }
+        let root = folder(name, &text);
+        let out = std::env::temp_dir().join(format!("cobaltite-graph-cost-out-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&out);
+        let done = Command::new("/usr/bin/time").arg("-v").arg(env!("CARGO_BIN_EXE_cobaltite")).args(["analyze", "--compress", "none", "--project"]).arg(&root).arg("-o").arg(&out).output().ok()?;
+        let mb = String::from_utf8_lossy(&done.stderr).lines().find_map(|l| l.split("Maximum resident set size (kbytes):").nth(1)?.trim().parse::<f64>().ok()).map(|kb| kb / 1024.0);
+        let _ = std::fs::remove_dir_all(&root);
+        let _ = std::fs::remove_dir_all(&out);
+        mb
+    };
+    let mut wrong = Vec::new();
+    for (tables, fields, clauses) in [(1, 300, ""), (3, 300, ""), (1, 300, " GLOBAL"), (3, 300, " GLOBAL"), (1, 3000, ""), (3, 3000, ""), (1, 3000, " GLOBAL")] {
+        let text = source(tables, fields, clauses);
+        let with_text = format!("{SLIDES}{text}");
+        let (without, with) = time_pair(text, with_text.clone());
+        // The ratio depends on machine load; the bounds are our own aim with margin (design, "What it costs").
+        let limit = if fields <= 300 { 2.5 } else { 1.5 };
+        println!("{tables} counts, {fields} items{clauses}: {without:.2} s without ODOSLIDE, {with:.2} s with it: {:.2} (bound {limit})", with / without);
+        if with > without * limit {
+            wrong.push(format!("{tables} counts, {fields} items{clauses}: {without:.2} s, {with:.2} s, over {limit} times"));
+        }
+        if fields <= 300 {
+            if let Some(mb) = peak("memory", with_text) {
+                println!("{tables} counts, {fields} items{clauses}: {mb:.0} MB peak");
+                if mb > 500.0 {
+                    wrong.push(format!("{tables} counts, {fields} items{clauses}: {mb:.0} MB, over 500 MB"));
+                }
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }

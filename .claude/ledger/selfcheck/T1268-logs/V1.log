@@ -1,0 +1,18 @@
+  UNK program:V1 ['next-call']
+24 ACCEPT USES write=A |  | 
+25 ACCEPT USES write=B |  | 
+26 ACCEPT USES write=N |  | 
+27 MOVE USES write=M |  | 
+28 INSPECT USES read=A read=B update=M | A<24 B<25 M<27 | 
+29 INSPECT USES update=A read=B | A<24 B<25 | 
+30 UNSTRING USES read=A read=B write=C | A<24 B<25 A<29 | 
+31 SET USES write=IX |  | 
+32 SET USES update=IX read=N | N<26 IX<31 | 
+33 EVALUATE USES read=M read=N | N<26 M<27 M<28 | 
+34 CONTINUE USES  |  | 
+35 CONTINUE USES  |  | 
+37 START USES read=R.K |  | 
+38 DISPLAY USES read=A read=M read=N | A<24 N<26 M<27 M<28 A<29 | 
+39 PERFORM USES read=M update=M write=M read=N | N<26 M<39 | 
+40 CONTINUE USES  |  | 
+42 GOBACK USES read=N | N<26 | 

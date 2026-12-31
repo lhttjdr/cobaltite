@@ -69,14 +69,12 @@ move 0 to return-code
 end program MYMAIN.
 ";
     // The name of the class in Java.
-    // What Micro Focus shows of an X(8) COMP-X item is not known, so a rule has to tell it.
-    let rules = work.join("shown.toml");
-    fs::write(&rules, "format = 1\nname = 'shown'\nextends = ['MF']\n\n[run]\ndisplay-numbers = 'readable'\n").unwrap();
-    let made = Made::new(&work.join("p"), source.replace("MYMAIN", "M").as_bytes(), &["--rules", rules.to_str().unwrap()]);
+    // The X(8) COMP-X item is shown as COMP-5, with 19 digits (HRLHLHCLANU943).
+    let made = Made::new(&work.join("p"), source.replace("MYMAIN", "M").as_bytes(), &[]);
     made.each(&[], &|here| fs::write(here.join("mymain.cbl"), vec![b'x'; 1234]).unwrap(), &|way, _, out| {
         let text = String::from_utf8_lossy(&out.stdout);
         let size = text.trim_end().strip_prefix("File mymain.cbl size is ").unwrap_or_else(|| panic!("{way}: {}", shown(out)));
-        assert_eq!((size.parse(), out.status.success()), (Ok(1234), true), "{way}: {size}");
+        assert_eq!((size, out.status.success()), ("0000000000000001234", true), "{way}: {size}");
     });
     made.each(&[], &|_| (), &|way, _, out| is(way, out, "File mymain.cbl does not exist (or error)\n"));
     fs::remove_dir_all(&work).unwrap();

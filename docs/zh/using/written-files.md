@@ -11,7 +11,7 @@
 | `java -o <folder>` | `<Class>.java` 和运行时（如 `Cobol.java`） | 没有人改过 |
 | `java --classes -o <folder>` | 还有 `<Class>.class` | 旁边有 cobaltite 的 `<Class>.java` |
 | `probe -o <folder>` | `PROBE01.cbl` 等 | 没有人改过 |
-| `export -o <folder>` | `calls.csv` 等 | 第一行是 `export` 的列名 |
+| `export -o <folder>` | `calls.csv` 等 | 第一行是 `export` 的列名，[较早版本](contained-calls.md#对您有什么变化)的列名也算 |
 | `export` 和 `find` 的 `--index <file>` | 两次运行之间保存的索引 | 是这种索引 |
 | `parse -o <file or folder>` | `<name>.xml` | 是 `parse` 写的树；两个同名的源文件会被拒绝 |
 | `test` | 文本报告、JUnit 报告，使用 `--coverage` 时还有覆盖率文件 | 是这类文件 |

@@ -24,7 +24,10 @@
 //!   such as the copies for BY CONTENT, are checked as anywhere else, after the marks of the
 //!   operations before them are forgotten.
 //! - Before a CALL its arguments are checked ([`call_uses`]), and then only the marks of what the
-//!   program called can change are forgotten ([`call_forgotten`]).
+//!   program called can change are forgotten ([`call_forgotten_before`]). What is after an argument
+//!   in its record is checked when it is known what is called, as far as that reaches ([`reach_behind`],
+//!   [`reach_of_answer`]). Java does not do so yet: it checks the whole record before the CALL
+//!   ([`end_uses`]) and forgets the mark of the item of RETURNING there ([`call_forgotten`]).
 //! - Before another EXEC CICS command or an EXEC DLI command its names and numbers are checked
 //!   ([`command_uses`]), and the bytes which it sends are checked where it takes them;
 //!   it forgets no marks in advance ([`end_forgotten`]), nor does EXEC SQL ([`forgotten`]): the
@@ -284,7 +287,7 @@ pub fn results(program: &Program) -> impl Iterator<Item = &Place> {
 /// statement which refers to it (HRLHLHDPF602, HRLHLHCPRO01U052).
 pub fn no_value_text(function: &Program) -> String {
     let item = function.returning.as_ref().map_or("", |r| r.name.as_str());
-    format!("not supported: the returning item {item} of the function {} is used, but nothing has given it a value in this activation", function.name)
+    format!("not supported: the returning item {item} of the function {} is used, but nothing has given it a value in this activation; MOVE a value to it first, also in front of a CALL which passes it", function.name)
 }
 
 /// [MF] Whether a place is in the returning item of the function which `program` is. As an item of UNSTRING it gets all of its characters, or
@@ -294,7 +297,7 @@ fn is_returning(program: &Program, p: &Place) -> bool {
 }
 
 /// [MF] RETURN-CODE and the items after RETURNING which can have a status that is not told (UCA051, UCA053, UCA057, UCA058), and the
-/// arguments which can be one (UCA052, UCA059; design/mf-library-byte-streams.md, design/mf-library-files.md).
+/// arguments which can be one (UCA059; design/mf-library-byte-streams.md, design/mf-library-files.md).
 pub fn of_byte_files(program: &Program) -> impl Iterator<Item = &Place> {
     let of_calls = crate::library::byte_file_calls(program).flat_map(|(e, arguments, returning)| {
         let status = match returning {
@@ -477,11 +480,13 @@ pub fn called(end: &End) -> Option<Called<'_>> {
 /// carries their marks, as only the places of its own [`watched`] are checked in it, and its
 /// LINKAGE items are not.
 ///
-/// The program called can reach more, and the whole record is used then: BY REFERENCE the rest of
-/// the record of an argument ([`crate::Argument::end`]), also through its address, as no pointer
-/// can be had to a record area otherwise (ADDRESS OF is only of items of the LINKAGE, LOCAL-STORAGE
-/// and WORKING-STORAGE SECTION, "ADDRESS OF", p. 19); and, for a CALL, the records of GLOBAL files,
-/// which a program contained in this one uses as its own.
+/// The program called can reach more: BY REFERENCE the rest of the record of an argument
+/// ([`crate::Argument::end`]). LINK, XCTL, INVOKE and a function of the user use the whole record
+/// then. For a CALL the record is [`Check::Behind`]: `run` and compiled programs leave it out here
+/// ([`end_uses_before_call`]) and ask for as many bytes as what is called reaches when that is known
+/// ([`reach_behind`]); Java asks for all of it. Through the address of a parameter the program called
+/// reaches it too: such a run is refused ([`refused_calls`]). And a CALL uses the records of GLOBAL
+/// files, which a program contained in this one uses as its own, whatever it calls.
 ///
 /// [MF] A routine which Cobaltite executes uses only the bytes which it reads, and asks for them itself: what is passed BY REFERENCE
 /// or BY CONTENT, and what else the program called could reach, is [`Check::Given`], which [`end_uses_of_routine`] leaves out. Where
@@ -519,14 +524,67 @@ pub(crate) fn call_uses<'a>(program: &'a Program, end: &'a End) -> Vec<Check<'a>
     let overlap = |a: &Place, b: &Place| a.area == b.area && a.extent().start < b.extent().end && b.extent().start < a.extent().end;
     for r in program.files.iter().filter(|f| tracks(&program.rules, f)).map(|f| &f.record) {
         let passed = c.arguments.iter().any(|&(a, by_reference)| by_reference && overlap(a, r));
-        let global = matches!(end, End::Call { .. }) && program.global_storage.iter().any(|g| g.start < r.extent().end && r.extent().start < g.end);
-        if passed || global {
+        let is_call = matches!(end, End::Call { .. });
+        let global = is_call && program.global_storage.iter().any(|g| g.start < r.extent().end && r.extent().start < g.end);
+        if global || passed && !is_call {
             out.push(Check::Given(r));
+        } else if passed {
+            out.push(Check::Behind(r));
         }
     }
     // [MF] A RELATIVE KEY after an argument, in the same record: the program called can reach it.
     out.extend(numbers(program).filter(|n| passed_by_reference(end).any(|a| reaches(program, a, n))).map(Check::Given));
     out
+}
+
+/// How far what a CALL calls can reach from the start of an argument, never past the end of its record.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Reach {
+    Bytes(usize),
+    /// To the end of the record of the argument.
+    ToEnd,
+}
+
+/// Whether a program of the run has a file which [`tracks`]: without one no argument has undefined bytes after it which READ left.
+pub fn can_leave_short(programs: &[Program]) -> bool {
+    programs.iter().any(|p| p.files.iter().any(|f| tracks(&p.rules, f)))
+}
+
+/// How far the program `called` reaches from the start of `argument`, which it gets as its parameter `n`, or `None` if nothing after
+/// the argument has to be asked for. What the parameter describes at most counts ([`Program::parameter_sizes`]), and not what the program
+/// does with it: the items of both "must describe the same number of character positions" (p. 320 of the Language Reference of 6.4) and
+/// "must contain the same number of bytes" (p. 261). An argument for which there is no parameter reaches nothing.
+pub fn reach_behind(caller: &Program, argument: &crate::Argument, called: &Program, n: usize) -> Option<Reach> {
+    let size = *called.parameter_sizes.get(n)?;
+    if !can_have_rest(caller, argument) {
+        return None;
+    }
+    match size {
+        None => Some(Reach::ToEnd),
+        // A length which only the run tells is asked for.
+        Some(size) => argument.place.known_size().is_none_or(|known| size > known).then_some(Reach::Bytes(size)),
+    }
+}
+
+/// The same for something else than a program, whose parameters are not known: what `[[calls]]` of a description tells, DL/I and MQ.
+pub fn reach_of_answer(caller: &Program, argument: &crate::Argument) -> Option<Reach> {
+    can_have_rest(caller, argument).then_some(Reach::ToEnd)
+}
+
+/// Whether there can be bytes after an argument which READ left undefined and which what is called reaches: it is BY REFERENCE, and no
+/// copy, and is in the record of a file which [`tracks`], or in a parameter, whose storage a program before can have in one. A MOVE carries
+/// marks to other storage only in a program without a CALL ([`carries_marks`]). A parameter whose address is taken or set is not one of
+/// these: such a run is refused before it starts ([`refused_calls`]).
+fn can_have_rest(caller: &Program, argument: &crate::Argument) -> bool {
+    let a = &argument.place;
+    let is_in = |r: &Place| r.area == a.area && a.extent().start < r.extent().end && r.extent().start < a.extent().end;
+    matches!(argument.passing, crate::Passing::Reference)
+        && !argument.is_copy
+        && match a.area {
+            Area::Parameter(_) | Area::OuterParameter(..) => true,
+            Area::Own => caller.files.iter().any(|f| tracks(&caller.rules, f) && is_in(&f.record)),
+            _ => false,
+        }
 }
 
 /// The ends which call ([`called`]) of a run which are refused before the run: those which pass BY
@@ -576,6 +634,18 @@ pub fn call_forgotten<'a>(program: &Program, end: &'a End) -> Vec<&'a Place> {
     let Some(c) = called(end) else { return Vec::new() };
     let mut out: Vec<&Place> = c.arguments.iter().filter(|(_, by_reference)| *by_reference).map(|(p, _)| *p).collect();
     out.extend(c.returning.filter(|p| !is_number(program, p)));
+    out
+}
+
+/// The same for `run` and compiled programs. The item of RETURNING of a CALL in a program with a file which [`tracks`] is not told: "If an
+/// EXCEPTION or OVERFLOW occurs, identifier-5 is not changed" (p. 323 of the Language Reference of 6.4), so it loses its marks where it gets
+/// the value, and what is after an argument can be it.
+pub fn call_forgotten_before<'a>(program: &Program, end: &'a End) -> Vec<&'a Place> {
+    let mut out = call_forgotten(program, end);
+    if matches!(end, End::Call { .. }) && program.files.iter().any(|f| tracks(&program.rules, f)) {
+        let returning = called(end).and_then(|c| c.returning);
+        out.retain(|p| !returning.is_some_and(|r| std::ptr::eq(*p, r)));
+    }
     out
 }
 
@@ -954,6 +1024,12 @@ pub fn condition_uses(condition: &Condition) -> Vec<&Place> {
 /// bytes go into the system area.
 pub fn end_uses<'a>(program: &'a Program, end: &'a End) -> Vec<&'a Place> {
     checks::defined(checks::of_end(program, end))
+}
+
+/// The same for `run` and compiled programs, which ask for what is after an argument of a CALL in its record when it is known what is
+/// called ([`reach_behind`], [`reach_of_answer`]): without the records of its arguments.
+pub fn end_uses_before_call<'a>(program: &'a Program, end: &'a End) -> Vec<&'a Place> {
+    checks::defined_before_call(checks::of_end(program, end))
 }
 
 /// The same for the CALL of a routine which Cobaltite executes, so not where a program of the user, an entry point or an answer of

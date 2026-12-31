@@ -1,0 +1,9 @@
+MUT=: 0 wrong
+MUT=lines: 8 wrong
+MUT=after: 3 wrong
+MUT=section: 156 wrong
+MUT=body: 12 wrong
+MUT=times: 8 wrong
+MUT=ways+body: 22 wrong
+MUT=left+body: 12 wrong
+MUT=left: 0 wrong

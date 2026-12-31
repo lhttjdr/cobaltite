@@ -1,6 +1,6 @@
 # プロトタイプのために CALL が拒否されるとき（Micro Focus）
 
-呼び出しプロトタイプ（`IS EXTERNAL`）、プログラム プロトタイプ（`IS PROTOTYPE`）、`CALL ... AS`、最初に渡したプログラムの見出しの `RETURNING` のために Cobaltite が `CALL`、プログラム、指令を拒否したとき、何を直すか、何を設定するかを示します。IBM では、[`RETURNING` の後の編集項目](#an-edited-item-after-returning-for-ibm)は、Java では文字がそのまま戻るときと違う結果になります。Java については、[`run` が止まるところで止まるプログラム](#translated-programs-which-stop-where-run-stops)も参照してください。
+呼び出しプロトタイプ（`IS EXTERNAL`）、プログラム プロトタイプ（`IS PROTOTYPE`）、`CALL ... AS`、最初に渡したプログラムの見出しの `RETURNING` のために Cobaltite が `CALL`、プログラム、指令を拒否したとき、何を直すか、何を設定するかを示します。IBM では、[`RETURNING` の後の編集項目](#an-edited-item-after-returning-for-ibm)は、Java では文字がそのまま戻るときと違う結果になります。Java については、[`run` が止まるところで止まるプログラム](#translated-programs-which-stop-where-run-stops)も参照してください。1 回の実行に二つの方言のプログラムがあるときは、[`RETURN-CODE`](#return-code-of-a-program-of-another-dialect)を参照してください。
 
 関連：[検査するものとその根拠](../dialects/compatibility/execution.md#call-prototypes-of-micro-focus) · [マニュアルが定めていない動作](../unspecified-behaviour.md) · [Micro Focus の指令](input/README.md#micro-focus-の指令) · [文書の目次](../README.md#文書の目次)
 
@@ -237,7 +237,7 @@ SHORT-NAME cannot be passed for the parameter T in a CALL of SHOWNAME by its hea
 
 **`cobaltite java` で変換したプログラムは、`cobaltite run` と同じ文で、同じ理由で止まります。ただし、[run が止まり Java が続くところ](#where-run-stops-and-java-goes-on)の場合を除きます。** 1 つの文に誤りが 2 つあるときは、どちらも先に来るほうを示します。たとえば `MOVE E(I) TO T` の添字です。添字では言葉も同じで、`a subscript of E is 0, and has to be from 1 to 3` です。ほかでは違うことがあります。`LINAGE` では Java は文字が数ではないと示し、項目も位置も示しません。
 
-**添字や部分参照が正しくない項目に `STRING` や `UNSTRING` が達せず、その項目が最初のプログラムのパラメーターの中にない場合、`run` は続きますが、Java は止まります（未修正）。** たとえば `K` が 0 のとき、`STRING 'abcdef' E(K) DELIMITED BY SIZE INTO A`（`A` は 3 文字）の `E(K)` と、`UNSTRING W DELIMITED BY ',' INTO A E(K)`（`W` にコンマがない）の文字の受け取り側 `E(K)` です。メッセージは `a subscript of E is 0, and has to be from 1 to 3` です。文の前に `IF` で `K` を調べてください。
+**存在しない項目に `STRING` や `UNSTRING` が達しない場合、Java は `run` と同じく続きます。** たとえば `K` が 0 のときの、`STRING 'abcdef' E(K) DELIMITED BY SIZE INTO A`（`A` は 3 文字）の `E(K)` です。以前に変換したプログラムはそこで止まりました。変換し直してください（[どの作用対象か、例付き](string-subscripts.md#存在しない作用対象)）。
 
 **`run` とコンパイルしたプログラムでは、メッセージが 1 つ変わります。** `LINAGE` と `FOOTING` の項目にどちらも数が入っていないとき、以前は `FOOTING` の項目を示しましたが、今は `LINAGE` の項目を示します。`OPEN` の前に両方に値を入れてください。
 
@@ -282,7 +282,6 @@ SHORT-NAME cannot be passed for the parameter T in a CALL of SHOWNAME by its hea
 | `COMPUTE C = 1 / K + E(K) ON SIZE ERROR ...` | `a subscript of E is 0, and has to be from 1 to 3` | `ON SIZE ERROR` の文を実行する | 文の前に `IF` で `K` を調べる |
 | `COMPUTE C = 1 / K + TN(X) ON SIZE ERROR ...` | `MF`、`IBM`：`X does not have a valid number in it`。`GC`：`a subscript of TN is 10, and has to be from 1 to 3` | `ON SIZE ERROR` の文を実行する | `X` に数を入れる |
 | `COMPUTE C = X + TN(K)` | `MF`、`IBM`：`a subscript of TN is 0, and has to be from 1 to 3` | `MF`、`IBM`：`'z' is not a number` | `X` に数を入れ、`K` を調べる |
-| `ADD TN(2) TO U` | `MF`、`IBM`：`U is used, but the program was called without it` | `TN is used, but what is in it is not known` | 記述で `U` と `TN(2)` を与える |
 | `ADD 1 TO K TN(K)` | `a subscript of TN is 0, and has to be from 1 to 3` | `K` は 1 になり、`TN(1)` に 1 が加わる | 2 つの文に分ける。`ADD 1 TO K`、次に `ADD 1 TO TN(K)` |
 | 同じで、`K` が 1 | `MF`、`IBM`：`TN does not have a valid number in it`。`GC` は続く | `TN is used, but what is in it is not known` | 記述で `TN(2)` を与える |
 | `K` が 2 のときの `SUBTRACT 1 FROM K TN(K)` | `TN is used, but what is in it is not known` | `K` は 1 になり、`TN(1)` から 1 が引かれる | 2 つの文に分けるか、`TN(2)` を与える |
@@ -650,3 +649,117 @@ B も使う場合、最初の `CALL` を `IF ADDRESS OF A = NULL` で調べる�
 | GnuCOBOL | cobc 3.2 が拒否します | `cobc 3.2 does not take PROGRAM after CALL` |
 
 影響がないもの：`CALL C0 "SUB"` のように、プログラム名の前にある呼び出し規則の呼び名。`REMOVE"PROGRAM"` を使うときの、`PROGRAM` という名前の項目。
+
+<a id="return-code-of-a-program-of-another-dialect"></a>
+## 別の方言のプログラムの RETURN-CODE
+
+**プログラムは、呼び出したプログラムの `RETURN-CODE` を数として受け取ります。両者の方言が違うときも同じです。** 「set to the value of the RETURN-CODE special register in the called program」とあります（Enterprise COBOL 6.4 Language Reference、p. 24）。IBM と RM/COBOL では `S9(4) BINARY`、GnuCOBOL と ISO 1985 では `S9(9) COMP-5` です。
+
+**Java ではまだのもの：Micro Focus のプログラムが `GOBACK GIVING` か `EXIT PROGRAM GIVING` で返す数。** 別の方言の呼び出す側の `RETURN-CODE` は元の値のままで、`CALL` の `RETURNING` の後の項目は呼ばれたプログラムの `RETURN-CODE`（設定していなければ 0）を受け取り、メッセージも出ません。`run` とコンパイルしたプログラムはその数を受け取ります。呼び出されるプログラムに `GOBACK GIVING 7` の代わりに `MOVE 7 TO RETURN-CODE` と `GOBACK` を書けば、どの方法でも正しくなります。
+
+GnuCOBOL のプログラムが IBM のプログラムを呼び出します。`cobaltite.toml`：
+
+```toml
+[source]
+format = "fixed"
+dialect = "gc"
+
+[[override]]
+files = "ibm/*.cbl"
+dialect = "ibm"
+```
+
+`ORDERS.cbl`：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. ORDERS.
+       PROCEDURE DIVISION.
+           CALL 'STOCK'
+           DISPLAY 'STOCK GAVE ' RETURN-CODE
+           MOVE 0 TO RETURN-CODE
+           GOBACK.
+```
+
+`ibm/STOCK.cbl`。`DYNAM` がないと `compile` は二つを一緒には受け付けません：
+
+```cobol
+       CBL DYNAM
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. STOCK.
+       PROCEDURE DIVISION.
+           MOVE 7 TO RETURN-CODE
+           GOBACK.
+```
+
+`cobaltite run --project . ORDERS.cbl ibm/STOCK.cbl`、コンパイルしたプログラム、Java に変換したプログラムは、どれも次のように表示します：
+
+```text
+STOCK GAVE +000000007
+```
+
+| プログラム | 以前のビルド | 現在 | 対処 |
+| --- | --- | --- | --- |
+| IBM と GnuCOBOL または ISO 1985（どちらが呼び出す場合も）、および RM/COBOL を呼び出す GnuCOBOL または ISO 1985。`run` で | 呼び出されたプログラムが戻るときに異常終了した。`RETURN-CODE` を書いたプログラムがなくても同じ | 実行が続く | 不要 |
+| 同じ組み合わせ。コンパイルしたプログラムで | 7 が 1792 になった。呼び出す側が IBM のプログラムなら、その `WORKING-STORAGE` の 2 バイトも上書きされた | 7 で、何も上書きされない | その実行のプログラムをすべてコンパイルし直し、そのような実行が書いたデータを確かめる |
+| 規則ファイルで一方だけ `byte-order` が違う二つのプログラム。`run` とコンパイルしたプログラムで | 7 が 117440512 になった | 7 | コンパイルし直す |
+| 4 桁を超える数を返すプログラムを IBM のプログラムが呼び出す。Java で | 70007 | 7。`MOVE` や `run` と同じく先頭の桁が失われる | 変換し直し、返す数を 4 桁までにする |
+
+### 呼び出されるプログラムの見出しに RETURNING があるとき
+
+**見出しに `RETURNING` がある別の方言のプログラムを `RETURNING` なしで `CALL` すると、その項目が `RETURN-CODE` と同じ 4 バイトでない場合、`run` は止まります。** GnuCOBOL と ISO 1985 の呼び出す側についてです。同じ `cobaltite.toml` で、`ASKS.cbl`：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. ASKS.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 N PIC S9(4) COMP.
+       PROCEDURE DIVISION.
+           CALL 'PRICE'
+           DISPLAY 'DONE'
+           GOBACK.
+```
+
+`ibm/PRICE.cbl`：
+
+```cobol
+       CBL DYNAM
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. PRICE.
+       DATA DIVISION.
+       LINKAGE SECTION.
+       01 R PIC S9(4) COMP.
+       PROCEDURE DIVISION RETURNING R.
+           MOVE 7 TO R
+           GOBACK.
+```
+
+`cobaltite run --project . ASKS.cbl ibm/PRICE.cbl` は `PRICE` が戻るときに止まります。以前のビルドはここで異常終了しました：
+
+```text
+not supported: PRICE has RETURNING in its header, and is called without it: R has 2 bytes, and RETURN-CODE has 4. Give the CALL the phrase RETURNING, with a numeric item described as R, or with PIC 9 of its length where R has digits as characters
+```
+
+**対処：** `CALL` にこの句を付け、`R` と同じ記述の項目を書きます。すると `run`、コンパイルしたプログラム、Java は `DONE` を表示します：
+
+```cobol
+           CALL 'PRICE' RETURNING N
+```
+
+- 数字だけの文字の項目、たとえば `0042` が入る `PIC X(4)` には、同じ長さの数字項目 `PIC 9(4)` を書きます。`java` は二つの項目に同じ記述を求めるので、これを拒否します。
+- この句が受け取るのは数字項目だけです。集団項目や数字でない文字の場合は、見出しを直すしかありません。
+- 4 バイトの項目なら、これまでどおり続きます。`RETURN-CODE` はそのバイトを受け取ります。`OCCURS DEPENDING ON` のある集団項目は、プログラムが戻るときの長さで数えます。
+- コンパイルしたプログラムはこの句がなくても続き、`RETURN-CODE` にその項目の値は入りません。まだ `run` と同じではありません。`java` はこのような `CALL` を拒否します。
+
+### Micro Focus のプログラムが別の方言のプログラムを呼び出すとき
+
+**このような実行は `CALL` で止まります。`run`、コンパイルしたプログラム、Java のどれでも同じです。** Micro Focus はプログラムが返すものをシステム領域から受け取りますが（HRLHLHPDF804）、別の方言のプログラムにはそれがありません。`ORDERS.cbl` を `dialect = "mf"` にすると、メッセージは次のとおりです：
+
+```text
+the size of the system area of STOCK is not known, as that of addresses is not
+```
+
+- 以前のビルドは、Java では GnuCOBOL と ISO 1985 に対してこの `CALL` を実行し、IBM に対しては `RTNCODE-SIZE` で止まりました。
+- **対処：** この二つを一緒に実行する方法はありません。両方のプログラムを同じ方言にしてください。
+- 逆に、別の方言のプログラムが Micro Focus のプログラムを呼び出す場合は動きます。ただし Java では `GIVING` の数（`RETURN-CODE` と `RETURNING` の後の項目）は得られません（[上記](#return-code-of-a-program-of-another-dialect)）。

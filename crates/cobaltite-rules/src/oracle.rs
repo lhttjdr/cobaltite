@@ -100,6 +100,9 @@ pub struct OracleOptions {
     /// 12.2, 2600 for 26, see [`release_of`]. The texts of the messages of Oracle are by the Error
     /// Messages manual of the release.
     pub release: u16,
+    /// The third number of the version, 5 for 8.0.5 and 8.1.5, which `release` does not have; 0 without one. See [`OracleOptions::of_version`].
+    #[serde(default)]
+    pub third_number: u16,
     /// RELEASE_CURSOR (14-26): with YES a prepared statement "has to be prepared again before each execution" (9-4).
     #[serde(default)]
     pub release_cursor: bool,
@@ -133,6 +136,7 @@ impl Default for OracleOptions {
             prefetch: None,
             memforprefetch: None,
             release: 2600,
+            third_number: 0,
             release_cursor: false,
             prepared_once: false,
         }
@@ -1168,12 +1172,13 @@ impl OracleOptions {
     pub fn of_version(self, version: &str) -> OracleOptions {
         let mut parts = version.split('.').map(|p| p.parse::<u16>().ok());
         let mut next = || parts.next().flatten();
-        let prepared_once = match (next(), next(), next()) {
+        let (major, minor, third) = (next(), next(), next());
+        let prepared_once = match (major, minor, third) {
             (Some(8), Some(1), third) => third.is_some_and(|n| n < 6),
             (Some(major), ..) => major <= 8,
             _ => false,
         };
-        OracleOptions { prepared_once, ..self }
+        OracleOptions { prepared_once, third_number: third.unwrap_or(0), ..self }
     }
 
     /// These options of [`OracleOptions::of`] for this release, which refuses those it does not have.
@@ -1380,6 +1385,7 @@ impl OracleOptions {
             prefetch: prefetch_given,
             memforprefetch: memforprefetch_given,
             release: 2600,
+            third_number: 0,
             release_cursor: plain_yes_no("RELEASE_CURSOR", false)?,
             prepared_once: false,
         };
@@ -2268,6 +2274,10 @@ mod tests {
         assert!(!of(&["RELEASE_CURSOR=NO"], &[]).unwrap().release_cursor);
         for (version, once) in [("8.0.3", true), ("8.0.5", true), ("8.1.5", true), ("8.1.6", false), ("8.1.7", false), ("9.0", false), ("10.2", false), ("19", false), ("26", false)] {
             assert_eq!(OracleOptions::default().of_version(version).prepared_once, once, "{version}");
+        }
+        // The release has two numbers only; the third is kept beside it.
+        for (version, third) in [("1.8", 0), ("8.0.5", 5), ("8.1.6", 6), ("9.2", 0), ("26", 0)] {
+            assert_eq!(OracleOptions::default().of_version(version).third_number, third, "{version}");
         }
     }
 

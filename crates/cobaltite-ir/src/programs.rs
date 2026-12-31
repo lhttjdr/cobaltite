@@ -269,18 +269,39 @@ pub fn named_by(address: &Address) -> Option<(&Operand, By, &'static str)> {
 /// (HRLHLHCLANU045F012): the index of the program among those of all files, the position and the warning. A name in an item is told when it has
 /// given NULL. `is_answered`: something else than a program answers the name, or it is a routine of the run-time system.
 pub fn missing_programs(files: &[&[Program]], is_answered: &dyn Fn(&Program, &str) -> bool) -> Vec<(usize, Position, String)> {
+    addresses_not_found(files, By::Address, is_answered, &|_, name| Some(cobaltite_runtime::programs::not_given(name, None)))
+}
+
+/// [MF] Before the run: each SET ... TO ENTRY with a literal which is the name of a routine of the run-time system and of nothing in the run: the
+/// SET goes on, and a CALL of the pointer ends the run (HRLHLHPDFC03). As [`missing_programs`]; `warned`: the warning for the name of such a
+/// routine.
+pub fn addresses_of_routines(files: &[&[Program]], is_answered: &dyn Fn(&Program, &str) -> bool, warned: &dyn Fn(&str) -> Option<String>) -> Vec<(usize, Position, String)> {
+    // The rule on pointers which gives the address of an error procedure for a name which is not there.
+    let gives_address = |p: &Program| p.rules.pointers == cobaltite_rules::Pointers::MicroFocus;
+    addresses_not_found(files, By::Entry, is_answered, &|p, name| if gives_address(p) { warned(name) } else { None })
+}
+
+/// Each address of a program by a literal, looked for as `sought`, which no program and no entry point has, no routine of the library, and nothing
+/// that is answered: with what `told` says of it.
+fn addresses_not_found(
+    files: &[&[Program]],
+    sought: By,
+    is_answered: &dyn Fn(&Program, &str) -> bool,
+    told: &dyn Fn(&Program, &str) -> Option<String>,
+) -> Vec<(usize, Position, String)> {
     let programs = placed(files);
     let mut out = Vec::new();
     for (i, p) in programs.iter().map(|p| p.program).enumerate() {
         for (address, position) in program_addresses(p) {
-            let Address::Outermost(Operand::Text(bytes)) = address else { continue };
+            let Some((Operand::Text(bytes), by, statement)) = named_by(address).filter(|(_, by, _)| *by == sought) else { continue };
             let Ok(name) = p.called_name(bytes) else { continue };
-            let is_routine = cobaltite_rules::libraries::warned(p.library, &name, "ADDRESS OF PROGRAM", false).is_some();
-            let wanted = Wanted { name: &name, in_capitals: None, by: By::Address, is_dynamic: !p.calls_statically };
+            let is_routine = cobaltite_rules::libraries::warned(p.library, &name, statement, false).is_some();
+            let wanted = Wanted { name: &name, in_capitals: None, by, is_dynamic: !p.calls_statically };
             let is_found = || cobaltite_runtime::letters::findings(&programs, &p.rules, i, &wanted).iter().any(|f| *f != Finding::Nothing);
-            if !is_routine && !is_found() && !is_answered(p, &name) {
-                out.push((i, position.clone(), cobaltite_runtime::programs::not_given(&name, None)));
+            if is_routine || is_found() || is_answered(p, &name) {
+                continue;
             }
+            out.extend(told(p, &name).map(|text| (i, position.clone(), text)));
         }
     }
     each_once(&mut out);

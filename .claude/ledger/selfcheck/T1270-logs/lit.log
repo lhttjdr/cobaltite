@@ -1,0 +1,92 @@
+5-4 subtract 1                               default WRONG  '65535\n' 0 | '00001\n' 0
+5-4 add - 1                                  default WRONG  '65535\n' 0 | '00001\n' 0
+5-4 subtract 5.0                             default ok     '00005\n' 0 
+5-4 add - 5.0                                default ok     '00005\n' 0 
+5-4 subtract 2.5                             default ok     '00002\n' 0 
+5-4 add - 2.5                                default ok     '00002\n' 0 
+5-4 subtract +5                              default WRONG  '65531\n' 0 | '00005\n' 0
+5-4 subtract 2147483647                      default WRONG  '00001\n' 0 | '65535\n' 0
+5-4 add - 2147483647                         default WRONG  '00001\n' 0 | '65535\n' 0
+5-4 subtract 2147483648                      default ok     '00000\n' 0 
+5-4 add - 2147483648                         default ok     '00000\n' 0 
+5-4 subtract 4294967295                      default ok     '65535\n' 0 
+5-4 add - 4294967295                         default ok     '65535\n' 0 
+5-4 subtract 4294967296                      default ok     '00000\n' 0 
+5-4 add - 4294967296                         default ok     '00000\n' 0 
+5-4 subtract 9999999999                      default ok     '58367\n' 0 
+5-4 add - 9999999999                         default ok     '58367\n' 0 
+5-4 subtract 999999999999999999              default ok     '65535\n' 0 
+5-4 add - 999999999999999999                 default ok     '65535\n' 0 
+5-4 subtract zero                            default ok     '00000\n' 0 
+5-4 length of                                default WRONG  '65529\n' 0 | '00007\n' 0
+5-4 function                                 default WRONG  '65529\n' 0 | '00007\n' 0
+5-4 function abs                             default ok     '00003\n' 0 
+5-9 subtract 1                               default WRONG  '4294967295\n' 0 | '0000000001\n' 0
+5-9 add - 1                                  default WRONG  '4294967295\n' 0 | '0000000001\n' 0
+5-9 subtract 5.0                             default ok     '0000000005\n' 0 
+5-9 add - 5.0                                default ok     '0000000005\n' 0 
+5-9 subtract 2.5                             default ok     '0000000002\n' 0 
+5-9 add - 2.5                                default ok     '0000000002\n' 0 
+5-9 subtract +5                              default WRONG  '4294967291\n' 0 | '0000000005\n' 0
+5-9 subtract 2147483647                      default WRONG  '2147483649\n' 0 | '2147483647\n' 0
+5-9 add - 2147483647                         default WRONG  '2147483649\n' 0 | '2147483647\n' 0
+5-9 subtract 2147483648                      default ok     '2147483648\n' 0 
+5-9 add - 2147483648                         default ok     '2147483648\n' 0 
+5-9 subtract 4294967295                      default ok     '4294967295\n' 0 
+5-9 add - 4294967295                         default ok     '4294967295\n' 0 
+5-9 subtract 4294967296                      default ok     '0000000000\n' 0 
+5-9 add - 4294967296                         default ok     '0000000000\n' 0 
+5-9 subtract 9999999999                      default ok     '1410065407\n' 0 
+5-9 add - 9999999999                         default ok     '1410065407\n' 0 
+5-9 subtract 999999999999999999              default ok     '2808348671\n' 0 
+5-9 add - 999999999999999999                 default ok     '2808348671\n' 0 
+5-9 subtract zero                            default ok     '0000000000\n' 0 
+5-9 length of                                default WRONG  '4294967289\n' 0 | '0000000007\n' 0
+5-9 function                                 default WRONG  '4294967289\n' 0 | '0000000007\n' 0
+5-9 function abs                             default ok     '0000000003\n' 0 
+5-18 subtract 1                              default WRONG  '18446744073709551615\n' 0 | '00000000000000000001\n' 0
+5-18 add - 1                                 default WRONG  '18446744073709551615\n' 0 | '00000000000000000001\n' 0
+5-18 subtract 5.0                            default ok     '00000000000000000005\n' 0 
+5-18 add - 5.0                               default ok     '00000000000000000005\n' 0 
+5-18 subtract 2.5                            default ok     '00000000000000000002\n' 0 
+5-18 add - 2.5                               default ok     '00000000000000000002\n' 0 
+5-18 subtract +5                             default WRONG  '18446744073709551611\n' 0 | '00000000000000000005\n' 0
+5-18 subtract 2147483647                     default WRONG  '18446744071562067969\n' 0 | '00000000002147483647\n' 0
+5-18 add - 2147483647                        default WRONG  '18446744071562067969\n' 0 | '00000000002147483647\n' 0
+5-18 subtract 2147483648                     default ok     '00000000002147483648\n' 0 
+5-18 add - 2147483648                        default WRONG  '18446744071562067968\n' 0 | '00000000002147483648\n' 0
+5-18 subtract 4294967295                     default ok     '00000000004294967295\n' 0 
+5-18 add - 4294967295                        default ok     '00000000004294967295\n' 0 
+5-18 subtract 4294967296                     default ok     '00000000004294967296\n' 0 
+5-18 add - 4294967296                        default ok     '00000000004294967296\n' 0 
+5-18 subtract 9999999999                     default ok     '00000000009999999999\n' 0 
+5-18 add - 9999999999                        default ok     '00000000009999999999\n' 0 
+5-18 subtract 999999999999999999             default ok     '00999999999999999999\n' 0 
+5-18 add - 999999999999999999                default ok     '00999999999999999999\n' 0 
+5-18 subtract zero                           default ok     '00000000000000000000\n' 0 
+5-18 length of                               default WRONG  '18446744073709551609\n' 0 | '00000000000000000007\n' 0
+5-18 function                                default WRONG  '18446744073709551609\n' 0 | '00000000000000000007\n' 0
+5-18 function abs                            default ok     '00000000000000000003\n' 0 
+5-2 subtract 1                               default WRONG  '255\n' 0 | '001\n' 0
+5-2 add - 1                                  default WRONG  '255\n' 0 | '001\n' 0
+5-2 subtract 5.0                             default ok     '005\n' 0 
+5-2 add - 5.0                                default ok     '005\n' 0 
+5-2 subtract 2.5                             default ok     '002\n' 0 
+5-2 add - 2.5                                default ok     '002\n' 0 
+5-2 subtract +5                              default WRONG  '251\n' 0 | '005\n' 0
+5-2 subtract 2147483647                      default WRONG  '001\n' 0 | '255\n' 0
+5-2 add - 2147483647                         default WRONG  '001\n' 0 | '255\n' 0
+5-2 subtract 2147483648                      default ok     '000\n' 0 
+5-2 add - 2147483648                         default ok     '000\n' 0 
+5-2 subtract 4294967295                      default ok     '255\n' 0 
+5-2 add - 4294967295                         default ok     '255\n' 0 
+5-2 subtract 4294967296                      default ok     '000\n' 0 
+5-2 add - 4294967296                         default ok     '000\n' 0 
+5-2 subtract 9999999999                      default ok     '255\n' 0 
+5-2 add - 9999999999                         default ok     '255\n' 0 
+5-2 subtract 999999999999999999              default ok     '255\n' 0 
+5-2 add - 999999999999999999                 default ok     '255\n' 0 
+5-2 subtract zero                            default ok     '000\n' 0 
+5-2 length of                                default WRONG  '249\n' 0 | '007\n' 0
+5-2 function                                 default WRONG  '249\n' 0 | '007\n' 0
+5-2 function abs                             default ok     '003\n' 0 

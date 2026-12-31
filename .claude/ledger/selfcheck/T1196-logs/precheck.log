@@ -1,16 +1,15 @@
-PRECHECK
-commit   ok        0 s
-text     ok        0 s
-check    ok       35 s
+commit   ok       12 s
+text     ok        1 s
+check    ok       34 s
 clippy   ok       29 s
-rules    ok       12 s
-results  ok      191 s
-tests    ok       67 s
+rules    ok       10 s
+results  ok      161 s
+tests    ok       64 s
 
-precheck of 9a24b7f48 against c89387a6b: ok (334 s)
+precheck of bb453a063 against 6372ff2ce: ok (311 s)
   commit ok, text ok, check ok, clippy ok, rules ok, results ok, tests ok
   cargo test -p cobaltite-rules --test dialect_questions --test docs_contents --test manual_pages --test unspecified --test old_names --test design_cases --test every_form: 45 passed, 0 failed, 0 ignored (7 binaries)
-  run results: 48458 programs, 48101 of them in the list, 0 changed, 1 vary by the list, in 172 s
+  run results: 48460 programs, 48101 of them in the list, 0 changed, 1 vary by the list, in 141 s
   run results: left out, EXEC SQL, CICS or DL/I, which needs a description of the input: 32 GC, 3 HITACHI, 1 HITACHI64, 3741 IBM, 1029 MF, 2 MF:LEVEL-18, 1 MF:VC-12.0, 3 MF:VC-2.1, 2 MF:VC-2.3-U1, 5 MF:VC-2.3-U2
   run results: left out, a dialect which is not known: 1 IBM:6.5, 7 MF:, 1 MF:2.4, 3 MF:COBOL-3.2 on Windows, 8 MF:LEVEL-, 3 MF:NE-3.1 on Windows, 28 MF:VC-2., 2 MF:VC-2.1, MF:VC-2.2, 1 MF:VC-2.3 --rules MF, 1 MF:VC-2.3-U2-HF07, 2 MF:VC-2.3-U2-HF07 is a patch which is not listed: it is taken as MF:VC-2.3-U2, the release before it., 1 MF:VC-4.0 --rules MF, 1 MF:VC-5.0 --rules MF
   run results: left out, a dialect without rules: 160 ISO, 110 ISO:2002, 62 ISO:2014, 4 ISO:2023
@@ -18,23 +17,6 @@ precheck of 9a24b7f48 against c89387a6b: ok (334 s)
   run results: 1 programs of the list are in no test any more
   run results: apps/cobaltite-cli/tests/user_function_cases.rs::rows_and_tests: 1 gone, 1 new, 1 programs before and 1 now: other texts
   run results: 1 lines on what is gone and new, by test, are in /home/ubuntu/t/tmp/run-results-by-test.txt
-  cargo test -p cobaltite-cli --test graph --test lint: 110 passed, 0 failed, 2 ignored (2 binaries)
-  cargo test -p cobaltite-interp --test count_items --test micro_focus_p64: 21 passed, 0 failed, 0 ignored (2 binaries)
-  cargo test -p cobaltite-lint --test flow: 10 passed, 0 failed, 0 ignored (1 binaries)
-  cargo test -p cobaltite-semantics --lib --test types: 72 passed, 0 failed, 0 ignored (2 binaries)
-look at again:
-  format-lint.tsv FML-049: check `yes`, but registers_of_rm_do_not_read_the_item_pp_14_21 shows no call of it: call it, or write `read`
-pool-run: sccache: Compile requests 1033 Cache hits 468 Cache misses 15 Non-cacheable calls 540 
-commit   ok        0 s
-text     ok        0 s
-check    ok        2 s
-clippy   ok       22 s
-rules    ok        8 s
-tests    ok       10 s
-
-precheck of 6372ff2ce against 9a24b7f48: ok (42 s)
-  commit ok, text ok, check ok, clippy ok, rules ok, tests ok
-  cargo test -p cobaltite-rules --test dialect_questions --test docs_contents --test manual_pages --test unspecified --test old_names --test design_cases --test every_form: 45 passed, 0 failed, 0 ignored (7 binaries)
-  cargo test -p cobaltite-cli --test reads: 9 passed, 0 failed, 0 ignored (1 binaries)
-  cargo test -p cobaltite-interp --test count_items: 9 passed, 0 failed, 0 ignored (1 binaries)
-pool-run: sccache: Compile requests 47 Cache hits 0 Cache misses 0 Non-cacheable calls 47 
+  cargo test -p cobaltite-cli --test graph --test lint --test reads: 119 passed, 0 failed, 2 ignored (3 binaries)
+  cargo test -p cobaltite-semantics --lib: 44 passed, 0 failed, 0 ignored (1 binaries)
+pool-run: sccache: Compile requests 343 Cache hits 11 Cache misses 10 Non-cacheable calls 322 

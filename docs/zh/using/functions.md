@@ -75,7 +75,7 @@ ADDUP is a function of this source, but REPOSITORY does not name it, which it ha
 - **处理办法：** 在每个引用该函数的程序中写上第一个例子里的段落 `REPOSITORY. FUNCTION ADDUP.`。内含的程序不必自己再写。
 - **使用 `DIALECT"ENTCOBOL"` 时**，带有该词的引用 `FUNCTION ADDUP (X 30)` 不需要这个段落（Visual COBOL 12.0 的 `qve1742953075164`）。与内部函数同名的函数在那里仍然需要。
 - **定义写在程序之后** 时会被拒绝：请移到程序之前（HRLHLHPDF206）。
-- **描述与形参不同的数据项** 会被拒绝，例如用 `PIC 9(4)` 对应 `PIC 9(5)`（HRLHLHPDF620S004）。请给出表达式，如 `(X + 0)`，或先用 `MOVE` 送到描述与形参相同的数据项。
+- **描述与形参不同的数据项** 会被拒绝，例如用 `PIC 9(4)` 对应 `PIC 9(5)`（HRLHLHPDF620S004）。两者都是数值时，请给出表达式，如 `(X + 0)`；否则先用 `MOVE` 送到描述与形参相同的数据项。`BINARY-LONG` 与 `PIC S9(9) COMP-5` 是两种描述；`BINARY-LONG` 与 `BINARY-LONG SIGNED` 是同一种。
 
 ## 没有页面说明的点
 
@@ -110,7 +110,7 @@ END PROGRAM MAIN.
 
 ```text
 0100
-not supported: the returning item R of the function PRICE is used, but nothing has given it a value in this activation (UCA081 …)
+not supported: the returning item R of the function PRICE is used, but nothing has given it a value in this activation; MOVE a value to it first, also in front of a CALL which passes it (UCA081 …)
 ```
 
 | 代码 | 内容 | 处理办法 |
@@ -208,14 +208,419 @@ a*c
 a subscript of C is 4, and has to be from 1 to 3
 ```
 
+## 调用程序的函数
+
+函数中的 `CALL` 与程序中的一样，各种写法都可用（HRLHLHPDF804）。被调用的程序得到按引用传递的内容的存储：函数自己的数据项、形参，或者返回项，而返回项必须先有值。
+
+```cobol
+IDENTIFICATION DIVISION.
+FUNCTION-ID. PRICE.
+DATA DIVISION.
+LINKAGE SECTION.
+01 KIND PIC X.
+01 R PIC 9(4).
+PROCEDURE DIVISION USING KIND RETURNING R.
+    MOVE 0 TO R.
+    CALL "TARIFF" USING KIND R.
+    GOBACK.
+END FUNCTION PRICE.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. MAIN.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+REPOSITORY.
+    FUNCTION PRICE.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 Z PIC 9(4).
+PROCEDURE DIVISION.
+    MOVE PRICE ("A") TO Z.
+    DISPLAY Z.
+    MOVE PRICE ("B") TO Z.
+    DISPLAY Z.
+    STOP RUN.
+END PROGRAM MAIN.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. TARIFF.
+DATA DIVISION.
+LINKAGE SECTION.
+01 KIND PIC X.
+01 AMOUNT PIC 9(4).
+PROCEDURE DIVISION USING KIND AMOUNT.
+    EVALUATE KIND
+        WHEN "A" MOVE 100 TO AMOUNT
+        WHEN "B" MOVE 250 TO AMOUNT
+    END-EVALUATE.
+    GOBACK.
+END PROGRAM TARIFF.
+```
+
+```text
+0100
+0250
+```
+
+有五类程序会停止，各有自己的消息：
+
+| 受影响的程序 | 消息 | 改法 |
+| --- | --- | --- |
+| 引用旁边有一个数据项或寄存器，而被调用的程序可能改变它（[哪些](#被调用的程序可能改变什么)） | `the function F can change the operand E beside it`、`can change the receiver E, which is an operand too`、`can change E, which tells where the receiver T (E) is`；运行之前 | 在前一条语句中把结果 `MOVE` 到一个数据项 |
+| 引用之后查看程序的 `RETURN-CODE`，而[函数从它的 `CALL` 得到了另一个值](#函数之后的-return-code) | `RETURN-CODE is used after the function F, …`；在查看处 | 在函数中写 `CALL … GIVING` 一个数据项 |
+| 被调用的程序在函数返回之前又引用该函数 | `not supported yet: the function F is activated again by S before it came back; write it as a loop`；在第二次引用处 | 写成循环 |
+| 返回项还没有值就被传递 | `the returning item R of the function F is used, but nothing has given it a value in this activation; MOVE a value to it first, also in front of a CALL which passes it (UCA081 …)`；在 `CALL` 处 | 在 `CALL` 之前写 `MOVE 0 TO R` 或 `MOVE SPACES TO R` |
+| `CALL` 传递 `P (1:N)`、`ADDRESS OF P` 或 `RETURN-CODE` | 函数 `has P (1:N), which can go beyond P`、`has ADDRESS OF`、`uses RETURN-CODE`；运行之前 | 改用 `WORKING-STORAGE` 中的数据项 |
+
+### 被调用的程序可能改变什么
+
+```cobol
+IDENTIFICATION DIVISION.
+FUNCTION-ID. PRICE.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 AMOUNT PIC 9(4).
+LINKAGE SECTION.
+01 QTY PIC 9(4).
+01 R PIC 9(6).
+PROCEDURE DIVISION USING QTY RETURNING R.
+    CALL "TARIFF" USING AMOUNT.
+    COMPUTE R = QTY * AMOUNT.
+    GOBACK.
+END FUNCTION PRICE.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. MAIN.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+REPOSITORY.
+    FUNCTION PRICE.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 QTY PIC 9(4) VALUE 3.
+01 FEE PIC 9(4).
+01 Z PIC 9(6).
+PROCEDURE DIVISION.
+    CALL "TARIFF" USING FEE.
+    COMPUTE Z = FEE + PRICE (QTY).
+    DISPLAY Z.
+    STOP RUN.
+END PROGRAM MAIN.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. TARIFF.
+DATA DIVISION.
+LINKAGE SECTION.
+01 AMOUNT PIC 9(4).
+PROCEDURE DIVISION USING AMOUNT.
+    MOVE 100 TO AMOUNT.
+    GOBACK.
+END PROGRAM TARIFF.
+```
+
+```text
+not supported yet: the function PRICE can change the operand FEE beside it; MOVE its result to an item in a statement before, and use the item
+```
+
+没有任何手册页说明语句是在函数之前还是之后取 `FEE` 的值。`TARIFF` 之前得到过 `FEE`，可能保存了它的地址。分成两条语句就清楚了：
+
+```cobol
+IDENTIFICATION DIVISION.
+FUNCTION-ID. PRICE.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 AMOUNT PIC 9(4).
+LINKAGE SECTION.
+01 QTY PIC 9(4).
+01 R PIC 9(6).
+PROCEDURE DIVISION USING QTY RETURNING R.
+    CALL "TARIFF" USING AMOUNT.
+    COMPUTE R = QTY * AMOUNT.
+    GOBACK.
+END FUNCTION PRICE.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. MAIN.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+REPOSITORY.
+    FUNCTION PRICE.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 QTY PIC 9(4) VALUE 3.
+01 FEE PIC 9(4).
+01 Z PIC 9(6).
+PROCEDURE DIVISION.
+    CALL "TARIFF" USING FEE.
+    MOVE PRICE (QTY) TO Z.
+    COMPUTE Z = FEE + Z.
+    DISPLAY Z.
+    STOP RUN.
+END PROGRAM MAIN.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. TARIFF.
+DATA DIVISION.
+LINKAGE SECTION.
+01 AMOUNT PIC 9(4).
+PROCEDURE DIVISION USING AMOUNT.
+    MOVE 100 TO AMOUNT.
+    GOBACK.
+END PROGRAM TARIFF.
+```
+
+```text
+000400
+```
+
+在调用程序的函数旁边，以下内容会被拒绝：
+
+- `EXTERNAL` 数据项、`EXTERNAL` 文件的记录，以及使用指令 `EXTINDEX`（到级别 12 为止）时 `EXTERNAL` 表的索引；
+- 如果函数把形参继续传递出去：实参所在 01 层中的各项；
+- 本源程序交出去的 01 层中的数据项，包括由外层程序或内含程序交出的：在 `CALL` 中按引用传递、写在 `RETURNING` 或 `GIVING` 之后、用于 `ADDRESS OF`，或者传给会继续传递它的函数。带引用形参的节的 `PERFORM` 以及 `INVOKE` 也算。表的索引和寄存器（如 `RETURN-CODE`）以同样的方式交出时同样算；
+- 如果该程序或它外层的程序是 `RECURSIVE` 或有 `LOCAL-STORAGE SECTION`，因而可能再次被调用：除 `LOCAL-STORAGE` 中的数据项以外的所有数据项、所有索引和所有寄存器。
+
+其他的都能运行，例如两者在同一记录中的 `QTY * PRICE (ITEM)`，只要函数不把 `ITEM` 传递出去。只接收结果的接收项也能运行，例如 `COMPUTE FEE = PRICE (QTY)`。
+
+### 函数之后的 RETURN-CODE
+
+没有 `GIVING` 的 `CALL` 把被调用程序的代码放进函数的 `RETURN-CODE`。没有任何手册页说明引用该函数的程序此后是否也有这个值。因此两个数不同时，查看 `RETURN-CODE` 会使运行停止。运行结束也算一次查看，因为这个数会交给系统：
+
+```cobol
+IDENTIFICATION DIVISION.
+FUNCTION-ID. PRICE.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 CODE-OF PIC S9(9) COMP-5.
+LINKAGE SECTION.
+01 QTY PIC 9(4).
+01 R PIC 9(6).
+PROCEDURE DIVISION USING QTY RETURNING R.
+    MOVE 0 TO R.
+    CALL "TARIFF" USING QTY R.
+    GOBACK.
+END FUNCTION PRICE.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. MAIN.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+REPOSITORY.
+    FUNCTION PRICE.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 QTY PIC 9(4) VALUE 3.
+01 Z PIC 9(6).
+PROCEDURE DIVISION.
+    MOVE PRICE (QTY) TO Z.
+    DISPLAY Z.
+    STOP RUN.
+END PROGRAM MAIN.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. TARIFF.
+DATA DIVISION.
+LINKAGE SECTION.
+01 QTY PIC 9(4).
+01 AMOUNT PIC 9(6).
+PROCEDURE DIVISION USING QTY AMOUNT.
+    COMPUTE AMOUNT = QTY * 100.
+    MOVE 4 TO RETURN-CODE.
+    GOBACK.
+END PROGRAM TARIFF.
+```
+
+```text
+000300
+not supported yet: RETURN-CODE is used after the function PRICE, which has the RETURN-CODE 4 of a program which it called, while MAIN has 0; give the CALL in PRICE the phrase GIVING with an item, which takes the number
+```
+
+有 `GIVING` 时，这个数放进函数的一个数据项，程序的 `RETURN-CODE` 保持不变。该数据项为 `PIC S9(9) COMP-5`；`RETURN-CODE` 为 8 字节时（如使用 `P64`）为 `PIC S9(18) COMP-5`：
+
+```cobol
+IDENTIFICATION DIVISION.
+FUNCTION-ID. PRICE.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 CODE-OF PIC S9(9) COMP-5.
+LINKAGE SECTION.
+01 QTY PIC 9(4).
+01 R PIC 9(6).
+PROCEDURE DIVISION USING QTY RETURNING R.
+    MOVE 0 TO R.
+    CALL "TARIFF" USING QTY R GIVING CODE-OF.
+    GOBACK.
+END FUNCTION PRICE.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. MAIN.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+REPOSITORY.
+    FUNCTION PRICE.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 QTY PIC 9(4) VALUE 3.
+01 Z PIC 9(6).
+PROCEDURE DIVISION.
+    MOVE PRICE (QTY) TO Z.
+    DISPLAY Z.
+    STOP RUN.
+END PROGRAM MAIN.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. TARIFF.
+DATA DIVISION.
+LINKAGE SECTION.
+01 QTY PIC 9(4).
+01 AMOUNT PIC 9(6).
+PROCEDURE DIVISION USING QTY AMOUNT.
+    COMPUTE AMOUNT = QTY * 100.
+    MOVE 4 TO RETURN-CODE.
+    GOBACK.
+END PROGRAM TARIFF.
+```
+
+```text
+000300
+```
+
+- **给 `RETURN-CODE` 一个值**：在引用之后、查看之前写 `MOVE 0 TO RETURN-CODE` 等，也可以。
+- **库例程**：给出状态的例程（如 `CBL_TOUPPER`）与程序一样算。它给出 0，所以程序的值为 0 时不会停止。
+
+## 组项作为结果
+
+返回项可以是组项，其中包含什么数据项都可以，但[有六种会被拒绝](#目前还没有的)。对结果的 `MOVE` 与从任何组项传送一样，原样取其字节（HRLHLHPDFA02）：
+
+```cobol
+IDENTIFICATION DIVISION.
+FUNCTION-ID. COLOURS.
+DATA DIVISION.
+LINKAGE SECTION.
+01 KIND PIC X.
+01 R.
+   05 HOW-MANY PIC 9.
+   05 FILLER PIC X.
+   05 NAME-OF PIC X(5) OCCURS 1 TO 5 DEPENDING ON HOW-MANY.
+PROCEDURE DIVISION USING KIND RETURNING R.
+    MOVE SPACES TO R.
+    MOVE 2 TO HOW-MANY.
+    MOVE "red" TO NAME-OF (1).
+    MOVE "blue" TO NAME-OF (2).
+    GOBACK.
+END FUNCTION COLOURS.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. MAIN.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+REPOSITORY.
+    FUNCTION COLOURS.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G.
+   05 HOW-MANY PIC 9.
+   05 FILLER PIC X.
+   05 NAME-OF PIC X(5) OCCURS 1 TO 5 DEPENDING ON HOW-MANY.
+PROCEDURE DIVISION.
+    MOVE COLOURS ("A") TO G.
+    DISPLAY HOW-MANY " " NAME-OF (1) NAME-OF (2).
+    STOP RUN.
+END PROGRAM MAIN.
+```
+
+```text
+2 red  blue
+```
+
+**组项的每个字节都要有值**，因为 `MOVE` 会取全部字节。否则运行以 `UCA081` 停止，位置在该 `MOVE` 处，或在函数中传递该组项的 `CALL` 处：
+
+| 没有值的字节 | 在函数中先写什么 |
+| --- | --- |
+| `OCCURS DEPENDING ON` 省去的元素：按最大长度计算（HRLHLHPDF620S007） | 在给计数和元素赋值之前写 `INITIALIZE R` 或 `MOVE SPACES TO R` |
+| `FILLER` | `INITIALIZE R WITH FILLER` 或 `MOVE SPACES TO R`。只写 `INITIALIZE R` 时 `FILLER` 保持原样（HRLHLHPDF90B） |
+| 使用 `IBMCOMP` 时 `SYNCHRONIZED` 数据项前面的字节（不用时 `SYNCHRONIZED` 只起说明作用） | `MOVE LOW-VALUES TO R` |
+
+**`PIC X` 结果与 DBCS 类数据项比较，或在 `NCHAR"2"` 下与 NCHAR 类数据项比较**，会被拒绝，与 `PIC X` 数据项的同样比较一致：“Each operand must be either a group item or of class DBCS”（HRLHLHDBCS0ZU902）。请把结果 `MOVE` 到一个组项，再用它比较。组项结果可以使用。在 `NCHAR"2"` 下，与任何组项一样，它的长度必须与被比较的数据项相同（HRLHLHEDBC0T）。
+
+## STICKY-LINKAGE"2" 与省略的实参
+
+使用 `STICKY-LINKAGE"2"` 时，引用中省略的形参仍然是前一次引用的实参（HRCDRHCDIR6S）。因此函数可以改变那个数据项，它出现在引用旁边时会被拒绝，无论函数是否调用程序：
+
+```cobol
+$SET STICKY-LINKAGE"2"
+IDENTIFICATION DIVISION.
+FUNCTION-ID. NEXT-ONE.
+DATA DIVISION.
+LINKAGE SECTION.
+01 P PIC 9(4).
+01 COUNTER PIC 9(4).
+01 R PIC 9(4).
+PROCEDURE DIVISION USING P COUNTER RETURNING R.
+    ADD 1 TO COUNTER.
+    COMPUTE R = P + 1.
+    GOBACK.
+END FUNCTION NEXT-ONE.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. MAIN.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+REPOSITORY.
+    FUNCTION NEXT-ONE.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 X PIC 9(4) VALUE 5.
+01 K PIC 9(4) VALUE 10.
+01 Z PIC 9(4).
+PROCEDURE DIVISION.
+    COMPUTE Z = NEXT-ONE (X K).
+    COMPUTE Z = K + NEXT-ONE (X).
+    DISPLAY Z.
+    STOP RUN.
+END PROGRAM MAIN.
+```
+
+```text
+not supported yet: the function NEXT-ONE can change the operand K beside it; MOVE its result to an item in a statement before, and use the item
+```
+
+```cobol
+$SET STICKY-LINKAGE"2"
+IDENTIFICATION DIVISION.
+FUNCTION-ID. NEXT-ONE.
+DATA DIVISION.
+LINKAGE SECTION.
+01 P PIC 9(4).
+01 COUNTER PIC 9(4).
+01 R PIC 9(4).
+PROCEDURE DIVISION USING P COUNTER RETURNING R.
+    ADD 1 TO COUNTER.
+    COMPUTE R = P + 1.
+    GOBACK.
+END FUNCTION NEXT-ONE.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. MAIN.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+REPOSITORY.
+    FUNCTION NEXT-ONE.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 X PIC 9(4) VALUE 5.
+01 K PIC 9(4) VALUE 10.
+01 Z PIC 9(4).
+PROCEDURE DIVISION.
+    COMPUTE Z = NEXT-ONE (X K).
+    MOVE NEXT-ONE (X) TO Z.
+    COMPUTE Z = K + Z.
+    DISPLAY Z.
+    STOP RUN.
+END PROGRAM MAIN.
+```
+
+```text
+0018
+```
+
+给出全部实参，或者分成两条语句。为另一个形参给出过的数据项可以运行。
+
 ## 目前还没有的
 
 以下各项都在运行之前拒绝，消息以 `not supported yet: the function` 开头，并说明替代办法：
 
 - **引用的位置：** 引用可以写在 `MOVE`、`COMPUTE`、`ADD`、`SUBTRACT`、`MULTIPLY`、`DIVIDE`、`DISPLAY` 中，以及只有一个简单条件的 `IF` 中，每条语句一个。在其他语句、下标、函数的实参中，以及带有 `ON SIZE ERROR` 时：请在前一条语句中把结果用 `MOVE` 送到数据项，再使用该数据项。
 - **引用旁边的内容：** 函数可以通过实参改变的数据项，如 `X + ADDUP (X 1)`。替代办法相同。
-- **函数中的内容：** 文件、`CALL`、`ACCEPT`、`SORT`、`EXEC SQL`、`EXEC CICS`、`RETURN-CODE`、`LOCAL-STORAGE`、`EXTERNAL` 和 `GLOBAL` 数据项、指针、对自身的引用，以及 `DEFAULTCALLS` 的调用约定 1024。
-- **形参和结果：** 组项、编辑项和国家字符项、`COMP-1`、`COMP-2`、`BY VALUE`、`OPTIONAL` 和 `OMITTED`。结果须是 `DISPLAY` 数值或 `PIC X`。
+- **函数中的内容：** 文件、`ACCEPT`、`SORT`、`EXEC SQL`、`EXEC CICS`、`RETURN-CODE`、`LOCAL-STORAGE`、`EXTERNAL` 和 `GLOBAL` 数据项、指针、对自身的引用，以及 `DEFAULTCALLS` 的调用约定 1024。
+- **形参和结果：** 作为形参的组项、编辑项和国家字符项、`COMP-1`、`COMP-2`、`BY VALUE`、`OPTIONAL` 和 `OMITTED`。作为结果的组项如果带有 88 层、`BIT`、`OCCURS UNBOUNDED`、`GROUP-USAGE NATIONAL`、指针或对象引用，或者被另一个记录重定义，也不可用。可以使用的是 `PIC X` 和其他所有数值：`DISPLAY`、`COMP`、`COMP-3`、`COMP-5`、`COMP-X` 和 `COMP-6`，也包括带 `COMP-5` 或 `COMP-X` 的 `PIC X(n)`，以及 `BINARY-CHAR`、`BINARY-SHORT`、`BINARY-LONG` 和 `BINARY-DOUBLE`。
 - **其他源文件：** 原型、`AS`，以及使用指令 `REPOSITORY` 的外部存储库。请用 `COPY` 把定义放到程序之前。
 - **`cobaltite test` 和覆盖率。**
 - **空括号：** 没有形参的函数写成 `SEVEN ()`。请只写名称，即 `SEVEN` 或 `FUNCTION SEVEN`。

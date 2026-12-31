@@ -152,6 +152,41 @@ fn export_leaves_other_tables() {
     }
 }
 
+/// IDX-022 and 023: a table which an earlier version wrote is known by its whole first row and written over, whichever of the two are old and
+/// also with CR LF. One with a column more, or with others, is of somebody else, and then no table is changed.
+#[test]
+fn export_writes_over_the_tables_of_an_earlier_version() {
+    const CALLS: &str = "file,line,caller,callee,kind,name,found,unknown,known\n";
+    const GRAPH: &str = "caller,callee,calls,known\n";
+    let f = Folder::new();
+    f.write("p/cobaltite.toml", "[source]\nformat = \"free\"\n");
+    f.write("p/a.cbl", "IDENTIFICATION DIVISION.\nPROGRAM-ID. A.\nPROCEDURE DIVISION.\nCALL 'B'.\nGOBACK.\n");
+    let export = ["export", "--project", "p", "-o", "out"];
+    f.accepted(&export);
+    let made = ["out/calls.csv", "out/call-graph.csv"].map(|file| f.read(file));
+    let old = [format!("{CALLS}a.cbl,4,A,B,static,'B',,,yes\n"), format!("{GRAPH}A,B,1,yes\n")];
+    assert!(made[0].starts_with("file,line,caller,callee,kind,name,found,unknown,known,within,caller within\n") && made[1].starts_with("caller,callee,calls,known,within,caller within\n"), "{made:?}");
+    for (calls, graph) in [(&old[0], &old[1]), (&old[0], &made[1]), (&made[0], &old[1])] {
+        for end in ["\n", "\r\n"] {
+            f.write("out/calls.csv", &calls.replace('\n', end));
+            f.write("out/call-graph.csv", &graph.replace('\n', end));
+            f.accepted(&export);
+            assert_eq!(["out/calls.csv", "out/call-graph.csv"].map(|file| f.read(file)), made);
+        }
+    }
+    for (file, text) in [
+        ("out/calls.csv", format!("{},owner\na.cbl,4,A,B,static,'B',,,yes,me\n", CALLS.trim_end())),
+        ("out/calls.csv", "file,line,owner\n".to_string()),
+        ("out/call-graph.csv", format!("{},owner\nA,B,1,yes,me\n", GRAPH.trim_end())),
+        ("out/call-graph.csv", CALLS.to_string()),
+    ] {
+        f.write("out/calls.csv", &old[0]);
+        f.write("out/call-graph.csv", &old[1]);
+        f.write(file, &text);
+        f.refused(&export, 2, &[&[file.rsplit('/').next().unwrap()][..], NOT_OURS].concat());
+    }
+}
+
 /// What the guide says is not noticed: a table, a tree or a report known by its form only, and a class file beside
 /// the Java source of cobaltite.
 #[test]

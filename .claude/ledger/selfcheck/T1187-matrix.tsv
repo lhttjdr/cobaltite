@@ -1,0 +1,744 @@
+statement	form and operand	dialect	what is compared	new or --base	today	answer
+ACCEPT	ACCEPT A AT N	MF	one program	new	A: no r, has w	none: right since T1123 (uses.rs shows_old_contents, counts.rs placing), by reading in b303try; to be tried with a newer executable
+ACCEPT	ACCEPT A WITH TIMEOUT AFTER N	MF	one program	new	A: no r, has w	none: right since T1123 (uses.rs shows_old_contents, counts.rs placing), by reading in b303try; to be tried with a newer executable
+CALL	CALL "SUBX" RETURNING ADDRESS OF L1	MF	one program	new	L1: any for w	none: told, `address` in unknown
+INVOKE	INVOKE OB "m" USING A BY CONTENT B BY VALUE N RETURNING M	MF	one program	new	+M=r	none: MF passes the item of RETURNING (uses.rs is_passed), so update is right
+INVOKE	INVOKE A AS OBJECT "m" RETURNING M	MF	one program	new	+M=r	none: MF passes the item of RETURNING (uses.rs is_passed), so update is right
+MOVE	MOVE BG TO XO	IBM	one program	new	XN: no r, has nothing	none: not in this cut: slice 2, named as "not yet" in design/dataflow.md and in the guide
+MOVE	MOVE A TO XZ	IBM	one program	new	XN: no r, has nothing	none: right since T1123 (uses.rs shows_old_contents, counts.rs placing), by reading in b303try; to be tried with a newer executable
+INITIALIZE	INITIALIZE XO	IBM	one program	new	XN: no r, has nothing	none: IBM bars INITIALIZE of a variable-length item, run refuses it
+READ	READ F1 INTO XO	IBM	one program	new	XN: no r, has nothing	none: not in this cut: slice 2, named as "not yet" in design/dataflow.md and in the guide
+CALL	CALL "SUBX" RETURNING ADDRESS OF L1	IBM	one program	new	L1: any for w	none: told, `address` in unknown
+CALL	CALL "SUBX" RETURNING ADDRESS OF L1	GC	one program	new	L1: any for w	none: told, `address` in unknown
+SORT	SORT S1 ON ASCENDING KEY SK1 USING F1 GIVING F4	GC	one program	new	+FS1=w	none: known.tsv lines 7 and 10 (GnuCOBOL), slice 11 of T1123, not in the brief
+ACCEPT	ACCEPT A AT LINE N COL M	GC	one program	new	A: no r, has w	none: known.tsv lines 7 and 10 (GnuCOBOL), slice 11 of T1123, not in the brief
+ACCEPT	ACCEPT A WITH TIME-OUT N	GC	one program	new	A: no r, has w	none: known.tsv lines 7 and 10 (GnuCOBOL), slice 11 of T1123, not in the brief
+MOVE	MOVE COUNT OF V TO N	RM	one program	new	NV: no r, has nothing	none: known.tsv line 15 (RM), slice 11 of T1123, not in the brief
+MOVE	MOVE to T(3), T(4), then the count goes down, DISPLAY of the item behind the table	IBM; MF with ODOSLIDE	REACHES	new	run shows bytes of T(3) and T(4); no edge from their writes (own/ODO3)	DFL-993, DFL-994
+MOVE	two writes of the item behind the table with two counts, then DISPLAY	IBM; MF with ODOSLIDE	REACHES	new	run shows bytes of both; the second write ends the first (own/ODO1)	DFL-996
+MOVE	the same, MF without ODOSLIDE	MF	REACHES	new	nothing moves (HRLHLHPDF40F)	none: right today, by reading (layout.rs moves_what_follows)
+MOVE	the count has no write but its VALUE	IBM; MF with ODOSLIDE	REACHES	new	nothing moves	DFL-998
+MOVE	group receives, table UNBOUNDED	IBM	count	new	not tried; actual length for all references (LR 6.4 p. 206)	none: not in this cut: slice 2, named as "not yet" in design/dataflow.md and in the guide
+MOVE	group receives, REDEFINES beside or around it	IBM	count	new	not tried	none: not in this cut: slice 2, named as "not yet" in design/dataflow.md and in the guide
+CALL	RETURNING, called program in the file	IBM; FUJITSU; HITACHI	PASSES	new	USES write; no PASSES, no word (IBM tried, others by reading)	RIF-053, RIF-054
+CALL	the same	IBM; RM	PASSES	--base	no PASSES	RIF-073
+CALL	GIVING and header GIVING, either order with USING	RM	PASSES	new	no PASSES for GIVING, no word; those of USING right	RIF-056
+CALL	RETURNING and header RETURNING	GC	PASSES	new	no PASSES, no word; run refuses the header	RIF-061
+CALL	USING A, header GIVING Q alone	RM; GC; IBM	PASSES	new	false PASSES A to Q both ways; check tells a false problem	RIF-066
+CALL	RETURNING, header without it	all	PASSES	new	no PASSES; the item is written	RIF-057, RIF-059, RIF-065
+CALL	RETURNING, called program not in the project	all	unknown	new	`not-found`	none: told
+CALL	RETURNING T(I); RETURNING an item of a program around	IBM; RM	PASSES	new	not tried	RIF-070
+CALL	RETURNING an item which is after USING too	IBM; RM	PASSES	new	not tried	RIF-071
+CALL	RETURNING of a contained program (T1203)	IBM	PASSES	new	`parameter` where the item is of a program around	RIF-070, CALLS-1501 to 1516
+INVOKE	RETURNING	IBM; MF	PASSES	new	methods are not linked (design/returning-item-flow.md, Known limits)	none: stated limit
+USE FOR DEBUGGING	what the section writes and reads	MF; IBM; GC; RM	unknown	new	no edge, no word (own/DBG: run --debugging shows 1)	none: not in this cut: slice 6, named as "not yet" in design/dataflow.md and in the guide
+USE FOR DEBUGGING	without WITH DEBUGGING MODE	all	unknown	new	the section is a comment	none: not in this cut: slice 6, named as "not yet" in design/dataflow.md and in the guide
+USE FOR DEBUGGING	D lines	MF; IBM; GC	statements	new	missing	none: T1213
+EXEC SQL, CICS, DLI	all operands	MF; IBM	USES	new	modules of their own, looked at in T1123 and T1132; cobaltite-ir does not tell host variables	none: design/reads.md Known limits; rows DFL, OES
+RECEIVE, SEND, ENABLE, DISABLE, ACCEPT MESSAGE COUNT	all operands	MF up to level 12; RM	USES	new	arms in decided(), by reading	none: rows of dfl667 to 672, dfl778 to 784, dfl788
+GENERATE, INITIATE, TERMINATE	items of the report	MF; IBM	USES	new	report_groups.rs, by reading	none: rows of dfl075, 281, 747 to 758
+CALL	RETURNING or GIVING R; header: RETURNING Q	MF	PASSES, unknown, check	new	way Storage	RIF-065, RIF-010
+CALL	RETURNING or GIVING R; header: GIVING Q alone	MF	PASSES, unknown, check	new	way Storage	RIF-065, RIF-010
+CALL	RETURNING or GIVING R; header: GIVING Q beside USING	MF	PASSES, unknown, check	new	way Storage	RIF-065, RIF-010
+CALL	RETURNING or GIVING R; header: none	MF	PASSES, unknown, check	new	way Storage	RIF-065
+CALL	RETURNING or GIVING R; header: ENTRY with it	MF	PASSES, unknown, check	new	way Storage	RIF-064
+CALL	RETURNING or GIVING R; header: Q is no record of the program	MF	PASSES, unknown, check	new	way Storage	CALLS-1501 to 1516 (parameter, as before)
+CALL	no phrase; header: RETURNING Q	MF	PASSES, unknown, check	new	way Storage	RIF-065
+CALL	no phrase; header: GIVING Q alone	MF	PASSES, unknown, check	new	way Storage	RIF-065, RIF-066
+CALL	no phrase; header: GIVING Q beside USING	MF	PASSES, unknown, check	new	way Storage	RIF-065
+CALL	no phrase; header: none	MF	PASSES, unknown, check	new	way Storage	none: nothing is returned by either side
+CALL	no phrase; header: ENTRY with it	MF	PASSES, unknown, check	new	way Storage	RIF-065
+CALL	no phrase; header: Q is no record of the program	MF	PASSES, unknown, check	new	way Storage	RIF-065
+CALL	RETURNING ADDRESS OF P; header: RETURNING Q	MF	PASSES, unknown, check	new	way Storage	none: address is told, no item (RIF-015); Micro Focus only
+CALL	RETURNING ADDRESS OF P; header: GIVING Q alone	MF	PASSES, unknown, check	new	way Storage	none: address is told, no item (RIF-015); Micro Focus only
+CALL	RETURNING ADDRESS OF P; header: GIVING Q beside USING	MF	PASSES, unknown, check	new	way Storage	none: address is told, no item (RIF-015); Micro Focus only
+CALL	RETURNING ADDRESS OF P; header: none	MF	PASSES, unknown, check	new	way Storage	none: address is told, no item (RIF-015); Micro Focus only
+CALL	RETURNING ADDRESS OF P; header: ENTRY with it	MF	PASSES, unknown, check	new	way Storage	none: address is told, no item (RIF-015); Micro Focus only
+CALL	RETURNING ADDRESS OF P; header: Q is no record of the program	MF	PASSES, unknown, check	new	way Storage	none: address is told, no item (RIF-015); Micro Focus only
+CALL	RETURNING or GIVING R; header: RETURNING Q	RM	PASSES, unknown, check	new	way Argument	RIF-056
+CALL	RETURNING or GIVING R; header: GIVING Q alone	RM	PASSES, unknown, check	new	way Argument	RIF-056, RIF-066, RIF-067
+CALL	RETURNING or GIVING R; header: GIVING Q beside USING	RM	PASSES, unknown, check	new	way Argument	RIF-056
+CALL	RETURNING or GIVING R; header: none	RM	PASSES, unknown, check	new	way Argument	RIF-057
+CALL	RETURNING or GIVING R; header: ENTRY with it	RM	PASSES, unknown, check	new	way Argument	none: RM has no ENTRY
+CALL	RETURNING or GIVING R; header: Q is no record of the program	RM	PASSES, unknown, check	new	way Argument	CALLS-1501 to 1516 (parameter, as before)
+CALL	no phrase; header: RETURNING Q	RM	PASSES, unknown, check	new	way Argument	RIF-058
+CALL	no phrase; header: GIVING Q alone	RM	PASSES, unknown, check	new	way Argument	RIF-058, RIF-066
+CALL	no phrase; header: GIVING Q beside USING	RM	PASSES, unknown, check	new	way Argument	RIF-058
+CALL	no phrase; header: none	RM	PASSES, unknown, check	new	way Argument	none: nothing is returned by either side
+CALL	no phrase; header: ENTRY with it	RM	PASSES, unknown, check	new	way Argument	RIF-058
+CALL	no phrase; header: Q is no record of the program	RM	PASSES, unknown, check	new	way Argument	RIF-058
+CALL	RETURNING ADDRESS OF P; header: RETURNING Q	RM	PASSES, unknown, check	new	way Argument	none: RETURNING ADDRESS OF gives no item: nothing of the rule is asked (RIF-015), the address is told
+CALL	RETURNING ADDRESS OF P; header: GIVING Q alone	RM	PASSES, unknown, check	new	way Argument	none: RETURNING ADDRESS OF gives no item: nothing of the rule is asked (RIF-015), the address is told
+CALL	RETURNING ADDRESS OF P; header: GIVING Q beside USING	RM	PASSES, unknown, check	new	way Argument	none: RETURNING ADDRESS OF gives no item: nothing of the rule is asked (RIF-015), the address is told
+CALL	RETURNING ADDRESS OF P; header: none	RM	PASSES, unknown, check	new	way Argument	none: RETURNING ADDRESS OF gives no item: nothing of the rule is asked (RIF-015), the address is told
+CALL	RETURNING ADDRESS OF P; header: ENTRY with it	RM	PASSES, unknown, check	new	way Argument	none: RETURNING ADDRESS OF gives no item: nothing of the rule is asked (RIF-015), the address is told
+CALL	RETURNING ADDRESS OF P; header: Q is no record of the program	RM	PASSES, unknown, check	new	way Argument	none: RETURNING ADDRESS OF gives no item: nothing of the rule is asked (RIF-015), the address is told
+CALL	RETURNING or GIVING R; header: RETURNING Q	IBM	PASSES, unknown, check	new	way Back	RIF-053
+CALL	RETURNING or GIVING R; header: GIVING Q alone	IBM	PASSES, unknown, check	new	way Back	RIF-053, RIF-066, RIF-067
+CALL	RETURNING or GIVING R; header: GIVING Q beside USING	IBM	PASSES, unknown, check	new	way Back	RIF-053
+CALL	RETURNING or GIVING R; header: none	IBM	PASSES, unknown, check	new	way Back	RIF-059
+CALL	RETURNING or GIVING R; header: ENTRY with it	IBM	PASSES, unknown, check	new	way Back	RIF-069
+CALL	RETURNING or GIVING R; header: Q is no record of the program	IBM	PASSES, unknown, check	new	way Back	CALLS-1501 to 1516 (parameter, as before)
+CALL	no phrase; header: RETURNING Q	IBM	PASSES, unknown, check	new	way Back	RIF-060
+CALL	no phrase; header: GIVING Q alone	IBM	PASSES, unknown, check	new	way Back	RIF-060, RIF-066
+CALL	no phrase; header: GIVING Q beside USING	IBM	PASSES, unknown, check	new	way Back	RIF-060
+CALL	no phrase; header: none	IBM	PASSES, unknown, check	new	way Back	none: nothing is returned by either side
+CALL	no phrase; header: ENTRY with it	IBM	PASSES, unknown, check	new	way Back	RIF-060
+CALL	no phrase; header: Q is no record of the program	IBM	PASSES, unknown, check	new	way Back	RIF-060
+CALL	RETURNING ADDRESS OF P; header: RETURNING Q	IBM	PASSES, unknown, check	new	way Back	none: RETURNING ADDRESS OF gives no item: nothing of the rule is asked (RIF-015), the address is told
+CALL	RETURNING ADDRESS OF P; header: GIVING Q alone	IBM	PASSES, unknown, check	new	way Back	none: RETURNING ADDRESS OF gives no item: nothing of the rule is asked (RIF-015), the address is told
+CALL	RETURNING ADDRESS OF P; header: GIVING Q beside USING	IBM	PASSES, unknown, check	new	way Back	none: RETURNING ADDRESS OF gives no item: nothing of the rule is asked (RIF-015), the address is told
+CALL	RETURNING ADDRESS OF P; header: none	IBM	PASSES, unknown, check	new	way Back	none: RETURNING ADDRESS OF gives no item: nothing of the rule is asked (RIF-015), the address is told
+CALL	RETURNING ADDRESS OF P; header: ENTRY with it	IBM	PASSES, unknown, check	new	way Back	none: RETURNING ADDRESS OF gives no item: nothing of the rule is asked (RIF-015), the address is told
+CALL	RETURNING ADDRESS OF P; header: Q is no record of the program	IBM	PASSES, unknown, check	new	way Back	none: RETURNING ADDRESS OF gives no item: nothing of the rule is asked (RIF-015), the address is told
+CALL	RETURNING or GIVING R; header: RETURNING Q	ILE	PASSES, unknown, check	new	way Back	RIF-055
+CALL	RETURNING or GIVING R; header: GIVING Q alone	ILE	PASSES, unknown, check	new	way Back	RIF-055, RIF-066, RIF-067
+CALL	RETURNING or GIVING R; header: GIVING Q beside USING	ILE	PASSES, unknown, check	new	way Back	RIF-055
+CALL	RETURNING or GIVING R; header: none	ILE	PASSES, unknown, check	new	way Back	RIF-059
+CALL	RETURNING or GIVING R; header: ENTRY with it	ILE	PASSES, unknown, check	new	way Back	RIF-069
+CALL	RETURNING or GIVING R; header: Q is no record of the program	ILE	PASSES, unknown, check	new	way Back	CALLS-1501 to 1516 (parameter, as before)
+CALL	no phrase; header: RETURNING Q	ILE	PASSES, unknown, check	new	way Back	RIF-060
+CALL	no phrase; header: GIVING Q alone	ILE	PASSES, unknown, check	new	way Back	RIF-060, RIF-066
+CALL	no phrase; header: GIVING Q beside USING	ILE	PASSES, unknown, check	new	way Back	RIF-060
+CALL	no phrase; header: none	ILE	PASSES, unknown, check	new	way Back	none: nothing is returned by either side
+CALL	no phrase; header: ENTRY with it	ILE	PASSES, unknown, check	new	way Back	RIF-060
+CALL	no phrase; header: Q is no record of the program	ILE	PASSES, unknown, check	new	way Back	RIF-060
+CALL	RETURNING ADDRESS OF P; header: RETURNING Q	ILE	PASSES, unknown, check	new	way Back	none: RETURNING ADDRESS OF gives no item: nothing of the rule is asked (RIF-015), the address is told
+CALL	RETURNING ADDRESS OF P; header: GIVING Q alone	ILE	PASSES, unknown, check	new	way Back	none: RETURNING ADDRESS OF gives no item: nothing of the rule is asked (RIF-015), the address is told
+CALL	RETURNING ADDRESS OF P; header: GIVING Q beside USING	ILE	PASSES, unknown, check	new	way Back	none: RETURNING ADDRESS OF gives no item: nothing of the rule is asked (RIF-015), the address is told
+CALL	RETURNING ADDRESS OF P; header: none	ILE	PASSES, unknown, check	new	way Back	none: RETURNING ADDRESS OF gives no item: nothing of the rule is asked (RIF-015), the address is told
+CALL	RETURNING ADDRESS OF P; header: ENTRY with it	ILE	PASSES, unknown, check	new	way Back	none: RETURNING ADDRESS OF gives no item: nothing of the rule is asked (RIF-015), the address is told
+CALL	RETURNING ADDRESS OF P; header: Q is no record of the program	ILE	PASSES, unknown, check	new	way Back	none: RETURNING ADDRESS OF gives no item: nothing of the rule is asked (RIF-015), the address is told
+CALL	RETURNING or GIVING R; header: RETURNING Q	FUJITSU	PASSES, unknown, check	new	way Back	RIF-054
+CALL	RETURNING or GIVING R; header: GIVING Q alone	FUJITSU	PASSES, unknown, check	new	way Back	RIF-054, RIF-066, RIF-067
+CALL	RETURNING or GIVING R; header: GIVING Q beside USING	FUJITSU	PASSES, unknown, check	new	way Back	RIF-054
+CALL	RETURNING or GIVING R; header: none	FUJITSU	PASSES, unknown, check	new	way Back	RIF-059
+CALL	RETURNING or GIVING R; header: ENTRY with it	FUJITSU	PASSES, unknown, check	new	way Back	RIF-069
+CALL	RETURNING or GIVING R; header: Q is no record of the program	FUJITSU	PASSES, unknown, check	new	way Back	CALLS-1501 to 1516 (parameter, as before)
+CALL	no phrase; header: RETURNING Q	FUJITSU	PASSES, unknown, check	new	way Back	RIF-060
+CALL	no phrase; header: GIVING Q alone	FUJITSU	PASSES, unknown, check	new	way Back	RIF-060, RIF-066
+CALL	no phrase; header: GIVING Q beside USING	FUJITSU	PASSES, unknown, check	new	way Back	RIF-060
+CALL	no phrase; header: none	FUJITSU	PASSES, unknown, check	new	way Back	none: nothing is returned by either side
+CALL	no phrase; header: ENTRY with it	FUJITSU	PASSES, unknown, check	new	way Back	RIF-060
+CALL	no phrase; header: Q is no record of the program	FUJITSU	PASSES, unknown, check	new	way Back	RIF-060
+CALL	RETURNING ADDRESS OF P; header: RETURNING Q	FUJITSU	PASSES, unknown, check	new	way Back	none: RETURNING ADDRESS OF gives no item: nothing of the rule is asked (RIF-015), the address is told
+CALL	RETURNING ADDRESS OF P; header: GIVING Q alone	FUJITSU	PASSES, unknown, check	new	way Back	none: RETURNING ADDRESS OF gives no item: nothing of the rule is asked (RIF-015), the address is told
+CALL	RETURNING ADDRESS OF P; header: GIVING Q beside USING	FUJITSU	PASSES, unknown, check	new	way Back	none: RETURNING ADDRESS OF gives no item: nothing of the rule is asked (RIF-015), the address is told
+CALL	RETURNING ADDRESS OF P; header: none	FUJITSU	PASSES, unknown, check	new	way Back	none: RETURNING ADDRESS OF gives no item: nothing of the rule is asked (RIF-015), the address is told
+CALL	RETURNING ADDRESS OF P; header: ENTRY with it	FUJITSU	PASSES, unknown, check	new	way Back	none: RETURNING ADDRESS OF gives no item: nothing of the rule is asked (RIF-015), the address is told
+CALL	RETURNING ADDRESS OF P; header: Q is no record of the program	FUJITSU	PASSES, unknown, check	new	way Back	none: RETURNING ADDRESS OF gives no item: nothing of the rule is asked (RIF-015), the address is told
+CALL	RETURNING or GIVING R; header: RETURNING Q	HITACHI	PASSES, unknown, check	new	way Back	RIF-054
+CALL	RETURNING or GIVING R; header: GIVING Q alone	HITACHI	PASSES, unknown, check	new	way Back	RIF-054, RIF-066, RIF-067
+CALL	RETURNING or GIVING R; header: GIVING Q beside USING	HITACHI	PASSES, unknown, check	new	way Back	RIF-054
+CALL	RETURNING or GIVING R; header: none	HITACHI	PASSES, unknown, check	new	way Back	RIF-059
+CALL	RETURNING or GIVING R; header: ENTRY with it	HITACHI	PASSES, unknown, check	new	way Back	RIF-069
+CALL	RETURNING or GIVING R; header: Q is no record of the program	HITACHI	PASSES, unknown, check	new	way Back	CALLS-1501 to 1516 (parameter, as before)
+CALL	no phrase; header: RETURNING Q	HITACHI	PASSES, unknown, check	new	way Back	RIF-060
+CALL	no phrase; header: GIVING Q alone	HITACHI	PASSES, unknown, check	new	way Back	RIF-060, RIF-066
+CALL	no phrase; header: GIVING Q beside USING	HITACHI	PASSES, unknown, check	new	way Back	RIF-060
+CALL	no phrase; header: none	HITACHI	PASSES, unknown, check	new	way Back	none: nothing is returned by either side
+CALL	no phrase; header: ENTRY with it	HITACHI	PASSES, unknown, check	new	way Back	RIF-060
+CALL	no phrase; header: Q is no record of the program	HITACHI	PASSES, unknown, check	new	way Back	RIF-060
+CALL	RETURNING ADDRESS OF P; header: RETURNING Q	HITACHI	PASSES, unknown, check	new	way Back	none: RETURNING ADDRESS OF gives no item: nothing of the rule is asked (RIF-015), the address is told
+CALL	RETURNING ADDRESS OF P; header: GIVING Q alone	HITACHI	PASSES, unknown, check	new	way Back	none: RETURNING ADDRESS OF gives no item: nothing of the rule is asked (RIF-015), the address is told
+CALL	RETURNING ADDRESS OF P; header: GIVING Q beside USING	HITACHI	PASSES, unknown, check	new	way Back	none: RETURNING ADDRESS OF gives no item: nothing of the rule is asked (RIF-015), the address is told
+CALL	RETURNING ADDRESS OF P; header: none	HITACHI	PASSES, unknown, check	new	way Back	none: RETURNING ADDRESS OF gives no item: nothing of the rule is asked (RIF-015), the address is told
+CALL	RETURNING ADDRESS OF P; header: ENTRY with it	HITACHI	PASSES, unknown, check	new	way Back	none: RETURNING ADDRESS OF gives no item: nothing of the rule is asked (RIF-015), the address is told
+CALL	RETURNING ADDRESS OF P; header: Q is no record of the program	HITACHI	PASSES, unknown, check	new	way Back	none: RETURNING ADDRESS OF gives no item: nothing of the rule is asked (RIF-015), the address is told
+CALL	RETURNING or GIVING R; header: RETURNING Q	ISO:2002+	PASSES, unknown, check	new	way Back	RIF-055
+CALL	RETURNING or GIVING R; header: GIVING Q alone	ISO:2002+	PASSES, unknown, check	new	way Back	RIF-055, RIF-066, RIF-067
+CALL	RETURNING or GIVING R; header: GIVING Q beside USING	ISO:2002+	PASSES, unknown, check	new	way Back	RIF-055
+CALL	RETURNING or GIVING R; header: none	ISO:2002+	PASSES, unknown, check	new	way Back	RIF-059
+CALL	RETURNING or GIVING R; header: ENTRY with it	ISO:2002+	PASSES, unknown, check	new	way Back	RIF-069
+CALL	RETURNING or GIVING R; header: Q is no record of the program	ISO:2002+	PASSES, unknown, check	new	way Back	CALLS-1501 to 1516 (parameter, as before)
+CALL	no phrase; header: RETURNING Q	ISO:2002+	PASSES, unknown, check	new	way Back	RIF-060
+CALL	no phrase; header: GIVING Q alone	ISO:2002+	PASSES, unknown, check	new	way Back	RIF-060, RIF-066
+CALL	no phrase; header: GIVING Q beside USING	ISO:2002+	PASSES, unknown, check	new	way Back	RIF-060
+CALL	no phrase; header: none	ISO:2002+	PASSES, unknown, check	new	way Back	none: nothing is returned by either side
+CALL	no phrase; header: ENTRY with it	ISO:2002+	PASSES, unknown, check	new	way Back	RIF-060
+CALL	no phrase; header: Q is no record of the program	ISO:2002+	PASSES, unknown, check	new	way Back	RIF-060
+CALL	RETURNING ADDRESS OF P; header: RETURNING Q	ISO:2002+	PASSES, unknown, check	new	way Back	none: RETURNING ADDRESS OF gives no item: nothing of the rule is asked (RIF-015), the address is told
+CALL	RETURNING ADDRESS OF P; header: GIVING Q alone	ISO:2002+	PASSES, unknown, check	new	way Back	none: RETURNING ADDRESS OF gives no item: nothing of the rule is asked (RIF-015), the address is told
+CALL	RETURNING ADDRESS OF P; header: GIVING Q beside USING	ISO:2002+	PASSES, unknown, check	new	way Back	none: RETURNING ADDRESS OF gives no item: nothing of the rule is asked (RIF-015), the address is told
+CALL	RETURNING ADDRESS OF P; header: none	ISO:2002+	PASSES, unknown, check	new	way Back	none: RETURNING ADDRESS OF gives no item: nothing of the rule is asked (RIF-015), the address is told
+CALL	RETURNING ADDRESS OF P; header: ENTRY with it	ISO:2002+	PASSES, unknown, check	new	way Back	none: RETURNING ADDRESS OF gives no item: nothing of the rule is asked (RIF-015), the address is told
+CALL	RETURNING ADDRESS OF P; header: Q is no record of the program	ISO:2002+	PASSES, unknown, check	new	way Back	none: RETURNING ADDRESS OF gives no item: nothing of the rule is asked (RIF-015), the address is told
+CALL	RETURNING or GIVING R; header: RETURNING Q	GC	PASSES, unknown, check	new	way Unknown	RIF-061
+CALL	RETURNING or GIVING R; header: GIVING Q alone	GC	PASSES, unknown, check	new	way Unknown	RIF-061, RIF-066, RIF-067
+CALL	RETURNING or GIVING R; header: GIVING Q beside USING	GC	PASSES, unknown, check	new	way Unknown	RIF-061
+CALL	RETURNING or GIVING R; header: none	GC	PASSES, unknown, check	new	way Unknown	RIF-061
+CALL	RETURNING or GIVING R; header: ENTRY with it	GC	PASSES, unknown, check	new	way Unknown	RIF-061
+CALL	RETURNING or GIVING R; header: Q is no record of the program	GC	PASSES, unknown, check	new	way Unknown	CALLS-1501 to 1516 (parameter, as before)
+CALL	no phrase; header: RETURNING Q	GC	PASSES, unknown, check	new	way Unknown	RIF-060
+CALL	no phrase; header: GIVING Q alone	GC	PASSES, unknown, check	new	way Unknown	RIF-060, RIF-066
+CALL	no phrase; header: GIVING Q beside USING	GC	PASSES, unknown, check	new	way Unknown	RIF-060
+CALL	no phrase; header: none	GC	PASSES, unknown, check	new	way Unknown	none: nothing is returned by either side
+CALL	no phrase; header: ENTRY with it	GC	PASSES, unknown, check	new	way Unknown	RIF-060
+CALL	no phrase; header: Q is no record of the program	GC	PASSES, unknown, check	new	way Unknown	RIF-060
+CALL	RETURNING ADDRESS OF P; header: RETURNING Q	GC	PASSES, unknown, check	new	way Unknown	none: RETURNING ADDRESS OF gives no item: nothing of the rule is asked (RIF-015), the address is told
+CALL	RETURNING ADDRESS OF P; header: GIVING Q alone	GC	PASSES, unknown, check	new	way Unknown	none: RETURNING ADDRESS OF gives no item: nothing of the rule is asked (RIF-015), the address is told
+CALL	RETURNING ADDRESS OF P; header: GIVING Q beside USING	GC	PASSES, unknown, check	new	way Unknown	none: RETURNING ADDRESS OF gives no item: nothing of the rule is asked (RIF-015), the address is told
+CALL	RETURNING ADDRESS OF P; header: none	GC	PASSES, unknown, check	new	way Unknown	none: RETURNING ADDRESS OF gives no item: nothing of the rule is asked (RIF-015), the address is told
+CALL	RETURNING ADDRESS OF P; header: ENTRY with it	GC	PASSES, unknown, check	new	way Unknown	none: RETURNING ADDRESS OF gives no item: nothing of the rule is asked (RIF-015), the address is told
+CALL	RETURNING ADDRESS OF P; header: Q is no record of the program	GC	PASSES, unknown, check	new	way Unknown	none: RETURNING ADDRESS OF gives no item: nothing of the rule is asked (RIF-015), the address is told
+CALL	RETURNING or GIVING R; header: RETURNING Q	ACU	PASSES, unknown, check	new	way Unknown	RIF-062
+CALL	RETURNING or GIVING R; header: GIVING Q alone	ACU	PASSES, unknown, check	new	way Unknown	RIF-062
+CALL	RETURNING or GIVING R; header: GIVING Q beside USING	ACU	PASSES, unknown, check	new	way Unknown	RIF-062
+CALL	RETURNING or GIVING R; header: none	ACU	PASSES, unknown, check	new	way Unknown	RIF-062
+CALL	RETURNING or GIVING R; header: ENTRY with it	ACU	PASSES, unknown, check	new	way Unknown	RIF-062
+CALL	RETURNING or GIVING R; header: Q is no record of the program	ACU	PASSES, unknown, check	new	way Unknown	CALLS-1501 to 1516 (parameter, as before)
+CALL	no phrase; header: RETURNING Q	ACU	PASSES, unknown, check	new	way Unknown	RIF-060
+CALL	no phrase; header: GIVING Q alone	ACU	PASSES, unknown, check	new	way Unknown	RIF-060, RIF-066
+CALL	no phrase; header: GIVING Q beside USING	ACU	PASSES, unknown, check	new	way Unknown	RIF-060
+CALL	no phrase; header: none	ACU	PASSES, unknown, check	new	way Unknown	none: nothing is returned by either side
+CALL	no phrase; header: ENTRY with it	ACU	PASSES, unknown, check	new	way Unknown	RIF-060
+CALL	no phrase; header: Q is no record of the program	ACU	PASSES, unknown, check	new	way Unknown	RIF-060
+CALL	RETURNING ADDRESS OF P; header: RETURNING Q	ACU	PASSES, unknown, check	new	way Unknown	none: RETURNING ADDRESS OF gives no item: nothing of the rule is asked (RIF-015), the address is told
+CALL	RETURNING ADDRESS OF P; header: GIVING Q alone	ACU	PASSES, unknown, check	new	way Unknown	none: RETURNING ADDRESS OF gives no item: nothing of the rule is asked (RIF-015), the address is told
+CALL	RETURNING ADDRESS OF P; header: GIVING Q beside USING	ACU	PASSES, unknown, check	new	way Unknown	none: RETURNING ADDRESS OF gives no item: nothing of the rule is asked (RIF-015), the address is told
+CALL	RETURNING ADDRESS OF P; header: none	ACU	PASSES, unknown, check	new	way Unknown	none: RETURNING ADDRESS OF gives no item: nothing of the rule is asked (RIF-015), the address is told
+CALL	RETURNING ADDRESS OF P; header: ENTRY with it	ACU	PASSES, unknown, check	new	way Unknown	none: RETURNING ADDRESS OF gives no item: nothing of the rule is asked (RIF-015), the address is told
+CALL	RETURNING ADDRESS OF P; header: Q is no record of the program	ACU	PASSES, unknown, check	new	way Unknown	none: RETURNING ADDRESS OF gives no item: nothing of the rule is asked (RIF-015), the address is told
+CALL	RETURNING or GIVING R; header: RETURNING Q	TANDEM	PASSES, unknown, check	new	way Unknown	RIF-062
+CALL	RETURNING or GIVING R; header: GIVING Q alone	TANDEM	PASSES, unknown, check	new	way Unknown	RIF-062, RIF-066, RIF-067
+CALL	RETURNING or GIVING R; header: GIVING Q beside USING	TANDEM	PASSES, unknown, check	new	way Unknown	RIF-062
+CALL	RETURNING or GIVING R; header: none	TANDEM	PASSES, unknown, check	new	way Unknown	RIF-062
+CALL	RETURNING or GIVING R; header: ENTRY with it	TANDEM	PASSES, unknown, check	new	way Unknown	RIF-062
+CALL	RETURNING or GIVING R; header: Q is no record of the program	TANDEM	PASSES, unknown, check	new	way Unknown	CALLS-1501 to 1516 (parameter, as before)
+CALL	no phrase; header: RETURNING Q	TANDEM	PASSES, unknown, check	new	way Unknown	RIF-060
+CALL	no phrase; header: GIVING Q alone	TANDEM	PASSES, unknown, check	new	way Unknown	RIF-060, RIF-066
+CALL	no phrase; header: GIVING Q beside USING	TANDEM	PASSES, unknown, check	new	way Unknown	RIF-060
+CALL	no phrase; header: none	TANDEM	PASSES, unknown, check	new	way Unknown	none: nothing is returned by either side
+CALL	no phrase; header: ENTRY with it	TANDEM	PASSES, unknown, check	new	way Unknown	RIF-060
+CALL	no phrase; header: Q is no record of the program	TANDEM	PASSES, unknown, check	new	way Unknown	RIF-060
+CALL	RETURNING ADDRESS OF P; header: RETURNING Q	TANDEM	PASSES, unknown, check	new	way Unknown	none: RETURNING ADDRESS OF gives no item: nothing of the rule is asked (RIF-015), the address is told
+CALL	RETURNING ADDRESS OF P; header: GIVING Q alone	TANDEM	PASSES, unknown, check	new	way Unknown	none: RETURNING ADDRESS OF gives no item: nothing of the rule is asked (RIF-015), the address is told
+CALL	RETURNING ADDRESS OF P; header: GIVING Q beside USING	TANDEM	PASSES, unknown, check	new	way Unknown	none: RETURNING ADDRESS OF gives no item: nothing of the rule is asked (RIF-015), the address is told
+CALL	RETURNING ADDRESS OF P; header: none	TANDEM	PASSES, unknown, check	new	way Unknown	none: RETURNING ADDRESS OF gives no item: nothing of the rule is asked (RIF-015), the address is told
+CALL	RETURNING ADDRESS OF P; header: ENTRY with it	TANDEM	PASSES, unknown, check	new	way Unknown	none: RETURNING ADDRESS OF gives no item: nothing of the rule is asked (RIF-015), the address is told
+CALL	RETURNING ADDRESS OF P; header: Q is no record of the program	TANDEM	PASSES, unknown, check	new	way Unknown	none: RETURNING ADDRESS OF gives no item: nothing of the rule is asked (RIF-015), the address is told
+CALL	both with RETURNING, two dialects	MF calls RM	PASSES, unknown	new	none, nothing told	RIF-063
+CALL	both with RETURNING, two dialects	MF calls IBM	PASSES, unknown	new	none, nothing told	RIF-063
+CALL	both with RETURNING, two dialects	MF calls GC	PASSES, unknown	new	none, nothing told	RIF-063
+CALL	both with RETURNING, two dialects	RM calls MF	PASSES, unknown	new	none, nothing told	RIF-063
+CALL	both with RETURNING, two dialects	RM calls IBM	PASSES, unknown	new	none, nothing told	RIF-063
+CALL	both with RETURNING, two dialects	RM calls GC	PASSES, unknown	new	none, nothing told	RIF-063
+CALL	both with RETURNING, two dialects	IBM calls MF	PASSES, unknown	new	none, nothing told	RIF-063
+CALL	both with RETURNING, two dialects	IBM calls RM	PASSES, unknown	new	none, nothing told	RIF-063
+CALL	both with RETURNING, two dialects	IBM calls GC	PASSES, unknown	new	none, nothing told	RIF-063
+CALL	both with RETURNING, two dialects	GC calls MF	PASSES, unknown	new	none, nothing told	RIF-063
+CALL	both with RETURNING, two dialects	GC calls RM	PASSES, unknown	new	none, nothing told	RIF-063
+CALL	both with RETURNING, two dialects	GC calls IBM	PASSES, unknown	new	none, nothing told	RIF-063
+CALL	the called program gets it, the caller unchanged	IBM	PASSES, unknown	--base	as a new base	RIF-073
+CALL	the called program gets another item, the caller unchanged	IBM	PASSES, unknown	--base	as a new base	RIF-073
+CALL	the called program loses it, the caller unchanged	IBM	PASSES, unknown	--base	as a new base	RIF-073
+CALL	the called program gets it, the caller unchanged	RM	PASSES, unknown	--base	as a new base	RIF-073
+CALL	the called program gets another item, the caller unchanged	RM	PASSES, unknown	--base	as a new base	RIF-073
+CALL	the called program loses it, the caller unchanged	RM	PASSES, unknown	--base	as a new base	RIF-073
+CALL	the called program gets it, the caller unchanged	MF	PASSES, unknown	--base	as a new base	RIF-073
+CALL	the called program gets another item, the caller unchanged	MF	PASSES, unknown	--base	as a new base	RIF-073
+CALL	the called program loses it, the caller unchanged	MF	PASSES, unknown	--base	as a new base	RIF-073
+element of the table	element of the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, own storage	new	no change between	DFL-997
+element of the table	element of the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, own storage	new	changed between	DFL-995: neither moves, as before; DFL-1006 if the elements do
+element of the table	element of the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, own storage	new	count has only its VALUE	DFL-998
+element of the table	item behind the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, own storage	new	no change between	DFL-997
+element of the table	item behind the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, own storage	new	changed between	DFL-993, DFL-994
+element of the table	item behind the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, own storage	new	count has only its VALUE	DFL-998
+element of the table	the whole group	IBM; MF ODOSLIDE; GC+IBM	REACHES, own storage	new	no change between	DFL-997
+element of the table	the whole group	IBM; MF ODOSLIDE; GC+IBM	REACHES, own storage	new	changed between	DFL-1010
+element of the table	the whole group	IBM; MF ODOSLIDE; GC+IBM	REACHES, own storage	new	count has only its VALUE	DFL-998
+element of the table	item before the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, own storage	new	no change between	DFL-995: rooms do not meet
+element of the table	item before the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, own storage	new	changed between	DFL-995: rooms do not meet
+element of the table	item before the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, own storage	new	count has only its VALUE	DFL-995: rooms do not meet
+item behind the table, the same item	element of the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, own storage	new	no change between	DFL-997
+item behind the table, the same item	element of the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, own storage	new	changed between	DFL-995
+item behind the table, the same item	element of the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, own storage	new	count has only its VALUE	DFL-998
+item behind the table, the same item	item behind the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, own storage	new	no change between	DFL-997
+item behind the table, the same item	item behind the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, own storage	new	changed between	DFL-996
+item behind the table, the same item	item behind the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, own storage	new	count has only its VALUE	DFL-998
+item behind the table, the same item	the whole group	IBM; MF ODOSLIDE; GC+IBM	REACHES, own storage	new	no change between	DFL-997
+item behind the table, the same item	the whole group	IBM; MF ODOSLIDE; GC+IBM	REACHES, own storage	new	changed between	DFL-1010
+item behind the table, the same item	the whole group	IBM; MF ODOSLIDE; GC+IBM	REACHES, own storage	new	count has only its VALUE	DFL-998
+item behind the table, the same item	item before the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, own storage	new	no change between	DFL-995: rooms do not meet
+item behind the table, the same item	item before the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, own storage	new	changed between	DFL-995: rooms do not meet
+item behind the table, the same item	item before the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, own storage	new	count has only its VALUE	DFL-995: rooms do not meet
+another item behind it	element of the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, own storage	new	no change between	DFL-997
+another item behind it	element of the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, own storage	new	changed between	DFL-995
+another item behind it	element of the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, own storage	new	count has only its VALUE	DFL-998
+another item behind it	item behind the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, own storage	new	no change between	DFL-997
+another item behind it	item behind the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, own storage	new	changed between	DFL-1000
+another item behind it	item behind the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, own storage	new	count has only its VALUE	DFL-998
+another item behind it	the whole group	IBM; MF ODOSLIDE; GC+IBM	REACHES, own storage	new	no change between	DFL-997
+another item behind it	the whole group	IBM; MF ODOSLIDE; GC+IBM	REACHES, own storage	new	changed between	DFL-1010
+another item behind it	the whole group	IBM; MF ODOSLIDE; GC+IBM	REACHES, own storage	new	count has only its VALUE	DFL-998
+another item behind it	item before the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, own storage	new	no change between	DFL-995: rooms do not meet
+another item behind it	item before the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, own storage	new	changed between	DFL-995: rooms do not meet
+another item behind it	item before the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, own storage	new	count has only its VALUE	DFL-995: rooms do not meet
+group with table and what follows	element of the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, own storage	new	no change between	DFL-997
+group with table and what follows	element of the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, own storage	new	changed between	DFL-1002
+group with table and what follows	element of the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, own storage	new	count has only its VALUE	DFL-998
+group with table and what follows	item behind the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, own storage	new	no change between	DFL-997
+group with table and what follows	item behind the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, own storage	new	changed between	DFL-1002
+group with table and what follows	item behind the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, own storage	new	count has only its VALUE	DFL-998
+group with table and what follows	the whole group	IBM; MF ODOSLIDE; GC+IBM	REACHES, own storage	new	no change between	DFL-997
+group with table and what follows	the whole group	IBM; MF ODOSLIDE; GC+IBM	REACHES, own storage	new	changed between	DFL-1002
+group with table and what follows	the whole group	IBM; MF ODOSLIDE; GC+IBM	REACHES, own storage	new	count has only its VALUE	DFL-998
+group with table and what follows	item before the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, own storage	new	no change between	DFL-995: rooms do not meet
+group with table and what follows	item before the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, own storage	new	changed between	DFL-995: rooms do not meet
+group with table and what follows	item before the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, own storage	new	count has only its VALUE	DFL-995: rooms do not meet
+item before the table	element of the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, own storage	new	no change between	DFL-995: rooms do not meet
+item before the table	element of the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, own storage	new	changed between	DFL-995: rooms do not meet
+item before the table	element of the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, own storage	new	count has only its VALUE	DFL-995: rooms do not meet
+item before the table	item behind the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, own storage	new	no change between	DFL-995: rooms do not meet
+item before the table	item behind the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, own storage	new	changed between	DFL-995: rooms do not meet
+item before the table	item behind the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, own storage	new	count has only its VALUE	DFL-995: rooms do not meet
+item before the table	the whole group	IBM; MF ODOSLIDE; GC+IBM	REACHES, own storage	new	no change between	DFL-995: rooms do not meet
+item before the table	the whole group	IBM; MF ODOSLIDE; GC+IBM	REACHES, own storage	new	changed between	DFL-995: rooms do not meet
+item before the table	the whole group	IBM; MF ODOSLIDE; GC+IBM	REACHES, own storage	new	count has only its VALUE	DFL-995: rooms do not meet
+item before the table	item before the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, own storage	new	no change between	DFL-995: rooms do not meet
+item before the table	item before the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, own storage	new	changed between	DFL-995: rooms do not meet
+item before the table	item before the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, own storage	new	count has only its VALUE	DFL-995: rooms do not meet
+element of the table	element of the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, GLOBAL or EXTERNAL	new	no change between	DFL-997
+element of the table	element of the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, GLOBAL or EXTERNAL	new	changed between	DFL-995: neither moves, as before; DFL-1006 if the elements do, DFL-1004
+element of the table	element of the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, GLOBAL or EXTERNAL	new	count has only its VALUE	DFL-998
+element of the table	item behind the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, GLOBAL or EXTERNAL	new	no change between	DFL-997
+element of the table	item behind the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, GLOBAL or EXTERNAL	new	changed between	DFL-993, DFL-994, DFL-1004
+element of the table	item behind the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, GLOBAL or EXTERNAL	new	count has only its VALUE	DFL-998
+element of the table	the whole group	IBM; MF ODOSLIDE; GC+IBM	REACHES, GLOBAL or EXTERNAL	new	no change between	DFL-997
+element of the table	the whole group	IBM; MF ODOSLIDE; GC+IBM	REACHES, GLOBAL or EXTERNAL	new	changed between	DFL-1010, DFL-1004
+element of the table	the whole group	IBM; MF ODOSLIDE; GC+IBM	REACHES, GLOBAL or EXTERNAL	new	count has only its VALUE	DFL-998
+element of the table	item before the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, GLOBAL or EXTERNAL	new	no change between	DFL-995: rooms do not meet
+element of the table	item before the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, GLOBAL or EXTERNAL	new	changed between	DFL-995: rooms do not meet, DFL-1004
+element of the table	item before the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, GLOBAL or EXTERNAL	new	count has only its VALUE	DFL-995: rooms do not meet
+item behind the table, the same item	element of the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, GLOBAL or EXTERNAL	new	no change between	DFL-997
+item behind the table, the same item	element of the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, GLOBAL or EXTERNAL	new	changed between	DFL-995, DFL-1004
+item behind the table, the same item	element of the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, GLOBAL or EXTERNAL	new	count has only its VALUE	DFL-998
+item behind the table, the same item	item behind the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, GLOBAL or EXTERNAL	new	no change between	DFL-997
+item behind the table, the same item	item behind the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, GLOBAL or EXTERNAL	new	changed between	DFL-996, DFL-1004
+item behind the table, the same item	item behind the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, GLOBAL or EXTERNAL	new	count has only its VALUE	DFL-998
+item behind the table, the same item	the whole group	IBM; MF ODOSLIDE; GC+IBM	REACHES, GLOBAL or EXTERNAL	new	no change between	DFL-997
+item behind the table, the same item	the whole group	IBM; MF ODOSLIDE; GC+IBM	REACHES, GLOBAL or EXTERNAL	new	changed between	DFL-1010, DFL-1004
+item behind the table, the same item	the whole group	IBM; MF ODOSLIDE; GC+IBM	REACHES, GLOBAL or EXTERNAL	new	count has only its VALUE	DFL-998
+item behind the table, the same item	item before the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, GLOBAL or EXTERNAL	new	no change between	DFL-995: rooms do not meet
+item behind the table, the same item	item before the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, GLOBAL or EXTERNAL	new	changed between	DFL-995: rooms do not meet, DFL-1004
+item behind the table, the same item	item before the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, GLOBAL or EXTERNAL	new	count has only its VALUE	DFL-995: rooms do not meet
+another item behind it	element of the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, GLOBAL or EXTERNAL	new	no change between	DFL-997
+another item behind it	element of the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, GLOBAL or EXTERNAL	new	changed between	DFL-995, DFL-1004
+another item behind it	element of the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, GLOBAL or EXTERNAL	new	count has only its VALUE	DFL-998
+another item behind it	item behind the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, GLOBAL or EXTERNAL	new	no change between	DFL-997
+another item behind it	item behind the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, GLOBAL or EXTERNAL	new	changed between	DFL-1000, DFL-1004
+another item behind it	item behind the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, GLOBAL or EXTERNAL	new	count has only its VALUE	DFL-998
+another item behind it	the whole group	IBM; MF ODOSLIDE; GC+IBM	REACHES, GLOBAL or EXTERNAL	new	no change between	DFL-997
+another item behind it	the whole group	IBM; MF ODOSLIDE; GC+IBM	REACHES, GLOBAL or EXTERNAL	new	changed between	DFL-1010, DFL-1004
+another item behind it	the whole group	IBM; MF ODOSLIDE; GC+IBM	REACHES, GLOBAL or EXTERNAL	new	count has only its VALUE	DFL-998
+another item behind it	item before the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, GLOBAL or EXTERNAL	new	no change between	DFL-995: rooms do not meet
+another item behind it	item before the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, GLOBAL or EXTERNAL	new	changed between	DFL-995: rooms do not meet, DFL-1004
+another item behind it	item before the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, GLOBAL or EXTERNAL	new	count has only its VALUE	DFL-995: rooms do not meet
+group with table and what follows	element of the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, GLOBAL or EXTERNAL	new	no change between	DFL-997
+group with table and what follows	element of the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, GLOBAL or EXTERNAL	new	changed between	DFL-1002, DFL-1004
+group with table and what follows	element of the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, GLOBAL or EXTERNAL	new	count has only its VALUE	DFL-998
+group with table and what follows	item behind the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, GLOBAL or EXTERNAL	new	no change between	DFL-997
+group with table and what follows	item behind the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, GLOBAL or EXTERNAL	new	changed between	DFL-1002, DFL-1004
+group with table and what follows	item behind the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, GLOBAL or EXTERNAL	new	count has only its VALUE	DFL-998
+group with table and what follows	the whole group	IBM; MF ODOSLIDE; GC+IBM	REACHES, GLOBAL or EXTERNAL	new	no change between	DFL-997
+group with table and what follows	the whole group	IBM; MF ODOSLIDE; GC+IBM	REACHES, GLOBAL or EXTERNAL	new	changed between	DFL-1002, DFL-1004
+group with table and what follows	the whole group	IBM; MF ODOSLIDE; GC+IBM	REACHES, GLOBAL or EXTERNAL	new	count has only its VALUE	DFL-998
+group with table and what follows	item before the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, GLOBAL or EXTERNAL	new	no change between	DFL-995: rooms do not meet
+group with table and what follows	item before the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, GLOBAL or EXTERNAL	new	changed between	DFL-995: rooms do not meet, DFL-1004
+group with table and what follows	item before the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, GLOBAL or EXTERNAL	new	count has only its VALUE	DFL-995: rooms do not meet
+item before the table	element of the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, GLOBAL or EXTERNAL	new	no change between	DFL-995: rooms do not meet
+item before the table	element of the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, GLOBAL or EXTERNAL	new	changed between	DFL-995: rooms do not meet, DFL-1004
+item before the table	element of the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, GLOBAL or EXTERNAL	new	count has only its VALUE	DFL-995: rooms do not meet
+item before the table	item behind the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, GLOBAL or EXTERNAL	new	no change between	DFL-995: rooms do not meet
+item before the table	item behind the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, GLOBAL or EXTERNAL	new	changed between	DFL-995: rooms do not meet, DFL-1004
+item before the table	item behind the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, GLOBAL or EXTERNAL	new	count has only its VALUE	DFL-995: rooms do not meet
+item before the table	the whole group	IBM; MF ODOSLIDE; GC+IBM	REACHES, GLOBAL or EXTERNAL	new	no change between	DFL-995: rooms do not meet
+item before the table	the whole group	IBM; MF ODOSLIDE; GC+IBM	REACHES, GLOBAL or EXTERNAL	new	changed between	DFL-995: rooms do not meet, DFL-1004
+item before the table	the whole group	IBM; MF ODOSLIDE; GC+IBM	REACHES, GLOBAL or EXTERNAL	new	count has only its VALUE	DFL-995: rooms do not meet
+item before the table	item before the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, GLOBAL or EXTERNAL	new	no change between	DFL-995: rooms do not meet
+item before the table	item before the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, GLOBAL or EXTERNAL	new	changed between	DFL-995: rooms do not meet, DFL-1004
+item before the table	item before the table	IBM; MF ODOSLIDE; GC+IBM	REACHES, GLOBAL or EXTERNAL	new	count has only its VALUE	DFL-995: rooms do not meet
+element of the table	element of the table	MF NOODOSLIDE	REACHES, own storage	new	no change between	DFL-999
+element of the table	element of the table	MF NOODOSLIDE	REACHES, own storage	new	changed between	DFL-999
+element of the table	element of the table	MF NOODOSLIDE	REACHES, own storage	new	count has only its VALUE	DFL-999
+element of the table	item behind the table	MF NOODOSLIDE	REACHES, own storage	new	no change between	DFL-999
+element of the table	item behind the table	MF NOODOSLIDE	REACHES, own storage	new	changed between	DFL-999
+element of the table	item behind the table	MF NOODOSLIDE	REACHES, own storage	new	count has only its VALUE	DFL-999
+element of the table	the whole group	MF NOODOSLIDE	REACHES, own storage	new	no change between	DFL-999
+element of the table	the whole group	MF NOODOSLIDE	REACHES, own storage	new	changed between	DFL-999
+element of the table	the whole group	MF NOODOSLIDE	REACHES, own storage	new	count has only its VALUE	DFL-999
+element of the table	item before the table	MF NOODOSLIDE	REACHES, own storage	new	no change between	DFL-999
+element of the table	item before the table	MF NOODOSLIDE	REACHES, own storage	new	changed between	DFL-999
+element of the table	item before the table	MF NOODOSLIDE	REACHES, own storage	new	count has only its VALUE	DFL-999
+item behind the table, the same item	element of the table	MF NOODOSLIDE	REACHES, own storage	new	no change between	DFL-999
+item behind the table, the same item	element of the table	MF NOODOSLIDE	REACHES, own storage	new	changed between	DFL-999
+item behind the table, the same item	element of the table	MF NOODOSLIDE	REACHES, own storage	new	count has only its VALUE	DFL-999
+item behind the table, the same item	item behind the table	MF NOODOSLIDE	REACHES, own storage	new	no change between	DFL-999
+item behind the table, the same item	item behind the table	MF NOODOSLIDE	REACHES, own storage	new	changed between	DFL-999
+item behind the table, the same item	item behind the table	MF NOODOSLIDE	REACHES, own storage	new	count has only its VALUE	DFL-999
+item behind the table, the same item	the whole group	MF NOODOSLIDE	REACHES, own storage	new	no change between	DFL-999
+item behind the table, the same item	the whole group	MF NOODOSLIDE	REACHES, own storage	new	changed between	DFL-999
+item behind the table, the same item	the whole group	MF NOODOSLIDE	REACHES, own storage	new	count has only its VALUE	DFL-999
+item behind the table, the same item	item before the table	MF NOODOSLIDE	REACHES, own storage	new	no change between	DFL-999
+item behind the table, the same item	item before the table	MF NOODOSLIDE	REACHES, own storage	new	changed between	DFL-999
+item behind the table, the same item	item before the table	MF NOODOSLIDE	REACHES, own storage	new	count has only its VALUE	DFL-999
+another item behind it	element of the table	MF NOODOSLIDE	REACHES, own storage	new	no change between	DFL-999
+another item behind it	element of the table	MF NOODOSLIDE	REACHES, own storage	new	changed between	DFL-999
+another item behind it	element of the table	MF NOODOSLIDE	REACHES, own storage	new	count has only its VALUE	DFL-999
+another item behind it	item behind the table	MF NOODOSLIDE	REACHES, own storage	new	no change between	DFL-999
+another item behind it	item behind the table	MF NOODOSLIDE	REACHES, own storage	new	changed between	DFL-999
+another item behind it	item behind the table	MF NOODOSLIDE	REACHES, own storage	new	count has only its VALUE	DFL-999
+another item behind it	the whole group	MF NOODOSLIDE	REACHES, own storage	new	no change between	DFL-999
+another item behind it	the whole group	MF NOODOSLIDE	REACHES, own storage	new	changed between	DFL-999
+another item behind it	the whole group	MF NOODOSLIDE	REACHES, own storage	new	count has only its VALUE	DFL-999
+another item behind it	item before the table	MF NOODOSLIDE	REACHES, own storage	new	no change between	DFL-999
+another item behind it	item before the table	MF NOODOSLIDE	REACHES, own storage	new	changed between	DFL-999
+another item behind it	item before the table	MF NOODOSLIDE	REACHES, own storage	new	count has only its VALUE	DFL-999
+group with table and what follows	element of the table	MF NOODOSLIDE	REACHES, own storage	new	no change between	DFL-999
+group with table and what follows	element of the table	MF NOODOSLIDE	REACHES, own storage	new	changed between	DFL-999
+group with table and what follows	element of the table	MF NOODOSLIDE	REACHES, own storage	new	count has only its VALUE	DFL-999
+group with table and what follows	item behind the table	MF NOODOSLIDE	REACHES, own storage	new	no change between	DFL-999
+group with table and what follows	item behind the table	MF NOODOSLIDE	REACHES, own storage	new	changed between	DFL-999
+group with table and what follows	item behind the table	MF NOODOSLIDE	REACHES, own storage	new	count has only its VALUE	DFL-999
+group with table and what follows	the whole group	MF NOODOSLIDE	REACHES, own storage	new	no change between	DFL-999
+group with table and what follows	the whole group	MF NOODOSLIDE	REACHES, own storage	new	changed between	DFL-999
+group with table and what follows	the whole group	MF NOODOSLIDE	REACHES, own storage	new	count has only its VALUE	DFL-999
+group with table and what follows	item before the table	MF NOODOSLIDE	REACHES, own storage	new	no change between	DFL-999
+group with table and what follows	item before the table	MF NOODOSLIDE	REACHES, own storage	new	changed between	DFL-999
+group with table and what follows	item before the table	MF NOODOSLIDE	REACHES, own storage	new	count has only its VALUE	DFL-999
+item before the table	element of the table	MF NOODOSLIDE	REACHES, own storage	new	no change between	DFL-999
+item before the table	element of the table	MF NOODOSLIDE	REACHES, own storage	new	changed between	DFL-999
+item before the table	element of the table	MF NOODOSLIDE	REACHES, own storage	new	count has only its VALUE	DFL-999
+item before the table	item behind the table	MF NOODOSLIDE	REACHES, own storage	new	no change between	DFL-999
+item before the table	item behind the table	MF NOODOSLIDE	REACHES, own storage	new	changed between	DFL-999
+item before the table	item behind the table	MF NOODOSLIDE	REACHES, own storage	new	count has only its VALUE	DFL-999
+item before the table	the whole group	MF NOODOSLIDE	REACHES, own storage	new	no change between	DFL-999
+item before the table	the whole group	MF NOODOSLIDE	REACHES, own storage	new	changed between	DFL-999
+item before the table	the whole group	MF NOODOSLIDE	REACHES, own storage	new	count has only its VALUE	DFL-999
+item before the table	item before the table	MF NOODOSLIDE	REACHES, own storage	new	no change between	DFL-999
+item before the table	item before the table	MF NOODOSLIDE	REACHES, own storage	new	changed between	DFL-999
+item before the table	item before the table	MF NOODOSLIDE	REACHES, own storage	new	count has only its VALUE	DFL-999
+element of the table	element of the table	MF NOODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	no change between	DFL-999
+element of the table	element of the table	MF NOODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	changed between	DFL-999
+element of the table	element of the table	MF NOODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	count has only its VALUE	DFL-999
+element of the table	item behind the table	MF NOODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	no change between	DFL-999
+element of the table	item behind the table	MF NOODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	changed between	DFL-999
+element of the table	item behind the table	MF NOODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	count has only its VALUE	DFL-999
+element of the table	the whole group	MF NOODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	no change between	DFL-999
+element of the table	the whole group	MF NOODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	changed between	DFL-999
+element of the table	the whole group	MF NOODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	count has only its VALUE	DFL-999
+element of the table	item before the table	MF NOODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	no change between	DFL-999
+element of the table	item before the table	MF NOODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	changed between	DFL-999
+element of the table	item before the table	MF NOODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	count has only its VALUE	DFL-999
+item behind the table, the same item	element of the table	MF NOODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	no change between	DFL-999
+item behind the table, the same item	element of the table	MF NOODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	changed between	DFL-999
+item behind the table, the same item	element of the table	MF NOODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	count has only its VALUE	DFL-999
+item behind the table, the same item	item behind the table	MF NOODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	no change between	DFL-999
+item behind the table, the same item	item behind the table	MF NOODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	changed between	DFL-999
+item behind the table, the same item	item behind the table	MF NOODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	count has only its VALUE	DFL-999
+item behind the table, the same item	the whole group	MF NOODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	no change between	DFL-999
+item behind the table, the same item	the whole group	MF NOODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	changed between	DFL-999
+item behind the table, the same item	the whole group	MF NOODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	count has only its VALUE	DFL-999
+item behind the table, the same item	item before the table	MF NOODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	no change between	DFL-999
+item behind the table, the same item	item before the table	MF NOODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	changed between	DFL-999
+item behind the table, the same item	item before the table	MF NOODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	count has only its VALUE	DFL-999
+another item behind it	element of the table	MF NOODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	no change between	DFL-999
+another item behind it	element of the table	MF NOODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	changed between	DFL-999
+another item behind it	element of the table	MF NOODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	count has only its VALUE	DFL-999
+another item behind it	item behind the table	MF NOODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	no change between	DFL-999
+another item behind it	item behind the table	MF NOODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	changed between	DFL-999
+another item behind it	item behind the table	MF NOODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	count has only its VALUE	DFL-999
+another item behind it	the whole group	MF NOODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	no change between	DFL-999
+another item behind it	the whole group	MF NOODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	changed between	DFL-999
+another item behind it	the whole group	MF NOODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	count has only its VALUE	DFL-999
+another item behind it	item before the table	MF NOODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	no change between	DFL-999
+another item behind it	item before the table	MF NOODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	changed between	DFL-999
+another item behind it	item before the table	MF NOODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	count has only its VALUE	DFL-999
+group with table and what follows	element of the table	MF NOODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	no change between	DFL-999
+group with table and what follows	element of the table	MF NOODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	changed between	DFL-999
+group with table and what follows	element of the table	MF NOODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	count has only its VALUE	DFL-999
+group with table and what follows	item behind the table	MF NOODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	no change between	DFL-999
+group with table and what follows	item behind the table	MF NOODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	changed between	DFL-999
+group with table and what follows	item behind the table	MF NOODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	count has only its VALUE	DFL-999
+group with table and what follows	the whole group	MF NOODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	no change between	DFL-999
+group with table and what follows	the whole group	MF NOODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	changed between	DFL-999
+group with table and what follows	the whole group	MF NOODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	count has only its VALUE	DFL-999
+group with table and what follows	item before the table	MF NOODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	no change between	DFL-999
+group with table and what follows	item before the table	MF NOODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	changed between	DFL-999
+group with table and what follows	item before the table	MF NOODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	count has only its VALUE	DFL-999
+item before the table	element of the table	MF NOODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	no change between	DFL-999
+item before the table	element of the table	MF NOODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	changed between	DFL-999
+item before the table	element of the table	MF NOODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	count has only its VALUE	DFL-999
+item before the table	item behind the table	MF NOODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	no change between	DFL-999
+item before the table	item behind the table	MF NOODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	changed between	DFL-999
+item before the table	item behind the table	MF NOODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	count has only its VALUE	DFL-999
+item before the table	the whole group	MF NOODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	no change between	DFL-999
+item before the table	the whole group	MF NOODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	changed between	DFL-999
+item before the table	the whole group	MF NOODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	count has only its VALUE	DFL-999
+item before the table	item before the table	MF NOODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	no change between	DFL-999
+item before the table	item before the table	MF NOODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	changed between	DFL-999
+item before the table	item before the table	MF NOODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	count has only its VALUE	DFL-999
+element of the table	element of the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, own storage	new	no change between	DFL-997, DFL-1007
+element of the table	element of the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, own storage	new	changed between	DFL-995: neither moves, as before; DFL-1006 if the elements do, DFL-1007
+element of the table	element of the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, own storage	new	count has only its VALUE	DFL-998, DFL-1007
+element of the table	item behind the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, own storage	new	no change between	DFL-997, DFL-1007
+element of the table	item behind the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, own storage	new	changed between	DFL-993, DFL-994, DFL-1007
+element of the table	item behind the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, own storage	new	count has only its VALUE	DFL-998, DFL-1007
+element of the table	the whole group	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, own storage	new	no change between	DFL-997, DFL-1007
+element of the table	the whole group	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, own storage	new	changed between	DFL-1010, DFL-1007
+element of the table	the whole group	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, own storage	new	count has only its VALUE	DFL-998, DFL-1007
+element of the table	item before the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, own storage	new	no change between	DFL-995: rooms do not meet, DFL-1007
+element of the table	item before the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, own storage	new	changed between	DFL-995: rooms do not meet, DFL-1007
+element of the table	item before the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, own storage	new	count has only its VALUE	DFL-995: rooms do not meet, DFL-1007
+item behind the table, the same item	element of the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, own storage	new	no change between	DFL-997, DFL-1007
+item behind the table, the same item	element of the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, own storage	new	changed between	DFL-995, DFL-1007
+item behind the table, the same item	element of the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, own storage	new	count has only its VALUE	DFL-998, DFL-1007
+item behind the table, the same item	item behind the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, own storage	new	no change between	DFL-997, DFL-1007
+item behind the table, the same item	item behind the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, own storage	new	changed between	DFL-996, DFL-1007
+item behind the table, the same item	item behind the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, own storage	new	count has only its VALUE	DFL-998, DFL-1007
+item behind the table, the same item	the whole group	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, own storage	new	no change between	DFL-997, DFL-1007
+item behind the table, the same item	the whole group	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, own storage	new	changed between	DFL-1010, DFL-1007
+item behind the table, the same item	the whole group	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, own storage	new	count has only its VALUE	DFL-998, DFL-1007
+item behind the table, the same item	item before the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, own storage	new	no change between	DFL-995: rooms do not meet, DFL-1007
+item behind the table, the same item	item before the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, own storage	new	changed between	DFL-995: rooms do not meet, DFL-1007
+item behind the table, the same item	item before the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, own storage	new	count has only its VALUE	DFL-995: rooms do not meet, DFL-1007
+another item behind it	element of the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, own storage	new	no change between	DFL-997, DFL-1007
+another item behind it	element of the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, own storage	new	changed between	DFL-995, DFL-1007
+another item behind it	element of the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, own storage	new	count has only its VALUE	DFL-998, DFL-1007
+another item behind it	item behind the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, own storage	new	no change between	DFL-997, DFL-1007
+another item behind it	item behind the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, own storage	new	changed between	DFL-1000, DFL-1007
+another item behind it	item behind the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, own storage	new	count has only its VALUE	DFL-998, DFL-1007
+another item behind it	the whole group	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, own storage	new	no change between	DFL-997, DFL-1007
+another item behind it	the whole group	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, own storage	new	changed between	DFL-1010, DFL-1007
+another item behind it	the whole group	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, own storage	new	count has only its VALUE	DFL-998, DFL-1007
+another item behind it	item before the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, own storage	new	no change between	DFL-995: rooms do not meet, DFL-1007
+another item behind it	item before the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, own storage	new	changed between	DFL-995: rooms do not meet, DFL-1007
+another item behind it	item before the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, own storage	new	count has only its VALUE	DFL-995: rooms do not meet, DFL-1007
+group with table and what follows	element of the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, own storage	new	no change between	DFL-997, DFL-1007
+group with table and what follows	element of the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, own storage	new	changed between	DFL-1002, DFL-1007
+group with table and what follows	element of the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, own storage	new	count has only its VALUE	DFL-998, DFL-1007
+group with table and what follows	item behind the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, own storage	new	no change between	DFL-997, DFL-1007
+group with table and what follows	item behind the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, own storage	new	changed between	DFL-1002, DFL-1007
+group with table and what follows	item behind the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, own storage	new	count has only its VALUE	DFL-998, DFL-1007
+group with table and what follows	the whole group	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, own storage	new	no change between	DFL-997, DFL-1007
+group with table and what follows	the whole group	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, own storage	new	changed between	DFL-1002, DFL-1007
+group with table and what follows	the whole group	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, own storage	new	count has only its VALUE	DFL-998, DFL-1007
+group with table and what follows	item before the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, own storage	new	no change between	DFL-995: rooms do not meet, DFL-1007
+group with table and what follows	item before the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, own storage	new	changed between	DFL-995: rooms do not meet, DFL-1007
+group with table and what follows	item before the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, own storage	new	count has only its VALUE	DFL-995: rooms do not meet, DFL-1007
+item before the table	element of the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, own storage	new	no change between	DFL-995: rooms do not meet, DFL-1007
+item before the table	element of the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, own storage	new	changed between	DFL-995: rooms do not meet, DFL-1007
+item before the table	element of the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, own storage	new	count has only its VALUE	DFL-995: rooms do not meet, DFL-1007
+item before the table	item behind the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, own storage	new	no change between	DFL-995: rooms do not meet, DFL-1007
+item before the table	item behind the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, own storage	new	changed between	DFL-995: rooms do not meet, DFL-1007
+item before the table	item behind the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, own storage	new	count has only its VALUE	DFL-995: rooms do not meet, DFL-1007
+item before the table	the whole group	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, own storage	new	no change between	DFL-995: rooms do not meet, DFL-1007
+item before the table	the whole group	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, own storage	new	changed between	DFL-995: rooms do not meet, DFL-1007
+item before the table	the whole group	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, own storage	new	count has only its VALUE	DFL-995: rooms do not meet, DFL-1007
+item before the table	item before the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, own storage	new	no change between	DFL-995: rooms do not meet, DFL-1007
+item before the table	item before the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, own storage	new	changed between	DFL-995: rooms do not meet, DFL-1007
+item before the table	item before the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, own storage	new	count has only its VALUE	DFL-995: rooms do not meet, DFL-1007
+element of the table	element of the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, GLOBAL or EXTERNAL	new	no change between	DFL-997, DFL-1007
+element of the table	element of the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, GLOBAL or EXTERNAL	new	changed between	DFL-995: neither moves, as before; DFL-1006 if the elements do, DFL-1007, DFL-1004
+element of the table	element of the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, GLOBAL or EXTERNAL	new	count has only its VALUE	DFL-998, DFL-1007
+element of the table	item behind the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, GLOBAL or EXTERNAL	new	no change between	DFL-997, DFL-1007
+element of the table	item behind the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, GLOBAL or EXTERNAL	new	changed between	DFL-993, DFL-994, DFL-1007, DFL-1004
+element of the table	item behind the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, GLOBAL or EXTERNAL	new	count has only its VALUE	DFL-998, DFL-1007
+element of the table	the whole group	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, GLOBAL or EXTERNAL	new	no change between	DFL-997, DFL-1007
+element of the table	the whole group	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, GLOBAL or EXTERNAL	new	changed between	DFL-1010, DFL-1007, DFL-1004
+element of the table	the whole group	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, GLOBAL or EXTERNAL	new	count has only its VALUE	DFL-998, DFL-1007
+element of the table	item before the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, GLOBAL or EXTERNAL	new	no change between	DFL-995: rooms do not meet, DFL-1007
+element of the table	item before the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, GLOBAL or EXTERNAL	new	changed between	DFL-995: rooms do not meet, DFL-1007, DFL-1004
+element of the table	item before the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, GLOBAL or EXTERNAL	new	count has only its VALUE	DFL-995: rooms do not meet, DFL-1007
+item behind the table, the same item	element of the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, GLOBAL or EXTERNAL	new	no change between	DFL-997, DFL-1007
+item behind the table, the same item	element of the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, GLOBAL or EXTERNAL	new	changed between	DFL-995, DFL-1007, DFL-1004
+item behind the table, the same item	element of the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, GLOBAL or EXTERNAL	new	count has only its VALUE	DFL-998, DFL-1007
+item behind the table, the same item	item behind the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, GLOBAL or EXTERNAL	new	no change between	DFL-997, DFL-1007
+item behind the table, the same item	item behind the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, GLOBAL or EXTERNAL	new	changed between	DFL-996, DFL-1007, DFL-1004
+item behind the table, the same item	item behind the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, GLOBAL or EXTERNAL	new	count has only its VALUE	DFL-998, DFL-1007
+item behind the table, the same item	the whole group	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, GLOBAL or EXTERNAL	new	no change between	DFL-997, DFL-1007
+item behind the table, the same item	the whole group	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, GLOBAL or EXTERNAL	new	changed between	DFL-1010, DFL-1007, DFL-1004
+item behind the table, the same item	the whole group	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, GLOBAL or EXTERNAL	new	count has only its VALUE	DFL-998, DFL-1007
+item behind the table, the same item	item before the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, GLOBAL or EXTERNAL	new	no change between	DFL-995: rooms do not meet, DFL-1007
+item behind the table, the same item	item before the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, GLOBAL or EXTERNAL	new	changed between	DFL-995: rooms do not meet, DFL-1007, DFL-1004
+item behind the table, the same item	item before the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, GLOBAL or EXTERNAL	new	count has only its VALUE	DFL-995: rooms do not meet, DFL-1007
+another item behind it	element of the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, GLOBAL or EXTERNAL	new	no change between	DFL-997, DFL-1007
+another item behind it	element of the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, GLOBAL or EXTERNAL	new	changed between	DFL-995, DFL-1007, DFL-1004
+another item behind it	element of the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, GLOBAL or EXTERNAL	new	count has only its VALUE	DFL-998, DFL-1007
+another item behind it	item behind the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, GLOBAL or EXTERNAL	new	no change between	DFL-997, DFL-1007
+another item behind it	item behind the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, GLOBAL or EXTERNAL	new	changed between	DFL-1000, DFL-1007, DFL-1004
+another item behind it	item behind the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, GLOBAL or EXTERNAL	new	count has only its VALUE	DFL-998, DFL-1007
+another item behind it	the whole group	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, GLOBAL or EXTERNAL	new	no change between	DFL-997, DFL-1007
+another item behind it	the whole group	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, GLOBAL or EXTERNAL	new	changed between	DFL-1010, DFL-1007, DFL-1004
+another item behind it	the whole group	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, GLOBAL or EXTERNAL	new	count has only its VALUE	DFL-998, DFL-1007
+another item behind it	item before the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, GLOBAL or EXTERNAL	new	no change between	DFL-995: rooms do not meet, DFL-1007
+another item behind it	item before the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, GLOBAL or EXTERNAL	new	changed between	DFL-995: rooms do not meet, DFL-1007, DFL-1004
+another item behind it	item before the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, GLOBAL or EXTERNAL	new	count has only its VALUE	DFL-995: rooms do not meet, DFL-1007
+group with table and what follows	element of the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, GLOBAL or EXTERNAL	new	no change between	DFL-997, DFL-1007
+group with table and what follows	element of the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, GLOBAL or EXTERNAL	new	changed between	DFL-1002, DFL-1007, DFL-1004
+group with table and what follows	element of the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, GLOBAL or EXTERNAL	new	count has only its VALUE	DFL-998, DFL-1007
+group with table and what follows	item behind the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, GLOBAL or EXTERNAL	new	no change between	DFL-997, DFL-1007
+group with table and what follows	item behind the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, GLOBAL or EXTERNAL	new	changed between	DFL-1002, DFL-1007, DFL-1004
+group with table and what follows	item behind the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, GLOBAL or EXTERNAL	new	count has only its VALUE	DFL-998, DFL-1007
+group with table and what follows	the whole group	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, GLOBAL or EXTERNAL	new	no change between	DFL-997, DFL-1007
+group with table and what follows	the whole group	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, GLOBAL or EXTERNAL	new	changed between	DFL-1002, DFL-1007, DFL-1004
+group with table and what follows	the whole group	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, GLOBAL or EXTERNAL	new	count has only its VALUE	DFL-998, DFL-1007
+group with table and what follows	item before the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, GLOBAL or EXTERNAL	new	no change between	DFL-995: rooms do not meet, DFL-1007
+group with table and what follows	item before the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, GLOBAL or EXTERNAL	new	changed between	DFL-995: rooms do not meet, DFL-1007, DFL-1004
+group with table and what follows	item before the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, GLOBAL or EXTERNAL	new	count has only its VALUE	DFL-995: rooms do not meet, DFL-1007
+item before the table	element of the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, GLOBAL or EXTERNAL	new	no change between	DFL-995: rooms do not meet, DFL-1007
+item before the table	element of the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, GLOBAL or EXTERNAL	new	changed between	DFL-995: rooms do not meet, DFL-1007, DFL-1004
+item before the table	element of the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, GLOBAL or EXTERNAL	new	count has only its VALUE	DFL-995: rooms do not meet, DFL-1007
+item before the table	item behind the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, GLOBAL or EXTERNAL	new	no change between	DFL-995: rooms do not meet, DFL-1007
+item before the table	item behind the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, GLOBAL or EXTERNAL	new	changed between	DFL-995: rooms do not meet, DFL-1007, DFL-1004
+item before the table	item behind the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, GLOBAL or EXTERNAL	new	count has only its VALUE	DFL-995: rooms do not meet, DFL-1007
+item before the table	the whole group	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, GLOBAL or EXTERNAL	new	no change between	DFL-995: rooms do not meet, DFL-1007
+item before the table	the whole group	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, GLOBAL or EXTERNAL	new	changed between	DFL-995: rooms do not meet, DFL-1007, DFL-1004
+item before the table	the whole group	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, GLOBAL or EXTERNAL	new	count has only its VALUE	DFL-995: rooms do not meet, DFL-1007
+item before the table	item before the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, GLOBAL or EXTERNAL	new	no change between	DFL-995: rooms do not meet, DFL-1007
+item before the table	item before the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, GLOBAL or EXTERNAL	new	changed between	DFL-995: rooms do not meet, DFL-1007, DFL-1004
+item before the table	item before the table	Fujitsu, Hitachi, RM, GC, ISO:1985	REACHES, GLOBAL or EXTERNAL	new	count has only its VALUE	DFL-995: rooms do not meet, DFL-1007
+the count is changed by	MOVE, arithmetic	IBM; MF ODOSLIDE	REACHES	new	missing	DFL-993
+the count is changed by	ACCEPT, READ, group, SET ADDRESS OF, CALL BY REFERENCE	IBM; MF ODOSLIDE	REACHES	new	missing	DFL-1003
+the count is changed by	PERFORM VARYING	IBM; MF ODOSLIDE	REACHES	new	missing	DFL-1001
+the count is changed by	a contained program	IBM; MF ODOSLIDE	REACHES	new	missing	DFL-1004, DFL-1005
+the count is changed by	between two calls	IBM; MF ODOSLIDE	REACHES	new	missing	DFL-1009
+the count is changed by	the same statement	IBM; MF ODOSLIDE	REACHES	new	missing	DFL-1008
+reader	check	IBM; MF ODOSLIDE	remarks	new	T is never used	DFL-1011
+reader	lint	IBM; MF ODOSLIDE	remarks	new	T is never used	DFL-1011
+reader	run, compiled, Java	IBM; MF ODOSLIDE	remarks	new	T is never used	none: nothing of the lowering changes
+SORT	INPUT PROCEDURE; RECORD VARYING of the file	MF	USES	new	any, or right	none: the phrase names no file with the clause
+SORT	INPUT PROCEDURE; RECORD VARYING of the file	IBM	USES	new	any, or right	none: the phrase names no file with the clause
+SORT	INPUT PROCEDURE; RECORD VARYING of the file	GC, RM, Fujitsu, Hitachi, ISO	USES	new	any, or right	none: the phrase names no file with the clause
+SORT	OUTPUT PROCEDURE; RECORD VARYING of the file	MF	USES	new	any, or right	none: the phrase names no file with the clause
+SORT	OUTPUT PROCEDURE; RECORD VARYING of the file	IBM	USES	new	any, or right	none: the phrase names no file with the clause
+SORT	OUTPUT PROCEDURE; RECORD VARYING of the file	GC, RM, Fujitsu, Hitachi, ISO	USES	new	any, or right	none: the phrase names no file with the clause
+SORT	INPUT PROCEDURE; RELATIVE KEY	MF	USES	new	any, or right	none: the phrase names no file with the clause
+SORT	INPUT PROCEDURE; RELATIVE KEY	IBM	USES	new	any, or right	none: the phrase names no file with the clause
+SORT	INPUT PROCEDURE; RELATIVE KEY	GC, RM, Fujitsu, Hitachi, ISO	USES	new	any, or right	none: the phrase names no file with the clause
+SORT	OUTPUT PROCEDURE; RELATIVE KEY	MF	USES	new	any, or right	none: the phrase names no file with the clause
+SORT	OUTPUT PROCEDURE; RELATIVE KEY	IBM	USES	new	any, or right	none: the phrase names no file with the clause
+SORT	OUTPUT PROCEDURE; RELATIVE KEY	GC, RM, Fujitsu, Hitachi, ISO	USES	new	any, or right	none: the phrase names no file with the clause
+SORT	INPUT PROCEDURE; RECORD KEY, ALTERNATE	MF	USES	new	any, or right	none: the phrase names no file with the clause
+SORT	INPUT PROCEDURE; RECORD KEY, ALTERNATE	IBM	USES	new	any, or right	none: the phrase names no file with the clause
+SORT	INPUT PROCEDURE; RECORD KEY, ALTERNATE	GC, RM, Fujitsu, Hitachi, ISO	USES	new	any, or right	none: the phrase names no file with the clause
+SORT	OUTPUT PROCEDURE; RECORD KEY, ALTERNATE	MF	USES	new	any, or right	none: the phrase names no file with the clause
+SORT	OUTPUT PROCEDURE; RECORD KEY, ALTERNATE	IBM	USES	new	any, or right	none: the phrase names no file with the clause
+SORT	OUTPUT PROCEDURE; RECORD KEY, ALTERNATE	GC, RM, Fujitsu, Hitachi, ISO	USES	new	any, or right	none: the phrase names no file with the clause
+SORT	INPUT PROCEDURE; LINAGE	MF	USES	new	any, or right	none: the phrase names no file with the clause
+SORT	INPUT PROCEDURE; LINAGE	IBM	USES	new	any, or right	none: the phrase names no file with the clause
+SORT	INPUT PROCEDURE; LINAGE	GC, RM, Fujitsu, Hitachi, ISO	USES	new	any, or right	none: the phrase names no file with the clause
+SORT	OUTPUT PROCEDURE; LINAGE	MF	USES	new	any, or right	none: the phrase names no file with the clause
+SORT	OUTPUT PROCEDURE; LINAGE	IBM	USES	new	any, or right	none: the phrase names no file with the clause
+SORT	OUTPUT PROCEDURE; LINAGE	GC, RM, Fujitsu, Hitachi, ISO	USES	new	any, or right	none: the phrase names no file with the clause
+MERGE	INPUT PROCEDURE; RECORD VARYING of the SD	MF	USES	new	any, or right	none: MERGE has no INPUT PROCEDURE (HRLHLHPDFA01)
+MERGE	INPUT PROCEDURE; RECORD VARYING of the SD	IBM	USES	new	any, or right	none: MERGE has no INPUT PROCEDURE (HRLHLHPDFA01)
+MERGE	INPUT PROCEDURE; RECORD VARYING of the SD	GC, RM, Fujitsu, Hitachi, ISO	USES	new	any, or right	none: MERGE has no INPUT PROCEDURE (HRLHLHPDFA01)
+MERGE	INPUT PROCEDURE; RECORD VARYING of the file	MF	USES	new	any, or right	none: MERGE has no INPUT PROCEDURE (HRLHLHPDFA01)
+MERGE	INPUT PROCEDURE; RECORD VARYING of the file	IBM	USES	new	any, or right	none: MERGE has no INPUT PROCEDURE (HRLHLHPDFA01)
+MERGE	INPUT PROCEDURE; RECORD VARYING of the file	GC, RM, Fujitsu, Hitachi, ISO	USES	new	any, or right	none: MERGE has no INPUT PROCEDURE (HRLHLHPDFA01)
+MERGE	OUTPUT PROCEDURE; RECORD VARYING of the file	MF	USES	new	any, or right	none: the phrase names no file with the clause
+MERGE	OUTPUT PROCEDURE; RECORD VARYING of the file	IBM	USES	new	any, or right	none: the phrase names no file with the clause
+MERGE	OUTPUT PROCEDURE; RECORD VARYING of the file	GC, RM, Fujitsu, Hitachi, ISO	USES	new	any, or right	none: the phrase names no file with the clause
+MERGE	INPUT PROCEDURE; RELATIVE KEY	MF	USES	new	any, or right	none: MERGE has no INPUT PROCEDURE (HRLHLHPDFA01)
+MERGE	INPUT PROCEDURE; RELATIVE KEY	IBM	USES	new	any, or right	none: MERGE has no INPUT PROCEDURE (HRLHLHPDFA01)
+MERGE	INPUT PROCEDURE; RELATIVE KEY	GC, RM, Fujitsu, Hitachi, ISO	USES	new	any, or right	none: MERGE has no INPUT PROCEDURE (HRLHLHPDFA01)
+MERGE	OUTPUT PROCEDURE; RELATIVE KEY	MF	USES	new	any, or right	none: the phrase names no file with the clause
+MERGE	OUTPUT PROCEDURE; RELATIVE KEY	IBM	USES	new	any, or right	none: the phrase names no file with the clause
+MERGE	OUTPUT PROCEDURE; RELATIVE KEY	GC, RM, Fujitsu, Hitachi, ISO	USES	new	any, or right	none: the phrase names no file with the clause
+MERGE	INPUT PROCEDURE; RECORD KEY, ALTERNATE	MF	USES	new	any, or right	none: MERGE has no INPUT PROCEDURE (HRLHLHPDFA01)
+MERGE	INPUT PROCEDURE; RECORD KEY, ALTERNATE	IBM	USES	new	any, or right	none: MERGE has no INPUT PROCEDURE (HRLHLHPDFA01)
+MERGE	INPUT PROCEDURE; RECORD KEY, ALTERNATE	GC, RM, Fujitsu, Hitachi, ISO	USES	new	any, or right	none: MERGE has no INPUT PROCEDURE (HRLHLHPDFA01)
+MERGE	OUTPUT PROCEDURE; RECORD KEY, ALTERNATE	MF	USES	new	any, or right	none: the phrase names no file with the clause
+MERGE	OUTPUT PROCEDURE; RECORD KEY, ALTERNATE	IBM	USES	new	any, or right	none: the phrase names no file with the clause
+MERGE	OUTPUT PROCEDURE; RECORD KEY, ALTERNATE	GC, RM, Fujitsu, Hitachi, ISO	USES	new	any, or right	none: the phrase names no file with the clause
+MERGE	INPUT PROCEDURE; LINAGE	MF	USES	new	any, or right	none: MERGE has no INPUT PROCEDURE (HRLHLHPDFA01)
+MERGE	INPUT PROCEDURE; LINAGE	IBM	USES	new	any, or right	none: MERGE has no INPUT PROCEDURE (HRLHLHPDFA01)
+MERGE	INPUT PROCEDURE; LINAGE	GC, RM, Fujitsu, Hitachi, ISO	USES	new	any, or right	none: MERGE has no INPUT PROCEDURE (HRLHLHPDFA01)
+MERGE	OUTPUT PROCEDURE; LINAGE	MF	USES	new	any, or right	none: the phrase names no file with the clause
+MERGE	OUTPUT PROCEDURE; LINAGE	IBM	USES	new	any, or right	none: the phrase names no file with the clause
+MERGE	OUTPUT PROCEDURE; LINAGE	GC, RM, Fujitsu, Hitachi, ISO	USES	new	any, or right	none: the phrase names no file with the clause
+MOVE, SET, INITIALIZE, arithmetic	one statement: write, then count	IBM; MF ODOSLIDE	REACHES, own storage	new	not tried before the return	DFL-1028, DFL-1039
+MOVE, SET, INITIALIZE, arithmetic	one statement: write, then count	IBM; MF ODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	not tried before the return	DFL-1028, DFL-1039, DFL-1041
+MOVE, SET, INITIALIZE, arithmetic	one statement: count, then write	IBM; MF ODOSLIDE	REACHES, own storage	new	not tried before the return	DFL-1035
+MOVE, SET, INITIALIZE, arithmetic	one statement: count, then write	IBM; MF ODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	not tried before the return	DFL-1035, DFL-1041
+arithmetic	one statement: count, then update read	IBM; MF ODOSLIDE	REACHES, own storage	new	not tried before the return	DFL-1008
+arithmetic	one statement: count, then update read	IBM; MF ODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	not tried before the return	DFL-1008, DFL-1041
+arithmetic	one statement: update read, then count	IBM; MF ODOSLIDE	REACHES, own storage	new	not tried before the return	DFL-1040
+arithmetic	one statement: update read, then count	IBM; MF ODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	not tried before the return	DFL-1040, DFL-1041
+MOVE	one statement: sender read, then count and another receiver	IBM; MF ODOSLIDE	REACHES, own storage	new	not tried before the return	DFL-1030
+MOVE	one statement: sender read, then count and another receiver	IBM; MF ODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	not tried before the return	DFL-1030, DFL-1041
+CALL BY REFERENCE	one statement: item, count	IBM; MF ODOSLIDE	REACHES, own storage	new	not tried before the return	DFL-1036
+CALL BY REFERENCE	one statement: item, count	IBM; MF ODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	not tried before the return	DFL-1036, DFL-1041
+CALL BY REFERENCE	one statement: count, item	IBM; MF ODOSLIDE	REACHES, own storage	new	not tried before the return	DFL-1037
+CALL BY REFERENCE	one statement: count, item	IBM; MF ODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	not tried before the return	DFL-1037, DFL-1041
+UNSTRING, READ INTO, others	one statement: item and count	IBM; MF ODOSLIDE	REACHES, own storage	new	not tried before the return	DFL-1038
+UNSTRING, READ INTO, others	one statement: item and count	IBM; MF ODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	not tried before the return	DFL-1038, DFL-1041
+the count which changes is that	of the table before the item	IBM; MF ODOSLIDE	REACHES	new	not tried before the return	DFL-993
+the count which changes is that	of a table behind both items	IBM; MF ODOSLIDE	REACHES	new	not tried before the return	DFL-1029
+the count which changes is that	of both tables before TAIL2	IBM; MF ODOSLIDE	REACHES	new	not tried before the return	DFL-1029
+the count which changes is that	of a table in another record of the FD	IBM; MF ODOSLIDE	REACHES	new	not tried before the return	DFL-1029
+a large record	300 items, 3000 writes	all	time and memory	new	not tried before the return	DFL-1031
+SEARCH VARYING	after its own change: WHEN read again	IBM; MF ODOSLIDE	REACHES, own storage	new	not tried before the return	DFL-1042
+SEARCH VARYING	after its own change: WHEN read again	IBM; MF ODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	not tried before the return	DFL-1042, DFL-1041
+SEARCH ALL	after its own change: WHEN	IBM; MF ODOSLIDE	REACHES, own storage	new	not tried before the return	none: it sets an index, which is no count
+SEARCH ALL	after its own change: WHEN	IBM; MF ODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	not tried before the return	none: it sets an index, which is no count
+MOVE, ADD, SUBTRACT CORRESPONDING	after its own change: receivers	IBM; MF ODOSLIDE	REACHES, own storage	new	not tried before the return	DFL-1043
+MOVE, ADD, SUBTRACT CORRESPONDING	after its own change: receivers	IBM; MF ODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	not tried before the return	DFL-1043, DFL-1041
+MOVE, ADD, SUBTRACT CORRESPONDING	after its own change: sender of a later pair	IBM; MF ODOSLIDE	REACHES, own storage	new	not tried before the return	DFL-1047
+MOVE, ADD, SUBTRACT CORRESPONDING	after its own change: sender of a later pair	IBM; MF ODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	not tried before the return	DFL-1047, DFL-1041
+INSPECT TALLYING REPLACING	after its own change: the item for the second part	IBM; MF ODOSLIDE	REACHES, own storage	new	not tried before the return	DFL-1044
+INSPECT TALLYING REPLACING	after its own change: the item for the second part	IBM; MF ODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	not tried before the return	DFL-1044, DFL-1041
+PERFORM VARYING	after its own change: FROM and BY after AFTER	IBM; MF ODOSLIDE	REACHES, own storage	new	not tried before the return	DFL-1045
+PERFORM VARYING	after its own change: FROM and BY after AFTER	IBM; MF ODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	not tried before the return	DFL-1045, DFL-1041
+PERFORM VARYING	after its own change: UNTIL; what a round adds	IBM; MF ODOSLIDE	REACHES, own storage	new	not tried before the return	DFL-1001: nodes of their own
+PERFORM VARYING	after its own change: UNTIL; what a round adds	IBM; MF ODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	not tried before the return	DFL-1001: nodes of their own, DFL-1041
+INITIALIZE REPLACING	after its own change: the value for a later receiver	IBM; MF ODOSLIDE	REACHES, own storage	new	not tried before the return	DFL-1046
+INITIALIZE REPLACING	after its own change: the value for a later receiver	IBM; MF ODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	not tried before the return	DFL-1046, DFL-1041
+STRING, UNSTRING	after its own change: POINTER, COUNT, TALLYING, a target; what comes behind	IBM; MF ODOSLIDE	REACHES, own storage	new	not tried before the return	DFL-1048
+STRING, UNSTRING	after its own change: POINTER, COUNT, TALLYING, a target; what comes behind	IBM; MF ODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	not tried before the return	DFL-1048, DFL-1041
+MOVE, COMPUTE, CALL, WRITE FROM	after its own change: what is sent once	IBM; MF ODOSLIDE	REACHES, own storage	new	not tried before the return	DFL-1030, DFL-1049
+MOVE, COMPUTE, CALL, WRITE FROM	after its own change: what is sent once	IBM; MF ODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	not tried before the return	DFL-1030, DFL-1049, DFL-1041
+each other statement	after its own change: a read of its own	IBM; MF ODOSLIDE	REACHES, own storage	new	not tried before the return	DFL-1048: both sets, as nothing names it
+each other statement	after its own change: a read of its own	IBM; MF ODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	not tried before the return	DFL-1048: both sets, as nothing names it, DFL-1041
+CALL	USING A RETURNING R; header COPY of a missing copybook	MF; RM; IBM; GC; FUJITSU; HITACHI; ISO:1985; ILE, ACU, TANDEM with MF rules	PASSES, unknown, check	new	nothing told	RIF-079
+CALL	USING A; RETURNING R; none; a literal; header COPY missing	MF; RM; IBM; GC; FUJITSU; HITACHI; ISO:1985; ILE, ACU, TANDEM with MF rules	PASSES, unknown, check	new	nothing told	RIF-080
+CALL	header USING P COPY missing; USING COPY missing	MF; RM; IBM; GC; FUJITSU; HITACHI; ISO:1985; ILE, ACU, TANDEM with MF rules	PASSES, unknown	new	nothing told	RIF-081
+CALL	header USING P RETURNING COPY missing	MF; RM; IBM; GC; FUJITSU; HITACHI; ISO:1985; ILE, ACU, TANDEM with MF rules	parse	new	incomplete parse, status 1; not-found	none: the source is not read, and check says so (older-trials.log, B)
+CALL	ENTRY with USING, header COPY missing	MF; IBM	PASSES	new	A and P joined	RIF-082
+CALL	two programs of the name, one missing header; a contained one	RM; IBM	PASSES, unknown	new	only the whole one joined; nothing told	RIF-083
+LINK	COMMAREA(A); header COPY missing	IBM	PASSES, unknown	new	nothing told	RIF-084
+CALL	the copybook appears	IBM; RM	PASSES, unknown	--base	not tried	RIF-085
+GOBACK, EXIT PROGRAM	RETURN-CODE; header RETURNING, USING and GIVING in either order, GIVING alone	RM	USES, REACHES	new	no read, but with GIVING alone	RIF-086
+GOBACK, EXIT PROGRAM	RETURN-CODE; header GIVING alone	IBM; FUJITSU; HITACHI	USES, REACHES	new	read	RIF-087
+GOBACK, EXIT PROGRAM	RETURN-CODE; header RETURNING	IBM; FUJITSU; HITACHI; MF; ILE	USES, REACHES	new	no read	none: right today, tried (rule-against-rows.log)
+STOP RUN	RETURN-CODE; each header	MF; RM; IBM; GC; FUJITSU; HITACHI; ISO:1985; ILE, ACU, TANDEM with MF rules	USES, REACHES	new	read	RIF-088
+GOBACK, EXIT PROGRAM	RETURN-CODE; header RETURNING or GIVING	GC; ISO:1985; ACU, TANDEM with MF rules	USES, REACHES	new	no read; with GIVING alone read in GC and ISO:1985	RIF-089
+end of the program; GOBACK after a CALL	hands_on_return_code; each header	MF; RM; IBM; GC; FUJITSU; HITACHI; ISO:1985; ILE, ACU, TANDEM with MF rules	property	new	as the read	RIF-090
+CALL	RETURNING or GIVING on both sides, with and without USING	ILE, ACU, TANDEM with MF rules	PASSES, unknown	new	both ways	RIF-091
+next call	header RETURNING alone, GIVING alone, USING, none, COPY missing	MF; RM; IBM; GC; FUJITSU; HITACHI; ISO:1985; ILE, ACU, TANDEM with MF rules	next-call, REACHES	new	next-call with RETURNING alone in RM, IBM, GC, FUJITSU, HITACHI, ISO:1985	RIF-092, RIF-098
+CALL	GIVING R; header GIVING Q	MF; RM; IBM; GC; FUJITSU; HITACHI; ISO:1985; ILE, ACU, TANDEM with MF rules	check, PASSES	new	false problem, status 1, not in MF, ILE, ACU, TANDEM	RIF-093
+CALL	no phrase; header GIVING Q	MF; RM; IBM; GC; FUJITSU; HITACHI; ISO:1985; ILE, ACU, TANDEM with MF rules	check, PASSES	new	false problem, status 1, not in MF, ILE, ACU, TANDEM	RIF-094
+CALL	RETURNING R; header RETURNING an item of WORKING-STORAGE	MF; RM; IBM; GC; FUJITSU; HITACHI; ISO:1985; ILE, ACU, TANDEM with MF rules	PASSES, unknown, check	new	nothing told	RIF-095
+CALL	ENTRY "E" COPY missing	MF; IBM	check, unknown	new	CAL002, false	RIF-096
+CALL	CALL "SUB" USING COPY missing	MF; RM; IBM; GC	unknown	new	nothing told	RIF-097
+CALL	USING A; header written by the translator of CICS; USING ANY; USING P REPEATED	IBM; MF	PASSES, unknown	new	nothing told	RIF-099
+CALL	RETURNING or GIVING on both sides	ISO:2002; ISO:2014; ISO:2023 with IBM rules	PASSES, unknown	new	one PASSES from program to CALL	RIF-053, 105
+CALL	RETURNING or GIVING on both sides	ISO:2002; ISO:2014; ISO:2023 with MF rules	PASSES, unknown	new	one PASSES from program to CALL	RIF-104
+CALL	CALL USING A RETURNING R; header COPY missing	ISO:2002; ISO:2014; ISO:2023 with IBM rules	PASSES, unknown, check	new	no PASSES; parameter once; missing copybook alone	RIF-079
+CALL	CALL with phrase, header without; GIVING Q alone; header RETURNING; GOBACK; STOP RUN	ISO:2002; ISO:2014; ISO:2023 with IBM rules	PASSES, unknown, check, USES, REACHES	new	as IBM: parameter; CAL002 status 0; no next-call; GOBACK no read; STOP RUN read	RIF-059, 066, 086, 087, 088, 092, 093, 094
+CALL	source IBM, ILE, Fujitsu, Hitachi with MF rules standing in	PASSES, unknown, check	new	one PASSES to CALL; parameter; CAL002 status 0; no next-call	RIF-104
+CALL	source ACU, TANDEM with IBM rules standing in	PASSES, unknown, check, USES, REACHES	new	none and parameter; CAL002 status 0; GOBACK reads RETURN-CODE	RIF-105
+CALL	dialect ibm rules MF; syntax IBM rules MF	PASSES, unknown, check	new	MF as before; syntax IBM: Back one PASSES	RIF-106
+LINK, XCTL	COMMAREA(A); header COPY missing	IBM	PASSES, unknown	new	no PASSES; parameter	RIF-084, 100
+LINK, XCTL	no COMMAREA; header COPY missing	IBM	PASSES, unknown	new	nothing told	RIF-101
+CALL	USING BY CONTENT A; USING OMITTED; USING A OMITTED; header COPY missing	IBM; MF	PASSES, unknown	new	parameter for BY CONTENT A and A OMITTED; nothing for OMITTED	RIF-102
+ENTRY	ENTRY "E" USING P GIVING Q (Q in WORKING-STORAGE); CALL "E" USING A, GIVING R, RETURNING R	RM	PASSES, unknown, check	new	PASSES A/P both ways; no result PASSES; parameter for result calls; check silent	RIF-103
+ENTRY	ENTRY "E" GIVING Q (Q in WORKING-STORAGE); CALL "E" USING A, GIVING R, RETURNING R	RM	PASSES, unknown, check	new	no PASSES; check CAL002 "E has only 0 parameters, but gets 1 argument" status 0; parameter for result calls on branch (main missing parameter)	RIF-108
+GOBACK, EXIT PROGRAM	RETURN-CODE; header RETURNING, USING and GIVING; rules MF or IBM standing for RM, GC, ISO:1985	USES, REACHES	new	read	RIF-086
+GOBACK, EXIT PROGRAM	RETURN-CODE; header GIVING alone; rules MF or IBM standing for RM, GC, ISO:1985, ACU, TANDEM	USES, REACHES	new	read	RIF-089
+CALL, GOBACK	STOP RUN reads RETURN-CODE; ISO:2002; ISO:2014; ISO:2023 rules IBM	USES, REACHES	new	read	RIF-088
+CALL	ILE with rules IBM: RETURNING or GIVING on both sides, CALL GIVING R, GIVING Q alone, header RETURNING, GOBACK	PASSES, unknown, check, USES, REACHES	new	Back one PASSES; CALL GIVING R Q to R back and check says nothing status 0 (older no PASSES, check not given status 1); GIVING CAL002 status 0; no next-call; GOBACK GIVING-alone no read	RIF-053, 055, 059, 066, 087, 092, 093, 094
+CALL	ISO:2002; ISO:2014; ISO:2023 with rules MF: CALL GIVING R, CALL with phrase and header without it, GIVING Q alone, header RETURNING, GOBACK	PASSES, unknown, check, USES, REACHES	new	Back one PASSES; CALL GIVING R Q to R back, check says nothing status 0; GIVING CAL002 status 0; header RETURNING no next-call; GOBACK no read	RIF-055, 066, 091, 093, 094
+CALL	MF source with rules IBM and syntax MF: both sides, GIVING alone CALL USING A, CALL GIVING R, CALL with phrase header without, header RETURNING, GOBACK	PASSES, unknown, check, USES, REACHES	new	Storage but returning absent: parameter; GIVING CAL002 status 0; CALL GIVING R parameter check status 0; no next-call; GOBACK no read (older as IBM)	RIF-107
+CALL	MF source with rules GC/RM and syntax MF: the same combinations	PASSES, unknown, check, USES, REACHES	new	same as RIF-107 (Storage with returning absent)	RIF-107

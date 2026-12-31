@@ -132,3 +132,39 @@
 - `IBM`、`ISO:1985`、`MF` で、文が変える添字、位置、長さの項目が、`PICTURE` に `P` を持つか、18 桁を超える場合。
 
 **2 つのパラメータは別々の項目とみなします。** `CALL` が両方に同じ項目を渡すと、上の `GC` と `RM` の拒否はそれを見つけられず、結果がコンパイラと異なることがあります。パラメータごとに別の項目を渡してください。
+
+## 存在しない作用対象
+
+**`STRING` と `UNSTRING` は、存在しない作用対象に達したときだけ止まります。** 範囲外の添字、部分参照、繰り返し回数と、アドレスのない `LINKAGE SECTION` の項目がこれに当たります。文が達しないのは次のものです。
+
+- `STRING` のあふれの後の送り出し項目と区切り。`POINTER` が受け取り側の中にないときは、すべての送り出し項目と区切り。
+- `UNSTRING` で、入れる部分が残っていない受け取り側と、その `DELIMITER IN` と `COUNT IN`。
+- `POINTER` がテキストの中にないときの、`UNSTRING` の区切り、受け取り側、`TALLYING IN` の項目。
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. NO-ROOM.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01  TEXT-IN PIC X(6) VALUE "abcdef".
+       01  K PIC 9 VALUE 0.
+       01  ALL-PARTS VALUE "pqr".
+           05  PART PIC X OCCURS 3 TIMES.
+       01  R PIC X(3).
+       PROCEDURE DIVISION.
+       MAIN-PARAGRAPH.
+           STRING TEXT-IN PART(K) DELIMITED BY SIZE INTO R
+               ON OVERFLOW DISPLAY "NO ROOM " R
+           END-STRING
+           UNSTRING TEXT-IN DELIMITED BY "," INTO R PART(K)
+           DISPLAY R " " ALL-PARTS
+           STOP RUN.
+```
+
+`IBM`、`ISO:1985`、`MF`、`GC` では `NO ROOM abc` と `abc pqr` を表示します。`PART(K)` を入れる場所も、`PART(K)` に入れる部分もないからです。`R` が 7 文字なら文は `PART(K)` に達し、`a subscript of PART is 0, and has to be from 1 to 3` で実行が止まります。
+
+- **影響を受けるプログラム：** 古い版の `cobaltite java` で変換した、この 4 つの方言のプログラムです。このような文で、上のメッセージか `a record is used, but it has no address` で止まりました。変換し直してください。下の「Java でまだそうならない場合」を除き、`run` やコンパイルしたプログラムと同じく、実行が続きます。このために文の前に `IF K > 0` のような検査を書く必要はありません。
+- **関数は最初に評価されます。** `IBM`、`ISO:1985`、`MF` では、あふれの後の関数も同じです。そのため `STRING TEXT-IN FUNCTION UPPER-CASE(PART(K)) DELIMITED BY SIZE INTO R` は、`POINTER` が受け取り側の中にない場合を除いて止まります。`GC` では、順番が来たときに評価されます。
+- **`GC` でまだそうならない場合：** [入力の記述](input/README.md)に `rest = "unknown"` があるときのように、内容の分からないバイトがあると、`run` は止まります。文の前にすべての作用対象を調べるからです。
+- **Java でまだそうならない場合（`STRING` のみ）：** 項目の文字が分からないとき、たとえば `B` が `CBL_ALLOC_MEM` の新しいメモリーから `MOVE` されたとき、Java はそれらを先に調べる場所で止まることがあり、メッセージは項目または関数の結果を示します。`P` が 0 のときの `STRING FUNCTION TRIM(B) DELIMITED BY SIZE INTO R POINTER P` や、あふれの後の `B DELIMITED BY ","` は `B is used, but what is in it is not known` で止まります。あふれの後の `FUNCTION UPPER-CASE(B) DELIMITED BY ","` では `the result of the function is used, but what is in it is not known` です。それ以外では、`STRING W DELIMITED BY SIZE B DELIMITED BY SIZE INTO A` のように Java は `run` と同じく続きます。`UNSTRING` にこのような停止はなく、T が分からない `UNSTRING W DELIMITED BY "," INTO A T` も `run` と同じく続きます。先に `B` に値を入れるか、文を `IF P > 0` で囲んでください。
+- **`STRING` の受け取り側と `UNSTRING` の送り出し側は、どの場合も存在しなければなりません。** `POINTER` がテキストの中にないときも同じです。

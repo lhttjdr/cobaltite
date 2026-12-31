@@ -250,18 +250,6 @@ values = ["zero"]
 value = "zero"
 why = "the status is 0, as bytes were read"
 
-[UCA052]
-name = "unspecified.calls.buffer-after-size-of-file-mf"
-class = "unknown"
-scope = "MF"
-what = "the buffer after CBL_READ_FILE with flags 128, which gives the size of the file: whether bytes were read into it"
-searched = "docs/evidence/micro-focus.md#mf-library-byte-streams: the page tells only of the size in file-offset (HRCLRHCALL3K); the example passes a buffer and reads it only after the next CBL_READ_FILE (HRCLRHCALL7C)"
-values = ["as-before"]
-
-[UCA052.unguaranteed]
-value = "as-before"
-why = "the buffer is as it was before the call"
-
 [UCA053]
 name = "unspecified.calls.number-of-failure-of-byte-stream-routine-mf"
 class = "unknown"
@@ -572,3 +560,7 @@ why = "the name is as it is written, as in the example of the User Guide of COBO
 
 [retired]
 UCA043 = "CBL_TOUPPER or CBL_TOLOWER with a length over the end of the item: settled by the page of C$TOUPPER, which calls them and checks no size (BKPPPPLIBRS092), so the bytes behind the item change"
+UCA052 = "the buffer after CBL_READ_FILE with flags 128: it is as before the call. The page tells only of the size (HRCLRHCALL3K); an article of the vendor's knowledge base has a program which got status 0 and no data in its buffer until flags was 0 (community.rocketsoftware.com, article 18676, KB 7148; the program is told, not shown)"
+
+[retired-names]
+"unspecified.calls.buffer-after-size-of-file-mf" = "UCA052"

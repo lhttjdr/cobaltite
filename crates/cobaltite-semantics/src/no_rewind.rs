@@ -10,7 +10,7 @@ use crate::syntax::{is_unit, says, text_of};
 use crate::{remarks, Certainty, File, Model, Program};
 
 /// Whether ORGANIZATION, or the directives where it does not tell the kind of file, makes the file line sequential.
-fn is_line_sequential(p: &Program, file: &File) -> bool {
+pub(crate) fn is_line_sequential(p: &Program, file: &File) -> bool {
     let Some(select) = file.select.as_ref().filter(|_| !file.is_sort_file) else { return false };
     let is_by_directive = p.settings.sequential_lines;
     match select.child_named("organizationClause") {
@@ -48,7 +48,7 @@ fn without_rewind(statement: &Rc<Tree>) -> Vec<Rc<Tree>> {
 }
 
 /// The program which describes the file `name` for `p`: its own, or a GLOBAL one of a program around it.
-fn described<'a>(model: &'a Model, p: usize, name: &str) -> Option<(&'a Program, &'a File)> {
+pub(crate) fn described<'a>(model: &'a Model, p: usize, name: &str) -> Option<(&'a Program, &'a File)> {
     let mut at = Some(p);
     while let Some(id) = at {
         let q = &model.programs[id];

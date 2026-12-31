@@ -1,0 +1,28 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MAIN9.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 Z PIC X(8).
+       PROCEDURE DIVISION.
+           CALL "R" USING Z
+           GOBACK.
+       END PROGRAM MAIN9.
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. R IS RECURSIVE.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 N PIC 9 VALUE 0.
+       01 W PIC X(8) VALUE "abcdefgh".
+       01 V PIC X(8) VALUE "12345678".
+       LOCAL-STORAGE SECTION.
+       01 LX PIC X.
+       LINKAGE SECTION.
+       01 P PIC X(8).
+       PROCEDURE DIVISION USING P.
+           ADD 1 TO N
+           IF N = 1 CALL "R" USING V ELSE
+           MOVE P(3:6) TO W(1:6) DISPLAY W 
+           IF N = 9 CALL "X" USING W END-IF
+           END-IF
+           GOBACK.
+       END PROGRAM R.

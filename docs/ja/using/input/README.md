@@ -99,7 +99,7 @@ Cobaltite 自身の環境にある ORACLE_HOME は Pro\*COBOL に影響します
 - タブはこのバイトで数えたタブ位置まで進みます。そのためタブの前の 2 バイトの文字は、タブ位置までの桁のうち 2 桁を占めます（[evidence.md](../../evidence/micro-focus.md#mf-tab-stops-in-bytes)）：
   - Micro Focus、間接的な根拠による（◐）：`SOURCETABSTOP` はタブを「指定された次のタブ位置」まで埋め（HRCDRHCDIRCE）、タブは領域を決める前に展開され（GUID-66D06BD6）、桁はバイトです（HRCDRHCDIRCH）。
   - IBM：タブの読み方を述べるページはありません。プロジェクトのタブ長とタブ位置を IBM の桁、つまりバイトで数えます。
-  - GnuCOBOL：cobc 3.2 は `-std=default`、`mf`、`ibm` で、UTF-8 と Shift_JIS のバイトで数えた 8 の倍数でタブを止めます（実測）。
+  - GnuCOBOL：cobc 3.2 は `-std=default`、`mf`、`ibm` で、UTF-8 と Shift_JIS のバイトで数えた 8 の倍数でタブを止め（実測）、そこまでを空白にします。[定数の中でも同じ](../other-results.md#gnucobol-の定数の中のタブ)です。
   - テスト：`tab_stops_count_bytes_of_the_encoding`（apps/cobaltite-cli/tests/input.rs）、`tab_stops_count_the_columns_of_the_characters_hrcdrhcdirce`（crates/cobaltite-core）。
 - ほかの方言（ILE、ACU、RM、FUJITSU、HITACHI、TANDEM、ISO）は、どのエンコーディングでも Koopa の桁のままです。半角文字は 1 桁、全角文字は 2 桁です。これらの方言のマニュアルにはこの点の記述が見つかりませんでした。
 - フォーマッター（`cobaltite format`）も同じ桁で数えます（docs/using/formatter.md、エンコーディングと幅）。言語サーバーには読み取りの桁は要りません。受け取る位置は行の中の文字で数えます（テスト `definitions_after_euc_half_width_katakana_are_at_the_name`、`definitions_after_utf8_characters_are_at_the_name`、apps/cobaltite-lsp/tests/server.rs）。

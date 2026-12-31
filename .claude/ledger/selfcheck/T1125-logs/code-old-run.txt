@@ -1,0 +1,102 @@
+BAD CHK-029 | in/ | m.cbl:24:1: a subscript of E is 0, and has to be from 1 to 3
+BAD CHK-030 | in/ | m.cbl:24:17: a subscript of TN is 0, and has to be from 1 to 3
+BAD CHK-031 | in/00001/after 2 0007 111    / | 
+BAD CHK-032 | in/ | m.cbl:24:1: a subscript of TN is 0, and has to be from 1 to 3
+BAD CHK-033 | in/after 2 0007 111    / | 
+BAD CHK-034 | in/ | m.cbl:24:29: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, u
+BAD CHK-035 | in/65535/after 1 0007 111    / | 
+BAD CHK-036 | in/ | m.cbl:24:29: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, u
+BAD CHK-037 | in/after 2 0007 111    / | 
+BAD CHK-038 | in/ | m.cbl:24:29: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, u
+BAD CHK-039 | in/after 1 0007 111    / | 
+BAD CHK-040 | in/ | m.cbl:24:29: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, u
+BAD CHK-041 | in/ | m.cbl:24:29: a subscript of E is 0, and has to be from 1 to 3
+BAD CHK-042 | in/ | m.cbl:24:29: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, u
+BAD CHK-043 | in/ | m.cbl:24:29: a subscript of E is 0, and has to be from 1 to 3
+BAD CHK-044 | in/ | m.cbl:24:29: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, u
+BAD CHK-045 | in/ | m.cbl:24:29: a subscript of E is 0, and has to be from 1 to 3
+BAD CHK-046a | in/ | m.cbl:24:1: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, un
+BAD CHK-046b | in/ | m.cbl:24:1: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, un
+BAD CHK-047 | in/after 0 0007 111    / | 
+OK  CHK-048a 
+OK  CHK-048b 
+OK  CHK-048c 
+OK  CHK-048d 
+OK  CHK-049 
+OK  CHK-050a 
+OK  CHK-050b 
+BAD CHK-051 | in/ | m.cbl:24:1: a subscript of E is 0, and has to be from 1 to 3
+BAD CHK-052 | in/ | m.cbl:24:1: a subscript of E is 4, and has to be from 1 to 3
+BAD CHK-053 | in/ | m.cbl:24:1: X does not have a valid number in it, but X"7A" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)
+BAD CHK-054 | in/ | m.cbl:24:1: W(0:1) is not within its 8 characters
+BAD CHK-055 | in/ | m.cbl:24:1: the number of occurrences in V is 9, and has to be from 0 to 3
+BAD CHK-056 |  | m.cbl:24:21: not supported: Q, as it does not have storage of its own, nor is it a parameter
+BAD CHK-058 | in/ | m.cbl:24:1: a subscript of E is 0, and has to be from 1 to 3
+OK  CHK-059 
+OK  CHK-060 
+BAD CHK-061 | in/ | m.cbl:24:1: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, un
+BAD CHK-062 | in/ | m.cbl:24:1: a subscript of E is 0, and has to be from 1 to 3
+BAD CHK-063 | in/ | m.cbl:24:1: a subscript of E is 0, and has to be from 1 to 3
+BAD CHK-064 | in/ | m.cbl:24:1: a subscript of E is 0, and has to be from 1 to 3
+OK  CHK-065 
+OK  CHK-066 
+OK  CHK-067 
+BAD CHK-070 | in/ | m.cbl:24:1: a subscript of E is 0, and has to be from 1 to 3
+OK  CHK-071 
+OK  CHK-072a 
+OK  CHK-072b 
+OK  CHK-073 
+OK  CHK-074a 
+OK  CHK-074b 
+OK  CHK-074c 
+OK  CHK-074d 
+OK  CHK-074e 
+OK  CHK-074f 
+OK  CHK-074g 
+OK  CHK-074h 
+OK  CHK-074i 
+OK  CHK-075 
+BAD CHK-076 | in/ | m.cbl:24:1: a subscript of E is 0, and has to be from 1 to 3
+BAD CHK-077 |  | m.cbl:18:1: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, un
+BAD CHK-078 | in/ | m.cbl:24:16: a subscript of E is 0, and has to be from 1 to 3
+BAD CHK-079 | in/ | m.cbl:24:1: a subscript of EX is 0, and has to be from 1 to 3
+BAD CHK-080 | in/ | m.cbl:24:1: a subscript of EX is 0, and has to be from 1 to 3
+BAD CHK-081 | in/ | m.cbl:24:17: a subscript of TN is 0, and has to be from 1 to 3
+BAD CHK-082a | in/after 2 0007    / | 
+BAD CHK-082b | in/after 1 0007    / | 
+BAD CHK-082c | in/after 2 0007    / | 
+BAD CHK-082d | in/after 1 0007    / | 
+BAD CHK-083a | in/ | m.cbl:24:29: TN is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBO
+BAD CHK-083b | in/ | m.cbl:24:29: TN is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBO
+BAD CHK-083c | in/ | m.cbl:24:29: TN is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBO
+BAD CHK-084a | in/ | m.cbl:24:29: a subscript of E is 8224, and has to be from 1 to 3
+BAD CHK-084b | in/ | m.cbl:24:29: a subscript of E is 8224, and has to be from 1 to 3
+BAD CHK-084c | in/ | m.cbl:24:29: a subscript of E is 8224, and has to be from 1 to 3
+BAD CHK-085a | in/ | m.cbl:24:29: TN is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBO
+BAD CHK-085b | in/ | m.cbl:24:29: TN is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBO
+BAD CHK-085c | in/ | m.cbl:24:29: TN is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBO
+BAD CHK-086a | in/ | m.cbl:24:1: a subscript of E is 0, and has to be from 1 to 3
+BAD CHK-086b | in/ | m.cbl:24:1: a subscript of E is 0, and has to be from 1 to 3
+BAD CHK-087 | in/0002/after 0 1540    / | 
+OK  CHK-088 
+BAD CHK-089 | in/ | m.cbl:25:16: a subscript of E is 0, and has to be from 1 to 3
+BAD CHK-090 | in/ | m.cbl:12:1: a subscript of E is 0, and has to be from 1 to 3
+BAD CHK-091a | in/ | /home/demo/.cobaltite/scratch-moved/T1125/tc/CHK-091a/m.cbl:14:6: warning: the SQLCA goes as a whole to a copy or to another program. SQLERRD(1), SQLERRD(4), SQLERRD(5) and SQLERRD(6) are not filled, 
+BAD CHK-091b | in/ | /home/demo/.cobaltite/scratch-moved/T1125/tc/CHK-091b/m.cbl:14:6: warning: the SQLCA goes as a whole to a copy or to another program. SQLERRD(1), SQLERRD(4), SQLERRD(5) and SQLERRD(6) are not filled, 
+BAD CHK-092 |  | m.cbl: error: /home/demo/.cobaltite/scratch-moved/T1125/tc/CHK-092/m.cbl: line 1: not supported: a line of Pro*COBOL in the format FREE with FORMAT=ANSI, which is the default (26, GUID-B054DAC4; 10.2,
+BAD CHK-093a |  | m.cbl: error: /home/demo/.cobaltite/scratch-moved/T1125/tc/CHK-093a/m.cbl: line 1: not supported: a line of Pro*COBOL in the format FREE with FORMAT=ANSI, which is the default (26, GUID-B054DAC4; 10.2
+BAD CHK-093b |  | m.cbl: error: /home/demo/.cobaltite/scratch-moved/T1125/tc/CHK-093b/m.cbl: line 1: not supported: a line of Pro*COBOL in the format FREE with FORMAT=ANSI, which is the default (26, GUID-B054DAC4; 10.2
+OK  CHK-096a 
+OK  CHK-096b 
+BAD CHK-097a | in/ | m.cbl:25:1: a subscript of E is 0, and has to be from 1 to 3
+OK  CHK-097b 
+BAD CHK-098 | in/ | m.cbl:24:1: a subscript of E is 0, and has to be from 1 to 3
+BAD CHK-118 | in/ | m.cbl:16:1: NM is used, but it has no address
+BAD CHK-119 | in/e1 set/e2 null/ | 
+BAD CHK-120 | in/ | m.cbl:17:1: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, un
+BAD CHK-121 | in/ | m.cbl:16:1: ND is used, but it has no address
+BAD CHK-122a | in/ | m.cbl:17:1: ND is used, but it has no address
+BAD CHK-122b | in/ | m.cbl:17:1: TD is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, un
+OK  CHK-123 
+BAD CHK-124 | in/ | m.cbl:17:1: a subscript of E is 0, and has to be from 1 to 3
+OK  CHK-125 

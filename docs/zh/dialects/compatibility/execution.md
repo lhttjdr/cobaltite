@@ -382,7 +382,7 @@ COBOL2002（Hitachi）：
 - 不全是数字的非数值字面量传送到 `USAGE DISPLAY` 的整数或 `COMP-3` 时，在运行之前拒绝：cobc 把它的字符放在那里。
 - 使用 `DECIMAL-POINT IS COMMA` 时，逗号是小数点，句点不起作用。以语句所在的程序为准，而不是运行开始的程序。
 - 到 `COMP-1` 和 `COMP-2` 时，每个字符按其最后四位当作一位数字。
-- `READ INTO` 和 `RETURN INTO` 以同样方式传送记录的字符，与记录的描述无关。
+- `READ INTO` 和 `RETURN INTO` 以同样方式传送记录的字符，与记录的描述无关，组项也一样。
 
 `cobaltite run` 和编译后的程序都这样做（cobaltite-interp 的测试 `zoned_moves`、`zoned_moves_to_characters` 和 `zoned_moves_refused`，`tests/compile/zoned-moves-gc.cbl`）。Java 做得少一些（cobaltite-java 的 `zoned_moves`）：
 
@@ -1298,7 +1298,7 @@ JVM 翻译目前只读取文件处理器配置文件中的 `WRITETHRU` 和 `CONV
 | `ALTER` | ✔ 不能针对带 `DEPENDING ON` 的 `GO TO`，cobc 3.2 允许这样做。对 IBM 和标准，每当控制从编号不同的节进入时，编号 50 及以上的节都恢复初始状态，从其中的 `PERFORM` 返回时除外。对 GnuCOBOL，它们保持原样 |
 | `STRING`、`UNSTRING`、`INSPECT` | ✔ 对 IBM、ISO 1985 和 Micro Focus，`STRING` 和 `UNSTRING` 在开始时只计算一次下标、引用修改、长度和函数；对 GnuCOBOL 与 cobc 3.2 相同；`INSPECT TALLYING` 也是如此，RM/COBOL 与 IBM 相同（[指南](../../using/string-subscripts.md)）。`INSPECT TALLYING` 的数据项可以是函数。带 `TRAILING` 的 `INSPECT`：Micro Focus 从级别 16 起（HRLHLHPDF90C，格式 5）和 GnuCOBOL；不包括 RM/COBOL 12 的，其 `BEFORE` 和 `AFTER` 从末尾算起；对 Micro Focus，不接受其手册禁止的写法：`STRING` 送入集团项、对文本来说太小的 `POINTER`、没有 `DELIMITED BY` 的 `DELIMITER IN` 和 `COUNT IN`；对 IBM、ISO 1985 和 RM/COBOL，不接受其页面禁止的写法，对 ISO 1985 和 RM/COBOL，`STRING` 的接收项和 `UNSTRING` 的发送项不能是数据项的一部分（[应该修改什么](../../using/strings-functions.md)）。对函数使用 `UNSTRING`：Micro Focus、IBM、ISO 1985 和 GnuCOBOL；送入任何 `USAGE` 的数：Micro Focus 和 GnuCOBOL。对 Micro Focus 和 IBM，默认拒绝共用存储的操作数，因为其手册称结果未定义（`URR061`，HRLHLHDPF60RU031，也包括 `MOVE`、算术、`INITIALIZE`、`INTO` 和 `FROM`；[哪些继续运行](../../using/overlapping-operands.md)） |
 | `SEARCH`、`SEARCH ALL` | ✔ 不能有不带语句的 `WHEN`，也不能 `VARYING` 存放元素个数的数据项 |
-| `DISPLAY` | ✔ 对 Micro Focus，不能是带符号的 `COMP-3`、非分离的 `SIGN LEADING`，也不能是 `COMP-X`；从 4.0 起，使用[大型机方言](option-effects.md#可以运行的大型机方言)时也可以是带符号的 `COMP-3` 和 `SIGN LEADING` |
+| `DISPLAY` | ✔ 对 Micro Focus，不能是带符号的 `COMP-X`；使用[大型机的指令，或 4.0 之前使用其方言](../../using/numbers.md#使用大型机指令时的-comp-3)时，也不能是带符号的 `COMP-3`（`UDT078`） |
 | `CALL`、`CANCEL`、嵌套程序、`LOCAL-STORAGE` | ✔ 在给定的源程序之间，其他程序按 `--input` 的描述 |
 | 第一个程序的参数 | ✔ 按 `--input` 的描述，也可以作为 `PARM` |
 | Micro Focus 的 `ENTRY` | ◐ 在最外层程序中，并且在程序本身被调用之后，也可以带 `USING`；不支持与首部不同的调用约定，也不支持控制从前一条语句来到它，参见 [mfunit.md](../../execution/mfunit.md#entry) |
@@ -1341,7 +1341,7 @@ JVM 翻译目前只读取文件处理器配置文件中的 `WRITETHRU` 和 `CONV
 | 给出数字的函数的 `DISPLAY` | ✔ 对 GnuCOBOL；IBM 的手册中没有 |
 | 其他内部函数 | ✘ |
 | `DISPLAY`、`COMP`、`COMP-3`、`COMP-5` 和编辑型数据项 | ✔ |
-| Micro Focus 的 `BINARY (n)`、`COMP-5 (n)` 等，占 n 个字节，使用 `IBMCOMP` 时占下一个字的字节数（2、4、8 或 16） | ◐ 字节能容纳 PICTURE 的所有值时，与其他二进制数据项相同；字节更少时，没有哪一页说明放不下的数会怎样（HRLHLHPDF40Q） |
+| Micro Focus 的 `BINARY (n)`、`COMP-5 (n)` 等，占 n 个字节，使用 `IBMCOMP` 时占下一个字的字节数（2、4、8 或 16） | ◐ 字节能容纳 PICTURE 的所有值时，与其他二进制数据项相同；字节更少时，没有哪一页说明放不下的数会怎样（HRLHLHPDF40Q）；带字节数的组中的文本项（字母、字母数字或编辑项）是 `DISPLAY` |
 | Micro Focus 带表达式的 78 级常量 | ◐ 整数和前面已描述的常量，也包括外层程序的 `GLOBAL` 常量（本程序在其后有同名常量时为 [UDT077](../../unspecified-behaviour.md#已登记的点)），从左到右计算，使用 `LEVEL78-PREC` 时按算术表达式的次序（[options.md](options.md#level78-prec)）；11.0 起还有 `**`、`B-AND`、`B-OR` 和 `B-XOR`，但没有 `B-NOT`；不带 `OCCURS` 的数据项（组项只有在下一个项已结束它时才可以，见[指南](../../using/data-descriptions.md#组项的长度)）或字面量的 `LENGTH OF` 和 `SIZE OF`（常量之后的 `PICTURE` 需要它时也计算，如 `PIC X(L)`，前提是该数据项在那里已完整；测试 `length_of_an_item_in_a_picture_hrlhlhpdf40r`），以及 `LINKAGE SECTION` 中或 `EXTERNAL` 记录中数据项的 `NEXT` 和 `START OF`，此时从其 01 级数据项起算（HRLHLHPDF40R、HRLHLHEXAM0B）。其他情况从 `DATA DIVISION` 的起点起算，而其记录位于何处没有说明，所以只计算同一记录中两个这样的偏移之差，如 `NEXT - START OF R`（记录本身的布局是确定的；Personal COBOL 1.1 的 `widget.cbl`）；带 `OCCURS` 的数据项的 `LENGTH OF` 是否为一次出现的长度也没有说明。这些在使用常量的地方（也包括 PICTURE、OCCURS 或 VALUE 子句）作为登记表的点 UDT047 和 UDT048 被拒绝（测试 `constants_with_offsets_outside_linkage_and_lengths_of_tables_are_points_udt047_udt048_hrlhlhpdf40r`）。`DATE-COMPILED` 是编译开始的日期，格式为 YYYYMMDD（5.0 至 11.0 的 HRLHLHPDF40R）：这里是分析的日期，`run`、`java` 和编译器都先做分析；设置了环境变量 `SOURCE_DATE_EPOCH`（自 1970 年起的秒数，UTC）时为其日期；索引缓存以该日期作为使用它的单元的键的一部分（测试 `date_compiled_in_a_constant_hrlhlhpdf40r`）；3.0、4.0 和 2.3 Update 2 的页面没有它，所以严格模式在 5.0 之前报告它（测试 `micro_focus_date_compiled_in_a_constant_from_5_0_hrlhlhpdf40r`） |
 | Micro Focus 算术表达式中的 `B-AND`、`B-OR`、`B-XOR`、`B-EXOR` 和 `B-NOT` | ◐ 操作数为不带符号、不超过 8 字节的 `COMP-5` 和 `COMP-X` 数据项以及数字字面量；其他操作数被拒绝，因为页面不允许，或没有页面说明其各位（[指南](../../using/bitwise.md)）；使用 `ARITHMETIC"OSVS"` 时拒绝 |
 | `COMP-1`、`COMP-2` | ✔，但不能用于函数需要整数之处，不能与 `REMAINDER` 一起使用，对 GnuCOBOL 也不能与 `ROUNDED` 一起使用 |
@@ -1356,12 +1356,12 @@ JVM 翻译目前只读取文件处理器配置文件中的 `WRITETHRU` 和 `CONV
 | 其后还有内容或位于表内的 `OCCURS DEPENDING ON` | ✔ 对 IBM：其后的内容随元素个数移动，元素的长度与其中的内容一致。对 GnuCOBOL 的 `-std=ibm`，只适用于其后还有内容的情况，且记录中不能有 `REDEFINES`，因为此时 cobc 3.2 找不到这些数据项。对使用 `NOODOSLIDE` 的 Micro Focus，记录中表之后还有内容时，含有该表的每个组项都具有所有出现（HRLHLHPDF40F，[哪些程序受影响](../../using/occurs-count.md)），位于另一个可变长表中的可变长表则需要 `ODOSLIDE`。不适用于其他方言：cobc 在 `-std=default` 下拒绝它，在 `-std=mf` 下行为不一致。记录中还有 `SYNCHRONIZED` 二进制数据项时不行，在 `RENAMES` 中、作为文件的键、在报表中或与下标 `ALL` 一起使用时也不行。对 IBM，对这类数据项 `INITIALIZE` 是错误。如果表的个数位于外层表的同一个元素中，并且有语句使用它，则在运行之前被拒绝（Micro Focus 为使用 `ODOSLIDE` 时）：`N cannot have a number of occurrences, as it is in a table whose occurrences differ in length by an OCCURS DEPENDING ON`（Enterprise COBOL 6.4 Language Reference，PDF 第 233 页；HRLHLHPDF40F）。对 IBM 和 RM，任何表的元素都不能作为个数；对 GnuCOBOL，带下标的元素不能作为个数：`N(2) cannot have a number of occurrences, as it is an element of a table`（RM/COBOL 12 Language Reference，消息 0438，PDF 第 527 页）。cobc 3.2 在 `-std=ibm`、`mf` 和 `rm` 下接受位于同一个元素中且不带下标的个数；Cobaltite 尚未支持 |
 | `OCCURS UNBOUNDED` | ◐ 适用于 Micro Focus 3.0 及以后（HRLHLHPDF40F）、IBM 5.1 及以后（Enterprise COBOL 6.5 Language Reference，第 208–210 页）和 GnuCOBOL（实测），用 `run`、`compile` 和 `java`（[指南](../../using/occurs-unbounded.md)）：在 `LINKAGE SECTION` 中，作为参数或通过 `SET ADDRESS OF`。存储是实参或该地址的存储，超出它时运行结束。按手册页，不能用于 `BY CONTENT`、`RETURNING` 之后、`ALLOCATE` 和 `JSON PARSE`，也不能作为 `LENGTH`（对 IBM 还有 `BYTE-LENGTH`）以外的函数的参数。尚不支持而拒绝的：位于另一个表中的这种表、对该组项的 `INITIALIZE` 和 `XML PARSE`；在 Java 中还有一个记录中的两个这种表、对这种表的 `SORT`、字符函数中的下标 `ALL`、使用 `SSRANGE"3"` 时长度可能为 0 的部分、方法和 `INVOKE`。对 Micro Focus，表之后还有内容时需要 `ODOSLIDE`；出现次数在其中的组项只有在接受 `URR069` 这一点时才能作为接收项：它应取最大长度，而它没有最大长度（[`types.unbounded-receiver`](../../execution/semantic-rules.md)） |
 | `GLOBAL` 数据、文件和说明性过程 | ✔ |
-| `EXTERNAL` 数据 | ✔ 对 IBM 不能带 `VALUE`；用更长的记录 `REDEFINES` 它只适用于 Micro Focus |
+| `EXTERNAL` 数据 | ✔ 对 IBM 和 Micro Focus 不能带 `VALUE`；用更长的记录 `REDEFINES` 它只适用于 Micro Focus |
 | `EXTERNAL` 文件 | ✔ 前提是所有程序以同样方式描述它们（[如何共享路径](#同一路径上打开的两个-micro-focus-文件)可以不同），且含有其名称、键和长度的数据项也是 `EXTERNAL` |
 | `EXEC SQL`，包括 `PREPARE`、`EXECUTE` 和游标 | ◐ 只在使用 `--input` 时，其中写明了[它给出的结果](../../using/input/sql.md#sql)；也包括 Db2 的从 `FINAL TABLE (INSERT ...)` 的 `SELECT`，内层的宿主变量会送出（SQL Reference SC27-8859-02，第 1055 页） |
 | 多行的或非下一行的 `FETCH`，多行的 `INSERT`、`UPDATE`、`DELETE`，作为宿主变量的表 | ◐ [使用 `--input` 时](../../using/input/sql.md#多行以及非下一行) |
 | `DESCRIBE`、`PREPARE ... INTO` | ◐ 用于 Db2 的 `SQLDA`，不含 `INPUT` 和标签 |
-| 带描述符的 `OPEN`、`FETCH`、`EXECUTE` | ◐ 用于带指针的 Db2 `SQLDA`，`SQLTYPE` 为 448、452、456、480、484、492、496、500 和 504；`FETCH` 的行集和带 `FOR n ROWS` 的 `EXECUTE` 可用宿主变量数组。编译后的程序拒绝 IBM 的 480（十六进制） |
+| 带描述符的 `OPEN`、`FETCH`、`EXECUTE` | ◐ 用于带指针的 Db2 `SQLDA`，`SQLTYPE` 为 448、452、454、456、480、484、492、496、500 和 504，使用 OpenESQL 时 COMP 项还可加 8192，COMP 指示变量可加 4096（[字节顺序](../../using/input/openesql.md#sqlda-order-of-bytes)，点 `USQ142` 和 `USQ143`），448 和 456 的长度从 Server Express 2.0 起为 COMP-5，在那之前和带 8192 时是点 `USQ143`；`FETCH` 的行集和带 `FOR n ROWS` 的 `EXECUTE` 可用宿主变量数组。编译后的程序拒绝 IBM 的 480（十六进制） |
 | 存储过程的结果集 | ✘ |
 | `EXEC CICS` | ◐ 只在使用 `--input` 时；[常用命令](../../execution/cics.md#命令)。`START` 启动的任务一个接一个地执行；API 参考把顺序留给了 CICS，因此该顺序是 Cobaltite 自己的选择。带描述中远程系统 `SYSID` 的文件和队列命令被传送到该系统的文件和队列；到那里的 `START` 只写出；到那里的 `LINK` 和 `CANCEL` 被拒绝（[功能传送](../../execution/cics.md#function-shipping)）。容器接受 IANA 名字或 CCSID 的代码页以及 `CONVERTST(NOCONVERT)`；CCSID 会改变的数据被拒绝，UTF-16 的 CCSID 1200、1201 和 1202 之间除外（[容器的转换](../../execution/cics.md#conversion-of-containers)）。在 `CHARSET"EBCDIC"` 下只运行字符仅为名字和 CICS 设定的文本的命令，EIB 为 EBCDIC，以及到只有描述说明的程序的 `LINK` 和 `XCTL`，其值转换为 EBCDIC 后放入；其余拒绝（[CHARSET"EBCDIC"](../../execution/cics.md#charsetebcdic)） |
 | `EXEC DLI`、`CALL 'CBLTDLI'`、`CALL 'AIBTDLI'` | ◐ 只在使用 `--input` 时，其中有 PCB、数据库和消息；[常用调用和命令](../../execution/dli.md#调用和命令) |

@@ -14,7 +14,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::Path;
 
-use super::ways::Outcome;
+use super::ways::{self, Outcome};
 
 /// The variable with the names.
 pub const VARIABLE: &str = "COBALTITE_THREE_WAYS";
@@ -182,9 +182,24 @@ pub struct TableCase {
     pub dialect: String,
     /// It needs options, files or a description of the input, so only its own test can run it.
     pub needs_more: bool,
+    /// The rules which its own test gives it, where they are not those of `ways.rs` for its dialect.
+    pub rules: Option<&'static str>,
     /// What the test of the case knows, which is no finding here: a way which the case marks as wrong or not yet, and the words of messages,
     /// which that test compares with those of the case.
-    pub known: Vec<&'static str>,
+    pub known: Known,
+}
+
+/// What the test of a case knows.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Known {
+    /// The beginnings of what differs. One which is a way alone is for its refusals too.
+    pub differs: Vec<&'static str>,
+    /// Its row says that nothing is executed, with the words of the message, which that test looks for in each way.
+    pub is_refused: bool,
+    /// It says that `run` executes the program.
+    pub runs: bool,
+    /// And that it shows something, or ends well.
+    pub is_seen: bool,
 }
 
 /// The cases of all files of cases in `folder`: each `.txt` which has a case, whatever its name is, so that a new one is not left out.
@@ -203,12 +218,23 @@ pub fn table_cases(root: &Path, folder: &Path) -> Vec<TableCase> {
     files.iter().flat_map(of).collect()
 }
 
+/// The rules with which the own test of a case runs it: `call_cases.rs` has addresses of 4 bytes, `file_cases.rs` and `table_cases.rs` say what
+/// RM/COBOL leaves to a user, and `arithmetic_cases.rs` and `data_cases.rs` give none.
+fn rules_of(file: &str, dialect: &str) -> Option<&'static str> {
+    match (file.rsplit('/').next().unwrap(), dialect) {
+        ("call_cases.txt" | "linkage_part_cases.txt" | "address_cases.txt" | "name_letters_cases.txt" | "shared_storage_cases.txt", "MF") => Some(ways::ADDRESS_4),
+        ("file_cases.txt" | "table_cases.txt", "RM") => Some(ways::FILES_OF_RM),
+        ("arithmetic_cases.txt" | "data_cases.txt", "MF") => Some(ways::NO_RULES),
+        _ => None,
+    }
+}
+
 /// A program of a table with its divisions, as the tests of the tables write it.
 fn whole(source: String) -> String {
     if source.to_lowercase().contains("program-id") {
         return source;
     }
-    let (set, rest) = if source.starts_with("$set") { source.split_at(source.find('\n').unwrap() + 1) } else { ("", source.as_str()) };
+    let (set, rest) = if ["$set", "cbl "].iter().any(|s| source.starts_with(s)) { source.split_at(source.find('\n').unwrap() + 1) } else { ("", source.as_str()) };
     format!("{set}identification division.\nprogram-id. M.\ndata division.\nworking-storage section.\n{rest}goback.\n")
 }
 
@@ -239,7 +265,7 @@ fn of_programs(file: &str, text: &str) -> Vec<TableCase> {
         }
         known.extend(["compiled errors", "java errors"]);
         let source = whole(source);
-        let of = |dialect: &str| TableCase { place: format!("{file}::{id}"), source: source.clone(), dialect: dialect.to_string(), needs_more, known: known.clone() };
+        let of = |dialect: &str| TableCase { place: format!("{file}::{id}"), source: source.clone(), dialect: dialect.to_string(), needs_more, rules: None, known: Known { differs: known.clone(), ..Default::default() } };
         let all: Vec<TableCase> = title.map(of).collect();
         assert!(!all.is_empty(), "{file}: {id} has no dialect");
         all
@@ -251,46 +277,98 @@ fn of_table(file: &str, text: &str) -> Vec<TableCase> {
     let one = |case: &str| {
         let mut lines = case.lines();
         let id = lines.next().unwrap().split(' ').next().unwrap();
-        let facts: Vec<&str> = lines.next().unwrap().strip_prefix("--- ").unwrap_or_else(|| panic!("{id}: no facts")).split(' ').collect();
+        // `data_cases.txt` and those like it have the options of the commands before the marks.
+        let first = lines.next().unwrap();
+        let has_options = first.starts_with("--- options ");
+        let facts = if has_options { lines.next().unwrap() } else { first };
+        let facts: Vec<&str> = facts.strip_prefix("--- ").unwrap_or_else(|| panic!("{id}: no facts")).split(' ').collect();
         let fact = |name: &str| facts.iter().position(|f| *f == name).map(|i| facts[i + 1]);
         let (mut source, mut dialect, mut is_source) = (String::new(), fact("dialect").unwrap_or("MF"), true);
-        let mut needs_more = ["encoding", "format", "sql", "preprocess", "accept", "level"].iter().any(|n| facts.contains(n));
-        for line in lines {
+        // The part where a line stands: `is_refused` needs one of `told`, and none of `out`.
+        let (mut part_of, mut has_words, mut has_output) = ("", false, false);
+        // Where no page settles it, the words are in this part.
+        let (mut is_unsettled, mut is_behind_source, mut is_told) = (false, false, false);
+        let mut needs_more = has_options || ["encoding", "format", "sql", "preprocess", "precompiler", "accept", "level", "unspecified"].iter().any(|n| facts.contains(n));
+        // The words of what is not yet done (`not_yet/mod.rs`) and of a warning stand before the source, and end no part.
+        for line in lines.filter(|l| !["--- not yet ", "--- warned "].iter().any(|w| l.starts_with(w))) {
             let Some(part) = line.strip_prefix("--- ") else {
                 if is_source {
                     source += line;
                     source.push('\n');
                 }
+                has_words |= part_of == "told" && !line.trim().is_empty();
+                has_output |= part_of == "out" && !line.is_empty();
+                is_unsettled |= part_of == "unsettled" && !line.trim().is_empty();
                 continue;
             };
+            part_of = part;
+            is_told |= part.starts_with("told ");
             is_source = part == "source";
             if let Some(name) = part.strip_prefix("dialect ") {
                 (dialect, is_source) = (name, true);
             } else if part.starts_with("edition ") {
                 is_source = true;
             }
-            needs_more |= ["args", "arguments", "directives", "encoding", "env", "environment", "given", "in", "input", "protected"].contains(&part.split(' ').next().unwrap());
+            let word = part.split(' ').next().unwrap();
+            needs_more |= ["args", "arguments", "directives", "encoding", "env", "environment", "given", "in", "input", "platform", "preprocess", "protected", "release", "unspecified"].contains(&word);
+            // Where the line of the marks has a status, the case is what the program does with this level; else it is run without it first.
+            needs_more |= word == "unguaranteed" && fact("status").is_some();
+            // Beside the source; behind the output it is a file which has to be there afterwards.
+            needs_more |= word == "file" && !is_behind_source;
+            is_behind_source |= part == "out";
         }
         // The other files of a case.
         needs_more |= source.contains("\n*>file ");
-        let source = whole(source);
+        // Read as Shift_JIS by its own test.
+        needs_more |= file.ends_with("strings_cases.txt") && source.starts_with("$set dbcs");
+        // Only the tables without a status write a program without its divisions; in the others it is one which has none.
+        let source = if fact("status").is_none() { whole(source) } else { source };
         let is_right = |way: &str| fact(way).is_none_or(|f| ["yes", "right", "stops"].contains(&f));
         let mut known: Vec<&'static str> = ["compiled", "java"].into_iter().filter(|way| !is_right("run") || !is_right(way)).collect();
         known.extend(["compiled errors", "java errors"]);
-        TableCase { place: format!("{file}::{id}"), source, dialect: dialect.to_string(), needs_more: needs_more || dialect.contains('+'), known }
+        // The program is made, and its run stops where the others go on: it is not that this way refuses it, or has no end. What it shows
+        // before that is compared by the own test of the case. `run` is what the others are compared with.
+        let stops = |way: &str| fact(way) == Some("stops");
+        let ways = [("compiled", "compiled status", "compiled out"), ("java", "java status", "java out")];
+        for (_, status, out) in ways.into_iter().filter(|(way, ..)| stops(way) || stops("run")) {
+            known.push(status);
+            // Where the case stops too, a way which stops before that ends with the same status.
+            known.extend((fact("status") == Some("stops")).then_some(out));
+        }
+        // A refusal can have its status in the case, 1.
+        let is_stopped = fact("status").map_or(has_words || is_unsettled, |s| s == "stops" || s != "0" && (has_words || is_told));
+        let runs = is_right("run") && (has_output || !is_stopped);
+        // One which stops, not yet, can do so at once.
+        let is_seen = runs && fact("run") != Some("stops") && (has_output || fact("status").is_none_or(|s| s == "0"));
+        let known = Known { differs: known, is_refused: fact("status") == Some("stops") && has_words && !has_output, runs, is_seen };
+        TableCase { place: format!("{file}::{id}"), source, dialect: dialect.to_string(), needs_more: needs_more || dialect.contains('+'), rules: rules_of(file, dialect), known }
     };
     format!("\n{text}").split("\n=== ").skip(1).map(one).collect()
 }
 
 /// An outcome without what the case tells already.
-pub fn without_known(mut o: Outcome, known: &[&'static str]) -> Outcome {
-    o.differs.retain(|d| !known.iter().any(|k| d.starts_with(k)));
-    o.refused.retain(|(way, _)| !known.contains(&way.as_str()));
+pub fn without_known(mut o: Outcome, known: &Known) -> Outcome {
+    o.differs.retain(|d| !known.differs.iter().any(|k| d.starts_with(k)));
+    o.refused.retain(|(way, _)| !known.differs.contains(&way.as_str()));
+    // `run` can find when it starts what `compile` and `java` find before; then the messages and the status are those of other commands.
+    if known.is_refused && o.silent.iter().any(|way| way == "run") {
+        o.refused.clear();
+        let silent = std::mem::take(&mut o.silent);
+        o.differs.retain(|d| !silent.iter().any(|way| [" status", " status+errors"].iter().any(|what| d.strip_prefix(way.as_str()) == Some(what))));
+        o.silent = silent;
+    }
+    // Nothing would be compared: the case needs something which it did not get here, or `run` does not do what the case has.
+    if known.runs && o.not_run || known.is_seen && o.silent.iter().any(|way| way == "run") {
+        o.differs.push(REFUSED.to_string());
+    }
     o
 }
 
-/// The ways of the cases which are taken, by the names of the programs.
-pub type Known = BTreeMap<String, Vec<&'static str>>;
+/// What is wrong with a case which says that `run` executes its program, where `run` does not.
+const REFUSED: &str = "run refuses what its case runs";
+
+/// What is known of the cases which are taken, by the names of the programs.
+pub type KnownOf = BTreeMap<String, Known>;
 
 #[test]
 fn names_of_a_selection() {
@@ -378,7 +456,7 @@ fn programs_of_the_case_tables() {
                 === calls-252 fi: z (P)\n--- status 0 dialect MF run open compiled yes java yes\nPROGRAM-ID. M.\n*>file s.cbl\nPROGRAM-ID. S.\n--- out\n\
                 === FILES-003 f: y (P)\n--- status 0 dialect GC run wrong compiled yes java yes\n--- in f.dat a\n--- source\nprogram-id. M.\n--- out\n";
     let all = of_table("t_cases.txt", text);
-    let shown: Vec<_> = all.iter().map(|c| (c.place.as_str(), c.dialect.as_str(), c.needs_more, c.known.clone())).collect();
+    let shown: Vec<_> = all.iter().map(|c| (c.place.as_str(), c.dialect.as_str(), c.needs_more, c.known.differs.clone())).collect();
     assert_eq!(shown, [
         ("t_cases.txt::NUM-001", "MF", false, vec!["java", "compiled errors", "java errors"]),
         ("t_cases.txt::calls-002", "IBM", false, vec!["compiled errors", "java errors"]),
@@ -387,10 +465,31 @@ fn programs_of_the_case_tables() {
     ]);
     assert_eq!(all[0].source, "$set trunc\nidentification division.\nprogram-id. M.\ndata division.\nworking-storage section.\n01 a pic 9.\nprocedure division.\nmove 1 to a\ngoback.\n");
     assert_eq!((all[1].source.as_str(), all[3].source.as_str()), ("PROGRAM-ID. M.\n", "program-id. M.\n"));
+    let text = "=== A-1 x (P)\n--- status 0 dialect MF compiled stops java no\n--- not yet (compiled) no address\n--- not yet (java) not there\nPROGRAM-ID. M.\n--- out\n1\n";
+    assert_eq!(of_table("t_cases.txt", text)[0].source, "PROGRAM-ID. M.\n");
+    let text = "=== A-1 x (P)\n--- options --dialect ibm\n--- status stops run yes compiled yes java stops check yes graph n/a\n--- warned ADDRESS\nPROGRAM-ID. M.\n--- out\n--- told\nx y\n";
+    let case = &of_table("t_cases.txt", text)[0];
+    assert_eq!((case.source.as_str(), case.needs_more, case.known.is_refused), ("PROGRAM-ID. M.\n", true, true));
+    // What a case needs besides its source and its dialect.
+    let needs = |facts: &str, rest: &str| of_table("t_cases.txt", &format!("=== A-1 x (P)\n--- {facts}\n{rest}")).remove(0).needs_more;
+    for (facts, rest) in [
+        ("status 0 dialect MF java yes unspecified UCA078", "program-id. M.\n--- out\n"),
+        ("status 0 java yes precompiler x", "program-id. M.\n--- out\n"),
+        ("status 0 java yes", "--- unguaranteed UFI042\n--- source\nprogram-id. M.\n--- out\n"),
+        ("status 0 java yes", "--- platform windows\n--- source\nprogram-id. M.\n--- out\n"),
+        ("status 0 java yes", "program-id. M.\n--- release VC-3.0\n--- out\n"),
+        ("status 0 java yes", "program-id. M.\n--- unspecified UDI007=unguaranteed\n--- out\n"),
+        ("status 0 java yes", "program-id. M.\n--- preprocess\n--- out\n"),
+        ("status 0 java yes", "program-id. M.\n--- file c.cpy\n01 a pic x.\n--- out\n"),
+    ] {
+        assert!(needs(facts, rest), "{facts} {rest}");
+    }
+    assert!(!needs("status 0 java yes", "--- source\nprogram-id. M.\n--- out\n--- file f.dat a\n"), "a file which is there afterwards");
+    assert!(!needs("run right java right", "program-id. M.\n--- told\nURR061\n--- unguaranteed URR061\n1\n"), "it is run without the level first");
     let text = "=== WHN-001 MF IBM\n--- java TRUNC\n--- compiled BIT\n$set trunc\n01 a pic 9.\nprocedure division.\nmove 1 to a\n--- told\nx\n--- out\n1\n\
                 === WHN-002a GC\n--- waits for y\nprogram-id. M.\n--- input\nformat = 1\n--- out\n";
     let all = of_programs("t_programs.txt", text);
-    let shown: Vec<_> = all.iter().map(|c| (c.place.as_str(), c.dialect.as_str(), c.needs_more, c.known.clone())).collect();
+    let shown: Vec<_> = all.iter().map(|c| (c.place.as_str(), c.dialect.as_str(), c.needs_more, c.known.differs.clone())).collect();
     assert_eq!(shown, [
         ("t_programs.txt::WHN-001", "MF", false, vec!["java", "compiled", "compiled errors", "java errors"]),
         ("t_programs.txt::WHN-001", "IBM", false, vec!["java", "compiled", "compiled errors", "java errors"]),
@@ -404,6 +503,8 @@ fn programs_of_the_case_tables() {
     let real = table_cases(&root, &root.join("apps/cobaltite-cli/tests"));
     let without: BTreeSet<&str> = real.iter().map(|c| c.place.split_once("::").unwrap().1).filter(|id| !rows.contains_key(&id.to_uppercase()) && !rows.contains_key(&row_of(id).to_uppercase())).collect();
     assert!(!real.is_empty() && without.is_empty(), "{without:?}");
+    let empty: Vec<&str> = real.iter().filter(|c| c.source.trim().is_empty() || c.source == whole(String::new())).map(|c| c.place.as_str()).collect();
+    assert!(empty.is_empty(), "nothing is compared for a case without its program: {empty:?}");
     // No file with cases is left out: neither one with another name nor one of another form.
     let files: BTreeSet<&str> = real.iter().map(|c| c.place.split_once("::").unwrap().0.rsplit_once('/').unwrap().1).collect();
     for file in fs::read_dir(root.join("apps/cobaltite-cli/tests")).unwrap().flatten().map(|e| e.file_name().into_string().unwrap()).filter(|f| f.ends_with(".txt")) {
@@ -412,7 +513,78 @@ fn programs_of_the_case_tables() {
     for file in ["evaluate_when_programs.txt", "file_cases.txt", "floating_moves.txt"] {
         assert!(files.contains(file), "{file}");
     }
-    let o = Outcome { differs: vec!["java out".into(), "compiled out".into()], refused: vec![("java".into(), "no".into())], ..Default::default() };
-    let left = without_known(o, &["java"]);
-    assert_eq!((left.differs, left.refused), (vec!["compiled out".to_string()], vec![]));
+}
+
+/// A case which its row says is refused, or stops in one way, needs no line in the tables; one which says `yes` and differs stays wrong.
+#[test]
+fn what_a_case_tells_is_no_finding() {
+    let case = |facts: &str, rest: &str| of_table("t_cases.txt", &format!("=== A-1 x (P)\n--- {facts}\nprogram-id. M.\n{rest}")).remove(0).known;
+    let outcome = |differs: &[&str], refused: &[&str], silent: &[&str]| Outcome {
+        differs: differs.iter().map(|d| d.to_string()).collect(),
+        refused: refused.iter().map(|way| (way.to_string(), "no".to_string())).collect(),
+        silent: silent.iter().map(|way| way.to_string()).collect(),
+        ..Default::default()
+    };
+    let left = |known: &Known, o: Outcome| {
+        let o = without_known(o, known);
+        o.differs.into_iter().chain(o.refused.into_iter().map(|(way, _)| format!("{way} refuses"))).collect::<Vec<_>>()
+    };
+    let none: [&str; 0] = [];
+    let all = ["run", "compiled", "java"];
+
+    // PGA-029: `run` stops at once, and the other two are not made.
+    let stops = case("status stops run yes compiled yes java yes", "--- out\n--- told\nthere are several\n");
+    assert_eq!(left(&stops, outcome(&[], &["compiled", "java"], &all)), none);
+    assert_eq!(left(&stops, outcome(&["java status+errors", "compiled status"], &[], &all)), none);
+    assert_eq!(left(&stops, outcome(&[], &["compiled", "java"], &all[1..])), ["compiled refuses", "java refuses"], "run does not refuse it");
+    assert_eq!(left(&stops, outcome(&["java status+errors"], &["compiled"], &all[..2])), ["java status+errors"], "Java executes it");
+    for d in ["java files", "java status+files", "java panics", "java no end", "java not made", "java takes what run refuses", "run panics"] {
+        assert_eq!(left(&stops, outcome(&[d], &[], &all)), [d]);
+    }
+    // The words are not in the case, or something is shown first, or it runs: then `run` is wrong too.
+    assert_eq!(left(&case("status stops java yes", "--- out\n"), outcome(&["java status"], &["compiled"], &all)), ["java status", "compiled refuses"]);
+    for (facts, rest) in [("status stops java yes", "--- out\nA\n--- told\nx y\n"), ("status 0 java yes", "--- out\n--- told\nx y\n")] {
+        assert_eq!(left(&case(facts, rest), outcome(&["java status"], &["compiled"], &all)), ["java status", REFUSED, "compiled refuses"], "{facts} {rest}");
+    }
+
+    // mlf-087-item: Java stops in the middle.
+    let java = case("status 0 dialect MF compiled yes java stops", "--- out\nA\nB\n--- java out\nA\n--- java\nnot yet\n");
+    assert_eq!(left(&java, outcome(&["java status+out+errors"], &[], &["java"])), none);
+    assert_eq!(left(&java, outcome(&["java status+out+errors+files"], &[], &["java"])), none);
+    for d in ["java out", "java panics", "java no end", "java not made", "compiled status+out+errors"] {
+        assert_eq!(left(&java, outcome(&[d], &[], &[])), [d]);
+    }
+    assert_eq!(left(&java, outcome(&[], &["java", "compiled"], &[])), ["java refuses", "compiled refuses"]);
+
+    // shs-061-mf: the compiled program stops in the middle; and where `run` does, both others go on.
+    let compiled = case("status 0 dialect MF compiled stops java yes", "--- out\nA\nB\n");
+    assert_eq!(left(&compiled, outcome(&["compiled status+out+errors", "compiled status+out+errors+files"], &[], &["compiled"])), none);
+    for d in ["compiled out", "compiled panics", "compiled no end", "compiled not made", "java status+out+errors"] {
+        assert_eq!(left(&compiled, outcome(&[d], &[], &[])), [d]);
+    }
+    assert_eq!(left(&compiled, outcome(&[], &["java", "compiled"], &[])), ["java refuses", "compiled refuses"]);
+    // table-449: `run` stops too, later.
+    let both = case("status stops dialect MF compiled yes java stops", "--- out\nA\n--- told\nx y\n");
+    assert_eq!(left(&both, outcome(&["java out+errors", "compiled out+errors", "java files"], &[], &["java"])), ["compiled out+errors", "java files"]);
+    let run = case("status 0 dialect MF run stops compiled yes java yes", "--- out\nA\nB\n");
+    assert_eq!(left(&run, outcome(&["compiled status+out+errors", "java status+out+errors"], &[], &["run"])), none);
+    assert_eq!(left(&run, outcome(&["compiled out", "java panics"], &["java"], &["run"])), ["compiled out", "java panics", "java refuses"]);
+
+    // `run` refuses a program which its case runs, so nothing would be compared; also where `compile` and `java` are marked.
+    let not_run = |silent: &[&str]| Outcome { not_run: true, ..outcome(&[], &[], silent) };
+    for (facts, rest) in [("status 0 run yes java yes", "--- out\n"), ("status 8 java yes", "--- out\n"), ("status stops java yes", "--- out\nA\n--- told\nx y\n"), ("run right java right", "--- out\nA\n"), ("status 0 compiled no java no", "--- out\nA\n")] {
+        assert_eq!(left(&case(facts, rest), not_run(&[])), [REFUSED], "{facts}");
+    }
+    for facts in ["status 0 compiled no java no", "status stops compiled no java no"] {
+        assert_eq!(left(&case(facts, "--- out\nA\n"), outcome(&[], &["compiled", "java"], &all)), [REFUSED], "{facts}: with other messages than those of compile");
+    }
+    for (facts, rest) in [("status stops java yes", "--- out\n--- told\nx y\n"), ("status 0 run no java yes", "--- out\nA\n"), ("run right java right", "--- told\nx y\n"), ("run right java right", "--- unsettled\nx y\n"), ("status 1 java yes", "--- out\n--- told UAR001\n")] {
+        assert_eq!(left(&case(facts, rest), not_run(&["run"])), none, "{facts} {rest}");
+    }
+    assert_eq!(left(&case("status 8 java yes", "--- out\n"), outcome(&[], &[], &all)), none, "it ends with an error and shows nothing, as the case has it");
+
+    let yes = case("status 0 dialect MF compiled yes java yes", "--- out\nA\n");
+    assert_eq!(left(&yes, outcome(&["java status+out+errors", "compiled out"], &["java"], &[])), ["java status+out+errors", "compiled out", "java refuses"]);
+    let no = case("status 0 dialect MF compiled yes java no", "--- out\nA\n");
+    assert_eq!(left(&no, outcome(&["java out", "compiled out"], &["java"], &[])), ["compiled out"]);
 }

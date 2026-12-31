@@ -1,0 +1,204 @@
+== calls-1740-a want 251 run yes compiled yes java yes
+  run: differs (101, '', ' (3337899) panicked at crates/cobaltite-interp/src/lib.rs:1796:33:\ncopy_from_slice: source slice length (2) does not match destination slice length (4)\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n')
+  compiled: differs (255, '   1792abcdefgh\n  64511abcdefgh\n', '')
+  java: FITS 
+== calls-1740-b want 251 run yes compiled yes java yes
+  run: differs (101, '', ' (3337895) panicked at crates/cobaltite-interp/src/lib.rs:1796:33:\ncopy_from_slice: source slice length (4) does not match destination slice length (2)\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n')
+  compiled: differs (255, '   1792\x00\x00cdefgh\n  -1025��cdefgh\n', '')
+  java: FITS 
+== calls-1740-c want 251 run yes compiled yes java yes
+  run: differs (101, '', ' (3337902) panicked at crates/cobaltite-interp/src/lib.rs:1796:33:\ncopy_from_slice: source slice length (2) does not match destination slice length (4)\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n')
+  compiled: differs (255, '   1792abcdefgh\n  64511abcdefgh\n', '')
+  java: FITS 
+== calls-1740-d want 251 run yes compiled yes java yes
+  run: differs (101, '', ' (3343444) panicked at crates/cobaltite-interp/src/lib.rs:1796:33:\ncopy_from_slice: source slice length (4) does not match destination slice length (2)\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n')
+  compiled: differs (255, '   1792\x00\x00cdefgh\n  -1025��cdefgh\n', '')
+  java: FITS 
+== calls-1741-a want 7 run yes compiled yes java yes
+  run: differs (101, '', ' (3344169) panicked at crates/cobaltite-interp/src/lib.rs:1796:33:\ncopy_from_slice: source slice length (4) does not match destination slice length (2)\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n')
+  compiled: differs (17, '  30481\x01\x00cdefgh\n', '')
+  java: differs (119, '  70007abcdefgh\n', '')
+== calls-1741-b want 7 run yes compiled yes java yes
+  run: differs (101, '', ' (3344615) panicked at crates/cobaltite-interp/src/lib.rs:1796:33:\ncopy_from_slice: source slice length (4) does not match destination slice length (2)\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n')
+  compiled: differs (17, '  30481\x01\x00cdefgh\n', '')
+  java: differs (119, '  70007abcdefgh\n', '')
+== calls-1741-c want 7 run yes compiled yes java yes
+  run: FITS 
+  compiled: FITS 
+  java: differs (119, '  70007abcdefgh\n', '')
+== calls-1741-d want 251 run yes compiled yes java yes
+  run: differs (101, '', ' (3361090) panicked at crates/cobaltite-interp/src/lib.rs:1796:33:\ncopy_from_slice: source slice length (4) does not match destination slice length (2)\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n')
+  compiled: differs (238, ' -29714��cdefgh\n', '')
+  java: differs (139, ' -70005abcdefgh\n', '')
+== calls-1742-a want 0 run yes compiled yes java yes
+  run: differs (101, 'in A\nin B\n', ' (3361564) panicked at crates/cobaltite-interp/src/lib.rs:1796:33:\ncopy_from_slice: source slice length (2) does not match destination slice length (4)\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n')
+  compiled: FITS 
+  java: FITS 
+== calls-1742-b want 0 run yes compiled yes java yes
+  run: differs (101, 'in A\nin B\n', ' (3382761) panicked at crates/cobaltite-interp/src/lib.rs:1796:33:\ncopy_from_slice: source slice length (4) does not match destination slice length (2)\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n')
+  compiled: FITS 
+  java: FITS 
+== calls-1742-c want 0 run yes compiled yes java yes
+  run: differs (101, 'in A\nin B\n', ' (3384810) panicked at crates/cobaltite-interp/src/lib.rs:1796:33:\ncopy_from_slice: source slice length (2) does not match destination slice length (4)\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n')
+  compiled: FITS 
+  java: FITS 
+== calls-1742-d want 0 run yes compiled yes java yes
+  run: differs (101, 'in A\nin B\n', ' (3384899) panicked at crates/cobaltite-interp/src/lib.rs:1796:33:\ncopy_from_slice: source slice length (4) does not match destination slice length (2)\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n')
+  compiled: FITS 
+  java: FITS 
+== calls-1743-a want 7 run yes compiled yes java no
+  run: differs (101, '', ' (3398137) panicked at crates/cobaltite-interp/src/lib.rs:1796:33:\ncopy_from_slice: source slice length (2) does not match destination slice length (4)\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n')
+  compiled: differs (0, '   1792abcdefgh\n', '')
+  java: differs (1, '', '/home/demo/.cobaltite/scratch-moved/T1227/code/old/calls-1743-a/sub/B.cbl:1:1: not supported in Java: signs in digits other than those of SIGN"ASCII", such as those of IBM (SIGN"EBCDIC")\n')
+== calls-1743-b want 7 run yes compiled yes java no
+  run: differs (101, '', ' (3399494) panicked at crates/cobaltite-interp/src/lib.rs:1796:33:\ncopy_from_slice: source slice length (2) does not match destination slice length (4)\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n')
+  compiled: differs (0, '   1792abcdefgh\n', '')
+  java: differs (1, '', '/home/demo/.cobaltite/scratch-moved/T1227/code/old/calls-1743-b/sub/B.cbl:1:1: not supported in Java: signs in digits other than those of SIGN"ASCII", such as those of IBM (SIGN"EBCDIC")\n')
+== calls-1743-c want 7 run yes compiled yes java no
+  run: FITS 
+  compiled: FITS 
+  java: differs (1, '', '/home/demo/.cobaltite/scratch-moved/T1227/code/old/calls-1743-c/sub/B.cbl:1:1: not supported in Java: signs in digits other than those of SIGN"ASCII", such as those of IBM (SIGN"EBCDIC")\n')
+== calls-1744-a want 13 run yes compiled yes java yes
+  run: differs (101, 'none\n', ' (3400164) panicked at crates/cobaltite-interp/src/lib.rs:1796:33:\ncopy_from_slice: source slice length (4) does not match destination slice length (2)\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n')
+  compiled: differs (12, 'none\n    268abcdefgh\n', '')
+  java: FITS 
+== calls-1744-b want 13 run yes compiled yes java yes
+  run: differs (101, 'none\n', ' (3400292) panicked at crates/cobaltite-interp/src/lib.rs:1796:33:\ncopy_from_slice: source slice length (2) does not match destination slice length (4)\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n')
+  compiled: differs (12, 'none\n    268\x00\x00cdefgh\n', '')
+  java: FITS 
+== calls-1745-a want 119 run yes compiled yes java yes
+  run: FITS 
+  compiled: FITS 
+  java: FITS 
+== calls-1745-b want 119 run yes compiled yes java yes
+  run: FITS 
+  compiled: FITS 
+  java: FITS 
+== calls-1745-c want 119 run yes compiled yes java yes
+  run: FITS 
+  compiled: FITS 
+  java: FITS 
+== calls-1745-d want 119 run yes compiled yes java yes
+  run: FITS 
+  compiled: FITS 
+  java: FITS 
+== calls-1746-a want stops run yes compiled yes java yes
+  run: FITS 
+  compiled: FITS 
+  java: differs (7, 'in A\n      7abcdefgh\n', '')
+== calls-1746-b want stops run yes compiled yes java yes
+  run: FITS 
+  compiled: FITS 
+  java: differs (3, 'in A\n', '/home/demo/.cobaltite/scratch-moved/T1227/code/old/calls-1746-b/m.cbl:10:1: not supported: A calls B, whose RETURN-CODE has 2 bytes and its own 4, as some of its bytes are then undefined or lost (RTNCODE-SIZE)\n')
+== calls-1746-c want stops run yes compiled yes java yes
+  run: FITS 
+  compiled: FITS 
+  java: differs (7, 'in A\n      7abcdefgh\n', '')
+== calls-1746-d want stops run yes compiled yes java no
+  run: FITS 
+  compiled: FITS 
+  java: differs (1, '', '/home/demo/.cobaltite/scratch-moved/T1227/code/old/calls-1746-d/sub/B.cbl:1:1: not supported in Java: signs in digits other than those of SIGN"ASCII", such as those of IBM (SIGN"EBCDIC")\n')
+== calls-1747-a want 0 run yes compiled yes java yes
+  run: differs (101, '00\n00\n00\n00\nB rrrr00\nB k1ii00\n', ' (3415314) panicked at crates/cobaltite-interp/src/lib.rs:1796:33:\ncopy_from_slice: source slice length (4) does not match destination slice length (2)\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n')
+  compiled: FITS 
+  java: differs (3, '00\n00\n00\n00\n', '/home/demo/.cobaltite/scratch-moved/T1227/code/old/calls-1747-a/sub/B.cbl:18:1: Cannot invoke "java.lang.Integer.intValue()" because the return value of "java.util.Map.get(Object)" is null\n')
+== calls-1747-b want 0 run yes compiled yes java yes
+  run: differs (101, '00\n00\n00\n00\nB rrrr00\nB k1ii00\n', ' (3415654) panicked at crates/cobaltite-interp/src/lib.rs:1796:33:\ncopy_from_slice: source slice length (2) does not match destination slice length (4)\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n')
+  compiled: FITS 
+  java: FITS 
+== calls-1748 want 7 run yes compiled yes java yes
+  run: differs (0, ' 440512abcdefgh\n', '')
+  compiled: differs (0, ' 440512abcdefgh\n', '')
+  java: FITS 
+== calls-1749-c want stops run yes compiled wrong java no
+  run: differs (101, 'in A\n', ' (3429369) panicked at crates/cobaltite-interp/src/lib.rs:1796:33:\ncopy_from_slice: source slice length (2) does not match destination slice length (4)\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n')
+  compiled: differs (0, 'in A\n      0abcdefgh\n', '')
+  java: differs (1, '', '/home/demo/.cobaltite/scratch-moved/T1227/code/old/calls-1749-c/m.cbl:10:1: not supported in Java: CALL of B with BY VALUE or RETURNING where its header has something else\n')
+== calls-1749-iso want stops run yes compiled wrong java no
+  run: differs (101, 'in A\n', ' (3429414) panicked at crates/cobaltite-interp/src/lib.rs:1796:33:\ncopy_from_slice: source slice length (2) does not match destination slice length (4)\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n')
+  compiled: differs (0, 'in A\n      0abcdefgh\n', '')
+  java: differs (1, '', '/home/demo/.cobaltite/scratch-moved/T1227/code/old/calls-1749-iso/m.cbl:10:1: not supported in Java: CALL of B with BY VALUE or RETURNING where its header has something else\n')
+== calls-1749-item want stops run yes compiled wrong java stops
+  run: differs (101, 'in A\n', ' (3430610) panicked at crates/cobaltite-interp/src/lib.rs:1796:33:\ncopy_from_slice: source slice length (2) does not match destination slice length (4)\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n')
+  compiled: differs (0, 'in A\n      0abcdefgh\n', '')
+  java: differs (3, 'in A\n', '/home/demo/.cobaltite/scratch-moved/T1227/code/old/calls-1749-item/m.cbl:11:1: B cannot be called here\n')
+== calls-1749-pointer want stops run yes compiled wrong java stops
+  run: differs (101, 'in A\n', ' (3430722) panicked at crates/cobaltite-interp/src/lib.rs:1796:33:\ncopy_from_slice: source slice length (2) does not match destination slice length (4)\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n')
+  compiled: differs (0, 'in A\n      0abcdefgh\n', '')
+  java: differs (3, 'in A\n', '/home/demo/.cobaltite/scratch-moved/T1227/code/old/calls-1749-pointer/m.cbl:12:1: PP cannot be called here\n')
+== calls-1750-a want 7 run yes compiled yes java yes
+  run: differs (101, '', ' (3430757) panicked at crates/cobaltite-interp/src/lib.rs:1796:33:\ncopy_from_slice: source slice length (2) does not match destination slice length (4)\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n')
+  compiled: differs (0, '   1792abcdefgh\n', '')
+  java: FITS 
+== calls-1750-b want 7 run yes compiled yes java yes
+  run: differs (101, '', ' (3434772) panicked at crates/cobaltite-interp/src/lib.rs:1796:33:\ncopy_from_slice: source slice length (4) does not match destination slice length (2)\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n')
+  compiled: differs (0, '   1792\x00\x00cdefgh\n', '')
+  java: FITS 
+== calls-1751-a want 7 run yes compiled yes java yes
+  run: differs (101, '', ' (3434845) panicked at crates/cobaltite-interp/src/lib.rs:1796:33:\ncopy_from_slice: source slice length (2) does not match destination slice length (4)\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n')
+  compiled: differs (0, '   1792abcdefgh\n', '')
+  java: FITS 
+== calls-1751-b want 7 run yes compiled yes java yes
+  run: differs (101, '', ' (3435003) panicked at crates/cobaltite-interp/src/lib.rs:1796:33:\ncopy_from_slice: source slice length (4) does not match destination slice length (2)\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n')
+  compiled: differs (0, '   1792\x00\x00cdefgh\n', '')
+  java: FITS 
+== calls-1752-a want 7 run yes compiled yes java yes
+  run: FITS 
+  compiled: FITS 
+  java: FITS 
+== calls-1752-b want 7 run yes compiled yes java yes
+  run: FITS 
+  compiled: FITS 
+  java: FITS 
+== calls-1753-a want 7 run yes compiled wrong java no
+  run: FITS 
+  compiled: differs (0, 'in A\n      0abcdefgh\n', '')
+  java: differs (1, '', '/home/demo/.cobaltite/scratch-moved/T1227/code/old/calls-1753-a/m.cbl:10:1: not supported in Java: CALL of B with BY VALUE or RETURNING where its header has something else\n')
+== calls-1753-f want 7 run yes compiled wrong java no
+  run: FITS 
+  compiled: differs (0, '      0abcdefgh\n', '')
+  java: differs (1, '', '/home/demo/.cobaltite/scratch-moved/T1227/code/old/calls-1753-f/m.cbl:9:1: not supported in Java: CALL of B with BY VALUE or RETURNING where its header has something else\n')
+== calls-1755-1 want 0 run yes compiled yes java no
+  run: FITS 
+  compiled: FITS 
+  java: differs (1, '', '/home/demo/.cobaltite/scratch-moved/T1227/code/old/calls-1755-1/m.cbl:9:1: not supported in Java: CALL of B with BY VALUE or RETURNING where its header has something else\n')
+== calls-1755-2 want 0 run yes compiled yes java no
+  run: FITS 
+  compiled: FITS 
+  java: differs (1, '', '/home/demo/.cobaltite/scratch-moved/T1227/code/old/calls-1755-2/m.cbl:9:1: not supported in Java: CALL of B with BY VALUE or RETURNING where its header has something else\n')
+== calls-1755-3 want 0 run wrong compiled yes java no
+  run: differs (101, '', ' (3457391) panicked at crates/cobaltite-interp/src/lib.rs:1796:33:\ncopy_from_slice: source slice length (2) does not match destination slice length (4)\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n')
+  compiled: FITS 
+  java: differs (1, '', '/home/demo/.cobaltite/scratch-moved/T1227/code/old/calls-1755-3/m.cbl:9:1: not supported in Java: CALL of B with BY VALUE or RETURNING where its header has something else\n')
+== calls-1755-4 want 0 run yes compiled yes java no
+  run: FITS 
+  compiled: FITS 
+  java: differs (1, '', '/home/demo/.cobaltite/scratch-moved/T1227/code/old/calls-1755-4/m.cbl:9:1: not supported in Java: CALL of B with BY VALUE or RETURNING where its header has something else\n')
+== calls-1755-5 want 0 run wrong compiled yes java no
+  run: differs (101, '', ' (3463376) panicked at crates/cobaltite-interp/src/lib.rs:1796:33:\ncopy_from_slice: source slice length (2) does not match destination slice length (4)\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n')
+  compiled: FITS 
+  java: differs (1, '', '/home/demo/.cobaltite/scratch-moved/T1227/code/old/calls-1755-5/m.cbl:9:1: not supported in Java: CALL of B with BY VALUE or RETURNING where its header has something else\n')
+== calls-1756-1 want 0 run yes compiled yes java no
+  run: FITS 
+  compiled: FITS 
+  java: differs (1, '', '/home/demo/.cobaltite/scratch-moved/T1227/code/old/calls-1756-1/m.cbl:9:1: not supported in Java: CALL of B with BY VALUE or RETURNING where its header has something else\n')
+== calls-1756-2 want 0 run yes compiled yes java no
+  run: FITS 
+  compiled: FITS 
+  java: differs (1, '', '/home/demo/.cobaltite/scratch-moved/T1227/code/old/calls-1756-2/m.cbl:9:1: not supported in Java: CALL of B with BY VALUE or RETURNING where its header has something else\n')
+== calls-1756-3 want 0 run yes compiled yes java no
+  run: FITS 
+  compiled: FITS 
+  java: differs (1, '', '/home/demo/.cobaltite/scratch-moved/T1227/code/old/calls-1756-3/m.cbl:9:1: not supported in Java: CALL of B with BY VALUE or RETURNING where its header has something else\n')
+== calls-1756-4 want 0 run yes compiled yes java yes
+  run: FITS 
+  compiled: FITS 
+  java: FITS 
+== calls-1756-5 want 0 run yes compiled yes java yes
+  run: FITS 
+  compiled: FITS 
+  java: FITS 
+== calls-1756-6 want 0 run yes compiled yes java no
+  run: FITS 
+  compiled: FITS 
+  java: differs (1, '', '/home/demo/.cobaltite/scratch-moved/T1227/code/old/calls-1756-6/m.cbl:9:1: not supported in Java: CALL of B with BY VALUE or RETURNING where its header has something else\n')

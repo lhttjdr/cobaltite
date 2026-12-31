@@ -1,0 +1,24 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. SET1.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 G.
+          05 A1 PIC S9(4) COMP-5 VALUE 1.
+          05 B1 PIC S9(4) COMP-5 VALUE 2.
+       01 H REDEFINES G PIC S9(9) COMP-5.
+       01 T.
+          05 E PIC X OCCURS 9 INDEXED BY IX.
+       01 Q1 USAGE INDEX.
+       01 Q2 REDEFINES Q1 USAGE INDEX.
+       01 PG.
+          05 P1 USAGE POINTER.
+          05 FILLER PIC X(8).
+       01 PH REDEFINES PG.
+          05 FILLER PIC X(2).
+          05 P2 USAGE POINTER.
+          05 FILLER PIC X(6).
+       PROCEDURE DIVISION.
+           SET P1 TO ADDRESS OF G
+           SET P2 TO P1
+           IF P2 = ADDRESS OF G DISPLAY "same" ELSE DISPLAY "no" END-IF
+           GOBACK.

@@ -6,7 +6,7 @@
 //! reports arguments which do not fit the parameters. It also decides on the
 //! remarks about values which depend on what a called program does.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap, HashSet};
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
@@ -15,6 +15,7 @@ use cobaltite_rules::unspecified::{registry, Decision};
 
 use crate::flow::{StepId, StepKind};
 use crate::given::{self, Way};
+use crate::letters::{Letters, Readings, Stored, Wanted};
 use crate::picture::Category;
 use crate::syntax::*;
 use crate::*;
@@ -69,7 +70,8 @@ pub struct Call<P = Rc<Tree>> {
     /// with: it names the channel by an item which only ASSIGN CHANNEL gives a value
     /// ("The current channel", dfhp3_ch_curif; ASSIGN, dfhp4_assign).
     pub passes_current: bool,
-    pub(crate) step: StepId,
+    /// The statement, a step of the flow of its program, as [`Local::step`].
+    pub step: StepId,
     /// Whether [`link`] tells that it is of a routine of the library which Cobaltite does not have.
     pub tells_library: bool,
     /// [MF] What is wrong with it, by the ID of the rule, if it is of a routine which Cobaltite executes
@@ -83,6 +85,9 @@ pub struct Call<P = Rc<Tree>> {
     /// [MF] The arguments, by their places, in which the routine of the library that it names is proved to stay, by the table of
     /// `cobaltite_rules::libraries`. `None` if the table does not have the routine, or if the run refuses the CALL.
     pub(crate) stays_in: Option<Vec<usize>>,
+    /// What it looks for, by the name in [`Call::to`] or [`Call::candidates`]: more than one for a name which an item has in several spellings.
+    /// A name which is not here is found in any letters, as that of a command of CICS.
+    pub wanted: Vec<(String, Wanted)>,
 }
 
 /// A program whose address SET ... TO ENTRY or [MF] ADDRESS OF PROGRAM takes.
@@ -98,6 +103,8 @@ pub struct Addressed<P = Rc<Tree>> {
     pub statement: &'static str,
     /// As [`Call::tells_library`].
     pub tells_library: bool,
+    /// As [`Call::wanted`].
+    pub wanted: Vec<(String, Wanted)>,
 }
 
 /// What [`link`] tells of a CALL of a routine which is executed, if no program has the name.
@@ -233,8 +240,8 @@ pub struct Passed {
 
 /// The programs which can be called from any file, without what is in them:
 /// each says itself what others do for it. By whether CICS calls them, and by
-/// name. Names which several have are not in it.
-pub type Settled = HashMap<(bool, String), Unit<()>>;
+/// name in capitals: more than one where several have it, also in other letters.
+pub type Settled = HashMap<(bool, String), Vec<Unit<()>>>;
 
 #[derive(Clone, Debug)]
 pub struct Parameter {
@@ -261,8 +268,15 @@ pub struct Entry {
     pub parameters: Option<Vec<Parameter>>,
     /// [MF] The item of RETURNING in its header, see [`Call::returned`].
     pub returned: Option<Parameter>,
-    /// The program has RETURNING, but its dialect does not tell what a CALL of Micro Focus gets from it.
+    /// The name after RETURNING or GIVING of its header, or of the ENTRY, in every dialect.
+    pub gives: Option<String>,
+    /// The program has RETURNING, or GIVING, but its dialect does not tell what a CALL of Micro Focus gets from it.
     pub returns_unknown: bool,
+    /// The item after RETURNING or GIVING is no record of the LINKAGE SECTION of this program: what is done with the item of
+    /// the CALL is not known. In every dialect.
+    pub returns_elsewhere: bool,
+    /// The header of the procedure division is a COPY of a missing copybook, so neither its parameters nor its result are known.
+    pub is_missing: bool,
     /// As [`Call::returning_is_first`]. `None` too where no page tells what comes back: an ENTRY with RETURNING, or one in a
     /// program whose header has it.
     pub returning_is_first: Option<bool>,
@@ -272,6 +286,8 @@ pub struct Entry {
     /// The containers which it changes, as in [`Taken`], so that what it passes on is
     /// not what it got. `None` if not all are known. Only for CICS.
     pub changes: Option<Vec<(Option<String>, String)>>,
+    /// The name by which a CALL finds it.
+    pub stored: Stored,
 }
 
 /// A remark about an item which is only right if the programs which are
@@ -359,6 +375,7 @@ impl Unit {
             asks_size: c.asks_size,
             misused: c.misused.clone(),
             stays_in: c.stays_in.clone(),
+            wanted: c.wanted.clone(),
         };
         let pending = |r: &Pending| Pending {
             place: place(&r.place),
@@ -383,7 +400,7 @@ impl Unit {
             can_leave: self.can_leave,
             entries: self.entries.clone(),
             calls: self.calls.iter().map(call).collect(),
-            addressed: self.addressed.iter().map(|a| Addressed { names: a.names.clone(), text: a.text.clone(), place: place(&a.place), statement: a.statement, tells_library: a.tells_library }).collect(),
+            addressed: self.addressed.iter().map(|a| Addressed { names: a.names.clone(), text: a.text.clone(), place: place(&a.place), statement: a.statement, tells_library: a.tells_library, wanted: a.wanted.clone() }).collect(),
             pending: self.pending.iter().map(pending).collect(),
         }
     }
@@ -401,12 +418,22 @@ pub(crate) struct Header {
     pub parameters: Option<Vec<Declared>>,
     /// See [`Entry::returned`].
     pub returned: Option<Declared>,
+    /// See [`Entry::gives`].
+    pub gives: Option<Declared>,
     /// See [`Entry::returns_unknown`].
     pub returns_unknown: bool,
+    /// See [`Entry::returns_elsewhere`].
+    pub returns_elsewhere: bool,
+    /// See [`Entry::is_missing`].
+    pub is_missing: bool,
     /// An ENTRY which has RETURNING, or whose program has it in the header.
     pub is_unsettled: bool,
     /// The name with its letters as they are written, see [`outside_letters`].
     pub letters: String,
+    /// Its other name, if that is open: see [`open_capitals`].
+    pub in_capitals: Option<String>,
+    /// It is an ENTRY statement.
+    pub is_entry: bool,
 }
 
 #[derive(Clone, Debug)]
@@ -433,8 +460,11 @@ pub(crate) fn find(model: &Model, id: ProgramId, options: &Options) -> Vec<Call>
         let Some(name) = call.child_named("programName") else { continue };
         let literal = name.child_named("alphanumericLiteral").filter(|_| !name.has_child("concatenatedLiteral"));
         // [MF] CALL of a program prototype alone calls the program which that names (HRLHLHPDF804).
-        let by_prototype = || p.prototyped.get(&(Rc::as_ptr(&call) as usize)).and_then(|x| x.program.as_ref().map(|name| name.to_uppercase()));
-        let to: Vec<String> = literal.and_then(|l| name_in(p, &text_of(&l))).or_else(by_prototype).into_iter().collect();
+        let by_prototype = || p.prototyped.get(&(Rc::as_ptr(&call) as usize)).and_then(|x| Some((x.program.clone()?, x.program_in_capitals.clone())));
+        let written = literal.and_then(|l| letters_in(p, &text_of(&l))).map(|name| (name, None)).or_else(by_prototype);
+        let readings = readings_of(model, p, &call, written.as_ref().map(|(name, _)| name.as_str()));
+        let looked_for = written.iter().filter_map(|(name, in_capitals)| Some((name.to_uppercase(), wanted(p, name, in_capitals.as_deref(), readings)?))).collect();
+        let to: Vec<String> = written.into_iter().map(|(name, _)| name.to_uppercase()).collect();
         let arguments = match call.child_named("using") {
             None => Some(Vec::new()),
             Some(u) if u.has_child("copyStatement") || has_skipped(&u) => None,
@@ -448,7 +478,7 @@ pub(crate) fn find(model: &Model, id: ProgramId, options: &Options) -> Vec<Call>
         let (keeps_offset, asks_size) = (flags.is_some_and(|b| b != 128), flags == Some(128));
         let is_refused = misused.iter().any(|m| m.certainty == Certainty::Sure);
         let stays_in = to.first().filter(|_| !is_refused).zip(arguments.as_deref()).and_then(|(name, all)| crate::given::stays_in(model, p.library(), &targets, name, all));
-        out.push(Call { by_cics: false, is_transaction: false, parcels: Vec::new(), channel: None, passes_current: false, to, unknown: None, candidates: Vec::new(), text: text_of(&name), place: name, arguments, returned, has_returning, shared, returning_is_first: crate::prototypes::returning_is_first(model, id, &call), tells_library: true, misused, keeps_offset, asks_size, stays_in, step });
+        out.push(Call { by_cics: false, is_transaction: false, parcels: Vec::new(), channel: None, passes_current: false, to, unknown: None, candidates: Vec::new(), text: text_of(&name), place: name, arguments, returned, has_returning, shared, returning_is_first: crate::prototypes::returning_is_first(model, id, &call), tells_library: true, misused, keeps_offset, asks_size, stays_in, wanted: looked_for, step });
     }
     out
 }
@@ -571,11 +601,12 @@ fn misused(model: &Model, p: &Program, targets: &HashMap<*const Tree, Target>, t
         for (q, a) in e.parameters.iter().zip(arguments).filter(|(q, _)| e.does.is_byte_stream() || q.bytes == Some(1)) {
             let (Some(bytes), Some(node)) = (q.bytes, a.place.child_named("identifier")) else { continue };
             let Some(i) = item(&node) else { continue };
-            let wanted = if q.name == "file-handle" { Usage::NativeBinary } else { Usage::CompX };
+            let is_handle = q.name == "file-handle";
+            let is_wanted = if is_handle { i.usage == Usage::NativeBinary } else { i.usage == Usage::CompX };
             let is_byte = bytes == 1 && matches!(i.usage, Usage::Binary | Usage::NativeBinary | Usage::CompX);
-            if is_text(&node, i) || i.usage != wanted && !is_byte {
+            if is_text(&node, i) || !is_wanted && !is_byte {
                 let picture = if bytes == 1 { "X".to_string() } else { format!("X({bytes})") };
-                let of = if wanted == Usage::NativeBinary { "COMP-5" } else { "COMP-X" };
+                let of = if is_handle { "COMP-5" } else { "COMP-X" };
                 let text = format!("{}, which is passed for {} of CALL {name}, is not {picture} {of}: the routine takes its bytes as they are ({})", a.text, q.name, e.routine.page);
                 out.push(Misused { id: crate::remarks::ARGUMENTS, certainty: Certainty::Remark, text });
             }
@@ -625,7 +656,7 @@ fn command(model: &Model, targets: &HashMap<*const Tree, Target>, exec: &Rc<Tree
     let name = unquoted(&text_of(&place));
     let to = if is_transaction { name.and_then(|n| all.transactions.get(&n).cloned()) } else { name };
     let to = to.into_iter().collect();
-    Some(Call { by_cics: true, stays_in: None, is_transaction, parcels: Vec::new(), channel: None, passes_current: false, to, unknown: None, candidates: Vec::new(), text: text_of(&place), place, arguments, returned: None, has_returning: false, shared: Vec::new(), returning_is_first: Some(false), tells_library: false, misused: Vec::new(), keeps_offset: false, asks_size: false, step })
+    Some(Call { by_cics: true, stays_in: None, is_transaction, parcels: Vec::new(), channel: None, passes_current: false, to, unknown: None, candidates: Vec::new(), text: text_of(&place), place, arguments, returned: None, has_returning: false, shared: Vec::new(), returning_is_first: Some(false), tells_library: false, misused: Vec::new(), keeps_offset: false, asks_size: false, wanted: Vec::new(), step })
 }
 
 fn commarea(model: &Model, targets: &HashMap<*const Tree, Target>, area: &Rc<Tree>, passing: Passing) -> Argument {
@@ -1163,14 +1194,15 @@ pub(crate) fn varies(p: &Program, item: ItemId) -> bool {
     x.occurs.as_ref().is_some_and(|o| o.variable) || x.children.iter().any(|&c| varies(p, c))
 }
 
-/// Where a program can be entered.
-pub(crate) fn headers(p: &Program) -> Vec<Header> {
+/// Where a program can be entered. `id`: the number of the program. A name in a header can find a GLOBAL item of a program around it, whose
+/// number counts there: that is no parameter of this one, and has no item here, as a name which is not defined ([`Declared::item`]).
+pub(crate) fn headers(p: &Program, id: ProgramId) -> Vec<Header> {
     let Some(definition) = p.node.child_named("programDefinition") else { return Vec::new() };
     let items: HashMap<*const Tree, ItemId> = p
         .references
         .iter()
         .filter_map(|r| match r.outcome {
-            Outcome::Resolved(Target { definition: Definition::Item(i), .. }) => Some((Rc::as_ptr(&r.node), i)),
+            Outcome::Resolved(Target { program, definition: Definition::Item(i) }) if program == id => Some((Rc::as_ptr(&r.node), i)),
             _ => None,
         })
         .collect();
@@ -1190,23 +1222,34 @@ pub(crate) fn headers(p: &Program) -> Vec<Header> {
     let mut out = Vec::new();
     // It comes after the ENTRY statements.
     let start = p.flow.entries.last().copied();
-    let using = definition
-        .child_named("procedureDivision")
-        .and_then(|d| d.child_named("header"))
-        .and_then(|h| if h.has_child("copyStatement") { None } else { Some(h) });
-    // [MF] GIVING alone, format 3 of the header, is read as `using`.
+    let header = definition.child_named("procedureDivision").and_then(|d| d.child_named("header"));
+    // A COPY of a missing copybook leaves the header unknown: neither the parameters nor the result are known. An applied COPY
+    // stays in the tree as a node, and the text which it brought is parsed around it, so only one left is missing.
+    let is_missing = header.as_ref().is_some_and(|h| all_below(h, "copyStatement").iter().any(|c| is_left(c)));
+    let using = header.filter(|_| !is_missing);
+    // GIVING alone, format 3 of the header, is read as `using`. It names the result and no parameter (HRLHLHDPF602; RM/COBOL Language
+    // Reference 12, pp. 189, 190).
     let is_passed = p.settings.passes_returning;
-    let is_giving = |using: &Rc<Tree>| is_passed && using.tokens().iter().map(|t| t.text().trim().to_uppercase()).find(|t| !t.is_empty()).is_some_and(|t| t == "GIVING");
-    let result = using.as_ref().filter(|_| is_passed).and_then(|h| {
-        let name = match h.child_named("returning") {
-            Some(returning) => returning.child_named("dataName"),
-            None => h.child_named("using").filter(is_giving).and_then(|u| first_below(&u, "dataName")),
-        };
-        name.map(|n| declared(n, false, false))
+    let is_giving = |using: &Rc<Tree>| using.tokens().iter().map(|t| t.text().trim().to_uppercase()).find(|t| !t.is_empty()).is_some_and(|t| t == "GIVING");
+    let result_name = using.as_ref().and_then(|h| match h.child_named("returning") {
+        Some(returning) => returning.child_named("dataName"),
+        None => h.children_named("using").into_iter().find(is_giving).and_then(|u| first_below(&u, "dataName")),
     });
-    let returns_unknown = !is_passed && using.as_ref().is_some_and(|h| h.has_child("returning"));
+    // A record of level 01 or 77 of the LINKAGE SECTION of this program, and nothing else: an item of WORKING-STORAGE, of a program
+    // around, or one not defined.
+    let is_elsewhere = |name: &Rc<Tree>| match items.get(&Rc::as_ptr(name)) {
+        Some(&i) => {
+            let x = &p.items[i];
+            x.section != Section::Linkage || x.parent.is_some() || !matches!(x.level, 1 | 77)
+        }
+        None => true,
+    };
+    let returns_elsewhere = result_name.as_ref().is_some_and(is_elsewhere);
+    let gives = result_name.map(|n| declared(n, false, false));
+    let result = gives.clone().filter(|_| is_passed);
+    let returns_unknown = !is_passed && (gives.is_some() || using.as_ref().is_some_and(|h| h.has_child("returning")));
     let parameters = using.and_then(|h| {
-        let Some(using) = h.child_named("using").filter(|u| !is_giving(u)) else { return Some(Vec::new()) };
+        let Some(using) = h.children_named("using").into_iter().find(|u| !is_giving(u)) else { return Some(Vec::new()) };
         if using.has_child("repeated") || has_skipped(&using) || first_below(&using, "any").is_some() {
             return None;
         }
@@ -1225,13 +1268,13 @@ pub(crate) fn headers(p: &Program) -> Vec<Header> {
     let by_translator = p.parent.is_none() && p.settings.cics_linkage && parameters.as_ref().is_some_and(Vec::is_empty) && cics::is_used(&p.node);
     let has_returning = result.is_some();
     if let Some(step) = start {
-        let name = outside_name(p).map(|n| n.to_uppercase()).or_else(|| unquoted(&p.name)).unwrap_or_else(|| p.name.clone());
+        let name = entry_name(p);
         let by_cics = p.parent.is_none().then(|| commarea_parameter(p, parameters.as_deref()));
         let parameters = parameters.filter(|_| !by_translator);
-        let letters = outside_letters(p);
-        out.push(Header { name: name.clone(), by_cics: false, step, parameters, returned: result, returns_unknown, is_unsettled: false, letters: letters.clone() });
+        let (letters, in_capitals) = (outside_letters(p), open_capitals(p));
+        out.push(Header { name: name.clone(), by_cics: false, step, parameters, returned: result, gives, returns_unknown, returns_elsewhere, is_missing, is_unsettled: false, letters: letters.clone(), in_capitals: in_capitals.clone(), is_entry: false });
         if let Some(parameters) = by_cics {
-            out.push(Header { name, by_cics: true, step, parameters, returned: None, returns_unknown: false, is_unsettled: false, letters });
+            out.push(Header { name, by_cics: true, step, parameters, returned: None, gives: None, returns_unknown: false, returns_elsewhere: false, is_missing, is_unsettled: false, letters, in_capitals, is_entry: false });
         }
     }
     for (step, entry) in entries {
@@ -1242,7 +1285,9 @@ pub(crate) fn headers(p: &Program) -> Vec<Header> {
         let is_known = !says(&entry, "ANY") && !says(&entry, "REPEATED") && !has_skipped(&entry);
         let has_result = says(&entry, "GIVING") || says(&entry, "RETURNING");
         let count = names.len() - usize::from(has_result && !names.is_empty());
-        let result = names.last().filter(|_| has_result && is_passed).map(|n| declared(n.clone(), false, false));
+        let returns_elsewhere = names.last().filter(|_| has_result).is_some_and(is_elsewhere);
+        let gives = names.last().filter(|_| has_result).map(|n| declared(n.clone(), false, false));
+        let result = gives.clone().filter(|_| is_passed);
         let mut by_value = false;
         let mut parameters = Vec::new();
         for c in entry.children().into_iter().filter(|c| c.is_node()) {
@@ -1254,7 +1299,7 @@ pub(crate) fn headers(p: &Program) -> Vec<Header> {
             }
         }
         let is_unsettled = has_returning || result.is_some();
-        out.push(Header { name, by_cics: false, step, parameters: Some(parameters).filter(|_| is_known), returned: result, returns_unknown: !is_passed && (has_result || returns_unknown), is_unsettled, letters });
+        out.push(Header { name, by_cics: false, step, parameters: Some(parameters).filter(|_| is_known), returned: result, gives, returns_unknown: !is_passed && (has_result || returns_unknown), returns_elsewhere, is_missing: false, is_unsettled, letters, in_capitals: None, is_entry: true });
     }
     out
 }
@@ -1397,33 +1442,82 @@ fn as_written(text: &str) -> Option<String> {
 /// (`Ok` with a reason), or why none can be told (`Err`).
 pub(crate) type Found = Result<(Vec<String>, Option<String>), String>;
 
-/// For a call with an item: the programs which that can name. They are known if it only
-/// gets literals, from its VALUE clause and MOVE statements, also by MOVE from another item
+/// For a call with an item: the programs which that can name, in the letters of the item, and what the statement looks for by them. They are
+/// known if it only gets literals, from its VALUE clause and MOVE statements, also by MOVE from another item
 /// of which that is known. Where it gets something else, the literals are kept as
-/// candidates, with the reason why there can be other programs.
-pub(crate) fn names_in_items(model: &Model, id: ProgramId, options: &Options) -> Vec<Found> {
+/// candidates, with the reason why there can be other programs. For a command of CICS, which finds any letters, they are in capitals.
+pub(crate) fn names_in_items(model: &Model, id: ProgramId, options: &Options) -> Vec<(Found, Vec<(String, Wanted)>)> {
     let p = &model.programs[id];
     let targets = resolved(p);
-    let name = |text: String| text.trim_matches([' ', '\0']).to_uppercase();
-    let of = |call: &Call| -> Found {
+    let mut held = Held::new(p, &targets);
+    let mut of = |call: &Call| -> Found {
+        if !call.by_cics {
+            return in_item(model, id, &mut held, &call.place, &call.text);
+        }
         let unnamed = || format!("{} is not the name of an item", call.text);
-        let target = if call.by_cics {
-            let name = call.place.child_named("cobolWord").filter(|_| !call.text.contains('(')).ok_or_else(unnamed)?;
-            *targets.get(&Rc::as_ptr(&name)).ok_or_else(unnamed)?
-        } else {
-            return in_item(model, id, &targets, &call.place, &call.text);
-        };
-        let (names, why) = values(&model.programs, id, target)?;
-        let mut names: Vec<String> = names.into_iter().map(name).collect();
+        let name = call.place.child_named("cobolWord").filter(|_| !call.text.contains('(')).ok_or_else(unnamed)?;
+        let target = *targets.get(&Rc::as_ptr(&name)).ok_or_else(unnamed)?;
+        let (names, why) = values(&model.programs, &mut held, id, target)?;
+        let mut names = in_capitals(&trimmed(names));
         if call.is_transaction {
             let program = |n: &String| options.transactions.get(n).cloned().ok_or_else(|| format!("which program the transaction {n} starts is not told"));
             names = names.iter().map(program).collect::<Result<_, _>>()?;
+            names.sort();
+            names.dedup();
         }
-        names.sort();
-        names.dedup();
         Ok((names, why))
     };
-    p.calls.iter().map(|c| if c.to.is_empty() { of(c) } else { Ok((c.to.clone(), None)) }).collect()
+    let mut all = Vec::new();
+    for c in &p.calls {
+        if !c.to.is_empty() {
+            all.push((Ok((c.to.clone(), None)), c.wanted.clone()));
+            continue;
+        }
+        let found = of(c);
+        let statement = match &p.flow.steps[c.step].kind {
+            StepKind::Statement(s) => s.child_named("callStatement").filter(|_| !c.by_cics),
+            _ => None,
+        };
+        let names = found.as_ref().map_or(&[][..], |(names, _)| names);
+        let looked_for = statement.map(|s| spellings(names, |name| wanted(p, name, None, readings_of(model, p, &s, Some(name)))));
+        all.push((found, looked_for.unwrap_or_default()));
+    }
+    all
+}
+
+/// Names without the spaces and NULs around them, each once.
+fn trimmed(names: Vec<String>) -> Vec<String> {
+    let names: BTreeSet<String> = names.into_iter().map(|n| n.trim_matches([' ', '\0']).to_string()).collect();
+    names.into_iter().collect()
+}
+
+/// The keys of names in [`Call::to`], each once.
+pub(crate) fn in_capitals(names: &[String]) -> Vec<String> {
+    let names: BTreeSet<String> = names.iter().map(|n| n.to_uppercase()).collect();
+    names.into_iter().collect()
+}
+
+/// Names in an item as they are told: with their letters where those count for Micro Focus (HRCDRHCDIR1R), else in capitals.
+pub(crate) fn as_told(p: &Program, names: &[String]) -> Vec<String> {
+    let rule = p.settings.rules.run.program_names.filter(|_| p.gives_storage_around_items());
+    let counts = |name: &str| rule.is_some_and(|r| r.referenced(&name.to_uppercase(), true, true) != r.referenced(&name.to_lowercase(), true, true));
+    let names: BTreeSet<String> = names.iter().map(|n| if counts(n) { n.clone() } else { n.to_uppercase() }).collect();
+    names.into_iter().collect()
+}
+
+/// [`Call::wanted`] for the names in an item: one for each spelling, but for those which look for the same.
+fn spellings(names: &[String], of: impl Fn(&str) -> Option<Wanted>) -> Vec<(String, Wanted)> {
+    let mut out: Vec<(String, Wanted)> = Vec::new();
+    for name in names {
+        let Some(wanted) = of(name) else { continue };
+        let key = name.to_uppercase();
+        // How it is written counts only for the ENTRY of another dialect.
+        let is_same = |(k, w): &(String, Wanted)| *k == key && (&w.letters, w.readings) == (&wanted.letters, wanted.readings) && (w.is_micro_focus || w.written == wanted.written);
+        if !out.iter().any(is_same) {
+            out.push((key, wanted));
+        }
+    }
+    out
 }
 
 /// The name in the literal of a CALL as it is written, upper and lower case: also of `Z"..."` and `C"..."`.
@@ -1436,14 +1530,15 @@ pub(crate) fn written_name(literal: &str) -> Option<String> {
     text.map(|t| t.trim_matches([' ', '\0']).to_string())
 }
 
-/// The programs which the item in `place`, written as `text`, can name.
-fn in_item(model: &Model, id: ProgramId, targets: &HashMap<*const Tree, Target>, place: &Rc<Tree>, text: &str) -> Found {
+/// The programs which the item in `place`, written as `text`, can name, in the letters of the item.
+fn in_item(model: &Model, id: ProgramId, held: &mut Held, place: &Rc<Tree>, text: &str) -> Found {
     let unnamed = || format!("{text} is not the name of an item");
     let identifier = place.child_named("identifier").ok_or_else(unnamed)?;
     if first_below(&identifier, "referenceModifier").is_some() {
         return Err(format!("{text} is part of an item"));
     }
-    let target = named(targets, &identifier).ok_or_else(unnamed)?.1;
+    let target = named(held.targets, &identifier).ok_or_else(unnamed)?.1;
+    let named_so = |(names, why): (Vec<String>, Option<String>)| (trimmed(names).into_iter().filter(|n| !n.is_empty()).collect(), why);
     // An entry of a table of names.
     if first_below(&identifier, "subscript").is_some() {
         let Definition::Item(i) = target.definition else { return Err(unnamed()) };
@@ -1454,26 +1549,23 @@ fn in_item(model: &Model, id: ProgramId, targets: &HashMap<*const Tree, Target>,
         if !p.flow.complete || !p.gaps.is_empty() {
             return Err("the flow of the program is not known in full".to_string());
         }
-        return names_of(table_values(p, targets, &identifier, i, &mut HashSet::new()));
+        return held.entry(&identifier, i).map(named_so);
     }
     // A constant is its literal, also one written as X"91" or X"4142".
     if let Definition::Constant(c) = target.definition {
         let value = &model.programs[target.program].constants[c].value;
-        if let Some(name) = hexadecimal(&model.programs[id].settings, value).and_then(|_| name_in(&model.programs[id], value)) {
+        if let Some(name) = hexadecimal(&model.programs[id].settings, value).and_then(|_| letters_in(&model.programs[id], value)) {
             return Ok((vec![name], None));
         }
     }
-    let (names, why) = values(&model.programs, id, target)?;
-    let mut names: Vec<String> = names.into_iter().map(|n| n.trim_matches([' ', '\0']).to_uppercase()).collect();
-    names.sort();
-    names.dedup();
-    Ok((names, why))
+    values(&model.programs, held, id, target).map(named_so)
 }
 
 /// The programs whose address SET ... TO ENTRY or ADDRESS OF PROGRAM takes, as far as their names are known. Needs [`Program::uses`].
 pub(crate) fn addressed(model: &Model, id: ProgramId) -> Vec<Addressed> {
     let p = &model.programs[id];
     let targets = resolved(p);
+    let mut held = Held::new(p, &targets);
     let mut out = Vec::new();
     for s in &p.flow.steps {
         let StepKind::Statement(statement) = &s.kind else { continue };
@@ -1483,11 +1575,13 @@ pub(crate) fn addressed(model: &Model, id: ProgramId) -> Vec<Addressed> {
         for (place, statement) in places {
             let Some(name) = place.child_named("literal").or_else(|| place.child_named("identifier")) else { continue };
             let text = text_of(&name);
-            let names = match place.child_named("literal") {
-                Some(_) => name_in(p, &text).into_iter().collect(),
-                None => in_item(model, id, &targets, &place, &text).map(|(names, _)| names).unwrap_or_default(),
+            let written = place.child_named("literal").map(|_| letters_in(p, &text));
+            let names: Vec<String> = match written {
+                Some(name) => name.into_iter().collect(),
+                None => in_item(model, id, &mut held, &place, &text).map(|(names, _)| names).unwrap_or_default(),
             };
-            out.push(Addressed { names, text, place, statement, tells_library: true });
+            let wanted = spellings(&names, |name| pointed(p, name));
+            out.push(Addressed { names: in_capitals(&names), text, place, statement, tells_library: true, wanted });
         }
     }
     out
@@ -1526,11 +1620,12 @@ pub(crate) fn text_in(literal: &str) -> Option<String> {
 /// The texts which something can stand for in a program. `None` if these are
 /// not all known. Needs [`Program::uses`].
 pub(crate) fn texts(programs: &[Program], id: ProgramId, of: Target) -> Option<Vec<String>> {
-    values(programs, id, of).ok().filter(|(_, why)| why.is_none()).map(|(names, _)| names)
+    let targets = resolved(&programs[id]);
+    values(programs, &mut Held::new(&programs[id], &targets), id, of).ok().filter(|(_, why)| why.is_none()).map(|(names, _)| names)
 }
 
 /// The same, or some and why there may be others, or why none are known.
-fn values(programs: &[Program], id: ProgramId, of: Target) -> Found {
+fn values(programs: &[Program], held: &mut Held, id: ProgramId, of: Target) -> Found {
     let (owner, p) = (&programs[of.program], &programs[id]);
     match of.definition {
         Definition::Constant(c) => {
@@ -1539,7 +1634,7 @@ fn values(programs: &[Program], id: ProgramId, of: Target) -> Found {
         }
         Definition::Item(i) if of.program != id => Err(format!("{} is in a program around this one", owner.items[i].name.as_deref().unwrap_or("FILLER"))),
         Definition::Item(_) if !p.flow.complete || !p.gaps.is_empty() => Err("the flow of the program is not known in full".to_string()),
-        Definition::Item(i) => names_of(item_values(p, &resolved(p), i, &mut HashSet::new())),
+        Definition::Item(i) => names_of(held.item(i)),
         _ => Err("it is not an item".to_string()),
     }
 }
@@ -1555,48 +1650,6 @@ fn names_of(found: Found) -> Found {
     names.sort();
     names.dedup();
     Ok((names, why))
-}
-
-/// Keeps the first reason.
-fn first(why: &mut Option<String>, reason: impl FnOnce() -> String) {
-    if why.is_none() {
-        *why = Some(reason());
-    }
-}
-
-/// The values an item can have, each as wide as the item: all of them, if they only come
-/// from literals; else those and why there can be others, or why none can be told. A group
-/// has the values of its items one after the other, which come from their VALUE and MOVE
-/// statements, also of the group or of one in it. `seen`: the items which are already being
-/// looked at, as items can be moved to each other.
-fn item_values(p: &Program, targets: &HashMap<*const Tree, Target>, item: ItemId, seen: &mut HashSet<ItemId>) -> Found {
-    if !seen.insert(item) {
-        return Ok((Vec::new(), None));
-    }
-    let x = &p.items[item];
-    let name = x.name.as_deref().unwrap_or("FILLER");
-    let record = &p.items[p.record_of(item)];
-    if !matches!(x.section, Section::WorkingStorage | Section::LocalStorage) {
-        return Err(format!("{name} is not in the WORKING-STORAGE or LOCAL-STORAGE SECTION"));
-    }
-    if x.global || record.global || record.external {
-        return Err(format!("{name} is GLOBAL or EXTERNAL, so other programs can change it"));
-    }
-    let leaves = leaves_of(p, item)?;
-    let (mut values, mut why) = (vec![String::new()], None);
-    for leaf in leaves {
-        let (own, reason) = leaf_values(p, targets, leaf, item, seen)?;
-        if let Some(reason) = reason {
-            first(&mut why, || reason);
-        }
-        values = values.iter().flat_map(|v| own.iter().map(move |o| format!("{v}{o}"))).collect();
-        values.sort();
-        values.dedup();
-        if values.len() > MOST {
-            return Err(format!("{name} can have more than {MOST} values, from the values of its items"));
-        }
-    }
-    Ok((values, why))
 }
 
 /// The elementary items of a group which fill it, one after the other, or the item itself.
@@ -1650,156 +1703,160 @@ enum Kind {
     Digits,
 }
 
-/// The values of an elementary item in `top`, which is the item itself or a group around it,
-/// each as wide as the item.
-fn leaf_values(p: &Program, targets: &HashMap<*const Tree, Target>, leaf: ItemId, top: ItemId, seen: &mut HashSet<ItemId>) -> Found {
+fn kind_of(p: &Program, leaf: ItemId) -> Result<Kind, String> {
     let x = &p.items[leaf];
-    let name = x.name.as_deref().unwrap_or("FILLER");
-    let size = x.layout.ok_or_else(|| format!("the size of {name} is not known"))?.size as usize;
-    let kind = match &x.picture {
-        Some(pic) if x.usage == Usage::Display && matches!(pic.category, Category::Alphanumeric | Category::Alphabetic) && !x.justified => Kind::Text,
-        Some(pic) if x.usage == Usage::Display && pic.category == Category::Numeric && !pic.signed && pic.scale == 0 => Kind::Digits,
-        _ => return Err(format!("{name} is no alphanumeric item without JUSTIFIED, nor an unsigned integer of USAGE DISPLAY")),
-    };
-    // The item and the groups around it, up to the one whose values are wanted.
-    let mut chain = vec![leaf];
-    while let Some(&last) = chain.last().filter(|&&l| l != top) {
-        let Some(parent) = p.items[last].parent else { break };
-        chain.push(parent);
+    match &x.picture {
+        Some(pic) if x.usage == Usage::Display && matches!(pic.category, Category::Alphanumeric | Category::Alphabetic) && !x.justified => Ok(Kind::Text),
+        Some(pic) if x.usage == Usage::Display && pic.category == Category::Numeric && !pic.signed && pic.scale == 0 => Ok(Kind::Digits),
+        _ => Err(format!("{} is no alphanumeric item without JUSTIFIED, nor an unsigned integer of USAGE DISPLAY", x.name.as_deref().unwrap_or("FILLER"))),
     }
-    // What a value as wide as `at` puts into the item.
-    let slice = |text: &str, at: ItemId| -> Option<String> {
-        let a = p.items[at].layout?;
-        let start = (x.layout?.offset - a.offset) as usize;
-        let mut whole: String = text.chars().take(a.size as usize).collect();
-        whole.extend(std::iter::repeat_n(' ', (a.size as usize).saturating_sub(whole.chars().count())));
-        Some(whole.chars().skip(start).take(size).collect())
-    };
-    // A text into the item itself.
-    let fit = |text: &str| -> Option<String> {
-        match kind {
-            Kind::Text => {
-                let mut t: String = text.chars().take(size).collect();
-                t.extend(std::iter::repeat_n(' ', size.saturating_sub(t.chars().count())));
-                Some(t)
-            }
-            Kind::Digits => {
-                let digits = text.trim_end();
-                if digits.is_empty() || !digits.bytes().all(|b| b.is_ascii_digit()) {
-                    return None;
-                }
-                let cut = &digits[digits.len().saturating_sub(size)..];
-                Some(format!("{cut:0>size$}"))
-            }
-        }
-    };
-    // A literal, or a figurative constant, put into `at`.
-    let literal = |text: &str, at: ItemId| -> Option<String> {
-        let upper = text.trim().to_uppercase();
-        let at_size = p.items[at].layout.map_or(0, |l| l.size as usize);
-        let whole = match upper.as_str() {
-            "SPACE" | "SPACES" => " ".repeat(at_size),
-            "ZERO" | "ZEROS" | "ZEROES" if at == leaf && kind == Kind::Digits => return Some("0".repeat(size)),
-            _ => match characters_in(p, text) {
-                Some(t) if t.is_ascii() => t,
-                // A number, into an integer item.
-                _ if at == leaf && kind == Kind::Digits && !upper.is_empty() && upper.bytes().all(|b| b.is_ascii_digit()) => return fit(&upper),
-                _ => return None,
-            },
-        };
-        if at == leaf { fit(&whole) } else { slice(&whole, at) }
-    };
-    // Why the literal `text` gives no name: with EBCDIC the byte of a number is also a letter, whose program the CALL finds.
-    let no_name = |text: &str| match number_of_routine(text, p.library()).filter(|_| p.settings.rules.storage.ebcdic == Some(true)) {
-        Some(n) => format!("X\"{n:02X}\", which is the number of a routine of the library and a letter of EBCDIC"),
-        None => String::new(),
-    };
-    let mut why: Option<String> = None;
-    let mut out: Vec<String> = Vec::new();
-    for &a in &chain {
-        if let Some(v) = &p.items[a].value {
-            match literal(v, a) {
-                Some(t) => out.push(t),
-                None => first(&mut why, || {
-                    let of = p.items[a].name.as_deref().unwrap_or("FILLER");
-                    match no_name(v) {
-                        n if n.is_empty() => format!("the VALUE of {of} is not an alphanumeric literal"),
-                        n => format!("the VALUE of {of} is {n}"),
-                    }
-                }),
-            }
-        }
-    }
-    for u in uses::of_storage(p, leaf) {
-        let other = match u.access {
-            Access::Read | Access::Length => continue,
-            Access::Write if chain.contains(&u.item) && !u.implicit => {
-                let at = u.item;
-                let target = p.items[at].name.as_deref().unwrap_or("FILLER");
-                let set = || format!("{target} is set by {}", statement_of(p, u.step));
-                let Some(StepKind::Statement(s)) = u.step.map(|s| &p.flow.steps[s].kind) else { first(&mut why, set); continue };
-                let Some(m) = s.child_named("moveStatement") else { first(&mut why, set); continue };
-                if let Some(l) = m.child_named("literal") {
-                    let text = text_of(&l);
-                    match literal(&text, at) {
-                        Some(t) => out.push(t),
-                        None => first(&mut why, || match no_name(&text) {
-                            n if n.is_empty() => format!("{target} is given {text}, which is not an alphanumeric literal"),
-                            n => format!("{target} is given {n}"),
-                        }),
-                    }
-                    continue;
-                }
-                let Some(from) = m.child_named("sending").and_then(|s| s.child_named("identifier")) else { first(&mut why, set); continue };
-                let what = text_of(&from);
-                if first_below(&from, "referenceModifier").is_some() {
-                    first(&mut why, || format!("{target} is given part of {what}"));
-                    continue;
-                }
-                let moved = match named(targets, &from) {
-                    Some((_, Target { definition: Definition::Item(i), program })) if program == u.program => match first_below(&from, "subscript") {
-                        Some(_) => table_values(p, targets, &from, i, seen),
-                        None => item_values(p, targets, i, seen),
-                    },
-                    Some((_, Target { definition: Definition::Constant(c), .. })) => {
-                        characters_in(p, &p.constants[c].value).map(|t| (vec![t], None)).ok_or_else(|| format!("{what} is not a constant with an alphanumeric literal"))
-                    }
-                    _ => Err(format!("{what} is not an item of this program")),
-                };
-                let given = |reason: String| format!("{target} is given the value of {what}, and {reason}");
-                match moved {
-                    Ok((values, reason)) => {
-                        for v in values {
-                            match if at == leaf { fit(&v) } else { slice(&v, at) } {
-                                Some(t) => out.push(t),
-                                None => first(&mut why, || given(format!("{} is not an unsigned integer", v.trim_end()))),
-                            }
-                        }
-                        if let Some(reason) = reason {
-                            first(&mut why, || given(reason));
-                        }
-                    }
-                    Err(reason) => first(&mut why, || given(reason)),
-                }
-                continue;
-            }
-            Access::Write | Access::Update | Access::ReadWrite if !chain.contains(&u.item) || u.implicit => {
-                format!("{name} is set where it is not named, as with {}", p.items[u.item].name.as_deref().unwrap_or("FILLER"))
-            }
-            Access::Any if u.argument.is_some() => format!("{name} is passed to a program, which may change it"),
-            _ => format!("{name} is set by {}", statement_of(p, u.step)),
-        };
-        first(&mut why, || other);
-    }
-    out.sort();
-    out.dedup();
-    Ok((out, why))
 }
 
-/// The values of an entry of a table of names: a table in an item which REDEFINES another
+/// A text as it is in a receiver of `size` bytes. `None` for one without digits alone, for an unsigned integer.
+fn fit(text: &str, size: usize, is_digits: bool) -> Option<String> {
+    if !is_digits {
+        let mut t: String = text.chars().take(size).collect();
+        t.extend(std::iter::repeat_n(' ', size.saturating_sub(t.chars().count())));
+        return Some(t);
+    }
+    let digits = text.trim_end();
+    if digits.is_empty() || !digits.bytes().all(|b| b.is_ascii_digit()) {
+        return None;
+    }
+    let cut = &digits[digits.len().saturating_sub(size)..];
+    Some(format!("{cut:0>size$}"))
+}
+
+/// The text of a literal or a figurative constant, which [`fit`] puts into a receiver.
+fn literal_text(p: &Program, text: &str, is_digits: bool) -> Option<String> {
+    let upper = text.trim().to_uppercase();
+    match upper.as_str() {
+        "SPACE" | "SPACES" => Some(String::new()),
+        "ZERO" | "ZEROS" | "ZEROES" if is_digits => Some("0".to_string()),
+        _ => match characters_in(p, text) {
+            Some(t) if t.is_ascii() => Some(t),
+            // A number, into an integer item.
+            _ if is_digits && !upper.is_empty() && upper.bytes().all(|b| b.is_ascii_digit()) => Some(upper),
+            _ => None,
+        },
+    }
+}
+
+/// Why the literal `text` gives no name: with EBCDIC the byte of a number is also a letter, whose program the CALL finds.
+fn no_name(p: &Program, text: &str) -> String {
+    match number_of_routine(text, p.library()).filter(|_| p.settings.rules.storage.ebcdic == Some(true)) {
+        Some(n) => format!("X\"{n:02X}\", which is the number of a routine of the library and a letter of EBCDIC"),
+        None => String::new(),
+    }
+}
+
+fn too_many_in(what: &str) -> String {
+    format!("{what} can have more than {MOST} values")
+}
+
+fn given_with(to: &str, what: &str, reason: &str) -> String {
+    format!("{to} is given the value of {what}, and {reason}")
+}
+
+/// So often the answers for items which are moved to each other are worked out again.
+const ROUNDS: usize = 64;
+
+/// The names which some bytes can have: from what is there at the start, `None` for a byte without a value, and from what is put into them,
+/// each a text and where it starts. And why these are not all, behind the name of the item. The order of the statements is not known, so a name
+/// which not every order gives must not be among those which are all (the table in design/names-in-items.md).
+fn names_from(start: &[Option<char>], gifts: &BTreeSet<(usize, String)>) -> (BTreeSet<String>, Option<&'static str>) {
+    type Gift = (usize, String);
+    let end = |(at, t): &Gift| at + t.chars().count();
+    let put = |into: &[Option<char>], (at, t): &Gift| -> Vec<Option<char>> {
+        let mut out = into.to_vec();
+        out.iter_mut().skip(*at).zip(t.chars()).for_each(|(byte, c)| *byte = Some(c));
+        out
+    };
+    let name = |bytes: &[Option<char>]| bytes.iter().copied().collect::<Option<String>>();
+    let (whole, mut parts): (Vec<&Gift>, Vec<&Gift>) = gifts.iter().partition(|g| (g.0, end(g)) == (0, start.len()));
+    let mut names: BTreeSet<String> = whole.iter().map(|(_, t)| t.clone()).collect();
+    names.extend(name(start));
+    if names.is_empty() && parts.is_empty() {
+        return (names, None);
+    }
+    let all = |parts: &[&Gift]| parts.iter().fold(start.to_vec(), |bytes, part| put(&bytes, part));
+    let is_kept = |n: &String| {
+        let bytes: Vec<Option<char>> = n.chars().map(Some).collect();
+        parts.iter().all(|part| name(&put(&bytes, part)).is_some_and(|n| names.contains(&n)))
+    };
+    // Without a value at the start, parts could fill the bytes before a whole text comes.
+    let is_filled = !start.contains(&None) || parts.is_empty() || all(&parts).contains(&None);
+    if !names.is_empty() && is_filled && names.iter().all(is_kept) {
+        return (names, None);
+    }
+    if !whole.is_empty() {
+        return (names, Some("is given values in parts"));
+    }
+    // A part which gives what is there at the start changes nothing, unless another one changes the same bytes.
+    let changing: Vec<&Gift> = parts.iter().copied().filter(|part| put(start, part) != start).collect();
+    let meet = |a: &Gift, b: &Gift| a.0 < end(b) && b.0 < end(a);
+    parts.retain(|part| changing.iter().any(|c| c == part || meet(c, part)));
+    let ranges: BTreeSet<(usize, usize)> = parts.iter().map(|part| (part.0, end(part))).collect();
+    if ranges.len() == 1 {
+        if let Some(changed) = parts.iter().map(|part| name(&put(start, part))).collect::<Option<Vec<_>>>() {
+            names.extend(changed);
+            return (names, None);
+        }
+    }
+    let is_apart = ranges.iter().zip(ranges.iter().skip(1)).all(|(a, b)| a.1 <= b.0);
+    if ranges.len() == parts.len() && is_apart && ranges.iter().all(|&(from, to)| start[from..to].iter().all(Option::is_none)) {
+        if let Some(n) = name(&all(&parts)) {
+            return (BTreeSet::from([n]), None);
+        }
+    }
+    let why = if names.is_empty() { "is given a value only in a part" } else { "is given values in parts" };
+    (names, Some(why))
+}
+
+/// Of a graph, for each node those which it asks: the groups which ask each other, each after those which it asks.
+fn groups(asks: &[Vec<usize>]) -> Vec<Vec<usize>> {
+    // Each node behind those which it asks, but for circles.
+    let mut done = Vec::new();
+    let mut seen = vec![false; asks.len()];
+    for first in 0..asks.len() {
+        let mut open = if std::mem::replace(&mut seen[first], true) { Vec::new() } else { vec![(first, 0)] };
+        while let Some((n, next)) = open.last_mut() {
+            match asks[*n].get(*next) {
+                Some(&to) => {
+                    *next += 1;
+                    if !std::mem::replace(&mut seen[to], true) {
+                        open.push((to, 0));
+                    }
+                }
+                None => {
+                    done.push(*n);
+                    open.pop();
+                }
+            }
+        }
+    }
+    let mut asked_by = vec![Vec::new(); asks.len()];
+    asks.iter().enumerate().for_each(|(n, all)| all.iter().for_each(|&to| asked_by[to].push(n)));
+    let mut out = Vec::new();
+    for &first in done.iter().rev() {
+        if !std::mem::replace(&mut seen[first], false) {
+            continue;
+        }
+        let (mut group, mut next) = (vec![first], 0);
+        while let Some(&n) = group.get(next) {
+            next += 1;
+            group.extend(asked_by[n].iter().copied().filter(|&by| std::mem::replace(&mut seen[by], false)));
+        }
+        out.push(group);
+    }
+    out.reverse();
+    out
+}
+
+/// The bytes of an entry of a table of names: a table in an item which REDEFINES another
 /// one, whose values give those of the entries. A literal subscript is that entry; another
 /// one can be any entry, so all are candidates.
-fn table_values(p: &Program, targets: &HashMap<*const Tree, Target>, identifier: &Rc<Tree>, item: ItemId, seen: &mut HashSet<ItemId>) -> Found {
+fn entries_of(p: &Program, identifier: &Rc<Tree>, item: ItemId) -> Result<(Vec<Bytes>, Option<String>), String> {
     let text = text_of(identifier);
     let x = &p.items[item];
     let name = x.name.as_deref().unwrap_or("FILLER");
@@ -1821,7 +1878,7 @@ fn table_values(p: &Program, targets: &HashMap<*const Tree, Target>, identifier:
     }
     let count = entry.occurrences as usize;
     let subscripts = all_below(identifier, "subscript");
-    let (entries, mut why): (Vec<usize>, Option<String>) = match &subscripts[..] {
+    let (entries, why): (Vec<usize>, Option<String>) = match &subscripts[..] {
         [s] if text_of(s).trim().bytes().all(|b| b.is_ascii_digit()) => {
             let k: usize = text_of(s).trim().parse().map_err(|_| format!("{text} has no subscript which is known"))?;
             if k == 0 || k > count {
@@ -1831,23 +1888,518 @@ fn table_values(p: &Program, targets: &HashMap<*const Tree, Target>, identifier:
         }
         _ => ((1..=count).collect(), Some(format!("the subscript of {text} is not a literal"))),
     };
-    let (whole, reason) = item_values(p, targets, under, seen)?;
-    if let Some(reason) = reason {
-        first(&mut why, || reason);
+    let of = |k: usize| Bytes { item: under, start: (own.offset + (k as u64 - 1) * entry.size - base.offset) as usize, size: own.size as usize };
+    Ok((entries.into_iter().map(of).collect(), why))
+}
+
+/// Bytes of an item, counted from its start: all of it, or those which an entry of a table has that redefines it. These can go beyond its
+/// end.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+struct Bytes {
+    item: ItemId,
+    start: usize,
+    size: usize,
+}
+
+/// A MOVE which puts something into the bytes that are asked for, or into some of them.
+struct Gift {
+    /// The name of the receiver.
+    to: String,
+    /// Where the receiver, or the part of it which is named, starts, counted from the first byte that is asked for, and its size.
+    start: isize,
+    size: usize,
+    is_digits: bool,
+    from: Sender,
+}
+
+enum Sender {
+    Text(String),
+    /// The questions for the bytes of an item, one, or of each entry of a table which it can be, and how the statement names it.
+    Items(Vec<usize>, String),
+}
+
+/// What else than a VALUE clause tells of some bytes, in the order of the program.
+enum Given {
+    Gift(Gift),
+    /// Why not all names are known.
+    Reason(String),
+}
+
+/// A question for some bytes, and its answer.
+struct Question {
+    bytes: Bytes,
+    /// Why nothing at all can be told.
+    fails: Option<String>,
+    /// By the VALUE clauses. `None` for a byte without one, which is no space.
+    start: Vec<Option<char>>,
+    given: Vec<Given>,
+    names: BTreeSet<String>,
+    /// Whether these are not all.
+    is_open: bool,
+    /// Why, if that comes from all of its gifts together.
+    together: Option<String>,
+    /// It gets its own value back, changed or cut ([`Held::leave`]).
+    is_circle: bool,
+    is_answered: bool,
+}
+
+impl Question {
+    fn is_unset_in_part(&self) -> bool {
+        self.start.iter().any(Option::is_none) && self.start.iter().any(Option::is_some)
     }
-    let mut values = Vec::new();
-    for w in &whole {
-        for &k in &entries {
-            let start = (own.offset + (k as u64 - 1) * entry.size - base.offset) as usize;
-            values.push(w.chars().skip(start).take(own.size as usize).collect::<String>());
+
+    fn is_whole(&self, gift: &Gift) -> bool {
+        (gift.start, gift.size) == (0, self.bytes.size)
+    }
+}
+
+/// What items can hold, for the programs which they name: from their VALUE clauses, and from what MOVE gives them, wherever the
+/// statement stands (design/names-in-items.md). The answers are kept for further questions.
+struct Held<'a> {
+    p: &'a Program,
+    targets: &'a HashMap<*const Tree, Target>,
+    questions: Vec<Question>,
+    numbers: HashMap<Bytes, usize>,
+    leaves: HashMap<ItemId, Rc<Result<Vec<(ItemId, Kind)>, String>>>,
+    /// The VALUE clauses by the first record of their storage, which those that redefine it share ([`uses::first_there`]).
+    values: HashMap<ItemId, Rc<Vec<Valued>>>,
+}
+
+/// An item with a VALUE, and what [`Held::value_of`] gives for it.
+struct Valued {
+    item: ItemId,
+    text: Option<(usize, Vec<char>)>,
+}
+
+impl<'a> Held<'a> {
+    fn new(p: &'a Program, targets: &'a HashMap<*const Tree, Target>) -> Self {
+        Held { p, targets, questions: Vec::new(), numbers: HashMap::new(), leaves: HashMap::new(), values: HashMap::new() }
+    }
+
+    /// The names in an item, each as wide as the item: all of them, or some and why there can be others, or why none can be told.
+    fn item(&mut self, item: ItemId) -> Found {
+        let n = self.number(self.all_of(item));
+        self.answer();
+        self.found(n)
+    }
+
+    /// The same for an entry of a table, whose subscript need not be known.
+    fn entry(&mut self, identifier: &Rc<Tree>, item: ItemId) -> Found {
+        let (entries, why) = entries_of(self.p, identifier, item)?;
+        let numbers: Vec<usize> = entries.into_iter().map(|b| self.number(b)).collect();
+        self.answer();
+        let (mut names, mut why) = (BTreeSet::new(), why);
+        for n in numbers {
+            let (own, reason) = self.found(n)?;
+            names.extend(own);
+            why = why.or(reason);
+        }
+        if names.len() > MOST {
+            return Err(too_many_in(&text_of(identifier)));
+        }
+        Ok((names.into_iter().collect(), why))
+    }
+
+    fn found(&self, n: usize) -> Found {
+        let q = &self.questions[n];
+        match &q.fails {
+            Some(reason) => Err(reason.clone()),
+            None => Ok((q.names.iter().cloned().collect(), q.is_open.then(|| self.why(n)))),
         }
     }
-    values.sort();
-    values.dedup();
-    if values.len() > MOST {
-        return Err(format!("{text} can have more than {MOST} values"));
+
+    fn all_of(&self, item: ItemId) -> Bytes {
+        Bytes { item, start: 0, size: self.p.items[item].layout.map_or(0, |l| l.size as usize) }
     }
-    Ok((values, why))
+
+    fn name(&self, item: ItemId) -> &'a str {
+        self.p.items[item].name.as_deref().unwrap_or("FILLER")
+    }
+
+    fn number(&mut self, bytes: Bytes) -> usize {
+        if let Some(&n) = self.numbers.get(&bytes) {
+            return n;
+        }
+        let n = self.questions.len();
+        let (start, given, names) = (vec![None; bytes.size], Vec::new(), BTreeSet::new());
+        self.questions.push(Question { bytes, fails: None, start, given, names, is_open: false, together: None, is_circle: false, is_answered: false });
+        self.numbers.insert(bytes, n);
+        n
+    }
+
+    /// Answers what is asked, and all that this asks in turn.
+    fn answer(&mut self) {
+        let first = self.questions.iter().position(|q| !q.is_answered).unwrap_or(self.questions.len());
+        let mut n = first;
+        while n < self.questions.len() {
+            if let Err(reason) = self.read(n) {
+                let q = &mut self.questions[n];
+                (q.fails, q.is_open) = (Some(reason), true);
+                q.given.clear();
+            }
+            n += 1;
+        }
+        // Those before the first one ask nothing which is not answered.
+        let senders = |q: &Question| -> Vec<usize> {
+            let of = |g: &Given| if let Given::Gift(Gift { from: Sender::Items(all, _), .. }) = g { all.clone() } else { Vec::new() };
+            q.given.iter().flat_map(of).filter(|&s| s >= first).map(|s| s - first).collect()
+        };
+        let asks: Vec<Vec<usize>> = self.questions[first..].iter().map(senders).collect();
+        for group in groups(&asks) {
+            let is_circle = group.len() > 1 || asks[group[0]].contains(&group[0]);
+            let group: Vec<usize> = group.into_iter().map(|n| n + first).collect();
+            self.settle(&group, is_circle);
+            for n in group {
+                self.questions[n].is_answered = true;
+            }
+        }
+    }
+
+    /// The elementary items of an item, which are all of characters or unsigned integers.
+    fn leaves(&mut self, item: ItemId) -> Rc<Result<Vec<(ItemId, Kind)>, String>> {
+        let p = self.p;
+        let of = || {
+            let x = &p.items[item];
+            let (name, record) = (x.name.as_deref().unwrap_or("FILLER"), &p.items[p.record_of(item)]);
+            if !matches!(x.section, Section::WorkingStorage | Section::LocalStorage) {
+                return Err(format!("{name} is not in the WORKING-STORAGE or LOCAL-STORAGE SECTION"));
+            }
+            if x.global || record.global || record.external {
+                return Err(format!("{name} is GLOBAL or EXTERNAL, so other programs can change it"));
+            }
+            leaves_of(p, item)?.into_iter().map(|leaf| Ok((leaf, kind_of(p, leaf)?))).collect()
+        };
+        self.leaves.entry(item).or_insert_with(|| Rc::new(of())).clone()
+    }
+
+    /// The VALUE clauses of the storage which an item is in, in the order of the data description. Each text is worked out once.
+    fn values(&mut self, item: ItemId) -> Rc<Vec<Valued>> {
+        let p = self.p;
+        let root = |i: ItemId| uses::first_there(p, p.record_of(i));
+        let first = root(item);
+        if let Some(all) = self.values.get(&first) {
+            return all.clone();
+        }
+        let of = |i: ItemId| Valued { item: i, text: self.value_of(i).map(|(at, t)| (at, t.chars().collect())) };
+        let all: Rc<Vec<Valued>> = Rc::new((0..p.items.len()).filter(|&i| p.items[i].value.is_some() && root(i) == first).map(of).collect());
+        self.values.insert(first, all.clone());
+        all
+    }
+
+    /// The text which a VALUE clause of an item puts into the storage where it starts, if that is one place with characters or digits: not of an
+    /// item in a table, nor of one of another kind.
+    fn value_of(&self, item: ItemId) -> Option<(usize, String)> {
+        let (p, x) = (self.p, &self.p.items[item]);
+        let at = x.layout.filter(|l| !l.moves)?.offset as usize;
+        if std::iter::successors(Some(item), |&i| p.items[i].parent).any(|i| p.items[i].occurs.is_some()) {
+            return None;
+        }
+        let is_digits = !x.is_group() && kind_of(p, item).ok()? == Kind::Digits;
+        Some((at, literal_text(p, x.value.as_ref()?, is_digits).and_then(|t| fit(&t, self.all_of(item).size, is_digits))?))
+    }
+
+    /// Reads what the VALUE clauses and the statements tell of the bytes of a question.
+    fn read(&mut self, n: usize) -> Result<(), String> {
+        let p = self.p;
+        let bytes = self.questions[n].bytes;
+        let all = self.leaves(bytes.item);
+        let leaves = (*all).as_ref().map_err(String::clone)?;
+        let layout = p.items[bytes.item].layout.ok_or_else(|| format!("the size of {} is not known", self.name(bytes.item)))?;
+        // From the start of the record.
+        let from = layout.offset as usize + bytes.start;
+        let end = |item: ItemId| p.items[item].layout.map_or(0, |l| (l.offset + l.size) as usize);
+        let mut done: HashSet<*const uses::Use> = HashSet::new();
+        let values = self.values(bytes.item);
+        for &(leaf, kind) in leaves {
+            let Some(own) = p.items[leaf].layout.map(|l| l.offset as usize) else { continue };
+            if own >= from + bytes.size || end(leaf) <= from {
+                continue;
+            }
+            // The item and all groups around it.
+            let chain: Vec<ItemId> = std::iter::successors(Some(leaf), |&i| p.items[i].parent).collect();
+            // In the order of the data description: the VALUE of an item in a group is put over that of the group, and what redefines an item
+            // has the VALUE of that. Of one of these which is not known the bytes are as without a VALUE.
+            for &Valued { item: a, ref text } in values.iter() {
+                if let Some((at, text)) = text {
+                    for b in own.max(from).max(*at)..end(leaf).min(from + bytes.size).min(at + text.len()) {
+                        self.questions[n].start[b - from] = Some(text[b - at]);
+                    }
+                } else if chain.contains(&a) {
+                    let (of, value) = (self.name(a), p.items[a].value.as_deref().unwrap_or_default());
+                    self.questions[n].given.push(Given::Reason(match no_name(p, value) {
+                        why if why.is_empty() => format!("the VALUE of {of} is not an alphanumeric literal"),
+                        why => format!("the VALUE of {of} is {why}"),
+                    }));
+                    // The bytes have no known value then.
+                    for b in own.max(from)..end(leaf).min(from + bytes.size) {
+                        self.questions[n].start[b - from] = None;
+                    }
+                }
+            }
+            for u in uses::of_storage(p, leaf) {
+                if matches!(u.access, Access::Read | Access::Length) {
+                    continue;
+                }
+                // A MOVE to the item, to one in it or to a group around it, which names that. One to what redefines a part of it is none.
+                let is_named = chain.contains(&u.item) && !u.implicit;
+                let is_asked = is_named && !self.is_around(u.item, bytes.item);
+                // One which reads the item too, as `MOVE I TO I (4:1)`, is an update.
+                if matches!(u.access, Access::Write | Access::Update) && is_named {
+                    if !done.insert(u as *const uses::Use) {
+                        continue;
+                    }
+                    if let Some(given) = self.gift(u, (from, bytes.size), u.item == leaf && kind == Kind::Digits) {
+                        self.questions[n].given.extend(given);
+                        continue;
+                    }
+                }
+                let name = self.name(leaf);
+                let reason = match u.access {
+                    Access::Write if is_asked => format!("{} is set by {}", self.name(u.item), statement_of(p, u.step)),
+                    Access::Write | Access::Update | Access::ReadWrite if !is_asked => format!("{name} is set where it is not named, as with {}", self.name(u.item)),
+                    Access::Any if u.argument.is_some() => format!("{name} is passed to a program, which may change it"),
+                    _ => format!("{name} is set by {}", statement_of(p, u.step)),
+                };
+                self.questions[n].given.push(Given::Reason(reason));
+            }
+        }
+        // Bytes behind its end belong to what redefines it: each change of that is one of them.
+        if bytes.start + bytes.size > layout.size as usize {
+            let is_other = |u: ItemId| u != bytes.item && !self.is_around(u, bytes.item) && !self.is_around(bytes.item, u);
+            let changes = |u: &&uses::Use| !matches!(u.access, Access::Read | Access::Length) && is_other(u.item);
+            if let Some(u) = uses::of_storage(p, bytes.item).find(changes) {
+                let reason = format!("{} is set where it is not named, as with {}", self.name(bytes.item), self.name(u.item));
+                self.questions[n].given.push(Given::Reason(reason));
+            }
+        }
+        Ok(())
+    }
+
+    /// Whether `group` is one around `item`.
+    fn is_around(&self, group: ItemId, item: ItemId) -> bool {
+        std::iter::successors(self.p.items[item].parent, |&i| self.p.items[i].parent).any(|i| i == group)
+    }
+
+    /// What a use gives, which is one by a MOVE that names its receiver, or why that is not known; nothing if it is none of the bytes, `size`
+    /// from `from` on. `None` for another use.
+    fn gift(&mut self, u: &uses::Use, (from, size): (usize, usize), is_digits: bool) -> Option<Vec<Given>> {
+        let p = self.p;
+        let Some(StepKind::Statement(s)) = u.step.map(|s| &p.flow.steps[s].kind) else { return None };
+        let m = s.child_named("moveStatement")?;
+        let receiver = m.children_named("identifier").into_iter().find(|i| crate::texts::is_within(&u.node, i))?;
+        if own_below(&receiver, &["subscript"]).is_some() {
+            return None;
+        }
+        let literal = m.child_named("literal");
+        let sending = m.child_named("sending").and_then(|s| s.child_named("identifier"));
+        if literal.is_none() && sending.is_none() {
+            return None;
+        }
+        let to = self.name(u.item).to_string();
+        let because = |reason: String| Some(vec![Given::Reason(reason)]);
+        let layout = p.items[u.item].layout?;
+        let part = match own_part(&receiver) {
+            None => None,
+            Some(m) => match crate::texts::part(&m, layout.size as usize).filter(|&(_, length)| length > 0) {
+                Some(_) if is_digits => return because(format!("{to} is given a value in a part")),
+                Some(part) => Some(part),
+                None => return because(format!("{to} is given a value in a part whose place is not known here")),
+            },
+        };
+        let (at, length) = part.unwrap_or((0, layout.size as usize));
+        let start = (layout.offset as usize + at) as isize - from as isize;
+        if start >= size as isize || start + length as isize <= 0 {
+            return Some(Vec::new());
+        }
+        let gift = |from: Sender| Given::Gift(Gift { to: to.clone(), start, size: length, is_digits, from });
+        if let Some(l) = literal {
+            let text = text_of(&l);
+            return match literal_text(p, &text, is_digits).filter(|t| fit(t, length, is_digits).is_some()) {
+                Some(t) => Some(vec![gift(Sender::Text(t))]),
+                None => because(match no_name(p, &text) {
+                    why if why.is_empty() => format!("{to} is given {text}, which is not an alphanumeric literal"),
+                    why => format!("{to} is given {why}"),
+                }),
+            };
+        }
+        let sending = sending?;
+        let what = text_of(&sending);
+        if has_part(&sending) {
+            return because(format!("{to} is given part of {what}"));
+        }
+        let given = |reason: String| Given::Reason(given_with(&to, &what, &reason));
+        Some(match named(self.targets, &sending) {
+            Some((_, Target { definition: Definition::Item(i), program })) if program == u.program => {
+                let (all, why) = match first_below(&sending, "subscript") {
+                    None => (vec![self.all_of(i)], None),
+                    Some(_) => match entries_of(p, &sending, i) {
+                        Ok(entries) => entries,
+                        Err(reason) => return Some(vec![given(reason)]),
+                    },
+                };
+                let numbers = all.into_iter().map(|b| self.number(b)).collect();
+                why.map(given).into_iter().chain([gift(Sender::Items(numbers, what.clone()))]).collect()
+            }
+            Some((_, Target { definition: Definition::Constant(c), .. })) => match characters_in(p, &p.constants[c].value) {
+                Some(t) if fit(&t, length, is_digits).is_some() => vec![gift(Sender::Text(t))],
+                Some(t) => vec![given(format!("{} is not an unsigned integer", t.trim_end()))],
+                None => vec![given(format!("{what} is not a constant with an alphanumeric literal"))],
+            },
+            _ => vec![given(format!("{what} is not an item of this program"))],
+        })
+    }
+
+    /// The names which a gift has, and what about itself makes them not all known.
+    fn sent<'b>(&'b self, gift: &'b Gift) -> (BTreeSet<&'b str>, Option<String>) {
+        let (all, what) = match &gift.from {
+            Sender::Text(t) => return (BTreeSet::from([t.as_str()]), None),
+            Sender::Items(all, what) => (all, what),
+        };
+        let names: BTreeSet<&str> = all.iter().flat_map(|&s| &self.questions[s].names).map(String::as_str).collect();
+        let given = |reason: String| Some(given_with(&gift.to, what, &reason));
+        if names.len() > MOST {
+            return (BTreeSet::new(), given(too_many_in(what)));
+        }
+        // Of one whose names are not all known the reason of that is told.
+        if all.iter().any(|&s| self.questions[s].is_unset_in_part() && !self.questions[s].is_open) {
+            return (names, given(format!("{what} has bytes without a value")));
+        }
+        let other = names.iter().find(|t| fit(t, gift.size, gift.is_digits).is_none());
+        let why = other.and_then(|t| given(format!("{} is not an unsigned integer", t.trim_end())));
+        (names, why)
+    }
+
+    /// What a gift puts into the bytes of a question, and from where on.
+    fn put(&self, q: &Question, gift: &Gift, text: &str) -> Option<(usize, String)> {
+        let text = fit(text, gift.size, gift.is_digits)?;
+        let before = (-gift.start).max(0) as usize;
+        let at = gift.start.max(0) as usize;
+        let length = (gift.size - before).min(q.bytes.size - at);
+        Some((at, text.chars().skip(before).take(length).collect()))
+    }
+
+    /// The names in the bytes of a question, whether there can be others, and why, if that comes from all gifts together: from the answers
+    /// which there are so far.
+    fn work_out(&self, n: usize) -> (BTreeSet<String>, bool, Option<String>) {
+        let q = &self.questions[n];
+        let mut is_open = false;
+        let mut gifts = BTreeSet::new();
+        for given in &q.given {
+            let Given::Gift(gift) = given else { is_open = true; continue };
+            let (names, why) = self.sent(gift);
+            is_open |= why.is_some() || matches!(&gift.from, Sender::Items(all, _) if all.iter().any(|&s| self.questions[s].is_open));
+            gifts.extend(names.into_iter().filter_map(|t| self.put(q, gift, t)));
+        }
+        let (names, why) = names_from(&q.start, &gifts);
+        let together = why.map(|why| format!("{} {why}", self.name(q.bytes.item)));
+        (names, is_open || together.is_some(), together)
+    }
+
+    /// Answers the questions of a group which ask each other, or a single one. All that they ask besides is answered.
+    fn settle(&mut self, group: &[usize], is_circle: bool) {
+        let mut circle: BTreeSet<usize> = BTreeSet::new();
+        if is_circle {
+            let changes = |&n: &usize| self.questions[n].given.iter().any(|g| {
+                let Given::Gift(gift) = g else { return false };
+                let Sender::Items(all, _) = &gift.from else { return false };
+                let size = self.questions[n].bytes.size;
+                all.iter().any(|s| group.contains(s) && (!self.questions[n].is_whole(gift) || self.questions[*s].bytes.size != size))
+            });
+            if group.iter().any(changes) {
+                circle.extend(group);
+            }
+        }
+        loop {
+            for &n in &circle {
+                if self.questions[n].fails.is_none() {
+                    self.leave(n, group);
+                }
+            }
+            let mut changed: Vec<usize> = Vec::new();
+            for _ in 0..ROUNDS {
+                changed = Vec::new();
+                let answers: Vec<_> = group.iter().filter(|n| !circle.contains(n) && self.questions[**n].fails.is_none()).map(|&n| (n, self.work_out(n))).collect();
+                for (n, (names, is_open, together)) in answers {
+                    let is_too_much = names.len() > MOST;
+                    let q = &mut self.questions[n];
+                    if is_too_much {
+                        // For good, as the others of the group would else get these names and lose them in turn.
+                        let name = self.p.items[q.bytes.item].name.as_deref().unwrap_or("FILLER");
+                        q.fails = Some(format!("{}, from the values of its items", too_many_in(name)));
+                        (q.names, q.is_open) = (BTreeSet::new(), true);
+                        changed.push(n);
+                        continue;
+                    }
+                    if (&q.names, q.is_open) != (&names, is_open) {
+                        changed.push(n);
+                    }
+                    (q.names, q.is_open, q.together) = (names, is_open, together);
+                }
+                if changed.is_empty() || !is_circle {
+                    return;
+                }
+            }
+            circle.extend(changed);
+        }
+    }
+
+    /// The answer for bytes which get their own value back, changed or cut: what the text alone says fills them.
+    fn leave(&mut self, n: usize, group: &[usize]) {
+        let q = &self.questions[n];
+        let mut names: BTreeSet<String> = q.start.iter().copied().collect::<Option<String>>().into_iter().collect();
+        let mut through = None;
+        for given in &q.given {
+            match given {
+                Given::Gift(gift @ Gift { from: Sender::Text(t), .. }) if q.is_whole(gift) || gift.start <= 0 && gift.start + gift.size as isize >= q.bytes.size as isize => {
+                    names.extend(self.put(q, gift, t).map(|(_, t)| t));
+                }
+                Given::Gift(Gift { from: Sender::Items(all, what), to, .. }) if through.is_none() && all.iter().any(|s| group.contains(s)) => {
+                    let what = if all.contains(&n) { "itself" } else { what.as_str() };
+                    through = Some(format!("{to} is given its own value through {what}"));
+                }
+                _ => {}
+            }
+        }
+        let q = &mut self.questions[n];
+        if names.len() > MOST {
+            names.clear();
+        }
+        (q.names, q.is_open, q.together, q.is_circle) = (names, true, through, true);
+    }
+
+    /// Why the names of a question are not all known: the first reason, in the order of the program.
+    fn why(&self, n: usize) -> String {
+        let own = self.reason(n, &mut HashSet::new());
+        own.unwrap_or_else(|| format!("{} is given its own value", self.name(self.questions[n].bytes.item)))
+    }
+
+    /// `seen`: the questions which are looked at already, as they can ask each other.
+    fn reason(&self, n: usize, seen: &mut HashSet<usize>) -> Option<String> {
+        let q = &self.questions[n];
+        if !seen.insert(n) {
+            return None;
+        }
+        if q.fails.is_some() {
+            return q.fails.clone();
+        }
+        for given in &q.given {
+            let gift = match given {
+                Given::Reason(reason) => return Some(reason.clone()),
+                Given::Gift(gift) => gift,
+            };
+            if let (_, Some(why)) = self.sent(gift) {
+                return Some(why);
+            }
+            let Sender::Items(all, what) = &gift.from else { continue };
+            // Of the others in its circle the reason is the circle.
+            for &s in all.iter().filter(|&&s| self.questions[s].is_open && !(q.is_circle && self.questions[s].is_circle)) {
+                if let Some(reason) = self.reason(s, seen) {
+                    return Some(given_with(&gift.to, what, &reason));
+                }
+            }
+        }
+        q.together.clone()
+    }
 }
 
 /// The verb of a statement, as `ACCEPT`.
@@ -1928,7 +2480,7 @@ pub(crate) fn entry(p: &Program, header: &Header, returning_is_first: Option<boo
             effect,
         }
     };
-    Entry { name: header.name.clone(), by_cics: header.by_cics, takes: None, changes: None, parameters: header.parameters.as_ref().map(|ps| ps.iter().map(parameter).collect()), returned: header.returned.as_ref().map(parameter), returns_unknown: header.returns_unknown, returning_is_first: returning_is_first.filter(|_| !header.is_unsettled) }
+    Entry { name: header.name.clone(), by_cics: header.by_cics, takes: None, changes: None, parameters: header.parameters.as_ref().map(|ps| ps.iter().map(parameter).collect()), returned: header.returned.as_ref().map(parameter), gives: header.gives.as_ref().map(|d| name_of(&d.node)), returns_unknown: header.returns_unknown, returns_elsewhere: header.returns_elsewhere, is_missing: header.is_missing, returning_is_first: returning_is_first.filter(|_| !header.is_unsettled), stored: stored(p, header) }
 }
 
 impl Effect {
@@ -1975,6 +2527,26 @@ struct Linker<'a, P> {
     does: HashMap<(EntryId, usize), Does>,
 }
 
+/// By what a statement looks for a program.
+#[derive(Clone, Copy)]
+struct Asked<'a> {
+    by_cics: bool,
+    /// One of [`Call::wanted`]; `None` for any letters.
+    wanted: Option<&'a Wanted>,
+}
+
+impl<'a> Asked<'a> {
+    /// What a CALL looks for by one of its names, each of its spellings.
+    fn of<P>(call: &'a Call<P>, name: &str) -> Vec<Self> {
+        Asked::among(call.by_cics, &call.wanted, name)
+    }
+
+    fn among(by_cics: bool, wanted: &'a [(String, Wanted)], name: &str) -> Vec<Self> {
+        let all: Vec<Self> = wanted.iter().filter(|(n, _)| n == name).map(|(_, w)| Asked { by_cics, wanted: Some(w) }).collect();
+        if all.is_empty() { vec![Asked { by_cics, wanted: None }] } else { all }
+    }
+}
+
 /// Checks the calls between the programs of some files, each with its units.
 /// Gives what there is to report for each of the files.
 pub fn link<P: Clone>(files: &[Vec<Unit<P>>]) -> Vec<Vec<Finding<P>>> {
@@ -1986,10 +2558,7 @@ pub fn link_all<P: Clone>(files: &[Vec<Unit<P>>]) -> (Vec<Vec<Finding<P>>>, Sett
     let l = Linker::new(files);
     let can_leave = l.can_leave();
     let findings = (0..files.len()).map(|f| (0..files[f].len()).flat_map(|u| l.findings(f, u, can_leave)).collect()).collect();
-    let one = |(&(by_cics, name), ids): (&(bool, &str), &Vec<EntryId>)| {
-        if let [id] = ids[..] { Some(((by_cics, name.to_string()), l.settled(id))) } else { None }
-    };
-    let settled = l.public.iter().filter_map(one).collect();
+    let settled = l.public.iter().map(|(&(by_cics, name), ids)| ((by_cics, name.to_string()), ids.iter().map(|&id| l.settled(id)).collect())).collect();
     (findings, settled)
 }
 
@@ -2005,6 +2574,9 @@ pub struct Local {
     pub only_these: bool,
     /// The names of the programs, those known.
     pub names: Vec<String>,
+    /// For each of `names`, in their order, the entry of the file which it goes to; `None` for one which no program of the file has in
+    /// its scope.
+    pub found: Vec<Option<(ProgramId, StepId)>>,
     /// It may go to a program of another file.
     pub elsewhere: bool,
 }
@@ -2013,26 +2585,29 @@ pub struct Local {
 pub fn within(model: &Model) -> Vec<Vec<Local>> {
     let files = [summarize(model)];
     let l = Linker::names(&files);
-    let headers: Vec<Vec<Header>> = model.programs.iter().map(headers).collect();
+    let headers: Vec<Vec<Header>> = model.programs.iter().enumerate().map(|(id, p)| headers(p, id)).collect();
     let of = |u: usize, c: &Call| {
         let names = if c.to.is_empty() { &c.candidates } else { &c.to };
-        let found: Vec<Option<EntryId>> = names.iter().map(|n| l.find(0, u, false, n)).collect();
-        let to = found.iter().flatten().filter_map(|&(_, i, e)| Some((i, headers[i].get(e)?.step))).collect();
+        let found_all: Vec<Option<EntryId>> = names.iter().flat_map(|n| l.find_each(0, u, c, n)).collect();
+        let mut seen = HashSet::new();
+        let to = found_all.iter().flatten().filter(|id| seen.insert(**id)).filter_map(|&(_, i, e)| Some((i, headers[i].get(e)?.step))).collect();
+        let found: Vec<Option<EntryId>> = names.iter().map(|n| l.find_each(0, u, c, n).into_iter().flatten().next()).collect();
+        let entries: Vec<Option<(ProgramId, StepId)>> = found.iter().map(|id| id.and_then(|(_, i, e)| Some((i, headers[i].get(e)?.step)))).collect();
         let fails = match &model.programs[u].flow.steps[c.step].kind {
             StepKind::Statement(s) => ["onOverflow", "onException", "threadPhrase"].iter().any(|n| first_below(s, n).is_some()),
             _ => true,
         };
-        let all_here = c.unknown.is_none() && !names.is_empty() && found.iter().all(Option::is_some);
-        Local { step: c.step, to, only_these: all_here && !fails, names: names.clone(), elsewhere: !all_here }
+        let all_here = c.unknown.is_none() && !names.is_empty() && found_all.iter().all(Option::is_some);
+        Local { step: c.step, to, only_these: all_here && !fails, names: names.clone(), found: entries, elsewhere: !all_here }
     };
     files[0].iter().enumerate().map(|(u, unit)| unit.calls.iter().filter(|c| !c.by_cics && !c.is_transaction).map(|c| of(u, c)).collect()).collect()
 }
 
 /// The records which the callers of a program pass for each of its entries, with the item of RETURNING.
-pub fn parameters(p: &Program) -> HashMap<StepId, HashSet<ItemId>> {
+pub fn parameters(p: &Program, id: ProgramId) -> HashMap<StepId, HashSet<ItemId>> {
     let mut out: HashMap<StepId, HashSet<ItemId>> = HashMap::new();
-    for h in headers(p) {
-        out.entry(h.step).or_default().extend(h.parameters.iter().flatten().chain(&h.returned).filter_map(|d| d.item));
+    for h in headers(p, id) {
+        out.entry(h.step).or_default().extend(h.parameters.iter().flatten().chain(&h.gives).filter_map(|d| d.item));
     }
     out
 }
@@ -2048,6 +2623,13 @@ pub fn outside_name(p: &Program) -> Option<String> {
     let literal = first_below(&definition, "programIdParagraph")?.child_named("literal")?;
     let text = text_of(&literal);
     as_written(&text).or_else(|| name_with_prefix(&p.settings, &text)).or_else(|| name_in(p, &text))
+}
+
+/// The name by which a CALL finds a program, in capitals: that of its entry. Without the spaces at the ends of a literal, as `"Inner "`:
+/// the run finds such a program too.
+pub fn entry_name(p: &Program) -> String {
+    let name = outside_name(p).or_else(|| unquoted(&p.name)).unwrap_or_else(|| p.name.clone());
+    name.trim().to_uppercase()
 }
 
 /// The name in the PROGRAM-ID of a program or a prototype with its letters as they are written: the word, or the literal. [MF] That of a
@@ -2080,21 +2662,55 @@ pub fn outside_letters(p: &Program) -> String {
     literal.or_else(|| outside_name(p)).unwrap_or_else(|| letters_of_name(p))
 }
 
-/// The name by which a program which is not in another one is stored for CALL, with the letters which count by its rules (HRCDRHCDIR1R).
-/// `None` where that is open ([`open_capitals`]).
-pub fn stored_letters(p: &Program) -> Option<String> {
-    let name = outside_letters(p);
-    let stored = p.settings.rules.run.program_names.map_or_else(|| name.to_uppercase(), |names| names.defined(&name, true));
-    Some(stored).filter(|_| open_capitals(p).is_none())
+/// [`Entry::stored`].
+fn stored(p: &Program, header: &Header) -> Stored {
+    let is_micro_focus = p.gives_storage_around_items();
+    // The run has no ENTRY of another dialect.
+    let is_known = p.parent.is_none() && !header.by_cics && (is_micro_focus || !header.is_entry);
+    let names = p.settings.rules.run.program_names.filter(|_| is_known);
+    Stored {
+        is_micro_focus,
+        is_entry: header.is_entry,
+        has_case: names.is_some_and(|names| names.has_case()),
+        letters: names.map(|names| Letters::new(names.defined(&header.letters, true), header.in_capitals.clone())),
+    }
 }
 
-/// The name which `call` looks for among those of [`stored_letters`], if it names `name` of [`Call::to`]. `None` where its letters
-/// count and are not known here: those in an item.
-pub fn wanted_letters(p: &Program, call: &Call, name: &str) -> Option<String> {
-    let Some(names) = p.settings.rules.run.program_names else { return Some(name.to_uppercase()) };
-    let written = letters_in(p, &call.text).filter(|w| w.to_uppercase() == name.to_uppercase());
-    let of = |name: &str| names.referenced(name, true, true);
-    written.map(|w| of(&w)).or_else(|| Some(of(name)).filter(|w| *w == of(&name.to_lowercase())))
+/// Whether the level of UCA082 in the file of a program accepts the point: then the name is as it is written.
+fn accepts_open_names(p: &Program) -> bool {
+    matches!(registry().decide("UCA082", &p.settings.rules.unspecified), Decision::Accept { .. })
+}
+
+/// By which readings of UCA082 a CALL of a name goes, as `judge` of `cobaltite_runtime::letters`: a phrase, or a routine which has the name, lets the run go on where
+/// no program is found. What a description of the input answers is not known here.
+fn readings_of(model: &Model, p: &Program, call: &Rc<Tree>, name: Option<&str>) -> Readings {
+    if !accepts_open_names(p) {
+        return Readings::Either;
+    }
+    let is_answered = |name: &str| libraries::executed(p.library(), name).is_some() || model.pro_cobol && crate::return_code::SQLLIB.contains(&name.to_uppercase().as_str());
+    match ["onOverflow", "onException"].iter().any(|n| call.has_child(n)) || name.is_some_and(is_answered) {
+        true => Readings::Written,
+        false => Readings::WrittenFirst,
+    }
+}
+
+/// What a CALL in a program looks for by a name, written so. `in_capitals`: the other name of a program prototype.
+fn wanted(p: &Program, written: &str, in_capitals: Option<&str>, readings: Readings) -> Option<Wanted> {
+    let names = p.settings.rules.run.program_names?;
+    let letters = Letters::new(names.referenced(written, true, !p.settings.calls_statically()), in_capitals.map(str::to_string));
+    Some(Wanted { is_micro_focus: p.gives_storage_around_items(), letters: vec![letters], written: Some(written.to_string()), readings })
+}
+
+/// The same for the name of a SET ... TO ENTRY or an ADDRESS OF PROGRAM ([`cobaltite_rules::ProgramNames::pointed`]), written so in a
+/// literal or an item.
+fn pointed(p: &Program, written: &str) -> Option<Wanted> {
+    let names = p.settings.rules.run.program_names?;
+    let is_accepted = accepts_open_names(p);
+    // The stored names which are put in capitals before they are compared are those in small letters. With the point accepted the name is as it is written.
+    let one = |x: cobaltite_rules::Pointed| Letters::new(if x.folds_program { x.name.to_ascii_lowercase() } else { x.name }, None);
+    let letters = names.pointed(written, true, true).into_iter().filter(|x| !is_accepted || !x.folds_program).map(one).collect();
+    let readings = if is_accepted { Readings::Written } else { Readings::Either };
+    Some(Wanted { is_micro_focus: p.gives_storage_around_items(), letters, written: Some(written.to_string()), readings })
 }
 
 /// The name of the storage which a record or a file with EXTERNAL has in the run unit, if its entry has that clause: the
@@ -2122,7 +2738,7 @@ pub fn passed(model: &Model, others: &Settled) -> Vec<Vec<Passed>> {
     let own: Vec<Unit<()>> = summarize(model).iter().map(|u| u.at(&|_| ())).collect();
     let names: HashSet<(bool, String)> =
         own.iter().flat_map(|u| &u.calls).flat_map(|c| c.to.iter().map(|n| (c.by_cics, n.clone()))).collect();
-    let others: Vec<Vec<Unit<()>>> = names.iter().filter_map(|n| others.get(n)).map(|u| vec![u.clone()]).collect();
+    let others: Vec<Vec<Unit<()>>> = names.iter().filter_map(|n| others.get(n)).flatten().map(|u| vec![u.clone()]).collect();
     let files: Vec<Vec<Unit<()>>> = [own].into_iter().chain(others).collect();
     let l = Linker::new(&files);
     let of = |u: usize, c: usize| -> Passed {
@@ -2219,12 +2835,24 @@ impl<'a, P: Clone> Linker<'a, P> {
         &self.unit(id).entries[id.2]
     }
 
+    /// The separate programs and entry points which a name finds, by each reading ([`crate::letters::found`]). `name` is in capitals.
+    fn named(&self, asked: Asked, name: &str) -> [Vec<EntryId>; 2] {
+        let all = self.public.get(&(asked.by_cics, name)).map_or(&[][..], Vec::as_slice);
+        let stored: Vec<&Stored> = all.iter().map(|&id| &self.entry(id).stored).collect();
+        crate::letters::found(asked.wanted, &stored).map(|found| found.into_iter().map(|i| all[i]).collect())
+    }
+
+    /// Whether a separate program or entry point has the name by any reading.
+    fn is_public(&self, asked: Asked, name: &str) -> bool {
+        self.named(asked, name).iter().any(|found| !found.is_empty())
+    }
+
     /// The program with a name, as seen from another one. `None` if there is
-    /// none, or if it is not known which of several it is.
-    fn find(&self, f: usize, from: usize, by_cics: bool, name: &str) -> Option<EntryId> {
+    /// none, or if it is not known which of several it is. A contained one is found in any letters (HRLHLHPDFX02).
+    fn find(&self, f: usize, from: usize, asked: Asked, name: &str) -> Option<EntryId> {
         let units = &self.files[f];
         // CICS does not know the programs which are in others.
-        let mut scope = Some(from).filter(|_| !by_cics);
+        let mut scope = Some(from).filter(|_| !asked.by_cics);
         while let Some(s) = scope {
             // As `is_in_scope` of `cobaltite_runtime::programs` (HRLHLHCLANU008).
             let is_inside = |i: usize| std::iter::successors(Some(from), |&j| units[j].parent).any(|j| j == i);
@@ -2238,19 +2866,41 @@ impl<'a, P: Clone> Linker<'a, P> {
             }
             scope = units[s].parent;
         }
-        match self.public.get(&(by_cics, name))?.as_slice() {
+        let one = |found: &[EntryId]| match found {
             [one] => Some(*one),
             several => {
                 let mut here = several.iter().filter(|id| id.0 == f);
                 here.next().copied().filter(|_| here.next().is_none())
             }
+        };
+        // As `Look::one` of `cobaltite_runtime::letters`: what both readings find, or the only one which finds something.
+        let [written, capitals] = self.named(asked, name);
+        match (written.is_empty(), capitals.is_empty()) {
+            (_, true) => one(&written),
+            (true, _) => one(&capitals),
+            _ => one(&written).filter(|id| one(&capitals) == Some(*id)),
+        }
+    }
+
+    /// The program which a CALL finds by a name, for each of its spellings.
+    fn find_each(&self, f: usize, from: usize, call: &Call<P>, name: &str) -> Vec<Option<EntryId>> {
+        Asked::of(call, name).into_iter().map(|asked| self.find(f, from, asked, name)).collect()
+    }
+
+    /// The name of a program in what is told of it: with its letters where others have the same one in other letters.
+    fn shown(&self, id: EntryId) -> &'a str {
+        let entry = self.entry(id);
+        let others = self.public.get(&(entry.by_cics, entry.name.as_str())).into_iter().flatten();
+        match &entry.stored.letters {
+            Some(own) if entry.stored.is_micro_focus && others.filter_map(|&o| self.entry(o).stored.letters.as_ref()).any(|l| l != own) => &own.as_written,
+            _ => &entry.name,
         }
     }
 
     /// The entries a call can go to, if all are known.
     fn targets(&self, f: usize, u: usize, call: &Call<P>) -> Option<Vec<EntryId>> {
-        let found: Option<Vec<EntryId>> = call.to.iter().map(|n| self.find(f, u, call.by_cics, n)).collect();
-        found.filter(|t| !t.is_empty())
+        let found: Option<BTreeSet<EntryId>> = call.to.iter().flat_map(|n| self.find_each(f, u, call, n)).collect();
+        found.filter(|t| !t.is_empty()).map(|t| t.into_iter().collect())
     }
 
     /// What is done with an argument by the programs it is passed to.
@@ -2295,7 +2945,8 @@ impl<'a, P: Clone> Linker<'a, P> {
     /// any other one, and for one which is refused.
     fn of_routine(&self, f: usize, u: usize, call: &Call<P>, a: usize) -> Option<Does> {
         let [name] = &call.to[..] else { return None };
-        let is_given = self.find(f, u, call.by_cics, name).is_some() || self.public.contains_key(&(call.by_cics, name.as_str()));
+        let [asked] = Asked::of(call, name)[..] else { return None };
+        let is_given = self.find(f, u, asked, name).is_some() || self.is_public(asked, name);
         let is_refused = call.returning_is_first != Some(false) || call.misused.iter().any(|m| m.certainty == Certainty::Sure);
         if call.by_cics || is_given || is_refused {
             return None;
@@ -2363,16 +3014,16 @@ impl<'a, P: Clone> Linker<'a, P> {
     }
 
     /// Whether a program with a name is in the files, also if it is not known which of several it is, and a CALL gets to it.
-    fn is_there(&self, f: usize, u: usize, by_cics: bool, name: &str) -> bool {
-        let is_routine = !by_cics && libraries::is_before_programs(self.files[f][u].library, name);
-        !is_routine && (self.find(f, u, by_cics, name).is_some() || self.public.contains_key(&(by_cics, name)))
+    fn is_there(&self, f: usize, u: usize, asked: Asked, name: &str) -> bool {
+        let is_routine = !asked.by_cics && libraries::is_before_programs(self.files[f][u].library, name);
+        !is_routine && (self.find(f, u, asked, name).is_some() || self.is_public(asked, name))
     }
 
     /// [MF] Whether something in the files can leave an item of LINKAGE, or gives storage to what is not in them and can do so
     /// (HRLHLHEXAM04). It is not looked for which of them a program reaches.
     fn can_leave(&self) -> bool {
         let goes_out = |f: usize, u: usize, c: &Call<P>| {
-            let is_out = c.to.is_empty() || c.to.iter().any(|name| !self.is_there(f, u, c.by_cics, name));
+            let is_out = c.to.is_empty() || c.to.iter().any(|name| Asked::of(c, name).into_iter().any(|asked| !self.is_there(f, u, asked, name)));
             !c.is_transaction && is_out && !given::is_kept(c)
         };
         let of = |f: usize, u: usize, unit: &Unit<P>| unit.can_leave || unit.gives_storage_around_items && unit.calls.iter().any(|c| goes_out(f, u, c));
@@ -2382,11 +3033,12 @@ impl<'a, P: Clone> Linker<'a, P> {
     /// `can_leave`: see [`Linker::can_leave`].
     fn findings(&self, f: usize, u: usize, can_leave: bool) -> Vec<Finding<P>> {
         let unit = &self.files[f][u];
-        let mut out: Vec<Finding<P>> = unit.addressed.iter().filter(|a| a.tells_library).flat_map(|a| self.lacking(f, u, &a.names, &a.text, a.statement, &a.place)).collect();
+        let mut out: Vec<Finding<P>> = unit.addressed.iter().filter(|a| a.tells_library).flat_map(|a| self.lacking(f, u, (&a.names, &a.wanted), &a.text, a.statement, &a.place)).collect();
         for call in &unit.calls {
             out.extend(self.of_library(f, u, call));
-            for name in &call.to {
-                match self.find(f, u, call.by_cics, name) {
+            let mut seen = HashSet::new();
+            for found in call.to.iter().flat_map(|name| self.find_each(f, u, call, name)) {
+                match found.filter(|t| seen.insert(*t)) {
                     Some(t) if call.by_cics => {
                         self.compare_commarea(call, t, &mut out);
                         for parcel in &call.parcels {
@@ -2413,7 +3065,10 @@ impl<'a, P: Clone> Linker<'a, P> {
                 unused.insert(r.item);
             }
             // A routine which stays in its argument reaches nothing beside it, but a program of the files with its name can.
-            let reaches = |w: &&Way| w.kept_by.as_ref().is_none_or(|name| self.is_there(f, u, false, name));
+            // The CALL can be in another program of the file, if the item is GLOBAL.
+            let calls = || self.files[f].iter().flat_map(|unit| &unit.calls).filter(|c| !c.by_cics);
+            let is_reached = |name: &String| calls().any(|c| c.to.contains(name) && Asked::of(c, name).into_iter().any(|asked| self.is_there(f, u, asked, name)));
+            let reaches = |w: &&Way| w.kept_by.as_ref().is_none_or(is_reached);
             let unless = if can_leave { given::unless(r.unless.iter().filter(reaches)) } else { String::new() };
             out.push(Finding { id: r.rule, place: r.place.clone(), certainty: Certainty::Remark, text: format!("{}{unless}", r.text) });
         }
@@ -2422,13 +3077,14 @@ impl<'a, P: Clone> Linker<'a, P> {
 
     /// The routines of the library among `names`, written as `text` in a CALL or SET ... TO ENTRY, which Cobaltite does not
     /// have, as far as no program of the files has the name.
-    fn lacking(&self, f: usize, u: usize, names: &[String], text: &str, statement: &str, place: &P) -> Vec<Finding<P>> {
+    fn lacking(&self, f: usize, u: usize, (names, wanted): (&[String], &[(String, Wanted)]), text: &str, statement: &str, place: &P) -> Vec<Finding<P>> {
         let library = self.files[f][u].library;
-        // The case of a literal is as it is written; that of a name in an item is not known here.
+        // The case of a literal is as it is written; a name in an item is told in capitals.
         let written = written_name(text);
         let told = names.iter().filter_map(|name| {
             let name = written.as_ref().filter(|w| w.eq_ignore_ascii_case(name)).unwrap_or(name);
-            let is_given = self.find(f, u, false, &name.to_uppercase()).is_some();
+            let key = name.to_uppercase();
+            let is_given = Asked::among(false, wanted, &key).into_iter().all(|asked| self.find(f, u, asked, &key).is_some());
             if is_given && !libraries::is_before_programs(library, name) {
                 return None;
             }
@@ -2446,8 +3102,8 @@ impl<'a, P: Clone> Linker<'a, P> {
         }
         let names = if call.to.is_empty() { &call.candidates } else { &call.to };
         let is_refused_there = !call.to.is_empty() && call.to.iter().any(|name| libraries::has_functions(name));
-        let told = if call.tells_library && !is_refused_there { self.lacking(f, u, names, &call.text, "CALL", &call.place) } else { Vec::new() };
-        let is_given = call.to.iter().any(|name| self.find(f, u, false, name).is_some());
+        let told = if call.tells_library && !is_refused_there { self.lacking(f, u, (names, &call.wanted), &call.text, "CALL", &call.place) } else { Vec::new() };
+        let is_given = call.to.iter().any(|name| self.find_each(f, u, call, name).iter().all(Option::is_some));
         let misused = call.misused.iter().filter(|_| !is_given);
         told.into_iter().chain(misused.map(|m| Finding { id: m.id, place: call.place.clone(), certainty: m.certainty, text: m.text.clone() })).collect()
     }
@@ -2459,7 +3115,7 @@ impl<'a, P: Clone> Linker<'a, P> {
             return;
         }
         let (Some(arguments), Some(parameters)) = (&call.arguments, &entry.parameters) else { return };
-        let name = &entry.name;
+        let name = self.shown(to);
         let mut report = |place: &P, id, certainty, text| out.push(Finding { id, place: place.clone(), certainty, text });
         if arguments.len() > parameters.len() {
             let text = format!("{name} has only {}, but gets {}", many(parameters.len() as u64, "parameter"), many(arguments.len() as u64, "argument"));
@@ -2555,7 +3211,7 @@ impl<'a, P: Clone> Linker<'a, P> {
                 continue; // It may be something else from here on.
             }
             for call in unit.calls.iter().filter(|c| c.channel.as_ref() == Some(channel) || c.passes_current) {
-                for next in call.to.iter().filter_map(|n| self.find(id.0, id.1, call.by_cics, n)) {
+                for next in call.to.iter().flat_map(|n| self.find_each(id.0, id.1, call, n)).flatten() {
                     if seen.insert(next) {
                         self.compare_parcel(parcel, next, Some(id), out);
                         open.push(next);

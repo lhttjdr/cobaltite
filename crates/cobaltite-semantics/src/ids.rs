@@ -17,6 +17,7 @@ ids! {
     SYNTAX_ERROR = "check.syntax.error", "an error of the parser";
     SYNTAX_WARNING = "check.syntax.warning", "a warning of the parser";
     SYNTAX_UNPARSABLE = "check.syntax.unparsable", "the file could not be parsed";
+    SYNTAX_COPYBOOK_PART = "check.syntax.copybook-part", "a copybook which cannot be read alone, as it is a part of an entry or a statement, or has a mistake";
     SYNTAX_SKIPPED = "check.syntax.skipped", "a clause which the grammar does not know, and skips";
     PREPROCESSING = "check.preprocessing.problem", "a problem of the preprocessor, such as a missing copybook";
     ENCODING_BYTES = "check.encoding.bytes", "bytes of a source, copybook or member which are no character of its encoding";
@@ -71,6 +72,8 @@ ids! {
     DATA_REDEFINES = "check.data.redefines", "REDEFINES of what is not an earlier item at the same level, or has other storage behind it";
     DATA_LEVEL_78 = "check.data.level-78", "a level 78 which is used before its entry, or measures an item which comes later or is not complete";
     DATA_CONSTANT_ITEM = "check.data.constant-item", "CONSTANT of an item which cannot have it, or an item with it which could be changed";
+    DATA_VALUE_PLACE = "check.data.value-place", "VALUE of an item which redefines another, or is in one which does, in a group with a VALUE, or in an EXTERNAL record";
+    DATA_EXTERNAL_PLACE = "check.data.external-place", "EXTERNAL of an item which is not of level 01 of the Working-Storage Section, has no name, or has REDEFINES or THREAD-LOCAL";
     DATA_RENAMES_RECORD = "check.data.renames-record", "RENAMES of a whole record";
     DATA_RENAMES = "check.data.renames", "RENAMES of what is not in the record";
     DATA_VARYING = "check.data.varying", "VARYING of Pro*COBOL with a picture which is not alphanumeric";
@@ -195,7 +198,9 @@ ids! {
     RUN_ASSUMED = "run.rules.assumed", "rules which what the program does depends on, and which are only assumed";
     RUN_LIBRARY = "run.call.library-routine", "a CALL, SET ... TO ENTRY or ADDRESS OF PROGRAM of a routine of the library of the compiler which Cobaltite does not have";
     RUN_NOT_GIVEN = "run.program.not-given", "ADDRESS OF PROGRAM of a program which was not given, so that its value is NULL";
+    RUN_ROUTINE_ADDRESS = "run.program.routine-address", "SET ... TO ENTRY of a routine of the run-time system, such as MQCONN, which no pointer can call, so that a CALL of this address ends the run";
     RUN_UNUSED = "run.input.unused", "what the description of the input has, and the program did not need";
+    RUN_SQLDA_ORDER = "run.sql.sqlda-order", "an item or an indicator behind an SQLDA of OpenESQL or Db2 whose bytes are taken in the other order, as SQLTYPE is for another USAGE";
     RUN_NOT_DONE = "run.sql.not-done", "what an SQL statement asked for beside its result, and was not done, as a trace";
 }
 

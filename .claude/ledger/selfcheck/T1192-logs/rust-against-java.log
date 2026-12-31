@@ -1,12 +1,10 @@
-17681
-warning: unused import: `rows::ROWS`
-  --> /home/demo/.cobaltite/scratch-moved/T1192/w/src/password.rs:22:9
-   |
-22 | pub use rows::ROWS;
-   |         ^^^^^^^^^^
-   |
-   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
-
-warning: 1 warning emitted
-
-SAME
+Rust and Java, each reader compiled alone from the files below (Java: the part of CobolSql.java), 2026-12-30 20:54. For each text what is shown of it as a statement, and of two values of host variables given to it (one PWD=p, or the text itself for the last line); compared byte for byte.
+random texts: 120000 outputs SAME
+random texts of procedures and URLs: 160000 outputs SAME
+all combinations and cut texts: 213204 outputs SAME
+behind everything and the texts of the review, whole and cut: 57376 outputs SAME
+texts of the review: 848 outputs SAME
+a3456d97aa251e579580b8eea7b2322c7c495037044c21ceacffa2c2ac9e09d4  crates/cobaltite-core/src/password.rs
+201527b64b23cabb540e8f060c610f513804572f058bca9cd35a0fc38fd48e84  crates/cobaltite-core/src/password/rows.rs
+6233d2a6d684cc53645d8564740d3f1e095747014fbe0237b658819d6a75620f  crates/cobaltite-core/src/password/rows.txt
+75c200876c93db7e69a11bd62b8eaad2786e012d21d4b8429d3d7e494c43481d  crates/cobaltite-java/src/CobolSql.java

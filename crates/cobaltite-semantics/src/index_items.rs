@@ -30,6 +30,7 @@ pub fn with_index_names(model: &Model) -> Option<Model> {
                 file: None,
                 picture: None,
                 usage: Usage::Index,
+                usage_bytes: None,
                 sign: None,
                 occurs: None,
                 redefines: None,

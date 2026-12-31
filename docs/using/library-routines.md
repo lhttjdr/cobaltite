@@ -129,6 +129,7 @@ ABCdef
 - **Refused at the `CALL`**: a length which goes over the end of the record, or a negative one.
 - **The text routines change only the letters `a` to `z` and `A` to `Z`.** A byte above 127, as in "é", stays. The length is not checked against the item: a longer one also changes the bytes behind it, up to the end of the record (BKPPPPLIBRS092). Give `length of s` if only the item is meant.
 - **No page settles** what the text routines do with a character of two bytes whose second byte is a letter, as "ア", X"8341" in Shift_JIS ([UCA042](../unspecified-behaviour.md#registered-points)), and what two arguments give which overlap (`UCA044`). These stop the run; `--unspecified UCA042=unguaranteed` leaves such characters as they are, with a warning. Give `--encoding Shift_JIS` if the data is in Shift_JIS, or that of the data, also for a source with only ASCII: without it, or with UTF-8, a letter which would change behind any byte above 127 stops the run unless the bytes are UTF-8.
+- **With the call convention 1024** such a `CALL` is refused ([UCA021](../unspecified-behaviour.md#registered-points)). Write `CALL-CONVENTION 0 IS STD` in `SPECIAL-NAMES` and `CALL STD "CBL_TOUPPER"`. Java refuses the directive `DEFAULTCALLS"1024"` itself: leave it out there.
 - **In Java** the name has to be a literal. With a name in an item the run ends at the `CALL`.
 
 ## Results of earlier builds and now
@@ -239,8 +240,10 @@ call "CBL_CREATE_FILE" using file-name access-mode deny-mode device file-handle
 if return-code not = 0 display "no file" stop run end-if
 call "CBL_WRITE_FILE" using file-handle file-offset byte-count flags buffer
 move 128 to flags
+move all "-" to buffer
 call "CBL_READ_FILE" using file-handle file-offset byte-count flags buffer
 if file-offset = 5 display "size 5" end-if
+display buffer
 move 0 to flags file-offset
 move 10 to byte-count
 move all "." to buffer
@@ -253,13 +256,14 @@ stop run.
 
 ```
 size 5
+----------
 HELLO.....
 ```
 
 - **The run stops at `display return-code`**, after `HELLO`: the status of a read over the end is the point [UCA051](../unspecified-behaviour.md#registered-points). Ask for the size with flags 128 first, and for no more bytes than are left. Or accept it with `--unspecified UCA051=unguaranteed`: it is 0, with a warning.
 - **`STOP RUN` looks at it too**, as `RETURN-CODE` is the status of the run. `MOVE 0 TO RETURN-CODE`, or the next `CALL` of such a routine, gives it a new value.
 - **The status** is 0 or two bytes, a file status: 12592 (1/0) at the end of the file, 14605 (9/013) for a missing file, 14657 (9/065) if another one has the file. For other failures no page has the number: `IF RETURN-CODE NOT = 0` runs, a look at the number is `UCA053`.
-- **After flags 128** the buffer is not told: give it a value, or read into it, before you look at it (`UCA052`).
+- **After flags 128** the buffer has what it had before the call. Remove a setting for `UCA052`, which is no longer a point: with it the command stops and says so.
 - **With `--input`** a file which the description does not name ends the run, unless it has `other-files = "environment"`.
 - **Not yet:** a file in a library (`.lbr`), and the locks on bytes (`CBL_GET_RECORD_LOCK` and the two others).
 - **Two runs** have a file together only if both read it with deny-mode 1 or 3. Where the deny-modes would allow more, the second run is refused, and it says so.

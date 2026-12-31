@@ -1,0 +1,20 @@
+===SUITES
+    Finished `test` profile [optimized] target(s) in 0.13s
+     Running tests/three_ways.rs (/home/ubuntu/t/debug/build/cobaltite-cli/e45b2300d6536730/out/three_ways-e45b2300d6536730)
+
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 0.11s
+three_ways: 464 of 46040 programs of the tests, in 25 s
+three_ways: 104 generated: 6 sources of 20 of them, 57 run alone
+three_ways: 568 programs: 202 refused by run too, 248 compiled, 221 in Java, 27 differ, in 33 s
+three_ways: 1 may differ: sometimes: a command at the other end of a pipe writes, reads or ends at the same time as the program
+three_ways: 57 not compared: EXEC SQL, CICS or DL/I, which needs a description of the input
+three_ways: 2 not compared: a dialect without rules
+three_ways: 52 not compared: a version whose storage rules are not known
+three_ways: 36 tests followed only in part, as they have too many steps
+three_ways: 1184 tests in which no program is found
+three_ways: the programs of each kind are in /home/ubuntu/t/tmp/three-ways-summary.txt
+test three_ways ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 30 filtered out; finished in 33.68s
+

@@ -1021,6 +1021,100 @@ fn library_routine_with_bytes_not_known_in_a_compiled_program_hrclrhcall3i_usq11
     fs::remove_dir_all(&work).unwrap();
 }
 
+/// WHENEVER ... DO CALL (Pro*COBOL Programmer's Guide 10.2, 8-13) gives KEPT to the program itself, here from a copybook: `run` and the compiled
+/// program end at the MOVE between KEPT and the parameter (URR061; HRLHLHDPF60RU031; Enterprise COBOL 6.4 Language Reference, PDF p. 327).
+#[test]
+fn storage_given_by_do_call_in_a_compiled_program_hrlhlhdpf60ru031() {
+    let options = match native::options() {
+        Ok(o) => o,
+        Err(why) => return eprintln!("Skipped: {why}."),
+    };
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("do-call-given-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let input = work.join("input.toml");
+    fs::write(&input, "format = 1\n[[sql]]\nstatement = \"COMMIT\"\nsqlcode = -1\n").unwrap();
+    fs::write(work.join("KEPTS.cpy"), "       01 KEPT PIC X(8) VALUE \"ABCDEFGH\".\n").unwrap();
+    for (name, condition, given, shows) in [("kept", "SQLERROR", "KEPT", None), ("other", "SQLERROR", "OTHER", Some("345678GH\n")), ("not-called", "NOTFOUND", "KEPT", Some("ABCDEFGH\n"))] {
+        let on = format!("       EXEC SQL WHENEVER {condition}");
+        let whenever = format!("         DO CALL \"AGAIN\" USING {given} END-EXEC");
+        let lines = ["IDENTIFICATION DIVISION.", "PROGRAM-ID. T.", "DATA DIVISION.", "WORKING-STORAGE SECTION.", "01 FIRST-ONE PIC X(8).", "PROCEDURE DIVISION.",
+            "    CALL \"AGAIN\" USING FIRST-ONE", "    STOP RUN.", "END PROGRAM T.", "IDENTIFICATION DIVISION.", "PROGRAM-ID. AGAIN RECURSIVE.", "DATA DIVISION.",
+            "WORKING-STORAGE SECTION.", "    EXEC SQL INCLUDE SQLCA END-EXEC.", "    COPY KEPTS.", "01 OTHER PIC X(8) VALUE \"12345678\".", "01 DEPTH PIC 9 VALUE 0.",
+            "LOCAL-STORAGE SECTION.", "01 L PIC X.", "LINKAGE SECTION.", "01 GIVEN PIC X(8).", "PROCEDURE DIVISION USING GIVEN.", "    ADD 1 TO DEPTH", "    IF DEPTH = 1",
+            &on, &whenever, "       EXEC SQL COMMIT END-EXEC", "       DISPLAY KEPT", "    ELSE", "       MOVE GIVEN(3:6) TO KEPT(1:6)", "    END-IF", "    GOBACK.", "END PROGRAM AGAIN."];
+        let source = work.join(format!("{name}.cbl"));
+        fs::write(&source, lines.iter().map(|l| format!("       {l}\n")).collect::<String>()).unwrap();
+        for dialect in ["IBM", "MF"] {
+            for level in [None, Some("URR061=unguaranteed")] {
+                let program = work.join(format!("{name}-{dialect}"));
+                let mut language = vec!["--dialect", dialect, "--sql", "oracle", "--preprocess", "-I", "."];
+                language.extend(level.iter().flat_map(|l| ["--unspecified", l]));
+                let ran = cobaltite().arg("run").arg("--input").arg(&input).args(&language).arg(&source).current_dir(&work).stdin(Stdio::null()).output().unwrap();
+                let made = cobaltite().arg("compile").args(options).args(&language).arg(&source).arg("-o").arg(&program).current_dir(&work).output().unwrap();
+                assert!(made.status.success(), "{name}: {}", shown(&made));
+                let executed = Command::new(&program).env("COBALTITE_INPUT", &input).current_dir(&work).stdin(Stdio::null()).output().unwrap();
+                for (way, o) in [("run", ran), ("compiled", executed)] {
+                    let expected = shows.or(level.map(|_| "CDEFGHGH\n"));
+                    assert_eq!((o.status.success(), String::from_utf8_lossy(&o.stdout).as_ref()), (expected.is_some(), expected.unwrap_or_default()), "{name} {dialect} {way} {level:?}: {}", shown(&o));
+                    let errors = String::from_utf8_lossy(&o.stderr);
+                    assert_eq!(errors.contains("URR061"), shows.is_none(), "{name} {dialect} {way} {level:?}: {errors}");
+                    assert!(expected.is_some() || errors.contains("MOVE with GIVEN and KEPT, which share storage"), "{errors}");
+                }
+            }
+        }
+    }
+    fs::remove_dir_all(&work).unwrap();
+}
+
+/// [IBM] A program which LINK or XCTL started has WORKING-STORAGE of its own, so its COMMAREA is another item than W, also if it is the same program
+/// (CICS TS 5.3 Application Programming Guide, SC34-7401, p. 35; XCTL: p. 308). An address which it gives back is that of the item of the caller, and
+/// the MOVE between both is the point URR061 (Enterprise COBOL 6.4 Language Reference, PDF p. 327).
+#[test]
+fn a_commarea_of_link_and_xctl_enterprise_cobol_6_4_p_327() {
+    let options = match native::options() {
+        Ok(o) => o,
+        Err(why) => return eprintln!("Skipped: {why}."),
+    };
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("commarea-given-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let input = work.join("input.toml");
+    fs::write(&input, "format = 1\n[cics]\n").unwrap();
+    let itself = |command: &str| {
+        let start = format!("       EXEC CICS {command} PROGRAM('T')");
+        ["IDENTIFICATION DIVISION.", "PROGRAM-ID. T.", "DATA DIVISION.", "WORKING-STORAGE SECTION.", "01 W PIC X(8) VALUE \"ABCDEFGH\".", "LINKAGE SECTION.", "01 DFHCOMMAREA PIC X(8).",
+            "PROCEDURE DIVISION.", "    IF EIBCALEN = 0", "       MOVE \"12345678\" TO W", &start, "         COMMAREA(W) END-EXEC", "       DISPLAY \"AFTER \" W", "    ELSE",
+            "       MOVE DFHCOMMAREA(3:6) TO W(1:6)", "       DISPLAY \"IN \" W \" \" DFHCOMMAREA", "    END-IF", "    EXEC CICS RETURN END-EXEC."].map(|l| format!("       {l}\n")).concat()
+    };
+    let back = fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../design/probes/shared-storage/back.cbl")).unwrap();
+    let not_yet = "is used in a program which LINK started, while its storage has the COMMAREA of a link level";
+    let all = [
+        ("link", itself("LINK"), None, Some("IN 345678GH 12345678\nAFTER 12345678\n"), Err(not_yet)),
+        ("xctl", itself("XCTL"), None, Some("IN 345678GH 12345678\n"), Ok(())),
+        ("back", back.clone(), None, None, Ok(())),
+        ("back-accepted", back, Some("URR061=unguaranteed"), Some("CDEFGHGH\n"), Ok(())),
+    ];
+    for (name, text, level, shows, compiles) in all {
+        let (source, program) = (work.join(format!("{name}.cbl")), work.join(name));
+        fs::write(&source, text).unwrap();
+        let mut language = vec!["--dialect", "ibm"];
+        language.extend(level.iter().flat_map(|l| ["--unspecified", l]));
+        let ran = cobaltite().arg("run").arg("--input").arg(&input).args(&language).arg(&source).current_dir(&work).stdin(Stdio::null()).output().unwrap();
+        let made = cobaltite().arg("compile").args(options).args(&language).arg(&source).arg("-o").arg(&program).current_dir(&work).output().unwrap();
+        assert!(made.status.success(), "{name}: {}", shown(&made));
+        let executed = Command::new(&program).env("COBALTITE_INPUT", &input).current_dir(&work).stdin(Stdio::null()).output().unwrap();
+        for (way, o) in [("run", ran), ("compiled", executed)] {
+            let (out, errors) = (String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr));
+            if let (Err(words), "compiled") = (compiles, way) {
+                assert!(!o.status.success() && errors.contains(words), "{name} {way}: {}", shown(&o));
+                continue;
+            }
+            assert_eq!((o.status.success(), out.as_ref()), (shows.is_some(), shows.unwrap_or_default()), "{name} {way}: {}", shown(&o));
+            assert_eq!(errors.contains("URR061"), name.starts_with("back"), "{name} {way}: {errors}");
+        }
+    }
+    fs::remove_dir_all(&work).unwrap();
+}
+
 /// SQLERRM after ORA-01405 for a release whose Error Messages manual does not give its text (USQ017): `run` and a compiled program end where the program
 /// looks at the text or its length, not at the statement (Pro*COBOL Programmer's Guide 10.2, 8-9).
 #[test]
@@ -3044,6 +3138,76 @@ fn a_table_of_tables_is_no_host_table() {
     fs::remove_dir_all(&work).unwrap();
 }
 
+/// A host variable or an indicator with a subscript is refused before anything runs, by `run`, `compile` and `java`: "subscripting is not
+/// allowed in SQL statements" of OpenESQL (iwu1742952492283 of Visual COBOL 12.0), and Db2 has none either (SC27-8845-02, p. 290).
+/// OES-060 and OES-061 of design/cases/opentp1-openesql.tsv.
+#[test]
+fn a_subscript_in_sql_is_refused_iwu1742952492283() {
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("sql-subscript-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    for (sql, statement, told) in [
+        ("openesql", "EXECUTE S1 USING :T(2)", "as the host variable :T(2) has a subscript or is a part of an item, and in OpenESQL \"subscripting is not allowed in SQL statements\""),
+        ("openesql", "INSERT INTO TT VALUES (:A:T(2))", "as the host variable :T(2) has a subscript"),
+        ("db2", "INSERT INTO TT VALUES (:T(2))", "as the host variable :T(2) has a subscript or is a part of an item, and no precompiler which it can be for takes that"),
+    ] {
+        let source = work.join("a.cbl");
+        let lines = [
+            "IDENTIFICATION DIVISION.", "PROGRAM-ID. A.", "DATA DIVISION.", "WORKING-STORAGE SECTION.", "01 SQLCODE PIC S9(9) COMP-5.", "01 A PIC S9(4) COMP-5.",
+            "01 TT.", " 02 T PIC S9(4) COMP-5 OCCURS 2.", "PROCEDURE DIVISION.", "    DISPLAY \"BEFORE\"", &format!("    EXEC SQL {statement} END-EXEC"), "    STOP RUN.",
+        ];
+        fs::write(&source, lines.iter().map(|l| format!("       {l}\n")).collect::<String>()).unwrap();
+        let refuses = |command: &str, more: &[&str]| {
+            let o = cobaltite().arg(command).args(["--dialect", "MF", "--sql", sql]).args(more).arg("a.cbl").current_dir(&work).output().unwrap();
+            assert!(!o.status.success() && !String::from_utf8_lossy(&o.stdout).contains("BEFORE"), "{command} {statement}: {}", shown(&o));
+            assert!(String::from_utf8_lossy(&o.stderr).contains(told), "{command} {statement}: {}", shown(&o));
+        };
+        refuses("run", &[]);
+        refuses("java", &["-o", "java"]);
+        if let Ok(options) = native::options() {
+            let options: Vec<&str> = options.iter().map(String::as_str).chain(["-o", "program"]).collect();
+            refuses("compile", &options);
+        }
+    }
+    fs::remove_dir_all(&work).unwrap();
+}
+
+/// A word which is not a way behind the parameter of EXECSP before another parameter is refused once,
+/// as CALL's is, in run, Java, compile and check: no "not understood" beside it (dbesql.htm of Net Express 5.1;
+/// gmc1742952483983 of Visual COBOL 12.0). Row OES-091.
+#[test]
+fn an_unknown_word_before_another_parameter_of_execsp_is_refused_dbesql() {
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("execsp-unknown-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    for (statement, told) in [
+        ("EXECSP P :N:IB FOO, :N:IA", "not supported: FOO behind :N:IB in EXECSP P :N:IB FOO, :N:IA, as the words there are IN, INPUT, INOUT, OUT and OUTPUT, one of them (dbesql.htm of Net Express 5.1); correct it, or leave it out"),
+        ("EXECSP P :N:IB CURSOR, :N:IA", "not supported: CURSOR behind :N:IB in EXECSP P :N:IB CURSOR, :N:IA, as the words there are IN, INPUT, INOUT, OUT and OUTPUT, one of them (dbesql.htm of Net Express 5.1); correct it, or leave it out"),
+        ("EXECSP P :N:IB IN OUT, :N:IA", "not supported: OUT behind :N:IB IN in EXECSP P :N:IB IN OUT, :N:IA, as the words there are IN, INPUT, INOUT, OUT and OUTPUT, one of them (dbesql.htm of Net Express 5.1); correct it, or leave it out"),
+    ] {
+        let source = work.join("a.cbl");
+        let lines = [
+            "IDENTIFICATION DIVISION.", "PROGRAM-ID. A.", "DATA DIVISION.", "WORKING-STORAGE SECTION.", "01 SQLCODE PIC S9(9) COMP-5.", "01 N PIC S9(4) COMP-5.", "01 IA PIC S9(4) COMP-5.", "01 IB PIC S9(4) COMP-5.",
+            "PROCEDURE DIVISION.", "    DISPLAY \"BEFORE\"", &format!("    EXEC SQL {statement} END-EXEC"), "    STOP RUN.",
+        ];
+        fs::write(&source, lines.iter().map(|l| format!("       {l}\n")).collect::<String>()).unwrap();
+        let refuses = |command: &str, more: &[&str]| {
+            let o = cobaltite().arg(command).args(["--dialect", "MF", "--sql", "openesql"]).args(more).arg("a.cbl").current_dir(&work).output().unwrap();
+            let text = String::from_utf8_lossy(&o.stdout).into_owned() + &String::from_utf8_lossy(&o.stderr);
+            assert!(!o.status.success() && !text.contains("BEFORE"), "{command} {statement}: {}", shown(&o));
+            assert!(text.contains(told), "{command} {statement}: {}", shown(&o));
+            assert_eq!(text.matches(told).count(), 1, "{command} {statement}: {}", shown(&o));
+            assert!(!text.contains("not understood"), "{command} {statement}: {}", shown(&o));
+        };
+        refuses("run", &[]);
+        refuses("java", &["-o", "java"]);
+        refuses("check", &["--json", "--for", "run,compile,java"]);
+        if let Ok(options) = native::options() {
+            let options: Vec<&str> = options.iter().map(String::as_str).chain(["-o", "program"]).collect();
+            refuses("compile", &options);
+        }
+    }
+    fs::remove_dir_all(&work).unwrap();
+}
+
 /// IBM: a run in which a program takes the address of a LINKAGE item ("ADDRESS OF", p. 19 of the
 /// Language Reference of 6.4) and a CALL passes an item of a record which READ can leave shorter
 /// ("READ statement notes") BY REFERENCE is refused, as `run` refuses it
@@ -3175,14 +3339,15 @@ fn examples_of_the_guide_on_values_given_back_hrlhlhpdf804() {
         (1..blocks.len()).step_by(2).map(|i| (blocks[i].strip_prefix("cobol\n").unwrap().to_string(), blocks[i + 1].split("| --- | --- |\n").nth(1).unwrap().split('`').nth(1).unwrap().to_string())).collect()
     };
     let all = examples(pages[0]);
-    assert!(all.len() == 3 && all == examples(pages[1]) && all == examples(pages[2]), "{all:?}");
+    // The last one ends with a message: `call_cases.rs` runs it.
+    assert!(all.len() == 4 && all == examples(pages[1]) && all == examples(pages[2]), "{all:?}");
     let options = match native::options() {
         Ok(o) => o,
         Err(why) => return eprintln!("Skipped: {why}."),
     };
     let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("returning-guide-{}", std::process::id()));
     fs::create_dir_all(&work).unwrap();
-    for (i, (source, expected)) in all.iter().enumerate() {
+    for (i, (source, expected)) in all[..3].iter().enumerate() {
         let (file, program) = (work.join(format!("e{i}.cbl")), work.join(format!("e{i}")));
         fs::write(&file, source).unwrap();
         let ran = cobaltite().args(["run", "--dialect", "MF"]).arg(&file).output().unwrap();

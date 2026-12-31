@@ -136,10 +136,10 @@ impl<'a> Translator<'a> {
         Ok(Some(format!("{area}, {}", self.owner())))
     }
 
-    /// [MF] READ INTO after a record was read: the RELATIVE KEY can be a subscript of the item of INTO.
+    /// READ INTO after a record was read: what the item of INTO uses (its subscripts, its OCCURS DEPENDING ON and its reference
+    /// modification), asked after what was read and after the record was told, as the interpreter asks them at the MOVE.
     pub fn into_checks(&mut self, to: &Place) -> Result<Vec<String>> {
-        let ir = self.ir;
-        let used: Vec<&Place> = cobaltite_ir::unknown::place_uses(to).into_iter().filter(|p| !std::ptr::eq(*p, to) && undefined::is_number(ir, p)).collect();
+        let used: Vec<&Place> = cobaltite_ir::unknown::place_uses(to).into_iter().filter(|p| !std::ptr::eq(*p, to)).collect();
         self.defined_places(&used, Form::Before)
     }
 
@@ -247,6 +247,9 @@ impl<'a> Translator<'a> {
             return unsupported(s);
         }
         let given = ends.iter().find_map(|e| self.given_from(&operations, e));
+        // The MOVE of INTO of READ and RETURN is checked where `files.rs` writes it, after what was read and after a shorter
+        // record ended the run (`into` of `files.rs`).
+        let is_into = s.is_node_named("readStatement") || s.is_node_named("returnStatement");
         if !operations.iter().all(|o| undefined::is_followed(o)) || !ends.iter().all(|e| undefined::end_is_followed(e)) {
             // The marks of what its operations which are not followed can change are forgotten,
             // or all if that is not known (`undefined::forgotten`).
@@ -266,6 +269,9 @@ impl<'a> Translator<'a> {
             let same = |a: &Place, b: &Place| format!("{a:?}") == format!("{b:?}");
             let mut forgets_all = false;
             for o in &operations {
+                if is_into && matches!(o, Operation::Move { .. }) {
+                    continue;
+                }
                 if !undefined::is_followed(o) {
                     match undefined::forgotten(self.ir, o) {
                         Some(places) => set.extend(places),
@@ -326,6 +332,9 @@ impl<'a> Translator<'a> {
         let same = |a: &Place, b: &Place| format!("{a:?}") == format!("{b:?}");
         let mut takes = Vec::new();
         for o in &operations {
+            if is_into && matches!(o, Operation::Move { .. }) {
+                continue;
+            }
             // A place which `used` cut is one without a reference modification.
             let whole = |p: &Cow<Place>| match p {
                 Cow::Owned(p) => Place { part: None, ..p.clone() },

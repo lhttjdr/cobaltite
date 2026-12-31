@@ -140,3 +140,55 @@ fn repeated_when_over_lines() {
     let found = lint_in(source, SourceFormat::FIXED, &[]);
     assert_eq!(found.iter().filter(|f| f.1 == REPEATED_WHEN).map(|f| f.0).collect::<Vec<_>>(), [9]);
 }
+
+/// FML-036: paragraphs and statements which only end or leave something are left out where no path reaches them, as docs/using/lint.md
+/// says of FLW001; one with anything else is reported.
+#[test]
+fn never_executed_leaves_out_what_only_ends() {
+    let of = |statement: &str| {
+        let source = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION.\nMAIN.\n    GOBACK.\n    {statement}.\nP1.\n    {statement}.\n");
+        let mut found = lines(&source, "lint.flow.never-executed");
+        // The paragraphs are told first.
+        found.sort_unstable();
+        found
+    };
+    for statement in ["EXIT", "GO TO MAIN", "STOP RUN", "GOBACK", "EXIT PROGRAM", "CONTINUE", "NEXT SENTENCE", "EXEC CICS RETURN END-EXEC", "EXEC CICS XCTL PROGRAM('P') END-EXEC", "EXEC CICS ABEND END-EXEC"] {
+        assert_eq!(of(statement), [0; 0], "{statement}");
+    }
+    // With RESP or NOHANDLE such a command comes back when it fails.
+    // STOP with a literal shows it and goes on.
+    for statement in ["DISPLAY 'A'", "STOP 'WAIT FOR TAPE'", "STOP 1", "EXEC CICS SYNCPOINT END-EXEC", "EXEC CICS RETURN NOHANDLE END-EXEC", "EXEC CICS RETURN RESP(R) END-EXEC", "EXEC CICS XCTL PROGRAM('P') RESP(R) RESP2(S) END-EXEC", "EXEC CICS XCTL PROGRAM('P') NOHANDLE END-EXEC", "EXEC CICS ABEND NOHANDLE END-EXEC"] {
+        assert_eq!(of(statement), [6, 7], "{statement}");
+    }
+}
+
+/// FML-037, 124, 125: a section with RETURNING is a function (GUID-5F718DAC, GUID-7241BE36 of Enterprise Developer 9.0): it is
+/// executed where a statement which can be reached uses it, and what follows it in the text is not.
+#[test]
+fn a_section_used_as_a_function_is_executed_guid_5f718dac_guid_7241be36() {
+    let of = |statement: &str| {
+        let source = format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 X BINARY-LONG.\n01 S PIC X(9).\nPROCEDURE DIVISION.\nMAIN SECTION.\n    {statement}\n    STOP RUN.\n\
+             PLUS1 SECTION (A AS BINARY-LONG) RETURNING B AS BINARY-LONG.\n    COMPUTE B = A + 1.\nLAST-ONE SECTION.\n    DISPLAY 'L'.\n"
+        );
+        let mut found = lines_as("MF", &source, "lint.flow.never-executed");
+        found.sort_unstable();
+        found
+    };
+    for statement in [
+        "DECLARE D1 AS BINARY-LONG = PLUS1(3)",
+        "COMPUTE X = 1 + PLUS1(3)",
+        "MOVE PLUS1(3) TO X",
+        "DISPLAY PLUS1(PLUS1(3))",
+        "ADD PLUS1(3) TO X",
+        "IF PLUS1(3) = 4 DISPLAY 'Y' END-IF",
+        "PERFORM UNTIL PLUS1(3) = 4 CONTINUE END-PERFORM",
+        "IF X = 1 MOVE PLUS1(3) TO X END-IF",
+        "PERFORM PLUS1(3) RETURNING X",
+    ] {
+        assert_eq!(of(statement), [13], "{statement}");
+    }
+    // Not used, or only where nothing goes.
+    assert_eq!(of("CONTINUE"), [11, 13]);
+    assert_eq!(of("GOBACK.\n    MOVE PLUS1(3) TO X"), [10, 12, 14]);
+}

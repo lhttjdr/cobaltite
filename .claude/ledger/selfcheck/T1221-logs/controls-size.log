@@ -1,0 +1,115 @@
+pool-run: took i-0bdd70cc7698a390e (3 other runs there)
+pool-run: t1221-ctl starts from the build of c0ba18f03
+=== T1221_MUT=1
+   Compiling smallvec v1.16.6
+   Compiling syn v3.0.10
+   Compiling cobaltite-core v0.1.0 (/home/ubuntu/src/crates/cobaltite-core)
+   Compiling parking_lot_core v0.9.12
+   Compiling parking_lot v0.12.5
+   Compiling cobaltite-kg v0.1.0 (/home/ubuntu/src/crates/cobaltite-kg)
+   Compiling cobaltite-cobol v0.1.0 (/home/ubuntu/src/crates/cobaltite-cobol)
+   Compiling cobaltite-xpath v0.1.0 (/home/ubuntu/src/crates/cobaltite-xpath)
+   Compiling crossterm v0.29.0
+   Compiling serde_derive v1.0.230
+   Compiling thiserror-impl v2.0.21
+   Compiling cobaltite-grammars v0.1.0 (/home/ubuntu/src/crates/cobaltite-grammars)
+   Compiling thiserror v2.0.21
+   Compiling cobs v0.3.0
+   Compiling serde v1.0.230
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling postcard v1.2.0
+   Compiling cobaltite-api v0.1.0 (/home/ubuntu/src/crates/cobaltite-api)
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling cobaltite-semantics v0.1.0 (/home/ubuntu/src/crates/cobaltite-semantics)
+   Compiling cobaltite-project v0.1.0 (/home/ubuntu/src/crates/cobaltite-project)
+   Compiling cobaltite-parser v0.1.0 (/home/ubuntu/src/crates/cobaltite-parser)
+   Compiling cobaltite-graph v0.1.0 (/home/ubuntu/src/crates/cobaltite-graph)
+   Compiling cobaltite-lint v0.1.0 (/home/ubuntu/src/crates/cobaltite-lint)
+   Compiling cobaltite-backend v0.1.0 (/home/ubuntu/src/crates/cobaltite-backend)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-console v0.1.0 (/home/ubuntu/src/crates/cobaltite-console)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-ir v0.1.0 (/home/ubuntu/src/crates/cobaltite-ir)
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+   Compiling cobaltite-llvm v0.1.0 (/home/ubuntu/src/crates/cobaltite-llvm)
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 47.77s
+  Executable tests/jacoco.rs (/home/ubuntu/t/debug/build/cobaltite-cli/67f4ceb67f0b751f/out/jacoco-67f4ceb67f0b751f)
+    Finished `test` profile [optimized] target(s) in 0.13s
+     Running tests/jacoco.rs (/home/ubuntu/t/debug/build/cobaltite-cli/67f4ceb67f0b751f/out/jacoco-67f4ceb67f0b751f)
+
+running 1 test
+
+thread 'a_size_error_which_the_statement_takes' (3722817) panicked at apps/cobaltite-cli/tests/jacoco.rs:260:9:
+power: 19: cobaltite record 1
+run ip-172-31-14-212-efb6fd4d whole 1798656267817 1798656267882
+loaded Ends 15bbb07ccbc6ff8b27c0bb1f198cc53e48391d16dfdc574989a91be9d41cf078 measured
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test a_size_error_which_the_statement_takes ... FAILED
+
+failures:
+
+failures:
+    a_size_error_which_the_statement_takes
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 16 filtered out; finished in 5.37s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test jacoco`
+error: 1 target failed:
+    `-p cobaltite-cli --test jacoco`
+exit=101
+=== T1221_MUT=2
+    Finished `test` profile [optimized] target(s) in 0.14s
+     Running tests/jacoco.rs (/home/ubuntu/t/debug/build/cobaltite-cli/67f4ceb67f0b751f/out/jacoco-67f4ceb67f0b751f)
+
+running 1 test
+
+thread 'a_size_error_which_the_statement_takes' (3723688) panicked at apps/cobaltite-cli/tests/jacoco.rs:260:9:
+divide: 22: cobaltite record 1
+run ip-172-31-14-212-f1720da8 whole 1798656271701 1798656271761
+loaded Ends d5e4469a91ae9ec7789e692b1c1f34e553e839e6b1be8f9bcb1227032d126540 measured
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test a_size_error_which_the_statement_takes ... FAILED
+
+failures:
+
+failures:
+    a_size_error_which_the_statement_takes
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 16 filtered out; finished in 3.44s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test jacoco`
+error: 1 target failed:
+    `-p cobaltite-cli --test jacoco`
+exit=101
+=== T1221_MUT=3
+    Finished `test` profile [optimized] target(s) in 0.12s
+     Running tests/jacoco.rs (/home/ubuntu/t/debug/build/cobaltite-cli/67f4ceb67f0b751f/out/jacoco-67f4ceb67f0b751f)
+
+running 1 test
+
+thread 'a_size_error_which_the_statement_takes' (3724541) panicked at apps/cobaltite-cli/tests/jacoco.rs:260:9:
+float: 19: cobaltite record 1
+run ip-172-31-14-212-e8e77ec4 whole 1798656276990 1798656277037
+loaded Ends 2ed33990f70fa0b9858fa6e8861578fc9e8d7a4b25d00deae5be1fee38107300 measured
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test a_size_error_which_the_statement_takes ... FAILED
+
+failures:
+
+failures:
+    a_size_error_which_the_statement_takes
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 16 filtered out; finished in 4.95s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test jacoco`
+error: 1 target failed:
+    `-p cobaltite-cli --test jacoco`
+exit=101
+pool-run: sccache: Compile requests 37 Cache hits 30 Cache misses 2 Non-cacheable calls 5 
+EXIT:0

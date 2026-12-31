@@ -48,17 +48,27 @@
 
 **The site RC refused (403) from about 13:25 on, right after I had started a download with 4 requests at a time; it got no page.** Another group's crawler ran at the same time, so which one caused it is not known. I stopped mine at 13:27. Until the message of 13:45 I still sent searches with WebSearch limited to that site; nothing was taken from their summaries but the word on RC 10546, marked above.
 
-### To read later (RC, number and point)
+### Read later (T1222, 2026-12-30): none left
 
-| Thread | For |
-| --- | --- |
-| 5601 "VC 2.1 BEFORE ADVANCING issue", 22671 demo of AFTER ADVANCING | UFI042, 052 (first) |
-| 10546, 1729 function keys | H1 for Visual COBOL (first) |
-| 14948 `status=(3,009)`, 7419 status 39 of a converted file | UFI055, 045 |
-| 14653, 11683, 19897, 437 record locks; 21346, 23002 locks inside one process | UFI035, 036, 037, 024 |
-| 17287 "138 File closed with lock" | UFI064 |
-| 18085, 20456 EXTEND shared; 19250 buffering | UFI025, 024 |
-| 16422, 10499 time of ACCEPT; 13267, 17788 ACCEPT | USC019, 020, 049, 021 |
+"RC n" is the thread with that number at the end of its address on community.rocketsoftware.com; fetched 2026-12-30, T1222, pages in `~/.cobaltite/scratch-moved/points-web/later/<n>.txt`. "KB" is an old article of the vendor (dates of 2013-02-15 are those of the move to the forum).
+
+| Point | What the thread gives | Result |
+| --- | --- | --- |
+| **H1**, Visual COBOL on Windows | Run told: RC 10546 (2019-07-13, Visual COBOL Personal Edition 2019, Windows 10, native console; program = the ADIS example of `ciadis` 2.6.5.1, not shown): a function key gives the message "That keystroke has no meaning here". Vendor's employee, 07-15: "Be default all function keys are turned off for use with ADIS" | **Confirmed: off on Windows, in Visual COBOL too.** The text is also in `uiadcf` ("An invalid key has been pressed"). Whether it is always shown or only by the setting of ADISCTRL is not told. RC 1729 has only the vendor's `adsamp.cbl`, no output |
+| UFI042, 052 | RC 5601 (2013-08-16, Visual COBOL 2.1, `OSVSBA.CBL`): the employee sees X"0C" "embedded in the print line" and says nothing changed since Net Express 3.1; program and report were attachments, which the page no longer has. RC 22671 (KB 4042): AFTER ADVANCING "results in" x"0D", x"0A" and x"0C" in a sequential file | No result: no bytes, no organization. Open as before |
+| UFI024 | RC 14653 (KB 4543), 21346 (KB 7229), 23002 (KB 14631): Object COBOL Developer Suite ignores a record lock of the same process, the second READ gives 00; it "did not handle locks between the two opens" | **Narrowed**: OPEN succeeds and locks do not count between the two, as `opened` has it. What each sees of the other's writes: open |
+| **URR048** | The same three: `intra_process_record_locking=FALSE` in Server Express gives that behaviour back: 00 instead of 9/068, and OPEN OUTPUT beside an open INPUT without 9/065 | **Settled for UNIX**, see [settled-later.md](settled-later.md) |
+| UFI055 | RC 14948 (2024-08-01, Enterprise Server, version not told by the user): `CASAM2022E Error opening extra partition destination … status=(3,009)`. The file existed, and the cause was not found | No result: not a COBOL program's FILE STATUS. It has 3, not 9, before 009, so look at it again if UFI055 is questioned |
+| UFI045 | RC 7419 (KB 36117, 2012-07-18, Visual COBOL): a file which `rebuild /n` calls Variable, opened by a program without RECORDING MODE VARIABLE: 39; with the clause, or `RECMODE"V"`, it opens | Not this point (both variable). Ours gives 39 too |
+| UFI025 | RC 18085 (KB 4520), 20456 (KB 4047): EXTEND of a LINE SEQUENTIAL file is exclusive by default, shared with LOCK MODE AUTOMATIC or SHARING WITH ALL OTHER | Not this point (OUTPUT, relative, indexed) |
+| UFI035, 036, 037 | RC 11683, 19897, 437: advice only | Open |
+| UFI064 | RC 17287 (KB 2314): error 138 also comes when UNIX has no more file descriptors | Open |
+| USC019, 020, 021, 049 | RC 16422 (KB 7060): the unit of TIMEOUT is the second unless ADISCF says tenths. RC 13267, 17788, 10499: nothing on the status or on MS | Open |
+
+Beside the points:
+- RC 10499 (2019-05-28): `accept taste timeout 10` gives `12-S … Operand TIMEOUT is not declared` in Net Express 3.1.11; the employee has the same in 3.1 and 4.0, not in 5.1. Ours takes `TIMEOUT` at NE-3.1 and NE-4.0. The page (language-reference-83, reserved from level 7 on) says otherwise and wins; a second look at the word without hyphen is worth it.
+- RC 19897 (2016-07-07) prints the form of an I/O error: `I/O error : file 'camino/16AGE'` / `error code: 9/068 (ANS74), pc=E68, call=1, seg=0` / `68 Record locked`.
+- RC 437 (2015-07-01, Visual COBOL, Red Hat, native, indexed, no LOCK clause, converted from RM/COBOL, RETRYLOCK in `cobol.dir`): READ NEXT of a file open INPUT waits for a record which another run read I-O; `WITH IGNORE LOCK` helped ("This worked").
 
 Not reachable: tek-tips.com and community.hpe.com (403), microfocus.com (444), Stack Overflow (closed to WebSearch, not tried otherwise), computer-programming-forum.com (empty page).
 

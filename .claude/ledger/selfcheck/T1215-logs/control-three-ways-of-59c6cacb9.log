@@ -1,0 +1,36 @@
+THREE
+    Finished `test` profile [optimized] target(s) in 0.14s
+     Running tests/three_ways.rs (/home/ubuntu/t/debug/build/cobaltite-cli/e45b2300d6536730/out/three_ways-e45b2300d6536730)
+
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 0.13s
+three_ways: 936 of 50393 programs of the tests, in 43 s
+three_ways: 0 generated: 0 sources of 20 of them, 0 run alone
+three_ways: 936 programs: 223 refused by run too, 692 compiled, 661 in Java, 0 differ, in 43 s
+three_ways: 4 not compared: a version whose storage rules are not known
+three_ways: 36 tests followed only in part, as they have too many steps
+three_ways: 1143 tests in which no program is found
+three_ways: 936 of 60288 programs, not a whole run (COBALTITE_THREE_WAYS)
+three_ways: the programs of each kind are in /home/ubuntu/t/tmp/three-ways-summary.txt
+
+thread 'three_ways' (115524) panicked at apps/cobaltite-cli/tests/three_ways.rs:657:5:
+5 are wrong, see /home/ubuntu/t/tmp/three-ways-115523/found.txt:
+compiled refuses 1 programs, which not_yet.tsv does not have: not supported when compiling: there are several programs DU	apps/cobaltite-cli/tests/call_cases.txt::calls-774#a8737115
+compiled refuses 3 programs, which not_yet.tsv does not have: not supported when compiling: there are several programs T	apps/cobaltite-cli/tests/call_cases.txt::calls-289#6e652234
+java refuses 1 programs, which not_yet.tsv does not have: 1 is passed BY VALUE, but is not described as the parameter A	apps/cobaltite-cli/tests/call_cases.txt::calls-909#00e7c64e
+java refuses 1 programs, which not_yet.tsv does not have: there are several programs DU	apps/cobaltite-cli/tests/call_cases.txt::calls-774#a8737115
+java refuses 3 programs, which not_yet.tsv does not have: there are several programs T	apps/cobaltite-cli/tests/call_cases.txt::calls-289#6e652234
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test three_ways ... FAILED
+
+failures:
+
+failures:
+    three_ways
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 27 filtered out; finished in 43.55s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test three_ways`
+error: 1 target failed:
+    `-p cobaltite-cli --test three_ways`
+pool-run: sccache: Compile requests 1 Cache hits 0 Cache misses 0 Non-cacheable calls 1 

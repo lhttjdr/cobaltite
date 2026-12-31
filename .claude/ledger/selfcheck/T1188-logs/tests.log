@@ -1,0 +1,108 @@
+pool-run: took i-027d94ad73c766d36 (0 other runs there)
+    Finished `test` profile [optimized] target(s) in 0.11s
+     Running tests/call_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/1c60ec1b02eda486/out/call_cases-1c60ec1b02eda486)
+
+running 3 tests
+test table_and_cases ... ok
+    Finished `dev` profile [optimized] target(s) in 0.10s
+test string_turn_cases ... ok
+test shared_storage_cases ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 10 filtered out; finished in 19.26s
+
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 3.32s
+  Executable tests/file_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/4d8b4b340dde8509/out/file_cases-4d8b4b340dde8509)
+    Finished `test` profile [optimized] target(s) in 0.11s
+     Running tests/file_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/4d8b4b340dde8509/out/file_cases-4d8b4b340dde8509)
+
+running 2 tests
+test rows_of_checks_have_their_programs ... ok
+    Finished `dev` profile [optimized] target(s) in 0.10s
+8 of 1442 cases (COBALTITE_CASES)
+test file_cases ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 35 filtered out; finished in 3.59s
+
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 0.98s
+  Executable tests/string_subscripts.rs (/home/ubuntu/t/debug/build/cobaltite-cli/a4fa2f8864bf429d/out/string_subscripts-a4fa2f8864bf429d)
+  Executable tests/strings_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/d2a2d6afbacdf5a8/out/strings_cases-d2a2d6afbacdf5a8)
+  Executable tests/strings_dialects.rs (/home/ubuntu/t/debug/build/cobaltite-cli/516d1544b38cd023/out/strings_dialects-516d1544b38cd023)
+    Finished `test` profile [optimized] target(s) in 0.11s
+     Running tests/string_subscripts.rs (/home/ubuntu/t/debug/build/cobaltite-cli/a4fa2f8864bf429d/out/string_subscripts-a4fa2f8864bf429d)
+
+running 16 tests
+    Finished `dev` profile [optimized] target(s) in 0.10s
+test rm_cobol_has_no_rule ... ok
+test storage_at_an_address_is_refused_as_cobc_3_2_finds_it_once ... ok
+test inspect_trailing_as_cobc_3_2 ... ok
+test evaluated_once_through_an_address_ibm_sc27_8713_p487_mf_hrlhlhpdfc0b ... ok
+test in_turn_as_cobc_3_2 ... ok
+test positions_with_p_or_19_digits_sc27_8713_p498_iso_xvii_69_mf_hrlhlhpdfc0b ... ok
+test evaluated_once_ibm_sc27_8713_p487_iso_xvii_68_mf_hrlhlhpdfc0b ... ok
+test a_function_with_decimals_beside_linkage_items_sc27_8713_p498_mf_hrlhlhpdfc0b ... ok
+test ordinary_linkage_items_are_not_refused_sc27_8713_p487_hrlhlhpdfc0b ... ok
+test inspect_trailing_hrlhlhpdf90c_format_5 ... ok
+test inspect_tallying_and_replacing_iso_vi_99_ibm_p360_mf_hrlhlhpdf90c ... ok
+test inspect_tallying_of_a_function_hrlhlhpdf90c_ibm_p360_iso_a_18 ... ok
+test functions_and_phrases_of_several_items_sc27_8713_p487 ... ok
+test subscripts_which_are_computed_sc27_8713_p498_iso_xvii_69_mf_hrlhlhpdfc0b ... ok
+test inspect_tallying_iso_vi_96_ibm_p360_mf_hrlhlhpdf90c_rm_p6_100 ... ok
+test the_guide ... ok
+
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 26.21s
+
+     Running tests/strings_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/d2a2d6afbacdf5a8/out/strings_cases-d2a2d6afbacdf5a8)
+
+running 5 tests
+test not_yet::what_is_shown_before_a_stop_is_the_beginning_of_the_output ... ok
+test selection::selection_of_cases ... ok
+test the_table_has_the_cases ... ok
+    Finished `dev` profile [optimized] target(s) in 0.10s
+test the_guide_on_strings_and_functions_guid_5166b535_hrlhlhpdfc07_hrlhlhpdfc0b_hrlhlhpdf71a ... ok
+test strings_cases ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 17.94s
+
+     Running tests/strings_dialects.rs (/home/ubuntu/t/debug/build/cobaltite-cli/516d1544b38cd023/out/strings_dialects-516d1544b38cd023)
+
+running 17 tests
+    Finished `dev` profile [optimized] target(s) in 0.10s
+test ile_cobol_has_no_storage_rules_ile_7_5_p56 ... ok
+test rm_cobol_has_no_functions ... ok
+test string_into_edited_items_rm_p441 ... ok
+test functions_of_a_number_ibm_p589_p627_p657_p663_iso_a_51_a_67 ... ok
+test positions_with_decimals_uar024_rm_p199 ... ok
+test positions_with_decimals_ibm_sc27_8714_p110 ... ok
+test positions_with_decimals_as_cobc_3_2 ... ok
+test operands_of_string_as_cobc_3_2 ... ok
+test string_into_a_group_ibm_p459_iso_vi_131_rm_p441 ... ok
+test operands_of_string_ibm_p458_p466_p467_iso_vi_131_vi_136_rm_p441_p448 ... ok
+test numval_passes_over_points_as_cobc_3_2 ... ok
+test unstring_ibm_sc27_8713_p466_p498_iso_vi_136_a_11_rm_p448 ... ok
+test the_guide_on_strings_of_other_dialects_ibm_p466_p467_p627_iso_vi_136_a_67 ... ok
+test positions_ending_in_half_uar023_sc27_8714_p110 ... ok
+test positions_with_decimals_iso_iv_23 ... ok
+test unstring_as_cobc_3_2 ... ok
+test numval_with_a_comma_ibm_sc27_8713_p605_iso_a_58 ... ok
+
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.50s
+
+    Finished `test` profile [optimized] target(s) in 0.11s
+     Running tests/three_ways.rs (/home/ubuntu/t/debug/build/cobaltite-cli/8b98146370ada413/out/three_ways-8b98146370ada413)
+
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 0.09s
+three_ways: 118 of 57062 programs of the tests, in 12 s
+three_ways: 0 generated: 0 sources of 20 of them, 0 run alone
+three_ways: 118 programs: 0 refused by run too, 118 compiled, 118 in Java, 0 differ, in 12 s
+three_ways: 39 tests followed only in part, as they have too many steps
+three_ways: 1195 tests in which no program is found
+three_ways: 118 of 68689 programs, not a whole run (COBALTITE_THREE_WAYS)
+three_ways: the programs of each kind are in /home/ubuntu/t/tmp/three-ways-summary.txt
+test three_ways ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 34 filtered out; finished in 12.92s
+
+pool-run: sccache: Compile requests 4 Cache hits 0 Cache misses 0 Non-cacheable calls 4 
