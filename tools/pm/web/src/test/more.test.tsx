@@ -3,9 +3,10 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryHistory, createRouter, RouterProvider } from "@tanstack/react-router";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, expect, test } from "vitest";
+import type { Pool, Run } from "../api/more";
 import type { TransitionRow, WorkflowAnswer } from "../api/types";
 import { routeTree } from "../routes";
-import { workflow } from "./fixture";
+import { head, workflow } from "./fixture";
 
 let answers: Record<string, unknown>;
 beforeEach(() => {
@@ -66,4 +67,38 @@ test("the workflow of the file stands beside its text: states, who may do what, 
   fireEvent.click(screen.getByRole("radio", { name: "推送" }));
   expect(await screen.findByRole("img", { name: "推送的状态图" })).toBeTruthy();
   expect(screen.getByText("用于：推送")).toBeTruthy();
+});
+
+const now = head.read_at;
+const run = (id: string, more: Partial<Run>): Run => ({ id, issue: /^[TB]\d+$/.test(id) ? id : null, title: null, request: id, what: "提交前检查", machine: "i-0123456789abcdef0", asked: now - 600, began: now - 540, ended: null, exit_code: null, lost: false, ...more });
+const pool: Pool = {
+  head, reported: now - 30, from: now - 7200, spent: 9.2, limit: 45, most: 7, hours: 3,
+  machines: [
+    { id: "i-0123456789abcdef0", cores: 32, state: "running", since: now - 3600, until: now + 6120, answers: true, processor: 64, load: 48, most: 96, places: 5, memory_free_gb: 51.4, disk_percent: 78, held: "b308", runs: [run("T0001", {})], history: [[now - 120, 10], [now - 60, 48]] },
+    { id: "i-0fedcba9876543210", cores: 8, state: "running", since: now - 60, until: now + 10740, answers: false, processor: null, load: null, most: 24, places: 2, memory_free_gb: null, disk_percent: null, held: null, runs: [], history: [] },
+  ],
+  queue: [run("B309", { began: null, machine: null, asked: now - 180, what: "整批测试" })],
+  problems: [{ number: 1, kind: "disk", of: "i-0123456789abcdef0", since: now - 300 }],
+  recent: [run("T0002", { ended: now - 60, exit_code: 1 }), run("trial", { ended: now - 90, lost: true })], ended: 40, today: [{ machine: "i-0123456789abcdef0", runs: 12, hours: 3.25 }],
+};
+
+test("a test machine shows its load, what runs on it and until when; what is not known stays empty", async () => {
+  answers["/api/pool"] = pool;
+  open("/pool");
+  const [, one, two] = within(await screen.findByRole("region", { name: "机器" })).getAllByRole("row").map((r) => r.textContent);
+  expect(one).toMatch(/i-01234567.*32 核，给交付 308 保留.*64%51 GB78%.*还有 102 分钟.*T0001 提交前检查 9 分钟/);
+  expect(two).toMatch(/没有回应还没有数据.*没有$/);
+  expect(two).not.toMatch(/%|GB/);
+  expect(screen.getByRole("meter", { name: "今天的美元" }).getAttribute("aria-valuenow")).toBe("9.2");
+  expect(screen.getByRole("region", { name: "排队" }).textContent).toMatch(/交付 309 整批测试 等了 3 分钟/);
+  expect(screen.getByRole("region", { name: "要处理的问题" }).textContent).toMatch(/磁盘快满了/);
+  expect(screen.getByText("没有成功（1）")).toBeTruthy();
+  expect(screen.getByText("没有记录")).toBeTruthy();
+  expect(screen.queryByText(/没有上报/)).toBeNull();
+});
+
+test("an old report is told, not shown as the state of now", async () => {
+  answers["/api/pool"] = { ...pool, reported: now - 600 };
+  open("/pool");
+  expect(await screen.findByText(/超过 3 分钟没有上报/)).toBeTruthy();
 });

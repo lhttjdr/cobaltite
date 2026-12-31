@@ -135,3 +135,23 @@ nav a.on { background: var(--accbg); color: var(--acc); font-weight: 600; }
   .flow { grid-template-columns: minmax(0, 1fr); }
   .flow .text { position: static; }
 }
+
+.money { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.money b { font-size: 20px; font-variant-numeric: tabular-nums; }
+.meter { display: inline-block; width: 180px; height: 8px; border-radius: 4px; background: var(--hover); overflow: hidden; margin: 0 10px 0 6px; }
+.meter i { display: block; height: 100%; background: var(--acc); border-radius: 0 4px 4px 0; }
+.meter i.high { background: var(--bad); }
+.plain { list-style: none; margin: 0; padding: 0; }
+.plain li + li { margin-top: 3px; }
+.plain.pad { padding: 10px 14px; }
+.two .list-panel { padding: 0; }
+.two .list-panel > h2 { margin: 0; }
+.load { position: relative; min-width: 200px; }
+.load svg { display: block; width: 100%; height: 45px; }
+.load path { vector-effect: non-scaling-stroke; fill: none; }
+.load .fill { fill: var(--acc); opacity: 0.14; }
+.load .line { stroke: var(--acc); stroke-width: 2; stroke-linejoin: round; }
+.load .limit { stroke: var(--mute); stroke-width: 1; stroke-dasharray: 4 3; }
+.load .cross { stroke: var(--mute); stroke-width: 1; }
+.tip { position: absolute; top: -18px; background: var(--card); border: 1px solid var(--line); border-radius: 4px; padding: 1px 7px; font-size: 12px; white-space: nowrap; pointer-events: none; z-index: 2; }
+.wide { width: 26%; }

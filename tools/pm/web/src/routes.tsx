@@ -3,6 +3,7 @@ import { type BacklogFilter, BacklogPage } from "./backlog";
 import { type BoardFilter, BoardPage } from "./board";
 import { Frame } from "./frame";
 import { IssuePage, TaskPage } from "./issue";
+import { PoolPage } from "./pool";
 import { Soon } from "./soon";
 import { WorkflowPage } from "./workflow";
 
@@ -41,7 +42,7 @@ const task = createRoute({ getParentRoute: () => root, path: "/task/$id", compon
 const start = createRoute({ getParentRoute: () => root, path: "/home", component: () => <Soon title="首页" /> });
 const time = createRoute({ getParentRoute: () => root, path: "/time", component: () => <Soon title="时间线" /> });
 const cost = createRoute({ getParentRoute: () => root, path: "/cost", component: () => <Soon title="成本" /> });
-const pool = createRoute({ getParentRoute: () => root, path: "/pool", component: () => <Soon title="测试机" /> });
+const pool = createRoute({ getParentRoute: () => root, path: "/pool", component: PoolPage });
 const pages = createRoute({ getParentRoute: () => root, path: "/pages", component: () => <Soon title="知识" /> });
 const workflow = createRoute({ getParentRoute: () => root, path: "/workflow", validateSearch: (s: Record<string, unknown>): { name?: string } => ({ name: word(s.name) }), component: WorkflowPage });
 
