@@ -2895,7 +2895,9 @@ final class KeyedFile extends CobolFile {
     }
 
     private int lengthOf(String first) {
-        return keepsArea() ? lengths.get(first) : records.get(first).length();
+        // One which a program of another dialect in the run read or wrote has no length of its own.
+        Integer length = keepsArea() ? lengths.get(first) : null;
+        return length != null ? length : records.get(first).length();
     }
 
     private String inOrder() throws IOException {
@@ -3539,7 +3541,7 @@ final class KeyedFile extends CobolFile {
         }
         add(first, record);
         wrote(first);
-        lengths.put(first, writtenLength);
+        lengths.put(first, entryLength);
         lastWritten = first;
         number = isRelative ? Long.parseLong(first) : 0;
         kept.slots = Math.max(kept.slots, number);
@@ -3596,6 +3598,9 @@ final class KeyedFile extends CobolFile {
             return statusOf(e, realPath, 0);
         }
         add(first, record);
+        if (!keepsArea()) {
+            lengths.put(first, entryLength);
+        }
         wrote(first);
         isChanged = true;
         return hasDuplicates(record) ? "02" : "00";
