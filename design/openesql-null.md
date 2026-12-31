@@ -6,7 +6,8 @@ What a program of OpenESQL gets when the database gives a NULL for a host variab
 
 - Cases: [cases/openesql-null.tsv](cases/openesql-null.tsv). `OES-024` and `OES-049` of [opentp1-openesql.md](opentp1-openesql.md) hold the codes of the `FETCH`.
 - Users read [openesql.md](../docs/using/input/openesql.md), "Errors of cursors, NULL and EXECUTE IMMEDIATE".
-- Not here: the rest of a VARRAW (`USQ078`), Pro\*COBOL ([procobol-host-variables.md](procobol-host-variables.md)), Db2.
+- [Where the runtime reads an item by itself](#where-the-runtime-reads-an-item-by-itself) holds for each item which is not known, also for Pro\*COBOL with UNSAFE_NULL=YES.
+- Not here: the rest of a VARRAW (`USQ078`), what Pro\*COBOL gives for a NULL ([procobol-host-variables.md](procobol-host-variables.md)), Db2.
 
 ## What the pages say
 
@@ -41,11 +42,36 @@ What a program of OpenESQL gets when the database gives a NULL for a host variab
 
 A compiled program has the looks in all programs of its run, also in those without SQL: one of them can get the item as a parameter.
 
+## Where the runtime reads an item by itself
+
+Most uses are in the list of the checks of an operation ([checks-of-operations.md](checks-of-operations.md)) and end the run before the statement. These places read an item later than at its statement, or not by the list. Each has to look by itself:
+
+| What the runtime reads | `run` | Compiled | Cases |
+| --- | --- | --- | --- |
+| The exit status at the end of the first program: the item of `GOBACK RETURNING` or `GIVING`, or RETURN-CODE | one look behind the `match` of both arms (`run_at` of `interp/src/lib.rs`, `check_known` of `area`), with the position of the end | `GOBACK` before the end of the block; RETURN-CODE in `cbl_stop` | `ONI-038`, `ONI-042`, `ONI-045` |
+| The item of `STOP RUN GIVING` | before the end of the block (`check_known_at_end`) | the same | `ONI-039` |
+| What a called program gives back: its item | `given_back` | before the end of the block | `ONI-041`, `ONI-061` |
+| The same: RETURN-CODE of Micro Focus, without an item | `check_known` of RETURN-CODE before the area is made, in `given_back` | `check_known` of RETURN-CODE where `End::Leave` without an item fills `@sa` (`llvm/src/emit.rs`) | `ONI-042` |
+| RETURN-CODE of the calling program, which gets that of the called one | `defines` in both arms without RETURNING, in place of `undefined.defines`: it is known then | by `cbl_move_to`; for the dialects whose RETURN-CODE is copied: `knows` behind the copy | `ONI-043`, `ONI-044` |
+| LINE, COLUMN, AT, SIZE, colours and TIME-OUT of the screen, counts in JSON and XML | `number` of `screens.rs`, `markup.rs` | `check_known` of `expression_uses` before `Entry::Number` is evaluated (`cics_locator`, `llvm/src/emit/cics.rs`); EXEC CICS and EXEC DLI have looked before | `ONI-052` |
+| The subscripts of an item on the screen | `known_range_at` | the same for the uses of an `Entry::Place` but the place itself, where the function has no numbers of occurrences | `ONI-053` |
+| Keys, record lengths, LINAGE and its next page, ASSIGN | the list, `page_places` | the same | `ONI-046`, `ONI-047` |
+| The name of CALL and CANCEL, the arguments of a program which only an answer gives | the list; where it is called | the same | `ONI-048`, `ONI-060` |
+| Host variables sent to the database, names of connections, FOR, ABSOLUTE | where the statement reads them (`sql.rs`) | the same | `ONI-049` |
+| The text of PREPARE and EXECUTE IMMEDIATE | goes on, and what the statement did is not known | ends there | `ONI-050` |
+| Keys of SORT, controls and sums of the report writer | operations of their own, by the list; a record which is not known ends at RELEASE | the same | `ONI-054`, `ONI-055`, `ONI-058`, `ONI-062` |
+
+Special registers and FILE STATUS are receivers: a MOVE of the item to one ends the run, and what the runtime puts there is known.
+
+Not tried: messages of a CD (`SEND`, `RECEIVE`), INVOKE, and EXEC CICS and EXEC DLI in a program with OpenESQL. By reading, they look at their names, numbers and areas (`known_range_at`, `end_places`).
+
 ## Decisions
 
 - **The item is marked, not kept and not refused.** The page has the program go on, and tells nothing of the value. A program which tests SQLSTATE and leaves the item alone is right by every reading, so it runs.
 - **Both parts are needed for a compiled program.** Without the call of `host_not_known` it ends at the `FETCH`; without the condition of `can_arise` one which does not look at a field of the SQLCA does.
-- **One method names the statements.** A statement whose NULL is settled later, as `SELECT INTO` or `CALL`, is added in `goes_on_after_null`; then compiled programs look for it without another change. `can_arise` goes by `into`: for a statement which gets its values in `uses`, as `CALL`, its parameters which come back have to be asked there too.
+- **One method names the statements.** A statement whose NULL is settled later, as `SELECT INTO` or `CALL`, is added in `goes_on_after_null`; then compiled programs look for it without another change. `can_arise` goes by `into`: for a statement which gets its values in `uses`, as `CALL`, its parameters which come back have to be asked there too. The reason of the mark (`why` in `put_row`) and the words of `null_fetched` name `FETCH` and its page: with another statement they have to go by the statement.
+- **The exit status is a use.** The old value of the item would tell the system a result which the program did not get. A NULL which goes there ends the run with status 3 and its message, for Pro\*COBOL too, where the value is "undefined" (Programmer's Guide 10.2, 5-4).
+- **RETURN-CODE after a CALL is that of the called program** (HRLHLHPDF804), also where the CALL passed RETURN-CODE and it got a NULL there. Only a CALL with RETURNING leaves the NULL in it.
 - **Programs which cannot get such a NULL pay nothing.** With an indicator on each item, without a `FETCH`, and for Pro\*COBOL and Db2 the code has no look (`ONI-033`). One which can asks one flag before each use, 0 to 3 % of the time while no NULL has come (release build; loops of arithmetic, of characters, and 100,000 rows). What it costs after one has come is not measured.
 - **The text is that of Server Express.** Its table has it as the message of the code, as the table of 12.0 has "Cursor is duplicated" for -19516. An older source counts where the newer ones are silent. It is not measured.
 - **`SQLERRD(3)` after -19425 stays not known**: no page gives it, and rows before the NULL may have been put.
@@ -67,6 +93,6 @@ What the program displayed and wrote before the use stays; changes of a database
 
 - `SELECT INTO` and `CALL` with such a NULL are refused, not yet done: their pages do not tell of it.
 - Compiled programs and Java have no ODBC yet.
-- Java ends earlier than the use, not yet otherwise, as a host variable is marked as a whole there: at a MOVE or STRING of the item (`ONI-006`), at a CALL which passes it to a program that uses it (`ONI-035`), when a program that got the NULL into its parameter comes back (`ONI-010`), and where a known part of the item or of its storage is used (`ONI-036`, `ONI-037`).
+- Java ends earlier than the use, not yet otherwise, as a host variable is marked as a whole there (also `ONI-042` to `ONI-044`, `ONI-057`, `ONI-061`, `ONI-062`): at a MOVE or STRING of the item (`ONI-006`), at a CALL which passes it to a program that uses it (`ONI-035`), when a program that got the NULL into its parameter comes back (`ONI-010`), and where a known part of the item or of its storage is used (`ONI-036`, `ONI-037`).
 - Java does not translate `GEN-SQLCA` yet.
 - `GET DIAGNOSTICS` through ODBC after such a `FETCH` is the point `USQ092`: the driver has no record for the NULL.

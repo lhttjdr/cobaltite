@@ -75,7 +75,7 @@ Nothing is changed or displayed by a statement that is stopped. Java works by st
 
 ### Statements that send or receive an area
 
-EXEC CICS, EXEC DLI, EXEC SQL, screens, messages, JSON, XML and INVOKE check their names and numbers first. The area itself is checked where its bytes are taken, as only then the number of bytes is known: with LENGTH exactly that many count. What they receive is defined byte by byte, so what a shorter answer leaves keeps its marks.
+EXEC CICS, EXEC DLI, EXEC SQL, screens, messages, JSON, XML and INVOKE check their names and numbers first; what else the runtime reads by itself, as the exit status, is in [openesql-null.md](openesql-null.md#where-the-runtime-reads-an-item-by-itself). The area itself is checked where its bytes are taken, as only then the number of bytes is known: with LENGTH exactly that many count. What they receive is defined byte by byte, so what a shorter answer leaves keeps its marks.
 
 ### CALL
 
