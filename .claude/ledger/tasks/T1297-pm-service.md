@@ -31,6 +31,24 @@ User 2026-12-31: a service like Jira for the PM to manage tasks, with screens an
 - 2026-12-31 16:16 code-reviewer: slice 1a (ef690f106, cb8b2129b) RETURN, round 1, one point: the tables cannot take what 11.1 imports in 1c, and SQLite changes these conditions only by building the tables again (tried on 0001.sql). (a) `review`: step, round, at are NOT NULL, but the 1,061 lines of returns.tsv have no time and no round, and 222 closed tasks with such lines get no steps; section 3.3 lacks this kind too. (b) `item`: a step cannot be `unrecorded` (11.1; no such row today). (c) `delivery.opened` NOT NULL: batches.tsv has no time. (d) `mark`: `at` NOT NULL, scores.tsv has none; item only, 3.3 says item or finding. Correct 0001.sql and 3.3 with one test that writes and replays each such row. Data and history hold: 29/29 in a copy of cb8b2129b; full disk and 5 kill -9 lost nothing acknowledged, history replays to the same tables. Recorders: 6/6 and 7/7, nothing to return. To be decided in the design before 1c: a mirror pass rebuilds tables and history (11.4), the history refuses deletion. Notes for 1b and 1c: report to the PM.
 - 2026-12-31 16:42 general-purpose: review of 1a answered and first part of 1b written, e398b6dc9 on t1297-1a. 0001.sql: review (kind, item, delivery; round and time may be empty), step state `unrecorded`, delivery.opened and mark.at empty, mark of a finding; one test writes and replays each such row. DESIGN.md 3.3, 4.1, 7, 11.4, 13 follow. Found on the way: the history of an item lacked changes of a row which names it only in another column (withdraw, stop); corrected, with a test. Tests 63/63, clippy clean. checks/proof.py against gate.py proof on 78 steps: 76 equal, T1145 and T1182 differ by the exemption by date in gate.py (they need a waiver at the import).
 - 2026-12-31 16:50 code-reviewer: e398b6dc9 (answer to 1a, first part of 1b) RETURN, round 2, two points. The return of 1a is answered: every imported row has its place, with a test that replays it. (1) The PM has no way back from `merge-queue` or `done`: tried, merge-queue -> doing, blocked, todo refused ("only dropped"); done -> todo goes, but no step can be dispatched (all done) and the PM may not return one; only the human can. The ledger had this 16 times since 2026-12-24 (ready-to-merge -> running 7, blocked 5, review 4). The code follows DESIGN 2.6 and 4.1, so both change: the PM opens a passed step again with a reason (no verdict), and may block a task in merge-queue. (2) `many_with_random_requests_break_no_rule` is red in 6 of 12 runs of the built test, and in all 4 runs through cargo: "did not get far", 2 to 5 passes, more than 5 wanted; with PM_RANDOM_REQUESTS=400 green twice, so no rule was broken: only its floor hangs on the order of the threads. Holds: no agent could set a state, dispatch, or pass its own work; the PM passes nothing and exempts nobody from own_work; tokens void after their run, kept nowhere. checks/proof.py against gate.py: 63 of 65 open steps equal, the other two T1145 and T1182 as told. Missing in this Log: the list of choices "where the design was silent"; not reviewed as such. Notes: report to the PM.
+- 2026-12-31 16:59 general-purpose: 1b complete, 66a3ddd33 on t1297-1a: answer to round 2 and the second part (sprint, delivery, marks, wake, next, load in the answer of dispatch). (1) `pm reopen` for the PM, `merge-queue` -> `blocked`; the open delivery is told. (2) the random test is two: at the same time (rules and nothing lost, no floor), and the same clients one after the other (floor certain); 12 of 12 runs green, and with 300 requests each. Notes of the review taken. Tests with `--no-fail-fast`: 92 of 92, the 11 HTTP ones among them; clippy clean.
+- 2026-12-31 16:59 general-purpose: where the design was silent, all of 1b, to be reviewed as such:
+  1. A sprint and a delivery are rows of `item` (state, title, texts); their steps lie below them; columns `template_version` in both.
+  2. `order` lifts no refusal for claims, only a waiver does. Waivable: depends_open, estimate_missing, claim_missing, claim_overlap, role_conflict, own_work (human only), cause_missing, check_failed.
+  3. A return which names an earlier step raises the round of both; one sent by the author of a later step only that of the step at fault. The common cause is asked for at the step to which two returns went.
+  4. The section Brief is written by who may create tasks (PM, WBS planner, human).
+  5. The WBS planner gets its token by `pm resume wbs --new`; the report of a sprint is assigned to the PM at its end.
+  6. A `finish` dependency is over when the other item is done, dropped, skipped, pushed, given up, closed or cancelled.
+  7. An assignment that ends ends the run and the token with it. The last call of a run is kept in memory, not in the database, and written at its end.
+  8. A single task in work may be dispatched to a reviewer before the hand-over; the verdict is refused until then.
+  9. The first sprint begins on the day of the first goal; a day on which the service was away gets no sprint unless planned.
+  10. A task done before its planned sprint begins is taken out of the plan; one done in a sprint without being chosen counts as "not chosen".
+  11. Added to a delivery: cases and test again; taken out or dropped: the test again. An open test in review counts as passed for this.
+  12. Only the PM and the human enter the commit of a join; it is emptied when a step is opened again.
+  13. Priorities are set at a push for tasks with points; one the user put first is not touched.
+  14. A paused task is `blocked` with a dependency on what it waits for (`--until`).
+  15. DEAD-RUN: no end in the spool, no such process, and no act of the agent later than 10 minutes after it asked.
+  16. The last sprint below 60 % is a warning in the plan of the next; without a closed sprint 15 tasks are proposed.
 
 ## Time
 
@@ -40,6 +58,7 @@ User 2026-12-31: a service like Jira for the PM to manage tasks, with screens an
 - 2026-12-31 15:36 → 15:55 general-purpose (19 min; recorders and slice 1a, until the session ended)
 - 2026-12-31 15:57 → 16:02 general-purpose (5 min; slice 1a, server)
 - 2026-12-31 16:03 → 16:42 general-purpose (39 min; review of 1a, first part of 1b)
+- 2026-12-31 16:43 → 16:59 general-purpose (review 2, second part of 1b)
 
 ## Result
 

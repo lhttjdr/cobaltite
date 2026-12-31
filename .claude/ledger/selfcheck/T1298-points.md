@@ -17,3 +17,6 @@ P12 check and lint, text and JSON: remark and info with exit code 0 in check, wa
 P13 run, compile and java print nothing of it: a row, not only the sentence.
 P14 "No message tells it" in `docs/using/files.md` (en, zh, ja) is corrected, and lint.md, other-results.md and compiled.md say the same; no sentence says that every changed file is reported.
 P15 `plain_record` in ir calls the shared conditions and has no second copy of them; the rows of T1217 stay green.
+P16 (found in the design review) ASSIGN TO DISK FROM an item: `Program::device` is `None` there, so the condition for the last part of the text holds; LINE ADVANCING FILE is not understood before or behind DISK FROM. The remedy is left out, with a program.
+P17 (found in the design review) A file in a method of a class: the program runs today and T1217 changes it; a row with check and lint.
+P18 (found in the design review) An EXTERNAL file with both kinds of WRITE in this source and a description of variable format in another source: told although the bytes stay; named as a limit in design and guide.
