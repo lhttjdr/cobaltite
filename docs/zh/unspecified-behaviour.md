@@ -261,6 +261,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UCA080` | `unspecified.calls.program-and-user-function-of-one-name-mf` | unknown | MF | refuse |
 | `UCA081` | `unspecified.calls.user-function-without-a-result-mf` | unknown | MF | refuse, unguaranteed |
 | `UCA082` | `unspecified.calls.unquoted-program-id-with-case-mf` | unknown | MF | refuse, unguaranteed |
+| `UCA083` | `unspecified.calls.two-names-of-one-file-mf` | unknown | MF | refuse |
 | `UCI001` | `unspecified.cics.bms-character-in-column-72` | unknown | CICS | refuse |
 | `UCI002` | `unspecified.cics.bms-initial-cut-in-a-character` | unknown | CICS | refuse |
 | `UCI003` | `unspecified.cics.utf16-odd-length` | unknown | CICS | refuse |
@@ -892,6 +893,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - 如果 `CALL`、`CANCEL`、`SET ... TO ENTRY` 或 `ADDRESS OF PROGRAM` 的结果取决于不带引号的 `PROGRAM-ID. sub.` 是 `sub`（HRCDRHCDIR1R）还是 `SUB`（HRLHLHCLANU005），就在该语句处判定。不带 `ON EXCEPTION` 的 `CALL` 如果只在一种读法下能继续，就为整个运行确定读法，之后不再判定。
   - 使用 `NOCASE` 和 `FOLD-CALL-NAME"LOWER"` 时，名字中有大写字母的 `SET ... TO ENTRY` 或 `ADDRESS OF PROGRAM` 也要判定：该指令不影响这个名字（HRCDRHCDIR3F）。
   - `unguaranteed`：名字按原样使用。Java 在该处停止，并拒绝这个级别。
+- `UCA083`（MF）：同一个程序既用自己的名字又用文件名调用。处理办法见[按文件名调用的程序](using/program-names.md#a-program-called-by-the-name-of-its-file)。检索记录见[证据](../evidence/micro-focus.md#mf-file-names-of-programs)。
 - `UCI001` 至 `UCI056`（CICS）：没有级别能接受它们，因为 CICS 没有允许的实测来源，也没有记录的选择。`UCI053` 和 `UCI054` 的调查记录在 [evidence.md](../evidence/cics-mq.md#cics-key-length-after-zero)，`UCI056` 的在[单独的一节](../evidence/cics-mq.md#cics-browse-after-notfnd)，其他各点的在[共同的一节](evidence/cics-mq.md#cics-and-dli-points-no-manual-settles)。
   - `UCI053`、`UCI054` 和 `UCI056` 是关于浏览的：[受影响的程序和应改成的写法](execution/cics.md#browses-which-changed)。
   - 运行时发现的点不使用程序的策略来判定，所有级别下结果都是同样的拒绝；降低（lowering）时发现的点（`UCI051`、`UCI052`）使用程序的策略。

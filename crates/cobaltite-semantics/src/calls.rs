@@ -329,6 +329,10 @@ pub struct Unit<P = Rc<Tree>> {
     pub gives_storage_around_items: bool,
     /// See [`Program::can_leave`].
     pub can_leave: bool,
+    /// [MF] See [`Program::file_name`].
+    pub file_name: Option<String>,
+    /// [MF] A CALL in it finds a file in any letters: for Windows, where letters do not count.
+    pub finds_any_file: bool,
     /// Empty for what cannot be called.
     pub entries: Vec<Entry>,
     pub calls: Vec<Call<P>>,
@@ -398,6 +402,8 @@ impl Unit {
             is_complete: self.is_complete,
             gives_storage_around_items: self.gives_storage_around_items,
             can_leave: self.can_leave,
+            file_name: self.file_name.clone(),
+            finds_any_file: self.finds_any_file,
             entries: self.entries.clone(),
             calls: self.calls.iter().map(call).collect(),
             addressed: self.addressed.iter().map(|a| Addressed { names: a.names.clone(), text: a.text.clone(), place: place(&a.place), statement: a.statement, tells_library: a.tells_library, wanted: a.wanted.clone() }).collect(),
@@ -2434,6 +2440,22 @@ pub fn is_seen_inside(model: &Model, p: &Program) -> bool {
     rules.run.finds_like_gnucobol == Some(true) || is_said(p, "RECURSIVE") || is_micro_focus && around.any(|p| is_said(p, "RECURSIVE") || has_storage(p))
 }
 
+/// [MF] Whether a CALL in a program finds a file in any letters (article 10994 of the vendor's community): for Windows, unless letters count.
+pub fn finds_any_file(p: &Program) -> bool {
+    let rules = &p.settings.rules;
+    rules.platform == Some(cobaltite_rules::Platform::Windows) && rules.run.program_names.is_some_and(|names| !names.has_case())
+}
+
+/// [MF] Whether no file is looked for by a name, in capitals: that of a routine of the library or of the run-time system comes before it.
+pub fn is_no_file(library: Option<Library>, name: &str) -> bool {
+    libraries::routine(library, name).is_some() || libraries::executed(library, name).is_some() || is_run_time_routine(name)
+}
+
+/// Whether a name, in capitals, is one of a routine of the run-time system which is in no library of a compiler.
+pub fn is_run_time_routine(name: &str) -> bool {
+    libraries::RUN_TIME_ROUTINES.contains(&name)
+}
+
 /// What the other programs need to know of those in a model.
 pub fn summarize(model: &Model) -> Vec<Unit> {
     let of = |p: &Program| {
@@ -2445,6 +2467,8 @@ pub fn summarize(model: &Model) -> Vec<Unit> {
             is_complete: p.flow.complete && p.gaps.is_empty(),
             gives_storage_around_items: p.gives_storage_around_items(),
             can_leave: p.can_leave,
+            file_name: p.file_name.clone(),
+            finds_any_file: finds_any_file(p),
             entries: p.entries.clone(),
             calls: p.calls.clone(),
             addressed: p.addressed.clone(),
@@ -2524,6 +2548,8 @@ struct Linker<'a, P> {
     files: &'a [Vec<Unit<P>>],
     /// Those which can be called from everywhere, by [`Entry::by_cics`] and name.
     public: HashMap<(bool, &'a str), Vec<EntryId>>,
+    /// [MF] The programs whose file has a name of its own, by that in capitals.
+    files_named: HashMap<String, Vec<EntryId>>,
     does: HashMap<(EntryId, usize), Does>,
 }
 
@@ -2533,17 +2559,19 @@ struct Asked<'a> {
     by_cics: bool,
     /// One of [`Call::wanted`]; `None` for any letters.
     wanted: Option<&'a Wanted>,
+    /// It is a CALL, which finds a program by the name of its file too; SET ... TO ENTRY and ADDRESS OF PROGRAM name none (HRLHLHPDFC03).
+    is_call: bool,
 }
 
 impl<'a> Asked<'a> {
     /// What a CALL looks for by one of its names, each of its spellings.
     fn of<P>(call: &'a Call<P>, name: &str) -> Vec<Self> {
-        Asked::among(call.by_cics, &call.wanted, name)
+        Asked::among(call.by_cics, &call.wanted, name).into_iter().map(|asked| Asked { is_call: !call.by_cics, ..asked }).collect()
     }
 
     fn among(by_cics: bool, wanted: &'a [(String, Wanted)], name: &str) -> Vec<Self> {
-        let all: Vec<Self> = wanted.iter().filter(|(n, _)| n == name).map(|(_, w)| Asked { by_cics, wanted: Some(w) }).collect();
-        if all.is_empty() { vec![Asked { by_cics, wanted: None }] } else { all }
+        let all: Vec<Self> = wanted.iter().filter(|(n, _)| n == name).map(|(_, w)| Asked { by_cics, wanted: Some(w), is_call: false }).collect();
+        if all.is_empty() { vec![Asked { by_cics, wanted: None, is_call: false }] } else { all }
     }
 }
 
@@ -2558,7 +2586,16 @@ pub fn link_all<P: Clone>(files: &[Vec<Unit<P>>]) -> (Vec<Vec<Finding<P>>>, Sett
     let l = Linker::new(files);
     let can_leave = l.can_leave();
     let findings = (0..files.len()).map(|f| (0..files[f].len()).flat_map(|u| l.findings(f, u, can_leave)).collect()).collect();
-    let settled = l.public.iter().map(|(&(by_cics, name), ids)| ((by_cics, name.to_string()), ids.iter().map(|&id| l.settled(id)).collect())).collect();
+    let mut settled: Settled = l.public.iter().map(|(&(by_cics, name), ids)| ((by_cics, name.to_string()), ids.iter().map(|&id| l.settled(id)).collect())).collect();
+    // [MF] Under the name of its file too, which the unit has as `Unit::file_name`. A program whose own name is that of its file
+    // is there under one name, as `by_file` is asked only where nothing has the name.
+    for (file, ids) in &l.files_named {
+        let units = settled.entry((false, file.clone())).or_default();
+        let own = l.public.get(&(false, file.as_str())).map_or(&[][..], Vec::as_slice);
+        for &id in ids.iter().filter(|id| !own.contains(id)) {
+            units.push(l.settled(id));
+        }
+    }
     (findings, settled)
 }
 
@@ -2738,7 +2775,15 @@ pub fn passed(model: &Model, others: &Settled) -> Vec<Vec<Passed>> {
     let own: Vec<Unit<()>> = summarize(model).iter().map(|u| u.at(&|_| ())).collect();
     let names: HashSet<(bool, String)> =
         own.iter().flat_map(|u| &u.calls).flat_map(|c| c.to.iter().map(|n| (c.by_cics, n.clone()))).collect();
-    let others: Vec<Vec<Unit<()>>> = names.iter().filter_map(|n| others.get(n)).flatten().map(|u| vec![u.clone()]).collect();
+    // One which is there by its own name does not count for that of its file as well: only a name which nothing has finds it so.
+    let is_named = |n: &(bool, String), u: &Unit<()>| u.entries.iter().any(|e| (e.by_cics, &e.name) == (n.0, &n.1));
+    let found = |n: &(bool, String)| {
+        let own = |u: &&Unit<()>| is_named(n, u);
+        let all: Vec<Unit<()>> = others.get(n).into_iter().flatten().cloned().collect();
+        let has_own = all.iter().any(|u| own(&u));
+        all.into_iter().filter(move |u| !has_own || is_named(n, u)).map(move |u| if is_named(n, &u) { Unit { file_name: None, ..u } } else { u }).collect::<Vec<_>>()
+    };
+    let others: Vec<Vec<Unit<()>>> = names.iter().flat_map(found).map(|u| vec![u]).collect();
     let files: Vec<Vec<Unit<()>>> = [own].into_iter().chain(others).collect();
     let l = Linker::new(&files);
     let of = |u: usize, c: usize| -> Passed {
@@ -2785,15 +2830,38 @@ impl<'a, P: Clone> Linker<'a, P> {
 
     /// Only to find programs by their names.
     fn names(files: &'a [Vec<Unit<P>>]) -> Self {
-        let mut l = Linker { files, public: HashMap::new(), does: HashMap::new() };
+        let mut l = Linker { files, public: HashMap::new(), files_named: HashMap::new(), does: HashMap::new() };
         for (f, units) in files.iter().enumerate() {
             for (u, unit) in units.iter().enumerate().filter(|(_, unit)| unit.parent.is_none()) {
                 for (e, entry) in unit.entries.iter().enumerate() {
                     l.public.entry((entry.by_cics, &entry.name)).or_default().push((f, u, e));
                 }
+                if let Some(file) = unit.file_name.as_ref().filter(|_| !unit.entries.is_empty()) {
+                    let own = l.main_entry(f, u);
+                    l.files_named.entry(file.to_uppercase()).or_default().push((f, u, own));
+                }
             }
         }
         l
+    }
+
+    /// The entry of a program itself, not one of its ENTRY statements or for CICS.
+    fn main_entry(&self, f: usize, u: usize) -> usize {
+        self.files[f][u].entries.iter().position(|e| !e.by_cics && !e.stored.is_entry).unwrap_or(0)
+    }
+
+    /// [MF] The programs whose file has the name of a CALL in a program, as `by_file` of cobaltite_runtime::programs: asked where nothing else
+    /// has the name, in capitals.
+    fn by_file(&self, f: usize, from: usize, asked: Asked, name: &str) -> &[EntryId] {
+        let unit = &self.files[f][from];
+        let Some(wanted) = asked.wanted.filter(|w| asked.is_call && w.is_micro_focus) else { return &[] };
+        let Some(all) = self.files_named.get(name).filter(|_| !is_no_file(unit.library, name)) else { return &[] };
+        let has_name = |id: &EntryId| unit.finds_any_file || wanted.letters.iter().any(|l| self.unit(*id).file_name.as_ref() == Some(&l.as_written));
+        // Two files whose names differ by their letters are not told apart where only one of them has the name: then it is not known which.
+        match all.iter().all(has_name) {
+            true => all,
+            false => all.iter().position(|id| has_name(id)).filter(|_| all.iter().filter(|id| has_name(id)).count() == 1).map_or(&[], |i| &all[i..=i]),
+        }
     }
 
     fn settled(&self, id: EntryId) -> Unit<()> {
@@ -2820,6 +2888,8 @@ impl<'a, P: Clone> Linker<'a, P> {
             is_complete: unit.is_complete,
             gives_storage_around_items: unit.gives_storage_around_items,
             can_leave: unit.can_leave,
+            file_name: unit.file_name.clone().filter(|_| id.2 == self.main_entry(id.0, id.1)),
+            finds_any_file: unit.finds_any_file,
             entries: vec![entry],
             calls: Vec::new(),
             addressed: Vec::new(),
@@ -2876,6 +2946,7 @@ impl<'a, P: Clone> Linker<'a, P> {
         // As `Look::one` of `cobaltite_runtime::letters`: what both readings find, or the only one which finds something.
         let [written, capitals] = self.named(asked, name);
         match (written.is_empty(), capitals.is_empty()) {
+            (true, true) => one(self.by_file(f, from, asked, name)),
             (_, true) => one(&written),
             (true, _) => one(&capitals),
             _ => one(&written).filter(|id| one(&capitals) == Some(*id)),

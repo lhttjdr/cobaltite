@@ -2005,6 +2005,22 @@ These places were searched for the six sections above.
 - **Internet Archive, full texts:** SC28-6483-2 (`bitsavers_ibm370OSVSOBOLCompilerandLibraryProgrammersGuideJu_44783726`) and VS COBOL for OS/VS, GC26-3857-3 (`bitsavers_ibm370OSVSCOBOLforOSVSRel2.4Aug83_25369822`). bitsavers.org answered 403 for the file.
 - **Web, in English, Japanese and Chinese:** searched with WebSearch/WebFetch, no browser. The support pages of microfocus.com answered 403.
 
+<a id="mf-file-names-of-programs"></a>
+
+## Micro Focus: a program called by the name of its file
+
+`CALL` and `CANCEL` find the program of a source file by the name of the file, where nothing else has that name. What a second name for the same file gives in one run no page tells: the point UCA083.
+
+| Page | What it says |
+| --- | --- |
+| `prcall` of Server Express 2.0, `user-guide-24` of COBOL for UNIX on HP MPE/iX 5.0 | the literal or item has "the Program-ID, the entry point name, or the basename of the source file (that is, the filename without any extension)"; the entry points of all loaded programs come first, then the disk |
+| `cycomp` of Server Express 2.0, 6.3; `system-reference-1-45` of HP MPE/iX 5.0 | of a source with several programs the first goes to `source-file.int`, each later one to `program-id.int` |
+| HRLHLHPDF804, HRLHLHPDF805 (Enterprise Developer 2.1) | the name can be one "which identifies a file that contains executable program code"; two names for one file are "operating-system specific" |
+| HRLHLHPDFC03, HRLHLHCLANU045F012 (Enterprise Developer 2.1) | `SET … TO ENTRY` and `ADDRESS OF PROGRAM` have a program-name or an entry-name, and no file |
+| HRCDRHCDIR9H, HRCDRHCDIR3R (Enterprise Developer 2.1, Japanese) | `PROGID-INT-NAME` takes the name of the executable file from PROGRAM-ID; `INT` can name it |
+
+- **Letters:** article 10994 of the vendor's community (KB 4108, 2013): on UNIX those of the file count, on Windows not. Articles 15896 and 480 stand against each other for Windows with `CASE`; 480 states it without a run. There letters count, as for programs.
+
 <a id="mf-case-default"></a>
 
 ## Micro Focus: CASE as the default on UNIX

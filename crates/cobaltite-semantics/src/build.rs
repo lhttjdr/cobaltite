@@ -19,11 +19,13 @@ pub(crate) fn programs(tree: &Rc<Tree>, model: &mut Model, rules: &Arc<Rules>, d
     let mut options = OptionsSoFar::new(rules, directives, byte_order_mark, tree, model.pro_cobol);
     let bytes = model.source_bytes.clone();
     let encodings = FileEncodings { read: &bytes, text: encoding };
+    let first = model.programs.len();
     let dialect = rules.read_as.as_deref().or(rules.syntax.as_deref()).and_then(cobaltite_parser::Dialect::from_name);
     let lines = DebuggingLines::of(tree, dialect);
     let debugging_as_run = debugging::reach_of(dialect) == debugging::DebuggingReach::Unsettled;
     units(tree, None, &mut Vec::new(), model, &mut options, &encodings, &lines);
     model.programs.iter_mut().for_each(|p| p.debugging_as_run = debugging_as_run);
+    name_files(tree, &mut model.programs[first..]);
     if let Some(last) = model.programs.iter_mut().rfind(|p| p.parent.is_none()) {
         last.refused.extend(options.refused());
     }
@@ -149,11 +151,38 @@ fn name_by_file(unit: &Rc<Tree>, rules: &Rules) -> Option<String> {
     Some(base_of_file(unit)?.to_uppercase())
 }
 
+/// [MF] Gives the first program of a source, `programs`, the name of the file: a CALL has "the Program-ID, the entry point name, or the basename of
+/// the source file" (prcall of Server Express 2.0). A source with several programs has the first one in the executable file of its
+/// own name, and each later one in that of its PROGRAM-ID (cycomp there, 6.3). Not one without PROGRAM-ID, whose name that is already.
+///
+/// The file is the one given to the command, also where COPY brings the program: what is before the text of a copybook is of that file.
+fn name_files(tree: &Rc<Tree>, programs: &mut [Program]) {
+    // A prototype is never executed (HRLHLHPDF601).
+    let Some(p) = programs.iter_mut().find(|p| p.parent.is_none() && !p.is_prototype()) else { return };
+    if p.settings.rules.programs_named_by_file != Some(true) || !p.node.has_child("programDefinition") || part(&p.node, "programIdParagraph").is_none() {
+        return;
+    }
+    let base = tree.raw_start().and_then(|at| base_of(at.resource_name()?));
+    p.file_name = base.filter(|base| is_executable_of_source(&p.settings, base) && !base.contains(['.', '/', '\\', '$']));
+}
+
+/// [MF] Whether the executable file has the name of the source: PROGID-INT-NAME takes it from PROGRAM-ID (HRCDRHCDIR9H), and INT, GNT and OBJ can
+/// name another one. With a folder alone, as `INT"lib/"`, it keeps that of the source (HRCDRHCDIR3R).
+fn is_executable_of_source(settings: &Settings, base: &str) -> bool {
+    let is_base = |file: &str| {
+        let name = file.rsplit(['/', '\\']).next().unwrap_or_default();
+        name.is_empty() || name.rsplit_once('.').map_or(name, |(name, _)| name) == base
+    };
+    !settings.executable_has_program_id && settings.executable_files.iter().all(|(_, file)| is_base(file))
+}
+
+fn base_of(file: &str) -> Option<String> {
+    Some(std::path::Path::new(file).file_stem()?.to_str()?.to_string())
+}
+
 /// The basename of the file of a unit, with the letters which the file has.
 fn base_of_file(unit: &Rc<Tree>) -> Option<String> {
-    let start = unit.start_position()?;
-    let base = std::path::Path::new(start.resource_name()?).file_stem()?;
-    Some(base.to_str()?.to_string())
+    base_of(unit.start_position()?.resource_name()?)
 }
 
 /// [MF] The name of such a program as the file has it: with CASE names outside are not converted (HRCDRHCDIR1R).
@@ -203,6 +232,7 @@ fn program(
         node: unit.clone(),
         is_object,
         is_text: false,
+        file_name: None,
         is_initial: settings.is_initial || part(unit, "programIdParagraph").is_some_and(|i| says(&i, "INITIAL")),
         all_intrinsic: false,
         // The configuration section applies to contained programs.

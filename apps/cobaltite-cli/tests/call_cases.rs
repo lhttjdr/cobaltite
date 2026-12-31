@@ -241,6 +241,14 @@ fn name_letters_cases() {
     all_ways("name_letters_cases.txt", 10);
 }
 
+/// [MF] A program called by the name of its file, whatever its PROGRAM-ID (prcall and cycomp of Server Express 2.0; HRLHLHPDF804): `calls-1560-item` is
+/// one of CALLS-1560. Each belongs to a row which names this test.
+#[test]
+fn file_name_cases() {
+    each_has_its_row("file_name_cases.txt", "call_cases.rs::file_name_cases");
+    all_ways("file_name_cases.txt", 50);
+}
+
 /// STRING and UNSTRING ask whether an operand is there when they come to it: behind an overflow, for a receiver without a piece and with a
 /// POINTER which is not in the text they go on (HRLHLHPDFC07, HRLHLHPDFC0B; Enterprise COBOL 6.4 Language Reference, pp. 459, 460 and
 /// 468; X3.23-1985, VI-133 and VI-138). `calls-1727-a-mf` is one of CALLS-1727, where the statement comes to the operand and the run stops.
@@ -360,7 +368,11 @@ fn all_ways(file: &str, least: usize) {
             let project = format!("[source]\nformat = \"free\"\ndialect = \"{own}\"\n[[override]]\nfiles = \"sub/**\"\ndialect = \"{called}\"\n{rules}");
             fs::write(here.join("cobaltite.toml"), project).unwrap();
         }
-        case.others.iter().for_each(|(name, text)| fs::write(here.join(name), text).unwrap());
+        for (name, text) in &case.others {
+            let file = here.join(name);
+            fs::create_dir_all(file.parent().unwrap()).unwrap();
+            fs::write(file, text).unwrap();
+        }
         let levels: &[bool] = if !case.unspecified.is_empty() { &[false, true] } else { &[true] };
         for &accepts in levels {
             let [run, compiled, java] = ["r", "c", "j"].map(|f| here.join(if accepts { f.to_string() } else { format!("{f}-refused") }));

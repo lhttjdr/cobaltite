@@ -339,6 +339,10 @@ pub struct Settings {
     /// MAPNAME of Micro Focus: the names of the outermost programs and those of CALL with a literal
     /// are made those of OS/VS COBOL (HRCDRHCDIR8X), see [`mapped_name`].
     pub maps_names: bool,
+    /// PROGID-INT-NAME of Micro Focus: the executable file has the name in PROGRAM-ID, and not that of the source (HRCDRHCDIR9H).
+    pub executable_has_program_id: bool,
+    /// [MF] What GNT, INT and OBJ name as the executable file, each with its directive (HRCDRHCDIR3R). Not those without a value.
+    pub executable_files: Vec<(String, String)>,
     /// BYTE-MODE-MOVE of Micro Focus: a MOVE of characters to an item which starts within the source
     /// moves one byte after the other, so that what was moved is moved again (HRCDRHCDIR8G).
     pub byte_mode_move: bool,
@@ -776,6 +780,9 @@ pub(crate) enum Effect {
     /// The directive as it was given, `None` for its form with NO.
     InDd(Option<String>),
     OutDd(Option<String>),
+    ExecutableHasProgramId(bool),
+    /// GNT, INT or OBJ, and what it names.
+    ExecutableFile(String, Option<String>),
     LinksUntold,
     DisplaySign(DisplaySign),
     Trace(bool),
@@ -971,6 +978,8 @@ impl Settings {
             identifier_length,
             ignores_cancel: false,
             maps_names: false,
+            executable_has_program_id: false,
+            executable_files: Vec::new(),
             byte_mode_move: false,
             length_from_catalog: false,
             record_words: false,
@@ -1660,6 +1669,11 @@ impl Settings {
             Effect::CompOverflow(undefined) => self.comp_overflow_undefined = undefined,
             Effect::IgnoreCancel(ignores) => self.ignores_cancel = ignores,
             Effect::MapNames(maps) => self.maps_names = maps,
+            Effect::ExecutableHasProgramId(has) => self.executable_has_program_id = has,
+            Effect::ExecutableFile(directive, name) => {
+                self.executable_files.retain(|(d, _)| *d != directive);
+                self.executable_files.extend(name.map(|name| (directive, name)));
+            }
             Effect::ByteModeMove(by_bytes) => self.byte_mode_move = by_bytes,
             Effect::ExitProgramGoesBack(goes_back) => self.exit_program_goes_back = goes_back,
             Effect::RestrictGoTo(restricts) => self.restricts_go_to = restricts,

@@ -36,11 +36,12 @@ impl Machine<'_> {
         let channel = self.begins_started(s);
         self.give_up_memory(self.cics.base);
         self.loaded = self.programs.iter().map(|_| None).collect();
+        self.there_by = vec![None; self.programs.len()];
         self.externals.clear();
         self.needs_eib(program)?;
         self.current = self.enters(program, None, 0)?;
         let level = Level {
-            depth: 0, start: self.memory.len(), command: None, commarea: None, invoked_by: String::new(), loaded: Vec::new(), externals: Vec::new(), length: 0, channel,
+            depth: 0, start: self.memory.len(), command: None, commarea: None, invoked_by: String::new(), loaded: Vec::new(), there_by: Vec::new(), externals: Vec::new(), length: 0, channel,
         };
         self.cics.levels.push(level);
         self.tell_addresses()?;

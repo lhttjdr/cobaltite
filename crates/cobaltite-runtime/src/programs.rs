@@ -3,6 +3,7 @@
 
 use cobaltite_rules::unspecified::{registry, Policy};
 use crate::letters::{InCapitals, Reading};
+use cobaltite_rules::libraries::{self, Library};
 use cobaltite_rules::{Pointed, ProgramNames, RunRules, Surroundings};
 
 /// What finding a program by its name needs to know of one.
@@ -11,6 +12,10 @@ pub trait Named {
     fn name(&self) -> &str;
     /// [MF] The name which it has if names without quotation marks are in capitals with CASE, where that is another one: the point UCA082.
     fn name_in_capitals(&self) -> Option<&InCapitals> {
+        None
+    }
+    /// [MF] The name of its file, see [`by_file`].
+    fn file_name(&self) -> Option<&str> {
         None
     }
     /// The program which contains it.
@@ -39,6 +44,10 @@ impl<T: Named> Named for &T {
 
     fn name_in_capitals(&self) -> Option<&InCapitals> {
         (*self).name_in_capitals()
+    }
+
+    fn file_name(&self) -> Option<&str> {
+        (*self).file_name()
     }
 
     fn parent(&self) -> Option<usize> {
@@ -253,6 +262,63 @@ pub fn not_given(name: &str, item: Option<&str>) -> String {
 /// and is called with a literal under NODYNAM is a part of the program which calls it.
 pub fn has_names_of_ibm(names: ProgramNames) -> bool {
     matches!(names, ProgramNames::IbmCompat | ProgramNames::IbmLongUpper | ProgramNames::IbmLongMixed)
+}
+
+/// The file with a statement which names a program: its rules, its library, and whether it is for Windows.
+#[derive(Clone, Copy)]
+pub struct Caller<'a> {
+    pub rules: &'a RunRules,
+    pub library: Option<Library>,
+    pub windows: Option<bool>,
+}
+
+/// [MF] The program whose file has the name which a CALL or CANCEL gives (prcall and cycomp of Server Express 2.0): asked last, where nothing else has
+/// the name or answers it. `is_routine`: whether a name is one of a routine of the run-time system, before which no file comes; those of the
+/// library are looked for here. `Err`: several files have it.
+///
+/// The letters are those of the file, but on Windows where letters do not count (article 10994 of the vendor's community).
+pub fn by_file<P: Named>(programs: &[P], caller: Caller, name: &str, is_dynamic: bool, is_routine: impl Fn(&str) -> bool) -> Result<Option<usize>, String> {
+    if caller.rules.surroundings != Surroundings::MicroFocus || programs.iter().all(|p| p.file_name().is_none()) {
+        return Ok(None);
+    }
+    let capitals = name.to_uppercase();
+    let is_of_library = |name: &str| libraries::routine(caller.library, name).is_some() || libraries::executed(caller.library, name).is_some();
+    if is_of_library(name) || is_of_library(&capitals) || is_routine(&capitals) {
+        return Ok(None);
+    }
+    let wanted = caller.rules.program_names.referenced(name, true, is_dynamic);
+    let is_any = caller.windows == Some(true) && !caller.rules.program_names.has_case();
+    let has_name = |file: &str| file == wanted || is_any && file.to_uppercase() == wanted.to_uppercase();
+    let mut found = programs.iter().enumerate().filter(|(_, p)| p.file_name().is_some_and(has_name)).map(|(i, _)| i);
+    match (found.next(), found.next()) {
+        (Some(_), Some(_)) => Err(several_programs(name)),
+        (one, _) => Ok(one),
+    }
+}
+
+/// [MF] By which of its names a program is there.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ByName {
+    Own,
+    File,
+}
+
+/// [MF] Before a CALL or CANCEL, `verb`, of the program `p` by one of its names: `noted` is the one by which it is there. No page tells what the other
+/// one gives then, as that "is operating-system specific" (HRLHLHPDF804): the point UCA083, which has no value to take.
+pub fn one_name<P: Named>(p: &P, verb: &str, by: ByName, noted: Option<ByName>, policy: &Policy) -> Result<(), String> {
+    let (Some(file), Some(there)) = (p.file_name(), noted) else { return Ok(()) };
+    if there == by {
+        return Ok(());
+    }
+    let own = p.name();
+    let what = match by {
+        ByName::File => format!("{file}, the file name of the program {own}, which this run has under its own name"),
+        ByName::Own => format!("{own}, the name of a program which this run has under its file name {file}"),
+    };
+    let place = format!(
+        "not supported: {verb} of {what}: what two names for one file give depends on the operating system (HRLHLHPDF804); use one of the two names in every CALL and CANCEL"
+    );
+    registry().decide("UCA083", policy).noted().map(|_| ()).map_err(|r| r.with(&place))
 }
 
 /// How a program of IBM which is not in another one was called by its name, or found by SET.

@@ -1103,6 +1103,7 @@ fn program<'a>(
         cut_name: matches!(unit, Unit::Program).then(|| cut_name(p)).flatten(),
         name,
         name_in_capitals,
+        file_name: p.file_name.clone(),
         written_name,
         name_without_as,
         parent: p.parent,

@@ -322,6 +322,8 @@ pub struct Program {
     /// [MF] It is only text before the program of a source which does not start the run, so no CALL finds it: see
     /// [`source_units::is_not_the_start`].
     pub is_text: bool,
+    /// [MF] The name of its file, by which a CALL finds it where nothing else has that name: see [`build::name_files`].
+    pub file_name: Option<String>,
     /// Its data is as new in every call (INITIAL).
     pub is_initial: bool,
     /// Whether the names of intrinsic functions do not need the word FUNCTION.

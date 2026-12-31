@@ -261,6 +261,7 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `UCA080` | `unspecified.calls.program-and-user-function-of-one-name-mf` | unknown | MF | refuse |
 | `UCA081` | `unspecified.calls.user-function-without-a-result-mf` | unknown | MF | refuse, unguaranteed |
 | `UCA082` | `unspecified.calls.unquoted-program-id-with-case-mf` | unknown | MF | refuse, unguaranteed |
+| `UCA083` | `unspecified.calls.two-names-of-one-file-mf` | unknown | MF | refuse |
 | `UCI001` | `unspecified.cics.bms-character-in-column-72` | unknown | CICS | refuse |
 | `UCI002` | `unspecified.cics.bms-initial-cut-in-a-character` | unknown | CICS | refuse |
 | `UCI003` | `unspecified.cics.utf16-odd-length` | unknown | CICS | refuse |
@@ -892,6 +893,7 @@ The points in the registry now, with the levels that can accept them. A test kee
   - Asked at a `CALL`, `CANCEL`, `SET ... TO ENTRY` or `ADDRESS OF PROGRAM` whose result depends on whether `PROGRAM-ID. sub.` without quotation marks is `sub` (HRCDRHCDIR1R) or `SUB` (HRLHLHCLANU005). A `CALL` without `ON EXCEPTION` which one reading alone lets go on settles the reading for the run, and nothing after it is asked.
   - Asked too at a `SET ... TO ENTRY` or `ADDRESS OF PROGRAM` whose name has a capital letter, with `NOCASE` and `FOLD-CALL-NAME"LOWER"`: the directive does not affect that name (HRCDRHCDIR3F).
   - `unguaranteed`: names are as they are written. Java stops at the point and refuses that level.
+- `UCA083` (MF): one program called by its own name and by that of its file. What to do: [a program called by the name of its file](using/program-names.md#a-program-called-by-the-name-of-its-file). The search is in [evidence](evidence/micro-focus.md#mf-file-names-of-programs).
 - `UCI001` to `UCI056` (CICS): no level accepts them, as no source may be measured for CICS and none has a recorded choice. The search of `UCI053` and `UCI054` is in [evidence.md](evidence/cics-mq.md#cics-key-length-after-zero), that of `UCI056` in [its own section](evidence/cics-mq.md#cics-browse-after-notfnd), that of each other one in [the common one](evidence/cics-mq.md#cics-and-dli-points-no-manual-settles).
   - `UCI053`, `UCI054` and `UCI056` are about browses: [who is affected and what to write instead](execution/cics.md#browses-which-changed).
   - The places found while running decide without the policy of the program, which gives the same refusal at every level; those found when lowering (`UCI051`, `UCI052`) use it.

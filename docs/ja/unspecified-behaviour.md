@@ -261,6 +261,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UCA080` | `unspecified.calls.program-and-user-function-of-one-name-mf` | unknown | MF | refuse |
 | `UCA081` | `unspecified.calls.user-function-without-a-result-mf` | unknown | MF | refuse, unguaranteed |
 | `UCA082` | `unspecified.calls.unquoted-program-id-with-case-mf` | unknown | MF | refuse, unguaranteed |
+| `UCA083` | `unspecified.calls.two-names-of-one-file-mf` | unknown | MF | refuse |
 | `UCI001` | `unspecified.cics.bms-character-in-column-72` | unknown | CICS | refuse |
 | `UCI002` | `unspecified.cics.bms-initial-cut-in-a-character` | unknown | CICS | refuse |
 | `UCI003` | `unspecified.cics.utf16-odd-length` | unknown | CICS | refuse |
@@ -892,6 +893,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - `CALL`、`CANCEL`、`SET ... TO ENTRY`、`ADDRESS OF PROGRAM` の結果が、引用符のない `PROGRAM-ID. sub.` が `sub`（HRCDRHCDIR1R）か `SUB`（HRLHLHCLANU005）かで変わるとき、その文で判定します。`ON EXCEPTION` のない `CALL` が一方の読み方でだけ先へ進めるときは、その実行全体の読み方が決まり、その後は判定しません。
   - `NOCASE` と `FOLD-CALL-NAME"LOWER"` では、名前に大文字がある `SET ... TO ENTRY` と `ADDRESS OF PROGRAM` でも判定します。この指令はその名前に影響しません（HRCDRHCDIR3F）。
   - `unguaranteed`：名前は書いたとおりです。Java はこの点で止まり、この水準を拒否します。
+- `UCA083`（MF）：一つのプログラムを自分の名前とファイルの名前の両方で呼び出す場合。対処は[ファイルの名前で呼び出すプログラム](using/program-names.md#a-program-called-by-the-name-of-its-file)にあります。検索の記録は[証拠](../evidence/micro-focus.md#mf-file-names-of-programs)にあります。
 - `UCI001` から `UCI056`（CICS）：受け入れるレベルはありません。CICS には許可された実測元がなく、記録された選択もないためです。`UCI053` と `UCI054` の調査記録は [evidence.md](../evidence/cics-mq.md#cics-key-length-after-zero) に、`UCI056` のものは[別の節](../evidence/cics-mq.md#cics-browse-after-notfnd)に、ほかの各点のものは[共通の節](evidence/cics-mq.md#cics-and-dli-points-no-manual-settles)にあります。
   - `UCI053`、`UCI054`、`UCI056` はブラウズについてのものです：[影響を受けるプログラムと代わりの書き方](execution/cics.md#browses-which-changed)。
   - 実行中に見つかる点はプログラムのポリシーを使わずに判定し、どのレベルでも同じ拒否になります。lowering 時に見つかる点（`UCI051`、`UCI052`）はプログラムのポリシーを使います。

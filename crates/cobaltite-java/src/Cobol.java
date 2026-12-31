@@ -2408,6 +2408,75 @@ final class Cobol {
     }
 
     /**
+     * [MF] By which name a program is there whose file has a name of its own: "own", or "file" after a CALL by the name of the file. Two names for one file
+     * are the point UCA083, whose text each call brings, as `one_name` of cobaltite_runtime::programs.
+     */
+    static final class LoadedAs {
+        private static final java.util.Map<String, String> THERE = new java.util.HashMap<>();
+
+        private LoadedAs() {
+        }
+
+        /** A run starts, with this program if its file has a name of its own. */
+        static void start(String... program) {
+            THERE.clear();
+            for (String p : program) {
+                THERE.put(p, "own");
+            }
+        }
+
+        /** Before a CALL by the name of the program. */
+        static void calls(String program, String text) {
+            only(program, "own", text);
+            THERE.put(program, "own");
+        }
+
+        /** Before a CALL by a pointer, which finds it by whichever name it is there. */
+        static void callsByPointer(String program) {
+            THERE.putIfAbsent(program, "own");
+        }
+
+        /** Before a CALL by the name of the file. */
+        static void callsFile(String program, String text) {
+            only(program, "file", text);
+            THERE.put(program, "file");
+        }
+
+        /** Before a CANCEL by the name of the program. */
+        static void cancels(String program, String text) {
+            only(program, "own", text);
+            THERE.remove(program);
+        }
+
+        /** Before a CANCEL by the name of the file: whether the program is there. */
+        static boolean cancelsFile(String program, String text) {
+            only(program, "file", text);
+            return THERE.remove(program) != null;
+        }
+
+        private static void only(String program, String name, String text) {
+            String there = THERE.get(program);
+            if (there != null && !there.equals(name)) {
+                throw new IllegalStateException(text);
+            }
+        }
+
+        /**
+         * Whether a name in an item, which nothing else has, is that of this file: as `by_file` of cobaltite-runtime, `routine` tells the
+         * names of a routine of the library or of the run-time system; `fold`: "u" where a CALL of a literal is in capitals, "l" in small
+         * letters, or ""; `anyLetters`: on Windows where letters do not count.
+         */
+        static boolean isFile(String name, String file, String fold, boolean anyLetters, java.util.function.Predicate<String> routine) {
+            String n = Cobol.trimmedName(name);
+            if (routine.test(n)) {
+                return false;
+            }
+            String wanted = fold.equals("u") ? Cobol.upperCase(n) : fold.equals("l") ? Cobol.lowerCase(n) : n;
+            return anyLetters ? wanted.toUpperCase(java.util.Locale.ROOT).equals(file.toUpperCase(java.util.Locale.ROOT)) : wanted.equals(file);
+        }
+    }
+
+    /**
      * [MF] The two readings of a program name without quotation marks with CASE: the point UCA082, as `cobaltite_runtime::letters` has it. The
      * texts and what each reading finds come from the translation.
      */
@@ -6832,6 +6901,8 @@ final class Cobol {
         private boolean isPassed;
         /** The address which SET ADDRESS OF gave a record where a pointer says. */
         private long address;
+        /** [MF] The address of this record is that of a copy made for a call BY CONTENT or of a literal. */
+        private boolean fromCopy;
         /** That address is not that of any storage which there is. */
         private boolean nowhere;
         /**
@@ -6852,12 +6923,23 @@ final class Cobol {
          * used, as in the interpreter. It need not fit there.
          */
         final void pointTo(long address) {
+            pointTo(address, false);
+        }
+
+        /** The same, for the address of a copy made for a call BY CONTENT or of a literal, or of one not a copy. */
+        final void pointTo(long address, boolean copy) {
             this.address = address;
+            fromCopy = copy;
             pieceFirst = -1;
             Addresses.Piece piece = address == 0 ? null : Addresses.at(address);
             nowhere = address != 0 && piece == null;
             of = piece == null ? null : piece.root();
             start = piece == null ? 0 : piece.start() + (int) (address - piece.first());
+        }
+
+        /** [MF] Whether its address is that of a copy made for a call BY CONTENT or of a literal. */
+        final boolean fromCopy() {
+            return fromCopy;
         }
 
         /** Its address, if a pointer gave it one: 0 if not. */
@@ -14741,6 +14823,9 @@ final class Cobol {
         /** The programs which an entryCallback can call by its name, as the INVOKE which sends "invoke", "active" or "finalize" finds them. */
         static java.util.function.Function<String, Entered> entries = name -> null;
 
+        /** For "invoke": notes by which name the program which `entries` gave is there, or finds the one whose file has the name (LoadedAs). */
+        static java.util.function.BiFunction<String, Entered, Entered> files = (name, found) -> found;
+
         /** The byte order of COMP-5 of the program which sends a message to a SortedCollection or with INVOKE ... AS. */
         static boolean isLittle;
 
@@ -15154,7 +15239,7 @@ final class Cobol {
             String which = receiver != 0 ? "Callback" : "entryCallback";
             Entered entered;
             if (receiver == 0) {
-                entered = entries.apply(message);
+                entered = files.apply(message, entries.apply(message));
                 if (entered == null) {
                     throw fail("not supported: \"invoke\" of an entryCallback for " + q(message) + ", which is not a program of this run");
                 }
