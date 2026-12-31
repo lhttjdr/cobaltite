@@ -13,7 +13,7 @@ claims: []
 branch: t1195-set-2
 worktree: ../koopa-rs-t1195-set-2
 progress: 90
-updated: 2026-12-31 15:28
+updated: 2026-12-31 16:13
 kind: code
 phases: [study, design, code, unit]
 ---
@@ -56,12 +56,15 @@ studies/found-2026-12-30.md section 2, No. 9.
 
 - 2026-12-31 15:59 engineer: resumed after the session restart; precheck of fe2e259d4 had stopped after rules (user_rule_files 18/18 before it); running it again (precheck4.log in ~/.cobaltite/scratch-moved/T1195/code2).
 
+- 2026-12-31 16:13 engineer: precheck of fe2e259d4 ok (399 s); code submitted again.
+
 ## Result
 
-- Branch t1195-set: a13179475 (merge of origin/main 118f80ca7; the tree is main plus the design), e92f280e1 (code, tests, docs). The old branch base held other tasks' trial work; none of it is carried over.
-- Done: REMAINDER and SWITCH-TYPE from their $SET on (run, compiled, Java); the place table of 75 directives in directives/MF.toml; guide, compatibility, design in the same commits. RETRYLOCK is T1282.
-- Tests: precheck against 118f80ca7 ok (precheck.log), tests.log (rows, guide, results_of_run), suites.log (rest of tests-for). Golden full, NIST and the whole three_ways are left to the batch.
+- Branch t1195-set-2 (worktree koopa-rs-t1195-set-2): one commit, fe2e259d4, on main 368596541. t1195-set is kept and must not be merged.
+- Done: REMAINDER and SWITCH-TYPE from their $SET on (run, compiled, Java); the place table of 75 directives in directives/MF.toml; `set` on a form in a user rule file takes effect; guide, compatibility, design in the same commit. RETRYLOCK is T1282.
+- Tests: precheck of fe2e259d4 against 368596541 ok (precheck.log). tests.log and suites.log are of e92f280e1, whose code differs from this commit only in the P27 lookup. Golden full, NIST and the whole three_ways are left to the batch.
 - Changed-results: mdr-487 (another message), mdr-502 (runs now).
+- merge-tree: clean with t1182-cics-dli and t0702-locks; 3 conflicts with next as of 15:30 (design/mf-directives.md, design/cases/mf-directives.tsv, docs/evidence/README.md).
 
 ## Affected
 
@@ -82,7 +85,7 @@ studies/found-2026-12-30.md section 2, No. 9.
 - 2026-12-31 01:34 → 2026-12-31 02:26 engineer (code after design pass) (52 min)
 - 2026-12-31 13:05 → 2026-12-31 14:51 engineer (code: merge main, pool tests, commit, precheck) (106 min)
 - 2026-12-31 14:53 → 2026-12-31 15:28 engineer (code: rest of the tests, submit) (35 min)
-- 2026-12-31 15:30 → (open) engineer (code: corrections of P25-P28)
+- 2026-12-31 15:30 → 2026-12-31 16:13 engineer (code: corrections of P25-P28; two session restarts)
 
 ## Notes for others
 
