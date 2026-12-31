@@ -2471,7 +2471,7 @@ fn text_which_is_not_read_as_the_compiler_does_leaves_it_uncertain() {
     let both = [problem("t.cbl:10:20", "\"A\""), problem("t.cbl:12:24", "\"B\""), no_length("8:8", "N"), no_length("12:8", "O")];
     checked(&f, &mf, &both, "STR-364 a whole entry");
     refused_by_run(&f, &mf, &both, "STR-364 a whole entry");
-    f.write("t.cbl", &fixed(&format!("{}      D    DISPLAY \"D\".\nEND PROGRAM P.\n{}END PROGRAM Q.\n", source(on, "01 M PIC X.\n"), entries(VALU).replace("PROGRAM-ID. P.", "PROGRAM-ID. Q."))));
+    f.write("t.cbl", &fixed(&format!("{}END PROGRAM P.\n{}END PROGRAM Q.\n", source(on, "01 M PIC X.\n").replace("GOBACK.", "      D    DISPLAY \"D\".\nGOBACK."), entries(VALU).replace("PROGRAM-ID. P.", "PROGRAM-ID. Q."))));
     let later = [problem("t.cbl:17:27", "\"A\""), no_length("17:8", "N")];
     checked(&f, &mf, &later, "STR-364 a later program");
     refused_by_run(&f, &mf, &later, "STR-364 a later program");
