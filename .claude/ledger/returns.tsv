@@ -1089,3 +1089,4 @@ batch	task	first review	cause of each return
 311	T1228	return	code rules-reviewer: a setting said to come from a rule file alone is the default of some versions; one affected kind not in the guide
 312	T1317	return	code rules-reviewer: the conversion program of the guide loses records without a word when the old file cannot be read to its end; its default dialect gives a wrong file
 311	T1282	return	unit test-reviewer: one program shows the same whether or not the rule holds; code right
+312	T1338	return	design design-reviewer: a warning told as an error; other dialects with the same setting not named for the graph
