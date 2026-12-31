@@ -90,3 +90,9 @@ studies/T1187.md, sections 3, 4 and 12; the list by statement: selfcheck/T1268-l
 - Affected: JSON PARSE ... SUPPRESS a CONSTANT item and ACCEPT FROM a CONSTANT item are no longer refused; ENTER ... OF a CONSTANT item no longer refused; docs/using/data-descriptions.md (en, zh, ja) tells old and new
 - time: 05:59 → 12:21 (6 h 20 min, wait of the pool not counted)
 - 2026-12-31 12:21 runtime-engineer: code submitted for review
+
+## Result of the return (2026-12-31 16:21)
+- commits on t1268-places: f19d5ca26, 611f7beec (merge of next), b9aa8b56d, 12a77232a, 0f42a7005; base for one-commit merge-tree: d1f24ca23 is the next commit in the branch
+- tests of 0f42a7005: semantics whole crate and cli t1268, graph, graph_cases, graph_warnings, reads, flow_trace, analyze_*: 730 passed 0 failed; lint, debugging_lines, unit_test, java, ir --lib: 19 failure lines, the same without T1268 (selfcheck/T1268-logs/base-control.log)
+- precheck of 12a77232a: commit, text, check, clippy, rules, results ok; tests red by javac -Werror of a trial commit (fixed in 0f42a7005); not run again (precheck-control.log)
+- open for the reviewer: forms/unshown.tsv (111 answered places without a line), design asks a line each; GO TO ENTRY ... DEPENDING ON, PERFORM usingResource and EXEC DLI generic options are open places (form), as before

@@ -14,3 +14,5 @@ P13 (review of the design, round 1) Unread REPLACE at each place where text can 
 P14 (same) Where the rule keeps the error back, does check say something for level 88, 78 and 66 too, which have no length line (`88 F EXEC SQL INCLUDE X END-EXEC.`, `88 REC-OK VALU INCLUDE.`)?
 P15 (same) Valid entries which the grammar lacks by our own lists or the manuals (MF `01 d1 type "System.DateTime".` HRCDRHCDIRCJ; ACU `01 DN1 SPECIAL-NAMES CHART STATUS.` p. 5-37): what does check tell, and what does the guide advise?
 P16 (same) One copybook with a mistake copied twice in a program: how many errors in check, --json and --for, where run has one?
+P17 (review of the design, round 2) Does the scan for a statement not done pass over what the pages call a comment but whose tokens have no tag COMMENT: comment-entries (AUTHOR, REMARKS …), the comment behind the program name, NOTE, EXEC blocks which IGNOREEXEC makes comments (`REMARKS. TO REPLACE THE OLD PROGRAM.`)?
+P18 (same, missed before) -INC of LIBRARIAN and ++INCLUDE of PANVALET which were not applied, before the entry: uncertain as for COPY?
