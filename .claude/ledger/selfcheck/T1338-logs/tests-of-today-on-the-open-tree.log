@@ -1,0 +1,93 @@
+pool-run: took i-05d8e7c61401a68db: emptiest of 2: load 58 of 96, 1 runs
+=== check pl_link
+=== check pl_file
+=== check pl_ext
+=== check pl_glob
+=== check pl_local
+=== check pl_samearea
+=== check gr_ok
+=== check gr_fornum
+=== check gr_short
+=== check os_ten
+=== check od_ten
+=== check gp_odo
+=== check rc_ext
+=== check ot_block
+=== graph pl_link
+95 g.out
+=== graph gr_ok
+95 g.out
+test every_statement_is_decided ... ok
+test definition_in_a_copy_file ... ok
+test analyses_of_a_group ... ok
+test analyses_of_a_call_in_a_function ... ok
+test rows_and_tests ... ok
+test check_tells_errors_of_the_source ... ok
+test java_refuses_functions ... ok
+test graph_and_lint ... ok
+test unit_test_and_coverage ... ok
+test analyses_of_numbers ... ok
+test dialects_and_releases ... ok
+test a_function_calls_a_program_of_another_source ... ok
+test unknown_bytes_of_an_argument ... ok
+test a_program_with_redefined_parameters_beside_a_function ... ok
+test a_function_is_no_program ... ok
+test a_packed_parameter_with_a_digit_in_its_half_byte_hrlhlhclanu942_hrlhlhdpf60ru033 ... ok
+test what_a_function_cannot_have_yet ... ok
+test guide_on_functions ... ok
+test a_function_reached_again ... ok
+test header_and_end ... ok
+test definitions_not_yet ... ok
+test parameters_and_results_not_yet ... FAILED
+test state ... ok
+test statements_of_a_function ... ok
+test beyond_a_parameter ... ok
+test numbers_not_taken ... ok
+test groups_in_statements ... FAILED
+test registers_beside_a_function ... ok
+test a_function_calls_a_program ... ok
+test places_not_yet ... ok
+test definitions_and_names ... ok
+test groups_as_results ... ok
+test results ... ok
+test numbers_as_parameters ... ok
+test return_code_behind_a_function_which_calls ... ok
+test what_a_called_program_can_change ... ok
+test numbers_as_results ... ok
+test arguments ... ok
+test beside_each_other ... ok
+test beside_a_link ... ok
+test conditions_and_order ... ok
+test evaluate_without_points ... ok
+thread 'parameters_and_results_not_yet' (288144) panicked at apps/cobaltite-cli/tests/user_function_cases.rs:271:5:
+MUF-281, MF: run does not refuse it: Some(0)
+MUF-281, MF: compile does not refuse it: Some(0)
+MUF-281, MF: check --for does not tell it: []: Some(0)
+MUF-281, MF: run does not refuse it: Some(0)
+MUF-281, MF: compile does not refuse it: Some(0)
+MUF-281, MF: check --for does not tell it: []: Some(0)
+MUF-281, MF: run does not refuse it: Some(3)
+MUF-281, MF: compile does not refuse it: Some(0)
+MUF-281, MF: check --for does not tell it: []: Some(3)
+MUF-281, MF: run does not refuse it: Some(3)
+MUF-281, MF: compile does not refuse it: Some(0)
+MUF-281, MF: check --for does not tell it: []: Some(3)
+MUF-281, MF: run does not refuse it: Some(3)
+MUF-281, MF: compile does not refuse it: Some(0)
+MUF-281, MF: check --for does not tell it: []: Some(3)
+MUF-281, MF: run does not refuse it: Some(0)
+MUF-281, MF: compile does not refuse it: Some(0)
+MUF-281, MF: check --for does not tell it: []: Some(0)
+thread 'groups_in_statements' (288134) panicked at apps/cobaltite-cli/tests/user_function_cases.rs:271:5:
+MUF-393, MF: run does not refuse it: Some(0)
+MUF-393, MF: compile does not refuse it: Some(0)
+MUF-393, MF: check --for does not tell it: []: Some(0)
+test result: FAILED. 40 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 25.67s
+error: test failed, to rerun pass `-p cobaltite-cli --test user_function_cases`
+error: 1 target failed:
+test arguments_of_call_as_which_do_not_conform_hrlhlhpdf620s002_hrlhlhpdf804 ... FAILED
+thread 'arguments_of_call_as_which_do_not_conform_hrlhlhpdf620s002_hrlhlhpdf804' (345673) panicked at crates/cobaltite-interp/tests/micro_focus_prototypes.rs:1024:9:
+test result: FAILED. 43 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.45s
+error: test failed, to rerun pass `-p cobaltite-interp --test micro_focus_prototypes`
+error: 1 target failed:
+pool-run: sccache: Compile requests 44 Cache hits 36 Cache misses 3 Non-cacheable calls 4 

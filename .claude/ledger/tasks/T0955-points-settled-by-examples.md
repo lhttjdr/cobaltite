@@ -3,6 +3,7 @@ id: T0955
 title: Pro*COBOL and OpenESQL - points which the vendors' examples settle or narrow
 short: 示例定论的 SQL 未定点
 state: blocked
+wait_reason: "第 1 部分已完成，第 2 到 4 部分还没立项"
 priority: high
 owner: procobol-engineer
 sprint: 306

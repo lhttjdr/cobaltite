@@ -1,0 +1,47 @@
+file	where RETRYLOCK is	FILE STATUS, USE	release	READ	ways	today (tried: today1282-run.tsv)	answered by
+relative	between two READ	STATUS	latest	no lock	run, compiled, Java	refused	MDR-600
+relative	behind the READ of a locked record	STATUS	latest	then a free one	run, compiled, Java	refused	MDR-601
+relative	before the READ of a free record, NORETRYLOCK behind it	STATUS	latest	then the locked one	run, compiled, Java	refused	MDR-602
+relative	before the second READ	STATUS	latest	both of the locked record	run, compiled, Java	refused	MDR-603
+relative	either order	STATUS	latest	lock of another run	run, compiled, Java, each beside each	refused	MDR-604
+indexed	between two READ	STATUS	latest	no lock	run, compiled, Java	refused	MDR-600
+indexed	behind the READ of a locked record	STATUS	latest	then a free one	run, compiled, Java	refused	MDR-601
+indexed	before the READ of a free record, NORETRYLOCK behind it	STATUS	latest	then the locked one	run, compiled, Java	refused	MDR-602
+indexed	before the second READ	STATUS	latest	both of the locked record	run, compiled, Java	refused	MDR-603
+indexed	either order	STATUS	latest	lock of another run	run, compiled, Java, each beside each	refused	MDR-604
+record sequential	between two READ	STATUS	latest	no lock	run, compiled, Java	refused	MDR-600
+record sequential	behind the READ of a locked record	STATUS	latest	then a free one	run, compiled, Java	refused	MDR-601
+record sequential	before the READ of a free record, NORETRYLOCK behind it	STATUS	latest	then the locked one	run, compiled, Java	refused	MDR-602
+record sequential	before the second READ	STATUS	latest	both of the locked record	run, compiled, Java	refused	MDR-603
+record sequential	either order	STATUS	latest	lock of another run	run, compiled, Java, each beside each	refused	MDR-604
+record sequential	between two READ, one file	STATUS	latest	no lock	run, compiled, Java	refused	MDR-490
+relative	before the second READ, RM at the top	STATUS and USE	latest	locked	run, compiled, Java	refused	MDR-605
+relative	before START, REWRITE, DELETE	STATUS	latest	none	run, compiled, Java	9/068	MDR-606
+GLOBAL, READ in the contained program	before the contained program; at the top alone	STATUS	latest	locked	run, compiled, Java	9/068; waits	MDR-645
+GLOBAL, READ in the contained program	at the top, NO before the contained program	STATUS	latest	locked	run, compiled, Java	waits	MDR-646
+GLOBAL, READ in the contained program	at the top	STATUS outside; none	VC-2.3	locked	run, compiled, Java	waits; 9/068	MDR-647
+GLOBAL, READ in the contained program	at the top	none	latest	locked	run, compiled, Java	waits	none: without FILE STATUS it waits from 2.3 Update 1 on, MDR-404
+GLOBAL, READ in the contained program	at the top	STATUS and USE outside without GLOBAL	VC-2.3	locked	run, compiled, Java	9/068	MDR-648
+GLOBAL, READ in the contained program	at the top	STATUS and USE GLOBAL outside	VC-2.3	locked	run, compiled, Java	9/068	MDR-648
+GLOBAL, READ in the contained program	at the top	STATUS and USE in the contained program	VC-2.3	locked, there and outside	run, compiled, Java	waits, both	MDR-649
+GLOBAL, READ in the contained program	at the top	STATUS and USE in a program between	VC-2.3	locked	run, compiled, Java	waits	MDR-650
+GLOBAL, READ in the contained program	at the top	RM, STATUS, USE outside	latest	locked	run, compiled, Java	9/068 with USE outside, else waits, as after the change	MDR-651
+GLOBAL, READ in the contained program	at the top	RM, STATUS	latest	locked	run, compiled, Java	9/068 with USE outside, else waits, as after the change	MDR-651
+GLOBAL, READ in the contained program	at the top	RETRYLOCK, STATUS, USE outside	latest	locked	run, compiled, Java	9/068 with USE outside, else waits, as after the change	MDR-651
+GLOBAL, READ in the contained program	at the top	RM, STATUS, USE in the contained program	latest	locked	run, compiled, Java	9/068 with USE outside, else waits, as after the change	MDR-651
+EXTERNAL, two programs	before the second	STATUS in both	latest	no other file	run, compiled, Java	runs	MDR-652
+EXTERNAL, two programs	before the second; for the first alone	STATUS in both	latest	locked by a second file	run, compiled, Java	refused at the CALL	MDR-653
+EXTERNAL, two programs	for both	STATUS in the first alone	latest	locked	run, compiled; Java refuses FILE STATUS in one	waits	MDR-654
+EXTERNAL, two programs	for both	STATUS in the first alone	VC-2.3	locked	run, compiled; Java refuses FILE STATUS in one	refused at the CALL	MDR-654
+EXTERNAL, two programs	none; LOCK MODE differs	STATUS in both	latest	second file	run, compiled, Java	refused at the CALL	MDR-658
+own	before the READ in IF	STATUS	latest	free, locked	run, compiled, Java	refused with two settings	MDR-655
+own	before the READ in a performed paragraph	STATUS	latest	free, locked	run, compiled, Java	refused with two settings	MDR-655
+own	before the READ in a declarative	STATUS	latest	free, locked	run, compiled, Java	refused with two settings	MDR-655
+own	before the READ	STATUS	latest	WITH NO LOCK	run, compiled, Java	as expected	MDR-656
+own	before the READ	STATUS	latest	WITH LOCK	run, compiled, Java	as expected	MDR-656
+own	before the READ	STATUS	latest	WITH WAIT	run, compiled, Java	as expected	MDR-656
+own	before the READ	STATUS	latest	WITH IGNORE LOCK	run, compiled, Java	as expected	MDR-656
+of SORT USING	before the SORT	STATUS	latest	none	run, compiled, Java	sorts	MDR-657
+line sequential	any	any	any	any	run, compiled, Java	no locks	none: record_locks is None, its records cannot be locked (BKFHFHSHAFS003)
+OpenTP1, another process	at the top	STATUS	latest	locked	run	refused	none: RLP-010, asks the same `waits()`
+any	any	any	any	any	check, lint, graph	check told the refusal of mixed READs	none: that refusal goes; what is locked is known only at run time

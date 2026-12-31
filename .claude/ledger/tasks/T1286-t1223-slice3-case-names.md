@@ -2,21 +2,22 @@
 id: T1286
 title: T1223 slice 3: CASE-aware program names
 short: MF CASE：程序名大小写余下部分
-state: doing
+state: ready-to-merge
+batch: 309
 priority: high
 size: S
 estimate_h: 2
 owner: runtime-engineer
 worktree: /home/demo/Workspaces/koopa-rs-t1286
-branch: t1286
+branch: t1150-2
 parent: T1223
 sprint: 306
 depends: [T1223]
 claims: []
-progress: 92
-updated: 2026-12-31 21:05
+progress: 100
+updated: 2027-01-01 01:33
 actual_min: 35
-commits: [1cafaca6b, b396df470, f9eb9279c, 391cfe293, 1bb6a5627]
+commits: [1cafaca6b, b396df470, f9eb9279c, 391cfe293, 1bb6a5627, 5de958b9e]
 kind: code
 phases: [study, design, code, unit]
 ---
@@ -49,6 +50,7 @@ Third slice of T1223 (CASE-aware names): with CASE a program named in another ca
 
 - 2026-12-31 14:43 runtime-engineer: 92%: commit 1bb6a5627 (merge origin/main 391cfe293); targeted tests all green (name_letters 21/21, name_letters_cases 102/102, call_cases selected 22/22, program_address_cases 154/154, rows_and_programs, pga_107 levels, guide 10/10, source_cases PHC-091, dli rows 211-213, sql whenever, java unspecified); docs/rules green locally; proof whole (T1286-code.tsv); precheck running (spot machine lost once at tests after commit/text/check/clippy/rules/results ok).
 
+- 2027-01-01 01:59 runtime-engineer: return 1 answered in 5de958b9e (one commit on batch308, branch t1150-2): CHAIN in the guide tables with an example and test, CALLS-1783 and 1855, list of the statements which find a program by name in design/mf-case-default.md; precheck ok, guide_program_names 12/12, name_letters 22/22
 ## Time
 - 2026-12-31 13:06 → 2026-12-31 13:21 runtime-engineer (15 min)
 - 2026-12-31 13:21 → (open) runtime-engineer
@@ -69,3 +71,4 @@ Code loop stopped on a design error (CALLS-1403 / mf-names-of-programs.md line 1
 - 2026-12-31 13:25 pm: ruling: confirm the correction — CALLS-1403 (CALL "SUB" with quoted PROGRAM-ID "SUB" having two separate storages) runs status 0, shown SUB xxxxyyyy, no UCA067, java yes; design/mf-names-of-programs.md:141 drops the UCA067 clause for CALLS-1403; CALL "sub" (1404) keeps UCA067. Apply in the code commit and continue.
 - 2026-12-31 15:47 pm: blocked: waits for T1223 in main (same places; slice 3 of it).
 - 2026-12-31 16:59 pm: T1223 is through all loops; this goes on when it is in main.
+- 2027-01-01 01:33 pm: seen, at work (stopped 00:35 to 00:50 by the usage limit).

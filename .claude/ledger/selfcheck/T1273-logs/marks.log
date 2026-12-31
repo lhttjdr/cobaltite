@@ -1,0 +1,2 @@
+x_mark: p/x_mark.cbl:23:1: R8 is used, but ACCEPT ... FROM ENVIRONMENT left it undefined, as the environment variable was not there (HRLHLHPDF801)
+x_ext: p/x_ext.cbl:23:1: R8 is used, but ACCEPT ... FROM ENVIRONMENT left it undefined, as the environment variable was not there (HRLHLHPDF801)

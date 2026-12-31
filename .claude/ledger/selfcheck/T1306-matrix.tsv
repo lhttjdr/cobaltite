@@ -83,3 +83,8 @@ all	upper layer: the error corrected later	any	analyze --base	GRI-066
 all	upper layer: program missing now, whole in the base (kept)	any	analyze --base	GRI-060: its inclusions stand behind the error
 all	upper layer: --whole-callers, relinked	any	analyze --base	none: the unit file and entry are those of a reused unit (GRI-064)
 all	upper layer: refused source	any	analyze --base	none: nothing was read (errors), design The list in the manifest
+each and REPLACE	node, block, block without END-EXEC, skipped text, comment-entry, behind an error, no tree	Pro*COBOL, IBM, Micro Focus	expand = false	GRI-032, 033, 038, 045, 046, 047, 055, 056, 057, 058
+each	the same	Pro*COBOL, OpenESQL, Db2	with preprocessing	GRI-030, 033 to 037, 039 to 043, 047, 057, 060, 062
+COPY, INCLUDE	before the first unit, between two, behind the last; before a program, function, class, nested program	found and missing	both	GRI-050, 052, 053, 054
+COPY	comment-entry	IBM, Micro Focus	both	GRI-039, 058
+any	found by the search, in no place of the tree	any	both	GRI-048

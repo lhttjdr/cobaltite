@@ -183,3 +183,30 @@ One line each: class (A now, B next batch, C later; README "Convergence"), date,
 - 2026-12-31 T1277: IBM --strict check does not report REDEFINES of an item with OCCURS nor of a level 01 in the FILE SECTION (6.4 LR p. 225).
 - 2026-12-31 T1268: DISPLAY ... WITH PROMPT CHARACTER IS B (Micro Focus) is open, as picture HRLHLHPDF822IMG does not draw it; but the general rules of HRLHLHPDF80D speak of "the options available as screen description clauses" in the WITH phrase, and PROMPT is one (HRLHLHPDF50N). So `read` may have a page. Open is safe; with the next task on places of names.
 - 2026-12-31 T1178: STR-351, 352 with --preprocess do not check the words of the preprocessing report which the rows mention.
+- 2026-12-31 T1334: GC sequential REWRITE with a changed prime key, none taken: cobc 00 and the key changes, we 21 (FILES-1504, defect row).
+- 2026-12-31 T1336: GC after CANCEL and in an INITIAL program cobc keeps the record area, run and Java start it with x"00".
+- 2026-12-31 T1291: Java ends at DISPLAY of a number whose group was given bytes that are no digits; run shows them (MDN-086).
+- 2026-12-31 T1265: Micro Focus, UNIX: sub.cbl with NOCASE and without PROGRAM-ID, CALL "sub" from a file with CASE: by prcall (Server Express 2.0, the file name) it should be found; today the phrase of ON EXCEPTION is done (CALLS-1972).
+- 2026-12-31 T1314: cobaltite sql --all prints 'ended with an error' for ALLOCATE, SET and GET DESCRIPTOR although they succeed.
+- 2027-01-01 T1272: SPZERO does not reach report SOURCE: spaces in 9(4) stop with error 163.
+- 2027-01-01 T1272: older docs and rows cite GUID-04C1CFF2 for the cut of TRUNC"ACU"; the page is qeb1742953133537 (VC 12.0 en).
+- 2027-01-01 T1331: MIF-073: with `platform = unix`, `>>DEFINE __unix AS PARAMETER` without a value still counts as defined (wrong branch, silent, Micro Focus).
+- 2027-01-01 T1273: Java INITIALIZE of a group puts x"00" into an index data item; run and compiled leave it alone: the file gets other bytes, and with HOSTFD Java goes on where they stop (CHK-240). Wrong result, Java. -> T1389
+- 2027-01-01 T1150: `open_capitals` always gives None: `Reading`, `settled` and `CallLetters` are dead code; clean up after 309.
+- 2027-01-01 T1385: Java, `PERFORM VARYING I ... AFTER J FROM E(I)` with I outside the table while the outer condition holds: run stops at the subscript, Java goes on if the items are used only in the loop, else stops with other words. On main too. -> T1392
+- 2027-01-01 T1268: COV-016 (more than half of the programs compared) stands at 54.4 %: a further test file which only parses thousands of programs turns it red. Better measure needed before that.
+- 2027-01-01 T1265: Java, `CANCEL "NEW"` by a literal file name (NEW.cbl with PROGRAM-ID OTHER, not yet back): run and compiled stop with "OTHER is cancelled before it came back", Java goes on; by an item Java stops too. `cancelled_by`, java/src/calls.rs:391. Older.
+- 2027-01-01 T1279: a file assigned to `stdin` with FILE STATUS which cannot be read: run and compiled end, Java seems to set a status and go on (by reading, not tried). Older.
+- 2027-01-01 docs check 309: docs/using/calls.md on `E(5 / J)` (T1125): compiled GnuCOBOL ADD may differ (CHK-057); needs a run before the sentence is narrowed.
+- 2027-01-01 docs check 309: UCA082 keeps its long name `unquoted-program-id-with-case-mf` though it is only about SET TO ENTRY and ADDRESS OF PROGRAM now: decided by the PM, not renamed (settings of users name it).
+- 2027-01-01 T1178: RM/COBOL: a clause made by REPLACE or COPY REPLACING behind a debugging line: check calls the entry a certain error without a word about the debugging line (run refuses it too). Belongs to the RM/COBOL work on debugging lines (design/program-structure.md, "not done yet").
+- 2027-01-01 T1385: an expression in FROM or BY of PERFORM VARYING (`FROM I + 1`) is taken for MF and IBM without a word, though every page has only a literal, an identifier or an index-name (cobc 3.2 refuses it). Accepted extension without a page: say it in strict mode and in the guide, or register it (what runs keeps running).
+- 2027-01-01 T1306: the whole analysis of a program with 80 INCLUDEs and 48,000 items takes 22 to 33 s (before the change too): find where the time goes; the indexer of the user meets it.
+- 2027-01-01 T1207: the way out in the messages of crates/cobaltite-ir/src/hostfd.rs:436 and nested.rs:200 (`--unspecified A=... B=... C=...`) does not work: the option takes one value each time. Misleading message, Micro Focus: small, next task that touches either file, otherwise its own.
+- 2027-01-01 T1228: ACCEPT at a position shows undefined bytes (told in the guide).
+- 2027-01-01 T1391: Micro Focus CHAIN with `PROCEDURE DIVISION USING P Q`, Q redefining P: runs and gives each its own value; a CALL which gives two storages to such parameters is UCA067. No page looked up, no row.
+- 2027-01-01 T1268 (author): a MOVE before a `%write` item of a user's grammar still reaches the read behind it; LENGTH OF E(I) in managed arguments counts as a read of E (the old code too).
+- 2027-01-01 T1350 (study): IBM, RETURN-CODE is not reset at entry of a RECURSIVE program (LR 6.4 p. 46).
+- 2027-01-01 T1338 (designer): Micro Focus, `OI + CALLER (ZX)` with OI in the data of a class object, where the called program enters another method by INVOKE: 16 or 15 by the order, no word (selfcheck/T1338-logs/programs/ob_calls*.cbl). With T1346 or T1399, the same rule.
+- 2027-01-01 T1338 (designer): an EXTERNAL record described again in a contained unit counts as other storage in `can_share`; solved for functions in T1338, the other callers in held.rs not looked at. The coder of T1338 looks at them.
+- 2027-01-01 T1338 (designer): CALL ... AS BY CONTENT with DEPENDING ON to a JUSTIFIED parameter as long as the least length shows the first characters whatever the count is.

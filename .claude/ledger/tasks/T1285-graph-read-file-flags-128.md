@@ -3,6 +3,7 @@ id: T1285
 title: "Graph: CBL_READ_FILE with the literal flags 128 does not write the buffer"
 short: "流程图：标志 128 的 CBL_READ_FILE 被当成写了缓冲区"
 state: blocked
+wait_reason: "设计已通过，写代码要等 T1268 随 309 推送"
 priority: high
 size: S
 estimate_h: 1

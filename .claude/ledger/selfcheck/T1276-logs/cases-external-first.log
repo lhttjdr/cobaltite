@@ -1,0 +1,68 @@
+pool-run: waiting, place 9: 2 machines full, 1 machine held for b308; before it: t1268-2, t1178, t1297-1a, t1316, t1279, t1318-on308, t1125-3, t1314
+pool-run: waiting, place 8: 2 machines full, 1 machine held for b308; before it: t1268-2, t1297-1a, t1316, t1279, t1318-on308, t1125-3, t1314
+pool-run: waiting, place 8: 1 machine ending too soon for a run of 20 minutes, 1 machine full, 1 machine held for b308; before it: t1268-2, t1297-1a, t1316, t1279, t1318-on308, t1125-3, t1314
+pool-run: waiting, place 7: 1 machine ending too soon for a run of 20 minutes, 1 machine full, 1 machine held for b308; before it: t1297-1a, t1316, t1279, t1318-on308, t1125-3, t1314
+pool-run: waiting, place 6: 1 machine ending too soon for a run of 20 minutes, 1 machine full, 1 machine held for b308; before it: t1316, t1279, t1318-on308, t1125-3, t1314
+pool-run: waiting, place 5: 1 machine ending too soon for a run of 20 minutes, 1 machine full, 1 machine held for b308; before it: t1316, t1279, t1318-on308, t1314
+pool-run: waiting, place 4: 1 machine ending too soon for a run of 20 minutes, 1 machine full, 1 machine held for b308; before it: t1279, t1318-on308, t1314
+pool-run: waiting, place 4: 1 machine ending too soon for a run of 20 minutes, 1 machine full, 1 machine held for b308, 1 machine starting; before it: t1279, t1318-on308, t1314
+pool-run: waiting, place 3: 1 machine ending too soon for a run of 20 minutes, 1 machine full, 1 machine held for b308, 1 machine starting; before it: t1318-on308, t1314
+pool-run: waiting, place 4: 1 machine full, 1 machine held for b308, 1 machine starting, 1 machine without an answer; before it: b308, t1318-on308, t1314
+pool-run: waiting, place 3: 1 machine full, 1 machine held for b308, 1 machine starting, 1 machine without an answer; before it: b308, t1314
+pool-run: waiting, place 1: 1 machine full, 1 machine held for b308, 1 machine without a free place, 1 machine without an answer
+pool-run: waiting, place 3: 1 machine full, 1 machine held for b308, 1 machine without an answer; before it: b308, t1314
+pool-run: waiting, place 3: 1 machine full, 1 machine held for b308; before it: b308, t1314
+pool-run: waiting, place 3: 1 machine full, 1 machine without an answer; before it: b308, t1314
+pool-run: waiting, place 3: 1 machine full, 1 machine starting, 1 machine without an answer; before it: b308, t1314
+pool-run: waiting, place 3: 1 machine full, 1 machine starting; before it: b308, t1314
+pool-run: no place for a run on any machine; waiting
+pool-run: running now
+pool-run: took i-0aba33eb7d78b652b (2 other runs there)
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 15.60s
+  Executable tests/call_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/1c60ec1b02eda486/out/call_cases-1c60ec1b02eda486)
+    Finished `test` profile [optimized] target(s) in 0.24s
+     Running tests/call_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/1c60ec1b02eda486/out/call_cases-1c60ec1b02eda486)
+
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 0.44s
+11 of 346 cases (COBALTITE_CASES)
+test shared_storage_cases ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 15 filtered out; finished in 17.68s
+
+    Finished `test` profile [optimized] target(s) in 0.14s
+     Running tests/design_cases.rs (/home/ubuntu/t/debug/build/cobaltite-rules/717b02df795f241d/out/design_cases-717b02df795f241d)
+
+running 5 tests
+test faults_of_a_design_page_are_found ... ok
+test faults_of_a_case_table_are_found ... ok
+test defects_of_host_variables_have_their_programs ... ok
+test design_pages_name_what_is_there_and_no_tasks ... ok
+test case_tables_name_tests_which_are_there ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.81s
+
+     Running tests/docs_contents.rs (/home/ubuntu/t/debug/build/cobaltite-rules/15b10a21415a821e/out/docs_contents-15b10a21415a821e)
+
+running 3 tests
+test every_doc_opens_with_a_related_line ... ok
+test parts_count_through_their_index ... ok
+test every_doc_is_in_the_contents_and_every_entry_exists ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.27s
+
+     Running tests/manual_pages.rs (/home/ubuntu/t/debug/build/cobaltite-rules/80960a400e589b81/out/manual_pages-80960a400e589b81)
+
+running 3 tests
+test ids_of_pages_in_other_forms ... ok
+test ids_of_pages ... ok
+test cited_pages_are_tested ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.75s
+
+RUN other
+What the program does may depend on rules which are only assumed: run.program-names
+JAVA other
+pool-run: sccache: Compile requests 1 Cache hits 0 Cache misses 0 Non-cacheable calls 1 
+exit 0

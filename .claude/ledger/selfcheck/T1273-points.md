@@ -11,3 +11,16 @@ P10 Causes: is it said for each of `Read`, `Opened`, `Rest`, `Accept`, `Locked`,
 P11 Valid, no warning: the rest filled by MOVE, INITIALIZE, STRING, ACCEPT, FDCLEAR or a called program, MF without HOSTFD, `mf_stale` (D1), and `mf_host_spaces`: a row each or the reason.
 P12 ID: is the new ID in `semantics/ids.rs`, the `debug_assert` of `cli/run.rs:297`, `docs/using/json.md` in en, zh, ja, and shown by `run --json` and `test` with the position of the WRITE?
 P13 Remedy: was the advice of the guide tried as written, also where RECORD CONTAINS leaves the program no name for the bytes (FILES-1129)? Does the row of FILES-1129 have `told`, and does the guide say which files are not looked at (EXTERNAL, GLOBAL)?
+P14 (design-reviewer, 2027-01-01) Only bytes which no NAME reaches are left over; a named item without a value stops. `left_over` is made of what `initial` passes over, and that takes named items too: an index data item, an item which redefines and is longer than the first one, an IBM pointer or object reference, an item with CONSTANT. Today `ix.cbl` (IX USAGE INDEX, `SET IX` would give it a value) and `red.cbl` (A X(2), B REDEFINES A X(6), C) stop at the WRITE; by the design they go on, and the line says "in its FILLER", which is not true. `ini.cbl`: INITIALIZE R does not fill IX either: a row says what happens. Programs: ~/.cobaltite/scratch-moved/T1273-rev. A row each; nam.cbl (FILLER under a named group, told) has to be decided in a sentence.
+
+For the code (no return):
+- The rows of IBM (CHK-193, 215, 222) say "as the page expects such bytes": that page is Micro Focus's (HRLHLHPDFC0E); for IBM it is our decision, p. 429 says undefined.
+- The page speaks of files with fixed-length records and of redefined areas; it says nothing of FILLER.
+- CHK-236 rests on this branch: main's Java wrote the own length there, so the model could not show it. Run it first in the three ways.
+- Slack bytes have no name and are no FILLER: the text of the warning should hold for them too.
+- Round 2 (35b8655983), P14 answered. CHK-240 (b) and CHK-243 (IBM, INITIALIZE R and REWRITE with an index data item or a pointer: stops) rest on T1228, not on this rule. If the PM decides that they keep running, these two rows, their line in "Who is affected" and the text ("where no item of it has a name") change with it.
+- Round 3 (0b93facde6), P16 answered: the flag covers what main forgot at `Fill` (marks of READ and ACCEPT in the whole item) and nothing else. For the code:
+  - `Marks::first` is a look too (`library.rs:74` of run, `undefined.rs:212` compiled; `known_at` of the MQI in t1228): the page names `check_as`, `take` and `left_by_read` only. A flagged mark must not end a routine or cut what it reads; one program with a library routine on a record after INITIALIZE.
+  - `Taken` in run, compiled and Java carries the flag; CHK-249 (W) fails without it.
+  - After a MOVE or RELEASE FROM the line says "W is used, and INITIALIZE left bytes in it": INITIALIZE was of R. Better "bytes which INITIALIZE left as they were".
+  - CHK-190 to 192, `other-results.md` and "Affected" of T1228 on its branch still say "stops": they change with this code, before T1228 goes into a delivery.

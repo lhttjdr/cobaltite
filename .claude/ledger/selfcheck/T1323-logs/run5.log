@@ -1,0 +1,100 @@
+pool-run: took i-0ef38328fb203593d: it ran there last, and it is at most half full: load 39 of 96, 2 runs
+   Compiling cobaltite-parser v0.1.0 (/home/ubuntu/src/crates/cobaltite-parser)
+   Compiling cobaltite-semantics v0.1.0 (/home/ubuntu/src/crates/cobaltite-semantics)
+   Compiling cobaltite-ir v0.1.0 (/home/ubuntu/src/crates/cobaltite-ir)
+   Compiling cobaltite-graph v0.1.0 (/home/ubuntu/src/crates/cobaltite-graph)
+   Compiling cobaltite-lint v0.1.0 (/home/ubuntu/src/crates/cobaltite-lint)
+   Compiling cobaltite-backend v0.1.0 (/home/ubuntu/src/crates/cobaltite-backend)
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+   Compiling cobaltite-llvm v0.1.0 (/home/ubuntu/src/crates/cobaltite-llvm)
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 14.84s
+  Executable tests/conditions.rs (/home/ubuntu/t/debug/build/cobaltite-cli/6c7d472b084f276c/out/conditions-6c7d472b084f276c)
+  Executable tests/guide_replace.rs (/home/ubuntu/t/debug/build/cobaltite-cli/2850bb54960d65f6/out/guide_replace-2850bb54960d65f6)
+    Finished `test` profile [optimized] target(s) in 0.11s
+     Running tests/conditions.rs (/home/ubuntu/t/debug/build/cobaltite-cli/6c7d472b084f276c/out/conditions-6c7d472b084f276c)
+
+running 15 tests
+test a_condition_not_worked_out_is_refused_in_other_dialects ... ok
+test a_block_behind_a_replace_on_its_line_rpl_074 ... ok
+test the_text_of_display_hrlhlhcomp0k ... ok
+test else_and_end_without_if_are_ignored_ngz1742953186086 ... ok
+test parts_of_words_with_colons_of_rm ... ok
+test a_hexadecimal_literal_with_spaces_hrlhlhcpro01u070 ... ok
+test a_second_else_usr011_hrlhlhcomp0l ... ok
+test a_boolean_condition_by_release_yg_klqcp4_rj44fxtt1gug ... ok
+test parts_of_a_block_hrlhlhcomp0m_guid_fa468bc8_guid_6af0f900 ... ok
+test check_tells_what_run_refuses ... ok
+test an_odd_hexadecimal_literal_hrlhlhclanu014f001_icfmdn2pcnidsx2dqfx_6w ... ok
+test text_words_of_gnucobol_and_ibm_measured ... ok
+test a_quotient_which_is_no_integer_usr014_guid_1b6133f8 ... ok
+test check_and_graph_of_what_stands_behind_a_statement_hrlhlhcomp03 ... ok
+test where_replace_ends_by_dialect_hrlhlhcomp03 ... ok
+
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.88s
+
+     Running tests/guide_replace.rs (/home/ubuntu/t/debug/build/cobaltite-cli/2850bb54960d65f6/out/guide_replace-2850bb54960d65f6)
+
+running 15 tests
+test replace_goes_on_after_a_nested_program_hrlhlhcomp03 ... ok
+test a_tag_between_colons_hrlhlhclanu904 ... ok
+test what_replace_changes_hrlhlhcomp03_hrlhlhglos01_hrlhlhcpro01u070 ... ok
+test replace_ends_at_end_program_within_a_line_hrlhlhcomp03 ... ok
+test copy_in_a_comment_entry_with_osvs_hrlhlhcomp02 ... ok
+test signs_of_a_word_hrlhlhclanu005_maifin4xy6ipjgwv_m5oza ... ok
+test replace_in_exec_sql_usr013_guid_0499c071_hrpprhprep0f ... ok
+test a_comma_alone_is_refused_hrlhlhcomp03 ... ok
+test a_part_of_a_tag_hrlhlhclanu904_hrlhlhcomp03 ... ok
+test where_replace_ends_by_dialect_hrlhlhcomp03 ... ok
+test a_long_line_of_free_format_is_refused_hrlhlhintr01u008 ... ok
+test replace_in_the_entry_of_a_host_variable_usr013_guid_0499c071 ... ok
+test lengths_hrlhlhcomp03_hrlhlhintr01u008 ... ok
+test forms_refused_hrlhlhcomp02_hrlhlhcomp03_hrlhlhcpro01u070_hrlhlhintr01u008 ... ok
+test underscores_in_other_dialects_measured ... ok
+
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.34s
+
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 2.85s
+  Executable tests/source_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/e20bf5fd32870e3d/out/source_cases-e20bf5fd32870e3d)
+    Finished `test` profile [optimized] target(s) in 0.19s
+     Running tests/source_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/e20bf5fd32870e3d/out/source_cases-e20bf5fd32870e3d)
+
+running 1 test
+4 of 926 cases (COBALTITE_CASES)
+test source_cases ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 17 filtered out; finished in 0.14s
+
+    Finished `test` profile [optimized] target(s) in 0.15s
+     Running tests/design_cases.rs (/home/ubuntu/t/debug/build/cobaltite-rules/717b02df795f241d/out/design_cases-717b02df795f241d)
+
+running 5 tests
+test faults_of_a_design_page_are_found ... ok
+test faults_of_a_case_table_are_found ... ok
+test defects_of_host_variables_have_their_programs ... ok
+test design_pages_name_what_is_there_and_no_tasks ... ok
+test case_tables_name_tests_which_are_there ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.23s
+
+     Running tests/docs_contents.rs (/home/ubuntu/t/debug/build/cobaltite-rules/15b10a21415a821e/out/docs_contents-15b10a21415a821e)
+
+running 3 tests
+test every_doc_opens_with_a_related_line ... ok
+test parts_count_through_their_index ... ok
+test every_doc_is_in_the_contents_and_every_entry_exists ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.44s
+
+     Running tests/manual_pages.rs (/home/ubuntu/t/debug/build/cobaltite-rules/80960a400e589b81/out/manual_pages-80960a400e589b81)
+
+running 3 tests
+test ids_of_pages_in_other_forms ... ok
+test ids_of_pages ... ok
+test cited_pages_are_tested ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.53s
+
+pool-run: sccache: Compile requests 14 Cache hits 10 Cache misses 0 Non-cacheable calls 4 

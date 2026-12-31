@@ -1,0 +1,58 @@
+pool-run: took i-020bc103dc1d38239: emptiest of 1: load 14 of 96, 4 runs
+    Finished `dev` profile [optimized] target(s) in 0.18s
+=== check pl_link
+=== check pl_file
+=== check pl_ext
+=== check pl_glob
+=== check pl_local
+=== check pl_samearea
+=== check gr_ok
+=== check gr_fornum
+"id":"check.functions.argument"
+"severity":"error"
+"text":"H is described as a group, and the parameter P of NUM4 as PIC 9(4): where one of the two is a group, the other has to be a group or an elementary alphanumeric item (HRLHLHPDF620S002); MOVE it to an item described as the parameter, and give that"
+"id":"DAT001"
+"severity":"info"
+"text":"Z is given a value, but it is never used"
+=== check gr_short
+"id":"check.functions.argument"
+"severity":"error"
+"text":"H has 10 bytes, fewer than the 12 of the parameter G of TWELVE: where one of the two is a group, the parameter has as many character positions as the argument, or fewer (HRLHLHPDF620S002); MOVE it to an item described as the parameter, and give that"
+"id":"DAT001"
+"severity":"info"
+"text":"V5 is given a value, but it is never used"
+=== check os_ten
+"id":"check.unsupported.feature"
+"severity":"warning"
+"text":"not supported yet: the function TEN with O as argument, as it is not known before the run whether it is at least as long as the parameter G (HRLHLHPDF620S002); MOVE it to an item described as the parameter, and give that"
+"id":"run.program.not-executable"
+"severity":"error"
+"text":"not supported yet: the function TEN with O as argument, as it is not known before the run whether it is at least as long as the parameter G (HRLHLHPDF620S002); MOVE it to an item described as the parameter, and give that"
+=== check od_ten
+=== check gp_odo
+"id":"check.unsupported.feature"
+"severity":"warning"
+"text":"not supported yet: the function BAD with G, which is a group with OCCURS DEPENDING ON; describe the parameter as a number, as PIC X or as a group in LINKAGE"
+"id":"run.program.not-executable"
+"severity":"error"
+"text":"not supported yet: the function BAD with G, which is a group with OCCURS DEPENDING ON; describe the parameter as a number, as PIC X or as a group in LINKAGE"
+=== check rc_ext
+"id":"run.program.not-executable"
+"severity":"error"
+"text":"not supported yet: the function CHANGE can change the operand E beside it; MOVE its result to an item in a statement before, and use the item"
+=== check ot_block
+"id":"DAT001"
+"severity":"info"
+"text":"Z is given a value, but it is never used"
+"id":"check.unsupported.feature"
+"severity":"warning"
+"text":"not supported yet: the function CHBL with BL as argument, which is declared in the procedure division; MOVE it to an item of WORKING-STORAGE, and give that"
+"id":"run.program.not-executable"
+"severity":"error"
+"text":"not supported yet: the function CHBL with BL as argument, which is declared in the procedure division; MOVE it to an item of WORKING-STORAGE, and give that"
+=== graph pl_link
+172 g.out
+=== graph gr_ok
+172 g.out
+--format is not for analyze, which reads the sources as the cobaltite.toml of the project tells: give it there, and the folder with --project (the current one by default).
+pool-run: sccache: Compile requests 0 Cache hits 0 Cache misses 0 Non-cacheable calls 0 

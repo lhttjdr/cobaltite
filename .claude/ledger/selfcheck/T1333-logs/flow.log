@@ -1,0 +1,13 @@
+RM:  / 
+MF:  / 
+PROGRAM C
+  M
+    performs P1
+    goes to P1
+  P1
+    goes to P3
+    falls through to P2
+  P2
+    can end the program
+  P3
+    can end the program

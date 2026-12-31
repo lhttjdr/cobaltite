@@ -64,3 +64,54 @@ NI0: run N .-.0.0.5| java: NI0.cbl:9:12: not supported in Java: DISPLAY of N by 
 NI1: run N .-.0.0.5| java: NI1.cbl:9:12: not supported in Java: N, a number with USAGE NATIONAL
 NM0: run N .-.0.0.5| java: NM0.cbl:10:12: not supported in Java: DISPLAY of N by the rule run.display-numbers = "micro-focus"
 NM1: run N .-.0.0.5| java: NM1.cbl:10:12: not supported in Java: DISPLAY of N by the rule run.display-numbers = "micro-focus"
+-- return of 23:23, a separate sign which is none (m: no dialect, s SEP, r ROCKET, c COMPAT, i IBM SEP, j IBM COMPAT, h Hitachi; l LEADING, t TRAILING). "java" is that of main; for h it is as-stored
+== ml MF SIGN LEADING SEPARATE
+run   3: BEFORE~/home/demo/.cobaltite/scratch-moved/T1334/des/sg/ml.cbl:10:12: N does not have a valid number in it, but X"20303132" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)
+java  0: BEFORE~+012|~AFTER
+rule  3: BEFORE~sg/ml.cbl:10:12: ' 012' is not a number (error 163, COBRT163: the characters of a numeric item do not agree with its picture)
+== sl MF SIGN LEADING SEPARATE
+run   3: BEFORE~/home/demo/.cobaltite/scratch-moved/T1334/des/sg/sl.cbl:12:12: N does not have a valid number in it, but X"20303132" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)
+rule  3: BEFORE~sg/rl.cbl:12:12: ' 012' is not a number (error 163, COBRT163: the characters of a numeric item do not agree with its picture)
+== rl MF SIGN LEADING SEPARATE
+run   3: BEFORE~/home/demo/.cobaltite/scratch-moved/T1334/des/sg/rl.cbl:12:12: N does not have a valid number in it, but X"20303132" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)
+java  0: BEFORE~+012|~AFTER
+rule  3: BEFORE~sg/rl.cbl:12:12: ' 012' is not a number (error 163, COBRT163: the characters of a numeric item do not agree with its picture)
+== cl MF SIGN LEADING SEPARATE
+run   0: BEFORE~ 012|~AFTER
+java  0: BEFORE~ 012|~AFTER
+== il IBM SIGN LEADING SEPARATE
+run   3: BEFORE~/home/demo/.cobaltite/scratch-moved/T1334/des/sg/il.cbl:11:12: N does not have a valid number in it, but X"20303132"
+rule  3: BEFORE~sg/jl.cbl:11:12: ' 012' is not a number
+== jl IBM SIGN LEADING SEPARATE
+run   0: BEFORE~ 012|~AFTER
+java  0: BEFORE~ 012|~AFTER
+== hl HITACHI SIGN LEADING SEPARATE
+run   3: BEFORE~/home/demo/.cobaltite/scratch-moved/T1334/des/sg/hl.cbl:10:12: N does not have a valid number in it, but X"20303132"
+java  0: BEFORE~ 012|~AFTER
+rule  3: BEFORE~sg/hl.cbl:10:12: ' 012' is not a number
+== mt MF SIGN TRAILING SEPARATE
+run   3: BEFORE~/home/demo/.cobaltite/scratch-moved/T1334/des/sg/mt.cbl:10:12: N does not have a valid number in it, but X"30313220" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)
+java  0: BEFORE~012+|~AFTER
+rule  3: BEFORE~sg/mt.cbl:10:12: '012 ' is not a number (error 163, COBRT163: the characters of a numeric item do not agree with its picture)
+== st MF SIGN TRAILING SEPARATE
+run   1: /home/demo/.cobaltite/scratch-moved/T1334/des/sg/st.cbl:12:20: not supported: DISPLAY of N, which has SIGN TRAILING SEPARATE, with DISPSIGN"SEP": the page has the sign always in front (GUID-D16C5A95), and the Cumulative Changes of
+rule  3: BEFORE~sg/rt.cbl:12:12: '012 ' is not a number (error 163, COBRT163: the characters of a numeric item do not agree with its picture)
+== rt MF SIGN TRAILING SEPARATE
+run   3: BEFORE~/home/demo/.cobaltite/scratch-moved/T1334/des/sg/rt.cbl:12:12: N does not have a valid number in it, but X"30313220" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)
+java  0: BEFORE~012+|~AFTER
+rule  3: BEFORE~sg/rt.cbl:12:12: '012 ' is not a number (error 163, COBRT163: the characters of a numeric item do not agree with its picture)
+== ct MF SIGN TRAILING SEPARATE
+run   0: BEFORE~012 |~AFTER
+java  0: BEFORE~012 |~AFTER
+== it IBM SIGN TRAILING SEPARATE
+run   3: BEFORE~/home/demo/.cobaltite/scratch-moved/T1334/des/sg/it.cbl:11:12: N does not have a valid number in it, but X"30313220"
+rule  3: BEFORE~sg/jt.cbl:11:12: '012 ' is not a number
+== jt IBM SIGN TRAILING SEPARATE
+run   0: BEFORE~012 |~AFTER
+java  0: BEFORE~012 |~AFTER
+== ht HITACHI SIGN TRAILING SEPARATE
+run   3: BEFORE~/home/demo/.cobaltite/scratch-moved/T1334/des/sg/ht.cbl:10:12: N does not have a valid number in it, but X"30313220"
+java  0: BEFORE~012 |~AFTER
+rule  3: BEFORE~sg/ht.cbl:10:12: '012 ' is not a number
+remedy IF N NUMERIC DISPLAY N ELSE DISPLAY 'NONE' END-IF | run 0: BEFORE~NONE~AFTER | rule 0: BEFORE~NONE~AFTER
+remedy MOVE 12 TO N DISPLAY N | run 0: BEFORE~+012~AFTER | rule 0: BEFORE~+012~AFTER

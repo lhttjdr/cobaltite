@@ -2,20 +2,21 @@
 id: T1156
 title: One answer for shared storage: slices 3 to 8 of design/shared-storage.md
 short: 根源：重叠判断统一（其余步骤）
-state: doing
+state: merge-queue
+batch: 309
 priority: high
 size: S
 estimate_h: 5
-actual_min: 203
+actual_min: 228
 owner: runtime-engineer
 worktree: /home/demo/Workspaces/koopa-rs-t1156
 branch: t1156
 sprint: 306
 depends: [T1127, T1126]
 claims: []
-progress: 60
+progress: 100
 started: 2026-12-31 05:57
-updated: 2026-12-31 20:52
+updated: 2026-12-31 23:44
 kind: code
 phases: [study, design, code, unit]
 ---
@@ -42,7 +43,14 @@ Design passes with T1127. Slice 3 Java READ INTO of a GLOBAL record (SHS-021, 02
 
 - 2026-12-31 22:53 runtime-engineer: round 2 of 2b1 on delivery 307: 2a4ef32473, 37bc2e1e7d. Hitachi by the standard (HIT-363, guide); Changed-results names 155 programs; 13 controls built and red (code-controls.log); 4 programs with CICS and SQL in compile/. Old tip kept as branch t1156-round1.
 
+- 2027-01-01 01:13 runtime-engineer: fault of 309 (case 392) corrected on t1156-java, b0a58fab0a, from 88bceb1b8a: rows SHS-228, 229; Java alone.
+- 2027-01-01 01:14 rules-reviewer: b0a58fab0a (t1156-java, delivery 309) PASS, by reading: each hidden number of SET is looked at before its variable, later receivers at their turn; what has P or more than 18 digits without a type is still refused. held.rs:192 is_held_item counts for MOVE, ADD, STRING too (order of looks alone): their Java suites belong to the test.
+
+- 2027-01-01 01:52 runtime-engineer: join correction for 309 on t1156-chk, 2381e62fe0 from 131bec4a39: CHK-139, 140, 143a, 143b, 145 by the page (IBM, SET of pointers). No code.
+
 ## Time
+- 2027-01-01 01:42 → 01:52 runtime-engineer (CHK cases of 309, 10 min)
+- 2027-01-01 00:58 → 01:13 runtime-engineer (Java, case 392; 15 min)
 - 2026-12-31 21:03 → 22:53 runtime-engineer (code 2b1, return 1, 110 min, about half of it waiting for the pool)
 - 2026-12-31 19:42 → 20:49 runtime-engineer (code 2b1, 67 min)
 - 2026-12-31 19:39 → 19:41 internal-designer (return 3)
@@ -66,3 +74,4 @@ Slice 2b1 (code; 2a4ef32473, 37bc2e1e7d on t1156):
 - 2026-12-30 10:48 pm: takes over the rules 2a (INSPECT of MF and IBM), 2b (SET), 2c (INSPECT of GnuCOBOL with LEADING) of design/shared-storage.md from T1127.
 - 2026-12-30 pm: takes the GnuCOBOL rule of LEADING from studies/T1085.md (never missed in 5470 cases of fixed shape); SHS-096, 097 may lose their refusal.
 - 2026-12-31 13:05 pm: wake.py: umbrella; slice 2a (T1287) passed and in next; remaining slices 2b/3: PM to create tasks.
+- 2026-12-31 23:44 pm: unit passed; slice 2b2 is T1380; goes with delivery 309.

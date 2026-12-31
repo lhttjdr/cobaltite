@@ -1,0 +1,74 @@
+# The rule built by hand into the Java which main's binary made (des/model.py): Cobol, CobolFile, KeyedFile, the calls of checking. Row = program without w: w209 is CHK-209; w235 is CHK-234, w239 the FILLER under an item which redefines (CHK-235 is now n_redg and n_redf, below), w238 CHK-237, w193 CHK-193. Text shortened.
+w209|0|end|warning: M writes bytes without a value to the file F (reached 2 times)|f.dat:b'BB      BB      '
+w210|0|end|warning: M writes bytes without a value to the file F (reached 1 times)|f.dat:b'BB      '
+w211|0|end|warning: M writes bytes without a value to the file F (reached 1 times)|f.dat:b'\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00@\x08BB        '
+w212|0|end|warning: M writes bytes without a value to the file F (reached 1 times)|f.dat:b'\x08\x00\x00\x00\x00\x00\x00\x00abcd    '
+w213a|0|end|warning: M writes bytes without a value to the file F (reached 1 times)|f.dat:b'\x08\x00\x00\x00\x00\x00\x00\x00BB      '
+w213b|0|end|warning: M writes bytes without a value to the file F (reached 1 times)|f.dat:b'\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x04\x00BB      '
+w214a|not translated|rted in Java: the arguments, the command line and the values of environment variables (ACCEPT FROM ARGUMENT-VALUE, ENVIRONMENT and the like)
+w214b|not translated|rted in Java: the arguments, the command line and the values of environment variables (ACCEPT FROM ARGUMENT-VALUE, ENVIRONMENT and the like)
+w215|0|end|warning: M writes bytes without a value to the file F (reached 1 times)|FDD:b'\x08\x00\x00\x00\x00\x00\x00\x00abcd    '
+w216|0|44 00 end||FDD:b'\x00\x08\x00\x00abcd\x00\x08\x00\x00    '
+w217|0|48 00 end||f.dat:b'11112222'
+w218|0|inv 22 end||f.dat:b'\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x04\x00BB      '
+w219|0|end|warning: M writes bytes without a value to the file F (reached 2 times)|f.dat:b'\x00\x00abcd    \x08\x00\x00\x00\x00\x00\x00\x00BB      '
+w220|0||warning: M writes bytes without a value to the file F (reached 1 times)~warning: Subp writes bytes without a value to the file F (reached 1 times)|f.dat:b'BB      BB      '
+w221|0|end|warning: M writes bytes without a value to the file F (reached 2 times)|f.dat:b'BB      BB      '
+w222a|0|end|warning: M writes bytes without a value to the file G (reached 1 times)|FDD:b'\x00\x08\x00\x00abcd' GDD:b'\x00\x0c\x00\x00abcd    '
+w222b|0|end|warning: M writes bytes without a value to the file G (reached 1 times)|FDD:b'\x00\x08\x00\x00abcd' GDD:b'\x00\x0c\x00\x00abcd    '
+w223|0|BB end|warning: UFI040 (reached 1 times)~warning: ADDRESS OF PROGRAM PN: no separate program "NOPROG" was given, so its value is NULL (HRLHLHCLANU045F012) (reached 1 times)~warning: M writes bytes without a value to the file F (reached 1 times)|f.dat:b'BB      '
+w224|0|end|warning: M writes bytes without a value to the file F (reached 1 times)|f.dat:b'BB      '
+w225|0|||f.dat:b'AA      '
+w226a|0|end||f.dat:b'BB  1111'
+w226b|0|end||f.dat:b'BB      '
+w226c|0|end||f.dat:b'BB  wxyz'
+w226d|0|end||f.dat:b'BB  0125'
+w226e|0|end||f.dat:b'BB      '
+w226f|0|end||f.dat:b'AAAA1111BB      '
+w227a|0|end||f.dat:b'BB      '
+w227b|0|end||f.dat:b'AAAA1111BB  1111'
+w228a|0|end||f.dat:b'\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00@\x04BB    '
+w228b|0|end||f.dat:b'\nBB  \n'
+w228c|3||/home/demo/.cobaltite/scratch-moved/T1273/des/p/w228c.cbl:21:1: not supported: writing F, as Micro Focus ends lines with x"0D0A" on Windows and with x|f.dat:b''
+w229a|0|end|warning: M writes bytes without a value to the file F (reached 1 times)|f.dat:b'BB        '
+w229b|0|end||f.dat:b'BB        '
+w193|0|end|warning: M writes bytes without a value to the file F (reached 1 times)|FDD:b'\x0c\x00\x00\x00\x00\x00\x00\x00    00      '
+w230a|0|end|warning: M writes bytes without a value to the file F (reached 1 times)|f.dat:b'    00      '
+w230b|0|end|warning: M writes bytes without a value to the file F (reached 1 times)|f.dat:b'aa  01  cc  '
+w231|3||/home/demo/.cobaltite/scratch-moved/T1273/des/p/w231.cbl:21:1: not supported: R is used, but nothing has filled it since the file F was opened (HOSTFD|f.dat:b''
+w233|0|end|warning: M writes bytes without a value to the file F (reached 1 times)|f.dat:b'aa  01  cc  '
+w236|0|end||f.dat:b'\nBB  \nBB  \n'
+w238|0|end|warning: M writes bytes without a value to the file F (reached 1 times)|f.dat:b'aa  aa  '
+w235|0|02 end|warning: M writes bytes without a value to the file F (reached 1 times)|f.dat:b'\x08\x01K1  D       K2  D       '
+w239|0|end|warning: M writes bytes without a value to the file F (reached 1 times)|f.dat:b'aa      '
+CHK-214: not by the model, Java has no ACCEPT FROM ENVIRONMENT; the mark is there: marks.log (WRITE of R8 stops), also EXTERNAL
+CHK-228: LINE SEQUENTIAL ran without a platform, which stops for another reason; own length by record_bytes
+CHK-232: not by the model: RELEASE is not touched; as CHK-177 of T1228
+CHK-236: main writes the own length there (T1217 is in 308): no mark is met; the area is written on this branch, by record_bytes with whole
+CHK-238: not by the model: JSON of tell_of_run, as for run.program.not-given
+# after return 1: only bytes without the name of an elementary item
+CHK-239	n_ix|3||/home/demo/.cobaltite/scratch-moved/T1273/des/p/n_ix.cbl:21:1: not supported: R is used, but nothing has filled it since the file F was opened (HOSTFD|f.dat:b''
+CHK-240a	n_ixi|0|end||f.dat:b'    \x00\x00\x00\x00'
+CHK-240b	not run by the model
+CHK-241a	n_ixs|0|end||f.dat:b'\x00\x00\x00\x00\x00\x00\x00\x00'
+CHK-241b	i_ixw|0|end||FDD:b'\x08\x00\x00\x00\x00\x00\x00\x00    \x00\x00\x00\x00'
+CHK-242	n_red|3||/home/demo/.cobaltite/scratch-moved/T1273/des/p/n_red.cbl:21:1: not supported: R is used, but nothing has filled it since the file F was opened (HOSTF|f.dat:b''
+CHK-243	i_ptr|3||/home/demo/.cobaltite/scratch-moved/T1273/des/p/i_ptr.cbl:26:1: R is used, but READ left it undefined, as the record of F was shorter ("READ statement|FDD:b'\x04\x00\x00\x00\x00\x00\x00\x00ab  \x00\x00\x00\x00'
+CHK-244	i_sync|0|end|warning: M writes bytes without a value to the file F (reached 1 times)|FDD:b'\x0c\x00\x00\x00\x00\x00\x00\x00aa      \x00\x00\x00\x01'
+CHK-245	n_88|3||/home/demo/.cobaltite/scratch-moved/T1273/des/p/n_88.cbl:21:1: not supported: R is used, but nothing has filled it since the file F was opened (HOSTFD|f.dat:b''
+CHK-246	n_grp|0|end|warning: M writes bytes without a value to the file F (reached 1 times)|f.dat:b'aa      '
+CHK-247	n_66|0|end|warning: M writes bytes without a value to the file F (reached 1 times)|f.dat:b'aa  bb  '
+CHK-248	n_88s javac j/M.java:49: error: cannot find symbol
+CHK-235a	n_redg|3||/home/demo/.cobaltite/scratch-moved/T1273/des/p/n_redg.cbl:21:1: not supported: R is used, but nothing has filled it since the file F was opened (HOST|f.dat:b''
+CHK-235b	n_redf|0|end|warning: M writes bytes without a value to the file F (reached 1 times)|f.dat:b'aa      '
+no row	n_con|not translated|me/demo/.cobaltite/scratch-moved/T1273/des/p/n_con.cbl:22:7: not supported: R, as it does not have storage of its own, nor is it a parameter
+CHK-240: Java puts x00 into IX at INITIALIZE, on main too (its generated initialize() has put(1, 8)); run and compiled stop
+CHK-243, 240b: IBM goes on in run on main; it stops by T1228, whose INITIALIZE leaves the marks (line of defines taken out by hand)
+CHK-248: Java does not compile, a known defect (three_ways/differences.tsv, condition_of_filler)
+no row for CONSTANT: a record of a file cannot have such a type (n_con: refused by run, compiled and Java)
+# after the decision of the PM on P16 (INITIALIZE passed over an index data item or a pointer): replaces CHK-240b and CHK-243 above
+CHK-240b, 243, 249, 250: they go on in run, compiled and Java of main, with the output of the row (today-initialize.log: u_d, u_m, u_i, u_acc; today2.log i_ix, i_ptr); the line itself is not built in the model
+CHK-251: stops on main (u_nix, u_np)
+# second decision: all which INITIALIZE passes over
+CHK-190, 191, 192, 193, 232, 252: they go on on main with the output of the row (today-initialize.log: v190, v190m, v191, v191a, v191w, v192, v232, u_f; w193); the line is not built in the model
+CHK-253: stops on main in the three ways (v191m)

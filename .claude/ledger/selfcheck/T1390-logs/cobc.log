@@ -1,0 +1,14 @@
+special_none | refused: error: ENVIRONMENT DIVISION header missing
+data_see | refused: error: PROCEDURE DIVISION header missing
+ws_see | refused: error: DATA DIVISION header missing
+comment | refused: error: ENVIRONMENT DIVISION header missing
+author_A_text | refused: error: ENVIRONMENT DIVISION header missing
+author_A_ws | refused: error: DATA DIVISION header missing
+author_A_link | refused: error: DATA DIVISION header missing
+author_A_spec | refused: error: ENVIRONMENT DIVISION header missing
+author_A_01 | refused: error: PROCEDURE DIVISION header missing
+author_col11 | refused: error: syntax error, unexpected IS, expecting DIVISION
+h2 | runs: 
+v2 | refused: error: PROCEDURE DIVISION header missing
+v16 | refused: error: syntax error, unexpected IS, expecting DIVISION
+x_spec | refused: error: ENVIRONMENT DIVISION header missing

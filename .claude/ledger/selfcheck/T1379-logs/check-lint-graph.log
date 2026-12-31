@@ -1,0 +1,27 @@
+== oni-002-default check
+--for is only for check --json.
+status 2
+== lint
+/home/demo/.cobaltite/scratch-moved/t1379-design/extra/w-run/oni-002-default/m.cbl:26:1: warning: EXEC SQL without WHENEVER SQLERROR, and SQLCODE or SQLSTATE is not tested after it [SQL005]
+/home/demo/.cobaltite/scratch-moved/t1379-design/extra/w-run/oni-002-default/m.cbl:27:1: warning: EXEC SQL without WHENEVER SQLERROR, and SQLCODE or SQLSTATE is not tested after it [SQL005]
+status 1
+== analyze
+status 0
+graph/graph.ndjson:0
+== oni-017-default-looked check
+--for is only for check --json.
+status 2
+== lint
+/home/demo/.cobaltite/scratch-moved/t1379-design/extra/w-run/oni-017-default-looked/m.cbl:24:1: uncertain: the length of SQLDA is not known, as addresses and RETURN-CODE have 8 bytes with P64, the default on 64-bit UNIX, and 4 with NOP64, the default on Windows (HRCDRHCDIR92, HRCDRHCDIR5S), and the platform is not known: give NOP64 for 4 bytes, or set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml
+/home/demo/.cobaltite/scratch-moved/t1379-design/extra/w-run/oni-017-default-looked/m.cbl:41:1: warning: EXEC SQL without WHENEVER SQLERROR, and SQLCODE or SQLSTATE is not tested after it [SQL005]
+/home/demo/.cobaltite/scratch-moved/t1379-design/extra/w-run/oni-017-default-looked/m.cbl:42:1: warning: EXEC SQL without WHENEVER SQLERROR, and SQLCODE or SQLSTATE is not tested after it [SQL005]
+status 1
+== analyze
+status 0
+graph/schema.sql:0
+== oni-002-default: check --json --for run,compile,java
+{"command":"check","diagnostics":[],"exit":0,"files":["m.cbl"],"for":{"compile":{"complete":true,"refused":0,"withheld":0},"java":{"complete":true,"refused":0,"withheld":0},"run":{"complete":true,"refused":0,"withheld":0}},"summary":{"errors":0,"infos":0,"warnings":0},"version":1}
+status 0
+== oni-017-default-looked: check --json --for run,compile,java
+{"command":"check","diagnostics":[{"id":"check.layout.length","kind":"uncertain","position":{"column":1,"copy":[],"end_column":9,"end_line":24,"file":"m.cbl","line":24},"severity":"warning","text":"the length of SQLDA is not known, as addresses and RETURN-CODE have 8 bytes with P64, the default on 64-bit UNIX, and 4 with NOP64, the default on Windows (HRCDRHCDIR92, HRCDRHCDIR5S), and the platform is not known: give NOP64 for 4 bytes, or set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml"}],"exit":0,"files":["m.cbl"],"for":{"compile":{"complete":true,"refused":0,"withheld":0},"java":{"complete":true,"refused":0,"withheld":0},"run":{"complete":true,"refused":0,"withheld":0}},"summary":{"errors":0,"infos":0,"warnings":1},"version":1}
+status 0

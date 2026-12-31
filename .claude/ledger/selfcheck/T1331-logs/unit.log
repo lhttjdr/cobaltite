@@ -1,0 +1,45 @@
+pool-run: took i-0ef38328fb203593d: emptiest of 1: load 28 of 96, 3 runs
+54632e5a7 MIF-092: where the branches of a class parse on one platform alone, both units of the graph tell what was read
+    Finished `test` profile [optimized] target(s) in 0.18s
+     Running tests/with_data.rs (/home/ubuntu/t/debug/build/cobaltite-cli/1a3514f85332f10c/out/with_data-1a3514f85332f10c)
+
+running 34 tests
+test class_object_in_a_class_body_with_a_section_of_its_own_17_4 ... ok
+    Finished `dev` profile [optimized] target(s) in 0.42s
+test check_of_class_initialization_18_3_1 ... ok
+test operators_are_units_hrlhlhpdfx11 ... ok
+test the_kept_index_follows_the_class_15_2_1 ... ok
+test the_class_is_in_the_project_11_3_2_1 ... ok
+test private_data_is_an_error_hrlhlhooxt02 ... ok
+test java_refuses_a_group_with_data_hrlhlhooxt02 ... ok
+test messages_have_the_whole_names_hrlhlhooxt02 ... ok
+test the_class_has_both_branches_in_layout_uses_and_the_graph_hrlhlhcomp0n ... ok
+test the_class_cannot_be_used_15_2_1 ... ok
+test what_cannot_be_inherited_hrlhlhooxt02 ... ok
+test the_class_is_not_found_15_2_1 ... ok
+test the_class_is_in_another_source_hrlhlhooxt02 ... ok
+test what_is_wrong_in_the_data_is_told_of_its_class_11_3_2_1 ... ok
+test only_sources_which_can_have_the_class_hrlhlhooxt04 ... ok
+test an_opened_circle_15_2_1 ... ok
+test the_graph_has_the_data_of_the_class_11_3_2_1 ... ok
+test the_class_is_read_as_on_one_platform_hrlhlhcomp0n ... ok
+test items_described_in_a_header_hrlhlhdpf602 ... ok
+test several_sources_have_the_class_11_3_2_1 ... ok
+test operators_refused_hrlhlhpdfx11 ... ok
+test an_incremental_graph_is_the_full_one_11_3_2_1 ... ok
+test operators_in_other_places_hrlhlhpdfx11 ... ok
+test run_and_java_say_the_same_of_with_data_hrlhlhooxt02 ... ok
+test example_of_the_user_guide_on_class_initialization_11_4_2 ... ok
+test property_value_in_an_accessor_guid_dc9a6b61 ... ok
+test example_of_the_user_guide_compiled_and_in_java_hrlhlhooxt02 ... ok
+test class_initialization_with_hostfd_hrcdrhcdir8s ... ok
+test the_names_of_the_classes_are_whole_hrlhlhooxt02 ... ok
+test local_storage_of_a_class_with_class_object_17_4_hrlhlhooxt04 ... ok
+test class_object_in_a_class_with_a_section_of_its_own_17_4 ... ok
+test references_without_an_item_as_parameters_by_platform_hrlhlhpdf40q ... ok
+test external_item_of_a_class_hrlhlhpdf409 ... ok
+test class_initialization_uses_the_files_of_the_class_17_4 ... ok
+
+test result: ok. 34 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 21.22s
+
+pool-run: sccache: Compile requests 0 Cache hits 0 Cache misses 0 Non-cacheable calls 0 

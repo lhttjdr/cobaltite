@@ -1,0 +1,18 @@
+pool-run: waiting, place 1: 2 machines full, 1 machine held for b309
+pool-run: took i-05d8e7c61401a68db: emptiest of 1: load 68 of 96, 2 runs
+    Finished `dev` profile [optimized] target(s) in 0.09s
+programs 1500 {'same': 752, 'refused_differs': 291, 'refused_same': 457, 'other': 0, 'FAULT': 0}
+MUT=ext
+programs 500 {'same': 285, 'refused_differs': 88, 'refused_same': 127, 'other': 0, 'FAULT': 0}
+MUT=kept
+programs 500 {'same': 271, 'refused_differs': 81, 'refused_same': 141, 'other': 0, 'FAULT': 7}
+MUT=any
+programs 500 {'same': 302, 'refused_differs': 79, 'refused_same': 110, 'other': 0, 'FAULT': 9}
+MUT=same
+programs 500 {'same': 264, 'refused_differs': 87, 'refused_same': 148, 'other': 0, 'FAULT': 1}
+pool-run: sccache: Compile requests 0 Cache hits 0 Cache misses 0 Non-cacheable calls 0 
+pool-run: took i-020bc103dc1d38239: emptiest of 2: load 42 of 96, 3 runs
+    Finished `dev` profile [optimized] target(s) in 0.11s
+programs 5000 {'same': 2626, 'refused_differs': 881, 'refused_same': 1493, 'other': 0, 'FAULT': 0}
+programs 2500 {'same': 1432, 'refused_differs': 403, 'refused_same': 648, 'other': 0, 'FAULT': 17}
+pool-run: sccache: Compile requests 0 Cache hits 0 Cache misses 0 Non-cacheable calls 0 

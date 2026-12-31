@@ -1,0 +1,11 @@
+$ cobaltite run --dialect MF --input answers.toml PRICE.cbl
+What the program does may depend on rules which are only assumed: run.byte-order
+PENCIL        1.50
+PAPER     NO PRICE
+INK          12.00
+status 0
+$ the same without the test of SQLSTATE
+What the program does may depend on rules which are only assumed: run.byte-order
+PENCIL        1.50
+P2.cbl:20:20: ITEM-PRICE is used, but what is in it is not known, as it comes from a NULL without an indicator, after which the page of FETCH of OpenESQL does not tell what the host variable has (wyi1742952484157)
+status 3

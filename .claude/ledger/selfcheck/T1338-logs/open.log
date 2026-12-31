@@ -1,0 +1,829 @@
+pool-run: another run of t1338d is under way; waiting
+pool-run: took i-05d8e7c61401a68db: it ran there last, and it is at most half full: load 8 of 96, 1 runs
+    Finished `dev` profile [optimized] target(s) in 0.09s
+=== ca_content
+[run]
+[aabb      ]
+aabbccddee
+[compiled]
+[aabb      ]
+aabbccddee
+=== ca_part
+[run]
+/home/ubuntu/t/dz/p/ca_part.cbl:31:19: not supported: O (1:N) for the parameter G in a CALL of PX by its header, as it is not known before the run whether it is at least as long as the parameter (HRLHLHPDF620S002)
+[compiled]
+/home/ubuntu/t/dz/p/ca_part.cbl:31:19: not supported: O (1:N) for the parameter G in a CALL of PX by its header, as it is not known before the run whether it is at least as long as the parameter (HRLHLHPDF620S002)
+=== ca_slide
+[run]
+/home/ubuntu/t/dz/p/ca_slide.cbl:32:19: not supported: O for the parameter G in a CALL of PX by its header, as it is not known before the run whether it is at least as long as the parameter (HRLHLHPDF620S002)
+[compiled]
+/home/ubuntu/t/dz/p/ca_slide.cbl:32:19: not supported: O for the parameter G in a CALL of PX by its header, as it is not known before the run whether it is at least as long as the parameter (HRLHLHPDF620S002)
+=== ca_slide12
+[run]
+/home/ubuntu/t/dz/p/ca_slide12.cbl:32:19: O cannot be passed for the parameter G in a CALL of PX by its header: it has 10 bytes, fewer than the 12 of the parameter (HRLHLHPDF620S002)
+[compiled]
+/home/ubuntu/t/dz/p/ca_slide12.cbl:32:19: O cannot be passed for the parameter G in a CALL of PX by its header: it has 10 bytes, fewer than the 12 of the parameter (HRLHLHPDF620S002)
+=== ca_ten
+[run]
+[aabbccddee]
+*         
+[compiled]
+[aabbccddee]
+*         
+=== ca_twelve
+[run]
+/home/ubuntu/t/dz/p/ca_twelve.cbl:31:19: O cannot be passed for the parameter G in a CALL of PX by its header: it has 10 bytes, fewer than the 12 of the parameter (HRLHLHPDF620S002)
+[compiled]
+/home/ubuntu/t/dz/p/ca_twelve.cbl:31:19: O cannot be passed for the parameter G in a CALL of PX by its header: it has 10 bytes, fewer than the 12 of the parameter (HRLHLHPDF620S002)
+=== ca_two
+[run]
+[aa]
+* bbccddee
+[compiled]
+[aa]
+* bbccddee
+=== cj_1
+[run]
+/home/ubuntu/t/dz/p/cj_1.cbl:30:30: not supported: O for the parameter G in a CALL of PX by its header, as the parameter is JUSTIFIED and shorter than the group
+[compiled]
+/home/ubuntu/t/dz/p/cj_1.cbl:30:30: not supported: O for the parameter G in a CALL of PX by its header, as the parameter is JUSTIFIED and shorter than the group
+=== cj_10
+[run]
+/home/ubuntu/t/dz/p/cj_10.cbl:30:30: not supported: O for the parameter G in a CALL of PX by its header, as the parameter is JUSTIFIED, and the length of the group varies
+[compiled]
+/home/ubuntu/t/dz/p/cj_10.cbl:30:30: not supported: O for the parameter G in a CALL of PX by its header, as the parameter is JUSTIFIED, and the length of the group varies
+=== cj_2
+[run]
+[aa]
+[aa]
+aabbccddee
+[compiled]
+[aa]
+[aa]
+aabbccddee
+=== cj_6
+[run]
+/home/ubuntu/t/dz/p/cj_6.cbl:30:30: not supported: O for the parameter G in a CALL of PX by its header, as the parameter is JUSTIFIED, and the length of the group varies
+[compiled]
+/home/ubuntu/t/dz/p/cj_6.cbl:30:30: not supported: O for the parameter G in a CALL of PX by its header, as the parameter is JUSTIFIED, and the length of the group varies
+=== cj_ref2
+[run]
+[aa]
+aabbccddee
+[compiled]
+[aa]
+aabbccddee
+=== fx_fornum
+[run]
+00012
+[compiled]
+00012
+=== fx_given
+[run]
+00017
+0013 0030
+[compiled]
+00017
+0013 0030
+=== fx_linkop
+[run]
+00043
+0013 0030
+[compiled]
+00043
+0013 0030
+=== fx_nobound
+[run]
+00013
+0012 0030
+[compiled]
+00013
+0012 0030
+=== fx_recv
+[run]
+0013 0043
+[compiled]
+0013 0043
+=== fx_slide
+[run]
+cddee
+[compiled]
+cddee
+=== gd_1
+[run]
+IN0042
+OR0008
+QU0002
+IN0042 EUR
+[compiled]
+IN0042
+OR0008
+QU0002
+IN0042 EUR
+=== gd_2
+[run]
+/home/ubuntu/t/dz/p/gd_2.cbl:37:17: not supported yet: the function TAKE can change the operand E beside it; MOVE its result to an item in a statement before, and use the item
+[compiled]
+/home/ubuntu/t/dz/p/gd_2.cbl:37:17: not supported yet: the function TAKE can change the operand E beside it; MOVE its result to an item in a statement before, and use the item
+=== gd_3
+[run]
+0016
+0027
+[compiled]
+0016
+0027
+=== gp_bit
+[run]
+/home/ubuntu/t/dz/p/gp_bit.cbl:8:26: not supported yet: the function BAD with G, which is a group with BIT; describe the parameter as a number, as PIC X or as a group in LINKAGE
+[compiled]
+/home/ubuntu/t/dz/p/gp_bit.cbl:8:26: not supported yet: the function BAD with G, which is a group with BIT; describe the parameter as a number, as PIC X or as a group in LINKAGE
+=== gp_idx
+[run]
+[      ]
+[compiled]
+[      ]
+=== gp_nat
+[run]
+/home/ubuntu/t/dz/p/gp_nat.cbl:8:26: not supported yet: the function BAD with G, which is a national group; describe the parameter as a number, as PIC X or as a group in LINKAGE
+[compiled]
+/home/ubuntu/t/dz/p/gp_nat.cbl:8:26: not supported yet: the function BAD with G, which is a national group; describe the parameter as a number, as PIC X or as a group in LINKAGE
+=== gp_odo
+[run]
+/home/ubuntu/t/dz/p/gp_odo.cbl:9:26: not supported yet: the function BAD with G, which is a group with OCCURS DEPENDING ON; describe the parameter as a number, as PIC X or as a group in LINKAGE
+[compiled]
+/home/ubuntu/t/dz/p/gp_odo.cbl:9:26: not supported yet: the function BAD with G, which is a group with OCCURS DEPENDING ON; describe the parameter as a number, as PIC X or as a group in LINKAGE
+=== gp_ptr
+[run]
+/home/ubuntu/t/dz/p/gp_ptr.cbl:6:3: not supported yet: the function BAD has the pointer GP; keep it in the program, and pass the data as an argument
+[compiled]
+/home/ubuntu/t/dz/p/gp_ptr.cbl:6:3: not supported yet: the function BAD has the pointer GP; keep it in the program, and pass the data as an argument
+=== gp_sign
+[run]
+[      ]
+[compiled]
+[      ]
+=== gp_unb
+[run]
+/home/ubuntu/t/dz/p/gp_unb.cbl:9:26: not supported yet: the function BAD with G, which is a group with OCCURS UNBOUNDED; describe the parameter as a number, as PIC X or as a group in LINKAGE
+[compiled]
+/home/ubuntu/t/dz/p/gp_unb.cbl:9:26: not supported yet: the function BAD with G, which is a group with OCCURS UNBOUNDED; describe the parameter as a number, as PIC X or as a group in LINKAGE
+=== gr_alphafor
+[run]
+/home/ubuntu/t/dz/p/gr_alphafor.cbl:37:15: AL is described as PIC A(8), and the parameter G of CHG as a group: where one of the two is a group, the other has to be a group or an elementary alphanumeric item (HRLHLHPDF620S002); MOVE it to an item described as the parameter, and give that
+[compiled]
+/home/ubuntu/t/dz/p/gr_alphafor.cbl:37:15: AL is described as PIC A(8), and the parameter G of CHG as a group: where one of the two is a group, the other has to be a group or an elementary alphanumeric item (HRLHLHPDF620S002); MOVE it to an item described as the parameter, and give that
+=== gr_behind
+[run]
+/home/ubuntu/t/dz/p/gr_behind.cbl:37:13: not supported yet: the function TXG can change the operand H3 beside it; MOVE its result to an item in a statement before, and use the item
+[compiled]
+/home/ubuntu/t/dz/p/gr_behind.cbl:37:13: not supported yet: the function TXG can change the operand H3 beside it; MOVE its result to an item in a statement before, and use the item
+=== gr_beside
+[run]
+/home/ubuntu/t/dz/p/gr_beside.cbl:37:17: not supported yet: the function CHNG can change the operand H2 beside it; MOVE its result to an item in a statement before, and use the item
+[compiled]
+/home/ubuntu/t/dz/p/gr_beside.cbl:37:17: not supported yet: the function CHNG can change the operand H2 beside it; MOVE its result to an item in a statement before, and use the item
+=== gr_beside_behind
+[run]
+00013
+[compiled]
+00013
+=== gr_beside_pure
+[run]
+00015
+ab0007WXYZ
+[compiled]
+00015
+ab0007WXYZ
+=== gr_editfor
+[run]
+/home/ubuntu/t/dz/p/gr_editfor.cbl:37:15: NE is described as PIC ZZZ,ZZ9.99, and the parameter G of CHG as a group: where one of the two is a group, the other has to be a group or an elementary alphanumeric item (HRLHLHPDF620S002); MOVE it to an item described as the parameter, and give that
+[compiled]
+/home/ubuntu/t/dz/p/gr_editfor.cbl:37:15: NE is described as PIC ZZZ,ZZ9.99, and the parameter G of CHG as a group: where one of the two is a group, the other has to be a group or an elementary alphanumeric item (HRLHLHPDF620S002); MOVE it to an item described as the parameter, and give that
+=== gr_elem
+[run]
+.2222 row1..1111*    .2222
+[compiled]
+.2222 row1..1111*    .2222
+=== gr_elemshort
+[run]
+/home/ubuntu/t/dz/p/gr_elemshort.cbl:48:18: OXR has 10 bytes, fewer than the 12 of the parameter G of TWELVE: where one of the two is a group, the parameter has as many character positions as the argument, or fewer (HRLHLHPDF620S002); MOVE it to an item described as the parameter, and give that
+[compiled]
+/home/ubuntu/t/dz/p/gr_elemshort.cbl:48:18: OXR has 10 bytes, fewer than the 12 of the parameter G of TWELVE: where one of the two is a group, the parameter has as many character positions as the argument, or fewer (HRLHLHPDF620S002); MOVE it to an item described as the parameter, and give that
+=== gr_expr
+[run]
+/home/ubuntu/t/dz/p/gr_expr.cbl:36:14: N4 + 1 is an arithmetic expression, and the parameter G of TX is no number (a group): it cannot be computed for it (HRLHLHPDF620S005); MOVE it to an item described as the parameter, and give that
+[compiled]
+/home/ubuntu/t/dz/p/gr_expr.cbl:36:14: N4 + 1 is an arithmetic expression, and the parameter G of TX is no number (a group): it cannot be computed for it (HRLHLHPDF620S005); MOVE it to an item described as the parameter, and give that
+=== gr_fornum
+[run]
+/home/ubuntu/t/dz/p/gr_fornum.cbl:34:23: H is described as a group, and the parameter P of NUM4 as PIC 9(4): where one of the two is a group, the other has to be a group or an elementary alphanumeric item (HRLHLHPDF620S002); MOVE it to an item described as the parameter, and give that
+[compiled]
+/home/ubuntu/t/dz/p/gr_fornum.cbl:34:23: H is described as a group, and the parameter P of NUM4 as PIC 9(4): where one of the two is a group, the other has to be a group or an elementary alphanumeric item (HRLHLHPDF620S002); MOVE it to an item described as the parameter, and give that
+=== gr_link
+[run]
+LA0001
+EE0020 EE0021ZZ
+LA0002ZZ
+[compiled]
+LA0001
+EE0020 EE0021ZZ
+LA0002ZZ
+=== gr_lit
+[run]
+[Q     ]
+[QQ0050]
+[      ]
+[000000]
+[5     ]
+[AB    ]
+[compiled]
+[Q     ]
+[QQ0050]
+[      ]
+[000000]
+[5     ]
+[AB    ]
+=== gr_natfor
+[run]
+/home/ubuntu/t/dz/p/gr_natfor.cbl:37:15: NN is described as PIC N(8) NATIONAL, and the parameter G of CHG as a group: where one of the two is a group, the other has to be a group or an elementary alphanumeric item (HRLHLHPDF620S002); MOVE it to an item described as the parameter, and give that
+[compiled]
+/home/ubuntu/t/dz/p/gr_natfor.cbl:37:15: NN is described as PIC N(8) NATIONAL, and the parameter G of CHG as a group: where one of the two is a group, the other has to be a group or an elementary alphanumeric item (HRLHLHPDF620S002); MOVE it to an item described as the parameter, and give that
+=== gr_natlit
+[run]
+/home/ubuntu/t/dz/p/gr_natlit.cbl:36:14: not supported: N"ab"
+[compiled]
+/home/ubuntu/t/dz/p/gr_natlit.cbl:36:14: not supported: N"ab"
+=== gr_natlit6
+[run]
+/home/ubuntu/t/dz/p/gr_natlit6.cbl:35:16: not supported: N"ab"
+[compiled]
+/home/ubuntu/t/dz/p/gr_natlit6.cbl:35:16: not supported: N"ab"
+=== gr_numfor
+[run]
+/home/ubuntu/t/dz/p/gr_numfor.cbl:37:15: N4 is described as PIC 9(4), and the parameter G of CHG as a group: where one of the two is a group, the other has to be a group or an elementary alphanumeric item (HRLHLHPDF620S002); MOVE it to an item described as the parameter, and give that
+[compiled]
+/home/ubuntu/t/dz/p/gr_numfor.cbl:37:15: N4 is described as PIC 9(4), and the parameter G of CHG as a group: where one of the two is a group, the other has to be a group or an elementary alphanumeric item (HRLHLHPDF620S002); MOVE it to an item described as the parameter, and give that
+=== gr_numfor_fix
+[run]
+0005  
+[compiled]
+0005  
+=== gr_ok
+[run]
+ab0007 ab0008WXYZ
+8WXYZ *    8WXYZ
+ab0007 zzzzzzWXYZ
+cd0009 cd0010QRST
+[compiled]
+ab0007 ab0008WXYZ
+8WXYZ *    8WXYZ
+ab0007 zzzzzzWXYZ
+cd0009 cd0010QRST
+=== gr_short
+[run]
+/home/ubuntu/t/dz/p/gr_short.cbl:35:18: H has 10 bytes, fewer than the 12 of the parameter G of TWELVE: where one of the two is a group, the parameter has as many character positions as the argument, or fewer (HRLHLHPDF620S002); MOVE it to an item described as the parameter, and give that
+[compiled]
+/home/ubuntu/t/dz/p/gr_short.cbl:35:18: H has 10 bytes, fewer than the 12 of the parameter G of TWELVE: where one of the two is a group, the parameter has as many character positions as the argument, or fewer (HRLHLHPDF620S002); MOVE it to an item described as the parameter, and give that
+=== gr_short_fix
+[run]
+ab000
+[compiled]
+ab000
+=== gr_shortx
+[run]
+/home/ubuntu/t/dz/p/gr_shortx.cbl:37:15: X3 has 3 bytes, fewer than the 6 of the parameter G of CHG: where one of the two is a group, the parameter has as many character positions as the argument, or fewer (HRLHLHPDF620S002); MOVE it to an item described as the parameter, and give that
+[compiled]
+/home/ubuntu/t/dz/p/gr_shortx.cbl:37:15: X3 has 3 bytes, fewer than the 6 of the parameter G of CHG: where one of the two is a group, the parameter has as many character positions as the argument, or fewer (HRLHLHPDF620S002); MOVE it to an item described as the parameter, and give that
+=== gr_subit
+[run]
+00008 ab0008WXYZ
+[compiled]
+00008 ab0008WXYZ
+=== gr_table
+[run]
+00109 0901030006
+[compiled]
+00109 0901030006
+=== nb_link
+[run]
+/home/ubuntu/t/dz/p/nb_link.cbl:44:22: not supported yet: the function ONE beside LT (I), whose subscript is not checked with NOBOUNDOPT; give BOUND
+[compiled]
+/home/ubuntu/t/dz/p/nb_link.cbl:44:22: not supported yet: the function ONE beside LT (I), whose subscript is not checked with NOBOUNDOPT; give BOUND
+=== ob_calls
+[run]
+00016 0013
+0012
+[compiled]
+00016 0013
+0012
+=== ob_calls1
+[run]
+00016 0013
+0012
+[compiled]
+00016 0013
+0012
+=== ob_calls2
+[run]
+00015 0013
+0012
+[compiled]
+00015 0013
+0012
+=== ob_link
+[run]
+00025 0012
+0013
+[compiled]
+00025 0012
+0013
+=== ob_method
+[run]
+00013 0013
+0012
+[compiled]
+00013 0013
+0012
+=== od_count
+[run]
+/home/ubuntu/t/dz/p/od_count.cbl:46:44: not supported yet: the function CTX can change the operand N beside it; MOVE its result to an item in a statement before, and use the item
+[compiled]
+/home/ubuntu/t/dz/p/od_count.cbl:46:44: not supported yet: the function CTX can change the operand N beside it; MOVE its result to an item in a statement before, and use the item
+=== od_six
+[run]
+aabbcc
+[compiled]
+aabbcc
+=== od_ten
+[run]
+cddee
+*    cddee next
+UVWXY
+[compiled]
+cddee
+*    cddee next
+UVWXY
+=== od_twelve
+[run]
+/home/ubuntu/t/dz/p/od_twelve.cbl:48:18: O has 10 bytes, fewer than the 12 of the parameter G of TWELVE: where one of the two is a group, the parameter has as many character positions as the argument, or fewer (HRLHLHPDF620S002); MOVE it to an item described as the parameter, and give that
+[compiled]
+/home/ubuntu/t/dz/p/od_twelve.cbl:48:18: O has 10 bytes, fewer than the 12 of the parameter G of TWELVE: where one of the two is a group, the parameter has as many character positions as the argument, or fewer (HRLHLHPDF620S002); MOVE it to an item described as the parameter, and give that
+=== od_x6
+[run]
+aabbcc
+zzzzzzddee
+[compiled]
+aabbcc
+zzzzzzddee
+=== os_enough
+[run]
+abcdef
+[compiled]
+abcdef
+=== os_ten
+[run]
+/home/ubuntu/t/dz/p/os_ten.cbl:51:15: not supported yet: the function TEN with O as argument, as it is not known before the run whether it is at least as long as the parameter G (HRLHLHPDF620S002); MOVE it to an item described as the parameter, and give that
+[compiled]
+/home/ubuntu/t/dz/p/os_ten.cbl:51:15: not supported yet: the function TEN with O as argument, as it is not known before the run whether it is at least as long as the parameter G (HRLHLHPDF620S002); MOVE it to an item described as the parameter, and give that
+=== os_twelve
+[run]
+/home/ubuntu/t/dz/p/os_twelve.cbl:49:18: O has 10 bytes, fewer than the 12 of the parameter G of TWELVE: where one of the two is a group, the parameter has as many character positions as the argument, or fewer (HRLHLHPDF620S002); MOVE it to an item described as the parameter, and give that
+[compiled]
+/home/ubuntu/t/dz/p/os_twelve.cbl:49:18: O has 10 bytes, fewer than the 12 of the parameter G of TWELVE: where one of the two is a group, the parameter has as many character positions as the argument, or fewer (HRLHLHPDF620S002); MOVE it to an item described as the parameter, and give that
+=== ot_block
+[run]
+/home/ubuntu/t/dz/p/ot_block.cbl:30:23: not supported yet: the function CHBL with BL as argument, which is declared in the procedure division; MOVE it to an item of WORKING-STORAGE, and give that
+[compiled]
+/home/ubuntu/t/dz/p/ot_block.cbl:30:23: not supported yet: the function CHBL with BL as argument, which is declared in the procedure division; MOVE it to an item of WORKING-STORAGE, and give that
+=== ot_block_fix
+[run]
+00001
+[compiled]
+00001
+=== ot_cd
+[run]
+/home/ubuntu/t/dz/p/ot_cd.cbl:35:25: not supported yet: the function CHANGE with CN as argument, which is in the COMMUNICATION SECTION; MOVE it to an item of WORKING-STORAGE, and give that
+[compiled]
+/home/ubuntu/t/dz/p/ot_cd.cbl:35:25: not supported yet: the function CHANGE with CN as argument, which is in the COMMUNICATION SECTION; MOVE it to an item of WORKING-STORAGE, and give that
+=== ot_cd_fix
+[run]
+/home/ubuntu/t/dz/p/ot_cd_fix.cbl:29:1: this compiler does not have the communication module of COBOL 85, by the rule run.communication
+[compiled]
+/home/ubuntu/t/dz/p/ot_cd_fix.cbl:29:1: this compiler does not have the communication module of COBOL 85, by the rule run.communication
+=== ot_cond
+[run]
+/home/ubuntu/t/dz/p/ot_cond.cbl:30:25: not supported yet: the function CHANGE with XC as argument, which is no data item; SET an item to it, and give the item
+[compiled]
+/home/ubuntu/t/dz/p/ot_cond.cbl:30:25: not supported yet: the function CHANGE with XC as argument, which is no data item; SET an item to it, and give the item
+=== ot_report
+[run]
+/home/ubuntu/t/dz/p/ot_report.cbl:41:54: not supported yet: the function CHANGE with SC as argument, which is no data item but a report group; give an item of WORKING-STORAGE with its value
+[compiled]
+/home/ubuntu/t/dz/p/ot_report.cbl:41:54: not supported yet: the function CHANGE with SC as argument, which is no data item but a report group; give an item of WORKING-STORAGE with its value
+=== ot_report_fix
+[run]
+00013
+[compiled]
+00013
+=== ot_screen
+[run]
+/home/ubuntu/t/dz/p/ot_screen.cbl:32:25: not supported yet: the function CHANGE with SF as argument, which is no data item but a screen item; give an item of WORKING-STORAGE with its value
+[compiled]
+/home/ubuntu/t/dz/p/ot_screen.cbl:32:25: not supported yet: the function CHANGE with SF as argument, which is no data item but a screen item; give an item of WORKING-STORAGE with its value
+=== ot_screen_fix
+[run]
+00013
+[compiled]
+00013
+=== pl_based
+[run]
+00013 0013
+[compiled]
+00013 0013
+=== pl_conds
+[run]
+NO
+YES
+0014
+[compiled]
+NO
+YES
+0014
+=== pl_ext
+[run]
+00013
+0013
+[compiled]
+00013
+0013
+=== pl_extfile
+[run]
+00013 0013
+[compiled]
+00013 0013
+=== pl_file
+[run]
+00013 0013
+00014 0014
+0014
+00015
+[compiled]
+00013 0013
+00014 0014
+0014
+00015
+=== pl_glob
+[run]
+00013 0013
+00014
+00013
+0014 0013
+0013
+[compiled]
+00013 0013
+00014
+00013
+0014 0013
+0013
+=== pl_hostfd
+[run]
+/home/ubuntu/t/dz/p/pl_hostfd.cbl:40:5: not supported: FR is passed BY REFERENCE, whose record area is there only while the file FF is open (HOSTFD, HRCDRHCDIR8S), as the program called can change part of it; --unspecified UFI039=unguaranteed UFI040=unguaranteed UFI041=unguaranteed accepts it, as without HOSTFD
+[compiled]
+/home/ubuntu/t/dz/p/pl_hostfd.cbl:40:5: not supported: FR is passed BY REFERENCE, whose record area is there only while the file FF is open (HOSTFD, HRCDRHCDIR8S), as the program called can change part of it; --unspecified UFI039=unguaranteed UFI040=unguaranteed UFI041=unguaranteed accepts it, as without HOSTFD
+=== pl_link
+[run]
+00013
+0013 0030
+[compiled]
+00013
+0013 0030
+=== pl_local
+[run]
+00013 0013
+[compiled]
+00013 0013
+=== pl_localagain
+[run]
+in 0005
+out 00014 0014
+[compiled]
+in 0005
+out 00014 0014
+=== pl_localglob
+[run]
+00013
+0013
+[compiled]
+00013
+0013
+=== pl_notgiven
+[run]
+00013
+/home/ubuntu/t/dz/p/pl_notgiven.cbl:8:5: P is used, but the program was called without it
+[compiled]
+00013
+/home/ubuntu/t/dz/p/pl_notgiven.cbl:8:5: P is used, but the program was called without it
+=== pl_ownr
+[run]
+00014 0012
+[compiled]
+00014 0012
+=== pl_ownr0
+[run]
+/home/ubuntu/t/dz/p/pl_ownr0.cbl:23:5: not supported: the returning item R of the function OWNR0 is used, but nothing has given it a value in this activation; MOVE a value to it first, also in front of a CALL which passes it (UCA081 unspecified.calls.user-function-without-a-result-mf, unknown: the returning item of a user function to which nothing has given a value in the activation is not settled by the manuals (sea
+[compiled]
+/home/ubuntu/t/dz/p/pl_ownr0.cbl:23:5: not supported: the returning item R of the function OWNR0 is used, but nothing has given it a value in this activation; MOVE a value to it first, also in front of a CALL which passes it (UCA081 unspecified.calls.user-function-without-a-result-mf, unknown: the returning item of a user function to which nothing has given a value in the activation is not settled by the manuals (sea
+=== pl_passon
+[run]
+00013 0013
+[compiled]
+00013 0013
+=== pl_qual
+[run]
+00013 0004 0013
+[compiled]
+00013 0004 0013
+=== pl_redef
+[run]
+00013
+0013
+[compiled]
+00013
+0013
+=== pl_samearea
+[run]
+00013 0013
+[compiled]
+00013 0013
+=== pl_table
+[run]
+00031
+0012 0031
+[compiled]
+00031
+0012 0031
+=== rc_again
+[run]
+/home/ubuntu/t/dz/p/rc_again.cbl:39:17: not supported yet: the function CHANGE can change the operand K beside it; MOVE its result to an item in a statement before, and use the item
+[compiled]
+/home/ubuntu/t/dz/p/rc_again.cbl:39:17: not supported yet: the function CHANGE can change the operand K beside it; MOVE its result to an item in a statement before, and use the item
+=== rc_based
+[run]
+/home/ubuntu/t/dz/p/rc_based.cbl:33:17: not supported yet: the function CHANGE can change the operand K beside it; MOVE its result to an item in a statement before, and use the item
+[compiled]
+/home/ubuntu/t/dz/p/rc_based.cbl:33:17: not supported yet: the function CHANGE can change the operand K beside it; MOVE its result to an item in a statement before, and use the item
+=== rc_ext
+[run]
+/home/ubuntu/t/dz/p/rc_ext.cbl:35:17: not supported yet: the function CHANGE can change the operand E beside it; MOVE its result to an item in a statement before, and use the item
+[compiled]
+/home/ubuntu/t/dz/p/rc_ext.cbl:35:17: not supported yet: the function CHANGE can change the operand E beside it; MOVE its result to an item in a statement before, and use the item
+=== rc_ext2desc
+[run]
+/home/ubuntu/t/dz/p/rc_ext2desc.cbl:33:17: not supported yet: the function CHANGE can change the operand E1 beside it; MOVE its result to an item in a statement before, and use the item
+[compiled]
+/home/ubuntu/t/dz/p/rc_ext2desc.cbl:33:17: not supported yet: the function CHANGE can change the operand E1 beside it; MOVE its result to an item in a statement before, and use the item
+=== rc_extas
+[run]
+/home/ubuntu/t/dz/p/rc_extas.cbl:21:16: E2 has the external name XR, as E has, but those of a program have to differ (HRLHLHPDF409)
+[compiled]
+/home/ubuntu/t/dz/p/rc_extas.cbl:21:16: E2 has the external name XR, as E has, but those of a program have to differ (HRLHLHPDF409)
+=== rc_extrecv
+[run]
+/home/ubuntu/t/dz/p/rc_extrecv.cbl:35:24: not supported yet: the function CHANGE can change the receiver E, which is an operand too; MOVE its result to an item in a statement before, and use the item
+[compiled]
+/home/ubuntu/t/dz/p/rc_extrecv.cbl:35:24: not supported yet: the function CHANGE can change the receiver E, which is an operand too; MOVE its result to an item in a statement before, and use the item
+=== rc_exttell
+[run]
+/home/ubuntu/t/dz/p/rc_exttell.cbl:37:25: not supported yet: the function CHANGE can change E, which tells where the receiver T (E) is; MOVE its result to an item in a statement before, and use the item
+[compiled]
+/home/ubuntu/t/dz/p/rc_exttell.cbl:37:25: not supported yet: the function CHANGE can change E, which tells where the receiver T (E) is; MOVE its result to an item in a statement before, and use the item
+=== rc_file2
+[run]
+/home/ubuntu/t/dz/p/rc_file2.cbl:40:17: not supported yet: the function CHANGE can change the operand FR beside it; MOVE its result to an item in a statement before, and use the item
+[compiled]
+/home/ubuntu/t/dz/p/rc_file2.cbl:40:17: not supported yet: the function CHANGE can change the operand FR beside it; MOVE its result to an item in a statement before, and use the item
+=== rc_given
+[run]
+/home/ubuntu/t/dz/p/rc_given.cbl:44:17: not supported yet: the function CHANGE can change the operand K beside it; MOVE its result to an item in a statement before, and use the item
+[compiled]
+/home/ubuntu/t/dz/p/rc_given.cbl:44:17: not supported yet: the function CHANGE can change the operand K beside it; MOVE its result to an item in a statement before, and use the item
+=== rc_glob
+[run]
+/home/ubuntu/t/dz/p/rc_glob.cbl:46:17: not supported yet: the function CHANGE can change the operand K beside it; MOVE its result to an item in a statement before, and use the item
+[compiled]
+/home/ubuntu/t/dz/p/rc_glob.cbl:46:17: not supported yet: the function CHANGE can change the operand K beside it; MOVE its result to an item in a statement before, and use the item
+=== rc_index
+[run]
+/home/ubuntu/t/dz/p/rc_index.cbl:34:8: not supported yet: the function CHIX can change the operand IX beside it; MOVE its result to an item in a statement before, and use the item
+[compiled]
+/home/ubuntu/t/dz/p/rc_index.cbl:34:8: not supported yet: the function CHIX can change the operand IX beside it; MOVE its result to an item in a statement before, and use the item
+=== rc_linkop
+[run]
+/home/ubuntu/t/dz/p/rc_linkop.cbl:43:17: not supported yet: the function CHANGE can change the operand LB beside it; MOVE its result to an item in a statement before, and use the item
+[compiled]
+/home/ubuntu/t/dz/p/rc_linkop.cbl:43:17: not supported yet: the function CHANGE can change the operand LB beside it; MOVE its result to an item in a statement before, and use the item
+=== rc_linkrecv
+[run]
+/home/ubuntu/t/dz/p/rc_linkrecv.cbl:43:24: not supported yet: the function CHANGE can change the receiver LB, which is an operand too; MOVE its result to an item in a statement before, and use the item
+[compiled]
+/home/ubuntu/t/dz/p/rc_linkrecv.cbl:43:24: not supported yet: the function CHANGE can change the receiver LB, which is an operand too; MOVE its result to an item in a statement before, and use the item
+=== rc_rcinner
+[run]
+/home/ubuntu/t/dz/p/rc_rcinner.cbl:33:17: not supported yet: the function CHIX can change the operand RETURN-CODE beside it; MOVE its result to an item in a statement before, and use the item
+[compiled]
+/home/ubuntu/t/dz/p/rc_rcinner.cbl:33:17: not supported yet: the function CHIX can change the operand RETURN-CODE beside it; MOVE its result to an item in a statement before, and use the item
+=== rc_samearea
+[run]
+/home/ubuntu/t/dz/p/rc_samearea.cbl:41:17: not supported yet: the function CHANGE can change the operand FR beside it; MOVE its result to an item in a statement before, and use the item
+[compiled]
+/home/ubuntu/t/dz/p/rc_samearea.cbl:41:17: not supported yet: the function CHANGE can change the operand FR beside it; MOVE its result to an item in a statement before, and use the item
+=== rc_two
+[run]
+/home/ubuntu/t/dz/p/rc_two.cbl:53:22: not supported yet: the function CHANGE can change the operand LB beside it; MOVE its result to an item in a statement before, and use the item
+[compiled]
+/home/ubuntu/t/dz/p/rc_two.cbl:53:22: not supported yet: the function CHANGE can change the operand LB beside it; MOVE its result to an item in a statement before, and use the item
+=== rn_based
+[run]
+00035
+[compiled]
+00035
+=== rn_content
+[run]
+00017
+0013 0030
+[compiled]
+00017
+0013 0030
+=== rn_ext2
+[run]
+00016
+[compiled]
+00016
+=== rn_ext2part
+[run]
+00012
+[compiled]
+00012
+=== rn_file_other
+[run]
+00043 0013
+[compiled]
+00043 0013
+=== rn_localunit
+[run]
+00043
+00015
+[compiled]
+00043
+00015
+=== rn_pure
+[run]
+00043
+00054
+00044
+0012 0030
+[compiled]
+00043
+00054
+00044
+0012 0030
+=== rn_rc
+[run]
+00010+
++000000000
+[compiled]
+00010+
++000000000
+=== rn_recv
+[run]
+0043
+0014
+0016
+0016 0030
+[compiled]
+0043
+0014
+0016
+0016 0030
+=== rn_two
+[run]
+00044
+0013 0030
+[compiled]
+00044
+0013 0030
+=== rn_y
+[run]
+00043
+0013 0030
+[compiled]
+00043
+0013 0030
+=== seq_again1
+[run]
+00010
+[compiled]
+00010
+=== seq_again2
+[run]
+00009
+[compiled]
+00009
+=== seq_ext1
+[run]
+00010
+[compiled]
+00010
+=== seq_ext2
+[run]
+00009
+[compiled]
+00009
+=== seq_glob1
+[run]
+00010
+[compiled]
+00010
+=== seq_glob2
+[run]
+00009
+[compiled]
+00009
+=== seq_index1
+[run]
+00000
+[compiled]
+00000
+=== seq_index2
+[run]
+00001
+[compiled]
+00001
+=== seq_rc1
+[run]
+00010+
++000000000
+[compiled]
+00010+
++000000000
+=== seq_rc2
+[run]
+00010+
++000000000
+[compiled]
+00010+
++000000000
+=== seq_rcinner1
+[run]
+00010+
++000000000
+[compiled]
+00010+
++000000000
+=== st_through
+[run]
+/home/ubuntu/t/dz/p/st_through.cbl:45:24: not supported yet: the function WRAP beside K, as the argument for Q of KEEP is left out there and is that of a reference before with STICKY-LINKAGE"2"; give the argument, or MOVE its result to an item in a statement before, and use the item
+[compiled]
+/home/ubuntu/t/dz/p/st_through.cbl:45:24: not supported yet: the function WRAP beside K, as the argument for Q of KEEP is left out there and is that of a reference before with STICKY-LINKAGE"2"; give the argument, or MOVE its result to an item in a statement before, and use the item
+=== st_through_alone
+[run]
+Z 00000 K 0007
+[compiled]
+Z 00000 K 0007
+=== st_zkeep_external
+[run]
+/home/ubuntu/t/dz/p/st_zkeep_external.cbl:28:24: not supported yet: the function KEEP beside K, as the argument for Q of KEEP is left out there and is that of a reference before with STICKY-LINKAGE"2"; give the argument, or MOVE its result to an item in a statement before, and use the item
+[compiled]
+/home/ubuntu/t/dz/p/st_zkeep_external.cbl:28:24: not supported yet: the function KEEP beside K, as the argument for Q of KEEP is left out there and is that of a reference before with STICKY-LINKAGE"2"; give the argument, or MOVE its result to an item in a statement before, and use the item
+=== st_zkeep_global
+[run]
+/home/ubuntu/t/dz/p/st_zkeep_global.cbl:28:24: not supported yet: the function KEEP beside K, as the argument for Q of KEEP is left out there and is that of a reference before with STICKY-LINKAGE"2"; give the argument, or MOVE its result to an item in a statement before, and use the item
+[compiled]
+/home/ubuntu/t/dz/p/st_zkeep_global.cbl:28:24: not supported yet: the function KEEP beside K, as the argument for Q of KEEP is left out there and is that of a reference before with STICKY-LINKAGE"2"; give the argument, or MOVE its result to an item in a statement before, and use the item
+=== st_zkeep_linkage
+[run]
+/home/ubuntu/t/dz/p/st_zkeep_linkage.cbl:28:24: not supported yet: the function KEEP beside K, as the argument for Q of KEEP is left out there and is that of a reference before with STICKY-LINKAGE"2"; give the argument, or MOVE its result to an item in a statement before, and use the item
+[compiled]
+/home/ubuntu/t/dz/p/st_zkeep_linkage.cbl:28:24: not supported yet: the function KEEP beside K, as the argument for Q of KEEP is left out there and is that of a reference before with STICKY-LINKAGE"2"; give the argument, or MOVE its result to an item in a statement before, and use the item
+=== st_zkeep_outer
+[run]
+/home/ubuntu/t/dz/p/st_zkeep_outer.cbl:42:24: not supported yet: the function KEEP beside OTHER1, as the argument for Q of KEEP is left out there and is that of a reference before with STICKY-LINKAGE"2"; give the argument, or MOVE its result to an item in a statement before, and use the item
+/home/ubuntu/t/dz/p/st_zkeep_outer.cbl:43:24: not supported yet: the function KEEP beside K, as the argument for Q of KEEP is left out there and is that of a reference before with STICKY-LINKAGE"2"; give the argument, or MOVE its result to an item in a statement before, and use the item
+[compiled]
+/home/ubuntu/t/dz/p/st_zkeep_outer.cbl:42:24: not supported yet: the function KEEP beside OTHER1, as the argument for Q of KEEP is left out there and is that of a reference before with STICKY-LINKAGE"2"; give the argument, or MOVE its result to an item in a statement before, and use the item
+/home/ubuntu/t/dz/p/st_zkeep_outer.cbl:43:24: not supported yet: the function KEEP beside K, as the argument for Q of KEEP is left out there and is that of a reference before with STICKY-LINKAGE"2"; give the argument, or MOVE its result to an item in a statement before, and use the item
+=== st_zkeep_own
+[run]
+/home/ubuntu/t/dz/p/st_zkeep_own.cbl:28:24: not supported yet: the function KEEP beside K, as the argument for Q of KEEP is left out there and is that of a reference before with STICKY-LINKAGE"2"; give the argument, or MOVE its result to an item in a statement before, and use the item
+[compiled]
+/home/ubuntu/t/dz/p/st_zkeep_own.cbl:28:24: not supported yet: the function KEEP beside K, as the argument for Q of KEEP is left out there and is that of a reference before with STICKY-LINKAGE"2"; give the argument, or MOVE its result to an item in a statement before, and use the item
+#### tail
+HOSTFD accepted: 00013 0013
+graph pl_link: 0 marks user-function, analyze needs -o <folder>. 
+graph gr_ok: 0 marks user-function, analyze needs -o <folder>. 
+test arguments_of_call_as_which_do_not_conform_hrlhlhpdf620s002_hrlhlhpdf804 ... FAILED
+thread 'arguments_of_call_as_which_do_not_conform_hrlhlhpdf620s002_hrlhlhpdf804' (1046872) panicked at crates/cobaltite-interp/tests/micro_focus_prototypes.rs:1024:9:
+test result: FAILED. 43 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.36s
+error: test failed, to rerun pass `-p cobaltite-interp --test micro_focus_prototypes`
+error: 1 target failed:
+pool-run: sccache: Compile requests 0 Cache hits 0 Cache misses 0 Non-cacheable calls 0 
