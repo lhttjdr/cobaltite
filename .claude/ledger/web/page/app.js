@@ -59,10 +59,12 @@ function kanbanCols(L, S, ui, key) {
 }
 // The board is grouped by batch, each batch an accordion section; tasks with no batch stay at the bottom as Backlog.
 function kanban(T, S, ui) {
-  const cols = new Set(ui.collapsed || []);
+  const cols = new Set(ui.collapsed || []), opened = new Set(ui.opened || []);
   const batches = [...new Set(T.map(t => t.batch || ''))].sort((a, b) => (b === '') - (a === '') || Number(b) - Number(a));
+  const newest = batches.find(b => b !== '') || '';
   return batches.map(b => {
-    const L = T.filter(t => (t.batch || '') === b), key = b ? 'batch:' + b : 'backlog', shut = cols.has(key);
+    const L = T.filter(t => (t.batch || '') === b), key = b ? 'batch:' + b : 'backlog';
+    const shut = cols.has(key) ? true : (opened.has(key) ? false : b !== newest);
     const name = b ? `第 ${b} 批` : 'Backlog（未分配批次）';
     const counts = ['doing', 'blocked', 'merge'].map(k => [k, L.filter(t => columnOf(t) === k).length]).filter(([, n]) => n > 0)
       .map(([k, n]) => `${k === 'doing' ? '进行中' : k === 'blocked' ? '卡住' : '确认中'} ${n}`).join(' · ');
@@ -291,7 +293,7 @@ function start() {
     }
     lastView = ui.view;
   };
-  const save = () => { try { localStorage.setItem('board', JSON.stringify({view: ui.view, batch: ui.batch, prio: ui.prio, find: ui.find, hours: ui.hours, sort: ui.sort, collapsed: ui.collapsed})); } catch {} draw(); };
+  const save = () => { try { localStorage.setItem('board', JSON.stringify({view: ui.view, batch: ui.batch, prio: ui.prio, find: ui.find, hours: ui.hours, sort: ui.sort, collapsed: ui.collapsed, opened: ui.opened})); } catch {} draw(); };
   const setLive = (cls, text) => { $('live').className = cls; $('live').textContent = text; };
   const accept = next => { if (!next || !next.tasks) return; S = next; ok = Date.now(); setLive('', `● 实时，${new Date().toLocaleTimeString('zh-CN')} 已更新`); draw(); };
   const load = async () => {
@@ -305,7 +307,7 @@ function start() {
   $('range').onchange = e => { ui.hours = +e.target.value; save(); }; $('find').oninput = e => { ui.find = e.target.value; save(); };
   $('view').onclick = e => {
     const o = e.target.closest('[data-sort]'); if (o) { ui.sort = o.dataset.sort; return save(); }
-    const tg = e.target.closest('[data-toggle]'); if (tg) { const id = tg.dataset.toggle; ui.collapsed = ui.collapsed || []; const i = ui.collapsed.indexOf(id); if (i < 0) ui.collapsed.push(id); else ui.collapsed.splice(i, 1); return save(); }
+    const tg = e.target.closest('[data-toggle]'); if (tg) { const id = tg.dataset.toggle; ui.collapsed = ui.collapsed || []; ui.opened = ui.opened || []; const i = ui.collapsed.indexOf(id), j = ui.opened.indexOf(id); if (id.startsWith('batch:') || id === 'backlog') { if (i >= 0) { ui.collapsed.splice(i, 1); if (j < 0) ui.opened.push(id); } else if (j >= 0) { ui.opened.splice(j, 1); if (i < 0) ui.collapsed.push(id); } else { if (i < 0) ui.collapsed.push(id); } return save(); } if (i < 0) ui.collapsed.push(id); else ui.collapsed.splice(i, 1); return save(); }
     const b = e.target.closest('[data-batch]'); if (b) { ui.batch = b.dataset.batch; ui.view = S.tasks.some(t => t.batch === ui.batch && !closed(t)) ? 'table' : 'done'; history.replaceState(null, '', '#' + ui.view); return save(); }
     const v = e.target.closest('[data-view]'); if (v) { ui.view = v.dataset.view; history.replaceState(null, '', '#' + ui.view); return save(); }
     const m = e.target.closest('[data-more]'); if (m) { ui.all[m.dataset.more] = !ui.all[m.dataset.more]; return draw(); }
