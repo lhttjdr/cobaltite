@@ -677,6 +677,66 @@ close f
 stop run.
 --- out
 bytes
+=== num-796-from-k WRITE FROM a level 66 of a group to a record which is a number: its characters (Enterprise COBOL 6.4 Language Reference, PDF p. 257)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "l.dat".
+data division.
+file section.
+fd f.
+01 rec pic 9(4).
+working-storage section.
+01 r.
+ 05 g.
+  10 b pic x(2) value "12".
+  10 c pic x(2) value "  ".
+66 k renames g.
+66 a renames b thru c.
+procedure division.
+open output f
+write rec from k
+close f
+open input f
+read f
+display "[" rec "]"
+close f
+stop run.
+--- out
+[12  ]
+=== num-796-from-a WRITE FROM a level 66 of several items to a record which is a number: its characters (Enterprise COBOL 6.4 Language Reference, PDF p. 257)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "l.dat".
+data division.
+file section.
+fd f.
+01 rec pic 9(4).
+working-storage section.
+01 r.
+ 05 g.
+  10 b pic x(2) value "12".
+  10 c pic x(2) value "  ".
+66 k renames g.
+66 a renames b thru c.
+procedure division.
+open output f
+write rec from a
+close f
+open input f
+read f
+display "[" rec "]"
+close f
+stop run.
+--- out
+[12  ]
 === num-786-guide-mf the example of the guide, with its remedy (HRLHLHPDF40L, HRLHLHPDFA02)
 --- status 0 dialect MF compiled yes java yes
 identification division.

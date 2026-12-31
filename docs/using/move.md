@@ -73,10 +73,11 @@ move x to keep. move keep to b y. display y '/' x. stop run.
 
 ## A level 66 of several items or of a group
 
-**In every dialect but GnuCOBOL a level 66 which renames several items, or a group, is a group for `MOVE`: its bytes are moved, without conversion.** (Micro Focus: HRLHLHPDF40L; Enterprise COBOL 6.4 Language Reference, p. 257 of the PDF; X3.23-1985, p. 271 of the PDF of FIPS 21-2.) This holds for `run`, compiled programs and Java.
+**In every dialect but GnuCOBOL a level 66 which renames several items, or a group, is a group for `MOVE`, also by `INTO` of `READ` and `RETURN` and by `FROM` of `WRITE`, `REWRITE` and `RELEASE`: its bytes are moved, without conversion.** (Micro Focus: HRLHLHPDF40L; Enterprise COBOL 6.4 Language Reference, p. 257 of the PDF; X3.23-1985, p. 271 of the PDF of FIPS 21-2.) This holds for `run`, compiled programs and Java.
 
 - Moved to a number or an edited item, it gave the number of its characters in an older version, or stopped with error 163.
-- A number moved to it gave its digits; now it gives its bytes, such as those of `COMP-3`, or its digits with the sign in the last one.
+- A number moved to it gave its digits; now it gives its bytes, such as those of `COMP-3`, or its digits with the sign in the last one. `READ F INTO K` from a record `PIC S9(5)` with -12345 gave `12345`, and gives `1234u` with IBM.
+- `WRITE R FROM K` to a numeric record, where `K` has `"12  "`, stopped in an older version; now the four characters are written.
 - A level 66 of a group has all attributes of the group, not only for `MOVE`. [What else changes](#where-else-a-level-66-of-a-group-counts-as-the-group) is below.
 - A level 66 which renames one elementary item is as that item, as before. With GnuCOBOL nothing changes: cobc 3.2 takes a level 66 as an alphanumeric item (measured).
 

@@ -75,10 +75,11 @@ move x to keep. move keep to b y. display y '/' x. stop run.
 
 ## 多个项或一个组的级别 66
 
-**除 GnuCOBOL 外，在所有方言中，重命名多个项或一个组的级别 66 对 `MOVE` 来说是组：移动它的字节，不做转换。**（Micro Focus：HRLHLHPDF40L；Enterprise COBOL 6.4 Language Reference，PDF 第 257 页；X3.23-1985，FIPS 21-2 的 PDF 第 271 页。）`run`、编译后的程序和 Java 都是如此。
+**除 GnuCOBOL 外，在所有方言中，重命名多个项或一个组的级别 66 对 `MOVE`（也包括 `READ` 和 `RETURN` 的 `INTO`，以及 `WRITE`、`REWRITE` 和 `RELEASE` 的 `FROM`）来说是组：移动它的字节，不做转换。**（Micro Focus：HRLHLHPDF40L；Enterprise COBOL 6.4 Language Reference，PDF 第 257 页；X3.23-1985，FIPS 21-2 的 PDF 第 271 页。）`run`、编译后的程序和 Java 都是如此。
 
 - 移到数或编辑项时，旧版把它的字符当作数，或以错误 163 停止。
-- 数移到它时，旧版给出数字；现在给出字节，例如 `COMP-3` 的字节或带符号的字节。
+- 数移到它时，旧版给出数字；现在给出字节，例如 `COMP-3` 的字节，或最后一位带符号的数字。从值为 -12345 的 `PIC S9(5)` 记录执行 `READ F INTO K`，旧版得到 `12345`，现在在 IBM 下得到 `1234u`。
+- 向数字记录执行 `WRITE R FROM K`，而 `K` 为 `"12  "` 时，旧版停止；现在写出这四个字符。
 - 重命名一个组的级别 66 具有该组的全部属性，不只是对 `MOVE`。[其他改变](#重命名一个组的级别-66-在哪些地方也按组处理)见下文。
 - 只重命名一个基本项的级别 66 与该项相同，和以前一样。GnuCOBOL 没有变化：cobc 3.2 把级别 66 当作字母数字项（实测）。
 
