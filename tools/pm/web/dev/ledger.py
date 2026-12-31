@@ -263,7 +263,7 @@ def answer(path):
         pairs = lambda m: [dict(id=k, label=v) for k, v in m.items()]
         return dict(head=head, states=[dict(id=s["id"], label=s["label"], category=CATEGORY.get(s["id"], s["category"]), column=where.get(s["id"])) for s in w["state"]], columns=cols, types=pairs({k: t["label"] for k, t in TYPES.items()}),
                     kinds=pairs(kinds), roles=pairs({**ROLES, "human": "用户"}), flags=[dict(id=f["id"], label=f["label"]) for f in w.get("flag", [])], text=text,
-                    workflows=[dict(name=x["name"], label=x["label"], kinds=x.get("kinds", []), start=x["start"], states=x["states"], transitions=[dict(id=y["id"], label=y["label"], to=y["to"], needs=y.get("needs", []), counts=False, **{"from": y["from"]},
+                    workflows=[dict(name=x["name"], label=x["label"], kinds=x.get("kinds", []), start=x["start"], states=x["states"], transitions=[dict(id=y["id"], label=y["label"], to=y["to"], needs=y.get("needs", []), counts=y.get("counts", False), **{"from": y["from"]},
                                     roles=[q for r in y["roles"] for q in w.get("groups", {}).get(r, [r])]) for y in x["transition"]]) for x in w["workflow"]])
     if path == "/api/board":
         begun = [I[i] for i in d["open"] if I[i]["state"] != "todo"]

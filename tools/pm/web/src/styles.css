@@ -100,3 +100,38 @@ nav a.on { background: var(--accbg); color: var(--acc); font-weight: 600; }
   .frame, .two { grid-template-columns: minmax(0, 1fr); }
   .frame > aside { position: static; height: auto; }
 }
+
+.panel { border: 1px solid var(--line); border-radius: 5px; background: var(--card); margin-bottom: 14px; }
+.panel > h2 { padding: 9px 14px; border-bottom: 1px solid var(--line2); }
+.list { border-collapse: collapse; width: 100%; }
+.list th { text-align: left; font-weight: 600; font-size: 12px; color: var(--mute); white-space: nowrap; }
+.list th, .list td { padding: 7px 10px; border-bottom: 1px solid var(--line2); vertical-align: top; }
+.list th.num, .list td.num { text-align: right; white-space: nowrap; }
+.list tr > :first-child { padding-left: 14px; }
+.list tr > :last-child { padding-right: 14px; }
+.list tbody tr:last-child > td { border-bottom: 0; }
+.nowrap { white-space: nowrap; }
+
+.flow { display: grid; grid-template-columns: minmax(0, 400px) minmax(0, 1fr); gap: 22px; align-items: start; margin-top: 12px; }
+.flow .text { max-width: none; position: sticky; top: 60px; }
+.flow pre { margin: 0; padding: 12px 14px; font: 12px/1.6 ui-monospace, "Noto Sans Mono", monospace; overflow: auto; height: calc(100vh - 210px); min-height: 420px; }
+.flow pre .remark { color: var(--mute); }
+.flow pre .table { color: var(--acc); }
+.flow pre i { font-style: normal; color: var(--ok); }
+.used { margin: 6px 0 8px; }
+.picture { display: block; width: 100%; max-width: 760px; margin: 0 auto; padding: 8px 12px; }
+.picture text { fill: currentColor; font-size: 13px; }
+.picture .strong { font-weight: 600; }
+.picture .who { fill: var(--mute); font-size: 12px; font-weight: 400; }
+.picture .way { fill: none; stroke: var(--mute); stroke-width: 1.4; }
+.picture marker path { fill: var(--mute); }
+.state-box { fill: var(--sunk); stroke: var(--line); }
+.state-box.doing { fill: var(--accbg); stroke: var(--acc); }
+.state-box.review { fill: color-mix(in srgb, #7a4fd0 16%, var(--card)); stroke: #8a63d8; }
+.state-box.done { fill: color-mix(in srgb, var(--ok) 16%, var(--card)); stroke: var(--ok); }
+.state-box.out { stroke-dasharray: 4 3; }
+
+@media (max-width: 1000px) {
+  .flow { grid-template-columns: minmax(0, 1fr); }
+  .flow .text { position: static; }
+}
