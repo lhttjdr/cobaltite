@@ -13,9 +13,9 @@
 //! is `wrong` is run too: one which holds fails the test, so who corrects the defect writes `yes` and `ok`.
 //! `--- in <name> <text>` is a file which is there before, `--- protected <name> <text>` one which may only be read, `--- env <name>
 //! <text>` a variable of the environment, `--- platform windows` the rules of Windows instead of UNIX, `--- file <name> <text>` a file which has to be there afterwards, `--- told <text>` what the
-//! run says on its error output, `--- input <name>` the file with the description of the input, `--- args <arguments>` more arguments for `cobaltite`, `--- unguaranteed <code>` a point of
+//! run says on its error output, `--- missing <name>` a file which must not be there, `--- input <name>` the file with the description of the input, `--- args <arguments>` more arguments for `cobaltite`, `--- unguaranteed <code>` a point of
 //! behaviour no manual settles which is accepted so. \\, \n, \r, \t, \0 and \x with two hexadecimal
-//! digits, up to \x7f, are written so in the texts of files.
+//! digits, up to \x7f, are written so in the texts and the names of files, a space in a name as \x20.
 
 use std::collections::BTreeMap;
 use std::fs;
@@ -58,11 +58,16 @@ struct Case {
     /// The file with the description of the input.
     input: Option<String>,
     after: Vec<(String, String)>,
+    missing: Vec<String>,
 }
 
 /// The name and the contents of a file, from `<name> <text>`.
 fn file(line: &str) -> (String, String) {
     let (name, text) = line.split_once(' ').unwrap_or((line, ""));
+    (unescaped(name), unescaped(text))
+}
+
+fn unescaped(text: &str) -> String {
     let mut out = String::new();
     let mut chars = text.chars();
     while let Some(c) = chars.next() {
@@ -81,7 +86,7 @@ fn file(line: &str) -> (String, String) {
             other => other,
         });
     }
-    (name.to_string(), out)
+    out
 }
 
 /// Those of `tests/<name>`.
@@ -115,12 +120,15 @@ fn cases(name: &str) -> Vec<Case> {
             is_on_windows: before.lines().any(|l| l == "--- platform windows"),
             input: before.lines().find_map(|l| l.strip_prefix("--- input ")).map(str::to_string),
             after: Vec::new(),
+            missing: Vec::new(),
         };
         for line in rest.lines() {
             if let Some(told) = line.strip_prefix("--- told ") {
                 case.told = Some(told.to_string());
             } else if let Some(after) = line.strip_prefix("--- file ") {
                 case.after.push(file(after));
+            } else if let Some(name) = line.strip_prefix("--- missing ") {
+                case.missing.push(unescaped(name));
             } else {
                 case.out.push_str(line);
                 case.out.push('\n');
@@ -152,6 +160,11 @@ fn differs(case: &Case, o: &Output, folder: &Path) -> Option<String> {
     let out = String::from_utf8_lossy(&o.stdout).replace("\r\n", "\n");
     if !is_status || out.trim_end_matches('\n') != case.out.trim_end_matches('\n') || case.told.as_ref().is_some_and(|t| !String::from_utf8_lossy(&o.stderr).contains(t.as_str())) {
         return Some(shown(o));
+    }
+    // By the names in the folder: Windows takes `o.dat ` for `o.dat`.
+    let files = left(folder);
+    if let Some(name) = case.missing.iter().find(|n| files.contains_key(*n)) {
+        return Some(format!("file {name:?} is there"));
     }
     case.after.iter().find_map(|(name, expected)| {
         let is = fs::read(folder.join(name)).map_or("not there".to_string(), |b| b.escape_ascii().to_string());
@@ -185,6 +198,8 @@ fn file_cases() {
     fs::write(&rules, RULES).unwrap();
     let files_of_rm = work.join("files-rm.toml");
     fs::write(&files_of_rm, FILES_OF_RM).unwrap();
+    // The answers to what the manual of Hitachi leaves open, which the tests of that dialect have too.
+    let files_of_hitachi = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/hitachi-rules.toml");
     let windows = work.join("windows-mf.toml");
     fs::write(&windows, RULES_OF_WINDOWS).unwrap();
     let mut cases = cases("file_cases.txt");
@@ -200,6 +215,9 @@ fn file_cases() {
         }
         if case.dialect == "RM" {
             c.arg("--rules").arg(&files_of_rm);
+        }
+        if case.dialect == "HITACHI64" {
+            c.arg("--rules").arg(&files_of_hitachi);
         }
         case.accepted.iter().for_each(|a| {
             c.args(["--unspecified", a]);
@@ -2532,4 +2550,48 @@ fn any_length_as_the_guide_tells_hrlhlhpdf403() {
     assert!(refused.status.code() == Some(1) && refused.stdout.is_empty(), "java: {}", shown(&refused));
     assert!(String::from_utf8_lossy(&refused.stderr).contains("not supported in Java: P, whose length is that of the argument (ANY LENGTH); run and compile have it"), "java: {}", shown(&refused));
     let _ = fs::remove_dir_all(&work);
+}
+
+/// `docs/using/other-results.md`, FILES-1487: a file with a space at the end of its name, which an earlier translation wrote, is not found by
+/// `ASSIGN TO "o.dat "` in any way. After the command of the page it is, and the command leaves both files as they are where an `o.dat`
+/// is there already. Not on Windows, which has no such names.
+#[test]
+#[cfg(unix)]
+fn spaces_at_the_end_of_a_file_name_as_the_guide_tells() {
+    let pages = ["", "zh/", "ja/"].map(|l| fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("../../docs/{l}using/other-results.md"))).unwrap().replace("\r\n", "\n"));
+    let block = "```sh\nmv -n 'o.dat ' o.dat\n```";
+    let message = "its name is only spaces";
+    assert!(pages.iter().all(|p| p.matches(block).count() == 1 && p.contains(&format!("`{message}`"))));
+    assert!(cases("file_cases.txt").iter().any(|c| c.title.starts_with("FILES-1465a ") && c.told.as_ref().is_some_and(|t| t.contains(message))));
+    let source = "       identification division.\n       program-id. reads.\n       environment division.\n       input-output section.\n       file-control.\n\
+                  \x20          select f assign to \"o.dat \" organization sequential\n               file status s.\n       data division.\n       file section.\n       fd f.\n\
+                  \x20      01 r pic x(4).\n       working-storage section.\n       01 s pic xx.\n       procedure division.\n           open input f\n           display s\n\
+                  \x20          if s = \"00\"\n               read f end-read\n               display r\n               close f\n           end-if\n           goback.\n";
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("name-ends-{}", std::process::id()));
+    let old: (&str, &[u8]) = ("o.dat ", b"OLD.");
+    let other: (&str, &[u8]) = ("o.dat", b"NEW.");
+    let renamed: (&str, &[u8]) = ("o.dat", b"OLD.");
+    for (before, after, shows) in [(vec![old], vec![renamed], "00\nOLD.\n"), (vec![old, other], vec![old, other], "00\nNEW.\n")] {
+        for dialect in ["MF", "IBM", "ISO:1985", "GC"] {
+            let reads = |files: &[(&str, &[u8])], shows: &str| {
+                for (o, left) in in_the_ways(&work.join("p"), "reads.cbl", source, &["--dialect", dialect], files) {
+                    assert!(o.status.success() && String::from_utf8_lossy(&o.stdout) == shows, "{dialect}: {}", shown(&o));
+                    assert!(left.len() == files.len() && files.iter().all(|(n, content)| left[*n] == *content), "{dialect}: {left:?}");
+                }
+            };
+            if before.len() == 1 {
+                reads(&before, "35\n");
+            }
+            reads(&after, shows);
+        }
+        let folder = work.join("mv");
+        let _ = fs::remove_dir_all(&folder);
+        fs::create_dir_all(&folder).unwrap();
+        before.iter().for_each(|(n, content)| fs::write(folder.join(n), content).unwrap());
+        // Its status is not looked at: newer versions of `mv` end with 1 where `-n` left a file.
+        Command::new("sh").args(["-c", block.split('\n').nth(1).unwrap()]).current_dir(&folder).output().unwrap();
+        let is = left(&folder);
+        assert!(is.len() == after.len() && after.iter().all(|(n, content)| is[*n] == *content), "{is:?}");
+    }
+    fs::remove_dir_all(&work).unwrap();
 }

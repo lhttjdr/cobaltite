@@ -143,6 +143,7 @@
 | 同じ場合の、[添字の項目の後にある 2 進の受け取り側](#receivers-and-subscripts-while-bytes-are-not-known)。`ADD 1 TO K TN(K)` など。Micro Focus では `SET ADDRESS OF NM E(TN(1)) TO PT` も（これは Java でも） | バイトにあった内容で続いた | 止まる：`TN is used, but what is in it is not known`、または `READ left it undefined` | 文の前に項目に値を入れる。`SET ADDRESS OF` は 3 つの文に分ける |
 | IBM メインフレームの方言で短いレコードの後、および `HOSTFD` 付きの Micro Focus で短いレコードの後か変数がない `ACCEPT ... FROM ENVIRONMENT` の後：[一方がもう一方を動かすポインターの `SET`、または `RETURNING` の項目が何も受け取らない `CALL` や `INVOKE`](#receivers-and-subscripts-while-bytes-are-not-known) の後で、そのようなバイトを使う | 一部の場合はバイトの中身のまま続いた | 後で使うところで止まる | 使う前にそのバイトに値を入れる |
 | Micro Focus：[ポインターの `SET ... UP BY` か `DOWN BY` があるプログラム](#receivers-and-subscripts-while-bytes-are-not-known) | 変数がない `ACCEPT ... FROM ENVIRONMENT` の後、`SET` より後の使用は続いた。`HOSTFD` では、短いレコードが未定義のまま残したバイトの `MOVE` で止まった | 使うところで止まる。多くのプログラムでは `MOVE` は続き、そこから埋められた内容を使うところで止まる | この節の二つの例を参照 |
+| Java、Hitachi 以外の方言：[`ASSIGN` の定数の末尾の空白や `X"00"`](#java-でのファイル名の末尾の空白) | 名前の一部、または状態 30 | 数えない。`run` と同じ | 変換し直し、ファイルの名前を変える |
 
 ## 30 桁を超える途中の結果
 
@@ -2247,3 +2248,27 @@ goback.
 ```
 
 **まだそうならないもの：** `GC` では、`STRING` や `UNSTRING` のオペランドの添字が正しくないと、文がそこに達しなくても、`run` とコンパイルしたプログラムは止まります。文の前に `IF` で添字を調べてください。また、一部の文はメッセージなしでプログラムのすべてのバイトに値があるものとみなします。ファイルの `SORT` と `MERGE`、`RETURN`、表の `SORT`、`FREE`、`CANCEL`、`XML PARSE`、`INITIATE` や `GENERATE` などの報告書の文、画面への `DISPLAY`、パラメーターのある節の `PERFORM` です。画面の `ACCEPT` と `CALL`、メッセージの文も同じ扱いです。そのような文の後は、短いレコードの残りを使わないか、先に値を入れてください。また、`READ` や `ACCEPT` が未定義のバイトを残した後、集団の `INITIALIZE` は `FILLER` の印も消しますが、`FILLER` の中身はそのままです。先に値を入れない限り、その `FILLER` を使わないでください。
+
+## Java でのファイル名の末尾の空白
+
+**`ASSIGN TO "o.dat "` は Java でも `o.dat` を開きます。`run` やコンパイルしたプログラムと同じで、名前の末尾の空白と `X"00"` は数えません。** 以前の Java への変換では、Hitachi を除いて、これらも名前の一部でした。
+
+影響を受けるのは、`ASSIGN` または `VALUE OF FILE-ID` にこのような定数があり、Java に変換したプログラムです。`HITACHI` と `HITACHI64` 以外のどの方言でも同じです。Hitachi は変わりません。名前は Java でも[最初の空白または `X'00'`](hitachi.md) で終わり、空白だけの名前は `its name is empty` で止まります。データ項目にある名前には、この違いはありませんでした。
+
+| 定数 | 以前の Cobaltite | 現在 |
+| --- | --- | --- |
+| `"o.dat "` | 空白の付いた名前のファイル `o.dat ` | `o.dat` |
+| `"o.dat" & X"00"`、Micro Focus では `Z"o.dat"` も | `OPEN` で状態 30 | `o.dat` |
+| Micro Focus：`"stdout "` | その名前のファイル | 標準出力 |
+| `"myf "` で、変数 `DD_myf` がある | ファイル `myf ` | 変数が示すファイル |
+| 空白だけ | 名前が空白のファイル。それがなければ `OPEN INPUT` で状態 35 | Micro Focus、IBM、ISO 1985：実行が `its name is only spaces` で止まる。GnuCOBOL では状態 31 |
+
+以前の変換が書いたファイルの名前には、空白が付いたままです。変換し直した後の `OPEN INPUT` は、状態 35 になるか、そこにある別の `o.dat` を開きます。古いファイルの名前を一度変えてください。
+
+```sh
+mv -n 'o.dat ' o.dat
+```
+
+`-n` は、すでにある `o.dat` を上書きしません。実行後も `o.dat ` がフォルダーに残っていれば、ファイルが二つあります。プログラムに必要なデータがどちらにあるかを確かめ、もう一方を先に移してください。
+
+一つの EXTERNAL ファイルを使う二つのプログラムでは、名前を同じに書く必要があります。一方が `"o.dat"`、もう一方が `"o.dat "` だと拒否されます。

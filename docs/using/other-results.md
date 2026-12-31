@@ -141,6 +141,7 @@ Related: [semantic rules](../execution/semantic-rules.md) · [Java translation](
 | The same: [a binary receiver behind the item in its subscript](#receivers-and-subscripts-while-bytes-are-not-known), as `ADD 1 TO K TN(K)`; Micro Focus also `SET ADDRESS OF NM E(TN(1)) TO PT`, there in Java too | The run went on with what was in the bytes | It stops: `TN is used, but what is in it is not known`, or `READ left it undefined` | Give the item a value before the statement; for `SET ADDRESS OF` write three statements |
 | Dialects of the IBM mainframe after a shorter record, and Micro Focus with `HOSTFD` after one or after `ACCEPT ... FROM ENVIRONMENT` without the variable: [`SET` of pointers one of which moves another, or a `CALL` or `INVOKE` whose item of `RETURNING` gets nothing](#receivers-and-subscripts-while-bytes-are-not-known), and later a use of such bytes | In some of these cases went on with what was in the bytes | It stops at the later use | Give the bytes a value before they are used |
 | Micro Focus: [a program with `SET` of a pointer `UP BY` or `DOWN BY`](#receivers-and-subscripts-while-bytes-are-not-known) | After `ACCEPT ... FROM ENVIRONMENT` without the variable, a use behind the `SET` went on. With `HOSTFD`, a `MOVE` of bytes which a shorter record left undefined stopped | The use stops. The `MOVE` goes on in most programs, and the run stops where what it filled is used | See the two examples of the section |
+| Java, in other dialects than Hitachi: [spaces or `X"00"` at the end of a literal in `ASSIGN`](#spaces-at-the-end-of-a-file-name-in-java) | A part of the file name, or status 30 | Not counted, as with `run` | Translate again, and rename the files |
 
 ## More than 30 digits on the way
 
@@ -2244,3 +2245,27 @@ goback.
 ```
 
 **Not yet so:** with `GC`, `run` and compiled programs still stop for an operand of `STRING` or `UNSTRING` with a subscript which is not valid, also if the statement does not come to it. Test the subscript with `IF` before the statement. And some statements still take all bytes of the program as given, without a message: `SORT` and `MERGE` of a file, `RETURN`, `SORT` of a table, `FREE`, `CANCEL`, `XML PARSE`, the statements of a report as `INITIATE` and `GENERATE`, `DISPLAY` on the screen, and a `PERFORM` of a section with parameters. `ACCEPT` and `CALL` for the screen and the statements for messages are treated in the same way. Do not use the rest of a shorter record after such a statement, or give it a value first. And after `READ` or `ACCEPT` left bytes undefined, `INITIALIZE` of a group takes the mark of its `FILLER` too, which it leaves as it was: do not use the `FILLER` after it without giving it a value.
+
+## Spaces at the end of a file name in Java
+
+**`ASSIGN TO "o.dat "` opens `o.dat` in Java, as with `run` and compiled programs: spaces and `X"00"` at the end of the name do not count.** An earlier Java translation took them as a part of the name, but for Hitachi.
+
+Affected are translated programs of every dialect but `HITACHI` and `HITACHI64` with such a literal in `ASSIGN` or `VALUE OF FILE-ID`. For Hitachi nothing changes: the name ends [at the first space or `X'00'`](hitachi.md), in Java too, and a name of only spaces stops with `its name is empty`. A name in a data item had no such difference.
+
+| Literal | An earlier Cobaltite | Now |
+| --- | --- | --- |
+| `"o.dat "` | The file `o.dat ` with a space | `o.dat` |
+| `"o.dat" & X"00"`; Micro Focus: `Z"o.dat"` | Status 30 at `OPEN` | `o.dat` |
+| Micro Focus: `"stdout "` | A file of that name | The standard output |
+| `"myf "` with the variable `DD_myf` | The file `myf ` | The file which the variable names |
+| Only spaces | A file whose name is spaces; status 35 at `OPEN INPUT` if there was none | Micro Focus, IBM and ISO 1985: the run stops with `its name is only spaces`; GnuCOBOL: status 31 |
+
+The files which the older translation wrote still have the space in their names. After you translate again, `OPEN INPUT` gives status 35, or opens another file `o.dat` which is there. Rename them once:
+
+```sh
+mv -n 'o.dat ' o.dat
+```
+
+`-n` keeps an `o.dat` which is there. If `o.dat ` is still in the folder afterwards, there are two files: look which one has the data your programs need, and move the other one away first.
+
+Two programs with one EXTERNAL file have to write its name alike: `"o.dat"` in one and `"o.dat "` in the other are refused.
