@@ -7,14 +7,14 @@ priority: high
 size: S
 estimate_h: 3
 owner: runtime-engineer
-updated: 2026-12-31 10:04
+updated: 2026-12-31 10:35
 worktree: /home/demo/Workspaces/koopa-rs-t1290
 branch: t1290
 depends: [T0918]
-commits: [d4a3651a0, d0a7e9617, 27d1c3cf8, a04de4c0c, b02c5a3e7, 72ae91a74]
+commits: [d4a3651a0, d0a7e9617, 27d1c3cf8, a04de4c0c, b02c5a3e7, 72ae91a74, de96ca7b6]
 claims: []
 progress: 100
-actual_min: 72
+actual_min: 103
 batch: 306
 ---
 
@@ -23,6 +23,7 @@ batch: 306
 First slice of T0918 (defects-only audit, threads): THR 001-040; study studies/T0918.md slices and selfcheck/T0918-points.md P1-P12: pointer sizes via ED 7.0 en pages and evidence record, THREAD-POINTER 4/8 with P64, THREAD-LOCAL-STORAGE as working storage in three ways, START/WAIT/OPEN lowering places (START T goes to files.rs:2104 IR bug), SET rows, CBL_* library rows, check/lint/graph cells, docs told; T1125 first.
 
 ## Log
+- 2026-12-31 10:35 runtime-engineer: code return answered in de96ca7b6 on t1290: THR-009 now valid (`SET E1 TO E5 OF G`, E5 in G; `SET E4 OF G TO E2`), row prose of THR-005/008/009/010/012/014/016/028 aligned to program names, library rows THR-034..038 say each routine is called with a handle item of USAGE POINTER and Java translates and stops at the CALL (not refuses at translation); local check scan finds no undefined name in any thread case; precheck de96ca7b6 against 72ae91a74 ok (134 s), thread_cases passed (36 s), library_cases passed (62 s), lint data passed; proof claim uses no role corrected (01 T).
 - 2026-12-31 09:20 runtime-engineer: code commit 72ae91a74 on t1290 (amended for THR-028 WAIT T/WAIT T2): 50 thread_cases for 33 rows, rows_of get+seen (design rows.remove line could not hold several programs per row; corrected), DAT-067..070 refused by policy, library five family cases + SEVERAL expectations, p64 THREAD-POINTER layout, uses/lint WAIT defect pins; precheck on commit running.
 - 2026-12-31 09:05 runtime-engineer: code loop started on branch t1290, merged origin/main (b02c5a3e7, product base 9cce96ffc; ledger only after merge base); wrote thread_cases.txt (50 cases), harness pair/trim, library cases/Several expectations, p64 thread-pointer layout, uses/lint WAIT defect pins, DAT-067..070 policy refused; local binary validation 50/50 run/check/graph; pool test running.
 - 2026-12-31 08:50 internal-designer: third design return (3 small items) answered in commit a04de4c0c on t1290: THR-014 SET format 16 only, THR-016 format 17; matrix THR-016 cell added; log heading THR-010b for monitor copy; proof cause line; docs 11/11, every_form 5/5; gate.py submit T1290 design accepted (returns 3).
@@ -34,6 +35,7 @@ First slice of T0918 (defects-only audit, threads): THR 001-040; study studies/T
 
 ## Time
 - 2026-12-31 08:52 → 10:04 runtime-engineer (72 min)
+- 2026-12-31 10:04 → 10:35 runtime-engineer (31 min)
 - 2026-12-31 08:49 → 08:50 internal-designer (1 min)
 - 2026-12-31 08:43 → 08:48 internal-designer (5 min)
 - 2026-12-31 08:28 → 08:37 internal-designer (9 min)
@@ -51,14 +53,14 @@ Design of slice 1 (threads), commits d4a3651a0 and d0a7e9617 (return answered, 1
 Affected: none (no product code changed; design lists the existing defects).
 
 ## Result
-Code loop of slice 1 (threads), commit 72ae91a74 on t1290 (base origin/main merged at b02c5a3e7; product base 9cce96ffc):
+Code loop of slice 1 (threads), commits 72ae91a74 and de96ca7b6 on t1290 (base origin/main merged at b02c5a3e7; product base 9cce96ffc):
 - apps/cobaltite-cli/tests/thread_cases.txt: 50 cases for the 33 rows held by thread_cases (THR-001..006, 008..031, 033, 039, 040); each form of the row, MF:VC-2.1 variants (001e, 003b, 008b, 018b, 023b), THR-039 in MF/IBM/GC, graph items as design Steps 4; all pinned in run, compiled, Java, check --for and analyze.
 - data_cases.rs: TABLES adds ("thread_cases", "threads"), thread_cases test without guard; rows_of keeps a row for each of its several programs (trim lowercase suffix, get + seen; the design's rows.remove could not hold two programs of one row and was corrected).
 - design/cases/data-descriptions.tsv + data_cases.txt: DAT-067..070 now state refused (told gap message, run/compiled/java/check yes, graph n/a) by the policy; design/threads.md Steps/Defects and themes updated.
 - Library: library_cases.txt gains thr-034..thr-038 (all 45 CBL_EVENT_/MUTEX_/SEMAPHORE_/MONITOR_/THREAD_ routines, warning/refusal run+compiled+Java); SEVERAL extended at lines 13-17 and expected lines updated in check_tells_them, lint_rule_cal003, graph_has_them_as_routines.
 - p64 test sizes_by_platform_hrcdrhcdir92 checks THREAD-POINTER layout 4/8, group 5/9 and unknown without platform (untold_layout); uses and lint tests pin WAIT T as today's defect (no role, DAT010) per THR-007.
 - No product code changed (defects-only). Docs en/zh/ja unchanged per P11/design Defects 7 (stale claims listed there).
-Tests: precheck of 72ae91a74 against 4b695ca01 ok (609 s): commit/text/check/clippy/rules/tests ok; rules 46, data_cases+library_routines 61, micro_focus_p64 12, lint data 10, uses 53; library_routines_java library_cases_in_java 1 passed (204 s) on the same library cases.
+Tests: precheck of 72ae91a74 against 4b695ca01 ok (609 s): commit/text/check/clippy/rules/tests ok; rules 46, data_cases+library_routines 61, micro_focus_p64 12, lint data 10, uses 53; library_routines_java library_cases_in_java 1 passed (204 s). Return fix de96ca7b6: precheck against 72ae91a74 ok (134 s), thread_cases 1 passed (36 s), library_cases 1 passed (62 s), lint data 1 passed.
 Self-check: selfcheck/T1290-code.tsv (gate.py proof whole), logs selfcheck/T1290-logs/{tests,suites,unit,precheck}.log.
 Affected: none (no product code changed; programs behave as on main; DAT-067..070 row state changed to refused by policy and documented in design/threads.md).
 

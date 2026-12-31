@@ -1,0 +1,13 @@
+pool-run: no place for a run on any machine; waiting
+pool-run: running now
+pool-run: took i-004814859af1a0775 (4 other runs there)
+pool-run: t1256-usage starts from the build of none
+commit   ok        1 s
+text     ok       44 s
+check    ok       56 s
+clippy   ok       43 s
+rules    ok       35 s
+results  ok      374 s
+Connection to 172.31.33.206 closed by remote host.
+pool-run: error: the machine i-004814859af1a0775 went away during the run (AWS took it back, or it was ended). The run has no result, its files there are lost, and nothing was run again. "any" as <machine> takes one that runs.
+done

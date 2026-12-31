@@ -31,13 +31,20 @@ claims:
   - docs/ja/dialects/compatibility
   - design
 actual_min: 77
-progress: 75
-updated: 2026-12-31 09:54
+progress: 90
+updated: 2026-12-31 10:45
 ---
 
 ## Brief
 
 Cause E of studies/T1108.md (DAT-152, 153).
+
+## Where it stands
+- Committed: 2a203b85b on t1146 (amended guard refinements: INITIALIZE tree walk, SET FALSE pre-check, SET move target name only external, SQL scan picture) (slice 1a code, tests, docs, design stale fixes; merged origin/next d1f24ca23 at start).
+- Uncommitted: none (worktree clean).
+- Done tests: floating_moves 21/21, external_float_refusals 61/61, guide test, DAT-151..153, NUM-096/097, check/lint/IBM/GC/SQL test.
+- Next: precheck.sh d1f24ca23 on pool i-0508 (queued); copy logs to selfcheck/T1146-logs/{tests,suites,unit,precheck}.log; proof T1146-code.tsv; gate submit code.
+- Blocked: MFL-051 design row expects 0012 for MOVE refmod '1.2' to PIC 9(4); runtime/run/Java stop with error 163 as NUM-220; program shows [ 1.250E 02] / 1.2 then stops; design needs correction.
 
 ## Log
 - 2026-12-31 07:19 task-investigator: started loop 0; read T1108 cause E, task file, pages HRLHLHPDF40G/40R/A02/60H/90C/C04, existing binary tried on DAT-152/153, NUM-096/097.
@@ -52,6 +59,12 @@ Cause E of studies/T1108.md (DAT-152, 153).
 - 2026-12-31 09:10 runtime-engineer: implementation in progress: runtime external_float + Kind/Fault; IR kind/VALUE/MOVE/guards (arithmetic, conditions, class, search, string/unstring/inspect/initialize, functions, markup, sql external_float_host, screens, reports, calls, files); semantics JUSTIFIED; description arms; interp/native/llvm; Java Format/ExternalFloat + Cobol.java; test programs MFL-035..055, DAT/NUM updated; pool test running.
 - 2026-12-31 09:30 runtime-engineer: docs guide en/zh/ja + compat + stale design sentences + guide/check tests written; external_float_refusals.txt (61 programs) and tests added; pool machine queue busy, waiting to run floating_moves.
 - 2026-12-31 09:54 runtime-engineer: pool i-07 only machine up and busy; floating_moves 21 cases + DAT/NUM tests green (floating5/data/arith runs); fixed COMP-1 0.00125 (design model only COMP-2 runs; MFL-046 uses COMP-2), MFL-045 assumed-V picture, MFL-035 2-digit values, arithmetic targets guard, Java parameter passthrough; MFL-051 design row 0012 conflicts with elementary text MOVE (error 163, NUM-220) - program stops with error 163 after showing bytes/1.2, noted for design; guide/check/XEF rerun waiting for pool place.
+- 2026-12-31 10:22 runtime-engineer: all targeted tests green individually: floating_moves 21, DAT-151..153, NUM-096/097, XEF 61 (after fixes for condition-name item names, DIVIDE REMAINDER, Java overflow, SEARCH/SORT/REPORT programs), guide test (12 blocks in 3 languages, messages), check/lint/IBM/GC/SQL test; final full rerun and results_of_run queued on pool.
+- 2026-12-31 10:33 runtime-engineer: commit 7b70f987d on t1146 (merged origin/next d1f24ca23 at start); full XEF 61, floating_moves 21, guide 12 blocks, DAT/NUM, check/lint/IBM/GC/SQL tests green; results_of_run 52425 programs 1443 changed vs batch301 list (unrelated pending list; precheck to tell); precheck.sh d1f24ca23 started on pool i-0508.
+
+- 2026-12-31 10:44 runtime-engineer: amended commit 27c3d58a9: INITIALIZE guard lighter tree walk (no elementary MOST_MOVES/layout), SET FALSE guard computes condition item kind before conditional_variable, SQL host scan checks picture category; precheck3 waiting for pool place.
+
+- 2026-12-31 10:45 runtime-engineer: amended 2a203b85b: SET check_move target name unchanged for non-external; precheck rerun queued (previous machine went away).
 
 ## Time
 - 2026-12-31 08:36 → (open) runtime-engineer

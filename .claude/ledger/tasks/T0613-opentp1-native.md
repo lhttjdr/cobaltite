@@ -5,11 +5,11 @@ owner: runtime-engineer
 priority: medium
 size: M
 estimate_h: 3
-actual_min: 126
-progress: 98
-state: running
+actual_min: 173
+progress: 100
+state: review
 started: 2026-12-31 07:19
-updated: 2026-12-31 10:20
+updated: 2026-12-31 10:40
 worktree: /home/demo/Workspaces/koopa-rs-t0613
 branch: t0613
 depends: T0589
@@ -28,7 +28,7 @@ Piece of the OpenTP1 split: tasks/T0589-opentp1-impl.md (Notes for others, sizes
 - 2026-12-31 07:54 → 07:58 internal-designer (4 min)
 - 2026-12-31 07:59 → 08:01 internal-designer (2 min)
 - 2026-12-31 08:06 → 09:48 runtime-engineer (102 min)
-- 2026-12-31 09:53 → (open) runtime-engineer
+- 2026-12-31 09:53 → 10:40 runtime-engineer (47 min)
 
 ## Log
 
@@ -47,7 +47,10 @@ Piece of the OpenTP1 split: tasks/T0589-opentp1-impl.md (Notes for others, sizes
 - 2026-12-31 09:49 runtime-engineer: code committed f9e9d066a on t0613; tests in pool: targeted compiled tests green (refuses_before, call_by_item, pre_run_order, matches_run 39.6s, policy, xatmi_tx, no_file, native old_meta_version_is_refused, program_address); precheck of f9e9d066a against 3355bb4ed: ok (commit, text, check 56s, clippy 51s, rules 24s, results 274s, tests 320s: opentp1+program_address 141 passed, description 109, interp 2, llvm 2, native 1); logs in selfcheck/T0613-logs (unit.log, precheck.log); proof T0613-code.tsv whole. gate submit next.
 - 2026-12-31 10:20 runtime-engineer: code passed (f9e9d066a, 0 returns); reviewer non-blocking notes addressed in 19f557eff on t0613: compiled_ebcdic_file_0_0 now also runs an EBCDIC program with a literal refused CALL (EBCDIC before CBLDCADT), compiled policy test adds UTP024/UTP025 at default and --unspecified measured/unguaranteed, design tests wording, T0613-code.tsv control lines name per-condition tests; both tests green in pool; code-unit.log/code-precheck.log kept distinct, unit loop (unit tests + docs.log + precheck) running on 19f557eff.
 
+- 2026-12-31 10:40 runtime-engineer: unit loop on 19f557eff (base 3355bb4ed) in pool: opentp1 119 + program_address 22 = 141 passed; description 109 + 14 + 0 passed; interp 2; llvm 2; native 1; docs local design_cases 5, docs_contents 3, manual_pages 3; precheck ok (commit 1s, text 8s, check 92s, clippy 53s, rules 23s, results 361s, tests 231s; rules 46 passed). Logs selfcheck/T0613-logs/{unit.log,docs.log,precheck.log}; code-loop logs code-unit.log/code-precheck.log. gate submit unit.
+
 ## Result
+- Loop 3 unit: commit 19f557eff on t0613 (base f9e9d066a): EBCDIC-before-literals case, UTP024/UTP025 default and --unspecified levels compiled, design wording; precheck of 19f557eff ok, tests 141+109+2+2+1+46+docs all passed; logs selfcheck/T0613-logs/{unit.log,docs.log,precheck.log}.
 - Loop 2 code: commit f9e9d066a on t0613. Tests: precheck ok, 141 + 109 + 2 + 2 + 1 passed, 0 failed. Docs: design/opentp1.md, design/cases/opentp1.tsv (OTP-107..125, OTP-001), design/cases/mf-program-address.tsv (PGA-161), guide/compatibility/native en/zh/ja from design commits. Affected: no program that ran before stops or changes; compiled programs with `[opentp1]` now run S1 descriptions as run (docs/using/input/README.md#opentp1 en/zh/ja); non-S1 descriptions still stop before start with the updated whole refusal; compiled programs from Meta 55 stop with the version message and are recompiled (docs/translation/native.md en/zh/ja). Open: OTP-123 internal error arm stays untested (unreachable under D2); Java unchanged (T0612).
 - Loop 1 design: commits 3e45720f6, a5580cb49, 5b710923c on t0613; gate submit 2026-12-31 08:01 (2 returns fixed). Docs tests local: design_cases 5/5, docs_contents 3/3, manual_pages 3/3. Rows OTP-107..125 (free range after OTP-106; no OTP range in row-ids.md).
 

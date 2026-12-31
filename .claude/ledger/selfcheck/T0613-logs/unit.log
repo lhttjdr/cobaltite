@@ -1,0 +1,500 @@
+pool-run: took i-0508aae2e6869b639 (2 other runs there)
+pool-run: t0613 starts from the build of none
+===unit-opentp1
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling cfg-if v1.0.5
+   Compiling unicode-ident v1.0.27
+   Compiling rustversion v1.0.23
+   Compiling scopeguard v1.2.0
+   Compiling serde_core v1.0.230
+   Compiling multiversion_no_op v1.0.0
+   Compiling simdutf8 v0.1.5
+   Compiling core_detect v1.0.0
+   Compiling serde v1.0.230
+   Compiling equivalent v1.0.3
+   Compiling hashbrown v0.17.2
+   Compiling autocfg v1.5.1
+   Compiling winnow v1.0.5
+   Compiling libc v0.2.191
+   Compiling toml_writer v1.2.0+spec-1.1.0
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling memchr v2.8.4
+   Compiling num-traits v0.2.19
+   Compiling iana-time-zone v0.1.65
+   Compiling regex-syntax v0.8.12
+   Compiling cobaltite-plsql-base v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql-base)
+   Compiling log v0.4.35
+   Compiling zmij v1.0.23
+   Compiling indexmap v2.14.2
+   Compiling libm v0.2.16
+   Compiling tinyvec v1.13.3
+   Compiling signal-hook v0.3.18
+   Compiling version_check v0.9.5
+   Compiling toml_parser v1.1.7+spec-1.1.0
+   Compiling unicode-segmentation v1.14.0
+   Compiling aho-corasick v1.1.5
+   Compiling parking_lot_core v0.9.12
+   Compiling serde_json v1.0.157
+   Compiling unicode-normalization v0.1.26
+   Compiling generic-array v0.14.7
+   Compiling itoa v1.0.19
+   Compiling pxfm v0.1.30
+   Compiling convert_case v0.10.0
+   Compiling smallvec v1.16.6
+   Compiling cobaltite-copybooks v0.1.0 (/home/ubuntu/src/crates/cobaltite-copybooks)
+   Compiling thiserror v2.0.21
+   Compiling rustix v1.1.6
+   Compiling lock_api v0.4.14
+   Compiling bitflags v2.13.2
+   Compiling regex-automata v0.4.19
+   Compiling litrs v1.1.0
+   Compiling linux-raw-sys v0.12.1
+   Compiling typenum v1.20.1
+   Compiling bstr v1.14.0
+   Compiling crc32fast v1.5.6
+   Compiling chrono v0.4.46
+   Compiling num-integer v0.1.47
+   Compiling encoding_rs v0.8.44
+   Compiling document-features v0.2.12
+   Compiling toml_datetime v1.1.3+spec-1.1.0
+   Compiling serde_spanned v1.1.3
+   Compiling syn v3.0.10
+   Compiling syn v2.0.119
+   Compiling num-bigint v0.4.8
+   Compiling utf8parse v0.2.2
+   Compiling toml_edit v0.25.21+spec-1.1.0
+   Compiling errno v0.3.15
+   Compiling mio v1.2.6
+   Compiling adler2 v2.0.1
+   Compiling signal-hook-registry v1.4.9
+   Compiling regex v1.13.2
+   Compiling parking_lot v0.12.5
+   Compiling globset v0.4.22
+   Compiling simd-adler32 v0.3.10
+   Compiling anstyle-parse v1.0.1
+   Compiling is_terminal_polyfill v1.70.2
+   Compiling block-buffer v0.10.4
+   Compiling derive_more-impl v2.1.1
+   Compiling crypto-common v0.1.7
+   Compiling anstyle v1.0.15
+   Compiling anstyle-query v1.1.6
+   Compiling cobaltite-plsql v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql)
+   Compiling colorchoice v1.0.6
+   Compiling serde_derive v1.0.230
+   Compiling thiserror-impl v2.0.21
+   Compiling miniz_oxide v0.9.1
+   Compiling cpufeatures v0.2.17
+   Compiling same-file v1.0.6
+   Compiling signal-hook-mio v0.2.5
+   Compiling digest v0.10.7
+   Compiling cobaltite-terminal v0.1.0 (/home/ubuntu/src/crates/cobaltite-terminal)
+   Compiling anstream v1.0.1
+   Compiling flate2 v1.1.11
+   Compiling sha2 v0.10.9
+   Compiling cobaltite-core v0.1.0 (/home/ubuntu/src/crates/cobaltite-core)
+   Compiling cobaltite-kg v0.1.0 (/home/ubuntu/src/crates/cobaltite-kg)
+   Compiling cobaltite-cobol v0.1.0 (/home/ubuntu/src/crates/cobaltite-cobol)
+   Compiling cobaltite-xpath v0.1.0 (/home/ubuntu/src/crates/cobaltite-xpath)
+   Compiling derive_more v2.1.1
+   Compiling cobaltite-grammars v0.1.0 (/home/ubuntu/src/crates/cobaltite-grammars)
+   Compiling crossterm v0.29.0
+   Compiling cobs v0.3.0
+   Compiling postcard v1.2.0
+   Compiling cobaltite-api v0.1.0 (/home/ubuntu/src/crates/cobaltite-api)
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling cobaltite-semantics v0.1.0 (/home/ubuntu/src/crates/cobaltite-semantics)
+   Compiling cobaltite-parser v0.1.0 (/home/ubuntu/src/crates/cobaltite-parser)
+   Compiling cobaltite-project v0.1.0 (/home/ubuntu/src/crates/cobaltite-project)
+   Compiling cobaltite-graph v0.1.0 (/home/ubuntu/src/crates/cobaltite-graph)
+   Compiling cobaltite-lint v0.1.0 (/home/ubuntu/src/crates/cobaltite-lint)
+   Compiling cobaltite-backend v0.1.0 (/home/ubuntu/src/crates/cobaltite-backend)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-console v0.1.0 (/home/ubuntu/src/crates/cobaltite-console)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-ir v0.1.0 (/home/ubuntu/src/crates/cobaltite-ir)
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+   Compiling cobaltite-llvm v0.1.0 (/home/ubuntu/src/crates/cobaltite-llvm)
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 20.80s
+  Executable tests/opentp1.rs (/home/ubuntu/t/debug/build/cobaltite-cli/4262a105349163e3/out/opentp1-4262a105349163e3)
+  Executable tests/program_address.rs (/home/ubuntu/t/debug/build/cobaltite-cli/b18ea2d27c545eaa/out/program_address-b18ea2d27c545eaa)
+    Finished `test` profile [optimized] target(s) in 0.19s
+     Running tests/opentp1.rs (/home/ubuntu/t/debug/build/cobaltite-cli/4262a105349163e3/out/opentp1-4262a105349163e3)
+
+running 119 tests
+test chained_rpc_and_a_call_without_the_transaction_pcbl0114 ... ok
+test a_table_is_read_again_at_its_first_use_pcbl0133_pcbl0134_pcbl0137 ... ok
+test close_after_a_failed_open_pcbl0115_pcbl0124 ... ok
+test a_commit_changes_all_files_or_none_pcbl0144_prog0143_prog0155 ... ok
+test a_file_damaged_after_the_start_is_told_at_its_first_use_pcbl0043_pcbl0134_oper0586 ... ok
+test a_run_refused_in_a_transaction_prog0060_prog0147_pcbl0048_pcbl0137 ... ok
+test a_record_deleted_by_another_process_ufi028_hrlhlhpdfb07_pcbl0114 ... ok
+   Compiling serde_core v1.0.230
+   Compiling toml_datetime v1.1.3+spec-1.1.0
+   Compiling aho-corasick v1.1.5
+   Compiling toml_edit v0.25.21+spec-1.1.0
+test a_run_starts_while_another_one_commits_pcbl0134_oper0586 ... ok
+test another_run_beside_two_processes_bkfhfhshafs012_hrlhlhcpro01u019 ... ok
+test a_run_after_one_which_failed_or_was_killed_prog0060 ... ok
+   Compiling regex-automata v0.4.19
+test blocks_are_counted_again_at_the_first_use_pcbl0043_pcbl0046_pcbl0048 ... ok
+   Compiling regex v1.13.2
+test dam_files_which_are_not_recoverable_pcbl0040_pcbl0047_prog0147 ... ok
+   Compiling serde v1.0.230
+   Compiling serde_json v1.0.157
+   Compiling cobaltite-plsql v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql)
+test changes_of_files_with_exec_sql_are_refused_pcbl0044_pcbl0048_pcbl0133_pcbl0137_pcbl0140 ... ok
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling postcard v1.2.0
+test a_cobol_file_of_another_run_on_a_table_hrlhlhpdfa07_hrlhlhpdf209_pcbl0134 ... ok
+test dam_updates_after_a_read_for_reference_prog0143_prog0147_pcbl0044_pcbl0048 ... ok
+test ebcdic_is_refused_before_the_run_pcbl0027 ... ok
+test a_run_beside_one_which_locks_for_updates_pcbl0042_pcbl0043_pcbl0134 ... ok
+test dam_update_block_defi0104_pcbl0043_pcbl0048 ... ok
+test dam_locks_of_branches_prog0146_pcbl0042_pcbl0043_pcbl0048_defi0104 ... ok
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+test changes_beside_a_dam_file_or_tam_table_are_told_hrlhlhpdfa07_pcbl0043_pcbl0134 ... ok
+test files_are_looked_at_again_at_the_first_lock_for_updates_pcbl0043_pcbl0048_pcbl0137 ... ok
+test ends_of_transactions_with_files_prog0060_prog0155_pcbl0144_pcbl0145 ... ok
+test a_run_beside_one_which_reads_dam_and_tam_files_pcbl0042_pcbl0043_pcbl0048_pcbl0133_pcbl0134_pcbl0137 ... ok
+test locks_of_service_programs_pcbl0069_pcbl0071 ... ok
+test main_loop_pcbl0129_pcbl0029_pcbl0030 ... ok
+test mcf::lifecycle_statuses_pcbl0077_pcbl0081_pcbl0082 ... ok
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-console v0.1.0 (/home/ubuntu/src/crates/cobaltite-console)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+test mcf::mainloop_needs_messages_and_no_transaction_pcbl0081 ... ok
+test files_keep_the_process_of_a_service_group_prog0062_prog0063_pcbl0043_pcbl0134 ... ok
+test mcf::commit_and_rollback_pcbl0078_pcbl0087 ... ok
+test how_long_a_process_keeps_its_locks_hrlhlhpdf209_hrcdrhcdir7c_pcbl0114 ... ok
+test mcf::mcf_in_an_spp_service_program_pcbl0030_pcbl0078_pcbl0083_pcbl0087_pcbl0096_pcbl0097_tcpi0073 ... ok
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+test mcf::mhp_messages_and_reply_send_pcbl0029_pcbl0031_pcbl0077_pcbl0081_pcbl0082_tcpi0069_tcpi0071_tcpi0073 ... ok
+test descriptions_of_dam_and_tam_defi0107_defi0109_oper0423_oper0586_pcbl0046_prog0158 ... ok
+test mcf::receive_of_tcp_ip_pcbl0083_tcpi0069 ... ok
+test mcf::reply_of_tcp_ip_pcbl0085_tcpi0071 ... ok
+test mcf::mcf_message_calls_outside_a_service_program_pcbl0078_pcbl0079_pcbl0083_pcbl0085_pcbl0087_pcbl0088_pcbl0096_pcbl0097_tcpi0069_tcpi0071_tcpi0073 ... ok
+test mcf::rollback_at_the_end_ends_the_response_3000_3_d51_a0_3_6_6_3000_3_d70_60_2_3_5 ... ok
+    Finished `dev` profile [optimized] target(s) in 8.86s
+test mcf::rollback_cancels_tempput_pcbl0078_pcbl0087_pcbl0097_3000_3_d70_60_2_3_5 ... ok
+test mcf::send_of_tcp_ip_pcbl0088_tcpi0073 ... ok
+test mcf::temporary_memory_ends_without_reply_3000_3_d51_a0_3_6_6 ... ok
+test mcf::mcf_main_programs_in_an_spp_service_program_utp007_pcbl0030_pcbl0077_pcbl0081_pcbl0082 ... ok
+test mcf::temporary_memory_and_contend_pcbl0079_pcbl0096_pcbl0097_tcpi0068 ... ok
+test mcf::the_example_of_the_guide_runs_pcbl0031_pcbl0077_pcbl0081_pcbl0082_tcpi0069_tcpi0071 ... ok
+test mcf::temporary_memory_format2_pcbl0096_pcbl0097 ... ok
+test mcf::an_end_which_gives_an_mcf_event_needs_mcf_events_3000_3_d51_a0_3_7_1_3_8_3_3_10_3000_3_d70_60_2_3_5 ... ok
+test mcf::tx_and_tpcall_in_an_mhp_pcbl0163_pcbl0168_pcbl0180_pcbl0181_pcbl0182_pcbl0183_pcbl0185_pcbl0186_pcbl0187_pcbl0188 ... ok
+test message_log_pcbl0073 ... ok
+test mcf::the_mcf_description_pcbl0031_pcbl0077_pcbl0078_pcbl0087_pcbl0096_pcbl0105_tcpi0069_tcpi0086 ... ok
+test of_two_runs_which_read_and_then_update_one_is_refused_pcbl0134_pcbl0137 ... ok
+test mcf::an_mhp_for_an_mcf_event_is_refused_3000_3_d51_a0_3_10_3000_3_d70_60_5_2_1_3000_3_d52_e0 ... ok
+test compiled_programs_refuse_opentp1_pcbl0124 ... ok
+test one_file_by_other_names_in_two_runs_pcbl0039_pcbl0040_pcbl0042_pcbl0046_pcbl0047 ... ok
+test order_of_a_hash_table_takes_the_policy_of_its_file_utp018_pcbl0134 ... ok
+test compiled_opentp1_call_by_item_and_without_opentp1_pcbl0125_pcbl0114_pcbl0036 ... ok
+test order_of_a_hash_table_utp018_pcbl0134_prog0153 ... ok
+test mcf::txopen_and_txbegin_in_an_mhp_utp025_utp032_pcbl0163_pcbl0180_pcbl0184_prog0195 ... ok
+test compiled_opentp1_pre_run_order_mq_pcbl0027 ... ok
+test compiled_opentp1_xatmi_tx_matches_run_pcbl0168_pcbl0179_pcbl0182_pcbl0183 ... ok
+test mcf::send_which_asks_for_scmpevt_needs_mcf_events_tcpi0073_3000_3_d70_60_2_3_1 ... ok
+test compiled_opentp1_no_file_calls_match_run_pcbl0039_pcbl0132_pcbl0077_pcbl0081_pcbl0129 ... ok
+test points_of_a_service_program_take_the_policy_of_its_file_pcbl0030 ... ok
+test record_locks_of_sequential_files_between_processes_pcbl0114_hrlhlhpdfb03_hrlhlhpdf611_bkfhfhshafs012 ... ok
+test recoverable_dam_files_pcbl0042_pcbl0043_pcbl0044_pcbl0048_pcbl0039_prog0143 ... ok
+test pipes_left_open_in_service_groups_ufi020_hrlhlhpdfc06_pcbl0114 ... ok
+test requests_end_their_transactions_pcbl0129_pcbl0030_prog0062 ... ok
+test a_run_beside_one_which_updates_dam_and_tam_files_pcbl0043_pcbl0048_pcbl0134_pcbl0137_pcbl0140_pcbl0145_prog0147 ... ok
+test rpc_and_complete_pcbl0114_pcbl0124_pcbl0115_pcbl0034 ... ok
+test service_groups_are_processes_of_their_own_pcbl0030_pcbl0114_pcbl0029 ... ok
+test service_groups_have_files_of_their_own_pcbl0114 ... ok
+test refused_at_the_call_pcbl0125_pcbl0114_pcbl0139_pcbl0073_pcbl0027_pcbl0080 ... ok
+test record_locks_between_processes_pcbl0114_hrlhlhpdfa07_hrlhlhpdf611_bkfhfhshafs008_bkfhfhshafs010_bkfhfhshafs012_hrlhlhpdf808_hrlhlhpdfb06_hrlhlhpdfc0a ... ok
+test service_programs_are_called_pcbl0030_pcbl0114_pcbl0011 ... ok
+test returning_of_a_call_uca040_hrlhlhpdf804_p39 ... ok
+test service_programs_are_checked_before_the_run_pcbl0030_pcbl0011 ... ok
+test state_of_dam_files_pcbl0046_defi0107 ... ok
+test service_programs_in_transactions_pcbl0030_pcbl0114_pcbl0139_pcbl0140_pcbl0141_pcbl0144_pcbl0145 ... ok
+test status_codes_of_dam_pcbl0039_pcbl0042_pcbl0043_pcbl0044_pcbl0048 ... ok
+test status_codes_of_tam_pcbl0133_pcbl0134_pcbl0137_defi0108_defi0109_oper0586 ... ok
+test refused_programs_stop_the_run_before_it_starts_pcbl0036_pcbl0166 ... ok
+test service_programs_refused_before_the_run_pcbl0114 ... ok
+test service_programs_refused_at_the_call_pcbl0129_pcbl0114_prog0044 ... ok
+test one_process_for_a_service_group_defi0133_prog0043_prog0044_prog0062 ... ok
+test tam_tables_pcbl0133_pcbl0134_pcbl0137_prog0156 ... ok
+test tam_locks_prog0154_prog0155_prog0156_defi0108_pcbl0134 ... ok
+test transactions_and_locks_pcbl0139_pcbl0142_pcbl0069_pcbl0070 ... ok
+test the_number_of_a_record_locked_by_another_run_ufi037_hrlhlhpdfb03_pcbl0114 ... ok
+test the_description_pcbl0114 ... ok
+test transactions_which_only_roll_back_pcbl0114_pcbl0140_pcbl0144_pcbl0141_pcbl0145 ... ok
+test the_description_of_service_programs_pcbl0114_pcbl0029 ... ok
+test processes_do_not_share_an_open_file_pcbl0114_hrlhlhcpro01u019_hrlhlhpdfa07_bkfhfhshafs012 ... ok
+test what_the_lock_between_runs_does_not_see_pcbl0043_pcbl0137 ... ok
+test user_journal_pcbl0063_pcbl0062 ... ok
+test the_number_of_a_record_locked_by_another_process_ufi037_hrlhlhpdfb03_pcbl0114 ... ok
+test mcf::transaction_control_in_an_spp_below_an_mhp_utp034_pcbl0139_pcbl0145_pcbl0163_pcbl0180_pcbl0185_prog0059_prog0112 ... ok
+test the_commit_at_the_end_comes_before_other_runs_prog0060 ... ok
+test without_a_lock_the_run_goes_on_and_an_update_is_told_pcbl0043_pcbl0044 ... ok
+test xopen::going_on_after_tpreturn_takes_the_policy_of_its_file_prog0192 ... ok
+test xopen::service_programs_of_xatmi_are_checked_before_the_run_pcbl0176_pcbl0114 ... ok
+test xopen::the_example_of_the_guide_runs_pcbl0168_pcbl0174_pcbl0176_pcbl0180_pcbl0182 ... ok
+test xopen::tpcall_answered_by_the_description_pcbl0168_pcbl0165_pcbl0017 ... ok
+test xopen::tx_calls_pcbl0179_to_pcbl0188_prog0196_prog0197 ... ok
+test xopen::transaction_state_in_branches_pcbl0183_pcbl0185_pcbl0182_pcbl0188_prog0060_prog0062 ... ok
+test which_files_processes_have_together_hrlhlhpdfa07_hrlhlhpdfb02_hrlhlhpdf209_pcbl0114 ... ok
+test xopen::txopen_without_the_attribute_prog0196_prog0060_pcbl0187_pcbl0048 ... ok
+test xopen::tx_in_service_programs_of_cbldcrpc_pcbl0185_prog0190_prog0196 ... ok
+test refused_request_codes_pcbl0033_pcbl0035_pcbl0116_pcbl0128_pcbl0143_pcbl0041_pcbl0045_pcbl0135_pcbl0136 ... ok
+test xopen::service_programs_of_xatmi_pcbl0176_pcbl0174_pcbl0206_prog0190_prog0192 ... ok
+test xopen::the_description_of_xatmi_pcbl0017_pcbl0165_pcbl0168_pcbl0187 ... ok
+test what_is_refused_of_locks_between_processes_hrlhlhpdfb03_hrcdrhcdir5p_ufi033_ufi034_ufi035_pcbl0114 ... ok
+test xopen::xatmi_in_transactions_pcbl0168_pcbl0174_pcbl0182_pcbl0185 ... ok
+test compiled_opentp1_refuses_before_the_run_pcbl0027_pcbl0036_pcbl0166 ... ok
+test xopen::xatmi_and_tx_refused_at_the_call_pcbl0168_pcbl0182_prog0190_prog0196 ... ok
+test points_no_page_settles_are_refused_at_every_level_utp001_to_utp005_pcbl0124_pcbl0115_pcbl0139_pcbl0140_pcbl0142_pcbl0027_pcbl0114 ... ok
+test mcf::points_of_mcf_are_refused_at_every_level_utp001_utp004_utp005_utp006_utp007_utp008_utp030_utp031_pcbl0031_pcbl0077_pcbl0078_pcbl0081_pcbl0082_pcbl0096_pcbl0097 ... ok
+test points_of_dam_and_tam_are_refused_at_every_level_utp012_to_utp023_pcbl0043_pcbl0044_pcbl0134_pcbl0137_prog0151_prog0156 ... ok
+test compiled_opentp1_matches_run_pcbl0114_pcbl0124_pcbl0034_pcbl0139_pcbl0069_pcbl0073_pcbl0063 has been running for over 60 seconds
+test compiled_opentp1_policy_is_the_callers_utp001_utp005_utp024_utp025 has been running for over 60 seconds
+test points_of_service_programs_are_refused_at_every_level_utp006_to_utp011_pcbl0030_pcbl0129 ... ok
+test compiled_opentp1_policy_is_the_callers_utp001_utp005_utp024_utp025 ... ok
+test xopen::points_of_xatmi_and_tx_are_refused_at_every_level_utp024_to_utp029_utp033_pcbl0163_pcbl0168_pcbl0174_pcbl0176_pcbl0215_prog0192_prog0197 has been running for over 60 seconds
+test xopen::points_of_xatmi_and_tx_are_refused_at_every_level_utp024_to_utp029_utp033_pcbl0163_pcbl0168_pcbl0174_pcbl0176_pcbl0215_prog0192_prog0197 ... ok
+test compiled_opentp1_matches_run_pcbl0114_pcbl0124_pcbl0034_pcbl0139_pcbl0069_pcbl0073_pcbl0063 ... ok
+
+test result: ok. 119 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 113.07s
+
+     Running tests/program_address.rs (/home/ubuntu/t/debug/build/cobaltite-cli/b18ea2d27c545eaa/out/program_address-b18ea2d27c545eaa)
+
+running 22 tests
+    Finished `dev` profile [optimized] target(s) in 0.46s
+test a_name_which_never_gets_a_value_hrlhlhclanu045f012 ... ok
+test a_level_of_the_source_chooses_words_alone_hrcdrhcdir4e ... ok
+test routines_in_check_and_lint ... ok
+test strict_at_level_11_lrclan ... ok
+test the_id_is_one ... ok
+test each_test_case_tells_its_own_guid_e6b7ebe0 ... ok
+test a_condition_is_only_asked_where_it_is_reached_hrlhlhpdf60e ... ok
+test warnings_of_the_run_in_the_document_hrlhlhclanu045f012 ... ok
+test the_graph_follows_no_pointer_hrlhlhpdf40q ... ok
+test conditions_are_looked_at_before_the_run_hrlhlhpdf60e ... ok
+test a_routine_in_the_documents ... ok
+test the_call_of_dl_i_by_its_name_sc18_9698_01 ... ok
+test an_answer_of_the_description_lib_051 ... ok
+test an_answer_for_a_routine_of_sqllib ... ok
+test a_routine_which_the_description_answers_lib_051 ... ok
+test a_routine_for_unit_tests_by_its_name_guid_e42a30e9 ... ok
+test a_pointer_in_a_program_with_the_same_name_in_ibm_and_gnucobol ... ok
+test the_call_of_sqllib_by_its_name ... ok
+test addresses_of_what_is_hardly_a_program_hrlhlhpdf601_hrlhlhpdfx01_hrlhlhpdf101 ... ok
+test a_routine_in_ibm_and_gnucobol ... ok
+test a_routine_is_executed_for_a_call_of_its_name_pcbl0124 has been running for over 60 seconds
+test a_routine_is_executed_for_a_call_of_its_name_pcbl0124 ... ok
+test warnings_in_each_way_hrlhlhclanu045f012 has been running for over 60 seconds
+test warnings_in_each_way_hrlhlhclanu045f012 ... ok
+
+test result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 139.65s
+
+===unit-description
+   Compiling proc-macro2 v1.0.107
+   Compiling serde_core v1.0.230
+   Compiling serde v1.0.230
+   Compiling quote v1.0.47
+   Compiling syn v3.0.10
+   Compiling serde_derive v1.0.230
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+    Finished `test` profile [optimized] target(s) in 35.45s
+  Executable unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-description/0ff880864f40aad1/out/cobaltite_description-0ff880864f40aad1)
+  Executable tests/mq.rs (/home/ubuntu/t/debug/build/cobaltite-description/1ea7ec99fd220c3c/out/mq-1ea7ec99fd220c3c)
+    Finished `test` profile [optimized] target(s) in 0.10s
+     Running unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-description/0ff880864f40aad1/out/cobaltite_description-0ff880864f40aad1)
+
+running 109 tests
+test cics::bms::tests::attribute_bytes ... ok
+test cics::bms::tests::macros ... ok
+test cics::bms::tests::placement_on_a_page_of_accum ... ok
+test cics::bms::tests::screen_shown_character_across_lines_dfhp3cf ... ok
+test cics::bms::tests::what_micro_focus_also_takes ... ok
+test given::tests::numbers_for_comp_5_of_micro_focus_go_by_the_bytes_hrlhlhclanu943 ... ok
+test cics::bms::tests::what_is_wrong ... ok
+test given::tests::texts_of_a_database_with_charset_ebcdic_hrcdrhcdir1t ... ok
+test given::tests::what_answers_a_name_hrcdrhcdir1r ... ok
+test screens::tests::insert_and_control_t_bkciciadiss042_uiadis ... ok
+test screens::tests::keys ... ok
+test sql::database::tests::a_unit_through_odbc_goes_as_it_is ... ok
+test sql::database::tests::national_texts_are_al16utf16_4_32 ... ok
+test sql::database::tests::a_description_with_a_database ... ok
+test sql::database::tests::host_variables_are_bind_variables ... ok
+test services::tests::list_of_the_run_time_system_hrlhlhclanu045f012 ... ok
+test sql::database::tests::numbers_of_oracle_of_20_pairs_of_digits_2_10 ... ok
+test sql::database::tests::place_holders_of_a_dynamic_block_9_22 ... ok
+test sql::database::tests::numbers_of_oracle_as_texts ... ok
+test sql::database::tests::session_language_and_territory_from_nls_lang_guid_86a29834 ... ok
+test sql::database::tests::sqlstate_by_table_8_4 ... ok
+test sql::database::tests::texts_are_bytes_of_the_connection_guid_372a5104 ... ok
+test sql::database::tests::the_connection_is_in_the_character_set_of_nls_lang_guid_372a5104 ... ok
+test sql::database::tests::a_description_with_a_database_through_odbc_bcj1764777205979 ... ok
+test sql::date_options::tests::set_option_over_the_directives_erg1742952523196 ... ok
+test sql::database::tests::session_values_of_the_description ... ok
+test sql::database::tests::the_end_of_a_unit_of_plsql_6_15 ... ok
+test sql::date_options::tests::options_of_dates_and_times_zao1742952516965 ... ok
+test sql::interpreted::tests::a_database_in_ja16sjis_counts_the_bytes_of_its_set_t0455 ... ok
+test sql::interpreted::tests::the_interpreter_takes_the_bytes_of_nls_lang_guid_372a5104 ... ok
+test sql::nls::tests::bytes_as_they_are_guid_372a5104 ... ok
+test sql::nls::tests::a_first_byte_without_its_second_t0335 ... ok
+test opentp1::data::tests::files_beside_a_table_have_its_mode ... ok
+test cics::bms::tests::screen_shown_in_iso_2022_jp_whatwg_12_2_1 ... ok
+test sql::nls::tests::messages_without_the_white_space_at_their_end ... ok
+test sql::interpreted::tests::a_value_which_goes_as_a_long_is_refused_guid_2a4c92cd ... ok
+test sql::nls::tests::the_bytes_of_the_characters_which_are_sent_13_17 ... ok
+test sql::nls::tests::the_bytes_of_the_first_characters_13_17 ... ok
+test opentp1::data::tests::a_commit_which_fails_is_taken_back ... ok
+test cics::bms::tests::initial_in_iso_2022_jp_for_a_program_in_shift_jis_dfhp3cf ... ok
+test cics::bms::tests::kanji_bytes_of_ascii_in_iso_2022_jp_dfhp473_whatwg_12_2_1 ... ok
+test cics::bms::tests::macros_in_shift_jis_and_euc_jp_dfhp3cf ... ok
+test sql::odbc::tests::application_and_host_of_set_option_zao1742952516965 ... ok
+test sql::odbc::tests::calls_of_dynamic_sql_odbc_cdz1742952471651 ... ok
+test sql::odbc::tests::calls_and_routines_of_postgresql_iaq1742951816041 ... ok
+test sql::odbc::tests::calls_for_postgresql_iaq1742951816041 ... ok
+test sql::odbc::tests::calls_of_stored_procedures_iaq1742951816041_gmc1742952483983 ... ok
+test sql::odbc::tests::errors_of_a_statement_which_is_described_hqm1742952528237 ... ok
+test sql::odbc::tests::first_error_message_of_sqlerror_hqm1742952528237 ... ok
+test sql::odbc::tests::forms_of_disconnect_iij1742952484981 ... ok
+test sql::odbc::tests::forms_of_connect_bcj1764777205979 ... ok
+test sql::odbc::tests::markers_for_the_driver ... ok
+test sql::odbc::tests::markers_which_give_back_cdz1742952471651 ... ok
+test sql::odbc::tests::names_of_set_connection_yfj1742952516683 ... ok
+test sql::odbc::tests::names_of_connections_as_written_dvh1742952516867 ... ok
+test sql::odbc::tests::precision_of_a_numeric_through_odbc_bkdbdbdatas022 ... ok
+test sql::odbc::tests::row_of_a_record_of_host_tables_ykl1742952515265 ... ok
+test sql::odbc::tests::sqlcode_of_sqlstate_fne1742952527671 ... ok
+test sql::odbc::tests::sqlvars_of_odbc_types_hrdbrhesql18 ... ok
+test sql::odbc::tests::texts_of_dynamic_sql_jmt1742952515913_ezh1742952515167 ... ok
+test sql::odbc::tests::types_of_dates_xcz1742952523748 ... ok
+test sql::odbc::tests::types_of_parameters_in_a_call_of_postgresql_iaq1742951816041 ... ok
+test sql::odbc::tests::routines_which_postgresql_chooses_iaq1742951816041_uie1742952528511 ... ok
+test sql::nls::tests::character_sets_of_the_client ... ok
+test sql::nls::tests::what_the_japanese_sets_do_not_have ... ok
+test sql::nls::tests::extensions_and_characters_of_users_as_oracle_free_maps_them ... ok
+test sql::odbc::tests::uncommitted_of_the_connections_odbc_usq055 ... ok
+test sql::odbc::tests::user_and_password_in_braces_bcj1764777205979 ... ok
+test sql::odbc::tests::warning_of_success_with_info_fne1742952527671 ... ok
+test sql::records::tests::records_of_dates_rkz1742952528124_iht1742952544101_obn1742952541195 ... ok
+test cics::bms::tests::what_the_bytes_of_macros_cannot_be_dfhp3cf_bmsch1083w ... ok
+test sql::interpreted::tests::the_database_character_sets_of_the_interpreter_t0455 ... ok
+test sql::odbc::tests::words_behind_markers_cdz1742952471651 ... ok
+test sql::nls::tests::wave_dash_and_the_others_as_oracle_free_maps_them ... ok
+test sql::tests::dates_of_oracle ... ok
+test sql::tests::numbers_as_characters ... ok
+test cics::bms::tests::column_72_in_iso_2022_jp_dfhp3cf_whatwg_12_2_1 ... ok
+test sql::tests::messages_in_the_bytes_of_nls_lang_8_9 ... ok
+test sql::tests::pic_n_with_the_bytes_of_nls_lang_4_33 ... ok
+test sql::tests::question_marks_which_are_no_placeholders ... ok
+test sql::tests::numbers_without_decimals ... ok
+test sql::tests::numbers_of_oracle ... ok
+test sql::tests::texts_into_numbers_4_31 ... ok
+test sql::sizes::tests::an_element_of_a_table_of_char_whose_length_comes_short_6_11 ... ok
+test cics::bms::tests::initial_in_iso_2022_jp_cut_by_length_bmsch1083w_whatwg_12_2_1 ... ok
+test sql::tests::unknown_level_of_a_statement_is_a_defect ... ok
+test sql::to_database::tests::at_of_connect ... ok
+test sql::to_database::tests::asked_with_host_tables_table_8_2 ... ok
+test sql::to_database::tests::binds_beside_literals_with_quotes_text_literals ... ok
+test sql::to_database::tests::a_place_holder_which_appears_twice_9_22 ... ok
+test sql::to_database::tests::for_of_host_tables ... ok
+test sql::to_database::tests::host_tables_which_a_block_only_gives_values_6_10 ... ok
+test sql::to_database::tests::the_row_of_current_of_is_the_last_of_a_fetch_7_13 ... ok
+test sql::to_database::tests::binds_a_block_may_give_values_guid_edb24807 ... ok
+test sql::to_odbc::tests::cells_of_the_driver_hrdbrhesql13 ... ok
+test sql::to_database::tests::asked_for_each_type_table_8_2 ... ok
+test sql::to_odbc::tests::scroll_and_optimistic_options_through_odbc_vrs1742952484075 ... ok
+test sql::to_database::tests::ora_06502_of_a_buffer_too_small_guid_edb24807 ... ok
+test sql::to_odbc::tests::sqlcode_of_a_diagnostic_record_ykl1742952515265 ... ok
+test sql::to_odbc::tests::the_calls_among_the_queries_of_cursors_vrs1742952484075 ... ok
+test sql::to_odbc::tests::whenever_after_get_diagnostics_hrdbrhesql12 ... ok
+test sql::to_database::tests::only_a_compile_error_tells_of_a_parameter_table_8_2 ... ok
+test sql::to_database::tests::one_host_variable_for_two_place_holders_usq125_9_22 ... ok
+test sql::to_database::tests::a_block_compiled_and_not_executed_guid_9723d6ea ... ok
+test sql::nls::tests::codes_which_do_not_come_back_as_they_are_guid_372a5104 ... ok
+test sql::interpreted::tests::each_bind_has_its_own_size_4_8 ... ok
+test sql::nls::tests::statement_texts_with_their_codes_guid_372a5104 ... ok
+test sql::interpreted::tests::cases_in_ja16sjis ... ok
+test sql::interpreted::tests::the_bytes_of_a_text_bind_guid_2a4c92cd ... ok
+
+test result: ok. 109 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 20.85s
+
+     Running tests/mq.rs (/home/ubuntu/t/debug/build/cobaltite-description/1ea7ec99fd220c3c/out/mq-1ea7ec99fd220c3c)
+
+running 14 tests
+test mqcb_refusal_names_q101730_ ... ok
+test encoding_q091390_q103990_ ... ok
+test calls_q101640_and_their_pages ... ok
+test ccsid_of_the_client_is_refused_q097390_ ... ok
+test comp5_arrays_and_fields_q101840_q101900_q097390_ ... ok
+test ibm_mq_needs_the_feature ... ok
+test mqmd_offsets_q097390_ ... ok
+test mq_mode_ibm_mq ... ok
+test negative_data_length_is_an_error_q101830_ ... ok
+test put_and_get_q101760_q101870_q101880_q101830_q101740_q101800_ ... ok
+test put1_units_and_attributes_q101890_q101750_q101690_q101840_q101900_ ... ok
+test structure_versions_q098650_q096710_q096715_q098100_ ... ok
+test refusals_q095410_q095610_q095615_q100010_q096715_ ... ok
+test returning_of_a_call_of_the_mqi_uca040_hrlhlhpdf804_p201 ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+   Doc-tests cobaltite_description
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+===unit-interp
+   Compiling cobaltite-grammars v0.1.0 (/home/ubuntu/src/crates/cobaltite-grammars)
+   Compiling cobaltite-semantics v0.1.0 (/home/ubuntu/src/crates/cobaltite-semantics)
+   Compiling cobaltite-parser v0.1.0 (/home/ubuntu/src/crates/cobaltite-parser)
+   Compiling cobaltite-ir v0.1.0 (/home/ubuntu/src/crates/cobaltite-ir)
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+    Finished `test` profile [optimized] target(s) in 5.52s
+  Executable unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-interp/4a05393c75b1f229/out/cobaltite_interp-4a05393c75b1f229)
+    Finished `test` profile [optimized] target(s) in 0.18s
+     Running unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-interp/4a05393c75b1f229/out/cobaltite_interp-4a05393c75b1f229)
+
+running 2 tests
+test unspecified::tests::reached_points_have_their_first_position_hrlhlhclanu944 ... ok
+test unspecified::tests::failure_of_a_refused_point_has_its_code ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+===unit-llvm
+   Compiling cobaltite-semantics v0.1.0 (/home/ubuntu/src/crates/cobaltite-semantics)
+   Compiling cobaltite-ir v0.1.0 (/home/ubuntu/src/crates/cobaltite-ir)
+   Compiling cobaltite-llvm v0.1.0 (/home/ubuntu/src/crates/cobaltite-llvm)
+    Finished `test` profile [optimized] target(s) in 4.24s
+  Executable unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-llvm/9ad5e542a3ee1233/out/cobaltite_llvm-9ad5e542a3ee1233)
+    Finished `test` profile [optimized] target(s) in 0.19s
+     Running unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-llvm/9ad5e542a3ee1233/out/cobaltite_llvm-9ad5e542a3ee1233)
+
+running 2 tests
+test emit::inline::tests::bounds_are_those_of_all_values ... ok
+test emit::inline::tests::bounds_of_decimals ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+===unit-native
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+    Finished `test` profile [optimized] target(s) in 25.70s
+  Executable unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-native/4ce655ce6b818d89/out/cobaltite_native-4ce655ce6b818d89)
+    Finished `test` profile [optimized] target(s) in 0.18s
+     Running unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-native/4ce655ce6b818d89/out/cobaltite_native-4ce655ce6b818d89)
+
+running 1 test
+test tests::old_meta_version_is_refused ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

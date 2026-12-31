@@ -39,10 +39,11 @@ cobaltite-cli --test strings_dialects -- the_guide_on_strings_of_other_dialects_
 test the_guide_on_strings_of_other_dialects_ibm_p466_p467_p627_iso_vi_136_a_67 ... ok
 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 16 filtered out
 
-cobaltite-cli --test strings_cases -- the_table_has_the_cases (after STF-148 title pages, 618204020):
-expected green, see precheck log of the correction commit for the run.
+cobaltite-cli --test strings_cases -- the_table_has_the_cases (on 618204020, after STF-148 title pages; run before the correction precheck):
+test the_table_has_the_cases ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out
 
 cobaltite-ir --lib: 24 passed, 0 failed, 0 ignored (precheck)
 cobaltite-java --lib: 10 passed, 0 failed, 0 ignored (precheck)
 cobaltite-runtime --lib: 295 passed, 0 failed, 0 ignored (precheck)
-cobaltite-cli --lib --test check_for --test strings_cases --test strings_dialects: precheck on 451debbef gave 68 passed, 1 failed (the_table_has_the_cases, fixed in 618204020); the_table_has_the_cases run green on 618204020 in the log of the correction precheck.
+cobaltite-cli --lib --test check_for --test strings_cases --test strings_dialects: precheck on 451debbef gave 68 passed, 1 failed (the_table_has_the_cases, fixed in 618204020); the_table_has_the_cases is green on 618204020 (same pool run, before the correction precheck).

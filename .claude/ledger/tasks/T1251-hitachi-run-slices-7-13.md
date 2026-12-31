@@ -6,12 +6,12 @@ state: running
 priority: high
 size: L
 estimate_h: 7
-actual_min: 73
+actual_min: 129
 depends: [T0614]
 claims: []
 started: 2026-12-31 07:58
 progress: 30
-updated: 2026-12-31 09:31
+updated: 2026-12-31 10:32
 ---
 
 ## Brief
@@ -23,7 +23,7 @@ Order: commit 8 (files.variable-contents = not-used) before 7. Passed design of 
 
 ## Time
 
-- 2026-12-31 09:31 → (open) runtime-engineer
+- 2026-12-31 09:31 → 10:25 runtime-engineer (56 min)
 - 2026-12-31 07:58 → 08:08 task-investigator (10 min)
 - 2026-12-31 08:09 → 08:27 feasibility-checker (18 min)
 - 2026-12-31 08:30 → 08:52 internal-designer (22 min)
@@ -32,6 +32,7 @@ Order: commit 8 (files.variable-contents = not-used) before 7. Passed design of 
 - 2026-12-31 09:20 → 09:21 internal-designer (1 min)
 - 2026-12-31 09:23 → 09:24 internal-designer (1 min)
 
+- 2026-12-31 10:32 → (open) runtime-engineer
 ## Log
 
 - 2026-12-31 09:31 runtime-engineer: started S1 implementation (lines 8, 7, third abbreviated-not value); base origin/next d1f24ca23 (no 305 on main).
@@ -49,8 +50,10 @@ Order: commit 8 (files.variable-contents = not-used) before 7. Passed design of 
 
 - 2026-12-31 10:07 runtime-engineer: S1 code+docs written on t1251 (uncommitted): rules values HITACHI/HITACHI-run, AsWritten/first_value_untold/AbbreviatedNot, Java AsWritten+firstValueUntold, cases HIT-062..065/070..112/191/360, guide en/zh/ja + test, docs compatibility/semantic-rules/unspecified/README/input/communication/graph; local docs 11/11 and cobaltite-rules 178+... green, options_dump hashes 4 rows regenerated per design; check of all changed crates local 0 warnings; waiting for a pool place to run hitachi_cases and precheck.
 
+- 2026-12-31 10:25 runtime-engineer: BLOCKED on design mismatches after first pool run of hitachi_cases (219/221 pass; only HIT-075a, HIT-097b/c, HIT-106a differ): Java refuses all 5 by existing limits, but design rows HIT-075/097/106 say java yes and section 9 says three ways: (1) STRING/UNSTRING into variable-length group G: Java throws `not supported in Java: a part of G here, as its length is not known` (crates/cobaltite-java/src/strings.rs:126; matches not_yet.tsv line 87 `a part of`); (2) table SORT (`SORT E ASCENDING KEY E`): Java throws `not supported in Java: sort e ascending key e` (crates/cobaltite-java/src/sorting.rs only handles Operation::SortRecords; not_yet.tsv line 75 has `not supported in Java: SORT ` with capital SORT, so source/case or line must match). Also design §9 HIT-081b prose says 000 but row/actual is 999 (item kept, consistent with `not-on-size-error-alone = "keep"`); case fixed to 999. Uncommitted in worktree /home/demo/Workspaces/koopa-rs-t1251: all code, rule files, tests and docs green by local checks/docs/rules and 216/221 hitachi cases run/compiled; design/cases rows 075/097/106 + guide limits need correction (java no + not_yet words, or Java work), then final run/precheck/commit remain. Details in Notes for others.
+
+- 2026-12-31 10:32 runtime-engineer: PM ruling applied: HIT-075/106 java no + not_yet lines, HIT-097 split into CHAR row 097 (java yes) and HIT-361 table SORT (java no), three_ways not_yet.tsv lowercase `sort ` line added, design §7/§9 and guide limits en/zh/ja updated, HIT-081b prose 999. Rerunning full hitachi_cases + interp/runtime tests.
+
 ## Notes for others
 
-- T1291 (Java sign-in-front split off): Java `Style::SignInFront` also serves IBM CBL DISPSIGN(SEP) (`crates/cobaltite-java/src/options/ibm.rs:48`); implementing it will change `crates/cobaltite-java/tests/programs.rs:721` and `docs/{zh/,ja/}dialects/compatibility/option-effects.md:1203`; refusing `Style::SignInFront if n.signed` leaves binary/Native/WholeBinary/Wrapped items undefined for sign-in-front.
-
-
+- PM ruling 2026-12-31: Java table SORT and variable-length group STRING/UNSTRING are not-yet refusals in S1; design rows 075/106 java no, HIT-097 split (CHAR) + new HIT-361 (table SORT java no), design §7/§9 and guide limits corrected.

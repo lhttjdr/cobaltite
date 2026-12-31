@@ -2,19 +2,19 @@
 id: T1155
 title: Registered points that reach most programs: UAR012 (SQRT, MEAN), UXJ001, USQ081
 short: 影响面大的未定点
-state: running
+state: review
 priority: high
 size: S
 estimate_h: 4
-actual_min: 138
+actual_min: 266
 owner: runtime-engineer
 worktree: /home/demo/Workspaces/koopa-rs-t1155
 branch: t1155
 depends: []
 claims: []
-progress: 70
+progress: 95
 batch: 303
-updated: 2026-12-31 08:18
+updated: 2026-12-31 10:26
 ---
 
 ## Brief
@@ -37,6 +37,9 @@ From studies/T0964.md, decision 5: a study of each, whether a page or a vendor e
 - 2026-12-31 09:12 runtime-engineer: gap found in check --for UAR-053: accepted notices of a lowering which also has an error were dropped (lower_as returned Err without the lowerer notices); fixed at the source: lower_debugging_noting/lower_suite_noting return the accepted notices of failed programs (ir/lower.rs, ir/lib.rs), run.rs::each reports them on Err so check --for at UAR012=unguaranteed has the SQRT warning beside SIN not-executable; reader proof line added; check_for rerun queued; progress 88%.
 - 2026-12-31 09:34 runtime-engineer: commit 451debbef on t1155 (based on merge 7a6e4b99b of origin/next d1f24ca23 into design tip 8474d0433); design/cases/unspecified-arithmetic.tsv UAR-047 compiled/java cells to read (the named micro_focus test is run-only; shared lowering), precheck notes clean locally; check_for rerun green 1/1 after reporting accepted notices beside an error; precheck.sh d1f24ca23 running in pool from 09:38 (commit ok, text ok, check ok, clippy ok, rules ok, results ok, tests running).
 - 2026-12-31 10:08 runtime-engineer: first precheck on 451debbef (base d1f24ca23): commit ok, text ok, check ok (131 s), clippy ok (63 s), rules ok (29 s), results ok (407 s), tests FAILED (474 s) only the_table_has_the_cases: STF-148 title had 5 pages and design/cases/strings-functions.tsv 8 (the new 70U/V/W); fixed title in strings_cases.txt commit 618204020; docs 5/3/3 green; correction precheck queued (pool Spot machines were ended between runs; retried).
+- 2026-12-31 10:26 runtime-engineer: the_table_has_the_cases green on 618204020 (1/1); correction precheck of 618204020 against 451debbef ok (114 s, tests ok 0 s, rules 46/46); logs in selfcheck/T1155-logs (tests.log, precheck.log); proof whole; gate code submitted; progress 95% (code and unit test done, review/open points remain).
+
+- 2026-12-31 10:46 runtime-engineer: code return 1 (6 findings) fixes in worktree: (1) micro_focus doc comment for approximate_functions_uar012 updated (ten withheld, RANDOM own words, MEAN/MEDIAN/MIDRANGE pages, trig COMP-2 every level, 39 digits); (2) MF-run.toml comment precision of functions settled by PIC SV9(39)ES9(4) (HRLHLHLANU038, pzm1742953020927), approximations UAR012 39 digits, trig COMP-2 refused; (3) added micro_focus tests exact_functions_over_39_digits_are_unchanged (SUM eleven 38-digit items / 11 = 38 nines) and VSC2/OSVS no UAR012/no trig/no 39 digits assertions in approximate_functions; proof valid/when lines rewritten; RANDOM 15 decimals via STF-174/178 run; (4) Changed-results lines for STF-132/133, STF-134/135/144/147, STF-146/148 and approximate_functions in the fix commit; (5) guide table row 4 says without ROUNDED in PIC 9V9(17) in en/zh/ja and guide test row; (6) design/strings-functions.md Parts table and step 4 name lower.rs/lib.rs notings and run.rs accepted_notices; docs 11/11 and rules local green; pool tests running.
 ## Time
 - 2026-12-31 05:56 → 06:10 task-investigator (14 min)
 - 2026-12-31 06:11 → 06:24 feasibility-checker (13 min)
@@ -47,9 +50,18 @@ From studies/T0964.md, decision 5: a study of each, whether a page or a vendor e
 - 2026-12-31 08:03 → 08:06 internal-designer (3 min)
 - 2026-12-31 08:06 → 08:13 internal-designer (7 min)
 - 2026-12-31 08:13 → 08:17 internal-designer (4 min)
-- 2026-12-31 08:18 → (open) runtime-engineer
+- 2026-12-31 08:18 → 10:26 runtime-engineer (128 min)
+- 2026-12-31 10:39 → (open) runtime-engineer
 
 ## Result
+- Code slice 1 (loop 2 + 3), commits 451debbef and 618204020 on t1155; base: branch cut from main 00b081d2e, origin/next d1f24ca23 merged into the design tip 8474d0433 (merge 7a6e4b99b) before coding.
+  - Runtime (crates/cobaltite-runtime): Forty::result cuts to 39 digits (scale kept, negative scales as Forty::new); number_function_of computes the thirteen is_approximate_decimal functions at Precision::Forty in Forty (each intermediate cut to 40, quotient 40 digits) and cuts the result to 39; is_approximate unchanged; new is_approximate_decimal, is_untold_approximation, is_trigonometric.
+  - IR lowering (crates/cobaltite-ir/src/functions.rs): at Precision::Forty SIN/COS/TAN/ASIN/ACOS/ATAN refused at every level with "not supported: {name}, whose result for Micro Focus is COMP-2 (pzm1742953020927, HRLHLHCLANU038), which is not implemented yet"; the ten untold approximations decided UAR012 with "not supported: {name}, as no page tells how many of its 39 digits are right for Micro Focus" (RANDOM its own words); MEAN/MEDIAN/MIDRANGE not decided; E/PI literals and exact functions over 39 digits unchanged. Accepted notices of a lowering that also fails are now returned (lower_debugging_noting/lower_suite_noting, ir/lower.rs) and reported by run.rs::each on Err, so check --for at UAR012=unguaranteed shows the SQRT warning beside SIN not-executable (UAR-053).
+  - Java (crates/cobaltite-java): Cobol.THIRTY_NINE/thirtyNine; Functions.mfMean/mfMedian/mfMidrange/mfVariance/mfStandardDeviation/mfAnnuity/mfPresentValue/mfPresentValueOfAll with Cobol.forty and Cobol.fortyQuotient; approximated chooses mf* when is_forty, wraps elementary with Cobol.forty and every one of the thirteen (RANDOM before its early return) with Cobol.thirtyNine; is_approximated unchanged.
+  - Registry/docs: arithmetic.toml UAR012 value 39-digits, what/searched/unguaranteed.why; Unspecified.java regenerated (test ok); unspecified-inventory.tsv; docs en/zh/ja: using/strings-functions.md new section (changed-result table, AVERAGE/ROOT/TOML/SINE, not yet for exact >39 digits), translation/java.md, execution/semantic-rules.md, unspecified-behaviour.md, dialects/compatibility/README.md (Java table three rows), evidence/micro-focus.md, evidence/README.md search record; design/cases/unspecified-arithmetic.tsv UAR-047 compiled/java cells changed yes -> read (the named micro_focus test is run-only; shared lowering; precheck notes required it); strings_cases.txt STF-132/133 trig refused not yet, STF-134/135/144/147 probes, STF-146 settled and extended, STF-148 extended (title pages 70U/V/W).
+  - Tests: runtime forty 3/3; micro_focus UAR012 tests and full 243 passed 5 ignored; gnucobol approximations 1/1; java unspecified 2/2; strings_cases STF-132..148 8/8 in run, compiled and Java; guide UAR012 1/1 (command and cobaltite.toml with [source] dialect = "mf"); strings_dialects guide 1/1; check_for UAR-053 1/1 (check --json --for default/measured/unguaranteed, check alone, lint, graph); the_table_has_the_cases 1/1; cobaltite-ir lib 24, java lib 10, runtime lib 295. Logs: selfcheck/T1155-logs/tests.log, precheck.log.
+  - Precheck: first hand-over 451debbef against d1f24ca23: commit ok, text ok, check ok, clippy ok, rules ok, results ok, tests failed only the_table_has_the_cases (STF-148 title pages); correction 618204020 (STF-148 title pages fix) precheck against 451debbef: commit ok, text ok, check ok, clippy ok, rules ok, tests ok (114 s; 46 rules tests passed). Notes: none.
+  - Affected: Micro Focus programs with ARITHMETIC"MF" using numeric functions. MEAN/MEDIAN/MIDRANGE now run at the default with 39-digit results (MEAN(1 2 4)=2.3333; MEAN(0 0 1) probe 10000 -> 01000; MEAN(1 2 5)*3 cut 7 / ROUNDED 8); SQRT, LOG, LOG10, EXP, EXP10, VARIANCE, STANDARD-DEVIATION, ANNUITY, PRESENT-VALUE, RANDOM stay refused by default and measured and give 39-digit results at UAR012=unguaranteed (probes SQRT2 ...857 -> ...856, annuity/variance/present-value 01000/01000/00100); SIN, COS, TAN, ASIN, ACOS, ATAN stop at every level (they ran at UAR012=unguaranteed before). Guide: docs/using/strings-functions.md#approximate-functions (en/zh/ja) with the tested table and examples. E/PI, NUMVAL-F, other dialects and COMP-2 arguments unchanged.
 - Design round 4: four stale proof lines fixed (12 exact SUM unchanged, 22 no form>39 wrapper, 28 cut condition/ids/Forty typo, 36 cause) and second cause line added; guide plan now says exact functions over 39 digits are "not yet" decided with the reason (docs conclusions only); commit 8474d0433 on t1155; docs 11/11; proof whole; resubmitted 08:17.
 - Design round 3 (PM decision): UAR028 and STF-397 dropped from slice 1 (exact functions over 39 digits unchanged, separate task); slice 1 is UAR012 only: MEAN/MEDIAN/MIDRANGE 39-digit cut, 10 approximations UAR012=39-digits, trig refused every level, Java/guides; rows UAR-041..047,049..053 (12), STF-146/148 extended, STF-145 restored unchanged; matrix/proof/logs cleaned; commit efcb991dd on t1155; docs 11/11; proof whole (37 lines + cause); resubmitted 08:13.
 - Design round 2, commit 78dfb2e98 on t1155: 13 findings fixed (MIDRANGE 5.0000, STF-148 extended, Java mf methods including fortyQuotient/validity/RANDOM wrap, docs/translation/java and semantic-rules plans, guide changed table and SINE test, registry searched/what, RANDOM words test, inventory one message, proof lines, matrix check/lint/graph levels); its addition of an exact-function point was dropped in round 3.

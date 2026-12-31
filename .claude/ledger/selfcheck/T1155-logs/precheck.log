@@ -1,0 +1,18 @@
+Precheck of the first hand-over (commit 451debbef against d1f24ca23, base origin/next merged into t1155):
+commit ok, text ok, check ok 131 s, clippy ok 63 s, rules ok 29 s, results ok 407 s, tests FAILED 474 s:
+  the_table_has_the_cases: STF-148 title in strings_cases.txt had 5 pages, design/cases/strings-functions.tsv has 8 (70U, 70V, 70W added with the extended row).
+  all other test binaries: cobaltite-cli 68 passed 1 failed; micro_focus 243 passed 5 ignored; cobaltite-ir lib 24 passed; cobaltite-java lib 10 passed; cobaltite-runtime lib 295 passed.
+Correction commit 618204020: STF-148 title pages fixed; the_table_has_the_cases ran green there; precheck of the correction (base 451debbef):
+commit   ok        0 s
+text     ok        1 s
+check    ok       40 s
+clippy   ok       49 s
+rules    ok       24 s
+tests    ok        0 s
+
+precheck of 618204020 against 451debbef: ok (114 s)
+  commit ok, text ok, check ok, clippy ok, rules ok, tests ok
+  cargo test -p cobaltite-rules --test dialect_questions --test docs_contents --test manual_pages --test unspecified --test old_names --test design_cases --test every_form: 46 passed, 0 failed, 0 ignored (7 binaries)
+pool-run: sccache: Compile requests 1032 Cache hits 490 Cache misses 0 Non-cacheable calls 527 
+
+[exited with code 0]
