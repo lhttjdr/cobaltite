@@ -733,6 +733,11 @@ fn micro_focus_table(name: &str) -> &'static str {
     WORD_TABLES.iter().find(|(n, _)| *n == name).map(|(_, words)| *words).unwrap_or_else(|| unreachable!("no table {name}"))
 }
 
+/// Whether a COPY in a comment-entry is a statement ([`Dialect::has_no_copy_in_comment_entries`]); without a dialect it is text, as for IBM.
+pub fn copies_in_comment_entries(dialect: Option<Dialect>) -> bool {
+    dialect.is_some_and(|d| !d.has_no_copy_in_comment_entries())
+}
+
 /// Whose rules about the operands of COPY REPLACING and REPLACE count, see [`Dialect::operand_rules`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum OperandRules {
@@ -947,9 +952,20 @@ impl Dialect {
         self.name == "MF"
     }
 
-    /// Whether COPY is a word of the comment in a comment-entry: for Micro Focus, but not with OSVS (HRLHLHCOMP02).
+    /// Whether COPY is a word of the comment in a comment-entry, by a page of the dialect: Micro Focus, but not with OSVS (HRLHLHCOMP02)
+    /// nor with DOSVS, which is as OSVS but for what HRLHLHDDVS01 lists; IBM ("If the word COPY appears in a comment-entry, or in the place where a comment-entry can appear, it is considered part of the
+    /// comment-entry", Enterprise COBOL 6.4 Language Reference, p. 692; so ILE COBOL 7.5, p. 537); the standard of 1985 (X3.23-1985, XII-2);
+    /// Fujitsu (B1WD-3442-06, PDF page 445); RM/COBOL (12 Language Reference, p. 53); NonStop (HPE COBOL Manual for TNS/E and TNS/X,
+    /// p. 525); and cobc 3.2 (measured). Otherwise a COPY can stand there: ACUCOBOL-GT has it wherever a separator can be (8.1.3 Reference
+    /// Manual, PDF page 30), the standard from 2002 on has no comment-entries (FCD 1989:2001, 7.1.2.2), and for Hitachi it is a comment only with -Compati85,IDParag (3021-3-602-50, PDF page 807), which is not known here. A source without a dialect follows
+    /// IBM: ask for [`copies_in_comment_entries`].
     pub fn has_no_copy_in_comment_entries(&self) -> bool {
-        self.name == "MF" && !self.word_directives.osvs
+        match self.name {
+            "MF" => !(self.word_directives.osvs || self.word_directives.dosvs),
+            "IBM" | "ILE" | "GC" | "FUJITSU" | "RM" | "TANDEM" => true,
+            "ISO" => self.version == Some("1985"),
+            _ => false,
+        }
     }
 
     /// Whether one COPY of those which are in each other can have REPLACING, and the text which it or REPLACE makes has no COPY and

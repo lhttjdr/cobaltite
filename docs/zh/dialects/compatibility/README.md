@@ -898,7 +898,7 @@ Micro Focus 中没有语句的 `ELSE` 或 `WHEN OTHER` 当作 `CONTINUE`，位�
 | 类型或长度错误的数据项和常量 | `check` | ✔ |
 | 控制流 | `flow`，以文本形式 | ✔ 以图的形式 |
 | 数据项在哪里被赋值和使用 | `uses` | ◐ 引用，但不区分是哪一种 |
-| 流向文件、表、屏幕和程序的数据流 | `analyze`，写成供图数据库使用的 JSON lines（[graph-export](../../ai/graph-export/README.md)） | ✔ 以图的形式 |
+| 流向文件、表、屏幕和程序的数据流，以及哪个程序用 `COPY`、`EXEC SQL INCLUDE`、`-INC` 和 `++INCLUDE` 复制哪个 copybook | `analyze`，写成供图数据库使用的 JSON lines（[graph-export](../../ai/graph-export/README.md)） | ✔ 以图的形式 |
 | 定义、引用、在项目中搜索 | ◐ `find`，参见[下文](#导出项目以及在其中查找) | ✔ |
 | 执行程序 | `run`、`ir` | ✔ 在终端中，带输入描述（`--input`）或参数；不含 `--switches`、`--mcs` 和 `--debugging` |
 | 通过执行程序找出程序拼接的 SQL | `sql` | ✔ 在数据图中 |

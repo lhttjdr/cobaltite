@@ -731,6 +731,12 @@ fn values(db: &str, sql: &str, column: &str) -> Vec<String> {
 fn arcadedb_imports_the_base() {
     let import = PathBuf::from(std::env::var("COBALTITE_ARCADEDB_IMPORT").expect("COBALTITE_ARCADEDB_IMPORT is the folder /import of the server"));
     let root = copy_of("structure", "arcadedb");
+    // GRI-082 (design/graph-inclusions.md): a book which copies another one is copied twice, and the index on the id of COPIES is unique.
+    std::fs::write(root.join("copy/NESI.cpy"), "COPY CV1.\nEXEC SQL INCLUDE HV1 END-EXEC.\n").unwrap();
+    std::fs::write(root.join("copy/CV1.cpy"), "01 C1 PIC X.\n").unwrap();
+    std::fs::write(root.join("copy/HV1.cpy"), "01 H1 PIC X.\n").unwrap();
+    let includes = "EXEC SQL INCLUDE NESI END-EXEC.\n".repeat(2);
+    std::fs::write(root.join("src/nes2.cbl"), format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. NES2.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{includes}PROCEDURE DIVISION.\n    STOP RUN.\n")).unwrap();
     let out = root.join("out");
     analyze_with(&root, &out, &["--compress", "gzip"]);
     let mut graph = String::new();
@@ -750,6 +756,7 @@ fn arcadedb_imports_the_base() {
         let id = if v["type"] == "node" { v["id"].as_str().unwrap().to_string() } else { v["properties"]["id"].as_str().unwrap().to_string() };
         by_type.entry(label.to_string()).or_default().push(id);
     }
+    assert_eq!(by_type["COPIES"].iter().filter(|id| id.starts_with("program:NES2 ")).count(), 6, "{:?}", by_type["COPIES"]);
     for (label, mut ids) in by_type {
         ids.sort();
         assert_eq!(values(&db, &format!("SELECT id FROM `{label}`"), "id"), ids, "{label}");
@@ -2290,14 +2297,14 @@ fn old_base_format_is_refused() {
     analyze(&root, &base);
     let path = base.join("manifest.json");
     let upper = outside(&root, "upper");
-    for old in [1, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28] {
+    for old in [1, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29] {
         let mut m: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
         m["format"] = serde_json::json!(old);
         std::fs::write(&path, serde_json::to_string(&m).unwrap()).unwrap();
         let run = cobaltite().arg("analyze").arg("--project").arg(&root).arg("--base").arg(&path).arg("-o").arg(&upper).output().unwrap();
         assert_eq!(run.status.code(), Some(3));
         let err = String::from_utf8_lossy(&run.stderr);
-        assert!(err.contains(&format!("format {old},")) && err.contains("format 29") && err.contains("write a new base layer"), "{err}");
+        assert!(err.contains(&format!("format {old},")) && err.contains("format 30") && err.contains("write a new base layer"), "{err}");
     }
     let _ = std::fs::remove_dir_all(&root);
     let _ = std::fs::remove_dir_all(&base);

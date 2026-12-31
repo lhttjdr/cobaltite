@@ -879,19 +879,19 @@ fn rds_021_rds_023_rds_024_form_in_unknown() {
 }
 
 #[test]
-fn rds_027_format_is_29_everywhere() {
+fn rds_027_format_is_the_same_everywhere() {
     let docs = [
         include_str!("../../../docs/ai/graph-export/README.md"),
         include_str!("../../../docs/zh/ai/graph-export/README.md"),
         include_str!("../../../docs/ja/ai/graph-export/README.md"),
         include_str!("../../../docs/ai/graph-export/units.md"),
     ];
-    assert_eq!(cobaltite_graph::FORMAT, 29);
-    let named = ["format 29", "格式 29", "形式 29", "\"format\": 29"];
+    let n = cobaltite_graph::FORMAT;
+    let named = [format!("format {n}"), format!("格式 {n}"), format!("形式 {n}"), format!("\"format\": {n}")];
     for (d, name) in docs.iter().zip(named) {
-        assert!(d.contains(name), "{name} not in the guide");
+        assert!(d.contains(&name), "{name} not in the guide");
     }
-    assert!(include_str!("../../../docs/ai/graph-export/README.md").starts_with("# Graph export: control flow and data flow as JSON lines (format 29)"));
+    assert!(include_str!("../../../docs/ai/graph-export/README.md").starts_with(&format!("# Graph export: control flow and data flow as JSON lines (format {n})")));
 }
 
 #[test]

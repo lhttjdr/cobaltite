@@ -21,7 +21,7 @@
 | `… and … are both candidates …` 或 `it is … by one reading and … by the other …` | 有两个文件都符合，而手册没有说明 Micro Focus 取哪一个 | 在程序里写上扩展名，缩短 `COPYEXT`，或者去掉其中一个文件 |
 | `run` 报告 `something is missing here: COPY …`，但没有关于副本的消息 | 根本没有读取副本，而[缺了副本程序就不执行](#没有完成的-copy-会让程序停下) | 加上 `--preprocess`；在项目中去掉 `expand = false` |
 | `run` 报告 `something is missing here: COPY …`，前面还有关于副本的消息 | 查找过副本，但没有采用 | 按关于副本的那条消息改正 |
-| `check` 报告 `… was not read, so what … in is not known here` | 根本没有读取副本，因此有些结果不确定 | 加上 `--preprocess`；在项目中去掉 `expand = false` |
+| `check` 报告 `… was not read, so what … in is not known here` | 根本没有读取副本，因此有些结果不确定。一条消息代表文件里所有这样的语句，不论它们在哪里，也包括未能理解的文本里的语句，和源文件无法继续解析的位置之后的语句 | 加上 `--preprocess`；在项目中去掉 `expand = false` |
 
 要列出项目中所有找不到的副本，请运行 `cobaltite export --project . -o out`，然后打开 `out/missing-copybooks.csv`。
 
@@ -90,6 +90,90 @@ cobaltite run --dialect MF --preprocess STATE.cbl
 | 从未使用的数据项（`DAT010`），以及其他需要整个程序才能判断的结果 | 不报告 |
 | 紧跟在 `COPY` 之后、没有 `IDENTIFICATION DIVISION` 的程序的 `PROGRAM-ID` | 不报告：它是程序的名字，`analyze` 和 `export` 也按此名称。写在另一个部（如它前面的 `ENVIRONMENT DIVISION`）之后，或属于原型（`IS EXTERNAL`、`IS PROTOTYPE`）时不是这样：保持原来的结果 |
 | `COPY` 紧接在没有 `PROGRAM-ID` 的程序的 `IDENTIFICATION DIVISION` 之前 | 不自成一个单元：是一个以文件名为名的程序，不报告，状态 0 |
+
+### 没有读取的语句在哪里报告
+
+**`check` 和 `lint` 报告每一条没有读取的 `COPY`、`REPLACE` 和 `EXEC SQL INCLUDE`，不论它写在哪里，每个文件一条消息**：给出第一条语句及其行号，以及其余语句的数量。`SQLCA` 和 `SQLDA` 的 `INCLUDE` 不计入，因为它们的数据项是已知的；`-INC` 和 `++INCLUDE` 也不计入，它们各有自己的消息 `not supported: -INC …, as its file was not included`。这条消息不改变退出状态。
+
+下面两个例子把语句写在容易漏看的地方：
+
+- `PRICE.cbl` 没有副本就无法解析：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. PRICE.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 PRICE-STATE PIC X.
+           88 IS-SET VALUE "A" COPY MORE.
+       PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           GOBACK.
+```
+
+- `STOCK.cbl` 的 `REPLACE` 在 `FD` 之前：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. STOCK.
+       ENVIRONMENT DIVISION.
+       INPUT-OUTPUT SECTION.
+       FILE-CONTROL.
+           SELECT STOCK-FILE ASSIGN TO "stock.dat".
+       DATA DIVISION.
+       FILE SECTION.
+       REPLACE ==:LEN:== BY ==4==.
+       FD STOCK-FILE.
+       01 STOCK-RECORD PIC X(4).
+       PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           GOBACK.
+```
+
+```
+cobaltite check --dialect MF PRICE.cbl
+cobaltite check --dialect MF STOCK.cbl
+```
+
+```
+PRICE.cbl: preprocessing: COPY MORE. in line 6 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+STOCK.cbl: preprocessing: REPLACE ==:LEN:== BY ==4==. in line 9 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+```
+
+**谁受影响。** 不带 `--preprocess` 或设了 `expand = false` 的 `check` 和 `lint`，以前对这些地方的语句什么也不报告：
+
+| 语句 | 现在的报告 | 怎么办 |
+| --- | --- | --- |
+| 在无法解析的源文件里（`PRICE.cbl`） | 错误之外还有这条消息；退出状态为 1，与以前相同 | 先加上 `--preprocess`：缺少的文本可能就是出错的原因，这个例子就是如此 |
+| `FD` 之前或未能理解的文本里的 `REPLACE`（`STOCK.cbl`） | 这条消息；退出状态为 0，与以前相同 | 加上 `--preprocess`：不加时 `run` 拒绝该程序 |
+
+### 注释项里的 COPY
+
+**在注释项里（如 `AUTHOR.` 之后），对 Micro Focus、IBM、ILE COBOL、GnuCOBOL、Fujitsu、RM/COBOL、NonStop 和 ISO 1985，`COPY` 这个词只是文本**：不复制任何内容，任何命令也不报告副本。不带 `--dialect` 时也一样。对带 `OSVS` 或 `DOSVS` 的 Micro Focus（HRLHLHCOMP02、HRLHLHDDVS01）、ACUCOBOL-GT、Hitachi 和 2002 年起的 ISO，它是 `COPY` 语句。各页面见[设计](../../../design/copy-replace.md#decisions)。
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. WRITER.
+       AUTHOR. COPY WHO.
+       PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           GOBACK.
+```
+
+不论有没有副本 `WHO`，下面的命令都显示 `RAN`：
+
+```
+cobaltite run --dialect IBM --preprocess WRITER.cbl
+```
+
+**谁受影响。** 上述方言中除 Micro Focus 以外、带 `--preprocess` 或在项目里的程序：
+
+| 副本 | 以前的结果 | 现在 | 怎么办 |
+| --- | --- | --- | --- |
+| 存在 | 复制了它的文本，包括注释之后的内容，如其他段落或部 | 不复制。只由该副本描述的名字没有定义 | 把 `COPY` 写在注释项之后，另起一行，从 A 区开始 |
+| 找不到 | 消息 `Missing copybook WHO` | 没有消息 | 无需处理 |
+
+对带 `DOSVS` 的 Micro Focus 则相反：这个词以前是文本，现在会复制副本，或报告副本找不到。如果它只是文字，就改写该注释项，不要写 `COPY` 加名字。
 
 ## 按什么大小写查找
 

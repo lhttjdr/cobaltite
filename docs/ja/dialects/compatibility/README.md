@@ -898,7 +898,7 @@ Micro Focus のすべてのバージョンで、レベル 77 の基本項目の 
 | 型や長さが誤っている項目と定数 | `check` | ✔ |
 | 制御の流れ | `flow`、テキストで | ✔ 図で |
 | 項目が設定される場所と使用される場所 | `uses` | ◐ 参照。どちらかは区別しない |
-| ファイル、テーブル、画面、プログラムへのデータの流れ | `analyze`。グラフデータベース用の JSON lines に（[graph-export](../../ai/graph-export/README.md)） | ✔ 図で |
+| ファイル、テーブル、画面、プログラムへのデータの流れと、どのプログラムがどの copybook を `COPY`、`EXEC SQL INCLUDE`、`-INC`、`++INCLUDE` で取り込むか | `analyze`。グラフデータベース用の JSON lines に（[graph-export](../../ai/graph-export/README.md)） | ✔ 図で |
 | 定義、参照、プロジェクト内の検索 | ◐ `find`、[後述](#プロジェクトの書き出しとその中での検索)を参照 | ✔ |
 | プログラムの実行 | `run`、`ir` | ✔ 端末内で、記述（`--input`）または引数を付けて；`--switches`、`--mcs`、`--debugging` はなし |
 | プログラムが組み立てる SQL を、実行によって見つける | `sql` | ✔ データの図の中で |

@@ -3052,6 +3052,21 @@ Only RM/COBOL tells what a line with `D` before the clause `WITH DEBUGGING MODE`
 
 The web was not searched, as the page of RM/COBOL answers the question and the other dialects either have a rule or are not executed.
 
+<a id="copy-in-a-comment-entry"></a>
+
+## COPY in a comment-entry, for each dialect
+
+Question: is the word `COPY` behind `AUTHOR.` and its like a statement or text?
+
+Result: text for Micro Focus without OSVS and DOSVS, IBM, ILE COBOL, ISO 1985, Fujitsu, RM/COBOL, NonStop and GnuCOBOL. The pages are in the table of [design/copy-replace.md](../../design/copy-replace.md#decisions).
+
+- **ACUCOBOL-GT**: Reference Manual 8.1.3, each page with "comment entry" (PDF pages 23, 52, 627): COPY is not named. The rule on the place of a COPY (PDF page 30) counts.
+- **Hitachi**: 3021-3-602-30, -40 and -50 name COPY, REPLACE and INCLUDE in the comment-entries for the option `-Compati85,IDParag` alone. 3021-3-605-60 and 3020-3-D45-Q0 have one page with 注記項 each, without COPY.
+- **ISO from 2002 on**: FCD 1989:2001, CD 1.2 of 2009 and FCD 1989:2010 do not have the word "comment-entry".
+- **No dialect of Cobaltite**: BS2000 COBOL85 2.3 and OS/VS COBOL 2.4 have no sentence on it.
+- **EXEC SQL INCLUDE in a comment-entry**: the Pro\*COBOL guides 8.0.5, 10.2, 19 and 26 and the SQL Reference of Db2 12 do not have the word "comment-entry".
+- The web was not searched.
+
 <a id="hitachi-end-of-replace"></a>
 ## Hitachi: where a REPLACE ends
 

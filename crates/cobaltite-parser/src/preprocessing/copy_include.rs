@@ -17,7 +17,7 @@ use cobaltite_core::trees::{library_include, Tree};
 use cobaltite_core::{Data, Position, Replaced, Tag};
 
 use cobaltite_cobol::sources::ReplacingPhrase;
-use cobaltite_grammars::dialects::{as_directive, CopyRenaming, Dialect, Platform};
+use cobaltite_grammars::dialects::{as_directive, copies_in_comment_entries, CopyRenaming, Dialect, Platform};
 
 use super::includes_in_comments::{include_in_comment, IncludeInComment};
 use super::old_copy::{Mark, Phrases, Sentence};
@@ -51,6 +51,8 @@ pub struct CopyInclude {
     dialect: Option<Dialect>,
     pending: VecDeque<Data>,
     handled: Vec<Rc<Tree>>,
+    /// See [`CopyInclude::inclusions`].
+    inclusions: Vec<Rc<Tree>>,
     /// What the statements use of the syntax of some dialects, for strict mode.
     dialect_uses: Vec<DialectUse>,
     problems: Vec<Problem>,
@@ -97,6 +99,7 @@ impl CopyInclude {
             dialect: None,
             pending: VecDeque::new(),
             handled: Vec::new(),
+            inclusions: Vec::new(),
             dialect_uses: Vec::new(),
             problems: Vec::new(),
             bad_bytes: Default::default(),
@@ -175,6 +178,12 @@ impl CopyInclude {
         &self.handled
     }
 
+    /// Each COPY, `-INC` and `++INCLUDE` which was parsed, done or not ([`Tree::is_applied`]), in the order of the text. One which
+    /// level 1 of LIBRARIAN or PANVALET ignores is applied and has no copybook.
+    pub fn inclusions(&self) -> &[Rc<Tree>] {
+        &self.inclusions
+    }
+
     /// Problems met while expanding COPY statements (e.g. missing
     /// copybooks). Java logged these as errors; they do not count as parse
     /// errors.
@@ -246,6 +255,7 @@ impl CopyInclude {
                 return self.pending.pop_front();
             };
 
+            self.inclusions.push(copy.clone());
             if self.handle_copy_statement(&copy, &mut line) {
                 self.pending.push_back(Data::Tree(copy));
                 self.pending.extend(self.old_copy.take().map(Data::custom));
@@ -287,8 +297,8 @@ impl CopyInclude {
         let mut text_seen = false;
         while let Some(d) = line.front() {
             if let Data::Token(t) = d {
-                // In a comment-entry COPY is a part of it, but with OSVS it is processed (HRLHLHCOMP02).
-                let in_comment_entry = self.dialect.is_some_and(|d| d.has_no_copy_in_comment_entries()) && self.places.in_comment_entry(t);
+                // In a comment-entry COPY is a part of it, but for some dialects.
+                let in_comment_entry = !copies_in_comment_entries(self.dialect) && self.places.in_comment_entry(t);
                 if can_start_copy_here
                     && !in_comment_entry
                     && t.has_tag(Tag::PROGRAM_TEXT_AREA)
@@ -395,6 +405,7 @@ impl CopyInclude {
                 let Some(IncludeInComment { directive, include, column }) = include_in_comment(d, &w) else { return false };
                 *d = Data::Tree(directive);
                 if column != 8 {
+                    self.inclusions.push(include);
                     self.problems.push(Problem::new(format!(
                         "not supported: ++INCLUDE in column {column} of a comment line, as the Language Reference has it begin in column 8 (HRLHLHCOMP0I; HETE0En8QamYlmViTKEfDA of Visual COBOL 12.0) and the page of PANVALET in area A or B (HRCDRHCDIR93; J4cMXaAKOg3eOwXUuYa1dg of Visual COBOL 12.0)"
                     ), ProblemPlace::of(t.start())));
@@ -408,6 +419,7 @@ impl CopyInclude {
         let text = text.trim();
         let at = || ProblemPlace::of(&replaced.start);
         let (keyword, level) = if text.get(..1) == Some("-") { ("-INC", w.librarian) } else { ("++INCLUDE", w.panvalet) };
+        self.inclusions.push(statement.clone());
         match level {
             None => {
                 let directive = if keyword == "-INC" { "LIBRARIAN (HRCDRHCDIR8W)" } else { "PANVALET (HRCDRHCDIR93)" };

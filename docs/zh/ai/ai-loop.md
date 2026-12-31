@@ -128,7 +128,7 @@ layout 中不一致的项、图的顶点和边、control 和 summary 档位是�
 每个阶段的两个档位都符合预期：control 是全量图去掉 REACHES 边（生成的项目 3499 行到 3013 行，486 条 REACHES；删除后 3434 到
 2957），summary 是裁到 234 行（生成的项目：24 个 Program、1 个 Routine、10 个 Copybook、2 个 FileDescription、2 个 File、
 5 个 Table、13 个 Column、11 个 Paragraph、41 个 CALL 语句，以及 52 条 CONTAINS、28 条 COPIES、2 条 ASSIGNED_TO、2 条 DEFINES、
-41 条 CALLS）。SQL005 的字面量 `EXECUTE IMMEDIATE`（`statement:SQL005//#6`）在每个阶段都有 `WRITES table:AUDIT_LOG` 和
+41 条 CALLS）。格式 30 中它有 240 行：11 个 Copybook（多了 `<builtin>/oracle/SQLCA.cpy`）和 33 条 COPIES，其中 5 条来自 `EXEC SQL INCLUDE SQLCA`。SQL005 的字面量 `EXECUTE IMMEDIATE`（`statement:SQL005//#6`）在每个阶段都有 `WRITES table:AUDIT_LOG` 和
 `READS column:AUDIT_LOG.SEQ_NO`，没有 `sql-dynamic`。
 
 每个阶段 `analyze --program` 给出的都是全量图中该程序单元的部分，不含其它单元：`--program ORD001` 为 662 行（`src/batch/ORD001.cbl`

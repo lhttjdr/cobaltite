@@ -775,6 +775,8 @@ struct Analyzed {
     /// The warnings of what was read which the graph does not show (`cobaltite_graph::Warning`), such as a point
     /// of behaviour no manual settles which was accepted (T0429).
     warnings: Vec<Value>,
+    /// The statements which copy a book and have no edge at their place (`cobaltite_graph::unplaced`).
+    unplaced_copies: Vec<Value>,
     /// The source was refused or could not be parsed, so that programs of it may be missing.
     is_incomplete: bool,
     programs: Vec<Value>,
@@ -816,14 +818,14 @@ fn analyze_unit(job: &IndexJob, backend: &CobaltiteBackend, ctx: &Context, unit:
     let path = ctx.out.join(&file);
     // A source which was refused or could not be parsed: programs of it may be missing.
     let is_incomplete = lines.as_ref().map_or(true, |u| u.failed.is_some() || u.is_only_part);
-    let (lines, interface, bad_bytes, warnings, mut errors, mut message) = match lines {
+    let (lines, interface, bad_bytes, warnings, unplaced_copies, mut errors, mut message) = match lines {
         Ok(u) => {
             let bad = u.bad_bytes.iter().map(|b| json!({"file": relative(ctx.root, Path::new(&b.file)), "line": b.line, "column": b.column, "text": b.text, "in": if b.in_comment { "comment" } else { "program" }})).collect();
             let warnings = u.warnings.iter().map(|w| warning(ctx.root, w)).collect();
             let message = u.failed.as_ref().map(|e| format!("{unit}: {e}"));
-            (Some(u.lines), u.interface, bad, warnings, u.failed.into_iter().collect(), message)
+            (Some(u.lines), u.interface, bad, warnings, u.unplaced, u.failed.into_iter().collect(), message)
         }
-        Err(e) => (None, Vec::new(), Vec::new(), Vec::new(), vec![e.to_string()], Some(format!("{unit}: {e}"))),
+        Err(e) => (None, Vec::new(), Vec::new(), Vec::new(), Vec::new(), vec![e.to_string()], Some(format!("{unit}: {e}"))),
     };
     let mut programs = Vec::new();
     if let Some(lines) = &lines {
@@ -846,7 +848,7 @@ fn analyze_unit(job: &IndexJob, backend: &CobaltiteBackend, ctx: &Context, unit:
         message = Some(format!("{}: {e}", path.display()));
     }
     let interface_hash = hash_of(&interface);
-    Analyzed { unit: unit.to_string(), key, inputs, read, interface, interface_hash, errors, bad_bytes, warnings, is_incomplete, message, programs, file }
+    Analyzed { unit: unit.to_string(), key, inputs, read, interface, interface_hash, errors, bad_bytes, warnings, unplaced_copies, is_incomplete, message, programs, file }
 }
 
 fn shared_grammars(entries: &[(String, IndexJob)]) -> Result<Option<(std::sync::Arc<cobaltite_backend::grammars::GrammarSet>, cobaltite_api::ParserSettings)>, String> {
@@ -962,6 +964,8 @@ struct UnitState {
     bad_bytes: Vec<Value>,
     /// See [`Analyzed::warnings`].
     warnings: Vec<Value>,
+    /// See [`Analyzed::unplaced_copies`]; of a program in `kept` too ([`UnitState::keep_from`]).
+    unplaced_copies: Vec<Value>,
     /// See [`Analyzed::is_incomplete`].
     is_incomplete: bool,
     /// Those of `programs` which are as the base has them ([`UnitState::keep_from`]).
@@ -988,6 +992,9 @@ impl UnitState {
         m.insert("errors".into(), json!(self.errors));
         m.insert("bad_bytes".into(), Value::Array(self.bad_bytes.clone()));
         m.insert("warnings".into(), Value::Array(self.warnings.clone()));
+        if !self.unplaced_copies.is_empty() {
+            m.insert("unplaced_copies".into(), Value::Array(self.unplaced_copies.clone()));
+        }
         if self.is_incomplete {
             m.insert("incomplete".into(), json!(true));
         }
@@ -1037,6 +1044,7 @@ impl UnitState {
         let id_of = |v: &Value| v["id"].as_str().unwrap_or_default().to_string();
         if !dropped.is_empty() {
             self.interface.retain(|s| !dropped.contains(&s["program"]));
+            let mut unplaced = Vec::new();
             const DROPPED: &str = "dropped";
             let owners = program_units(&[(DROPPED.to_string(), dropped), (String::new(), self.programs.clone())]);
             let is_dropped = |id: &str| unit_of_id(id, &owners).is_some_and(|o| o == DROPPED);
@@ -1046,10 +1054,19 @@ impl UnitState {
                     let v = parsed(&line)?;
                     if !ends.iter().any(|end| v.pointer(end).is_some_and(|e| is_dropped(&id_of(e)))) {
                         left.push(line);
+                    } else if let Some(p) = v["properties"].as_object().filter(|_| v["label"] == "COPIES") {
+                        // The edges of the program which is kept are of the text of the base.
+                        let mut copy = cobaltite_graph::unplaced(p, &id_of(&v["end"]));
+                        // One which is new in it is in no program of the base.
+                        if let Some(program) = kept.iter().find(|id| plain(id) == plain(&v["start"]["id"])) {
+                            copy["program"] = program.clone();
+                        }
+                        unplaced.push(copy);
                     }
                 }
                 *list = left;
             }
+            self.unplaced_copies.splice(0..0, unplaced);
         }
         let mut there = nodes.iter().map(|l| parsed(l).map(|v| id_of(&v))).collect::<Result<HashSet<String>, String>>()?;
         let base_file = base_dir.join(old["file"].as_str().unwrap_or_default());
@@ -1499,6 +1516,7 @@ fn write_base(workspace: &Workspace, root: &Path, out: &Path, threads: Option<us
             errors: a.errors,
             bad_bytes: a.bad_bytes,
             warnings: a.warnings,
+            unplaced_copies: a.unplaced_copies,
             is_incomplete: a.is_incomplete,
             kept: Vec::new(),
             file: a.file,
@@ -1856,7 +1874,7 @@ fn write_upper(base_path: &Path, workspace: &Workspace, root: &Path, out: &Path,
                 eprintln!("{m}");
             }
             tell_warnings(&a.warnings);
-            analyzed_map.insert(first[k], Analyzed { unit: a.unit.clone(), key: a.key.clone(), inputs: a.inputs.clone(), read: a.read.clone(), interface: a.interface.clone(), interface_hash: a.interface_hash.clone(), errors: a.errors.clone(), bad_bytes: a.bad_bytes.clone(), warnings: a.warnings.clone(), is_incomplete: a.is_incomplete, message: a.message.clone(), programs: a.programs.clone(), file: a.file.clone() });
+            analyzed_map.insert(first[k], Analyzed { unit: a.unit.clone(), key: a.key.clone(), inputs: a.inputs.clone(), read: a.read.clone(), interface: a.interface.clone(), interface_hash: a.interface_hash.clone(), errors: a.errors.clone(), bad_bytes: a.bad_bytes.clone(), warnings: a.warnings.clone(), unplaced_copies: a.unplaced_copies.clone(), is_incomplete: a.is_incomplete, message: a.message.clone(), programs: a.programs.clone(), file: a.file.clone() });
         }
     }
     // Actually `analyze_indices` keeps the order of `indices`; map them directly.
@@ -1877,6 +1895,7 @@ fn write_upper(base_path: &Path, workspace: &Workspace, root: &Path, out: &Path,
                 errors: old["errors"].as_array().cloned().unwrap_or_default().into_iter().filter_map(|v| v.as_str().map(String::from)).collect(),
                 bad_bytes: old["bad_bytes"].as_array().cloned().unwrap_or_default(),
                 warnings: old["warnings"].as_array().cloned().unwrap_or_default(),
+                unplaced_copies: old["unplaced_copies"].as_array().cloned().unwrap_or_default(),
                 is_incomplete: old["incomplete"] == json!(true),
                 kept: Vec::new(),
                 file: units.rel(unit),
@@ -1898,6 +1917,7 @@ fn write_upper(base_path: &Path, workspace: &Workspace, root: &Path, out: &Path,
                 errors: a.errors,
                 bad_bytes: a.bad_bytes,
                 warnings: a.warnings,
+                unplaced_copies: a.unplaced_copies,
                 is_incomplete: a.is_incomplete,
                 kept: Vec::new(),
                 file: a.file,
@@ -1942,6 +1962,7 @@ fn write_upper(base_path: &Path, workspace: &Workspace, root: &Path, out: &Path,
             errors: a.errors,
             bad_bytes: a.bad_bytes,
             warnings: a.warnings,
+            unplaced_copies: a.unplaced_copies,
             is_incomplete: a.is_incomplete,
             kept: Vec::new(),
             file: a.file,
@@ -2301,6 +2322,7 @@ mod name_cache_test {
             message: None,
             bad_bytes: Vec::new(),
             warnings: Vec::new(),
+            unplaced_copies: Vec::new(),
             is_incomplete: false,
             programs: vec![json!("program:P")],
             file: String::new(),

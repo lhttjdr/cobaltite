@@ -2,7 +2,7 @@
 
 English · [简体中文](../../zh/ai/graph-export/units.md) · [日本語](../../ja/ai/graph-export/units.md)
 
-Part of [Graph export: control flow and data flow as JSON lines (format 29)](README.md). Related: [all docs](../../README.md)
+Part of [Graph export: control flow and data flow as JSON lines (format 30)](README.md). Related: [all docs](../../README.md)
 
 ## Units, keys and the manifest
 
@@ -84,7 +84,7 @@ no other unit's links change.
 
 ```json
 {
-  "format": 29,
+  "format": 30,
   "cobaltite": "0.1.0+<hash of the executable>",
   "layer": "base",
   "base": null,
@@ -127,7 +127,7 @@ write a new base layer with `analyze -o`.
 
 - the point of behaviour no manual settles which was accepted for its line endings, `USR001` or `USR002`: `{"severity": "warning", "kind": "unspecified", "id", "name", "class", "level", "source", "text", "position"}`;
 - a lone CR with text after it on its line: `{"severity": "warning", "kind": "source", "id": "check.source.lone-cr", "text", "position"}`;
-- a problem of preprocessing, such as a missing copybook or a copybook refused: `{"severity": "warning", "kind": "preprocessing", "id": "check.preprocessing.problem", "text", "position"}`. `id` is the code which `check --json` gives it and `text` its message. For a COPY statement which brought no copybook in (a missing or a refused one, with `found: false` in the graph), `position` has the `file`, `line` and `column` of its `COPIES` edge, beside its `copybook:?<NAME>` vertex ([Vertices](README.md#vertices)). A file read without preprocessing (`expand = false`) has one such warning for all its statements of COPY, REPLACE and EXEC SQL INCLUDE together, with the text and `position` of the first one and the number of the others; each COPY statement has its own `COPIES` edge and vertex.
+- a problem of preprocessing, such as a missing copybook or a copybook refused: `{"severity": "warning", "kind": "preprocessing", "id": "check.preprocessing.problem", "text", "position"}`. `id` is the code which `check --json` gives it and `text` its message. For a statement which brought no copybook in (`COPY`, `EXEC SQL INCLUDE`, `-INC` or `++INCLUDE` of a missing or a refused one, with `found: false` in the graph), `position` has the `file`, `line` and `column` of its `COPIES` edge or of its entry in [`unplaced_copies`](#copies-without-an-edge), beside its `copybook:?<NAME>` vertex ([Vertices](README.md#vertices)). A file read without preprocessing (`expand = false`) has one such warning for all its statements of COPY, REPLACE and EXEC SQL INCLUDE together, with the text and `position` of the first one and the number of the others; each of them but REPLACE has its own `COPIES` edge.
 - a message of the parser, such as a line which is not supported: `{"severity", "kind": "syntax", "id", "text", "position"}`, with `check.syntax.warning`, or with the severity `error` and `check.syntax.error` where the source could not be parsed;
 - with `strict`, a word which the dialect does not have: `{"severity": "error", "kind": "dialect", "id": "check.dialect.strict", "text", "position"}`. The graph of the program is there all the same;
 - another point of behaviour no manual settles which was accepted while the program was analysed: kind `unspecified`, as for the line endings, with the `file` only.
@@ -150,13 +150,27 @@ The base folder:
   format, not for a Neo4j one;
 - `schema.sql`: the types and the unique indexes on `id` ([Importing](arcadedb.md#importing-into-arcadedb)).
 
+### Copies without an edge
+
+**`unplaced_copies` of a unit entry lists the statements which copy a book (`COPY`, `EXEC SQL INCLUDE`, `-INC`, `++INCLUDE`) and have no `COPIES` edge, as their program would be a guess.** It is left out where there is none. With the edges it has every such statement of the source, at each `--level`, with and without `expand = false`: the text of the source is searched for them, whatever the parser made of it.
+
+```json
+{"form": "COPY", "book": "copybook:copy/PAR.cpy", "position": {"file": "src/BRK.cbl", "line": 17, "column": 12, "end_line": 17, "end_column": 20, "copy": []}}
+```
+
+- `form` is that of the edge, `book` the id which the [`Copybook`](README.md#vertices) vertex has or would have (`copybook:?<NAME>` for one which was not found), and `position` has the shape of that in `warnings`.
+- It has the statements behind the place where the source could not be read, and all of a source which has no program or cannot be read at all. A source refused as a whole, as `errors` says, has none: nothing of it was read.
+- `program` is there for a program in `kept` ([Incomplete units](#incomplete-units)): its edges are of the text which the base was written from, and these are the statements of the source as it is now.
+- `reason` is `not placed` where nothing else explains the entry: the source was parsed to its end, and the statement is in no program all the same. That is a mistake of Cobaltite.
+- A unit reused from the base keeps its list.
+
 ### Incomplete units
 
 **A unit with `"incomplete": true` does not have all programs of its file: its source could not be parsed to its end or was refused, as `errors` says, or it is a copybook which cannot be read alone, as `warnings` says.** The entry of a complete unit has no `incomplete`.
 
 - The unit has the programs before the place of the error, which `warnings` gives. The programs after it are missing. A refused source has none.
 - `cut` of the unit lists the programs which the error cut, `["program:B"]`, and each has `cut: true` in the graph: what it has after the place of the error is missing, its statements, calls and data. It is the last program read, with the last one in it, as far as their END PROGRAM was not read; without END PROGRAM it cannot be told whether the program was whole, so it is listed too. Do not conclude from a cut program that something is not used or not called.
-- Do not take a program which is missing there for one which was removed. In an upper layer, a program which the base has and the source does not give now, or gives only cut, stays as the base has it, with its vertices, its edges and the calls to it. A program which is cut in the base too, or new, is that of the source, and cut. `kept` of the unit lists these programs, `["program:B"]`; their lines are those of the source which the base was written from. One which another unit has now was moved there and is not kept.
+- Do not take a program which is missing there for one which was removed. In an upper layer, a program which the base has and the source does not give now, or gives only cut, stays as the base has it, with its vertices, its edges and the calls to it. A program which is cut in the base too, or new, is that of the source, and cut. `kept` of the unit lists these programs, `["program:B"]`; their lines are those of the source which the base was written from. What the source now copies in such a program is in [`unplaced_copies`](#copies-without-an-edge). One which another unit has now was moved there and is not kept.
 - `changes.json` has `"incomplete": true` for the unit too.
 - `analyze` still ends with status 0 and tells the error on standard error. Correct the source, or its settings in `cobaltite.toml`, until `cobaltite check` parses it: the unit is then complete again.
 

@@ -1107,7 +1107,7 @@ Functions of the user have [a page of their own](../../using/functions.md). `CHA
 | Items and constants of the wrong type or length | `check` | ✔ |
 | Flow of control | `flow`, as text | ✔ as a diagram |
 | Where items are set and used | `uses` | ◐ references, without telling which |
-| Flow of data to files, tables, screens and programs | `analyze`, as JSON lines for a graph database ([graph-export](../../ai/graph-export/README.md)) | ✔ as a diagram |
+| Flow of data to files, tables, screens and programs, and which program copies which book, by `COPY`, `EXEC SQL INCLUDE`, `-INC` and `++INCLUDE` | `analyze`, as JSON lines for a graph database ([graph-export](../../ai/graph-export/README.md)) | ✔ as a diagram |
 | Definitions, references, search in a project | ◐ `find`, see [below](#exporting-a-project-and-finding-in-it) | ✔ |
 | Executing programs | `run`, `ir` | ✔ in a terminal, with a description (`--input`) or arguments; without `--switches`, `--mcs` and `--debugging` |
 | SQL which programs put together, found by executing them | `sql` | ✔ in the diagram of data |

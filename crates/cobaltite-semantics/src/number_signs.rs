@@ -6,15 +6,10 @@
 use std::rc::Rc;
 
 use cobaltite_core::data::{Tag, TokenRef};
-use cobaltite_core::trees::Tree;
+use cobaltite_core::trees::{is_comment_text, Tree};
 
 use crate::syntax::counts;
 use crate::{data_entry, ids, Certainty, Model};
-
-/// Text which the pages call a comment, though its tokens have no tag of one: comment entries (HRLHLHPDFX01) and the text of NOTE.
-pub(crate) fn is_comment_text(node: &Tree) -> bool {
-    ["commentEntry", "commentEntryAfterProgramName", "noteText", "paragraphNote"].into_iter().any(|name| node.is_node_named(name))
-}
 
 /// What has names or texts of its own: embedded languages, statements for the text itself, comment text, and
 /// pictures, whose currency symbol can be `#`.
