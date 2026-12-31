@@ -5,9 +5,9 @@ short: "GnuCOBOL：无符号 COMP-5 减到负数时结果错"
 state: merge-queue
 priority: medium
 branch: t1256-usage
-batch: 304
 size: S
 estimate_h: 3
+sprint: 306
 depends: []
 claims: []
 progress: 100

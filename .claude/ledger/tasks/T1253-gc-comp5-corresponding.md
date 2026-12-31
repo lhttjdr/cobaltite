@@ -6,10 +6,10 @@ state: merge-queue
 priority: medium
 size: S
 estimate_h: 2
+sprint: 306
 depends: [T1143, T1270]
 branch: t1256-usage
 claims: []
-batch: 304
 actual_min: 298
 progress: 100
 updated: 2026-12-31 14:32

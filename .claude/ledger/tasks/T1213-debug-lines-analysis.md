@@ -6,10 +6,10 @@ state: doing
 priority: high
 size: S
 estimate_h: 2
+sprint: 306
 depends: []
 claims: []
 progress: 75
-batch: 303
 updated: 2026-12-31 14:07
 branch: t1213-debugging
 worktree: koopa-rs-t1213-debugging

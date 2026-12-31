@@ -1,0 +1,40 @@
+shared-storage.tsv:164 (SHS-183): HRCDRHCDIR1I has no edition, as `(VC 11.0 ja)`
+shared-storage.tsv:164 (SHS-183): HRLHLHPDF40F has no edition, as `(VC 11.0 ja)`
+shared-storage.tsv:165 (SHS-184): HRCDRHCDIR1H has no edition, as `(VC 11.0 ja)`
+shared-storage.tsv:166 (SHS-185): HRLHLHPDF60C has no edition, as `(VC 11.0 ja)`
+shared-storage.tsv:166 (SHS-185): HRRTRHRTSW0E has no edition, as `(VC 11.0 ja)`
+shared-storage.tsv:167 (SHS-186): HRLHLHPDF40Q has no edition, as `(VC 11.0 ja)`
+shared-storage.tsv:169 (SHS-188): HRCDRHCDIR6 has no edition, as `(VC 11.0 ja)`
+shared-storage.tsv:169 (SHS-188): HRLHLHPDF40K has no edition, as `(VC 11.0 ja)`
+shared-storage.tsv:170 (SHS-189): HRCDRHCDIR1H has no edition, as `(VC 11.0 ja)`
+shared-storage.tsv:170 (SHS-189): HRCDRHCDIR1I has no edition, as `(VC 11.0 ja)`
+shared-storage.tsv:171 (SHS-190): HRLHLHCPRO01U052 has no edition, as `(VC 11.0 ja)`
+
+
+failures:
+    case_tables_name_tests_which_are_there
+    design_pages_name_what_is_there_and_no_tasks
+
+test result: FAILED. 3 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.05s
+
+error: test failed, to rerun pass `-p cobaltite-rules --test design_cases`
+     Running tests/docs_contents.rs (/home/demo/.cobaltite/local-targets/koopa-rs-t1276/debug/build/cobaltite-rules/fdd3501dd85fb07e/out/docs_contents-fdd3501dd85fb07e)
+
+running 3 tests
+test parts_count_through_their_index ... ok
+test every_doc_opens_with_a_related_line ... ok
+test every_doc_is_in_the_contents_and_every_entry_exists ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.38s
+
+     Running tests/manual_pages.rs (/home/demo/.cobaltite/local-targets/koopa-rs-t1276/debug/build/cobaltite-rules/4e42fc8873ac1618/out/manual_pages-4e42fc8873ac1618)
+
+running 3 tests
+test ids_of_pages ... ok
+test ids_of_pages_in_other_forms ... ok
+test cited_pages_are_tested ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.09s
+
+error: 1 target failed:
+    `-p cobaltite-rules --test design_cases`

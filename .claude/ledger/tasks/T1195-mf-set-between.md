@@ -6,11 +6,11 @@ state: doing
 priority: high
 size: M
 estimate_h: 5
+sprint: 306
 depends: [T1149, T1150]
 claims: []
 branch: t1195-set
 worktree: ../koopa-rs-t1195-set
-batch: 304
 progress: 80
 updated: 2026-12-31 13:05
 kind: code

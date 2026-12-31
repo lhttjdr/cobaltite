@@ -1,0 +1,29 @@
+10:test design_pages_name_what_is_there_and_no_tasks ... FAILED
+11:test case_tables_name_tests_which_are_there ... FAILED
+15:---- design_pages_name_what_is_there_and_no_tasks stdout ----
+17:thread 'design_pages_name_what_is_there_and_no_tasks' (2520807) panicked at crates/cobaltite-rules/tests/design_cases.rs:344:5:
+18:shared-storage.md: there is no file crates/cobaltite-ir/src/lower.rs:2154-2165
+19:shared-storage.md: there is no file crates/cobaltite-ir/src/bits.rs:330-336
+20:shared-storage.md: there is no file crates/cobaltite-java/src/data.rs:203-422
+21:shared-storage.md: there is no file crates/cobaltite-ir/src/places.rs
+22:shared-storage.md: there is no file crates/cobaltite-java/src/places.rs:19-21
+23:shared-storage.md: there is no file crates/cobaltite-llvm/src/emit.rs:959-961
+24:shared-storage.md: there is no file crates/cobaltite-cli/tests/data_cases.rs
+27:---- case_tables_name_tests_which_are_there stdout ----
+29:thread 'case_tables_name_tests_which_are_there' (2520805) panicked at crates/cobaltite-rules/tests/design_cases.rs:310:5:
+31:shared-storage.tsv:162 (SHS-181): HRCDRHCDIR1H has no edition, as `(VC 11.0 ja)`
+32:shared-storage.tsv:162 (SHS-181): HRCDRHCDIR1I has no edition, as `(VC 11.0 ja)`
+33:shared-storage.tsv:163 (SHS-182): HRCDRHCDIR1I has no edition, as `(VC 11.0 ja)`
+34:shared-storage.tsv:164 (SHS-183): HRCDRHCDIR1I has no edition, as `(VC 11.0 ja)`
+35:shared-storage.tsv:164 (SHS-183): HRLHLHPDF40F has no edition, as `(VC 11.0 ja)`
+36:shared-storage.tsv:165 (SHS-184): HRCDRHCDIR1H has no edition, as `(VC 11.0 ja)`
+37:shared-storage.tsv:166 (SHS-185): HRLHLHPDF60C has no edition, as `(VC 11.0 ja)`
+38:shared-storage.tsv:166 (SHS-185): HRRTRHRTSW0E has no edition, as `(VC 11.0 ja)`
+39:shared-storage.tsv:167 (SHS-186): HRLHLHPDF40Q has no edition, as `(VC 11.0 ja)`
+40:shared-storage.tsv:169 (SHS-188): HRCDRHCDIR6 has no edition, as `(VC 11.0 ja)`
+41:shared-storage.tsv:169 (SHS-188): HRLHLHPDF40K has no edition, as `(VC 11.0 ja)`
+42:shared-storage.tsv:170 (SHS-189): HRCDRHCDIR1H has no edition, as `(VC 11.0 ja)`
+43:shared-storage.tsv:170 (SHS-189): HRCDRHCDIR1I has no edition, as `(VC 11.0 ja)`
+44:shared-storage.tsv:171 (SHS-190): HRLHLHCPRO01U052 has no edition, as `(VC 11.0 ja)`
+48:    case_tables_name_tests_which_are_there
+49:    design_pages_name_what_is_there_and_no_tasks

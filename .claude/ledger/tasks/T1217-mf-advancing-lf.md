@@ -6,10 +6,10 @@ state: doing
 priority: high
 size: S
 estimate_h: 2
+sprint: 306
 depends: []
 claims: []
 progress: 75
-batch: 303
 branch: t1217-plain-write
 worktree: koopa-rs-t1217-plain-write
 updated: 2026-12-31 14:25

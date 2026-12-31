@@ -7,12 +7,12 @@ priority: high
 size: S
 estimate_h: 3
 actual_min: 249
+sprint: 306
 depends: [T1196]
 claims: [crates/cobaltite-semantics/src/{syntax,types,prototypes,calls,given,uses,texts,resolve}.rs, design/own-part.md, design/cases/own-part.tsv]
 branch: t1242-own-part
 worktree: ../koopa-rs-t1242-own-part
 progress: 100
-batch: 303
 updated: 2026-12-31 14:26
 kind: code
 phases: [study, design, code, unit]

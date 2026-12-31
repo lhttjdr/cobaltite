@@ -2,17 +2,17 @@
 id: T1125
 title: Root 1: one list of checks for each operation in ir, matched without _ by run, compiled and Java
 short: 根源：Java 的检查靠手写重复
-state: blocked
+state: doing
 priority: high
 size: L
 estimate_h: 7
 owner: runtime-engineer
 worktree: ../koopa-rs-t1125-design
 branch: t1125-design-2
+sprint: 306
 depends: [T1122, T0941, T0942]
 claims: []
 progress: 80
-batch: 303
 kind: code
 phases: [study, design, code, unit]
 ---
@@ -175,3 +175,4 @@ Guide: en, zh and ja agree. Note: "stops at each statement which uses" is too wi
 - 2026-12-30 14:51 internal-designer: design submitted a fourth time: a90f9427a (P20: the CALLs of the MQI and OpenTP1 ask only while some byte is undefined or not known; CHK-136, 137, log design-round4.log). Docs tests 11/11.
 - PM 2026-12-30 16:42: a receiver which is not there passes over its own place only, the other marks stay (design section 5).
 - 2026-12-31 13:05 pm: wake.py: design passed round 4; code review 2 patch on fc9b49957 not applied since 12-29; resume when pool free.
+- 2026-12-31 14:40 pm: code loop resumed (agent dispatched 14:28, base origin/next 7644d00be, design a90f9427a); state doing.

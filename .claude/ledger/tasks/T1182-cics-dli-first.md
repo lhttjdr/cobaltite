@@ -7,13 +7,13 @@ priority: medium
 size: M
 estimate_h: 4.5
 actual_min: 278
+sprint: 306
 depends: []
 worktree: /home/demo/Workspaces/koopa-rs-t1182-cics-dli
 branch: t1182-cics-dli
 claims: [design/dli.md, design/cics-files-queues.md, design/cases/cics-dli.tsv, design/cases/dli.tsv, crates/cobaltite-description/src/cics/exec/store.rs, crates/cobaltite-description/src/cics/exec/commands.rs, crates/cobaltite-description/src/dli/exec.rs, crates/cobaltite-description/src/dli/exec/store.rs]
 commits: [029862be8, 17d344aff, 1dcffa7eb, 8b34dabef]
 progress: 97
-batch: 303
 updated: 2026-12-31 14:29
 parent: T0902
 kind: code

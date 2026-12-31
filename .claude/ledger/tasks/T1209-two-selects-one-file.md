@@ -6,10 +6,10 @@ state: doing
 priority: high
 size: S
 estimate_h: 2
+sprint: 306
 depends: [T0702]
 claims: []
 progress: 90
-batch: 303
 updated: 2026-12-30 13:24
 kind: code
 phases: [study, design, code, unit]

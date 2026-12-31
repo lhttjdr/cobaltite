@@ -6,11 +6,11 @@ state: doing
 priority: high
 size: L
 estimate_h: 7
+sprint: 306
 depends: [T1149]
 worktree: /home/demo/Workspaces/koopa-rs-t1223-files
 branch: t1223-files
 claims: []
-batch: 304
 progress: 95
 updated: 2026-12-31 14:16
 commits: [4ce3bb42b, d87ab6716, ae545fcc0]

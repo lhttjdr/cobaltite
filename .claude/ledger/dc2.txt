@@ -1,0 +1,217 @@
+95-                None => out.push(format!("there is no edition {inside:?} (reference/micro-focus/{folder})")),
+96-                Some(has) => out.extend(named.iter().filter(|id| !has.contains(*id)).map(|id| format!("{id} is no page of {folder}"))),
+97-            },
+98-            None => {
+99:                out.extend(named.iter().filter(|id| of_micro_focus(id)).map(|id| format!("{id} has no edition, as `(VC 11.0 ja)`")));
+100-                let guids = named.iter().filter(|id| id.starts_with("GUID-") && !inside.starts_with("Oracle"));
+101-                out.extend(guids.map(|id| format!("{id} has neither an edition nor `(Oracle …)`")));
+102-            }
+103-        }
+104-        out.extend(pages::ids(inside).iter().filter(|id| of_micro_focus(id)).map(|id| format!("{id} is inside brackets, without an edition")));
+105-    }
+106-    out
+107-}
+108-
+109-/// The tests of a cell: `; ` between them, but not inside `[...]`, as the name of a case can have one.
+110-fn tests_of(cell: &str) -> Vec<String> {
+111-    let mut out: Vec<String> = Vec::new();
+112-    for part in cell.split("; ").filter(|t| !t.is_empty()) {
+113-        match out.last_mut().filter(|last| last.contains('[') && !last.contains(']')) {
+114-            Some(last) => *last = format!("{last}; {part}"),
+115-            None => out.push(part.to_string()),
+116-        }
+117-    }
+118-    out
+119-}
+120-
+121-/// What is wrong with a test which a row names: `file::function`, `file::function[case]` for one of a
+122-/// folder, `script.sh::text` or `script.py::text` for a script and a text which it has at the case, and ` (ignored)` or ` (windows)` behind it if a plain `cargo test` on Linux does not run it.
+123-fn faults_of_test(named: &str, repository: &Repository) -> Vec<String> {
+124-    let (plain, mark) = match named.strip_suffix(')').and_then(|n| n.rsplit_once(" (")) {
+125-        Some((plain, mark)) if !mark.contains(']') => (plain, mark),
+126-        _ => (named, ""),
+127-    };
+128-    let (path, case) = match plain.strip_suffix(']').and_then(|n| n.split_once('[')) {
+129-        Some((path, case)) => (path, Some(case)),
+130-        None => (plain, None),
+131-    };
+132-    let Some((file, function)) = path.split_once("::") else {
+133-        return vec![format!("\"{named}\" is not a file, `::` and the name of a test")];
+134-    };
+135:    let Some(text) = (repository.read)(file) else { return vec![format!("there is no file {file}")] };
+136-    if file.ends_with(".sh") || file.ends_with(".py") {
+137-        return if !function.is_empty() && text.contains(function) { Vec::new() } else { vec![format!("{file} has no text \"{function}\"")] };
+138-    }
+139-    let Some(attributes) = test_of(&text, function) else { return vec![format!("{file} has no test {function}")] };
+140-    let mut out = Vec::new();
+141-    let has = |start: &str| attributes.iter().any(|a| a.starts_with(start));
+142-    let wanted = if has("#[ignore") { "ignored" } else if has("#[cfg(windows)]") { "windows" } else { "" };
+143-    if mark != wanted {
+144-        let form = if wanted.is_empty() { "no mark".to_string() } else { format!("the mark ` ({wanted})`") };
+145-        out.push(format!("{function} needs {form}, not \"{mark}\""));
+146-    }
+147-    match (OF_A_FOLDER.iter().find(|(test, _)| *test == path), case) {
+148-        (None, None) => {}
+149-        (None, Some(_)) => out.push(format!("{function} is not of a folder (OF_A_FOLDER), so it has no `[…]`")),
+150-        (Some(_), None) => out.push(format!("{function} runs a whole folder: name the file and case, `{function}[file]`")),
+151-        (Some((_, folder)), Some(case)) => {
+152-            let (file, name) = case.split_once(".toml/").map_or((case.to_string(), None), |(f, n)| (format!("{f}.toml"), Some(n)));
+153-            match (repository.read)(&format!("{folder}/{file}")) {
+154:                None => out.push(format!("there is no file {folder}/{file}")),
+155-                Some(_) if file.ends_with(".toml") && name.is_none() => out.push(format!("{file} has many cases: name one, `[{file}/its name]`")),
+156-                Some(text) => {
+157-                    if let Some(name) = name.filter(|n| !text.lines().any(|l| l.trim_end() == format!("name = \"{n}\""))) {
+158-                        out.push(format!("{file} has no case \"{name}\""));
+159-                    }
+160-                }
+161-            }
+162-        }
+163-    }
+164-    out
+165-}
+166-
+167-/// What is wrong in a table. `ids` has the ids of all tables read so far.
+168:fn faults(name: &str, text: &str, ids: &mut BTreeMap<String, String>, repository: &Repository) -> Vec<String> {
+169-    let mut out = Vec::new();
+170-    let mut lines = text.lines();
+171-    let header = lines.next().unwrap_or("");
+172-    let columns = [&COLUMNS[..], &MORE[..]].concat();
+173-    let with_more = header == columns.join("\t");
+174-    if !with_more && header != COLUMNS.join("\t") {
+175-        out.push(format!("{name}: the first line is not the header of design/README.md"));
+176-    }
+177-    let width = if with_more { columns.len() } else { COLUMNS.len() };
+178-    for (n, line) in lines.enumerate() {
+179-        let place = format!("{name}:{}", n + 2);
+180-        let cells: Vec<&str> = line.split('\t').collect();
+181-        if cells.len() != width {
+182-            out.push(format!("{place}: {} columns, not {width}", cells.len()));
+183-            continue;
+184-        }
+185-        let [id, situation, expected, source, _, _, _, test, state] = cells[..COLUMNS.len()] else { unreachable!() };
+186-        let mut fault = |what: String| out.push(format!("{place} ({id}): {what}"));
+187-        if cells.iter().any(|c| *c != c.trim()) {
+188-            fault("a cell begins or ends with a space".into());
+189-        }
+190-        if !is_id(id) {
+191-            fault("the id is not a prefix in capitals, a hyphen and a number".into());
+192-        }
+193-        if let Some(before) = ids.insert(id.to_string(), place.clone()) {
+194-            fault(format!("the id is at {before} too"));
+195-        }
+196-        for (column, cell) in [("situation", situation), ("expected", expected), ("source", source)] {
+197-            if cell.is_empty() {
+198-                fault(format!("no {column}"));
+199-            }
+200-        }
+201-        if [situation, expected, source].iter().any(|c| names_a_task(c)) {
+202-            fault("names a task of the ledger".into());
+203-        }
+--
+242-}
+243-
+244-/// What is wrong in a page: a file, link or page ID which is not there. Files are looked for where a name in
+245-/// backquotes has a folder and an extension; `<…>`, `*` and `…` make it a pattern.
+246:fn faults_of_design_page(name: &str, text: &str, repository: &Repository) -> Vec<String> {
+247-    let mut out = Vec::new();
+248-    for quoted in text.split('`').skip(1).step_by(2) {
+249-        let file = quoted.split("::").next().unwrap();
+250-        let is_file = file.contains('/')
+251-            && !file.contains(|c: char| c.is_whitespace() || "<>*…{}$\"".contains(c))
+252-            && ["crates/", "apps/", "docs/", "design/", "tools/", "reference/"].iter().any(|f| file.starts_with(f))
+253-            && Path::new(file).extension().is_some();
+254-        if is_file && (repository.read)(file).is_none() {
+255:            out.push(format!("{name}: there is no file {file}"));
+256-        }
+257-    }
+258-    for link in text.split("](").skip(1).map(|l| l.split(')').next().unwrap()).filter(|l| !l.contains("://") && !l.starts_with('#')) {
+259-        let mut path: Vec<&str> = vec!["design"];
+260-        for step in link.split('#').next().unwrap().split('/') {
+261-            if step == ".." { path.pop(); } else { path.push(step) }
+262-        }
+263-        if (repository.read)(&path.join("/")).is_none() {
+264-            out.push(format!("{name}: the link {link} goes nowhere"));
+265-        }
+266-    }
+267-    // `…IMG` is a diagram, a key of the test `every_form`.
+268-    let known = |id: &String| repository.editions.values().any(|has| has.contains(id));
+269-    out.extend(pages::ids(text).iter().filter(|id| of_micro_focus(id) && !id.ends_with("IMG") && !known(id)).map(|id| format!("{name}: {id} is no page of an edition")));
+270-    out
+271-}
+272-
+273-/// The pages of each edition of Micro Focus: `pages/editions.tsv`, which `tools/dev/editions.py` writes from the list of
+274-/// the files in `reference/`.
+275-fn editions() -> BTreeMap<String, BTreeSet<String>> {
+276-    let mut out: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+277-    for line in fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/pages/editions.tsv")).unwrap().lines() {
+278-        let (of, has) = line.split_once('\t').unwrap();
+279-        for folder in of.split(',') {
+280-            out.entry(folder.to_string()).or_default().extend(has.split(' ').map(String::from));
+281-        }
+282-    }
+283-    assert!(out.len() > 50, "{} editions", out.len());
+284-    out
+285-}
+286-
+287-fn read(file: &str) -> Option<String> {
+288-    let path = root().join(file);
+289-    path.is_file().then(|| String::from_utf8_lossy(&fs::read(&path).unwrap()).into_owned())
+290-}
+--
+395-        ("X-1|s|e|HRX|read|read|read|a.rs::holds|no-test", "but a test is named"),
+396-        ("X-1|s|e|HRX|read|yes|read||no-test", "but a way is `yes`"),
+397-        ("X-1|s|e|HRX|read|no|n/a|a.rs::holds|ok", "ok, but no way is `yes`"),
+398-        ("X-1|s|e|HRX|n/a|no|n/a|a.rs::holds|refused", "refused, but no way is `yes`"),
+399:        ("X-1|s|e|HRLHLHPDFB03|yes|yes|yes|a.rs::holds|ok", "HRLHLHPDFB03 has no edition"),
+400:        ("X-1|s|e|HRLHLHPDFB03 is silent (UFI001)|yes|yes|yes|a.rs::holds|ok", "HRLHLHPDFB03 has no edition"),
+401-        ("X-1|s|e|ours: so (HRLHLHPDFB03)|yes|yes|yes|a.rs::holds|ok", "HRLHLHPDFB03 is inside brackets"),
+402-        ("X-1|s|e|HRLHLHPDFB04 (VC 2.3 U2 ja)|yes|yes|yes|a.rs::holds|ok", "HRLHLHPDFB04 is no page of visual-cobol-2.3-u2-ja"),
+403-        ("X-1|s|e|HRLHLHPDFB03 (VC 99 ja)|yes|yes|yes|a.rs::holds|ok", "there is no edition"),
+404-        ("X-1|s|e|GUID-99999999|yes|yes|yes|a.rs::holds|ok", "neither an edition nor"),
+405-        ("X-1|s|e|HRX|yes|yes|yes|a.rs holds|ok", "is not a file, `::`"),
+406:        ("X-1|s|e|HRX|yes|yes|yes|b.rs::holds|ok", "there is no file b.rs"),
+407-        ("X-1|s|e|HRX|yes|yes|yes|a.rs::hold|ok", "has no test hold"),
+408-        ("X-1|s|e|HRX|yes|yes|yes|t.sh::Some place|ok", "t.sh has no text \"Some place\""),
+409-        ("X-1|s|e|HRX|yes|yes|yes|t.sh::|ok", "t.sh has no text"),
+410-        ("X-1|s|e|HRX|yes|yes|yes|a.rs::helper|ok", "has no test helper"),
+411-        ("X-1|s|e|HRX|yes|yes|yes|a.rs::asleep|ok", "needs the mark ` (ignored)`"),
+412-        ("X-1|s|e|HRX|yes|yes|yes|a.rs::there|ok", "needs the mark ` (windows)`"),
+413-        ("X-1|s|e|HRX|yes|yes|yes|a.rs::holds (ignored)|ok", "needs no mark"),
+414-        ("X-1|s|e|HRX|yes|yes|yes|a.rs::holds[p.cbl]|ok", "is not of a folder"),
+415-        (&format!("X-1|s|e|HRX|yes|yes|yes|{folder}|ok"), "runs a whole folder"),
+416:        (&format!("X-1|s|e|HRX|yes|yes|yes|{folder}[c.toml/One]|ok"), "there is no file crates/cobaltite-plsql/tests/cases/c.toml"),
+417-        (&format!("X-1|s|e|HRX|yes|yes|yes|{folder}[b.toml]|ok"), "has many cases"),
+418-        (&format!("X-1|s|e|HRX|yes|yes|yes|{folder}[b.toml/One]|ok"), "has no case \"One\""),
+419-    ] {
+420-        let found = row(wrong);
+421-        assert!(found.len() == 1 && found[0].contains(message), "{wrong}: {found:?}");
+422-    }
+423-    assert!(faults("x.tsv", "id\n", &mut BTreeMap::new(), &repository)[0].contains("the first line"));
+424-
+425-    let long = |row: &str| check(&[&COLUMNS[..], &MORE[..]].concat().join("|"), row);
+426-    assert_eq!(long("X-1|s|e|HRX|n/a|n/a|not looked at|a.rs::holds|ok||read|yes"), Vec::<String>::new());
+427-    for (wrong, message) in [
+428-        ("X-1|s|e|HRX|yes|no|n/a|a.rs::holds|ok", "9 columns, not 12"),
+429-        ("X-1|s|e|HRX|yes|no|n/a|a.rs::holds|ok||maybe|yes", "check is \"maybe\""),
+430-        ("X-1|s|e|HRX|yes|no|n/a|a.rs::holds|ok||yes|", "graph is \"\""),
+431-        ("X-1|s|e|HRX|n/a|n/a|n/a|a.rs::holds|ok||read|no", "no way is `yes`"),
+432-        ("X-1|s|e|HRX|n/a|n/a|n/a|a.rs::holds|ok||n/a|read", "no way is `yes`"),
+433-    ] {
+434-        let found = long(wrong);
+435-        assert!(found.len() == 1 && found[0].contains(message), "{wrong}: {found:?}");
+436-    }
+437-}
+438-
+439-/// Each fault of a page is found, and a right one has none.
+440-#[test]
+441-fn faults_of_a_design_page_are_found() {
+442-    let read = |file: &str| ["crates/a.rs", "design/b.md", "docs/c.md"].contains(&file).then(String::new);
+443-    let editions = BTreeMap::from([("visual-cobol-2.3-u2-ja".to_string(), BTreeSet::from(["HRLHLHPDFB03".to_string()]))]);
+444-    let repository = Repository { read: &read, editions: &editions };
+445-    let of = |text: &str| faults_of_design_page("p.md", text, &repository);
+446-    assert_eq!(of("`crates/a.rs::name`, `crates/<x>.rs`, `a/b`, [b](b.md#x), [c](../docs/c.md), [w](https://x.y/z), HRLHLHPDFB03, PCBL0114"), Vec::<String>::new());
+447-    for (wrong, message) in [
+448-        ("`crates/b.rs`", "no file crates/b.rs"),
+449-        ("[b](c.md)", "the link c.md goes nowhere"),
+450-        ("[b](../b.md)", "the link ../b.md goes nowhere"),
+451-        ("HRLHLHPDFB99", "HRLHLHPDFB99 is no page"),

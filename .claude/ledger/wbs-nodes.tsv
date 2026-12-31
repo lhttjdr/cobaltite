@@ -544,7 +544,7 @@ T0902.2	T0902	phase	报告	todo			1
 T1182	T0902.2	task	"CICS 长队列名停止；DL/I 更新和部分键浏览出错"	doing		4.5	2
 T1182.1	T1182	phase	调查	done	a8ae0c6b60426a189		3
 T1182.2	T1182	phase	设计	done	internal-designer		3
-T1182.3	T1182	phase	实装	doing	engineer		3
+T1182.3	T1182	phase	实装	doing	runtime-engineer		3
 T1182.4	T1182	phase	测试	todo			3
 T1183	T0902.2	task	"CICS、DL/I 审计的其余问题"	todo		11	2
 T1183.1	T1183	phase	调查	todo			3
@@ -657,7 +657,7 @@ T1111.1	T1111	phase	调查	todo			1
 T1111.2	T1111	phase	设计	todo			1
 T1111.3	T1111	phase	实装	todo			1
 T1111.4	T1111	phase	测试	todo			1
-T1125		task	根源：Java 的检查靠手写重复	blocked		7	0
+T1125		task	根源：Java 的检查靠手写重复	doing		7	0
 T1125.1	T1125	phase	调查	done	task-investigator		1
 T1125.2	T1125	phase	设计	done	internal-designer		1
 T1125.3	T1125	phase	实装	todo			1
@@ -748,7 +748,7 @@ T1168.2	T1168	phase	设计	doing	a008d52c6a5d99106		1
 T1168.3	T1168	phase	实装	todo			1
 T1168.4	T1168	phase	测试	todo			1
 T1178		task	check：COPY 进来的条目写错只报“不确定”	doing		2	0
-T1178.1	T1178	phase	调查	todo			1
+T1178.1	T1178	phase	调查	doing	task-investigator		1
 T1178.2	T1178	phase	设计	todo			1
 T1178.3	T1178	phase	实装	todo			1
 T1178.4	T1178	phase	测试	todo			1
@@ -785,7 +785,7 @@ T1195.4	T1195	phase	测试	todo			1
 T1203		task	"Micro Focus：内含程序带 RETURNING 被拒绝"	doing		2.5	0
 T1203.1	T1203	phase	调查	done	task-investigator		1
 T1203.2	T1203	phase	设计	done	feasibility-checker		1
-T1203.3	T1203	phase	实装	doing	runtime-engineer		1
+T1203.3	T1203	phase	实装	done	runtime-engineer		1
 T1203.4	T1203	phase	测试	todo			1
 T1209		task	"同一程序用两个 SELECT 打开同一索引文件丢更新"	doing		2	0
 T1209.1	T1209	phase	调查	todo			1
@@ -891,8 +891,8 @@ T1231.1	T1231	phase	调查	todo			1
 T1231.2	T1231	phase	设计	todo			1
 T1231.3	T1231	phase	实装	todo			1
 T1231.4	T1231	phase	测试	todo			1
-T1232		task	"Java：CALL 只用到的字节（IBM 短记录）"	doing		2	0
-T1232.1	T1232	phase	调查	todo			1
+T1232		task	"Java：CALL 只用到的字节（IBM 短记录）"	doing		3	0
+T1232.1	T1232	phase	调查	done	task-investigator		1
 T1232.2	T1232	phase	设计	todo			1
 T1232.3	T1232	phase	实装	todo			1
 T1232.4	T1232	phase	测试	todo			1
@@ -933,7 +933,7 @@ T1241.4	T1241	phase	测试	todo			1
 T1242		task	"下标里的部分引用被当成字段本身的：另外 15 处"	doing		3	0
 T1242.1	T1242	phase	调查	done	task-investigator		1
 T1242.2	T1242	phase	设计	done	feasibility-checker		1
-T1242.3	T1242	phase	实装	doing	runtime-engineer		1
+T1242.3	T1242	phase	实装	done	runtime-engineer		1
 T1242.4	T1242	phase	测试	todo			1
 T1243		task	"Java：未使用的参数（无界表、越界地址）"	todo		2	0
 T1243.1	T1243	phase	调查	todo			1
@@ -965,11 +965,11 @@ T1252.1	T1252	phase	调查	todo			1
 T1252.2	T1252	phase	设计	todo			1
 T1252.3	T1252	phase	实装	todo			1
 T1252.4	T1252	phase	测试	todo			1
-T1253		task	"GnuCOBOL：PIC X(n) COMP-5 按数字处理"	doing		2	0
+T1253		task	"GnuCOBOL：PIC X(n) COMP-5 按数字处理"	merge-queue		2	0
 T1253.1	T1253	phase	调查	done	task-investigator		1
 T1253.2	T1253	phase	设计	done	feasibility-checker		1
 T1253.3	T1253	phase	实装	done	runtime-engineer		1
-T1253.4	T1253	phase	测试	todo			1
+T1253.4	T1253	phase	测试	done	runtime-engineer		1
 T1254		task	"Micro Focus：WRITE FROM 与普通 MOVE 不一致"	doing		5	0
 T1254.1	T1254	phase	调查	done	task-investigator		1
 T1254.2	T1254	phase	设计	done	feasibility-checker		1
@@ -1000,7 +1000,7 @@ T1267.1	T1267	phase	调查	todo			1
 T1267.2	T1267	phase	设计	todo			1
 T1267.3	T1267	phase	实装	todo			1
 T1267.4	T1267	phase	测试	todo			1
-T1270		task	"GnuCOBOL：无符号 COMP-5 减到负数时结果错"	doing		3	0
+T1270		task	"GnuCOBOL：无符号 COMP-5 减到负数时结果错"	merge-queue		3	0
 T1270.1	T1270	phase	调查	done	feasibility-checker		1
 T1270.2	T1270	phase	设计	done	feasibility-checker		1
 T1283	T1270.2	task	"GnuCOBOL：只写 NOT ON SIZE ERROR 时应存截断的结果"	todo		1.5	2
@@ -1009,7 +1009,7 @@ T1283.2	T1283	phase	设计	todo			3
 T1283.3	T1283	phase	实装	todo			3
 T1283.4	T1283	phase	测试	todo			3
 T1270.3	T1270	phase	实装	done	runtime-engineer		1
-T1270.4	T1270	phase	测试	todo			1
+T1270.4	T1270	phase	测试	done	runtime-engineer		1
 T1272		task	"Micro Focus：TRUNC"ACU"、HOST-NUMMOVE 对隐式传送不生效"	todo		4	0
 T1272.1	T1272	phase	调查	todo			1
 T1272.2	T1272	phase	设计	todo			1
@@ -1067,9 +1067,14 @@ T1284.3	T1284	phase	实装	todo			1
 T1284.4	T1284	phase	测试	todo			1
 T1285		task	"流程图：标志 128 的 CBL_READ_FILE 被当成写了缓冲区"	doing		1	0
 T1285.1	T1285	phase	调查	done	task-investigator		1
-T1285.2	T1285	phase	设计	todo			1
+T1285.2	T1285	phase	设计	doing	internal-designer		1
 T1285.3	T1285	phase	实装	todo			1
 T1285.4	T1285	phase	测试	todo			1
+T1295		task	Java：被调程序参数比实参长（Area 越界措辞）	todo		3.5	0
+T1295.1	T1295	phase	调查	todo			1
+T1295.2	T1295	phase	设计	todo			1
+T1295.3	T1295	phase	实装	todo			1
+T1295.4	T1295	phase	测试	todo			1
 T1131	T1124.2	task	指令 ODOOSVS	todo		5	0
 T1131.1	T1131	phase	调查	todo			1
 T1131.2	T1131	phase	设计	todo			1
@@ -1087,7 +1092,7 @@ T1139.3	T1139	phase	实装	todo			1
 T1139.4	T1139	phase	测试	todo			1
 T1140	T0886.2	task	SET ADDRESS OF 带 REDEFINES 的项	doing		3.5	0
 T1140.1	T1140	phase	调查	done	task-investigator		1
-T1140.2	T1140	phase	设计	doing	internal-designer		1
+T1140.2	T1140	phase	设计	done	internal-designer		1
 T1140.3	T1140	phase	实装	todo			1
 T1140.4	T1140	phase	测试	todo			1
 T1162	T1063.2	task	常量按引用传给子程序	todo		4	0
@@ -1157,7 +1162,7 @@ T1240.3	T1240	phase	实装	todo			1
 T1240.4	T1240	phase	测试	todo			1
 T1262	T1187.2	task	"check：可变长表的字节改由后面项目显示时误报未使用"	doing		4.5	0
 T1262.1	T1262	phase	调查	done	task-investigator		1
-T1262.2	T1262	phase	设计	doing	internal-designer		1
+T1262.2	T1262	phase	设计	done	internal-designer		1
 T1262.3	T1262	phase	实装	todo			1
 T1262.4	T1262	phase	测试	todo			1
 T1268	T1187.2	task	"流程图：没分析到的位置一律标明未知"	doing		7	0

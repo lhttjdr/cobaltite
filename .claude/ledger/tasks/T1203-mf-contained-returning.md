@@ -7,12 +7,12 @@ priority: high
 size: S
 estimate_h: 2.5
 actual_min: 163
+sprint: 306
 depends: []
 claims: [crates/cobaltite-semantics/src/{calls,uses,prototypes}.rs, crates/cobaltite-graph/src/again.rs, crates/cobaltite-ir/src/calls.rs, crates/cobaltite-java/tests/micro_focus.rs, design/calls.md, design/cases/calls.tsv]
 branch: t1203-returning
 worktree: ../koopa-rs-t1203-returning
 progress: 80
-batch: 303
 updated: 2026-12-31 14:35
 kind: code
 phases: [study, design, code, unit]

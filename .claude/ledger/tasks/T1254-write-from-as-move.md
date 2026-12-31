@@ -6,11 +6,11 @@ state: doing
 priority: high
 size: S
 estimate_h: 5
+sprint: 306
 depends: [T0948]
 claims: []
 worktree: /home/demo/Workspaces/koopa-rs-t1226-justified
 branch: t1226-justified
-batch: 304
 progress: 88
 updated: 2026-12-31 13:35
 kind: code
