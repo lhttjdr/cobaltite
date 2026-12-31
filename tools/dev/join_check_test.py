@@ -90,7 +90,7 @@ class Whole(unittest.TestCase):
             (self.top / path).chmod(0o755)
 
     def run_it(self, plan="", quick='[("cobaltite-cli", "*", ("rows",))]', options=(), limits="{}", **more):
-        code = ("import sys, join_check as j\n" f"j.QUICK, j.SUITES = {quick}, []\n" f"getattr(j, 'STEP_LIMIT', {{}}).update({limits})\n"
+        code = ("import sys, join_check as j\n" f"j.QUICK, j.SUITES = {quick}, []\n" "j.FREE_GB = {'build': 0, 'tests': 0}\n" f"getattr(j, 'STEP_LIMIT', {{}}).update({limits})\n"
                 f"real = j.subprocess.run\nj.subprocess.run = lambda c, **o: type('R', (), {{'stdout': {plan!r}}}) if '--plan' in c else real(c, **o)\n"
                 f"sys.argv = ['x', *{list(options)!r}]\nj.main()")
         env = {**os.environ, "TOP": str(self.top), "FILES": " ".join(self.files), "PATH": f"{self.top}/bin:{os.environ['PATH']}", "HOME": str(self.top),
