@@ -28,3 +28,6 @@ valid	bset and b78 show the value of the last branch today, without a word	selfc
 question	the missing dimension of the first round: what is in the branches	MIF-068, 069, 076 to 083
 refusal	the platform message says which platform was read and which was not checked; note, noted, noteu: MIF-084	selfcheck/T1331-logs/rule-against-rows.log
 when	the second reading only where a name is asked for and the platform is not known: MIF-085	by reading; crates/cobaltite-cobol/src/sources/conditional_compilation.rs
+refusal	P16 the note is told wherever the text of one platform was taken, in the graph too: it hangs on Of(i), not on the command: MIF-082, 084	selfcheck/T1331-logs/rule-against-rows.log
+question	P17 for the coder: MIF-085 is a test which counts readings and parses	MIF-085, Tests
+cause	round 2 was submitted before the condition of the PM (what was not checked is told) was written in; every reader which takes Of(i) was gone through again: run, compile, java, check, lint, editor, graph	design/copy-replace.md, step 4, 7 and Words

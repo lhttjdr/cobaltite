@@ -5,3 +5,27 @@ reader	who notes by which name a program is there (there_by, THERE): grep of the
 reader	P2: Java: each user of seen_from and names_shared passes what the statement is; called_by_name adds the copies which a file name alone finds, cancelled_by too; WHENEVER ... DO CALL goes through calls_own	crates/cobaltite-java/src/calls.rs crates/cobaltite-java/src/objects.rs crates/cobaltite-java/src/executed.rs ; CALLS-1941, 1946-item, 1951-behind-call, 1959, 1965-item
 reader	find, export and the language server look by the index alone: still both programs, as the design says	apps/cobaltite-cli/tests/contained_calls.rs ; design/mf-file-names-of-programs.md, Known limits
 reader	other task: T1278 (branch t1265-2) follows and touches prototypes.rs; relied on nothing there	design/mf-program-prototypes.md
+valid	P1: both orders of the files, literal and item, with and without the phrase, in the three ways	selfcheck/T1265-logs/tests.log ; CALLS-1573, 1940, 1941, 1942
+valid	P9, P16: what stays several programs: no file of the name, two folders, PROGID-INT-NAME, a further point, a later program of a source, AS; OLD.cbl without PROGRAM-ID is the one of the file	selfcheck/T1265-logs/tests.log ; CALLS-1953 to 1956, 1970, 1971
+valid	P14: GnuCOBOL and IBM: several programs as before; contained program first	selfcheck/T1265-logs/tests.log ; CALLS-1957, 1969
+valid	P18: sub.cbl with NOCASE and no PROGRAM-ID, a caller with CASE: the phrase, then sub	selfcheck/T1265-logs/tests.log ; CALLS-1972
+valid	programs which run today: two files with one PROGRAM-ID called by their files, a copy of the main program	selfcheck/T1265-logs/tests.log ; CALLS-1965, 1966, 1967 (compared with the run without the copy)
+refusal	P3, P4, P5: no_other_copy: "not supported yet: CALL of OLD, the program of the file OLD, while this run has another program OLD, that of the file NEW: ...; give each of them a PROGRAM-ID of its own", before a CALL, a CANCEL and "invoke"; the remedy as the message says it, and the second one of the guide (CANCEL of the copy)	selfcheck/T1265-logs/tests.log ; CALLS-1943 to 1946, 1959, 1970, 1973; remedy CALLS-1964, 1948, guide_program_names.rs::a_copy_of_a_program_hrlhlhclanu008
+claim	each sentence of the guide section "A copy of a program" is run by its test or by a row	apps/cobaltite-cli/tests/guide_program_names.rs ; CALLS-1951, 1953, 1954, 1955, 1960, 1968, 1970, 1958
+claim	P17: other_copy gives the names of both files by ranked_file: a namesake without one never comes there (condition 4), so no text for it	crates/cobaltite-runtime/src/programs.rs ; CALLS-1971
+claim	P13: which source a program is of is not asked in slice 1: a later program has no name of its file	crates/cobaltite-semantics/src/build.rs ; CALLS-1955
+claim	P12, P15: slice 2 is not in this commit; no point is registered here	design/mf-file-names-of-programs.md, Known limits
+when	Micro Focus alone (file_letters gives None else): CALLS-1969. P8: UNIX NOCASE, CASE, FOLD-CALL-NAME"LOWER": cases; Windows with NOCASE: file_names.rs	CALLS-1952
+when	P7: SET ... TO ENTRY and ADDRESS OF PROGRAM, by literal and item, have no rank, also behind a CALL of the same item	CALLS-1951
+told	P11: contained_calls.rs::a_name_with_a_space_at_its_end: SEPA.cbl and TWO.cbl now show IN: by intent	apps/cobaltite-cli/tests/contained_calls.rs
+told	searched "several programs", "shared-name", "ambiguous", "UCA083" in docs and design, en zh ja: program-names.md (affected, 2 rows, Without AS, new section), json.md, graph-export/README.md (3 places), compatibility README, evidence, design/calls.md	docs/using/program-names.md docs/using/json.md docs/ai/graph-export/README.md
+told	numbers: VERSION 58 (test in native lib.rs), FORMAT 29 (graph.rs old_base_format_is_refused, design/names-in-items.md)	crates/cobaltite-native/src/meta.rs crates/cobaltite-graph/src/lib.rs
+control	conditions of ranked: by: 1951; dialect: 1969; outermost and named by a file: 1954, 1955, 1971; AS: 1956; exactly one: 1953, 1952-nocase	named by reading, and dropped one by one in the model of the design: selfcheck/T1265-logs/rule-against-rows.log
+control	no_other_copy: without it 1943, 1945, 1946, 1959-copy-there, 1973 run on; asked for the own name alone: 1944, 1965, 1966	named by reading; the same log
+control	is_executing and service_program: without namesakes 1960 and 1968 run on; is_noted with ranked_file: without it 1973 runs on in Java; loaded_as with ranked_file: without it 1970-new-old runs on when compiled	named by reading
+control	is_in_files: without it a unit there by its own name is found by its file twice; ranked in semantics needs file_name kept there	crates/cobaltite-semantics/tests/calls.rs::data_flow_of_a_call_by_its_file_prcall
+question	"A format number is raised: search the tests for the old number"	graph.rs, native lib.rs: corrected
+question	"What is running: also what the class library starts"	CALLS-1959, 1960
+question	"A refusal for the first program: the same programs in the other order"	CALLS-1940, 1967, 1971
+question	"State put aside for a call"	CALLS-1963 (CICS level), 1962 (CHAIN), 1948 (CANCEL)
+cause	both returns of the design: a field read by other statements too: file_without_id is a field of its own, asked by ranked_file alone (grep of file_without_id: runtime, ir, native meta, semantics, graph)	crates/cobaltite-ir/src/programs.rs

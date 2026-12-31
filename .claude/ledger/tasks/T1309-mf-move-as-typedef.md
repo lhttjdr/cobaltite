@@ -22,11 +22,13 @@ The page names MOVE beside SET for pointer coercion (USAGE, orn0QZ4XgkL2ETAB_kfG
 
 - 2026-12-31 22:01 study written: studies/T1309.md: main refuses every MOVE of a pointer for Micro Focus (ir/src/pointers.rs:516), not only AS; SET P2 AS an unknown name runs without a word; M, not S
 - 2026-12-31 23:10 feasibility PASS with additions (study section 9): the analyses that know SET alone belong to slice 1, 5.5 h; A1, A2 open; points in selfcheck/T1309-points.md
+- 2026-12-31 23:42 internal-designer: design 045fdd7c62 in t1310: one tree and two functions for SET and MOVE, types_match, rows run as SET (no build of MOVE); a fifth reader found: the check of missing arguments; texts of the guide in selfcheck/T1309-logs/with-the-code.md
 
 ## Time
 
 - 2026-12-31 21:16 → 2026-12-31 22:01 task-investigator (T1309 and T1310 together, 36 min of it waiting for the build of main)
 - 2026-12-31 22:03 → 2026-12-31 23:10 feasibility-checker (T1309 and T1310 together, most of it waiting for the build and the pool)
+- 2026-12-31 23:08 → 2026-12-31 23:42 internal-designer (T1310 and T1309 together)
 
 ## Result
 

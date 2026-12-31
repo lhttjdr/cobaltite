@@ -21,6 +21,8 @@ Found by T1298 (FILES-1371q, 1371u, branch t1298). ASSIGN to a literal or item '
 
 ## Log
 
+- 2026-12-31 23:44 after return 1, words only: 4ce95ca0f6. Hitachi is not affected; the rows of the table name their dialects, tried with Java of main (selfcheck/T1318-logs/earlier-java-of-main.log). With 308 and after-t1298.patch FILES-1219, 1232, 1233, 1460, 1462, 1488, 1489 are green (on-308.log). At that join append the ends of file_cases.txt, files.tsv and evidence README one behind the other: a union merge mixes the cases.
+
 - 2026-12-31 22:03 code of slice b: 288f72a7ee, precheck ok (808 s: 46, 73, 56 passed). Where it stands: slice b submitted for review; slice c (graph) and T1317 not begun. At the join with 308: union of the ends of file_cases.txt, files.tsv and evidence README; then selfcheck/T1318-logs/after-t1298.patch (the cut for LPT1). Trial of that in koopa-rs-t1318-on308.
 
 - 2026-12-31 21:16 code of slice b in koopa-rs-t1318 (main with 307): constructor, 55 programs of FILES-1460 to 1489, guide, evidence, design written; the cut of LPT1 is only in t1298 (308), not on this tree.

@@ -43,6 +43,8 @@ PHV-429, t1193-forms 4ff2227fe. Valid from 12.1; before it the refusal of T1190 
 
 - 2026-12-31 23:22 procobol-engineer: batch308 (6433c349e0) merged into t1277 (8a369b97eb), docs.patch applied without conflict; writing code and cases.
 
+- 2026-12-31 23:41 procobol-engineer: code (pro_cobol.rs, ir/sql.rs), 66 cases, graph test, hostjust49.cbl, rows and docs written, uncommitted in the worktree; docs tests green (11/11, local). A gap of the design list found: point 4 names not a text which is a number (PIC X(5) COMP-5 JUST) nor OCCURS at one of the two items; both are refused without the clause too, so by the sentence of point 4 no PCB-00214; page and PHV-454 say it now, to be looked at in the review. The first cargo check waits for a place in the pool since 23:22; tests after 00:05.
+
 ## Notes for others
 
 - PM: row ids for T1277 (PHV 420–442 are T1190's); decisions in studies/T1277.md §8 (scope S1 vs +VAR group, 11.2 message wording, Pro*COBOL-only gate).

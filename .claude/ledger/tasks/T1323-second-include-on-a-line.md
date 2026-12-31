@@ -6,12 +6,12 @@ state: doing
 priority: high
 size: S
 estimate_h: 1.5
-owner: -
+owner: grammar-engineer
 worktree: /home/demo/Workspaces/koopa-rs-t1323
 branch: t1323
 depends: []
 claims: []
-progress: 0
+progress: 45
 batch: -
 ---
 
@@ -24,14 +24,17 @@ Found by the design of T1306. Pro*COBOL and OpenESQL: two EXEC SQL INCLUDE ... E
 - 2026-12-31 22:15 task-investigator: study in studies/T1323.md. The brief is refuted: two INCLUDE on one line are both done; SAMEL of T1306 ran past column 72. Real defects of the same root: REPLACE behind REPLACE on a line is refused (MF, IBM, GC), INCLUDE behind one which was not done is lost. Size S, 1 h.
 - 2026-12-31 23:18 internal-designer: ff1c117c07: design in design/copy-replace.md (two sections), rows RPL-059 to 089, CPR-091, PCS-020 to 024; one rule: the rest of a line goes back to the source of its stage. Wider than the study: a comment-entry behind REPLACE on one line runs in IBM and GnuCOBOL today only as it is unseen, so REPLACE in a comment-entry is a word of the comment in every dialect; and REPLACE ends with the program in all but GnuCOBOL (cobc) and ISO 2002. docs tests green.
 - 2026-12-31 23:38 internal-designer: 1d13c9f7da: round 2, points 1 to 5 of the return, P15, P16; rows RPL-059, 060, 069, 070, 072 changed, RPL-090 to 093 new; Hitachi search recorded.
+- 2026-12-31 23:42 grammar-engineer: batch308 merged (01ad274d5d); a gap of the design found, see Notes for others.
 
 ## Time
 
 - 2026-12-31 21:17 → 2026-12-31 22:15 task-investigator (58 min for both tasks together, about 40 of them waiting for the build and a loaded machine)
 - 2026-12-31 22:24 → 2026-12-31 23:18 internal-designer (T1323 and T1331 together)
 - 2026-12-31 23:24 → 2026-12-31 23:38 internal-designer (T1323 and T1331 together)
+- 2026-12-31 23:40 → (open) grammar-engineer (code)
 
 ## Result
 
 ## Notes for others
 - 2026-12-31 22:15 pm: D1: the task is now: a second REPLACE (or REPLACE OFF) on a line is refused though valid (Micro Focus, IBM, GnuCOBOL), and INCLUDE behind one which was not done is lost. D2: text behind END-EXEC stays as it is.
+- 2026-12-31 23:42 grammar-engineer to PM (design, needed before the code is handed over): `Places` never sees the words of a REPLACE, so a comment-entry which a REPLACE in area A ends stays open for what follows. `AUTHOR. ME.`, then in area A `REPLACE =="abcd"== BY =="zzzz"==.`, then `REPLACE OFF.` (g1) in area B of the next line or (g2) behind it on the line; DISPLAY of a VALUE "abcd". Main: g1 MF `zzzz`, IBM and GC `abcd`; g2 `zzzz` in all three. By the design g1 becomes `zzzz` for IBM and GC too, without a word, and g2 stays. cobc 3.2 (measured): `abcd` for both. Proposed: `Places::begins_line` also sets `comment_entry` to `No`, since a REPLACE is only found outside a comment-entry; a row each for g1 and g2 (MF, IBM, GC). Programs: scratchpad T1323/gap. I write the rest meanwhile and do not fill this.

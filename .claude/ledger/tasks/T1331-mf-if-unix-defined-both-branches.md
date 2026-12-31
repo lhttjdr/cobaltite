@@ -5,13 +5,13 @@ short: MF：>>IF __unix DEFINED 两个分支都执行，且不提示
 state: doing
 priority: high
 size: S
-estimate_h: 2
-owner: -
+estimate_h: 3
+owner: grammar-engineer
 worktree: /home/demo/Workspaces/koopa-rs-t1331
 branch: t1331
 depends: [T1178]
 claims: []
-progress: 0
+progress: 45
 batch: -
 ---
 
@@ -24,6 +24,8 @@ Found by T1178, on main: with MF and no platform given, run executes both branch
 - 2026-12-31 22:15 task-investigator: study in studies/T1331.md. Both branches run with every form of >>IF and >>EVALUATE that has __unix or __windows; nobody tells it (run, compiled, Java, check, graph). Root: the mark notKnown is read by one function that looks at $ directives only, while every other unclear condition goes through problems(). No page says that >>IF knows these constants; the search with a real browser is still owed (Playwright did not start). Size S, 2 h.
 - 2026-12-31 23:18 internal-designer: 6ef24d8eeb: design in design/copy-replace.md (Conditions on the platform), rows MIF-049 to 075, STR-358, program-structure.md; one rule: worked out for both platforms, refused where they differ; the refusal stays in the semantics, the graph gets it. Browser search done with Chrome (headless), recorded in docs/evidence/micro-focus.md. docs tests green.
 - 2026-12-31 23:38 internal-designer: 9ecf2d1fe3: round 2, P15: two whole readings of the source in place of one of each condition; rows MIF-076 to 083 new, MIF-068, 075, STR-358 changed; matrix dimension "what is in the branches".
+- 2026-12-31 23:40 internal-designer: 5c07a12132: the message says which platform was read (MIF-084); the second reading only where a source asks for the names (MIF-085). To review: this commit.
+- 2026-12-31 23:41 internal-designer: 85e90cb71a: round 3, the note in the graph too (MIF-082, 084). Cause of the second return: submitted before the condition of the PM was written in.
 
 ## Time
 

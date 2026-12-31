@@ -2,7 +2,8 @@
 id: T1156
 title: One answer for shared storage: slices 3 to 8 of design/shared-storage.md
 short: 根源：重叠判断统一（其余步骤）
-state: doing
+state: merge-queue
+batch: 309
 priority: high
 size: S
 estimate_h: 5
@@ -13,9 +14,9 @@ branch: t1156
 sprint: 306
 depends: [T1127, T1126]
 claims: []
-progress: 60
+progress: 100
 started: 2026-12-31 05:57
-updated: 2026-12-31 20:52
+updated: 2026-12-31 23:44
 kind: code
 phases: [study, design, code, unit]
 ---
@@ -66,3 +67,4 @@ Slice 2b1 (code; 2a4ef32473, 37bc2e1e7d on t1156):
 - 2026-12-30 10:48 pm: takes over the rules 2a (INSPECT of MF and IBM), 2b (SET), 2c (INSPECT of GnuCOBOL with LEADING) of design/shared-storage.md from T1127.
 - 2026-12-30 pm: takes the GnuCOBOL rule of LEADING from studies/T1085.md (never missed in 5470 cases of fixed shape); SHS-096, 097 may lose their refusal.
 - 2026-12-31 13:05 pm: wake.py: umbrella; slice 2a (T1287) passed and in next; remaining slices 2b/3: PM to create tasks.
+- 2026-12-31 23:44 pm: unit passed; slice 2b2 is T1380; goes with delivery 309.
