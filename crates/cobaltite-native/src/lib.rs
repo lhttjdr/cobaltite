@@ -54,7 +54,7 @@ use cobaltite_runtime::{
 
 pub use calls::CallMeta;
 pub use cobaltite_description::given::can_answer;
-pub use cobaltite_description::services::refused_with_1024;
+pub use cobaltite_description::services::{is_routine, refused_with_1024};
 pub use communication::CdMeta;
 pub use described::{DataArea, DataMeta, RETURNS_ITEM, RETURNS_NONE, RETURNS_NOTHING};
 pub use meta::{Constant, ExternalStart, FileMeta, LettersMeta, Meta, ProgramMeta, UnitMeta, VERSION};
@@ -204,6 +204,14 @@ pub struct Ctx {
     /// Which programs were called once, and for each EXTERNAL record and file what the first
     /// program which has it made: the size, and which description.
     loaded: Vec<bool>,
+    /// [MF] By which of its names each program is there, as `there_by` of the interpreter.
+    there_by: Vec<Option<cobaltite_runtime::programs::ByName>>,
+    /// [MF] For each call which has not come back, which parameters got a copy BY CONTENT or of a literal, as the
+    /// `copies` of a frame of the interpreter.
+    copied_parameters: Vec<Vec<bool>>,
+    /// [MF] For each program and record of its `based` whose link is kept, whether its link is to such a copy, as
+    /// `kept_copies` of the interpreter.
+    kept_copies: std::collections::HashSet<(u32, u32)>,
     first_records: Vec<Option<u64>>,
     first_files: Vec<Option<u32>>,
     /// The PERFORM statements of each call which has not come back, and for each program which
@@ -392,6 +400,10 @@ pub unsafe extern "C" fn cbl_start(meta: *const u8, length: usize) -> *mut Ctx {
         first_input: Default::default(),
         given: Vec::new(),
         loaded: vec![false; count],
+        // The first program is started by its own name.
+        there_by: (0..count).map(|i| (i == 0).then_some(cobaltite_runtime::programs::ByName::Own)).collect(),
+        copied_parameters: Vec::new(),
+        kept_copies: Default::default(),
         first_records: vec![None; records],
         first_files: vec![None; external_files],
         stacks: Vec::new(),
@@ -1046,7 +1058,8 @@ pub unsafe extern "C" fn cbl_succeed(ctx: *mut Ctx) {
 }
 
 /// DIVIDE with REMAINDER where intermediate results are limited, of two decimals. Puts the
-/// quotient and the remainder into `quotient` and `rest`; gives 0 after a size error.
+/// quotient and the remainder into `quotient` and `rest`; gives 0 after a size error. `of_stored`: see `Operation::Divide` of
+/// cobaltite-ir.
 #[no_mangle]
 pub unsafe extern "C" fn cbl_limited_division(
     ctx: *mut Ctx,
@@ -1058,6 +1071,7 @@ pub unsafe extern "C" fn cbl_limited_division(
     checked: bool,
     quotient: *mut u32,
     rest: *mut u32,
+    of_stored: bool,
 ) -> u32 {
     let c = &mut *ctx;
     if c.skips() {
@@ -1066,7 +1080,7 @@ pub unsafe extern "C" fn cbl_limited_division(
     let (x, y) = (*Decimal::of(c.num(a)), *Decimal::of(c.num(b)));
     let scale = statements::quotient_scale(c.kind(kind));
     let most = c.rules(program).most_digits().expect("is limited");
-    let stored = c.rules(program).remainder_of_stored_quotient().then(|| statements::stored_quotient(c.kind(kind)));
+    let stored = of_stored.then(|| statements::stored_quotient(c.kind(kind)));
     cbl_arithmetic(ctx, checked);
     let c = &mut *ctx;
     match statements::limited_division(x, y, scale, rounded, most, stored) {
@@ -1099,12 +1113,13 @@ pub unsafe extern "C" fn cbl_whole_quotient(ctx: *mut Ctx, a: u32, b: u32) -> u3
     }
 }
 
-/// The remainder after the quotient of [`cbl_whole_quotient`] is stored into an item.
+/// The remainder after the quotient of [`cbl_whole_quotient`] is stored into an item. `of_stored`: see `Operation::Divide` of
+/// cobaltite-ir.
 #[no_mangle]
-pub unsafe extern "C" fn cbl_remainder(ctx: *mut Ctx, program: u32, a: u32, b: u32, quotient: u32, kind: u32) -> u32 {
+pub unsafe extern "C" fn cbl_remainder(ctx: *mut Ctx, a: u32, b: u32, quotient: u32, kind: u32, of_stored: bool) -> u32 {
     let ctx = &mut *ctx;
     let scale = statements::quotient_scale(ctx.kind(kind));
-    let stored = ctx.rules(program).remainder_of_stored_quotient().then(|| statements::stored_quotient(ctx.kind(kind)));
+    let stored = of_stored.then(|| statements::stored_quotient(ctx.kind(kind)));
     let result = match (ctx.num(a).clone(), ctx.num(b).clone(), ctx.num(quotient).clone()) {
         (Num::Forty(x), Num::Forty(y), Num::Forty(q)) => statements::remainder_after(&x, &y, &q, scale, stored),
         (Num::Exact(x), Num::Exact(y), Num::Exact(q)) => statements::remainder_after(&x, &y, &q, scale, stored),
@@ -3347,8 +3362,8 @@ mod tests {
     /// OTP-124: the version of a compiled program, and why a program compiled for the one before does not start.
     #[test]
     fn old_meta_version_is_refused() {
-        assert_eq!(VERSION, 56);
-        assert_eq!(check_meta_version(55), Err("the program was compiled for version 55 of the runtime, which is 56".to_string()));
-        assert_eq!(check_meta_version(56), Ok(()));
+        assert_eq!(VERSION, 57);
+        assert_eq!(check_meta_version(56), Err("the program was compiled for version 56 of the runtime, which is 57".to_string()));
+        assert_eq!(check_meta_version(57), Ok(()));
     }
 }

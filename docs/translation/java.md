@@ -671,7 +671,7 @@ Java as not done there yet; Rust does them. Measured with ojdbc11 23.26.4.0.0 on
   puts a number into such an item, is a port of `Editing::edit_by_symbols` and gets the same codes, with the
   digits and the scale of the picture (`edited`).
 - **HOST-NUMMOVE and HOST-NUMCOMPARE** of Micro Focus (HRCDRHCDIR8U, HRCDRHCDIR8T): a `MOVE` of a numeric item of
-  `USAGE DISPLAY` and a comparison with one stop the program when its characters are not a valid number, as in `run`;
+  `USAGE DISPLAY`, also by `INTO` and `FROM`, and a comparison with one stop the program when its characters are not a valid number, as in `run`;
   a valid number is moved and compared as without the directives. An item which Java keeps as a number without its
   characters, not in an area, can only be a valid number: no guard is written for it and its class `NUMERIC` is true.
   The IR lowers the checks as `Operation::Fail` for a `MOVE` (`check_moved`) and `Condition::Fail` in a comparison; Java writes the guard with the `MOVE`
@@ -1091,7 +1091,7 @@ Refused:
   is used has to be in it, so a part by reference modification is read and written alone.
 - Micro Focus without `STICKY-LINKAGE` unlinks the records of the `LINKAGE SECTION` which are not parameters
   (HRCDRHCDIR6S): `run()` and `enterAt` of the program do it at each call.
-- For Micro Focus the area of a record which is where a pointer says has a class of its own, so that a use of its
+- For Micro Focus the area of a record of a program which is where a pointer says has a class of its own, so that a use of its
   bytes while it has no address names the record, as `cobaltite run` does. `ADDRESS OF` and `SET ADDRESS OF` use none.
 - `CALL ... RETURNING` or `GIVING ADDRESS OF` a record gives it the address which the program gave back.
 - An address of no storage, or of storage which is gone, ends the program where it is used.

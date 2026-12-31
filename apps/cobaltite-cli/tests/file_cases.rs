@@ -2061,6 +2061,67 @@ fn return_into_of_a_short_record_as_the_guide_tells_hrlhlhpdfc04_hrlhlhpdfa01() 
     fs::remove_dir_all(&work).unwrap();
 }
 
+/// `docs/using/write-from.md`: each program with its message or its result, and each remedy (HRLHLHPDFC0E of Enterprise Developer 2.1; HRCDRHCDIR8U;
+/// GUID-04C1CFF2; Enterprise COBOL 6.5 Language Reference, pp. 417, 418 and 487; cobc 3.2).
+#[test]
+fn from_as_the_guide_tells_hrlhlhpdfc0e_hrcdrhcdir8u_guid_04c1cff2() {
+    let (pages, _) = guide("write-from.md", "cobol");
+    let blocks = |page: &String, kind: &str| page.split(&format!("```{kind}\n")).skip(1).map(|b| b.split("```").next().unwrap().to_string()).collect::<Vec<_>>();
+    for kind in ["cobol", "text"] {
+        assert!(pages.iter().all(|p| blocks(p, kind) == blocks(&pages[0], kind)), "{kind}");
+    }
+    let (programs, texts) = (blocks(&pages[0], "cobol"), blocks(&pages[0], "text"));
+    let ([checked, letters, to_letters, digits], [no_number, letters_told, to_letters_told]) = (&programs[..], &texts[..]) else { panic!("{} {}", programs.len(), texts.len()) };
+    let replaced = |source: &str, from: &str, to: &str| {
+        assert!(source.contains(from), "{from}");
+        source.replace(from, to)
+    };
+    for part in ["`write r from code-x`", "`if code-n is numeric`", "`pic x(4)`", "`pic x(6)`", "`pic s9(9) comp-5`", "`1a2b  .`", "`0123`", "`0012  .`", "`     34567`", "`   1234567`"] {
+        assert!(pages.iter().all(|p| p.contains(part)), "{part}");
+    }
+    let from_group = replaced(checked, "write r from code-n", "write r from code-x");
+    let tested = replaced(checked, "write r from code-n.", "if code-n is numeric\n             write r from code-n\n           else\n             move \"none\" to r\n             write r\n           end-if.");
+    let of_x = replaced(letters, "pic a(4)", "pic x(4)");
+    let to_x = replaced(to_letters, "pic a(6)", "pic x(6)");
+    let nine = replaced(digits, "pic s9(5) comp-5", "pic s9(9) comp-5");
+    let (ibm, mf, gc): (&[&str], &[&str], &[&str]) = (&["--dialect", "IBM"], &["--dialect", "MF"], &["--dialect", "GC"]);
+    let (nummove, acu): (&[&str], &[&str]) = (&["--dialect", "MF", "--directives", "HOST-NUMMOVE"], &["--dialect", "MF", "--directives", "TRUNC\"ACU\""]);
+    // The name of the program, how it is run, what it shows, and what it tells if it stops.
+    let runs: Vec<(&str, &str, &str, &[&str], &str, Option<&str>)> = vec![
+        ("checked", "checked", checked, nummove, "", Some(no_number.trim_end())),
+        ("from-group", "checked", &from_group, nummove, "1a2b  .", None),
+        ("tested", "checked", &tested, nummove, "none  .", None),
+        ("of-x-ibm", "letters", &of_x, ibm, "0123", None),
+        ("of-x-mf", "letters", &of_x, mf, "0123", None),
+        ("of-x-gc", "letters", &of_x, gc, "0123", None),
+        ("to-x-ibm", "toletters", &to_x, ibm, "0012  .", None),
+        ("to-x-mf", "toletters", &to_x, mf, "0012  .", None),
+        ("to-x-gc", "toletters", &to_x, gc, "0012  .", None),
+        ("digits", "digits", digits, acu, "     34567", None),
+        ("nine", "digits", &nine, acu, "   1234567", None),
+    ];
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("write-from-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&work);
+    parallel::each(&runs, || (), |_, &(name, id, source, args, shows, stops)| {
+        for (o, files) in in_the_ways(&work.join(name), &format!("{id}.cbl"), source, args, &[]) {
+            assert!(o.status.success() == stops.is_none() && String::from_utf8_lossy(&o.stdout).trim_end_matches(['\r', '\n']) == shows, "{name}: {}", shown(&o));
+            assert!(stops.is_none_or(|words| String::from_utf8_lossy(&o.stderr).contains(words)), "{name}: {}", shown(&o));
+            // Nothing was written before it stopped.
+            assert!(stops.is_none() || files.get("f.dat").is_none_or(Vec::is_empty), "{name}: {files:?}");
+        }
+    });
+    let here = work.join("refused");
+    fs::create_dir_all(&here).unwrap();
+    for (source, words) in [(letters, letters_told), (to_letters, to_letters_told)] {
+        fs::write(here.join("m.cbl"), source).unwrap();
+        for (args, way) in [ibm, mf, gc].iter().flat_map(|a| [&["check"][..], &["run"], &["compile", "-o", "program"], &["java", "-o", "."]].map(|w| (a, w))) {
+            let o = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(way).args(*args).arg("m.cbl").current_dir(&here).stdin(Stdio::null()).output().unwrap();
+            assert!(!o.status.success() && format!("{}{}", String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr)).contains(words.trim_end()), "{way:?} {args:?}: {}", shown(&o));
+        }
+    }
+    fs::remove_dir_all(&work).unwrap();
+}
+
 /// `docs/using/read-into.md`, GnuCOBOL: INTO takes the characters of the record, MOVE the number (cobc 3.2).
 #[test]
 fn read_into_of_gnucobol_as_the_guide_tells() {

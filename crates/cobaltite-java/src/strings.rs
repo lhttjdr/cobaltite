@@ -1022,7 +1022,7 @@ impl<'a> Translator<'a> {
             return unsupported(s);
         };
         // [MF] A record without an address is told before the input is read, also at its end.
-        if matches!(from, Input::Line | Input::File(_)) && self.ir.rules.pointers == cobaltite_ir::Pointers::MicroFocus {
+        if matches!(from, Input::Line | Input::File(_)) && self.ir.rules.pointers == cobaltite_ir::Pointers::MicroFocus && !self.is_method() {
             self.check_storage_of(to)?;
         }
         let code = match from {

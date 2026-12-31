@@ -2408,6 +2408,75 @@ final class Cobol {
     }
 
     /**
+     * [MF] By which name a program is there whose file has a name of its own: "own", or "file" after a CALL by the name of the file. Two names for one file
+     * are the point UCA083, whose text each call brings, as `one_name` of cobaltite_runtime::programs.
+     */
+    static final class LoadedAs {
+        private static final java.util.Map<String, String> THERE = new java.util.HashMap<>();
+
+        private LoadedAs() {
+        }
+
+        /** A run starts, with this program if its file has a name of its own. */
+        static void start(String... program) {
+            THERE.clear();
+            for (String p : program) {
+                THERE.put(p, "own");
+            }
+        }
+
+        /** Before a CALL by the name of the program. */
+        static void calls(String program, String text) {
+            only(program, "own", text);
+            THERE.put(program, "own");
+        }
+
+        /** Before a CALL by a pointer, which finds it by whichever name it is there. */
+        static void callsByPointer(String program) {
+            THERE.putIfAbsent(program, "own");
+        }
+
+        /** Before a CALL by the name of the file. */
+        static void callsFile(String program, String text) {
+            only(program, "file", text);
+            THERE.put(program, "file");
+        }
+
+        /** Before a CANCEL by the name of the program. */
+        static void cancels(String program, String text) {
+            only(program, "own", text);
+            THERE.remove(program);
+        }
+
+        /** Before a CANCEL by the name of the file: whether the program is there. */
+        static boolean cancelsFile(String program, String text) {
+            only(program, "file", text);
+            return THERE.remove(program) != null;
+        }
+
+        private static void only(String program, String name, String text) {
+            String there = THERE.get(program);
+            if (there != null && !there.equals(name)) {
+                throw new IllegalStateException(text);
+            }
+        }
+
+        /**
+         * Whether a name in an item, which nothing else has, is that of this file: as `by_file` of cobaltite-runtime, `routine` tells the
+         * names of a routine of the library or of the run-time system; `fold`: "u" where a CALL of a literal is in capitals, "l" in small
+         * letters, or ""; `anyLetters`: on Windows where letters do not count.
+         */
+        static boolean isFile(String name, String file, String fold, boolean anyLetters, java.util.function.Predicate<String> routine) {
+            String n = Cobol.trimmedName(name);
+            if (routine.test(n)) {
+                return false;
+            }
+            String wanted = fold.equals("u") ? Cobol.upperCase(n) : fold.equals("l") ? Cobol.lowerCase(n) : n;
+            return anyLetters ? wanted.toUpperCase(java.util.Locale.ROOT).equals(file.toUpperCase(java.util.Locale.ROOT)) : wanted.equals(file);
+        }
+    }
+
+    /**
      * [MF] The two readings of a program name without quotation marks with CASE: the point UCA082, as `cobaltite_runtime::letters` has it. The
      * texts and what each reading finds come from the translation.
      */
@@ -4525,6 +4594,26 @@ final class Cobol {
         return show(BigDecimal.valueOf(value), picture);
     }
 
+    /** A binary item cut to its picture: its last digits, with the sign of the whole value as runtime `display` gives. */
+    static String showCut(long value, long limit, String picture) {
+        return showCut(BigDecimal.valueOf(value), limit, picture);
+    }
+
+    static String showCut(BigDecimal value, long limit, String picture) {
+        String all = expand(withoutSign(picture));
+        int point = all.indexOf('V');
+        int decimals = point < 0 ? 0 : all.length() - point - 1;
+        int count = point < 0 ? all.length() : all.length() - 1;
+        // The field can have fewer decimals than the picture: 0.07 for V999.
+        BigInteger unscaled = value.setScale(decimals, RoundingMode.DOWN).unscaledValue().abs().remainder(BigInteger.valueOf(limit));
+        String digits = unscaled.toString();
+        digits = "0".repeat(Math.max(0, count - digits.length())) + digits;
+        String sign = hasMinus(value) ? "-" : "+";
+        int before = digits.length() - decimals;
+        String shown = digits.substring(0, before) + (decimals > 0 ? "." + digits.substring(before) : "");
+        return picture.startsWith("S") ? sign + shown : picture.endsWith("+") ? shown + sign : shown;
+    }
+
     static String show(BigDecimal value, String picture) {
         String all = expand(withoutSign(picture));
         int point = all.indexOf('V');
@@ -4539,15 +4628,51 @@ final class Cobol {
         return picture.startsWith("S") ? sign + shown : picture.endsWith("+") ? shown + sign : shown;
     }
 
+    static String showScaled(long value, String picture, int scale) {
+        return show(BigDecimal.valueOf(value, scale), picture);
+    }
+
+    /** [GC] The raw bytes of a native number field, as characters, in the order of the machine. */
+    static String nativeRaw(long value, int size, boolean isLittle) {
+        byte[] bytes = new byte[size];
+        for (int i = 0; i < size; i++) {
+            bytes[isLittle ? i : size - 1 - i] = (byte) (value >>> (8 * i));
+        }
+        return new String(bytes, java.nio.charset.StandardCharsets.ISO_8859_1);
+    }
+
+    static String nativeRaw(BigDecimal value, int size, boolean isLittle) {
+        return nativeRaw(value.toBigInteger().longValue(), size, isLittle);
+    }
+
+    static String nativeRaw(BigInteger value, int size, boolean isLittle) {
+        return nativeRaw(value.longValue(), size, isLittle);
+    }
+
+    /** [GC] The bytes of a COMP-5 number as its digits, cut to this many when asked. */
+    static String nativeDigits(String bytes, int digits, boolean truncate, boolean isLittle) {
+        BigInteger value = BigInteger.ZERO;
+        if (isLittle) {
+            for (int i = 0; i < bytes.length(); i++) {
+                value = value.add(BigInteger.valueOf(bytes.charAt(i) & 0xFF).shiftLeft(8 * i));
+            }
+        } else {
+            for (int i = 0; i < bytes.length(); i++) {
+                value = value.shiftLeft(8).add(BigInteger.valueOf(bytes.charAt(i) & 0xFF));
+            }
+        }
+        if (truncate) {
+            value = value.mod(BigInteger.TEN.pow(digits));
+        }
+        String text = value.toString();
+        return "0".repeat(Math.max(0, digits - text.length())) + text;
+    }
+
     /**
      * As DISPLAY shows a number with P in its picture: {@code value} is what its field holds (its digits, with
      * the sign), and the picture has the zeros which P stands for, or the point before them (S99P as S999,
      * PP99 as V9999).
      */
-    static String showScaled(long value, String picture, int scale) {
-        return show(BigDecimal.valueOf(value, scale), picture);
-    }
-
     static String showScaled(BigDecimal value, String picture, int scale) {
         return show(value.movePointLeft(scale), picture);
     }
@@ -4832,7 +4957,7 @@ final class Cobol {
         }
         String all = number.unscaledValue().abs().toString();
         String shown = all.length() == 1 ? all : all.charAt(0) + "." + all.substring(1);
-        String power = (Math.abs(exponent) < 10 ? "0" : "") + Math.abs(exponent);
+        String power = Integer.toString(Math.abs(exponent));
         return (value.signum() < 0 ? "-" : "") + shown + "E" + (exponent < 0 ? "-" : "+") + power;
     }
 
@@ -6855,6 +6980,8 @@ final class Cobol {
         private boolean isPassed;
         /** The address which SET ADDRESS OF gave a record where a pointer says. */
         private long address;
+        /** [MF] The address of this record is that of a copy made for a call BY CONTENT or of a literal. */
+        private boolean fromCopy;
         /** That address is not that of any storage which there is. */
         private boolean nowhere;
         /**
@@ -6875,12 +7002,23 @@ final class Cobol {
          * used, as in the interpreter. It need not fit there.
          */
         final void pointTo(long address) {
+            pointTo(address, false);
+        }
+
+        /** The same, for the address of a copy made for a call BY CONTENT or of a literal, or of one not a copy. */
+        final void pointTo(long address, boolean copy) {
             this.address = address;
+            fromCopy = copy;
             pieceFirst = -1;
             Addresses.Piece piece = address == 0 ? null : Addresses.at(address);
             nowhere = address != 0 && piece == null;
             of = piece == null ? null : piece.root();
             start = piece == null ? 0 : piece.start() + (int) (address - piece.first());
+        }
+
+        /** [MF] Whether its address is that of a copy made for a call BY CONTENT or of a literal. */
+        final boolean fromCopy() {
+            return fromCopy;
         }
 
         /** Its address, if a pointer gave it one: 0 if not. */
@@ -14771,6 +14909,9 @@ final class Cobol {
         /** The programs which an entryCallback can call by its name, as the INVOKE which sends "invoke", "active" or "finalize" finds them. */
         static java.util.function.Function<String, Entered> entries = name -> null;
 
+        /** For "invoke": notes by which name the program which `entries` gave is there, or finds the one whose file has the name (LoadedAs). */
+        static java.util.function.BiFunction<String, Entered, Entered> files = (name, found) -> found;
+
         /** The byte order of COMP-5 of the program which sends a message to a SortedCollection or with INVOKE ... AS. */
         static boolean isLittle;
 
@@ -15184,7 +15325,7 @@ final class Cobol {
             String which = receiver != 0 ? "Callback" : "entryCallback";
             Entered entered;
             if (receiver == 0) {
-                entered = entries.apply(message);
+                entered = files.apply(message, entries.apply(message));
                 if (entered == null) {
                     throw fail("not supported: \"invoke\" of an entryCallback for " + q(message) + ", which is not a program of this run");
                 }

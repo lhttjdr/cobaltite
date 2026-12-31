@@ -125,13 +125,33 @@ pub fn selected<C>(cases: Vec<C>, id: impl Fn(&C) -> &str) -> Vec<C> {
 /// Every row of the table `design/cases/<name>` is that of its program, in their order. `COBALTITE_WRITE_CASES=1` writes the rows from
 /// the programs; with a selection only those of the selected.
 pub fn table_is_of(name: &str, made: &[(String, String)]) {
+    table_is_of_test(name, made, None);
+}
+
+/// The same for the rows of `name` whose test cell names `test`, as `test::function` or `file.rs::function`. Rows tested by
+/// another test file are not compared with the programs of this one.
+pub fn table_is_of_test(name: &str, made: &[(String, String)], test: Option<&str>) {
     let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../design/cases").join(name);
     let table = fs::read_to_string(&path).unwrap().replace("\r\n", "\n");
-    let rows: Vec<&str> = table.lines().skip(1).collect();
+    let all_rows: Vec<&str> = table.lines().skip(1).collect();
+    let rows: Vec<&str> = match test {
+        Some(test) => all_rows.iter().copied().filter(|r| r.split('\t').nth(7).is_some_and(|t| t.contains(test))).collect(),
+        None => all_rows.clone(),
+    };
     let selection = Selection::given();
     if std::env::var_os("COBALTITE_WRITE_CASES").is_some() {
-        let all: Vec<String> = table.lines().take(1).map(String::from).chain(selection.merged(&rows, made)).collect();
-        fs::write(&path, all.join("\n") + "\n").unwrap();
+        let kept: Vec<String> = selection.merged(&rows, made);
+        let mut out = vec![table.lines().next().unwrap().to_string()];
+        let mut at = 0;
+        for original in all_rows {
+            if rows.contains(&original) {
+                out.push(kept[at].clone());
+                at += 1;
+            } else {
+                out.push(original.to_string());
+            }
+        }
+        fs::write(&path, out.join("\n") + "\n").unwrap();
         return;
     }
     let wrong = selection.differences(&rows, made);

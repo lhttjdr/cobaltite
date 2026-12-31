@@ -1,0 +1,60 @@
+test  TS.cbl: exit 1
+{'exit': 1, 'summary': {'errored': 2, 'failed': 0, 'passed': 1, 'run': 3}}
+   MFUT_GOOD passed 
+   MFUT_BAD errored N does not have a valid number in it, but X"312032" (error 163, COBRT163: the characters of a numeri
+   MFUT_UNKNOWN errored V is used, but ACCEPT ... FROM ENVIRONMENT left it undefined, as the environment variable was not th
+test --compiled TS.cbl: exit 1
+{'exit': 1, 'summary': {'errored': 2, 'failed': 0, 'passed': 1, 'run': 3}}
+   MFUT_GOOD passed 
+   MFUT_BAD errored TS.cbl:16:12: N does not have a valid number in it, but X"312032" (error 163, COBRT163: the characte
+   MFUT_UNKNOWN errored TS.cbl:20:12: V is used, but ACCEPT ... FROM ENVIRONMENT left it undefined, as the environment varia
+test --java TJ.cbl: exit 1
+{'exit': 1, 'summary': {'errored': 1, 'failed': 0, 'passed': 1, 'run': 2}}
+   MFUT_GOOD passed 
+   MFUT_BAD errored '1 2' is not a number (error 163, COBRT163: the characters of a numeric item do not agree with its p
+TJ.cbl:16:12: note: M can lose the first digits of a large number here
+test  TJ.cbl: exit 1
+{'exit': 1, 'summary': {'errored': 1, 'failed': 0, 'passed': 1, 'run': 2}}
+   MFUT_GOOD passed 
+   MFUT_BAD errored N does not have a valid number in it, but X"312032" (error 163, COBRT163: the characters of a numeri
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. SUITE.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 G.
+          03 N PIC 9(3).
+       01 M PIC 9(3) VALUE 0.
+       01 V PIC X(5).
+       01 E PIC X(20) VALUE "NO_SUCH_VAR_X".
+       PROCEDURE DIVISION.
+           GOBACK.
+           ENTRY "MFUT_GOOD".
+           GOBACK.
+           ENTRY "MFUT_BAD".
+           MOVE "1 2" TO G
+           ADD N TO M
+           GOBACK.
+           ENTRY "MFUT_UNKNOWN".
+           ACCEPT V FROM ENVIRONMENT E
+           DISPLAY V
+           GOBACK.
+       END PROGRAM SUITE.
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. SUITE.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 G.
+          03 N PIC 9(3).
+       01 M PIC 9(3) VALUE 0.
+       01 V PIC X(5).
+       01 E PIC X(20) VALUE "NO_SUCH_VAR_X".
+       PROCEDURE DIVISION.
+           GOBACK.
+           ENTRY "MFUT_GOOD".
+           GOBACK.
+           ENTRY "MFUT_BAD".
+           MOVE "1 2" TO G
+           ADD N TO M
+           GOBACK.
+           GOBACK.
+       END PROGRAM SUITE.

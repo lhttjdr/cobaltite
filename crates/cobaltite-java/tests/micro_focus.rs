@@ -5,7 +5,7 @@ mod common;
 #[path = "../../cobaltite-interp/tests/unix_names/mod.rs"]
 mod unix_names;
 
-use common::{check_groups_by, source, translated_together, with_files};
+use common::{check_groups_by, interpreted_by, source, translated_together, with_files};
 use cobaltite_semantics::Dialect;
 
 fn check(what: &str, data: &str, procedure: &str) {
@@ -106,16 +106,17 @@ fn program(name: &str, data: &str, linkage: &str, header: &str, procedure: &str)
 }
 
 /// TRUNC"ACU", which DIALECT"ACU" sets (GUID-04C1CFF2; the notes of Visual COBOL 12.0): a MOVE to COMP-5 cuts the number to the digits of the
-/// picture, which Java does not do yet. The refusal tells the item, the rule and the directive. Without the directive the same program is translated.
+/// picture. Java does it with a local variable, one for each statement, as `run` does it with a packed number: in a MOVE, one of a function, one with
+/// CORRESPONDING, and twice in one paragraph. Without the directive the items keep the number of their bytes.
 #[test]
-fn moves_to_comp_5_with_trunc_acu_refused_guid_04c1cff2() {
+fn moves_to_comp_5_with_trunc_acu_guid_04c1cff2() {
     let data = "01 C PIC 9(3) COMP-5 VALUE 1.\n01 GA.\n  05 G1 PIC 9(3) COMP-5.\n01 HA.\n  05 G1 PIC 9(5).\n01 E PIC -9(5).";
-    for (name, statement) in [("C", "MOVE 12345 TO C"), ("C", "MOVE FUNCTION ABS(-12345) TO C"), ("G1", "MOVE CORRESPONDING HA TO GA")] {
-        let source = program("ACUMOVE", data, "", "", &format!("MOVE 345 TO G1 OF HA {statement} MOVE C TO E STOP RUN."));
-        let errors = translated_together(&[format!("$SET TRUNC\"ACU\"\n{source}")], Dialect::MicroFocus).map(|_| ()).unwrap_err();
-        let expected = format!("not supported in Java: MOVE to {name}, which is COMP-5, by the rule run.comp-5-moves = \"picture\", which TRUNC\"ACU\" sets");
-        assert!(!errors.is_empty() && errors.iter().all(|e| e.contains(&expected)), "{statement}: {errors:?}");
-        translated_together(&[source], Dialect::MicroFocus).map(|_| ()).unwrap_or_else(|e| panic!("{statement}: {e:?}"));
+    let main = "MOVE 12345 TO G1 OF HA MOVE G1 OF HA TO C MOVE C TO E DISPLAY E MOVE FUNCTION ABS(-12678) TO C MOVE C TO E DISPLAY E \
+                MOVE CORRESPONDING HA TO GA MOVE G1 OF GA TO E DISPLAY E STOP RUN.";
+    let source = program("ACUMOVE", data, "", "", main);
+    for (source, shown) in [(format!("$SET TRUNC\"ACU\"\n{source}"), " 00345\n 00678\n 00345\n"), (source, " 12345\n 12678\n 12345\n")] {
+        assert_eq!(interpreted_by(std::slice::from_ref(&source), Dialect::MicroFocus), shown);
+        check_groups_by("trunc-acu", &[vec![source]], &[], Dialect::MicroFocus);
     }
 }
 
@@ -740,11 +741,11 @@ fn the_occurrence_and_the_storage_of_returning_hrlhlhdpf602_hrlhlhpdf307() {
     let shown = common::interpreted_by(&range, Dialect::MicroFocus);
     assert!(shown.starts_with("START\n") && shown.contains("FAILED"), "{shown}");
     check_groups_by("mf-returning-range", &[range.to_vec()], &[], Dialect::MicroFocus);
-    // A program in another one, which could change a GLOBAL subscript, cannot have RETURNING at all.
+    // A program in another one changes the GLOBAL subscript: the element is that of the time of the CALL (HRLHLHDPF602).
     let inner = program("RHIN", "01 W PIC X.", "01 L PIC 9(3).", "RETURNING L", "ADD 1 TO I ADD 40 TO L GOBACK.");
-    let outer = program("RHOUT", "01 I PIC 9 VALUE 2 GLOBAL.\n01 G.\n   05 T PIC 9(3) OCCURS 3.", "", "", &format!("CALL 'RHIN' RETURNING T (I) STOP RUN.\n{inner}"));
-    let errors = translated_together(&[outer], Dialect::MicroFocus).map(|_| ()).unwrap_err();
-    assert!(errors.iter().any(|e| e.contains("a program in another one cannot have RETURNING")), "{errors:?}");
+    let outer = program("RHOUT", "01 I PIC 9 VALUE 2 GLOBAL.\n01 G VALUE ALL '0'.\n   05 T PIC 9(3) OCCURS 3.", "", "", &format!("CALL 'RHIN' RETURNING T (I) DISPLAY I G STOP RUN.\n{inner}"));
+    assert_eq!(common::interpreted_by(&[outer.clone()], Dialect::MicroFocus), "3000040000\n");
+    check_groups_by("mf-returning-contained", &[vec![outer]], &[], Dialect::MicroFocus);
 }
 
 /// A recursive program passes its own parameters on in other places (HRLHLHDPF602, HRLHLHPDFX02): its one object in Java has

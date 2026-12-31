@@ -6,12 +6,12 @@ state: doing
 priority: high
 size: S
 estimate_h: 2
-actual_min: 154
+actual_min: 214
 sprint: 306
 depends: [T1257]
 claims: []
-progress: 85
-updated: 2026-12-31 19:42
+progress: 90
+updated: 2026-12-31 20:42
 kind: code
 phases: [study, design, code, unit]
 ---
@@ -28,6 +28,7 @@ SHS-150 in design/shared-storage.md (t1257-java edba63e37). run gives X'00', com
 - 2026-12-31 14:15 → 14:41 internal-designer (26 min)
 - 2026-12-31 14:41 → 14:47 internal-designer (6 min)
 - 2026-12-31 18:17 → 2026-12-31 19:38 runtime-engineer (81 min)
+- 2026-12-31 19:42 → 2026-12-31 20:42 runtime-engineer (60 min)
 
 ## Log
 
@@ -41,20 +42,26 @@ SHS-150 in design/shared-storage.md (t1257-java edba63e37). run gives X'00', com
   - (2) open point (b), kind `told`: spaces are right by the page (HRCDRHCDIR2L: each undefined byte), no `defect`. But the guide (en, zh, ja) and design say that X"00" stays where a subscript can reach, and with E(I) only in DISPLAY AT or ACCEPT AT it does not (main shows zeros, tried). Say it there and add a row with a case, java no.
   - (3) kind `claim`: selfcheck/T1276-matrix.tsv still has the old answers: bit VALUE "XAA stays" (lines 110 to 112), SHS-183 "is_checked, fills" for the ODO table itself, SHS-177 Java without the refusal; no cells for ODOSLIDE, ACU, class data and screen statements.
   - Outside the task: D1 (X"00" where a subscript reaches) has no page (study, line 16) and is against the words of HRCDRHCDIR2L; it only kept what the storage had. The PM decides whether it goes; then (2) falls away.
+- 2026-12-31 20:42 runtime-engineer: return done, D1 withdrawn: fd1b8bb52 (code, rows, design), 3f67f81cc (guide, COMP-6); main cfbcded96 merged. precheck of 3f67f81cc ok; suites 16 binaries green; three_ways of the task's files 306 programs, 1 differs in its message only (listed in messages.tsv, in a test of starting_values.rs which the task did not change; which one was not looked up).
+- 2026-12-31 20:44 design-reviewer-c: design at 3f67f81cc: RETURN, for the COMP-6"1" rule alone.
+  - Right: D1 withdrawn; the three points of 19:42 are answered (186-acu and 186-class, 181-screen, matrix); cleared fills to extents and VALUE and bits go over it.
+  - (1) kind `control`, new in this round: a table in the redefinition. The loop in `cleared` (lower.rs:2268-2279) compares only the first occurrence with the end of what is redefined, and then leaves out all. 01 A PIC X(4), 01 R REDEFINES A, 05 T OCCURS 3, 10 C PIC 9(14) COMP-6: null bytes at 1, 8, 15; the first is in A, so 8 and 15 get spaces (by reading). The main binary has X"00" there (tried), so the branch makes it worse. Decide by each address of `everywhere`; add the case.
+  - (2) kind `reader`: `null_bytes_of` (lower.rs:2178) answers the same question and still leaves out every redefinition, so an EXTERNAL record (and what else asks it) has no null byte there. One function for both, a row for EXTERNAL.
+  - (3) kind `claim`: the page is cut. It says the padding byte is "included in any redefinition of group fields which contain the converted field": that is about redefining a group which has the item, not an item in a redefinition. X"00" here rests on its other sentence, "pads the space with a byte containing a zero", said of any COMP-6 item; that it holds in a redefinition behind the first description is ours. Design, comment, SHS-185 and guide (en, zh, ja) say it so.
+  - (4) small, kind `told`: matrix lines 212 to 226 still name the post-pass, and `none` for CHARSET"EBCDIC", which shs-171-ebcdic answers.
+  - Left open, right: EXTERNAL (only Micro Focus takes a longer redefinition there, lower.rs:2154, and has the byte); the record area of a file (HRCDRHCDIR2L is for the Working-Storage Section, HRLHLHCPRO01U052 for Micro Focus alone). Name RM/COBOL there in the design as not settled.
 
 ## Result
 
-Commits on t1276: dbd3461b0 (merge of main), 43d3d80ab (code, cases, docs), a01c878b6 (guide after trying the base).
+Commits on t1276: dbd3461b0, 43d3d80ab, a01c878b6 (first hand-over), 88c2d57e6 (merge of main cfbcded96), fd1b8bb52, 3f67f81cc.
 
-Changed beyond the passed design, to be read by design-reviewer:
-1. GnuCOBOL is left out (against D2): cobc 3.2 has X"00" behind the first description with -std=default, mf, acu, rm, ibm (design/probes/shared-storage/behind-3.2.txt). Rows 178 to 180, 184. Java had spaces there with GC+MF, GC+ACU, GC+RM where both records are named, and has X"00" now.
-2. SHS-183: the table with OCCURS DEPENDING ON itself does not slide, so its subscript reaches (X"00", all ways); the place that slides needs ODOSLIDE (shs-183-slides, Java refuses it).
-3. SHS-186: delivery 306 refuses VALUE in a redefinition for Micro Focus, so the bit spans are gone; the VALUE which stays is tried with RM/COBOL.
-4. SHS-177: Java refuses RM/COBOL (java no). SHS-181-debug had E(I) in the normal code and proved nothing; rewritten.
-5. New cases 181-three, 189-own, 190-param: each the only one that turns red for its condition.
-6. Java too had X"00" where a program names only the longer record (a field from ir.memory).
+- Code: `cleared` (cobaltite-ir lower.rs) fills a record of data as far as its longest description; GnuCOBOL not (cobc 3.2). VALUE and bits are put over it as in any record. Java copies the storage and lost its own rule. behind.rs, places.rs and Block.debugging are gone; Java's scan is as on main.
+- Without exception for a subscript (D1 withdrawn), a sliding table or a statement for the screen.
+- COMP-6"1": the null byte is there in a redefinition too, behind what is redefined, at level 01 and in a group (compatibility-guide-32). In a group that corrects main as well.
+- 49 cases for SHS-150, 171 to 190: with ACU, class, object, method, function, LOCAL-STORAGE, INIT-BY-TYPE, EBCDIC, EXTERNAL, screen. Matrix renewed. Each condition of the change has a case which turns red without it.
+- Java refuses, as before: RM/COBOL, EBCDIC data, functions of the user, the screen, bits (compiled programs too), a place behind an OCCURS DEPENDING ON.
 
-Open: (a) cobc 3.2 -std=mf ignores a VALUE in a redefinition (v.cbl: no zz), run and Java with GC+MF take it. (b) A subscript used only in DISPLAY or ACCEPT AT does not count as reaching (the scan of Java leaves screen statements out): spaces and not X"00". (c) The mark on the two blocks around a debugging section has no case which needs it.
+Open: cobc 3.2 -std=mf ignores a VALUE in a redefinition; run and Java with GC+MF take it. EXTERNAL records under rules with spaces (D3) and the record area of a file under them have X"00", not looked into.
 
 Study: studies/T1276.md. No product code changed.
 - 2026-12-31 13:26 pm: study PM decisions: D1 NOBOUND keeps X"00"; D2 all rule sets by run.data-without-value; D3 EXTERNAL open point out of T1276; D4 guide row wording as studied; D5 rows SHS 171-190 registered.

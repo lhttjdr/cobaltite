@@ -21,6 +21,11 @@ Found by T1298 (FILES-1371q, 1371u, branch t1298). ASSIGN to a literal or item '
 
 ## Log
 
+- 2026-12-31 20:44 design, after return 1: 8db33565f2, submitted: mv -n, the rule of Hitachi in the graph (GRF-154, tried on the tree of main), no N literal in GRF-148, the probe names FILES-1460. Slice b is unchanged. Guide: selfcheck/T1318-logs/guide.patch and guide-graph.patch.
+
+- 2026-12-31 20:18 design: 6d2fa91f8e, submitted, two slices. Slice 1: design/files.md "The end of the name of a file in Java", FILES-1460 to 1489, one cut in the private constructor of CobolFile; closes T1210. Slice 2: design/graph-and-dataflow.md "The name of a file in a literal", GRF-147 to 155, one function file_name_in in semantics, asked by the graph and FIL003. The search on the end of a name is in docs/evidence/README.md, without a web search (no tool, no browser). Against D13 of the study: DD_MYF is not found for "myf" by run either.
+- Where it stands: committed in t1317: design only. Guide text not applied: en2, zh2, ja2.md and guide-graph.patch in selfcheck/T1318-logs. FILES-1488 (Hitachi) needs a tree with main, where cutAsWritten is; shown equal by a model (hitachi-model.log). Next: design-reviewer.
+
 - 2026-12-31 19:25 pm: study passed. Yes: IBM and ISO 1985 change with T1317 (a constant which is taken must have its value everywhere). Three slices: (a) T1317 with VARYING TO n; (b) T1318 slice 1 with T1210; (c) T1318 slice 2, the graph. Branch t1317 is at the tip of t1298 (a42f9715c); it goes into the delivery after 308 or, when ready, with it.
 
 - 2026-12-31 19:21 feasibility: PASS, section 9 of the study; points in selfcheck. Programs and trial: ~/.cobaltite/scratch-moved/T1317/feas.
@@ -32,6 +37,7 @@ Found by T1298 (FILES-1371q, 1371u, branch t1298). ASSIGN to a literal or item '
 ## Time
 
 - 2026-12-31 18:21 → 2026-12-31 18:40 task-investigator, study of T1317 and T1318 together
+- 2026-12-31 19:25 → 2026-12-31 20:18 internal-designer, design of T1317 and T1318 together
 
 ## Result
 

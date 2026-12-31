@@ -299,13 +299,6 @@ impl<'a> Translator<'a> {
             }
         };
         let targets: Vec<&'a Place> = all.iter().flat_map(|o| results(o)).filter(|p| p.item.is_none() && p.area == Area::Own).collect();
-        // [MF] TRUNC"ACU": the packed number through which a MOVE to COMP-5 goes. Its refusal comes before that of a hidden item for it.
-        if self.ir.rules.cuts_comp_5_moves {
-            let is_cut = |p: &&&Place| !is_held_item(p) && p.name != ir::RETURN_CODE_NUMBER && number_of(p).is_some_and(|n| n.repr == cobaltite_runtime::Repr::Packed);
-            if let Some(p) = targets.iter().find(is_cut) {
-                self.path(p)?;
-            }
-        }
         let has_no_variable = |p: &&&Place| p.name == RESULT_HELD && number_of(p).is_none() && !matches!(&*p.kind, Kind::Text | Kind::RightText);
         if let Some(p) = targets.iter().find(has_no_variable) {
             let receiver = all.iter().find_map(|o| match o {

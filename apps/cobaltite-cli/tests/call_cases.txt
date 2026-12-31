@@ -26332,7 +26332,7 @@ set
 X +0000000007
 === calls-1932 A method whose parameter B redefines A: the address of D is only read, and D is used (Enterprise COBOL 6.4 Language Reference, p. 264; HRLHLHPDF307)
 --- status stops dialect MF compiled yes java no
---- not yet not supported in Java: a method with a parameter which redefines a record whose address is set, as Java has one storage for both
+--- not yet (java) not supported in Java: records of the LINKAGE SECTION which are not parameters and get an address, which each call of Micro Focus unlinks without STICKY-LINKAGE
 $set ooctrl(+w)
 identification division.
 program-id. M.

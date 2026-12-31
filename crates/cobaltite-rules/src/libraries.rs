@@ -567,6 +567,19 @@ pub fn routine(library: Option<Library>, name: &str) -> Option<&'static Routine>
     routines().iter().filter(|r| r.library == library).find(|r| if library.has_case() { r.name == name } else { r.name.eq_ignore_ascii_case(name) })
 }
 
+/// The routines of the run-time system which are in no library of a compiler, in capitals: those for unit tests, of DL/I, SQLLIB, OpenTP1 and
+/// the MQI. As `services::routines` of cobaltite-description, for those who do not know it: a test there compares both.
+pub const RUN_TIME_ROUTINES: [&str; 80] = [
+    "AIBTDLI", "CBLDCADM", "CBLDCADT", "CBLDCDAM", "CBLDCDMB", "CBLDCIST", "CBLDCJNL", "CBLDCJUP", "CBLDCLCK", "CBLDCLOG",
+    "CBLDCMCF", "CBLDCPRF", "CBLDCRAP", "CBLDCRPC", "CBLDCRSV", "CBLDCRTS", "CBLDCTAM", "CBLDCTRN", "CBLDCUTO", "CBLDCXAT",
+    "CBLTDLI", "MFUFMSG", "MFUFMSGZ", "MFUGETF", "MFU_ASSERT_FAIL", "MFU_ASSERT_FAIL_Z", "MFU_GET_FILE", "MQBACK", "MQBEGIN",
+    "MQBUFMH", "MQCB", "MQCLOSE", "MQCMIT", "MQCONN", "MQCONNX", "MQCRTMH", "MQCTL", "MQDISC", "MQDLTMH", "MQDLTMP", "MQGET",
+    "MQINQ", "MQINQMP", "MQMHBUF", "MQOPEN", "MQPUT", "MQPUT1", "MQSET", "MQSETMP", "MQSTAT", "MQSUB", "MQSUBRQ", "SQLADR",
+    "SQLGLM", "SQLGLS", "SQLNUL", "SQLPR2", "SQLPRC", "SQLROWIDGET", "TPACALL", "TPADVERTISE", "TPCALL", "TPCANCEL", "TPCONNECT",
+    "TPDISCON", "TPGETRPLY", "TPRECV", "TPRETURN", "TPSEND", "TPSVCSTART", "TPUNADVERTISE", "TXBEGIN", "TXCLOSE", "TXCOMMIT",
+    "TXINFORM", "TXOPEN", "TXROLLBACK", "TXSETCOMMITRET", "TXSETTIMEOUT", "TXSETTRANCTL",
+];
+
 /// Whether the library has the routine even if a program of the user has its name: `cobc` 3.2 calls its own one
 /// (measured, docs/evidence/README.md). For the others the program of the user is called; no page tells which one is.
 pub fn is_before_programs(library: Option<Library>, name: &str) -> bool {

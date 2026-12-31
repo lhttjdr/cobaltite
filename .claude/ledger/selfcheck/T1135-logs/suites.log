@@ -1,4 +1,4 @@
-# tables and Java crate tests, run on the code of commit 01aa2fbb8 (only test rows changed after); call_cases of that run is in precheck.log
+# directive and openesql tables and Java crate tests, on the Java code of this commit (before the last test-row and guide changes); call_cases is in precheck.log
      Running tests/directive_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/e9ff3c4296cb908d/out/directive_cases-e9ff3c4296cb908d)
 test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 132.89s
      Running tests/openesql_sqlda.rs (/home/ubuntu/t/debug/build/cobaltite-cli/8f4c306e1bd7b940/out/openesql_sqlda-8f4c306e1bd7b940)

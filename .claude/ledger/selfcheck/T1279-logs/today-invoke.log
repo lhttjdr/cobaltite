@@ -1,0 +1,21 @@
+INVOKE of a class which the run does not have
+A
+run 3
+INV.cbl:9:12: there is no class "colrdlg" in this run: of the class library only Base, Behavior, CharacterArray, ByteArray, Dictionary, IdentityDictionary, SystemDictionary, SymbolTable, Association, CobolComp5Associatio
+compiled 127
+(eval):14: no such file or directory: ./x.exe
+java translated 1
+INV.cbl:9:12: not supported in Java: INVOKE of colrdlg, which is not a class of the class library
+java 1
+
+       program-id. inv.
+       class-control.
+           colr is class "colrdlg".
+       data division.
+       working-storage section.
+       01 o object reference.
+       procedure division.
+           display "A"
+           invoke colr "new" returning o
+           stop run.
+       end program inv.

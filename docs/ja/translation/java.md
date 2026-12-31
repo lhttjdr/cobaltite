@@ -276,7 +276,7 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <ブロック、:
   - 格納で桁が多すぎうる箇所では、`stored_as` が値を `Cobol.undefined`（小数点より前の桁数）か `Cobol.undefinedBytes`（`COMP-5`、`COMP-X`：そのバイト）に通し、`edited` は `Cobol.undefined` に通します。収まらない定数は `Cobol.undefinedInt`、`undefinedLong`、`undefinedBig` になります。これらは `statements::Undefined` のメッセージを投げます。
   - このとき 4 バイトの `COMP-5` 項目への合計は `int` では計算しません。折り返してしまうからです。
 - **数字編集項目から数値への `MOVE`** は `Cobol.deEdit` で、インタプリタの `Editing::number` の移植です。`Editing::symbol_codes` が与える PICTURE の記号を受け取るので、PICTURE はインタプリタのランタイムで一度だけ読まれます（`de_edited`）。数値をこのような項目に入れる `Cobol.edit` は `Editing::edit_by_symbols` の移植で、同じ記号のコードと PICTURE の桁数とスケールを受け取ります（`edited`）。
-- **Micro Focus の `HOST-NUMMOVE` と `HOST-NUMCOMPARE`**（HRCDRHCDIR8U、HRCDRHCDIR8T）：`USAGE DISPLAY` の数値項目の `MOVE` とそのような項目との比較は、文字が有効な数値でないとき、`run` と同じくプログラムを停止させます。有効な数値は指令がないときと同じく転記・比較されます。Java が文字ではなく数値として持つ項目（領域にないもの）は有効な数値しか取り得ないので、検査は書かず、その `NUMERIC` のクラス条件は真です。IR はこの検査を `MOVE` では `Operation::Fail`（`check_moved`）、比較では `Condition::Fail` として降ろし、Java は `MOVE` のところで検査を書き（`host_num_move_guard`）、`Condition::Fail` を `Cobol.fail` として翻訳します。テスト `host_nummove_and_host_numcompare_hrcdrhcdir8u_8t` は同じプログラムをインタプリタと Java で動かし、失敗のメッセージを比べます。
+- **Micro Focus の `HOST-NUMMOVE` と `HOST-NUMCOMPARE`**（HRCDRHCDIR8U、HRCDRHCDIR8T）：`USAGE DISPLAY` の数値項目の `MOVE`（`INTO` と `FROM` も）とそのような項目との比較は、文字が有効な数値でないとき、`run` と同じくプログラムを停止させます。有効な数値は指令がないときと同じく転記・比較されます。Java が文字ではなく数値として持つ項目（領域にないもの）は有効な数値しか取り得ないので、検査は書かず、その `NUMERIC` のクラス条件は真です。IR はこの検査を `MOVE` では `Operation::Fail`（`check_moved`）、比較では `Condition::Fail` として降ろし、Java は `MOVE` のところで検査を書き（`host_num_move_guard`）、`Condition::Fail` を `Cobol.fail` として翻訳します。テスト `host_nummove_and_host_numcompare_hrcdrhcdir8u_8t` は同じプログラムをインタプリタと Java で動かし、失敗のメッセージを比べます。
 
 ### 制御の流れ
 
@@ -437,7 +437,7 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <ブロック、:
 - 記憶域のひとまとまり（レコード）は、プログラムが初めてそのアドレスを求めたときにアドレスを得ます：0x10000 から始まり、前のものの終わりを 16 に切り上げた後さらに 16 バイト空けた位置です。そのため同じプログラムは Java でも `cobaltite run` と同じアドレスを表示します。
 - プログラムがアドレスを取るレコードと、ポインタが指すレコードは `Cobol.Area` です。`LINKAGE SECTION` のレコードは `Cobol.Area.unset` で始まり、`pointTo` がそのアドレスの記憶域を見つけます。インタプリタと同じく、そこに収まる必要はありません：使われる部分だけがそこにあればよいので、部分参照の部分は単独で読み書きします。
 - Micro Focus で `STICKY-LINKAGE` がなければ、`LINKAGE SECTION` のパラメーターでないレコードのリンクを解除します（HRCDRHCDIR6S）。プログラムの `run()` と `enterAt` が呼び出しのたびに解除します。
-- Micro Focus では、ポインタが指すレコードの領域は専用のクラスを持つので、アドレスのない状態でバイトを使うと、`cobaltite run` と同じくレコードの名前が示されます。`ADDRESS OF` と `SET ADDRESS OF` はバイトを使いません。
+- Micro Focus では、プログラムのポインタが指すレコードの領域は専用のクラスを持つので、アドレスのない状態でバイトを使うと、`cobaltite run` と同じくレコードの名前が示されます。`ADDRESS OF` と `SET ADDRESS OF` はバイトを使いません。
 - レコードへの `CALL ... RETURNING` や `GIVING ADDRESS OF` は、プログラムが返したアドレスをそのレコードに与えます。
 - どの記憶域のものでもないアドレスや、なくなった記憶域のアドレスは、使われたところでプログラムを終わらせます。
 - `DISPLAY` は GnuCOBOL では `0x` と 16 桁の 16 進数字を、ほかでは 10 桁の数字を表示します。アドレスは符号なしの数として比べ、`SET UP BY` と `DOWN BY` は加算で、Micro Focus ではレコードの中だけです。

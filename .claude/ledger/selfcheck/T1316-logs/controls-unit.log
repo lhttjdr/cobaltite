@@ -1,0 +1,33 @@
+pool-run: took i-04903a733a23e9725 (2 other runs there)
+== MUT=none
+test coverage_records::tests::records_of_the_same_statements_are_joined ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 298 filtered out; finished in 0.00s
+== MUT=D
+test coverage_records::tests::records_of_the_same_statements_are_joined ... FAILED
+assertion `left == right` failed: decisions: [7, 7] and [7, 8]
+  left: true
+ right: false
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 298 filtered out; finished in 0.00s
+error: test failed, to rerun pass `-p cobaltite-runtime --lib`
+== MUT=7
+test coverage_records::tests::records_of_the_same_statements_are_joined ... FAILED
+assertion `left == right` failed: procedures: [7, 8] and [8]
+  left: false
+ right: true
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 298 filtered out; finished in 0.00s
+error: test failed, to rerun pass `-p cobaltite-runtime --lib`
+== MUT=8
+test coverage_records::tests::records_of_the_same_statements_are_joined ... FAILED
+assertion `left == right` failed: procedures: [8] and [7, 8]
+  left: false
+ right: true
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 298 filtered out; finished in 0.00s
+error: test failed, to rerun pass `-p cobaltite-runtime --lib`
+== MUT=9
+test coverage_records::tests::records_of_the_same_statements_are_joined ... FAILED
+assertion `left == right` failed: procedures: [7, 7] and [7, 8]
+  left: true
+ right: false
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 298 filtered out; finished in 0.00s
+error: test failed, to rerun pass `-p cobaltite-runtime --lib`
+pool-run: sccache: Compile requests 1 Cache hits 0 Cache misses 0 Non-cacheable calls 1 

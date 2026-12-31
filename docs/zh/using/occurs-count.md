@@ -22,7 +22,7 @@
   - 用该组项执行 `CALL BY REFERENCE`：被调用的程序得到整个存储区，并可以设置次数（HRLHLHPDF804；Enterprise COBOL 6.4 Language Reference，第 206 页）。对 `IBM`，仅当记录中该组项后面没有其他项时如此。对 `MF`，使用 `ODOSLIDE` 且组项后面有其他项时也是如此；但使用 `ODOSLIDE` 时，本身位于表后面的参数需要有效的次数，因为它的位置由次数决定。
   - 该组项的 `ADDRESS OF`。
   - `DEPENDING ON` 后面的项在组项之内时，改变该组项的语句，因为它使用最大长度：`MOVE`、`ACCEPT`、`READ INTO`、`RETURN INTO`、`STRING INTO`、`UNSTRING INTO`、`MOVE CORRESPONDING`、对其条件名的 `SET`，以及带 `FROM` 的 `WRITE`、`REWRITE` 和 `RELEASE`，它们先传送到记录。
-- 带 `FROM` 的 `WRITE`、`REWRITE` 和 `RELEASE` 现在写出 `FROM` 后面的全部内容。旧版按语句之前记录中的次数截断它，而且不给出提示。例外是使用标准 `ibm` 和 `mvs` 的 `GC`（`--rules GC,GC+IBM` 和 `--rules GC,GC+MVS`），以及带 `ODOSLIDE` 的 `GC`：它们仍然只传送该次数所表示的长度，与 cobc 3.2 相同（实测），记录的其余部分保持原来的内容。
+- 带 `FROM` 的 `WRITE`、`REWRITE` 和 `RELEASE` 现在写出 `FROM` 后面的全部内容。旧版按语句之前记录中的次数截断它，而且不给出提示。例外是使用标准 `ibm`、`mvs` 和 `bs2000` 的 `GC`（`--rules GC,GC+IBM`、`--rules GC,GC+MVS` 和 `--rules GC,GC+BS2000`），以及带 `ODOSLIDE` 的 `GC`：它们仍然只传送该次数所表示的长度，与 cobc 3.2 相同（实测），记录的其余部分保持原来的内容。
 - 单个出现，例如 `amount(1)`，不按次数检查，因此程序可以先填入它再增大次数。这是一个已知的限制：IBM 要求此时次数也在范围之内（Enterprise COBOL 6.4 Language Reference，第 206 页）。
 - 值超过第二个数时，`SEARCH` 现在立即结束运行。以前它可能先找到一个出现。
 - Micro Focus 的任何指令都不改变这一点：`NOBOUND`、`BOUNDOPT`、`NOSSRANGE` 和 `ODOSLIDE` 针对的是下标、引用修饰以及表后面的内容。

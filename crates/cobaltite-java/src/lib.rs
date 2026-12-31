@@ -344,7 +344,8 @@ pub fn lowered(model: &sem::Model, utf8: bool, encoding: Option<&SourceEncoding>
 /// As [`translate_noting`], with what [`lowered`] gave for each model.
 pub fn translate_lowered(models: &[&sem::Model], lowered: Vec<Lowering>, options: Options) -> (Result<Vec<Class>, Vec<Error>>, Vec<Accepted>) {
     // [MF] CHAIN is not executed in Java yet (D7): a program which was lowered with CHAIN gets only this message, before
-    // the other refusals of Java. Lowering errors of the other sources are still told, each in its file.
+    // the other refusals of Java. Lowering errors of the other sources are still told, each in its file. One by the name of
+    // a file, which no way executes yet, is told in the words of the others.
     let mut by_file: Vec<Vec<Error>> = Vec::new();
     let mut has_chain = false;
     for (k, (_, lowering)) in models.iter().zip(&lowered).enumerate() {
@@ -368,6 +369,15 @@ pub fn translate_lowered(models: &[&sem::Model], lowered: Vec<Lowering>, options
         by_file.push(errors);
     }
     if has_chain {
+        let of: Vec<usize> = lowered.iter().enumerate().flat_map(|(k, l)| l.iter().flatten().map(move |_| k)).collect();
+        let programs: Vec<ir::Program> = lowered.into_iter().flatten().flatten().collect();
+        for (program, position, text) in ir::chains::by_file(&programs) {
+            let mut error = [Error { position, text }];
+            in_file(&mut error, options.files.get(of[program]));
+            let errors = &mut by_file[of[program]];
+            errors.retain(|e| (e.position.line, e.position.column) != (error[0].position.line, error[0].position.column));
+            errors.extend(error);
+        }
         return (Err(by_file.into_iter().flatten().collect()), Vec::new());
     }
     let mut accepted = Vec::new();
@@ -642,7 +652,7 @@ fn translate_into(models: &[&sem::Model], lowerings: Vec<Lowering>, options: Opt
     }
     let routines = ir::library::refused_routines(&lowered).into_iter().map(|r| (r.program, r.position, r.text));
     // [MF] And a literal which names several programs only by AS, which `run` refuses before the run (`ir::refused_calls`).
-    let by_as = ir::shared_names(&lowered, &|p, name| cobaltite_description::given::can_answer(p.library, p.oracle.is_some(), name)).into_iter().filter(|s| s.is_by_as).map(|s| (s.program, s.position, s.text));
+    let by_as = ir::shared_names(&lowered, &|p, name| cobaltite_description::given::can_answer(p.library, p.oracle.is_some(), name), &cobaltite_description::services::is_routine).into_iter().filter(|s| s.is_by_as).map(|s| (s.program, s.position, s.text));
     let refused = ir::undefined::refused_calls(&lowered).into_iter().chain(ir::untold_arguments(&lowered)).chain(routines).chain(by_as).chain(ir::externals::refused_records(&lowered));
     let errors = placed(refused.map(|(n, position, text)| (n, Error { position, text: text.replacen("not supported: ", "not supported in Java: ", 1) })).collect());
     if !errors.is_empty() {
@@ -662,16 +672,16 @@ fn translate_into(models: &[&sem::Model], lowerings: Vec<Lowering>, options: Opt
     if let Some(r) = translators[0].ir.returned_by_header().filter(|_| !options.is_part) {
         return Err(translators[0].refused(&format!("{} gives back {r} with RETURNING, so it has to be called by another program", translators[0].ir.name)));
     }
-    // A program with parameters has no `main`, so none which it gets the command line in.
-    let started = translators.iter().filter(|t| t.ir.command_line_linkage && !t.ir.parameters.is_empty() && !world.is_called(t.id));
-    let errors: Vec<Error> = started.flat_map(|t| t.refused("not supported in Java: COMMAND-LINE-LINKAGE, as a program with parameters cannot be run first")).collect();
+    // A method: its object is new for each INVOKE, and its storage lives by other rules than that of a program. Not yet: those
+    // records of one.
+    let unlinked = translators.iter().filter(|t| t.is_method() && t.is_called() && t.ir.based.iter().any(|b| b.unlinked));
+    let errors: Vec<Error> = unlinked.flat_map(|t| t.refused("not supported in Java: records of the LINKAGE SECTION which are not parameters and get an address, which each call of Micro Focus unlinks without STICKY-LINKAGE")).collect();
     if !errors.is_empty() {
         return Err(errors);
     }
-    // [MF] A parameter of a method which redefines a record whose address is set: `run` gives the parameter storage of its own,
-    // Java would have one area for both, into which the INVOKE writes before the record has an address.
-    let shared = translators.iter().filter(|t| matches!(t.ir.unit, ir::Unit::Method(_)) && redefines_a_based_record(t.program, t.ir));
-    let errors: Vec<Error> = shared.flat_map(|t| t.refused("not supported in Java: a method with a parameter which redefines a record whose address is set, as Java has one storage for both")).collect();
+    // A program with parameters has no `main`, so none which it gets the command line in.
+    let started = translators.iter().filter(|t| t.ir.command_line_linkage && !t.ir.parameters.is_empty() && !world.is_called(t.id));
+    let errors: Vec<Error> = started.flat_map(|t| t.refused("not supported in Java: COMMAND-LINE-LINKAGE, as a program with parameters cannot be run first")).collect();
     if !errors.is_empty() {
         return Err(errors);
     }
@@ -792,13 +802,6 @@ fn translate_into(models: &[&sem::Model], lowerings: Vec<Lowering>, options: Opt
         out.push(unit::driver(&world, uses_files));
     }
     if errors.is_empty() { Ok(out) } else { Err(errors) }
-}
-
-/// Whether a parameter is, or redefines, the storage of a record which a pointer gives an address, and which is no parameter itself.
-fn redefines_a_based_record(program: &nest::Program, lowered: &ir::Program) -> bool {
-    let root = |item: sem::ItemId| areas::first_of(program, std::iter::successors(Some(item), |&i| program.items[i].parent).last().expect("at least itself"));
-    let parameters: Vec<_> = (0..lowered.parameters.len()).filter_map(|n| sharing::parameter_of(program, lowered, n)).map(root).collect();
-    lowered.based.iter().filter(|b| b.parameter.is_none()).any(|b| b.records.iter().any(|&r| parameters.contains(&root(r))))
 }
 
 /// Gives the errors which are in no copybook the file of their source, if it was given: the sources are translated
@@ -934,6 +937,9 @@ struct Translator<'a> {
     is_wide: bool,
     /// What a [`ir::Expression::Value`] stands for.
     value: Option<numbers::Num>,
+    /// [GC] Whether the operand which `value` stands for is an item of 4 bytes without a sign: the rules of one integer count
+    /// it as a signed number of 32 bits.
+    value_unsigned4: bool,
     /// The decimals it is computed with, see [`numbers::decimals_of`].
     value_decimals: Option<i32>,
     /// Its `BigDecimal` has as many decimals as it is computed with, see
@@ -1086,6 +1092,7 @@ impl<'a> Translator<'a> {
             sql_indices: None,
             is_wide: false,
             value: None,
+            value_unsigned4: false,
             value_decimals: None,
             value_is_exact: false,
             hexadecimal_value: None,

@@ -276,7 +276,7 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <块，:k 换成 
   - 在存储可能有过多数字的地方，`stored_as` 让值经过 `Cobol.undefined`（小数点前的位数）或 `Cobol.undefinedBytes`（`COMP-5`、`COMP-X`：其字节），`edited` 让值经过 `Cobol.undefined`。装不下的常量变为 `Cobol.undefinedInt`、`undefinedLong` 或 `undefinedBig`。它们抛出 `statements::Undefined` 的消息。
   - 此时存入 4 字节 `COMP-5` 数据项的和不用 `int` 计算，因为那会回绕。
 - **将数字编辑项 `MOVE` 到数字**是 `Cobol.deEdit`，移植自解释器的 `Editing::number`。它得到 `Editing::symbol_codes` 给出的图像符号，因此图像只在解释器的运行时中读一次（`de_edited`）。`Cobol.edit` 把数字放进这种项，移植自 `Editing::edit_by_symbols`，得到同样的符号代码以及图像的位数和标度（`edited`）。
-- **Micro Focus 的 `HOST-NUMMOVE` 和 `HOST-NUMCOMPARE`**（HRCDRHCDIR8U、HRCDRHCDIR8T）：对 `USAGE DISPLAY` 数字项的 `MOVE` 以及与这种项的比较，在其字符不是有效数字时使程序停止，与 `run` 相同；有效数字的传送和比较与不带指令时相同。Java 只以数值而不以字符保存的数据项（不在区域中）只能是有效数字：不为它写检查，它的 `NUMERIC` 类条件为真。IR 把这些检查降为 `MOVE` 中的 `Operation::Fail`（`check_moved`）和比较中的 `Condition::Fail`；Java 在 `MOVE` 处写出检查（`host_num_move_guard`），并把 `Condition::Fail` 翻译为 `Cobol.fail`。测试 `host_nummove_and_host_numcompare_hrcdrhcdir8u_8t` 在解释器和 Java 中运行同样的程序，并比较失败时的消息。
+- **Micro Focus 的 `HOST-NUMMOVE` 和 `HOST-NUMCOMPARE`**（HRCDRHCDIR8U、HRCDRHCDIR8T）：对 `USAGE DISPLAY` 数字项的 `MOVE`（也包括 `INTO` 和 `FROM`）以及与这种项的比较，在其字符不是有效数字时使程序停止，与 `run` 相同；有效数字的传送和比较与不带指令时相同。Java 只以数值而不以字符保存的数据项（不在区域中）只能是有效数字：不为它写检查，它的 `NUMERIC` 类条件为真。IR 把这些检查降为 `MOVE` 中的 `Operation::Fail`（`check_moved`）和比较中的 `Condition::Fail`；Java 在 `MOVE` 处写出检查（`host_num_move_guard`），并把 `Condition::Fail` 翻译为 `Cobol.fail`。测试 `host_nummove_and_host_numcompare_hrcdrhcdir8u_8t` 在解释器和 Java 中运行同样的程序，并比较失败时的消息。
 
 ### 控制流
 
@@ -437,7 +437,7 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <块，:k 换成 
 - 一块存储（一个记录）在程序第一次要它的地址时得到地址：从 0x10000 开始，在前一块的末尾向上取整到 16 之后再隔 16 个字节，所以同一程序在 Java 中显示的地址与 `cobaltite run` 相同。
 - 程序取其地址的记录，以及指针所指的记录，都是 `Cobol.Area`。`LINKAGE SECTION` 的记录开始时是 `Cobol.Area.unset`，`pointTo` 找到该地址处的存储。它不必放得下，与解释器相同：只有用到的部分必须在那里，所以引用修改的部分单独读写。
 - Micro Focus 不带 `STICKY-LINKAGE` 时，解除 `LINKAGE SECTION` 中不是参数的记录的链接（HRCDRHCDIR6S）：程序的 `run()` 和 `enterAt` 在每次调用时解除。
-- 对 Micro Focus，指针所指记录的区域有自己的类，所以在它没有地址时使用它的字节会像 `cobaltite run` 那样指出记录的名字。`ADDRESS OF` 和 `SET ADDRESS OF` 不使用字节。
+- 对 Micro Focus，程序中指针所指记录的区域有自己的类，所以在它没有地址时使用它的字节会像 `cobaltite run` 那样指出记录的名字。`ADDRESS OF` 和 `SET ADDRESS OF` 不使用字节。
 - `CALL ... RETURNING` 或 `GIVING ADDRESS OF` 某个记录，把程序交回的地址给它。
 - 不属于任何存储、或属于已不存在的存储的地址，在使用处结束程序。
 - `DISPLAY` 对 GnuCOBOL 显示 `0x` 加 16 位十六进制数字，否则显示 10 位数字；地址按无符号数比较；`SET UP BY` 和 `DOWN BY` 做加法，Micro Focus 只能在记录之内。

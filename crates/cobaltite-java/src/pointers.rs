@@ -18,6 +18,11 @@ use crate::syntax::Result;
 use crate::Translator;
 
 impl<'a> Translator<'a> {
+    /// Whether it is not a program: a method, whose records of LINKAGE with an address Java has in its own ways.
+    pub(crate) fn is_method(&self) -> bool {
+        !matches!(self.ir.unit, cobaltite_ir::Unit::Program)
+    }
+
     /// The records which are where a pointer says, except the parameters BY REFERENCE of
     /// parameterized sections, which are copies (see `sections.rs`).
     pub fn based_records(&self) -> HashSet<ItemId> {
@@ -720,9 +725,7 @@ impl Translator<'_> {
         out.push("\n    /** CANCEL: the addresses of its storage are not good any more. */".into());
         out.push("    void forgetStorage() {".into());
         out.extend(all);
-        // Only a contained program has a field: a method and the parts of a class have none (`declarations`).
-        let is_program = |i: usize| matches!(self.world.all[i].1.unit, cobaltite_ir::Unit::Program);
-        let inner: Vec<usize> = (0..self.world.all.len()).filter(|&i| self.world.parents[i] == Some(self.id) && is_program(i) && self.world.forgets(i).1).collect();
+        let inner: Vec<usize> = (0..self.world.all.len()).filter(|&i| self.world.parents[i] == Some(self.id) && self.world.forgets(i).1).collect();
         out.extend(inner.iter().map(|i| format!("        {}.forgetStorage();", self.fields.programs[i])));
         out.push("    }".into());
         if local {

@@ -249,7 +249,7 @@ SHORT-NAME cannot be passed for the parameter T in a CALL of SHOWNAME by its hea
 | --- | --- | --- | --- |
 | `SET ADDRESS OF` などで `LINKAGE` のレコードがアドレスを得るプログラムの `CALL`（`STICKY-LINKAGE` なしの Micro Focus） | 実行前に拒否：`records of the LINKAGE SECTION which are not parameters and get an address` | 実行できる。アドレスのないレコードを使うと `X is used, but it has no address` で実行が終わる | なし |
 | `LINKAGE` のレコードへの `CALL ... RETURNING` や `GIVING ADDRESS OF` | 実行前に拒否：`not supported in Java: ADDRESS OF X` | レコードは呼び出されたプログラムが示す場所にある | なし |
-| アドレスのない `LINKAGE` のレコードや `BASED` のレコードを使う（Micro Focus） | `a record is used, but it has no address` で終了 | `X is used, but it has no address`。レコードの名前が示される | なし |
+| プログラムで、アドレスのない `LINKAGE` のレコードや `BASED` のレコードを使う（Micro Focus） | `a record is used, but it has no address` で終了 | `X is used, but it has no address`。レコードの名前が示される | なし |
 | 実行を始めるプログラムの見出しに `USING` があり、そのパラメーターを使う | 空の項目のまま続いた | その文で `T is used, but the program was called without it`（HRLHLHPDF620S001） | それを呼び出すプログラムから始めるか、[入力の記述](input/README.md)の `[[parameters]]` でパラメーターを渡す |
 | 同じで、パラメーターを `STRING`、`UNSTRING`、除算、`READ ... INTO`、内側のプログラムで使う | 空の項目のまま続いた。または最初の文の前に `not supported in Java: T, which the program was called without, is used where …` で止まった | 文がそのパラメーターに達したところで同じメッセージ。達しなければ続く。たとえば `K` が 0 のときの `K > 0 AND T(K) = "x"` の `T(K)`、`STRING` のあふれた後の項目、`UNSTRING` で切り出しが届かない受け取り側、`ON SIZE ERROR` 付きのゼロ除算より後の部分、ファイルの終わりでの `INTO` | 同じ |
 | 同じだが、`SET P TO ADDRESS OF T` のようにパラメータのアドレスを取るだけである | `a record is used, but it has no address` で終わった | アドレスは `NULL`。`cobaltite run` と同じ | 何も要らない |
@@ -697,14 +697,16 @@ A 1234 B 1234
 **記憶域に、設定できる固有のアドレスがない場合は拒否されます：**
 
 - 見出しの `RETURNING` の後の項目：`not supported yet: setting the address of B, as it redefines A, which is after RETURNING`
-- メソッドのパラメーター：`not supported yet: setting the address of B, as it redefines A, which is a parameter of a method`。Micro Focus では `SET ADDRESS OF A` を書くと B も移ります。IBM ではパラメーターでない `LINKAGE SECTION` のレコードを使います。
+- メソッドのパラメーター：`not supported yet: setting the address of B, as it redefines A, which is a parameter of a method`。Micro Focus では `SET ADDRESS OF A` を書くと B も移ります（Java ではまだできません。下記参照）。IBM ではパラメーターでない `LINKAGE SECTION` のレコードを使います。
 - 記憶域が、それ自身に `REDEFINES` があるメソッドのパラメーターのものである項目：`not supported yet: setting the address of D, as it redefines A, and the parameter B of the method has the same storage`。`REDEFINES` がなく、パラメーターでもない `LINKAGE SECTION` のレコードを使います。
 
 **Java では**、上のプログラムは `run` と同じように実行できます。次のものは `run` とコンパイルしたプログラムは実行しますが、Java は拒否します：
 
 - `BY REFERENCE ADDRESS OF B`（`ADDRESS OF B`）
 - `EXEC CICS ... SET(ADDRESS OF B)`（`EXEC CICS`）
-- Micro Focus で、まだのもの：アドレスを設定されるレコードをメソッドのパラメーターが再定義している場合。例えば `A` を再定義する `B` を受け取るメソッドの `SET ADDRESS OF A`：`not supported in Java: a method with a parameter which redefines a record whose address is set, as Java has one storage for both`。`run` またはコンパイルしたプログラムを使います。
+- Micro Focus で、まだのもの：パラメーターでない `LINKAGE SECTION` のレコードがアドレスを得るメソッド：`records of the LINKAGE SECTION which are not parameters and get an address, which each call of Micro Focus unlinks without STICKY-LINKAGE`。
+
+Java ではまだできず、変換時にも知らされないもの：Micro Focus のメソッドが、パラメーター A への `SET ADDRESS OF A` のように、それ自身の項目のアドレスを設定または参照する場合です。書き出された Java のクラスはコンパイルできません（`cannot find symbol`、`forgetStorage()`）。`run` またはコンパイルしたプログラムを使います。
 
 **`LINKAGE SECTION` の外の項目では、メッセージが変わります。** B が `WORKING-STORAGE` または `LOCAL-STORAGE` で `REDEFINES` を持つとき、`SET ADDRESS OF B` は `the address of B cannot be set: it has to be a whole record, one of the LINKAGE SECTION`（GnuCOBOL：`... a BASED one or one of the LINKAGE SECTION`）で拒否されます。以前のメッセージは `not supported: setting the address of B, as it has REDEFINES` でした。従属する項目や `LINKAGE SECTION` の全体のレコードでない項目も同じメッセージです。従属する項目では、全体のレコード B のアドレスを設定します。`LINKAGE SECTION` の外の項目では、`LINKAGE SECTION` の 01 級の項目として記述するか、`ADDRESS OF B` を送り側のオペランドにします。
 
@@ -844,7 +846,7 @@ the size of the system area of STOCK is not known, as that of addresses is not
 - **`USING` は値を移します。**`CHAIN "S" USING X` は、`CHAIN` を実行するプログラムの COBOL の `MOVE` の規則で、各識別子の値を `S` のヘッダの対応する仮引数へ移します。PICTURE と USAGE による変換、切り捨て、埋め字を行います。マニュアルのページは矛盾しています。`HRLHLHPDF806` は操作が値を移すと述べ、`HRLHLHPDF804` は `BY REFERENCE` で記憶域を共有すると述べます。文のページである `HRLHLHPDF806` が優先します。値は新しい実行単位の記憶域に入り、`CHAIN` を実行したプログラムやその呼び出し元の記憶域には入らないので、それらを後で呼び直しても変わりません。
 - **すべてのプログラムが取り消されます。**`CHAIN` を実行するプログラムと、それが呼んだすべてのプログラムが取り消されます（`HRLHLHPDF805`、`HRLHLHPDF806`）。ファイルは閉じられ、`CBL_ALLOC_MEM` の記憶域は解放され、プログラムが再び走るときデータは初期値です。`CANCEL` と違い、活動中のプログラムも取り消されます。
 - **`EXIT PROGRAM` は新しいメインプログラムで効力を持ちません。**その後の文から続き、`GOBACK` またはプログラムの終わりが、その `RETURN-CODE` または `GOBACK GIVING` の項目で実行を終えます。
-- **`ON EXCEPTION` と `ON OVERFLOW`** は、その名前のプログラムがないときに句を実行し、`END-CHAIN` の後から続けます。このとき何も取り消されません。句がなければ実行は `CHAIN: there is no program NAME` で止まります。句があっても、他の拒否は実行を終えます。
+- **`ON EXCEPTION` と `ON OVERFLOW`** は、その名前のプログラムがないときに句を実行し、`END-CHAIN` の後から続けます。このとき何も取り消されません。句がなければ実行は `CHAIN: there is no program NAME` で止まります。`HRLHLHPDF806` は `CHAIN` にプログラムの[ファイルの名前](program-names.md#a-program-called-by-the-name-of-its-file)を書くことを許していますが、まだ実行せず、句があっても拒否します：`CHAIN of FOO, the file name of the program BAR, is not yet executed`。`PROGRAM-ID` の名前を書いてください。句があっても、他の拒否は実行を終えます。
 - **`PROCEDURE DIVISION CHAINING`** は `USING` と同じです（`HRLHLHDPF602`）。Micro Focus だけで受け付けます（規則 [`types.chain`](../execution/semantic-rules.md)）。
 
 まだ実行せず、実行前または文のところで拒否するもの（メッセージは `not supported: …` で始まる）：識別子の `BY REFERENCE` 以外の `USING` の形（BY CONTENT、BY VALUE、字面、`OMITTED`、`ADDRESS OF`、ポインタ項目）、項目の中の名前と `USING` の併用、ヘッダの仮引数と違う個数のオペランド、CICS 用のプログラムでの `CHAIN`、`EXTERNAL` のレコードやファイルまたは `EXEC SQL` を含む実行での `CHAIN`、`cobaltite test` での `CHAIN`、別のプログラムの中のプログラムでの `CHAIN`。ヘッダに `RETURNING` のある対象は、その形がまだでないからではなく、ヘッダのページが禁じているので拒否されます。

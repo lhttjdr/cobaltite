@@ -6667,7 +6667,8 @@ end class K.
 --- told
 not supported yet: setting the address of B, as it redefines A, and the parameter B of the method has the same storage
 === calls-1928-mf SET ADDRESS OF B and then of D in a method without a parameter (HRLHLHPDF40K HRLHLHPDFC03)
---- status 0 dialect MF compiled yes java yes
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: records of the LINKAGE SECTION which are not parameters and get an address, which each call of Micro Focus unlinks without STICKY-LINKAGE
 $set ooctrl(+w)
 identification division.
 program-id. M.
@@ -6765,7 +6766,7 @@ end class K.
 --- told
 not supported: D, as it does not have storage of its own, nor is it a parameter
 === calls-1923-mf-first SET ADDRESS OF A, a parameter of a method, and B follows (HRLHLHPDF40K HRLHLHPDFC03)
---- status 0 dialect MF compiled yes java yes
+--- status 0 dialect MF compiled yes java wrong
 $set ooctrl(+w)
 identification division.
 program-id. M.
@@ -6815,7 +6816,7 @@ A=7
 A=42
 B=42
 === calls-1923-mf-both SET ADDRESS OF A, a parameter of a method, and of B, which redefines it (HRLHLHPDF40K HRLHLHPDFC03)
---- status 0 dialect MF compiled yes java yes
+--- status 0 dialect MF compiled yes java wrong
 $set ooctrl(+w)
 identification division.
 program-id. M.
@@ -6867,8 +6868,7 @@ A=7
 A=43
 B=43
 === calls-1927-a-mf SET ADDRESS OF A, which the parameter B of a method redefines, runs as before (HRLHLHPDF40K HRLHLHPDFC03)
---- status 0 dialect MF compiled yes java no
---- not yet not supported in Java: a method with a parameter which redefines a record whose address is set, as Java has one storage for both
+--- status 0 dialect MF compiled yes java wrong
 $set ooctrl(+w)
 identification division.
 program-id. M.
@@ -7871,8 +7871,9 @@ end program S.
 --- out
 MNOP
 abcd
-=== calls-1811-method a method with a record of LINKAGE at an item of its own LOCAL-STORAGE (HRCDRHCDIR6S HRLHLHPDF804)
---- status 0 dialect MF compiled yes java yes
+=== calls-1938-mf a method with a record of LINKAGE at an item of its own LOCAL-STORAGE (HRCDRHCDIR6S HRLHLHPDF804)
+--- status 0 dialect MF compiled yes java no
+--- not yet not supported in Java: records of the LINKAGE SECTION which are not parameters and get an address, which each call of Micro Focus unlinks without STICKY-LINKAGE
 $set ooctrl(+w)
 identification division.
 program-id. M.
@@ -7916,8 +7917,9 @@ end class K.
 --- out
 wxyz
 wxyz
-=== calls-1811-method-gone an address of the LOCAL-STORAGE of a method is gone after it (HRLHLHPDF804)
---- status 3 dialect MF compiled yes java yes
+=== calls-1938-gone-mf an address of the LOCAL-STORAGE of a method is gone after it (HRLHLHPDF804)
+--- status 3 dialect MF compiled yes java no
+--- not yet not supported in Java: records of the LINKAGE SECTION which are not parameters and get an address, which each call of Micro Focus unlinks without STICKY-LINKAGE
 $set ooctrl(+w)
 identification division.
 program-id. M.
@@ -7975,3 +7977,50 @@ end class K.
 wxyz
 --- told
 L is used, but its address is not that of any storage, or of storage which is gone
+=== calls-1937-mf A method of STICKY-LINKAGE"1" where B and D redefine A: the address of D is only read, and B is used (HRLHLHPDF40K HRCDRHCDIR6S)
+--- status 0 dialect MF compiled yes java yes
+$set ooctrl(+w) sticky-linkage"1"
+identification division.
+program-id. M.
+environment division.
+configuration section.
+class-control.
+ K is class "K".
+data division.
+working-storage section.
+01 o object reference.
+01 v pic s9(9) binary value 7.
+procedure division.
+invoke K "new" returning o
+invoke o "m1" using by value v
+goback.
+end program M.
+identification division.
+class-id. K inherits from Base.
+environment division.
+configuration section.
+class-control.
+ K is class "K"
+ Base is class "base".
+identification division.
+object.
+procedure division.
+identification division.
+method-id. "m1".
+data division.
+linkage section.
+01 a pic s9(9) binary.
+01 b redefines a pic s9(9) binary.
+01 d redefines a pic s9(9) binary.
+procedure division using by value b.
+display "in"
+if address of d = null display "null" end-if
+if b = 7 display "B=7" end-if
+goback.
+end method "m1".
+end object.
+end class K.
+--- out
+in
+null
+B=7

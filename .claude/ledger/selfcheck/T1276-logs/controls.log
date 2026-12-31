@@ -1,117 +1,9 @@
 pool-run: took i-04903a733a23e9725 (3 other runs there)
 pool-run: t1276-mut starts from the build of none
 #### MUT=none
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 12 filtered out; finished in 20.20s
-#### MUT=own
-1 of 38 cases differ:
-shs-190-param the record area of a file beside a parameter which is shorter, by a rule file with spaces for data without a VALUE (ours: the rule is not for the 
-run: Some(32)
-compiled: Some(32)
-test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 12 filtered out; finished in 13.24s
-error: test failed, to rerun pass `-p cobaltite-cli --test call_cases`
-error: 1 target failed:
-#### MUT=file
-1 of 38 cases differ:
-shs-190-param the record area of a file beside a parameter which is shorter, by a rule file with spaces for data without a VALUE (ours: the rule is not for the 
-run: Some(0)
-compiled: Some(0)
-java: Some(0)
-test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 12 filtered out; finished in 12.84s
-error: test failed, to rerun pass `-p cobaltite-cli --test call_cases`
-error: 1 target failed:
-#### MUT=redefines
-1 of 38 cases differ:
-shs-181-three a subscript of an item can reach behind the first of three descriptions (HRCDRHCDIR2L (VC 11.0 ja); HRCDRHCDIR1H and HRCDRHCDIR1I (VC 11.0 ja))
-run: Some(0)
-compiled: Some(0)
-java: Some(0)
-test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 12 filtered out; finished in 12.74s
-error: test failed, to rerun pass `-p cobaltite-cli --test call_cases`
-error: 1 target failed:
-#### MUT=reached
-6 of 38 cases differ:
-shs-181-mf a subscript of an item can reach behind the first description (HRCDRHCDIR2L (VC 11.0 ja); HRCDRHCDIR1H and HRCDRHCDIR1I (VC 11.0 ja))
-run: Some(0)
-compiled: Some(0)
-java: Some(0)
-shs-181-three a subscript of an item can reach behind the first of three descriptions (HRCDRHCDIR2L (VC 11.0 ja); HRCDRHCDIR1H and HRCDRHCDIR1I (VC 11.0 ja))
-run: Some(0)
-compiled: Some(0)
-java: Some(0)
-shs-182-add a sum of literals is no literal (HRCDRHCDIR2L (VC 11.0 ja); HRCDRHCDIR1I (VC 11.0 ja))
-run: Some(0)
-compiled: Some(0)
-java: Some(0)
-shs-183-mf a table with OCCURS DEPENDING ON, whose subscript reaches as any (HRCDRHCDIR2L (VC 11.0 ja); HRCDRHCDIR1H and HRCDRHCDIR1I (VC 11.0 ja))
-run: Some(0)
-compiled: Some(0)
-java: Some(0)
-shs-189-mf a subscript in the program inside reaches a record of the one around it (HRCDRHCDIR2L (VC 11.0 ja); HRCDRHCDIR1H and HRCDRHCDIR1I (VC 11.0 ja))
-run: Some(0)
-compiled: Some(0)
-java: Some(0)
-shs-189-own a subscript in the program inside reaches a record of its own, not that of the one around it (HRCDRHCDIR2L (VC 11.0 ja); HRCDRHCDIR1H and HRCDRHCDIR
-run: Some(0)
-compiled: Some(0)
-java: Some(0)
-test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 12 filtered out; finished in 15.11s
-error: test failed, to rerun pass `-p cobaltite-cli --test call_cases`
-error: 1 target failed:
-#### MUT=given
-1 of 38 cases differ:
-shs-186-rm the bytes of a VALUE behind the first description stay (ours: run.data-without-value of RM/COBOL)
-run: Some(0)
-compiled: Some(0)
-test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 12 filtered out; finished in 15.11s
-error: test failed, to rerun pass `-p cobaltite-cli --test call_cases`
-error: 1 target failed:
-#### MUT=owner
-1 of 38 cases differ:
-shs-189-own a subscript in the program inside reaches a record of its own, not that of the one around it (HRCDRHCDIR2L (VC 11.0 ja); HRCDRHCDIR1H and HRCDRHCDIR
-run: Some(0)
-compiled: Some(0)
-java: Some(0)
-test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 12 filtered out; finished in 11.77s
-error: test failed, to rerun pass `-p cobaltite-cli --test call_cases`
-error: 1 target failed:
-#### MUT=inner
-1 of 38 cases differ:
-shs-189-mf a subscript in the program inside reaches a record of the one around it (HRCDRHCDIR2L (VC 11.0 ja); HRCDRHCDIR1H and HRCDRHCDIR1I (VC 11.0 ja))
-run: Some(0)
-compiled: Some(0)
-java: Some(0)
-test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 12 filtered out; finished in 12.38s
-error: test failed, to rerun pass `-p cobaltite-cli --test call_cases`
-error: 1 target failed:
-#### MUT=literal
-3 of 38 cases differ:
-shs-181-debug such a subscript in a section with USE FOR DEBUGGING alone (HRCDRHCDIR2L (VC 11.0 ja); HRCDRHCDIR1H and HRCDRHCDIR1I (VC 11.0 ja))
-run: Some(0)
-compiled: Some(0)
-java: Some(0)
-shs-182-lit a literal reaches nothing (HRCDRHCDIR2L (VC 11.0 ja); HRCDRHCDIR1I (VC 11.0 ja))
-run: Some(0)
-compiled: Some(0)
-java: Some(0)
-shs-182-const a constant of level 78 is a literal (HRCDRHCDIR2L (VC 11.0 ja); HRCDRHCDIR1I (VC 11.0 ja))
-run: Some(0)
-compiled: Some(0)
-java: Some(0)
-test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 12 filtered out; finished in 14.53s
-error: test failed, to rerun pass `-p cobaltite-cli --test call_cases`
-error: 1 target failed:
-#### MUT=debug
-1 of 38 cases differ:
-shs-181-debug such a subscript in a section with USE FOR DEBUGGING alone (HRCDRHCDIR2L (VC 11.0 ja); HRCDRHCDIR1H and HRCDRHCDIR1I (VC 11.0 ja))
-run: Some(0)
-compiled: Some(0)
-test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 12 filtered out; finished in 16.91s
-error: test failed, to rerun pass `-p cobaltite-cli --test call_cases`
-error: 1 target failed:
-#### MUT=copy
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 12 filtered out; finished in 15.58s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 12 filtered out; finished in 23.42s
 #### MUT=gc
-4 of 38 cases differ:
+4 of 49 cases differ:
 shs-178-gcmf behind the first description (cobc 3.2 -std=mf)
 run: Some(0)
 compiled: Some(0)
@@ -128,7 +20,197 @@ shs-184-gcmf NOBOUND of Micro Focus is not for GnuCOBOL (cobc 3.2 -std=mf)
 run: Some(0)
 compiled: Some(0)
 java: Some(0)
-test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 12 filtered out; finished in 12.07s
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 12 filtered out; finished in 13.48s
+error: test failed, to rerun pass `-p cobaltite-cli --test call_cases`
+error: 1 target failed:
+#### MUT=first
+32 of 49 cases differ:
+shs-150-mf level 01, without REDEFINES longer in the storage of a VALUE (HRLHLHPDF40R (ED 2.1 en))
+run: Some(0)
+compiled: Some(0)
+java: Some(0)
+shs-172-mf behind the first description with DEFAULTBYTE"64" (HRCDRHCDIR2L (VC 11.0 ja))
+run: Some(0)
+compiled: Some(0)
+java: Some(0)
+shs-173-mf behind the first description with DEFAULTBYTE"65" (HRCDRHCDIR2L (VC 11.0 ja))
+run: Some(0)
+compiled: Some(0)
+java: Some(0)
+shs-173-bytype INIT-BY-TYPE leaves redefinitions to DEFAULTBYTE (HRCDRHCDIR2L (VC 11.0 ja); GUID-FC6FFD2F)
+run: Some(0)
+compiled: Some(0)
+java: Some(0)
+shs-174-mf behind the first description at level 77 (HRCDRHCDIR2L (VC 11.0 ja))
+run: Some(0)
+compiled: Some(0)
+java: Some(0)
+shs-175-mf behind a group which is the first description (HRCDRHCDIR2L (VC 11.0 ja))
+run: Some(0)
+compiled: Some(0)
+java: Some(0)
+shs-175-local the LOCAL-STORAGE SECTION, each call anew (HRCDRHCDIR2L (VC 11.0 ja))
+run: Some(0)
+compiled: Some(0)
+java: Some(0)
+shs-177-rm behind the first description (ours: run.data-without-value of RM/COBOL)
+run: Some(0)
+compiled: Some(0)
+shs-181-mf a subscript of an item can lead behind the first description: the byte is the same (HRCDRHCDIR2L (VC 11.0 ja); HRCDRHCDIR1H and HRCDRHCDIR1I (VC 11.0
+run: Some(0)
+compiled: Some(0)
+java: Some(0)
+shs-181-three the same with three descriptions (HRCDRHCDIR2L (VC 11.0 ja); HRCDRHCDIR1H and HRCDRHCDIR1I (VC 11.0 ja))
+run: Some(0)
+compiled: Some(0)
+java: Some(0)
+shs-181-screen the same with the subscript in DISPLAY and ACCEPT at a place of the screen alone (HRCDRHCDIR2L (VC 11.0 ja); HRCDRHCDIR1I (VC 11.0 ja))
+run: Some(0)
+compiled: Some(0)
+shs-182-lit the same with a literal (HRCDRHCDIR2L (VC 11.0 ja); HRCDRHCDIR1I (VC 11.0 ja))
+run: Some(0)
+compiled: Some(0)
+java: Some(0)
+shs-182-const the same with a constant of level 78 (HRCDRHCDIR2L (VC 11.0 ja); HRCDRHCDIR1I (VC 11.0 ja))
+run: Some(0)
+compiled: Some(0)
+java: Some(0)
+shs-182-add the same with a sum of literals (HRCDRHCDIR2L (VC 11.0 ja); HRCDRHCDIR1I (VC 11.0 ja))
+run: Some(0)
+compiled: Some(0)
+java: Some(0)
+shs-183-mf a table with OCCURS DEPENDING ON (HRCDRHCDIR2L (VC 11.0 ja); HRCDRHCDIR1H and HRCDRHCDIR1I (VC 11.0 ja))
+run: Some(0)
+compiled: Some(0)
+java: Some(0)
+shs-183-slides a table which slides behind one with OCCURS DEPENDING ON (HRCDRHCDIR2L (VC 11.0 ja); HRCDRHCDIR1H and HRCDRHCDIR1I (VC 11.0 ja))
+run: Some(0)
+compiled: Some(0)
+shs-185-txt characters behind the first description (HRCDRHCDIR2L (VC 11.0 ja))
+run: Some(0)
+compiled: Some(0)
+java: Some(0)
+shs-185-ptr a pointer behind the first description is as one without REDEFINES (HRCDRHCDIR2L (VC 11.0 ja))
+run: Some(0)
+compiled: Some(0)
+java: Some(0)
+shs-185-comp6 COMP-6"1": the null byte before an item behind the first description (HRCDRHCDIR2L (VC 11.0 ja); HRCDRHCDIR21 (VC 11.0 ja); compatibility-guide-32
+run: Some(0)
+compiled: Some(0)
+java: Some(0)
+shs-186-rm the bytes of a VALUE behind the first description stay (ours: run.data-without-value of RM/COBOL)
+run: Some(0)
+compiled: Some(0)
+shs-186-acu ACU takes a VALUE there: the bits stay, and the others of the byte are those of DEFAULTBYTE (HRCDRHCDIR2L (VC 11.0 ja); HRLHLHPDF40Q (ED 2.1 en))
+run: Some(0)
+shs-186-class the same in the data of a class (HRCDRHCDIR2L (VC 11.0 ja); HRLHLHPDF40Q (ED 2.1 en))
+run: Some(0)
+shs-187-mf a table whose subscripts are checked (HRCDRHCDIR2L (VC 11.0 ja))
+run: Some(0)
+compiled: Some(0)
+java: Some(0)
+shs-188-mf a GLOBAL record, also in the program inside (HRCDRHCDIR2L (VC 11.0 ja))
+run: Some(0)
+compiled: Some(0)
+java: Some(0)
+shs-188-called a record of a program which is called (HRCDRHCDIR2L (VC 11.0 ja))
+run: Some(0)
+compiled: Some(0)
+java: Some(0)
+shs-188-initial a record of a program with INITIAL (HRCDRHCDIR2L (VC 11.0 ja))
+run: Some(0)
+compiled: Some(0)
+java: Some(0)
+shs-188-cancel a record of a program after CANCEL (HRCDRHCDIR2L (VC 11.0 ja))
+run: Some(0)
+compiled: Some(0)
+java: Some(0)
+shs-188-object the data of an object (HRCDRHCDIR2L (VC 11.0 ja))
+run: Some(0)
+compiled: Some(0)
+java: Some(0)
+shs-188-method the WORKING-STORAGE and the LOCAL-STORAGE of a method (HRCDRHCDIR2L (VC 11.0 ja))
+run: Some(0)
+compiled: Some(0)
+java: Some(0)
+shs-188-function the WORKING-STORAGE of a function of the user (HRCDRHCDIR2L (VC 11.0 ja))
+run: Some(0)
+compiled: Some(0)
+shs-189-mf the subscript is in the program inside (HRCDRHCDIR2L (VC 11.0 ja); HRCDRHCDIR1H and HRCDRHCDIR1I (VC 11.0 ja))
+run: Some(0)
+compiled: Some(0)
+java: Some(0)
+shs-189-own the program inside has a record of its own (HRCDRHCDIR2L (VC 11.0 ja); HRCDRHCDIR1H and HRCDRHCDIR1I (VC 11.0 ja))
+run: Some(0)
+compiled: Some(0)
+java: Some(0)
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 12 filtered out; finished in 11.81s
+error: test failed, to rerun pass `-p cobaltite-cli --test call_cases`
+error: 1 target failed:
+#### MUT=null
+2 of 49 cases differ:
+shs-185-comp6 COMP-6"1": the null byte before an item behind the first description (HRCDRHCDIR2L (VC 11.0 ja); HRCDRHCDIR21 (VC 11.0 ja); compatibility-guide-32
+run: Some(0)
+compiled: Some(0)
+java: Some(0)
+shs-185-comp6in COMP-6"1": the same in a group, and none in the bytes of the first description (HRCDRHCDIR2L (VC 11.0 ja); HRCDRHCDIR21 (VC 11.0 ja); compatibil
+run: Some(0)
+compiled: Some(0)
+java: Some(0)
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 12 filtered out; finished in 13.83s
+error: test failed, to rerun pass `-p cobaltite-cli --test call_cases`
+error: 1 target failed:
+#### MUT=cover
+1 of 49 cases differ:
+shs-185-comp6in COMP-6"1": the same in a group, and none in the bytes of the first description (HRCDRHCDIR2L (VC 11.0 ja); HRCDRHCDIR21 (VC 11.0 ja); compatibil
+run: Some(0)
+compiled: Some(0)
+java: Some(0)
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 12 filtered out; finished in 11.82s
+error: test failed, to rerun pass `-p cobaltite-cli --test call_cases`
+error: 1 target failed:
+#### MUT=own
+3 of 49 cases differ:
+shs-150-param-called a parameter which a longer item redefines has the bytes of the caller (HRCDRHCDIR2L (VC 11.0 ja))
+run: Some(32)
+compiled: Some(32)
+shs-188-external an EXTERNAL record which a longer one redefines (HRCDRHCDIR2L (VC 11.0 ja); HRLHLHPDF409 (ED 2.1 en))
+run: Some(32)
+compiled: Some(32)
+shs-190-param the record area of a file beside a parameter which is shorter, by a rule file with spaces for data without a VALUE (ours: the rule is not for the 
+run: Some(32)
+compiled: Some(32)
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 12 filtered out; finished in 12.58s
+error: test failed, to rerun pass `-p cobaltite-cli --test call_cases`
+error: 1 target failed:
+#### MUT=file
+1 of 49 cases differ:
+shs-190-param the record area of a file beside a parameter which is shorter, by a rule file with spaces for data without a VALUE (ours: the rule is not for the 
+run: Some(0)
+compiled: Some(0)
+java: Some(0)
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 12 filtered out; finished in 11.31s
+error: test failed, to rerun pass `-p cobaltite-cli --test call_cases`
+error: 1 target failed:
+#### MUT=redefines
+4 of 49 cases differ:
+shs-178-gcmf behind the first description (cobc 3.2 -std=mf)
+run: Some(0)
+compiled: Some(0)
+java: Some(0)
+shs-179-gcacu behind the first description (cobc 3.2 -std=acu)
+run: Some(0)
+compiled: Some(0)
+java: Some(0)
+shs-180-gcrm behind the first description (cobc 3.2 -std=rm)
+run: Some(0)
+compiled: Some(0)
+java: Some(0)
+shs-184-gcmf NOBOUND of Micro Focus is not for GnuCOBOL (cobc 3.2 -std=mf)
+run: Some(0)
+compiled: Some(0)
+java: Some(0)
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 12 filtered out; finished in 8.19s
 error: test failed, to rerun pass `-p cobaltite-cli --test call_cases`
 error: 1 target failed:
 pool-run: sccache: Compile requests 177 Cache hits 130 Cache misses 5 Non-cacheable calls 36 

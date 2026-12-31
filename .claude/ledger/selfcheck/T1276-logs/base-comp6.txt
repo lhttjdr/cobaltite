@@ -1,0 +1,2 @@
+shs-185-comp6in: What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names|spaces|other|spaces
+shs-185-comp6: What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names|other|null|other|00000000000007

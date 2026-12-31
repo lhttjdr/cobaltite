@@ -42,18 +42,8 @@ pub enum InSource {
     Initial(Option<&'static str>),
     /// The same by the word "最初の行".
     FirstLine(Option<&'static str>),
-    /// Not in the source, and why.
-    Never(&'static str),
-}
-
-impl InSource {
-    /// Why it cannot be in the source at all.
-    pub fn never(self) -> Option<&'static str> {
-        match self {
-            InSource::Never(why) => Some(why),
-            _ => None,
-        }
-    }
+    /// Not in the source, by "不可", "なし" or "No" on its page; with what the page says, where the usual text does not.
+    Never(Option<&'static str>),
 }
 
 /// What a form of a directive does.
@@ -89,6 +79,8 @@ pub enum SettingValue {
 struct Which {
     /// The form with NO before the name.
     no: bool,
+    /// No argument, in parentheses: told from a plain form (`LIST()` against `LIST`).
+    empty_parens: bool,
     kind: Kind,
 }
 
@@ -107,8 +99,8 @@ enum Kind {
 
 impl Which {
     /// Whether a directive written with `name` and these arguments is this form; `is_no` tells whether `name` is the form
-    /// with NO of the directive.
-    fn matches(&self, is_no: bool, arguments: &[String]) -> bool {
+    /// with NO of the directive, and `parenthesized` whether its arguments are in parentheses.
+    fn matches(&self, is_no: bool, arguments: &[String], parenthesized: bool) -> bool {
         if self.no != is_no {
             return false;
         }
@@ -119,7 +111,7 @@ impl Which {
         match &self.kind {
             Kind::Values(values) => argument.is_some_and(|a| values.contains(&a)),
             Kind::OtherThan(values) => argument.is_some_and(|a| !values.contains(&a)),
-            Kind::Plain => arguments.is_empty(),
+            Kind::Plain => arguments.is_empty() && (!self.empty_parens || parenthesized),
             Kind::NoValue => argument.is_none(),
             Kind::Any => true,
         }
@@ -131,6 +123,8 @@ struct Form {
     which: Which,
     state: Since<State>,
     says_state: bool,
+    /// Where in a source this form can be, where its place differs from that of the directive.
+    in_source: Option<InSource>,
     /// What the form does, where the file says it; by release where that differs. `None`: the file does not say (the form
     /// is there only to tell its presence).
     outcome: Since<Option<Outcome>>,
@@ -258,10 +252,12 @@ impl Directives {
         Some(if let State::Missing(why) = state { *why } else { None })
     }
 
-    /// Where this file, of a user, says that a directive can be in a source.
-    pub(crate) fn says_place(&self, name: &str, release: &str) -> Option<InSource> {
-        let (d, _) = self.find(name)?;
-        d.in_source.later_at(self.vendor, release).or(d.says_place.then_some(&d.in_source.first)).copied()
+    /// Where this file, of a user, says that a directive, written with these arguments, can be in a source: what it says of the
+    /// first form which matches, else what it says of the directive.
+    pub(crate) fn says_place(&self, name: &str, arguments: &[String], parenthesized: bool, release: &str) -> Option<InSource> {
+        let (d, is_no) = self.find(name)?;
+        let of_form = d.forms.iter().find(|f| f.which.matches(is_no, arguments, parenthesized)).and_then(|f| f.in_source);
+        of_form.or_else(|| d.in_source.later_at(self.vendor, release).or(d.says_place.then_some(&d.in_source.first)).copied())
     }
 
     /// The name of a directive as its page writes it, and the line where the file has it.
@@ -320,6 +316,16 @@ impl Directives {
         self.find(name).map_or(InSource::BeforeProgram, |(d, _)| *d.in_source.at(self.vendor, release))
     }
 
+    /// Where in a source a directive, written with these arguments, can be: the place of the first form which matches, where it
+    /// has one, else that of the directive.
+    pub fn place_of(&self, name: &str, arguments: &[String], parenthesized: bool, release: &str) -> InSource {
+        let Some((directive, is_no)) = self.find(name) else { return InSource::BeforeProgram };
+        if let Some(place) = directive.forms.iter().find(|f| f.which.matches(is_no, arguments, parenthesized)).and_then(|f| f.in_source) {
+            return place;
+        }
+        *directive.in_source.at(self.vendor, release)
+    }
+
     /// The form of a directive which holds if none is given, as in a program: `NOFASTINIT`, `SOURCE-ENCODING"OEM"`. `None`
     /// where the file does not say it.
     pub fn default_form(&self, name: &str, release: &str) -> Option<&'static str> {
@@ -335,7 +341,8 @@ impl Directives {
                 match &form.which.kind {
                     Kind::Values(values) | Kind::OtherThan(values) => all.extend(values.iter().map(|v| format!("{}\"{v}\"", d.bare))),
                     Kind::Plain | Kind::NoValue | Kind::Any => {
-                        all.push(if form.which.no { format!("NO{}", d.bare) } else { d.bare.clone() });
+                        let name = if form.which.no { format!("NO{}", d.bare) } else { d.bare.clone() };
+                        all.push(if form.which.empty_parens { format!("{name}()") } else { name });
                     }
                 }
             }
@@ -349,10 +356,10 @@ impl Directives {
 
     /// What this directive, written with `name` and these arguments, does at `release`: the first form of the directive
     /// which matches it and says what it does there; `None` where the file does not say.
-    pub fn outcome(&self, name: &str, arguments: &[String], release: &str) -> Option<&Outcome> {
+    pub fn outcome(&self, name: &str, arguments: &[String], parenthesized: bool, release: &str) -> Option<&Outcome> {
         let (directive, is_no) = self.find(name)?;
         directive.forms.iter().find_map(|f| {
-            if !f.which.matches(is_no, arguments) {
+            if !f.which.matches(is_no, arguments, parenthesized) {
                 return None;
             }
             f.outcome.at(self.vendor, release).as_ref()
@@ -574,10 +581,10 @@ fn directive(all: &Directives, used: &mut Vec<&'static str>, name: &str, item: &
         let list = item.as_array_of_tables().ok_or_else(|| (format!("form of {name} must be [[{name}.form]]"), item.span()))?;
         for own in list.iter() {
             let of = format!("a form of {name}");
-            let form = form(all, used, own, &of).map_err(|(message, span)| (message, span.or(own.span())))?;
+            let form = form(all, used, own, &of, page).map_err(|(message, span)| (message, span.or(own.span())))?;
             // One which two forms name would be that of the first, whatever the second says.
             let twice = |a: &Which, b: &Which| {
-                if a.no != b.no {
+                if a.no != b.no || a.empty_parens != b.empty_parens {
                     return false;
                 }
                 match (&a.kind, &b.kind) {
@@ -599,8 +606,8 @@ fn directive(all: &Directives, used: &mut Vec<&'static str>, name: &str, item: &
 /// The keys of an outcome of a form.
 const OUTCOME_KEYS: &[&str] = &["nothing", "refused", "outside-only", "unsettled", "rules", "setting", "code"];
 
-fn form(all: &Directives, used: &mut Vec<&'static str>, own: &dyn TableLike, of: &str) -> Result<Form, Problem> {
-    let mut keys: Vec<&str> = vec!["value", "other-than", "no", "plain", "no-value", "any", "has", "point", "why", "since"];
+fn form(all: &Directives, used: &mut Vec<&'static str>, own: &dyn TableLike, of: &str, page: Option<&str>) -> Result<Form, Problem> {
+    let mut keys: Vec<&str> = vec!["value", "other-than", "no", "plain", "no-value", "any", "empty-parens", "set", "set-why", "has", "point", "why", "since"];
     keys.extend(OUTCOME_KEYS.iter().copied());
     keys.push("open");
     keys.push("unsettled-why");
@@ -623,19 +630,23 @@ fn form(all: &Directives, used: &mut Vec<&'static str>, own: &dyn TableLike, of:
         Some(item) if item.as_bool() == Some(true) => true,
         Some(item) => return Err((format!("no of {of} can only be true"), item.span())),
     };
-    let kind = match (own.get("value"), own.get("other-than"), own.get("plain"), own.get("no-value"), own.get("any")) {
-        (Some(item), None, None, None, None) => Kind::Values(values("value", item)?),
-        (None, Some(item), None, None, None) => Kind::OtherThan(values("other-than", item)?),
-        (None, None, Some(item), None, None) if item.as_bool() == Some(true) => Kind::Plain,
-        (None, None, None, Some(item), None) if item.as_bool() == Some(true) => Kind::NoValue,
-        (None, None, None, None, Some(item)) if item.as_bool() == Some(true) => Kind::Any,
-        (None, None, Some(item), None, None) | (None, None, None, Some(item), None) | (None, None, None, None, Some(item)) => {
+    let kind = match (own.get("value"), own.get("other-than"), own.get("plain"), own.get("no-value"), own.get("any"), own.get("empty-parens")) {
+        (Some(item), None, None, None, None, None) => Kind::Values(values("value", item)?),
+        (None, Some(item), None, None, None, None) => Kind::OtherThan(values("other-than", item)?),
+        (None, None, Some(item), None, None, None) if item.as_bool() == Some(true) => Kind::Plain,
+        (None, None, None, Some(item), None, None) if item.as_bool() == Some(true) => Kind::NoValue,
+        (None, None, None, None, Some(item), None) if item.as_bool() == Some(true) => Kind::Any,
+        (None, None, None, None, None, Some(item)) if item.as_bool() == Some(true) => Kind::Plain,
+        (None, None, Some(item), None, None, None) | (None, None, None, Some(item), None, None) | (None, None, None, None, Some(item), None) => {
             return Err((format!("plain, no-value and any of {of} can only be true"), item.span()))
         }
-        (None, None, None, None, None) if no => Kind::NoValue,
-        _ => return Err((format!("{of} must have one of value, other-than, plain, no-value and any"), None)),
+        (None, None, None, None, None, Some(item)) => return Err((format!("empty-parens of {of} can only be true"), item.span())),
+        (None, None, None, None, None, None) if no => Kind::NoValue,
+        _ => return Err((format!("{of} must have one of value, other-than, plain, empty-parens, no-value and any"), None)),
     };
-    let which = Which { no, kind };
+    let empty_parens = own.get("empty-parens").is_some();
+    let which = Which { no, empty_parens, kind };
+    let in_source = place(all, used, own, of, page)?;
     let first = state(all, used, own, of)?.unwrap_or(State::There);
     let first_outcome = outcome_of(own, of)?;
     let entries = later(all.vendor, own, of, |item, of| {
@@ -667,7 +678,7 @@ fn form(all: &Directives, used: &mut Vec<&'static str>, own: &dyn TableLike, of:
     if std::iter::once(&state.first).chain(state.later.iter().map(|(_, s)| s)).any(|s| *s == State::Missing(None)) {
         return Err((format!("{of} must say why where it is missing"), None));
     }
-    Ok(Form { which, state, says_state: own.get("has").is_some(), outcome: Since { first: first_outcome, later: outcome_later } })
+    Ok(Form { which, state, says_state: own.get("has").is_some(), in_source, outcome: Since { first: first_outcome, later: outcome_later } })
 }
 
 /// What a form, or a `since` of one, says that it does: `None` where it has no outcome key.
@@ -829,11 +840,10 @@ fn place(all: &Directives, used: &mut Vec<&'static str>, own: &dyn TableLike, of
         (Some("any"), None) => InSource::Anywhere,
         (Some("before-program"), None) => InSource::BeforeProgram,
         // The usual text names the page.
-        (Some("initial" | "first-line"), None) if page.is_none() => return Err((format!("{of} needs a page or a set-why for its set"), item.span())),
+        (Some("initial" | "first-line" | "never"), None) if page.is_none() => return Err((format!("{of} needs a page or a set-why for its set"), item.span())),
         (Some("initial"), text) => InSource::Initial(text),
         (Some("first-line"), text) => InSource::FirstLine(text),
-        (Some("never"), Some(text)) => InSource::Never(text),
-        (Some("never"), None) => return Err((format!("{of} must have a set-why for its set"), item.span())),
+        (Some("never"), text) => InSource::Never(text),
         _ => return Err((format!("set of {of} must be any, initial, first-line, before-program or never"), item.span())),
     };
     Ok(Some(place))

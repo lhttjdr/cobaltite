@@ -175,9 +175,16 @@ pub(crate) fn missing(node: &Tree) -> Error {
     Error { position, text: format!("something is missing here: {what} ({how})") }
 }
 
-/// An error for each place of a program where something is missing.
+/// An error for each place of a program where something is missing. For a debugging line which was read wrongly that is what is wrong with
+/// it, and not the clause ([`misread_line`]).
 pub(crate) fn errors_of_gaps(p: &cobaltite_semantics::Program) -> Vec<Error> {
-    p.gaps.iter().map(|g| missing(g)).collect()
+    let is_of_line = |g: &Rc<Tree>| p.debugging.as_ref().is_some_and(|m| Rc::ptr_eq(&m.node, g));
+    misread_line(p).into_iter().chain(p.gaps.iter().filter(|g| !is_of_line(g)).map(|g| missing(g))).collect()
+}
+
+/// A debugging line which was read as a comment or as text, and is the other one: nothing is executed (design/debugging-lines.md, W1 to W4).
+pub(crate) fn misread_line(p: &cobaltite_semantics::Program) -> Option<Error> {
+    p.debugging.as_ref().map(|m| Error { position: position_of(m.line.start()), text: format!("not supported: {}", m.text()) })
 }
 
 /// A tree which the grammar does not give, which the code has a case for only because the island parser might make an odd

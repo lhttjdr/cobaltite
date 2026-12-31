@@ -159,6 +159,9 @@ pub(crate) struct Lowerer<'a> {
     /// [`Self::based`] they are in, and the name of the pointer (see `pointers.rs`).
     pub(crate) dereferenced: HashMap<*const Tree, (usize, Rc<Tree>)>,
     pub uses_pointers: Cell<bool>,
+    /// [MF] The kind of switches which the statements of the program use, and the first name of one, see `Lowerer::switch_kind`.
+    #[allow(clippy::type_complexity)]
+    pub(crate) switches: std::cell::RefCell<Option<((bool, bool), Rc<Tree>)>>,
     /// See [`Program::holds_host_variables`].
     pub holds_host_variables: Cell<bool>,
     /// See [`Program::numbers_of_records`].
@@ -326,6 +329,8 @@ pub(crate) struct Lowerer<'a> {
     pub(crate) turn: Option<crate::when::Turn>,
     /// What the MOVE which is lowered sends, if it is kept, and the items of all which were, by the addresses of their bytes: `held.rs`.
     pub(crate) sender: Option<crate::held::Sender>,
+    /// The COMP-5 item behind each packed number of TRUNC"ACU", by the address of that (`cut_numbers`).
+    pub(crate) cut_receivers: HashMap<usize, Place>,
     pub(crate) sender_items: Vec<(usize, Place)>,
     /// What the INITIALIZE which was lowered last has held, for the sections of USE FOR DEBUGGING behind it.
     pub(crate) now_held: Option<crate::held::NowHeld>,
@@ -710,6 +715,7 @@ fn program<'a>(
         based: Vec::new(),
         dereferenced: HashMap::new(),
         uses_pointers: Cell::new(false),
+        switches: std::cell::RefCell::new(None),
         holds_host_variables: Cell::new(false),
         numbers_of_records: Default::default(),
         closing_exits: Vec::new(),
@@ -787,6 +793,7 @@ fn program<'a>(
         shared_at: None,
         turn: None,
         sender: None,
+        cut_receivers: HashMap::new(),
         sender_items: Vec::new(),
         now_held: None,
         argument_copies: Vec::new(),
@@ -1098,11 +1105,14 @@ fn program<'a>(
         })
         .collect();
     l.keeps_numbers_of_based();
+    // Without a use of a switch it does not matter which kind the program has.
+    let (own_switches, iso_switches) = l.switches.borrow().as_ref().map_or((p.settings.own_switches, p.settings.iso_switches), |(kind, _)| *kind);
     let mut program = Program {
         called_names: l.called_names.take(),
         cut_name: matches!(unit, Unit::Program).then(|| cut_name(p)).flatten(),
         name,
         name_in_capitals,
+        file_name: p.file_name.clone(),
         written_name,
         name_without_as,
         parent: p.parent,
@@ -1114,8 +1124,8 @@ fn program<'a>(
         is_recursive,
         calls_statically: p.settings.calls_statically(),
         exit_closes_files: p.settings.rm == Some(false),
-        own_switches: p.settings.own_switches,
-        iso_switches: p.settings.iso_switches,
+        own_switches,
+        iso_switches,
         comp_overflow_undefined: p.settings.comp_overflow_is_undefined(),
         rewrites_lines: rewrites_lines(&l.rules, &p.settings),
         command_line_linkage: p.settings.command_line_linkage,
@@ -2699,6 +2709,23 @@ impl<'a> Lowerer<'a> {
                 Some(Kind::National)
             }
             Kind::Number(n) => {
+                // [GC] PIC X(n) or 9(m) COMP-5 without a sign and decimals: a VALUE of characters or of a figurative constant
+                // puts the bytes of a PIC X as long as the storage, spaces behind (GCX-076).
+                let is_native = self.dialect().unused_half == cobaltite_runtime::UnusedHalf::LeftOut
+                    && n.scale == 0
+                    && !n.signed
+                    && matches!(n.repr, Repr::Native { .. });
+                if is_native && !matches!(literal, Operand::Number(..) | Operand::Figurative(cobaltite_runtime::Figurative::Zero | cobaltite_runtime::Figurative::Space)) {
+                    if let Operand::Text(t) = &literal {
+                        if t.len() > bytes.len() {
+                            return error(clause, "the VALUE is longer than the item");
+                        }
+                    }
+                    if cobaltite_runtime::with_nearest_floats(self.rules.rounds_moved_floats, || move_to(&Kind::Text, &mut bytes, source_of(&literal))).is_err() {
+                        return unsupported(clause);
+                    }
+                    return self.everywhere(id, bytes);
+                }
                 let number = match &literal {
                     Operand::Number(n, _) => *n,
                     Operand::Figurative(cobaltite_runtime::Figurative::Zero) => cobaltite_runtime::Decimal::ZERO,
@@ -3475,9 +3502,13 @@ impl<'a> Lowerer<'a> {
             _ => return no(format!("has USAGE {}", usage())),
         };
         // PIC X(2) COMP-X is a number with 2 bytes, which holds all they hold; DISPLAY shows 4 digits (Number::digits_shown).
+        // For GnuCOBOL (run.comp-5 = "by-bytes") PIC X(n) COMP-5 has the m digits of the table 2, 4, 7, 9, 12, 14, 16, 18.
         if picture.category == Category::Alphanumeric && self.program.is_number(id) {
             return match picture.positions {
-                n @ 1..=16 => Ok(Kind::Number(Number { repr, digits: Number::digits_held(n as usize), scale: 0, signed: false, signs: Signs::Ascii })),
+                n @ 1..=16 => {
+                    let digits = if self.rules.wraps_binaries { Number::digits_held(n as usize) } else { Number::digits_of_alphanumeric(n as usize).unwrap_or(Number::digits_held(n as usize)) };
+                    Ok(Kind::Number(Number { repr, digits, scale: 0, signed: false, signs: Signs::Ascii }))
+                }
                 n => no(format!("is a binary number of {n} bytes")),
             };
         }

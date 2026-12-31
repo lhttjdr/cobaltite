@@ -308,6 +308,13 @@ fn integers() {
 
 /// The whole of a group is changed by MOVE and INITIALIZE only.
 /// What is moved to and from a group is not converted.
+/// [GC] Several literals count as their sum (run.literals-of-add = together): only GnuCOBOL uses the rule.
+#[test]
+fn literals_of_add() {
+    let data = "01 N PIC 9(4) COMP-5.";
+    check(data, "MOVE 5 TO N SUBTRACT 4 3 FROM N DISPLAY N.", "65534\n", "00002\n");
+}
+
 #[test]
 fn moving_groups() {
     let data = "01 G4.\n 05 GA PIC X(4) VALUE '1234'.\n01 G8.\n 05 GB PIC X(8) VALUE 'ABCDEFGH'.\n\
@@ -576,7 +583,7 @@ fn floating_point() {
         assert_eq!(outcome(&source(FLOATS, statements), Dialect::GnuCobol, b""), expected, "{statements}");
     };
     check("DISPLAY F ' ' D ' ' F2 ' ' GD.", "0 0 1.1 1.5\n");
-    check("MOVE 0.1 TO F D DISPLAY F ' ' D MOVE 123456789 TO F D DISPLAY F ' ' D.", "0.1 0.09999999999999999\n1.2345679E+08 123456789\n");
+    check("MOVE 0.1 TO F D DISPLAY F ' ' D MOVE 123456789 TO F D DISPLAY F ' ' D.", "0.1 0.09999999999999999\n1.2345679E+8 123456789\n");
     check("COMPUTE D = 2 / 3 MOVE D TO N I E DISPLAY N I E COMPUTE N ROUNDED = D DISPLAY N.", "+00000.666000     0.66\n+00000.667\n");
     check("MOVE F2 TO D DISPLAY D ADD 1 TO F2 DISPLAY F2 COMPUTE D = D + 0.1 DISPLAY D.", "1.100000023841858\n2.0999999\n1.200000023841858\n");
     check("PERFORM VARYING D FROM 0 BY 0.1 UNTIL D > 0.3 DISPLAY D END-PERFORM.", "0\n0.09999999999999999\n0.2\n0.2999999999999999\n");

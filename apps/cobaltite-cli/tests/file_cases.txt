@@ -27187,6 +27187,2055 @@ close g1
 stop run.
 --- out
 bytes
+=== FILES-1244a from-nummove-a: Micro Focus with HOST-NUMMOVE: WRITE FROM 9(4) with 1a2b to X(6): nothing is written (HRCDRHCDIR8U HRLHLHPDFC0E)
+--- status stops dialect MF run yes compiled yes java yes
+--- args --directives HOST-NUMMOVE
+--- source
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT F ASSIGN TO "f.dat".
+DATA DIVISION.
+FILE SECTION.
+FD F.
+01 R PIC X(6).
+WORKING-STORAGE SECTION.
+01 G.
+03 S PIC 9(4).
+PROCEDURE DIVISION.
+P1.
+OPEN OUTPUT F
+MOVE "1a2b" TO G
+WRITE R FROM S
+CLOSE F
+STOP RUN.
+--- out
+--- told not supported: moving S with HOST-NUMMOVE, as its characters are not a valid number
+--- file f.dat
+=== FILES-1244b from-nummove-b: Micro Focus with HOST-NUMMOVE: WRITE FROM 9(4) with 1a2b to X(6) JUSTIFIED: nothing is written (HRCDRHCDIR8U HRLHLHPDFC0E)
+--- status stops dialect MF run yes compiled yes java yes
+--- args --directives HOST-NUMMOVE
+--- source
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT F ASSIGN TO "f.dat".
+DATA DIVISION.
+FILE SECTION.
+FD F.
+01 R PIC X(6) JUSTIFIED.
+WORKING-STORAGE SECTION.
+01 G.
+03 S PIC 9(4).
+PROCEDURE DIVISION.
+P1.
+OPEN OUTPUT F
+MOVE "1a2b" TO G
+WRITE R FROM S
+CLOSE F
+STOP RUN.
+--- out
+--- told not supported: moving S with HOST-NUMMOVE, as its characters are not a valid number
+--- file f.dat
+=== FILES-1244c from-nummove-c: Micro Focus with HOST-NUMMOVE: WRITE FROM 9(4) with 1a2b to a group: nothing is written (HRCDRHCDIR8U HRLHLHPDFC0E)
+--- status stops dialect MF run yes compiled yes java yes
+--- args --directives HOST-NUMMOVE
+--- source
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT F ASSIGN TO "f.dat".
+DATA DIVISION.
+FILE SECTION.
+FD F.
+01 R.
+03 RA PIC X(6).
+WORKING-STORAGE SECTION.
+01 G.
+03 S PIC 9(4).
+PROCEDURE DIVISION.
+P1.
+OPEN OUTPUT F
+MOVE "1a2b" TO G
+WRITE R FROM S
+CLOSE F
+STOP RUN.
+--- out
+--- told not supported: moving S with HOST-NUMMOVE, as its characters are not a valid number
+--- file f.dat
+=== FILES-1244d from-nummove-d: Micro Focus with HOST-NUMMOVE: WRITE FROM 9(4) with 1a2b to 9(6): nothing is written (HRCDRHCDIR8U HRLHLHPDFC0E)
+--- status stops dialect MF run yes compiled yes java yes
+--- args --directives HOST-NUMMOVE
+--- source
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT F ASSIGN TO "f.dat".
+DATA DIVISION.
+FILE SECTION.
+FD F.
+01 R PIC 9(6).
+WORKING-STORAGE SECTION.
+01 G.
+03 S PIC 9(4).
+PROCEDURE DIVISION.
+P1.
+OPEN OUTPUT F
+MOVE "1a2b" TO G
+WRITE R FROM S
+CLOSE F
+STOP RUN.
+--- out
+--- told not supported: moving S with HOST-NUMMOVE, as its characters are not a valid number
+--- file f.dat
+=== FILES-1244e from-nummove-e: Micro Focus with HOST-NUMMOVE: WRITE FROM 9(4) with 1a2b to ZZZZZ9: nothing is written (HRCDRHCDIR8U HRLHLHPDFC0E)
+--- status stops dialect MF run yes compiled yes java yes
+--- args --directives HOST-NUMMOVE
+--- source
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT F ASSIGN TO "f.dat".
+DATA DIVISION.
+FILE SECTION.
+FD F.
+01 R PIC ZZZZZ9.
+WORKING-STORAGE SECTION.
+01 G.
+03 S PIC 9(4).
+PROCEDURE DIVISION.
+P1.
+OPEN OUTPUT F
+MOVE "1a2b" TO G
+WRITE R FROM S
+CLOSE F
+STOP RUN.
+--- out
+--- told not supported: moving S with HOST-NUMMOVE, as its characters are not a valid number
+--- file f.dat
+=== FILES-1245a from-nummove-rewrite: the same with REWRITE: the record stays (HRCDRHCDIR8U HRLHLHPDFB05)
+--- status stops dialect MF run yes compiled yes java yes
+--- args --directives HOST-NUMMOVE
+--- source
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT F ASSIGN TO "f.dat".
+DATA DIVISION.
+FILE SECTION.
+FD F.
+01 R PIC X(6).
+WORKING-STORAGE SECTION.
+01 G.
+03 S PIC 9(4).
+PROCEDURE DIVISION.
+P1.
+OPEN OUTPUT F
+MOVE "first" TO R
+WRITE R
+CLOSE F
+OPEN I-O F
+READ F
+MOVE "1a2b" TO G
+REWRITE R FROM S
+CLOSE F
+STOP RUN.
+--- out
+--- told not supported: moving S with HOST-NUMMOVE, as its characters are not a valid number
+--- file f.dat first 
+=== FILES-1245b from-nummove-release: the same with RELEASE: the SORT ends with the run (HRCDRHCDIR8U HRLHLHPDFB03)
+--- status stops dialect MF run yes compiled yes java yes
+--- args --directives HOST-NUMMOVE
+--- source
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT F ASSIGN TO "f.dat".
+SELECT W ASSIGN TO "w.wrk".
+DATA DIVISION.
+FILE SECTION.
+FD F.
+01 FR PIC X(6).
+SD W.
+01 R PIC X(6).
+WORKING-STORAGE SECTION.
+01 G.
+03 S PIC 9(4).
+PROCEDURE DIVISION.
+P1.
+MOVE "1a2b" TO G
+SORT W ON ASCENDING KEY R INPUT PROCEDURE P2 GIVING F
+STOP RUN.
+P2.
+RELEASE R FROM S.
+--- out
+--- told not supported: moving S with HOST-NUMMOVE, as its characters are not a valid number
+=== FILES-1246 from-acu: Micro Focus with TRUNC"ACU": WRITE FROM 1234567 in S9(9) COMP-5 and FROM the characters of a function to S9(5) COMP-5 (GUID-04C1CFF2 HRLHLHPDFC0E)
+--- status 0 dialect MF run yes compiled yes java yes
+--- args --directives TRUNC"ACU"
+--- source
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT F ASSIGN TO "f.dat".
+DATA DIVISION.
+FILE SECTION.
+FD F.
+01 R PIC S9(5) COMP-5.
+WORKING-STORAGE SECTION.
+01 S PIC S9(9) COMP-5.
+01 E PIC -(9)9.
+PROCEDURE DIVISION.
+P1.
+OPEN OUTPUT F
+MOVE 1234567 TO S
+WRITE R FROM S
+WRITE R FROM FUNCTION UPPER-CASE("1234567")
+CLOSE F
+OPEN INPUT F
+READ F
+MOVE R TO E
+DISPLAY E
+READ F
+MOVE R TO E
+DISPLAY E
+CLOSE F
+STOP RUN.
+--- out
+     34567
+     34567
+=== FILES-1247a from-acu-rewrite: the same with REWRITE (GUID-04C1CFF2 HRLHLHPDFB05)
+--- status 0 dialect MF run yes compiled yes java yes
+--- args --directives TRUNC"ACU"
+--- source
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT F ASSIGN TO "f.dat".
+DATA DIVISION.
+FILE SECTION.
+FD F.
+01 R PIC S9(5) COMP-5.
+WORKING-STORAGE SECTION.
+01 S PIC S9(9) COMP-5.
+01 E PIC -(9)9.
+PROCEDURE DIVISION.
+P1.
+MOVE 1234567 TO S
+OPEN OUTPUT F
+MOVE 1 TO R
+WRITE R
+CLOSE F
+OPEN I-O F
+READ F
+REWRITE R FROM S
+CLOSE F
+OPEN INPUT F
+READ F
+MOVE R TO E
+DISPLAY E
+CLOSE F
+STOP RUN.
+--- out
+     34567
+=== FILES-1247b from-acu-release: the same with RELEASE (GUID-04C1CFF2 HRLHLHPDFB03)
+--- status 0 dialect MF run yes compiled yes java yes
+--- args --directives TRUNC"ACU"
+--- source
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT W ASSIGN TO "w.wrk".
+DATA DIVISION.
+FILE SECTION.
+SD W.
+01 R PIC S9(5) COMP-5.
+WORKING-STORAGE SECTION.
+01 S PIC S9(9) COMP-5.
+01 E PIC -(9)9.
+PROCEDURE DIVISION.
+P1.
+MOVE 1234567 TO S
+SORT W ON ASCENDING KEY R INPUT PROCEDURE P2 OUTPUT PROCEDURE P3
+STOP RUN.
+P2.
+RELEASE R FROM S.
+P3.
+RETURN W AT END CONTINUE END-RETURN
+MOVE R TO E
+DISPLAY E.
+--- out
+     34567
+=== FILES-1247c from-acu-group: WRITE to a group with the COMP-5 item in it: a group move (GUID-04C1CFF2 HRLHLHPDFC0E HRLHLHPDFA02)
+--- status 0 dialect MF run yes compiled yes java yes
+--- args --directives TRUNC"ACU"
+--- source
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT F ASSIGN TO "f.dat".
+DATA DIVISION.
+FILE SECTION.
+FD F.
+01 R.
+03 RA PIC S9(5) COMP-5.
+WORKING-STORAGE SECTION.
+01 S PIC S9(9) COMP-5.
+01 E PIC -(9)9.
+PROCEDURE DIVISION.
+P1.
+OPEN OUTPUT F
+MOVE 1234567 TO S
+WRITE R FROM S
+CLOSE F
+OPEN INPUT F
+READ F
+MOVE RA TO E
+DISPLAY E
+CLOSE F
+STOP RUN.
+--- out
+   1234567
+=== FILES-1248 from-alphabetic-ibm: IBM: WRITE FROM an A(4) item to a record 9(4) (Enterprise COBOL 6.5 Language Reference, p. 417, 487)
+--- status stops dialect IBM run yes compiled yes java yes
+--- source
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT F ASSIGN TO "f.dat".
+DATA DIVISION.
+FILE SECTION.
+FD F.
+01 R PIC 9(4).
+WORKING-STORAGE SECTION.
+01 S PIC A(4).
+PROCEDURE DIVISION.
+P1.
+OPEN OUTPUT F
+MOVE "abcd" TO S
+WRITE R FROM S
+CLOSE F
+STOP RUN.
+--- out
+--- told S is alphabetic, so it cannot be moved to R, which is numeric: WRITE FROM moves it as MOVE does; an item with PICTURE X is moved as an integer
+=== FILES-1249a from-alphabetic-mf: Micro Focus: the same (HRLHLHPDFC0E HRLHLHPDFA02)
+--- status stops dialect MF run yes compiled yes java yes
+--- source
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT F ASSIGN TO "f.dat".
+DATA DIVISION.
+FILE SECTION.
+FD F.
+01 R PIC 9(4).
+WORKING-STORAGE SECTION.
+01 S PIC A(4).
+PROCEDURE DIVISION.
+P1.
+OPEN OUTPUT F
+MOVE "abcd" TO S
+WRITE R FROM S
+CLOSE F
+STOP RUN.
+--- out
+--- told S is alphabetic, so it cannot be moved to R, which is numeric: WRITE FROM moves it as MOVE does; an item with PICTURE X is moved as an integer
+=== FILES-1249b from-alphabetic-rewrite: with REWRITE (HRLHLHPDFB05 HRLHLHPDFA02)
+--- status stops dialect MF run yes compiled yes java yes
+--- source
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT F ASSIGN TO "f.dat".
+DATA DIVISION.
+FILE SECTION.
+FD F.
+01 R PIC 9(4).
+WORKING-STORAGE SECTION.
+01 S PIC A(4).
+PROCEDURE DIVISION.
+P1.
+OPEN OUTPUT F
+MOVE 1 TO R
+WRITE R
+CLOSE F
+OPEN I-O F
+READ F
+REWRITE R FROM S
+CLOSE F
+STOP RUN.
+--- out
+--- told S is alphabetic, so it cannot be moved to R, which is numeric: REWRITE FROM moves it as MOVE does; an item with PICTURE X is moved as an integer
+=== FILES-1249c from-alphabetic-release: with RELEASE (HRLHLHPDFB03 HRLHLHPDFA02)
+--- status stops dialect MF run yes compiled yes java yes
+--- source
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT F ASSIGN TO "f.dat".
+SELECT W ASSIGN TO "w.wrk".
+DATA DIVISION.
+FILE SECTION.
+FD F.
+01 FR PIC X(6).
+SD W.
+01 R PIC 9(4).
+WORKING-STORAGE SECTION.
+01 S PIC A(4).
+PROCEDURE DIVISION.
+P1.
+SORT W ON ASCENDING KEY R INPUT PROCEDURE P2 GIVING F
+STOP RUN.
+P2.
+RELEASE R FROM S.
+--- out
+--- told S is alphabetic, so it cannot be moved to R, which is numeric: RELEASE FROM moves it as MOVE does; an item with PICTURE X is moved as an integer
+=== FILES-1250 from-alphabetic-gc: GnuCOBOL: the same with WRITE (cobc 3.2)
+--- status stops dialect GC run yes compiled yes java yes
+--- source
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT F ASSIGN TO "f.dat".
+DATA DIVISION.
+FILE SECTION.
+FD F.
+01 R PIC 9(4).
+WORKING-STORAGE SECTION.
+01 S PIC A(4).
+PROCEDURE DIVISION.
+P1.
+OPEN OUTPUT F
+MOVE "abcd" TO S
+WRITE R FROM S
+CLOSE F
+STOP RUN.
+--- out
+--- told S is alphabetic, so it cannot be moved to R, which is numeric: WRITE FROM moves it as MOVE does; an item with PICTURE X is moved as an integer
+=== FILES-1251a from-alphabetic-noioconv: Micro Focus with NOIOCONV: WRITE FROM is a group move, which the table is not asked of (HRCDRHCDIR3U HRLHLHPDFC0E)
+--- status 0 dialect MF run yes compiled yes java yes
+--- args --directives NOIOCONV
+--- source
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT F ASSIGN TO "f.dat".
+DATA DIVISION.
+FILE SECTION.
+FD F.
+01 R PIC 9(4).
+WORKING-STORAGE SECTION.
+01 S PIC A(4).
+PROCEDURE DIVISION.
+P1.
+OPEN OUTPUT F
+MOVE "abcd" TO S
+WRITE R FROM S
+CLOSE F
+STOP RUN.
+--- out
+--- file f.dat abcd
+=== FILES-1251b from-alphabetic-noioconv-rewrite: the same with REWRITE, which converts (HRCDRHCDIR3U HRLHLHPDFB05)
+--- status stops dialect MF run yes compiled yes java yes
+--- args --directives NOIOCONV
+--- source
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT F ASSIGN TO "f.dat".
+DATA DIVISION.
+FILE SECTION.
+FD F.
+01 R PIC 9(4).
+WORKING-STORAGE SECTION.
+01 S PIC A(4).
+PROCEDURE DIVISION.
+P1.
+OPEN OUTPUT F
+MOVE 1 TO R
+WRITE R
+CLOSE F
+OPEN I-O F
+READ F
+REWRITE R FROM S
+CLOSE F
+STOP RUN.
+--- out
+--- told S is alphabetic, so it cannot be moved to R, which is numeric: REWRITE FROM moves it as MOVE does; an item with PICTURE X is moved as an integer
+=== FILES-1251c from-literal-noioconv: Micro Focus with NOIOCONV: WRITE FROM a literal is not a group move, and is refused as MOVE (HRCDRHCDIR3U HRLHLHPDFC0E)
+--- status stops dialect MF run yes compiled yes java yes
+--- args --directives NOIOCONV
+--- source
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT F ASSIGN TO "f.dat".
+DATA DIVISION.
+FILE SECTION.
+FD F.
+01 R PIC A(6).
+PROCEDURE DIVISION.
+P1.
+OPEN OUTPUT F
+WRITE R FROM 12
+CLOSE F
+STOP RUN.
+--- out
+--- told 12 is numeric, so it cannot be moved to R, which is alphabetic: WRITE FROM moves it as MOVE does; a record with PICTURE X takes it
+=== FILES-1251d from-constant-noioconv: Micro Focus with NOIOCONV: WRITE FROM a constant of level 78 is not a group move, but a MOVE (HRCDRHCDIR3U HRLHLHPDFC0E)
+--- status 0 dialect MF run yes compiled yes java yes
+--- args --directives NOIOCONV
+--- source
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT F ASSIGN TO "f.dat".
+DATA DIVISION.
+FILE SECTION.
+FD F.
+01 R PIC 9(4).
+WORKING-STORAGE SECTION.
+78 K VALUE 'AB'.
+01 S PIC X.
+PROCEDURE DIVISION.
+P1.
+OPEN OUTPUT F
+WRITE R FROM K
+CLOSE F
+STOP RUN.
+--- out
+--- file f.dat 0000
+=== FILES-1251e from-shared-noioconv: Micro Focus with NOIOCONV: WRITE FROM an item of another record of the same file is refused, as its storage is shared (HRCDRHCDIR3U HRLHLHDPF60RU031)
+--- status stops dialect MF run yes compiled yes java yes
+--- args --directives NOIOCONV
+--- source
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT F ASSIGN TO "f.dat".
+DATA DIVISION.
+FILE SECTION.
+FD F.
+01 R PIC X(4).
+01 G.
+05 F1 PIC X.
+05 S PIC X(3).
+PROCEDURE DIVISION.
+P1.
+OPEN OUTPUT F
+MOVE "abcd" TO R
+WRITE R FROM S
+CLOSE F
+STOP RUN.
+--- out
+--- told WRITE with S and R, which share storage
+--- file f.dat
+=== FILES-1252a from-to-alphabetic-ibm-a: IBM: WRITE FROM S to a record A(6) (Enterprise COBOL 6.5 Language Reference, p. 417, 418, 487)
+--- status stops dialect IBM run yes compiled yes java yes
+--- source
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT F ASSIGN TO "f.dat".
+DATA DIVISION.
+FILE SECTION.
+FD F.
+01 R PIC A(6).
+WORKING-STORAGE SECTION.
+01 S PIC 9(4).
+01 E PIC ZZ9.99.
+PROCEDURE DIVISION.
+P1.
+OPEN OUTPUT F
+MOVE 12 TO S E
+WRITE R FROM S
+CLOSE F
+STOP RUN.
+--- out
+--- told S is numeric, so it cannot be moved to R, which is alphabetic: WRITE FROM moves it as MOVE does; a record with PICTURE X takes it
+=== FILES-1252b from-to-alphabetic-ibm-b: IBM: WRITE FROM E to a record A(6) (Enterprise COBOL 6.5 Language Reference, p. 417, 418, 487)
+--- status stops dialect IBM run yes compiled yes java yes
+--- source
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT F ASSIGN TO "f.dat".
+DATA DIVISION.
+FILE SECTION.
+FD F.
+01 R PIC A(6).
+WORKING-STORAGE SECTION.
+01 S PIC 9(4).
+01 E PIC ZZ9.99.
+PROCEDURE DIVISION.
+P1.
+OPEN OUTPUT F
+MOVE 12 TO S E
+WRITE R FROM E
+CLOSE F
+STOP RUN.
+--- out
+--- told E is numeric-edited, so it cannot be moved to R, which is alphabetic: WRITE FROM moves it as MOVE does; a record with PICTURE X takes it
+=== FILES-1252c from-to-alphabetic-ibm-c: IBM: WRITE FROM 12 to a record A(6) (Enterprise COBOL 6.5 Language Reference, p. 417, 418, 487)
+--- status stops dialect IBM run yes compiled yes java yes
+--- source
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT F ASSIGN TO "f.dat".
+DATA DIVISION.
+FILE SECTION.
+FD F.
+01 R PIC A(6).
+WORKING-STORAGE SECTION.
+01 S PIC 9(4).
+01 E PIC ZZ9.99.
+PROCEDURE DIVISION.
+P1.
+OPEN OUTPUT F
+MOVE 12 TO S E
+WRITE R FROM 12
+CLOSE F
+STOP RUN.
+--- out
+--- told 12 is numeric, so it cannot be moved to R, which is alphabetic: WRITE FROM moves it as MOVE does; a record with PICTURE X takes it
+=== FILES-1252d from-to-alphabetic-ibm-d: IBM: WRITE FROM -5 to a record A(6) (Enterprise COBOL 6.5 Language Reference, p. 417, 418, 487)
+--- status stops dialect IBM run yes compiled yes java yes
+--- source
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT F ASSIGN TO "f.dat".
+DATA DIVISION.
+FILE SECTION.
+FD F.
+01 R PIC A(6).
+WORKING-STORAGE SECTION.
+01 S PIC 9(4).
+01 E PIC ZZ9.99.
+PROCEDURE DIVISION.
+P1.
+OPEN OUTPUT F
+MOVE 12 TO S E
+WRITE R FROM -5
+CLOSE F
+STOP RUN.
+--- out
+--- told -5 is numeric, so it cannot be moved to R, which is alphabetic: WRITE FROM moves it as MOVE does; a record with PICTURE X takes it
+=== FILES-1252e from-to-alphabetic-ibm-e: IBM: WRITE FROM ZERO to a record A(6) (Enterprise COBOL 6.5 Language Reference, p. 417, 418, 487)
+--- status stops dialect IBM run yes compiled yes java yes
+--- source
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT F ASSIGN TO "f.dat".
+DATA DIVISION.
+FILE SECTION.
+FD F.
+01 R PIC A(6).
+WORKING-STORAGE SECTION.
+01 S PIC 9(4).
+01 E PIC ZZ9.99.
+PROCEDURE DIVISION.
+P1.
+OPEN OUTPUT F
+MOVE 12 TO S E
+WRITE R FROM ZERO
+CLOSE F
+STOP RUN.
+--- out
+--- told ZERO is numeric, so it cannot be moved to R, which is alphabetic: WRITE FROM moves it as MOVE does; a record with PICTURE X takes it
+=== FILES-1252f from-to-alphabetic-ibm-f: IBM: WRITE FROM 12.3 to a record A(6) (Enterprise COBOL 6.5 Language Reference, p. 417, 418, 487)
+--- status stops dialect IBM run yes compiled yes java yes
+--- source
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT F ASSIGN TO "f.dat".
+DATA DIVISION.
+FILE SECTION.
+FD F.
+01 R PIC A(6).
+PROCEDURE DIVISION.
+P1.
+OPEN OUTPUT F
+WRITE R FROM 12.3
+CLOSE F
+STOP RUN.
+--- out
+--- told 12.3 is numeric, so it cannot be moved to R, which is alphabetic: WRITE FROM moves it as MOVE does
+=== FILES-1253a from-to-alphabetic-mf-a: MF: WRITE FROM S to a record A(6) (HRLHLHPDFC0E HRLHLHPDFA02)
+--- status stops dialect MF run yes compiled yes java yes
+--- source
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT F ASSIGN TO "f.dat".
+DATA DIVISION.
+FILE SECTION.
+FD F.
+01 R PIC A(6).
+WORKING-STORAGE SECTION.
+01 S PIC 9(4).
+01 E PIC ZZ9.99.
+PROCEDURE DIVISION.
+P1.
+OPEN OUTPUT F
+MOVE 12 TO S E
+WRITE R FROM S
+CLOSE F
+STOP RUN.
+--- out
+--- told S is numeric, so it cannot be moved to R, which is alphabetic: WRITE FROM moves it as MOVE does; a record with PICTURE X takes it
+=== FILES-1253b from-to-alphabetic-mf-b: MF: WRITE FROM E to a record A(6) (HRLHLHPDFC0E HRLHLHPDFA02)
+--- status stops dialect MF run yes compiled yes java yes
+--- source
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT F ASSIGN TO "f.dat".
+DATA DIVISION.
+FILE SECTION.
+FD F.
+01 R PIC A(6).
+WORKING-STORAGE SECTION.
+01 S PIC 9(4).
+01 E PIC ZZ9.99.
+PROCEDURE DIVISION.
+P1.
+OPEN OUTPUT F
+MOVE 12 TO S E
+WRITE R FROM E
+CLOSE F
+STOP RUN.
+--- out
+--- told E is numeric-edited, so it cannot be moved to R, which is alphabetic: WRITE FROM moves it as MOVE does; a record with PICTURE X takes it
+=== FILES-1253c from-to-alphabetic-mf-c: MF: WRITE FROM 12 to a record A(6) (HRLHLHPDFC0E HRLHLHPDFA02)
+--- status stops dialect MF run yes compiled yes java yes
+--- source
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT F ASSIGN TO "f.dat".
+DATA DIVISION.
+FILE SECTION.
+FD F.
+01 R PIC A(6).
+WORKING-STORAGE SECTION.
+01 S PIC 9(4).
+01 E PIC ZZ9.99.
+PROCEDURE DIVISION.
+P1.
+OPEN OUTPUT F
+MOVE 12 TO S E
+WRITE R FROM 12
+CLOSE F
+STOP RUN.
+--- out
+--- told 12 is numeric, so it cannot be moved to R, which is alphabetic: WRITE FROM moves it as MOVE does; a record with PICTURE X takes it
+=== FILES-1253d from-to-alphabetic-mf-d: MF: WRITE FROM -5 to a record A(6) (HRLHLHPDFC0E HRLHLHPDFA02)
+--- status stops dialect MF run yes compiled yes java yes
+--- source
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT F ASSIGN TO "f.dat".
+DATA DIVISION.
+FILE SECTION.
+FD F.
+01 R PIC A(6).
+WORKING-STORAGE SECTION.
+01 S PIC 9(4).
+01 E PIC ZZ9.99.
+PROCEDURE DIVISION.
+P1.
+OPEN OUTPUT F
+MOVE 12 TO S E
+WRITE R FROM -5
+CLOSE F
+STOP RUN.
+--- out
+--- told -5 is numeric, so it cannot be moved to R, which is alphabetic: WRITE FROM moves it as MOVE does; a record with PICTURE X takes it
+=== FILES-1253e from-to-alphabetic-mf-e: MF: WRITE FROM ZERO to a record A(6) (HRLHLHPDFC0E HRLHLHPDFA02)
+--- status stops dialect MF run yes compiled yes java yes
+--- source
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT F ASSIGN TO "f.dat".
+DATA DIVISION.
+FILE SECTION.
+FD F.
+01 R PIC A(6).
+WORKING-STORAGE SECTION.
+01 S PIC 9(4).
+01 E PIC ZZ9.99.
+PROCEDURE DIVISION.
+P1.
+OPEN OUTPUT F
+MOVE 12 TO S E
+WRITE R FROM ZERO
+CLOSE F
+STOP RUN.
+--- out
+--- told ZERO is numeric, so it cannot be moved to R, which is alphabetic: WRITE FROM moves it as MOVE does; a record with PICTURE X takes it
+=== FILES-1254a from-to-alphabetic-gc-a: GC: WRITE FROM S to a record A(6) (cobc 3.2)
+--- status stops dialect GC run yes compiled yes java yes
+--- source
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT F ASSIGN TO "f.dat".
+DATA DIVISION.
+FILE SECTION.
+FD F.
+01 R PIC A(6).
+WORKING-STORAGE SECTION.
+01 S PIC 9(4).
+01 E PIC ZZ9.99.
+PROCEDURE DIVISION.
+P1.
+OPEN OUTPUT F
+MOVE 12 TO S E
+WRITE R FROM S
+CLOSE F
+STOP RUN.
+--- out
+--- told S is numeric, so it cannot be moved to R, which is alphabetic: WRITE FROM moves it as MOVE does; a record with PICTURE X takes it
+=== FILES-1254b from-to-alphabetic-gc-b: GC: WRITE FROM E to a record A(6) (cobc 3.2)
+--- status stops dialect GC run yes compiled yes java yes
+--- source
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT F ASSIGN TO "f.dat".
+DATA DIVISION.
+FILE SECTION.
+FD F.
+01 R PIC A(6).
+WORKING-STORAGE SECTION.
+01 S PIC 9(4).
+01 E PIC ZZ9.99.
+PROCEDURE DIVISION.
+P1.
+OPEN OUTPUT F
+MOVE 12 TO S E
+WRITE R FROM E
+CLOSE F
+STOP RUN.
+--- out
+--- told E is numeric-edited, so it cannot be moved to R, which is alphabetic: WRITE FROM moves it as MOVE does; a record with PICTURE X takes it
+=== FILES-1254c from-to-alphabetic-gc-c: GC: WRITE FROM 12 to a record A(6) (cobc 3.2)
+--- status stops dialect GC run yes compiled yes java yes
+--- source
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT F ASSIGN TO "f.dat".
+DATA DIVISION.
+FILE SECTION.
+FD F.
+01 R PIC A(6).
+WORKING-STORAGE SECTION.
+01 S PIC 9(4).
+01 E PIC ZZ9.99.
+PROCEDURE DIVISION.
+P1.
+OPEN OUTPUT F
+MOVE 12 TO S E
+WRITE R FROM 12
+CLOSE F
+STOP RUN.
+--- out
+--- told 12 is numeric, so it cannot be moved to R, which is alphabetic: WRITE FROM moves it as MOVE does; a record with PICTURE X takes it
+=== FILES-1254d from-to-alphabetic-gc-d: GC: WRITE FROM -5 to a record A(6) (cobc 3.2)
+--- status stops dialect GC run yes compiled yes java yes
+--- source
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT F ASSIGN TO "f.dat".
+DATA DIVISION.
+FILE SECTION.
+FD F.
+01 R PIC A(6).
+WORKING-STORAGE SECTION.
+01 S PIC 9(4).
+01 E PIC ZZ9.99.
+PROCEDURE DIVISION.
+P1.
+OPEN OUTPUT F
+MOVE 12 TO S E
+WRITE R FROM -5
+CLOSE F
+STOP RUN.
+--- out
+--- told -5 is numeric, so it cannot be moved to R, which is alphabetic: WRITE FROM moves it as MOVE does; a record with PICTURE X takes it
+=== FILES-1254e from-to-alphabetic-gc-e: GC: WRITE FROM ZERO to a record A(6) (cobc 3.2)
+--- status stops dialect GC run yes compiled yes java yes
+--- source
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT F ASSIGN TO "f.dat".
+DATA DIVISION.
+FILE SECTION.
+FD F.
+01 R PIC A(6).
+WORKING-STORAGE SECTION.
+01 S PIC 9(4).
+01 E PIC ZZ9.99.
+PROCEDURE DIVISION.
+P1.
+OPEN OUTPUT F
+MOVE 12 TO S E
+WRITE R FROM ZERO
+CLOSE F
+STOP RUN.
+--- out
+--- told ZERO is numeric, so it cannot be moved to R, which is alphabetic: WRITE FROM moves it as MOVE does; a record with PICTURE X takes it
+=== FILES-1255a from-index-ibm: IBM: WRITE FROM an index data item to X(6) (Enterprise COBOL 6.5 Language Reference, p. 417, 487)
+--- status stops dialect IBM run yes compiled yes java yes
+--- source
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT F ASSIGN TO "f.dat".
+DATA DIVISION.
+FILE SECTION.
+FD F.
+01 R PIC X(6).
+WORKING-STORAGE SECTION.
+01 S USAGE INDEX.
+01 T.
+03 TE PIC X OCCURS 3 INDEXED BY IX.
+01 A PIC X(6).
+PROCEDURE DIVISION.
+P1.
+OPEN OUTPUT F
+SET IX TO 1
+SET S TO 1
+WRITE R FROM S
+CLOSE F
+STOP RUN.
+--- out
+--- told S is an index, so it cannot be moved to R, which is alphanumeric: WRITE FROM moves it as MOVE does
+=== FILES-1255b from-index-name-ibm: FROM an index-name (Enterprise COBOL 6.5 Language Reference, p. 417, 487)
+--- status stops dialect IBM run yes compiled yes java yes
+--- source
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT F ASSIGN TO "f.dat".
+DATA DIVISION.
+FILE SECTION.
+FD F.
+01 R PIC X(6).
+WORKING-STORAGE SECTION.
+01 S USAGE INDEX.
+01 T.
+03 TE PIC X OCCURS 3 INDEXED BY IX.
+01 A PIC X(6).
+PROCEDURE DIVISION.
+P1.
+OPEN OUTPUT F
+SET IX TO 1
+WRITE R FROM IX
+CLOSE F
+STOP RUN.
+--- out
+--- told IX is an index, so it cannot be moved to R, which is alphanumeric: WRITE FROM moves it as MOVE does
+=== FILES-1255c from-to-index-ibm: FROM X(6) to a record of USAGE INDEX (Enterprise COBOL 6.5 Language Reference, p. 417, 487)
+--- status stops dialect IBM run yes compiled yes java yes
+--- source
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT F ASSIGN TO "f.dat".
+DATA DIVISION.
+FILE SECTION.
+FD F.
+01 R USAGE INDEX.
+WORKING-STORAGE SECTION.
+01 S USAGE INDEX.
+01 T.
+03 TE PIC X OCCURS 3 INDEXED BY IX.
+01 A PIC X(6).
+PROCEDURE DIVISION.
+P1.
+OPEN OUTPUT F
+WRITE R FROM A
+CLOSE F
+STOP RUN.
+--- out
+--- told A is alphanumeric, so it cannot be moved to R, which is an index: WRITE FROM moves it as MOVE does
+=== FILES-1256a from-index-mf: MF: WRITE FROM an index data item to X(6) (HRLHLHPDFC0E HRLHLHPDFA02)
+--- status stops dialect MF run yes compiled yes java yes
+--- source
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT F ASSIGN TO "f.dat".
+DATA DIVISION.
+FILE SECTION.
+FD F.
+01 R PIC X(6).
+WORKING-STORAGE SECTION.
+01 S USAGE INDEX.
+01 T.
+03 TE PIC X OCCURS 3 INDEXED BY IX.
+01 A PIC X(6).
+PROCEDURE DIVISION.
+P1.
+OPEN OUTPUT F
+SET IX TO 1
+SET S TO 1
+WRITE R FROM S
+CLOSE F
+STOP RUN.
+--- out
+--- told S is an index, so it cannot be moved to R, which is alphanumeric: WRITE FROM moves it as MOVE does
+=== FILES-1256b from-index-name-mf: FROM an index-name (HRLHLHPDFC0E HRLHLHPDFA02)
+--- status stops dialect MF run yes compiled yes java yes
+--- source
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT F ASSIGN TO "f.dat".
+DATA DIVISION.
+FILE SECTION.
+FD F.
+01 R PIC X(6).
+WORKING-STORAGE SECTION.
+01 S USAGE INDEX.
+01 T.
+03 TE PIC X OCCURS 3 INDEXED BY IX.
+01 A PIC X(6).
+PROCEDURE DIVISION.
+P1.
+OPEN OUTPUT F
+SET IX TO 1
+WRITE R FROM IX
+CLOSE F
+STOP RUN.
+--- out
+--- told IX is an index, so it cannot be moved to R, which is alphanumeric: WRITE FROM moves it as MOVE does
+=== FILES-1256c from-to-index-mf: FROM X(6) to a record of USAGE INDEX (HRLHLHPDFC0E HRLHLHPDFA02)
+--- status stops dialect MF run yes compiled yes java yes
+--- source
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT F ASSIGN TO "f.dat".
+DATA DIVISION.
+FILE SECTION.
+FD F.
+01 R USAGE INDEX.
+WORKING-STORAGE SECTION.
+01 S USAGE INDEX.
+01 T.
+03 TE PIC X OCCURS 3 INDEXED BY IX.
+01 A PIC X(6).
+PROCEDURE DIVISION.
+P1.
+OPEN OUTPUT F
+WRITE R FROM A
+CLOSE F
+STOP RUN.
+--- out
+--- told A is alphanumeric, so it cannot be moved to R, which is an index: WRITE FROM moves it as MOVE does
+=== FILES-1256d from-index-only-set: the words of the page on MOVE are told too (HRLHLHPDFC0E HRLHLHPDFA02)
+--- status stops dialect MF run yes compiled yes java yes
+--- source
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT F ASSIGN TO "f.dat".
+DATA DIVISION.
+FILE SECTION.
+FD F.
+01 R PIC X(6).
+WORKING-STORAGE SECTION.
+01 S USAGE INDEX.
+01 T.
+03 TE PIC X OCCURS 3 INDEXED BY IX.
+01 A PIC X(6).
+PROCEDURE DIVISION.
+P1.
+OPEN OUTPUT F
+SET IX TO 1
+SET S TO 1
+WRITE R FROM S
+CLOSE F
+STOP RUN.
+--- out
+--- told S is an index, which cannot be an operand of MOVE, only of SET (HRLHLHPDFA02)
+=== FILES-1257a from-object-a: Micro Focus: WRITE FROM an OBJECT REFERENCE (HRLHLHPDFC0E)
+--- status stops dialect MF run yes compiled yes java yes
+--- source
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT F ASSIGN TO "f.dat".
+DATA DIVISION.
+FILE SECTION.
+FD F.
+01 R PIC X(8).
+WORKING-STORAGE SECTION.
+01 O OBJECT REFERENCE.
+PROCEDURE DIVISION.
+P1.
+OPEN OUTPUT F
+WRITE R FROM O
+CLOSE F
+STOP RUN.
+--- out
+--- told O is an object reference, which is set with SET, not moved
+=== FILES-1257b from-object-b: Micro Focus: the same with NOIOCONV (HRLHLHPDFC0E HRCDRHCDIR3U)
+--- status stops dialect MF run yes compiled yes java yes
+--- args --directives NOIOCONV
+--- source
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT F ASSIGN TO "f.dat".
+DATA DIVISION.
+FILE SECTION.
+FD F.
+01 R PIC X(8).
+WORKING-STORAGE SECTION.
+01 O OBJECT REFERENCE.
+PROCEDURE DIVISION.
+P1.
+OPEN OUTPUT F
+WRITE R FROM O
+CLOSE F
+STOP RUN.
+--- out
+--- told O is an object reference, which is set with SET, not moved
+=== FILES-1257c from-object-c: Micro Focus: REWRITE (HRLHLHPDFB05)
+--- status stops dialect MF run yes compiled yes java yes
+--- source
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT F ASSIGN TO "f.dat".
+DATA DIVISION.
+FILE SECTION.
+FD F.
+01 R PIC X(8).
+WORKING-STORAGE SECTION.
+01 O OBJECT REFERENCE.
+PROCEDURE DIVISION.
+P1.
+OPEN I-O F
+READ F
+REWRITE R FROM O
+CLOSE F
+STOP RUN.
+--- out
+--- told O is an object reference, which is set with SET, not moved
+=== FILES-1257d from-object-d: Micro Focus: RELEASE (HRLHLHPDFB03)
+--- status stops dialect MF run yes compiled yes java yes
+--- source
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT F ASSIGN TO "f.dat".
+SELECT W ASSIGN TO "w.wrk".
+DATA DIVISION.
+FILE SECTION.
+FD F.
+01 FR PIC X(6).
+SD W.
+01 R PIC X(6).
+WORKING-STORAGE SECTION.
+01 O OBJECT REFERENCE.
+PROCEDURE DIVISION.
+P1.
+SORT W ON ASCENDING KEY R INPUT PROCEDURE P2 GIVING F
+STOP RUN.
+P2.
+RELEASE R FROM O.
+--- out
+--- told O is an object reference, which is set with SET, not moved
+=== FILES-1258a from-bit: Micro Focus: WRITE FROM a PIC 1(8) BIT item to X(8) (HRLHLHPDFC0E HRLHLHPDFA02 HRLHLHPDF40Q)
+--- status 0 dialect MF run yes compiled no java no
+--- not yet (compiled) not supported when compiling: S has USAGE BIT
+--- not yet (java) not supported in Java yet: S has USAGE BIT
+--- source
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT F ASSIGN TO "f.dat".
+DATA DIVISION.
+FILE SECTION.
+FD F.
+01 R PIC X(8).
+WORKING-STORAGE SECTION.
+01 S PIC 1(8) BIT.
+PROCEDURE DIVISION.
+P1.
+OPEN OUTPUT F
+MOVE B'10100101' TO S
+WRITE R FROM S
+CLOSE F
+STOP RUN.
+--- out
+--- file f.dat 10100101
+=== FILES-1258b from-bit-group: the same to a group, whose first byte is that of the bits (HRLHLHPDFC0E HRLHLHPDFA02 HRLHLHPDF40Q)
+--- status 0 dialect MF run yes compiled no java no
+--- not yet (compiled) not supported when compiling: S has USAGE BIT
+--- not yet (java) not supported in Java yet: S has USAGE BIT
+--- source
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT F ASSIGN TO "f.dat".
+DATA DIVISION.
+FILE SECTION.
+FD F.
+01 R.
+03 RA PIC X(6).
+WORKING-STORAGE SECTION.
+01 S PIC 1(8) BIT.
+PROCEDURE DIVISION.
+P1.
+OPEN OUTPUT F
+MOVE B'10100101' TO S
+WRITE R FROM S
+CLOSE F
+OPEN INPUT F
+READ F
+IF RA = X'A52020202020' DISPLAY 'A5'
+ELSE DISPLAY 'other' END-IF
+CLOSE F
+STOP RUN.
+--- out
+A5
+=== FILES-1260 from-function-gc: GnuCOBOL: WRITE FROM numeric functions to a record 9(4) (cobc 3.2)
+--- status 0 dialect GC run yes compiled yes java yes
+--- source
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT F ASSIGN TO "f.dat".
+DATA DIVISION.
+FILE SECTION.
+FD F.
+01 R PIC 9(4).
+WORKING-STORAGE SECTION.
+01 S PIC X(10).
+01 N PIC 9(4).
+PROCEDURE DIVISION.
+P1.
+OPEN OUTPUT F
+WRITE R FROM FUNCTION LENGTH(S)
+WRITE R FROM FUNCTION MAX(3 2.5)
+CLOSE F
+STOP RUN.
+--- out
+--- file f.dat 00100003
+=== FILES-1261a from-function-mf-a: Micro Focus: WRITE FROM FUNCTION LENGTH(S) (HRLHLHPDFC0E)
+--- status stops dialect MF run yes compiled yes java yes
+--- source
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT F ASSIGN TO "f.dat".
+DATA DIVISION.
+FILE SECTION.
+FD F.
+01 R PIC 9(4).
+WORKING-STORAGE SECTION.
+01 S PIC X(10).
+01 N PIC 9(4).
+PROCEDURE DIVISION.
+P1.
+OPEN OUTPUT F
+WRITE R FROM FUNCTION LENGTH(S)
+CLOSE F
+STOP RUN.
+--- out
+--- told FUNCTION LENGTH(S) is a number, and after FROM only a function which gives characters can stand (HRLHLHPDFC0E): move it to a numeric item, and write from that
+=== FILES-1261b from-function-mf-b: Micro Focus: WRITE FROM FUNCTION MAX(3 2.5) (HRLHLHPDFC0E)
+--- status stops dialect MF run yes compiled yes java yes
+--- source
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT F ASSIGN TO "f.dat".
+DATA DIVISION.
+FILE SECTION.
+FD F.
+01 R PIC 9(4).
+WORKING-STORAGE SECTION.
+01 S PIC X(10).
+01 N PIC 9(4).
+PROCEDURE DIVISION.
+P1.
+OPEN OUTPUT F
+WRITE R FROM FUNCTION MAX(3 2.5)
+CLOSE F
+STOP RUN.
+--- out
+--- told FUNCTION MAX(3 2.5) is a number, and after FROM only a function which gives characters can stand (HRLHLHPDFC0E): move it to a numeric item, and write from that
+=== FILES-1261c from-function-mf-c: Micro Focus: REWRITE FROM FUNCTION LENGTH(S) (HRLHLHPDFB05)
+--- status stops dialect MF run yes compiled yes java yes
+--- source
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT F ASSIGN TO "f.dat".
+DATA DIVISION.
+FILE SECTION.
+FD F.
+01 R PIC 9(4).
+WORKING-STORAGE SECTION.
+01 S PIC X(10).
+01 N PIC 9(4).
+PROCEDURE DIVISION.
+P1.
+OPEN I-O F
+READ F
+REWRITE R FROM FUNCTION LENGTH(S)
+CLOSE F
+STOP RUN.
+--- out
+--- told FUNCTION LENGTH(S) is a number, and after FROM only a function which gives characters can stand (HRLHLHPDFB05): move it to a numeric item, and write from that
+=== FILES-1261d from-function-mf-d: Micro Focus: RELEASE FROM FUNCTION LENGTH(S) (HRLHLHPDFB03)
+--- status stops dialect MF run yes compiled yes java yes
+--- source
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT F ASSIGN TO "f.dat".
+SELECT W ASSIGN TO "w.wrk".
+DATA DIVISION.
+FILE SECTION.
+FD F.
+01 FR PIC X(6).
+SD W.
+01 R PIC 9(4).
+WORKING-STORAGE SECTION.
+01 S PIC X(10).
+01 N PIC 9(4).
+PROCEDURE DIVISION.
+P1.
+SORT W ON ASCENDING KEY R INPUT PROCEDURE P2 GIVING F
+STOP RUN.
+P2.
+RELEASE R FROM FUNCTION LENGTH(S).
+--- out
+--- told FUNCTION LENGTH(S) is a number, and after FROM only a function which gives characters can stand (HRLHLHPDFB03): move it to a numeric item, and write from that
+=== FILES-1262a from-acu-overlap: Micro Focus with TRUNC"ACU": WRITE FROM another description of the same record (HRLHLHPDFC0E HRLHLHDPF60RU031)
+--- status stops dialect MF run yes compiled yes java yes
+--- args --directives TRUNC"ACU"
+--- source
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT F ASSIGN TO "f.dat".
+DATA DIVISION.
+FILE SECTION.
+FD F.
+01 R PIC S9(5) COMP-5.
+01 R2 PIC X(3).
+WORKING-STORAGE SECTION.
+01 S PIC X.
+PROCEDURE DIVISION.
+P1.
+OPEN OUTPUT F
+MOVE "123" TO R2
+WRITE R FROM R2
+CLOSE F
+STOP RUN.
+--- out
+--- told WRITE with R2 and R, which share storage
+--- file f.dat
+=== FILES-1262b into-acu-overlap: READ INTO an item in the record (HRLHLHPDFB02 HRLHLHDPF60RU031)
+--- status stops dialect MF run yes compiled yes java yes
+--- args --directives TRUNC"ACU"
+--- source
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT F ASSIGN TO "f.dat".
+SELECT H ASSIGN TO "f.dat".
+DATA DIVISION.
+FILE SECTION.
+FD F.
+01 R PIC X(3).
+FD H.
+01 Q PIC S9(5) COMP-5.
+WORKING-STORAGE SECTION.
+01 S PIC X.
+PROCEDURE DIVISION.
+P1.
+OPEN OUTPUT F
+MOVE "123" TO R
+WRITE R
+CLOSE F
+OPEN INPUT H
+READ H INTO Q
+DISPLAY "on"
+CLOSE H
+STOP RUN.
+--- out
+--- told READ with H and Q, which share storage
+=== FILES-1263 from-acu-closed: Micro Focus with HOSTFD and TRUNC"ACU": WRITE FROM 1234567 to S9(5) COMP-5 of a file which is not open (HRLHLHPDFC0E)
+--- status 0 dialect MF run yes compiled yes java yes
+--- args --directives HOSTFD --directives TRUNC"ACU"
+--- source
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT F ASSIGN TO "f.dat" FILE STATUS IS ST.
+DATA DIVISION.
+FILE SECTION.
+FD F.
+01 R PIC S9(5) COMP-5.
+WORKING-STORAGE SECTION.
+01 S PIC S9(9) VALUE 1234567.
+01 ST PIC XX.
+PROCEDURE DIVISION.
+P1.
+WRITE R FROM S
+DISPLAY ST
+STOP RUN.
+--- out
+48
+=== FILES-1264a from-nummove-closed-a: Micro Focus with HOST-NUMMOVE: WRITE FROM 9(4) with 1a2b of a file which is not open (HRCDRHCDIR8U HRLHLHPDFC0E)
+--- status stops dialect MF run yes compiled yes java yes
+--- args --directives HOST-NUMMOVE
+--- source
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT F ASSIGN TO "f.dat" FILE STATUS IS ST.
+DATA DIVISION.
+FILE SECTION.
+FD F.
+01 R PIC X(6).
+WORKING-STORAGE SECTION.
+01 G.
+03 S PIC 9(4).
+01 ST PIC XX.
+PROCEDURE DIVISION.
+P1.
+MOVE "1a2b" TO G
+WRITE R FROM S
+DISPLAY ST
+STOP RUN.
+--- out
+--- told not supported: moving S with HOST-NUMMOVE, as its characters are not a valid number
+=== FILES-1264b from-nummove-closed-b: Micro Focus with HOSTFD HOST-NUMMOVE: WRITE FROM 9(4) with 1a2b of a file which is not open (HRCDRHCDIR8U HRLHLHPDFC0E)
+--- status stops dialect MF run yes compiled yes java yes
+--- args --directives HOSTFD --directives HOST-NUMMOVE
+--- source
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT F ASSIGN TO "f.dat" FILE STATUS IS ST.
+DATA DIVISION.
+FILE SECTION.
+FD F.
+01 R PIC X(6).
+WORKING-STORAGE SECTION.
+01 G.
+03 S PIC 9(4).
+01 ST PIC XX.
+PROCEDURE DIVISION.
+P1.
+MOVE "1a2b" TO G
+WRITE R FROM S
+DISPLAY ST
+STOP RUN.
+--- out
+--- told not supported: moving S with HOST-NUMMOVE, as its characters are not a valid number
+=== FILES-1264c from-nummove-closed-c: Micro Focus with HOST-NUMMOVE: WRITE FROM 9(4) with 0123 of a file which is not open (HRCDRHCDIR8U HRLHLHPDFC0E)
+--- status 0 dialect MF run yes compiled yes java yes
+--- args --directives HOST-NUMMOVE
+--- source
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT F ASSIGN TO "f.dat" FILE STATUS IS ST.
+DATA DIVISION.
+FILE SECTION.
+FD F.
+01 R PIC X(6).
+WORKING-STORAGE SECTION.
+01 G.
+03 S PIC 9(4).
+01 ST PIC XX.
+PROCEDURE DIVISION.
+P1.
+MOVE "0123" TO G
+WRITE R FROM S
+DISPLAY ST
+STOP RUN.
+--- out
+48
+=== FILES-1264d from-nummove-closed-d: Micro Focus with HOSTFD HOST-NUMMOVE: WRITE FROM 9(4) with 0123 of a file which is not open (HRCDRHCDIR8U HRLHLHPDFC0E)
+--- status 0 dialect MF run yes compiled yes java yes
+--- args --directives HOSTFD --directives HOST-NUMMOVE
+--- source
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT F ASSIGN TO "f.dat" FILE STATUS IS ST.
+DATA DIVISION.
+FILE SECTION.
+FD F.
+01 R PIC X(6).
+WORKING-STORAGE SECTION.
+01 G.
+03 S PIC 9(4).
+01 ST PIC XX.
+PROCEDURE DIVISION.
+P1.
+MOVE "0123" TO G
+WRITE R FROM S
+DISPLAY ST
+STOP RUN.
+--- out
+48
+=== FILES-1265a from-uncertain-iso: ISO:1985: WRITE FROM A(4) with digits to 9(4) (X3.23-1985 VII-53, VI-104)
+--- status 0 dialect ISO:1985 run yes compiled yes java yes
+--- source
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT F ASSIGN TO "f.dat".
+DATA DIVISION.
+FILE SECTION.
+FD F.
+01 R PIC 9(4).
+WORKING-STORAGE SECTION.
+01 S PIC A(4).
+PROCEDURE DIVISION.
+P1.
+OPEN OUTPUT F
+MOVE "0123" TO S
+WRITE R FROM S
+CLOSE F
+STOP RUN.
+--- out
+--- file f.dat 0123
+=== FILES-1265b from-uncertain-iso-to-a: FROM 9(4) and ZZ9.99 to A(6) (X3.23-1985 VII-53, VI-104)
+--- status 0 dialect ISO:1985 run yes compiled yes java yes
+--- source
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT F ASSIGN TO "f.dat".
+DATA DIVISION.
+FILE SECTION.
+FD F.
+01 R PIC A(6).
+WORKING-STORAGE SECTION.
+01 S PIC 9(4).
+01 E PIC ZZ9.99.
+PROCEDURE DIVISION.
+P1.
+OPEN OUTPUT F
+MOVE 12 TO S E
+WRITE R FROM S
+WRITE R FROM E
+CLOSE F
+STOP RUN.
+--- out
+--- file f.dat 0012   12.00
+=== FILES-1265c from-literal-iso-c: FROM 12 to A(6) (X3.23-1985 VII-53, VI-104)
+--- status stops dialect ISO:1985 run yes compiled yes java yes
+--- source
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT F ASSIGN TO "f.dat".
+DATA DIVISION.
+FILE SECTION.
+FD F.
+01 R PIC A(6).
+WORKING-STORAGE SECTION.
+01 S PIC 9(4).
+01 E PIC ZZ9.99.
+PROCEDURE DIVISION.
+P1.
+OPEN OUTPUT F
+MOVE 12 TO S E
+WRITE R FROM 12
+CLOSE F
+STOP RUN.
+--- out
+--- told 12 is numeric, so it cannot be moved to R, which is alphabetic: WRITE FROM moves it as MOVE does; a record with PICTURE X takes it
+=== FILES-1265d from-literal-iso-d: FROM -5 to A(6) (X3.23-1985 VII-53, VI-104)
+--- status stops dialect ISO:1985 run yes compiled yes java yes
+--- source
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT F ASSIGN TO "f.dat".
+DATA DIVISION.
+FILE SECTION.
+FD F.
+01 R PIC A(6).
+WORKING-STORAGE SECTION.
+01 S PIC 9(4).
+01 E PIC ZZ9.99.
+PROCEDURE DIVISION.
+P1.
+OPEN OUTPUT F
+MOVE 12 TO S E
+WRITE R FROM -5
+CLOSE F
+STOP RUN.
+--- out
+--- told -5 is numeric, so it cannot be moved to R, which is alphabetic: WRITE FROM moves it as MOVE does; a record with PICTURE X takes it
+=== FILES-1265e from-literal-iso-e: FROM ZERO to A(6) (X3.23-1985 VII-53, VI-104)
+--- status stops dialect ISO:1985 run yes compiled yes java yes
+--- source
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT F ASSIGN TO "f.dat".
+DATA DIVISION.
+FILE SECTION.
+FD F.
+01 R PIC A(6).
+WORKING-STORAGE SECTION.
+01 S PIC 9(4).
+01 E PIC ZZ9.99.
+PROCEDURE DIVISION.
+P1.
+OPEN OUTPUT F
+MOVE 12 TO S E
+WRITE R FROM ZERO
+CLOSE F
+STOP RUN.
+--- out
+--- told ZERO is numeric, so it cannot be moved to R, which is alphabetic: WRITE FROM moves it as MOVE does; a record with PICTURE X takes it
+=== FILES-1266a from-nummove-noioconv: Micro Focus with NOIOCONV and HOST-NUMMOVE: WRITE FROM 9(4) with 1a2b, a group move (HRCDRHCDIR3U HRCDRHCDIR8U)
+--- status 0 dialect MF run yes compiled yes java yes
+--- args --directives NOIOCONV --directives HOST-NUMMOVE
+--- source
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT F ASSIGN TO "f.dat".
+DATA DIVISION.
+FILE SECTION.
+FD F.
+01 R PIC X(6).
+WORKING-STORAGE SECTION.
+01 G.
+03 S PIC 9(4).
+PROCEDURE DIVISION.
+P1.
+OPEN OUTPUT F
+MOVE "1a2b" TO G
+WRITE R FROM S
+CLOSE F
+STOP RUN.
+--- out
+--- file f.dat 1a2b  
+=== FILES-1266b into-nummove-noioconv: READ INTO X(6) of a record 9(4) with 1a2b (HRCDRHCDIR3U HRCDRHCDIR8U)
+--- status 0 dialect MF run yes compiled yes java yes
+--- args --directives NOIOCONV --directives HOST-NUMMOVE
+--- source
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT F ASSIGN TO "f.dat".
+SELECT H ASSIGN TO "f.dat".
+DATA DIVISION.
+FILE SECTION.
+FD F.
+01 W PIC X(4).
+FD H.
+01 Q PIC 9(4).
+WORKING-STORAGE SECTION.
+01 T PIC X(6).
+PROCEDURE DIVISION.
+P1.
+OPEN OUTPUT F
+MOVE "1a2b" TO W
+WRITE W
+CLOSE F
+OPEN INPUT H
+READ H INTO T
+DISPLAY T "."
+CLOSE H
+STOP RUN.
+--- out
+1a2b  .
+=== FILES-1267a move-acu-overlap: Micro Focus with TRUNC"ACU": MOVE S2 TO S, S2 REDEFINES S (HRLHLHPDFA02 HRLHLHDPF60RU031)
+--- status stops dialect MF run yes compiled yes java yes
+--- args --directives TRUNC"ACU"
+--- source
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G.
+03 S PIC S9(5) COMP-5.
+03 S2 REDEFINES S PIC X(3).
+03 B PIC X(3).
+01 E PIC -(9)9.
+PROCEDURE DIVISION.
+MOVE "123" TO S2
+MOVE S2 TO S
+DISPLAY "on"
+STOP RUN.
+--- out
+--- told MOVE with S2 and S, which share storage
+=== FILES-1267b move-acu-itself: MOVE S TO S, and of the item beside it in the record (HRLHLHPDFA02)
+--- status 0 dialect MF run yes compiled yes java yes
+--- args --directives TRUNC"ACU"
+--- source
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G.
+03 S PIC S9(5) COMP-5.
+03 S2 REDEFINES S PIC X(3).
+03 B PIC X(3).
+01 E PIC -(9)9.
+PROCEDURE DIVISION.
+MOVE 5 TO S
+MOVE S TO S
+MOVE S TO E
+DISPLAY E
+MOVE "012" TO B
+MOVE B TO S
+MOVE S TO E
+DISPLAY E
+STOP RUN.
+--- out
+         5
+        12
+=== FILES-1268 from-literal-too-long: IBM: WRITE FROM "abcdefgh" to a record X(4) (Enterprise COBOL 6.5 Language Reference, p. 180, 487)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT F ASSIGN TO "f.dat".
+DATA DIVISION.
+FILE SECTION.
+FD F.
+01 R PIC X(4).
+WORKING-STORAGE SECTION.
+01 S PIC X.
+PROCEDURE DIVISION.
+P1.
+OPEN OUTPUT F
+WRITE R FROM "abcdefgh"
+CLOSE F
+STOP RUN.
+--- out
+--- file f.dat abcd
+=== FILES-1269a from-remedy-integer-ibm: IBM: WRITE FROM X(4) with 0123 to a record 9(4) (Enterprise COBOL 6.5 Language Reference, p. 417, 418)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT F ASSIGN TO "f.dat".
+DATA DIVISION.
+FILE SECTION.
+FD F.
+01 R PIC 9(4).
+WORKING-STORAGE SECTION.
+01 S PIC X(4).
+PROCEDURE DIVISION.
+P1.
+OPEN OUTPUT F
+MOVE "0123" TO S
+WRITE R FROM S
+CLOSE F
+STOP RUN.
+--- out
+--- file f.dat 0123
+=== FILES-1269b from-remedy-integer-mf: MF: WRITE FROM X(4) with 0123 to a record 9(4) (HRLHLHPDFC0E HRLHLHPDFA02)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT F ASSIGN TO "f.dat".
+DATA DIVISION.
+FILE SECTION.
+FD F.
+01 R PIC 9(4).
+WORKING-STORAGE SECTION.
+01 S PIC X(4).
+PROCEDURE DIVISION.
+P1.
+OPEN OUTPUT F
+MOVE "0123" TO S
+WRITE R FROM S
+CLOSE F
+STOP RUN.
+--- out
+--- file f.dat 0123
+=== FILES-1269c from-remedy-integer-gc: GC: WRITE FROM X(4) with 0123 to a record 9(4) (cobc 3.2)
+--- status 0 dialect GC run yes compiled yes java yes
+--- source
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT F ASSIGN TO "f.dat".
+DATA DIVISION.
+FILE SECTION.
+FD F.
+01 R PIC 9(4).
+WORKING-STORAGE SECTION.
+01 S PIC X(4).
+PROCEDURE DIVISION.
+P1.
+OPEN OUTPUT F
+MOVE "0123" TO S
+WRITE R FROM S
+CLOSE F
+STOP RUN.
+--- out
+--- file f.dat 0123
+=== FILES-1269d from-remedy-x-ibm: IBM: WRITE FROM 9(4), ZZ9.99, 12, -5 and ZERO to a record X(6) (Enterprise COBOL 6.5 Language Reference, p. 417, 418)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT F ASSIGN TO "f.dat".
+DATA DIVISION.
+FILE SECTION.
+FD F.
+01 R PIC X(6).
+WORKING-STORAGE SECTION.
+01 S PIC 9(4).
+01 E PIC ZZ9.99.
+PROCEDURE DIVISION.
+P1.
+OPEN OUTPUT F
+MOVE 12 TO S E
+WRITE R FROM S
+WRITE R FROM E
+WRITE R FROM 12
+WRITE R FROM -5
+WRITE R FROM ZERO
+CLOSE F
+STOP RUN.
+--- out
+--- file f.dat 0012   12.0012    5     000000
+=== FILES-1269e from-remedy-x-mf: MF: WRITE FROM 9(4), ZZ9.99, 12, -5 and ZERO to a record X(6) (HRLHLHPDFC0E HRLHLHPDFA02)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT F ASSIGN TO "f.dat".
+DATA DIVISION.
+FILE SECTION.
+FD F.
+01 R PIC X(6).
+WORKING-STORAGE SECTION.
+01 S PIC 9(4).
+01 E PIC ZZ9.99.
+PROCEDURE DIVISION.
+P1.
+OPEN OUTPUT F
+MOVE 12 TO S E
+WRITE R FROM S
+WRITE R FROM E
+WRITE R FROM 12
+WRITE R FROM -5
+WRITE R FROM ZERO
+CLOSE F
+STOP RUN.
+--- out
+--- file f.dat 0012   12.0012    5     000000
+=== FILES-1269f from-remedy-x-gc: GC: WRITE FROM 9(4), ZZ9.99, 12, -5 and ZERO to a record X(6) (cobc 3.2)
+--- status 0 dialect GC run yes compiled yes java yes
+--- source
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT F ASSIGN TO "f.dat".
+DATA DIVISION.
+FILE SECTION.
+FD F.
+01 R PIC X(6).
+WORKING-STORAGE SECTION.
+01 S PIC 9(4).
+01 E PIC ZZ9.99.
+PROCEDURE DIVISION.
+P1.
+OPEN OUTPUT F
+MOVE 12 TO S E
+WRITE R FROM S
+WRITE R FROM E
+WRITE R FROM 12
+WRITE R FROM -5
+WRITE R FROM ZERO
+CLOSE F
+STOP RUN.
+--- out
+--- file f.dat 0012   12.0012    5     000000
 === FILES-1270 into-justified-ibm: IBM: READ INTO of a record 9(3)V9 with RECORD VARYING into X(8), A(8) and X(2), all JUSTIFIED: a group move, from the right (Enterprise COBOL 6.5 Language Reference, p. 203, 418, 438)
 --- status 0 dialect IBM run yes compiled yes java yes
 --- source
@@ -27731,6 +29780,630 @@ display t "."
 stop run.
 --- out
       12.
+=== FILES-1280a from-decimals-a: IBM: WRITE FROM 9(3)V9 to A(6) (Enterprise COBOL 6.5 Language Reference, p. 417, 418, 487)
+--- status stops dialect IBM run yes compiled yes java yes
+--- source
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT F ASSIGN TO "f.dat".
+DATA DIVISION.
+FILE SECTION.
+FD F.
+01 R PIC A(6).
+WORKING-STORAGE SECTION.
+01 S PIC 9(3)V9.
+PROCEDURE DIVISION.
+P1.
+OPEN OUTPUT F
+MOVE 12.3 TO S
+WRITE R FROM S
+CLOSE F
+STOP RUN.
+--- out
+--- told R cannot receive a number with decimals: WRITE FROM moves it as MOVE does; a record which is a group takes its bytes
+=== FILES-1280b from-decimals-b: IBM: WRITE FROM 9(3)V9 to X(6) (Enterprise COBOL 6.5 Language Reference, p. 417, 418, 487)
+--- status stops dialect IBM run yes compiled yes java yes
+--- source
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT F ASSIGN TO "f.dat".
+DATA DIVISION.
+FILE SECTION.
+FD F.
+01 R PIC X(6).
+WORKING-STORAGE SECTION.
+01 S PIC 9(3)V9.
+PROCEDURE DIVISION.
+P1.
+OPEN OUTPUT F
+MOVE 12.3 TO S
+WRITE R FROM S
+CLOSE F
+STOP RUN.
+--- out
+--- told R cannot receive a number with decimals: WRITE FROM moves it as MOVE does; a record which is a group takes its bytes
+=== FILES-1280c from-decimals-group: to a group (Enterprise COBOL 6.5 Language Reference, p. 418, 487)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT F ASSIGN TO "f.dat".
+DATA DIVISION.
+FILE SECTION.
+FD F.
+01 R.
+03 RA PIC A(4).
+WORKING-STORAGE SECTION.
+01 S PIC 9(3)V9.
+PROCEDURE DIVISION.
+P1.
+OPEN OUTPUT F
+MOVE 12.3 TO S
+WRITE R FROM S
+CLOSE F
+STOP RUN.
+--- out
+--- file f.dat 0123
+=== FILES-1281a from-literal-strict-a: IBM: WRITE FROM a literal with --strict (Enterprise COBOL 6.5 Language Reference, p. 486, 487)
+--- status stops dialect IBM run yes compiled yes java yes
+--- args --strict
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat".
+data division.
+file section.
+fd f.
+01 r pic x(4).
+procedure division.
+p1.
+open output f
+write r from "ab"
+close f
+stop run.
+--- out
+--- told does not have this write statement
+=== FILES-1281b from-literal-strict-b: IBM: REWRITE FROM a literal with --strict (Enterprise COBOL 6.5 Language Reference, p. 445)
+--- status stops dialect IBM run yes compiled yes java yes
+--- args --strict
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat".
+data division.
+file section.
+fd f.
+01 r pic x(4).
+procedure division.
+p1.
+open output f
+move "xy" to r
+write r
+close f
+open i-o f
+read f
+rewrite r from "ab"
+close f
+stop run.
+--- out
+--- told does not have this rewrite statement
+=== FILES-1281c from-literal-strict-c: ISO:1985: WRITE FROM a literal with --strict (X3.23-1985 VII-53)
+--- status stops dialect ISO:1985 run yes compiled yes java yes
+--- args --strict
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat".
+data division.
+file section.
+fd f.
+01 r pic x(4).
+procedure division.
+p1.
+open output f
+write r from "ab"
+close f
+stop run.
+--- out
+--- told does not have this write statement
+=== FILES-1281d from-literal-strict-d: ISO:1985: REWRITE FROM a literal with --strict (X3.23-1985 VII-48)
+--- status stops dialect ISO:1985 run yes compiled yes java yes
+--- args --strict
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat".
+data division.
+file section.
+fd f.
+01 r pic x(4).
+procedure division.
+p1.
+open output f
+move "xy" to r
+write r
+close f
+open i-o f
+read f
+rewrite r from "ab"
+close f
+stop run.
+--- out
+--- told does not have this rewrite statement
+=== FILES-1281e from-literal-strict-e: IBM: WRITE FROM a literal (ours: a mark, as the result is certain)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat".
+data division.
+file section.
+fd f.
+01 r pic x(4).
+procedure division.
+p1.
+open output f
+write r from "ab"
+close f
+stop run.
+--- out
+--- file f.dat ab  
+=== FILES-1281f from-literal-strict-f: IBM: REWRITE FROM a literal (ours: the same)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat".
+data division.
+file section.
+fd f.
+01 r pic x(4).
+procedure division.
+p1.
+open output f
+move "xy" to r
+write r
+close f
+open i-o f
+read f
+rewrite r from "ab"
+close f
+stop run.
+--- out
+--- file f.dat ab  
+=== FILES-1281g from-literal-strict-g: ISO:1985: WRITE FROM a literal (ours: the same)
+--- status 0 dialect ISO:1985 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat".
+data division.
+file section.
+fd f.
+01 r pic x(4).
+procedure division.
+p1.
+open output f
+write r from "ab"
+close f
+stop run.
+--- out
+--- file f.dat ab  
+=== FILES-1281h from-literal-strict-h: IBM: the remedy with --strict, MOVE and WRITE (Enterprise COBOL 6.5 Language Reference, p. 486)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- args --strict
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat".
+data division.
+file section.
+fd f.
+01 r pic x(4).
+procedure division.
+p1.
+open output f
+move "ab" to r
+write r
+close f
+stop run.
+--- out
+--- file f.dat ab  
+=== FILES-1281i from-literal-strict-i: IBM: RELEASE FROM a literal with --strict (Enterprise COBOL 6.5 Language Reference, p. 487)
+--- status stops dialect IBM run yes compiled yes java yes
+--- args --strict
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select w assign to "w.wrk".
+data division.
+file section.
+sd w.
+01 r pic x(4).
+procedure division.
+p1.
+release r from "ab".
+stop run.
+--- out
+--- told does not have this release statement
+=== FILES-1281j from-literal-strict-j: ISO:1985: RELEASE FROM a literal with --strict (X3.23-1985 VII-48, VIII-31, IX-34)
+--- status stops dialect ISO:1985 run yes compiled yes java yes
+--- args --strict
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select w assign to "w.wrk".
+data division.
+file section.
+sd w.
+01 r pic x(4).
+procedure division.
+p1.
+release r from "ab".
+stop run.
+--- out
+--- told does not have this release statement
+=== FILES-1281k from-literal-strict-k: ISO:1985: REWRITE FROM a literal without --strict (ours: a mark, as the result is certain)
+--- status 0 dialect ISO:1985 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat".
+data division.
+file section.
+fd f.
+01 r pic x(4).
+procedure division.
+p1.
+open output f
+move "xy" to r
+write r
+close f
+open i-o f
+read f
+rewrite r from "ab"
+close f
+stop run.
+--- out
+--- file f.dat ab  
+=== FILES-1281l from-literal-strict-l: ISO:1985: the remedy with --strict, MOVE and WRITE (X3.23-1985 VII-53)
+--- status 0 dialect ISO:1985 run yes compiled yes java yes
+--- args --strict
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat".
+data division.
+file section.
+fd f.
+01 r pic x(4).
+procedure division.
+p1.
+open output f
+move "ab" to r
+write r
+close f
+stop run.
+--- out
+--- file f.dat ab  
+=== FILES-1281m from-figurative-strict-a: IBM: WRITE FROM SPACES with --strict (Enterprise COBOL 6.5 Language Reference, p. 486, 487)
+--- status stops dialect IBM run yes compiled yes java yes
+--- args --strict
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat".
+data division.
+file section.
+fd f.
+01 r pic x(4).
+procedure division.
+p1.
+open output f
+write r from spaces
+close f
+stop run.
+--- out
+--- told does not have this write statement
+=== FILES-1281n from-figurative-strict-b: IBM: REWRITE FROM ZERO with --strict (Enterprise COBOL 6.5 Language Reference, p. 445)
+--- status stops dialect IBM run yes compiled yes java yes
+--- args --strict
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat".
+data division.
+file section.
+fd f.
+01 r pic x(4).
+procedure division.
+p1.
+open output f
+move "xy" to r
+write r
+close f
+open i-o f
+read f
+rewrite r from zero
+close f
+stop run.
+--- out
+--- told does not have this rewrite statement
+=== FILES-1281o from-figurative-strict-c: ISO:1985: RELEASE FROM SPACES with --strict (X3.23-1985 VII-48, VIII-31, IX-34)
+--- status stops dialect ISO:1985 run yes compiled yes java yes
+--- args --strict
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select w assign to "w.wrk".
+data division.
+file section.
+sd w.
+01 r pic x(4).
+procedure division.
+p1.
+release r from spaces.
+stop run.
+--- out
+--- told does not have this release statement
+=== FILES-1282 from-constants: Micro Focus: WRITE FROM constants of level 78, '12' and 'AB', to a record 9(4) (HRLHLHPDFC0E HRLHLHPDFA02)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT F ASSIGN TO "f.dat".
+DATA DIVISION.
+FILE SECTION.
+FD F.
+01 R PIC 9(4).
+WORKING-STORAGE SECTION.
+78 C VALUE '12'.
+78 K VALUE 'AB'.
+01 S PIC X.
+PROCEDURE DIVISION.
+P1.
+OPEN OUTPUT F
+WRITE R FROM C
+WRITE R FROM K
+CLOSE F
+STOP RUN.
+--- out
+--- file f.dat 00120000
+=== FILES-1285a from-length-of: IBM: WRITE FROM LENGTH OF S to a record 9(4) (Enterprise COBOL 6.5 Language Reference, p. 487)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT F ASSIGN TO "f.dat".
+DATA DIVISION.
+FILE SECTION.
+FD F.
+01 R PIC 9(4).
+WORKING-STORAGE SECTION.
+01 S PIC X(10).
+01 N PIC 9(4).
+PROCEDURE DIVISION.
+P1.
+OPEN OUTPUT F
+WRITE R FROM LENGTH OF S
+CLOSE F
+STOP RUN.
+--- out
+--- file f.dat 0010
+=== FILES-1285b from-function-length-iso: ISO:1985: FROM FUNCTION LENGTH(S), which is a literal there (ours)
+--- status 0 dialect ISO:1985 run yes compiled yes java yes
+--- source
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT F ASSIGN TO "f.dat".
+DATA DIVISION.
+FILE SECTION.
+FD F.
+01 R PIC 9(4).
+WORKING-STORAGE SECTION.
+01 S PIC X(10).
+01 N PIC 9(4).
+PROCEDURE DIVISION.
+P1.
+OPEN OUTPUT F
+WRITE R FROM FUNCTION LENGTH(S)
+CLOSE F
+STOP RUN.
+--- out
+--- file f.dat 0010
+=== FILES-1286 from-depending: IBM: a record with OCCURS DEPENDING ON its first item: the count is that of what is sent (Enterprise COBOL 6.5 Language Reference, p. 487)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT F ASSIGN TO "f.dat".
+DATA DIVISION.
+FILE SECTION.
+FD F.
+01 R.
+03 N PIC 9.
+03 X PIC 9 OCCURS 2 TO 5 DEPENDING ON N.
+WORKING-STORAGE SECTION.
+01 S PIC X(6) VALUE "512345".
+PROCEDURE DIVISION.
+P1.
+MOVE 2 TO N
+OPEN OUTPUT F
+WRITE R FROM S
+CLOSE F
+OPEN INPUT F
+READ F
+DISPLAY R
+CLOSE F
+STOP RUN.
+--- out
+512345
+=== FILES-1287a from-function-ibm-a: IBM: WRITE FROM FUNCTION LENGTH(S) (Enterprise COBOL 6.5 Language Reference, p. 443, 445, 487)
+--- status stops dialect IBM run yes compiled yes java yes
+--- source
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT F ASSIGN TO "f.dat".
+DATA DIVISION.
+FILE SECTION.
+FD F.
+01 R PIC 9(4).
+WORKING-STORAGE SECTION.
+01 S PIC X(10).
+01 N PIC 9(4).
+PROCEDURE DIVISION.
+P1.
+OPEN OUTPUT F
+WRITE R FROM FUNCTION LENGTH(S)
+CLOSE F
+STOP RUN.
+--- out
+--- told FUNCTION LENGTH(S) is a number, and after FROM only a function which gives characters can stand (Enterprise COBOL Language Reference, WRITE statement): move it to a numeric item, and write from that
+=== FILES-1287b from-function-ibm-b: IBM: WRITE FROM FUNCTION MAX(3 2.5) (Enterprise COBOL 6.5 Language Reference, p. 443, 445, 487)
+--- status stops dialect IBM run yes compiled yes java yes
+--- source
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT F ASSIGN TO "f.dat".
+DATA DIVISION.
+FILE SECTION.
+FD F.
+01 R PIC 9(4).
+WORKING-STORAGE SECTION.
+01 S PIC X(10).
+01 N PIC 9(4).
+PROCEDURE DIVISION.
+P1.
+OPEN OUTPUT F
+WRITE R FROM FUNCTION MAX(3 2.5)
+CLOSE F
+STOP RUN.
+--- out
+--- told FUNCTION MAX(3 2.5) is a number, and after FROM only a function which gives characters can stand (Enterprise COBOL Language Reference, WRITE statement): move it to a numeric item, and write from that
+=== FILES-1288 from-function-iso: ISO:1985: WRITE FROM FUNCTION MAX(3 2.5) (X3.23a-1989 VII-53)
+--- status stops dialect ISO:1985 run yes compiled yes java yes
+--- source
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT F ASSIGN TO "f.dat".
+DATA DIVISION.
+FILE SECTION.
+FD F.
+01 R PIC 9(4).
+WORKING-STORAGE SECTION.
+01 S PIC X(10).
+01 N PIC 9(4).
+PROCEDURE DIVISION.
+P1.
+OPEN OUTPUT F
+WRITE R FROM FUNCTION MAX(3 2.5)
+CLOSE F
+STOP RUN.
+--- out
+--- told FUNCTION MAX(3 2.5) is a number, and after FROM only a function which gives characters can stand: move it to a numeric item, and write from that
+=== FILES-1289 from-nummove-valid: Micro Focus with HOST-NUMMOVE: WRITE FROM a valid 9(4), FROM the group around it, and FROM a part (HRCDRHCDIR8U HRLHLHPDFC0E)
+--- status 0 dialect MF run yes compiled yes java yes
+--- args --directives HOST-NUMMOVE
+--- source
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT F ASSIGN TO "f.dat".
+DATA DIVISION.
+FILE SECTION.
+FD F.
+01 R PIC X(6).
+WORKING-STORAGE SECTION.
+01 G.
+03 S PIC 9(4).
+PROCEDURE DIVISION.
+P1.
+OPEN OUTPUT F
+MOVE 123 TO S
+WRITE R FROM S
+WRITE R FROM G
+WRITE R FROM S(1:2)
+CLOSE F
+STOP RUN.
+--- out
+--- file f.dat 0123  0123  01    
 === FILES-1290 merge-short: IBM: MERGE of a file with a record of 2 bytes, 56, and one with 9999, SD record 9(9) COMP: filled with spaces (X3.23-1985 XI-9)
 --- status 0 dialect IBM run yes compiled yes java yes
 --- source
@@ -28084,6 +30757,33 @@ return s into t at end continue end-return
 display t.
 --- out
 0892739616.00
+=== FILES-1296 from-nummove-spzero: Micro Focus with HOST-NUMMOVE and SPZERO: WRITE FROM 9(4) with a space in it (HRCDRHCDIR8U HRCDRHCDIR64)
+--- status stops dialect MF run yes compiled no java no
+--- not yet SPZERO of Micro Focus
+--- args --directives HOST-NUMMOVE --directives SPZERO
+--- source
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT F ASSIGN TO "f.dat".
+DATA DIVISION.
+FILE SECTION.
+FD F.
+01 R PIC X(6).
+WORKING-STORAGE SECTION.
+01 G.
+03 S PIC 9(4).
+PROCEDURE DIVISION.
+P1.
+OPEN OUTPUT F
+MOVE "1  2" TO G
+WRITE R FROM S
+CLOSE F
+STOP RUN.
+--- out
+--- told not supported: moving S with spaces in it, with HOST-NUMMOVE and SPZERO of Micro Focus, as no page tells which of the two counts then
 === FILES-1330a into-justified-area-mf: Micro Focus: 2 of 4 characters without RECORD VARYING, READ INTO X(8) JUSTIFIED: the area with its spaces, as READ and MOVE (ours; HRLHLHPDFA02)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
@@ -28321,6 +31021,321 @@ display t ".".
 --- out
       12.
 
+=== FILES-1340a move-acu-from-group: Micro Focus with TRUNC"ACU": MOVE of a group with 0123 to S9(5) COMP-5: its bytes (HRLHLHPDFA02)
+--- status 0 dialect MF run yes compiled yes java yes
+--- args --directives TRUNC"ACU"
+--- source
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SG.
+03 SA PIC X(4) VALUE "0123".
+01 G.
+03 T PIC S9(5) COMP-5.
+01 X REDEFINES G PIC X(3).
+PROCEDURE DIVISION.
+MOVE SG TO T
+DISPLAY X
+STOP RUN.
+--- out
+012
+=== FILES-1340b into-acu-from-group: READ INTO it of a group record (HRLHLHPDFB02 HRLHLHPDFA02)
+--- status 0 dialect MF run yes compiled yes java yes
+--- args --directives TRUNC"ACU"
+--- source
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT F ASSIGN TO "f.dat".
+DATA DIVISION.
+FILE SECTION.
+FD F.
+01 R.
+03 RA PIC X(4).
+WORKING-STORAGE SECTION.
+01 SG.
+03 SA PIC X(4) VALUE "0123".
+01 G.
+03 T PIC S9(5) COMP-5.
+01 X REDEFINES G PIC X(3).
+PROCEDURE DIVISION.
+P1.
+OPEN OUTPUT F
+MOVE "0123" TO R
+WRITE R
+CLOSE F
+OPEN INPUT F
+READ F INTO T
+DISPLAY X
+CLOSE F
+STOP RUN.
+--- out
+012
+=== FILES-1340c from-acu-from-group: WRITE FROM the group to a record S9(5) COMP-5 (HRLHLHPDFC0E HRLHLHPDFA02)
+--- status 0 dialect MF run yes compiled yes java yes
+--- args --directives TRUNC"ACU"
+--- source
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT F ASSIGN TO "f.dat".
+DATA DIVISION.
+FILE SECTION.
+FD F.
+01 R PIC S9(5) COMP-5.
+WORKING-STORAGE SECTION.
+01 SG.
+03 SA PIC X(4) VALUE "0123".
+01 G.
+03 T PIC S9(5) COMP-5.
+01 X REDEFINES G PIC X(3).
+PROCEDURE DIVISION.
+P1.
+OPEN OUTPUT F
+WRITE R FROM SG
+CLOSE F
+STOP RUN.
+--- out
+--- file f.dat 012
+=== FILES-1342 move-acu-corresponding: Micro Focus with TRUNC"ACU": MOVE CORRESPONDING to S9(3) and S9(4) COMP-5 (GUID-04C1CFF2 HRLHLHPDFA02)
+--- status 0 dialect MF run yes compiled yes java yes
+--- args --directives TRUNC"ACU"
+--- source
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A.
+03 K PIC S9(7) VALUE -1234567.
+03 L PIC S9(7) VALUE 7654321.
+01 B.
+03 K PIC S9(3) COMP-5.
+03 L PIC S9(4) COMP-5.
+01 E PIC +9(4).
+01 F PIC +9(5).
+PROCEDURE DIVISION.
+MOVE CORRESPONDING A TO B
+MOVE K OF B TO E
+MOVE L OF B TO F
+DISPLAY E F
+STOP RUN.
+--- out
+-0567+04321
+=== FILES-1342b move-acu-corresponding-group: Micro Focus with TRUNC"ACU": MOVE CORRESPONDING a group to S9(5) COMP-5: its bytes, not cut (HRLHLHPDFA02)
+--- status 0 dialect MF run yes compiled yes java yes
+--- args --directives TRUNC"ACU"
+--- source
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A.
+03 K.
+05 K1 PIC X(3) VALUE "012".
+01 B.
+03 K PIC S9(5) COMP-5.
+01 X REDEFINES B PIC X(3).
+PROCEDURE DIVISION.
+MOVE CORRESPONDING A TO B
+DISPLAY X
+STOP RUN.
+--- out
+012
+=== FILES-1343a move-acu-loop: Micro Focus with TRUNC"ACU": MOVE S TO TN(IX IY) in PERFORM VARYING AFTER (GUID-04C1CFF2 HRLHLHPDFA02)
+--- status 0 dialect MF run yes compiled yes java yes
+--- args --directives TRUNC"ACU"
+--- source
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 S PIC S9(9).
+01 TB.
+03 TR OCCURS 2 INDEXED BY IX.
+05 TN PIC S9(3) COMP-5 OCCURS 2 INDEXED BY IY.
+01 A PIC S9(3) COMP-5.
+01 B PIC S9(4) COMP-5.
+01 C PIC 9(5) COMP-5.
+01 E PIC +9(4).
+01 E2 PIC -9(4).
+01 E3 PIC 9(5).
+PROCEDURE DIVISION.
+MOVE 1234567 TO S
+PERFORM VARYING IX FROM 1 BY 1 UNTIL IX > 2 AFTER IY FROM 1 BY 1 UNTIL IY > 2
+MOVE S TO TN(IX IY)
+MOVE TN(IX IY) TO E
+DISPLAY E
+ADD 1 TO S
+END-PERFORM
+STOP RUN.
+--- out
++0567
++0568
++0569
++0570
+=== FILES-1343b move-acu-branches: one MOVE to three items in IF, another in its ELSE (GUID-04C1CFF2 HRLHLHPDFA02)
+--- status 0 dialect MF run yes compiled yes java yes
+--- args --directives TRUNC"ACU"
+--- source
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 S PIC S9(9).
+01 TB.
+03 TR OCCURS 2 INDEXED BY IX.
+05 TN PIC S9(3) COMP-5 OCCURS 2 INDEXED BY IY.
+01 A PIC S9(3) COMP-5.
+01 B PIC S9(4) COMP-5.
+01 C PIC 9(5) COMP-5.
+01 E PIC +9(4).
+01 E2 PIC -9(4).
+01 E3 PIC 9(5).
+PROCEDURE DIVISION.
+MOVE -1234567 TO S
+PERFORM 2 TIMES
+IF S < 0
+MOVE S TO A B
+ELSE
+MOVE S TO A B C
+END-IF
+MOVE A TO E2
+DISPLAY E2
+MOVE B TO E2
+DISPLAY E2
+MOVE 7654321 TO S
+END-PERFORM
+MOVE C TO E3
+DISPLAY E3
+STOP RUN.
+--- out
+-0567
+-4567
+ 0321
+ 4321
+54321
+=== FILES-1344a into-acu: Micro Focus with TRUNC"ACU": READ INTO S9(5) COMP-5 of a record S9(9) COMP-5 with 1234567 (GUID-04C1CFF2 HRLHLHPDFB02)
+--- status 0 dialect MF run yes compiled yes java yes
+--- args --directives TRUNC"ACU"
+--- source
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT F ASSIGN TO "f.dat".
+DATA DIVISION.
+FILE SECTION.
+FD F.
+01 R PIC S9(9) COMP-5.
+WORKING-STORAGE SECTION.
+01 T PIC S9(5) COMP-5.
+01 E PIC -(9)9.
+PROCEDURE DIVISION.
+P1.
+OPEN OUTPUT F
+MOVE 1234567 TO R
+WRITE R
+CLOSE F
+OPEN INPUT F
+READ F INTO T
+MOVE T TO E
+DISPLAY E
+CLOSE F
+STOP RUN.
+--- out
+     34567
+=== FILES-1344b move-acu-function: MOVE FUNCTION ABS(-12345) to S9(3) COMP-5 (GUID-04C1CFF2 HRLHLHPDFA02)
+--- status 0 dialect MF run yes compiled yes java yes
+--- args --directives TRUNC"ACU"
+--- source
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 T PIC S9(3) COMP-5.
+01 E PIC -(9)9.
+PROCEDURE DIVISION.
+MOVE FUNCTION ABS(-12345) TO T
+MOVE T TO E
+DISPLAY E
+STOP RUN.
+--- out
+       345
+=== FILES-1344c into-acu-characters: Micro Focus with TRUNC"ACU": READ INTO S9(5) COMP-5 of a record X(7) which only INTO uses (GUID-04C1CFF2 HRLHLHPDFB02)
+--- status 0 dialect MF run yes compiled yes java yes
+--- args --directives TRUNC"ACU"
+--- source
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT F ASSIGN TO "f.dat".
+SELECT H ASSIGN TO "f.dat".
+DATA DIVISION.
+FILE SECTION.
+FD F.
+01 W PIC X(7).
+FD H.
+01 Q PIC X(7).
+WORKING-STORAGE SECTION.
+01 T PIC S9(5) COMP-5.
+01 E PIC -(9)9.
+PROCEDURE DIVISION.
+P1.
+OPEN OUTPUT F
+MOVE "1234567" TO W
+WRITE W
+CLOSE F
+OPEN INPUT H
+READ H INTO T
+MOVE T TO E
+DISPLAY E
+CLOSE H
+STOP RUN.
+--- out
+     34567
+=== FILES-1344d into-acu-characters-short: the same with HOSTFD and a record of 6 characters, 123456, of at most 7 (GUID-04C1CFF2 HRLHLHPDFB02)
+--- status 0 dialect MF run yes compiled yes java yes
+--- args --directives HOSTFD --directives TRUNC"ACU"
+--- source
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT F ASSIGN TO "f.dat".
+SELECT H ASSIGN TO "f.dat".
+DATA DIVISION.
+FILE SECTION.
+FD F RECORDING MODE V.
+01 W PIC X(6).
+01 W7 PIC X(7).
+FD H RECORDING MODE V.
+01 Q PIC X(7).
+WORKING-STORAGE SECTION.
+01 T PIC S9(5) COMP-5.
+01 E PIC -(9)9.
+PROCEDURE DIVISION.
+P1.
+OPEN OUTPUT F
+MOVE "123456" TO W
+WRITE W
+CLOSE F
+OPEN INPUT H
+READ H INTO T
+MOVE T TO E
+DISPLAY E
+CLOSE H
+STOP RUN.
+--- out
+     23456
 === FILES-1300 MF, no clause: two WRITEs, N grows: the record area each time (HRLHLHPDFC0E)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source

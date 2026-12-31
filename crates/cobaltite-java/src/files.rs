@@ -24,7 +24,7 @@ use crate::places::number_of;
 use crate::statements::Reach;
 use crate::stored::Format;
 use crate::syntax::{body, unsupported, Result};
-use crate::texts::{quoted, Text};
+use crate::texts::{no_valid_number, quoted, Text};
 use crate::{comments, Translator};
 
 /// The field with what the policy of the program decides at the points of its files.
@@ -1311,9 +1311,24 @@ impl<'a> Translator<'a> {
             Operation::Fill { pieces, .. } => Some(pieces.clone()),
             _ => None,
         });
-        for o in self.operations(s) {
+        let is_guard = |o: &Operation, text: &str| matches!(o, Operation::Move { from: Operand::Item(p), .. } if text == no_valid_number(&p.name));
+        let all = self.operations(s);
+        for &o in &all {
+            #[allow(clippy::wildcard_enum_match_arm, reason = "What WRITE, REWRITE and RELEASE do not have is refused.")]
             let (file, record) = match o {
+                // The guard of HOST-NUMMOVE is written with the move, as in `move_statement`.
+                Operation::Fail(text) if all.iter().any(|o| is_guard(o, text)) => continue,
+                // [GC] The number of a function.
+                Operation::Compute { .. } => {
+                    self.declare_number_for_return_code(o)?;
+                    self.operation(o, s)?;
+                    continue;
+                }
                 Operation::Move { from: f, to } => {
+                    if let Some(guard) = self.host_num_move_guard(f, s)? {
+                        self.method.line(guard);
+                    }
+                    self.declare_number_for_return_code(o)?;
                     if to[0].item.is_some_and(|i| self.fields.passing.contains(&i)) {
                         from = Some(f);
                     } else {
