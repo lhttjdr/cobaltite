@@ -359,7 +359,7 @@ A record which is shorter than the shortest one of a file with records of severa
 
 ### The numbers of the RECORD clause
 
-Rows `FILES-1400` to `FILES-1458`. In every dialect, for `FD` and `SD`. **State: designed, not yet in the code.** Until then the rows say `no-test`, and a constant is dropped from the clause without a word. With the code each row is a program of `file_cases.txt`, or several with a letter, and runs in the three ways. `FILES-1440` has a test with the switch for debugging, which only `run` takes; `FILES-1441` one with `check`; `FILES-1451` to `FILES-1455` and `FILES-1458` run the program of the guide. The old files of `FILES-1444` to `FILES-1458` are given as bytes, as this version no longer writes them.
+Rows `FILES-1400` to `FILES-1459`, `FILES-1490` and `FILES-1491`. In every dialect, for `FD` and `SD`. **State: designed, not yet in the code.** Until then the rows say `no-test`, and a constant is dropped from the clause without a word. With the code each row is a program of `file_cases.txt`, or several with a letter, and runs in the three ways. `FILES-1440` has a test with the switch for debugging, which only `run` takes; `FILES-1441` one with `check`; `FILES-1451` to `FILES-1455`, `FILES-1458`, `FILES-1459`, `FILES-1490` and `FILES-1491` run the program of the guide. The old files of `FILES-1444` to `FILES-1458` are given as bytes, as this version no longer writes them.
 
 **A constant in the RECORD clause counts as the integer which is its value.** "Its effect is as if the literal in the VALUE clause of its data description had been written instead. A constant-name with an integer value can also be used wherever a format requires an integer" (HRLHLHCLANU014F005, ED 2.1 en). GnuCOBOL does the same (cobc 3.2). IBM and ISO 1985 have no constants; a program which has one all the same gets its value there too, as in `PICTURE` and `OCCURS`.
 
@@ -437,14 +437,16 @@ The same holds for a report. With `VARYING FROM 2` the line was compared with 2,
 | The same, indexed: Micro Focus | 39 (`1456`) | 39 (`1450`) | - | - |
 | The same, indexed: IBM, ISO 1985 | 00, wrong records (`1456`) | 00, `WRITE` spoils the file (`1450`) | - | - |
 | Micro Focus, sequential, `VARYING ... TO KK` with KK above the longest record: the header had that record, and has KK now | right (`1449`) | right (`1449`) | 39 (`1449`) | as `INPUT` |
-| The same, indexed | - | the run stops (`1450`) | - | - |
+| The same, indexed | the run stops (`1450`) | the run stops (`1450`) | - | - |
 | GnuCOBOL, one length of record, `CONTAINS KK` or `VARYING ... TO n` above it, n a constant, or a number behind `TO` alone: no lengths before, lengths now | 39 (`1448`) | 39 (`1448`) | 39 (`1448`) | as `INPUT` |
 | Relative files; IBM and ISO 1985 with `VARYING`; GnuCOBOL with records of several lengths | right (`1431`, `1448`) | right | right | right |
 
-So the guide says before all else that the files are converted before the first run of the new version, and that every program which uses them is compiled and translated again with it.
+**Only a file which an earlier Cobaltite wrote is "old" here.** One of the product, of another program or of Cobaltite with a number in the clause is right, and the new version is the first which reads it rightly. The guide says so before all else, and tells the two apart by their first bytes. Then it says that the old ones are converted before the first run of the new version, and that every program which uses them is compiled and translated again with it.
 
 **RENEW, the program of the guide**, has these properties, each with its reason:
 
+- It refuses a file which has not the form of an old one, before it writes (`FILES-1454`, `1459`, `1490`, `1491`). With Micro Focus the `OPEN` with `RECORD VARYING` gives 39 for a file without a header. In the other dialects `OPEN` does not tell it, so the program reads the file first as single bytes and follows the lengths: IBM and ISO 1985 want one before every record, up to the last byte, and not longer than the longest record; GnuCOBOL wants a file which has not that, and whose size is a multiple of the record. `OPEN` and `READ` alone gave an empty new file with IBM and the lengths as data with GnuCOBOL.
+- It cannot tell who wrote a file: a right file of a program with `RECORD VARYING` has the same headers. The guide says that too.
 - It reads `old.dat` and writes the name which the programs use, and does nothing when that is there (`FILES-1451`). It cannot tell a new file from an old one: given its own GnuCOBOL file with lengths it would write the lengths as data. So the old file is moved away first, and a second run finds the new one.
 - It moves only `OLD-RECORD (1:OLD-LENGTH)`. `WRITE ... FROM OLD-RECORD` gives bytes of the record before behind a short one with ISO 1985 (`FILES-1452`).
 - A short record gets spaces up to the length of the new one: the new file has one length.
