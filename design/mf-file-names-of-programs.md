@@ -1,6 +1,6 @@
 # Micro Focus: a program called by the name of its file
 
-Cases: [cases/calls.tsv](cases/calls.tsv), CALLS-1560 to CALLS-1599 and CALLS-1656 to CALLS-1662, and GRF-142 of [cases/graph-and-dataflow.tsv](cases/graph-and-dataflow.tsv). The letters of a name: [mf-names-of-programs.md](mf-names-of-programs.md). How a CALL works otherwise: [calls.md](calls.md).
+Cases: [cases/calls.tsv](cases/calls.tsv), CALLS-1560 to CALLS-1599, CALLS-1656 to CALLS-1662, CALLS-1904 and CALLS-1905, and GRF-142 of [cases/graph-and-dataflow.tsv](cases/graph-and-dataflow.tsv). The letters of a name: [mf-names-of-programs.md](mf-names-of-programs.md). How a CALL works otherwise: [calls.md](calls.md).
 
 ## Purpose and limits
 
@@ -56,6 +56,7 @@ For each program with a `file_name` the run keeps by which name it is there, `Op
 | CALL by its own name, CALL of a pointer, start of the main program, LINK and XCTL | `Own` |
 | CALL which `by_file` answers | `File` |
 | CANCEL of it, end of the link level | `None` |
+| CHAIN | `None` for all programs, then `Own` for the one which it starts (CALLS-1904) |
 
 | Statement | `None` | `Own` | `File` |
 | --- | --- | --- | --- |
@@ -110,6 +111,7 @@ For each program with a `file_name` the run keeps by which name it is there, `Op
 
 ## Known limits
 
+- **CHAIN by the name of a file** finds nothing, though the page allows the name of the file with the program (HRLHLHPDF806): not yet, as the target is found by its PROGRAM-ID alone (CALLS-1905).
 - **"active" and "finalize" of an `entryCallback`** with the name of a file say that no such program is executing: not yet, as they ask by the own name alone (CALLS-1586).
 - **The phrase of a CALL which is never done is still lowered:** with `CALL "FOO" ON EXCEPTION CALL "bar" USING Q` and Q an item of LINKAGE without USING, all ways refuse Q, though the phrase is never done (CALLS-1662): not yet, as the lowering does not leave out a phrase which is never done.
 - **`find`, `export` and the language server do not know the file name:** not yet, as `ProgramEntry` of the index has names by PROGRAM-ID alone. `export` lists `FOO` in `external.csv`, and `find callers bar` lacks the CALL (CALLS-1591).

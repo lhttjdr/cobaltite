@@ -1273,6 +1273,8 @@ impl<'a> Machine<'a> {
             }
         }
         self.callers.clear();
+        // Each program can come in by either of its names again.
+        self.there_by.fill(None);
         self.given = None;
         self.has_stopped = false;
         self.letters.set(None);
@@ -1395,6 +1397,7 @@ impl<'a> Machine<'a> {
         }
         self.cancel_all_for_chain()?;
         let base = self.load(id)?;
+        self.there_by[id] = Some(ByName::Own);
         let parameters = slots.into_iter().map(Some).collect();
         let frame = Frame {
             program: id,

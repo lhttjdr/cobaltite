@@ -1740,3 +1740,56 @@ goback.
 --- out
 bar1
 done
+=== calls-1904 CHAIN begins a run unit in which the program can be called by its own name (HRLHLHPDF806 of VC 11.0)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+program-id. M.
+procedure division.
+call "FOO"
+chain "T"
+stop run.
+*>file FOO.cbl
+program-id. bar.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "bar" n
+goback.
+*>file T.cbl
+program-id. T.
+procedure division.
+call "bar"
+display "end"
+stop run.
+--- out
+bar1
+bar1
+end
+=== calls-1904-target the program which CHAIN starts is there by its own name (HRLHLHPDF806 of VC 11.0)
+--- status stops dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+program-id. M.
+procedure division.
+chain "bar"
+stop run.
+*>file FOO.cbl
+program-id. bar.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "bar" n
+call "U"
+goback.
+*>file U.cbl
+program-id. U.
+procedure division.
+call "FOO"
+goback.
+--- out
+bar1
+--- told
+CALL of FOO, the file name of the program BAR, which this run has under its own name

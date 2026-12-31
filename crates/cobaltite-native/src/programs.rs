@@ -387,6 +387,8 @@ impl Ctx {
             }
         }
         self.callers.clear();
+        // Each program can come in by either of its names again.
+        self.there_by.fill(None);
         self.letters = None;
         self.given.clear();
         self.objects = crate::objects::Objects::default();
@@ -919,6 +921,7 @@ pub unsafe extern "C" fn cbl_chain(ctx: &mut Ctx, id: u32, count: u64, ptrs: *co
     let args: Vec<*const u8> = (0..count as usize).map(|i| *ptrs.add(i)).collect();
     let lens: Vec<u64> = (0..count as usize).map(|i| *lens.add(i)).collect();
     ctx.chain_cancel_all();
+    ctx.there_by[id as usize] = Some(ByName::Own);
     ctx.chain_next = Some(crate::ChainNext { program: id as usize, args, lens });
 }
 
