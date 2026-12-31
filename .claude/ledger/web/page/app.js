@@ -35,7 +35,7 @@ function wbsLine(t) {
 function badge(t) {
   if (closed(t)) return t.state === 'dropped' ? ['不做', ''] : ['✓ 已合并', 'good'];
   if (t.state === 'blocked') return ['■ 卡住', 'bad'];
-  if (t.state === 'merge-queue' || t.state === 'ready-to-merge') return ['✓ 待合并', 'good'];
+  if (t.state === 'merge-queue' || t.state === 'ready-to-merge') return ['◔ 确认中', 'warn'];
   if (!inWork(t)) return ['', ''];
   return ['● 进行中', ''];
 }
@@ -47,7 +47,7 @@ function card(t) {
     `<div class="meta"><span>${esc(t.id)}</span>${t.batch ? `<span>第 ${esc(t.batch)} 批</span>` : ''}<span>${PRIO[t.priority] || ''}</span>${t.points != null ? `<span>${t.points} 分</span>` : ''}${t.est ? `<span>${t.est} h</span>` : ''}</div></button>`;
 }
 function kanban(T, S, ui) {
-  const now = S.now, cols = [['plan', '待办', '--none'], ['doing', '进行中', '--s1'], ['blocked', '卡住', '--bad'], ['merge', '待合并', '--good'], ['done', '近 24 小时完成', '--none']];
+  const now = S.now, cols = [['plan', '待办', '--none'], ['doing', '进行中', '--s1'], ['blocked', '卡住', '--bad'], ['merge', '确认中', '--good'], ['done', '近 24 小时完成', '--none']];
   return '<div class="columns">' + cols.map(([k, name, color]) => {
     let L = T.filter(t => columnOf(t) === k);
     if (k === 'done') L = L.filter(t => t.end && now - t.end < 86400).sort((a, b) => b.end - a.end); else L.sort(byPoints);
