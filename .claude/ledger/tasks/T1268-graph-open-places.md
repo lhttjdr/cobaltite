@@ -2,7 +2,7 @@
 id: T1268
 title: "Graph: every place of the grammar without an answer is told as unknown: form (slice 4 of T1187)"
 short: "流程图：没分析到的位置一律标明未知"
-state: review
+state: ready-to-merge
 batch: 309
 priority: high
 size: L
@@ -29,7 +29,7 @@ claims: [crates/cobaltite-ir/src/uses.rs, crates/cobaltite-ir/src/forbidden.rs, 
   - design/cases/
   - docs/
 branch: t1268-2
-progress: 90
+progress: 100
 updated: 2026-12-31 20:51
 parent: T1187
 kind: code

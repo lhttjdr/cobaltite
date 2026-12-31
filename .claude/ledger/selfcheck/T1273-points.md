@@ -19,3 +19,8 @@ For the code (no return):
 - CHK-236 rests on this branch: main's Java wrote the own length there, so the model could not show it. Run it first in the three ways.
 - Slack bytes have no name and are no FILLER: the text of the warning should hold for them too.
 - Round 2 (35b8655983), P14 answered. CHK-240 (b) and CHK-243 (IBM, INITIALIZE R and REWRITE with an index data item or a pointer: stops) rest on T1228, not on this rule. If the PM decides that they keep running, these two rows, their line in "Who is affected" and the text ("where no item of it has a name") change with it.
+- Round 3 (0b93facde6), P16 answered: the flag covers what main forgot at `Fill` (marks of READ and ACCEPT in the whole item) and nothing else. For the code:
+  - `Marks::first` is a look too (`library.rs:74` of run, `undefined.rs:212` compiled; `known_at` of the MQI in t1228): the page names `check_as`, `take` and `left_by_read` only. A flagged mark must not end a routine or cut what it reads; one program with a library routine on a record after INITIALIZE.
+  - `Taken` in run, compiled and Java carries the flag; CHK-249 (W) fails without it.
+  - After a MOVE or RELEASE FROM the line says "W is used, and INITIALIZE left bytes in it": INITIALIZE was of R. Better "bytes which INITIALIZE left as they were".
+  - CHK-190 to 192, `other-results.md` and "Affected" of T1228 on its branch still say "stops": they change with this code, before T1228 goes into a delivery.

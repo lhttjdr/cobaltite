@@ -12,7 +12,7 @@ worktree: /home/demo/Workspaces/koopa-rs-t1334
 branch: t1334
 depends: []
 claims: []
-progress: 90
+progress: 95
 batch: -
 ---
 
@@ -25,12 +25,14 @@ On main too (found with delivery 307): cargo test -p cobaltite-java --test rando
 - 2026-12-31 22:14 task-investigator: study in studies/T1334.md: run is right in both by cobc 3.2; two roots: KeyedFile.java:3576 (REWRITE without a record, alternate key taken: 22), and the minus sign of a zero (HIT-176, HIT-177). The one pool run tested nothing (wrong path of the test binary in my script); seeds tried here with a copy of the generators.
 - 2026-12-31 23:16 internal-designer: design in design/files.md, rows FILES-1500 to 1508, probe rewrite-taken-key (branch t1334). One question for WRITE and both REWRITE states: would_double / wouldDouble. Tried in Java: equal to cobc in all lines but the free changed key (cobc 00, here 21: defect FILES-1504). Guide row in selfcheck/T1334-logs/with-the-code.md.
 - 2026-12-31 23:47 java-engineer: code, cases, tests and docs written on t1334 (batch308 joined, 17798b3b8c); the runtime and the crate compile; waiting for a place in the pool.
+- 2027-01-01 01:58 java-engineer: code review passed; design lines corrected (9f0bdd860d); unit test green, selfcheck/T1334-logs/unit.log.
 
 ## Time
 
 - 2026-12-31 22:29 → 2026-12-31 23:16 internal-designer (design; the three tasks T1334, T1336, T1291 together, 47 min)
 - 2026-12-31 23:30 → 2027-01-01 00:35 java-engineer (66 min, for T1291, T1334, T1336 together)
 - 2027-01-01 00:51 → 2027-01-01 01:41 java-engineer (50 min, for the three together, most of it waiting for the pool)
+- 2027-01-01 01:51 → 2027-01-01 01:58 java-engineer (corrections and unit test, the three together)
 
 ## Result
 

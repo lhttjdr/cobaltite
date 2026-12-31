@@ -12,7 +12,7 @@ worktree: /home/demo/Workspaces/koopa-rs-t1334
 branch: t1334
 depends: []
 claims: []
-progress: 90
+progress: 95
 batch: -
 ---
 
@@ -25,12 +25,14 @@ Found by the design of T1317: ISO 1985 (similar with GnuCOBOL): run and compiled
 - 2026-12-31 22:14 task-investigator: study in studies/T1336.md: run is right (X3.23-1985 VII-3, cobc 3.2); Java stops on purpose, CobolFile.java:6781 and files.rs:518, all fixed files of GC and ISO:1985.
 - 2026-12-31 23:16 internal-designer: design in design/files.md, rows FILES-1510 to 1527, probe short-last-record (branch t1334). over(area_text) with a field, keepsRecord() without, one area for SAME RECORD AREA. y1 (REWRITE FROM) and 40 more programs tried in Java, equal to run in GC and ISO:1985. Guide texts in selfcheck/T1336-logs/with-the-code.md.
 - 2026-12-31 23:47 java-engineer: code, cases, tests and docs written on t1334 (batch308 joined, 17798b3b8c); the runtime and the crate compile; waiting for a place in the pool.
+- 2027-01-01 01:58 java-engineer: code review passed; design lines corrected (9f0bdd860d); unit test green, selfcheck/T1336-logs/unit.log.
 
 ## Time
 
 - 2026-12-31 22:29 → 2026-12-31 23:16 internal-designer (design; the three tasks T1334, T1336, T1291 together, 47 min)
 - 2026-12-31 23:30 → 2027-01-01 00:35 java-engineer (66 min, for T1291, T1334, T1336 together)
 - 2027-01-01 00:51 → 2027-01-01 01:41 java-engineer (50 min, for the three together, most of it waiting for the pool)
+- 2027-01-01 01:51 → 2027-01-01 01:58 java-engineer (corrections and unit test, the three together)
 
 ## Result
 

@@ -1,0 +1,6 @@
+pool-run: took i-0ef38328fb203593d: it ran there last, and it is at most half full: load 41 of 96, 2 runs
+commit   ok        1 s
+text     ok        4 s
+check    ok       26 s
+clippy   ok       30 s
+rules    ok       23 s

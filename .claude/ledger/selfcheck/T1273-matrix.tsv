@@ -65,9 +65,6 @@ OPEN with HOSTFD	a record which is one item	any	stops	MF	java	CHK-231 (as today)
 READ of a shorter record	FILLER of the record, INITIALIZE	WRITE, REWRITE	00	IBM	run	CHK-193
 READ of a shorter record	FILLER of the record, INITIALIZE	WRITE, REWRITE	00	IBM	compiled	CHK-193
 READ of a shorter record	FILLER of the record, INITIALIZE	WRITE, REWRITE	00	IBM	java	CHK-193
-READ of a shorter record	FILLER of the record	RELEASE	stops	IBM	run	CHK-232
-READ of a shorter record	FILLER of the record	RELEASE	stops	IBM	compiled	CHK-232
-READ of a shorter record	FILLER of the record	RELEASE	stops	IBM	java	CHK-232
 any	behind the record	sequential	44	IBM	run	CHK-216
 any	behind the record	sequential	44	IBM	compiled	CHK-216
 any	behind the record	sequential	44	IBM	java	CHK-216
@@ -139,6 +136,18 @@ ACCEPT ... FROM ENVIRONMENT	index data item	INITIALIZE, then DISPLAY	goes on, to
 READ of a shorter record	index data item, pointer	no INITIALIZE	stops	IBM	run	CHK-251
 READ of a shorter record	index data item, pointer	no INITIALIZE	stops	IBM	compiled	CHK-251
 READ of a shorter record	index data item, pointer	no INITIALIZE	stops	IBM	java	CHK-251
-READ of a shorter record	index data item beside FILLER	INITIALIZE, then DISPLAY	stops	IBM	run	CHK-252
-READ of a shorter record	index data item beside FILLER	INITIALIZE, then DISPLAY	stops	IBM	compiled	CHK-252
-READ of a shorter record	index data item beside FILLER	INITIALIZE, then DISPLAY	stops	IBM	java	CHK-252
+READ of a shorter record	FILLER; index item beside FILLER	INITIALIZE, then DISPLAY	goes on, told	IBM	run	CHK-190, CHK-252
+READ of a shorter record	FILLER; index item beside FILLER	INITIALIZE, then DISPLAY	goes on, told	IBM	compiled	CHK-190, CHK-252
+READ of a shorter record	FILLER; index item beside FILLER	INITIALIZE, then DISPLAY	goes on, told	IBM	java	CHK-190, CHK-252
+READ of a shorter record	items which REPLACING BY a literal leaves	INITIALIZE, then DISPLAY	goes on, told	IBM	run	CHK-191
+READ of a shorter record	items which REPLACING BY a literal leaves	INITIALIZE, then DISPLAY	goes on, told	IBM	compiled	CHK-191
+READ of a shorter record	items which REPLACING BY a literal leaves	INITIALIZE, then DISPLAY	goes on, told	IBM	java	CHK-191
+READ of a shorter record	items which REPLACING BY an item leaves	INITIALIZE, then DISPLAY	stops	IBM	run	CHK-253
+READ of a shorter record	items which REPLACING BY an item leaves	INITIALIZE, then DISPLAY	stops	IBM	compiled	CHK-253
+READ of a shorter record	items which REPLACING BY an item leaves	INITIALIZE, then DISPLAY	stops	IBM	java	CHK-253
+ACCEPT ... FROM ENVIRONMENT	FILLER	INITIALIZE, then DISPLAY	goes on, told	MF	run	CHK-192
+ACCEPT ... FROM ENVIRONMENT	FILLER	INITIALIZE, then DISPLAY	goes on, told	MF	compiled	CHK-192
+ACCEPT ... FROM ENVIRONMENT	FILLER	INITIALIZE, then DISPLAY	goes on, told	MF	java	CHK-192
+READ of a shorter record	FILLER	INITIALIZE, then RELEASE	goes on, told	IBM	run	CHK-232
+READ of a shorter record	FILLER	INITIALIZE, then RELEASE	goes on, told	IBM	compiled	CHK-232
+READ of a shorter record	FILLER	INITIALIZE, then RELEASE	goes on, told	IBM	java	CHK-232

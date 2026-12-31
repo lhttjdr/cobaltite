@@ -69,4 +69,6 @@ no row for CONSTANT: a record of a file cannot have such a type (n_con: refused 
 # after the decision of the PM on P16 (INITIALIZE passed over an index data item or a pointer): replaces CHK-240b and CHK-243 above
 CHK-240b, 243, 249, 250: they go on in run, compiled and Java of main, with the output of the row (today-initialize.log: u_d, u_m, u_i, u_acc; today2.log i_ix, i_ptr); the line itself is not built in the model
 CHK-251: stops on main (u_nix, u_np)
-CHK-252: goes on on main (u_f); stops by T1228 for the FILLER, as CHK-190, which the decision does not name
+# second decision: all which INITIALIZE passes over
+CHK-190, 191, 192, 193, 232, 252: they go on on main with the output of the row (today-initialize.log: v190, v190m, v191, v191a, v191w, v192, v232, u_f; w193); the line is not built in the model
+CHK-253: stops on main in the three ways (v191m)

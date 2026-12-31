@@ -26,6 +26,7 @@ it/B303-review-1.md point 1, case 143. Places: record_bytes in interp/src/files.
 - 2027-01-01 01:29 internal-designer: design 7a76cf3cb9 in t1273 (on t1228): design/checks-of-operations.md section 5, CHK-193 changed, CHK-209 to 238, proof whole. ID run.file.undefined-bytes. Wider than the brief: FILLER of the record named is told and not refused, also without INITIALIZE (HOSTFD stopped there by UFI040); a named item without a value stops as today. The line of CHK-193 in the guide of T1228 changes with this task.
 - 2027-01-01 01:49 internal-designer: return 1 answered, 35b8655983: only bytes which no elementary item names are told; CHK-235 changed, CHK-239 to 248 new. Found: Java puts x"00" into an index data item at INITIALIZE of its group, run and compiled leave it (CHK-240, defect of main).
 - 2027-01-01 01:54 internal-designer: decision on P16 in the design, 96f82fe755: marks of READ and ACCEPT on an index data item, pointer or object reference which INITIALIZE passed over get a flag and are told, not refused, at every use. ID is now run.data.undefined-bytes. CHK-240 b, 243 changed, 249 to 252 new. T1228 builds flag, line and ID.
+- 2027-01-01 01:57 internal-designer: second decision on P16, 0b93facde6: the flag takes all which INITIALIZE (Fill) passes over, no list of kinds; CHK-190 to 192, 232, 249, 250, 252 go on and are told, 253 new (REPLACING BY an item stops, as on main). Replaces 96f82fe755 for T1228.
 
 ## Time
 

@@ -1,0 +1,51 @@
+pool-run: another run of t1385 is under way; waiting
+pool-run: took i-0803bfba8d499862e: it ran there last, and it is at most half full: load 21 of 96, 2 runs
+    Finished `test` profile [optimized] target(s) in 0.15s
+     Running tests/control_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/4f87bddb916f47cc/out/control_cases-4f87bddb916f47cc)
+
+running 6 tests
+test not_yet::what_is_shown_before_a_stop_is_the_beginning_of_the_output ... ok
+test selection::selection_of_cases ... ok
+test rows_and_programs ... ok
+test guide_on_after ... ok
+test guide_on_value ... ok
+    Finished `dev` profile [optimized] target(s) in 0.13s
+1 of 315 cases (COBALTITE_CASES)
+test control_cases ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.65s
+
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 11.92s
+  Executable tests/arithmetic_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/d5495c28e204fdd9/out/arithmetic_cases-d5495c28e204fdd9)
+  Executable tests/call_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/257ec50385bf2e49/out/call_cases-257ec50385bf2e49)
+  Executable tests/copied_text.rs (/home/ubuntu/t/debug/build/cobaltite-cli/071b677fe5d80b49/out/copied_text-071b677fe5d80b49)
+  Executable tests/coverage.rs (/home/ubuntu/t/debug/build/cobaltite-cli/a37ad8c1ea0d8bf0/out/coverage-a37ad8c1ea0d8bf0)
+  Executable tests/data_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/f76b9c168b5c65a7/out/data_cases-f76b9c168b5c65a7)
+  Executable tests/debugging_lines.rs (/home/ubuntu/t/debug/build/cobaltite-cli/adfedd7b26d0fef3/out/debugging_lines-adfedd7b26d0fef3)
+  Executable tests/file_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/9b901ab8096d4d0b/out/file_cases-9b901ab8096d4d0b)
+  Executable tests/gc_comp5_characters.rs (/home/ubuntu/t/debug/build/cobaltite-cli/0c7d6ae6c7ce4ce0/out/gc_comp5_characters-0c7d6ae6c7ce4ce0)
+  Executable tests/gc_tabs.rs (/home/ubuntu/t/debug/build/cobaltite-cli/b6c2c7deba8646d7/out/gc_tabs-b6c2c7deba8646d7)
+  Executable tests/hitachi_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/0effe31322121870/out/hitachi_cases-0effe31322121870)
+  Executable tests/java_names.rs (/home/ubuntu/t/debug/build/cobaltite-cli/3353c9624b74527f/out/java_names-3353c9624b74527f)
+  Executable tests/lint.rs (/home/ubuntu/t/debug/build/cobaltite-cli/a7d784652cee79bf/out/lint-a7d784652cee79bf)
+  Executable tests/mq_mode.rs (/home/ubuntu/t/debug/build/cobaltite-cli/2a14c08b2b1b615a/out/mq_mode-2a14c08b2b1b615a)
+  Executable tests/two_runs.rs (/home/ubuntu/t/debug/build/cobaltite-cli/7ca033a84b298608/out/two_runs-7ca033a84b298608)
+  Executable tests/unspecified.rs (/home/ubuntu/t/debug/build/cobaltite-cli/0d0c2f309f44de25/out/unspecified-0d0c2f309f44de25)
+  Executable tests/usage_bytes.rs (/home/ubuntu/t/debug/build/cobaltite-cli/a90a5d4dfc190da5/out/usage_bytes-a90a5d4dfc190da5)
+    Finished `test` profile [optimized] target(s) in 0.10s
+     Running tests/arithmetic_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/d5495c28e204fdd9/out/arithmetic_cases-d5495c28e204fdd9)
+
+running 11 tests
+test not_yet::what_is_shown_before_a_stop_is_the_beginning_of_the_output ... ok
+    Finished `dev` profile [optimized] target(s) in 0.09s
+test the_guide_on_below_zero_of_gnucobol ... ok
+test the_guide_on_filler_which_initialize_leaves_hrlhlhpdf90b ... ok
+test the_guide_on_floating_moves_hrlhlhpdfa02 ... ok
+test the_guide_on_unknown_parameters ... ok
+test the_guide_on_a_call_with_a_part_of_a_shorter_record ... ok
+test the_guide_on_external_floating ... ok
+test the_guide_on_other_results ... FAILED
+test the_guide_on_overlapping_operands_hrlhlhdpf60ru031 ... ok
+test the_guide_on_bitwise_operators_hrlhlpdf603s002 ... ok
+test the_guide_on_numbers_hrlhlhpdfa02 has been running for over 60 seconds

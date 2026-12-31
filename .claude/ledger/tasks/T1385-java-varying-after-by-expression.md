@@ -41,3 +41,4 @@ Affected: Java programs with such an AFTER, which looped for ever (or gave wrong
 
 - Not corrected, on main too: where FROM of an in-line AFTER names an element outside its table while the outer condition holds (`AFTER J FROM E(I)`, I past the end), run stops at the subscript, Java does not where the items are used in the loop alone (`find_loop_variables`, FROM is evaluated behind the outer test). HRLHLHPDFB01 sets both items before condition-1. trial-new.log, order-fail-local.
 - cobc 3.2 refuses an expression in FROM and BY; run accepts it with --dialect GC.
+- 2027-01-01 01:57 pm: when joined with T1268 (309): remove its two "java no end" lines in three_ways/differences.tsv (283, 284); a full run fails on a line nothing needs.
