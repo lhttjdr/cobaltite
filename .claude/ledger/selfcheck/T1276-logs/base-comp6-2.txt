@@ -1,0 +1,6 @@
+shs-185-comp6ext.cbl: spaces|other|spaces
+shs-185-comp6extf.cbl: spaces|other|spaces|spaces|other|spaces
+shs-185-comp6fdc.cbl: spaces|other|spaces
+shs-185-comp6tab.cbl: other|null|other
+shs-185-comp6tabin.cbl: spaces|other|spaces|spaces|other|spaces
+shs-188-extobject.cbl: 
