@@ -139,8 +139,8 @@ The general rule is that of ANSI X3.23-1985, IV-18: subscripts and reference mod
 | ADD, SUBTRACT CORRESPONDING | the subscripts of the group once. GC: for each pair | the same | IBM pp. 67, 787; ANSI IV-18 with FCD 2001, p. 824; measured | **wrong**: found again for each pair; right for GC |
 | STRING, UNSTRING, INSPECT | once | once | [string-subscripts.md](string-subscripts.md) | right |
 | INITIALIZE | the subscripts and the reference modification of the items after BY once, before the first item is set. GC: `Unasked` | those of each identifier-1 once, before the first item is set. GC: `Unasked` | ANSI IV-18, VI-93; IBM pp. 67, 352; HRLHLHPDF90B; RM pp. 195, 350 (PDF) | right, but for GC (section 12) |
-| SET of index-names, index data items and numbers | once, before the first receiver: its value. GC: again for each | each at its turn | HRLHLHPDFC03; IBM PDF p. 470; ANSI VI-128; RM pp. 195, 216, 423 (PDF); measured | **wrong**: the sender is found again for each receiver (WHN-167); right for GC |
-| SET of pointers and object references | once | by format and dialect: [shared-storage](shared-storage.md#8-decisions) | there | **wrong** for the subscripts of several receivers of IBM and of object references |
+| SET of index-names, index data items and numbers | once, before the first receiver: its value. GC: again for each | each at its turn | HRLHLHPDFC03; IBM PDF p. 470; ANSI VI-128; RM pp. 195, 216, 423 (PDF); Hitachi: FCD 2001, PDF p. 549; measured | right (WHN-167; HIT-363) |
+| SET of pointers and object references | once | by format and dialect: [shared-storage](shared-storage.md#8-decisions) | there | right, but for the subscripts of IBM in a record which the same SET moves (SHS-223, 226) |
 | All others | `Unasked` | `Unasked` | | as they are |
 
 An operation is right by itself. **A result is wrong where one statement becomes several operations**: the second finds again what the first has changed.

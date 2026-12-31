@@ -536,6 +536,13 @@ impl Lowerer<'_> {
         wanted(Statement::MoveCorresponding, Role::Received, &self.rules).0 == When::Once
     }
 
+    /// Whether SET takes what it is sent once, and finds receivers once where no page says otherwise: in every dialect which executes but
+    /// GnuCOBOL, in those of Hitachi by the standard (ISO/IEC FCD 1989:2001, PDF p. 549; HIT-363). cobc 3.2 finds them again each time
+    /// (design/probes/shared-storage/cobc-3.2.txt).
+    pub(crate) fn finds_set_once(&self) -> bool {
+        self.rules.surroundings != Surroundings::GnuCobol
+    }
+
     /// Whether INITIALIZE finds the subscripts and the reference modification of all its operands once.
     pub(crate) fn finds_items_once(&self) -> bool {
         wanted(Statement::Initialize, Role::Received, &self.rules).0 == When::Once

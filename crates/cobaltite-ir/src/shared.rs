@@ -446,6 +446,31 @@ impl Lowerer<'_> {
         Some(Operation::Compute { value: value.clone(), stores, checked: *checked, continues: *continues, unchecked: *unchecked })
     }
 
+    /// The special register which has the address of the record that a place is in, if that is a record of the LINKAGE SECTION which is
+    /// where a pointer says.
+    fn register_with(&self, p: &Place) -> Option<Place> {
+        match p.area {
+            Area::Based(n) => Some(self.based[n].pointer.clone()),
+            Area::OuterBased(up, n) => Some(self.seen(self.owner(p).based[n].pointer.clone(), up)),
+            Area::Own | Area::Parameter(_) | Area::External(_) | Area::Outer(_) | Area::OuterParameter(..) | Area::Address(_) => None,
+        }
+    }
+
+    /// The registers of the records which a place and its subscripts are in: `SET ADDRESS OF` changes with them where the place is.
+    fn registers_with(&self, p: &Place) -> Vec<Place> {
+        let mut all = vec![p];
+        inside(p, &mut all);
+        all.into_iter().filter_map(|p| self.register_with(p)).collect()
+    }
+
+    /// [IBM] Whether an earlier receiver of the same SET is `ADDRESS OF` the record of this one, or of an item in its subscripts: it is found
+    /// at its turn then, and no pair is asked. Not yet by Enterprise COBOL 6.4 Language Reference, PDF p. 95, which wants the subscripts of the first
+    /// step; for the address itself no page tells it (design/shared-storage.md, 8 and 13).
+    pub(crate) fn is_moved<'p>(&self, p: &Place, earlier: impl Iterator<Item = &'p Place>) -> bool {
+        let registers = self.registers_with(p);
+        !registers.is_empty() && earlier.into_iter().any(|e| registers.iter().any(|r| (r.area, r.address) == (e.area, e.address)))
+    }
+
     /// Puts the checks of the operands of an operation before the statement `node` whose operation it is; those of [`Late`] right
     /// before the operation, which is added next.
     pub(crate) fn check_shared(&mut self, operation: &Operation, node: &Tree) {

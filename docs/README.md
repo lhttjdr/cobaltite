@@ -51,7 +51,7 @@ Related: [README](../README.md) · [compatibility](dialects/compatibility/README
 - [indexed files written by Java](using/java-files.md): how to convert an indexed file with records of several lengths which an older Java runtime wrote.
 - [compiled programs](using/compiled.md): why a program made with `cobaltite compile` stops or shows something else than with an earlier version, and what to do.
 - [`STRING`, `UNSTRING` and `INSPECT` which change their own subscripts](using/string-subscripts.md): why the result differs from older versions, and what to write.
-- [`MOVE`, also with `CORRESPONDING`, and `INITIALIZE` which change their own subscripts](using/move-subscripts.md): why the result differs from older versions, what stops, and what to write.
+- [`MOVE`, also with `CORRESPONDING`, `INITIALIZE` and `SET` which change their own subscripts](using/move-subscripts.md): why the result differs from older versions, what stops, and what to write.
 - [`READ INTO`](using/read-into.md): why the result differs from older versions, and what to write or set.
 - [`WRITE FROM`](using/write-from.md), `REWRITE FROM` and `RELEASE FROM`: why a program is refused, stops or writes another number than with older versions, and what to write.
 - [files of Micro Focus](using/files.md): which status `OPEN OUTPUT` gives for a folder, what to write when `WRITE ADVANCING` is refused, which `USE` procedure `SORT`, `MERGE` and a second `OPEN` execute, the statuses of the relative record 0 and of `OPEN EXTEND` with `NOT OPTIONAL`, which file statements end the run, and how `$`, `dd_` and `EXTERNAL` map the names of files.

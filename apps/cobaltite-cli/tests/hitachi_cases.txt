@@ -4419,3 +4419,30 @@ stop run.
 --- out
 --- file a.dat A
 --- file b.dat B
+=== HIT-363 SET of several index-names takes what it sends once (ISO/IEC FCD 1989:2001, p. 527, rules 2 and 3)
+--- status 0 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t value '13542'.
+ 02 n pic 9 occurs 5 indexed by ia ib.
+01 j pic 9.
+01 jx redefines j pic x.
+01 k pic 9.
+01 kx redefines k pic x.
+procedure division.
+set ia to 2
+set ia ib to n(ia)
+set j to ia set k to ib
+display jx kx
+set ia to 1
+set ib to 1
+set ia ib up by n(ia)
+set j to ia set k to ib
+display jx kx
+stop run.
+--- out
+33
+22
