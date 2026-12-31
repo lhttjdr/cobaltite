@@ -1,0 +1,27 @@
+---
+id: T1302
+title: Indexed file opened alone with a longer record: 00 when the length divides its size, and REWRITE spoils it
+short: 索引文件：用更长的记录打开，长度恰好整除时不报 39，写坏文件
+state: todo
+priority: medium
+size: S
+estimate_h: 3
+owner: -
+worktree:
+branch:
+depends: [T0702]
+claims: []
+progress: 0
+---
+
+## Brief
+
+Found by the code review of T0702 (2026-12-31), on main too, IBM, ISO 1985 and GnuCOBOL: a file without a record of its attributes, opened alone with a longer record whose length divides the size of the file, gives 00; READ gives parts of two records and REWRITE spoils it. Programs: /home/demo/.cobaltite/scratch-moved/T0702-review4 (b.py). Question of the study: can the length be known (index, a record of the attributes beside the file), and what does Micro Focus do here.
+
+## Log
+
+## Time
+
+## Result
+
+## Notes for others

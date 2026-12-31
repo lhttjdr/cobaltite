@@ -624,3 +624,4 @@ Every line comes from a review return. Go through the common part and the part o
 - 2026-12-31 T1254, reader: an operand called a literal: also a figurative constant, and a constant of level 78, which the grammar reads as an identifier.
 - 2026-12-31 T1213, valid: a rule which looks ahead for a word in the source: what of a COPY, REPLACE or comment statement between, a word which comes from a nested copybook, and paragraphs in another order than the page has?
 - 2026-12-31 T1195, reader: a branch cut from a trial tree: are the merges of other tasks still its ancestors after main was merged? Compare `git merge-tree` of their branches with the branch and with one commit of the same tree on main.
+- 2026-12-31 T0702, claim: two descriptions of one file with other record lengths: change by each, close in both orders, then open by each; and a file whose size is a multiple of the other length.

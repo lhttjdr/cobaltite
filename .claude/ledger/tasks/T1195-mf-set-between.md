@@ -10,8 +10,8 @@ sprint: 306
 from_sprint: 304
 depends: [T1149, T1150]
 claims: []
-branch: t1195-set
-worktree: ../koopa-rs-t1195-set
+branch: t1195-set-2
+worktree: ../koopa-rs-t1195-set-2
 progress: 90
 updated: 2026-12-31 15:28
 kind: code
@@ -52,6 +52,8 @@ studies/found-2026-12-30.md section 2, No. 9.
 
 - 2026-12-31 15:28 engineer: rest of the tests-for list green in the pool on e92f280e1 (semantics, interp, java, lint, cli, guide_shells, unit_test every_jvm, diagrams overview): 74 result lines, 2256 passed, 0 failed, 5 ignored, no "skipped:" line; selfcheck/T1195-logs/suites.log. Code submitted at the gate.
 
+- 2026-12-31 15:35 engineer: code returned (P25-P28). New branch t1195-set-2, worktree koopa-rs-t1195-set-2: one commit on main (old t1195-set kept, not to be merged); Decisions of the design page restored; `set` on a form in a user rule file takes effect; design page, MDR-617 (new case), README sentence and guide words corrected; merge-tree with t1182-cics-dli and t0702-locks clean. precheck running.
+
 ## Result
 
 - Branch t1195-set: a13179475 (merge of origin/main 118f80ca7; the tree is main plus the design), e92f280e1 (code, tests, docs). The old branch base held other tasks' trial work; none of it is carried over.
@@ -78,6 +80,7 @@ studies/found-2026-12-30.md section 2, No. 9.
 - 2026-12-31 01:34 → 2026-12-31 02:26 engineer (code after design pass) (52 min)
 - 2026-12-31 13:05 → 2026-12-31 14:51 engineer (code: merge main, pool tests, commit, precheck) (106 min)
 - 2026-12-31 14:53 → 2026-12-31 15:28 engineer (code: rest of the tests, submit) (35 min)
+- 2026-12-31 15:30 → (open) engineer (code: corrections of P25-P28)
 
 ## Notes for others
 
