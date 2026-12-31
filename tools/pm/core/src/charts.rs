@@ -1,15 +1,18 @@
 //! The charts of the PM, from the task files as each hour of the history of the ledger has them, and as they stand now
 //! (DESIGN.md, 7.8). After the switch the service writes and commits these files, so the history goes on.
 
-use crate::board::Around;
+use crate::board::{Around, DAY, Desk, Line};
+use crate::reports::rounded;
 use crate::rows::query;
 use crate::work::text;
 use crate::{Reader, Result, internal};
+use pm_api::board::Category;
 use pm_api::charts::*;
+use regex::Regex;
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::process::Command;
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::{Arc, LazyLock, Mutex, PoisonError};
 use std::time::Duration;
 
 /// Before it the ledger has no history.
@@ -180,6 +183,10 @@ impl History {
         self.burn(now).map(drop)
     }
 
+    fn seen(&self, now: i64) -> Result<Arc<Points>> {
+        Ok(self.burn(now)?.2)
+    }
+
     #[allow(clippy::type_complexity)]
     fn burn(&self, now: i64) -> Result<(Vec<BurnPoint>, WithoutEstimate, Arc<Points>)> {
         let mut kept = self.kept.lock().unwrap_or_else(PoisonError::into_inner);
@@ -207,6 +214,294 @@ impl History {
         let points = Arc::new(points);
         kept.burn = Some((now, burn.clone(), without.clone(), points.clone()));
         Ok((burn, without, points))
+    }
+}
+
+impl State {
+    /// As the answers name it.
+    fn name(self) -> &'static str {
+        match self {
+            State::Todo => "todo",
+            State::Blocked => "blocked",
+            State::Doing => "doing",
+            State::Review => "review",
+            State::Ready => "ready",
+            State::Done => "done",
+            State::Dropped => "dropped",
+        }
+    }
+}
+
+/// What a return speaks of, by words which stand in it: id, label, words. One can speak of several; what none of them finds is told.
+const CAUSES: [(&str, &str, &str); 7] = [
+    (
+        "case",
+        "漏了情形",
+        r"cases? missed|\bmissed\b|rows? (is |are )?(missing|lacks?)|(missing|lacks?|without) (a |its |the )?rows?|no rows?\b|other places?|not looked at|not named|do(es)? not name|only (looks at|covers|names)",
+    ),
+    (
+        "test",
+        "没有测试或没跑",
+        r"no tests?\b|without (a |its |own )?tests?|tests? (is |are )?(missing|not run)|not run\b|not reached by|untested|not compiled|needs (the|its|a) .{0,20}\brun|\breds?\b",
+    ),
+    (
+        "claim",
+        "说法没有依据",
+        r"untrue|not true|false (words?|sentence|statement)|contradict|no page|not (on|in) (the|any) pages?|pages? (says?|tells?|gives?) otherwise|without (a )?(search|page|proof|measurement)|\bclaims?\b|does not (say|hold)|unproven",
+    ),
+    (
+        "wrong",
+        "结果错了",
+        r"wrong (result|answer|value|output|expectation|data|program)|regress|crash|panic|internal error|\bcorrupt|never ends|endless|loses|(gives|printed|prints) .{0,40}\b(instead|now)\b",
+    ),
+    (
+        "refused",
+        "误拒合法程序",
+        r"valid .{0,60}(refused|stops?\b)|refus\w+ .{0,40}\bvalid|refus\w+ (is |are )?too wide|certain results? refused",
+    ),
+    (
+        "silent",
+        "没有告诉用户",
+        r"\bsilent(ly)?\b|not told|untold|nothing (says|tells|is told)|without a word|says nothing|message (is |are )?(untrue|wrong|missing)",
+    ),
+    (
+        "docs",
+        "文档没有同步",
+        r"\bguide\b|\bzh\b|\bja\b|\bdocs?\b|Affected|compatib|README|inventory",
+    ),
+];
+
+static PATTERNS: LazyLock<Vec<Regex>> = LazyLock::new(|| {
+    let compile = |c: &(&str, &str, &str)| {
+        Regex::new(&format!("(?i){}", c.2)).expect("a pattern of this file")
+    };
+    CAUSES.iter().map(compile).collect()
+});
+
+/// So much of an opinion is shown.
+const OPINION: usize = 400;
+/// With fewer finished issues nothing is said about how long one takes.
+const ENOUGH: usize = 5;
+
+impl Reader {
+    /// How long each open issue stands in its state, and how long the finished ones of a week took from the begin of the work.
+    pub fn ages(&self, history: &History, around: &Around<'_>) -> Result<Ages> {
+        let points = history.seen(around.now)?;
+        let begin = points.first().map_or(around.now, |p| p.0);
+        let end = points.last().map_or(around.now, |p| p.0);
+        let mut since: HashMap<&str, (State, i64)> = HashMap::new();
+        let mut begun: HashMap<&str, i64> = HashMap::new();
+        let mut over: HashMap<&str, i64> = HashMap::new();
+        for (at, issues) in points.iter() {
+            for (id, issue) in issues.iter() {
+                let state = since.entry(id).or_insert((issue.state, *at));
+                if state.0 != issue.state {
+                    *state = (issue.state, *at);
+                }
+                match issue.state {
+                    State::Doing | State::Review => {
+                        begun.entry(id).or_insert(*at);
+                        over.remove(id.as_str());
+                    }
+                    State::Done => {
+                        over.entry(id).or_insert(*at);
+                    }
+                    _ => {}
+                }
+            }
+        }
+        let mut took: Vec<f64> = over
+            .iter()
+            .filter(|(_, at)| end - **at < 7 * DAY)
+            .filter_map(|(id, at)| Some(*at - begun.get(id)?).filter(|t| *t > 0))
+            .map(|t| t as f64 / 3600.0)
+            .collect();
+        took.sort_by(f64::total_cmp);
+        let half = took.len() / 2;
+        let took = (took.len() >= ENOUGH).then(|| Took {
+            count: took.len() as i64,
+            median: rounded(
+                if took.len() % 2 == 1 {
+                    took[half]
+                } else {
+                    (took[half - 1] + took[half]) / 2.0
+                },
+                1,
+            ),
+            most: rounded(took[(took.len() * 85 / 100).min(took.len() - 1)], 1),
+        });
+
+        let desk = Desk::new(self, around)?;
+        let open = desk.issues("i.state NOT IN ('done', 'dropped')", &[])?;
+        let lines = desk.lines()?;
+        let present = points.last().map(|p| p.1.clone()).unwrap_or_default();
+        let mut items = Vec::new();
+        for whole in &open {
+            let id = whole.id.as_str();
+            let Some(issue) = present.get(id).filter(|i| !i.state.is_over()) else {
+                continue;
+            };
+            // The reviews know of work which the file does not say yet.
+            let events = || lines.get(id).into_iter().flatten().map(|l| l.at);
+            let start = begun
+                .get(id)
+                .copied()
+                .into_iter()
+                .chain(events().min())
+                .min();
+            let (mut state, mut at) = since.get(id).copied().unwrap_or((issue.state, end));
+            if matches!(state, State::Todo | State::Doing | State::Review) {
+                if whole.category == Category::Doing {
+                    (state, at) = (State::Doing, start.unwrap_or(at));
+                } else if whole.not_pushed {
+                    (state, at) = (State::Ready, events().max().unwrap_or(at));
+                }
+            }
+            let task = whole
+                .tasks
+                .iter()
+                .find(|t| matches!(t.category, Category::Doing | Category::Review));
+            let flag = whole.flag.as_ref().filter(|_| state == State::Blocked);
+            items.push(Waiting {
+                id: id.to_owned(),
+                title: whole.title.clone(),
+                high: issue.high,
+                state: state.name().into(),
+                since: at,
+                begun: start,
+                at_least: at == begin,
+                task: task.map(|t| WaitingTask {
+                    id: t.id.clone(),
+                    kind: t.kind.label.clone(),
+                    state: if t.category == Category::Review {
+                        "review"
+                    } else {
+                        "doing"
+                    }
+                    .into(),
+                    since: t.since,
+                    held: t.holder.as_ref().is_some_and(|h| h.alive),
+                }),
+                reason: flag.and_then(|f| f.reason.clone()),
+                waits: flag
+                    .map(|f| f.r#for.iter().filter_map(|w| w.item.clone()).collect())
+                    .unwrap_or_default(),
+            });
+        }
+        Ok(Ages {
+            head: desk.head(&open)?,
+            begin,
+            items,
+            took,
+        })
+    }
+
+    /// The verdicts of all reviews, and what the returns speak of.
+    pub fn returns(&self, around: &Around<'_>) -> Result<Returns> {
+        let (head, names) = self.frame(around)?;
+        let desk = Desk::new(self, around)?;
+        let mut lines: Vec<(String, Line)> = Vec::new();
+        for (issue, own) in desk.lines()? {
+            lines.extend(own.into_iter().map(|l| (issue.clone(), l)));
+        }
+        lines.sort_by(|a, b| (a.1.at, &a.1.step).cmp(&(b.1.at, &b.1.step)));
+        let keys: HashMap<String, String> = desk
+            .rows("SELECT item, key FROM task", &[])?
+            .iter()
+            .map(|r| (text(r, "item").to_owned(), text(r, "key").to_owned()))
+            .collect();
+        // The order of the work, and what it is called.
+        let mut order: Vec<(String, String)> = Vec::new();
+        for name in [
+            "software", "delivery", "audit", "docs", "ops", "tool", "sprint",
+        ] {
+            for kind in desk.newest(name).into_iter().flat_map(|t| &t.task) {
+                if !order.iter().any(|k| k.0 == kind.key) {
+                    order.push((kind.key.clone(), kind.label.clone()));
+                }
+            }
+        }
+        let place = |key: &str| order.iter().position(|k| k.0 == key).unwrap_or(usize::MAX);
+        let mut kinds: BTreeMap<(usize, String), KindVerdicts> = BTreeMap::new();
+        let mut days: BTreeMap<String, DayVerdicts> = BTreeMap::new();
+        let mut seen: HashSet<String> = HashSet::new();
+        let mut items: Vec<ReturnItem> = Vec::new();
+        let zone = self.zone()?;
+        for (issue, line) in &lines {
+            if line.verb == "submit" {
+                continue;
+            }
+            let Some(kind) = keys.get(&line.step).cloned() else {
+                continue;
+            };
+            let (passed, returned) = (line.verb == "pass", i64::from(line.verb == "return"));
+            let is_first = seen.insert(line.step.clone());
+            let (first, reviewed) = (i64::from(is_first && passed), i64::from(is_first));
+            let own = kinds
+                .entry((place(&kind), kind.clone()))
+                .or_insert_with(|| KindVerdicts {
+                    label: order
+                        .iter()
+                        .find(|k| k.0 == kind)
+                        .map_or(&kind, |k| &k.1)
+                        .clone(),
+                    id: kind.clone(),
+                    ..KindVerdicts::default()
+                });
+            own.reviewed += reviewed;
+            own.first += first;
+            own.returned += returned;
+            let day = self.day_of((line.at + zone).div_euclid(DAY))?;
+            let own = days.entry(day.clone()).or_insert_with(|| DayVerdicts {
+                day,
+                ..DayVerdicts::default()
+            });
+            own.reviewed += reviewed;
+            own.first += first;
+            own.returned += returned;
+            if returned == 0 {
+                continue;
+            }
+            let found = CAUSES.iter().zip(PATTERNS.iter());
+            let of = names.titled(issue);
+            items.push(ReturnItem {
+                at: line.at,
+                issue: issue.clone(),
+                task: of.issue.as_ref().map(|_| line.step.clone()),
+                title: of.title.or(of
+                    .issue
+                    .map(|id| format!("交付 {}", id.trim_start_matches('B')))),
+                kind,
+                causes: found
+                    .filter(|(_, p)| p.is_match(&line.text))
+                    .map(|(c, _)| c.0.to_owned())
+                    .collect(),
+                text: line.text.chars().take(OPINION).collect(),
+            });
+        }
+        items.reverse();
+        let count = |id: &str| {
+            items
+                .iter()
+                .filter(|i| i.causes.iter().any(|c| c == id))
+                .count()
+        };
+        Ok(Returns {
+            head,
+            begin: lines.first().map(|l| l.1.at),
+            kinds: kinds.into_values().collect(),
+            days: days.into_values().collect(),
+            causes: CAUSES
+                .iter()
+                .map(|(id, label, _)| Cause {
+                    id: (*id).into(),
+                    label: (*label).into(),
+                    count: count(id) as i64,
+                })
+                .collect(),
+            unnamed: items.iter().filter(|i| i.causes.is_empty()).count() as i64,
+            items,
+        })
     }
 }
 
@@ -286,7 +581,7 @@ fn steps(points: &Points, size: impl Fn(&One) -> f64, left: impl Fn(&One) -> f64
             }
         }
         sums.left = now.values().map(|i| rest(Some(i))).sum();
-        let round = |v: f64| crate::reports::rounded(v, 2) + 0.0;
+        let round = |v: f64| rounded(v, 2) + 0.0;
         found.push(Sums {
             left: round(sums.left),
             added: round(sums.added),
@@ -377,7 +672,7 @@ impl Reader {
             found.push(SprintPoint {
                 at: (*at).max(begin),
                 count: mine().filter(|i| !i.state.is_over()).count() as i64,
-                hours: crate::reports::rounded(hours, 2),
+                hours: rounded(hours, 2),
             });
         }
         let last = points.last().map(|p| p.1.clone()).unwrap_or_default();

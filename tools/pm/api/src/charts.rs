@@ -1,4 +1,6 @@
-//! What the charts of the PM read: `GET /api/burn` (燃尽图, 新增与完成, 累积流量图), from the history of the ledger (DESIGN.md, 7.8).
+//! What the charts of the PM read: `GET /api/burn` (燃尽图, 新增与完成, 累积流量图), `/api/ages` (停留过久) and
+//! `/api/returns` (退回分析), from the history of the ledger and the reviews (DESIGN.md, 7.8). `cargo test -p pm-api` writes these types
+//! for the screens, into `web/src/api/charts.ts`.
 //!
 //! Times are UTC seconds. What is not recorded is null or counted apart, never 0.
 
@@ -39,4 +41,100 @@ types! {
     }
     /// `GET /api/burn`: a point for each hour in which the ledger was committed, and one for now.
     Burn { head: Head, points: Vec<BurnPoint>, without_estimate: WithoutEstimate, sprint: SprintBurn }
+
+    WaitingTask {
+        id: String,
+        /// 设计 …
+        kind: String,
+        /// `doing` or `review`
+        state: String,
+        since: Option<i64>,
+        /// Somebody is at it now.
+        held: bool,
+    }
+    Waiting {
+        id: String,
+        title: String,
+        high: bool,
+        /// `todo`, `doing`, `review`, `ready` (waits for the push) or `blocked`.
+        state: String,
+        since: i64,
+        begun: Option<i64>,
+        /// Since the data begins: it can be longer.
+        at_least: bool,
+        task: Option<WaitingTask>,
+        /// Why it is blocked.
+        reason: Option<String>,
+        waits: Vec<String>,
+    }
+    /// Hours from the begin of the work to the end, of the issues finished within 7 days.
+    Took {
+        count: i64,
+        median: f64,
+        /// 85 % of them took no longer.
+        most: f64,
+    }
+    /// `GET /api/ages`: how long each open issue stands in its state. `took` null: too few are finished to say.
+    Ages { head: Head, begin: i64, items: Vec<Waiting>, took: Option<Took> }
+
+    KindVerdicts {
+        id: String,
+        label: String,
+        /// Tasks which had a review.
+        reviewed: i64,
+        /// Of these, passed at the first one.
+        first: i64,
+        returned: i64,
+    }
+    DayVerdicts { day: String, reviewed: i64, first: i64, returned: i64 }
+    Cause { id: String, label: String, count: i64 }
+    ReturnItem {
+        at: i64,
+        issue: String,
+        task: Option<String>,
+        title: Option<String>,
+        kind: String,
+        /// Ids of what its words speak of.
+        causes: Vec<String>,
+        text: String,
+    }
+    /// `GET /api/returns`: verdicts of the reviews. The causes come from words in the opinions, and one opinion can speak of several.
+    Returns {
+        head: Head,
+        begin: Option<i64>,
+        kinds: Vec<KindVerdicts>,
+        days: Vec<DayVerdicts>,
+        causes: Vec<Cause>,
+        /// Returns which none of the causes fits.
+        unnamed: i64,
+        /// The newest first.
+        items: Vec<ReturnItem>,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use ts_rs::{Config, TS};
+
+    /// As the types of the board: when the file in git is another, the test fails.
+    #[test]
+    fn the_types_of_the_charts() {
+        let config = Config::new().with_large_int("number");
+        let mut all = String::from(
+            "// Written by `cargo test -p pm-api` from api/src/charts.rs: change that file, not this one.\nimport type { Head } from \"./types\";\n",
+        );
+        macro_rules! write {
+            ($($name:ident)*) => { $(all.push_str(&format!("\n{}export {}\n", $name::docs().unwrap_or_default(), $name::decl(&config)));)* };
+        }
+        write!(Sums StateCounts Counts BurnPoint WithoutEstimate SprintPoint SprintBurn Burn);
+        write!(WaitingTask Waiting Took Ages KindVerdicts DayVerdicts Cause ReturnItem Returns);
+        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../web/src/api/charts.ts");
+        let before = std::fs::read_to_string(path).unwrap_or_default();
+        if before != all {
+            std::fs::create_dir_all(std::path::Path::new(path).parent().unwrap()).unwrap();
+            std::fs::write(path, &all).unwrap();
+            panic!("{path} was written anew: commit it");
+        }
+    }
 }

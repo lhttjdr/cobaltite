@@ -1350,7 +1350,7 @@ JSON over HTTP under `/api`. Fields have the names of section 3.
 | `GET /api/items?state=doing&user=su-cheng&sprint=2027-01-01&q=…&fields=…` | List and search; at most 200, then `next` |
 | `GET /api/board`, `/api/backlog`, `/api/issues/T1213`, `/api/workflow` | What the three screens show, and the states in force (7.6) |
 | `GET /api/pool`, `/api/cost?day=2027-01-01`, `/api/time` | What 测试机, 成本 and 时间线 show (7.7) |
-| `GET /api/burn` | What 燃尽图, 新增与完成 and 累积流量图 show (7.8) |
+| `GET /api/burn`, `/api/ages`, `/api/returns` | What 燃尽图, 新增与完成, 累积流量图, 停留过久 and 退回分析 show (7.8) |
 | `GET /api/items/T1213?with=sections,log,comments,reviews,tasks,links,runs,cost,changes` | One item; the parts only when asked for |
 | `GET /api/tree?epic=mf&depth=3` | 大目标, issues, tasks and what was cut from them |
 | `POST /api/items` | New issue, or a further task of one; `from` a comment which proposes it |
@@ -1544,6 +1544,8 @@ Forms: `api/src/charts.rs`. The past comes from the history of the ledger in git
 
 - **`GET /api/burn`**: for each point issues and hours which are left, and what since the first point was added, done and left out: left = first + added − done − dropped, also for the issues of high priority alone. An issue with another estimate, or which becomes high or is no more, or is opened again, is added, with less than nothing when it goes. The hours left are the estimate less the progress; issues without an estimate are counted apart. What waits for the push is left. The states are those of the files.
 - The sprint in it: from 09:00 to 09:00, its issues from the service, else those whose file has `sprint: 2027-01-01`; the goal from the service, else from `sprints/<day>.md`.
+- **`GET /api/ages`**: since when each open issue is in its state, by that history, and since when it is in work, by it or by the first line of a review. `took`: hours from the begin of the work to the end of the issues finished within 7 days, the middle and what 85 % did not exceed; null for fewer than 5. An issue older than that line is looked at.
+- **`GET /api/returns`**: for each kind of work and each day how many tasks had a review, how many passed the first one, and the returns; each return with its words. What a return speaks of is found by words in it (`CAUSES`), since no reviewer names a cause of a fixed list; one can speak of several, and those which fit nowhere are counted.
 
 **What the types lack** (77e8ed3a4c), all of it added without changing what is there:
 

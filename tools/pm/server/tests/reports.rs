@@ -2,7 +2,7 @@
 
 use actix_web::http::StatusCode;
 use actix_web::{App, test};
-use pm_api::charts::Burn;
+use pm_api::charts::{Ages, Burn, Returns};
 use pm_api::reports::{Cost, Pool, Times};
 use pm_server::{Paths, Service, routes, server};
 use serde_json::{Value, json};
@@ -95,12 +95,23 @@ async fn the_answers_of_the_reports() {
     // No task files: only the point of now, with nothing in it.
     assert_eq!((burn.points.len(), burn.points[0].all.count.left), (1, 0.0));
 
+    let (status, ages) = ask(&service, here, "/api/ages").await;
+    assert_eq!(status, StatusCode::OK, "{ages}");
+    let ages: Ages = serde_json::from_value(ages).unwrap();
+    assert_eq!((ages.items.len(), ages.took), (0, None));
+    let (status, returns) = ask(&service, here, "/api/returns").await;
+    assert_eq!(status, StatusCode::OK, "{returns}");
+    let returns: Returns = serde_json::from_value(returns).unwrap();
+    assert_eq!((returns.begin, returns.items.len()), (None, 0));
+
     for wrong in [
         "/api/cost?day=today",
         "/api/cost?month=1",
         "/api/pool?x=1",
         "/api/time?x=1",
         "/api/burn?x=1",
+        "/api/ages?x=1",
+        "/api/returns?x=1",
     ] {
         assert_eq!(
             ask(&service, here, wrong).await.0,

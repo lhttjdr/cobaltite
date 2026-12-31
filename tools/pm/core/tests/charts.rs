@@ -2,12 +2,14 @@
 
 mod support;
 
+use pm_api::charts::{Ages, Returns};
 use pm_api::charts::{Burn, Sums};
-use pm_core::Agents;
 use pm_core::board::{Around, Epics};
 use pm_core::charts::History;
+use pm_core::{Agents, Config, Places, Store};
 use std::path::PathBuf;
 use std::process::Command;
+use std::sync::atomic::Ordering;
 use support::*;
 
 struct World {
@@ -47,7 +49,7 @@ impl World {
         let w: Vec<&str> = words.split(' ').collect();
         let get = |n: usize, or: &'static str| w.get(n).copied().unwrap_or(or).replace('-', "");
         let text = format!(
-            "---\nid: {}\nstate: {}   # x\npriority: {}\nestimate_h: {}\nprogress: {}\n{more}---\nstate: of the text\n",
+            "---\nid: {}\ntitle: Title\ndepends: []\nclaims: []\nstate: {}   # x\npriority: {}\nestimate_h: {}\nprogress: {}\n{more}---\nstate: of the text\n",
             w[0],
             w[1].replace('_', "-"),
             get(4, "high"),
@@ -71,7 +73,46 @@ impl World {
             .unwrap()
     }
 
-    fn burn(&self, now: i64) -> Burn {
+    /// The service follows these files. `gates`: `10:20 T0001 submit design internal-designer words_of_it`, all of 2026-12-31.
+    fn mirror(&mut self, now: i64, gates: &[&str]) {
+        let line = |l: &&str| {
+            let words: Vec<_> = l.splitn(6, ' ').collect();
+            format!("2026-12-31 {}\t\n", words.join("\t").replace('_', " "))
+        };
+        let lines: String = gates.iter().map(line).collect();
+        for (name, text) in [
+            (
+                "gates.tsv",
+                format!("time\ttask\tverb\tgate\twho\twhat\tback to\n{lines}"),
+            ),
+            ("returns.tsv", "batch\ttask\tfirst review\tcause\n".into()),
+            ("scores.tsv", "task\tC\tM\tR\tG\tU\tground\n".into()),
+            ("batches.tsv", "task\tbatch\tground\n".into()),
+        ] {
+            std::fs::write(self.ledger.join(name), text).unwrap();
+        }
+        self.test.now.store(now, Ordering::SeqCst);
+        let clock = self.test.now.clone();
+        let config = Config {
+            places: Places {
+                ledger: self.ledger.clone(),
+                repository: self.ledger.clone(),
+                programs: self.test.folder.path().join("checks"),
+            },
+            agents: Agents::default(),
+        };
+        let clock = Box::new(move || clock.load(Ordering::SeqCst));
+        self.test.store = Store::open_with_clock(&self.test.path, clock)
+            .unwrap()
+            .with(config);
+        self.test.store.mirror().unwrap().unwrap();
+    }
+
+    fn ask<T>(
+        &self,
+        now: i64,
+        what: impl FnOnce(&pm_core::Reader, &Around<'_>) -> pm_core::Result<T>,
+    ) -> T {
         let (agents, epics) = (Agents::default(), Epics::default());
         let around = Around {
             agents: &agents,
@@ -81,12 +122,19 @@ impl World {
             repository: &self.ledger,
             now,
         };
-        self.test
-            .store
-            .reader()
-            .unwrap()
-            .burn(&self.history, &around)
-            .unwrap()
+        what(&self.test.store.reader().unwrap(), &around).unwrap()
+    }
+
+    fn burn(&self, now: i64) -> Burn {
+        self.ask(now, |r, around| r.burn(&self.history, around))
+    }
+
+    fn ages(&self, now: i64) -> Ages {
+        self.ask(now, |r, around| r.ages(&self.history, around))
+    }
+
+    fn returns(&self, now: i64) -> Returns {
+        self.ask(now, |r, around| r.returns(around))
     }
 }
 
@@ -258,4 +306,146 @@ fn a_ledger_which_cannot_be_read_is_told() {
         refused.message.contains("the history of the ledger"),
         "{refused}"
     );
+}
+
+#[test]
+fn how_long_an_issue_stands_and_what_the_finished_ones_took() {
+    let mut w = World::new();
+    let at = |w: &World, hour: i64| w.local("2026-12-31 08:00") + hour * 3600;
+    w.file("T0001 blocked 1", "wait_reason: 等手册\n");
+    w.file("T0002 todo 1", "");
+    w.file("T0003 todo 1", "");
+    let all: Vec<String> = (11..=16).map(|n| format!("T00{n}")).collect();
+    for id in &all {
+        w.file(&format!("{id} todo 1"), "");
+    }
+    w.commit(at(&w, 0));
+    w.file("T0002 doing 1", "");
+    for id in &all {
+        w.file(&format!("{id} doing 1"), "");
+    }
+    w.commit(at(&w, 1));
+    for (n, id) in (1..).zip(&all) {
+        w.file(&format!("{id} done 1"), "");
+        if n == 3 {
+            w.file("T0002 blocked 1", "");
+        }
+        w.commit(at(&w, 1 + n));
+    }
+    let now = at(&w, 9);
+    // The file of T0003 still says todo.
+    w.mirror(now, &["12:00 T0003 submit study task-investigator s"]);
+    let ages = w.ages(now);
+    let took = ages.took.unwrap();
+    assert_eq!((took.count, took.median, took.most), (6, 3.5, 6.0));
+    assert_eq!(ages.begin, at(&w, 0));
+    let found: Vec<_> = ages
+        .items
+        .iter()
+        .map(|i| {
+            (
+                i.id.as_str(),
+                i.state.as_str(),
+                i.since,
+                i.at_least,
+                i.reason.as_deref(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        found[0],
+        ("T0001", "blocked", at(&w, 0), true, Some("等手册"))
+    );
+    assert_eq!(
+        (found[1].0, found[1].1, found[1].2, found[1].3),
+        ("T0002", "blocked", at(&w, 4), false)
+    );
+    assert_eq!(found[2], ("T0003", "doing", at(&w, 4), false, None));
+    let task = ages.items[2].task.as_ref().unwrap();
+    assert_eq!(
+        (
+            task.id.as_str(),
+            task.kind.as_str(),
+            task.state.as_str(),
+            task.held
+        ),
+        ("T0003-1", "Study", "review", false)
+    );
+    assert_eq!(
+        (ages.items[1].begun, ages.items.len()),
+        (Some(at(&w, 1)), 3)
+    );
+}
+
+#[test]
+fn too_few_finished_issues_say_nothing() {
+    let mut w = World::new();
+    let at = w.local("2026-12-31 08:00");
+    w.file("T0001 doing 1", "");
+    w.commit(at);
+    w.file("T0001 done 1", "");
+    w.commit(at + 3600);
+    w.mirror(at + 7200, &[]);
+    let ages = w.ages(at + 7200);
+    assert_eq!((ages.took, ages.items.len()), (None, 0));
+}
+
+#[test]
+fn verdicts_and_what_the_returns_speak_of() {
+    let mut w = World::new();
+    let at = |w: &World, hour: &str| w.local(&format!("2026-12-31 {hour}"));
+    w.file("T0001 doing 1", "short: 文件名\n");
+    w.file("T0002 doing 1", "");
+    w.commit(at(&w, "09:00"));
+    let now = at(&w, "15:00");
+    w.mirror(
+        now,
+        &[
+            "10:00 T0001 submit design internal-designer s",
+            "10:05 T0001 return design design-reviewer 1)_Row_missing;_the_guide",
+            "10:08 T0001 submit design internal-designer s",
+            "10:10 T0001 pass design design-reviewer ok",
+            "11:00 T0002 submit design internal-designer s",
+            "11:05 T0002 pass design design-reviewer ok",
+            "12:00 T0002 submit code runtime-engineer s",
+            "12:05 T0002 return code rules-reviewer strange",
+        ],
+    );
+    let r = w.returns(now);
+    assert_eq!(r.begin, Some(at(&w, "10:00")));
+    let kinds: Vec<_> = r
+        .kinds
+        .iter()
+        .map(|k| (k.label.as_str(), k.reviewed, k.first, k.returned))
+        .collect();
+    assert_eq!(kinds, [("Design", 2, 1, 1), ("Code", 1, 0, 1)]);
+    let days: Vec<_> = r
+        .days
+        .iter()
+        .map(|d| (d.day.as_str(), d.reviewed, d.first, d.returned))
+        .collect();
+    assert_eq!(days, [("2026-12-31", 3, 1, 2)]);
+    let items: Vec<_> = r
+        .items
+        .iter()
+        .map(|i| (i.task.as_deref(), i.title.as_deref(), i.causes.clone()))
+        .collect();
+    assert_eq!(
+        items,
+        [
+            (Some("T0002-3"), Some("Title"), vec![]),
+            (
+                Some("T0001-2"),
+                Some("文件名"),
+                vec!["case".to_owned(), "docs".to_owned()]
+            ),
+        ]
+    );
+    let found: Vec<_> = r
+        .causes
+        .iter()
+        .filter(|c| c.count > 0)
+        .map(|c| c.id.as_str())
+        .collect();
+    assert_eq!((r.unnamed, found), (1, vec!["case", "docs"]));
 }
