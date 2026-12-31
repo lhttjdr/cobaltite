@@ -138,6 +138,32 @@ A unit of an incremental run is in one of these states:
 | The control level does not compute the definitions | It would compute what it does not write |
 | `apply.sql` only on request | Another tool applies `delete.jsonl` and `upsert.jsonl` itself |
 
+### The name of a file in a literal
+
+Rows `GRF-147` to `GRF-155`. **State: designed, not yet in the code.**
+
+**A `File` has the name with which `run` opens the file: the characters of the literal, without the spaces and x"00" at their end.** Today `assign_of` (`graph/src/data.rs`) takes quotation marks off the text of the literal. So `"o.dat"`, `"o.dat "` and `z"o.dat"` are three files, and two programs which work on one file have no `File` in common, without a word.
+
+One function gives the name, `file_name_in(settings, literal)` in `semantics/src/calls.rs`:
+
+1. The characters of the literal: `characters_of` for quotation marks, `Z`, `C` and `X`, and each part of a concatenation. That part of `external_name` in the same file becomes a function, `characters_of_literal`, which both call.
+2. A literal with `N` or `G` before its quotation marks has the characters between them, as `name_with_dbcs` of ir has it.
+3. A literal whose characters are not known here, such as `X"82A0"`, keeps its text as it is written, as `external_name` has it. Two programs which write the same are still joined.
+4. Without the spaces and x"00" at the end: the rule of `trimmed_name` in `runtime/src/outside.rs`. With the rules of Hitachi (`Mapping::AsWritten`) the name ends at the first space or x"00", as `name_as_written` of the runtime has it.
+
+`FileName::Literal` holds this name in place of the text of the literal. It is made in three places of `assigned.rs`, all of which take the function: ASSIGN, VALUE OF FILE-ID, and a name behind a device. Its readers:
+
+| Reader | Then |
+| --- | --- |
+| `assign_of`, for `ASSIGNED_TO` and for the files in the summary of a unit (`graph/src/calls.rs`) | the name; an empty one is `Assign::Item`: no `File`, and `unknown` has `assign`, as `run` opens no file by it |
+| `is_named_after_a_device` (`plain_write.rs`, the remark `FIL003`) | the name, without its own call of `characters_in` and its own cut |
+
+- The property `assign` stays the text of the source.
+- `FORMAT` stays: only the value of an id changes, not what a line holds. The key of a unit has the hash of the executable, so a base of the older program gives no unit back.
+- The names stay apart by capitals and small letters, by a space before them or in them.
+
+**Known limit**: quotation marks in the literal, `'"o.dat"'`, stay in the name of the `File`. `run` takes them off for Micro Focus, but only when it maps the name (`literal_name`), which this graph does not do.
+
 ## Refusals
 
 - A base of another format or another level: a new base must be written.

@@ -2839,3 +2839,21 @@ Result: no page of Enterprise COBOL tells it. The standard which it supports doe
 - On the web, read without a result: `SORT` of Enterprise COBOL 6.3, `SORT` and `MERGE` of COBOL for AIX 5.1, the pages on sorting of COBOL for Linux 1.1 and 1.2 and of Enterprise COBOL 6.3 and 6.4 (ibm.com/docs, English, Japanese and Chinese).
 - Searched in English, Japanese and Chinese: Yahoo! JAPAN answered; Google, Bing and DuckDuckGo gave no list of results. Two pages of ibmmainframes.com (about52711, about38465) did not open.
 - Examples: none shows a short record in a sort file of one length.
+
+## Spaces and x"00" at the end of the name of a file
+
+Question: does the literal of `ASSIGN` or `VALUE OF FILE-ID` name the file `o.dat` or `o.dat ` when spaces or x"00" stand at its end?
+
+Result: Micro Focus ends the name of a file with a space, on the pages about its file handler and about moving programs; no page says so of the literal in `ASSIGN` itself. For IBM and ISO 1985 no page settles it. GnuCOBOL cuts them. Decision: they are cut in every dialect ([design](../../design/files.md)).
+
+- Micro Focus:
+  - "The name must be terminated by a space": the filename area of the file handler, hul1742952286914 (VC 12.0 en), BKFHFHEXFHS007 (ED 11.0 ja), `fhexfh.htm` (NE 3.0).
+  - "All file-names under this COBOL system must be terminated by a space, whereas under Microsoft COBOL Version 2.2, a file-name must be terminated by a null byte": compatibility-guide-12 (COBOL for UNIX 5.0).
+  - "Filenames can be either space-terminated or null-terminated": HRCLRHCALL0A (ED 7.0 en), znh1742953308443 (VC 12.0 en), of the names which library routines get.
+  - `ASSIGN`, HRLHLHPDF209 (ED 2.1 en): the literal "specifies the external name of the file", nothing of its end. BKFHFHNAMES005 (ED 11.0 ja) and `fhname.htm` (NE 3.1): a name with spaces in it stands in quotation marks.
+- IBM: Enterprise COBOL 6.5 Language Reference, p. 145: a literal has one to eight characters A-Z, a-z, 0-9, @, # and $, so one with a space is not valid. COBOL for Linux on x86 1.2 Language Reference (SC28-3117-01, page 135 of the PDF), another product: "All characters specified within the literal delimiters are used without any mapping".
+- ISO: X3.23-1985 says only that the clause associates the file with a storage medium.
+- Hitachi: the name ends at the first space or X'00' (3021-3-602-50, pp. 124 and 129).
+- GnuCOBOL, measured with cobc 3.2: `"o.dat  "`, `z"o.dat"` and `"o.dat" & x"00"` open `o.dat`, `"myf "` finds the variable `DD_myf`, and a literal of spaces gives status 31.
+- Searched: all HTML and text of `reference/` for trailing, terminating and following spaces, blanks and nulls near the name of a file, a path or an external name, in English and Japanese, and the text of five PDF manuals. The examples of `ASSIGN` on these pages have no literal with a space at its end.
+- No web search: no search tool or browser was there.
