@@ -1,15 +1,14 @@
 //! What the files of the ledger say and the present rows have no place for (DESIGN.md, 11.1): the word of a file for its state, the
-//! delivery for which it is planned, why it waits, deliveries which the import left out, and the lines of the PM about a delivery.
+//! delivery for which it is planned, why it waits, and the lines of the PM about a delivery.
 //! Read from the copies which the mirror keeps, and `it/B###.md` from the disk. After the switch none of it is asked for.
 
-use crate::board::{Line, number, rounds};
+use crate::board::number;
 use crate::ledger::{IssueFile, gates};
-use crate::rows::{Fields, fields, query};
-use crate::templates::Template;
+use crate::rows::{Tx, query};
 use crate::work::text;
 use crate::{Reader, Result};
 use pm_api::board::{Notice, NoticeCode};
-use serde_json::json;
+use rusqlite::Connection;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use std::process::Command;
@@ -26,13 +25,6 @@ pub(crate) struct Head {
     pub waits: Option<String>,
 }
 
-/// A delivery which has no row of its own.
-#[derive(Clone, Debug, Default)]
-pub(crate) struct Unknown {
-    pub steps: Vec<Fields>,
-    pub lines: Vec<Line>,
-}
-
 /// `- 2026-12-31 23:14 merge done merge-tester e7adb9f6de`
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct Told {
@@ -47,7 +39,6 @@ pub(crate) struct Told {
 #[derive(Clone, Debug, Default)]
 pub(crate) struct Facts {
     pub heads: BTreeMap<String, Head>,
-    pub unknown: BTreeMap<String, Unknown>,
     /// What of the files could not be read.
     pub notices: Vec<Notice>,
 }
@@ -176,12 +167,74 @@ pub(crate) fn is_being_joined(repository: &Path, delivery: &str) -> bool {
     ]) && !git(&["merge-base", "--is-ancestor", &branch, "main"])
 }
 
+/// What the PM says of a task of a delivery: the state of its row, and the line. `since`: a line of `gates.tsv` has it from then.
+/// What was tested was merged before.
+pub(crate) fn of_the_pm<'t>(
+    told: &'t [Told],
+    key: &str,
+    since: Option<i64>,
+    tested: bool,
+    is_joined: impl Fn() -> bool,
+) -> Option<(&'static str, Option<&'t Told>)> {
+    let mut own = told.iter().rev().filter(|t| t.kind == key);
+    if let Some(line) = own.find(|t| since.is_none_or(|at| t.at >= at)) {
+        let state = match line.word.as_str() {
+            "done" => "done",
+            "back" => "returned",
+            _ => "doing",
+        };
+        return Some((state, Some(line)));
+    }
+    match key {
+        "merge" if tested => Some(("done", None)),
+        "merge" if is_joined() => Some(("doing", None)),
+        _ => None,
+    }
+}
+
+/// The tasks of the deliveries under way whose state only the PM tells, with that state: for the switch.
+pub(crate) fn only_told(tx: &Tx<'_>, ledger: &Path) -> Result<Vec<(String, &'static str)>> {
+    let mut taken = Vec::new();
+    for row in tx.query(
+        "SELECT id FROM item WHERE kind = 'delivery' AND state = 'open' ORDER BY id",
+        &[],
+    )? {
+        let id = text(&row, "id");
+        let file = std::fs::read_to_string(ledger.join(format!("it/{id}.md"))).unwrap_or_default();
+        let (told, _) = told(&file, &|at| utc(tx.connection(), at));
+        let sql = "SELECT i.id, i.state, t.key, (SELECT max(at) FROM (SELECT at FROM review WHERE item = i.id UNION ALL SELECT at FROM entry WHERE item = i.id)) AS last
+            FROM item i JOIN task t ON t.item = i.id WHERE i.parent = ?1 ORDER BY i.position";
+        let tasks = tx.query(sql, &[&id])?;
+        let tested = tasks
+            .iter()
+            .any(|t| text(t, "key") == "it" && !t["last"].is_null());
+        let repository = tx.repository();
+        for task in &tasks {
+            let of = of_the_pm(
+                &told,
+                text(task, "key"),
+                number(task, "last"),
+                tested,
+                || is_being_joined(repository, id),
+            );
+            if let Some((state, _)) = of.filter(|o| o.0 != text(task, "state")) {
+                taken.push((text(task, "id").to_owned(), state));
+            }
+        }
+    }
+    Ok(taken)
+}
+
+/// A local time of the files as UTC seconds.
+fn utc(connection: &Connection, local: &str) -> i64 {
+    let sql = "SELECT unixepoch(?1, 'utc') AS at";
+    let rows = query(connection, sql, &[&local]).unwrap_or_default();
+    rows.first().and_then(|r| number(r, "at")).unwrap_or(0)
+}
+
 impl Reader {
-    /// A local time of the files as UTC seconds.
     pub(crate) fn utc(&self, local: &str) -> i64 {
-        let sql = "SELECT unixepoch(?1, 'utc') AS at";
-        let rows = query(self.connection(), sql, &[&local]).unwrap_or_default();
-        rows.first().and_then(|r| number(r, "at")).unwrap_or(0)
+        utc(self.connection(), local)
     }
 
     /// The file of an issue as the mirror saw it last.
@@ -191,7 +244,7 @@ impl Reader {
         Ok(row.map(|r| text(&r, "text").to_owned()).unwrap_or_default())
     }
 
-    pub(crate) fn facts(&self, of_delivery: Option<&Template>) -> Result<Facts> {
+    pub(crate) fn facts(&self) -> Result<Facts> {
         let mut facts = Facts::default();
         let sql = "SELECT path, CAST(content AS TEXT) AS text FROM import_file WHERE path GLOB 'tasks/T*.md'";
         for row in query(self.connection(), sql, &[])? {
@@ -228,10 +281,6 @@ impl Reader {
             };
             facts.heads.insert(file.id.clone(), head);
         }
-        let known: Vec<String> = query(self.connection(), "SELECT item FROM delivery", &[])?
-            .iter()
-            .map(|r| text(r, "item").to_owned())
-            .collect();
         let gates =
             "SELECT CAST(content AS TEXT) AS text FROM import_file WHERE path = 'gates.tsv'";
         let gates = query(self.connection(), gates, &[])?.pop();
@@ -258,58 +307,6 @@ impl Reader {
                     text: format!("gates.tsv 写到 {id}，没有这个事项"),
                 });
             }
-        }
-        let named = facts.heads.values().filter_map(|h| h.delivery.clone());
-        let of_lines = lines.keys().filter_map(|k| delivery_id(k));
-        let keys: Vec<String> = of_delivery
-            .map(|t| t.task.iter().map(|s| s.key.clone()).collect())
-            .unwrap_or_default();
-        for id in named.chain(of_lines).collect::<Vec<_>>() {
-            if known.contains(&id) || facts.unknown.contains_key(&id) {
-                continue;
-            }
-            let own = lines
-                .iter()
-                .find(|(k, _)| delivery_id(k).as_ref() == Some(&id))
-                .map(|(_, l)| l.as_slice())
-                .unwrap_or_default();
-            let step_of = |key: &str| {
-                let at = keys.iter().position(|k| k == key).map_or(0, |n| n + 1);
-                crate::names::task_id(&id, at)
-            };
-            let states = gates::states(&id, own, own.len(), &keys);
-            let mut said: Vec<Line> = own
-                .iter()
-                .map(|l| Line {
-                    at: self.utc(&l.at),
-                    verb: match l.verb.as_str() {
-                        "pass" => "pass",
-                        "return" => "return",
-                        _ => "submit",
-                    },
-                    step: step_of(&l.gate),
-                    to: None,
-                    role: l.who.clone(),
-                    by: Some(l.who.clone()),
-                    round: None,
-                    text: l.what.clone(),
-                    cause: None,
-                })
-                .collect();
-            rounds(&mut said);
-            facts.unknown.insert(
-                id.clone(),
-                Unknown {
-                    steps: keys
-                        .iter()
-                        .zip(states)
-                        .map(|(key, s)| {
-                            fields(json!({ "id": step_of(key), "key": key, "state": s.state, "skipped_reason": s.skipped }))
-                        })
-                        .collect(),
-                    lines: said,
-                },
-            );
         }
         Ok(facts)
     }

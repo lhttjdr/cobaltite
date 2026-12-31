@@ -695,18 +695,9 @@ impl Model {
             .map(|(n, _)| *n)
             .max()
             .unwrap_or(0);
-        let mut open = None;
         for (number, issues) in &inside {
             let id = format!("B{number:03}");
             let over = *number <= newest;
-            if !over && open.is_some() {
-                maker.notices.push((
-                    "a delivery before the one under way is pushed",
-                    id,
-                    format!("{} issues", issues.len()),
-                ));
-                continue;
-            }
             let mut delivery = Delivery {
                 state: if !over {
                     "open"
@@ -717,14 +708,13 @@ impl Model {
                 },
                 ..Delivery::default()
             };
-            if !over {
-                open = Some(id.clone());
-            }
             for issue in issues {
                 let outcome = match (over, state(issue).as_str()) {
                     (true, "done") => Some("delivered"),
                     (true, _) | (_, "dropped") => Some("taken_out"),
-                    (false, _) => None,
+                    // Named in the file before it is through.
+                    (false, "merge-queue") => None,
+                    (false, _) => Some("planned"),
                 };
                 delivery.issues.insert(
                     (*issue).clone(),
@@ -742,10 +732,8 @@ impl Model {
                     );
                 }
             }
-            if let (Some(lines), Some((template, _))) = (
-                lines.remove(&format!("B{number}")),
-                maker.templates.get("delivery"),
-            ) {
+            if let Some((template, _)) = maker.templates.get("delivery") {
+                let lines = lines.remove(&format!("B{number}")).unwrap_or_default();
                 (
                     delivery.tasks,
                     delivery.handed,
@@ -759,6 +747,14 @@ impl Model {
                     &BTreeMap::new(),
                     &mut delivery.users,
                 );
+                if delivery.state == "pushed"
+                    && let Some(push) = delivery
+                        .tasks
+                        .iter_mut()
+                        .find(|t| t.0 == crate::delivery::PUSH)
+                {
+                    push.2.insert("state".into(), json!("done"));
+                }
                 delivery.keys = template.task.iter().map(|s| s.key.clone()).collect();
                 delivery.lines = lines;
             }

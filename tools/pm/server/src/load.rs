@@ -1,6 +1,7 @@
 //! Roles, words and templates, only as they are committed on `main`: what an agent writes in its worktree has no effect.
 
 use pm_api::{Code, Refusal, Request};
+use pm_core::Template;
 use pm_core::board::Epics;
 use pm_core::machines::Limits;
 use std::path::Path;
@@ -88,4 +89,32 @@ pub fn from(repository: &Path, revision: &str) -> Result<Vec<Request>, Refusal> 
         requests.push(Request::LoadTemplate { text: show(path)? });
     }
     Ok(requests)
+}
+
+/// Are the types which every ledger needs on `main`, in the form which this program reads?
+pub fn types_are_there(repository: &Path, revision: &str) -> Result<(), Refusal> {
+    let mut missing = vec!["software", "delivery", "sprint"];
+    let mut faults = Vec::new();
+    for request in from(repository, revision)? {
+        let Request::LoadTemplate { text } = request else {
+            continue;
+        };
+        match Template::parse(&text) {
+            Ok(template) => missing.retain(|m| *m != template.name),
+            Err(refusal) => faults.push(refusal.message),
+        }
+    }
+    if missing.is_empty() && faults.is_empty() {
+        return Ok(());
+    }
+    if !missing.is_empty() {
+        faults.push(format!("missing: {}", missing.join(", ")));
+    }
+    Err(Refusal::new(
+        Code::BadRequest,
+        format!(
+            "The types of {revision} cannot be read by this program, so the database stays as it is: first bring {FOLDER} of the same version to {revision}. {}",
+            faults.join("; ")
+        ),
+    ))
 }

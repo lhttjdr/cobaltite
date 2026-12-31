@@ -749,7 +749,7 @@ fn the_push_takes_the_commit_or_the_tip_of_main() {
             test.no(push.clone()),
             (
                 Code::DeliveryUnfinished,
-                "B001 还不能推送：集成用例、集成测试还没有完成。".into()
+                "B001 还不能推送：集成用例、合并、集成测试、文档检查还没有完成。".into()
             )
         );
         let page = test.page("B001");
@@ -757,12 +757,12 @@ fn the_push_takes_the_commit_or_the_tip_of_main() {
             refused(&page.tasks[4]),
             [("push", Some(Need::BeforeDone)), ("leave_out", None)]
         );
-        // 合并 has no row of its own: nothing is done to the task whose row has that number.
-        assert!(page.tasks[1].transitions.is_empty());
-        assert_eq!(test.no(step("B001-2", "start")).0, Code::NotFound);
-        test.done("human", why("B001-1", "leave_out"));
-        test.done("human", why("B001-3", "leave_out"));
-        assert_eq!(test.states("B001"), "skipped skipped");
+        assert_eq!(test.no(step("B001-2", "start")).0, Code::TaskOrder);
+        assert_eq!(test.no(step("B001-6", "start")).0, Code::NotFound);
+        for n in 1..5 {
+            test.done("human", why(&format!("B001-{n}"), "leave_out"));
+        }
+        assert_eq!(test.states("B001"), "skipped skipped skipped skipped todo");
         let commit = match given {
             Some(commit) => commit.to_owned(),
             None => {
@@ -837,4 +837,62 @@ fn a_sprint_which_was_ended_meanwhile_takes_nothing() {
         version,
     };
     assert_eq!(test.no(late).0, Code::VersionConflict);
+}
+
+/// Each task of a delivery has one number: that of the board, of the verbs of the agents and of its row.
+#[test]
+fn a_whole_delivery_by_the_numbers_of_the_board() {
+    let mut test = Test::with_issue();
+    test.ready("T0001");
+    let open = OpenDelivery::default();
+    test.done("pm", Request::OpenDelivery { open });
+    std::fs::write(test.folder.path().join("ledger/it/B001.md"), "").unwrap();
+    let kinds = [
+        ("itdesign", "integration-designer"),
+        ("merge", "merge-tester"),
+        ("it", "merge-tester"),
+        ("docscheck", "docs-writer"),
+        ("push", ""),
+    ];
+    for (n, (kind, role)) in (1..).zip(kinds) {
+        let task = format!("B001-{n}");
+        let row = test.item(&task, &[]);
+        assert_eq!((&row["id"], &row["key"]), (&json!(task), &json!(kind)));
+        // 受阻 is at this one and at no other.
+        test.done("human", flag(&task, "等机器", None));
+        let page = test.page("B001");
+        let flagged: Vec<_> = page
+            .tasks
+            .iter()
+            .filter(|t| t.row.flag.is_some())
+            .map(|t| t.row.id.as_str())
+            .collect();
+        assert_eq!(flagged, [task.as_str()]);
+        assert_eq!(page.tasks[n - 1].row.kind.id, kind);
+        if kind == "push" {
+            let push = step(&task, "push");
+            assert_eq!(test.no(push).0, Code::Flagged);
+            test.done("human", unflag(&task));
+            repository(&test);
+            test.done("human", step(&task, "push"));
+            continue;
+        }
+        let user = test.agent(role);
+        assert_eq!(test.no(begin(&task, &user)).0, Code::Flagged);
+        test.done("human", unflag(&task));
+        test.done("human", begin(&task, &user));
+        let what = "compile-check-rust compile-check-java full-test-green output-read";
+        let submit = json!({ "transition": "submit", "what": what });
+        test.done("human", shift(&task, submit));
+        if matches!(kind, "itdesign" | "it") {
+            assert_eq!(test.item(&task, &[])["state"], "review");
+            test.done("human", step(&task, "pass"));
+        }
+        assert_eq!(test.item(&task, &[])["state"], "done");
+        let events = &test.page("B001").tasks[n - 1].events;
+        assert!(!events.is_empty(), "{task}");
+    }
+    assert_eq!(test.item("B001", &[])["state"], "pushed");
+    assert!(test.page("T0001").pushed.is_some());
+    test.tables();
 }

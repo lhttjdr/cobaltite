@@ -288,7 +288,7 @@ impl Store {
         let now = (self.clock)();
         let mut tx = Tx::begin(&mut self.connection, &self.outside, now)?;
         let roles = Roles::of(tx.connection())?;
-        let given = crate::switch::switch(&mut tx, &roles, table, in_next)?;
+        let given = crate::switch::switch(&mut tx, &roles, table, in_next, &self.places.ledger)?;
         if keep {
             tx.keep()?;
         }
