@@ -55,6 +55,11 @@ enum Given<'r> {
     Default,
 }
 
+/// Why INSPECT with an external floating-point item, inspected or in a phrase, is refused.
+fn inspect_external_float(name: &str) -> String {
+    format!("not yet: INSPECT with the external floating-point item {name}: the page allows it (HRLHLHPDF90C)")
+}
+
 impl Lowerer<'_> {
     /// An item or literal of which the characters are used.
     pub fn characters(&self, node: &Rc<Tree>) -> Result<Operand> {
@@ -74,8 +79,9 @@ impl Lowerer<'_> {
                     error(node, format!("{} has to be an integer with USAGE DISPLAY here", p.name))
                 }
                 Kind::Floating(_) => error(node, format!("{} has to be an integer with USAGE DISPLAY here", p.name)),
-                // [MF] External floating-point items as characters of STRING, UNSTRING or a function (slice 2; the functions
-                // refuse earlier in `functions.rs`).
+                // [MF] External floating-point items as characters of INSPECT, STRING, UNSTRING or a function (the functions
+                // refuse earlier in `functions.rs`). The page of INSPECT allows them (HRLHLHPDF90C).
+                Kind::ExternalFloat(_) if node.ancestor("inspectStatement").is_some() => error(node, inspect_external_float(&p.name)),
                 Kind::ExternalFloat(_) => {
                     let statement = if node.ancestor("stringStatement").is_some() {
                         "STRING"
@@ -916,10 +922,10 @@ impl Lowerer<'_> {
 
     pub fn inspect(&mut self, s: &Rc<Tree>) -> Result<()> {
         let target = part(s, "identifier")?;
-        // [MF] INSPECT of an external floating-point item: the page allows it (HRLHLHPDF90C); slice 1b.
+        // [MF] INSPECT of an external floating-point item: the page allows it (HRLHLHPDF90C), not done yet.
         if let Ok(p) = self.place(&target, Length::Sent) {
             if crate::external_float::place_external_float(&p) {
-                return error(&target, format!("not yet: INSPECT with the external floating-point item {}: the page allows it (HRLHLHPDF90C)", p.name));
+                return error(&target, inspect_external_float(&p.name));
             }
         }
         // Format 3 is executed as two statements, one after the other: the first one waits for the second.

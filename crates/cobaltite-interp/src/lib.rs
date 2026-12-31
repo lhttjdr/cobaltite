@@ -1363,13 +1363,15 @@ impl<'a> Machine<'a> {
             let bytes = self.memory[at].to_vec();
             let slot = slots[i].clone();
             let source = Source::Item(&a.place.kind, &bytes);
+            // The refusals of external floating-point items name both items, as those of a MOVE.
+            use cobaltite_runtime::external_float::with_names;
             if self.programs[self.current.program].comp_overflow_undefined
-                && cobaltite_runtime::comp_overflows_by_move(&kinds[i], self.memory.peek(slot.clone()), source).map_err(|f| not_valid(f, &Operand::Item(a.place.clone()), &bytes))?
+                && with_names(&a.place.name, &names[i], || cobaltite_runtime::comp_overflows_by_move(&kinds[i], self.memory.peek(slot.clone()), source)).map_err(|f| not_valid(f, &Operand::Item(a.place.clone()), &bytes))?
             {
                 return Err(Problem::Text(cobaltite_runtime::comp_overflow_text(&names[i])));
             }
             self.memory[slot.clone()].fill(0);
-            move_to(&kinds[i], &mut self.memory[slot.clone()], Source::Item(&a.place.kind, &bytes)).map_err(|f| not_valid(f, &Operand::Item(a.place.clone()), &bytes))?;
+            with_names(&a.place.name, &names[i], || move_to(&kinds[i], &mut self.memory[slot.clone()], source)).map_err(|f| not_valid(f, &Operand::Item(a.place.clone()), &bytes))?;
             self.defines(&slot);
         }
         self.cancel_all_for_chain()?;
