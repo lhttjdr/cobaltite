@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 """ways.py [<commit>] [--rows <id>,…] [--notes]   rows of design/cases which say `yes` for a way that none of their tests goes
+ways.py --confirm [<base>]    for each `yes` of the rows which the branch changes since <base> (main): row, way, test, what the source
+                              tells. A person reads each: is the program of the test the one of the row, in this way?
 
 A row says `yes` for run, compiled, java, check or graph when a named test runs it that way (design/README.md). Over all tables
 of the files as they are now, or of a commit; precheck.py asks only for the rows which a change adds. Told in two kinds:
@@ -16,6 +18,7 @@ import os
 import re
 import sys
 
+sys.dont_write_bytecode = True
 spec = importlib.util.spec_from_file_location("tests_for", os.path.join(os.path.dirname(os.path.abspath(__file__)), "tests-for.py"))
 tests_for = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(tests_for)
@@ -98,7 +101,7 @@ class Ways:
         if not any(out.values()):
             return dict.fromkeys(WAYS), []  # the command is in a page or a file, or the test calls a part of the program itself
         folder = path.split("/tests/")[0] + "/tests/"
-        return out, sorted({folder + f for f in re.findall(r"(\w+_cases\.txt)", whole)} & self.tree.files)
+        return out, sorted({f"{folder}{f}.txt" for f in re.findall(r"\b(\w+_cases)(?:\.txt\b|\")", whole)} & self.tree.files)
 
     def cases(self, file, row):
         """The ways of the programs of a row in a *_cases.txt."""
@@ -160,6 +163,18 @@ def look(tree, rows):
     return errors, notes
 
 
+def confirmed(tree, rows):
+    """For each `yes` of the rows: (id, way, test, what the source tells of it), for the author to confirm that this program goes this way."""
+    ways = Ways(tree)
+    for _, header, cells in rows:
+        row = dict(zip(header, cells))
+        gone = {t: ways.gone(t, row["id"]) for t in re.split(r"; (?![^\[\]]*\])", row.get("test", "")) if t}
+        for way in (w for w in WAYS if row.get(w) == "yes"):
+            found = [(t, "goes it") for t, g in gone.items() if g[way]] or [(t, "not told by the source") for t, g in gone.items() if g[way] is None]
+            for test, told in found or [("-", "NO TEST GOES IT")]:
+                yield row["id"], way, test, told
+
+
 def all_rows(tree):
     for path in sorted(f for f in tree.files if re.fullmatch(r"design/cases/.*\.tsv", f)):
         header, *lines = [line.split("\t") for line in tree.read(path).replace("\r", "").splitlines()] or [[]]
@@ -170,6 +185,13 @@ def all_rows(tree):
 def main(args):
     if "-h" in args or "--help" in args:
         sys.exit(__doc__)
+    if "--confirm" in args:
+        os.chdir(tests_for.git("rev-parse", "--show-toplevel").strip())
+        import precheck
+        change = precheck.Change(*([a for a in args if a != "--confirm"] or ["main"]), precheck.with_uncommitted())
+        for line in confirmed(tests_for.Tree(change.head), precheck.rows_changed(change)):
+            print(*line, sep="\t")
+        return
     ids = args.pop(args.index("--rows") + 1).split(",") if "--rows" in args else None
     commits = [a for a in args if not a.startswith("--")]
     os.chdir(tests_for.git("rev-parse", "--show-toplevel").strip())

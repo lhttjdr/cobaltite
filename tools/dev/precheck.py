@@ -1,4 +1,4 @@
-"""The checks of precheck.sh which read the diff: python3 tools/dev/precheck.py text|notes|clippy|results|code|crates <base> [--batch] [--old-branches]
+"""The checks of precheck.sh which read the diff: python3 tools/dev/precheck.py text|notes|clippy|results|code|crates|cases <base> [--batch] [--old-branches]
 
 --batch: the commits have the new list of a batch. --old-branches, for results: a change which no commit tells is only shown.
 
@@ -533,6 +533,18 @@ def form_changes(change):
     return form_notes(other, rows, under_new_names(open_forms(change.base), renamed), open_forms(change.head))
 
 
+# ---- what the table of tests-for.py lacks ----
+
+
+def sources_without_tests(change):
+    """As `tests-for.py --check`: a source file without a line, a table of cases which no test names. Then nobody is told what to run."""
+    tests_for = ways.tests_for
+    tree = tests_for.Tree(change.head)
+    own = tests_for.Sources(tree.read(tests_for.TABLE))
+    newest = tests_for.Sources(tests_for.newest_table(tree, change.head))
+    return [f"{tests_for.TABLE}: {w}" for w in [*own.wrong(tree, newest), *tests_for.unread_tables(tree)]] if tree.read(tests_for.TABLE) else []
+
+
 # ---- all of the text ----
 
 
@@ -548,7 +560,7 @@ def text_checks(change, is_batch=False):
     for page in pages if {INVENTORY, *pages} & change.files.keys() else ():
         out += totals(rows, page, change.new(page))
     out += sites(inventory_rows(change.old(INVENTORY)), rows, change.new)
-    return out + refusals(change) + way_checks(change)[0]
+    return out + refusals(change) + way_checks(change)[0] + sources_without_tests(change)
 
 
 # ---- clippy ----
@@ -784,6 +796,27 @@ def crates(change, tracked):
     return sorted(out.items())
 
 
+def changed_cases(change, all_of=()):
+    """What to run for the changed programs of *_cases.txt and rows of design/cases, but for the files of tests in `all_of`, which run whole:
+    [(ids or -, crate, file of tests, functions)]. The comparison of all programs (three_ways) and the databases are left to the batch."""
+    needed = ways.tests_for.Needed(change.base, change.head)
+    needed.files = [f for f in needed.files if re.search(r"/tests/\w+_cases\.txt$|^design/cases/.*\.tsv$", f)]
+    needed.look()
+    look = ways.Ways(needed.tree)
+    folders = {root.rsplit("/", 1)[1][:-3]: root for root in needed.tree.roots}
+
+    def of_its_files(target, test, ids):
+        """A row can have programs in several files, and a test fails for an id which its own do not have."""
+        path = next((i.path for i in needed.tree.tests(folders[target]) if i.name == test), folders[target])
+        files = look.seen(path, test)[1]
+        known = {i.lower() for f in files for i in ways.tests_for.blocks(needed.tree.read(f))}
+        return [i for i in ids if i.lower() in known] if files else ids
+
+    out = [(",".join(some), crate, target, test) for (crate, target, test), ids in needed.cases.items() if (some := of_its_files(target, test, ids))]
+    out += [("-", crate, target, " ".join(tests)) for (crate, target), tests in needed.some.items()]
+    return sorted(o for o in out if o[2] not in ("three_ways", "--lib") and (o[1], f"--test {o[2]}") not in all_of)
+
+
 def main():
     what, base, *options = sys.argv[1:]
     if set(options) - {"--batch", "--old-branches"}:
@@ -809,6 +842,10 @@ def main():
         found = clippy(sys.stdin, change.added, change.new)
     else:
         tracked = set(git("ls-files", "crates", "apps").splitlines())
+        if what == "cases":
+            for line in changed_cases(change, {(crate, option) for crate, options in crates(change, tracked) for option in options}):
+                print(*line)
+            return
         for crate, options in crates(change, tracked):
             print(crate, *options)
         return

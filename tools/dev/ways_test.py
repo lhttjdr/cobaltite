@@ -50,6 +50,11 @@ fn command_of_a_page() {
 fn a_cases() {
     each(include_str!("a_cases.txt"), &["run", "compile", "java"]);
 }
+
+#[test]
+fn without_txt() {
+    each(cases("a_cases"), &["run", "compile", "java"]);
+}
 """,
     CLI + "helper/mod.rs": 'pub fn told(way: &str) {}\npub fn translated() {\n    start(&["java", "-o"]);\n}\n',
     CLI + "a_cases.txt": """head
@@ -108,6 +113,7 @@ class Rows(unittest.TestCase):
         cases = CLI + "a.rs::a_cases"
         self.assertIn("for java", self.found(cases, "run compiled java", "X-001")[0])
         self.assertEqual(self.found(cases, "run compiled", "X-001"), ("", ""))
+        self.assertIn("for java", self.found(CLI + "a.rs::without_txt", "run compiled java", "X-001")[0])
         errors, notes = self.found(cases, "run compiled java", "X-002")
         self.assertEqual((errors, notes), ("", "x.tsv X-002: some of its programs say `no` for java"))
         # `compile` refuses it too, which that table calls `no`.
@@ -134,6 +140,15 @@ class Rows(unittest.TestCase):
     def test_nothing_is_asked_of_other_rows(self):
         self.assertEqual(self.found("", "run java", state="defect"), ("", ""))
         self.assertEqual(self.found(CLI + "a.rs::runs_only", "run"), ("", ""))
+
+
+class Confirm(unittest.TestCase):
+    def test_each_yes_with_its_test(self):
+        row = dict.fromkeys(HEADER, "read") | {"id": "Y-1", "run": "yes", "compiled": "yes", "java": "yes", "state": "ok",
+                                               "test": CLI + "a.rs::two_ways; " + CLI + "a.rs::runs_only"}
+        found = list(w.confirmed(Fake(), [("x.tsv", HEADER, [row[h] for h in HEADER])]))
+        self.assertEqual(found, [("Y-1", "run", CLI + "a.rs::two_ways", "goes it"), ("Y-1", "run", CLI + "a.rs::runs_only", "goes it"),
+                                 ("Y-1", "compiled", CLI + "a.rs::two_ways", "goes it"), ("Y-1", "java", "-", "NO TEST GOES IT")])
 
 
 class Tables(unittest.TestCase):

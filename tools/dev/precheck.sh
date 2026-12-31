@@ -11,19 +11,21 @@
 #   text     (precheck.py) refusals and codes which no test has; a page of the docs changed in one language only;
 #            ledger ids, dates and CJK spacing in the docs; the totals and new rows of the inventory of refusals;
 #            a form of a syntax diagram which is open again, or whose rows a merge lost; a new or changed row of design/cases
-#            which says `yes` for a way that none of its tests goes (ways.py; what it cannot tell is at the end, to look at again)
+#            which says `yes` for a way that none of its tests goes (ways.py; what it cannot tell is at the end, to look at again);
+#            a source file or a table of cases for which tests-for.py knows no test (tests-for.py --check)
 #   check    cargo check of the workspace without warnings
 #   clippy   correctness and suspicious; `_` in a match which goes through Operation, End or Condition of the IR
 #            (name the variants, or put #[allow(clippy::wildcard_enum_match_arm)] with the reason there)
 #   rules    the tests which read the code and docs: dialect_questions, docs_contents, manual_pages, unspecified, old_names,
-#            design_cases, every_form; and precheck_test.py and ways_test.py, the tests of this check
+#            design_cases, every_form; and precheck_test.py, ways_test.py and tests_for_test.py, the tests of this check
 #   results  what `run` does with each program of the tests, where code changed: each one whose result is not that of
 #            apps/cobaltite-cli/tests/three_ways/results.tsv, or which does not run any more, has to be told in a commit message since
 #            that list was made, in one line, with whole names:
 #              Changed-results: <dialect, file or file::test>, ...: <why, or the page of the guide>
 #            Only the full test of a batch makes that list; with --batch its commit is taken, and shown (design/three-ways.md, section 5). Programs with EXEC SQL, CICS or DL/I are
 #            not in it: what a change does to them is not seen here, and their own tests have to run.
-#   tests    the changed test files, and the unit tests of the changed crates; --no-tests leaves them out
+#   tests    the changed test files, the unit tests of the changed crates, and the changed programs of *_cases.txt and rows of design/cases
+#            with their tests; --no-tests leaves them out
 #
 # The block at its end goes into the report: the commit, the state of each step and the counts of the tests. Behind it
 # stands what to look at again, which is no failure: the rows of design/cases whose diagram changed, and the programs which
@@ -87,6 +89,7 @@ rules() {
   local code=0
   python3 "$here/precheck_test.py" || code=1
   python3 "$here/ways_test.py" || code=1
+  python3 "$here/tests_for_test.py" || code=1
   tested -p cobaltite-rules --test dialect_questions --test docs_contents --test manual_pages --test unspecified --test old_names \
     --test design_cases --test every_form || code=1
   return $code
@@ -110,6 +113,14 @@ changed_tests() {
     # shellcheck disable=SC2086 # the options are words
     tested -p "$crate" $options || code=1
   done < <(python3 "$here/precheck.py" crates "$base")
+  # The changed cases and rows of tables whose test file is as it was: only these cases.
+  local ids target names
+  python3 "$here/precheck.py" cases "$base" >"$out/cases" || return 1
+  while read -r ids crate target names; do
+    # shellcheck disable=SC2086 # the functions are words
+    if [ "$ids" = - ]; then tested -p "$crate" --test "$target" -- $names || code=1
+    else COBALTITE_CASES=$ids tested -p "$crate" --test "$target" -- "$names" || code=1; fi
+  done <"$out/cases"
   return $code
 }
 
