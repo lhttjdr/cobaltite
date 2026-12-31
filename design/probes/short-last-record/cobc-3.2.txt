@@ -1,0 +1,80 @@
+Measured with cobc 3.2.0, -x -free. READ of the last record of a sequential file with records of one length, which is cut off.
+
+f.dat has 11 bytes, ABCDEFGHijk, for records of 8; s.dat has 3, abc. "INTO alone": the record is named by READ F INTO W alone.
+Shown is what the program prints, ~ between its lines, . for x"00"; the two digits are the FILE STATUS.
+
+fields A XX, B XXX, C XXX, shown one by one after each READ
+    00AB|CDE|FGH|~00ij|kDE|FGH|~END 10ij|kDE|FGH|
+the program changes two fields before the second READ
+    00ij|kDE| zz|zz|~ijkDE zz|
+only C is used
+    00FGH|
+MOVE to the record before the first and the second OPEN and before the last READ
+    00ijkTUVWX|
+T XX OCCURS 4, READ INTO W in a loop with AT END and NOT AT END
+    00AB|EF|GH|ABCDEFGH~00ij|EF|GH|ijkDEFGH~10GH
+a group and a table of groups in the record
+    00ijDE|GH|
+h.dat: X, S9(3), S9(3) COMP-3, S9(4) COMP; the last record is B345 x"99"
+    00A+012 +123 +0007~00B+345 +993 +0007~+994
+9(3) in the record is cut, then IS NUMERIC
+    00imnop|~no num
+s.dat, INTO alone: the first READ is short; what is behind are x"00"
+    00abc|~low
+the same with fields
+    00ab|~low
+INTO alone
+    00ABCDEFGH|~00ijkDEFGH|
+EXTEND with WRITE FROM behind the cut record, INTO alone, one record is made of both
+    00ABCDEFGH|~00ijkQRSTU|~00VWXQRSTU|
+two records of 8, WRITE of the second FROM
+    00ijkQRSTU|~00VWXQRSTU|
+two records of 8, INTO alone
+    00ijkDEFGH|
+I-O: READ INTO, REWRITE FROM "QRSTUVWX", READ INTO
+    00~00ijkTUVWX|
+s.dat: WRITE FROM "QRSTUVWX" while the file is closed, then READ INTO
+    48~00abcTUVWX|
+SAME RECORD AREA FOR F G, INTO alone: F, then G (12345678), then F
+    0012345678|~00ijk45678|
+the same, the record of G has fields and the program changes one
+    00ijk4mnop|ijk4
+GLOBAL, the contained program changes C and reads
+    00ij|kDE|###|
+GLOBAL, INTO alone, the second READ is in the contained program
+    ijkDEFGH|
+EXTERNAL
+    00ij|kDE|FGH|
+EXTERNAL, INTO alone
+    00ijkDEFGH|
+no FILE STATUS, no AT END
+    ijkDEFGH|
+LOCK MODE MANUAL, READ WITH LOCK
+    00ijkDEFGH|
+s.dat: READ INTO, SORT USING F GIVING F, READ INTO
+    00~00abc     |
+X(4), 9(4) REDEFINES it, FILLER X(4)
+    00ijkD|~ijkDEFGH
+FILLER X(4) behind X(4)
+    00ijkD|
+X(8)
+    00ijkDEFGH|
+X(8), MOVE to it before the second READ
+    00ijkpqrst|
+the same with INTO
+    00ijkpqrst|ijkpqrst
+X and POINTER (9 bytes)
+    00j|
+N(2) and X(4)
+    00EFGH|
+X(8) JUSTIFIED
+    00ijkDEFGH|
+9(8)
+    00ijkDEFGH|
+level 88 of a field
+    00yes
+the record is used nowhere; the number of the READs
+    2
+
+REWRITE of the cut record gives 44, and the bytes of the file stay. What cobc reads after it in the same run are other
+characters (DEFDEFGH for the second record), not those of the file, so nothing is taken from that.
