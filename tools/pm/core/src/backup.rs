@@ -109,7 +109,7 @@ pub struct Restored {
     /// Where the database went which was there.
     pub aside: Option<PathBuf>,
     pub last_change: i64,
-    /// Tasks whose file is newer than the backup.
+    /// Issues whose file is newer than the backup.
     pub newer: Vec<String>,
 }
 
@@ -153,7 +153,7 @@ pub fn restore(backup: &Path, database: &Path, repository: &Path, now: &str) -> 
     let _lock = lock(database)?;
     let last_change = check(backup)?;
     let mut floor: BTreeMap<char, i64> = BTreeMap::new();
-    let ids = "SELECT id FROM item WHERE kind IN ('task', 'delivery') UNION SELECT id FROM run";
+    let ids = "SELECT id FROM item WHERE kind IN ('issue', 'delivery') UNION SELECT id FROM run";
     let ledger = repository.join(".claude/ledger");
     let mut aside = None;
     if database.exists() {
@@ -253,7 +253,7 @@ pub fn restore(backup: &Path, database: &Path, repository: &Path, now: &str) -> 
                 .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
                 .map_or(0, |d| d.as_secs() as i64);
             let id = name.split('-').next().unwrap_or_default();
-            if written > at && crate::ledger::is_task(id) && name.ends_with(".md") {
+            if written > at && crate::ledger::is_issue(id) && name.ends_with(".md") {
                 newer.push(id.to_owned());
             }
         }

@@ -3,20 +3,20 @@ label = "文档"
 finish = "push"
 change_files = ["write"]
 
-[[step]]
+[[task]]
 key = "research"
 label = "研究"
 author = ["manual-researcher", "helper"]
 progress = 30
 
-[[step]]
+[[task]]
 key = "write"
 label = "撰写"
 author = ["docs-writer", "manual-researcher", "helper"]
 progress = 75
 written = true
 
-[[step]]
+[[task]]
 key = "review"
 label = "审校"
 reviewer = ["rules-reviewer", "feasibility-checker"]
