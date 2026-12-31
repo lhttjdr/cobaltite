@@ -73,15 +73,15 @@ ja:
 
 | Test | Rows |
 | --- | --- |
-| `a_mistake_in_a_part_of_an_entry_is_an_error_hrlhlhcomp02` (replaces `a_mistake_in_a_part_of_an_entry_is_uncertain_in_the_program`; check and lint, text and `--json`; run, java, compile give one line and no file) | STR-331, 336, 344, 345, 350 |
-| `a_mistake_in_a_data_entry_of_the_program` | STR-332 to 335, 337, 340, 346, 347, 347a, 349 |
-| `what_was_not_done_leaves_it_uncertain_hrlhlhcomp03` | STR-341 to 343 (342a and 342b too), 348 |
+| `a_mistake_in_a_part_of_an_entry_is_an_error_hrlhlhcomp02` (replaces `a_mistake_in_a_part_of_an_entry_is_uncertain_in_the_program`; check and lint, text and `--json`; run, java, compile give one line and no file) | STR-331, 336, 344, 350 |
+| `a_mistake_in_a_data_entry_of_the_program` | STR-332, 334, 335, 337, 340, 346, 347, 349 |
+| `what_was_not_done_leaves_it_uncertain_hrlhlhcomp03` | STR-333, 341 to 343, 345, 348 |
 | `check_for_with_a_mistake_in_a_data_entry` | STR-339, and the `--for` of 334, 336, 341 |
 | `apps/cobaltite-lsp/tests/server.rs`, one new test beside the one for a part | STR-338 |
 
 - Rows: set `test`, the ways the test runs, and `state` (`ok` or `refused`) with the code.
 - Expected lines and columns: `selfcheck/T1178-logs/rule-against-rows.log`.
-- STR-342 with `--preprocess` (REPLACE and STR-343 the COPY which was applied) is the control that the words of an applied statement do not count.
+- STR-333 (the REPLACE which was done) and STR-343 (the COPY which was applied) is the control that the words of an applied statement do not count.
 - `guide_source_units.rs::the_copybook_of_the_guide_which_is_a_part_hrlhlhcomp02`: with the `VALU` part, `check` has status 1 and both lines; the quote of the guide for `check` is `src/NAMEPIC.cpy:1:27: problem: not understood: "A"`, and `run`'s stderr has it without `problem: `. The page now has three bullets with `VALU` or quotes: the test takes the quotes of the first.
 - `copy_left.rs` stays unchanged: CPL-014 (`88 T1 COPY NOTHERE.`) keeps status 0 (the line is uncertain), CPL-021 too.
 - `is_include` moves from `crates/cobaltite-parser/src/preprocessing/left.rs` to `crates/cobaltite-core/src/trees.rs`.

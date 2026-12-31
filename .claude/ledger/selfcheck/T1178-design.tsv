@@ -22,9 +22,9 @@ when	P2 P5 certain only where nothing which was not done stands in or before the
 told	P7 ID table, json.md bullet "Without --for", copybooks.md table, source-units.md bullets (with old and new status): en, zh, ja texts for the code commit, red before it	selfcheck/T1178-docs.md
 told	P7 design page and rows corrected; search "part of this entry" over docs, design, i18n: the three source-units.md pages and the GUI pattern of the kept line	koopa-rs-t1178 design/program-structure.md design/cases/program-structure.tsv
 told	P8 guide test and source_units test which pin the old result are replaced in the code commit	selfcheck/T1178-docs.md apps/cobaltite-cli/tests/guide_source_units.rs apps/cobaltite-cli/tests/source_units.rs
-control	P2 drop "data or constant entry": STR-347 red (MOVE 1 TO N B 5 C. gets a second line)	STR-347
+control	P2 drop "data or constant entry": STR-346 red (MOVE 1 TO N B 5 C. gets a second line)	STR-346
 control	certainty always Sure: STR-341 and copy_left CPL-014 red; always Unsure: STR-331 red	STR-341, STR-331
-control	first_not_done by gaps only: STR-348 red (before FD, inside an entry); counting an applied statement: STR-342 with --preprocess and STR-343 copy applied red	STR-342, STR-343, STR-348
+control	first_not_done by gaps only: STR-348 red (before FD, inside an entry); counting an applied statement: STR-333 and STR-343 copy applied red	STR-333, STR-343, STR-348
 control	drop "with a name" of COPY, "EXEC SQL" of INCLUDE, or whole words: STR-335 (COPY-X, "COPY", INCLUDE alone) red; drop OFF and SQLCA exemptions: STR-343 sqlca red; drop "behind the entry": STR-343 behind red	STR-335, STR-343
 control	drop the EXEC block exemption: STR-331 unchanged, an EXEC SQL with REPLACE() before an entry would be uncertain; test in what_was_not_done (STR-343)	STR-343
-control	drop the dedup: STR-336 red; drop the number_signs retain: STR-349 red; issue at within: STR-331 red; without a program nothing: STR-345	STR-336, 349, 331, 345
+control	drop the dedup: STR-336 red; drop the number_signs retain: STR-349 red; issue at within: STR-331 red; without a program nothing: STR-344	STR-336, 349, 331, 345

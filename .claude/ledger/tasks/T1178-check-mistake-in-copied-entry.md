@@ -44,6 +44,7 @@ Evidence: studies/T1171-points-1.md, point 3.
 - 2026-12-31 14:43 feasibility-checker: appended §9 Checked to studies/T1178.md (assumptions 1-5,7,8,10 proved; 6 measured/open for other code; 9 refuted in counts, conclusion holds; extra place backend semantics.messages and constantEntry/88 consequence gap; cut 1 slice 2 h PASS); wrote selfcheck/T1178-points.md P1-P12; gate submit study feasibility-checker + pass feasibility-checker-b.
 - 2026-12-31 16:03 internal-designer: design committed c263c8bb4 on t1178 (base main e36e5fc33, delivery 306 not in main yet); matrix, proof whole, docs tests 11/0 (selfcheck/T1178-logs). Code commit also takes selfcheck/T1178-docs.md (guide and ID table texts, test names). Beyond PM decision 5: nothing is told where the skipped words hold COPY/REPLACE/INCLUDE (else copy_left CPL-014 would turn red) or with an unread REPLACE.
 - 2026-12-31 16:16 internal-designer: design return 1 answered in 239f7e166: certainty by tokens (first_not_done), PM decision 5 changed, dedup per source, rows STR-331 to 350 regrouped, texts in selfcheck/T1178-docs.md; model of every row 0 mismatches.
+- 2026-12-31 16:19 internal-designer: 7ce03f206 adds the reviewer's three rows (STR-333, 345, 347; neighbours merged so that ids stay in 331-350), guide sentence without releases; model and docs tests green.
 
 ## Result
 

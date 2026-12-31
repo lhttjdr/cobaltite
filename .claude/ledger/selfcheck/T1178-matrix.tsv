@@ -95,129 +95,129 @@ VALU GC	program	nothing	compiled	STR-350
 VALU GC	program	nothing	java	STR-350
 VALU GC	program	nothing	editor/desktop	STR-338
 VALU GC	program	nothing	analyze/graph	STR-350
-group child	program	nothing	check, check --json	STR-333
-group child	program	nothing	lint, lint --json	STR-333
-group child	program	nothing	check --for	STR-339; STR-333
+group child	program	nothing	check, check --json	STR-332
+group child	program	nothing	lint, lint --json	STR-332
+group child	program	nothing	check --for	STR-339; STR-332
 group child	program	nothing	run	STR-350
 group child	program	nothing	compiled	STR-350
 group child	program	nothing	java	STR-350
 group child	program	nothing	editor/desktop	STR-338
 group child	program	nothing	analyze/graph	STR-350
-group child	copybook	nothing	check, check --json	STR-333; STR-331
-group child	copybook	nothing	lint, lint --json	STR-333; STR-331
-group child	copybook	nothing	check --for	STR-339; STR-333; STR-331
+group child	copybook	nothing	check, check --json	STR-332; STR-331
+group child	copybook	nothing	lint, lint --json	STR-332; STR-331
+group child	copybook	nothing	check --for	STR-339; STR-332; STR-331
 group child	copybook	nothing	run	STR-350
 group child	copybook	nothing	compiled	STR-350
 group child	copybook	nothing	java	STR-350
 group child	copybook	nothing	editor/desktop	STR-338
 group child	copybook	nothing	analyze/graph	STR-350
-table	program	nothing	check, check --json	STR-333
-table	program	nothing	lint, lint --json	STR-333
-table	program	nothing	check --for	STR-339; STR-333
+table	program	nothing	check, check --json	STR-332
+table	program	nothing	lint, lint --json	STR-332
+table	program	nothing	check --for	STR-339; STR-332
 table	program	nothing	run	STR-350
 table	program	nothing	compiled	STR-350
 table	program	nothing	java	STR-350
 table	program	nothing	editor/desktop	STR-338
 table	program	nothing	analyze/graph	STR-350
-table	copybook	nothing	check, check --json	STR-333; STR-331
-table	copybook	nothing	lint, lint --json	STR-333; STR-331
-table	copybook	nothing	check --for	STR-339; STR-333; STR-331
+table	copybook	nothing	check, check --json	STR-332; STR-331
+table	copybook	nothing	lint, lint --json	STR-332; STR-331
+table	copybook	nothing	check --for	STR-339; STR-332; STR-331
 table	copybook	nothing	run	STR-350
 table	copybook	nothing	compiled	STR-350
 table	copybook	nothing	java	STR-350
 table	copybook	nothing	editor/desktop	STR-338
 table	copybook	nothing	analyze/graph	STR-350
-REDEFINES	program	nothing	check, check --json	STR-333
-REDEFINES	program	nothing	lint, lint --json	STR-333
-REDEFINES	program	nothing	check --for	STR-339; STR-333
+REDEFINES	program	nothing	check, check --json	STR-332
+REDEFINES	program	nothing	lint, lint --json	STR-332
+REDEFINES	program	nothing	check --for	STR-339; STR-332
 REDEFINES	program	nothing	run	STR-350
 REDEFINES	program	nothing	compiled	STR-350
 REDEFINES	program	nothing	java	STR-350
 REDEFINES	program	nothing	editor/desktop	STR-338
 REDEFINES	program	nothing	analyze/graph	STR-350
-REDEFINES	copybook	nothing	check, check --json	STR-333; STR-331
-REDEFINES	copybook	nothing	lint, lint --json	STR-333; STR-331
-REDEFINES	copybook	nothing	check --for	STR-339; STR-333; STR-331
+REDEFINES	copybook	nothing	check, check --json	STR-332; STR-331
+REDEFINES	copybook	nothing	lint, lint --json	STR-332; STR-331
+REDEFINES	copybook	nothing	check --for	STR-339; STR-332; STR-331
 REDEFINES	copybook	nothing	run	STR-350
 REDEFINES	copybook	nothing	compiled	STR-350
 REDEFINES	copybook	nothing	java	STR-350
 REDEFINES	copybook	nothing	editor/desktop	STR-338
 REDEFINES	copybook	nothing	analyze/graph	STR-350
-LINKAGE	program	nothing	check, check --json	STR-333
-LINKAGE	program	nothing	lint, lint --json	STR-333
-LINKAGE	program	nothing	check --for	STR-339; STR-333
+LINKAGE	program	nothing	check, check --json	STR-332
+LINKAGE	program	nothing	lint, lint --json	STR-332
+LINKAGE	program	nothing	check --for	STR-339; STR-332
 LINKAGE	program	nothing	run	STR-350
 LINKAGE	program	nothing	compiled	STR-350
 LINKAGE	program	nothing	java	STR-350
 LINKAGE	program	nothing	editor/desktop	STR-338
 LINKAGE	program	nothing	analyze/graph	STR-350
-LINKAGE	copybook	nothing	check, check --json	STR-333; STR-331
-LINKAGE	copybook	nothing	lint, lint --json	STR-333; STR-331
-LINKAGE	copybook	nothing	check --for	STR-339; STR-333; STR-331
+LINKAGE	copybook	nothing	check, check --json	STR-332; STR-331
+LINKAGE	copybook	nothing	lint, lint --json	STR-332; STR-331
+LINKAGE	copybook	nothing	check --for	STR-339; STR-332; STR-331
 LINKAGE	copybook	nothing	run	STR-350
 LINKAGE	copybook	nothing	compiled	STR-350
 LINKAGE	copybook	nothing	java	STR-350
 LINKAGE	copybook	nothing	editor/desktop	STR-338
 LINKAGE	copybook	nothing	analyze/graph	STR-350
-FD record	program	nothing	check, check --json	STR-333
-FD record	program	nothing	lint, lint --json	STR-333
-FD record	program	nothing	check --for	STR-339; STR-333
+FD record	program	nothing	check, check --json	STR-332
+FD record	program	nothing	lint, lint --json	STR-332
+FD record	program	nothing	check --for	STR-339; STR-332
 FD record	program	nothing	run	STR-350
 FD record	program	nothing	compiled	STR-350
 FD record	program	nothing	java	STR-350
 FD record	program	nothing	editor/desktop	STR-338
 FD record	program	nothing	analyze/graph	STR-350
-FD record	copybook	nothing	check, check --json	STR-333; STR-331
-FD record	copybook	nothing	lint, lint --json	STR-333; STR-331
-FD record	copybook	nothing	check --for	STR-339; STR-333; STR-331
+FD record	copybook	nothing	check, check --json	STR-332; STR-331
+FD record	copybook	nothing	lint, lint --json	STR-332; STR-331
+FD record	copybook	nothing	check --for	STR-339; STR-332; STR-331
 FD record	copybook	nothing	run	STR-350
 FD record	copybook	nothing	compiled	STR-350
 FD record	copybook	nothing	java	STR-350
 FD record	copybook	nothing	editor/desktop	STR-338
 FD record	copybook	nothing	analyze/graph	STR-350
-DECLARE SECTION Pro*COBOL	program	nothing	check, check --json	STR-333
-DECLARE SECTION Pro*COBOL	program	nothing	lint, lint --json	STR-333
-DECLARE SECTION Pro*COBOL	program	nothing	check --for	STR-339; STR-333
+DECLARE SECTION Pro*COBOL	program	nothing	check, check --json	STR-332
+DECLARE SECTION Pro*COBOL	program	nothing	lint, lint --json	STR-332
+DECLARE SECTION Pro*COBOL	program	nothing	check --for	STR-339; STR-332
 DECLARE SECTION Pro*COBOL	program	nothing	run	STR-350
 DECLARE SECTION Pro*COBOL	program	nothing	compiled	STR-350
 DECLARE SECTION Pro*COBOL	program	nothing	java	STR-350
 DECLARE SECTION Pro*COBOL	program	nothing	editor/desktop	STR-338
 DECLARE SECTION Pro*COBOL	program	nothing	analyze/graph	STR-350
-DECLARE SECTION Pro*COBOL	copybook	nothing	check, check --json	STR-333; STR-331
-DECLARE SECTION Pro*COBOL	copybook	nothing	lint, lint --json	STR-333; STR-331
-DECLARE SECTION Pro*COBOL	copybook	nothing	check --for	STR-339; STR-333; STR-331
+DECLARE SECTION Pro*COBOL	copybook	nothing	check, check --json	STR-332; STR-331
+DECLARE SECTION Pro*COBOL	copybook	nothing	lint, lint --json	STR-332; STR-331
+DECLARE SECTION Pro*COBOL	copybook	nothing	check --for	STR-339; STR-332; STR-331
 DECLARE SECTION Pro*COBOL	copybook	nothing	run	STR-350
 DECLARE SECTION Pro*COBOL	copybook	nothing	compiled	STR-350
 DECLARE SECTION Pro*COBOL	copybook	nothing	java	STR-350
 DECLARE SECTION Pro*COBOL	copybook	nothing	editor/desktop	STR-338
 DECLARE SECTION Pro*COBOL	copybook	nothing	analyze/graph	STR-350
-contained program	program	nothing	check, check --json	STR-333
-contained program	program	nothing	lint, lint --json	STR-333
-contained program	program	nothing	check --for	STR-339; STR-333
+contained program	program	nothing	check, check --json	STR-332
+contained program	program	nothing	lint, lint --json	STR-332
+contained program	program	nothing	check --for	STR-339; STR-332
 contained program	program	nothing	run	STR-350
 contained program	program	nothing	compiled	STR-350
 contained program	program	nothing	java	STR-350
 contained program	program	nothing	editor/desktop	STR-338
 contained program	program	nothing	analyze/graph	STR-350
-contained program	copybook	nothing	check, check --json	STR-333; STR-331
-contained program	copybook	nothing	lint, lint --json	STR-333; STR-331
-contained program	copybook	nothing	check --for	STR-339; STR-333; STR-331
+contained program	copybook	nothing	check, check --json	STR-332; STR-331
+contained program	copybook	nothing	lint, lint --json	STR-332; STR-331
+contained program	copybook	nothing	check --for	STR-339; STR-332; STR-331
 contained program	copybook	nothing	run	STR-350
 contained program	copybook	nothing	compiled	STR-350
 contained program	copybook	nothing	java	STR-350
 contained program	copybook	nothing	editor/desktop	STR-338
 contained program	copybook	nothing	analyze/graph	STR-350
-class OBJECT	program	nothing	check, check --json	STR-333
-class OBJECT	program	nothing	lint, lint --json	STR-333
-class OBJECT	program	nothing	check --for	STR-339; STR-333
+class OBJECT	program	nothing	check, check --json	STR-332
+class OBJECT	program	nothing	lint, lint --json	STR-332
+class OBJECT	program	nothing	check --for	STR-339; STR-332
 class OBJECT	program	nothing	run	STR-350
 class OBJECT	program	nothing	compiled	STR-350
 class OBJECT	program	nothing	java	STR-350
 class OBJECT	program	nothing	editor/desktop	STR-338
 class OBJECT	program	nothing	analyze/graph	STR-350
-class OBJECT	copybook	nothing	check, check --json	STR-333; STR-331
-class OBJECT	copybook	nothing	lint, lint --json	STR-333; STR-331
-class OBJECT	copybook	nothing	check --for	STR-339; STR-333; STR-331
+class OBJECT	copybook	nothing	check, check --json	STR-332; STR-331
+class OBJECT	copybook	nothing	lint, lint --json	STR-332; STR-331
+class OBJECT	copybook	nothing	check --for	STR-339; STR-332; STR-331
 class OBJECT	copybook	nothing	run	STR-350
 class OBJECT	copybook	nothing	compiled	STR-350
 class OBJECT	copybook	nothing	java	STR-350
@@ -735,9 +735,9 @@ valid entry of unknown length	program	nothing	compiled	STR-350
 valid entry of unknown length	program	nothing	java	STR-350
 valid entry of unknown length	program	nothing	editor/desktop	STR-338
 valid entry of unknown length	program	nothing	analyze/graph	STR-350
-skipped text of a statement, SELECT, SCREEN, REPORT	program	nothing	check, check --json	STR-347
-skipped text of a statement, SELECT, SCREEN, REPORT	program	nothing	lint, lint --json	STR-347
-skipped text of a statement, SELECT, SCREEN, REPORT	program	nothing	check --for	STR-339; STR-347
+skipped text of a statement, SELECT, SCREEN, REPORT	program	nothing	check, check --json	STR-346
+skipped text of a statement, SELECT, SCREEN, REPORT	program	nothing	lint, lint --json	STR-346
+skipped text of a statement, SELECT, SCREEN, REPORT	program	nothing	check --for	STR-339; STR-346
 skipped text of a statement, SELECT, SCREEN, REPORT	program	nothing	run	STR-350
 skipped text of a statement, SELECT, SCREEN, REPORT	program	nothing	compiled	STR-350
 skipped text of a statement, SELECT, SCREEN, REPORT	program	nothing	java	STR-350
@@ -759,9 +759,9 @@ valid entry of unknown length	copybook	nothing	compiled	STR-350
 valid entry of unknown length	copybook	nothing	java	STR-350
 valid entry of unknown length	copybook	nothing	editor/desktop	STR-338
 valid entry of unknown length	copybook	nothing	analyze/graph	STR-350
-skipped text of a statement, SELECT, SCREEN, REPORT	copybook	nothing	check, check --json	STR-347
-skipped text of a statement, SELECT, SCREEN, REPORT	copybook	nothing	lint, lint --json	STR-347
-skipped text of a statement, SELECT, SCREEN, REPORT	copybook	nothing	check --for	STR-339; STR-347
+skipped text of a statement, SELECT, SCREEN, REPORT	copybook	nothing	check, check --json	STR-346
+skipped text of a statement, SELECT, SCREEN, REPORT	copybook	nothing	lint, lint --json	STR-346
+skipped text of a statement, SELECT, SCREEN, REPORT	copybook	nothing	check --for	STR-339; STR-346
 skipped text of a statement, SELECT, SCREEN, REPORT	copybook	nothing	run	STR-350
 skipped text of a statement, SELECT, SCREEN, REPORT	copybook	nothing	compiled	STR-350
 skipped text of a statement, SELECT, SCREEN, REPORT	copybook	nothing	java	STR-350
@@ -775,35 +775,35 @@ copybook not read	copybook	COPY not read in the entry, without --preprocess	comp
 copybook not read	copybook	COPY not read in the entry, without --preprocess	java	STR-350
 copybook not read	copybook	COPY not read in the entry, without --preprocess	editor/desktop	STR-338
 copybook not read	copybook	COPY not read in the entry, without --preprocess	analyze/graph	STR-350
-copybook alone, whole entry or part	copybook	no program	check, check --json	STR-345
-copybook alone, whole entry or part	copybook	no program	lint, lint --json	STR-345
-copybook alone, whole entry or part	copybook	no program	check --for	STR-339; STR-345
+copybook alone, whole entry or part	copybook	no program	check, check --json	STR-344
+copybook alone, whole entry or part	copybook	no program	lint, lint --json	STR-344
+copybook alone, whole entry or part	copybook	no program	check --for	STR-339; STR-344
 copybook alone, whole entry or part	copybook	no program	run	STR-350
 copybook alone, whole entry or part	copybook	no program	compiled	STR-350
 copybook alone, whole entry or part	copybook	no program	java	STR-350
 copybook alone, whole entry or part	copybook	no program	editor/desktop	STR-338
 copybook alone, whole entry or part	copybook	no program	analyze/graph	STR-350
-entry with length	program	REPLACE done, another mistake behind it	check, check --json	STR-342a
-entry with length	program	REPLACE done, another mistake behind it	lint, lint --json	STR-342a
-entry with length	program	REPLACE done, another mistake behind it	check --for	STR-342a
-entry with length	program	REPLACE done, another mistake behind it	run	STR-342a
-entry with length	program	REPLACE done, another mistake behind it	compiled	STR-342a
-entry with length	program	REPLACE done, another mistake behind it	java	STR-342a
-entry with length	program	REPLACE done, another mistake behind it	editor/desktop	STR-342a
-entry with length	program	REPLACE done, another mistake behind it	analyze/graph	STR-342a
-entry with length, level 78	program	REPLACE behind the mistaken entry	check, check --json	STR-342b
-entry with length, level 78	program	REPLACE behind the mistaken entry	lint, lint --json	STR-342b
-entry with length, level 78	program	REPLACE behind the mistaken entry	check --for	STR-342b
-entry with length, level 78	program	REPLACE behind the mistaken entry	run	STR-342b
-entry with length, level 78	program	REPLACE behind the mistaken entry	compiled	STR-342b
-entry with length, level 78	program	REPLACE behind the mistaken entry	java	STR-342b
-entry with length, level 78	program	REPLACE behind the mistaken entry	editor/desktop	STR-342b
-entry with length, level 78	program	REPLACE behind the mistaken entry	analyze/graph	STR-342b
-mistake in a branch not taken	program	conditional lines $IF, >>IF, EXEC ORACLE IFDEF	check, check --json	STR-347a
-mistake in a branch not taken	program	conditional lines $IF, >>IF, EXEC ORACLE IFDEF	lint, lint --json	STR-347a
-mistake in a branch not taken	program	conditional lines $IF, >>IF, EXEC ORACLE IFDEF	check --for	STR-347a
-mistake in a branch not taken	program	conditional lines $IF, >>IF, EXEC ORACLE IFDEF	run	STR-347a
-mistake in a branch not taken	program	conditional lines $IF, >>IF, EXEC ORACLE IFDEF	compiled	STR-347a
-mistake in a branch not taken	program	conditional lines $IF, >>IF, EXEC ORACLE IFDEF	java	STR-347a
-mistake in a branch not taken	program	conditional lines $IF, >>IF, EXEC ORACLE IFDEF	editor/desktop	STR-347a
-mistake in a branch not taken	program	conditional lines $IF, >>IF, EXEC ORACLE IFDEF	analyze/graph	STR-347a
+entry with length	program	REPLACE done, another mistake behind it	check, check --json	STR-333
+entry with length	program	REPLACE done, another mistake behind it	lint, lint --json	STR-333
+entry with length	program	REPLACE done, another mistake behind it	check --for	STR-333
+entry with length	program	REPLACE done, another mistake behind it	run	STR-333
+entry with length	program	REPLACE done, another mistake behind it	compiled	STR-333
+entry with length	program	REPLACE done, another mistake behind it	java	STR-333
+entry with length	program	REPLACE done, another mistake behind it	editor/desktop	STR-333
+entry with length	program	REPLACE done, another mistake behind it	analyze/graph	STR-333
+entry with length, level 78	program	REPLACE behind the mistaken entry	check, check --json	STR-345
+entry with length, level 78	program	REPLACE behind the mistaken entry	lint, lint --json	STR-345
+entry with length, level 78	program	REPLACE behind the mistaken entry	check --for	STR-345
+entry with length, level 78	program	REPLACE behind the mistaken entry	run	STR-345
+entry with length, level 78	program	REPLACE behind the mistaken entry	compiled	STR-345
+entry with length, level 78	program	REPLACE behind the mistaken entry	java	STR-345
+entry with length, level 78	program	REPLACE behind the mistaken entry	editor/desktop	STR-345
+entry with length, level 78	program	REPLACE behind the mistaken entry	analyze/graph	STR-345
+mistake in a branch not taken	program	conditional lines $IF, >>IF, EXEC ORACLE IFDEF	check, check --json	STR-347
+mistake in a branch not taken	program	conditional lines $IF, >>IF, EXEC ORACLE IFDEF	lint, lint --json	STR-347
+mistake in a branch not taken	program	conditional lines $IF, >>IF, EXEC ORACLE IFDEF	check --for	STR-347
+mistake in a branch not taken	program	conditional lines $IF, >>IF, EXEC ORACLE IFDEF	run	STR-347
+mistake in a branch not taken	program	conditional lines $IF, >>IF, EXEC ORACLE IFDEF	compiled	STR-347
+mistake in a branch not taken	program	conditional lines $IF, >>IF, EXEC ORACLE IFDEF	java	STR-347
+mistake in a branch not taken	program	conditional lines $IF, >>IF, EXEC ORACLE IFDEF	editor/desktop	STR-347
+mistake in a branch not taken	program	conditional lines $IF, >>IF, EXEC ORACLE IFDEF	analyze/graph	STR-347
