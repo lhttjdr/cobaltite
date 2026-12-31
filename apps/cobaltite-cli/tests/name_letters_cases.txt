@@ -3553,3 +3553,59 @@ $set case foldcallname"UPPER"
 --- out
 M ab
 sub
+=== calls-1855-item the default CASE of UNIX: CHAIN of an item with "SUB" without a phrase (HRCDRHCDIR1R, HRLHLHPDF806)
+--- status stops dialect MF run yes compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+program-id. M.
+data division.
+working-storage section.
+01 n pic x(3) value "SUB".
+procedure division.
+chain n.
+end program M.
+program-id. sub.
+data division.
+procedure division.
+display "sub" goback.
+end program sub.
+--- out
+
+--- told
+there is no program SUB
+=== calls-1855-literal the default CASE of UNIX: CHAIN "SUB" without a phrase (HRCDRHCDIR1R, HRLHLHPDF806)
+--- status stops dialect MF run yes compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+program-id. M.
+data division.
+procedure division.
+chain "SUB".
+end program M.
+program-id. sub.
+data division.
+procedure division.
+display "sub" goback.
+end program sub.
+--- out
+
+--- told
+there is no program SUB
+=== calls-1855-phrase the default CASE of UNIX: CHAIN "SUB" and CHAIN of an item with ON EXCEPTION (HRCDRHCDIR1R, HRLHLHPDF806)
+--- status 0 dialect MF run yes compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+program-id. M.
+data division.
+working-storage section.
+01 n pic x(3) value "SUB".
+procedure division.
+chain "SUB" on exception display "none" end-chain
+chain n on exception display "none" end-chain
+stop run.
+end program M.
+program-id. sub.
+data division.
+procedure division.
+display "sub" goback.
+end program sub.
+--- out
+none
+none
