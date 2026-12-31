@@ -1,6 +1,6 @@
 # 実行の状態が拒否されるとき（Micro Focus）
 
-`STOP RUN` または `GOBACK` の `GIVING` か `RETURNING` の後の項目を Cobaltite が拒否するとき、何を直し、何を設定するか。
+`STOP RUN` または `GOBACK` の `GIVING` か `RETURNING` の後の項目を Cobaltite が拒否するとき、何を直し、何を設定するか。また、[Micro Focus の実行時エラーは 255 で終わり](#a-run-time-error-ends-with-255)、3 ではなくなりました。
 
 関連：[GIVING の後に書けるもの、その根拠](../dialects/compatibility/execution.md) · [マニュアルが定めていない動作](../unspecified-behaviour.md) · [文書の目次](../README.md#文書の目次)
 

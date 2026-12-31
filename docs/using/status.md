@@ -1,6 +1,6 @@
 # When the status of a run is refused (Micro Focus)
 
-What to change or set when Cobaltite refuses the item after `GIVING` or `RETURNING` of `STOP RUN` or `GOBACK`.
+What to change or set when Cobaltite refuses the item after `GIVING` or `RETURNING` of `STOP RUN` or `GOBACK`. Also: [a run-time error of Micro Focus ends with 255](#a-run-time-error-ends-with-255), and no longer with 3.
 
 Related: [what can follow GIVING, with the evidence](../dialects/compatibility/execution.md) · [behaviour no manual settles](../unspecified-behaviour.md) · [all docs](../README.md)
 

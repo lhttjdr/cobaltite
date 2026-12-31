@@ -24,7 +24,7 @@
 - [什么都不执行的源程序](using/source-units.md)：Micro Focus 的源程序在程序之前有文本而被拒绝，或者没有程序时，应该修改什么；如何检查只是描述项一部分的 copybook；以及 `check` 和 `lint` 如何处理描述项中不认识的文本。
 - [编译器库的例程](using/library-routines.md)：程序调用 Cobaltite 没有的例程（如 `PC_PRINT_FILE`、`X"91"`、`CEEDAYS`）时应该做什么，如何使用 `CBL_ALLOC_MEM` 的内存，以及与早期构建的不同。
 - [Java 中的调用](using/java-calls.md)：哪些程序重新翻译成 Java 后结果会不同，调用被拒绝时应该修改什么。
-- [status](using/status.md)：Micro Focus 的 `STOP RUN` 或 `GOBACK` 的 `GIVING` 之后的数据项被拒绝时，应该修改或设置什么；以及哪些测试套件的结果和翻译成 Java 的程序的退出码与较早的 Cobaltite 不同。还有 Micro Focus 中没有值的 `EXTERNAL` 记录和文件记录区以什么开始。
+- [status](using/status.md)：Micro Focus 的 `STOP RUN` 或 `GOBACK` 的 `GIVING` 之后的数据项被拒绝时，应该修改或设置什么；以及哪些测试套件的结果和翻译成 Java 的程序的退出码与较早的 Cobaltite 不同。还有 Micro Focus 运行时错误的退出码 255，以及 Micro Focus 中没有值的 `EXTERNAL` 记录和文件记录区以什么开始。
 - [返回的值](using/returning.md)：为什么 `CALL` 或 `INVOKE` 的 `RETURNING` 或 `GIVING` 之后的数据项或 `RETURN-CODE` 与较早的版本不同，以及应该怎样写。
 - [用户函数](using/functions.md)：Micro Focus 的程序怎样引用源文件中的函数（`FUNCTION-ID`），条件和 `EVALUATE` 中的函数何时激活，以及被拒绝时应该怎样写。
 - [methods](using/methods.md)：Micro Focus 的 `METHOD-ID` 中的短语或 `OPERATOR-ID` 被拒绝时，应该改写成什么。

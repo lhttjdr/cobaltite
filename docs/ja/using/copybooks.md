@@ -190,7 +190,7 @@ platform = "unix"
 
 `[source]` の `rules = ["unix.toml"]` か、`--rules unix.toml` で指定します。Windows 用のプログラムでは `platform = "windows"` と書きます。
 
-メッセージを消すための値ではなく、プログラムをコンパイルする対象のシステムを書いてください。ファイルの行末など、ほかのこともこれで決まります（[そのすべて](../execution/semantic-rules.md)）。`platform = "unix"` はまた、レベル 16 以降と `MF` だけのときにプログラム名の既定を `CASE` にします（[UNIX での既定](program-names.md#the-default-on-unix)）。
+メッセージを消すための値ではなく、プログラムをコンパイルする対象のシステムを書いてください。ファイルの行末、[実行時エラー](status.md#a-run-time-error-ends-with-255)の終了コード、`__unix` と `__windows` のどちらが定義されるかなど、ほかのこともこれで決まります（[そのすべて](../execution/semantic-rules.md)）。`platform = "unix"` はまた、レベル 16 以降と `MF` だけのときにプログラム名の既定を `CASE` にします（[UNIX での既定](program-names.md#the-default-on-unix)）。
 
 ## フォルダー
 
