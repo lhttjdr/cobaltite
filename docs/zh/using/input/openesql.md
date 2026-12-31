@@ -629,47 +629,6 @@ cobol
 - 在询问驱动程序之前被拒绝：无符号压缩十进制宿主变量（uie1742952528511）；`kind = "postgresql"` 时的 `ALLOWNULLCHAR`（HRDBRHSQLO04）；`AT`；需要 `kind = "oracle"` 的 Pro\*COBOL 语句，以及既非 OpenESQL 也非 Pro\*COBOL 的语句；`kind = "oracle"` 时的 OpenESQL。测试 `open_esql_through_odbc_without_a_driver_bcj1764777205979`。
 - `INIT=S` 和 `INIT=X` 在任何运行中都被拒绝（测试 `other_options_of_open_esql`）。
 - 尚未实现、因而被拒绝：`INSERT`、搜索式 `UPDATE` 或 `DELETE`、`SELECT INTO`、`FETCH NEXT`、`CALL` 以及已准备 `INSERT`、`UPDATE`、`DELETE` 或调用的 `EXECUTE` 以外的语句的宿主表，`NEXT`、`PRIOR`、`FIRST`、`LAST` 以外的 `FETCH`，`AT`，不是 SQL 的 OpenESQL 语句（如 `BEGIN TRAN`、`QUERY ODBC`），宿主变量表的其余部分，以及 Java 翻译：它把 `[database]` 的 ODBC kind 作为尚未实现拒绝（测试 `java_refuses_openesql_through_odbc_bcj1764777205979`）。`CONNECT` 之后的这些语句在驱动程序执行之前被拒绝（测试 `not_done_through_odbc_yet_hrdbrhsqlo0b`）。
-
-## SELECT INTO host tables
-
-下面是带描述文件回答的 `SELECT INTO` 宿主表示例：
-
-<!-- select-into-host-tables: cobol -->
-```cobol
->>SOURCE FORMAT FREE
-$SET SQL(GEN-SQLCA)
-IDENTIFICATION DIVISION.
-PROGRAM-ID. SELECTIN.
-DATA DIVISION.
-WORKING-STORAGE SECTION.
-77 SQLSTATE PIC X(5).
-01 SQLCODE PIC S9(9) COMP-5.
-01 NUMS.
-   05 NUM PIC S9(4) COMP OCCURS 3.
-PROCEDURE DIVISION.
-    EXEC SQL SELECT K INTO :NUM FROM T END-EXEC
-    DISPLAY SQLCODE ' ' SQLSTATE ' ' '[' SQLWARN4 ']' ' ' SQLERRD(3)
-            ' ' NUM(1) NUM(2) NUM(3)
-    STOP RUN.
-```
-当 `T` 有 4 行时，它显示 `+0000000001 21000 [W] +0000000003 +0001+0002+0003`：
-<!-- select-into-host-tables: more -->
-```toml
-format = 1
-
-[[sql]]
-statement = "SELECT K INTO :NUM FROM T"
-rows = [[1], [2], [3], [4]]
-```
-有 2 行时在默认级别被拒绝（`USQ086`）；带 `--unspecified USQ086=unguaranteed` 时显示 `+0000000000 00000 [ ] +0000000002 +0001+0002+0000`：
-<!-- select-into-host-tables: fewer -->
-```toml
-format = 1
-
-[[sql]]
-statement = "SELECT K INTO :NUM FROM T"
-rows = [[1], [2]]
-```
   - 点 `USQ087`：多组中的一组发生驱动程序错误，此时之前的各组已经执行。OpenESQL 把宿主表作为数组绑定（`PARAMARRAY`，默认，HRDBRHSQLO0V），所以由驱动程序决定是否执行其余各组，而没有页面给出这时的 SQLCODE 和 `SQLERRD(3)`。在每个级别都被拒绝。
   - `DELETE` 的 `SQLERRD(3)` 是“受影响的行数”（Visual COBOL 12.0 的 iaf1742952518103），因为它自己的页面没有说明。
   - `FETCH NEXT`（唯一能放进表的 `FETCH`）逐行取得下面的行，个数等于它处理的元素个数。`SQLERRD(3)` 是它“实际取得的行数”，不含之前的 `FETCH` 语句的行。没有行是 100 和 `02000`，表保持原值。驱动程序在到达行尾时给出的警告不会被读取，程序也看不到它，因为点 `USQ089` 和 `USQ092` 会拒绝能显示它的情况。
@@ -745,3 +704,44 @@ rows = [[1], [2]]
 - 把数字放入 `PIC X` 时，程序停止，消息为 `not supported: the number 5 which the database gives for QTY-TEXT, which is no numeric host variable, …`，后面是该语句。请改用数字宿主变量，或让数据库按它自己的形式写成字符：
 
   ```
+
+## SELECT INTO host tables
+
+下面是带描述文件回答的 `SELECT INTO` 宿主表示例：
+
+<!-- select-into-host-tables: cobol -->
+```cobol
+>>SOURCE FORMAT FREE
+$SET SQL(GEN-SQLCA)
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SELECTIN.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+77 SQLSTATE PIC X(5).
+01 SQLCODE PIC S9(9) COMP-5.
+01 NUMS.
+   05 NUM PIC S9(4) COMP OCCURS 3.
+PROCEDURE DIVISION.
+    EXEC SQL SELECT K INTO :NUM FROM T END-EXEC
+    DISPLAY SQLCODE ' ' SQLSTATE ' ' '[' SQLWARN4 ']' ' ' SQLERRD(3)
+            ' ' NUM(1) NUM(2) NUM(3)
+    STOP RUN.
+```
+当 `T` 有 4 行时，它显示 `+0000000001 21000 [W] +0000000003 +0001+0002+0003`：
+<!-- select-into-host-tables: more -->
+```toml
+format = 1
+
+[[sql]]
+statement = "SELECT K INTO :NUM FROM T"
+rows = [[1], [2], [3], [4]]
+```
+有 2 行时在默认级别被拒绝（`USQ086`）；带 `--unspecified USQ086=unguaranteed` 时显示 `+0000000000 00000 [ ] +0000000002 +0001+0002+0000`：
+<!-- select-into-host-tables: fewer -->
+```toml
+format = 1
+
+[[sql]]
+statement = "SELECT K INTO :NUM FROM T"
+rows = [[1], [2]]
+```

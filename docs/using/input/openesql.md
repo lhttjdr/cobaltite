@@ -637,47 +637,6 @@ cobol
 - Refused before the driver is asked: an unsigned packed decimal host variable (uie1742952528511); `ALLOWNULLCHAR` with `kind = "postgresql"` (HRDBRHSQLO04); `AT`; a statement of Pro\*COBOL, which needs `kind = "oracle"`, and one of neither OpenESQL nor Pro\*COBOL; OpenESQL with `kind = "oracle"`. Test `open_esql_through_odbc_without_a_driver_bcj1764777205979`.
 - `INIT=S` and `INIT=X` are refused for every run (test `other_options_of_open_esql`).
 - Not yet, and refused: host tables of statements other than `INSERT`, a searched `UPDATE` or `DELETE`, `SELECT INTO`, `FETCH NEXT`, `CALL` and `EXECUTE` of a prepared `INSERT`, `UPDATE`, `DELETE` or call, `FETCH` other than `NEXT`, `PRIOR`, `FIRST` and `LAST`, `AT`, the statements of OpenESQL which are not SQL (such as `BEGIN TRAN`, `QUERY ODBC`), the rest of the table of host variables, and the Java translation, which refuses the ODBC kinds of `[database]` as not there yet (test `java_refuses_openesql_through_odbc_bcj1764777205979`). Those after `CONNECT` are refused before the driver runs them (test `not_done_through_odbc_yet_hrdbrhsqlo0b`).
-
-## SELECT INTO host tables
-
-The example of SELECT INTO host tables with the answers of a description:
-
-<!-- select-into-host-tables: cobol -->
-```cobol
->>SOURCE FORMAT FREE
-$SET SQL(GEN-SQLCA)
-IDENTIFICATION DIVISION.
-PROGRAM-ID. SELECTIN.
-DATA DIVISION.
-WORKING-STORAGE SECTION.
-77 SQLSTATE PIC X(5).
-01 SQLCODE PIC S9(9) COMP-5.
-01 NUMS.
-   05 NUM PIC S9(4) COMP OCCURS 3.
-PROCEDURE DIVISION.
-    EXEC SQL SELECT K INTO :NUM FROM T END-EXEC
-    DISPLAY SQLCODE ' ' SQLSTATE ' ' '[' SQLWARN4 ']' ' ' SQLERRD(3)
-            ' ' NUM(1) NUM(2) NUM(3)
-    STOP RUN.
-```
-with four rows of `T`, it shows `+0000000001 21000 [W] +0000000003 +0001+0002+0003`:
-<!-- select-into-host-tables: more -->
-```toml
-format = 1
-
-[[sql]]
-statement = "SELECT K INTO :NUM FROM T"
-rows = [[1], [2], [3], [4]]
-```
-With two rows it is refused at the default (`USQ086`); with `--unspecified USQ086=unguaranteed` it shows `+0000000000 00000 [ ] +0000000002 +0001+0002+0000`:
-<!-- select-into-host-tables: fewer -->
-```toml
-format = 1
-
-[[sql]]
-statement = "SELECT K INTO :NUM FROM T"
-rows = [[1], [2]]
-```
   - The point `USQ087`: an error of the driver for one set of several, after the sets before it ran. OpenESQL binds the tables as arrays (`PARAMARRAY`, its default, HRDBRHSQLO0V), so the driver decides whether the other sets run, and no page gives SQLCODE and `SQLERRD(3)` then. It is refused at every level.
   - `SQLERRD(3)` of `DELETE` is "the number of rows affected" (iaf1742952518103 of Visual COBOL 12.0), as its own page does not say it.
   - `FETCH NEXT` (the only `FETCH` which takes tables) gets the next rows one by one, as many as the elements which it is for. `SQLERRD(3)` has "the number of rows actually fetched" by it, not those of the `FETCH` statements before. None is 100 and `02000`, and the tables keep what they had. A warning which the driver gives with the end of the rows is not read, and no program can see it, as the points `USQ089` and `USQ092` refuse what would show it.
@@ -753,3 +712,44 @@ rows = [[1], [2]]
 - A number for a `PIC X` stops the program with `not supported: the number 5 which the database gives for QTY-TEXT, which is no numeric host variable, …` and the statement. Take it into a numeric host variable, or let the database write the characters, in its own form:
 
   ```
+
+## SELECT INTO host tables
+
+The example of SELECT INTO host tables with the answers of a description:
+
+<!-- select-into-host-tables: cobol -->
+```cobol
+>>SOURCE FORMAT FREE
+$SET SQL(GEN-SQLCA)
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SELECTIN.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+77 SQLSTATE PIC X(5).
+01 SQLCODE PIC S9(9) COMP-5.
+01 NUMS.
+   05 NUM PIC S9(4) COMP OCCURS 3.
+PROCEDURE DIVISION.
+    EXEC SQL SELECT K INTO :NUM FROM T END-EXEC
+    DISPLAY SQLCODE ' ' SQLSTATE ' ' '[' SQLWARN4 ']' ' ' SQLERRD(3)
+            ' ' NUM(1) NUM(2) NUM(3)
+    STOP RUN.
+```
+with four rows of `T`, it shows `+0000000001 21000 [W] +0000000003 +0001+0002+0003`:
+<!-- select-into-host-tables: more -->
+```toml
+format = 1
+
+[[sql]]
+statement = "SELECT K INTO :NUM FROM T"
+rows = [[1], [2], [3], [4]]
+```
+With two rows it is refused at the default (`USQ086`); with `--unspecified USQ086=unguaranteed` it shows `+0000000000 00000 [ ] +0000000002 +0001+0002+0000`:
+<!-- select-into-host-tables: fewer -->
+```toml
+format = 1
+
+[[sql]]
+statement = "SELECT K INTO :NUM FROM T"
+rows = [[1], [2]]
+```

@@ -629,47 +629,6 @@ cobol
 - ドライバーに尋ねる前に拒否するもの：符号なしパック 10 進数のホスト変数（uie1742952528511）、`kind = "postgresql"` での `ALLOWNULLCHAR`（HRDBRHSQLO04）、`AT`、`kind = "oracle"` が要る Pro\*COBOL の文と、OpenESQL でも Pro\*COBOL でもない文、`kind = "oracle"` での OpenESQL。テスト `open_esql_through_odbc_without_a_driver_bcj1764777205979`。
 - `INIT=S` と `INIT=X` はどの実行でも拒否します（テスト `other_options_of_open_esql`）。
 - まだなく、拒否するもの：`INSERT`、探索 `UPDATE` と `DELETE`、`SELECT INTO`、`FETCH NEXT`、`CALL`、準備済みの `INSERT`、`UPDATE`、`DELETE`、呼び出しの `EXECUTE` 以外の文のホスト テーブル、`NEXT`、`PRIOR`、`FIRST`、`LAST` 以外の `FETCH`、`AT`、SQL でない OpenESQL の文（`BEGIN TRAN`、`QUERY ODBC` など）、ホスト変数の表の残り、Java への翻訳（`[database]` の ODBC の kind を、まだないとして拒否します。テスト `java_refuses_openesql_through_odbc_bcj1764777205979`）。`CONNECT` のあとのこれらの文は、ドライバーが実行する前に拒否します（テスト `not_done_through_odbc_yet_hrdbrhsqlo0b`）。
-
-## SELECT INTO host tables
-
-記述ファイルの答えを使う `SELECT INTO` ホスト テーブルの例です。
-
-<!-- select-into-host-tables: cobol -->
-```cobol
->>SOURCE FORMAT FREE
-$SET SQL(GEN-SQLCA)
-IDENTIFICATION DIVISION.
-PROGRAM-ID. SELECTIN.
-DATA DIVISION.
-WORKING-STORAGE SECTION.
-77 SQLSTATE PIC X(5).
-01 SQLCODE PIC S9(9) COMP-5.
-01 NUMS.
-   05 NUM PIC S9(4) COMP OCCURS 3.
-PROCEDURE DIVISION.
-    EXEC SQL SELECT K INTO :NUM FROM T END-EXEC
-    DISPLAY SQLCODE ' ' SQLSTATE ' ' '[' SQLWARN4 ']' ' ' SQLERRD(3)
-            ' ' NUM(1) NUM(2) NUM(3)
-    STOP RUN.
-```
-`T` に 4 行あるときは `+0000000001 21000 [W] +0000000003 +0001+0002+0003` と表示します。
-<!-- select-into-host-tables: more -->
-```toml
-format = 1
-
-[[sql]]
-statement = "SELECT K INTO :NUM FROM T"
-rows = [[1], [2], [3], [4]]
-```
-2 行のときは既定では拒否され（`USQ086`）、`--unspecified USQ086=unguaranteed` で `+0000000000 00000 [ ] +0000000002 +0001+0002+0000` と表示します。
-<!-- select-into-host-tables: fewer -->
-```toml
-format = 1
-
-[[sql]]
-statement = "SELECT K INTO :NUM FROM T"
-rows = [[1], [2]]
-```
   - 点 `USQ087`：複数のセットのうち 1 つでのドライバーのエラー（それより前のセットは実行済み）。OpenESQL はホスト テーブルを配列としてバインドするので（`PARAMARRAY`、既定、HRDBRHSQLO0V）、残りのセットを実行するかはドライバーが決め、そのときの SQLCODE と `SQLERRD(3)` を示すページはありません。どのレベルでも拒否します。
   - `DELETE` の `SQLERRD(3)` は「影響を受けた行数」です（Visual COBOL 12.0 の iaf1742952518103）。DELETE 自身のページは述べていないためです。
   - `FETCH NEXT`（表を取る唯一の `FETCH`）は次の行を 1 行ずつ、処理する要素の数だけ取得します。`SQLERRD(3)` はこの文が「実際に取得した行の数」で、それより前の `FETCH` 文の行は含みません。行がなければ 100 と `02000` で、表は元のままです。ドライバーが行の終わりとともに返す警告は読みません。それを示すはずの場合は点 `USQ089` と `USQ092` が拒否するので、プログラムからは見えません。
@@ -745,3 +704,44 @@ rows = [[1], [2]]
 - 数値を `PIC X` に入れようとすると、`not supported: the number 5 which the database gives for QTY-TEXT, which is no numeric host variable, …` とその文を示してプログラムが止まります。数値のホスト変数で受け取るか、データベースにその形式で文字にさせてください。
 
   ```
+
+## SELECT INTO host tables
+
+記述ファイルの答えを使う `SELECT INTO` ホスト テーブルの例です。
+
+<!-- select-into-host-tables: cobol -->
+```cobol
+>>SOURCE FORMAT FREE
+$SET SQL(GEN-SQLCA)
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SELECTIN.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+77 SQLSTATE PIC X(5).
+01 SQLCODE PIC S9(9) COMP-5.
+01 NUMS.
+   05 NUM PIC S9(4) COMP OCCURS 3.
+PROCEDURE DIVISION.
+    EXEC SQL SELECT K INTO :NUM FROM T END-EXEC
+    DISPLAY SQLCODE ' ' SQLSTATE ' ' '[' SQLWARN4 ']' ' ' SQLERRD(3)
+            ' ' NUM(1) NUM(2) NUM(3)
+    STOP RUN.
+```
+`T` に 4 行あるときは `+0000000001 21000 [W] +0000000003 +0001+0002+0003` と表示します。
+<!-- select-into-host-tables: more -->
+```toml
+format = 1
+
+[[sql]]
+statement = "SELECT K INTO :NUM FROM T"
+rows = [[1], [2], [3], [4]]
+```
+2 行のときは既定では拒否され（`USQ086`）、`--unspecified USQ086=unguaranteed` で `+0000000000 00000 [ ] +0000000002 +0001+0002+0000` と表示します。
+<!-- select-into-host-tables: fewer -->
+```toml
+format = 1
+
+[[sql]]
+statement = "SELECT K INTO :NUM FROM T"
+rows = [[1], [2]]
+```
