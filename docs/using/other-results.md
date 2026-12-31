@@ -575,6 +575,7 @@ SPACES
 - With `--dialect IBM` and `GC` it shows `LOW-VALUES`, and with Micro Focus and `DEFAULTBYTE"0"` too.
 - A program is affected only if it reads these bytes before it sets them: compares them, moves or writes the longer record, or computes with a number there. Such a number stops the run with `error 163` as any number without a `VALUE`.
 - With `NOBOUND` and `NOBOUNDOPT` it is the same, also where a subscript leads behind its table into these bytes.
+- With `COMP-6"1"` the null byte before an item of 11 digits and more is X"00" there, also in a redefinition inside a group, where it had the byte of `DEFAULTBYTE` (compatibility-guide-32 of HP MPE/iX 5.0). Nothing is to be done.
 - Where you want X"00", write `MOVE LOW-VALUES TO LONGER(5:2)` before the bytes are used.
 
 ## The first value of an index-name

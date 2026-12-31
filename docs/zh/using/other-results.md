@@ -577,6 +577,7 @@ SPACES
 - 用 `--dialect IBM` 和 `GC` 时显示 `LOW-VALUES`；Micro Focus 使用 `DEFAULTBYTE"0"` 时也是如此。
 - 只有在设置这些字节之前读取它们的程序才受影响：比较它们、传送或写出较长的记录，或用其中的数字项计算。这样的数字项与任何没有 `VALUE` 的数字项一样，会使运行以 `error 163` 停止。
 - 有 `NOBOUND` 与 `NOBOUNDOPT` 时也相同，下标越过表到达这些字节时也是如此。
+- 使用 `COMP-6"1"` 时，11 位及以上数据项前面的空字节在此处是 X"00"，组内的重新定义中也是如此，那里以前是 `DEFAULTBYTE` 的字节（HP MPE/iX 5.0 的 compatibility-guide-32）。无需任何修改。
 - 需要 X"00" 时，请在使用这些字节之前写 `MOVE LOW-VALUES TO LONGER(5:2)`。
 
 ## 索引名的初始值
