@@ -151,7 +151,7 @@ The base folder:
 
 ### Copies without an edge
 
-**`unplaced_copies` of a unit entry lists the statements which copy a book (`COPY`, `EXEC SQL INCLUDE`, `-INC`, `++INCLUDE`) and have no `COPIES` edge, as their program would be a guess.** It is left out where there is none. With the edges it has every such statement of the source, at each `--level`, also with `expand = false`: there only one in a comment-entry is taken as comment.
+**`unplaced_copies` of a unit entry lists the statements which copy a book (`COPY`, `EXEC SQL INCLUDE`, `-INC`, `++INCLUDE`) and have no `COPIES` edge, as their program would be a guess.** It is left out where there is none. With the edges it has every such statement of the source, at each `--level`, with and without `expand = false`: the text of the source is searched for them, whatever the parser made of it.
 
 ```json
 {"form": "COPY", "book": "copybook:copy/PAR.cpy", "position": {"file": "src/BRK.cbl", "line": 17, "column": 12, "end_line": 17, "end_column": 20, "copy": []}}
@@ -160,6 +160,7 @@ The base folder:
 - `form` is that of the edge, `book` the id which the [`Copybook`](README.md#vertices) vertex has or would have (`copybook:?<NAME>` for one which was not found), and `position` has the shape of that in `warnings`.
 - It has the statements behind the place where the source could not be read, and all of a source which has no program or cannot be read at all. A source refused as a whole, as `errors` says, has none: nothing of it was read.
 - `program` is there for a program in `kept` ([Incomplete units](#incomplete-units)): its edges are of the text which the base was written from, and these are the statements of the source as it is now.
+- `reason` is `not placed` where nothing else explains the entry: the source was parsed to its end, and the statement is in no program all the same. That is a mistake of Cobaltite.
 - A unit reused from the base keeps its list.
 
 ### Incomplete units

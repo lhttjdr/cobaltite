@@ -2110,8 +2110,8 @@ fn what_was_not_done_leaves_it_uncertain_hrlhlhcomp03() {
     // With the lines of the preprocessing without and with --preprocess.
     for (row, text, warned, warned_with, lines) in [
         ("STR-341 88", "01 X PIC X.\n88 T1 COPY NOTHERE.".to_string(), not_read("COPY NOTHERE.", 6), no_copy("NOTHERE"), vec![may("6:4", "T1 COPY NOTHERE")]),
-        ("STR-341 include", format!("01 X PIC X(4) {include}."), not_read(&format!("{include}."), 5), no_member.clone(), vec![may("5:15", include), no_length("5:1", "X")]),
-        ("STR-341 88 include", format!("01 X PIC X.\n88 F {include}."), not_read(&format!("{include}."), 6), no_member.clone(), vec![may("6:4", &format!("F {include}"))]),
+        ("STR-341 include", format!("01 X PIC X(4) {include}."), not_read(include, 5), no_member.clone(), vec![may("5:15", include), no_length("5:1", "X")]),
+        ("STR-341 88 include", format!("01 X PIC X.\n88 F {include}."), not_read(include, 6), no_member.clone(), vec![may("6:4", &format!("F {include}"))]),
         ("STR-341 value", "01 N PIC X(4) VALUE COPY P1..".to_string(), not_read("COPY P1.", 5), no_copy("P1"), vec![may("5:15", "VALUE COPY P1"), no_length("5:1", "N")]),
         ("STR-343 copy before", format!("COPY NOTHERE.\n{VALU}"), not_read("COPY NOTHERE.", 5), no_copy("NOTHERE"), vec![may("6:20", "\"A\""), no_length("6:1", "N")]),
         ("STR-343 copy behind", format!("{VALU}COPY NOTHERE."), not_read("COPY NOTHERE.", 6), no_copy("NOTHERE"), vec![is("5:20", "\"A\""), no_length("5:1", "N")]),
@@ -2168,7 +2168,7 @@ fn what_was_not_done_leaves_it_uncertain_hrlhlhcomp03() {
         assert_eq!(errors, usize::from(["special-names", "source-computer", "before select", "behind select"].contains(&place)), "{row}: {all:?}");
     }
     let inside = entries(&format!("01 K PIC X(3) VALUE \"A\"\n{replace}.\n{VALU}"));
-    told_as_run("STR-348 inside", &inside, &FREE, &[may("6:1", "REPLACE ==VALU== BY ==VALUE=="), may("8:20", "\"A\""), no_length("5:1", "K"), no_length("8:1", "N")]);
+    told_as_run("STR-348 inside", &inside, &FREE, &[not_read(replace.trim_end(), 6), may("6:1", "REPLACE ==VALU== BY ==VALUE=="), may("8:20", "\"A\""), no_length("5:1", "K"), no_length("8:1", "N")]);
 }
 
 /// STR-351 to 356, 369: comment text with the words REPLACE and COPY changes nothing (HRLHLHPDFX01), nor do statements which IGNOREEXEC makes comments (GUID-BD48A3B0);

@@ -114,7 +114,7 @@
 
 ### 没有边的复制语句
 
-**单元条目的 `unplaced_copies` 列出复制 copybook（`COPY`、`EXEC SQL INCLUDE`、`-INC`、`++INCLUDE`）却没有 `COPIES` 边的语句，因为它们属于哪个程序只能靠猜。** 没有这种语句时不写这一项。它和边合起来包含源文件里的每一条这种语句，各个 `--level` 都一样，用 `expand = false` 时也一样：那时只有注释项里的语句当作注释。
+**单元条目的 `unplaced_copies` 列出复制 copybook（`COPY`、`EXEC SQL INCLUDE`、`-INC`、`++INCLUDE`）却没有 `COPIES` 边的语句，因为它们属于哪个程序只能靠猜。** 没有这种语句时不写这一项。它和边合起来包含源文件里的每一条这种语句，各个 `--level` 都一样，用不用 `expand = false` 也一样：它们是在源文件的文本里查找的，与解析器如何理解无关。
 
 ```json
 {"form": "COPY", "book": "copybook:copy/PAR.cpy", "position": {"file": "src/BRK.cbl", "line": 17, "column": 12, "end_line": 17, "end_column": 20, "copy": []}}
@@ -123,6 +123,7 @@
 - `form` 与边的相同；`book` 是 [`Copybook`](README.md#顶点) 顶点具有或应有的 id（没找到的为 `copybook:?<NAME>`）；`position` 的形式与 `warnings` 里的相同。
 - 其中有源文件无法继续读取的位置之后的语句，以及没有程序或完全无法读取的源文件的全部语句。如 `errors` 所说被整个拒绝的源文件没有这一项：它什么也没有读。
 - 对 `kept` 里的程序（[不完整的单元](#不完整的单元)）带有 `program`：该程序的边属于写底层时的文本，而这里是现在的源程序里的语句。
+- 没有别的原因能解释该项时，`reason` 为 `not placed`：源文件已解析到末尾，而语句仍不在任何程序里。这是 Cobaltite 的错误。
 - 从底层重用的单元保留它的列表。
 
 ### 不完整的单元

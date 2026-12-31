@@ -347,7 +347,7 @@ fn programs_with_a_copy_left() {
                 Told::Nothing => of_preprocessing.is_empty(),
                 Told::NotRead => matches!(of_preprocessing[..], [one] if one.contains(NOT_KNOWN)),
                 Told::Why(why) => matches!(of_preprocessing[..], [one] if one.contains(why)) && !told.contains(NOT_KNOWN),
-                Told::NoParse => told.contains("Incomplete parse") && !told.contains(NOT_KNOWN),
+                Told::NoParse => told.contains("Incomplete parse") && told.contains(NOT_KNOWN) != case.preprocess,
             };
             // Where nothing is told of a statement as not read, what refuses it is told of its place.
             let is_told = case.told != Told::Nothing || matches!(case.does, Does::Shows(_)) || ["NOTHERE", "was not understood"].iter().any(|t| told.contains(t));

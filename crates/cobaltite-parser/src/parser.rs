@@ -16,7 +16,7 @@ use cobaltite_core::trees::{Inclusions, Tree, TreeBuilder};
 use cobaltite_core::{Data, Position, Tag, TokenRef};
 use cobaltite_grammars::dialects::{CodeTarget, Dialect};
 
-use crate::preprocessing::{debugging, statements_not_read, statements_without_tree, BasisFindings, CopyInclude, OldCopy, Problem, ProblemPlace, Replace, Reported, SqlInclude};
+use crate::preprocessing::{debugging, statements_not_read, statements_written, BasisFindings, CopyInclude, OldCopy, Problem, ProblemPlace, Replace, Reported, SqlInclude};
 use crate::tokens::{cobol_tokens_with_codes, columns_for, Reading};
 use cobaltite_core::sources::{LineSplitter, SourceBytes};
 use cobaltite_core::util::ReadBytes;
@@ -202,8 +202,8 @@ pub struct ParseResults {
     pub preprocessed_directives: usize,
     /// Number of EXEC SQL INCLUDE statements handled by preprocessing.
     pub sql_includes: usize,
-    /// The statements which bring in the text of a file. Without preprocessing those behind an error are known only where the tokens are kept
-    /// ([`ParserConfig::keep_tokens`]).
+    /// The statements which bring in the text of a file. Those in the text are known where the tokens are kept
+    /// ([`ParserConfig::keep_tokens`]), and without preprocessing where they are told.
     pub inclusions: Inclusions,
     /// Problems met while preprocessing (e.g. missing copybooks). These do
     /// not affect the outcome; Java only logged them.
@@ -608,6 +608,8 @@ impl CobolParser {
         // matched, where an error points; the parse may have gone well past
         // the first program text which is left.
         let final_position = parse.final_position().clone();
+        // Whether the statements which were not read are told, for which the whole text is looked through.
+        let tells_unread = !self.executing && !self.as_written && !self.project.is_preprocessing(file);
         // Java only has a final frame once a rule matched a token.
         let has_final_frame = final_position.position_in_file > 0;
         let mut remaining: Vec<Data> = Vec::new();
@@ -631,7 +633,7 @@ impl CobolParser {
                 }
             }
             remaining.push(d);
-            if unparsed.is_some() && !self.keep_tokens {
+            if unparsed.is_some() && !self.keep_tokens && !tells_unread {
                 break;
             }
         }
@@ -644,6 +646,8 @@ impl CobolParser {
             }
         }
 
+        // Without the tracker: what the tree does not have.
+        let behind: Vec<TokenRef> = remaining.iter().filter(|_| tells_unread && !self.keep_tokens).filter_map(Data::as_token).cloned().collect();
         let final_rule_stack = parse.final_rule_stack();
         let trace = || format!(" Last successful match: {}.", final_rule_stack.join(" < "));
 
@@ -921,9 +925,19 @@ impl CobolParser {
         }
         // Without preprocessing, one message for all COPY, REPLACE and EXEC SQL INCLUDE statements. When executing, the
         // lowering refuses the program at each of them, and the formatter has no use for it.
-        if accepts && !self.executing && !self.as_written && !self.project.is_preprocessing(file) {
+        let mut inclusions = Inclusions { parsed: inclusions, ..Inclusions::default() };
+        if tells_unread || self.keep_tokens {
             let tree = parse.target::<TreeBuilder>().and_then(|t| t.tree());
-            preprocessing.extend(tree.as_ref().and_then(|t| statements_not_read(t, self.dialect)));
+            let (written, library) = match parse.target::<TokenTracker>() {
+                Some(t) => statements_written(tree.as_ref(), &t.tokens, &t.trees, self.dialect),
+                None => {
+                    let tokens: Vec<TokenRef> = tree.iter().flat_map(|t| t.tokens()).chain(behind).collect();
+                    statements_written(tree.as_ref(), &tokens, &[], self.dialect)
+                }
+            };
+            preprocessing.extend(statements_not_read(&written).filter(|_| tells_unread));
+            inclusions.written = written;
+            inclusions.library = if inclusions.parsed.is_none() { library } else { Vec::new() };
         }
         // Debugging lines of which it is not known, or not told by the clause in the tree, what they are. The lowering tells its own.
         if accepts && self.debugging_mode && !self.executing && !self.as_written {
@@ -942,12 +956,6 @@ impl CobolParser {
         let (tokens, token_trees) = match parse.take_target::<TokenTracker>() {
             Some(t) => (Some(t.tokens), t.trees),
             None => (None, Vec::new()),
-        };
-        let inclusions = match (inclusions, &tokens) {
-            (Some(all), _) => Inclusions::Preprocessed(all),
-            // Before what IGNOREEXEC makes comments leaves the tree.
-            (None, Some(tokens)) if !accepts => statements_without_tree(tree.as_ref(), tokens, &token_trees),
-            (None, _) => Inclusions::default(),
         };
         if let (Some(tree), Some(dialect)) = (&tree, self.dialect) {
             dialect.drop_ignored_exec(tree);

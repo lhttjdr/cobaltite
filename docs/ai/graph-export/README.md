@@ -1112,9 +1112,9 @@ What the analysis cannot know is said so, never guessed.
 - The `COPY` statements alone are the edges with `form = 'COPY'`. Pro\*COBOL reads the text of an INCLUDE and not that of a COPY (Programmer's Guide 26, 2.2.8, GUID-0499C071), so a host variable counts in one and not in the other.
 - `outside: true` is no text of the program at the start of the edge. A missing book outside every program can give a `Program` of its own, `PROGRAM`, without a heading, which has no such edge if the source has another program; the next program can stand in it, with the id `program:PROGRAM/PB`. It goes when the book is found.
 - Read `file`, `line` and `copy` from the properties, not from the id. Where two statements of a program for one book have the same `file:line:column`, as those of a book copied twice, the id has the statements which copied them in before it: `COPIES[src/P.cbl:5:12>copy/NEST.cpy:1:12]`.
-- Before you conclude that no program copies a book, look at `unplaced_copies` too: with the edges it has every such statement of the sources, but those in a comment-entry with `expand = false`.
+- Before you conclude that no program copies a book, look at `unplaced_copies` too: with the edges it has every such statement of the sources.
 - Level 1 of LIBRARIAN and PANVALET ignores its statements (HRCDRHCDIR8W, HRCDRHCDIR93): they are not in the graph. `COPY RESOURCE` of ACUCOBOL-GT and the BASIS statement copy no text and are not there either.
-- With `expand = false` no book is looked for: each statement has `found: false`, also one which level 1 ignores. One in a comment-entry, also directly behind PROGRAM-ID, is taken as comment then.
+- With `expand = false` no book is looked for: each statement has `found: false`, also one which level 1 ignores. A `COPY` in a comment-entry counts where the dialect does it, as for IBM; for Micro Focus it is text (HRLHLHCOMP02).
 
 ### Format 29 and before
 

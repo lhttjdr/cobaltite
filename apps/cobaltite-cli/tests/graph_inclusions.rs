@@ -2,7 +2,7 @@
 //! INCLUDE (Pro*COBOL Programmer's Guide 26, p. 54; HRDBRHESQL0J; Db2 12 SQL Reference, SC27-8859-02, p. 2140), -INC (HRLHLHCOMP0H,
 //! HRCDRHCDIR8W), ++INCLUDE (HRLHLHCOMP0I, HRCDRHCDIR93) and BASIS (HRLHLHCOMP0C) put the text of a file in the place of the statement.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
@@ -97,7 +97,42 @@ impl Project {
             .unwrap();
         let layer = Layer { manifest: serde_json::from_str(&std::fs::read_to_string(folder.join("manifest.json")).unwrap_or_else(|e| panic!("{e}: {}", String::from_utf8_lossy(&run.stderr)))).unwrap(), folder };
         layer.compare_ids();
+        // Not the sources of other tests, which are of several formats.
+        if layer.manifest["layer"] == "base" && !self.root.join("src/s0.cbl").exists() {
+            self.each_statement_is_told(&layer);
+        }
         layer
+    }
+
+    /// GRI-047: each statement which [`written`] finds in a source has an edge or an entry in `unplaced_copies` at its place, and there is no other
+    /// one of that source.
+    fn each_statement_is_told(&self, layer: &Layer) -> usize {
+        let config = std::fs::read_to_string(self.root.join("cobaltite.toml")).unwrap();
+        let mut told: BTreeMap<String, BTreeSet<(String, u64, u64)>> = BTreeMap::new();
+        let mut tell = |unit: &str, form: &Value, at: &Value| {
+            if at["file"] == unit {
+                told.entry(unit.to_string()).or_default().insert((form.as_str().unwrap().to_string(), at["line"].as_u64().unwrap(), at["column"].as_u64().unwrap()));
+            }
+        };
+        for e in layer.graph().iter().filter(|e| e["label"] == "COPIES") {
+            tell(e["properties"]["unit"].as_str().unwrap(), &e["properties"]["form"], &e["properties"]);
+        }
+        for (unit, entry) in layer.manifest["units"].as_object().unwrap() {
+            entry["unplaced_copies"].as_array().into_iter().flatten().for_each(|c| tell(unit, &c["form"], &c["position"]));
+        }
+        let mut found = 0;
+        for unit in layer.manifest["units"].as_object().unwrap().keys() {
+            let text = std::fs::read_to_string(self.root.join(unit)).unwrap();
+            let told = told.remove(unit).unwrap_or_default();
+            let statements = written(&text, &config, true);
+            let lost: Vec<_> = statements.difference(&told).collect();
+            assert!(lost.is_empty(), "{unit} has these statements which are told nowhere: {lost:?}\n{text}");
+            // REPLACE can write a COPY, whose place is in its operand.
+            let more: Vec<_> = told.difference(&written(&text, &config, false)).cloned().collect();
+            assert!(more.is_empty(), "{unit} has no such statements: {more:?}\n{text}");
+            found += statements.len();
+        }
+        found
     }
 
     /// The layer above that of the folder `base`.
@@ -188,6 +223,90 @@ impl Layer {
         let all = self.graph();
         all.iter().filter(|v| v["labels"] == json!(["Copybook"])).map(|v| (id(&v["id"], "copybook:"), v["properties"].clone())).collect()
     }
+}
+
+/// The statements which stand in the text of a source, by a search of this test in its lines: form, line and column. `config` is its
+/// `cobaltite.toml`; with `without_pseudo_text` what is between `==` is no statement.
+fn written(text: &str, config: &str, without_pseudo_text: bool) -> BTreeSet<(String, u64, u64)> {
+    let is_free = config.contains("\"free\"");
+    let is_read = !config.contains("expand = false");
+    let ignores_libraries = is_read && config.contains("LIBRARIAN\\\"1");
+    let mut out = BTreeSet::new();
+    // Each word with its place; literals are blanked, comments left out.
+    let mut words: Vec<(String, u64, u64)> = Vec::new();
+    let mut in_pseudo = false;
+    for (n, line) in text.lines().enumerate() {
+        let line_number = n as u64 + 1;
+        let mut chars: Vec<char> = line.chars().collect();
+        let begins = |at: usize, word: &str| line.get(at..).is_some_and(|l| l.to_uppercase().starts_with(word));
+        if !is_free {
+            let in_comment = chars.get(6) == Some(&'*') && config.contains("PANVALET\\\"2");
+            if begins(0, "-INC ") || begins(7, "++INCLUDE ") && (chars[6] == ' ' || in_comment) {
+                let (form, column) = if begins(0, "-") { ("-INC", 1) } else { ("++INCLUDE", 8) };
+                out.extend((!ignores_libraries).then(|| (form.to_string(), line_number, column)));
+                continue;
+            }
+            if matches!(chars.get(6), Some('*' | '/')) {
+                continue;
+            }
+            chars.truncate(72);
+            chars.iter_mut().take(7).for_each(|c| *c = ' ');
+        }
+        let mut quote = None;
+        for i in 0..chars.len() {
+            let c = chars[i];
+            match quote {
+                Some(q) if c == q => quote = None,
+                Some(_) => chars[i] = 'x',
+                None if c == '"' || c == '\'' => quote = Some(c),
+                None if c == '*' && chars.get(i + 1) == Some(&'>') => {
+                    chars.truncate(i);
+                    break;
+                }
+                None => {}
+            }
+        }
+        for i in 0..chars.len() {
+            if without_pseudo_text && chars[i] == '=' && chars.get(i + 1) == Some(&'=') {
+                in_pseudo = !in_pseudo;
+                (chars[i], chars[i + 1]) = ('~', '~');
+            } else if in_pseudo && chars[i] != '~' {
+                chars[i] = 'y';
+            } else if !without_pseudo_text && chars[i] == '=' {
+                chars[i] = ' ';
+            }
+        }
+        let mut at = 0;
+        while at < chars.len() {
+            let end = (at..chars.len()).find(|&k| chars[k].is_whitespace()).unwrap_or(chars.len());
+            if end > at {
+                words.push((chars[at..end].iter().collect::<String>().to_uppercase(), line_number, at as u64 + 1));
+            }
+            at = end + 1;
+        }
+    }
+    let word = |i: usize| words.get(i).map_or("", |w| w.0.as_str());
+    let is_name = |i: usize| word(i).starts_with(|c: char| c.is_alphanumeric() || c == '"' || c == '\'');
+    let mut in_block = false;
+    for (i, (text, line, column)) in words.iter().enumerate() {
+        let is_exec = text == "EXEC" || text == "EXECUTE";
+        if is_exec && word(i + 1) == "SQL" && word(i + 2) == "INCLUDE" && is_name(i + 3) {
+            out.insert(("INCLUDE".to_string(), *line, *column));
+            in_block = false;
+        } else if is_exec {
+            in_block = ["SQL", "CICS", "DLI"].contains(&word(i + 1));
+        } else if text.starts_with("END-EXEC") {
+            in_block = false;
+        } else if text == "COPY" && is_name(i + 1) {
+            let is_statement = word(i + 1).ends_with('.') || word(i + 2) == "OF";
+            // Micro Focus takes a comment-entry as text (HRLHLHCOMP02).
+            let is_comment = i > 0 && word(i - 1) == "AUTHOR." && config.contains("\"mf\"");
+            if (!in_block || is_statement) && !is_comment {
+                out.insert(("COPY".to_string(), *line, *column));
+            }
+        }
+    }
+    out
 }
 
 fn id(v: &Value, prefix: &str) -> String {
@@ -418,6 +537,15 @@ fn missing_books_outside_every_program() {
         p.source("FIRST", &[copy("NOPE"), procedure("PA", ""), end("PA")].concat());
         // Before the heading of a program in another one: it stands in the outer one.
         let inner = data("PI", &copy("NOPF"));
+        let function = "FUNCTION-ID. FU.\n       DATA DIVISION.\n       LINKAGE SECTION.\n       01 R PIC 9.\n       PROCEDURE DIVISION RETURNING R.\n           MOVE 1 TO R.\n           GOBACK.\n       END FUNCTION FU.\n";
+        let class = "CLASS-ID. CC.\n       OBJECT.\n       PROCEDURE DIVISION.\n       METHOD-ID. MM.\n       PROCEDURE DIVISION.\n           EXIT METHOD.\n       END METHOD MM.\n       END OBJECT.\n       END CLASS CC.\n";
+        for (unit, before) in [("PROG", [procedure("PA", ""), end("PA")].concat()), ("NONE", String::new())] {
+            for (kind, text) in [("F", function), ("C", class)] {
+                for (state, book) in [("M", "NOPE"), ("E", "EMPTY")] {
+                    p.source(&format!("{unit}{kind}{state}"), &[&before, copy(book).as_str(), "       IDENTIFICATION DIVISION.\n       ", text].concat());
+                }
+            }
+        }
         p.source("NEST", &[procedure("PO", ""), copy("NOPE"), inner, end("PI"), end("PO")].concat());
         p.source("ALONE", &copy("NOPE"));
         // A program without a heading is one, as it has a statement of its own.
@@ -433,6 +561,14 @@ fn missing_books_outside_every_program() {
         }
         rows.same(&format!("GRI-052 {test} ONE"), g.edges("ONE"), &["PB COPY 9:12 ?NOPE outside"]);
         rows.same(&format!("GRI-052 {test} FIRST"), g.edges("FIRST"), &["PA COPY 1:12 ?NOPE outside"]);
+        for unit in ["PROG", "NONE"] {
+            let line = if unit == "PROG" { 9 } else { 1 };
+            for (kind, id) in [("F", "FU"), ("C", "CC")] {
+                for (state, book) in [("M", "?NOPE"), ("E", empty)] {
+                    rows.same(&format!("GRI-054 {test} {unit}{kind}{state}"), g.edges(&format!("{unit}{kind}{state}")), &[&format!("{id} COPY {line}:12 {book} outside")]);
+                }
+            }
+        }
         rows.same(&format!("GRI-053 {test}"), g.edges("NEST"), &["PO COPY 8:12 ?NOPE", "PO/PI COPY 13:12 ?NOPF"]);
         rows.same(&format!("GRI-052 {test} ALONE"), g.edges("ALONE"), &["ALONE COPY 1:12 ?NOPE outside"]);
         rows.same(&format!("GRI-052 {test} OWN"), g.edges("OWN"), &["PROGRAM COPY 9:12 ?NOPE"]);
@@ -480,6 +616,57 @@ fn unplaced_as_written() {
     let all = [g.edges("NOTREE"), g.unplaced("NOTREE")].concat();
     rows.same("GRI-056", all, &["INCLUDE 1:12 ?EMPTY", "COPY 2:12 ?CV"]);
     rows.done();
+}
+
+/// GRI-057: an INCLUDE behind a block without its END-EXEC is none of its words, in the tree and behind an error.
+#[test]
+fn an_include_behind_a_block_without_end_exec() {
+    let mut rows = Rows::default();
+    let text = ["           EXEC SQL DELETE FROM T.\n", &include("NOPB"), &copy("NOPA"), &include("NOPC")].concat();
+    for (test, copybooks) in [("no-end-exec", ""), ("no-end-exec-written", "expand = false\n")] {
+        let p = Project::with(test, ORACLE, copybooks);
+        p.source("E1", &procedure("E1", &text));
+        p.source("E2", &[&head("E2"), WS, BROKEN, &text].concat());
+        let g = p.analyze("out", &[]);
+        rows.same(&format!("GRI-057 {test}"), g.edges("E1"), &["E1 INCLUDE 8:12 ?NOPB", "E1 COPY 9:12 ?NOPA", "E1 INCLUDE 10:12 ?NOPC"]);
+        rows.same(&format!("GRI-057 {test} behind an error"), g.unplaced("E2"), &["INCLUDE 8:12 ?NOPB", "COPY 9:12 ?NOPA", "INCLUDE 10:12 ?NOPC"]);
+        if !copybooks.is_empty() {
+            for unit in ["E1", "E2"] {
+                assert_eq!(told(&g, unit, &["EXEC SQL INCLUDE NOPB END-EXEC in line 8 and 2 more statements"]).len(), 1, "{unit}");
+            }
+        }
+    }
+    rows.done();
+}
+
+/// GRI-047: no statement of the programs of `tests/graph/cases` is lost, with and without preprocessing. Each project of this file is asked the
+/// same by [`Project::analyze`].
+#[test]
+fn each_statement_of_the_case_tables_is_told() {
+    let cases = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/graph/cases");
+    fn copied(from: &Path, to: &Path) {
+        std::fs::create_dir_all(to).unwrap();
+        for e in std::fs::read_dir(from).unwrap().map(|e| e.unwrap()) {
+            match e.path().is_dir() {
+                true => copied(&e.path(), &to.join(e.file_name())),
+                false => _ = std::fs::copy(e.path(), to.join(e.file_name())).unwrap(),
+            }
+        }
+    }
+    let mut found = [0, 0];
+    for folder in std::fs::read_dir(&cases).unwrap().map(|e| e.unwrap()).filter(|e| e.path().is_dir()) {
+        for (n, copybooks) in ["", "\n[copybooks]\nexpand = false\n"].into_iter().enumerate() {
+            let p = Project::new(&format!("tables-{n}-{}", folder.file_name().to_string_lossy()), ORACLE);
+            std::fs::remove_dir_all(&p.root).unwrap();
+            copied(&folder.path(), &p.root);
+            let config = std::fs::read_to_string(p.root.join("cobaltite.toml")).unwrap();
+            assert!(!config.contains("[copybooks]"), "{config}");
+            p.write("cobaltite.toml", &(config + copybooks));
+            let g = p.analyze("out", &[]);
+            found[n] += p.each_statement_is_told(&g);
+        }
+    }
+    assert!(found[0] > 100 && found[0] == found[1], "{found:?}");
 }
 
 /// The programs of GRI-035 and 036: statements where the grammar has no place for them.
@@ -556,8 +743,14 @@ fn books_which_are_missing() {
             rows.same(&format!("{row} {unit} {source}"), g.edges(unit), expected);
         }
         // IBM has COPY done in a comment-entry.
+        let text_of_words = words;
         let words: &[&str] = if source == DB2 { &["B7 COPY 3:16 ?NOPE"] } else { &[] };
         rows.same(&format!("GRI-039 {source}"), g.edges("B7"), words);
+        let p = Project::with(&format!("missing-written-{i}"), source, "expand = false\n");
+        p.source("B7", &[text_of_words, WS, none, PD, sql, STOP].concat());
+        let g = p.analyze("out", &[]);
+        rows.same(&format!("GRI-058 {source}"), g.edges("B7"), words);
+        assert_eq!(told(&g, "B7", &["COPY NOPE. in line 3 was not read"]).len(), words.len(), "{source}");
     }
 
     let p = Project::with("missing-as-written", ORACLE, "expand = false\n");
@@ -569,14 +762,14 @@ fn books_which_are_missing() {
     let file = "       ENVIRONMENT DIVISION.\n       INPUT-OUTPUT SECTION.\n       FILE-CONTROL.\n           SELECT F ASSIGN TO 'F'.\n       DATA DIVISION.\n       FILE SECTION.\n";
     p.source("REPF", &[&head("REPF"), file, replace, "       FD F.\n       01 R PIC X.\n           88 Y REPLACE ==C== BY ==D==.\n           88 X COPY NOPE.\n", PD, STOP].concat());
     let g = p.analyze("out", &[]);
-    // GRI-046: the one warning does not count a REPLACE before an FD or in text which is not understood.
+    // GRI-046: the one warning counts a REPLACE before an FD and in text which is not understood too.
     let warnings = g.manifest["units"]["src/REPF.cbl"]["warnings"].to_string();
-    assert!(warnings.contains("COPY NOPE. in line 13 was not read"), "{warnings}");
+    assert!(warnings.contains("REPLACE ==A== BY ==B==. in line 9 and 2 more statements of COPY, REPLACE or EXEC SQL INCLUDE were not read"), "{warnings}");
     rows.same("GRI-032", g.edges("X1"), &["X1 INCLUDE 5:12 ?CV #", "X1 COPY 6:12 ?CV #", "X1 INCLUDE 7:12 ?SQLCA #", "X1 COPY 8:12 ?SQLCA #", "X1 INCLUDE 9:12 ?SQLDA"]);
     // The items of SQLCA and SQLDA are known without an INCLUDE of them, so the warning counts the two of CV and the COPY.
     let warnings = g.manifest["units"]["src/X1.cbl"]["warnings"].to_string();
     assert!(warnings.contains("EXEC SQL INCLUDE CV END-EXEC in line 5 and 2 more statements of COPY, REPLACE or EXEC SQL INCLUDE were not read"), "{warnings}");
-    rows.same("GRI-033 as written", g.edges("ENTRY"), &[]);
+    rows.same("GRI-033 as written", g.edges("ENTRY"), &["ENTRY INCLUDE 3:12 ?NOPE"]);
     for (_, unit, expected) in WITHOUT_A_PLACE {
         rows.same(&format!("GRI-038 {unit}"), g.edges(unit), expected);
         // One warning, at the first of them, counts them all.

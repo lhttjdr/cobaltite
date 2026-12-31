@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use std::rc::Rc;
 
 use cobaltite_core::data::{Position, Tag, Token, TokenRef};
-use cobaltite_core::trees::{copies_left_in_block, included_by_sql, is_block, left_as_words, library_include, Inclusions as Read, Left, LeftKind, Tree};
+use cobaltite_core::trees::{included_by_sql, library_include, Left, LeftKind, Tree};
 use cobaltite_semantics::Model;
 use serde_json::{json, Map, Value};
 
@@ -181,14 +181,12 @@ struct Placed {
 struct Walk {
     tokens: Vec<Placed>,
     statements: Vec<(usize, Statement)>,
-    /// Those of blocks, without preprocessing.
-    in_blocks: Vec<Left>,
     /// The number of tokens before each program.
     begins: HashMap<usize, usize>,
 }
 
 impl Walk {
-    fn of(tree: &Rc<Tree>, model: &Model, places: &Places, preprocessed: bool) -> Walk {
+    fn of(tree: &Rc<Tree>, model: &Model, places: &Places) -> Walk {
         let programs: HashMap<*const Tree, usize> = model.programs.iter().enumerate().map(|(i, p)| (Rc::as_ptr(&p.node), i)).collect();
         let is_word = |t: &Token| t.has_tag(Tag::PROGRAM_TEXT_AREA) && !t.has_any_tag(&[Tag::COMMENT, Tag::SKIPPED]) && !matches!(t.text().trim(), "" | ".");
         let mut walk = Walk::default();
@@ -206,9 +204,6 @@ impl Walk {
             let statement = Statement::of_node(&node, places);
             let is_own = is_own && statement.is_none() && !matches!(node.name(), Some("copyStatement" | "replaceStatement" | "directive"));
             walk.statements.extend(statement.map(|s| (walk.tokens.len(), s)));
-            if !preprocessed && is_block(&node) {
-                walk.in_blocks.extend(copies_left_in_block(&node));
-            }
             stack.extend(node.children().into_iter().rev().map(|c| (c, program, is_own)));
         }
         walk
@@ -232,7 +227,9 @@ impl Walk {
             let word = t.text().to_uppercase();
             word.ends_with("-ID") || matches!(&*word, "IDENTIFICATION" | "ID" | "FACTORY" | "OBJECT")
         };
-        let with_words: HashSet<usize> = self.tokens.iter().filter(|t| t.is_own).filter_map(|t| t.program).collect();
+        // IDENTIFICATION DIVISION alone makes no program: behind it the heading of a function or a class can begin a unit of its own.
+        let is_division = |t: &Token| ["IDENTIFICATION", "ID", "DIVISION"].iter().any(|w| t.text().eq_ignore_ascii_case(w));
+        let with_words: HashSet<usize> = self.tokens.iter().filter(|t| t.is_own && !is_division(&t.token)).filter_map(|t| t.program).collect();
         for (p, program) in model.programs.iter().enumerate() {
             let Some(&from) = self.begins.get(&p) else { continue };
             let end = match self.tokens[from..].iter().position(|t| t.is_own) {
@@ -293,25 +290,27 @@ fn is_reached(token: &[&Position], statement: &[(&Position, Option<&Position>)])
 
 impl Inclusions {
     pub fn of(tree: &Rc<Tree>, model: &Model, source: &Source, places: &Places) -> Inclusions {
-        let mut walk = Walk::of(tree, model, places, matches!(source.inclusions, Read::Preprocessed(_)));
-        let with_node: HashSet<Path> = walk.statements.iter().map(|(_, s)| path(&s.start)).collect();
-        let has_node = |s: &Statement| with_node.contains(&path(&s.start));
+        let mut walk = Walk::of(tree, model, places);
+        // One search goes through all text, so none is missing here; each counts once, by its place and by which statements it was copied in.
+        let mut known: HashSet<Path> = walk.statements.iter().map(|(_, s)| path(&s.start)).collect();
         // Each with the token at or behind it; those without a node before one which begins there.
         let mut all: Vec<(Option<usize>, Statement)> = Vec::new();
-        match source.inclusions {
-            Read::Preprocessed(parsed) => {
-                let (mut of_copy, mut of_sql) = (Search::default(), Search::default());
-                for s in parsed.iter().filter_map(|t| Statement::of_stage(t, places)).filter(|s| !has_node(s)) {
-                    let search = if s.form == INCLUDE { &mut of_sql } else { &mut of_copy };
-                    all.push((search.next(&walk.tokens, &s.start), s));
-                }
+        let (mut of_copy, mut of_sql) = (Search::default(), Search::default());
+        for s in source.inclusions.parsed.iter().flatten().filter_map(|t| Statement::of_stage(t, places)) {
+            if known.insert(path(&s.start)) {
+                let search = if s.form == INCLUDE { &mut of_sql } else { &mut of_copy };
+                all.push((search.next(&walk.tokens, &s.start), s));
             }
-            Read::AsWritten { words, library } => {
-                let index: HashMap<*const Token, usize> = walk.tokens.iter().enumerate().map(|(i, t)| (Rc::as_ptr(&t.token), i)).collect();
-                let in_tree = std::mem::take(&mut walk.in_blocks).into_iter().chain(left_as_words(tree)).filter_map(Statement::of_words);
-                all.extend(in_tree.map(|s| (index.get(&Rc::as_ptr(&s.start)).copied(), s)));
-                all.extend(as_written(words, library, places).map(|s| (None, s)));
-                all.retain(|(_, s)| !has_node(s));
+        }
+        let written: Vec<Statement> = as_written(source, places).filter(|s| known.insert(path(&s.start))).collect();
+        let starts: HashSet<*const Token> = written.iter().map(|s| Rc::as_ptr(&s.start)).collect();
+        let found: HashMap<*const Token, usize> = walk.tokens.iter().enumerate().map(|(i, t)| (Rc::as_ptr(&t.token), i)).filter(|(t, _)| starts.contains(t)).collect();
+        let mut left = Vec::new();
+        for s in written {
+            match found.get(&Rc::as_ptr(&s.start)) {
+                Some(&at) => all.push((Some(at), s)),
+                // Behind the place of the error; else nothing here knows why it is not in the tree.
+                None => left.push((s, (!source.is_broken).then_some(NOT_PLACED))),
             }
         }
         all.iter().for_each(|(at, s)| at.iter().for_each(|&at| walk.take_words(at, s)));
@@ -330,7 +329,6 @@ impl Inclusions {
         let last = last(&|i| stands.contains(&i)).or_else(|| last(&|_| true)).filter(|_| !source.is_broken);
         let mut of_program: Vec<Vec<Inclusion>> = model.programs.iter().map(|_| Vec::new()).collect();
         let mut seen = HashSet::new();
-        let mut left = Vec::new();
         for (at, s) in all {
             let within = at.and_then(|i| tokens.get(i)).and_then(|t| t.program);
             let program = within.or_else(|| following[at?]).or(last);
@@ -340,33 +338,38 @@ impl Inclusions {
             }
             match program {
                 Some(p) => of_program[p].push(Inclusion { form: s.form, at: places.between(&s.start, &s.end), book: s.book, outside: within.is_none() }),
-                None => left.push(s),
+                None => left.push((s, None)),
             }
         }
         Inclusions { of_program, unplaced: unplaced_of(left, places) }
     }
 }
 
-/// Those which are not in the tree, without preprocessing.
-fn as_written<'a>(words: &'a [Left], library: &'a [Rc<Tree>], places: &'a Places) -> impl Iterator<Item = Statement> + 'a {
-    library.iter().filter_map(|t| Statement::of_library(t, places)).chain(words.iter().cloned().filter_map(Statement::of_words))
+/// Those which the search in the text found.
+fn as_written<'a>(source: &'a Source, places: &'a Places) -> impl Iterator<Item = Statement> + 'a {
+    source.inclusions.library.iter().filter_map(|t| Statement::of_library(t, places)).chain(source.inclusions.written.iter().cloned().filter_map(Statement::of_words))
 }
 
 /// The inclusions of a source which gives no tree.
 pub(crate) fn without_tree(source: &Source, places: &Places) -> Vec<Value> {
-    let all = match source.inclusions {
-        Read::Preprocessed(parsed) => parsed.iter().filter_map(|t| Statement::of_stage(t, places)).collect(),
-        Read::AsWritten { words, library } => as_written(words, library, places).collect(),
-    };
-    unplaced_of(all, places)
+    let mut known = HashSet::new();
+    let parsed = source.inclusions.parsed.iter().flatten().filter_map(|t| Statement::of_stage(t, places));
+    unplaced_of(parsed.chain(as_written(source, places)).filter(|s| known.insert(path(&s.start))).map(|s| (s, None)).collect(), places)
 }
 
-fn unplaced_of(mut statements: Vec<Statement>, places: &Places) -> Vec<Value> {
-    statements.sort_by_cached_key(|s| path(&s.start));
-    let entry = |s: &Statement| {
+/// The `reason` of an entry of which nothing here tells why it has no edge.
+const NOT_PLACED: &str = "not placed";
+
+fn unplaced_of(mut statements: Vec<(Statement, Option<&str>)>, places: &Places) -> Vec<Value> {
+    statements.sort_by_cached_key(|(s, _)| path(&s.start));
+    let entry = |(s, reason): &(Statement, Option<&str>)| {
         let mut p = places.between(&s.start, &s.end);
         p.insert("form".into(), json!(s.form));
-        unplaced(&p, &s.book.0)
+        let mut entry = unplaced(&p, &s.book.0);
+        if let Some(reason) = reason {
+            entry["reason"] = json!(reason);
+        }
+        entry
     };
     statements.iter().map(entry).collect()
 }
@@ -413,4 +416,33 @@ pub(crate) fn in_ids(all: &[&Inclusion]) -> Vec<String> {
             format!("COPIES[{}]", steps.join(">"))
         })
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use cobaltite_core::data::Data;
+    use cobaltite_core::trees::Inclusions as Read;
+
+    /// design/graph-inclusions.md, step 6: a statement which the search in the text found and which nothing places is told, with this reason. No
+    /// source is known which does it.
+    #[test]
+    fn a_statement_which_is_not_placed_is_told() {
+        let at = |line: i32| Position::new(None, line * 80, line, 12);
+        let token = |line: i32| Token::new("COPY", at(line), at(line), &[Tag::PROGRAM_TEXT_AREA]);
+        let tree = Tree::new(Data::InWater);
+        tree.add_child(Tree::new(Data::Token(token(1))));
+        let copy = |t: &TokenRef| Left { kind: LeftKind::Copy, text: "COPY M.".into(), name: "M".into(), library: None, start: t.clone(), end: t.clone() };
+        let there = tree.tokens()[0].clone();
+        let inclusions = Read { parsed: None, written: vec![copy(&there), copy(&token(7))], library: Vec::new() };
+        let reasons = |is_broken: bool| -> Vec<(i64, Option<String>)> {
+            let source = Source { unit: "a.cbl", root: std::path::Path::new("/p"), file: std::path::Path::new("/p/a.cbl"), parse_sql: &|_| None, shared_names: &[], storage_unknown: None, is_broken, inclusions: &inclusions };
+            let codes = cobaltite_core::sources::SourceBytes::default();
+            let places = Places::new(&tree, &source, &codes);
+            let all = Inclusions::of(&tree, &Model::default(), &source, &places).unplaced;
+            all.iter().map(|e| (e["position"]["line"].as_i64().unwrap(), e["reason"].as_str().map(str::to_string))).collect()
+        };
+        assert_eq!(reasons(false), [(1, None), (7, Some("not placed".into()))]);
+        assert_eq!(reasons(true), [(1, None), (7, None)]);
+    }
 }

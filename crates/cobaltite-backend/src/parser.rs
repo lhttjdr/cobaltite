@@ -402,7 +402,9 @@ impl Parser for GrammarParser {
             source_bytes.add(Some(path), read.codes.clone());
         }
         // As `CobolParser` tells them without preprocessing.
-        let not_read = tree.as_ref().filter(|_| !opts.executing).and_then(|t| cobaltite_parser::preprocessing::statements_not_read(t, opts.dialect));
+        let (written, library) = cobaltite_parser::preprocessing::statements_written(tree.as_ref(), &tokens, &token_trees, opts.dialect);
+        let not_read = cobaltite_parser::preprocessing::statements_not_read(&written).filter(|_| !opts.executing);
+        let inclusions = Inclusions { parsed: None, written, library };
         let mut preprocessing: Vec<cobaltite_parser::Problem> = not_read.into_iter().collect();
         if let Some(tree) = tree.as_ref().filter(|_| opts.debugging_mode && !opts.executing) {
             preprocessing.extend(debugging::not_read(tree, opts.dialect));
@@ -413,7 +415,6 @@ impl Parser for GrammarParser {
         }
         let mut warnings = warnings;
         warnings.extend(preprocessing.iter().map(|p| (None, p.text.clone())));
-        let inclusions = if accepted { Inclusions::default() } else { cobaltite_parser::preprocessing::statements_without_tree(None, &tokens, &token_trees) };
         ParseOutcome { accepted, tree, is_only_part: is_not_read && errors.len() == 1 && !begins_unit, tokens, token_trees, errors, warnings, preprocessing, inclusions, told, loc, source_bytes }
     }
 }

@@ -682,9 +682,9 @@ MQI 的 CALL 按 MQI 调用显示：它的语句带 `mqi`，并 `CALLS` 一个 k
 - 只要 `COPY` 语句时，取 `form = 'COPY'` 的边。Pro\*COBOL 读取 INCLUDE 的文本，不读取 COPY 的文本（Programmer's Guide 26，2.2.8，GUID-0499C071），所以宿主变量在前者里有效，在后者里无效。
 - `outside: true` 的语句不是边起点那个程序的文本。在所有程序之外找不到的 copybook 可能产生一个没有标题的 `Program`，名为 `PROGRAM`；源文件另有程序时，它没有这种边；下一个程序可能位于它之内，id 为 `program:PROGRAM/PB`。找到 copybook 后它就消失。
 - 请从属性读取 `file`、`line` 和 `copy`，不要从 id 读取。同一程序对同一 copybook 的两条语句 `file:line:column` 相同时（例如在被复制两次的 copybook 里），id 在它前面写出把它们复制进来的语句：`COPIES[src/P.cbl:5:12>copy/NEST.cpy:1:12]`。
-- 断定没有程序复制某个 copybook 之前，也要看 `unplaced_copies`：它和边合起来包含源文件里的每一条这种语句，只有 `expand = false` 时注释项里的除外。
+- 断定没有程序复制某个 copybook 之前，也要看 `unplaced_copies`：它和边合起来包含源文件里的每一条这种语句。
 - LIBRARIAN 和 PANVALET 的级别 1 忽略各自的语句（HRCDRHCDIR8W、HRCDRHCDIR93），所以图里没有它们。ACUCOBOL-GT 的 `COPY RESOURCE` 和 BASIS 语句不复制文本，图里也没有。
-- 用 `expand = false` 时不查找 copybook：每条语句都是 `found: false`，级别 1 忽略的语句也一样。注释项里的语句，包括紧跟在 PROGRAM-ID 之后的，此时当作注释。
+- 用 `expand = false` 时不查找 copybook：每条语句都是 `found: false`，级别 1 忽略的语句也一样。注释项里的 `COPY` 在方言会执行它时计入，例如 IBM；对 Micro Focus 它只是文本（HRLHLHCOMP02）。
 
 ### 格式 29 及更早
 

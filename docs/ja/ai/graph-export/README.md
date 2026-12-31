@@ -682,9 +682,9 @@ MQI の CALL は MQI の呼び出しとして示す：その文は `mqi` を持�
 - `COPY` 文だけが要るときは `form = 'COPY'` の辺を取る。Pro\*COBOL は INCLUDE のテキストを読み、COPY のテキストは読まない（Programmer's Guide 26、2.2.8、GUID-0499C071）。そのためホスト変数は前者では有効で、後者では有効でない。
 - `outside: true` の文は、辺の始点のプログラムのテキストではない。どのプログラムにも属さない文の copybook が見つからないと、見出しのない `Program`（名前は `PROGRAM`）ができることがある。ソースに別のプログラムがあれば、それにこの種の辺はない。次のプログラムがその中に入り、id が `program:PROGRAM/PB` になることもある。copybook が見つかれば消える。
 - `file`、`line`、`copy` は id からではなくプロパティから読むこと。2 回取り込まれた copybook の中の文のように、同じ copybook への 2 つの文の `file:line:column` が同じときは、それらを取り込んだ文が id の中でその前に付く：`COPIES[src/P.cbl:5:12>copy/NEST.cpy:1:12]`。
-- どのプログラムもその copybook を取り込まないと結論する前に、`unplaced_copies` も見ること。辺と合わせると、ソースのこの種の文がすべてそろう。ただし `expand = false` では注記項の中の文を除く。
+- どのプログラムもその copybook を取り込まないと結論する前に、`unplaced_copies` も見ること。辺と合わせると、ソースのこの種の文がすべてそろう。
 - LIBRARIAN と PANVALET のレベル 1 はその文を無視する（HRCDRHCDIR8W、HRCDRHCDIR93）ので、グラフにはない。ACUCOBOL-GT の `COPY RESOURCE` と BASIS 文はテキストを取り込まないので、これらもない。
-- `expand = false` では copybook を探さないので、どの文も `found: false` になる。レベル 1 が無視する文も同じである。注記項の中の文は、PROGRAM-ID の直後のものも含めて、このときは注記として扱う。
+- `expand = false` では copybook を探さないので、どの文も `found: false` になる。レベル 1 が無視する文も同じである。注記項の中の `COPY` は、IBM のように方言がそれを行う場合に数える。Micro Focus ではただのテキストである（HRLHLHCOMP02）。
 
 ### 形式 29 以前
 

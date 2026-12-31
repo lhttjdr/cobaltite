@@ -88,8 +88,8 @@ A data description entry or a constant entry with text which the grammar skips (
 
 - a token or directive where the reading found something ([below](#what-the-reading-reported));
 - a node for which `is_left` holds (`cobaltite_core::trees`: COPY, REPLACE, COPY in a block of EXEC);
-- an EXEC SQL INCLUDE which was not applied, other than of SQLCA and SQLDA: `is_include` in `trees.rs`, which `statements_not_read` of `cobaltite-parser/src/preprocessing/left.rs` asks too;
-- among the other tokens of program text which are no comment, in any letters, by `left_as_words` in `trees.rs`, which `statements_not_read` and [the graph](graph-inclusions.md#steps) ask too, a word being what has no space in it: `REPLACE` with no `OFF` behind it (HRLHLHCOMP03: it changes the text behind it); `COPY` with a name (a word or a literal, not `RESOURCE`) behind it; `EXEC` or `EXECUTE`, `SQL`, `INCLUDE` and a name other than SQLCA and SQLDA.
+- an EXEC SQL INCLUDE which was not applied, other than of SQLCA and SQLDA: `is_include` in `trees.rs`;
+- among the other tokens of program text which are no comment, in any letters, by `left_as_words` in `trees.rs`, the search of [the graph](graph-inclusions.md#steps) in these words, a word being what has no space in it: `REPLACE` with no `OFF` behind it (HRLHLHCOMP03: it changes the text behind it); `COPY` with a name (a word or a literal, not `RESOURCE`) behind it; `EXEC` or `EXECUTE`, `SQL`, `INCLUDE` and a name other than SQLCA and SQLDA.
 
 The words of these do not count:
 
