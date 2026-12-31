@@ -41,6 +41,8 @@ requests! {
     /// `private-words.txt`, whole.
     LoadWords "load_words" { text: String }
 
+    /// `workflow.toml`, whole.
+    LoadWorkflow "load_workflow" { text: String }
         /// `mirror`: the files of the ledger rule, and only they change tasks. `service`: this service does.
     SetMode "set_mode" { mode: Mode }
 

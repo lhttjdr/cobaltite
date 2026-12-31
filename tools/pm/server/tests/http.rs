@@ -172,6 +172,66 @@ fn token(answer: &(u16, Value)) -> String {
         .to_owned()
 }
 
+/// A fault in the file on `main` is told in `wake` until a good one is there; everything else is taken up.
+#[actix_web::test]
+async fn a_faulty_workflow_on_main() {
+    let client = Client::new();
+    let repository = client.folder.path().join("repository");
+    let file = repository.join("tools/pm/workflow.toml");
+    let good = include_str!("../../workflow.toml");
+    let commit = |text: &str| {
+        std::fs::write(&file, text).unwrap();
+        git(&repository, &["add", "."]);
+        git(&repository, &["commit", "-qm", "a"]);
+        client.service.load(&server())
+    };
+    let told = async || {
+        let wake = client.get("/api/wake").await.1;
+        let lines = wake["lines"].as_array().unwrap().clone();
+        let words = |l: &Value| format!("{} {}", l["kind"], l["text"]);
+        lines.iter().map(words).collect::<Vec<_>>()
+    };
+    assert_eq!(commit(good).unwrap().last().unwrap(), "workflow");
+    assert_eq!(told().await, Vec::<String>::new());
+    let line = good.lines().position(|l| l.contains("待办")).unwrap() + 1;
+    assert!(commit(&good.replacen("label = \"待办\"", "label = \"\"", 1)).is_err());
+    assert_eq!(
+        told().await,
+        [format!(
+            "\"WORKFLOW\" \"workflow.toml, line {line}: a label is empty. The one before stays in force\""
+        )]
+    );
+    commit(good).unwrap();
+    assert_eq!(told().await, Vec::<String>::new());
+}
+
+/// The four answers of the screens come over HTTP, each with its head; what is not known is refused with its name.
+#[actix_web::test]
+async fn the_screens_read() {
+    let client = Client::new().with_task().await;
+    for (path, field) in [
+        ("/api/board?sprint=all&show=issues&all_tasks=1", "cards"),
+        ("/api/backlog?q=threads", "sprints"),
+        ("/api/issues/T0001", "tasks"),
+        ("/api/workflow", "states"),
+    ] {
+        let (status, answer) = client.get(path).await;
+        assert_eq!(
+            (status, &answer["head"]["mode"]),
+            (200, &json!("service")),
+            "{path}"
+        );
+        assert!(!answer[field].as_array().unwrap().is_empty(), "{path}");
+    }
+    let (_, issue) = client.get("/api/issues/T0001").await;
+    assert_eq!(issue["tasks"][0]["id"], "T0001-1");
+    assert_eq!(issue["tasks"][0]["transitions"][0]["refused"], Value::Null);
+    assert_eq!(client.get("/api/issues/T0009").await.0, 404);
+    let (status, refused) = client.get("/api/board?colour=1").await;
+    assert_eq!(status, 400);
+    assert!(refused["message"].as_str().unwrap().contains("colour"));
+}
+
 #[actix_web::test]
 async fn each_address_changes_and_reads() {
     let client = Client::new();

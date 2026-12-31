@@ -134,8 +134,11 @@ fn waits_for_reviewer(step: &At) -> bool {
             || (step.definition.author.is_empty() && step.state != "blocked"))
 }
 
+/// In the place of a reason which nobody gave.
+pub(crate) const NO_REASON: &str = "no reason is told";
+
 /// When a field of an item was set last.
-fn set_at(connection: &Connection, item: &Fields, field: &str) -> Result<i64> {
+pub(crate) fn set_at(connection: &Connection, item: &Fields, field: &str) -> Result<i64> {
     let seq = field_versions(item)?.get(field).and_then(|v| v[1].as_i64());
     let sql = "SELECT max(at) AS at FROM change WHERE seq = ?1 OR (?1 IS NULL AND item = ?2 AND verb IN ('new_task', 'open_delivery'))";
     Ok(query(connection, sql, &[&seq, &text(item, "id")])?
@@ -200,10 +203,10 @@ fn owners(connection: &Connection) -> Result<Vec<Owner>> {
 }
 
 /// The kinds of lines, the most urgent first. What waits on purpose comes last.
-const KINDS: [&str; 22] = [
-    "SWITCH", "FOREIGN", "BACKUP", "COPY", "TAKEOVER", "MACHINE", "BLOCKED", "RESUME", "DEAD-RUN",
-    "LOST", "STALE", "BOX", "RED", "CAUSE", "RETURNED", "REVIEW", "NOBODY", "CLOSE", "JOIN",
-    "GOAL", "REPORT", "PAUSED",
+const KINDS: [&str; 23] = [
+    "SWITCH", "FOREIGN", "BACKUP", "COPY", "WORKFLOW", "TAKEOVER", "MACHINE", "BLOCKED", "RESUME",
+    "DEAD-RUN", "LOST", "STALE", "BOX", "RED", "CAUSE", "RETURNED", "REVIEW", "NOBODY", "CLOSE",
+    "JOIN", "GOAL", "REPORT", "PAUSED",
 ];
 
 struct Lines(Vec<Value>);
@@ -231,14 +234,14 @@ impl Reader {
     }
 
     /// Why the task or step was blocked: the reason of that change.
-    fn why_blocked(&self, item: &str) -> Result<String> {
+    pub(crate) fn why_blocked(&self, item: &str) -> Result<String> {
         let sql = "SELECT reason FROM change WHERE item = ?1 AND verb IN ('set_state', 'block', 'import') AND reason IS NOT NULL ORDER BY seq DESC LIMIT 1";
         Ok(self
             .rows(sql, &[&item])?
             .first()
             .map(|r| text(r, "reason").to_owned())
             .filter(|r| !r.starts_with("git "))
-            .unwrap_or_else(|| "no reason is told".into()))
+            .unwrap_or_else(|| NO_REASON.into()))
     }
 
     /// What a task waits for: open dependencies, and open tasks which were cut from it. And whether something it waited

@@ -1,6 +1,7 @@
 //! Roles, words and templates, only as they are committed on `main`: what an agent writes in its worktree has no effect.
 
 use pm_api::{Code, Refusal, Request};
+use pm_core::board::Epics;
 use pm_core::machines::Limits;
 use std::path::Path;
 use std::process::Command;
@@ -35,6 +36,25 @@ pub fn limits(repository: &Path, revision: &str) -> Result<Option<Limits>, Refus
         return Ok(None);
     }
     Limits::parse(&git(repository, &["show", &format!("{revision}:{path}")])?).map(Some)
+}
+
+/// 大目标 and the issues of each; None when `main` has no such file yet.
+pub fn epics(repository: &Path, revision: &str) -> Result<Option<Epics>, Refusal> {
+    let path = format!("{FOLDER}/epics.toml");
+    if git(repository, &["ls-tree", "--name-only", revision, &path])?.is_empty() {
+        return Ok(None);
+    }
+    Epics::parse(&git(repository, &["show", &format!("{revision}:{path}")])?).map(Some)
+}
+
+/// States and transitions; None when `main` has no such file yet.
+pub fn workflow(repository: &Path, revision: &str) -> Result<Option<Request>, Refusal> {
+    let path = format!("{FOLDER}/workflow.toml");
+    if git(repository, &["ls-tree", "--name-only", revision, &path])?.is_empty() {
+        return Ok(None);
+    }
+    let text = git(repository, &["show", &format!("{revision}:{path}")])?;
+    Ok(Some(Request::LoadWorkflow { text }))
 }
 
 /// The roles first: templates name them.

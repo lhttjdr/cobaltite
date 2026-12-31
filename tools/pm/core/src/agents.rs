@@ -3,9 +3,11 @@
 use crate::words::token_in;
 use crate::work::hash;
 use serde_json::{Value, json};
+use std::collections::HashMap;
 use std::fs::{self, File};
 use std::io::{BufRead, BufReader};
 use std::path::{Path, PathBuf};
+use std::sync::{LazyLock, Mutex, PoisonError};
 use std::time::UNIX_EPOCH;
 
 const PROJECT: &str = "-home-demo-Workspaces-koopa-rs";
@@ -98,6 +100,118 @@ impl Agents {
                 found.push((run.clone(), agent.to_owned()));
             }
         }
+        found
+    }
+}
+
+/// An agent and the issues for which it was started, in the order in which its description names them.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct AtWork {
+    pub agent: String,
+    /// `general-purpose` is `helper` here.
+    pub role: String,
+    pub issues: Vec<String>,
+    pub begun: i64,
+    /// Its last write.
+    pub seen: i64,
+    pub finished: bool,
+}
+
+/// Of a transcript what does not change: when it began. There are thousands, and only a few new ones each day.
+static BEGUN: LazyLock<Mutex<HashMap<PathBuf, i64>>> = LazyLock::new(Mutex::default);
+
+fn begun(path: &Path) -> Option<i64> {
+    let mut all = BEGUN.lock().unwrap_or_else(PoisonError::into_inner);
+    if let Some(at) = all.get(path) {
+        return Some(*at);
+    }
+    // What was handed to it from before stands first, with older times: it began with its brief.
+    let lines = BufReader::new(File::open(path).ok()?)
+        .lines()
+        .take(FIRST_LINES);
+    let at = lines.map_while(std::io::Result::ok).find_map(|l| {
+        let entry: Value = serde_json::from_str(&l).ok()?;
+        (entry["type"] == json!("user")).then(|| seconds(entry["timestamp"].as_str()?))?
+    })?;
+    all.insert(path.to_owned(), at);
+    Some(at)
+}
+
+/// `2026-12-31T06:24:50.214Z` in seconds since 1970.
+fn seconds(at: &str) -> Option<i64> {
+    let (date, time) = at.strip_suffix('Z')?.split_once('T')?;
+    let whole = |words: &str| -> Option<[i64; 3]> {
+        let parts: Option<Vec<i64>> = words.split(['-', ':']).map(|n| n.parse().ok()).collect();
+        parts?.try_into().ok()
+    };
+    let ([year, month, day], [hour, minute, second]) =
+        (whole(date)?, whole(time.split('.').next()?)?);
+    // Years begin in March here, so that a leap day is the last one.
+    let (year, month) = if month > 2 {
+        (year, month - 3)
+    } else {
+        (year - 1, month + 9)
+    };
+    let leap = year.div_euclid(4) - year.div_euclid(100) + year.div_euclid(400);
+    let days = 365 * year + leap + (153 * month + 2) / 5 + day - 719_469;
+    Some(((days * 24 + hour) * 60 + minute) * 60 + second)
+}
+
+impl Agents {
+    /// The agents which wrote something since a moment and were started for an issue, the oldest first.
+    pub(crate) fn since(&self, moment: i64) -> Vec<AtWork> {
+        let mut found: Vec<AtWork> = Vec::new();
+        for path in self
+            .sessions()
+            .flat_map(|s| folders(&s).collect::<Vec<_>>())
+        {
+            let name = path.file_name().unwrap_or_default().to_string_lossy();
+            let agent = name
+                .strip_prefix("agent-")
+                .and_then(|n| n.strip_suffix(".jsonl"));
+            let (Some(agent), Some(seen)) = (agent, changed(&path).filter(|at| *at >= moment))
+            else {
+                continue;
+            };
+            let meta = fs::read_to_string(path.with_extension("meta.json")).ok();
+            let Some(meta) = meta.and_then(|m| serde_json::from_str::<Value>(&m).ok()) else {
+                continue;
+            };
+            let mut issues: Vec<String> = Vec::new();
+            let words = meta["description"].as_str().unwrap_or_default();
+            for word in words.split(|c: char| !c.is_ascii_alphanumeric()) {
+                let digits = word.strip_prefix('B').unwrap_or_default();
+                let delivery = digits.len() == 3 && digits.bytes().all(|b| b.is_ascii_digit());
+                if (crate::ledger::is_task(word) || delivery) && !issues.iter().any(|i| i == word) {
+                    issues.push(word.to_owned());
+                }
+            }
+            if issues.is_empty() {
+                continue;
+            }
+            let mut one = AtWork {
+                agent: agent.to_owned(),
+                role: match meta["agentType"].as_str().unwrap_or_default() {
+                    "general-purpose" => "helper".into(),
+                    role => role.to_owned(),
+                },
+                issues,
+                begun: begun(&path).unwrap_or(seen),
+                seen,
+                finished: meta["finished"] == json!(true),
+            };
+            // One which went on in another session has a transcript in both: the newest one counts.
+            if let Some(at) = found.iter().position(|a| a.agent == one.agent) {
+                let old = found.remove(at);
+                let begun = old.begun.min(one.begun);
+                if old.seen > one.seen {
+                    one = old;
+                }
+                one.begun = begun;
+            }
+            found.push(one);
+        }
+        found.sort_by_key(|a| a.begun);
         found
     }
 }

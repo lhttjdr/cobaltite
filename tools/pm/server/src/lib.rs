@@ -1,5 +1,6 @@
 //! The HTTP side (DESIGN.md, section 7). It translates requests and answers; what they mean is in `pm-core`.
 
+mod board;
 mod load;
 mod machines;
 mod switch;
@@ -41,6 +42,7 @@ pub struct Service {
     /// When the database was copied to another place.
     copied: Arc<Mutex<Option<i64>>>,
     goes_away: Arc<AtomicBool>,
+    epics: Arc<Mutex<Arc<pm_core::board::Epics>>>,
     /// Held as long as this service lives: no other one works with the same database.
     _lock: Arc<std::fs::File>,
 }
@@ -96,6 +98,7 @@ impl Service {
             own: Arc::default(),
             copied: Arc::default(),
             goes_away: Arc::default(),
+            epics: Arc::default(),
             _lock: lock,
         })
     }
@@ -109,10 +112,24 @@ impl Service {
         if let Some(limits) = load::limits(&self.config.places.repository, &self.revision)? {
             self.machines().set_limits(limits);
         }
-        load::from(&self.config.places.repository, &self.revision)?
+        if let Some(epics) = load::epics(&self.config.places.repository, &self.revision)? {
+            *self.epics.lock().unwrap_or_else(PoisonError::into_inner) = Arc::new(epics);
+        }
+        let mut loaded = load::from(&self.config.places.repository, &self.revision)?
             .iter()
             .map(|r| send(&self.store, who, None, r).map(|a| a.id))
-            .collect()
+            .collect::<pm_core::Result<Vec<_>>>()?;
+        // The last one: a fault in it keeps nothing else back, and the one before stays in force.
+        if let Some(request) = load::workflow(&self.config.places.repository, &self.revision)? {
+            let done = send(&self.store, who, None, &request);
+            let words = done.as_ref().err().map(|r| r.message.clone());
+            self.say(
+                "WORKFLOW",
+                words.map(|w| format!("{w} The one before stays in force")),
+            );
+            loaded.push(done?.id);
+        }
+        Ok(loaded)
     }
 
     /// One request, for the programs which work with the database themselves.
@@ -1213,6 +1230,7 @@ pub fn routes(service: Service) -> impl FnOnce(&mut web::ServiceConfig) {
             .route("/steps/{id}/{verb}", web::post().to(step_verb))
             .route("/me", web::get().to(me))
             .configure(machines::routes)
+            .configure(board::routes)
             .route("/brief", web::get().to(brief))
             .route("/wake", web::get().to(wake))
             .route("/next", web::get().to(next))

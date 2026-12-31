@@ -35,6 +35,10 @@ pub(crate) fn apply(
         }
         Request::LoadTemplate { text } => load_template(tx, who, text),
         Request::LoadWords { text } => keep_version(tx, who, "setting", "private-words", text),
+        Request::LoadWorkflow { text } => {
+            crate::workflow::load(tx, text)?;
+            keep_version(tx, who, "setting", crate::workflow::SETTING, text)
+        }
         Request::SetMode { mode } => {
             // The next pass over the files would undo what they do not have.
             if *mode == Mode::Mirror && crate::ledger::waits(tx)? {

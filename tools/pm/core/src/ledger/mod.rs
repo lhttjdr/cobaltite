@@ -3,11 +3,13 @@
 
 mod apply;
 mod export;
-mod gates;
+pub(crate) mod gates;
 mod model;
 mod parse;
 mod side;
 mod snapshot;
+
+pub(crate) use parse::{TaskFile, unquoted};
 
 pub use apply::Pass;
 pub(crate) use apply::{pass, read};
@@ -37,6 +39,7 @@ pub(crate) fn may_change(tx: &Tx<'_>, request: &Request) -> Result<()> {
         Request::LoadRoles { .. }
             | Request::LoadTemplate { .. }
             | Request::LoadWords { .. }
+            | Request::LoadWorkflow { .. }
             | Request::SetMode { .. }
             | Request::Hello { .. }
             | Request::NewUser { .. }

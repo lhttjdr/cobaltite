@@ -73,7 +73,9 @@ words! {
         UnknownKind,
         /// The issue was closed, and this task has no pass on record.
         NoPass,
-        /// The present tables do not have it.
+        /// An open issue without a 大目标.
+        NoEpic,
+        /// The files do not have it.
         NotRecorded }
     /// What a transition needs.
     Need { #[default] Reason, Own, OtherUser, Later, Free, BeforeDone, PartsDone, CarriedDone, Checks, Summary, For,
@@ -114,7 +116,7 @@ types! {
         goal: Option<String>,
         from: Option<i64>,
         to: Option<i64>,
-        /// With `show=issues`: open issues of which nothing was begun. They are not in the answer; `?all_tasks=1` gives them.
+        /// Without a sprint: open issues of which nothing was begun. They are not in the answer; `?all_tasks=1` gives them.
         waiting: i64,
     }
     Column {
@@ -160,6 +162,8 @@ types! {
         /// `not_recorded`: nobody can know.
         why_no_holder: Option<String>,
         source: Source,
+        /// The word of the file for the issue: todo, running, ready-to-merge …
+        file_state: String,
         /// Everything of the issue is done, and it is not pushed: 未推送.
         not_pushed: bool,
         /// Only of an issue: its tasks in their order.
@@ -250,6 +254,8 @@ types! {
         title: String,
         state: String,
         category: Category,
+        /// The word of the file: todo, running, ready-to-merge …
+        file_state: String,
         not_pushed: bool,
         priority: Option<String>,
         points: Option<f64>,
@@ -275,6 +281,8 @@ types! {
         long_title: Option<String>,
         state: String,
         category: Category,
+        /// The word of the file: todo, running, ready-to-merge …
+        file_state: String,
         not_pushed: bool,
         priority: Option<String>,
         points: Option<f64>,

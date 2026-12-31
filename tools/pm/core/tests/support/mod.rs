@@ -41,6 +41,7 @@ step = [
 pub const DOCS: &str = include_str!("../../../templates/docs.toml");
 pub const DELIVERY: &str = include_str!("../../../templates/delivery.toml");
 pub const SPRINT: &str = include_str!("../../../templates/sprint.toml");
+pub const WORKFLOW: &str = include_str!("../../../workflow.toml");
 pub const ROLES: &str = include_str!("../../../roles.toml");
 
 pub struct Test {

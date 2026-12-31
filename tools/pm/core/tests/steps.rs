@@ -948,6 +948,51 @@ fn the_history_of_a_step_has_all_that_was_done_with_it() {
     }
 }
 
+/// A file with a fault is not kept, and one which leaves out a state says what becomes of its tasks (DESIGN.md, 4.1).
+#[test]
+fn a_faulty_workflow_leaves_the_one_before_in_force() {
+    let mut test = Test::new();
+    let load = |text: &str| Request::LoadWorkflow { text: text.into() };
+    let versions = |t: &Test| {
+        let settings = t.tables()["setting"].clone();
+        settings.iter().filter(|s| s["name"] == "workflow").count()
+    };
+    test.done("server", load(WORKFLOW));
+    let unknown = WORKFLOW.replacen("\"rules-reviewer\"", "\"cook\"", 1);
+    let refused = test.refused("server", load(&unknown));
+    let line = WORKFLOW
+        .lines()
+        .position(|l| l.contains("\"rules-reviewer\""))
+        .unwrap()
+        + 1;
+    assert_eq!(
+        refused.message,
+        format!("workflow.toml, line {line}: there is no role cook.")
+    );
+    let renamed = WORKFLOW.replace("\"review\"", "\"reading\"");
+    let renamed = renamed.replace("category = \"reading\"", "category = \"review\"");
+    let refused = test.refused("pm", load(&renamed));
+    assert!(
+        refused.message.contains("review was a state until now"),
+        "{refused}"
+    );
+    assert_eq!(versions(&test), 1);
+    test.done(
+        "pm",
+        load(&format!("{renamed}\n[replaced]\nreview = \"reading\"\n")),
+    );
+    assert_eq!(versions(&test), 2);
+    // As it is already: no new version.
+    assert_eq!(
+        test.done(
+            "human",
+            load(&format!("{renamed}\n[replaced]\nreview = \"reading\"\n"))
+        )
+        .change,
+        None
+    );
+}
+
 /// DESIGN.md, 2.6, against `roles.toml`.
 #[test]
 fn the_permissions_are_those_of_the_design() {
@@ -958,21 +1003,21 @@ fn the_permissions_are_those_of_the_design() {
         "human", "pm", "wbs", "author", "reviewer", "helper", "coach",
     ];
     let rows = [
-        ("Create tasks", Permission::Create),
-        ("Change the state of a task", Permission::State),
-        ("Open a passed step again", Permission::State),
+        ("Create issues and tasks", Permission::Create),
+        ("Drop an issue", Permission::State),
+        ("Open a passed task again", Permission::State),
         ("Assign, withdraw", Permission::Assign),
-        ("Submit a step", Permission::Submit),
-        ("Pass or return a step", Permission::Verdict),
-        ("Return a passed earlier step", Permission::ReturnEarlier),
+        ("Submit a task", Permission::Submit),
+        ("Pass or return a task", Permission::Verdict),
+        ("Return a passed earlier task", Permission::ReturnEarlier),
         ("Log, result", Permission::Write),
-        ("Comment, finding", Permission::Comment),
+        ("Comment; propose", Permission::Comment),
         ("Marks for the priority", Permission::Mark),
-        ("Goal and tasks of a sprint", Permission::Plan),
+        ("Goal and issues of a sprint", Permission::Plan),
         ("Cancel a sprint", Permission::CancelSprint),
         ("\"First\"", Permission::First),
-        ("Exempt a task", Permission::Waive),
-        ("Load templates", Permission::Load),
+        ("Exempt an issue", Permission::Waive),
+        ("Load types", Permission::Load),
         ("Hold, drain and tidy", Permission::Machines),
     ];
     for (words, permission) in rows {
@@ -989,8 +1034,9 @@ fn the_permissions_are_those_of_the_design() {
         assert_eq!(cells.len(), sets.len(), "{row}");
         for (set, cell) in sets.iter().zip(cells) {
             let expected = match cell {
-                "no" => None,
-                "own" | "own retrospective" | "from the own later step" => Some(Scope::Own),
+                // Its improvements are issues with the slice of the findings.
+                "no" | "improvements (4.6)" => None,
+                "own" | "own retrospective" | "from the own later task" => Some(Scope::Own),
                 "for a user whose agent ended" => Some(Scope::Ended),
                 "comment" => Some(Scope::All),
                 "only as told by the user" => Some(Scope::Told),

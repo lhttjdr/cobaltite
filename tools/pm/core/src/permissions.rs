@@ -145,6 +145,7 @@ pub(crate) fn needed(request: &Request) -> Option<Permission> {
         Request::LoadRoles { .. }
         | Request::LoadTemplate { .. }
         | Request::LoadWords { .. }
+        | Request::LoadWorkflow { .. }
         | Request::SetMode { .. } => Permission::Load,
         Request::Machine { .. } => Permission::Machines,
         Request::Hello { .. }
