@@ -20,6 +20,10 @@ const CARDS: usize = 50;
 /// The backlog gives so many issues at a time.
 const ISSUES: usize = 100;
 
+/// The issues of a sprint. One which was taken out is in it no more; after the end it stands there with what became of it.
+const OF_SPRINT: &str = "i.id IN (SELECT s.issue FROM sprint_issue s JOIN item d ON d.id = s.sprint
+    WHERE s.sprint = ?1 AND s.chosen <> 'not' AND (s.outcome IS NOT 'back' OR d.state IN ('closed', 'cancelled')))";
+
 /// What a screen asks of the board.
 #[derive(Clone, Debug, Default, Deserialize)]
 #[serde(deny_unknown_fields, default)]
@@ -300,10 +304,7 @@ impl Reader {
             Some(day) => Some(day.to_owned()),
         };
         if let Some(day) = day {
-            let mut issues = desk.issues(
-                "i.id IN (SELECT issue FROM sprint_issue WHERE sprint = ?1 AND chosen <> 'not')",
-                &[&day],
-            )?;
+            let mut issues = desk.issues(OF_SPRINT, &[&day])?;
             if !issues.is_empty() {
                 let row = desk
                     .rows(
@@ -357,13 +358,11 @@ impl Reader {
         let mut placed: HashSet<String> = HashSet::new();
         let mut sprints = Vec::new();
         for (day, state, exists) in self.days(&desk, asked.closed.unwrap_or(0))? {
-            let bounds = "SELECT unixepoch(?1 || ' 09:00', 'utc') AS a, unixepoch(date(?1, '+1 day') || ' 09:00', 'utc') AS b,
+            let bounds = "SELECT coalesce((SELECT \"from\" FROM sprint WHERE item = ?1), unixepoch(?1 || ' 09:00', 'utc')) AS a,
+                coalesce((SELECT \"to\" FROM sprint WHERE item = ?1), unixepoch(date(?1, '+1 day') || ' 09:00', 'utc')) AS b,
                 (SELECT goal FROM sprint WHERE item = ?1) AS goal, (SELECT version FROM item WHERE id = ?1) AS version";
             let row = desk.rows(bounds, &[&day])?.pop().unwrap_or_default();
-            let own = desk.issues(
-                "i.id IN (SELECT issue FROM sprint_issue WHERE sprint = ?1 AND chosen <> 'not')",
-                &[&day],
-            )?;
+            let own = desk.issues(OF_SPRINT, &[&day])?;
             if matches!(state, "running" | "next" | "planned") {
                 placed.extend(own.iter().map(|i| i.id.clone()));
             }
@@ -443,12 +442,26 @@ impl Reader {
             .unwrap_or_default();
         // Before the first sprint nothing is running: that of today would have begun without a goal.
         let begun = stored.iter().any(|r| text(r, "id") <= today);
+        // By hand it can begin a day before its time, or be over before it.
+        let state_of = |day: &str| {
+            let row = stored.iter().find(|r| text(r, "id") == day);
+            row.map(|r| text(r, "state").to_owned())
+        };
+        let is_over = |day: &str| matches!(state_of(day).as_deref(), Some("closed" | "cancelled"));
+        let running = stored.iter().find(|r| text(r, "state") == "active");
+        let running = running.map(|r| text(r, "id").to_owned());
         let mut days = Vec::new();
-        if begun {
+        if let Some(day) = &running {
+            days.push((day.clone(), "running", true));
+        } else if begun && !is_over(today) {
             days.push((today.to_owned(), "running", is_there(today)));
         }
-        days.push((next.to_owned(), "next", is_there(next)));
-        if !begun {
+        if running.as_deref() != Some(next) && !is_over(next) {
+            days.push((next.to_owned(), "next", is_there(next)));
+        } else {
+            days.push((after.clone(), "next", is_there(&after)));
+        }
+        if !begun && !days.iter().any(|d| d.0 == after) {
             days.push((after.clone(), "planned", is_there(&after)));
         }
         let there: Vec<String> = days.iter().map(|d| d.0.clone()).collect();
@@ -525,6 +538,17 @@ impl Reader {
                 events.sort_by_key(|e| e.at);
                 stops = crate::change::stops(self.connection(), &step, around.now)?;
             }
+            let mut transitions = transitions(&desk, &task.kind.id, &task.state, stops);
+            if !desk.mirror {
+                // Where the checks of the type run, its confirmations are asked for.
+                let confirm = crate::change::confirms(self.connection(), &task.id)?;
+                let hint = crate::change::hint(self.connection(), &task.id)?;
+                let checked = |t: &&mut Transition| t.needs.contains(&Need::Checks);
+                for way in transitions.iter_mut().filter(checked) {
+                    way.confirm.clone_from(&confirm);
+                    way.hint.clone_from(&hint);
+                }
+            }
             tasks.push(Task {
                 worked_h: match worked.get(&task.kind.id) {
                     Some(minutes) => Some(*minutes as f64 / 60.0),
@@ -535,7 +559,7 @@ impl Reader {
                 },
                 left_out: whole.left_out.get(&task.id).cloned(),
                 events,
-                transitions: transitions(&desk, &task.kind.id, &task.state, stops),
+                transitions,
                 row: task.clone(),
             });
         }
@@ -610,12 +634,10 @@ impl Reader {
 
     /// Both ends of each link, with the state of the other issue as the board has it.
     fn links_of(&self, desk: &Desk<'_>, id: &str) -> Result<Vec<IssueLink>> {
-        let sql = "SELECT 'contains' AS kind, 1 AS out, issue AS other, outcome FROM delivery_issue WHERE delivery = ?1 AND outcome IS NOT 'taken_out'
-            UNION ALL SELECT 'contains', 0, delivery, outcome FROM delivery_issue WHERE issue = ?1 AND outcome IS NOT 'taken_out'
-            UNION ALL SELECT kind, 1, on_item, NULL FROM depends WHERE item = ?1
-            UNION ALL SELECT kind, 0, item, NULL FROM depends WHERE on_item = ?1
-            UNION ALL SELECT 'part', 1, parent, NULL FROM item WHERE id = ?1 AND parent IS NOT NULL
-            UNION ALL SELECT 'part', 0, id, NULL FROM item WHERE kind = 'issue' AND (parent = ?1 OR parent LIKE ?1 || '-%')
+        let sql = "SELECT kind, 1 AS out, \"to\" AS other, planned FROM issue_link WHERE \"from\" = ?1 AND until IS NULL
+            UNION ALL SELECT kind, 0, \"from\", planned FROM issue_link WHERE \"to\" = ?1 AND until IS NULL
+            UNION ALL SELECT 'part_of', 1, parent, 0 FROM item WHERE id = ?1 AND parent IS NOT NULL
+            UNION ALL SELECT 'part_of', 0, id, 0 FROM item WHERE kind = 'issue' AND (parent = ?1 OR parent LIKE ?1 || '-%')
             ORDER BY 1, 2 DESC, 3";
         let mut rows = desk.rows(sql, &[&id])?;
         // What only the head of a file says: planned until it waits for the merge.
@@ -631,10 +653,9 @@ impl Reader {
                 continue;
             };
             let planned = !matches!(head.state.as_str(), "merge-queue" | "ready-to-merge");
-            let outcome = planned.then_some("planned");
             rows.retain(|r| text(r, "kind") != "contains" || text(r, "other") != other);
             rows.push(crate::rows::fields(
-                json!({ "kind": "contains", "out": out, "other": other, "outcome": outcome }),
+                json!({ "kind": "contains", "out": out, "other": other, "planned": i64::from(planned) }),
             ));
         }
         let mut ids: Vec<&str> = rows.iter().map(|r| owner_of(text(r, "other"))).collect();
@@ -652,15 +673,17 @@ impl Reader {
             let out = row["out"] == json!(1);
             let (kind, there, back) = match text(row, "kind") {
                 "contains" => (LinkKind::Contains, "包含", "包含于"),
-                "finish" => (LinkKind::WaitsFor, "等待", "被等待"),
-                "order" => (LinkKind::After, "排在其后", "排在其前"),
+                "waits_for" => (LinkKind::WaitsFor, "等待", "被等待"),
+                "found_in" => (LinkKind::FoundIn, "发现于", "发现了"),
+                "relates" => (LinkKind::Relates, "相关", "相关"),
+                "after" => (LinkKind::After, "排在其后", "排在其前"),
                 _ => (LinkKind::PartOf, "拆分自", "拆分出"),
             };
             found.push(IssueLink {
                 kind,
                 direction: if out { Direction::Out } else { Direction::In },
                 label: if out { there } else { back }.into(),
-                planned: row["outcome"] == json!("planned"),
+                planned: row["planned"] == json!(1),
                 issue: text(row, "other").to_owned(),
                 title: other.title.clone(),
                 state: other.state.clone(),
@@ -778,6 +801,8 @@ fn transitions(
             roles: t.roles.iter().cloned().collect(),
             needs: t.needs.clone(),
             counts: t.counts,
+            confirm: Vec::new(),
+            hint: None,
             refused: if desk.mirror {
                 Some(Need::Mirror)
             } else {

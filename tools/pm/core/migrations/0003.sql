@@ -80,8 +80,7 @@ CREATE TABLE sprint (
   "from" INTEGER NOT NULL,
   "to" INTEGER NOT NULL,
   reached INTEGER CHECK (reached IN (0, 1)),
-  reason TEXT,
-  template_version INTEGER
+  reason TEXT
 ) STRICT;
 
 CREATE TABLE delivery (
@@ -153,13 +152,6 @@ CREATE TABLE session (
 ) STRICT;
 CREATE INDEX session_task ON session (task);
 
-CREATE TABLE depends (
-  item TEXT NOT NULL REFERENCES item (id),
-  on_item TEXT NOT NULL REFERENCES item (id),
-  kind TEXT NOT NULL CHECK (kind IN ('finish', 'order')),
-  PRIMARY KEY (item, on_item),
-  CHECK (item <> on_item)
-) STRICT;
 
 CREATE TABLE claim (
   issue TEXT NOT NULL REFERENCES issue (item),
@@ -217,6 +209,24 @@ CREATE TABLE link (
   PRIMARY KEY (item, kind, target)
 ) STRICT;
 
+-- All links between issues, at both ends (DESIGN.md, 3.3): `from` contains, waits for, comes after ... `to`. One row for two and a
+-- kind; an ended one stays, with why, and is open again when it is made again.
+CREATE TABLE issue_link (
+  "from" TEXT NOT NULL REFERENCES item (id),
+  "to" TEXT NOT NULL REFERENCES item (id),
+  kind TEXT NOT NULL CHECK (kind IN ('contains', 'waits_for', 'after', 'part_of', 'found_in', 'relates')),
+  planned INTEGER NOT NULL DEFAULT 0 CHECK (planned IN (0, 1)), -- meant for the delivery, and not through yet
+  since INTEGER,
+  until INTEGER, -- 0: it has ended, and the old ledger does not say when
+  reason TEXT,
+  by TEXT REFERENCES user (id),
+  red TEXT, -- why an issue was taken out of a delivery
+  cause TEXT,
+  repeat TEXT,
+  PRIMARY KEY ("from", "to", kind),
+  CHECK ("from" <> "to")
+) STRICT;
+CREATE INDEX issue_link_to ON issue_link ("to");
 CREATE TABLE sprint_issue (
   sprint TEXT NOT NULL REFERENCES sprint (item),
   issue TEXT NOT NULL REFERENCES issue (item),
@@ -230,15 +240,6 @@ CREATE TABLE sprint_issue (
   PRIMARY KEY (sprint, issue)
 ) STRICT;
 
-CREATE TABLE delivery_issue (
-  delivery TEXT NOT NULL REFERENCES delivery (item),
-  issue TEXT NOT NULL REFERENCES issue (item),
-  outcome TEXT CHECK (outcome IN ('planned', 'delivered', 'taken_out')), -- planned: meant for it, and not through yet
-  red TEXT,
-  cause TEXT,
-  repeat TEXT,
-  PRIMARY KEY (delivery, issue)
-) STRICT;
 
 CREATE TABLE mark (
   number INTEGER PRIMARY KEY,

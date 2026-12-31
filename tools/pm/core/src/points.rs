@@ -141,7 +141,7 @@ pub(crate) fn of(connection: &Connection) -> Result<Vec<Points>> {
     // An issue has at least the points of the highest one which waits for it and whose code is not written yet.
     let waits: Vec<_> = query(
         connection,
-        "SELECT item, on_item FROM depends WHERE kind = 'finish'",
+        "SELECT \"from\" AS item, \"to\" AS on_item FROM issue_link WHERE kind = 'waits_for' AND until IS NULL",
         &[],
     )?;
     for _ in 0..all.len() {

@@ -370,6 +370,10 @@ types! {
         needs: Vec<Need>,
         /// One more return at this task.
         counts: bool,
+        /// What has to be confirmed with it: `confirm` of the move has these ids. Empty for most.
+        confirm: Vec<Named>,
+        /// To be read before it is done; nothing hangs on it.
+        hint: Option<String>,
         /// `mirror`: nothing is changed here yet. Null: it can be done.
         refused: Option<Need>,
     }

@@ -321,13 +321,13 @@ fn everything_is_taken_over() {
     assert_eq!(
         table(
             &test,
-            "SELECT i.id, i.state, t.issue, t.outcome FROM item i LEFT JOIN delivery_issue t ON t.delivery = i.id WHERE i.kind = 'delivery' ORDER BY i.id, t.issue"
+            "SELECT i.id, i.state, t.\"to\", t.planned, t.until FROM item i LEFT JOIN issue_link t ON t.\"from\" = i.id WHERE i.kind = 'delivery' ORDER BY i.id, t.\"to\""
         ),
         [
-            "B187 | pushed | T0001 | delivered",
-            "B300 | pushed | T0002 | delivered",
-            "B306 | open | T0101 | planned",
-            "B306 | open | T0103 | -",
+            "B187 | pushed | T0001 | 0 | -",
+            "B300 | pushed | T0002 | 0 | -",
+            "B306 | open | T0101 | 1 | -",
+            "B306 | open | T0103 | 0 | -",
         ]
     );
     assert_eq!(
@@ -613,7 +613,7 @@ fn a_pass_writes_only_what_differs() {
     let (now, new) = (test.tables(), fresh.tables());
     let of_issues = "SELECT item, template, priority, priority_told, size, estimate_h, small, delivery, branch, finished IS NULL FROM issue ORDER BY item";
     assert_eq!(table(&test, of_issues), table(&fresh, of_issues));
-    for name in ["depends", "claim", "link", "delivery_issue", "task"] {
+    for name in ["claim", "link", "issue_link", "task"] {
         assert_eq!(now[name], new[name], "{name}: a new import gives the same");
     }
     assert_eq!(tables["item"].len() + 5, now["item"].len());
@@ -816,7 +816,7 @@ fn while_the_files_rule_only_the_team_and_the_goals_are_changed_here() {
     assert_eq!(
         table(
             &test,
-            "SELECT count(*) FROM delivery_issue WHERE issue = 'T0101'"
+            "SELECT count(*) FROM issue_link WHERE kind = 'contains' AND \"to\" = 'T0101'"
         ),
         ["0"]
     );
@@ -1118,7 +1118,7 @@ fn what_was_done_here_stands_in_the_files() {
         "SELECT i.id, i.state, i.title, i.short, i.parent, t.priority, t.size, t.estimate_h, t.small, t.delivery FROM item i JOIN issue t ON t.item = i.id ORDER BY i.id",
         "SELECT i.id, CASE i.state WHEN 'skipped' THEN 'done' ELSE i.state END, s.key FROM item i JOIN task s ON s.item = i.id WHERE i.parent <> 'T0104' ORDER BY i.id",
         "SELECT item, name, text FROM section ORDER BY item, position",
-        "SELECT * FROM depends ORDER BY item, on_item",
+        "SELECT * FROM issue_link ORDER BY kind, \"from\", \"to\"",
         "SELECT * FROM claim ORDER BY issue, pattern",
         "SELECT item, c, m, r, g, u, ground FROM mark ORDER BY item",
         "SELECT CASE WHEN instr(task, '.') THEN substr(task, 1, instr(task, '.') - 1) ELSE task END, sum(minutes) FROM session GROUP BY 1 ORDER BY 1",
@@ -1592,7 +1592,11 @@ fn work_of_every_kind(test: &mut Test) {
             why: None,
         },
     );
-    test.done("pm", start("2027-01-01.1"));
+    // The report is a task of the issue which was made at the end.
+    let closing =
+        "SELECT \"from\" FROM issue_link WHERE \"to\" = '2027-01-01' AND kind = 'relates'";
+    let closing = table(test, closing).remove(0);
+    test.done("pm", start(&format!("{closing}-1")));
     test.done(
         "pm",
         Request::AppendSection {

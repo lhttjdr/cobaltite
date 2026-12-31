@@ -335,7 +335,7 @@ fn same_each_time(text: &str, folder: &Path) -> String {
 }
 
 /// `commands.txt` is a session: each command with what it prints. `{R0002}` stands for the token of this run, `<<<` gives
-/// the standard input, `human T0004 through` and
+/// the standard input, `human T0005 through` and
 /// `human says T0001 …` are what the human does on the screen, `[1]` is the exit code when it is not 0. `# run <issue> <command>` leaves the report of a test run
 /// which ended with 101; `# machines i-1:8` is a report with these loads,
 /// after which the service looks for problems.
@@ -528,10 +528,8 @@ fn a_check_refuses_what_a_push_would_and_only_that() {
         .for_each(|t| drop(skip(t)));
     both("", "docs-read");
     both("--confirm docs-read", "precheck-clean");
-    // A part which was cut from an issue and is still open.
-    world.done(&format!("-t {pm} new Rest --template tool --parent T0001"));
-    both(points, "T0001 has open parts: T0003");
-    world.done(&format!("-t {pm} state T0003 dropped --why a"));
+    // A part which was cut from an issue and is still open stops nothing (`core/tests/change.rs`); nor does it here.
+    world.done(&format!("-t {pm} new Rest --template tool --parent T0002"));
     world.done(&format!(
         "-t {pm} delivery remove B001 T0001 --red a --cause b --repeat c"
     ));

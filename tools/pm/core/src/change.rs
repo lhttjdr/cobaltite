@@ -72,6 +72,17 @@ pub(crate) fn is_as_read(tx: &Tx<'_>, id: &str, field: &str, read: Option<i64>) 
         let row = tx.row("sprint", json!({ "item": id }))?;
         row.and_then(|s| s.get(field).cloned())
     };
+    // A screen knows the states of `workflow.toml` only.
+    let now = match tx.row("task", json!({ "item": id }))? {
+        Some(task) if field == "state" => {
+            let flows = Workflows::of(tx.connection())?;
+            let flow = flows.for_kind(text(&task, "key"));
+            let mut row = item.clone();
+            row.extend(task);
+            Some(json!(state_of(flow, &row)))
+        }
+        _ => now,
+    };
     let mut current = fields(json!({ "version": have }));
     current.insert(field.into(), now.unwrap_or_else(|| item[field].clone()));
     Err(Refusal {
@@ -145,16 +156,99 @@ fn push_of(tx: &Tx<'_>, task: &str) -> Result<Option<String>> {
     Ok(place.is_push().then(|| place.issue_id().to_owned()))
 }
 
+/// 受阻 at a delivery, at an issue which it carries or at a task of one: it is not pushed.
+fn blocked_in(tx: &Tx<'_>, of: &str) -> Result<Option<Refusal>> {
+    let mut inside = delivery::issues(tx, of)?;
+    inside.extend(delivery::parts_of(tx, of)?.along);
+    inside.push(of.to_owned());
+    let flags = open_flags(tx.connection())?;
+    let mut found: Vec<_> = flags
+        .iter()
+        .filter(|(item, _)| inside.iter().any(|i| i == crate::names::owner_of(item)))
+        .map(|(item, f)| format!("{item} 受阻（{}）", f.reason.as_deref().unwrap_or_default()))
+        .collect();
+    found.sort();
+    Ok((!found.is_empty()).then(|| {
+        let words = format!("{of} 还不能推送：{}。", found.join("、"));
+        Refusal::new(Code::Flagged, words)
+    }))
+}
+
+/// The same for `pm delivery push`.
+pub(crate) fn may_push(tx: &Tx<'_>, of: &str) -> Result<()> {
+    blocked_in(tx, of)?.map_or(Ok(()), Err)
+}
+
+/// What a type asks to be confirmed, in words.
+fn confirmed_as(id: &str) -> &str {
+    match id {
+        "docs-read" => "文档都读过，和改动一致",
+        "precheck-clean" => "推送前的检查没有问题",
+        "compile-check-rust" => "Rust 编译检查通过",
+        "compile-check-java" => "Java 编译检查通过",
+        "full-test-green" => "全部测试通过",
+        "output-read" => "测试输出读过",
+        _ => id,
+    }
+}
+
+/// What has to be confirmed when a task is handed over, or a delivery is pushed.
+pub(crate) fn confirms(connection: &Connection, task: &str) -> Result<Vec<pm_api::board::Named>> {
+    let outside = Outside::default();
+    let tx = Tx::look(connection, &outside, 0)?;
+    let ids = if let Some(of) = push_of(&tx, task)? {
+        Place::of_owner(&tx, &of)?.template.confirm
+    } else {
+        let place = place_of(&tx, task)?;
+        place.definition(place.at)?.confirm.clone()
+    };
+    let one = |id: &String| crate::board::named(id, confirmed_as(id));
+    Ok(ids.iter().map(one).collect())
+}
+
+/// Said with a push, and no reason against it: what was cut from its issues and is not done is work of its own.
+pub(crate) fn hint(connection: &Connection, task: &str) -> Result<Option<String>> {
+    let outside = Outside::default();
+    let tx = Tx::look(connection, &outside, 0)?;
+    let Some(of) = push_of(&tx, task)? else {
+        return Ok(None);
+    };
+    let parts = delivery::parts_of(&tx, &of)?;
+    let words: Vec<_> = [
+        ("还没有完成的拆分", parts.open),
+        (
+            "完成了但没有合入 next、不会一起推送的拆分",
+            parts.not_joined,
+        ),
+    ]
+    .into_iter()
+    .filter(|(_, ids)| !ids.is_empty())
+    .map(|(what, ids)| format!("{what}：{}", ids.join("、")))
+    .collect();
+    Ok((!words.is_empty()).then(|| words.join("；")))
+}
+
+/// Refuses while one of them was not said.
+fn all_confirmed(asked: &[String], given: &[String]) -> Result<()> {
+    let missing: Vec<_> = asked.iter().filter(|a| !given.contains(a)).collect();
+    if missing.is_empty() {
+        return Ok(());
+    }
+    let words: Vec<_> = missing.iter().map(|m| confirmed_as(m)).collect();
+    Err(Refusal {
+        details: missing.into_iter().cloned().collect(),
+        ..Refusal::new(
+            Code::ConfirmMissing,
+            format!("要先确认：{}。", words.join("；")),
+        )
+    })
+}
+
 /// What keeps a delivery from its push.
 fn stops_push(tx: &Tx<'_>, of: &str) -> Result<Option<(Need, Refusal)>> {
     let place = Place::of_owner(tx, of)?;
-    let flags = open_flags(tx.connection())?;
-    let push = place.tasks.iter().find(|t| text(t, "key") == PUSH);
-    let at = push.and_then(|t| flags.get(text(t, "id")));
-    if let Some(flag) = flags.get(of).or(at) {
-        let why = flag.reason.as_deref().unwrap_or_default();
-        let words = format!("{of} 受阻（{why}），不能推送。");
-        return Ok(Some((Need::Free, Refusal::new(Code::Flagged, words))));
+    if let Some(refusal) = blocked_in(tx, of)? {
+        return Ok(Some((Need::Free, refusal)));
     }
     let is_open = |t: &&Fields| {
         text(t, "key") != PUSH && !matches!(text(t, "state"), "done" | "skipped" | "unrecorded")
@@ -166,16 +260,15 @@ fn stops_push(tx: &Tx<'_>, of: &str) -> Result<Option<(Need, Refusal)>> {
         let refusal = Refusal::new(Code::DeliveryUnfinished, words);
         return Ok(Some((Need::BeforeDone, refusal)));
     }
-    Ok(delivery::all_through(tx, of).err().map(|r| {
-        let words = format!("{of} 还不能推送：包含的事项还没有完成。");
-        (
-            Need::CarriedDone,
-            Refusal {
-                message: words,
-                ..r
-            },
-        )
-    }))
+    if let Err(refusal) = delivery::all_through(tx, of) {
+        let words = format!("{of} 还不能推送：包含的事项还没有完成，或还没有并入 next。");
+        let refusal = Refusal {
+            message: words,
+            ..refusal
+        };
+        return Ok(Some((Need::CarriedDone, refusal)));
+    }
+    Ok(None)
 }
 
 /// 推送 of a delivery: with its commit, or with the tip of `main`.
@@ -212,6 +305,7 @@ fn push(tx: &mut Tx<'_>, roles: &Roles, user: &Fields, of: &str, by: &Move) -> R
     if let Some((_, refusal)) = stops_push(tx, of)? {
         return Err(refusal);
     }
+    all_confirmed(&place.template.confirm, &by.confirm)?;
     let given = by
         .commit
         .as_deref()
@@ -226,7 +320,7 @@ fn push(tx: &mut Tx<'_>, roles: &Roles, user: &Fields, of: &str, by: &Move) -> R
             );
         }
     };
-    let mut done = delivery::push(tx, of, &commit, &place.template.confirm, text(user, "id"))?;
+    let mut done = delivery::push(tx, of, &commit, &by.confirm, text(user, "id"))?;
     done.reason = Some(commit.clone());
     done.more.insert("commit".into(), json!(commit));
     done.more.insert("transition".into(), json!(way.id));
@@ -451,8 +545,17 @@ pub(crate) fn shift(
     let number = task;
     let task = desk.row();
     is_as_read(tx, task, "state", by.version)?;
-    let way = desk.judge(tx, by)?;
     let place = &desk.place;
+    if place.is("delivery") && text(&place.issue, "state") != "open" {
+        return refuse(
+            Code::BadTransition,
+            format!(
+                "{} 已经推送或已经放弃，它的任务不能再改。",
+                place.issue_id()
+            ),
+        );
+    }
+    let way = desk.judge(tx, by)?;
     if place.is("issue") && place.issue["state"] == json!("dropped") {
         return refuse(
             Code::BadTransition,
@@ -462,9 +565,14 @@ pub(crate) fn shift(
     let why = by.why.as_deref().unwrap_or_default().trim();
     let what = by.what.as_deref().unwrap_or_default().trim();
     use Category as C;
-    let mut done = match (desk.category(&desk.state), desk.category(&way.to)) {
+    // A verdict is that of the reviewer who was given it; the user is bound to none.
+    let from = desk.category(&desk.state);
+    if from == C::Review && way.needs.contains(&Need::OtherUser) && desk.role != HUMAN {
+        work::may_judge(tx, roles, user, place)?;
+    }
+    let mut done = match (from, desk.category(&way.to)) {
         (C::Todo, to @ (C::Doing | C::Review)) => begin(tx, roles, user, who, &desk, by, to)?,
-        (C::Doing, to @ (C::Review | C::Done)) => hand_over(tx, roles, &desk, who, what, to)?,
+        (C::Doing, to @ (C::Review | C::Done)) => hand_over(tx, roles, &desk, who, by, to)?,
         (C::Review, C::Done) => {
             work::add_review(tx, &place.tasks[place.at], who, "pass", what, None)?;
             work::release_all(tx, roles, task, "passed")?;
@@ -495,6 +603,8 @@ pub(crate) fn shift(
         (C::Todo | C::Doing | C::Review, C::Out) => work::skip(tx, roles, user, task, why)?,
         (C::Out, C::Todo) => {
             tx.set_item(task, json!({ "state": "todo", "skipped_reason": null }))?;
+            // One which was through or pushed has work again.
+            work::back_to_work(tx, roles, place)?;
             of_item(task, None)
         }
         // From one state to another of the same kind: `workflow.toml` knows more of them than the rows.
@@ -600,7 +710,7 @@ fn waits_for_nothing(tx: &Tx<'_>, place: &Place) -> Result<()> {
     if crate::permissions::waived(tx, id, Code::DependsOpen)? {
         return Ok(());
     }
-    let sql = "SELECT i.id, i.state FROM depends d JOIN item i ON i.id = d.on_item WHERE d.item = ?1 AND d.kind = 'finish' ORDER BY i.id";
+    let sql = "SELECT i.id, i.state FROM issue_link d JOIN item i ON i.id = d.\"to\" WHERE d.\"from\" = ?1 AND d.kind = 'waits_for' AND d.until IS NULL ORDER BY i.id";
     let open: Vec<_> = tx
         .query(sql, &[&id])?
         .iter()
@@ -622,9 +732,10 @@ fn hand_over(
     roles: &Roles,
     desk: &Desk,
     who: &Actor,
-    what: &str,
+    by: &Move,
     to: Category,
 ) -> Result<Done> {
+    let what = by.what.as_deref().unwrap_or_default().trim();
     let (place, task) = (&desk.place, desk.row());
     let author = work::open_assignment(tx, task, Duty::Author)?;
     let author = author.as_ref().map(|a| text(a, "user").to_owned());
@@ -636,18 +747,8 @@ fn hand_over(
         );
     }
     if place.is("delivery") {
-        let said = |p: &&String| what.contains(p.as_str());
-        let given: Vec<_> = definition.confirm.iter().filter(said).cloned().collect();
-        if given.len() < definition.confirm.len() {
-            return refuse(
-                Code::ConfirmMissing,
-                format!(
-                    "要点里要确认这些都做了：{}。",
-                    definition.confirm.join("、")
-                ),
-            );
-        }
-        delivery::confirm(tx, place.issue_id(), &definition.confirm, &given)?;
+        all_confirmed(&definition.confirm, &by.confirm)?;
+        delivery::confirm(tx, place.issue_id(), &definition.confirm, &by.confirm)?;
     }
     if let Some(author) = &author {
         work::end_session(tx, author, *author != who.user)?;
@@ -833,6 +934,12 @@ fn waits_on(tx: &Tx<'_>, item: &str, words: &str) -> Result<(&'static str, Value
     Ok(("words", json!(words)))
 }
 
+/// One of the old ledger can have none, and is in no delivery then.
+fn has_template(tx: &Tx<'_>, issue: &str) -> Result<bool> {
+    let row = tx.row("issue", json!({ "item": issue }))?;
+    Ok(row.is_some_and(|r| !r["template_version"].is_null()))
+}
+
 pub(crate) fn set_flag(
     tx: &mut Tx<'_>,
     roles: &Roles,
@@ -873,6 +980,11 @@ pub(crate) fn set_flag(
         row.insert(column.into(), value);
     }
     tx.insert("flag", row.into())?;
+    // What a delivery carries has changed: its integration test is due again (4.5).
+    let issue = crate::names::owner_of(item);
+    if text(&issue_or_task(tx, issue)?, "kind") == "issue" && has_template(tx, issue)? {
+        delivery::issue_changed(tx, roles, &Place::of_owner(tx, issue)?)?;
+    }
     Ok(Done {
         reason: Some(why.into()),
         ..of_item(item, None)

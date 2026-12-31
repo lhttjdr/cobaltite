@@ -502,21 +502,21 @@ $ pm show 2100-01-01
 
 # A delivery
 $ pm -t {R0001} new "Joined" --template tool --brief a
-T0004 Joined
-$ pm -t {R0001} joined T0004 abc1234
-T0004 is not through: design is todo.
+T0005 Joined
+$ pm -t {R0001} joined T0005 abc1234
+T0005 is not through: design is todo.
 [1]
-$ pm -t {R0001} delivery open T0004
-T0004 is not through: design is todo.
+$ pm -t {R0001} delivery open T0005
+T0005 is not through: design is todo.
 [1]
 $ pm -t {R0001} delivery open
 No issue is through and joined into next, and in no delivery yet.
 [1]
-$ pm human T0004 through
-$ pm -t {R0001} joined T0004 abc1234
-T0004 is joined into next: abc1234
+$ pm human T0005 through
+$ pm -t {R0001} joined T0005 abc1234
+T0005 is joined into next: abc1234
 $ pm -t {R0001} delivery open --hours 5
-B001 is open: T0004
+B001 is open: T0005
 $ pm delivery show B001
 B001 · open · hard stop <day>
   B001-1   itdesign  todo · round 1
@@ -524,10 +524,10 @@ B001 · open · hard stop <day>
   B001-3   it        todo · round 1
   B001-4   docscheck todo · round 1
   B001-5   push      todo · round 1
-  T0004  merge-queue in it     Joined
+  T0005  merge-queue in it     Joined
 $ pm check B001
 in work: 1
-  T0004      -  ready for a delivery · Joined
+  T0005      -  ready for a delivery · Joined
 in work and not through all tasks: 0
 $ pm check B001 --push
 The push would be refused: B001 cannot be pushed: B001-1 itdesign is todo.
@@ -536,25 +536,25 @@ The push would be refused: B001 cannot be pushed: B001-1 itdesign is todo.
   B001 cannot be pushed: B001-4 docscheck is todo.
 [1]
 $ pm list --delivery B001
-T0004      merge-queue        0 %     - h  Joined
-$ pm -t {R0001} delivery remove B001 T0004
+T0005      merge-queue        0 %     - h  Joined
+$ pm -t {R0001} delivery remove B001 T0005
 Keep what the next delivery starts from: --red "…" --cause "…" --repeat "…".
 [1]
-$ pm -t {R0001} delivery remove B001 T0004 --red "three_ways red" --cause "a lock" --repeat "cargo test"
-B001: without T0004, which keeps its red
+$ pm -t {R0001} delivery remove B001 T0005 --red "three_ways red" --cause "a lock" --repeat "cargo test"
+B001: without T0005, which keeps its red
 $ pm list --delivery B001
 nothing found
 $ pm wake
-wake <time>: 5 lines · in work 2 · through, not pushed 1 · reviews waiting: none
-RED       T0004              <day>  taken out of B001: three_ways red (a lock); repair it (pm reopen), then join it again
+wake <time>: 5 lines · in work 3 · through, not pushed 1 · reviews waiting: none
+RED       T0005              <day>  taken out of B001: three_ways red (a lock); repair it (pm reopen), then join it again
 RETURNED  T0001-1 design     <day>  2 returns, nobody at it; was designer-a
 NOBODY    B001-1 itdesign    <day>  in work, and its next task has no author
-REPORT    2100-01-01.1 report <day>  yours: pm start 2100-01-01.1, then the text and pm submit
+REPORT    T0004-1 result     <day>  yours: pm start T0004-1, then the text and pm submit
 PAUSED    T0002              <day>  later; waits for T0001 (doing)
-$ pm -t {R0001} joined T0004 abc1235
-T0004 is joined into next: abc1235
-$ pm -t {R0001} delivery add B001 T0004
-B001: with T0004
+$ pm -t {R0001} joined T0005 abc1235
+T0005 is joined into next: abc1235
+$ pm -t {R0001} delivery add B001 T0005
+B001: with T0005
 $ pm -t {R0001} delivery push B001 --commit abc
 B001 cannot be pushed: B001-1 itdesign is todo.
   B001 cannot be pushed: B001-2 merge is todo.
@@ -570,7 +570,7 @@ B001 · given up · hard stop <day>
   B001-3   it        todo · round 1
   B001-4   docscheck todo · round 1
   B001-5   push      todo · round 1
-  T0004  merge-queue taken out Joined · the delivery was given up (a new round)
+  T0005  merge-queue taken out Joined · the delivery was given up (a new round)
 
 # The test machines
 $ pm machines
@@ -629,23 +629,23 @@ $ pm -t {R0002} machine drain i-1 --why "a"
 The run R0002 of designer-a is not open; ask the PM.
 [1]
 $ pm wake
-wake <time>: 4 lines · in work 2 · through, not pushed 1 · reviews waiting: none
+wake <time>: 4 lines · in work 3 · through, not pushed 1 · reviews waiting: none
 MACHINE                                   1: dispatcher proposes ~/.cobaltite/ec2/pool.sh up 32: 2 machines of 7 up; 3.5 spent + 3.2 still to come + 2.4 for this one = 9.1 of 45 USD; within the limits
 RETURNED  T0001-1 design     <day>  2 returns, nobody at it; was designer-a
-REPORT    2100-01-01.1 report <day>  yours: pm start 2100-01-01.1, then the text and pm submit
+REPORT    T0004-1 result     <day>  yours: pm start T0004-1, then the text and pm submit
 PAUSED    T0002              <day>  later; waits for T0001 (doing)
 
 # What was changed, by whom and why
 $ pm history T0002
 14 <day> pm new_issue T0002: + item Java parity; + issue; + item 调查; + task; + item 设计; + task; + item 实装; + task; + item 测试; + task
 24 <day> pm set_fields T0002: small: 1 → 0
-25 <day> pm add_depend T0002: + depends T0001
-26 <day> pm add_depend T0002: kind: finish → order
+25 <day> pm add_depend T0002: + waits_for T0001
+26 <day> pm add_depend T0002: - waits_for T0001; + after T0001
 28 <day> pm set_first T0002 (told to the PM: this one first): first: – → this one first
 29 <day> pm set_first T0002 (told to the PM: in its order again): first: this one first → –
 77 <day> pm waive T0002 (docs only): + waiver claim_missing
 78 <day> pm set_state T0002: state: todo → doing; started: – → <day>
-79 <day> pm set_state T0002 (later): kind: order → finish; state: doing → blocked; + entry blocked: later
+79 <day> pm set_state T0002 (later): - after T0001; + waits_for T0001; state: doing → blocked; + entry blocked: later
 80 <day> pm set_fields T0002: small: 0 → 1
 $ pm history java-a
 nothing was changed
@@ -664,11 +664,11 @@ $ pm hello pm --take-over
 pm, run R0009. Give this with every command:
 /home/demo/Workspaces/koopa-rs/tools/pm/pm -t R0009.…
 $ pm wake
-wake <time>: 5 lines · in work 2 · through, not pushed 1 · reviews waiting: none
+wake <time>: 5 lines · in work 3 · through, not pushed 1 · reviews waiting: none
 TAKEOVER                     <day>  a session became the PM in the place of R0001, which was at work; last act <time>. Was it you? If not, tell the user
 MACHINE                                   1: dispatcher proposes ~/.cobaltite/ec2/pool.sh up 32: 2 machines of 7 up; 3.5 spent + 3.2 still to come + 2.4 for this one = 9.1 of 45 USD; within the limits
 RETURNED  T0001-1 design     <day>  2 returns, nobody at it; was designer-a
-REPORT    2100-01-01.1 report <day>  yours: pm start 2100-01-01.1, then the text and pm submit
+REPORT    T0004-1 result     <day>  yours: pm start T0004-1, then the text and pm submit
 PAUSED    T0002              <day>  later; waits for T0001 (doing)
 $ pm history pm
 … older changes are left out
@@ -695,21 +695,21 @@ $ pm history pm
 76 <day> pm reopen T0001-1 (the pages changed): state: done → returned; round: 3 → 4; + entry Opened again: the pages changed
 77 <day> pm waive T0002 (docs only): + waiver claim_missing
 78 <day> pm set_state T0002: state: todo → doing; started: – → <day>
-79 <day> pm set_state T0002 (later): kind: order → finish; state: doing → blocked; + entry blocked: later
+79 <day> pm set_state T0002 (later): - after T0001; + waits_for T0001; state: doing → blocked; + entry blocked: later
 80 <day> pm set_fields T0002: small: 0 → 1
 81 <day> pm new_issue T0003: + item Small one; + issue; + item 调查; + task; + item 设计; + task; + item 实装; + task; + item 测试; + task; + section a
 82 <day> pm set_goal 2100-01-01: + item Sprint 2100-01-01; + sprint
 83 <day> pm choose_issue T0001 (both small): + sprint_issue
 84 <day> pm choose_issue T0003 (both small): + sprint_issue
 85 <day> pm unchoose_issue T0003 (too much): - sprint_issue
-86 <day> pm cancel_sprint 2100-01-01 (holiday (told to the PM: no work that day)): cause: – → rows were not compared with the pages; outcome: – → back; red: – → row 6 too; + item 报告; + task; + item 回顾; + task; + assignment; state: planned → ca…
-87 <day> pm new_issue T0004: + item Joined; + issue; + item 设计; + task; + item 实装; + task; + item 测试; + task; + section a
-93 <day> pm join T0004: joined_commit: – → abc1234
-94 <day> pm open_delivery B001: + item Delivery 1; + delivery; + item 集成用例; + task; + item 合并; + task; + item 集成测试; + task; + item 文档检查; + task; + item 推送; + task; + delivery_issue; T0004 deli…
-95 <day> pm take_out_of_delivery B001 (three_ways red): cause: – → a lock; outcome: – → taken_out; red: – → three_ways red; repeat: – → cargo test; T0004 delivery: B001 → –; T0004 joined_commit: abc1234 → –
-96 <day> pm join T0004: joined_commit: – → abc1235
-97 <day> pm add_to_delivery B001: cause: a lock → –; outcome: taken_out → –; red: three_ways red → –; repeat: cargo test → –; T0004 delivery: – → B001
-98 <day> pm give_up_delivery B001 (a new round): cause: – → a new round; outcome: – → taken_out; red: – → the delivery was given up; repeat: – → ; T0004 delivery: B001 → –; state: open → given_up; reason: – → …
+86 <day> pm cancel_sprint 2100-01-01 (holiday (told to the PM: no work that day)): cause: – → rows were not compared with the pages; outcome: – → back; red: – → row 6 too; state: planned → cancelled; + item Sprint 01-01 收尾; + issue; + item 报告;…
+87 <day> pm new_issue T0005: + item Joined; + issue; + item 设计; + task; + item 实装; + task; + item 测试; + task; + section a
+93 <day> pm join T0005: joined_commit: – → abc1234
+94 <day> pm open_delivery B001: + item Delivery 1; + delivery; + item 集成用例; + task; + item 合并; + task; + item 集成测试; + task; + item 文档检查; + task; + item 推送; + task; + contains T0005; T0005 deli…
+95 <day> pm take_out_of_delivery B001 (three_ways red): - contains T0005; T0005 delivery: B001 → –; T0005 joined_commit: abc1234 → –
+96 <day> pm join T0005: joined_commit: – → abc1235
+97 <day> pm add_to_delivery B001: + contains T0005; T0005 delivery: – → B001
+98 <day> pm give_up_delivery B001 (a new round): - contains T0005; T0005 delivery: B001 → –; state: open → given_up; reason: – → a new round
 99 <day> pm new_run : + run
 107 <day> pm hello  (in the place of R0001, which was at work; last act <time>): R0001 end_reason: – → a new run; R0001 ended: – → <day>; R0001 last_activity: – → <day>; + run
 … more of what ends with … : pm history pm --all
