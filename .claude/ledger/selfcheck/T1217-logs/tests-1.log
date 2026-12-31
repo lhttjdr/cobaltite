@@ -2188,3 +2188,13 @@ test the_guide_on_move_measured ... ok
 test table_and_cases ... ok
     Finished `dev` profile [optimized] target(s) in 0.25s
 test a_program_called_does_nothing_without_an_address_for_returning_hrlhlhdpf602 ... ok
+test address_cases has been running for over 60 seconds
+test call_cases has been running for over 60 seconds
+test linkage_part_cases has been running for over 60 seconds
+test mixed_dialects_cases has been running for over 60 seconds
+test name_letters_cases has been running for over 60 seconds
+test shared_storage_cases has been running for over 60 seconds
+test string_turn_cases has been running for over 60 seconds
+test the_guide_on_return_code_of_another_dialect has been running for over 60 seconds
+test the_guide_on_return_code_of_another_dialect ... ok
+test mixed_dialects_cases ... ok
