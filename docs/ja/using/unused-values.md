@@ -21,12 +21,31 @@
 | Micro Focus：プロパティの `GETTER` と `SETTER` の後の文 | 指摘なし | メソッドと同じく `DAT001`、`DAT003` |
 | Micro Focus：`SELF::N` | ほかで N を名指さなければ `lint` が `DAT010`（参照されない） | 指摘なし：N は参照されている |
 | Micro Focus：クラス C の中の `C::N`（[その STATIC の項目](methods.md#クラスの名前で指す項目)） | ほかで N を名指さなければ `lint` が `DAT010` | 指摘なし：N は参照されている |
+| Micro Focus：`WAIT T`（T はほかで名前が出ないスレッドポインターかイベントポインター） | `lint` は T に `DAT010`（参照されない）を知らせた | 何も知らせない：WAIT は T を読み取る |
+| `SET N TO LENGTH OF A`（A はほかで名前が出ない） | `lint` は A に `DAT010`（参照されない）を知らせた | 何も知らせない：A は名前が出ている。定義のない A は `A is not defined` と知らせる |
+| Micro Focus：`WAIT FOR TH RETURNING A STATUS N`（後で A と N を読まない） | `check` は何も知らせない。TH がほかで名前が出なければ `lint` は TH に `DAT010` | A と N に `DAT001`。TH に `DAT010` は出ない |
+| `SET LENGTH OF L TO N`、`ACCEPT ... CURSOR N` | N が値を得ないとき N に `DAT003` | 同じ。これらの文、`WAIT`、`CREATE`、`CATCH`、`SORT`、`MERGE` について新しく知らせる書き込みは、`CONSTANT` の項目でもプログラムを拒否しない |
 | `INITIALIZE G REPLACING NUMERIC DATA BY 5` | G の中のすべての項目が値を受け取るとみなした | その項類の項目だけ（HRLHLHPDF90B）：値を受け取らない他の項目には `DAT003` |
 | `FUNCTION LENGTH(X)` | X は使われたとみなした | `LENGTH OF X` と同じく長さだけを使う（HRLHLHPDF70O）：X の値がほかで使われなければ `DAT001`、この関数だけでは `DAT003` は出ない |
 | Micro Focus：`SPECIAL-NAMES` の `CURSOR IS` の項目で、プログラムのどの `ACCEPT` も `ACCEPT X` のように画面を使わない場合 | 指摘なし | 項目が値を得れば `DAT001`：この項目を使うのは画面からの `ACCEPT` だけ（HRLHLHPDF801） |
 | Micro Focus：画面からの `ACCEPT` で `UPDATE`、`SECURE`、`NO-ECHO` がないものの項目（`ACCEPT X AT 0101` など） | ほかで使われなければ `DAT001` | 指摘なし：この文は項目の内容を表示する。その前に、値のない X を使う別の文（`ADD 1 TO X` など）があれば、その文に `DAT002`（[例](#減る指摘画面からの-accept)） |
 | RM/COBOL：`CALL` の `GIVING` の後の項目 | ほかで使われなければ `DAT001` | 指摘なし：プログラムが項目をその値とともに受け取る |
 | Micro Focus：`CALL 'SUB' USING A RETURNING A` で、SUB の見出しに `RETURNING` がなく、SUB がパラメーターを使う場合 | 指摘のない版と、`DAT002` の版がある | `CALL` の前に A に値がなければ `DAT002` |
+| `ACCEPT A FROM B`（B は項目） | `B is given a value, but it is never used`（`DAT001`）で、正しくない | 指摘なし。ほかで B に値がなければ `B is used, but never given a value`（`DAT003`）。ただし GnuCOBOL は初期値がある |
+| `DISPLAY A UPON B`（B は項目、ACUCOBOL-GT のハンドルも含む） | 指摘なし | `ACCEPT` と同じく `DAT003` |
+| `ACCEPT ... ON EXCEPTION M` | ほかで M に値がなければ `DAT003` | 指摘なし。後で M を使わなければ `DAT001` |
+| `JSON PARSE D INTO G SUPPRESS X OF G` | G の残りが使われていれば X に `DAT001` | 指摘なし |
+| `DISPLAY` または `ACCEPT` ... `PIC` ... `DEPENDING ON N`（GnuCOBOL） | 名前を探さない：N を使わないので `MOVE` で N に `DAT001`。未定義の N は示さない | N は使用され値も与えられたものとする：`DAT001` なし。N を記述していなければ `check` が未定義と示す |
+| `DISPLAY` または `ACCEPT` ... `PIC` ... `LOCALE SIZE IS N`（GnuCOBOL、ILE、Hitachi、ISO 2002 以降） | N を使わないので `MOVE` で N に `DAT001`。ほかで値なく N を読めば `DAT003`（ILE、Hitachi、ISO 2002 以降。GnuCOBOL にはない）。未定義の N は示さない | N は使用され値も与えられたものとする：`DAT001` なし、ほかで N を読んでも `DAT003` なし。N を記述していなければ `check` が未定義と示す |
+| `ENTER "f" OF B USING A`（B は項目） | ほかで B を使わなければ `DAT001`（書き込みが B に値を与える） | ほかで B に値を与えず読みもしなければ指摘なし。B を読んで値がなければ `DAT003`（GnuCOBOL を除く）。前の `MOVE` は、B を読むものがなければ `DAT001` のまま |
+| `EXHIBIT A UPON B`、`REPLY A UPON B`（Hitachi）、`CALL "S" OF B`（Tandem）、`GENERATE N`、`CALL N "S"` または `ENTRY N "E1"`（呼び出し規約で `SPECIAL-NAMES` にない）、名前が項目のもの | 指摘なし：グラフは `any` で、使用かつ値ありと数える | 項目に値が与えられて読まれなければ `DAT001`、読まれて値がなければ `DAT003`（GnuCOBOL を除く） |
+| `CALL ... BY VALUE LENGTH OF (A)` | ほかで A に値がなければ `DAT003` | `LENGTH OF A` と同じく指摘なし |
+| `PERFORM Q-S (A N + 1)`、`PERFORM Q-S (FUNCTION UPPER-CASE(N))`、`ENTER ... USING FUNCTION UPPER-CASE(N)`：式または関数の中の N は読み取りとして扱う | 指摘なし：`any` を使用かつ値ありと数える | N に値がなければ、ほかの読み取りと同じく `DAT003`。単独の項目 A は変わらない |
+| `WAIT`、`RETRY`、`CATCH`、`CREATE`、`RESET`、同期項目の `OPEN`、`RECEIVE ... BEFORE TIME` とほかの新しいアクセス | 指摘なし：`any` を使用かつ値ありと数える | 新しい書き込みが読まれなければ `DAT001`、新しい読み取りに値がなければ `DAT003` |
+| `WAIT FOR N`（N をスレッドまたはイベントポインタとして読む） | 名前を照合しない：`check` は N に何も言わない | N はデータ項目：記述がなければ `N is not defined` |
+| Micro Focus：修飾名か添字付きのスレッドポインター・イベントポインターの `WAIT`（`WAIT T OF G`、`WAIT TT(1)`） | 構文解析できず、プログラムは拒否された | 構文解析でき、`run`、`compile`、`java` は未対応として拒否する（`not supported: WAIT T OF G`） |
+| `START ... INDICATORS ARE B`（ILE） | B に値がなければ `DAT003` | 指摘なし（`any`） |
+| `INVOKE ... ON EXCEPTION N`（Fujitsu、IBM）とスレッドの `START ... ON EXCEPTION N`（Micro Focus） | その前に句がなければ N に値がなければ `DAT003`。その前に `RETURNING` か `GIVING`（`INVOKE`）、または `RETURNING`、`IDENTIFIED`、`STATUS`（`START`）があれば、後で N を読まなければ `DAT001` | 指摘なし（`any`） |
 
 - Micro Focus：プログラム、メソッド、節、利用者関数が受け取る項目の隣の項目：指摘は残り、後に[語句](#指摘に付く語句プログラムに渡した記憶域)が付きます。
 - このような `CALL` の `RETURNING` の後の項目が値を得るのは、プログラムの終了時です（HRLHLHPDF804）。

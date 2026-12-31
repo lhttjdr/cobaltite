@@ -1,10 +1,10 @@
-# 图导出：控制流与数据流的 JSON lines（格式 28）
+# 图导出：控制流与数据流的 JSON lines（格式 29）
 
 `cobaltite analyze` 输出的 JSON lines：每个程序的控制流和数据流，供图数据库使用。
 
 相关：[ai-loop](../ai-loop.md) · [json](../../using/json.md) · [performance](../../execution/performance.md) · [文档目录](../../README.md#文档目录)
 
-状态：格式 28。旧格式的基础层会被拒绝，请用 `analyze -o` 重新写。大小与速度见[压缩与速度](speed.md#压缩与速度)。每一部分都有测试固定其输出（见[测试](speed.md#测试)）。
+状态：格式 29。旧格式的基础层会被拒绝，请用 `analyze -o` 重新写。大小与速度见[压缩与速度](speed.md#压缩与速度)。每一部分都有测试固定其输出（见[测试](speed.md#测试)）。
 
 `cobaltite analyze` 为项目里的每个程序输出语句级控制流图和数据流，并输出把程序连起来的调用、文件、表和 CICS 数据。输出是一张由带类型的顶点和带类型的边组成的图，每行一个 JSON 对象，供图数据库使用。它按 ArcadeDB 设计，底层用的是 ArcadeDB 的 Neo4j 导入器能读的格式。
 
@@ -635,6 +635,7 @@ MQI 的 CALL 按 MQI 调用显示：它的语句带 `mqi`，并 `CALLS` 一个 k
   - `use-global`：内含程序的输入输出语句，外层程序的 USE GLOBAL 过程可能处理它（HRLHLHPDFC0C）：没有到该过程的 `declarative` 边，也没有经过它的 `REACHES`；
   - `use-reporting`：会执行 USE BEFORE REPORTING 过程的 GENERATE 或 TERMINATE（HRLHLHRWRI11）：没有到该过程的边，也没有经过它的 `REACHES`；
   - `not-found`：被调程序不在项目里，或嵌套在别的程序中而此处不能引用其名字的 CALL；
+  - `form`：语句中某个名字的位置还没有人决定该语句对它做什么、文法跳过了一个词或一个数的文字，或 `WRITE FILE`、`REWRITE FILE` 的文件名看不出记录（方言有该短语时，GnuCOBOL 是其中之一）。语句已决定的部分照常导出 `USES`，该名字为 `any`；EXEC SQL、CICS 和 HTML 之内不报，它们各有自己的原因；Hitachi 的 `INVOKE ... USING A NAMED B` 没有 `form`：NAMED 被当作项的名字（`check` 会提示它没有定义），B 被当作又一个实参，传递方式与 A 相同。
   - `parameter`：CALL 把数据项传给名字没有定义、属于外层程序或属于被调程序但不是 01 或 77 层的形参，或用 RETURNING、GIVING 对应首部的数据项，而后者不是被调程序连接节的记录（属于被调程序的工作存储节或文件节，或不是 01 或 77 层）。被调程序工作存储节或文件节中第 01 或 77 层的形参是一份副本，有单向的 `PASSES`，没有 `parameter`。以下情况也有：CALL 带 RETURNING 或 GIVING 之后的项或数据项实参，而被调程序的首部是缺失的 COPY；以及 CALL 的 RETURNING 或 GIVING 之后的项不知道得到什么（见“程序之间的边”中的 `PASSES`）。不知道对该数据项做了什么，也没有 `PASSES`；
   - `user-function`：引用用户函数（Micro Focus 的 `FUNCTION-ID`）的语句：没有到该函数的边，也不说明函数如何改变它的实参；
   - `address`：把某项的 ADDRESS 设为不可知的地址的 SET，以 BY REFERENCE 传递某项的 ADDRESS OF 的 CALL 或 INVOKE，或给它地址的 EXEC CICS：此后用它的名字读写的是哪个项，图中没有（[数据流](#数据流)）。在 Pro\*COBOL 中还有使用 SQLDA 的语句，以及使用 REF、或描述符可能带 REF 而名称在数据项中的语句；Db2 和 OpenESQL 中是使用 SQLDA 的 OPEN、FETCH 和 EXECUTE；
@@ -663,6 +664,27 @@ MQI 的 CALL 按 MQI 调用显示：它的语句带 `mqi`，并 `CALLS` 一个 k
 ## 旧版本写出的图
 
 **旧格式的基础层会被拒绝，请用 `analyze -o` 重新写并重新导入。** 源程序中有下表所列内容时，同样的源程序得到不同的图（由 `apps/cobaltite-cli/tests/graph/cases` 和 `apps/cobaltite-cli/tests/graph_warnings.rs` 的用例测试）。
+
+`form` 一行和改变答案的各行是格式 29 新增的。
+
+格式 29 在 `unknown` 的词中增加了 `form`。索引器要用 `analyze -o` 写出新的基础层并重新加载；语句带有 `form` 时，其中的名字按不知道对它做了什么（`any`）处理。
+
+| 源程序中 | 旧的图 | 格式 29 的图 |
+| --- | --- | --- |
+| 没有答案的名字位置（`START ... INDICATORS`、INVOKE 与线程 START 的 ON EXCEPTION、Hitachi 的 REPLY A、PIC ... DEPENDING ON 与 LOCALE SIZE、ACCEPT ... FROM WINDOW、Hitachi 的 SET FIELD 与 SET ... WITH、SERVICE RELOAD、DISPLAY MESSAGE BOX、表上用 USING 的 SORT、未被替换的副本参数后面的名字、ACCEPT 各 FROM 格式后的 ON EXCEPTION、DISPLAY 的 CURSOR、PROMPT、BEFORE TIME、TIME-OUT 和 FIRST FIELD、START 的 STARTING、ROLLING 和 TERMINAL），以及文法跳过的文字 | `any`，或不说明 | 语句的 `unknown` 中有 `form`；该名字为 `any` |
+| `ACCEPT A FROM B`，B 是数据项 | `write` | `read` |
+| `DISPLAY A UPON B`，B 是数据项 | `any` | `read` |
+| `ACCEPT ... ON EXCEPTION M` | `read` | `write` |
+| `ACCEPT ... CURSOR M` | `read` | `update` |
+| `SET N TO LENGTH OF A` | 没有 A 的 `USES` | A 为 `length` |
+| `JSON PARSE ... SUPPRESS X` | `write` | 没有 X 的 `USES`；组仍保留写，之前的 MOVE 到达后面的读 |
+| `ENTER "f" OF B`、`CALL N "S"`、`ENTRY N "E1"`、`CALL "S" OF B`、`EXHIBIT A UPON B`、`REPLY A UPON B`、`GENERATE N` | `write` 或 `any` | 该名字没有 `USES` |
+| 对带 DYNAMIC LENGTH 的数据项执行 `SET LENGTH OF ...` 和 `SET SIZE OF ... TO` | `read` 或 `length`，以及 `write` | `update` |
+| `CALL ... BY VALUE LENGTH OF (A)` | `read` | `length` |
+| 方言有该短语时（GnuCOBOL 是其中之一）的 `WRITE FILE F FROM A` 和 `REWRITE FILE F FROM A` | `r:A`，不说明 | `unknown` 中有 `form`：找不到该文件的记录；`r:A` |
+| `PERFORM Q-S (N + 1)`，以及作为 PERFORM 和 ENTER 实参的 `FUNCTION UPPER-CASE(A)` 中的 A | `any` | `read` |
+| `RECEIVE ... BEFORE TIME N`（ACUCOBOL-GT） | `any` | `read` |
+| `WAIT ... STATUS N`（ACUCOBOL-GT） | `any` | `write` |
 
 关于程序返回什么的三行、数据项中的名字一行和数据项调用几行是格式 28 新增的，`parameter` 一行是格式 27 新增的，`CASE` 一行是格式 26 新增的，其余是格式 25 新增的。
 
@@ -707,7 +729,7 @@ NonStop COBOL 和 1985 年的标准没有 GOBACK：对它们，关于 GOBACK 的
 
 旧图中的值取自代替的规则，而不是源方言。`dialect = "ibm"`、`rules = ["MF"]` 时源是 Micro Focus（未设 `syntax` 时语法也由规则给出）；`syntax = "IBM"`、`rules = ["MF"]` 时源是 IBM 而由 Micro Focus 的规则代替：旧图取 Micro Focus 的行，格式 28 的图给出从程序到 CALL 的一个 `PASSES`、带该短语的 CALL 与不带的首部给出 `parameter`、`CALL "SUB" GIVING R` 为 Q 到 R、`GIVING Q` 单独为 CAL002 状态 0、没有 `next-call`、GOBACK 不读 RETURN-CODE。以 IBM 规则代替 ACUCOBOL-GT 或 NonStop COBOL 时旧图取 IBM 的行，格式 28 的图给出没有 `PASSES` 而有 `parameter`、CAL002 状态 0、`CALL "SUB" GIVING R` 时 `check` 什么都不说明、状态 0，图中给出 `parameter`，没有 `next-call`、任何首部的 GOBACK 都读 RETURN-CODE。ISO:2002、ISO:2014、ISO:2023 以 IBM 的规则读取（一个 `PASSES`、CAL002 状态 0、`GIVING Q` 单独的 GOBACK 不读、没有 next-call）；旧图中 `GIVING Q` 单独的 GOBACK 对 GnuCOBOL 读取，对 1985 年的标准不读；现在两者都读。源程序是 Micro Focus、规则是另一种方言且 `syntax = "MF"` 时旧图取规则的线；格式 28 的图有 Storage 而没有 `returning`，所以结果项给出 `parameter`，`GIVING Q` 单独给出 CAL002 状态 0，`CALL "SUB" GIVING R` 给出 `parameter` 且 `check` 状态 0，带 RETURNING 的首部没有 next-call，`GIVING Q` 单独的 GOBACK 不读 RETURN-CODE。
 
-结果得到更正时，格式号不变（[单元](units.md#单元键与清单)）。所以两个格式 28 的图也可能不同，取决于写出它们的 Cobaltite 版本；每个单元的键含有该版本，因此上层会包含有变化的单元。
+结果得到更正时，格式号不变（[单元](units.md#单元键与清单)）。所以两个格式 29 的图也可能不同，取决于写出它们的 Cobaltite 版本；每个单元的键含有该版本，因此上层会包含有变化的单元。
 
 | 源程序中 | 旧版 Cobaltite | 现在 |
 | --- | --- | --- |

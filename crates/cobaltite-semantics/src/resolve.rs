@@ -200,10 +200,13 @@ impl Resolver<'_> {
                 // Definitions, clauses handled when building the model, and
                 // what does not have names we could resolve.
                 "selectClause" | "levelNumber" | "entryName" | "redefinesClause"
-                | "renamesClause" | "indexedBy" | "pictureClause" | "usageClause" | "typeNameTypeClause"
+                | "renamesClause" | "indexedBy" | "usageClause" | "typeNameTypeClause"
                 | "sameAsClause" | "constantEntry" | "communicationDescriptionEntry" | "sectionName"
                 | "paragraphName" | "functionName" | "copyStatement" | "replaceStatement" | "directive"
                 | "execTextDataStatement" | "cicsValue" | "unknown" | "water" => continue,
+                // A picture clause of the data division names nothing; one in ACCEPT or DISPLAY has the
+                // name after DEPENDING ON or LOCALE SIZE IS (design/reads.md).
+                "pictureClause" if node.ancestor("statement").is_none() => continue,
 
                 "execSQLStatement" | "execCICSStatement" | "execHTMLStatement" => {
                     for n in embedded::names(&c, self.pro_cobol, false) {
@@ -403,12 +406,12 @@ impl Resolver<'_> {
                     }
                     continue;
                 }
-                // SET ... TO name
-                "name" if is("to") && node.parent().is_some_and(|p| p.is_node_named("setStatement")) => {
+                // SET ... TO name. An `integer` in it, as LENGTH OF A, is walked for the names it has.
+                "name" if !c.has_child("integer") && is("to") && node.parent().is_some_and(|p| p.is_node_named("setStatement")) => {
                     self.data(&c, &[], None);
                     continue;
                 }
-                "name" if is("classType") => {
+                "name" if !c.has_child("integer") && is("classType") => {
                     self.data(&c, &[], None);
                     continue;
                 }

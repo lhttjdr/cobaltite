@@ -21,12 +21,31 @@
 | Micro Focus：属性的 `GETTER` 和 `SETTER` 之后的语句 | 没有提示 | 与方法中相同，有 `DAT001` 和 `DAT003` |
 | Micro Focus：`SELF::N` | 别处都不提到 N 时，`lint` 给出 `DAT010`（从未引用） | 没有提示：N 已被引用 |
 | Micro Focus：类 C 中的 `C::N`（[其 STATIC 项](methods.md#用类名指明的数据项)） | 别处都不提到 N 时，`lint` 给出 `DAT010` | 没有提示：N 已被引用 |
+| Micro Focus：`WAIT T`，T 是没有别处提到的线程指针或事件指针 | `lint` 对 T 报告 `DAT010`（从未被引用） | 不再报告：WAIT 读取 T |
+| `SET N TO LENGTH OF A`，A 没有别处提到 | `lint` 对 A 报告 `DAT010`（从未被引用） | 不再报告：A 被提到；没有定义的 A 报告为 `A is not defined` |
+| Micro Focus：`WAIT FOR TH RETURNING A STATUS N`，之后不读 A 和 N | `check` 不报告；没有别处提到 TH 时，`lint` 对 TH 报告 `DAT010` | 对 A 和 N 报告 `DAT001`；对 TH 不再报告 `DAT010` |
+| `SET LENGTH OF L TO N`；`ACCEPT ... CURSOR N` | N 没有得到值时，对 N 报告 `DAT003` | 相同。这些语句、`WAIT`、`CREATE`、`CATCH` 以及 `SORT`、`MERGE` 新告知的写入不会使任何程序被拒绝，`CONSTANT` 数据项也一样 |
 | `INITIALIZE G REPLACING NUMERIC DATA BY 5` | G 中的所有项都算已赋值 | 只有该类别的项算（HRLHLHPDF90B）：从未赋值的其他项有 `DAT003` |
 | `FUNCTION LENGTH(X)` | X 算被使用 | 只用到长度（HRLHLHPDF70O），与 `LENGTH OF X` 相同：X 的值别处都不使用时为 `DAT001`，仅因该函数不会有 `DAT003` |
 | Micro Focus：`SPECIAL-NAMES` 中 `CURSOR IS` 的项，而程序的每个 `ACCEPT` 都不使用屏幕，如 `ACCEPT X` | 没有提示 | 该项得到值时为 `DAT001`：只有从屏幕输入的 `ACCEPT` 使用它（HRLHLHPDF801） |
 | Micro Focus：从屏幕输入而没有 `UPDATE`、`SECURE` 和 `NO-ECHO` 的 `ACCEPT` 的项，如 `ACCEPT X AT 0101` | 别处都不使用它时为 `DAT001` | 没有提示：该语句会显示项中的内容。在它之前有别的语句在 X 没有值时使用 X（如 `ADD 1 TO X`）时，对那条语句为 `DAT002`（[示例](#减少的提示从屏幕输入的-accept)） |
 | RM/COBOL：`CALL` 的 `GIVING` 之后的项 | 别处都不使用它时为 `DAT001` | 没有提示：程序得到该项及其值 |
 | Micro Focus：`CALL 'SUB' USING A RETURNING A`，SUB 的程序头中没有 `RETURNING`，并且使用了它的形参 | 部分版本没有提示，其他版本为 `DAT002` | A 在 `CALL` 之前没有值时为 `DAT002` |
+| `ACCEPT A FROM B`，B 是数据项 | `B is given a value, but it is never used`（`DAT001`），并不正确 | 没有提示；别处都不给 B 赋值时为 `B is used, but never given a value`（`DAT003`），GnuCOBOL 除外，它有初值 |
+| `DISPLAY A UPON B`，B 是数据项，也可以是 ACUCOBOL-GT 的句柄 | 没有提示 | 与 `ACCEPT` 相同，为 `DAT003` |
+| `ACCEPT ... ON EXCEPTION M` | 别处都不给 M 赋值时为 `DAT003` | 没有提示；之后不使用 M 时为 `DAT001` |
+| `JSON PARSE D INTO G SUPPRESS X OF G` | G 的其余部分被使用时，X 为 `DAT001` | 没有提示 |
+| `DISPLAY` 或 `ACCEPT` ... `PIC` ... `DEPENDING ON N`（GnuCOBOL） | 不查找该名字：N 没有使用，所以 `MOVE` 到 N 为 `DAT001`；未定义的 N 不提示 | N 算作已使用并已赋值：没有 `DAT001`；N 没有描述时 `check` 提示 N 未定义 |
+| `DISPLAY` 或 `ACCEPT` ... `PIC` ... `LOCALE SIZE IS N`（GnuCOBOL、ILE、Hitachi、ISO 2002 及以后） | N 没有使用，所以 `MOVE` 到 N 为 `DAT001`；别处无值读取 N 时为 `DAT003`（ILE、Hitachi、ISO 2002 及以后；GnuCOBOL 没有）；未定义的 N 不提示 | N 算作已使用并已赋值：没有 `DAT001`，别处读取 N 也没有 `DAT003`；N 没有描述时 `check` 提示 N 未定义 |
+| `ENTER "f" OF B USING A`，B 是数据项 | 别处都不使用 B 时为 `DAT001`（写入给 B 赋值） | 别处都不给 B 赋值也不读 B 时没有提示；B 被读取而没有值时为 `DAT003`（GnuCOBOL 除外）。之前的 `MOVE` 在没有人读 B 时仍有 `DAT001` |
+| `EXHIBIT A UPON B`；`REPLY A UPON B`（Hitachi）；`CALL "S" OF B`（Tandem）；`GENERATE N`；`CALL N "S"` 或 `ENTRY N "E1"`（调用约定，不在 `SPECIAL-NAMES` 中），名字是数据项 | 没有提示：图中为 `any`，算作使用和赋值 | 项被赋值而从未读取时为 `DAT001`；被读取而从未赋值时为 `DAT003`（GnuCOBOL 除外） |
+| `CALL ... BY VALUE LENGTH OF (A)` | 别处都不给 A 赋值时为 `DAT003` | 没有提示，与 `LENGTH OF A` 相同 |
+| `PERFORM Q-S (A N + 1)`；`PERFORM Q-S (FUNCTION UPPER-CASE(N))` 和 `ENTER ... USING FUNCTION UPPER-CASE(N)`：表达式或函数中的 N，按读取计 | 没有提示：`any` 算作使用和赋值 | 如果 N 没有值，则报 `DAT003`，与其他读取相同；单独的项 A 不变 |
+| `WAIT`、`RETRY`、`CATCH`、`CREATE`、`RESET`、同步项的 `OPEN`、`RECEIVE ... BEFORE TIME` 以及其他新的访问 | 没有提示：`any` 算作使用和赋值 | 新的写入未被读取时为 `DAT001`；新的读取得不到值时为 `DAT003` |
+| `WAIT FOR N`（N 读作线程或事件指针） | 不查找该名字：`check` 对 N 没有提示 | N 是数据项：未描述时报告 `N is not defined` |
+| Micro Focus：对带限定或下标的线程指针、事件指针执行 `WAIT`（`WAIT T OF G`、`WAIT TT(1)`） | 程序因无法解析而被拒绝 | 能解析；`run`、`compile` 和 `java` 以尚不支持拒绝（`not supported: WAIT T OF G`） |
+| `START ... INDICATORS ARE B`（ILE） | B 得不到值时为 `DAT003` | 没有提示（`any`） |
+| `INVOKE ... ON EXCEPTION N`（Fujitsu、IBM）和线程的 `START ... ON EXCEPTION N`（Micro Focus） | 之前没有短语时：N 得不到值时为 `DAT003`；之前有 `RETURNING` 或 `GIVING`（`INVOKE`），或 `RETURNING`、`IDENTIFIED`、`STATUS`（`START`）时：之后不读 N 为 `DAT001` | 没有提示（`any`） |
 
 - Micro Focus：程序、方法、节或用户函数得到某一项时，它旁边的项：提示仍在，后面有[附加说明](#提示中的附加说明传给程序的存储)。
 - 这种 `CALL` 的 `RETURNING` 之后的项，要到程序结束时才得到值（HRLHLHPDF804）。

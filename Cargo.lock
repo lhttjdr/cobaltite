@@ -892,6 +892,7 @@ dependencies = [
  "cobaltite-cobol",
  "cobaltite-core",
  "cobaltite-grammars",
+ "cobaltite-kg",
  "cobaltite-parser",
  "cobaltite-rules",
 ]

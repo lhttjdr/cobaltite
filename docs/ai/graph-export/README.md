@@ -1,10 +1,10 @@
-# Graph export: control flow and data flow as JSON lines (format 28)
+# Graph export: control flow and data flow as JSON lines (format 29)
 
 The JSON lines that `cobaltite analyze` writes: control flow and data flow of each program, for a graph database.
 
 Related: [ai-loop](../ai-loop.md) · [json](../../using/json.md) · [performance](../../execution/performance.md) · [all docs](../../README.md)
 
-Status: format 28. A base layer of an older format is refused: write a new one with `analyze -o`. Size and speed:
+Status: format 29. A base layer of an older format is refused: write a new one with `analyze -o`. Size and speed:
 [Compression and speed](speed.md#compression-and-speed). Each part is fixed by a test which pins its output (see
 [Tests](speed.md#tests)).
 
@@ -1038,6 +1038,7 @@ What the analysis cannot know is said so, never guessed.
   - `use-reporting`: a GENERATE or TERMINATE that performs a USE BEFORE REPORTING procedure (HRLHLHRWRI11): it has no edge to it, and no
     `REACHES` goes through it;
   - `not-found`: a CALL whose program is not in the project, or is contained in another one where this CALL cannot name it;
+  - `form`: a place of a name in a statement for which nobody has decided what the statement does with it, text which the grammar skipped with a word or a number, or `WRITE FILE` and `REWRITE FILE` whose record the name of the file does not tell, where the dialect has the phrase (GnuCOBOL among them). The `USES` of what the statement does decide are there, and the name has `any`; not inside of EXEC SQL, CICS and HTML, whose reasons are their own; `INVOKE ... USING A NAMED B` of Hitachi has no `form`: NAMED is taken for the name of an item, which `check` says is not defined, and B for one more argument, passed as A is.
   - `parameter`: a CALL that passes an item to a parameter which is a name not defined, an item of a program around it, or an item of the program called which is not of level 01 or 77, or has an item after
     RETURNING or GIVING for that of the header which is no record of the LINKAGE SECTION of the program called (an item of its WORKING-STORAGE
     or FILE SECTION, or one which is not of level 01 or 77). A formal parameter of level 01 or 77 in the WORKING-STORAGE or FILE SECTION is a copy and has `PASSES` one way, no `parameter`. Also a CALL with an item after RETURNING or GIVING or an item as argument of
@@ -1094,6 +1095,27 @@ What the analysis cannot know is said so, never guessed.
 
 **A base layer of an older format is refused, so write a new one with `analyze -o` and load it anew.** The same sources give another graph where they have what this table names (tested by the cases of `apps/cobaltite-cli/tests/graph/cases` and `apps/cobaltite-cli/tests/graph_warnings.rs`).
 
+The rows on `form` and the answers which changed are new with format 29.
+
+Format 29 adds `form` to the words of `unknown`. An indexer writes a new base layer with `analyze -o`, loads it anew, and takes a name in a statement with `form` as one of which it is not known what is done with it (`any`).
+
+| In the source | Older graph | Graph of format 29 |
+| --- | --- | --- |
+| a place of a name without an answer (`START ... INDICATORS`, ON EXCEPTION of INVOKE and of START of a thread, REPLY A of Hitachi, PIC ... DEPENDING ON and LOCALE SIZE, ACCEPT ... FROM WINDOW, SET FIELD and SET ... WITH of Hitachi, SERVICE RELOAD, DISPLAY MESSAGE BOX, SORT of a table with USING, a name behind a parameter of a copybook which was not replaced, ON EXCEPTION behind the FROM forms of ACCEPT, CURSOR, PROMPT, BEFORE TIME, TIME-OUT and FIRST FIELD of DISPLAY, STARTING, ROLLING and TERMINAL of START), and text the grammar skips | `any`, or nothing told | `form` in `unknown` of the statement; `any` for the name |
+| `ACCEPT A FROM B` with B an item | `write` | `read` |
+| `DISPLAY A UPON B` with B an item | `any` | `read` |
+| `ACCEPT ... ON EXCEPTION M` | `read` | `write` |
+| `ACCEPT ... CURSOR M` | `read` | `update` |
+| `SET N TO LENGTH OF A` | no `USES` of A | `length` of A |
+| `JSON PARSE ... SUPPRESS X` | `write` | no `USES` of X; the group keeps its write, and a MOVE before reaches a read behind |
+| `ENTER "f" OF B`, `CALL N "S"`, `ENTRY N "E1"`, `CALL "S" OF B`, `EXHIBIT A UPON B`, `REPLY A UPON B`, `GENERATE N` | `write` or `any` | no `USES` of the name |
+| `SET LENGTH OF ...` and `SET SIZE OF ... TO` on an item with DYNAMIC LENGTH | `read` or `length`, and `write` | `update` |
+| `CALL ... BY VALUE LENGTH OF (A)` | `read` | `length` |
+| `WRITE FILE F FROM A` and `REWRITE FILE F FROM A` where the dialect has the phrase (GnuCOBOL among them) | `r:A` and nothing told | `form` in `unknown`: the record of the file is not found; `r:A` |
+| `PERFORM Q-S (N + 1)`, and A in `FUNCTION UPPER-CASE(A)` as an argument of PERFORM and ENTER | `any` | `read` |
+| `RECEIVE ... BEFORE TIME N` (ACUCOBOL-GT) | `any` | `read` |
+| `WAIT ... STATUS N` (ACUCOBOL-GT) | `any` | `write` |
+
 The three rows on what a program gives back, the row on a name in an item and the rows on calls by an item are new with format 28, the one on `parameter` with format 27, the one on `CASE` with format 26, the others with format 25.
 
 | In the source | Older graph | Graph of format 28 |
@@ -1137,7 +1159,7 @@ NonStop COBOL and the standard of 1985 have no GOBACK: for them the lines on it 
 
 The older graph read the values of the rules standing in, not those of the source. With `dialect = "ibm"` and `rules = ["MF"]` the source is Micro Focus (the rules give the syntax when `syntax` is not set); with `syntax = "IBM"` and `rules = ["MF"]` the source is IBM and the rules of Micro Focus stand in, so the older graph took the MF line and the graph of format 28 gives one `PASSES` from the program to the CALL, `parameter` for a CALL with the phrase and a header without it, Q to R for `CALL "SUB" GIVING R`, CAL002 status 0 for `GIVING Q` alone, no `next-call`, and no read of RETURN-CODE at GOBACK. With the rules of IBM standing in for ACUCOBOL-GT or NonStop COBOL the older graph took the IBM line and the graph of format 28 gives none with `parameter` for both sides, CAL002 status 0, check says nothing, status 0, and `parameter` for `CALL "SUB" GIVING R`, no `next-call`, and a read of RETURN-CODE at GOBACK with every header. ISO:2002, ISO:2014 and ISO:2023 are read with the rules of IBM (one `PASSES`, CAL002 status 0, no read at GOBACK for `GIVING Q` alone, no next-call); in the older graph `GIVING Q` alone at GOBACK was read for GnuCOBOL and was not read for the standard of 1985; now both read it. A Micro Focus source with the rules of another dialect and `syntax = "MF"` took the rules' line in the older graph; the graph of format 28 has Storage but no `returning`, so result items give `parameter`, `GIVING Q` alone gives CAL002 status 0, `CALL "SUB" GIVING R` gives `parameter` with check status 0, a header with RETURNING has no next-call, and GOBACK with `GIVING Q` alone reads no RETURN-CODE.
 
-The number of the format does not rise when a result is corrected ([Units](units.md#units-keys-and-the-manifest)). So two graphs of format 28 can differ too, by the version of Cobaltite which wrote them; the key of each unit has that version, so an upper layer has the changed units.
+The number of the format does not rise when a result is corrected ([Units](units.md#units-keys-and-the-manifest)). So two graphs of format 29 can differ too, by the version of Cobaltite which wrote them; the key of each unit has that version, so an upper layer has the changed units.
 
 | In the source | Older version of Cobaltite | Now |
 | --- | --- | --- |
