@@ -328,21 +328,6 @@ fn leading_sets(node: &Rc<Tree>, stopped: &mut bool, dollar: &mut Option<TokenRe
     }
 }
 
-/// The directives and options which tell how a source is read, without hyphens: one which is refused leaves the text as it was. Those for the
-/// preprocessors, the format, the characters, the reserved words and the copybooks.
-const OF_READING: [&str; 21] = [
-    "PREPROCESS", "P", "SOURCEFORMAT", "SRCFORMAT", "SOURCEENCODING", "DIALECT", "WORD", "WD", "EXIT", "EX", "BASIS", "LIBRARIAN", "PANVALET", "COPYPATH", "FOLDCOPYNAME", "CURRENCYSIGN", "CURRENCY",
-    "CURR", "USE", "DIRECTIVES", "DIR",
-];
-
-/// Whether what is refused with these words ([`OptionsSoFar::refused`]) is a directive of [`OF_READING`], or a file or line of directives which
-/// was not read, so that it can have one.
-pub(crate) fn is_of_reading(why: &str) -> bool {
-    let named = ["not supported: the option ", "not supported: the directive "].iter().find_map(|start| why.strip_prefix(start));
-    let name = |rest: &str| rest.chars().take_while(|c| c.is_ascii_alphanumeric() || *c == '-').filter(|c| *c != '-').collect::<String>().to_uppercase();
-    named.is_some_and(|rest| OF_READING.contains(&&*name(rest))) || why.contains("the file of directives ") || why.starts_with("not understood as options: ")
-}
-
 /// [MF] The statements of a program, and of those in it, compiled with SPZERO, by the address of their node: SPZERO is
 /// "$SET: Any" with Phase Both, so it counts for the code of each statement after the `$SET` which sets it, up to one
 /// which sets it off (HRCDRHCDIR64; the legend of cyadir of Object COBOL 4.1). `on`: before the program; `changes`: the

@@ -20,28 +20,13 @@ pub struct Tree {
     children: Cell<Vec<Rc<Tree>>>,
     /// A `Cell`, not a `RefCell`: see [`Tree::parent`].
     parent: Cell<Weak<Tree>>,
-    /// Beside `is_applied`, `not_done` and `access`, in one word.
+    /// Beside `is_applied`, `is_reported` and `access`, in one word.
     child_index: Cell<i32>,
     is_applied: Cell<bool>,
-    not_done: Cell<NotDone>,
+    is_reported: Cell<bool>,
     noted: OnceCell<Box<Noted>>,
     access: Cell<Option<Access>>,
 }
-
-/// Where the reading of a source left a step undone at a token, so that the program can have other text (design/program-structure.md,
-/// "Text skipped in a data entry").
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum NotDone {
-    #[default]
-    Nothing,
-    /// The text of the line is not known, such as a character across the end of an area.
-    OfLine,
-    /// What follows can be other text too, such as the branches of a condition without a value.
-    FromHere,
-}
-
-/// Lines with a step which was not done: the file as its tokens have it, and the number.
-pub type LinesNotDone = Vec<(Option<String>, i32, NotDone)>;
 
 /// What the preprocessor notes of a statement which it did.
 #[derive(Default)]
@@ -77,7 +62,7 @@ impl Tree {
             parent: Cell::new(Weak::new()),
             child_index: Cell::new(-1),
             is_applied: Cell::new(false),
-            not_done: Cell::new(NotDone::Nothing),
+            is_reported: Cell::new(false),
             noted: OnceCell::new(),
             access: Cell::new(None),
         })
@@ -89,13 +74,13 @@ impl Tree {
         self.is_applied.set(true);
     }
 
-    /// See [`NotDone`]: of a token.
-    pub fn set_not_done(&self, what: NotDone) {
-        self.not_done.set(what);
+    /// Notes whether the reading of the source reported something at this token ([`crate::data::Report`]).
+    pub fn set_reported(&self, is: bool) {
+        self.is_reported.set(is);
     }
 
-    pub fn not_done(&self) -> NotDone {
-        self.not_done.get()
+    pub fn is_reported(&self) -> bool {
+        self.is_reported.get()
     }
 
     /// Whether the preprocessor did what this statement says. Not if a copybook is
@@ -133,7 +118,7 @@ impl Tree {
     pub fn copied(&self) -> Rc<Tree> {
         let made = Tree::new(self.data.clone());
         made.is_applied.set(self.is_applied.get());
-        made.not_done.set(self.not_done.get());
+        made.is_reported.set(self.is_reported.get());
         made.access.set(self.access.get());
         if let Some(file) = self.copybook() {
             made.set_copybook(file);

@@ -11,12 +11,12 @@ use cobaltite_cobol::{CobolProject, CopybookPaths, ParserKind, SourceFormat, Sta
 use cobaltite_core::grammar::Grammars;
 use cobaltite_core::parse::{Kept, Parse};
 use cobaltite_core::targets::{Target, TokenTracker};
-use cobaltite_core::data::DialectUse;
+use cobaltite_core::data::{DialectUse, Report};
 use cobaltite_core::trees::{Tree, TreeBuilder};
 use cobaltite_core::{Data, Position, Tag, TokenRef};
 use cobaltite_grammars::dialects::{CodeTarget, Dialect};
 
-use crate::preprocessing::{note_what_was_not_done, statements_not_read, BasisFindings, CopyInclude, OldCopy, Problem, ProblemPlace, Replace, SqlInclude};
+use crate::preprocessing::{statements_not_read, BasisFindings, CopyInclude, OldCopy, Problem, ProblemPlace, Replace, Reported, SqlInclude};
 use crate::tokens::{cobol_tokens_with_codes, columns_for, Reading};
 use cobaltite_core::sources::{LineSplitter, SourceBytes};
 use cobaltite_core::util::ReadBytes;
@@ -692,7 +692,7 @@ impl CobolParser {
         }
         // Lines of which it is not known what they are, or in which area their text is
         // (`ProgramArea::problems`): a program with them is not executed.
-        let mut unclear: Vec<String> =
+        let mut unclear: Vec<Report> =
             parse.source_mut().find_source::<SourceCharacters>().map(|a| a.problems().to_vec()).unwrap_or_default();
         // With the message of Pro*COBOL instead where it refuses the same line.
         let refused = parse.source_mut().find_source::<CompilerDirectives>().map(|d| d.precompiler_refused_lines().to_vec()).unwrap_or_default();
@@ -717,25 +717,25 @@ impl CobolParser {
             unclear.extend(not_read.or(taken.map(|(t, over)| match over {
                 Over::ProgramByCopybook => said_of_block(&format!("EXEC SQL, of which a REPLACE statement of a copybook of COPY changes text at {}", t.start()), true),
                 Over::Copybook | Over::Program => said_of_block(&format!("EXEC SQL, of which REPLACE changes text in a copybook of COPY at {}", t.start()), false),
-            })));
+            })).map(Report::from));
             // REPLACE over the text of the program: whether Pro*COBOL does it is told nowhere.
             if let Some((t, _)) = replaced.iter().find(|(_, over)| *over == Over::Program) {
                 let place = format!("REPLACE of text in EXEC SQL, at {}", t.start());
                 match registry().decide("USR013", &Policy::all(dialect.level_of_condition_point("USR013"))) {
-                    Decision::Refuse(r) => unclear.push(format!("not supported: {}", r.with(&place))),
+                    Decision::Refuse(r) => unclear.push(Report::at(t.start(), format!("not supported: {}", r.with(&place)))),
                     Decision::Accept { notice, .. } => parse.messages().warn(Some(t.clone()), format!("{place}: {}", notice.text)),
                 }
             }
         }
         if self.dialect.is_some_and(|d| d.db2) {
             let tree = parse.target::<TreeBuilder>().and_then(|t| t.tree());
-            unclear.extend(tree.and_then(|t| copy_in_blocks_of_db2(&t)));
+            unclear.extend(tree.and_then(|t| copy_in_blocks_of_db2(&t)).map(Report::from));
         }
         // COPY in an entry with OLDCOPY, where it is not known what becomes of the entry.
         unclear.extend(parse.source_mut().find_source::<OldCopy>().map(|o| o.refused().to_vec()).unwrap_or_default());
         // EXEC SQL in a copybook of COPY, which Pro*COBOL does not read. When executing, it is among what `precompiler_problems` tells.
         if !self.executing {
-            unclear.extend(parse.source_mut().find_source::<CompilerDirectives>().map(|d| d.precompiler_problems_of("copybook")).unwrap_or_default());
+            unclear.extend(parse.source_mut().find_source::<CompilerDirectives>().map(|d| d.precompiler_problems_of("copybook")).unwrap_or_default().into_iter().map(Report::from));
         }
         // COPY and REPLACE which stayed in the program.
         if self.project.is_preprocessing(file) {
@@ -754,13 +754,13 @@ impl CobolParser {
                     // A COPY which is told stops the program as something which is missing.
                     (true, false) => {}
                     (true, true) if !self.executing => {}
-                    (true, true) => unclear.push(format!("not supported: {text}, at {start}, is not done, for the reason which is told for it")),
+                    (true, true) => unclear.push(Report::at(&start, format!("not supported: {text}, at {start}, is not done, for the reason which is told for it"))),
                     (false, _) => {
                         let why = match self.dialect.is_some_and(|d| d.has_one_replacing()) {
                             true => "the text which COPY REPLACING or REPLACE makes must have no COPY and no REPLACE statement (HRLHLHCOMP02, HRLHLHCOMP03)",
                             false => "it is in text which COPY REPLACING or REPLACE makes, or in another place where it is not looked for",
                         };
-                        unclear.push(format!("not supported: {text}, at {start}, is not done: {why}"));
+                        unclear.push(Report::at(&start, format!("not supported: {text}, at {start}, is not done: {why}")));
                     }
                 }
             }
@@ -775,12 +775,16 @@ impl CobolParser {
         }
         // Copybooks in an encoding of their own with characters other than ASCII in program text.
         if let Some(own) = parse.source_mut().find_source::<crate::bad_bytes::BadByteTokens>() {
-            unclear.extend(own.in_own_encoding().into_iter().map(|(_, text)| text));
+            unclear.extend(own.in_own_encoding().into_iter().map(|(t, text)| Report::at(t.start(), text)));
         }
+        // What is told without a token, with its line.
+        let mut reported = Reported::default();
         for told in parse.source_mut().find_source::<CompilerDirectives>().map(|d| d.conditions_told().to_vec()).unwrap_or_default() {
-            parse.messages().warn(None, told);
+            reported.saw(&told);
+            parse.messages().warn(None, told.text);
         }
-        for problem in unclear {
+        for Report { text: problem, line } in unclear {
+            reported.saw(&Report { text: problem.clone(), line });
             if self.executing {
                 accepts = false;
                 parse.messages().error(None, problem);
@@ -809,6 +813,7 @@ impl CobolParser {
             let seen = parse.source_mut().find_source::<crate::bad_bytes::BadByteTokens>().map(|s| s.seen().to_vec()).unwrap_or_default();
             let tree = parse.target::<TreeBuilder>().and_then(|t| t.tree());
             for told in crate::bad_bytes::sorted(bad_bytes, &seen, tree.as_ref()) {
+                reported.saw_bytes(&told.text);
                 if self.executing && !told.in_comment {
                     accepts = false;
                     parse.messages().error(told.token, told.text);
@@ -910,7 +915,9 @@ impl CobolParser {
         let reads = parse.reads();
         let tree = parse.target::<TreeBuilder>().and_then(|t| t.tree());
         if let Some(tree) = &tree {
-            note_what_was_not_done(parse.source_mut(), tree);
+            let not_done = parse.source_mut().find_source::<CompilerDirectives>().map(|d| d.conditions_not_done().to_vec()).unwrap_or_default();
+            let messages = parse.messages();
+            reported.note(tree, messages.errors.iter().chain(&messages.warnings), &preprocessing, &not_done);
         }
         if let (Some(tree), Some(dialect)) = (&tree, self.dialect) {
             dialect.drop_ignored_exec(tree);

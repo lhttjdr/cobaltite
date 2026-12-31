@@ -13,7 +13,7 @@ use std::rc::Rc;
 
 use cobaltite_core::sources::{Source, Unseen};
 use cobaltite_core::trees::Tree;
-use cobaltite_core::data::{tokens, DialectUse};
+use cobaltite_core::data::{tokens, DialectUse, Report, SourceLine};
 use cobaltite_core::{Data, Replaced, Tag, TokenRef};
 
 use super::conditional_compilation::{ConditionalCompilation, MicroFocus};
@@ -95,9 +95,7 @@ pub struct CompilerDirectives {
     blocks: Exec,
     entries: Entries,
     /// See [`CompilerDirectives::indented_directives`].
-    indented: Vec<String>,
-    /// Their files and lines.
-    indented_lines: Vec<(Option<String>, i32)>,
+    indented: Vec<Report>,
 }
 
 /// The members which a precompiler copies into its input itself, as Pro*COBOL each one of EXEC SQL
@@ -291,7 +289,6 @@ impl CompilerDirectives {
             blocks: Exec::default(),
             entries: Entries::default(),
             indented: Vec::new(),
-            indented_lines: Vec::new(),
         }
     }
 
@@ -369,18 +366,13 @@ impl CompilerDirectives {
     ///
     /// Also the comment lines which start with `$SET` where DIRECTIVES-IN-COMMENTS does not tell what it does with
     /// them, see [`CompilerDirectives::with_directives_in_comments`].
-    pub fn indented_directives(&self) -> &[String] {
+    pub fn indented_directives(&self) -> &[Report] {
         &self.indented
     }
 
-    /// The file and line of each of [`CompilerDirectives::indented_directives`], and of each directive of conditional compilation which
-    /// was not done ([`ConditionalCompilation::lines_not_done`]).
-    pub fn lines_not_done(&self) -> impl Iterator<Item = &(Option<String>, i32)> {
-        self.indented_lines.iter().chain(self.conditions.lines_not_done())
-    }
-
-    fn note_line(&mut self, first: &TokenRef) {
-        self.indented_lines.push((first.start().resource_name().map(str::to_string), first.start().linenumber));
+    /// See [`ConditionalCompilation::lines_not_done`].
+    pub fn conditions_not_done(&self) -> &[SourceLine] {
+        self.conditions.lines_not_done()
     }
 
     /// Takes note of a line of [`CompilerDirectives::indented_directives`].
@@ -402,15 +394,14 @@ impl CompilerDirectives {
             return;
         }
         let resource = first.start().resource_name().map(|r| format!("{r}: ")).unwrap_or_default();
-        self.note_line(first);
-        self.indented.push(format!(
+        self.indented.push(Report::at(first.start(), format!(
             "{resource}line {}: not supported: a line of ${} indented in free format: it is no directive here, as the $ \
              of one is in column 1, the indicator area (Free Format, qEqyn_rdUHZxTI1S~ofKyA of Visual COBOL 12.0; \
              Conditional Compilation, HRLHLHCOMP0J of Enterprise Developer 2.1); no page of Micro Focus tells what the \
              compiler does with it, and cobc 3.2 of GnuCOBOL takes it as a directive (docs/evidence/micro-focus.md, mf-dollar-column)",
             first.start().linenumber,
             word.to_ascii_uppercase()
-        ));
+        )));
     }
 
     /// Takes note of a comment line which starts with `$SET` while DIRECTIVES-IN-COMMENTS holds, where its page
@@ -451,23 +442,21 @@ impl CompilerDirectives {
         // With `*` in column 7 the page makes the line a $SET; this one the Directives grammar does not read as one, so
         // it is refused as such a `$SET` line would be, not left a comment.
         if indicator == '*' && column == 7 {
-            self.note_line(first);
-            self.indented.push(format!(
+            self.indented.push(Report::at(first.start(), format!(
                 "{resource}line {}: not supported: a $SET in a comment line, with DIRECTIVES-IN-COMMENTS, which is not read as \
                  a $SET here: with the directive the page makes the line a $SET statement (HRCDRHCDIR2S of Visual COBOL 11.0; \
                  cyadir of Object COBOL 4.1)",
                 first.start().linenumber
-            ));
+            )));
             return;
         }
         let place = if column == 1 { format!("{indicator} in column 1 of free format") } else { "/ in column 7".to_string() };
-        self.note_line(first);
-        self.indented.push(format!(
+        self.indented.push(Report::at(first.start(), format!(
             "{resource}line {}: not supported: $SET in a comment line with {place}, with DIRECTIVES-IN-COMMENTS: its page \
              tells that $SET is processed in a comment line with an asterisk in column 7, and of no other comment line \
              (HRCDRHCDIR2S of Visual COBOL 11.0; cyadir of Object COBOL 4.1)",
             first.start().linenumber
-        ));
+        )));
     }
 
     /// Where the line after this one is; the words of a comment-entry start no block.
@@ -490,13 +479,12 @@ impl CompilerDirectives {
         }
         let Some(first) = line.iter().find_map(|d| d.as_token()) else { return };
         let resource = first.start().resource_name().map(|r| format!("{r}: ")).unwrap_or_default();
-        self.note_line(first);
-        self.indented.push(format!(
+        self.indented.push(Report::at(first.start(), format!(
             "{resource}line {}: not supported: {} in a block of EXEC SQL, which Pro*COBOL reads before the compiler: it does not include the file \
              (\"Copy statements are not parsed by Pro*COBOL\", Programmer's Guide 26, 2.2.8, GUID-0499C071); write the text in the block",
             first.start().linenumber,
             text.split_whitespace().collect::<Vec<_>>().join(" ")
-        ));
+        )));
     }
 
     fn check_precompiler_line(&mut self, line: &[Data]) {
@@ -698,12 +686,12 @@ impl CompilerDirectives {
     }
 
     /// What of conditional compilation is refused: see [`ConditionalCompilation::problems`].
-    pub fn condition_problems(&self) -> &[String] {
+    pub fn condition_problems(&self) -> &[Report] {
         self.conditions.problems()
     }
 
     /// What of conditional compilation is told and stops no program: see [`ConditionalCompilation::told`].
-    pub fn conditions_told(&self) -> &[String] {
+    pub fn conditions_told(&self) -> &[Report] {
         self.conditions.told()
     }
 
