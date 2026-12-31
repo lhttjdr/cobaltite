@@ -126,7 +126,7 @@
 - 第一行改为 `$SET SSRANGE"1" NOBOUND NOBOUNDOPT` 后，显示 `Y`。
 - `SSRANGE` 的手册页说它立即设置 `BOUND`，6.0 与其他版本都是如此（HRCDRHCDIR6Q）。
 - 立即设置的值可以由后面的指令重新设置（HRCDRHCDIR0X），因此 Cobaltite 在所有版本中都接受写在 `SSRANGE` 之后的 `NOBOUND`。7.0 的发行说明（00491644）暗示，7.0 之前的产品并不总是如此。
-- 有用户[报告](https://community.rocketsoftware.com/rocket-visual-cobol-28/nobound-and-ssrange-setting-in-cobol-version-7-0-21240)，这种顺序的程序在 Visual COBOL 6.0 中继续运行，在 7.0 中以错误 153 结束。Cobaltite 以手册页为准，因此指定 `MF:VC-6.0` 时这种程序也会结束：请调换顺序。[查找记录](../../evidence/README.md#mf-nobound-before-ssrange)。
+- 有用户[报告](https://community.rocketsoftware.com/rocket-visual-cobol-28/nobound-and-ssrange-setting-in-cobol-version-7-0-21240)，`NOBOUND` 写在 `SSRANGE` 之前的程序在 Visual COBOL 6.0 中继续运行，在 7.0 中以错误 153 结束。Cobaltite 以手册页为准，因此指定 `MF:VC-6.0` 时这种程序也会结束：请把 `NOBOUND` 写在 `SSRANGE` 之后。[查找记录](../../evidence/README.md#mf-nobound-before-ssrange)。
 
 ## 翻译成的 Java
 
