@@ -61,7 +61,7 @@ What the parser gets to see of the lines of a source, for Micro Focus and Pro\*C
 
 Micro Focus defines `__unix` or `__windows` by the platform which compiles, from Visual COBOL and Enterprise Developer 9.0 on. Which one is known if a rule file gives `platform`, or `--define` one of the names. Otherwise:
 
-**A condition with one of the names is worked out twice, as on Windows and as on UNIX, and what both give is its value. Where they give different values, the program is refused, with how to tell the platform.** This is one rule for every directive which reads a name: `$IF`, `$ELIF`, `>>IF`, `>>WHEN` with the operand of its `>>EVALUATE`, and the value of `>>DEFINE`. All other cases follow from it:
+**The source is read twice at once, as on UNIX and as on Windows: each reading has its own constants, variables and branches. What both give holds. Where a directive which asks for one of the names gives different results, the program is refused, with how to tell the platform. All else in which the readings differ follows from that, and is told by nobody.** This is one rule for every directive which reads a name: `$IF`, `$ELIF`, `>>IF`, `>>WHEN` with the operand of its `>>EVALUATE`, and the value of `>>DEFINE`. All other cases follow from it:
 
 | Source, without a platform | On Windows / on UNIX | Result |
 | --- | --- | --- |
@@ -74,6 +74,10 @@ Micro Focus defines `__unix` or `__windows` by the platform which compiles, from
 | `>>DEFINE __unix OFF`, or `AS PARAMETER` for which no directive `DEFINE` gives a value, before `>>IF __unix DEFINED` | false / false: "it is not defined" (GUID-1A4F8633) | not taken |
 | `>>IF __unix = 1`, `>>EVALUATE __unix` with `>>WHEN 1`, `$IF __unix = 1`, `$IF NOT __unix DEFINED` | no value / no value | refused for that reason, as with a platform: the names have no value, and `$IF` has no `NOT`. To tell the platform would not help |
 | `>>DEFINE X AS __unix` | an error / `X` is defined | refused |
+| `>>DEFINE X AS 1` and `>>DEFINE X AS 2` in the two branches of `>>IF __unix DEFINED`; the same with `$SET CONSTANT K(…)`, `78 K`, and a `>>DEFINE X` in one branch alone | each reading has its own `X` | refused for the `>>IF` alone. No `X is defined already`; a later `>>IF X = 1`, `$IF K = 1` or `>>IF X DEFINED` is not told either |
+| `>>DEFINE X AS 1` in both branches, then `>>IF X = 1` | true / true | refused for the first `>>IF` alone; the second one is taken |
+| `>>DEFINE X AS __unix`, then `>>IF X = 1` | an error / `X` without a value | refused for the `>>DEFINE` alone |
+| an error of its own in one branch, as `>>IF NOVAR = 1`; an error outside of the branches | in one reading / in both | the first is not told until the platform is; the second is told |
 | in a branch which is left out, and in a `>>WHEN` behind the branch taken | not read | runs |
 
 `__native`, `__jvm` and `__dotnet` are always known, so nothing changes for them; nor for a source with a platform, for Micro Focus before 9.0, and for other dialects, where the names are ordinary ones which nothing defines.
@@ -82,17 +86,31 @@ Micro Focus defines `__unix` or `__windows` by the platform which compiles, from
 
 ### Steps
 
-1. **`ConditionalCompilation::on_each_platform(text, is_iso, work)`** (`crates/cobaltite-cobol/src/sources/conditional_compilation.rs`) takes the place of `has_not_known`. `work(&self)` gives `Result<T, String>`; the function gives `Some` of a result, or `None` where the platforms differ.
-   - No name of `not_known` is in `words(text)`, or one of them is in `variables` (`--define`): `Some(work(self))`, once.
-   - Else for each name of `not_known`: put it into `variables` without a value, call `work`, take it out again. That is just what a platform and `--define` do, so a reading cannot differ from the run with that platform. With `is_iso` a name of `taken_away` is not put in.
-   - The results are equal: that one. All are errors: that of the reading which defines the first of the names in the text. Else `None`.
-2. **`taken_away`**, a new set: `define_of_micro_focus` puts the name in for `OFF`, and for `PARAMETER` without a value. A later `>>DEFINE` with a value needs nothing, as `mf.variables` is asked first.
-3. **`condition_of` and `when`** do what they did after `has_not_known` in `work`, `when` with the operand of its `>>EVALUATE` worked out anew from `subject`, as it can be one of the names. `Some` goes through `settled`. `None` marks the node of the condition with `notKnown`, as `has_not_known` did, and is an unclear branch as before.
-4. **`define_of_micro_focus`** works out the value in the same way. `None` marks the `define` node, and the variable becomes `Typed::Unknown`.
+1. **Two readings** (`crates/cobaltite-cobol/src/sources/conditional_compilation.rs`). What `ConditionalCompilation` is today becomes `Reading`, with the same functions; `ConditionalCompilation` holds `readings: Vec<Reading>` and has the functions which `CompilerDirectives` calls today. There is one `Reading` until a directive comes whose words have a name of `not_known` and none of these names is given by `--define`. Then the one is cloned, before it sees the directive: `readings[0]` is as on UNIX, `readings[1]` as on Windows. So a source without the names costs nothing. For the clone the closures of `MicroFocus` are `Rc<dyn Fn>` in place of `Box`, and `Level78` and `OfMicroFocus` derive `Clone`.
+2. **The name of the platform in a `Reading`** is `platform_name: Option<String>`, not an entry of `variables`: `constant(name)` and `variable(name)` ask for it where they ask for `variables` today, and give a constant without a value. `define_of_micro_focus` with `OFF`, or with `PARAMETER` without a value, sets `platform_name_off`, which `variable` alone regards. So the name is gone for `>>IF` and stays for `$IF`.
+3. **`saw(directive)`** gives the directive to each reading and compares what each noted of it: `asked`, a new field, is `None` where the reading is in a branch left out, else the value of the condition or of `>>DEFINE`, or that there is an error; and the problems which it added.
+   - The words of the directive, for `>>WHEN` with those of `subject`, have a name of `not_known`, and the values of those readings which asked differ, an error and a value included: the node of the condition, or `define`, gets the mark `notKnown`, as today from `has_not_known`, which goes.
+   - A problem which every reading added with the same text is told, once. Where the directive has a name of `not_known`, the texts may differ: that of the reading whose name comes first in the directive is told (`it is defined without a value` for `>>IF __unix = 1`). All others are dropped, as `>>IF X = 1` behind `>>DEFINE X AS __unix`, which has another error in each reading: the program is refused for the platform, and with the platform the problem is told. `end()` does the same with the blocks which have no end.
+   - `told` (`$DISPLAY`, a lone `$END`) is joined, each text once. `lines_not_done` gets each directive after which the readings do not agree on being active.
+   - `is_defined` and the marks of a CBL line set their mark only if the node has none, as two readings pass there.
+   Two readings can differ only behind a directive with the mark, so what is dropped or not told always stands beside a refusal.
+4. **Which text goes on.** `ConditionalCompilation::branches` says it: `Every`, a line which is active in any reading, as today; or `Of(i)`, a line which is active in that reading. `line()` goes to the readings in which the line is active.
+   - Who executes or checks (`run`, `compile`, `java`, `test`, `check`, `lint`, the editor) reads the text of one platform, so nothing comes of two branches side by side: no item with two descriptions, no second header, no sentence cut in two. The refusal of the platform tells that the other branch was not looked at.
+   - The graph, `parse`, `query` and the formatter take `Every`: a graph with the statements of one platform alone would lack what the source has.
+   - `ParserConfig` and `ParseOptions` get the field `branches_of_one_platform`, false by default; `config_for`, `Session::parse_file_as_check` and the options of `executing: true` set it.
+   - Where the text does not parse, it is parsed again: `Every`, then `Of(0)`, `Of(1)`; for the others `Of(0)`, then `Of(1)`. The first which parses is taken, and if none does, `Of(0)` with its errors. This is one function, `first_which_parses`, which `CobolParser` and `GrammarParser` call around what they do today; it asks `CompilerDirectives::readings_differ()` after the first parse, so no other source is parsed twice. A `KeptParse` is given to the first parse alone.
 5. **`platform_condition`** (`crates/cobaltite-semantics/src/build.rs`) asks for the mark wherever it is below the directive, not for the child `mf`. So a form cannot be forgotten: who marks is refused. The `$` is put before the text for a directive with the child `mf` alone, as in `shown`; `>>` is in the tree. It is the only place which tells it, so there is one message for a directive, at the directive, with its line, its columns and the ids `check.unsupported.feature` and `run.program.not-executable`. `problems()` would give neither columns nor these ids, and `layout_checks` would switch it off.
-6. **The graph** has both branches, and has to say so. `told_of_programs` (`crates/cobaltite-backend/src/semantics.rs`) takes, beside the ids of `source_units::TOLD`, each issue `UNSUPPORTED` whose node is a condition without a value. `cobaltite_semantics::leaves_all_branches(node)` tells that: a `directive` with the mark `notKnown`, or with `unclear`, which `EXEC ORACLE IFDEF UNIX` has (`is_defined`). `end` is that of the last token of the directive, as in `check --json`. A condition with an error of its own is told by the parser already.
+6. **It comes alone.** `lower_as_noting` (`crates/cobaltite-ir/src/lower.rs`), through which every lowering goes, begins with it: if a program of the model has a refusal whose node is `cobaltite_semantics::differs_by_platform(node)`, a `directive` with the mark `notKnown`, it gives these refusals of all programs and nothing else. So run, compiled programs, Java and `check --for` stop before anything runs, also where the directive is in the second program, and tell no error of the one branch which was read.
+7. **The graph** has both branches, and has to say so. `told_of_programs` (`crates/cobaltite-backend/src/semantics.rs`) takes, beside the ids of `source_units::TOLD`, each issue `UNSUPPORTED` whose node is a condition without a value: `differs_by_platform`, or a directive with `unclear`, which `EXEC ORACLE IFDEF UNIX` has (`is_defined`). `end` is that of the last token of the directive, as in `check --json`. A later directive in which the readings differ has both branches too; the warning of the first one stands for it. If the graph had to take the text of one platform (step 4), the same warning tells of it.
 
-Nothing else reads the mark: run, compiled programs, Java and `check --for` lower `Program::refused` and stop before anything runs, also where the directive is in the second program of the source; check and lint tell it as an issue. A copybook which is read by itself has no program, so nothing is told of a condition in it, as today for `$IF`: the program which copies it tells it.
+A copybook which is read by itself has no program, so nothing is told of a condition in it, as today for `$IF`: the program which copies it tells it.
+
+### Tests
+
+- `source_cases` runs the programs of `MIF-049` to `MIF-083`; those with `yes` for compiled and Java also with `old_copy_compiled_and_in_java_hrcdrhcdir90`, which takes them by id. A row with several programs has a letter behind its number for each.
+- `MIF-074` and the column `check`: `conditions.rs`. `MIF-075` and the column `graph`: `graph_warnings.rs`; the manifest has the one warning.
+- `a_condition_without_a_value_leaves_it_uncertain_hrlhlhcomp0n_guid_1a4f8633` (`STR-358`) expects for `__unix` the entry `not understood`, which goes, as `check` reads the text of one platform. `platform_constants_not_known` and `MIF-029` stay.
+- In `conditional_compilation.rs`: a source without the names has one reading, and readings which differ have a mark before.
 
 ### Words
 
@@ -106,7 +124,9 @@ Nothing else reads the mark: run, compiled programs, Java and `check --for` lowe
 
 | Micro Focus from 9.0 on or without a release, and no platform | Gave | Gives |
 | --- | --- | --- |
-| `>>IF`, `>>EVALUATE` with a condition which differs by the platform | ran the statements of both branches, and no command told it; two descriptions of an item: `X is ambiguous` | refused before the run; `check` tells it, uncertain, status 0; `check --for` refuses it, status 1; the graph has a warning |
+| `>>IF`, `>>EVALUATE` with a condition which differs by the platform | ran the statements of both branches, and no command told it; two descriptions of an item: `X is ambiguous` | refused before the run; `check` tells it alone, uncertain, status 0; `check --for` refuses it, status 1; the graph has a warning |
+| `>>DEFINE`, `$SET CONSTANT` or level 78 of one name in both branches, with another value in each | `X is defined already … needs OVERRIDE` and `Could not parse`; with a constant the value of the last branch, without a word | refused for the platform alone |
+| `$IF __unix DEFINED`: what `check` and `lint` tell of its branches | of both, side by side | of the one as on UNIX, beside the refusal |
 | the same where the branches have only comments, or stand before or behind the program | ran, and rightly | refused, as with `$IF` |
 | `>>IF` whose condition is the same on both, or whose name `>>DEFINE` defines or takes away | ran both branches | runs the right one |
 | `$IF __unix DEFINED` after `$SET CONSTANT __unix(1)` or a level 78 of this name | refused | runs |
