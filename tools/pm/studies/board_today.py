@@ -11,14 +11,16 @@ lines = collections.defaultdict(list)
 for l in open(LEDGER + "/gates.tsv", encoding="utf8"):
     c = l.rstrip("\n").split("\t") + [""] * 3
     if l.startswith("20") and c[2] in ("submit", "pass", "return"): lines[c[1]].append(c)
-working = []  # agents which are at work: not finished, and a sign of life in the last 2 hours
+working = []  # agents: begun, whether at work (not finished, a sign of life in the last 2 hours), role, issues of the description
+OWN = lambda role, kind: any(role in k.get("author", []) and k["key"] == kind for t in T.values() for k in t["step"])
 for f in glob.glob(os.path.expanduser("~/.cobaltite/pm/usage/*.jsonl")):
     h = json.loads(open(f, encoding="utf8").readline())
-    if h["finished"] or time.time() - when(h["to"]) > 7200: continue
+    alive = not h["finished"] and time.time() - when(h["to"]) < 7200
+    if when(h["to"]) < time.time() - 14 * 86400: continue
     # The order in which the issues are named stands only in the description.
     meta = glob.glob(os.path.expanduser(f"~/.claude/projects/*/*/subagents/agent-{h['agent']}.meta.json"))
     named = re.findall(r"T\d{4}", json.load(open(meta[0])).get("description", "")) if meta else []
-    working.append((when(h["from"]), when(h["to"]), h["role"], list(dict.fromkeys(named))))
+    working.append((when(h["from"]), alive, {"general-purpose": "helper"}.get(h["role"], h["role"]), list(dict.fromkeys(named))))
 front = lambda s, k: (re.search(rf"^{k}:[ \t]*(.*)$", s, re.M) or [0, ""])[1].strip().strip('"')
 KIND = {"code": "software"}
 count, issues, notices, held = collections.Counter(), collections.Counter(), collections.Counter(), collections.Counter()
@@ -42,10 +44,10 @@ for path in sorted(glob.glob(LEDGER + "/tasks/T*.md")):
                 for k in keys[keys.index(to) + 1:]: state[k] = "todo"
     # What was begun and not handed over yet stands in no gate line: an agent of the role whose description names the issue.
     left = [k for k in steps if state[k["key"]] not in ("done", "out")]; first = left[0] if left else None
-    for b, e, role, named in working:
-        if was in ("merge-queue", "blocked") or not named: continue
-        # Of several issues the first for which it has handed over nothing since it began.
-        at = next((t for t in named if not any(c[2] == "submit" and local(c[0]) >= b - 60 for c in lines[t])), None)
+    for b, alive, role, named in working:
+        if was in ("merge-queue", "blocked") or not named or not (alive or was in ("doing", "running")): continue
+        # Of several issues the first of which it has not handed over its own task since it began.
+        at = next((t for t in named if not any(c[2] == "submit" and OWN(role, c[3]) and local(c[0]) >= b - 60 for c in lines[t])), None)
         judged = any(c[2] in ("pass", "return") and c[4] == role and local(c[0]) >= b - 60 for c in lines[id])
         k = next((k for k in left if role in k.get("author", [])), None)
         if at == id and k and not judged and state[k["key"]] == "todo":
@@ -54,7 +56,7 @@ for path in sorted(glob.glob(LEDGER + "/tasks/T*.md")):
     for k in left:
         if state[k["key"]] in ("doing", "review"):
             who = k.get("reviewer" if state[k["key"]] == "review" else "author", [])
-            held[(state[k["key"]], "has a holder" if any(r in who and id in named for _, _, r, named in working) else "nobody now")] += 1
+            held[(state[k["key"]], "has a holder" if any(alive and r in who and id in named for _, alive, r, named in working) else "nobody now")] += 1
     count.update(state.values())
     open_ = [v for v in state.values() if v != "out"]
     issue = "ready" if all(v == "done" for v in open_) and t["finish"] == "push" else "done" if all(v == "done" for v in open_) else "doing" if any(v != "todo" for v in open_) else "todo"
