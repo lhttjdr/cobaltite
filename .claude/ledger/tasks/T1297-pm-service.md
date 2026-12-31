@@ -151,6 +151,9 @@ User 2026-12-31: a service like Jira for the PM to manage tasks, with screens an
 - 2027-01-01 02:05 design-reviewer, as author: board, part B, round 1 answered, 85190824f8 on t1297-board: (1) options taken from 1e, asked for with 2a; (2) slice B-3 before the switch, true reasons at grey buttons; (3) `state:` only when changed in the service. Points list a to e taken. Yes of the user, last comparison clean, way back tried once. Deliveries: lines of the PM under `## Tasks` in it/B###.md (11.1), since the docs notes and a branch prove nothing.
 - 2027-01-01 02:05 design-reviewer: new board, part B, round 2, 85190824f8 (only the difference of DESIGN.md to 9f641b0abf, by reading): **PASS**. The options are taken from the switch on and asked for with 2a, and the texts name them only then; B-3 brings the promised buttons before the switch, and a grey one says the true reason; an untouched issue keeps its `state:` letter for letter, with a row for each odd word. The lines of the PM under `## Tasks` are a source where the ledger had none, and `gates.tsv` goes before them.
   For the coder, no return: (a) 2.6 still says that the human does not submit a task; 4.1 lets him now: change the row. (b) A `propose` or a block without `--for` before 2a has to be seen by the PM although `NEEDS` comes with 2a: let the comment stand in `pm wake` from 1e on, else it lies unread. (c) The heading in `it/B###.md` is exactly `## Tasks`: B308 and B309 have a `## Task by task`, which must not match.
+- 2027-01-01 02:21 runtime-engineer: screens 知识 and search, t1297-ui3 82d46df04b, 48978f573d, 063c72055a (merge of t1297-ui): pages.toml (the tree), web/dev/knowledge.py (/api/spaces, /api/docs/<path>, /api/find), /pages, /search and the field with /. Screen tests 28 of 28, knowledge_test.py 9 of 9, e2e 11 of 11, a walk in Chrome without errors; runs on port 8773. Differences from DESIGN 15.8: /api/spaces has all trees in one answer, /api/find answers in groups issue, task, page.
+- 2027-01-01 02:21 runtime-engineer: slice 7a (index in Rust, `pm find`, `pm named`, `pm page`) stopped before the end for the screens, nothing committed, all in koopa-rs-t1297-7a: core/src/search, server/src/search.rs, commands of the client, core/tests/search.rs. Builds; core 8 of 9 (the red one asked for too much, corrected, not run again). Left: tests of server and client, commands.txt, clippy, the measurement on a copy of the ledger (~/tmp/pm-7a).
+- 2027-01-01 02:24 general-purpose: board, steps 1 and the reading half of 2: 77e8ed3a4c, e45d84063f (types), 2afebc8298 on t1297-board (workflow.toml with its loader; /api/board, /api/backlog, /api/issues, /api/workflow on the present rows; the six differences corrected). Tests green, clippy clean; not reviewed. Running on 8790 on a copy (/home/demo/tmp/pm-8790, again.sh restarts it). The tables still have their old names; writing (B-3) is not begun. 1g-1 stands uncommitted in koopa-rs-t1297-1g-code: it compiles, the hook has its tests (6/6), copy-to-s3 5/5; the tests of core, server and pm file are not written.
 
 ## Time
 
@@ -168,6 +171,10 @@ User 2026-12-31: a service like Jira for the PM to manage tasks, with screens an
 - 2026-12-31 20:03 → 20:09 general-purpose (review 1 of slice 1f)
 - 2026-12-31 21:03 → 21:39 general-purpose (trial of holding, slice 1e)
 - 2026-12-31 21:55 → 23:57 general-purpose (review 1 of slice 1e, hold, ready machine)
+- 2027-01-01 00:23 → 00:36 runtime-engineer, code of slice 7a, not finished
+- 2027-01-01 02:07 → 02:21 runtime-engineer, code of the screens 知识 and search
+- 2027-01-01 00:22 → 01:46 general-purpose (slice 1g-1, held)
+- 2027-01-01 01:47 → 02:24 general-purpose (board: workflow.toml, read API)
 
 ## Result
 

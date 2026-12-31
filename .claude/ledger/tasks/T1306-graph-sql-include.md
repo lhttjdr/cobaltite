@@ -3,7 +3,7 @@ id: T1306
 title: Graph: EXEC SQL INCLUDE makes no Copybook node and no COPIES edge
 short: 流程图缺少 EXEC SQL INCLUDE 引入的 copybook
 state: doing
-updated: 2027-01-01 01:07
+updated: 2027-01-01 02:25
 priority: high
 size: M
 estimate_h: 6
@@ -12,7 +12,7 @@ worktree: /home/demo/Workspaces/koopa-rs-t1306
 branch: t1306
 depends: [T1213, T1178, T1316]
 claims: []
-progress: 45
+progress: 90
 ---
 
 ## Brief
@@ -51,12 +51,20 @@ Decisions of the PM on section 8 of studies/T1306.md (2026-12-31 18:00):
 
 - 2026-12-31 18:13 → 2026-12-31 19:01 internal-designer
 - 2026-12-31 19:08 → 2026-12-31 19:28 internal-designer (with T1316)
-- 2027-01-01 01:07 → (open) runtime-engineer
+- 2027-01-01 01:07 → 2027-01-01 02:25 runtime-engineer (78 min)
 
 ## Result
 
 Study: studies/T1306.md. Trials: /home/demo/.cobaltite/scratch-moved/T1306/trials/.
 Design: 5eaca8d4a3, fd36a476ee on t1306. Generators of the trials: ~/.cobaltite/scratch-moved/T1306/design.
 
+Code: 3caf491590 on t1306, tip 3e66278abe (with T1268's 13aa61c26d, which corrects the threshold of ids_of_coverage_are_those_of_the_graph). FORMAT 30.
+- Rows GRI-001 to 082 in tests/graph_inclusions.rs and graph.rs, GRI-083 no test (measured: 54 ms for 80 INCLUDEs). ArcadeDB 26.12.1 imported GRI-082.
+- New in the design, for the reviewer: GRI-013 (a COPY which REPLACE writes twice is one edge; it had one id twice), GRI-027 (last characters of the file), GRI-044, GRI-069 (a new program in one which is kept has no `program`), VALUE COPY M.. in GRI-036.
+- Logs: selfcheck/T1306-logs (precheck.log has the first run, red in one threshold test, then the reruns; tests.log; arcadedb.log; time.log).
+
+Affected: programs run as before. The graph needs a new base layer; docs/ai/graph-export/README.md, "Format 30", says old, new and what to do. check with expand = false or without --preprocess has the one warning "was not read" also for a COPY or INCLUDE in a clause of an entry (SELECT … COPY M, 01 X PIC X EXEC SQL INCLUDE M); status as before (docs/using/copybooks.md).
+
 ## Notes for others
+- A REPLACE which the grammar leaves as words (before an FD) is not counted in the warning "was not read" without preprocessing, as before; the certainty of check does count it.
 - 2027-01-01 01:07 pm: T1316 and T1178 have passed: code given out, for delivery 310.

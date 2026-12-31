@@ -2,7 +2,8 @@
 id: T1373
 title: Micro Focus: CALL when programs are loaded by file name, not linked (run option)
 short: MF：按文件动态加载时 CALL 找哪个程序
-state: todo
+state: blocked
+wait_reason: "等您回答：您的 Micro Focus 程序是动态加载，还是静态链接？"
 priority: medium
 size: S
 estimate_h: 4
