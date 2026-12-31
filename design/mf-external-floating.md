@@ -3,7 +3,7 @@
 The core of external floating-point items in Micro Focus COBOL: the data item with its PICTURE and
 size, VALUE, elementary MOVE between it and numbers or another external float, group MOVE, DISPLAY
 and reference modification, in run, compiled programs and Java. Cases:
-[cases/mf-move-floating.tsv](cases/mf-move-floating.tsv). Sources: [evidence](../docs/evidence/README.md#mf-external-floating-point).
+[cases/mf-move-floating.tsv](cases/mf-move-floating.tsv), and each program of the refusals and of the values at their edge in [cases/mf-external-float-refusals.tsv](cases/mf-external-float-refusals.tsv). Sources: [evidence](../docs/evidence/README.md#mf-external-floating-point).
 
 ## Purpose and limits
 

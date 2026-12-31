@@ -666,7 +666,8 @@ impl Resolver<'_> {
                 "to" => {
                     let inner = own(n);
                     let Some(value) = inner.first() else { continue };
-                    let coerced = inner.get(1).filter(|c| c.is_node_named("pointerCoercion")).cloned();
+                    // `AS name` behind a value can be read as the cast of managed COBOL, `objectView`, as well.
+                    let coerced = inner.get(1).filter(|c| c.is_node_named("pointerCoercion") || c.is_node_named("objectView")).cloned();
                     let Some(from) = self.type_of_operand(value, coerced.as_ref(), true) else {
                         targets.clear();
                         continue;
@@ -695,7 +696,7 @@ impl Resolver<'_> {
     /// `address`, the one of the item whose address ADDRESS OF is.
     fn type_of_operand(&self, node: &Rc<Tree>, coerced: Option<&Rc<Tree>>, address: bool) -> Option<ItemId> {
         let p = self.program();
-        if let Some(t) = coerced.and_then(|c| c.child_named("typedefName")) {
+        if let Some(t) = coerced.and_then(|c| c.child_named("typedefName").or_else(|| c.child_named("typeName"))) {
             let wanted = name_of(&t);
             return p.items.iter().position(|x| x.is_type() && x.name.as_deref() == Some(wanted.as_str()));
         }
