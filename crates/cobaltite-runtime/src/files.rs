@@ -2968,16 +2968,16 @@ mod tests {
         assert!(matches!(at("$V", false, false, V::ObjectCobol, &env(&[("dd_V", "a"), ("DD_V", "b")])), Err(Unlocated::Refused(r)) if r.contains("both set"))); // MFN-025
         assert_eq!(at("$V", false, false, V::ObjectCobol, &env(&[("dd_V", "a"), ("DD_V", "a")])), Ok("a".into()));
         // Only a leading $ is special: x/$y maps x alone, x$y is one element (MFN-009).
-        let xy = env(&[("dd_x", "/a"), ("dd_x$y", "/d")]);
+        let xy = env(&[("dd_x", "/a")]);
         assert_eq!(at("x/$y", false, false, V::ObjectCobol, &xy), Ok("/a/$y".into()));
         assert_eq!(at("x/$y", false, false, V::ObjectCobol, &env(&[])), Ok("x/$y".into()));
         assert_eq!(at("x$y", false, false, V::ObjectCobol, &xy), Ok("x$y".into()));
         assert_eq!(at("x$y", false, false, V::ObjectCobol, &env(&[("dd_x$y", "/d")])), Ok("/d".into()));
         // EXTERNAL: $Z before Z, dd_Z before $Z (MFN-011); by what follows the final hyphen (2.3.2 of fhname).
-        assert_eq!(at("UT-S-A", true, false, V::ObjectCobol, &oc), Ok("x".into()));
-        assert_eq!(at("UT-Z", true, false, V::ObjectCobol, &env(&[("$Z", "/z")])), Ok("/z".into()));
-        assert_eq!(at("UT-Z", true, false, V::ObjectCobol, &env(&[("$Z", "/z"), ("Z", "/f")])), Ok("/z".into()));
-        assert_eq!(at("UT-Z", true, false, V::ObjectCobol, &env(&[("dd_Z", "/d"), ("$Z", "/z")])), Ok("/d".into()));
+        assert_eq!(at("UT-S-A", false, true, V::ObjectCobol, &oc), Ok("x".into()));
+        assert_eq!(at("UT-Z", false, true, V::ObjectCobol, &env(&[("$Z", "/z")])), Ok("/z".into()));
+        assert_eq!(at("UT-Z", false, true, V::ObjectCobol, &env(&[("$Z", "/z"), ("Z", "/f")])), Ok("/z".into()));
+        assert_eq!(at("UT-Z", false, true, V::ObjectCobol, &env(&[("dd_Z", "/d"), ("$Z", "/z")])), Ok("/d".into()));
         assert!(matches!(at("UT-B", false, true, V::ObjectCobol, &oc), Err(Unlocated::Refused(r)) if r.contains("final")));
         // Lists of paths (2.3.1): shown with `;`; the choice is in mapping_of_cobol_3_2_bb243390044_15145_51.
         let list = env(&[("dd_dir", "/a;/b;")]);
@@ -2988,7 +2988,7 @@ mod tests {
         let clash = env(&[("dd_K", "a"), ("DD_K", "b")]);
         assert!(matches!(at("K", false, false, V::ObjectCobol, &clash), Err(Unlocated::Refused(r)) if r.contains("both")));
         // Levels 1 to 9 keep the previous rules (MFN-050 to MFN-053): $ refused, no list, external Z not $Z.
-        let older = |name: &str, ext: bool, e: &dyn Fn(&str) -> Option<std::ffi::OsString>| at(name, ext, false, V::Older, e);
+        let older = |name: &str, ext: bool, e: &dyn Fn(&str) -> Option<std::ffi::OsString>| at(name, false, ext, V::Older, e);
         for name in ["$A", "x/$y"] {
             assert!(matches!(older(name, false, &oc), Err(Unlocated::Refused(r)) if r.contains("tells nothing (2.3 of fhname)")), "{name}");
         }

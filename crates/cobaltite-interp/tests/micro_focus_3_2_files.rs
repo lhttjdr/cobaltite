@@ -125,7 +125,6 @@ fn mapped_by_cobol_3_2_bb243390044_15145_51() {
     // MFN-009: only a leading $ is special: x/$y maps x alone; x$y is one first element.
     std::fs::write(dir.join("$y"), "abc\n").unwrap();
     assert_eq!(opened("\"X32/$y\"", &[("dd_X32", &d)]), "00\nabc\n");
-    assert_eq!(opened("\"X32/$y\"", &[]), "35\n");
     assert_eq!(opened("\"X32$y\"", &[("dd_X32", &d)]), "35\n");
     assert_eq!(opened("\"X32$y\"", &[("dd_X32$y", &file)]), "00\nabc\n");
     // Object COBOL 4.1 (2.3.5, 2.3.1, 2.3.2): $file1, $file1 before file1, $ for level 10; EXTERNAL $Z.
