@@ -180,6 +180,170 @@ fn other_attributes_beside_an_open_file_ix_11_xvii_75() {
     });
 }
 
+/// FBR-195. A program converts a file: it reads it by F and writes it anew by G, which has other keys or a longer record. F keeps the records which it had, so there is no conflict: 00 for both.
+#[test]
+fn a_file_which_is_converted() {
+    let place = Place::new("together-converted");
+    each_described(&place, &other_attributes(), |_, program, folder, what| {
+        for close in ["FC GC", "GC FC"] {
+            let steps = format!("FO FW1one FW2two FC FI GO FN GW1ONE FN GW2TWO {close} GI GR1 GR2 GC");
+            let shown = "00, 00, 00, 00, 00, 00, 00 001one, 00, 00 002two, 00, 00, 00, 00, 00 001ONE, 00 002TWO, 00";
+            assert_eq!(done(program, folder, &steps), shown, "{what}, {close}");
+        }
+    });
+}
+
+/// FBR-196. A second OPEN which fails with 39 beside one which only reads gives the lock back: another run still reads the file, and does not write it.
+#[test]
+fn an_open_with_other_keys_keeps_no_reader_out_ix_11() {
+    let place = Place::new("together-failed");
+    let others: Vec<(&str, Option<&str>, Program)> = OTHERS[1..].iter().map(|(d, s)| (*d, *s, Program::new("steps", &steps(Org::Indexed), d, Way::Run))).collect();
+    each_described(&place, &other_attributes()[..1], |_, program, folder, what| {
+        let (_, status, other) = others.iter().find(|(d, ..)| what.starts_with(d)).unwrap();
+        assert_eq!(done(program, folder, "FO FW1one FC"), "00, 00, 00", "{what}");
+        let mut reads = Session::new(program, folder);
+        assert_eq!(reads.all("FI GU"), "00, 39", "{what}");
+        assert_eq!(done(other, folder, "FI FR1 FC"), "00, 00 001one, 00", "{what}");
+        kept_out(other, folder, "FU", *status);
+        assert_eq!(reads.all("FR1 FC"), "00 001one, 00", "{what}");
+        reads.ends_well();
+        assert_eq!(names(folder), ["data"], "{what}");
+    });
+}
+
+/// FBR-198. F and G name one file by two hard links. The records are found by the file and not by its name, so both changes are kept, of a relative file in every dialect; GnuCOBOL has an indexed
+/// one twice, as by one name (FBR-150).
+#[cfg(unix)]
+#[test]
+fn two_hard_links_in_one_run_sc23_6855_02_ix_33() {
+    let place = Place::new("together-links");
+    let kits = kits(&place, &ALL, &ORGS);
+    let ways = ways();
+    let cases: Vec<(&Kit, Way)> = kits.iter().flat_map(|k| ways.iter().map(move |w| (k, *w))).collect();
+    parallel::each(
+        &cases,
+        || (),
+        |_, (kit, way)| {
+            let what = format!("{}: {way:?}", kit.name());
+            let text = steps(kit.org).replace("SELECT G ASSIGN TO \"data\"", "SELECT G ASSIGN TO \"hard\"");
+            let program = Program::new("links", &text, kit.dialect, *way);
+            for (i, close) in ["FC GC", "GC FC"].into_iter().enumerate() {
+                let folder = kit.data(&place, &format!("{way:?}-{i}"));
+                fs::hard_link(folder.join("data"), folder.join("hard")).unwrap();
+                let found = match (kit.dialect, kit.org, i) {
+                    ("GC", Org::Indexed, 0) => "00 001old, 00 002two",
+                    ("GC", Org::Indexed, _) => "00 001one, 00 002old",
+                    _ => "00 001one, 00 002two",
+                };
+                let steps = format!("FU GU FX1one GX2two {close} FI FR1 FR2 FC GI GR1 GR2 GC");
+                assert_eq!(done(&program, &folder, &steps), format!("00, 00, 00, 00, 00, 00, 00, {found}, 00, 00, {found}, 00"), "{what}, {close}");
+                assert_eq!(names(&folder), ["data", "hard"], "{what}");
+            }
+        },
+    );
+}
+
+/// FBR-203. A run which reads the file by one name does not get it for writing by another one, a hard link, while another run reads it too, as by one name (FBR-160). That both have the mark of
+/// the first name does not hide the other run. Nothing which the other run writes afterwards is lost.
+#[cfg(unix)]
+#[test]
+fn a_hard_link_to_write_beside_another_reader() {
+    let place = Place::new("together-links-readers");
+    let kits = kits(&place, &ALL, &ORGS);
+    let ways = ways();
+    let cases: Vec<(&Kit, &Program, Way)> = kits
+        .iter()
+        .flat_map(|k| {
+            k.programs.iter().flat_map({
+                let ways = &ways;
+                move |other| ways.iter().map(move |w| (k, other, *w))
+            })
+        })
+        .collect();
+    parallel::each(
+        &cases,
+        || (),
+        |_, (kit, other, way)| {
+            let what = format!("{}: {way:?} beside {:?}", kit.name(), other.way);
+            let text = steps(kit.org).replace("SELECT G ASSIGN TO \"data\"", "SELECT G ASSIGN TO \"hard\"");
+            let program = Program::new("links", &text, kit.dialect, *way);
+            let folder = kit.data(&place, &format!("{way:?}-{:?}", other.way));
+            fs::hard_link(folder.join("data"), folder.join("hard")).unwrap();
+            let mut reads = Session::new(other, &folder);
+            assert_eq!(reads.does("FI"), "00", "{what}");
+            let mut both = Session::new(&program, &folder).on("hard");
+            assert_eq!(both.does("FI"), "00", "{what}");
+            if let Some(mut both) = both.is_kept_out("GU", kit.status) {
+                assert_eq!(both.all("FR1 FC"), "00 001old, 00", "{what}");
+                both.ends_well();
+            }
+            // Alone it gets the file, though it has the mark of the first name itself.
+            assert_eq!(reads.does("FC"), "00", "{what}");
+            assert_eq!(done(&program, &folder, "FI GU GX1one GC FC"), "00, 00, 00, 00, 00", "{what}");
+            assert_eq!(reads.all("GU GX2two GC FI FR1 FR2 FC"), "00, 00, 00, 00, 00 001one, 00 002two, 00", "{what}");
+            reads.ends_well();
+            assert_eq!(names(&folder), ["data", "hard"], "{what}");
+        },
+    );
+}
+
+/// FBR-202. Each pair of INPUT, I-O and OUTPUT of F and then G in one run, with the same description and another one, by one name and by two hard links: 39 only for an indexed file of IBM
+/// and ISO 1985 with other keys or another record length where one of the two can write, and not for OUTPUT beside one which only reads.
+#[cfg(unix)]
+#[test]
+fn every_pair_of_opens_in_one_run_ix_11_xvii_75() {
+    let place = Place::new("together-pairs");
+    let relative = steps(Org::Relative);
+    let descriptions: Vec<(&str, Org, bool, String)> = vec![
+        ("relative", Org::Relative, false, relative.clone()),
+        ("relative-longer", Org::Relative, true, relative.replace(" 02 VG PIC X(3).", " 02 VG PIC X(5).")),
+        ("indexed", Org::Indexed, false, with_alternate_keys(A, A)),
+        ("indexed-key", Org::Indexed, true, other_attributes()[0].1.clone()),
+        ("indexed-longer", Org::Indexed, true, other_attributes()[1].1.clone()),
+    ];
+    let names_of_g = ["data", "hard"];
+    let ways = ways();
+    let cases: Vec<(&str, &(&str, Org, bool, String), &str, Way)> = ALL
+        .iter()
+        .flat_map(|d| descriptions.iter().map(move |x| (*d, x)))
+        .flat_map(|(d, x)| names_of_g.map(|n| (d, x, n)))
+        .flat_map(|(d, x, n)| ways.iter().map(move |w| (d, x, n, *w)))
+        .collect();
+    parallel::each(
+        &cases,
+        || (),
+        |_, (dialect, (name, org, is_other, text), name_of_g, way)| {
+            let what = format!("{dialect}, {name}, {name_of_g}, {way:?}");
+            let text = text.replace("SELECT G ASSIGN TO \"data\"", &format!("SELECT G ASSIGN TO \"{name_of_g}\""));
+            let program = Program::new(name, &text, dialect, *way);
+            let folder = place.data(&what.replace([',', ' ', ':'], "-"), Some(b""));
+            fs::hard_link(folder.join("data"), folder.join("hard")).unwrap();
+            let mut session = Session::new(&program, &folder);
+            for f in ["I", "U", "O"] {
+                for g in ["I", "U", "O"] {
+                    assert_eq!(session.all("FO FW1one FW2two FC"), "00, 00, 00, 00", "{what}");
+                    let is_conflict = *is_other && *org == Org::Indexed && *dialect != "GC" && (f, g) != ("I", "I") && (f, g) != ("I", "O");
+                    let expected = if is_conflict { "00, 39, 00, 42" } else { "00, 00, 00, 00" };
+                    assert_eq!(session.all(&format!("F{f} G{g} FC GC")), expected, "{what}: {f} and {g}");
+                }
+            }
+            session.ends_well();
+            assert_eq!(names(&folder), ["data", "hard"], "{what}");
+        },
+    );
+}
+
+/// FBR-201. G reads in sequence what F wrote and not what it deleted, before and after the CLOSE of F.
+#[test]
+fn a_reader_in_sequence_finds_the_changes_ix_33() {
+    let place = Place::new("together-sequence");
+    each_way(&place, |kit, program, what| {
+        let folder = kit.data(&place, &format!("{:?}", program.way));
+        let steps = "FU GI FD1 FW3new GN GN FW4aft FC GN GN GC";
+        assert_eq!(done(program, &folder, steps), "00, 00, 00, 00, 00 002old, 00 003new, 00, 00, 00 004aft, 10, 00", "{what}");
+    });
+}
+
 /// FBR-157, FBR-185, FBR-186 and FBR-187. While all only read, or the other one is closed, each opens the file by its own description, also where the run made it by the other one; then
 /// it is the second which has 39, also where the first is the one which does not fit.
 #[test]

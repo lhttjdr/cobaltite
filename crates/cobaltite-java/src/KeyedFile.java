@@ -937,6 +937,20 @@ final class KeyedFile extends CobolFile {
     /** The keys in the order of the one which made the file, and what the file was when this run wrote it last. */
     private record Made(List<Key> keys, Stamp stamp) { }
 
+    /** The name by which {@link #MADE} has this file: its own, or another one of it, a hard link. */
+    private Path madeAt() {
+        if (MADE.containsKey(realPath)) {
+            return realPath;
+        }
+        return MADE.keySet().stream().filter(name -> {
+            try {
+                return Files.isSameFile(name, realPath);
+            } catch (IOException e) {
+                return false;
+            }
+        }).findFirst().orElse(realPath);
+    }
+
     /** As `same_keys` there: the keys `ours` in the order of `theirs`, which are the same but for DUPLICATES; or null. */
     private static List<Key> sameKeys(List<Key> ours, List<Key> theirs) {
         List<Key> free = new ArrayList<>(ours);
@@ -1790,6 +1804,7 @@ final class KeyedFile extends CobolFile {
             if (result.equals("00") || result.equals("05")) {
                 mode = newMode;
                 OPEN.add(this);
+                staysAlone();
                 // One who only reads undoes nothing of what others write.
                 if (!isMissing && newMode != Mode.INPUT) {
                     warnUnlocked();
@@ -1945,7 +1960,7 @@ final class KeyedFile extends CobolFile {
         }
         if (isTogether && recorded == null) {
             // The orders of the records are by the places of the keys of the one which has them, or made the file.
-            Made made = newMode == Mode.OUTPUT || now == null ? null : MADE.get(realPath);
+            Made made = newMode == Mode.OUTPUT || now == null ? null : MADE.get(madeAt());
             List<Key> theirs = other != null ? other.keys : made != null && now.equals(made.stamp()) ? made.keys() : null;
             List<Key> order = theirs == null ? null : sameKeys(described, theirs);
             keys = order == null ? described : order;
@@ -1968,7 +1983,12 @@ final class KeyedFile extends CobolFile {
             return "39";
         }
         // An indexed file which begins with the changes needs the order of the data file for that.
-        if (other == null ? !(isRelative ? takeNumbered(content) : takeRecords(content)) : joins != Joins.AS_IT_IS && !isRelative && !takeRecords(content)) {
+        boolean failed = other == null ? !(isRelative ? takeNumbered(content) : takeRecords(content, size))
+                : joins != Joins.AS_IT_IS && !isRelative && !takeRecords(content, size);
+        if (failed && other == null && !isRelative && takeRecordsOfOpen(content, newMode)) {
+            failed = false;
+        }
+        if (failed) {
             if (recorded == null && hasOneLength(content)) {
                 System.err.println("warning: " + placeOrName() + " is an indexed file whose records all have " + size
                         + " characters, not one with records of several lengths. Older versions of the Java runtime wrote such files:"
@@ -2006,7 +2026,7 @@ final class KeyedFile extends CobolFile {
         }
         kept.wasWritable |= newMode != Mode.INPUT;
         if (isTogether && (wasMissing || newMode == Mode.OUTPUT) && !isMissing) {
-            MADE.put(realPath, new Made(keys, kept.stamp));
+            MADE.put(madeAt(), new Made(keys, kept.stamp));
         }
         // What was left there is replaced by CLOSE.
         isChanged = newMode == Mode.OUTPUT && microFocus && unlocked != null;
@@ -2196,7 +2216,7 @@ final class KeyedFile extends CobolFile {
         List<KeyedFile> all = new ArrayList<>();
         for (CobolFile file : OPEN) {
             if (file != this && file instanceof KeyedFile other && !other.isRelative && other.hasOneStore() && !other.isMissing
-                    && realPath.equals(other.realPath) && now.equals(other.kept.stamp)) {
+                    && (isTogether ? isSame(other.path) : realPath.equals(other.realPath)) && now.equals(other.kept.stamp)) {
                 all.add(0, other);
             }
         }
@@ -2282,8 +2302,43 @@ final class KeyedFile extends CobolFile {
         return left > 0 && !hasHeader && left % size == 0;
     }
 
+    /** The records of a fixed indexed file read with the record length of another SELECT of this run which has the file open, where this description is longer and
+     * only reads (or is GnuCOBOL): each reads by its own description (X3.23-1985, IX-33). */
+    private boolean takeRecordsOfOpen(String content, Mode newMode) {
+        if (microFocus || isRelative || newMode == Mode.OUTPUT || isVarying || isHeaded) {
+            return false;
+        }
+        List<KeyedFile> siblings = new ArrayList<>();
+        for (CobolFile file : OPEN) {
+            if (file instanceof KeyedFile other && other != this && !other.microFocus && !other.isRelative && !other.isVarying && !other.isHeaded
+                    && other.size != size && other.size > 0 && content.length() % other.size == 0 && isSame(other.path)) {
+                siblings.add(other);
+            }
+        }
+        for (KeyedFile other : siblings) {
+            resetRecords();
+            if (takeRecords(content, other.size)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** After a parse which did not fit: no record is kept from it. */
+    private void resetRecords() {
+        records.clear();
+        lengths.clear();
+        orders.clear();
+        for (int i = 0; i < Math.max(1, keys.size()); i++) {
+            orders.add(new TreeMap<>());
+        }
+        kept.entries = 0;
+        dataOrder.clear();
+        keysDiffer = false;
+    }
+
     /** False if this is not an indexed file with these keys. */
-    private boolean takeRecords(String content) {
+    private boolean takeRecords(String content, int fixed) {
         if (content.startsWith("b1\5\0", 12)) {
             // A file of Berkeley DB, which GnuCOBOL uses.
             return false;
@@ -2316,7 +2371,7 @@ final class KeyedFile extends CobolFile {
             at += FILE_HEADER;
         }
         while (at < content.length()) {
-            int length = size;
+            int length = fixed;
             int after = 0;
             if (isHeaded) {
                 int behind = at + (isWide ? 4 : 2);
@@ -2389,9 +2444,10 @@ final class KeyedFile extends CobolFile {
         }
         if (isChanged && result.equals("00") && kept.stamp != null) {
             Stamp now = Stamp.of(realPath);
-            Made made = MADE.get(realPath);
+            Path at = madeAt();
+            Made made = MADE.get(at);
             if (made != null && kept.stamp.equals(made.stamp())) {
-                MADE.put(realPath, new Made(made.keys(), now));
+                MADE.put(at, new Made(made.keys(), now));
             }
             kept.stamp = now;
         }

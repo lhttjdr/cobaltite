@@ -924,6 +924,9 @@ impl<S> Connection<S> {
                 Opened::Keyed(f) => Some(f.records()),
                 _ => None,
             };
+            if let Some(lease) = &lease {
+                lease.stays_alone();
+            }
             let held = one_path.hold(name, path, mode, locking, records, layout, lease);
             match &mut self.opened {
                 Opened::Sequential(f) => f.hold(held),
