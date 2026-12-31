@@ -225,7 +225,7 @@ A parameter with two arguments, by the headers of programs ([what to do](../../u
 - IBM: the last value passed counts, and each name has its own argument (Enterprise COBOL 6.4 Language Reference, p. 261).
 - GnuCOBOL: both are refused, as by cobc 3.2. The other dialects: refused.
 - Micro Focus: not more than 62 names after `USING` (HRLHLHDPF602, HRLHLHPDF902).
-- IBM and Micro Focus: `SET ADDRESS OF` an item which the one parameter redefines moves both (Enterprise COBOL 6.4 Language Reference, pp. 225 and 264; HRLHLHPDF40K, HRLHLHPDFC03). An address beside several parameters with one storage, or beside one with `STICKY-LINKAGE`, is the point [`UCA078`](../../using/calls.md#address-beside-redefined-parameters).
+- IBM and Micro Focus: `SET ADDRESS OF` an item which the one parameter redefines moves both (Enterprise COBOL 6.4 Language Reference, pp. 225 and 264; HRLHLHPDF40K, HRLHLHPDFC03). So does `SET ADDRESS OF` an item which redefines the parameter ([guide](../../using/calls.md#setting-the-address-of-a-redefining-item)). An address beside several parameters with one storage, or beside one with `STICKY-LINKAGE`, is the point [`UCA078`](../../using/calls.md#address-beside-redefined-parameters).
 
 `CALL PROGRAM` is refused in every dialect ([why](../../using/calls.md#the-word-program-after-call)).
 
@@ -560,7 +560,7 @@ their bytes is that of `COMP-5` (see above).
 | `USAGE POINTER`, `POINTER-32` | 4 bytes | 8 bytes | 4 bytes |
 | `PROCEDURE-POINTER`, `FUNCTION-POINTER`, `PROGRAM-POINTER` | 8, 4, ✘ | 8 each | 4, ✘ not in the manual, 4 |
 | `ADDRESS OF` as a sender | items of `WORKING-STORAGE`, `LOCAL-STORAGE` and `LINKAGE` | also of `BASED` items | also of the `FILE SECTION` |
-| `SET ADDRESS OF` | records of level 01 or 77 in `LINKAGE` | and `BASED` items; not of a record which another redefines, nor of an outer program's `GLOBAL` item, which cobc does not compile | as IBM |
+| `SET ADDRESS OF` | records of level 01 or 77 in `LINKAGE`, also [with `REDEFINES`](../../using/calls.md#setting-the-address-of-a-redefining-item) | and `BASED` items; not of an outer program's `GLOBAL` item, which cobc does not compile | as IBM |
 | `SET ... UP BY`, `DOWN BY` | ✘ not in the manual | ✔ | ✔ within the record; outside it is an error |
 | Comparisons | `=` and `NOT =`, not `NULL = NULL` | also `<`, `>` and so on | as IBM |
 | `MOVE`, `MOVE CORRESPONDING`, `INITIALIZE` | not permitted; left out | moved; set to `NULL` | not permitted; set to `NULL` without `REPLACING` |
@@ -1458,7 +1458,7 @@ Two files of a run unit can have the same path open at once only if both are ope
 - The run-time tunables `intra_process_record_locking` (HRRTRHRTCF0S) and `strict_file_locking` (GUID-0DC41FD2) are TRUE by default, which is what is described here; FALSE is refused.
 - Files which have one indexed file open together have its records in memory once, and each has its own position (HRLHLHCPRO01U019). Files for `INPUT` which describe it with other keys or another record length have them each on its own. If something else changed the file on the disk meanwhile, the next `OPEN` reads it anew if all are `INPUT`, and is refused otherwise.
 - In COBOL 3.2, Object COBOL 4.1 and the levels up to 10 such an `OPEN` is not checked, and no page tells what happens to the records. It is the point `UFI024`, refused by default at the `OPEN`. `unguaranteed` opens both, each on its own. Two files for `INPUT` are allowed there too.
-- Where two relative files are open `I-O` on one path, one can delete a record which the other one has read. No page tells the status of `REWRITE` or `DELETE` with sequential access then: it is the point `UFI028`, refused by default at the statement; `unguaranteed` gives 23 and changes nothing. It counts for every dialect but GnuCOBOL, where it is `UFI030`: refused by default, and `measured` gives 00 and changes nothing, as `cobc` 3.2 does ([evidence](../../evidence/README.md#change-of-a-deleted-record)).
+- Where two relative files are open `I-O` on one path, or two indexed ones of Micro Focus, IBM or ISO 1985, one can delete a record which the other one has read. No page tells the status of `REWRITE` or `DELETE` with sequential access then: it is the point `UFI028`, refused by default at the statement; `unguaranteed` gives 23 and changes nothing. It counts for every dialect but GnuCOBOL, where it is `UFI030`: refused by default, and `measured` gives 00 and changes nothing, as `cobc` 3.2 does ([evidence](../../evidence/README.md#change-of-a-deleted-record)).
 
 The search is in [evidence](../../evidence/README.md#mf-one-path-t0641).
 
@@ -1595,7 +1595,7 @@ While a run has a file open, relative, indexed or sequential, another run cannot
   - A run for `INPUT` finds what another one has replaced since, also in records which it had read ahead, and for relative and indexed files the changes in the entries. No run reads a part of a record which another one is writing.
   - So does a file which has its records together with another `SELECT` of the run, also one whose `INPUT` without a clause kept every writer out until its `CLOSE` (HRLHLHCPRO01U019, HRLHLHPDFA07).
   - The second `OPEN` is refused if the two do not describe the records in the same way (for relative and indexed: the keys, the record length, or relative against indexed), for `SORT` with `USING`, for a version without locks for records (`REWRITE` there needs the file alone), and if the programs which have an `EXTERNAL` file differ in what they lock. `SHARING` without `LOCK MODE` on a file open `I-O` beside another run is `UFI033`: refused by default, and `unguaranteed` locks nothing.
-- Programs of other dialects make no lock and look at none, as before. Every `OPEN` of every dialect looks once at `<name>.cobaltite-records`: a program which cannot apply pending entries refuses with `has changes of Micro Focus programs which are not in the data file yet, and this program cannot apply them`.
+- A relative or indexed file of GnuCOBOL, IBM and ISO 1985 takes the same lock, without clauses: one run writes it, or several read it. The status of the `OPEN` which fails is 61 or 93, and with ISO 1985 the run stops: see [the guide](../../using/other-results.md#a-relative-or-indexed-file-which-another-run-has-open). So a run of Micro Focus and one of another dialect keep each other out, each with its own status. Sequential files of these dialects take no lock and look at none: not yet, cobc 3.2 has 61 for them too. Every `OPEN` of every dialect looks once at `<name>.cobaltite-records`: a program which cannot apply pending entries refuses with `has changes of Micro Focus programs which are not in the data file yet, and this program cannot apply them`.
 
 How it is done:
 

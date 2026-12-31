@@ -2184,3 +2184,21 @@ fn cost_of_items_which_a_count_moves() {
     }
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }
+
+/// CALLS-1199 (Enterprise COBOL 6.4 Language Reference, p. 264): SET ADDRESS OF an item which redefines another: the graph has one
+/// holder of the address for A and B, so a write through B reaches the read of W, as DFL-820 for SET ADDRESS OF A.
+#[test]
+fn set_address_of_a_redefining_item_p264() {
+    let root: PathBuf = std::env::temp_dir().join(format!("cobaltite-graph-t1140-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(root.join("src")).unwrap();
+    std::fs::copy(cases().join("ibm/cobaltite.toml"), root.join("cobaltite.toml")).unwrap();
+    let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. MA.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 W PIC X(4).\nLINKAGE SECTION.\n01 A PIC X(4).\n01 B REDEFINES A PIC X(4).\n01 C PIC X(4).\nPROCEDURE DIVISION USING C.\nSET ADDRESS OF B TO ADDRESS OF W.\nMOVE \"Q\" TO B.\nDISPLAY W.\n";
+    std::fs::write(root.join("src/ma.cbl"), source).unwrap();
+    let graph = graph_of(&root, "t1140-redefining-address");
+    let _ = std::fs::remove_dir_all(&root);
+    let of = &found(&graph)["MA"];
+    let set = |names: &[&str]| names.iter().map(|n| n.to_string()).collect::<BTreeSet<_>>();
+    assert_eq!(of.reach["3:W"], set(&["2"]), "{:?}", of.reach);
+    assert!(of.unknown.is_empty() && of.told.is_empty(), "unknown: {:?} told: {:?}", of.unknown, of.told);
+}

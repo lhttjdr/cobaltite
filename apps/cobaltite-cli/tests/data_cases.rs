@@ -26,6 +26,7 @@ use std::process::{Command, Output, Stdio};
 mod graph_items;
 mod native;
 mod not_yet;
+mod only;
 mod parallel;
 
 use graph_items::{Item, Nodes};
@@ -380,7 +381,16 @@ fn without_and_with_the_rule(name: &str, source: &str, dialect: &str, key: &str,
 
 /// The block of a page of the guide in this language behind a heading or text, the same in all three pages.
 fn block_of(pages: [&str; 3], kind: &str, has: &str) -> String {
-    let of = pages.map(|p| p.replace('\r', "").split(&format!("```{kind}\n")).skip(1).map(|b| b.split("```").next().unwrap().to_string()).find(|b| b.contains(has)).unwrap_or_else(|| panic!("no {has}")));
+    block_which(pages, kind, has, |b| b.contains(has))
+}
+
+/// The same for a block which begins with `head`: its lines can be a part of another block too, as a group is of the program which has it.
+fn block_from(pages: [&str; 3], kind: &str, head: &str) -> String {
+    block_which(pages, kind, head, |b| b.starts_with(head))
+}
+
+fn block_which(pages: [&str; 3], kind: &str, what: &str, is_it: impl Fn(&str) -> bool) -> String {
+    let of = pages.map(|p| only::only(p.replace('\r', "").split(&format!("```{kind}\n")).skip(1).map(|b| b.split("```").next().unwrap().to_string()).filter(|b| is_it(b)), what));
     assert!(of[0] == of[1] && of[0] == of[2]);
     of[0].clone()
 }
@@ -543,7 +553,8 @@ fn shows_as_the_page(pages: [&str; 3], name: &str, dialects: &[&str]) {
     let head = format!("PROGRAM-ID. {name}.");
     let [english, chinese, japanese] = pages.map(|p| {
         let page = p.replace('\r', "");
-        let (before, after) = page.split_once(&head).unwrap_or_else(|| panic!("no {name}"));
+        only::only(page.match_indices(&head), &head);
+        let (before, after) = page.split_once(&head).unwrap();
         let start = before.rsplit_once("```cobol\n").unwrap().1;
         let (rest, after) = after.split_once("```").unwrap();
         let text = after.split_once("```text\n").unwrap().1.split_once("```").unwrap().0;
@@ -1025,7 +1036,7 @@ fn the_guide_on_clauses_of_a_screen_group_hrlhlhpdf501() {
     let [blocks, chinese, japanese] = pages.map(|p| {
         let p = p.replace('\r', "");
         let all: Vec<String> = p.split("```").skip(1).step_by(2).map(|b| b.split_once('\n').unwrap().1.to_string()).collect();
-        let at = all.iter().position(|b| b.contains("PROGRAM-ID. GROUPED.")).unwrap();
+        let at = only::only(all.iter().enumerate().filter(|(_, b)| b.contains("PROGRAM-ID. GROUPED.")), "PROGRAM-ID. GROUPED.").0;
         all[at..at + 4].to_vec()
     });
     assert!(blocks == chinese && blocks == japanese);
@@ -1529,7 +1540,7 @@ fn guide_on_the_number_of_a_group_lrm_p141_hrlhlhdrmf01u909() {
     const OLD: &str = "\0\0\0\x01\0\0\0\x02\0\0\x03\0\0\0\x0b\0\0\0\x0c\0\0\x0d";
     const NEW: &[u8] = b"\0\0\0\x01\0\x02\0\0\x03\0\0\0\x0b\0\x0c\0\0\x0d";
     let pages = [include_str!("../../../docs/using/other-results.md"), include_str!("../../../docs/zh/using/other-results.md"), include_str!("../../../docs/ja/using/other-results.md")];
-    let (group, conversion) = (block_of(pages, "cobol", "01 G BINARY (4)."), block_of(pages, "cobol", "OLD-FILE"));
+    let (group, conversion) = (block_from(pages, "cobol", "01 G BINARY (4)."), block_of(pages, "cobol", "OLD-FILE"));
     assert!(conversion.contains(&group));
     // The group of the page, and with the number at B, for who wants the bytes of before.
     let keeps = group.replace("05 B PIC 9(2) BINARY.", "05 B PIC 9(2) BINARY (4).");

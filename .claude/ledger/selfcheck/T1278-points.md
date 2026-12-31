@@ -14,3 +14,8 @@ P11 A name in an item: still no check, remark CAL002?
 P12 UCA037 stays for D4 only: are its `what`, `why` and value right then, in calls.toml, Unspecified.java, the inventory and unspecified-behaviour in three languages? `unchecked` was wrong.
 P13 `compatibility/README.md:165` and `execution.md:190`: do they say that a level below 12 reads the form and only `--strict` tells it?
 P14 Is article 27962 in `reference/` with its line in SHA256SUMS, and is it cited by a test?
+P15 (design review) Same source, a parameter of a class which the rules do not name (PIC A(4), argument PIC X(4)): runs today, UCA034 afterwards: row, table of what stops, text of UCA034?
+P16 (design review) Same source, a numeric parameter and an argument described otherwise (a group, PIC X(4), 9(9) for S9(9)): runs today, UCA030 with COBCH1059: row, table?
+P17 (design review) IS EXTERNAL X(10) and IS PROTOTYPE X(8), argument X(10): fits both, runs today: why UCA032? HRLHLHPDFX02, format 3: the call prototype "will be used ... to determine the validity and nature of CALL literal statements".
+P18 (design review) CASE, `P1 IS PROTOTYPE`, a contained P1, CALL "p1": does `contained` find it (`called` is in capitals, `call_name` is not)?
+P19 (design review) What cannot be compared (X10 (1:N)) runs: who tells it? And why is a numeric literal BY REFERENCE, which takes nothing either, UCA035?

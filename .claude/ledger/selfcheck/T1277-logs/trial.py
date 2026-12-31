@@ -3,7 +3,7 @@ B=os.environ.get('BIN','/home/demo/Workspaces/koopa-rs/target/debug/cobaltite')
 H=os.path.dirname(os.path.abspath(__file__))
 mode=sys.argv[1]; pick=sys.argv[2:]          # today | model
 cases=[]
-for c in open(H+'/cases.txt').read()[4:].split('\n=== '):
+for c in open(H+'/'+os.environ.get('CASES','cases.txt')).read()[4:].split('\n=== '):
     L=c.split('\n'); m=re.match(r'--- sql (\S+) dialects (\S+)(?: options (.*))?',L[1]); S={'':[]}; k=''
     for l in L[2:]:
         if l.startswith('--- '): k=l[4:]; S[k]=[]
@@ -32,6 +32,7 @@ def one(a):
         p=subprocess.run(c,cwd=f,env=env,capture_output=True,text=True,stdin=subprocess.DEVNULL); return p.returncode,p.stdout.rstrip()+('' if p.returncode==0 and p.stdout else '\n'+p.stderr.rstrip())
     ask=lambda c,*m: r(B,c,'a.cbl','--dialect',d,'--preprocess','-I','.','--sql',sql,*opts,*m)
     out={'run':ask('run','--input','in.toml'),'check':ask('check'),'check-run':r(B,'check','--for','run','a.cbl','--dialect',d,'--preprocess','-I','.','--sql',sql,*opts),'lint':ask('lint')}
+    if os.environ.get('RUN'): return title,sql,d,out,S,bad
     j=ask('java','-o','java')
     if j[0]==0:
         fs=[f'java/{x}' for x in os.listdir(f+'/java')]

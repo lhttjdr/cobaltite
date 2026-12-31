@@ -15,6 +15,7 @@
            EXEC CICS SYNCPOINT END-EXEC
            CALL 'ADRB' USING DFHEIBLK DFHCOMMAREA X Y
            DISPLAY 'A ' X ' ' Y
+           CALL 'ADRE' USING DFHEIBLK DFHCOMMAREA X Y
            CALL 'ADRC' USING DFHEIBLK DFHCOMMAREA
            CALL 'ADRD' USING DFHEIBLK DFHCOMMAREA
            DISPLAY 'A ' DFHCOMMAREA
@@ -77,3 +78,24 @@
            MOVE 'last' TO Z
            GOBACK.
        END PROGRAM ADRD.
+
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. ADRE.
+      * CALLS-1194: the option of EXEC CICS gives an address to an item
+      * with REDEFINES; CICS TS 5.3 Application Programming Guide
+      * SC34-7401-00, pp. 30, 799; Enterprise COBOL 6.4 Language
+      * Reference, p. 264.
+       DATA DIVISION.
+       LINKAGE SECTION.
+       01 DFHCOMMAREA PIC X(4).
+       01 A PIC X(4).
+       01 B REDEFINES A.
+          05 B1 PIC XX.
+          05 B2 PIC XX.
+       01 C PIC X(4).
+       PROCEDURE DIVISION USING B C.
+           EXEC CICS GETMAIN SET(ADDRESS OF B) FLENGTH(4) END-EXEC
+           MOVE 'new' TO B
+           DISPLAY 'E ' B1
+           GOBACK.
+       END PROGRAM ADRE.

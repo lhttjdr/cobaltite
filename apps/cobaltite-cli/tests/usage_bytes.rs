@@ -11,6 +11,7 @@ use std::process::{Command, Output, Stdio};
 use std::sync::OnceLock;
 
 mod native;
+mod only;
 mod parallel;
 
 const WORDS: [&str; 7] = ["COMP", "COMPUTATIONAL", "COMP-4", "COMPUTATIONAL-4", "BINARY", "COMP-5", "COMPUTATIONAL-5"];
@@ -753,7 +754,7 @@ fn guide_on_a_number_of_bytes_wsr1742952511382_guid_5ebbe48c_afs1742953264826() 
         }
     }
     let block = |kind: &str, has: &str| -> String {
-        let of = pages.map(|p| p.replace('\r', "").split(&format!("```{kind}\n")).skip(1).map(|b| b.split("```").next().unwrap().to_string()).find(|b| b.contains(has)).unwrap_or_else(|| panic!("no {has}")));
+        let of = pages.map(|p| only::only(p.replace('\r', "").split(&format!("```{kind}\n")).skip(1).map(|b| b.split("```").next().unwrap().to_string()).filter(|b| b.contains(has)), has));
         assert!(of[0] == of[1] && of[0] == of[2]);
         of[0].clone()
     };
