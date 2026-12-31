@@ -15,12 +15,12 @@ It is built in slices. Each can be coded and tested alone, in this order; the la
 | Slice | What | Rows |
 | --- | --- | --- |
 | 1 Core | Definition, names, arguments by reference and by content, result, state, end. One reference in a statement, also in `IF` with one simple condition | 97 rows: MUF-001 to 008, 010 to 013, 015, 020 to 022, 024 to 038, 040 to 042, 048, 049, 053, 058, 059, 061 to 066, 069, 070, 072 to 074, 076, 084, 085, 088 to 090, 093 to 096, 113, 129, 130, 140, 147 to 149, 241, 251, 271, 274, 277 to 285, 290, 294, 296 to 299, 301 to 311 |
-| 1b Call | `CALL` in a function: [slice 1b](#slice-1b-call-in-a-function) | 43 rows: MUF-078, 103, 104, 330 to 369 |
+| 1b Call | `CALL` in a function: [slice 1b](#slice-1b-call-in-a-function) | 44 rows: MUF-078, 103, 104, 330 to 369, and with [One storage, one answer](shared-storage.md#one-storage-one-answer) 658 |
 | 1c Numbers | A number of any binary or packed `USAGE` as parameter and result: [slice 1c](#slice-1c-numbers-of-every-usage) | 18 rows: MUF-134, 370 to 384, 400, 401; the cases NUM-720 to 724, 726 to 729 and 731 |
 | 1d Groups | A group as result: [slice 1d](#slice-1d-a-group-as-result) | 19 rows: MUF-068, 139, 237, 238, 385 to 399 |
 | 2 Order | A reference beside another one, inside another one, or beside an operand that the function can reach; `EXTERNAL`, files and `RETURN-CODE` in a function | 41 rows: MUF-075, 077, 079, 081, 082, 112, 114, 131 to 133, 143, 226 to 233, 236, 239, 240, 245 to 247, 252 to 260, 264, 275, 276, 289, 291, 292, 300 |
 | 2a Beside | Functions which only compute beside operands, receivers and each other, one which does more among them, and the links of `STICKY-LINKAGE"2"`: [slice 2a](#functions-beside-operands-and-each-other-slice-2a) | 12 rows: MUF-446 to 455, 656, 657; it narrows 277 to 279 |
-| 3a Places and groups | An argument by reference from every section, `EXTERNAL`, `GLOBAL` and of a unit around; a group as parameter and as argument: [slice 3a](#where-an-argument-lies-and-groups-slice-3a) | 17 rows: MUF-044 to 047, 052, 243, 436 to 445, 658; SHS-241 to 247; it narrows 281 and 393 |
+| 3a Places and groups | An argument by reference from every section, `EXTERNAL`, `GLOBAL` and of a unit around; a group as parameter and as argument: [slice 3a](#where-an-argument-lies-and-groups-slice-3a) | 16 rows: MUF-044 to 047, 052, 243, 436 to 445; it narrows 281 and 393 |
 | 3 Forms | `BY VALUE`, more kinds of arguments and results, the other statements, lint, graph | 62 rows: MUF-009, 014, 016 to 019, 023, 039, 043, 050, 051, 054 to 057, 060, 067, 086, 087, 091, 092, 097 to 100, 105 to 107, 115 to 118, 120 to 128, 135 to 138, 141, 142, 144 to 146, 242, 244, 261 to 263, 265 to 268, 286, 288, 295 |
 | 4 Conditions | `AND`, `OR`, `NOT`, abbreviated conditions, `EVALUATE`, `PERFORM UNTIL`, `SEARCH WHEN`, coverage of conditions. Built without points: one branch per simple condition with the activation in its block; `EVALUATE` subject once, a left out subject each time, WHEN conditions and ALSO objects at their WHEN ([what is used again](#used-again-or-left-out)) | 38 rows: MUF-071, 080, 083, 108 to 111, 119, 234, 235, 248 to 250, 269, 270, 287, 293, 410 to 430; built: 071, 080, 108 to 111, 119 (`SEARCH`), 234, 235, 249, 250, 269, 270; refused as not yet: 083, 287, 293 and 420 at the point where the pages differ, 414 and 417 to 419 in part, before the run, 119 (`SEARCH ALL`), 248 (coverage), 251 (a subscript and a reference modification inside a condition) |
 | 5 Receivers | A function in the subscript, position or length of a receiver, and the sender beside it | 5 rows: MUF-223 to 225, 272, 273 |
@@ -658,10 +658,10 @@ An argument in `LINKAGE`, or where a pointer says, can be the storage of an item
 
 These are rules 1 and 3 of that section. A program which was called had the address of the item then, and an address comes into `LINKAGE` in no other way. Rules 2 and 4 there are about a program called by the function, and are asked only if it can call. Everything else runs: `Y + CHANGE (LA)`, with Y given to nobody, is the common form (MUF-438).
 
-**Two names of one storage are the matter of the common answer, not of this rule.** Two of its gaps are closed with this slice, at their source, for everybody who asks ([shared-storage.md](shared-storage.md#one-storage-one-answer)):
+**Two names of one storage are the matter of the common answer, not of this rule.** This slice stands on [One storage, one answer](shared-storage.md#one-storage-one-answer), which comes first and closes two gaps for everybody who asks:
 
-- **`SAME AREA` is one record area,** as in the run. Today a record of one file is given away, and the other file's record counts as another storage: `FX + CHC (X)`, CHC calling a program which kept the address of FR, gives 13 or 12 by the order (MUF-658).
-- **An `EXTERNAL` record which a contained unit describes again is the same area:** `E1 + CHANGE (F1)`, both in the record E, is 9 or 10 by the order (MUF-439; another part of the record, and another record: 438).
+- **`SAME AREA` is one record area,** as in the run. Today a record of one file is given away, and the other file's record counts as another storage: `FX + CHC (X)`, CHC calling a program which kept the address of FR, gives 13 or 12 by the order (MUF-658, which needs only slice 1b). An argument in `LINKAGE` asks the same storage.
+- **An `EXTERNAL` record which a contained unit describes again is the same area:** `E1 + CHANGE (F1)`, both in the record E, is 9 or 10 by the order. As an argument could not be `EXTERNAL` before, its row is of this slice (MUF-439; another part of the record, and another record: 438).
 
 The registers of a program are its own: with `CALL "SUB" USING RETURN-CODE` the `RETURN-CODE` of SUB is another storage than its parameter, so `RETURN-CODE + CHIX (LA)` runs in SUB. In a program contained in the one which gives the register it is refused, as a register is known by its name in the family.
 
@@ -710,7 +710,8 @@ pub(crate) fn as_group(parameter: &DataItem, given: Option<Characters>) -> AsGro
    3. The function cannot call, and no argument `is_anywhere`: no.
    4. `Area::External`, or `is_kept`: yes. `is_entered_again` and not in `LOCAL-STORAGE`: yes only if the function can call.
 10. `Reached` gets `goes_outside ()`, the condition of step 3, and `check_beside_in` (`activations.rs`) asks it instead of `a.can_call` where it looks at an index or a register. A switch stays with `can_call`: it has no address.
-11. The common answer: items 1 to 4 of [shared-storage.md](shared-storage.md#one-storage-one-answer).
+
+It needs, and does not change, the common answer: items 1 to 4 of [One storage, one answer](shared-storage.md#one-storage-one-answer).
 
 Not touched: how `run`, compiled programs and the native library execute, `given.rs`, `links`, `areas.rs`.
 
@@ -734,11 +735,11 @@ The remedy of `kind_refused` for every parameter gets the words "describe the pa
 
 ### Programs which run today and change
 
-**By the places and the groups none stops, and none gives another result.** An argument could only be in `WORKING-STORAGE` of its unit, where the new steps of `is_reached` answer as before.
+**None stops, and none gives another result.** An argument could only be in `WORKING-STORAGE` of its unit, where the new steps of `is_reached` answer as before.
 
-**By the common answer some do,** with and without functions, and `other-results.md` tells them: [the table](shared-storage.md#programs-which-run-today-and-change). For functions that is one form, `SAME AREA` beside a function which calls a program (MUF-658), refused before the run with the words of MUF-340. The way out is the `MOVE` of the result.
+What changes by the common answer, `SAME AREA` beside a function which calls a program among it, is told [there](shared-storage.md#programs-which-run-today-and-change).
 
-Of the tests of today these expect what goes: six programs of MUF-281, one of MUF-393, and `USING C1 VSHORT` of `CALL ... AS`; by the common answer three more, named there. `CALL ... AS` with an argument whose least length is too short was refused as not known; now it runs, or is an error if the greatest is too short too.
+Of the tests of today these expect what goes: six programs of MUF-281, one of MUF-393, and `USING C1 VSHORT` of `CALL ... AS`. `CALL ... AS` with an argument whose least length is too short was refused as not known; now it runs, or is an error if the greatest is too short too.
 
 A model of random programs, with units contained in each other, called again, `EXTERNAL` records described twice, addresses set and items given away, executes each statement as it is and in both orders. It finds no accepted statement whose orders differ, and finds some without the condition on the argument, on what is given away, or on the record.
 
@@ -995,7 +996,7 @@ Coverage of conditions keeps one decision for the whole condition. What a branch
   - The section on `STICKY-LINKAGE"2"` is written anew: a reference which leaves an argument out, itself or in a function which it uses, or whose function calls a program, is the only reference in its statement, simple condition, or subject and object of `EVALUATE`; literals may stand beside it, and items if its function only computes. Its example `K + NEXT-ONE (X)` gets the new message, and both ways out: `NEXT-ONE (X K)` with every argument beside another item, and the `MOVE`.
   - `other-results.md` (en, zh, ja): the row of `STICKY-LINKAGE"2"` gets the forms of [the table](#programs-which-run-today-and-stop), with what each gave, what it does now, and the two ways out.
   - The compatibility tables stay: they say "some of their forms" by a link.
-- **The rows of slice 3a** are in `user_function_cases.rs`, run and compiled, one program for each form of a row: `places_of_arguments` (MUF-052, 436, 437, 440), `beside_an_argument_from_elsewhere` (438, 439, 442, 658), `groups_as_arguments` (044 to 047, 243, 441, 443, 445). MUF-444 is in `crates/cobaltite-interp/tests/micro_focus_prototypes.rs`, and with one program that conforms and one that does not in `user_function_cases.rs`, for the compiled way.
+- **The rows of slice 3a** are in `user_function_cases.rs`, run and compiled, one program for each form of a row: `places_of_arguments` (MUF-052, 436, 437, 440), `beside_an_argument_from_elsewhere` (438, 439, 442), `groups_as_arguments` (044 to 047, 243, 441, 443, 445). MUF-444 is in `crates/cobaltite-interp/tests/micro_focus_prototypes.rs`, and with one program that conforms and one that does not in `user_function_cases.rs`, for the compiled way.
   - **Each refusal of 439 whose two orders differ has both orders beside it,** made with `MOVE`: 00010 with the function first, 00009 with the operand first. The first is the way out.
   - MUF-431 and 432 get the argument of before from `LINKAGE` of a program called with it, as `EXTERNAL` item of another program, and as `GLOBAL` item from a contained one: refused as the rows say.
   - MUF-281 loses six programs (a group as parameter; `LINKAGE`, `FILE SECTION`, `EXTERNAL`, `GLOBAL`, a unit around), MUF-393 one. As programs of 052 three of them need a `MOVE` to the item first, as it has no value there.
@@ -1006,7 +1007,7 @@ Coverage of conditions keeps one decision for the whole condition. What a branch
   - "What is not there yet": the bullet on an argument outside `WORKING-STORAGE` goes; "Parameters and results" says which groups are not taken as parameter, instead of "a group as parameter"; "What stands beside it" gets the link to the section. "The name has to stand in REPOSITORY": the sentence on an item described in another way is for two elementary items.
   - The table of a function which calls a program: its first line and the list below it stay true.
   - `calls.md`, "CALL ... AS which does not conform": one more point, that an argument with `OCCURS DEPENDING ON` counts with its greatest length, and with `ODOSLIDE` with its least.
-  - `other-results.md` gets what [shared-storage.md](shared-storage.md#programs-which-run-today-and-change) says. The compatibility tables stay, as with slice 2a.
+  - `other-results.md` stays: no program which runs stops or gives another result by this slice. The compatibility tables stay, as with slice 2a.
   - The programs of the three examples, with what they show:
 
 ```cobol

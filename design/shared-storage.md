@@ -2,7 +2,7 @@
 
 One question, asked by `run`, compiled programs, Java, `check`, `lint` and the graph, and the one place which answers it. Cases: [cases/shared-storage.tsv](cases/shared-storage.tsv). For users: [when two operands of a statement share storage](../docs/using/overlapping-operands.md).
 
-State: slices 1a, 1b and 2a of section 12 are in the code, the others are not. Slice 4a, [one storage, one answer](#one-storage-one-answer), is written together with arguments of functions from every section ([mf-user-functions.md](mf-user-functions.md#where-an-argument-lies-and-groups-slice-3a)). Section 2 tells what the parts did before them, with the lines of that tree. What is wrong today is `defect` in the table.
+State: slices 1a, 1b and 2a of section 12 are in the code, the others are not. Slice 4a, [one storage, one answer](#one-storage-one-answer), needs none of the others. Arguments of functions from every section ([mf-user-functions.md](mf-user-functions.md#where-an-argument-lies-and-groups-slice-3a)) stand on it. Section 2 tells what the parts did before them, with the lines of that tree. What is wrong today is `defect` in the table.
 
 ## 1. Purpose and limits
 
@@ -182,7 +182,7 @@ It is built after all programs of the run are lowered, so the lowering itself ca
 
 | Way | The run | The answer today | Wrong today |
 | --- | --- | --- | --- |
-| `SAME AREA` | one record area: Micro Focus always (`files.same-area = "storage"`), IBM for files with keys (`record-area-if-keyed`) | `File::first_record` joins only `SAME RECORD AREA` | an operand beside a function (MUF-658); the graph and `check` (SHS-033, 034) |
+| `SAME AREA` | one record area: Micro Focus and RM/COBOL always (`files.same-area = "storage"`; `run` has no rules yet for files of RM/COBOL), IBM for files with keys (`record-area-if-keyed`); two for GnuCOBOL and ISO 1985 (`no-effect`) | `File::first_record` joins only `SAME RECORD AREA` | an operand beside a function (MUF-658); the graph (SHS-033, 248) and `check` (SHS-034, 249) |
 | An `EXTERNAL` record or file which a contained unit describes again | one storage, found by its name | two numbers of `Area::External`, so two areas | `INITIALIZE`, `UNSTRING` for Micro Focus and IBM; no URR061 (SHS-241 to 244) |
 
 **What changes in the code:**
@@ -203,19 +203,19 @@ It is built after all programs of the run are lowered, so the lowering itself ca
 | Micro Focus, IBM: a contained program which describes an `EXTERNAL` record or file of the program around it again, and `INITIALIZE … REPLACING` or `UNSTRING` with one name which changes a subscript with the other: `INITIALIZE N T (K) REPLACING NUMERIC DATA BY 4`, `UNSTRING S DELIMITED BY "," INTO N T (K)`, K and N the same byte | T (4), T (3): the subscript as it is after the change | T (1): the subscript of before the statement, as with one name (HRLHLHPDFC0B; [string-subscripts.md](string-subscripts.md)) | nothing, or two statements for the element of before |
 | The same programs: a statement which reads one name and changes the other, `MOVE K TO N`, `COMPUTE N = K + 1` | ran | stops with URR061, as with `REDEFINES` (HRLHLHDPF60RU031) | an item of its own between the two, or the level of URR061 |
 | Micro Focus: a function of the user which calls a program, beside the record of a file with `SAME AREA`, of which another file's record was given to a `CALL` | ran, with a value which the order decides | refused before the run | `MOVE` the result first |
-| Micro Focus, `check`: a statement which reads the record of one file of `SAME AREA` and changes that of another | nothing; the run stopped with URR061 | `check.storage.shared`, so `check` ends with an error | as above |
-| Micro Focus, the graph | the records of `SAME AREA` are apart | `OVERLAPS` and `REACHES` as with `SAME RECORD AREA` | read the graph anew |
+| `check` and `lint`, Micro Focus with `SAME AREA` for any files, IBM for files with keys: a statement which reads the record of one file and changes that of another | nothing; the run stopped with URR061 | the warning `check.storage.shared` (`uncertain`), as with `SAME RECORD AREA`; the exit status stays 0 | as for `MOVE K TO N` |
+| The graph, Micro Focus and RM/COBOL with `SAME AREA` for any files, IBM for files with keys | the records are apart: no `OVERLAPS`, and a read is reached by the write to its own name | `OVERLAPS` and `REACHES` as with `SAME RECORD AREA` | read the graph anew |
 
-**These stay as they are,** tried with one name for both, with these two ways and with the other twelve of SHS-245, `run`, compiled and Java (but for SHS-247): `MOVE 3 TO N T (K)`, `ADD`, `MULTIPLY`, `COMPUTE N T (K) = 5`, `DIVIDE … GIVING N REMAINDER T (K)`, `STRING … WITH POINTER`, `INSPECT TALLYING`, a part with K, `FUNCTION MAX (K 0)` (SHS-245). For GnuCOBOL nothing changes: it finds these subscripts again.
+**These stay as they are,** tried with one name for both, with these two ways and with the other twelve of SHS-245, `run`, compiled and Java (but for SHS-247): `MOVE 3 TO N T (K)`, `ADD`, `MULTIPLY`, `COMPUTE N T (K) = 5`, `DIVIDE … GIVING N REMAINDER T (K)`, `STRING … WITH POINTER`, `INSPECT TALLYING`, a part with K, `FUNCTION MAX (K 0)` (SHS-245). For GnuCOBOL and ISO 1985 nothing changes: they find these subscripts again, and `SAME AREA` has no effect. IBM with sequential files, or with only one file with keys in the clause, has no change by `SAME AREA` either (SHS-248, 249). Fujitsu and Hitachi have no value for the rule, so their files stay apart in the graph, and the run refuses the clause.
 
 **Tests of slice 4a:**
 
-- SHS-241 to 245 are programs of `call_cases.txt` (`shared_storage_cases`: run, compiled, Java). SHS-245 has one program for each way, with all its statements, and one expected output for all: that of the way "one name". A way which is added later is one more program. SHS-246, 033 and 034 are in `graph_cases.rs` and with `check`. SHS-247 stays `defect`: the error of Java is loud and has a cause of its own, how the object of the contained program finds the record of a GLOBAL file.
+- SHS-241 to 245 are programs of `call_cases.txt` (`shared_storage_cases`: run, compiled, Java). SHS-245 has one program for each way, with all its statements, and one expected output for all: that of the way "one name". A way which is added later is one more program. SHS-246, 033, 034, 248 and 249 are in `graph_cases.rs` and with `check`, which ends with status 0. MUF-658 is in `user_function_cases.rs`, `what_a_called_program_can_change`: its function calls a program, and it needs nothing of the arguments from other sections. SHS-247 stays `defect`: the error of Java is loud and has a cause of its own, how the object of the contained program finds the record of a GLOBAL file.
 - What changes with it: `same_area_of_a_file_named_record1_hrlhlhpdf20a` (`crates/cobaltite-semantics/tests/uses.rs`) expects both clauses to share; for GnuCOBOL `SAME AREA` alone does not. `overlapping_records_hrlhlhpdfb02_hrlhlhpdf20a` (`graph_cases.rs`) gets `R4>R3`. DFL-279 as its row says. DFL-433 stays.
 
 **The guide of slice 4a** (en, zh, ja):
 
-- `other-results.md`: one row for each line of the table above but the graph, whose place is `docs/ai/graph-export/README.md` ("SAME AREA without RECORD gives none" becomes: for Micro Focus as `SAME RECORD AREA`, for IBM only files with keys). The rows link to a section "Two names of one storage", which has the two programs below with what they gave, what they give, and the way out.
+- `other-results.md`: one row for each line of the table above but the graph, whose place is `docs/ai/graph-export/README.md`. There "SAME AREA without RECORD gives none" becomes "SAME AREA without RECORD does the same for Micro Focus and RM/COBOL, for IBM only between files with ORGANIZATION INDEXED or RELATIVE, and gives none for the other dialects". The row of `check` calls it a warning, with status 0. The rows link to a section "Two names of one storage", which has the two programs below with what they gave, what they give, and the way out.
 - `overlapping-operands.md`, "Which programs stop": behind `REDEFINES` also "by an `EXTERNAL` record which a contained program describes again, and by `SAME AREA` or `SAME RECORD AREA`".
 
 First program. It showed `0040`, `0004` and `END`; it shows `4000`, `4000`, and stops at the `MOVE` with URR061, `MOVE with K and N, which share storage`. With `MOVE K TO W. MOVE W TO N.`, W an item of its own, it shows `END`:
@@ -470,7 +470,7 @@ Each cell has the rows which hold it. SHS rows are in the table of this page, th
 | Subscripts and parts known only at run time | NUM-441, 442 | SHS-044, 045 | never certain, not told | possibly, so not told | DFL-556, 557 | CALLS-579 | SHS-037, 038, 039 |
 | Records of one FD | SHS-050, 051; FILES-520, 521 | as REDEFINES | SHS-024 | SHS-030 | as SAME RECORD AREA | CALLS-1042, 1043 | SHS-052, 054 |
 | SAME RECORD AREA | SHS-028, 050; FILES-523 | as REDEFINES | SHS-025, 026, 028 | SHS-030 | DFL-016 | SHS-027; CALLS-405 | SHS-052 |
-| SAME AREA | SHS-031, 034, 035, 245 | as REDEFINES; SHS-245 | SHS-034 | as SAME RECORD AREA | SHS-033 | SHS-031, 032, 036 | as SAME RECORD AREA |
+| SAME AREA | SHS-031, 034, 035, 245 | as REDEFINES; SHS-245 | SHS-034, 249 | as SAME RECORD AREA | SHS-033, 248 | SHS-031, 032, 036 | as SAME RECORD AREA |
 | EXTERNAL described again in a contained unit | SHS-243, 244 | SHS-241, 242, 245 | only the run knows (SHS-246) | possibly, so not told | SHS-246 | SHS-241 to 245; a file: SHS-247 | as REDEFINES |
 | GLOBAL, EXTERNAL and a parameter | SHS-010, 011, 013, 021 to 023 | as two parameters | only the run knows | possibly, so not told | DFL-402, 015, 261 | SHS-021 | as two parameters |
 | Two parameters | SHS-015, 047, 048, 079; CALLS-651 | SHS-014, 018, 020, 041 to 045, 049, 097 | only the run knows | possibly, so not told | DFL-489 to 493 | SHS-043 | SHS-052 |
@@ -513,7 +513,7 @@ Each can be coded and tested alone. Wrong results come first.
 | 2b | SET, with `check` | SHS-019, 080 to 085, 090 | the same |
 | 2c | INSPECT of GnuCOBOL phrase by phrase, and LEADING | SHS-014, 017, 018, 072 to 078, 094 to 099 | GnuCOBOL shows what cobc shows, or refuses; LEADING behind another phrase counts and replaces more, also without shared storage |
 | 3 | A place without an item has its storage in Java; the name of the record in READ INTO | SHS-021 to 023 | Java stops as `run` does; the text for MF |
-| 4a | The root with SAME AREA, and one area for two descriptions of an EXTERNAL record; DFL-279 | SHS-031 to 036, 241 to 247 | [the table](#programs-which-run-today-and-change) |
+| 4a | The root with SAME AREA, and one area for two descriptions of an EXTERNAL record; DFL-279 | SHS-031 to 036, 241 to 249; MUF-658 | [the table](#programs-which-run-today-and-change) |
 | 4 | The rest of level 0: `count_items`, `room` | SHS-024 to 026, 028 | `check` and graph only |
 | 5 | ACCEPT FROM ENVIRONMENT, and the pointer to the EIB, by level 1 | SHS-037 to 039, 054 | a program which was stopped runs; one more refusal for CICS |
 | 6 | `held.rs`, `undefined.rs`, `hostfd.rs`, `taking.rs` on level 1, and the test which lists such functions | SHS-040 to 042, 046 to 053, 057 | GnuCOBOL's zoned MOVE, else none |
