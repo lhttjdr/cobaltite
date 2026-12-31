@@ -79,7 +79,7 @@ A connector belongs to a program, except that of an internal file of an `OBJECT`
 - It closes as `CANCEL` does (HRLHLHPDF805 (ED 2.1 en)): no `USE` procedure, no `FILE STATUS`, the locks are given back, and a file which cannot be written ends the run with the words of `CANCEL`. The bodies of `close_files` in `interp/src/files.rs` and `native/src/programs.rs` become functions which get the connectors; the rule `cancel_closes_externals` stays with `CANCEL`.
 - A method `"finalize"` of the class which calls that of `SUPER` and then closes the file gets 42 (FILES-1546).
 - An `EXTERNAL` file stays open: it belongs to the run unit and not to the object (`opclap` of Server Express 4.0 SP2; FILES-1547).
-- `Make::finalize` in run and compiled programs and `destroy` in Java are for objects of the class library, which have no files.
+- `Make::finalize` and the arm "finalize" of Callback and entryCallback (`to_callback` in `interp/src/objects.rs`, `native/src/objects/callbacks.rs`), which sets `is_gone` itself, and `destroy` in Java are for objects of the class library, which have no files.
 - In Java `Cobol.Objects.Part` gets `closeOwnFiles()`, empty, and `decideCopy()`, false: whether a file is open, for which `UOO134` was decided with `CobolFile.decided` then. The class of an `OBJECT` paragraph with internal files overrides both, as only instances get "finalize" and "copy"; the class of a subclass `WITH DATA`, which extends the other one, calls `super` first. `Cobol.java` does not name `CobolFile`, as it is used without it.
 
 ### A copy of an object
