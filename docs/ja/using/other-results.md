@@ -105,6 +105,8 @@
 | グラフ | `usage` は `other` で、メソッドの id は USAGE を書いたとおりだった | `binary`、`native-binary`、`BINARY(4)` | ベース層を書き直す |
 | GnuCOBOL：使うと拒否される `COMP-X` の項目、例：`01 A PIC 9(4) COMP-X` | メッセージの使い方は `CompX` だった | プログラムに書いたとおり `COMP-X` になる | 何もしなくてよい |
 | Micro Focus、レベル 23 から：[`TYPEDEF` の名前を書いた `SET … AS`](#set-の-as-と-typedef) | `the types must match` で拒否。名前が `TYPE` のような語で始まるときは動いた | 動く | なし |
+| すべての方言：[内側のプログラムの見出し](#外側のプログラムの項目であるパラメーター)が `USING`、`RETURNING` または `GIVING` の後に外側のプログラムの項目を書いている | Cobaltite が内部エラーで終わるか、引数を別の項目と比べた | `run`、`compile`、`java` は拒否する。`check`、`lint`、グラフは、引数に何をするか分からないことを示す | 内側のプログラムの `LINKAGE SECTION` で項目を記述する |
+| Micro Focus：[内側のプログラムの見出しの `RETURNING`](#外側のプログラムの項目であるパラメーター) | 実行前に拒否した | 独立したプログラムと同じように実行する（HRLHLHDPF602） | 何もしなくてよい |
 
 ## 30 桁を超える途中の結果
 
@@ -1395,3 +1397,50 @@ group-bytes = "binary-items"
 ```
 
 `AS` がないと、`P2` は `KIND2`、`P1` は `KIND1` を指すので、プログラムは拒否されます。`TYPEDEF` でない名前は `there is no TYPEDEF KIND3 in this program for AS` で拒否されます。
+
+## 外側のプログラムの項目であるパラメーター
+
+**パラメーターは、見出しにその名前を書くプログラムで記述する必要があります。** Micro Focus では、そのプログラムの `LINKAGE SECTION` の 01 または 77 層の項目か、`WORKING-STORAGE` または `FILE SECTION` の 01 または 77 層の項目で、後者はコピーを受け取ります（HRLHLHDPF602）。名前が外側のプログラムの `GLOBAL` の項目を指す場合は、実行前に拒否します。IBM は項目が `LINKAGE SECTION` にあることを求め（Enterprise COBOL 6.4 Language Reference、PDF p. 288）、Micro Focus のページはそのようなパラメーターが何であるかを述べていません。GnuCOBOL は外側の `LINKAGE SECTION` の項目を受け付けますが、Cobaltite はまだ実行できません。
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SHOW.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC 9(3) VALUE 1.
+LINKAGE SECTION.
+01 R PIC 9(3) GLOBAL.
+PROCEDURE DIVISION.
+    CALL "INNER" USING A
+    DISPLAY A
+    STOP RUN.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. INNER.
+PROCEDURE DIVISION USING R.
+    MOVE 42 TO R
+    GOBACK.
+END PROGRAM INNER.
+END PROGRAM SHOW.
+```
+
+`run` は次のメッセージを出して終わり、何も実行しません。
+
+```text
+SHOW.cbl:14:26: not supported: R, which belongs to another program: describe R in the LINKAGE SECTION of INNER
+```
+
+`check` は状態 0 で終わり、次のように報告します。
+
+```text
+SHOW.cbl:14:26: uncertain: R after USING is an item of SHOW, a program around INNER: what INNER does with its argument is not known
+```
+
+項目を INNER に書けば、Micro Focus、IBM、GnuCOBOL、ISO 1985 でプログラムは実行でき、`042` を表示します。次の行を INNER の `PROCEDURE DIVISION` の前に書きます。外側の項目は残してもかまいません。
+
+```cobol
+DATA DIVISION.
+LINKAGE SECTION.
+01 R PIC 9(3).
+```
+
+**Micro Focus では、内側のプログラムの見出しに `RETURNING` を書けます**。独立したプログラムと同じです（HRLHLHDPF602、HRLHLHPDF403）。IBM はそこでの使用を禁じており（Enterprise COBOL 6.4 Language Reference、p. 264）、メッセージがすることを示します。項目を `USING` の後のパラメーターとして返します。

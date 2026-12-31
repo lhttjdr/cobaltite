@@ -8,6 +8,8 @@
 //! each for Micro Focus and IBM; `-reached` is the same program where the statement comes to the operand which is not there.
 //! `string_turn_cases.txt` has those on operands of STRING and UNSTRING which are not there: `calls-1720-mf` is CALLS-1720 for Micro Focus.
 //! `mixed_dialects_cases.txt` has those with programs of two dialects: `called IBM` behind the dialect is that of the files in `sub`, which a
+//! program of Micro Focus can name only by a call prototype or a prototype with AS (HRLHLHPDF804). `contained_cases.txt` has those of
+//! `design/cases/calls.tsv` on programs within another one.
 //!
 //! A case starts with `=== <id> <what it is> (<page>)`; `calls-012` is the row CALLS-012 of the table. The line after it has the status (`stops`: any but that of a program which ended
 //! well; with `windows` behind it that of Windows, which takes all of the number, where the others keep its low 8 bits), the dialect, and for compiled programs and Java `yes`, `no` (refused there, not yet, with the words of `--- not yet`: `not_yet/mod.rs`) or `wrong` (a known defect,
@@ -260,6 +262,15 @@ fn string_turn_cases() {
 fn mixed_dialects_cases() {
     each_has_its_row("mixed_dialects_cases.txt", "call_cases.rs::mixed_dialects_cases");
     all_ways("mixed_dialects_cases.txt", 50);
+}
+
+/// Programs within another one: an item of the container in the header of a contained one, which is no parameter of it, and [MF] RETURNING
+/// there (HRLHLHDPF602, HRLHLHPDF403; not for IBM, Enterprise COBOL 6.4 Language Reference, PDF p. 292). `calls-1520-num` is one of CALLS-1520.
+/// Each belongs to a row which names this test.
+#[test]
+fn contained_cases() {
+    each_has_its_row("contained_cases.txt", "call_cases.rs::contained_cases");
+    all_ways("contained_cases.txt", 90);
 }
 
 /// Each case of a file, of which there are more than `least`, in each way.

@@ -3133,6 +3133,134 @@ fn passes_of_the_item_after_returning_hrlhlhdpf602_hrlhlhpdf804() {
     }
 }
 
+/// CALLS-1501, 1502, 1503, 1505, 1514, 1516, 1545, 1548, 1549 and 1551: a CALL which passes an item to a parameter, or has one after RETURNING or
+/// GIVING for that of the header, which is no record of the program called: there is no `PASSES`, and the statement has `parameter` in `unknown`, once. Not for a
+/// literal, nor for a name which neither program describes, as DFHEIBLK.
+#[test]
+fn a_parameter_which_is_no_item_of_the_program_called() {
+    let program = |storage: &str, outer: &str, call: &str, own: &str, header: &str, body: &str| {
+        format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A PIC 9(3) VALUE 1.\n01 B PIC 9(3) VALUE 1.\nLINKAGE SECTION.\n{outer}\n\
+             PROCEDURE DIVISION.\n{call}\nDISPLAY A B.\nSTOP RUN.\nIDENTIFICATION DIVISION.\nPROGRAM-ID. S.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{storage}\n\
+             LINKAGE SECTION.\n{own}\nPROCEDURE DIVISION{header}.\n{body}\nGOBACK.\nEND PROGRAM S.\nEND PROGRAM M.\n"
+        )
+    };
+    let outer = "01 R PIC 9(3) GLOBAL.";
+    let three = "01 V1 PIC X(9).\n01 V2 PIC X(9).\n01 V3 PIC X(9).";
+    let both = |item: &str, passing: &str, order: usize| vec![format!("{passing} {order} A>{item}"), format!("{passing} {order} {item}>A")];
+    let none = Vec::new;
+    // CALLS-1506: the CALL of S is in O.
+    let inner = "PROGRAM-ID. O.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A PIC 9(3) VALUE 1.\nPROCEDURE DIVISION.\nCALL \"S\" USING A.\nGOBACK.\nIDENTIFICATION DIVISION.\nPROGRAM-ID. S.";
+    let deep = program("", outer, "CALL \"O\".", "", " USING R", "MOVE 42 TO R.").replacen("PROGRAM-ID. S.", inner, 1).replacen("END PROGRAM S.\n", "END PROGRAM S.\nEND PROGRAM O.\n", 1);
+    for (dialect, source, passes, is_unknown) in [
+        ("mf", program("", outer, "CALL \"S\" USING A.", "", " USING R", "MOVE 42 TO R."), none(), true),
+        ("ibm", program("", outer, "CALL \"S\" USING A.", "", " USING R", "MOVE 42 TO R."), none(), true),
+        ("gc", program("", outer, "CALL \"S\" USING A.", "", " USING R", "MOVE 42 TO R."), none(), true),
+        ("rm", program("", outer, "CALL \"S\" USING A.", "", " USING R", "MOVE 42 TO R."), none(), true),
+        ("mf", program(three, outer, "CALL \"S\" USING A.", "", " USING R", "MOVE 42 TO R."), none(), true),
+        // CALLS-1503: the other parameter has its PASSES, and two of them give the reason once.
+        ("mf", program("", outer, "CALL \"S\" USING A A.", "01 Z PIC 9(5).", " USING Z R", "MOVE 1 TO Z. MOVE 42 TO R."), both("Z", "reference", 1), true),
+        ("mf", program("", outer, "CALL \"S\" USING A B.", "", " USING R NIX", "CONTINUE."), none(), true),
+        // CALLS-1505 and 1514
+        ("mf", program("", outer, "CALL \"S\" RETURNING A.", "", " RETURNING R", "MOVE 42 TO R."), none(), true),
+        ("mf", program("", outer, "CALL \"S\" GIVING A.", "", " GIVING R", "MOVE 42 TO R."), none(), true),
+        ("rm", program("", outer, "CALL \"S\" USING A GIVING B.", "01 Q PIC 9(3).", " USING Q GIVING R", "MOVE Q TO R."), both("Q", "reference", 1), true),
+        // CALLS-1516
+        ("mf", program("", "", "CALL \"S\" USING A.", "", " USING NIX", "CONTINUE."), none(), true),
+        // CALLS-1551: an item of S itself which is no record.
+        ("mf", program("", "", "CALL \"S\" USING A.", "01 G.\n05 R PIC 9(3).", " USING R", "CONTINUE."), none(), true),
+        ("ibm", program("", "", "CALL \"S\" USING A.", "01 G.\n05 R PIC 9(3).", " USING R", "CONTINUE."), none(), true),
+        ("mf", program("", "", "CALL \"S\" RETURNING A.", "01 G.\n05 R PIC 9(3).", " RETURNING R", "CONTINUE."), none(), true),
+        ("ibm", program("", "", "CALL \"S\" RETURNING A.", "01 G.\n05 R PIC 9(3).", " RETURNING R", "CONTINUE."), none(), true),
+        ("gc", program("", "", "CALL \"S\" RETURNING A.", "01 G.\n05 R PIC 9(3).", " RETURNING R", "CONTINUE."), none(), true),
+        ("rm", program("", "", "CALL \"S\" GIVING A.", "01 G.\n05 R PIC 9(3).", " GIVING R", "CONTINUE."), none(), true),
+        // CALLS-1500, 1502 and 1516 in each dialect which the rows name, CALLS-1505 with the items of CALLS-1502, CALLS-1514 without USING.
+        ("iso:1985", program("", outer, "CALL \"S\" USING A.", "", " USING R", "MOVE 42 TO R."), none(), true),
+        ("ibm", program(three, outer, "CALL \"S\" USING A.", "", " USING R", "MOVE 42 TO R."), none(), true),
+        ("iso:1985", program(three, outer, "CALL \"S\" USING A.", "", " USING R", "MOVE 42 TO R."), none(), true),
+        ("ibm", program("", "", "CALL \"S\" USING A.", "", " USING NIX", "CONTINUE."), none(), true),
+        ("gc", program("", "", "CALL \"S\" USING A.", "", " USING NIX", "CONTINUE."), none(), true),
+        ("rm", program("", "", "CALL \"S\" USING A.", "", " USING NIX", "CONTINUE."), none(), true),
+        ("mf", program(three, outer, "CALL \"S\" RETURNING A.", "", " RETURNING R", "MOVE 42 TO R."), none(), true),
+        ("rm", program("", outer, "CALL \"S\" GIVING A.", "", " GIVING R", "MOVE 42 TO R."), none(), true),
+        // CALLS-1506: S is in O, which is in M.
+        ("mf", deep, none(), true),
+        // CALLS-1549: a literal, a name which neither program describes, a CALL without the argument, a header without RETURNING.
+        ("mf", program("", outer, "CALL \"S\" USING \"abc\".", "", " USING R", "MOVE 42 TO R."), none(), false),
+        ("ibm", program("", "", "CALL \"S\" USING DFHEIBLK A.", "01 Q PIC 9(3).", " USING DFHEIBLK Q", "MOVE 42 TO Q."), both("Q", "reference", 2), false),
+        ("mf", program("", outer, "CALL \"S\".", "", " RETURNING R", "MOVE 42 TO R."), none(), false),
+        ("mf", program("", outer, "CALL \"S\" RETURNING A.", "", "", "MOVE 42 TO RETURN-CODE."), none(), false),
+        // CALLS-1545: an item of S itself.
+        ("mf", program("", "", "CALL \"S\" RETURNING A.", "01 R PIC 9(3).", " RETURNING R", "MOVE 42 TO R."), both("R", "returning", 0), false),
+    ] {
+        let root = std::env::temp_dir().join(format!("cobaltite-graph-outer-parameter-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let out = root.join("out");
+        std::fs::create_dir_all(root.join("src")).unwrap();
+        std::fs::write(root.join("cobaltite.toml"), format!("[project]\nname = \"t\"\nsources = [\"src\"]\n\n[source]\nformat = \"free\"\ndialect = \"{dialect}\"\n")).unwrap();
+        std::fs::write(root.join("src/m.cbl"), &source).unwrap();
+        analyze(&root, &out);
+        let graph = json_lines(&out.join("graph.ndjson"));
+        let called = if source.contains("PROGRAM-ID. O.") { "program:M/O/S" } else { "program:M/S" };
+        for id in ["program:M", called] {
+            assert!(graph.iter().any(|v| v["id"] == id), "{dialect}: no {id}\n{source}");
+        }
+        let item = |v: &serde_json::Value| v["id"].as_str().unwrap().rsplit('/').next().unwrap().to_string();
+        let edges = graph.iter().filter(|v| v["label"] == "PASSES");
+        let mut found: Vec<String> = edges.map(|v| format!("{} {} {}>{}", v["properties"]["passing"].as_str().unwrap(), v["properties"]["order"], item(&v["start"]), item(&v["end"]))).collect();
+        found.sort();
+        assert_eq!(found, passes, "{dialect}\n{source}");
+        let call = graph.iter().find(|v| v["type"] == "node" && v["properties"]["text"].as_str().is_some_and(|t| t.starts_with("CALL \"S\""))).unwrap();
+        let count = call["properties"]["unknown"].as_array().map_or(0, |u| u.iter().filter(|r| *r == "parameter").count());
+        assert_eq!(count, usize::from(is_unknown), "{dialect}: {call}\n{source}");
+        let listed = manifest_in(&out)["units"]["src/m.cbl"]["unknown_parameters"].as_array().unwrap().len();
+        assert_eq!(listed, usize::from(is_unknown), "{dialect}\n{source}");
+        // The graph of one program, whose unit has the program called too.
+        let drill = root.join("drill");
+        analyze_with(&root, &drill, &["--program", "M"]);
+        let graph = json_lines(&drill.join("graph.ndjson"));
+        assert_eq!(graph.iter().find(|v| v["id"] == call["id"]).map(|v| &v["properties"]["unknown"]), Some(&call["properties"]["unknown"]), "{dialect}\n{source}");
+        let _ = std::fs::remove_dir_all(&root);
+    }
+}
+
+/// CALLS-1550: a run with `--base` in which only the called program changes: the statement of the caller, which is not analysed again, gets
+/// `parameter` and loses it as in a run without `--base`; the manifest has the list for the next one.
+#[test]
+fn incremental_unknown_parameter() {
+    let root: PathBuf = std::env::temp_dir().join(format!("cobaltite-graph-parameter-base-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(root.join("src")).unwrap();
+    std::fs::write(root.join("cobaltite.toml"), "[project]\nname = \"t\"\nsources = [\"src\"]\n\n[source]\nformat = \"free\"\ndialect = \"mf\"\n").unwrap();
+    std::fs::write(root.join("src/m.cbl"), "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A PIC 9(3) VALUE 1.\nPROCEDURE DIVISION.\nCALL \"S\" USING A.\nDISPLAY A.\nSTOP RUN.\n").unwrap();
+    let called = |own: &str| format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. S.\nDATA DIVISION.\nLINKAGE SECTION.\n01 {own} PIC 9(3).\nPROCEDURE DIVISION USING R.\nGOBACK.\n");
+    let list = |manifest: &serde_json::Value| manifest["units"]["src/m.cbl"]["unknown_parameters"].as_array().unwrap().len();
+    let statement = |lines: &[serde_json::Value]| lines.iter().find(|v| v["type"] == "node" && v["properties"]["text"].as_str().is_some_and(|t| t.starts_with("CALL"))).cloned();
+    let has = |v: &serde_json::Value| v["properties"]["unknown"].as_array().is_some_and(|u| u.iter().any(|r| r == "parameter"));
+    for (before, after, is_unknown) in [("R", "X", true), ("X", "R", false)] {
+        std::fs::write(root.join("src/s.cbl"), called(before)).unwrap();
+        let (base, whole, upper) = (outside(&root, "base"), outside(&root, "whole"), outside(&root, "upper"));
+        analyze(&root, &base);
+        assert_eq!(list(&manifest_in(&base)), usize::from(!is_unknown));
+        std::fs::write(root.join("src/s.cbl"), called(after)).unwrap();
+        analyze_with(&root, &upper, &["--base", base.join("manifest.json").to_str().unwrap()]);
+        let manifest = manifest_in(&upper);
+        assert_eq!(manifest["analyzed"], serde_json::json!(["src/s.cbl"]));
+        assert_eq!(list(&manifest), usize::from(is_unknown));
+        analyze(&root, &whole);
+        let call = statement(&json_lines(&upper.join("upsert.jsonl"))).expect("the CALL is in the layer");
+        let anew = statement(&whole_graph(&whole)).unwrap();
+        assert!(call == anew && has(&call) == is_unknown, "{call}\n{anew}");
+        // The vertices and edges are those of a run without a base.
+        let again = outside(&root, "again");
+        layer_is_as_whole(&root, &base, &again, "layer");
+        for folder in [&base, &whole, &upper, &again] {
+            let _ = std::fs::remove_dir_all(folder);
+        }
+    }
+    let _ = std::fs::remove_dir_all(&root);
+}
+
 /// INTERVAL is the name of a column where it begins no literal: it is no reserved word of Oracle (appendix E of the SQL Language
 /// Reference 26, 19 and 11.2) nor of Db2 ("Reserved words" of SC27-8859-02, page 2385), whose ADMIN_TASK_LIST gives a column
 /// INTERVAL (page 674).

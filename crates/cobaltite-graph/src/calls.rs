@@ -719,7 +719,12 @@ pub fn links(summaries: &[Value], transactions: &std::collections::BTreeMap<Stri
                     }
                     let (Some(args), Some(params)) = (c["arguments"].as_array(), entry["using"].as_array()) else { continue };
                     for (n, (a, p)) in args.iter().zip(params).enumerate() {
-                        let (Some(from), Some(to)) = (a["data"].as_str(), p.as_str()) else { continue };
+                        // Not for a literal, nor for DFHEIBLK, which neither program describes.
+                        let Some(from) = a["data"].as_str() else { continue };
+                        let Some(to) = p.as_str() else {
+                            unknown_parameters.insert(statement.to_string());
+                            continue;
+                        };
                         let how = a["passing"].as_str().unwrap_or_default();
                         let mut props = unit();
                         props.insert("order".into(), json!(n + 1));

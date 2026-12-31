@@ -3274,6 +3274,22 @@ No page tells which argument a data-name has that stands twice in `USING` of the
   - Bing: nothing on the question.
   - Yahoo! JAPAN: the message pages above and the `USING` page of IBM. HRERRHSERRSI of Visual COBOL 5.0 and 11.0 and `emsynt.htm` of Server Express 4.0 were opened at amc.rocketsoftware.co.jp.
 
+<a id="mf-parameter-of-the-container"></a>
+## Micro Focus: a parameter of a contained program which is a GLOBAL item of its container
+
+No page tells whether `USING` or `RETURNING` in the header of a contained program can name an item of the `LINKAGE SECTION` of the program around it. It is refused as not supported: describe the item in the `LINKAGE SECTION` of the contained program.
+
+- HRLHLHDPF602 (Enterprise Developer 2.1 and 7.0, English): data-name-1 "must be defined as a level 01 or a level 77 entry in the Linkage Section, File Section or Working-Storage Section", data-name-3 "in the Linkage Section". Whose, it does not say. HRLHLHPDF902 has the same for `ENTRY`, which a contained program cannot have.
+- HRLHLHPDF40A: "The GLOBAL clause can also be specified in the Linkage Section", and "a statement in a program contained directly or indirectly within a program which describes a global name can reference that name without describing it again". The header is no statement. HRLHLHCLANU909 gives a name in a source element, also in one within it, the item of the container if it has none itself.
+- Searched for a sentence with GLOBAL together with Linkage, USING, RETURNING or parameter: the 2,135 pages with GLOBAL in the 136 folders of `reference/micro-focus/`, English and Japanese. Nothing on headers.
+- Messages of `emsynt.htm` of Server Express 4.0 SP2: 0618, a data item is not defined in the Linkage Section; 0657, it should be declared in the Linkage Section; 0624, a record of the Linkage Section is not in the header; 0631, GLOBAL is in the Linkage Section. None says whose Linkage Section, or tells of an item of another program.
+- Examples of the vendor: in all pages and programs there no header names an item which the same text describes with GLOBAL. HRLHLHEXAM05 has a contained program with a parameter: it describes that in its own `LINKAGE SECTION`, and takes the GLOBAL item in a statement.
+- Others, no evidence for Micro Focus:
+  - ANSI X3.23-1985 (FIPS 21-2, PDF p. 107): the parameters of the header "must be described in the Linkage Section of that program's Data Division".
+  - Enterprise COBOL 6.4 (PDF p. 288): "in the LINKAGE SECTION of the called subprogram". Fujitsu (B1WD-3304-05, PDF p. 162): "in the called program's LINKAGE SECTION".
+  - cobc 3.2, with `-std=default`, `ibm` and `mf`, takes an item of the `LINKAGE SECTION` of the container: it is the parameter, with the storage of the argument. It refuses one of the `WORKING-STORAGE SECTION`.
+- The web, searched in English, Japanese and Chinese (Yahoo! JAPAN for Japanese and Chinese) for whose Linkage Section the `USING` or `RETURNING` of a contained program means, and for a GLOBAL item of the container there: HRLHLHPDF40A of Visual COBOL 2.3, 6.0, 8.0 and 9.0, HRLHLHPDF902, "Nested Programs" (GUID-54AC5D7A), pages of IBM, Hitachi, Fujitsu and HP, and Japanese tutorials. None tells it, so the refusal is ours.
+
 <a id="mf-parameter-which-redefines"></a>
 ## Micro Focus: a parameter that REDEFINES another item
 
