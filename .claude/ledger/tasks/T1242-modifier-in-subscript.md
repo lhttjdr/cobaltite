@@ -2,7 +2,7 @@
 id: T1242
 title: "A reference modification inside a subscript is taken for the operand's own: 15 other places in semantics"
 short: "下标里的部分引用被当成字段本身的：另外 15 处"
-state: review
+state: merge-queue
 priority: high
 size: S
 estimate_h: 3
@@ -71,3 +71,4 @@ Code loop done, in review. Merged base: origin/main 118f80ca7 (contains 7422a14a
 ## Affected
 
 Programs with a reference modification inside a subscript or in an argument/part of a prototype CALL now behave as the plain form. Refused before, now run: OWP-001..007, 018, 020..024, 028, 030, 032, 033, 035, 036, 060..068, 092, 094. Ran by accident, now refused before the run: OWP-070..074. `check` ends with 1 where it ended with 0: OWP-013, 016, 043, 050, 052, 053, 080..088, 093, 095. Guide: `docs/using/other-results.md` and `docs/using/lint.md`, section "A reference modification within a subscript" (zh/ja too), with remedies.
+- 2026-12-31 14:50 pm: T1242 unit PASSED (94365cb8f); ready to merge into next when provider work resumes.
