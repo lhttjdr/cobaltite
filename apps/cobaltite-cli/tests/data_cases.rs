@@ -1470,6 +1470,16 @@ fn any_length_accept_input_and_date() {
     let o = any_length_command(&dir, &["run", "--format", "FREE", "--dialect", "MF", "--input", "in.toml", "M.cbl"]);
     assert_eq!(o.status.code(), Some(0), "{}", String::from_utf8_lossy(&o.stderr));
     assert_eq!(String::from_utf8_lossy(&o.stdout).replace("\r\n", "\n"), "[xyz]\n240\n");
+    if let Ok(options) = native::options() {
+        let mut args: Vec<String> = ["compile", "--format", "FREE", "--dialect", "MF"].iter().map(|s| s.to_string()).collect();
+        args.extend(options.iter().cloned());
+        args.extend(["-o", "program", "M.cbl"].iter().map(|s| s.to_string()));
+        let made = any_length_command(&dir, &args.iter().map(String::as_str).collect::<Vec<_>>());
+        assert!(made.status.success(), "compile: {}", String::from_utf8_lossy(&made.stderr));
+        let o = Command::new(dir.join("program")).env("COBALTITE_INPUT", dir.join("in.toml")).current_dir(&dir).stdin(Stdio::null()).output().unwrap();
+        assert_eq!(o.status.code(), Some(0), "compiled: {}", String::from_utf8_lossy(&o.stderr));
+        assert_eq!(String::from_utf8_lossy(&o.stdout).replace("\r\n", "\n"), "[xyz]\n240\n");
+    }
     let _ = fs::remove_dir_all(&dir);
 }
 
@@ -1526,13 +1536,21 @@ fn any_length_other_dialects() {
     let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A PIC X(3) VALUE \"ABC\".\nPROCEDURE DIVISION.\nCALL \"S\" USING A\nDISPLAY \"AFTER\"\nSTOP RUN.\nEND PROGRAM M.\nIDENTIFICATION DIVISION.\nPROGRAM-ID. S.\nDATA DIVISION.\nLINKAGE SECTION.\n01 P PIC X ANY LENGTH.\nPROCEDURE DIVISION USING P.\nDISPLAY P\nGOBACK.\nEND PROGRAM S.\n";
     let dir = any_length_dir("134");
     fs::write(dir.join("M.cbl"), source).unwrap();
+    let wanted = "not supported: P, whose length is that of the argument (ANY LENGTH), which Cobaltite does not take yet";
     for dialect in ["GC", "IBM"] {
-        let o = any_length_command(&dir, &["run", "--format", "FREE", "--dialect", dialect, "M.cbl"]);
-        let err = String::from_utf8_lossy(&o.stderr);
-        assert_ne!(o.status.code(), Some(0), "{dialect}: {err}");
-        assert!(o.stdout.is_empty(), "{dialect}: {}", String::from_utf8_lossy(&o.stdout));
-        let wanted = "not supported: P, whose length is that of the argument (ANY LENGTH), which Cobaltite does not take yet";
-        assert_eq!(err.matches(wanted).count(), 1, "{dialect}: {err}");
+        for command in [&["run"][..], &["compile", "-o", "program"][..], &["java", "-o", "made"][..]] {
+            let mut argv = command.to_vec();
+            argv.extend(["--format", "FREE", "--dialect", dialect, "M.cbl"]);
+            let o = any_length_command(&dir, &argv);
+            let err = String::from_utf8_lossy(&o.stderr);
+            assert_ne!(o.status.code(), Some(0), "{dialect} {command:?}: {err}");
+            assert!(o.stdout.is_empty(), "{dialect} {command:?}: {}", String::from_utf8_lossy(&o.stdout));
+            assert_eq!(err.matches(wanted).count(), 1, "{dialect} {command:?}: {err}");
+        }
+        let o = any_length_command(&dir, &["check", "--json", "--for", "run,compile,java", "--format", "FREE", "--dialect", dialect, "M.cbl"]);
+        let json = any_length_json(&o);
+        let texts: Vec<String> = json["diagnostics"].as_array().unwrap().iter().filter_map(|d| d["text"].as_str().map(str::to_string)).collect();
+        assert_eq!(texts.iter().filter(|t| t.contains(wanted)).count(), 1, "{dialect}: {json}");
     }
     let _ = fs::remove_dir_all(&dir);
 }
